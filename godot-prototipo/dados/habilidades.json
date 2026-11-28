@@ -4902,6 +4902,16 @@
    },
    "base": 220,
    "cor": "#d0461c"
+  },
+  "sal": {
+   "nome": "Pack de Sal Marinho",
+   "custo": {
+    "pedra": 14,
+    "tilapia": 2,
+    "tecido": 2
+   },
+   "base": 120,
+   "cor": "#dcd6c8"
   }
  },
  "packRegras": {
@@ -5108,6 +5118,9 @@
    "perto": 18,
    "cabe": 4.5,
    "leme": -5.15,
+   "casco": 3,
+   "carrinhoCasco": 8,
+   "entregarCasco": 6,
    "solido": {
     "conves": 0.9,
     "alta": 0.85,
