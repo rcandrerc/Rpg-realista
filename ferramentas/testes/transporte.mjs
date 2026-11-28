@@ -15,7 +15,7 @@ const npc = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id);
 const ir = (x, z) => { j.x = x; j.z = z; j.y = 0; };
 
 // conta do Quimera
-ok(Object.keys(PACKS).length === 12 && PACKS.brasa.base === 220 && PACKS.lenha.base === 45, '12 packs com a base do Quimera');
+ok(Object.keys(PACKS).filter(k => k !== 'sal').length === 12 && PACKS.brasa.base === 220 && PACKS.lenha.base === 45, '12 packs com a base do Quimera (+ sal do Bartolo)');
 ok(Math.abs(fatorDistancia(0) - 0.3) < 1e-9 && Math.abs(fatorDistancia(462) - 3.6) < 0.01 && Math.abs(fatorDistancia(140) - 1.3) < 1e-9 && fatorDistancia(5000) === 6, 'distância: 0,3 + d/140 até 462 m, máximo 6');
 ok(MERCADORES_PACK.every((m) => npc(m.id)?.funcao === 'pack'), 'mercadores de pack estão no mapa');
 for (const P of Object.values(PACKS)) for (const k of Object.keys(P.custo)) if (!ITENS[k]) ok(false, 'material existe: ' + k);

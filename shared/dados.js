@@ -2105,6 +2105,8 @@ export const PACKS = {
   ervas: { nome: 'Pack de Ervas do Pântano', custo: { rabanete: 8, tecido: 4, fragmento: 2 }, base: 160, cor: '#6a9a3a' },
   obsid: { nome: 'Pack de Obsidiana', custo: { pedra: 25, cristal: 3, barra_ferro: 2 }, base: 190, cor: '#3a3040' },
   brasa: { nome: 'Pack de Brasa Viva', custo: { cristal: 4, carvao: 6, barra_aco: 1 }, base: 220, cor: '#d0461c' },
+  // o 13º (André 2026-11-28, um mercador em cada cais): o Bartolo, do Cais Sul da Ilha, salga peixe do mar e faz sal
+  sal: { nome: 'Pack de Sal Marinho', custo: { pedra: 14, tilapia: 2, tecido: 2 }, base: 120, cor: '#dcd6c8' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
 // dist: até 462 m = 0,3 + d/140 (entre 0,3 e 3,6); depois sobe devagar até 6 (3,6 + (d - 462)/500).
@@ -2383,7 +2385,7 @@ export const MERCADORES_MUNDO = [
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
   { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: 10, dz: -10, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
   { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
-  { id: 'm_peixe_sul', nome: 'Bartolo', merch: 'peixe', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
+  { id: 'm_sal', nome: 'Bartolo', merch: 'sal', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
 for (const n of MERCADORES_MUNDO) {
   const L = LUGARES_MUNDO.find((l) => l.id === n.lugar);

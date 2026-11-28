@@ -4902,6 +4902,16 @@
    },
    "base": 220,
    "cor": "#d0461c"
+  },
+  "sal": {
+   "nome": "Pack de Sal Marinho",
+   "custo": {
+    "pedra": 14,
+    "tilapia": 2,
+    "tecido": 2
+   },
+   "base": 120,
+   "cor": "#dcd6c8"
   }
  },
  "packRegras": {
