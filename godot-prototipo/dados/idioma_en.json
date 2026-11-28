@@ -1034,6 +1034,8 @@
 "Dano %s%%%s": "Damage %s%%%s",
 "Dano %s%% ×%d": "Damage %s%% ×%d",
 "Dano %s%%": "Damage %s%%",
+"Dano %s%% do %s%s": "Damage %s%% of %s%s",
+"≈ %s por golpe": "≈ %s per hit",
 "Alcance %s m": "Range %s m",
 "Raio %s m": "Radius %s m",
 "Área %s m": "Area %s m",

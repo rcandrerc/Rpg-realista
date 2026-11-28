@@ -991,7 +991,12 @@ func linha(h: Dictionary) -> String:
 	var p := []
 	if h.get("pct", 0) > 0:
 		var golpes: int = h.hits.size() if h.has("hits") else 1
-		p.append("Dano %s%%%s" % [num(h.pct * 100, 0), (" ×%d" % golpes) if golpes > 1 else ""])
+		if h.has("dmg") and h.has("arvore"): # André 2026-11-28: dá para fazer a conta olhando: Dano do Status × % da skill
+			var base_dano: String = "Dano mágico" if h.arvore == "cajado" else "Dano físico" if h.arvore == "espada" else ("Dano mágico" if st.danoMagico >= st.danoFisico else "Dano físico")
+			p.append("Dano %s%% do %s%s" % [num(h.pct * 100, 0), base_dano, (" ×%d" % golpes) if golpes > 1 else ""])
+			p.append(("≈ %s por golpe" if golpes > 1 else "≈ %s") % num(h.dmg, 0))
+		else:
+			p.append("Dano %s%%%s" % [num(h.pct * 100, 0), (" ×%d" % golpes) if golpes > 1 else ""])
 	if h.has("alcance"):
 		p.append("Alcance %s m" % num(h.alcance))
 	if h.has("area"):
