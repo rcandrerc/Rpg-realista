@@ -848,7 +848,10 @@ func texto_item(it) -> String:
 		var st: Dictionary = dados.itens[it.k].st
 		for c in st:
 			if (c == "danoFisico" or c == "danoMagico") and dados.has("danoArma"): # arma dá % de dano (André 2026-11-28)
-				p.append("%s +%s%%" % [Idioma.t("For" if c == "danoFisico" else "Int"), num(pct_arma_item(it) * 100, 0)]) # "Int +80%" (André 2026-11-28)
+				# "Int +13% (+28 dano)": entre parênteses o dano que a arma soma com o atributo de agora (André 2026-11-28)
+				var ka: String = "for" if c == "danoFisico" else "int"
+				var extra: float = 10.0 * (1.0 + 0.08 * (int(prog.get("nivel", 1)) - 1)) * bonus_atr_dano(float(prog.get("atr", {}).get(ka, 3))) * pct_arma_item(it) * (1.0 + bonus_equip().danoK)
+				p.append("%s +%s%% (+%s dano)" % [Idioma.t("For" if c == "danoFisico" else "Int"), num(pct_arma_item(it) * 100, 0), num(extra, 0)])
 				continue
 			var v: float = float(st[c][int(it.r)]) * reforco_k(it, c)
 			if v > 0:
