@@ -99,3 +99,13 @@ ok(pouco2 && pouco2.lista.length === 1 && pouco2.lista[0].lugar === 'corpo' && p
   'com ouro só para uma: conserta primeiro a quebrada');
 const nada = pecasParaConsertar(gasto, 0);
 ok(nada && nada.lista.length === 0 && nada.ficam === 3, 'sem ouro: lista vazia (o robô anota no relatório em vez de ir ao ferreiro)');
+
+// Robô mago (André 2026-11-28: "o robô guerreiro e o robô mágico... só que vai ser int vida")
+import { magiaServe, ALCANCE_MAGO } from '../robo/robo-escolhas.mjs';
+import { HABS } from '../../shared/index.js';
+ok(ALCANCE_MAGO < HABS.cajado_basico.alcance, `lança de ${ALCANCE_MAGO} m: a Faísca pega até ${HABS.cajado_basico.alcance} m`);
+ok(magiaServe(HABS.meteoro, ALCANCE_MAGO) && magiaServe(HABS.bola_fogo, ALCANCE_MAGO) && magiaServe(HABS.raio_cadeia, ALCANCE_MAGO), 'de longe: Meteoro, Bola de Fogo e Raio em Cadeia');
+ok(!magiaServe(HABS.nova_gelo, ALCANCE_MAGO) && !magiaServe(HABS.anel_chamas, ALCANCE_MAGO), 'de longe não: Nova de Gelo e Anel de Chamas (área em volta dele)');
+ok(magiaServe(HABS.nova_gelo, 3) && magiaServe(HABS.anel_chamas, 3), 'bicho perto: Nova de Gelo e Anel de Chamas pegam');
+ok(!magiaServe(HABS.salto_arcano, 1) && !magiaServe(HABS.escudo_arcano, 1) && !magiaServe(undefined, 1), 'Salto Arcano (teleporte) nunca; o que não tem alcance nem área, também não');
+ok(!magiaServe(HABS.meteoro, 13), 'longe demais do Meteoro (12 m): não lança');

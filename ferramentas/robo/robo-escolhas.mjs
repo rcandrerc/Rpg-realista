@@ -124,3 +124,15 @@ export function pecasParaConsertar(equip, ouro, gratis = false) {
   for (const x of gastas) if (custo + x.c <= (ouro || 0)) { lista.push({ lugar: x.lugar }); custo += x.c; }
   return { lista, custo, ficam: gastas.length - lista.length, quebradas: gastas.filter((x) => x.d <= 0).length, menor: gastas[0].d };
 }
+
+// Robô mago (--mago, André 2026-11-28: "igual ao guerreiro, só que vai ser int vida"): ele lança de ALCANCE_MAGO metros
+// (a Faísca, o básico do cajado, pega até 9 m) e fica parado: a magia concentrada cancela se ele andar. Da barra do
+// cajado só serve a magia que pega daqui (d = metros até o bicho): a de alcance (Bola de Fogo, Meteoro, Raio em Cadeia)
+// até o alcance dela, a de área em volta dele (Anel de Chamas, Nova de Gelo) só com o bicho dentro da área. O Salto
+// Arcano (teleporte) nunca: ele sairia do lugar no meio da luta. h = HABS[k].
+export const ALCANCE_MAGO = 8;
+export function magiaServe(h, d) {
+  if (!h || h.tipo === 'teleporte') return false;
+  const ate = h.alcance || h.area || 0;
+  return ate > 0 && d <= ate - 0.5;
+}

@@ -8,7 +8,7 @@ import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
 import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora } from '@rpg/shared';
-import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO } from './contas.js';
+import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
@@ -1147,6 +1147,8 @@ const ROBO_REPO = 'rcandrerc/rpg-realista', ROBO_WORKFLOW = `${ROBO_REPO}/.githu
 const ROBO_CELULAR = `${ROBO_REPO}/.github/workflows/robo-celular.yml@refs/heads/main`;
 // celulares de verdade (Firebase Test Lab, robo-celular-real.yml): conta própria por celular, 'robo:celular1'..5 (o robô 1 segue jogando)
 const ROBO_REAL = `${ROBO_REPO}/.github/workflows/robo-celular-real.yml@refs/heads/main`;
+// o robô mago (2026-11-28): só o robo-mago.yml da main entra na conta 'robo:mago', e ele só entra nela (pede { mago: 1 })
+const ROBO_MAGO_WF = `${ROBO_REPO}/.github/workflows/robo-mago.yml@refs/heads/main`;
 async function roboConfere(body, workflows = [ROBO_WORKFLOW]) {
   if (process.env.ROBO_TESTE && body?.teste === process.env.ROBO_TESTE) return true;
   const { payload } = await jwtVerify(String(body?.cracha || ''), chavesGithub, { issuer: 'https://token.actions.githubusercontent.com', audience: 'age-of-embers-robo' });
@@ -1165,7 +1167,8 @@ app.post('/conta/robo', async (req, res) => {
   const agora = Date.now();
   try {
     let R = null;
-    if (await roboConfere(req.body)) { const k = req.body?.carga | 0; R = k >= 1 && k <= ROBO_CARGA ? roboCarga(k) : ROBO; }
+    if (req.body?.mago) { if (await roboConfere(req.body, [ROBO_MAGO_WF])) R = ROBO_MAGO; }
+    else if (await roboConfere(req.body)) { const k = req.body?.carga | 0; R = k >= 1 && k <= ROBO_CARGA ? roboCarga(k) : ROBO; }
     else if (await roboConfere(req.body, [ROBO_REAL])) R = roboCel(Math.min(5, Math.max(1, req.body?.n | 0)));
     if (!R) return res.status(401).json({ erro: 'não é o robô' });
     if (agora - (roboT.get(R.google) || 0) < 5000) return res.status(429).json({ erro: 'devagar' });

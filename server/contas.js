@@ -23,6 +23,9 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const TESTADORES = new Set(['33e46272579a8148b16df7e1c429d644cb3e590d43337f83a88670f88e2cac48']);
 // a conta do robô de testes (entrarRobo): nunca é de uma pessoa
 export const ROBO = { google: 'robo:testes', nome: 'Robô de teste', visual: 'cabelo_m' };
+// o robô mago (André 2026-11-28: "o robô guerreiro e o robô mágico... igual ao guerreiro, só que vai ser int vida"):
+// conta própria, também no combate de teste; joga pelo .github/workflows/robo-mago.yml ao mesmo tempo que o robô 1
+export const ROBO_MAGO = { google: 'robo:mago', nome: 'Robô mago', visual: 'cabelo_m' };
 // as contas do robô nos celulares de verdade (Firebase Test Lab, robo-celular-real.yml): uma por celular (eles jogam ao
 // mesmo tempo) e separadas do robô 1, para um não derrubar o outro
 export const roboCel = (n) => ({ google: `robo:celular${n}`, nome: `Robô celular ${n}`, visual: 'cabelo_m' });
@@ -464,5 +467,5 @@ function publica(c) {
   try { aparencia = c.aparencia ? aparenciaValida(JSON.parse(c.aparencia)) : null; } catch { /* inválida: usa a padrão */ }
   let progresso = null;
   try { progresso = c.progresso ? progressoValido(JSON.parse(c.progresso)) : null; } catch { /* inválido: começa do nível 1 */ }
-  return { id: c.id, nome: c.nome, visual: c.visual, aparencia, build: buildValida(build) ? build : null, progresso, testador: testador(c.email), ia: !!c.ia_chave, ...(String(c.google).startsWith('robo:') ? { robo: true } : {}), ...(c.google === ROBO.google ? { combateTeste: true } : {}) }; // o robô de testes joga no combate de teste (André 2026-11-27)
+  return { id: c.id, nome: c.nome, visual: c.visual, aparencia, build: buildValida(build) ? build : null, progresso, testador: testador(c.email), ia: !!c.ia_chave, ...(String(c.google).startsWith('robo:') ? { robo: true } : {}), ...(c.google === ROBO.google || c.google === ROBO_MAGO.google ? { combateTeste: true } : {}) }; // o robô de testes (e o mago, 2026-11-28) joga no combate de teste (André 2026-11-27)
 }
