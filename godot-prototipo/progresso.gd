@@ -222,12 +222,12 @@ func pct_arma(lugar: String) -> float:
 		return 0.0
 	return pct_arma_item(it)
 
-# quanto o próximo ponto de Força/Int soma no dano (André 2026-11-28: atributo mostra valor, não %); a mesma conta de
-# calcular_status, com o % da arma e os bônus de dano do equipamento
-func dano_por_ponto(k: String, x: float) -> float:
+# quanto de dano a Força/Int está dando (André 2026-11-28: atributo mostra valor, não %; atualiza a cada ponto
+# colocado); a mesma conta de calcular_status, com o % da arma e os bônus de dano do equipamento
+func dano_do_atributo(k: String, x: float) -> float:
 	var nivel_k := 1.0 + 0.08 * (int(prog.nivel) - 1)
 	var pct := pct_arma("espada" if k == "for" else "cajado")
-	return 10.0 * nivel_k * (bonus_atr_dano(x + 1) - bonus_atr_dano(x)) * (1 + pct) * (1.0 + bonus_equip().danoK)
+	return 10.0 * nivel_k * bonus_atr_dano(x) * (1 + pct) * (1.0 + bonus_equip().danoK)
 
 func calcular_status() -> Dictionary:
 	var a: Dictionary = prog.atr
