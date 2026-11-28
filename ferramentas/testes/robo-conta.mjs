@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Simulacao, MAPA_CLAREIRA, HISTORIA } from '../../shared/index.js';
-import { Contas, roboCel } from '../../server/contas.js';
+import { Contas, roboCel, ROBO_MAGO } from '../../server/contas.js';
 let falhas = 0;
 const ok = (c, m) => { if (!c) { falhas++; console.error('FALHOU', m); } else console.log('ok', m); };
 
@@ -35,6 +35,11 @@ ok(!g.prog.hist?.p, 'jogador comum não pula missão');
 const r1 = contas.entrarRobo(), c1 = contas.entrarRobo(roboCel(1)), c2 = contas.entrarRobo(roboCel(2));
 ok(c1.conta.robo && c2.conta.robo && c1.conta.id !== c2.conta.id && c1.conta.id !== r1.conta.id, 'celulares têm conta de robô própria');
 ok(!!contas.porSessao(r1.sessao) && !!contas.porSessao(c1.sessao) && !!contas.porSessao(c2.sessao), 'celulares e robô 1 jogam juntos');
+// robô mago (André 2026-11-28: "o robô guerreiro e o robô mágico"): conta própria, também no combate de teste
+const m1 = contas.entrarRobo(ROBO_MAGO), m2 = contas.entrarRobo(ROBO_MAGO);
+ok(m1.conta.robo && m1.conta.combateTeste && m1.conta.id !== r1.conta.id && m2.conta.id === m1.conta.id, 'mago: conta de robô própria, no combate de teste, sempre a mesma');
+ok(!!contas.porSessao(r1.sessao)?.combateTeste && !!contas.porSessao(m2.sessao)?.combateTeste, 'mago e robô 1 jogam juntos, os dois no combate de teste');
+ok(!c1.conta.combateTeste && !p.conta.combateTeste, 'celular e gente não entram no combate de teste');
 fs.rmSync(pasta, { recursive: true, force: true });
 if (falhas) { console.error(`${falhas} falha(s)`); process.exit(1); }
 console.log('robô: tudo certo');

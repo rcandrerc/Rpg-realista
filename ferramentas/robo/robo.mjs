@@ -18,7 +18,7 @@ import { Simulacao, MAPA_CLAREIRA, HISTORIA, CACA, BOSSES_MUNDO, LOJA, RECEITAS,
 import { xpProximo, reforcoOk, reforcoMax, reforcoPrecisa, atributoDoReforco, custoReforco, materialReforco, contar, consertoGratis } from '../../shared/progresso.js';
 import { noLago } from '../../shared/relevo.js';
 import { planejarRota } from '../../shared/rota.js';
-import { listaVenda as listaVendaDe, POCOES, campoPerigoso, listaMudou, querPocaoMana, lugarPocao } from './robo-escolhas.mjs';
+import { listaVenda as listaVendaDe, POCOES, campoPerigoso, listaMudou, querPocaoMana, lugarPocao, magiaServe, ALCANCE_MAGO } from './robo-escolhas.mjs';
 import { terraDoCampo, terraEm, totemDaTerra, outraTerraParaCacar } from './robo-escolhas.mjs'; // viajar de terra (ronda 2026-11-25)
 import { pecasParaConsertar } from './robo-escolhas.mjs'; // consertar o equipamento (ronda 2026-11-26)
 import { VOLTA_VILA } from '../../shared/index.js'; // casinha (ronda 2026-11-25)
@@ -33,7 +33,13 @@ const SERVIDOR = arg('servidor', process.env.ROBO_SERVIDOR || 'wss://163-176-80-
 const HTTP = SERVIDOR.replace(/^ws/, 'http');
 const MINUTOS = Number(arg('minutos', 350));
 const TESTE = arg('teste', '');
-const TURNO = arg('turno', (process.argv.includes('--combate') ? 'combate-' : '') + (process.env.GITHUB_RUN_ID ? `gh-${process.env.GITHUB_RUN_ID}` : `local-${Date.now()}`));
+// --mago (André 2026-11-28: "o robô guerreiro e o robô mágico... igual ao guerreiro, só que vai ser int vida, enquanto o
+// outro vai ser força e vida"): o mesmo robô com o cajado, na conta 'robo:mago' (server/contas.js ROBO_MAGO, entra só
+// pelo .github/workflows/robo-mago.yml). Pontos meio a meio em Int e Vit; Faísca e as magias da barra do cajado de longe
+// (magiaServe e ALCANCE_MAGO em ferramentas/robo/robo-escolhas.mjs). Turno 'mago-gh-...', fora da tabela do guerreiro.
+const MAGO = process.argv.includes('--mago');
+const ARMA = MAGO ? 'cajado' : 'espada', BASICO = MAGO ? 'cajado_basico' : 'espada_basico';
+const TURNO = arg('turno', (MAGO ? 'mago-' : process.argv.includes('--combate') ? 'combate-' : '') + (process.env.GITHUB_RUN_ID ? `gh-${process.env.GITHUB_RUN_ID}` : `local-${Date.now()}`));
 const ARQ = arg('relatorio', 'robo-relatorio.json');
 const FIM = Date.now() + MINUTOS * 60e3;
 const TICK = 50; // ms: 20 posições por segundo, como o app
@@ -62,7 +68,7 @@ const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---------- relatório ----------
 const R = {
-  turno: TURNO, servidor: SERVIDOR, inicio: Date.now(), ultimo: Date.now(), ativo: true,
+  turno: TURNO, servidor: SERVIDOR, inicio: Date.now(), ultimo: Date.now(), ativo: true, arma: ARMA,
   nivel: { de: null, ate: null }, missoes: { feitas: 0, puladas: 0, agora: '', lista: [] },
   ping: {}, quedas: 0, reinicios: 0, entradas: 0, correcoes: 0, mortes: 0, abates: 0, coletas: 0, criados: 0,
   fotos: { recebidas: 0, atrasadas: 0, pior: 0 },
@@ -140,11 +146,11 @@ async function lerSaude() {
 let sessao = null;
 async function entrarConta() {
   let corpo;
-  if (TESTE) corpo = { teste: TESTE };
+  if (TESTE) corpo = { teste: TESTE, ...(MAGO ? { mago: 1 } : {}) };
   else if (process.env.ACTIONS_ID_TOKEN_REQUEST_URL) { // OIDC do GitHub Actions (permissions: id-token: write)
     const u = `${process.env.ACTIONS_ID_TOKEN_REQUEST_URL}&audience=age-of-embers-robo`;
     const r = await fetch(u, { headers: { Authorization: `bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` } });
-    corpo = { cracha: (await r.json()).value };
+    corpo = { cracha: (await r.json()).value, ...(MAGO ? { mago: 1 } : {}) };
   } else throw new Error('sem crachá: rode no GitHub Actions ou passe --teste');
   const r = await fetch(`${HTTP}/conta/robo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`servidor recusou o robô (${r.status}): ${await r.text()}`);
@@ -219,6 +225,7 @@ function lerEvento(e) {
     R.avisos[k] = (R.avisos[k] || 0) + 1;
     ultimoAviso = e.texto;
     if (/^Mochila cheia/.test(String(e.texto || ''))) cheioT = Date.now();
+    if (MAGO && /^(Sem visão do alvo|Longe demais|Nenhum inimigo por perto)/.test(String(e.texto || ''))) magoPertoAte = Date.now() + 3000; // árvore no meio: chega perto
     const cs = /consertou (\d+) peças? por (\d+) de ouro/.exec(String(e.texto || '')); // ronda 2026-11-26
     if (cs) { const C = (R.consertos ||= { vezes: 0, pecas: 0, ouro: 0 }); C.vezes++; C.pecas += +cs[1]; C.ouro += +cs[2]; log('consertou', cs[1], 'peças por', cs[2], 'de ouro'); }
     else if (/^O conserto custa|^Conserte com/.test(String(e.texto || ''))) consertoPausa = Date.now() + 10 * 60e3;
@@ -298,6 +305,8 @@ function acao(tipo, dados) { esperaResposta = performance.now(); mandar(tipo, da
 // poção: o servidor só deixa outra do mesmo tipo depois de POCAO_RECARGA s (antes ele tentava a de vida a cada 6 s e
 // levava "Espere # s para outra poção de vida"); meio segundo a mais pela demora da rede
 let golpeT = 0, skillT = 0, curaT = 0, pocaoT = 0, manaT = 0; const POCAO_MS = POCAO_RECARGA * 1000 + 500;
+// mago: de quantos metros ele lança (sem visão do alvo, chega perto por 3 s); 0 = guerreiro (corpo a corpo, como sempre)
+let magoPertoAte = 0; const alcanceMago = (agora) => (!MAGO ? 0 : agora < magoPertoAte ? 2.5 : ALCANCE_MAGO);
 function alvoPerto(raio = 30, treino = false, serve = null) { // serve(e): só os que servem (combate de teste: o nível do campo)
   let b = null, md = raio;
   for (const e of inimigos.values()) {
@@ -309,7 +318,8 @@ function alvoPerto(raio = 30, treino = false, serve = null) { // serve(e): só o
   return b;
 }
 function lutar(e, agora, alcance = 1.8, borda = false) { // alcance: o golpe pega até 2,3 m; borda: puxando pela borda (não avança para dentro do campo)
-  if (d2(eu, e) > alcance) { irPara(e.x, e.z, 1.4); return; }
+  const am = alcanceMago(agora); if (am) alcance = Math.max(alcance, am); // mago: lança de longe e fica parado (andar cancela a magia)
+  if (d2(eu, e) > alcance) { irPara(e.x, e.z, am ? am - 1 : 1.4); return; }
   parar();
   eu.ry = Math.atan2(e.x - eu.x, e.z - eu.z);
   atacados.add(e.id); if (!atacouT.has(e.id)) atacouT.set(e.id, performance.now());
@@ -319,10 +329,11 @@ function lutar(e, agora, alcance = 1.8, borda = false) { // alcance: o golpe peg
   // André 2026-11-28: "Quando acaba a mana. Ele deveria. Tendo na bag, é óbvio." Sem mana nem para a Cura, bebe a de mana
   // (querPocaoMana e lugarPocao em ferramentas/robo/robo-escolhas.mjs)
   if (agora - manaT > POCAO_MS && querPocaoMana(eu, e, CURA.mana)) { const i = lugarPocao(prog?.mochila, 'pocao_mana'); if (i >= 0) { manaT = agora; R.luta.pocoesMana++; acao('item', { acao: 'usar', i }); return; } }
-  if (agora - skillT > 1500 && prog?.barras?.espada) {
-    const l = prog.barras.espada.filter((k) => k && (HABS[k]?.libera || 0) <= (prog.nivel || 1) && !(eu.mana < (HABS[k]?.mana || 0)) && !(borda && HABS[k]?.dash)); if (l.length) { skillT = agora; mandar('habQ', l[Math.floor(Math.random() * l.length)]); return; }
+  if (agora - skillT > 1500 && prog?.barras?.[ARMA]) {
+    const d = d2(eu, e); // mago: só a magia que pega daqui (área em volta dele só com o bicho dentro) e nunca o Salto Arcano
+    const l = prog.barras[ARMA].filter((k) => k && (HABS[k]?.libera || 0) <= (prog.nivel || 1) && !(eu.mana < (HABS[k]?.mana || 0)) && !(borda && HABS[k]?.dash) && (!MAGO || magiaServe(HABS[k], d))); if (l.length) { skillT = agora; mandar('habQ', l[Math.floor(Math.random() * l.length)]); return; }
   }
-  if (agora - golpeT > 450) { golpeT = agora; mandar('habQ', 'espada_basico'); }
+  if (agora - golpeT > 450) { golpeT = agora; mandar('habQ', BASICO); }
 }
 
 // ---------- viajar de terra (ronda 2026-11-25: 10 h no Nv 74 caçando bicho Nv 48 em Vael com a Aurora aberta) ----------
@@ -506,6 +517,7 @@ function passoBorda(agora, c) {
     // ir até onde o bicho está não chega a 14,6 m de outro (que ainda não vem): aí vai atrás e usa todas as skills, até o dash
     const seguro = lista.every((o) => o === e || d2(eu, o) < VEM || d2(o, e) >= LIVRE);
     if (seguro && md <= 5 && puxa.perto) { lutar(e, agora, 2.2); return true; }
+    if (MAGO && md <= alcanceMago(agora)) { lutar(e, agora, 2.2, !seguro); return true; } // mago: lança no que vem assim que a magia pega
     // senão, longe do golpe: espera ele voltar (empurrado pelo golpe, ele volta sozinho; ir atrás leva para o meio do campo)
     if (md > 2.2 && agora - Math.max(puxa.desde, puxa.perto || 0) < 6000) {
       if (eu.vida < eu.vidaMax * 0.4) curarParado(agora);
@@ -681,11 +693,12 @@ function vestir(agora) {
   return false;
 }
 // pontos de atributo no modo só caça (--cacar não passa pela missão, que é onde ele distribuía): metade Força, metade Vitalidade
+// (o mago: metade Inteligência, metade Vitalidade)
 let pontosT = 0;
 function pontosLivres(agora) {
   if (!prog || !(prog.pontos > 0) || agora - pontosT < 3000) return false;
   pontosT = agora; const n = prog.pontos | 0, f = Math.ceil(n / 2);
-  acao('atributos', { for: f, ...(n - f ? { vit: n - f } : {}) }); prog.pontos = 0; return true;
+  acao('atributos', { [MAGO ? 'int' : 'for']: f, ...(n - f ? { vit: n - f } : {}) }); prog.pontos = 0; return true;
 }
 // ---------- evoluir (robô do combate de teste, André 2026-11-27: "a cada quantos níveis precisa evoluir"): como um
 // jogador faria. 1) Peça sobrando na mochila (pior que a do corpo) é destruída: vira catalisador (Comum dá barra de cobre).
@@ -1049,7 +1062,7 @@ async function cair(code) {
 
 // ---------- laço ----------
 async function main() {
-  log(`robô de testes: ${SERVIDOR}, ${MINUTOS} min, turno ${TURNO}`);
+  log(`robô de testes${MAGO ? ' (mago)' : ''}: ${SERVIDOR}, ${MINUTOS} min, turno ${TURNO}`);
   await entrarConta();
   await juntar();
   let antes = performance.now(), relT = Date.now(), saudeT = 0, pingT = 0;

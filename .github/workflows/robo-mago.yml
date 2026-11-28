@@ -1,0 +1,52 @@
+# Robô mago de testes (André 2026-11-28: "o robô guerreiro e o robô mágico... A gente vai ter até referência da
+# diferença de velocidade do guerreiro melee e guerreiro mágico. Aí ele vai ser igual ao guerreiro, só que vai ser int
+# vida, enquanto o outro vai ser força e vida"). O mesmo robô do robo.yml (ferramentas/robo/robo.mjs) com --mago: cajado,
+# pontos meio a meio em Int e Vit, na conta própria 'robo:mago' (server/contas.js ROBO_MAGO). Só este workflow, na main,
+# entra nessa conta (server/index.js /conta/robo confere o crachá OIDC). Joga ao mesmo tempo que o robô 1, em turnos de
+# ~5 h 50, um a cada 6 h. Relatório: https://163-176-80-126.sslip.io/robo (turnos "mago-gh-...").
+# Rodar agora: Actions > Robô mago de testes > Run workflow.
+name: Robô mago de testes
+
+on:
+  schedule:
+    - cron: '37 */6 * * *' # meia hora depois do robô 1 (os dois não entram no mesmo minuto)
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: 'Quantos minutos jogar (até 350)'
+        default: '350'
+
+permissions:
+  contents: read
+  id-token: write # o crachá OIDC do robô
+
+concurrency:
+  group: robo-mago # separado do robô 1 (robo-de-testes): cada conta joga uma vez só
+  cancel-in-progress: true # turno novo entra, o velho sai
+
+jobs:
+  jogar:
+    # Repositório PRIVADO: só roda numa vaga própria (variável RUNNER_ROBO_MAGO). Sem ela fica parado: não gasta a cota
+    # do GitHub nem disputa a vaga do robô 1 (RUNNER_ROBO) ou dos builds. Público: máquina do GitHub (minutos grátis).
+    if: ${{ !github.event.repository.private || vars.RUNNER_ROBO_MAGO != '' }}
+    runs-on: ${{ github.event.repository.private && vars.RUNNER_ROBO_MAGO || 'ubuntu-latest' }}
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Jogar no servidor de verdade (mago)
+        run: node ferramentas/robo/robo.mjs --combate --cacar --mago --minutos "${{ github.event.inputs.minutos || '350' }}"
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robo-mago-relatorio-${{ github.run_id }}
+          path: robo-relatorio.json
+          retention-days: 2
+          if-no-files-found: ignore
