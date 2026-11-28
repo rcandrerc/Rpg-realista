@@ -28,8 +28,9 @@ jobs:
   jogar:
     # Repositório PRIVADO: só roda numa vaga própria (variável RUNNER_ROBO_MAGO). Sem ela fica parado: não gasta a cota
     # do GitHub nem disputa a vaga do robô 1 (RUNNER_ROBO) ou dos builds. Público: máquina do GitHub (minutos grátis).
+    # O rótulo aethra-robo-mago sem a variável nunca é usado (o if acima para antes); fica para a trava sem-maquina-github.
     if: ${{ !github.event.repository.private || vars.RUNNER_ROBO_MAGO != '' }}
-    runs-on: ${{ github.event.repository.private && vars.RUNNER_ROBO_MAGO || 'ubuntu-latest' }}
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO_MAGO || 'aethra-robo-mago') || 'ubuntu-latest' }}
     timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
