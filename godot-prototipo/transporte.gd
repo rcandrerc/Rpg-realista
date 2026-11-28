@@ -1312,7 +1312,7 @@ func opcoes_mercador(n: Dictionary) -> Array:
 		for i in cp.size():
 			entregar.call(cp[i], "carrinho", i)
 	var nv = p.get("navio")
-	if nv is Dictionary and (_perto_de(nv.get("chao"), nx, nz, float(V.navio.perto)) or m.mov.veiculo.get("k", "") == "navio"):
+	if nv is Dictionary and dist_casco(nv.get("chao"), m.heroi.position.x, m.heroi.position.z) <= float(V.navio.get("entregarCasco", 6.0)) + 0.5:
 		var pp: Array = nv.get("porao", [])
 		for i in pp.size():
 			entregar.call(pp[i], "porao", i)
@@ -1320,6 +1320,42 @@ func opcoes_mercador(n: Dictionary) -> Array:
 
 func _perto_de(q, x: float, z: float, d: float) -> bool:
 	return q is Dictionary and Vector2(float(q.x) - x, float(q.z) - z).length() <= d
+
+# distância de (x, z) até o costado do navio q ({x, z, ry} = o meio), 0 no convés: a mesma conta do servidor
+# (shared/transporte.js distCasco). André 2026-11-28: o porão só de perto do casco (V.navio.casco), não do meio a 18 m.
+func dist_casco(q, x: float, z: float) -> float:
+	if not (q is Dictionary):
+		return INF
+	var B: Array = V.navio.solido.boca
+	var z0: float = float(B[0][0])
+	var z1: float = float(B[B.size() - 1][0])
+	var dx: float = x - float(q.x)
+	var dz: float = z - float(q.z)
+	var r: float = float(q.get("ry", 0.0))
+	var lx: float = dx * cos(r) - dz * sin(r)
+	var lz: float = dx * sin(r) + dz * cos(r)
+	var zc: float = clampf(lz, z0, z1)
+	var w: float = float(B[0][1])
+	for i in range(1, B.size()):
+		if zc <= float(B[i][0]):
+			var t: float = (zc - float(B[i - 1][0])) / (float(B[i][0]) - float(B[i - 1][0]))
+			w = lerpf(float(B[i - 1][1]), float(B[i][1]), t)
+			break
+	w += 0.28
+	var ez: float = (z0 - 0.25 - lz) if lz < z0 - 0.25 else ((lz - z1 - 0.6) if lz > z1 + 0.6 else 0.0)
+	return Vector2(maxf(0.0, absf(lx) - w), ez).length()
+
+# o herói está em cima ou do lado de algum navio da tela (a até folga m do costado)? Usado pelo andar.gd: no navio só a
+# escada de corda sobe (André 2026-11-28: "tá insuportável ficar escalando vela, leme sem querer")
+func perto_de_navio(x: float, z: float, folga: float = 1.2) -> bool:
+	for chave in veic:
+		var v: Dictionary = veic[chave]
+		if v.tipo != "n" or v.get("no") == null:
+			continue
+		var no: Node3D = v.no
+		if dist_casco({"x": no.position.x, "z": no.position.z, "ry": no.rotation.y}, x, z) <= folga:
+			return true
+	return false
 
 # ---------- janela do carrinho (André 2026-11-09: "nada de lista": ícones e lugares) ----------
 # Combustível: um lugar só, onde os galões empilham até 8 (tocar = põe 1 galão da mochila; "Encher" põe até lotar).
@@ -2020,7 +2056,7 @@ func _estado_botao() -> String:
 	if c is Dictionary and _perto_de(c.get("chao"), hp.x, hp.z, float(V.carrinho.perto)):
 		return "carrinho"
 	var nv = p.get("navio")
-	if nv is Dictionary and _perto_de(nv.get("chao"), hp.x, hp.z, float(V.navio.perto)):
+	if nv is Dictionary and dist_casco(nv.get("chao"), hp.x, hp.z) <= float(V.navio.get("casco", 3.0)):
 		return "navio"
 	if palete_perto(hp.x, hp.z) != "":
 		return "palete"
@@ -3031,6 +3067,13 @@ func _no_conves(dt: float) -> void:
 		if v.is_empty() or o.get("no") == null:
 			continue
 		var nav: Node3D = v.no
+		# o servidor já pôs ele longe do navio (desceu e foi andando, André 2026-11-28: a Flora "parecia presa no
+		# mercante" e fez a ordem): o lugar no navio é velho, ele volta a andar pela posição do mundo
+		var al = o.get("alvo")
+		if al is Vector3 and Vector2((al as Vector3).x - nav.position.x, (al as Vector3).z - nav.position.z).length() > 10.0:
+			o.erase("bd")
+			o.erase("bd_l")
+			continue
 		var l := Vector2(float(bd[1]), float(bd[2]))
 		# o lugar no navio muda aos passinhos (20 fotos por segundo): desliza até ele; chegou agora ou pulou longe: vai direto
 		var lv = o.get("bd_l")

@@ -874,6 +874,12 @@ func tentar_escalar(mx: float, mz: float, correr: bool, dt: float) -> void:
 		if Vector2(x - (e.x - sin(e.ry) * 0.2), z - (e.z - cos(e.ry) * 0.2)).length() < 0.55 and cos(ad(dir, e.ry)) > 0.6:
 			pegar_escada(e)
 			return
+	# no mercante (André 2026-11-28: "os únicos locais escaláveis fossem as escadas... ficar escalando vela, leme sem
+	# querer"): em cima ou do lado do navio nada se escala nem se corre na parede; só a escada de corda
+	# (transporte.gd _escada_navio) sobe da água para o convés
+	if jogo != null and jogo.transporte != null and jogo.transporte.perto_de_navio(x, z):
+		empurra = 0.0
+		return
 	if correr and _sonda_parede:
 		var f = parede_a_frente(dir, 3.1)
 		if f != null and f.dist >= 1.5:
@@ -1115,7 +1121,16 @@ func _navio_em_terra(px: float, pz: float, r: float) -> int:
 		var L: Dictionary = T.no_lago(qx, qz)
 		if L.is_empty() or float(L.fundo) < float(p[2]):
 			n += 1
+	# o cais de madeira também é parede (André 2026-11-28: o mercante passava por dentro do cais): o casco inteiro, de
+	# 1,5 em 1,5 m, com os lados
+	for p in _NAV_CASCO:
+		var qx: float = cx + fx * float(p[1]) + fz * float(p[0])
+		var qz: float = cz + fz * float(p[1]) - fx * float(p[0])
+		if T.na_cais(qx, qz):
+			n += 1
 	return n
+const _NAV_CASCO := [[0.0, 6.3], [0.0, 4.8], [0.0, 3.3], [0.0, 1.8], [0.0, 0.3], [0.0, -1.2], [0.0, -2.7], [0.0, -4.2], [0.0, -5.7],
+	[0.9, 5.0], [-0.9, 5.0], [1.4, 3.0], [-1.4, 3.0], [1.6, 1.0], [-1.6, 1.0], [1.6, -1.0], [-1.6, -1.0], [1.5, -3.0], [-1.5, -3.0], [1.2, -5.0], [-1.2, -5.0], [0.9, -6.2], [-0.9, -6.2]]
 
 # Volante dos veículos (André 2026-11-15: "dando 360 com barco/carrinho o controle buga, muda a direção"). O joystick
 # aponta para onde ir e o veículo vira pelo lado mais curto. Na volta inteira o alvo passa por trás do veículo

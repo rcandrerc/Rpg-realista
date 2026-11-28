@@ -2162,7 +2162,12 @@ export const VEICULOS = {
   // dentro da amurada (alta m acima do convés). escada: z do vão na amurada com a escada de corda de cada lado (sobe da
   // água). bordo: lugares no convés [x, z] onde os bots do time passeiam quando o dono está a bordo (perto: embarcam de
   // até perto m). Mesmos números no app (godot transporte.gd caixas_navio) e no servidor (shared/transporte.js).
+  // casco (André 2026-11-28: "conseguia pegar os packs do mercante de uma distância meio absurda... não precisa ser colado
+  // mas tem que estar próximo"): o porão (pôr e tirar pack) só a até casco m do costado (no convés ou no leme vale);
+  // carrinho <-> porão com o carrinho a até carrinhoCasco m do costado; entregar do porão no mercador com o costado a
+  // até entregarCasco m do herói. perto (18 m do meio) segue para subir no leme, guardar e consertar.
   navio: { nome: 'Navio mercante', vida: 6000, consertoQuebrado: { lenha: 30, barra_ferro: 4 }, consertoParcial: { lenha: 10 }, vel: 4, acelera: 0.9, giro: 0.7, porao: 16, fundo: 1.6, ancorar: 1.6, perto: 18, cabe: 4.5, leme: -5.15,
+    casco: 3, carrinhoCasco: 8, entregarCasco: 6,
     solido: { conves: 0.9, alta: 0.85, escada: -2.0,
       boca: [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]],
       bordo: [[-0.9, -3.4], [0.9, -3.6], [-1.0, -0.2], [1.0, 0.2], [-0.8, 2.2], [0.8, 2.0], [-0.5, 3.9], [0.5, 4.3], [0, -2.0], [-1.1, -4.6]], perto: 30, pertoTime: 60 } },
@@ -2367,17 +2372,23 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // pra uma região"): o mundo grande ganha 6 mercadores de pack, poucos por região, com os 6 packs que faltavam. Vael
 // (anel novo): 2, no Porto de Vael e no Posto do Oeste. Ilha do Meio: 1, no cais oeste (pérolas). Aurora: 3, no cais,
 // na vila e no Posto do Leste. Pack que cruza o mar no porão do navio paga 1,5x (PACK_REGRAS.navio).
+export const CAIS_MERCADOR = { atras: 3, lado: -4 };
 export const MERCADORES_MUNDO = [
-  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', dx: -6, dz: 8, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
+  // cais (André 2026-11-28: "o npc que faz/entrega o pack na beira mais próxima... um deles em cada cais"): quem tem
+  // cais fica em terra, do lado da raiz do cais (caisDoPorto/beiraDoCais), olhando para ele. A Dona Marta saiu da Vila de
+  // Vael para o Cais de Vael; o Bartolo é novo, no Cais Sul da Ilha (o único cais sem mercador).
+  { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: -6, dz: 8, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
   { id: 'm_abobora', nome: 'Seu Abel', merch: 'abobora', lugar: 'posto_oeste', dx: 3, dz: 5, ry: 3.6, visual: 'cabelo_m', veste: { tunica: 0xc0702a, faixa: 0x5a3a1a }, tinta: { cabelo: 0x6a4a2a, roupa: 0xc0702a, calca: 0x3a3028 } },
-  { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
-  { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
+  { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
+  { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
   { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: 10, dz: -10, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
   { id: 'm_brasa', nome: 'Fagulha', merch: 'brasa', lugar: 'posto_leste', dx: -3, dz: 5, ry: 3.4, visual: 'vivi', veste: { tunica: 0xb8401e, saia: 0xb8401e, ate: 'joelho', faixa: 0xffb040 }, tinta: { cabelo: 0xb83a1a, roupa: 0xb8401e, calca: 0x3a2a20 } },
+  { id: 'm_peixe_sul', nome: 'Bartolo', merch: 'peixe', lugar: 'porto_ilha_l', cais: 'porto_ilha_l', dx: 0, dz: 0, ry: 0, visual: 'cabelo_m', escala: 1.04, veste: { tunica: 0x2e5a6a, faixa: 0xc8a050 }, tinta: { cabelo: 0x3a2a1a, roupa: 0x2e5a6a, calca: 0x2a3440 } },
 ];
 for (const n of MERCADORES_MUNDO) {
   const L = LUGARES_MUNDO.find((l) => l.id === n.lugar);
   n.x = L.x + n.dx; n.z = L.z + n.dz; n.mundo = true;
+  if (n.cais) { const B = beiraDoCais(caisDoPorto(LUGARES_MUNDO.find((l) => l.id === n.cais))); n.x = B.x; n.z = B.z; n.ry = B.ry; n.cais = 'cais_' + n.cais; }
   MERCADORES_PACK.push(n);
   MAPA_CLAREIRA.npcs.push({ ...n, nome: `${n.nome}, mercador`, roupa: 'peitoral0,calca0,botas0', funcao: 'pack', acoes: ['pack'], mundo: true,
     falas: [`Eu faço o ${PACKS[n.merch].nome}. Leve pra bem longe, do outro lado do mar paga muito mais!`,
@@ -2984,14 +2995,21 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 // praia para o lado mais fundo, 3 m de largura, com o tablado a 0,6 m (acima da água, o herói anda por cima).
 {
   const G = gradeDoMundo();
-  MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => {
-    let melhor = 0, hMin = Infinity;
-    for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI, h = alturaMundo(G, L.x + Math.sin(a) * 22, L.z + Math.cos(a) * 22); if (h < hMin) { hMin = h; melhor = a; } }
-    const dx = Math.sin(melhor), dz = Math.cos(melhor);
-    let t0 = 0; while (t0 < 40 && alturaMundo(G, L.x + dx * t0, L.z + dz * t0) > 0.25) t0 += 0.5;
-    const ini = t0 - 3, fim = t0 + 15;
-    return { id: 'cais_' + L.id, nome: L.nome, x: +(L.x + dx * (ini + fim) / 2).toFixed(2), z: +(L.z + dz * (ini + fim) / 2).toFixed(2), ry: +melhor.toFixed(4), w: 3, d: fim - ini, y1: 0.6 };
-  });
+  MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => caisDoPorto(L, G));
+}
+function caisDoPorto(L, G = gradeDoMundo()) {
+  let melhor = 0, hMin = Infinity;
+  for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI, h = alturaMundo(G, L.x + Math.sin(a) * 22, L.z + Math.cos(a) * 22); if (h < hMin) { hMin = h; melhor = a; } }
+  const dx = Math.sin(melhor), dz = Math.cos(melhor);
+  let t0 = 0; while (t0 < 40 && alturaMundo(G, L.x + dx * t0, L.z + dz * t0) > 0.25) t0 += 0.5;
+  const ini = t0 - 3, fim = t0 + 15;
+  return { id: 'cais_' + L.id, nome: L.nome, x: +(L.x + dx * (ini + fim) / 2).toFixed(2), z: +(L.z + dz * (ini + fim) / 2).toFixed(2), ry: +melhor.toFixed(4), w: 3, d: fim - ini, y1: 0.6 };
+}
+// o lugar do mercador do cais (André 2026-11-28): em terra, CAIS_MERCADOR.atras m antes da raiz do cais e lado m para o
+// lado (fora do caminho de quem entra no cais), olhando para o caminho; a barraca dele fica atrás (CAIS_MERCADOR.barraca)
+export function beiraDoCais(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), t = -c.d / 2 - CAIS_MERCADOR.atras, s = CAIS_MERCADOR.lado;
+  return { x: +(c.x + dx * t + dz * s).toFixed(2), z: +(c.z + dz * t - dx * s).toFixed(2), ry: +Math.atan2(dz * Math.sign(-s), -dx * Math.sign(-s)).toFixed(3) };
 }
 
 // FASE 3, Parte 4b: as pontes de madeira onde os rios cruzam as estradas (shared/mundo.js abrirRios) são chão de
