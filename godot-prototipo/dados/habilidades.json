@@ -416,7 +416,7 @@
  "atributos": {
   "for": {
    "nome": "Força",
-   "desc": "+6% dano físico (espada) até 60, depois +1% · +4 vida · +1 defesa"
+   "desc": "Dano físico (espada) · +4 vida · +1 defesa"
   },
   "des": {
    "nome": "Destreza",
@@ -424,7 +424,7 @@
   },
   "int": {
    "nome": "Inteligência",
-   "desc": "+6% dano mágico (cajado) até 60, depois +1% · +6 mana"
+   "desc": "Dano mágico (cajado) · +6 mana"
   },
   "vit": {
    "nome": "Vitalidade",

@@ -1439,7 +1439,11 @@ func montar_status() -> void:
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_theme_constant_override("separation", 0)
 		txt.add_child(rotulo(a.nome, 16, TEXTO))
-		var d := rotulo(a.desc, 12, APAGADO)
+		var dtxt: String = a.desc
+		if k == "for" or k == "int": # valor do próximo ponto no dano, não % (André 2026-11-28)
+			var dp: float = P.dano_por_ponto(k, float(p.atr[k]) + int(pend.get(k, 0)))
+			dtxt = (Idioma.t("+%s dano físico por ponto (espada) · +4 vida · +1 defesa") if k == "for" else Idioma.t("+%s dano mágico por ponto (cajado) · +6 mana")) % P.num(dp, 1)
+		var d := rotulo(dtxt, 12, APAGADO)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		txt.add_child(d)
 		linha.add_child(txt)
