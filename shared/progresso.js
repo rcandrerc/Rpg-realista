@@ -10,9 +10,9 @@ import { claValido } from './cla.js'; // clã e recrutas (André 2026-11-22) // 
 
 // Atributos: começam em 3; cada nível dá PONTOS_POR_NIVEL para distribuir
 export const ATRIBUTOS = {
-  for: { nome: 'Força', desc: '+6% dano físico (espada) até 60, depois +1% · +4 vida · +1 defesa' },
+  for: { nome: 'Força', desc: 'Dano físico (espada) · +4 vida · +1 defesa' },
   des: { nome: 'Destreza', desc: '+5 estamina · +0,15% crítico · -1,3% recarga' },
-  int: { nome: 'Inteligência', desc: '+6% dano mágico (cajado) até 60, depois +1% · +6 mana' },
+  int: { nome: 'Inteligência', desc: 'Dano mágico (cajado) · +6 mana' },
   vit: { nome: 'Vitalidade', desc: '+8 vida · regeneração' },
 };
 export const PONTOS_POR_NIVEL = 2;

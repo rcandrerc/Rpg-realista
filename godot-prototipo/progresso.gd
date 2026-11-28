@@ -222,6 +222,13 @@ func pct_arma(lugar: String) -> float:
 		return 0.0
 	return pct_arma_item(it)
 
+# quanto de dano a Força/Int está dando (André 2026-11-28: atributo mostra valor, não %; atualiza a cada ponto
+# colocado); a mesma conta de calcular_status, com o % da arma e os bônus de dano do equipamento
+func dano_do_atributo(k: String, x: float) -> float:
+	var nivel_k := 1.0 + 0.08 * (int(prog.nivel) - 1)
+	var pct := pct_arma("espada" if k == "for" else "cajado")
+	return 10.0 * nivel_k * bonus_atr_dano(x) * (1 + pct) * (1.0 + bonus_equip().danoK)
+
 func calcular_status() -> Dictionary:
 	var a: Dictionary = prog.atr
 	var n: int = prog.nivel
@@ -841,7 +848,10 @@ func texto_item(it) -> String:
 		var st: Dictionary = dados.itens[it.k].st
 		for c in st:
 			if (c == "danoFisico" or c == "danoMagico") and dados.has("danoArma"): # arma dá % de dano (André 2026-11-28)
-				p.append("%s +%s%%" % [Idioma.t("Bônus For" if c == "danoFisico" else "Bônus Int"), num(pct_arma_item(it) * 100, 0)])
+				# "Int +13% (+28 dano)": entre parênteses o dano que a arma soma com o atributo de agora (André 2026-11-28)
+				var ka: String = "for" if c == "danoFisico" else "int"
+				var extra: float = 10.0 * (1.0 + 0.08 * (int(prog.get("nivel", 1)) - 1)) * bonus_atr_dano(float(prog.get("atr", {}).get(ka, 3))) * pct_arma_item(it) * (1.0 + bonus_equip().danoK)
+				p.append("%s +%s%% (+%s dano)" % [Idioma.t("For" if c == "danoFisico" else "Int"), num(pct_arma_item(it) * 100, 0), num(extra, 0)])
 				continue
 			var v: float = float(st[c][int(it.r)]) * reforco_k(it, c)
 			if v > 0:
@@ -984,7 +994,12 @@ func linha(h: Dictionary) -> String:
 	var p := []
 	if h.get("pct", 0) > 0:
 		var golpes: int = h.hits.size() if h.has("hits") else 1
-		p.append("Dano %s%%%s" % [num(h.pct * 100, 0), (" ×%d" % golpes) if golpes > 1 else ""])
+		if h.has("dmg") and h.has("arvore"): # André 2026-11-28: dá para fazer a conta olhando: Dano do Status × % da skill
+			var base_dano: String = "Dano mágico" if h.arvore == "cajado" else "Dano físico" if h.arvore == "espada" else ("Dano mágico" if st.danoMagico >= st.danoFisico else "Dano físico")
+			p.append("Dano %s%% do %s%s" % [num(h.pct * 100, 0), base_dano, (" ×%d" % golpes) if golpes > 1 else ""])
+			p.append(("≈ %s por golpe" if golpes > 1 else "≈ %s") % num(h.dmg, 0))
+		else:
+			p.append("Dano %s%%%s" % [num(h.pct * 100, 0), (" ×%d" % golpes) if golpes > 1 else ""])
 	if h.has("alcance"):
 		p.append("Alcance %s m" % num(h.alcance))
 	if h.has("area"):
