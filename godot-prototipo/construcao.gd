@@ -4890,7 +4890,17 @@ func _alvos_estacao(qual: String) -> Array:
 func tocar_estacao(qual: String) -> void:
 	if m.heroi == null:
 		return
+	# 2026-11-29 (André: "cliquei na fornalha da base e não abre"): o botão da fornalha aparece a 3,3 m, mas só abria
+	# colado (1,25 m da borda); mais longe ele traçava rota até TODAS as fornalhas do mundo, a grade estourava e vinha
+	# "Não achei caminho". Se a fornalha já está ao alcance (o servidor confere o mesmo), abre direto.
+	if qual == "forno" or qual == "fornalha":
+		var perto := minha_fornalha_perto()
+		if perto != "":
+			_indo_estacao = {}
+			abrir_forno(perto)
+			return
 	var alvos := _alvos_estacao(qual)
+	alvos = _so_os_perto(alvos)
 	for p in alvos:
 		if _colado(p):
 			_indo_estacao = {}
@@ -4905,6 +4915,19 @@ func tocar_estacao(qual: String) -> void:
 		return
 	_indo_estacao = {"qual": qual, "id": str(ida.p.id)}
 	m.rota.ir(ida.r, "", 0.7)
+
+# só as estações até 30 m: a rota (grade de 0,4 m) não aguenta alvos do outro lado do mundo; sem nenhuma perto, fica a mais perta
+func _so_os_perto(alvos: Array) -> Array:
+	if alvos.size() < 2 or m.heroi == null:
+		return alvos
+	var h := Vector2(m.heroi.position.x, m.heroi.position.z)
+	var perto := []
+	for p in alvos:
+		if Vector2(p.x, p.z).distance_to(h) <= 30.0:
+			perto.append(p)
+	if perto.is_empty():
+		perto.append(_mais_perta(alvos))
+	return perto
 
 func _abrir_estacao(qual: String, p) -> void:
 	match qual:
