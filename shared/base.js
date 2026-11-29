@@ -18,6 +18,8 @@ import { alturaMontanha, alturaMontanhaOrig, gradeOrigEm, noLago, gradeDoMundo, 
 import { nivelDaBase, caminhoDaBase, chaoDasBases, TERRAPLENO } from './terrapleno.js';
 
 const B_ = () => CLA.base;
+// o tamanho que cada prédio do centro aparece no app (w em x, d em z; com beiral e varanda), maior que a parede sólida
+export const VISUAL_BASE = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [5.6, 5.7] };
 export const nivelBase = (nv) => B_().niveis[Math.max(1, Math.min(B_().niveis.length - 1, nv | 0))];
 const chao = (x, z) => Math.max(0, alturaMontanha(x, z));
 const r2 = (v) => +v.toFixed(2);
