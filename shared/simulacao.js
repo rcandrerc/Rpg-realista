@@ -27,7 +27,7 @@ import { Kit, pedidosDaEtapa, soNoMar, gMissao } from './kit.js'; // missão nun
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
-import { Base } from './base.js'; // base do clã (André 2026-11-22)
+import { Base, VISUAL_BASE } from './base.js'; // base do clã (André 2026-11-22)
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
@@ -3341,20 +3341,29 @@ export class Simulacao {
   // o que está dentro do baú e da fornalha continua junto. Peça da casa (fundação, parede, telhado) não se mexe.
   arrumarPecasBase(L) {
     const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
-    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
+    const B = this.basesCla?.[L.def.baseK], D = this.basesDesenho?.[L.def.baseK]; if (!B || !D) return 0;
+    // o desenho dos prédios é maior que a parede sólida (beiral, varanda, 2º andar): o móvel embaixo disso parece estar
+    // dentro do salão (André 2026-11-29: "os outros 2 tão presos ainda"). Conta o tamanho que aparece, com 0,6 m de folga
+    // só o salão: perto da forja e da torre o líder põe fornalha de propósito
+    const vis = (D.pecas || []).filter((o) => VISUAL_BASE[o.m] && !/torre|forja/.test(o.m)).map((o) => { const [w, d] = VISUAL_BASE[o.m], g = 0.6; return [o.x - w / 2 - g, o.z - d / 2 - g, o.x + w / 2 + g, o.z + d / 2 + g]; });
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && (!naAreaBase(R, A) || vis.some((V) => cruza(R, V))); };
     let n = 0;
     for (const p of L.pecas) {
       if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
       const ok = (x, z) => { const q = { ...p, x, z }; return !presa(q) && !motivoPeca(L, q, null, A); };
-      // primeiro para a frente da base (+z: a frente do salão novo, onde o baú estava), na mesma linha; senão o mais perto
+      // bem longe do salão, encostado na cerca da frente (André 2026-11-29: "move bem pra longe, pode na cerca, eu altero"):
+      // procura a partir da beira da frente da área, na mesma coluna; senão em volta de lá; por último em volta de onde estava
+      const fz = Math.floor((A.z1 - 1) * 4) / 4;
       let achou = null;
-      for (let d = 0.25; d <= 20 && !achou; d += 0.25) if (ok(p.x, Math.round((p.z + d) * 4) / 4)) achou = { x: p.x, z: Math.round((p.z + d) * 4) / 4 };
-      for (let r = 0.5; r <= 40 && !achou; r += 0.5) {
-        const passos = Math.max(8, Math.round(2 * Math.PI * r / 0.5));
-        for (let i = 0; i < passos; i++) {
-          const a = (i / passos) * 2 * Math.PI, x = Math.round((p.x + Math.cos(a) * r) * 4) / 4, z = Math.round((p.z + Math.sin(a) * r) * 4) / 4;
-          if (ok(x, z)) { achou = { x, z }; break; }
+      for (const [cx, cz] of [[p.x, fz], [p.x, p.z]]) {
+        for (let r = 0; r <= 40 && !achou; r += 0.5) {
+          const passos = r ? Math.max(8, Math.round(2 * Math.PI * r / 0.5)) : 1;
+          for (let i = 0; i < passos; i++) {
+            const a = (i / passos) * 2 * Math.PI, x = Math.round((cx + Math.cos(a) * r) * 4) / 4, z = Math.round((cz + Math.sin(a) * r) * 4) / 4;
+            if (ok(x, z)) { achou = { x, z }; break; }
+          }
         }
+        if (achou) break;
       }
       if (!achou) continue; // sem lugar: fica onde está (nada some)
       p.x = achou.x; p.z = achou.z; n++;
