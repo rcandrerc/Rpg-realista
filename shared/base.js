@@ -256,6 +256,14 @@ export const Base = {
       if (i >= 0) o.mata = g.splice(i, 1)[0];
       fora.set(id, o);
     }
+    // o salão cresceu com o nível do clã (André 2026-11-29): móvel do líder que ficou dentro das paredes novas sai para o
+    // lugar livre mais perto, com o que tem dentro (shared/simulacao.js arrumarPecasBase)
+    for (const B of Object.values(this.basesCla)) {
+      const L = this.lotes?.get('q' + B.k.slice(0, 20) + '_1'); if (!L) continue;
+      const n = this.arrumarPecasBase?.(L) || 0; if (!n) continue;
+      const j = [...(this.jogadores?.values() || [])].find((o) => !o.bot && o.conta === L.dono);
+      if (j) this.evento({ t: 'aviso', para: j.id, texto: `O salão do clã cresceu: ${n === 1 ? '1 móvel saiu' : n + ' móveis saíram'} de dentro das paredes novas e ${n === 1 ? 'foi' : 'foram'} para o lugar livre mais perto (nada se perdeu)` });
+    }
   },
   // o chão nivelado e a estrada de cada base (shared/terrapleno.js): guardado por lugar (a estrada só é procurada de novo
   // quando a base nasce ou muda de lugar)
