@@ -4708,8 +4708,11 @@ func pedir_nome_bau() -> void:
 	campo.add_theme_font_size_override("font_size", 22)
 	m.menu.confirmar(Idioma.t("Nome do baú"), Idioma.t("Vazio volta a ser só \"Baú\"."), Idioma.t("Salvar"), func(): _rede_bau({"acao": "nome", "nome": campo.text.strip_edges()}), false, "", Callable(), campo)
 
-# nome flutuando em cima de cada baú com nome. visibility_range: o motor esconde de longe (8 m) sozinho, sem conta por quadro
-const NOME_BAU_LONGE := 8.0
+# nome flutuando em cima de cada baú com nome. visibility_range: o motor esconde de longe sozinho, sem conta por quadro.
+# A distância é contada da CÂMERA, não do herói (André 2026-11-29: "hora os nomes somem, horas aparecem"): com 8 m, o
+# zoom longe (câmera até 8 m atrás e acima, camera_heroi.gd ZOOM_LONGE) escondia o nome mesmo com o herói colado no baú.
+# 20 m = zoom mais longe + herói a uns 10 m do baú
+const NOME_BAU_LONGE := 20.0
 func _rotulos_bau(L) -> void:
 	var bn: Dictionary = L.get("bn", {})
 	for p in L.pecas:
@@ -4734,7 +4737,7 @@ func _rotulos_bau(L) -> void:
 			t.position.y = 1.05
 			t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			t.visibility_range_end = NOME_BAU_LONGE
-			t.visibility_range_end_margin = 0.5
+			t.visibility_range_end_margin = 1.0
 			t.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			p.no.add_child(t)
 		t.text = nome
