@@ -3613,12 +3613,21 @@ export const Amiga = {
     if (!dono || dono.conta !== O.conta || j.morto || !j.time || j.time !== dono.time) { ia.packOrdem = null; return false; }
     if (this.tempo > O.ate) return fim('Ordem de pack acabou');
     if (j.trava > 0) { this.pararAmiga(j); return true; }
+    // no convés do navio (André 2026-11-28: "a Flora ficou presa no mercante"; "entregaram os packs sem sequer sair"):
+    // só fica a bordo para pegar do porão ou pôr nele; para o resto desce no cais ou na margem e vai andando
+    if (j.bordo || this.aBordo?.(j.x, j.z, j.y)) {
+      const fica = p.pack ? O.pra === 'mercante' : O.de === 'mercante';
+      if (fica) { j.bordoT = this.tempo; j.entrada = { mx: 0, mz: 0, correr: false }; } // a física não derruba ele do convés
+      else if (!this.desembarcarBot(j)) return fim('Encoste o mercante no cais ou na margem pra eu descer');
+    }
     const andar = (x, z, perto) => { // true = chegou
       const d = Math.hypot(x - j.x, z - j.z);
       if (d <= perto) { this.pararAmiga(j); j.ry = Math.atan2(x - j.x, z - j.z); return true; }
       if (this.tempo > O.trecho) { fim('Não consegui chegar'); return null; }
       j.montado = null;
-      if (d > 30 && this.irLongeAmiga) this.irLongeAmiga(j, x, z, dt); else this.irDireto(j, x, z, !p.pack && d > 5);
+      const pc = this.rumoCais?.(j, x, z); // cais <-> terra pelo tablado (reto cortava pela água; e a rota não sai do cais)
+      if (pc) this.irDireto(j, pc.x, pc.z, !p.pack);
+      else if (d > 30 && this.irLongeAmiga) this.irLongeAmiga(j, x, z, dt); else this.irDireto(j, x, z, !p.pack && d > 5);
       return false;
     };
     const feito = () => { O.trecho = this.tempo + T.trecho; j.progSujo = true; dono.progSujo = true; this.avisarProg?.(dono); };
