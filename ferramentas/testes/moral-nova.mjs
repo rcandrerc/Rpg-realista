@@ -21,7 +21,8 @@ const t0 = 1e12;
 ok(perto(moralAgora({ mo: 100, mt: t0, fn: { k: 'grind' } }, null, t0 + 3 * H), 25), 'grind: 3 h sozinho = moral 25');
 ok(perto(moralAgora({ mo: 100, mt: t0, fn: { k: 'recurso', r: 'carne' } }, null, t0 + 2 * H), 60), 'caçar carne conta como grind');
 ok(moralAgora({ mo: 80, mt: t0, fn: { k: 'recurso', r: 'ferro' } }, t0 - 48 * H, t0 + 10 * H) === 80, 'minerar 10 h (e sem o líder): a moral não mexe');
-ok(moralAgora({ mo: 40, mt: t0, fn: { k: 'livre' } }, null, t0 + 10 * H) === 40, 'Livre 10 h: a moral fica parada (não sobe sozinha)');
+ok(moralAgora({ mo: 40, mt: t0, fn: { k: 'livre' } }, null, t0 + 10 * H) === 90, 'Livre 10 h: a moral sobe devagar (+5/h, André 2026-11-29)');
+ok(moralAgora({ mo: 110, mt: t0, fn: { k: 'livre' } }, null, t0 + 10 * H) === 110, 'Livre não derruba a moral acima de 100');
 ok(trMoral(90, { k: 'grind' }, false) === -15 && trMoral(50, { k: 'grind' }, false) === -35 && trMoral(50, { k: 'grind' }, true) === 60, 'o por hora que o menu mostra');
 // perto do líder: sobe 60/h até 100, mesmo grindando; Elogiar passa de 100, teto 120
 const m = { mo: 5, mt: t0, fn: { k: 'grind' } };
