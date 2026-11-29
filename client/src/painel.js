@@ -1407,6 +1407,12 @@ function janelaForno() {
     for (const l of ls) { const u = el('button', 'on', l === 'comb' ? 'Queimar' : l === 'ent2' ? '2º' : 'Pôr'); u.onclick = () => mandar('forno', { acao: 'por', p: F.p, lugar: l, i, n }); r.append(u); }
     corpo.push(r);
   }
+  if (F.bc?.length) corpo.push(el('div', 'faz', 'DO BAÚ DO CLÃ'));
+  for (const [ci, , n, nome, ls] of F.bc || []) { // mesa do clã: o Baú do Clã vale como mochila (André 2026-11-29)
+    const r = el('div', 'recLeve'), x = el('div', 'n'); x.append(el('b', null, `${nome} x${n}`)); r.append(x);
+    for (const l of ls) { const u = el('button', 'on', l === 'comb' ? 'Queimar' : l === 'ent2' ? '2º' : 'Pôr'); u.onclick = () => mandar('forno', { acao: 'por', p: F.p, lugar: l, cla: true, c: ci }); r.append(u); }
+    corpo.push(r);
+  }
   if (fg) { // o prato vai para a panela: os ingredientes saem da mochila (FOGAO.receitas)
     corpo.push(el('div', 'faz', 'PRATOS'));
     for (const [faz, nome, pode, ing, nv] of F.pr || []) {

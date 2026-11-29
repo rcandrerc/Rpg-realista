@@ -1105,6 +1105,8 @@ func abrir(qual := "", sub := "") -> void:
 			rede("cla", {"acao": "ver"})
 		if qual == "cla" and m.on(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
 			rede("cla", {"acao": "ver"})
+		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
+			rede("matcla", {})
 	elif aba in ABAS_BOLSA or aba in ABAS_MISSOES or aba in ABAS_CLA: # barra de vida: só o menu do personagem
 		aba = "status"
 	sel_mochila = -1
@@ -1126,6 +1128,11 @@ func abrir(qual := "", sub := "") -> void:
 		# aberto por baixo da capa (aquecer_passo 0): "aq:" na frente, para o registro não parecer um toque do jogador
 		# (26/11: o "status 3,5 a 5 s" do Poco era isso, o aquecimento, e não a aba aberta na mão)
 		m.lentidao.menu_aberto(("aq:" if _aquecendo else "") + aba, t0, conteudo.get_child_count())
+
+# o servidor mandou o saldo do Baú do Clã ao alcance (evento matcla): redesenha o Criar com "tenho" somado
+func recontar_mat() -> void:
+	if raiz != null and raiz.visible and aba == "criar":
+		atualizar()
 
 # botão de ação perto da bancada, bigorna ou fornalha: a aba Criar inteira, aberta no que esta estação faz
 func abrir_estacao() -> void:
@@ -3323,7 +3330,7 @@ func linha_receita(r: String, R: Dictionary, aqui: bool) -> Control:
 	mats.add_theme_constant_override("h_separation", 12)
 	for k in R.usa:
 		var n := int(R.usa[k])
-		var t2: int = P.contar(k)
+		var t2: int = P.contar_mat(k)
 		if t2 < n:
 			tem = false
 		var ml := HBoxContainer.new()
@@ -3368,8 +3375,8 @@ func motivo_receita(aqui: bool, onde: String, nv_ok: bool, nv_txt: String, usa: 
 	if not aqui:
 		return "Vá até %s para criar" % onde
 	for k in usa:
-		if P.contar(k) < int(usa[k]):
-			return "Falta %s (%d/%d)" % [str(P.dados.itens[k].nome).to_lower(), P.contar(k), int(usa[k])]
+		if P.contar_mat(k) < int(usa[k]):
+			return "Falta %s (%d/%d)" % [str(P.dados.itens[k].nome).to_lower(), P.contar_mat(k), int(usa[k])]
 	if P.vigor() < custo:
 		return "Sem vigor: ele volta sozinho com o tempo (cheio a cada 6 h)"
 	return ""
@@ -3571,14 +3578,14 @@ func montar_melhorar_aqui(ests: Array, so_tipo := "", so_reforco := false) -> bo
 			var partes := []
 			var tem_tudo := true
 			for k in usa:
-				var tem: int = P.contar(k)
+				var tem: int = P.contar_mat(k)
 				tem_tudo = tem_tudo and tem >= int(usa[k])
 				partes.append("%s %d/%d" % [D.itens[k].nome, tem, int(usa[k])])
 			txt.add_child(rotulo("Evoluir para %s:" % D.raridades[r].nome, 12, VERDE if tem_tudo else Color("e0806a")))
 			var ics := HFlowContainer.new() # André 2026-11-09: materiais em ícone, nada de lista
 			ics.add_theme_constant_override("h_separation", 8)
 			for k in usa:
-				ics.add_child(icone_material(str(k), P.contar(k), int(usa[k])))
+				ics.add_child(icone_material(str(k), P.contar_mat(k), int(usa[k])))
 			txt.add_child(ics)
 		elif p[1] < 0 and not so_reforco:
 			txt.add_child(rotulo("Vestida · para evoluir, tire e guarde na mochila", 12, APAGADO))
@@ -3709,7 +3716,7 @@ func pode_criar_ja(x: Dictionary) -> bool:
 		if P.prof_nivel(str(R.prof)) < int(R.nivel) or P.vigor() < P.custo_vigor(str(R.prof), float(R.vigor)):
 			return false
 		for k in R.usa:
-			if P.contar(k) < int(R.usa[k]):
+			if P.contar_mat(k) < int(R.usa[k]):
 				return false
 		return int(x.rar) <= 0 or P.peca_para_evoluir(str(R.faz), int(x.rar)) >= 0
 	if cons == null or cons.motivo_criar(e.k) != "":
@@ -3718,7 +3725,7 @@ func pode_criar_ja(x: Dictionary) -> bool:
 	if C.get("bancada", false) and not cons.estacao_perto(["bancada"]):
 		return false
 	for k in C.get("custo", {}):
-		if P.contar(k) < int(C.custo[k]):
+		if P.contar_mat(k) < int(C.custo[k]):
 			return false
 	return true
 
@@ -3959,7 +3966,7 @@ func linha_criavel_rar(e: Dictionary, fixa := -1) -> Control:
 		mats.add_child(icone_material(faz_s, qt, 1, baixa))
 	for k in R.usa:
 		var n := int(R.usa[k])
-		var t2: int = P.contar(k)
+		var t2: int = P.contar_mat(k)
 		tem = tem and t2 >= n
 		mats.add_child(icone_material(str(k), t2, n))
 	if custo > 0.0:
@@ -4257,7 +4264,7 @@ func linha_criavel(e: Dictionary) -> Control:
 	mats.add_theme_constant_override("h_separation", 12)
 	for k in usa:
 		var n := int(usa[k])
-		var t2: int = P.contar(k)
+		var t2: int = P.contar_mat(k)
 		if t2 < n:
 			tem = false
 		mats.add_child(icone_material(str(k), t2, n)) # André 2026-11-09: material em ícone, nada de lista
@@ -4577,7 +4584,7 @@ func linha_receita_rec(e: Dictionary) -> Control:
 				qt += 1
 		mats.add_child(icone_material(fk, qt, 1, {"k": fk, "r": rar - 1}))
 	for k in usa:
-		mats.add_child(icone_material(str(k), P.contar(k), int(usa[k])))
+		mats.add_child(icone_material(str(k), P.contar_mat(k), int(usa[k])))
 	if ouro_n > 0:
 		mats.add_child(icone_ouro_req(int(P.prog.get("ouro", 0)), ouro_n))
 	if custo > 0.0:
@@ -6055,7 +6062,7 @@ func perguntar_evoluir(i: int) -> void:
 	var falta := false
 	var linhas: Array = []
 	for k in usa:
-		var tem: int = P.contar(k)
+		var tem: int = P.contar_mat(k)
 		falta = falta or tem < int(usa[k])
 		linhas.append("%d %s (tem %d)" % [int(usa[k]), P.dados.itens[k].nome, tem])
 	var prof: String = str(P.dados.receitas[it.k].prof) if P.dados.receitas.has(it.k) else ("fer" if tipo == "arma" else "alf")
@@ -6126,7 +6133,7 @@ func corpo_evoluir(it, r: int, usa: Dictionary, falha: float, sorte: float, onde
 	mats.alignment = BoxContainer.ALIGNMENT_CENTER
 	mats.add_theme_constant_override("separation", 10)
 	for k in usa:
-		mats.add_child(icone_material(k, P.contar(k), int(usa[k])))
+		mats.add_child(icone_material(k, P.contar_mat(k), int(usa[k])))
 	col.add_child(faixa_titulo("Usa", mats))
 	# 3) chances numa barra só: verde = evolui, dourado = sorte (pula uma raridade), vermelho = falha
 	var ok: float = maxf(0.0, 1.0 - falha - sorte)
@@ -6162,7 +6169,7 @@ func corpo_evoluir(it, r: int, usa: Dictionary, falha: float, sorte: float, onde
 	if int(it.get("e", 0)) > 0:
 		col.add_child(faixa_aviso("⚠ Perde o reforço +%d" % int(it.e), Color("e8a24a")))
 	for k in usa:
-		if P.contar(k) < int(usa[k]):
+		if P.contar_mat(k) < int(usa[k]):
 			col.add_child(faixa_aviso("✖ Falta material: destrua peças para juntar catalisador", PIOR))
 			break
 	return col

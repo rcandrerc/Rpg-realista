@@ -3203,7 +3203,7 @@ export class Simulacao {
       const lib = (R.prof === 'fer' || R.prof === 'alf') && motivoLibera(p, 'forja') || (R.r ? motivoLibera(p, 'evoluir', R.r) : motivoLibera(p, 'receita', R.faz));
       if (lib) return { motivo: lib };
     }
-    for (const [k, n] of Object.entries(R.usa)) if (contar(p.mochila, k) < n) return { motivo: `Falta ${ITENS[k].nome} (${contar(p.mochila, k)}/${n})` };
+    { const B = this.bauNaMesa(j); for (const [k, n] of Object.entries(R.usa)) if (this.matContar(j, k, B) < n) return { motivo: `Falta ${ITENS[k].nome} (${this.matContar(j, k, B)}/${n})` }; } // mochila + Baú do Clã na mesa (2026-11-29)
     const custo = R.vigor * (1 - profBonus(p.prof[R.prof]).menosVigor);
     if (vigorAgora(p.vigor) < custo) return { motivo: 'Sem vigor: ele volta sozinho com o tempo (cheio a cada 6 h)' };
     return { motivo: '', npc };
@@ -3222,11 +3222,11 @@ export class Simulacao {
       novo = { k: R.faz, r };
     } else novo = { k: R.faz, n: 1 };
     // confere se cabe antes de gastar (numa cópia da mochila sem os materiais)
-    const prova = p.mochila.map((o) => (o ? { ...o } : null));
-    for (const [k, n] of Object.entries(R.usa)) tirar(prova, k, n);
+    const B = this.bauNaMesa(j), gasto = this.matGastar(j, R.usa, B); if (!gasto) return aviso('Falta material');
+    const prova = gasto.moch;
     if (!guardar(prova, novo)) return aviso('Mochila cheia');
     gastarVigor(p, custo);
-    p.mochila = prova;
+    this.matConfirmar(j, B, gasto, prova);
     this.pontosProf(j, R.prof, R.vigor);
     this.ganharXP(j, Math.max(1, Math.round(R.vigor)));
     this.evento({ t: 'criou', para: id, prof: R.prof, nome: nomeItem(novo), r: novo.r ?? -1, x: r2(npc.x), z: r2(npc.z) });
@@ -3306,6 +3306,45 @@ export class Simulacao {
   // ---------- Vila dos Lotes: comprar lote, construir e horta (shared/dados.js VILA_LOTES, LOTE, CONSTRUCOES, PLANTAS) ----------
   // Como no Quimera (modo construção com abas Construir e Fazenda), só que cada jogador constrói apenas no lote que comprou.
   loteDe(j) { for (const L of this.lotes.values()) if (L.dono === j.conta) return L; return null; }
+  // ---------- Baú do Clã nas mesas do clã (André 2026-11-29) ----------
+  // "Enquanto eu estiver nas mesas do clã (craft, fornalha, fogão, bigorna...) uso o que está no Baú do Clã como se estivesse na
+  // bolsa. Só o Baú do Clã: os baús particulares não entram." Vale para criar, construir peça, evoluir, pôr na fornalha/fogão.
+  // Devolve o Baú do Clã ({ itens, L }) se o jogador (humano) está ao alcance de uma estação do próprio terreno ou da forja da base.
+  bauNaMesa(j) {
+    if (!j || j.bot || j.robo || j.morto || j.conta == null) return null;
+    const B = this.bauDoCla?.({ conta: j.conta }); if (!B?.L) return null;
+    const perto = (o) => dist(o, j) <= LOTE.estacaoDist + 0.6;
+    if (B.L.pecas.some((o) => CONSTRUCOES[o.k]?.estacao && perto(o) && semParede(this.lotes.values(), j, o))) return B;
+    return this.forjaBasePerto?.(j) || this.fornalhaBasePerto?.(j) ? B : null;
+  }
+  // quantos do material: mochila + Baú do Clã (se estiver numa mesa do clã)
+  matContar(j, k, B = this.bauNaMesa(j)) { return contar(j.prog.mochila, k) + (B ? contar(B.itens, k) : 0); }
+  // gasta { k: n } da mochila primeiro e o que faltar do Baú do Clã, numa cópia: { moch, bau, doBau } ou null se falta
+  matGastar(j, usa, B = this.bauNaMesa(j)) {
+    const moch = j.prog.mochila.map((o) => (o ? { ...o } : null)), bau = B ? B.itens.map((o) => (o ? { ...o } : null)) : null; let doBau = 0;
+    for (const [k, n] of Object.entries(usa)) {
+      const daMoch = Math.min(n, contar(moch, k)); tirar(moch, k, daMoch);
+      const resto = n - daMoch; if (resto <= 0) continue;
+      if (!bau || contar(bau, k) < resto) return null;
+      tirar(bau, k, resto); doBau += resto;
+    }
+    return { moch, bau, doBau };
+  }
+  // confirma o matGastar (moch já pode ter recebido o item novo); mexe no Baú só se tirou dele
+  matConfirmar(j, B, r, moch = r.moch) {
+    j.prog.mochila.splice(0, j.prog.mochila.length, ...moch); // no mesmo array: quem guarda a mochila não perde a referência
+    if (B && r.doBau) { B.itens.splice(0, B.itens.length, ...r.bau); this.mexeuBau(B); this.enviarMatCla(j); }
+  }
+  // o que o Baú do Clã tem ao alcance { k: n } ({} fora das mesas): o app soma à mochila nas contas de "tenho/preciso"
+  matClaMapa(j, B = this.bauNaMesa(j)) { const m = {}; if (B) for (const o of B.itens) if (o) m[o.k] = (m[o.k] || 0) + (o.n || 1); return m; }
+  // para a janela da fornalha/fogão: mc = totais do Baú do Clã; bm = o que dele serve na fornalha [[lugar no baú, k, n]]
+  matFornoInfo(j, C, fogao, B) {
+    if (!B) return {};
+    const bm = [];
+    B.itens.forEach((o, i) => { if (o && (C.combustivel[o.k] || (!fogao && (C.receitas[o.k] || Object.values(C.receitas).some((q) => q.ent2?.k === o.k))))) bm.push([i, o.k, o.n || 1]); }); // fogão: só o combustível (os pratos vêm do total mc)
+    return { mc: this.matClaMapa(j, B), bm };
+  }
+  enviarMatCla(j) { if (!j.bot && !j.robo) this.evento({ t: 'matcla', para: j.id, mc: this.matClaMapa(j) }); }
   // estação construída (bigorna, fornalha, bancada) perto do jogador que serve para a receita: {x, z} ou null
   estacaoPerto(j, R) {
     const k = RECEITA_ESTACAO(R);
@@ -3741,7 +3780,7 @@ export class Simulacao {
     const s = Math.random(), falhou = s < falha, pulou = !falhou && s < falha + sorte;
     const custo = R.vigor * (1 - profBonus(p.prof[R.prof]).menosVigor);
     gastarVigor(p, custo);
-    for (const [k, n] of Object.entries(R.usa)) tirar(p.mochila, k, n);
+    { const B = this.bauNaMesa(j), gasto = this.matGastar(j, R.usa, B); if (!gasto) return this.pararFabrica(j, 'Falta material'); this.matConfirmar(j, B, gasto); }
     this.pontosProf(j, R.prof, R.vigor);
     let texto;
     if (falhou) texto = `Falhou! O catalisador e o material quebraram. ${nomeItem(it)} continua igual`;
@@ -3766,10 +3805,10 @@ export class Simulacao {
     { const lib = (k === 'fornalha' && motivoLibera(p, 'forja')) || motivoLibera(p, 'obra', k); if (lib) return `${ITENS[item].nome}: ${lib.toLowerCase()}`; } // progressão (André 2026-11-10)
     if (C.ouro && (p.ouro || 0) < C.ouro) return `Precisa de ${C.ouro.toLocaleString('pt-BR')} de ouro pra fazer ${ITENS[item].nome.toLowerCase()}`;
     if (C.bancada && !this.bancadaPerto(j)) return `${ITENS[item].nome}: crie perto de uma bancada de trabalho`;
-    for (const [c, n] of Object.entries(C.custo)) if (contar(p.mochila, c) < n) return `Falta ${ITENS[c].nome} (${contar(p.mochila, c)}/${n})`;
-    const prova = p.mochila.map((o) => (o ? { ...o } : null));
-    for (const [c, n] of Object.entries(C.custo)) tirar(prova, c, n);
-    if (!guardar(prova, { k: item, n: 1 })) return 'Mochila cheia';
+    const B = this.bauNaMesa(j);
+    for (const [c, n] of Object.entries(C.custo)) if (this.matContar(j, c, B) < n) return `Falta ${ITENS[c].nome} (${this.matContar(j, c, B)}/${n})`;
+    const gasto = this.matGastar(j, C.custo, B);
+    if (!gasto || !guardar(gasto.moch, { k: item, n: 1 })) return 'Mochila cheia';
     return '';
   }
   // cria uma (gasta o material e põe na mochila), sem esperar
@@ -3780,11 +3819,12 @@ export class Simulacao {
     const C = CONSTRUCOES[m.k] || FERRAMENTAS_FAZENDA[m.k]; if (!C) return;
     const item = CONSTRUCOES[m.k] ? 'obra_' + m.k : m.k, p = j.prog;
     { const mot = this.motivoFabricar(j, m.k); if (mot) return aviso(mot); } // carrinho/navio: um só; navio: Nv 60 e 40.000 de ouro
-    for (const [k, n] of Object.entries(C.custo)) if (contar(p.mochila, k) < n) return aviso(`Falta ${ITENS[k].nome} (${contar(p.mochila, k)}/${n})`);
-    const prova = p.mochila.map((o) => (o ? { ...o } : null));
-    for (const [k, n] of Object.entries(C.custo)) tirar(prova, k, n);
+    const B = this.bauNaMesa(j);
+    for (const [k, n] of Object.entries(C.custo)) if (this.matContar(j, k, B) < n) return aviso(`Falta ${ITENS[k].nome} (${this.matContar(j, k, B)}/${n})`);
+    const gasto = this.matGastar(j, C.custo, B); if (!gasto) return aviso('Falta material');
+    const prova = gasto.moch;
     if (!guardar(prova, { k: item, n: 1 })) return aviso('Mochila cheia');
-    p.mochila = prova;
+    this.matConfirmar(j, B, gasto, prova);
     if (C.ouro) { p.ouro -= C.ouro; this.caixa(j, 'navio', -C.ouro); } // navio mercante: 40.000 de ouro (Quimera)
     if (m.k === 'carrinho') p.carrinho = carrinhoNovo(); // carrinho novo: Nv 1, tanque vazio
     if (m.k === 'navio') p.navio = { porao: [], chao: null };
@@ -3907,9 +3947,10 @@ export class Simulacao {
     if (!L.fornos) L.fornos = {};
     const F = L.fornos[peca.id] || (L.fornos[peca.id] = fornoVazio());
     if (avancarForno(F, Date.now(), C)) this.lotesMudados.add(L.def.id);
-    if (!this.mexerForno(j, F, C, fogao, m)) return;
+    const BC = this.bauNaMesa(j); // fornalha e fogão do terreno são mesas do clã
+    if (!this.mexerForno(j, F, C, fogao, m, BC)) return;
     if (m.acao !== 'abrir') { this.lotesMudados.add(L.def.id); if (!fogao) this.avisarLote(L); } // avisa o terreno: o fogo da fornalha acende ou apaga
-    this.evento({ t: 'forno', para: id, p: peca.id, tipo: peca.k, abrir: m.acao === 'abrir', ...this.dadosForno(F, C) });
+    this.evento({ t: 'forno', para: id, p: peca.id, tipo: peca.k, abrir: m.acao === 'abrir', ...this.dadosForno(F, C), ...this.matFornoInfo(j, C, fogao, BC) });
     if (m.acao !== 'abrir') { this.aplicarStatus(j); this.avisarProg(j); }
   }
   // forninho público da ferraria (André 2026-11-11): a mesma fornalha, mas cada jogador tem a sua carga (prog.fornosPub)
@@ -3921,12 +3962,13 @@ export class Simulacao {
     if (!p.fornosPub || typeof p.fornosPub !== 'object') p.fornosPub = {};
     const F = p.fornosPub[E.id] = fornoValido(p.fornosPub[E.id]);
     avancarForno(F, Date.now(), FORNALHA);
-    if (!this.mexerForno(j, F, FORNALHA, false, m)) return;
-    this.evento({ t: 'forno', para: j.id, p: E.id, tipo: 'fornalha', abrir: m.acao === 'abrir', ...this.dadosForno(F, FORNALHA) });
+    const BC = E.id === 'base_fornalha' ? this.bauNaMesa(j) : null; // a fornalha da forja do clã é mesa do clã; o forninho da vila não
+    if (!this.mexerForno(j, F, FORNALHA, false, m, BC)) return;
+    this.evento({ t: 'forno', para: j.id, p: E.id, tipo: 'fornalha', abrir: m.acao === 'abrir', ...this.dadosForno(F, FORNALHA), ...this.matFornoInfo(j, FORNALHA, false, BC) });
     if (m.acao !== 'abrir') { this.aplicarStatus(j); this.avisarProg(j); }
   }
   // pôr ou tirar da fornalha ou do fogão F (o do terreno ou o público); false = não mexeu (o aviso já foi)
-  mexerForno(j, F, C, fogao, m) {
+  mexerForno(j, F, C, fogao, m, B = null) { // B: o Baú do Clã quando a mesa é do clã (André 2026-11-29): vale como mochila para pôr material e ingredientes
     const aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
     const p = j.prog, lugar = m.lugar;
     if (m.acao === 'por' && fogao && lugar === 'ent') {
@@ -3937,15 +3979,16 @@ export class Simulacao {
       const cabe = (ITENS[R.faz].pilha || 20) - (atual ? atual.n : 0);
       if (cabe <= 0) return aviso('A panela já está cheia');
       let n = Math.min(cabe, Math.max(1, m.n | 0));
-      for (const [k, q] of Object.entries(R.ing)) n = Math.min(n, Math.floor(contar(p.mochila, k) / q));
-      if (n <= 0) { const [k, q] = Object.entries(R.ing).find(([k, q]) => contar(p.mochila, k) < q); return aviso(`Falta ${ITENS[k].nome} (${contar(p.mochila, k)}/${q})`); }
-      for (const [k, q] of Object.entries(R.ing)) tirar(p.mochila, k, q * n);
+      for (const [k, q] of Object.entries(R.ing)) n = Math.min(n, Math.floor(this.matContar(j, k, B) / q));
+      if (n <= 0) { const [k, q] = Object.entries(R.ing).find(([k, q]) => this.matContar(j, k, B) < q); return aviso(`Falta ${ITENS[k].nome} (${this.matContar(j, k, B)}/${q})`); }
+      { const g = this.matGastar(j, Object.fromEntries(Object.entries(R.ing).map(([k, q]) => [k, q * n])), B); if (!g) return aviso('Falta ingrediente'); this.matConfirmar(j, B, g); }
       F.ent = { k: R.faz, n: (atual ? atual.n : 0) + n };
       if (!atual) F.prog = 0;
       aviso(`${n}x ${ITENS[R.faz].nome} na panela`);
     } else if (m.acao === 'por') {
       if (lugar !== 'comb' && lugar !== 'ent' && !(lugar === 'ent2' && !fogao)) return; // ent2: o 2º espaço de material, só na fornalha
-      const o = p.mochila[m.i | 0]; if (!o) return;
+      const doBau = m.cla === true && !!B, ia = doBau ? B.itens : p.mochila, ix = doBau ? Number(m.c) | 0 : m.i | 0; // m.cla: o material está no Baú do Clã (índice m.c)
+      const o = ia[ix]; if (!o) return;
       if (o.h) return aviso('Tire o item do lugar rápido antes');
       if (lugar === 'comb' && !C.combustivel[o.k]) return aviso('Combustível é lenha ou carvão');
       if (lugar === 'ent2' && !Object.values(C.receitas).some((q) => q.ent2?.k === o.k)) return aviso('No 2º material vai o que a receita pede a mais: o aço leva 2 carvões');
@@ -3959,7 +4002,8 @@ export class Simulacao {
       const max = ITENS[o.k].pilha || 50, cabe = max - (atual ? atual.n : 0), n = Math.min(cabe, o.n | 0 || 1, quer);
       if (n <= 0) return aviso('Esse lugar já está cheio');
       F[lugar] = { k: o.k, n: (atual ? atual.n : 0) + n };
-      if ((o.n | 0) > n) o.n -= n; else p.mochila[m.i | 0] = null; // o que não coube fica na mochila
+      if ((o.n | 0) > n) o.n -= n; else ia[ix] = null; // o que não coube fica na mochila (ou no Baú do Clã)
+      if (doBau) { this.mexeuBau(B); this.enviarMatCla(j); }
       if (lugar === 'ent' && !atual) F.prog = 0;
     } else if (m.acao === 'tirar') {
       if (!['comb', 'ent', 'ent2', 'sai'].includes(lugar) || (lugar === 'ent2' && fogao)) return;

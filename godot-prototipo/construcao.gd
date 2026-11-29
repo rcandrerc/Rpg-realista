@@ -2549,8 +2549,8 @@ func motivo_criar(k: String) -> String:
 	if C.get("bancada", false) and not estacao_perto(["bancada"]):
 		return "Crie perto de uma bancada de trabalho (faça a bancada primeiro)"
 	for c in C.custo:
-		if m.P.contar(c) < int(C.custo[c]):
-			return "Falta %s (%d/%d)" % [str(D.itens[c].nome).to_lower(), m.P.contar(c), int(C.custo[c])]
+		if m.P.contar_mat(c) < int(C.custo[c]):
+			return "Falta %s (%d/%d)" % [str(D.itens[c].nome).to_lower(), m.P.contar_mat(c), int(C.custo[c])]
 	if int(C.get("ouro", 0)) > int(m.P.prog.get("ouro", 0)): # navio: 40.000 de ouro (o servidor confere de novo)
 		return "Falta ouro (%d/%d)" % [int(m.P.prog.get("ouro", 0)), int(C.ouro)]
 	return ""
@@ -2779,7 +2779,7 @@ func custo_txt(custo: Dictionary) -> String:
 
 func tem_custo(custo: Dictionary) -> bool:
 	for k in custo:
-		if m.P.contar(k) < int(custo[k]):
+		if m.P.contar_mat(k) < int(custo[k]):
 			return false
 	return true
 
@@ -5287,6 +5287,39 @@ func _montar_forno() -> void:
 		var cel: Button = m.menu.celula(it, false, fn, 56)
 		cel.set_meta("guia_i", i) # guia.gd: o lugar da mochila (lenha, minério...)
 		grade_forno.add_child(cel)
+	_celulas_bau_cla(func(k: String) -> Array: # Baú do Clã ao alcance (André 2026-11-29)
+		var onde: Array = []
+		if comb.has(k):
+			onde.append("comb")
+		if rec.has(k):
+			onde.append("ent")
+		if ent2k.has(k):
+			onde.append("ent2")
+		return onde)
+
+# o que o Baú do Clã tem e serve na fornalha ou no fogão (o servidor manda em forno.bm = [[lugar no baú, k, n]] só quando a mesa é do clã)
+# vai na mesma grade da mochila, com uma estrelinha de ouro no canto para distinguir. onde_serve(k) -> lugares onde o item pode ir
+func _celulas_bau_cla(onde_serve: Callable) -> void:
+	for b in forno.get("bm", []):
+		var ci := int(b[0])
+		var k := str(b[1])
+		var onde: Array = onde_serve.call(k)
+		if onde.is_empty():
+			continue
+		var it := {"k": k, "n": int(b[2])}
+		var lugar: String = forno_alvo if forno_alvo in onde else str(onde[0])
+		var fn := func():
+			if not _bau_arrastou:
+				forno_alvo = lugar
+				m.rede("forno", {"acao": "por", "p": forno_id, "lugar": lugar, "cla": true, "c": ci, "i": -1})
+		var cel: Button = m.menu.celula(it, false, fn, 56)
+		cel.tooltip_text = "Baú do Clã"
+		var estrela := Menu.rotulo("★", 14, Menu.OURO)
+		estrela.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		estrela.position = Vector2(3, 0)
+		estrela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cel.add_child(estrela)
+		grade_forno.add_child(cel)
 
 # pôr na fornalha ou no fogão (André 2026-11-17: "escolher tudo ou a quantidade"): pilha abre a janelinha do menu.gd
 # (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)
@@ -5355,7 +5388,7 @@ func _montar_fogao() -> void:
 		mats.add_theme_constant_override("separation", 6)
 		var cabe := 999
 		for k in ing:
-			var tem: int = m.P.contar(str(k))
+			var tem: int = m.P.contar_mat(str(k))
 			mats.add_child(m.menu.icone_material(str(k), tem, int(ing[k])))
 			cabe = mini(cabe, tem / maxi(1, int(ing[k])))
 			if tem < int(ing[k]):
@@ -5416,6 +5449,8 @@ func _montar_fogao() -> void:
 			if not _bau_arrastou:
 				_por_forno(it, "comb", i)
 		grade_forno.add_child(m.menu.celula(it, false, fn, 56))
+	if na_lenha: # Baú do Clã ao alcance (André 2026-11-29): a lenha e o carvão dele também vão no fogo
+		_celulas_bau_cla(func(k: String) -> Array: return ["comb"] if comb.has(k) else [])
 	# os pratos na hora (aba Criar, como antes) continuam aqui
 	var na_hora := _botao("Cozinhar na hora (aba Criar)", func():
 		fechar_forno()
@@ -5513,7 +5548,7 @@ func _nome_slot(k: String) -> String:
 func _quantas(custo: Dictionary) -> int:
 	var n := 999
 	for k in custo:
-		n = mini(n, int(m.P.contar(k) / maxi(1, int(custo[k]))))
+		n = mini(n, int(m.P.contar_mat(k) / maxi(1, int(custo[k]))))
 	return n
 
 func _montar_itens() -> void:

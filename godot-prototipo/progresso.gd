@@ -334,6 +334,12 @@ func contar(k: String) -> int:
 			n += int(o.get("n", 1))
 	return n
 
+# André 2026-11-29: nas mesas do clã (criar, fornalha, fogão...) o Baú do Clã vale como mochila. O servidor manda o que ele tem
+# ao alcance (evento matcla, e mc na janela da fornalha): mat_cla = { k: quantidade } ({} fora das mesas). Só o Baú do Clã.
+var mat_cla := {}
+func contar_mat(k: String) -> int: # mochila + Baú do Clã ao alcance (receitas e materiais de criar)
+	return contar(k) + int(mat_cla.get(k, 0))
+
 func preco_compra(o: Dictionary) -> int: # poção: preco + porNivel x nível (shared/dados.js precoLoja, André 2026-11-16)
 	var base := float(round(float(o.preco) + float(o.get("porNivel", 0)) * float(maxi(1, int(prog.get("nivel", 1))))))
 	return max(1, int(round(base * (1.0 - mercador().compra))))

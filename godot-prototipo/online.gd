@@ -1265,7 +1265,13 @@ func evento(ev: Dictionary) -> void:
 			if m.dia:
 				m.dia.dormiu(ev)
 			return
+		"matcla": # o que o Baú do Clã tem ao alcance da mesa (shared/simulacao.js enviarMatCla): soma na conta de "tenho"
+			m.P.mat_cla = ev.get("mc", {})
+			if m.menu and m.menu.has_method("recontar_mat"):
+				m.menu.recontar_mat()
+			return
 		"forno": # a fornalha do meu terreno (construcao.gd)
+			m.P.mat_cla = ev.get("mc", {}) # o servidor só manda mc quando a fornalha é mesa do clã
 			if m.construcao:
 				m.construcao.do_forno(ev)
 			return
