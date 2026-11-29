@@ -36,7 +36,7 @@ ok(s.fazendoRecruta(b, a).startsWith('Levando'), `painel: "${s.fazendoRecruta(b,
 let t = 0; for (; t < 400 && contar(L.bauCla || [], 'minerio_ferro') === 0; t++) s.passo(0.25);
 ok(contar(L.bauCla || [], 'minerio_ferro') === 20, `andou até o baú e deixou 20 de ferro (${(t / 4).toFixed(0)} s)`);
 ok(Math.hypot(b.x + 21.5, b.z - 61) < 3, 'deixou estando perto do baú');
-ok(contar(L.bauCla || [], 'couro') === 0 && contar(b.prog.mochila, 'couro') >= 5, 'o couro (não pedido) ficou na bolsa');
+ok(contar(L.bauCla || [], 'couro') === 0, 'o couro (não pedido) não vai ao baú (ele vende o que passa do pedido do dono)');
 b.prog.vigor = { v: 100, t: Date.now() };
 // (já voltou sozinho ao deixar)
 ok(b.ia.encomenda && !b.ia.encomenda.pronta, 'depois de deixar, volta a farmar ferro');
