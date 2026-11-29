@@ -3334,6 +3334,34 @@ export class Simulacao {
       ...(this.areaBase?.(L) ? { area: this.areaBaseApp(L) } : {}) };
   }
   arrumarBausLote(L) { arrumarBaus(L); }
+  // Clã subiu de nível (André 2026-11-29: "upei o nível do clã... os baús sumiram, as fornalhas mudaram de lugar"): o salão
+  // cresce (Nv 3 sobrado, Nv 5 pousada, Nv 6 paço), chegam torre, forja e paliçada, e os móveis que o líder pôs na área da
+  // base ficavam dentro das paredes novas. Cada móvel do lote 1 que caiu em cima do salão, das torres, da forja, da cerca
+  // ou do corredor do portão vai para o lugar livre mais perto (dentro da base ou do lote). Só muda x/z: o id fica, então
+  // o que está dentro do baú e da fornalha continua junto. Peça da casa (fundação, parede, telhado) não se mexe.
+  arrumarPecasBase(L) {
+    const A = this.areaBase?.(L); if (!A || !L.pecas?.length) return 0;
+    const presa = (p) => { const R = retPeca(p); return foraDoLote(R, L.def) && !naAreaBase(R, A); };
+    let n = 0;
+    for (const p of L.pecas) {
+      if (tipoPeca(p.k) !== 'movel' || !presa(p)) continue;
+      const ok = (x, z) => { const q = { ...p, x, z }; return !presa(q) && !motivoPeca(L, q, null, A); };
+      // primeiro para a frente da base (+z: a frente do salão novo, onde o baú estava), na mesma linha; senão o mais perto
+      let achou = null;
+      for (let d = 0.25; d <= 20 && !achou; d += 0.25) if (ok(p.x, Math.round((p.z + d) * 4) / 4)) achou = { x: p.x, z: Math.round((p.z + d) * 4) / 4 };
+      for (let r = 0.5; r <= 40 && !achou; r += 0.5) {
+        const passos = Math.max(8, Math.round(2 * Math.PI * r / 0.5));
+        for (let i = 0; i < passos; i++) {
+          const a = (i / passos) * 2 * Math.PI, x = Math.round((p.x + Math.cos(a) * r) * 4) / 4, z = Math.round((p.z + Math.sin(a) * r) * 4) / 4;
+          if (ok(x, z)) { achou = { x, z }; break; }
+        }
+      }
+      if (!achou) continue; // sem lugar: fica onde está (nada some)
+      p.x = achou.x; p.z = achou.z; n++;
+    }
+    if (n) this.lotesMudados.add(L.def.id);
+    return n;
+  }
   avisarLote(L) {
     this.lotesMudados.add(L.def.id);
     this.evento({ t: 'lote', ...this.dadosLote(L) });
