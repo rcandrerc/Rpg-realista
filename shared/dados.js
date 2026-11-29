@@ -2374,7 +2374,15 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // pra uma região"): o mundo grande ganha 6 mercadores de pack, poucos por região, com os 6 packs que faltavam. Vael
 // (anel novo): 2, no Porto de Vael e no Posto do Oeste. Ilha do Meio: 1, no cais oeste (pérolas). Aurora: 3, no cais,
 // na vila e no Posto do Leste. Pack que cruza o mar no porão do navio paga 1,5x (PACK_REGRAS.navio).
-export const CAIS_MERCADOR = { atras: 3, lado: -4 };
+// Cais do mercante (André 2026-11-28, referência dele): cais de 5 m de largura e o armazém aberto do mercador do lado
+// da raiz, frente para o tablado: o mercador fica atrás do balcão, 2 m antes da raiz do cais (o armazém inteiro em terra
+// firme nos 4 portos) e 4,25 m para o lado. O armazém (6 m ao longo do cais x 4,5 m de fundo) fica com a frente a 0,3 m
+// da beira do tablado. ARMAZEM_CAIS: paredes e balcão sólidos (no espaço do mercador, +z = para o cais).
+export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
+export const ARMAZEM_CAIS = {
+  paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
+  balcao: [-1.85, 0.95, 2.75, 0.95], alto: 0.8, // o balcão tem passagem do lado esquerdo; dá para pular em cima
+};
 export const MERCADORES_MUNDO = [
   // cais (André 2026-11-28: "o npc que faz/entrega o pack na beira mais próxima... um deles em cada cais"): quem tem
   // cais fica em terra, do lado da raiz do cais (caisDoPorto/beiraDoCais), olhando para ele. A Dona Marta saiu da Vila de
@@ -2997,7 +3005,20 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 // praia para o lado mais fundo, 3 m de largura, com o tablado a 0,6 m (acima da água, o herói anda por cima).
 {
   const G = gradeDoMundo();
-  MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => caisDoPorto(L, G));
+  MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
+  // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
+  for (const c of MAPA_CLAREIRA.cais) {
+    const L = c.loja, sn = Math.sin(L.ry), cs = Math.cos(L.ry), y0 = alturaMundo(G, L.x, L.z);
+    const linha = ([ax, az, bx, bz], r, alto) => {
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.65));
+      for (let k = 0; k <= n; k++) {
+        const lx = ax + (bx - ax) * k / n, lz = az + (bz - az) * k / n;
+        MAPA_CLAREIRA.obstaculos.push({ x: +(L.x + lx * cs + lz * sn).toFixed(2), z: +(L.z - lx * sn + lz * cs).toFixed(2), r, ...(alto != null ? { alto: +(y0 + alto).toFixed(2) } : {}) });
+      }
+    };
+    for (const P of ARMAZEM_CAIS.paredes) linha(P, 0.38);
+    linha(ARMAZEM_CAIS.balcao, 0.38, ARMAZEM_CAIS.alto);
+  }
 }
 function caisDoPorto(L, G = gradeDoMundo()) {
   let melhor = 0, hMin = Infinity;
@@ -3005,7 +3026,7 @@ function caisDoPorto(L, G = gradeDoMundo()) {
   const dx = Math.sin(melhor), dz = Math.cos(melhor);
   let t0 = 0; while (t0 < 40 && alturaMundo(G, L.x + dx * t0, L.z + dz * t0) > 0.25) t0 += 0.5;
   const ini = t0 - 3, fim = t0 + 15;
-  return { id: 'cais_' + L.id, nome: L.nome, x: +(L.x + dx * (ini + fim) / 2).toFixed(2), z: +(L.z + dz * (ini + fim) / 2).toFixed(2), ry: +melhor.toFixed(4), w: 3, d: fim - ini, y1: 0.6 };
+  return { id: 'cais_' + L.id, nome: L.nome, x: +(L.x + dx * (ini + fim) / 2).toFixed(2), z: +(L.z + dz * (ini + fim) / 2).toFixed(2), ry: +melhor.toFixed(4), w: CAIS_MERCADOR.largura, d: fim - ini, y1: 0.6 };
 }
 // o lugar do mercador do cais (André 2026-11-28): em terra, CAIS_MERCADOR.atras m antes da raiz do cais e lado m para o
 // lado (fora do caminho de quem entra no cais), olhando para o caminho; a barraca dele fica atrás (CAIS_MERCADOR.barraca)
