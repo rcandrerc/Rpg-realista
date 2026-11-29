@@ -145,14 +145,15 @@ export function caiGrind(v, h) {
   return Math.max(0, v);
 }
 // quanto a moral anda por hora agora na regra nova (perto do líder: sobe; grind sozinho: cai; o resto: parada)
-export function trMoral(v, fn, perto) { return perto ? (v < 100 ? MORAL.pertoNovaH : 0) : fnGrind(fn) && v > 0 ? -(MORAL.cai.find(([de]) => v > de) || MORAL.cai[MORAL.cai.length - 1])[1] : 0; }
+export const fnLivre = (fn) => !fn || fn.k === 'livre';
+export function trMoral(v, fn, perto) { return perto ? (v < 100 ? MORAL.pertoNovaH : 0) : fnLivre(fn) && v < 100 ? MORAL.livreNovaH : fnGrind(fn) && v > 0 ? -(MORAL.cai.find(([de]) => v > de) || MORAL.cai[MORAL.cai.length - 1])[1] : 0; }
 // o quanto a XP vale com a moral v (regra nova: v/100, piso xpMin; antiga: a faixa)
 export function xpMoral(v) { return !MORAL.ligado ? 1 : MORAL.nova ? Math.max(MORAL.xpMin, (v ?? MORAL.inicio) / 100) : faixaMoral(v ?? MORAL.inicio).rende; }
 export function moralAgora(m, vis, agora = Date.now()) {
   const M = MORAL, H = 3600e3, t0 = m?.mt || agora;
   let v = Number.isFinite(m?.mo) ? m.mo : M.inicio;
   if (!M.ligado || agora <= t0) return v;
-  if (M.nova) return Math.max(0, Math.min(M.teto, fnGrind(m.fn) ? caiGrind(v, (agora - t0) / H) : v));
+  if (M.nova) return Math.max(0, Math.min(M.teto, fnGrind(m.fn) ? caiGrind(v, (agora - t0) / H) : fnLivre(m.fn) && v < 100 ? Math.min(100, v + M.livreNovaH * (agora - t0) / H) : v));
   if (!m.fn || m.fn.k === 'livre') v += M.livreH * (agora - t0) / H;
   else if (m.fn.k !== 'seguir') { const s = Math.max(t0, (m.ot || t0) + M.cansaH * H); if (agora > s) v -= M.cansaPorH * (agora - s) / H; }
   if (vis) { const s = Math.max(t0, vis + M.graca * H); if (agora > s) v -= M.semLiderH * (agora - s) / H; }
@@ -527,6 +528,8 @@ export const Cla = {
     ia.levar = fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.item ? { r: fn.r, item: RECURSOS_CLA[fn.r].item, nome: RECURSOS_CLA[fn.r].nome } : null;
     const treino = fn.k === 'recurso' && !j.bot && this.treinoRecruta(a, fn.r); // sem nível para o pedido: treina no que já dá (só clã de jogador; os clãs bot seguem como estão)
     if (treino) ia.levar = { r: treino, item: RECURSOS_CLA[treino].item, nome: RECURSOS_CLA[treino].nome };
+    if (novo) ia.levarBase = null;
+    this.marcarBaseLevar(a);
     if (novo) {
       ia.funcaoSt = null; ia.faz = null; ia.fazFer = null; ia.avisou = null;
       // proteger você, o carrinho ou o mercante: continua no time (André 2026-11-23: "larguei eles no mercante, eles já
@@ -628,7 +631,16 @@ export const Cla = {
   naOrdemColeta(a, R) { const av = a.ia?.av; return !!av && (av.coleta === R.coleta || !!av.encomenda || this.levandoRecruta(a)); },
   // ele carrega o recurso pedido (ia.levar)? peixe conta todo peixe
   ehDoLevar(o, L) { return !!o && !o.h && (o.k === L.item || (L.item === 'peixe' && (o.k === CLA.fora.peixe || !!ITENS[o.k]?.peixe))); },
-  temLevar(a) { const L = a?.ia?.levar; return !!L && a.prog.mochila.some((o) => this.ehDoLevar(o, L)); },
+  // quanto ele tinha do item ANTES da ordem (do Livre): isso é dele, nunca vai ao baú (André 2026-11-29: o que farma no Livre
+  // não é material do clã, senão eles farmam 24 h para o líder). Guardado em ia.levarBase { item, n }
+  marcarBaseLevar(a) {
+    const ia = a.ia, L = ia.levar;
+    if (!L) { ia.levarBase = null; return; }
+    if (ia.levarBase?.item === L.item) return;
+    let n = 0; for (const o of a.prog.mochila) if (this.ehDoLevar(o, L)) n += o.n || 1;
+    ia.levarBase = { item: L.item, n };
+  },
+  temLevar(a) { return this.levarQtd(a) > 0; },
   levandoRecruta(a) { return !!a?.ia?.levar && a.ia.av?.fase === 'voltar' && this.temLevar(a); },
   // onde fica o Baú do Clã de verdade: o do salão da base (jogador ou clã bot) ou a peça no terreno do líder; null = sem
   // baú no mapa (clã bot sem base)
@@ -671,7 +683,7 @@ export const Cla = {
       x.pararAmiga(a);
     } // sem baú no mapa (clã bot sem base): o baú dele é só o estado do clã, guarda ali mesmo
     const n = this.depositarRecruta(x);
-    x.arrumarMochilaAmiga(a); // na base: vende o que não usa, como na volta para a vila (André 2026-11-24: a mochila enchia de peça no farm)
+    x.arrumarMochilaAmiga(a); a.ia.levarBase = null; this.marcarBaseLevar(a); // na base: vende o que não usa, como na volta para a vila (André 2026-11-24: a mochila enchia de peça no farm)
     a.ia.av = null; a.ia.fase = 'pensar'; a.ia.encomenda = null;
     if (n) a.ia.funcaoSt = { txt: `Deixou ${n} de ${a.ia.levar.nome} no Baú do Clã`, ate: this.tempo + 20 };
     else if (this.temLevar(a)) a.ia.funcaoSt = { txt: 'O Baú do Clã está cheio', ate: this.tempo + 90 };
@@ -791,8 +803,8 @@ export const Cla = {
   },
   // tem algo para guardar ou vender? (ferramenta, poção, semente e travado ficam com ele)
   temEsvaziar(a) {
-    const P = this.precisaCla();
-    return (a?.prog?.mochila || []).some((o) => o && !o.h && (P.has(o.k) || !(FERRAMENTAS_FAZENDA[o.k] || o.k === 'pocao' || o.k.startsWith('semente_') || ITENS[o.k]?.usar?.veiculo)));
+    const L = a?.ia?.levar; // André 2026-11-29: só o que ele pediu vai ao baú; o resto ele vende (ou fica com ele se usa)
+    return (a?.prog?.mochila || []).some((o) => o && !o.h && ((L && this.ehDoLevar(o, L)) || !(FERRAMENTAS_FAZENDA[o.k] || o.k === 'pocao' || o.k.startsWith('semente_') || ITENS[o.k]?.usar?.veiculo)));
   },
   esvaziarRecruta(x) {
     const a = x?.amiga; if (!a) return 'Esse recruta não está no mundo agora';
@@ -844,10 +856,12 @@ export const Cla = {
       }
       x.pararAmiga(a);
     } // sem baú no mapa (clã bot sem base): guarda ali mesmo
-    const n = (a.ia.levar ? this.depositarRecruta(x) : 0) + this.depositarTudoRecruta(x, B);
-    const v = x.arrumarMochilaAmiga(a, this.precisaCla(), true) || {}; // o que o clã usa e não coube no baú (cheio) fica com ele
+    // André 2026-11-29: o baú recebe só o que ele ordenou (ia.levar); o resto o recruta vende na loja (ou guarda para o
+    // leilão) como na volta à vila, e fica com ele o que usa (ferramenta, poção, semente, comida...)
+    const n = a.ia.levar ? this.depositarRecruta(x) : 0;
+    const v = x.arrumarMochilaAmiga(a, a.ia.levar ? new Set([a.ia.levar.item]) : undefined) || {}; // o pedido que não coube no baú (cheio) fica com ele a.ia.levarBase = null; this.marcarBaseLevar(a);
     a.ia.esvaziar = null; a.ia.av = null; a.ia.fase = 'pensar'; a.ia.encomenda = null;
-    const cheio = a.prog.mochila.some((o) => o && !o.h && this.precisaCla().has(o.k) && !FERRAMENTAS_FAZENDA.barquinho.custo[o.k]);
+    const cheio = !!a.ia.levar && this.temLevar(a);
     const mm = K.m?.find((o) => o.id === x.AMIGA.id);
     if (K.corpo && mm) this.aplicarFuncao(K.corpo, x, mm, false); // volta à função
     else if (!K.corpo && !K.bot && mm) this.funcaoSemLider(x, a, mm.fn || { k: 'livre' }, { id: null, conta: K.conta, bot: false, time: null, prog: { cla: { m: K.m } } });
@@ -855,16 +869,17 @@ export const Cla = {
     return true;
   },
   // quanto do item da ordem ele carrega (o botão Entregar só aparece com algo)
-  levarQtd(a) { const L = a?.ia?.levar; let n = 0; if (L) for (const o of a.prog.mochila || []) if (this.ehDoLevar(o, L)) n += o.n || 1; return n; },
+  levarQtd(a) { const L = a?.ia?.levar; let n = 0; if (L) for (const o of a.prog.mochila || []) if (this.ehDoLevar(o, L)) n += o.n || 1; return Math.max(0, n - (L && a.ia.levarBase?.item === L.item ? a.ia.levarBase.n : 0)); },
   // deixa no Baú do Clã só o recurso pedido que ele carrega (chamado ao chegar no baú)
   depositarRecruta(x) {
     const a = x.amiga, L = a?.ia?.levar; if (!L) return 0;
     const B = this.bauDoCla(this.claDoRecruta(x)); if (!B) return 0;
     let n = 0;
-    for (let i = 0; i < a.prog.mochila.length; i++) {
+    let sobra = this.levarQtd(a); // só o que passa do que já tinha antes da ordem
+    for (let i = a.prog.mochila.length - 1; i >= 0 && sobra > 0; i--) {
       const o = a.prog.mochila[i]; if (!this.ehDoLevar(o, L)) continue;
-      const q = guardarQueCabe(B.itens, { ...o }); if (!q) continue;
-      n += q; if (q >= (o.n || 1)) a.prog.mochila[i] = null; else o.n -= q;
+      const q = guardarQueCabe(B.itens, { ...o, n: Math.min(sobra, o.n || 1) }); if (!q) continue;
+      n += q; sobra -= q; if (q >= (o.n || 1)) a.prog.mochila[i] = null; else o.n -= q;
     }
     if (n) { this.mexeuBau(B); x.guardarAmiga?.(); a.prodDep = (a.prodDep || 0) + n; } // prodDep: o que já foi para o baú (MORAL.prod conta junto)
     // sem barquinho: pega no Baú do Clã a lenha e o couro que faltam para ele (André 2026-11-26: pede no privado e o
@@ -1339,6 +1354,7 @@ export const Cla = {
     ia.funcao = fn.k === 'fazenda' || fn.k === 'proteger' || fn.k === 'arvores' ? fn : fn.k === 'seguir' ? { k: 'proteger', p: 'lider' } : null;
     ia.levar = fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.item ? { r: fn.r, item: RECURSOS_CLA[fn.r].item, nome: RECURSOS_CLA[fn.r].nome } : null;
     if (fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.coleta === 'guerra') { ia.funcao = { k: 'alma' }; ia.av = null; return; }
+    this.marcarBaseLevar(a);
     if (!(ia.levar && this.levandoRecruta(a))) ia.av = null;
     if (ia.av) return; // indo deixar no Baú do Clã: termina a entrega
     const R = fn.k === 'recurso' ? RECURSOS_CLA[fn.r] : null;
@@ -1346,6 +1362,8 @@ export const Cla = {
     const fp = this.semPescaRecruta(a, R); if (fp) { ia.funcaoSt = { txt: fp.slice(0, 90), ate: this.tempo + 90 }; return; }
     if (R && R.coleta !== 'cacar' && this.precisaFerRecruta(ctx, a, R)) return;
     const treino = R && this.treinoRecruta(a, fn.r); // sem nível para o pedido: treina no que já dá (André 2026-11-24)
+    if (treino) ia.levar = { r: treino, item: RECURSOS_CLA[treino].item, nome: RECURSOS_CLA[treino].nome };
+    this.marcarBaseLevar(a);
     if (treino) { const Rt = RECURSOS_CLA[treino]; ia.levar = { r: treino, item: Rt.item, nome: Rt.nome }; const cc = ctx.lugarRecursoAmiga?.(a, Rt); if (cc) ia.av = { fase: 'ir', c: cc, coleta: Rt.coleta, noTipo: Rt.no, ate: this.tempo + 900 }; }
     // o veio/árvore/pesqueiro DO RECURSO PEDIDO, igual ao líder no jogo (André 2026-11-26: painel com todos em ~0/h no ferro).
     // Antes ia a qualquer lugar de minerar perto da casa dele (pedra, cobre...) ou, sem nenhum, caía no Livre e ia caçar

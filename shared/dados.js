@@ -3806,7 +3806,9 @@ export const MORAL = {
   // - outras ordens e Livre: a moral fica parada (livreH 0, semLiderH 0). Perto do líder / no time dele: +pertoH por
   //   hora até 100; Elogiar e Jantar passam de 100 até o teto.
   // - clã bot: o líder sai com os recrutas (passeio: vezes por dia, h cada; esquece às vezes) no lugar do Livre e do limite de horasDia.
-  nova: true, teto: 120, xpMin: 0.05, cai: [[85, 15], [60, 25], [25, 35], [0, 45]], pertoNovaH: 60,
+  // Livre = descanso (André 2026-11-29): a moral sobe devagar até 100 (livreNovaH por hora, ~20 h do zero ao cheio). Se ele
+  // caçar no Livre, XP, ouro e drops valem a moral de agora (a.moXp), e tudo é dele: nada vai ao clã.
+  nova: true, livreNovaH: 5, teto: 120, xpMin: 0.05, cai: [[85, 15], [60, 25], [25, 35], [0, 45]], pertoNovaH: 60,
   passeio: { vezes: 2, h: 1, esquece: 0.1 },
 };
 // Ficha do recruta (André 2026-11-23: "aparecem 3 recrutas... corajoso, preferência magia... cuidadoso, preferência

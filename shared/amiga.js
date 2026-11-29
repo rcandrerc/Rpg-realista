@@ -3215,12 +3215,17 @@ export const Amiga = {
     // material do barquinho (lenha e couro) fica enquanto ele não tem barquinho (André 2026-11-26: junta para atravessar)
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
     const fica = semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
-    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.AMIGA.pedidos.some((o) => o.k === it.k) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
+    // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
+    const ped = {}; for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
+    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
     let ouro = 0, vendeu = 0;
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it) continue;
       if (it.k === 'tomo') { this.item(j.id, { acao: 'usar', i }); if (!p.mochila[i]) continue; } // tomo de espada que ela pode ler
       if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it) * n; p.mochila[i].n -= n; vendeu++; continue; }
+      if (ped[it.k] > 0 && (it.n || 1) > ped[it.k] && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // pilha maior que o pedido: guarda o pedido, vende o resto
+        const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; continue;
+      }
       if (guarda(it) || ITENS[it.k].usar?.veiculo) continue;
       if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; } continue; }
       ouro += precoVenda(it) * (it.n || 1); p.mochila[i] = null; vendeu++;
@@ -3229,6 +3234,10 @@ export const Amiga = {
     this.tituloAmiga(j);
     this.guardarAmiga();
     return { vendeu, ouro };
+  },
+  guardaPedidoAmiga(ped, it) { // guarda até a quantidade pedida de cada item (ped[k] vai descendo)
+    if (!(ped[it.k] > 0)) return false;
+    ped[it.k] -= it.n || 1; return true;
   },
   // usa o melhor título que ganhou (André 2026-11-24: "quero que eles usem título também"): farmando, o da profissão do
   // farm; senão o de luta mais forte (dano e crítico valem mais, depois defesa e vida, depois XP e ouro)
