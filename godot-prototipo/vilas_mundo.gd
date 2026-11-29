@@ -23,7 +23,7 @@ const VE_LONGE := 320.0
 # antigo continua no vilas.glb (sem o novo, fica a banca)
 const TROCA_LOJA := {"banca": "loja_venda", "banca_frutas": "mercado_frutas", "banca_tecidos": "mercado_tecidos",
 	"banca_peixe": "mercado_peixe", "banca_ceramica": "mercado_ceramica", "banca_temperos": "mercado_temperos"}
-const MODELOS_LONGE := ["aurora_torre", "aurora_paco", "aurora_templo", "aurora_pousada", "aurora_portao"]
+const MODELOS_LONGE := ["aurora_torre", "aurora_paco", "aurora_templo", "aurora_pousada", "aurora_portao", "portao_madeira"]
 var mats_aurora := {} # nome do material (Vidro_Aurora, Cristal_Aurora, Agua_Aurora) -> [StandardMaterial3D]
 var aceso := -1 # -1 ainda não olhou, 0 apagada, 1 acesa
 var vilas: Array = []
@@ -169,6 +169,7 @@ func _carregado() -> bool:
 					if not mats_aurora[mt.resource_name].has(mt):
 						mats_aurora[mt.resource_name].append(mt)
 	raiz.queue_free()
+	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
 	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
 	var fog = load("res://cenario3d/fogueira.glb")
 	if fog is PackedScene:
@@ -196,8 +197,11 @@ func _montar(V: Dictionary) -> void:
 	var salao_ts: Array = []
 	var lampioes: Array = []
 	for c in V.get("casas", []):
-		_por(grupos, str(c.m), c)
-		casa[str(c.m)] = true
+		var cm := str(c.m)
+		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
+			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
+		_por(grupos, cm, c)
+		casa[cm] = true
 		if str(c.m) == "comercio_grande":
 			_por(grupos, "comercio_grande_cima", c)
 			casa["comercio_grande_cima"] = true
@@ -242,7 +246,7 @@ func _montar(V: Dictionary) -> void:
 	for t in salao_ts:
 		saloes.append({"no": no, "t": t, "cima": cima})
 	if V.get("cidade") is Dictionary:
-		_calcada(no, V.cidade)
+		_calcada(no, V.cidade, V)
 
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
 func _telhado_salao() -> void:
@@ -292,31 +296,142 @@ func _cavalos_perto(h: Vector3) -> void:
 				else:
 					C.anim.pause()
 
-# Praça das Luzes (disco) e ruas de pedra branca (faixas que seguem as estradas), um pouco acima do chão (o mesmo
-# CALCADA de shared/vilas.js: o servidor tem o piso de andar na mesma altura). Textura no mundo: 2 m por ladrilho.
-func _calcada(no: Node3D, C: Dictionary) -> void:
-	var mat: Material = null
-	for par in malhas.get(str(C.get("chao", "aurora_chao")), []): # Rio Claro: tijolo (rio_chao)
-		mat = par[0].surface_get_material(0)
+# Portão de madeira rústica da cidade (André 2026-11-28: "a entrada é um painel branco, nada a ver com o ambiente... tipo
+# a entrada de madeira rústica, envelhecida"). No lugar do Portão do Mar de pedra branca, com a mesma planta (shared/
+# vilas.js aurora_portao: pilares de 2 x 2 m em x = ±4, vão de 6 m): duas torrinhas de estacas pontudas com toras nos
+# cantos, a passarela de tábuas por cima com guarda-corpo e as mãos-francesas. Madeira das casas (medieval_wood) mais
+# cinza, escurecida e com musgo no pé. Feito aqui (sem modelo novo para baixar).
+func _portao_madeira() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2811
+	var cor_em := func(y: float, tom: float) -> Color: # pé escuro e esverdeado (umidade), cada tora num tom
+		var base := Color(tom, tom * 0.96, tom * 0.9)
+		var pe := clampf(1.0 - y / 1.3, 0.0, 1.0)
+		return base.lerp(Color(0.42, 0.48, 0.3), pe * 0.75)
+	# tora de a até b (raio r, 7 lados); ponta = cone pontudo em b
+	var tora := func(a: Vector3, b: Vector3, r: float, ponta: float) -> void:
+		var eixo := (b - a)
+		var comp := eixo.length()
+		var u := eixo / comp
+		var ref := Vector3.UP if absf(u.y) < 0.9 else Vector3.RIGHT
+		var x := u.cross(ref).normalized()
+		var z := u.cross(x)
+		var tom := rng.randf_range(0.78, 1.0)
+		var lados := 7
+		var torce := rng.randf() * TAU
+		for i in lados:
+			var a0 := torce + TAU * i / lados
+			var a1 := torce + TAU * (i + 1) / lados
+			var n0 := x * cos(a0) + z * sin(a0)
+			var n1 := x * cos(a1) + z * sin(a1)
+			var p0 := a + n0 * r
+			var p1 := a + n1 * r
+			var q0 := b + n0 * r
+			var q1 := b + n1 * r
+			var u0 := float(i) / lados * r * TAU / 0.9
+			var u1 := float(i + 1) / lados * r * TAU / 0.9
+			for v in [[p0, n0, Vector2(u0, 0)], [p1, n1, Vector2(u1, 0)], [q1, n1, Vector2(u1, comp / 1.6)],
+					[p0, n0, Vector2(u0, 0)], [q1, n1, Vector2(u1, comp / 1.6)], [q0, n0, Vector2(u0, comp / 1.6)]]:
+				st.set_color(cor_em.call(v[0].y, tom))
+				st.set_normal(v[1])
+				st.set_uv(v[2])
+				st.add_vertex(v[0])
+			var topo := b + u * ponta
+			var nt := (n0 + n1).normalized()
+			for v in [[q0, Vector2(u0, 0)], [q1, Vector2(u1, 0)], [topo, Vector2((u0 + u1) / 2.0, ponta / 1.6)]]:
+				st.set_color(cor_em.call(v[0].y, tom * 0.92))
+				st.set_normal((nt + u * 0.6).normalized() if ponta > 0.01 else u)
+				st.set_uv(v[1])
+				st.add_vertex(v[0])
+	# tábua (caixa) de c com meia medida h
+	var tabua := func(c: Vector3, h: Vector3) -> void:
+		var tom := rng.randf_range(0.75, 0.95)
+		for f in [[Vector3.UP, Vector3.RIGHT, Vector3.BACK], [Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD], [Vector3.BACK, Vector3.RIGHT, Vector3.UP],
+				[Vector3.FORWARD, Vector3.LEFT, Vector3.UP], [Vector3.RIGHT, Vector3.FORWARD, Vector3.UP], [Vector3.LEFT, Vector3.BACK, Vector3.UP]]:
+			var nn: Vector3 = f[0]
+			var e1: Vector3 = f[1]
+			var e2: Vector3 = f[2]
+			var o := c + nn * h
+			var a1 := e1 * h
+			var a2 := e2 * h
+			var P := [o - a1 - a2, o + a1 - a2, o + a1 + a2, o - a1 + a2]
+			var ua := absf(a1.length()) * 2.0 / 1.6
+			var va := absf(a2.length()) * 2.0 / 1.6
+			var U := [Vector2(0, 0), Vector2(ua, 0), Vector2(ua, va), Vector2(0, va)]
+			for k in [0, 2, 1, 0, 3, 2]:
+				st.set_color(cor_em.call(P[k].y, tom))
+				st.set_normal(nn)
+				st.set_uv(U[k])
+				st.add_vertex(P[k])
+	for sx in [-4.0, 4.0]:
+		# torrinha: toras grossas nos cantos e estacas pontudas fechando os lados
+		for cz in [-0.8, 0.8]:
+			for cx in [-0.8, 0.8]:
+				tora.call(Vector3(sx + cx, -0.6, cz), Vector3(sx + cx, 6.3 + rng.randf_range(-0.15, 0.15), cz), 0.25, 0.45)
+		for k in 4:
+			var t := -0.48 + 0.32 * k
+			var hgt := 5.2 + rng.randf_range(-0.35, 0.2)
+			tora.call(Vector3(sx + t, -0.6, 0.86), Vector3(sx + t, hgt, 0.86), 0.16, 0.32)
+			tora.call(Vector3(sx + t, -0.6, -0.86), Vector3(sx + t, hgt + rng.randf_range(-0.2, 0.2), -0.86), 0.16, 0.32)
+			tora.call(Vector3(sx + 0.86, -0.6, t), Vector3(sx + 0.86, 5.2 + rng.randf_range(-0.35, 0.2), t), 0.16, 0.32)
+			tora.call(Vector3(sx - 0.86, -0.6, t), Vector3(sx - 0.86, 5.2 + rng.randf_range(-0.35, 0.2), t), 0.16, 0.32)
+		# cintas de tora em volta
+		for y in [1.1, 3.7]:
+			tora.call(Vector3(sx - 1.15, y, 1.06), Vector3(sx + 1.15, y + 0.04, 1.06), 0.1, 0.0)
+			tora.call(Vector3(sx - 1.15, y, -1.06), Vector3(sx + 1.15, y - 0.03, -1.06), 0.1, 0.0)
+			tora.call(Vector3(sx + 1.06, y, -1.15), Vector3(sx + 1.06, y + 0.03, 1.15), 0.1, 0.0)
+			tora.call(Vector3(sx - 1.06, y, -1.15), Vector3(sx - 1.06, y - 0.04, 1.15), 0.1, 0.0)
+		# mãos-francesas (da torrinha até a viga), na frente e atrás
+		var s := signf(sx)
+		for z in [0.72, -0.72]:
+			tora.call(Vector3(sx - s * 0.95, 3.0, z), Vector3(sx - s * 2.6, 4.85, z), 0.12, 0.0)
+	# vigas da passarela (de torre a torre) e o assoalho de tábuas
+	for z in [0.72, -0.72]:
+		tora.call(Vector3(-4.95, 4.95, z), Vector3(4.95, 5.0, z), 0.24, 0.0)
+	var x := -3.05
+	while x < 3.05:
+		var w := rng.randf_range(0.26, 0.34)
+		tabua.call(Vector3(x + w / 2.0, 5.27 + rng.randf_range(-0.02, 0.02), 0.0), Vector3(w / 2.0 - 0.01, 0.04, 0.98 + rng.randf_range(-0.06, 0.06)))
+		x += w
+	# guarda-corpo: estacas curtas pontudas e o corrimão
+	for z in [0.9, -0.9]:
+		var xx := -2.9
+		while xx <= 2.95:
+			tora.call(Vector3(xx, 5.25, z), Vector3(xx, 6.05 + rng.randf_range(-0.08, 0.08), z), 0.08, 0.16)
+			xx += 0.48
+		tora.call(Vector3(-3.1, 5.8, z), Vector3(3.1, 5.82, z), 0.07, 0.0)
+	var mesh := st.commit()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = load("res://construcao3d/medieval_wood_diff_1k.jpg")
+	mt.albedo_color = Color(1.45, 1.32, 1.18) # madeira velha, clara e acinzentada (a foto da madeira é escura)
+	mt.vertex_color_use_as_albedo = true
+	mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mt.roughness = 1.0
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, mt)
+	return mesh
+
+# Praça e ruas das cidades (Aurora e Rio Claro): disco e faixas que seguem as estradas, um pouco acima do chão (o mesmo
+# CALCADA de shared/vilas.js: o servidor tem o piso de andar na mesma altura). André 2026-11-28 ("chão liso de branco
+# não combinou com a grama... muito artificial"): pedra velha com musgo, a beirada vira terra com a borda torta
+# (calcada_musgo.gdshader) e trilhas de terra ligam a porta de cada casa à rua ou à praça (_trilhas).
+func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pt := func(p: Vector3) -> void:
 		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(p.x * 0.5, p.z * 0.5))
 		st.add_vertex(p)
+	var ptb := func(p: Vector3, b: float) -> void:
+		st.set_uv2(Vector2(b, 0.0))
+		pt.call(p)
 	# cada ponto fica um pouco acima do chão desenhado ali (André 2026-11-17: nas beiradas a grama passava por cima da
 	# calçada, porque a altura era só a do meio da rua e o terreno sobe para os lados). Calçada em grade de ~2 m.
-	var T = m.terreno
 	var assenta := func(p: Vector3, sobe: float) -> Vector3:
-		if T != null: # o ponto e a volta (1 m): o chão é desenhado em triângulos maiores que a grade da calçada
-			var h: float = T.altura_montanha(p.x, p.z)
-			for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-				h = maxf(h, T.altura_montanha(p.x + d.x, p.z + d.y))
-			p.y = maxf(p.y, h + sobe + 0.05)
-		return p
-	var quad := func(a: Vector3, b: Vector3, c2: Vector3, d: Vector3) -> void: # a-b-c2-d em volta
-		pt.call(a); pt.call(b); pt.call(c2)
-		pt.call(a); pt.call(c2); pt.call(d)
+		return _assenta(p, sobe)
 	var P: Dictionary = C.praca
 	var sp := float(C.sobePraca)
 	var c := Vector3(float(P.x), float(P.y) + sp, float(P.z))
@@ -326,34 +441,174 @@ func _calcada(no: Node3D, C: Dictionary) -> void:
 	var anel := func(j: int, i: int) -> Vector3:
 		var a := TAU * i / n
 		return assenta.call(c + Vector3(sin(a), 0, cos(a)) * (r * j / aneis), sp)
+	var bj := func(j: int) -> float: return r * (1.0 - float(j) / aneis)
 	var meio: Vector3 = assenta.call(c, sp)
 	for i in n:
-		pt.call(meio); pt.call(anel.call(1, i + 1)); pt.call(anel.call(1, i))
+		ptb.call(meio, r); ptb.call(anel.call(1, i + 1), bj.call(1)); ptb.call(anel.call(1, i), bj.call(1))
 		for j in range(1, aneis):
-			quad.call(anel.call(j, i), anel.call(j, i + 1), anel.call(j + 1, i + 1), anel.call(j + 1, i))
+			var a0: Vector3 = anel.call(j, i)
+			var a1: Vector3 = anel.call(j, i + 1)
+			var b1: Vector3 = anel.call(j + 1, i + 1)
+			var b0: Vector3 = anel.call(j + 1, i)
+			ptb.call(a0, bj.call(j)); ptb.call(a1, bj.call(j)); ptb.call(b1, bj.call(j + 1))
+			ptb.call(a0, bj.call(j)); ptb.call(b1, bj.call(j + 1)); ptb.call(b0, bj.call(j + 1))
 	var meia := float(C.largura) / 2.0
 	var sr := float(C.sobe)
-	var faixas := maxi(1, int(ceil(meia * 2.0 / 1.5)))
+	var faixas := maxi(2, int(ceil(meia * 2.0 / 1.5)))
+	if faixas % 2 == 1:
+		faixas += 1 # um ponto no meio da rua (a beirada vai de 0 a meia e volta)
+	var pc := Vector2(float(P.x), float(P.z))
 	for L in C.ruas:
 		var k: int = L.size()
-		var lin: Array = [] # lin[i][f]: da esquerda para a direita
+		var lin: Array = [] # lin[i][f]: [ponto, distância até a beirada], da esquerda para a direita
+		# as pontas soltas (fora da praça) também acabam em terra, não num corte reto
+		var ini_solta: bool = Vector2(float(L[0][0]), float(L[0][1])).distance_to(pc) > r + 1.0
+		var fim_solta: bool = Vector2(float(L[k - 1][0]), float(L[k - 1][1])).distance_to(pc) > r + 1.0
+		var acum: Array = [0.0]
+		for i in range(1, k):
+			acum.append(float(acum[i - 1]) + Vector2(float(L[i][0]) - float(L[i - 1][0]), float(L[i][1]) - float(L[i - 1][1])).length())
+		var total: float = acum[k - 1]
 		for i in k:
 			var a: Array = L[maxi(i - 1, 0)]
 			var b: Array = L[mini(i + 1, k - 1)]
 			var t := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized() # direção da rua (dx, dz); cada ponto é [x, z, y]
 			var q := Vector3(float(L[i][0]), float(L[i][2]) + sr, float(L[i][1]))
 			var lado := Vector3(t.y, 0, -t.x)
+			var ponta := 99.0
+			if ini_solta:
+				ponta = minf(ponta, float(acum[i]) + 0.4)
+			if fim_solta:
+				ponta = minf(ponta, total - float(acum[i]) + 0.4)
 			var fila: Array = []
 			for f in faixas + 1:
-				fila.append(assenta.call(q + lado * (-meia + 2.0 * meia * f / faixas), sr))
+				var off := -meia + 2.0 * meia * f / faixas
+				fila.append([assenta.call(q + lado * off, sr), minf(meia - absf(off), ponta)])
 			lin.append(fila)
 		for i in k - 1:
 			for f in faixas:
-				quad.call(lin[i][f], lin[i][f + 1], lin[i + 1][f + 1], lin[i + 1][f])
+				var A: Array = lin[i][f]
+				var B: Array = lin[i][f + 1]
+				var Cc: Array = lin[i + 1][f + 1]
+				var D: Array = lin[i + 1][f]
+				ptb.call(A[0], A[1]); ptb.call(B[0], B[1]); ptb.call(Cc[0], Cc[1])
+				ptb.call(A[0], A[1]); ptb.call(Cc[0], Cc[1]); ptb.call(D[0], D[1])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	if mat != null:
-		mi.material_override = mat
+	mi.material_override = _mat_calcada(false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = VE_CASA
+	no.add_child(mi)
+	_trilhas(no, C, V)
+
+# um ponto um pouco acima do chão desenhado ali e da volta (1 m): o chão é desenhado em triângulos maiores que a grade
+func _assenta(p: Vector3, sobe: float) -> Vector3:
+	var T = m.terreno
+	if T != null:
+		var h: float = T.altura_montanha(p.x, p.z)
+		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			h = maxf(h, T.altura_montanha(p.x + d.x, p.z + d.y))
+		p.y = maxf(p.y, h + sobe + 0.05)
+	return p
+
+var _mats_calcada := {}
+func _mat_calcada(terra: bool) -> ShaderMaterial:
+	if _mats_calcada.has(terra):
+		return _mats_calcada[terra]
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://calcada_musgo.gdshader")
+	mt.set_shader_parameter("pedra_tex", load("res://modelos/cobblestone_floor_01.jpg"))
+	mt.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
+	mt.set_shader_parameter("so_terra", 1.0 if terra else 0.0)
+	mt.set_shader_parameter("torto", 0.45 if terra else 1.0)
+	_mats_calcada[terra] = mt
+	return mt
+
+# porta de cada prédio da cidade (x na frente, como MODELOS_VILA.porta; meio fundo d/2): de lá sai a trilha de terra
+const PORTAS := {"aurora_casa": [1.0, 3.0], "aurora_sobrado": [1.0, 2.0], "aurora_sobrado2": [-1.0, 2.0],
+	"aurora_pousada": [-1.0, 6.0], "aurora_templo": [0.0, 6.0], "aurora_paco": [0.0, 7.0],
+	"casa_4x4": [0.0, 2.0], "casa_4x6": [0.0, 3.0], "casa_6x6": [0.0, 3.0], "forja": [0.0, 2.0],
+	"sobrado_4x6": [1.0, 3.0], "sobrado_6x6": [0.0, 3.0], "sobrado_4x4": [-1.0, 2.0]}
+const TRILHA_LARG := 1.7
+
+# trilhas de terra (André 2026-11-28: "umas estradinhas de terra conectando as casinhas"): da porta, um passo para fora e
+# depois uma curva suave até o ponto mais perto da rua ou da praça. Só o desenho do chão (nada sólido, nada no servidor).
+func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> void:
+	var linhas: Array = [] # [[Vector2...]] ruas
+	for L in C.ruas:
+		var l: Array = []
+		for q in L:
+			l.append(Vector2(float(q[0]), float(q[1])))
+		linhas.append(l)
+	var pc := Vector2(float(C.praca.x), float(C.praca.z))
+	var rp := float(C.praca.r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tem := false
+	for c in V.get("casas", []):
+		var pp = PORTAS.get(str(c.m))
+		if pp == null:
+			continue
+		var ry := float(c.ry)
+		var fr := Vector2(sin(ry), cos(ry)) # para onde a porta olha (+z da peça girado em y)
+		var dir := Vector2(fr.y, -fr.x) # +x da peça
+		var porta := Vector2(float(c.x), float(c.z)) + dir * float(pp[0]) + fr * (float(pp[1]) + 0.2)
+		var saida := porta + fr * 2.0
+		# o ponto mais perto do calçamento (rua ou praça), um pouco para dentro dele
+		var alvo := pc + (saida - pc).normalized() * (rp - 0.8)
+		var melhor := saida.distance_to(pc) - rp
+		for l in linhas:
+			for i in l.size() - 1:
+				var a: Vector2 = l[i]
+				var b: Vector2 = l[i + 1]
+				var ab := b - a
+				var t := clampf((saida - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				var q := a + ab * t
+				var dd := saida.distance_to(q) - float(C.largura) / 2.0
+				if dd < melhor:
+					melhor = dd
+					alvo = q + (saida - q).normalized() * (float(C.largura) / 2.0 - 0.8)
+		if melhor > 40.0:
+			continue
+		# curva (porta -> saída -> alvo), pontos a cada ~1 m, com um leve serpentear
+		var pts: Array = []
+		var comp := porta.distance_to(saida) + saida.distance_to(alvo)
+		var nseg := maxi(3, int(comp))
+		var lado0 := Vector2(-(alvo - porta).normalized().y, (alvo - porta).normalized().x)
+		for i in nseg + 1:
+			var t := float(i) / nseg
+			var p := porta.lerp(saida, t).lerp(saida.lerp(alvo, t), t)
+			p += lado0 * sin(t * PI) * sin(float(c.x) * 0.7 + float(c.z) * 0.3 + t * 5.0) * 0.5
+			pts.append(p)
+		var y0 := -1000.0 if m.terreno != null else float(c.get("y", 0.0)) # o terreno manda
+		var cru: Array = pts.duplicate()
+		for i in pts.size():
+			var a: Vector2 = cru[maxi(i - 1, 0)]
+			var b: Vector2 = cru[mini(i + 1, pts.size() - 1)]
+			var tg := (b - a).normalized()
+			var ld := Vector2(-tg.y, tg.x)
+			var p: Vector2 = cru[i]
+			var ponta := minf(float(i) / nseg * comp + 0.5, 99.0) # na porta começa estreita
+			pts[i] = [p, ld, ponta]
+		for i in pts.size() - 1:
+			var lin := func(j: int, s: float) -> Array:
+				var P2: Vector2 = pts[j][0] + pts[j][1] * s * TRILHA_LARG / 2.0
+				var v := _assenta(Vector3(P2.x, y0, P2.y), 0.03)
+				return [v, minf(TRILHA_LARG / 2.0 - absf(s) * TRILHA_LARG / 2.0, float(pts[j][2]))]
+			for s in [[-1.0, 0.0], [0.0, 1.0]]:
+				var A: Array = lin.call(i, s[0])
+				var B: Array = lin.call(i, s[1])
+				var Cc: Array = lin.call(i + 1, s[1])
+				var D: Array = lin.call(i + 1, s[0])
+				for q in [A, B, Cc, A, Cc, D]:
+					st.set_normal(Vector3.UP)
+					st.set_uv2(Vector2(q[1], 0.0))
+					st.add_vertex(q[0])
+			tem = true
+	if not tem:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _mat_calcada(true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
