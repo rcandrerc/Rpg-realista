@@ -59,6 +59,10 @@ func _cais() -> void:
 	esteio.height = 5.0
 	esteio.radial_segments = 8
 	esteio.material = mat
+	if OS.get_environment("CAIS_VELHO") == "": # o cais do mercante (André 2026-11-28); CAIS_VELHO=1 só para comparar na foto
+		for c in lista:
+			_cais_porto(c)
+		return
 	for c in lista:
 		var no := Node3D.new()
 		no.name = str(c.id)
@@ -492,3 +496,293 @@ func refazer(mexidos: Dictionary) -> void:
 				n.queue_free()
 		if p.x < nx - 1 and p.y < nz - 1:
 			_pedaco(p.x, p.y)
+
+
+# ---------- Cais do mercante (André 2026-11-28, referência que ele fez: "caprichar mais nesse cais, vai receber
+# mercante, mais robusto, madeira mais pesada, envelhecida", "uns barquinhos parados na lateral" e o armazém aberto do
+# mercador junto do cais). Tablado de tábuas grossas de madeira velha sobre pilares redondos de pedra amarrados com
+# corda, corda caída entre os pilares, tochas, caixas, barris e sacos, um guindaste do lado do navio e barquinhos
+# amarrados do outro lado. O armazém (c.loja = o lugar do mercador, shared/dados.js beiraDoCais) fica do lado da raiz:
+# alicerce de pedra, paredes de tábua no fundo e nos lados, frente aberta com o balcão, telhado de duas águas.
+# Medidas do cais no espaço dele: x = largura (c.w), z = comprimento (terra em -d/2). Tudo junto por material (poucas
+# malhas por cais, celular).
+var _mats_cais := {}
+func _mat_cais(k: String) -> StandardMaterial3D:
+	if _mats_cais.has(k):
+		return _mats_cais[k]
+	var mt: StandardMaterial3D
+	match k:
+		"velha", "escura":
+			mt = _madeira().duplicate()
+			mt.albedo_color = Color(0.86, 0.7, 0.54) if k == "velha" else Color(0.64, 0.5, 0.38)
+			mt.roughness = 0.95
+		"pedra":
+			mt = StandardMaterial3D.new()
+			mt.albedo_texture = load("res://construcao3d/T_RockTrim_BaseColor.png")
+			mt.normal_enabled = true
+			mt.normal_texture = load("res://construcao3d/T_RockTrim_Normal.png")
+			mt.roughness = 0.9
+			mt.uv1_triplanar = true
+			mt.uv1_scale = Vector3(0.5, 0.5, 0.5)
+			mt.albedo_color = Color(0.82, 0.8, 0.76)
+		"chama":
+			mt = StandardMaterial3D.new()
+			mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mt.albedo_color = Color(1.0, 0.62, 0.2)
+		_:
+			mt = StandardMaterial3D.new()
+			mt.roughness = 0.95
+			mt.albedo_color = {"corda": Color(0.62, 0.5, 0.33), "ferro": Color(0.2, 0.2, 0.22), "lona": Color(0.78, 0.7, 0.55),
+				"vermelho": Color(0.55, 0.2, 0.18), "verde": Color(0.4, 0.48, 0.38)}.get(k, Color.WHITE)
+	_mats_cais[k] = mt
+	return mt
+
+# monta as malhas juntando por material: _peca(k, malha, transform)
+var _sts := {}
+func _peca(k: String, malha: Mesh, t: Transform3D) -> void:
+	if not _sts.has(k):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_sts[k] = st
+	_sts[k].append_from(malha, 0, t)
+func _bx(k: String, tam: Vector3, pos: Vector3, b := Basis()) -> void:
+	var bm := BoxMesh.new()
+	bm.size = tam
+	_peca(k, bm, Transform3D(b, pos))
+func _cil_c(k: String, r: float, h: float, pos: Vector3, b := Basis(), seg := 10, r2 := -1.0) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r if r2 < 0.0 else r2
+	cm.height = h
+	cm.radial_segments = seg
+	cm.rings = 1
+	_peca(k, cm, Transform3D(b, pos))
+func _fechar(no: Node3D, alcance: float) -> void:
+	for k in _sts:
+		var st: SurfaceTool = _sts[k]
+		st.set_material(_mat_cais(k))
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.visibility_range_end = alcance
+		if k == "corda" or k == "chama":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.add_child(mi)
+	_sts = {}
+
+# corda caída entre dois pontos (catenária de leve) em n gomos
+func _corda(a: Vector3, b: Vector3, cai: float, n := 6) -> void:
+	var ant := a
+	for i in range(1, n + 1):
+		var u := float(i) / n
+		var p := a.lerp(b, u) + Vector3(0, -cai * 4.0 * u * (1.0 - u), 0)
+		var meio := (ant + p) * 0.5
+		var dirv := p - ant
+		_cil_c("corda", 0.025, dirv.length() + 0.02, meio, Basis(Quaternion(Vector3.UP, dirv.normalized())), 5)
+		ant = p
+
+# caixas, barris e sacos num canto (pos = chão, gira = ry da pilha)
+func _carga(pos: Vector3, gira: float, tipo: int) -> void:
+	var b := Basis(Vector3.UP, gira)
+	match tipo:
+		0: # caixas empilhadas
+			_bx("escura", Vector3(0.7, 0.6, 0.7), pos + b * Vector3(0, 0.3, 0), b)
+			_bx("velha", Vector3(0.6, 0.5, 0.6), pos + b * Vector3(0.05, 0.85, 0.02), Basis(Vector3.UP, gira + 0.2))
+			_bx("escura", Vector3(0.55, 0.5, 0.55), pos + b * Vector3(0.68, 0.25, 0.1), Basis(Vector3.UP, gira - 0.15))
+		1: # barris
+			for q in [Vector3(0, 0, 0), Vector3(0.62, 0, 0.1), Vector3(0.3, 0, 0.58)]:
+				_cil_c("velha", 0.27, 0.78, pos + b * q + Vector3(0, 0.39, 0), Basis(), 12, 0.24)
+				_cil_c("ferro", 0.285, 0.05, pos + b * q + Vector3(0, 0.6, 0), Basis(), 12)
+				_cil_c("ferro", 0.285, 0.05, pos + b * q + Vector3(0, 0.18, 0), Basis(), 12)
+		2: # sacos e fardos de pano
+			var sm := SphereMesh.new()
+			sm.radius = 0.3
+			sm.height = 0.42
+			sm.radial_segments = 10
+			sm.rings = 5
+			for q in [Vector3(0, 0.2, 0), Vector3(0.5, 0.2, 0.08), Vector3(0.25, 0.52, 0.04)]:
+				_peca("lona", sm, Transform3D(b.scaled(Vector3(1.0, 1.0, 0.8)), pos + b * q))
+			_bx("vermelho", Vector3(0.7, 0.18, 0.5), pos + b * Vector3(-0.05, 0.09, 0.6), b)
+			_bx("verde", Vector3(0.66, 0.18, 0.48), pos + b * Vector3(-0.03, 0.27, 0.6), Basis(Vector3.UP, gira + 0.1))
+			_bx("vermelho", Vector3(0.62, 0.16, 0.46), pos + b * Vector3(-0.05, 0.44, 0.58), Basis(Vector3.UP, gira - 0.08))
+
+func _tocha(pos: Vector3) -> void:
+	_cil_c("escura", 0.05, 1.7, pos + Vector3(0, 0.85, 0), Basis(), 6)
+	_cil_c("ferro", 0.1, 0.18, pos + Vector3(0, 1.75, 0), Basis(), 8, 0.06)
+	var fogo := CylinderMesh.new()
+	fogo.top_radius = 0.0
+	fogo.bottom_radius = 0.09
+	fogo.height = 0.28
+	fogo.radial_segments = 6
+	fogo.rings = 1
+	_peca("chama", fogo, Transform3D(Basis(), pos + Vector3(0, 1.97, 0)))
+
+func _cais_porto(c: Dictionary) -> void:
+	var no := Node3D.new()
+	no.name = str(c.id)
+	no.position = Vector3(float(c.x), 0.0, float(c.z))
+	no.rotation.y = float(c.ry)
+	add_child(no)
+	var w: float = c.w
+	var d: float = c.d
+	var y1: float = c.y1
+	var fundo := y1 - 5.0
+	var bx := w / 2.0 + 0.05 # pilares na beira (meio para fora)
+	# tábuas de través, cada uma um tiquinho torta (madeira velha)
+	var n_tab := int(d / 0.34)
+	for i in n_tab:
+		var z := -d / 2.0 + 0.17 + i * (d - 0.34) / maxf(1.0, n_tab - 1)
+		_bx("velha" if i % 5 != 2 else "escura", Vector3(w - 0.02 + 0.08 * sin(i * 1.7), 0.1, 0.31), Vector3(0.04 * sin(i * 3.1), y1 - 0.05 + 0.012 * sin(i * 2.3), z), Basis(Vector3.UP, 0.006 * sin(i * 5.3)))
+	for x in [-w / 2.0 + 0.2, 0.0, w / 2.0 - 0.2]: # vigas de baixo
+		_bx("escura", Vector3(0.34, 0.42, d), Vector3(x, y1 - 0.31, 0.0))
+	# pilares de pedra: dos lados a cada ~3 m, passam 0,55 m do tablado (onde se amarra); travessa embaixo em cada fileira
+	var n := int(d / 3.0) + 1
+	var topo := y1 + 0.55
+	var pil: Array = []
+	for i in n:
+		var z: float = -d / 2.0 + 0.4 + i * (d - 0.8) / maxf(1.0, n - 1)
+		for lado in [-1.0, 1.0]:
+			var p := Vector3(lado * bx, 0.0, z)
+			pil.append(Vector3(p.x, y1 + 0.32, z))
+			if _em_terra(no, p):
+				continue # na areia da raiz não tem pilar
+			_cil_c("pedra", 0.3, topo - fundo, Vector3(p.x, (topo + fundo) / 2.0, z), Basis(), 10)
+			_cil_c("pedra", 0.34, 0.12, Vector3(p.x, topo - 0.02, z), Basis(), 10) # capa
+			var anel := TorusMesh.new()
+			anel.inner_radius = 0.29
+			anel.outer_radius = 0.36
+			anel.rings = 10
+			anel.ring_segments = 5
+			_peca("corda", anel, Transform3D(Basis(), Vector3(p.x, y1 + 0.3, z)))
+		_bx("escura", Vector3(w + 0.5, 0.3, 0.32), Vector3(0.0, y1 - 0.66, z))
+		if i > 0 and i < n - 1:
+			_cil_c("pedra", 0.3, y1 - 0.5 - fundo, Vector3(0.0, (y1 - 0.5 + fundo) / 2.0, z), Basis(), 8)
+	# corda caída entre os pilares, dos dois lados (a raiz fica livre para entrar)
+	for i in range(1, n - 1):
+		for lado in [0, 1]:
+			var a: Vector3 = pil[i * 2 + lado]
+			var b2: Vector3 = pil[(i + 1) * 2 + lado]
+			if not _em_terra(no, a) and not _em_terra(no, b2):
+				_corda(a, b2, 0.28)
+	# tochas nas duas beiras (no meio e na ponta)
+	for z in [-d / 2.0 + 4.0, d / 2.0 - 0.9]:
+		for lado in [-1.0, 1.0]:
+			_tocha(Vector3(lado * (w / 2.0 - 0.18), y1, z + 0.75))
+	# carga do lado do armazém e na ponta (na faixa da beira, fora do caminho)
+	_carga(Vector3(-w / 2.0 + 0.45, y1, -d / 2.0 + 5.6), 0.1, 0)
+	_carga(Vector3(-w / 2.0 + 0.4, y1, 1.6), -0.2, 1)
+	_carga(Vector3(-w / 2.0 + 0.45, y1, d / 2.0 - 2.6), 0.3, 2)
+	_carga(Vector3(w / 2.0 - 0.55, y1, d / 2.0 - 2.2), 2.9, 0)
+	# guindaste do lado do navio: poste, braço sobre a água, corda e um fardo pendurado
+	var gx := w / 2.0 - 0.35
+	var gz := -0.6
+	_bx("escura", Vector3(0.28, 3.6, 0.28), Vector3(gx, y1 + 1.8, gz))
+	_bx("escura", Vector3(2.6, 0.22, 0.22), Vector3(gx + 1.05, y1 + 3.45, gz))
+	var esc := Vector3(gx + 1.0, y1 + 3.35, gz) - Vector3(gx, y1 + 2.4, gz)
+	_bx("escura", Vector3(0.16, 0.16, esc.length()), Vector3(gx + 0.5, y1 + 2.88, gz), Basis.looking_at(esc, Vector3.UP))
+	_cil_c("ferro", 0.09, 0.08, Vector3(gx + 2.2, y1 + 3.3, gz), Basis(Vector3.RIGHT, PI / 2.0), 8)
+	_cil_c("corda", 0.02, 1.5, Vector3(gx + 2.2, y1 + 2.5, gz), Basis(), 5)
+	_bx("velha", Vector3(0.6, 0.5, 0.6), Vector3(gx + 2.2, y1 + 1.5, gz), Basis(Vector3.UP, 0.3))
+	_fechar(no, 220.0)
+	_barquinhos.call_deferred(no, c) # o transporte.gd (modelo do barquinho) pode nascer depois
+	if c.has("loja"):
+		_armazem(c.loja)
+
+# o ponto (no espaço do cais) cai em terra firme?
+func _em_terra(no: Node3D, p: Vector3) -> bool:
+	var g := no.transform * Vector3(p.x, 0.0, p.z)
+	return T.altura_mundo(g.x, g.z) > 0.2
+
+# os barquinhos amarrados do lado de fora (do lado do armazém, depois dele)
+func _barquinhos(no: Node3D, c: Dictionary) -> void:
+	var j = get_parent()
+	if j == null or j.get("transporte") == null:
+		return
+	var d: float = c.d
+	var nivel: float = T.agua.nivel
+	for b in [[d / 2.0 - 5.6, 0.06], [d / 2.0 - 2.3, -0.08]]:
+		var bq: Node3D = j.transporte.modelo_barquinho()
+		bq.position = Vector3(-float(c.w) / 2.0 - 0.95, nivel, float(b[0]))
+		bq.rotation.y = float(b[1])
+		no.add_child(bq)
+		_corda(Vector3(-float(c.w) / 2.0 - 0.05, float(c.y1) + 0.32, float(b[0]) + 1.4), Vector3(-float(c.w) / 2.0 - 0.95, nivel + 0.45, float(b[0]) + 1.25), 0.15, 3)
+	_fechar(no, 120.0)
+
+# o armazém aberto do mercador: a origem é o lugar dele (atrás do balcão), olhando para o cais (+z)
+func _armazem(L: Dictionary) -> void:
+	var no := Node3D.new()
+	no.name = "armazem"
+	var y0: float = T.altura(float(L.x), float(L.z))
+	no.position = Vector3(float(L.x), y0, float(L.z))
+	no.rotation.y = float(L.ry)
+	add_child(no)
+	var fr := 1.45 # frente (aberta)
+	var fu := -3.05 # fundo
+	var lx := 3.0 # meia largura
+	var pd := 3.0 # pé-direito
+	var meio_z := (fr + fu) / 2.0
+	var fundo_z := fr - fu
+	# alicerce de pedra (desce até o fundo do mar quando a ponta fica na água) e o piso de tábuas
+	_bx("pedra", Vector3(lx * 2.0 + 0.3, 3.0, fundo_z + 0.3), Vector3(0, -1.55, meio_z))
+	_bx("velha", Vector3(lx * 2.0, 0.1, fundo_z), Vector3(0, 0.0, meio_z))
+	_bx("pedra", Vector3(lx * 2.2, 0.2, 0.5), Vector3(0, -0.15, fr + 0.3)) # degrau
+	# paredes: base de pedra e tábuas em pé no fundo e nos lados
+	_bx("pedra", Vector3(lx * 2.0, 0.6, 0.3), Vector3(0, 0.3, fu + 0.15))
+	_bx("escura", Vector3(lx * 2.0, pd - 0.6, 0.14), Vector3(0, 0.6 + (pd - 0.6) / 2.0, fu + 0.1))
+	for s in [-1.0, 1.0]:
+		_bx("pedra", Vector3(0.3, 0.6, fundo_z), Vector3(s * (lx - 0.15), 0.3, meio_z))
+		_bx("escura", Vector3(0.14, pd - 0.6, fundo_z - 0.3), Vector3(s * (lx - 0.1), 0.6 + (pd - 0.6) / 2.0, meio_z - 0.1))
+		for z in [fr - 0.15, fu + 0.15, meio_z]: # esteios grossos
+			_bx("velha", Vector3(0.28, pd, 0.28), Vector3(s * (lx - 0.12), pd / 2.0, z))
+		_bx("velha", Vector3(0.18, 0.18, 1.1), Vector3(s * (lx - 0.45), pd - 0.4, fr - 0.45), Basis(Vector3.RIGHT, 0.0) * Basis(Vector3.UP, s * 0.75)) # mão-francesa
+	# tábuas de meia altura no fundo e lados (veio de tábua) e as vigas de cima
+	for i in 9:
+		_bx("velha", Vector3(0.05, pd - 0.7, 0.2), Vector3(-lx + 0.4 + i * (lx * 2.0 - 0.8) / 8.0, 0.6 + (pd - 0.6) / 2.0, fu + 0.19))
+	_bx("velha", Vector3(lx * 2.0 + 0.3, 0.32, 0.3), Vector3(0, pd, fr - 0.15)) # verga da frente
+	_bx("velha", Vector3(lx * 2.0 + 0.3, 0.3, 0.3), Vector3(0, pd, fu + 0.15))
+	for s in [-1.0, 1.0]:
+		_bx("velha", Vector3(0.3, 0.3, fundo_z + 0.3), Vector3(s * (lx - 0.12), pd, meio_z))
+	# telhado de duas águas (cumeeira de frente para trás, empena virada para o cais)
+	var alto := 2.0
+	var aba := lx + 0.55
+	var inc := atan2(alto, lx)
+	var comp := aba / cos(inc)
+	var ytop := pd + 0.15 + alto
+	for s in [-1.0, 1.0]:
+		var b := Basis(Vector3.BACK, -s * inc)
+		var nrm := b * Vector3.UP
+		var ponta := Vector3(s * aba, ytop - aba * tan(inc), meio_z + 0.25)
+		var cume := Vector3(0, ytop, meio_z + 0.25)
+		_bx("escura", Vector3(comp, 0.14, fundo_z + 1.2), (cume + ponta) * 0.5 + nrm * 0.07, b)
+		for k in 8: # ripas (telhas de tábua)
+			var u := (k + 0.5) / 8.0
+			_bx("velha", Vector3(0.07, 0.05, fundo_z + 1.2), cume.lerp(ponta, u) + nrm * 0.16, b)
+	_bx("velha", Vector3(0.26, 0.26, fundo_z + 1.3), Vector3(0, ytop + 0.12, meio_z + 0.25)) # cumeeira
+	# empenas: fechada no fundo, só tesoura na frente
+	var emp := PrismMesh.new()
+	emp.size = Vector3(lx * 2.0, alto, 0.14)
+	_peca("escura", emp, Transform3D(Basis(), Vector3(0, pd + 0.15 + alto / 2.0, fu + 0.1)))
+	_bx("velha", Vector3(0.22, alto, 0.22), Vector3(0, pd + 0.15 + alto / 2.0, fr - 0.15))
+	for s in [-1.0, 1.0]:
+		var e := Vector3(-s * lx, -alto, 0)
+		_bx("velha", Vector3(0.2, 0.2, e.length()), Vector3(s * lx / 2.0, pd + 0.15 + alto / 2.0, fr - 0.15), Basis.looking_at(e, Vector3.UP))
+	# balcão (deixa uma passagem do lado esquerdo) com o tampo
+	_bx("escura", Vector3(4.6, 0.7, 0.55), Vector3(0.45, 0.35, 0.95))
+	_bx("velha", Vector3(4.8, 0.08, 0.7), Vector3(0.45, 0.74, 0.95))
+	_bx("velha", Vector3(0.3, 0.12, 0.22), Vector3(-0.6, 0.84, 0.95), Basis(Vector3.UP, 0.4)) # livro de contas
+	# prateleiras no fundo e carga lá dentro
+	for h in [1.0, 1.7, 2.4]:
+		_bx("velha", Vector3(4.2, 0.06, 0.4), Vector3(0.4, h, fu + 0.42))
+		for i in 5:
+			_bx("escura" if i % 2 == 0 else "velha", Vector3(0.45, 0.35, 0.32), Vector3(-1.2 + i * 0.8, h + 0.2, fu + 0.42), Basis(Vector3.UP, 0.1 * sin(i * 2.0 + h)))
+	_carga(Vector3(-2.3, 0.05, -2.2), 0.2, 1)
+	_carga(Vector3(2.0, 0.05, -1.9), -0.3, 0)
+	_carga(Vector3(2.1, 0.05, -0.6), 1.2, 2)
+	_carga(Vector3(-2.55, 0.05, -0.4), 1.6, 0)
+	# lampião pendurado na verga
+	_cil_c("ferro", 0.1, 0.22, Vector3(0.45, pd - 0.45, fr - 0.15), Basis(), 6)
+	_cil_c("chama", 0.06, 0.12, Vector3(0.45, pd - 0.45, fr - 0.15), Basis(), 6)
+	_cil_c("ferro", 0.012, 0.3, Vector3(0.45, pd - 0.2, fr - 0.15), Basis(), 4)
+	# fora: sacos e caixas encostados na parede do lado do mar
+	_carga(Vector3(lx + 0.5, 0.05, fr - 0.6), 0.0, 2)
+	_carga(Vector3(-lx - 0.55, 0.05, fr - 1.0), 0.0, 1)
+	_fechar(no, 220.0)
