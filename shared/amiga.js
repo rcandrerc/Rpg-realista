@@ -1724,7 +1724,17 @@ export const Amiga = {
     if (!alvo && ia.atividade && this.passoAtividadeAmiga(j, dono)) return; // coletando junto (pesca, minério, lenha)
     // seguindo: fica um pouco atrás e do lado dele
     const seguir = this.regraAmiga('seguir') ?? R.seguir; // "anda mais perto de mim" (memória)
-    const ang = dono.ry + Math.PI + 0.7, px = dono.x + Math.sin(ang) * seguir, pz = dono.z + Math.cos(ang) * seguir;
+    let ang = dono.ry + Math.PI + 0.7, px = dono.x + Math.sin(ang) * seguir, pz = dono.z + Math.cos(ang) * seguir;
+    // formação em V (André 2026-11-29): dono montado no lobo, fora de combate e com o time: ele na ponta, os recrutas
+    // alternam esquerda/direita e cada par fica mais atrás. Em combate segue como sempre (bagunçados).
+    if (dono.montado && !alvo && !this.emCombate(dono) && !(ia.ordem && ia.ordem.ate > this.tempo)) {
+      const fila = (j.time?.membros || []).filter((k) => k !== dono.id).map((k) => this.jogadores.get(k)).filter((o) => o?.ia?.noTime && !o.morto && !(o.ia.ordem && o.ia.ordem.ate > this.tempo)).map((o) => o.id).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      const i = fila.indexOf(j.id);
+      if (i >= 0) {
+        const fila_ = Math.floor(i / 2) + 1, lado = i % 2 ? 1 : -1, fx = Math.sin(dono.ry), fz = Math.cos(dono.ry);
+        px = dono.x - fx * fila_ * 3 + Math.cos(dono.ry) * lado * fila_ * 2.2; pz = dono.z - fz * fila_ * 3 - Math.sin(dono.ry) * lado * fila_ * 2.2;
+      }
+    }
     const dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.6 || (d < seguir + 0.8 && !dono.montado)) return this.pararAmiga(j);
     this.irDireto(j, px, pz, dp > R.correr || !!dono.montado);
