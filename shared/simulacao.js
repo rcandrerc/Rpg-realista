@@ -495,17 +495,24 @@ export class Simulacao {
   // nasce um monstro na vaga do campo de caça, num ponto ao acaso (longe dos jogadores, fora de pedra, árvore e casa)
   nascerNaCaca(c, ci, vg, inicio = false) {
     const d = c.def;
-    for (let t = 0; t < 8; t++) {
+    // espalhados (André 2026-11-29, CACA_RITMO.afasta): longe dos outros vivos do campo; sem lugar com folga, o mais afastado
+    const outros = c.vagas.filter((o) => o !== vg && o.e && !o.e.morto).map((o) => o.e.casa || o.e);
+    let melhor = null;
+    for (let t = 0; t < 16; t++) {
       const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * d.r * d.ate, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r;
       if (!inicio && [...this.jogadores.values()].some((j) => !j.morto && Math.hypot(j.x - x, j.z - z) < d.longe)) continue;
       if (this.obstaculos.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.8) || !dentroDoMapa(this.mapa, x, z, 2.2)) continue;
       // covil dentro de caverna do mundo grande: nasce no túnel, longe da parede
       const C = d.tunel && TUNEIS.find((t) => t.id === d.tunel), c = C && noTunel(C, x, z);
       if (C && (!c || c.d > c.l - 1)) continue;
-      vg.e = this.criarInimigo({ tipo: vg.tipo, x, z, caca: ci, vaga: vg.k, v: vg.v, nivel: d.nivel || 1, ...(C ? { tunel: C.id } : {}) });
-      return true;
+      const folga = outros.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.z - z)), Infinity);
+      if (!melhor || folga > melhor.folga) melhor = { x, z, C, folga };
+      if (folga >= (d.afasta || 0)) break;
     }
-    return false;
+    if (!melhor) return false;
+    const { x, z, C } = melhor;
+    vg.e = this.criarInimigo({ tipo: vg.tipo, x, z, caca: ci, vaga: vg.k, v: vg.v, nivel: d.nivel || 1, ...(C ? { tunel: C.id } : {}) });
+    return true;
   }
   // Quimera (znSp): a cada "passo" s, se falta monstro, nasce um; o próximo em "rapido" s com menos da metade, senão "normal" s
   passoCacas(dt) {
