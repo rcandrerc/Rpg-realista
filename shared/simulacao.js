@@ -5211,16 +5211,19 @@ export class Simulacao {
     const por = (it) => { if (filtrado(p, it)) return; const q = guardarQueCabe(p.mochila, it); if (q) ganhou.push({ nome: nomeItem(it), r: it.r ?? -1 }); if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia! ${nomeItem(it)} ficou no chão` }); };
     const ouro = Math.round((c.nivel || 1) * (DROP_BOSS.ouro[0] + Math.random() * (DROP_BOSS.ouro[1] - DROP_BOSS.ouro[0])) * (ECONOMIA.ouroBoss ?? 1));
     if (ouro) { p.ouro += ouro; this.caixa(j, 'boss', ouro); }
-    por({ k: 'pocao', n: DROP_BOSS.pocao[0] + Math.floor(Math.random() * (DROP_BOSS.pocao[1] - DROP_BOSS.pocao[0] + 1)) });
+    // mesma penalidade de nível do chefe de campo/história (DROP_NIVEL, André 2026-11-29): poção é comum; peça, catalisador,
+    // Mítico e Tomo são valiosos (somem com 11+ níveis acima do boss). Ouro não muda.
+    const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL), fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL);
+    if (Math.random() < fc) por({ k: 'pocao', n: DROP_BOSS.pocao[0] + Math.floor(Math.random() * (DROP_BOSS.pocao[1] - DROP_BOSS.pocao[0] + 1)) });
     const pecas = Object.keys(ITENS).filter(ehEquip);
-    por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
+    if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
-    por({ k: cat()[D.cat], n: 1 });
-    if (Math.random() < D.mitico) {
+    if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    if (Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });
       this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');
     }
-    if (Math.random() < DROP_BOSS.tomo) {
+    if (Math.random() < DROP_BOSS.tomo * fv) {
       const sk = Object.keys(HABS).filter((k) => HABS[k].tomo && HABS[k].libera <= p.nivel && (p.habs[k]?.nv || 1) < SKILL_MAX);
       if (sk.length) { const h = sk[Math.floor(Math.random() * sk.length)]; por({ k: 'tomo', h, nv: Math.max(NIVEL_SEM_TOMO + 1, (p.habs[h]?.nv || 1) + 1), n: 1 }); }
     }
