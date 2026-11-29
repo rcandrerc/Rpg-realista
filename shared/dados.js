@@ -2690,7 +2690,7 @@ export const VILAS_MUNDO = [
   { id: 'aurora', nome: 'Aurora', nivel: 64, totem: 'aurora', semCasas: true, jeito: 'Pedra branca e torres apagadas; só a praça tem gente (os bairros são dos terrenos)',
     itens: ['forja'], banca: true, enfeites: [['estandarte', 'praca'], ['estandarte', 'praca'], ['barris', 'praca'], ['mesa', 'praca']],
     // Aurora viva (André 2026-11-12, esboço aprovado: /mnt/project-files/historia/aurora-viva-v1.jpg): a cidade de pedra
-    // branca nos corredores entre os 4 bairros dos terrenos (nada em cima deles). Peças no lugar do esboço (x, z do mundo;
+    // branca (2026-11-29: casas do Rio Claro, prédios grandes na cor do Rio Claro no app) nos corredores entre os 4 bairros dos terrenos (nada em cima deles). Peças no lugar do esboço (x, z do mundo;
     // ry = para onde a porta olha). Escura e vazia até a Vesper cair (acende: a missão que acende as janelas e as torres).
     cidade: {
       acende: 'f3',
@@ -2699,23 +2699,25 @@ export const VILAS_MUNDO = [
       // para o oeste até a Pousada) e a nova, da praça ao Paço
       ruas: [['e_aurora', (x, z) => z >= 1024.5 && z < 1084.6 && x > 185 && x < 215], ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
         ['e_aurora_n', (x, z) => x >= 136 && x <= 201 && z > 1080 && z < 1100], [[200, 1093], [200, 1146.6]],
-        [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]]], // e os caminhos até a porta do Templo e da Pousada
+        [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]], // e os caminhos até a porta do Templo e da Pousada
+        // as estradas de entrada viram rua no bairro novo (André 2026-11-29): a do oeste até x 100 e a do leste até x 300
+        ['e_aurora_n', (x, z) => x >= 100 && x < 137], ['e_aurora', (x, z) => x >= 257 && x <= 300 && z > 1090]],
       pecas: [
         { n: 'portao', m: 'aurora_portao', x: 198.3, z: 1023, ry: -0.184 }, // Portão do Mar, na estrada do cais
         { n: 'fonte', m: 'aurora_fonte', x: 204.5, z: 1079.5, ry: 0 }, // a fonte e a Chama de Aethra, no canto da praça sem estrada
         // Rua do Mercado, do lado leste da estrada do mar (a estrada encosta no bairro do noroeste)
-        { n: 'padaria', m: 'aurora_sobrado', x: 203.5, z: 1034, ry: -Math.PI / 2 },
-        { n: 'velas', m: 'aurora_sobrado2', x: 203.5, z: 1041, ry: -Math.PI / 2 },
-        { n: 'tecidos', m: 'aurora_sobrado', x: 203.5, z: 1048, ry: -Math.PI / 2 },
-        { n: 'cristais', m: 'aurora_sobrado2', x: 203.5, z: 1055, ry: -Math.PI / 2 },
-        { n: 'comida', m: 'aurora_sobrado', x: 203.5, z: 1062, ry: -Math.PI / 2 },
+        { n: 'padaria', m: 'sobrado_4x4', x: 203.5, z: 1034, ry: -Math.PI / 2 },
+        { n: 'velas', m: 'sobrado_4x4', x: 203.5, z: 1041, ry: -Math.PI / 2 },
+        { n: 'tecidos', m: 'sobrado_4x4', x: 203.5, z: 1048, ry: -Math.PI / 2 },
+        { n: 'cristais', m: 'sobrado_4x4', x: 203.5, z: 1055, ry: -Math.PI / 2 },
+        { n: 'comida', m: 'sobrado_4x4', x: 203.5, z: 1062, ry: -Math.PI / 2 },
         // rua do oeste: a casa da avó da Cecília, a do Kael e a Pousada da Lanterna na entrada da cidade
-        { n: 'avo', m: 'aurora_casa', x: 155, z: 1080, ry: 0 },
-        { n: 'kael', m: 'aurora_casa', x: 174, z: 1080, ry: 0 },
+        { n: 'avo', m: 'casa_4x6', x: 155, z: 1080, ry: 0 },
+        { n: 'kael', m: 'casa_4x6', x: 174, z: 1080, ry: 0 },
         { n: 'pousada', m: 'aurora_pousada', x: 130, z: 1080, ry: 0 },
         // rua do leste: duas casas de moradores e o Templo da Luz no fim da rua, olhando para a praça
-        { n: 'casa_leste1', m: 'aurora_casa', x: 226, z: 1085, ry: 0 },
-        { n: 'casa_leste2', m: 'aurora_casa', x: 246, z: 1086, ry: 0 },
+        { n: 'casa_leste1', m: 'casa_4x6', x: 226, z: 1085, ry: 0 },
+        { n: 'casa_leste2', m: 'casa_4x6', x: 246, z: 1086, ry: 0 },
         { n: 'templo', m: 'aurora_templo', x: 264, z: 1088, ry: -Math.PI / 2 },
         // rua do sul: o Paço da Guardiã, olhando para a praça, com uma torre de cada lado
         { n: 'paco', m: 'aurora_paco', x: 200, z: 1154, ry: Math.PI },
@@ -2726,6 +2728,87 @@ export const VILAS_MUNDO = [
         { n: 'torre_ne', m: 'aurora_torre', x: 266, z: 1019, olha: true },
         { n: 'torre_so', m: 'aurora_torre', x: 130, z: 1148, olha: true },
         { n: 'torre_se', m: 'aurora_torre', x: 270, z: 1146, olha: true },
+        // André 2026-11-29 ("as casas de Aurora no estilo das do Rio Claro e preencher mais a cidade, parece um deserto
+        // espaçado"): casas do Rio Claro dos dois lados das ruas e das estradas de entrada (oeste e leste), em duas
+        // fileiras, fora dos 4 bairros dos terrenos, das árvores e das estradas. Gerado uma vez (posição fixa).
+        { m: 'casa_4x4', x: 196.1, z: 1059.5, ry: -1.666 },
+        { m: 'casa_4x6', x: 190.4, z: 1028.7, ry: 1.335 },
+        { m: 'sobrado_4x4', x: 216.1, z: 1086.1, ry: -0.284 },
+        { m: 'sobrado_4x6', x: 139.1, z: 1100.3, ry: -3.015 },
+        { m: 'casa_4x4', x: 180.5, z: 1082.2, ry: 0.157 },
+        { m: 'sobrado_4x4', x: 167.7, z: 1084.1, ry: 0.146 },
+        { m: 'casa_4x6', x: 161.9, z: 1084, ry: 0.145 },
+        { m: 'casa_4x4', x: 150.5, z: 1086.7, ry: 0.146 },
+        { m: 'casa_4x6', x: 144, z: 1086.6, ry: 0.139 },
+        { m: 'sobrado_4x4', x: 205.5, z: 1100, ry: -1.571 },
+        { m: 'sobrado_4x6', x: 206.5, z: 1136.7, ry: -1.571 },
+        { m: 'pedra_4x6', x: 206.5, z: 1142.6, ry: -1.571 },
+        { m: 'casa_4x4', x: 194.5, z: 1100, ry: 1.571 },
+        { m: 'sobrado_4x4', x: 194.5, z: 1105.9, ry: 1.571 },
+        { m: 'casa_4x6', x: 193.5, z: 1136.7, ry: 1.571 },
+        { m: 'sobrado_4x6', x: 193.5, z: 1142.6, ry: 1.571 },
+        { m: 'casa_4x4', x: 124.4, z: 1090.4, ry: 1.732 },
+        { m: 'casa_4x6', x: 133.1, z: 1100.9, ry: -3.063 },
+        { m: 'sobrado_4x4', x: 126.6, z: 1100.9, ry: -2.857 },
+        { m: 'sobrado_4x6', x: 273.8, z: 1092.4, ry: -0.116 },
+        { m: 'casa_4x4', x: 262.3, z: 1103.9, ry: 3.077 },
+        { m: 'sobrado_4x4', x: 268.1, z: 1104.1, ry: 3.115 },
+        { m: 'casa_4x6', x: 205.7, z: 1067.8, ry: -1.409 },
+        { m: 'sobrado_4x6', x: 183.3, z: 1021.5, ry: 1.346 },
+        { m: 'casa_4x4', x: 214.4, z: 1076.7, ry: -0.328 },
+        { m: 'sobrado_4x4', x: 237, z: 1081.9, ry: -0.147 },
+        { m: 'sobrado_4x6', x: 252.2, z: 1082.6, ry: -0.089 },
+        { m: 'casa_4x4', x: 148.5, z: 1078.4, ry: 0.141 },
+        { m: 'casa_4x6', x: 142.8, z: 1078.2, ry: 0.139 },
+        { m: 'casa_4x4', x: 214, z: 1143.6, ry: -1.571 },
+        { m: 'sobrado_4x4', x: 186, z: 1143.6, ry: 1.571 },
+        { m: 'sobrado_4x6', x: 135.6, z: 1109.2, ry: -3.068 },
+        { m: 'casa_4x4', x: 129.7, z: 1108.8, ry: -2.943 },
+        { m: 'sobrado_4x4', x: 121.1, z: 1082.1, ry: 0.285 },
+        { m: 'casa_4x6', x: 114.7, z: 1083.4, ry: 0.391 },
+        { m: 'sobrado_4x6', x: 105.8, z: 1086.3, ry: 0.101 },
+        { m: 'casa_4x4', x: 264.8, z: 1112.5, ry: 3.094 },
+        { m: 'casa_4x6', x: 278.3, z: 1117.1, ry: 2.698 },
+      ],
+      // lampiões dos dois lados das ruas e barris, caixotes, bancos e carroças encostados nas casas (sólidos)
+      enfeites: [
+        { m: 'lampiao', x: 197.8, z: 1038, ry: -0.255 },
+        { m: 'lampiao', x: 195.4, z: 1048.1, ry: -0.213 },
+        { m: 'lampiao', x: 193.4, z: 1062.5, ry: -0.023 },
+        { m: 'lampiao', x: 194.2, z: 1071.3, ry: 0.242 },
+        { m: 'lampiao', x: 193, z: 1032.7, ry: -0.248 },
+        { m: 'lampiao', x: 187.9, z: 1070.7, ry: 0.162 },
+        { m: 'lampiao', x: 218.3, z: 1089.4, ry: 1.306 },
+        { m: 'lampiao', x: 249.9, z: 1094.5, ry: 1.481 },
+        { m: 'lampiao', x: 211.8, z: 1093.7, ry: 1.27 },
+        { m: 'lampiao', x: 182.3, z: 1090.5, ry: -1.414 },
+        { m: 'lampiao', x: 148.5, z: 1095.5, ry: -1.43 },
+        { m: 'lampiao', x: 185.8, z: 1083.9, ry: -1.419 },
+        { m: 'lampiao', x: 172.9, z: 1085.9, ry: -1.426 },
+        { m: 'lampiao', x: 159.2, z: 1087.9, ry: -1.422 },
+        { m: 'lampiao', x: 147.7, z: 1089.6, ry: -1.43 },
+        { m: 'lampiao', x: 137.4, z: 1091, ry: -1.444 },
+        { m: 'lampiao', x: 203, z: 1105.4, ry: 0 },
+        { m: 'lampiao', x: 203, z: 1116.3, ry: 0 },
+        { m: 'lampiao', x: 203, z: 1127.3, ry: 0 },
+        { m: 'lampiao', x: 197, z: 1109.4, ry: 0 },
+        { m: 'lampiao', x: 197, z: 1120.3, ry: 0 },
+        { m: 'lampiao', x: 197, z: 1131.2, ry: 0 },
+        { m: 'lampiao', x: 257.9, z: 1093.5, ry: 2.94 },
+        { m: 'lampiao', x: 132.8, z: 1089, ry: -2.981 },
+        { m: 'lampiao', x: 122.9, z: 1099.5, ry: -1.18 },
+        { m: 'lampiao', x: 113.2, z: 1102.9, ry: -1.306 },
+        { m: 'lampiao', x: 101.6, z: 1104.2, ry: -1.713 },
+        { m: 'lampiao', x: 121.7, z: 1093.6, ry: -1.216 },
+        { m: 'lampiao', x: 112.6, z: 1096.9, ry: -1.301 },
+        { m: 'lampiao', x: 103.4, z: 1098.4, ry: -1.713 },
+        { m: 'lampiao', x: 266.9, z: 1095.6, ry: 1.549 },
+        { m: 'lampiao', x: 278.2, z: 1097, ry: 1.253 },
+        { m: 'lampiao', x: 287, z: 1101.2, ry: 1.191 },
+        { m: 'lampiao', x: 295.6, z: 1104.2, ry: 1.309 },
+        { m: 'lampiao', x: 271.5, z: 1101.8, ry: 1.518 },
+        { m: 'lampiao', x: 279.7, z: 1104.3, ry: 1.09 },
+        { m: 'lampiao', x: 288.9, z: 1108.4, ry: 1.223 },
       ] },
     npcs: [
       // ate: depois do fim da história ela muda para o Paço da Guardiã (v_elara_paco, Aurora viva)

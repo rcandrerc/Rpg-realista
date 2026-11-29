@@ -23,7 +23,8 @@ const VE_LONGE := 320.0
 # antigo continua no vilas.glb (sem o novo, fica a banca)
 const TROCA_LOJA := {"banca": "loja_venda", "banca_frutas": "mercado_frutas", "banca_tecidos": "mercado_tecidos",
 	"banca_peixe": "mercado_peixe", "banca_ceramica": "mercado_ceramica", "banca_temperos": "mercado_temperos"}
-const MODELOS_LONGE := ["aurora_torre", "aurora_paco", "aurora_templo", "aurora_pousada", "aurora_portao", "portao_madeira"]
+const MODELOS_LONGE := ["aurora_torre", "aurora_paco", "aurora_templo", "aurora_pousada", "aurora_portao", "portao_madeira",
+	"aurora_torre_rio", "aurora_paco_rio", "aurora_templo_rio", "aurora_pousada_rio"]
 var mats_aurora := {} # nome do material (Vidro_Aurora, Cristal_Aurora, Agua_Aurora) -> [StandardMaterial3D]
 var aceso := -1 # -1 ainda não olhou, 0 apagada, 1 acesa
 var vilas: Array = []
@@ -200,6 +201,8 @@ func _montar(V: Dictionary) -> void:
 		var cm := str(c.m)
 		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
 			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
+		elif cm.begins_with("aurora_") and V.get("cidade") is Dictionary:
+			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
 		_por(grupos, cm, c)
 		casa[cm] = true
 		if str(c.m) == "comercio_grande":
@@ -295,6 +298,36 @@ func _cavalos_perto(h: Vector3) -> void:
 					C.anim.play()
 				else:
 					C.anim.pause()
+
+# Aurora com a cara do Rio Claro (André 2026-11-29: "as casas de Aurora no estilo das do Rio Claro"): os prédios grandes
+# da cidade (Pousada, Templo, Paço, torres, fonte) continuam com a mesma forma (e o mesmo sólido), mas a pedra branca, o
+# reboco branco e a ardósia azul voltam para as texturas do kit, as mesmas das casas do Rio Claro (pedra, reboco e telha
+# de barro). Os vidros e cristais que acendem depois da Vesper não mudam. A base do clã segue com os modelos brancos.
+const COR_RIO := {"PedraBranca_Aurora": "res://vilas3d/vilas_T_UnevenBrick_BaseColor.jpg",
+	"Calcada_Aurora": "res://vilas3d/vilas_T_Brick_BaseColor.jpg",
+	"Cantaria_Aurora": "res://vilas3d/vilas_T_RockTrim_BaseColor.jpg",
+	"Reboco_Aurora": "res://vilas3d/vilas_T_Plaster_BaseColor.jpg",
+	"Ardosia_Aurora": "res://vilas3d/vilas_T_RoundTiles_BaseColor.jpg"}
+var _mats_rio := {}
+func _cor_rio(nome: String) -> String:
+	var novo := nome + "_rio"
+	if malhas.has(novo) or not malhas.has(nome):
+		return novo if malhas.has(novo) else nome
+	var l: Array = []
+	for par in malhas[nome]:
+		var mesh: Mesh = par[0].duplicate()
+		for i in mesh.get_surface_count():
+			var mt = mesh.surface_get_material(i)
+			if mt is StandardMaterial3D and COR_RIO.has(mt.resource_name):
+				if not _mats_rio.has(mt):
+					var n: StandardMaterial3D = mt.duplicate()
+					n.albedo_texture = load(COR_RIO[mt.resource_name])
+					n.set_meta("pintado", true)
+					_mats_rio[mt] = n
+				mesh.surface_set_material(i, _mats_rio[mt])
+		l.append([mesh, par[1]])
+	malhas[novo] = l
+	return novo
 
 # Portão de madeira rústica da cidade (André 2026-11-28: "a entrada é um painel branco, nada a ver com o ambiente... tipo
 # a entrada de madeira rústica, envelhecida"). No lugar do Portão do Mar de pedra branca, com a mesma planta (shared/
@@ -524,9 +557,9 @@ func _mat_calcada(terra: bool) -> ShaderMaterial:
 	return mt
 
 # porta de cada prédio da cidade (x na frente, como MODELOS_VILA.porta; meio fundo d/2): de lá sai a trilha de terra
-const PORTAS := {"aurora_casa": [1.0, 3.0], "aurora_sobrado": [1.0, 2.0], "aurora_sobrado2": [-1.0, 2.0],
+const PORTAS := {"aurora_casa": [1.0, 3.0], "aurora_pousada_rio": [-1.0, 6.0], "aurora_templo_rio": [0.0, 6.0], "aurora_paco_rio": [0.0, 7.0], "aurora_sobrado": [1.0, 2.0], "aurora_sobrado2": [-1.0, 2.0],
 	"aurora_pousada": [-1.0, 6.0], "aurora_templo": [0.0, 6.0], "aurora_paco": [0.0, 7.0],
-	"casa_4x4": [0.0, 2.0], "casa_4x6": [0.0, 3.0], "casa_6x6": [0.0, 3.0], "forja": [0.0, 2.0],
+	"casa_4x4": [-1.0, 2.0], "casa_4x6": [1.0, 3.0], "casa_6x6": [0.0, 3.0], "pedra_4x6": [1.0, 3.0], "pedra_6x6": [0.0, 3.0], "forja": [0.0, 2.0],
 	"sobrado_4x6": [1.0, 3.0], "sobrado_6x6": [0.0, 3.0], "sobrado_4x4": [-1.0, 2.0]}
 const TRILHA_LARG := 1.7
 
@@ -599,7 +632,7 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 				var B: Array = lin.call(i, s[1])
 				var Cc: Array = lin.call(i + 1, s[1])
 				var D: Array = lin.call(i + 1, s[0])
-				for q in [A, B, Cc, A, Cc, D]:
+				for q in [A, Cc, B, A, D, Cc]: # ordem que deixa a face de cima virada para o céu (a de baixo fica escura)
 					st.set_normal(Vector3.UP)
 					st.set_uv2(Vector2(q[1], 0.0))
 					st.add_vertex(q[0])
