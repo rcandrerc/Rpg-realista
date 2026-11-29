@@ -428,8 +428,10 @@ export const Leve = {
       const sl = (o) => (o ? [o.k, o.n, ITENS[o.k]?.nome || o.k] : null), nm = (k) => ITENS[k]?.nome || k || '';
       const it = [];
       mo.forEach((o, i) => { if (!o || o.h) return; const l = []; if (C.combustivel[o.k]) l.push('comb'); if (!fg && C.receitas[o.k]) l.push('ent'); if (!fg && Object.values(C.receitas).some((q) => q.ent2?.k === o.k)) l.push('ent2'); if (l.length) it.push([i, o.k, o.n || 1, nomeItem(o), l]); });
-      const pr = fg ? Object.values(C.receitas).map((R) => [R.faz, nm(R.faz), Math.min(...Object.entries(R.ing).map(([k, q]) => Math.floor(contar(mo, k) / q))), Object.entries(R.ing).map(([k, q]) => `${q} ${nm(k)}`).join(' + '), R.nivel, R.dur]) : null;
-      return { t: 'forno', p: e.p, tipo: e.tipo, ...(e.abrir ? { abrir: 1 } : {}), comb: sl(e.comb), ent: sl(e.ent), ent2: sl(e.ent2), sai: sl(e.sai), fogo: e.fogo, fogoMax: e.fogoMax, fogoK: nm(e.fogoK), prog: e.prog, dur: e.dur, faz: nm(e.faz), ...(e.pede2 ? { pede2: [nm(e.pede2.k), e.pede2.n] } : {}), anda: e.anda ? 1 : 0, ...(e.precisa ? { precisa: nm(e.precisa) } : {}), it, ...(pr ? { pr } : {}) };
+      const pr = fg ? Object.values(C.receitas).map((R) => [R.faz, nm(R.faz), Math.min(...Object.entries(R.ing).map(([k, q]) => Math.floor((contar(mo, k) + (e.mc?.[k] || 0)) / q))), Object.entries(R.ing).map(([k, q]) => `${q} ${nm(k)}`).join(' + '), R.nivel, R.dur]) : null;
+      // Baú do Clã ao alcance (André 2026-11-29): [lugar no baú, k, n, nome, lugares onde serve]
+      const bc = (e.bm || []).map(([ci, k, n]) => { const l = []; if (C.combustivel[k]) l.push('comb'); if (!fg && C.receitas[k]) l.push('ent'); if (!fg && Object.values(C.receitas).some((q) => q.ent2?.k === k)) l.push('ent2'); return l.length ? [ci, k, n, ITENS[k]?.nome || k, l] : null; }).filter(Boolean);
+      return { t: 'forno', p: e.p, tipo: e.tipo, ...(bc.length ? { bc } : {}), ...(e.abrir ? { abrir: 1 } : {}), comb: sl(e.comb), ent: sl(e.ent), ent2: sl(e.ent2), sai: sl(e.sai), fogo: e.fogo, fogoMax: e.fogoMax, fogoK: nm(e.fogoK), prog: e.prog, dur: e.dur, faz: nm(e.faz), ...(e.pede2 ? { pede2: [nm(e.pede2.k), e.pede2.n] } : {}), anda: e.anda ? 1 : 0, ...(e.precisa ? { precisa: nm(e.precisa) } : {}), it, ...(pr ? { pr } : {}) };
     }
     // a janela do jantar (jantar.gd): a comida com nome e a da mochila que pode ir para a mesa
     if (e.t === 'jantarInfo') {
