@@ -837,6 +837,13 @@ export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.m
 // inteiro ao desmontar. estacao: as receitas que dá para criar perto dela (mesma conta do servidor, RECEITA_ESTACAO).
 // Modelos: Fantasy Props MegaKit e Medieval Village MegaKit (Quaternius, CC0, do repositório de fontes); a fornalha é
 // de pedra como a forja da ferraria da vila (godot-prototipo/construcao.gd).
+// círculos sólidos das paredes do Galpão do Clã (6 x 8 m, porta de 2,4 m no meio da frente, +z); o centro é livre
+const GALPAO_CIRCULOS = (() => {
+  const c = [], r = 0.4, passo = 0.7, W = 3, D = 4;
+  for (let x = -W; x <= W + 0.01; x += passo) { c.push([+x.toFixed(2), -D, r]); if (Math.abs(x) > 1.2) c.push([+x.toFixed(2), D, r]); }
+  for (let z = -D + passo; z < D - 0.01; z += passo) { c.push([-W, +z.toFixed(2), r], [W, +z.toFixed(2), r]); }
+  return c;
+})();
 export const CONSTRUCOES = {
   bancada: { nome: 'Bancada de trabalho', w: 2, d: 1, circulos: [[-0.5, 0, 0.5], [0.5, 0, 0.5]], custo: { lenha: 6, pedra: 3 }, estacao: 'alf', alto: 0.89,
     desc: 'Perto dela você costura como na banca da Rosa (receitas do Alfaiate).' },
@@ -906,6 +913,12 @@ Object.assign(CONSTRUCOES, {
   // Só o tampo é sólido (os bancos não: o corpo sentado fica no lugar do banco)
   mesa_cla: { nome: 'Mesa do Clã', tipo: 'movel', aba: 'moveis', w: 5.2, d: 2.6, circulos: [[-1.2, 0, 0.5], [0, 0, 0.5], [1.2, 0, 0.5]], custo: { lenha: 30 }, bancada: true, alto: 0.78,
     desc: 'Uma por clã. Mesa de 8 lugares para o jantar do clã: chame os recrutas, ponha a comida e sente com eles.' },
+  // Galpão do Clã (André 2026-11-30, fase 5b: "um galpão gigante dentro, com textura bacana e poucos triângulos, para pôr baús
+  // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
+  // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
+  // app quando o herói entra. Um por lote; o salão da base continua como está.
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+    desc: 'Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,

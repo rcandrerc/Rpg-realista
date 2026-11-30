@@ -304,9 +304,12 @@ export function motivoPeca(L, p, j, area = null) {
     if (!apoio) return 'Precisa de parede em volta (ou outro telhado do lado)';
     return '';
   }
-  for (const o of L.pecas) if (o.id !== p.id && tipoPeca(o.k) !== 'fundacao' && tipoPeca(o.k) !== 'telhado' && cruza(R, retPeca(o))) return 'Lugar ocupado';
+  // o Galpão do Clã é oco: as outras peças cabem dentro dele (André 2026-11-30); dois galpões ou peça em cima da parede não
+  const dentro = (g, q) => q[0] >= g[0] + 0.7 && q[2] <= g[2] - 0.7 && q[1] >= g[1] + 0.7 && q[3] <= g[3] - 0.7; // q dentro do retângulo g, longe da parede
+  if (p.k === 'galpao' && L.pecas.some((o) => o.id !== p.id && o.k === 'galpao')) return 'Já tem um Galpão do Clã neste terreno';
+  for (const o of L.pecas) if (o.id !== p.id && tipoPeca(o.k) !== 'fundacao' && tipoPeca(o.k) !== 'telhado' && cruza(R, retPeca(o)) && !(o.k === 'galpao' && dentro(retPeca(o), R)) && !(p.k === 'galpao' && dentro(R, retPeca(o)))) return 'Lugar ocupado';
   if (naHorta()) return 'Tem horta aí';
-  if (emCima()) return 'Saia de cima do lugar';
+  if (emCima() && p.k !== 'galpao') return 'Saia de cima do lugar'; // o galpão é oco: dá para estar dentro dele
   return '';
 }
 // Peças sólidas da casa no terreno (shared/terreno.js, 2026-11-04): a fundação vira chão, parede e janela se escalam
