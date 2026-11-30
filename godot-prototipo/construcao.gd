@@ -5095,11 +5095,23 @@ func do_forno(ev: Dictionary) -> void:
 		fogao_alvo = "" # o fogão abre no lugar que faz sentido (sem fogo: combustível; com fogo: panela)
 		painel_forno.visible = true
 		m.sons.tocar("pano", -6.0)
-	if painel_forno.visible:
+	# Com a fornalha ou o fogão funcionando o servidor manda o estado a cada peça pronta, quase sempre só com o preparo
+	# (prog) e o fogo andando, e a janela era montada inteira de novo (Poco 29 e 30/11: ev:forno 3,5 a 5,9 s somados por
+	# janela de 30 min). Se nada além disso mudou, as barras seguem andando pelo _passo_forno e a janela fica como está.
+	var chave := _chave_forno(ev)
+	if painel_forno.visible and (abriu or chave != _forno_chave):
 		_montar_forno()
+	_forno_chave = chave if painel_forno.visible else ""
 	if abriu and m.lentidao:
 		m.lentidao.menu_aberto("forno", t0, 0, roundi((t0 - _forno_pedido) / 1000.0) if _forno_pedido > 0 else -1)
 		_forno_pedido = 0
+
+var _forno_chave := ""
+func _chave_forno(ev: Dictionary) -> String:
+	var e := ev.duplicate()
+	e.erase("prog") # anda sozinhos até o próximo aviso (_passo_forno)
+	e.erase("fogo")
+	return JSON.stringify([e, m.P.prog.get("mochila", []), forno_alvo, forno_tipo])
 
 func _passo_forno(dt: float) -> void:
 	if painel_forno == null or not painel_forno.visible or forno.is_empty():
