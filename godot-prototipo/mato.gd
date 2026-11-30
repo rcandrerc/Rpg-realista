@@ -16,14 +16,27 @@ extends Node3D
 # areia da praia, em encosta de pedra, embaixo de casa, pedra, móvel (o chão ali é mais alto que o terreno) nem dentro
 # dos lotes com construção ou horta. O sorteio de cada quadrado é sempre o mesmo (semente pelo quadrado).
 
+# Mato de longe (André 2026-11-30: "dá pra ver o mapa logo a uns 10 metros sem grama, e enquanto eu tô caminhando a
+# grama vai aparecendo... nas partes mais distantes a grama aparecer como um bloco só"). Duas mudanças:
+# - o mato encolhe pela distância do HERÓI, não da câmera: a câmera fica ~13 m atrás e no alto, então o capim da frente
+#   já começava a sumir uns 10 m à frente do herói. Os quadrados já existiam até raio + 4 m do herói: mesmo custo;
+# - camada de longe (camada 1): quadrados maiores (CEL_LONGE), touceiras grandes e espalhadas, só capim, que crescem
+#   onde o mato de perto encolhe e somem em "longe" m. De longe parece um tapete de capim, com poucas touceiras
+#   (poucos triângulos, ~1 chamada de desenho por quadrado de 32 m). A Baixa não tem (longe 0).
 const CEL := 16.0
+const CEL_LONGE := 32.0
+const CELS := [CEL, CEL_LONGE]
 const ORCAMENTO_US := 1000 # conta de mato por quadro (µs); o resto fica para o próximo quadro
 const CACHE_MAX := 600 # quadrados já sorteados guardados (voltar por onde passou não refaz a conta)
-# por nível de qualidade (grafico.gd BAIXA, MEDIA, ALTA): raio em m, touceiras por m² e samambaias por m²
+# André 2026-11-30 ("pode diminuir só o raio do jogador mesmo, em volta do jogador, e o resto tudo ser textura"): o
+# mato de verdade ficou num raio menor (Alta 30 -> 20 m, Média 22 -> 16; metade das touceiras na Alta) e o resto é a
+# camada de longe.
+# por nível de qualidade (grafico.gd BAIXA, MEDIA, ALTA): raio em m, touceiras por m² e samambaias por m²; longe = até
+# onde vai a camada de longe (0 = sem) e dens_l = touceiras grandes por m² nela
 const NIVEIS := [
-	{"raio": 14.0, "dens": 0.55, "sam": 0.0},
-	{"raio": 22.0, "dens": 0.95, "sam": 0.02},
-	{"raio": 30.0, "dens": 1.4, "sam": 0.035},
+	{"raio": 14.0, "dens": 0.55, "sam": 0.0, "longe": 0.0, "dens_l": 0.0},
+	{"raio": 16.0, "dens": 0.95, "sam": 0.02, "longe": 44.0, "dens_l": 0.1},
+	{"raio": 20.0, "dens": 1.4, "sam": 0.035, "longe": 62.0, "dens_l": 0.1},
 ]
 
 var m # main.gd
@@ -31,44 +44,53 @@ var T # terreno.gd
 var _mat: ShaderMaterial
 var _malha_capim: ArrayMesh
 var _mat_sam: ShaderMaterial # a samambaia é de malha (sem a textura do capim)
+var _mat_longe: ShaderMaterial # capim da camada de longe (cresce onde o de perto encolhe)
+var _malha_longe: ArrayMesh
 var _malha_samambaia: ArrayMesh
 var _mascara: Image # relevo/mundo_mascara.png: R estradas, B chão do mapa de hoje
 var _masc_area := Vector4()
 var _nivel := -1
 var P: Dictionary = NIVEIS[2]
-var _vivos := {} # Vector2i -> [MultiMeshInstance3D capim, MultiMeshInstance3D samambaia ou null]
-var _cache := {} # Vector2i -> [buffer capim, buffer samambaia]
-var _fila: Array = [] # quadrados a montar, do mais perto para o mais longe
-var _fazendo := {} # quadrado sendo sorteado aos poucos: {k, i, capim, sam, rng}
-var _centro := Vector2i(999999, 999999)
+# cada coisa abaixo tem uma por camada ([perto, longe]); as chaves são o quadrado (Vector2i) no tamanho da camada
+var _vivos := [{}, {}] # Vector2i -> [MultiMeshInstance3D capim, MultiMeshInstance3D samambaia ou null]
+var _cache := [{}, {}] # Vector2i -> [buffer capim, buffer samambaia]
+var _fila := [[], []] # quadrados a montar, do mais perto para o mais longe
+var _fazendo := [{}, {}] # quadrado sendo sorteado aos poucos: {k, i, capim, sam, rng}
+var _centro := [Vector2i(999999, 999999), Vector2i(999999, 999999)]
 var _sinal_obst := -1 # soma de peças e hortas de todos os lotes: igual = nada mudou, nem olha lote por lote
 var _sinais := {} # lote -> sinal (peças e horta); mudou: só os quadrados daquele lote são sorteados de novo
-var _refazer := {} # quadrados na tela que estão sendo sorteados de novo (o mato velho fica até o novo ficar pronto)
+var _refazer := [{}, {}] # quadrados na tela que estão sendo sorteados de novo (o mato velho fica até o novo ficar pronto)
 var _t_sinal := 0.0
 # o chão de cada quadrado quando o mato foi sorteado (5 pontos): se mudar depois (base nivelada, estrada, qualquer
 # coisa), o quadrado é sorteado de novo (André 2026-11-23: "um monte de coisa voando")
-var _sig := {} # Vector2i -> float
+var _sig := [{}, {}] # Vector2i -> float
 var _t_sig := 0.0
 var _sig_i := 0
-func _sig_chao(k: Vector2i) -> float:
+var _sig_L := 0
+func _sig_chao(k: Vector2i, L := 0) -> float:
 	var s := 0.0
+	var c: float = CELS[L]
 	for d in [Vector2(0.5, 0.5), Vector2(0.15, 0.15), Vector2(0.85, 0.15), Vector2(0.15, 0.85), Vector2(0.85, 0.85)]:
-		s += T.chao_relevo((k.x + d.x) * CEL, (k.y + d.y) * CEL)
+		s += T.chao_relevo((k.x + d.x) * c, (k.y + d.y) * c)
 	return s
 func _conferir_chao(dt: float) -> void:
 	_t_sig -= dt
-	if _t_sig > 0.0 or _vivos.is_empty():
+	if _t_sig > 0.0:
 		return
 	_t_sig = 0.25
-	var ks: Array = _vivos.keys()
+	_sig_L = 1 - _sig_L # uma camada de cada vez
+	var L := _sig_L
+	if _vivos[L].is_empty():
+		return
+	var ks: Array = _vivos[L].keys()
 	_sig_i = (_sig_i + 1) % ks.size()
 	var k: Vector2i = ks[_sig_i]
-	if _refazer.has(k) or not _sig.has(k):
+	if _refazer[L].has(k) or not _sig[L].has(k):
 		return
-	if absf(_sig_chao(k) - float(_sig[k])) > 0.25:
-		_cache.erase(k)
-		_refazer[k] = true
-		_fila.push_front(k)
+	if absf(_sig_chao(k, L) - float(_sig[L][k])) > 0.25:
+		_cache[L].erase(k)
+		_refazer[L][k] = true
+		_fila[L].push_front(k)
 var _matas: Array = [] # áreas de mata do mapa de hoje (chão de floresta: mato mais ralo)
 var _livres: Array = [] # MultiMeshInstance3D sem uso (reaproveitados)
 
@@ -86,6 +108,9 @@ func _ready() -> void:
 	_mat.set_shader_parameter("com_textura", true)
 	_malha_capim = _touceira_capim()
 	_malha_samambaia = _touceira_samambaia()
+	_mat_longe = _mat.duplicate()
+	_malha_longe = _malha_capim.duplicate()
+	_malha_longe.surface_set_material(0, _mat_longe)
 	if not T.mundo_g.is_empty() and ResourceLoader.exists("res://relevo/mundo_mascara.png"):
 		_mascara = preload("res://imagem_cpu.gd").ler(load("res://relevo/mundo_mascara.png")) # pelo arquivo, não pela placa (Mali-G72)
 		if _mascara.is_compressed():
@@ -202,10 +227,15 @@ func _passo(dt: float) -> void:
 		for mt in [_mat, _mat_sam]:
 			mt.set_shader_parameter("encolhe_de", P.raio * 0.7)
 			mt.set_shader_parameter("encolhe_ate", P.raio)
+		# a de longe cresce onde a de perto encolhe e some em "longe"
+		_mat_longe.set_shader_parameter("surge_de", P.raio * 0.7)
+		_mat_longe.set_shader_parameter("surge_ate", P.raio)
+		_mat_longe.set_shader_parameter("encolhe_de", float(P.longe) * 0.8)
+		_mat_longe.set_shader_parameter("encolhe_ate", float(P.longe))
 		_limpar(false) # a densidade mudou: sorteia de novo
 	var hp: Vector3 = m.heroi.global_position
-	_mat.set_shader_parameter("pisa", Vector4(hp.x, hp.y, hp.z, 0.9))
-	_mat_sam.set_shader_parameter("pisa", Vector4(hp.x, hp.y, hp.z, 0.9))
+	for mt in [_mat, _mat_sam, _mat_longe]:
+		mt.set_shader_parameter("pisa", Vector4(hp.x, hp.y, hp.z, 0.9))
 	_t_sinal -= dt
 	if _t_sinal <= 0.0:
 		_t_sinal = 2.0
@@ -213,58 +243,82 @@ func _passo(dt: float) -> void:
 		if sn != _sinal_obst:
 			_sinal_obst = sn
 			_conferir_lotes()
-	var c := Vector2i(floori(hp.x / CEL), floori(hp.z / CEL))
-	if c != _centro:
-		_centro = c
-		_refazer_fila(hp)
+	for L in 2:
+		var c := Vector2i(floori(hp.x / CELS[L]), floori(hp.z / CELS[L]))
+		if c != _centro[L]:
+			_centro[L] = c
+			_refazer_fila(hp, L)
 	_conferir_chao(dt)
 	_trabalhar()
 
-func _refazer_fila(hp: Vector3) -> void:
-	var r: float = P.raio + 4.0 # o quadrado nasce um pouco antes de a touceira começar a aparecer
-	var n := int(ceil(r / CEL))
+# raio da camada: perto = "raio"; longe = "longe" (0 = sem camada de longe)
+func _raio(L: int) -> float:
+	return float(P.raio) if L == 0 else float(P.longe)
+
+func _refazer_fila(hp: Vector3, L := 0) -> void:
+	var cel: float = CELS[L]
+	var raio := _raio(L)
+	var r: float = raio + 4.0 if raio > 0.0 else 0.0 # o quadrado nasce um pouco antes de a touceira começar a aparecer
+	# a de longe não precisa dos quadrados de perto, onde ela ainda não cresceu (surge_de)
+	var r_dentro: float = maxf(0.0, float(P.raio) * 0.7 - 2.0) if L == 1 else -1.0
+	var n := int(ceil(r / cel))
 	var quer := {}
 	for j in range(-n, n + 1):
 		for i in range(-n, n + 1):
-			var k := _centro + Vector2i(i, j)
-			var mx := (k.x + 0.5) * CEL
-			var mz := (k.y + 0.5) * CEL
+			var k: Vector2i = _centro[L] + Vector2i(i, j)
+			var mx := (k.x + 0.5) * cel
+			var mz := (k.y + 0.5) * cel
 			# distância do herói ao ponto mais perto do quadrado
-			var dx := maxf(0.0, absf(hp.x - mx) - CEL * 0.5)
-			var dz := maxf(0.0, absf(hp.z - mz) - CEL * 0.5)
-			if dx * dx + dz * dz <= r * r:
-				quer[k] = dx * dx + dz * dz
-	for k in _vivos.keys():
+			var dx := maxf(0.0, absf(hp.x - mx) - cel * 0.5)
+			var dz := maxf(0.0, absf(hp.z - mz) - cel * 0.5)
+			if dx * dx + dz * dz > r * r:
+				continue
+			if r_dentro > 0.0: # quadrado inteiro dentro do círculo onde a de longe ainda não aparece
+				var fx := absf(hp.x - mx) + cel * 0.5
+				var fz := absf(hp.z - mz) + cel * 0.5
+				if fx * fx + fz * fz < r_dentro * r_dentro:
+					continue
+			quer[k] = dx * dx + dz * dz
+	var vivos: Dictionary = _vivos[L]
+	for k in vivos.keys():
 		if not quer.has(k):
-			_soltar(k)
-	_fila = quer.keys().filter(func(k): return not _vivos.has(k) or _refazer.has(k))
-	_fila.sort_custom(func(a, b): return quer[a] < quer[b])
-	if not _fazendo.is_empty() and not quer.has(_fazendo.k):
-		_fazendo = {}
+			_soltar(k, L)
+	var refazer: Dictionary = _refazer[L]
+	var fila: Array = quer.keys().filter(func(k): return not vivos.has(k) or refazer.has(k))
+	fila.sort_custom(func(a, b): return quer[a] < quer[b])
+	_fila[L] = fila
+	if not _fazendo[L].is_empty() and not quer.has(_fazendo[L].k):
+		_fazendo[L] = {}
 
 func _trabalhar() -> void:
 	var t0 := Time.get_ticks_usec()
 	while Time.get_ticks_usec() - t0 < ORCAMENTO_US:
-		if _fazendo.is_empty():
-			if _fila.is_empty():
+		# perto primeiro; a de longe só quando a de perto não tem nada na fila
+		var L := 0 if not (_fazendo[0].is_empty() and _fila[0].is_empty()) else 1
+		if _fazendo[L].is_empty():
+			if _fila[L].is_empty():
 				return
-			var k: Vector2i = _fila.pop_front()
-			if _vivos.has(k) and not _refazer.has(k):
+			var k: Vector2i = _fila[L].pop_front()
+			if _vivos[L].has(k) and not _refazer[L].has(k):
 				continue
-			if _cache.has(k):
-				_mostrar(k, _cache[k][0], _cache[k][1], _cache[k][2] if _cache[k].size() > 2 else _sig_chao(k))
+			if _cache[L].has(k):
+				var cc: Array = _cache[L][k]
+				_mostrar(k, cc[0], cc[1], cc[2] if cc.size() > 2 else _sig_chao(k, L), L)
 				continue
 			var rng := RandomNumberGenerator.new()
-			rng.seed = hash(Vector3i(k.x, k.y, 20261110))
-			_fazendo = {"sig": _sig_chao(k), "k": k, "i": 0, "n": int(CEL * CEL * NIVEIS[2].dens), "capim": PackedFloat32Array(),
-				"sam": PackedFloat32Array(), "rng": rng}
-		_sortear_um_pouco(t0)
+			rng.seed = hash(Vector3i(k.x, k.y, 20261110 + L))
+			var cel: float = CELS[L]
+			var dens: float = NIVEIS[2].dens if L == 0 else float(P.dens_l)
+			_fazendo[L] = {"sig": _sig_chao(k, L), "k": k, "i": 0, "n": int(cel * cel * dens), "capim": PackedFloat32Array(),
+				"sam": PackedFloat32Array(), "rng": rng, "L": L}
+		_sortear_um_pouco(t0, L)
 
 # sorteia touceiras do quadrado em andamento até acabar o tempo do quadro. O sorteio é sempre o da Alta (mesma
 # semente); a Média e a Baixa ficam com a fração do começo da lista (o mesmo mato, só mais ralo).
-func _sortear_um_pouco(t0: int) -> void:
-	var f: Dictionary = _fazendo
+func _sortear_um_pouco(t0: int, L := 0) -> void:
+	var f: Dictionary = _fazendo[L]
 	var k: Vector2i = f.k
+	var cel: float = CELS[L]
 	var rng: RandomNumberGenerator = f.rng
 	var frac: float = P.dens / NIVEIS[2].dens
 	var frac_sam: float = P.sam / NIVEIS[2].sam
@@ -272,8 +326,8 @@ func _sortear_um_pouco(t0: int) -> void:
 		if Time.get_ticks_usec() - t0 >= ORCAMENTO_US:
 			return
 		f.i += 1
-		var x := (k.x + rng.randf()) * CEL
-		var z := (k.y + rng.randf()) * CEL
+		var x := (k.x + rng.randf()) * cel
+		var z := (k.y + rng.randf()) * cel
 		var sorte := rng.randf()
 		var giro := rng.randf() * TAU
 		var esc := rng.randf()
@@ -282,6 +336,14 @@ func _sortear_um_pouco(t0: int) -> void:
 		var tipo := rng.randf()
 		var y := _chao_de_grama(x, z, sorte)
 		if is_nan(y):
+			continue
+		if L == 1:
+			# longe: só capim, touceiras grandes e baixas (de longe lêem como um tapete de capim, não como fiapos)
+			var sl := lerpf(1.7, 2.4, esc)
+			var bl := Basis(Vector3.UP, giro).scaled(Vector3(sl, lerpf(0.5, 0.75, esc_y), sl))
+			var cl := _cor_capim(tom, x, z)
+			cl.a = 1.0 if tipo > 0.75 else 0.0
+			_por(f.capim, bl, Vector3(x, y - 0.04, z), cl)
 			continue
 		if tipo < NIVEIS[2].sam / NIVEIS[2].dens:
 			if sorte < frac_sam:
@@ -301,11 +363,11 @@ func _sortear_um_pouco(t0: int) -> void:
 		var cor := _cor_capim(tom, x, z)
 		cor.a = 1.0 if tipo > 0.75 else 0.0
 		_por(f.capim, b, Vector3(x, y - 0.04, z), cor)
-	_cache[k] = [f.capim, f.sam, f.sig]
-	if _cache.size() > CACHE_MAX:
-		_cache.erase(_cache.keys()[0])
-	_fazendo = {}
-	_mostrar(k, f.capim, f.sam, f.sig)
+	_cache[L][k] = [f.capim, f.sam, f.sig]
+	if _cache[L].size() > CACHE_MAX:
+		_cache[L].erase(_cache[L].keys()[0])
+	_fazendo[L] = {}
+	_mostrar(k, f.capim, f.sam, f.sig, L)
 
 # PALETA da grama do jogo (main.gd montar_grama: hsl 0,22-0,27 / 0,45-0,62 / 0,3-0,46), em manchas: umas touceiras
 # mais secas, amareladas, como na foto
@@ -434,17 +496,19 @@ func _conferir_lotes() -> void:
 		var ra: Dictionary = cons._ret_area(L.get("area")) # a área comum da base do clã também (canteiros ali)
 		if not ra.is_empty():
 			d = {"x0": minf(float(d.x0), float(ra.x0)), "z0": minf(float(d.z0), float(ra.z0)), "x1": maxf(float(d.x1), float(ra.x1)), "z1": maxf(float(d.z1), float(ra.z1))}
-		for j in range(floori((float(d.z0) - 1.0) / CEL), floori((float(d.z1) + 1.0) / CEL) + 1):
-			for i in range(floori((float(d.x0) - 1.0) / CEL), floori((float(d.x1) + 1.0) / CEL) + 1):
-				var k := Vector2i(i, j)
-				_cache.erase(k)
-				if not _fazendo.is_empty() and _fazendo.k == k: # estava sorteando com o lote velho: começa de novo
-					_fazendo = {}
-					if not _fila.has(k):
-						_fila.push_front(k)
-				if _vivos.has(k) and not _refazer.has(k):
-					_refazer[k] = true
-					_fila.push_front(k)
+		for C in 2: # as duas camadas (perto e longe)
+			var cel: float = CELS[C]
+			for j in range(floori((float(d.z0) - 1.0) / cel), floori((float(d.z1) + 1.0) / cel) + 1):
+				for i in range(floori((float(d.x0) - 1.0) / cel), floori((float(d.x1) + 1.0) / cel) + 1):
+					var k := Vector2i(i, j)
+					_cache[C].erase(k)
+					if not _fazendo[C].is_empty() and _fazendo[C].k == k: # estava sorteando com o lote velho: começa de novo
+						_fazendo[C] = {}
+						if not _fila[C].has(k):
+							_fila[C].push_front(k)
+					if _vivos[C].has(k) and not _refazer[C].has(k):
+						_refazer[C][k] = true
+						_fila[C].push_front(k)
 
 func _sinal_obstaculos() -> int:
 	# 2026-11-13: era uma soma, e um canteiro novo num terreno junto com um colhido em outro (a Cecília e o Dario
@@ -465,12 +529,15 @@ func _sinal_lote(L: Dictionary) -> int:
 
 # ---------- montar e soltar os quadrados ----------
 
-func _mostrar(k: Vector2i, capim: PackedFloat32Array, sam: PackedFloat32Array, sig: float) -> void:
-	if _vivos.has(k): # refeito (lote mudou): troca o velho pelo novo
-		_soltar(k)
-	_refazer.erase(k)
-	_sig[k] = sig
-	_vivos[k] = [_instancia(_malha_capim, capim), _instancia(_malha_samambaia, sam) if P.sam > 0.0 else null]
+func _mostrar(k: Vector2i, capim: PackedFloat32Array, sam: PackedFloat32Array, sig: float, L := 0) -> void:
+	if _vivos[L].has(k): # refeito (lote mudou): troca o velho pelo novo
+		_soltar(k, L)
+	_refazer[L].erase(k)
+	_sig[L][k] = sig
+	if L == 1:
+		_vivos[L][k] = [_instancia(_malha_longe, capim), null]
+	else:
+		_vivos[L][k] = [_instancia(_malha_capim, capim), _instancia(_malha_samambaia, sam) if P.sam > 0.0 else null]
 
 func _instancia(malha: Mesh, buf: PackedFloat32Array) -> MultiMeshInstance3D:
 	if buf.is_empty():
@@ -490,33 +557,39 @@ func _instancia(malha: Mesh, buf: PackedFloat32Array) -> MultiMeshInstance3D:
 	g.visible = true
 	return g
 
-func _soltar(k: Vector2i) -> void:
-	for g in _vivos[k]:
+func _soltar(k: Vector2i, L := 0) -> void:
+	for g in _vivos[L][k]:
 		if g != null:
 			g.visible = false
 			g.multimesh = null
 			_livres.append(g)
-	_vivos.erase(k)
-	_refazer.erase(k)
-	_sig.erase(k)
+	_vivos[L].erase(k)
+	_refazer[L].erase(k)
+	_sig[L].erase(k)
 
 # Terra arada nova (André 2026-11-13: "quando arar o terreno, tem que sumir essa grama alta"): o capim e a samambaia
 # em cima do canteiro (com a terra solta da borda e o tamanho da touceira) somem na hora, sem esperar o quadrado ser
 # sorteado de novo. Só mexe nos quadrados que encostam no canteiro (umas centenas de touceiras, uma vez por canteiro).
 const FOLGA_TERRA := 0.9 # raio da maior samambaia
+const FOLGA_LONGE := 1.3 # raio da maior touceira de longe
 func tirar_em(x0: float, z0: float, x1: float, z1: float) -> void:
-	x0 -= FOLGA_TERRA; z0 -= FOLGA_TERRA; x1 += FOLGA_TERRA; z1 += FOLGA_TERRA
-	for j in range(floori(z0 / CEL), floori(z1 / CEL) + 1):
-		for i in range(floori(x0 / CEL), floori(x1 / CEL) + 1):
+	for L in 2:
+		var fo: float = FOLGA_TERRA if L == 0 else FOLGA_LONGE
+		_tirar_em(x0 - fo, z0 - fo, x1 + fo, z1 + fo, L)
+
+func _tirar_em(x0: float, z0: float, x1: float, z1: float, L: int) -> void:
+	var cel: float = CELS[L]
+	for j in range(floori(z0 / cel), floori(z1 / cel) + 1):
+		for i in range(floori(x0 / cel), floori(x1 / cel) + 1):
 			var k := Vector2i(i, j)
-			_cache.erase(k) # voltando aqui, sorteia de novo (o terreno já tira o mato)
-			if not _fazendo.is_empty() and _fazendo.k == k:
-				_fazendo = {}
-				if not _fila.has(k):
-					_fila.push_front(k)
-			if not _vivos.has(k):
+			_cache[L].erase(k) # voltando aqui, sorteia de novo (o terreno já tira o mato)
+			if not _fazendo[L].is_empty() and _fazendo[L].k == k:
+				_fazendo[L] = {}
+				if not _fila[L].has(k):
+					_fila[L].push_front(k)
+			if not _vivos[L].has(k):
 				continue
-			for g in _vivos[k]:
+			for g in _vivos[L][k]:
 				if g == null or g.multimesh == null:
 					continue
 				var mm: MultiMesh = g.multimesh
@@ -535,22 +608,26 @@ func tirar_em(x0: float, z0: float, x1: float, z1: float) -> void:
 # o chão mudou de altura (base do clã nivelada, base_cla.gd): o mato desses quadrados é sorteado de novo (o velho fica
 # até o novo ficar pronto)
 func refazer_area(x0: float, z0: float, x1: float, z1: float) -> void:
-	for j in range(floori(z0 / CEL), floori(z1 / CEL) + 1):
-		for i in range(floori(x0 / CEL), floori(x1 / CEL) + 1):
-			var k := Vector2i(i, j)
-			_cache.erase(k)
-			if _vivos.has(k):
-				_refazer[k] = true
-			if not _fazendo.is_empty() and _fazendo.k == k: # estava sorteando com o chão velho (grama voando, André 2026-11-23)
-				_fazendo = {}
-	if m.heroi != null:
-		_refazer_fila(m.heroi.global_position)
+	for L in 2:
+		var cel: float = CELS[L]
+		for j in range(floori(z0 / cel), floori(z1 / cel) + 1):
+			for i in range(floori(x0 / cel), floori(x1 / cel) + 1):
+				var k := Vector2i(i, j)
+				_cache[L].erase(k)
+				if _vivos[L].has(k):
+					_refazer[L][k] = true
+				if not _fazendo[L].is_empty() and _fazendo[L].k == k: # estava sorteando com o chão velho (grama voando, André 2026-11-23)
+					_fazendo[L] = {}
+		if m.heroi != null:
+			_refazer_fila(m.heroi.global_position, L)
 
 # troca de qualidade ou obstáculo novo: sorteia tudo de novo
 func _limpar(_x := false) -> void:
-	for k in _vivos.keys():
-		_soltar(k)
-	_cache.clear()
-	_refazer.clear()
-	_fazendo = {}
-	_centro = Vector2i(999999, 999999)
+	for L in 2:
+		for k in _vivos[L].keys():
+			_soltar(k, L)
+		_cache[L].clear()
+		_refazer[L].clear()
+		_fazendo[L] = {}
+		_fila[L] = []
+		_centro[L] = Vector2i(999999, 999999)
