@@ -4960,5 +4960,10 @@
 "Chegue perto do lugar da torre que tirou": "Get close to the spot of the tower you removed",
 "Chegue perto da torre que quer tirar": "Get close to the tower you want to remove",
 "Torre de volta no lugar": "Tower back in place",
-"Torre tirada: o chão ficou livre": "Tower removed: the ground is free"
+"Torre tirada: o chão ficou livre": "Tower removed: the ground is free",
+"Mudar o salão de lugar": "Move the hall",
+"A taxa da base está atrasada: pague para mexer no salão": "The base fee is overdue: pay it to move the hall",
+"Termine o jantar antes de mudar o salão de lugar": "Finish the dinner before moving the hall",
+"Esse salão não tem para onde ir: suba o nível da base": "This hall has nowhere to go: raise the base level",
+"Salão voltou ao lugar de antes": "Hall back in its old place"
 }

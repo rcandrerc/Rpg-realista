@@ -67,3 +67,32 @@ ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
   ok(tor().length === 0, 'a torre tirada sobrevive a salvar e carregar');
   a.x = t0.x; a.z = t0.z; s.cla('A', { acao: 'torrepoe' }); ok(tor().length === 1 && !Bm().fora, 'devolveu a torre');
 }
+// fase 5: salão muda de lugar
+{
+  const sal = () => s.basesDesenho[Bm().k].pecas.find((q) => /pedra_6x6|sobrado_6x6|aurora_pousada|aurora_paco/.test(q.m));
+  const x0 = sal().x, bau0 = s.basesDesenho[Bm().k].bau?.x;
+  s.cla('A', { acao: 'salaomove' }); const msg = avisos();
+  ok(sal().x !== x0 && /mudou de lugar/.test(msg), 'o salão mudou de lugar: ' + msg);
+  ok(Math.abs(s.basesDesenho[Bm().k].bau.x - (bau0 + (sal().x - x0))) < 0.01, 'o Baú do Clã da porta foi junto');
+  // não bate na forja: nenhum prédio do centro se sobrepõe
+  const cx = s.basesDesenho[Bm().k].sol.filter((c) => c.casa && Math.min(c.hw, c.hd) >= 1.5);
+  for (let i = 0; i < cx.length; i++) for (let k = i + 1; k < cx.length; k++) {
+    const A = cx[i], C = cx[k], sep = Math.abs(A.x - C.x) < A.hw + C.hw && Math.abs(A.z - C.z) < A.hd + C.hd;
+    if (sep) ok(false, `salão sobreposto a outro prédio (${i},${k})`);
+  }
+  const salvo4 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo4);
+  ok(sal().x !== x0, 'o salão em outro lugar sobrevive a salvar e carregar');
+  // volta ao lugar de antes depois de dar a volta na lista
+  for (let i = 0; i < 4 && sal().x !== x0; i++) s.cla('A', { acao: 'salaomove' });
+  ok(sal().x === x0, 'dá a volta e volta ao lugar de antes');
+}
+// o salão em qualquer lugar da lista não bate em outro prédio, em qualquer nível da base
+{
+  const { montarBase, lugaresSalao } = await import('../../shared/base.js');
+  let ruim = 0;
+  for (let nv = 1; nv <= 6; nv++) for (const sx of lugaresSalao(nv)) {
+    const cx = montarBase({ k: 'jx', x: -6, z: 1, nv, salaoX: sx }).sol.filter((c) => c.casa && Math.min(c.hw, c.hd) >= 1.5);
+    for (let i = 0; i < cx.length; i++) for (let k = i + 1; k < cx.length; k++) if (Math.abs(cx[i].x - cx[k].x) < cx[i].hw + cx[k].hw && Math.abs(cx[i].z - cx[k].z) < cx[i].hd + cx[k].hd) ruim++;
+  }
+  ok(ruim === 0, 'nenhum prédio do centro se sobrepõe, do Nv 1 ao 6, em todos os lugares do salão');
+}
