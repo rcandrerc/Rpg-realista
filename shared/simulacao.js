@@ -3693,7 +3693,13 @@ export class Simulacao {
     if (j.morto) return this.pararFabrica(j, '');
     if (f.des) return this.passoDestruir(j, f);
     if (f.ev) return this.passoEvoluir(j, f);
-    if (f.pk) { const mot = this.fazerPackUm(j, f.npc); if (mot) return this.pararFabrica(j, mot); f.feito = 1; return this.pararFabrica(j, ''); } // pack do mercador (shared/transporte.js)
+    if (f.pk) { // pack do mercador (shared/transporte.js)
+      // ida ao carrinho (André 2026-11-30): espera ele pôr o pack das costas e voltar ao mercador, até PACK_REGRAS.carrinho.espera s
+      if (f.ida && (j.prog.pack || !this.mercadorPack(j, f.npc))) {
+        f.fim0 ??= f.fim; if (this.tempo - f.fim0 < PACK_REGRAS.carrinho.espera) { f.fim = this.tempo + 0.25; return; }
+      }
+      const mot = this.fazerPackUm(j, f.npc); if (mot) return this.pararFabrica(j, mot); f.feito = 1; return this.pararFabrica(j, '');
+    }
     const motivo = f.r ? this.motivoReceita(j, RECEITAS[f.r]).motivo : this.motivoFabricar(j, f.k); if (motivo) return this.pararFabrica(j, motivo);
     if (f.r) this.criarUm(j.id, { r: f.r }); else this.fabricarUm(j.id, f.k);
     f.feito++;

@@ -329,8 +329,20 @@ export const Leve = {
       R.lado = R.presas % 2 ? 1 : -1; R.desvio = this.tempo + LEVE.desvio * R.presas; // um lado, depois o outro, cada vez mais
     }
   },
+  // criar pack com outro nas costas (André 2026-11-30): no modo leve o servidor anda o herói até o carrinho, põe o pack e
+  // volta pro mercador enquanto a barrinha roda (no jogo quem anda é o app, transporte.gd pack_ida)
+  packIdaLeve(j, ida) {
+    j.leveIrT = -9; this.leveIr(j.id, { x: ida.x, z: ida.z, nome: 'Carrinho' });
+    if (j.leveRota) j.leveRota.pkIda = ida;
+  },
   leveChegou(j) {
-    const nome = j.leveRota?.nome;
+    const nome = j.leveRota?.nome, ida = j.leveRota?.pkIda;
+    if (ida) {
+      this.leveParar(j.id, null);
+      if (j.prog.pack) this.pack(j.id, { acao: 'por_carrinho' });
+      if (j.fabrica?.pk) { j.leveIrT = -9; this.leveIr(j.id, { x: ida.vx, z: ida.vz, nome: 'Mercador' }); }
+      return;
+    }
     if (j.leveRota?.spot != null) { const sp = this.spots.find((v) => v.ativo && v.id === j.leveRota.spot), q = sp && pontoLancar(j, sp); this.leveParar(j.id, null); if (q) { j.montado = null; return this.pescar(j.id, { acao: 'lancar', x: q.x, z: q.z }); } return this.evento({ t: 'aviso', para: j.id, texto: 'Chegue mais perto da água' }); }
     j.leveRota = null; j.entrada = { mx: 0, mz: 0, correr: false };
     this.evento({ t: 'leveRota', para: j.id, pontos: [], chegou: 1, texto: nome ? `Chegou: ${nome}` : 'Chegou' });

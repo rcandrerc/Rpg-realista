@@ -2165,6 +2165,11 @@ export const PACK_REGRAS = {
   costas: { vel: 0.5 },
   pegar: 2.5, // metros para pegar um pack do chão
   falar: 4, // metros do mercador para fazer ou entregar
+  // Criar pack com outro nas costas (André 2026-11-30: "o carrinho tem que estar a 6, 8 metros do NPC e enquanto a barra de
+  // craft tá rolando o personagem vai até o carrinho, põe o pack e volta... odeio coisas teleportando da minha mão"):
+  // npc: m máximos do carrinho parado até o mercador; encosta: m do carrinho em que o herói põe o pack; anda: m/s que a
+  // barrinha conta para a ida e a volta (o passo com pack); espera: s a mais que o servidor espera ele pôr e voltar.
+  carrinho: { npc: 8, encosta: 2.6, anda: 1.8, espera: 25 },
 };
 // Veículos (Quimera): o carrinho anda a combustível na terra; o barquinho é a remo (leva só o pack das suas costas); o
 // navio mercante leva 16 no porão e mais 1 nas costas. Ficam na mochila; "Colocar" põe no chão (carrinho) ou na água.
