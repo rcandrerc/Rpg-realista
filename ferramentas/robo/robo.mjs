@@ -74,7 +74,11 @@ const R = {
   fotos: { recebidas: 0, atrasadas: 0, pior: 0 },
   // dificuldade (André 2026-11-17): quanto leva para matar, poções e curas, a menor vida e o XP ganho por minuto
   // pocoes = de vida; pocoesMana = de mana (desde 2026-11-28)
-  luta: { matarMs: {}, pocoes: 0, pocoesMana: 0, curas: 0, menorVida: 1, xp: 0, xpMin: 0 }, resposta: {}, servidor: {}, avisos: {}, problemas: [], erros: 0,
+  // dist/dano/usos (André 2026-11-30: "como eles estão matando os bichos... o mago vai ter que ficar mais de longe. Como é
+  // que ele está fazendo isso?"): segundos atacando pela distância do alvo (perto = até 3 m, onde o bicho já bate: ele corre
+  // até 2,6 m; meio = até 6 m; longe = mais), a vida perdida nessas horas (em barras de vida cheias) e quantas vezes mandou
+  // cada golpe/magia. Só contam: nada muda na luta.
+  luta: { matarMs: {}, pocoes: 0, pocoesMana: 0, curas: 0, menorVida: 1, xp: 0, xpMin: 0, dist: { perto: 0, meio: 0, longe: 0 }, dano: { perto: 0, meio: 0, longe: 0 }, usos: {} }, resposta: {}, servidor: {}, avisos: {}, problemas: [], erros: 0,
 };
 // combate de teste: uma linha por nível que subiu neste turno ({ nv, min do turno, mortes e ouro até ali, equipamento
 // 'lugar raridade+reforço durabilidade') e os reforços (tentativas, deu certo, ouro)
@@ -118,6 +122,7 @@ function fecharNumeros() {
   // acabado na mochila. estoque = poções na mochila na hora do relatório (de vida e de mana), só para ler; nada muda na luta
   const pocoesNaMochila = (k) => (prog?.mochila || []).reduce((s, o) => s + (o && o.k === k ? o.n || 1 : 0), 0);
   R.luta.estoque = { vida: pocoesNaMochila('pocao'), mana: pocoesNaMochila('pocao_mana') };
+  for (const f of Object.keys(R.luta.dist)) { R.luta.dist[f] = Math.round(R.luta.dist[f] * 10) / 10; R.luta.dano[f] = Math.round(R.luta.dano[f] * 10) / 10; }
   R.avisos = Object.fromEntries(Object.entries(R.avisos).sort((a, b) => b[1] - a[1]).slice(0, 12));
 }
 async function mandarRelatorio() {
@@ -308,7 +313,7 @@ function acao(tipo, dados) { esperaResposta = performance.now(); mandar(tipo, da
 // ---------- lutar ----------
 // poção: o servidor só deixa outra do mesmo tipo depois de POCAO_RECARGA s (antes ele tentava a de vida a cada 6 s e
 // levava "Espere # s para outra poção de vida"); meio segundo a mais pela demora da rede
-let golpeT = 0, skillT = 0, curaT = 0, pocaoT = 0, manaT = 0; const POCAO_MS = POCAO_RECARGA * 1000 + 500;
+let golpeT = 0, skillT = 0, curaT = 0, pocaoT = 0, manaT = 0, lutaT = 0, lutaVida = 0; const POCAO_MS = POCAO_RECARGA * 1000 + 500;
 // mago: de quantos metros ele lança (sem visão do alvo, chega perto por 3 s); 0 = guerreiro (corpo a corpo, como sempre)
 let magoPertoAte = 0; const alcanceMago = (agora) => (!MAGO ? 0 : agora < magoPertoAte ? 2.5 : ALCANCE_MAGO);
 function alvoPerto(raio = 30, treino = false, serve = null) { // serve(e): só os que servem (combate de teste: o nível do campo)
@@ -325,6 +330,11 @@ function lutar(e, agora, alcance = 1.8, borda = false) { // alcance: o golpe peg
   const am = alcanceMago(agora); if (am) alcance = Math.max(alcance, am); // mago: lança de longe e fica parado (andar cancela a magia)
   if (d2(eu, e) > alcance) { irPara(e.x, e.z, am ? am - 1 : 1.4); return; }
   parar();
+  { // como ele mata (R.luta.dist e R.luta.dano): só conta, nada muda na luta
+    const dt = agora - lutaT, d = d2(eu, e), f = d <= 3 ? 'perto' : d <= 6 ? 'meio' : 'longe';
+    if (dt > 0 && dt < 500) { R.luta.dist[f] += dt / 1000; if (lutaVida > eu.vida && eu.vidaMax > 0) R.luta.dano[f] += (lutaVida - eu.vida) / eu.vidaMax; }
+    lutaT = agora; lutaVida = eu.vida;
+  }
   eu.ry = Math.atan2(e.x - eu.x, e.z - eu.z);
   atacados.add(e.id); if (!atacouT.has(e.id)) atacouT.set(e.id, performance.now());
   if (eu.vida < eu.vidaMax * 0.4 && eu.mana >= CURA.mana && agora - curaT > CURA.cd * 1000) { curaT = agora; R.luta.curas++; mandar('habilidade', 9); return; }
@@ -335,9 +345,9 @@ function lutar(e, agora, alcance = 1.8, borda = false) { // alcance: o golpe peg
   if (agora - manaT > POCAO_MS && querPocaoMana(eu, e, CURA.mana)) { const i = lugarPocao(prog?.mochila, 'pocao_mana'); if (i >= 0) { manaT = agora; R.luta.pocoesMana++; acao('item', { acao: 'usar', i }); return; } }
   if (agora - skillT > 1500 && prog?.barras?.[ARMA]) {
     const d = d2(eu, e); // mago: só a magia que pega daqui (área em volta dele só com o bicho dentro) e nunca o Salto Arcano
-    const l = prog.barras[ARMA].filter((k) => k && (HABS[k]?.libera || 0) <= (prog.nivel || 1) && !(eu.mana < (HABS[k]?.mana || 0)) && !(borda && HABS[k]?.dash) && (!MAGO || magiaServe(HABS[k], d))); if (l.length) { skillT = agora; mandar('habQ', l[Math.floor(Math.random() * l.length)]); return; }
+    const l = prog.barras[ARMA].filter((k) => k && (HABS[k]?.libera || 0) <= (prog.nivel || 1) && !(eu.mana < (HABS[k]?.mana || 0)) && !(borda && HABS[k]?.dash) && (!MAGO || magiaServe(HABS[k], d))); if (l.length) { skillT = agora; const k = l[Math.floor(Math.random() * l.length)]; R.luta.usos[k] = (R.luta.usos[k] || 0) + 1; mandar('habQ', k); return; }
   }
-  if (agora - golpeT > 450) { golpeT = agora; mandar('habQ', BASICO); }
+  if (agora - golpeT > 450) { golpeT = agora; R.luta.usos[BASICO] = (R.luta.usos[BASICO] || 0) + 1; mandar('habQ', BASICO); }
 }
 
 // ---------- viajar de terra (ronda 2026-11-25: 10 h no Nv 74 caçando bicho Nv 48 em Vael com a Aurora aberta) ----------
