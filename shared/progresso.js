@@ -1,6 +1,6 @@
 // Progressão do herói (ideia do Quimera): nível e XP, atributos, habilidades que sobem de nível com o uso e 6 botões
 // escolhidos no menu do personagem. Quem guarda e decide é o servidor (Simulacao + conta); o app só mostra.
-import { fichaJogadorValida, JANTAR } from './dados.js';
+import { fichaJogadorValida, JANTAR, LOJA_PVP_REGRAS } from './dados.js';
 import { A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
 import { packValido, carrinhoValido, navioValido } from './transporte.js';
 import { histNova, histValida } from './historia.js';
@@ -478,7 +478,9 @@ export const nomeAtributoReforco = (k) => (k === 'for' ? 'Força' : k === 'int' 
 // Uma tentativa (o servidor sorteia). Devolve { ok, de, e, custo } ou { erro: texto }
 // gratis: a etapa da história que ensina a reforçar (shared/kit.js, André 2026-11-12: "o primeiro reforço dessa missão
 // pode até sair grátis") não cobra ouro nem tecido
-export function reforcar(p, it, sorte = Math.random(), gratis = false) {
+// protege (André 2026-11-30, Loja da Arena): com o Pergaminho de proteção na mochila, a falha que faria a peça voltar um +
+// gasta 1 pergaminho e a peça fica onde estava (salvo). Falha que não perde nada (no +5, +10...) não gasta.
+export function reforcar(p, it, sorte = Math.random(), gratis = false, protege = false) {
   if (!it || !ehEquip(it.k)) return { erro: 'Só equipamento se reforça' };
   const max = reforcoMax(it), de = it.e | 0;
   if (!max) return { erro: 'Peça Comum não dá pra reforçar' };
@@ -492,9 +494,10 @@ export function reforcar(p, it, sorte = Math.random(), gratis = false) {
   p.ouro -= custo;
   if (mat) tirar(p.mochila, mat.k, mat.n);
   const ok = sorte * 100 < chanceReforco(de);
-  const e = ok ? de + 1 : reforcoFalhou(de);
+  let e = ok ? de + 1 : reforcoFalhou(de), salvo = false;
+  if (!ok && e < de && protege && contar(p.mochila || [], 'protecao_reforco') > 0) { tirar(p.mochila, 'protecao_reforco', 1); e = de; salvo = true; }
   if (e > 0) it.e = e; else delete it.e;
-  return mat ? { ok, de, e, custo, mat: mat.n } : { ok, de, e, custo };
+  return { ok, de, e, custo, ...(mat ? { mat: mat.n } : {}), ...(salvo ? { salvo: 1 } : {}) };
 }
 // Quanto a loja paga por uma unidade
 export const precoVenda = (it, merc = 0) => Math.round((ehEquip(it.k) ? VENDA_EQUIP[it.r] : it.k === 'tomo' ? VENDA_TOMO * it.nv : ITENS[it.k].venda || 1) * (1 + merc));
@@ -696,6 +699,7 @@ export function progressoValido(p) {
   if (num(p.camaT) && p.camaT > 0) n.camaT = Math.min(agora, p.camaT);
   // buff da comida (André 2026-11-24): só item que tem buff e no máximo a duração dele a partir de agora
   if (p.banq && num(p.banq.ate) && p.banq.ate > agora) n.banq = { ate: Math.min(p.banq.ate, agora + JANTAR.buff.dur * 1000) }; // Banquete do clã (shared/jantar.js)
+  if (p.xp2 && num(p.xp2.ate) && p.xp2.ate > agora) n.xp2 = { ate: Math.min(p.xp2.ate, agora + LOJA_PVP_REGRAS.xp2Max * 1000) }; // Poção de XP (Loja da Arena, André 2026-11-30)
   if (p.buff && typeof p.buff.k === 'string' && ITENS[p.buff.k]?.buff && num(p.buff.ate) && p.buff.ate > agora) n.buff = { k: p.buff.k, ate: Math.min(p.buff.ate, agora + ITENS[p.buff.k].buff.dur * 1000) };
   // forninho público da ferraria (André 2026-11-11): o que cada um deixou dentro (a Simulacao confere com fornoValido)
   if (p.fornosPub && typeof p.fornosPub === 'object') {
@@ -778,5 +782,10 @@ export function pvpValido(o) {
   if (!o || typeof o !== 'object') return null;
   const n = (v) => (Number.isInteger(v) && v >= 0 && v <= 1e9 ? v : 0);
   const r = { pts: n(o.pts), v: n(o.v), d: n(o.d), e: n(o.e), k: n(o.k), m: n(o.m) };
+  // hj: compras de hoje na Loja da Arena com limite por dia (André 2026-11-30): { d: 'AAAA-MM-DD', c: { id da oferta: n } }
+  if (o.hj && typeof o.hj.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hj.d) && o.hj.c && typeof o.hj.c === 'object') {
+    const c = {}; for (const [k, v] of Object.entries(o.hj.c).slice(0, 40)) if (/^[a-z0-9_]{1,40}$/.test(k) && Number.isInteger(v) && v > 0 && v < 1000) c[k] = v;
+    if (Object.keys(c).length) r.hj = { d: o.hj.d, c };
+  }
   return Object.values(r).some((v) => v) ? r : null;
 }

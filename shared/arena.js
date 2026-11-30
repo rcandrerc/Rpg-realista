@@ -16,8 +16,27 @@
 //   vence"); empate vale empate. No fim, a janela com os abates de cada um e quem venceu; depois todo mundo volta para
 //   onde estava, com a vida e a mana de antes (a arena não serve de cura).
 // - Moeda: Insígnias da Arena (prog.pvp.pts), para a Loja da Arena (LOJA_PVP, preço fixo).
-import { PVP, LOJA_PVP, ITENS, TITULOS, A } from './dados.js';
-import { guardar, contar, nomeItem } from './progresso.js';
+import { PVP, LOJA_PVP, LOJA_PVP_REGRAS, ITENS, TITULOS, A } from './dados.js';
+import { guardar, contar, nomeItem, HABS, SKILL_MAX, NIVEL_SEM_TOMO } from './progresso.js';
+
+// dia de Brasília da loja (os limites por dia e o sorteio dos Tomos viram juntos)
+export const diaLojaPvp = (ms = Date.now()) => new Date(ms + LOJA_PVP_REGRAS.fuso * 3600e3).toISOString().slice(0, 10);
+// Tomos do dia (André 2026-11-30): o mesmo sorteio para todo mundo no dia (semente = o dia). Skill que tem Tomo, nível do
+// VI ao X, sem repetir a skill. Devolve as ofertas no formato de LOJA_PVP ({ id, k: 'tomo', h, nv, n, preco, dia }).
+export function tomosDoDia(dia = diaLojaPvp()) {
+  let x = 2166136261; for (const ch of dia) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const sorte = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  const sk = Object.keys(HABS).filter((h) => HABS[h].tomo).sort(), R = LOJA_PVP_REGRAS, r = [];
+  while (r.length < R.tomos && sk.length) {
+    const h = sk.splice(Math.floor(sorte() * sk.length), 1)[0], nv = NIVEL_SEM_TOMO + 1 + Math.floor(sorte() * (SKILL_MAX - NIVEL_SEM_TOMO));
+    r.push({ id: `tomo_${h}_${nv}`, k: 'tomo', h, nv, n: 1, preco: R.porNivel * nv, dia: R.tomoDia });
+  }
+  return r;
+}
+// a loja de hoje: a fixa e os Tomos do dia
+export const lojaPvpHoje = (dia = diaLojaPvp()) => [...LOJA_PVP, ...tomosDoDia(dia)];
+// quantas desta oferta a conta já comprou hoje (prog.pvp.hj = { d: dia, c: { id: n } })
+const compradasHoje = (P, id, dia) => (P?.hj?.d === dia ? P.hj.c?.[id] | 0 : 0);
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const LADOS = ['sol', 'lua']; // oeste, leste (PVP.times)
@@ -75,7 +94,11 @@ export const Arena = {
   // pontos, placar, fila e a loja (a janela do app)
   infoPvp(j) {
     const p = j.prog.pvp || {}, fila = this.filaPvp || [];
-    const loja = LOJA_PVP.map((o) => ({ id: o.id, preco: o.preco, ...(o.t ? { t: o.t, nome: `Título: ${TITULOS[o.t]?.nome}`, txt: TITULOS[o.t]?.txt || '', tem: !!j.prog.tit?.tem?.includes(o.t) }
+    // André 2026-11-30: cada oferta leva o item (k, h, nv) para o app desenhar o ícone; dia/hoje = limite por dia e quantas já
+    // comprou hoje; td = é Tomo do dia (troca à meia-noite de Brasília)
+    const dia = diaLojaPvp();
+    const loja = lojaPvpHoje(dia).map((o) => ({ id: o.id, preco: o.preco, ...(o.dia ? { dia: o.dia, hoje: compradasHoje(p, o.id, dia) } : {}), ...(o.t ? { t: o.t, nome: `Título: ${TITULOS[o.t]?.nome}`, txt: TITULOS[o.t]?.txt || '', tem: !!j.prog.tit?.tem?.includes(o.t) }
+      : o.k === 'tomo' ? { k: 'tomo', h: o.h, nv: o.nv, n: 1, td: 1, nome: nomeItem({ k: 'tomo', h: o.h, nv: o.nv }), txt: `Tomo do dia: sobe ${HABS[o.h].nome} do Nv ${o.nv - 1} para o ${o.nv}.` }
       : { k: o.k, n: o.n, nome: `${o.n}x ${nomeItem({ k: o.k, n: o.n })}`, txt: ITENS[o.k]?.desc || '' }) }));
     this.evento({ t: 'pvp', para: j.id, fase: 'info', pts: p.pts | 0, v: p.v | 0, d: p.d | 0, e: p.e | 0, k: p.k | 0, m: p.m | 0,
       naFila: fila.some((f) => f.id === j.id), fila: fila.length, partida: !!this.partidaPvp, moeda: PVP.nomeMoeda, tam: PVP.time, loja });
@@ -88,19 +111,21 @@ export const Arena = {
     }
   },
   comprarPvp(j, id) {
-    const o = LOJA_PVP.find((x) => x.id === id), aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto }); if (!o) return;
+    const dia = diaLojaPvp(), o = lojaPvpHoje(dia).find((x) => x.id === id), aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto }); if (!o) return this.infoPvp(j); // Tomo de ontem: a loja virou
     const p = j.prog, P = (p.pvp ||= { pts: 0, v: 0, d: 0, e: 0, k: 0, m: 0 });
     if ((P.pts | 0) < o.preco) return aviso(`Faltam ${o.preco - (P.pts | 0)} ${PVP.nomeMoeda}`);
+    if (o.dia && compradasHoje(P, o.id, dia) >= o.dia) return aviso(`Limite de hoje: ${o.dia} por dia. Volte amanhã`);
     if (o.t) {
       if (p.tit.tem.includes(o.t)) return aviso('Você já tem esse título');
       P.pts -= o.preco; this.ganharTitulo(j, o.t);
     } else {
-      const antes = contar(p.mochila, o.k);
-      if (!guardar(p.mochila, { k: o.k, n: o.n })) return aviso('Mochila cheia');
+      const it = o.k === 'tomo' ? { k: 'tomo', h: o.h, nv: o.nv, n: 1 } : { k: o.k, n: o.n }, antes = contar(p.mochila, o.k);
+      if (!guardar(p.mochila, it)) return aviso('Mochila cheia');
       P.pts -= o.preco;
-      this.evento({ t: 'compra', para: j.id, i: -1, k: o.k, r: -1, n: contar(p.mochila, o.k) - antes, ouro: 0 });
-      aviso(`Comprou ${o.n}x ${nomeItem({ k: o.k, n: o.n })} por ${o.preco} ${PVP.nomeMoeda}`);
+      this.evento({ t: 'compra', para: j.id, i: -1, k: o.k, r: -1, n: o.k === 'tomo' ? 1 : contar(p.mochila, o.k) - antes, ouro: 0 });
+      aviso(`Comprou ${o.k === 'tomo' ? nomeItem(it) : `${o.n}x ${nomeItem(it)}`} por ${o.preco} ${PVP.nomeMoeda}`);
     }
+    if (o.dia) { if (P.hj?.d !== dia) P.hj = { d: dia, c: {} }; P.hj.c[o.id] = (P.hj.c[o.id] | 0) + 1; }
     j.progSujo = true; this.avisarProg(j); this.infoPvp(j);
   },
 

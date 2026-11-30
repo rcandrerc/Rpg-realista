@@ -1413,6 +1413,14 @@ export const ITENS = {
   cajado: { nome: 'Cajado', lugar: 'cajado', st: { danoMagico: [3, 5, 7, 10, 14], critico: [0.002, 0.003, 0.004, 0.006, 0.008] } },
   pocao: { nome: 'Poção de vida', pilha: 20, usar: { vida: 0.35 }, preco: 20, venda: 5, desc: 'Recupera 35% da vida.' },
   pocao_mana: { nome: 'Poção de mana', pilha: 20, usar: { mana: 0.4 }, preco: 24, venda: 6, desc: 'Recupera 40% da mana.' },
+  // Loja da Arena (André 2026-11-30): só saem de lá (LOJA_PVP). xp2: segundos de XP em dobro dos monstros (usar várias soma o
+  // tempo, até LOJA_PVP_REGRAS.xp2Max); vigorPct: fração do vigor máximo; moral: dada a um recruta no menu do clã (shared/cla.js).
+  pocao_xp: { nome: 'Poção de XP', pilha: 20, usar: { xp2: 3600 }, venda: 1, desc: 'XP em dobro dos monstros por 1 hora. Usar mais de uma soma o tempo.' },
+  pocao_vigor: { nome: 'Poção de vigor', pilha: 20, usar: { vigorPct: 0.5 }, venda: 1, desc: 'Recupera metade do vigor máximo.' },
+  pocao_moral: { nome: 'Poção de moral', pilha: 20, moral: 30, venda: 1, desc: 'Dê a um recruta (menu do Clã, no cartão dele): +30 de moral.' },
+  // Pergaminho de proteção (André 2026-11-30: "chance de reforço sem perder... vai criar um item novo? pode ser"): marcado na
+  // janela do reforço, se a tentativa falhar e a peça fosse voltar um +, ele se gasta e a peça fica onde estava. Sem perda, não gasta.
+  protecao_reforco: { nome: 'Pergaminho de proteção', mat: true, pilha: 20, venda: 1, desc: 'No reforço: se falhar, a peça não volta. Só se gasta quando salva a peça.' },
   tomo: { nome: 'Tomo', pilha: 20, desc: 'Sobe a skill do nível anterior para o deste Tomo quando a barra de usos dela estiver cheia.' },
   // materiais (Parte 3: profissões). mat = não se usa, serve para criar coisas (RECEITAS) ou vender
   minerio_ferro: { nome: 'Minério de ferro', mat: true, pilha: 50, venda: 2, desc: 'Sai dos veios de ferro. Na forja, 3 viram uma barra.' },
@@ -1576,7 +1584,20 @@ export const LOJA_PVP = [
   { id: 'tit_lamina', t: 'arena_lamina', preco: 150 },
   { id: 'tit_muralha', t: 'arena_muralha', preco: 150 },
   { id: 'tit_lenda', t: 'arena_lenda', preco: 600 },
+  // André 2026-11-30 (loja nova; preços para ajustar). dia = quantas a mesma conta compra por dia (dia de Brasília); sem dia = à vontade.
+  // Uma partida dá 12 a 50 Insígnias (PVP.moeda): ~25 por partida, ~200 por hora de arena.
+  { id: 'xp2', k: 'pocao_xp', n: 1, preco: 300, dia: 1 },
+  { id: 'vigor', k: 'pocao_vigor', n: 1, preco: 120, dia: 2 },
+  { id: 'moral', k: 'pocao_moral', n: 1, preco: 100, dia: 2 },
+  { id: 'runa_rara', k: 'runa_rara', n: 1, preco: 100 }, // Raro, não Épico (André: "a pessoa vai ter que juntar os raros" no Alquimista)
+  { id: 'selo_raro', k: 'selo_raro', n: 1, preco: 100 },
+  { id: 'tecido10', k: 'tecido', n: 10, preco: 30 },
+  { id: 'protecao', k: 'protecao_reforco', n: 1, preco: 150 },
 ];
+// Tomos do dia (André 2026-11-30: "a cada dia na loja aparecer um tomo... aleatório... tipo fica fazendo sorteio"): o mesmo
+// sorteio para todo mundo no dia de Brasília (shared/arena.js tomosDoDia). n tomos (skill e nível VI a X sorteados), preço
+// porNivel x nível do Tomo, dia = quantos de cada a conta compra no dia. xp2Max: teto do tempo somado da Poção de XP (s).
+export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, xp2Max: 24 * 3600 };
 // Amigos e time (André 2026-11-05): até 20 amigos na conta; o time junta até 5 amigos da mesma sala.
 // XP e drop dos monstros valem para quem do time está a até 'perto' metros do monstro que caiu e lutou há pouco.
 export const AMIGOS = { soLideres: true, max: 20, pedido: 30, entrePedidos: 3, buscaMin: 2, buscaMax: 8, entreBuscas: 1, pedidoDias: 14 }; // amigos, s, s; busca por nome (André 2026-11-15): letras, resultados, s; pedido a distância guardado (dias)
@@ -1684,9 +1705,11 @@ export const BOSSES_MUNDO = {
       { k: 'salto', nome: 'Salto de guerra', cd: 13, aviso: 1.3, r: 7, dano: 2.0, ef: { atordoa: 2 } },
     ],
     drop: { cat: 2, mitico: 0.12 } },
-  // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11); o 5 espera
-  // um modelo novo (o demônio da Quaternius o André achou feio).
-  garra_abismo: { ativo: false, nome: 'Garra do Abismo', titulo: 'o Demônio', tipo: 'maw', nivel: 62, regiao: 'Ilha do Meio', vida: 20, dano: 1.5, esc: 2.0, cor: 0x7a3ab0, volta: [4.5, 5.5], xp: 32,
+  // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11).
+  // O 5 entrou em 2026-11-30 (André: "entre o 48 e o 76 tem um gap muito grande... só encaixa um boss aí"): o Imp Chefe
+  // gigante e roxo (o modelo que já está no jogo; o demônio da Quaternius ele achou feio). Vida, dano e XP acertados
+  // para o Imp Chefe (220 de vida, 16 de dano, 25 de XP): vida e dano no meio do Chifre (48) e do Colosso (76).
+  garra_abismo: { nome: 'Garra do Abismo', titulo: 'o Demônio', tipo: 'chefe', nivel: 62, regiao: 'Ilha do Meio', vida: 13, dano: 1.6, esc: 2.4, cor: 0x7a3ab0, volta: [4.5, 5.5], xp: 13,
     skills: [
       { k: 'pocas', nome: 'Nuvem venenosa', cd: 12, aviso: 1.0, n: 3, r: 3.2, fica: 6, dano: 0.5, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
       { k: 'sumir', nome: 'Passo das sombras', cd: 11, aviso: 0.8, r: 4, dano: 1.8, ef: { lento: { k: 0.35, dur: 3 } } },
