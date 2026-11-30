@@ -275,7 +275,7 @@
    "pct": 2.4,
    "empurra": 1.5,
    "mana": 32,
-   "cd": 10,
+   "cd": 30,
    "icone": "meteoros",
    "desc": "Marca o chão do alvo e uma rocha gigante em chamas cai ali e explode, pegando todo mundo em volta."
   },
@@ -297,7 +297,7 @@
    "pct": 1.1,
    "empurra": 0.55,
    "mana": 28,
-   "cd": 12,
+   "cd": 24,
    "icone": "gelo",
    "desc": "Onda de gelo em volta que congela os inimigos."
   },
@@ -2183,7 +2183,7 @@
   "mer": {
    "nome": "Mercador",
    "grupo": "Comércio",
-   "desc": "Negociar com a Rosa: vende mais caro e compra mais barato"
+   "desc": "Packs: mais ouro na entrega, menos material e vigor. Na Rosa: vende mais caro e compra mais barato"
   },
   "faz": {
    "nome": "Fazendeiro",
@@ -4184,6 +4184,7 @@
   "outro"
  ],
  "fornalha": {
+  "max": 500,
   "combustivel": {
    "lenha": 12,
    "carvao": 30
@@ -26390,9 +26391,10 @@
    "nome": "Mercador Experiente",
    "r": 1,
    "como": "Mercador Nv 10",
-   "txt": "+5% na venda",
+   "txt": "+5% na venda, -5% vigor no pack",
    "b": {
-    "venda": 0.05
+    "venda": 0.05,
+    "vigor": 0.05
    },
    "cond": {
     "prof": "mer",
@@ -26403,9 +26405,10 @@
    "nome": "Grande Mercador",
    "r": 3,
    "como": "Mercador Nv 20",
-   "txt": "+10% na venda",
+   "txt": "+10% na venda, -10% vigor no pack",
    "b": {
-    "venda": 0.1
+    "venda": 0.1,
+    "vigor": 0.1
    },
    "cond": {
     "prof": "mer",

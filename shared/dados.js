@@ -819,13 +819,13 @@ export const LOTES_ANTIGOS = {
 // ladoMin / ladoMax: lados do terreno em metros (mínimo 6 x 6 desde 2026-11-05, André: "tem que ter um mínimo"; era 3) · areaMax: blocos no máximo · uma pessoa tem um terreno só
 // folgaRua: metros livres entre o terreno e a beira da estrada · folgaBorda: metros até a borda das árvores
 // alcance: até quantos metros fora do terreno o herói pode estar para construir (a câmera flutua, como no Quimera)
-// pecasPorBloco: peças que cabem (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
+// pecasPorBloco: peças que cabem (0,4 -> 0,6 em 2026-11-30, André: lote 10x10 de 40 para 60 peças) (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
 // preco e placaDist eram do lote pronto de 10 x 10 (sem uso desde 2026-11-04, ficam por causa da regra "Nada some")
 // Regra para não ficar bagunçado: entre dois terrenos ou encosta ou deixa pelo menos 'fresta' m (um caminho); ao marcar,
 // a borda gruda (ímã) na estrada e no vizinho a até 'ima' m. Vender, mudar o tamanho e a conta do correio saíram com as
 // bases do clã (André 2026-11-23: "apaga os dois aí... quero deixar tudo limpinho"): a taxa agora é a do clã, pelo cofre.
 export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoMax: 20, areaMax: 300, folgaRua: 0.6, folgaBorda: 1.5,
-  alcance: 6, pecasPorBloco: 0.4, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
+  alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
@@ -1383,13 +1383,20 @@ export const PAGINA_PRECO = [0, 1000, 5000, 15000]; // André 2026-11-16 (estudo
 // teste 2 o ouro acabou no Nv 33 e 6 das 8 peças ficaram quebradas; jogadores, bots e recrutas seguem pagando. Não zera.
 export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1, 1.6, 2.2, 3], nivel: 0.06, atr: 0.05, mana: 5, vit: 6, forVida: 2, nivelVida: 5,
   desgasteGolpes: 150, zerar: '2026-11-27d', consertoGratis: true,
-  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganha o mesmo set uma vez
-  upgrade: { v: 'set-comum-2026-11-27', equip: { cabeca: { k: 'chapeu', r: 0 }, corpo: { k: 'peitoral', r: 0 }, pernas: { k: 'calca', r: 0 }, capa: { k: 'capa', r: 0 },
-    pes: { k: 'botas', r: 0 }, acessorio: { k: 'colar', r: 0 }, espada: { k: 'espada', r: 0 }, cajado: { k: 'cajado', r: 0 } } } };
+  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganhou o mesmo set uma vez
+  // (marca 'set-comum-2026-11-27': as 8 peças { k, r: 0 }, já vestidas pelos dois robôs).
+  // 2026-11-30 (André, cartão do relatório das 9h: "Raro +5 nos dois"): os dois travaram de verdade (guerreiro no Nv 69, mago
+  // no 52: as mortes comem o XP do nível) e vestem o set Raro reforçado até +5 na próxima entrada, uma vez. A arma que não é
+  // a do robô fica +5 sem bônus para ele (reforço acima do atributo não vale em bonusEquip), como seria com um jogador.
+  upgrade: { v: 'set-raro5-2026-11-30', equip: { cabeca: { k: 'chapeu', r: 1, e: 5 }, corpo: { k: 'peitoral', r: 1, e: 5 }, pernas: { k: 'calca', r: 1, e: 5 },
+    capa: { k: 'capa', r: 1, e: 5 }, pes: { k: 'botas', r: 1, e: 5 }, acessorio: { k: 'colar', r: 1, e: 5 }, espada: { k: 'espada', r: 1, e: 5 }, cajado: { k: 'cajado', r: 1, e: 5 } } } };
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true };
+// Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
+// uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
+export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).
@@ -1770,7 +1777,7 @@ export const PROFISSOES = {
   alf: { nome: 'Alfaiate', grupo: 'Criação', desc: 'Calças, shorts, capas, botas e óculos na banca da Rosa' },
   coz: { nome: 'Cozinheiro', grupo: 'Criação', desc: 'Pratos de comida no fogão do seu terreno' },
   pes: { nome: 'Pescador', grupo: 'Coleta', desc: 'Pescar nos lagos (vara de pescar)' }, // André 2026-11-08: pescaria igual à do Quimera
-  mer: { nome: 'Mercador', grupo: 'Comércio', desc: 'Negociar com a Rosa: vende mais caro e compra mais barato' },
+  mer: { nome: 'Mercador', grupo: 'Comércio', desc: 'Packs: mais ouro na entrega, menos material e vigor. Na Rosa: vende mais caro e compra mais barato' }, // André 2026-11-30: deixar claro que vale no pack
 };
 export const RANKS = ['Novato', 'Veterano', 'Especialista', 'Mestre', 'Autoridade', 'Campeão', 'Adepto', 'Arauto', 'Virtuoso', 'Celebridade', 'Famoso'];
 export const PROF_MAX = 20;
@@ -2137,6 +2144,11 @@ export const PACK_REGRAS = {
   costas: { vel: 0.5 },
   pegar: 2.5, // metros para pegar um pack do chão
   falar: 4, // metros do mercador para fazer ou entregar
+  // Criar pack com outro nas costas (André 2026-11-30: "o carrinho tem que estar a 6, 8 metros do NPC e enquanto a barra de
+  // craft tá rolando o personagem vai até o carrinho, põe o pack e volta... odeio coisas teleportando da minha mão"):
+  // npc: m máximos do carrinho parado até o mercador; encosta: m do carrinho em que o herói põe o pack; anda: m/s que a
+  // barrinha conta para a ida e a volta (o passo com pack); espera: s a mais que o servidor espera ele pôr e voltar.
+  carrinho: { npc: 8, encosta: 2.6, anda: 1.8, espera: 25 },
 };
 // Veículos (Quimera): o carrinho anda a combustível na terra; o barquinho é a remo (leva só o pack das suas costas); o
 // navio mercante leva 16 no porão e mais 1 nas costas. Ficam na mochila; "Colocar" põe no chão (carrinho) ou na água.
@@ -5982,7 +5994,7 @@ export const RECURSOS_HISTORIA = { forja: 'a forja e a banca', lobo: 'a montaria
 // Títulos por nível do herói ficam para depois (André).
 export const TITULO_BONUS_NOME = { critico: 'crítico', dano: 'dano', vida: 'vida', defesa: 'defesa', xp: 'XP dos monstros', ouro: 'ouro dos monstros', venda: 'na venda' };
 const TITULO_EXTRA = { min: 'minério extra', len: 'lenha extra', pes: 'peixe em dobro', faz: 'colheita extra', fer: 'raridade ao forjar', alf: 'raridade ao costurar' };
-export const textoBonusTitulo = (t) => Object.entries(t.b).map(([k, v]) => `+${Math.round(v * 1000) / 10}% ${(k === 'extra' || k === 'raridade') ? TITULO_EXTRA[t.cond.prof] : TITULO_BONUS_NOME[k]}`.replace('.', ',')).join(', ');
+export const textoBonusTitulo = (t) => Object.entries(t.b).map(([k, v]) => k === 'vigor' ? `-${Math.round(v * 100)}% vigor no pack` : `+${Math.round(v * 1000) / 10}% ${(k === 'extra' || k === 'raridade') ? TITULO_EXTRA[t.cond.prof] : TITULO_BONUS_NOME[k]}`.replace('.', ',')).join(', ');
 export const TITULOS = {
   // caça
   cacador_novato: { nome: 'Caçador Novato', r: 0, como: 'Derrubou 100 monstros', cond: { abates: 100 }, b: { dano: 0.02 } },
@@ -6033,8 +6045,10 @@ for (const [k, n10, n20, bk, v] of [
   ['pes', 'Pescador Experiente', 'Mestre Pescador', 'extra', 0.05], ['faz', 'Fazendeiro Experiente', 'Mestre da Colheita', 'extra', 0.05],
   ['fer', 'Ferreiro Experiente', 'Mestre Ferreiro', 'raridade', 0.03], ['alf', 'Alfaiate Experiente', 'Mestre Alfaiate', 'raridade', 0.03],
   ['coz', 'Cozinheiro Experiente', 'Mestre Cuca', 'vida', 0.03], ['mer', 'Mercador Experiente', 'Grande Mercador', 'venda', 0.05]]) {
-  TITULOS[k + '10'] = { nome: n10, r: 1, como: `${PROFISSOES[k].nome} Nv 10`, cond: { prof: k, nv: 10 }, b: { [bk]: v } };
-  TITULOS[k + '20'] = { nome: n20, r: 3, como: `${PROFISSOES[k].nome} Nv 20`, cond: { prof: k, nv: 20 }, b: { [bk]: v * 2 } };
+  // Mercador também tira vigor do pack (André 2026-11-30, opção A): Experiente -5%, Grande Mercador -10% (transporte.js vigorPack)
+  const vg = k === 'mer' ? { vigor: v } : {}, vg2 = k === 'mer' ? { vigor: v * 2 } : {};
+  TITULOS[k + '10'] = { nome: n10, r: 1, como: `${PROFISSOES[k].nome} Nv 10`, cond: { prof: k, nv: 10 }, b: { [bk]: v, ...vg } };
+  TITULOS[k + '20'] = { nome: n20, r: 3, como: `${PROFISSOES[k].nome} Nv 20`, cond: { prof: k, nv: 20 }, b: { [bk]: v * 2, ...vg2 } };
 }
 for (const t of Object.values(TITULOS)) t.txt = textoBonusTitulo(t) || (t.cond.pat ? 'Patente de Guerra' : ''); // patente não dá bônus (André 2026-11-26) // "+5% crítico" (a aba mostra "Venceu o Uivo-Rei · +5% crítico")
 // título que ainda não dá para ganhar (boss esperando o modelo) não aparece na aba

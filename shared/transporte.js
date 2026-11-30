@@ -11,7 +11,7 @@
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
 import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC } from './dados.js';
-import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo } from './progresso.js';
+import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
 
@@ -68,6 +68,9 @@ export function fatorArea(x, z) {
 // Mercador (profissão): Nv 1 = nada, Nv 20 = -15% de material e +25% no preço
 export const kMercador = (pts) => (profNivel(pts) - 1) / (PROF_MAX - 1);
 export const custoPack = (k, pts = 0) => Object.fromEntries(Object.entries(PACKS[k].custo).map(([c, n]) => [c, Math.max(1, Math.round(n * (1 - PR.mercador.material * kMercador(pts))))]));
+// vigor para fazer um pack (André 2026-11-30, opção A): Mercador segue as outras profissões (-4% a cada rank, -40% no
+// Nv 20) e o título de Mercador em uso tira mais (Experiente -5%, Grande Mercador -10%). 12 no Nv 1, 7,2 no Nv 20, 6 com título.
+export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(p?.prof?.mer).menosVigor - bonusTituloProf(p, 'mer', 'vigor')) * 10) / 10;
 // quanto o mercador "para" paga pelo pack (sem o mercado cheio, que depende de quem entrega)
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
@@ -236,21 +239,24 @@ export const Transporte = {
     const custo = custoPack(n.merch, p.prof.mer);
     const falta = Object.entries(custo).filter(([k, q]) => contar(p.mochila, k) < q);
     if (falta.length) return { motivo: 'Falta material: ' + falta.map(([k, q]) => `${ITENS[k].nome} ${contar(p.mochila, k)}/${q}`).join(', ') };
-    const cart = p.pack ? this.carrinhoPerto(j, V.carrinho.carregar) : null;
-    if (p.pack && !(cart && j.veiculo !== 'carrinho' && cart.packs.length < capacidadeCarrinho(cart))) return { motivo: 'Suas costas já têm um pack. Ponha no carrinho ou entregue primeiro.' };
-    if (vigorAgora(p.vigor) < PR.vigor) return { motivo: `Sem vigor: fazer um pack gasta ${PR.vigor}` };
+    // com pack nas costas: o carrinho parado a até PR.carrinho.npc m do mercador, com lugar. O herói anda até ele durante a
+    // barrinha, põe o pack (msg 'por_carrinho', como na mão) e volta; nada vai sozinho das costas pro carrinho (André 2026-11-30)
+    const c0 = p.carrinho, cart = p.pack && c0 && !c0.quebrado && c0.chao && j.veiculo !== 'carrinho' && Math.hypot(c0.chao.x - n.x, c0.chao.z - n.z) <= PR.carrinho.npc + 0.5 ? c0 : null;
+    if (p.pack && !(cart && cart.packs.length < capacidadeCarrinho(cart))) return { motivo: `Suas costas já têm um pack. Deixe o carrinho a até ${PR.carrinho.npc} m do mercador (com lugar) ou entregue primeiro.` };
+    if (vigorAgora(p.vigor) < vigorPack(p)) return { motivo: `Sem vigor: fazer um pack gasta ${String(vigorPack(p)).replace('.', ',')}` };
     return { n, custo, cart };
   },
   // a barrinha encheu: confere de novo, gasta e põe o pack nas costas (ou no carrinho). Devolve o motivo se não deu.
   fazerPackUm(j, npcId) {
     const id = j.id, p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const r = this.conferirPack(j, npcId); if (r.motivo) return r.motivo;
-    const { n, custo, cart } = r, P = PACKS[n.merch];
+    if (p.pack) return 'Ponha o pack das costas no carrinho primeiro'; // passoFabrica espera ele pôr e voltar (packIda)
+    const { n, custo } = r, P = PACKS[n.merch];
     const novo = { k: n.merch, ox: Math.round(n.x), oz: Math.round(n.z), mo: n.id, ra: this.racaDe?.(j) || 'chama' }; // ra: a raça de quem fez (pack roubado, André 2026-11-21)
-    gastarVigor(p, PR.vigor);
+    gastarVigor(p, vigorPack(p));
     for (const [k, q] of Object.entries(custo)) tirar(p.mochila, k, q);
-    if (p.pack) { cart.packs.push(novo); aviso('Pack feito e colocado no carrinho!'); } else { p.pack = novo; j.montado = null; aviso(`${P.nome} nas costas! Leve pra outro mercador.`); }
-    this.pontosProf(j, 'mer', PR.vigor / 2);
+    p.pack = novo; j.montado = null; aviso(`${P.nome} nas costas! Leve pra outro mercador.`);
+    this.pontosProf(j, 'mer', PR.vigor / 2); // pontos pelo vigor cheio (o desconto não atrasa a profissão)
     this.evento({ t: 'pack', para: id, acao: 'fez', k: n.merch });
     this.historia(j, 'pack_fez', { k: n.merch });
     j.progSujo = true; this.avisarProg(j);
@@ -277,9 +283,16 @@ export const Transporte = {
     if (m.acao === 'fazer') {
       if (j.fabrica) return aviso('Já está criando: espere terminar ou pare');
       const r = this.conferirPack(j, m.npc); if (r.motivo) return aviso(r.motivo);
-      const nome = PACKS[r.n.merch].nome, dur = tempoCriar({ custo: r.custo });
-      j.fabrica = { pk: true, npc: r.n.id, k: 'pack', nome, n: 1, feito: 0, dur, fim: this.tempo + dur };
-      this.evento({ t: 'fabricando', para: id, k: 'pack', nome, v: 'Fazendo', n: 1, feito: 0, dur });
+      const nome = PACKS[r.n.merch].nome;
+      let dur = tempoCriar({ custo: r.custo }), ida = null;
+      if (r.cart) { // pack nas costas: a barrinha dura a ida até o carrinho e a volta (o app anda; o modo leve anda aqui)
+        const c = r.cart.chao, d = Math.hypot(c.x - j.x, c.z - j.z), k = Math.max(0, d - PR.carrinho.encosta) / (d || 1);
+        ida = { x: r2(j.x + (c.x - j.x) * k), z: r2(j.z + (c.z - j.z) * k), vx: r2(j.x), vz: r2(j.z), cx: c.x, cz: c.z };
+        dur = Math.max(dur, (2 * Math.max(0, d - PR.carrinho.encosta)) / PR.carrinho.anda + 1.5);
+      }
+      j.fabrica = { pk: true, npc: r.n.id, k: 'pack', nome, n: 1, feito: 0, dur, fim: this.tempo + dur, ...(ida ? { ida } : {}) };
+      this.evento({ t: 'fabricando', para: id, k: 'pack', nome, v: ida ? 'Guardando no carrinho e fazendo' : 'Fazendo', n: 1, feito: 0, dur, ...(ida ? { ida } : {}) });
+      if (ida && j.leve) this.packIdaLeve?.(j, ida);
       return;
     }
     if (m.acao === 'entregar') {
@@ -503,10 +516,10 @@ export const Transporte = {
       } else if (m.k === 'navio') {
         const n = p.navio; if (!n?.chao || Math.hypot(n.chao.x - j.x, n.chao.z - j.z) > V.navio.perto + 0.5) return aviso('Chegue perto do navio e toque de novo');
         if (n.quebrado) return aviso('O navio está avariado. Conserte antes de zarpar (toque no navio).');
-        if (p.carrinho?.chao && Math.hypot(p.carrinho.chao.x - j.x, p.carrinho.chao.z - j.z) < 25) {
-          if (p.carrinho.packs.length) return aviso(`Tire os packs do carrinho antes (o porão tem ${V.navio.porao - n.porao.length} lugares livres).`);
-          if (contar(p.mochila, 'carrinho') > 0 || guardar(p.mochila, { k: 'carrinho', n: 1 })) { p.carrinho.chao = null; aviso('Carrinho guardado na mochila: ele vai junto.'); }
-        }
+        // André 2026-11-30 (remoção aprovada): o carrinho não precisa mais ser esvaziado nem desmontado pra pegar o leme. Ele fica
+        // onde está (no cais, até com packs), por sua conta e risco (a Geada pode quebrar); recrutas podem proteger (Proteger >
+        // Carrinho). Pra levar junto, guarde na mochila antes (Guardar) ou toque nele na mochila de qualquer distância.
+        if (p.carrinho?.chao && Math.hypot(p.carrinho.chao.x - j.x, p.carrinho.chao.z - j.z) < 25) aviso(p.carrinho.packs.length ? `O carrinho ficou no cais com ${p.carrinho.packs.length} pack(s). Cuidado com a Geada!` : 'O carrinho ficou no cais.');
         j.veiculo = 'navio'; j.montado = null; j.x = n.chao.x; j.z = n.chao.z; j.ry = n.chao.ry; j.y = AGUA.nivel; j.navioAndou = 0; n.chao = null;
         aviso('Você está no leme! Pra descer, chegue devagar perto da margem e toque no botão do barco.');
       } else return;

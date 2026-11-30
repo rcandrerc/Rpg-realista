@@ -1221,9 +1221,13 @@ export const Amiga = {
   },
   // tenta reforçar as peças do corpo (a de reforço mais baixo antes), até NPC_VIDA.reforco.tentativas por volta na vila.
   // Devolve quantas tentativas fez.
+  // quem pode: Cecília, Dario, a Geada e os clãs bot (semTeto) e também os recrutas dos clãs dos jogadores (André
+  // 2026-11-30: "meus recrutas todos têm 50k+ e nada de épico"; o semTeto é o teto de NÍVEL e deixava o recruta do
+  // jogador sem reforço nem evolução, mesmo com o menu do clã mostrando "Melhorando o equipamento").
+  melhoraEquipAmiga(j) { return !!(j.semTeto || this.AMIGA.recruta); },
   reforcoAmiga(j) {
     const p = j.prog, C = NPC_VIDA.reforco;
-    if (!j.semTeto || motivoLibera(p, 'reforcar')) return 0;
+    if (!this.melhoraEquipAmiga(j) || motivoLibera(p, 'reforcar')) return 0;
     let n = 0, mudou = false;
     while (n < C.tentativas) {
       const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis);
@@ -1258,7 +1262,7 @@ export const Amiga = {
   // qual peça do corpo dá para evoluir agora e em qual estação pública: { l, x, z, k } ou null
   evoluirQualAmiga(j) {
     const p = j.prog;
-    if (!j.semTeto || (j.ia.evoFalhou || 0) > this.tempo || p.mochila.indexOf(null) < 0) return null;
+    if (!this.melhoraEquipAmiga(j) || (j.ia.evoFalhou || 0) > this.tempo || p.mochila.indexOf(null) < 0) return null;
     for (const l of LUGARES) {
       const it = p.equip[l]; if (!it || !ehEquip(it.k)) continue;
       const R = this.receitaEvoluir(it); if (!R || this.motivoEvoluirAmiga(j, R)) continue;

@@ -250,6 +250,15 @@ const mesmo = (a, b) => a && b && a.k === b.k && a.h === b.h && a.nv === b.nv &&
 // Tudo ou nada (revisão 2026-11-19): se a pilha não cabe inteira, a mochila fica como estava. Antes juntava um pedaço e
 // devolvia false, e quem chamou ficava com o item inteiro (duplicava no Otávio, na síntese e na horta).
 export function guardar(mochila, item) {
+  // pilha maior que a do item (a fornalha guarda até 500, André 2026-11-30): o itemValido virava n = 1 e o resto sumia
+  // (Yukmei perdeu barras de ferro). Agora vai em pilhas do tamanho certo, tudo ou nada.
+  const P = item && ITENS[item.k] && !ehEquip(item.k) ? ITENS[item.k].pilha : 0;
+  if (P && Number.isInteger(item.n) && item.n > P) {
+    const prova = mochila.map((o) => (o ? { ...o } : null));
+    for (let resta = item.n; resta > 0; resta -= P) if (!guardar(prova, { ...item, n: Math.min(P, resta) })) return false;
+    mochila.splice(0, mochila.length, ...prova);
+    return true;
+  }
   const it = itemValido(item); if (!it) return false;
   if (it.n) {
     let livre = 0;
@@ -727,6 +736,10 @@ export function progressoValido(p) {
   if (Number.isFinite(p.rgCd) && p.rgCd > 0) n.rgCd = Math.round(p.rgCd); // Pó de rastreio: quando a recarga acaba (ms, hora de verdade)
   if (p.rgDado === 1) n.rgDado = 1; // Pó de rastreio de presente já entregue (conta de teste do André)
   if (typeof p.devPag === 'string' && p.devPag.length < 20) n.devPag = p.devPag; // páginas de teste já devolvidas (CONTA_TESTE)
+  if (p.devForno && typeof p.devForno.v === 'string' && p.devForno.v.length < 20) { // devolução do bug da fornalha (DEVOLVER_FORNALHA): a marca e o que falta entregar
+    const falta = {}; for (const [k, q] of Object.entries(p.devForno.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;
+    n.devForno = { v: p.devForno.v, falta };
+  }
   return n;
 }
 export const barrasPadrao = () => Object.fromEntries(BARRAS.map((b) => [b, [...BOTOES_PADRAO[b]]]));
