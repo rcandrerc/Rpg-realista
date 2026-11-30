@@ -136,3 +136,34 @@ export function magiaServe(h, d) {
   const ate = h.alcance || h.area || 0;
   return ate > 0 && d <= ate - 0.5;
 }
+
+// Kite do mago (André 2026-11-30: "ensinei ele a fazer o kite... ele tem que fazer o kite, né? Porque ele não tem defesa").
+// Ronda 2026-11-30: toda a vida que o mago perdia era com o bicho a menos de 3 m (81% do tempo da luta colado nele). O
+// bicho só começa o golpe a menos de 1,9 m, o golpe sai ~1,1 s depois de ele levantar o braço (evento 'preparo', o brilho
+// vermelho do app) e só pega quem ainda está a menos de 2,4 m; até o fim do golpe (~2,2 s) ele fica parado
+// (shared/simulacao.js passoInimigo). perto (m) e max (s) são os da Cecília de cajado (shared/dados.js CEREBRO.preparoPerto
+// e recuar): braço levantado a menos de perto m, ele corre até longe m ou por max s. preso: andou menos de 1 m em preso s
+// (parede, beira, correção do servidor): briga parado por pausa s. espera: a magia concentrada que acaba em até espera s
+// sai antes de correr (andar cancela e devolve só 70% da mana); com o ping do GitHub até a Oracle (~150 ms ida e volta)
+// ainda sobra ~0,3 s antes do golpe. passo: m à frente que ele mira; giros: graus em volta do
+// "para trás", na ordem em que tenta.
+export const KITE = { perto: 3.2, longe: 3.8, max: 0.9, preso: 0.6, pausa: 8, espera: 0.3, passo: 3, giros: [45, -45, 0, 80, -80, 120, -120] };
+// Para onde correr do bicho b. Primeiro para trás abrindo para o lado `lado` (1 ou -1: o robô alterna a cada vez, para a
+// briga não sair andando para longe do campo), depois reto e mais aberto. Serve o primeiro ponto que dá para pisar e não
+// chega mais perto dos outros bichos do que ele já está (ou fica a `livre` m deles: não puxa outro); senão, o que fica
+// mais longe deles. null = nenhum dá para pisar.
+export function rumoKite(eu, b, outros, pisavel, lado = 1, livre = 14.6) {
+  const longe = (p) => outros.reduce((m, o) => Math.min(m, Math.hypot(p.x - o.x, p.z - o.z)), Infinity);
+  const agora = Math.min(livre, longe(eu)), a0 = Math.atan2(eu.z - b.z, eu.x - b.x);
+  let melhor = null;
+  for (const g of KITE.giros) {
+    const a = a0 + lado * g * Math.PI / 180, p = { x: eu.x + Math.cos(a) * KITE.passo, z: eu.z + Math.sin(a) * KITE.passo };
+    if (!pisavel(p)) continue;
+    const l = longe(p);
+    if (l >= agora) return p;
+    if (!melhor || l > melhor.l) melhor = { p, l };
+  }
+  return melhor ? melhor.p : null;
+}
+// Quando começa a correr: agora, ou logo depois da magia concentrada que acaba em até KITE.espera s (canalAte: ms)
+export const kiteDesde = (canalAte, agora) => (canalAte > agora && canalAte - agora <= KITE.espera * 1000 ? canalAte + 30 : agora);

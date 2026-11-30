@@ -109,3 +109,32 @@ ok(!magiaServe(HABS.nova_gelo, ALCANCE_MAGO) && !magiaServe(HABS.anel_chamas, AL
 ok(magiaServe(HABS.nova_gelo, 3) && magiaServe(HABS.anel_chamas, 3), 'bicho perto: Nova de Gelo e Anel de Chamas pegam');
 ok(!magiaServe(HABS.salto_arcano, 1) && !magiaServe(HABS.escudo_arcano, 1) && !magiaServe(undefined, 1), 'Salto Arcano (teleporte) nunca; o que não tem alcance nem área, também não');
 ok(!magiaServe(HABS.meteoro, 13), 'longe demais do Meteoro (12 m): não lança');
+
+// Kite do mago (André 2026-11-30: "ensinei ele a fazer o kite... ele tem que fazer o kite, né? Porque ele não tem defesa")
+import { KITE, rumoKite, kiteDesde } from '../robo/robo-escolhas.mjs';
+import { CEREBRO, COMBATE_INIMIGO, DURACAO, A, HEROI } from '../../shared/index.js';
+ok(KITE.perto === CEREBRO.preparoPerto && KITE.max === CEREBRO.recuar, `recua do braço levantado a menos de ${KITE.perto} m por até ${KITE.max} s, como a Cecília de cajado`);
+{ // o golpe do bicho sai depois do preparo (shared/simulacao.js passoInimigo); correndo 0,5 s depois do braço levantar, já
+  // passou dos 2,4 m em que o golpe pega (o bicho começa o golpe a menos de 1,9 m)
+  const CI = COMBATE_INIMIGO, P = Math.min(...Object.values(CI.preparo));
+  const hit = Math.min(...[A.slash, A.slash2].map((n) => P + Math.max(0.05, (DURACAO[n] || 1) * CI.acerto - P * CI.preparoTs) / CI.golpeTs));
+  const anda = (hit - 0.5) * HEROI.correr * 0.9;
+  ok(1.9 + anda >= 2.4 + 0.3, `o golpe sai ${hit.toFixed(2)} s depois do braço levantar: dá para correr ${anda.toFixed(1)} m e sair dos 2,4 m`);
+  ok(KITE.longe > 2.4 && KITE.longe > KITE.perto, `para de correr a ${KITE.longe} m (o golpe só pega a menos de 2,4 m)`);
+}
+{
+  const eu = { x: 0, z: 0 }, b = { x: -2, z: 0 }, livre = () => true, ang = (p) => Math.round(Math.atan2(p.z, p.x) * 180 / Math.PI);
+  const p1 = rumoKite(eu, b, [], livre, 1), p2 = rumoKite(eu, b, [], livre, -1);
+  ok(Math.abs(Math.hypot(p1.x, p1.z) - KITE.passo) < 1e-9 && ang(p1) === 45 && ang(p2) === -45, `campo aberto: corre para trás abrindo 45° para um lado, e na vez seguinte para o outro (${ang(p1)}°, ${ang(p2)}°)`);
+  ok(Math.hypot(p1.x - b.x, p1.z - b.z) > 2 + KITE.passo * 0.6, 'o ponto fica bem mais longe do bicho do que ele está');
+  const outro = { x: 4, z: 6 }; // outro bicho para o lado dos 45°: não vai para perto dele
+  const p3 = rumoKite(eu, b, [outro], livre, 1);
+  ok(ang(p3) === -45, `outro bicho do lado de lá: abre para o outro lado (${ang(p3)}°)`);
+  const p4 = rumoKite(eu, b, [], (p) => p.z <= 0.5 && p.x < 2, 1); // parede ao norte e a leste: só sobra o sul e para trás
+  ok(p4 && p4.z <= 0.5 && p4.x < 2, `parede: vai para onde dá para pisar (${ang(p4)}°)`);
+  ok(rumoKite(eu, b, [], () => false, 1) === null, 'cercado (nada dá para pisar): null, briga parado');
+  const cerco = [{ x: 5, z: 0 }, { x: 0, z: 5 }, { x: 0, z: -5 }, { x: 3.5, z: 3.5 }, { x: 3.5, z: -3.5 }, { x: -3.5, z: 3.5 }, { x: -3.5, z: -3.5 }];
+  const p5 = rumoKite(eu, b, cerco, livre, 1), longe = (p) => Math.min(...cerco.map((o) => Math.hypot(p.x - o.x, p.z - o.z)));
+  ok(p5 && KITE.giros.every((g) => longe(p5) >= longe({ x: Math.cos((g * Math.PI) / 180) * KITE.passo, z: Math.sin((g * Math.PI) / 180) * KITE.passo }) - 1e-9), 'rodeado de bichos: vai para onde fica mais longe deles');
+}
+ok(kiteDesde(1250, 1000) === 1280 && kiteDesde(1600, 1000) === 1000 && kiteDesde(0, 1000) === 1000, `magia concentrada que acaba em até ${KITE.espera} s: termina e corre; mais longa: corre já (cancela)`);
