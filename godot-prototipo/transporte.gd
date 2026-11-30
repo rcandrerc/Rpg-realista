@@ -28,6 +28,76 @@ var _mt_ferro: StandardMaterial3D
 var _mt_pano: StandardMaterial3D
 var _mt_corda: StandardMaterial3D
 
+# Criar pack com outro nas costas (André 2026-11-30: "enquanto a barra de craft tá rolando o personagem vai até o
+# carrinho, põe o pack e volta... odeio coisas teleportando da minha mão"): o servidor manda na barrinha (fabricando.ida)
+# o ponto do lado do carrinho (x, z), o carrinho (cx, cz) e de onde ele saiu (vx, vz). O herói anda sozinho até lá (o
+# joystick tem prioridade e a ida segue quando solta), põe o pack ('por_carrinho', o mesmo do botão) e volta. O pack
+# novo só sai quando ele volta (o servidor espera, PACK_REGRAS.carrinho.espera).
+var pack_ida := {} # {x, z, cx, cz, vx, vz, fase: "ida" | "pondo" | "volta", t, px, pz}
+const IDA_ENCOSTOU := 3.2 # m do carrinho: chegou pra pôr
+const IDA_CHEGOU := 0.6 # m do lugar de onde saiu: voltou
+const IDA_PONDO := 0.6 # s parado no carrinho pondo o pack
+const IDA_PRESO := 1.2 # s sem andar: tenta pôr (se estiver a até V.carrinho.carregar m) ou desiste da perna
+
+func comecar_ida(ida: Dictionary) -> void:
+	pack_ida = {"x": float(ida.x), "z": float(ida.z), "cx": float(ida.get("cx", ida.x)), "cz": float(ida.get("cz", ida.z)),
+		"vx": float(ida.vx), "vz": float(ida.vz), "fase": "ida", "t": 0.0, "px": 0.0, "pz": 0.0}
+	if m.rota and m.rota.ativo: # a ida ao carrinho passa na frente do "Ir para"
+		m.rota.ativo = false
+
+func parar_ida() -> void:
+	pack_ida = {}
+
+func ida_ativa() -> bool:
+	return not pack_ida.is_empty() and m.heroi != null
+
+func _por_no_carrinho() -> void:
+	m.rede("pack", {"acao": "por_carrinho"})
+	m.sons.tocar("pano", -6.0)
+	pack_ida.fase = "pondo" # um instante parado de frente pro carrinho, pondo o pack na caçamba
+	pack_ida.t = 0.0
+
+# o "joystick" da ida e da volta (main.gd direcao_joystick, quando o jogador não mexe)
+func direcao_ida() -> Vector3:
+	if not ida_ativa():
+		return Vector3.ZERO
+	var h: Vector3 = m.heroi.position
+	var dt := get_process_delta_time()
+	var alvo := Vector2(pack_ida.x, pack_ida.z) if pack_ida.fase == "ida" else Vector2(pack_ida.vx, pack_ida.vz)
+	var p := Vector2(h.x, h.z)
+	var ate_carro := p.distance_to(Vector2(pack_ida.cx, pack_ida.cz))
+	if pack_ida.fase == "pondo":
+		m.mov.ry = lerp_angle(m.mov.ry, atan2(float(pack_ida.cx) - h.x, float(pack_ida.cz) - h.z), minf(1.0, dt * 10.0))
+		pack_ida.t += dt
+		if pack_ida.t >= IDA_PONDO:
+			pack_ida.fase = "volta"
+			pack_ida.t = 0.0
+			pack_ida.px = p.x
+			pack_ida.pz = p.y
+		return Vector3.ZERO
+	if pack_ida.fase == "ida" and (ate_carro <= IDA_ENCOSTOU or p.distance_to(alvo) < 0.5):
+		_por_no_carrinho()
+		return Vector3.ZERO
+	if pack_ida.fase == "volta" and p.distance_to(alvo) < IDA_CHEGOU:
+		pack_ida = {} # voltou: a barrinha termina no servidor
+		return Vector3.ZERO
+	# preso (balcão, parede, gente): não anda há IDA_PRESO s
+	if p.distance_to(Vector2(pack_ida.px, pack_ida.pz)) > 0.3:
+		pack_ida.px = p.x
+		pack_ida.pz = p.y
+		pack_ida.t = 0.0
+	else:
+		pack_ida.t += dt
+		if pack_ida.t > IDA_PRESO:
+			if pack_ida.fase == "ida" and ate_carro <= float(V.carrinho.carregar):
+				_por_no_carrinho()
+			else:
+				pack_ida = {}
+			return Vector3.ZERO
+	var d := alvo - p
+	var forca: float = 0.6 if d.length() < 1.5 else 1.0
+	return Vector3(d.x, 0.0, d.y).normalized() * forca
+
 func _init(principal) -> void:
 	m = principal
 

@@ -2679,6 +2679,8 @@ func fabricando(ev: Dictionary) -> void:
 	if nome == "" and k != "":
 		nome = str(dados_criar(k).get("nome", D.itens.get(item_criado(k), {}).get("nome", ""))) # galão: o nome vem do item
 	if ev.get("fim", false):
+		if k == "pack" and m.transporte: # a barrinha do pack acabou: a ida ao carrinho também (André 2026-11-30)
+			m.transporte.parar_ida()
 		if _fab.is_empty():
 			return
 		_fab.acabou = true
@@ -2690,6 +2692,8 @@ func fabricando(ev: Dictionary) -> void:
 			txt_fab.text = Idioma.frase(str(ev.msg))
 			_fab.fim = Time.get_ticks_msec() / 1000.0 + 3.0
 		return
+	if k == "pack" and ev.get("ida") is Dictionary and m.transporte: # pack nas costas: anda até o carrinho, põe e volta
+		m.transporte.comecar_ida(ev.ida)
 	_fab = {"k": k, "nome": nome, "v": str(ev.get("v", "Criando")), "n": int(ev.get("n", 1)), "feito": int(ev.get("feito", 0)), "dur": maxf(0.1, float(ev.get("dur", 3.0))), "ini": Time.get_ticks_msec() / 1000.0}
 	painel_fab.visible = true
 
