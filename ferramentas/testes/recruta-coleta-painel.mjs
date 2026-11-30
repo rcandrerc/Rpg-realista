@@ -82,11 +82,18 @@ for (const [rec, item] of [['lenha', 'lenha'], ['cristal', 'cristal']]) {
 }
 
 // rende (moral x comida): mais ou menos recurso por batida, mesmo vigor e mesma velocidade (André 2026-11-26)
+// As três medidas saem da mesma hora e da mesma sorte, então só a moral muda entre elas (ronda 2026-11-30). Antes cada uma
+// tinha a sua sorte e a sua hora, e em 25 min (~100 minérios) só o sorteio já mexia uns 10%: o teste caiu 3 vezes em 25
+// rodadas da main (no GitHub, 75% chegou a dar 96; aqui dá de 80 a 86). Com a mesma sorte: 75% 85 · 100% 105 · 110% 111.
 {
+  const sorte = (s) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // mulberry32, como em _relogio-fixo.mjs
+  const HORA = Date.UTC(2026, 10, 14, 15, 0, 0), aleatorio = Math.random; // 12h de Brasília: dia claro
   const medir = (mo) => { // a moral dá o rende (faixaMoral): 70 = 100%, 95 = 110%, 40 = 75%
+    fake = HORA; Math.random = sorte(1);
     const T = montar('ferro'); T.m.mo = mo; T.m.mt = Date.now(); T.b.prog.vigor = { v: 160, m: 160, t: Date.now() };
     T.rodar(25);
     const pi = T.s.painelInfo('c5', T.cla, 'chama').m[0];
+    Math.random = aleatorio;
     return { n: contar(T.L.bauCla || [], 'minerio_ferro') + contar(T.b.prog.mochila, 'minerio_ferro'), pi, v: T.b.prog.vigor };
   };
   const A = medir(70), B = medir(95), C = medir(40);
