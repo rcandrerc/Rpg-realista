@@ -959,7 +959,9 @@ export const bauLugares = (nv) => BAU.niveis[Math.max(0, Math.min(BAU.niveis.len
 // André 2026-11-26 (fornalha com 2 espaços de material): "a partir do ferro já deveria ser obrigatório usar carvão"; lenha
 // serve só para o cobre (e para virar carvão). ent2 = o que vai no segundo espaço de material, por unidade feita (aço:
 // 1 barra de ferro no Material 1 e 2 carvões no Material 2, mais o carvão do combustível). Sem ent2 a receita só usa o 1.
+// max (André 2026-11-30): a fornalha aceita até 500 de cada lugar (combustível, materiais e o pronto); as outras mesas seguem a pilha do item
 export const FORNALHA = {
+  max: 500,
   combustivel: { lenha: 12, carvao: 30 },
   receitas: {
     minerio_ferro: { faz: 'barra_ferro', usa: 3, dur: 12, nivel: 1, vigor: 1, fogo: 'carvao' },
