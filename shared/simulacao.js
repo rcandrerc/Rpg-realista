@@ -4019,14 +4019,22 @@ export class Simulacao {
       if (fogao && lugar === 'ent') { // o que não cozinhou volta como ingredientes
         const R = C.receitas[o.k];
         if (R) { for (const [k, q] of Object.entries(R.ing)) if (!guardar(prova, { k, n: q * o.n })) return aviso('Mochila cheia'); }
-      } else if (!guardar(prova, { ...o })) return aviso('Mochila cheia');
-      p.mochila = prova; F[lugar] = null;
-      if (lugar === 'ent') F.prog = 0;
+        p.mochila = prova; F[lugar] = null;
+      } else { // a fornalha guarda até 500 (André 2026-11-30): sai em pilhas do tamanho do item; o que não cabe fica na fornalha
+        const P = ITENS[o.k].pilha || 50; let foi = 0;
+        while (foi < o.n) { const n = Math.min(P, o.n - foi); if (!guardar(prova, { ...o, n })) break; foi += n; }
+        if (foi < o.n) foi += guardarQueCabe(prova, { ...o, n: Math.min(P, o.n - foi) });
+        if (foi <= 0) return aviso('Mochila cheia');
+        p.mochila = prova; F[lugar] = foi < o.n ? { k: o.k, n: o.n - foi } : null;
+        if (foi < o.n) aviso(fogao ? `Mochila cheia: ficaram ${o.n - foi} na panela` : `Mochila cheia: ficaram ${o.n - foi} na fornalha`);
+      }
+      const saiu = F[lugar] ? o.n - F[lugar].n : o.n;
+      if (lugar === 'ent' && !F.ent) F.prog = 0;
       if (lugar === 'sai') { // pontos da profissão e XP pelo que saiu (como criar na forja ou no fogão)
         const R = Object.values(C.receitas).find((r) => r.faz === o.k);
-        if (R) { this.pontosProf(j, fogao ? 'coz' : 'fer', R.vigor * o.n); this.ganharXP(j, Math.max(1, Math.round(R.vigor * o.n))); }
-        aviso(`Pegou ${ITENS[o.k].nome} x${o.n}`);
-        this.historia(j, 'criar', { k: o.k, n: o.n });
+        if (R) { this.pontosProf(j, fogao ? 'coz' : 'fer', R.vigor * saiu); this.ganharXP(j, Math.max(1, Math.round(R.vigor * saiu))); }
+        aviso(`Pegou ${ITENS[o.k].nome} x${saiu}`);
+        this.historia(j, 'criar', { k: o.k, n: saiu });
       }
     } else if (m.acao !== 'abrir') return false;
     if (m.acao !== 'abrir') avancarForno(F, Date.now(), C);
