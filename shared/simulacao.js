@@ -396,6 +396,7 @@ const golpeDe = (e) => ({ tipo: e.tipo, nivel: e.nivel || 1, hc: e.hc || null, b
 const NOMES_BUFF = { dano: 'de dano', defesa: 'de defesa', critico: 'de crítico', regenMana: 'na volta da mana' };
 const textoBuff = (B) => Object.entries(B.b).map(([k, v]) => `+${Math.round(v * 100)}% ${NOMES_BUFF[k] || k}`).join(' e ');
 
+const GRADE_COL = { tam: 8, folga: 3 }, NADA_COL = []; // Simulacao.gradeColisao
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -4602,15 +4603,40 @@ export class Simulacao {
     c.trava = d;
     return d;
   }
+  // grade de 8 m dos obstáculos e das casas (2026-11-30, desempenho dos bots: antes cada corpo passava pelos ~900 obstáculos
+  // e ~100 casas a cada passo). Refeita quando a lista troca (montarObstaculosLotes). Cada um entra em toda célula que o
+  // raio dele + GRADE_COL.folga toca (a folga cobre o empurrão de um obstáculo levar o corpo para a célula vizinha); a
+  // ordem da lista original fica (mesmo resultado do laço de antes)
+  gradeColisao() {
+    const O = this.obstaculos, K = this.casas, G = this._gCol;
+    if (G && G.O === O && G.nO === O.length && G.K === K && G.nK === K.length) return G;
+    const T = GRADE_COL.tam, f = GRADE_COL.folga, por = (l, raio) => {
+      const m = new Map();
+      for (const k of l) {
+        const r = raio(k) + f;
+        if (!Number.isFinite(k.x) || !Number.isFinite(k.z) || !Number.isFinite(r)) { (m.sempre ||= []).push(k); continue; }
+        for (let i = Math.floor((k.x - r) / T); i <= Math.floor((k.x + r) / T); i++) for (let j = Math.floor((k.z - r) / T); j <= Math.floor((k.z + r) / T); j++) {
+          const c = i * 10007 + j; let L = m.get(c); if (!L) m.set(c, (L = [])); L.push(k);
+        }
+      }
+      return m;
+    };
+    return (this._gCol = { O, nO: O.length, K, nK: K.length, o: por(O, (k) => k.r + 0.35), k: por(K, (k) => Math.hypot(k.hw, k.hd)) });
+  }
   colidir(c) {
-    for (const k of c.tipo === 'jogador' ? [...this.obstaculos, ...this.pertoNaMata(c.x, c.z)] : [...this.obstaculos, ...this.obstaculosRocha, ...this.pertoNaMata(c.x, c.z)]) {
-      if (k.alto != null && (c.y || 0) > k.alto - 0.05) continue; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
-      if (k.veio && this.veioVazio(k.veio, c)) continue; // veio esgotado: a pedra sumiu, dá para passar
-      if (k.base != null && (c.y || 0) < k.base - 2.5) continue; // árvore lá em cima da montanha, e quem está embaixo, na caverna
+    const G = this.gradeColisao(), cel = Math.floor(c.x / GRADE_COL.tam) * 10007 + Math.floor(c.z / GRADE_COL.tam);
+    const obst = (k) => {
+      if (k.alto != null && (c.y || 0) > k.alto - 0.05) return; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
+      if (k.veio && this.veioVazio(k.veio, c)) return; // veio esgotado: a pedra sumiu, dá para passar
+      if (k.base != null && (c.y || 0) < k.base - 2.5) return; // árvore lá em cima da montanha, e quem está embaixo, na caverna
       const dx = c.x - k.x, dz = c.z - k.z, d = Math.hypot(dx, dz), m = k.r + 0.35;
       if (d < m && d > 0) { c.x = k.x + dx / d * m; c.z = k.z + dz / d * m; }
-    }
-    if (c.tipo !== 'jogador') for (const k of this.casas) { // o herói usa a altura de verdade (escala a parede, anda no telhado)
+    };
+    if (G.o.sempre) for (const k of G.o.sempre) obst(k);
+    for (const k of G.o.get(cel) || NADA_COL) obst(k);
+    if (c.tipo !== 'jogador') for (const k of this.obstaculosRocha) obst(k);
+    for (const k of this.pertoNaMata(c.x, c.z)) obst(k);
+    if (c.tipo !== 'jogador') for (const k of [...(G.k.sempre || NADA_COL), ...(G.k.get(cel) || NADA_COL)]) { // o herói usa a altura de verdade (escala a parede, anda no telhado)
       const dx = c.x - k.x, dz = c.z - k.z;
       const lx = dx * k.cos - dz * k.sin, lz = dx * k.sin + dz * k.cos; // no sistema da casa
       const px = k.hw - Math.abs(lx), pz = k.hd - Math.abs(lz);
