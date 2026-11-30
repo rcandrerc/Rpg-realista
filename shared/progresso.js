@@ -250,6 +250,15 @@ const mesmo = (a, b) => a && b && a.k === b.k && a.h === b.h && a.nv === b.nv &&
 // Tudo ou nada (revisão 2026-11-19): se a pilha não cabe inteira, a mochila fica como estava. Antes juntava um pedaço e
 // devolvia false, e quem chamou ficava com o item inteiro (duplicava no Otávio, na síntese e na horta).
 export function guardar(mochila, item) {
+  // pilha maior que a do item (a fornalha guarda até 500, André 2026-11-30): o itemValido virava n = 1 e o resto sumia
+  // (Yukmei perdeu barras de ferro). Agora vai em pilhas do tamanho certo, tudo ou nada.
+  const P = item && ITENS[item.k] && !ehEquip(item.k) ? ITENS[item.k].pilha : 0;
+  if (P && Number.isInteger(item.n) && item.n > P) {
+    const prova = mochila.map((o) => (o ? { ...o } : null));
+    for (let resta = item.n; resta > 0; resta -= P) if (!guardar(prova, { ...item, n: Math.min(P, resta) })) return false;
+    mochila.splice(0, mochila.length, ...prova);
+    return true;
+  }
   const it = itemValido(item); if (!it) return false;
   if (it.n) {
     let livre = 0;
