@@ -140,6 +140,8 @@ export function arvoresDaBase(x, z) {
   return l;
 }
 
+// André 2026-11-30: o líder abre e fecha vãos na paliçada (máximo de vãos além do portão da frente)
+export const CERCA_VAOS_MAX = 8;
 export function montarBase(B) {
   const P = B_(), nv = Math.max(1, Math.min(P.niveis.length - 1, B.nv | 0)), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -205,7 +207,8 @@ export function montarBase(B) {
     if (nv >= 6) casa('aurora_portao', 0, h);
     for (let u = -h + 1; u <= h - 1 + 0.01; u += 2) {
       for (const [lx, lz, ry] of [[u, -h, 0], [-h, u, Math.PI / 2], [h, u, Math.PI / 2], ...(Math.abs(u) > vao ? [[u, h, 0]] : [])]) {
-        const y = baixo(lx, lz, 1), c = { m: 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y };
+        if (B.vaos?.includes(`${lx},${lz}`)) continue; // vão aberto pelo líder (cercaBase)
+        const y = baixo(lx, lz, 1), c = { m: 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y, ch: `${lx},${lz}` };
         pecas.push(c);
         caixa(c.x, c.z, ry, 1.03, 0.12, y + 0.9); // a cerca do vilas.glb tem 2,06 m e 0,84 m de alto
       }
@@ -224,7 +227,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -509,6 +512,26 @@ export const Base = {
     this.avisarBases();
     this.avisarProg(j);
     aviso('Baú do Clã recolhido: está na mochila. Ponha onde quiser na base (martelo, Móveis). Nada de dentro se perdeu');
+  },
+  // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
+  // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
+  cercaBase(j, acao, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
+    const aberta = B.vaos || [];
+    const alvos = acao === 'fechar' ? aberta.map((k) => { const [lx, lz] = k.split(',').map(Number); return { k, x: B.x + lx, z: B.z + lz }; })
+      : (D.pecas || []).filter((q) => q.m === 'cerca' && q.ch).map((q) => ({ k: q.ch, x: q.x, z: q.z }));
+    let melhor = null, dm = 3.5;
+    for (const q of alvos) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < dm) { dm = d; melhor = q; } }
+    if (!melhor) return aviso(acao === 'fechar' ? 'Chegue perto do vão que quer fechar' : 'Chegue perto do pedaço de cerca que quer abrir');
+    if (acao === 'fechar') B.vaos = aberta.filter((k) => k !== melhor.k);
+    else { if (aberta.length >= CERCA_VAOS_MAX) return aviso(`Limite de ${CERCA_VAOS_MAX} vãos na cerca: feche um para abrir outro`); B.vaos = [...aberta, melhor.k]; }
+    if (!B.vaos.length) delete B.vaos;
+    this.refazerBases();
+    if (this.terreno) this.refazerSolidosLotes();
+    this.salvarBases();
+    this.avisarBases();
+    aviso(acao === 'fechar' ? 'Vão fechado: a cerca voltou' : `Vão aberto na cerca (${B.vaos.length}/${CERCA_VAOS_MAX})`);
   },
   // onde está a Mesa do Clã da base: a da frente do salão ou, recolhida, a peça mesa_cla do lote 1 ({ x, z, ry, y })
   mesaBase(B) {
