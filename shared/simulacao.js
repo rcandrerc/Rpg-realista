@@ -3,7 +3,7 @@
 import { Terreno, rampasTelhado } from './terreno.js';
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
-import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
+import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna } from './caverna.js';
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
@@ -1115,6 +1115,7 @@ export class Simulacao {
     if (j.moXp && n > 0) n = Math.max(1, Math.round(n * j.moXp)); // moral do recruta (MORAL.nova: só a XP, shared/cla.js)
     const nX = n - n0; // o que a comida e a moral tiraram ou puseram (contador da ordem)
     if (n > 0 && p.banq?.ate > Date.now()) n = Math.max(1, Math.round(n * (1 + JANTAR.buff.xp))); // Banquete do clã (shared/jantar.js)
+    if (n > 0 && !j.bot && p.xp2?.ate > Date.now()) n *= 2; // Poção de XP (Loja da Arena, André 2026-11-30): XP em dobro
     p.xp += n;
     if (j.bot && n > 0) { j.xpProd = (j.xpProd || 0) + n; if (j.mesa || j.moXp) j.xpProdX = (j.xpProdX || 0) + nX; } // contador da ordem do recruta (shared/cla.js contarOrdem)
     let subiu = false;
@@ -2099,6 +2100,7 @@ export class Simulacao {
         this.avisarProg(j); return;
       }
       // peça de construção, estação ou ferramenta não se "usa" (André 2026-11-07: tocar em Usar na bancada desconectava)
+      if (ITENS[it.k].moral) return aviso('Dê a um recruta: menu do Clã, no cartão dele'); // Poção de moral (Loja da Arena, shared/cla.js)
       if (it.k !== 'tomo' && !ITENS[it.k].usar) return aviso(ITENS[it.k].obra ? 'Coloque pelo modo construção (martelo) ou pelo botão Colocar' : 'Este item não se usa assim');
       if (it.k === 'tomo') {
         const s = p.habs[it.h] || { nv: 1, uso: 0 };
@@ -2126,11 +2128,22 @@ export class Simulacao {
             this.aplicarStatus(j); this.avisarProg(j);
             aviso(`${troca ? 'Buff trocado' : 'Buff'}: ${textoBuff(Bf)} por ${Math.round(Bf.dur / 60)} min`);
           }
+        } else if (u.xp2) {
+          // Poção de XP (Loja da Arena, André 2026-11-30: "pode usar quantas quiser"): cada uma soma u.xp2 s de XP em dobro
+          const agora = Date.now(), R = LOJA_PVP_REGRAS, de = Math.max(agora, p.xp2?.ate || 0);
+          if (de + u.xp2 * 1000 > agora + R.xp2Max * 1000) return aviso(`A Poção de XP já soma o máximo (${Math.round(R.xp2Max / 3600)} h)`);
+          p.xp2 = { ate: de + u.xp2 * 1000 }; j.progSujo = true;
+          const min = Math.round((p.xp2.ate - agora) / 60e3);
+          aviso(`XP em dobro: ${min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`}`);
+        } else if (u.vigorPct) { // Poção de vigor (Loja da Arena): uma fração do vigor máximo
+          const agora = Date.now();
+          if (vigorAgora(p.vigor, agora) >= vigorMax(p) - 0.5) return aviso('O vigor já está cheio');
+          const g = ganharVigor(p, vigorMax(p) * u.vigorPct, agora); aviso(`+${Math.round(g)} de vigor`); j.progSujo = true;
         } else {
         if (u.vida) { if (j.vida >= j.vidaMax) return aviso('A vida já está cheia'); const n = Math.min(j.vidaMax - j.vida, Math.round(j.vidaMax * u.vida)); j.vida += n; this.evento({ t: 'cura', alvo: j.id, n }); }
         if (u.mana) { if (j.mana >= j.manaMax) return aviso('A mana já está cheia'); j.mana = Math.min(j.manaMax, j.mana + j.manaMax * u.mana); }
         }
-        if (!ITENS[it.k].comida) j.pocaoAte[it.k] = this.tempo + POCAO_RECARGA; // comida sem recarga (André 2026-11-07: "por enquanto, sem limite")
+        if (!ITENS[it.k].comida && !u.xp2 && !u.vigorPct) j.pocaoAte[it.k] = this.tempo + POCAO_RECARGA; // comida sem recarga (André 2026-11-07: "por enquanto, sem limite")
       }
       if (--it.n <= 0) p.mochila[i] = null;
     } else if (m.acao === 'cadeado' && (it || (typeof m.lugar === 'string' && Object.hasOwn(p.equip, m.lugar) && p.equip[m.lugar]))) {
@@ -2237,10 +2250,10 @@ export class Simulacao {
       if (!alvo || !ehEquip(alvo.k)) return;
       { const lib = motivoLibera(p, 'reforcar'); if (lib) return aviso(`Reforçar: ${lib.toLowerCase()}`); } // progressão (André 2026-11-10)
       const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis); // a etapa que ensina não cobra (shared/kit.js)
-      const r = reforcar(p, alvo, Math.random(), gratis);
+      const r = reforcar(p, alvo, Math.random(), gratis, m.protege === true); // protege: Pergaminho de proteção marcado (Loja da Arena)
       if (r.erro) return this.evento({ t: 'reforco', para: id, erro: r.erro }); // a janelinha mostra o aviso
       if (r.custo) this.caixa(j, 'reforco', -r.custo);
-      this.evento({ t: 'reforco', para: id, ok: r.ok, de: r.de, e: r.e, custo: r.custo, ...(r.mat ? { mat: r.mat } : {}), nome: nomeItem(alvo) });
+      this.evento({ t: 'reforco', para: id, ok: r.ok, de: r.de, e: r.e, custo: r.custo, ...(r.mat ? { mat: r.mat } : {}), ...(r.salvo ? { salvo: 1 } : {}), nome: nomeItem(alvo) });
       if (r.ok) this.historia(j, 'reforcar', { v: r.e });
     } else if (m.acao === 'filtro') {
       // filtro de coleta (André 2026-11-07): { r: [raridades desmarcadas], k: [recursos desmarcados] }; tudo marcado = sem filtro
@@ -4832,6 +4845,7 @@ export class Simulacao {
     const agoraMs = Date.now();
     for (const c of this.todos()) {
       if (c.prog?.banq && c.prog.banq.ate <= agoraMs) { delete c.prog.banq; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: `O buff ${JANTAR.buff.nome} acabou` }); } // jantar do clã (shared/jantar.js)
+      if (c.prog?.xp2 && c.prog.xp2.ate <= agoraMs) { delete c.prog.xp2; c.progSujo = true; this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'A Poção de XP acabou' }); } // Loja da Arena
       if (c.prog?.buff && c.prog.buff.ate <= agoraMs) { delete c.prog.buff; c.progSujo = true; this.aplicarStatus(c); this.avisarProg(c); if (!c.bot) this.evento({ t: 'aviso', para: c.id, texto: 'O buff da comida acabou' }); } // André 2026-11-24
       if (c.dash && c.dash.t > 0) { if (!this.guiado(c)) this.mover(c, c.dash.vx * dt, c.dash.vz * dt); c.dash.t -= dt; } // guiado: o celular já fez o avanço
       if (c.trava > 0 && c.trava !== Infinity) {
@@ -5332,7 +5346,8 @@ export class Simulacao {
     if (j._bfCla >= 2) r.push(['cla', 0, j._bfCla, Math.round((j._bfCla - 1) * CLA.bonusNivel * 1000) / 1000]); // nível e o bônus (+XP e +ouro)
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
-    if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]); // Banquete do clã (shared/jantar.js): ms, como a comida
+    if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);
+    if (j.prog?.xp2?.ate > (this._bfMs ||= Date.now())) r.push(['xp2', j.prog.xp2.ate, 1]); // Poção de XP (Loja da Arena): ms, como a comida // Banquete do clã (shared/jantar.js): ms, como a comida
     if (j.escudo && j.escudo.ate > t) r.push(['escudo', f1(j.escudo.ate), j.escudo.n]);
     if ((j.presoAte || 0) > t) r.push([j.presoEf || 'atordoa', f1(j.presoAte), 0]);
     if (j.lentoH && j.lentoH.ate > t) r.push(['lento', f1(j.lentoH.ate), j.lentoH.k]);

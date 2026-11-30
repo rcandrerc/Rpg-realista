@@ -490,7 +490,7 @@ export const Transporte = {
       if (Math.hypot(x - j.x, z - j.z) > 6.5) return;
       if (k === 'carrinho') {
         // Quimera (André 2026-11-09): o carrinho fica na mochila, travado e com outro ícone, enquanto está no mundo
-        if (fundoAgua(x, z) > 0.05) return aviso('O carrinho não entra na água.');
+        if (fundoAgua(x, z) > 0.05 && !this.caisEm(x, z, 0.3)) return aviso('O carrinho não entra na água.');
         p.carrinho ||= carrinhoNovo(); p.carrinho.chao = { x: r2(x), z: r2(z), ry: r2(ry) };
         aviso('Carrinho no chão! Toque nele pra dirigir, abastecer e carregar. Pra guardar, toque nele na mochila (de qualquer distância).');
       } else if (k === 'barquinho') {
@@ -657,7 +657,8 @@ export const Transporte = {
   // o celular mandou a posição nova (já conferida a velocidade): água/terra, combustível e o porão andando
   andouVeiculo(j, x, z, d) {
     const k = j.veiculo; if (!k) return true;
-    if (!lugarDoVeiculo(k, x, z)) return false; // carrinho não entra na água; barquinho e navio não saem dela
+    // carrinho não entra na água (mas sobe no cais de madeira, André 2026-11-30); barquinho e navio não saem dela
+    if (!lugarDoVeiculo(k, x, z) && !(k === 'carrinho' && this.caisEm(x, z, 0.3))) return false;
     if (k === 'carrinho') {
       const c = j.prog.carrinho; c.comb = Math.max(0, c.comb - d);
     } else if (k === 'navio') {

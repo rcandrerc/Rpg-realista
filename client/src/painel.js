@@ -35,13 +35,13 @@ let avisoT = 0;
 // buffs e debuffs (André 2026-11-27, igual ao buffs.gd do jogo): ícone redondo pequeno, borda verde (bom), dourada (clã) ou
 // vermelha (ruim) que vai encolhendo com o tempo que falta; tocar diz o que faz e quanto falta. O servidor manda
 // [código, segundos que faltam (-1 = enquanto durar), valor, extra] (bfLeve em shared/leve.js)
-const BF_ICONE = { cla: '🛡️', mesa: '🍲', banq: '🍖', co: '🍲', escudo: '🔰', atordoa: '💫', congela: '❄️', derruba: '⤵️', lento: '⏳', vuln: '💔', sangra: '🩸', veneno: '🧪', queima: '🔥' };
+const BF_ICONE = { cla: '🛡️', mesa: '🍲', banq: '🍖', xp2: '⭐', co: '🍲', escudo: '🔰', atordoa: '💫', congela: '❄️', derruba: '⤵️', lento: '⏳', vuln: '💔', sangra: '🩸', veneno: '🧪', queima: '🔥' };
 const bfTotal = new Map();
 const pctBf = (x) => `${Math.round(Math.abs(+x || 0) * 100)}%`;
 function textoBuff([k, , v, x]) {
   const pilha = +v > 1 ? ` (x${v | 0})` : '';
   return ({ cla: [`Clã Nv ${v}`, `+${pctBf(x)} de XP e ouro dos monstros`], mesa: +v > 0 ? ['Bem alimentado', `+${pctBf(v)} de dano e XP`] : [+v > -0.2 ? 'Com fome' : 'Faminto', `-${pctBf(v)} de dano e XP`],
-    banq: ['Banquete do clã', `+${pctBf(v)} de dano e XP`], co: [v, x || ''], escudo: ['Escudo', `Absorve ${v | 0} de dano`], atordoa: ['Atordoado', 'Não anda nem ataca'],
+    banq: ['Banquete do clã', `+${pctBf(v)} de dano e XP`], xp2: ['Poção de XP', 'XP em dobro dos monstros'], co: [v, x || ''], escudo: ['Escudo', `Absorve ${v | 0} de dano`], atordoa: ['Atordoado', 'Não anda nem ataca'],
     congela: ['Congelado', 'Não anda nem ataca'], derruba: ['Derrubado', 'No chão: não anda nem ataca'], lento: ['Lento', `-${pctBf(v)} de velocidade`], vuln: ['Quebrado', `Leva +${pctBf(v)} de dano`],
     sangra: ['Sangrando', 'Perde vida a cada segundo' + pilha], veneno: ['Envenenado', 'Perde vida a cada segundo' + pilha], queima: ['Queimando', 'Perde vida a cada segundo' + pilha] })[k] || [k, ''];
 }
@@ -49,7 +49,7 @@ function linhaBuffs(l, alvo) {
   const d = el('div', 'bfLeve'), agora = Date.now() / 1000;
   if (alvo) d.append(el('small', null, 'Alvo:'));
   for (const b of l) {
-    const [k, falta, v] = b, bom = ['cla', 'co', 'escudo', 'banq'].includes(k) || (k === 'mesa' && +v > 0);
+    const [k, falta, v] = b, bom = ['cla', 'co', 'escudo', 'banq', 'xp2'].includes(k) || (k === 'mesa' && +v > 0);
     const ch = `${k}|${Math.round(agora + falta)}`; if (falta > 0 && !bfTotal.has(ch)) { if (bfTotal.size > 200) bfTotal.clear(); bfTotal.set(ch, falta); }
     const frac = falta > 0 ? Math.max(0, Math.min(1, falta / (bfTotal.get(ch) || falta))) : 1, cor = k === 'cla' ? '#f9c252' : bom ? '#8cdb6b' : '#f5523d';
     const i = el('button', 'bf'); i.style.background = `conic-gradient(${cor} ${Math.round(frac * 360)}deg, ${cor}44 0)`;
