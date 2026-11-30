@@ -439,9 +439,6 @@ export const Amiga = {
     }
     { const sai = this.jogadores.get(donoId); if (sai) this.diarioAmiga(sai.conta); } // quem saiu: o diário da conversa de hoje
     if (donoId != null) this.amigaFalam?.delete(donoId);
-    // saiu do jogo com ela no time e tem mais gente online: ela fica no time esperando a volta dele (TIME.ausencia,
-    // André 2026-11-30); o prazo acabando, expirarAusente chama este amigaSair de novo (aí ele já não está no mundo)
-    { const sai = this.jogadores.get(donoId); if (this.amiga.time && sai && this.amiga.time === sai.time && this.vaiEsperarNoTime?.(sai) && this.genteOnline(donoId)) return this.avisarVirtuaisAmiga(); }
     // André 2026-11-11: ele vive no mundo enquanto tiver gente na sala (com ou sem chave); só sai com o último jogador
     const fica = this.genteOnline(donoId); // jogador ou painel do clã aberto (André 2026-11-24)
     if (fica && donoId != null && donoId !== this.amigaDono) return this.avisarVirtuaisAmiga(); // saiu outro: ela fica com quem está
@@ -455,6 +452,9 @@ export const Amiga = {
       this.guardarAmiga();
       return this.avisarVirtuaisAmiga();
     }
+    // saiu do jogo com ela no time e não tem outro amigo para ela acompanhar: fica no time esperando a volta dele
+    // (TIME.ausencia, André 2026-11-30); o prazo acabando, expirarAusente chama este amigaSair de novo
+    { const sai = this.jogadores.get(donoId); if (fica && this.amiga.time && sai && this.amiga.time === sai.time && this.vaiEsperarNoTime?.(sai)) return this.avisarVirtuaisAmiga(); }
     if (fica) { // ninguém com chave por aqui: segue a vida dele sozinho (caça, vila), sem dono
       const a = this.amiga;
       if (a.ia.atividade) this.fimAtividadeAmiga(a, true);
