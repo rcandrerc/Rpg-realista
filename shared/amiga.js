@@ -3761,6 +3761,10 @@ export const Amiga = {
     const S = VEICULOS.navio.solido, esc = S.escada;
     const Ln = this.lugarNavioDono(dono), A = Ln && dono.prog.navio.chao ? this.atracado?.(dono.prog.navio.chao) : null;
     const ponta = A ? A.lado * (bocaNavio(esc) + 0.95) : 0, porta = A ? A.lado * 1.1 : 0; // a prancha (em cima do cais) e o vão
+    // o pé da prancha (no cais) no espaço do navio: sobe e desce andando pela prancha até ele, sem pular (André 2026-11-30:
+    // "dão umas teleportadas pelo deck")
+    const local = (x, z) => { const dx = x - Ln.x, dz = z - Ln.z, c = Math.cos(Ln.ry || 0), s = Math.sin(Ln.ry || 0); return [dx * c - dz * s, dx * s + dz * c]; };
+    const peL = A && Ln ? local(A.pe.x, A.pe.z) : null;
     const descerPrancha = () => { // sai do navio pela prancha para o cais (ou pula no cais, sem o lugar de atracar)
       j.bordo = null;
       if (A) { j.x = A.pe.x; j.z = A.pe.z; j.y = this.terreno.altura(j.x, j.z); j.vy = 0; j.chao = true; return true; }
@@ -3776,6 +3780,7 @@ export const Amiga = {
       let dx = 0, dz = 0;
       if (alvo) { dx = alvo[0] - b.lx; dz = alvo[1] - b.lz; const d = Math.hypot(dx, dz), passo = Math.min(d, 1.5 * dt); b.lx += dx / d * passo; b.lz += dz / d * passo; }
       j.x = nav.x + b.lx * c + b.lz * s; j.z = nav.z - b.lx * s + b.lz * c; j.y = AGUA.nivel + S.conves; j.vy = 0; j.chao = true;
+      if (peL && Math.abs(b.lx) > Math.abs(ponta)) { const f = Math.min(1, (Math.abs(b.lx) - Math.abs(ponta)) / Math.max(0.1, Math.abs(peL[0]) - Math.abs(ponta))); j.y += (this.terreno.altura(A.pe.x, A.pe.z) - j.y) * f; } // na prancha: desce até o cais
       if (alvo) j.ry = (nav.ry || 0) + Math.atan2(dx, dz);
       j.anim = alvo ? 'Walk' : 'Idle'; j.montado = null; j.entrada = { mx: 0, mz: 0, correr: false }; j.bordoT = this.tempo;
       return !alvo;
@@ -3789,7 +3794,7 @@ export const Amiga = {
       const fica = (p.pack ? O.pra === 'mercante' : O.de === 'mercante') && A && j.bordo.dono === dono.id;
       if (!fica) {
         if (!A || !Ln) { descerPrancha(); return true; } // o navio saiu do cais: pula no cais
-        if (!andarBordo('volta', [[porta, j.bordo.lz < esc - 0.3 || j.bordo.lz > esc + 0.3 ? j.bordo.lz : esc], [porta, esc], [ponta, esc]])) return true;
+        if (!andarBordo('volta', [[porta, j.bordo.lz < esc - 0.3 || j.bordo.lz > esc + 0.3 ? j.bordo.lz : esc], [porta, esc], [ponta, esc], ...(peL ? [peL] : [])])) return true;
         descerPrancha(); return true;
       }
     } else if (j.bordo || this.aBordo?.(j.x, j.z, j.y)) {
@@ -3813,10 +3818,11 @@ export const Amiga = {
       if (!A) { fim('Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha'); return null; }
       if (!j.bordo) {
         const r = andar(A.pe.x, A.pe.z, 0.6); if (r !== true) return r;
-        j.bordo = { dono: dono.id, lx: ponta, lz: esc, i: 0, troca: Infinity, pk: 1 };
+        const aqui = peL ? local(j.x, j.z) : [ponta, esc]; // começa de onde está (perto do pé da prancha), sem pulo
+        j.bordo = { dono: dono.id, lx: aqui[0], lz: aqui[1], i: 0, troca: Infinity, pk: 1 };
         if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null);
       }
-      return andarBordo('ir', [[porta, esc], [A.lado * 0.9, esc + 1.25]]) || false;
+      return andarBordo('ir', [[ponta, esc], [porta, esc], [A.lado * 0.9, esc + 1.25]]) || false;
     };
     const feito = () => { O.trecho = this.tempo + T.trecho; j.progSujo = true; dono.progSujo = true; this.avisarProg?.(dono); };
     if (!p.pack) { // ---- vai pegar na origem

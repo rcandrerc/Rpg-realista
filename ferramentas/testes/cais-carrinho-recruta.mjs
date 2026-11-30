@@ -84,9 +84,13 @@ ok(nadou < 10, `sem cair na água (${nadou} passos)`);
 ok(pegouLonge < 2.6 && pegouPrancha > 3, `pegou o pack do lado da caçamba (até ${pegouLonge.toFixed(1)} m do carrinho), não na prancha (${pegouPrancha.toFixed(1)} m)`);
 
 // 5. recruta: mercante -> mercador, com o André longe: desce pela prancha e entrega pro mercador do cais
+if (process.env.PERTO) { const q = P(-2, 0); Object.assign(j, { x: q.x, z: q.z, y: 0.6 }); }
 s.tempo += 3; s.ordemPackTime('andre', { de: 'mercante', pra: 'mercador', para: d.id });
-let ondeDesceu = null;
-for (let i = 0; i < 20 * 300 && (j.prog.navio.porao.length || d.prog.pack); i++) { const antes = !!d.bordo; s.passo(0.05); if (antes && !d.bordo && !ondeDesceu) ondeDesceu = { x: d.x, z: d.z }; }
+let ondeDesceu = null, salto = 0;
+for (let i = 0; i < 20 * 300 && (j.prog.navio.porao.length || d.prog.pack); i++) { const antes = !!d.bordo, x0 = d.x, z0 = d.z; s.passo(0.05); if (antes && !d.bordo && !ondeDesceu) ondeDesceu = { x: d.x, z: d.z };
+  salto = Math.max(salto, Math.hypot(d.x - x0, d.z - z0) / (d.prog.pack ? 1 : 2));
+  if (process.env.DBG3) console.log(i, d.x.toFixed(2), d.z.toFixed(2), d.y.toFixed(2), Math.hypot(d.x - x0, d.z - z0).toFixed(2), d.bordo ? 'B' + d.bordo.wp + d.bordo.rota : '-', d.prog.pack ? 'P' : '', d.anim, d.ia.funcaoSt?.txt || ''); }
+ok(salto < 0.3, `subiu e desceu a prancha andando, sem pulo (maior passo ${salto.toFixed(2)} m)`);
 ok(!j.prog.navio.porao.length && j.prog.cla.cofre > 0, `entregou o porão no mercador do cais (cofre ${j.prog.cla.cofre}; ${d.ia.funcaoSt?.txt || ''})`);
 ok(ondeDesceu && Math.hypot(ondeDesceu.x - A.pe.x, ondeDesceu.z - A.pe.z) < 0.1, 'desceu pela prancha');
 
