@@ -11,7 +11,7 @@
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
 import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC } from './dados.js';
-import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo } from './progresso.js';
+import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
 
@@ -68,6 +68,9 @@ export function fatorArea(x, z) {
 // Mercador (profissão): Nv 1 = nada, Nv 20 = -15% de material e +25% no preço
 export const kMercador = (pts) => (profNivel(pts) - 1) / (PROF_MAX - 1);
 export const custoPack = (k, pts = 0) => Object.fromEntries(Object.entries(PACKS[k].custo).map(([c, n]) => [c, Math.max(1, Math.round(n * (1 - PR.mercador.material * kMercador(pts))))]));
+// vigor para fazer um pack (André 2026-11-30, opção A): Mercador segue as outras profissões (-4% a cada rank, -40% no
+// Nv 20) e o título de Mercador em uso tira mais (Experiente -5%, Grande Mercador -10%). 12 no Nv 1, 7,2 no Nv 20, 6 com título.
+export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(p?.prof?.mer).menosVigor - bonusTituloProf(p, 'mer', 'vigor')) * 10) / 10;
 // quanto o mercador "para" paga pelo pack (sem o mercado cheio, que depende de quem entrega)
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
@@ -240,7 +243,7 @@ export const Transporte = {
     // barrinha, põe o pack (msg 'por_carrinho', como na mão) e volta; nada vai sozinho das costas pro carrinho (André 2026-11-30)
     const c0 = p.carrinho, cart = p.pack && c0 && !c0.quebrado && c0.chao && j.veiculo !== 'carrinho' && Math.hypot(c0.chao.x - n.x, c0.chao.z - n.z) <= PR.carrinho.npc + 0.5 ? c0 : null;
     if (p.pack && !(cart && cart.packs.length < capacidadeCarrinho(cart))) return { motivo: `Suas costas já têm um pack. Deixe o carrinho a até ${PR.carrinho.npc} m do mercador (com lugar) ou entregue primeiro.` };
-    if (vigorAgora(p.vigor) < PR.vigor) return { motivo: `Sem vigor: fazer um pack gasta ${PR.vigor}` };
+    if (vigorAgora(p.vigor) < vigorPack(p)) return { motivo: `Sem vigor: fazer um pack gasta ${String(vigorPack(p)).replace('.', ',')}` };
     return { n, custo, cart };
   },
   // a barrinha encheu: confere de novo, gasta e põe o pack nas costas (ou no carrinho). Devolve o motivo se não deu.
@@ -250,10 +253,10 @@ export const Transporte = {
     if (p.pack) return 'Ponha o pack das costas no carrinho primeiro'; // passoFabrica espera ele pôr e voltar (packIda)
     const { n, custo } = r, P = PACKS[n.merch];
     const novo = { k: n.merch, ox: Math.round(n.x), oz: Math.round(n.z), mo: n.id, ra: this.racaDe?.(j) || 'chama' }; // ra: a raça de quem fez (pack roubado, André 2026-11-21)
-    gastarVigor(p, PR.vigor);
+    gastarVigor(p, vigorPack(p));
     for (const [k, q] of Object.entries(custo)) tirar(p.mochila, k, q);
     p.pack = novo; j.montado = null; aviso(`${P.nome} nas costas! Leve pra outro mercador.`);
-    this.pontosProf(j, 'mer', PR.vigor / 2);
+    this.pontosProf(j, 'mer', PR.vigor / 2); // pontos pelo vigor cheio (o desconto não atrasa a profissão)
     this.evento({ t: 'pack', para: id, acao: 'fez', k: n.merch });
     this.historia(j, 'pack_fez', { k: n.merch });
     j.progSujo = true; this.avisarProg(j);

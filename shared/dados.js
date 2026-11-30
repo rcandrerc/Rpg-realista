@@ -1770,7 +1770,7 @@ export const PROFISSOES = {
   alf: { nome: 'Alfaiate', grupo: 'Criação', desc: 'Calças, shorts, capas, botas e óculos na banca da Rosa' },
   coz: { nome: 'Cozinheiro', grupo: 'Criação', desc: 'Pratos de comida no fogão do seu terreno' },
   pes: { nome: 'Pescador', grupo: 'Coleta', desc: 'Pescar nos lagos (vara de pescar)' }, // André 2026-11-08: pescaria igual à do Quimera
-  mer: { nome: 'Mercador', grupo: 'Comércio', desc: 'Negociar com a Rosa: vende mais caro e compra mais barato' },
+  mer: { nome: 'Mercador', grupo: 'Comércio', desc: 'Packs: mais ouro na entrega, menos material e vigor. Na Rosa: vende mais caro e compra mais barato' }, // André 2026-11-30: deixar claro que vale no pack
 };
 export const RANKS = ['Novato', 'Veterano', 'Especialista', 'Mestre', 'Autoridade', 'Campeão', 'Adepto', 'Arauto', 'Virtuoso', 'Celebridade', 'Famoso'];
 export const PROF_MAX = 20;
@@ -5987,7 +5987,7 @@ export const RECURSOS_HISTORIA = { forja: 'a forja e a banca', lobo: 'a montaria
 // Títulos por nível do herói ficam para depois (André).
 export const TITULO_BONUS_NOME = { critico: 'crítico', dano: 'dano', vida: 'vida', defesa: 'defesa', xp: 'XP dos monstros', ouro: 'ouro dos monstros', venda: 'na venda' };
 const TITULO_EXTRA = { min: 'minério extra', len: 'lenha extra', pes: 'peixe em dobro', faz: 'colheita extra', fer: 'raridade ao forjar', alf: 'raridade ao costurar' };
-export const textoBonusTitulo = (t) => Object.entries(t.b).map(([k, v]) => `+${Math.round(v * 1000) / 10}% ${(k === 'extra' || k === 'raridade') ? TITULO_EXTRA[t.cond.prof] : TITULO_BONUS_NOME[k]}`.replace('.', ',')).join(', ');
+export const textoBonusTitulo = (t) => Object.entries(t.b).map(([k, v]) => k === 'vigor' ? `-${Math.round(v * 100)}% vigor no pack` : `+${Math.round(v * 1000) / 10}% ${(k === 'extra' || k === 'raridade') ? TITULO_EXTRA[t.cond.prof] : TITULO_BONUS_NOME[k]}`.replace('.', ',')).join(', ');
 export const TITULOS = {
   // caça
   cacador_novato: { nome: 'Caçador Novato', r: 0, como: 'Derrubou 100 monstros', cond: { abates: 100 }, b: { dano: 0.02 } },
@@ -6038,8 +6038,10 @@ for (const [k, n10, n20, bk, v] of [
   ['pes', 'Pescador Experiente', 'Mestre Pescador', 'extra', 0.05], ['faz', 'Fazendeiro Experiente', 'Mestre da Colheita', 'extra', 0.05],
   ['fer', 'Ferreiro Experiente', 'Mestre Ferreiro', 'raridade', 0.03], ['alf', 'Alfaiate Experiente', 'Mestre Alfaiate', 'raridade', 0.03],
   ['coz', 'Cozinheiro Experiente', 'Mestre Cuca', 'vida', 0.03], ['mer', 'Mercador Experiente', 'Grande Mercador', 'venda', 0.05]]) {
-  TITULOS[k + '10'] = { nome: n10, r: 1, como: `${PROFISSOES[k].nome} Nv 10`, cond: { prof: k, nv: 10 }, b: { [bk]: v } };
-  TITULOS[k + '20'] = { nome: n20, r: 3, como: `${PROFISSOES[k].nome} Nv 20`, cond: { prof: k, nv: 20 }, b: { [bk]: v * 2 } };
+  // Mercador também tira vigor do pack (André 2026-11-30, opção A): Experiente -5%, Grande Mercador -10% (transporte.js vigorPack)
+  const vg = k === 'mer' ? { vigor: v } : {}, vg2 = k === 'mer' ? { vigor: v * 2 } : {};
+  TITULOS[k + '10'] = { nome: n10, r: 1, como: `${PROFISSOES[k].nome} Nv 10`, cond: { prof: k, nv: 10 }, b: { [bk]: v, ...vg } };
+  TITULOS[k + '20'] = { nome: n20, r: 3, como: `${PROFISSOES[k].nome} Nv 20`, cond: { prof: k, nv: 20 }, b: { [bk]: v * 2, ...vg2 } };
 }
 for (const t of Object.values(TITULOS)) t.txt = textoBonusTitulo(t) || (t.cond.pat ? 'Patente de Guerra' : ''); // patente não dá bônus (André 2026-11-26) // "+5% crítico" (a aba mostra "Venceu o Uivo-Rei · +5% crítico")
 // título que ainda não dá para ganhar (boss esperando o modelo) não aparece na aba

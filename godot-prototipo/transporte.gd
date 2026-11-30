@@ -1364,7 +1364,7 @@ func opcoes_mercador(n: Dictionary) -> Array:
 	# que só acende com um pack nas costas que não foi feito aqui, já com o ouro que vai receber.
 	# [texto, ícone, Callable, aceso]
 	var ops := []
-	ops.append(["Criar pack (%d de vigor)" % int(PR.vigor), "it_pack", func(): m.rede("pack", {"acao": "fazer", "npc": n.id}), true])
+	ops.append(["Criar pack (%s de vigor)" % (str(m.P.vigor_pack()).replace(".", ",").trim_suffix(",0") if m.P.has_method("vigor_pack") else str(int(PR.vigor))), "it_pack", func(): m.rede("pack", {"acao": "fazer", "npc": n.id}), true])
 	var entregar := func(pk, de: String, i: int) -> void:
 		var onde: String = {"costas": "", "carrinho": " (carrinho)", "porao": " (porão)"}[de]
 		if not (pk is Dictionary) or not PK.has(str(pk.get("k", ""))):
