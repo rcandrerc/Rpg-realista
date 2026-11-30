@@ -2774,7 +2774,7 @@ func _sem_o_que_anda(d) -> Dictionary:
 # "lenta" (_chave_cla_lenta) e a aba só é refeita por isso a cada CLA_LENTO_MS. Antes, com recrutas coletando, a chave
 # mudava quase toda volta de 3 s e a aba era montada inteira (Poco 28 e 29/11: m:menu_srv:cla 79 ms, 91 vezes de manhã).
 const CLA_LENTO := ["mo", "cheia", "lv"]
-const CLA_LENTO_MS := 10000
+const CLA_LENTO_MS := 30000 # 2026-11-30: com 10 s ainda dava um tranco de 75 a 124 ms a cada 10 s no Poco (m:menu_srv:cla)
 var _cla_chave_lenta := ""
 var _cla_t_build := 0
 
