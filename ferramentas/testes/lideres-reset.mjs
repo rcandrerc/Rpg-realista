@@ -6,9 +6,9 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const geada = CLAS_NPC.filter((C) => C.raca === 'geada');
-ok(geada.length === 3 && ['gael', 'kael', 'varek'].every((id) => geada.some((C) => C.lider === id)), 'três clãs da Geada: Gael, Kael e Varek');
+ok(geada.length === 4 && ['gael', 'kael', 'varek', 'ulric'].every((id) => geada.some((C) => C.lider === id)), 'quatro clãs da Geada: Gael, Kael, Varek e Ulric');
 ok(CLAS_NPC.some((C) => C.lider === 'dario'), 'Chama continua com o Dario');
-ok(['dario', 'gael', 'kael', 'varek'].every((id) => LIDERES_CLA.ids().includes(id)), 'líderes: Dario, Gael, Kael, Varek');
+ok(['dario', 'gael', 'kael', 'varek', 'ulric'].every((id) => LIDERES_CLA.ids().includes(id)), 'líderes: Dario, Gael, Kael, Varek, Ulric');
 
 const s = new Simulacao(MAPA_CLAREIRA);
 const a = s.adicionarJogador('A', 'André', undefined, { conta: 5, testador: true }); a.criando = false;
@@ -85,7 +85,7 @@ ok(cec.iaForaAmiga(), 'Cecília continua saindo quando a IA acaba');
   ok(vagasClaNpc(C, 1, s.clasNpc.geada) === 1, 'Geada Nv 1 com uma vaga (os fixos não ocupam)');
   ok(!s.clasNpc.geada.fx, 'as funções dos membros fixos do clã bot zeram');
   const apagar = s.npcsParaApagar();
-  ok(apagar.length === 4 && apagar.every((rid) => !s.npcSalvos?.has(rid)), `o save dos 4 recrutas que saíram vai ser apagado do banco (${apagar.length})`);
+  ok(apagar.length === 8 && apagar.every((rid) => !s.npcSalvos?.has(rid)), `o save dos 8 recrutas que saíram (4 + os 4 das Presas do Inverno, que nascem prontas) vai ser apagado do banco (${apagar.length})`);
   ok(s.recrutasVivos().size === 0, 'nenhum recruta vivo depois do reset');
   // religar o servidor: o nível salvo vale (antes a Geada voltava no Nv 3 e a Chama no Nv 2, pelos membros fixos)
   let salvo = null; s.aoClasNpc = (est) => { salvo = JSON.parse(JSON.stringify(est)); }; s.salvarClasNpc();

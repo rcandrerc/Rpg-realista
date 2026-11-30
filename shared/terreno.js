@@ -77,6 +77,7 @@ function alturaRampa(c, x, z) {
   return h;
 }
 
+const GRADE_SOL = 8, NADA = []; // gradeSolidos
 export class Terreno {
   constructor(mapa) {
     this.rochas = (mapa.rochas || []).map((r) => {
@@ -194,12 +195,33 @@ export class Terreno {
     const v = (h[iz * n + ix] * (1 - ax) + h[iz * n + ix + 1] * ax) * (1 - az) + (h[(iz + 1) * n + ix] * (1 - ax) + h[(iz + 1) * n + ix + 1] * ax) * az;
     return v / 100 * r.s + r.y0;
   }
+  // grade de 8 m das peças sólidas (refeita quando a lista troca: porCasasDosJogadores). Cada peça entra em toda célula que
+  // o círculo dela (R, o mesmo corte de alturaNa/alturaCasa) toca; peça sem R conhecido (telhado em células) fica em `sempre`
+  gradeSolidos() {
+    if (this._gSol === this.solidos && this._gSolN === this.solidos.length) return this._gradeSol;
+    const m = new Map(), sempre = [];
+    for (const r of this.solidos) {
+      if (r.cel || !(r.R >= 0) || !Number.isFinite(r.x) || !Number.isFinite(r.z)) { sempre.push(r); continue; }
+      const R = r.R + 0.01;
+      for (let i = Math.floor((r.x - R) / GRADE_SOL); i <= Math.floor((r.x + R) / GRADE_SOL); i++) {
+        for (let j = Math.floor((r.z - R) / GRADE_SOL); j <= Math.floor((r.z + R) / GRADE_SOL); j++) {
+          const c = i * 10007 + j; let l = m.get(c); if (!l) m.set(c, (l = [])); l.push(r);
+        }
+      }
+    }
+    this._gSol = this.solidos; this._gSolN = this.solidos.length; this._gradeSol = { m, sempre };
+    return this._gradeSol;
+  }
   // altura do chão (0, ou o relevo: montanha e lagos, shared/relevo.js) ou da pedra (ou telhado) mais alto naquele ponto
   altura(x, z, y) {
     let h = chaoDoRelevo(x, z);
     // caverna da montanha (shared/caverna.js): dentro do túnel e abaixo do teto dele, o chão é o da caverna
     const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) h = cv; // e as cavernas do mundo grande
-    for (const r of this.solidos) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
+    // só as peças da célula de 8 m do ponto (gradeSolidos; antes passava pelas ~320 a cada pergunta: 2026-11-30, desempenho
+    // dos bots). O máximo é o mesmo: peça fora da célula devolvia -1 (fora do raio R dela)
+    const G = this.gradeSolidos();
+    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0) h = a; }
+    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
     if (this.tampos.size) h = Math.max(h, this.tampoEm(x, z));
     return h;
   }
