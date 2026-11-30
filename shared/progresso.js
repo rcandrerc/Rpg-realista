@@ -736,6 +736,10 @@ export function progressoValido(p) {
   if (Number.isFinite(p.rgCd) && p.rgCd > 0) n.rgCd = Math.round(p.rgCd); // Pó de rastreio: quando a recarga acaba (ms, hora de verdade)
   if (p.rgDado === 1) n.rgDado = 1; // Pó de rastreio de presente já entregue (conta de teste do André)
   if (typeof p.devPag === 'string' && p.devPag.length < 20) n.devPag = p.devPag; // páginas de teste já devolvidas (CONTA_TESTE)
+  if (p.devForno && typeof p.devForno.v === 'string' && p.devForno.v.length < 20) { // devolução do bug da fornalha (DEVOLVER_FORNALHA): a marca e o que falta entregar
+    const falta = {}; for (const [k, q] of Object.entries(p.devForno.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;
+    n.devForno = { v: p.devForno.v, falta };
+  }
   return n;
 }
 export const barrasPadrao = () => Object.fromEntries(BARRAS.map((b) => [b, [...BOTOES_PADRAO[b]]]));
