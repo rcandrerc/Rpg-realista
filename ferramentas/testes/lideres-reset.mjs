@@ -6,9 +6,9 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const geada = CLAS_NPC.filter((C) => C.raca === 'geada');
-ok(geada.length === 3 && ['gael', 'kael', 'varek'].every((id) => geada.some((C) => C.lider === id)), 'três clãs da Geada: Gael, Kael e Varek');
+ok(geada.length === 4 && ['gael', 'kael', 'varek', 'ulric'].every((id) => geada.some((C) => C.lider === id)), 'quatro clãs da Geada: Gael, Kael, Varek e Ulric');
 ok(CLAS_NPC.some((C) => C.lider === 'dario'), 'Chama continua com o Dario');
-ok(['dario', 'gael', 'kael', 'varek'].every((id) => LIDERES_CLA.ids().includes(id)), 'líderes: Dario, Gael, Kael, Varek');
+ok(['dario', 'gael', 'kael', 'varek', 'ulric'].every((id) => LIDERES_CLA.ids().includes(id)), 'líderes: Dario, Gael, Kael, Varek, Ulric');
 
 const s = new Simulacao(MAPA_CLAREIRA);
 const a = s.adicionarJogador('A', 'André', undefined, { conta: 5, testador: true }); a.criando = false;
