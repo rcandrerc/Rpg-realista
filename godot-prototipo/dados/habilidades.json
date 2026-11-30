@@ -4962,7 +4962,13 @@
    "vel": 0.5
   },
   "pegar": 2.5,
-  "falar": 4
+  "falar": 4,
+  "carrinho": {
+   "npc": 8,
+   "encosta": 2.6,
+   "anda": 1.8,
+   "espera": 25
+  }
  },
  "veiculos": {
   "carrinho": {
