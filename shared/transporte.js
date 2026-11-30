@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
@@ -163,6 +163,8 @@ export function noConves(navios, x, z) {
     const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 49) continue;
     const s = Math.sin(n.ry || 0), c = Math.cos(n.ry || 0), lx = dx * c - dz * s, lz = dx * s + dz * c;
     const w = bocaNavio(lz); if (w >= 0 && Math.abs(lx) <= w + 0.15) return { n, lx, lz };
+    // atracado (André 2026-11-30): a prancha do vão da escada até o cais também é do navio
+    if (n.atr && Math.sign(lx) === n.atr && Math.abs(lz - V.navio.solido.escada) <= 0.45 && Math.abs(lx) <= bocaNavio(lz) + 1.1) return { n, lx, lz };
   }
   return null;
 }
@@ -364,6 +366,15 @@ export const Transporte = {
     }
     if (m.acao === 'por_porao' || m.acao === 'tirar_porao' || m.acao === 'carrinho_porao' || m.acao === 'porao_carrinho') {
       const nv = this.navioAoAlcance(j); if (!nv || !nv.chao && j.veiculo !== 'navio') return aviso('Chegue perto do navio (do lado dele ou no convés)');
+      // André 2026-11-30 (remoção aprovada: "carregar e descarregar o mercante só por cima, não ter como tá agora, que eu
+      // chego só perto dele, clico nele e eu já consigo carregar"): o porão só a bordo (subindo pela prancha ou pela
+      // escada); Carregar/Descarregar o carrinho inteiro de uma vez saiu do jogo. O modo leve (sem corpo na tela) segue
+      // como era: lá o servidor anda o herói.
+      if (!j.leve) {
+        if (m.acao === 'carrinho_porao' || m.acao === 'porao_carrinho') return aviso('O mercante agora carrega só a bordo: leve os packs pela prancha, ou mande os recrutas (De Carrinho, Pra Mercante)');
+        const q = j.veiculo === 'navio' ? { n: { dono: j.id } } : this.aBordo(j.x, j.z, j.y);
+        if (!q || q.n.dono !== j.id) return aviso('Suba no navio pra mexer no porão (pela prancha do cais ou pela escada)');
+      }
       const cap = V.navio.porao;
       if (m.acao === 'por_porao') { if (!p.pack) return; if (nv.porao.length >= cap) return aviso('Porão cheio'); nv.porao.push(p.pack); p.pack = null; }
       else if (m.acao === 'tirar_porao') { if (p.pack) return aviso('Suas costas já estão ocupadas'); const pk = nv.porao[m.i | 0]; if (!pk) return; nv.porao.splice(m.i | 0, 1); p.pack = pk; }
@@ -491,7 +502,7 @@ export const Transporte = {
       if (k === 'carrinho') {
         // Quimera (André 2026-11-09): o carrinho fica na mochila, travado e com outro ícone, enquanto está no mundo
         if (fundoAgua(x, z) > 0.05 && !this.caisEm(x, z, 0.3)) return aviso('O carrinho não entra na água.');
-        p.carrinho ||= carrinhoNovo(); p.carrinho.chao = { x: r2(x), z: r2(z), ry: r2(ry) };
+        p.carrinho ||= carrinhoNovo(); p.carrinho.chao = this.vagaCarrinho(x, z) || { x: r2(x), z: r2(z), ry: r2(ry) };
         aviso('Carrinho no chão! Toque nele pra dirigir, abastecer e carregar. Pra guardar, toque nele na mochila (de qualquer distância).');
       } else if (k === 'barquinho') {
         if (fundoAgua(x, z) < V.barquinho.fundo) return aviso('Chegue na beira da água pra usar o barquinho');
@@ -530,8 +541,8 @@ export const Transporte = {
     // convés, atrás da roda do leme (anda pelo navio, pula na água ou pega o leme de novo pela janela do navio)
     if (m.acao === 'largar_leme') {
       if (j.veiculo !== 'navio') return;
-      p.navio.chao = centroNavio(j); j.veiculo = null; j.y = AGUA.nivel + V.navio.solido.conves;
-      aviso('Navio parado aqui. Ande pelo convés; pra navegar de novo, toque no navio.');
+      const atr = this.pararNavio(j, true); j.veiculo = null; j.y = AGUA.nivel + V.navio.solido.conves;
+      aviso(atr ? 'Navio atracado no cais! Desça pela prancha da escada do lado. Os recrutas carregam e descarregam por ela.' : 'Navio parado aqui. Ande pelo convés; pra navegar de novo, toque no navio.');
       this.evento({ t: 'veiculo', para: id, acao: 'desceu', k: 'navio', x: r2(j.x), z: r2(j.z), leme: 1 });
       return pronto();
     }
@@ -549,8 +560,8 @@ export const Transporte = {
         if (fundoAgua(sx, sz) > AGUA.peito - 0.3) return aviso('Chegue mais perto da margem pra descer');
       }
       if (k === 'barquinho' && p.mochila.indexOf(null) < 0) return aviso('Mochila cheia: libere um lugar pra guardar o barquinho');
-      if (k === 'carrinho') p.carrinho.chao = { x: r2(j.x), z: r2(j.z), ry: r2(j.ry) };
-      else if (k === 'navio') { p.navio.chao = centroNavio(j); aviso('Navio ancorado. Ele fica aqui até você voltar.'); }
+      if (k === 'carrinho') p.carrinho.chao = this.vagaCarrinho(j.x, j.z) || { x: r2(j.x), z: r2(j.z), ry: r2(j.ry) }; // a vaga do cais: encaixa
+      else if (k === 'navio') aviso(this.pararNavio(j, false) ? 'Navio atracado no cais. Ele fica aqui até você pegar o leme de novo.' : 'Navio ancorado. Ele fica aqui até você voltar.');
       else if (k === 'barquinho') guardarVeiculo(p, 'barquinho');
       j.veiculo = null;
       if (k !== 'carrinho') { j.x = sx; j.z = sz; }
@@ -801,7 +812,7 @@ export const Transporte = {
     const l = [];
     for (const j of this.jogadores.values()) {
       const n = j.prog?.navio; if (j.criando || !n) continue;
-      if (n.chao) l.push({ ...n.chao, dono: j.id }); else if (j.veiculo === 'navio') l.push({ ...centroNavio(j), dono: j.id });
+      if (n.chao) l.push({ ...n.chao, dono: j.id, atr: this.atracado(n.chao)?.lado || 0 }); else if (j.veiculo === 'navio') l.push({ ...centroNavio(j), dono: j.id });
     }
     return l;
   },
@@ -830,6 +841,36 @@ export const Transporte = {
     const fx = Math.sin(ry || 0), fz = Math.cos(ry || 0);
     for (const [lx, lz] of CASCO_PONTOS) if (this.caisEm(x + fx * lz + fz * lx, z + fz * lz - fx * lx, 0.3)) return true;
     return false;
+  },
+  // ---------- atracar no cais (André 2026-11-30) ----------
+  // os lugares de atracar de todos os cais (shared/dados.js atracadouro)
+  atracas() { return (this._atracas ||= (this.mapa.cais || []).map(atracadouro)); },
+  // o navio parado em chao está amarrado em algum lugar de atracar? (devolve o lugar ou null)
+  atracado(chao) { return chao ? this.atracas().find((A) => Math.abs(A.x - chao.x) < 0.1 && Math.abs(A.z - chao.z) < 0.1) || null : null; },
+  // o lugar de atracar livre mais perto de (x, z), até raio m (outro navio amarrado ali: ocupado)
+  atracaPerto(x, z, raio, dono) {
+    let best = null, bd = raio;
+    for (const A of this.atracas()) {
+      const d = Math.hypot(A.x - x, A.z - z); if (d > bd) continue;
+      if ([...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && Math.hypot(o.prog.navio.chao.x - A.x, o.prog.navio.chao.z - A.z) < 3)) continue;
+      bd = d; best = A;
+    }
+    return best;
+  },
+  // largou o leme ou desceu do navio: perto de um cais, o navio amarra no lugar dele (e o herói, se ficou no convés, vai junto)
+  pararNavio(j, noConves) {
+    const q = centroNavio(j), A = this.atracaPerto(q.x, q.z, ATRACA.raio, j.id);
+    if (!A) { j.prog.navio.chao = q; return false; }
+    j.prog.navio.chao = { x: A.x, z: A.z, ry: A.ry };
+    if (noConves) { // de pé atrás do leme, no lugar novo do navio
+      const L = V.navio.leme || 0; j.x = r2(A.x + Math.sin(A.ry) * L); j.z = r2(A.z + Math.cos(A.ry) * L); j.ry = A.ry;
+    }
+    return true;
+  },
+  // carrinho parado perto da vaga de algum cais: encaixa nela
+  vagaCarrinho(x, z) {
+    for (const A of this.atracas()) if (Math.hypot(A.carrinho.x - x, A.carrinho.z - z) <= ATRACA.vaga) return A.carrinho;
+    return null;
   },
   // o cais em que (x, z) está (ou null)
   caisEm(x, z, folga = 0) {
@@ -914,7 +955,7 @@ export const Transporte = {
       if (j.criando) continue;
       const c = j.prog.carrinho, n = j.prog.navio, eu = j.veiculo;
       if (c && (c.chao || eu === 'carrinho')) { const q = c.chao || j; veic.push(['c', j.id, r2(q.x), r2(q.z), r2(q.ry), c.lv, c.packs.map((o) => o.k), c.quebrado ? 1 : 0, eu === 'carrinho' ? 1 : 0]); }
-      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0]); }
+      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0, (n.chao && this.atracado(n.chao)?.lado) || 0]); } // 9: atracado (o lado da prancha)
       if (eu === 'barquinho') veic.push(['b', j.id, r2(j.x), r2(j.z), r2(j.ry), 1, [], 0, 1]);
     }
     return { packs: (this.packsChao || []).map((o) => (o.pal ? [o.g, o.k, o.x, o.z, 1] : [o.g, o.k, o.x, o.z])), veic }; // 1: em cima do palete
