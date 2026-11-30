@@ -1394,6 +1394,9 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true };
+// Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
+// uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
+export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).
@@ -2143,6 +2146,11 @@ export const PACK_REGRAS = {
   costas: { vel: 0.5 },
   pegar: 2.5, // metros para pegar um pack do chão
   falar: 4, // metros do mercador para fazer ou entregar
+  // Criar pack com outro nas costas (André 2026-11-30: "o carrinho tem que estar a 6, 8 metros do NPC e enquanto a barra de
+  // craft tá rolando o personagem vai até o carrinho, põe o pack e volta... odeio coisas teleportando da minha mão"):
+  // npc: m máximos do carrinho parado até o mercador; encosta: m do carrinho em que o herói põe o pack; anda: m/s que a
+  // barrinha conta para a ida e a volta (o passo com pack); espera: s a mais que o servidor espera ele pôr e voltar.
+  carrinho: { npc: 8, encosta: 2.6, anda: 1.8, espera: 25 },
 };
 // Veículos (Quimera): o carrinho anda a combustível na terra; o barquinho é a remo (leva só o pack das suas costas); o
 // navio mercante leva 16 no porão e mais 1 nas costas. Ficam na mochila; "Colocar" põe no chão (carrinho) ou na água.

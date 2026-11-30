@@ -9,7 +9,7 @@ import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MA
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -552,6 +552,7 @@ export class Simulacao {
     if (testador && CONTA_TESTE.paginas) liberarPaginas(j.prog, MOCHILA_PAGINAS); // conta de teste do André: as 4 páginas da mochila liberadas
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
     j.testador = !!testador;
+    if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
     if (testador && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
     this.nascerOndeSaiu(j);
@@ -1394,6 +1395,22 @@ export class Simulacao {
     this.evento({ t: 'aviso', para: j.id, texto: `A estrela de Aurora está gravada: ${nomeItem(a)} +${a.e | 0}` });
   }
   // itens de presente (sem lugar na mochila, o resto cai no baú do correio? não: avisa e perde só o que não coube)
+  // devolve o que o bug da fornalha comeu (DEVOLVER_FORNALHA), em pilhas, até onde a mochila deixar; o resto espera a próxima entrada
+  devolverFornalha(j) {
+    const D = DEVOLVER_FORNALHA, p = j.prog;
+    if (!D?.v) return;
+    if (!p.devForno || p.devForno.v !== D.v) p.devForno = { v: D.v, falta: { ...D.itens } };
+    const falta = p.devForno.falta || {}, ganhou = [];
+    for (const [k, total] of Object.entries(falta)) {
+      if (!ITENS[k] || !(total > 0)) { delete falta[k]; continue; }
+      const P = ITENS[k].pilha || 50; let foi = 0;
+      while (foi < total) { const q = guardarQueCabe(p.mochila, { k, n: Math.min(P, total - foi) }); foi += q; if (q < Math.min(P, total - foi + q)) break; }
+      if (foi) { ganhou.push(`${foi} ${ITENS[k].nome}`); j.progSujo = true; }
+      if (foi >= total) delete falta[k]; else falta[k] = total - foi;
+    }
+    if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Devolução da fornalha: ${ganhou.join(', ')}` });
+    if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto da devolução entra quando você entrar de novo' });
+  }
   darItens(j, itens) {
     const p = j.prog, ganhou = [];
     for (const [k, v] of Object.entries(itens)) {
@@ -3663,7 +3680,13 @@ export class Simulacao {
     if (j.morto) return this.pararFabrica(j, '');
     if (f.des) return this.passoDestruir(j, f);
     if (f.ev) return this.passoEvoluir(j, f);
-    if (f.pk) { const mot = this.fazerPackUm(j, f.npc); if (mot) return this.pararFabrica(j, mot); f.feito = 1; return this.pararFabrica(j, ''); } // pack do mercador (shared/transporte.js)
+    if (f.pk) { // pack do mercador (shared/transporte.js)
+      // ida ao carrinho (André 2026-11-30): espera ele pôr o pack das costas e voltar ao mercador, até PACK_REGRAS.carrinho.espera s
+      if (f.ida && (j.prog.pack || !this.mercadorPack(j, f.npc))) {
+        f.fim0 ??= f.fim; if (this.tempo - f.fim0 < PACK_REGRAS.carrinho.espera) { f.fim = this.tempo + 0.25; return; }
+      }
+      const mot = this.fazerPackUm(j, f.npc); if (mot) return this.pararFabrica(j, mot); f.feito = 1; return this.pararFabrica(j, '');
+    }
     const motivo = f.r ? this.motivoReceita(j, RECEITAS[f.r]).motivo : this.motivoFabricar(j, f.k); if (motivo) return this.pararFabrica(j, motivo);
     if (f.r) this.criarUm(j.id, { r: f.r }); else this.fabricarUm(j.id, f.k);
     f.feito++;
