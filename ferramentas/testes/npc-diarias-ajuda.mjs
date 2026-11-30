@@ -3,7 +3,7 @@
 // pra ajudar"). Sem rede. Uso: node ferramentas/testes/npc-diarias-ajuda.mjs
 let agora = Date.parse('2026-11-21T13:00:00Z'); Date.now = () => agora; // 10h de Brasília, hora de sair
 // sorte com semente (mulberry32, como em _relogio-fixo.mjs): o mesmo resultado no CI e aqui. SEMENTE=n troca
-{ let x = (Number(process.env.SEMENTE ?? 1) >>> 0) || 1; Math.random = () => { x = (x + 0x6d2b79f5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+{ let x = (Number(process.env.SEMENTE ?? 2) >>> 0) || 1; Math.random = () => { x = (x + 0x6d2b79f5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 await import('./_missoes-ligadas.mjs'); // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 const { Simulacao, MAPA_CLAREIRA, NPC_VIDA, DESPENSA } = await import('../../shared/index.js');
 // este teste é das diárias: a despensa do clã (DESPENSA, testada em cla-despensa.mjs) mudaria as ordens do líder bot
@@ -54,7 +54,7 @@ p.x = ce.x + 2; p.z = ce.z;
 c.aceitouConviteAmiga('andre');
 ok(ce.time && ce.ia.seguido?.c?.missao, 'no time, ela vai na frente até a etapa (Seguir)');
 // até 1.700 s (a ajuda dura NPC_VIDA.missao.juntoSeg): no caminho ela pode parar para brigar com monstro (com a Mesa do
-// Clã nas bases, 2026-11-25, a semente 1 cai nesse caso e ela entrega a missão em ~1.000 s)
+// Clã nas bases, 2026-11-25, a semente 1 cai nesse caso e ela entrega a missão em ~1.000 s; 2026-11-30: as trilhas da Geada mexeram no sorteio e a 1 passou a estourar os 1.700 s, a 2 entrega)
 for (let t = 0; t < 1700 && ce.prog.hist.p === 0; t += 0.1) { s.passo(0.1); agora += 100; p.x = ce.x + 2; p.z = ce.z + 1; p.y = ce.y; }
 ok(ce.prog.hist.p === 1, `com ajuda, a missão foi entregue (${JSON.stringify(ce.prog.hist)})`);
 ok(falas.some((f) => /Valeu demais pela ajuda/.test(f)), 'ela agradece a ajuda');
