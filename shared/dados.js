@@ -1568,7 +1568,7 @@ export const PVP = {
   times: { chama: { nome: 'Chama', cor: 'ff9a3c' }, geada: { nome: 'Geada', cor: '8fd0ff' } },
   // os clãs de cada raça (referência). Desde 2026-11-22 (André: "se eu estiver em time vai meu time, se não vai sorteio entre
   // os bots") quem completa os times é sorteado entre todos os bots da raça (shared/arena.js comecarPvp)
-  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek'] },
+  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'] },
   travar: 0.5, // atordoar/congelar de jogador em jogador vale essa fração do tempo (igual ao duelo)
 };
 // Loja da Arena (André 2026-11-21: "moeda específica que vai ter item exclusivo de uma loja", "loja pontos fixa"): preço
@@ -3893,7 +3893,7 @@ export const FICHA_RECRUTA = {
     { id: 'magia', nome: 'Magia', cajado: [0.7, 0.95] },
   ],
   gostos: { cacar: 'Caçar', minerar: 'Minerar', lenha: 'Cortar lenha', pescar: 'Pescar' },
-  escolhaLider: { gael: 'co', dario: 'cu' },
+  escolhaLider: { gael: 'co', dario: 'cu', ulric: 'co' },
 };
 // a luta de um recruta novo (rnd: () => 0..1) pelo jeito dele
 export function sortearLuta(rnd, jeito) {
@@ -3971,7 +3971,7 @@ export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300 }; // h r
 // líder manda farmar ou proteger.
 // pesos: a personalidade do líder (Gael agressivo: grind e alma; Dario construtor: material e fazenda). Outro líder = 1.
 export const CLAS_NPC_ORDENS = { ligado: true, cada: 900, horasDia: 2, abaixo: 5, sorte: 0.2, raioBase: 60,
-  pesos: { gael: { grind: 1.5, alma: 1.5, recurso: 0.9, fazenda: 0.8, proteger: 1.2 }, dario: { grind: 0.9, alma: 1, recurso: 1.5, fazenda: 1.3, proteger: 1 }, kael: { grind: 1.2, alma: 1.3, recurso: 1, fazenda: 0.9, proteger: 1.3 }, varek: { grind: 1.1, alma: 1.2, recurso: 1.1, fazenda: 1, proteger: 1.1 } }, // Kael: luta e protege a base
+  pesos: { gael: { grind: 1.5, alma: 1.5, recurso: 0.9, fazenda: 0.8, proteger: 1.2 }, dario: { grind: 0.9, alma: 1, recurso: 1.5, fazenda: 1.3, proteger: 1 }, kael: { grind: 1.2, alma: 1.3, recurso: 1, fazenda: 0.9, proteger: 1.3 }, varek: { grind: 1.1, alma: 1.2, recurso: 1.1, fazenda: 1, proteger: 1.1 }, ulric: { grind: 1.4, alma: 1.4, recurso: 0.8, fazenda: 0.7, proteger: 1.3 } }, // Kael: luta e protege a base
   // o material que o nível do clã pede -> o recurso que o recruta farma (a fornalha do líder faz as barras: fundirBauNpc)
   // mundo vazio (sem corpo): o grind conta como caça de verdade, pela curva do jogo (André 2026-11-23: "esse grind tem que
   // ser realista... nos mobs nível 100 eles praticamente não vão ganhar mais XP"): abatesHora monstros por hora de caça
@@ -4001,6 +4001,12 @@ export const CLAS_NPC = [
   // André 2026-11-25 ("coloca mais um bot do lado dos geadas... só o líder nível 1, normal, para ele desenvolver"): o terceiro
   // clã da Geada, líder Varek, nível 1 e sem recruta; sobe e recruta como qualquer clã (jogador ou bot)
   { id: 'geada3', n: 'Corvos do Gelo', raca: 'geada', lider: 'varek', membros: ['varek'], falas: { f: 'kira', m: 'rufo' } },
+  // André 2026-11-30 ("coloca mais um clã geada... nível 4... 4 recrutas e o líder... todos na faixa de 60, 70"): o quarto
+  // clã da Geada, líder Ulric, já nasce pronto. inicio (só quando o clã ainda não tem save nenhum): clã no Nv nv com
+  // `recrutas` recrutas do tier, nível sorteado entre nivel[0] e nivel[1], peças reais na raridade r (2 = Épico, como o
+  // líder: no Nv 60 sem Épico ninguém sai do lugar). Depois sobe, paga a semana e contrata como qualquer clã.
+  { id: 'geada4', n: 'Presas do Inverno', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
+    inicio: { nv: 4, recrutas: 4, tier: 'veterano', nivel: [60, 70], r: 2 } },
 ];
 // Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael não saem do
 // jogo quando a IA acaba (iaForaAmiga) e só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
@@ -4019,6 +4025,7 @@ export function defRecrutaNpc(m, C) {
     raca: C.raca, rival: true, terreno: null, gosto: m.gosto, lar: RACAS[C.raca]?.casa, nivelInicial: m.nv0,
     puxaAssunto: false, naoInsiste: false, seguivel: false, convida: false, recomeco: null, recomecoJogo: null,
     recruta: true, clanpc: C.id, lider: 'npc:' + C.lider, cla: C.n, falas: C.falas[f ? 'f' : 'm'],
+    ...(m.r ? { justa: { raridade: m.r } } : {}), // recruta que já nasce veterano (CLAS_NPC inicio): peças reais nessa raridade
     guerra: { coragem: 0.5 + r(1) * 0.45, honra: 0.2 + r(5) * 0.7, paciencia: 0.2 + r(9) * 0.7 },
     ...lutaDoRecruta(m),
   });
@@ -4485,7 +4492,16 @@ export const VAREK = rivalGeada(DARIO, 'varek', 'Varek', 'o Corvo do Gelo, líde
   equip: { corpo: { k: 'peitoral', r: 1 }, pernas: { k: 'calca', r: 1 }, pes: { k: 'botas', r: 1 }, capa: { k: 'capa', r: 1 }, espada: { k: 'espada', r: 1 } },
   guerra: { coragem: 0.7, honra: 0.6, paciencia: 0.5 },
 });
-export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK];
+// Ulric, o Urso do Inverno, líder das Presas do Inverno (André 2026-11-30: quarto clã da Geada, já no Nv 60-70): veterano
+// grosso que odeia a Chama; fala como o Rufo (provocador) na guerra. Peças reais Épicas (justa), igual aos recrutas dele.
+export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, líder das Presas do Inverno', {
+  genero: 'm', visual: 'cabelo_m', nivelInicial: 68, falas: 'rufo', justa: { raridade: 2 },
+  persona: 'Ulric, o Urso do Inverno, líder das Presas do Inverno: veterano brutal e grosso, odeia a Chama e não esconde; fala pouco e quando fala é para humilhar; só respeita quem aguenta apanhar',
+  aparencia: { cabelo: 0xd8dce4, olhos: 0x4aa0e0, roupa: 0x2c3e5c, calca: 0x1e2230, altura: 1.08, penteado: 'fumiriya' },
+  equip: { corpo: { k: 'peitoral', r: 2 }, pernas: { k: 'calca', r: 2 }, pes: { k: 'botas', r: 2 }, capa: { k: 'capa', r: 2 }, espada: { k: 'espada', r: 2 } },
+  guerra: { coragem: 0.9, honra: 0.3, paciencia: 0.4 },
+});
+export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC];
 // O Dario é o líder da Chama (André 2026-11-18): defende os seus. Só o jeito na guerra (as falas estão em FALAS_GUERRA).
 DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // Lia Brasa (André 2026-11-21): a aventureira pronta (linha 'lia' em AV) virou bot completo da Chama, igual à Cecília e
