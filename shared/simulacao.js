@@ -4026,7 +4026,7 @@ export class Simulacao {
         if (foi < o.n) foi += guardarQueCabe(prova, { ...o, n: Math.min(P, o.n - foi) });
         if (foi <= 0) return aviso('Mochila cheia');
         p.mochila = prova; F[lugar] = foi < o.n ? { k: o.k, n: o.n - foi } : null;
-        if (foi < o.n) aviso(`Mochila cheia: ficaram ${o.n - foi} na ${fogao ? 'panela' : 'fornalha'}`);
+        if (foi < o.n) aviso(fogao ? `Mochila cheia: ficaram ${o.n - foi} na panela` : `Mochila cheia: ficaram ${o.n - foi} na fornalha`);
       }
       const saiu = F[lugar] ? o.n - F[lugar].n : o.n;
       if (lugar === 'ent' && !F.ent) F.prog = 0;
