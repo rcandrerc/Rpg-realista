@@ -3425,7 +3425,7 @@
   "folgaRua": 0.6,
   "folgaBorda": 1.5,
   "alcance": 6,
-  "pecasPorBloco": 0.4,
+  "pecasPorBloco": 0.6,
   "pecasMin": 12,
   "maxPecas": 120,
   "estacaoDist": 3,
@@ -4962,7 +4962,13 @@
    "vel": 0.5
   },
   "pegar": 2.5,
-  "falar": 4
+  "falar": 4,
+  "carrinho": {
+   "npc": 8,
+   "encosta": 2.6,
+   "anda": 1.8,
+   "espera": 25
+  }
  },
  "veiculos": {
   "carrinho": {
@@ -25910,6 +25916,19 @@
    },
    "cond": {
     "boss": "chifre_ferro"
+   }
+  },
+  "abismo": {
+   "nome": "Caçador do Abismo",
+   "r": 3,
+   "como": "Venceu a Garra do Abismo",
+   "txt": "+4% crítico, +4% dano",
+   "b": {
+    "critico": 0.04,
+    "dano": 0.04
+   },
+   "cond": {
+    "boss": "garra_abismo"
    }
   },
   "mata_tita": {

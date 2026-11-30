@@ -11,6 +11,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 // ---------- dados e arenas ----------
 const G = gradeDoMundo();
 for (const A of ARENAS_BOSS) {
+  if (A.vazia) continue; // chão plano antigo sem boss (o da Garra em Aurora, 2026-11-30)
   const B = BOSSES_MUNDO[A.id];
   ok(!!B, `${A.id}: tem boss`);
   for (const sk of B.skills) ok(['salto', 'area', 'cone', 'investida', 'pocas', 'uivo', 'sumir', 'pedra', 'voo'].includes(sk.k) && sk.aviso >= 0.8, `${A.id}: skill ${sk.nome} conhecida e avisa antes`);
