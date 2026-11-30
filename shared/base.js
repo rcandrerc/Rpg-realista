@@ -9,7 +9,7 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR } from './dados.js';
-import { guardar } from './progresso.js';
+import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -142,6 +142,8 @@ export function arvoresDaBase(x, z) {
 
 // André 2026-11-30: o líder abre e fecha vãos na paliçada (máximo de vãos além do portão da frente)
 export const CERCA_VAOS_MAX = 8;
+// André 2026-11-30 (fase 2): o líder troca a cerca por muro de pedra (um pedido, a paliçada inteira; os vãos ficam). Paga do cofre do clã + pedra da mochila.
+export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
 export function montarBase(B) {
   const P = B_(), nv = Math.max(1, Math.min(P.niveis.length - 1, B.nv | 0)), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -208,9 +210,10 @@ export function montarBase(B) {
     for (let u = -h + 1; u <= h - 1 + 0.01; u += 2) {
       for (const [lx, lz, ry] of [[u, -h, 0], [-h, u, Math.PI / 2], [h, u, Math.PI / 2], ...(Math.abs(u) > vao ? [[u, h, 0]] : [])]) {
         if (B.vaos?.includes(`${lx},${lz}`)) continue; // vão aberto pelo líder (cercaBase)
-        const y = baixo(lx, lz, 1), c = { m: 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y, ch: `${lx},${lz}` };
+        const y = baixo(lx, lz, 1), c = { m: B.muro ? 'muro' : 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y, ch: `${lx},${lz}` };
         pecas.push(c);
-        caixa(c.x, c.z, ry, 1.03, 0.12, y + 0.9); // a cerca do vilas.glb tem 2,06 m e 0,84 m de alto
+        if (B.muro) caixa(c.x, c.z, ry, 1.03, 0.25, y + MURO.alto); // muro de pedra: mais grosso e alto
+        else caixa(c.x, c.z, ry, 1.03, 0.12, y + 0.9); // a cerca do vilas.glb tem 2,06 m e 0,84 m de alto
       }
     }
     for (const s of [-1, 1]) enfeite('estandarte', s * (vao + 0.8), h + 0.6);
@@ -227,7 +230,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -482,7 +485,7 @@ export const Base = {
   baseInfo(j) {
     const B = this.baseDe(j); if (!B) return null;
     const N = nivelBase(B.nv), D = this.basesDesenho?.[B.k], sem = this.semanasBase(B);
-    return { x: B.x, z: B.z, nv: B.nv, tem: N.tem, taxa: N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0,
+    return { x: B.x, z: B.z, nv: B.nv, tem: N.tem, taxa: N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0, muro: B.muro ? 1 : 0,
       prox: Math.max(0, B.taxa + CLA.semana - Date.now()), centro: N.centro, raio: N.raio, mudar: (B.mudou | 0) && !(B.livres > 0) ? B_().mudar.ouro : 0, livres: B.livres | 0, mudarEm: (B.mudou | 0) && !(B.livres > 0) && B.mudouEm ? Math.max(0, B.mudouEm + B_().mudar.dias * 86400000 - Date.now()) : 0,
       lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? j.nome : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null };
   },
@@ -513,6 +516,24 @@ export const Base = {
     this.avisarProg(j);
     aviso('Baú do Clã recolhido: está na mochila. Ponha onde quiser na base (martelo, Móveis). Nada de dentro se perdeu');
   },
+  // o líder troca a cerca da paliçada por muro de pedra (Nv 3+): ouro do cofre do clã e pedra da mochila (MURO)
+  muroBase(j, aviso) {
+    const B = this.baseDe(j), c = j.prog.cla; if (!B || !c) return aviso('O clã ainda não tem base');
+    if (B.nv < 3) return aviso('A paliçada só existe a partir da base Nv 3');
+    if (B.muro) return aviso('A paliçada já é de muro de pedra');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
+    if ((c.cofre | 0) < MURO.ouro) return aviso(`O muro custa ${MURO.ouro} de ouro do cofre do clã (tem ${c.cofre | 0})`);
+    if (contar(j.prog.mochila, 'pedra') < MURO.pedra) return aviso(`O muro precisa de ${MURO.pedra} de pedra na mochila (tem ${contar(j.prog.mochila, 'pedra')})`);
+    c.cofre = (c.cofre | 0) - MURO.ouro;
+    tirar(j.prog.mochila, 'pedra', MURO.pedra);
+    B.muro = 1;
+    this.refazerBases();
+    if (this.terreno) this.refazerSolidosLotes();
+    this.salvarBases();
+    this.avisarBases();
+    this.avisarProg(j);
+    aviso(`Muro de pedra levantado em volta da base (${MURO.ouro} de ouro do cofre e ${MURO.pedra} de pedra)`);
+  },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
   cercaBase(j, acao, aviso) {
@@ -520,7 +541,7 @@ export const Base = {
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
     const aberta = B.vaos || [];
     const alvos = acao === 'fechar' ? aberta.map((k) => { const [lx, lz] = k.split(',').map(Number); return { k, x: B.x + lx, z: B.z + lz }; })
-      : (D.pecas || []).filter((q) => q.m === 'cerca' && q.ch).map((q) => ({ k: q.ch, x: q.x, z: q.z }));
+      : (D.pecas || []).filter((q) => (q.m === 'cerca' || q.m === 'muro') && q.ch).map((q) => ({ k: q.ch, x: q.x, z: q.z }));
     let melhor = null, dm = 3.5;
     for (const q of alvos) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < dm) { dm = d; melhor = q; } }
     if (!melhor) return aviso(acao === 'fechar' ? 'Chegue perto do vão que quer fechar' : 'Chegue perto do pedaço de cerca que quer abrir');

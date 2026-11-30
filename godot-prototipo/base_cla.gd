@@ -159,10 +159,40 @@ func _por_vilas() -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
+			elif str(p.m) == "muro":
+				pass # o muro de pedra é desenhado aqui (_muro_da_base), não vem do vilas.glb
 			else:
 				enfeites.append(p)
 		lista.append({"id": "base_%s_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z)], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites})
 	V.por_bases(lista)
+
+# o muro de pedra da paliçada (André 2026-11-30, fase 2): um MultiMesh só por base (um desenho para o muro todo), textura
+# de pedra empilhada do construcao.gd; cada pedaço tem 2,06 m, 2,6 m de alto e 0,5 m de grossura (igual à colisão do servidor)
+func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
+	if C == null:
+		return
+	var pedacos: Array = []
+	for p in B.get("pecas", []):
+		if str(p.m) == "muro":
+			pedacos.append(p)
+	if pedacos.is_empty():
+		return
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2.08, 2.6, 0.5)
+	bm.material = C._mat_tex("stacked_stone_wall", Color("e6ddd2"), 0.4)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bm
+	mm.instance_count = pedacos.size()
+	for i in pedacos.size():
+		var p: Dictionary = pedacos[i]
+		var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), float(p.y) + 1.3, float(p.z)))
+		mm.set_instance_transform(i, t)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Muro"
+	mi.multimesh = mm
+	mi.visibility_range_end = 120.0
+	raiz.add_child(mi)
 
 # o Baú do Clã na porta do salão, as estacas nos cantos dos lotes e os nomes (clã em cima do salão, dono em cada lote)
 func _por_enfeites() -> void:
@@ -202,6 +232,7 @@ func _por_enfeites() -> void:
 			me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
 			me.rotation.y = float(B.mesa.get("ry", 0.0))
 			raiz.add_child(me)
+		_muro_da_base(raiz, B, C)
 		var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 		var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
 		raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))

@@ -2180,6 +2180,10 @@ func _base_cla(C: Dictionary) -> void:
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				linha_cerca.add_child(b)
 			vs.add_child(linha_cerca)
+			if not int(B.get("muro", 0)) == 1:
+				var bmu := botao("Trocar a cerca por muro de pedra (4000 de ouro do cofre + 80 de pedra)", func(): m.rede("cla", {"acao": "muro"}), 13)
+				bmu.custom_minimum_size = Vector2(0, 40)
+				vs.add_child(bmu)
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
 		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))

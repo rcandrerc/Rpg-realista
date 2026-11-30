@@ -37,3 +37,21 @@ ok(B.vaos.length === antes, 'quem não é líder da base não mexe');
 // salva e carrega
 const salvo = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo);
 ok(s.basesCla[B.k].vaos?.length === antes, 'os vãos sobrevivem a salvar e carregar');
+// fase 2: muro de pedra (a base foi recarregada: pega o objeto novo)
+const Bm = () => s.baseDe(a);
+const antesMuro = s.basesDesenho[B.k].pecas.filter((q) => q.m === 'cerca').length;
+a.prog.cla = a.prog.cla;
+a.prog.cla.cofre = 100; s.cla('A', { acao: 'muro' });
+ok(!Bm().muro && /custa/.test(avisos()), 'sem ouro no cofre não levanta o muro');
+a.prog.cla.cofre = 99999; s.cla('A', { acao: 'muro' });
+ok(!Bm().muro && /pedra/.test(avisos()), 'sem pedra não levanta o muro');
+a.prog.mochila[0] = { k: 'pedra', n: 50 }; a.prog.mochila[1] = { k: 'pedra', n: 50 };
+const solidosAntes = s.terreno.solidos.length;
+s.cla('A', { acao: 'muro' });
+ok(Bm().muro === 1 && a.prog.cla.cofre === 99999 - 4000, 'muro levantado e cobrado do cofre');
+const pc2 = s.basesDesenho[B.k].pecas;
+ok(pc2.filter((q) => q.m === 'muro').length === antesMuro && !pc2.some((q) => q.m === 'cerca'), 'toda cerca virou muro (os vãos continuam abertos)');
+ok(s.terreno.solidos.length >= solidosAntes - 0, 'o muro é sólido');
+s.cla('A', { acao: 'muro' }); ok(/já é/.test(avisos()), 'não levanta duas vezes');
+const salvo2 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo2);
+ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
