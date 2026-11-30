@@ -114,6 +114,10 @@ function fecharNumeros() {
   R.resposta = { p50: pct(respostas, 0.5), p95: pct(respostas, 0.95), max: respostas.length ? Math.round(Math.max(...respostas)) : null, n: respostas.length };
   R.luta.matarMs = { p50: pct(matar, 0.5), p95: pct(matar, 0.95), n: matar.length };
   R.luta.xpMin = Math.round(R.luta.xp / Math.max(1, (Date.now() - R.inicio) / 60000));
+  // conferência nova (ronda 2026-11-30): o mago não bebeu poção de mana em 3 turnos e o relatório não dizia se ela tinha
+  // acabado na mochila. estoque = poções na mochila na hora do relatório (de vida e de mana), só para ler; nada muda na luta
+  const pocoesNaMochila = (k) => (prog?.mochila || []).reduce((s, o) => s + (o && o.k === k ? o.n || 1 : 0), 0);
+  R.luta.estoque = { vida: pocoesNaMochila('pocao'), mana: pocoesNaMochila('pocao_mana') };
   R.avisos = Object.fromEntries(Object.entries(R.avisos).sort((a, b) => b[1] - a[1]).slice(0, 12));
 }
 async function mandarRelatorio() {
