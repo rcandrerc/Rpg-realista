@@ -19,7 +19,7 @@ import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js';
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
-import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
+import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, distCasco, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem } from './dados.js';
 import { LOJA, precoLoja, PLANTIO, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
@@ -3678,7 +3678,16 @@ export const Amiga = {
   },
   // onde está o carrinho / o navio do dono agora (ou null)
   lugarCarrinhoDono(dono) { const c = dono.prog.carrinho; if (!c || c.quebrado) return null; const pos = dono.veiculo === 'carrinho' ? dono : c.chao; return pos ? { v: c, x: pos.x, z: pos.z } : null; },
-  lugarNavioDono(dono) { const n = dono.prog.navio; if (!n || n.quebrado) return null; const pos = dono.veiculo === 'navio' ? dono : n.chao; if (!pos) return null; n.porao ||= []; return { v: n, x: pos.x, z: pos.z }; },
+  lugarNavioDono(dono) { const n = dono.prog.navio; if (!n || n.quebrado) return null; const pos = dono.veiculo === 'navio' ? centroNavio(dono) : n.chao; if (!pos) return null; n.porao ||= []; return { v: n, x: pos.x, z: pos.z, ry: pos.ry || 0 }; },
+  // André 2026-11-30 ("do carrinho pro mercante fica dando umas travadas"): o recruta mirava o meio do navio (na água) e
+  // ficava batendo no casco. Agora mira o ponto do cais mais perto do navio (sem cais perto, o meio, vindo da margem)
+  alvoNavioAmiga(L) {
+    let c = null, cd = 25; for (const k of this.mapa.cais || []) { const d = Math.hypot(k.x - L.x, k.z - L.z); if (d < cd) { cd = d; c = k; } }
+    if (!c) return { x: L.x, z: L.z };
+    const ox = L.x - c.x, oz = L.z - c.z, s = Math.sin(c.ry), co = Math.cos(c.ry);
+    const u = Math.max(-c.d / 2 + 0.6, Math.min(c.d / 2 - 0.6, ox * s + oz * co)), v = Math.max(-c.w / 2 + 0.5, Math.min(c.w / 2 - 0.5, ox * co - oz * s));
+    return { x: c.x + s * u + co * v, z: c.z + co * u - s * v };
+  },
   // o pack pra pegar na origem "palete": primeiro os paletes do clã dele perto do dono, senão os soltos perto do dono;
   // pula os separados por outro bot
   packOrigemAmiga(j, dono) {
@@ -3708,6 +3717,14 @@ export const Amiga = {
     for (const o of this.mapa.npcs || []) if (o.funcao === 'pack') { const d = Math.hypot(o.x - dono.x, o.z - dono.z); if (d < md) { md = d; m = o; } }
     return m;
   },
+  // André 2026-11-30 ("do mercante pro mercador eu tenho que ficar saindo do barco"): o mercador perto do dono OU perto
+  // do recruta (o dono pode estar no leme, longe do cais)
+  mercadorDaOrdem(dono, j) {
+    let m = this.mercadorDoDono(dono), md = m ? Math.hypot(m.x - j.x, m.z - j.z) : Infinity;
+    if (m) return m;
+    for (const o of this.mapa.npcs || []) if (o.funcao === 'pack') { const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < PACK_TIME.mercadorRaio && d < md) { md = d; m = o; } }
+    return m;
+  },
   // um passo da ordem: sem pack, vai à origem e pega um; com pack, leva ao destino e põe. true = cuidou do passo
   passoOrdemPackAmiga(j, dt) {
     const ia = j.ia, O = ia.packOrdem, dono = this.jogadores.get(O.para), p = j.prog, T = PACK_TIME;
@@ -3722,7 +3739,12 @@ export const Amiga = {
       if (fica) { j.bordoT = this.tempo; j.entrada = { mx: 0, mz: 0, correr: false }; } // a física não derruba ele do convés
       else if (!this.desembarcarBot(j)) return fim('Encoste o mercante no cais ou na margem pra eu descer');
     }
-    const andar = (x, z, perto) => { // true = chegou
+    const andar = (x, z, perto, navio = null) => { // true = chegou
+      if (navio) { // o navio: chegou quando está a até VEICULOS.navio.casco m do costado (a mesma regra do herói)
+        if (distCasco(navio, j.x, j.z) <= VEICULOS.navio.casco) { this.pararAmiga(j); j.ry = Math.atan2(navio.x - j.x, navio.z - j.z); return true; }
+        const q = this.alvoNavioAmiga(navio); x = q.x; z = q.z; perto = 0.9;
+        if (Math.hypot(x - j.x, z - j.z) <= perto) { fim('Encoste o mercante no cais pra eu alcançar o porão'); return null; }
+      }
       const d = Math.hypot(x - j.x, z - j.z);
       if (d <= perto) { this.pararAmiga(j); j.ry = Math.atan2(x - j.x, z - j.z); return true; }
       if (this.tempo > O.trecho) { fim('Não consegui chegar'); return null; }
@@ -3746,7 +3768,7 @@ export const Amiga = {
         if (!L) return fim(O.de === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
         const lista = O.de === 'carrinho' ? L.v.packs : L.v.porao;
         if (!lista.length) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : (O.de === 'carrinho' ? 'O carrinho está vazio' : 'O porão está vazio'));
-        const r = andar(L.x, L.z, T.perto[O.de]); if (r !== true) return true;
+        const r = andar(L.x, L.z, T.perto[O.de], O.de === 'mercante' ? L : null); if (r !== true) return true;
         p.pack = lista.pop();
       }
       j.montado = null; ia.packDe = O.conta; feito();
@@ -3760,7 +3782,7 @@ export const Amiga = {
       if (!L) return fim(O.pra === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
       const lista = O.pra === 'carrinho' ? L.v.packs : L.v.porao, cap = O.pra === 'carrinho' ? capacidadeCarrinho(L.v) : VEICULOS.navio.porao;
       if (lista.length >= cap) return fim(`${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${lista.length}/${cap})`);
-      const r = andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
+      const r = andar(L.x, L.z, T.perto[O.pra], O.pra === 'mercante' ? L : null); if (r !== true) return true;
       lista.push(pk); solta(); return true;
     }
     if (O.pra === 'palete') {
@@ -3777,7 +3799,7 @@ export const Amiga = {
       this.packNoChao(pk, j.x - Math.sin(j.ry) * 0.7, j.z - Math.cos(j.ry) * 0.7); solta(); return true;
     }
     if (O.pra === 'mercador') { // ouro no cofre do clã (sem clã: pro dono); preço, mercado e pontos de Mercador contam pro dono
-      const n = this.mercadorDoDono(dono); if (!n) return fim('Sem mercador de pack perto de você');
+      const n = this.mercadorDaOrdem(dono, j); if (!n) return fim('Sem mercador de pack perto de você');
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim('Esse pack foi feito aqui: leve pra outro mercador');
       if (this.packDaMissao(dono, pk.k, n.id)) return fim('Esse pack é da sua missão');
       const r = andar(n.x, n.z, T.perto.mercador); if (r !== true) return true;
