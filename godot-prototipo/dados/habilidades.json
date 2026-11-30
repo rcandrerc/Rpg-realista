@@ -3425,7 +3425,7 @@
   "folgaRua": 0.6,
   "folgaBorda": 1.5,
   "alcance": 6,
-  "pecasPorBloco": 0.4,
+  "pecasPorBloco": 0.6,
   "pecasMin": 12,
   "maxPecas": 120,
   "estacaoDist": 3,
