@@ -63,7 +63,7 @@ func itens(bf) -> Array:
 		var fim := float(b[1])
 		var falta := -1.0
 		if fim > 0.0:
-			if k == "co" or k == "banq": # comida e Banquete do clã: fim em ms do relógio
+			if k == "co" or k == "banq" or k == "xp2": # comida, Banquete do clã e Poção de XP: fim em ms do relógio
 				falta = (fim - ms) / 1000.0
 			elif ts >= 0.0:
 				falta = fim - ts
@@ -84,7 +84,7 @@ func itens(bf) -> Array:
 	return r
 
 func _bom(k: String, v) -> bool:
-	if k in ["cla", "co", "escudo", "banq"]:
+	if k in ["cla", "co", "escudo", "banq", "xp2"]:
 		return true
 	if k == "mesa":
 		return float(v) > 0.0
@@ -198,6 +198,11 @@ func _icone(ci: CanvasItem, c: Vector2, r: float, it: Dictionary) -> void:
 				_tigela(ci, c, ri)
 		"mesa":
 			_tigela(ci, c, ri)
+		"xp2": # Poção de XP (Loja da Arena, André 2026-11-30): o frasco dourado
+			var tx: Texture2D = Menu.icone_tex(Progresso.icone_item({"k": "pocao_xp"}))
+			if tx:
+				var ld := r * 1.5
+				ci.draw_texture_rect(tx, Rect2(c - Vector2(ld, ld) * 0.5, Vector2(ld, ld)), false)
 		"banq": # Banquete do clã: a tigela com a chama do clã em cima
 			_tigela(ci, c + Vector2(0, ri * 0.2), ri * 0.85)
 			_chama(ci, c - Vector2(0, ri * 0.45), ri * 0.5, Color(1.0, 0.5, 0.12), Color(1.0, 0.88, 0.4))
@@ -356,6 +361,8 @@ func texto(it: Dictionary) -> Array:
 			if float(v) > 0.0:
 				return [Idioma.frase("Bem alimentado"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 			return [Idioma.frase("Com fome") if float(v) > -0.2 else Idioma.frase("Faminto"), Idioma.frase("-%s de dano e XP") % _pct(v)]
+		"xp2":
+			return [Idioma.frase("Poção de XP"), Idioma.frase("XP em dobro dos monstros")]
 		"banq":
 			return [Idioma.frase("Banquete do clã"), Idioma.frase("+%s de dano e XP") % _pct(v)]
 		"co":

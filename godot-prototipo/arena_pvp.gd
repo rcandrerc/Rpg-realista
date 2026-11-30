@@ -92,9 +92,22 @@ func montar_janela(t) -> void:
 	# placar e loja
 	t._texto("%d vitórias · %d derrotas · %d empates · %d abates" % [int(info.get("v", 0)), int(info.get("d", 0)), int(info.get("e", 0)), int(info.get("k", 0))], Menu.APAGADO, 15)
 	t._texto("Loja da Arena · %d %s" % [int(info.get("pts", 0)), str(info.get("moeda", "Insígnias da Arena"))], Menu.OURO_CLARO, 20)
+	# André 2026-11-30: cada oferta com o ícone do item (regra: ícone, não lista de texto); Tomos do dia trocam à meia-noite
+	# de Brasília; dia/hoje = limite por dia e quantas já comprou hoje (o servidor confere)
+	var tomos_dia := false
 	for o in info.get("loja", []):
+		if o.get("td", 0) and not tomos_dia:
+			tomos_dia = true
+			t._texto("Tomos do dia (trocam à meia-noite)", Menu.OURO_CLARO, 17)
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 10)
+		var ic := TextureRect.new()
+		ic.custom_minimum_size = Vector2(48, 48)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.texture = Menu.icone_tex(m.P.icone_item({"k": str(o.k)}) if o.has("k") else "topo_pvp")
+		linha.add_child(ic)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(Menu.rotulo(str(o.get("nome", "")), 16, Menu.TEXTO))
@@ -106,9 +119,13 @@ func montar_janela(t) -> void:
 		var tem: bool = o.get("tem", false) == true
 		var preco := int(o.get("preco", 0))
 		var id := str(o.get("id", ""))
-		var b: Button = t._botao("Já é seu" if tem else "%d" % preco, func(): m.rede("pvp", {"acao": "comprar", "id": id}), not tem and int(info.get("pts", 0)) >= preco)
+		var lim := int(o.get("dia", 0))
+		var esgotou: bool = lim > 0 and int(o.get("hoje", 0)) >= lim
+		if lim > 0:
+			col.add_child(Menu.rotulo(Idioma.frase("Hoje: %d de %d") % [int(o.get("hoje", 0)), lim], 13, Menu.APAGADO if esgotou else Menu.VERDE))
+		var b: Button = t._botao("Já é seu" if tem else "Amanhã" if esgotou else "%d" % preco, func(): m.rede("pvp", {"acao": "comprar", "id": id}), not tem and not esgotou and int(info.get("pts", 0)) >= preco)
 		b.custom_minimum_size = Vector2(110, 46)
-		b.disabled = tem
+		b.disabled = tem or esgotou
 		linha.add_child(b)
 		t.conteudo.add_child(linha)
 
