@@ -13,6 +13,7 @@ uniform sampler2D pedra_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D terra_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float so_terra = 0.0;
 uniform float meio_fio = 0.55; // a pedra vai até aqui (m da beirada); daqui para fora é a terra que some na grama
+uniform float faixa_terra = 0.8; // largura (m) da terra que some na grama nas trilhas (aqui 70% dela)
 uniform float torto = 0.35; // quanto a borda da terra entra e sai (m)
 uniform vec3 grama_pisada : source_color = vec3(0.36, 0.42, 0.2);
 varying vec3 mundo;
@@ -40,7 +41,7 @@ void fragment() {
 	// a terra de fora: quanto mais perto da grama, mais esverdeada (grama pisada) e mais transparente
 	float fora = so_terra > 0.5 ? beira : min(beira, meio_fio);
 	float d = fora + (n - 0.5) * 2.0 * torto;
-	float largura = so_terra > 0.5 ? 0.55 : meio_fio * 0.9;
+	float largura = so_terra > 0.5 ? faixa_terra * 0.7 : meio_fio * 0.9;
 	float a = smoothstep(0.0, largura, d);
 	// tufos: manchas de grama que entram na terra perto da borda
 	float tufo = smoothstep(0.55, 0.8, ruido(wl * 2.2 + 3.3) * 0.6 + ruido(wl * 7.0 + 1.1) * 0.4) * (1.0 - smoothstep(0.2, 0.9, d / largura));
