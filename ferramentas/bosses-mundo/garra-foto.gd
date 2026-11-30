@@ -20,7 +20,7 @@ func _initialize() -> void:
 	if m.get("dia") != null:
 		m.dia.ajustar(15.5)
 	m.P.prog["nivel"] = 62 # a Ilha do Meio abre no Nv 50 (névoa): herói no nível do boss
-	var A := Vector3(338.0, 0, 648.0)
+	var A := Vector3(360.0, 0, 656.0)
 	var p := Vector3(A.x - 21.0, 0, A.z + 1.0) # fora da arena (r 14): lá dentro ele derruba o herói na hora
 	m.mov.por_em(Vector3(p.x, m.chao_em(p.x, p.z), p.z), true)
 	m.heroi.position = m.mov.posicao()
