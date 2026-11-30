@@ -2193,6 +2193,9 @@ func _base_cla(C: Dictionary) -> void:
 				b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				linha_torre.add_child(b2)
 			vs.add_child(linha_torre)
+			var bsal := botao("Mudar o salão de lugar", func(): m.rede("cla", {"acao": "salaomove"}), 14)
+			bsal.custom_minimum_size = Vector2(0, 40)
+			vs.add_child(bsal)
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
 		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))

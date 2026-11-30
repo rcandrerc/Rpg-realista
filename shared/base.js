@@ -144,6 +144,14 @@ export function arvoresDaBase(x, z) {
 export const CERCA_VAOS_MAX = 8;
 // André 2026-11-30 (fase 2): o líder troca a cerca por muro de pedra (um pedido, a paliçada inteira; os vãos ficam). Paga do cofre do clã + pedra da mochila.
 export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
+// André 2026-11-30 (fase 5): o líder muda o salão de lugar dentro do centro, em saltos de 2 m para o lado (0 = o lugar de antes).
+// Não pode bater na forja (canto de trás à esquerda, Nv 4+) nem nas torres do castelo (Nv 6).
+export function lugaresSalao(nv) {
+  const N = nivelBase(nv), h = N.centro / 2, salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6', S = MODELOS_VILA[salao];
+  const s = Math.floor((h - 1 - S.w / 2 - (nv >= 6 ? 7 : 0)) / 2) * 2, out = [0];
+  if (s >= 2) { out.push(s); if (nv < 4) out.push(-s); }
+  return out;
+}
 export function montarBase(B) {
   const P = B_(), nv = Math.max(1, Math.min(P.niveis.length - 1, B.nv | 0)), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -170,17 +178,17 @@ export function montarBase(B) {
   };
   // o salão: Nv 1-2 casa de pedra, Nv 3-4 sobrado, Nv 5 salão grande (pousada de Aurora), Nv 6 castelo (paço de Aurora)
   const salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6';
-  const S = MODELOS_VILA[salao], sz = -h + 1 + S.d / 2;
-  casa(salao, 0, sz);
+  const S = MODELOS_VILA[salao], sz = -h + 1 + S.d / 2, sx = lugaresSalao(nv).includes(B.salaoX | 0) ? (B.salaoX | 0) : 0; // sx: o salão mudou de lugar (salaoBase)
+  casa(salao, sx, sz);
   // o Baú do Clã na frente da porta (o app desenha o baú do clã de construcao.gd), estandartes dos lados
   // o Baú do Clã nasce na porta do salão; o líder pode recolher e pôr onde quiser (B.bauSolto: vira a peça bau_cla do
   // lote 1, André 2026-11-23: "seja possível editar o local do baú do clã"). frente = o lugar de antes (casinha, rota)
-  const bz = sz + S.d / 2 + 1.4, frente = { x: r2(x0), z: r2(z0 + bz), y: r2(chao(x0, z0 + bz)) }, bau = B.bauSolto ? null : frente;
+  const bz = sz + S.d / 2 + 1.4, frente = { x: r2(x0 + sx), z: r2(z0 + bz), y: r2(chao(x0 + sx, z0 + bz)) }, bau = B.bauSolto ? null : frente;
   if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
-  for (const s of [-1, 1]) enfeite('estandarte', s * (S.w / 2 + 0.8), sz + S.d / 2 + 0.4);
+  for (const s of [-1, 1]) enfeite('estandarte', sx + s * (S.w / 2 + 0.8), sz + S.d / 2 + 0.4);
   // a fogueira do meio saiu (André 2026-11-23: "tira essa fogueira... impede eu de construir em volta")
-  enfeite('barris', S.w / 2 + 1.6, sz - S.d / 4);
-  enfeite('caixotes', -(S.w / 2 + 1.7), sz - S.d / 4);
+  enfeite('barris', sx + S.w / 2 + 1.6, sz - S.d / 4);
+  enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4);
   const semTorre = (lx, lz) => B.fora?.includes(`t${lx},${lz}`); // torre que o líder tirou (torreBase)
   if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3); // torre de vigia no canto da frente (atrás não cabe com o salão)
   // a Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"): no lugar
@@ -231,7 +239,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -555,6 +563,20 @@ export const Base = {
     this.salvarBases();
     this.avisarBases();
     aviso(acao === 'por' ? 'Torre de volta no lugar' : 'Torre tirada: o chão ficou livre');
+  },
+  // o líder muda o salão para o próximo lugar da lista (lugaresSalao); o Baú do Clã da porta, os estandartes e os barris vão junto
+  salaoBase(j, aviso) {
+    const B = this.baseDe(j); if (!B) return aviso('O clã ainda não tem base');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer no salão');
+    if (this.jantares?.has(B.k)) return aviso('Termine o jantar antes de mudar o salão de lugar');
+    const L = lugaresSalao(B.nv); if (L.length < 2) return aviso('Esse salão não tem para onde ir: suba o nível da base');
+    const i = L.indexOf(B.salaoX | 0), prox = L[(i + 1) % L.length];
+    if (prox) B.salaoX = prox; else delete B.salaoX;
+    this.refazerBases();
+    if (this.terreno) this.refazerSolidosLotes();
+    this.salvarBases();
+    this.avisarBases();
+    aviso(prox ? `Salão mudou de lugar (${prox > 0 ? prox + ' m para a direita' : -prox + ' m para a esquerda'})` : 'Salão voltou ao lugar de antes');
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
