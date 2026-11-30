@@ -99,6 +99,21 @@ func montar_janela(t) -> void:
 	# André 2026-11-30: cada oferta com o ícone do item (regra: ícone, não lista de texto); Tomos do dia trocam à meia-noite
 	# de Brasília; dia/hoje = limite por dia e quantas já comprou hoje (o servidor confere)
 	var tomos_dia := false
+	# André 2026-11-30 ("a janela ficou pequenininha lá embaixo... mantenha o padrão antigo, grande"): com a loja maior a
+	# caixa passava da tela e o menu do topo encolhia tudo. Agora a loja rola dentro da janela (arrastando o dedo,
+	# rolagem_toque.gd) e o menu do topo só baixa a altura dela (menu_topo.gd _caber, nó "RolagemCaber"): letra no tamanho de sempre
+	var rolar := ScrollContainer.new()
+	rolar.name = "RolagemCaber"
+	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolar.custom_minimum_size = Vector2(470, 62.0 * info.get("loja", []).size() + 40.0)
+	Menu.barra_larga(rolar)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 10)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolar.add_child(lista)
+	t.conteudo.add_child(rolar)
+	var fora = t.conteudo
+	t.conteudo = lista
 	for o in info.get("loja", []):
 		if o.get("td", 0) and not tomos_dia:
 			tomos_dia = true
@@ -132,6 +147,7 @@ func montar_janela(t) -> void:
 		b.disabled = tem or esgotou
 		linha.add_child(b)
 		t.conteudo.add_child(linha)
+	t.conteudo = fora
 
 # ---------- eventos do servidor ----------
 # "Arena 4x4": o tamanho do time vem do servidor (PVP.time em shared/dados.js; André 2026-11-22: 4x4 agora, 5x5 depois)

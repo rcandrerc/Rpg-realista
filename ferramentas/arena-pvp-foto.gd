@@ -77,7 +77,16 @@ func _initialize() -> void:
 		{"id": "mana5", "nome": "5x Poção de mana", "txt": "Recupera 40% da mana.", "preco": 15},
 		{"id": "tit_lamina", "nome": "Título: Lâmina da Arena", "txt": "+3% dano", "preco": 150},
 		{"id": "tit_muralha", "nome": "Título: Muralha da Arena", "txt": "+3% defesa", "preco": 150, "tem": true},
-		{"id": "tit_lenda", "nome": "Título: Lenda da Arena", "txt": "+3% dano, +3% crítico", "preco": 600}]}
+		{"id": "tit_lenda", "nome": "Título: Lenda da Arena", "txt": "+3% dano, +3% crítico", "preco": 600},
+		{"id": "xp", "k": "pocao_xp", "nome": "Poção de XP", "txt": "XP em dobro por 1 h.", "preco": 300, "dia": 1, "hoje": 0},
+		{"id": "vigor", "k": "pocao_vigor", "nome": "Poção de vigor", "txt": "Metade do vigor.", "preco": 120, "dia": 2, "hoje": 1},
+		{"id": "moral", "k": "pocao_moral", "nome": "Poção de moral", "txt": "+30 de moral num recruta.", "preco": 100, "dia": 2, "hoje": 0},
+		{"id": "runa", "k": "runa_rara", "nome": "Runa Rara", "txt": "10 Raros viram 1 Épico.", "preco": 100},
+		{"id": "selo", "k": "selo_raro", "nome": "Selo Raro", "txt": "10 Raros viram 1 Épico.", "preco": 100},
+		{"id": "tecido", "k": "tecido", "nome": "10x Tecido dos Imps", "txt": "", "preco": 30},
+		{"id": "prot", "k": "protecao_reforco", "nome": "Pergaminho de proteção", "txt": "Se o reforço falhar, a peça não volta.", "preco": 150},
+		{"id": "t1", "k": "tomo", "td": 1, "nome": "Tomo: Meteoro VII", "txt": "Tomo do dia.", "preco": 245, "dia": 1, "hoje": 0},
+		{"id": "t2", "k": "tomo", "td": 1, "nome": "Tomo: Gelo IX", "txt": "Tomo do dia.", "preco": 315, "dia": 1, "hoje": 0}]}
 	var fase_antes = ar.fase
 	ar.fase = ""
 	m.menu_topo.abrir("pvp")

@@ -747,6 +747,15 @@ func _caber() -> void:
 	if not janela.visible:
 		return
 	var alto := raiz.get_viewport_rect().size.y - 16.0
+	# janela com uma lista que rola (Arena: a loja, nó "RolagemCaber"): baixa a altura da lista em vez de encolher a letra
+	var sc = caixa.find_child("RolagemCaber", true, false)
+	if sc is ScrollContainer and caixa.size.y > alto:
+		sc.custom_minimum_size.y = maxf(150.0, sc.custom_minimum_size.y - (caixa.size.y - alto))
+		caixa.reset_size()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if not janela.visible:
+			return
 	var k := minf(1.0, alto / maxf(1.0, caixa.size.y))
 	caixa.pivot_offset = caixa.size * 0.5
 	caixa.scale = Vector2(k, k)
