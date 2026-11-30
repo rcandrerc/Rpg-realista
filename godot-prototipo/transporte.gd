@@ -747,21 +747,53 @@ func _nav_ponto(z: float, t: float, fora := 0.0) -> Vector3: # t: -1 (borda esq)
 		p += Vector3(signf(s), -cos(f) * 0.6, 0).normalized() * fora
 	return p
 
+# a prancha de embarque (escondida; aparece com o navio atracado daquele lado): do convés, no vão da escada, até o cais
+# (NAV_PRANCHA: x de dentro, x da ponta no cais e o y do tablado no "corpo": shared/dados.js ATRACA, cais y1 0,6)
+const NAV_PRANCHA := Vector3(1.35, 2.95, 0.6 - (-0.05 - NAV_AGUA))
+func _prancha_navio(lado: float) -> Node3D:
+	var g := Node3D.new()
+	g.name = "prancha_%d" % int(lado)
+	g.visible = false
+	var zm: float = (NAV_VAO.x + NAV_VAO.y) * 0.5
+	var a := Vector3(lado * NAV_PRANCHA.x, NAV_CONVES + 0.05, zm)
+	var b := Vector3(lado * NAV_PRANCHA.y, NAV_PRANCHA.z + 0.05, zm)
+	var tab := _caixa(g, Vector3(0.7, 0.06, a.distance_to(b)), (a + b) * 0.5, _mt_madeira)
+	tab.basis = Basis.looking_at(b - a, Vector3.UP)
+	for k in 5: # as ripas de pisar
+		var p := a.lerp(b, 0.12 + 0.19 * float(k)) + Vector3(0, 0.04, 0)
+		var r := _caixa(g, Vector3(0.66, 0.03, 0.05), p, _mt_madeira_esc)
+		r.basis = tab.basis
+	for dz in [-0.33, 0.33]: # as duas cordas de segurar, dos batentes até dois paus no cais
+		var pc := Vector3(b.x, NAV_PRANCHA.z, zm + dz)
+		_caixa(g, Vector3(0.07, 0.9, 0.07), pc + Vector3(0, 0.45, 0), _mt_madeira_esc)
+		_pau(g, Vector3(lado * absf(_nav_ponto(zm + dz, lado).x), float(_nav_secao(zm + dz)[1]) + 0.48, zm + dz), pc + Vector3(0, 0.85, 0), 0.018, 0.018, _mt_corda, 4)
+	return g
+
 # meia largura do convés (por dentro do casco) na altura y
 func _nav_largura(z: float, y: float) -> float:
 	var sc: Array = _nav_secao(z)
 	var k: float = clampf((y - float(sc[2])) / maxf(0.001, float(sc[1]) - float(sc[2])), 0.0, 1.0)
 	return float(sc[0]) * pow(sin(acos(1.0 - k)), 0.7)
 
-func _nav_malha(t0: float, t1: float, fora: float, nt: int, nz: int, mt: Material) -> MeshInstance3D:
+# vao: a amurada abre no vão das escadas dos lados (André 2026-11-30: "abrir a cerquinha onde tem a escada"): nas fatias
+# de NAV_VAO o costado para na altura do convés (t = NAV_VAO_T)
+const NAV_VAO := Vector2(-2.4, -1.6) # z do vão (shared/dados.js VEICULOS.navio.solido.escada ± 0,4)
+const NAV_VAO_T := 0.9 # o t do costado na altura do convés, no vão
+func _nav_malha(t0: float, t1: float, fora: float, nt: int, nz: int, mt: Material, vao := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for iz in nz:
 		var za: float = -NAV_L + 2.0 * NAV_L * float(iz) / float(nz)
 		var zb: float = -NAV_L + 2.0 * NAV_L * float(iz + 1) / float(nz)
+		var corta: bool = vao and za >= NAV_VAO.x - 0.01 and zb <= NAV_VAO.y + 0.01
 		for it in nt:
 			var ta: float = lerpf(t0, t1, float(it) / float(nt))
 			var tb: float = lerpf(t0, t1, float(it + 1) / float(nt))
+			if corta:
+				if minf(absf(ta), absf(tb)) >= NAV_VAO_T:
+					continue
+				ta = signf(ta) * minf(absf(ta), NAV_VAO_T)
+				tb = signf(tb) * minf(absf(tb), NAV_VAO_T)
 			var a := _nav_ponto(za, ta, fora)
 			var b := _nav_ponto(za, tb, fora)
 			var c := _nav_ponto(zb, tb, fora)
@@ -907,11 +939,11 @@ func modelo_navio() -> Node3D:
 	corpo.add_child(_nav_malha(-0.74, 0.74, 0.0, 12, 32, casco_mt))
 	for lado in [-1.0, 1.0]:
 		corpo.add_child(_nav_malha(lado * 0.74, lado * 0.8, 0.0, 1, 32, obras_mt))
-		corpo.add_child(_nav_malha(lado * 0.8, lado * 0.93, 0.0, 2, 32, _mt_azul))
-		corpo.add_child(_nav_malha(lado * 0.93, lado * 1.0, 0.0, 1, 32, obras_mt))
+		corpo.add_child(_nav_malha(lado * 0.8, lado * 0.93, 0.0, 2, 32, _mt_azul, true))
+		corpo.add_child(_nav_malha(lado * 0.93, lado * 1.0, 0.0, 1, 32, obras_mt, true))
 		corpo.add_child(_nav_malha(lado * 0.775, lado * 0.805, 0.03, 1, 32, esc_dup)) # cinta de baixo
-		corpo.add_child(_nav_malha(lado * 0.925, lado * 0.95, 0.03, 1, 32, esc_dup)) # cinta de cima
-		corpo.add_child(_nav_malha(lado * 0.86, lado * 1.0, -0.035, 2, 32, _mt_tabua)) # forro da amurada, por dentro
+		corpo.add_child(_nav_malha(lado * 0.925, lado * 0.95, 0.03, 1, 32, esc_dup, true)) # cinta de cima
+		corpo.add_child(_nav_malha(lado * 0.86, lado * 1.0, -0.035, 2, 32, _mt_tabua, true)) # forro da amurada, por dentro
 	# espelho de popa: fecha o casco atrás, com a faixa dourada e duas janelinhas acesas
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -961,6 +993,10 @@ func modelo_navio() -> Node3D:
 		for i in nb:
 			var za: float = -NAV_L + 0.15 + (2.0 * NAV_L - 0.75) * float(i) / float(nb)
 			var zb: float = -NAV_L + 0.15 + (2.0 * NAV_L - 0.75) * float(i + 1) / float(nb)
+			if zb > NAV_VAO.x and za < NAV_VAO.y: # o vão da escada: aberto (os batentes vêm depois)
+				if za < NAV_VAO.x - 0.05:
+					_caixa(corpo, Vector3(0.07, 0.5, 0.07), _nav_ponto(za, lado) + Vector3(-lado * 0.04, 0.24, 0), _mt_madeira_esc)
+				continue
 			var a := _nav_ponto(za, lado) + Vector3(-lado * 0.04, 0.48, 0)
 			var b := _nav_ponto(zb, lado) + Vector3(-lado * 0.04, 0.48, 0)
 			var seg := _caixa(corpo, Vector3(0.1, 0.06, a.distance_to(b) + 0.03), (a + b) * 0.5, _mt_madeira_esc)
@@ -971,6 +1007,25 @@ func modelo_navio() -> Node3D:
 			var tb2 := _nav_ponto(zb, lado) + Vector3(-lado * 0.05, 0.02, 0)
 			var cap := _caixa(corpo, Vector3(0.14, 0.04, tb.distance_to(tb2) + 0.03), (tb + tb2) * 0.5, _mt_madeira)
 			cap.basis = Basis.looking_at(tb2 - tb, Vector3.UP)
+		# o vão das escadas (André 2026-11-30): o corrimão e a borda acabam em dois batentes grossos com pomo dourado; a
+		# soleira cobre o corte do costado; o corrimão chega até os batentes
+		for zv in [NAV_VAO.x, NAV_VAO.y]:
+			var pv := _nav_ponto(zv, lado) + Vector3(-lado * 0.06, 0, 0)
+			_caixa(corpo, Vector3(0.13, pv.y + 0.55 - D, 0.13), Vector3(pv.x, (D + pv.y + 0.55) * 0.5, zv), _mt_madeira_esc)
+			_cil(corpo, 0.07, 0.06, Vector3(pv.x, pv.y + 0.58, zv), _mt_ouro, Vector3.ZERO, 10)
+			var zf: float = zv + (-0.35 if zv < -2.0 else 0.35) # o corrimão do batente até o balaústre de fora do vão
+			var pa := Vector3(pv.x, pv.y + 0.48, zv)
+			var pb := _nav_ponto(zf, lado) + Vector3(-lado * 0.04, 0.48, 0)
+			var cr := _caixa(corpo, Vector3(0.1, 0.06, pa.distance_to(pb) + 0.03), (pa + pb) * 0.5, _mt_madeira_esc)
+			cr.basis = Basis.looking_at(pb - pa, Vector3.UP)
+			var ka := _nav_ponto(zv, lado) + Vector3(-lado * 0.05, 0.02, 0)
+			var kb := _nav_ponto(zf, lado) + Vector3(-lado * 0.05, 0.02, 0)
+			var kc := _caixa(corpo, Vector3(0.14, 0.04, ka.distance_to(kb) + 0.03), (ka + kb) * 0.5, _mt_madeira)
+			kc.basis = Basis.looking_at(kb - ka, Vector3.UP)
+		var zm: float = (NAV_VAO.x + NAV_VAO.y) * 0.5
+		var wd: float = _nav_largura(zm, D)
+		var wf: float = absf(_nav_ponto(zm, NAV_VAO_T).x) + 0.06
+		_caixa(corpo, Vector3(wf - wd + 0.12, 0.06, NAV_VAO.y - NAV_VAO.x + 0.04), Vector3(lado * (wd + wf) * 0.5, D + 0.02, zm), _mt_madeira) # soleira
 	# proa: roda de proa, gurupé com a bujarrona, volutas e o medalhão dourados, beque e a âncora
 	var proa := _nav_ponto(NAV_L, 1.0)
 	var bico := Vector3(0, proa.y + 0.1, NAV_L + 0.1)
@@ -1117,8 +1172,9 @@ func modelo_navio() -> Node3D:
 	# escada de corda de cada lado, para subir da água (ao lado do mastro grande)
 	for lado in [-1.0, 1.0]:
 		var zc := NAV_MASTRO_R - 1.0
-		var topo := _nav_ponto(zc, lado) + Vector3(lado * 0.08, 0.0, 0)
-		for k in 6:
+		# o costado abre no vão (André 2026-11-30): a escada sai da soleira, na altura do convés
+		var topo := Vector3(_nav_ponto(zc, lado * NAV_VAO_T).x + lado * 0.1, D + 0.04, zc)
+		for k in 5:
 			var y: float = topo.y - 0.12 - float(k) * 0.24
 			_caixa(corpo, Vector3(0.05, 0.04, 0.5), Vector3(topo.x + lado * 0.02 * k, y, zc), _mt_madeira)
 		for dz in [-0.24, 0.24]:
@@ -1149,6 +1205,9 @@ func modelo_navio() -> Node3D:
 		for lz in [bz0, bz1]:
 			_cil(corpo, 0.07, 0.03, D2 + Vector3(lado * bx, 0.03, lz), _mt_ferro, Vector3.ZERO, 10)
 	_juntar(corpo)
+	# a prancha do cais (André 2026-11-30): atracado, uma prancha do vão da escada (do lado do cais) até o tablado
+	for lado in [-1.0, 1.0]:
+		corpo.add_child(_prancha_navio(lado))
 	var pk := Node3D.new()
 	pk.name = "packs"
 	pk.position = D2 + Vector3(0, 0.075, zc_p)
@@ -1414,6 +1473,16 @@ func dist_casco(q, x: float, z: float) -> float:
 	w += 0.28
 	var ez: float = (z0 - 0.25 - lz) if lz < z0 - 0.25 else ((lz - z1 - 0.6) if lz > z1 + 0.6 else 0.0)
 	return Vector2(maxf(0.0, absf(lx) - w), ez).length()
+
+# o herói está de pé no convés (ou na prancha) do navio dele? (André 2026-11-30: o porão só a bordo)
+func a_bordo_meu() -> bool:
+	var eu := str(m.online.meu_id) if m.online and "meu_id" in m.online else ""
+	var v: Dictionary = veic.get("n:" + eu, {})
+	if v.is_empty() or v.get("no") == null:
+		return false
+	var deck: float = float(m.terreno.agua.nivel) + float(V.navio.solido.conves)
+	var no: Node3D = v.no
+	return m.mov.y > deck - 0.3 and dist_casco({"x": no.position.x, "z": no.position.z, "ry": no.rotation.y}, m.mov.x, m.mov.z) <= 1.2
 
 # o herói está em cima ou do lado de algum navio da tela (a até folga m do costado)? Usado pelo andar.gd: no navio só a
 # escada de corda sobe (André 2026-11-28: "tá insuportável ficar escalando vela, leme sem querer")
@@ -1812,7 +1881,11 @@ func abrir_navio() -> void:
 			if i == pp.size():
 				vz.set_meta("guia", "veiculo:por_porao")
 			grade.add_child(vz)
-	vb.add_child(_rotulo("Toque num pack pra pegar nas costas; num lugar vazio pra pôr o das costas.", 12, Color("#a89a80")))
+	# André 2026-11-30: o porão só a bordo (pela prancha do cais ou pela escada)
+	if no_leme or a_bordo_meu():
+		vb.add_child(_rotulo("Toque num pack pra pegar nas costas; num lugar vazio pra pôr o das costas.", 12, Color("#a89a80")))
+	else:
+		vb.add_child(_rotulo("Pra mexer no porão, suba no navio: pela prancha (atracado no cais) ou pela escada.", 13, Color("#ffd27a")))
 	# embaixo: ações com ícone
 	var acoes := HBoxContainer.new()
 	acoes.add_theme_constant_override("separation", 10)
@@ -1822,13 +1895,8 @@ func abrir_navio() -> void:
 		acoes.add_child(_acao("Pilotar", "it_navio", func(): m.rede("veiculo", {"acao": "subir", "k": "navio"}); _fechar_janela()))
 	if avariado or vida_n < vmax:
 		acoes.add_child(_acao("Consertar", "cs_desmontar", func(): m.rede("veiculo", {"acao": "consertar_navio"})))
-	if c is Dictionary:
-		var b1 := _acao("Carregar", "it_carrinho", func(): m.rede("pack", {"acao": "carrinho_porao"}))
-		b1.tooltip_text = "Do carrinho pro porão"
-		acoes.add_child(b1)
-		var b2 := _acao("Descarregar", "it_carrinho", func(): m.rede("pack", {"acao": "porao_carrinho"}))
-		b2.tooltip_text = "Do porão pro carrinho"
-		acoes.add_child(b2)
+	# Carregar/Descarregar o carrinho inteiro de uma vez saiu (André 2026-11-30, remoção aprovada: "carregar e descarregar
+	# o mercante só por cima"): os packs vão nas costas pela prancha, ou com os recrutas (De Carrinho, Pra Mercante)
 	if no_leme:
 		acoes.add_child(_acao("Sair do leme", "it_navio", func(): m.rede("veiculo", {"acao": "largar_leme"}); _fechar_janela()))
 		acoes.add_child(_acao("Descer", "it_navio", func(): m.rede("veiculo", {"acao": "descer"}); _fechar_janela()))
@@ -1836,8 +1904,8 @@ func abrir_navio() -> void:
 		acoes.add_child(_acao("Guardar", "topo_mochila", func(): m.rede("veiculo", {"acao": "guardar", "k": "navio"}); _fechar_janela()))
 	if avariado or vida_n < vmax:
 		vb.add_child(_custo_icones("Consertar o casco" + (" avariado" if avariado else ""), V.navio.get("consertoQuebrado" if avariado else "consertoParcial", {"lenha": 10})))
-	if c is Dictionary:
-		vb.add_child(_rotulo("Carrinho: %d packs. Carregar e Descarregar levam tudo de uma vez (o carrinho precisa estar perto)." % cp.size(), 12, Color("#a89a80")))
+	if c is Dictionary and not cp.is_empty():
+		vb.add_child(_rotulo("Carrinho: %d packs. Leve pela prancha nas costas, ou mande os recrutas (De Carrinho, Pra Mercante)." % cp.size(), 12, Color("#a89a80")))
 	m.hud.bloqueado = true
 	await get_tree().process_frame
 	if is_instance_valid(pc):
@@ -2199,6 +2267,13 @@ func atualizar(carga) -> void:
 		elif tipo == "n":
 			_por_packs(v.no, e[6], 4, Vector2(0.62, 0.55), 0.0)
 			v.n_packs = (e[6] as Array).size()
+			var atr: int = int(e[9]) if (e as Array).size() > 9 else 0 # atracado no cais: o lado da prancha (André 2026-11-30)
+			if atr != int(v.get("atr", 0)) or not v.has("atr"):
+				v.atr = atr
+				for lado in [-1, 1]:
+					var pr: Node3D = v.no.get_node_or_null("corpo/prancha_%d" % lado)
+					if pr:
+						pr.visible = atr == lado
 	for k in veic.keys():
 		if not vv.has(k):
 			_guardar_veic(veic[k])
@@ -2397,7 +2472,7 @@ func _process_parte(dt: float) -> void:
 				_levar(partes_antes, v.partes, pisa)
 		elif v.tipo == "n": # navio sólido (André 2026-11-21): convés, amurada, mastros e a carga viram chão e parede
 			var partes_n: Array = v.get("partes", [])
-			v.partes = [_parte("navio", no, caixas_navio(int(v.get("n_packs", 0))))]
+			v.partes = [_parte("navio", no, caixas_navio(int(v.get("n_packs", 0)), int(v.get("atr", 0))))]
 			if not dirigindo_eu:
 				moveis_novos.append({"x": no.position.x, "z": no.position.z, "r2": 49.0, "partes": v.partes})
 			if pisa != null:
@@ -2550,10 +2625,11 @@ func _subir_escada(pt: Dictionary, nlx: float, nlz: float, deck: float) -> void:
 # popa fechadas, os mastros, a roda do leme, a escotilha e a carga empilhada (sobe com os packs). Fora da escada, quem
 # nada não sobe (o costado é alto); pela escada: o degrau na água e depois o convés (escalada curta do andar.gd).
 var _caixas_navio := {} # quantos packs -> caixas
-func caixas_navio(n_packs: int) -> Array:
+func caixas_navio(n_packs: int, atr := 0) -> Array:
 	var faixa: int = clampi(n_packs, 0, int(V.navio.porao))
-	if _caixas_navio.has(faixa):
-		return _caixas_navio[faixa]
+	var chave: int = faixa * 3 + clampi(atr, -1, 1) + 1
+	if _caixas_navio.has(chave):
+		return _caixas_navio[chave]
 	var S: Dictionary = V.navio.solido
 	var D: float = NAV_AGUA + float(S.conves)
 	var alto: float = D + float(S.alta)
@@ -2569,9 +2645,13 @@ func caixas_navio(n_packs: int) -> Array:
 		for lado in [-1.0, 1.0]:
 			var x0: float = w if lado > 0 else -wm - 0.28
 			var x1: float = wm + 0.28 if lado > 0 else -w
-			if esc > za and esc < zb: # o vão da escada: a amurada abre 0,7 m e fica o degrau na água
-				l.append([x0, x1, za, esc - 0.35, alto])
-				l.append([x0, x1, esc + 0.35, zb, alto])
+			# o vão da escada: a amurada abre 0,8 m e fica o degrau na água. André 2026-11-30: o vão cai bem na divisa de
+			# dois pedaços (escada = -2,0 = um z da boca) e antes nenhum dos dois abria (a parede ficava inteira)
+			if esc + 0.4 > za and esc - 0.4 < zb:
+				if za < esc - 0.4:
+					l.append([x0, x1, za, esc - 0.4, alto])
+				if zb > esc + 0.4:
+					l.append([x0, x1, esc + 0.4, zb, alto])
 				var xd0: float = wm + 0.05 if lado > 0 else -wm - 0.6
 				var xd1: float = wm + 0.6 if lado > 0 else -wm - 0.05
 				l.append([xd0, xd1, esc - 0.35, esc + 0.35, NAV_AGUA + 0.2])
@@ -2596,7 +2676,14 @@ func caixas_navio(n_packs: int) -> Array:
 	for i in faixa:
 		var q: Vector3 = lug[i]
 		l.append([q.x - 0.29, q.x + 0.29, zc + q.z - 0.22, zc + q.z + 0.22, D + 0.075 + 0.62])
-	_caixas_navio[faixa] = l
+	if atr != 0: # atracado: a prancha do vão até o cais (o pé fica um tiquinho mais baixo, em cima do tablado)
+		var s := float(signi(atr))
+		var xi: float = NAV_PRANCHA.x - 0.15
+		var xm: float = 2.35
+		var xf: float = NAV_PRANCHA.y
+		l.append([minf(s * xi, s * xm), maxf(s * xi, s * xm), esc - 0.36, esc + 0.36, D])
+		l.append([minf(s * xm, s * xf), maxf(s * xm, s * xf), esc - 0.36, esc + 0.36, D - 0.12])
+	_caixas_navio[chave] = l
 	return l
 
 func _parte(qual: String, n: Node3D, cx: Array) -> Dictionary:
@@ -2813,7 +2900,7 @@ func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void
 # casco deita para fora na curva. No navio tudo bem menor (é pesado).
 func _boiar(v: Dictionary, corpo: Node3D, dt: float) -> void:
 	var nav: bool = v.tipo == "n"
-	var k: float = 0.35 if nav else 1.0
+	var k: float = (0.08 if int(v.get("atr", 0)) != 0 else 0.35) if nav else 1.0 # atracado: amarrado, quase não balança
 	var t: float = m.tempo
 	var fx: float = float(v.x) * 0.37
 	var fz: float = float(v.z) * 0.29

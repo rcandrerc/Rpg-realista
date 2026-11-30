@@ -614,6 +614,7 @@ var _novos_foto := 0 # corpos novos montados nesta foto (outro)
 # quadro): no máximo PESADOS_POR_FOTO trocas de cor/rosto ou de roupa por foto; as outras ficam para a foto seguinte (0,05 s)
 const PESADOS_POR_FOTO := 1
 var _pesados_foto := 0
+var _quadro_foto := -1 # quadro em que os limites acima foram zerados
 var foto_ms := 0 # quando chegou a última foto (lentidao.gd mede o maior tempo sem foto)
 func aplicar_foto(f: Dictionary) -> void:
 	foto_ms = Time.get_ticks_msec()
@@ -628,8 +629,13 @@ func aplicar_foto(f: Dictionary) -> void:
 	if f.has("mapa"):
 		no_mapa = f.mapa
 	var tf := Time.get_ticks_usec()
-	_novos_foto = 0
-	_pesados_foto = 0
+	# conta por QUADRO, não por foto (registros do Poco 2026-11-30, v3828: depois de um tranco chegaram 8 fotos no mesmo
+	# quadro e cada uma vestiu um corpo: o:vestir 4x = 657 ms num quadro de 683 ms). Assim fica 1 corpo pesado por quadro
+	var qd := Engine.get_process_frames()
+	if qd != _quadro_foto:
+		_quadro_foto = qd
+		_novos_foto = 0
+		_pesados_foto = 0
 	for j0 in f.get("jogadores", []):
 		var j: Dictionary = _juntar(j0, agora) if aoi and str(j0.get("id", "")) != meu_id else j0
 		if j.get("criando", false):

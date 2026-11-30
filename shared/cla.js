@@ -285,6 +285,7 @@ export const Cla = {
     }
     if (!c) return aviso('Funde o seu clã primeiro');
     if (m.acao === 'elogiar') return this.elogiarRecruta(j, String(m.id || '')); // moral (MORAL)
+    if (m.acao === 'pocaoMoral') return this.pocaoMoralRecruta(j, String(m.id || '')); // Poção de moral (Loja da Arena)
     if (m.acao === 'entregar') return aviso(m.id === '*' ? this.entregarTodos(this.recrutasNoMundo(j)) : this.entregarRecruta(this.recrutasNoMundo(j).find((x) => x.AMIGA.id === String(m.id || '')))); // Entregar no Baú (um ou * = todos)
     if (m.acao === 'esvaziar') return aviso(m.id === '*' ? this.esvaziarTodos(this.recrutasNoMundo(j)) : this.esvaziarRecruta(this.recrutasNoMundo(j).find((x) => x.AMIGA.id === String(m.id || '')))); // Esvaziar bags (um ou * = todos)
     this.cobrarCla(j);
@@ -1741,6 +1742,20 @@ export const Cla = {
     if (falta > 0) return aviso(`${m.nome} já foi elogiado: de novo em ${Math.ceil(falta / 3600e3)} h`);
     m.el = agora; passarMoral(m, c.vis || agora, true, agora, MORAL.elogio); c.vis = agora; j.progSujo = true;
     aviso(`${m.nome}: "Valeu, chefe!" (+${MORAL.elogio} de moral)`);
+    this.avisarProg(j);
+  },
+  // Poção de moral (Loja da Arena, André 2026-11-30; limite de compra 2 por dia): + ITENS.pocao_moral.moral na moral do
+  // recruta, de qualquer lugar (ele pode estar caçando longe), até o teto da moral (como Elogiar e Jantar)
+  pocaoMoralRecruta(j, id) {
+    const c = j.prog?.cla, m = c?.m.find((o) => o.id === id), aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
+    if (!m) return aviso('Esse recruta não é do seu clã');
+    if (!MORAL.ligado) return aviso('A moral está desligada');
+    if (contar(j.prog.mochila, 'pocao_moral') < 1) return aviso('Você não tem Poção de moral (Loja da Arena)');
+    const agora = Date.now(), antes = moralAgora(m, c.vis || null, agora);
+    if (antes >= tetoMoral() - 0.5) return aviso(`${m.nome} já está com a moral no máximo`);
+    tirar(j.prog.mochila, 'pocao_moral', 1);
+    const depois = passarMoral(m, c.vis || null, false, agora, ITENS.pocao_moral.moral); j.progSujo = true;
+    aviso(`${m.nome} tomou a Poção de moral: ${Math.round(antes)} → ${Math.round(depois)}`);
     this.avisarProg(j);
   },
   // o que o menu do clã mostra da moral e da produção (jogo e painel): ml (0 a 100; mo já é a mochila no painel), re (% que rende, com a mesa),

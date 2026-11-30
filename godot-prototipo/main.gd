@@ -2284,6 +2284,8 @@ func usar_pocao(it: Dictionary) -> bool:
 		hud.aviso("Espere %d s para outra %s" % [int(ceil(rc)), str(P.dados.itens[it.k].nome).to_lower()])
 		hud.negar(it.k)
 		return false
+	if u.has("xp2") or u.has("vigorPct"): # Poção de XP e de vigor (Loja da Arena): o servidor confere e avisa; sem recarga
+		return true
 	if P.dados.itens[it.k].get("comida", false): # prato do fogão (2026-11-07): o servidor confere vida, mana e vigor
 		if u.has("vida") and h.vida < P.st.vidaMax:
 			var nc: float = min(P.st.vidaMax - h.vida, round(P.st.vidaMax * float(u.vida)))

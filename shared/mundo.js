@@ -434,7 +434,11 @@ export const ARENAS_BOSS = [
   { id: 'uivo_rei', x: -374, z: 108, r: 16 },
   { id: 'mandibula', x: -206, z: -294, r: 16 },
   { id: 'chifre_ferro', x: 508, z: -126, r: 16 },
-  { id: 'garra_abismo', x: 286, z: 976, r: 15 },
+  // a Garra do Abismo (Nv 62) ficava aqui, mas é o Leste de Aurora (abre no Nv 80): foi para a Ilha do Meio (André
+  // 2026-11-30, "entre o 48 e o 76 tem um gap muito grande"). O chão plano daqui fica como está (nada muda em Aurora).
+  { id: 'clareira_aurora', x: 286, z: 976, r: 15, vazia: true },
+  // Ilha do Meio (abre no Nv 50): ponta leste da ilha, longe da Vila da Maré e das minas (a rampa não pode entortar o chão delas); sem árvore, pedra nem veio
+  { id: 'garra_abismo', x: 360, z: 656, r: 14 },
   { id: 'colosso_gelido', x: -270, z: 1240, r: 17 },
   { id: 'dragao_cinzas', x: 680, z: 1228, r: 18 },
 ];

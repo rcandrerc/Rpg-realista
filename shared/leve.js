@@ -738,7 +738,7 @@ export const Leve = {
   bfLeve(l) {
     const t = this.tempo, ms = Date.now(), r = [];
     for (const [k, fim, v, x] of l || []) {
-      const falta = !(fim > 0) ? -1 : Math.round(((k === 'co' || k === 'banq') ? (fim - ms) / 1000 : fim - t) * 10) / 10;
+      const falta = !(fim > 0) ? -1 : Math.round(((k === 'co' || k === 'banq' || k === 'xp2') ? (fim - ms) / 1000 : fim - t) * 10) / 10;
       if (fim > 0 && falta <= 0) continue;
       if (k === 'co') { const B = ITENS[v]?.buff?.b || {}; r.push([k, falta, ITENS[v]?.nome || 'Comida', Object.entries(B).map(([b, n]) => `+${Math.round(n * 100)}% ${({ dano: 'dano', defesa: 'defesa', critico: 'crítico', regenMana: 'volta da mana' })[b] || b}`).join(', '), v]); continue; }
       r.push(x === undefined ? [k, falta, v] : [k, falta, v, x]);

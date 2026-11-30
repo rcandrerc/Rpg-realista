@@ -36,7 +36,11 @@ ok(!j.prog.pack && /Chegue perto do navio/.test(avisos().at(-1)), 'longe do casc
 Object.assign(j, { x: C.x + dx * 5 + dz * 0.8, z: C.z + dz * 5 - dx * 0.8, y: 0.6 }); // no cais, do lado do navio
 ok(distCasco(j.prog.navio.chao, j.x, j.z) <= N.casco, `no cais do lado do navio (${distCasco(j.prog.navio.chao, j.x, j.z).toFixed(1)} m do casco)`);
 s.pack('andre', { acao: 'tirar_porao', i: 0 });
-ok(j.prog.pack?.k === 'lenha', 'do lado do casco: tira do porão');
+// André 2026-11-30 ("carregar e descarregar o mercante só por cima"): do lado do casco não vale mais; só a bordo
+ok(!j.prog.pack && /Suba no navio/.test(avisos().at(-1)), 'do lado do casco, no cais: não tira (só a bordo, 30/11)');
+Object.assign(j, { x: nx, z: nz, y: 0.9 - 0.05 });
+s.pack('andre', { acao: 'tirar_porao', i: 0 });
+ok(j.prog.pack?.k === 'lenha', 'no convés: tira do porão');
 s.pack('andre', { acao: 'por_porao' }); ok(!j.prog.pack && j.prog.navio.porao.length === 2, 'e põe de volta');
 // 4. entrega: do convés não vale
 j.prog.pack = lenha();
@@ -52,6 +56,8 @@ Object.assign(d, { x: C.x, z: C.z }); dario.entrarTimeAmiga(d, j);
 for (let i = 0; i < 100; i++) s.passo(0.05);
 ok(!!d.bordo, 'Dario subiu no navio (passeia no convés)');
 j.prog.cla = { n: 'Brasa', c: Date.now(), cofre: 0, sem: Date.now() + 1e9, m: [], log: [], nv: 1 };
+// 30/11: o recruta só alcança o porão a bordo; com o navio atracado no lugar do cais ele sobe e desce pela prancha
+const A = s.atracas().find((a) => a.cais === C.id); j.prog.navio.chao = { x: A.x, z: A.z, ry: A.ry };
 s.tempo += 3; s.ordemPackTime('andre', { de: 'mercante', pra: 'mercador', para: d.id });
 let ondeEntregou = null, embaixo = 0, nev = ev.length;
 for (let i = 0; i < 20 * 120 && j.prog.navio.porao.length + (d.prog.pack ? 1 : 0) > 0; i++) {
