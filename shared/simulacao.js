@@ -573,7 +573,7 @@ export class Simulacao {
     if (j?.pvp) this.sairArena(j, 'saiu'); // Arena PvP: volta para o lugar de antes (a conta guarda esse)
     if (this.filaPvp) this.filaPvp = this.filaPvp.filter((f) => f.id !== id);
     if (j?.troca) this.fecharTroca(j.troca, `${j.nome} saiu do jogo: a troca foi desfeita`);
-    if (j?.time) this.sairDoTime(j, `${j.nome} saiu do jogo`);
+    if (j?.time && !this.ausentarDoTime(j)) this.sairDoTime(j, `${j.nome} saiu do jogo`); // caiu/deslogou: a vaga fica TIME.ausencia s
     this.jogadores.delete(id);
     if (j) for (const o of this.jogadores.values()) if (o.amigos?.has(j.conta)) this.enviarAmigos(o); // amigo ficou offline
   }
@@ -2812,6 +2812,104 @@ export class Simulacao {
     this.mudouTime(T);
     this.enviarAmigosDe([j]);
   }
+  // ---------- vaga guardada no time (André 2026-11-30, TIME.ausencia) ----------
+  // "Toda vez que desconecta ou deslogo o time é desfeito... até 5 minutos de retorno, os bichos estão lá me esperando".
+  // Quem sai do jogo (queda, deslogar, reinício) vira 'aus:<conta>' em T.membros: a vaga e a liderança ficam. Só
+  // jogador com conta e com mais alguém no time agora. true = guardou (o time não se desfaz)
+  vaiEsperarNoTime(j) { return !!(j && !j.bot && j.conta && j.time && j.time.membros.some((k) => k !== j.id && this.jogadores.has(k))); }
+  ausentarDoTime(j) {
+    const T = j.time; if (!this.vaiEsperarNoTime(j)) return false;
+    const aus = 'aus:' + j.conta, ate = Date.now() + TIME.ausencia * 1000;
+    T.membros = T.membros.map((k) => (k === j.id ? aus : k));
+    if (T.lider === j.id) T.lider = aus;
+    (T.aus ||= {})[aus] = { conta: j.conta, nome: j.nome, raca: this.racaDe?.(j), x: Math.round(j.x * 10) / 10, z: Math.round(j.z * 10) / 10, ate };
+    j.time = null;
+    const min = Math.round(TIME.ausencia / 60);
+    for (const k of T.membros) { const o = this.jogadores.get(k); if (o && !o.bot) this.evento({ t: 'aviso', para: k, texto: `${j.nome} saiu do jogo: o time espera ${min} min pela volta` }); }
+    this.mudouTime(T);
+    return true;
+  }
+  // entrou de novo: volta para a vaga guardada (no time que ficou no mundo ou, depois de um reinício, no que foi gravado:
+  // salvos = [{ lider, membros: [contas], t }], timesParaSalvar). Chamar logo depois de adicionarJogador, antes dos recrutas
+  voltarAoTime(j, salvos = null) {
+    if (!j || j.bot || !j.conta || j.time) return false;
+    const aus = 'aus:' + j.conta, agora = Date.now();
+    let T = [...(this.times || [])].find((o) => o.aus?.[aus] && o.aus[aus].ate > agora);
+    if (!T && Array.isArray(salvos)) { // o servidor reiniciou: monta o time gravado só com as vagas e entra na dele
+      const i = salvos.findIndex((S) => S && Array.isArray(S.membros) && S.membros.includes(j.conta) && agora - S.t < TIME.ausencia * 1000);
+      if (i >= 0) {
+        const S = salvos.splice(i, 1)[0], ate = S.t + TIME.ausencia * 1000;
+        T = { lider: 'aus:' + S.lider, membros: S.membros.map((c) => 'aus:' + c), aus: {} };
+        for (const c of S.membros) T.aus['aus:' + c] = { conta: c, nome: S.nomes?.[c] || '', ate };
+        (this.times ||= new Set()).add(T);
+      }
+    }
+    if (!T) return false;
+    T.membros = T.membros.map((k) => (k === aus ? j.id : k));
+    if (T.lider === aus) T.lider = j.id;
+    delete T.aus[aus]; if (!Object.keys(T.aus).length) delete T.aus;
+    j.time = T;
+    // os bots que esperavam por ele (recrutas, Dario, Cecília) voltam a acompanhar o herói novo
+    for (const ctx of this.amigosIa || []) {
+      const a = ctx.amiga; if (!a || a.time !== T) continue;
+      const dele = ctx.AMIGA.recruta && !ctx.AMIGA.clanpc ? ctx.AMIGA.lider === j.conta : a.donoConta === j.conta;
+      if (!dele) continue;
+      if (a.ia) a.ia.esperaPos = null;
+      if (!ctx.AMIGA.recruta) { ctx.amigaDono = j.id; (ctx.amigaFalam ||= new Set()).add(j.id); }
+    }
+    for (const k of T.membros) { const o = this.jogadores.get(k); if (o && !o.bot && o !== j) this.evento({ t: 'aviso', para: k, texto: `${j.nome} voltou para o time` }); }
+    this.evento({ t: 'aviso', para: j.id, texto: 'Você voltou para o seu time' });
+    this.mudouTime(T);
+    return true;
+  }
+  // o prazo da vaga acabou: ele sai do time; os recrutas dele voltam para a última ordem (sem ordem: Livre) e os outros
+  // bots que esperavam por ele seguem a vida (André 2026-11-30: "a tarefa que foi determinada por último")
+  expirarAusente(T, aus) {
+    const e = T.aus?.[aus]; if (!e) return;
+    delete T.aus[aus]; if (!Object.keys(T.aus).length) delete T.aus;
+    T.membros = T.membros.filter((k) => k !== aus);
+    if (T.lider === aus) T.lider = T.membros.find((k) => this.jogadores.get(k) && !this.jogadores.get(k).bot) || T.membros.find((k) => this.jogadores.has(k)) || T.membros[0];
+    const c = this.clasFora?.get(e.conta);
+    const L = c && (this.liderPainel?.(e.conta, c, e.raca) || null);
+    for (const ctx of [...(this.amigosIa || [])]) {
+      const a = ctx.amiga; if (!a || a.time !== T) continue;
+      const recruta = ctx.AMIGA.recruta && !ctx.AMIGA.clanpc;
+      if (recruta ? ctx.AMIGA.lider !== e.conta : (a.donoConta !== e.conta || this.jogadores.has(ctx.amigaDono))) continue;
+      if (a.ia) a.ia.esperaPos = null;
+      if (!recruta) { ctx.amigaSair?.(ctx.amigaDono); continue; } // como se o dono saísse agora (fica no mundo ou sai junto)
+      this.sairDoTime(a, `${ctx.AMIGA.nome} saiu do time`);
+      ctx.amigaFalam?.clear(); ctx.amigaDono = null;
+      const m = c?.m?.find((o) => o.id === ctx.AMIGA.id);
+      if (L && m && !a.morto) this.funcaoSemLider?.(ctx, a, m.fn || { k: 'livre' }, L);
+    }
+    if (!this.times?.has(T)) return; // o último bot saiu e o time acabou
+    const vivos = T.membros.filter((k) => this.jogadores.has(k));
+    if (vivos.length <= 1) { // sobrou um (ou ninguém): o time acaba
+      this.times.delete(T);
+      for (const k of vivos) { const o = this.jogadores.get(k); o.time = null; this.evento({ t: 'time', para: k, fase: 'fim' }); if (!o.bot) this.evento({ t: 'aviso', para: k, texto: `${e.nome || 'Quem saiu'} não voltou: o time acabou` }); }
+      this.enviarAmigosDe(vivos.map((k) => this.jogadores.get(k)));
+      return;
+    }
+    for (const k of vivos) { const o = this.jogadores.get(k); if (!o.bot) this.evento({ t: 'aviso', para: k, texto: `${e.nome || 'Quem saiu'} não voltou: saiu do time` }); }
+    this.mudouTime(T);
+  }
+  // gravado com o progresso (server/index.js): os times com mais de um jogador de verdade (os recrutas voltam pelo save do
+  // clã, m.time), para o reinício do servidor não desmanchar o time. [{ lider, membros: [contas], nomes, t }]
+  timesParaSalvar() {
+    const r = [], agora = Date.now();
+    for (const T of this.times || []) {
+      const contas = [], nomes = {};
+      for (const k of T.membros) {
+        const o = this.jogadores.get(k);
+        if (o && !o.bot && o.conta) { contas.push(o.conta); nomes[o.conta] = o.nome; }
+        else if (T.aus?.[k]) { contas.push(T.aus[k].conta); nomes[T.aus[k].conta] = T.aus[k].nome; }
+      }
+      if (contas.length < 2) continue;
+      const Lo = this.jogadores.get(T.lider), lider = Lo && !Lo.bot ? Lo.conta : T.aus?.[T.lider]?.conta || contas[0];
+      r.push({ lider, membros: contas, nomes, t: agora });
+    }
+    return r;
+  }
   enviarAmigosDe(js) { for (const j of js) if (j && this.jogadores.has(j.id)) this.enviarAmigos(j); }
   mudouTime(T) {
     this.enviarTime(T);
@@ -2832,6 +2930,11 @@ export class Simulacao {
   }
   passoTimes(dt) {
     if (!this.times?.size) return;
+    if ((this.ausT = (this.ausT || 0) + dt) >= 1) { // vagas guardadas que venceram (TIME.ausencia)
+      this.ausT = 0; const agora = Date.now();
+      for (const T of [...this.times]) if (T.aus) for (const [k, e] of Object.entries(T.aus)) if (e.ate <= agora) this.expirarAusente(T, k);
+      if (!this.times.size) return;
+    }
     this.timeT = (this.timeT || 0) + dt;
     if (this.timeT < TIME.envio) return;
     this.timeT = 0;
