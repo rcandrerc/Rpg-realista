@@ -4948,5 +4948,18 @@
 "Chegue perto do pedaço de cerca que quer abrir": "Get close to the fence section you want to open",
 "Vão fechado: a cerca voltou": "Gap closed: the fence is back",
 "Vão aberto na cerca ({1}/{2})": "Fence gap opened ({1}/{2})",
-"Limite de {1} peças na área da base: desmonte uma para pôr outra": "Limit of {1} pieces in the base area: take one down to place another"
+"Limite de {1} peças na área da base: desmonte uma para pôr outra": "Limit of {1} pieces in the base area: take one down to place another",
+"Trocar a cerca por muro de pedra (4000 de ouro do cofre + 80 de pedra)": "Replace the fence with a stone wall (4000 gold from the vault + 80 stone)",
+"A paliçada só existe a partir da base Nv 3": "The palisade only exists from base level 3",
+"A paliçada já é de muro de pedra": "The palisade is already a stone wall",
+"O muro custa {1} de ouro do cofre do clã (tem {2})": "The wall costs {1} gold from the clan vault (has {2})",
+"O muro precisa de {1} de pedra na mochila (tem {2})": "The wall needs {1} stone in the bag (has {2})",
+"Muro de pedra levantado em volta da base ({1} de ouro do cofre e {2} de pedra)": "Stone wall built around the base ({1} gold from the vault and {2} stone)",
+"Tirar torre": "Remove tower",
+"Pôr torre": "Put tower back",
+"A taxa da base está atrasada: pague para mexer na torre": "The base fee is overdue: pay it to change the tower",
+"Chegue perto do lugar da torre que tirou": "Get close to the spot of the tower you removed",
+"Chegue perto da torre que quer tirar": "Get close to the tower you want to remove",
+"Torre de volta no lugar": "Tower back in place",
+"Torre tirada: o chão ficou livre": "Tower removed: the ground is free"
 }

@@ -108,6 +108,7 @@ function membroValido(m) {
     return { id: m.id, nome: nomeValido(m.nome) || 'Recruta', g, tier: CLA.tiers.some((T) => T.id === m.tier) ? m.tier : 'recruta',
       ap: { cabelo: cor(ap.cabelo), olhos: cor(ap.olhos), pele: cor(ap.pele), roupa: cor(ap.roupa), calca: cor(ap.calca),
         altura: Math.max(CLA.altura[0], Math.min(CLA.altura[1], +ap.altura || 1)), penteado: P[g].includes(ap.penteado) ? ap.penteado : null },
+      ...(m.r >= 1 && m.r <= 4 ? { r: m.r | 0 } : {}), // raridade das peças do recruta que nasce veterano (CLAS_NPC inicio)
       jeito: CLA.jeitos.includes(m.jeito) ? m.jeito : CLA.jeitos[0], gosto: CLA.gostos.includes(m.gosto) ? m.gosto : 'cacar',
       lu: fichaLuta(m), // a ficha (FICHA_RECRUTA); recruta de antes ganha a sorteada pelo id
       nv0: int(m.nv0, 1, 200, 1), nv: int(m.nv, 1, 200, 1), desde: int(m.desde, 0, 9e15, 0), ...(Number.isFinite(+m.dev) && +m.dev > 0 ? { dev: Math.round(+m.dev) } : {}), ...(funcaoValida(m.fn) ? { fn: funcaoValida(m.fn) } : {}),
@@ -409,6 +410,8 @@ export const Cla = {
     if (m.acao === 'mudarBase') return this.moverBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // realocar (shared/base.js)
     if (m.acao === 'baseVer') return this.verLugarBase(j, m.x != null ? { x: m.x, z: m.z, mudar: !!m.mudar } : null); // a prévia da base (André 2026-11-22: "pode escolher exatamente onde")
     if (m.acao === 'missao') { const r = this.iniciarMissaoCla(j, aviso, this.baseDe?.(j), this.recrutasNoMundo(j)); if (r) this.avisarProg(j); return; } // Escolta do Clã (shared/missao-cla.js)
+    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso); // torres de vigia da base (shared/base.js)
+    if (m.acao === 'muro') return this.muroBase(j, aviso); // paliçada de muro de pedra (shared/base.js)
     if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso); // vãos na cerca da base (shared/base.js)
     if (m.acao === 'jantar') return this.jantarAcao(j, m, aviso); // jantar do clã na Mesa do Clã (shared/jantar.js)
     if (m.acao === 'ver') return this.avisarProg(j);
@@ -1901,7 +1904,22 @@ export const Cla = {
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
         ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}) }; // moral (MORAL)
     }
+    // clã que nasce pronto (CLAS_NPC inicio, André 2026-11-30): sem save nenhum, já entra no Nv dele com os recrutas
+    for (const C of CLAS_NPC) if (C.inicio && !est?.[C.id]) this.iniciarClaNpc(C, this.clasNpc[C.id]);
     for (const C of CLAS_NPC) for (const m of this.clasNpc[C.id].m) this.criarRecrutaNpc(C, m, false);
+  },
+  iniciarClaNpc(C, E, rnd = Math.random) {
+    const I = C.inicio, T = CLA.tiers.find((t) => t.id === I.tier) || CLA.tiers[0], agora = Date.now();
+    E.nv = Math.max(1, Math.min(CLA.max, I.nv | 0));
+    const n = Math.min(I.recrutas | 0, vagasClaNpc(C, E.nv, E));
+    for (let i = 0; E.m.length < n && i < n * 3; i++) {
+      const m = sortearComFicha(rnd, T, 1, agora), nv = I.nivel[0] + Math.floor(rnd() * (I.nivel[1] - I.nivel[0] + 1));
+      if (E.m.some((o) => o.id === m.id)) continue;
+      m.nv0 = m.nv = nv; if (I.r) m.r = I.r;
+      m.fn = this.funcaoBotCla(E.m.length, false);
+      E.m.push(m);
+    }
+    this.salvarClasNpc();
   },
   salvarClasNpc() { if (this.aoClasNpc) this.aoClasNpc(this.clasNpc); },
   criarRecrutaNpc(C, m, entrar) {
