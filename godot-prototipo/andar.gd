@@ -110,6 +110,47 @@ func perto_na_mata(px: float, pz: float) -> Array:
 # obstáculos (casas, pedras, poço...) que podem estar a até r + 1 m de (px, pz): só os da casa da grade do ponto.
 # Desempenho (2026-11-03): os monstros das clareiras conferiam os 110 obstáculos do mapa todo, um por um, a cada quadro
 const _NADA := []
+# André 2026-11-30 ("no deck quero que o carrinho não caia"): os cantos do carrinho [lx, lz] (shared/dados.js
+# VEICULOS.carrinho.cantos); em cima do cais todos ficam no tablado ou em terra firme, senão ele trava na beirada
+const CANTOS_CARRINHO := [Vector2(-0.8, 1.3), Vector2(0.8, 1.3), Vector2(-0.8, -2.6), Vector2(0.8, -2.6)]
+
+func _cantos_fora(T, x: float, z: float, ry: float) -> float: # quanto (m) os cantos passam da beirada por cima da água
+	var cais = T.cais_em(x, z)
+	if cais == null:
+		return 0.0
+	var co := cos(ry)
+	var si := sin(ry)
+	var cs := sin(float(cais.ry))
+	var cc := cos(float(cais.ry))
+	var fora := 0.0
+	for c in CANTOS_CARRINHO:
+		var px: float = x + c.x * co + c.y * si
+		var pz: float = z - c.x * si + c.y * co
+		if T.na_cais(px, pz, 0.0):
+			continue
+		var L: Dictionary = T.no_lago(px, pz)
+		if L.is_empty() or float(L.fundo) <= 0.3:
+			continue
+		var ox: float = px - float(cais.x)
+		var oz: float = pz - float(cais.z)
+		fora += maxf(0.0, absf(ox * cs + oz * cc) - float(cais.d) / 2.0) + maxf(0.0, absf(ox * cc - oz * cs) - float(cais.w) / 2.0) + 0.01
+	return fora
+
+# trava na beirada: só anda se nenhum canto sai do cais, ou se sai menos do que agora (girou na beirada e está voltando)
+func _carrinho_no_deck(T, x0: float, z0: float, x: float, z: float, ry: float) -> bool:
+	var n := _cantos_fora(T, x, z, ry)
+	return n == 0.0 or n < _cantos_fora(T, x0, z0, ry)
+	var co := cos(ry)
+	var si := sin(ry)
+	for c in CANTOS_CARRINHO:
+		var px: float = x + c.x * co + c.y * si
+		var pz: float = z - c.x * si + c.y * co
+		if T.na_cais(px, pz, 0.0):
+			continue
+		var L: Dictionary = T.no_lago(px, pz)
+		if not L.is_empty() and float(L.fundo) > 0.05:
+			return false
+	return true
 func perto_obstaculos(px: float, pz: float) -> Array:
 	return obst.get(Vector2i(floori(px / 6.0), floori(pz / 6.0)), _NADA)
 
@@ -1027,12 +1068,13 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 			var nz := z + cos(ry) * d
 			var L: Dictionary = T.no_lago(nx, nz)
 			# André 2026-11-30: o carrinho sobe no cais de madeira (antes o tablado por cima do mar contava como água)
-			if not L.is_empty() and float(L.fundo) > 0.3 and not T.na_cais(nx, nz):
+			var deck := _carrinho_no_deck(T, x, z, nx, nz, ry)
+			if (not L.is_empty() and float(L.fundo) > 0.3 and not T.na_cais(nx, nz)) or not deck:
 				v = 0.0
 				_aviso_agua_t -= dt
 				if _aviso_agua_t <= 0.0:
 					_aviso_agua_t = 4.0
-					jogo.hud.aviso("O carrinho não entra na água.")
+					jogo.hud.aviso("O carrinho não entra na água." if deck else "Beirada do cais: o carrinho não passa daqui.")
 			else:
 				var x0 := x
 				var z0 := z

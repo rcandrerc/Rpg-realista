@@ -3698,7 +3698,22 @@ export const Amiga = {
     return true;
   },
   // onde está o carrinho / o navio do dono agora (ou null)
-  lugarCarrinhoDono(dono) { const c = dono.prog.carrinho; if (!c || c.quebrado) return null; const pos = dono.veiculo === 'carrinho' ? dono : c.chao; return pos ? { v: c, x: pos.x, z: pos.z } : null; },
+  lugarCarrinhoDono(dono) { const c = dono.prog.carrinho; if (!c || c.quebrado) return null; const pos = dono.veiculo === 'carrinho' ? dono : c.chao; return pos ? { v: c, x: pos.x, z: pos.z, ry: pos.ry || 0 } : null; },
+  // André 2026-11-30 ("os recrutas continuam indo só até a pontezinha e pegam o pack de lá, não vão até o carrinho"): o
+  // pack fica na caçamba (atrás do trator, VEICULOS.carrinho.solido); o recruta anda até o lado da caçamba (ou o fundo)
+  // mais perto dele, fora da água, em vez de parar a 2,2 m do centro do trator
+  pontoCarrinhoAmiga(j, L) {
+    const S = VEICULOS.carrinho.solido, K = S.cacamba, fileiras = (L.v.lv || 1) <= 1 ? 1 : 2, ez = S.engate[2];
+    const fundo = K.frente - fileiras * K.fileira - 2 * K.folga, meio = ez + (K.frente + fundo) / 2, lado = S.rodas[1] + 0.45;
+    const co = Math.cos(L.ry), si = Math.sin(L.ry);
+    let best = null, bd = Infinity;
+    for (const [lx, lz] of [[lado, meio], [-lado, meio], [0, ez + fundo - 0.45]]) {
+      const x = L.x + lx * co + lz * si, z = L.z - lx * si + lz * co;
+      if (fundoAgua(x, z) > 0.3 && !this.caisEm?.(x, z)) continue;
+      const d = Math.hypot(x - j.x, z - j.z); if (d < bd) { bd = d; best = { x, z }; }
+    }
+    return best || { x: L.x, z: L.z, longe: true };
+  },
   lugarNavioDono(dono) { const n = dono.prog.navio; if (!n || n.quebrado) return null; const pos = dono.veiculo === 'navio' ? centroNavio(dono) : n.chao; if (!pos) return null; n.porao ||= []; return { v: n, x: pos.x, z: pos.z, ry: pos.ry || 0 }; },
   // o pack pra pegar na origem "palete": primeiro os paletes do clã dele perto do dono, senão os soltos perto do dono;
   // pula os separados por outro bot
@@ -3817,7 +3832,8 @@ export const Amiga = {
         if (!L) return fim(O.de === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
         const lista = O.de === 'carrinho' ? L.v.packs : L.v.porao;
         if (!lista.length) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : (O.de === 'carrinho' ? 'O carrinho está vazio' : 'O porão está vazio'));
-        const r = O.de === 'mercante' ? irPorao() : andar(L.x, L.z, T.perto[O.de]); if (r !== true) return true;
+        const q = O.de === 'carrinho' ? this.pontoCarrinhoAmiga(j, L) : null;
+        const r = O.de === 'mercante' ? irPorao() : q ? andar(q.x, q.z, q.longe ? T.perto.carrinho : 0.5) : andar(L.x, L.z, T.perto[O.de]); if (r !== true) return true;
         p.pack = lista.pop();
       }
       j.montado = null; ia.packDe = O.conta; feito();
@@ -3831,7 +3847,8 @@ export const Amiga = {
       if (!L) return fim(O.pra === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
       const lista = O.pra === 'carrinho' ? L.v.packs : L.v.porao, cap = O.pra === 'carrinho' ? capacidadeCarrinho(L.v) : VEICULOS.navio.porao;
       if (lista.length >= cap) return fim(`${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${lista.length}/${cap})`);
-      const r = O.pra === 'mercante' ? irPorao() : andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
+      const q = O.pra === 'carrinho' ? this.pontoCarrinhoAmiga(j, L) : null;
+      const r = O.pra === 'mercante' ? irPorao() : q ? andar(q.x, q.z, q.longe ? T.perto.carrinho : 0.5) : andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
       lista.push(pk); solta(); return true;
     }
     if (O.pra === 'palete') {

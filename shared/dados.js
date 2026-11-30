@@ -2207,6 +2207,7 @@ export const VEICULOS = {
     curvaFechada: 1.6, curvaK: 0.3, galao: 160, tanque: 50, capacidade: 2, nivelMax: 4,
     melhorar: [null, null, { lenha: 40, barra_ferro: 8, barra_cobre: 6, couro: 6, ouro: 2000 }, { lenha: 60, barra_ferro: 14, barra_cobre: 10, couro: 10, ouro: 8000 },
       { lenha: 100, barra_ferro: 24, barra_cobre: 16, couro: 16, ouro: 25000 }],
+    cantos: [[-0.8, 1.3], [0.8, 1.3], [-0.8, -2.6], [0.8, -2.6]], // [lx, lz] dos cantos: não cai do cais (transporte.js cantosForaDoCais; andar.gd CANTOS_CARRINHO)
     golpe: 1.1, heroi: 0.2, consertoQuebrado: { lenha: 8, barra_ferro: 1 }, consertoParcial: { lenha: 4 }, perto: 3.5, entregar: 12, carregar: 8 ,
     // carrinho sólido (André 2026-11-13: "não quero passar por dentro dele"; "outras pessoas também podem pular em cima"):
     // caixas [xmin, xmax, zmin, zmax, topo] em metros. trator: no espaço do carrinho (z+ = frente). carreta: no espaço do

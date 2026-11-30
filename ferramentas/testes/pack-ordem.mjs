@@ -16,16 +16,19 @@ ok(dario.entrarTimeAmiga(d, j), 'Dario entra no time');
 j.prog.carrinho = { lv: 2, comb: 50, vida: 2500, quebrado: false, packs: [], chao: { x: cx, z: cz, ry: 0 } };
 for (let i = 0; i < 3; i++) s.packNoChao({ k: 'lenha', ox: Math.round(joca.x), oz: Math.round(joca.z), mo: 'm_lenha', ra: 'chama' }, cx + 9, cz + i * 0.8);
 // passo a passo: guarda onde o Dario estava cada vez que o carrinho ganhou um pack e o maior salto por passo
+// André 2026-11-30: o recruta põe o pack do lado da caçamba (atrás do trator, carrinho lv 2 com ry 0: o meio dela fica a
+// 2,05 m atrás do centro), não a 2,2 m do centro do trator
+const CACAMBA_Z = -0.82 + (-0.55 + (-0.55 - 2 * 0.62 - 0.12)) / 2;
 let maxSalto = 0, andou = 0, longeCarrinho = 0;
 const esp = (t, cada) => { for (let i = 0; i < t * 20; i++) { const x0 = d.x, z0 = d.z, n0 = j.prog.carrinho.packs.length; s.passo(0.05);
   const sl = Math.hypot(d.x - x0, d.z - z0); maxSalto = Math.max(maxSalto, sl); andou += sl;
-  if (j.prog.carrinho.packs.length > n0) longeCarrinho = Math.max(longeCarrinho, Math.hypot(d.x - cx, d.z - cz)); cada?.(); } };
+  if (j.prog.carrinho.packs.length > n0) longeCarrinho = Math.max(longeCarrinho, Math.hypot(d.x - cx, d.z - (cz + CACAMBA_Z))); cada?.(); } };
 s.ordemPackTime('andre', { de: 'palete', pra: 'palete', para: '*' }); ok(!d.ia.packOrdem, 'De e Pra iguais: não vale');
 s.ordemPackTime('andre', { de: 'palete', pra: 'carrinho', para: '*' });
 ok(d.ia.packOrdem?.de === 'palete' && d.ia.packOrdem.pra === 'carrinho', 'Time todo: Palete/chão → Carrinho');
 esp(60);
 ok(j.prog.carrinho.packs.length === 3 && !s.packsChao.length, `os 3 packs do chão foram pro carrinho (${j.prog.carrinho.packs.length})`);
-ok(longeCarrinho <= PACK_TIME.perto.carrinho + 0.3, `pôs no carrinho de perto (${longeCarrinho.toFixed(1)} m)`);
+ok(longeCarrinho <= 2.2, `pôs no carrinho do lado da caçamba (${longeCarrinho.toFixed(1)} m do meio dela)`);
 ok(andou > 3 * 2 * 4, `andou de verdade: ${andou.toFixed(0)} m (3 idas e voltas de ~4,5 m entre o alcance do pack e o do carrinho)`);
 ok(maxSalto < 0.5, `sem teleporte (maior passo ${maxSalto.toFixed(2)} m em 0,05 s)`);
 ok(!d.ia.packOrdem && /Pronto/.test(d.ia.funcaoSt?.txt || ''), 'acabou a origem: para sozinho');
