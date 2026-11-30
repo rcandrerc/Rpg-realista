@@ -93,3 +93,25 @@ ok(!j.prog.navio.porao.length, 'e não teleportou pro porão');
 j.prog.carrinho.chao = null; j.veiculo = 'carrinho'; Object.assign(j, { x: A.carrinho.x + 1.2, z: A.carrinho.z - 0.8, ry: 0.3 });
 s.veiculo('andre', { acao: 'descer' });
 ok(j.prog.carrinho.chao.x === A.carrinho.x && j.prog.carrinho.chao.ry === A.carrinho.ry, 'parou perto da vaga: o carrinho encaixa nela');
+
+// 8. chegando de proa para a terra (André 2026-11-30: "o barco virou pro lado contrário"): atraca sem girar, prancha do outro bordo
+{ const AT = s.atracas().find((a) => a.cais === C.id && a.terra);
+  ok(AT && fundoAgua(AT.x, AT.z) >= N.fundo && !s.cascoNoCais(AT.x, AT.z, AT.ry) && s.caisEm(AT.pe.x, AT.pe.z), 'lugar de proa pra terra: água funda, casco fora do cais, prancha no cais');
+  const ryT = C.ry + Math.PI - 0.3, nt = P(3, 9);
+  j.veiculo = null; j.prog.carrinho.chao = { ...A.carrinho }; j.prog.carrinho.packs = [lenha()];
+  j.prog.navio.chao = { x: nt.x, z: nt.z, ry: ryT }; j.prog.navio.porao = [];
+  Object.assign(j, { x: nt.x, z: nt.z }); s.veiculo('andre', { acao: 'subir', k: 'navio' });
+  j.x = nt.x + Math.sin(ryT) * N.leme; j.z = nt.z + Math.cos(ryT) * N.leme; j.ry = ryT;
+  s.veiculo('andre', { acao: 'largar_leme' });
+  ok(j.prog.navio.chao.x === AT.x && Math.abs(j.prog.navio.chao.ry - AT.ry) < 0.01, 'chegou de proa pra terra: atracou de proa pra terra (não girou)');
+  ok(s.fotoCarga().veic.find((v) => v[0] === 'n')[9] === 1, 'prancha do bordo de boreste (+x)');
+  Object.assign(j, { x: longe.x, z: longe.z, y: 0 }); d.bordo = null; Object.assign(d, { x: r.x, z: r.z, y: 0.6 }); d.prog.pack = null;
+  s.tempo += 3; s.ordemPackTime('andre', { de: 'carrinho', pra: 'mercante', para: d.id });
+  for (let i = 0; i < 20 * 120 && j.prog.navio.porao.length < 1; i++) s.passo(0.05);
+  ok(j.prog.navio.porao.length === 1, `recruta levou pela prancha do outro bordo (${d.ia.funcaoSt?.txt || ''})`);
+  // chegando de proa pro mar: o lugar de sempre
+  const nm2 = P(6, 9); j.prog.navio.chao = { x: nm2.x, z: nm2.z, ry: C.ry + 0.2 };
+  Object.assign(j, { x: nm2.x, z: nm2.z }); s.veiculo('andre', { acao: 'subir', k: 'navio' });
+  j.x = nm2.x + Math.sin(C.ry + 0.2) * N.leme; j.z = nm2.z + Math.cos(C.ry + 0.2) * N.leme; j.ry = C.ry + 0.2;
+  s.veiculo('andre', { acao: 'largar_leme' });
+  ok(j.prog.navio.chao.x === A.x && Math.abs(j.prog.navio.chao.ry - A.ry) < 0.01, 'chegou de proa pro mar: atracou de proa pro mar'); }

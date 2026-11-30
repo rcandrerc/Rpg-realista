@@ -165,6 +165,10 @@ export function montarMundo(mapaHoje) {
   G.hAntesArenas = Float32Array.from(h);
   morroNasBocas(G, dist);
   aplainarArenas(G, dist);
+  // trilhas dos campos da Geada (André 2026-11-30): aplainadas (rampa de 10%) por ÚLTIMO, depois de todo o resto. O chão de
+  // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
+  G.hSemGeada = Float32Array.from(h);
+  abrirEstradas(G, dist, true);
   return G;
 }
 
@@ -229,6 +233,27 @@ export const ESTRADAS_MUNDO = [
   { id: 'e_aurora_n', nome: 'Estrada do Oeste de Aurora', pontos: [[200, 1085], [80, 1098], [-40, 1080], [-180, 1062], [-290, 1110]] },
   { id: 'e_aurora_s', nome: 'Estrada da Serra', pontos: [[330, 1100], [380, 1170], [390, 1260], [420, 1340]] },
 ];
+// Campos de caça da Geada Nv 1-30 e os veios deles (André 2026-11-27; movidos de shared/dados.js em 2026-11-30 para a trilha
+// fina deles sair na mesma rotina das da Chama, ramificar). Coordenadas e níveis iguais.
+export const CAMPO_GEADA_R = 12; // = CLAREIRA_R de dados.js
+export const CAMPOS_GEADA = [
+  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 536, z: -36, porta: [550, 54] },
+  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 556, z: 124, porta: [550, 54] },
+  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 472, z: -56, porta: [550, 54] },
+  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 376, z: 220, porta: [380, 140] },
+  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 424, z: -4, porta: [477, 64] },
+  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 384, z: 100, porta: [414, 94] },
+  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 384, z: -104, porta: [529, 61] },
+  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 328, z: 144, porta: [367, 150] },
+  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 348, z: -20, porta: [456, 65] },
+  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 332, z: 92, porta: [420, 86] },
+  { id: 'gcaca11', tipo: 'golem', nivel: 28, x: 332, z: -88, chefe: 'warrok', porta: [467, 64] },
+  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 300, z: 40, chefe: 'warrok', porta: [433, 73] },
+];
+export const VEIOS_GEADA = [
+  ['pedra', 324, 74, 'gcaca6'], ['pedra', 380, -60, 'gcaca5'], ['pedra', 520, -78, 'gcaca1'], ['pedra', 546, 80, 'gcaca2'], ['pedra', 304, 218, 'gcaca4'],
+  ['cobre', 354, 88, 'gcaca6'], ['cobre', 408, -46, 'gcaca3'], ['cobre', 532, -10, 'gcaca1'], ['cobre', 340, -58, 'gcaca11'],
+];
 const PRINCIPAIS = ESTRADAS_MUNDO.length;
 // trilhas (2,6 m): da rede (estradas e trilhas já feitas) até cada campo de caça e cada veio, a mais perto primeiro,
 // com uma curva para o lado (nada de reta de régua) e sem passar por cima de outro lugar
@@ -247,8 +272,21 @@ function ramificar(G, dist) {
   const cruzaRio = (p, L) => grossos.some((C) => C.some(([px, pz]) => { const t = Math.max(0, Math.min(1, ((px - p[0]) * (L.x - p[0]) + (pz - p[1]) * (L.z - p[1])) / ((L.x - p[0]) ** 2 + (L.z - p[1]) ** 2 || 1))); return Math.hypot(p[0] + (L.x - p[0]) * t - px, p[1] + (L.z - p[1]) * t - pz) < 10; }));
   for (const E of ESTRADAS_MUNDO) for (const p of curva(E.pontos)) if (!hoje(p[0], p[1]) && longeDoRio(p[0], p[1])) rede.push([p[0], p[1], 1]);
   const alvos = LUGARES_MUNDO.filter((l) => l.tipo === 'caca' || l.tipo === 'mina' || l.tipo === 'caverna');
+  let todos = LUGARES_MUNDO; // o que a trilha desvia e o que não vira ponta de outra trilha
   const feitos = new Set();
-  while (feitos.size < alvos.length) {
+  // segunda rodada (André 2026-11-30): os campos da Geada Nv 1-30 ganham a mesma trilha fina dos da Chama. Vem DEPOIS de
+  // tudo, então nenhuma trilha que já existia muda; a trilha deles desvia dos veios, dos outros campos e dos lugares de sempre
+  let rodada2 = false;
+  while (true) {
+    if (feitos.size >= alvos.length) {
+      if (rodada2) break;
+      rodada2 = true;
+      const extras = [...CAMPOS_GEADA.map((c) => ({ id: c.id, tipo: 'caca', x: c.x, z: c.z, r: CAMPO_GEADA_R })),
+        ...VEIOS_GEADA.map(([tipo, x, z, perto]) => ({ id: `m_${perto}_${tipo}`, tipo: 'mina', x, z, r: (tipo === 'pedra' ? 4.2 : 3.4) + 5, so_obstaculo: true }))];
+      todos = [...LUGARES_MUNDO, ...extras];
+      alvos.push(...extras.filter((l) => !l.so_obstaculo));
+      continue;
+    }
     let melhor = null;
     for (const L of alvos) {
       if (feitos.has(L.id)) continue;
@@ -261,11 +299,11 @@ function ramificar(G, dist) {
         if (!melhor || d < melhor.d) melhor = { L, p, d };
       }
     }
-    if (!melhor) break;
+    if (!melhor) { if (rodada2) break; alvos.forEach((l) => feitos.add(l.id)); continue; }
     const { L } = melhor, p = [melhor.p[0], melhor.p[1]]; feitos.add(L.id);
     const dx = L.x - p[0], dz = L.z - p[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d;
     const fim = [L.x - ux * L.r * 0.4, L.z - uz * L.r * 0.4]; // entra na clareira
-    const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && LUGARES_MUNDO.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
+    const passaLonge = (C) => C.every(([x, z]) => !hoje(x, z) && longeDoRio(x, z) && !porCimaDeCaverna(x, z) && todos.every((o) => o === L || o.tipo === 'porto' || o.tipo === 'vila' || o.tipo === 'posto' || Math.hypot(x - o.x, z - o.z) > o.r + 8));
     let escolha = null;
     // a curva para um lado ou para o outro (cada vez mais aberta) até passar longe de tudo; sem nenhuma que passe, a
     // que esbarra em menos pontos
@@ -277,10 +315,10 @@ function ramificar(G, dist) {
       if (ruins < menos) { menos = ruins; escolha = pts; }
       if (!ruins) break;
     }
-    ESTRADAS_MUNDO.push({ id: `t_${L.id}`, nome: 'Trilha', trilha: true, larg: 2.6, pontos: escolha.map(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]) });
+    ESTRADAS_MUNDO.push({ id: `t_${L.id}`, nome: 'Trilha', trilha: true, larg: 2.6, ...(rodada2 ? { geada: true } : {}), pontos: escolha.map(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]) });
     // a trilha nova também vira rede, menos o pedaço perto do campo (trilha não sai de dentro de clareira: nada de
     // campo emendado em campo, que vira anel de novo)
-    for (const q of curva(escolha)) if (longeDoRio(q[0], q[1]) && LUGARES_MUNDO.every((o) => (o.tipo !== 'caca' && o.tipo !== 'mina' && o.tipo !== 'caverna') || Math.hypot(q[0] - o.x, q[1] - o.z) > o.r + 10)) rede.push([q[0], q[1], 1.35]);
+    for (const q of curva(escolha)) if (longeDoRio(q[0], q[1]) && todos.every((o) => (o.tipo !== 'caca' && o.tipo !== 'mina' && o.tipo !== 'caverna') || Math.hypot(q[0] - o.x, q[1] - o.z) > o.r + 10)) rede.push([q[0], q[1], 1.35]);
   }
 }
 export const RAMPA_MAX = 0.1;
@@ -487,9 +525,10 @@ function curva(P) {
 }
 
 const fimDe = (E) => { const f = E.pontos[E.pontos.length - 1]; return LUGARES_MUNDO.find((l) => Math.hypot(f[0] - l.x, f[1] - l.z) <= l.r); };
-function abrirEstradas(G, dist) {
+function abrirEstradas(G, dist, soGeada = false) {
   const { nx, nz, h, passo } = G;
   for (const E of ESTRADAS_MUNDO) {
+    if (!!E.geada !== soGeada) continue; // as trilhas dos campos da Geada abrem por último (montarMundo)
     const C = curva(E.pontos);
     // trilha (2026-11-09): o campo ou o veio no fim dela desce ou sobe para perto da altura de onde ela sai (a estrada
     // ou trilha já aberta), para a subida caber; o chão plano dele é refeito na altura nova
@@ -596,6 +635,7 @@ function abrirRios(G, dist) {
     }
     // pontes: onde o rio cruza uma estrada, na altura da estrada antes de abrir o leito
     for (const E of ESTRADAS_MUNDO) {
+      if (!E.curva) continue; // trilha da Geada ainda sem curva (abre por último; nunca cruza rio)
       let melhor = null;
       for (const q of E.curva) for (let i = 0; i < n; i++) { const d = Math.hypot(q[0] - C[i][0], q[1] - C[i][1]); if (d < 3 && (!melhor || d < melhor.d)) melhor = { d, q, i }; }
       if (!melhor) continue;

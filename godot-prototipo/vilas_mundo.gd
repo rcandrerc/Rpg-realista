@@ -474,29 +474,44 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 	var anel := func(j: int, i: int) -> Vector3:
 		var a := TAU * i / n
 		return assenta.call(c + Vector3(sin(a), 0, cos(a)) * (r * j / aneis), sp)
-	var bj := func(j: int) -> float: return r * (1.0 - float(j) / aneis)
+	# distância até a beirada contando também as ruas que saem da praça (André 2026-11-30: sem faixa de terra
+	# atravessando a boca da rua; _beira_pav)
+	var bj := func(j: int, i: int) -> float:
+		var a := TAU * i / n
+		var q := Vector2(float(P.x), float(P.z)) + Vector2(sin(a), cos(a)) * (r * j / aneis)
+		return maxf(r - r * float(j) / aneis, _beira_pav(C, q, -1))
 	var meio: Vector3 = assenta.call(c, sp)
 	for i in n:
-		ptb.call(meio, r); ptb.call(anel.call(1, i + 1), bj.call(1)); ptb.call(anel.call(1, i), bj.call(1))
+		ptb.call(meio, r); ptb.call(anel.call(1, i + 1), bj.call(1, i + 1)); ptb.call(anel.call(1, i), bj.call(1, i))
 		for j in range(1, aneis):
 			var a0: Vector3 = anel.call(j, i)
 			var a1: Vector3 = anel.call(j, i + 1)
 			var b1: Vector3 = anel.call(j + 1, i + 1)
 			var b0: Vector3 = anel.call(j + 1, i)
-			ptb.call(a0, bj.call(j)); ptb.call(a1, bj.call(j)); ptb.call(b1, bj.call(j + 1))
-			ptb.call(a0, bj.call(j)); ptb.call(b1, bj.call(j + 1)); ptb.call(b0, bj.call(j + 1))
+			ptb.call(a0, bj.call(j, i)); ptb.call(a1, bj.call(j, i + 1)); ptb.call(b1, bj.call(j + 1, i + 1))
+			ptb.call(a0, bj.call(j, i)); ptb.call(b1, bj.call(j + 1, i + 1)); ptb.call(b0, bj.call(j + 1, i))
 	var meia := float(C.largura) / 2.0
 	var sr := float(C.sobe)
 	var faixas := maxi(2, int(ceil(meia * 2.0 / 1.5)))
 	if faixas % 2 == 1:
 		faixas += 1 # um ponto no meio da rua (a beirada vai de 0 a meia e volta)
 	var pc := Vector2(float(P.x), float(P.z))
-	for L in C.ruas:
+	for ri in C.ruas.size():
+		var L: Array = C.ruas[ri]
 		var k: int = L.size()
 		var lin: Array = [] # lin[i][f]: [ponto, distância até a beirada], da esquerda para a direita
 		# as pontas soltas (fora da praça) também acabam em terra, não num corte reto
 		var ini_solta: bool = Vector2(float(L[0][0]), float(L[0][1])).distance_to(pc) > r + 1.0
 		var fim_solta: bool = Vector2(float(L[k - 1][0]), float(L[k - 1][1])).distance_to(pc) > r + 1.0
+		# a ponta que chega na praça entra 1 m nela (André 2026-11-30: sobrava um fiapo de grama entre a rua e a praça)
+		var entra := func(ponta: Array, vizinho: Array) -> Array:
+			var dd := Vector2(float(ponta[0]) - float(vizinho[0]), float(ponta[1]) - float(vizinho[1])).normalized()
+			return [float(ponta[0]) + dd.x, float(ponta[1]) + dd.y, float(ponta[2])]
+		if k > 1 and not ini_solta:
+			L = [entra.call(L[0], L[1])] + L
+		if k > 1 and not fim_solta:
+			L = L + [entra.call(L[L.size() - 1], L[L.size() - 2])]
+		k = L.size()
 		var acum: Array = [0.0]
 		for i in range(1, k):
 			acum.append(float(acum[i - 1]) + Vector2(float(L[i][0]) - float(L[i - 1][0]), float(L[i][1]) - float(L[i - 1][1])).length())
@@ -515,7 +530,8 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 			var fila: Array = []
 			for f in faixas + 1:
 				var off := -meia + 2.0 * meia * f / faixas
-				fila.append([assenta.call(q + lado * off, sr), minf(meia - absf(off), ponta)])
+				var v: Vector3 = assenta.call(q + lado * off, sr)
+				fila.append([v, maxf(minf(meia - absf(off), ponta), _beira_pav(C, Vector2(v.x, v.z), ri))])
 			lin.append(fila)
 		for i in k - 1:
 			for f in faixas:
@@ -531,7 +547,154 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
-	_trilhas(no, C, V)
+	_meio_fio(no, C, _trilhas(no, C, V))
+
+# distância (m) de p até a beirada do calçamento (positiva dentro), olhando a praça e as ruas menos a de índice `sem`
+# (-1 = a praça). Junta as peças: onde uma rua entra na praça ou noutra rua, a beirada de uma não vira terra no meio da outra.
+func _beira_pav(C: Dictionary, p: Vector2, sem: int) -> float:
+	var melhor := -99.0
+	if sem != -1:
+		melhor = float(C.praca.r) - p.distance_to(Vector2(float(C.praca.x), float(C.praca.z)))
+	var meia := float(C.largura) / 2.0
+	for ri in C.ruas.size():
+		if ri == sem:
+			continue
+		var L: Array = C.ruas[ri]
+		for i in L.size() - 1:
+			var a := Vector2(float(L[i][0]), float(L[i][1]))
+			var b := Vector2(float(L[i + 1][0]), float(L[i + 1][1]))
+			var ab := b - a
+			var t := (p - a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+			# a rua acaba ali: só 1,2 m além da ponta ainda conta (o vão entre a rua e a praça), sem arredondar a ponta
+			var alem := maxf(-t, t - 1.0) * ab.length()
+			if alem > 1.2:
+				continue
+			melhor = maxf(melhor, meia - p.distance_to(a + ab * clampf(t, 0.0, 1.0)))
+	return melhor
+
+# Meio-fio (André 2026-11-30: "não sei se é o que tá faltando um meio fio... tá muito feio"): uma fileira de pedras
+# irregulares, meio enterradas, na costura entre o calçamento e a terra da beirada (calcada_musgo.gdshader meio_fio),
+# na praça e nos dois lados de cada rua. Some onde a beirada passa por dentro de outra peça (boca da rua na praça).
+# Leveza: uma pedra de 20 triângulos em MultiMesh, um pedaço por quadrado de 32 m (some longe, sem sombra).
+const MEIO_FIO := 0.55
+const MEIO_FIO_LONGE := 60.0
+var _malha_pedra: ArrayMesh = null
+func _meio_fio(no: Node3D, C: Dictionary, bocas: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(absf(float(C.praca.x)) * 31.0 + absf(float(C.praca.z)))
+	var pedacos := {} # Vector2i -> [[Transform3D, Color]]
+	var por := func(p: Vector3, dir: Vector2) -> void:
+		var ang := atan2(dir.x, dir.y) + rng.randf_range(-0.25, 0.25)
+		var b := Basis(Vector3.UP, ang)
+		b = b.rotated(b.x, rng.randf_range(-0.12, 0.12))
+		var esc := Vector3(rng.randf_range(0.16, 0.22), rng.randf_range(0.09, 0.15), rng.randf_range(0.2, 0.3))
+		b = b * Basis.from_scale(esc)
+		var o := p + Vector3(0, -0.025, 0)
+		var tom := rng.randf_range(0.82, 1.08)
+		var musgo := rng.randf() * rng.randf() * 0.45
+		var cor := Color(tom, tom * 0.97, tom * 0.9).lerp(Color(0.45, 0.52, 0.3) * tom, musgo)
+		var kq := Vector2i(floori(p.x / 32.0), floori(p.z / 32.0))
+		if not pedacos.has(kq):
+			pedacos[kq] = []
+		pedacos[kq].append([Transform3D(b, o), cor])
+	var fora := MEIO_FIO - 0.08 # o meio da pedra: um pouco para dentro da costura
+	var sr := float(C.sobe)
+	var sp := float(C.sobePraca)
+	# praça
+	var P: Dictionary = C.praca
+	var r := float(P.r) - fora
+	var nn := int(TAU * r / 0.42)
+	for i in nn:
+		var a := TAU * (i + rng.randf_range(-0.2, 0.2)) / nn
+		var q := Vector2(float(P.x), float(P.z)) + Vector2(sin(a), cos(a)) * (r + rng.randf_range(-0.05, 0.05))
+		if _beira_pav(C, q, -1) > 0.15 or _na_boca(q, bocas):
+			continue
+		por.call(_assenta(Vector3(q.x, float(P.y) + sp, q.y), sp), Vector2(cos(a), -sin(a)))
+	# ruas
+	var meia := float(C.largura) / 2.0
+	for ri in C.ruas.size():
+		var L: Array = C.ruas[ri]
+		for i in L.size() - 1:
+			var a := Vector2(float(L[i][0]), float(L[i][1]))
+			var b := Vector2(float(L[i + 1][0]), float(L[i + 1][1]))
+			var comp := a.distance_to(b)
+			if comp < 0.01:
+				continue
+			var t := (b - a) / comp
+			var lado := Vector2(t.y, -t.x)
+			var s := rng.randf_range(0.0, 0.3)
+			while s < comp:
+				var y := lerpf(float(L[i][2]), float(L[i + 1][2]), s / comp) + sr
+				for sg: float in [-1.0, 1.0]:
+					var q := a + t * s + lado * sg * (meia - fora + rng.randf_range(-0.05, 0.05))
+					if _beira_pav(C, q, ri) > 0.15 or _na_boca(q, bocas):
+						continue
+					por.call(_assenta(Vector3(q.x, y, q.y), sr), t)
+				s += rng.randf_range(0.36, 0.46)
+	if _malha_pedra == null:
+		_malha_pedra = _pedra_meio_fio()
+	for kq in pedacos:
+		var lista: Array = pedacos[kq]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _malha_pedra
+		mm.instance_count = lista.size()
+		for j in lista.size():
+			mm.set_instance_transform(j, lista[j][0])
+			mm.set_instance_color(j, lista[j][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = MEIO_FIO_LONGE
+		no.add_child(mmi)
+
+func _na_boca(q: Vector2, bocas: Array) -> bool:
+	for b in bocas:
+		if q.distance_squared_to(b) < 1.3 * 1.3:
+			return true
+	return false
+
+# a pedra do meio-fio: um seixo achatado de 1 x 1 x 1 (a escala vem de cada pedra), base enterrada, topo arredondado
+func _pedra_meio_fio() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lados := 7
+	var aneis := [[-0.6, 0.95], [0.25, 1.0], [0.75, 0.7]] # [altura, raio]
+	var anel := func(j: int, i: int) -> Vector3:
+		var a := TAU * i / lados
+		var h: float = aneis[j][0]
+		var rr: float = aneis[j][1] * (1.0 + 0.12 * sin(i * 2.3 + j))
+		return Vector3(sin(a) * rr, h, cos(a) * rr)
+	var topo := Vector3(0, 1.0, 0)
+	var add := func(v: Vector3, uv: Vector2) -> void:
+		st.set_uv(uv)
+		st.add_vertex(v)
+	for i in lados:
+		for j in aneis.size() - 1:
+			var a0: Vector3 = anel.call(j, i)
+			var a1: Vector3 = anel.call(j, i + 1)
+			var b0: Vector3 = anel.call(j + 1, i)
+			var b1: Vector3 = anel.call(j + 1, i + 1)
+			var u0 := float(i) / lados
+			var u1 := float(i + 1) / lados
+			add.call(a0, Vector2(u0, a0.y)); add.call(b1, Vector2(u1, b1.y)); add.call(a1, Vector2(u1, a1.y))
+			add.call(a0, Vector2(u0, a0.y)); add.call(b0, Vector2(u0, b0.y)); add.call(b1, Vector2(u1, b1.y))
+		var c0: Vector3 = anel.call(aneis.size() - 1, i)
+		var c1: Vector3 = anel.call(aneis.size() - 1, i + 1)
+		add.call(c0, Vector2(c0.x * 0.5 + 0.5, c0.z * 0.5 + 0.5)); add.call(topo, Vector2(0.5, 0.5)); add.call(c1, Vector2(c1.x * 0.5 + 0.5, c1.z * 0.5 + 0.5))
+	st.generate_normals()
+	var mesh := st.commit()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = load("res://cenario3d/rocha1_Rocks_Diffuse.jpg")
+	mt.albedo_color = Color(1.45, 1.42, 1.34) # a foto da rocha é escura: pedra cinza clara, gasta
+	mt.vertex_color_use_as_albedo = true
+	mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mt.roughness = 1.0
+	mt.uv1_scale = Vector3(0.6, 0.6, 1.0)
+	mesh.surface_set_material(0, mt)
+	return mesh
 
 # um ponto um pouco acima do chão desenhado ali e da volta (1 m): o chão é desenhado em triângulos maiores que a grade
 func _assenta(p: Vector3, sobe: float) -> Vector3:
@@ -552,7 +715,8 @@ func _mat_calcada(terra: bool) -> ShaderMaterial:
 	mt.set_shader_parameter("pedra_tex", load("res://modelos/cobblestone_floor_01.jpg"))
 	mt.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
 	mt.set_shader_parameter("so_terra", 1.0 if terra else 0.0)
-	mt.set_shader_parameter("torto", 0.45 if terra else 1.0)
+	mt.set_shader_parameter("torto", 0.45 if terra else 0.35)
+	mt.set_shader_parameter("meio_fio", MEIO_FIO)
 	_mats_calcada[terra] = mt
 	return mt
 
@@ -565,7 +729,8 @@ const TRILHA_LARG := 1.7
 
 # trilhas de terra (André 2026-11-28: "umas estradinhas de terra conectando as casinhas"): da porta, um passo para fora e
 # depois uma curva suave até o ponto mais perto da rua ou da praça. Só o desenho do chão (nada sólido, nada no servidor).
-func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> void:
+func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
+	var bocas: Array = [] # onde cada trilha chega no calçamento (o meio-fio abre ali)
 	var linhas: Array = [] # [[Vector2...]] ruas
 	for L in C.ruas:
 		var l: Array = []
@@ -602,6 +767,7 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 					alvo = q + (saida - q).normalized() * (float(C.largura) / 2.0 - 0.8)
 		if melhor > 40.0:
 			continue
+		bocas.append(alvo)
 		# curva (porta -> saída -> alvo), pontos a cada ~1 m, com um leve serpentear
 		var pts: Array = []
 		var comp := porta.distance_to(saida) + saida.distance_to(alvo)
@@ -638,13 +804,14 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 					st.add_vertex(q[0])
 			tem = true
 	if not tem:
-		return
+		return bocas
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _mat_calcada(true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
+	return bocas
 
 # depois da Vesper (a missão "acende" da cidade): janelas, lanternas, cristais e a água da fonte com luz própria
 func _acender() -> void:

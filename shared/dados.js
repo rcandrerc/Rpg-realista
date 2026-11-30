@@ -3,7 +3,7 @@
 
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
-import { montarMundo, alturaMundo, terraEm, ARENAS_BOSS, ARENA_PVP, LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { montarMundo, alturaMundo, terraEm, ARENAS_BOSS, ARENA_PVP, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { CAVERNA, TUNEL, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS } from './vilas.js';
 export { LAGOS, AGUA, MONTANHA, INGREME, CAVERNA, TUNEL };
@@ -828,6 +828,8 @@ export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoM
   alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
+// André 2026-11-30 (fase 4): a área da base (dentro da paliçada, fora do quadrado do lote 1) tem orçamento próprio de peças, à parte do lote
+export const PECAS_AREA_BASE = 80;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
 // Peças que se constroem no lote (aba Construir do modo construção, como no Quimera). w x d = tamanho no chão (m)
 // sem girar; circulos = sólidos [dx, dz, r] no espaço da peça (o herói não atravessa); alto = altura do topo (m): pulando
@@ -2317,7 +2319,8 @@ for (const A of ARENAS_BOSS) {
     visual: { esc: B.esc, cor: B.cor, nome: B.nome, tinta: B.tinta ?? 0.55 }, n: 1 + (B.invoca?.length || 0), tipos: [B.tipo, ...(B.invoca || [])],
     passo: 1, rapido: 1, normal: 1, longe: 0, corpo: 6, ate: 0.15 });
 }
-// Campos da Geada Nv 1 a 30 (André 2026-11-27: "os geadas começam no lado do mapa que já é nível alto... deviam ter
+// Campos da Geada Nv 1 a 30 (CAMPOS_GEADA e VEIOS_GEADA agora ficam em shared/mundo.js, para a trilha deles sair junto das outras;
+// André 2026-11-27: "os geadas começam no lado do mapa que já é nível alto... deviam ter
 // alguns mobs que acompanhassem o nível ali da progressão do início, pelo menos até o nível 30. Depois do 30 todo mundo
 // grinda nos mesmos spots"; mapa aprovado: /mnt/project-files/geada-spots/). A mesma escada da Chama (CLAREIRAS: níveis
 // e bichos), a oeste do Juncal: o Nv 1 a ~80 m dele e o nível sobe indo para a divisa. Cada um num chão quase plano
@@ -2325,31 +2328,13 @@ for (const A of ARENAS_BOSS) {
 // o terreno NÃO muda (nada de aplainar nem abrir trilha). raca: 'geada' = bot da Chama não vem caçar aqui (campoAmiga).
 // porta: o ponto da estrada de onde se entra a pé (sem trilha, a estrada mais perto às vezes é de outro ramo e a rota dava
 // a volta pela Estrada do Norte; shared/rota.js planejarRota sai e chega por ela).
-const CAMPOS_GEADA = [
-  { id: 'gcaca1', tipo: 'puglin', nivel: 1, x: 536, z: -36, porta: [550, 54] },
-  { id: 'gcaca2', tipo: 'imp', nivel: 3, x: 556, z: 124, porta: [550, 54] },
-  { id: 'gcaca3', tipo: 'lobo', nivel: 5, x: 472, z: -56, porta: [550, 54] },
-  { id: 'gcaca4', tipo: 'puglin', nivel: 5, x: 376, z: 220, porta: [380, 140] },
-  { id: 'gcaca5', tipo: 'imp', nivel: 10, x: 424, z: -4, porta: [477, 64] },
-  { id: 'gcaca6', tipo: 'lobo', nivel: 10, x: 384, z: 100, porta: [414, 94] },
-  { id: 'gcaca7', tipo: 'puglin', nivel: 15, x: 384, z: -104, porta: [529, 61] },
-  { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 328, z: 144, porta: [367, 150] },
-  { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 348, z: -20, porta: [456, 65] },
-  { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 332, z: 92, porta: [420, 86] },
-  { id: 'gcaca11', tipo: 'golem', nivel: 28, x: 332, z: -88, chefe: 'warrok', porta: [467, 64] },
-  { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 300, z: 40, chefe: 'warrok', porta: [433, 73] },
-];
 // os veios deles (regra dos campos, André 2026-11-08: "de qualquer campo de caça tem pedra e cobre por perto", até 75 m):
 // 5 de pedra e 4 de cobre, uns servem a mais de um campo; chão já plano, sem árvore, estrada, rio nem base (terreno não muda)
-const VEIOS_GEADA = [
-  ['pedra', 324, 74, 'gcaca6'], ['pedra', 380, -60, 'gcaca5'], ['pedra', 520, -78, 'gcaca1'], ['pedra', 546, 80, 'gcaca2'], ['pedra', 304, 218, 'gcaca4'],
-  ['cobre', 354, 88, 'gcaca6'], ['cobre', 408, -46, 'gcaca3'], ['cobre', 532, -10, 'gcaca1'], ['cobre', 340, -58, 'gcaca11'],
-];
 for (const [tipo, x, z, perto] of VEIOS_GEADA) {
   const m = { id: `m_${perto}_${tipo}`, nome: nomeDoVeio(tipo, perto), tipo, x, z, r: tipo === 'pedra' ? 4.2 : 3.4, veios: 3, volta: { pedra: 240, cobre: 360 }[tipo], pequeno: true, mundo: true };
   MINA.push(m); VEIOS.push(...veiosDaZona(m));
 }
-for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada', porta: { x: c.porta[0], z: c.porta[1] },
+for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
   n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
 // um portal em ruínas do lado de longe da estrada e dois pilares quebrados, todos FORA da arena (o boss nunca passa da
@@ -2457,13 +2442,17 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // entre a beira do cais e o casco; meiaBoca: meia largura de fora do casco; raio: largando o leme até raio m do lugar, o
 // navio amarra ali (e fica até alguém pegar o leme); carrinho: [u, v, giro] da vaga (giro PI = de frente para a terra);
 // vaga: parando o carrinho até vaga m dela, ele encaixa. O app (transporte.gd, mundo_terreno.gd) usa os mesmos números.
-export const ATRACA = { prancha: 1.43, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
-export function atracadouro(c) {
+// pranchaTerra: o u do vão com a proa virada para a terra (André 2026-11-30: "quando eu estiver chegando, o barco tem que
+// ficar preso ali na direção da terra"; atraca do jeito que chegou, sem girar), entre os dois pilares seguintes
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
+// terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo)
+export function atracadouro(c, terra = false) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
-  const n = P(ATRACA.prancha - VEICULOS.navio.solido.escada, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
+  const up = terra ? ATRACA.pranchaTerra : ATRACA.prancha, esc = VEICULOS.navio.solido.escada;
+  const n = P(terra ? up + esc : up - esc, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
   const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
-  return { cais: c.id, x: n.x, z: n.z, ry: c.ry, lado: -1, pe: P(ATRACA.prancha, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+  return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
 }
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
@@ -2502,7 +2491,9 @@ for (const n of MERCADORES_MUNDO) {
   const P = new Float32Array(64 * 64); for (let i = 0; i < P.length; i++) P[i] = rnd();
   const val = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, g = (a, b) => P[((iz + b) & 63) * 64 + ((ix + a) & 63)];
     const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); return (g(0, 0) * (1 - ux) + g(1, 0) * ux) * (1 - uz) + (g(0, 1) * (1 - ux) + g(1, 1) * ux) * uz; };
-  const rotas = ESTRADAS_MUNDO.map((E) => E.curva);
+  // as trilhas dos campos da Geada (E.geada, 2026-11-30) não entram no sorteio: as árvores sorteiam como sempre (nenhuma muda
+  // de índice) e as que caem em cima delas só mudam de lugar, logo abaixo
+  const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
   const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
   const novas = [], PASSO = 6.5;
   for (let z = G.z0 + 4; z < G.z0 + (G.nz - 1) * G.passo - 4; z += PASSO) for (let x = G.x0 + 4; x < G.x0 + (G.nx - 1) * G.passo - 4; x += PASSO) {
@@ -2519,6 +2510,24 @@ for (const n of MERCADORES_MUNDO) {
     if (MERCADORES_PACK.some((n) => Math.hypot(n.x - ax, n.z - az) < 5)) continue;
     if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
+  }
+  { // árvore em cima da trilha de um campo da Geada: sai para o lado (6,5 m da trilha, nunca para dentro de um campo); não some
+    const trilhasG = ESTRADAS_MUNDO.filter((E) => E.geada).map((E) => E.curva);
+    const noCampo = (x, z) => CAMPOS_GEADA.some((c) => Math.hypot(x - c.x, z - c.z) < CAMPO_GEADA_R + 2);
+    const noRio = (x, z) => RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.hypot(px - x, pz - z) < 7.5));
+    for (const t of novas) {
+      let melhor = null;
+      for (const C of trilhasG) for (const q of C) { const d = Math.hypot(q[0] - t.x, q[1] - t.z); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
+      if (!melhor) continue;
+      const { d, q } = melhor, ux = d ? (t.x - q[0]) / d : 1, uz = d ? (t.z - q[1]) / d : 0;
+      for (const k of [10, 8.5, 7.2]) {
+        const nx2 = q[0] + ux * k, nz2 = q[1] + uz * k;
+        if (noCampo(nx2, nz2) || noRio(nx2, nz2) || !terraEm(G, nx2, nz2) || trilhasG.some((C) => C.some((r) => Math.hypot(r[0] - nx2, r[1] - nz2) < 6.5))) continue;
+        t.hx ??= t.x; t.hz ??= t.z; // o sorteio das nativas (fica) vale o lugar de antes: as mesmas árvores ficam, com o mesmo id
+        t.x = +nx2.toFixed(2); t.z = +nz2.toFixed(2); break;
+      }
+    }
+    for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   // árvore que caiu dentro de uma arena de boss vai para fora da borda (não some: só muda de lugar) e as da rampa
   // acompanham o chão novo

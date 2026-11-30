@@ -3,7 +3,7 @@
 import { Terreno, rampasTelhado } from './terreno.js';
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
-import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
+import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna } from './caverna.js';
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
@@ -396,6 +396,7 @@ const golpeDe = (e) => ({ tipo: e.tipo, nivel: e.nivel || 1, hc: e.hc || null, b
 const NOMES_BUFF = { dano: 'de dano', defesa: 'de defesa', critico: 'de crítico', regenMana: 'na volta da mana' };
 const textoBuff = (B) => Object.entries(B.b).map(([k, v]) => `+${Math.round(v * 100)}% ${NOMES_BUFF[k] || k}`).join(' e ');
 
+const GRADE_COL = { tam: 8, folga: 3 }, NADA_COL = []; // Simulacao.gradeColisao
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -3601,7 +3602,10 @@ export class Simulacao {
     const L = this.loteParaMexer(j, x, z, aviso); if (!L) return;
     if (this.loteTravado(L, aviso)) return;
     const maxP = maxPecasTerreno(L.def.x1 - L.def.x0, L.def.z1 - L.def.z0);
-    if (L.pecas.length >= maxP) return aviso(`Limite de ${maxP} peças no terreno: desmonte uma para pôr outra`);
+    // a peça fora do quadrado do lote (na área da base do líder) gasta o orçamento da área, à parte do lote
+    const noLote = (o) => o.x >= L.def.x0 && o.x <= L.def.x1 && o.z >= L.def.z0 && o.z <= L.def.z1;
+    if (noLote({ x, z }) || !L.def.baseK) { if (L.pecas.filter(noLote).length >= maxP) return aviso(`Limite de ${maxP} peças no terreno: desmonte uma para pôr outra`); }
+    else if (L.pecas.filter((o) => !noLote(o)).length >= PECAS_AREA_BASE) return aviso(`Limite de ${PECAS_AREA_BASE} peças na área da base: desmonte uma para pôr outra`);
     const p = { id: 'p' + L.prox, k: m.k, x, z, r, lote: L.def.id };
     if (m.k === 'mesa_cla') { // a Mesa do Clã (André 2026-11-25: "só do clã, não posso fazer várias, mas quero mudar de lugar")
       const B = this.baseDe?.(j);
@@ -4602,15 +4606,40 @@ export class Simulacao {
     c.trava = d;
     return d;
   }
+  // grade de 8 m dos obstáculos e das casas (2026-11-30, desempenho dos bots: antes cada corpo passava pelos ~900 obstáculos
+  // e ~100 casas a cada passo). Refeita quando a lista troca (montarObstaculosLotes). Cada um entra em toda célula que o
+  // raio dele + GRADE_COL.folga toca (a folga cobre o empurrão de um obstáculo levar o corpo para a célula vizinha); a
+  // ordem da lista original fica (mesmo resultado do laço de antes)
+  gradeColisao() {
+    const O = this.obstaculos, K = this.casas, G = this._gCol;
+    if (G && G.O === O && G.nO === O.length && G.K === K && G.nK === K.length) return G;
+    const T = GRADE_COL.tam, f = GRADE_COL.folga, por = (l, raio) => {
+      const m = new Map();
+      for (const k of l) {
+        const r = raio(k) + f;
+        if (!Number.isFinite(k.x) || !Number.isFinite(k.z) || !Number.isFinite(r)) { (m.sempre ||= []).push(k); continue; }
+        for (let i = Math.floor((k.x - r) / T); i <= Math.floor((k.x + r) / T); i++) for (let j = Math.floor((k.z - r) / T); j <= Math.floor((k.z + r) / T); j++) {
+          const c = i * 10007 + j; let L = m.get(c); if (!L) m.set(c, (L = [])); L.push(k);
+        }
+      }
+      return m;
+    };
+    return (this._gCol = { O, nO: O.length, K, nK: K.length, o: por(O, (k) => k.r + 0.35), k: por(K, (k) => Math.hypot(k.hw, k.hd)) });
+  }
   colidir(c) {
-    for (const k of c.tipo === 'jogador' ? [...this.obstaculos, ...this.pertoNaMata(c.x, c.z)] : [...this.obstaculos, ...this.obstaculosRocha, ...this.pertoNaMata(c.x, c.z)]) {
-      if (k.alto != null && (c.y || 0) > k.alto - 0.05) continue; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
-      if (k.veio && this.veioVazio(k.veio, c)) continue; // veio esgotado: a pedra sumiu, dá para passar
-      if (k.base != null && (c.y || 0) < k.base - 2.5) continue; // árvore lá em cima da montanha, e quem está embaixo, na caverna
+    const G = this.gradeColisao(), cel = Math.floor(c.x / GRADE_COL.tam) * 10007 + Math.floor(c.z / GRADE_COL.tam);
+    const obst = (k) => {
+      if (k.alto != null && (c.y || 0) > k.alto - 0.05) return; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
+      if (k.veio && this.veioVazio(k.veio, c)) return; // veio esgotado: a pedra sumiu, dá para passar
+      if (k.base != null && (c.y || 0) < k.base - 2.5) return; // árvore lá em cima da montanha, e quem está embaixo, na caverna
       const dx = c.x - k.x, dz = c.z - k.z, d = Math.hypot(dx, dz), m = k.r + 0.35;
       if (d < m && d > 0) { c.x = k.x + dx / d * m; c.z = k.z + dz / d * m; }
-    }
-    if (c.tipo !== 'jogador') for (const k of this.casas) { // o herói usa a altura de verdade (escala a parede, anda no telhado)
+    };
+    if (G.o.sempre) for (const k of G.o.sempre) obst(k);
+    for (const k of G.o.get(cel) || NADA_COL) obst(k);
+    if (c.tipo !== 'jogador') for (const k of this.obstaculosRocha) obst(k);
+    for (const k of this.pertoNaMata(c.x, c.z)) obst(k);
+    if (c.tipo !== 'jogador') for (const k of [...(G.k.sempre || NADA_COL), ...(G.k.get(cel) || NADA_COL)]) { // o herói usa a altura de verdade (escala a parede, anda no telhado)
       const dx = c.x - k.x, dz = c.z - k.z;
       const lx = dx * k.cos - dz * k.sin, lz = dx * k.sin + dz * k.cos; // no sistema da casa
       const px = k.hw - Math.abs(lx), pz = k.hd - Math.abs(lz);

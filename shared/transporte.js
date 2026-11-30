@@ -844,22 +844,25 @@ export const Transporte = {
   },
   // ---------- atracar no cais (André 2026-11-30) ----------
   // os lugares de atracar de todos os cais (shared/dados.js atracadouro)
-  atracas() { return (this._atracas ||= (this.mapa.cais || []).map(atracadouro)); },
+  atracas() { return (this._atracas ||= (this.mapa.cais || []).flatMap((c) => [atracadouro(c), atracadouro(c, true)])); },
   // o navio parado em chao está amarrado em algum lugar de atracar? (devolve o lugar ou null)
   atracado(chao) { return chao ? this.atracas().find((A) => Math.abs(A.x - chao.x) < 0.1 && Math.abs(A.z - chao.z) < 0.1) || null : null; },
   // o lugar de atracar livre mais perto de (x, z), até raio m (outro navio amarrado ali: ocupado)
-  atracaPerto(x, z, raio, dono) {
-    let best = null, bd = raio;
+  // (André 2026-11-30: atraca do jeito que chegou, sem girar: proa para o mar ou para a terra, o rumo mais perto de ry)
+  atracaPerto(x, z, raio, dono, ry = 0) {
+    const giro = (A) => Math.abs(Math.atan2(Math.sin(A.ry - ry), Math.cos(A.ry - ry)));
+    let best = null, bd = Infinity;
     for (const A of this.atracas()) {
-      const d = Math.hypot(A.x - x, A.z - z); if (d > bd) continue;
-      if ([...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && Math.hypot(o.prog.navio.chao.x - A.x, o.prog.navio.chao.z - A.z) < 3)) continue;
-      bd = d; best = A;
+      const d = Math.hypot(A.x - x, A.z - z); if (d > raio) continue;
+      if ([...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && this.atracas().some((B) => B.cais === A.cais && Math.hypot(o.prog.navio.chao.x - B.x, o.prog.navio.chao.z - B.z) < 3))) continue;
+      const nota = giro(A) * 6 + d; // o rumo pesa mais que a distância
+      if (nota < bd) { bd = nota; best = A; }
     }
     return best;
   },
   // largou o leme ou desceu do navio: perto de um cais, o navio amarra no lugar dele (e o herói, se ficou no convés, vai junto)
   pararNavio(j, noConves) {
-    const q = centroNavio(j), A = this.atracaPerto(q.x, q.z, ATRACA.raio, j.id);
+    const q = centroNavio(j), A = this.atracaPerto(q.x, q.z, ATRACA.raio, j.id, q.ry);
     if (!A) { j.prog.navio.chao = q; return false; }
     j.prog.navio.chao = { x: A.x, z: A.z, ry: A.ry };
     if (noConves) { // de pé atrás do leme, no lugar novo do navio

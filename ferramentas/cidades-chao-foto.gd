@@ -40,4 +40,11 @@ func _initialize() -> void:
 	await vista("aurora-7-sul", 200.0, 1115.0, PI, 0.3, 12.0)
 	await vista("aurora-8-oeste-alto", 140.0, 1097.0, -PI / 2 - 0.2, 0.55, 16.0)
 	await vista("aurora-9-leste-alto", 280.0, 1101.0, PI / 2 + 0.2, 0.55, 16.0)
+	# 2026-11-30 (meio-fio e beirada macia): de perto, na beira da rua, e Rio Claro
+	await vista("aurora-10-beira-perto", 172.0, 1091.0, -PI / 2 + 0.6, 0.35, 6.0)
+	await vista("aurora-11-boca-da-praca", 200.0, 1097.0, PI, 0.5, 10.0)
+	ir(-234.0, 85.0)
+	await esperar(200)
+	await vista("rio-1-praca", -230.0, 95.0, PI, 0.4, 14.0)
+	await vista("rio-2-rua", -190.0, 88.0, -PI / 2, 0.3, 9.0)
 	quit()
