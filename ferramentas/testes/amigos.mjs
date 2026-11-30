@@ -58,4 +58,7 @@ s.amigo('A', { acao: 'remover', c: 'c2' }); ok(!a.amigos.has('c2') && !b.amigos.
 // saiu do jogo dentro do time
 s.amigo('A', { acao: 'pedir', com: 'B' }); s.tempo += 5; s.amigo('B', { acao: 'pedir', com: 'A' }); ok(a.amigos.has('c2'), 'os dois pediram: amigos');
 s.time('B', { acao: 'convidar', com: 'A' }); s.time('A', { acao: 'aceitar', com: 'B' }); ok(a.time && a.time.lider === 'B', 'time de novo');
-s.removerJogador('B'); ok(!a.time, 'saiu do jogo: time acaba');
+// André 2026-11-30 (TIME.ausencia): o time espera 5 min a volta de quem saiu; passou o prazo, o time acaba
+s.removerJogador('B'); ok(a.time && a.time.membros.includes('aus:c2'), 'saiu do jogo: o time espera a volta dele');
+for (const e of Object.values(a.time.aus)) e.ate = 0;
+s.passoTimes(1.1); ok(!a.time, 'não voltou no prazo: time acaba');

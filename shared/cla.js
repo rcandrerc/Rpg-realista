@@ -1628,8 +1628,11 @@ export const Cla = {
     // recrutas dos clãs bot); saem só quando o servidor esvaziar (amigaSair do último jogador, shared/amiga.js)
     if (j?.prog?.cla && this.genteOnline(j.id)) { // painel do clã aberto conta (André 2026-11-24)
       (this.clasFora ||= new Map()).set(j.conta, j.prog.cla); // a lista e as funções, para quem ficou (claDoRecruta)
+      const espera = this.vaiEsperarNoTime?.(j); // o time fica esperando a volta dele (TIME.ausencia, André 2026-11-30)
       for (const ctx of this.recrutasNoMundo(j)) {
         const a = ctx.amiga; if (!a) continue;
+        // no time dele: fica no time, parado onde está, até ele voltar ou o prazo acabar (aí expirarAusente dá a última ordem)
+        if (espera && a.time && a.time === j.time) { ctx.amigaFalam?.delete(j.id); ctx.amigaDono = null; if (a.ia) a.ia.esperaPos = null; continue; }
         if (a.time) this.sairDoTime(a, `${ctx.AMIGA.nome} saiu do time`);
         ctx.amigaFalam?.delete(j.id); ctx.amigaDono = null;
         // volta para a função marcada no painel (André 2026-11-23: "eu dei time pra ele, vamos lá grindar... eu desloguei,

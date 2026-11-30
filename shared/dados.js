@@ -1645,6 +1645,11 @@ export const TIME = { max: 5, convite: 30, entreConvites: 3, perto: 40, combate:
 // de clã bot da mesma raça (o Dario) topa quando quem chama lidera um clã, é amigo dele e a base dele não está sendo
 // atacada; os recrutas dele vêm junto protegendo (escolta: aparecem no grupo dele, até max - 1)
 Object.assign(TIME, { clas: 5, bonusMax: 4, liderBot: true }); // André 2026-11-27: 5 clãs (3 na coluna da esquerda, 2 na da direita)
+// André 2026-11-30 ("toda vez que desconecta ou deslogo o time é desfeito... até 5 minutos de retorno, os bichos estão lá
+// me esperando"): quem cai, desloga ou fica de fora num reinício do servidor guarda a vaga no time por `ausencia` s. Os
+// recrutas e os bots do time dele esperam parados onde estavam (lutam só com o que chegar perto). Voltou a tempo: o time
+// está montado. Passou: ele sai do time e cada recruta volta para a última ordem dada (sem ordem: Livre).
+Object.assign(TIME, { ausencia: 300 });
 // André 2026-11-11 ("ninguém ficar protegendo, puxando ninguém"): no time, quem está muito ABAIXO do mais alto que ganhou
 // o mesmo monstro ganha menos XP (jogador ou NPC). Até nerfLivre níveis de diferença: normal; depois -nerfPorNivel por nível
 // (com 5 de folga e 0,1 por nível: 10 níveis abaixo = metade, 15 ou mais = nada). Ninguém muda de nível, só o XP.
@@ -3716,8 +3721,9 @@ export const CLA = {
   painelVer: 40, // painel do clã: líder da outra raça (Geada) só aparece no mapa a até 40 m de você ou de um recruta seu (como o minimapa)
   nome: { min: 3, max: 20 },
   // queda de conexão ou servidor reiniciando no meio do caminho (André 2026-11-23: "no mar eles saem do meu time e somem do
-  // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele
-  voltaTime: 600,
+  // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele.
+  // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
+  voltaTime: 300,
   max: 10, // recrutas no clã (André 2026-11-22: 6 por clã; era 5. André 2026-11-23: clã até o Nv 10, "vagas sobem": 10)
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para

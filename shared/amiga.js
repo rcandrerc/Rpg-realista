@@ -452,6 +452,9 @@ export const Amiga = {
       this.guardarAmiga();
       return this.avisarVirtuaisAmiga();
     }
+    // saiu do jogo com ela no time e não tem outro amigo para ela acompanhar: fica no time esperando a volta dele
+    // (TIME.ausencia, André 2026-11-30); o prazo acabando, expirarAusente chama este amigaSair de novo
+    { const sai = this.jogadores.get(donoId); if (fica && this.amiga.time && sai && this.amiga.time === sai.time && this.vaiEsperarNoTime?.(sai)) return this.avisarVirtuaisAmiga(); }
     if (fica) { // ninguém com chave por aqui: segue a vida dele sozinho (caça, vila), sem dono
       const a = this.amiga;
       if (a.ia.atividade) this.fimAtividadeAmiga(a, true);
@@ -583,7 +586,8 @@ export const Amiga = {
     // encomenda na pt (André 2026-11-21: "mesmo em time, vai no spot mais próximo"): coleta sozinh@ e depois volta pro time
     if (j.time && ia.av?.encomenda && ia.encomenda && !ia.encomenda.pronta) { ia.noTime = true; return this.passoSozinhoAmiga(j, dt); }
     if (j.time && ia.av?.encomenda) ia.av = null; // terminou: o time traz de volta
-    if (j.time && dono && j.time.membros.includes(dono.id)) { ia.noTime = true; return this.passoTimeAmiga(j, dono, dt); }
+    if (j.time && dono && j.time.membros.includes(dono.id)) { ia.noTime = true; ia.esperaPos = null; return this.passoTimeAmiga(j, dono, dt); }
+    if (j.time && this.esperaNoTimeAmiga(j, dt)) return; // o dono caiu ou deslogou: espera por ele (TIME.ausencia)
     if (j.time) this.sairDoTime(j, `${this.AMIGA.nome} saiu do time`); // o dono saiu da sala ou do time: ela não fica com outros
     if (ia.noTime) { ia.noTime = false; ia.viagem = null; j.montado = null; this.pararAmiga(j); ia.fase = 'pensar'; ia.ate = this.tempo + 1; if (dono) this.falarAmiga(this.AMIGA.falas.voltou); this.pocoesAmiga(j); }
     // vida própria (André 2026-11-11): saiu para caçar ou mora sem casa: caça, volta para a vila, descansa
@@ -1764,6 +1768,23 @@ export const Amiga = {
       const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
     }
     return melhor;
+  },
+  // o dono (ou o líder do clã, para o recruta) saiu do jogo e a vaga dele ficou guardada no time (T.aus, André
+  // 2026-11-30: "os bichos estão lá me esperando"): fica onde estava quando ele saiu e só luta com o que chegar perto,
+  // como no "Espera aqui". false = não há por quem esperar (segue a vida como antes)
+  esperaNoTimeAmiga(j, dt) {
+    const A = j.time?.aus; if (!A) return false;
+    const conta = this.AMIGA.recruta && !this.AMIGA.clanpc ? this.AMIGA.lider : j.donoConta;
+    const e = conta != null && A['aus:' + conta]; if (!e) return false;
+    const ia = j.ia; ia.noTime = true;
+    const P = (ia.esperaPos ||= { x: j.x, z: j.z });
+    if (j.trava > 0 || j.bordo) { this.pararAmiga(j); return true; }
+    j.montado = null;
+    const perto = this.inimigosDe(j).find((o) => !o.morto && !o.treino && Math.hypot(o.x - j.x, o.z - j.z) < 7) || null;
+    if (this.cerebroAmiga(j, { id: 'aus:' + conta, x: P.x, z: P.z, ry: 0 }, perto)) return true;
+    const dp = Math.hypot(P.x - j.x, P.z - j.z);
+    if (dp < 0.8) this.pararAmiga(j); else this.irDireto(j, P.x, P.z, dp > this.AMIGA.time.correr);
+    return true;
   },
   passoTimeAmiga(j, dono, dt) {
     const R = this.AMIGA.time, ia = j.ia, d = Math.hypot(dono.x - j.x, dono.z - j.z);

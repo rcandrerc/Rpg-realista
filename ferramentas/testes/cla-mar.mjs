@@ -59,7 +59,8 @@ ok(s.recrutasNoMundo(L).every((x) => !(x.amiga.time && x.amiga.time === L.time))
   ok(L.prog.cla.m.every((m) => m.time > 0), 'marca de minuto: estão no time');
   s.sairRecrutas(L); for (const ctx of s.amigosIa) ctx.amigaSair('L');
   const xs3 = s.recrutasNoMundo(L);
-  ok(xs3.length === 2 && xs3.every((x) => x.amiga && !x.amiga.time), 'outro jogador online: ficam no mundo, fora do time');
+  // André 2026-11-30 (TIME.ausencia): ficam no time esperando a volta dele (antes saíam do time na hora)
+  ok(xs3.length === 2 && xs3.every((x) => x.amiga && x.amiga.time && x.amiga.time === L.time), 'outro jogador online: ficam no mundo, no time esperando');
   s.cobrarCla(L); s.entrarRecrutas(L);
   ok(xs3.every((x) => x.amiga.time && x.amiga.time === L.time), 'o líder voltou: de volta ao time');
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
@@ -447,6 +447,7 @@ class SalaClareira extends Room {
     { const v = this.sim.veiosParaSalvar(); if (v) contas.gravarMundo('veios', v); } // árvores cortadas e veios batidos (só quando mudou)
     { const v = this.sim.plantioParaSalvar(); if (v) contas.gravarMundo('plantadas', v); } // árvores plantadas (só quando mudou)
     { const v = this.sim.packsBaseParaSalvar(); if (v) contas.gravarMundo('packs_base', v); } // packs na terra do clã (só quando mudou)
+    salvarTimes();
   }
 
   // Igual a onMessage, mas descarta o que passar do limite (cliente alterado inundando o servidor)
@@ -560,6 +561,8 @@ class SalaClareira extends Room {
     // com conta: o criador abre uma vez só, enquanto a conta não tem personagem; sem contas, o aparelho é quem sabe
     const podeCriar = conta ? !conta.visual : opcoes?.criando === true;
     this.sim.adicionarJogador(client.sessionId, nome, conta?.visual || opcoes?.visual, { podeCriar, aparencia: conta?.aparencia || opcoes?.aparencia, progresso: conta?.progresso, testador: !!conta?.testador, conta: conta?.id ?? null, robo: !!conta?.robo, combateTeste: !!conta?.combateTeste });
+    // caiu, deslogou ou o servidor reiniciou: volta para a vaga guardada no time (TIME.ausencia, André 2026-11-30)
+    if (conta && !velhos.length) { try { this.sim.voltarAoTime(this.sim.jogadores.get(client.sessionId), timesGravados()); } catch (e) { console.warn('voltar ao time:', e.message); } }
     // voltou de uma queda (a conta saiu há pouco): o caminho que andou sem internet vale
     if (conta && saidas.has(conta.id)) { const seg = (Date.now() - saidas.get(conta.id)) / 1000; saidas.delete(conta.id); const info = montSaida.get(conta.id); montSaida.delete(conta.id); this.sim.folgaDaQueda(client.sessionId, seg < 120 ? seg : 0, info?.mont, info?.semGuerra); }
     if (conta) { const l = contas.loteDoDono('c' + conta.id); this.sim.esquecerLotesDe('c' + conta.id, l?.id); if (l) this.sim.carregarLotes([l]); } // o lote dele como está no banco
@@ -782,6 +785,26 @@ class SalaClareira extends Room {
     this.visao.esquecer(client.sessionId);
     this.contaDe?.delete(client.sessionId);
   }
+}
+
+// Times gravados (André 2026-11-30: "resetou o servidor... vou ter que refazer o time, chamar todos os jogadores"): os
+// times com mais de um jogador vão para a tabela mundo ('times') a cada gravação; no boot, quem entra até TIME.ausencia s
+// depois volta para o time gravado (shared/simulacao.js voltarAoTime). Os recrutas voltam pelo save do clã (m.time)
+let timesBoot = null, timesUltimo = '';
+function timesGravados() {
+  if (!contas) return null;
+  if (!timesBoot) { const v = contas.lerMundo('times'); timesBoot = Array.isArray(v) ? v : []; }
+  return timesBoot;
+}
+function salvarTimes() {
+  if (!contas) return;
+  timesGravados(); // lê os do boot antes de gravar por cima
+  const vivos = [...salas].flatMap((s) => s.sim.timesParaSalvar());
+  const ja = new Set(vivos.flatMap((T) => T.membros));
+  // os do boot que ninguém retomou ainda ficam gravados (outro reinício logo em seguida não perde)
+  const lista = [...vivos, ...timesBoot.filter((T) => Date.now() - T.t < TIME.ausencia * 1000 && !T.membros.some((c) => ja.has(c)))];
+  const txt = JSON.stringify(lista); if (txt === timesUltimo) return;
+  timesUltimo = txt; contas.gravarMundo('times', lista);
 }
 
 const app = express();
@@ -1043,7 +1066,7 @@ function reiniciarComAviso(motivo, segundos = REINICIO.aviso) {
   reiniciando = new Promise((pronto) => {
     const fim = Date.now() + (alguemOnline() ? segundos * 1000 : 0);
     const sair = () => {
-      for (const s of salas) { try { s.salvarProgressos(); } catch (e) { console.error('reinício: gravar falhou', e); } }
+      for (const s of salas) { try { for (const j of s.sim.jogadores.values()) if (!j.bot) s.sim.marcarTimeRecrutas?.(j); s.salvarProgressos(); } catch (e) { console.error('reinício: gravar falhou', e); } } // marcar: quem está no time volta com ele (m.time)
       try { medidor.salvar(); } catch { /* o medidor grava a cada minuto e a cada nível */ }
       console.log(`Reiniciando (${motivo}) depois de ${Math.round(process.uptime() / 60)} min ligado.`);
       pronto();
