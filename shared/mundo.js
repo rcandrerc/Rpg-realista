@@ -543,10 +543,12 @@ function abrirEstradas(G, dist) {
       if (k >= 0 && k < h.length && ((G.estrada[k] >= 6 && (!E.trilha || c < 3)) || dist[k] === 0)) return h[k];
       return null;
     });
-    preso.forEach((v, i) => { if (v != null) y[i] = v; });
+    // a trilha dos campos da Geada (E.geada) é só chão de terra pintado: segue o relevo como está, sem aplainar nada (o chão do
+    // mundo e as árvores sorteadas em cima dele ficam exatamente como eram: nenhum id de árvore muda)
+    if (!E.geada) preso.forEach((v, i) => { if (v != null) y[i] = v; });
     const ds = C.map((p, i) => (i ? Math.hypot(p[0] - C[i - 1][0], p[1] - C[i - 1][1]) : 0));
     const g = RAMPA_MAX * 0.8;
-    for (let r = 0; r < 4; r++) {
+    for (let r = 0; r < (E.geada ? 0 : 4); r++) {
       const s = y.slice(); for (let i = 1; i < y.length - 1; i++) if (preso[i] == null) y[i] = (s[i - 1] + 2 * s[i] + s[i + 1]) / 4;
       for (let i = 1; i < y.length; i++) if (preso[i] == null) y[i] = Math.min(Math.max(y[i], y[i - 1] - g * ds[i]), y[i - 1] + g * ds[i]);
       for (let i = y.length - 2; i >= 0; i--) if (preso[i] == null) y[i] = Math.min(Math.max(y[i], y[i + 1] - g * ds[i + 1]), y[i + 1] + g * ds[i + 1]);
@@ -568,7 +570,7 @@ function abrirEstradas(G, dist) {
       const cx = G.x0 + (k % nx) * passo, cz = G.z0 + Math.floor(k / nx) * passo;
       // o leito de uma estrada já aberta não muda (no cruzamento a nova chega na altura dela)
       // a trilha não mexe no chão de estrada nenhuma (nem na beira dela): a estrada principal fica como estava
-      if (dist[k] !== 0 && !noLugar(cx, cz) && !(noLugar(cx, cz, 6) && noLugar(cx, cz, 6) !== fimDe(E)) && G.estrada[k] < (E.trilha ? 1 : 3)) h[k] = h[k] + (yy - h[k]) * w;
+      if (!E.geada && dist[k] !== 0 && !noLugar(cx, cz) && !(noLugar(cx, cz, 6) && noLugar(cx, cz, 6) !== fimDe(E)) && G.estrada[k] < (E.trilha ? 1 : 3)) h[k] = h[k] + (yy - h[k]) * w;
       marcas.push([k, Math.round(9 * Math.max(0, 1 - Math.max(0, d - LE / 2 + 1) / 2.5))]);
     }
     for (const [k, v] of marcas) G.estrada[k] = Math.max(G.estrada[k], v);
