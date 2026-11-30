@@ -402,10 +402,14 @@ const FORA = { x: 66, z: -3, rx: 30, rz: 23, lobos: [[3, 0.13, 2.1], [2, 0.07, -
 // em "rapido" s enquanto houver menos da metade, senão em "normal" s. Quem morre some depois de "corpo" s e abre a vaga.
 // tipos: um por vaga, para o Godot ter um modelo fixo por vaga. Cada campo é uma clareira (CLAREIRAS, acima) com um
 // bicho só e 1 Imp Chefe; nivel = nível dos monstros (vida, dano e XP sobem com ele: NIVEL_INIMIGO).
+// ritmo igual para TODOS os campos de caça e covis (André 2026-11-29: "quero que todos sejam iguais", sem variar por
+// nível ou spot): um monstro a cada 10 s (normal), 5 s com menos da metade (rapido). afasta = m mínimos entre os que
+// nascem ("eles ficam sempre muito juntos": é para puxar e juntar). Antes: 0,3 s / 1,5 s (covis 0,4 s / 2 s), sem distância
+export const CACA_RITMO = { passo: 0.35, rapido: 5, normal: 10, afasta: 5 };
 const NOME_CLAREIRA = { puglin: 'Clareira dos Puglins', imp: 'Clareira dos Imps', lobo: 'Clareira dos Lobos', golem: 'Clareira dos Golens', maw: 'Clareira dos Maws' };
 export const CACA = [
   ...CLAREIRAS.map((c) => ({ id: c.id, nome: NOME_CLAREIRA[c.tipo], nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R,
-    n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), passo: 0.35, rapido: 0.3, normal: 1.5, longe: 6, corpo: 2.2, ate: 0.85 })),
+    n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 })),
 ];
 // Nível dos monstros: cada nível acima do 1 soma uma fração da vida, do dano, do XP e do ouro de base (TIPOS_INIMIGO,
 // XP_INIMIGO e DROPS). A curva acompanha o herói (dano +8%/nível mais os pontos e o equipamento); XP cai quando o herói
@@ -955,7 +959,9 @@ export const bauLugares = (nv) => BAU.niveis[Math.max(0, Math.min(BAU.niveis.len
 // André 2026-11-26 (fornalha com 2 espaços de material): "a partir do ferro já deveria ser obrigatório usar carvão"; lenha
 // serve só para o cobre (e para virar carvão). ent2 = o que vai no segundo espaço de material, por unidade feita (aço:
 // 1 barra de ferro no Material 1 e 2 carvões no Material 2, mais o carvão do combustível). Sem ent2 a receita só usa o 1.
+// max (André 2026-11-30): a fornalha aceita até 500 de cada lugar (combustível, materiais e o pronto); as outras mesas seguem a pilha do item
 export const FORNALHA = {
+  max: 500,
   combustivel: { lenha: 12, carvao: 30 },
   receitas: {
     minerio_ferro: { faz: 'barra_ferro', usa: 3, dur: 12, nivel: 1, vigor: 1, fogo: 'carvao' },
@@ -2245,7 +2251,7 @@ export const TUNEIS_MUNDO = []; // túneis das cavernas do mundo grande (shared/
   for (const L of LUGARES_MUNDO.filter((l) => l.tipo === 'caca')) {
     const [a, b] = PAR[L.terra][n++ % PAR[L.terra].length];
     CACA.push({ id: L.id, nome: `Campo dos ${NOME[a]} e ${NOME[b]} (${REGIAO[L.terra]})`, nivel: L.nivel, bicho: a, x: L.x, z: L.z, r: L.r - 2, mundo: true,
-      n: 11, tipos: [...Array(5).fill(a), ...Array(5).fill(b), 'warrok'], passo: 0.35, rapido: 0.3, normal: 1.5, longe: 6, corpo: 2.2, ate: 0.85 });
+      n: 11, tipos: [...Array(5).fill(a), ...Array(5).fill(b), 'warrok'], ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
   }
   // Parte 8 (André 2026-11-09): dentro de cada caverna do mundo grande, a primeira sala é um covil (monstros de pedra
   // e de sombra do nível da região, um pouco acima do campo de fora, e um Warrok) e a segunda tem o minério bom da
@@ -2255,7 +2261,7 @@ export const TUNEIS_MUNDO = []; // túneis das cavernas do mundo grande (shared/
   for (const C of TUNEIS_MUNDO) {
     const L = LUGARES_MUNDO.find((l) => l.id === C.id), [s1, s2] = FORMA.salas, p1 = pontoDoTunel(s1.s, 0, C), p2 = pontoDoTunel(s2.s, 0, C);
     CACA.push({ id: C.id, nome: `Covil da ${L.nome} (${REGIAO[L.terra]})`, nivel: L.nivel, bicho: 'golem', x: +p1.x.toFixed(2), z: +p1.z.toFixed(2), r: 6, tunel: C.id, mundo: true,
-      n: 6, tipos: ['golem', 'golem', 'maw', 'maw', 'golem', 'warrok'], passo: 0.35, rapido: 0.4, normal: 2, longe: 5, corpo: 2.2, ate: 1 });
+      n: 6, tipos: ['golem', 'golem', 'maw', 'maw', 'golem', 'warrok'], ...CACA_RITMO, longe: 5, corpo: 2.2, ate: 1 });
     const tipo = L.terra === 'vael' ? 'ferro' : 'cristal';
     const z = { id: `m_${C.id}`, nome: `${NOME_VEIO[tipo]} da ${L.nome}`, tipo, x: +p2.x.toFixed(2), z: +p2.z.toFixed(2), r: 4.6, veios: 4, volta: VOLTA_VEIO[tipo], pequeno: true, mundo: true, tunel: C.id };
     MINA.push(z);
@@ -2305,7 +2311,7 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
   MINA.push(m); VEIOS.push(...veiosDaZona(m));
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada', porta: { x: c.porta[0], z: c.porta[1] },
-  n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), passo: 0.35, rapido: 0.3, normal: 1.5, longe: 6, corpo: 2.2, ate: 0.85 });
+  n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
 // um portal em ruínas do lado de longe da estrada e dois pilares quebrados, todos FORA da arena (o boss nunca passa da
 // borda e quem está ali já foi largado por ele), então não dá para se esconder atrás nem prender o boss.

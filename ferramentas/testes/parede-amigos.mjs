@@ -45,6 +45,9 @@ for (const x of amigos) {
 const presoMax = (x, prep, seg) => {
   const j = x.amiga, L = x.loteDaAmiga(), [a0, b0, a1, b1] = x.AMIGA.dentro;
   Object.assign(j, { x: L.def.x0 + (a0 + a1) / 2, z: L.def.z0 + b0 - 0.6, montado: null, time: null });
+  // fora do jantar do clã (shared/jantar.js): o dia simulado acima pode terminar com ele indo para a Mesa do Clã, e aí
+  // ele não volta para casa (o caso aqui é só dar a volta na casa). Visto 2026-11-29, com o ritmo novo dos campos de caça
+  delete j.ia.jantar; delete j.ia.funcaoSt;
   j.y = s.terreno.altura(j.x, j.z);
   prep(j, L);
   let p = 0, m = 0, a = { x: j.x, z: j.z }, inicio = { x: j.x, z: j.z };
