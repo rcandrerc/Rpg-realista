@@ -672,16 +672,29 @@ func _cais_porto(c: Dictionary) -> void:
 	_carga(Vector3(-w / 2.0 + 0.4, y1, 1.6), -0.2, 1)
 	_carga(Vector3(-w / 2.0 + 0.45, y1, d / 2.0 - 2.6), 0.3, 2)
 	_carga(Vector3(w / 2.0 - 0.55, y1, d / 2.0 - 2.2), 2.9, 0)
-	# guindaste do lado do navio: poste, braço sobre a água, corda e um fardo pendurado
+	# guindaste do lado do navio: poste, braço, corda e um fardo pendurado. André 2026-11-30: o mercante atraca embaixo
+	# dele (shared/dados.js ATRACA); o braço fica virado por cima do tablado (sobre a água batia no convés do navio)
 	var gx := w / 2.0 - 0.35
 	var gz := -0.6
 	_bx("escura", Vector3(0.28, 3.6, 0.28), Vector3(gx, y1 + 1.8, gz))
-	_bx("escura", Vector3(2.6, 0.22, 0.22), Vector3(gx + 1.05, y1 + 3.45, gz))
-	var esc := Vector3(gx + 1.0, y1 + 3.35, gz) - Vector3(gx, y1 + 2.4, gz)
-	_bx("escura", Vector3(0.16, 0.16, esc.length()), Vector3(gx + 0.5, y1 + 2.88, gz), Basis.looking_at(esc, Vector3.UP))
-	_cil_c("ferro", 0.09, 0.08, Vector3(gx + 2.2, y1 + 3.3, gz), Basis(Vector3.RIGHT, PI / 2.0), 8)
-	_cil_c("corda", 0.02, 1.5, Vector3(gx + 2.2, y1 + 2.5, gz), Basis(), 5)
-	_bx("velha", Vector3(0.6, 0.5, 0.6), Vector3(gx + 2.2, y1 + 1.5, gz), Basis(Vector3.UP, 0.3))
+	_bx("escura", Vector3(0.22, 0.22, 2.6), Vector3(gx, y1 + 3.45, gz - 1.05))
+	var esc := Vector3(gx, y1 + 3.35, gz - 1.0) - Vector3(gx, y1 + 2.4, gz)
+	_bx("escura", Vector3(0.16, 0.16, esc.length()), Vector3(gx, y1 + 2.88, gz - 0.5), Basis.looking_at(esc, Vector3.UP))
+	_cil_c("ferro", 0.09, 0.08, Vector3(gx, y1 + 3.3, gz - 2.2), Basis(Vector3.FORWARD, PI / 2.0), 8)
+	_cil_c("corda", 0.02, 0.8, Vector3(gx, y1 + 2.85, gz - 2.2), Basis(), 5)
+	_bx("velha", Vector3(0.6, 0.5, 0.6), Vector3(gx, y1 + 2.2, gz - 2.2), Basis(Vector3.UP, 0.3))
+	# a vaga do carrinho (André 2026-11-30, shared/dados.js ATRACA.carrinho [3,6, -0,8], de frente para a terra): um
+	# cabo esticado no chão marcando o retângulo e dois calços de madeira na frente
+	var vu := 3.6
+	var vv := -0.8
+	var v0 := Vector2(vv - 0.95, vu - 1.5) # [x, z] dos cantos (frente do trator em z menor)
+	var v1 := Vector2(vv + 0.95, vu + 4.1)
+	for lz in [v0.y, v1.y]:
+		_bx("corda", Vector3(v1.x - v0.x, 0.035, 0.06), Vector3((v0.x + v1.x) * 0.5, y1 + 0.018, lz))
+	for lx in [v0.x, v1.x]:
+		_bx("corda", Vector3(0.06, 0.035, v1.y - v0.y), Vector3(lx, y1 + 0.018, (v0.y + v1.y) * 0.5))
+	for lx in [vv - 0.55, vv + 0.55]:
+		_bx("escura", Vector3(0.3, 0.12, 0.16), Vector3(lx, y1 + 0.06, v0.y + 0.15))
 	_fechar(no, 220.0)
 	_barquinhos.call_deferred(no, c) # o transporte.gd (modelo do barquinho) pode nascer depois
 	if c.has("loja"):

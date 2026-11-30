@@ -2284,6 +2284,8 @@ func usar_pocao(it: Dictionary) -> bool:
 		hud.aviso("Espere %d s para outra %s" % [int(ceil(rc)), str(P.dados.itens[it.k].nome).to_lower()])
 		hud.negar(it.k)
 		return false
+	if u.has("xp2") or u.has("vigorPct"): # Poção de XP e de vigor (Loja da Arena): o servidor confere e avisa; sem recarga
+		return true
 	if P.dados.itens[it.k].get("comida", false): # prato do fogão (2026-11-07): o servidor confere vida, mana e vigor
 		if u.has("vida") and h.vida < P.st.vidaMax:
 			var nc: float = min(P.st.vidaMax - h.vida, round(P.st.vidaMax * float(u.vida)))
@@ -4584,6 +4586,8 @@ func separar_inimigos() -> void:
 const NPC_VILA_NASCE := 110.0
 const NPC_VILA_SAI := 170.0
 var npcs_vila: Array = [] # as fichas (mundo.json npcs com "vila")
+const NPC_VILA_GUARDA := 16 # NPCs de vila que saíram de perto e ficam guardados escondidos (id -> ficha de npcs)
+var _npcs_vila_guardados := {}
 var _npc_vila_t := 0.0
 func npcs_das_vilas(dt: float) -> void:
 	_npc_vila_t -= dt
@@ -4604,12 +4608,28 @@ func npcs_das_vilas(dt: float) -> void:
 			if o.id == id:
 				n = o
 				break
-		if n == null and d < NPC_VILA_NASCE and not criou:
+		if n == null and d < NPC_VILA_NASCE and _npcs_vila_guardados.has(id):
+			# já esteve aqui: volta o mesmo corpo guardado, sem montar de novo (registros do Poco 30/11: npc:vivi 132 ms)
+			n = _npcs_vila_guardados[id]
+			_npcs_vila_guardados.erase(id)
+			if is_instance_valid(n.no):
+				var lg: bool = n.get("longe", false) # o detalhe por distância (lod_inimigos) segue de onde parou
+				n.no.visible = not lg
+				n.no.process_mode = Node.PROCESS_MODE_DISABLED if lg else Node.PROCESS_MODE_INHERIT
+				npcs.append(n)
+		elif n == null and d < NPC_VILA_NASCE and not criou:
 			criar_npc(MODELO_NPC.get(id, str(info.get("visual", "vivi"))), Vector3(float(info.x), 0, float(info.z)), str(info.nome).get_slice(",", 0), info)
 			criou = true
 		elif n != null and d > NPC_VILA_SAI and (conversa == null or conversa.npc != n):
 			npcs.erase(n)
-			n.no.queue_free()
+			# guarda escondido em vez de apagar: na volta à vila não monta de novo (no máximo NPC_VILA_GUARDA corpos)
+			n.no.visible = false
+			n.no.process_mode = Node.PROCESS_MODE_DISABLED
+			_npcs_vila_guardados[id] = n
+			if _npcs_vila_guardados.size() > NPC_VILA_GUARDA:
+				var velho = _npcs_vila_guardados.keys()[0]
+				_npcs_vila_guardados[velho].no.queue_free()
+				_npcs_vila_guardados.erase(velho)
 
 # monstro longe (outra clareira): a animação para (o corpo já não é desenhado: visibility_range_end em criar_inimigo).
 # Online ele continua andando pelo que o servidor manda; sem internet ele não pensa (atualizar_inimigos)

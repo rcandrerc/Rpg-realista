@@ -2180,6 +2180,19 @@ func _base_cla(C: Dictionary) -> void:
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				linha_cerca.add_child(b)
 			vs.add_child(linha_cerca)
+			if not int(B.get("muro", 0)) == 1:
+				var bmu := botao("Trocar a cerca por muro de pedra (4000 de ouro do cofre + 80 de pedra)", func(): m.rede("cla", {"acao": "muro"}), 13)
+				bmu.custom_minimum_size = Vector2(0, 40)
+				vs.add_child(bmu)
+			var linha_torre := HBoxContainer.new()
+			linha_torre.add_theme_constant_override("separation", 8)
+			var bt1 := botao("Tirar torre", func(): m.rede("cla", {"acao": "torretira"}), 14)
+			var bt2 := botao("Pôr torre", func(): m.rede("cla", {"acao": "torrepoe"}), 14)
+			for b2 in [bt1, bt2]:
+				b2.custom_minimum_size = Vector2(0, 40)
+				b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				linha_torre.add_child(b2)
+			vs.add_child(linha_torre)
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
 		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))
@@ -2715,6 +2728,16 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 		ld.add_child(botao("Entregar no Baú (%d)" % int(r.lv), func(): rede("cla", {"acao": "entregar", "id": rid}), 12, true))
 	if r.has("el"): # Elogiar (MORAL): só no jogo, perto dele, 1 vez a cada 8 h
 		ld.add_child(botao("Elogiar", func(): rede("cla", {"acao": "elogiar", "id": rid}), 12, true))
+	var pm: int = P_menu.contar("pocao_moral") if r.has("ml") else 0
+	if pm > 0: # Poção de moral (Loja da Arena, André 2026-11-30): + moral neste recruta, de qualquer lugar
+		var bpm := botao("x%d" % pm, func(): rede("cla", {"acao": "pocaoMoral", "id": rid}), 12, true)
+		var tpm = icone_tex(P_menu.icone_item({"k": "pocao_moral"}))
+		if tpm != null:
+			bpm.icon = tpm
+			bpm.expand_icon = true
+			bpm.add_theme_constant_override("icon_max_width", 26)
+		bpm.tooltip_text = "Poção de moral"
+		ld.add_child(bpm)
 	if r.has("x"): # onde ele está (André 2026-11-23: "ver no mapa onde ele está" e "Ver" só olhando, sem controlar)
 		var rn := str(r.nome)
 		ld.add_child(botao("Ver no mapa", func():

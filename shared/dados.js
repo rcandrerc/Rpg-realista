@@ -828,6 +828,8 @@ export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoM
   alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
+// André 2026-11-30 (fase 4): a área da base (dentro da paliçada, fora do quadrado do lote 1) tem orçamento próprio de peças, à parte do lote
+export const PECAS_AREA_BASE = 80;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
 // Peças que se constroem no lote (aba Construir do modo construção, como no Quimera). w x d = tamanho no chão (m)
 // sem girar; circulos = sólidos [dx, dz, r] no espaço da peça (o herói não atravessa); alto = altura do topo (m): pulando
@@ -1413,6 +1415,14 @@ export const ITENS = {
   cajado: { nome: 'Cajado', lugar: 'cajado', st: { danoMagico: [3, 5, 7, 10, 14], critico: [0.002, 0.003, 0.004, 0.006, 0.008] } },
   pocao: { nome: 'Poção de vida', pilha: 20, usar: { vida: 0.35 }, preco: 20, venda: 5, desc: 'Recupera 35% da vida.' },
   pocao_mana: { nome: 'Poção de mana', pilha: 20, usar: { mana: 0.4 }, preco: 24, venda: 6, desc: 'Recupera 40% da mana.' },
+  // Loja da Arena (André 2026-11-30): só saem de lá (LOJA_PVP). xp2: segundos de XP em dobro dos monstros (usar várias soma o
+  // tempo, até LOJA_PVP_REGRAS.xp2Max); vigorPct: fração do vigor máximo; moral: dada a um recruta no menu do clã (shared/cla.js).
+  pocao_xp: { nome: 'Poção de XP', pilha: 20, usar: { xp2: 3600 }, venda: 1, desc: 'XP em dobro dos monstros por 1 hora. Usar mais de uma soma o tempo.' },
+  pocao_vigor: { nome: 'Poção de vigor', pilha: 20, usar: { vigorPct: 0.5 }, venda: 1, desc: 'Recupera metade do vigor máximo.' },
+  pocao_moral: { nome: 'Poção de moral', pilha: 20, moral: 30, venda: 1, desc: 'Dê a um recruta (menu do Clã, no cartão dele): +30 de moral.' },
+  // Pergaminho de proteção (André 2026-11-30: "chance de reforço sem perder... vai criar um item novo? pode ser"): marcado na
+  // janela do reforço, se a tentativa falhar e a peça fosse voltar um +, ele se gasta e a peça fica onde estava. Sem perda, não gasta.
+  protecao_reforco: { nome: 'Pergaminho de proteção', mat: true, pilha: 20, venda: 1, desc: 'No reforço: se falhar, a peça não volta. Só se gasta quando salva a peça.' },
   tomo: { nome: 'Tomo', pilha: 20, desc: 'Sobe a skill do nível anterior para o deste Tomo quando a barra de usos dela estiver cheia.' },
   // materiais (Parte 3: profissões). mat = não se usa, serve para criar coisas (RECEITAS) ou vender
   minerio_ferro: { nome: 'Minério de ferro', mat: true, pilha: 50, venda: 2, desc: 'Sai dos veios de ferro. Na forja, 3 viram uma barra.' },
@@ -1560,7 +1570,7 @@ export const PVP = {
   times: { chama: { nome: 'Chama', cor: 'ff9a3c' }, geada: { nome: 'Geada', cor: '8fd0ff' } },
   // os clãs de cada raça (referência). Desde 2026-11-22 (André: "se eu estiver em time vai meu time, se não vai sorteio entre
   // os bots") quem completa os times é sorteado entre todos os bots da raça (shared/arena.js comecarPvp)
-  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek'] },
+  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'] },
   travar: 0.5, // atordoar/congelar de jogador em jogador vale essa fração do tempo (igual ao duelo)
 };
 // Loja da Arena (André 2026-11-21: "moeda específica que vai ter item exclusivo de uma loja", "loja pontos fixa"): preço
@@ -1572,7 +1582,20 @@ export const LOJA_PVP = [
   { id: 'tit_lamina', t: 'arena_lamina', preco: 150 },
   { id: 'tit_muralha', t: 'arena_muralha', preco: 150 },
   { id: 'tit_lenda', t: 'arena_lenda', preco: 600 },
+  // André 2026-11-30 (loja nova; preços para ajustar). dia = quantas a mesma conta compra por dia (dia de Brasília); sem dia = à vontade.
+  // Uma partida dá 12 a 50 Insígnias (PVP.moeda): ~25 por partida, ~200 por hora de arena.
+  { id: 'xp2', k: 'pocao_xp', n: 1, preco: 300, dia: 1 },
+  { id: 'vigor', k: 'pocao_vigor', n: 1, preco: 120, dia: 2 },
+  { id: 'moral', k: 'pocao_moral', n: 1, preco: 100, dia: 2 },
+  { id: 'runa_rara', k: 'runa_rara', n: 1, preco: 100 }, // Raro, não Épico (André: "a pessoa vai ter que juntar os raros" no Alquimista)
+  { id: 'selo_raro', k: 'selo_raro', n: 1, preco: 100 },
+  { id: 'tecido10', k: 'tecido', n: 10, preco: 30 },
+  { id: 'protecao', k: 'protecao_reforco', n: 1, preco: 150 },
 ];
+// Tomos do dia (André 2026-11-30: "a cada dia na loja aparecer um tomo... aleatório... tipo fica fazendo sorteio"): o mesmo
+// sorteio para todo mundo no dia de Brasília (shared/arena.js tomosDoDia). n tomos (skill e nível VI a X sorteados), preço
+// porNivel x nível do Tomo, dia = quantos de cada a conta compra no dia. xp2Max: teto do tempo somado da Poção de XP (s).
+export const LOJA_PVP_REGRAS = { tomos: 3, porNivel: 35, tomoDia: 1, fuso: -3, xp2Max: 24 * 3600 };
 // Amigos e time (André 2026-11-05): até 20 amigos na conta; o time junta até 5 amigos da mesma sala.
 // XP e drop dos monstros valem para quem do time está a até 'perto' metros do monstro que caiu e lutou há pouco.
 export const AMIGOS = { soLideres: true, max: 20, pedido: 30, entrePedidos: 3, buscaMin: 2, buscaMax: 8, entreBuscas: 1, pedidoDias: 14 }; // amigos, s, s; busca por nome (André 2026-11-15): letras, resultados, s; pedido a distância guardado (dias)
@@ -2404,6 +2427,24 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // firme nos 4 portos) e 4,25 m para o lado. O armazém (6 m ao longo do cais x 4,5 m de fundo) fica com a frente a 0,3 m
 // da beira do tablado. ARMAZEM_CAIS: paredes e balcão sólidos (no espaço do mercador, +z = para o cais).
 export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
+// André 2026-11-30 ("estacionar o carrinho num lugar específico no deck... o mercante atracado no cais"): em cada cais
+// um lugar fixo para o mercante, do lado do guindaste (+x do cais), e a vaga do carrinho no tablado. prancha: u (ao longo
+// do cais, a partir do meio) do vão da escada lateral, entre dois pilares (lá a prancha liga o cais ao convés); folga: m
+// entre a beira do cais e o casco; meiaBoca: meia largura de fora do casco; raio: largando o leme até raio m do lugar, o
+// navio amarra ali (e fica até alguém pegar o leme); carrinho: [u, v, giro] da vaga (giro PI = de frente para a terra);
+// vaga: parando o carrinho até vaga m dela, ele encaixa. O app (transporte.gd, mundo_terreno.gd) usa os mesmos números.
+// pranchaTerra: o u do vão com a proa virada para a terra (André 2026-11-30: "quando eu estiver chegando, o barco tem que
+// ficar preso ali na direção da terra"; atraca do jeito que chegou, sem girar), entre os dois pilares seguintes
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
+// terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo)
+export function atracadouro(c, terra = false) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const up = terra ? ATRACA.pranchaTerra : ATRACA.prancha, esc = VEICULOS.navio.solido.escada;
+  const n = P(terra ? up + esc : up - esc, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
+  const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
+  // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
+  return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+}
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
   balcao: [-1.85, 0.95, 2.75, 0.95], alto: 0.8, // o balcão tem passagem do lado esquerdo; dá para pular em cima
@@ -3860,7 +3901,7 @@ export const FICHA_RECRUTA = {
     { id: 'magia', nome: 'Magia', cajado: [0.7, 0.95] },
   ],
   gostos: { cacar: 'Caçar', minerar: 'Minerar', lenha: 'Cortar lenha', pescar: 'Pescar' },
-  escolhaLider: { gael: 'co', dario: 'cu' },
+  escolhaLider: { gael: 'co', dario: 'cu', ulric: 'co' },
 };
 // a luta de um recruta novo (rnd: () => 0..1) pelo jeito dele
 export function sortearLuta(rnd, jeito) {
@@ -3938,7 +3979,7 @@ export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300 }; // h r
 // líder manda farmar ou proteger.
 // pesos: a personalidade do líder (Gael agressivo: grind e alma; Dario construtor: material e fazenda). Outro líder = 1.
 export const CLAS_NPC_ORDENS = { ligado: true, cada: 900, horasDia: 2, abaixo: 5, sorte: 0.2, raioBase: 60,
-  pesos: { gael: { grind: 1.5, alma: 1.5, recurso: 0.9, fazenda: 0.8, proteger: 1.2 }, dario: { grind: 0.9, alma: 1, recurso: 1.5, fazenda: 1.3, proteger: 1 }, kael: { grind: 1.2, alma: 1.3, recurso: 1, fazenda: 0.9, proteger: 1.3 }, varek: { grind: 1.1, alma: 1.2, recurso: 1.1, fazenda: 1, proteger: 1.1 } }, // Kael: luta e protege a base
+  pesos: { gael: { grind: 1.5, alma: 1.5, recurso: 0.9, fazenda: 0.8, proteger: 1.2 }, dario: { grind: 0.9, alma: 1, recurso: 1.5, fazenda: 1.3, proteger: 1 }, kael: { grind: 1.2, alma: 1.3, recurso: 1, fazenda: 0.9, proteger: 1.3 }, varek: { grind: 1.1, alma: 1.2, recurso: 1.1, fazenda: 1, proteger: 1.1 }, ulric: { grind: 1.4, alma: 1.4, recurso: 0.8, fazenda: 0.7, proteger: 1.3 } }, // Kael: luta e protege a base
   // o material que o nível do clã pede -> o recurso que o recruta farma (a fornalha do líder faz as barras: fundirBauNpc)
   // mundo vazio (sem corpo): o grind conta como caça de verdade, pela curva do jogo (André 2026-11-23: "esse grind tem que
   // ser realista... nos mobs nível 100 eles praticamente não vão ganhar mais XP"): abatesHora monstros por hora de caça
@@ -3968,6 +4009,12 @@ export const CLAS_NPC = [
   // André 2026-11-25 ("coloca mais um bot do lado dos geadas... só o líder nível 1, normal, para ele desenvolver"): o terceiro
   // clã da Geada, líder Varek, nível 1 e sem recruta; sobe e recruta como qualquer clã (jogador ou bot)
   { id: 'geada3', n: 'Corvos do Gelo', raca: 'geada', lider: 'varek', membros: ['varek'], falas: { f: 'kira', m: 'rufo' } },
+  // André 2026-11-30 ("coloca mais um clã geada... nível 4... 4 recrutas e o líder... todos na faixa de 60, 70"): o quarto
+  // clã da Geada, líder Ulric, já nasce pronto. inicio (só quando o clã ainda não tem save nenhum): clã no Nv nv com
+  // `recrutas` recrutas do tier, nível sorteado entre nivel[0] e nivel[1], peças reais na raridade r (2 = Épico, como o
+  // líder: no Nv 60 sem Épico ninguém sai do lugar). Depois sobe, paga a semana e contrata como qualquer clã.
+  { id: 'geada4', n: 'Presas do Inverno', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
+    inicio: { nv: 4, recrutas: 4, tier: 'veterano', nivel: [60, 70], r: 2 } },
 ];
 // Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael não saem do
 // jogo quando a IA acaba (iaForaAmiga) e só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
@@ -3986,6 +4033,7 @@ export function defRecrutaNpc(m, C) {
     raca: C.raca, rival: true, terreno: null, gosto: m.gosto, lar: RACAS[C.raca]?.casa, nivelInicial: m.nv0,
     puxaAssunto: false, naoInsiste: false, seguivel: false, convida: false, recomeco: null, recomecoJogo: null,
     recruta: true, clanpc: C.id, lider: 'npc:' + C.lider, cla: C.n, falas: C.falas[f ? 'f' : 'm'],
+    ...(m.r ? { justa: { raridade: m.r } } : {}), // recruta que já nasce veterano (CLAS_NPC inicio): peças reais nessa raridade
     guerra: { coragem: 0.5 + r(1) * 0.45, honra: 0.2 + r(5) * 0.7, paciencia: 0.2 + r(9) * 0.7 },
     ...lutaDoRecruta(m),
   });
@@ -4452,7 +4500,16 @@ export const VAREK = rivalGeada(DARIO, 'varek', 'Varek', 'o Corvo do Gelo, líde
   equip: { corpo: { k: 'peitoral', r: 1 }, pernas: { k: 'calca', r: 1 }, pes: { k: 'botas', r: 1 }, capa: { k: 'capa', r: 1 }, espada: { k: 'espada', r: 1 } },
   guerra: { coragem: 0.7, honra: 0.6, paciencia: 0.5 },
 });
-export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK];
+// Ulric, o Urso do Inverno, líder das Presas do Inverno (André 2026-11-30: quarto clã da Geada, já no Nv 60-70): veterano
+// grosso que odeia a Chama; fala como o Rufo (provocador) na guerra. Peças reais Épicas (justa), igual aos recrutas dele.
+export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, líder das Presas do Inverno', {
+  genero: 'm', visual: 'cabelo_m', nivelInicial: 68, falas: 'rufo', justa: { raridade: 2 },
+  persona: 'Ulric, o Urso do Inverno, líder das Presas do Inverno: veterano brutal e grosso, odeia a Chama e não esconde; fala pouco e quando fala é para humilhar; só respeita quem aguenta apanhar',
+  aparencia: { cabelo: 0xd8dce4, olhos: 0x4aa0e0, roupa: 0x2c3e5c, calca: 0x1e2230, altura: 1.08, penteado: 'fumiriya' },
+  equip: { corpo: { k: 'peitoral', r: 2 }, pernas: { k: 'calca', r: 2 }, pes: { k: 'botas', r: 2 }, capa: { k: 'capa', r: 2 }, espada: { k: 'espada', r: 2 } },
+  guerra: { coragem: 0.9, honra: 0.3, paciencia: 0.4 },
+});
+export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC];
 // O Dario é o líder da Chama (André 2026-11-18): defende os seus. Só o jeito na guerra (as falas estão em FALAS_GUERRA).
 DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // Lia Brasa (André 2026-11-21): a aventureira pronta (linha 'lia' em AV) virou bot completo da Chama, igual à Cecília e

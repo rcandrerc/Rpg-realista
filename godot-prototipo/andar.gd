@@ -1026,7 +1026,8 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 			var nx := x + sin(ry) * d
 			var nz := z + cos(ry) * d
 			var L: Dictionary = T.no_lago(nx, nz)
-			if not L.is_empty() and float(L.fundo) > 0.3:
+			# André 2026-11-30: o carrinho sobe no cais de madeira (antes o tablado por cima do mar contava como água)
+			if not L.is_empty() and float(L.fundo) > 0.3 and not T.na_cais(nx, nz):
 				v = 0.0
 				_aviso_agua_t -= dt
 				if _aviso_agua_t <= 0.0:
