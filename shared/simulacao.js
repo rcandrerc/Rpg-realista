@@ -96,7 +96,7 @@ export function fornoValido(d) {
   if (!d || typeof d !== 'object') return F;
   for (const c of ['comb', 'ent', 'ent2', 'sai']) {
     const o = d[c];
-    if (o && ITENS[o.k] && (o.n | 0) > 0) F[c] = { k: o.k, n: Math.min(o.n | 0, ITENS[o.k].pilha || 50) };
+    if (o && ITENS[o.k] && (o.n | 0) > 0) F[c] = { k: o.k, n: Math.min(o.n | 0, Math.max(ITENS[o.k].pilha || 50, FORNALHA.max)) };
   }
   F.fogo = Math.max(0, +d.fogo || 0); F.fogoK = FORNALHA.combustivel[d.fogoK] ? d.fogoK : '';
   F.prog = Math.max(0, +d.prog || 0); F.t = Number(d.t) > 0 ? Number(d.t) : Date.now();
@@ -107,19 +107,19 @@ export const receitaForno = (F, C = FORNALHA) => (F.ent ? C.receitas[F.ent.k] ||
 // a regra da peça: fogão ou fornalha
 export const regraForno = (k) => (k === 'fogao' ? FOGAO : FORNALHA);
 // dá para seguir agora? (material bastante e cabe na saída)
-function fornoPodeSeguir(F, R) {
+function fornoPodeSeguir(F, R, C = FORNALHA) {
   if (!R || !F.ent || F.ent.n < R.usa) return false;
   if (R.ent2 && !(F.ent2 && F.ent2.k === R.ent2.k && F.ent2.n >= R.ent2.n)) return false; // 2º espaço de material (aço: 2 carvões)
-  return !F.sai || (F.sai.k === R.faz && F.sai.n < (ITENS[R.faz].pilha || 50));
+  return !F.sai || (F.sai.k === R.faz && F.sai.n < (C.max || ITENS[R.faz].pilha || 50));
 }
 // anda o relógio da fornalha até agora; devolve true se mudou alguma coisa
 const fornoTemCoisa = (F) => !!(F && (F.comb || F.ent || F.ent2 || F.sai));
 export function avancarForno(F, agora = Date.now(), C = FORNALHA, medir = null) { // medir = { s }: soma os segundos de trabalho (fornoLigadoAte)
   let dt = Math.max(0, (agora - F.t) / 1000), mudou = false;
   F.t = agora;
-  for (let volta = 0; dt > 1e-6 && volta < 400; volta++) {
+  for (let volta = 0; dt > 1e-6 && volta < 4000; volta++) {
     const R = receitaForno(F, C);
-    if (!fornoPodeSeguir(F, R)) break; // parada: o fogo que sobra fica guardado (não gasta à toa)
+    if (!fornoPodeSeguir(F, R, C)) break; // parada: o fogo que sobra fica guardado (não gasta à toa)
     if (R.fogo && F.fogo > 0 && F.fogoK !== R.fogo) { F.fogo = 0; mudou = true; } // aço só com carvão: apaga a lenha
     if (F.fogo <= 1e-6) {
       const c = F.comb;
@@ -138,7 +138,7 @@ export function avancarForno(F, agora = Date.now(), C = FORNALHA, medir = null) 
       mudou = true;
     }
   }
-  if (!fornoPodeSeguir(F, receitaForno(F, C))) F.prog = 0; // trocou o material: começa do zero
+  if (!fornoPodeSeguir(F, receitaForno(F, C), C)) F.prog = 0; // trocou o material: começa do zero
   if (F.fogo <= 1e-6) { F.fogo = 0; if (!F.comb) F.fogoK = ''; }
   return mudou;
 }
@@ -4006,7 +4006,7 @@ export class Simulacao {
       if (atual && atual.k !== o.k) return aviso('Tire o que já está lá antes');
       // m.n (André 2026-11-17): quantos da pilha vão (Tudo ou um número); sem n vai o que couber
       const quer = Number.isInteger(m.n) && m.n > 0 ? m.n : Infinity;
-      const max = ITENS[o.k].pilha || 50, cabe = max - (atual ? atual.n : 0), n = Math.min(cabe, o.n | 0 || 1, quer);
+      const max = C.max || ITENS[o.k].pilha || 50, cabe = max - (atual ? atual.n : 0), n = Math.min(cabe, o.n | 0 || 1, quer);
       if (n <= 0) return aviso('Esse lugar já está cheio');
       F[lugar] = { k: o.k, n: (atual ? atual.n : 0) + n };
       if ((o.n | 0) > n) o.n -= n; else ia[ix] = null; // o que não coube fica na mochila (ou no Baú do Clã)
@@ -4034,7 +4034,7 @@ export class Simulacao {
   }
   // o que o celular mostra (dur e fogoMax para as barrinhas andarem sozinhas até a próxima conta)
   dadosForno(F, C = FORNALHA) {
-    const R = receitaForno(F, C), anda = fornoPodeSeguir(F, R) && (F.fogo > 0 || (F.comb && (!R.fogo || F.comb.k === R.fogo)));
+    const R = receitaForno(F, C), anda = fornoPodeSeguir(F, R, C) && (F.fogo > 0 || (F.comb && (!R.fogo || F.comb.k === R.fogo)));
     const c = (o) => (o ? { k: o.k, n: o.n } : null);
     return { comb: c(F.comb), ent: c(F.ent), ent2: c(F.ent2), sai: c(F.sai), fogo: r2(F.fogo), fogoK: F.fogoK, fogoMax: C.combustivel[F.fogoK] || 0,
       prog: r2(F.prog), dur: R ? R.dur : 0, faz: R ? R.faz : '', pede2: R?.ent2 && !(F.ent2 && F.ent2.k === R.ent2.k && F.ent2.n >= R.ent2.n) ? { k: R.ent2.k, n: R.ent2.n } : null, anda: !!anda, precisa: R && R.fogo && (!F.comb || F.comb.k !== R.fogo) && !(F.fogo > 0 && F.fogoK === R.fogo) ? R.fogo : '' };
