@@ -15,6 +15,9 @@ uniform vec3 tom_grama : source_color = vec3(0.91, 0.94, 0.85);
 uniform vec3 tom_ponta : source_color = vec3(1.0); // visual_leve.gd: cor da grama "Natural"
 uniform float encolhe_de = 30.0;
 uniform float encolhe_ate = 42.0;
+// camada de longe (mato.gd, 2026-11-30): cresce de surge_de a surge_ate m (onde a de perto encolhe); 0 = sempre inteira
+uniform float surge_de = 0.0;
+uniform float surge_ate = 0.0;
 uniform float vento = 1.0;
 uniform vec4 pisa = vec4(0.0, -999.0, 0.0, 0.9); // xyz = pés do herói, w = raio
 // sombra pintada das árvores (visual_leve.gd, Sombras "Leves"): mapa do mundo, 1 px por metro, 1 = sol
@@ -62,7 +65,11 @@ void vertex() {
 	altura = UV.y;
 	metade = COLOR.a;
 	vec3 o = MODEL_MATRIX[3].xyz;
-	float tam = 1.0 - smoothstep(encolhe_de, encolhe_ate, distance(o, CAMERA_POSITION_WORLD));
+	// distância do HERÓI no chão (André 2026-11-30: a câmera fica ~13 m atrás e no alto; pela câmera o capim já sumia
+	// uns 10 m à frente do herói). Antes de o herói existir (pisa.y = -999) vale a câmera
+	float dist = pisa.y > -900.0 ? distance(o.xz, pisa.xz) : distance(o, CAMERA_POSITION_WORLD);
+	float tam = 1.0 - smoothstep(encolhe_de, encolhe_ate, dist);
+	if (surge_ate > 0.0) tam *= smoothstep(surge_de, surge_ate, dist);
 	VERTEX = o + (VERTEX - o) * tam; // world_vertex_coords: VERTEX e NORMAL já vêm no mundo
 	vec3 wp = VERTEX;
 	float k = altura * altura;

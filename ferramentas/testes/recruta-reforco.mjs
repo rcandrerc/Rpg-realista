@@ -32,3 +32,36 @@ a.prog.equip.espada = { k: 'espada', r: 1 }; a.prog.ouro = 50000;
   ok(evo && evo.l === 'espada', 'com runa Épica e material: vai evoluir a espada');
 }
 ok(!a.semTeto, 'continua com o teto de nível (só o equipamento mudou)');
+// opção A (André 2026-11-30): Rara que sobra vira catalisador, a Mirela faz o Épico e ele guarda catalisador e material
+import { CATALISADOR as CAT, ITENS as IT } from '../../shared/index.js';
+import { guardar } from '../../shared/progresso.js';
+{
+  for (const l of Object.keys(a.prog.equip)) a.prog.equip[l] = null;
+  a.prog.equip.espada = { k: 'espada', r: 1, e: 3 }; a.prog.equip.corpo = { k: 'peitoral', r: 2 };
+  a.prog.mochila.fill(null); a.prog.ouro = 50000;
+  for (let i = 0; i < 5; i++) a.prog.mochila[i] = { k: 'calca', r: 1 }; // 5 calças Raras sobrando (a calça do corpo fica vazia: veste 1)
+  a.prog.mochila[5] = { k: 'calca', r: 1, cad: 1 }; // trancada: nunca mexe
+  const rr = Math.random; Math.random = () => 0.5; x.arrumarMochilaAmiga(a); Math.random = rr;
+  ok(a.prog.equip.pernas?.k === 'calca', 'vestiu uma calça Rara');
+  ok(!a.prog.mochila.some((o) => o?.k === 'calca' && !o.cad), 'as outras 4 viraram catalisador (não foram para a loja)');
+  ok(a.prog.mochila.filter((o) => o?.k === CAT.armadura[0]).reduce((s2, o) => s2 + o.n, 0) >= 4, 'ganhou Selos Raros e guardou');
+  ok(a.prog.mochila.some((o) => o?.k === 'calca' && o.cad), 'peça trancada ficou');
+  ok(a.evolucao.some((e) => e.o === 'destruir'), 'destruir entra no diário');
+}
+{
+  ok(x.pecaEvoluirAmiga(a)?.l === 'espada', 'a arma Rara vem antes (o peitoral já é Épico)');
+  ok(!x.sinteseQualAmiga(a), 'sem 10 Runas Raras: não vai à Mirela');
+  a.prog.mochila[10] = { k: CAT.arma[0], n: 10 };
+  const sn = x.sinteseQualAmiga(a);
+  ok(sn && sn.k === CAT.arma[1], `com 10 Runas Raras e ouro: vai sintetizar ${IT[sn?.k]?.nome}`);
+  const ouro0 = a.prog.ouro;
+  a.ia.av = { fase: 'sintese', sin: sn, ate: s.tempo + 900 }; a.morto = false;
+  let t = 0; for (; t < 20 * 900 && a.ia.av.fase === 'sintese'; t++) { x.passoSozinhoAmiga(a, 0.05); s.passo(0.05); }
+  ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]), `a Mirela fez a Runa Épica (${(t * 0.05).toFixed(0)} s)`);
+  ok(a.prog.ouro === ouro0 - CAT.sintese.custo[2].ouro, 'pagou o preço da síntese');
+  a.prog.mochila[11] = { k: 'barra_ferro', n: 4 }; a.prog.mochila[12] = { k: 'lenha', n: 12 };
+  const rr = Math.random; Math.random = () => 0.5; x.arrumarMochilaAmiga(a); Math.random = rr;
+  ok(a.prog.mochila.some((o) => o?.k === CAT.arma[1]) && a.prog.mochila.some((o) => o?.k === 'barra_ferro'), 'não vendeu a runa nem o material da evolução');
+  guardar(a.prog.mochila, { k: 'lenha', n: 6 }); // a lenha da base do clã pode ter levado um pouco
+  ok(x.evoluirQualAmiga(a)?.l === 'espada', 'agora quer evoluir a espada para Épica');
+}

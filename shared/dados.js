@@ -1680,9 +1680,11 @@ export const BOSSES_MUNDO = {
       { k: 'salto', nome: 'Salto de guerra', cd: 13, aviso: 1.3, r: 7, dano: 2.0, ef: { atordoa: 2 } },
     ],
     drop: { cat: 2, mitico: 0.12 } },
-  // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11); o 5 espera
-  // um modelo novo (o demônio da Quaternius o André achou feio).
-  garra_abismo: { ativo: false, nome: 'Garra do Abismo', titulo: 'o Demônio', tipo: 'maw', nivel: 62, regiao: 'Ilha do Meio', vida: 20, dano: 1.5, esc: 2.0, cor: 0x7a3ab0, volta: [4.5, 5.5], xp: 32,
+  // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11).
+  // O 5 entrou em 2026-11-30 (André: "entre o 48 e o 76 tem um gap muito grande... só encaixa um boss aí"): o Imp Chefe
+  // gigante e roxo (o modelo que já está no jogo; o demônio da Quaternius ele achou feio). Vida, dano e XP acertados
+  // para o Imp Chefe (220 de vida, 16 de dano, 25 de XP): vida e dano no meio do Chifre (48) e do Colosso (76).
+  garra_abismo: { nome: 'Garra do Abismo', titulo: 'o Demônio', tipo: 'chefe', nivel: 62, regiao: 'Ilha do Meio', vida: 13, dano: 1.6, esc: 2.4, cor: 0x7a3ab0, volta: [4.5, 5.5], xp: 13,
     skills: [
       { k: 'pocas', nome: 'Nuvem venenosa', cd: 12, aviso: 1.0, n: 3, r: 3.2, fica: 6, dano: 0.5, ef: { dot: { k: 'veneno', dps: 0.04, dur: 6, max: 1 } } },
       { k: 'sumir', nome: 'Passo das sombras', cd: 11, aviso: 0.8, r: 4, dano: 1.8, ef: { lento: { k: 0.35, dur: 3 } } },
