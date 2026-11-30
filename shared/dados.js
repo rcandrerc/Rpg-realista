@@ -819,13 +819,13 @@ export const LOTES_ANTIGOS = {
 // ladoMin / ladoMax: lados do terreno em metros (mínimo 6 x 6 desde 2026-11-05, André: "tem que ter um mínimo"; era 3) · areaMax: blocos no máximo · uma pessoa tem um terreno só
 // folgaRua: metros livres entre o terreno e a beira da estrada · folgaBorda: metros até a borda das árvores
 // alcance: até quantos metros fora do terreno o herói pode estar para construir (a câmera flutua, como no Quimera)
-// pecasPorBloco: peças que cabem (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
+// pecasPorBloco: peças que cabem (0,4 -> 0,6 em 2026-11-30, André: lote 10x10 de 40 para 60 peças) (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
 // preco e placaDist eram do lote pronto de 10 x 10 (sem uso desde 2026-11-04, ficam por causa da regra "Nada some")
 // Regra para não ficar bagunçado: entre dois terrenos ou encosta ou deixa pelo menos 'fresta' m (um caminho); ao marcar,
 // a borda gruda (ímã) na estrada e no vizinho a até 'ima' m. Vender, mudar o tamanho e a conta do correio saíram com as
 // bases do clã (André 2026-11-23: "apaga os dois aí... quero deixar tudo limpinho"): a taxa agora é a do clã, pelo cofre.
 export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoMax: 20, areaMax: 300, folgaRua: 0.6, folgaBorda: 1.5,
-  alcance: 6, pecasPorBloco: 0.4, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
+  alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
@@ -1383,9 +1383,13 @@ export const PAGINA_PRECO = [0, 1000, 5000, 15000]; // André 2026-11-16 (estudo
 // teste 2 o ouro acabou no Nv 33 e 6 das 8 peças ficaram quebradas; jogadores, bots e recrutas seguem pagando. Não zera.
 export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1, 1.6, 2.2, 3], nivel: 0.06, atr: 0.05, mana: 5, vit: 6, forVida: 2, nivelVida: 5,
   desgasteGolpes: 150, zerar: '2026-11-27d', consertoGratis: true,
-  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganha o mesmo set uma vez
-  upgrade: { v: 'set-comum-2026-11-27', equip: { cabeca: { k: 'chapeu', r: 0 }, corpo: { k: 'peitoral', r: 0 }, pernas: { k: 'calca', r: 0 }, capa: { k: 'capa', r: 0 },
-    pes: { k: 'botas', r: 0 }, acessorio: { k: 'colar', r: 0 }, espada: { k: 'espada', r: 0 }, cajado: { k: 'cajado', r: 0 } } } };
+  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganhou o mesmo set uma vez
+  // (marca 'set-comum-2026-11-27': as 8 peças { k, r: 0 }, já vestidas pelos dois robôs).
+  // 2026-11-30 (André, cartão do relatório das 9h: "Raro +5 nos dois"): os dois travaram de verdade (guerreiro no Nv 69, mago
+  // no 52: as mortes comem o XP do nível) e vestem o set Raro reforçado até +5 na próxima entrada, uma vez. A arma que não é
+  // a do robô fica +5 sem bônus para ele (reforço acima do atributo não vale em bonusEquip), como seria com um jogador.
+  upgrade: { v: 'set-raro5-2026-11-30', equip: { cabeca: { k: 'chapeu', r: 1, e: 5 }, corpo: { k: 'peitoral', r: 1, e: 5 }, pernas: { k: 'calca', r: 1, e: 5 },
+    capa: { k: 'capa', r: 1, e: 5 }, pes: { k: 'botas', r: 1, e: 5 }, acessorio: { k: 'colar', r: 1, e: 5 }, espada: { k: 'espada', r: 1, e: 5 }, cajado: { k: 'cajado', r: 1, e: 5 } } } };
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
