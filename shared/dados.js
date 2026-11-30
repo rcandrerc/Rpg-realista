@@ -2483,7 +2483,7 @@ for (const n of MERCADORES_MUNDO) {
       for (const C of trilhasG) for (const q of C) { const d = Math.hypot(q[0] - t.x, q[1] - t.z); if (d < 6.5 && (!melhor || d < melhor.d)) melhor = { d, q }; }
       if (!melhor) continue;
       const { d, q } = melhor, ux = d ? (t.x - q[0]) / d : 1, uz = d ? (t.z - q[1]) / d : 0;
-      for (const k of [7.2, 8.5, 10]) {
+      for (const k of [10, 8.5, 7.2]) {
         const nx2 = q[0] + ux * k, nz2 = q[1] + uz * k;
         if (noCampo(nx2, nz2) || noRio(nx2, nz2) || !terraEm(G, nx2, nz2) || trilhasG.some((C) => C.some((r) => Math.hypot(r[0] - nx2, r[1] - nz2) < 6.5))) continue;
         t.hx ??= t.x; t.hz ??= t.z; // o sorteio das nativas (fica) vale o lugar de antes: as mesmas árvores ficam, com o mesmo id
