@@ -314,6 +314,18 @@ func mercador() -> Dictionary:
 	var f: float = float(prof_nivel("mer") - 1) / float(int(dados.profMax) - 1)
 	return {"venda": float(dados.mercador.venda) * f, "compra": float(dados.mercador.compra) * f}
 
+# vigor de um pack (shared/transporte.js vigorPack, André 2026-11-30): profissão Mercador (-4% por rank) + título de Mercador em uso
+func vigor_pack() -> float:
+	var base := float(dados.get("packRegras", {}).get("vigor", 12))
+	var tv := 0.0
+	var tit = prog.get("tit")
+	if tit is Dictionary:
+		var uso := str(tit.get("uso", ""))
+		var T: Dictionary = dados.get("titulos", {}).get(uso, {})
+		if uso != "" and (tit.get("tem", []) as Array).has(uso) and str(T.get("cond", {}).get("prof", "")) == "mer":
+			tv = float(T.get("b", {}).get("vigor", 0.0))
+	return round(base * maxf(0.0, 1.0 - prof_bonus("mer").menosVigor - tv) * 10.0) / 10.0
+
 func chance_raridade(k: String) -> float:
 	var R: Dictionary = dados.raridadeCriar
 	return float(R.base) + (float(R.max) - float(R.base)) * float(prof_nivel(k) - 1) / float(int(dados.profMax) - 1)
