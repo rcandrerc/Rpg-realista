@@ -19,7 +19,7 @@ import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js';
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
-import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
+import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem } from './dados.js';
 import { LOJA, precoLoja, PLANTIO, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
@@ -3678,7 +3678,7 @@ export const Amiga = {
   },
   // onde está o carrinho / o navio do dono agora (ou null)
   lugarCarrinhoDono(dono) { const c = dono.prog.carrinho; if (!c || c.quebrado) return null; const pos = dono.veiculo === 'carrinho' ? dono : c.chao; return pos ? { v: c, x: pos.x, z: pos.z } : null; },
-  lugarNavioDono(dono) { const n = dono.prog.navio; if (!n || n.quebrado) return null; const pos = dono.veiculo === 'navio' ? dono : n.chao; if (!pos) return null; n.porao ||= []; return { v: n, x: pos.x, z: pos.z }; },
+  lugarNavioDono(dono) { const n = dono.prog.navio; if (!n || n.quebrado) return null; const pos = dono.veiculo === 'navio' ? centroNavio(dono) : n.chao; if (!pos) return null; n.porao ||= []; return { v: n, x: pos.x, z: pos.z, ry: pos.ry || 0 }; },
   // o pack pra pegar na origem "palete": primeiro os paletes do clã dele perto do dono, senão os soltos perto do dono;
   // pula os separados por outro bot
   packOrigemAmiga(j, dono) {
@@ -3708,16 +3708,55 @@ export const Amiga = {
     for (const o of this.mapa.npcs || []) if (o.funcao === 'pack') { const d = Math.hypot(o.x - dono.x, o.z - dono.z); if (d < md) { md = d; m = o; } }
     return m;
   },
+  // André 2026-11-30 ("do mercante pro mercador eu tenho que ficar saindo do barco"): o mercador perto do dono OU perto
+  // do recruta (o dono pode estar no leme, longe do cais)
+  mercadorDaOrdem(dono, j) {
+    let m = this.mercadorDoDono(dono), md = m ? Math.hypot(m.x - j.x, m.z - j.z) : Infinity;
+    if (m) return m;
+    for (const o of this.mapa.npcs || []) if (o.funcao === 'pack') { const d = Math.hypot(o.x - j.x, o.z - j.z); if (d < PACK_TIME.mercadorRaio && d < md) { md = d; m = o; } }
+    return m;
+  },
   // um passo da ordem: sem pack, vai à origem e pega um; com pack, leva ao destino e põe. true = cuidou do passo
   passoOrdemPackAmiga(j, dt) {
     const ia = j.ia, O = ia.packOrdem, dono = this.jogadores.get(O.para), p = j.prog, T = PACK_TIME;
-    const fim = (txt) => { ia.packOrdem = null; this.reservaPack?.forEach((r, k) => r.id === j.id && this.reservaPack.delete(k)); this.pararAmiga(j); if (txt) ia.funcaoSt = { txt, ate: this.tempo + 20 }; return true; };
+    // André 2026-11-30 ("carregar e descarregar o mercante só por cima... naquela abertura seria onde os recrutas passassem"):
+    // com o mercante atracado no cais (shared/dados.js ATRACA), o recruta anda até o pé da prancha, sobe pelo vão da
+    // escada do lado, vai até a carga e volta pela prancha. j.bordo.pk = subiu pela prancha (o lugar dele no navio)
+    const S = VEICULOS.navio.solido, esc = S.escada;
+    const Ln = this.lugarNavioDono(dono), A = Ln && dono.prog.navio.chao ? this.atracado?.(dono.prog.navio.chao) : null;
+    const ponta = A ? A.lado * (bocaNavio(esc) + 0.95) : 0, porta = A ? A.lado * 1.1 : 0; // a prancha (em cima do cais) e o vão
+    const descerPrancha = () => { // sai do navio pela prancha para o cais (ou pula no cais, sem o lugar de atracar)
+      j.bordo = null;
+      if (A) { j.x = A.pe.x; j.z = A.pe.z; j.y = this.terreno.altura(j.x, j.z); j.vy = 0; j.chao = true; return true; }
+      return this.desembarcarBot(j);
+    };
+    const fim = (txt) => { ia.packOrdem = null; if (j.bordo?.pk) descerPrancha(); this.reservaPack?.forEach((r, k) => r.id === j.id && this.reservaPack.delete(k)); this.pararAmiga(j); if (txt) ia.funcaoSt = { txt, ate: this.tempo + 20 }; return true; };
+    // anda no convés pelos pontos [lx, lz] do navio, um depois do outro (rota: 'ir' ou 'volta'); true = chegou no último
+    const andarBordo = (rota, pontos) => {
+      const b = j.bordo; if (b.rota !== rota) { b.rota = rota; b.wp = 0; }
+      while (b.wp < pontos.length && Math.hypot(pontos[b.wp][0] - b.lx, pontos[b.wp][1] - b.lz) <= 0.05) b.wp++;
+      const alvo = pontos[b.wp] || null;
+      const nav = Ln, s = Math.sin(nav.ry || 0), c = Math.cos(nav.ry || 0);
+      let dx = 0, dz = 0;
+      if (alvo) { dx = alvo[0] - b.lx; dz = alvo[1] - b.lz; const d = Math.hypot(dx, dz), passo = Math.min(d, 1.5 * dt); b.lx += dx / d * passo; b.lz += dz / d * passo; }
+      j.x = nav.x + b.lx * c + b.lz * s; j.z = nav.z - b.lx * s + b.lz * c; j.y = AGUA.nivel + S.conves; j.vy = 0; j.chao = true;
+      if (alvo) j.ry = (nav.ry || 0) + Math.atan2(dx, dz);
+      j.anim = alvo ? 'Walk' : 'Idle'; j.montado = null; j.entrada = { mx: 0, mz: 0, correr: false }; j.bordoT = this.tempo;
+      return !alvo;
+    };
     if (!dono || dono.conta !== O.conta || j.morto || !j.time || j.time !== dono.time) { ia.packOrdem = null; return false; }
     if (this.tempo > O.ate) return fim('Ordem de pack acabou');
     if (j.trava > 0) { this.pararAmiga(j); return true; }
     // no convés do navio (André 2026-11-28: "a Flora ficou presa no mercante"; "entregaram os packs sem sequer sair"):
     // só fica a bordo para pegar do porão ou pôr nele; para o resto desce no cais ou na margem e vai andando
-    if (j.bordo || this.aBordo?.(j.x, j.z, j.y)) {
+    if (j.bordo?.pk) { // subiu pela prancha: fica para mexer no porão; senão volta por ela
+      const fica = (p.pack ? O.pra === 'mercante' : O.de === 'mercante') && A && j.bordo.dono === dono.id;
+      if (!fica) {
+        if (!A || !Ln) { descerPrancha(); return true; } // o navio saiu do cais: pula no cais
+        if (!andarBordo('volta', [[porta, j.bordo.lz < esc - 0.3 || j.bordo.lz > esc + 0.3 ? j.bordo.lz : esc], [porta, esc], [ponta, esc]])) return true;
+        descerPrancha(); return true;
+      }
+    } else if (j.bordo || this.aBordo?.(j.x, j.z, j.y)) {
       const fica = p.pack ? O.pra === 'mercante' : O.de === 'mercante';
       if (fica) { j.bordoT = this.tempo; j.entrada = { mx: 0, mz: 0, correr: false }; } // a física não derruba ele do convés
       else if (!this.desembarcarBot(j)) return fim('Encoste o mercante no cais ou na margem pra eu descer');
@@ -3731,6 +3770,17 @@ export const Amiga = {
       if (pc) this.irDireto(j, pc.x, pc.z, !p.pack);
       else if (d > 30 && this.irLongeAmiga) this.irLongeAmiga(j, x, z, dt); else this.irDireto(j, x, z, !p.pack && d > 5);
       return false;
+    };
+    // até a carga do mercante: no convés (subiu junto com o dono) já está; atracado, pela prancha; solto, não alcança
+    const irPorao = () => { // true = do lado da carga; false = andando; null = parou (fim)
+      if (j.bordo && !j.bordo.pk || !j.bordo && this.aBordo?.(j.x, j.z, j.y)) return true;
+      if (!A) { fim('Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha'); return null; }
+      if (!j.bordo) {
+        const r = andar(A.pe.x, A.pe.z, 0.6); if (r !== true) return r;
+        j.bordo = { dono: dono.id, lx: ponta, lz: esc, i: 0, troca: Infinity, pk: 1 };
+        if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null);
+      }
+      return andarBordo('ir', [[porta, esc], [A.lado * 0.9, esc + 1.25]]) || false;
     };
     const feito = () => { O.trecho = this.tempo + T.trecho; j.progSujo = true; dono.progSujo = true; this.avisarProg?.(dono); };
     if (!p.pack) { // ---- vai pegar na origem
@@ -3746,7 +3796,7 @@ export const Amiga = {
         if (!L) return fim(O.de === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
         const lista = O.de === 'carrinho' ? L.v.packs : L.v.porao;
         if (!lista.length) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : (O.de === 'carrinho' ? 'O carrinho está vazio' : 'O porão está vazio'));
-        const r = andar(L.x, L.z, T.perto[O.de]); if (r !== true) return true;
+        const r = O.de === 'mercante' ? irPorao() : andar(L.x, L.z, T.perto[O.de]); if (r !== true) return true;
         p.pack = lista.pop();
       }
       j.montado = null; ia.packDe = O.conta; feito();
@@ -3760,7 +3810,7 @@ export const Amiga = {
       if (!L) return fim(O.pra === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
       const lista = O.pra === 'carrinho' ? L.v.packs : L.v.porao, cap = O.pra === 'carrinho' ? capacidadeCarrinho(L.v) : VEICULOS.navio.porao;
       if (lista.length >= cap) return fim(`${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${lista.length}/${cap})`);
-      const r = andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
+      const r = O.pra === 'mercante' ? irPorao() : andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
       lista.push(pk); solta(); return true;
     }
     if (O.pra === 'palete') {
@@ -3777,7 +3827,7 @@ export const Amiga = {
       this.packNoChao(pk, j.x - Math.sin(j.ry) * 0.7, j.z - Math.cos(j.ry) * 0.7); solta(); return true;
     }
     if (O.pra === 'mercador') { // ouro no cofre do clã (sem clã: pro dono); preço, mercado e pontos de Mercador contam pro dono
-      const n = this.mercadorDoDono(dono); if (!n) return fim('Sem mercador de pack perto de você');
+      const n = this.mercadorDaOrdem(dono, j); if (!n) return fim('Sem mercador de pack perto de você');
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim('Esse pack foi feito aqui: leve pra outro mercador');
       if (this.packDaMissao(dono, pk.k, n.id)) return fim('Esse pack é da sua missão');
       const r = andar(n.x, n.z, T.perto.mercador); if (r !== true) return true;
