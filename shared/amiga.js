@@ -812,8 +812,15 @@ export const Amiga = {
       // Primeiro evolui (evoluir zera o reforço da peça), depois reforça com o ouro que sobra.
       const evo = !noite && this.evoluirQualAmiga(j);
       if (evo) { Object.assign(av, { fase: 'evoluir', evo, ate: t + 120 }); return; }
+      // André 2026-11-30 (opção A): falta só o catalisador de cima e ele tem 10 do de baixo e o ouro: vai à Mirela
+      const sin = !noite && this.sinteseQualAmiga(j);
+      if (sin) { Object.assign(av, { fase: 'sintese', sin, ate: t + (A.viagemMax ?? 900) }); return; }
       this.reforcoAmiga(j);
       Object.assign(av, { fase: 'descansar', ate: t + sorte(A.descanso, R.pausa) });
+      return;
+    }
+    if (av.fase === 'sintese') {
+      if (this.sinteseSozinhoAmiga(j, av, dt)) Object.assign(av, { fase: 'voltar' }); // na volta pra vila já evolui com o catalisador novo
       return;
     }
     if (av.fase === 'evoluir') {
@@ -1307,6 +1314,76 @@ export const Amiga = {
     if (erro || !j.fabrica) return fim(false);
     av.ate = this.tempo + CATALISADOR.tempoEvoluir + 5;
     return false;
+  },
+  // ---------- caminho até o Épico (André 2026-11-30, opção A: "pode fazer a A") ----------
+  // Recruta e bot destroem as peças Raras que sobram (em vez de vender) e viram Runa/Selo Raro; com 10 Raros e o ouro
+  // (CATALISADOR.sintese) a Mirela faz o Épico (Lendário: 10 Épicos); com o catalisador e o material, evoluem na bigorna
+  // (evoluirQualAmiga). A arma do jeito dele vem primeiro, depois o resto do corpo. Mesmas regras e preços do herói.
+  pecaEvoluirAmiga(j) {
+    const p = j.prog, arma = (p.atr?.int | 0) > (p.atr?.for | 0) ? ['cajado', 'espada'] : ['espada', 'cajado'];
+    const ordem = [...arma, ...LUGARES.filter((l) => !arma.includes(l))];
+    let melhor = null;
+    for (const l of ordem) {
+      const it = p.equip[l]; if (!it || !ehEquip(it.k)) continue;
+      const R = this.receitaEvoluir(it); if (!R) continue;
+      if (!melhor || (it.r | 0) < (melhor.it.r | 0)) melhor = { l, it, R }; // a de raridade mais baixa (empate: a arma antes)
+    }
+    return melhor;
+  },
+  // o catalisador que a peça da vez pede: { k, cr, tipo } ou null
+  catalisadorDaVezAmiga(j) {
+    const P = this.pecaEvoluirAmiga(j); if (!P) return null;
+    const k = Object.keys(P.R.usa).find((x) => ITENS[x]?.catalisador);
+    return k ? { k, cr: ITENS[k].cr, tipo: ITENS[k].catalisador, P } : null;
+  },
+  // material da evolução da peça da vez (sem o catalisador), para a loja não levar: { item: quantos }
+  guardaEvoluirAmiga(j) {
+    const P = this.pecaEvoluirAmiga(j); if (!P) return {};
+    return Object.fromEntries(Object.entries(P.R.usa).filter(([k]) => !ITENS[k]?.catalisador));
+  },
+  // destrói as peças Raras da mochila que ele não veste (o arrumar já vestiu as melhores). Devolve quantas destruiu
+  destruirSobraAmiga(j) {
+    const p = j.prog, enc = j.ia?.encomenda; let n = 0; const ganhou = {};
+    for (let i = 0; i < p.mochila.length; i++) {
+      const it = itemValido(p.mochila[i]);
+      if (!it || !ehEquip(it.k) || (it.r | 0) !== 1 || it.cad || (enc && enc.item === it.k)) continue;
+      const ganho = this.sortearDestruir(it), prova = p.mochila.map((o) => (o ? { ...o } : null));
+      prova[i] = null;
+      if (!ganho.every(([k, q]) => guardar(prova, { k, n: q }))) continue; // não cabe o catalisador: fica para a loja/leilão
+      p.mochila.splice(0, p.mochila.length, ...prova);
+      for (const [k, q] of ganho) ganhou[k] = (ganhou[k] || 0) + q;
+      this.historia(j, 'destruir', { k: it.k }); n++;
+    }
+    if (n) { this.evolucaoAmiga(j, 'destruir', `${n} peça(s) Rara(s): ${Object.entries(ganhou).map(([k, q]) => `+${q} ${ITENS[k].nome}`).join(', ') || 'nada'}`); j.progSujo = true; }
+    return n;
+  },
+  // dá para a Mirela fazer o catalisador da vez? { k, x, z } ou null
+  sinteseQualAmiga(j) {
+    const p = j.prog, S = CATALISADOR.sintese;
+    if (!this.melhoraEquipAmiga(j) || (j.ia.sinFalhou || 0) > this.tempo) return null;
+    const C = this.catalisadorDaVezAmiga(j); if (!C || contar(p.mochila, C.k) > 0) return null;
+    const cu = S.custo[C.cr]; if (!cu || C.cr > S.ate) return null;
+    if (motivoLibera(p, 'forja') || motivoLibera(p, 'evoluir', C.P.R.r)) return null;
+    const de = CATALISADOR[C.tipo][C.cr - 2];
+    if (contar(p.mochila, de) < cu.n || (p.ouro || 0) - cu.ouro < this.reservaAmiga(j)) return null;
+    const npc = (this.mapa.npcs || []).find((o) => o.id === S.npc);
+    if (!npc || zonaFechadaEm(p, npc.x, npc.z)) return null;
+    return { k: C.k, x: npc.x, z: npc.z };
+  },
+  // anda até a Mirela e sintetiza 1. true = terminou (deu certo ou não)
+  sinteseSozinhoAmiga(j, av, dt) {
+    const sn = av.sin, S = CATALISADOR.sintese, fim = (ok, txt) => {
+      if (!ok) j.ia.sinFalhou = this.tempo + 1800;
+      this.evolucaoAmiga(j, 'sintese', ok ? ITENS[sn.k].nome : `não deu${txt ? ': ' + txt : ''}`);
+      j.progSujo = true; this.guardarAmiga();
+      return true;
+    };
+    if (!sn || this.tempo > av.ate) return fim(false, 'longe');
+    if (Math.hypot(sn.x - j.x, sn.z - j.z) > S.perto - 0.5 && !this.chegouMissaoAmiga(j, sn.x, sn.z, dt)) return false;
+    this.pararAmiga(j);
+    let erro = '';
+    const ok = this.sintetizar(j, { k: sn.k, n: 1 }, (t) => { erro = t; });
+    return fim(ok, erro);
   },
   // vontade de entrar no time (0 a 1) e o motivo mais forte contra. Regras com sorteio, sem IA paga.
   vontadeAmiga(a, dono) {
@@ -3232,6 +3309,7 @@ export const Amiga = {
       if (!Object.hasOwn(p.equip, l) || !reforcoOk(it, p.atr)) continue;
       if (nota(it) > nota(p.equip[l])) this.item(j.id, { acao: 'equipar', i }); // a peça velha volta pra mochila e é vendida abaixo
     }
+    if (this.melhoraEquipAmiga(j)) this.destruirSobraAmiga(j); // Rara que sobra vira catalisador (André 2026-11-30, opção A)
     const enc = j.ia?.encomenda, daEnc = (it) => enc && (enc.item === 'peixe' ? ITENS[it.k]?.peixe : it.k === enc.item); // encomenda: não vende
     // André 2026-11-21 (bots no leilão, shared/leilao-bots.js): antes da loja, olha o leilão (na hora dele) e guarda o que
     // vale anunciar (peça Rara+, Tomo, material) enquanto houver espaço na mochila
@@ -3240,9 +3318,10 @@ export const Amiga = {
     // material do barquinho (lenha e couro) fica enquanto ele não tem barquinho (André 2026-11-26: junta para atravessar)
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
     const fica = semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
+    if (this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
     const ped = {}; for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
-    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
+    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
     let ouro = 0, vendeu = 0;
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it) continue;

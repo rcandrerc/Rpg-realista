@@ -835,7 +835,7 @@ try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').s
 const ENTRADA_CAMPOS = ['ini', 'pronto', 'escolha', 'toque', 'conectado', 'foto', 'fila', 'aquecer', 'capa', 'grafico', 'toques', 'voltas', 'sala', 'sala_erro',
   'pso0', 'pso1', 'pip', 'vtex', 'vbuf', 'fundo', 'ws']; // toques/voltas/sala: ronda 2026-11-16 (Entrar que falha no 1º toque); pso/pip/vtex/vbuf: voltar do fundo (2026-11-17, retomada.gd)
 const MENU_CAMPOS = ['abrir', 'quadro', 'quadro2', 'itens', 'limite', 'grafico', 'pip', 'espera'];
-const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', 'x', 'z', 'grafico', 'limite', 'cham', 'tri', 'obj', ...COMUM_CAMPOS];
+const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', 'x', 'z', 'grafico', 'limite', 'cham', 'tri', 'obj', 'proc_med', ...COMUM_CAMPOS];
 // o que pesou no segundo ruim (lentidao.gd ev): {nome: [vezes, ms]}, no máximo 8 nomes curtos
 function eventosLentidao(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -910,6 +910,12 @@ function guardarLentidao(c, e, sala) {
     if (typeof e.versao === 'string' && e.versao.length < 16) r.versao = e.versao;
     // personagens desenhados (lentidao.gd _resumo): [NPCs à vista, outros corpos à vista, monstros perto, degrau corpos]
     if (Array.isArray(e.pers) && e.pers.length <= 6 && e.pers.every(Number.isFinite)) r.pers = e.pers.map((v) => Math.round(v));
+    // µs médios por quadro de cada parte do main.gd (lentidao.gd _resumo, 2026-11-30): as 10 maiores
+    if (e.partes && typeof e.partes === 'object' && !Array.isArray(e.partes)) {
+      const pt = {};
+      for (const [k, v] of Object.entries(e.partes).slice(0, 10)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) pt[k] = Math.round(v);
+      if (Object.keys(pt).length) r.partes = pt;
+    }
     aparelhoLentidao(e, r);
     resumos.push(r);
     if (resumos.length > RESUMO_MAX) resumos.splice(0, resumos.length - RESUMO_MAX);
