@@ -4923,5 +4923,13 @@
 "Protegido: continua +%d": "Protected: stays at +%d",
 "Hoje: %d de %d": "Today: %d of %d",
 "Amanhã": "Tomorrow",
-"Tomos do dia (trocam à meia-noite)": "Tomes of the day (change at midnight)"
+"Tomos do dia (trocam à meia-noite)": "Tomes of the day (change at midnight)",
+"Limite de hoje: {1} por dia. Volte amanhã": "Today's limit: {1} per day. Come back tomorrow",
+"A moral está desligada": "Morale is turned off",
+"Você não tem Poção de moral (Loja da Arena)": "You have no Morale Potion (Arena Shop)",
+"{1} já está com a moral no máximo": "{1} already has maximum morale",
+"{1} tomou a Poção de moral: {2} → {3}": "{1} drank the Morale Potion: {2} → {3}",
+"Dê a um recruta: menu do Clã, no cartão dele": "Give it to a recruit: Clan menu, on their card",
+"A Poção de XP já soma o máximo ({1} h)": "XP Potion time is already at the maximum ({1} h)",
+"O vigor já está cheio": "Vigor is already full"
 }
