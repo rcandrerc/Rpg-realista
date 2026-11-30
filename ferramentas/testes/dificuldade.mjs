@@ -1,7 +1,7 @@
 // Balanço da dificuldade (André 2026-11-06): todos os monstros batem juntos, defesa contra nível, drops só Comum/Raro,
 // criação até Mítico, nível 200 e o teste de nível só para a conta de teste.
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
-import { COMBATE_INIMIGO, DROPS, RARIDADE_CRIAR, NIVEL_INIMIGO, CONTA_TESTE, MOCHILA } from '../../shared/dados.js';
+import { COMBATE_INIMIGO, DROPS, RARIDADE_CRIAR, NIVEL_INIMIGO, CONTA_TESTE, MOCHILA, DEVOLVER_FORNALHA } from '../../shared/dados.js';
 import { NIVEL_MAX, xpProximo, reducaoContra, HABS } from '../../shared/progresso.js';
 const ok = (c, t) => { if (!c) { console.error('FALHOU', t); process.exit(1); } console.log('ok', t); };
 ok(COMBATE_INIMIGO.aoMesmoTempo >= 99, 'todos os monstros batem juntos');
@@ -25,11 +25,11 @@ ok(s.jogadores.get('A').prog.paginas === 1, 'conta do André começa com 1 pági
   const mo = Array(MOCHILA * 4).fill(null); mo[0] = { k: 'pocao', n: 3 }; mo[MOCHILA * 2 + 5] = { k: 'pocao_mana', n: 2 };
   const s2 = new Simulacao(MAPA_CLAREIRA); s2.adicionarJogador('A', 'André', null, { testador: true, progresso: { nivel: 3, mochila: mo, paginas: 4 } });
   const p2 = s2.jogadores.get('A').prog;
-  // a conta de teste também ganha 3 Pós de rastreio (presente da guerra): fora da conta aqui
-  ok(p2.paginas === 1 && p2.mochila.length === MOCHILA && p2.mochila.filter((o) => o && o.k !== 'rastreio').length === 2 && p2.devPag === CONTA_TESTE.devolver, 'páginas de graça devolvidas sem perder item');
+  // a conta de teste também ganha 3 Pós de rastreio (presente da guerra) e a devolução da fornalha (DEVOLVER_FORNALHA, 2026-11-30): fora da conta aqui
+  ok(p2.paginas === 1 && p2.mochila.length === MOCHILA && p2.mochila.filter((o) => o && o.k !== 'rastreio' && !(o.k in DEVOLVER_FORNALHA.itens)).length === 2 && p2.devPag === CONTA_TESTE.devolver, 'páginas de graça devolvidas sem perder item');
   const cheia = Array(MOCHILA * 4).fill(null).map((_, i) => (i < 50 ? { k: 'pocao', n: 1 } : null));
   const s3 = new Simulacao(MAPA_CLAREIRA); s3.adicionarJogador('A', 'André', null, { testador: true, progresso: { nivel: 3, mochila: cheia, paginas: 4 } });
-  ok(s3.jogadores.get('A').prog.paginas === 2 && s3.jogadores.get('A').prog.mochila.filter((o) => o && o.k !== 'rastreio').length === 50, 'não cabe em 1 página: fica com 2, nada some');
+  ok(s3.jogadores.get('A').prog.paginas === 2 && s3.jogadores.get('A').prog.mochila.filter((o) => o && o.k !== 'rastreio' && !(o.k in DEVOLVER_FORNALHA.itens)).length === 50, 'não cabe em 1 página: fica com 2, nada some');
   const comprada = { ...p2, paginas: 3, mochila: [...p2.mochila, ...Array(MOCHILA * 2).fill(null)] };
   const s4 = new Simulacao(MAPA_CLAREIRA); s4.adicionarJogador('A', 'André', null, { testador: true, progresso: comprada });
   ok(s4.jogadores.get('A').prog.paginas === 3, 'página comprada depois não é tirada de novo');
