@@ -3920,6 +3920,8 @@ func direcao_joystick() -> Vector3:
 	if m.length() < 0.15:
 		if voz and voz.andar != Vector2.ZERO: # andando por voz ("frente", "esquerda"...): como o joystick, câmera parada
 			return Vector3(voz.andar.x, 0, voz.andar.y).rotated(Vector3.UP, cam.yaw)
+		if transporte and transporte.ida_ativa(): # criando pack com outro nas costas: vai até o carrinho, põe e volta
+			return transporte.direcao_ida()
 		if conversa and conversa.indo != null: # tocou num NPC longe: vai até ele
 			return conversa.direcao_auto()
 		if rota and rota.ativo: # "Ir para" do mapa: vai pela estrada
