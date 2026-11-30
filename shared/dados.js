@@ -2385,7 +2385,12 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 {
   const C = MAPA_CLAREIRA.cenario, A = ARENA_PVP;
   const peca = (m, x, z, ry, s, rz = 0, dy = 0) => {
-    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: dy, ry: +ry.toFixed(3), s, ...(rz ? { rz } : {}) });
+    // André 2026-11-30 ("umas paredezinhas tão fina quanto uma folha... tem que ter pelo menos uma grossurinha"): o muro do
+    // modelo (peça de casa) tem 20 cm e as pontas abertas; na arena ele sai 3x mais grosso (ez, cenario.gd) e ganha um pilar
+    // de pedra em cada ponta (fecha o vão do lado e segura como coluna de ruína)
+    const muro = m === 'parede' || m === 'parede_janela';
+    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: dy, ry: +ry.toFixed(3), s, ...(rz ? { rz } : {}), ...(muro ? { ez: 3 } : {}) });
+    if (muro) for (const l of [-1, 1]) peca('pilar', x + l * s * Math.cos(ry), z - l * s * Math.sin(ry), ry, s * 0.95);
     // alto é a altura do topo no mundo (o chão da arena fica a uns 10 m): só pula por cima quem está acima dele.
     // André 2026-11-21: "queria que eles fossem sólidos, não dessem pra passar por dentro"
     const alto = +(alturaMundo(gradeDoMundo(), x, z) + Math.max(0.2, ALTO_CENARIO[m] * s + dy)).toFixed(2);

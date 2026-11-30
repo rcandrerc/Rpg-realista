@@ -121,8 +121,9 @@ correr(0.2); ok(s.partidaPvp?.fase === 'fim', 'sem ninguém de um time, a partid
   ok(!bots('geada').length || geadaComigo > 0, `Geada pode cair no meu time (${geadaComigo} de 10 partidas)`);
   ok(!bots('geada').length || misto > 0, `times misturados Geada + Chama (${misto} lados mistos)`);
   ok(lados.size === 2, 'o herói cai no Sol ou na Lua (sorteio)');
-  // no time: quem está no time do herói vai junto, do lado dele, seja Geada ou Chama
-  for (const r of ['chama', 'geada']) {
+  // no time: quem está no time do herói vai junto, do lado dele (bot da Geada não fica no time de quem é da Chama fora da
+  // arena: a guerra desfaz; então o time montado é da Chama, e a Geada só chega pelo sorteio)
+  for (const r of ['chama']) {
     const amigo = bots(r).find((o) => !o.pvp); if (!amigo) continue;
     const T = { lider: 'h', membros: ['h', amigo.id] }; h.time = T; amigo.time = T; (s2.times ||= new Set()).add(T);
     h.x = 0; h.z = 4; h.y = s2.terreno.altura(0, 4); h.combateAte = 0;

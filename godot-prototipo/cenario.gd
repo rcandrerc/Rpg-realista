@@ -104,6 +104,11 @@ func _lugar(p: Dictionary, base: Dictionary) -> Transform3D:
 	b = b.scaled(Vector3.ONE * float(p.get("s", 1.0)))
 	var x := float(p.x)
 	var z := float(p.z)
+	if p.has("ez"): # muro mais grosso (Arena PvP, André 2026-11-30): estica só a espessura (z do modelo, 0 a -0,2 m) e centraliza
+		b = b * Basis.from_scale(Vector3(1.0, 1.0, float(p.ez)))
+		var meio := b * Vector3(0.0, 0.0, 0.1)
+		x += meio.x
+		z += meio.z
 	return Transform3D(b, Vector3(x, chao_da_peca(x, z, float(p.get("s", 1.0)), base) + float(p.get("y", 0.0)), z))
 
 # o chão de uma peça: o mais baixo do relevo no meio e em 8 pontos da borda da base, menos o tanto enterrado

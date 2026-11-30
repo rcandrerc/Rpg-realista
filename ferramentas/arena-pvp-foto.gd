@@ -53,9 +53,10 @@ func _initialize() -> void:
 	m.heroi.position = m.mov.posicao()
 	m.cam.colocar(m.heroi.position)
 	await esperar(120)
-	for v in [[Vector3(800.0, y0 + 80.0, -360.0), "arena-0e-inteira"], [Vector3(800.0, y0 + 30.0, -365.0), "arena-0g-do-norte"], [Vector3(700.0, y0 + 45.0, -420.0), "arena-0f-do-oeste"]]:
+	for v in [[Vector3(795.5, y0 + 2.2, -404.5), "arena-0h-muro-grosso", Vector3(800.0, y0 + 1.6, -411.0)], [Vector3(813.0, y0 + 2.4, -410.0), "arena-0i-muro-janela", Vector3(807.5, y0 + 1.6, -416.5)],
+			[Vector3(800.0, y0 + 80.0, -360.0), "arena-0e-inteira"], [Vector3(800.0, y0 + 30.0, -365.0), "arena-0g-do-norte"], [Vector3(700.0, y0 + 45.0, -420.0), "arena-0f-do-oeste"]]:
 		c3.position = v[0]
-		c3.look_at(Vector3(800.0, y0, -420.0))
+		c3.look_at(v[2] if v.size() > 2 else Vector3(800.0, y0, -420.0))
 		c3.current = true
 		await esperar(90)
 		await foto(v[1])
