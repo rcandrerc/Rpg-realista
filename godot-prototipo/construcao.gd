@@ -486,11 +486,18 @@ func _modelo_galpao() -> Node3D:
 	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
 	var escura := _mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
 	var telha := _mat_cor(Color("6b4a3a"))
+	var piso_b := _mat_tex("medieval_wood", Color("a07850"), 1.0)
 	var W := 6.0
 	var D := 8.0
 	var H := 3.0
 	var E := 0.36
-	_caixa(r, Vector3(W - 0.2, 0.1, D - 0.2), Vector3(0, 0.05, 0), laje) # piso
+	# piso de tábuas de madeira (André 2026-11-30: nada de grama no chão): laje grossa, sobe um pouco acima do terreno
+	# e desce abaixo dele, para o capim não aparecer nas ondulações; tábuas ao longo, em dois tons
+	_caixa(r, Vector3(W - 0.1, 0.5, D - 0.1), Vector3(0, -0.15, 0), laje) # base de pedra por baixo
+	var tabuas := 8
+	for i in tabuas:
+		var tom: Material = madeira if i % 2 == 0 else piso_b
+		_caixa(r, Vector3((W - 0.3) / tabuas - 0.012, 0.06, D - 0.3), Vector3(-(W - 0.3) / 2.0 + (i + 0.5) * (W - 0.3) / tabuas, 0.13, 0), tom)
 	_caixa(r, Vector3(W, H, E), Vector3(0, H / 2.0, -D / 2.0 + E / 2.0), pedra) # fundo
 	for sx in [-1.0, 1.0]:
 		_caixa(r, Vector3(E, H, D), Vector3(sx * (W / 2.0 - E / 2.0), H / 2.0, 0), pedra) # laterais
