@@ -2420,6 +2420,20 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 // firme nos 4 portos) e 4,25 m para o lado. O armazém (6 m ao longo do cais x 4,5 m de fundo) fica com a frente a 0,3 m
 // da beira do tablado. ARMAZEM_CAIS: paredes e balcão sólidos (no espaço do mercador, +z = para o cais).
 export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
+// André 2026-11-30 ("estacionar o carrinho num lugar específico no deck... o mercante atracado no cais"): em cada cais
+// um lugar fixo para o mercante, do lado do guindaste (+x do cais), e a vaga do carrinho no tablado. prancha: u (ao longo
+// do cais, a partir do meio) do vão da escada lateral, entre dois pilares (lá a prancha liga o cais ao convés); folga: m
+// entre a beira do cais e o casco; meiaBoca: meia largura de fora do casco; raio: largando o leme até raio m do lugar, o
+// navio amarra ali (e fica até alguém pegar o leme); carrinho: [u, v, giro] da vaga (giro PI = de frente para a terra);
+// vaga: parando o carrinho até vaga m dela, ele encaixa. O app (transporte.gd, mundo_terreno.gd) usa os mesmos números.
+export const ATRACA = { prancha: 1.43, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
+export function atracadouro(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const n = P(ATRACA.prancha - VEICULOS.navio.solido.escada, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
+  const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
+  // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
+  return { cais: c.id, x: n.x, z: n.z, ry: c.ry, lado: -1, pe: P(ATRACA.prancha, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+}
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
   balcao: [-1.85, 0.95, 2.75, 0.95], alto: 0.8, // o balcão tem passagem do lado esquerdo; dá para pular em cima
