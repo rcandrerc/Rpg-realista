@@ -853,19 +853,25 @@ func outro(j: Dictionary) -> void:
 		placa = "[%s] %s" % [str(j.cn), placa]
 	if j.has("gss"): # vantagem SS da Guilda (Presidente 2026-11-19): a marca no nome, para todos verem
 		placa = "[SS] " + placa
+	# Arena PvP (André 2026-11-30: "deixa só o nome do jogador... tira se é Geada, se é do clã tal"): lá dentro a cabeça só
+	# mostra o nome (sem nível, clã, guilda, título nem patente); a cor azul/vermelha do time vem de arena_pvp.gd
+	var na_arena: bool = m.arena_pvp != null and m.arena_pvp.ativo() and m.arena_pvp.times.has(id)
+	if na_arena:
+		placa = str(j.get("nome", ""))
 	if placa != o.placa_txt and o.placa != null:
 		o.placa_txt = placa
 		o.placa.text = placa
 	# título em uso (André 2026-11-12): em cima do nome, mais brilhante quanto mais difícil (titulos.gd)
-	var tit := str(j.get("tit", "")) if j.get("tit") != null else ""
+	var tit := str(j.get("tit", "")) if j.get("tit") != null and not na_arena else ""
 	if tit != str(o.get("tit", "")) and m.titulos != null:
 		o.tit = tit
 		m.titulos.por(o.no, o.placa, tit)
 	# Patente de Guerra do mês (André 2026-11-26): escudo ao lado do nome, da cor da raça (titulos.gd patente)
-	var ptc := "%d|%s|%s" % [int(j.get("pt", 0)), str(j.get("raca", "")), o.placa_txt]
+	var pt_n: int = 0 if na_arena else int(j.get("pt", 0))
+	var ptc := "%d|%s|%s" % [pt_n, str(j.get("raca", "")), o.placa_txt]
 	if ptc != str(o.get("pt", "")) and m.titulos != null:
 		o.pt = ptc
-		m.titulos.patente(o.no, o.placa, str(j.get("raca", "")), int(j.get("pt", 0)))
+		m.titulos.patente(o.no, o.placa, str(j.get("raca", "")), pt_n)
 	if j.has("bot"):
 		o.bot = true # a Cecília: não pede troca nem amizade (troca.gd)
 	# Chama x Geada (André 2026-11-18): a raça vem só para quem não é da Chama (Kira, Rufo e Lis na fase 1). O nome fica da
