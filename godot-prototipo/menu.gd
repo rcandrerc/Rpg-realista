@@ -2388,6 +2388,8 @@ func montar_cla() -> void:
 	vc.add_child(rotulo("Cofre: %d de ouro · Semana: %d de ouro" % [cofre, semana], 15, OURO))
 	_cla_vivos = {}
 	_cla_chave = _chave_cla()
+	_cla_chave_lenta = _chave_cla_lenta()
+	_cla_t_build = Time.get_ticks_msec()
 	_cla_vivos["_cobranca"] = rotulo(_texto_cobranca(falta), 12, Color(1.0, 0.55, 0.45) if cofre < semana else APAGADO)
 	vc.add_child(_cla_vivos["_cobranca"])
 	conteudo.add_child(cab)
@@ -2756,17 +2758,41 @@ func _sem_o_que_anda(d) -> Dictionary:
 			c[k] = 1 # quem tem continua tendo (a linha "Agora:" aparece ou some: aí refaz)
 	return c
 
+# O que muda a cada coleta (lugares da mochila, quantidade levada, Baú do Clã) não refaz a aba na hora: entra na chave
+# "lenta" (_chave_cla_lenta) e a aba só é refeita por isso a cada CLA_LENTO_MS. Antes, com recrutas coletando, a chave
+# mudava quase toda volta de 3 s e a aba era montada inteira (Poco 28 e 29/11: m:menu_srv:cla 79 ms, 91 vezes de manhã).
+const CLA_LENTO := ["mo", "cheia", "lv"]
+const CLA_LENTO_MS := 10000
+var _cla_chave_lenta := ""
+var _cla_t_build := 0
+
+func _chave_cla_lenta() -> String:
+	var C = P_menu.cla
+	if not (C is Dictionary):
+		return ""
+	var l := []
+	for r in C.get("m", []):
+		if r is Dictionary:
+			for k in CLA_LENTO:
+				l.append(r.get(k))
+	l.append(C.get("bauCla"))
+	return JSON.stringify(l)
+
 func _chave_cla() -> String:
 	var C = P_menu.cla
 	if not (C is Dictionary):
 		return ""
 	var c: Dictionary = C.duplicate()
 	c.erase("prox") # o tempo da cobrança anda: vai pelo texto (abaixo)
+	c.erase("bauCla") # lento (acima)
 	if c.get("eu") is Dictionary:
 		c.eu = _sem_o_que_anda(c.eu)
 	var ms := []
 	for r in c.get("m", []):
-		ms.append(_sem_o_que_anda(r))
+		var rr := _sem_o_que_anda(r)
+		for k in CLA_LENTO:
+			rr.erase(k)
+		ms.append(rr)
 	c.m = ms
 	# do progresso, a aba só usa o nível e o ouro (e o ouro só para ligar/desligar botões). Antes ia o progresso inteiro:
 	# grindando com a aba aberta, cada XP ou loot mudava a chave e refazia tudo (Poco v3518 26/11: m:menu_srv:cla 73 ms,
@@ -2788,7 +2814,8 @@ func _recruta_agora(rid: String, antes: Dictionary) -> Dictionary:
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
-	if aberto() and aba == "cla" and not _cla_vivos.is_empty() and _cla_chave != "" and _chave_cla() == _cla_chave:
+	if aberto() and aba == "cla" and not _cla_vivos.is_empty() and _cla_chave != "" and _chave_cla() == _cla_chave \
+			and (_chave_cla_lenta() == _cla_chave_lenta or Time.get_ticks_msec() - _cla_t_build < CLA_LENTO_MS):
 		_cla_pintar_vivo()
 		return
 	# outras abas (PR 951): pulava o refazer quando nada mudava. O registro do Poco de 25/11 à noite mostrou m:build
