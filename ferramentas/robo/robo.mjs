@@ -19,6 +19,7 @@ import { xpProximo, reforcoOk, reforcoMax, reforcoPrecisa, atributoDoReforco, cu
 import { noLago } from '../../shared/relevo.js';
 import { planejarRota } from '../../shared/rota.js';
 import { listaVenda as listaVendaDe, POCOES, campoPerigoso, listaMudou, querPocaoMana, lugarPocao, magiaServe, ALCANCE_MAGO } from './robo-escolhas.mjs';
+import { KITE, rumoKite, kiteDesde } from './robo-escolhas.mjs'; // kite do mago (André 2026-11-30)
 import { terraDoCampo, terraEm, totemDaTerra, outraTerraParaCacar } from './robo-escolhas.mjs'; // viajar de terra (ronda 2026-11-25)
 import { pecasParaConsertar } from './robo-escolhas.mjs'; // consertar o equipamento (ronda 2026-11-26)
 import { VOLTA_VILA } from '../../shared/index.js'; // casinha (ronda 2026-11-25)
@@ -82,6 +83,9 @@ const R = {
 };
 // combate de teste: uma linha por nível que subiu neste turno ({ nv, min do turno, mortes e ouro até ali, equipamento
 // 'lugar raridade+reforço durabilidade') e os reforços (tentativas, deu certo, ouro)
+// kite do mago (André 2026-11-30): vezes = correu do golpe; terminou = acabou a magia concentrada antes de correr; preso = não
+// deu para correr (parede, beira, correção do servidor) e brigou parado por KITE.pausa s
+if (MAGO) R.luta.kite = { vezes: 0, terminou: 0, preso: 0 };
 if (COMBATE) R.combate = { niveis: [], reforco: { tentativas: 0, ok: 0, ouro: 0 }, drops: {}, vestiu: [], puxadas: { n: 0, juntos: 0, falhou: 0 }, descansos: { n: 0, seg: 0, interrompidos: 0 } }; // puxadas/descansos: puxar pela borda (2026-11-27)
 // alerta para o relatório (André: "quando começar a morrer com frequência ou ficar muito lento"): 6+ mortes na última
 // hora, ou o último nível levou mais que o dobro da média dos 3 de antes. Fica a última hora em que valeu.
@@ -243,6 +247,9 @@ function lerEvento(e) {
   } else if (e.t === 'fabricando' && COMBATE) { fabricandoAte = Date.now() + ((e.dur || 2) * (e.n || 1) + 1) * 1000;
   } else if (e.t === 'evoluiu' && COMBATE) { (R.combate.evolucoes ||= []).push({ nv: prog?.nivel | 0, min: Math.round((Date.now() - R.inicio) / 60e3), nome: e.nome, ok: !!e.ok }); log('evoluir:', e.ok ? 'evoluiu' : 'falhou', e.nome); evoPlano = null; vestirT = 0;
   } else if (e.t === 'reforco' && COMBATE) { const C = R.combate.reforco; if (e.erro) reforcoPausa = Date.now() + 10 * 60e3; else { C.tentativas++; if (e.ok) C.ok++; C.ouro += e.custo | 0; log('reforço', e.nome, e.de, '->', e.e, e.ok ? 'subiu' : 'falhou', e.custo, 'de ouro'); }
+  } else if (e.t === 'preparo' && MAGO) { // kite: o bicho levantou o braço perto dele (o golpe sai ~1,1 s depois)
+    const b = inimigos.get(e.id); if (b && !b.morto && d2(eu, b) < KITE.perto) kiteComecar(b, Date.now());
+  } else if (e.t === 'conjura' && MAGO && e.id === sala?.sessionId) { canalAte = Date.now() + (HABS[e.hab]?.canal || 0) * 1000; // a magia concentrada dele
   } else if (e.t === 'coletou') { R.coletas++; if (!e.cargas) coletando = 0; }
   else if (e.t === 'vila' && e.id === sala?.sessionId) { // totem ou casinha: o servidor leva o herói para outro lugar
     if (e.fase === 'chegou') { eu.x = e.x; eu.y = e.y; eu.z = e.z; parar(); viajandoAte = 0; casinhaDesde = 0; correcoesSeguidas = 0; R.viagens = (R.viagens || 0) + 1; } // lugar novo: as correções de antes (na névoa) não contam
@@ -326,24 +333,53 @@ function alvoPerto(raio = 30, treino = false, serve = null) { // serve(e): só o
   }
   return b;
 }
+// ---------- mago: kite (André 2026-11-30; as regras e os números em robo-escolhas.mjs KITE e rumoKite) ----------
+// O bicho levanta o braço a menos de KITE.perto m (lerEvento 'preparo'): o mago corre para longe dele até KITE.longe m, no
+// máximo KITE.max s, atirando a Faísca (não concentra e deixa o bicho lento), a Cura e as poções; parado de novo (o bicho
+// fica parado até o golpe acabar), lança o resto como antes. Puxar um por vez e as magias sorteadas continuam iguais
+// (sem combo, André 2026-11-30). O guerreiro não muda.
+let kite = null, kiteLado = 1, kitePausaAte = 0, canalAte = 0; // kite: { de: id do bicho, desde, ate, t0, x0, z0 }; canalAte: ms
+function kiteComecar(b, agora) {
+  if (eu.morto || agora < kitePausaAte || (kite && kite.de === b.id && agora < kite.ate)) return;
+  const desde = kiteDesde(canalAte, agora); if (desde > agora) R.luta.kite.terminou++;
+  kite = { de: b.id, desde, ate: desde + KITE.max * 1000, t0: 0, x0: 0, z0: 0 }; kiteLado = -kiteLado; R.luta.kite.vezes++;
+  if (DEPURA) log(`kite: ${b.nome} levantou o braço a ${d2(eu, b).toFixed(1)} m${desde > agora ? ' (termina a magia antes)' : ''}`);
+}
+function kitePreso(agora) { R.luta.kite.preso++; kitePausaAte = agora + KITE.pausa * 1000; kite = null; parar(); if (DEPURA) log('kite: preso, briga parado por', KITE.pausa, 's'); return 0; }
+// 0 = nada (luta como antes); 1 = correndo do golpe; 2 = parado terminando a magia concentrada para depois correr
+function kitePasso(agora) {
+  if (!kite) return 0;
+  const b = inimigos.get(kite.de);
+  if (!b || b.morto || eu.morto || agora > kite.ate || d2(eu, b) >= KITE.longe) { if (kite.t0) parar(); kite = null; return 0; }
+  if (agora < kite.desde) return 2;
+  if (!kite.t0) { kite.t0 = agora; kite.x0 = eu.x; kite.z0 = eu.z; }
+  else if (agora - kite.t0 > KITE.preso * 1000 && Math.hypot(eu.x - kite.x0, eu.z - kite.z0) < 1) return kitePreso(agora);
+  const outros = []; for (const o of inimigos.values()) if (o !== b && !o.morto && !NOMES_TREINO.has(o.nome) && !NOMES_BOSS.has(o.nome)) outros.push(o);
+  const p = rumoKite(eu, b, outros, (q) => pisavel(q), kiteLado);
+  if (!p) return kitePreso(agora);
+  destino = { x: p.x, z: p.z, perto: 0.2 }; rota = [p]; // reto, a toda (andar)
+  return 1;
+}
 function lutar(e, agora, alcance = 1.8, borda = false) { // alcance: o golpe pega até 2,3 m; borda: puxando pela borda (não avança para dentro do campo)
+  const k = MAGO ? kitePasso(agora) : 0; // mago: 1 = correndo do golpe do bicho (kite), 2 = termina a magia e corre
   const am = alcanceMago(agora); if (am) alcance = Math.max(alcance, am); // mago: lança de longe e fica parado (andar cancela a magia)
-  if (d2(eu, e) > alcance) { irPara(e.x, e.z, am ? am - 1 : 1.4); return; }
-  parar();
+  if (!k && d2(eu, e) > alcance) { irPara(e.x, e.z, am ? am - 1 : 1.4); return; }
+  if (k !== 1) parar();
   { // como ele mata (R.luta.dist e R.luta.dano): só conta, nada muda na luta
     const dt = agora - lutaT, d = d2(eu, e), f = d <= 3 ? 'perto' : d <= 6 ? 'meio' : 'longe';
     if (dt > 0 && dt < 500) { R.luta.dist[f] += dt / 1000; if (lutaVida > eu.vida && eu.vidaMax > 0) R.luta.dano[f] += (lutaVida - eu.vida) / eu.vidaMax; }
     lutaT = agora; lutaVida = eu.vida;
   }
-  eu.ry = Math.atan2(e.x - eu.x, e.z - eu.z);
+  if (k !== 1) eu.ry = Math.atan2(e.x - eu.x, e.z - eu.z); // correndo: olha para onde vai (o servidor vira para o alvo no tiro)
   atacados.add(e.id); if (!atacouT.has(e.id)) atacouT.set(e.id, performance.now());
+  if (k === 2) return;
   if (eu.vida < eu.vidaMax * 0.4 && eu.mana >= CURA.mana && agora - curaT > CURA.cd * 1000) { curaT = agora; R.luta.curas++; mandar('habilidade', 9); return; }
   // 2026-11-16: morreu 40 vezes num turno (perdeu milhares de ouro no Pedra-Viva) sem tomar poção nenhuma
   if (eu.vida < eu.vidaMax * 0.35 && agora - pocaoT > POCAO_MS) { const i = lugarPocao(prog?.mochila, 'pocao'); if (i >= 0) { pocaoT = agora; R.luta.pocoes++; acao('item', { acao: 'usar', i }); return; } }
   // André 2026-11-28: "Quando acaba a mana. Ele deveria. Tendo na bag, é óbvio." Sem mana nem para a Cura, bebe a de mana
   // (querPocaoMana e lugarPocao em ferramentas/robo/robo-escolhas.mjs)
   if (agora - manaT > POCAO_MS && querPocaoMana(eu, e, CURA.mana)) { const i = lugarPocao(prog?.mochila, 'pocao_mana'); if (i >= 0) { manaT = agora; R.luta.pocoesMana++; acao('item', { acao: 'usar', i }); return; } }
-  if (agora - skillT > 1500 && prog?.barras?.[ARMA]) {
+  if (!k && agora - skillT > 1500 && prog?.barras?.[ARMA]) { // correndo, só a Faísca (as da barra concentram: andar cancela)
     const d = d2(eu, e); // mago: só a magia que pega daqui (área em volta dele só com o bicho dentro) e nunca o Salto Arcano
     const l = prog.barras[ARMA].filter((k) => k && (HABS[k]?.libera || 0) <= (prog.nivel || 1) && !(eu.mana < (HABS[k]?.mana || 0)) && !(borda && HABS[k]?.dash) && (!MAGO || magiaServe(HABS[k], d))); if (l.length) { skillT = agora; const k = l[Math.floor(Math.random() * l.length)]; R.luta.usos[k] = (R.luta.usos[k] || 0) + 1; mandar('habQ', k); return; }
   }
