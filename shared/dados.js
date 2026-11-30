@@ -2426,13 +2426,17 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // entre a beira do cais e o casco; meiaBoca: meia largura de fora do casco; raio: largando o leme até raio m do lugar, o
 // navio amarra ali (e fica até alguém pegar o leme); carrinho: [u, v, giro] da vaga (giro PI = de frente para a terra);
 // vaga: parando o carrinho até vaga m dela, ele encaixa. O app (transporte.gd, mundo_terreno.gd) usa os mesmos números.
-export const ATRACA = { prancha: 1.43, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
-export function atracadouro(c) {
+// pranchaTerra: o u do vão com a proa virada para a terra (André 2026-11-30: "quando eu estiver chegando, o barco tem que
+// ficar preso ali na direção da terra"; atraca do jeito que chegou, sem girar), entre os dois pilares seguintes
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
+// terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo)
+export function atracadouro(c, terra = false) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
-  const n = P(ATRACA.prancha - VEICULOS.navio.solido.escada, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
+  const up = terra ? ATRACA.pranchaTerra : ATRACA.prancha, esc = VEICULOS.navio.solido.escada;
+  const n = P(terra ? up + esc : up - esc, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
   const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
-  return { cais: c.id, x: n.x, z: n.z, ry: c.ry, lado: -1, pe: P(ATRACA.prancha, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+  return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
 }
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
