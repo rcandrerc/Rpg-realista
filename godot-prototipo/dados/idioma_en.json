@@ -4931,5 +4931,14 @@
 "{1} tomou a Poção de moral: {2} → {3}": "{1} drank the Morale Potion: {2} → {3}",
 "Dê a um recruta: menu do Clã, no cartão dele": "Give it to a recruit: Clan menu, on their card",
 "A Poção de XP já soma o máximo ({1} h)": "XP Potion time is already at the maximum ({1} h)",
-"O vigor já está cheio": "Vigor is already full"
+"O vigor já está cheio": "Vigor is already full",
+"Cerca: chegue perto de um pedaço e toque. Até 8 vãos além do portão.": "Fence: stand near a section and tap. Up to 8 gaps besides the gate.",
+"Abrir vão": "Open gap",
+"Fechar vão": "Close gap",
+"A taxa da base está atrasada: pague para mexer na cerca": "The base fee is overdue: pay it to change the fence",
+"Limite de {1} vãos na cerca: feche um para abrir outro": "Limit of {1} fence gaps: close one to open another",
+"Chegue perto do vão que quer fechar": "Get close to the gap you want to close",
+"Chegue perto do pedaço de cerca que quer abrir": "Get close to the fence section you want to open",
+"Vão fechado: a cerca voltou": "Gap closed: the fence is back",
+"Vão aberto na cerca ({1}/{2})": "Fence gap opened ({1}/{2})"
 }

@@ -111,11 +111,16 @@ const etapa = () => etapasDe(HISTORIA[h().p])[h().e];
 // Ganhar item manda o progresso ao app. Mochila cheia (os chefes deixam roupa sorteada): como o jogador, vende antes
 // uma roupa que caiu e não está vestida (nunca o que a história pede); se nem assim couber, FALHOU.
 const ROUPA = new Set(['cabeca', 'pes', 'acessorio', 'corpo', 'pernas']);
-const dar = (k, n) => {
+const vagaPara = (k, n) => {
   if (!p.mochila.includes(null) && !p.mochila.some((o) => o && o.k === k && o.n + n <= (ITENS[k].pilha || 1))) {
     const i = p.mochila.findLastIndex((o) => o && ROUPA.has(ITENS[o.k]?.lugar));
     if (i >= 0) { console.log('mochila cheia: vendeu', p.mochila[i].k, 'para caber', k); p.mochila[i] = null; }
   }
+};
+// n vagas livres na mochila (presente de missão que vem junto: vende roupa que caiu, como o jogador)
+const vagas = (n) => { for (let q = 0; q < n && p.mochila.filter((o) => o === null).length < n; q++) { const i = p.mochila.findLastIndex((o) => o && ROUPA.has(ITENS[o.k]?.lugar)); if (i < 0) break; console.log('mochila cheia: vendeu', p.mochila[i].k, 'para o presente'); p.mochila[i] = null; } };
+const dar = (k, n) => {
+  vagaPara(k, n);
   if (!guardar(p.mochila, { k, n })) ok(false, `mochila cheia: não coube ${n} ${k} ${JSON.stringify(p.mochila.map((o) => o && o.k + ':' + o.n))}`);
   s.avisarProg(j);
 };
@@ -368,7 +373,7 @@ entregar('abobora', 'm_pedra', 'carrinho', 2); falar('m_abobora'); fim('c3');
 subir(36); falar('v_heitor'); ok(missao() === 'c4', 'Heitor: o rio cinza');
 s.historia(j, 'pesca', { k: 'tilapia', n: 3 }); chefe('tecela'); falar('v_heitor'); fim('c4');
 subir(38); falar('m_abobora'); ok(missao() === 'h9', 'A serra fechada');
-matarEm('c_v3', 8); chefe('pedra_viva'); falar('m_abobora'); fim('h9');
+matarEm('c_v3', 8); chefe('pedra_viva'); vagas(2); falar('m_abobora'); fim('h9'); // o presente (runa e torta) também precisa de vaga
 ok(liberado(p, 'B2') && contar(p.mochila, 'runa_rara') >= 1, 'o norte abriu e a runa de presente');
 // Capítulo 10
 subir(40); ok(ev.some((e) => e.t === 'rumor' && e.quem === 'Dario'), 'rumor do Dario');

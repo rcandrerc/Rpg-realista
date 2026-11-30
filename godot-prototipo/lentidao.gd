@@ -357,6 +357,14 @@ var _r_t0 := 0
 var _r_quadros := 0
 var _r_pior := 0.0
 var _r_proc := 0.0
+# André 2026-11-30 ("não estou percebendo melhora, na verdade uma leve piora"): o FPS na Alta caiu de ~53 (23/11) para
+# ~44 com a placa de vídeo igual (13 ms); o que cresceu foi o script por quadro. O resumo agora leva a MÉDIA do
+# processador por quadro (proc_med, ms) e quanto cada parte do main.gd gasta em média por quadro (partes, µs, as 10
+# maiores), não só o que passou de 1 ms: mostra no celular de verdade o que come o quadro.
+var _r_proc_soma := 0.0
+var _r_partes := {}
+func soma(nome: String, us: int) -> void:
+	_r_partes[nome] = _r_partes.get(nome, 0) + us
 var _r_lentas := 0
 var _resumos := 0
 # André 2026-11-15 ("delayzinhos, tipo slow motion", não chega a travar): quantos quadros passaram de 50 e de 70 ms
@@ -377,6 +385,8 @@ func _r_zerar(agora: int) -> void:
 	_r_lenta = 0.0
 	_r_pior = 0.0
 	_r_proc = 0.0
+	_r_proc_soma = 0.0
+	_r_partes.clear()
 	_r_lentas = lentas
 
 func _resumo(real: float) -> void:
@@ -387,6 +397,14 @@ func _resumo(real: float) -> void:
 		"montado": m.montaria != null, "grafico": int(g.nivel) if g else -1, "limite": Engine.max_fps,
 		"versao": str(load("res://versao.gd").NUMERO),
 	}
+	if _r_quadros > 0:
+		e.proc_med = snappedf(_r_proc_soma / _r_quadros, 0.1)
+		var ks: Array = _r_partes.keys()
+		ks.sort_custom(func(a, b): return _r_partes[a] > _r_partes[b])
+		var pt := {}
+		for k in ks.slice(0, 10):
+			pt[str(k).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
+		e.partes = pt
 	e.cham = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	e.tri = roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
 	e.obj = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
@@ -475,7 +493,9 @@ func _process(dt: float) -> void:
 	if Engine.time_scale < 1.0:
 		_lenta_s += q
 		_r_lenta += q
-	_proc = maxf(_proc, (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+	var proc_q: float = (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+	_proc = maxf(_proc, proc_q)
+	_r_proc_soma += proc_q
 	_r_quadros += 1
 	_r_pior = maxf(_r_pior, q * 1000.0)
 	_r_proc = maxf(_r_proc, _proc)

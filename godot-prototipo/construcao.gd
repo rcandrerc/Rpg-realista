@@ -4557,7 +4557,37 @@ func _rede_bau(d: Dictionary) -> void:
 		d["cla"] = true
 	elif bau_p != "":
 		d["p"] = bau_p
+	_bau_eu_ms = Time.get_ticks_msec()
 	m.rede("bau", d)
+
+# Baú aberto e os recrutas guardando (André 2026-11-30, "lag spike que tinha quase sumido"; registro do Poco: 100 a
+# 113 ms por "bau" e outros 100 por "prog" no MESMO quadro, várias vezes por minuto, na base do clã): a janela era
+# montada inteira a cada aviso. Agora o refazer fica para o fim do quadro (os dois avisos juntos montam uma vez só) e,
+# quando quem mexeu não fui eu (recruta, outro membro, o XP do grind), no máximo uma vez a cada BAU_CALMO_MS. O que
+# eu guardo ou tiro aparece na hora, como antes.
+const BAU_CALMO_MS := 2500
+var _bau_eu_ms := -100000 # último pedido meu ao baú (guardar, tirar, abrir)
+var _bau_feito_ms := -100000 # última vez que a janela foi montada
+var _bau_agendado := false
+func _bau_refazer() -> void:
+	if _bau_agendado:
+		return
+	_bau_agendado = true
+	var agora := Time.get_ticks_msec()
+	var espera := 0
+	if agora - _bau_eu_ms > 1500:
+		espera = maxi(0, BAU_CALMO_MS - (agora - _bau_feito_ms))
+	if espera <= 0:
+		_bau_refazer_agora.call_deferred()
+	else:
+		get_tree().create_timer(espera / 1000.0).timeout.connect(_bau_refazer_agora)
+
+func _bau_refazer_agora() -> void:
+	_bau_agendado = false
+	if painel_bau == null or not painel_bau.visible:
+		return
+	_bau_feito_ms = Time.get_ticks_msec()
+	_montar_bau()
 
 # o servidor mandou o baú (ao abrir, ou depois de guardar ou tirar)
 func do_bau(ev: Dictionary) -> void:
@@ -4576,8 +4606,12 @@ func do_bau(ev: Dictionary) -> void:
 		m.menu.limpar_ver() # o filtro do que aparece é só do momento (André 2026-11-25)
 		painel_bau.visible = true
 		m.sons.tocar("pano", -6.0)
-	if painel_bau.visible:
-		_montar_bau()
+	if abriu:
+		_bau_feito_ms = Time.get_ticks_msec()
+		_bau_agendado = false
+		_montar_bau() # abrindo: na hora (o registro mede quanto a janela leva para abrir)
+	elif painel_bau.visible:
+		_bau_refazer()
 	if abriu and m.lentidao:
 		m.lentidao.menu_aberto("bau", t0, bau_itens.size(), roundi((t0 - _bau_pedido) / 1000.0) if _bau_pedido > 0 else -1)
 		_bau_pedido = 0
@@ -5697,6 +5731,6 @@ func progresso_mudou() -> void:
 	if ativo:
 		_montar_itens()
 	if painel_bau and painel_bau.visible:
-		_montar_bau()
+		_bau_refazer()
 	if comprando:
 		_atualizar_compra()

@@ -501,8 +501,14 @@ func decidir(d: int, gpu: float, term: int, folga: float, bat: float, fps := -1.
 	# a placa trabalha mais ou menos pelo número de pontos desenhados (resolução ao quadrado)
 	var k := pow(float(acima.escala) / float(P.escala), 2.0)
 	var orc_acima := 1000.0 / float(acima.fps) if int(acima.fps) > 0 else 1000.0 / 60.0
+	# 2026-11-30 (registros do Poco X7 Pro, André: "uma leve piora"): o FPS só conta para subir quando o degrau de cima
+	# tem limite maior (sair do 30 pede estar fazendo os 30). Nos degraus de resolução, que têm o mesmo limite, pedir
+	# 95% do limite (57 de 60) prendia para sempre: o Poco faz 42 a 46 na Alta, então um trecho pesado (fps < 33) descia
+	# a resolução e ela nunca mais voltava (horas no degrau 3 com bateria a 38 °C). Lá vale o "lento" de sempre: se não
+	# aguentar, desce de novo e a espera para tentar subir dobra.
+	var conta_fps: bool = int(acima.fps) > int(P.fps)
 	var frio := term < 1 and folga < QUENTE_FOLGA - 0.15 and bat < QUENTE_BAT - 2.5 and (gpu < 0.0 or gpu * k < orc_acima * 0.75) \
-		and (fps < 0.0 or fps >= alvo * 0.95)
+		and (fps < 0.0 or (fps >= alvo * 0.95 if conta_fps else fps >= 36.0))
 	return d - 1 if frio else d
 
 # a tela trocou de frequência: fica no degrau da nova escada com o mesmo jeito (mesma qualidade, limite que divide)
