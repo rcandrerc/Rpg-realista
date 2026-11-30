@@ -10,6 +10,7 @@ ok(G.length === 12, `12 campos da Geada (${G.length})`);
 ok(JSON.stringify(G.map((c) => c.nivel).sort((a, b) => a - b)) === JSON.stringify([1, 3, 5, 5, 10, 10, 15, 15, 20, 25, 28, 30]), 'mesma escada de níveis da Chama (1 a 30)');
 ok(G.every((c) => c.x > 270 && Math.hypot(c.x - J.x, c.z - J.z) < 300), 'todos no território da Geada, perto do Juncal');
 ok(G.every((c) => CACA.every((o) => o === c || Math.hypot(o.x - c.x, o.z - c.z) >= 50)), 'cada um a 50 m ou mais de qualquer outro campo');
+const Gr = gradeDoMundo(); // (grade do mundo: o teste antigo de estrada dentro do campo lia ela; agora a trilha entra de propósito)
 // (2026-11-30) estrada principal nunca passa dentro do campo; cada campo tem a SUA trilha fina (2,6 m, a mesma rotina da
 // Chama, shared/mundo.js ramificar) que entra nele
 import { ESTRADAS_MUNDO } from '../../shared/mundo.js';
