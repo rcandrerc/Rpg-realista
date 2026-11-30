@@ -233,6 +233,7 @@ func _carregar_modelos() -> void:
 	_modelos["tocha"] = _modelo_tocha()
 	_modelos["palete"] = _modelo_palete() # palete de packs (André 2026-11-23): os packs ficam em cima e não somem
 	_modelos["mesa_cla"] = _modelo_mesa_cla() # Mesa do Clã (André 2026-11-25): 8 lugares para o jantar do clã (jantar.gd)
+	_modelos["galpao"] = _modelo_galpao() # Galpão do Clã (André 2026-11-30): oco, com baús dentro; o telhado some quando o herói entra
 	for k in _modelos:
 		juntar_malhas(_modelos[k]) # FPS (2026-11-07): a peça vira 1 ou 2 malhas, com o mesmo visual
 		_alcance_peca(_modelos[k], k)
@@ -244,7 +245,7 @@ func _carregar_modelos() -> void:
 # de desenho a mais, e outra na sombra. Aqui as malhas paradas da peça viram uma malha só, com uma parte por material:
 # o desenho é o mesmo (mesmos vértices, mesmos materiais), só que em bem menos chamadas. O que mexe sozinho fica solto:
 # a folha da porta (abre), os pilares (escala por giro), a chama da tocha (sem sombra) e o que tiver nome em MANTER.
-const MANTER := ["folha", "pilares", "chama", "bandeira"]
+const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao"]
 static func juntar_malhas(raiz: Node3D) -> void:
 	var grupos := {} # sombra -> {material id -> [material, Malhas.Junta]}
 	var feitos := []
@@ -475,6 +476,50 @@ func _mat_palete(coluna: int, larg: float, comp: float, cor: Color) -> StandardM
 # kk_sentado do KayKit apoia o quadril aí). Caminho de mesa vermelho com borda dourada e dois castiçais.
 const MESA_ASSENTO := 0.46
 const MESA_TAMPO := 0.78
+# Galpão do Clã (André 2026-11-30, fase 5b): 6 x 8 m, simples e bonito com poucos triângulos: piso de laje, paredes de pedra
+# empilhada com cantos e vigas de madeira, porta de 2,4 m na frente (+z) e telhado de duas águas (o nó "telhado_galpao" fica solto
+# de juntar_malhas e some quando o herói está dentro: _galpoes_visiveis). As paredes sólidas são os círculos de CONSTRUCOES.galpao.
+func _modelo_galpao() -> Node3D:
+	var r := Node3D.new()
+	var pedra := _mat_tex("stacked_stone_wall", Color("e6ddd2"), 0.4)
+	var laje := _mat_tex("stacked_stone_wall", Color("a79d92"), 0.9)
+	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var escura := _mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
+	var telha := _mat_cor(Color("6b4a3a"))
+	var W := 6.0
+	var D := 8.0
+	var H := 3.0
+	var E := 0.36
+	_caixa(r, Vector3(W - 0.2, 0.1, D - 0.2), Vector3(0, 0.05, 0), laje) # piso
+	_caixa(r, Vector3(W, H, E), Vector3(0, H / 2.0, -D / 2.0 + E / 2.0), pedra) # fundo
+	for sx in [-1.0, 1.0]:
+		_caixa(r, Vector3(E, H, D), Vector3(sx * (W / 2.0 - E / 2.0), H / 2.0, 0), pedra) # laterais
+	for sx in [-1.0, 1.0]:
+		_caixa(r, Vector3(1.8, H, E), Vector3(sx * 2.1, H / 2.0, D / 2.0 - E / 2.0), pedra) # frente, dos dois lados da porta
+	_caixa(r, Vector3(2.5, 0.55, E), Vector3(0, H - 0.275, D / 2.0 - E / 2.0), pedra) # verga
+	for sx in [-1.0, 1.0]: # batentes e vigas de canto
+		_caixa(r, Vector3(0.22, H - 0.5, 0.3), Vector3(sx * 1.25, (H - 0.5) / 2.0, D / 2.0 - 0.15), escura)
+		for sz in [-1.0, 1.0]:
+			_caixa(r, Vector3(0.3, H + 0.1, 0.3), Vector3(sx * (W / 2.0 - 0.12), (H + 0.1) / 2.0, sz * (D / 2.0 - 0.12)), escura)
+	_caixa(r, Vector3(2.9, 0.18, 0.3), Vector3(0, H - 0.55, D / 2.0 - 0.1), escura) # viga sobre a porta
+	for sx in [-1.0, 1.0]: # viga ao longo, no alto das laterais
+		_caixa(r, Vector3(0.28, 0.22, D), Vector3(sx * (W / 2.0 - 0.14), H + 0.05, 0), madeira)
+	# empena (triângulo de pedra) na frente e no fundo, em três degraus
+	for sz in [-1.0, 1.0]:
+		var z: float = sz * (D / 2.0 - E / 2.0)
+		_caixa(r, Vector3(W - 0.8, 0.6, E), Vector3(0, H + 0.3, z), pedra)
+		_caixa(r, Vector3(W - 2.4, 0.6, E), Vector3(0, H + 0.9, z), pedra)
+		_caixa(r, Vector3(W - 4.0, 0.6, E), Vector3(0, H + 1.5, z), pedra)
+	# telhado de duas águas: um nó só, que some quando o herói entra
+	var tel := Node3D.new()
+	tel.name = "telhado_galpao"
+	for sx in [-1.0, 1.0]:
+		var laje_t := _caixa(tel, Vector3(3.9, 0.16, D + 0.8), Vector3(sx * 1.52, H + 1.07, 0), telha, Vector3(0, 0, -sx * 0.52))
+		laje_t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_caixa(tel, Vector3(0.3, 0.2, D + 0.9), Vector3(0, H + 1.85, 0), escura) # cumeeira
+	r.add_child(tel)
+	return r
+
 func _modelo_mesa_cla() -> Node3D:
 	var r := Node3D.new()
 	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
@@ -1568,6 +1613,29 @@ const CORTE_ABRE := 0.3 # m a mais por metro andado para o lado da câmera (cone
 const CORTE_VEL := 5.0 # quanto o apagar/voltar anda por segundo (1 = some em 0,2 s)
 const TERRENO_PERTO := 25.0 # m: terreno mais longe que isso do herói não tem telhado nem parede sumindo
 var dentro_de_casa := false # o herói está dentro de uma casa, no modo jogo (a câmera ignora as paredes da casa)
+
+# o telhado do Galpão do Clã some quando o herói está dentro (10 vezes por segundo, só nos terrenos perto)
+var _t_galpao := 0.0
+func _galpoes_visiveis(hp: Vector3, dt: float) -> void:
+	_t_galpao -= dt
+	if _t_galpao > 0.0:
+		return
+	_t_galpao = 0.1
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		if dist_ret(L.def, hp.x, hp.z) > TERRENO_PERTO:
+			continue
+		for p in L.pecas:
+			if str(p.k) != "galpao" or not p.has("no") or not is_instance_valid(p.no):
+				continue
+			var tel = p.no.get_node_or_null("telhado_galpao")
+			if tel == null:
+				continue
+			var gir: int = int(p.r) & 1
+			var hw: float = 4.0 if gir == 1 else 3.0
+			var hd: float = 3.0 if gir == 1 else 4.0
+			var dentro_g: bool = absf(hp.x - float(p.x)) < hw and absf(hp.z - float(p.z)) < hd
+			tel.visible = not dentro_g
 
 func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 	var g := grade() / 2.0
@@ -3016,6 +3084,7 @@ func _process_parte(dt: float) -> void:
 	_passo_fab()
 	_mexer_portas(hp, dt)
 	_telhados_visiveis(hp, dt)
+	_galpoes_visiveis(hp, dt)
 	_moveis_dentro(hp)
 	if livre:
 		if not vivo or m.menu.aberto():
