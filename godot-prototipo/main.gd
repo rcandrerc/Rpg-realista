@@ -4055,8 +4055,10 @@ func _process(dt: float) -> void:
 # cada parte passa por _parte (quadro lento: lentidao.gd); tp guarda o fim da parte anterior
 func _parte(nome: String, t0_us: int) -> int:
 	var agora := Time.get_ticks_usec()
-	if lentidao and agora - t0_us >= 1000:
-		lentidao.ev(nome, t0_us)
+	if lentidao:
+		lentidao.soma(nome, agora - t0_us) # média por quadro no resumo de cada minuto (lentidao.gd soma)
+		if agora - t0_us >= 1000:
+			lentidao.ev(nome, t0_us)
 	return agora
 
 func _passo_main(dt: float) -> void:
