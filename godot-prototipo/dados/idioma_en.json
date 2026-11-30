@@ -4947,5 +4947,6 @@
 "Chegue perto do vão que quer fechar": "Get close to the gap you want to close",
 "Chegue perto do pedaço de cerca que quer abrir": "Get close to the fence section you want to open",
 "Vão fechado: a cerca voltou": "Gap closed: the fence is back",
-"Vão aberto na cerca ({1}/{2})": "Fence gap opened ({1}/{2})"
+"Vão aberto na cerca ({1}/{2})": "Fence gap opened ({1}/{2})",
+"Limite de {1} peças na área da base: desmonte uma para pôr outra": "Limit of {1} pieces in the base area: take one down to place another"
 }

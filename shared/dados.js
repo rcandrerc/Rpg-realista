@@ -828,6 +828,8 @@ export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoM
   alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
+// André 2026-11-30 (fase 4): a área da base (dentro da paliçada, fora do quadrado do lote 1) tem orçamento próprio de peças, à parte do lote
+export const PECAS_AREA_BASE = 80;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
 // Peças que se constroem no lote (aba Construir do modo construção, como no Quimera). w x d = tamanho no chão (m)
 // sem girar; circulos = sólidos [dx, dz, r] no espaço da peça (o herói não atravessa); alto = altura do topo (m): pulando
