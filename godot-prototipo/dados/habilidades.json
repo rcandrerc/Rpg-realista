@@ -25912,6 +25912,19 @@
     "boss": "chifre_ferro"
    }
   },
+  "abismo": {
+   "nome": "Caçador do Abismo",
+   "r": 3,
+   "como": "Venceu a Garra do Abismo",
+   "txt": "+4% crítico, +4% dano",
+   "b": {
+    "critico": 0.04,
+    "dano": 0.04
+   },
+   "cond": {
+    "boss": "garra_abismo"
+   }
+  },
   "mata_tita": {
    "nome": "Matador de Titãs",
    "r": 3,
