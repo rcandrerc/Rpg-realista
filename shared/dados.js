@@ -1383,9 +1383,13 @@ export const PAGINA_PRECO = [0, 1000, 5000, 15000]; // André 2026-11-16 (estudo
 // teste 2 o ouro acabou no Nv 33 e 6 das 8 peças ficaram quebradas; jogadores, bots e recrutas seguem pagando. Não zera.
 export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1, 1.6, 2.2, 3], nivel: 0.06, atr: 0.05, mana: 5, vit: 6, forVida: 2, nivelVida: 5,
   desgasteGolpes: 150, zerar: '2026-11-27d', consertoGratis: true,
-  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganha o mesmo set uma vez
-  upgrade: { v: 'set-comum-2026-11-27', equip: { cabeca: { k: 'chapeu', r: 0 }, corpo: { k: 'peitoral', r: 0 }, pernas: { k: 'calca', r: 0 }, capa: { k: 'capa', r: 0 },
-    pes: { k: 'botas', r: 0 }, acessorio: { k: 'colar', r: 0 }, espada: { k: 'espada', r: 0 }, cajado: { k: 'cajado', r: 0 } } } };
+  // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganhou o mesmo set uma vez
+  // (marca 'set-comum-2026-11-27': as 8 peças { k, r: 0 }, já vestidas pelos dois robôs).
+  // 2026-11-30 (André, cartão do relatório das 9h: "Raro +5 nos dois"): os dois travaram de verdade (guerreiro no Nv 69, mago
+  // no 52: as mortes comem o XP do nível) e vestem o set Raro reforçado até +5 na próxima entrada, uma vez. A arma que não é
+  // a do robô fica +5 sem bônus para ele (reforço acima do atributo não vale em bonusEquip), como seria com um jogador.
+  upgrade: { v: 'set-raro5-2026-11-30', equip: { cabeca: { k: 'chapeu', r: 1, e: 5 }, corpo: { k: 'peitoral', r: 1, e: 5 }, pernas: { k: 'calca', r: 1, e: 5 },
+    capa: { k: 'capa', r: 1, e: 5 }, pes: { k: 'botas', r: 1, e: 5 }, acessorio: { k: 'colar', r: 1, e: 5 }, espada: { k: 'espada', r: 1, e: 5 }, cajado: { k: 'cajado', r: 1, e: 5 } } } };
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.

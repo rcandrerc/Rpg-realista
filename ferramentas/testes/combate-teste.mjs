@@ -45,6 +45,21 @@ assert.equal(sim.jogadores.get('r2').prog.nivel, 30, 'não zera de novo');
 sim.adicionarJogador('g', 'Gente', 'cabelo_m', { progresso: { nivel: 50, ct: 1 } });
 assert.equal(sim.jogadores.get('g').prog.nivel, 50); assert.equal(sim.jogadores.get('g').prog.ct, undefined, 'jogador comum nunca liga');
 console.log('combate-teste: ok');
+// o upgrade de verdade (André 2026-11-30, "Raro +5 nos dois"): quem ainda está com a marca do set Comum veste as 8 peças
+// Raras +5; com o atributo de hoje (guerreiro For/Vit 71 no Nv 69, mago Int/Vit 54 no Nv 52) a arma de cada um e as 6 peças
+// de armadura valem o +5 (reforço acima do atributo não daria bônus nenhum)
+{
+  const U = COMBATE_TESTE.upgrade, { LUGARES } = await import('../../shared/dados.js'), { reforcoOk } = await import('../../shared/progresso.js');
+  assert.equal(U.v, 'set-raro5-2026-11-30');
+  sim.adicionarJogador('r4', 'Robô 4', 'cabelo_m', { progresso: { ...salvo, ctu: 'set-comum-2026-11-27' }, robo: true, combateTeste: true });
+  const r4 = sim.jogadores.get('r4').prog;
+  for (const l of LUGARES) assert.deepEqual(r4.equip[l], { k: U.equip[l].k, r: 1, e: 5 }, `upgrade: ${l}`);
+  assert.equal(r4.ctu, U.v);
+  const armadura = LUGARES.filter((l) => l !== 'espada' && l !== 'cajado');
+  for (const [atr, arma] of [[{ for: 71, des: 3, int: 3, vit: 71 }, 'espada'], [{ for: 3, des: 3, int: 54, vit: 54 }, 'cajado']])
+    for (const l of [...armadura, arma]) assert.ok(reforcoOk(r4.equip[l], atr), `${arma}: o atributo deixa usar o +5 em ${l}`);
+  console.log('combate-teste upgrade Raro +5: ok');
+}
 // upgrade manual (COMBATE_TESTE.upgrade): veste uma vez por marca
 COMBATE_TESTE.upgrade = { v: 't1', equip: { corpo: { k: 'peitoral', r: 2, e: 3 } } };
 sim.adicionarJogador('r3', 'Robô 3', 'cabelo_m', { progresso: salvo, robo: true, combateTeste: true });
