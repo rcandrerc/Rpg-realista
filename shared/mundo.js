@@ -165,6 +165,10 @@ export function montarMundo(mapaHoje) {
   G.hAntesArenas = Float32Array.from(h);
   morroNasBocas(G, dist);
   aplainarArenas(G, dist);
+  // trilhas dos campos da Geada (André 2026-11-30): aplainadas (rampa de 10%) por ÚLTIMO, depois de todo o resto. O chão de
+  // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
+  G.hSemGeada = Float32Array.from(h);
+  abrirEstradas(G, dist, true);
   return G;
 }
 
@@ -515,9 +519,10 @@ function curva(P) {
 }
 
 const fimDe = (E) => { const f = E.pontos[E.pontos.length - 1]; return LUGARES_MUNDO.find((l) => Math.hypot(f[0] - l.x, f[1] - l.z) <= l.r); };
-function abrirEstradas(G, dist) {
+function abrirEstradas(G, dist, soGeada = false) {
   const { nx, nz, h, passo } = G;
   for (const E of ESTRADAS_MUNDO) {
+    if (!!E.geada !== soGeada) continue; // as trilhas dos campos da Geada abrem por último (montarMundo)
     const C = curva(E.pontos);
     // trilha (2026-11-09): o campo ou o veio no fim dela desce ou sobe para perto da altura de onde ela sai (a estrada
     // ou trilha já aberta), para a subida caber; o chão plano dele é refeito na altura nova
@@ -543,12 +548,10 @@ function abrirEstradas(G, dist) {
       if (k >= 0 && k < h.length && ((G.estrada[k] >= 6 && (!E.trilha || c < 3)) || dist[k] === 0)) return h[k];
       return null;
     });
-    // a trilha dos campos da Geada (E.geada) é só chão de terra pintado: segue o relevo como está, sem aplainar nada (o chão do
-    // mundo e as árvores sorteadas em cima dele ficam exatamente como eram: nenhum id de árvore muda)
-    if (!E.geada) preso.forEach((v, i) => { if (v != null) y[i] = v; });
+    preso.forEach((v, i) => { if (v != null) y[i] = v; });
     const ds = C.map((p, i) => (i ? Math.hypot(p[0] - C[i - 1][0], p[1] - C[i - 1][1]) : 0));
     const g = RAMPA_MAX * 0.8;
-    for (let r = 0; r < (E.geada ? 0 : 4); r++) {
+    for (let r = 0; r < 4; r++) {
       const s = y.slice(); for (let i = 1; i < y.length - 1; i++) if (preso[i] == null) y[i] = (s[i - 1] + 2 * s[i] + s[i + 1]) / 4;
       for (let i = 1; i < y.length; i++) if (preso[i] == null) y[i] = Math.min(Math.max(y[i], y[i - 1] - g * ds[i]), y[i - 1] + g * ds[i]);
       for (let i = y.length - 2; i >= 0; i--) if (preso[i] == null) y[i] = Math.min(Math.max(y[i], y[i + 1] - g * ds[i + 1]), y[i + 1] + g * ds[i + 1]);
@@ -570,7 +573,7 @@ function abrirEstradas(G, dist) {
       const cx = G.x0 + (k % nx) * passo, cz = G.z0 + Math.floor(k / nx) * passo;
       // o leito de uma estrada já aberta não muda (no cruzamento a nova chega na altura dela)
       // a trilha não mexe no chão de estrada nenhuma (nem na beira dela): a estrada principal fica como estava
-      if (!E.geada && dist[k] !== 0 && !noLugar(cx, cz) && !(noLugar(cx, cz, 6) && noLugar(cx, cz, 6) !== fimDe(E)) && G.estrada[k] < (E.trilha ? 1 : 3)) h[k] = h[k] + (yy - h[k]) * w;
+      if (dist[k] !== 0 && !noLugar(cx, cz) && !(noLugar(cx, cz, 6) && noLugar(cx, cz, 6) !== fimDe(E)) && G.estrada[k] < (E.trilha ? 1 : 3)) h[k] = h[k] + (yy - h[k]) * w;
       marcas.push([k, Math.round(9 * Math.max(0, 1 - Math.max(0, d - LE / 2 + 1) / 2.5))]);
     }
     for (const [k, v] of marcas) G.estrada[k] = Math.max(G.estrada[k], v);
@@ -626,6 +629,7 @@ function abrirRios(G, dist) {
     }
     // pontes: onde o rio cruza uma estrada, na altura da estrada antes de abrir o leito
     for (const E of ESTRADAS_MUNDO) {
+      if (!E.curva) continue; // trilha da Geada ainda sem curva (abre por último; nunca cruza rio)
       let melhor = null;
       for (const q of E.curva) for (let i = 0; i < n; i++) { const d = Math.hypot(q[0] - C[i][0], q[1] - C[i][1]); if (d < 3 && (!melhor || d < melhor.d)) melhor = { d, q, i }; }
       if (!melhor) continue;

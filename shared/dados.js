@@ -2450,9 +2450,10 @@ for (const n of MERCADORES_MUNDO) {
         const nx2 = q[0] + ux * k, nz2 = q[1] + uz * k;
         if (noCampo(nx2, nz2) || noRio(nx2, nz2) || !terraEm(G, nx2, nz2) || trilhasG.some((C) => C.some((r) => Math.hypot(r[0] - nx2, r[1] - nz2) < 6.5))) continue;
         t.hx ??= t.x; t.hz ??= t.z; // o sorteio das nativas (fica) vale o lugar de antes: as mesmas árvores ficam, com o mesmo id
-        t.x = +nx2.toFixed(2); t.z = +nz2.toFixed(2); t.y = +alturaMundo(G, nx2, nz2).toFixed(2); break;
+        t.x = +nx2.toFixed(2); t.z = +nz2.toFixed(2); break;
       }
     }
+    for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   // árvore que caiu dentro de uma arena de boss vai para fora da borda (não some: só muda de lugar) e as da rampa
   // acompanham o chão novo
