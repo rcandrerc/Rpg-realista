@@ -2168,6 +2168,18 @@ func _base_cla(C: Dictionary) -> void:
 					m.minimapa.abrir_base(true), 14)
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
+		# vãos na cerca (André 2026-11-30): fique perto de um pedaço da paliçada (Nv 3+) e toque (shared/base.js cercaBase)
+		if int(B.get("nv", 1)) >= 3:
+			vs.add_child(rotulo("Cerca: chegue perto de um pedaço e toque. Até 8 vãos além do portão.", 12, APAGADO))
+			var linha_cerca := HBoxContainer.new()
+			linha_cerca.add_theme_constant_override("separation", 8)
+			var ba := botao("Abrir vão", func(): m.rede("cla", {"acao": "cercaabre"}), 14)
+			var bfc := botao("Fechar vão", func(): m.rede("cla", {"acao": "cercafecha"}), 14)
+			for b in [ba, bfc]:
+				b.custom_minimum_size = Vector2(0, 40)
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				linha_cerca.add_child(b)
+			vs.add_child(linha_cerca)
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
 		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))
