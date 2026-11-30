@@ -32,6 +32,9 @@ var fila_ui: HFlowContainer
 var botoes_ui: HBoxContainer
 var uma_ui: Button
 var max_ui: Button
+# Pergaminho de proteção (Loja da Arena, André 2026-11-30): marcado, a falha que faria a peça voltar gasta 1 e a peça fica
+var protege_ui: CheckButton
+var protege := false
 
 var onde := {} # {"i": lugar da mochila} ou {"lugar": lugar do corpo}
 var fase := "" # "" fechada · "barra" enchendo · "resultado" mostrando
@@ -128,6 +131,13 @@ func _ready() -> void:
 	fila_ui.add_theme_constant_override("v_separation", 4)
 	fila_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(fila_ui)
+	protege_ui = CheckButton.new()
+	protege_ui.focus_mode = Control.FOCUS_NONE
+	protege_ui.expand_icon = true
+	protege_ui.add_theme_font_size_override("font_size", 14)
+	protege_ui.add_theme_constant_override("icon_max_width", 30)
+	protege_ui.toggled.connect(func(on: bool): protege = on)
+	v.add_child(protege_ui)
 	botoes_ui = HBoxContainer.new()
 	botoes_ui.add_theme_constant_override("separation", 10)
 	v.add_child(botoes_ui)
@@ -240,6 +250,17 @@ func _preparar() -> void:
 	cancelar_ui.disabled = false
 	cancelar_ui.text = Idioma.frase("Cancelar")
 	fila_ui.visible = fila_ui.get_child_count() > 0
+	_protecao()
+
+# a linha do Pergaminho de proteção: só aparece com ele na mochila (ícone + quantos tem); sem nenhum, desmarca
+func _protecao() -> void:
+	var n: int = m.P.contar("protecao_reforco")
+	protege_ui.visible = n > 0 and m.on()
+	if n <= 0:
+		protege = false
+	protege_ui.set_pressed_no_signal(protege)
+	protege_ui.icon = Menu.icone_tex(m.P.icone_item({"k": "protecao_reforco"}))
+	protege_ui.text = Idioma.frase("Proteção: se falhar, não volta (tem %d)") % n
 
 func _info(it) -> void:
 	var P = m.P
@@ -297,6 +318,8 @@ func _tentar() -> void:
 	if m.on():
 		var msg := {"acao": "reforcar"}
 		msg.merge(onde)
+		if protege and m.P.contar("protecao_reforco") > 0:
+			msg["protege"] = true
 		m.rede("item", msg)
 	else:
 		resp = P.reforcar(it)
@@ -371,7 +394,7 @@ func _mostrar() -> void:
 	else:
 		resultado_ui.text = "FALHOU…"
 		resultado_ui.add_theme_color_override("font_color", Color("ff8a7a"))
-		resultado2_ui.text = Idioma.frase(("Voltou pra +%d" % e) if e < de else ("Continua +%d" % e))
+		resultado2_ui.text = Idioma.frase(("Voltou pra +%d" % e) if e < de else ("Protegido: continua +%d" % e) if resp.has("salvo") else ("Continua +%d" % e))
 		if m.sons:
 			m.sons.tocar("pano", -4.0)
 	toque_ui.visible = true

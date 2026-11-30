@@ -716,6 +716,38 @@
    "venda": 6,
    "desc": "Recupera 40% da mana."
   },
+  "pocao_xp": {
+   "nome": "Poção de XP",
+   "pilha": 20,
+   "usar": {
+    "xp2": 3600
+   },
+   "venda": 1,
+   "desc": "XP em dobro dos monstros por 1 hora. Usar mais de uma soma o tempo."
+  },
+  "pocao_vigor": {
+   "nome": "Poção de vigor",
+   "pilha": 20,
+   "usar": {
+    "vigorPct": 0.5
+   },
+   "venda": 1,
+   "desc": "Recupera metade do vigor máximo."
+  },
+  "pocao_moral": {
+   "nome": "Poção de moral",
+   "pilha": 20,
+   "moral": 30,
+   "venda": 1,
+   "desc": "Dê a um recruta (menu do Clã, no cartão dele): +30 de moral."
+  },
+  "protecao_reforco": {
+   "nome": "Pergaminho de proteção",
+   "mat": true,
+   "pilha": 20,
+   "venda": 1,
+   "desc": "No reforço: se falhar, a peça não volta. Só se gasta quando salva a peça."
+  },
   "tomo": {
    "nome": "Tomo",
    "pilha": 20,
@@ -3425,7 +3457,7 @@
   "folgaRua": 0.6,
   "folgaBorda": 1.5,
   "alcance": 6,
-  "pecasPorBloco": 0.4,
+  "pecasPorBloco": 0.6,
   "pecasMin": 12,
   "maxPecas": 120,
   "estacaoDist": 3,

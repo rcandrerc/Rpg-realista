@@ -4913,5 +4913,15 @@
 "Lenda": "Legend",
 "%s · topo do mês": "%s · top of the month",
 "%s · %d%% para %s": "%s · %d%% to %s",
-"Guerra": "War"
+"Guerra": "War",
+"Poção de XP": "XP Potion",
+"Poção de vigor": "Vigor Potion",
+"Poção de moral": "Morale Potion",
+"Pergaminho de proteção": "Protection Scroll",
+"XP em dobro dos monstros": "Double XP from monsters",
+"Proteção: se falhar, não volta (tem %d)": "Protection: a failure won't drop it (you have %d)",
+"Protegido: continua +%d": "Protected: stays at +%d",
+"Hoje: %d de %d": "Today: %d of %d",
+"Amanhã": "Tomorrow",
+"Tomos do dia (trocam à meia-noite)": "Tomes of the day (change at midnight)"
 }
