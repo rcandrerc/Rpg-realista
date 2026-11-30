@@ -102,12 +102,22 @@ func mar_nadavel(x: float, z: float) -> bool:
 	return altura_mundo(x + p, z) < 0.0 or altura_mundo(x - p, z) < 0.0 or altura_mundo(x, z + p) < 0.0 or altura_mundo(x, z - p) < 0.0
 
 # FASE 3, Parte 7b: em cima de um cais de madeira (mundo.cais) também se anda, mesmo por cima do mar (shared/simulacao.js naCais)
-func na_cais(x: float, z: float) -> bool:
+# o cais (Dictionary) em que (x, z) está, com a folga de sempre; null = nenhum
+func cais_em(x: float, z: float, folga: float = 0.3):
 	for c in m.get("cais", []):
 		var ox: float = x - float(c.x)
 		var oz: float = z - float(c.z)
 		var ry: float = float(c.ry)
-		if absf(ox * sin(ry) + oz * cos(ry)) <= float(c.d) / 2.0 + 0.3 and absf(ox * cos(ry) - oz * sin(ry)) <= float(c.w) / 2.0 + 0.3:
+		if absf(ox * sin(ry) + oz * cos(ry)) <= float(c.d) / 2.0 + folga and absf(ox * cos(ry) - oz * sin(ry)) <= float(c.w) / 2.0 + folga:
+			return c
+	return null
+
+func na_cais(x: float, z: float, folga: float = 0.3) -> bool:
+	for c in m.get("cais", []):
+		var ox: float = x - float(c.x)
+		var oz: float = z - float(c.z)
+		var ry: float = float(c.ry)
+		if absf(ox * sin(ry) + oz * cos(ry)) <= float(c.d) / 2.0 + folga and absf(ox * cos(ry) - oz * sin(ry)) <= float(c.w) / 2.0 + folga:
 			return true
 	return false
 

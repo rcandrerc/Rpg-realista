@@ -670,6 +670,7 @@ export const Transporte = {
     const k = j.veiculo; if (!k) return true;
     // carrinho não entra na água (mas sobe no cais de madeira, André 2026-11-30); barquinho e navio não saem dela
     if (!lugarDoVeiculo(k, x, z) && !(k === 'carrinho' && this.caisEm(x, z, 0.3))) return false;
+    if (k === 'carrinho') { const n = this.cantosForaDoCais(x, z, j.ry || 0, 0.45); if (n && n >= this.cantosForaDoCais(j.x, j.z, j.ry || 0, 0.45)) return false; } // não cai do cais (André 2026-11-30)
     if (k === 'carrinho') {
       const c = j.prog.carrinho; c.comb = Math.max(0, c.comb - d);
     } else if (k === 'navio') {
@@ -874,6 +875,24 @@ export const Transporte = {
   vagaCarrinho(x, z) {
     for (const A of this.atracas()) if (Math.hypot(A.carrinho.x - x, A.carrinho.z - z) <= ATRACA.vaga) return A.carrinho;
     return null;
+  },
+  // André 2026-11-30 ("no deck quero que o carrinho não caia, coloca um limite travando"): em cima do cais, os 4 cantos do
+  // carrinho (frente do trator e fundo da carreta, VEICULOS.carrinho.cantos) ficam no tablado ou em terra firme; senão
+  // ele trava na beirada. Longe de cais vale só a regra de sempre (o centro fora da água). O app usa a mesma conta com
+  // folga 0 (andar.gd); o servidor aceita até folga m a mais para o celular não ser puxado de volta.
+  // Devolve quanto (m, somando os cantos) o carrinho passa da beirada por cima da água; anda se 0 ou se passa menos do
+  // que agora (girou na beirada e está voltando).
+  cantosForaDoCais(x, z, ry, folga = 0) {
+    const c = this.caisEm(x, z, 0.3 + folga); if (!c) return 0;
+    const co = Math.cos(ry), si = Math.sin(ry), cs = Math.sin(c.ry), cc = Math.cos(c.ry);
+    let fora = 0;
+    for (const [lx, lz] of V.carrinho.cantos) {
+      const px = x + lx * co + lz * si, pz = z - lx * si + lz * co;
+      if (this.caisEm(px, pz, folga) || fundoAgua(px, pz) <= 0.3) continue;
+      const ox = px - c.x, oz = pz - c.z, u = ox * cs + oz * cc, v = ox * cc - oz * cs;
+      fora += Math.max(0, Math.abs(u) - c.d / 2 - folga) + Math.max(0, Math.abs(v) - c.w / 2 - folga) + 0.01;
+    }
+    return fora;
   },
   // o cais em que (x, z) está (ou null)
   caisEm(x, z, folga = 0) {

@@ -22,6 +22,13 @@ j.veiculo = 'carrinho';
 ok(s.andouVeiculo(j, ponta.x, ponta.z, 0.5) === true, 'dirigindo: o carrinho anda em cima do cais');
 const agua = P(C.d / 2 - 2, C.w / 2 + 3);
 ok(s.andouVeiculo(j, agua.x, agua.z, 0.5) === false, 'fora do cais, na água: não anda');
+// André 2026-11-30 ("no deck quero que o carrinho não caia"): na beirada do cais ele trava; girando de volta, anda
+const meio = P(0, 0), beira = P(0, C.w / 2 - 0.3), lateral = C.ry + Math.PI / 2; // de lado: a frente aponta pra água (+v)
+Object.assign(j, { x: meio.x, z: meio.z, ry: lateral });
+ok(s.andouVeiculo(j, beira.x, beira.z, 0.5) === false, 'na beirada do cais, de frente pra água: trava (não cai)');
+ok(s.andouVeiculo(j, P(0, 0.3).x, P(0, 0.3).z, 0.3) === true, 'no meio do tablado: anda');
+Object.assign(j, { x: beira.x, z: beira.z, ry: lateral }); const volta = P(0, C.w / 2 - 0.6);
+ok(s.andouVeiculo(j, volta.x, volta.z, 0.3) === true, 'parado com a frente pra fora: ainda dá pra voltar pro meio');
 j.veiculo = null;
 const q = P(C.d / 2 - 1.5, -1.2); Object.assign(j, { x: q.x - dx * 1.6, z: q.z - dz * 1.6, ry: C.ry, y: 0.6 });
 s.veiculo('andre', { acao: 'colocar', k: 'carrinho', x: q.x, z: q.z, ry: C.ry });
@@ -63,9 +70,10 @@ const longe = P(-C.d / 2 - 60, 0); Object.assign(j, { x: longe.x, z: longe.z, y:
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga; d.amigosDe = { [j.conta]: 1 };
 const r = P(-C.d / 2 - 2, 0); Object.assign(d, { x: r.x, z: r.z }); dario.entrarTimeAmiga(d, j);
 s.tempo += 3; s.ordemPackTime('andre', { de: 'carrinho', pra: 'mercante', para: d.id });
-let nadou = 0, subiu = 0, pelaPrancha = true;
+let nadou = 0, subiu = 0, pelaPrancha = true, pegouLonge = 0, pegouPrancha = Infinity;
 for (let i = 0; i < 20 * 240 && j.prog.navio.porao.length < 2; i++) {
-  const antes = !!d.bordo; s.passo(0.05);
+  const antes = !!d.bordo, tinha = !!d.prog.pack; s.passo(0.05);
+  if (!tinha && d.prog.pack) pegouLonge = Math.max(pegouLonge, Math.hypot(d.x - A.carrinho.x, d.z - A.carrinho.z)), pegouPrancha = Math.min(pegouPrancha, Math.hypot(d.x - A.pe.x, d.z - A.pe.z));
   if (!d.bordo && fundoAgua(d.x, d.z) > 0.3 && !s.caisEm(d.x, d.z, 0.3)) nadou++;
   if (process.env.DBG && i % 20 === 0) console.log(i, d.x.toFixed(1), d.z.toFixed(1), d.y.toFixed(2), JSON.stringify(d.bordo), d.prog.pack?.k, d.ia.packOrdem ? 'ordem' : 'sem', d.ia.funcaoSt?.txt, j.prog.navio.porao.length, j.prog.carrinho.packs.length);
   if (!antes && d.bordo) { subiu++; if (Math.hypot(d.x - A.pe.x, d.z - A.pe.z) > 1.5) pelaPrancha = false; }
@@ -73,11 +81,16 @@ for (let i = 0; i < 20 * 240 && j.prog.navio.porao.length < 2; i++) {
 ok(j.prog.navio.porao.length === 2 && !j.prog.carrinho.packs.length, `levou os 2 packs do carrinho pro porão (${d.ia.funcaoSt?.txt || ''})`);
 ok(subiu >= 2 && pelaPrancha, `subiu ${subiu} vezes, sempre pelo pé da prancha`);
 ok(nadou < 10, `sem cair na água (${nadou} passos)`);
+ok(pegouLonge < 2.6 && pegouPrancha > 3, `pegou o pack do lado da caçamba (até ${pegouLonge.toFixed(1)} m do carrinho), não na prancha (${pegouPrancha.toFixed(1)} m)`);
 
 // 5. recruta: mercante -> mercador, com o André longe: desce pela prancha e entrega pro mercador do cais
+if (process.env.PERTO) { const q = P(-2, 0); Object.assign(j, { x: q.x, z: q.z, y: 0.6 }); }
 s.tempo += 3; s.ordemPackTime('andre', { de: 'mercante', pra: 'mercador', para: d.id });
-let ondeDesceu = null;
-for (let i = 0; i < 20 * 300 && (j.prog.navio.porao.length || d.prog.pack); i++) { const antes = !!d.bordo; s.passo(0.05); if (antes && !d.bordo && !ondeDesceu) ondeDesceu = { x: d.x, z: d.z }; }
+let ondeDesceu = null, salto = 0;
+for (let i = 0; i < 20 * 300 && (j.prog.navio.porao.length || d.prog.pack); i++) { const antes = !!d.bordo, x0 = d.x, z0 = d.z; s.passo(0.05); if (antes && !d.bordo && !ondeDesceu) ondeDesceu = { x: d.x, z: d.z };
+  salto = Math.max(salto, Math.hypot(d.x - x0, d.z - z0) / (d.prog.pack ? 1 : 2));
+  if (process.env.DBG3) console.log(i, d.x.toFixed(2), d.z.toFixed(2), d.y.toFixed(2), Math.hypot(d.x - x0, d.z - z0).toFixed(2), d.bordo ? 'B' + d.bordo.wp + d.bordo.rota : '-', d.prog.pack ? 'P' : '', d.anim, d.ia.funcaoSt?.txt || ''); }
+ok(salto < 0.3, `subiu e desceu a prancha andando, sem pulo (maior passo ${salto.toFixed(2)} m)`);
 ok(!j.prog.navio.porao.length && j.prog.cla.cofre > 0, `entregou o porão no mercador do cais (cofre ${j.prog.cla.cofre}; ${d.ia.funcaoSt?.txt || ''})`);
 ok(ondeDesceu && Math.hypot(ondeDesceu.x - A.pe.x, ondeDesceu.z - A.pe.z) < 0.1, 'desceu pela prancha');
 
