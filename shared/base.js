@@ -181,7 +181,8 @@ export function montarBase(B) {
   // a fogueira do meio saiu (André 2026-11-23: "tira essa fogueira... impede eu de construir em volta")
   enfeite('barris', S.w / 2 + 1.6, sz - S.d / 4);
   enfeite('caixotes', -(S.w / 2 + 1.7), sz - S.d / 4);
-  if (nv >= 2) casa('aurora_torre', h - 3, h - 3); // torre de vigia no canto da frente (atrás não cabe com o salão)
+  const semTorre = (lx, lz) => B.fora?.includes(`t${lx},${lz}`); // torre que o líder tirou (torreBase)
+  if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3); // torre de vigia no canto da frente (atrás não cabe com o salão)
   // a Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"): no lugar
   // da mesinha de antes (Nv 2+), agora desde o Nv 1, à esquerda da frente do salão, com 8 lugares (JANTAR.lugares). O app
   // desenha (godot-prototipo/construcao.gd mesa_cla); só o tampo é sólido. Recolhida (Mudar de lugar, B.mesaSolta), vira a
@@ -202,7 +203,7 @@ export function montarBase(B) {
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6); // a fornalha também é sólida (André 2026-11-23: "a fornalha não")
     enfeite('armas', -h + 6.4, -h + 2.2);
   }
-  if (nv >= 6) { casa('aurora_torre', -(h - 3), h - 3); casa('aurora_torre', h - 3, -(h - 3)); } // castelo: mais duas torres (o canto de trás à esquerda é da forja)
+  if (nv >= 6) { if (!semTorre(-(h - 3), h - 3)) casa('aurora_torre', -(h - 3), h - 3); if (!semTorre(h - 3, -(h - 3))) casa('aurora_torre', h - 3, -(h - 3)); } // castelo: mais duas torres (o canto de trás à esquerda é da forja)
   // paliçada (Nv 3+): cerca na borda do centro, com o portão na frente (Nv 6: o portão de pedra)
   if (nv >= 3) {
     const vao = nv >= 6 ? 5 : 3;
@@ -230,7 +231,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -533,6 +534,27 @@ export const Base = {
     this.avisarBases();
     this.avisarProg(j);
     aviso(`Muro de pedra levantado em volta da base (${MURO.ouro} de ouro do cofre e ${MURO.pedra} de pedra)`);
+  },
+  // o líder tira ('tirar') ou devolve ('por') a torre de vigia mais perto dele (André 2026-11-30, fase 3). A torre é só desenho
+  // e parede sólida: tirar libera o chão (a cerca e o muro ficam). Chave = "t" + lx,lz a partir do centro da base.
+  torreBase(j, acao, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na torre');
+    const h = nivelBase(B.nv).centro / 2, todas = [];
+    if (B.nv >= 2) todas.push([h - 3, h - 3]);
+    if (B.nv >= 6) todas.push([-(h - 3), h - 3], [h - 3, -(h - 3)]);
+    const fora = B.fora || [], chave = ([lx, lz]) => `t${lx},${lz}`;
+    const alvos = todas.filter((t) => (acao === 'por') === fora.includes(chave(t)));
+    let melhor = null, dm = 9;
+    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - j.x, B.z + t[1] - j.z); if (d < dm) { dm = d; melhor = t; } }
+    if (!melhor) return aviso(acao === 'por' ? 'Chegue perto do lugar da torre que tirou' : 'Chegue perto da torre que quer tirar');
+    B.fora = acao === 'por' ? fora.filter((k) => k !== chave(melhor)) : [...fora, chave(melhor)];
+    if (!B.fora.length) delete B.fora;
+    this.refazerBases();
+    if (this.terreno) this.refazerSolidosLotes();
+    this.salvarBases();
+    this.avisarBases();
+    aviso(acao === 'por' ? 'Torre de volta no lugar' : 'Torre tirada: o chão ficou livre');
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
