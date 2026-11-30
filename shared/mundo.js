@@ -404,7 +404,9 @@ export const ARENAS_BOSS = [
 // testar"): um disco plano no alto da cordilheira do nordeste, longe de vila, estrada e campo, dentro da névoa (ninguém
 // chega andando; só a partida leva e traz, shared/arena.js). Fica fora de ARENAS_BOSS (não tem boss) e de LUGARES_MUNDO
 // (trilhas e veios não mudam de lugar). As regras e a loja ficam em shared/dados.js (PVP, LOJA_PVP).
-export const ARENA_PVP = { id: 'arena_pvp', x: 800, z: -420, r: 20 };
+// André 2026-11-30 ("tá muito apertado... aumentar 3 vezes o mapa", "não esqueça de colocar os obstáculos sólidos"):
+// raio 20 -> 60 (3x a largura), com mais ruínas para dar estratégia (shared/dados.js, enfeite da Arena PvP).
+export const ARENA_PVP = { id: 'arena_pvp', x: 800, z: -420, r: 60 };
 function aplainarArenas(G, dist) {
   const { nx, nz, h, passo } = G, RAMPA = 16;
   for (const A of [...ARENAS_BOSS, ARENA_PVP]) {
