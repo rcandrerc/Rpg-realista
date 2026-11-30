@@ -1,14 +1,17 @@
 extends Node
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
 const Menu = preload("res://menu.gd")
-# Arena PvP 3x3 Geada x Chama (André 2026-11-21: "opção lá na barra recolhível de entrar nas duas opções"; "o 3x3 dura
+# Arena PvP 4x4, times livres Sol x Lua desde 2026-11-30 (Geada e Chama misturados; arena 3x maior). Antes: 3x3 Geada x Chama
+# (André 2026-11-21: "opção lá na barra recolhível de entrar nas duas opções"; "o 3x3 dura
 # 5 mins, o time que matar mais nesse tempo vence, no final abre uma janela com a qtd de kills e quem venceu").
 # Quem decide tudo é o servidor (shared/arena.js). Aqui: a janela do botão PvP do menu do topo (Arena 3x3, Battle Royale
 # "em breve" e a Loja da Arena), o placar com o tempo no alto da tela, a contagem, o chão das bases nas cores dos times,
 # os nomes do outro time em vermelho (e do meu em azul), o alvo do golpe e a janela do fim com os abates de cada um.
 
-const COR := {"chama": Color(1.0, 0.6, 0.24), "geada": Color(0.56, 0.82, 1.0)}
-const NOME := {"chama": "Chama", "geada": "Geada"}
+# André 2026-11-30: os lados da arena não são raças (Geada e Chama caem misturados): Sol (oeste) e Lua (leste), cores que
+# não brigam com o azul (meu time) e o vermelho (o outro) dos nomes. Servidor: shared/dados.js PVP.times
+const COR := {"sol": Color(1.0, 0.75, 0.29), "lua": Color(0.71, 0.61, 1.0)}
+const NOME := {"sol": "Sol", "lua": "Lua"}
 const VERMELHO := Color(1.0, 0.42, 0.36)
 const AZUL := Color(0.55, 0.82, 1.0)
 
@@ -19,13 +22,13 @@ var fila_n := 0
 var fila_falta := -1
 var fase := "" # "", "contagem", "luta", "fim"
 var meu_time := ""
-var times := {} # id -> "chama" | "geada"
+var times := {} # id -> "sol" | "lua"
 var nomes := {} # id -> nome
 var arena := {} # x, z, r
 var bases := {}
 var luta_em := 0.0 # m.tempo em que a luta começa
 var fim_em := 0.0 # m.tempo em que acaba
-var placar := {"chama": 0, "geada": 0}
+var placar := {"sol": 0, "lua": 0}
 var caidos := {} # id -> m.tempo em que levanta
 # André 2026-11-22 ("você não sabe se morreu ou não... isso, morreu, sumiu"): quem cai na arena tomba na hora e some
 # num sopro de fumaça logo depois; volta a aparecer quando levanta na base (_pulo). id -> m.tempo em que some
@@ -65,7 +68,8 @@ func _refazer() -> void:
 
 func montar_janela(t) -> void:
 	t._cabeca("topo_pvp", "PvP")
-	t._texto("%s · Geada x Chama" % _nome(), Menu.OURO_CLARO, 20)
+	t._texto("%s · Times livres" % _nome(), Menu.OURO_CLARO, 20)
+	t._texto("Aqui Geada e Chama se misturam: os times são sorteados entre todos. Quem já está no seu time entra junto, do seu lado.", Menu.TEXTO, 15)
 	t._texto("5 minutos. Vence o time que derrubar mais. Quem cai levanta na base em 5 s, sem perder XP nem equipamento. Faltando gente, os NPCs completam os times.", Menu.TEXTO, 15)
 	if not m.on():
 		t._texto("O PvP é online: entre com a conta para jogar.", Menu.APAGADO, 16)
@@ -95,6 +99,21 @@ func montar_janela(t) -> void:
 	# André 2026-11-30: cada oferta com o ícone do item (regra: ícone, não lista de texto); Tomos do dia trocam à meia-noite
 	# de Brasília; dia/hoje = limite por dia e quantas já comprou hoje (o servidor confere)
 	var tomos_dia := false
+	# André 2026-11-30 ("a janela ficou pequenininha lá embaixo... mantenha o padrão antigo, grande"): com a loja maior a
+	# caixa passava da tela e o menu do topo encolhia tudo. Agora a loja rola dentro da janela (arrastando o dedo,
+	# rolagem_toque.gd) e o menu do topo só baixa a altura dela (menu_topo.gd _caber, nó "RolagemCaber"): letra no tamanho de sempre
+	var rolar := ScrollContainer.new()
+	rolar.name = "RolagemCaber"
+	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolar.custom_minimum_size = Vector2(470, 62.0 * info.get("loja", []).size() + 40.0)
+	Menu.barra_larga(rolar)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 10)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolar.add_child(lista)
+	t.conteudo.add_child(rolar)
+	var fora = t.conteudo
+	t.conteudo = lista
 	for o in info.get("loja", []):
 		if o.get("td", 0) and not tomos_dia:
 			tomos_dia = true
@@ -128,6 +147,7 @@ func montar_janela(t) -> void:
 		b.disabled = tem or esgotou
 		linha.add_child(b)
 		t.conteudo.add_child(linha)
+	t.conteudo = fora
 
 # ---------- eventos do servidor ----------
 # "Arena 4x4": o tamanho do time vem do servidor (PVP.time em shared/dados.js; André 2026-11-22: 4x4 agora, 5x5 depois)
@@ -172,13 +192,13 @@ func do_servidor(ev: Dictionary) -> void:
 func _inicio(ev: Dictionary) -> void:
 	_limpar()
 	na_fila = false
-	meu_time = str(ev.get("time", "chama"))
+	meu_time = str(ev.get("time", "sol"))
 	arena = ev.get("arena", {})
 	bases = ev.get("bases", {})
 	for j in ev.get("jogadores", []):
 		times[str(j.id)] = str(j.time)
 		nomes[str(j.id)] = str(j.nome)
-	placar = {"chama": 0, "geada": 0}
+	placar = {"sol": 0, "lua": 0}
 	fase = "contagem"
 	luta_em = m.tempo + float(ev.get("conta", 5))
 	fim_em = luta_em + float(ev.get("dur", 300))
@@ -188,7 +208,7 @@ func _inicio(ev: Dictionary) -> void:
 	if m.menu_topo and m.menu_topo.aberta == "pvp":
 		m.menu_topo.fechar()
 	if m.hud.festa:
-		m.hud.festa.anuncio(_nome(), "Você é da %s" % NOME.get(meu_time, ""), "boss")
+		m.hud.festa.anuncio(_nome(), "Você é do time %s" % NOME.get(meu_time, ""), "boss")
 	if m.sons:
 		m.sons.tocar("pano", -6.0)
 
@@ -346,14 +366,14 @@ func _janela_fim(ev: Dictionary) -> void:
 	caixa.add_child(col)
 	var venc := str(ev.get("vencedor", ""))
 	var res := str(ev.get("resultado", ""))
-	var titulo := "Empate!" if venc == "" else "Vitória da %s!" % NOME.get(venc, venc)
+	var titulo := "Empate!" if venc == "" else "Vitória do time %s!" % NOME.get(venc, venc)
 	var t := Menu.rotulo(titulo, 30, COR.get(venc, Menu.OURO_CLARO))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(t)
 	var sub := Menu.rotulo("Seu time venceu" if res == "v" else ("Seu time perdeu" if res == "d" else "Ninguém levou"), 17, Menu.TEXTO)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
-	var pl := Menu.rotulo("Chama %d  ×  %d Geada" % [int(placar.get("chama", 0)), int(placar.get("geada", 0))], 22, Menu.OURO_CLARO)
+	var pl := Menu.rotulo("Sol %d  ×  %d Lua" % [int(placar.get("sol", 0)), int(placar.get("lua", 0))], 22, Menu.OURO_CLARO)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(pl)
 	# os dois times lado a lado: nome, abates e quedas de cada um
@@ -361,7 +381,7 @@ func _janela_fim(ev: Dictionary) -> void:
 	lados.add_theme_constant_override("separation", 28)
 	col.add_child(lados)
 	var meu: String = m.online.meu_id if m.online else ""
-	for tm in ["chama", "geada"]:
+	for tm in ["sol", "lua"]:
 		var g := GridContainer.new()
 		g.columns = 3
 		g.add_theme_constant_override("h_separation", 16)
@@ -462,7 +482,7 @@ func _hud() -> void:
 func _atualizar_placar() -> void:
 	if _placar_txt == null:
 		return
-	_placar_txt.text = "%s %d  ×  %d %s" % [Idioma.frase("Chama"), int(placar.get("chama", 0)), int(placar.get("geada", 0)), Idioma.frase("Geada")]
+	_placar_txt.text = "%s %d  ×  %d %s" % [Idioma.frase("Sol"), int(placar.get("sol", 0)), int(placar.get("lua", 0)), Idioma.frase("Lua")]
 
 func _process(dt: float) -> void:
 	if fase == "" or _placar == null:
@@ -510,7 +530,7 @@ func _montar_chao() -> void:
 	_mat_anel = _material(Color(1.0, 0.82, 0.45, 0.8))
 	_enfeites.append(_fita(Vector3(cx, 0, cz), r, 0.25, _mat_anel))
 	_enfeites.append(_fita(Vector3(cx, 0, cz), 2.2, 0.12, _material(Color(1.0, 0.9, 0.6, 0.55)))) # o meio
-	for tm in ["chama", "geada"]:
+	for tm in ["sol", "lua"]:
 		var b = bases.get(tm)
 		if not (b is Dictionary):
 			continue

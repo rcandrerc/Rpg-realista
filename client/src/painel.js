@@ -2438,6 +2438,7 @@ function desenharSocial() {
   }
   // arena 4x4
   { const c = card('🏟️ Arena 4x4'), P = leve.pvp;
+    c.append(el('div', 'faz', 'Times livres: Geada e Chama misturados. Quem está no seu time entra junto.')); // André 2026-11-30 (shared/arena.js)
     if (P) c.append(el('div', 'faz', `${P.pts} ${P.moeda || 'Insígnias'} · ${P.v} vitórias · ${P.d} derrotas · ${P.k} abates`));
     const b = el('div', 'bts');
     if (leve.pvpFila || P?.naFila) { c.append(el('div', null, `Na fila${leve.pvpFila?.n ? ` (${leve.pvpFila.n} na fila)` : ''}…`)); b.append(bt('Sair da fila', () => mandar('pvp', { acao: 'sair' }), true)); }

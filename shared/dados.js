@@ -1568,7 +1568,8 @@ export const TROCA = { perto: 6, longe: 14, maxItens: 12, pedido: 30, entrePedid
 // npc: vontade da Cecília e do Dario (base + por ponto de amizade; menos cansado, de noite). humor: s que o sim/não vale.
 export const DUELO = { perto: 6, pedido: 15, entrePedidos: 4, contagem: 3, raio: 20, fim: 0.1, travar: 0.5,
   npc: { base: 0.65, porAmizade: 0.03, cansada: 0.45, noite: 0.2, min: 0.05, max: 0.95, humor: 90 } };
-// Arena PvP Geada x Chama (André 2026-11-21; 4x4 desde 2026-11-22: "agora o 3x3 pode virar 4x4"), shared/arena.js. "o 3x3 dura 5 mins, o time que matar mais nesse tempo
+// Arena PvP (André 2026-11-21; 4x4 desde 2026-11-22: "agora o 3x3 pode virar 4x4"; times livres Sol x Lua, Geada e Chama
+// misturados, desde 2026-11-30), shared/arena.js. "o 3x3 dura 5 mins, o time que matar mais nesse tempo
 // vence, no final abre uma janela com a qtd de kills e quem venceu". Entra pelo menu do topo (botão PvP); o Battle Royale
 // fica "em breve". Para testar sozinho, os NPCs completam os times (Cecília, Dario e os aventureiros na Chama; Kira, Rufo e
 // Lis na Geada). Ninguém morre de verdade: quem cai levanta na base do time em renascer s, sem perder XP nem desgastar.
@@ -1577,12 +1578,15 @@ export const DUELO = { perto: 6, pedido: 15, entrePedidos: 4, contagem: 3, raio:
 // moeda: Insígnias da Arena (prog.pvp.pts), ganhas no fim da partida (vitória, derrota, empate e cada abate, com teto).
 // minimo: quem ficou menos que isso da partida (s) não ganha nada (entrou e saiu). Valores para teste: o André ajusta.
 export const PVP = {
-  arena: ARENA_PVP, time: 4, espera: 15, contagem: 5, duracao: 300, renascer: 5, borda: 1.5, base: 15,
+  arena: ARENA_PVP, time: 4, espera: 15, contagem: 5, duracao: 300, renascer: 5, borda: 1.5, base: 45, // base: 15 -> 45 com a arena 3x maior (2026-11-30)
   nomeMoeda: 'Insígnias da Arena',
   moeda: { vitoria: 30, derrota: 12, empate: 20, abate: 2, abateMax: 20, minimo: 60 },
-  times: { chama: { nome: 'Chama', cor: 'ff9a3c' }, geada: { nome: 'Geada', cor: '8fd0ff' } },
+  // André 2026-11-30: "em vez de ser Geada contra Chama... posso pegar Geada no meu time só nessa situação". Na arena os
+  // dois lados não são raças: Sol (oeste) e Lua (leste), cada um com Geada e Chama misturados (shared/arena.js comecarPvp).
+  // Fora da arena tudo continua Geada x Chama.
+  times: { sol: { nome: 'Sol', cor: 'ffc04a' }, lua: { nome: 'Lua', cor: 'b49cff' } },
   // os clãs de cada raça (referência). Desde 2026-11-22 (André: "se eu estiver em time vai meu time, se não vai sorteio entre
-  // os bots") quem completa os times é sorteado entre todos os bots da raça (shared/arena.js comecarPvp)
+  // os bots") quem completa os times é sorteado; desde 2026-11-30 entre TODOS os bots, das duas raças (shared/arena.js comecarPvp)
   npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'] },
   travar: 0.5, // atordoar/congelar de jogador em jogador vale essa fração do tempo (igual ao duelo)
 };
@@ -2374,36 +2378,63 @@ for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tip
 }
 
 // enfeite da Arena PvP (André 2026-11-21, shared/arena.js): um anel de pilares em volta (fora da borda, ninguém se esconde
-// atrás) e duas estátuas, uma atrás de cada base (a da Chama a oeste, a da Geada a leste). O chão das bases e as cores
+// atrás) e duas estátuas, uma atrás de cada base (a do Sol a oeste, a da Lua a leste; até 2026-11-30 Chama e Geada). O chão das bases e as cores
 // dos times o app desenha quando a partida começa (godot-prototipo/arena_pvp.gd).
 {
   const C = MAPA_CLAREIRA.cenario, A = ARENA_PVP;
   const peca = (m, x, z, ry, s, rz = 0, dy = 0) => {
-    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: dy, ry: +ry.toFixed(3), s, ...(rz ? { rz } : {}) });
+    // André 2026-11-30 ("umas paredezinhas tão fina quanto uma folha... tem que ter pelo menos uma grossurinha"): o muro do
+    // modelo (peça de casa) tem 20 cm e as pontas abertas; na arena ele sai 3x mais grosso (ez, cenario.gd) e ganha um pilar
+    // de pedra em cada ponta (fecha o vão do lado e segura como coluna de ruína)
+    const muro = m === 'parede' || m === 'parede_janela';
+    C.pecas.push({ m, x: +x.toFixed(2), z: +z.toFixed(2), y: dy, ry: +ry.toFixed(3), s, ...(rz ? { rz } : {}), ...(muro ? { ez: 3 } : {}) });
+    if (muro) for (const l of [-1, 1]) peca('pilar', x + l * s * Math.cos(ry), z - l * s * Math.sin(ry), ry, s * 0.95);
     // alto é a altura do topo no mundo (o chão da arena fica a uns 10 m): só pula por cima quem está acima dele.
     // André 2026-11-21: "queria que eles fossem sólidos, não dessem pra passar por dentro"
     const alto = +(alturaMundo(gradeDoMundo(), x, z) + Math.max(0.2, ALTO_CENARIO[m] * s + dy)).toFixed(2);
     if (SOLIDO_CENARIO[m]) C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: +(SOLIDO_CENARIO[m] * s).toFixed(2), alto, arena: 1 });
     for (const [lx, r] of FILA_CENARIO[m] || []) C.solidos.push({ x: +(x + lx * s * Math.cos(ry)).toFixed(2), z: +(z - lx * s * Math.sin(ry)).toFixed(2), r: +(r * s).toFixed(2), alto, arena: 1 });
   };
-  // dentro (André 2026-11-21: "vai ter obstáculos, lugar pra se esconder... plano, mas não liso"): ruínas espelhadas
-  // (justo para os dois lados), com as bases livres (4 m em volta) e um corredor aberto no meio. [modelo, dx, dz, ry, escala]
-  // do lado da Geada (dx > 0); o lado da Chama é o espelho (dx e ry trocam de sinal). dx = 0 fica só uma vez.
+  // dentro (André 2026-11-21: "vai ter obstáculos, lugar pra se esconder... plano, mas não liso"; 2026-11-30, arena 3x
+  // maior: "difícil de bolar qualquer estratégia... não esqueça de colocar os obstáculos, e obstáculos sólidos"): ruínas
+  // espelhadas (justo para os dois lados), com as bases livres (6 m em volta) e cinco regiões para escolher caminho:
+  // a praça do meio (muros com vão em volta da pedra grande), as duas alas (norte e sul, com carroças, rochas e muros
+  // compridos), o miolo de cada lado (um muro atravessado tapa a linha reta entre as bases) e a frente de cada base.
+  // [modelo, dx, dz, ry, escala] do lado da Lua (dx > 0); o lado do Sol é o espelho (dx e ry trocam de sinal). dx = 0 fica
+  // só uma vez. Tudo vira MultiMesh por modelo no app (cenario.gd): mais peça não é mais desenho por peça.
   const DENTRO = [
-    ['parede', 0, 7, 0, 1], ['parede', 0, -7, 0, 1], // muros do meio: esconde quem vem pelos lados
-    ['rocha2', 0, 0, 0.6, 1.15], // a pedra do meio
-    ['pilar', 3.6, 3.4, 0.3, 1], ['pilar', 3.6, -3.4, -0.5, 0.8],
-    ['tronco_caido', 7, 0.6, Math.PI / 2, 1], // tronco baixo atravessado no caminho de cada base
-    ['parede_janela', 10, 6.5, Math.PI / 2, 1], ['parede_janela', 10, -6.5, Math.PI / 2, 1], // muros com janela na frente da base
-    ['rocha1', 6.5, 10.5, 1.2, 1], ['rocha3', 6.5, -10.5, 2.1, 0.95],
-    ['carroca', 3.5, 14, 0.35, 1], ['rocha2', 3.5, -14.5, 0.9, 0.9],
-    ['arvore_morta1', 13, 12, 0.8, 0.75], ['arvore_morta1', 13, -12, 2.4, 0.7],
-    ['toco2', 9.5, 15.5, 0, 1], ['toco2', 9.5, -15.5, 1, 1.1], ['tronco_caido', 12.5, -16, 0.5, 0.8],
+    // praça do meio
+    ['rocha2', 0, 0, 0.6, 1.6], // a pedra grande do meio
+    ['parede', 0, 9, 0, 1.4], ['parede', 0, -9, 0, 1.4], // muros norte e sul da praça
+    ['parede_janela', 7.5, 3.5, Math.PI / 2, 1.2], ['parede', 7.5, -4.5, Math.PI / 2, 1.1], // leste/oeste da praça, com vão
+    ['pilar', 5.5, 8.5, 0.3, 1], ['pilar', 5.5, -8.5, -0.5, 0.85], ['tijolo3', 3, 6, 0.4, 1.3],
+    // alas norte e sul (z ±30)
+    ['rocha1', 0, 30, 1.2, 1.3], ['rocha3', 0, -30, 2.1, 1.3],
+    ['carroca', 9, 25, 0.4, 1.1], ['carroca', 10, -34, 2.6, 1.1],
+    ['tronco_caido', 15, 33, 0.2, 1.1], ['tronco_caido', 15, -27, Math.PI / 2, 1],
+    ['parede', 21, 39, 0.3, 1.4], ['parede', 21, -39, -0.3, 1.4],
+    ['rocha2', 26, 23, 0.9, 1.1], ['rocha1', 26, -23, 2.2, 1.1],
+    ['pilar', 6, 41, 0.1, 1.1], ['pilar', 6, -41, 0.7, 1],
+    // miolo de cada lado: o muro atravessado tapa a linha reta de base a base
+    ['parede', 18, 0, Math.PI / 2, 1.4], ['pilar', 15, 7, 0.3, 1], ['pilar', 15, -7, -0.4, 1],
+    ['rocha3', 22, 12, 1.6, 1.05], ['rocha2', 22, -12, 0.4, 1.05],
+    ['toco2', 12, 18, 0, 1.1], ['toco2', 12, -18, 1, 1.1],
+    ['tronco_caido', 28, 5, 0.3, 1], ['arvore_morta1', 31, 18, 0.8, 0.8], ['arvore_morta1', 31, -18, 2.4, 0.75],
+    // frente da base
+    ['parede_janela', 37, 7, Math.PI / 2, 1.1], ['parede_janela', 37, -7, Math.PI / 2, 1.1],
+    ['rocha1', 40, 16, 1.2, 1], ['rocha3', 40, -16, 2.1, 0.95],
+    // em volta e atrás da base
+    ['carroca', 48, 22, 0.35, 1], ['rocha2', 48, -22, 0.9, 0.9],
+    ['toco2', 44, 31, 0, 1], ['tronco_caido', 44, -31, 0.5, 0.9], ['arvore_morta1', 50, 26, 0.8, 0.75], ['arvore_morta1', 50, -26, 1.9, 0.7],
+    // beiradas das alas
+    ['rocha1', 9, 49, 0.5, 1.2], ['rocha3', 9, -49, 1.4, 1.2],
+    ['arvore_morta3', 21, 46, 0.6, 0.6], ['arvore_morta3', 21, -46, 2.2, 0.55],
+    ['pilar', 31, 42, 0.2, 1.2], ['pilar', 31, -42, -0.3, 1.2],
   ];
   for (const [m, dx, dz, ry, sc] of DENTRO) for (const lado of dx ? [1, -1] : [1]) peca(m, A.x + dx * lado, A.z + dz, ry * lado, sc);
-  const N = 16, R = A.r + 2.5;
+  const N = 44, R = A.r + 2.5; // o anel de pilares (16 com a arena de 20 m; 44 com a de 60 m: o mesmo espaço entre eles)
   for (let i = 0; i < N; i++) {
-    const a = (i + 0.5) / N * Math.PI * 2; if (Math.abs(Math.cos(a)) > 0.97) continue; // atrás das bases fica a estátua
+    const a = (i + 0.5) / N * Math.PI * 2; if (Math.abs(Math.cos(a)) > 0.995) continue; // atrás das bases fica a estátua
     peca('pilar', A.x + Math.cos(a) * R, A.z + Math.sin(a) * R, -a, i % 3 === 1 ? 1.05 : 1.25, i % 5 === 2 ? 0.05 : 0);
   }
   for (const lado of [-1, 1]) peca('estatua', A.x + lado * (A.r + 3), A.z, lado < 0 ? Math.PI / 2 : -Math.PI / 2, 1.6);
@@ -6181,6 +6212,18 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
     MAPA_CLAREIRA.mata.push({ x, z, s, ry, v, ...(y !== 0 ? { y: +y.toFixed(2), mundo: true } : {}), n: NATIVAS.antes + NATIVAS.novas + j });
   });
   NATIVAS.cidades = NATIVAS_CIDADES.split(';').length;
+}
+
+// Arena PvP 3x maior (André 2026-11-30, raio 20 -> 60): as nativas que ficaram dentro do disco novo vão para fora da
+// borda (não somem: só mudam de lugar e guardam o número n, então o id m<n> é o mesmo)
+{
+  const G = gradeDoMundo(), A = ARENA_PVP;
+  for (const t of MAPA_CLAREIRA.mata) {
+    const d = Math.hypot(t.x - A.x, t.z - A.z); if (d >= A.r + 4) continue;
+    const k = (A.r + 4 + (d % 3)) / (d || 1);
+    t.x = +(A.x + (t.x - A.x) * k + (d ? 0 : A.r + 4)).toFixed(2); t.z = +(A.z + (t.z - A.z) * k).toFixed(2);
+    if (G) t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+  }
 }
 
 // Árvores plantadas (André 2026-11-16, entrega 3; regras em shared/plantio.js). Semente só na loja da Rosa; sem regar,

@@ -1,10 +1,13 @@
-// Arena PvP 3x3 Geada x Chama (André 2026-11-21). Estas funções entram na Simulacao (Object.assign no fim de
+// Arena PvP 4x4 (André 2026-11-21; times livres desde 2026-11-30: "posso pegar Geada no meu time só nessa situação...
+// a única jeito de entrar com o time montado é se eu der time anteriormente... fora isso, é totalmente aleatório").
+// Os lados são Sol (oeste) e Lua (leste), não raças: Geada e Chama caem misturados. Quem está num time entra junto, do
+// mesmo lado; o resto é sorteado. Fora da arena tudo segue Geada x Chama. Estas funções entram na Simulacao (Object.assign no fim de
 // simulacao.js), então "this" é a Simulacao (ou a "janela" de um NPC, contextoDeAmigo em shared/amiga.js).
 //
 // - Entrada: botão PvP no menu do topo (godot-prototipo/arena_pvp.gd) manda { acao: 'fila' | 'sair' | 'info' | 'comprar' }.
-// - Fila: com PVP.time * 2 pessoas de verdade começa na hora; senão, depois de PVP.espera s os NPCs completam os times
-//   (Cecília, Dario e os aventureiros na Chama; Kira, Rufo e Lis na Geada). Uma partida por vez (a arena é uma só).
-// - Quem é de verdade vai para o time da raça dele se tiver vaga (na fase 1 todo mundo é da Chama), senão para o outro.
+// - Fila: com PVP.time * 2 pessoas de verdade começa na hora; senão, depois de PVP.espera s os bots (das duas raças)
+//   completam os times. Uma partida por vez (a arena é uma só).
+// - Quem é de verdade cai num lado sorteado (equilibrando), com quem está no time dele (shared/simulacao.js j.time).
 // - A partida leva todo mundo para a arena (shared/mundo.js ARENA_PVP: disco plano dentro da névoa, ninguém chega a pé),
 //   cada time na sua base. Contagem de PVP.contagem s e PVP.duracao s de luta. Lá dentro só os dois times se acertam
 //   (inimigosDe e ferir em simulacao.js); a névoa e a guerra de fora não valem.
@@ -36,7 +39,9 @@ export const lojaPvpHoje = (dia = diaLojaPvp()) => [...LOJA_PVP, ...tomosDoDia(d
 const compradasHoje = (P, id, dia) => (P?.hj?.d === dia ? P.hj.c?.[id] | 0 : 0);
 
 const r2 = (v) => Math.round(v * 100) / 100;
-const OUTRO = { chama: 'geada', geada: 'chama' };
+const LADOS = ['sol', 'lua']; // oeste, leste (PVP.times)
+const OUTRO = { sol: 'lua', lua: 'sol' };
+const embaralhar = (l) => { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
 
 export const Arena = {
   // ---------- regras de quem pode entrar ----------
@@ -137,7 +142,7 @@ export const Arena = {
     // quem saiu do jogo (ou caiu da conexão) sai da partida; o placar dele fica na janela do fim
     M.ids = M.ids.filter((id) => this.jogadores.get(id)?.pvp?.M === M);
     if (M.fase === 'fim') return;
-    if (!M.ids.some((id) => this.jogadores.get(id).pvp.time === 'chama') || !M.ids.some((id) => this.jogadores.get(id).pvp.time === 'geada')) return this.fimPvp(M);
+    if (LADOS.some((t) => !M.ids.some((id) => this.jogadores.get(id).pvp.time === t))) return this.fimPvp(M);
     if (M.fase === 'contagem' && this.tempo >= M.luta) { M.fase = 'luta'; this.eventoPartida(M, { fase: 'luta', fimEm: Math.round(PVP.duracao) }); }
     if (M.fase === 'luta' && this.tempo >= M.fim) return this.fimPvp(M);
     const A = PVP.arena;
@@ -160,43 +165,43 @@ export const Arena = {
     this.evento({ t: 'pvp', fase: 'pulo', id: j.id, x: r2(x), y: r2(y), z: r2(z) });
   },
   baseDoTime(time, i = 0) {
-    const A = PVP.arena, lado = time === 'chama' ? -1 : 1, dz = (i - (PVP.time - 1) / 2) * 2; // lado a lado, centrados (4x4 desde 2026-11-22)
+    const A = PVP.arena, lado = time === 'sol' ? -1 : 1, dz = (i - (PVP.time - 1) / 2) * 2; // lado a lado, centrados (4x4 desde 2026-11-22)
     return { x: A.x + lado * PVP.base, z: A.z + dz, ry: lado < 0 ? Math.PI / 2 : -Math.PI / 2 }; // de frente para o meio
   },
 
   // ---------- começo ----------
   comecarPvp() {
-    const fila = this.filaPvp, times = { chama: [], geada: [] };
-    const humanos = fila.splice(0, PVP.time * 2).map((f) => this.jogadores.get(f.id)).filter(Boolean);
-    for (const j of humanos) { const r = this.racaDe(j) === 'geada' ? 'geada' : 'chama'; (times[r].length < PVP.time ? times[r] : times[OUTRO[r]]).push(j); }
+    const fila = this.filaPvp, times = { sol: [], lua: [] }, N = PVP.time;
+    const humanos = fila.splice(0, N * 2).map((f) => this.jogadores.get(f.id)).filter(Boolean);
     // quem pode entrar agora: no mundo, vivo e livre (nem em duelo, troca, barco, criando ou na caverna)
     const livre = (a) => a && !a.morto && !a.pvp && !a.duelo && !a.troca && !a.veiculo && !a.criando && !this.naCaverna(a) ? a : null;
-    const usado = (a) => times.chama.includes(a) || times.geada.includes(a);
-    // André 2026-11-22: "se eu estiver em time vai meu time, se não vai sorteio entre os bots". Quem está num time leva os
-    // membros dele (jogadores, NPCs e recrutas) para o mesmo lado, até encher; as vagas que sobram são sorteadas
-    for (const j of humanos) {
-      const t = times.chama.includes(j) ? 'chama' : 'geada';
-      for (const id of j.time?.membros || []) {
-        if (times[t].length >= PVP.time) break;
-        const a = livre(this.jogadores.get(id));
-        if (a && a !== j && !usado(a) && !humanos.includes(a)) times[t].push(a);
-      }
+    const usado = (a) => times.sol.includes(a) || times.lua.includes(a);
+    const vaga = (t) => N - times[t].length;
+    // André 2026-11-30: Geada e Chama misturados; time montado antes (jogadores, recrutas, Dário...) entra junto, do mesmo
+    // lado. Grupo = os da fila que estão no mesmo time (ou sozinhos) + os outros membros livres desse time
+    const grupos = new Map();
+    for (const j of humanos) { const k = j.time || j; if (!grupos.has(k)) grupos.set(k, { gente: [], resto: [] }); grupos.get(k).gente.push(j); }
+    for (const [T, g] of grupos) for (const id of T.membros || []) { const a = livre(this.jogadores.get(id)); if (a && !g.gente.includes(a) && !humanos.includes(a) && !g.resto.includes(a)) g.resto.push(a); }
+    // os grupos maiores escolhem primeiro, cada um no lado com mais vaga (empate: sorteio); quem é de verdade sempre entra
+    // (se o grupo não cabe inteiro num lado, o que sobra vai para o outro)
+    const ordem = embaralhar([...grupos.values()]).sort((a, b) => b.gente.length + b.resto.length - (a.gente.length + a.resto.length));
+    for (const g of ordem) {
+      g.lado = vaga('sol') > vaga('lua') ? 'sol' : vaga('lua') > vaga('sol') ? 'lua' : LADOS[Math.random() < 0.5 ? 0 : 1];
+      for (const j of g.gente) times[vaga(g.lado) > 0 ? g.lado : OUTRO[g.lado]].push(j);
     }
-    // sorteio entre os bots da raça do lado (Geada: Lobos da Geada; Chama: Guarda da Chama, aventureiros e recrutas)
-    for (const t of ['chama', 'geada']) {
-      const lista = this.amigosIa.map((c) => c.amiga).filter((a) => a && (this.racaDe(a) === 'geada') === (t === 'geada'));
-      for (let i = lista.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [lista[i], lista[k]] = [lista[k], lista[i]]; }
-      for (const a of lista) { if (times[t].length >= PVP.time) break; if (livre(a) && !usado(a)) times[t].push(a); }
-    }
-    if (!times.chama.length || !times.geada.length) {
+    for (const g of ordem) for (const a of g.resto) if (vaga(g.lado) > 0 && !usado(a)) times[g.lado].push(a);
+    // as vagas que sobram: sorteio entre todos os bots, das duas raças, um de cada vez no lado com mais vaga
+    const bots = embaralhar(this.amigosIa.map((c) => c.amiga).filter((a) => livre(a) && !usado(a)));
+    for (const a of bots) { const t = vaga('sol') >= vaga('lua') ? 'sol' : 'lua'; if (vaga(t) <= 0) break; times[t].push(a); }
+    if (!times.sol.length || !times.lua.length) {
       for (const j of humanos) { fila.push({ id: j.id, t: this.tempo }); this.evento({ t: 'aviso', para: j.id, texto: 'Arena: faltou gente para os dois times, tentando de novo' }); }
       return;
     }
     const M = this.partidaPvp = { ids: [], fase: 'contagem', luta: this.tempo + PVP.contagem, fim: this.tempo + PVP.contagem + PVP.duracao, inicio: this.tempo,
-      placar: { chama: 0, geada: 0 }, stats: {} };
-    for (const t of ['chama', 'geada']) times[t].forEach((j, i) => {
+      placar: { sol: 0, lua: 0 }, stats: {} };
+    for (const t of LADOS) times[t].forEach((j, i) => {
       j.pvp = { M, time: t, de: { x: j.x, y: j.y, z: j.z, ry: j.ry, vida: j.vida, mana: j.mana }, volta: 0, desde: this.tempo };
-      M.ids.push(j.id); M.stats[j.id] = { nome: j.nome, time: t, k: 0, m: 0, bot: !!j.bot };
+      M.ids.push(j.id); M.stats[j.id] = { nome: j.nome, time: t, raca: this.racaDe(j), k: 0, m: 0, bot: !!j.bot };
       j.montado = null; j.pedidoDuelo = null;
       if (j.coleta) this.pararColeta(j, null);
       if (j.pesca) this.pararPesca(j, null);
@@ -207,9 +212,9 @@ export const Arena = {
       this.colocarPvp(j, b.x, b.z, b.ry);
       if (j.bot) this.amigoIaDe(j)?.pararAmiga(j);
     });
-    const A = PVP.arena, lista = M.ids.map((id) => ({ id, nome: M.stats[id].nome, time: M.stats[id].time }));
+    const A = PVP.arena, lista = M.ids.map((id) => ({ id, nome: M.stats[id].nome, time: M.stats[id].time, raca: M.stats[id].raca }));
     for (const id of M.ids) this.evento({ t: 'pvp', para: id, fase: 'inicio', time: M.stats[id].time, arena: { x: A.x, z: A.z, r: A.r },
-      bases: { chama: this.baseDoTime('chama', (PVP.time - 1) / 2), geada: this.baseDoTime('geada', (PVP.time - 1) / 2) }, jogadores: lista, conta: PVP.contagem, dur: PVP.duracao });
+      bases: { sol: this.baseDoTime('sol', (PVP.time - 1) / 2), lua: this.baseDoTime('lua', (PVP.time - 1) / 2) }, jogadores: lista, conta: PVP.contagem, dur: PVP.duracao });
   },
 
   // ---------- luta ----------
@@ -237,8 +242,8 @@ export const Arena = {
   fimPvp(M) {
     if (M.fase === 'fim') return;
     M.fase = 'fim';
-    const pc = M.placar, venc = pc.chama > pc.geada ? 'chama' : pc.geada > pc.chama ? 'geada' : '';
-    const stats = Object.entries(M.stats).map(([id, s]) => ({ id, nome: s.nome, time: s.time, k: s.k, m: s.m, bot: s.bot ? 1 : 0 }))
+    const pc = M.placar, venc = pc.sol > pc.lua ? 'sol' : pc.lua > pc.sol ? 'lua' : '';
+    const stats = Object.entries(M.stats).map(([id, s]) => ({ id, nome: s.nome, time: s.time, raca: s.raca, k: s.k, m: s.m, bot: s.bot ? 1 : 0 }))
       .sort((a, b) => b.k - a.k || a.m - b.m);
     const G = PVP.moeda;
     for (const id of M.ids) {

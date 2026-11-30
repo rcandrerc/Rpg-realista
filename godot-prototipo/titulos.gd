@@ -170,11 +170,14 @@ func _heroi() -> void:
 	var gu: Dictionary = m.P.guilda
 	if gu.get("v") is Dictionary and int(gu.v.get("marca", 0)) > 0: # vantagem SS da Guilda: a marca no nome
 		texto = "[SS] " + texto
+	var na_arena: bool = m.arena_pvp != null and m.arena_pvp.ativo() # Arena PvP (André 2026-11-30): só o nome
+	if na_arena:
+		texto = str(m.hud.nome)
 	if texto != _texto:
 		_texto = texto
 		_placa.text = Idioma.frase(texto)
 	var tit = prog.get("tit")
-	var id: String = str(tit.get("uso", "")) if tit is Dictionary else ""
+	var id: String = str(tit.get("uso", "")) if tit is Dictionary and not na_arena else ""
 	if id != _id_heroi:
 		_id_heroi = id
 		_tit_heroi = por(h, _placa, id)
