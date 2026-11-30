@@ -3288,6 +3288,9 @@ func linha_prof_card(k: String) -> Control:
 	var bon := []
 	if k == "mer":
 		var mc: Dictionary = P.mercador()
+		var PRg: Dictionary = P.dados.get("packRegras", {}).get("mercador", {})
+		var kmer: float = float(nv - 1) / float(maxi(1, int(P.dados.profMax) - 1))
+		bon.append("Pack: +%s%% ouro, -%s%% material, -%d%% vigor" % [P.num(float(PRg.get("preco", 0.25)) * kmer * 100, 0), P.num(float(PRg.get("material", 0.15)) * kmer * 100, 0), round(b.menosVigor * 100)]) # André 2026-11-30
 		bon.append("Rosa paga +%s%% e cobra -%s%%" % [P.num(mc.venda * 100, 0), P.num(mc.compra * 100, 0)])
 		bon.append("1 ponto a cada %d de ouro negociado" % int(P.dados.mercador.pontoOuro))
 	else:
