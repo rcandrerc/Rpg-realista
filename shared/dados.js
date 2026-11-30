@@ -819,13 +819,13 @@ export const LOTES_ANTIGOS = {
 // ladoMin / ladoMax: lados do terreno em metros (mínimo 6 x 6 desde 2026-11-05, André: "tem que ter um mínimo"; era 3) · areaMax: blocos no máximo · uma pessoa tem um terreno só
 // folgaRua: metros livres entre o terreno e a beira da estrada · folgaBorda: metros até a borda das árvores
 // alcance: até quantos metros fora do terreno o herói pode estar para construir (a câmera flutua, como no Quimera)
-// pecasPorBloco: peças que cabem (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
+// pecasPorBloco: peças que cabem (0,4 -> 0,6 em 2026-11-30, André: lote 10x10 de 40 para 60 peças) (mínimo pecasMin, máximo maxPecas) · estacaoDist: perto da estação para criar
 // preco e placaDist eram do lote pronto de 10 x 10 (sem uso desde 2026-11-04, ficam por causa da regra "Nada some")
 // Regra para não ficar bagunçado: entre dois terrenos ou encosta ou deixa pelo menos 'fresta' m (um caminho); ao marcar,
 // a borda gruda (ímã) na estrada e no vizinho a até 'ima' m. Vender, mudar o tamanho e a conta do correio saíram com as
 // bases do clã (André 2026-11-23: "apaga os dois aí... quero deixar tudo limpinho"): a taxa agora é a do clã, pelo cofre.
 export const LOTE = { preco: 400, placaDist: 3, precoBloco: 4, ladoMin: 6, ladoMax: 20, areaMax: 300, folgaRua: 0.6, folgaBorda: 1.5,
-  alcance: 6, pecasPorBloco: 0.4, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
+  alcance: 6, pecasPorBloco: 0.6, pecasMin: 12, maxPecas: 120, estacaoDist: 3,
   fresta: 3, ima: 1.5 };
 export const precoTerreno = (w, d) => Math.max(0, Math.round(w) * Math.round(d)) * LOTE.precoBloco;
 export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.maxPecas, Math.round(w * d * LOTE.pecasPorBloco)));
