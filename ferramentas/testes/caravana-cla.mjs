@@ -36,6 +36,8 @@ ok(s.caravanaClaNpc(C, E, L, s.amigosIa) === true && E.car, 'a caravana começou
 ok(contar(L.prog.mochila, 'carrinho') === 1 && contar(b, 'carrinho') === 0, 'o líder fez o carrinho com o material do baú');
 const K = E.car; console.log('rota', K.A, '>', K.B, K.k, 'x', K.n, 'membros', K.membros.length);
 ok(K.membros.length >= CARAVANA.min, 'recrutas na caravana');
+// o que o clã gasta do cofre no meio (semente da fazenda e do plantio, pagarCofreNpc) não é da caravana
+let gastoCofre = 0; { const pg = s.pagarCofreNpc.bind(s); s.pagarCofreNpc = (E2, L2, v) => { const c0 = E2.cofre | 0, r = pg(E2, L2, v); if (E2 === E) gastoCofre += c0 - (E2.cofre | 0); return r; }; }
 const cofre0 = E.cofre; let fases = new Set(), passos = 0;
 const t0 = performance.now();
 while (E.car && passos < 20 * 60 * 30) { s.passo(1 / 20); passos++; fases.add(E.car?.fase); if (passos % 1200 === 0) s.caravanaClaNpc(C, E, L, s.amigosIa); }
@@ -46,7 +48,7 @@ if (E.car) { console.log('ficou em', E.car.fase, 'líder', Math.round(L.x), Math
 ok(K.feitos > 0, `o líder fez packs (${K.feitos})`);
 ok(K.entregues === K.feitos && K.entregues > 0, `os recrutas entregaram tudo (${K.entregues}/${K.feitos})`);
 s.caravanaClaNpc(C, E, L, s.amigosIa);
-ok(!E.car && E.cofre === cofre0 + K.ouro && K.ouro > 0, `ouro no cofre do clã (+${K.ouro})`);
+ok(!E.car && E.cofre === cofre0 + K.ouro - gastoCofre && K.ouro > 0, `ouro no cofre do clã (+${K.ouro}, sementes -${gastoCofre})`);
 ok(E.rotas?.[K.A + '>' + K.B]?.r?.at(-1) === 1, 'a rota ficou na memória como boa');
 ok(contar(L.prog.mochila, 'carrinho') === 1, 'o carrinho voltou para a mochila do líder');
 ok(membros().every((x) => !x.amiga.ia.caravana), 'os recrutas saíram da caravana');
