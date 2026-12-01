@@ -22,8 +22,8 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
-import { LOJA, precoLoja, PLANTIO, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
-import { QUADRADOS_PLANTIO, lugarNoQuadrado } from './plantio.js';
+import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
+import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
 import { etapaAtual, missaoAtual, zonaFechadaEm, motivoLibera, QUEM_LIBERA, SEM_NEVOA } from './historia.js';
@@ -676,6 +676,8 @@ export const Amiga = {
     if (ia.fase === 'parada') { if (this.tempo >= ia.ate) ia.fase = 'pensar'; return; }
     if (this.tempo < ia.ate || !L) return;
     if (this.tempo >= (ia.arrumaT || 0)) { ia.arrumaT = this.tempo + this.AMIGA.mochila.arrumar; this.arrumarMochilaAmiga(j); }
+    // plantio do dia (PLANTIO_LIVRE): quem mora no lote também sai primeiro para plantar a cota do dia, depois volta à casa
+    if (this.plantioDiaFaltaAmiga(j) > 0) { ia.av = { fase: 'plantarDia', alvo: null, n: 0, tentou: 0, doLote: true }; ia.viagem = null; return; }
     // recruta do jogador com função no painel (farmar, grind...): casa, horta e passeio só no modo Livre (André 2026-11-24:
     // "mandei farmar madeira e ele foi construir a casa dele"). Sem dar a função (ex.: sem machado) ele espera na porta do
     // lote; o aplicarFuncoes tenta a função de novo a cada minuto
@@ -815,6 +817,8 @@ export const Amiga = {
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {
       av.barcoK = null; av.volta = null; // juntando para o barquinho e saiu (lugar acabou, voltou): escolhe de novo
+      // plantio do dia (PLANTIO_LIVRE): no Livre, a primeira coisa do dia é plantar a cota de árvores, antes de tudo
+      if (this.plantioDiaFaltaAmiga(j) > 0) { Object.assign(av, { fase: 'plantarDia', c: null, coleta: null, alvo: null, n: 0, tentou: 0 }); ia.viagem = null; return; }
       if (noite || livres < A.mochilaLivre) return voltar();
       // a casa no lote da base ainda não está pronta (André 2026-11-23, NPC_CASA_BASE): primeiro vai construir, como um
       // jogador; quem obedece o líder do clã quase nunca fica em casa à toa, então a casa vem antes da próxima saída
@@ -851,6 +855,7 @@ export const Amiga = {
     }
     if (av.fase === 'missao') return this.missaoSozinhoAmiga(j, av, noite, voltar, dt);
     if (av.fase === 'plantar') return this.plantarSozinhoAmiga(j, av, noite, voltar, dt);
+    if (av.fase === 'plantarDia') return this.plantarDiaAmiga(j, av, dt);
     // barquinho antes da outra terra (André 2026-11-26: "se ele não tiver os itens para fazer o barquinho, ele vai e coleta
     // os itens... e depois vai para a ilha. Enquanto não tiver o barquinho, não vai mais para a ilha nadando")
     if (av.barcoK && (av.fase === 'ir' || av.fase === 'cacar') && this.barcoJuntouAmiga(j, av)) return;
@@ -2779,6 +2784,113 @@ export const Amiga = {
     const M = j.tarefas && this.modoLivreAmiga() && missaoAtual(j.prog);
     return (!!M && M.nv <= (j.prog.nivel | 0) && this.missaoHojeAmiga(j) < this.limiteMissaoAmiga(j)) || this.diariasQueFaltamAmiga(j).length > 0;
   },
+  // ---------- Plantio do dia no Livre (PLANTIO_LIVRE, André 2026-12-01: "pra ver se a gente arboriza esse mapa") ----------
+  // está mesmo no Livre? Bot sem clã (Cecília, líderes...) sempre; recruta (do jogador ou de clã bot) e membro fixo de
+  // clã bot só sem ordem (fn Livre). Recruta do jogador que caiu no Livre por falta de vigor também conta (não planta sem vigor)
+  livreDeFatoAmiga() {
+    if (!this.AMIGA.recruta && !this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return true;
+    if (!this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return this.modoLivreAmiga();
+    const K = this.claDoRecruta?.(this), m = K?.m?.find((o) => o.id === this.AMIGA.id) || K?.E?.fx?.[this.AMIGA.id]; // fixo (Kira, Lis...): E.fx
+    return !m?.fn || m.fn.k === 'livre';
+  },
+  // tem vigor para plantar? As 10 do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
+  // (CLA.livreVigor); cada árvore gasta PLANTIO.vigor (1, André manteve 2026-12-01)
+  vigorPlantioAmiga(j) { return !PLANTIO.vigor || vigorAgora(j.prog.vigor) >= PLANTIO.vigor; },
+  // quantas ele já plantou hoje (dia de Brasília) nas áreas de plantio e quantas mudas dele ainda crescem
+  plantioHojeAmiga(j) {
+    const dono = j.conta || j.id, agora = this.agoraMs(), hoje = diaDiarias(agora); let hj = 0, mudas = 0;
+    for (const P of this.plantadas?.values() || []) {
+      if (P.dono !== dono || P.lote) continue;
+      if (diaDiarias(P.quando) === hoje) hj++;
+      if (agora < this.adultaEm(P)) mudas++;
+    }
+    return { hj, mudas };
+  },
+  // quantas árvores ainda faltam plantar hoje (exatamente PLANTIO_LIVRE.n por dia, sem teto de mudas; 0 = nada a fazer agora). Olha a cada PLANTIO_LIVRE.olhar s
+  plantioDiaFaltaAmiga(j, fresco = false) {
+    const ia = j.ia;
+    if (!this.plantadas || !this.plantarArvore || j.time || j.morto || (ia.plantioFalhou || 0) > this.tempo) return 0;
+    if (!fresco && this.tempo < (ia.plantioT || 0)) return ia.plantioFalta || 0;
+    ia.plantioT = this.tempo + PLANTIO_LIVRE.olhar;
+    let falta = 0;
+    if (this.livreDeFatoAmiga() && this.vigorPlantioAmiga(j) && this.plantadasNasAreas() < PLANTIO.maxMundo) falta = Math.max(0, PLANTIO_LIVRE.n - this.plantioHojeAmiga(j).hj);
+    return (ia.plantioFalta = falta);
+  },
+  // a semente: a da mochila; senão a do Baú do Clã (recruta); senão compra a mais barata com o ouro dele (pelo preço da Rosa)
+  sementeDiaAmiga(j) {
+    const L = PLANTIO_LIVRE.arvores, m = j.prog.mochila;
+    const tem = L.find((s) => contar(m, 'semente_' + s) > 0); if (tem) return tem;
+    const K = (this.AMIGA.recruta || this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && this.claDoRecruta?.(this), B = K && this.bauDoCla?.(K);
+    const doBau = B && L.find((s) => contar(B.itens, 'semente_' + s) > 0);
+    if (doBau && guardar(m, { k: 'semente_' + doBau, n: 1 })) { tirar(B.itens, 'semente_' + doBau, 1); this.mexeuBau?.(B); return doBau; }
+    const preco = (s) => precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10;
+    const s = [...L].sort((a, b) => preco(a) - preco(b))[0];
+    // "plantar as 10 por dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
+    const cofre = K && (K.bot ? K.corpo?.prog : K.c), campo = K?.bot ? 'ouro' : 'cofre';
+    const paga = j.prog.ouro >= preco(s) ? j.prog : cofre && (cofre[campo] | 0) >= preco(s) ? cofre : null;
+    if (!paga || !guardar(m, { k: 'semente_' + s, n: 1 })) return null;
+    if (paga === j.prog) j.prog.ouro -= preco(s);
+    else { paga[campo] -= preco(s); if (!K.bot) this.logCla?.(K.c, `Semente de ${ARVORES_PLANTIO[s].nome.toLowerCase()} (${this.AMIGA.nome}, plantio do dia)`, -preco(s)); if (K.corpo) K.corpo.progSujo = true; }
+    return s;
+  },
+  // vai até um quadrado livre de área de plantio (o mais perto de casa) e planta, uma a uma, até fechar a cota do dia
+  plantarDiaAmiga(j, av, dt) {
+    const ia = j.ia;
+    const fim = (falhou) => {
+      if (falhou) ia.plantioFalhou = this.tempo + PLANTIO_LIVRE.falhou;
+      ia.plantioT = 0; if (j.coleta) this.pararColeta(j, null);
+      if (av.n) this.evolucaoAmiga?.(j, 'diaria', `plantou ${av.n} árvore${av.n > 1 ? 's' : ''} do dia`);
+      if (av.doLote) { ia.av = null; ia.fase = 'pensar'; ia.ate = this.tempo + 1; } else Object.assign(av, { fase: 'escolher', alvo: null });
+      ia.viagem = null; this.guardarAmiga();
+    };
+    if (av.tentou > 15 || !this.vigorPlantioAmiga(j)) return fim(true);
+    if (!av.alvo) {
+      if (this.plantioDiaFaltaAmiga(j, true) <= 0) return fim(false);
+      av.alvo = this.quadradoPlantioAmiga(j, (av.ruins ||= new Set()));
+      if (!av.alvo) return fim(true);
+      av.ate = this.tempo + 180;
+    }
+    // não chegou em 3 min (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
+    if (this.tempo > (av.ate || Infinity)) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; ia.viagem = null; return; }
+    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) return;
+    this.pararAmiga(j);
+    const s = this.sementeDiaAmiga(j); if (!s) return fim(true);
+    const n0 = this.plantadas.size; av.tentou++;
+    this.plantarArvore(j.id, { s, x: av.alvo.x, z: av.alvo.z, q: true });
+    if (this.plantadas.size > n0) av.n++; else av.ruins.add(av.alvo.key);
+    av.alvo = null;
+  },
+  // fora do jogo (online = offline, André 2026-11-26): o recruta que ficou no Livre planta a cota de cada dia de Brasília
+  // que passou fora (até CLA.fora.max), como se tivesse ido a pé: semente, vigor (do Livre), quadrado livre e limites
+  // iguais. A muda leva a hora daquele dia (a de ontem já pode ter crescido). Devolve quantas plantou.
+  plantioForaAmiga(ms) {
+    const j = this.amiga; if (!j || !this.plantadas || !this.botarPlantada || !this.livreDeFatoAmiga() || !(ms > 0)) return 0;
+    const agora = this.agoraMs(), t0 = agora - ms, dono = j.conta || j.id, ruins = new Set();
+    let d = diaDiarias(t0), feitas = 0;
+    for (let k = 0; k < 4; k++) {
+      const meio = Math.min(agora, Math.max(t0, Date.parse(d + 'T15:00:00Z'))); // meio-dia de Brasília daquele dia
+      let hj = 0;
+      for (const P of this.plantadas.values()) if (P.dono === dono && !P.lote && diaDiarias(P.quando) === d) hj++;
+      for (let falta = PLANTIO_LIVRE.n - hj; falta > 0; falta--) {
+        if (!this.vigorPlantioAmiga(j) || this.plantadasNasAreas() >= PLANTIO.maxMundo) return feitas;
+        const s = this.sementeDiaAmiga(j); if (!s) return feitas;
+        const T = ARVORES_PLANTIO[s];
+        let q = null;
+        for (let n = 0; n < 30 && !q; n++) { const c = this.quadradoPlantioAmiga(j, ruins); if (!c) return feitas; ruins.add(c.key); if (this.quadradoArvoreLivre?.(c.i, c.k, !!T.grande)) q = c; }
+        if (!q) return feitas;
+        tirar(j.prog.mochila, 'semente_' + s, 1);
+        const L = lugarNoQuadrado(q.i, q.k, !!T.grande), r2 = (v) => Math.round(v * 100) / 100;
+        this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(L.x), z: r2(L.z), ry: r2(L.ry), sc: r2(L.sc * (T.s || 1)), dono, nome: j.nome, quando: meio });
+        if (PLANTIO.vigor) j.prog.vigor = { v: Math.max(0, vigorAgora(j.prog.vigor) - PLANTIO.vigor), t: Date.now(), m: j.prog.vigor?.m || vigorMax(j.prog) };
+        this.pontosProf?.(j, 'len', PLANTIO.len); this.ganharXP?.(j, PLANTIO.xp);
+        feitas++;
+      }
+      if (d === diaDiarias(agora)) break;
+      d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    }
+    if (feitas) this.guardarAmiga?.();
+    return feitas;
+  },
   sementePlantioAmiga(j) { return NPC_VIDA.diaria.arvores.find((s) => contar(j.prog.mochila, 'semente_' + s) > 0) || null; },
   precoSementeAmiga() { const s = NPC_VIDA.diaria.arvores[0]; return precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10; },
   // um quadrado livre de área de plantio perto da casa dele (fora da névoa da história dele), ou null
@@ -2828,7 +2940,7 @@ export const Amiga = {
     const ult = dias.slice(-NPC_VIDA.offline.maxDias), st0 = j.prog.diarias;
     let plantou = 0;
     for (const dia of ult) {
-      const ja = st0?.d === dia ? st0 : null, falta = D.n - Math.min(D.n, ja?.n?.arvores || 0);
+      const ja = st0?.d === dia ? st0 : null, meta = Math.max(D.n, PLANTIO_LIVRE.n), falta = meta - Math.min(meta, ja?.n?.arvores || 0); // cota do dia (PLANTIO_LIVRE, André 2026-12-01)
       const pr = premioDiaria(j.prog.nivel), quando = Date.parse(dia + 'T18:00:00Z'), preco = this.precoSementeAmiga();
       let n = 0;
       for (const ruins = new Set(); n < falta && j.prog.ouro >= preco;) {

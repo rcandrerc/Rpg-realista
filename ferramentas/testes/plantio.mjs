@@ -81,14 +81,14 @@ ok(!s.plantadas.has(P.id) && !s.coletaveis.has(P.id) && !s.plantioQ.has(qi + ','
 for (let i = 0; i < 20; i++) f = JSON.parse(v.paraJogador(v.preparar(s.foto(), []), 'B')).foto.plantadas.concat(f || []);
 ok(f.some((x) => x.length === 1 && x[0] === P.id), 'quem tinha recebido recebe [id] (sumiu)');
 
-// limite de mudas nas áreas
+// mudas nas áreas: sem limite desde 2026-12-01 (antes parava em PLANTIO.mudasMax)
 {
   const c = s.adicionarJogador('C', 'Caio'); c.ciente = true; c.prog.vigor = { v: 999, t: Date.now() }; dar(c, 'semente_carvalho', 40);
   const area = PLANTIO.areas.find((A) => A.id === 'f1');
   const qs = [...QUADRADOS_PLANTIO].filter(([, id]) => id === area.id).map(([k]) => k.split(',').map(Number));
   let plantou = 0;
   for (const [i, k] of qs) { if (plantou > PLANTIO.mudasMax + 2) break; const l = lugarNoQuadrado(i, k); const n0 = s.plantadas.size; ir(c, l.x, l.z); s.plantarArvore('C', { s: 'carvalho', x: l.x, z: l.z }); if (s.plantadas.size > n0) plantou++; else if (avisos(s.eventos, 'C').some((t) => /mudas crescendo/.test(t))) break; }
-  ok(plantou === PLANTIO.mudasMax, `para em ${PLANTIO.mudasMax} mudas crescendo (plantou ${plantou})`);
+  ok(plantou > PLANTIO.mudasMax, `sem limite de mudas crescendo (André 2026-12-01: "se eu quiser plantar 100 árvores num dia, eu posso"): plantou ${plantou}`);
 }
 // limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, ninguém planta nas áreas
 {

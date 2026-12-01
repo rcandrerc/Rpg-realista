@@ -22,6 +22,7 @@ const av = s.amigosIa.filter((x) => !x.AMIGA.terreno && !x.AMIGA.rival); // a Ge
 const M0 = NPC_VIDA.moradia[0];
 const coletores = av.filter((x) => R[x.AMIGA.id].coleta > 0);
 ok(coletores.every((x) => x.amiga.prog.mochila.some((o) => o && o.k === x.AMIGA.atividades[x.AMIGA.gosto].ferramenta)), 'quem coleta já tem a ferramenta');
+for (const x of s.amigosIa) if (x.amiga) x.amiga.ia.plantioFalhou = Infinity; // o plantio do dia (PLANTIO_LIVRE) vem antes de tudo e tem teste próprio (plantio-livre.mjs): aqui é a rotina de sair e coletar
 const coletaK = new Set(['peixe', 'minerio', 'tora', 'madeira', 'pedra', 'cobre', 'ferro']);
 const conta = (x) => x.amiga.prog.mochila.reduce((a, o) => a + (o && !ITENS[o.k]?.lugar && o.k !== 'pocao' && !['vara', 'picareta', 'machado'].includes(o.k) ? o.n || 1 : 0), 0);
 const prof0 = coletores.map((x) => JSON.stringify(x.amiga.prog.prof));

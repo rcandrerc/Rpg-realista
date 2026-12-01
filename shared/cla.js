@@ -1030,13 +1030,13 @@ export const Cla = {
   },
   // ---------- Plantar árvores (André 2026-11-25: "o comando de plantar árvore só planta árvore"; clãs bot também) ----------
   // Planta a árvore escolhida nas áreas de plantio do mapa (PLANTIO.areas), da mais perto do Baú do Clã para longe, até
-  // ter PLANTIO.mudasMax mudas dele crescendo (o mesmo limite do jogador). Aí avisa no chat e volta sozinho ao Livre;
-  // mandado de novo antes de crescerem, diz que atingiu o limite e volta ao Livre. Não corta: cortar é o Farmar recurso >
+  // acabar o ouro do clã ou a semente, ou até o líder trocar a ordem (André 2026-12-01; antes parava nas PLANTIO.mudasMax
+  // mudas crescendo). Aí avisa no chat quantas plantou e volta sozinho ao Livre. Não corta: cortar é o Farmar recurso >
   // Lenha (a adulta qualquer um corta, área pública). A semente sai do Baú do Clã, da bolsa ou do cofre, como na horta.
   mudasRecruta(id) { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas?.values() || []) if (P.rc === id && !P.lote && agora < this.adultaEm(P)) n++; return n; },
   passoArvoresRecruta(x, j, dt, s, K) {
     if (!this.plantadas || !this.botarPlantada) return false;
-    const ia = j.ia, F = CLA.fazenda, id = x.AMIGA.id, f = (ia.arv ||= { n: 0 }), p = j.prog, max = PLANTIO.mudasMax;
+    const ia = j.ia, F = CLA.fazenda, id = x.AMIGA.id, f = (ia.arv ||= { n: 0 }), p = j.prog;
     const avisa = (txt) => { ia.funcaoSt = { txt, ate: this.tempo + 8 }; };
     const livre = (fala) => { // terminou (ou não pode): avisa o líder no chat e volta ao Livre
       const mm = K.m?.find((o) => o.id === id); ia.arv = null; ia.funcao = null;
@@ -1045,25 +1045,27 @@ export const Cla = {
       ia.funcaoSt = { txt: fala, ate: this.tempo + 30 };
       x.guardarAmiga?.(); return true;
     };
-    const n = this.mudasRecruta(id);
-    if (n >= max) return livre(f.n ? `Plantei ${f.n} árvore${f.n > 1 ? 's' : ''} lá. Vou fazer minhas coisas, qualquer coisa me chama.` : `As ${max} árvores que plantei ainda não cresceram, atingi o limite. Vou fazer minhas coisas, qualquer coisa me chama.`);
+    // sem teto de mudas (André 2026-12-01: "vão ficar plantando até o dinheiro do clã acabar, ou até acabar a semente dele...
+    // ou até eu mandar eles pararem"): antes parava nas PLANTIO.mudasMax mudas crescendo. Remoção aprovada por ele.
+    const n = f.n;
     if (this.plantadasNasAreas() >= PLANTIO.maxMundo) return livre('As áreas de plantio do mundo estão cheias. Voltei pro modo livre.');
-    if (f.alvo && (this.tempo > (f.ate || 0))) f.alvo = null;
-    if (!f.alvo) { const q = this.quadradoArvoreArea(s, this.lugarBauCla(K) || j); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120; }
+    if (PLANTIO.vigor && vigorDe(p.vigor) < PLANTIO.vigor) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'} e acabou meu vigor. Voltei pro modo livre.`);
+    // não chegou em 2 min (quadrado sem caminho): marca e procura outro. Antes voltava sempre ao mesmo e travava ali
+    if (f.alvo && (this.tempo > (f.ate || 0))) { (f.ruins ||= new Set()).add(f.alvo.i + ',' + f.alvo.k); f.alvo = null; }
+    if (!f.alvo) { const q = this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120; }
     const T = f.alvo, d = Math.hypot(T.x - j.x, T.z - j.z);
-    if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n}/${max})`); return true; }
+    if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n} no total)`); return true; }
     x.pararAmiga(j); j.ry = Math.atan2(T.x - j.x, T.z - j.z);
     if (this.tempo < (f.t || 0)) return true;
     f.t = this.tempo + F.passo;
-    if (vigorDe(p.vigor) < PLANTIO.vigor) return livre('Acabou meu vigor. Voltei pro modo livre.');
     const D = ARVORES_PLANTIO[s]; f.alvo = null;
     if (!this.quadradoArvoreLivre(T.i, T.k, !!D.grande)) return true; // alguém plantou antes: procura outro
-    const sem = this.sementeFazenda(K, p, s, D); if (sem) return livre(`${sem}. Voltei pro modo livre.`);
+    const sem = this.sementeFazenda(K, p, s, D); if (sem) return livre(`Plantei ${n} árvore${n === 1 ? '' : 's'}. ${sem}. Voltei pro modo livre.`);
     const Lq = lugarNoQuadrado(T.i, T.k, !!D.grande), r2 = (v) => Math.round(v * 100) / 100;
     this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), rc: id });
-    p.vigor = { v: Math.max(0, vigorDe(p.vigor) - PLANTIO.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max };
+    if (PLANTIO.vigor) p.vigor = { v: Math.max(0, vigorDe(p.vigor) - PLANTIO.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max };
     this.pontosProf(j, 'len', PLANTIO.len); this.ganharXP(j, PLANTIO.xp); f.n++;
-    avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1}/${max})`);
+    avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1} no total)`);
     x.guardarAmiga?.(); return true;
   },
   // o quadrado (i, k) serve para uma árvore? (as mesmas travas do jogador: tudo na mesma área de plantio, sem árvore,
@@ -1076,7 +1078,7 @@ export const Cla = {
   },
   // o quadrado livre de área de plantio mais perto de c ({ x, z }: o Baú do Clã), ou null. A ordem dos quadrados por
   // distância fica guardada por lugar (8 mil quadrados: ordena uma vez)
-  quadradoArvoreArea(s, c) {
+  quadradoArvoreArea(s, c, ruins = null) {
     const D = ARVORES_PLANTIO[s]; if (!D) return null;
     const Q = PLANTIO.quadrado, chave = Math.round(c.x / 50) + ',' + Math.round(c.z / 50), cache = (this.arvOrdem ||= new Map());
     let ordem = cache.get(chave);
@@ -1086,7 +1088,7 @@ export const Cla = {
       if (cache.size > 40) cache.clear();
       cache.set(chave, ordem);
     }
-    for (const [i, k] of ordem) if (this.quadradoArvoreLivre(i, k, !!D.grande)) { const l = lugarNoQuadrado(i, k, !!D.grande); return { i, k, x: l.x, z: l.z }; }
+    for (const [i, k] of ordem) if (!ruins?.has(i + ',' + k) && this.quadradoArvoreLivre(i, k, !!D.grande)) { const l = lugarNoQuadrado(i, k, !!D.grande); return { i, k, x: l.x, z: l.z }; }
     return null;
   },
   // a semana: cobra cada semana vencida do cofre; sem dinheiro, o recruta fica devendo; 7 dias devendo, vai embora
@@ -1455,7 +1457,12 @@ export const Cla = {
       const h = ms / 3600e3;
       // modo Livre fora do jogo (André 2026-11-25: "deixei em modo livre por muito tempo e o telhado não foi construído...
       // eu estava off"): ele levanta a casa dele no lote, uma peça a cada passo.obra s (como no jogo), até acabar
-      if (!m.fn || m.fn.k === 'livre') { const f = this.casaFora(x, ms / 1000); if (f) { hMax = Math.max(hMax, h); feitos.push(f); } continue; }
+      if (!m.fn || m.fn.k === 'livre') {
+        const f = this.casaFora(x, ms / 1000); if (f) { hMax = Math.max(hMax, h); feitos.push(f); }
+        const pl = x.plantioForaAmiga?.(ms) || 0; // plantio do dia (PLANTIO_LIVRE, André 2026-12-01): fora do jogo também
+        if (pl) { hMax = Math.max(hMax, h); feitos.push(`${x.AMIGA.nome}: plantou ${pl} árvore${pl > 1 ? 's' : ''}`); }
+        continue;
+      }
       hMax = Math.max(hMax, h);
       const f = this.trabalhoFora(x, m, h, j.prog.nivel | 0); if (f) feitos.push(f);
     }
@@ -2027,6 +2034,7 @@ export const Cla = {
           // a casa do lote (André 2026-11-25: "até agora não fizeram os telhados os bots"): o bot só constrói no mundo, nos
           // intervalos entre uma tarefa e outra; o tempo fora conta a metade (ele também estaria trabalhando)
           this.casaFora(x, ms / 2000);
+          if (fnLivre(m?.fn)) x.plantioForaAmiga?.(ms); // plantio do dia no Livre (PLANTIO_LIVRE, André 2026-12-01)
         }
       }
       E.foraFeito = true;
