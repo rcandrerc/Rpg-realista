@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA } from './dados.js';
+import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -285,6 +285,13 @@ export const Cla = {
       this.logCla(j.prog.cla, `Clã ${n} fundado`);
       aviso(`Clã ${n} fundado! Você é o líder. Fale com o Recrutador para contratar soldados.`);
       return this.avisarProg(j);
+    }
+    // "Ver clãs" (André 2026-12-01: "isso é só pra mim... quero poder ver qualquer clã"): só a conta do André (j.testador,
+    // CONTA_TESTE.verClas) lista os clãs bot e usa "Ver" e "Ver menu" em qualquer membro deles, só olhando. Outra conta: nada
+    if (m.acao === 'espiar' && !m.id) { j.espia = null; return; } // parar de ver (qualquer conta, com ou sem clã)
+    if (m.acao === 'clasVer' || ((m.acao === 'espiar' || m.acao === 'fichaVer') && m.id && this.claNpcDe(String(m.id)))) {
+      if (j.testador && CONTA_TESTE.verClas) return this.verClasBot(j, m, aviso);
+      if (m.acao === 'clasVer') return;
     }
     if (!c) return aviso('Funde o seu clã primeiro');
     if (m.acao === 'elogiar') return this.elogiarRecruta(j, String(m.id || '')); // moral (MORAL)
@@ -2283,6 +2290,70 @@ export const Cla = {
   funcaoBotCla(i, temLote) {
     const L = [{ k: 'grind' }, { k: 'recurso', r: 'ferro' }, { k: 'recurso', r: 'lenha' }, { k: 'proteger', p: 'lider' }, temLote ? { k: 'fazenda', s: 'cenoura' } : { k: 'recurso', r: 'pedra' }, { k: 'recurso', r: 'cristal' }];
     return L[i % L.length];
+  },
+  // o clã bot de um membro (líder, fixo ou recruta contratado), ou null
+  claNpcDe(id) {
+    if (!this.clasNpc) this.carregarClasNpc(null);
+    return CLAS_NPC.find((C) => { const E = this.clasNpc[C.id]; return C.lider === id || fixosNpc(C, E).includes(id) || (E?.m || []).some((o) => o.id === id); }) || null;
+  },
+  // "Ver clãs" (só a conta do André): a lista (clasVer), a câmera do servidor em volta do bot (espiar) e o menu dele (fichaVer)
+  verClasBot(j, m, aviso) {
+    const nome = (id) => [...AMIGOS_VIRTUAIS, ...RIVAIS].find((d) => d.id === id)?.nome || id;
+    const corpo = (id) => this.amigosIa?.find((x) => x.AMIGA.id === id) || null;
+    if (m.acao === 'clasVer') {
+      if (!this.clasNpc) this.carregarClasNpc(null);
+      const clas = CLAS_NPC.map((C) => {
+        const E = this.clasNpc[C.id] || {}, membro = (id, nm, lider) => {
+          const x = corpo(id), b = x?.amiga;
+          const fn = (E.m || []).find((o) => o.id === id)?.fn;
+          return { id, nome: nm, nv: (b?.prog?.nivel | 0) || (this.npcSalvos?.get(id)?.prog?.nivel | 0) || (E.m || []).find((o) => o.id === id)?.nv || 0,
+            ...(lider ? { lider: 1 } : {}), ...(b && !b.morto ? { mundo: 1 } : {}), ...(fn ? { fn: CLA.funcoes.find((F) => F.id === fn.k)?.nome || fn.k } : {}) };
+        };
+        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, nv: E.nv || 1,
+          membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
+      });
+      return this.evento({ t: 'clasVer', para: j.id, clas });
+    }
+    const id = String(m.id), C = this.claNpcDe(id), x = corpo(id), b = x?.amiga;
+    if (m.acao === 'espiar') {
+      if (!b) return aviso(`${nome(id)} está fora do mundo agora`);
+      j.espia = b.id;
+      return;
+    }
+    if (!b && this.lerNpc && !this.npcSalvos?.has(id)) this.carregarNpc(id, this.lerNpc(id));
+    const prog = b?.prog || this.npcSalvos?.get(id)?.prog;
+    const r = (this.clasNpc?.[C.id]?.m || []).find((o) => o.id === id), nm = x?.AMIGA.nome || r?.nome || nome(id);
+    if (!prog) return aviso(`${nm} ainda não tem ficha salva`);
+    let st = b?.st;
+    if (!st) { try { st = calcularStatus(prog, passivasDe(prog)); } catch { st = {}; } }
+    const def = x?.AMIGA || (r ? defRecrutaNpc(r, C) : [...AMIGOS_VIRTUAIS, ...RIVAIS].find((d) => d.id === id)) || {};
+    const cl = C.lider === id ? this.claInfoBot(C, b, prog, nm) : null; // líder: a aba Clã dele, igual à do jogador
+    return this.evento({ t: 'claFicha', para: j.id, rid: id, nome: nm, g: r?.g, visual: b?.visual || def.visual || 'ruiva', aparencia: b?.aparencia || def.aparencia,
+      prog, st: Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora: Date.now(), mundo: !!b, bot: 1, ...(cl ? { cl } : {}) });
+  },
+  // a aba Clã de um líder bot no mesmo formato do claInfo do jogador (André 2026-12-01: "no clã eu vejo um menu idêntico
+  // ao meu, com todos os recrutas, quanto tem no baú, qual o nível"): o menu.gd monta igual, só olhando
+  claInfoBot(C, L, lp, nomeL) {
+    const E = this.clasNpc?.[C.id]; if (!E) return null;
+    const agora = Date.now(), todos = [...this.membrosFixosNpc(C, E), ...(E.m || [])];
+    const corpo = (id) => this.amigosIa?.find((x) => x.AMIGA.id === id)?.amiga || null;
+    const st = (o, prog) => ({ hp: Math.round(o.vida) | 0, hpM: Math.round(o.vidaMax) | 0, mp: Math.round(o.mana) | 0, mpM: Math.round(o.manaMax) | 0, vg: Math.floor(vigorDe(prog.vigor)), vgM: prog.vigor?.m || VIGOR.max, morto: o.morto ? 1 : 0 });
+    const B = this.bauDoCla({ bot: true, C, E }), bau = {};
+    for (const it of B?.itens || []) if (it) bau[it.k] = (bau[it.k] | 0) + (it.n || 1);
+    let eM = null; try { eM = this.estadoDespensa(E.dsp, B?.itens || null, 1 + todos.length); } catch { /* sem despensa */ }
+    const N = CLA.niveis[(E.nv || 1) + 1], alma = almaDe(C.raca), tem = (k) => [B?.itens, lp?.mochila].filter(Boolean).reduce((s, f) => s + contar(f, k), 0);
+    const sobe = N ? { nv: N.nv, lider: N.lider, ouro: N.ouro, itens: Object.entries({ ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }).map(([k, n]) => ({ k, nome: ITENS[k]?.nome || k, n, tem: tem(k) })) } : null;
+    const linha = (m) => {
+      const a = corpo(m.id), prog = a?.prog || this.npcSalvos?.get(m.id)?.prog, nv = (prog?.nivel | 0) || m.nv || 0, T = m.tier ? tierDe(m.tier) : null;
+      let mo = {}; try { mo = m.fixo ? {} : this.moralInfo({ ...m, ...(Number.isFinite(m.mo) ? {} : E.mo?.[m.id] || {}) }, null, eM, a, L); } catch { mo = {}; }
+      return { id: m.id, nome: m.nome, tier: T?.nome || 'Membro', nv, sem: T ? semanaDe(T, nv) : 0, on: a ? 1 : 0, g: m.g, ...mo, fn: m.fn || { k: 'livre' },
+        ...(a ? { ...st(a, a.prog), ...(L ? this.fzRecruta(a, L) : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a) } : {}) };
+    };
+    let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
+    return { n: C.n, cofre: E.cofre | 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
+      eu: { nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}) }, m: todos.map(linha), bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
+      funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
+      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
   },
   // os clãs bot que o app mostra no painel (o inimigo e o aliado)
   clasNpcInfo(j) {
