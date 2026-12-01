@@ -59,6 +59,7 @@ const Buffs = preload("res://buffs.gd") # buffs e debuffs perto da barra de vida
 const LeilaoUi = preload("res://leilao_ui.gd") # Casa do Comércio: o leilão do Otávio no Rio Claro (história v2, Entrega 3)
 const Reforco = preload("res://reforco.gd")
 const Festa = preload("res://festa.gd")
+const DropsPainel = preload("res://drops_painel.gd")
 const Reinicio = preload("res://reinicio.gd")
 const Amigos = preload("res://amigos.gd")
 const Chat = preload("res://chat.gd")
@@ -175,6 +176,7 @@ var buffs # buffs.gd: ícones de buff/debuff do herói, do alvo e do time, e a d
 var leilao # leilao_ui.gd: a janela da Casa do Comércio (só online)
 var reforco # reforco.gd: janelinha do reforço de equipamento (igual ao Quimera)
 var reinicio # reinicio.gd: faixa "o servidor vai reiniciar" e a contagem de 10 s no alto da tela (André 2026-11-12)
+var drops_painel # drops_painel.gd: despojos do boss em coluna na lateral (ícone, nome, quantidade)
 var festa # festa.gd: comemoração de nível, missão, liberado, reforço e evoluir (faixa, faíscas, coluna de luz, som)
 var chat # chat.gd: chat geral e de amigos (só online; o geral pode ser silenciado)
 var amigos # amigos.gd: lista de amigos (até 20) e time com barras de vida e mana (só online)
@@ -482,6 +484,8 @@ func _ready() -> void:
 	add_child(festa)
 	reinicio = Reinicio.new(self)
 	add_child(reinicio)
+	drops_painel = DropsPainel.new(self)
+	add_child(drops_painel)
 	hud.festa = festa
 	hud.tocou.connect(troca.tocou_tela) # tocar noutro jogador perto: pedir troca
 	hud.troca = troca
@@ -2316,6 +2320,12 @@ func usar_pocao(it: Dictionary) -> bool:
 
 # ouro e itens que caíram do monstro: sobem do corpo dele (cor da raridade)
 func mostrar_drop(pos: Vector3, ouro: int, itens: Array) -> void:
+	# vários itens (boss, chefe): janelinha em coluna na tela + resumo no chat; no chão sobe só o que cabe sem encavalar
+	if itens.size() >= 3 and drops_painel:
+		drops_painel.mostrar(ouro, itens)
+		if chat:
+			chat.do_servidor({"t": "chat", "canal": "geral", "nome": "Sistema", "texto": drops_painel.resumo(ouro, itens), "hora": Time.get_unix_time_from_system() * 1000.0})
+		return
 	# uma linha embaixo da outra, saindo com 0,15 s de diferença (direção de arte: sem aviso repetido no topo)
 	var linhas := []
 	if ouro > 0:
