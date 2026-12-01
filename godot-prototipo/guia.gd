@@ -274,7 +274,7 @@ func _passos_criar(k: String) -> Array:
 			var passos := ["ir", "hud:forno", "forno:comb:" + str(forn[ent].get("fogo", "")), "b^Tudo (", "forno:mat:" + str(ent), "b^Tudo ("]
 			if forn[ent].has("ent2"): # André 2026-11-26: o aço leva 2 carvões no 2º espaço de material
 				passos.append_array(["forno:ent2:" + str(forn[ent].ent2.k), "b^Tudo ("])
-			passos.append("forno:sai:" + k)
+			passos.append_array(["forno:sai:" + k, "b^Tudo ("]) # o pronto também abre a janelinha da quantidade (André 2026-12-01)
 			return passos
 	var chave := k.trim_prefix("obra_") if k.begins_with("obra_") else k
 	if not D.get("receitas", {}).has(chave): # receita pelo que ela faz (colar, short, peixe assado...)

@@ -4210,11 +4210,12 @@ export class Simulacao {
         p.mochila = prova; F[lugar] = null;
       } else { // a fornalha guarda até 500 (André 2026-11-30): sai em pilhas do tamanho do item; o que não cabe fica na fornalha
         const P = ITENS[o.k].pilha || 50; let foi = 0;
-        while (foi < o.n) { const n = Math.min(P, o.n - foi); if (!guardar(prova, { ...o, n })) break; foi += n; }
-        if (foi < o.n) foi += guardarQueCabe(prova, { ...o, n: Math.min(P, o.n - foi) });
+        const alvo = Number.isInteger(m.n) && m.n > 0 ? Math.min(m.n, o.n) : o.n; // m.n (André 2026-12-01): quantos saem (o seletor de quantidade); sem n sai tudo
+        while (foi < alvo) { const n = Math.min(P, alvo - foi); if (!guardar(prova, { ...o, n })) break; foi += n; }
+        if (foi < alvo) foi += guardarQueCabe(prova, { ...o, n: Math.min(P, alvo - foi) });
         if (foi <= 0) return aviso('Mochila cheia');
         p.mochila = prova; F[lugar] = foi < o.n ? { k: o.k, n: o.n - foi } : null;
-        if (foi < o.n) aviso(fogao ? `Mochila cheia: ficaram ${o.n - foi} na panela` : `Mochila cheia: ficaram ${o.n - foi} na fornalha`);
+        if (foi < alvo) aviso(fogao ? `Mochila cheia: ficaram ${o.n - foi} na panela` : `Mochila cheia: ficaram ${o.n - foi} na fornalha`);
       }
       const saiu = F[lugar] ? o.n - F[lugar].n : o.n;
       if (lugar === 'ent' && !F.ent) F.prog = 0;
