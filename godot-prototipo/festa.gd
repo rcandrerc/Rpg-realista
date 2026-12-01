@@ -434,6 +434,20 @@ static func _volta(x: float) -> float: # ease-out com passadinha
 # Janela do "sistema" (estilo anime, André 2026-11-11): painel azul-escuro translúcido com borda azul brilhante,
 # cantoneiras, linhas de varredura fracas. Abre rápido: um risco de luz cresce na horizontal (0,12 s) e o painel abre
 # na vertical (0,14 s); o texto pisca duas vezes ao entrar, como tela ligando. Fecha encolhendo de volta para o risco.
+# quebra o texto por palavras em até `max_l` linhas que cabem em `larg` px (a última leva o resto)
+func _quebrar(txt: String, tam: int, larg: float, max_l: int) -> Array:
+	var linhas: Array = []
+	var atual := ""
+	for pal in txt.split(" "):
+		var teste: String = pal if atual == "" else atual + " " + pal
+		if atual != "" and fonte.get_string_size(teste, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg and linhas.size() < max_l - 1:
+			linhas.append(atual)
+			atual = pal
+		else:
+			atual = teste
+	linhas.append(atual)
+	return linhas
+
 func _desenhar_faixa(tam: Vector2) -> void:
 	var f := _atual
 	var dur: float = f.dur
@@ -442,7 +456,12 @@ func _desenhar_faixa(tam: Vector2) -> void:
 	var W: float = min(tam.x * 0.9, 600.0 if grande else 470.0)
 	var lista: Array = f.get("lista", []) # linhas a mais embaixo (Escolta do Clã: cada recruta que subiu de nível)
 	var extra: float = 24.0 * lista.size() + (8.0 if not lista.is_empty() else 0.0)
-	var H: float = ((138.0 if f.sub != "" else 116.0) if grande else 84.0) + extra
+	# título comprido da janelinha (nomes de quem matou o boss, time grande): quebra em linhas em vez de sair da tela
+	var tit_linhas: Array = [str(f.titulo)]
+	if not grande and fonte.get_string_size(str(f.titulo), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > W - 40.0:
+		tit_linhas = _quebrar(str(f.titulo), 18, W - 40.0, 3)
+	var extra_tit: float = 22.0 * (tit_linhas.size() - 1)
+	var H: float = ((138.0 if f.sub != "" else 116.0) if grande else 84.0) + extra + extra_tit
 	var cx: float = tam.x * 0.5
 	var cy: float = tam.y * (0.36 if grande else 0.25)
 	# abrir / fechar
@@ -498,11 +517,17 @@ func _desenhar_faixa(tam: Vector2) -> void:
 	# título grande, branco com brilho azul (ou na cor de raridade / ouro da missão)
 	var titulo: String = f.titulo
 	var t_tit: int = 46 if grande else 26
-	while t_tit > 18 and fonte.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, t_tit).x > w - 40.0:
+	if tit_linhas.size() > 1:
+		t_tit = 18
+	while t_tit > 18 and fonte.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, t_tit).x > W - 40.0:
 		t_tit -= 2
-	var y_tit: float = (cy - extra * 0.5 + t_tit * 0.42 + 4.0 - (10.0 if f.sub != "" else 0.0)) if grande else cy + t_tit * 0.42 + 8.0
+	var y_tit: float = (cy - extra * 0.5 + t_tit * 0.42 + 4.0 - (10.0 if f.sub != "" else 0.0)) if grande else cy - extra_tit * 0.5 + t_tit * 0.42 + 8.0
 	var esc: float = 1.0 + (1.0 - _volta(clamp(tt / 0.3, 0.0, 1.0))) * 0.12
-	_texto_centro(titulo, Vector2(cx, y_tit), t_tit, f.get("tit", Color(0.93, 0.98, 1.0)), at, esc, 0, cor)
+	if tit_linhas.size() > 1:
+		for i in tit_linhas.size():
+			_texto_centro(str(tit_linhas[i]), Vector2(cx, y_tit + 22.0 * i), t_tit, f.get("tit", Color(0.93, 0.98, 1.0)), at, esc, 0, cor)
+	else:
+		_texto_centro(titulo, Vector2(cx, y_tit), t_tit, f.get("tit", Color(0.93, 0.98, 1.0)), at, esc, 0, cor)
 	if grande and f.sub != "":
 		_texto_centro(f.sub, Vector2(cx, r.end.y - 14.0 - extra), 17, Color(0.72, 0.86, 0.95), at * clamp((tt - 0.25) / 0.2, 0.0, 1.0), 1.0, 0, cor)
 	for i in lista.size():
