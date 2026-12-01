@@ -4312,7 +4312,7 @@ export class Simulacao {
         por({ k: 'tomo', h, nv, n: 1 });
       }
     }
-    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou, boss: !!c.hc });
+    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou });
     this.avisarProg(j);
   }
 
