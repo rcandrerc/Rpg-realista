@@ -433,6 +433,8 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 		return NAN
 	if m.base_cla != null and m.base_cla.na_estrada(x, z, sorte): # a estrada da base do clã (terra batida)
 		return NAN
+	if m.base_cla != null and m.base_cla.sem_mato(x, z): # o chão do salão/castelo e da forja do clã (piso de tábuas: sem grama por cima)
+		return NAN
 	var base: float = T.chao_relevo(x, z)
 	var h: float = T.altura(x, z)
 	if h > base + 0.05: # casa, pedra, móvel, cais...
