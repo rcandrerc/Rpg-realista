@@ -539,6 +539,17 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, port
 		var z: float = sz * (D / 2.0 - E / 2.0)
 		for k in 4:
 			_caixa(r, Vector3(W - 0.8 - 2.0 * k, 0.6, E), Vector3(0, H + 0.3 + 0.6 * k, z), pedra)
+		# o triângulo de pedra até a cumeeira (André 2026-12-01: "o telhado tá faltando um pouco de pedra ali, no final"): os 4
+		# degraus só subiam 2,4 m e no castelo (16 m de largo) a ponta da empena ficava aberta embaixo do telhado
+		var sobe := (W / 2.0 + 0.5) * tan(0.45) + 0.1 # a altura da cumeeira acima das paredes (a mesma do telhado logo abaixo)
+		var tri := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(W - 0.1, sobe, E)
+		tri.mesh = pm
+		tri.material_override = pedra
+		tri.position = Vector3(0, H + sobe / 2.0, z)
+		tri.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		r.add_child(tri)
 	# telhado de duas águas: um nó só, que some quando o herói entra
 	var tel := Node3D.new()
 	tel.name = "telhado_galpao"
@@ -3694,6 +3705,28 @@ func _atualizar_mira() -> void:
 		alvo = {"ok": mot_c == "", "motivo": mot_c, "tipo": "construir", "dados": {"k": "cerca_cla", "x": cx, "z": cz, "r": 0}}
 		_mostrar_fantasma("")
 		_destaque_em(Vector3(cx, _chao(cx, cz), cz), Vector3(2.1, 1.6, 0.5), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
+	elif sel == "arco_cla" and aba == "cla": # o Arco do Muro no pedaço de muro mais perto da mira (a até 3 m; o servidor: shared/base.js porArco)
+		var Ba: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var muros := []
+		for q in Ba.get("pecas", []):
+			if str(q.m) == "muro" and q.has("ch"):
+				muros.append(q)
+		var mu := _mais_perto(muros, p, 3.0)
+		var mot_a := ""
+		if Ba.is_empty():
+			mot_a = "O Arco do Muro vai no muro da base do seu clã"
+		elif int(Ba.get("muro", 0)) != 1:
+			mot_a = "O arco vai no muro de pedra: melhore a cerca para muro primeiro"
+		elif mu.is_empty():
+			mot_a = "Mire num pedaço do muro (a até 3 m) para pôr o arco"
+		elif m.P.contar("obra_arco_cla") < 1:
+			var mc_a := motivo_criar("arco_cla")
+			mot_a = ("Para criar: " + Idioma.frase(mc_a).substr(0, 1).to_lower() + Idioma.frase(mc_a).substr(1)) if mc_a != "" else "Toque em Criar primeiro (%s)" % custo_txt(D.construcoes["arco_cla"].custo)
+		var ax: float = float(mu.get("x", p.x))
+		var az: float = float(mu.get("z", p.z))
+		alvo = {"ok": mot_a == "", "motivo": mot_a, "tipo": "construir", "dados": {"k": "arco_cla", "x": ax, "z": az, "r": 0}}
+		_mostrar_fantasma("")
+		_destaque_em(Vector3(ax, _chao(ax, az), az), Vector3(2.1, 3.4, 0.9), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
 	elif sel == "salao_cla" and aba == "cla": # o salão (castelo no Nv 5 do clã) como a bancada: pega, põe onde quiser na área do clã (servidor: shared/base.js porSalao)
 		var Bs: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var So: Dictionary = Bs.get("salao", {}) if Bs.get("salao") is Dictionary else {}
@@ -3713,7 +3746,7 @@ func _atualizar_mira() -> void:
 				_mostrar_fantasma("")
 			if int(So.get("fora", 0)) != 1:
 				mot_s = "O salão já está na base: desmonte-o (modo Desmontar) para mudar de lugar"
-			elif absf(sx2 - float(Bs.x)) > hs - 1.0 - ws / 2.0 - 0.5 or sz2 - float(Bs.z) < -hs + 1.0 + ds / 2.0 + 0.5 or sz2 - float(Bs.z) > hs - 1.0 - 2.2 - ds / 2.0 - 0.5: # a mesma conta do servidor (motivoSalao)
+			elif absf(sx2 - float(Bs.x)) > hs - 1.0 - ws / 2.0 + 0.01 or sz2 - float(Bs.z) < -hs + 1.0 + ds / 2.0 - 0.01 or sz2 - float(Bs.z) > hs - 1.0 - 2.2 - ds / 2.0 + 0.01: # a mesma conta do servidor (motivoSalao, sem a folga na borda)
 				mot_s = "O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio"
 			elif m.P.contar("obra_salao_cla") < 1:
 				mot_s = "Sem salão na mochila: desmonte o da base (modo Desmontar)"
@@ -3815,7 +3848,11 @@ func _atualizar_mira() -> void:
 			var tb := _torre_da_base(p)
 			var sb := _salao_da_base(p)
 			var cb := _mais_perto_cerca(p)
-			if not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
+			var ab := _arco_da_base(p)
+			if not ab.is_empty(): # o Arco do Muro volta para a mochila e o muro fecha de novo (shared/base.js desmontarArco)
+				alvo = {"ok": true, "motivo": "Vai desmontar: Arco do Muro (o muro fecha; volta para a mochila)", "tipo": "desmontar", "dados": {"arco": 1, "x": float(ab.x), "z": float(ab.z)}}
+				_destaque_em(Vector3(float(ab.x), _chao(float(ab.x), float(ab.z)), float(ab.z)), Vector3(2.1, 3.4, 0.9), Color(1, 0.35, 0.29, 0.35))
+			elif not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Salão do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"salao": 1}}
 				_destaque_em(Vector3(float(sb.x), _chao(float(sb.x), float(sb.z)), float(sb.z)), Vector3(float(sb.w), 4.0, float(sb.d)), Color(1, 0.35, 0.29, 0.35))
 			elif not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
@@ -3884,6 +3921,15 @@ func _mais_perto_cerca(p: Vector3) -> Dictionary:
 	var lista := []
 	for q in B.get("pecas", []):
 		if (str(q.m) == "cerca" or str(q.m) == "muro") and q.has("ch"):
+			lista.append(q)
+	return _mais_perto(lista, p, 2.0)
+
+# o Arco do Muro da minha base mais perto da mira (até 2 m); {} = nenhum
+func _arco_da_base(p: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var lista := []
+	for q in B.get("pecas", []):
+		if str(q.m) == "arco_muro":
 			lista.append(q)
 	return _mais_perto(lista, p, 2.0)
 
