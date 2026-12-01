@@ -926,6 +926,12 @@ Object.assign(CONSTRUCOES, {
   // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
   torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
     desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
+  // a cerca e o muro da paliçada do clã (André 2026-12-01): o pedaço de cerca é objeto como a bancada, na aba Clã (shared/base.js desmontarCerca / porCerca); o muro é a melhoria da cerca perto dela (cerca_base.gd)
+  cerca_cla: { nome: 'Pedaço de cerca do Clã', tipo: 'movel', aba: 'cla', w: 2, d: 0.5, circulos: [], custo: { lenha: 6 }, bancada: true,
+    desc: 'Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.' },
+  // o salão da base do clã (o castelo no Nv 6; André 2026-12-01): objeto como a bancada. Desmonte (modo Desmontar) e ponha onde quiser na área do clã
+  salao_cla: { nome: 'Salão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 10, circulos: [], custo: { pedra: 200, lenha: 100 }, bancada: true,
+    desc: 'O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
   // a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada, contando como UM objeto. Só dentro da área do clã
   forja_cla: { nome: 'Forja do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 7, circulos: [], custo: { pedra: 80, lenha: 40, barra_ferro: 10 }, bancada: true,
     desc: 'Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },

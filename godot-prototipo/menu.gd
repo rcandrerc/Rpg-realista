@@ -2168,29 +2168,8 @@ func _base_cla(C: Dictionary) -> void:
 					m.minimapa.abrir_base(true), 14)
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
-		# vãos na cerca, muro, torre e salão (André 2026-11-30): fique perto da peça e toque (shared/base.js)
-		# 2026-12-01 (André: "não consigo remover a torre"): a torre existe desde o Nv 2 e os botões só saíam no Nv 3
-		var nv_b: int = int(B.get("nv", 1))
-		if nv_b >= 2:
-			vs.add_child(rotulo("Torre: menu Construir > aba Clã > Desmontar. Ela vai para a mochila e você põe de volta como uma bancada.", 12, APAGADO))
-		if nv_b >= 3:
-			vs.add_child(rotulo("Cerca: chegue perto de um pedaço e toque. Até 8 vãos além do portão.", 12, APAGADO))
-			var linha_cerca := HBoxContainer.new()
-			linha_cerca.add_theme_constant_override("separation", 8)
-			var ba := botao("Abrir vão", func(): m.rede("cla", {"acao": "cercaabre"}), 14)
-			var bfc := botao("Fechar vão", func(): m.rede("cla", {"acao": "cercafecha"}), 14)
-			for b in [ba, bfc]:
-				b.custom_minimum_size = Vector2(0, 40)
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				linha_cerca.add_child(b)
-			vs.add_child(linha_cerca)
-			if not int(B.get("muro", 0)) == 1:
-				var bmu := botao("Trocar a cerca por muro de pedra (4000 de ouro do cofre + 80 de pedra)", func(): m.rede("cla", {"acao": "muro"}), 13)
-				bmu.custom_minimum_size = Vector2(0, 40)
-				vs.add_child(bmu)
-			var bsal := botao("Mudar o salão de lugar", func(): m.rede("cla", {"acao": "salaomove"}), 14)
-			bsal.custom_minimum_size = Vector2(0, 40)
-			vs.add_child(bsal)
+		# a base é editada pelo menu Construir, aba Clã (André 2026-12-01: "tudo como a bancada, sem botão"): torre, forja, salão, cerca e muro
+		vs.add_child(rotulo("Torre, forja, salão, cerca e muro: menu Construir > aba Clã. Desmonte (vai para a mochila) e ponha de volta onde quiser, como uma bancada.", 12, APAGADO))
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
 		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))
@@ -2795,6 +2774,10 @@ func _sem_o_que_anda(d) -> Dictionary:
 # "lenta" (_chave_cla_lenta) e a aba só é refeita por isso a cada CLA_LENTO_MS. Antes, com recrutas coletando, a chave
 # mudava quase toda volta de 3 s e a aba era montada inteira (Poco 28 e 29/11: m:menu_srv:cla 79 ms, 91 vezes de manhã).
 const CLA_LENTO := ["mo", "cheia", "lv"]
+# partes do painel que andam sozinhas (itens que tenho para subir o clã, registro, despensa, guerra, outros clãs, base, jantar):
+# também só refazem a aba a cada CLA_LENTO_MS. O registro do Poco de 01/12 ainda mostrou m:menu_srv:cla de 85 a 120 ms
+# a cada 30 s (v3886 em diante): a chave rápida mudava por causa delas.
+const CLA_LENTO_TOPO := ["sobe", "rec", "log", "dsp", "gu", "clas", "base", "jantar"]
 const CLA_LENTO_MS := 30000 # 2026-11-30: com 10 s ainda dava um tranco de 75 a 124 ms a cada 10 s no Poco (m:menu_srv:cla)
 var _cla_chave_lenta := ""
 var _cla_t_build := 0
@@ -2809,6 +2792,8 @@ func _chave_cla_lenta() -> String:
 			for k in CLA_LENTO:
 				l.append(r.get(k))
 	l.append(C.get("bauCla"))
+	for k in CLA_LENTO_TOPO:
+		l.append(C.get(k))
 	return JSON.stringify(l)
 
 func _chave_cla() -> String:
@@ -2818,6 +2803,8 @@ func _chave_cla() -> String:
 	var c: Dictionary = C.duplicate()
 	c.erase("prox") # o tempo da cobrança anda: vai pelo texto (abaixo)
 	c.erase("bauCla") # lento (acima)
+	for k in CLA_LENTO_TOPO:
+		c.erase(k)
 	if c.get("eu") is Dictionary:
 		c.eu = _sem_o_que_anda(c.eu)
 	var ms := []

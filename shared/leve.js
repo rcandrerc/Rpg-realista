@@ -9,7 +9,8 @@ import { planejarRota, terraId } from './rota.js';
 import { TUNEL, CAVERNA, noTunel } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
-import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo } from './progresso.js';
+import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
+import { PROF_MAX } from './dados.js';
 import { precoPack, mercadoK, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
 import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
@@ -142,6 +143,24 @@ function reforcoLeve(p, it) {
   const erro = lib ? `Reforçar: ${lib.toLowerCase()}` : e >= max ? 'Reforço no máximo!' : tem < pr.n ? `Você não pode reforçar mais: não tem atributo suficiente (precisa ${pr.n} de ${nomeAtributoReforco(pr.k)}, você tem ${tem})`
     : (p.ouro || 0) < custo ? `Ouro insuficiente (${p.ouro || 0}/${custo})` : mat && temMat < mat.n ? `${ITENS[mat.k].nome} insuficiente (${temMat}/${mat.n})` : '';
   return [e, max, chanceReforco(e), custo, mat ? `${mat.n} de ${ITENS[mat.k].nome}` : '', erro, contar(p.mochila || [], 'protecao_reforco')];
+}
+// catalisador do leve (menu.gd perguntar_evoluir / perguntar_destruir, André 2026-11-07): o que a janela da peça mostra.
+// Evoluir: [raridade nova, nome dela, [[nome, tem, precisa]...], falha %, sorte %, o que impede agora ('' = pode)].
+// Destruir: [o que pode dar (texto), quantas da mesma raridade sem cadeado na mochila]. O servidor confere tudo de novo
+const RAR_FP = ['comuns', 'raras', 'épicas', 'lendárias', 'míticas'];
+function evoluirLeve(sim, j, it) {
+  const R = sim.receitaEvoluir(it); if (!R) return null;
+  const B = sim.bauNaMesa(j), C = CATALISADOR, t = (profNivel(j.prog.prof?.[R.prof]) - 1) / (PROF_MAX - 1);
+  const mats = Object.entries(R.usa).map(([k, n]) => [ITENS[k].nome, sim.matContar(j, k, B), n]);
+  const falha = (C.falha[R.r] || 0) * (1 - 0.5 * t), sorte = R.r < RARIDADES.length - 1 ? C.sorte[0] + (C.sorte[1] - C.sorte[0]) * t : 0;
+  return [R.r, RARIDADES[R.r].nome, mats, Math.round(falha * 1000) / 10, Math.round(sorte * 1000) / 10, sim.motivoEvoluir(j, R) || ''];
+}
+function destruirLeve(p, it) {
+  const C = CATALISADOR, lista = C[ITENS[it.k].lugar === 'espada' || ITENS[it.k].lugar === 'cajado' ? 'arma' : 'armadura'];
+  let t = it.r < 1 ? `1 ${ITENS[C.comum].nome} (às vezes nada, 2 ou 3)` : `1 ${ITENS[lista[Math.max(1, it.r - 1) - 1]].nome} (às vezes nada, 2 ou 3)`;
+  if (it.r > 1 && C.extra[it.r] > 0) t += ` · ${Math.round(C.extra[it.r] * 100)}% de chance de mais 1 ${ITENS[lista[it.r - 1]].nome}`;
+  const n = it.cad ? 0 : (p.mochila || []).filter((o) => o && ITENS[o.k]?.lugar && o.r === it.r && !o.cad).length;
+  return [t, n, RAR_FP[it.r] || '', it.r];
 }
 // veículos do leve (andar.gd): volante que não troca de lado com o alvo lá atrás, as pás do barquinho e o casco do navio
 const VOLANTE_TRAS = 2.5, REMO_AGUA = 0.45;
@@ -617,7 +636,7 @@ export const Leve = {
       // (menu.gd): "Colocar no chão" ou, no mundo, "Guardar carrinho"; navio só "Guardar navio" quando está na água. [10] = rótulo
       const vb = o.k === 'carrinho' ? (this.carrinhoFora(j) ? 'Guardar carrinho' : 'Colocar no chão') : o.k === 'navio' && this.navioFora(j) ? 'Guardar navio' : '';
       const I = ITENS[o.k], tipo = I.lugar ? 'e' : (I.usar && (!I.usar.veiculo || o.k === 'barquinho' || (o.k === 'navio' && !this.navioFora(j)))) || o.k === 'tomo' || vb ? 'u' : ''; // barquinho e navio: Usar põe na água (menu.gd)
-      r.push([i, o.k, o.n || 1, nomeItem(o), corDe(o), precoVenda(o, merc), o.cad ? 1 : 0, tipo, I.lugar || '', textoPeca(o), vb || '', ...(tipo === 'e' ? [compararPeca(o, p.equip?.[I.lugar]), reforcoLeve(p, o)] : [])]); // [11] peça: comparada com a vestida (como a janela do medalhão); [12] o reforço
+      r.push([i, o.k, o.n || 1, nomeItem(o), corDe(o), precoVenda(o, merc), o.cad ? 1 : 0, tipo, I.lugar || '', textoPeca(o), vb || '', ...(tipo === 'e' ? [compararPeca(o, p.equip?.[I.lugar]), reforcoLeve(p, o), evoluirLeve(this, j, o), destruirLeve(p, o)] : [])]); // [11] peça: comparada com a vestida (como a janela do medalhão); [12] o reforço; [13] evoluir; [14] destruir
     });
     const eq = LUGARES.filter((l) => p.equip?.[l] && ITENS[p.equip[l].k]).map((l) => { const o = p.equip[l]; return [l, o.k, nomeItem(o), corDe(o), textoPeca(o), durab(o), MORTE.durMax, o.e | 0, reforcoMax(o), custoConserto(o), reforcoLeve(p, o)]; }); // [5..9] durabilidade, máx, reforço, reforço máx, conserto; [10] o reforço
     // conserto (Tomás e os ferreiros, a janela do conserto do jogo): as peças gastas, no corpo (l) ou na mochila (i), com o
