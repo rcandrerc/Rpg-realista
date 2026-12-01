@@ -176,8 +176,11 @@ ok(true, 'simulação roda com os recrutas');
   ok(rc?.amiga && rc.AMIGA.raca === 'geada' && rc.AMIGA.guerra && s2.outraRaca(p2, rc.amiga), 'o recruta é da Geada, com jeito de guerra');
   ok(salvo?.geada?.m?.length === 1, 'o estado do clã bot vai para o banco');
   ok(E.prox > Date.now() + (CLAS_NPC_REGRAS.entre - 0.1) * 3600e3, 'a próxima contratação é daqui a horas');
-  gael.prog.ouro = 0; E.sem = Date.now() - 1; s2.passoClasNpc();
-  ok(E.m.length === 0 && !s2.amigosIa.some((x) => x.AMIGA.id === rc.AMIGA.id), 'sem ouro para a semana: o recruta vai embora');
+  gael.prog.ouro = 0; E.cofre = 0; E.sem = Date.now() - 1; s2.passoClasNpc();
+  // André 2026-12-01: sem salário fica devendo (como no clã do jogador) e só vai embora depois de CLA.calote
+  ok(E.m.length === 1 && E.m[0].dev, 'sem ouro para a semana: o recruta fica devendo');
+  E.m[0].dev = Date.now() - CLA.calote - 1; s2.passoClasNpc();
+  ok(E.m.length === 0 && !s2.amigosIa.some((x) => x.AMIGA.id === rc.AMIGA.id), '7 dias sem salário: o recruta vai embora');
   const inf = s2.clasNpcInfo(p2);
   ok(inf[0].n === CLAS_NPC[0].n && inf[0].inimigo === 1 && inf[0].membros.some((m) => m === 'Kira' || m.startsWith('Kira (Nv ')) && inf[0].nvLider > 0, 'o painel mostra os Lobos da Geada como inimigos');
   ok(!s2.botsDeGuerraLivres('chama').some((x) => x.AMIGA.recruta), 'recruta do jogador não sai em ronda');

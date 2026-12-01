@@ -1915,7 +1915,7 @@ export const Cla = {
       // save sem nível (antigo): conta os fixos e os recrutas, como antes
       const fora = Array.isArray(e?.fora) ? [...new Set(e.fora.filter((id) => C.membros.includes(id) && id !== C.lider))] : [];
       const fixos = fixosNpc(C, { fora }).length, nvC = Math.max(1, Math.min(CLA.max, (e?.nv | 0) || fixos + (v?.m.length || 0)));
-      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, vagasClaNpc(C, nvC, { fora })) || [], ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
+      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, vagasClaNpc(C, nvC, { fora })) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
         ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}) }; // moral (MORAL)
     }
@@ -1946,6 +1946,37 @@ export const Cla = {
     return ctx;
   },
   liderNpc(C) { return this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.amiga || null; },
+  // ---------- cofre do clã bot (André 2026-12-01: "ele tem que sempre deixar o dinheiro para pagar as contas e mais 20%
+  // dentro do baú do clã, sempre. Nunca pode baixar disso. Se baixar, eles não gastam nada até repor"; "separado, garantido
+  // lá no baú do clã"). Os líderes zeraram o ouro e os recrutas foram embora sem salário.
+  // contas da semana: o salário de cada recruta (com o extra de clã grande) e a taxa da base
+  contasSemanaNpc(C, E) {
+    const fator = 1 + Math.max(0, E.m.length - CLA.extra.de) * CLA.extra.por;
+    let v = 0; for (const m of E.m) v += Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
+    const B = this.baseDoClaNpc?.(C); if (B) v += this.taxaBaseNpc?.(B) | 0;
+    return v;
+  },
+  alvoCofreNpc(C, E) { return Math.ceil(this.contasSemanaNpc(C, E) * (1 + (CLAS_NPC_REGRAS.folga ?? 0.2))); },
+  // abaixo do alvo: o clã não gasta nada (contratar, subir, baú, despensa, reforço, leilão) até repor
+  cofreBaixoNpc(C, E) { return (E.cofre | 0) < this.alvoCofreNpc(C, E); },
+  // o líder põe no cofre o que falta para o alvo (o resto do ouro fica na bolsa dele, como sempre)
+  encherCofreNpc(C, E, L) {
+    const falta = this.alvoCofreNpc(C, E) - (E.cofre | 0), v = Math.min(Math.max(0, falta), L.prog.ouro | 0);
+    if (v <= 0) return false;
+    L.prog.ouro -= v; E.cofre = (E.cofre | 0) + v; L.progSujo = true;
+    return true;
+  },
+  // paga do cofre (e, se faltar, da bolsa do líder). true = pagou
+  pagarCofreNpc(E, L, v) {
+    if ((E.cofre | 0) + (L?.prog.ouro | 0) < v) return false;
+    const c = Math.min(E.cofre | 0, v); E.cofre = (E.cofre | 0) - c; if (v - c) L.prog.ouro -= v - c;
+    return true;
+  },
+  // o líder deste corpo é de clã bot com o cofre abaixo do alvo? (reforço, síntese e leilão dele param: amiga.js)
+  liderCofreBaixo(j) {
+    for (const C of CLAS_NPC) { if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; return !!E && this.cofreBaixoNpc(C, E); }
+    return false;
+  },
   // a cada minuto (passo): o líder contrata quando pode e paga a semana
   passoClasNpc() {
     if (!this.clasNpc) this.carregarClasNpc(null);
@@ -1977,41 +2008,49 @@ export const Cla = {
       }
       E.foraFeito = true;
       if (!E.visto || agora - E.visto > 600e3) { E.visto = agora; mudou = true; }
-      for (const x of ctxs) { const m = doM(x); if (m?.fn) this.aplicarFuncao(L, x, m, trocou.has(m.id)); }
+      for (const x of ctxs) { const m = doM(x); if (m?.fn && !m.dev) this.aplicarFuncao(L, x, m, trocou.has(m.id)); } // devendo não trabalha
       this.missaoClaNpc?.(C, L, ctxs); // Escolta do Clã: o clã bot faz a dele também (shared/missao-cla.js)
       this.jantarNpc?.(C, E, ctxs); // jantar do clã, uma vez por dia (shared/jantar.js)
       for (const x of this.amigosIa) { const m = x.AMIGA.clanpc === C.id && x.amiga && E.m.find((o) => o.id === x.AMIGA.id); if (m && m.nv !== (x.amiga.prog.nivel | 0)) { m.nv = x.amiga.prog.nivel | 0; mudou = true; } }
-      // a semana: sai do ouro do líder; sem ouro, o mais caro vai embora
+      // a semana: sai do cofre do clã (e da bolsa do líder se faltar). Sem ouro, o recruta fica devendo e não trabalha; 7 dias
+      // devendo, vai embora: a mesma regra do clã do jogador (cobrarCla). Antes ia embora na hora (André 2026-12-01).
       for (let k = 0; E.sem <= agora && k < 60; k++) {
         E.sem += CLA.semana; mudou = true;
         const fator = 1 + Math.max(0, E.m.length - CLA.extra.de) * CLA.extra.por;
         for (const m of [...E.m].sort((a, b) => semanaDe(tierDe(a.tier), a.nv) - semanaDe(tierDe(b.tier), b.nv))) {
           const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
-          if ((L.prog.ouro | 0) >= v) L.prog.ouro -= v; else { E.m.splice(E.m.indexOf(m), 1); this.tirarRecruta(m.id, null); }
+          if (this.pagarCofreNpc(E, L, v)) delete m.dev; else if (!m.dev) m.dev = E.sem - CLA.semana;
         }
       }
+      for (const m of [...E.m]) if (m.dev) { // devendo: paga assim que der; 7 dias sem pagamento, vai embora
+        const fator = 1 + Math.max(0, E.m.length - CLA.extra.de) * CLA.extra.por, v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
+        if (this.pagarCofreNpc(E, L, v)) { delete m.dev; mudou = true; }
+        else if (agora - m.dev >= CLA.calote) { E.m.splice(E.m.indexOf(m), 1); this.tirarRecruta(m.id, null); mudou = true; }
+      }
+      if (this.encherCofreNpc(C, E, L)) mudou = true;
+      const baixo = this.cofreBaixoNpc(C, E); // abaixo das contas + 20%: não gasta nada até repor
       // Despensa e lenha (DESPENSA, André 2026-11-24: "eles têm que botar"): o clã bot come e queima lenha como o do jogador
       if (DESPENSA.ligado) {
         const D = (E.dsp ||= {}), n = this.moradoresNpc(C, E), b = Array.isArray(E.bau) ? E.bau : (E.bau = Array(CLA.bauCla).fill(null));
-        if (this.comprarDespensaNpc(E, L, n)) mudou = true;
+        if (!baixo && this.comprarDespensaNpc(E, L, n)) mudou = true;
         if (this.passoDespensa(D, b, n, this.baseDoClaNpc?.(C)).mudou) mudou = true;
         this.passoMoralNpc(E, L, ctxs.filter((x) => x.AMIGA.id !== C.lider), doM, agora);
         this.mesaRecrutas(ctxs.filter((x) => x.AMIGA.id !== C.lider), this.estadoDespensa(D, b, n), agora, (x) => xpMoral(E.mo?.[x.AMIGA.id]?.mo ?? MORAL.inicio));
       }
       // liderança: contrata o melhor que o ouro paga (deixa a reserva)
       // liderança: clã cheio, sobe de nível quando dá (as mesmas regras do jogador; o ouro é o do líder, com a reserva)
-      if (E.m.length >= vagasClaNpc(C, E.nv, E) && CLA.niveis[(E.nv || 1) + 1]) {
+      if (!baixo && E.m.length >= vagasClaNpc(C, E.nv, E) && CLA.niveis[(E.nv || 1) + 1]) {
         this.fundirBauNpc(E, C);
         const r = this.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (L.prog.ouro | 0) - R.reserva, fontes: [E.bau || [], L.prog.mochila] }); // e a mochila do líder, como no clã do jogador (André 2026-11-23)
         if (!r.falta) { L.prog.ouro -= r.N.ouro; r.tirar(); E.nv = r.N.nv; mudou = true;
           for (const o of this.jogadores.values()) if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `${C.n} subiu para o Nv ${E.nv}` }); }
       }
       // Baú do Clã quase cheio: melhora com o mesmo custo do jogador (BAU_CLA, André 2026-11-27)
-      if (this.melhorarBauNpc({ bot: true, C, E, conta: this.amigosIa.find((o) => o.AMIGA.id === C.lider)?.AMIGA.conta }, E, L, R.reserva)) mudou = true;
+      if (!baixo && this.melhorarBauNpc({ bot: true, C, E, conta: this.amigosIa.find((o) => o.AMIGA.id === C.lider)?.AMIGA.conta }, E, L, R.reserva)) mudou = true;
       // a mesma regra do jogador (regraRecrutar, candidatosRecrutar): o que é só do bot é a decisão (quando: a cada R.entre h;
       // quanto guarda: R.reserva; qual tier: o melhor que o ouro paga; qual candidato: escolhaLider)
       const ocupadas = E.m.length + fixosNpc(C, E).length;
-      if (agora >= E.prox && !regraRecrutar(E.nv, ocupadas, CLA.tiers[0])) {
+      if (!baixo && agora >= E.prox && !regraRecrutar(E.nv, ocupadas, CLA.tiers[0])) {
         E.prox = agora + R.entre * 3600e3; mudou = true;
         const nv = L.prog.nivel | 0, livre = (L.prog.ouro | 0) - R.reserva;
         const T = [...CLA.tiers].reverse().find((T) => !regraRecrutar(E.nv, ocupadas, T) && precoTier(T, nivelTier(T, nv)) <= livre);

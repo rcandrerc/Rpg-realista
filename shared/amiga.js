@@ -1228,7 +1228,12 @@ export const Amiga = {
   // shared/progresso.js, evoluir em comecarCatalisador): paga com o próprio ouro e guarda uma reserva para poção e conserto.
   reservaAmiga(j) {
     const preco = precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15;
-    return NPC_VIDA.reforco.reserva + preco * this.AMIGA.time.pocoes + (j.leilaoBot?.poupado | 0); // a poupança da meta (leilão, André 2026-11-21) não vai para reforço
+    // a poupança da meta (leilão, André 2026-11-21) não vai para reforço, mas só até o preço da meta: o mesmo "presa" do
+    // leilão (comprarLeilaoAmiga). Antes travava a poupança inteira, que vai crescendo até quase todo o ouro: o recruta com
+    // 80 mil ficava com o equipamento +1 por falta de 30 de ouro "livre" (André 2026-12-01)
+    if (this.liderCofreBaixo?.(j)) return Infinity; // líder de clã bot com o cofre abaixo das contas + 20%: não gasta (André 2026-12-01)
+    const lb = j.leilaoBot, presa = lb ? Math.min(lb.poupado | 0, lb.meta ? lb.meta.preco | 0 : lb.poupado | 0) : 0;
+    return NPC_VIDA.reforco.reserva + preco * this.AMIGA.time.pocoes + presa;
   },
   // tenta reforçar as peças do corpo (a de reforço mais baixo antes), até NPC_VIDA.reforco.tentativas por volta na vila.
   // Devolve quantas tentativas fez.
@@ -3350,6 +3355,8 @@ export const Amiga = {
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
     const fica = semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
     if (this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
+    // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
+    if (this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
     const ped = {}; for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
     const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
