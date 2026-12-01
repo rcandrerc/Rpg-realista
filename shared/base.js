@@ -502,12 +502,14 @@ export const Base = {
     if (mudou) this.avisarBases();
   },
   // o que o painel do Clã mostra da base (null: ainda não fundou)
-  baseInfo(j) {
-    const B = this.baseDe(j); if (!B) return null;
+  baseInfo(j) { return this.baseInfoDe(this.baseDe(j), j.nome); },
+  // a base B no formato da aba Clã (o jogador; e o líder bot no "Ver clãs" do André, shared/cla.js claInfoBot)
+  baseInfoDe(B, nomeLider) {
+    if (!B) return null;
     const N = nivelBase(B.nv), D = this.basesDesenho?.[B.k], sem = this.semanasBase(B);
     return { x: B.x, z: B.z, nv: B.nv, tem: N.tem, taxa: N.taxa, atraso: sem, devendo: sem * N.taxa, trava: this.baseTravada(B) ? 1 : 0, muro: B.muro ? 1 : 0,
       prox: Math.max(0, B.taxa + CLA.semana - Date.now()), centro: N.centro, raio: N.raio, mudar: (B.mudou | 0) && !(B.livres > 0) ? B_().mudar.ouro : 0, livres: B.livres | 0, mudarEm: (B.mudou | 0) && !(B.livres > 0) && B.mudouEm ? Math.max(0, B.mudouEm + B_().mudar.dias * 86400000 - Date.now()) : 0,
-      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? j.nome : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null };
+      lotes: (D?.lotes || []).map((l) => ({ i: l.i, dono: l.i === 1 ? nomeLider : B.donos?.[l.i]?.nome || '' })), missao: this.missaoInfo?.(B) || null };
   },
   // ---------- o Baú do Clã do salão e a forja ----------
   pertoBauBase(j) {

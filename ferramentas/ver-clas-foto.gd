@@ -74,4 +74,27 @@ func _initialize() -> void:
 	m.menu.montar_cla()
 	await esperar(15)
 	await foto("ver-clas")
+	# "Ver menu" do Dario: a aba Clã dele, igual à do jogador (shared/cla.js claInfoBot), só olhando
+	for c in vb.get_children():
+		vb.remove_child(c)
+		c.queue_free()
+	var R = load("res://progresso.gd").new()
+	R.prog["nivel"] = 64
+	R.prog["ouro"] = 18250
+	R.cla = {"n": "Guarda da Chama", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
+		"eu": {"nome": "Dario", "nv": 64, "hp": 2100, "hpM": 2400, "mp": 300, "mpM": 420, "vg": 80, "vgM": 164, "morto": 0},
+		"sobe": {"nv": 6, "lider": 55, "ouro": 20000, "itens": [{"k": "barra_ferro", "nome": "Barra de ferro", "n": 80, "tem": 40}, {"k": "lenha", "nome": "Lenha", "n": 300, "tem": 120}]},
+		"m": [
+			{"id": "cecilia", "nome": "Cecília", "tier": "Membro", "nv": 58, "sem": 0, "on": 1, "fn": {"k": "grind"}, "hp": 1700, "hpM": 1900, "mp": 200, "mpM": 260, "vg": 60, "vgM": 158, "morto": 0, "fz": "Caçando"},
+			{"id": "lia", "nome": "Lia Brasa", "tier": "Membro", "nv": 55, "sem": 0, "on": 1, "fn": {"k": "recurso", "r": "ferro"}, "hp": 1500, "hpM": 1500, "mp": 180, "mpM": 240, "vg": 30, "vgM": 155, "morto": 0, "fz": "Minerando ferro"},
+			{"id": "rn1", "nome": "Tomás Brasa", "tier": "Veterano", "nv": 49, "sem": 700, "on": 1, "fn": {"k": "livre"}, "hp": 900, "hpM": 1300, "mp": 100, "mpM": 200, "vg": 10, "vgM": 149, "morto": 0, "fz": "Descansando"},
+			{"id": "rn2", "nome": "Íris Fogo", "tier": "Recruta", "nv": 47, "sem": 500, "on": 0, "fn": {"k": "grind"}}],
+		"bauCla": {"barra_ferro": 40, "lenha": 120, "pedra": 80}, "plantas": [], "arvores": [], "veic": {"carrinho": 0, "mercante": 0},
+		"funcoes": [{"id": "livre", "nome": "Livre"}, {"id": "grind", "nome": "Grind"}, {"id": "recurso", "nome": "Farmar recurso"}], "recursos": [{"k": "ferro", "nome": "Ferro"}],
+		"tiers": [], "rec": {}, "log": [], "dep": [100, 1000], "clas": [], "base": {"nv": 3, "x": 410, "z": -220, "tem": "Muro", "taxa": 500, "centro": 14, "raio": 34, "prox": 300000000, "atraso": 0, "lotes": []}, "jantar": null, "baseNiveis": []}
+	m.menu.P_rec = R
+	m.menu.ver_rec = {"id": "dario", "nome": "Dario", "de": "cla", "mundo": true, "cla": true}
+	m.menu.montar_cla()
+	await esperar(15)
+	await foto("dario-cla")
 	quit()

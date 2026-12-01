@@ -37,6 +37,10 @@ if (x) {
   const f = s.eventos.find((e) => e.t === 'claFicha' && e.para === 'A');
   ok(f && f.rid === id && f.mundo === true && Array.isArray(f.prog.mochila) && Number.isFinite(f.prog.ouro) && f.prog.equip && f.st?.vidaMax > 0, 'Ver menu: mochila, ouro, equipamento e status do bot');
   ok(JSON.stringify(x.amiga.prog) === antes, 'nada mudou no bot');
+  const C = CLAS_NPC.find((o) => o.lider === id);
+  ok(C && f.cl && f.cl.n === C.n && Array.isArray(f.cl.m) && f.cl.eu?.nome && f.cl.bauCla && typeof f.cl.nv === 'number', 'Ver menu do líder: a aba Clã dele no formato da do jogador');
+  const rid = f.cl?.m?.[0]?.id;
+  if (rid) { s.eventos = []; s.cla('A', { acao: 'fichaVer', id: rid }); const fr = s.eventos.find((e) => e.t === 'claFicha'); ok(!fr?.cl, 'membro do clã: sem aba Clã (só o líder tem)'); }
   s.eventos = []; s.cla('L', { acao: 'fichaVer', id });
   ok(!s.eventos.some((e) => e.t === 'claFicha'), 'Luiza: Ver menu num bot não abre');
 }

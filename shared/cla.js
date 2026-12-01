@@ -2264,8 +2264,33 @@ export const Cla = {
     let st = b?.st;
     if (!st) { try { st = calcularStatus(prog, passivasDe(prog)); } catch { st = {}; } }
     const def = x?.AMIGA || (r ? defRecrutaNpc(r, C) : [...AMIGOS_VIRTUAIS, ...RIVAIS].find((d) => d.id === id)) || {};
+    const cl = C.lider === id ? this.claInfoBot(C, b, prog, nm) : null; // líder: a aba Clã dele, igual à do jogador
     return this.evento({ t: 'claFicha', para: j.id, rid: id, nome: nm, g: r?.g, visual: b?.visual || def.visual || 'ruiva', aparencia: b?.aparencia || def.aparencia,
-      prog, st: Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora: Date.now(), mundo: !!b, bot: 1 });
+      prog, st: Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])), xpProx: xpProximo(prog.nivel | 0 || 1), agora: Date.now(), mundo: !!b, bot: 1, ...(cl ? { cl } : {}) });
+  },
+  // a aba Clã de um líder bot no mesmo formato do claInfo do jogador (André 2026-12-01: "no clã eu vejo um menu idêntico
+  // ao meu, com todos os recrutas, quanto tem no baú, qual o nível"): o menu.gd monta igual, só olhando
+  claInfoBot(C, L, lp, nomeL) {
+    const E = this.clasNpc?.[C.id]; if (!E) return null;
+    const agora = Date.now(), todos = [...this.membrosFixosNpc(C, E), ...(E.m || [])];
+    const corpo = (id) => this.amigosIa?.find((x) => x.AMIGA.id === id)?.amiga || null;
+    const st = (o, prog) => ({ hp: Math.round(o.vida) | 0, hpM: Math.round(o.vidaMax) | 0, mp: Math.round(o.mana) | 0, mpM: Math.round(o.manaMax) | 0, vg: Math.floor(vigorDe(prog.vigor)), vgM: prog.vigor?.m || VIGOR.max, morto: o.morto ? 1 : 0 });
+    const B = this.bauDoCla({ bot: true, C, E }), bau = {};
+    for (const it of B?.itens || []) if (it) bau[it.k] = (bau[it.k] | 0) + (it.n || 1);
+    let eM = null; try { eM = this.estadoDespensa(E.dsp, B?.itens || null, 1 + todos.length); } catch { /* sem despensa */ }
+    const N = CLA.niveis[(E.nv || 1) + 1], alma = almaDe(C.raca), tem = (k) => [B?.itens, lp?.mochila].filter(Boolean).reduce((s, f) => s + contar(f, k), 0);
+    const sobe = N ? { nv: N.nv, lider: N.lider, ouro: N.ouro, itens: Object.entries({ ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }).map(([k, n]) => ({ k, nome: ITENS[k]?.nome || k, n, tem: tem(k) })) } : null;
+    const linha = (m) => {
+      const a = corpo(m.id), prog = a?.prog || this.npcSalvos?.get(m.id)?.prog, nv = (prog?.nivel | 0) || m.nv || 0, T = m.tier ? tierDe(m.tier) : null;
+      let mo = {}; try { mo = m.fixo ? {} : this.moralInfo({ ...m, ...(Number.isFinite(m.mo) ? {} : E.mo?.[m.id] || {}) }, null, eM, a, L); } catch { mo = {}; }
+      return { id: m.id, nome: m.nome, tier: T?.nome || 'Membro', nv, sem: T ? semanaDe(T, nv) : 0, on: a ? 1 : 0, g: m.g, ...mo, fn: m.fn || { k: 'livre' },
+        ...(a ? { ...st(a, a.prog), ...(L ? this.fzRecruta(a, L) : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a) } : {}) };
+    };
+    let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
+    return { n: C.n, cofre: 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
+      eu: { nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}) }, m: todos.map(linha), bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
+      funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
+      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
   },
   // os clãs bot que o app mostra no painel (o inimigo e o aliado)
   clasNpcInfo(j) {
