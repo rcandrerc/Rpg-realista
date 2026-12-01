@@ -478,6 +478,8 @@ func aberto() -> bool:
 func trocar_aba(k: String) -> void:
 	aba = k
 	montar()
+	_teclado_visto = false # o teclado some/volta com a aba: recomeça a conta para não fechar o chat sem querer
+	_teclado_zero_t = 0.0
 	_editar()
 
 func silenciar_geral(v: bool) -> void:
@@ -792,7 +794,7 @@ func _process_parte(dt: float) -> void:
 		_teclado_zero_t = 0.0
 	elif _teclado_visto:
 		_teclado_zero_t += dt
-		if _teclado_zero_t > 0.25 and not _historico:
+		if _teclado_zero_t > 0.25 and not _historico and campo.editable: # aba só de leitura (Sistema, Geral mudo, Time sem time) não tem teclado: não fecha o chat
 			fechar()
 			return
 	if absf(t - _teclado) > 0.5:
@@ -802,8 +804,6 @@ func _process_parte(dt: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_SIZE_CHANGED and painel != null:
 		_posicionar()
-	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_salvar_sistema()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_salvar_sistema()
 
