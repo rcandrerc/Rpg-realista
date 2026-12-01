@@ -37,20 +37,22 @@ class Rede {
     for (const V of VILAS_MUNDO || []) if (V.cidade) for (const r of V.ruas || []) { linhas.push(r); if (r.length) linhas.push([[(V.praca || V).x, (V.praca || V).z], r[0]]); }
     const porLinha = [];
     for (const pts of linhas) {
-      const ids = [];
+      const P = [];
       for (let k = 0; k < pts.length; k++) {
         const ax = +pts[k][0], az = +pts[k][1];
         if (k > 0) {
           const bx = +pts[k - 1][0], bz = +pts[k - 1][1], n = Math.max(1, Math.ceil(Math.hypot(ax - bx, az - bz) / PASSO));
-          for (let s = 1; s < n; s++) ids.push(this.novo(bx + (ax - bx) * s / n, bz + (az - bz) * s / n));
+          for (let s = 1; s < n; s++) P.push([bx + (ax - bx) * s / n, bz + (az - bz) * s / n]);
         }
-        ids.push(this.novo(ax, az));
+        P.push([ax, az]);
       }
-      // trecho dentro de lago fundo fica fora da rede (2026-12-01: a Estrada do Porto, e_sul, atravessa o Lago Grande,
-      // 5,5 m de fundo; a caravana do clã bot parava o carrinho na margem). A rota vai pela estrada de terra que beira o
-      // lago (dados.js TRILHA_LAGO_OESTE). Mesma regra no app (godot-prototipo/rota.gd)
-      for (let k = 1; k < ids.length; k++) if (!lagoFundo(this.xs[ids[k - 1]], this.zs[ids[k - 1]]) && !lagoFundo(this.xs[ids[k]], this.zs[ids[k]])) this.ligar(ids[k - 1], ids[k]);
-      if (ids.length) porLinha.push(ids);
+      // trecho dentro de lago fundo fica fora da rede: a linha se parte em pedaços na margem (2026-12-01: a Estrada do
+      // Porto, e_sul, atravessa o Lago Grande, 5,5 m de fundo; a caravana do clã bot parava o carrinho na margem). A rota
+      // vai pela estrada de terra que beira o lago (dados.js TRILHA_LAGO_OESTE). Mesma regra no app (godot-prototipo/rota.gd)
+      let ids = [];
+      const fecha = () => { for (let k = 1; k < ids.length; k++) this.ligar(ids[k - 1], ids[k]); if (ids.length) porLinha.push(ids); ids = []; };
+      for (const [x, z] of P) { if (lagoFundo(x, z)) fecha(); else ids.push(this.novo(x, z)); }
+      fecha();
     }
     this.juntar(porLinha);
   }
