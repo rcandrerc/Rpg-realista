@@ -255,6 +255,8 @@ func comando(de: String, t: String) -> void:
 	_destaque_t = 2.6
 
 func aviso(t: String) -> void:
+	if m != null and m.get("chat") != null and t != "":
+		m.chat.registrar_sistema(Idioma.frase(t)) # aba Sistema do chat guarda o histórico (André 2026-12-01)
 	if festa and festa.do_aviso(t): # nível, missão, liberado, skill: vira faixa de comemoração (festa.gd)
 		return
 	if t.begins_with("Nível "):
