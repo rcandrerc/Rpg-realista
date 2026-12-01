@@ -1674,11 +1674,11 @@ function desenharJogar() {
     st.onclick = (e) => { if (!e.target.closest('button')) irAba('personagem'); };
   }
   limpar(st);
-  const vm = el('div', 'vm'); vm.append(barra('Vida', hp, hpM, 'var(--hp)'), barra('Mana', mn, mnM, '#3d7fd0')); if (vgM) vm.append(barra('Vigor', vg, vgM, '#6fbf5a')); if (leve.f.sa) vm.append(barra(leve.f.sa[2] ? 'Sem fôlego' : 'Estamina', leve.f.sa[0], leve.f.sa[1], leve.f.sa[2] ? '#d0603a' : '#e0c040')); for (const d of vm.children) d.style.flex = '1'; st.append(vm); // estamina só quando gastou (corrida, rolada)
+  st.append(quadroHeroi(leve.f, morto)); // o painel do herói do jogo (hud.gd _desenhar): retrato, nível, vida, mana, estamina, vigor e XP
   // 1 (André 2026-11-25): o quadro de cima só com a conta num relance e uma frase do que está acontecendo; Montar, Recall,
   // Sair e Ajuda viraram os botões redondos à direita (desenhados junto com a barra de baixo)
   const moIt = leve.mo?.it || [], moL = leve.mo?.l || 0, conta = el('div', 'conta');
-  conta.append(document.createTextNode(`Nv ${nv} · 💰 ${num(ouro)} · `), el('span', moL && moIt.length >= moL ? 'cheia' : '', `🎒 ${moIt.length}/${moL}`));
+  conta.append(document.createTextNode(`💰 ${num(ouro)} · `), el('span', moL && moIt.length >= moL ? 'cheia' : '', `🎒 ${moIt.length}/${moL}`)); // o nível está no selo do retrato, como no jogo
   st.append(conta);
   for (const [l, alvo] of [[leve.f.bf, 0], [leve.f.ba, 1]]) if (l?.length) st.append(linhaBuffs(l, alvo)); // buffs e debuffs, como o buffs.gd do jogo
   const extras = [pack && '📦 pack nas costas', montado && '🐺 no lobo', leve.pk?.car?.onde === 2 && '🛒 no carrinho'].filter(Boolean);
@@ -1802,6 +1802,25 @@ function iconeHab(chave, reserva) {
   i.append(im); return i;
 }
 let habChave = '';
+// quadro do herói igual ao painel do jogo (hud.gd _desenhar, 2026-12-01): retrato redondo com o selo do nível (e as
+// espadas cruzadas em luta), nome e o modo da arma em dourado, vida e mana com o número dentro, estamina (verde-limão; sem
+// fôlego, ocre) e vigor (dourado; acabando, vermelho) finas com o simbolozinho, e o XP com o percentual de 2 casas
+function quadroHeroi(F, morto) {
+  const [, , hp, hpM, mn, mnM, , , nv, , , vg, vgM, , xp = 0, sta = 1, semF = 0] = F.eu;
+  const q = el('div', 'quadroHeroi' + (morto ? ' caido' : ''));
+  const rt = el('div', 'retrato'), me = leve.mapa?.me || [];
+  const im = el('img'); im.alt = ''; im.src = 'painel-icones/' + (me[1] && me[1] !== 'ruiva' ? 'retrato_heroi.svg' : 'retrato_ruiva.jpg'); im.onerror = () => { im.remove(); rt.textContent = (me[0] || '?')[0]; }; rt.append(im);
+  rt.append(el('b', 'selo', String(nv)));
+  if (emLuta(morto)) rt.append(el('i', 'luta', '⚔'));
+  const ld = el('div', 'lado');
+  const nm = el('div', 'nomeH'); nm.append(el('span', null, (me[0] || 'Herói').toUpperCase()), el('small', null, F.hb?.mg ? 'MODO MAGIA' : 'ESPADA MÁGICA'));
+  const grossa = (v, m, cls) => { const b = el('div', 'bh ' + cls), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, v / (m || 1) * 100))}%`; b.append(i, el('span', null, `${v}/${m}`)); return b; };
+  const fina = (k, cls, ic) => { const r = el('div', 'bf ' + cls); r.append(el('i', null, ic)); const b = el('div', 'tr'), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, k * 100))}%`; b.append(i); r.append(b); return r; };
+  const x = el('div', 'bh xp'), xi = el('b'); xi.style.width = `${Math.min(100, xp * 100)}%`; x.append(xi, el('em', null, 'XP'), el('span', null, (xp * 100).toFixed(2).replace('.', ',') + '%'));
+  ld.append(nm, grossa(hp, hpM, 'vida'), grossa(mn, mnM, 'mana'), fina(sta, semF ? 'sta sem' : 'sta', '🏃'), fina(vgM ? vg / vgM : 0, vgM && vg / vgM < 0.15 ? 'vig pouco' : 'vig', '⛏'), x);
+  q.append(rt, ld);
+  return q;
+}
 function lutaLeve(raiz, morto, mana) {
   const F = leve.f, M = F.m || [];
   // o quadrinho do alvo (escolhido no mapa): nome, vida e Atacar
