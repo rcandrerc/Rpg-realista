@@ -280,9 +280,9 @@ export const Amiga = {
   // conversa (respostas prontas, das regras), chama para o time e troca. A resposta da IA é só de quem tem a chave
   // (amigaFalam: quem colou a chave Groq e as contas de teste), ver iaAmiga e server/index.js falarComAmigoIa.
   // recruta de jogador com o modo soldado: obedece sempre ao líder (André 2026-11-22)
-  // recruta de clã bot (e membro fixo) com ordem do líder: sem horário de sair (André 2026-11-26, regra única: "recruta nunca
+  // recruta de clã bot com ordem do líder: sem horário de sair (André 2026-11-26, regra única: "recruta nunca
   // para"; 2026-12-01: o clã Presas do Inverno passava a noite do jogo recusando a ordem e rodando pelas vilas, até a Clareira)
-  ordemSemHoraAmiga() { return !!(this.AMIGA.clanpc || this.fixoClaNpc?.(this)); },
+  ordemSemHoraAmiga() { return !!this.AMIGA.clanpc; }, // os membros fixos (Cecília, Kira...) seguem a rotina deles
   soldadoAmiga() { return NPC_SOLDADO.ligado && !!this.AMIGA.recruta && !this.AMIGA.clanpc; },
   // André 2026-11-25 (o Dario topou depois de um "por favor": "não no mesmo time"): com o soldado, quem não é recruta de
   // quem chama nunca entra no time dele. Nem com "por favor" (apelo), combinado, chamado, "posso ir com você?" ou a etapa
