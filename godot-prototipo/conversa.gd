@@ -1036,8 +1036,8 @@ func _slot_item(k: String, conta: String, cor: Color, nome := "") -> Control:
 	return col
 
 # ---------- Mirela, a alquimista (André 2026-11-09; números em CATALISADOR.sintese, shared/dados.js) ----------
-# Junta n catalisadores de uma raridade + ouro e faz 1 da raridade de cima, do mesmo tipo. Só até Lendário (Mítico
-# nunca). Cada botão faz 1; "Fazer o máximo" liga e desliga fazer quantos der de uma vez (até o lote). Online só:
+# Junta n catalisadores de uma raridade + ouro e faz 1 da raridade de cima, do mesmo tipo. Até Mítico; pode falhar
+# (sintese.falha[r], André 2026-12-01: perde os catalisadores e o ouro). Cada botão faz 1; "Fazer o máximo" liga e desliga fazer quantos der de uma vez (até o lote). Online só:
 # o servidor confere a distância, os catalisadores e o ouro, e responde com a fala dela.
 var _alq_max := false
 
@@ -1051,7 +1051,7 @@ func _lista_alquimia(n: Dictionary, falar := true) -> void:
 		fala_ui.text = Idioma.frase("O caldeirão ainda está frio. Volte depois.")
 	else:
 		if falar:
-			fala_ui.text = Idioma.frase("Escolha o catalisador. Mostro quanto você tem de cada um. Mítico eu não faço.")
+			fala_ui.text = Idioma.frase("Escolha o catalisador. Mostro quanto você tem de cada um. Os fortes às vezes desandam no caldeirão.")
 		for tipo in ["armadura", "arma"]:
 			for r in range(2, int(S.ate) + 1):
 				var custo = S.custo[r]
@@ -1062,6 +1062,10 @@ func _lista_alquimia(n: Dictionary, falar := true) -> void:
 				var tem := _tenho(de)
 				var da := mini(tem / int(custo.n), int(m.P.prog.ouro) / int(custo.ouro))
 				var t := "%s\n%d %s (tem %d) + %d ouro" % [_nome_item(k), int(custo.n), _nome_item(de), tem, int(custo.ouro)]
+				var fl = S.get("falha")
+				var pf: float = float(fl[r]) if fl is Array and fl.size() > r and fl[r] != null else 0.0
+				if pf > 0.0:
+					t += " · %d%% de dar certo" % roundi((1.0 - pf) * 100.0)
 				var b := _opcao(t, "it_" + k, func(): _sintetizar(n, k, da))
 				if da >= 1:
 					b.set_meta("guia", "alq") # guia das missões (guia.gd): a síntese que dá para fazer agora
