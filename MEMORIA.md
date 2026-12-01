@@ -12,6 +12,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 ## Abortado (não retomar sem pedido): Cecília/Dário, segurança, história/missões, economia/lojas.
 - 27/11: TODAS as missões desligadas (André): `MISSOES_LIGA` em dados.js (história, diárias, guilda, escolta, Aldo). Nada apagado; névoa e pesca/lobo/forja abrem no nível da missão que abria; bots sem missão seguem a rotina (bots ainda fazem as "diárias" de plantar/pescar/cortar como rotina). Religar = true. Testes das missões importam `_missoes-ligadas.mjs`; `missoes-desligadas.mjs` confere o jogo.
 - 28/11: atalho de teste do André religado (`CONTA_TESTE.nivel`): Status > Teste de nível −10/−1/+1/+10, Nível 1, Zerar pontos, Skills −1/+1, Zerar skills (`skillTeste`). Só a conta dele; clã, ouro e itens ficam. Medidor: cliques seguidos de descer não apagam a série medida.
+- 01/12: Juncal (casa da Geada) maior e de pedra como o Rio Claro (`cidade.fixa` em VILAS_MUNDO): praça e ruas de pedra, Salão da Geada, 2 torres, 12 prédios, lampiões, pátio das carroças. Casas, NPCs e estações de antes no mesmo lugar; árvores saem depois do sorteio das nativas (`mataDepois`).
 - 01/12: "Ver clãs" (só a conta do André, `CONTA_TESTE.verClas`, `verClasBot` em cla.js): menu do Clã > clã bot > membro > Ver / Ver menu (mochila, ouro, equipamento), só olhando.
 ## Rotinas
 - Robô de testes: ronda diária às 9h, um relatório entre 9h e 10h, correção automática com cuidado. Não reduzir bots/recrutas (André quer 50-60 bots para medir o servidor).
