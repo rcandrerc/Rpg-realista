@@ -113,6 +113,9 @@ function membroValido(m) {
       lu: fichaLuta(m), // a ficha (FICHA_RECRUTA); recruta de antes ganha a sorteada pelo id
       nv0: int(m.nv0, 1, 200, 1), nv: int(m.nv, 1, 200, 1), desde: int(m.desde, 0, 9e15, 0), ...(Number.isFinite(+m.dev) && +m.dev > 0 ? { dev: Math.round(+m.dev) } : {}), ...(funcaoValida(m.fn) ? { fn: funcaoValida(m.fn) } : {}),
       ...(m.pos && Number.isFinite(+m.pos.x) && Number.isFinite(+m.pos.z) && Math.abs(+m.pos.x) < 1e5 && Math.abs(+m.pos.z) < 1e5 ? { pos: { x: +m.pos.x, z: +m.pos.z } } : {}), // onde estava quando o líder saiu
+      // estava no time do líder quando ele saiu (marcarTimeRecrutas). 2026-12-01: o save perdia a marca e, voltando pelo banco
+      // (queda longa, reinício), os recrutas não voltavam para o time (André: "o time já tinha sido quebrado")
+      ...(Number.isFinite(+m.time) && +m.time > 0 ? { time: Math.round(+m.time) } : {}),
       ...moralValida(m), ...(ordemContValida(m.oc) ? { oc: ordemContValida(m.oc) } : {}) }; // moral (MORAL); oc: contador da ordem
 }
 // o contador da ordem salvo (contarOrdem). André 2026-11-26: "ta resetando qd eu deslogo... deixar permanente até a
