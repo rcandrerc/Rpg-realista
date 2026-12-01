@@ -1220,6 +1220,8 @@ function eventoLeve(e) {
   }
   else if (e.t === 'fabricando') { leve.fab = e.fim ? null : { nome: e.nome, ate: Date.now() + (e.dur || 0) * 1000 }; leve.sujo = true; }
   else if (e.t === 'fala') falaLeve(e); // o NPC respondeu (missão)
+  else if (e.t === 'evoluiu') { if (e.ok) festaFaixa({ tipo: 'grande', cab: e.sorte ? 'EVOLUÇÃO COM SORTE' : 'EVOLUÇÃO CONCLUÍDA', titulo: e.nome, tit: RAR_COR[e.r] || '#e6f8ff', dur: 3 }); else festaBorda(VERM, 0.55); } // festa.evoluiu
+  else if (e.t === 'destruiu') aviso(e.ganho?.length ? `${e.nome}: ` + e.ganho.map((o) => `+${o.n} ${o.nome}`).join(' · ') : `${e.nome} não deu nada`);
   else if (e.t === 'reforco') { if (REF) REF.resp = e; } // o servidor sorteou (reforco.gd do_servidor)
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
@@ -1922,6 +1924,33 @@ function janelaReforco(onde) {
   };
   montar(); preparar();
 }
+// catalisador (menu.gd perguntar_evoluir / perguntar_destruir, André 2026-11-07): Evoluir sobe a raridade com catalisador
+// e material perto da bigorna (arma) ou da bancada (armadura); Destruir dá catalisador. A barrinha é a de criar (fabricando)
+const RAR_COR = ['#cfc8b8', '#5aa8ff', '#b974ff', '#ffb03a', '#ff5a72'];
+function janelaEvoluir(it) {
+  const [i, , , nome, cor] = it, [r, rn, mats, falha, sorte, motivo] = it[13], e = it[12]?.[0] | 0;
+  const a = el('div', 'nome'), de = el('span', null, nome); de.style.color = cor; const pa = el('span', null, ` → ${rn}`); pa.style.color = RAR_COR[r]; a.append(de, pa);
+  const m = el('div', 'icones');
+  for (const [n, tem, prec] of mats) { const d = el('div', 'faz', `${n} ${tem}/${prec}`); d.style.color = tem >= prec ? '#8fe07a' : '#e0806a'; m.append(d); }
+  m.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center';
+  const ch = el('div', 'faz', `Falha ${falha}% (perde o catalisador e o material, a peça fica)${sorte > 0 ? ` · sorte ${sorte}% (pula uma raridade)` : ''}. A peça nova sai +0.`);
+  const corpo = [a, m, ch]; if (e > 0) corpo.push(el('div', 'faz', `Atenção: perde o reforço +${e}.`));
+  if (motivo) { const f = el('div', 'refRes erro', `✖ ${motivo}`); corpo.push(f); }
+  const b = el('div', 'bts'), ok = el('button', 'acao', 'Evoluir'), no = el('button', 'acao cinza', 'Cancelar');
+  ok.disabled = !!motivo; ok.onclick = () => { mandar('item', { acao: 'evoluir', i }); J.remove(); }; no.onclick = () => J.remove(); b.append(ok, no); corpo.push(b);
+  const J = janelaLeve(corpo); J.onclick = (ev) => { if (ev.target === J) J.remove(); }; document.body.append(J);
+}
+function janelaDestruir(it) {
+  const [i, , , nome] = it, [da, n, rf] = it[14], e = it[12]?.[0] | 0;
+  const corpo = [el('div', 'nome', `Destruir ${nome}?`), el('div', 'faz', 'A peça some e vira catalisador:'), el('div', null, da)];
+  if (e > 0) corpo.push(el('div', 'faz', `Atenção: perde o reforço +${e}.`));
+  if (n > 1) corpo.push(el('div', 'faz', `Ou destrua de uma vez todas as ${n} ${rf} da mochila (sem cadeado).`));
+  const b = el('div', 'bts'), J = janelaLeve(corpo);
+  const s = el('button', 'acao', 'Só esta'); s.onclick = () => { mandar('item', { acao: 'destruir', i }); J.remove(); }; b.append(s);
+  if (n > 1) { const t = el('button', 'acao', `Todas ${rf} · ${n}`); t.onclick = () => { J.remove(); confirmar(`Destruir as ${n} peças ${rf} da mochila? Cada uma faz a própria barrinha. Peças com cadeado e as do corpo ficam.`, () => mandar('item', { acao: 'destruir', raridade: it[14][3] })); }; b.append(t); }
+  const no = el('button', 'acao cinza', 'Cancelar'); no.onclick = () => J.remove(); b.append(no);
+  J.firstChild.append(b); J.onclick = (ev) => { if (ev.target === J) J.remove(); }; document.body.append(J);
+}
 // a janelinha da peça: nome, o que dá, o que você usa no mesmo lugar (para comparar) e os botões que valem
 function janelaPeca({ it, eq, nomeL }) {
   const fechar = () => { const j = document.querySelector('.janelaLeve.peca'); if (j) j.remove(); };
@@ -1941,6 +1970,8 @@ function janelaPeca({ it, eq, nomeL }) {
       corpo.push(el('div', 'faz', agora ? `Você usa: ${agora[2]}${agora[4] ? ' · ' + agora[4] : ''}` : `${VESTE.find((v) => v[0] === lugar)?.[2] || ''}: nada vestido`));
       acao(agora ? 'Trocar' : 'Vestir', { acao: 'equipar', i });
       if (it[12]?.[1]) { const b = el('button', 'acao', 'Reforçar'); b.onclick = () => { fechar(); janelaReforco({ i }); }; bts.append(b); }
+      if (it[13]) { const b = el('button', 'acao', 'Evoluir'); b.onclick = () => { fechar(); janelaEvoluir(it); }; bts.append(b); } // catalisador (menu.gd): só da mochila
+      if (it[14] && !cad) { const b = el('button', 'acao cinza', 'Destruir'); b.style.color = '#ff8a72'; b.onclick = () => { fechar(); janelaDestruir(it); }; bts.append(b); }
     }
     if (tipo === 'u') acao(it[10] || 'Usar', { acao: 'usar', i }); // [10]: o rótulo do jogo (carrinho: Colocar no chão / Guardar carrinho)
     acao(cad ? '🔓 Destrancar' : '🔒 Trancar', { acao: 'cadeado', i }, true);
