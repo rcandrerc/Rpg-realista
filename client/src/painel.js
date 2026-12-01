@@ -61,7 +61,7 @@ function linhaBuffs(l, alvo) {
   }
   return d;
 }
-function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.hidden = false; const hud = document.body.classList.contains('leveTela') && $('jogarStatus'); a.style.top = hud ? Math.round(hud.getBoundingClientRect().bottom + 8) + 'px' : ''; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 4000); } // jogo leve: o aviso fica logo abaixo do quadro de cima, em cima do mapa (André 2026-11-26)
+function aviso(txt) { if (document.body.classList.contains('leveTela') && festaAviso(String(txt))) return; const a = $('aviso'); a.textContent = txt; a.hidden = false; const hud = document.body.classList.contains('leveTela') && $('jogarStatus'); a.style.top = hud ? Math.round(hud.getBoundingClientRect().bottom + 8) + 'px' : ''; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 4000); } // jogo leve: o aviso fica logo abaixo do quadro de cima, em cima do mapa (André 2026-11-26)
 
 // ---------- login (o mesmo do site do jogo: sessão guardada no aparelho, login com Google) ----------
 async function sessaoValida() {
@@ -1791,6 +1791,56 @@ function janelaNavio() {
   // o porão muda (pôs, tirou, consertou): enquanto aberta, refaz quando a foto muda
   let ult = ''; const t = setInterval(() => { if (!document.querySelector('.janelaLeve.navio') || !leve.sala) return clearInterval(t); const k = JSON.stringify([leve.f?.nv, leve.f?.np, leve.f?.nc, leve.pk?.c]); if (k !== ult) { if (ult) desenhar(); ult = k; } }, 500);
 }
+// a festa do jogo (festa.gd, André 2026-11-11 "gerar endorfina"): a "janela do sistema" azul no meio da tela para missão
+// cumprida, coisa liberada, missão nova, habilidade e profissão subindo, título novo e a emboscada da Escolta; uma depois
+// da outra (fila), a borda da tela acende e o celular vibra. Subir de nível é a janelinha pequena lá em cima com o atalho
+// "+N PONTOS" (abre o Personagem). Tudo HTML e CSS, nada desenhado por quadro (celular fraco)
+const FESTA = { fila: [], atual: null, canto: null };
+const AZUL = '#5fd3ff', VERM = '#ff5c47';
+function festaAviso(t) {
+  let m;
+  if ((m = /^Nível (\d+)!(.*)$/.exec(t))) { festaNivel(+m[1], +(/\+(\d+) ponto/.exec(m[2])?.[1] || 0)); return true; }
+  if (t.startsWith('Missão cumprida: ')) { const n = t.slice(17), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'MISSÃO CONCLUÍDA', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? n.slice(i + 2, -1) : '', dur: 3.2, tit: '#ffe7a8' }); return true; }
+  if (t.startsWith('Título novo: ')) { const n = t.slice(13), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'NOVO TÍTULO', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? `${n.slice(i + 2, -1)}  ·  aba Títulos` : 'Use na aba Títulos do personagem', dur: 3, tit: '#ffe7a8' }); return true; }
+  if (t.startsWith('Emboscada')) { const k = t.indexOf('!'); festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: t.includes('veio junto') ? 'EMBOSCADA FINAL!' : `${(k > 0 ? t.slice(0, k) : t).toUpperCase()}!`, sub: k > 0 ? t.slice(k + 1).trim() : '', cor: VERM, tit: '#ffb3a6', dur: 3 }); return true; }
+  if (t.startsWith('Escolta do Clã falhou')) { festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: 'Falhou', sub: t.includes(':') ? t.slice(t.indexOf(':') + 1).trim() : 'Pode tentar de novo agora', cor: VERM, dur: 3 }); return true; }
+  if (t.startsWith('Escolta do Clã cumprida')) return true;
+  if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
+  if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
+  if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
+  if ((m = /^(.+) subiu para Nv (\d+)!?$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'HABILIDADE MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.2 }); return true; }
+  return false;
+}
+function festaBorda(cor, dur) {
+  let b = $('festaBorda'); if (!b) { b = el('div', 'festaBorda'); b.id = 'festaBorda'; document.body.append(b); }
+  b.style.setProperty('--cor', cor); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = `festaBorda ${dur}s ease-out forwards`;
+}
+const vibrar = (v) => { try { navigator.vibrate?.(v); } catch { /* sem vibrar */ } };
+function festaFaixa(f) { FESTA.fila.push(f); if (!FESTA.atual) festaProxima(); }
+function festaProxima() {
+  FESTA.atual = FESTA.fila.shift() || null; const f = FESTA.atual; if (!f) return;
+  const cor = f.cor || AZUL, d = el('div', `festa ${f.tipo}`); d.style.setProperty('--cor', cor); d.style.setProperty('--dur', f.dur + 's');
+  const tit = el('div', 'tit', f.titulo); if (f.tit) tit.style.color = f.tit;
+  d.append(el('div', 'cab', f.cab), tit); if (f.sub) d.append(el('div', 'sub', f.sub));
+  document.body.append(d); festaBorda(cor, f.tipo === 'grande' ? 1.1 : 0.6); vibrar(f.tipo === 'grande' ? 70 : 25);
+  setTimeout(() => { d.remove(); festaProxima(); }, f.dur * 1000);
+}
+function festaNivel(nv, pts) {
+  const C = FESTA.canto;
+  if (C && C.d.isConnected) { C.nv = nv; C.pts += pts; clearTimeout(C.t); } else FESTA.canto = { nv, pts, d: el('div', 'festaCanto') };
+  const K = FESTA.canto, livres = Math.max(K.pts, leve.ms?.pe?.pts | 0);
+  limpar(K.d); const tx = el('div', 'tx'); tx.append(el('div', 'cab', 'SUBIU DE NÍVEL'), el('div', 'tit', `Nível ${K.nv}`)); K.d.append(tx);
+  if (livres > 0) { const b = el('button', null, `+${livres} PONTOS`); b.onclick = () => { K.d.remove(); irAba('personagem'); }; K.d.append(b); }
+  K.d.style.top = document.body.classList.contains('leveTela') && $('topoJogo') ? Math.round($('topoJogo').getBoundingClientRect().bottom + 6) + 'px' : '';
+  if (!K.d.isConnected) document.body.append(K.d);
+  K.d.classList.remove('sai'); festaBorda(AZUL, 0.5); vibrar(40);
+  K.t = setTimeout(() => { K.d.classList.add('sai'); setTimeout(() => { if (K.d.classList.contains('sai')) K.d.remove(); }, 300); }, livres > 0 ? 7000 : 3200);
+}
+// reforço (festa.reforco): deu certo = borda azul (a cada +5 vira a janela grande); falhou = borda vermelha
+function festaReforco(ok, e, nome) {
+  if (!ok) { festaBorda(VERM, 0.55); return; }
+  if (e > 0 && e % 5 === 0) festaFaixa({ tipo: 'grande', cab: `REFORÇO +${e} ALCANÇADO`, titulo: nome || `+${e}`, dur: 2.6 }); else festaBorda(AZUL, 0.6);
+}
 // a janela do reforço (reforco.gd, André 2026-11-17): a peça, "+e → +e+1 · chance X% · custo", 1 vez / Até o máximo /
 // Cancelar; a barrinha dourada enche em 1,6 s e mostra SUCESSO! ou FALHOU… (Voltou pra +N / Continua +N); toque continua
 // (ou 1,8 s). No automático tenta de novo até o máximo, acabar o ouro ou o Cancelar. O servidor cobra e sorteia
@@ -1856,7 +1906,7 @@ function janelaReforco(onde) {
     res.className = 'refRes ' + (ok ? 'ok' : 'falhou'); res.textContent = ok ? 'SUCESSO!' : 'FALHOU…';
     res2.textContent = ok ? (r.nome || '') : e < de ? `Voltou pra +${e}` : r.salvo ? `Protegido: continua +${e}` : `Continua +${e}`;
     toque.hidden = false; R.fila.push([de + 1, ok]); fila.append(el('span', ok ? 'ok' : 'falhou', `+${de + 1}`));
-    try { navigator.vibrate?.(ok ? [40, 60, 40] : 120); } catch { /* sem vibrar */ }
+    vibrar(ok ? [40, 60, 40] : 120); festaReforco(ok, e, r.nome);
     setTimeout(() => { if (REF === R && R.fase === 'resultado' && performance.now() - R.t >= 1750) continuar(); }, 1800);
   };
   const continuar = () => {
