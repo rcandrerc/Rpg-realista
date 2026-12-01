@@ -3676,6 +3676,35 @@ func _atualizar_mira() -> void:
 		fantasma.rotation.y = 0.0
 		_pintar_fantasma(alvo.ok)
 		_destaque_em(null)
+	elif sel == "cerca_cla" and aba == "cla": # fecha o vão da paliçada mais perto da mira (a até 3,5 m; o servidor: shared/base.js porCerca)
+		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var vao := _mais_perto(Bc.get("vaosFora", []), p, 3.5)
+		var mot_c := ""
+		if Bc.is_empty():
+			mot_c = "A cerca do clã fica na base do clã"
+		elif vao.is_empty():
+			mot_c = "Mire num vão da paliçada (a até 3 m) para fechar. Para abrir um vão, desmonte um pedaço de cerca"
+		elif m.P.contar("obra_cerca_cla") < 1:
+			mot_c = "Sem pedaço de cerca na mochila: desmonte um da paliçada (modo Desmontar)"
+		var cx: float = float(vao.get("x", p.x))
+		var cz: float = float(vao.get("z", p.z))
+		alvo = {"ok": mot_c == "", "motivo": mot_c, "tipo": "construir", "dados": {"k": "cerca_cla", "x": cx, "z": cz, "r": 0}}
+		_mostrar_fantasma("")
+		_destaque_em(Vector3(cx, _chao(cx, cz), cz), Vector3(2.1, 1.6, 0.5), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
+	elif sel == "muro_cla" and aba == "cla": # troca a paliçada toda por muro de pedra (servidor: shared/base.js porMuro)
+		var Bm: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var mot_m := ""
+		if Bm.is_empty():
+			mot_m = "O muro do clã fica na base do clã"
+		elif int(Bm.get("nv", 1)) < 3:
+			mot_m = "A paliçada só existe a partir da base Nv 3"
+		elif int(Bm.get("muro", 0)) == 1:
+			mot_m = "A paliçada já é de muro de pedra"
+		elif m.P.contar("obra_muro_cla") < 1:
+			mot_m = "Sem muro na mochila: crie (80 de pedra, bancada perto) e depois ponha aqui. Gasta 4000 de ouro do cofre do clã"
+		alvo = {"ok": mot_m == "", "motivo": mot_m, "tipo": "construir", "dados": {"k": "muro_cla", "x": p.x, "z": p.z, "r": 0}}
+		_mostrar_fantasma("")
+		_destaque_em(null)
 	elif sel == "salao_cla" and aba == "cla": # o salão (castelo no Nv 5 do clã) como a bancada: pega, põe onde quiser na área do clã (servidor: shared/base.js porSalao)
 		var Bs: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var So: Dictionary = Bs.get("salao", {}) if Bs.get("salao") is Dictionary else {}
@@ -3796,6 +3825,7 @@ func _atualizar_mira() -> void:
 			var fb := _forja_da_base(p)
 			var tb := _torre_da_base(p)
 			var sb := _salao_da_base(p)
+			var cb := _mais_perto_cerca(p)
 			if not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Salão do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"salao": 1}}
 				_destaque_em(Vector3(float(sb.x), _chao(float(sb.x), float(sb.z)), float(sb.z)), Vector3(float(sb.w), 4.0, float(sb.d)), Color(1, 0.35, 0.29, 0.35))
@@ -3805,6 +3835,9 @@ func _atualizar_mira() -> void:
 			elif not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Torre de vigia do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"torre": str(tb.ch)}}
 				_destaque_em(Vector3(float(tb.x), _chao(float(tb.x), float(tb.z)), float(tb.z)), Vector3(4.0, 8.0, 4.0), Color(1, 0.35, 0.29, 0.35))
+			elif not cb.is_empty(): # um pedaço da paliçada do clã vira item e deixa um vão (aba Clã para fechar de volta)
+				alvo = {"ok": true, "motivo": "Vai desmontar: pedaço de %s do Clã (abre um vão; volta para a mochila)" % ("muro" if str(cb.m) == "muro" else "cerca"), "tipo": "desmontar", "dados": {"cerca": 1, "x": float(cb.x), "z": float(cb.z)}}
+				_destaque_em(Vector3(float(cb.x), _chao(float(cb.x), float(cb.z)), float(cb.z)), Vector3(2.1, 2.0, 0.5), Color(1, 0.35, 0.29, 0.35))
 			else:
 				alvo = {"ok": false, "motivo": "Mire numa peça sua para desmontar"}
 				_destaque_em(null)
@@ -3844,6 +3877,26 @@ func _atualizar_mira() -> void:
 	txt_motivo.text = Idioma.frase(alvo.motivo if alvo.motivo != "" else "Pode colocar aqui")
 	txt_motivo.add_theme_color_override("font_color", Color("b8f0a0") if alvo.ok else Color("ffb3a3"))
 	b_ok.disabled = not alvo.ok
+
+# o item de uma lista de {x, z} mais perto da mira (até `lim` m); {} = nenhum
+func _mais_perto(lista: Array, p: Vector3, lim: float) -> Dictionary:
+	var melhor := {}
+	var dm := lim
+	for q in lista:
+		var d := Vector2(float(q.x) - p.x, float(q.z) - p.z).length()
+		if d < dm:
+			dm = d
+			melhor = q
+	return melhor
+
+# o pedaço de cerca ou muro da paliçada da minha base mais perto da mira (até 2 m); {} = nenhum
+func _mais_perto_cerca(p: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var lista := []
+	for q in B.get("pecas", []):
+		if (str(q.m) == "cerca" or str(q.m) == "muro") and q.has("ch"):
+			lista.append(q)
+	return _mais_perto(lista, p, 2.0)
 
 var _salao_dim := ""
 # o salão da minha base se a mira está dentro dele ou a até 1 m das paredes; {} = não (ou já desmontado)
@@ -5793,18 +5846,8 @@ func _montar_fogao() -> void:
 	na_hora.size_flags_horizontal = Control.SIZE_SHRINK_END
 	caixa_forno.add_child(na_hora)
 
-# Aba Clã (André 2026-12-01: "queria na aba de construção, junto com fazenda, casa e móveis"): o líder edita a base do clã
-# no lugar da mira. Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
-func _botoes_base_cla() -> void:
-	var acoes := [["Abrir vão", "cercaabre"], ["Fechar vão", "cercafecha"],
-		["Cerca → muro de pedra", "muro"]]
-	for a in acoes:
-		var ac: String = a[1]
-		var b := _botao(a[0], func(): m.rede("cla", {"acao": ac, "x": mira.x, "z": mira.z}), false, 17)
-		b.custom_minimum_size = Vector2(150, 92)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		linha_itens.add_child(b)
-
+# Aba Clã (André 2026-12-01): a base do clã se edita como o resto da construção: torre, forja, salão, cerca e muro são objetos (item na mochila,
+# modo Desmontar e pôr de volta). Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
 func trocar_aba(k: String) -> void:
 	aba = k
 	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao"}.get(k, "arar")
@@ -5933,8 +5976,6 @@ func _montar_itens() -> void:
 			if sel == k:
 				nome = "%s · tem %d · criar: %s%s" % [C.nome, q, custo_txt(C.custo), " (bancada perto)" if C.get("bancada", false) else ""]
 		linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
-		if aba == "cla":
-			_botoes_base_cla() # editar a base do clã por aqui (André 2026-12-01): cerca e muro, no lugar da mira (torre, forja e salão são objetos da aba, como a bancada)
 		if sel == "desmontar":
 			nome = "Desmontar no %s (a peça volta para a mochila)" % ("telhado" if andar == "telhado" else "térreo")
 	else:

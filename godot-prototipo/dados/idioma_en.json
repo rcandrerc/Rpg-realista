@@ -5041,5 +5041,20 @@
 "Mochila cheia: o salão não cabe": "Inventory full: the hall does not fit",
 "O salão já está na base: desmonte-o antes para mudar de lugar": "The hall is already in the base: dismantle it first to move it",
 "Você não tem o salão na mochila": "You don't have the hall in your inventory",
-"Lugar ocupado pela forja ou pela torre: escolha outro": "Spot taken by the forge or the tower: pick another"
+"Lugar ocupado pela forja ou pela torre: escolha outro": "Spot taken by the forge or the tower: pick another",
+"Pedaço de cerca do Clã": "Clan Fence Piece",
+"Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.": "A piece of the clan base palisade. Dismantle a piece (Dismantle mode) to open a gap; put this item near a gap to close it.",
+"Muro de pedra do Clã": "Clan Stone Wall",
+"Troca a paliçada de madeira da base por muro de pedra (Nv 3 do clã+). Ao pôr, gasta o item e 4000 de ouro do cofre do clã.": "Replaces the wooden palisade of the base with a stone wall (clan Lv 3+). When placed, it uses the item and 4000 gold from the clan vault.",
+"A cerca do clã fica na base do clã": "The clan fence belongs in the clan base",
+"Mire num vão da paliçada (a até 3 m) para fechar. Para abrir um vão, desmonte um pedaço de cerca": "Aim at a gap in the palisade (within 3 m) to close it. To open a gap, dismantle a piece of fence",
+"Sem pedaço de cerca na mochila: desmonte um da paliçada (modo Desmontar)": "No fence piece in your inventory: dismantle one from the palisade (Dismantle mode)",
+"O muro do clã fica na base do clã": "The clan wall belongs in the clan base",
+"Sem muro na mochila: crie (80 de pedra, bancada perto) e depois ponha aqui. Gasta 4000 de ouro do cofre do clã": "No wall in your inventory: craft it (80 stone, workbench nearby) then place it here. Costs 4000 gold from the clan vault",
+"Vai desmontar: pedaço de muro do Clã (abre um vão; volta para a mochila)": "Will dismantle: Clan wall piece (opens a gap; goes to your inventory)",
+"Vai desmontar: pedaço de cerca do Clã (abre um vão; volta para a mochila)": "Will dismantle: Clan fence piece (opens a gap; goes to your inventory)",
+"Torre, forja, salão, cerca e muro: menu Construir > aba Clã. Desmonte (vai para a mochila) e ponha de volta onde quiser, como uma bancada.": "Tower, forge, hall, fence and wall: Build menu > Clan tab. Dismantle (goes to your inventory) and put back anywhere, like a workbench.",
+"Mochila cheia: o pedaço de cerca não cabe": "Inventory full: the fence piece does not fit",
+"Você não tem pedaço de cerca na mochila: desmonte um da paliçada": "You have no fence piece in your inventory: dismantle one from the palisade",
+"Você não tem o muro de pedra na mochila": "You don't have the stone wall in your inventory"
 }

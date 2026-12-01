@@ -1393,6 +1393,20 @@
    "obra": "torre_cla",
    "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base. Coloque no seu terreno pelo modo construção (martelo)."
   },
+  "obra_cerca_cla": {
+   "nome": "Pedaço de cerca do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "cerca_cla",
+   "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar. Coloque no seu terreno pelo modo construção (martelo)."
+  },
+  "obra_muro_cla": {
+   "nome": "Muro de pedra do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "muro_cla",
+   "desc": "Troca a paliçada de madeira da base por muro de pedra (Nv 3 do clã+). Ao pôr, gasta o item e 4000 de ouro do cofre do clã. Coloque no seu terreno pelo modo construção (martelo)."
+  },
   "obra_salao_cla": {
    "nome": "Salão do Clã",
    "pilha": 20,
@@ -4298,6 +4312,32 @@
    },
    "bancada": true,
    "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base."
+  },
+  "cerca_cla": {
+   "nome": "Pedaço de cerca do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 2,
+   "d": 0.5,
+   "circulos": [],
+   "custo": {
+    "lenha": 6
+   },
+   "bancada": true,
+   "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar."
+  },
+  "muro_cla": {
+   "nome": "Muro de pedra do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 2,
+   "d": 0.5,
+   "circulos": [],
+   "custo": {
+    "pedra": 80
+   },
+   "bancada": true,
+   "desc": "Troca a paliçada de madeira da base por muro de pedra (Nv 3 do clã+). Ao pôr, gasta o item e 4000 de ouro do cofre do clã."
   },
   "salao_cla": {
    "nome": "Salão do Clã",

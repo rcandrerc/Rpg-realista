@@ -3708,6 +3708,8 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const C = CONSTRUCOES[m.k]; if (!C) return;
+    if (m.k === 'cerca_cla') return this.porCerca(j, Number(m.x), Number(m.z), aviso); // fecha um vão da paliçada do clã (shared/base.js)
+    if (m.k === 'muro_cla') return this.porMuro(j, aviso); // troca a paliçada por muro de pedra (shared/base.js)
     if (m.k === 'salao_cla') return this.porSalao(j, Number(m.x), Number(m.z), aviso); // o salão da base do clã (shared/base.js)
     if (m.k === 'forja_cla') return this.porForja(j, Number(m.x), Number(m.z), aviso); // a forja da base do clã (shared/base.js)
     if (m.k === 'torre_cla') return this.porTorre(j, Number(m.x), Number(m.z), aviso); // a torre de vigia da base volta ao lugar vazio mais perto (shared/base.js)
@@ -3748,6 +3750,7 @@ export class Simulacao {
   desmontar(id, m) {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
+    if (m.cerca) return this.desmontarCerca(j, m.x, m.z, aviso); // um pedaço da paliçada do clã vira item e deixa um vão (shared/base.js)
     if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
     if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
     if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)

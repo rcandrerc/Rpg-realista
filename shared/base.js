@@ -339,7 +339,7 @@ export const Base = {
   // o que o app recebe: todas as bases (o desenho pronto) e qual é a minha
   dadosBase(B) {
     const D = this.basesDesenho?.[B.k] || montarBase(B), N = nivelBase(B.nv);
-    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [], salao: D.salao,
+    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [], salao: D.salao, muro: B.muro ? 1 : 0, vaosFora: (B.vaos || []).map((k) => { const [lx, lz] = k.split(',').map(Number); return { ch: k, x: B.x + lx, z: B.z + lz }; }),
       lotes: D.lotes.map((l) => [l.i, l.x0, l.z0, l.x1, l.z1, l.i === 1 ? B.nomeDono : B.donos?.[l.i]?.nome || '']), arvores: D.arvores || [], taxa: N.taxa, atraso: this.semanasBase(B),
       chao: this.chaoBase(B) };
   },
@@ -562,15 +562,15 @@ export const Base = {
     aviso('Baú do Clã recolhido: está na mochila. Ponha onde quiser na base (martelo, Móveis). Nada de dentro se perdeu');
   },
   // o líder troca a cerca da paliçada por muro de pedra (Nv 3+): ouro do cofre do clã e pedra da mochila (MURO)
-  muroBase(j, aviso) {
+  muroBase(j, aviso, objeto = false) { // objeto: a pedra já foi gasta ao criar o item obra_muro_cla
     const B = this.baseDe(j), c = j.prog.cla; if (!B || !c) return aviso('O clã ainda não tem base');
     if (B.nv < 3) return aviso('A paliçada só existe a partir da base Nv 3');
     if (B.muro) return aviso('A paliçada já é de muro de pedra');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
     if ((c.cofre | 0) < MURO.ouro) return aviso(`O muro custa ${MURO.ouro} de ouro do cofre do clã (tem ${c.cofre | 0})`);
-    if (contar(j.prog.mochila, 'pedra') < MURO.pedra) return aviso(`O muro precisa de ${MURO.pedra} de pedra na mochila (tem ${contar(j.prog.mochila, 'pedra')})`);
+    if (!objeto && contar(j.prog.mochila, 'pedra') < MURO.pedra) return aviso(`O muro precisa de ${MURO.pedra} de pedra na mochila (tem ${contar(j.prog.mochila, 'pedra')})`);
     c.cofre = (c.cofre | 0) - MURO.ouro;
-    tirar(j.prog.mochila, 'pedra', MURO.pedra);
+    if (!objeto) tirar(j.prog.mochila, 'pedra', MURO.pedra);
     B.muro = 1;
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
@@ -578,6 +578,7 @@ export const Base = {
     this.avisarBases();
     this.avisarProg(j);
     aviso(`Muro de pedra levantado em volta da base (${MURO.ouro} de ouro do cofre e ${MURO.pedra} de pedra)`);
+    return true;
   },
   // A torre de vigia é um objeto (André 2026-12-01): "clico na torre, desmonto, fica no meu inventário; ponho de volta como uma
   // bancada". desmontarTorre (modo Desmontar, ch = a chave da torre na base) tira a torre e dá o item obra_torre_cla; porTorre
@@ -719,7 +720,30 @@ export const Base = {
     this.salvarBases();
     this.avisarBases();
     aviso(acao === 'fechar' ? 'Vão fechado: a cerca voltou' : `Vão aberto na cerca (${B.vaos.length}/${CERCA_VAOS_MAX})`);
+    return true;
   },
+  // A cerca (e o muro) é objeto como a bancada (André 2026-12-01, "sim"): o pedaço desmontado (modo Desmontar) vira o item obra_cerca_cla e
+  // deixa um vão; o item fecha um vão (aba Clã). O muro de pedra é o item obra_muro_cla: ao pôr na base, troca a paliçada toda (4000 de ouro do cofre).
+  desmontarCerca(j, x, z, aviso) {
+    const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
+    if (!guardar(prova, { k: 'obra_cerca_cla', n: 1 })) return aviso('Mochila cheia: o pedaço de cerca não cabe');
+    if (!this.cercaBase(j, 'abrir', aviso, { x: Number(x), z: Number(z) })) return;
+    j.prog.mochila = prova;
+    this.avisarProg(j);
+  },
+  porCerca(j, x, z, aviso) {
+    if (contar(j.prog.mochila, 'obra_cerca_cla') < 1) return aviso('Você não tem pedaço de cerca na mochila: desmonte um da paliçada');
+    if (!this.cercaBase(j, 'fechar', aviso, { x: Number(x), z: Number(z) })) return;
+    tirar(j.prog.mochila, 'obra_cerca_cla', 1);
+    this.avisarProg(j);
+  },
+  porMuro(j, aviso) {
+    if (contar(j.prog.mochila, 'obra_muro_cla') < 1) return aviso('Você não tem o muro de pedra na mochila');
+    if (!this.muroBase(j, aviso, true)) return;
+    tirar(j.prog.mochila, 'obra_muro_cla', 1);
+    this.avisarProg(j);
+  },
+
   // onde está a Mesa do Clã da base: a da frente do salão ou, recolhida, a peça mesa_cla do lote 1 ({ x, z, ry, y })
   mesaBase(B) {
     const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
