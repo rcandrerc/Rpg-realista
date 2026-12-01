@@ -153,6 +153,7 @@ func passo_estamina(dt: float) -> void:
 	if m.P.prog.get("pack") is Dictionary and mov.montado.is_empty():
 		var pr: Dictionary = m.P.dados.get("packRegras", {})
 		mov.vel_max = min(mov.vel_max, float(m.P.dados.heroiCorrer) * float(pr.get("costas", {}).get("vel", 0.5)))
+		mov.nado_k *= float(pr.get("costas", {}).get("nado", 0.5)) # nadando com pack: bem mais devagar (André 2026-12-01)
 		if mov.disparada:
 			mov.disparada = false
 			m.hud.aviso("Com pack nas costas não dá pra correr")

@@ -5065,7 +5065,9 @@ export class Simulacao {
     } else if (m > 0.15) {
       const vv = this.velVeiculo(j); // no carrinho, barquinho ou navio: na velocidade dele (antes ia na do herói correndo)
       const v = vv != null ? vv : mont ? mont.correr : j.prog?.pack ? HEROI.correr * PACK_REGRAS.costas.vel : correr ? HEROI.correr : HEROI.andar; // montado: o lobo vai sempre no galope (André 2026-11-07); bot com pack nas costas vai devagar como o jogador (André 2026-11-21, pack roubado): na mesma velocidade dele, 2,7 m/s (antes ia a 0,9 andando; André 2026-11-30: "ficam travando até chegar no mercador")
-      this.mover(j, mx * v * dt, mz * v * dt);
+      // bot ou recruta nadando com pack nas costas (André 2026-12-01): bem devagar, na braçada do jogador com pack
+      const vp = j.bot && vv == null && !mont && j.prog?.pack && noLago(j.x, j.z) && AGUA.nivel - this.terreno.altura(j.x, j.z, j.y) >= AGUA.peito - 0.12 ? AGUA.nado * PACK_REGRAS.costas.nado : v;
+      this.mover(j, mx * vp * dt, mz * vp * dt);
       const alvo = Math.atan2(mx, mz);
       j.ry += angDif(alvo, j.ry) * Math.min(1, dt * 12);
     }

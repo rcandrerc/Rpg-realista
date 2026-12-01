@@ -3203,8 +3203,22 @@ func _costas(id: String, corpo: Node3D, pk, esq) -> void:
 			if ps is Dictionary and ps.get("esq") == esq and is_instance_valid(ps.get("pose")) and ps.pose.peito_ok:
 				peito = ps.pose.peito_final
 			base = (esq as Skeleton3D).global_transform * peito - Vector3(0, 0.38, 0)
+			# nadando (André 2026-12-01: "quando eu nado com o pack nas costas, o pack tá sumindo"): o corpo deita na água
+			# e o caixote ficava em pé, abaixo do peito, dentro d'água. Com o corpo deitado ele segue a coluna (quadril ->
+			# peito) e fica em cima das costas, por cima da água
+			var iq: int = (esq as Skeleton3D).find_bone("J_Bip_C_Hips")
+			if iq >= 0:
+				var gt: Transform3D = (esq as Skeleton3D).global_transform
+				var col: Vector3 = gt * peito - gt * (esq as Skeleton3D).get_bone_global_pose(iq).origin
+				if col.length() > 0.05 and col.normalized().y < 0.7:
+					col = col.normalized()
+					var dir := Vector3(cos(ry), 0, -sin(ry)) # o lado direito do corpo: o eixo em que ele deita
+					var costa := col.cross(dir).normalized() # para onde as costas olham (em pé: para trás; deitado: para cima)
+					var b := Basis(dir, col, dir.cross(col)).orthonormalized()
+					no.transform = Transform3D(b.scaled(Vector3.ONE * 0.95), gt * peito - col * 0.3 + costa * (atras - 0.06))
+					return
 	no.position = base + Vector3(-sin(ry) * atras, 0, -cos(ry) * atras)
-	no.rotation.y = ry
+	no.rotation = Vector3(0, ry, 0) # saiu da água: o caixote volta a ficar em pé
 
 # Recrutas e bots a bordo (André 2026-11-23: "meus parças ficam trêmulos no mercante andando no mar, caminhando e
 # parados"): o navio na tela anda com o herói (na hora) e o corpo dos outros vinha da posição do mundo do servidor

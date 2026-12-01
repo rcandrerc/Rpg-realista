@@ -1913,7 +1913,8 @@
   "envio": 0.5,
   "clas": 5,
   "bonusMax": 4,
-  "liderBot": true
+  "liderBot": true,
+  "ausencia": 300
  },
  "criador": {
   "cabelo": [
@@ -5193,7 +5194,8 @@
   "navio": 1.5,
   "navioMin": 30,
   "costas": {
-   "vel": 0.5
+   "vel": 0.5,
+   "nado": 0.5
   },
   "pegar": 2.5,
   "falar": 4,
@@ -5244,6 +5246,24 @@
      "couro": 16,
      "ouro": 25000
     }
+   ],
+   "cantos": [
+    [
+     -0.8,
+     1.3
+    ],
+    [
+     0.8,
+     1.3
+    ],
+    [
+     -0.8,
+     -2.6
+    ],
+    [
+     0.8,
+     -2.6
+    ]
    ],
    "golpe": 1.1,
    "heroi": 0.2,
