@@ -6422,6 +6422,14 @@ export const ARVORES_PLANTIO = {
 // do tempo em que a muda vira jovem e a jovem vira adulta. areas: o mapa v6 (19 faixas na beira das estradas e os
 // bosques perto das vilas e bairros), em quadrados de 4 m por linha: "k:i0~i1,i2;..." (k = z / 4, i = x / 4).
 // mudasMax 15 -> 10 (André 2026-11-25: "quero que o limite seja igual pra todos, tanto pra mim quanto pra bot"; recruta também)
+// Plantio do dia no Livre (André 2026-12-01: "a primeira iniciativa de qualquer recruta, quando está no modo livre, é
+// plantar as 8, 10 árvores que eles têm direito por dia... sempre. Pra ver se a gente arboriza esse mapa"). Vale para
+// todos os bots e recrutas de todos os clãs, no jogo e fora dele (shared/amiga.js plantioDiaAmiga). n: árvores por dia
+// de Brasília, exatamente (sem teto de mudas; sem ouro dele, o clã paga a semente); arvores: as sementes que ele compra; falhou: s até
+// tentar de novo quando não deu (sem vigor, sem ouro, sem lugar); olhar: s entre uma conferência e outra
+export const PLANTIO_LIVRE = { n: 10, arvores: ['carvalho', 'pinheiro', 'betula'], falhou: 1800, olhar: 60 };
+// 2026-12-01 (André: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu posso"): mudasMax não trava
+// mais ninguém ao plantar; fica só como medida para o líder bot escolher quem manda plantar (shared/cla.js ordensLiderNpc)
 export const PLANTIO = { quadrado: 4, solto: 0.8, perto: 4, folga: 1.6, mudasMax: 10, maxMundo: 6000, xp: 3, len: 3, vigor: 1, fases: [0.4, 1], areas: [
   { id: 'v_clareira', nome: 'Bosque de Vila da Clareira', q: '-13:-15~-10;-12:-15~-11;-11:-16~-12;-10:-18~-13;-9:-19~-13;-8:-19~-14;-7:-19~-15;-6:-19~-15;-5:-18~-15;-4:-19~-16;-3:-20~-16;-2:-20~-16;-1:-21~-16;0:-21~-16;1:-20~-16;2:-19~-16;3:-19~-16;4:-18~-15;5:-17~-15;6:-16~-15' },
   { id: 'v_clareira_2', nome: 'Bosque de Vila da Clareira', q: '-20:0~1,5~6;-19:-1~8;-18:-1~8;-17:-2~9;-16:-1~13;-15:4~14;-14:7~14;-13:8~14;-12:10~14;-11:11~14;-10:12~14;-9:13~14;-8:13' },

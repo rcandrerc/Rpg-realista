@@ -1,11 +1,10 @@
-// Plantar árvores (André 2026-11-25): o recruta planta até PLANTIO.mudasMax (10, o mesmo limite do jogador) mudas nas
-// áreas de plantio do mapa, avisa no chat e volta sozinho ao Livre; mandado de novo antes de crescerem, diz que atingiu o
-// limite e volta ao Livre. Não corta. Clãs bot também.
+// Plantar árvores (André 2026-11-25): o recruta planta nas áreas de plantio do mapa, avisa no chat e volta sozinho ao
+// Livre. Desde 2026-12-01 sem teto de 10: planta até acabar o ouro do clã, a semente ou o vigor. Não corta. Clãs bot também.
 // Uso: node ferramentas/testes/cla-arvores.mjs
 import { Simulacao, MAPA_CLAREIRA, CLA, PLANTIO, ARVORES_PLANTIO } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
-ok(PLANTIO.mudasMax === 10, 'limite de mudas crescendo é 10 para todos');
+ok(PLANTIO.mudasMax === 10, 'mudasMax segue 10 (só para o líder bot escolher; não trava mais ninguém)');
 ok(CLA.funcoes.some((F) => F.id === 'arvores') && CLA.funcoes.some((F) => F.id === 'fazenda'), 'ordem Plantar árvores ao lado da Fazenda (Fazenda continua)');
 const s = new Simulacao(MAPA_CLAREIRA);
 const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
@@ -22,24 +21,26 @@ ok(m1.fn?.k === 'arvores' && m1.fn.s === 'betula', 'ordem Plantar árvores (bét
 b.prog.vigor = { v: 100, t: Date.now(), m: 100 };
 const minhas = () => [...s.plantadas.values()].filter((P) => P.rc === m1.id);
 let falas = [];
-for (let i = 0; i < 12000 && m1.fn?.k === 'arvores'; i++) { s.passo(0.25); for (const e of s.eventos) if (e.texto) falas.push(e.texto); s.eventos = []; }
-ok(minhas().length === 10, `plantou 10 (${minhas().length})`);
+const rodar = () => { for (let i = 0; i < 60000 && m1.fn?.k === 'arvores'; i++) { s.passo(0.25); for (const e of s.eventos) if (e.texto) falas.push(e.texto); s.eventos = []; } };
+// André 2026-12-01: sem teto de 10; planta até acabar o ouro do clã, a semente ou o vigor (ou outra ordem)
+rodar();
+ok(minhas().length > 10, `passou de 10 sem parar (${minhas().length})`);
 ok(minhas().every((P) => !P.lote), 'nas áreas de plantio (fora do terreno)');
-ok(falas.some((t) => /Plantei 10 árvores lá/.test(t)) || /Plantei 10/.test(b.ia.funcaoSt?.txt || ''), 'avisa que plantou 10');
+ok(/acabou meu vigor/.test(b.ia.funcaoSt?.txt || '') || falas.some((t) => /acabou meu vigor/.test(t)), `parou quando o vigor acabou (${b.ia.funcaoSt?.txt})`);
 ok(m1.fn?.k === 'livre' && !b.ia.funcao, `voltou sozinho ao Livre (${m1.fn?.k})`);
 ok(p.cla.cofre < 5000, `comprou semente com o cofre (${p.cla.cofre})`);
 ok(s.plantioParaSalvar().some((v) => v[9] === m1.id), 'quem plantou vai para o banco');
-// de novo antes de crescer: limite
-s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'arvores', s: 'carvalho' } });
-for (let i = 0; i < 20; i++) s.passo(0.25);
-ok(minhas().length === 10 && m1.fn?.k === 'livre', 'de novo antes de crescer: não planta e volta ao Livre');
-ok(/atingi o limite/.test(b.ia.funcaoSt?.txt || ''), `avisa o limite (${b.ia.funcaoSt?.txt})`);
-// cresceram: pode plantar mais 10
-for (const P of minhas()) P.quando -= ARVORES_PLANTIO.betula.h * 3600e3 + 1000;
-b.prog.vigor = { v: 100, t: Date.now(), m: 100 };
-s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'arvores', s: 'betula' } });
-for (let i = 0; i < 12000 && m1.fn?.k === 'arvores'; i++) s.passo(0.25);
-ok(s.mudasRecruta(m1.id) === 10 && minhas().length === 20, `cresceram: plantou mais 10 (${minhas().length})`);
+// o cofre acaba: para e volta ao Livre
+{
+  const n0 = minhas().length;
+  p.cla.cofre = 5 * 8 + 3; b.prog.vigor = { v: 100, t: Date.now(), m: 100 };
+  b.prog.mochila = b.prog.mochila.map((o) => (o?.k?.startsWith('semente_') ? null : o));
+  s.cla('A', { acao: 'funcao', id: m1.id, fn: { k: 'arvores', s: 'betula' } });
+  rodar();
+  ok(minhas().length - n0 === 5, `plantou o que o cofre pagou (${minhas().length - n0})`);
+  ok(/Cofre sem ouro/.test(b.ia.funcaoSt?.txt || ''), `avisa que o cofre acabou (${b.ia.funcaoSt?.txt})`);
+  ok(m1.fn?.k === 'livre', 'e volta ao Livre');
+}
 
 // clã bot: o líder manda um recruta plantar
 {
