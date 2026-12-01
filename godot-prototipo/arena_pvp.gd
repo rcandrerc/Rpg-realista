@@ -46,6 +46,11 @@ var _tempo_txt: Label
 var _grande: Label # contagem e "Lutem!"
 var _fim: Control # janela do fim
 var _pintar_t := 0.0
+# placar de abates durante a partida (André 2026-12-01: "queria ter acesso ao menu das kills enquanto estou lá dentro"):
+# toque no placar de cima abre a tabela dos dois times. As contas vêm dos eventos "abate" (as mesmas do servidor, M.stats)
+var abates := {} # id -> abates
+var quedas := {} # id -> quedas
+var _kills: Control
 
 func _init(principal) -> void:
 	m = principal
@@ -195,9 +200,13 @@ func _inicio(ev: Dictionary) -> void:
 	meu_time = str(ev.get("time", "sol"))
 	arena = ev.get("arena", {})
 	bases = ev.get("bases", {})
+	abates = {}
+	quedas = {}
 	for j in ev.get("jogadores", []):
 		times[str(j.id)] = str(j.time)
 		nomes[str(j.id)] = str(j.nome)
+		abates[str(j.id)] = 0
+		quedas[str(j.id)] = 0
 	placar = {"sol": 0, "lua": 0}
 	fase = "contagem"
 	luta_em = m.tempo + float(ev.get("conta", 5))
@@ -218,6 +227,12 @@ func _abate(ev: Dictionary) -> void:
 		placar = p
 	var alvo := str(ev.get("alvo", ""))
 	caidos[alvo] = m.tempo + float(ev.get("volta", 5))
+	if abates.has(str(ev.get("de", ""))):
+		abates[str(ev.de)] = int(abates[str(ev.de)]) + 1
+	if quedas.has(alvo):
+		quedas[alvo] = int(quedas[alvo]) + 1
+	if _kills != null and is_instance_valid(_kills):
+		abrir_abates() # aberta: atualiza na hora
 	if _alvos.has(alvo):
 		_alvos[alvo].estado = "morto" # o alvo travado solta (main.gd vivo)
 	var o = m.online.outros.get(alvo) if m.online else null
@@ -331,6 +346,7 @@ func alvos(pos: Vector3, max_d: float) -> Array:
 # ---------- fim ----------
 func _fim_partida(ev: Dictionary) -> void:
 	fase = "fim"
+	fechar_abates()
 	var p = ev.get("placar")
 	if p is Dictionary:
 		placar = p
@@ -377,33 +393,7 @@ func _janela_fim(ev: Dictionary) -> void:
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(pl)
 	# os dois times lado a lado: nome, abates e quedas de cada um
-	var lados := HBoxContainer.new()
-	lados.add_theme_constant_override("separation", 28)
-	col.add_child(lados)
-	var meu: String = m.online.meu_id if m.online else ""
-	for tm in ["sol", "lua"]:
-		var g := GridContainer.new()
-		g.columns = 3
-		g.add_theme_constant_override("h_separation", 16)
-		g.add_theme_constant_override("v_separation", 4)
-		g.add_child(Menu.rotulo(NOME[tm], 18, COR[tm]))
-		g.add_child(Menu.rotulo("Abates", 13, Menu.APAGADO))
-		g.add_child(Menu.rotulo("Quedas", 13, Menu.APAGADO))
-		for s in ev.get("stats", []):
-			if str(s.get("time", "")) != tm:
-				continue
-			var eu := str(s.get("id", "")) == meu
-			var c: Color = Menu.OURO_CLARO if eu else Menu.TEXTO
-			var n := Menu.rotulo(str(s.get("nome", "")) + (" (você)" if eu else ""), 16, c)
-			n.custom_minimum_size = Vector2(150, 0)
-			g.add_child(n)
-			var k := Menu.rotulo(str(int(s.get("k", 0))), 17, c)
-			k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			g.add_child(k)
-			var q := Menu.rotulo(str(int(s.get("m", 0))), 17, c)
-			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			g.add_child(q)
-		lados.add_child(g)
+	col.add_child(_tabela(ev.get("stats", [])))
 	var ganhou := int(ev.get("ganhou", 0))
 	var moeda := str(ev.get("moeda", "Insígnias da Arena"))
 	var pr := Menu.rotulo(("+%d %s (agora você tem %d)" % [ganhou, moeda, int(ev.get("pts", 0))]) if ganhou > 0 else "Sem %s: você ficou pouco tempo na partida" % moeda, 16, Menu.VERDE if ganhou > 0 else Menu.APAGADO)
@@ -424,6 +414,91 @@ func _janela_fim(ev: Dictionary) -> void:
 			_fim = null)
 	col.add_child(b)
 
+# os dois times lado a lado (stats: [{id, nome, time, k, m}]); o seu time primeiro, seu nome em dourado
+func _tabela(stats: Array) -> HBoxContainer:
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 28)
+	var meu: String = m.online.meu_id if m.online else ""
+	var ordem := ["sol", "lua"]
+	if meu_time == "lua":
+		ordem = ["lua", "sol"]
+	for tm in ordem:
+		var g := GridContainer.new()
+		g.columns = 3
+		g.add_theme_constant_override("h_separation", 16)
+		g.add_theme_constant_override("v_separation", 4)
+		g.add_child(Menu.rotulo(NOME[tm], 18, COR[tm]))
+		g.add_child(Menu.rotulo("Abates", 13, Menu.APAGADO))
+		g.add_child(Menu.rotulo("Quedas", 13, Menu.APAGADO))
+		var lista: Array = stats.filter(func(x): return str(x.get("time", "")) == tm)
+		lista.sort_custom(func(a, b): return int(a.get("k", 0)) > int(b.get("k", 0)))
+		for st in lista:
+			var eu := str(st.get("id", "")) == meu
+			var c: Color = Menu.OURO_CLARO if eu else (AZUL if tm == meu_time else VERMELHO)
+			var n := Menu.rotulo(str(st.get("nome", "")) + (" (você)" if eu else ""), 16, c)
+			n.custom_minimum_size = Vector2(150, 0)
+			g.add_child(n)
+			var k := Menu.rotulo(str(int(st.get("k", 0))), 17, c)
+			k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			g.add_child(k)
+			var q := Menu.rotulo(str(int(st.get("m", 0))), 17, c)
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			g.add_child(q)
+		lados.add_child(g)
+	return lados
+
+func _stats_agora() -> Array:
+	var r: Array = []
+	for id in times:
+		r.append({"id": id, "nome": nomes.get(id, ""), "time": times[id], "k": abates.get(id, 0), "m": quedas.get(id, 0)})
+	return r
+
+# a janela de abates no meio da partida: abre tocando no placar de cima; a luta segue por trás (não pausa)
+func abrir_abates() -> void:
+	if fase == "":
+		return
+	fechar_abates()
+	_kills = Control.new()
+	_kills.name = "AbatesArena"
+	_kills.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_kills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_camada_ui().add_child(_kills)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_kills.add_child(centro)
+	var caixa := PanelContainer.new()
+	var est := Menu.caixa(Color(0.086, 0.07, 0.055, 0.93), Color(0.925, 0.81, 0.55, 0.5), 1, 16, 16)
+	for k in ["content_margin_left", "content_margin_right"]:
+		est.set(k, 24)
+	est.content_margin_top = 14
+	est.content_margin_bottom = 14
+	caixa.add_theme_stylebox_override("panel", est)
+	centro.add_child(caixa)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	caixa.add_child(col)
+	var t := Menu.rotulo("Abates da partida", 24, Menu.OURO_CLARO)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t)
+	var pl := Menu.rotulo("Sol %d  ×  %d Lua" % [int(placar.get("sol", 0)), int(placar.get("lua", 0))], 20, Menu.OURO_CLARO)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(pl)
+	col.add_child(_tabela(_stats_agora()))
+	var b := Button.new()
+	b.text = Idioma.frase("Fechar")
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 46)
+	b.add_theme_font_size_override("font_size", 17)
+	Menu.estilo_botao(b, true)
+	b.pressed.connect(fechar_abates)
+	col.add_child(b)
+
+func fechar_abates() -> void:
+	if _kills != null and is_instance_valid(_kills):
+		_kills.queue_free()
+	_kills = null
+
 # ---------- HUD: placar, tempo e contagem ----------
 func _camada_ui() -> CanvasLayer:
 	if _camada == null:
@@ -442,7 +517,13 @@ func _hud() -> void:
 		est.content_margin_top = 4
 		est.content_margin_bottom = 4
 		_placar.add_theme_stylebox_override("panel", est)
-		_placar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placar.mouse_filter = Control.MOUSE_FILTER_STOP # toque abre os abates (abrir_abates)
+		_placar.gui_input.connect(func(e: InputEvent):
+			if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventScreenTouch and not e.pressed):
+				if _kills != null and is_instance_valid(_kills):
+					fechar_abates()
+				else:
+					abrir_abates())
 		_placar.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		_placar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_placar.offset_top = 128 # abaixo dos ícones do menu do topo (em cima ficam o FPS e o aviso de conexão)
@@ -462,6 +543,13 @@ func _hud() -> void:
 		_tempo_txt.add_theme_font_size_override("font_size", 16)
 		_tempo_txt.add_theme_color_override("font_color", Menu.TEXTO)
 		col.add_child(_tempo_txt)
+		var dica := Label.new()
+		dica.text = Idioma.frase("Toque para ver os abates")
+		dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dica.add_theme_font_size_override("font_size", 12)
+		dica.add_theme_color_override("font_color", Menu.APAGADO)
+		dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(dica)
 		c.add_child(_placar)
 	if _grande == null:
 		_grande = Label.new()
@@ -643,6 +731,9 @@ func _limpar() -> void:
 	times = {}
 	nomes = {}
 	caidos = {}
+	abates = {}
+	quedas = {}
+	fechar_abates()
 	if _placar != null:
 		_placar.visible = false
 	if _grande != null:
