@@ -1,0 +1,44 @@
+// Líder de clã bot grinda 2 h por dia no nível dele (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h"). No servidor
+// os 4 líderes Geada estavam com 0 de ouro (punham tudo no cofre do clã), sem poção, e voltavam para a vila comprar poção
+// sem ter com quê: descansavam o dia todo. Agora o líder guarda o ouro de CLAS_NPC_REGRAS.pocoesLider poções e tem
+// CLAS_NPC_ORDENS.horasDia de grind por dia (o aventureiro sem clã continua com os 30 min).
+// Uso: node ferramentas/testes/cla-lider-grind.mjs
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, NPC_VIDA, LOJA, precoLoja } from '../../shared/index.js';
+import { naHoraDe } from '../../shared/amiga.js';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const s = new Simulacao(MAPA_CLAREIRA);
+const p = s.adicionarJogador('P', 'Pedro', undefined, { conta: 11 }); p.criando = false; p.x = -900; p.z = -900;
+s.carregarClasNpc(null);
+for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
+const C = CLAS_NPC.find((K) => K.id === 'geada4'), E = s.clasNpc.geada4, L = s.liderNpc(C), x = s.amigosIa.find((o) => o.amiga === L);
+// 1) o cofre não leva o ouro das poções dele
+const preco = precoLoja(LOJA.find((o) => o.k === 'pocao'), L.prog.nivel), fica = preco * CLAS_NPC_REGRAS.pocoesLider;
+E.cofre = 0; L.prog.ouro = fica + 50;
+s.encherCofreNpc(C, E, L);
+ok(L.prog.ouro === fica && E.cofre === 50, `o líder põe no cofre só o que passa das poções (bolsa ${L.prog.ouro}, cofre ${E.cofre})`);
+L.prog.ouro = 10; E.cofre = 0; s.encherCofreNpc(C, E, L);
+ok(L.prog.ouro === 10 && E.cofre === 0, 'com pouco ouro, não põe nada');
+// 2) grind do dia: 2 h para o líder, 30 min para o aventureiro sem clã
+L.grind = { dia: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10), seg: NPC_VIDA.grind.segPorDia + 60 };
+ok(!x.grindAcabouAmiga(L), 'líder com 31 min de grind hoje ainda pode grindar');
+L.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600 + 1;
+ok(x.grindAcabouAmiga(L), `com ${CLAS_NPC_ORDENS.horasDia} h já acabou o do dia`);
+const ce = s.amigosIa.find((o) => o.amiga && !o.AMIGA.clanpc && !o.AMIGA.recruta && !s.fixoClaNpc(o) && !o.liderClaBotAmiga());
+if (ce) { ce.amiga.grind = { dia: L.grind.dia, seg: NPC_VIDA.grind.segPorDia + 1 }; ok(ce.grindAcabouAmiga(ce.amiga), `${ce.AMIGA.nome} (sem clã) segue com 30 min`); }
+// 3) no horário dele, com o ouro das poções, sai e caça
+L.grind.seg = 0; L.prog.ouro = fica; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o));
+const R = x.rotinaAmiga(); let h = R.saiDe + 1; while (!naHoraDe(R, h % 24)) h += 0.5;
+L.ia.av = { fase: 'escolher' }; E.ordensT = 9e15; x.plantioDiaFaltaAmiga = () => 0; NPC_VIDA.aventura.descanso = [1, 2];
+let caçou = false;
+let comprou = false;
+for (let t = 0; t < 20 * 60 * 6 && !caçou; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.prog.mochila.some((o) => o?.k === 'pocao')) comprou = true; if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) caçou = true; }
+ok(comprou, 'comprou poção com o ouro que ficou na bolsa');
+ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (${JSON.stringify(L.ia.av)?.slice(0, 80)})`);
+// 4) "Proteger o líder" só em situação específica (André 2026-12-01: "qd for fazer pack ou na guerra")
+{ const pas = s.passeioNpc, am = s.ameacaClaNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false;
+  let prot = 0; for (let i = 0; i < 40; i++) { for (const m of E.m) m.fn = { k: 'grind' }; for (const o of s.amigosIa) if (o.amiga?.prog?.vigor) o.amiga.prog.vigor.v = 1; s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); prot += E.m.filter((m) => m.fn?.k === 'proteger').length; }
+  ok(prot === 0, `sem inimigo perto e fora do passeio, ninguém fica protegendo o líder (${prot})`);
+  s.ameacaClaNpc = () => true; let p2 = 0; for (let i = 0; i < 10; i++) { s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); p2 += E.m.filter((m) => m.fn?.k === 'proteger').length; }
+  ok(p2 > 0, `com inimigo perto da base, alguém protege (${p2})`);
+  s.passeioNpc = pas; s.ameacaClaNpc = am; }

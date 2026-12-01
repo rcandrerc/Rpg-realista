@@ -4124,7 +4124,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
 export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'minerio_ferro', barra_cobre: 'minerio_cobre', carvao: 'lenha' }, vigorPiso: 0.2 };
-export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2 }; // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
+export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem
 // mais fortes, bota pra grindar; se quer farmar coisas pro clã, vai botar"). A cada `cada` s reais ele olha cada recruta:
 // fraco (abaixo níveis abaixo do líder) e com cota = grind; falta material ou Fragmento de Alma para o próximo nível do

@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS } from './dados.js';
+import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -1964,7 +1964,7 @@ export const Cla = {
     };
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
-      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, carNao: E.carNao || null, log: (E.log || []).slice(-6), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });
   },
@@ -1993,7 +1993,10 @@ export const Cla = {
   cofreBaixoNpc(C, E) { return (E.cofre | 0) < this.alvoCofreNpc(C, E); },
   // o líder põe no cofre o que falta para o alvo (o resto do ouro fica na bolsa dele, como sempre)
   encherCofreNpc(C, E, L) {
-    const falta = this.alvoCofreNpc(C, E) - (E.cofre | 0), v = Math.min(Math.max(0, falta), L.prog.ouro | 0);
+    // guarda na bolsa o ouro das poções e do conserto do grind dele (antes punha tudo: com 0 de ouro e sem poção, o líder
+    // voltava da saída para comprar poção e ficava descansando o dia inteiro, André 2026-12-01: "os líderes estão empacados")
+    const fica = (precoLoja(LOJA.find((o) => o.k === 'pocao'), L.prog.nivel) || 15) * (CLAS_NPC_REGRAS.pocoesLider || 0);
+    const falta = this.alvoCofreNpc(C, E) - (E.cofre | 0), v = Math.min(Math.max(0, falta), Math.max(0, (L.prog.ouro | 0) - fica));
     if (v <= 0) return false;
     L.prog.ouro -= v; E.cofre = (E.cofre | 0) + v; L.progSujo = true;
     return true;
@@ -2279,7 +2282,10 @@ export const Cla = {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
         if (vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
-      op.push([{ k: 'proteger', p: 'lider' }, (ameaca ? 1.5 / (1 + protege) : 0.1) * P.proteger]);
+      // "Proteger o líder" só em situação específica (André 2026-12-01: "é pra ser usada... qd for fazer pack ou na guerra"):
+      // inimigo perto (ameaca), a caravana e o passeio/escolta acima. Antes também saía às vezes sem motivo e o recruta
+      // ficava parado do lado do líder descansando
+      if (ameaca) op.push([{ k: 'proteger', p: 'lider' }, 1.5 / (1 + protege) * P.proteger]);
       if (temLote && !fazenda) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
       // Plantar árvores (André 2026-11-25: "clãs bot fazendo também, pra aumentar o número de árvores no mundo"): um por
       // clã, só quem ainda não tem as mudas do limite crescendo; pesa mais quando falta lenha

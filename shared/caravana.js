@@ -136,14 +136,15 @@ export const Caravana = {
     }
     if (t < (E.carT || 0)) return false;
     E.carT = t + CARAVANA.cada;
-    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return false;
+    const nao = (m) => { E.carNao = m; return false; }; // diagnóstico (retratoClasNpc): por que a caravana não saiu
+    if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return nao('líder ocupado');
     const livres = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
-    if (livres.length < CARAVANA.min) return false;
-    if (!this.carrinhoLiderNpc(E, L)) return false;
+    if (livres.length < CARAVANA.min) return nao(`${livres.length} recruta(s) a até ${CARAVANA.chama} m`);
+    if (!this.carrinhoLiderNpc(E, L)) return nao('sem carrinho');
     const c = L.prog.carrinho;
     if (c?.quebrado) { // conserta como o jogador (VEICULOS.carrinho.consertoQuebrado)
       const R = VEICULOS.carrinho.consertoQuebrado, b = E.bau || [];
-      if (Object.entries(R).some(([k, q]) => contar(b, k) < q)) return false;
+      if (Object.entries(R).some(([k, q]) => contar(b, k) < q)) return nao('carrinho quebrado sem material');
       for (const [k, q] of Object.entries(R)) tirar(b, k, q); c.quebrado = false; c.vida = VEICULOS.carrinho.vida;
     }
     if (c?.chao && dist(c.chao, L) > 60) { // ficou largado longe (o líder caiu): volta para a mochila, os packs ficam no chão
@@ -154,9 +155,10 @@ export const Caravana = {
     const nvGrupo = Math.round([L, ...grupo.map((x) => x.amiga)].reduce((s, a) => s + (a.prog.nivel | 0), 0) / (grupo.length + 1));
     const cap = c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade;
     const vigor = Math.floor(vigorAgora(L.prog.vigor) / Math.max(1, vigorPack(L.prog)));
-    if (vigor < 1) return false;
-    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap, vigor)); if (!R) return false;
-    if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return false;
+    if (vigor < 1) return nao('líder sem vigor');
+    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap, vigor)); if (!R) return nao('sem rota/material de pack');
+    if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return nao('sem combustível');
+    E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
     for (const [k, q] of Object.entries(custoPack(R.k, L.prog.prof?.mer))) {
       const n = q * R.n - contar(L.prog.mochila, k); if (n <= 0) continue;
@@ -172,7 +174,8 @@ export const Caravana = {
   fimCaravanaNpc(C, E, L, ok) {
     const K = E.car; if (!K) return;
     const chave = K.A + '>' + K.B, R = ((E.rotas ||= {})[chave] ||= { r: [] });
-    if (K.feitos > 0 && !K.empacou) { // só conta a viagem que levou pack (sem pack feito não houve risco)
+    if (K.empacou) R.quente = Date.now() + CARAVANA.quenteH * 3600e3; // o carrinho empacou no caminho: evita essa rota por um tempo (antes tentava a mesma de novo)
+    else if (K.feitos > 0) { // só conta a viagem que levou pack (sem pack feito não houve risco)
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
       if (R.r.filter((v) => !v).length >= CARAVANA.quente) { R.quente = Date.now() + CARAVANA.quenteH * 3600e3; R.r = []; }
     }

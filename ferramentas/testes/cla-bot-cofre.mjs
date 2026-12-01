@@ -3,7 +3,7 @@
 // que os clãs bot perderam nesta semana voltam (server/contas.js devolverRecrutasNpc).
 // Uso: node ferramentas/testes/cla-bot-cofre.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, CLAS_NPC_REGRAS, LOJA, precoLoja } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
 import { Contas } from '../../server/contas.js';
 import './_tudo-aberto.mjs';
@@ -17,9 +17,11 @@ E.m.length = 0; E.nv = 6; E.cofre = 0;
 for (let i = 0; i < 2; i++) { const m = sortearRecruta(Math.random, CLA.tiers[0], 30, Date.now()); m.fn = { k: 'grind' }; E.m.push(m); s.criarRecrutaNpc(C, m, true); }
 const alvo = s.alvoCofreNpc(C, E);
 ok(alvo > s.contasSemanaNpc(C, E) && alvo === Math.ceil(s.contasSemanaNpc(C, E) * 1.2), `alvo do cofre = contas da semana + 20% (${alvo})`);
-L.prog.ouro = 50; E.prox = 0; const n0 = E.m.length;
+// o líder guarda o ouro das poções dele (CLAS_NPC_REGRAS.pocoesLider, 2026-12-01) e põe o resto no cofre
+const fica = precoLoja(LOJA.find((o) => o.k === 'pocao'), L.prog.nivel) * CLAS_NPC_REGRAS.pocoesLider;
+L.prog.ouro = fica + 50; E.prox = 0; const n0 = E.m.length;
 s.passoClasNpc();
-ok(E.cofre === 50 && (L.prog.ouro | 0) === 0, 'o líder pôs no cofre o ouro que tinha');
+ok(E.cofre === 50 && (L.prog.ouro | 0) === fica, 'o líder pôs no cofre o ouro que tinha (menos o das poções)');
 ok(s.cofreBaixoNpc(C, E) && E.m.length === n0, 'cofre abaixo do alvo: não contratou ninguém');
 ok(s.liderCofreBaixo(L) && L.prog && s.amigosIa.find((x) => x.amiga === L).reservaAmiga(L) === Infinity, 'cofre baixo: o líder não reforça nem sintetiza');
 E.prox = Date.now() + 1e9; L.prog.ouro = 100000; s.passoClasNpc(); s.passoClasNpc(); // a base pode nascer no fim do passo (a taxa entra no alvo no seguinte)

@@ -1,7 +1,7 @@
 // Limite de grind e chance do time (André 2026-11-16): "senão esses caras vão pegar nível 150 em meio dia"; "a cada
 // nível de diferença... aumentar um pouco a chance de rejeição"; "vou te ajudar porque você é meu amigo, mas... não tão grosseira".
 // Uso: node ferramentas/testes/grind-limite.mjs
-import { Simulacao, MAPA_CLAREIRA, DARIO, NPC_VIDA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, DARIO, NPC_VIDA, CLAS_NPC_ORDENS } from '../../shared/index.js';
 import './_amizade-antiga.mjs'; // o time com a Cecília e o Dario é do jeito antigo (antes do soldado de 2026-11-22)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -28,6 +28,8 @@ s.sairDoTime(b, 'teste'); b.ia.noTime = false;
 ok(NPC_VIDA.grind.segPorDia === 1800, 'limite: 30 min de caça sozinho por dia');
 ok(dario.podeSairAmiga(b, d).ok, 'antes do limite: pode sair caçar');
 dario.grindHojeAmiga(b); b.grind.seg = 1800;
+// o Dario é líder de clã bot: o dele é CLAS_NPC_ORDENS.horasDia (André 2026-12-01: "os líderes têm que grindar 2 a 3 h")
+if (dario.liderClaBotAmiga()) { ok(dario.podeSairAmiga(b, d).ok, 'líder de clã bot com 30 min ainda sai'); b.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600; }
 ok(!dario.podeSairAmiga(b, d).ok && /amanhã/.test(dario.podeSairAmiga(b, d).fala), 'no limite: não sai caçar sozinho');
 b.ia.av = { fase: 'escolher' }; b.ia.fase = 'pensar';
 for (let i = 0; i < 40; i++) s.passo(0.05);
