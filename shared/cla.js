@@ -194,7 +194,9 @@ export function nomeCla(n) {
 // nível que o recruta do tier T teria para um líder no nível nv
 export function nivelTier(T, nv) { return T.nivel === 'igual' ? Math.max(1, nv | 0) : T.nivel === 'metade' ? Math.max(1, Math.floor((nv | 0) / 2)) : 1; }
 export const precoTier = (T, nvR) => T.preco + T.porNivel * nvR;
-export const semanaDe = (T, nvR) => T.semana + T.semanaNivel * nvR;
+// Salário semanal pelo NÍVEL do recruta, igual para recruta, veterano e elite (André 2026-12-01: "veterano é só um recruta que
+// já vem upado"): 22 + 3 por nível + 0,06 por nível ao quadrado (Nv 10 = 58, Nv 50 = 322, Nv 100 = 922). O tipo só muda o preço de contratar.
+export const semanaDe = (T, nvR) => Math.round(22 + 3 * nvR + 0.06 * nvR * nvR);
 const tierDe = (id) => CLA.tiers.find((T) => T.id === id) || CLA.tiers[0];
 // a semana do clã inteiro: a soma de cada um, +10% por recruta depois do 3º
 export function semanaCla(c) {
