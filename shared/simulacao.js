@@ -3099,6 +3099,9 @@ export class Simulacao {
   }
   // batidas que ainda restam neste veio (veio comum ou árvore: de todos; outro veio: cada jogador tem o seu)
   cargas(j, no) {
+    // árvore plantada que ainda não dá para cortar (muda, jovem ou do terreno de outro) conta como sem carga: recruta e bot
+    // não ficam parados num bosque só de mudas, procuram outra árvore (André 2026-12-01)
+    if (no.plantada && this.motivoCortarPlantada?.(j, no)) return 0;
     if (this.comum(no)) { // zona de mineração ou árvore: é de todos
       const s = this.veiosComuns.get(no.id);
       return !s || s.volta <= this.tempo ? COLETA[no.tipo].cargas : s.n;
@@ -5486,7 +5489,7 @@ export class Simulacao {
   bfJogador(j) {
     const t = this.tempo, r = [], f1 = (x) => Math.round(x * 10) / 10;
     if (!(j._bfT > t)) { j._bfT = t + 2; j._bfCla = this.nivelClaDe?.(j) || 0; } // o nível do clã muda raro: confere a cada 2 s
-    if (j._bfCla >= 2) r.push(['cla', 0, j._bfCla, Math.round((j._bfCla - 1) * CLA.bonusNivel * 1000) / 1000]); // nível e o bônus (+XP e +ouro)
+    if (j._bfCla >= 2) r.push(['cla', 0, j._bfCla, Math.round((CLA.bonusPorNivel[Math.min(CLA.bonusPorNivel.length - 1, j._bfCla | 0)] || 0) * 1000) / 1000]); // nível e o bônus (+XP e +ouro)
     if (j.mesa) r.push(['mesa', 0, j.mesa]); // recruta: despensa cheia (+) ou com fome (-), shared/cla.js
     const B = j.prog?.buff; if (B && ITENS[B.k]?.buff && B.ate > (this._bfMs ||= Date.now())) r.push(['co', B.ate, B.k]);
     if (j.prog?.banq?.ate > (this._bfMs ||= Date.now())) r.push(['banq', j.prog.banq.ate, JANTAR.buff.dano]);

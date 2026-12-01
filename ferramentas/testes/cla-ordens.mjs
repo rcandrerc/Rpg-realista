@@ -107,11 +107,13 @@ ok(true, 'simulação roda com o líder comandando');
   // o líder sobe o clã com o que tem na mochila e abre vaga
   const N = CLA.niveis[(E4.nv || 1) + 1];
   L4.prog.nivel = Math.max(L4.prog.nivel | 0, N.lider); L4.prog.ouro = N.ouro + 10000;
-  E4.bau = Array(CLA.bauCla).fill(null);
+  E4.bau = Array(CLA.bauCla).fill(null); L4.prog.mochila.fill(null); // mochila vazia: o Nv 5 pede muito material (reajuste 2026-12-01)
   const { guardarQueCabe } = await import('../../shared/progresso.js');
   const { almaDe } = await import('../../shared/dados.js');
-  for (const [k, n] of Object.entries(N.mat)) guardarQueCabe(L4.prog.mochila, { k, n });
-  guardarQueCabe(L4.prog.mochila, { k: almaDe('geada'), n: N.alma });
+  const { ITENS: IT } = await import('../../shared/dados.js');
+  const pilhas = (k, n) => { for (let r = n; r > 0; r -= IT[k].pilha) guardarQueCabe(L4.prog.mochila, { k, n: Math.min(r, IT[k].pilha) }); }; // pilhas de verdade: o pedido novo passa da pilha
+  for (const [k, n] of Object.entries(N.mat)) pilhas(k, n);
+  pilhas(almaDe('geada'), N.alma);
   const nvC = E4.nv; E4.prox = Date.now() + 9e9; s4.passoClasNpc();
   ok(E4.nv === nvC + 1, `com o material na mochila do líder o clã sobe (Nv ${nvC} -> ${E4.nv})`);
   E4.prox = Date.now() - 1; s4.passoClasNpc();

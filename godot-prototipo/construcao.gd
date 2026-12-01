@@ -51,7 +51,7 @@ var vilas: Array # FASE 3: mundo.vilasTerreno (Terras da Estrada, Porto de Vael 
 
 # modo construção
 var ativo := false
-var aba := "casa" # "casa", "moveis" ou "fazenda" (as duas primeiras são de construir)
+var aba := "casa" # "casa", "moveis", "cla" ou "fazenda" (as três primeiras são de construir)
 var sel := "fundacao" # peça (CONSTRUCOES), "desmontar" ou ação da fazenda ("arar", "plantar", "regar", "colher", "tirar")
 var semente := "rabanete"
 var arvore := "" # muda de árvore escolhida na barra da Fazenda (André 2026-11-16: "padronizar")
@@ -4366,8 +4366,8 @@ func _montar_tela() -> void:
 	linha_abas = HBoxContainer.new()
 	linha_abas.add_theme_constant_override("separation", 6)
 	col.add_child(linha_abas)
-	for k in ["casa", "moveis", "fazenda"]:
-		var b := _botao({"casa": "Casa", "moveis": "Móveis", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
+	for k in ["casa", "moveis", "cla", "fazenda"]:
+		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
 		b.custom_minimum_size = Vector2(118, 42)
 		_botoes_abas[k] = b
 		linha_abas.add_child(b)
@@ -5585,9 +5585,21 @@ func _montar_fogao() -> void:
 	na_hora.size_flags_horizontal = Control.SIZE_SHRINK_END
 	caixa_forno.add_child(na_hora)
 
+# Aba Clã (André 2026-12-01: "queria na aba de construção, junto com fazenda, casa e móveis"): o líder edita a base do clã
+# no lugar da mira. Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
+func _botoes_base_cla() -> void:
+	var acoes := [["Tirar torre", "torretira"], ["Pôr torre", "torrepoe"], ["Abrir vão", "cercaabre"], ["Fechar vão", "cercafecha"],
+		["Cerca → muro de pedra", "muro"], ["Mudar o salão de lugar", "salaomove"]]
+	for a in acoes:
+		var ac: String = a[1]
+		var b := _botao(a[0], func(): m.rede("cla", {"acao": ac, "x": mira.x, "z": mira.z}), false, 17)
+		b.custom_minimum_size = Vector2(150, 92)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		linha_itens.add_child(b)
+
 func trocar_aba(k: String) -> void:
 	aba = k
-	sel = {"casa": "fundacao", "moveis": "bancada"}.get(k, "arar")
+	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
 	elif andar == "telhado":
@@ -5713,6 +5725,8 @@ func _montar_itens() -> void:
 			if sel == k:
 				nome = "%s · tem %d · criar: %s%s" % [C.nome, q, custo_txt(C.custo), " (bancada perto)" if C.get("bancada", false) else ""]
 		linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+		if aba == "cla":
+			_botoes_base_cla() # editar a base do clã por aqui (André 2026-12-01): torre, cerca, muro e salão, no lugar da mira
 		if sel == "desmontar":
 			nome = "Desmontar no %s (a peça volta para a mochila)" % ("telhado" if andar == "telhado" else "térreo")
 	else:

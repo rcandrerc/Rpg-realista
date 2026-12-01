@@ -57,13 +57,13 @@ ok(L2.baus[p1].nome === 'Madeira' && contar(L2.baus[p1].it, 'lenha') === 7 && L2
 // ---------- Baú do Clã ----------
 ok(BAU_CLA.niveis.join() === '60,90,120,160,200', 'Baú do Clã 60 a 200');
 const B = Array(60).fill(null);
-let r = s.melhorarBauCla(B, 2, 99999, [B]); ok(r.falta && r.falta.includes('clã Nv 3'), 'precisa do clã Nv 3: ' + r.falta);
+let r = s.melhorarBauCla(B, 1, 99999, [B]); ok(r.falta && r.falta.includes('clã Nv 2'), 'precisa do clã Nv 2: ' + r.falta);
 const fonte = [{ k: 'lenha', n: 100 }, { k: 'barra_ferro', n: 15 }];
 r = s.melhorarBauCla(B, 3, 1000, [B, fonte]); ok(!r.falta, 'com tudo dá');
 r.tirar(); const B2 = r.bau; ok(B2.length === 90 && contar(fonte, 'lenha') === 0, 'cresceu para 90 e gastou o material');
 r = s.melhorarBauCla(Array(200).fill(null), 10, 1e9, []); ok(r.falta.includes('máximo'), 'para em 200');
 const px = s.proxBauCla(Array(90).fill(null), { nv: 4, cofre: 5000 }, [[{ k: 'lenha', n: 20 }]]);
-ok(px.proxSlots === 120 && px.px.cla === 5 && px.px.itens.find((o) => o.k === 'lenha').tem === 20 && px.prox.ouro === 4000, 'janela recebe tenho/preciso');
+ok(px.proxSlots === 120 && px.px.cla === 3 && px.px.itens.find((o) => o.k === 'lenha').tem === 20 && px.prox.ouro === 4000, 'janela recebe tenho/preciso');
 // carrega um Baú do Clã de 120 sem encolher
 const s3 = new Simulacao(MAPA_CLAREIRA);
 s3.carregarLotes([{ ...salvo, dados: { ...salvo.dados, bauCla: Array(120).fill(null).map((_, i) => (i === 110 ? { k: 'lenha', n: 5 } : null)) } }]);
