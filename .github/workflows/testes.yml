@@ -5,21 +5,37 @@ name: Testes
 
 on:
   pull_request:
-    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', '.github/workflows/testes.yml']
+    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
   push:
     branches: [main]
-    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', '.github/workflows/testes.yml']
+    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Push novo no mesmo PR cancela a verificação velha (antes as duas rodavam até o fim e brigavam por máquina).
+# Na main nunca cancela.
+concurrency:
+  group: testes-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  testes:
-    # Repositório PRIVADO: roda na Oracle (vaga de testes; sem ela, no runner dos builds), sem gastar a cota do GitHub.
-    # Público: máquina do GitHub, como antes. Ver ferramentas/runner/LEIAME.md.
+  fatia:
+    # 01/12 (André: "os merges estão cada vez mais demorados"): os 245 testes numa máquina só levavam 20-38 min.
+    # Agora vão em 6 fatias de tempo parecido (ferramentas/ci/fatiar.mjs + tempos-testes.json), cada uma numa máquina
+    # do GitHub ao mesmo tempo: ~4-5 min. Todos os testes continuam rodando.
+    # Repositório PRIVADO: uma fatia só, na Oracle (vaga de testes; sem ela, no runner dos builds), sem gastar a cota
+    # do GitHub. Público: máquinas do GitHub. Ver ferramentas/runner/LEIAME.md.
+    name: testes (fatia ${{ matrix.fatia }})
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
-    timeout-minutes: 45 # a bateria leva 19-23 min numa máquina boa; com 30 a máquina lenta cortava sem teste falhar (28/11)
+    timeout-minutes: 45 # privado roda tudo numa fatia: 19-23 min numa máquina boa; com 30 a lenta cortava (28/11)
+    strategy:
+      fail-fast: false
+      matrix:
+        fatia: ${{ fromJSON(github.event.repository.private && '[1]' || '[1,2,3,4,5,6]') }}
+    env:
+      TOTAL: ${{ github.event.repository.private && 1 || 6 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,13 +45,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Todos os testes (em paralelo; o instável ganha uma segunda chance)
+      - name: Testes da fatia (4 em paralelo; o instável ganha uma segunda chance)
         run: |
           mkdir -p /tmp/t
+          node ferramentas/ci/fatiar.mjs "$TOTAL" "$(( ${{ matrix.fatia }} - 1 ))" > /tmp/t/_lista
           INSTAVEIS=" parede-amigos "
-          ls ferramentas/testes/*.mjs | xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); timeout 600 node {} > /tmp/t/$n.log 2>&1 || { case "'"$INSTAVEIS"'" in *" $n "*) timeout 600 node {} > /tmp/t/$n.log 2>&1 ;; *) false ;; esac; } || echo $n >> /tmp/t/_falhou'
+          xargs -P 4 -I{} sh -c 'n=$(basename {} .mjs); s=$(date +%s); timeout 600 node {} > /tmp/t/$n.log 2>&1 || { case "'"$INSTAVEIS"'" in *" $n "*) timeout 600 node {} > /tmp/t/$n.log 2>&1 ;; *) false ;; esac; } || echo $n >> /tmp/t/_falhou; echo "$(( $(date +%s) - s )) $n" >> /tmp/t/_tempos' < /tmp/t/_lista
+          echo "Mais lentos desta fatia (segundos):"; sort -rn /tmp/t/_tempos | head -n 8
           if [ -s /tmp/t/_falhou ]; then
             for n in $(cat /tmp/t/_falhou); do echo "::error title=Teste falhou::$n"; echo "----- $n -----"; tail -n 30 /tmp/t/$n.log; done
             exit 1
           fi
-          echo "Todos os $(ls ferramentas/testes/*.mjs | wc -l) testes passaram."
+          echo "Todos os $(wc -l < /tmp/t/_lista) testes desta fatia passaram."
+
+  # Um resultado só, com o nome de antes ("testes"), para quem confere a verificação antes do merge.
+  testes:
+    needs: fatia
+    if: always()
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_TESTES || vars.RUNNER_BUILD || 'aethra-build') || 'ubuntu-latest' }}
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "Fatias: ${{ needs.fatia.result }}"
+          [ "${{ needs.fatia.result }}" = success ]
