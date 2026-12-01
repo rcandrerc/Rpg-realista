@@ -372,7 +372,7 @@ export const Leve = {
     const cc = CACA.filter((c) => !c.tunel && Number.isFinite(c.x)).map((c) => [r1(c.x), r1(c.z), c.nivel | 0, c.bicho || '', c.boss ? 1 : 0]);
     const mn = (this.mapa.mina || []).map((o) => [r1(o.x), r1(o.z), o.tipo || '']);
     const hq = Object.fromEntries(Object.entries(HABS).map(([k, H]) => [k, [H.nome, H.icone || (H.arvore === 'cajado' ? 'magia' : 'basico')]])); // nome e ícone das skills do jogo (habLeve)
-    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq };
+    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq, me: [j.nome || '', j.visual || ''] }; // me: nome e visual do herói (quadro do herói, 2026-12-01)
   },
   // a lista "Lugares" do mapa (André 2026-11-25: "menu igual do jogo real com todos os NPCs, recursos, mercadores, e
   // sanfonado, que pudesse clicar ir para"): as mesmas seções do mapa do jogo (minimapa.gd SECOES). [seção, nome, x, z].
@@ -716,7 +716,7 @@ export const Leve = {
       if (m.length >= LEVE.max) break;
     }
     return {
-      eu: [r1(j.x), r1(j.z), Math.round(j.vida), Math.round(j.vidaMax), Math.round(j.mana), Math.round(j.manaMax), j.morto ? 1 : 0, j.prog.ouro | 0, j.prog.nivel | 0, j.prog.pack ? 1 : 0, j.montado ? 1 : 0, Math.floor(Math.min(vigorAgora(j.prog.vigor), vigorMax(j.prog))), vigorMax(j.prog), Math.round((j.ry || 0) * 100) / 100], // vigor (André 2026-11-25: "adiciona a barra de vigor"): agora e máximo; montado: o lobo (botão Montar, a mesma mensagem e regra do jogo)
+      eu: [r1(j.x), r1(j.z), Math.round(j.vida), Math.round(j.vidaMax), Math.round(j.mana), Math.round(j.manaMax), j.morto ? 1 : 0, j.prog.ouro | 0, j.prog.nivel | 0, j.prog.pack ? 1 : 0, j.montado ? 1 : 0, Math.floor(Math.min(vigorAgora(j.prog.vigor), vigorMax(j.prog))), vigorMax(j.prog), Math.round((j.ry || 0) * 100) / 100, Math.round(Math.min(1, (j.prog.xp || 0) / (xpProximo(j.prog.nivel) || 1)) * 1e4) / 1e4, Math.round(Math.min(1, (j.sta ?? 1) / (j.staMax || 1)) * 100) / 100, j.semFolego ? 1 : 0], // [14] XP 0..1, [15] estamina 0..1, [16] sem fôlego: o quadro do herói igual ao hud.gd (2026-12-01) // vigor (André 2026-11-25: "adiciona a barra de vigor"): agora e máximo; montado: o lobo (botão Montar, a mesma mensagem e regra do jogo)
       ...(R ? { r: [Math.round(falta), Math.round(falta / (v || 1))] } : {}),
       g, m, hb: this.habLeve(j), c: this.coletaLeve(j), ...(j.coleta ? { co: [j.coleta.no, COLETA[this.coletaveis.get(j.coleta.no)?.tipo]?.nome || ''] } : {}),
       ...(j.pesca ? { pe: [j.pesca.st, j.pesca.st === 'briga' ? Math.round(j.pesca.prog * 100) : 0] } : {}), // pescando (etapa 6): o estado e a barra da briga
