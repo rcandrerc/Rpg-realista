@@ -434,15 +434,7 @@ func abrir(qual := "", historico := false) -> void:
 		m.menu_topo.fechar()
 	if qual != "":
 		aba = qual
-	elif aba == "sistema":
-		pass # André 2026-12-01: quem deixou na aba Sistema (vendo o que cai) fica nela, não volta para a privada
-	elif int(nao_lidas.get("time", 0)) > 0 and int(nao_lidas.get(aba, 0)) == 0:
-		aba = "time" # o time falou: abre no time
-	elif _nao_lidas_pm() > 0 and int(nao_lidas.get(aba, 0)) == 0 and (geral_mudo or int(nao_lidas.get("geral", 0)) == 0):
-		for t in abas_pm: # abre na privada que tem mensagem nova
-			if int(nao_lidas.get("pm:" + str(t.c), 0)) > 0:
-				aba = "pm:" + str(t.c)
-				break
+	# André 2026-12-01: a aba nunca muda sozinha (antes abria no time ou na privada com mensagem nova); fica a última que ele deixou. A bolinha com o número avisa.
 	escrever.visible = true
 	_historico = historico
 	_teclado_visto = false

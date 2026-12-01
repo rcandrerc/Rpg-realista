@@ -2326,10 +2326,11 @@ func usar_pocao(it: Dictionary) -> bool:
 func mostrar_drop(pos: Vector3, ouro: int, itens: Array, boss := false) -> void:
 	if chat and drops_painel and (ouro > 0 or not itens.is_empty()):
 		chat.registrar_sistema(drops_painel.resumo(ouro, itens)) # aba Sistema (André 2026-12-01): todo drop fica no histórico
-	# boss (de mundo ou chefe da história; André 2026-12-01: líder de mob comum não): janelinha em coluna na tela + resumo no chat
-	if boss and (ouro > 0 or not itens.is_empty()) and drops_painel:
+	# vários itens (boss, chefe): janelinha em coluna na tela + resumo no chat; no chão sobe só o que cabe sem encavalar
+	# André 2026-12-01: a janelinha é só de boss/chefe (sempre, mesmo com poucos itens); mob comum e líder de mob: só o texto que sobe do corpo
+	if boss and drops_painel:
 		drops_painel.mostrar(ouro, itens)
-		if chat:
+		if chat and itens.size() >= 3:
 			chat.do_servidor({"t": "chat", "canal": "geral", "nome": "Sistema", "texto": drops_painel.resumo(ouro, itens), "hora": Time.get_unix_time_from_system() * 1000.0})
 		return
 	# uma linha embaixo da outra, saindo com 0,15 s de diferença (direção de arte: sem aviso repetido no topo)
