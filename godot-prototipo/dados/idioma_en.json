@@ -5025,5 +5025,21 @@
 "Sem forja na mochila: desmonte a da base (modo Desmontar)": "No forge in your inventory: dismantle the base one (Dismantle mode)",
 "Bancada do clã": "Clan workbench",
 "Só leitura: o histórico dos avisos do jogo": "Read-only: history of game notices",
-"Nada ainda. Aqui fica o histórico dos avisos do jogo (drops, abates, etc.).": "Nothing yet. Game notices (drops, kills, etc.) are kept here."
+"Nada ainda. Aqui fica o histórico dos avisos do jogo (drops, abates, etc.).": "Nothing yet. Game notices (drops, kills, etc.) are kept here.",
+"Salão do Clã": "Clan Hall",
+"O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.": "The clan base hall (a castle at clan Lv 5), with a door that opens. Tap it in Dismantle mode to pick it up; put it back anywhere in the clan area.",
+"Vai desmontar: Salão do Clã (volta para a mochila)": "Will dismantle: Clan Hall (goes to your inventory)",
+"O salão do clã fica na base do clã": "The clan hall belongs in the clan base",
+"O salão já está na base: desmonte-o (modo Desmontar) para mudar de lugar": "The hall is already in the base: dismantle it (Dismantle mode) to move it",
+"O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio": "The hall only goes inside the clan area (the fence), with room for the chest in front: move toward the middle",
+"Sem salão na mochila: desmonte o da base (modo Desmontar)": "No hall in your inventory: dismantle the one in the base (Dismantle mode)",
+"Salão do clã: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)": "Clan hall: back in your inventory (put it back from the Build menu, Clan tab)",
+"Salão do clã de volta na base": "Clan hall back in the base",
+"Só o líder mexe no salão da base do clã": "Only the leader can change the clan base hall",
+"O salão já está na mochila": "The hall is already in your inventory",
+"Termine o jantar antes de desmontar o salão": "Finish the dinner before dismantling the hall",
+"Mochila cheia: o salão não cabe": "Inventory full: the hall does not fit",
+"O salão já está na base: desmonte-o antes para mudar de lugar": "The hall is already in the base: dismantle it first to move it",
+"Você não tem o salão na mochila": "You don't have the hall in your inventory",
+"Lugar ocupado pela forja ou pela torre: escolha outro": "Spot taken by the forge or the tower: pick another"
 }

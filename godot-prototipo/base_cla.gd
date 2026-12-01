@@ -184,11 +184,35 @@ func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 			continue
 		var w := float(p.w)
 		var d := float(p.d)
-		var no: Node3D = C._modelo_hall(w, d, float(p.alto), float(p.vao), str(p.m) == "salao_castelo")
+		var no: Node3D = C._modelo_hall(w, d, float(p.alto), float(p.vao), str(p.m) == "salao_castelo", true)
 		C.juntar_malhas(no)
 		no.position = Vector3(float(p.x), float(p.y), float(p.z))
 		raiz.add_child(no)
-		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d)})
+		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0})
+
+# a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
+# deixa o vão livre, ninguém fica preso)
+func _portas_saloes(dt: float) -> void:
+	if m.heroi == null:
+		return
+	var hp: Vector3 = m.heroi.position
+	for S: Dictionary in _saloes:
+		var pt = S.get("porta")
+		if pt == null or not is_instance_valid(pt):
+			continue
+		var perto: bool = Vector2(hp.x - float(S.bx), hp.z - float(S.bz)).length() < 9.0 or S.ret.has_point(Vector2(hp.x, hp.z))
+		var alvo_a := 1.0 if perto else 0.0
+		var a: float = move_toward(float(S.abre), alvo_a, dt * 1.6)
+		if a == float(S.abre):
+			continue
+		S.abre = a
+		var ang := a * 1.65
+		var pd = pt.get_node_or_null("pd")
+		var pe = pt.get_node_or_null("pe")
+		if pd != null:
+			pd.rotation.y = ang
+		if pe != null:
+			pe.rotation.y = -ang
 
 func _telhado_saloes(dt: float) -> void:
 	_t_salao -= dt
@@ -450,6 +474,7 @@ func _cor_prev() -> void:
 	_prev_mat.albedo_color = Color(0.25, 1.0, 0.4, 0.85) if certo and _ver_ok else (Color(1.0, 0.3, 0.25, 0.85) if certo else Color(1.0, 0.9, 0.5, 0.7))
 
 func _process(dt: float) -> void:
+	_portas_saloes(dt)
 	_telhado_saloes(dt)
 	if not posicionando:
 		return

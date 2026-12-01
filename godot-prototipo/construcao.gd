@@ -247,7 +247,7 @@ func _carregar_modelos() -> void:
 # de desenho a mais, e outra na sombra. Aqui as malhas paradas da peça viram uma malha só, com uma parte por material:
 # o desenho é o mesmo (mesmos vértices, mesmos materiais), só que em bem menos chamadas. O que mexe sozinho fica solto:
 # a folha da porta (abre), os pilares (escala por giro), a chama da tocha (sem sombra) e o que tiver nome em MANTER.
-const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao"]
+const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao", "porta_salao"]
 # trabalho.gd guarda no aparelho os veios já juntados por esta função (veios_prontos.bin): suba JUNTAR_VERSAO quando
 # ela mudar o resultado, senão os veios guardados ficam com o desenho velho
 const JUNTAR_VERSAO := 1
@@ -489,7 +489,7 @@ func _modelo_galpao() -> Node3D:
 
 # o salão de pedra de entrar (galpão do terreno e salão/castelo da base do clã): paredes de pedra, vão da frente SEM porta, piso
 # de tábuas e telhado que some quando o herói entra (nó "telhado_galpao"). castelo: ameias no alto e 4 torres nos cantos
-func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false) -> Node3D:
+func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, porta := false) -> Node3D:
 	var r := Node3D.new()
 	var pedra: Material = _mat_pedra() # a mesma pedra das paredes das cidades (vilas.glb)
 	var laje := _mat_tex("stacked_stone_wall", Color("a79d92"), 0.9)
@@ -519,6 +519,20 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false) -> N
 	_caixa(r, Vector3(V + 1.2, 0.22, 0.4), Vector3(0, H - 0.8, D / 2.0 - 0.1), escura) # viga sobre o vão
 	for sx in [-1.0, 1.0]: # viga ao longo, no alto das laterais
 		_caixa(r, Vector3(0.32, 0.26, D), Vector3(sx * (W / 2.0 - 0.16), H + 0.05, 0), madeira)
+	if porta: # porta de duas folhas no vão (André 2026-12-01: "vai ter porta"): abre sozinha quando alguém chega perto (base_cla.gd _portas_saloes)
+		var pt := Node3D.new()
+		pt.name = "porta_salao"
+		r.add_child(pt)
+		var hf := H - 0.95
+		for sx in [-1.0, 1.0]:
+			var pv := Node3D.new()
+			pv.name = "pd" if sx > 0.0 else "pe"
+			pv.position = Vector3(sx * V / 2.0, 0, D / 2.0 - E / 2.0)
+			pt.add_child(pv)
+			_caixa(pv, Vector3(V / 2.0 - 0.05, hf, 0.14), Vector3(-sx * V / 4.0, hf / 2.0, 0), madeira) # a folha de tábuas
+			for yy in [0.35, hf / 2.0, hf - 0.35]: # ferragens de madeira escura na travessa
+				_caixa(pv, Vector3(V / 2.0 - 0.15, 0.16, 0.2), Vector3(-sx * V / 4.0, yy, 0), escura)
+			_caixa(pv, Vector3(0.1, 0.5, 0.26), Vector3(-sx * 0.3, hf / 2.0, 0), escura) # a maçaneta
 	# empena (triângulo de pedra) na frente e no fundo, em degraus
 	for sz in [-1.0, 1.0]:
 		var z: float = sz * (D / 2.0 - E / 2.0)
@@ -3662,6 +3676,36 @@ func _atualizar_mira() -> void:
 		fantasma.rotation.y = 0.0
 		_pintar_fantasma(alvo.ok)
 		_destaque_em(null)
+	elif sel == "salao_cla" and aba == "cla": # o salão (castelo no Nv 5 do clã) como a bancada: pega, põe onde quiser na área do clã (servidor: shared/base.js porSalao)
+		var Bs: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var So: Dictionary = Bs.get("salao", {}) if Bs.get("salao") is Dictionary else {}
+		var sx2: float = roundf(p.x * 2.0) / 2.0
+		var sz2: float = roundf(p.z * 2.0) / 2.0
+		var mot_s := ""
+		if Bs.is_empty() or So.is_empty():
+			mot_s = "O salão do clã fica na base do clã"
+		else:
+			var hs := float(Bs.get("centro", 14)) / 2.0
+			var ws := float(So.w)
+			var ds := float(So.d)
+			var chave := "%s_%s_%s_%s" % [ws, ds, So.vao, So.alto]
+			if chave != _salao_dim: # o tamanho muda com o nível do clã: refaz o modelo do fantasma
+				_salao_dim = chave
+				_modelos["salao_cla"] = _modelo_hall(ws, ds, float(So.alto), float(So.vao), str(So.m) == "salao_castelo", true)
+				_mostrar_fantasma("")
+			if int(So.get("fora", 0)) != 1:
+				mot_s = "O salão já está na base: desmonte-o (modo Desmontar) para mudar de lugar"
+			elif absf(sx2 - float(Bs.x)) > hs - 1.0 - ws / 2.0 - 0.5 or sz2 - float(Bs.z) < -hs + 1.0 + ds / 2.0 + 0.5 or sz2 - float(Bs.z) > hs - 1.0 - 2.2 - ds / 2.0 - 0.5: # a mesma conta do servidor (motivoSalao)
+				mot_s = "O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio"
+			elif m.P.contar("obra_salao_cla") < 1:
+				mot_s = "Sem salão na mochila: desmonte o da base (modo Desmontar)"
+		alvo = {"ok": mot_s == "", "motivo": mot_s, "tipo": "construir", "dados": {"k": "salao_cla", "x": sx2, "z": sz2, "r": 0}}
+		if _modelos.has("salao_cla"):
+			_mostrar_fantasma("salao_cla")
+			fantasma.position = Vector3(sx2, _chao(sx2, sz2), sz2)
+			fantasma.rotation.y = 0.0
+			_pintar_fantasma(alvo.ok)
+		_destaque_em(null)
 	elif sel == "torre_cla" and aba == "cla": # a torre só volta para um lugar vazio da base (o servidor: shared/base.js porTorre)
 		var lugar := _lugar_torre(p)
 		var mot_t := ""
@@ -3751,7 +3795,11 @@ func _atualizar_mira() -> void:
 		else:
 			var fb := _forja_da_base(p)
 			var tb := _torre_da_base(p)
-			if not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
+			var sb := _salao_da_base(p)
+			if not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
+				alvo = {"ok": true, "motivo": "Vai desmontar: Salão do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"salao": 1}}
+				_destaque_em(Vector3(float(sb.x), _chao(float(sb.x), float(sb.z)), float(sb.z)), Vector3(float(sb.w), 4.0, float(sb.d)), Color(1, 0.35, 0.29, 0.35))
+			elif not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Forja do Clã com fornalha, bigorna e bancada (volta para a mochila)", "tipo": "desmontar", "dados": {"forja": 1}}
 				_destaque_em(Vector3(float(fb.x), _chao(float(fb.x), float(fb.z)), float(fb.z) + 1.4), Vector3(6.0, 3.5, 6.0), Color(1, 0.35, 0.29, 0.35))
 			elif not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
@@ -3796,6 +3844,16 @@ func _atualizar_mira() -> void:
 	txt_motivo.text = Idioma.frase(alvo.motivo if alvo.motivo != "" else "Pode colocar aqui")
 	txt_motivo.add_theme_color_override("font_color", Color("b8f0a0") if alvo.ok else Color("ffb3a3"))
 	b_ok.disabled = not alvo.ok
+
+var _salao_dim := ""
+# o salão da minha base se a mira está dentro dele ou a até 1 m das paredes; {} = não (ou já desmontado)
+func _salao_da_base(p: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var S = B.get("salao")
+	if not (S is Dictionary) or int(S.get("fora", 0)) == 1:
+		return {}
+	var r := Rect2(float(S.x) - float(S.w) / 2.0 - 1.0, float(S.z) - float(S.d) / 2.0 - 1.0, float(S.w) + 2.0, float(S.d) + 2.0)
+	return S if r.has_point(Vector2(p.x, p.z)) else {}
 
 # a forja da minha base se a mira está nela (telheiro, bigorna ou bancada); {} = não
 func _forja_da_base(p: Vector3) -> Dictionary:
@@ -5739,7 +5797,7 @@ func _montar_fogao() -> void:
 # no lugar da mira. Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
 func _botoes_base_cla() -> void:
 	var acoes := [["Abrir vão", "cercaabre"], ["Fechar vão", "cercafecha"],
-		["Cerca → muro de pedra", "muro"], ["Mudar o salão de lugar", "salaomove"]]
+		["Cerca → muro de pedra", "muro"]]
 	for a in acoes:
 		var ac: String = a[1]
 		var b := _botao(a[0], func(): m.rede("cla", {"acao": ac, "x": mira.x, "z": mira.z}), false, 17)
@@ -5876,7 +5934,7 @@ func _montar_itens() -> void:
 				nome = "%s · tem %d · criar: %s%s" % [C.nome, q, custo_txt(C.custo), " (bancada perto)" if C.get("bancada", false) else ""]
 		linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
 		if aba == "cla":
-			_botoes_base_cla() # editar a base do clã por aqui (André 2026-12-01): torre, cerca, muro e salão, no lugar da mira
+			_botoes_base_cla() # editar a base do clã por aqui (André 2026-12-01): cerca e muro, no lugar da mira (torre, forja e salão são objetos da aba, como a bancada)
 		if sel == "desmontar":
 			nome = "Desmontar no %s (a peça volta para a mochila)" % ("telhado" if andar == "telhado" else "térreo")
 	else:

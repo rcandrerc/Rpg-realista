@@ -3708,6 +3708,7 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const C = CONSTRUCOES[m.k]; if (!C) return;
+    if (m.k === 'salao_cla') return this.porSalao(j, Number(m.x), Number(m.z), aviso); // o salão da base do clã (shared/base.js)
     if (m.k === 'forja_cla') return this.porForja(j, Number(m.x), Number(m.z), aviso); // a forja da base do clã (shared/base.js)
     if (m.k === 'torre_cla') return this.porTorre(j, Number(m.x), Number(m.z), aviso); // a torre de vigia da base volta ao lugar vazio mais perto (shared/base.js)
     const x = Math.round(Number(m.x) * 20) / 20, z = Math.round(Number(m.z) * 20) / 20, r = (m.r | 0) & 3;
@@ -3747,6 +3748,7 @@ export class Simulacao {
   desmontar(id, m) {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
+    if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
     if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
     if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
