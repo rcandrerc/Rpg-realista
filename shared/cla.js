@@ -2326,7 +2326,7 @@ export const Cla = {
         ...(a ? { ...st(a, a.prog), ...(L ? this.fzRecruta(a, L) : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a) } : {}) };
     };
     let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
-    return { n: C.n, cofre: 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
+    return { n: C.n, cofre: E.cofre | 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
       eu: { nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}) }, m: todos.map(linha), bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
       baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
