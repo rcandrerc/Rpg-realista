@@ -3707,6 +3707,7 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
     const C = CONSTRUCOES[m.k]; if (!C) return;
+    if (m.k === 'torre_cla') return this.porTorre(j, Number(m.x), Number(m.z), aviso); // a torre de vigia da base volta ao lugar vazio mais perto (shared/base.js)
     const x = Math.round(Number(m.x) * 20) / 20, z = Math.round(Number(m.z) * 20) / 20, r = (m.r | 0) & 3;
     const L = this.loteParaMexer(j, x, z, aviso); if (!L) return;
     if (this.loteTravado(L, aviso)) return;
@@ -3744,6 +3745,7 @@ export class Simulacao {
   desmontar(id, m) {
     const j = this.jogadores.get(id); if (!j || !m) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
+    if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
     const i = L.pecas.findIndex((p) => p.id === String(m.p)); if (i < 0) return;
     const p = L.pecas[i];

@@ -55,21 +55,22 @@ ok(s.terreno.solidos.length >= solidosAntes - 0, 'o muro é sólido');
 s.cla('A', { acao: 'muro' }); ok(/já é/.test(avisos()), 'não levanta duas vezes');
 const salvo2 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo2);
 ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
-// fase 3: torre de vigia tirada e devolvida (Nv 3 tem 1 torre)
+// fase 3: torre de vigia é um objeto (André 2026-12-01): desmonta (vira obra_torre_cla na mochila) e põe de volta
 {
   const tor = () => s.basesDesenho[Bm().k].pecas.filter((q) => q.m === 'aurora_torre');
-  ok(tor().length === 1, 'o Nv 3 tem 1 torre');
-  const t0 = tor()[0]; a.x = t0.x; a.z = t0.z;
-  s.cla('A', { acao: 'torrepoe' }); ok(/Chegue perto/.test(avisos()) && tor().length === 1, 'sem torre tirada não devolve');
-  s.cla('A', { acao: 'torretira' }); ok(tor().length === 0 && Bm().fora?.length === 1, 'tirou a torre: ' + avisos());
-  s.cla('A', { acao: 'torretira' }); ok(/Chegue perto/.test(avisos()), 'já tirada: não tira de novo');
+  const nObra = () => a.prog.mochila.reduce((n, o) => n + (o && o.k === 'obra_torre_cla' ? o.n : 0), 0);
+  ok(tor().length === 1 && tor()[0].ch, 'o Nv 3 tem 1 torre com chave');
+  const t0 = tor()[0];
+  s.construir('A', { k: 'torre_cla', x: t0.x, z: t0.z, r: 0 }); ok(/não tem a torre/.test(avisos()) && tor().length === 1, 'sem torre na mochila não põe');
+  s.desmontar('A', { torre: 'lixo' }); ok(tor().length === 1 && nObra() === 0, 'chave errada não tira');
+  s.desmontar('A', { torre: t0.ch }); ok(tor().length === 0 && Bm().fora?.length === 1 && nObra() === 1, 'desmontou a torre e ela foi para a mochila: ' + avisos());
+  ok(s.basesDesenho[Bm().k].torresFora.length === 1 && s.dadosBase(Bm()).torresFora[0].ch === t0.ch, 'o app sabe o lugar vazio');
+  s.desmontar('A', { torre: t0.ch }); ok(nObra() === 1, 'já desmontada: não duplica');
   const salvo3 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo3);
-  ok(tor().length === 0, 'a torre tirada sobrevive a salvar e carregar');
-  a.x = t0.x; a.z = t0.z; s.cla('A', { acao: 'torrepoe' }); ok(tor().length === 1 && !Bm().fora, 'devolveu a torre');
-  // pela mira do modo construção (André 2026-12-01): o herói fica longe, a mira perto da torre
-  a.x = t0.x + 20; a.z = t0.z; s.cla('A', { acao: 'torretira', x: t0.x, z: t0.z }); ok(tor().length === 0, 'tirou a torre pela mira, com o herói a 20 m');
-  a.x = t0.x + 60; s.cla('A', { acao: 'torrepoe', x: t0.x, z: t0.z }); ok(tor().length === 0, 'mira a mais de 40 m do herói não vale');
-  a.x = t0.x + 20; s.cla('A', { acao: 'torrepoe', x: t0.x, z: t0.z }); ok(tor().length === 1, 'devolveu a torre pela mira');
+  ok(tor().length === 0, 'a torre desmontada sobrevive a salvar e carregar');
+  s.construir('A', { k: 'torre_cla', x: t0.x + 40, z: t0.z, r: 0 }); ok(tor().length === 0 && nObra() === 1, 'longe do lugar vazio não põe');
+  s.construir('A', { k: 'torre_cla', x: t0.x + 1, z: t0.z + 1, r: 0 }); ok(tor().length === 1 && !Bm().fora && nObra() === 0, 'pôs a torre de volta (gasta o item): ' + avisos());
+  s.construir('A', { k: 'torre_cla', x: t0.x, z: t0.z, r: 0 }); ok(tor().length === 1 && nObra() === 0, 'não cria torre a mais');
 }
 // fase 5: salão muda de lugar
 {

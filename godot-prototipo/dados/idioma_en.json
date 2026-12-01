@@ -4982,5 +4982,17 @@
 "Esse salão não tem para onde ir: suba o nível da base": "This hall has nowhere to go: raise the base level",
 "Salão voltou ao lugar de antes": "Hall back in its old place",
 "Torre: chegue perto dela e toque.": "Tower: get close to it and tap.",
-"Cerca → muro de pedra": "Fence → stone wall"
+"Cerca → muro de pedra": "Fence → stone wall",
+"Só o líder mexe na torre da base do clã": "Only the leader can touch the clan base tower",
+"Não achei essa torre": "I couldn't find that tower",
+"Mochila cheia: a torre não cabe": "Inventory full: the tower doesn't fit",
+"Torre de vigia: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)": "Watchtower: back in your inventory (put it back from the Build menu, Clan tab)",
+"Você não tem a torre na mochila: desmonte uma da base primeiro": "You don't have the tower in your inventory: dismantle one from the base first",
+"Torre de vigia de volta no lugar": "Watchtower back in place",
+"Torre de vigia do Clã": "Clan Watchtower",
+"A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.": "The clan base tower. Tap it in Dismantle mode to take it; put it back in an empty spot of the base.",
+"Vai desmontar: Torre de vigia do Clã (volta para a mochila)": "Will dismantle: Clan Watchtower (goes to your inventory)",
+"Só vai num lugar vazio da torre, dentro da base do clã (chegue a até 9 m dele)": "Only goes in an empty tower spot inside the clan base (aim within 9 m of it)",
+"Sem torre na mochila: desmonte a da base (modo Desmontar)": "No tower in your inventory: dismantle the base one (Dismantle mode)",
+"Torre: menu Construir > aba Clã > Desmontar. Ela vai para a mochila e você põe de volta como uma bancada.": "Tower: Build menu > Clan tab > Dismantle. It goes to your inventory and you put it back like a workbench."
 }

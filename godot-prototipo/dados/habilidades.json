@@ -1386,6 +1386,13 @@
    "obra": "galpao",
    "desc": "Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno. Coloque no seu terreno pelo modo construção (martelo)."
   },
+  "obra_torre_cla": {
+   "nome": "Torre de vigia do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "torre_cla",
+   "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base. Coloque no seu terreno pelo modo construção (martelo)."
+  },
   "obra_cama": {
    "nome": "Cama",
    "pilha": 20,
@@ -4128,6 +4135,20 @@
    },
    "bancada": true,
    "desc": "Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno."
+  },
+  "torre_cla": {
+   "nome": "Torre de vigia do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 4,
+   "d": 4,
+   "circulos": [],
+   "custo": {
+    "pedra": 60,
+    "lenha": 30
+   },
+   "bancada": true,
+   "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base."
   },
   "cama": {
    "nome": "Cama",

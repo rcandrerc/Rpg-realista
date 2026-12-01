@@ -921,6 +921,10 @@ Object.assign(CONSTRUCOES, {
   // app quando o herói entra. Um por lote; o salão da base continua como está.
   galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
+  // a torre de vigia da base do clã (André 2026-12-01): objeto como o resto. Desmonte a da base (modo Desmontar) e ponha de volta
+  // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
+  torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
+    desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,

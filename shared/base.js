@@ -150,9 +150,16 @@ export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
 // André 2026-11-30 (fase 5): o líder muda o salão de lugar dentro do centro, em saltos de 2 m para o lado (0 = o lugar de antes).
 // Não pode bater na forja (canto de trás à esquerda, Nv 4+) nem nas torres do castelo (Nv 6).
 export function lugaresSalao(nvClan) {
-  const nv = nvBase(nvClan), N = nivelBase(nvClan), h = N.centro / 2, salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6', S = MODELOS_VILA[salao];
+  const nv = nvBase(nvClan), N = nivelBase(nvClan), h = N.centro / 2, salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : 'pedra_6x6', S = MODELOS_VILA[salao];
   const s = Math.floor((h - 1 - S.w / 2 - (nv >= 6 ? 7 : 0)) / 2) * 2, out = [0];
   if (s >= 2) { out.push(s); if (nv < 4) out.push(-s); }
+  return out;
+}
+// os lugares das torres de vigia da base (André 2026-12-01: a torre é um objeto: desmonta e põe de novo nestes lugares)
+export function lugaresTorres(nvClan) {
+  const nv = nvBase(nvClan), h = nivelBase(nvClan).centro / 2, out = [];
+  if (nvClan >= 2) out.push([h - 3, h - 3]);
+  if (nv >= 6) out.push([-(h - 3), h - 3], [h - 3, -(h - 3)]);
   return out;
 }
 export function montarBase(B) {
@@ -180,7 +187,7 @@ export function montarBase(B) {
     return c;
   };
   // o salão: Nv 1-2 casa de pedra, Nv 3-4 sobrado, Nv 5 salão grande (pousada de Aurora), Nv 6 castelo (paço de Aurora)
-  const salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6';
+  const salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : 'pedra_6x6';
   const S = MODELOS_VILA[salao], sz = -h + 1 + S.d / 2, sx = lugaresSalao(nv).includes(B.salaoX | 0) ? (B.salaoX | 0) : 0; // sx: o salão mudou de lugar (salaoBase)
   casa(salao, sx, sz);
   // o Baú do Clã na frente da porta (o app desenha o baú do clã de construcao.gd), estandartes dos lados
@@ -193,7 +200,7 @@ export function montarBase(B) {
   enfeite('barris', sx + S.w / 2 + 1.6, sz - S.d / 4);
   enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4);
   const semTorre = (lx, lz) => B.fora?.includes(`t${lx},${lz}`); // torre que o líder tirou (torreBase)
-  if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3); // torre de vigia no canto da frente (atrás não cabe com o salão)
+  if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3).ch = `t${h - 3},${h - 3}`; // torre de vigia no canto da frente (atrás não cabe com o salão)
   // a Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"): no lugar
   // da mesinha de antes (Nv 2+), agora desde o Nv 1, à esquerda da frente do salão, com 8 lugares (JANTAR.lugares). O app
   // desenha (godot-prototipo/construcao.gd mesa_cla); só o tampo é sólido. Recolhida (Mudar de lugar, B.mesaSolta), vira a
@@ -214,7 +221,7 @@ export function montarBase(B) {
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6); // a fornalha também é sólida (André 2026-11-23: "a fornalha não")
     enfeite('armas', -h + 6.4, -h + 2.2);
   }
-  if (nv >= 6) { if (!semTorre(-(h - 3), h - 3)) casa('aurora_torre', -(h - 3), h - 3); if (!semTorre(h - 3, -(h - 3))) casa('aurora_torre', h - 3, -(h - 3)); } // castelo: mais duas torres (o canto de trás à esquerda é da forja)
+  if (nv >= 6) { if (!semTorre(-(h - 3), h - 3)) casa('aurora_torre', -(h - 3), h - 3).ch = `t${-(h - 3)},${h - 3}`; if (!semTorre(h - 3, -(h - 3))) casa('aurora_torre', h - 3, -(h - 3)).ch = `t${h - 3},${-(h - 3)}`; } // castelo: mais duas torres (o canto de trás à esquerda é da forja)
   // paliçada (Nv 3+): cerca na borda do centro, com o portão na frente (Nv 6: o portão de pedra)
   if (nv >= 3) {
     const vao = nv >= 6 ? 5 : 3;
@@ -232,7 +239,8 @@ export function montarBase(B) {
   }
   // os lotes abertos (1 a N.lotes): retângulo inteiro (o lote do jogo usa o mesmo); os fechados não aparecem
   const lotes = P.lugares.slice(0, N.lotes).map(([dx, dz], i) => ({ i: i + 1, x0: x0 + dx - P.lote / 2, z0: z0 + dz - P.lote / 2, x1: x0 + dx + P.lote / 2, z1: z0 + dz + P.lote / 2 }));
-  return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa };
+  const torresFora = lugaresTorres(B.nv).filter(([lx, lz]) => semTorre(lx, lz)).map(([lx, lz]) => ({ ch: `t${lx},${lz}`, x: r2(x0 + lx), z: r2(z0 + lz) })); // lugares vazios: ali a torre desmontada pode voltar
+  return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora };
 }
 
 export const Base = {
@@ -307,7 +315,7 @@ export const Base = {
   // o que o app recebe: todas as bases (o desenho pronto) e qual é a minha
   dadosBase(B) {
     const D = this.basesDesenho?.[B.k] || montarBase(B), N = nivelBase(B.nv);
-    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B),
+    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [],
       lotes: D.lotes.map((l) => [l.i, l.x0, l.z0, l.x1, l.z1, l.i === 1 ? B.nomeDono : B.donos?.[l.i]?.nome || '']), arvores: D.arvores || [], taxa: N.taxa, atraso: this.semanasBase(B),
       chao: this.chaoBase(B) };
   },
@@ -546,26 +554,40 @@ export const Base = {
     this.avisarProg(j);
     aviso(`Muro de pedra levantado em volta da base (${MURO.ouro} de ouro do cofre e ${MURO.pedra} de pedra)`);
   },
-  // o líder tira ('tirar') ou devolve ('por') a torre de vigia mais perto dele (André 2026-11-30, fase 3). A torre é só desenho
-  // e parede sólida: tirar libera o chão (a cerca e o muro ficam). Chave = "t" + lx,lz a partir do centro da base.
-  torreBase(j, acao, aviso, ref = j) {
-    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
-    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na torre');
-    const h = nivelBase(B.nv).centro / 2, todas = [];
-    if (B.nv >= 2) todas.push([h - 3, h - 3]);
-    if (nvBase(B.nv) >= 6) todas.push([-(h - 3), h - 3], [h - 3, -(h - 3)]);
-    const fora = B.fora || [], chave = ([lx, lz]) => `t${lx},${lz}`;
+  // A torre de vigia é um objeto (André 2026-12-01): "clico na torre, desmonto, fica no meu inventário; ponho de volta como uma
+  // bancada". desmontarTorre (modo Desmontar, ch = a chave da torre na base) tira a torre e dá o item obra_torre_cla; porTorre
+  // (Colocar, x/z da mira) devolve no lugar vazio mais perto e gasta o item. A torre é só desenho e parede sólida: tirar libera o
+  // chão (a cerca e o muro ficam). Chave = "t" + lx,lz a partir do centro da base.
+  mudarTorre(j, aviso, acao, escolha) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) { aviso('Só o líder mexe na torre da base do clã'); return false; }
+    if (this.baseTravada?.(B)) { aviso('A taxa da base está atrasada: pague para mexer na torre'); return false; }
+    const fora = B.fora || [], todas = lugaresTorres(B.nv), chave = ([lx, lz]) => `t${lx},${lz}`;
     const alvos = todas.filter((t) => (acao === 'por') === fora.includes(chave(t)));
-    let melhor = null, dm = 9;
-    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - ref.x, B.z + t[1] - ref.z); if (d < dm) { dm = d; melhor = t; } }
-    if (!melhor) return aviso(acao === 'por' ? 'Chegue perto do lugar da torre que tirou' : 'Chegue perto da torre que quer tirar');
-    B.fora = acao === 'por' ? fora.filter((k) => k !== chave(melhor)) : [...fora, chave(melhor)];
+    const melhor = escolha(alvos.map((t) => ({ t, x: B.x + t[0], z: B.z + t[1], ch: chave(t) })));
+    if (!melhor) { aviso(acao === 'por' ? 'Chegue perto do lugar da torre que tirou' : 'Não achei essa torre'); return false; }
+    B.fora = acao === 'por' ? fora.filter((k) => k !== melhor.ch) : [...fora, melhor.ch];
     if (!B.fora.length) delete B.fora;
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
     this.salvarBases();
     this.avisarBases();
-    aviso(acao === 'por' ? 'Torre de volta no lugar' : 'Torre tirada: o chão ficou livre');
+    return true;
+  },
+  desmontarTorre(j, ch, aviso) {
+    const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
+    if (!guardar(prova, { k: 'obra_torre_cla', n: 1 })) return aviso('Mochila cheia: a torre não cabe');
+    if (!this.mudarTorre(j, aviso, 'tirar', (l) => l.find((o) => o.ch === String(ch)))) return;
+    j.prog.mochila = prova;
+    aviso('Torre de vigia: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)');
+    this.avisarProg(j);
+  },
+  porTorre(j, x, z, aviso) {
+    if (contar(j.prog.mochila, 'obra_torre_cla') < 1) return aviso('Você não tem a torre na mochila: desmonte uma da base primeiro');
+    const ok = this.mudarTorre(j, aviso, 'por', (l) => { let m = null, dm = 9; for (const o of l) { const d = Math.hypot(o.x - x, o.z - z); if (d < dm) { dm = d; m = o; } } return m; });
+    if (!ok) return;
+    tirar(j.prog.mochila, 'obra_torre_cla', 1);
+    aviso('Torre de vigia de volta no lugar');
+    this.avisarProg(j);
   },
   // o líder muda o salão para o próximo lugar da lista (lugaresSalao); o Baú do Clã da porta, os estandartes e os barris vão junto
   salaoBase(j, aviso) {
