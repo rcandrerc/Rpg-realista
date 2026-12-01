@@ -19,7 +19,7 @@ import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } 
 import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta } from './dados.js';
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
-import { CATALISADOR } from './dados.js';
+import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
 import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO } from './dados.js';
 import { comidaJantar } from './jantar.js';
 
@@ -355,8 +355,8 @@ export const Leve = {
     // ACOES). Os que antes não tinham janela no leve (dica, cura, missão, passe, instrutor, recrutador, guilda) vêm com
     // x: 1 (o mapa não desenha o quadradinho deles, para não encher). Quem só aparece depois de uma missão segue a regra do falar
     const ve = (n) => (!n.depois || npcApareceu(p, n.depois)) && (!n.ate || !npcApareceu(p, n.ate));
-    const npcs = (this.mapa.npcs || []).filter(ve)
-      .map((n) => ({ n: n.nome, id: n.id, a: (n.acoes || []).filter((a) => ACOES_NPC.has(a)), f: FUNCOES.has(n.funcao) ? n.funcao : (n.acoes || []).includes('vender') ? 'compra' : n.funcao || 'dica', ...(FUNCOES.has(n.funcao) || (n.acoes || []).includes('vender') ? {} : { x0: 1 }), x: r1(n.x), z: r1(n.z), ...((n.acoes || []).includes('vender') ? { v: 1 } : {}),
+    const npcs = (this.mapa.npcs || []).filter(ve) // ic/cg: o símbolo e o título do NPC no mapa (icones_npc.gd, 2026-12-01)
+      .map((n) => ({ n: n.nome, id: n.id, ic: iconeNpc(n), cg: cargoNpc(n), a: (n.acoes || []).filter((a) => ACOES_NPC.has(a)), f: FUNCOES.has(n.funcao) ? n.funcao : (n.acoes || []).includes('vender') ? 'compra' : n.funcao || 'dica', ...(FUNCOES.has(n.funcao) || (n.acoes || []).includes('vender') ? {} : { x0: 1 }), x: r1(n.x), z: r1(n.z), ...((n.acoes || []).includes('vender') ? { v: 1 } : {}),
         ...(n.funcao === 'passe' && this.dungeon?.def?.passe ? { ps: Object.entries(this.dungeon.def.passe).map(([k, q]) => [k, ITENS[k]?.nome || k, q]) } : {}), // Gaspar: o material do passe (tem/precisa na página)
         ...(n.id === CATALISADOR.sintese.npc ? { al: sintesesLeve() } : {}), // Mirela: o que ela sintetiza
         // mercador de pack (PR 2 do modo leve): o id, o pack que ele faz e o material (a página mostra tenho/preciso)
@@ -419,6 +419,7 @@ export const Leve = {
     return f && Math.hypot(f[1] - j.x, f[2] - j.z) <= LEVE.fxR ? f : null;
   },
   leveEvento(e) {
+    if (e.t === 'drop') return { t: 'drop', x: e.x, z: e.z, ouro: e.ouro | 0, itens: (e.itens || []).slice(0, 12).map((o) => [typeof o === 'string' ? o : o.nome, typeof o === 'object' ? corDe(o) : null]) }; // o que caiu (main.gd mostrar_drop): nome e a cor da raridade
     if (e.t === 'leilao') {
       const um = (a) => ({ id: a.id, k: a.item.k, n: a.item.n || 1, nome: nomeItem(a.item), c: corDe(a.item), preco: a.preco, ...(a.casa ? { casa: 1 } : { v: a.vendedor, ate: a.ate }) });
       return { t: 'leilao', lista: (e.lista || []).slice(0, LEVE.leilao).map(um), meus: (e.meus || []).map(um), caixa: { ouro: e.caixa?.ouro | 0, n: e.caixa?.itens?.length | 0 }, horas: e.horas, taxaAnuncio: e.taxaAnuncio, agora: e.agora };
@@ -718,6 +719,7 @@ export const Leve = {
     return {
       eu: [r1(j.x), r1(j.z), Math.round(j.vida), Math.round(j.vidaMax), Math.round(j.mana), Math.round(j.manaMax), j.morto ? 1 : 0, j.prog.ouro | 0, j.prog.nivel | 0, j.prog.pack ? 1 : 0, j.montado ? 1 : 0, Math.floor(Math.min(vigorAgora(j.prog.vigor), vigorMax(j.prog))), vigorMax(j.prog), Math.round((j.ry || 0) * 100) / 100, Math.round(Math.min(1, (j.prog.xp || 0) / (xpProximo(j.prog.nivel) || 1)) * 1e4) / 1e4, Math.round(Math.min(1, (j.sta ?? 1) / (j.staMax || 1)) * 100) / 100, j.semFolego ? 1 : 0], // [14] XP 0..1, [15] estamina 0..1, [16] sem fôlego: o quadro do herói igual ao hud.gd (2026-12-01) // vigor (André 2026-11-25: "adiciona a barra de vigor"): agora e máximo; montado: o lobo (botão Montar, a mesma mensagem e regra do jogo)
       ...(R ? { r: [Math.round(falta), Math.round(falta / (v || 1))] } : {}),
+      hr: Math.round(horaDoJogo(j.prog.dia) * 100) / 100, // hora do jogo no relógio da conta (relógio do minimapa e a noite, dia_noite.gd; 2026-12-01)
       g, m, hb: this.habLeve(j), c: this.coletaLeve(j), ...(j.coleta ? { co: [j.coleta.no, COLETA[this.coletaveis.get(j.coleta.no)?.tipo]?.nome || ''] } : {}),
       ...(j.pesca ? { pe: [j.pesca.st, j.pesca.st === 'briga' ? Math.round(j.pesca.prog * 100) : 0] } : {}), // pescando (etapa 6): o estado e a barra da briga
       ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z)]) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)

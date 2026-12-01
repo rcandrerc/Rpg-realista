@@ -673,7 +673,8 @@ function animarLeve() {
   if (!mundoVisivel() || !leve.f) { animLeve = 0; return; }
   const t = performance.now();
   if (t - animUlt >= 32) { animUlt = t; desenharMapa(); }
-  let mexe = FX.length > 0 || naLuta() || !!mapaTotem;
+  let mexe = FX.length > 0 || naLuta() || !!mapaTotem || BALOES_FALA.size > 0; // balão de fala some aos poucos
+  if (!mexe && !mapaGeral) for (const v of NPC_VIVO.values()) if (v.alvo) { mexe = true; break; } // NPC dando voltinha
   if (!mexe) for (const o of SUAVE.values()) if (t - o.t < suaveDur + 40) { mexe = true; break; }
   if (mexe) requestAnimationFrame(animarLeve); else animLeve = 0;
 }
@@ -683,10 +684,18 @@ function desenharFx(g, P, W, hx, hz) {
   for (let i = FX.length - 1; i >= 0; i--) {
     const o = FX[i], f = o.f, idade = (t - o.t) / 1000;
     if (idade < 0) continue; // impacto de projétil: espera a bolinha chegar
-    const vida = f[0] === 'p' ? o.vida : f[0] === 'a' ? (f[4] === 'meteoro' ? 1.2 : f[4] === 'escudo' ? 1.0 : 0.7) : f[0] === 'i' || f[0] === 'r' ? 0.35 : f[0] === 's' ? 0.28 : f[0] === 't' ? 0.5 : 1.0;
+    const vida = f[0] === 'p' ? o.vida : f[0] === 'a' ? (f[4] === 'meteoro' ? 1.2 : f[4] === 'escudo' ? 1.0 : 0.7) : f[0] === 'i' || f[0] === 'r' ? 0.35 : f[0] === 's' ? 0.28 : f[0] === 't' ? 0.5 : f[0] === 'T' ? 1.8 : f[0] === 'N' ? 2.2 : 1.0;
     if (idade > vida) { FX.splice(i, 1); continue; }
     const k = idade / vida; g.save();
-    if (f[0] === 'd' || f[0] === 'c' || f[0] === 'e') { // número do dano (vermelho em mim, amarelo crítico), cura verde, esquiva
+    if (f[0] === 'T') { // texto do drop: sobe e some
+      const [a, b] = P(f[1], f[2]); g.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; g.textAlign = 'center'; g.lineWidth = Math.max(3, W / 160); g.strokeStyle = 'rgba(0,0,0,.85)';
+      g.font = `800 ${Math.round(fonte * 0.9)}px system-ui,sans-serif`; const y = b - pxm * 1.4 - k * pxm * 1.2 + f[5] * fonte * 1.05;
+      g.fillStyle = f[4]; g.strokeText(f[3], a, y); g.fillText(f[3], a, y);
+    } else if (f[0] === 'N') { // subiu de nível: dois anéis dourados abrindo em volta do herói e "Nível N!"
+      const [a, b] = P(hx, hz); for (const q of [0, 0.25]) { const kk = Math.max(0, Math.min(1, (k - q) / 0.6)); if (!kk || kk >= 1) continue; g.globalAlpha = 1 - kk; g.strokeStyle = '#ffd36b'; g.shadowColor = '#ffb020'; g.shadowBlur = W / 30; g.lineWidth = Math.max(3, W / 90); g.beginPath(); g.arc(a, b, pxm * (0.5 + kk * 3), 0, 6.283); g.stroke(); }
+      g.shadowBlur = 0; g.globalAlpha = k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2; g.textAlign = 'center'; g.font = `900 ${Math.round(fonte * 1.6)}px system-ui,sans-serif`; g.lineWidth = Math.max(4, W / 110); g.strokeStyle = 'rgba(40,20,0,.9)'; g.fillStyle = '#ffe08a';
+      const y = b - pxm * 2.2 - k * pxm; g.strokeText(`Nível ${f[1]}!`, a, y); g.fillText(`Nível ${f[1]}!`, a, y);
+    } else if (f[0] === 'd' || f[0] === 'c' || f[0] === 'e') { // número do dano (vermelho em mim, amarelo crítico), cura verde, esquiva
       const [a, b] = P(f[1], f[2]); g.globalAlpha = 1 - k * k; g.textAlign = 'center'; g.lineWidth = Math.max(3, W / 160); g.strokeStyle = 'rgba(0,0,0,.85)';
       g.font = `800 ${Math.round(fonte * (f[4] ? 1.35 : 1))}px system-ui,sans-serif`;
       const txt = f[0] === 'd' ? (f[3] ? String(f[3]) : 'bloqueou') : f[0] === 'c' ? `+${f[3]}` : 'esquivou', y = b - pxm * (1.2 + k * 1.6);
@@ -720,6 +729,109 @@ function desenharFx(g, P, W, hx, hz) {
     g.restore();
   }
 }
+// gente e bichos de perto (2026-12-01, "o mais próximo do 3D"): em vez da bolinha, um boneco visto de cima, virado para
+// onde anda (o herói, para a frente que o servidor manda), com os pés alternando enquanto anda; bicho com corpo, orelhas e
+// olhos, e a barrinha de vida quando apanhou (como a vida em cima do monstro no jogo, vida_npc.gd). Só desenho.
+const tipoBicho = (n) => { n = (n || '').toLowerCase(); return /puglin/.test(n) ? 'puglin' : /imp/.test(n) ? 'imp' : /lobo/.test(n) ? 'lobo' : /golem|golen/.test(n) ? 'golem' : /maw/.test(n) ? 'maw' : /warrok/.test(n) ? 'warrok' : ''; };
+function rumoSuave(k, ry) {
+  const o = SUAVE.get(k); if (!o) return { ang: ry ?? 0, anda: false, fase: 0 };
+  const t = performance.now(), dx = o.bx - o.ax, dz = o.bz - o.az, d = Math.hypot(dx, dz), anda = d > 0.08 && t - o.t < suaveDur + 120;
+  if (anda) o.ang = Math.atan2(dx, dz);
+  o.fase = (o.fase || 0) + (anda ? Math.min(0.5, (t - (o.ft || t)) / 1000 * 11) : 0); o.ft = t;
+  return { ang: ry ?? o.ang ?? 0, anda, fase: o.fase };
+}
+// NPCs vivos (vida_npc.gd, só enfeite como no jogo): a até 25 m do herói dão voltinhas de até 2,4 m em volta da casa e
+// param um pouco; quem fica atrás de balcão (loja, leilão, pack) não sai do lugar; herói a menos de 5 m, o NPC volta
+// para a casa e fica ali (as lojas e conversas contam da casa, no servidor)
+const NPC_VIVO = new Map(), NPC_PARADOS = new Set(['loja', 'compra', 'leilao', 'guilda', 'pack', 'mural', 'totem']);
+function npcVivo(L, hx, hz) {
+  const t = performance.now() / 1000; let v = NPC_VIVO.get(L.id || L.n);
+  if (!v) { v = { x: L.x, z: L.z, ang: 0, fase: 0, alvo: null, ate: t + Math.random() * 4, t }; NPC_VIVO.set(L.id || L.n, v); }
+  const dt = Math.min(0.1, t - v.t); v.t = t;
+  const dh = Math.hypot(hx - L.x, hz - L.z), casa = { x: L.x, z: L.z };
+  if (NPC_PARADOS.has(L.f) || NPC_PARADOS.has(L.ic) || dh > 25) v.alvo = dh > 25 ? casa : null;
+  else if (dh < 5 || (v.voltando && dh < 6.5)) { v.alvo = casa; v.voltando = true; }
+  else { v.voltando = false; if (!v.alvo && t > v.ate) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 1.6; v.alvo = { x: L.x + Math.sin(a) * r, z: L.z + Math.cos(a) * r }; } }
+  let anda = false;
+  if (v.alvo) {
+    const dx = v.alvo.x - v.x, dz = v.alvo.z - v.z, d = Math.hypot(dx, dz), vel = v.voltando ? 1.6 : 1.15;
+    if (d < 0.05) { v.x = v.alvo.x; v.z = v.alvo.z; v.alvo = null; v.ate = t + 2 + Math.random() * 4; if (Math.hypot(v.x - L.x, v.z - L.z) < 0.05) v.ang = 0; }
+    else { const k = Math.min(1, vel * dt / d); v.x += dx * k; v.z += dz * k; v.ang = Math.atan2(dx, dz); v.fase += dt * 9; anda = true; }
+  }
+  return { x: v.x, z: v.z, ang: v.ang, anda, fase: v.fase };
+}
+const BALOES_FALA = new Map(); // id de quem falou -> { texto, t }
+function desenharBalaoFala(g, a, b, txt, W, fonte, alfa) {
+  const f = Math.round(fonte * 1.05), larg = W * 0.42, pad = f * 0.55;
+  g.save(); g.globalAlpha = Math.max(0, alfa); g.font = `600 ${f}px system-ui,sans-serif`; g.textAlign = 'left';
+  const linhas = []; let l = '';
+  for (const p of txt.split(' ')) { const t = l ? l + ' ' + p : p; if (g.measureText(t).width > larg && l) { linhas.push(l); l = p; } else l = t; } if (l) linhas.push(l);
+  const L = linhas.slice(0, 3), w = Math.max(...L.map((o) => g.measureText(o).width)) + pad * 2, h = L.length * f * 1.2 + pad * 1.2, x = Math.max(4, Math.min(W - w - 4, a - w / 2)), y = b - h - f * 0.7;
+  g.fillStyle = '#f6ecd6'; g.strokeStyle = '#7a5a2c'; g.lineWidth = Math.max(2, W / 300);
+  g.beginPath(); g.roundRect(x, y, w, h, f * 0.6); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(a - f * 0.45, y + h - 1); g.lineTo(a, y + h + f * 0.7); g.lineTo(a + f * 0.45, y + h - 1); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f6ecd6'; g.fillRect(a - f * 0.4, y + h - g.lineWidth - 1, f * 0.8, g.lineWidth + 1);
+  g.fillStyle = '#2b1d10'; L.forEach((o, i) => g.fillText(i === 2 && linhas.length > 3 ? o + '…' : o, x + pad, y + pad * 0.6 + f * (i + 0.95) * 1.2 - f * 0.15));
+  g.restore(); g.textAlign = 'center';
+}
+function desenharBoneco(g, a, b, R, p, ru, W) {
+  const sx = Math.sin(ru.ang), sz = Math.cos(ru.ang), px = -sz, pz = sx, lw = Math.max(1.2, W / 500);
+  const el2 = (cx, cz, rl, rf, cor, borda) => { g.save(); g.translate(cx, cz); g.rotate(Math.atan2(pz, px)); g.beginPath(); g.ellipse(0, 0, rl, rf, 0, 0, 6.283); g.fillStyle = cor; g.fill(); if (borda) { g.strokeStyle = borda; g.lineWidth = lw; g.stroke(); } g.restore(); };
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(a + R * 0.12, b + R * 0.18, R * 1.05, R * 0.95, 0, 0, 6.283); g.fill(); // sombra
+  if (!p.eu) { g.strokeStyle = p.cor; g.lineWidth = Math.max(1.5, R * 0.16); g.globalAlpha = 0.75; g.beginPath(); g.arc(a, b, R * 1.08, 0, 6.283); g.stroke(); g.globalAlpha = 1; } // o anel da cor (você, time, Geada)
+  if (p.morto) { el2(a, b, R * 0.75, R * 0.45, '#6b6b6b', 'rgba(12,10,8,.9)'); g.fillStyle = '#4a4a4a'; g.beginPath(); g.arc(a + sx * R * 0.55, b + sz * R * 0.55, R * 0.32, 0, 6.283); g.fill(); return; }
+  const passo = ru.anda ? Math.sin(ru.fase) * R * 0.42 : 0;
+  if (p.lobo) desenharBicho(g, a - sx * R * 0.15, b - sz * R * 0.15, R * 1.25, { cor: '#8a8f99', tipo: '', x: 0 }, ru, W); // montado no lobo: o lobo embaixo
+  if (!p.lobo) for (const k of [1, -1]) el2(a + px * R * 0.3 * k + sx * passo * k, b + pz * R * 0.3 * k + sz * passo * k, R * 0.17, R * 0.27, '#3b2a1c', 'rgba(12,10,8,.8)'); // pés
+  // espada na mão direita, para a frente (NPC sem arma)
+  if (!p.npc) { const mx = a - px * R * 0.72, mz = b - pz * R * 0.72; g.strokeStyle = p.cajado ? '#8a5a2b' : '#d8dee6'; // cajado no modo magia g.lineWidth = Math.max(1.5, R * 0.14); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(mx + sx * R * 0.1, mz + sz * R * 0.1); g.lineTo(mx + sx * R * 1.15, mz + sz * R * 1.15); g.stroke(); g.lineCap = 'butt'; if (p.cajado) { g.fillStyle = '#9fd8ff'; g.shadowColor = '#7fc8ff'; g.shadowBlur = R * 0.6; g.beginPath(); g.arc(mx + sx * R * 1.2, mz + sz * R * 1.2, R * 0.2, 0, 6.283); g.fill(); g.shadowBlur = 0; } }
+  el2(a, b, R * 0.82, R * 0.46, p.cor, 'rgba(12,10,8,.9)'); // ombros e corpo, na cor de quem é
+  for (const k of [1, -1]) { g.fillStyle = '#e9c7a2'; g.beginPath(); g.arc(a + px * R * 0.78 * k + sx * R * 0.18, b + pz * R * 0.78 * k + sz * R * 0.18, R * 0.15, 0, 6.283); g.fill(); } // mãos
+  const hx = a + sx * R * 0.06, hz = b + sz * R * 0.06; // cabeça: cabelo por cima, o rosto aparece na frente
+  g.fillStyle = '#e9c7a2'; g.beginPath(); g.arc(hx + sx * R * 0.12, hz + sz * R * 0.12, R * 0.4, 0, 6.283); g.fill();
+  g.fillStyle = p.ruiva ? '#c4261d' : '#4a2e1a'; g.beginPath(); g.arc(hx - sx * R * 0.04, hz - sz * R * 0.04, R * 0.42, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = lw; g.beginPath(); g.arc(hx, hz, R * 0.46, 0, 6.283); g.stroke();
+  if (p.ruiva) { g.fillStyle = '#a81e16'; g.beginPath(); g.arc(hx - sx * R * 0.52, hz - sz * R * 0.52, R * 0.2, 0, 6.283); g.fill(); } // o rabo de cavalo da Ruiva
+}
+// a moeda do NPC (icones_npc.gd desenhar): moeda escura, anel na cor da função e o desenho branco no meio
+const COR_NPC = { ferreiro: '#e0782a', loja: '#d6a42e', alquimia: '#9a5ad8', leilao: '#2fa38a', pack: '#a8703c', cura: '#3fae5a', passe: '#5f86b0', instrutor: '#3f6fd6', chefe: '#c8392f', conversa: '#8c8a86' };
+const escurecer = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${((n >> 16) & 255) * (1 - k) | 0},${((n >> 8) & 255) * (1 - k) | 0},${(n & 255) * (1 - k) | 0})`; };
+function moedaNpc(g, a, b, r, ic) {
+  const cor = COR_NPC[ic] || COR_NPC.conversa, s = r * 0.78, w = Math.max(1.2, r * 0.16), B = '#fff7e6';
+  const pol = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, a + x * s, b + y * s)); g.closePath(); g.fill(); };
+  const ret = (x, y, lw, lh, c) => { g.fillStyle = c; g.fillRect(a + x * s, b + y * s, lw * s, lh * s); };
+  const circ = (x, y, rr, c) => { g.fillStyle = c; g.beginPath(); g.arc(a + x * s, b + y * s, rr * s, 0, 6.283); g.fill(); };
+  const lin = (x0, y0, x1, y1, c, k = 1) => { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(a + x0 * s, b + y0 * s); g.lineTo(a + x1 * s, b + y1 * s); g.stroke(); };
+  g.save();
+  g.fillStyle = 'rgba(13,10,8,.9)'; g.beginPath(); g.arc(a, b, r + 1.6, 0, 6.283); g.fill();
+  g.fillStyle = cor; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill();
+  g.fillStyle = escurecer(cor, 0.35); g.beginPath(); g.arc(a, b, r * 0.82, 0, 6.283); g.fill();
+  if (ic === 'ferreiro') pol([[-0.95, -0.35], [0.7, -0.35], [0.75, -0.05], [0.25, 0.02], [0.18, 0.32], [0.55, 0.62], [-0.55, 0.62], [-0.18, 0.32], [-0.25, 0.02], [-0.45, -0.05]], B);
+  else if (ic === 'loja') { circ(0, 0.22, 0.55, B); pol([[-0.42, -0.72], [0.42, -0.72], [0.18, -0.3], [-0.18, -0.3]], B); lin(-0.28, -0.3, 0.28, -0.3, escurecer(cor, 0.5)); circ(0, 0.25, 0.2, cor); }
+  else if (ic === 'alquimia') { ret(-0.16, -0.62, 0.32, 0.5, B); ret(-0.24, -0.82, 0.48, 0.2, B); circ(0, 0.28, 0.55, B); circ(0, 0.4, 0.36, '#c9a2ff'); }
+  else if (ic === 'leilao') { g.save(); g.translate(a + -0.12 * s, b + -0.28 * s); g.rotate(-0.65); g.fillStyle = B; g.fillRect(-0.475 * s, -0.18 * s, 0.95 * s, 0.36 * s); g.restore(); lin(-0.05, -0.2, 0.5, 0.38, B, 1.3); ret(-0.8, 0.5, 0.9, 0.28, B); }
+  else if (ic === 'pack') { ret(-0.7, -0.62, 1.4, 1.24, B); ret(-0.5, -0.42, 1.0, 0.84, escurecer(cor, 0.1)); lin(-0.5, -0.42, 0.5, 0.42, B); lin(-0.5, 0.42, 0.5, -0.42, B); }
+  else if (ic === 'cura') { ret(-0.22, -0.72, 0.44, 1.44, B); ret(-0.72, -0.22, 1.44, 0.44, B); }
+  else if (ic === 'passe') { g.strokeStyle = B; g.lineWidth = w * 1.4; g.beginPath(); g.arc(a - 0.42 * s, b, 0.3 * s, 0, 6.283); g.stroke(); lin(-0.12, 0, 0.8, 0, B, 1.4); lin(0.55, 0, 0.55, 0.32, B, 1.3); lin(0.78, 0, 0.78, 0.3, B, 1.3); }
+  else if (ic === 'instrutor') { pol([[-0.85, -0.5], [-0.06, -0.38], [-0.06, 0.62], [-0.85, 0.5]], B); pol([[0.85, -0.5], [0.06, -0.38], [0.06, 0.62], [0.85, 0.5]], B); }
+  else if (ic === 'chefe') { pol([[-0.8, 0.5], [-0.8, -0.5], [-0.4, -0.05], [0, -0.65], [0.4, -0.05], [0.8, -0.5], [0.8, 0.5]], B); circ(0, 0.22, 0.13, cor); }
+  else { circ(0, -0.1, 0.6, B); pol([[-0.35, 0.25], [-0.05, 0.35], [-0.55, 0.8]], B); for (let i = 0; i < 3; i++) circ(-0.28 + i * 0.28, -0.1, 0.08, escurecer(cor, 0.35)); }
+  g.restore();
+}
+function desenharBicho(g, a, b, R, p, ru, W) {
+  const sx = Math.sin(ru.ang), sz = Math.cos(ru.ang), px = -sz, pz = sx, lw = Math.max(1.2, W / 500), cor = p.ef ? p.cor : COR_BICHO[p.tipo] || p.cor;
+  const t = performance.now() / 1000, pul = ru.anda ? Math.sin(ru.fase) * 0.06 : Math.sin(t * 2.2 + (p.x * 3 % 6)) * 0.03; // respira parado, sacode andando
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(a + R * 0.12, b + R * 0.18, R * 1.05, R * 0.95, 0, 0, 6.283); g.fill();
+  if (ru.anda) for (const k of [1, -1]) for (const f of [0.45, -0.4]) { const o = Math.sin(ru.fase + (f > 0 ? 0 : 3.14)) * R * 0.18 * k; g.fillStyle = 'rgba(30,20,12,.9)'; g.beginPath(); g.arc(a + px * R * 0.62 * k + sx * (R * f + o), b + pz * R * 0.62 * k + sz * (R * f + o), R * 0.17, 0, 6.283); g.fill(); } // patas
+  g.save(); g.translate(a, b); g.rotate(Math.atan2(pz, px)); g.beginPath(); g.ellipse(0, 0, R * (0.78 + pul), R * (0.9 - pul), 0, 0, 6.283); g.fillStyle = cor; g.fill(); g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = lw; g.stroke(); g.restore();
+  for (const k of [1, -1]) { // orelhas/chifres para a frente
+    const bx = a + px * R * 0.45 * k + sx * R * 0.55, bz = b + pz * R * 0.45 * k + sz * R * 0.55;
+    g.fillStyle = cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.beginPath(); g.moveTo(bx - px * R * 0.18, bz - pz * R * 0.18); g.lineTo(bx + sx * R * 0.5 + px * R * 0.12 * k, bz + sz * R * 0.5 + pz * R * 0.12 * k); g.lineTo(bx + px * R * 0.18, bz + pz * R * 0.18); g.closePath(); g.fill(); g.stroke();
+  }
+  for (const k of [1, -1]) { const ex = a + px * R * 0.28 * k + sx * R * 0.5, ez = b + pz * R * 0.28 * k + sz * R * 0.5; g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(ex, ez, R * 0.14, 0, 6.283); g.fill(); g.fillStyle = '#1a0d06'; g.beginPath(); g.arc(ex + sx * R * 0.05, ez + sz * R * 0.05, R * 0.07, 0, 6.283); g.fill(); } // olhos
+  if (p.hpp != null && p.hpp < 100) { const w = R * 2, h = Math.max(3, R * 0.22), y = b - R * 1.35; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(a - w / 2 - 1, y - 1, w + 2, h + 2); g.fillStyle = '#d9362b'; g.fillRect(a - w / 2, y, w * p.hpp / 100, h); }
+}
 function desenharMapa() {
   // Jogar (André 2026-11-25: "tem q rolar muito"): o mapa ocupa a tela toda, então pode ser mais alto que largo; span = metros na largura
   const cv = $('mapa'), dpr = Math.min(2, devicePixelRatio || 1), lado = Math.round(cv.clientWidth * dpr) || 600, alto = Math.round(cv.clientHeight * dpr) || lado;
@@ -735,11 +847,11 @@ function desenharMapa() {
   const meus = new Set((info?.m || []).map((m) => m.nome)), vistos = new Set(jogando ? leve.f.g.map((o) => o[0]) : []);
   for (const m of info.m || []) if (m.on && Number.isFinite(m.x) && !vistos.has(m.nome)) pts.push({ x: m.x, z: m.z, cor: jogando ? COR_LEVE.meu : '#f2b84b', nome: m.nome, r: 6 });
   if (jogando) {
-    for (const [nome, x0, z0, geada, bot, nv, morto, id] of leve.f.g) { const [x, z] = suave('g' + id, x0, z0); pts.push({ x, z, cor: morto ? COR_LEVE.morto : geada ? COR_LEVE.inimigo : meus.has(nome) ? COR_LEVE.meu : COR_LEVE.aliado, nome: `${nome} ${nv}`, r: geada ? 6 : meus.has(nome) ? 5 : bot ? 4 : 5, m: 0.35 }); }
-    for (const [x0, z0, nv, , id, , ef] of leve.f.m) { const [x, z] = suave('m' + id, x0, z0); pts.push({ x, z, cor: COR_EF[ef] || COR_LEVE.bicho, nome: `Nv ${nv}`, r: 3.5, m: 0.5 }); } // congelado fica branco, atordoado amarelo, lento azul-claro
+    for (const [nome, x0, z0, geada, bot, nv, morto, id] of leve.f.g) { const [x, z] = suave('g' + id, x0, z0); pts.push({ x, z, cor: morto ? COR_LEVE.morto : geada ? COR_LEVE.inimigo : meus.has(nome) ? COR_LEVE.meu : COR_LEVE.aliado, nome: `${nome} ${nv}`, r: geada ? 6 : meus.has(nome) ? 5 : bot ? 4 : 5, m: 0.35, gente: 'g' + id, morto }); }
+    for (const [x0, z0, nv, hpp, id, nomeB, ef] of leve.f.m) { const [x, z] = suave('m' + id, x0, z0); pts.push({ x, z, cor: COR_EF[ef] || COR_LEVE.bicho, nome: `Nv ${nv}`, r: 3.5, m: 0.5, bicho: 'm' + id, tipo: tipoBicho(nomeB), hpp, ef }); } // congelado fica branco, atordoado amarelo, lento azul-claro
     const car = leve.pk?.car; if (car?.onde === 1) pts.push({ x: car.x, z: car.z, cor: '#b07a46', nome: 'Carrinho', r: 5, losango: true });
     for (const [, , , x, z] of leve.pk?.ch || []) pts.push({ x, z, cor: '#d9a56a', nome: 'Pack', r: 3 });
-    pts.push({ x: hx, z: hz, cor: COR_LEVE.eu, nome: 'Você', r: 7, eu: true, m: 0.35 });
+    pts.push({ x: hx, z: hz, cor: COR_LEVE.eu, nome: 'Você', r: 7, eu: true, m: 0.35, gente: 'eu', morto: !!leve.f.eu[6], ruiva: true, lobo: !!leve.f.eu[10], cajado: !!leve.f.hb?.mg });
   } else if (info.eu) pts.push({ x: info.eu.x, z: info.eu.z, cor: '#ffffff', nome: 'Você', r: 6 });
   const bots = ler('painelBots') === '1';
   if (bots) for (const C of info.clas || []) if (Number.isFinite(C.x)) pts.push({ x: C.x, z: C.z, cor: C.inimigo ? '#ff3b30' : C.raca === 'Geada' ? '#6fb3e6' : '#e0663a', nome: C.lider, r: 5, losango: true });
@@ -811,8 +923,18 @@ function desenharMapa() {
       marcas.push(['🎣 Spot', a, b - r - 4]);
     }
   }
-  if (jogando && leve.mapa && span <= 600) { // os lugares com janela e os totens
-    for (const L of [...leve.mapa.npcs, ...leve.mapa.totens.map((t) => ({ ...t, f: 'totem' }))]) {
+  if (jogando && leve.mapa && span <= 600) { // os NPCs com o símbolo do jogo (icones_npc.gd): de perto, o boneco com a moeda em cima e o título embaixo do nome
+    const rc = Math.max(7, Math.min(13, W / 46)), bonecoNpc = span <= 60;
+    for (const L of leve.mapa.npcs) {
+      if (!L.ic) continue; // servidor antigo: segue o quadradinho abaixo
+      const vv = bonecoNpc ? npcVivo(L, hx, hz) : null, [a, b] = vv ? P(vv.x, vv.z) : P(L.x, L.z); if (a < -20 || b < -20 || a > W + 20 || b > H + 20) continue;
+      let y = b;
+      if (bonecoNpc) { const R = Math.max(W / 130, (0.35 / span) * 600 * (W / 600)) * 1.5; desenharBoneco(g, a, b, R, { cor: COR_NPC[L.ic] || COR_NPC.conversa, npc: true }, vv || { ang: 0, anda: false, fase: 0 }, W); y = b - R * 1.9 - rc; }
+      moedaNpc(g, a, y, rc, L.ic);
+      marcas.push([L.n.split(',')[0], a, y - rc - 5]);
+      if (span <= 120 && L.cg) marcas.push([L.cg, a, (bonecoNpc ? b + rc * 2.2 : y + rc * 2.4)]);
+    }
+    for (const L of [...leve.mapa.npcs.filter((o) => !o.ic), ...leve.mapa.totens.map((t) => ({ ...t, f: 'totem' }))]) {
       if (L.x0) continue; // NPC sem quadradinho no mapa (dica, cura, instrutor…): só a janela de perto
       const [a, b] = P(L.x, L.z); if (a < -20 || b < -20 || a > W + 20 || b > H + 20) continue;
       const r = Math.max(4, W / 110);
@@ -821,16 +943,33 @@ function desenharMapa() {
       marcas.push([L.n.split(',')[0], a, b - r - 5]);
     }
   }
+  const hN = jogando && !mapaGeral && !mapaTotem ? horaLeve() : null, fN = hN == null ? 0 : fatorNoite(hN);
+  if (fN > 0.01) { // a noite (dia_noite.gd): o mundo escurece azulado e a lanterna do herói clareia em volta dele
+    const [la, lb] = P(hx, hz), rl = Math.abs(P(hx + 9, hz)[0] - la); // a lanterna do jogo alcança 9 m
+    const gr = g.createRadialGradient(la, lb, rl * 0.15, la, lb, rl);
+    gr.addColorStop(0, `rgba(255,200,120,${0.10 * fN})`); gr.addColorStop(0.45, `rgba(8,12,34,${0.22 * fN})`); gr.addColorStop(1, `rgba(8,12,34,${0.62 * fN})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
   for (const p of pts) { // primeiro os pontos (os nomes deles ganham dos lugares)
     const [a, b] = P(p.x, p.z), r = p.r * (W / 600);
     g.fillStyle = p.cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath();
-    if (p.losango) { g.moveTo(a, b - r * 1.3); g.lineTo(a + r * 1.3, b); g.lineTo(a, b + r * 1.3); g.lineTo(a - r * 1.3, b); g.closePath(); } else g.arc(a, b, r, 0, 6.283);
-    g.fill(); g.stroke();
+    const fig = jogando && (p.gente || p.bicho) && r >= W / 130; // de perto: boneco de cima (gente) ou bicho, virados e andando; de longe, a bolinha
+    if (fig) { const ru = rumoSuave(p.gente || p.bicho, p.eu && leve.f.eu[13] != null ? leve.f.eu[13] : null); if (p.gente) desenharBoneco(g, a, b, r * 1.5, p, ru, W); else desenharBicho(g, a, b, r * 1.5, p, ru, W); }
+    else { if (p.losango) { g.moveTo(a, b - r * 1.3); g.lineTo(a + r * 1.3, b); g.lineTo(a, b + r * 1.3); g.lineTo(a - r * 1.3, b); g.closePath(); } else g.arc(a, b, r, 0, 6.283);
+    g.fill(); g.stroke(); }
     if (p.eu && jogando && naLuta()) { // na luta: o alcance do golpe (2,3 m) em volta do herói, para medir a distância dos bichos
       const [ra] = P(p.x + 2.3, p.z); g.save(); g.setLineDash([W / 90, W / 120]); g.strokeStyle = 'rgba(255,220,120,.7)'; g.lineWidth = Math.max(1.5, W / 300); g.beginPath(); g.arc(a, b, Math.abs(ra - a), 0, 6.283); g.stroke(); g.restore();
     }
     if (p.eu) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = r * 0.7; g.beginPath(); g.arc(a, b, r * 1.7, 0, 6.283); g.stroke(); marcas.unshift([p.nome, a, b - r * 2 - 5]); continue; }
     marcas.push([p.nome, a, b - r - 5]);
+  }
+  if (jogando && BALOES_FALA.size) { // balões de fala (baloes.gd): em cima da cabeça de quem falou, somem em 5 s
+    const onde = new Map([[leve.sala?.sessionId, [hx, hz]], ...leve.f.g.map((o) => [o[7], suave('g' + o[7], o[1], o[2])])]), agora = performance.now();
+    for (const [id, b] of BALOES_FALA) {
+      const fim = (agora - b.t) / 1000; if (fim > 5) { BALOES_FALA.delete(id); continue; }
+      const q = onde.get(id); if (!q) continue; const [a, y0] = P(q[0], q[1]);
+      desenharBalaoFala(g, a, y0 - Math.max(W / 22, (1.2 / span) * W), b.texto, W, fonte, fim > 4.65 ? (5 - fim) / 0.35 : 1);
+    }
   }
   if (jogando && leve.f) { // o alvo e a frente do herói (André 2026-11-27: "no modo leve eu sou uma bola... não sei onde é minha frente... nem para onde eu estou batendo")
     const F = leve.f, [ea, eb] = P(hx, hz), re = Math.max(7, (0.35 / span) * 600) * (W / 600), al = F.al && (F.m || []).find((o) => o[4] === F.al);
@@ -923,6 +1062,7 @@ function ligarLeve(s) {
   s.onMessage('leveErro', (t) => { aviso(t); leve.saindo = true; s.leave(); });
   s.onMessage('*', () => {}); // o resto que o servidor manda a todo jogador: não serve aqui
   s.onLeave(async (codigo) => {
+    document.body.classList.remove('leveCaido'); // saiu do mundo: o mapa volta a ter cor
     const token = s.reconnectionToken;
     leve.sala = null; leve.rc = null; leve.f = null; leve.cn = null; leve.cnImg = null; leve.rota = null; leve.leilao = null; leve.bau = null; leve.sel = null; leve.sujo = true;
     if (codigo === 4001) aviso('Seu herói entrou pelo jogo: o modo leve saiu.');
@@ -935,6 +1075,11 @@ function ligarLeve(s) {
 function sairLeve() { if (!leve.sala) return; leve.saindo = true; leve.sala.leave(); }
 function eventoLeve(e) {
   if (e.t === 'aviso') aviso(e.texto);
+  else if (e.t === 'drop') { // o que caiu do monstro (main.gd mostrar_drop): linhas subindo uma embaixo da outra, 0,15 s de diferença
+    const L = []; if (e.ouro > 0) L.push([`+${e.ouro} ouro`, '#ffd36a']); for (const [n, c] of e.itens || []) L.push([n, c || '#e8f0ff']);
+    const t = performance.now(); L.slice(0, 9).forEach(([txt, c], i) => FX.push({ f: ['T', e.x, e.z, txt, c, i], t: t + i * 150 })); animarJa();
+  } else if (e.t === 'nivel') { FX.push({ f: ['N', e.nivel], t: performance.now() }); animarJa(); } // subiu de nível: o brilho dourado no herói (fx.subir_nivel)
+  else if (e.t === 'balao') { if (e.id && e.texto) BALOES_FALA.set(e.id, { texto: String(e.texto).slice(0, 140), t: performance.now() }); }
   else if (e.t === 'leveRota') { if (e.pontos.length && aba === 'jogar') vista = null; leve.rota = e.pontos.length ? e.pontos : null; leve.rotaI = 0; if (e.pontos.length) leve.rotaNome = e.nome || ''; if (e.texto) aviso(e.texto); }
   else if (e.t === 'leilao') { leve.leilao = e; leve.sujo = true; }
   else if (e.t === 'bau') { leve.bau = e; leve.sujo = true; }
@@ -1693,6 +1838,7 @@ function desenharJogar() {
   }
   const P = pertoAgora();
   cartaoAcao(raiz, P, morto, mn);
+  requestAnimationFrame(() => { const ab = $('jogarAba'); if (!ab || !st.isConnected) return; const y = Math.round(st.getBoundingClientRect().bottom - ab.getBoundingClientRect().top + 4); if (y > 60 && ab._hudFim !== y) { ab._hudFim = y; ab.style.setProperty('--hudFim', y + 'px'); } }); // o cartão e o alvo logo abaixo do quadro do herói (que cresce com missão, buffs, pack)
   const chave = [P.npc?.n, P.bau && 'b' + P.bau.cla + (P.bau.p || ''), P.totem?.id, P.car ? 'c' : '', (P.chao || []).map((o) => o[0]).join(','), montado ? 'm' : '', P.veio?.[0] || '', P.col.map((o) => o[0]).join(','), leve.f.co?.[0] || ''].join('|');
   // andando (André 2026-11-26: "monte de pop-up que aparece quando eu estou caminhando"): passar perto de loja, baú ou veio
   // não abre o "Aqui perto"; ele abre só quando o herói para ali (chegou de verdade)
@@ -1758,7 +1904,7 @@ function desenharJogar() {
   cartaoAcao(raiz, P, morto, mn); // a tela foi refeita: o cartão e os golpes voltam
   // a barra de cima do jogo (menu_topo.gd: os mesmos ícones e a seta que recolhe) e o minimapa no canto (André 2026-11-27);
   // Lobo, Base, Time e Chat (os antigos botões redondos) ficam nela e junto dos golpes
-  barraTopo(); raiz.append(miniEl()); if (!leve.f?.eu?.[6]) raiz.append(joyEl());
+  barraTopo(); raiz.append(miniEl(), relogioEl(), vinhetaEl()); if (!leve.f?.eu?.[6]) raiz.append(joyEl());
   if (mapaGeral) { const x = el('button', 'fechaMapa', '✕'); x.setAttribute('aria-label', 'Fechar o mapa'); x.onclick = () => abrirMapaGeral(false); raiz.append(x); }
   if (mapaTotem) { // o título do mapa do totem e o Teleportar do escolhido (minimapa.gd _desenhar_totens)
     const tt = el('div', 'totemTopo'); tt.append(el('b', null, `Totem de teleporte · ${mapaTotem.n}`), el('small', null, `Você tem ${num(leve.f?.eu[7] | 0)} de ouro. Toque num totem aceso para viajar.`)); raiz.append(tt);
@@ -2022,6 +2168,37 @@ function joyEl() {
   addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
   return joyC;
 }
+// hora do jogo (dia_noite.gd + minimapa.gd _relogio, 2026-12-01): a foto traz a hora (hr) do relógio da conta; a página
+// conta entre as fotos (1 h de jogo = DIA.horaSeg s). Mesmos números de shared/dados.js DIA
+const DIA_LEVE = { horaSeg: 30, escurece: [18.5, 20.5], clareia: [4.5, 6.5] };
+let horaBase = null;
+function horaLeve() {
+  const hr = leve.f?.hr; if (hr == null) return null;
+  const t = performance.now();
+  if (!horaBase || horaBase.hr !== hr) horaBase = { hr, t };
+  return (horaBase.hr + (t - horaBase.t) / 1000 / DIA_LEVE.horaSeg) % 24;
+}
+function fatorNoite(h) { // 0 de dia, 1 de noite, rampa no pôr e no nascer do sol (dia_noite.gd fator_noite)
+  const [e0, e1] = DIA_LEVE.escurece, [c0, c1] = DIA_LEVE.clareia;
+  if (h >= e1 || h < c0) return 1; if (h >= e0) return (h - e0) / (e1 - e0); if (h < c1) return 1 - (h - c0) / (c1 - c0); return 0;
+}
+let relogioC = null, vinhetaC = null;
+function relogioEl() { if (!relogioC) { relogioC = el('div', 'relogioMini'); relogioC.id = 'relogioMini'; } pintarRelogio(); return relogioC; }
+function pintarRelogio() {
+  const h = horaLeve(); if (!relogioC) return; if (h == null) { relogioC.textContent = ''; return; }
+  const hh = Math.floor(h), mi = Math.floor((h - hh) * 6) * 10, noite = h >= 19 || h < 5;
+  const t = `${noite ? '☾' : '☀'} ${String(hh).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+  if (relogioC.textContent !== t) { relogioC.textContent = t; relogioC.classList.toggle('noite', noite); }
+}
+// vida baixa e queda (morte.gd): abaixo de 35% as bordas pulsam vermelho, mais forte quanto menos vida; caído, o mundo
+// perde a cor e escurece. Só visual, como no jogo
+function vinhetaEl() { if (!vinhetaC) { vinhetaC = el('div', 'vinhetaLeve'); vinhetaC.id = 'vinhetaLeve'; } pintarVinheta(); return vinhetaC; }
+function pintarVinheta() {
+  const F = leve.f; if (!vinhetaC || !F) return;
+  const [, , hp, hpM, , , morto] = F.eu, k = morto ? 1 : Math.max(0, Math.min(1, (0.35 - hp / (hpM || 1)) / 0.35));
+  vinhetaC.style.setProperty('--vk', k.toFixed(2)); vinhetaC.classList.toggle('pulsa', k > 0 && !morto);
+  document.body.classList.toggle('leveCaido', !!morto);
+}
 function miniEl() {
   if (!miniC) { miniC = el('canvas', 'miniJogo'); miniC.id = 'miniJogo'; miniC.width = miniC.height = 184; miniC.title = 'Mapa'; miniC.onclick = () => abrirMapaGeral(true); }
   return miniC;
@@ -2033,9 +2210,12 @@ function desenharMini() {
   g.fillStyle = '#1a3e66'; g.fillRect(0, 0, L, L);
   if (fundoMapa.complete && fundoMapa.naturalWidth) g.drawImage(fundoMapa, (MUNDO.x0 - x) * k + L / 2, (MUNDO.z0 - z) * k + L / 2, MUNDO.w * k, MUNDO.h * k);
   if (vilaMapa) g.drawImage(vilaMapa, (VILA.x0 - x) * k + L / 2, (VILA.z0 - z) * k + L / 2, VILA.tam * k, VILA.tam * k);
+  const feitos = []; for (const n of leve.mapa?.npcs || []) { if (!n.ic) continue; const a = (n.x - x) * k + L / 2, b = (n.z - z) * k + L / 2; if (Math.hypot(a - L / 2, b - L / 2) > L / 2 - 14 || feitos.some(([p, q]) => Math.hypot(p - a, q - b) < 14)) continue; feitos.push([a, b]); moedaNpc(g, a, b, n.ic === 'conversa' ? 6.5 : 8.5, n.ic); } // os NPCs no minimapa (icones_npc.gd desenhar_mini)
   for (const [mx, mz] of leve.f.m || []) { g.fillStyle = '#f0a030'; g.beginPath(); g.arc((mx - x) * k + L / 2, (mz - z) * k + L / 2, 4, 0, 6.283); g.fill(); }
   g.fillStyle = '#3ddc5a'; g.strokeStyle = '#10240f'; g.lineWidth = 3; g.beginPath(); g.arc(L / 2, L / 2, 9, 0, 6.283); g.fill(); g.stroke();
   g.restore();
+  g.save(); g.font = '800 22px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText('N', L / 2, 6); g.fillStyle = '#fff3d0'; g.fillText('N', L / 2, 6); g.restore(); // o norte, como o minimapa do jogo
+  pintarRelogio(); pintarVinheta();
 }
 // o mapa geral (aberto pelo minimapa): o mapa grande com o zoom de andar e o Ir para embaixo; tocar num lugar vai e fecha
 // o mapa do totem (André 2026-11-27: "qd me aproximo do totem quero q abra o mapa com os totens e eu navego pra escolher

@@ -1,6 +1,6 @@
 // Caixa de areia do modo leve (2026-12-01): liga um servidor de teste local com um herói pronto e deixa ligado, para mexer
 // no leve com o Chrome sem tela (ferramentas/painel/leve-olhar.mjs) e ver como fica. Nunca usa o servidor de verdade.
-// Uso: npm run build && node ferramentas/painel/leve-caixa.mjs [--porta 3700] [--nivel 30] [--pasta /tmp/caixa]
+// Uso: npm run build && node ferramentas/painel/leve-caixa.mjs [--porta 3700] [--nivel 30] [--hora 21] [--pasta /tmp/caixa]
 // Escreve na pasta o arquivo sessao.json { http, sessao, segredo } para o olhar.mjs entrar.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { histNova } from '../../shared/historia.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const PORTA = Number(arg('porta', 3700)), NIVEL = Number(arg('nivel', 30));
+const PORTA = Number(arg('porta', 3700)), NIVEL = Number(arg('nivel', 30)), HORA = arg('hora', ''); // --hora 21: o relógio da conta começa nessa hora (ver a noite)
 const pasta = path.resolve(arg('pasta', '/tmp/caixa-leve')); fs.mkdirSync(pasta, { recursive: true });
 const SEGREDO = 'caixa-' + Math.random().toString(36).slice(2);
 let n = 0;
@@ -25,7 +25,7 @@ if (fs.existsSync(salvo)) sessao = JSON.parse(fs.readFileSync(salvo, 'utf8')).se
 if (!sessao) {
   const c = await contas.entrar('a', 'criar');
   contas.salvarPersonagem(c.conta.id, { nome: 'Teste Leve', visual: 'ruiva', aparencia: null });
-  contas.salvarProgresso(c.conta.id, { nivel: NIVEL, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 + (NIVEL - 1) * 2 }, ouro: 20000, mochila, hist: { ...histNova(), p: HISTORIA.length }, totens: TOTENS.lista.map((t) => t.id) });
+  contas.salvarProgresso(c.conta.id, { nivel: NIVEL, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 + (NIVEL - 1) * 2 }, ouro: 20000, mochila, hist: { ...histNova(), p: HISTORIA.length }, totens: TOTENS.lista.map((t) => t.id), ...(HORA ? { dia: { h: Number(HORA), t: Date.now() } } : {}) });
   sessao = c.sessao;
 }
 contas.db.close();
