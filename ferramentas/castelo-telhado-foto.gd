@@ -36,22 +36,25 @@ func _initialize() -> void:
 	await esperar(200)
 	var y: float = m.base_cla._chao(sx, sz)
 	# fora: frente e fundo, olhando a empena embaixo do telhado
-	for v in [[0.0, 0.25, 30.0, "-frente"], [PI, 0.25, 30.0, "-fundo"], [PI * 0.25, 0.45, 34.0, "-lado"]]:
-		m.cam.colocar(Vector3(sx, y + 8.0, sz))
-		m.cam.yaw = v[0]
-		m.cam.pitch = v[1]
-		m.cam.dist = v[2]
-		await esperar(60)
-		await foto(nome + v[3])
+	# câmera própria da foto (a do jogo segue o herói)
+	var fc := Camera3D.new()
+	fc.fov = 60.0
+	fc.far = 600.0
+	m.add_child(fc)
+	fc.make_current()
+	var foco := Vector3(sx, y + 6.0, sz)
+	for v in [[Vector3(0, 9, 30), "-frente"], [Vector3(0, 9, -30), "-fundo"], [Vector3(22, 16, 24), "-lado"]]:
+		fc.position = foco + v[0]
+		fc.look_at(foco)
+		await esperar(40)
+		await foto(nome + v[1])
 	# dentro: o herói no meio do castelo, a câmera de fora (o telhado tem que ficar)
 	m.mov.por_em(Vector3(sx, 0, sz))
 	m.heroi.position = m.mov.posicao()
 	await esperar(30)
-	m.cam.colocar(Vector3(sx, y + 8.0, sz))
-	m.cam.yaw = PI * 0.25
-	m.cam.pitch = 0.45
-	m.cam.dist = 34.0
-	await esperar(60)
+	fc.position = foco + Vector3(22, 16, 24)
+	fc.look_at(foco)
+	await esperar(40)
 	await foto(nome + "-heroi-dentro")
 	for Sl in m.base_cla._saloes:
 		var tel = Sl.no.get_node_or_null("telhado_galpao")
