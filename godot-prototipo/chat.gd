@@ -30,6 +30,7 @@ var msgs := {"geral": [], "amigos": [], "time": [], "local": [], "sistema": []}
 # aba Sistema (André 2026-12-01): histórico do que o jogo avisou (drops, abates, etc.) para rolar de volta depois que o aviso some.
 # Só do aparelho, não vem do servidor; guarda as últimas SIS_GUARDA e salva no celular (volta depois de relogar).
 const SIS_GUARDA := 300
+const SIS_CAIXA_S := 25.0 # quanto tempo o aviso fica na caixinha do canto
 const SIS_SALVA := 150 # quantas vão para o arquivo
 const COR_SISTEMA := Color("5fd3ff")
 var _sis_sujo := false
@@ -210,6 +211,8 @@ func _refazer_caixa() -> void:
 		var x: Dictionary = todas[i]
 		if geral_mudo and str(x.get("canal", "")) == "geral":
 			continue
+		if str(x.get("canal", "")) == "sistema" and Time.get_unix_time_from_system() * 1000.0 - float(x.get("hora", 0)) > SIS_CAIXA_S * 1000.0:
+			continue # aviso do sistema velho sai da caixinha (continua na aba Sistema)
 		vis.push_front(x)
 		if vis.size() >= LINHAS_CAIXA:
 			break
@@ -681,6 +684,10 @@ func registrar_sistema(texto: String) -> void:
 	if l.size() > SIS_GUARDA:
 		l.pop_front()
 	_sis_sujo = true
+	todas.append(ev) # a caixinha de leitura do canto mostra os avisos recentes (some em SIS_CAIXA_S s); sem o chat aberto
+	if todas.size() > GUARDA:
+		todas.pop_front()
+	_refazer_caixa()
 	if aberto() and aba == "sistema":
 		lista.add_child(_linha(ev, 15, true))
 		while lista.get_child_count() > SIS_GUARDA:
