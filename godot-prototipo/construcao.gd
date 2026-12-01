@@ -489,6 +489,7 @@ func _modelo_galpao() -> Node3D:
 
 # o salão de pedra de entrar (galpão do terreno e salão/castelo da base do clã): paredes de pedra, vão da frente SEM porta, piso
 # de tábuas e telhado que some quando o herói entra (nó "telhado_galpao"). castelo: ameias no alto e 4 torres nos cantos
+const PISO_SALAO := 0.04 # o topo das tábuas do piso do salão acima do chão da base: o que se põe lá dentro (palete, baú) fica por cima dele
 func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, porta := false) -> Node3D:
 	var r := Node3D.new()
 	var pedra: Material = _mat_pedra() # a mesma pedra das paredes das cidades (vilas.glb)
@@ -501,11 +502,11 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, port
 	var lado := (W - V) / 2.0
 	# piso de tábuas de madeira (André 2026-11-30: nada de grama no chão): laje grossa, sobe um pouco acima do terreno
 	# e desce abaixo dele, para o capim não aparecer nas ondulações; tábuas ao longo, em dois tons
-	_caixa(r, Vector3(W - 0.1, 0.5, D - 0.1), Vector3(0, -0.15, 0), laje) # base de pedra por baixo
+	_caixa(r, Vector3(W - 0.1, 0.5, D - 0.1), Vector3(0, -0.4, 0), laje) # base de pedra por baixo (o piso fica rente ao chão: PISO_SALAO)
 	var tabuas := int(W * 1.4)
 	for i in tabuas:
 		var tom: Material = madeira if i % 2 == 0 else piso_b
-		_caixa(r, Vector3((W - 0.3) / tabuas - 0.012, 0.06, D - 0.3), Vector3(-(W - 0.3) / 2.0 + (i + 0.5) * (W - 0.3) / tabuas, 0.13, 0), tom)
+		_caixa(r, Vector3((W - 0.3) / tabuas - 0.012, 0.06, D - 0.3), Vector3(-(W - 0.3) / 2.0 + (i + 0.5) * (W - 0.3) / tabuas, PISO_SALAO - 0.03, 0), tom)
 	_caixa(r, Vector3(W, H, E), Vector3(0, H / 2.0, -D / 2.0 + E / 2.0), pedra) # fundo
 	for sx in [-1.0, 1.0]:
 		_caixa(r, Vector3(E, H, D), Vector3(sx * (W / 2.0 - E / 2.0), H / 2.0, 0), pedra) # laterais
@@ -1264,6 +1265,8 @@ func _chao(x: float, z: float) -> float:
 	var h := 0.0 # FASE 3: nas vilas do mundo grande o chão é o platô (shared/dados.js chaoDaVila); no mapa de hoje, 0
 	if vila_em(x, z).get("mundo", false) or (m.base_cla != null and not m.base_cla.base_em(x, z).is_empty()): # base do clã: o relevo de verdade
 		h = maxf(0.0, m.terreno.relevo(x, z))
+	if m.base_cla != null: # dentro do salão/castelo da base: por cima do piso de tábuas (André 2026-12-01: "o palete ficou meio dentro do chão")
+		h = maxf(h, m.base_cla.piso_em(x, z))
 	for r in m.terreno.solidos_em(x, z): # só os da casa de 4 m do ponto (FPS 2026-11-07)
 		if r.get("obra", false):
 			continue

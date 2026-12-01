@@ -178,6 +178,12 @@ var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
 # onde o mato (grama) não nasce: o chão do salão/castelo (piso de tábuas) e do telheiro da forja, com folga (André 2026-12-01: "a grama passando
 # por cima do chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
 var _sem_mato: Array = []
+# a altura do piso de tábuas do salão onde (x, z) está dentro dele (a mesma do desenho: construcao.gd PISO_SALAO); 0 = fora de qualquer salão
+func piso_em(x: float, z: float) -> float:
+	for S: Dictionary in _saloes:
+		if S.ret.has_point(Vector2(x, z)):
+			return float(S.piso)
+	return 0.0
 func sem_mato(x: float, z: float) -> bool:
 	for r: Rect2 in _sem_mato:
 		if r.has_point(Vector2(x, z)):
@@ -197,7 +203,7 @@ func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 		C.juntar_malhas(no)
 		no.position = Vector3(float(p.x), float(p.y), float(p.z))
 		raiz.add_child(no)
-		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0})
+		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO})
 
 # a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
 # deixa o vão livre, ninguém fica preso)
@@ -274,6 +280,9 @@ func _por_enfeites() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_nos.clear()
+	var antes_ret: Array = []
+	for S: Dictionary in _saloes:
+		antes_ret.append(S.ret)
 	_saloes.clear()
 	var antes_sm: Array = _sem_mato
 	_sem_mato = []
@@ -335,6 +344,12 @@ func _por_enfeites() -> void:
 			var cx := (x0 + x1) / 2.0
 			var cz := (z0 + z1) / 2.0
 			raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
+	var CO = m.get("construcao")
+	if CO != null: # os móveis dentro do salão acompanham o piso de tábuas (aparece, some ou muda de lugar com o salão)
+		for r: Rect2 in antes_ret:
+			CO.chao_mudou(r)
+		for S: Dictionary in _saloes:
+			CO.chao_mudou(S.ret)
 	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
 		for r: Rect2 in antes_sm + _sem_mato:
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
