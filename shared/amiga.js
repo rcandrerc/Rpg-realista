@@ -1656,10 +1656,27 @@ export const Amiga = {
     let alvo = null, md = Infinity;
     for (const e of this.inimigosDe(j)) { if (e.morto || e.treino) continue; const de = Math.hypot(e.x - P.x, e.z - P.z); if (de < raio && de < md) { md = de; alvo = e; } }
     if (alvo) { j.montado = null; if (this.cerebroAmiga(j, lider || P, alvo)) return true; }
+    // atrás do líder no mar ou em outra terra (escolta do Dário no time de um jogador, André 2026-12-01: "quando eu chamar
+    // ele, chamar os recrutas dele"): vai de barquinho como o time, nunca nadando com o barco na mochila
+    if (fn.p === 'lider' && this.barcoEscoltaAmiga(j, P, d, dt)) return true;
     if (d > 40) { this.irLongeAmiga(j, P.x, P.z, dt); return true; }
     const ang = (P.ry || 0) + Math.PI - 0.7, px = P.x + Math.sin(ang) * 2.2, pz = P.z + Math.cos(ang) * 2.2, dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.7) { this.pararAmiga(j); return true; }
     this.irDireto(j, px, pz, dp > this.AMIGA.time.correr);
+    return true;
+  },
+  // recruta protegendo o líder com água no meio: pega/faz o barquinho, entra nele (barcoAmiga) e rema reto até o líder.
+  // true = cuidou do passo (remando)
+  barcoEscoltaAmiga(j, P, d, dt) {
+    const ia = j.ia, tj = terraId(j.x, j.z), tp = terraId(P.x, P.z);
+    ia.outraTerra = !j.veiculo && tj > 0 && tp > 0 && tj !== tp;
+    const precisa = ia.outraTerra || tj === 0 || P.veiculo === 'barquinho' || fundoAgua(P.x, P.z) > AGUA.peito - 0.3;
+    if (precisa && !j.veiculo && contar(j.prog.mochila, 'barquinho') < 1 && this.tempo >= (ia.barcoFazT || 0)) { ia.barcoFazT = this.tempo + 30; this.barcoPedidoAmiga(j); }
+    if (P.veiculo === 'navio' || P.bordo) return false;
+    this.barcoAmiga(j, P, dt);
+    if (j.veiculo !== 'barquinho') return false;
+    ia.viagem = null; j.montado = null;
+    if (d < 3) this.pararAmiga(j); else this.irDireto(j, P.x, P.z, true);
     return true;
   },
   // "Proteger carrinho" / "Proteger mercante" (painel do clã, André 2026-11-23: "proteger meu carrinho... quando eu
@@ -1799,6 +1816,8 @@ export const Amiga = {
     // navio (André 2026-11-21: "se eu quiser ir com os bots podem ficar em cima passeando"): o dono no leme ou no convés
     // e ela perto: sobe e passeia no convés até ele descer (shared/transporte.js bordoBot)
     if (this.bordoBot(j, dono, dt)) return;
+    // líder de clã bot no time (voltou da morte sem barquinho, André 2026-12-01): pega um com o clã antes de precisar
+    if (!j.veiculo && this.tempo >= (ia.barcoLiderT || 0) && this.liderClaBotAmiga() && contar(j.prog.mochila, 'barquinho') < 1) { ia.barcoLiderT = this.tempo + 30; this.barcoPedidoAmiga(j); }
     this.barcoAmiga(j, dono, dt); // água: entra no barquinho dela (se tiver) e desce na margem
     // ficou muito para trás (o dono voltou para a vila, disparou no lobo...): monta no lobo e vem pela estrada até ele
     // (André 2026-11-10: nada de aparecer do lado; antes, de R.longe m para lá, ela surgia atrás dele)
@@ -2221,7 +2240,10 @@ export const Amiga = {
       return;
     }
     ia.barcoPreso = 0;
-    if (j.veiculo || !donoNaAgua || d < B.perto || contar(j.prog.mochila, 'barquinho') < 1) return;
+    // ele mesmo já nadando no mar fundo e o dono longe (em terra do outro lado): entra no barquinho que tem na mochila
+    // (André 2026-12-01: "tinha gente que tinha barquinho na bag e veio nadando"; antes só entrava com o dono na água)
+    const euNoMar = !ia.atividade && d > (B.marLonge || 12) && (terraId(j.x, j.z) === 0 || fundoAgua(j.x, j.z) > AGUA.peito - 0.3);
+    if (j.veiculo || !(donoNaAgua || euNoMar) || d < B.perto || contar(j.prog.mochila, 'barquinho') < 1) return;
     if (Math.max(fundoAgua(j.x, j.z), fundoAgua(j.x + dx / d * B.olha, j.z + dz / d * B.olha)) < VEICULOS.barquinho.fundo) return;
     ia.barcoT = this.tempo + 2; // não tenta de novo a cada passo
     if (j.coleta) this.pararColeta(j, null);
@@ -2307,12 +2329,21 @@ export const Amiga = {
     j.ia.viagem = null; j.ia.alvoColeta = null;
     return true;
   },
+  // líder fixo de um clã bot (CLAS_NPC[].lider)
+  liderClaBotAmiga() { const id = this.AMIGA?.id; return !!id && !this.AMIGA.recruta && CLAS_NPC.some((C) => C.lider === id); },
   barcoPedidoAmiga(a) {
     const P = this.AMIGA.barcoFalas || {};
     if (a.veiculo === 'barquinho') return P.nele || 'Tô no barquinho agora, remando atrás de você!';
     if (contar(a.prog.mochila, 'barquinho') > 0) return P.tem || 'Já tenho um barquinho na mochila. Quando você entrar na água, eu vou de barco atrás.';
     const custo = FERRAMENTAS_FAZENDA.barquinho.custo, nome = (k) => ITENS[k].nome.toLowerCase();
     const faltam = Object.entries(custo).filter(([k, n]) => contar(a.prog.mochila, k) < n).map(([k, n]) => `${n - contar(a.prog.mochila, k)} ${nome(k)}`);
+    // líder de clã bot (Dário, Gael, Kael, Varek, Ulric) sempre dá um jeito: o clã dele manda o barquinho pronto (André
+    // 2026-12-01: "o cara é líder de clã e não tem madeira para fazer barco")
+    if (faltam.length && (this.liderClaBotAmiga() || (this.AMIGA.clanpc && a.ia?.funcao?.k === 'proteger' && a.ia.funcao.p === 'lider'))) { // e a escolta dele (recruta protegendo o líder)
+      if (!guardar(a.prog.mochila, { k: 'barquinho', n: 1 })) return 'Minha mochila tá cheia: não cabe o barquinho. Vou abrir espaço.';
+      a.progSujo = true; this.avisarProg(a);
+      return 'Pedi pro meu clã: já mandaram um barquinho pronto. Quando você entrar na água, eu vou de barco junto.';
+    }
     if (faltam.length) return `Ainda não dá pra fazer o barquinho: falta ${faltam.join(' e ')} (precisa de ${Object.entries(custo).map(([k, n]) => `${n} ${nome(k)}`).join(' e ')}).`;
     const prova = a.prog.mochila.map((o) => (o ? { ...o } : null));
     for (const [k, n] of Object.entries(custo)) tirar(prova, k, n);
