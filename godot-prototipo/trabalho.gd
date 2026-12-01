@@ -1123,6 +1123,27 @@ func _preparar_duas() -> bool:
 					duas.furo_local[osso] = d.furo_local(m.heroi_esq)
 	return duas.pronto()
 
+# duas mãos para o corpo de outro jogador, bot ou recruta (online.gd _coleta_outro): {"du", "dedos"} ou {} se o corpo não serve
+func montar_duas_outro(esq: Skeleton3D) -> Dictionary:
+	var du = DuasMaos.new()
+	esq.add_child(du) # por último: depois da animação
+	du.preparar(esq)
+	if not du.pronto():
+		du.queue_free()
+		return {}
+	var ds := []
+	if PEGADA_NOVA:
+		for lado in ["R", "L"]:
+			var osso: int = esq.find_bone("J_Bip_%s_Hand" % lado)
+			if osso >= 0:
+				var d = MaoFechadaT.new()
+				d.so_dedos = true
+				esq.add_child(d)
+				d.preparar(esq, osso)
+				ds.append(d)
+				du.furo_local[osso] = d.furo_local(esq)
+	return {"du": du, "dedos": ds}
+
 # ---------- golpe com as duas mãos ----------
 # poses do cabo no espaço do herói (x direita, y cima, z frente): ângulo do cabo (graus, 0 = para a frente,
 # 90 = para cima) e onde fica o pé do cabo (a mão de baixo)
@@ -1185,10 +1206,10 @@ const MOLEJO_AMORT := 13.0
 const MOLEJO_BALANCO := 0.018 # m
 var _molas := {}
 
-func _mola(nome: String, alvo: float, dt: float) -> void:
-	if not _molas.has(nome) or duas.peso < 0.05: # começando: parte do lugar certo
-		_molas[nome] = {"x": alvo, "v": 0.0}
-	var m2: Dictionary = _molas[nome]
+func _mola(nome: String, alvo: float, dt: float, molas := _molas, du = duas) -> void:
+	if not molas.has(nome) or du.peso < 0.05: # começando: parte do lugar certo
+		molas[nome] = {"x": alvo, "v": 0.0}
+	var m2: Dictionary = molas[nome]
 	dt = min(dt, 0.05)
 	m2.v += ((alvo - float(m2.x)) * MOLEJO_K - float(m2.v) * MOLEJO_AMORT) * dt
 	m2.x += float(m2.v) * dt
@@ -1216,14 +1237,19 @@ func _passo_duas(o: Dictionary, f: float) -> void:
 	var fe: Node3D = ferramentas.get(coletando.prof)
 	if fe == null:
 		return
-	var lado: bool = o.tipo == "arvore"
+	passo_corpo(o.tipo, f, m.heroi, fe, duas, _molas, dedos, get_process_delta_time())
+
+# o golpe de duas mãos de qualquer corpo: o herói (acima) e os outros jogadores, bots e recrutas (online.gd
+# _coleta_quadro), para todos coletarem igualzinho (André 2026-12-01). tipo "arvore" = machado de lado; outro = picareta.
+func passo_corpo(tipo: String, f: float, h: Node3D, fe: Node3D, du, molas: Dictionary, dedos_do: Array, dt: float) -> void:
+	var lado: bool = tipo == "arvore"
 	var PRONTO: Dictionary = LADO_PRONTO if lado else PEDRA2_PRONTO
 	var ALTO: Dictionary = LADO_ALTO if lado else PEDRA2_ALTO
 	var A: Dictionary = PRONTO
 	var B: Dictionary = ALTO
 	var k := 0.0
 	var curva := 0.0
-	var G: Dictionary = _pose_golpe(o)
+	var G: Dictionary = LADO_TRONCO if lado else PEDRA2_GOLPE
 	if GOLPE_NOVO: # golpe novo (machado e picareta), com o quique
 		var T: Dictionary = LADO_T if lado else PEDRA_T
 		var QUICA: Dictionary = LADO_QUICA if lado else PEDRA_QUICA
@@ -1265,7 +1291,6 @@ func _passo_duas(o: Dictionary, f: float) -> void:
 		curva = lerp(1.0, 0.25, k)
 	var ang: float = deg_to_rad(lerp(float(A.ang), float(B.ang), k))
 	var pe: Vector3 = (A.pe as Vector3).lerp(B.pe, k)
-	var h: Node3D = m.heroi
 	var frente: Vector3 = Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
 	var cima := Vector3.UP
 	var dir: Vector3 = frente.cross(cima)
@@ -1279,13 +1304,13 @@ func _passo_duas(o: Dictionary, f: float) -> void:
 	var bz: Vector3 = normal.cross(cabo).normalized()
 	var b := Basis(cabo.cross(bz), cabo, bz).orthonormalized() * Basis(Vector3.UP, DUAS_GIRO)
 	fe.global_transform = Transform3D(b, P0 - cabo * float(fe.get_meta("base", 0.0)))
-	duas.mao_e = P0 + cabo * DUAS_MAO_BAIXO
+	du.mao_e = P0 + cabo * DUAS_MAO_BAIXO
 	# a mão de cima desliza pelo cabo como nas referências (Vanilla Loop, 2026-11-15): no meio do cabo na guarda,
 	# desce até perto da esquerda com a ferramenta erguida e volta um pouco no golpe
 	var frac: float = lerp(float(A.get("mao", PEGADA_MEIO)), float(B.get("mao", PEGADA_MEIO)), k)
-	duas.mao_d = P0 + cabo * _mao_cima(fe, frac)
-	duas.cabo = cabo
-	duas.punho = PEGADA_PUNHO if PEGADA_NOVA else 0.0
+	du.mao_d = P0 + cabo * _mao_cima(fe, frac)
+	du.cabo = cabo
+	du.punho = PEGADA_PUNHO if PEGADA_NOVA else 0.0
 	var alvo_cur: float = lerp(float(A.get("cur", curva)), float(B.get("cur", curva)), k)
 	var alvo_ag: float = lerp(float(A.get("ag", 0.0)), float(B.get("ag", 0.0)), k)
 	var alvo_av: float = lerp(float(A.get("av", 0.0)), float(B.get("av", 0.0)), k)
@@ -1294,24 +1319,23 @@ func _passo_duas(o: Dictionary, f: float) -> void:
 		# molejo (André 2026-11-15: "ainda duro, no ArcheAge o corpo tem molejo"): o corpo não copia a ferramenta na
 		# hora, vai atrás dela numa mola. No impacto o joelho afunda um pouco mais e volta, o peito passa do ponto e
 		# o quadril balança com o peso, como um corpo solto de verdade.
-		var dt: float = get_process_delta_time()
-		_mola("cur", alvo_cur, dt)
-		_mola("ag", alvo_ag, dt)
-		_mola("av", alvo_av, dt)
-		_mola("tor", alvo_tor, dt)
+		_mola("cur", alvo_cur, dt, molas, du)
+		_mola("ag", alvo_ag, dt, molas, du)
+		_mola("av", alvo_av, dt, molas, du)
+		_mola("tor", alvo_tor, dt, molas, du)
 		var balanco: float = sin(f * TAU) * MOLEJO_BALANCO # o peso sobe e desce de leve no ritmo do golpe
-		duas.curva = float(_molas.cur.x)
-		duas.agacha = float(_molas.ag.x) + balanco
-		duas.avanco = float(_molas.av.x)
-		duas.torcao = float(_molas.tor.x)
+		du.curva = float(molas.cur.x)
+		du.agacha = float(molas.ag.x) + balanco
+		du.avanco = float(molas.av.x)
+		du.torcao = float(molas.tor.x)
 	else:
-		duas.curva = alvo_cur
-		duas.agacha = alvo_ag
-		duas.avanco = alvo_av
-		duas.torcao = alvo_tor
-	duas.peso = move_toward(duas.peso, 1.0, get_process_delta_time() * 8.0)
-	for d in dedos:
-		d.peso = duas.peso
+		du.curva = alvo_cur
+		du.agacha = alvo_ag
+		du.avanco = alvo_av
+		du.torcao = alvo_tor
+	du.peso = move_toward(du.peso, 1.0, dt * 8.0)
+	for d in dedos_do:
+		d.peso = du.peso
 
 # criou uma peça na oficina: faíscas na bigorna (ou linha na banca da Rosa) e o som
 func criou(ev: Dictionary) -> void:
