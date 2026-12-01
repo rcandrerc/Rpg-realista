@@ -194,7 +194,9 @@ export function nomeCla(n) {
 // nível que o recruta do tier T teria para um líder no nível nv
 export function nivelTier(T, nv) { return T.nivel === 'igual' ? Math.max(1, nv | 0) : T.nivel === 'metade' ? Math.max(1, Math.floor((nv | 0) / 2)) : 1; }
 export const precoTier = (T, nvR) => T.preco + T.porNivel * nvR;
-export const semanaDe = (T, nvR) => T.semana + T.semanaNivel * nvR;
+// Salário semanal pelo NÍVEL do recruta, igual para recruta, veterano e elite (André 2026-12-01: "veterano é só um recruta que
+// já vem upado"): 22 + 3 por nível + 0,06 por nível ao quadrado (Nv 10 = 58, Nv 50 = 322, Nv 100 = 922). O tipo só muda o preço de contratar.
+export const semanaDe = (T, nvR) => Math.round(22 + 3 * nvR + 0.06 * nvR * nvR);
 const tierDe = (id) => CLA.tiers.find((T) => T.id === id) || CLA.tiers[0];
 // a semana do clã inteiro: a soma de cada um, +10% por recruta depois do 3º
 export function semanaCla(c) {
@@ -269,7 +271,7 @@ export const Cla = {
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
       rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
-      baseNiveis: CLA.base.niveis.slice(1).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })) };
+      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
   cla(id, m) {
@@ -410,10 +412,12 @@ export const Cla = {
     if (m.acao === 'mudarBase') return this.moverBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // realocar (shared/base.js)
     if (m.acao === 'baseVer') return this.verLugarBase(j, m.x != null ? { x: m.x, z: m.z, mudar: !!m.mudar } : null); // a prévia da base (André 2026-11-22: "pode escolher exatamente onde")
     if (m.acao === 'missao') { const r = this.iniciarMissaoCla(j, aviso, this.baseDe?.(j), this.recrutasNoMundo(j)); if (r) this.avisarProg(j); return; } // Escolta do Clã (shared/missao-cla.js)
-    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso); // torres de vigia da base (shared/base.js)
+    // modo construção (André 2026-12-01): a mira da câmera flutuante vale como lugar (até 40 m do herói), senão o herói
+    const ref = Number.isFinite(m.x) && Number.isFinite(m.z) && Math.hypot(m.x - j.x, m.z - j.z) <= 40 ? { x: m.x, z: m.z } : j;
+    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso, ref); // torres de vigia da base (shared/base.js)
     if (m.acao === 'salaomove') return this.salaoBase(j, aviso); // muda o salão de lugar (shared/base.js)
     if (m.acao === 'muro') return this.muroBase(j, aviso); // paliçada de muro de pedra (shared/base.js)
-    if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso); // vãos na cerca da base (shared/base.js)
+    if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso, ref); // vãos na cerca da base (shared/base.js)
     if (m.acao === 'jantar') return this.jantarAcao(j, m, aviso); // jantar do clã na Mesa do Clã (shared/jantar.js)
     if (m.acao === 'ver') return this.avisarProg(j);
   },
@@ -427,7 +431,7 @@ export const Cla = {
     const C = x.AMIGA.clanpc ? CLAS_NPC.find((o) => o.id === x.AMIGA.clanpc) : CLAS_NPC.find((o) => o.membros.includes(x.AMIGA.id));
     return (C && this.clasNpc?.[C.id]?.nv) || 0;
   },
-  bonusCla(j) { return Math.max(0, this.nivelClaDe(j) - 1) * CLA.bonusNivel; },
+  bonusCla(j) { return CLA.bonusPorNivel[Math.max(0, Math.min(CLA.bonusPorNivel.length - 1, this.nivelClaDe(j) | 0))] || 0; },
   // confere o próximo nível: { N, falta: texto | null, tirar(): tira os materiais e as almas das fontes }
   subirCla({ nv, nvLider, raca, ouro, fontes }) {
     const N = CLA.niveis[nv + 1]; if (!N) return { falta: 'O clã já está no nível máximo' };

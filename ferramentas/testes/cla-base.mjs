@@ -84,8 +84,8 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   ok(c.m.length === 1, 'só 1 recruta no Nv 1');
   s3.cla('N', { acao: 'melhorar' });
   ok(c.nv === 1, 'sem material e alma: não sobe');
-  c.cofre = 600; j.prog.mochila.fill(null);
-  j.prog.mochila[0] = { k: 'lenha', n: 50 }; j.prog.mochila[1] = { k: 'pedra', n: 30 }; // Nv 2 e 3 sem alma (André 2026-11-23)
+  c.cofre = 2600; j.prog.nivel = 15; j.prog.mochila.fill(null);
+  j.prog.mochila[0] = { k: 'lenha', n: 120 }; j.prog.mochila[1] = { k: 'pedra', n: 80 }; j.prog.mochila[2] = { k: 'barra_ferro', n: 15 }; // Nv 2 sem alma (André 2026-11-23; custos novos 2026-12-01)
   s3.cla('N', { acao: 'melhorar' });
   ok(c.nv === 2 && c.cofre === 100 && !j.prog.mochila.some((o) => o), `subiu para Nv 2 e gastou tudo (cofre ${c.cofre})`);
   ok(!s3.subirInfo(j).itens.some((i) => i.k.startsWith('alma_')), 'Nv 3 não pede Fragmento de Alma');
@@ -102,9 +102,9 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
 {
   const s4 = new Simulacao(MAPA_CLAREIRA);
   const j = s4.adicionarJogador('B', 'Bia', undefined, { conta: 60 }); j.criando = false; j.ciente = true;
-  s4.cla('B', { acao: 'fundar', nome: 'Bonus' }); j.prog.cla.nv = 6;
-  ok(Math.abs(s4.bonusCla(j) - 0.10) < 1e-9, 'clã Nv 6: +10% de XP e ouro');
+  s4.cla('B', { acao: 'fundar', nome: 'Bonus' }); j.prog.cla.nv = 5;
+  ok(Math.abs(s4.bonusCla(j) - 0.18) < 1e-9, 'clã Nv 5: +18% de XP e ouro (igual ao antigo Nv 10)');
   s4.carregarClasNpc(null);
   const kira = s4.amigosIa.find((x) => x.AMIGA.id === 'kira'); kira.amigaEntrar('B', false);
-  ok(kira.amiga && Math.abs(s4.bonusCla(kira.amiga) - 0.04) < 1e-9, 'Kira (Lobos da Geada Nv 3): +4%');
+  ok(kira.amiga && Math.abs(s4.bonusCla(kira.amiga) - 0.05) < 1e-9, 'Kira (Lobos da Geada Nv 3): +5%');
 }

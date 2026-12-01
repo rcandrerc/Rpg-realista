@@ -20,7 +20,10 @@ import { nivelDaBase, caminhoDaBase, chaoDasBases, TERRAPLENO } from './terraple
 const B_ = () => CLA.base;
 // o tamanho que cada prédio do centro aparece no app (w em x, d em z; com beiral e varanda), maior que a parede sólida
 export const VISUAL_BASE = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [5.6, 5.7] };
-export const nivelBase = (nv) => B_().niveis[Math.max(1, Math.min(B_().niveis.length - 1, nv | 0))];
+// Clã até o Nv 5 (André 2026-12-01: "limitar o clã; não quero perder o castelo nem as progressões do baú"): o nível do clã
+// escolhe o nível da base pela tabela CLA.base.mapa (Nv 1-4 iguais; o Nv 5 já é o Castelo, que junta o Salão grande).
+export const nvBase = (nv) => { const M = B_().mapa; return M[Math.max(1, Math.min(M.length, nv | 0)) - 1]; };
+export const nivelBase = (nv) => B_().niveis[nvBase(nv)];
 const chao = (x, z) => Math.max(0, alturaMontanha(x, z));
 const r2 = (v) => +v.toFixed(2);
 
@@ -146,14 +149,14 @@ export const CERCA_VAOS_MAX = 8;
 export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
 // André 2026-11-30 (fase 5): o líder muda o salão de lugar dentro do centro, em saltos de 2 m para o lado (0 = o lugar de antes).
 // Não pode bater na forja (canto de trás à esquerda, Nv 4+) nem nas torres do castelo (Nv 6).
-export function lugaresSalao(nv) {
-  const N = nivelBase(nv), h = N.centro / 2, salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6', S = MODELOS_VILA[salao];
+export function lugaresSalao(nvClan) {
+  const nv = nvBase(nvClan), N = nivelBase(nvClan), h = N.centro / 2, salao = nv >= 6 ? 'aurora_paco' : nv >= 5 ? 'aurora_pousada' : nv >= 3 ? 'sobrado_6x6' : 'pedra_6x6', S = MODELOS_VILA[salao];
   const s = Math.floor((h - 1 - S.w / 2 - (nv >= 6 ? 7 : 0)) / 2) * 2, out = [0];
   if (s >= 2) { out.push(s); if (nv < 4) out.push(-s); }
   return out;
 }
 export function montarBase(B) {
-  const P = B_(), nv = Math.max(1, Math.min(P.niveis.length - 1, B.nv | 0)), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
+  const P = B_(), nv = nvBase(B.nv), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
   const alto = (lx, lz, w, d) => r2(Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * (w / 2 + 0.3), z0 + lz + b * (d / 2 + 0.3)))));
   const baixo = (lx, lz, r) => r2(Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * r, z0 + lz + b * r))));
@@ -545,16 +548,16 @@ export const Base = {
   },
   // o líder tira ('tirar') ou devolve ('por') a torre de vigia mais perto dele (André 2026-11-30, fase 3). A torre é só desenho
   // e parede sólida: tirar libera o chão (a cerca e o muro ficam). Chave = "t" + lx,lz a partir do centro da base.
-  torreBase(j, acao, aviso) {
+  torreBase(j, acao, aviso, ref = j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na torre');
     const h = nivelBase(B.nv).centro / 2, todas = [];
     if (B.nv >= 2) todas.push([h - 3, h - 3]);
-    if (B.nv >= 6) todas.push([-(h - 3), h - 3], [h - 3, -(h - 3)]);
+    if (nvBase(B.nv) >= 6) todas.push([-(h - 3), h - 3], [h - 3, -(h - 3)]);
     const fora = B.fora || [], chave = ([lx, lz]) => `t${lx},${lz}`;
     const alvos = todas.filter((t) => (acao === 'por') === fora.includes(chave(t)));
     let melhor = null, dm = 9;
-    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - j.x, B.z + t[1] - j.z); if (d < dm) { dm = d; melhor = t; } }
+    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - ref.x, B.z + t[1] - ref.z); if (d < dm) { dm = d; melhor = t; } }
     if (!melhor) return aviso(acao === 'por' ? 'Chegue perto do lugar da torre que tirou' : 'Chegue perto da torre que quer tirar');
     B.fora = acao === 'por' ? fora.filter((k) => k !== chave(melhor)) : [...fora, chave(melhor)];
     if (!B.fora.length) delete B.fora;
@@ -580,14 +583,14 @@ export const Base = {
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
-  cercaBase(j, acao, aviso) {
+  cercaBase(j, acao, aviso, ref = j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
     const aberta = B.vaos || [];
     const alvos = acao === 'fechar' ? aberta.map((k) => { const [lx, lz] = k.split(',').map(Number); return { k, x: B.x + lx, z: B.z + lz }; })
       : (D.pecas || []).filter((q) => (q.m === 'cerca' || q.m === 'muro') && q.ch).map((q) => ({ k: q.ch, x: q.x, z: q.z }));
     let melhor = null, dm = 3.5;
-    for (const q of alvos) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < dm) { dm = d; melhor = q; } }
+    for (const q of alvos) { const d = Math.hypot(q.x - ref.x, q.z - ref.z); if (d < dm) { dm = d; melhor = q; } }
     if (!melhor) return aviso(acao === 'fechar' ? 'Chegue perto do vão que quer fechar' : 'Chegue perto do pedaço de cerca que quer abrir');
     if (acao === 'fechar') B.vaos = aberta.filter((k) => k !== melhor.k);
     else { if (aberta.length >= CERCA_VAOS_MAX) return aviso(`Limite de ${CERCA_VAOS_MAX} vãos na cerca: feche um para abrir outro`); B.vaos = [...aberta, melhor.k]; }

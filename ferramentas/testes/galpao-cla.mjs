@@ -16,6 +16,10 @@ const cs = solidosPeca({ id: 'g', k: 'galpao', x: 0, z: 0, r: 0 });
 ok(!cs.some((c) => Math.hypot(c.x, c.z) < 1.5), 'o meio do galpão é livre');
 ok(!cs.some((c) => Math.abs(c.x) < 1.0 && c.z > 3), 'a porta da frente (+z) é um vão de passar');
 ok(cs.some((c) => c.z < -3.5), 'a parede do fundo é sólida');
+// vão da frente (André 2026-12-01: "ainda não consigo entrar"): simétrico e com folga para o herói (raio ~0,5) passar
+const frente = cs.filter((c) => c.z > 3);
+const livreE = Math.max(...frente.filter((c) => c.x < 0).map((c) => c.x + c.r)), livreD = Math.min(...frente.filter((c) => c.x > 0).map((c) => c.x - c.r));
+ok(Math.abs(livreE + livreD) < 0.01 && livreD - livreE >= 2.4, `vão da porta centrado e com ${(livreD - livreE).toFixed(2)} m livres`);
 a.prog.mochila.fill(null); a.prog.mochila[0] = { k: 'obra_galpao', n: 2 }; a.prog.mochila[1] = { k: 'obra_bau', n: 4 }; a.prog.mochila[2] = { k: 'obra_cama', n: 1 };
 const cx = (L.def.x0 + L.def.x1) / 2, cz = (L.def.z0 + L.def.z1) / 2;
 s.construir('A', { k: 'galpao', x: cx, z: cz, r: 0 });
