@@ -1269,6 +1269,7 @@ for (const a of MAPA_CLAREIRA.mata) {
   if (P.d >= folga) continue;
   const [px, pz] = P.p, dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz) || 1, ux = P.d > 0.05 ? dx / d : 1, uz = P.d > 0.05 ? dz / d : 0;
   const s = pertoDaAgua(px + ux * folga, pz + uz * folga, 1) ? -1 : 1; // nunca para dentro do lago
+  a.hx ??= a.x; a.hz ??= a.z; // o sorteio da mata nativa (NATIVAS) sai da posição de antes: a mesma árvore fica
   a.x = +(px + s * ux * folga).toFixed(2); a.z = +(pz + s * uz * folga).toFixed(2);
 }
 // Estações públicas da vila (André 2026-11-11: "não criar no próprio NPC, que tá esquisito"). O Tomás e a Rosa não
