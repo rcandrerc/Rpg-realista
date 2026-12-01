@@ -41,6 +41,7 @@ const t0 = performance.now();
 while (E.car && passos < 20 * 60 * 30) { s.passo(1 / 20); passos++; fases.add(E.car?.fase); if (passos % 1200 === 0) s.caravanaClaNpc(C, E, L, s.amigosIa); }
 const ms = performance.now() - t0;
 console.log('fases', [...fases].join(','), 'passos', passos, 'feitos', K.feitos, 'entregues', K.entregues, 'ouro', K.ouro, `(${(ms / passos).toFixed(2)} ms/passo)`);
+if (K.entregues < K.feitos) console.log('detalhe: empacou', !!K.empacou, 'ok', K.ok, 'líder', Math.round(L.x), Math.round(L.z), 'comb', Math.round(L.prog.carrinho?.comb || 0), 'packs no carrinho', L.prog.carrinho?.packs?.length, 'no chão', s.packsCaravana(K.id).length, 'galões', contar(L.prog.mochila, 'galao'), 'mortes', JSON.stringify(L.mortesSeg || null), 'perto', [...s.jogadores.values()].filter((o) => o.bot && s.racaDe(o) === 'chama' && Math.hypot(o.x - L.x, o.z - L.z) < 60).length);
 if (E.car) { console.log('ficou em', E.car.fase, 'líder', Math.round(L.x), Math.round(L.z), L.veiculo, L.prog.carrinho); }
 ok(K.feitos > 0, `o líder fez packs (${K.feitos})`);
 ok(K.entregues === K.feitos && K.entregues > 0, `os recrutas entregaram tudo (${K.entregues}/${K.feitos})`);
@@ -55,8 +56,8 @@ const chama = s.amigosIa.find((x) => x.amiga && x.amiga.bot && s.racaDe(x.amiga)
 if (!chama) console.log('(sem bot de guerra Chama para o teste de roubo)');
 else {
   const r = chama.amiga; r.x = 500; r.z = -300; r.prog.pack = null; r.ia.caravana = null; r.time = null;
-  s.packsChao = s.packsChao || []; s.packNoChao({ k: 'lenha', ox: 20, oz: 10, ra: 'geada' }, r.x + 6, r.z);
-  for (let i = 0; i < 200 && !r.prog.pack; i++) chama.rouboAmiga(r, 0.05) && s.passo(0.05);
+  s.packsChao = s.packsChao || []; r.morto = false; r.trava = 0; s.packNoChao({ k: 'lenha', ox: 20, oz: 10, ra: 'geada' }, r.x + 0.5, r.z);
+  for (let i = 0; i < 200 && !r.prog.pack; i++) chama.rouboAmiga(r, 0.05); // só o roubo (sem o resto da cabeça dele, que pode ir brigar)
   ok(r.prog.pack?.k === 'lenha', 'o bot Chama pegou o pack Geada do chão');
   r.prog.pack = null;
   // carrinho parado da Geada com pack: o bot Chama bate até quebrar

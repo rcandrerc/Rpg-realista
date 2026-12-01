@@ -125,6 +125,11 @@ export const Caravana = {
     if (!CARAVANA.ligado || !L) return false;
     const t = this.tempo, K = E.car;
     if (K) { // acompanhando
+      // nada mais para levar (roubado no caminho) ou o líder perdeu a caravana (caiu e voltou): termina já
+      const resta = (L.prog.carrinho?.packs || []).length + this.packsCaravana(K.id).length + (L.prog.pack ? 1 : 0)
+        + this.amigosIa.filter((x) => x.amiga?.ia?.caravana?.C === C.id && x.amiga.prog.pack).length;
+      if ((K.fase === 'ir' || K.fase === 'entregar') && !resta) { K.fase = 'fim'; K.ok = K.entregues >= K.feitos; }
+      if (!L.ia?.caravana && K.fase !== 'fim') { K.fase = 'fim'; K.ok = false; }
       const fim = K.fase === 'fim' || t > K.ate || L.morto || (L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
       if (fim) this.fimCaravanaNpc(C, E, L, K.fase === 'fim' && K.ok !== false);
       return false; // fimCaravanaNpc já salva
@@ -167,7 +172,7 @@ export const Caravana = {
   fimCaravanaNpc(C, E, L, ok) {
     const K = E.car; if (!K) return;
     const chave = K.A + '>' + K.B, R = ((E.rotas ||= {})[chave] ||= { r: [] });
-    if (K.feitos > 0) { // só conta a viagem que levou pack (sem pack feito não houve risco)
+    if (K.feitos > 0 && !K.empacou) { // só conta a viagem que levou pack (sem pack feito não houve risco)
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
       if (R.r.filter((v) => !v).length >= CARAVANA.quente) { R.quente = Date.now() + CARAVANA.quenteH * 3600e3; R.r = []; }
     }
@@ -182,7 +187,7 @@ export const Caravana = {
       }
       L.progSujo = true;
     }
-    this.logCar(E, ok ? `Caravana voltou: ${K.entregues} pack(s), +${K.ouro} de ouro no cofre` : `Caravana perdida (${K.entregues}/${K.feitos} entregues)`, K.ouro || 0);
+    this.logCar(E, K.empacou ? `Caravana empacou no caminho (${K.entregues}/${K.feitos} entregues)` : ok ? `Caravana voltou: ${K.entregues} pack(s), +${K.ouro} de ouro no cofre` : `Caravana perdida (${K.entregues}/${K.feitos} entregues)`, K.ouro || 0);
     this.salvarClasNpc?.();
   },
   logCar(E, txt, v = 0) { if (Array.isArray(E.log)) this.logCla(E, txt, v); },
@@ -206,8 +211,23 @@ export const Caravana = {
         if (contar(j.prog.mochila, 'galao') > 0 && c.comb < VEICULOS.carrinho.galao * VEICULOS.carrinho.tanque - VEICULOS.carrinho.galao) vc({ acao: 'abastecer', n: VEICULOS.carrinho.tanque });
         vc({ acao: 'subir', k: 'carrinho' }); return false;
       }
-      if (dist(alvo, j) <= perto) { this.pararAmiga(j); vc({ acao: 'descer' }); return j.veiculo !== 'carrinho'; }
-      if (longe || c.comb <= 0) { this.pararAmiga(j); return false; }
+      if (dist(alvo, j) <= perto) { this.pararAmiga(j); vc({ acao: 'descer' }); K.anda = null; return j.veiculo !== 'carrinho'; }
+      // a escolta ficou para trás: espera até CARAVANA.esperaMax s; depois segue (quem ficou alcança andando)
+      if (longe && c.comb > 0) { K.espT ||= this.tempo; if (this.tempo - K.espT < CARAVANA.esperaMax) { this.pararAmiga(j); return false; } } else K.espT = 0;
+      if (c.comb < VEICULOS.carrinho.galao && contar(j.prog.mochila, 'galao') > 0) vc({ acao: 'abastecer', n: VEICULOS.carrinho.tanque }); // abastece andando
+      if (c.comb <= 0) { // acabou o combustível: desce; com pack no carrinho, os recrutas levam nas costas até o mercador
+        this.pararAmiga(j); vc({ acao: 'descer' });
+        if (K.fase === 'ir' && (c.packs || []).length) K.fase = 'entregar'; else { K.fase = 'fim'; K.ok = false; K.empacou = true; }
+        return false;
+      }
+      // empacou (preso no relevo, rota ruim): sem chegar CARAVANA.empaca.m m mais perto em CARAVANA.empaca.s s, refaz o caminho;
+      // na CARAVANA.empaca.vezes-ésima vez, desiste (os packs ficam no chão do lado dele; a rota não conta como roubada)
+      const d = dist(alvo, j), A2 = (K.anda ||= { d, t: this.tempo, n: 0 });
+      if (d < A2.d - CARAVANA.empaca.m) { A2.d = d; A2.t = this.tempo; }
+      else if (this.tempo - A2.t > CARAVANA.empaca.s) {
+        A2.t = this.tempo; A2.d = d; j.ia.av = null; j.ia.viagem = null;
+        if (++A2.n >= CARAVANA.empaca.vezes) { this.pararAmiga(j); vc({ acao: 'descer' }); K.fase = 'fim'; K.ok = false; K.empacou = true; return false; }
+      }
       if (dist(alvo, j) > 30) this.irLongeAmiga(j, alvo.x, alvo.z, dt); else this.irDireto(j, alvo.x, alvo.z, false);
       return false;
     };
@@ -234,7 +254,7 @@ export const Caravana = {
     if (K.fase === 'ir') { if (dirigir(vaga(B), 2.5)) K.fase = 'entregar'; return true; }
     if (K.fase === 'entregar') { // os recrutas descarregam; ele espera do lado do mercador
       if (!(c.packs || []).length && !membros.some((a) => a.prog.pack)) { K.fase = 'fim'; K.ok = true; return true; }
-      if (dist(B, j) > 4) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
+      if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > 4) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
       return true;
     }
     this.pararAmiga(j); return true;

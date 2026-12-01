@@ -4065,7 +4065,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // o líder manda os recrutas farmarem (material que eles sabem pegar); viagensMat: viagens cheias de material que o baú
 // guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
 // vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
-export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
+export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'minerio_ferro', barra_cobre: 'minerio_cobre', carvao: 'lenha' }, vigorPiso: 0.2 };
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2 }; // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta

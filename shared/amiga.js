@@ -554,7 +554,7 @@ export const Amiga = {
     if (ia.voltaBase && this.voltaBaseAmiga(j, dt)) return; // morreu 5 vezes seguidas: paga o totem até a base da raça (BOT_MORTES)
     if (j.duelo) return this.passoDueloAmiga(j); // duelando (shared/duelo.js): só luta contra quem chamou
     if (ia.esvaziar && this.esvaziarPassoRecruta?.(this, j, dt)) return; // botão Esvaziar bags: anda ao Baú do Clã, guarda o que o clã usa e vende o resto (cla.js)
-    if (ia.jantar && this.jantarAmiga?.(j, dt)) return; // chamado para o jantar do clã: anda até a Mesa do Clã e senta (shared/jantar.js)
+    if (ia.jantar && !ia.caravana && this.jantarAmiga?.(j, dt)) return; // chamado para o jantar do clã: anda até a Mesa do Clã e senta (shared/jantar.js)
     if (ia.packOrdem && this.passoOrdemPackAmiga(j, dt)) return; // ordem de pack da barra do time (De → Pra, andando)
     if (this.protegerVeiculoAmiga(j, dt)) return; // "Proteger carrinho / mercante" (painel do clã): antes da guerra, para não perseguir
     if (ia.caravana?.lider && this.caravanaAmiga(j, dt)) return; // líder do clã bot na caravana de pack: dirige, faz o pack e espera (shared/caravana.js)
@@ -2108,7 +2108,7 @@ export const Amiga = {
   // r = a rota direta (planejarRota). { de, para, rota (até o lado da pedra de `de`), metros (com a canalização) }
   planoTotemAmiga(j, dono, r) {
     const ia = j.ia, B = TOTEM_BOT, p = j.prog;
-    if (!dono || this.tempo < (ia.semTotemAte || 0) || j.veiculo || j.bordo || p.pack || this.motivoCarga(j)) return null;
+    if (!dono || ia?.caravana || this.tempo < (ia.semTotemAte || 0) || j.veiculo || j.bordo || p.pack || this.motivoCarga(j)) return null;
     const vistos = TOTENS.lista.filter((t) => (p.totens || []).includes(t.id));
     if (vistos.length < 2) return null;
     const tj = terraId(j.x, j.z), td = terraId(dono.x, dono.z);
