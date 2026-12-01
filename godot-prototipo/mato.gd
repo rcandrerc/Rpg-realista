@@ -33,10 +33,12 @@ const CACHE_MAX := 600 # quadrados já sorteados guardados (voltar por onde pass
 # camada de longe.
 # por nível de qualidade (grafico.gd BAIXA, MEDIA, ALTA): raio em m, touceiras por m² e samambaias por m²; longe = até
 # onde vai a camada de longe (0 = sem) e dens_l = touceiras grandes por m² nela
+# André 2026-12-01 ("não tô vendo em volta a grama, nem que seja a de mentira"): longe 5x mais cheio (Alta 0,1 -> 0,5,
+# Média 0,3) e até 70 m na Alta: +~40 mil triângulos e +~20 chamadas de desenho na foto de teste (de ~460 mil / 650)
 const NIVEIS := [
 	{"raio": 14.0, "dens": 0.55, "sam": 0.0, "longe": 0.0, "dens_l": 0.0},
-	{"raio": 16.0, "dens": 0.95, "sam": 0.02, "longe": 44.0, "dens_l": 0.1},
-	{"raio": 20.0, "dens": 1.4, "sam": 0.035, "longe": 62.0, "dens_l": 0.1},
+	{"raio": 16.0, "dens": 0.95, "sam": 0.02, "longe": 44.0, "dens_l": 0.3},
+	{"raio": 20.0, "dens": 1.4, "sam": 0.035, "longe": 70.0, "dens_l": 0.5},
 ]
 
 var m # main.gd
