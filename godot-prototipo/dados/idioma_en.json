@@ -4636,6 +4636,8 @@
 "Sol %d  ×  %d Lua": "Sun %d  ×  %d Moon",
 "Sol": "Sun",
 "Lua": "Moon",
+"Abates da partida": "Match kills",
+"Toque para ver os abates": "Tap to see the kills",
 "Forja do clã": "Clan forge",
 "Fornalha do clã": "Clan furnace",
 "Clã %s · Nv %d": "Clan %s · Lv %d",

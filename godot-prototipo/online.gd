@@ -890,10 +890,13 @@ func outro(j: Dictionary) -> void:
 		o.raca = raca
 		o.capa_raca = "" # pinta de novo depois que a roupa vier
 		o.roupa = "-" # veste de novo: a capa volta ao material normal (corpo reaproveitado de alguém de outra raça)
-	var ck := raca + "|" + eu_raca # cor do nome pela facção de quem olha (cor_nome): só quando muda
+	# Arena 4x4 (André 2026-12-01: "lá dentro meu time fica azul e o oposto fica vermelho mesmo que eu tenha Geada no time"):
+	# na arena a cor vem do time Sol/Lua de quem olha, não da raça; fora dela volta a ser pela raça
+	var tm_arena: String = str(m.arena_pvp.times.get(id, "")) if na_arena else ""
+	var ck := raca + "|" + eu_raca + "|" + tm_arena + "|" + (str(m.arena_pvp.meu_time) if na_arena else "") # cor do nome pela facção de quem olha (cor_nome): só quando muda
 	if o.placa != null and ck != str(o.get("cor_k", "")):
 		o.cor_k = ck
-		o.placa.modulate = cor_nome(raca)
+		o.placa.modulate = (ArenaPvp.AZUL if tm_arena == str(m.arena_pvp.meu_time) else ArenaPvp.VERMELHO) if na_arena else cor_nome(raca)
 	o.alvo = Vector3(float(j.x), float(j.y), float(j.z))
 	o.ry = float(j.ry)
 	# roupa que aparece no corpo (armadura.gd) e a capa abrindo com a velocidade (a foto vem 20 vezes por segundo)
