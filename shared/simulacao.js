@@ -557,6 +557,7 @@ export class Simulacao {
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
+    if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
     if (testador && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
     this.nascerOndeSaiu(j);

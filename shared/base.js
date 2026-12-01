@@ -8,7 +8,7 @@
 // já no Nv 6).
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
-import { CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES } from './dados.js';
+import { CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
@@ -694,9 +694,11 @@ export const Base = {
     if (contar(j.prog.mochila, 'obra_salao_cla') < 1) return aviso('Você não tem o salão na mochila');
     const lx = Math.round((Number(x) - B.x) * 2) / 2, lz = Math.round((Number(z) - B.z) * 2) / 2;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return;
-    const Lm = this.lotes?.get('q' + B.k.slice(0, 20) + '_1'), S0 = salaoDe(nvBase(B.nv)), M = B.salaoMov;
+    const Lm = this.lotes?.get('q' + B.k.slice(0, 20) + '_1'), S0 = salaoDe(nvBase(B.nv));
+    // sem a lista (salão desmontado antes da atualização que a guarda): usa o lugar onde ele estava (salaoP ou o de sempre) e leva o que está lá dentro
+    const M = B.salaoMov || (() => { const [sx, sz] = salaoPos(B, nivelBase(B.nv).centro / 2, S0); return { x: B.x + sx, z: B.z + sz, ids: null }; })();
     // os móveis que estavam dentro (e ainda estão lá, no mesmo lugar) vão junto: não contam como "móvel no caminho"
-    const vao = M && Lm ? Lm.pecas.filter((o) => M.ids.includes(o.id) && this.moveComSalao(o, M.x, M.z, S0.w, S0.d)) : [];
+    const vao = Lm ? Lm.pecas.filter((o) => (!M.ids || M.ids.includes(o.id)) && this.moveComSalao(o, M.x, M.z, S0.w, S0.d)) : [];
     const motivo = this.motivoSalao(B, lx, lz, new Set(vao.map((o) => o.id))); if (motivo) return aviso(motivo);
     B.salaoP = [lx, lz]; delete B.salaoFora; delete B.salaoX; delete B.salaoMov;
     tirar(j.prog.mochila, 'obra_salao_cla', 1);
@@ -707,6 +709,19 @@ export const Base = {
     }
     this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
     aviso('Salão do clã de volta na base');
+  },
+  // Castelo e forja de volta (RESTAURAR_BASE, André 2026-12-01): na entrada da conta dele, uma vez por marca. Se o salão ou a forja
+  // estão na mochila, voltam para o lugar guardado (salaoP/forjaP, que desmontar não apaga) e o item sai da mochila: nada duplica.
+  restaurarBase(j) {
+    const R = RESTAURAR_BASE, p = j.prog; if (!R?.v || p.devBase === R.v) return;
+    const B = this.baseDe(j); if (!B || !this.basesDesenho?.[B.k]) return; // base ainda não carregou: tenta na próxima entrada
+    const feito = [];
+    if (B.salaoFora && contar(p.mochila, 'obra_salao_cla') >= 1) { tirar(p.mochila, 'obra_salao_cla', 1); delete B.salaoFora; delete B.salaoMov; feito.push('o castelo'); }
+    if (B.forjaFora && contar(p.mochila, 'obra_forja_cla') >= 1) { tirar(p.mochila, 'obra_forja_cla', 1); delete B.forjaFora; feito.push('a forja'); }
+    p.devBase = R.v; j.progSujo = true;
+    if (!feito.length) return;
+    this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg?.(j);
+    this.evento?.({ t: 'aviso', para: j.id, texto: `Base do clã: ${feito.join(' e ')} de volta no lugar de antes, com os móveis` });
   },
   // por que o salão não cabe em (lx, lz) ('' = cabe): dentro do centro, com o Baú e a Mesa do Clã na frente, sem bater na forja, nas torres nem nos móveis do lote 1
   // o móvel do lote 1 que está dentro do salão (centro x, z; w x d) e muda de lugar com ele: móvel (não fundação, parede nem galpão)
