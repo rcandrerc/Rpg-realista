@@ -8,7 +8,7 @@
 // já no Nv 6).
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
-import { CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR } from './dados.js';
+import { CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
@@ -146,7 +146,12 @@ export function arvoresDaBase(x, z) {
 // André 2026-11-30: o líder abre e fecha vãos na paliçada (máximo de vãos além do portão da frente)
 export const CERCA_VAOS_MAX = 8;
 // André 2026-11-30 (fase 2): o líder troca a cerca por muro de pedra (um pedido, a paliçada inteira; os vãos ficam). Paga do cofre do clã + pedra da mochila.
-export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
+// o muro de pedra (André 2026-12-01: "aumenta um pouco a altura do muro e deixa ele um pouco mais grosso, pra ficar com cara mais de
+// castelo"): 3,4 m de alto (era 2,6) e 0,8 m de grosso (era 0,5), na pedra do castelo e com ameias no alto (base_cla.gd _muro_da_base)
+export const MURO = { ouro: 4000, pedra: 80, alto: 3.4, grosso: 0.8 };
+// o Arco do Muro (André 2026-12-01: "craftar uma porta, tipo um arco... coloque no muro e transforme essa parte... uma porta sem porta"):
+// item da aba Clã; posto num pedaço do muro, aquele pedaço vira um arco de pedra de passar. Desmontar o arco devolve o item e o muro volta
+export const ARCO_MURO = { max: 8, vao: 1.5, perto: 3.5 };
 // André 2026-11-30 (fase 5): o líder muda o salão de lugar dentro do centro, em saltos de 2 m para o lado (0 = o lugar de antes).
 // Não pode bater na forja (canto de trás à esquerda, Nv 4+) nem nas torres do castelo (Nv 6).
 // O salão é um salão de pedra de ENTRAR (André 2026-12-01: "castelo gigantesco que eu não podia entrar... pode ser sem porta"): paredes de
@@ -253,9 +258,12 @@ export function montarBase(B) {
     for (let u = -h + 1; u <= h - 1 + 0.01; u += 2) {
       for (const [lx, lz, ry] of [[u, -h, 0], [-h, u, Math.PI / 2], [h, u, Math.PI / 2], ...(Math.abs(u) > vao ? [[u, h, 0]] : [])]) {
         if (B.vaos?.includes(`${lx},${lz}`)) continue; // vão aberto pelo líder (cercaBase)
-        const y = baixo(lx, lz, 1), c = { m: B.muro ? 'muro' : 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y, ch: `${lx},${lz}` };
+        const y = baixo(lx, lz, 1), arco = B.muro && B.arcos?.includes(`${lx},${lz}`), c = { m: arco ? 'arco_muro' : B.muro ? 'muro' : 'cerca', x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y, ch: `${lx},${lz}` };
         pecas.push(c);
-        if (B.muro) caixa(c.x, c.z, ry, 1.03, 0.25, y + MURO.alto); // muro de pedra: mais grosso e alto
+        if (arco) { // o arco: só os dois pilares são sólidos, o meio (ARCO_MURO.vao) fica livre para passar
+          const pl = (2.06 - ARCO_MURO.vao) / 4, off = ARCO_MURO.vao / 2 + pl;
+          for (const sg of [-1, 1]) caixa(c.x + sg * off * Math.cos(ry), c.z - sg * off * Math.sin(ry), ry, pl, MURO.grosso / 2, y + MURO.alto);
+        } else if (B.muro) caixa(c.x, c.z, ry, 1.03, MURO.grosso / 2, y + MURO.alto); // muro de pedra: mais grosso e alto
         else caixa(c.x, c.z, ry, 1.03, 0.12, y + 0.9); // a cerca do vilas.glb tem 2,06 m e 0,84 m de alto
       }
     }
@@ -274,7 +282,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(b.salaoFora ? { salaoFora: 1 } : {}), ...(Array.isArray(b.salaoP) && b.salaoP.length === 2 && b.salaoP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { salaoP: b.salaoP.map(Number) } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.arcos) && b.arcos.length ? { arcos: b.arcos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, ARCO_MURO.max).map(String) } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(b.salaoFora ? { salaoFora: 1 } : {}), ...(b.salaoMov && Number.isFinite(+b.salaoMov.x) && Number.isFinite(+b.salaoMov.z) && Array.isArray(b.salaoMov.ids) ? { salaoMov: { x: +b.salaoMov.x, z: +b.salaoMov.z, ids: b.salaoMov.ids.slice(0, 200).map(String) } } : {}), ...(Array.isArray(b.salaoP) && b.salaoP.length === 2 && b.salaoP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { salaoP: b.salaoP.map(Number) } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -671,6 +679,11 @@ export const Base = {
     const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
     if (!guardar(prova, { k: 'obra_salao_cla', n: 1 })) return aviso('Mochila cheia: o salão não cabe');
     j.prog.mochila = prova;
+    // os móveis de dentro do salão vão junto quando ele for posto de novo (André 2026-12-01, "Móveis vão junto com o castelo"):
+    // guarda onde ele estava e quais móveis do lote 1 estavam lá dentro (porSalao muda os dois de lugar juntos)
+    const Lm = this.lotes?.get('q' + B.k.slice(0, 20) + '_1'), Sd = D.salao;
+    const dentro = (Lm?.pecas || []).filter((o) => this.moveComSalao(o, Sd.x, Sd.z, Sd.w, Sd.d)).map((o) => o.id);
+    if (dentro.length) B.salaoMov = { x: Sd.x, z: Sd.z, ids: dentro.slice(0, 200) }; else delete B.salaoMov;
     B.salaoFora = 1;
     this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
     aviso('Salão do clã: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)');
@@ -681,26 +694,40 @@ export const Base = {
     if (contar(j.prog.mochila, 'obra_salao_cla') < 1) return aviso('Você não tem o salão na mochila');
     const lx = Math.round((Number(x) - B.x) * 2) / 2, lz = Math.round((Number(z) - B.z) * 2) / 2;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return;
-    const motivo = this.motivoSalao(B, lx, lz); if (motivo) return aviso(motivo);
-    B.salaoP = [lx, lz]; delete B.salaoFora; delete B.salaoX;
+    const Lm = this.lotes?.get('q' + B.k.slice(0, 20) + '_1'), S0 = salaoDe(nvBase(B.nv)), M = B.salaoMov;
+    // os móveis que estavam dentro (e ainda estão lá, no mesmo lugar) vão junto: não contam como "móvel no caminho"
+    const vao = M && Lm ? Lm.pecas.filter((o) => M.ids.includes(o.id) && this.moveComSalao(o, M.x, M.z, S0.w, S0.d)) : [];
+    const motivo = this.motivoSalao(B, lx, lz, new Set(vao.map((o) => o.id))); if (motivo) return aviso(motivo);
+    B.salaoP = [lx, lz]; delete B.salaoFora; delete B.salaoX; delete B.salaoMov;
     tirar(j.prog.mochila, 'obra_salao_cla', 1);
+    if (vao.length) { // a mesma posição lá dentro, no salão novo
+      const dx = B.x + lx - M.x, dz = B.z + lz - M.z;
+      for (const o of vao) { o.x = r2(o.x + dx); o.z = r2(o.z + dz); }
+      this.avisarLote?.(Lm);
+    }
     this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
     aviso('Salão do clã de volta na base');
   },
   // por que o salão não cabe em (lx, lz) ('' = cabe): dentro do centro, com o Baú e a Mesa do Clã na frente, sem bater na forja, nas torres nem nos móveis do lote 1
-  motivoSalao(B, lx, lz) {
+  // o móvel do lote 1 que está dentro do salão (centro x, z; w x d) e muda de lugar com ele: móvel (não fundação, parede nem galpão)
+  moveComSalao(o, x, z, w, d) {
+    return CONSTRUCOES[o.k]?.tipo === 'movel' && o.k !== 'galpao' && !String(o.k).endsWith('_cla') && Math.abs(o.x - x) < w / 2 && Math.abs(o.z - z) < d / 2;
+  },
+  motivoSalao(B, lx, lz, levando = null) {
     const h = nivelBase(B.nv).centro / 2, g = 0.5, S = salaoDe(nvBase(B.nv));
     const R = [B.x + lx - S.w / 2 - g, B.z + lz - S.d / 2 - g, B.x + lx + S.w / 2 + g, B.z + lz + S.d / 2 + g];
-    if (R[0] < B.x - h + 1 || R[2] > B.x + h - 1 || R[1] < B.z - h + 1 || R[3] > B.z + h - 1 - 2.2) return 'O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio';
+    // a borda sem a folga g (a folga é só para não encostar em outras coisas): o lugar de sempre, no fundo, encosta em -h + 1 e tem que valer
+    // (André 2026-12-01: desmontou e não conseguia pôr de volta no mesmo lugar)
+    if (R[0] + g < B.x - h + 1 - 0.01 || R[2] - g > B.x + h - 1 + 0.01 || R[1] + g < B.z - h + 1 - 0.01 || R[3] - g > B.z + h - 1 - 2.2 + 0.01) return 'O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio';
     const D = montarBase({ ...B, salaoP: [lx, lz], salaoFora: 0 }), bate = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     for (const o of D.pecas) {
-      if (o.m.startsWith('salao_') || o.m === 'cerca' || o.m === 'muro' || o.m === 'aurora_portao') continue;
+      if (o.m.startsWith('salao_') || o.m === 'cerca' || o.m === 'muro' || o.m === 'arco_muro' || o.m === 'aurora_portao') continue;
       const V = o.m === 'forja' ? [6.4, 6.4] : VISUAL_BASE[o.m];
       if (V && bate(R, [o.x - V[0] / 2 - g, o.z - V[1] / 2 - g, o.x + V[0] / 2 + g, o.z + V[1] / 2 + g])) return 'Lugar ocupado pela forja ou pela torre: escolha outro';
     }
     if (D.mesa && bate(R, [D.mesa.x - 1.9 - g, D.mesa.z - 0.7 - g, D.mesa.x + 1.9 + g, D.mesa.z + 0.7 + g])) return 'Lugar ocupado pela Mesa do Clã';
     const L = this.lotes?.get('q' + B.k.slice(0, 20) + '_1');
-    for (const p of L?.pecas || []) if (p.k !== 'galpao' && bate(R, [p.x - 0.6, p.z - 0.6, p.x + 0.6, p.z + 0.6])) return 'Tem um móvel seu aí: tire-o antes';
+    for (const p of L?.pecas || []) if (p.k !== 'galpao' && !levando?.has(p.id) && bate(R, [p.x - 0.6, p.z - 0.6, p.x + 0.6, p.z + 0.6])) return 'Tem um móvel seu aí: tire-o antes';
     return '';
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
@@ -738,6 +765,35 @@ export const Base = {
     if (!this.cercaBase(j, 'fechar', aviso, { x: Number(x), z: Number(z) })) return;
     tirar(j.prog.mochila, 'obra_cerca_cla', 1);
     this.avisarProg(j);
+  },
+  // o Arco do Muro (ARCO_MURO): põe no pedaço de muro mais perto de (x, z); desmontar o arco devolve o item e o muro volta inteiro
+  porArco(j, x, z, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O Arco do Muro vai no muro da base do seu clã');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer no muro');
+    if (!B.muro) return aviso('O arco vai no muro de pedra: melhore a cerca para muro primeiro');
+    if (contar(j.prog.mochila, 'obra_arco_cla') < 1) return aviso('Você não tem Arco do Muro na mochila: crie um no menu Construir, aba Clã');
+    const arcos = B.arcos || [];
+    if (arcos.length >= ARCO_MURO.max) return aviso(`Limite de ${ARCO_MURO.max} arcos no muro: desmonte um para pôr outro`);
+    let melhor = null, dm = ARCO_MURO.perto;
+    for (const q of D.pecas || []) if (q.m === 'muro' && q.ch) { const d = Math.hypot(q.x - Number(x), q.z - Number(z)); if (d < dm) { dm = d; melhor = q; } }
+    if (!melhor) return aviso('Mire num pedaço do muro (a até 3 m) para pôr o arco');
+    B.arcos = [...arcos, melhor.ch];
+    tirar(j.prog.mochila, 'obra_arco_cla', 1);
+    this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
+    aviso(`Arco no muro: agora dá para passar por ali (${B.arcos.length}/${ARCO_MURO.max})`);
+  },
+  desmontarArco(j, x, z, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D || !B.arcos?.length) return aviso('Mire num arco do muro da base do seu clã');
+    if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer no muro');
+    let melhor = null, dm = ARCO_MURO.perto;
+    for (const q of D.pecas || []) if (q.m === 'arco_muro') { const d = Math.hypot(q.x - Number(x), q.z - Number(z)); if (d < dm) { dm = d; melhor = q; } }
+    if (!melhor) return aviso('Mire num arco do muro (a até 3 m)');
+    const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
+    if (!guardar(prova, { k: 'obra_arco_cla', n: 1 })) return aviso('Mochila cheia: o arco não cabe');
+    j.prog.mochila = prova;
+    B.arcos = B.arcos.filter((k) => k !== melhor.ch); if (!B.arcos.length) delete B.arcos;
+    this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
+    aviso('Arco do Muro: voltou para a mochila, o muro fechou de novo');
   },
 
   // onde está a Mesa do Clã da base: a da frente do salão ou, recolhida, a peça mesa_cla do lote 1 ({ x, z, ry, y })
