@@ -72,25 +72,7 @@ ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
   s.construir('A', { k: 'torre_cla', x: t0.x + 1, z: t0.z + 1, r: 0 }); ok(tor().length === 1 && !Bm().fora && nObra() === 0, 'pôs a torre de volta (gasta o item): ' + avisos());
   s.construir('A', { k: 'torre_cla', x: t0.x, z: t0.z, r: 0 }); ok(tor().length === 1 && nObra() === 0, 'não cria torre a mais');
 }
-// fase 5: salão muda de lugar
-{
-  const sal = () => s.basesDesenho[Bm().k].pecas.find((q) => /^salao_/.test(q.m));
-  const x0 = sal().x, bau0 = s.basesDesenho[Bm().k].bau?.x;
-  s.cla('A', { acao: 'salaomove' }); const msg = avisos();
-  ok(sal().x !== x0 && /mudou de lugar/.test(msg), 'o salão mudou de lugar: ' + msg);
-  ok(Math.abs(s.basesDesenho[Bm().k].bau.x - (bau0 + (sal().x - x0))) < 0.01, 'o Baú do Clã da porta foi junto');
-  // não bate na forja: nenhum prédio do centro se sobrepõe
-  const cx = s.basesDesenho[Bm().k].sol.filter((c) => c.casa && Math.min(c.hw, c.hd) >= 1.5);
-  for (let i = 0; i < cx.length; i++) for (let k = i + 1; k < cx.length; k++) {
-    const A = cx[i], C = cx[k], sep = Math.abs(A.x - C.x) < A.hw + C.hw && Math.abs(A.z - C.z) < A.hd + C.hd;
-    if (sep) ok(false, `salão sobreposto a outro prédio (${i},${k})`);
-  }
-  const salvo4 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo4);
-  ok(sal().x !== x0, 'o salão em outro lugar sobrevive a salvar e carregar');
-  // volta ao lugar de antes depois de dar a volta na lista
-  for (let i = 0; i < 4 && sal().x !== x0; i++) s.cla('A', { acao: 'salaomove' });
-  ok(sal().x === x0, 'dá a volta e volta ao lugar de antes');
-}
+// o salão mudar de lugar agora é objeto (desmontar e pôr onde quiser): ferramentas/testes/salao-objeto.mjs
 // o salão em qualquer lugar da lista não bate em outro prédio, em qualquer nível da base
 {
   const { montarBase, lugaresSalao } = await import('../../shared/base.js');
