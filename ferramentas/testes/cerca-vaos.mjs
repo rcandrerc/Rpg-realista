@@ -66,6 +66,10 @@ ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
   const salvo3 = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo3);
   ok(tor().length === 0, 'a torre tirada sobrevive a salvar e carregar');
   a.x = t0.x; a.z = t0.z; s.cla('A', { acao: 'torrepoe' }); ok(tor().length === 1 && !Bm().fora, 'devolveu a torre');
+  // pela mira do modo construção (André 2026-12-01): o herói fica longe, a mira perto da torre
+  a.x = t0.x + 20; a.z = t0.z; s.cla('A', { acao: 'torretira', x: t0.x, z: t0.z }); ok(tor().length === 0, 'tirou a torre pela mira, com o herói a 20 m');
+  a.x = t0.x + 60; s.cla('A', { acao: 'torrepoe', x: t0.x, z: t0.z }); ok(tor().length === 0, 'mira a mais de 40 m do herói não vale');
+  a.x = t0.x + 20; s.cla('A', { acao: 'torrepoe', x: t0.x, z: t0.z }); ok(tor().length === 1, 'devolveu a torre pela mira');
 }
 // fase 5: salão muda de lugar
 {

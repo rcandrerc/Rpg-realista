@@ -545,7 +545,7 @@ export const Base = {
   },
   // o líder tira ('tirar') ou devolve ('por') a torre de vigia mais perto dele (André 2026-11-30, fase 3). A torre é só desenho
   // e parede sólida: tirar libera o chão (a cerca e o muro ficam). Chave = "t" + lx,lz a partir do centro da base.
-  torreBase(j, acao, aviso) {
+  torreBase(j, acao, aviso, ref = j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na torre');
     const h = nivelBase(B.nv).centro / 2, todas = [];
@@ -554,7 +554,7 @@ export const Base = {
     const fora = B.fora || [], chave = ([lx, lz]) => `t${lx},${lz}`;
     const alvos = todas.filter((t) => (acao === 'por') === fora.includes(chave(t)));
     let melhor = null, dm = 9;
-    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - j.x, B.z + t[1] - j.z); if (d < dm) { dm = d; melhor = t; } }
+    for (const t of alvos) { const d = Math.hypot(B.x + t[0] - ref.x, B.z + t[1] - ref.z); if (d < dm) { dm = d; melhor = t; } }
     if (!melhor) return aviso(acao === 'por' ? 'Chegue perto do lugar da torre que tirou' : 'Chegue perto da torre que quer tirar');
     B.fora = acao === 'por' ? fora.filter((k) => k !== chave(melhor)) : [...fora, chave(melhor)];
     if (!B.fora.length) delete B.fora;
@@ -580,14 +580,14 @@ export const Base = {
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
-  cercaBase(j, acao, aviso) {
+  cercaBase(j, acao, aviso, ref = j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O clã ainda não tem base');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
     const aberta = B.vaos || [];
     const alvos = acao === 'fechar' ? aberta.map((k) => { const [lx, lz] = k.split(',').map(Number); return { k, x: B.x + lx, z: B.z + lz }; })
       : (D.pecas || []).filter((q) => (q.m === 'cerca' || q.m === 'muro') && q.ch).map((q) => ({ k: q.ch, x: q.x, z: q.z }));
     let melhor = null, dm = 3.5;
-    for (const q of alvos) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < dm) { dm = d; melhor = q; } }
+    for (const q of alvos) { const d = Math.hypot(q.x - ref.x, q.z - ref.z); if (d < dm) { dm = d; melhor = q; } }
     if (!melhor) return aviso(acao === 'fechar' ? 'Chegue perto do vão que quer fechar' : 'Chegue perto do pedaço de cerca que quer abrir');
     if (acao === 'fechar') B.vaos = aberta.filter((k) => k !== melhor.k);
     else { if (aberta.length >= CERCA_VAOS_MAX) return aviso(`Limite de ${CERCA_VAOS_MAX} vãos na cerca: feche um para abrir outro`); B.vaos = [...aberta, melhor.k]; }

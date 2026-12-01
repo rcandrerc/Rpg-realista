@@ -410,10 +410,12 @@ export const Cla = {
     if (m.acao === 'mudarBase') return this.moverBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // realocar (shared/base.js)
     if (m.acao === 'baseVer') return this.verLugarBase(j, m.x != null ? { x: m.x, z: m.z, mudar: !!m.mudar } : null); // a prévia da base (André 2026-11-22: "pode escolher exatamente onde")
     if (m.acao === 'missao') { const r = this.iniciarMissaoCla(j, aviso, this.baseDe?.(j), this.recrutasNoMundo(j)); if (r) this.avisarProg(j); return; } // Escolta do Clã (shared/missao-cla.js)
-    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso); // torres de vigia da base (shared/base.js)
+    // modo construção (André 2026-12-01): a mira da câmera flutuante vale como lugar (até 40 m do herói), senão o herói
+    const ref = Number.isFinite(m.x) && Number.isFinite(m.z) && Math.hypot(m.x - j.x, m.z - j.z) <= 40 ? { x: m.x, z: m.z } : j;
+    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso, ref); // torres de vigia da base (shared/base.js)
     if (m.acao === 'salaomove') return this.salaoBase(j, aviso); // muda o salão de lugar (shared/base.js)
     if (m.acao === 'muro') return this.muroBase(j, aviso); // paliçada de muro de pedra (shared/base.js)
-    if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso); // vãos na cerca da base (shared/base.js)
+    if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso, ref); // vãos na cerca da base (shared/base.js)
     if (m.acao === 'jantar') return this.jantarAcao(j, m, aviso); // jantar do clã na Mesa do Clã (shared/jantar.js)
     if (m.acao === 'ver') return this.avisarProg(j);
   },

@@ -919,7 +919,7 @@ Object.assign(CONSTRUCOES, {
   // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
   // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
   // app quando o herói entra. Um por lote; o salão da base continua como está.
-  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },

@@ -3932,7 +3932,7 @@
   "galpao": {
    "nome": "Galpão do Clã",
    "tipo": "movel",
-   "aba": "moveis",
+   "aba": "cla",
    "w": 6,
    "d": 8,
    "circulos": [
