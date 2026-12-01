@@ -74,6 +74,7 @@ const Rota = preload("res://rota.gd")
 const Seguir = preload("res://seguir.gd") # botão Seguir da Cecília (André 2026-11-17)
 const Construcao = preload("res://construcao.gd")
 const BaseCla = preload("res://base_cla.gd") # base do clã no mapa (André 2026-11-22)
+const CercaBase = preload("res://cerca_base.gd") # melhorar a cerca da base do clã perto dela (André 2026-12-01)
 const Jantar = preload("res://jantar.gd") # jantar do clã na Mesa do Clã (André 2026-11-25)
 const EditarHud = preload("res://editar_hud.gd")
 const RetratoHeroi = preload("res://retrato_heroi.gd")
@@ -194,6 +195,7 @@ var minimapa # minimapa.gd: minimapa no canto de cima à direita; tocar abre o m
 var voz # voz.gd: comando de voz no celular (Configurações > Comando de voz; André 2026-11-14)
 var construcao # construcao.gd: Vila dos Lotes (comprar lote, modo construção e horta, como no Quimera)
 var base_cla # base_cla.gd: as bases dos clãs (salão, torre, paliçada, lotes)
+var cerca_base # cerca_base.gd: o botão e a janela de melhorar a paliçada para muro, perto dela
 var jantar # jantar.gd: o jantar do clã (a janela, a comida na mesa e o herói sentado)
 var editar_hud # editar_hud.gd: segurar o painel de vida e mana abre o modo de editar a interface
 var retrato_heroi # retrato_heroi.gd: rosto do herói no painel
@@ -554,6 +556,8 @@ func _ready() -> void:
 	add_child(base_cla)
 	jantar = Jantar.new(self)
 	add_child(jantar)
+	cerca_base = CercaBase.new(self)
+	add_child(cerca_base)
 	hud.construcao = construcao
 	hud.tocou.connect(construcao.tocou_tela) # modo construção: tocar no chão leva a mira para lá
 	editar_hud = EditarHud.new(self) # por último: lê o layout guardado e passa para todos os elementos
@@ -3089,7 +3093,7 @@ func usar(qual: String) -> void:
 			acao = {} # golpe que já acertou: esquiva na hora
 	if _tentar(qual):
 		fila = null
-	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar"]:
+	elif not qual in ["troca", "menu", "coletar", "falar", "selo", "disparada", "montar", "construir", "lote", "bancada", "bau", "forno", "cama", "encher", "jantar", "cerca"]:
 		fila = {"q": qual, "ate": tempo + (FILA_PULO if qual == "pular" else FILA_TEMPO)}
 
 # 3ª velocidade (André 2026-11-03): o botão liga a corrida que gasta estamina (andar.gd disparada).
@@ -3236,6 +3240,8 @@ func _tentar(qual: String) -> bool:
 			construcao.tocar_estacao("bau") # 2026-11-07: longe ou do lado de fora da parede, anda até ele e abre
 		"encher": # perto do poço da vila ou na beira do lago (André 2026-11-07): enche o regador
 			construcao.encher_regador()
+		"cerca": # perto da paliçada da minha base: a janela de melhorar para muro (cerca_base.gd)
+			cerca_base.abrir()
 		"jantar": # perto da Mesa do Clã (jantar.gd, André 2026-11-25): abre a janela do jantar
 			jantar.abrir()
 		"cama": # à noite, perto da minha cama (construcao.gd, dia e noite do Quimera 2026-11-07): anda até ela e dorme

@@ -3691,20 +3691,6 @@ func _atualizar_mira() -> void:
 		alvo = {"ok": mot_c == "", "motivo": mot_c, "tipo": "construir", "dados": {"k": "cerca_cla", "x": cx, "z": cz, "r": 0}}
 		_mostrar_fantasma("")
 		_destaque_em(Vector3(cx, _chao(cx, cz), cz), Vector3(2.1, 1.6, 0.5), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
-	elif sel == "muro_cla" and aba == "cla": # troca a paliçada toda por muro de pedra (servidor: shared/base.js porMuro)
-		var Bm: Dictionary = m.base_cla.minha() if m.base_cla else {}
-		var mot_m := ""
-		if Bm.is_empty():
-			mot_m = "O muro do clã fica na base do clã"
-		elif int(Bm.get("nv", 1)) < 3:
-			mot_m = "A paliçada só existe a partir da base Nv 3"
-		elif int(Bm.get("muro", 0)) == 1:
-			mot_m = "A paliçada já é de muro de pedra"
-		elif m.P.contar("obra_muro_cla") < 1:
-			mot_m = "Sem muro na mochila: crie (80 de pedra, bancada perto) e depois ponha aqui. Gasta 4000 de ouro do cofre do clã"
-		alvo = {"ok": mot_m == "", "motivo": mot_m, "tipo": "construir", "dados": {"k": "muro_cla", "x": p.x, "z": p.z, "r": 0}}
-		_mostrar_fantasma("")
-		_destaque_em(null)
 	elif sel == "salao_cla" and aba == "cla": # o salão (castelo no Nv 5 do clã) como a bancada: pega, põe onde quiser na área do clã (servidor: shared/base.js porSalao)
 		var Bs: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var So: Dictionary = Bs.get("salao", {}) if Bs.get("salao") is Dictionary else {}

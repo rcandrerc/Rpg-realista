@@ -1,5 +1,5 @@
 // A cerca e o muro da base do clã são objetos como a bancada (André 2026-12-01): desmontar um pedaço vira item e deixa um vão;
-// o item fecha o vão; o muro de pedra é um item que troca a paliçada toda.
+// o item fecha o vão.
 // Uso: node ferramentas/testes/cerca-objeto.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
@@ -27,13 +27,6 @@ s.construir('A', { k: 'cerca_cla', x: alvo.x, z: alvo.z }); ok(pecas().length ==
 a.prog.mochila.fill(null); s.desmontar('A', { cerca: 1, x: alvo.x, z: alvo.z }); a.prog.mochila.fill({ k: 'pedra', n: 1 }); ev();
 s.desmontar('A', { cerca: 1, x: pecas()[3].x, z: pecas()[3].z }); ok(pecas().length === n0 - 1 && /cheia/.test(avisos()), 'mochila cheia: não abre outro vão');
 a.prog.mochila.fill(null);
-// o muro: item (80 de pedra) e 4000 de ouro do cofre
-a.prog.cla.cofre = 100; a.prog.mochila[0] = { k: 'obra_muro_cla', n: 1 };
-s.construir('A', { k: 'muro_cla', x: B.x, z: B.z }); ok(!B.muro && nItem('obra_muro_cla') === 1 && /custa/.test(avisos()), 'sem ouro no cofre não levanta o muro e guarda o item');
-a.prog.cla.cofre = 99999;
-s.construir('A', { k: 'muro_cla', x: B.x, z: B.z });
-ok(B.muro === 1 && a.prog.cla.cofre === 99999 - 4000 && nItem('obra_muro_cla') === 0, 'muro levantado: gasta o item e cobra o cofre (sem cobrar pedra de novo): ' + avisos());
-ok(pecas().every((q) => q.m === 'muro'), 'toda a paliçada virou muro');
-a.prog.mochila[0] = { k: 'obra_muro_cla', n: 1 }; s.construir('A', { k: 'muro_cla', x: B.x, z: B.z }); ok(nItem('obra_muro_cla') === 1 && /já é/.test(avisos()), 'não levanta duas vezes e guarda o item');
+// o muro de pedra é a melhoria da cerca perto dela (cerca_base.gd), pela ação 'muro': ferramentas/testes/cerca-vaos.mjs
 const salvo = JSON.parse(JSON.stringify(s.basesCla)); s.carregarBases(salvo); B = s.baseDe(a);
-ok(B.muro === 1 && B.vaos?.length === 1, 'tudo sobrevive a salvar e carregar');
+ok(B.vaos?.length === 1, 'o vão sobrevive a salvar e carregar');

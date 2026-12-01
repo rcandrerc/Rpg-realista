@@ -175,6 +175,15 @@ func _por_vilas() -> void:
 # o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
 # e o dentro livre; o telhado some quando o herói entra (_process). Medidas vêm do servidor (shared/base.js SALAO_BASE)
 var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
+# onde o mato (grama) não nasce: o chão do salão/castelo (piso de tábuas) e do telheiro da forja, com folga (André 2026-12-01: "a grama passando
+# por cima do chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
+var _sem_mato: Array = []
+func sem_mato(x: float, z: float) -> bool:
+	for r: Rect2 in _sem_mato:
+		if r.has_point(Vector2(x, z)):
+			return true
+	return false
+
 var _t_salao := 0.0
 func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 	if C == null:
@@ -266,6 +275,8 @@ func _por_enfeites() -> void:
 			n.queue_free()
 	_nos.clear()
 	_saloes.clear()
+	var antes_sm: Array = _sem_mato
+	_sem_mato = []
 	var C = m.get("construcao")
 	for B in bases:
 		var raiz := Node3D.new()
@@ -304,6 +315,12 @@ func _por_enfeites() -> void:
 			raiz.add_child(me)
 		_muro_da_base(raiz, B, C)
 		_salao_da_base(raiz, B, C)
+		for q in B.get("pecas", []): # o chão do salão (castelo) e da forja: sem grama em cima nem colada
+			var sq := str(q.m)
+			if sq.begins_with("salao_"):
+				_sem_mato.append(Rect2(float(q.x) - float(q.w) / 2.0 - 2.2, float(q.z) - float(q.d) / 2.0 - 2.2, float(q.w) + 4.4, float(q.d) + 4.4))
+			elif sq == "forja":
+				_sem_mato.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
 		var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 		var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
 		raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
@@ -318,6 +335,10 @@ func _por_enfeites() -> void:
 			var cx := (x0 + x1) / 2.0
 			var cz := (z0 + z1) / 2.0
 			raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
+	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
+		for r: Rect2 in antes_sm + _sem_mato:
+			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
+
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0

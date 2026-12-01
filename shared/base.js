@@ -562,15 +562,15 @@ export const Base = {
     aviso('Baú do Clã recolhido: está na mochila. Ponha onde quiser na base (martelo, Móveis). Nada de dentro se perdeu');
   },
   // o líder troca a cerca da paliçada por muro de pedra (Nv 3+): ouro do cofre do clã e pedra da mochila (MURO)
-  muroBase(j, aviso, objeto = false) { // objeto: a pedra já foi gasta ao criar o item obra_muro_cla
+  muroBase(j, aviso) {
     const B = this.baseDe(j), c = j.prog.cla; if (!B || !c) return aviso('O clã ainda não tem base');
     if (B.nv < 3) return aviso('A paliçada só existe a partir da base Nv 3');
     if (B.muro) return aviso('A paliçada já é de muro de pedra');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer na cerca');
     if ((c.cofre | 0) < MURO.ouro) return aviso(`O muro custa ${MURO.ouro} de ouro do cofre do clã (tem ${c.cofre | 0})`);
-    if (!objeto && contar(j.prog.mochila, 'pedra') < MURO.pedra) return aviso(`O muro precisa de ${MURO.pedra} de pedra na mochila (tem ${contar(j.prog.mochila, 'pedra')})`);
+    if (contar(j.prog.mochila, 'pedra') < MURO.pedra) return aviso(`O muro precisa de ${MURO.pedra} de pedra na mochila (tem ${contar(j.prog.mochila, 'pedra')})`);
     c.cofre = (c.cofre | 0) - MURO.ouro;
-    if (!objeto) tirar(j.prog.mochila, 'pedra', MURO.pedra);
+    tirar(j.prog.mochila, 'pedra', MURO.pedra);
     B.muro = 1;
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
@@ -723,7 +723,7 @@ export const Base = {
     return true;
   },
   // A cerca (e o muro) é objeto como a bancada (André 2026-12-01, "sim"): o pedaço desmontado (modo Desmontar) vira o item obra_cerca_cla e
-  // deixa um vão; o item fecha um vão (aba Clã). O muro de pedra é o item obra_muro_cla: ao pôr na base, troca a paliçada toda (4000 de ouro do cofre).
+  // deixa um vão; o item fecha um vão (aba Clã). O muro de pedra: perto da paliçada, o botão Melhorar a cerca (cerca_base.gd) manda a ação 'muro' (4000 de ouro do cofre + 80 de pedra).
   desmontarCerca(j, x, z, aviso) {
     const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
     if (!guardar(prova, { k: 'obra_cerca_cla', n: 1 })) return aviso('Mochila cheia: o pedaço de cerca não cabe');
@@ -735,12 +735,6 @@ export const Base = {
     if (contar(j.prog.mochila, 'obra_cerca_cla') < 1) return aviso('Você não tem pedaço de cerca na mochila: desmonte um da paliçada');
     if (!this.cercaBase(j, 'fechar', aviso, { x: Number(x), z: Number(z) })) return;
     tirar(j.prog.mochila, 'obra_cerca_cla', 1);
-    this.avisarProg(j);
-  },
-  porMuro(j, aviso) {
-    if (contar(j.prog.mochila, 'obra_muro_cla') < 1) return aviso('Você não tem o muro de pedra na mochila');
-    if (!this.muroBase(j, aviso, true)) return;
-    tirar(j.prog.mochila, 'obra_muro_cla', 1);
     this.avisarProg(j);
   },
 
