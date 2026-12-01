@@ -422,7 +422,7 @@ export const Cla = {
     // modo construção (André 2026-12-01): a mira da câmera flutuante vale como lugar (até 40 m do herói), senão o herói
     const ref = Number.isFinite(m.x) && Number.isFinite(m.z) && Math.hypot(m.x - j.x, m.z - j.z) <= 40 ? { x: m.x, z: m.z } : j;
     // torre de vigia: virou objeto (desmontar e construir, aba Clã: shared/base.js desmontarTorre / porTorre)
-    if (m.acao === 'salaomove') return this.salaoBase(j, aviso); // muda o salão de lugar (shared/base.js)
+    // o salão virou objeto (desmontar e construir, aba Clã: shared/base.js desmontarSalao / porSalao)
     if (m.acao === 'muro') return this.muroBase(j, aviso); // paliçada de muro de pedra (shared/base.js)
     if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso, ref); // vãos na cerca da base (shared/base.js)
     if (m.acao === 'jantar') return this.jantarAcao(j, m, aviso); // jantar do clã na Mesa do Clã (shared/jantar.js)

@@ -26,3 +26,11 @@ s.eventos = []; s.item('A', { acao: 'reforcar', i: 0 }); ok(s.eventos.find((e) =
 p.mochila[3] = { k: 'espada', r: 0 }; ok(linha(3)?.[1] === 0, 'peça Comum: máx 0 (sem botão Reforçar)');
 p.equip = { ...(p.equip || {}), espada: { k: 'espada', r: 3 } }; p.atr.for = 60;
 const Q = s.mochilaLeve(a).eq.find((o) => o[0] === 'espada')?.[10]; ok(Q && Q[1] === 30, 'peça vestida também tem o reforço ([10])');
+// catalisador (menu.gd): Evoluir e Destruir na janela da peça, com o que o servidor confere
+{ p.mochila = Array(40).fill(null); p.mochila[0] = { k: 'peitoral', r: 1 }; p.mochila[1] = { k: 'peitoral', r: 1 }; p.mochila[2] = { k: 'espada', r: 4 };
+  const L = s.mochilaLeve(a).it, V = L.find((o) => o[0] === 0);
+  ok(V[13] && V[13][0] === 2 && V[13][2].length >= 3 && V[13][5] !== '', `evoluir Rara → ${V[13]?.[1]}: materiais e o motivo (${V[13]?.[5]})`);
+  ok(L.find((o) => o[0] === 2)[13] === null, 'peça Mítica: sem Evoluir');
+  ok(V[14] && V[14][1] === 2 && V[14][0].includes('Selo'), `destruir: "${V[14]?.[0]}", 2 raras na mochila`);
+  s.eventos = []; s.item('A', { acao: 'destruir', i: 0 }); ok(a.fabrica?.des, 'Destruir começa a barrinha (fabricando)');
+}

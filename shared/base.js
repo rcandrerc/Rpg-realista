@@ -168,6 +168,8 @@ export function lugaresTorres(nvClan) {
   return out;
 }
 // o lugar da forja no centro (lx, lz a partir do centro da base): o de sempre (canto de trás à esquerda) ou onde o líder pôs
+// o lugar do salão no centro (lx, lz a partir do centro da base): onde o líder pôs, o jeito antigo (salaoX) ou o fundo, no meio
+export const salaoPos = (B, h, S) => (Array.isArray(B.salaoP) ? B.salaoP : [lugaresSalao(B.nv).includes(B.salaoX | 0) ? (B.salaoX | 0) : 0, -h + 1 + S.d / 2]);
 export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 4, -h + 4]);
 export function montarBase(B) {
   const P = B_(), nv = nvBase(B.nv), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
@@ -194,8 +196,10 @@ export function montarBase(B) {
     return c;
   };
   // o salão de pedra de entrar (SALAO_BASE): paredes sólidas (fundo, lados e dois pedaços da frente) e o vão da frente livre
-  const S = salaoDe(nv), sz = -h + 1 + S.d / 2, sx = lugaresSalao(nv).includes(B.salaoX | 0) ? (B.salaoX | 0) : 0; // sx: o salão mudou de lugar (salaoBase)
-  {
+  // André 2026-12-01: o salão (o castelo no Nv 6) é um objeto como a bancada: desmonta (B.salaoFora, item obra_salao_cla) e põe onde quiser
+  // dentro do centro (B.salaoP = [lx, lz]). salaoX é o jeito antigo (saltos de 2 m), só para quem já tinha salvo assim
+  const S = salaoDe(nv), [sx, sz] = salaoPos(B, h, S);
+  if (!B.salaoFora) {
     const cx = x0 + sx, cz = z0 + sz, e = 0.45, y = alto(sx, sz, S.w, S.d), seg = (S.w - S.vao) / 2;
     pecas.push({ m: S.m, x: r2(cx), z: r2(cz), ry: 0, y, w: S.w, d: S.d, vao: S.vao, alto: S.alto });
     caixa(cx, cz - S.d / 2 + e / 2, 0, S.w / 2, e / 2, y + S.alto);
@@ -209,10 +213,12 @@ export function montarBase(B) {
   // lote 1, André 2026-11-23: "seja possível editar o local do baú do clã"). frente = o lugar de antes (casinha, rota)
   const bz = sz + S.d / 2 + 1.4, frente = { x: r2(x0 + sx), z: r2(z0 + bz), y: r2(chao(x0 + sx, z0 + bz)) }, bau = B.bauSolto ? null : frente;
   if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
-  for (const s of [-1, 1]) enfeite('estandarte', sx + s * (S.w / 2 + 0.8), sz + S.d / 2 + 0.4);
-  // a fogueira do meio saiu (André 2026-11-23: "tira essa fogueira... impede eu de construir em volta")
-  enfeite('barris', sx + S.w / 2 + 1.6, sz - S.d / 4);
-  if (nv >= 4) enfeite('caixotes', sx + S.w / 2 + 1.6, sz + S.d / 4); else enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4); // Nv 4+: o canto de trás à esquerda é da forja
+  if (!B.salaoFora) { // os estandartes e os barris são do salão: vão e vêm com ele
+    for (const s of [-1, 1]) enfeite('estandarte', sx + s * (S.w / 2 + 0.8), sz + S.d / 2 + 0.4);
+    // a fogueira do meio saiu (André 2026-11-23: "tira essa fogueira... impede eu de construir em volta")
+    enfeite('barris', sx + S.w / 2 + 1.6, sz - S.d / 4);
+    if (nv >= 4) enfeite('caixotes', sx + S.w / 2 + 1.6, sz + S.d / 4); else enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4); // Nv 4+: o canto de trás à esquerda é da forja
+  }
   const semTorre = (lx, lz) => B.fora?.includes(`t${lx},${lz}`); // torre que o líder tirou (torreBase)
   if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3).ch = `t${h - 3},${h - 3}`; // torre de vigia no canto da frente (atrás não cabe com o salão)
   // a Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"): no lugar
@@ -258,7 +264,7 @@ export function montarBase(B) {
   // os lotes abertos (1 a N.lotes): retângulo inteiro (o lote do jogo usa o mesmo); os fechados não aparecem
   const lotes = P.lugares.slice(0, N.lotes).map(([dx, dz], i) => ({ i: i + 1, x0: x0 + dx - P.lote / 2, z0: z0 + dz - P.lote / 2, x1: x0 + dx + P.lote / 2, z1: z0 + dz + P.lote / 2 }));
   const torresFora = lugaresTorres(B.nv).filter(([lx, lz]) => semTorre(lx, lz)).map(([lx, lz]) => ({ ch: `t${lx},${lz}`, x: r2(x0 + lx), z: r2(z0 + lz) })); // lugares vazios: ali a torre desmontada pode voltar
-  return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora };
+  return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora, salao: { m: S.m, w: S.w, d: S.d, vao: S.vao, alto: S.alto, x: r2(x0 + sx), z: r2(z0 + sz), fora: B.salaoFora ? 1 : 0 } };
 }
 
 export const Base = {
@@ -268,7 +274,7 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(b.salaoFora ? { salaoFora: 1 } : {}), ...(Array.isArray(b.salaoP) && b.salaoP.length === 2 && b.salaoP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { salaoP: b.salaoP.map(Number) } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
@@ -333,7 +339,7 @@ export const Base = {
   // o que o app recebe: todas as bases (o desenho pronto) e qual é a minha
   dadosBase(B) {
     const D = this.basesDesenho?.[B.k] || montarBase(B), N = nivelBase(B.nv);
-    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [],
+    return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [], salao: D.salao, muro: B.muro ? 1 : 0, vaosFora: (B.vaos || []).map((k) => { const [lx, lz] = k.split(',').map(Number); return { ch: k, x: B.x + lx, z: B.z + lz }; }),
       lotes: D.lotes.map((l) => [l.i, l.x0, l.z0, l.x1, l.z1, l.i === 1 ? B.nomeDono : B.donos?.[l.i]?.nome || '']), arvores: D.arvores || [], taxa: N.taxa, atraso: this.semanasBase(B),
       chao: this.chaoBase(B) };
   },
@@ -514,7 +520,7 @@ export const Base = {
   baseDoClaMudou(j) {
     const B = this.baseDe(j), c = j?.prog?.cla; if (!B || !c) return;
     let mudou = false;
-    if (B.nv !== (c.nv || 1)) { B.nv = c.nv || 1; mudou = true; }
+    if (B.nv !== (c.nv || 1)) { B.nv = c.nv || 1; mudou = true; if (Array.isArray(B.salaoP) && this.motivoSalao(B, B.salaoP[0], B.salaoP[1])) { delete B.salaoP; if (!B.salaoFora) this.refazerBases?.(); } } // o salão cresceu e não cabe mais onde estava: volta ao lugar de antes
     if (B.n !== c.n) { B.n = c.n; mudou = true; }
     if (B.nomeDono !== j.nome) { B.nomeDono = j.nome; mudou = true; }
     if (this.distribuirLotes(B, c.m.map((m) => ({ id: m.id, nome: m.nome })))) mudou = true;
@@ -574,6 +580,7 @@ export const Base = {
     this.avisarBases();
     this.avisarProg(j);
     aviso(`Muro de pedra levantado em volta da base (${MURO.ouro} de ouro do cofre e ${MURO.pedra} de pedra)`);
+    return true;
   },
   // A torre de vigia é um objeto (André 2026-12-01): "clico na torre, desmonto, fica no meu inventário; ponho de volta como uma
   // bancada". desmontarTorre (modo Desmontar, ch = a chave da torre na base) tira a torre e dá o item obra_torre_cla; porTorre
@@ -654,19 +661,47 @@ export const Base = {
     for (const p of L?.pecas || []) if (p.k !== 'galpao' && bate(R, [p.x - 0.6, p.z - 0.6, p.x + 0.6, p.z + 0.6])) return 'Tem um móvel seu aí: tire-o antes';
     return '';
   },
-  // o líder muda o salão para o próximo lugar da lista (lugaresSalao); o Baú do Clã da porta, os estandartes e os barris vão junto
-  salaoBase(j, aviso) {
-    const B = this.baseDe(j); if (!B) return aviso('O clã ainda não tem base');
+  // O salão (castelo no Nv 6) é UM objeto como a bancada (André 2026-12-01: "pego, coloco, tiro, sem botão"): desmonta (item obra_salao_cla) e
+  // põe de novo em qualquer lugar do centro da base. O Baú do Clã e a Mesa do Clã ficam na frente dele; os estandartes e barris vão junto.
+  desmontarSalao(j, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('Só o líder mexe no salão da base do clã');
+    if (B.salaoFora) return aviso('O salão já está na mochila');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer no salão');
-    if (this.jantares?.has(B.k)) return aviso('Termine o jantar antes de mudar o salão de lugar');
-    const L = lugaresSalao(B.nv); if (L.length < 2) return aviso('Esse salão não tem para onde ir: suba o nível da base');
-    const i = L.indexOf(B.salaoX | 0), prox = L[(i + 1) % L.length];
-    if (prox) B.salaoX = prox; else delete B.salaoX;
-    this.refazerBases();
-    if (this.terreno) this.refazerSolidosLotes();
-    this.salvarBases();
-    this.avisarBases();
-    aviso(prox ? `Salão mudou de lugar (${prox > 0 ? prox + ' m para a direita' : -prox + ' m para a esquerda'})` : 'Salão voltou ao lugar de antes');
+    if (this.jantares?.has(B.k)) return aviso('Termine o jantar antes de desmontar o salão');
+    const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
+    if (!guardar(prova, { k: 'obra_salao_cla', n: 1 })) return aviso('Mochila cheia: o salão não cabe');
+    j.prog.mochila = prova;
+    B.salaoFora = 1;
+    this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
+    aviso('Salão do clã: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)');
+  },
+  porSalao(j, x, z, aviso) {
+    const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('Só o líder mexe no salão da base do clã');
+    if (!B.salaoFora) return aviso('O salão já está na base: desmonte-o antes para mudar de lugar');
+    if (contar(j.prog.mochila, 'obra_salao_cla') < 1) return aviso('Você não tem o salão na mochila');
+    const lx = Math.round((Number(x) - B.x) * 2) / 2, lz = Math.round((Number(z) - B.z) * 2) / 2;
+    if (!Number.isFinite(lx) || !Number.isFinite(lz)) return;
+    const motivo = this.motivoSalao(B, lx, lz); if (motivo) return aviso(motivo);
+    B.salaoP = [lx, lz]; delete B.salaoFora; delete B.salaoX;
+    tirar(j.prog.mochila, 'obra_salao_cla', 1);
+    this.refazerBases(); if (this.terreno) this.refazerSolidosLotes(); this.salvarBases(); this.avisarBases(); this.avisarProg(j);
+    aviso('Salão do clã de volta na base');
+  },
+  // por que o salão não cabe em (lx, lz) ('' = cabe): dentro do centro, com o Baú e a Mesa do Clã na frente, sem bater na forja, nas torres nem nos móveis do lote 1
+  motivoSalao(B, lx, lz) {
+    const h = nivelBase(B.nv).centro / 2, g = 0.5, S = salaoDe(nvBase(B.nv));
+    const R = [B.x + lx - S.w / 2 - g, B.z + lz - S.d / 2 - g, B.x + lx + S.w / 2 + g, B.z + lz + S.d / 2 + g];
+    if (R[0] < B.x - h + 1 || R[2] > B.x + h - 1 || R[1] < B.z - h + 1 || R[3] > B.z + h - 1 - 2.2) return 'O salão só vai dentro da área do clã (a cerca), com espaço para o Baú na frente: chegue mais para o meio';
+    const D = montarBase({ ...B, salaoP: [lx, lz], salaoFora: 0 }), bate = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    for (const o of D.pecas) {
+      if (o.m.startsWith('salao_') || o.m === 'cerca' || o.m === 'muro' || o.m === 'aurora_portao') continue;
+      const V = o.m === 'forja' ? [6.4, 6.4] : VISUAL_BASE[o.m];
+      if (V && bate(R, [o.x - V[0] / 2 - g, o.z - V[1] / 2 - g, o.x + V[0] / 2 + g, o.z + V[1] / 2 + g])) return 'Lugar ocupado pela forja ou pela torre: escolha outro';
+    }
+    if (D.mesa && bate(R, [D.mesa.x - 1.9 - g, D.mesa.z - 0.7 - g, D.mesa.x + 1.9 + g, D.mesa.z + 0.7 + g])) return 'Lugar ocupado pela Mesa do Clã';
+    const L = this.lotes?.get('q' + B.k.slice(0, 20) + '_1');
+    for (const p of L?.pecas || []) if (p.k !== 'galpao' && bate(R, [p.x - 0.6, p.z - 0.6, p.x + 0.6, p.z + 0.6])) return 'Tem um móvel seu aí: tire-o antes';
+    return '';
   },
   // o líder abre (acao 'abrir') ou fecha (acao 'fechar') o pedaço de cerca mais perto dele na paliçada da base
   // (André 2026-11-30: "poder botar mais aberturas de cerca"). Chave do pedaço = "lx,lz" a partir do centro da base.
@@ -687,7 +722,24 @@ export const Base = {
     this.salvarBases();
     this.avisarBases();
     aviso(acao === 'fechar' ? 'Vão fechado: a cerca voltou' : `Vão aberto na cerca (${B.vaos.length}/${CERCA_VAOS_MAX})`);
+    return true;
   },
+  // A cerca (e o muro) é objeto como a bancada (André 2026-12-01, "sim"): o pedaço desmontado (modo Desmontar) vira o item obra_cerca_cla e
+  // deixa um vão; o item fecha um vão (aba Clã). O muro de pedra: perto da paliçada, o botão Melhorar a cerca (cerca_base.gd) manda a ação 'muro' (4000 de ouro do cofre + 80 de pedra).
+  desmontarCerca(j, x, z, aviso) {
+    const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
+    if (!guardar(prova, { k: 'obra_cerca_cla', n: 1 })) return aviso('Mochila cheia: o pedaço de cerca não cabe');
+    if (!this.cercaBase(j, 'abrir', aviso, { x: Number(x), z: Number(z) })) return;
+    j.prog.mochila = prova;
+    this.avisarProg(j);
+  },
+  porCerca(j, x, z, aviso) {
+    if (contar(j.prog.mochila, 'obra_cerca_cla') < 1) return aviso('Você não tem pedaço de cerca na mochila: desmonte um da paliçada');
+    if (!this.cercaBase(j, 'fechar', aviso, { x: Number(x), z: Number(z) })) return;
+    tirar(j.prog.mochila, 'obra_cerca_cla', 1);
+    this.avisarProg(j);
+  },
+
   // onde está a Mesa do Clã da base: a da frente do salão ou, recolhida, a peça mesa_cla do lote 1 ({ x, z, ry, y })
   mesaBase(B) {
     const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
