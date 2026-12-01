@@ -2858,6 +2858,7 @@ export class Simulacao {
         const S = salvos.splice(i, 1)[0], ate = S.t + TIME.ausencia * 1000;
         T = { lider: 'aus:' + S.lider, membros: S.membros.map((c) => 'aus:' + c), aus: {} };
         for (const c of S.membros) T.aus['aus:' + c] = { conta: c, nome: S.nomes?.[c] || '', ate };
+        if (Array.isArray(S.bots) && S.bots.length) T.botsVoltar = { ids: S.bots.filter((id) => typeof id === 'string').slice(0, 10), ate }; // Dario e cia: passoTimes traz de volta
         (this.times ||= new Set()).add(T);
       }
     }
@@ -2910,20 +2911,38 @@ export class Simulacao {
     for (const k of vivos) { const o = this.jogadores.get(k); if (!o.bot) this.evento({ t: 'aviso', para: k, texto: `${e.nome || 'Quem saiu'} não voltou: saiu do time` }); }
     this.mudouTime(T);
   }
+  // depois de um reinício: os bots que estavam no time (Dario, Cecília) voltam quando já estão no mundo, com alguém do time
+  // aqui para acompanhar (o líder, se estiver). Até o prazo da vaga (TIME.ausencia)
+  botsVoltarAoTime(T, agora = Date.now()) {
+    const B = T.botsVoltar; if (!B) return;
+    if (B.ate <= agora || !B.ids.length) { delete T.botsVoltar; return; }
+    const vivo = (k) => { const o = this.jogadores.get(k); return o && !o.bot ? o : null; };
+    const dono = vivo(T.lider) || T.membros.map(vivo).find(Boolean); if (!dono) return;
+    B.ids = B.ids.filter((id) => {
+      const ctx = this.amigosIa?.find((x) => x.AMIGA.id === id), a = ctx?.amiga;
+      if (!a) return true; // ainda não entrou no mundo
+      if (a.time === T) return false;
+      if (a.time || a.morto) return true;
+      return !(ctx.trocarDonoAmiga?.(dono.id) && ctx.entrarTimeAmiga(a, dono));
+    });
+    if (!B.ids.length) delete T.botsVoltar;
+  }
   // gravado com o progresso (server/index.js): os times com mais de um jogador de verdade (os recrutas voltam pelo save do
   // clã, m.time), para o reinício do servidor não desmanchar o time. [{ lider, membros: [contas], nomes, t }]
   timesParaSalvar() {
     const r = [], agora = Date.now();
     for (const T of this.times || []) {
-      const contas = [], nomes = {};
+      const contas = [], nomes = {}, bots = [];
       for (const k of T.membros) {
         const o = this.jogadores.get(k);
         if (o && !o.bot && o.conta) { contas.push(o.conta); nomes[o.conta] = o.nome; }
         else if (T.aus?.[k]) { contas.push(T.aus[k].conta); nomes[T.aus[k].conta] = T.aus[k].nome; }
+        else if (o?.bot) { const A = this.amigoIaDe?.(o)?.AMIGA; if (A && !(A.recruta && !A.clanpc)) bots.push(A.id); } // Dario, Cecília (os recrutas voltam pelo m.time)
       }
-      if (contas.length < 2) continue;
+      for (const id of T.botsVoltar?.ids || []) if (!bots.includes(id)) bots.push(id);
+      if (!contas.length || (contas.length < 2 && !bots.length)) continue;
       const Lo = this.jogadores.get(T.lider), lider = Lo && !Lo.bot ? Lo.conta : T.aus?.[T.lider]?.conta || contas[0];
-      r.push({ lider, membros: contas, nomes, t: agora });
+      r.push({ lider, membros: contas, nomes, ...(bots.length ? { bots } : {}), t: agora });
     }
     return r;
   }
@@ -2950,6 +2969,7 @@ export class Simulacao {
     if ((this.ausT = (this.ausT || 0) + dt) >= 1) { // vagas guardadas que venceram (TIME.ausencia)
       this.ausT = 0; const agora = Date.now();
       for (const T of [...this.times]) if (T.aus) for (const [k, e] of Object.entries(T.aus)) if (e.ate <= agora) this.expirarAusente(T, k);
+      for (const T of [...this.times]) if (T.botsVoltar) this.botsVoltarAoTime(T, agora);
       if (!this.times.size) return;
     }
     this.timeT = (this.timeT || 0) + dt;
