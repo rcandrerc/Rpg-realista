@@ -4881,7 +4881,7 @@ export const NPC_VIDA = {
   diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 600 },
   // reforço sozinha (André 2026-11-17): na vila, com o próprio ouro, guardando reserva + o preço das poções do time;
   // até `tentativas` por volta e no máximo até +max (o resto fica para quando ela tiver mais ouro)
-  reforco: { reserva: 150, tentativas: 6, max: 40 },
+  reforco: { reserva: 150, tentativas: 6, max: 40, guardaTecido: 20 }, // guardaTecido: tentativas de tecido que guarda (não vende) para reforçar a armadura
   // diário de evolução (André 2026-11-17): guarda as últimas `max` coisas; etapa parada mais de `travou` s de missão = travou
   evolucao: { max: 120, travou: 1200 },
   // Rotina de cada um (André 2026-11-11: "todos fazendo a mesma coisa... onde eles passam trava tudo"). Cada NPC tem o
