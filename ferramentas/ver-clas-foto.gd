@@ -43,12 +43,13 @@ func _initialize() -> void:
 	m.P.ver_clas = true
 	m.menu._vc = [
 		{"id": "geada", "n": "Lobos da Geada", "raca": "Geada", "nv": 6, "membros": []},
-		{"id": "chama", "n": "Guarda da Chama", "raca": "Chama", "nv": 5, "membros": [
-			{"id": "dario", "nome": "Dario", "nv": 64, "lider": 1, "mundo": 1},
-			{"id": "cecilia", "nome": "Cecília", "nv": 58, "mundo": 1},
-			{"id": "lia", "nome": "Lia", "nv": 55, "mundo": 1},
-			{"id": "rn1", "nome": "Tomás Brasa", "nv": 49, "mundo": 1, "fn": "Farmar recurso"},
-			{"id": "rn2", "nome": "Íris Fogo", "nv": 47, "fn": "Caçar"}]},
+		{"id": "chama", "n": "Guarda da Chama", "raca": "Chama", "nv": 5, "semana": 2400, "cobra": 190000000, "contrata": 5400000,
+			"bau": {"barra_ferro": 40, "lenha": 120, "pedra": 80}, "membros": [
+			{"id": "dario", "nome": "Dario", "nv": 64, "lider": 1, "mundo": 1, "fz": "Caçando", "ouro": 18250},
+			{"id": "cecilia", "nome": "Cecília", "nv": 58, "mundo": 1, "fz": "Na base", "ouro": 3100, "mo": 72},
+			{"id": "lia", "nome": "Lia", "nv": 55, "mundo": 1, "fz": "Descansando", "ouro": 80400, "mo": 64},
+			{"id": "rn1", "nome": "Tomás Brasa", "nv": 49, "mundo": 1, "fn": "Farmar recurso", "fz": "Trabalhando", "ouro": 0, "mo": 40},
+			{"id": "rn2", "nome": "Íris Fogo", "nv": 47, "fn": "Caçar", "ouro": 1200, "mo": 55}]},
 		{"id": "geada2", "n": "Lâminas Cinzentas", "raca": "Geada", "nv": 4, "membros": []},
 		{"id": "geada3", "n": "Corvos do Gelo", "raca": "Geada", "nv": 3, "membros": []},
 		{"id": "geada4", "n": "Presas do Inverno", "raca": "Geada", "nv": 4, "membros": []}]

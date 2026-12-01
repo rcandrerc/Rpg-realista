@@ -2859,6 +2859,12 @@ func clas_ver(ev: Dictionary) -> void:
 	if aberto() and aba == "cla":
 		atualizar()
 
+func _vc_tempo(ms: float) -> String:
+	var mi := int(ms / 60000.0)
+	if mi >= 1440:
+		return "%d d %d h" % [mi / 1440, (mi % 1440) / 60]
+	return "%d h %d min" % [mi / 60, mi % 60]
+
 func _secao_ver_clas() -> void:
 	if not m.P.ver_clas or vendo_recruta():
 		return
@@ -2889,6 +2895,18 @@ func _secao_ver_clas() -> void:
 	if sel == null:
 		return
 	conteudo.add_child(rotulo("%s · %s · %d membros" % [str(sel.get("n", "")), str(sel.get("raca", "")), (sel.get("membros", []) as Array).size()], 14, TEXTO))
+	# o painel do clã dele (André 2026-12-01: "como é que tá o dinheiro, tudo, o que ele tá fazendo"): só leitura
+	var lo := 0
+	for o in sel.get("membros", []):
+		if o is Dictionary and int(o.get("lider", 0)) == 1:
+			lo = int(o.get("ouro", 0))
+	conteudo.add_child(rotulo("Ouro do líder: %d · Semana dos recrutas: %d · Cobra em %s · Contrata em %s" % [lo, int(sel.get("semana", 0)), _vc_tempo(float(sel.get("cobra", 0))), _vc_tempo(float(sel.get("contrata", 0)))], 13, OURO_CLARO))
+	var bvc = sel.get("bau")
+	if bvc is Dictionary and not bvc.is_empty():
+		conteudo.add_child(rotulo("Baú do Clã", 13, TEXTO))
+		conteudo.add_child(_icones_estoque(bvc))
+	else:
+		conteudo.add_child(rotulo("Baú do Clã: vazio", 13, APAGADO))
 	for o in sel.get("membros", []):
 		if not (o is Dictionary):
 			continue
@@ -2902,6 +2920,12 @@ func _secao_ver_clas() -> void:
 			info += " · líder"
 		if o.has("fn"):
 			info += " · " + str(o.fn)
+		if o.has("fz"):
+			info += " · " + str(o.fz)
+		if o.has("ouro"):
+			info += " · %d de ouro" % int(o.ouro)
+		if o.has("mo"):
+			info += " · moral %d" % int(o.mo)
 		if not no_mundo:
 			info += " · fora do mundo"
 		var li := rotulo(info, 14, TEXTO if no_mundo else APAGADO)

@@ -18,6 +18,7 @@ const ev = s.eventos.find((e) => e.t === 'clasVer' && e.para === 'A');
 ok(ev && ev.clas.length === CLAS_NPC.length, 'lista todos os clãs bot');
 ok(ev.clas.every((C) => C.membros[0]?.lider === 1 && C.membros.length >= 1), 'cada clã começa pelo líder');
 ok(ev.clas.find((C) => C.id === 'chama')?.membros.some((o) => o.id === 'dario'), 'Dário na Guarda da Chama');
+ok(ev.clas.every((C) => Number.isFinite(C.semana) && Number.isFinite(C.cobra) && Number.isFinite(C.contrata) && C.bau && typeof C.bau === 'object'), 'painel do clã: semana, cobrança, contratação e Baú do Clã');
 
 s.eventos = []; s.cla('L', { acao: 'clasVer' });
 ok(!s.eventos.some((e) => e.t === 'clasVer'), 'Luiza: não recebe a lista');
@@ -29,6 +30,9 @@ if (x) {
   const id = x.AMIGA.id, antes = JSON.stringify(x.amiga.prog);
   s.cla('A', { acao: 'espiar', id });
   ok(a.espia === x.amiga.id, 'Ver: a visão do André vai para o bot');
+  s.eventos = []; s.cla('A', { acao: 'clasVer' });
+  const eu = s.eventos.find((e) => e.t === 'clasVer').clas.flatMap((C) => C.membros).find((o) => o.id === id);
+  ok(Number.isFinite(eu?.ouro) && typeof eu.fz === 'string', 'membro no mundo: ouro e o que está fazendo');
   s.cla('A', { acao: 'espiar', id: '' });
   ok(a.espia == null, 'Voltar: a visão volta para o herói');
   s.cla('L', { acao: 'espiar', id });

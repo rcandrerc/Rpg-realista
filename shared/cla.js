@@ -2243,10 +2243,17 @@ export const Cla = {
         const E = this.clasNpc[C.id] || {}, membro = (id, nm, lider) => {
           const x = corpo(id), b = x?.amiga;
           const fn = (E.m || []).find((o) => o.id === id)?.fn;
-          return { id, nome: nm, nv: (b?.prog?.nivel | 0) || (this.npcSalvos?.get(id)?.prog?.nivel | 0) || (E.m || []).find((o) => o.id === id)?.nv || 0,
-            ...(lider ? { lider: 1 } : {}), ...(b && !b.morto ? { mundo: 1 } : {}), ...(fn ? { fn: CLA.funcoes.find((F) => F.id === fn.k)?.nome || fn.k } : {}) };
+          const p = b?.prog || this.npcSalvos?.get(id)?.prog, mo = E.mo?.[id]?.mo;
+          return { id, nome: nm, nv: (b?.prog?.nivel | 0) || (p?.nivel | 0) || (E.m || []).find((o) => o.id === id)?.nv || 0,
+            ...(lider ? { lider: 1 } : {}), ...(b && !b.morto ? { mundo: 1, fz: this.fazendoBotPainel(b) } : {}), ...(fn ? { fn: CLA.funcoes.find((F) => F.id === fn.k)?.nome || fn.k } : {}),
+            ...(p ? { ouro: p.ouro | 0 } : {}), ...(Number.isFinite(mo) ? { mo: Math.round(mo) } : {}) };
         };
-        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, nv: E.nv || 1,
+        // o "painel" do clã dele (André 2026-12-01: "ver o clã dele também... como é que tá o dinheiro, o que ele tá fazendo"):
+        // semana dos recrutas, quando cobra e quando contrata, e o Baú do Clã. Só leitura.
+        const bau = {}; for (const it of E.bau || []) if (it?.k) bau[it.k] = (bau[it.k] || 0) + (it.n | 0);
+        let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
+        const agora = Date.now();
+        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, nv: E.nv || 1, semana, cobra: Math.max(0, (E.sem || 0) - agora), contrata: Math.max(0, (E.prox || 0) - agora), bau,
           membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
       });
       return this.evento({ t: 'clasVer', para: j.id, clas });
