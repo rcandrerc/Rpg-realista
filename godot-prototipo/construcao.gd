@@ -555,21 +555,33 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false) -> N
 # no fundo, bigorna e bancada na frente (as mesmas posições do servidor: shared/base.js montarBase, forja)
 func _modelo_forja_cla() -> Node3D:
 	var r := Node3D.new()
-	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
-	var telha := _mat_cor(Color("6b4a3a"))
-	_caixa(r, Vector3(4.4, 0.12, 4.4), Vector3(0, 0.06, 0), _mat_pedra())
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_caixa(r, Vector3(0.3, 3.2, 0.3), Vector3(sx * 1.9, 1.6, sz * 1.9), madeira)
-	_caixa(r, Vector3(4.8, 0.2, 4.8), Vector3(0, 3.3, 0), telha)
+	var gl = load("res://vilas3d/vilas.glb")
+	if gl is PackedScene: # a casinha da forja de antes (telheiro com telhado), com a parede de pedra
+		var cena: Node = gl.instantiate()
+		var n = cena.find_child("forja", true, false)
+		if n != null:
+			var d: Node3D = n.duplicate()
+			d.position = Vector3.ZERO
+			d.rotation = Vector3.ZERO
+			d.scale = Vector3.ONE * 1.4 # o telheiro aumentado: cabe tudo dentro
+			for mi: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh == null:
+					continue
+				mi.mesh = mi.mesh.duplicate()
+				for i in mi.mesh.get_surface_count():
+					var mt: Material = mi.mesh.surface_get_material(i)
+					if mt != null and mt.resource_name == "MI_Plaster":
+						mi.mesh.surface_set_material(i, _mat_pedra())
+			r.add_child(d)
+		cena.queue_free()
 	var fo: Node3D = _modelo_fornalha()
-	fo.position = Vector3(0, 0, -0.7)
+	fo.position = Vector3(0, 0, -1.4)
 	r.add_child(fo)
 	var bg: Node3D = _modelo_gltf("res://construcao3d/Anvil_Log.gltf", 1.1)
-	bg.position = Vector3(0, 0, 3.3)
+	bg.position = Vector3(-1.6, 0, 0.3)
 	r.add_child(bg)
 	var bc: Node3D = _modelo_gltf("res://construcao3d/Workbench.gltf", 1.0)
-	bc.position = Vector3(2.2, 0, 3.3)
+	bc.position = Vector3(1.2, 0, 0.5)
 	r.add_child(bc)
 	return r
 
@@ -3640,7 +3652,7 @@ func _atualizar_mira() -> void:
 			mot_f = "A forja do clã fica na base do clã"
 		elif Bf.get("forja") is Dictionary:
 			mot_f = "A forja já está na base: desmonte-a (modo Desmontar) para mudar de lugar"
-		elif fx - float(Bf.x) < 4.3 - hc or fx - float(Bf.x) > hc - 4.9 or fz - float(Bf.z) < 4.4 - hc or fz - float(Bf.z) > hc - 5.4: # a mesma conta do servidor (motivoForja)
+		elif absf(fx - float(Bf.x)) > hc - 4.7 or absf(fz - float(Bf.z)) > hc - 4.7: # a mesma conta do servidor (motivoForja)
 			mot_f = "A forja só vai dentro da área do clã (a cerca): chegue mais para o meio"
 		elif m.P.contar("obra_forja_cla") < 1:
 			mot_f = "Sem forja na mochila: desmonte a da base (modo Desmontar)"
@@ -3741,7 +3753,7 @@ func _atualizar_mira() -> void:
 			var tb := _torre_da_base(p)
 			if not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Forja do Clã com fornalha, bigorna e bancada (volta para a mochila)", "tipo": "desmontar", "dados": {"forja": 1}}
-				_destaque_em(Vector3(float(fb.x), _chao(float(fb.x), float(fb.z)), float(fb.z) + 1.5), Vector3(6.0, 3.5, 7.0), Color(1, 0.35, 0.29, 0.35))
+				_destaque_em(Vector3(float(fb.x), _chao(float(fb.x), float(fb.z)), float(fb.z) + 1.4), Vector3(6.0, 3.5, 6.0), Color(1, 0.35, 0.29, 0.35))
 			elif not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Torre de vigia do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"torre": str(tb.ch)}}
 				_destaque_em(Vector3(float(tb.x), _chao(float(tb.x), float(tb.z)), float(tb.z)), Vector3(4.0, 8.0, 4.0), Color(1, 0.35, 0.29, 0.35))
@@ -3791,7 +3803,7 @@ func _forja_da_base(p: Vector3) -> Dictionary:
 	var F = B.get("forja")
 	if not (F is Dictionary):
 		return {}
-	var r := Rect2(float(F.fx) - 3.0, float(F.fz) - 2.2, 6.4, 7.2)
+	var r := Rect2(float(F.fx) - 3.0, float(F.fz) + 1.4 - 3.0, 6.0, 6.0)
 	return {"x": float(F.fx), "z": float(F.fz)} if r.has_point(Vector2(p.x, p.z)) else {}
 
 # a torre de vigia da minha base mais perto da mira (até 3,5 m), só do líder; {} = nenhuma (a base manda "ch" em cada torre)

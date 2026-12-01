@@ -19,7 +19,7 @@ ok(!!D().forja && D().forja.bx != null, 'o Nv 4 tem a forja com fornalha, bigorn
 const f0 = { ...D().forja };
 a.x = f0.bx; a.z = f0.bz;
 ok(s.bancadaBasePerto(a)?.k === 'bancada' && !!s.bancadaPerto(a), 'a bancada da forja serve de bancada');
-a.x = f0.x; a.z = f0.z - 1.65; ok(s.forjaBasePerto(a)?.k === 'bigorna' && s.fornalhaBasePerto(a)?.k === 'fornalha', 'e a bigorna e a fornalha também');
+a.x = f0.fx; a.z = f0.fz; ok(s.forjaBasePerto(a)?.k === 'bigorna' && s.fornalhaBasePerto(a)?.k === 'fornalha', 'e a bigorna e a fornalha também');
 s.construir('A', { k: 'forja_cla', x: B.x, z: B.z + 2 }); ok(/já está na base/.test(avisos()), 'forja na base não põe outra');
 s.desmontar('A', { forja: 1 }); ok(!D().forja && B.forjaFora && nObra() === 1, 'desmontou: a forja foi para a mochila (1 objeto): ' + avisos());
 ok(!s.bancadaBasePerto(a) && !s.forjaBasePerto(a), 'sem forja não tem estação');
