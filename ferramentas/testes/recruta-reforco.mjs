@@ -65,3 +65,12 @@ import { guardar } from '../../shared/progresso.js';
   guardar(a.prog.mochila, { k: 'lenha', n: 6 }); // a lenha da base do clã pode ter levado um pouco
   ok(x.evoluirQualAmiga(a)?.l === 'espada', 'agora quer evoluir a espada para Épica');
 }
+// poupança do leilão trava só o preço da meta (André 2026-12-01: "50 mil e o equipamento +1")
+{
+  a.prog.ouro = 50000; a.leilaoBot = { poupado: 49000, visto: 50000, log: [], meta: { preco: 3000 } };
+  ok(x.reservaAmiga(a) < 5000, `com 49 mil poupados e meta de 3 mil, a reserva do reforço é ${x.reservaAmiga(a)}`);
+  a.prog.equip.espada = { k: 'espada', r: 1, e: 1 };
+  const rr = Math.random; Math.random = () => 0; const n = x.reforcoAmiga(a); Math.random = rr;
+  ok(n > 0, `reforçou mesmo com a poupança grande (+${a.prog.equip.espada.e})`);
+  delete a.leilaoBot;
+}
