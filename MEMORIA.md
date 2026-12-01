@@ -19,6 +19,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 27/11: teste dos gêmeos (`ferramentas/robo-leve/gemeos.mjs`, Actions "Robô do modo leve" 07:17): mesmo herói pelo modo leve e pelo jogo num servidor local; cada diferença vira linha, vai junto do relatório das 9h. Só reporta: o leve é do irmão.
 ## Fluxo
 - Agentes efêmeros por cargo: ver `agentes/` e a regra no topo do `CLAUDE.md`.
+- 01/12: inglês do menu do Clã (ordens, recursos, "Agora:", falas dos recrutas). Trava 2 em `ferramentas/testes/idioma.mjs`: palavra fora do inglês do dicionário em botão/rótulo/aviso ou status do servidor = falha. Painel e modo leve ainda só em português.
 - Todo merge: PR, main mais recente, verificação verde, nada some. 01/12: Testes em 6 fatias paralelas (`ferramentas/ci/fatiar.mjs`, tempos em `tempos-testes.json`; teste novo conta 20 s), push novo no PR cancela a verificação velha; privado = 1 fatia na Oracle. Testes (23/11, 110 verdes): o jeito antigo dos bots (amizade, time) importa `_amizade-antiga.mjs`; casa de bot na base via `_lote-base.mjs`; save dos bots em `npcSalvos` (tabela mundo).
 ## Feito
 - 23/11: armadura v5 (`LINHA_V5`, `roupa_v5.gdshader`): patrulha ou roupão para moça e rapaz (Aparência > Traje, `aparencia.traje`; padrão moça patrulheira, rapaz roupão); cor de Roupa/Calça da Aparência pinta o pano (`tingir_v5`); capuz entra na gola com cordão. Linha antiga fica atrás da flag.
