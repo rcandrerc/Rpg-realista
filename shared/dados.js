@@ -926,6 +926,9 @@ Object.assign(CONSTRUCOES, {
   // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
   torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
     desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
+  // a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada, contando como UM objeto. Só dentro da área do clã
+  forja_cla: { nome: 'Forja do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 7, circulos: [], custo: { pedra: 80, lenha: 40, barra_ferro: 10 }, bancada: true,
+    desc: 'Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,

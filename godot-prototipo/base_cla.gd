@@ -75,7 +75,7 @@ func _por_forja() -> void:
 	var C = m.get("construcao")
 	if C == null:
 		return
-	C.publicas = C.publicas.filter(func(p): return not (str(p.id) in ["base_forja", "base_bau", "base_fornalha"]))
+	C.publicas = C.publicas.filter(func(p): return not (str(p.id) in ["base_forja", "base_bau", "base_fornalha", "base_bancada"]))
 	var B := minha()
 	# o Baú do Clã da porta do salão também é estação: o botão do baú vai até ele (até 2026-11-22: "Não achei caminho")
 	if not B.is_empty() and B.get("bau") is Dictionary:
@@ -87,6 +87,9 @@ func _por_forja() -> void:
 		if B.forja.has("fx"): # a fornalha no fundo do galpão (cada um com a sua carga, como o forninho da ferraria)
 			C.publicas.append({"id": "base_fornalha", "k": "fornalha", "x": float(B.forja.fx), "z": float(B.forja.fz), "ry": 0.0, "r": 0,
 				"nome": "Fornalha do clã", "npc": "", "publica": true})
+		if B.forja.has("bx"): # a bancada da forja (André 2026-12-01: fornalha, bigorna e bancada num objeto só)
+			C.publicas.append({"id": "base_bancada", "k": "bancada", "x": float(B.forja.bx), "z": float(B.forja.bz), "ry": 0.0, "r": 0,
+				"nome": "Bancada do clã", "npc": "", "publica": true})
 
 # a base em (x, z): a área dela (o chão de lá é o relevo, como nas vilas do mundo grande)
 func base_em(x: float, z: float) -> Dictionary:
@@ -159,6 +162,8 @@ func _por_vilas() -> void:
 		for p in B.get("pecas", []):
 			if str(p.m) in ["pedra_6x6", "sobrado_6x6", "aurora_pousada", "aurora_paco", "aurora_torre", "forja", "aurora_portao"]:
 				casas.append(p)
+			elif str(p.m).begins_with("salao_"):
+				pass # o salão de entrar é desenhado aqui (_salao_da_base), não vem do vilas.glb
 			elif str(p.m) == "muro":
 				pass # o muro de pedra é desenhado aqui (_muro_da_base), não vem do vilas.glb
 			else:
@@ -166,6 +171,41 @@ func _por_vilas() -> void:
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
 		lista.append({"id": "base_%s_%d_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z), str(B.get("pecas", [])).hash() & 0xffffff], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites, "pedra": true})
 	V.por_bases(lista)
+
+# o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
+# e o dentro livre; o telhado some quando o herói entra (_process). Medidas vêm do servidor (shared/base.js SALAO_BASE)
+var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
+var _t_salao := 0.0
+func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
+	if C == null:
+		return
+	for p in B.get("pecas", []):
+		if not str(p.m).begins_with("salao_"):
+			continue
+		var w := float(p.w)
+		var d := float(p.d)
+		var no: Node3D = C._modelo_hall(w, d, float(p.alto), float(p.vao), str(p.m) == "salao_castelo")
+		C.juntar_malhas(no)
+		no.position = Vector3(float(p.x), float(p.y), float(p.z))
+		raiz.add_child(no)
+		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d)})
+
+func _telhado_saloes(dt: float) -> void:
+	_t_salao -= dt
+	if _t_salao > 0.0 or m.heroi == null:
+		return
+	_t_salao = 0.15
+	var hp: Vector3 = m.heroi.position
+	var i := _saloes.size() - 1
+	while i >= 0:
+		var S: Dictionary = _saloes[i]
+		if not is_instance_valid(S.no):
+			_saloes.remove_at(i)
+		else:
+			var tel = S.no.get_node_or_null("telhado_galpao")
+			if tel != null:
+				tel.visible = not S.ret.has_point(Vector2(hp.x, hp.z))
+		i -= 1
 
 # o muro de pedra da paliçada (André 2026-11-30, fase 2): um MultiMesh só por base (um desenho para o muro todo), textura
 # de pedra empilhada do construcao.gd; cada pedaço tem 2,06 m, 2,6 m de alto e 0,5 m de grossura (igual à colisão do servidor)
@@ -201,6 +241,7 @@ func _por_enfeites() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_nos.clear()
+	_saloes.clear()
 	var C = m.get("construcao")
 	for B in bases:
 		var raiz := Node3D.new()
@@ -226,6 +267,10 @@ func _por_enfeites() -> void:
 						piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
 				fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
 				raiz.add_child(fo)
+		if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
+			var bc: Node3D = C._copia("bancada")
+			bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
+			raiz.add_child(bc)
 		# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
 		# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
 		if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
@@ -234,6 +279,7 @@ func _por_enfeites() -> void:
 			me.rotation.y = float(B.mesa.get("ry", 0.0))
 			raiz.add_child(me)
 		_muro_da_base(raiz, B, C)
+		_salao_da_base(raiz, B, C)
 		var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
 		var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
 		raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
@@ -404,6 +450,7 @@ func _cor_prev() -> void:
 	_prev_mat.albedo_color = Color(0.25, 1.0, 0.4, 0.85) if certo and _ver_ok else (Color(1.0, 0.3, 0.25, 0.85) if certo else Color(1.0, 0.9, 0.5, 0.7))
 
 func _process(dt: float) -> void:
+	_telhado_saloes(dt)
 	if not posicionando:
 		return
 	if not meu.is_empty() or m.heroi == null:
