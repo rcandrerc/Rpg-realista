@@ -35,6 +35,18 @@ func _init() -> void:
 		"Uma frase nova de teste e sem tradução": "Uma frase nova de teste e sem tradução", # modelo curto ("%s e %s", "%d de %s") não pica a frase
 		"Ruiva": "Ruiva",
 		"12": "12",
+		# menu do Clã em English (André 2026-12-01: vinha tudo em português)
+		"Agora: Parado": "Now: Idle",
+		"Livre": "Free",
+		"Me seguir": "Follow me",
+		"Minério de ferro": "Iron Ore",
+		"Fragmento rúnico": "Rune Shard",
+		"Coletando minério de ferro": "Gathering Iron Ore",
+		"Levando lenha ao Baú do Clã": "Taking Firewood to the Clan Chest",
+		"Protegendo o carrinho": "Guarding the cart",
+		"Veterano Nv 73 · 561/semana": "Veteran Lv 73 · 561/week",
+		"Plantou 3 (4/10)": "Planted 3 (4/10)",
+		"Tô cansado, rendendo pouco (moral 20). Vem jogar comigo que eu animo.": "I'm tired and not getting much done (morale 20). Come play with me and I'll cheer up.",
 	}
 	var bons := 0
 	var falhas := 0
