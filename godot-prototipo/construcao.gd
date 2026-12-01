@@ -247,6 +247,9 @@ func _carregar_modelos() -> void:
 # o desenho é o mesmo (mesmos vértices, mesmos materiais), só que em bem menos chamadas. O que mexe sozinho fica solto:
 # a folha da porta (abre), os pilares (escala por giro), a chama da tocha (sem sombra) e o que tiver nome em MANTER.
 const MANTER := ["folha", "pilares", "chama", "bandeira", "telhado_galpao"]
+# trabalho.gd guarda no aparelho os veios já juntados por esta função (veios_prontos.bin): suba JUNTAR_VERSAO quando
+# ela mudar o resultado, senão os veios guardados ficam com o desenho velho
+const JUNTAR_VERSAO := 1
 static func juntar_malhas(raiz: Node3D) -> void:
 	var grupos := {} # sombra -> {material id -> [material, Malhas.Junta]}
 	var feitos := []

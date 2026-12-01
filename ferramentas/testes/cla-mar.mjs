@@ -99,7 +99,8 @@ ok(s.recrutasNoMundo(L).every((x) => !(x.amiga.time && x.amiga.time === L.time))
   const p3 = (o, x, z) => { o.x = x; o.z = z; o.y = fundoAgua(x, z) > 0.05 ? AGUA.nivel : s3.terreno.altura(x, z); o.vy = 0; o.chao = true; o.montado = null; o.veiculo = null; o.bordo = null; };
   p3(L3, 101.3, 454); cs.forEach((a, i) => { p3(a, 97 - i, 450); a.prog.pack = { k: 'lenha', ox: 0, oz: 0, t: Date.now() }; });
   for (let i = 0; i < 20 * 40; i++) { if (i < 20 * 37) { L3.x += 0.2; L3.z += 0.15; L3.y = fundoAgua(L3.x, L3.z) > 0.05 ? AGUA.nivel : s3.terreno.altura(L3.x, L3.z); } s3.passo(0.05); }
-  for (let i = 0; i < 20 * 60; i++) s3.passo(0.05);
+  // nado com pack a 0,7 m/s (André 2026-12-01: "tem que ficar bem lento"): ~185 m de mar, nadando em zigue-zague, levam uns 7 minutos
+  for (let i = 0; i < 20 * 480; i++) s3.passo(0.05);
   ok(cs.every((a) => a.time && a.time === L3.time && Math.hypot(a.x - L3.x, a.z - L3.z) < 8), `com pack, nadaram até ele (${cs.map((a) => Math.hypot(a.x - L3.x, a.z - L3.z).toFixed(0)).join(', ')} m)`);
 }
 // outra terra sem barco (André 2026-11-23, print: "Você tá em outra terra. Sem barco não chego, te espero por aqui"):

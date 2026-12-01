@@ -2194,7 +2194,10 @@ export const PACK_REGRAS = {
   // nas costas: velocidade x0,5 da corrida (5,4 -> 2,7 m/s), sem corrida e sem montaria. André 2026-11-18: "dá uma nerfada
   // na velocidade... como se eu estivesse carregando peso mesmo... não consegue correr... só de carrinho" (era x0,68 = 3,67
   // m/s, quase o trote de 3,78, e não pesava). O servidor confere (Simulacao.posicaoCliente) e o app segue (trabalho.gd).
-  costas: { vel: 0.5 },
+  // nadando com pack (André 2026-12-01: "quando eu estiver nadando com o pack, tem que ser mais lento ainda... proporcional
+  // ao que acontece no chão... tem que ficar bem lento"): a mesma conta do chão (com pack 2,7 / correndo 5,4 = 0,5) vale no
+  // nado: 1,4 -> 0,7 m/s boiando e 1,15 -> 0,58 submerso. Jogador (trabalho.gd), modo leve (leve.js) e bots/recrutas (passoJogador)
+  costas: { vel: 0.5, nado: 0.5 },
   pegar: 2.5, // metros para pegar um pack do chão
   falar: 4, // metros do mercador para fazer ou entregar
   // Criar pack com outro nas costas (André 2026-11-30: "o carrinho tem que estar a 6, 8 metros do NPC e enquanto a barra de
