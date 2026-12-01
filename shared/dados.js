@@ -840,7 +840,9 @@ export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.m
 // círculos sólidos das paredes do Galpão do Clã (6 x 8 m, porta de 2,4 m no meio da frente, +z); o centro é livre
 const GALPAO_CIRCULOS = (() => {
   const c = [], r = 0.4, passo = 0.7, W = 3, D = 4;
-  for (let x = -W; x <= W + 0.01; x += passo) { c.push([+x.toFixed(2), -D, r]); if (Math.abs(x) > 1.2) c.push([+x.toFixed(2), D, r]); }
+  for (let x = -W; x <= W + 0.01; x += passo) c.push([+x.toFixed(2), -D, r]);
+  // frente: vão de 2,5 m no meio, simétrico (André 2026-12-01: "ainda não consigo entrar"): o passo de 0,7 deixava o vão torto e estreito
+  for (const x of [1.65, 2.35, 3]) c.push([-x, D, r], [x, D, r]);
   for (let z = -D + passo; z < D - 0.01; z += passo) { c.push([-W, +z.toFixed(2), r], [W, +z.toFixed(2), r]); }
   return c;
 })();
