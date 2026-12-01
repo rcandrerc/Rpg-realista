@@ -2618,6 +2618,12 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50,
 // como `canal` s de galope parado). Mesmas regras do jogador: só totens que ele já tocou, paga a taxa, sem pack nem
 // carrinho, sem zona na névoa. Deu errado (sem ouro, levou dano): tenta de novo só depois de `espera` s.
 export const TOTEM_BOT = { ganho: 80, folga: 3, espera: 45, olhaOutra: 5 };
+// Bot que morre em sequência (André 2026-12-01: "se ele morrer 5 vezes seguidas, depois que ele sair do totem que ele renasceu,
+// ele mesmo vai pagar para se teleportar para... a base do clã dele": Chama = Vila da Clareira, Geada = Juncal). Cada bot
+// renasce no totem mais perto de onde caiu (simulacao.js morrer). seguidas: quedas que disparam a volta; janela: s máximos
+// entre uma queda e a próxima para contar como seguida; base: o totem de casa de cada raça; dura: s até desistir da volta
+// (sem ouro para a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
+export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200 };
 export const taxaTotem = (t) => Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1));
 // o totem a até r m de (x, z), ou null
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
@@ -4477,12 +4483,16 @@ export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // P
   // eles pegam e fogem para casa. Matar o dono não basta: se ele recupera os packs e chega na zona segura, nada se perde.
   // saque: s para tirar um pack do porão do navio avariado. dura: s até eles desistirem. roubado: bônus de quem entrega
   // pack roubado da outra raça.
-  emboscada: { chance: 0.22, entre: 1800, atraso: [20, 90], quantos: [2, 3], longe: 35, golpe: 40, golpeEntre: 0.9, saque: 3, dura: 300 },
+  // ligada false (André 2026-12-01, remoção aprovada: "remover as emboscadas"): ninguém aparece do nada perto de quem leva
+  // pack; o roubo fica pelo mundo (encontro de verdade). O código fica (nada some): true volta como era.
+  emboscada: { ligada: false, chance: 0.22, entre: 1800, atraso: [20, 90], quantos: [2, 3], longe: 35, golpe: 40, golpeEntre: 0.9, saque: 3, dura: 300 },
   roubado: 0.25,
   // ronda (André 2026-11-21: "eu tô lá grindando no mapa e encontrar eles"): a cada entre s (sorteado) um grupo de até
   // quantos bots de cada raça (os com jeito de guerra) sai de casa e passa pelos pontos da rota da raça, parando
   // parada s em cada um (é ali que dá para topar com eles). Continente norte por enquanto; ilha e sul quando tiver mais NPC.
-  ronda: { entre: [1800, 3600], quantos: 3, parada: 45, dura: 1500,
+  // ligada false (André 2026-12-01, remoção aprovada: "tira essa ronda, tira completamente... deve estar até atrapalhando eles
+  // a farmarem"): nenhum grupo sai em ronda. As rotas ficam (a função "Farmar recurso: Fragmento de Alma" anda por elas).
+  ronda: { ligada: false, entre: [1800, 3600], quantos: 3, parada: 45, dura: 1500,
     rotas: {
       geada: [[546, 43], [505, 175], [330, 300], [212, 292], [206, 134], [104, -30], [135, -255], [440, -215], [508, -126], [546, 43]],
       chama: [[-6, 1], [104, -30], [206, 134], [330, 300], [505, 175], [690, -60], [440, -215], [135, -255], [-6, 1]],

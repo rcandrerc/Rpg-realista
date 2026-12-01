@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/guerra-emboscada.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { GUERRA, VEICULOS, TOTENS, RACAS, PACKS } from '../../shared/dados.js';
+GUERRA.emboscada.ligada = true; GUERRA.ronda.ligada = true; // emboscada e ronda estão desligadas no jogo (André 2026-12-01); aqui o código delas segue testado
 import { carrinhoValido, navioValido, precoPack, lugarDoVeiculo, fundoAgua } from '../../shared/transporte.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };

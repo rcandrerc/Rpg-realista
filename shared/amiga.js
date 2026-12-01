@@ -21,7 +21,7 @@ import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
-import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem } from './dados.js';
+import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES } from './dados.js';
 import { LOJA, precoLoja, PLANTIO, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -551,6 +551,7 @@ export const Amiga = {
     // ouro dela; ao levantar, o passoTimeAmiga a traz de volta até o dono pela estrada (montada).
     if (j.morto) { if (!ia.caiu) { ia.caiu = true; ia.caiuT = this.tempo; this.evolucaoAmiga(j, 'morreu', this.textoMorteAmiga(j)); const f = this.aprenderMorteAmiga(j); if (j.time) this.falarAmiga(`${this.AMIGA.falas.caiu} ${f}`); this.pocoesAmiga(j); if (ia.encomenda && !ia.encomenda.pronta) this.fimEncomendaAmiga(j, 'luta'); } ia.fase = 'pensar'; ia.av = null; ia.viagem = null; return; }
     ia.caiu = false;
+    if (ia.voltaBase && this.voltaBaseAmiga(j, dt)) return; // morreu 5 vezes seguidas: paga o totem até a base da raça (BOT_MORTES)
     if (j.duelo) return this.passoDueloAmiga(j); // duelando (shared/duelo.js): só luta contra quem chamou
     if (ia.esvaziar && this.esvaziarPassoRecruta?.(this, j, dt)) return; // botão Esvaziar bags: anda ao Baú do Clã, guarda o que o clã usa e vende o resto (cla.js)
     if (ia.jantar && this.jantarAmiga?.(j, dt)) return; // chamado para o jantar do clã: anda até a Mesa do Clã e senta (shared/jantar.js)
@@ -665,10 +666,16 @@ export const Amiga = {
     // campo de uma raça (os da Geada Nv 1-30 em volta do Juncal, raca 'geada'): bot da outra raça não vai caçar lá
     // e só para quem ainda é do nível dele (até 10 acima do campo): Nv 40+ da Geada continua nos campos de sempre
     const raca = this.AMIGA.raca || 'chama';
-    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && (!c.raca || (c.raca === raca && (c.nivel || 1) >= n - 10)) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z)));
+    // André 2026-12-01: "quem é da Geada até o nível 30 grinda do lado da Geada, quem é da Chama grinda do lado da Chama.
+    // Depois disso eles grindam de acordo com o nível deles". Até GUERRA.tregua: só o lado da raça dele (campo sem raca =
+    // lado da Chama). Acima: qualquer campo do nível (o da outra raça também, até 10 acima do campo, como já era o dele)
+    const ladoSo = n <= GUERRA.tregua, lado = (c) => (ladoSo ? (c.raca || 'chama') === raca : !c.raca || (c.nivel || 1) >= n - 10);
+    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && lado(c) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z)));
     ok.sort((a, b) => (b.nivel || 1) - (a.nivel || 1) || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z));
     // a Geada caça perto de casa (os campos do leste, em volta do Juncal); sem campo do nível por lá, vale o de sempre
-    if (this.AMIGA.lar) { const C = this.AMIGA.lar, l = ok.filter((c) => Math.hypot(c.x - C.x, c.z - C.z) < 360); if (l.length) ok.splice(0, ok.length, ...l); }
+    // André 2026-12-01 (acima do Nv 30 grinda pelo nível): perto de casa só vale campo do nível dele (até 10 abaixo do
+    // melhor que ele aguenta); antes o Kael Nv 38 ia nos Imps Nv 25 do lado da Chama só por ser perto do Juncal
+    if (this.AMIGA.lar && ok.length) { const C = this.AMIGA.lar, piso = ladoSo ? 0 : (ok[0].nivel || 1) - 10, l = ok.filter((c) => Math.hypot(c.x - C.x, c.z - C.z) < 360 && (c.nivel || 1) >= piso); if (l.length) ok.splice(0, ok.length, ...l); }
     // a faixa que ele prefere (rotina.campo): alto = os 3 mais fortes; medio = do 2º ao 4º; baixo = do 3º ao 6º (mais
     // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2)
     const R = this.rotinaAmiga(), faixa = { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[R.campo] || [0, 3];
@@ -2134,6 +2141,33 @@ export const Amiga = {
   },
   // perto da pedra do totem de partida: desce do lobo, para e pede a viagem (o mesmo irTotem do jogador: canaliza
   // parado, paga a taxa). true = cuidou do passo
+  // ---------- volta para a base depois de 5 quedas seguidas (BOT_MORTES, André 2026-12-01) ----------
+  // Renasceu no totem mais perto de onde caiu: anda até a pedra, paga a taxa e canaliza até o totem de casa da raça (Chama:
+  // Clareira; Geada: Juncal), como um jogador. Sem ouro (ou o totem não deixa): vai andando para casa. true = cuidou do passo
+  voltaBaseAmiga(j, dt) {
+    const ia = j.ia, V = ia.voltaBase, D = TOTENS.lista.find((t) => t.id === V.para), t = this.tempo;
+    const fim = () => { ia.voltaBase = null; ia.viagem = null; return false; };
+    if (!D || j.time || t - V.t > BOT_MORTES.dura) return fim();
+    if (Math.hypot(D.x - j.x, D.z - j.z) < TOTENS.toque) { ia.av = null; return fim(); } // chegou em casa: volta à vida normal
+    if (j.vila) { j.montado = null; this.pararAmiga(j); return true; } // canalizando
+    if (!V.andar && V.pediu) V.andar = true; // a canalização acabou e ele não chegou (cancelou): vai andando
+    if (!V.andar) {
+      const de = V.de && TOTENS.lista.find((x) => x.id === V.de);
+      if (!de || (j.prog.ouro | 0) < taxaTotem(D)) V.andar = true;
+      else if (Math.hypot(de.x - j.x, de.z - j.z) > TOTENS.usar - 0.6) { j.montado = null; this.irDireto(j, de.x, de.z, false); return true; }
+      else {
+        if (!j.chao || j.esc || j.trava > 0) { this.pararAmiga(j); return true; }
+        j.montado = null; this.pararAmiga(j);
+        if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null);
+        const tot = (j.prog.totens ||= []); if (!tot.includes(D.id)) tot.push(D.id); // a casa da raça dele: conhece o totem
+        this.irTotem(j.id, D.id);
+        if (j.vila) { V.pediu = true; return true; }
+        V.andar = true;
+      }
+    }
+    this.irLongeAmiga(j, D.x, D.z, dt);
+    return true;
+  },
   usarTotemAmiga(j, v) {
     const T = v.totem, de = TOTENS.lista.find((t) => t.id === T.de);
     if (!de || Math.hypot(de.x - j.x, de.z - j.z) >= TOTENS.usar) return false;
