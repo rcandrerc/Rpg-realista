@@ -6,11 +6,14 @@
 // passar no mar). Monta uma vez só, na primeira viagem. A rota é o caminho mais curto POR ELAS (A*).
 import { VILA_LOTES, VILAS_MUNDO } from './dados.js';
 import { ESTRADAS_MUNDO, terraEm } from './mundo.js';
-import { gradeDoMundo } from './relevo.js';
+import { gradeDoMundo, noLago, LAGOS } from './relevo.js';
 
+const LAGOS_IDS = new Set(LAGOS.map((L) => L.id));
 const PASSO = 2, JUNTA = 3.2, CRUZA = 1.6, EMENDA = 30, CELULA = 8;
 export const ROTA = { perto: 8 }; // m: destino tão perto que não vale ir até a estrada (vai direto)
 
+// água de lago funda demais para o carrinho (transporte.js lugarDoVeiculo: fundo > 0,3); o mar já fica fora (noMar)
+const lagoFundo = (x, z) => { const L = noLago(x, z); return !!L && L.d < 1 && (L.fundo || 0) > 0.3 && !!LAGOS_IDS.has(L.lago?.id); };
 const cel = (x, z) => `${Math.floor(x / CELULA)},${Math.floor(z / CELULA)}`;
 
 // terra (TERRAS) em (x, z): 0 no mar; -1 sem o mundo grande
@@ -43,7 +46,10 @@ class Rede {
         }
         ids.push(this.novo(ax, az));
       }
-      for (let k = 1; k < ids.length; k++) this.ligar(ids[k - 1], ids[k]);
+      // trecho dentro de lago fundo fica fora da rede (2026-12-01: a Estrada do Porto, e_sul, atravessa o Lago Grande,
+      // 5,5 m de fundo; a caravana do clã bot parava o carrinho na margem e empacava na rota Seu Joca > Dona Marta, e o
+      // bot a pé nadava 40 m). A rede contorna pelo que sobra (emendas na margem, sem cruzar lago)
+      for (let k = 1; k < ids.length; k++) if (!lagoFundo(this.xs[ids[k - 1]], this.zs[ids[k - 1]]) && !lagoFundo(this.xs[ids[k]], this.zs[ids[k]])) this.ligar(ids[k - 1], ids[k]);
       if (ids.length) porLinha.push(ids);
     }
     this.juntar(porLinha);
@@ -91,8 +97,9 @@ class Rede {
     for (let id = 0; id < this.xs.length; id++) { const k = cel(this.xs[id], this.zs[id]); if (!this.grade.has(k)) this.grade.set(k, []); this.grade.get(k).push([id, 0]); }
   }
   emendaOk(a, b) {
-    if (!gradeDoMundo()) return true;
     const ax = this.xs[a], az = this.zs[a], bx = this.xs[b], bz = this.zs[b];
+    { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let s = 0; s <= n; s++) if (lagoFundo(ax + (bx - ax) * s / n, az + (bz - az) * s / n)) return false; } // nem por dentro de lago
+    if (!gradeDoMundo()) return true;
     if (terraId(ax, az) !== terraId(bx, bz)) return false;
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
     for (let s = 0; s <= n; s++) if (noMar(ax + (bx - ax) * s / n, az + (bz - az) * s / n)) return false;

@@ -222,7 +222,10 @@ export const LUGARES_MUNDO = [
 export const ESTRADAS_MUNDO = [
   // Vael: saem das trilhas do mapa de hoje. A do Porto (oeste do mapa de hoje até o Porto de Vael), a do Oeste (até o
   // posto), a do Norte (sai da do Oeste e sobe para as terras altas) e a do Leste (para as terras do leste)
-  { id: 'e_sul', nome: 'Estrada do Porto', pontos: [[-16, 175], [-22, 228], [0, 270], [48, 300], [92, 318], [92, 372]] },
+  // 2026-12-01 (André: "o lago é pequeno mas o caminho é por dentro dele"): começava em [-16, 175] e ia reto por dentro
+  // do Lago Grande até [-22, 228]; agora começa no sul do lago, no fim da estrada de terra que contorna ele (dados.js
+  // TRILHA_LAGO_LESTE)
+  { id: 'e_sul', nome: 'Estrada do Porto', pontos: [[2, 231], [0, 270], [48, 300], [92, 318], [92, 372]] },
   { id: 'e_oeste', nome: 'Estrada do Oeste', pontos: [[8, -40], [-58, -70], [-140, -58], [-235, -2], [-330, 46], [-405, 62]] },
   { id: 'e_norte', nome: 'Estrada do Norte', pontos: [[-58, -70], [-62, -150], [-20, -240], [60, -320], [200, -350], [330, -330]] },
   { id: 'e_leste', nome: 'Estrada do Leste', pontos: [[214, 140], [290, 175], [380, 140], [470, 70], [580, 40], [700, 70]] },

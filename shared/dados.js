@@ -769,6 +769,11 @@ const TRILHA_CAVERNA = { largura: 1.6, pontos: [[99.5, 5], [108, 2.8], [117, 1.6
 const LAGO_GRANDE_AREA = { x: -3, z: 196, rx: 43, rz: 34, lobos: [[3, 0.06, 0.7], [5, 0.04, 2.3]], mata: true, lagoGrande: true };
 const LAGO_GRANDE_PASSAGEM = { a: [-16, 128], b: [-8, 170], larg: 9, semPedras: true };
 const TRILHA_LAGO = { largura: 1.8, pontos: [[-16, 132], [-15.2, 141], [-13, 150], [-10.4, 159], [-8.2, 166], [-6.6, 172], [-6.1, 175.2]] };
+// Estrada de terra em volta do Lago Grande (André 2026-12-01: "faz uma estrada mesmo de terra contornando... beirando o
+// lago"; "o auto path agora segue ela"): da chegada da trilha, pela margem leste, até o sul do lago, onde começa a Estrada
+// do Porto (shared/mundo.js e_sul). Antes a Estrada do Porto ia reto por dentro do lago (5,5 m de fundo) e o carrinho
+// parava na margem. Mesma largura da estrada dos Lotes; as árvores da mata que caíam nela vão para o lado (moverDaTrilha)
+const TRILHA_LAGO_LESTE = { largura: 2.4, pontos: [[-6.1, 175.2], [4.3, 177.4], [11.8, 180.2], [18.6, 185.4], [28, 192.4], [36.8, 204.6], [29, 216.4], [15, 219.6], [5.6, 222.3], [2.5, 226.5], [2, 231]] };
 // Guardião da caverna: do lado esquerdo da boca, olhando para quem chega pela trilha
 const GUARDA_CAVERNA = { x: 147.4, z: -23.6, ry: -1.6 };
 // (x, z) dentro de uma zona de mineração da mata ou em cima da trilha dela (com folga): ali não nasce árvore, mato nem
@@ -1032,6 +1037,7 @@ CAMINHOS.push(TRILHA_LAGO); // trilha das Terras até o Lago Grande (2026-11-06)
 // nenhuma árvore, pedra ou solto muda de lugar (nada disso olha os caminhos).
 CAMINHOS.push({ largura: 2.2, pontos: [[-1.5, -4], [-4.5, -6.6], [-8, -7.3], [-11.5, -6], [-14.5, -3.8], [-18.5, -3.6], [-22.5, -6], [-27, -10],
   [-31.5, -14.5], [-35.5, -19], [-38.5, -23.5], [-39.6, -27.6]] });
+CAMINHOS.push(TRILHA_LAGO_LESTE); // estrada de terra em volta do Lago Grande (2026-12-01; no fim: nada muda de índice)
 
 // Mapa aberto (André 2026-11-04): onde ainda sobra uma fresta entre a borda da vila, do campo de fora ou das Terras e a
 // mata andável (parede invisível logo depois da borda), um círculo pequeno de mata costura os dois. Vêm por último.
@@ -1255,6 +1261,14 @@ export const MAPA_CLAREIRA = {
 };
 // árvores das baías abertas: no fim da lista (os ids das de antes não mudam)
 MAPA_CLAREIRA.mata.push(...sortearMataFrestas(MAPA_CLAREIRA.mata));
+// árvore da mata em cima da estrada do Lago Grande (TRILHA_LAGO_LESTE) vai para o lado (o id m0, m1... continua o mesmo)
+for (const a of MAPA_CLAREIRA.mata) {
+  const P = pertoDaLinha(TRILHA_LAGO_LESTE.pontos, a.x, a.z), folga = TRILHA_LAGO_LESTE.largura / 2 + 1.6;
+  if (P.d >= folga) continue;
+  const [px, pz] = P.p, dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz) || 1, ux = P.d > 0.05 ? dx / d : 1, uz = P.d > 0.05 ? dz / d : 0;
+  const s = pertoDaAgua(px + ux * folga, pz + uz * folga, 1) ? -1 : 1; // nunca para dentro do lago
+  a.x = +(px + s * ux * folga).toFixed(2); a.z = +(pz + s * uz * folga).toFixed(2);
+}
 // Estações públicas da vila (André 2026-11-11: "não criar no próprio NPC, que tá esquisito"). O Tomás e a Rosa não
 // criam mais pelo jogador: quem cria é o próprio herói, numa estação ao lado deles (e ganha o XP da profissão).
 // Ferraria do Tomás: a bigorna que já existe (terreno.js, esteio da ferraria) e um forninho novo no canto da frente
