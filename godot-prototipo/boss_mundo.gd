@@ -53,7 +53,8 @@ func _init(principal) -> void:
 func _ready() -> void:
 	_shader = Shader.new()
 	_shader.code = SHADER
-	_montar_hud()
+	# painel grande do boss no centro/topo da tela: remoção aprovada (André 2026-12-01, tapava o herói); ficam a barra em cima
+	# da cabeça e a barrinha do boss na lista do time. _montar_hud/_atualizar_hud seguem aqui, desligados.
 
 # ---------- o que o resto do jogo pergunta ----------
 func preso() -> bool:
@@ -311,10 +312,11 @@ func _process_parte(dt: float) -> void:
 				no.visible = true
 				m.fx.fumaca_chao(no.global_position.x, no.global_position.z, 3.0, 30, "3a3040", 1.4)
 			_escondidos.remove_at(i)
-	_hud_t -= dt
-	if _hud_t <= 0.0:
-		_hud_t = 0.15
-		_atualizar_hud()
+	if _hud != null: # painel central desligado (não é montado)
+		_hud_t -= dt
+		if _hud_t <= 0.0:
+			_hud_t = 0.15
+			_atualizar_hud()
 
 # ---------- barra do boss no topo da tela ----------
 func _montar_hud() -> void:
