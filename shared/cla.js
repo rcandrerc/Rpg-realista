@@ -1024,7 +1024,9 @@ export const Cla = {
     if (B && contar(B.itens, sk) > 0) { tirar(B.itens, sk, 1); this.mexeuBau(B); return ''; }
     if (contar(p.mochila, sk) > 0) { tirar(p.mochila, sk, 1); return ''; }
     const preco = LOJA.find((o) => o.k === sk)?.preco || P.semente;
-    if (K.bot) { if (!K.corpo || (K.corpo.prog.ouro | 0) < preco) return 'Sem ouro para semente'; K.corpo.prog.ouro -= preco; }
+    // clã bot: do cofre do clã, e se faltar da bolsa do líder (2026-12-01: antes só a bolsa do líder, que fica vazia porque ele
+    // põe o ouro no cofre: a fazenda e o Plantar árvores dos Geada paravam em "Sem ouro para semente")
+    if (K.bot) { if (!K.E || !this.pagarCofreNpc(K.E, K.corpo, preco)) return 'Sem ouro para semente'; if (K.corpo) K.corpo.progSujo = true; }
     else { if (!K.c || K.c.cofre < preco) return 'Cofre sem ouro para semente'; K.c.cofre -= preco; this.logCla(K.c, `Semente de ${P.nome.toLowerCase()} (fazenda)`, -preco); if (K.corpo) K.corpo.progSujo = true; }
     return '';
   },
