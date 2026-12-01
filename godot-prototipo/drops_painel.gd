@@ -2,6 +2,7 @@ extends CanvasLayer
 # Despojos do boss em coluna (André 2026-11-30: "os drops do boss passam da janelinha em uma linha só, teria que ser
 # em coluna"): janelinha na lateral esquerda da tela com um item por linha (ícone + nome na cor da raridade + quantidade) e o
 # ouro no topo. Sai sozinha e nunca rouba toque. O resumo "Sistema: você pegou ..." vai também para o chat (main.gd).
+const Idioma = preload("res://idioma.gd")
 const Menu = preload("res://menu.gd")
 const Progresso = preload("res://progresso.gd")
 
@@ -80,7 +81,7 @@ func resumo(ouro: int, itens: Array) -> String:
 		vistos[nome] = int(vistos.get(nome, 0)) + int(it.get("n", 1))
 	for nome in vistos:
 		partes.append(nome if vistos[nome] <= 1 else "%s x%d" % [nome, vistos[nome]])
-	return "Você pegou: " + ", ".join(partes)
+	return Idioma.frase("Você pegou: ") + ", ".join(partes)
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -103,7 +104,7 @@ func _desenhar() -> void:
 	var caixa := Rect2(x, y, LARGURA, alt)
 	_tela.draw_rect(caixa, Color(FUNDO.r, FUNDO.g, FUNDO.b, FUNDO.a * a))
 	_tela.draw_rect(caixa, Color(BORDA.r, BORDA.g, BORDA.b, BORDA.a * a), false, 2.0)
-	_tela.draw_string(fonte, Vector2(x + 12.0, y + 21.0), "Despojos", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.6, 0.9, 1.0, a))
+	_tela.draw_string(fonte, Vector2(x + 12.0, y + 21.0), Idioma.frase("Despojos"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.6, 0.9, 1.0, a))
 	_tela.draw_line(Vector2(x + 8.0, y + CAB - 2.0), Vector2(x + LARGURA - 8.0, y + CAB - 2.0), Color(BORDA.r, BORDA.g, BORDA.b, 0.4 * a), 1.0)
 	for i in _linhas.size():
 		var l: Dictionary = _linhas[i]
@@ -125,4 +126,4 @@ func _desenhar() -> void:
 			_tela.draw_string(fonte, Vector2(x + LARGURA - 10.0 - larg_q, ly + LINHA * 0.5 + 6.5), qtd, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, a))
 	if _extra > 0:
 		var ey := y + CAB + LINHA * _linhas.size()
-		_tela.draw_string(fonte, Vector2(x + 46.0, ey + LINHA * 0.5 + 6.0), "+%d no chat" % _extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.7, 0.85, 1.0, a))
+		_tela.draw_string(fonte, Vector2(x + 46.0, ey + LINHA * 0.5 + 6.0), Idioma.frase("+%d no chat") % _extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.7, 0.85, 1.0, a))
