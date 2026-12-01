@@ -509,12 +509,15 @@ export const Amiga = {
   // Em volta da cabeça: confere se o passo anterior saiu do lugar (André 2026-11-12: "ficam caminhando sem sair do lugar
   // o tempo todo, batendo na parede lá da casa deles... ou ficam parados, ou ficam andando de verdade"). AMIGA.parede.
   passoAmiga(dt) {
+    this.dtAmiga = dt;
     if (this.passoLogAmiga()) return; // a IA do dia acabou: despede, desloga e volta depois (André 2026-11-19)
     const j = this.amiga; if (!j) return;
     this.paredeAmiga(j, dt);
     j.ia.mira = null; j.ia.naEstrada = false;
     this.cabecaAmiga(dt);
     const ia = j.ia, e = j.entrada, dv = ia.desvioParede;
+    if (!ia.portao) this.muroBaseAmiga(j);
+    if (ia.portao && this.portaoBaseAmiga(j)) return; // saindo ou entrando na base do clã pelo portão (muroBaseAmiga)
     if (dv && this.tempo < dv.ate && e && Math.hypot(e.mx, e.mz) > 0.15) { // desviando: anda de lado (um pouco para a frente)
       let mx = e.mx * 0.3 + e.mz * dv.lado, mz = e.mz * 0.3 - e.mx * dv.lado; const n = Math.hypot(mx, mz) || 1;
       j.entrada = { mx: mx / n, mz: mz / n, correr: e.correr };
@@ -541,6 +544,72 @@ export const Amiga = {
       return;
     }
     ia.desvioParede = { ate: this.tempo + P.desvio, lado: ia.desvioParede?.lado === 1 ? -1 : 1 };
+  },
+  // a base do clã com muro (André 2026-12-01: "o Dário tá preso na minha muralha... pela cerca eles passavam, pela muralha não"; "é
+  // melhor se eles sempre saírem pela porta principal, que é fixa"): indo para fora da base (ou de fora para dentro), passa
+  // pelo portão principal (o meio do portão, de dentro para fora). Confere 1x por segundo
+  muroBaseAmiga(j) {
+    const ia = j.ia; if (this.tempo < (ia.muroT || 0) || j.montado || j.veiculo) return; ia.muroT = this.tempo + 1;
+    const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
+    const alvo = ia.fase === 'andar' && ia.rota?.[0] ? ia.rota[0] : ia.mira; if (!alvo) return;
+    // só conta quem está mesmo dentro do muro (o portão de fora e a estrada colada nele ficam fora)
+    const dentro = (p) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - 0.4 && Math.abs(p.z - B.z) < D.centro / 2 - 0.4 ? b : null; };
+    const sai = dentro(j), entra = dentro(alvo), murada = (b) => b && this.basesCla?.[b.k]?.muro;
+    // pelo portão principal (fixo, na frente: +z), um ponto 2,5 m para dentro e outro 2,5 m para fora; o salão (castelo) no
+    // caminho até o portão: dá a volta por um dos lados dele primeiro
+    const porta = (b, p) => {
+      const B = this.basesCla[b.k], D = this.basesDesenho[B.k], hc = D.centro / 2, dentro = { x: B.x + 0.8, z: B.z + hc - 2.5 }, out = [];
+      const S = D.salao, cruza = S && !S.fora && Array.from({ length: 21 }, (_, i) => i / 20).some((t) => Math.abs(p.x + (dentro.x - p.x) * t - S.x) < S.w / 2 + 0.8 && Math.abs(p.z + (dentro.z - p.z) * t - S.z) < S.d / 2 + 0.8);
+      if (cruza) { const lx = S.x + (p.x >= S.x ? 1 : -1) * (S.w / 2 + 1.6); out.push({ x: lx, z: Math.min(p.z, S.z + S.d / 2) }, { x: lx, z: S.z + S.d / 2 + 2 }); }
+      return [...out, dentro, { x: B.x + 0.8, z: B.z + hc + 2.5 }];
+    };
+    let pontos = murada(sai) && sai.k !== entra?.k ? porta(sai, j) : murada(entra) && entra.k !== sai?.k ? porta(entra, alvo).reverse() : null;
+    // de fora: a base murada no meio do caminho (até o portão dela ou até o destino) contorna pelos cantos do muro
+    const contorno = (de, para) => {
+      for (const B of Object.values(this.basesCla || {})) {
+        const D = B.muro && this.basesDesenho?.[B.k]; if (!D) continue;
+        const hc = D.centro / 2 + 2, cruza = Array.from({ length: 31 }, (_, i) => i / 30).some((t) => Math.abs(de.x + (para.x - de.x) * t - B.x) < hc - 0.5 && Math.abs(de.z + (para.z - de.z) * t - B.z) < hc - 0.5);
+        if (!cruza) continue;
+        const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: B.x + a * hc, z: B.z + b * hc }));
+        const lado = (q) => Math.sign((para.x - de.x) * (q.z - de.z) - (para.z - de.z) * (q.x - de.x));
+        let melhor = null;
+        for (const sg of [-1, 1]) { // o lado da linha com o menor caminho pelos cantos
+          const cs = cantos.filter((q) => lado(q) === sg).sort((a, b) => Math.hypot(a.x - de.x, a.z - de.z) - Math.hypot(b.x - de.x, b.z - de.z));
+          if (!cs.length) continue;
+          let m = Math.hypot(cs[0].x - de.x, cs[0].z - de.z); for (let i = 1; i < cs.length; i++) m += Math.hypot(cs[i].x - cs[i - 1].x, cs[i].z - cs[i - 1].z);
+          m += Math.hypot(para.x - cs[cs.length - 1].x, para.z - cs[cs.length - 1].z);
+          if (!melhor || m < melhor.m) melhor = { m, cs };
+        }
+        return melhor ? melhor.cs : [];
+      }
+      return [];
+    };
+    if (pontos && !sai) pontos = [...contorno(j, pontos[0]), ...pontos]; // entrando: chega no portão por fora, sem cortar a base
+    else if (pontos) pontos = [...pontos, ...contorno(pontos[pontos.length - 1], alvo)]; // saindo: do portão até o destino, por fora
+    else if (!sai && !entra) { const c = contorno(j, alvo); if (c.length) pontos = c; }
+    if (pontos) { ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null; }
+  },
+  // anda pelos pontos do portão da base (ia.portao, de muroBaseAmiga) por cima do que a cabeça mandou; no fim volta ao normal.
+  // Não chegou em 40 s: aparece no último ponto (do lado de fora ou de dentro do portão)
+  portaoBaseAmiga(j) {
+    const ia = j.ia; let q = ia.portao[0];
+    while (q && Math.hypot(q.x - j.x, q.z - j.z) < 0.9) { ia.portao.shift(); q = ia.portao[0]; ia.portaoLonge = Infinity; ia.portaoPreso = 0; }
+    if (!q) { ia.portao = null; return false; }
+    // algo no caminho até o ponto (baú, torre, móvel): sem chegar mais perto em 4 s, aparece nele e segue
+    const dq = Math.hypot(q.x - j.x, q.z - j.z);
+    if (dq < ia.portaoLonge - 0.05) { ia.portaoLonge = dq; ia.portaoPreso = 0; }
+    else if ((ia.portaoPreso = (ia.portaoPreso || 0) + (this.dtAmiga || 0.05)) > 4) {
+      this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z) });
+      ia.portao.shift(); ia.portaoLonge = Infinity; ia.portaoPreso = 0; if (!ia.portao.length) { ia.portao = null; return false; }
+    }
+    if (this.tempo > (ia.portaoAte || 0)) {
+      const f = ia.portao[ia.portao.length - 1]; this.teleportes = (this.teleportes | 0) + 1;
+      Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.portao = null; return false;
+    }
+    const dx = q.x - j.x, dz = q.z - j.z, d = Math.hypot(dx, dz) || 1;
+    j.entrada = { mx: dx / d, mz: dz / d, correr: !!j.entrada?.correr };
+    ia.preso = 0; ia.longe = Infinity; ia.parede = 0; // dando a volta pelo portão o destino fica mais longe: não é estar preso
+    return true;
   },
   cabecaAmiga(dt) {
     const j = this.amiga; if (!j) return;

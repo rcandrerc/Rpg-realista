@@ -1400,6 +1400,13 @@
    "obra": "cerca_cla",
    "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar. Coloque no seu terreno pelo modo construção (martelo)."
   },
+  "obra_arco_cla": {
+   "nome": "Arco do Muro",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "arco_cla",
+   "desc": "Um arco de pedra para o muro da base do clã. Ponha perto de um pedaço do muro: ali vira uma passagem em arco. Desmonte o arco para fechar o muro de novo. Coloque no seu terreno pelo modo construção (martelo)."
+  },
   "obra_salao_cla": {
    "nome": "Salão do Clã",
    "pilha": 20,
@@ -4318,6 +4325,20 @@
    },
    "bancada": true,
    "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar."
+  },
+  "arco_cla": {
+   "nome": "Arco do Muro",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 2,
+   "d": 0.8,
+   "circulos": [],
+   "custo": {
+    "pedra": 30,
+    "lenha": 6
+   },
+   "bancada": true,
+   "desc": "Um arco de pedra para o muro da base do clã. Ponha perto de um pedaço do muro: ali vira uma passagem em arco. Desmonte o arco para fechar o muro de novo."
   },
   "salao_cla": {
    "nome": "Salão do Clã",
