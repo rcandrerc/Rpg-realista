@@ -678,7 +678,7 @@ var _re_sistema: RegEx
 func _vale_sistema(t: String) -> bool:
 	if _re_sistema == null:
 		_re_sistema = RegEx.new()
-		_re_sistema.compile("(?i)^(pack entregue|criou |comprou |vendeu |pegou|recebeu |retirou |nível \\d|reforço|reforçou|evoluiu|base do clã .*fundada|carrinho nv|muro de pedra levantado|terreno de .* comprado|você (derrotou|matou|ganhou|subiu|aprendeu|desbloqueou|evoluiu|reforçou|pescou|colheu|plantou|entregou|criou|vendeu|comprou))|ganhou|dropou|matou|derrotou|entrou no clã|saiu do clã|\\+\\d+ ?(xp|ouro)|missão .*concluíd|concluiu|entregou|craft|fabricou")
+		_re_sistema.compile("(?i)^(pack entregue|criou |comprou |vendeu |pegou|recebeu |retirou |nível \\d|reforço|reforçou|evoluiu|base do clã .*fundada|carrinho nv|muro de pedra levantado|terreno de .* comprado|você (derrotou|matou|ganhou|subiu|aprendeu|desbloqueou|evoluiu|reforçou|pescou|colheu|plantou|entregou|criou|vendeu|comprou))|ganhou|dropou|matou|derrotou|entrou no clã|saiu do clã|\\+\\d+ ?(xp|ouro)|missão .*concluíd|concluiu|entregou|craft|fabricou|morto por")
 	return _re_sistema.search(t) != null
 
 func registrar_aviso(t: String) -> void:
