@@ -2714,7 +2714,7 @@ export const Amiga = {
   livreDeFatoAmiga() {
     if (!this.AMIGA.recruta && !this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return true;
     if (!this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return this.modoLivreAmiga();
-    const m = this.claDoRecruta?.(this)?.m?.find((o) => o.id === this.AMIGA.id);
+    const K = this.claDoRecruta?.(this), m = K?.m?.find((o) => o.id === this.AMIGA.id) || K?.E?.fx?.[this.AMIGA.id]; // fixo (Kira, Lis...): E.fx
     return !m?.fn || m.fn.k === 'livre';
   },
   // tem vigor para plantar? As 10 do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
@@ -2772,7 +2772,10 @@ export const Amiga = {
       if (this.plantioDiaFaltaAmiga(j, true) <= 0) return fim(false);
       av.alvo = this.quadradoPlantioAmiga(j, (av.ruins ||= new Set()));
       if (!av.alvo) return fim(true);
+      av.ate = this.tempo + 180;
     }
+    // não chegou em 3 min (quadrado sem caminho): marca e procura outro, senão ficava andando para ele o dia todo
+    if (this.tempo > (av.ate || Infinity)) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; ia.viagem = null; return; }
     if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) return;
     this.pararAmiga(j);
     const s = this.sementeDiaAmiga(j); if (!s) return fim(true);
