@@ -93,7 +93,7 @@ ok(s.forjaBasePerto(a)?.k === 'bigorna', 'a forja da base serve de bigorna');
 
 // Nv 6: castelo, 4 torres, portão; o desenho cabe no centro
 const D6 = montarBase({ x: B.x, z: B.z, nv: 6 });
-ok(D6.pecas.some((o) => o.m === 'aurora_paco') && D6.pecas.filter((o) => o.m === 'aurora_torre').length === 3 && D6.pecas.some((o) => o.m === 'aurora_portao') && D6.lotes.length === 6, 'Nv 6: castelo, 3 torres, forja, portão e 6 lotes');
+ok(D6.pecas.some((o) => o.m === 'salao_castelo') && D6.pecas.filter((o) => o.m === 'aurora_torre').length === 3 && D6.pecas.some((o) => o.m === 'aurora_portao') && D6.lotes.length === 6, 'Nv 6: castelo, 3 torres, forja, portão e 6 lotes');
 ok(D6.pecas.every((o) => Math.abs(o.x - B.x) <= 18 && Math.abs(o.z - B.z) <= 18), 'tudo do centro cabe no quadrado de 34 m');
 
 // salvar e carregar
@@ -137,7 +137,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   const larg = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [5.6, 5.7] };
   let bate = '';
   for (let nv = 1; nv <= 6; nv++) {
-    const P = montarBase({ x: 0, z: 0, nv }).pecas.filter((o) => larg[o.m]);
+    const P = montarBase({ x: 0, z: 0, nv }).pecas.filter((o) => larg[o.m] || o.m.startsWith('salao_')); for (const o of P) if (o.w) larg[o.m] = [o.w + 0.6, o.d + 0.6];
     for (let i = 0; i < P.length; i++) for (let k = i + 1; k < P.length; k++) {
       const [a, b] = [P[i], P[k]], [wa, da] = larg[a.m], [wb, db] = larg[b.m];
       if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.z - b.z) < (da + db) / 2) bate += ` Nv${nv}:${a.m}x${b.m}`;

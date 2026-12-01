@@ -74,7 +74,7 @@ ok(s.basesCla[B.k].muro === 1, 'o muro sobrevive a salvar e carregar');
 }
 // fase 5: salão muda de lugar
 {
-  const sal = () => s.basesDesenho[Bm().k].pecas.find((q) => /pedra_6x6|sobrado_6x6|aurora_pousada|aurora_paco/.test(q.m));
+  const sal = () => s.basesDesenho[Bm().k].pecas.find((q) => /^salao_/.test(q.m));
   const x0 = sal().x, bau0 = s.basesDesenho[Bm().k].bau?.x;
   s.cla('A', { acao: 'salaomove' }); const msg = avisos();
   ok(sal().x !== x0 && /mudou de lugar/.test(msg), 'o salão mudou de lugar: ' + msg);
