@@ -1052,6 +1052,20 @@ function desenharMapa() {
       marcas.push([L.n.split(',')[0], a, b - r - 5]);
     }
   }
+  const NV = jogando && leve.f.nv; // o navio mercante (12,8 m, transporte.gd modelo_navio): casco de madeira visto de cima
+  if (NV) {
+    const no = NV[0] === 2, ry = NV[3], fx = Math.sin(ry), fz = Math.cos(ry), lm = 5.15, cx = (no ? hx : NV[1]) + fx * lm, cz = (no ? hz : NV[2]) + fz * lm;
+    const Q = (lx, lz) => P(cx + fx * lz + fz * lx, cz + fz * lz - fx * lx);
+    const casco = [[0, 6.6], [1.2, 4.6], [1.65, 1.5], [1.6, -2], [1.3, -5], [0.9, -6.3], [-0.9, -6.3], [-1.3, -5], [-1.6, -2], [-1.65, 1.5], [-1.2, 4.6]];
+    g.save(); g.beginPath(); casco.forEach(([a1, b1], i) => { const [u, w] = Q(a1, b1); if (i) g.lineTo(u, w); else g.moveTo(u, w); }); g.closePath();
+    g.fillStyle = NV[4] ? '#5a4636' : '#8a5a32'; g.fill(); g.lineWidth = Math.max(1.5, W / 300); g.strokeStyle = '#3a2414'; g.stroke();
+    g.strokeStyle = 'rgba(58,36,20,.55)'; g.lineWidth = Math.max(1, W / 600);
+    for (const t of [-0.8, 0, 0.8]) { const [u0, w0] = Q(t, -5.6), [u1, w1] = Q(t, 4.4); g.beginPath(); g.moveTo(u0, w0); g.lineTo(u1, w1); g.stroke(); } // as tábuas do convés
+    const [ma, mb] = Q(0, 0.8), rm = Math.max(2, (0.35 / span) * W); g.fillStyle = '#3a2414'; g.beginPath(); g.arc(ma, mb, rm, 0, 6.283); g.fill(); // o mastro
+    const [la2, lb2] = Q(0, -5.15); g.strokeStyle = '#d9b26a'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath(); g.arc(la2, lb2, Math.max(2.5, (0.5 / span) * W), 0, 6.283); g.stroke(); // o leme
+    g.restore();
+    if (!no && span > 60) { const [u, w] = P(NV[1], NV[2]); if (cabe('Navio', u, w - 10)) escrever('Navio', u, w - 10, '#ffe7a8'); }
+  }
   const hN = jogando && !mapaGeral && !mapaTotem ? horaLeve() : null, fN = hN == null ? 0 : fatorNoite(hN);
   if (fN > 0.01) { // a noite (dia_noite.gd): o mundo escurece azulado e a lanterna do herói clareia em volta dele
     const [la, lb] = P(hx, hz), rl = Math.abs(P(hx + 9, hz)[0] - la); // a lanterna do jogo alcança 9 m
@@ -1743,6 +1757,38 @@ function janelaJantar() {
   // quem chegou e sentou muda sozinho: enquanto aberta, pede o estado de novo a cada 3 s
   if (!J.tm) J.tm = setInterval(() => { if (!document.querySelector('.janelaLeve.jantar') || !leve.sala) { clearInterval(J.tm); J.tm = null; return; } rede('info'); }, 3000);
 }
+// a janela do navio (transporte.gd abrir_navio, 2026-12-01): o porão (toque num pack para pôr nas costas, num lugar
+// vazio para pôr o das costas; só a bordo), o casco e as ações do jogo: Pilotar, Consertar, Sair do leme, Descer e Guardar
+function janelaNavio() {
+  const fechar = () => document.querySelector('.janelaLeve.navio')?.remove();
+  const desenhar = () => {
+    const F = leve.f, N = F?.nv; fechar(); if (!N || !N[0]) return;
+    const [onde, , , , avariado, vida, n, vmax, cap] = N, leme = onde === 2, pp = F.np || [];
+    const corpo = [el('div', 'nome', `⛵ Navio mercante${leme ? ' · no leme' : ''}`)];
+    const vm = el('div', 'vm'); vm.append(barra('Porão', n, cap, '#6fb7c9'), avariado ? barra('AVARIADO', 0, vmax, '#c0392b') : barra('Casco', vida, vmax, '#5fae4a')); for (const d of vm.children) d.style.flex = '1'; corpo.push(vm);
+    const g = el('div', 'icones');
+    for (let i = 0; i < cap; i++) {
+      const o = pp[i];
+      if (o) g.append(itemLeve('pack', o[0].replace('Pack de ', ''), o[1], 1, null, false, () => { if (!leme) return aviso('Pra mexer no porão, suba no navio.'); if (leve.pk?.c) return aviso('Suas costas já estão ocupadas'); mandar('pack', { acao: 'tirar_porao', i }); }));
+      else { const v = el('button', 'vazioSlot', i === pp.length ? '+' : ''); v.onclick = () => { if (!leme) return aviso('Pra mexer no porão, suba no navio.'); if (!leve.pk?.c) return aviso('Sem pack nas costas'); mandar('pack', { acao: 'por_porao' }); }; g.append(v); }
+    }
+    corpo.push(g);
+    corpo.push(el('div', 'faz', leme ? 'Toque num pack pra pegar nas costas; num lugar vazio pra pôr o das costas.' : 'Pra mexer no porão, suba no navio (Pilotar).'));
+    const b = el('div', 'bts'); b.style.flexWrap = 'wrap';
+    if (!leme && !avariado) b.append(bt('Pilotar', () => { mandar('veiculo', { acao: 'subir', k: 'navio' }); fechar(); }));
+    if (avariado || vida < vmax) b.append(bt(`Consertar${F.nc ? ` (${F.nc})` : ''}`, () => mandar('veiculo', { acao: 'consertar_navio' })));
+    if (leme) { b.append(bt('Sair do leme', () => { mandar('veiculo', { acao: 'largar_leme' }); fechar(); }, true), bt('Descer', () => { mandar('veiculo', { acao: 'descer' }); fechar(); }, true)); }
+    else b.append(bt('Guardar', () => { mandar('veiculo', { acao: 'guardar', k: 'navio' }); fechar(); }, true));
+    b.append(bt('Fechar', fechar, true)); corpo.push(b);
+    if (leme) corpo.push(el('div', 'faz', 'No leme: o joystick vira e acelera o navio, como no jogo.'));
+    const j = janelaLeve(corpo); j.classList.add('navio'); j.onclick = (e) => { if (e.target === j) fechar(); };
+    const cx = j.querySelector('.caixa'); cx.style.maxHeight = '86vh'; cx.style.overflowY = 'auto';
+    document.body.append(j);
+  };
+  desenhar();
+  // o porão muda (pôs, tirou, consertou): enquanto aberta, refaz quando a foto muda
+  let ult = ''; const t = setInterval(() => { if (!document.querySelector('.janelaLeve.navio') || !leve.sala) return clearInterval(t); const k = JSON.stringify([leve.f?.nv, leve.f?.np, leve.f?.nc, leve.pk?.c]); if (k !== ult) { if (ult) desenhar(); ult = k; } }, 500);
+}
 // a janelinha da peça: nome, o que dá, o que você usa no mesmo lugar (para comparar) e os botões que valem
 function janelaPeca({ it, eq, nomeL }) {
   const fechar = () => { const j = document.querySelector('.janelaLeve.peca'); if (j) j.remove(); };
@@ -2402,6 +2448,8 @@ function balaoLeve(P, morto) {
     else if (F.ag) L.push(['pescar', '🎣', 'Pescar', () => mandar('levePescar')]); // na beira com a vara, como o botão do jogo (sem spot o servidor avisa)
   }
   if (F.vc === 'b' && !morto) L.unshift(['it:barquinho', '⛵', 'Descer do barquinho', () => mandar('veiculo', { acao: 'descer' })]); // no barquinho: o botão do jogo vira Descer
+  // o navio mercante (transporte.gd _estado_botao): no leme ou ao alcance do casco, o botão abre a janela do navio
+  if (F.nv && F.nv[0] && !morto && !mapaGeral) L.unshift(['it:navio', '⛵', F.vc === 'n' ? 'Navio · no leme' : 'Navio mercante', janelaNavio]);
   // até 3 balões empilhados em cima da bolinha (a forja da vila tem Tomás, bigorna e forninho juntos, como os 3 botões do
   // jogo); o "Usar barquinho" (na mochila, perto de água funda) entra no 2º lugar
   if (F.bq && !morto && !mapaGeral && !emLuta(morto)) L.splice(Math.min(1, L.length), 0, ['it:barquinho', '⛵', 'Usar barquinho', () => mandar('veiculo', { acao: 'colocar', k: 'barquinho' })]);
