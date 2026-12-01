@@ -813,7 +813,7 @@ export const Amiga = {
     if (!ia.av) { ia.av = ia.jaSaiu ? { fase: 'escolher' } : { fase: 'descansar', ate: t + ((hashNpc(this.AMIGA.id) >> 4) % 1000) / 1000 * 240 }; ia.jaSaiu = true; }
     const av = ia.av;
     if (j.trava > 0) return this.pararAmiga(j);
-    const sold = this.soldadoAmiga() || this.ordemBotAmiga(); // soldado do jogador (André 2026-11-22) e recruta de clã bot com ordem: sem horário nem limite de grind
+    const sold = this.soldadoAmiga() || this.ordemBotAmiga() || this.passeioLiderAmiga(); // soldado do jogador (André 2026-11-22) e recruta de clã bot com ordem: sem horário nem limite de grind
     const noite = !sold && !naHoraDe(R, horaDoJogo(j.prog.dia)); // fora do horário dele (cada um tem o seu)
     const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
@@ -2457,6 +2457,9 @@ export const Amiga = {
     return true;
   },
   // líder fixo de um clã bot (CLAS_NPC[].lider)
+  // líder de clã bot na hora do passeio (MORAL.passeio: os recrutas vêm protegendo ele): sai caçar mesmo fora do horário dele,
+  // senão os recrutas ficavam parados em volta dele descansando no Juncal (2026-12-01)
+  passeioLiderAmiga() { const id = this.AMIGA?.id; if (!id || this.AMIGA.recruta) return false; const C = CLAS_NPC.find((o) => o.lider === id); return !!C && !!this.passeioNpc?.(C); },
   liderClaBotAmiga() { const id = this.AMIGA?.id; return !!id && !this.AMIGA.recruta && CLAS_NPC.some((C) => C.lider === id); },
   barcoPedidoAmiga(a) {
     const P = this.AMIGA.barcoFalas || {};
@@ -2991,7 +2994,9 @@ export const Amiga = {
   grindHojeAmiga(a) { const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (a.grind?.dia !== dia) a.grind = { dia, seg: 0 }; return a.grind.seg; },
   // recruta de clã bot (André 2026-11-23): no lugar dos 30 min, CLAS_NPC_ORDENS.horasDia de caça por dia real
   // moral nova (MORAL.nova, André 2026-11-26): o recruta de clã bot não tem cota; quem freia o grind é a moral (cai e a XP cai junto)
-  grindAcabouAmiga(a) { const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
+  // líder de clã bot (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h, pra não disparar grindando 24 h; depois gastar o
+  // labor em packs e tarefas"): CLAS_NPC_ORDENS.horasDia por dia, no lugar dos 30 min dos aventureiros
+  grindAcabouAmiga(a) { const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
   // a IA decidiu que ela vai caçar sozinha (ele pediu ou ela quis): sai agora; lugar = nome do campo que ela disse, se der
   sairCacarAmiga(a, j, lugar) {
     const v = this.podeSairAmiga(a, j); if (!v.ok) return v;
