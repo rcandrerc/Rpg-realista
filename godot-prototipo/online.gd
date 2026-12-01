@@ -2031,7 +2031,7 @@ func _passo(dt: float) -> void:
 			o.esq.position.y = float(o.esq_y0) + o.sobe
 		o.uma_vez = max(0.0, o.uma_vez - dt)
 		if o.get("coleta") != null:
-			_coleta_quadro(o)
+			_coleta_quadro(o, dt)
 		if o.get("pesca") != null:
 			_pesca_quadro(o, dt)
 		var v_o: float = Vector2(o.no.position.x - antes.x, o.no.position.z - antes.z).length() / max(dt_pos, 0.001)
@@ -2259,11 +2259,22 @@ func _coleta_outro(id: String, no_id: String, dur: float, prof: String) -> void:
 			m.colisor_espada(o.esq, null)
 			m.prender(o.esq, o.espada, L.espadaCostas)
 			m.prender(o.esq, o.cajado, L.cajadoCostas)
-			m.prender(o.esq, f, L.espadaMao)
+			# duas mãos no cabo, igualzinho ao herói (André 2026-12-01: bots usavam o golpe antigo de uma mão só)
+			var dm: Dictionary = m.trabalho.montar_duas_outro(o.esq)
+			if not dm.is_empty():
+				o.no.add_child(f) # a ferramenta anda por código (trabalho.gd passo_corpo); sai junto com o corpo
+				c.duas = dm.du
+				c.dedos = dm.dedos
+				c.molas = {}
+				c.tipo = "arvore" if prof == "len" else "pedra"
+			else:
+				m.prender(o.esq, f, L.espadaMao)
 			f.visible = true
 			c.f = f
 		o.coleta = c
-		if o.anim.has_animation("descendente"):
+		if c.get("duas") != null:
+			o.anim.play(animacao("Idle"), 0.2)
+		elif o.anim.has_animation("descendente"):
 			o.anim.play("descendente", 0.12, 0.0)
 	c.t0 = m.tempo
 	c.dur = max(0.2, dur)
@@ -2271,7 +2282,7 @@ func _coleta_outro(id: String, no_id: String, dur: float, prof: String) -> void:
 	c.pos = alvo.pos if alvo != null else null
 
 # um quadro do golpe de quem está coletando (chamado em _process, depois de mexer o corpo)
-func _coleta_quadro(o: Dictionary) -> void:
+func _coleta_quadro(o: Dictionary, dt := 0.016) -> void:
 	var c: Dictionary = o.coleta
 	var t: float = m.tempo - float(c.t0)
 	if t > float(c.dur) + 2.0: # a batida seguinte não veio (saiu da visão, o aviso de fim se perdeu): para
@@ -2281,12 +2292,15 @@ func _coleta_quadro(o: Dictionary) -> void:
 		var d: Vector3 = c.pos - o.no.position
 		o.no.rotation.y = lerp_angle(o.no.rotation.y, atan2(d.x, d.z), 0.3)
 	var an: AnimationPlayer = o.anim
+	var meio: float = float(c.dur) / 2.0
+	var f: float = clamp(fmod(t, meio) / meio, 0.0, 1.0) if t < float(c.dur) else 0.0
+	if c.get("duas") != null and is_instance_valid(c.duas) and c.f != null and is_instance_valid(c.f):
+		m.trabalho.passo_corpo(str(c.tipo), f, o.no, c.f, c.duas, c.molas, c.dedos, dt)
+		return
 	if an == null or not an.has_animation("descendente"):
 		return
 	if an.current_animation != "descendente":
 		an.play("descendente", 0.12, 0.0)
-	var meio: float = float(c.dur) / 2.0
-	var f: float = clamp(fmod(t, meio) / meio, 0.0, 1.0) if t < float(c.dur) else 0.0
 	an.seek(m.trabalho._tempo_golpe(f), true)
 
 func _coleta_fim(o: Dictionary) -> void:
@@ -2294,6 +2308,12 @@ func _coleta_fim(o: Dictionary) -> void:
 	if c == null:
 		return
 	o.erase("coleta")
+	if c.get("duas") != null and is_instance_valid(c.duas):
+		c.duas.peso = 0.0
+		c.duas.queue_free()
+		for d in c.dedos:
+			if is_instance_valid(d):
+				d.queue_free()
 	if c.get("f") != null and is_instance_valid(c.f):
 		m.soltar_arma(c.f)
 		c.f.queue_free()
