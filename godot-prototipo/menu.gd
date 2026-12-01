@@ -2795,6 +2795,10 @@ func _sem_o_que_anda(d) -> Dictionary:
 # "lenta" (_chave_cla_lenta) e a aba só é refeita por isso a cada CLA_LENTO_MS. Antes, com recrutas coletando, a chave
 # mudava quase toda volta de 3 s e a aba era montada inteira (Poco 28 e 29/11: m:menu_srv:cla 79 ms, 91 vezes de manhã).
 const CLA_LENTO := ["mo", "cheia", "lv"]
+# partes do painel que andam sozinhas (itens que tenho para subir o clã, registro, despensa, guerra, outros clãs, base, jantar):
+# também só refazem a aba a cada CLA_LENTO_MS. O registro do Poco de 01/12 ainda mostrou m:menu_srv:cla de 85 a 120 ms
+# a cada 30 s (v3886 em diante): a chave rápida mudava por causa delas.
+const CLA_LENTO_TOPO := ["sobe", "rec", "log", "dsp", "gu", "clas", "base", "jantar"]
 const CLA_LENTO_MS := 30000 # 2026-11-30: com 10 s ainda dava um tranco de 75 a 124 ms a cada 10 s no Poco (m:menu_srv:cla)
 var _cla_chave_lenta := ""
 var _cla_t_build := 0
@@ -2809,6 +2813,8 @@ func _chave_cla_lenta() -> String:
 			for k in CLA_LENTO:
 				l.append(r.get(k))
 	l.append(C.get("bauCla"))
+	for k in CLA_LENTO_TOPO:
+		l.append(C.get(k))
 	return JSON.stringify(l)
 
 func _chave_cla() -> String:
@@ -2818,6 +2824,8 @@ func _chave_cla() -> String:
 	var c: Dictionary = C.duplicate()
 	c.erase("prox") # o tempo da cobrança anda: vai pelo texto (abaixo)
 	c.erase("bauCla") # lento (acima)
+	for k in CLA_LENTO_TOPO:
+		c.erase(k)
 	if c.get("eu") is Dictionary:
 		c.eu = _sem_o_que_anda(c.eu)
 	var ms := []
