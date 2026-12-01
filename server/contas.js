@@ -130,6 +130,7 @@ export class Contas {
     try { this.devolverDispensados(); } catch (e) { console.error('Devolver dispensado: falhou', e.message); }
 
     try { this.corrigirRecruta(); } catch (e) { console.error('Corrigir recruta: falhou', e.message); }
+    try { this.devolverRecrutasNpc(); } catch (e) { console.error('Devolver recrutas dos clãs bot: falhou', e.message); }
     try { this.resetarPersonagem(); } catch (e) { console.error('Reset da filha: falhou', e.message); }
   }
 
@@ -409,6 +410,38 @@ export class Contas {
     for (const b of bancos.values()) try { b.close(); } catch { /* já fechado */ }
     this.gravarMundo(CHAVE, { t: Date.now(), voltaram });
     console.log(`Devolver dispensado: ${voltaram.length ? voltaram.join(', ') : 'ninguém'}`);
+    return voltaram.length;
+  }
+  // Clãs bot (André 2026-12-01: "recupera os bots de todos os clãs que perderam... dessa semana"): os líderes zeraram o
+  // ouro e os recrutas iam embora na hora sem salário. Uma vez só, ao subir: quem estava num clã bot em alguma cópia de
+  // segurança dos últimos `dias` dias e hoje não está em clã nenhum volta para o mesmo clã (registro da cópia mais nova;
+  // nível, mochila e equipamento são o save 'npc:' + id, que fica no banco). Sem dívida. O carregarClasNpc corta o que
+  // passar das vagas do clã.
+  devolverRecrutasNpc(dias = 7, CHAVE = 'devolver_recrutas_npc_2026_12_01') {
+    if (this.lerMundo(CHAVE)) return 0;
+    const atual = this.lerMundo('clas_npc'); if (!atual || typeof atual !== 'object') { this.gravarMundo(CHAVE, { t: Date.now(), voltaram: [] }); return 0; }
+    const pasta = path.join(this.pasta, 'copias'), desde = new Date(Date.now() - dias * 86400e3).toISOString().slice(0, 10);
+    let arqs = []; try { arqs = fs.readdirSync(pasta).filter((f) => /^contas-\d{4}-\d\d-\d\d\.db$/.test(f) && f.slice(7, 17) >= desde).sort().reverse(); } catch { /* sem cópias */ }
+    const emCla = new Set();
+    for (const e of Object.values(atual)) for (const m of Array.isArray(e?.m) ? e.m : []) if (m?.id) emCla.add(String(m.id));
+    for (const c of this.q.todasContas.all()) { try { for (const m of JSON.parse(c.progresso || 'null')?.cla?.m || []) if (m?.id) emCla.add(String(m.id)); } catch { /* estragado */ } }
+    const voltaram = [];
+    for (const arq of arqs) {
+      let velho = null;
+      try { const b = new DatabaseSync(path.join(pasta, arq), { readOnly: true }); try { velho = JSON.parse(b.prepare('SELECT valor FROM mundo WHERE chave = ?').get('clas_npc')?.valor || 'null'); } finally { b.close(); } } catch { continue; }
+      for (const [id, e] of Object.entries(velho || {})) {
+        const E = atual[id]; if (!E || !Array.isArray(E.m) || !Array.isArray(e?.m)) continue;
+        for (const m of e.m) {
+          if (!m?.id || emCla.has(String(m.id))) continue;
+          const r = { ...m }; delete r.dev; delete r.pos;
+          const salvo = this.lerMundo('npc:' + r.id); if (salvo?.prog?.nivel) r.nv = salvo.prog.nivel | 0;
+          E.m.push(r); emCla.add(String(r.id)); voltaram.push(`${r.nome} (${id})`);
+        }
+      }
+    }
+    if (voltaram.length) this.gravarMundo('clas_npc', atual);
+    this.gravarMundo(CHAVE, { t: Date.now(), voltaram });
+    console.log(`Devolver recrutas dos clãs bot: ${voltaram.length ? voltaram.join(', ') : 'ninguém'}`);
     return voltaram.length;
   }
   // Recruta contratado com o candidato errado (André 2026-11-24: "minha filha chamou Flora Brasa e virou Bento Fogo"):

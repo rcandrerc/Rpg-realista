@@ -1231,6 +1231,7 @@ export const Amiga = {
     // a poupança da meta (leilão, André 2026-11-21) não vai para reforço, mas só até o preço da meta: o mesmo "presa" do
     // leilão (comprarLeilaoAmiga). Antes travava a poupança inteira, que vai crescendo até quase todo o ouro: o recruta com
     // 80 mil ficava com o equipamento +1 por falta de 30 de ouro "livre" (André 2026-12-01)
+    if (this.liderCofreBaixo?.(j)) return Infinity; // líder de clã bot com o cofre abaixo das contas + 20%: não gasta (André 2026-12-01)
     const lb = j.leilaoBot, presa = lb ? Math.min(lb.poupado | 0, lb.meta ? lb.meta.preco | 0 : lb.poupado | 0) : 0;
     return NPC_VIDA.reforco.reserva + preco * this.AMIGA.time.pocoes + presa;
   },
