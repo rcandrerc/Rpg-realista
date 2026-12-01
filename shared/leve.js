@@ -251,8 +251,9 @@ export const Leve = {
     const a = AGUA.nivel - this.terreno.altura(j.x, j.z, j.y); if (!(a > 0.2)) return;
     if (j.montado) { j.montado = null; this.evento({ t: 'aviso', para: j.id, texto: 'Você desceu do lobo na água' }); }
     const e = j.entrada; if (!e || e === j._entAgua || Math.hypot(e.mx, e.mz) < 0.15) return; // já ajustada neste passo
-    const base = e.correr ? HEROI.correr : HEROI.andar, boia = a >= AGUA.peito - 0.12;
-    const k = boia ? Math.min(1, (AGUA.nado * (j.semFolego ? ESTAMINA.nadoCansado : 1)) / base) : AGUA.raso + (AGUA.lento - AGUA.raso) * Math.min(1, Math.max(0, (a - 0.2) / 0.8));
+    // com pack nas costas o passoJogador anda na velocidade do pack; nadando, a braçada fica x PACK_REGRAS.costas.nado (André 2026-12-01)
+    const pack = !!j.prog?.pack, base = pack ? HEROI.correr * PACK_REGRAS.costas.vel : e.correr ? HEROI.correr : HEROI.andar, boia = a >= AGUA.peito - 0.12;
+    const k = boia ? Math.min(1, (AGUA.nado * (j.semFolego ? ESTAMINA.nadoCansado : 1) * (pack ? PACK_REGRAS.costas.nado : 1)) / base) : AGUA.raso + (AGUA.lento - AGUA.raso) * Math.min(1, Math.max(0, (a - 0.2) / 0.8));
     j.entrada = j._entAgua = { mx: e.mx * k, mz: e.mz * k, correr: e.correr && !boia };
   },
   passoLeve0(j, dt) {

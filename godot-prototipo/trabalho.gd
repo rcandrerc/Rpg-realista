@@ -153,6 +153,7 @@ func passo_estamina(dt: float) -> void:
 	if m.P.prog.get("pack") is Dictionary and mov.montado.is_empty():
 		var pr: Dictionary = m.P.dados.get("packRegras", {})
 		mov.vel_max = min(mov.vel_max, float(m.P.dados.heroiCorrer) * float(pr.get("costas", {}).get("vel", 0.5)))
+		mov.nado_k *= float(pr.get("costas", {}).get("nado", 0.5)) # nadando com pack: bem mais devagar (André 2026-12-01)
 		if mov.disparada:
 			mov.disparada = false
 			m.hud.aviso("Com pack nas costas não dá pra correr")
@@ -350,7 +351,7 @@ func _alcance_veio(raiz: Node3D) -> void:
 # e põe as malhas prontas. O desenho é exatamente o mesmo (mesmos números, mesmos materiais). A chave muda quando
 # muda o mundo (veios, posições), o motor ou os arquivos que desenham o veio: aí monta de novo e guarda outra vez.
 const VEIOS_PRONTOS := "user://veios_prontos.bin"
-const VEIOS_FORMATO := 1 # suba se o desenho do veio mudar por um arquivo que não entra na chave (shaders entram pelo caminho)
+const VEIOS_FORMATO := 2 # suba se o desenho do veio mudar (trabalho.gd não entra mais na chave; shaders entram pelo caminho)
 var _guardando := false # montando do zero: guarda cada veio para a próxima abertura
 var _prontos := {} # id -> [corpo, minerio, entulho, listas do bloco principal, altura da pedra] lidos do aparelho
 var _novos := {} # o mesmo, dos veios montados agora (salvo quando o último monta)
@@ -359,8 +360,12 @@ var _carga_tarefa := -1
 var _carga = null
 
 func _chave() -> String:
-	var partes := [VEIOS_FORMATO, Engine.get_version_info().string]
-	for f in ["res://trabalho.gd", "res://malhas.gd", "res://construcao.gd"]:
+	# registros do Poco 01/12: com o md5 de trabalho.gd e construcao.gd na chave, quase toda atualização (o construcao.gd
+	# muda muito) apagava os veios guardados e a primeira entrada montava todos de novo com o jogo já na tela (~50 ms por
+	# quadro durante segundos, FPS 7 a 14). Agora só entra o que desenha o veio: VEIOS_FORMATO (suba ao mudar o desenho
+	# do veio aqui), Construcao.JUNTAR_VERSAO e malhas.gd
+	var partes := [VEIOS_FORMATO, Construcao.JUNTAR_VERSAO, Engine.get_version_info().string]
+	for f in ["res://malhas.gd"]:
 		var g: String = f if FileAccess.file_exists(f) else f.replace(".gd", ".gdc") # no APK o script vai compilado
 		partes.append(FileAccess.get_md5(g) if FileAccess.file_exists(g) else "")
 	for o in veios:

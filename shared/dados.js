@@ -1213,7 +1213,7 @@ export const MAPA_CLAREIRA = {
     // Alquimista (André 2026-11-09): sintetiza catalisador da raridade de cima (CATALISADOR.sintese), na porta da casa3.
     { id: 'alquimista', nome: 'Mirela, a alquimista', x: 2.3, z: -12.4, ry: -1.7, visual: 'shibu', escala: 0.98, roupa: 'peitoral0,botas0,capa2', veste: { tunica: 0x3e2a5c, saia: 0x3e2a5c, ate: 'canela', faixa: 0xc9a23a, avental: 0x4a3626 }, tinta: { cabelo: 0x2f4a3c, roupa: 0x3e2a5c, calca: 0x2b2433 }, funcao: 'alquimia', acoes: ['alquimia'], falas: [
       'Dez selos fracos viram um forte, se o ouro ajudar. Alquimia é paciência e moeda.',
-      'Até o Lendário eu chego. O Mítico... esse nenhum caldeirão da vila aguenta.',
+      'Até o Mítico eu chego. Mas o Mítico quase sempre desanda no caldeirão.',
       'Runa com runa, selo com selo. Misturar os dois só dá fumaça.',
     ] },
   ],
@@ -1952,7 +1952,10 @@ export const CATALISADOR = {
   // fazer um catalisador da raridade r. Só até Lendário (`ate`, André: "só até lendário"); Mítico ela nunca faz.
   // Sem barrinha e sem falha. n por clique: 1 ou o máximo que dá (`lote`).
   // André 2026-11-09: 4 + 800/3000 estava fácil (no Nv 30 ele tinha uns 40 mil): "o preço e a qtd de catalizador tb".
-  sintese: { npc: 'alquimista', perto: 4.5, ate: 3, lote: 20, custo: [null, null, { n: 10, ouro: 8000 }, { n: 10, ouro: 30000 }] },
+  // André 2026-12-01: síntese pode falhar (falha[r]: Épico nunca, Lendário 35%) e agora faz Mítico (10 Lendários +
+  // 100 mil, só 8% de sucesso). Falhou: perde os catalisadores e o ouro daquela tentativa. Em lote, cada um sorteia.
+  sintese: { npc: 'alquimista', perto: 4.5, ate: 4, lote: 20, custo: [null, null, { n: 10, ouro: 8000 }, { n: 10, ouro: 30000 }, { n: 10, ouro: 100000 }],
+    falha: [null, null, 0, 0.35, 0.92] },
 };
 {
   const NOME_R = ['', 'Raro', 'Épico', 'Lendário', 'Mítico'], NOME_A = ['', 'Rara', 'Épica', 'Lendária', 'Mítica'];
@@ -2190,7 +2193,10 @@ export const PACK_REGRAS = {
   // nas costas: velocidade x0,5 da corrida (5,4 -> 2,7 m/s), sem corrida e sem montaria. André 2026-11-18: "dá uma nerfada
   // na velocidade... como se eu estivesse carregando peso mesmo... não consegue correr... só de carrinho" (era x0,68 = 3,67
   // m/s, quase o trote de 3,78, e não pesava). O servidor confere (Simulacao.posicaoCliente) e o app segue (trabalho.gd).
-  costas: { vel: 0.5 },
+  // nadando com pack (André 2026-12-01: "quando eu estiver nadando com o pack, tem que ser mais lento ainda... proporcional
+  // ao que acontece no chão... tem que ficar bem lento"): a mesma conta do chão (com pack 2,7 / correndo 5,4 = 0,5) vale no
+  // nado: 1,4 -> 0,7 m/s boiando e 1,15 -> 0,58 submerso. Jogador (trabalho.gd), modo leve (leve.js) e bots/recrutas (passoJogador)
+  costas: { vel: 0.5, nado: 0.5 },
   pegar: 2.5, // metros para pegar um pack do chão
   falar: 4, // metros do mercador para fazer ou entregar
   // Criar pack com outro nas costas (André 2026-11-30: "o carrinho tem que estar a 6, 8 metros do NPC e enquanto a barra de
