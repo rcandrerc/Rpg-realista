@@ -434,6 +434,8 @@ func abrir(qual := "", historico := false) -> void:
 		m.menu_topo.fechar()
 	if qual != "":
 		aba = qual
+	elif aba == "sistema":
+		pass # André 2026-12-01: quem deixou na aba Sistema (vendo o que cai) fica nela, não volta para a privada
 	elif int(nao_lidas.get("time", 0)) > 0 and int(nao_lidas.get(aba, 0)) == 0:
 		aba = "time" # o time falou: abre no time
 	elif _nao_lidas_pm() > 0 and int(nao_lidas.get(aba, 0)) == 0 and (geral_mudo or int(nao_lidas.get("geral", 0)) == 0):

@@ -1553,7 +1553,7 @@ func evento(ev: Dictionary) -> void:
 		"drop": # ouro e itens do monstro que eu ajudei a derrubar (já estão na mochila)
 			var x := float(ev.x)
 			var z := float(ev.z)
-			m.mostrar_drop(Vector3(x, m.chao_em(x, z), z), int(ev.get("ouro", 0)), ev.get("itens", []))
+			m.mostrar_drop(Vector3(x, m.chao_em(x, z), z), int(ev.get("ouro", 0)), ev.get("itens", []), ev.get("boss", false) == true)
 			return
 		"corrigir": # o servidor não aceitou a posição: volta para onde ele sabe
 			if ev.has("c"): # numerado: correção velha (chegou depois de uma mais nova) não puxa de novo

@@ -28,7 +28,7 @@ func _initialize() -> void:
 		{"nome": "Tomo de Meteoro VII", "r": -1, "k": "tomo", "n": 1},
 		{"nome": "Catalisador Mítico de Armadura", "r": 4, "k": "selo_mitico", "n": 1},
 	]
-	m.mostrar_drop(m.heroi.position, 1840, itens)
+	m.mostrar_drop(m.heroi.position, 1840, itens, true)
 	await esperar(40)
 	await foto("1-drops-boss-coluna")
 	print("chat: ", m.chat.todas.back() if m.chat.todas.size() > 0 else "vazio")
