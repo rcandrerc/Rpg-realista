@@ -289,7 +289,7 @@ export const Guerra = {
   // ronda.parada s em cada um. No caminho vale tudo da guerra (veem a outra raça a GUERRA.agro m e atacam). Acabou a rota
   // ou ronda.dura s, cada um volta à vida normal. Vale para qualquer bot novo com AMIGA.guerra e raça.
   passoRondas() {
-    const R = GUERRA.ronda, t = this.tempo; if (!R) return;
+    const R = GUERRA.ronda, t = this.tempo; if (!R || R.ligada === false) return; // ronda desligada (André 2026-12-01)
     const T = (this.rondaT ||= {});
     for (const raca of Object.keys(R.rotas)) {
       if (T[raca] == null) { T[raca] = t + R.entre[0] * 0.25 + Math.random() * (R.entre[1] - R.entre[0]) * 0.5; continue; } // a primeira sai mais cedo
@@ -334,6 +334,7 @@ export const Guerra = {
   // cada emboscada.entre s por jogador (vale a conta, para sair e entrar não zerar).
   passoEmboscadas() {
     const E = GUERRA.emboscada, t = this.tempo, agora = Date.now(), ultima = (this.emboscadaT ||= new Map());
+    if (E.ligada === false) return; // emboscada desligada (André 2026-12-01): o roubo é só por encontro de verdade
     for (const j of this.jogadores.values()) {
       if (j.bot || j.robo || j.criando || j.morto) continue;
       const carga = this.cargaGuerra(j);
