@@ -68,7 +68,6 @@ export const Plantio = {
   // o quadrado mais perto de (x, z) onde dá para plantar ({ i, k, lote? }), ou null (já avisou o motivo)
   quadradoParaPlantar(j, x, z, T, aviso, exato = false) {
     const grande = !!T.grande, L = this.loteDe ? this.loteDe(j) : null;
-    const minhasMudas = () => { let n = 0; const agora = this.agoraMs(); for (const P of this.plantadas.values()) if (P.dono === (j.conta || j.id) && !P.lote && agora < this.adultaEm(P)) n++; return n; };
     const ci = Math.floor(x / Q) - (grande ? 1 : 0), ck = Math.floor(z / Q) - (grande ? 1 : 0), cand = [];
     for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
       const i = ci + di, k = ck + dk, l = lugarNoQuadrado(i, k, grande);
@@ -100,7 +99,8 @@ export const Plantio = {
     if (ok.lote && this.loteTravado(this.lotes.get(ok.lote), aviso)) return null;
     // limite do mundo (André 2026-11-17: no máximo 8-9 mil árvores no total): cheio, só planta quando alguém cortar uma
     if (!ok.lote && this.plantadasNasAreas() >= PLANTIO.maxMundo) { aviso('As áreas de plantio estão cheias. Corte uma árvore adulta para abrir espaço'); return null; }
-    if (!ok.lote && minhasMudas() >= PLANTIO.mudasMax) { aviso(`Você já tem ${PLANTIO.mudasMax} mudas crescendo nas áreas de plantio`); return null; }
+    // sem limite de mudas crescendo (André 2026-12-01: "não existe mais limite. Se eu quiser plantar 100 árvores num dia, eu
+    // posso"); antes parava em PLANTIO.mudasMax. Remoção aprovada por ele.
     return ok;
   },
   // árvores plantadas fora dos terrenos (as que contam no PLANTIO.maxMundo)
