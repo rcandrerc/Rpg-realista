@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Push novo no mesmo PR cancela a verificação velha; na main nunca cancela.
+concurrency:
+  group: idioma-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   idioma:
     # Repositório PRIVADO: roda na Oracle (vaga de testes; sem ela, no runner dos builds), sem gastar a cota do GitHub.
