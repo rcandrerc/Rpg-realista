@@ -2202,9 +2202,10 @@ export const Amiga = {
     let de = null, para = null;
     for (const t of vistos) if (terraId(t.x, t.z) === tj && (!de || dd(t, j) < dd(de, j))) de = t;
     if (!de) return null;
-    // nunca vai de totem para a vila-base da outra raça (2026-12-01: o Gael e o Kael iam juncos -> clareira e caíam no meio
-    // da Chama; renascer lá continua valendo, é regra do André). BOT_MORTES.base: a vila de cada raça
-    const rc = this.racaDe?.(j) || 'chama', proibido = Object.entries(BOT_MORTES.base).find(([r]) => r !== rc)?.[1];
+    // a Geada nunca vai de totem para a Clareira, a vila dos novatos e base da Chama (2026-12-01: o Gael e o Kael iam juncos ->
+    // clareira e caíam no meio da Chama; renascer lá continua valendo, é regra do André). A Chama segue usando o do Juncal
+    // (vila Nv 42-48, bot-totem.mjs)
+    const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
       if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
       if (!para || dd(t, dono) < dd(para, dono)) para = t;

@@ -4,7 +4,7 @@
 // 2) ordem de grind sem poção e sem ouro: "Tô sem poção e sem ouro" o dia todo. Ordem do líder bot vale sem poção.
 // 3) ordem "Fragmento de Alma" sem a outra raça perto: andava a rota da ronda da Chama até a Clareira (morre/mata em
 //    loop). Agora caça no campo do nível dele.
-// 4) totem: bot nunca viaja para o totem da vila-base da outra raça (renascer lá continua valendo).
+// 4) totem: a Geada nunca viaja para o totem da Clareira (renascer lá continua valendo).
 // Uso: node ferramentas/testes/cla-bot-produtivo.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, TOTENS, BOT_MORTES, LOJA } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
