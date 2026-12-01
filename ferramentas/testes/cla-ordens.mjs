@@ -22,10 +22,17 @@ const xs = ctxs(); ok(xs.length === 3, 'três recrutas no clã bot');
 xs.forEach((x) => { x.amiga.prog.nivel = 10; x.amiga.prog.xp = 0; });
 const meio = () => 0.5; // sem sorte: só necessidade e personalidade
 
-// 1) recruta fraco, clã no nível máximo (nada falta): grind
+// 1) recruta fraco, clã no nível máximo (nada falta), vigor já nos 20% (CARAVANA.vigorPiso): grind
 E.nv = CLA.niveis.length - 1;
+const vigor20 = () => xs.forEach((x) => { x.amiga.prog.vigor = { v: 20, m: 100, t: Date.now() }; });
+vigor20();
 s.ordensLiderNpc(C, E, L, xs, false, meio);
 ok(E.m.every((m) => m.fn.k === 'grind'), `fracos com caça sobrando: grind (${E.m.map((m) => m.fn.k)})`);
+// 1b) André 2026-12-01: "não pode deixar recruta com vigor sobrando": com vigor acima dos 20%, farmam (ou plantam) primeiro
+xs.forEach((x) => { x.amiga.prog.vigor = { v: 100, m: 100, t: Date.now() }; });
+s.ordensLiderNpc(C, E, L, xs, false, meio);
+ok(E.m.every((m) => ['recurso', 'arvores', 'fazenda'].includes(m.fn.k)) && E.m.some((m) => m.fn.k === 'recurso'), `vigor sobrando: farmam primeiro (${E.m.map((m) => m.fn.k + ':' + (m.fn.r || m.fn.s || ''))})`);
+vigor20();
 
 // 2) caça do dia acabou: o líder manda outra coisa (proteger sem nada faltando)
 for (const x of xs) { x.grindHojeAmiga(x.amiga); x.amiga.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600; }

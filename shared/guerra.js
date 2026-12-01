@@ -266,7 +266,7 @@ export const Guerra = {
       }
     }
     const alvo = g.alvo && this.jogadores.get(g.alvo);
-    if (!alvo) return this.passoRondaAmiga(j, dt); // sem briga: a ronda da raça (se ele foi chamado)
+    if (!alvo) return this.rouboAmiga?.(j, dt) || this.passoRondaAmiga(j, dt); // sem briga: pack ou carrinho da outra raça por perto (shared/caravana.js); senão a ronda (desligada)
     if (this.fogeOuTerminaAmiga(j, alvo)) { g.alvo = null; g.foge = t + W.foge; this.falaGuerra('foge', alvo); this.pararColetaGuerra(j); return true; }
     this.pararColetaGuerra(j);
     j.montado = null;

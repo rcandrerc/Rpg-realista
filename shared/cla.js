@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla } from './dados.js';
+import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -1927,7 +1927,8 @@ export const Cla = {
       const fixos = fixosNpc(C, { fora }).length, nvC = Math.max(1, Math.min(CLA.max, (e?.nv | 0) || fixos + (v?.m.length || 0)));
       this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, vagasClaNpc(C, nvC, { fora })) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
-        ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}) }; // moral (MORAL)
+        ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}),
+        ...(e?.rotas && typeof e.rotas === 'object' ? { rotas: Object.fromEntries(Object.entries(e.rotas).slice(0, 200).filter(([k, R]) => /^[a-z0-9_]{1,24}>[a-z0-9_]{1,24}$/.test(k) && Array.isArray(R?.r)).map(([k, R]) => [k, { r: R.r.slice(-10).map((v) => (v ? 1 : 0)), ...(Number.isFinite(+R.quente) ? { quente: +R.quente } : {}) }])) } : {}) }; // memória das rotas da caravana (shared/caravana.js) // moral (MORAL)
     }
     // clã que nasce pronto (CLAS_NPC inicio, André 2026-11-30): sem save nenhum, já entra no Nv dele com os recrutas
     for (const C of CLAS_NPC) if (C.inicio && !est?.[C.id]) this.iniciarClaNpc(C, this.clasNpc[C.id]);
@@ -1945,6 +1946,25 @@ export const Cla = {
       E.m.push(m);
     }
     this.salvarClasNpc();
+  },
+  // retrato dos clãs bot (diagnóstico, só leitura; /npcs.json com crachá, André 2026-12-01: "mapeie os geadas, o que eles
+  // estão fazendo"): por clã, o líder e cada membro com lugar, ordem, o que a cabeça está fazendo e o recado do status
+  retratoClasNpc() {
+    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v);
+    const um = (x, m) => {
+      const a = x.amiga; if (!a) return { id: x.AMIGA.id, noMundo: false };
+      const ia = a.ia || {}, av = ia.av, vg = a.prog?.vigor;
+      return { id: x.AMIGA.id, nome: x.AMIGA.nome, nv: a.prog?.nivel | 0, fn: m?.fn || null, x: r(a.x), z: r(a.z), dClareira: r(Math.hypot(a.x - CLR.x, a.z - CLR.z)),
+        morto: !!a.morto, fase: ia.fase || null, av: av ? { fase: av.fase || null, campo: av.c?.id || null, nvCampo: av.c?.nivel || null, k: av.k || null } : null,
+        status: ia.funcaoSt?.txt || null, levar: ia.levar?.r || null, coleta: a.coleta ? (a.coleta.no || a.coleta.k || 1) : null, veiculo: a.veiculo || null,
+        vigor: vg ? r(vigorDe(vg)) : null, ouro: a.prog?.ouro | 0, briga: ia.guerra?.alvo || null, mortesSeg: a.mortesSeg?.n | 0, voltaBase: !!ia.voltaBase,
+        caravana: ia.caravana ? (ia.caravana.lider ? 'lider' : 'recruta') : null, time: a.time || null, grindMin: r((a.grind?.seg || 0) / 60) };
+    };
+    return CLAS_NPC.map((C) => {
+      const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
+      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+        membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
+    });
   },
   salvarClasNpc() { if (this.aoClasNpc) this.aoClasNpc(this.clasNpc); },
   criarRecrutaNpc(C, m, entrar) {
@@ -2039,6 +2059,8 @@ export const Cla = {
         else if (agora - m.dev >= CLA.calote) { E.m.splice(E.m.indexOf(m), 1); this.tirarRecruta(m.id, null); mudou = true; }
       }
       if (this.encherCofreNpc(C, E, L)) mudou = true;
+      if (this.caravanaClaNpc?.(C, E, L, ctxs)) mudou = true; // caravana de pack do líder (shared/caravana.js)
+      if (!this.cofreBaixoNpc(C, E) && this.melhorarCarrinhoNpc?.(E, L, R.reserva)) mudou = true; // o carrinho do líder melhora como o do jogador
       const baixo = this.cofreBaixoNpc(C, E); // abaixo das contas + 20%: não gasta nada até repor
       // Despensa e lenha (DESPENSA, André 2026-11-24: "eles têm que botar"): o clã bot come e queima lenha como o do jogador
       if (DESPENSA.ligado) {
@@ -2128,6 +2150,7 @@ export const Cla = {
     const fica = { [alma]: Infinity }, nv = E.nv || 1, max = (k, q) => { fica[k] = Math.max(fica[k] || 0, q); };
     if (DESPENSA.ligado) { for (const k of Object.keys(DESPENSA.racao)) fica[k] = Infinity; const Bb = this.baseDoClaNpc?.(C); if (Bb) max('lenha', lenhaSemana(Bb.nv) * 2 + (E.dsp?.lf | 0)); } // comida nunca vende; lenha de 2 semanas da base
     max('carvao', 30); // combustível e 2º material da fornalha do líder (fundirBauNpc): nunca vende o carvão
+    for (const [k, q] of Object.entries(this.guardaPackNpc?.(C, E, L) || {})) max(k, q); // material dos packs do líder (shared/caravana.js): o resto vende
     for (let n = nv + 1; n <= nv + X.niveis; n++) {
       const N = CLA.niveis[n]; if (!N) break;
       for (const [k, q] of Object.entries(N.mat || {})) {
@@ -2219,6 +2242,7 @@ export const Cla = {
     const falta = this.faltaClaNpc(C, E, L), ameaca = this.ameacaClaNpc(C, L), nvL = L.prog.nivel | 0, mudou = [];
     const sorte = () => 1 + (rnd() * 2 - 1) * O.sorte;
     for (const [r, fr] of Object.entries(this.faltaDespensaNpc(C, E, rnd))) falta[r] = Math.max(falta[r] || 0, fr); // comida e lenha (DESPENSA)
+    const packFalta = this.faltaPackNpc?.(C, E, L) || {}, baixoPack = this.cofreBaixoNpc(C, E); // material de pack (shared/caravana.js)
     let fazenda = false, arvores = false, protege = 0;
     const passeio = this.passeioNpc(C);
     let escolta = L.time ? TIME.max - 1 : 0; // no time de outro líder (André 2026-11-27): até TIME.max - 1 recrutas vêm junto protegendo
@@ -2227,7 +2251,26 @@ export const Cla = {
       if (this.descansoNpc(E, m, rnd)) { if (m.fn?.k !== 'livre') { m.fn = { k: 'livre' }; mudou.push(m.id); } continue; } // moral (MORAL.bots)
       // moral nova (MORAL.passeio): na hora do passeio, todo mundo sai junto com o líder (perto dele a moral sobe)
       if (passeio || (escolta > 0 && E.m.includes(m) && escolta--)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
-      const cota = this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) >= 1;
+      if (a.ia?.caravana) continue; // na caravana de pack do líder (shared/caravana.js): carrega, escolta e entrega
+      const cota = this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) > CARAVANA.vigorPiso * (a.prog.vigor?.m || VIGOR.max) + 1;
+      // André 2026-12-01 ("não pode deixar recruta com vigor sobrando... até 80% do vigor quem manda é o líder"): com vigor acima
+      // dos 20%, o líder manda farmar, nesta ordem: cofre abaixo das contas + 20% = material de pack (o pack é o que mais dá
+      // ouro); depois o que o clã pede para subir (e a despensa); depois mais material de pack; senão, o que vender (a sobra o
+      // líder vende: exigirRecursosNpc)
+      // inimigo perto da base: proteger vem antes (cai na escolha de sempre). Plantar também gasta vigor: com 3 ou mais
+      // recrutas, um fica na fazenda (lote) e um nas árvores, os outros no material
+      if (vigor && CARAVANA.ligado && !ameaca) {
+        const planta = E.m.length >= 3 && (temLote && !fazenda ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
+          : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
+        if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
+        const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta);
+        const mais = (o) => Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)).sort((p, q) => q[1] - p[1])[0]?.[0];
+        const r = (baixoPack && mais(packFalta)) || mais(falta) || mais(packFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
+        const best = { k: 'recurso', r };
+        if (falta[r]) falta[r] *= 0.5; if (packFalta[r]) packFalta[r] *= 0.5; // o próximo vê que esse já tem gente
+        if (JSON.stringify(best) !== JSON.stringify(m.fn || null)) { m.fn = best; mudou.push(m.id); }
+        continue;
+      }
       const op = [];
       if (cota) op.push([{ k: 'grind' }, (fraco ? 1 : 0.35) * P.grind]);
       for (const [r, fr] of Object.entries(falta)) {
