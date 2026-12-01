@@ -40,6 +40,7 @@ const m1 = contas.entrarRobo(ROBO_MAGO), m2 = contas.entrarRobo(ROBO_MAGO);
 ok(m1.conta.robo && m1.conta.combateTeste && m1.conta.id !== r1.conta.id && m2.conta.id === m1.conta.id, 'mago: conta de robô própria, no combate de teste, sempre a mesma');
 ok(!!contas.porSessao(r1.sessao)?.combateTeste && !!contas.porSessao(m2.sessao)?.combateTeste, 'mago e robô 1 jogam juntos, os dois no combate de teste');
 ok(!c1.conta.combateTeste && !p.conta.combateTeste, 'celular e gente não entram no combate de teste');
+ok(r1.conta.combateTeste === 'guerreiro' && m1.conta.combateTeste === 'mago', 'o servidor diz qual dos dois robôs é (upgrade de um só, André 2026-12-01)');
 fs.rmSync(pasta, { recursive: true, force: true });
 if (falhas) { console.error(`${falhas} falha(s)`); process.exit(1); }
 console.log('robô: tudo certo');
