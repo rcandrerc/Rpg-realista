@@ -120,6 +120,63 @@ ok(D?.['Mestre Ivo · Resetar build']?.startsWith('Master Ivo'), 'nome próprio 
   ok(/static func _refazer\(/.test(gd('idioma.gd')) && /_refazer\(\(arvore as SceneTree\)\.root\)/.test(gd('idioma.gd')), 'trocar o idioma no meio do jogo refaz os textos que já estão na tela');
 }
 
+// ---------- trava 2 (André 2026-12-01, jogando em English: o menu do Clã inteiro em português, "Agora: Parado", "Livre",
+// "Me seguir", "Dar ordem", "Minério De Ferro"). A trava 1 só pegava frase com cara de português (acento, "de", "para");
+// "Livre", "Dispensar", "Ver" e "Me seguir" passavam. Aqui o contrário: palavra que não aparece em nenhum inglês do
+// dicionário é português. Vale para (a) texto direto de botão/rótulo/aviso no jogo, (b) status e falas que o servidor
+// manda (o "Agora:" e o chat dos recrutas) e (c) nomes que o menu do Clã recebe prontos do servidor.
+{
+  const EN = new Set();
+  for (const v of Object.values(D || {})) for (const w of String(v).toLowerCase().match(/[a-zà-ú']+/g) || []) EN.add(w);
+  const numerar = (t) => { let n = 0; return t.replaceAll('%%', '%').replace(/%[-+0-9.]*[sdf]/g, () => '{' + ++n + '}'); };
+  const pedacos = (t) => t.split(/\n|; |\. |: |, | · /);
+  const DN = new Set(Object.keys(D || {}).map(numerar)); // "Fazendo %s" no dicionário vale para "Fazendo {1}" do servidor
+  const tem = (t) => t in D || DN.has(numerar(t)) || (t[0].toUpperCase() + t.slice(1)) in D
+    || pedacos(t).every((p) => !/[a-zà-ú]{3}/i.test(p) || p in D || DN.has(numerar(p)) || p + '.' in D || /^\s*\{\d+\}\s*$/.test(p));
+  const pt = (t) => (t.replace(/%[-+0-9.]*[sdf]|\{\d+\}|\[[^\]]*\]/g, ' ').toLowerCase().match(/[a-zà-ú]+/g) || []).filter((w) => w.length > 1 && !EN.has(w));
+  const PULAR_ARQ2 = new Set(['inicio.gd', 'voz.gd', 'aquecer.gd', 'idioma.gd', 'lentidao.gd', 'robo_celular.gd']);
+  const PULAR2 = new Set(['{1} cheio ({2}/{3})' /* Carrinho/Porão cheio têm chave */, 'hab%d', 'afundar', 'subir', 'evoluir', 'quanto', 'Idioma / Language', 'English']); // chave de ação/meta, não texto
+  const UI = /(?:\b(?:botao|botao_acao|rotulo|titulo|Idioma\.frase|Idioma\.t|tr|confirmar|aviso|_avisar_motivo|avisar|dica)\(\s*|\.(?:text|tooltip_text|placeholder_text|dialog_text|title)\s*=\s*)"((?:[^"\\\n]|\\.)*)"/g;
+  const semGd = [];
+  for (const f of readdirSync(raiz + 'godot-prototipo').filter((x) => x.endsWith('.gd') && !PULAR_ARQ2.has(x))) {
+    gd(f).split('\n').forEach((l, i) => {
+      if (/^\s*#/.test(l)) return;
+      for (const r of l.matchAll(UI)) {
+        const t = r[1].replaceAll('\\n', '\n').replaceAll('\\"', '"');
+        if (!/[a-zà-ú]{2}/i.test(t) || PULAR2.has(t) || /^[\s,.;:·(]|[\s(]$/.test(t) || tem(t) || !pt(t).length) continue;
+        semGd.push(`${f}:${i + 1} ${JSON.stringify(t).slice(0, 70)}`);
+      }
+    });
+  }
+  ok(semGd.length === 0, `botão/rótulo/aviso do jogo com inglês (${semGd.length} sem) ${(process.env.TODOS ? semGd : semGd.slice(0, 4)).join(' | ')}`);
+  // (b) o que o recruta está fazendo e o que ele fala (shared/): status "Agora:", ordem de pack, plantio, fazenda...
+  const semSt = new Set();
+  const modelo = (x) => { let n = 0; return x.replace(/\$\{(?:[^{}]|\{[^}]*\})*\}/g, () => '{' + ++n + '}'); };
+  const olhar = (f, s, rx, maiuscula, base = 0) => {
+    for (const r of s.matchAll(rx)) {
+      const t = modelo(r[2]);
+      if (!/[a-zà-ú]{3}/i.test(t) || PULAR2.has(t) || (maiuscula && !/^[A-ZÀ-Ú]/.test(t)) || /\$\{|^\{\d+\}$/.test(t) || tem(t) || !pt(t).length) continue;
+      semSt.add(`${f}:${base + s.slice(0, r.index).split('\n').length} ${t.slice(0, 60)}`);
+    }
+  };
+  const corpo = (s, nome) => { const i = s.indexOf('\n  ' + nome + '('); if (i < 0) return ['', 0]; let k = s.indexOf('{', s.indexOf(')', i)), n = 0, j = k; for (; j < s.length; j++) { if (s[j] === '{') n++; else if (s[j] === '}' && --n === 0) break; } return [s.slice(k, j), s.slice(0, k).split('\n').length - 1]; };
+  for (const f of ['cla.js', 'amiga.js', 'jantar.js']) {
+    const s = readFileSync(raiz + 'shared/' + f, 'utf8');
+    olhar(f, s, /(?:\btxt:\s*|\b(?:avisa|st|fim|livre)\(\s*)(['`])((?:\\.|(?!\1)[^\\])*)\1/g, false);
+    olhar(f, s, /\bavisarLiderRecruta\((?:[^'`()]|'[^']*'|\([^()]*\))*?,\s*(['`])((?:\\.|(?!\1)[^\\])*)\1\s*\)/g, false);
+    for (const fn of ['fazendoRecruta', 'fazendoBotPainel']) { const [c, b] = corpo(s, fn); olhar(f, c, /(['`])((?:\\.|(?!\1)[^\\])*)\1/g, true, b); }
+  }
+  ok(semSt.size === 0, `status e falas dos recrutas com inglês (${semSt.size} sem) ${[...semSt].slice(0, process.env.TODOS ? 999 : 4).join(' | ')}`);
+  // (c) nomes que o menu do Clã mostra como vêm do servidor
+  const { CLA, PLANTIO } = await import('../../shared/dados.js');
+  const { RECURSOS_CLA } = await import('../../shared/cla.js');
+  const nomes = [...CLA.funcoes.map((F) => F.nome), ...Object.values(RECURSOS_CLA).map((R) => R.nome[0].toUpperCase() + R.nome.slice(1))];
+  const semNome = nomes.filter((t) => !(t in D) && pt(t).length);
+  ok(semNome.length === 0, `menu do Clã: funções e recursos com inglês ${semNome.join(' | ')}`);
+  ok(!/str\(R\.nome\)\.capitalize\(\)/.test(gd('menu.gd')), 'menu do Clã: nome do recurso não vira "Minério De Ferro" (capitalize quebra a chave)');
+  ok(!/Idioma\.frase\("Agora: %s" %/.test(gd('menu.gd')), 'menu do Clã: "Agora: %s" traduz o modelo, não a frase já montada');
+}
+
 // ---------- Configurações > Idioma / Language ----------
 const topo = gd('menu_topo.gd'), id = gd('idioma.gd');
 ok(/func montar_config\(\)[\s\S]*?_idioma\(\)[\s\S]*?_qualidade_grafica\(\)/.test(topo), 'Configurações: linha Idioma / Language');

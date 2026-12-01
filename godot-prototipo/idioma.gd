@@ -149,6 +149,12 @@ static func _frase(texto: String, fundo: int) -> String:
 	var direto := TranslationServer.translate(texto)
 	if direto != texto or fundo > 6 or texto.is_valid_float():
 		return direto
+	# nome que o servidor manda em minúscula ("Coletando minério de ferro"): tenta com a primeira letra maiúscula
+	var c0 := texto.left(1)
+	if c0 != c0.to_upper() and texto.length() < 40:
+		var cap := TranslationServer.translate(c0.to_upper() + texto.substr(1))
+		if cap != c0.to_upper() + texto.substr(1):
+			return cap
 	var varias := texto.contains("\n")
 	var r := _por_modelo(texto, fundo, true) if varias else _por_modelo(texto, fundo, false)
 	if r != "":
