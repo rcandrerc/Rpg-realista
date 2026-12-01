@@ -700,7 +700,7 @@ func _desenhar() -> void:
 	_selo_nivel(p0 + Vector2(68, 70))
 	if _combate_a > 0.0:
 		_selo_combate(p0 + Vector2(24, 70), _combate_a) # 4 px dentro da borda do painel, com o halo
-	_tela.draw_string(f, p0 + Vector2(92, 24), nome.to_upper() + "   " + Idioma.frase("ESPADA MÁGICA" if modo == "Espada" else "MODO MAGIA"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.75, 0.4))
+	_tela.draw_string(f, p0 + Vector2(92, 24), nome.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.75, 0.4))
 	_barra(p0 + Vector2(92, 31), Vector2(225, 17), vida, Color(0.8, 0.22, 0.2), texto_vida)
 	if escudo: # Escudo Arcano ligado: moldura dourada na vida
 		_tela.draw_rect(Rect2(p0 + Vector2(90, 29), Vector2(229, 21)), Color(1, 0.8, 0.35, 0.9), false, 2.0)

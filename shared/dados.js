@@ -1673,7 +1673,8 @@ Object.assign(TIME, { clas: 5, bonusMax: 4, liderBot: true }); // André 2026-11
 // me esperando"): quem cai, desloga ou fica de fora num reinício do servidor guarda a vaga no time por `ausencia` s. Os
 // recrutas e os bots do time dele esperam parados onde estavam (lutam só com o que chegar perto). Voltou a tempo: o time
 // está montado. Passou: ele sai do time e cada recruta volta para a última ordem dada (sem ordem: Livre).
-Object.assign(TIME, { ausencia: 300 });
+// André 2026-12-01: "aumente para 10 minutos... até 10 minutos eles me esperam ali" (300 -> 600)
+Object.assign(TIME, { ausencia: 600 });
 // André 2026-11-11 ("ninguém ficar protegendo, puxando ninguém"): no time, quem está muito ABAIXO do mais alto que ganhou
 // o mesmo monstro ganha menos XP (jogador ou NPC). Até nerfLivre níveis de diferença: normal; depois -nerfPorNivel por nível
 // (com 5 de folga e 0,1 por nível: 10 níveis abaixo = metade, 15 ou mais = nada). Ninguém muda de nível, só o XP.
@@ -3806,7 +3807,8 @@ export const CLA = {
   // queda de conexão ou servidor reiniciando no meio do caminho (André 2026-11-23: "no mar eles saem do meu time e somem do
   // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele.
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
-  voltaTime: 300,
+  // André 2026-12-01: 10 minutos (300 -> 600), igual ao TIME.ausencia
+  voltaTime: 600,
   max: 5, // recrutas no clã e nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
