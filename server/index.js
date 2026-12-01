@@ -45,7 +45,7 @@ const heroiDe = (contaId) => { for (const s of salas) for (const j of s.sim.joga
 // painel do clã (página leve, André 2026-11-24): ver no máximo a cada 2 s e ordem no máximo a cada 0,5 s por página
 const PAINEL = { verMs: 2000, ordemMs: 500, volta: 20 };
 // modo leve: os avisos do herói que a página usa (o resto do jogo, como o 'prog' inteiro, não vai: pesa no celular fraco)
-const LEVE_EVENTOS = new Set(['aviso', 'leilao', 'bau', 'compra', 'leveRota', 'chat', 'chatHist', 'fabricando', 'pack', 'veiculo', 'vila', 'coleta', 'coletou', 'fala', 'diaria_ir', 'time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo', 'pesca', 'colheu', 'dormiu', 'regador', 'forno', 'jantarInfo', 'jantarSentar']); // pesca..regador: etapa 6 (pescar, fazenda, cama) // time..amigo: aba Gente e PvP (etapa 5) // fala e diaria_ir: aba Missões do jogo leve (2026-11-26)
+const LEVE_EVENTOS = new Set(['aviso', 'leilao', 'bau', 'compra', 'leveRota', 'chat', 'chatHist', 'fabricando', 'pack', 'veiculo', 'vila', 'coleta', 'coletou', 'fala', 'diaria_ir', 'time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo', 'pesca', 'colheu', 'dormiu', 'regador', 'forno', 'jantarInfo', 'jantarSentar', 'balao', 'drop', 'nivel']); // drop/nivel: o que caiu do monstro e subir de nível, como no jogo (online.gd; 2026-12-01) // balao: a fala do chat Local em cima de quem falou (baloes.gd, 2026-12-01) // pesca..regador: etapa 6 (pescar, fazenda, cama) // time..amigo: aba Gente e PvP (etapa 5) // fala e diaria_ir: aba Missões do jogo leve (2026-11-26)
 // '__proto__', 'constructor' e 'prototype' como texto ou chave numa mensagem do cliente: nunca é dado de jogo e serve para
 // mexer no Object.prototype (auditoria 2026-11-13). A mensagem inteira é descartada.
 const PROIBIDO = new Set(['__proto__', 'constructor', 'prototype']);
@@ -641,7 +641,7 @@ class SalaClareira extends Room {
   enviarLeve(c, eventos) {
     const u = c.userData, j = this.sim.jogadores.get(c.sessionId); if (!j) return;
     const ev = (u.leveEv ||= []);
-    for (const e of eventos) if ((e.para === c.sessionId || ((e.t === 'vila' || e.t === 'coleta') && e.id === c.sessionId)) && LEVE_EVENTOS.has(e.t)) ev.push(this.sim.leveEvento(e));
+    for (const e of eventos) if ((e.para === c.sessionId || ((e.t === 'vila' || e.t === 'coleta' || e.t === 'nivel') && e.id === c.sessionId)) && LEVE_EVENTOS.has(e.t)) ev.push(this.sim.leveEvento(e));
     if (ev.length > 30) ev.splice(0, ev.length - 30);
     const fx = (u.leveFx ||= []); for (const e of eventos) { const f = this.sim.fxLeve(j, e); if (f) fx.push(f); } if (fx.length > 40) fx.splice(0, fx.length - 40); // efeitos da luta perto (fxLeve)
     u.leveT = (u.leveT || 0) + TICK; if (u.leveT < (j.leveJoy ? LEVE.envioJoy : LEVE.envio) && !ev.some((e) => e.t !== 'aviso')) return;

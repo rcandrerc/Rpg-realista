@@ -13,6 +13,9 @@ const d = s.adicionarJogador('andre', 'André', 'ruiva', {});
 const dario = s.amigoIaDe(DARIO.id);
 for (const x of s.amigosIa) x.amigaEntrar('andre');
 const b = dario.amiga;
+// o Dário é líder de clã e o clã manda o barquinho pronto (André 2026-12-01, time-barco-mar.mjs); aqui confere o jeito
+// de quem não é líder: faz com o material da mochila
+dario.liderClaBotAmiga = () => false;
 
 // 1) o assunto "barco" vem antes do "vamos" (time)
 ok(dario.assuntoAmiga('faz o barquinho pra mim') === 'barco' && dario.assuntoAmiga('vamos fazer um barco?') === 'barco' && dario.assuntoAmiga('tá de barco?') === 'barco', 'pedido do barquinho é o assunto "barco"');

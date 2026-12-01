@@ -279,6 +279,15 @@ body.mapaGeral .habLeve.arco,body.mapaGeral .balaoLeve,body.mapaGeral .joyLeve,b
 body.leveTela.mapaGeral #jogarAba.tela .folha{max-height:50%}
 .miniJogo{position:absolute;right:8px;top:50px;width:92px;height:92px;border-radius:50%;border:2px solid #b8915a;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.6);cursor:pointer;background:#1a3e66}
 body.mapaGeral .miniJogo{display:none}
+.relogioMini{position:absolute;right:20px;top:138px;width:68px;z-index:6;text-align:center;font:700 .66rem system-ui;color:#fff3d0;background:rgba(22,18,14,.9);border:1px solid #b8915a;border-radius:8px;padding:1px 0;pointer-events:none}
+.relogioMini:empty{display:none}.relogioMini.noite{color:#cfe0ff}
+body.mapaGeral .relogioMini{display:none}
+.vinhetaLeve{position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 calc(50px + 70px * var(--vk,0)) calc(6px + 14px * var(--vk,0)) rgba(200,12,12,calc(.4 + .5 * var(--vk,0)));opacity:0;transition:opacity .4s}
+.vinhetaLeve.pulsa,body.leveCaido .vinhetaLeve{opacity:1}
+.vinhetaLeve.pulsa{animation:pulsoVida calc(1.1s - .5s * var(--vk,0)) ease-in-out infinite}
+@keyframes pulsoVida{50%{opacity:.45}}
+body.leveCaido #mapa{filter:grayscale(1) brightness(.55);transition:filter 1.5s}
+#mapa{transition:filter .8s}
 body.leveTela.mapaGeral #jogarAba.tela .hud,body.leveTela.mapaGeral #jogarCartao{display:none}
 body.leveTela.mapaGeral #jogarAba.tela .folha.listaMapaF{left:auto;right:6px;top:98px;bottom:6px;width:min(58%,330px);max-height:none;background:rgba(18,14,9,.92);border:1px solid rgba(201,163,90,.7);border-radius:14px;align-content:start}
 .listaMapa{display:grid;gap:4px}
@@ -296,12 +305,12 @@ body.leveTela.mapaGeral #jogarAba.tela .folha.listaMapaF{left:auto;right:6px;top
 .totemTopo{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:13;display:grid;gap:2px;text-align:center;padding:7px 16px;border-radius:16px;background:rgba(20,15,10,.92);border:2px solid #c9a35a;max-width:86%}.totemTopo b{color:#ffd36b;font:800 .95rem system-ui}.totemTopo small{color:#fff3dc;font-size:.72rem}
 .fechaMapa{right:8px;top:50px;width:40px;height:40px;border-radius:50%;border:1.5px solid #b8915a;background:rgba(26,22,18,.94);color:var(--ink);font:800 1.1rem system-ui;z-index:9;cursor:pointer}
 body.leveTela #jogarAba.tela .zoom{display:none}body.leveTela.mapaGeral #jogarAba.tela .zoom{display:grid;top:100px;bottom:auto;left:8px;right:auto}
-body.leveTela #jogarCartao{left:6px;right:6px;top:148px;z-index:5;padding:6px 10px}
-body.leveTela #jogarAba.tela .alvoLeve,body.leveTela #jogarAba.tela .geadaLeve{left:50%;transform:translateX(-50%);top:206px;width:min(240px,70%);margin:0;z-index:5}
+body.leveTela #jogarCartao{left:6px;right:6px;top:var(--hudFim,148px);z-index:5;padding:6px 10px}
+body.leveTela #jogarAba.tela .alvoLeve,body.leveTela #jogarAba.tela .geadaLeve{left:50%;transform:translateX(-50%);top:calc(var(--hudFim,148px) + 58px);width:min(240px,70%);margin:0;z-index:5}
 body.leveTela #jogarAba.tela .folha{left:6px;right:6px;bottom:6px;max-height:62%;margin:0;z-index:12}
 body.leveTela #jogarAba.tela>#jogarChat{bottom:6px;z-index:12}
 .habLeve.arco{left:0;right:0;bottom:0;width:auto;height:500px;margin:0;display:block;pointer-events:none;z-index:4}
-#jogarAba.tela>#jogar>.habLeve.arco{pointer-events:none} /* a camada do arco não pega o dedo: o toque passa para o mapa (2026-12-01, teste dos gêmeos) */
+#jogarAba.tela>#jogar>.habLeve.arco,#jogarAba.tela>#jogar>.vinhetaLeve,#jogarAba.tela>#jogar>.relogioMini{pointer-events:none} /* a camada do arco não pega o dedo: o toque passa para o mapa (2026-12-01, teste dos gêmeos) */
 .habLeve.arco button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:absolute;min-height:0;padding:0;border-radius:50%;border:2px solid #b8915a;background:rgba(26,22,18,.92);display:grid;place-items:center;pointer-events:auto}
 .habLeve.arco button span{display:none}
 .habLeve.arco button i{display:grid;place-items:center;font-size:1.2rem;width:100%;height:100%}
