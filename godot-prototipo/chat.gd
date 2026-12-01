@@ -672,6 +672,19 @@ static func _hora(ms: float) -> String:
 	return "%02d:%02d" % [int(d.hour), int(d.minute)]
 
 # ---------- aba Sistema: avisos do jogo (hud.aviso, drops) ----------
+# André 2026-12-01: a aba Sistema é só informação de jogo (craftou, entregou pack e ganhou ouro, matou boss, drops, nível...);
+# nada de aviso técnico/de tela ("remover estruturas", "Falta ouro", dicas). Lista branca pelo começo/conteúdo do aviso.
+var _re_sistema: RegEx
+func _vale_sistema(t: String) -> bool:
+	if _re_sistema == null:
+		_re_sistema = RegEx.new()
+		_re_sistema.compile("(?i)^(pack entregue|criou |comprou |vendeu |pegou|recebeu |retirou |nível \\d|reforço|reforçou|evoluiu|base do clã .*fundada|carrinho nv|muro de pedra levantado|terreno de .* comprado|você (derrotou|matou|ganhou|subiu|aprendeu|desbloqueou|evoluiu|reforçou|pescou|colheu|plantou|entregou|criou|vendeu|comprou))|ganhou|dropou|matou|derrotou|entrou no clã|saiu do clã|\\+\\d+ ?(xp|ouro)|missão .*concluíd|concluiu|entregou|craft|fabricou|morto por")
+	return _re_sistema.search(t) != null
+
+func registrar_aviso(t: String) -> void:
+	if _vale_sistema(t):
+		registrar_sistema(t)
+
 func registrar_sistema(texto: String) -> void:
 	var t := texto.strip_edges()
 	if t == "":
