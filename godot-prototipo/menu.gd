@@ -430,7 +430,7 @@ static func texto_ganho(d: Dictionary) -> String:
 
 # "Agora: Coletando · há 5 min"
 static func texto_agora(d: Dictionary) -> String:
-	var t := Idioma.frase("Agora: %s" % str(d.get("fz", "")))
+	var t := Idioma.t("Agora: %s") % Idioma.frase(str(d.get("fz", ""))) # o status vem do servidor em português ("Parado")
 	var h := ha_quanto(float(d.get("fzT", 0)))
 	return t + (" · " + h if h != "" else "")
 
@@ -2644,7 +2644,8 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 		lr.add_theme_constant_override("v_separation", 6)
 		for R in C.get("recursos", []):
 			var rk := str(R.k)
-			lr.add_child(botao(str(R.nome).capitalize(), func(): _marcar_ordem(rid, {"k": "recurso", "r": rk}), 12, rk == str(fn.get("r", ""))))
+			var rn := str(R.nome) # "minério de ferro" -> "Minério de ferro" (capitalize dava "Minério De Ferro" e o inglês não achava)
+			lr.add_child(botao(rn.left(1).to_upper() + rn.substr(1), func(): _marcar_ordem(rid, {"k": "recurso", "r": rk}), 12, rk == str(fn.get("r", ""))))
 		v.add_child(lr)
 	elif k == "proteger":
 		var lp := HFlowContainer.new()

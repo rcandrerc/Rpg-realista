@@ -58,3 +58,30 @@ if (pos) {
   ok(!!N && Math.abs(N.x - (B.x + pos[0])) < 0.6, 'pôs o salão no lugar novo: ' + av4);
   for (const o of dentro) { const p = L.pecas.find((q) => q.id === o.id); ok(p && Math.abs(p.x - N.x - o.dx) < 0.6 && Math.abs(p.z - N.z - o.dz) < 0.6, `${o.id} foi junto, na mesma posição lá dentro`); }
 }
+// ---------- sem a lista (salão desmontado antes da atualização): usa o lugar onde ele estava ----------
+{
+  const S1 = D().salao, ant = L.pecas.filter((o) => s.moveComSalao(o, S1.x, S1.z, S1.w, S1.d)).map((o) => ({ id: o.id, dx: o.x - S1.x, dz: o.z - S1.z }));
+  s.desmontar('A', { salao: 1 }); ev(); delete B.salaoMov;
+  const [lx0, lz0] = B.salaoP;
+  s.construir('A', { k: 'salao_cla', x: B.x + lx0, z: B.z + lz0 }); const av5 = avisos();
+  ok(!!sal() && !/móvel seu/.test(av5), 'sem a lista, volta para o mesmo lugar com os móveis dentro: ' + av5);
+  s.desmontar('A', { salao: 1 }); ev(); delete B.salaoMov;
+  let p2 = null;
+  for (let lx = -h + 6; lx <= h - 6 && !p2; lx += 1) for (let lz = -h + 6; lz <= h - 6 && !p2; lz += 1) if (Math.hypot(lx - lx0, lz - lz0) > 3 && !s.motivoSalao(B, lx, lz, new Set(ant.map((o) => o.id)))) p2 = [lx, lz];
+  if (p2) {
+    s.construir('A', { k: 'salao_cla', x: B.x + p2[0], z: B.z + p2[1] }); avisos(); const N = sal();
+    for (const o of ant) { const p = L.pecas.find((q) => q.id === o.id); ok(p && Math.abs(p.x - N.x - o.dx) < 0.6 && Math.abs(p.z - N.z - o.dz) < 0.6, `sem a lista, ${o.id} foi junto`); }
+  }
+}
+// ---------- RESTAURAR_BASE: castelo e forja de volta no lugar, saindo da mochila (André 2026-12-01) ----------
+{
+  const S2 = D().salao, P0 = L.pecas.map((o) => o.id + ':' + o.x + ',' + o.z).join(' ');
+  s.desmontar('A', { salao: 1 }); const temForja = !!D().forja; if (temForja) s.desmontar('A', { forja: 1 }); ev();
+  ok(B.salaoFora && n('obra_salao_cla') === 1, 'castelo na mochila');
+  delete a.prog.devBase; s.restaurarBase(a); const av6 = avisos();
+  ok(!B.salaoFora && n('obra_salao_cla') === 0 && Math.abs(D().salao.x - S2.x) < 0.01 && Math.abs(D().salao.z - S2.z) < 0.01, 'castelo de volta no mesmo lugar e fora da mochila: ' + av6);
+  if (temForja) ok(!B.forjaFora && n('obra_forja_cla') === 0 && !!D().forja, 'forja de volta e fora da mochila');
+  ok(L.pecas.map((o) => o.id + ':' + o.x + ',' + o.z).join(' ') === P0, 'os móveis não mexeram');
+  s.desmontar('A', { salao: 1 }); ev(); s.restaurarBase(a);
+  ok(B.salaoFora && n('obra_salao_cla') === 1, 'só uma vez por marca: depois disso desmontar fica desmontado');
+}

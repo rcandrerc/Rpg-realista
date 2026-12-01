@@ -31,3 +31,10 @@ F().sai = { k: 'barra_ferro', n: 130 };
 s.forno('A', { acao: 'tirar', p: f.id, lugar: 'sai' });
 const av = s.eventos.filter((x) => x.t === 'aviso').map((x) => x.texto).join(' | '); s.eventos = [];
 ok(contar(a.prog.mochila, 'barra_ferro') === 100 && F().sai?.n === 30, `mochila com 2 lugares: 100 saem, 30 ficam na fornalha (${av})`);
+
+// seletor de quantidade (André 2026-12-01): tirar com n tira só essa quantidade (50, 200...), em pilhas de 50
+M.fill(null); F().sai = { k: 'barra_ferro', n: 300 };
+s.forno('A', { acao: 'tirar', p: f.id, lugar: 'sai', n: 200 }); s.eventos = [];
+ok(contar(a.prog.mochila, 'barra_ferro') === 200 && F().sai?.n === 100, 'tirar n=200 de 300: 200 na mochila, 100 ficam');
+s.forno('A', { acao: 'tirar', p: f.id, lugar: 'sai', n: 999 }); s.eventos = [];
+ok(contar(a.prog.mochila, 'barra_ferro') === 300 && !F().sai, 'tirar n maior que o que tem: leva o que tem');
