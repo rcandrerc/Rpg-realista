@@ -4312,7 +4312,7 @@ export class Simulacao {
         por({ k: 'tomo', h, nv, n: 1 });
       }
     }
-    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou });
+    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou, ...(c.tipo === 'chefe' || TIPOS_INIMIGO[c.tipo]?.chefe ? { boss: 1 } : {}) }); // boss: só chefe abre a janelinha do fim do boss (André 2026-12-01)
     this.avisarProg(j);
   }
 
@@ -5506,7 +5506,7 @@ export class Simulacao {
       const sk = Object.keys(HABS).filter((k) => HABS[k].tomo && HABS[k].libera <= p.nivel && (p.habs[k]?.nv || 1) < SKILL_MAX);
       if (sk.length) { const h = sk[Math.floor(Math.random() * sk.length)]; por({ k: 'tomo', h, nv: Math.max(NIVEL_SEM_TOMO + 1, (p.habs[h]?.nv || 1) + 1), n: 1 }); }
     }
-    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou });
+    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou, boss: 1 });
     this.avisarProg(j);
   }
 
