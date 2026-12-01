@@ -138,3 +138,21 @@ ok(KITE.perto === CEREBRO.preparoPerto && KITE.max === CEREBRO.recuar, `recua do
   ok(p5 && KITE.giros.every((g) => longe(p5) >= longe({ x: Math.cos((g * Math.PI) / 180) * KITE.passo, z: Math.sin((g * Math.PI) / 180) * KITE.passo }) - 1e-9), 'rodeado de bichos: vai para onde fica mais longe deles');
 }
 ok(kiteDesde(1250, 1000) === 1280 && kiteDesde(1600, 1000) === 1000 && kiteDesde(0, 1000) === 1000, `magia concentrada que acaba em até ${KITE.espera} s: termina e corre; mais longa: corre já (cancela)`);
+
+// Nível que não fecha (ronda 2026-12-01: o guerreiro ficou 13,5 h no Nv 70 ganhando XP e perdendo tudo nas mortes)
+import { naoFecha, NAO_FECHA } from '../robo/robo-escolhas.mjs';
+{
+  const h = NAO_FECHA.min * 60e3;
+  let r = naoFecha(null, 0, 70, 50000);
+  ok(r.fecha && r.ref.t === 0 && r.ref.nv === 70 && r.ref.xp === 50000, 'primeira vez no nível: abre a janela');
+  r = naoFecha(r.ref, h - 1, 70, 10000);
+  ok(r.fecha && r.ref.t === 0, `antes de ${NAO_FECHA.min} min não julga, mesmo com o XP caindo`);
+  r = naoFecha(r.ref, h, 70, 49000);
+  ok(!r.fecha && r.ref.t === h && r.ref.xp === 49000, `XP do nível menor que ${NAO_FECHA.min} min antes: não fecha (e a janela anda)`);
+  r = naoFecha(r.ref, 2 * h, 70, 49000);
+  ok(!r.fecha, 'XP do nível igual: também não fecha');
+  r = naoFecha(r.ref, 3 * h, 70, 52000);
+  ok(r.fecha, 'XP do nível subiu na janela: fecha');
+  r = naoFecha(r.ref, 3 * h + 5, 71, 100);
+  ok(r.fecha && r.ref.nv === 71 && r.ref.t === 3 * h + 5, 'subiu de nível: janela nova');
+}

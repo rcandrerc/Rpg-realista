@@ -570,7 +570,7 @@ class SalaClareira extends Room {
     const nome = conta?.nome || String(opcoes?.nome || '').slice(0, 20) || `Andarilho ${this.clients.length}`;
     // com conta: o criador abre uma vez só, enquanto a conta não tem personagem; sem contas, o aparelho é quem sabe
     const podeCriar = conta ? !conta.visual : opcoes?.criando === true;
-    this.sim.adicionarJogador(client.sessionId, nome, conta?.visual || opcoes?.visual, { podeCriar, aparencia: conta?.aparencia || opcoes?.aparencia, progresso: conta?.progresso, testador: !!conta?.testador, conta: conta?.id ?? null, robo: !!conta?.robo, combateTeste: !!conta?.combateTeste });
+    this.sim.adicionarJogador(client.sessionId, nome, conta?.visual || opcoes?.visual, { podeCriar, aparencia: conta?.aparencia || opcoes?.aparencia, progresso: conta?.progresso, testador: !!conta?.testador, conta: conta?.id ?? null, robo: !!conta?.robo, combateTeste: conta?.combateTeste || false });
     // caiu, deslogou ou o servidor reiniciou: volta para a vaga guardada no time (TIME.ausencia, André 2026-11-30)
     if (conta && !velhos.length) { try { this.sim.voltarAoTime(this.sim.jogadores.get(client.sessionId), timesGravados()); } catch (e) { console.warn('voltar ao time:', e.message); } }
     // voltou de uma queda (a conta saiu há pouco): o caminho que andou sem internet vale
