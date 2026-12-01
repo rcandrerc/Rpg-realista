@@ -33,7 +33,7 @@ const entrar = (s, id, conta, nome, salvos) => {
   sair(s, L);
   ok(I.time === T && T.membros.includes('aus:c71') && T.lider === 'aus:c71', `saiu: o time continua com a vaga dele (${T.membros.join(', ')})`);
   ok(as.every((a) => a.time === T && s.jogadores.has(a.id)), 'os recrutas continuam no time e no mundo');
-  ok(s.eventos.some((e) => e.t === 'aviso' && e.para === 'I1' && /espera 5 min/.test(e.texto)), 'o irmão é avisado que o time espera');
+  ok(s.eventos.some((e) => e.t === 'aviso' && e.para === 'I1' && /espera 10 min/.test(e.texto)), 'o irmão é avisado que o time espera');
   ok(!s.eventos.some((e) => e.t === 'time' && e.fase === 'fim' && e.para === 'I1'), 'o time do irmão não acaba');
   for (let i = 0; i < 20 * 60; i++) s.passo(0.05);
   ok(as.every((a, k) => a.time === T && Math.hypot(a.x - antes[k].x, a.z - antes[k].z) < 3), `1 min depois: esperando no mesmo lugar (${as.map((a, k) => Math.hypot(a.x - antes[k].x, a.z - antes[k].z).toFixed(1)).join(', ')} m)`);
@@ -47,7 +47,7 @@ const entrar = (s, id, conta, nome, salvos) => {
   for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
   ok(as.every((a) => Math.hypot(a.x - N.x, a.z - N.z) < 6), `e voltam a seguir ele (${as.map((a) => Math.hypot(a.x - N.x, a.z - N.z).toFixed(1)).join(', ')} m)`);
 }
-{ // não voltou em 5 min: sai do time e cada recruta vai para a última ordem
+{ // não voltou em 10 min: sai do time e cada recruta vai para a última ordem
   const { s, L, I } = montar();
   const T = L.time, xs = s.recrutasNoMundo(L);
   L.prog.cla.m[0].fn = { k: 'grind' }; L.prog.cla.m[1].fn = { k: 'livre' }; // a última ordem do painel
@@ -78,7 +78,7 @@ const entrar = (s, id, conta, nome, salvos) => {
   const velho = [{ lider: 'c71', membros: ['c71', 'c72'], t: Date.now() - (TIME.ausencia + 5) * 1000 }];
   const s3 = new Simulacao(MAPA_CLAREIRA);
   const L3 = s3.adicionarJogador('L8', 'André', undefined, { conta: 71 }); L3.criando = false;
-  ok(!s3.voltarAoTime(L3, velho) && !L3.time, 'gravado há mais de 5 min: não volta');
+  ok(!s3.voltarAoTime(L3, velho) && !L3.time, 'gravado há mais de 10 min: não volta');
 }
 { // saiu do time do irmão de propósito antes de sair do jogo: o irmão não fica esperando
   const { s, L, I } = montar();
