@@ -414,7 +414,7 @@ export const Cla = {
     if (m.acao === 'missao') { const r = this.iniciarMissaoCla(j, aviso, this.baseDe?.(j), this.recrutasNoMundo(j)); if (r) this.avisarProg(j); return; } // Escolta do Clã (shared/missao-cla.js)
     // modo construção (André 2026-12-01): a mira da câmera flutuante vale como lugar (até 40 m do herói), senão o herói
     const ref = Number.isFinite(m.x) && Number.isFinite(m.z) && Math.hypot(m.x - j.x, m.z - j.z) <= 40 ? { x: m.x, z: m.z } : j;
-    if (m.acao === 'torretira' || m.acao === 'torrepoe') return this.torreBase(j, m.acao === 'torrepoe' ? 'por' : 'tirar', aviso, ref); // torres de vigia da base (shared/base.js)
+    // torre de vigia: virou objeto (desmontar e construir, aba Clã: shared/base.js desmontarTorre / porTorre)
     if (m.acao === 'salaomove') return this.salaoBase(j, aviso); // muda o salão de lugar (shared/base.js)
     if (m.acao === 'muro') return this.muroBase(j, aviso); // paliçada de muro de pedra (shared/base.js)
     if (m.acao === 'cercaabre' || m.acao === 'cercafecha') return this.cercaBase(j, m.acao === 'cercafecha' ? 'fechar' : 'abrir', aviso, ref); // vãos na cerca da base (shared/base.js)

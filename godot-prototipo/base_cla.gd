@@ -164,7 +164,7 @@ func _por_vilas() -> void:
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
-		lista.append({"id": "base_%s_%d_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z), str(B.get("pecas", [])).hash() & 0xffffff], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites})
+		lista.append({"id": "base_%s_%d_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z), str(B.get("pecas", [])).hash() & 0xffffff], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites, "pedra": true})
 	V.por_bases(lista)
 
 # o muro de pedra da paliçada (André 2026-11-30, fase 2): um MultiMesh só por base (um desenho para o muro todo), textura

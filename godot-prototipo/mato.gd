@@ -510,8 +510,9 @@ func _no_lote(x: float, z: float) -> bool:
 		for p in L.pecas:
 			if str(p.k) == "galpao":
 				var g_gir: int = int(p.r) & 1
-				var g_hw: float = (4.0 if g_gir == 1 else 3.0) + 1.0
-				var g_hd: float = (3.0 if g_gir == 1 else 4.0) + 1.0
+				var g_c: Dictionary = cons.D.construcoes.galpao
+				var g_hw: float = (float(g_c.d) if g_gir == 1 else float(g_c.w)) / 2.0 + 1.0
+				var g_hd: float = (float(g_c.w) if g_gir == 1 else float(g_c.d)) / 2.0 + 1.0
 				if absf(x - float(p.x)) < g_hw and absf(z - float(p.z)) < g_hd:
 					return true
 		var d: Dictionary = L.def

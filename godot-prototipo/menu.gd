@@ -2172,16 +2172,7 @@ func _base_cla(C: Dictionary) -> void:
 		# 2026-12-01 (André: "não consigo remover a torre"): a torre existe desde o Nv 2 e os botões só saíam no Nv 3
 		var nv_b: int = int(B.get("nv", 1))
 		if nv_b >= 2:
-			vs.add_child(rotulo("Torre: chegue perto dela e toque.", 12, APAGADO))
-			var linha_torre := HBoxContainer.new()
-			linha_torre.add_theme_constant_override("separation", 8)
-			var bt1 := botao("Tirar torre", func(): m.rede("cla", {"acao": "torretira"}), 14)
-			var bt2 := botao("Pôr torre", func(): m.rede("cla", {"acao": "torrepoe"}), 14)
-			for b2 in [bt1, bt2]:
-				b2.custom_minimum_size = Vector2(0, 40)
-				b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				linha_torre.add_child(b2)
-			vs.add_child(linha_torre)
+			vs.add_child(rotulo("Torre: menu Construir > aba Clã > Desmontar. Ela vai para a mochila e você põe de volta como uma bancada.", 12, APAGADO))
 		if nv_b >= 3:
 			vs.add_child(rotulo("Cerca: chegue perto de um pedaço e toque. Até 8 vãos além do portão.", 12, APAGADO))
 			var linha_cerca := HBoxContainer.new()
