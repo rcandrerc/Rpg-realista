@@ -1443,6 +1443,10 @@ func evento(ev: Dictionary) -> void:
 			if m.reforco:
 				m.reforco.do_servidor(ev)
 			return
+		"clasVer": # "Ver clãs": os clãs bot e os membros (só a conta do André, menu.gd clas_ver)
+			if m.menu:
+				m.menu.clas_ver(ev)
+			return
 		"claFicha": # o menu inteiro do recruta, só olhando (menu.gd ver_recruta, André 2026-11-24)
 			if m.menu:
 				m.menu.ver_recruta(ev)
@@ -1553,7 +1557,7 @@ func evento(ev: Dictionary) -> void:
 		"drop": # ouro e itens do monstro que eu ajudei a derrubar (já estão na mochila)
 			var x := float(ev.x)
 			var z := float(ev.z)
-			m.mostrar_drop(Vector3(x, m.chao_em(x, z), z), int(ev.get("ouro", 0)), ev.get("itens", []))
+			m.mostrar_drop(Vector3(x, m.chao_em(x, z), z), int(ev.get("ouro", 0)), ev.get("itens", []), ev.get("boss", 0) != 0)
 			return
 		"corrigir": # o servidor não aceitou a posição: volta para onde ele sabe
 			if ev.has("c"): # numerado: correção velha (chegou depois de uma mais nova) não puxa de novo
