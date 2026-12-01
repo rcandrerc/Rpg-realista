@@ -4906,7 +4906,7 @@
   "sintese": {
    "npc": "alquimista",
    "perto": 4.5,
-   "ate": 3,
+   "ate": 4,
    "lote": 20,
    "custo": [
     null,
@@ -4918,7 +4918,18 @@
     {
      "n": 10,
      "ouro": 30000
+    },
+    {
+     "n": 10,
+     "ouro": 100000
     }
+   ],
+   "falha": [
+    null,
+    null,
+    0,
+    0.35,
+    0.92
    ]
   }
  },
