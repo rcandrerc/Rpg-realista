@@ -282,7 +282,9 @@ export const Amiga = {
   // recruta de jogador com o modo soldado: obedece sempre ao líder (André 2026-11-22)
   // recruta de clã bot com ordem do líder: sem horário de sair (André 2026-11-26, regra única: "recruta nunca
   // para"; 2026-12-01: o clã Presas do Inverno passava a noite do jogo recusando a ordem e rodando pelas vilas, até a Clareira)
-  ordemSemHoraAmiga() { return !!this.AMIGA.clanpc; }, // os membros fixos (Cecília, Kira...) seguem a rotina deles
+  ordemSemHoraAmiga() { return !!this.AMIGA.clanpc; },
+  // recruta de clã bot com uma ordem do líder (não Livre): sai a qualquer hora, como o soldado do jogador (2026-12-01)
+  ordemBotAmiga() { if (!this.AMIGA.clanpc) return false; const f = this.claDoRecruta?.(this)?.m?.find((o) => o.id === this.AMIGA.id)?.fn; return !!f && f.k !== 'livre'; }, // os membros fixos (Cecília, Kira...) seguem a rotina deles
   soldadoAmiga() { return NPC_SOLDADO.ligado && !!this.AMIGA.recruta && !this.AMIGA.clanpc; },
   // André 2026-11-25 (o Dario topou depois de um "por favor": "não no mesmo time"): com o soldado, quem não é recruta de
   // quem chama nunca entra no time dele. Nem com "por favor" (apelo), combinado, chamado, "posso ir com você?" ou a etapa
@@ -811,7 +813,7 @@ export const Amiga = {
     if (!ia.av) { ia.av = ia.jaSaiu ? { fase: 'escolher' } : { fase: 'descansar', ate: t + ((hashNpc(this.AMIGA.id) >> 4) % 1000) / 1000 * 240 }; ia.jaSaiu = true; }
     const av = ia.av;
     if (j.trava > 0) return this.pararAmiga(j);
-    const sold = this.soldadoAmiga(); // soldado do jogador: sem horário nem limite de grind (André 2026-11-22)
+    const sold = this.soldadoAmiga() || this.ordemBotAmiga(); // soldado do jogador (André 2026-11-22) e recruta de clã bot com ordem: sem horário nem limite de grind
     const noite = !sold && !naHoraDe(R, horaDoJogo(j.prog.dia)); // fora do horário dele (cada um tem o seu)
     const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
@@ -843,7 +845,7 @@ export const Amiga = {
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: gosto, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
       av.semColeta = false;
-      if (cansouGrind || !temPocao) return voltar();
+      if (cansouGrind || (!temPocao && !this.ordemBotAmiga())) return voltar(); // ordem do líder bot: vai mesmo sem poção (com o cofre vazio ficava o dia na vila)
       // recruta com a ordem de caçar um material (carne, couro, tecido...): o campo que solta ele, também nas voltas
       // seguintes (antes só a 1ª saída ia ao campo do material; depois do descanso caía no campo comum do nível)
       const cDrop = ia.levar && !ENCOMENDA.recursos[ia.levar.r] && this.campoDoDrop?.(j, ia.levar.item);
@@ -1707,8 +1709,10 @@ export const Amiga = {
   // (fragmentoGuerra). Ninguém perto: anda pela rota da ronda da outra raça (onde ela costuma passar). No time, manda o time.
   almaAmiga(j, dt) {
     const fn = j.ia.funcao; if (!fn || fn.k !== 'alma' || !(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || (j.time && j.time.membros.length > 1)) return false;
-    if (!j.guerra) return false; // na Trégua (Nv 30) ou na zona segura: segue a vida
     const g = (j.ia.alma ||= { alvo: null, t: 0, i: 0 });
+    // recruta de clã bot sem a outra raça por perto: vai caçar no campo do nível dele (a ordem vale a qualquer hora)
+    const cacar = () => { if (this.AMIGA.clanpc && (!j.ia.av || j.ia.av.fase === 'descansar') && this.tempo >= (g.sai || 0)) { g.sai = this.tempo + 30; this.sairCacarAmiga(j, this.corpoLiderDe?.(this) || j); } return false; };
+    if (!j.guerra) return cacar(); // na Trégua (Nv 30) ou na zona segura: segue a vida
     let alvo = g.alvo && this.jogadores.get(g.alvo);
     if (alvo && (alvo.morto || !this.emGuerra(j, alvo, true))) { alvo = null; g.alvo = null; }
     if (!alvo && this.tempo >= g.t) {
@@ -1718,6 +1722,10 @@ export const Amiga = {
       g.alvo = alvo?.id || null;
     }
     if (alvo) { j.montado = null; if (this.cerebroAmiga(j, j, alvo)) return true; this.irDireto(j, alvo.x, alvo.z, true); return true; }
+    // recruta de clã bot (2026-12-01): ninguém perto, não sai andando a rota da ronda da outra raça (a ronda foi desligada no
+    // #1127; era isso que levava os Geada para a Clareira, morrendo e matando): segue a caçada dele no campo do nível e
+    // pega quem aparecer (guerraAmiga)
+    if (this.AMIGA.clanpc) return cacar();
     const rota = GUERRA.ronda?.rotas?.[this.racaDe(j) === 'geada' ? 'chama' : 'geada']; if (!rota?.length) return false;
     const p = rota[g.i % rota.length];
     if (Math.hypot(p[0] - j.x, p[1] - j.z) < 10) g.i++;
@@ -2194,8 +2202,12 @@ export const Amiga = {
     let de = null, para = null;
     for (const t of vistos) if (terraId(t.x, t.z) === tj && (!de || dd(t, j) < dd(de, j))) de = t;
     if (!de) return null;
+    // a Geada nunca vai de totem para a Clareira, a vila dos novatos e base da Chama (2026-12-01: o Gael e o Kael iam juncos ->
+    // clareira e caíam no meio da Chama; renascer lá continua valendo, é regra do André). A Chama segue usando o do Juncal
+    // (vila Nv 42-48, bot-totem.mjs)
+    const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
-      if (t === de || terraId(t.x, t.z) !== td || (p.ouro || 0) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
+      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
       if (!para || dd(t, dono) < dd(para, dono)) para = t;
     }
     if (!para) return null;
@@ -2636,6 +2648,9 @@ export const Amiga = {
       const R = this.rotinaAmiga(), hh = (h) => `${Math.floor(h)}h`;
       return { ok: false, motivo: `está fora do seu horário de caçar ${this.AMIGA.genero === "m" ? "sozinho" : "sozinha"} (você sai das ${hh(R.saiDe)} às ${hh(R.voltaDe)}; agora são ${hh(horaDoJogo(a.prog.dia))})`, fala: ehNoite(horaDoJogo(a.prog.dia)) ? 'de noite eu não saio, só quando amanhecer' : 'agora não é meu horário de sair, mais tarde eu vou' };
     }
+    // recruta de clã bot (2026-12-01): como o soldado do jogador, a ordem do líder não tem limite do dia nem desculpa de poção
+    // (os Geada ficavam o dia parados com "Tô sem poção e sem ouro" na ordem de grind, com o cofre do clã vazio)
+    if (this.ordemSemHoraAmiga()) return { ok: true };
     if (this.grindAcabouAmiga(a)) return { ok: false, motivo: 'você já caçou o bastante hoje (só amanhã de novo; pode pescar, minerar ou ficar na vila)', fala: 'já farmei demais hoje, amanhã eu volto pro grind' };
     if (!contar(a.prog.mochila, 'pocao') && a.prog.ouro < (precoLoja(LOJA.find((o) => o.k === 'pocao'), a.prog.nivel) || 15)) return { ok: false, motivo: 'você está sem poção e sem ouro', fala: 'tô sem poção e sem ouro' };
     return { ok: true };
@@ -2826,11 +2841,13 @@ export const Amiga = {
     const preco = (s) => precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10;
     const s = [...L].sort((a, b) => preco(a) - preco(b))[0];
     // "plantar as 10 por dia, sem exceção" (André 2026-12-01): sem ouro dele, a semente sai do cofre do clã (clã bot: do líder)
-    const cofre = K && (K.bot ? K.corpo?.prog : K.c), campo = K?.bot ? 'ouro' : 'cofre';
-    const paga = j.prog.ouro >= preco(s) ? j.prog : cofre && (cofre[campo] | 0) >= preco(s) ? cofre : null;
+    // clã bot: do cofre do clã e, se faltar, da bolsa do líder (antes só a bolsa do líder, que fica vazia: ele põe o ouro no cofre)
+    const meu = j.prog.ouro >= preco(s), doBot = !meu && K?.bot && K.E && (K.E.cofre | 0) + (K.corpo?.prog.ouro | 0) >= preco(s);
+    const paga = meu ? j.prog : doBot ? 'bot' : K && !K.bot && K.c && (K.c.cofre | 0) >= preco(s) ? K.c : null;
     if (!paga || !guardar(m, { k: 'semente_' + s, n: 1 })) return null;
     if (paga === j.prog) j.prog.ouro -= preco(s);
-    else { paga[campo] -= preco(s); if (!K.bot) this.logCla?.(K.c, `Semente de ${ARVORES_PLANTIO[s].nome.toLowerCase()} (${this.AMIGA.nome}, plantio do dia)`, -preco(s)); if (K.corpo) K.corpo.progSujo = true; }
+    else if (paga === 'bot') { this.pagarCofreNpc(K.E, K.corpo, preco(s)); if (K.corpo) K.corpo.progSujo = true; }
+    else { paga.cofre -= preco(s); this.logCla?.(K.c, `Semente de ${ARVORES_PLANTIO[s].nome.toLowerCase()} (${this.AMIGA.nome}, plantio do dia)`, -preco(s)); if (K.corpo) K.corpo.progSujo = true; }
     return s;
   },
   // vai até um quadrado livre de área de plantio (o mais perto de casa) e planta, uma a uma, até fechar a cota do dia
