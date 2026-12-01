@@ -34,13 +34,24 @@ ok(Object.keys(guarda).length > 2, `o baú guarda o material de ${CARAVANA.viage
 E.carT = 0;
 ok(s.caravanaClaNpc(C, E, L, s.amigosIa) === true && E.car, 'a caravana começou');
 ok(contar(L.prog.mochila, 'carrinho') === 1 && contar(b, 'carrinho') === 0, 'o líder fez o carrinho com o material do baú');
-const K = E.car; console.log('rota', K.A, '>', K.B, K.k, 'x', K.n, 'membros', K.membros.length);
+let K = E.car; console.log('rota', K.A, '>', K.B, K.k, 'x', K.n, 'membros', K.membros.length);
 ok(K.membros.length >= CARAVANA.min, 'recrutas na caravana');
 // o que o clã gasta do cofre no meio (semente da fazenda e do plantio, pagarCofreNpc) não é da caravana
 let gastoCofre = 0; { const pg = s.pagarCofreNpc.bind(s); s.pagarCofreNpc = (E2, L2, v) => { const c0 = E2.cofre | 0, r = pg(E2, L2, v); if (E2 === E) gastoCofre += c0 - (E2.cofre | 0); return r; }; }
 const cofre0 = E.cofre; let fases = new Set(), passos = 0;
 const t0 = performance.now();
 while (E.car && passos < 20 * 60 * 30) { s.passo(1 / 20); passos++; fases.add(E.car?.fase); if (passos % 1200 === 0) s.caravanaClaNpc(C, E, L, s.amigosIa); }
+// rota que empacou (o carrinho preso no relevo, ex.: m_lenha > m_conserva com só recrutas Nv 60, desde 2026-12-01 a
+// caravana leva só os recrutas do clã): fica "quente" e a próxima caravana vai por outra; os packs feitos ficam no chão
+if (K.empacou) {
+  const k1 = K.A + '>' + K.B; console.log('empacou em', k1, '- tentando outra rota');
+  ok(E.rotas?.[k1]?.quente > Date.now(), 'a rota que empacou ficou evitada');
+  for (const [i, a] of todos.entries()) { a.x = A0.x + 3 + i; a.z = A0.z + 6; a.morto = false; a.ia.av = null; a.ia.caravana = null; }
+  L.prog.vigor = { v: 100, t: Date.now() }; E.carT = 0; E.carChama = 0;
+  ok(s.caravanaClaNpc(C, E, L, s.amigosIa) === true && E.car && E.car.A + '>' + E.car.B !== k1, `a 2ª caravana vai por outra rota (${E.carNao || (E.car && E.car.A + '>' + E.car.B)})`);
+  K = E.car || K; passos = 0;
+  while (E.car && passos < 20 * 60 * 30) { s.passo(1 / 20); passos++; fases.add(E.car?.fase); if (passos % 1200 === 0) s.caravanaClaNpc(C, E, L, s.amigosIa); }
+}
 const ms = performance.now() - t0;
 console.log('fases', [...fases].join(','), 'passos', passos, 'feitos', K.feitos, 'entregues', K.entregues, 'ouro', K.ouro, `(${(ms / passos).toFixed(2)} ms/passo)`);
 if (K.entregues < K.feitos) console.log('detalhe: empacou', !!K.empacou, 'ok', K.ok, 'líder', Math.round(L.x), Math.round(L.z), 'comb', Math.round(L.prog.carrinho?.comb || 0), 'packs no carrinho', L.prog.carrinho?.packs?.length, 'no chão', s.packsCaravana(K.id).length, 'galões', contar(L.prog.mochila, 'galao'), 'mortes', JSON.stringify(L.mortesSeg || null), 'perto', [...s.jogadores.values()].filter((o) => o.bot && s.racaDe(o) === 'chama' && Math.hypot(o.x - L.x, o.z - L.z) < 60).length);

@@ -162,17 +162,20 @@ export const Caravana = {
     // tem material, carrinho e rota: chama os recrutas ("Proteger o líder", André 2026-12-01: "é pra usar qd for fazer pack")
     // quando não há CARAVANA.min perto. Antes só contava quem já estava a até CARAVANA.chama m e, com todos farmando longe,
     // a caravana nunca saía no servidor
-    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && !x.amiga.time && !x.amiga.ia?.packRoubo);
+    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo);
     const livres = podem.filter((x) => dist(x.amiga, L) < CARAVANA.chama);
-    if (livres.length < CARAVANA.min) {
+    // André 2026-12-01: "na caravana ele deve chamar todos os seus recrutas" (como o jogador com Proteger o líder): chama
+    // todos e espera todos chegarem; se a chamada vence (CARAVANA.chamaS) com pelo menos CARAVANA.min perto, sai com eles
+    const venceu = E.carChama > 0 && E.carChama <= t;
+    if (livres.length < podem.length && !(venceu && livres.length >= CARAVANA.min)) {
       if (!this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade)) return nao('sem rota/material de pack');
       if (podem.length < CARAVANA.min) return nao(`só ${podem.length} recruta(s) livre(s)`);
-      if (!(E.carChama > t)) E.ordensT = 0; // as ordens saem já (passoClasNpc), não no próximo ciclo
-      E.carChama = t + (CARAVANA.chamaS || 600); E.carT = t + 30; // confere de novo logo, quando eles chegarem
-      return nao(`chamando ${Math.min(podem.length, CARAVANA.max)} recrutas (${livres.length} perto)`);
+      if (!(E.carChama > t)) { E.ordensT = 0; E.carChama = t + (CARAVANA.chamaS || 600); } // as ordens saem já (passoClasNpc), não no próximo ciclo
+      E.carT = t + 30; // confere de novo logo, quando eles chegarem
+      return nao(`chamando ${podem.length} recrutas (${livres.length} perto)`);
     }
     E.carChama = 0;
-    const grupo = livres.sort((a, b) => (b.amiga.prog.nivel | 0) - (a.amiga.prog.nivel | 0)).slice(0, CARAVANA.max);
+    const grupo = livres.sort((a, b) => (b.amiga.prog.nivel | 0) - (a.amiga.prog.nivel | 0)); // todos os que vieram (André 2026-12-01)
     const nvGrupo = Math.round([L, ...grupo.map((x) => x.amiga)].reduce((s, a) => s + (a.prog.nivel | 0), 0) / (grupo.length + 1));
     const cap = c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade;
     const vigor = Math.floor(vigorAgora(L.prog.vigor) / Math.max(1, vigorPack(L.prog)));

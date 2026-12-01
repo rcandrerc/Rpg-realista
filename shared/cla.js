@@ -2258,7 +2258,7 @@ export const Cla = {
       const x = ctxs.find((o) => o.AMIGA.id === m.id), a = x?.amiga; if (!a || a.morto) continue;
       if (this.descansoNpc(E, m, rnd)) { if (m.fn?.k !== 'livre') { m.fn = { k: 'livre' }; mudou.push(m.id); } continue; } // moral (MORAL.bots)
       // moral nova (MORAL.passeio): na hora do passeio, todo mundo sai junto com o líder (perto dele a moral sobe)
-      if (passeio || (escolta > 0 && E.m.includes(m) && escolta--) || (chamaCaravana && E.m.includes(m) && !a.time && chamados++ < CARAVANA.max)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
+      if (passeio || (escolta > 0 && E.m.includes(m) && escolta--) || (chamaCaravana && E.m.includes(m) && !a.time && ++chamados)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
       if (a.ia?.caravana) continue; // na caravana de pack do líder (shared/caravana.js): carrega, escolta e entrega
       const cota = this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) > CARAVANA.vigorPiso * (a.prog.vigor?.m || VIGOR.max) + 1;
       // André 2026-12-01 ("não pode deixar recruta com vigor sobrando... até 80% do vigor quem manda é o líder"): com vigor acima
