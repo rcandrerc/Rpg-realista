@@ -61,7 +61,7 @@ function linhaBuffs(l, alvo) {
   }
   return d;
 }
-function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.hidden = false; const hud = document.body.classList.contains('leveTela') && $('jogarStatus'); a.style.top = hud ? Math.round(hud.getBoundingClientRect().bottom + 8) + 'px' : ''; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 4000); } // jogo leve: o aviso fica logo abaixo do quadro de cima, em cima do mapa (André 2026-11-26)
+function aviso(txt) { if (document.body.classList.contains('leveTela') && festaAviso(String(txt))) return; const a = $('aviso'); a.textContent = txt; a.hidden = false; const hud = document.body.classList.contains('leveTela') && $('jogarStatus'); a.style.top = hud ? Math.round(hud.getBoundingClientRect().bottom + 8) + 'px' : ''; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 4000); } // jogo leve: o aviso fica logo abaixo do quadro de cima, em cima do mapa (André 2026-11-26)
 
 // ---------- login (o mesmo do site do jogo: sessão guardada no aparelho, login com Google) ----------
 async function sessaoValida() {
@@ -1052,6 +1052,20 @@ function desenharMapa() {
       marcas.push([L.n.split(',')[0], a, b - r - 5]);
     }
   }
+  const NV = jogando && leve.f.nv; // o navio mercante (12,8 m, transporte.gd modelo_navio): casco de madeira visto de cima
+  if (NV) {
+    const no = NV[0] === 2, ry = NV[3], fx = Math.sin(ry), fz = Math.cos(ry), lm = 5.15, cx = (no ? hx : NV[1]) + fx * lm, cz = (no ? hz : NV[2]) + fz * lm;
+    const Q = (lx, lz) => P(cx + fx * lz + fz * lx, cz + fz * lz - fx * lx);
+    const casco = [[0, 6.6], [1.2, 4.6], [1.65, 1.5], [1.6, -2], [1.3, -5], [0.9, -6.3], [-0.9, -6.3], [-1.3, -5], [-1.6, -2], [-1.65, 1.5], [-1.2, 4.6]];
+    g.save(); g.beginPath(); casco.forEach(([a1, b1], i) => { const [u, w] = Q(a1, b1); if (i) g.lineTo(u, w); else g.moveTo(u, w); }); g.closePath();
+    g.fillStyle = NV[4] ? '#5a4636' : '#8a5a32'; g.fill(); g.lineWidth = Math.max(1.5, W / 300); g.strokeStyle = '#3a2414'; g.stroke();
+    g.strokeStyle = 'rgba(58,36,20,.55)'; g.lineWidth = Math.max(1, W / 600);
+    for (const t of [-0.8, 0, 0.8]) { const [u0, w0] = Q(t, -5.6), [u1, w1] = Q(t, 4.4); g.beginPath(); g.moveTo(u0, w0); g.lineTo(u1, w1); g.stroke(); } // as tábuas do convés
+    const [ma, mb] = Q(0, 0.8), rm = Math.max(2, (0.35 / span) * W); g.fillStyle = '#3a2414'; g.beginPath(); g.arc(ma, mb, rm, 0, 6.283); g.fill(); // o mastro
+    const [la2, lb2] = Q(0, -5.15); g.strokeStyle = '#d9b26a'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath(); g.arc(la2, lb2, Math.max(2.5, (0.5 / span) * W), 0, 6.283); g.stroke(); // o leme
+    g.restore();
+    if (!no && span > 60) { const [u, w] = P(NV[1], NV[2]); if (cabe('Navio', u, w - 10)) escrever('Navio', u, w - 10, '#ffe7a8'); }
+  }
   const hN = jogando && !mapaGeral && !mapaTotem ? horaLeve() : null, fN = hN == null ? 0 : fatorNoite(hN);
   if (fN > 0.01) { // a noite (dia_noite.gd): o mundo escurece azulado e a lanterna do herói clareia em volta dele
     const [la, lb] = P(hx, hz), rl = Math.abs(P(hx + 9, hz)[0] - la); // a lanterna do jogo alcança 9 m
@@ -1206,6 +1220,7 @@ function eventoLeve(e) {
   }
   else if (e.t === 'fabricando') { leve.fab = e.fim ? null : { nome: e.nome, ate: Date.now() + (e.dur || 0) * 1000 }; leve.sujo = true; }
   else if (e.t === 'fala') falaLeve(e); // o NPC respondeu (missão)
+  else if (e.t === 'reforco') { if (REF) REF.resp = e; } // o servidor sorteou (reforco.gd do_servidor)
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
@@ -1623,6 +1638,7 @@ function janelaLugar(l, nomeL) {
     if (atual[5] != null) corpo.push(el('div', 'faz', atual[5] <= 0 ? `QUEBRADA · conserto ${num(atual[9])} ouro` : `Durabilidade ${atual[5]}/${atual[6]}`));
     if (atual[8]) corpo.push(el('div', 'faz', `Reforço +${atual[7]} de ${atual[8]}`));
     const t = el('button', 'acao cinza', 'Tirar'); t.disabled = !!cheia; t.onclick = () => { mandar('item', { acao: 'tirar', lugar: l }); fechar(); }; bts.append(t);
+    if (atual[10]?.[1]) { const rf = el('button', 'acao', 'Reforçar'); rf.onclick = () => { fechar(); janelaReforco({ lugar: l }); }; bts.append(rf); }
   } else corpo.push(el('div', 'nome', 'Nada vestido'));
   const melhores = opcoes.filter((o) => o[11]?.[1] > 0.0001).length;
   const av = atual && cheia ? ['Mochila cheia: libere um lugar para tirar' + (opcoes.length ? ' (trocar funciona).' : '.'), '#f5675a']
@@ -1743,6 +1759,169 @@ function janelaJantar() {
   // quem chegou e sentou muda sozinho: enquanto aberta, pede o estado de novo a cada 3 s
   if (!J.tm) J.tm = setInterval(() => { if (!document.querySelector('.janelaLeve.jantar') || !leve.sala) { clearInterval(J.tm); J.tm = null; return; } rede('info'); }, 3000);
 }
+// a janela do navio (transporte.gd abrir_navio, 2026-12-01): o porão (toque num pack para pôr nas costas, num lugar
+// vazio para pôr o das costas; só a bordo), o casco e as ações do jogo: Pilotar, Consertar, Sair do leme, Descer e Guardar
+function janelaNavio() {
+  const fechar = () => document.querySelector('.janelaLeve.navio')?.remove();
+  const desenhar = () => {
+    const F = leve.f, N = F?.nv; fechar(); if (!N || !N[0]) return;
+    const [onde, , , , avariado, vida, n, vmax, cap] = N, leme = onde === 2, pp = F.np || [];
+    const corpo = [el('div', 'nome', `⛵ Navio mercante${leme ? ' · no leme' : ''}`)];
+    const vm = el('div', 'vm'); vm.append(barra('Porão', n, cap, '#6fb7c9'), avariado ? barra('AVARIADO', 0, vmax, '#c0392b') : barra('Casco', vida, vmax, '#5fae4a')); for (const d of vm.children) d.style.flex = '1'; corpo.push(vm);
+    const g = el('div', 'icones');
+    for (let i = 0; i < cap; i++) {
+      const o = pp[i];
+      if (o) g.append(itemLeve('pack', o[0].replace('Pack de ', ''), o[1], 1, null, false, () => { if (!leme) return aviso('Pra mexer no porão, suba no navio.'); if (leve.pk?.c) return aviso('Suas costas já estão ocupadas'); mandar('pack', { acao: 'tirar_porao', i }); }));
+      else { const v = el('button', 'vazioSlot', i === pp.length ? '+' : ''); v.onclick = () => { if (!leme) return aviso('Pra mexer no porão, suba no navio.'); if (!leve.pk?.c) return aviso('Sem pack nas costas'); mandar('pack', { acao: 'por_porao' }); }; g.append(v); }
+    }
+    corpo.push(g);
+    corpo.push(el('div', 'faz', leme ? 'Toque num pack pra pegar nas costas; num lugar vazio pra pôr o das costas.' : 'Pra mexer no porão, suba no navio (Pilotar).'));
+    const b = el('div', 'bts'); b.style.flexWrap = 'wrap';
+    if (!leme && !avariado) b.append(bt('Pilotar', () => { mandar('veiculo', { acao: 'subir', k: 'navio' }); fechar(); }));
+    if (avariado || vida < vmax) b.append(bt(`Consertar${F.nc ? ` (${F.nc})` : ''}`, () => mandar('veiculo', { acao: 'consertar_navio' })));
+    if (leme) { b.append(bt('Sair do leme', () => { mandar('veiculo', { acao: 'largar_leme' }); fechar(); }, true), bt('Descer', () => { mandar('veiculo', { acao: 'descer' }); fechar(); }, true)); }
+    else b.append(bt('Guardar', () => { mandar('veiculo', { acao: 'guardar', k: 'navio' }); fechar(); }, true));
+    b.append(bt('Fechar', fechar, true)); corpo.push(b);
+    if (leme) corpo.push(el('div', 'faz', 'No leme: o joystick vira e acelera o navio, como no jogo.'));
+    const j = janelaLeve(corpo); j.classList.add('navio'); j.onclick = (e) => { if (e.target === j) fechar(); };
+    const cx = j.querySelector('.caixa'); cx.style.maxHeight = '86vh'; cx.style.overflowY = 'auto';
+    document.body.append(j);
+  };
+  desenhar();
+  // o porão muda (pôs, tirou, consertou): enquanto aberta, refaz quando a foto muda
+  let ult = ''; const t = setInterval(() => { if (!document.querySelector('.janelaLeve.navio') || !leve.sala) return clearInterval(t); const k = JSON.stringify([leve.f?.nv, leve.f?.np, leve.f?.nc, leve.pk?.c]); if (k !== ult) { if (ult) desenhar(); ult = k; } }, 500);
+}
+// a festa do jogo (festa.gd, André 2026-11-11 "gerar endorfina"): a "janela do sistema" azul no meio da tela para missão
+// cumprida, coisa liberada, missão nova, habilidade e profissão subindo, título novo e a emboscada da Escolta; uma depois
+// da outra (fila), a borda da tela acende e o celular vibra. Subir de nível é a janelinha pequena lá em cima com o atalho
+// "+N PONTOS" (abre o Personagem). Tudo HTML e CSS, nada desenhado por quadro (celular fraco)
+const FESTA = { fila: [], atual: null, canto: null };
+const AZUL = '#5fd3ff', VERM = '#ff5c47';
+function festaAviso(t) {
+  let m;
+  if ((m = /^Nível (\d+)!(.*)$/.exec(t))) { festaNivel(+m[1], +(/\+(\d+) ponto/.exec(m[2])?.[1] || 0)); return true; }
+  if (t.startsWith('Missão cumprida: ')) { const n = t.slice(17), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'MISSÃO CONCLUÍDA', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? n.slice(i + 2, -1) : '', dur: 3.2, tit: '#ffe7a8' }); return true; }
+  if (t.startsWith('Título novo: ')) { const n = t.slice(13), i = n.lastIndexOf(' (+'); festaFaixa({ tipo: 'grande', cab: 'NOVO TÍTULO', titulo: i > 0 ? n.slice(0, i) : n, sub: i > 0 ? `${n.slice(i + 2, -1)}  ·  aba Títulos` : 'Use na aba Títulos do personagem', dur: 3, tit: '#ffe7a8' }); return true; }
+  if (t.startsWith('Emboscada')) { const k = t.indexOf('!'); festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: t.includes('veio junto') ? 'EMBOSCADA FINAL!' : `${(k > 0 ? t.slice(0, k) : t).toUpperCase()}!`, sub: k > 0 ? t.slice(k + 1).trim() : '', cor: VERM, tit: '#ffb3a6', dur: 3 }); return true; }
+  if (t.startsWith('Escolta do Clã falhou')) { festaFaixa({ tipo: 'grande', cab: 'ESCOLTA DO CLÃ', titulo: 'Falhou', sub: t.includes(':') ? t.slice(t.indexOf(':') + 1).trim() : 'Pode tentar de novo agora', cor: VERM, dur: 3 }); return true; }
+  if (t.startsWith('Escolta do Clã cumprida')) return true;
+  if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
+  if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
+  if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
+  if ((m = /^(.+) subiu para Nv (\d+)!?$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'HABILIDADE MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.2 }); return true; }
+  return false;
+}
+function festaBorda(cor, dur) {
+  let b = $('festaBorda'); if (!b) { b = el('div', 'festaBorda'); b.id = 'festaBorda'; document.body.append(b); }
+  b.style.setProperty('--cor', cor); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = `festaBorda ${dur}s ease-out forwards`;
+}
+const vibrar = (v) => { try { navigator.vibrate?.(v); } catch { /* sem vibrar */ } };
+function festaFaixa(f) { FESTA.fila.push(f); if (!FESTA.atual) festaProxima(); }
+function festaProxima() {
+  FESTA.atual = FESTA.fila.shift() || null; const f = FESTA.atual; if (!f) return;
+  const cor = f.cor || AZUL, d = el('div', `festa ${f.tipo}`); d.style.setProperty('--cor', cor); d.style.setProperty('--dur', f.dur + 's');
+  const tit = el('div', 'tit', f.titulo); if (f.tit) tit.style.color = f.tit;
+  d.append(el('div', 'cab', f.cab), tit); if (f.sub) d.append(el('div', 'sub', f.sub));
+  document.body.append(d); festaBorda(cor, f.tipo === 'grande' ? 1.1 : 0.6); vibrar(f.tipo === 'grande' ? 70 : 25);
+  setTimeout(() => { d.remove(); festaProxima(); }, f.dur * 1000);
+}
+function festaNivel(nv, pts) {
+  const C = FESTA.canto;
+  if (C && C.d.isConnected) { C.nv = nv; C.pts += pts; clearTimeout(C.t); } else FESTA.canto = { nv, pts, d: el('div', 'festaCanto') };
+  const K = FESTA.canto, livres = Math.max(K.pts, leve.ms?.pe?.pts | 0);
+  limpar(K.d); const tx = el('div', 'tx'); tx.append(el('div', 'cab', 'SUBIU DE NÍVEL'), el('div', 'tit', `Nível ${K.nv}`)); K.d.append(tx);
+  if (livres > 0) { const b = el('button', null, `+${livres} PONTOS`); b.onclick = () => { K.d.remove(); irAba('personagem'); }; K.d.append(b); }
+  K.d.style.top = document.body.classList.contains('leveTela') && $('topoJogo') ? Math.round($('topoJogo').getBoundingClientRect().bottom + 6) + 'px' : '';
+  if (!K.d.isConnected) document.body.append(K.d);
+  K.d.classList.remove('sai'); festaBorda(AZUL, 0.5); vibrar(40);
+  K.t = setTimeout(() => { K.d.classList.add('sai'); setTimeout(() => { if (K.d.classList.contains('sai')) K.d.remove(); }, 300); }, livres > 0 ? 7000 : 3200);
+}
+// reforço (festa.reforco): deu certo = borda azul (a cada +5 vira a janela grande); falhou = borda vermelha
+function festaReforco(ok, e, nome) {
+  if (!ok) { festaBorda(VERM, 0.55); return; }
+  if (e > 0 && e % 5 === 0) festaFaixa({ tipo: 'grande', cab: `REFORÇO +${e} ALCANÇADO`, titulo: nome || `+${e}`, dur: 2.6 }); else festaBorda(AZUL, 0.6);
+}
+// a janela do reforço (reforco.gd, André 2026-11-17): a peça, "+e → +e+1 · chance X% · custo", 1 vez / Até o máximo /
+// Cancelar; a barrinha dourada enche em 1,6 s e mostra SUCESSO! ou FALHOU… (Voltou pra +N / Continua +N); toque continua
+// (ou 1,8 s). No automático tenta de novo até o máximo, acabar o ouro ou o Cancelar. O servidor cobra e sorteia
+let REF = null;
+function janelaReforco(onde) {
+  if (REF) return;
+  const R = REF = { onde, fase: 'pronta', auto: false, parar: false, fila: [], resp: null, protege: false, n: 0, ouro0: 0, e0: 0 };
+  const peca = () => (onde.lugar ? (leve.mo?.eq || []).find((o) => o[0] === onde.lugar) : (leve.mo?.it || []).find((o) => o[0] === onde.i));
+  const dados = () => { const P = peca(); return P ? { nome: onde.lugar ? P[2] : P[3], cor: onde.lugar ? P[3] : P[4], k: P[1], rf: onde.lugar ? P[10] : P[12] } : null; };
+  const fechar = () => { document.querySelector('.janelaLeve.reforco')?.remove(); REF = null; leve.sujo = true; };
+  const ouro = () => leve.f?.eu?.[7] | 0;
+  let caixa, info, auto, barra, res, res2, toque, bts, uma, max, canc, fila, prot;
+  const montar = () => {
+    const d = dados(); if (!d) return fechar();
+    const nm = el('div', 'nome', d.nome); if (d.cor) nm.style.color = d.cor;
+    info = el('div', 'faz'); auto = el('div', 'faz'); auto.hidden = true;
+    const bf = el('div', 'barra refBarra'); barra = el('b'); barra.style.width = '0%'; barra.style.background = '#ffd76a'; bf.append(barra);
+    res = el('div', 'refRes'); res2 = el('div', 'faz'); res2.style.textAlign = 'center'; toque = el('div', 'faz', 'Toque para continuar'); toque.style.textAlign = 'center'; toque.hidden = true;
+    fila = el('div', 'refFila');
+    prot = el('label', 'opc'); const cx = el('input'); cx.type = 'checkbox'; cx.onchange = () => { R.protege = cx.checked; }; prot.append(cx, document.createTextNode(''));
+    bts = el('div', 'bts'); uma = el('button', 'acao', '1 vez'); max = el('button', 'acao', 'Até o máximo'); bts.append(uma, max);
+    canc = el('button', 'acao cinza', 'Cancelar'); const b2 = el('div', 'bts'); b2.append(canc);
+    uma.onclick = () => iniciar(false); max.onclick = () => iniciar(true);
+    canc.onclick = () => { if (R.fase === 'pronta') fechar(); else if (R.auto) { R.parar = true; canc.textContent = 'Vai parar depois deste'; canc.disabled = true; } };
+    const j = janelaLeve([nm, info, auto, bf, res, res2, toque, fila, prot, bts, b2]); j.classList.add('reforco');
+    caixa = j.querySelector('.caixa');
+    j.onclick = (e) => { if (R.fase === 'resultado') continuar(); else if (e.target === j && R.fase === 'pronta') fechar(); };
+    document.body.append(j);
+  };
+  const pintarInfo = () => {
+    const d = dados(); if (!d) return;
+    const [e, mx, ch, custo, mat, , np] = d.rf;
+    info.textContent = e >= mx ? `+${e} · no máximo da peça` : `+${e} → +${e + 1} · chance ${ch}% · ${custo ? `${num(custo)} de ouro` : 'grátis (missão)'}${mat ? ` · ${mat}` : ''}`;
+    prot.hidden = !np; prot.lastChild.textContent = ` Proteção: se falhar, não volta (tem ${np})`; if (!np) R.protege = false; prot.firstChild.checked = R.protege;
+  };
+  const preparar = () => {
+    const d = dados(); if (!d) return fechar();
+    R.fase = 'pronta'; pintarInfo(); auto.hidden = true; barra.style.width = '0%'; barra.style.background = '#ffd76a'; caixa.style.borderColor = ''; caixa.style.boxShadow = '';
+    const erro = d.rf[5]; res.textContent = erro || ''; res.className = 'refRes' + (erro ? ' erro' : ''); res2.textContent = ''; toque.hidden = true;
+    uma.disabled = max.disabled = !!erro; canc.disabled = false; canc.textContent = 'Cancelar'; fila.hidden = !R.fila.length;
+  };
+  const resumo = (por) => { const d = dados(), e = d ? d.rf[0] : R.e0; return `Reforço automático parou (${por}): +${R.e0} → +${e} · ${R.n} ${R.n === 1 ? 'tentativa' : 'tentativas'} · ${R.ouro0 - ouro()} de ouro`; };
+  const iniciar = (a) => { if (R.fase !== 'pronta') return; const d = dados(); if (!d) return fechar(); R.auto = a; R.parar = false; if (a) { R.n = 0; R.ouro0 = ouro(); R.e0 = d.rf[0]; } tentar(); };
+  const tentar = () => {
+    const d = dados(); if (!d) return fechar();
+    if (d.rf[5]) { aviso(R.auto && R.n > 0 ? resumo(d.rf[5]) : d.rf[5]); return preparar(); }
+    pintarInfo(); R.n++;
+    auto.hidden = !R.auto; auto.textContent = `Automático: tentativa ${R.n} · ${R.ouro0 - ouro() + d.rf[3]} de ouro`;
+    res.textContent = 'Reforçando…'; res.className = 'refRes'; res2.textContent = ''; toque.hidden = true; caixa.style.borderColor = ''; caixa.style.boxShadow = '';
+    barra.style.transition = 'none'; barra.style.width = '0%'; barra.style.background = '#ffd76a';
+    uma.disabled = max.disabled = true; canc.disabled = !R.auto; canc.textContent = R.auto ? '⏹ Cancelar' : 'Cancelar'; fila.hidden = false;
+    R.resp = null; R.fase = 'barra'; R.ini = performance.now();
+    mandar('item', { acao: 'reforcar', ...onde, ...(R.protege ? { protege: true } : {}) });
+    requestAnimationFrame(() => { barra.style.transition = 'width 1.6s linear'; barra.style.width = '100%'; });
+    const esperar = () => { if (REF !== R) return; if (performance.now() - R.ini >= 1600 && R.resp) return mostrar(); setTimeout(esperar, 100); };
+    setTimeout(esperar, 100);
+  };
+  const mostrar = () => {
+    const r = R.resp; if (r.erro) { aviso(r.erro); return preparar(); }
+    const ok = !!r.ok, de = r.de | 0, e = r.e | 0; R.fase = 'resultado'; R.t = performance.now();
+    barra.style.transition = 'none'; barra.style.width = '100%'; barra.style.background = ok ? '#6ee06a' : '#c0503a';
+    caixa.style.borderColor = ok ? '#7fe06a' : '#ff6f5a'; caixa.style.boxShadow = `0 0 18px ${ok ? 'rgba(120,255,110,.35)' : 'rgba(255,90,70,.3)'}`;
+    res.className = 'refRes ' + (ok ? 'ok' : 'falhou'); res.textContent = ok ? 'SUCESSO!' : 'FALHOU…';
+    res2.textContent = ok ? (r.nome || '') : e < de ? `Voltou pra +${e}` : r.salvo ? `Protegido: continua +${e}` : `Continua +${e}`;
+    toque.hidden = false; R.fila.push([de + 1, ok]); fila.append(el('span', ok ? 'ok' : 'falhou', `+${de + 1}`));
+    vibrar(ok ? [40, 60, 40] : 120); festaReforco(ok, e, r.nome);
+    setTimeout(() => { if (REF === R && R.fase === 'resultado' && performance.now() - R.t >= 1750) continuar(); }, 1800);
+  };
+  const continuar = () => {
+    if (R.fase !== 'resultado') return;
+    const d = dados(), r = R.resp;
+    if (R.auto && !R.parar && d && (r.e | 0) < d.rf[1]) { // espera a mochila nova chegar (até 1,5 s) para cobrar e mostrar certo
+      R.fase = 'esperar'; const t0 = performance.now();
+      const ver = () => { if (REF !== R) return; const q = dados(); if (performance.now() - t0 > 1500 || (q && q.rf[0] === (r.e | 0))) return tentar(); setTimeout(ver, 100); };
+      return ver();
+    }
+    if (R.auto && R.n > 0) aviso(resumo(R.parar ? 'cancelado' : 'a peça chegou no máximo'));
+    R.auto = false; preparar();
+  };
+  montar(); preparar();
+}
 // a janelinha da peça: nome, o que dá, o que você usa no mesmo lugar (para comparar) e os botões que valem
 function janelaPeca({ it, eq, nomeL }) {
   const fechar = () => { const j = document.querySelector('.janelaLeve.peca'); if (j) j.remove(); };
@@ -1752,6 +1931,7 @@ function janelaPeca({ it, eq, nomeL }) {
   if (eq) {
     corpo.push(el('div', 'nome', eq[2]), el('div', 'faz', `${nomeL} · vestido`), el('div', null, eq[4] || ''));
     acao('Tirar', { acao: 'tirar', lugar: eq[0] }, true);
+    if (eq[10]?.[1]) { const b = el('button', 'acao', 'Reforçar'); b.onclick = () => { fechar(); janelaReforco({ lugar: eq[0] }); }; bts.append(b); } // um botão só abre a janela do reforço (reforco.gd)
   } else {
     const [i, , n, nome, , preco, cad, tipo, lugar, txt] = it;
     corpo.push(el('div', 'nome', n > 1 ? `${nome} ×${n}` : nome));
@@ -1760,6 +1940,7 @@ function janelaPeca({ it, eq, nomeL }) {
       const agora = (leve.mo?.eq || []).find((o) => o[0] === lugar);
       corpo.push(el('div', 'faz', agora ? `Você usa: ${agora[2]}${agora[4] ? ' · ' + agora[4] : ''}` : `${VESTE.find((v) => v[0] === lugar)?.[2] || ''}: nada vestido`));
       acao(agora ? 'Trocar' : 'Vestir', { acao: 'equipar', i });
+      if (it[12]?.[1]) { const b = el('button', 'acao', 'Reforçar'); b.onclick = () => { fechar(); janelaReforco({ i }); }; bts.append(b); }
     }
     if (tipo === 'u') acao(it[10] || 'Usar', { acao: 'usar', i }); // [10]: o rótulo do jogo (carrinho: Colocar no chão / Guardar carrinho)
     acao(cad ? '🔓 Destrancar' : '🔒 Trancar', { acao: 'cadeado', i }, true);
@@ -2402,6 +2583,8 @@ function balaoLeve(P, morto) {
     else if (F.ag) L.push(['pescar', '🎣', 'Pescar', () => mandar('levePescar')]); // na beira com a vara, como o botão do jogo (sem spot o servidor avisa)
   }
   if (F.vc === 'b' && !morto) L.unshift(['it:barquinho', '⛵', 'Descer do barquinho', () => mandar('veiculo', { acao: 'descer' })]); // no barquinho: o botão do jogo vira Descer
+  // o navio mercante (transporte.gd _estado_botao): no leme ou ao alcance do casco, o botão abre a janela do navio
+  if (F.nv && F.nv[0] && !morto && !mapaGeral) L.unshift(['it:navio', '⛵', F.vc === 'n' ? 'Navio · no leme' : 'Navio mercante', janelaNavio]);
   // até 3 balões empilhados em cima da bolinha (a forja da vila tem Tomás, bigorna e forninho juntos, como os 3 botões do
   // jogo); o "Usar barquinho" (na mochila, perto de água funda) entra no 2º lugar
   if (F.bq && !morto && !mapaGeral && !emLuta(morto)) L.splice(Math.min(1, L.length), 0, ['it:barquinho', '⛵', 'Usar barquinho', () => mandar('veiculo', { acao: 'colocar', k: 'barquinho' })]);

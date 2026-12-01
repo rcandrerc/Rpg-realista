@@ -16,8 +16,8 @@ a.prog.cla.nv = 4;
 s.cla('A', { acao: 'base' });
 const B = s.baseDe(a), L = s.loteDe(a), A4 = s.areaBase(L);
 ok(B && B.nv === 4 && L, 'base no Nv 4 (sobrado)');
-// a frente do sobrado no Nv 4 fica em z-6 (salão em z-9, 6 m de fundo); os baús logo na frente, fora do corredor do portão
-const pos = [[-1.5, -4.5, 'bau', 'p90'], [-3.5, -4.5, 'bau', 'p91'], [-4.6, -9, 'bau', 'p93'], [B.x > 0 ? 0 : 0, 0, null, null]].filter((o) => o[2]);
+// a frente do salão no Nv 4 fica em z-1 (salão 9x11, de z-12 a z-1); os baús logo na frente, fora do corredor do portão
+const pos = [[-7.8, -3, 'bau', 'p90'], [-7.8, -4.8, 'bau', 'p91'], [-6.5, -0.2, 'bau', 'p93'], [B.x > 0 ? 0 : 0, 0, null, null]].filter((o) => o[2]);
 for (const [dx, dz, k, id] of pos) L.pecas.push({ id, k, x: B.x + dx, z: B.z + dz, r: 0, lote: L.def.id });
 ok(L.pecas.filter((p) => /^p9/.test(p.id)).every((p) => naAreaBase(retPeca(p), A4)), 'no Nv 4 os baús estão em lugar livre');
 L.baus = { p90: { nv: 0, it: [{ k: 'barra_ferro', n: 7 }, null] }, p91: { nv: 0, it: [{ k: 'lenha', n: 30 }] } };
@@ -27,7 +27,7 @@ const A5 = s.areaBase(L), b = ['p90', 'p91', 'p93'].map((id) => L.pecas.find((p)
 ok(b.every(Boolean), 'nenhum baú sumiu');
 ok(b.every((p) => naAreaBase(retPeca(p), A5)), 'nenhum ficou dentro da pousada nova');
 ok(b.every((p) => p.z > B.z + 10), 'foram para longe, perto da cerca da frente (André: "move bem pra longe, pode na cerca")');
-ok(b[2].x !== -4.6 + B.x || b[2].z !== B.z - 9, 'o baú embaixo do beiral da pousada (fora da parede, dentro do desenho) também sai');
+ok(b[2].x !== -6.5 + B.x || b[2].z !== B.z - 0.2, 'o baú embaixo do beiral da pousada (fora da parede, dentro do desenho) também sai');
 ok(L.baus.p90?.it[0]?.n === 7 && L.baus.p91?.it[0]?.n === 30, 'o que tinha dentro continua');
 ok(s.eventos.some((e) => e.t === 'aviso' && /salão do clã cresceu/.test(e.texto)), 'o líder recebe o aviso');
 ok(s.eventos.some((e) => e.t === 'lote' && e.lote === L.def.id && e.pecas.some((p) => p[0] === 'p90' && p[3] > B.z - 2)), 'o app recebe o lote com os baús no lugar novo');
