@@ -170,6 +170,7 @@ function irAba(a) {
   if (aba === 'mochila') { leve.sujo = true; desenharMochila(); }
   const querMs = a === 'missoes' || a === 'personagem';
   if (querMs !== !!leve.msVer) { leve.msVer = querMs; mandar('leveMissoes', { ver: querMs }); } // a lista só vem com a aba aberta (Missões ou Personagem)
+  if (leve.sala && (a === 'cla') !== !!leve.clVer) { leve.clVer = a === 'cla'; mandar('leveCla', { ver: leve.clVer }); } // aba Clã do leve: fundar, Recrutador e base (2026-12-01)
   if ((a === 'fazenda') !== !!leve.fzVer) { leve.fzVer = a === 'fazenda'; mandar('leveFazenda', { ver: leve.fzVer }); } // o terreno só vem com a aba aberta
   if (aba === 'missoes') desenharMissoes();
   if (aba === 'personagem') desenharPersonagem();
@@ -432,7 +433,10 @@ function opcaoAvisos() {
 
 function desenharCla() {
   const raiz = $('cla'); limpar(raiz);
-  if (info.sem) { raiz.append(el('div', 'vazio', 'Você ainda não tem clã. Funde um no jogo, no painel do Clã.')); return; }
+  const K = leve.sala && leve.ck; // no mundo (jogo leve): fundar, Recrutador e base, como o menu do clã do jogo
+  if (K?.sem || (info.sem && !K)) { raiz.append(K ? cartaoFundar(K) : el('div', 'vazio', 'Você ainda não tem clã. Entre no mundo (aba Jogo) para fundar o seu.')); return; }
+  if (info.sem) { raiz.append(cartaoRecrutador(K)); return; } // acabou de fundar: o painel do clã vem no próximo ver
+  if (K && !K.sem) raiz.append(cartaoRecrutador(K));
   const t = el('div', 'card');
   if (info.vencida) t.append(el('div', 'nome', 'A semana dos recrutas venceu. Entre no jogo para pagar; até lá eles não trabalham pelo painel.'));
   t.append(el('div', 'sub', info.jogo ? 'Você está no jogo agora: as ordens vão direto para o seu herói.' : 'Com esta página aberta, seus recrutas contam como se você estivesse online.'));
@@ -450,8 +454,113 @@ function desenharCla() {
   }
   if ('bau' in info) raiz.append(cartaoBau(info.bau, info.bauCheio, info.bauLug));
   if (info.gu) raiz.append(cartaoGuerra(info.gu)); // Patente de Guerra (André 2026-11-26)
-  if (!info.m.length) raiz.append(el('div', 'vazio', 'Nenhum recruta ainda. Contrate no Recrutador, no jogo.'));
+  if (!info.m.length) raiz.append(el('div', 'vazio', 'Nenhum recruta ainda. Contrate no Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal).'));
   for (const m of info.m) raiz.append(cartaoMembro(m));
+}
+
+// ---------- Clã no jogo leve (2026-12-01): o que o menu do clã do jogo faz (menu.gd), com as mesmas mensagens 'cla'
+// Sem clã: o nome e Fundar. Com clã: o Recrutador (só perto dele, como no jogo: os 3 candidatos de cada tier) e a base.
+function cartaoFundar(K) {
+  const c = el('div', 'card'); c.append(el('div', 'nome', '🛡️ Fundar o seu clã'));
+  c.append(el('div', 'faz', 'Você vira o líder. Depois, no Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal), contrata os soldados.'));
+  const n = el('input'); n.type = 'text'; n.maxLength = K.max || 18; n.placeholder = `Nome do clã (${K.min || 3} a ${K.max || 18} letras)`; n.className = 'busca';
+  const b = el('button', 'acao', 'Fundar clã');
+  b.onclick = () => { const t = n.value.trim(); if (t.length < (K.min || 3)) return aviso(`Nome do clã: de ${K.min || 3} a ${K.max || 18} letras`); mandar('cla', { acao: 'fundar', nome: t }); };
+  c.append(n, b); return c;
+}
+function cartaoRecrutador(K) {
+  const c = el('div', 'card'), l = el('div', 'linha');
+  l.append(el('div', 'nome', `🛡️ ${K.n}`), el('div', 'nv', `Clã Nv ${K.nv} · ${K.membros}/${K.vagas} vagas`)); c.append(l);
+  const ouro = leve.f?.eu?.[7] | 0;
+  if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
+  else if (K.membros >= K.vagas) c.append(el('div', 'faz', `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`));
+  else c.append(el('div', 'faz', 'O Recrutador mostra 3 candidatos: escolha um.'));
+  const bts = el('div', 'bts'); bts.style.flexWrap = 'wrap';
+  for (const T of K.tiers || []) {
+    const b = el('button', 'acao' + (K.perto ? '' : ' cinza')); b.style.flex = '1 1 30%'; b.style.minHeight = '48px';
+    b.append(el('b', null, `${T.nome} Nv ${T.nv}`), el('br'), el('small', null, T.claNv > K.nv ? `clã Nv ${T.claNv}` : `${num(T.preco)} de ouro · ${T.sem}/semana`));
+    b.disabled = !K.perto || K.membros >= K.vagas || T.claNv > K.nv || ouro < T.preco;
+    b.onclick = () => mandar('cla', { acao: 'candidatos', tier: T.id });
+    bts.append(b);
+  }
+  if (!K.perto) { const ir = el('button', 'acao cinza', '📍 Ir ao Recrutador'); ir.onclick = irRecrutador; bts.append(ir); }
+  c.append(bts);
+  if (!K.base) { const bb = el('button', 'acao', '🏰 Escolher o lugar da base'); bb.onclick = abrirMapaBase; c.append(el('div', 'faz', 'O clã ainda não tem base. Escolha no mapa onde ela fica (o líder funda).'), bb); }
+  return c;
+}
+function irRecrutador() { // o Recrutador mais perto (o mesmo NPC do jogo)
+  const F = leve.f, L = (leve.mapa?.npcs || []).filter((n) => /recrut/i.test(n.ic || '') || /recrut/i.test(n.cg || '') || /Sargent/.test(n.n));
+  if (!F || !L.length) return aviso('Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.');
+  L.sort((a, b) => Math.hypot(a.x - F.eu[0], a.z - F.eu[1]) - Math.hypot(b.x - F.eu[0], b.z - F.eu[1]));
+  irLeve({ x: L[0].x, z: L[0].z, nome: L[0].n.split(',')[0] });
+}
+// os 3 candidatos (troca.gd mostrar_candidatos): nome, nível, a ficha, preço e semana; Contratar, Ver outros e Fechar
+function janelaCandidatos(e) {
+  document.querySelector('.janelaLeve.candidatos')?.remove();
+  const fechar = () => document.querySelector('.janelaLeve.candidatos')?.remove();
+  const corpo = [el('div', 'nome', `Candidatos a ${e.nome}: escolha um`)], ouro = leve.f?.eu?.[7] | 0;
+  (e.l || []).forEach((r, i) => {
+    const c = el('div', 'card'), l = el('div', 'linha'), F = r.ficha || {};
+    l.append(el('b', null, `${r.g === 'f' ? '♀' : '♂'} ${r.nome}`), el('small', null, `Nv ${r.nv}`)); c.append(l);
+    if (F.jeito) c.append(el('div', 'faz', `Jeito: ${F.jeito}`)); // a ficha do jogo (troca.gd ficha_ui)
+    if (F.txt) { const q = el('div', 'faz', `"${F.txt}"`); q.style.opacity = '.7'; c.append(q); }
+    const t = [F.estilo && `Preferência: ${F.estilo}`, F.gosto && `Gosta de: ${F.gosto}`].filter(Boolean).join('   '); if (t) c.append(el('div', 'faz', t));
+    if (F.co != null) for (const [n, v, cor] of [['Coragem', F.co, '#eb734d'], ['Cuidado com o time', F.cu, '#73c773'], ['Gosto por magia', F.ca, '#8c99ff']]) {
+      const h = el('div', 'linha'), b = el('div', 'barra'), i = el('b'); h.style.gap = '8px'; i.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; i.style.background = cor; b.style.flex = '1'; b.append(i);
+      const nn = el('small', null, n); nn.style.minWidth = '118px'; h.append(nn, b); c.append(h);
+    }
+    if (F.pts) c.append(el('small', null, `Pontos vão para: FOR ${F.pts.for | 0}% · INT ${F.pts.int | 0}% · VIT ${F.pts.vit | 0}%`));
+    const b = el('button', 'acao', 'Contratar'); b.disabled = ouro < r.preco;
+    c.append(el('div', 'faz', `${num(r.preco)} de ouro · ${r.sem}/semana`), b);
+    b.onclick = () => { mandar('cla', { acao: 'recrutar', tier: e.tier, esc: i }); fechar(); };
+    corpo.push(c);
+  });
+  const bts = el('div', 'bts'), o = el('button', 'acao cinza', 'Ver outros'), f = el('button', 'acao cinza', 'Fechar');
+  o.onclick = () => mandar('cla', { acao: 'candidatos', tier: e.tier }); f.onclick = fechar; bts.append(o, f); corpo.push(bts);
+  const j = janelaLeve(corpo); j.classList.add('candidatos'); j.onclick = (ev) => { if (ev.target === j) fechar(); };
+  const cx = j.querySelector('.caixa'); cx.style.maxHeight = '86vh'; cx.style.overflowY = 'auto';
+  document.body.append(j);
+}
+// o lugar da base (minimapa.gd abrir_base): o mapa geral com o verde onde cabe o MEIO da base (claBase do mundo.json do
+// jogo, em painel-base.json), tirando o território da outra raça e o que fica perto das bases que já existem. Tocar marca
+// (gruda no verde mais perto, até 24 px); o servidor confere (baseVer) e o contorno fica verde ou vermelho com o motivo
+let mapaBase = null, baseDados = null;
+async function abrirMapaBase() {
+  if (!leve.sala || !leve.ck || leve.ck.sem) return;
+  if (!baseDados) { try { baseDados = await (await fetch('painel-base.json')).json(); } catch { return aviso('Não deu para abrir o mapa da base agora. Tente de novo.'); } }
+  const D = baseDados, minha = leve.ck.raca === 'geada' ? 1 : 0, outras = leve.ck.outras || [], cel = [];
+  for (let i = 0; i + 2 < D.ok.length; i += 3) {
+    const x = D.ok[i], z = D.ok[i + 1], t = D.ok[i + 2];
+    if (t !== 2 && t !== minha) continue;
+    if (outras.some(([a, b]) => Math.hypot(a - x, b - z) < D.distMin)) continue;
+    cel.push(x, z);
+  }
+  abrirMapaGeral(true, true); painelLeve = '';
+  mapaBase = { cel, alvo: null, resp: null, ok: false, motivo: '' };
+  const F = leve.f; vista = limitar({ cx: F ? F.eu[0] : 0, cz: F ? F.eu[1] : 0, span: 600 });
+  leve.sujo = true; desenharJogar(); desenharMapa(); animarJa();
+}
+function tocarBase(x, z, k) {
+  const C = mapaBase.cel; let m = 24 * k, a = null;
+  for (let i = 0; i < C.length; i += 2) { const d = Math.hypot(C[i] - x, C[i + 1] - z); if (d < m) { m = d; a = [C[i], C[i + 1]]; } }
+  mapaBase.alvo = a || [Math.round(x), Math.round(z)]; mapaBase.ok = false; mapaBase.motivo = ''; mapaBase.resp = null;
+  mandar('cla', { acao: 'baseVer', x: mapaBase.alvo[0], z: mapaBase.alvo[1] });
+  leve.sujo = true; desenharJogar(); desenharMapa();
+}
+function respostaBase(e) {
+  const B = mapaBase; if (!B?.alvo || Math.hypot(e.x - B.alvo[0], e.z - B.alvo[1]) > 0.6) return;
+  B.resp = [e.x, e.z]; B.ok = !!e.ok; B.motivo = e.motivo || ''; leve.sujo = true; desenharJogar(); desenharMapa();
+}
+function desenharBase(g, P, W, span) {
+  const D = baseDados, B = mapaBase, lado = Math.max(2, (D.passo / span) * W), C = B.cel;
+  g.fillStyle = 'rgba(77,255,115,.42)';
+  for (let i = 0; i < C.length; i += 2) { const [a, b] = P(C[i], C[i + 1]); if (a < -lado || b < -lado || a > W + lado || b > g.canvas.height + lado) continue; g.fillRect(a - lado / 2, b - lado / 2, lado, lado); }
+  if (!B.alvo) return;
+  const hc = (D.centroMax || 34) / 2, hl = (D.lote || 10) / 2, [x, z] = B.alvo, certo = !!B.resp;
+  const cor = certo && B.ok ? '#4dff73' : certo ? '#ff594d' : '#ffe680';
+  const rets = [[x - hc, z - hc, hc * 2]]; for (const [dx, dz] of D.lugares || []) rets.push([x + dx - hl, z + dz - hl, hl * 2]);
+  for (const [a0, b0, t] of rets) { const [a, b] = P(a0, b0), lg = (t / span) * W; g.lineWidth = 4; g.strokeStyle = 'rgba(13,10,8,.8)'; g.strokeRect(a, b, lg, lg); g.lineWidth = 2; g.strokeStyle = cor; g.strokeRect(a, b, lg, lg); }
+  const [pa, pb] = P(x, z); g.fillStyle = cor; g.beginPath(); g.arc(pa, pb, Math.max(4, W / 90), 0, 6.283); g.fill();
 }
 
 function desenharBots() {
@@ -536,7 +645,7 @@ $('mapaCentro').onclick = () => { if (vista && aba === 'jogar') guardarZoom(vist
     desenharMapa();
   });
   const soltar = (e) => {
-    if (e.type === 'pointerup' && toque && dedos.size === 1 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 10 && mundoVisivel()) { vista = toque.v; tocarMapaLeve(e); if (!mapaTotem) vista = null; } // andou: o mapa volta a seguir o herói (no zoom de seguir)
+    if (e.type === 'pointerup' && toque && dedos.size === 1 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 10 && mundoVisivel()) { vista = toque.v; tocarMapaLeve(e); if (!mapaTotem && !mapaBase) vista = null; } // andou: o mapa volta a seguir o herói (no zoom de seguir)
     toque = null; dedos.delete(e.pointerId); comecar();
   };
   cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
@@ -673,7 +782,7 @@ function animarLeve() {
   if (!mundoVisivel() || !leve.f) { animLeve = 0; return; }
   const t = performance.now();
   if (t - animUlt >= 32) { animUlt = t; desenharMapa(); }
-  let mexe = FX.length > 0 || naLuta() || !!mapaTotem || BALOES_FALA.size > 0; // balão de fala some aos poucos
+  let mexe = FX.length > 0 || naLuta() || !!mapaTotem || BALOES_FALA.size > 0 || Math.hypot(joyVet[0], joyVet[1]) > 0.15 || (heroiDesenho && leve.f && Math.hypot(heroiDesenho[0] - leve.f.eu[0], heroiDesenho[1] - leve.f.eu[1]) > 0.05); // balão de fala some aos poucos
   if (!mexe && !mapaGeral) for (const v of NPC_VIVO.values()) if (v.alvo) { mexe = true; break; } // NPC dando voltinha
   if (!mexe) for (const o of SUAVE.values()) if (t - o.t < suaveDur + 40) { mexe = true; break; }
   if (mexe) requestAnimationFrame(animarLeve); else animLeve = 0;
@@ -839,7 +948,7 @@ function desenharMapa() {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
   const pts = [];
   const jogando = mundoVisivel() && leve.f;
-  const [hx, hz] = jogando ? suave('eu', leve.f.eu[0], leve.f.eu[1]) : [0, 0]; // o herói deslizando entre as fotos
+  const [hx, hz] = jogando ? heroiNaTela() : [0, 0]; // o herói deslizando entre as fotos (e adiantado na direção do joystick)
   // modo leve: cores pela relação com você (André 2026-11-25: "eu com meus bots verdinho... os geadas vermelhos... fica
   // parecendo que os geadas são meus amigos"): você e seus recrutas verdes, Geada vermelho, outros da Chama azuis,
   // monstros laranja. Fora do modo leve o mapa do clã segue como era (recrutas dourados)
@@ -986,6 +1095,7 @@ function desenharMapa() {
     }
   }
   if (jogando && !mapaGeral && FX.length) desenharFx(g, P, W, hx, hz);
+  if (jogando && mapaBase && baseDados) desenharBase(g, P, W, span); // o lugar da base do clã (minimapa.gd _desenhar_base)
   if (jogando && mapaTotem && leve.mapa) { // mapa do totem (minimapa.gd _desenhar_totens): aceso e pulsando = dá para ir,
     // apagado = visite a pé, dourado = você está aqui / o escolhido; embaixo do nome, a taxa (vermelha sem ouro)
     const ouro = leve.f.eu[7] | 0, pulso = 0.5 + 0.5 * Math.sin(performance.now() / 330), u = W / 380, fs = Math.round(13 * u);
@@ -1044,12 +1154,13 @@ function ligarLeve(s) {
   if (aba === 'missoes' || aba === 'personagem') s.send('leveMissoes', { ver: true });
   if (aba === 'fazenda') s.send('leveFazenda', { ver: true });
   s.onMessage('leve', (d) => {
-    { const t = performance.now(); if (leve.tF) suaveDur = Math.max(150, Math.min(700, t - leve.tF)); leve.tF = t; } // o deslize dura o tempo entre as fotos
+    { const t = performance.now(); if (leve.tF) { suaveDur = Math.max(150, Math.min(700, t - leve.tF)); if (leve.f && d.f) { const v = Math.hypot(d.f.eu[0] - leve.f.eu[0], d.f.eu[1] - leve.f.eu[1]) / ((t - leve.tF) / 1000); if (v < 15) velHeroi = velHeroi * 0.5 + v * 0.5; } } leve.tF = t; } // o deslize dura o tempo entre as fotos
     if (d.fx) fxChegou(d.fx);
     if (d.f?.as != null && leve.f?.as != null && d.f.as !== leve.f.as && !d.f.hb?.mg) FX.push({ f: ['s', d.f.eu[13] || 0, d.f.as % 2], t: performance.now() }); // o herói golpeou de espada: o corte
     leve.parado = !!(leve.f && d.f && leve.f.eu[0] === d.f.eu[0] && leve.f.eu[1] === d.f.eu[1]); // o herói não andou desde a foto de antes
     leve.f = d.f; if (d.cn) { leve.cn = d.cn; leve.cnImg = assarCena(d.cn); } if (d.mo) { leve.mo = d.mo; leve.sujo = true; if (aba === 'personagem') desenharPersonagem(); } if (d.pk) { leve.pk = d.pk; leve.sujo = true; } if (d.rc) { leve.rc = d.rc; if (criarAberto) leve.sujo = true; } if (d.mapa) leve.mapa = d.mapa; if (d.ms) { leve.ms = d.ms; if (aba === 'missoes') desenharMissoes(); if (aba === 'personagem') desenharPersonagem(); }
     if (d.fz) { leve.fz = d.fz; if (aba === 'fazenda') desenharFazenda(); }
+    if (d.ck) { leve.ck = d.ck; if (aba === 'cla') desenharCla(); }
     for (const e of d.ev || []) eventoLeve(e);
     // apanhou minerando (André 2026-11-26: "quando chega o combate... tá meio confuso"): o servidor para a coleta (igual ao
     // jogo 3D); a página guarda o veio para o botão "Voltar a minerar" quando a luta acabar
@@ -1095,6 +1206,8 @@ function eventoLeve(e) {
   }
   else if (e.t === 'fabricando') { leve.fab = e.fim ? null : { nome: e.nome, ate: Date.now() + (e.dur || 0) * 1000 }; leve.sujo = true; }
   else if (e.t === 'fala') falaLeve(e); // o NPC respondeu (missão)
+  else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
+  else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
   else if (e.t === 'pesca' && e.st === 'fisgou') { try { navigator.vibrate?.(180); } catch { /* sem vibrar */ } } // o "!" da boia (etapa 6)
   else if (e.t === 'colheu') aviso(`Colheu ${e.n} ${e.nome}`);
@@ -1132,6 +1245,7 @@ function tocarMapaLeve(e) {
   if (!leve.sala || !leve.f || !quadro) return;
   const cv = $('mapa'), R = cv.getBoundingClientRect(), k = quadro.span / R.width;
   const x = quadro.cx - quadro.span / 2 + (e.clientX - R.left) * k, z = quadro.cz - (quadro.span * R.height / R.width) / 2 + (e.clientY - R.top) * k;
+  if (mapaBase) return tocarBase(x, z, k); // escolhendo o lugar da base: tocar marca (gruda no verde)
   if (mapaTotem) { // mapa do totem: só os totens respondem (até 30 px); o mesmo de novo viaja, como no jogo
     let t = null, m = 30 * k; for (const o of leve.mapa?.totens || []) { const d = Math.hypot(o.x - x, o.z - z); if (d < m) { m = d; t = o; } }
     if (!t || t.id === mapaTotem.id || !t.d) { totemSel = null; if (t && !t.d) aviso('Esse eu ainda não conheço. Vá até lá a pé uma vez e as runas guardam o caminho.'); }
@@ -1906,7 +2020,13 @@ function desenharJogar() {
   // Lobo, Base, Time e Chat (os antigos botões redondos) ficam nela e junto dos golpes
   barraTopo(); raiz.append(miniEl(), relogioEl(), vinhetaEl()); if (!leve.f?.eu?.[6]) raiz.append(joyEl());
   if (mapaGeral) { const x = el('button', 'fechaMapa', '✕'); x.setAttribute('aria-label', 'Fechar o mapa'); x.onclick = () => abrirMapaGeral(false); raiz.append(x); }
-  if (mapaTotem) { // o título do mapa do totem e o Teleportar do escolhido (minimapa.gd _desenhar_totens)
+  if (mapaBase) { // o título e o Fundar aqui (minimapa.gd _desenhar_base)
+    const tt = el('div', 'totemTopo'), B = mapaBase;
+    tt.append(el('b', null, 'Lugar da base do clã'), el('small', null, !B.alvo ? 'Verde = onde pode ficar o MEIO da base (a base inteira já cabe). Toque para marcar.' : !B.resp ? 'Conferindo...' : B.ok ? 'Cabe aqui!' : B.motivo || 'Aqui não dá'));
+    raiz.append(tt);
+    const cc = el('button', 'botaoLista', 'Cancelar'); cc.onclick = () => abrirMapaGeral(false); raiz.append(cc);
+    if (B.ok && B.alvo) { const ir = el('button', 'irMarcado'); ir.append(el('small', null, 'Base do clã'), document.createTextNode('Fundar aqui ›')); ir.onclick = () => { mandar('cla', { acao: 'base', x: B.alvo[0], z: B.alvo[1] }); abrirMapaGeral(false); }; raiz.append(ir); }
+  } else if (mapaTotem) { // o título do mapa do totem e o Teleportar do escolhido (minimapa.gd _desenhar_totens)
     const tt = el('div', 'totemTopo'); tt.append(el('b', null, `Totem de teleporte · ${mapaTotem.n}`), el('small', null, `Você tem ${num(leve.f?.eu[7] | 0)} de ouro. Toque num totem aceso para viajar.`)); raiz.append(tt);
     const o = totemSel && leve.mapa.totens.find((t) => t.id === totemSel);
     if (o) { const ir = el('button', 'irMarcado'); ir.append(el('small', null, `${o.n} · ${o.taxa} de ouro`), document.createTextNode('Teleportar ›')); ir.onclick = viajarTotem; raiz.append(ir); }
@@ -2145,15 +2265,28 @@ let miniC = null;
 let joyC = null;
 // joystick flutuante (André 2026-11-27: "para onde eu clicar ele ir junto"): o canto de baixo à esquerda é a área dele; o
 // toque põe a base embaixo do dedo e ela volta ao canto ao soltar
+// o herói na tela com o joystick (2026-12-01, "o mais fluido possível"): a foto chega a cada 0,25 s e o deslize mostra o
+// herói onde ele ESTAVA; com o dedo no joystick a página adianta o desenho na direção do dedo, na velocidade que o servidor
+// está andando (medida nas fotos), até 2 m; soltou, volta para a posição do servidor. Só o desenho: quem anda é o servidor
+let joyVet = [0, 0], velHeroi = 0, heroiDesenho = null, heroiT = 0;
+function heroiNaTela() {
+  const F = leve.f, [sx, sz] = suave('eu', F.eu[0], F.eu[1]), t = performance.now(), dt = Math.min(0.1, (t - (heroiT || t)) / 1000); heroiT = t;
+  let ax = sx, az = sz; const m = Math.hypot(joyVet[0], joyVet[1]);
+  if (m > 0.15 && !F.eu[6] && !F.r && velHeroi > 0.3) { const lead = Math.min(2, velHeroi * (suaveDur / 1000 + 0.12)); ax += joyVet[0] / m * lead; az += joyVet[1] / m * lead; }
+  if (!heroiDesenho || Math.hypot(ax - heroiDesenho[0], az - heroiDesenho[1]) > 4) heroiDesenho = [ax, az];
+  else { const k = 1 - Math.exp(-dt * 10); heroiDesenho = [heroiDesenho[0] + (ax - heroiDesenho[0]) * k, heroiDesenho[1] + (az - heroiDesenho[1]) * k]; }
+  return heroiDesenho;
+}
 function joyEl() {
   if (joyC) return joyC;
   joyC = el('div', 'joyZona'); const base = el('div', 'joyLeve'), bola = el('i'); base.append(bola); joyC.append(base);
   let dedo = null, vet = [0, 0], tm = null, cx = 0, cy = 0;
-  const enviar = () => mandar('leveMover', { mx: vet[0], mz: vet[1] });
+  const enviar = () => { joyVet = vet; mandar('leveMover', { mx: vet[0], mz: vet[1] }); animarJa(); };
   const mexer = (e) => {
     const R = base.offsetWidth / 2, dx = e.clientX - cx, dz = e.clientY - cy, d = Math.hypot(dx, dz), k = d > R * 0.8 ? (R * 0.8) / d : 1;
     bola.style.transform = `translate(${dx * k}px, ${dz * k}px)`;
     vet = [Math.round((dx * k) / (R * 0.8) * 100) / 100, Math.round((dz * k) / (R * 0.8) * 100) / 100];
+    joyVet = vet;
   };
   // o dedo é seguido na janela (a tela do jogo se refaz e tira o joystick do lugar por um instante no meio do arrasto)
   joyC.addEventListener('pointerdown', (e) => {
@@ -2237,7 +2370,7 @@ function viajarTotem() {
 }
 function abrirMapaGeral(abre, quieto) {
   if (mapaGeral === abre) return;
-  mapaGeral = abre; vista = null; lugarSel = null; mapaTotem = null; totemSel = null; document.body.classList.toggle('mapaGeral', abre);
+  mapaGeral = abre; vista = null; lugarSel = null; mapaTotem = null; totemSel = null; mapaBase = null; document.body.classList.toggle('mapaGeral', abre);
   if (abre && aba !== 'jogar') irAba('jogar');
   if (abre) painelLeve = 'lugares'; else if (painelLeve === 'lugares') painelLeve = '';
   if (quieto) return;
