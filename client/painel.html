@@ -206,6 +206,15 @@ button.acao.cinza{background:#26231d;border-color:var(--line)}
 .janelaLeve .extra{display:flex;gap:6px;justify-content:center}
 .janelaLeve .extra input,.janelaLeve .extra select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:#0b0a09;color:var(--ink);font:500 1rem system-ui,sans-serif;padding:0 8px;width:110px}
 .janelaLeve button.acao{min-height:54px;font-size:1.05rem}
+.janelaLeve.reforco .caixa{transition:border-color .2s,box-shadow .2s}
+.refBarra{height:12px;border-radius:6px;background:#0b0a09;border:1px solid var(--line);overflow:hidden}
+.refBarra b{display:block;height:100%}
+.refRes{font:800 1.25rem system-ui,sans-serif;min-height:1.5em}
+.refRes.ok{color:#7fe06a}.refRes.falhou{color:#ff6f5a}.refRes.erro{font-size:.9rem;font-weight:500;color:#ffb38a}
+.refFila{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.refFila span{font:700 .8rem system-ui,sans-serif;padding:2px 6px;border-radius:6px;background:#26231d}
+.refFila span.ok{color:#7fe06a}.refFila span.falhou{color:#ff6f5a}
+.janelaLeve .opc{display:flex;gap:6px;align-items:center;justify-content:center;font-size:.85rem}
 .janelaLeve .dica{text-align:left;line-height:1.55;font-size:.95rem}
 /* combate e time no modo leve (André 2026-11-25) */
 #jogarAba.tela .alvoLeve,#jogarAba.tela .geadaLeve{align-self:flex-start;width:calc(100% - 64px);max-width:440px;margin:0 0 0 6px;padding:6px 10px;background:rgba(60,14,10,.92);border:1px solid #d9362b;color:var(--ink);border-radius:10px}

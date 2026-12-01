@@ -1220,6 +1220,7 @@ function eventoLeve(e) {
   }
   else if (e.t === 'fabricando') { leve.fab = e.fim ? null : { nome: e.nome, ate: Date.now() + (e.dur || 0) * 1000 }; leve.sujo = true; }
   else if (e.t === 'fala') falaLeve(e); // o NPC respondeu (missão)
+  else if (e.t === 'reforco') { if (REF) REF.resp = e; } // o servidor sorteou (reforco.gd do_servidor)
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
@@ -1637,6 +1638,7 @@ function janelaLugar(l, nomeL) {
     if (atual[5] != null) corpo.push(el('div', 'faz', atual[5] <= 0 ? `QUEBRADA · conserto ${num(atual[9])} ouro` : `Durabilidade ${atual[5]}/${atual[6]}`));
     if (atual[8]) corpo.push(el('div', 'faz', `Reforço +${atual[7]} de ${atual[8]}`));
     const t = el('button', 'acao cinza', 'Tirar'); t.disabled = !!cheia; t.onclick = () => { mandar('item', { acao: 'tirar', lugar: l }); fechar(); }; bts.append(t);
+    if (atual[10]?.[1]) { const rf = el('button', 'acao', 'Reforçar'); rf.onclick = () => { fechar(); janelaReforco({ lugar: l }); }; bts.append(rf); }
   } else corpo.push(el('div', 'nome', 'Nada vestido'));
   const melhores = opcoes.filter((o) => o[11]?.[1] > 0.0001).length;
   const av = atual && cheia ? ['Mochila cheia: libere um lugar para tirar' + (opcoes.length ? ' (trocar funciona).' : '.'), '#f5675a']
@@ -1789,6 +1791,87 @@ function janelaNavio() {
   // o porão muda (pôs, tirou, consertou): enquanto aberta, refaz quando a foto muda
   let ult = ''; const t = setInterval(() => { if (!document.querySelector('.janelaLeve.navio') || !leve.sala) return clearInterval(t); const k = JSON.stringify([leve.f?.nv, leve.f?.np, leve.f?.nc, leve.pk?.c]); if (k !== ult) { if (ult) desenhar(); ult = k; } }, 500);
 }
+// a janela do reforço (reforco.gd, André 2026-11-17): a peça, "+e → +e+1 · chance X% · custo", 1 vez / Até o máximo /
+// Cancelar; a barrinha dourada enche em 1,6 s e mostra SUCESSO! ou FALHOU… (Voltou pra +N / Continua +N); toque continua
+// (ou 1,8 s). No automático tenta de novo até o máximo, acabar o ouro ou o Cancelar. O servidor cobra e sorteia
+let REF = null;
+function janelaReforco(onde) {
+  if (REF) return;
+  const R = REF = { onde, fase: 'pronta', auto: false, parar: false, fila: [], resp: null, protege: false, n: 0, ouro0: 0, e0: 0 };
+  const peca = () => (onde.lugar ? (leve.mo?.eq || []).find((o) => o[0] === onde.lugar) : (leve.mo?.it || []).find((o) => o[0] === onde.i));
+  const dados = () => { const P = peca(); return P ? { nome: onde.lugar ? P[2] : P[3], cor: onde.lugar ? P[3] : P[4], k: P[1], rf: onde.lugar ? P[10] : P[12] } : null; };
+  const fechar = () => { document.querySelector('.janelaLeve.reforco')?.remove(); REF = null; leve.sujo = true; };
+  const ouro = () => leve.f?.eu?.[7] | 0;
+  let caixa, info, auto, barra, res, res2, toque, bts, uma, max, canc, fila, prot;
+  const montar = () => {
+    const d = dados(); if (!d) return fechar();
+    const nm = el('div', 'nome', d.nome); if (d.cor) nm.style.color = d.cor;
+    info = el('div', 'faz'); auto = el('div', 'faz'); auto.hidden = true;
+    const bf = el('div', 'barra refBarra'); barra = el('b'); barra.style.width = '0%'; barra.style.background = '#ffd76a'; bf.append(barra);
+    res = el('div', 'refRes'); res2 = el('div', 'faz'); res2.style.textAlign = 'center'; toque = el('div', 'faz', 'Toque para continuar'); toque.style.textAlign = 'center'; toque.hidden = true;
+    fila = el('div', 'refFila');
+    prot = el('label', 'opc'); const cx = el('input'); cx.type = 'checkbox'; cx.onchange = () => { R.protege = cx.checked; }; prot.append(cx, document.createTextNode(''));
+    bts = el('div', 'bts'); uma = el('button', 'acao', '1 vez'); max = el('button', 'acao', 'Até o máximo'); bts.append(uma, max);
+    canc = el('button', 'acao cinza', 'Cancelar'); const b2 = el('div', 'bts'); b2.append(canc);
+    uma.onclick = () => iniciar(false); max.onclick = () => iniciar(true);
+    canc.onclick = () => { if (R.fase === 'pronta') fechar(); else if (R.auto) { R.parar = true; canc.textContent = 'Vai parar depois deste'; canc.disabled = true; } };
+    const j = janelaLeve([nm, info, auto, bf, res, res2, toque, fila, prot, bts, b2]); j.classList.add('reforco');
+    caixa = j.querySelector('.caixa');
+    j.onclick = (e) => { if (R.fase === 'resultado') continuar(); else if (e.target === j && R.fase === 'pronta') fechar(); };
+    document.body.append(j);
+  };
+  const pintarInfo = () => {
+    const d = dados(); if (!d) return;
+    const [e, mx, ch, custo, mat, , np] = d.rf;
+    info.textContent = e >= mx ? `+${e} · no máximo da peça` : `+${e} → +${e + 1} · chance ${ch}% · ${custo ? `${num(custo)} de ouro` : 'grátis (missão)'}${mat ? ` · ${mat}` : ''}`;
+    prot.hidden = !np; prot.lastChild.textContent = ` Proteção: se falhar, não volta (tem ${np})`; if (!np) R.protege = false; prot.firstChild.checked = R.protege;
+  };
+  const preparar = () => {
+    const d = dados(); if (!d) return fechar();
+    R.fase = 'pronta'; pintarInfo(); auto.hidden = true; barra.style.width = '0%'; barra.style.background = '#ffd76a'; caixa.style.borderColor = ''; caixa.style.boxShadow = '';
+    const erro = d.rf[5]; res.textContent = erro || ''; res.className = 'refRes' + (erro ? ' erro' : ''); res2.textContent = ''; toque.hidden = true;
+    uma.disabled = max.disabled = !!erro; canc.disabled = false; canc.textContent = 'Cancelar'; fila.hidden = !R.fila.length;
+  };
+  const resumo = (por) => { const d = dados(), e = d ? d.rf[0] : R.e0; return `Reforço automático parou (${por}): +${R.e0} → +${e} · ${R.n} ${R.n === 1 ? 'tentativa' : 'tentativas'} · ${R.ouro0 - ouro()} de ouro`; };
+  const iniciar = (a) => { if (R.fase !== 'pronta') return; const d = dados(); if (!d) return fechar(); R.auto = a; R.parar = false; if (a) { R.n = 0; R.ouro0 = ouro(); R.e0 = d.rf[0]; } tentar(); };
+  const tentar = () => {
+    const d = dados(); if (!d) return fechar();
+    if (d.rf[5]) { aviso(R.auto && R.n > 0 ? resumo(d.rf[5]) : d.rf[5]); return preparar(); }
+    pintarInfo(); R.n++;
+    auto.hidden = !R.auto; auto.textContent = `Automático: tentativa ${R.n} · ${R.ouro0 - ouro() + d.rf[3]} de ouro`;
+    res.textContent = 'Reforçando…'; res.className = 'refRes'; res2.textContent = ''; toque.hidden = true; caixa.style.borderColor = ''; caixa.style.boxShadow = '';
+    barra.style.transition = 'none'; barra.style.width = '0%'; barra.style.background = '#ffd76a';
+    uma.disabled = max.disabled = true; canc.disabled = !R.auto; canc.textContent = R.auto ? '⏹ Cancelar' : 'Cancelar'; fila.hidden = false;
+    R.resp = null; R.fase = 'barra'; R.ini = performance.now();
+    mandar('item', { acao: 'reforcar', ...onde, ...(R.protege ? { protege: true } : {}) });
+    requestAnimationFrame(() => { barra.style.transition = 'width 1.6s linear'; barra.style.width = '100%'; });
+    const esperar = () => { if (REF !== R) return; if (performance.now() - R.ini >= 1600 && R.resp) return mostrar(); setTimeout(esperar, 100); };
+    setTimeout(esperar, 100);
+  };
+  const mostrar = () => {
+    const r = R.resp; if (r.erro) { aviso(r.erro); return preparar(); }
+    const ok = !!r.ok, de = r.de | 0, e = r.e | 0; R.fase = 'resultado'; R.t = performance.now();
+    barra.style.transition = 'none'; barra.style.width = '100%'; barra.style.background = ok ? '#6ee06a' : '#c0503a';
+    caixa.style.borderColor = ok ? '#7fe06a' : '#ff6f5a'; caixa.style.boxShadow = `0 0 18px ${ok ? 'rgba(120,255,110,.35)' : 'rgba(255,90,70,.3)'}`;
+    res.className = 'refRes ' + (ok ? 'ok' : 'falhou'); res.textContent = ok ? 'SUCESSO!' : 'FALHOU…';
+    res2.textContent = ok ? (r.nome || '') : e < de ? `Voltou pra +${e}` : r.salvo ? `Protegido: continua +${e}` : `Continua +${e}`;
+    toque.hidden = false; R.fila.push([de + 1, ok]); fila.append(el('span', ok ? 'ok' : 'falhou', `+${de + 1}`));
+    try { navigator.vibrate?.(ok ? [40, 60, 40] : 120); } catch { /* sem vibrar */ }
+    setTimeout(() => { if (REF === R && R.fase === 'resultado' && performance.now() - R.t >= 1750) continuar(); }, 1800);
+  };
+  const continuar = () => {
+    if (R.fase !== 'resultado') return;
+    const d = dados(), r = R.resp;
+    if (R.auto && !R.parar && d && (r.e | 0) < d.rf[1]) { // espera a mochila nova chegar (até 1,5 s) para cobrar e mostrar certo
+      R.fase = 'esperar'; const t0 = performance.now();
+      const ver = () => { if (REF !== R) return; const q = dados(); if (performance.now() - t0 > 1500 || (q && q.rf[0] === (r.e | 0))) return tentar(); setTimeout(ver, 100); };
+      return ver();
+    }
+    if (R.auto && R.n > 0) aviso(resumo(R.parar ? 'cancelado' : 'a peça chegou no máximo'));
+    R.auto = false; preparar();
+  };
+  montar(); preparar();
+}
 // a janelinha da peça: nome, o que dá, o que você usa no mesmo lugar (para comparar) e os botões que valem
 function janelaPeca({ it, eq, nomeL }) {
   const fechar = () => { const j = document.querySelector('.janelaLeve.peca'); if (j) j.remove(); };
@@ -1798,6 +1881,7 @@ function janelaPeca({ it, eq, nomeL }) {
   if (eq) {
     corpo.push(el('div', 'nome', eq[2]), el('div', 'faz', `${nomeL} · vestido`), el('div', null, eq[4] || ''));
     acao('Tirar', { acao: 'tirar', lugar: eq[0] }, true);
+    if (eq[10]?.[1]) { const b = el('button', 'acao', 'Reforçar'); b.onclick = () => { fechar(); janelaReforco({ lugar: eq[0] }); }; bts.append(b); } // um botão só abre a janela do reforço (reforco.gd)
   } else {
     const [i, , n, nome, , preco, cad, tipo, lugar, txt] = it;
     corpo.push(el('div', 'nome', n > 1 ? `${nome} ×${n}` : nome));
@@ -1806,6 +1890,7 @@ function janelaPeca({ it, eq, nomeL }) {
       const agora = (leve.mo?.eq || []).find((o) => o[0] === lugar);
       corpo.push(el('div', 'faz', agora ? `Você usa: ${agora[2]}${agora[4] ? ' · ' + agora[4] : ''}` : `${VESTE.find((v) => v[0] === lugar)?.[2] || ''}: nada vestido`));
       acao(agora ? 'Trocar' : 'Vestir', { acao: 'equipar', i });
+      if (it[12]?.[1]) { const b = el('button', 'acao', 'Reforçar'); b.onclick = () => { fechar(); janelaReforco({ i }); }; bts.append(b); }
     }
     if (tipo === 'u') acao(it[10] || 'Usar', { acao: 'usar', i }); // [10]: o rótulo do jogo (carrinho: Colocar no chão / Guardar carrinho)
     acao(cad ? '🔓 Destrancar' : '🔒 Trancar', { acao: 'cadeado', i }, true);
