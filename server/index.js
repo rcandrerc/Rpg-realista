@@ -349,6 +349,7 @@ class SalaClareira extends Room {
       if (m.forja) return this.sim.desmontar(c.sessionId, { forja: 1 });
       if (typeof m.torre === 'string' && m.torre.length < 24) return this.sim.desmontar(c.sessionId, { torre: m.torre });
       if (m.cerca && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { cerca: 1, x: Number(m.x), z: Number(m.z) });
+      if (m.arco && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { arco: 1, x: Number(m.x), z: Number(m.z) });
     });
     // construção completa (2026-11-04): criar a peça ou a ferramenta e mexer no baú
     this.ouvir('fabricar', (c, m) => {

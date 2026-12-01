@@ -929,6 +929,10 @@ Object.assign(CONSTRUCOES, {
   // a cerca e o muro da paliçada do clã (André 2026-12-01): o pedaço de cerca é objeto como a bancada, na aba Clã (shared/base.js desmontarCerca / porCerca); o muro é a melhoria da cerca perto dela (cerca_base.gd)
   cerca_cla: { nome: 'Pedaço de cerca do Clã', tipo: 'movel', aba: 'cla', w: 2, d: 0.5, circulos: [], custo: { lenha: 6 }, bancada: true,
     desc: 'Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.' },
+  // o Arco do Muro (André 2026-12-01: "craftar... tipo um arco... coloque no muro... vira um vão... uma porta sem porta"): posto num
+  // pedaço do muro de pedra da base, aquele pedaço vira um arco de passar (shared/base.js porArco / desmontarArco)
+  arco_cla: { nome: 'Arco do Muro', tipo: 'movel', aba: 'cla', w: 2, d: 0.8, circulos: [], custo: { pedra: 30, lenha: 6 }, bancada: true,
+    desc: 'Um arco de pedra para o muro da base do clã. Ponha perto de um pedaço do muro: ali vira uma passagem em arco. Desmonte o arco para fechar o muro de novo.' },
   // o salão da base do clã (o castelo no Nv 6; André 2026-12-01): objeto como a bancada. Desmonte (modo Desmontar) e ponha onde quiser na área do clã
   salao_cla: { nome: 'Salão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 10, circulos: [], custo: { pedra: 200, lenha: 100 }, bancada: true,
     desc: 'O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },

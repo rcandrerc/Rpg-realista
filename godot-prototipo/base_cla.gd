@@ -164,8 +164,8 @@ func _por_vilas() -> void:
 				casas.append(p)
 			elif str(p.m).begins_with("salao_"):
 				pass # o salão de entrar é desenhado aqui (_salao_da_base), não vem do vilas.glb
-			elif str(p.m) == "muro":
-				pass # o muro de pedra é desenhado aqui (_muro_da_base), não vem do vilas.glb
+			elif str(p.m) == "muro" or str(p.m) == "arco_muro":
+				pass # o muro de pedra e o Arco do Muro são desenhados aqui (_muro_da_base), não vêm do vilas.glb
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
@@ -247,33 +247,68 @@ func _telhado_saloes(dt: float) -> void:
 				tel.visible = not S.ret.has_point(Vector2(hp.x, hp.z))
 		i -= 1
 
-# o muro de pedra da paliçada (André 2026-11-30, fase 2): um MultiMesh só por base (um desenho para o muro todo), textura
-# de pedra empilhada do construcao.gd; cada pedaço tem 2,06 m, 2,6 m de alto e 0,5 m de grossura (igual à colisão do servidor)
+# o muro de pedra da paliçada (André 2026-11-30, fase 2): MultiMesh por base (um desenho para o muro todo). André 2026-12-01:
+# "essa parede tinha que ser da cor da parede do castelo" e "aumenta um pouco a altura... e deixa ele um pouco mais grosso": a
+# mesma pedra do castelo (_mat_pedra), 3,4 m de alto e 0,8 m de grosso (igual à colisão do servidor: shared/base.js MURO), com
+# ameias no alto. O Arco do Muro (arco_muro) é o mesmo muro com uma passagem em arco de ARCO_VAO m no meio
+const MURO_ALTO := 3.4
+const MURO_GROSSO := 0.8
+const ARCO_VAO := 1.5 # o vão livre do arco (shared/base.js ARCO_MURO.vao)
+const ARCO_ALTO := 2.5 # a altura da passagem
 func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 	if C == null:
 		return
 	var pedacos: Array = []
+	var arcos: Array = []
 	for p in B.get("pecas", []):
 		if str(p.m) == "muro":
 			pedacos.append(p)
-	if pedacos.is_empty():
+		elif str(p.m) == "arco_muro":
+			arcos.append(p)
+	if pedacos.is_empty() and arcos.is_empty():
 		return
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.08, 2.6, 0.5)
-	bm.material = C._mat_tex("stacked_stone_wall", Color("e6ddd2"), 0.4)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = bm
-	mm.instance_count = pedacos.size()
-	for i in pedacos.size():
-		var p: Dictionary = pedacos[i]
-		var t := Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), float(p.y) + 1.3, float(p.z)))
-		mm.set_instance_transform(i, t)
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Muro"
-	mi.multimesh = mm
-	mi.visibility_range_end = 120.0
-	raiz.add_child(mi)
+	var pedra: Material = C._mat_pedra()
+	# caixas de cada pedaço, no espaço do pedaço (x ao longo do muro): [tamanho, centro]
+	var caixas_muro := [[Vector3(2.08, MURO_ALTO, MURO_GROSSO), Vector3(0, MURO_ALTO / 2.0, 0)]]
+	for ax in [-0.52, 0.52]: # duas ameias por pedaço
+		caixas_muro.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
+	var pl := (2.08 - ARCO_VAO) / 2.0
+	var caixas_arco := []
+	for sx in [-1.0, 1.0]: # os dois pilares
+		caixas_arco.append([Vector3(pl, MURO_ALTO, MURO_GROSSO), Vector3(sx * (ARCO_VAO / 2.0 + pl / 2.0), MURO_ALTO / 2.0, 0)])
+	caixas_arco.append([Vector3(2.08, MURO_ALTO - ARCO_ALTO, MURO_GROSSO), Vector3(0, (MURO_ALTO + ARCO_ALTO) / 2.0, 0)]) # a parede em cima do vão
+	for k in 5: # a curva do arco: degraus que fecham os cantos de cima da passagem
+		var a := (k + 0.5) / 5.0 * PI
+		var lx := cos(a) * ARCO_VAO / 2.0
+		var alt := ARCO_ALTO - 0.55 + sin(a) * 0.55
+		var w := ARCO_VAO / 5.0 + 0.02
+		var h := ARCO_ALTO - alt
+		if h > 0.02:
+			caixas_arco.append([Vector3(w, h, MURO_GROSSO + 0.02), Vector3(lx, alt + h / 2.0, 0)])
+	for ax in [-0.52, 0.52]:
+		caixas_arco.append([Vector3(0.6, 0.55, MURO_GROSSO + 0.04), Vector3(ax, MURO_ALTO + 0.27, 0)])
+	caixas_arco.append([Vector3(ARCO_VAO + 0.3, 0.18, MURO_GROSSO + 0.12), Vector3(0, ARCO_ALTO + 0.05, 0)]) # a pedra-chave/cornija do arco
+	for grupo in [[pedacos, caixas_muro, "Muro"], [arcos, caixas_arco, "ArcoMuro"]]:
+		var lista: Array = grupo[0]
+		if lista.is_empty():
+			continue
+		for cx in grupo[1]:
+			var bm := BoxMesh.new()
+			bm.size = cx[0]
+			bm.material = pedra
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = bm
+			mm.instance_count = lista.size()
+			for i in lista.size():
+				var p: Dictionary = lista[i]
+				var bs := Basis(Vector3.UP, float(p.ry))
+				mm.set_instance_transform(i, Transform3D(bs, Vector3(float(p.x), float(p.y), float(p.z)) + bs * cx[1]))
+			var mi := MultiMeshInstance3D.new()
+			mi.name = grupo[2]
+			mi.multimesh = mm
+			mi.visibility_range_end = 120.0
+			raiz.add_child(mi)
 
 # o Baú do Clã na porta do salão, as estacas nos cantos dos lotes e os nomes (clã em cima do salão, dono em cada lote)
 func _por_enfeites() -> void:

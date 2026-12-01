@@ -48,6 +48,14 @@ func _initialize() -> void:
 		fc.look_at(foco)
 		await esperar(40)
 		await foto(nome + v[1])
+	if D.get("arco") is Dictionary: # o muro de pedra com o Arco do Muro, de fora
+		var A: Dictionary = D.arco
+		var fa := Vector3(float(A.x), y + 2.0, float(A.z))
+		for v in [[Vector3(-4, 3, 12), "-arco"], [Vector3(-14, 9, 16), "-muro"]]:
+			fc.position = fa + v[0]
+			fc.look_at(fa)
+			await esperar(40)
+			await foto(nome + v[1])
 	# dentro: o herói no meio do castelo, a câmera de fora (o telhado tem que ficar)
 	m.mov.por_em(Vector3(sx, 0, sz))
 	m.heroi.position = m.mov.posicao()
