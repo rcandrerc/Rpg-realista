@@ -2168,8 +2168,21 @@ func _base_cla(C: Dictionary) -> void:
 					m.minimapa.abrir_base(true), 14)
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
-		# vãos na cerca (André 2026-11-30): fique perto de um pedaço da paliçada (Nv 3+) e toque (shared/base.js cercaBase)
-		if int(B.get("nv", 1)) >= 3:
+		# vãos na cerca, muro, torre e salão (André 2026-11-30): fique perto da peça e toque (shared/base.js)
+		# 2026-12-01 (André: "não consigo remover a torre"): a torre existe desde o Nv 2 e os botões só saíam no Nv 3
+		var nv_b: int = int(B.get("nv", 1))
+		if nv_b >= 2:
+			vs.add_child(rotulo("Torre: chegue perto dela e toque.", 12, APAGADO))
+			var linha_torre := HBoxContainer.new()
+			linha_torre.add_theme_constant_override("separation", 8)
+			var bt1 := botao("Tirar torre", func(): m.rede("cla", {"acao": "torretira"}), 14)
+			var bt2 := botao("Pôr torre", func(): m.rede("cla", {"acao": "torrepoe"}), 14)
+			for b2 in [bt1, bt2]:
+				b2.custom_minimum_size = Vector2(0, 40)
+				b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				linha_torre.add_child(b2)
+			vs.add_child(linha_torre)
+		if nv_b >= 3:
 			vs.add_child(rotulo("Cerca: chegue perto de um pedaço e toque. Até 8 vãos além do portão.", 12, APAGADO))
 			var linha_cerca := HBoxContainer.new()
 			linha_cerca.add_theme_constant_override("separation", 8)
@@ -2184,15 +2197,6 @@ func _base_cla(C: Dictionary) -> void:
 				var bmu := botao("Trocar a cerca por muro de pedra (4000 de ouro do cofre + 80 de pedra)", func(): m.rede("cla", {"acao": "muro"}), 13)
 				bmu.custom_minimum_size = Vector2(0, 40)
 				vs.add_child(bmu)
-			var linha_torre := HBoxContainer.new()
-			linha_torre.add_theme_constant_override("separation", 8)
-			var bt1 := botao("Tirar torre", func(): m.rede("cla", {"acao": "torretira"}), 14)
-			var bt2 := botao("Pôr torre", func(): m.rede("cla", {"acao": "torrepoe"}), 14)
-			for b2 in [bt1, bt2]:
-				b2.custom_minimum_size = Vector2(0, 40)
-				b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				linha_torre.add_child(b2)
-			vs.add_child(linha_torre)
 			var bsal := botao("Mudar o salão de lugar", func(): m.rede("cla", {"acao": "salaomove"}), 14)
 			bsal.custom_minimum_size = Vector2(0, 40)
 			vs.add_child(bsal)
