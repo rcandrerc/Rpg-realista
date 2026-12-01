@@ -5615,7 +5615,7 @@ func _lugar_forno(titulo: String, lugar: String, barra, marcado: bool) -> VBoxCo
 			forno_alvo = lugar # o item que você tocar na bolsa vai para o lugar selecionado
 			_montar_forno()
 		elif forno.get(lugar) != null:
-			m.rede("forno", {"acao": "tirar", "p": forno_id, "lugar": lugar})
+			_tirar_forno(forno.get(lugar), lugar)
 	var cel: Button = m.menu.celula(it, marcado, fn, 64)
 	cel.set_meta("guia", "forno:lugar:" + lugar) # guia.gd: combustível, material ou o pronto
 	v.add_child(cel)
@@ -5733,7 +5733,7 @@ func _celulas_bau_cla(onde_serve: Callable) -> void:
 		var fn := func():
 			if not _bau_arrastou:
 				forno_alvo = lugar
-				m.rede("forno", {"acao": "por", "p": forno_id, "lugar": lugar, "cla": true, "c": ci, "i": -1})
+				_por_forno(it, lugar, -1, true, ci)
 		var cel: Button = m.menu.celula(it, false, fn, 56)
 		cel.tooltip_text = "Baú do Clã"
 		var estrela := Menu.rotulo("★", 14, Menu.OURO)
@@ -5743,21 +5743,39 @@ func _celulas_bau_cla(onde_serve: Callable) -> void:
 		cel.add_child(estrela)
 		grade_forno.add_child(cel)
 
-# pôr na fornalha ou no fogão (André 2026-11-17: "escolher tudo ou a quantidade"): pilha abre a janelinha do menu.gd
-# (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)
-func _por_forno(it: Dictionary, lugar: String, i: int) -> void:
-	if forno_tipo != "fogao": # André 2026-11-26: tocar no item da bolsa completa o lugar (até 50), sem janelinha e sem parar o processo
-		m.rede("forno", {"acao": "por", "p": forno_id, "lugar": lugar, "i": i})
-		return
+# pôr na fornalha ou no fogão (André 2026-11-17 e 2026-12-01: "mesmo padrão dos outros: toco e escolho quanto vai, 50, 200, setinha"):
+# pilha abre a janelinha do menu.gd (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)
+func _por_forno(it: Dictionary, lugar: String, i: int, cla := false, c := -1) -> void:
 	var tem := int(it.get("n", 1))
 	var atual = forno.get(lugar)
 	if atual != null and str(atual.get("k", "")) == str(it.k):
-		var pilha := int(D.get("itens", {}).get(str(it.k), {}).get("pilha", 50))
+		var pilha := int(D.get("fornalha", {}).get("max", 0)) if forno_tipo != "fogao" else 0
+		if pilha <= 0:
+			pilha = int(D.get("itens", {}).get(str(it.k), {}).get("pilha", 50))
 		tem = mini(tem, pilha - int(atual.get("n", 0)))
+	elif forno_tipo != "fogao":
+		tem = mini(tem, int(D.get("fornalha", {}).get("max", tem)))
+	var msg := {"acao": "por", "p": forno_id, "lugar": lugar, "i": i}
+	if cla:
+		msg["cla"] = true
+		msg["c"] = c
 	if tem <= 1:
-		m.rede("forno", {"acao": "por", "p": forno_id, "lugar": lugar, "i": i})
+		m.rede("forno", msg)
 		return
-	m.menu.pedir_qtd(it, tem, "Pôr", func(n: int): m.rede("forno", {"acao": "por", "p": forno_id, "lugar": lugar, "i": i, "n": n}))
+	m.menu.pedir_qtd(it, tem, "Pôr", func(n: int):
+		msg["n"] = n
+		m.rede("forno", msg))
+
+# tirar da fornalha ou do fogão com a mesma janelinha (André 2026-12-01); a panela do fogão devolve os ingredientes de uma vez, sem janelinha
+func _tirar_forno(it: Dictionary, lugar: String) -> void:
+	var msg := {"acao": "tirar", "p": forno_id, "lugar": lugar}
+	var n := int(it.get("n", 1))
+	if n <= 1 or (forno_tipo == "fogao" and lugar == "ent"):
+		m.rede("forno", msg)
+		return
+	m.menu.pedir_qtd(it, n, "Pegar" if lugar == "sai" else "Tirar", func(q: int):
+		msg["n"] = q
+		m.rede("forno", msg))
 
 # ---------- fogão a lenha (André 2026-11-07: "que nem a fornalha: coloco o combustível e os itens lá e posso sair") ----------
 # Combustível como a fornalha; na panela vai o prato escolhido (os ingredientes saem da mochila na hora). A conta é do
