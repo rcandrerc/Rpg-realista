@@ -233,6 +233,7 @@ func _carregar_modelos() -> void:
 	_modelos["tocha"] = _modelo_tocha()
 	_modelos["palete"] = _modelo_palete() # palete de packs (André 2026-11-23): os packs ficam em cima e não somem
 	_modelos["mesa_cla"] = _modelo_mesa_cla() # Mesa do Clã (André 2026-11-25): 8 lugares para o jantar do clã (jantar.gd)
+	_modelos["forja_cla"] = _modelo_forja_cla() # a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada num objeto só
 	_modelos["torre_cla"] = _modelo_torre_cla() # torre de vigia da base do clã (André 2026-12-01): objeto como o resto, desmonta e põe de volta
 	_modelos["galpao"] = _modelo_galpao() # Galpão do Clã (André 2026-11-30): oco, com baús dentro; o telhado some quando o herói entra
 	for k in _modelos:
@@ -484,6 +485,11 @@ const MESA_TAMPO := 0.78
 # empilhada com cantos e vigas de madeira, porta de 2,4 m na frente (+z) e telhado de duas águas (o nó "telhado_galpao" fica solto
 # de juntar_malhas e some quando o herói está dentro: _galpoes_visiveis). As paredes sólidas são os círculos de CONSTRUCOES.galpao.
 func _modelo_galpao() -> Node3D:
+	return _modelo_hall(10.0, 13.0, 4.0, 4.0)
+
+# o salão de pedra de entrar (galpão do terreno e salão/castelo da base do clã): paredes de pedra, vão da frente SEM porta, piso
+# de tábuas e telhado que some quando o herói entra (nó "telhado_galpao"). castelo: ameias no alto e 4 torres nos cantos
+func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false) -> Node3D:
 	var r := Node3D.new()
 	var pedra: Material = _mat_pedra() # a mesma pedra das paredes das cidades (vilas.glb)
 	var laje := _mat_tex("stacked_stone_wall", Color("a79d92"), 0.9)
@@ -491,16 +497,12 @@ func _modelo_galpao() -> Node3D:
 	var escura := _mat_tex("medieval_wood", Color("5a3f2b"), 1.0)
 	var telha := _mat_cor(Color("6b4a3a"))
 	var piso_b := _mat_tex("medieval_wood", Color("a07850"), 1.0)
-	var W := 10.0
-	var D := 13.0
-	var H := 4.0
-	var E := 0.4
-	var V := 4.0 # vão da frente, sem porta (André 2026-12-01: "um galpão gigante sem porta")
+	var E := 0.4 # V = vão da frente, sem porta (André 2026-12-01: "um galpão gigante sem porta")
 	var lado := (W - V) / 2.0
 	# piso de tábuas de madeira (André 2026-11-30: nada de grama no chão): laje grossa, sobe um pouco acima do terreno
 	# e desce abaixo dele, para o capim não aparecer nas ondulações; tábuas ao longo, em dois tons
 	_caixa(r, Vector3(W - 0.1, 0.5, D - 0.1), Vector3(0, -0.15, 0), laje) # base de pedra por baixo
-	var tabuas := 14
+	var tabuas := int(W * 1.4)
 	for i in tabuas:
 		var tom: Material = madeira if i % 2 == 0 else piso_b
 		_caixa(r, Vector3((W - 0.3) / tabuas - 0.012, 0.06, D - 0.3), Vector3(-(W - 0.3) / 2.0 + (i + 0.5) * (W - 0.3) / tabuas, 0.13, 0), tom)
@@ -531,7 +533,44 @@ func _modelo_galpao() -> Node3D:
 		var laje_t := _caixa(tel, Vector3(comp, 0.18, D + 0.9), Vector3(sx * (W / 4.0 + 0.25), H + comp / 2.0 * sin(ang) + 0.1, 0), telha, Vector3(0, 0, -sx * ang))
 		laje_t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_caixa(tel, Vector3(0.34, 0.22, D + 1.0), Vector3(0, H + comp * sin(ang) + 0.2, 0), escura) # cumeeira
+	if castelo: # torres nos 4 cantos com ameias, e ameias em volta das paredes
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				var tp := Vector3(sx * (W / 2.0), 0, sz * (D / 2.0))
+				_caixa(r, Vector3(3.4, H + 4.0, 3.4), tp + Vector3(0, (H + 4.0) / 2.0, 0), pedra)
+				_caixa(r, Vector3(3.9, 0.5, 3.9), tp + Vector3(0, H + 4.25, 0), pedra)
+				for ox in [-1.5, 0.0, 1.5]:
+					for oz in [-1.5, 1.5]:
+						_caixa(r, Vector3(0.7, 0.7, 0.7), tp + Vector3(ox, H + 4.85, oz), pedra)
+						_caixa(r, Vector3(0.7, 0.7, 0.7), tp + Vector3(oz, H + 4.85, ox), pedra)
+		for i in int(W / 1.4):
+			var ax := -W / 2.0 + 2.4 + i * 1.4
+			if absf(ax) < W / 2.0 - 2.0:
+				for sz in [-1.0, 1.0]:
+					_caixa(r, Vector3(0.7, 0.55, E), Vector3(ax, H + 0.28, sz * (D / 2.0 - E / 2.0)), pedra)
 	r.add_child(tel)
+	return r
+
+# a forja do clã só como fantasma de colocar (a da base é desenhada pelo vilas.glb + base_cla.gd): telheiro de 4 postes, fornalha
+# no fundo, bigorna e bancada na frente (as mesmas posições do servidor: shared/base.js montarBase, forja)
+func _modelo_forja_cla() -> Node3D:
+	var r := Node3D.new()
+	var madeira := _mat_tex("medieval_wood", Color("8a6446"), 1.0)
+	var telha := _mat_cor(Color("6b4a3a"))
+	_caixa(r, Vector3(4.4, 0.12, 4.4), Vector3(0, 0.06, 0), _mat_pedra())
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_caixa(r, Vector3(0.3, 3.2, 0.3), Vector3(sx * 1.9, 1.6, sz * 1.9), madeira)
+	_caixa(r, Vector3(4.8, 0.2, 4.8), Vector3(0, 3.3, 0), telha)
+	var fo: Node3D = _modelo_fornalha()
+	fo.position = Vector3(0, 0, -0.7)
+	r.add_child(fo)
+	var bg: Node3D = _modelo_gltf("res://construcao3d/Anvil_Log.gltf", 1.1)
+	bg.position = Vector3(0, 0, 3.3)
+	r.add_child(bg)
+	var bc: Node3D = _modelo_gltf("res://construcao3d/Workbench.gltf", 1.0)
+	bc.position = Vector3(2.2, 0, 3.3)
+	r.add_child(bc)
 	return r
 
 # a torre de vigia do clã só como fantasma de colocar (a da base é desenhada pelo vilas.glb, base_cla.gd): pedra da cidade,
@@ -3591,7 +3630,27 @@ func _atualizar_mira() -> void:
 		txt_motivo.add_theme_color_override("font_color", Color("b8f0a0"))
 		b_ok.disabled = true
 		return
-	if sel == "torre_cla" and aba == "cla": # a torre só volta para um lugar vazio da base (o servidor: shared/base.js porTorre)
+	if sel == "forja_cla" and aba == "cla": # a forja só vai dentro da área do clã (o servidor confere o resto: shared/base.js porForja)
+		var Bf: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var fx: float = roundf(p.x * 2.0) / 2.0
+		var fz: float = roundf(p.z * 2.0) / 2.0
+		var mot_f := ""
+		var hc := float(Bf.get("centro", 14)) / 2.0
+		if Bf.is_empty():
+			mot_f = "A forja do clã fica na base do clã"
+		elif Bf.get("forja") is Dictionary:
+			mot_f = "A forja já está na base: desmonte-a (modo Desmontar) para mudar de lugar"
+		elif fx - float(Bf.x) < 4.3 - hc or fx - float(Bf.x) > hc - 4.9 or fz - float(Bf.z) < 4.4 - hc or fz - float(Bf.z) > hc - 5.4: # a mesma conta do servidor (motivoForja)
+			mot_f = "A forja só vai dentro da área do clã (a cerca): chegue mais para o meio"
+		elif m.P.contar("obra_forja_cla") < 1:
+			mot_f = "Sem forja na mochila: desmonte a da base (modo Desmontar)"
+		alvo = {"ok": mot_f == "", "motivo": mot_f, "tipo": "construir", "dados": {"k": "forja_cla", "x": fx, "z": fz, "r": 0}}
+		_mostrar_fantasma("forja_cla")
+		fantasma.position = Vector3(fx, _chao(fx, fz), fz)
+		fantasma.rotation.y = 0.0
+		_pintar_fantasma(alvo.ok)
+		_destaque_em(null)
+	elif sel == "torre_cla" and aba == "cla": # a torre só volta para um lugar vazio da base (o servidor: shared/base.js porTorre)
 		var lugar := _lugar_torre(p)
 		var mot_t := ""
 		if lugar.is_empty():
@@ -3678,8 +3737,12 @@ func _atualizar_mira() -> void:
 				alto = 0.35
 			_destaque_em(Vector3(R2.get_center().x, y0, R2.get_center().y), Vector3(R2.size.x + 0.1, alto, R2.size.y + 0.1), Color(1, 0.35, 0.29, 0.35))
 		else:
+			var fb := _forja_da_base(p)
 			var tb := _torre_da_base(p)
-			if not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
+			if not fb.is_empty(): # a forja da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
+				alvo = {"ok": true, "motivo": "Vai desmontar: Forja do Clã com fornalha, bigorna e bancada (volta para a mochila)", "tipo": "desmontar", "dados": {"forja": 1}}
+				_destaque_em(Vector3(float(fb.x), _chao(float(fb.x), float(fb.z)), float(fb.z) + 1.5), Vector3(6.0, 3.5, 7.0), Color(1, 0.35, 0.29, 0.35))
+			elif not tb.is_empty(): # a torre de vigia da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Torre de vigia do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"torre": str(tb.ch)}}
 				_destaque_em(Vector3(float(tb.x), _chao(float(tb.x), float(tb.z)), float(tb.z)), Vector3(4.0, 8.0, 4.0), Color(1, 0.35, 0.29, 0.35))
 			else:
@@ -3721,6 +3784,15 @@ func _atualizar_mira() -> void:
 	txt_motivo.text = Idioma.frase(alvo.motivo if alvo.motivo != "" else "Pode colocar aqui")
 	txt_motivo.add_theme_color_override("font_color", Color("b8f0a0") if alvo.ok else Color("ffb3a3"))
 	b_ok.disabled = not alvo.ok
+
+# a forja da minha base se a mira está nela (telheiro, bigorna ou bancada); {} = não
+func _forja_da_base(p: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var F = B.get("forja")
+	if not (F is Dictionary):
+		return {}
+	var r := Rect2(float(F.fx) - 3.0, float(F.fz) - 2.2, 6.4, 7.2)
+	return {"x": float(F.fx), "z": float(F.fz)} if r.has_point(Vector2(p.x, p.z)) else {}
 
 # a torre de vigia da minha base mais perto da mira (até 3,5 m), só do líder; {} = nenhuma (a base manda "ch" em cada torre)
 func _torre_da_base(p: Vector3) -> Dictionary:
