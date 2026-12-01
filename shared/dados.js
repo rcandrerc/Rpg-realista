@@ -1950,7 +1950,10 @@ export const CATALISADOR = {
   // fazer um catalisador da raridade r. Só até Lendário (`ate`, André: "só até lendário"); Mítico ela nunca faz.
   // Sem barrinha e sem falha. n por clique: 1 ou o máximo que dá (`lote`).
   // André 2026-11-09: 4 + 800/3000 estava fácil (no Nv 30 ele tinha uns 40 mil): "o preço e a qtd de catalizador tb".
-  sintese: { npc: 'alquimista', perto: 4.5, ate: 3, lote: 20, custo: [null, null, { n: 10, ouro: 8000 }, { n: 10, ouro: 30000 }] },
+  // André 2026-12-01: síntese pode falhar (falha[r]: Épico nunca, Lendário 35%) e agora faz Mítico (10 Lendários +
+  // 100 mil, só 8% de sucesso). Falhou: perde os catalisadores e o ouro daquela tentativa. Em lote, cada um sorteia.
+  sintese: { npc: 'alquimista', perto: 4.5, ate: 4, lote: 20, custo: [null, null, { n: 10, ouro: 8000 }, { n: 10, ouro: 30000 }, { n: 10, ouro: 100000 }],
+    falha: [null, null, 0, 0.35, 0.92] },
 };
 {
   const NOME_R = ['', 'Raro', 'Épico', 'Lendário', 'Mítico'], NOME_A = ['', 'Rara', 'Épica', 'Lendária', 'Mítica'];
