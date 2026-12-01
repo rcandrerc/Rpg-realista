@@ -539,6 +539,17 @@ func _modelo_hall(W: float, D: float, H: float, V: float, castelo := false, port
 		var z: float = sz * (D / 2.0 - E / 2.0)
 		for k in 4:
 			_caixa(r, Vector3(W - 0.8 - 2.0 * k, 0.6, E), Vector3(0, H + 0.3 + 0.6 * k, z), pedra)
+		# o triângulo de pedra até a cumeeira (André 2026-12-01: "o telhado tá faltando um pouco de pedra ali, no final"): os 4
+		# degraus só subiam 2,4 m e no castelo (16 m de largo) a ponta da empena ficava aberta embaixo do telhado
+		var sobe := (W / 2.0 + 0.5) * tan(0.45) + 0.1 # a altura da cumeeira acima das paredes (a mesma do telhado logo abaixo)
+		var tri := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(W - 0.1, sobe, E)
+		tri.mesh = pm
+		tri.material_override = pedra
+		tri.position = Vector3(0, H + sobe / 2.0, z)
+		tri.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		r.add_child(tri)
 	# telhado de duas águas: um nó só, que some quando o herói entra
 	var tel := Node3D.new()
 	tel.name = "telhado_galpao"

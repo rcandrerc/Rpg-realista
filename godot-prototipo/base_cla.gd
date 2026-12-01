@@ -173,7 +173,7 @@ func _por_vilas() -> void:
 	V.por_bases(lista)
 
 # o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
-# e o dentro livre; o telhado some quando o herói entra (_process). Medidas vêm do servidor (shared/base.js SALAO_BASE)
+# e o dentro livre; o telhado some quando o herói entra (_process), menos no castelo (fica sempre). Medidas vêm do servidor (shared/base.js SALAO_BASE)
 var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
 # onde o mato (grama) não nasce: o chão do salão/castelo (piso de tábuas) e do telheiro da forja, com folga (André 2026-12-01: "a grama passando
 # por cima do chão de madeira"). Vale também depois de mover (_por_enfeites refaz a lista e o mato nas duas áreas, a de antes e a nova)
@@ -203,7 +203,7 @@ func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 		C.juntar_malhas(no)
 		no.position = Vector3(float(p.x), float(p.y), float(p.z))
 		raiz.add_child(no)
-		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO})
+		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO, "castelo": str(p.m) == "salao_castelo"})
 
 # a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
 # deixa o vão livre, ninguém fica preso)
@@ -242,7 +242,8 @@ func _telhado_saloes(dt: float) -> void:
 			_saloes.remove_at(i)
 		else:
 			var tel = S.no.get_node_or_null("telhado_galpao")
-			if tel != null:
+			# o castelo é alto e gigante: o telhado fica sempre (André 2026-12-01: "não precisa remover o telhado toda vez que eu entrar")
+			if tel != null and not S.get("castelo", false):
 				tel.visible = not S.ret.has_point(Vector2(hp.x, hp.z))
 		i -= 1
 
