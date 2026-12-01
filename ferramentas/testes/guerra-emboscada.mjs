@@ -100,7 +100,7 @@ s.guerraT = 0; s.passo(0.05);
 ok(s.cargaGuerra(d) === 'carrinho', 'dirigindo com packs: carga = carrinho');
 const ev1 = evs.length;
 ok(s.iniciarEmboscada(d, 'carrinho'), 'emboscada começou');
-const vieram = geada.filter((b) => b.ia.guerra?.emb?.dono === d.id);
+const vieram = s.amigosIa.map((c) => c.amiga).filter((b) => b?.ia?.guerra?.emb?.dono === d.id); // todos os bots que vieram (não só os da lista: a Geada pode ter outro livre, como um recruta do clã Lobos da Geada; antes falhava ~1 em 8)
 ok(vieram.length >= 2 && vieram.every((b) => Math.hypot(b.x - d.x, b.z - d.z) > 25 && Math.hypot(b.x - d.x, b.z - d.z) < 45), `${vieram.length} bots chegaram de longe (~35 m)`);
 ok(evs.slice(ev1).some((e) => e.para === d.id && /Emboscada!/.test(e.texto || '')), 'aviso de emboscada pro André');
 ok(s.emboscadaAtiva(d), 'emboscada ativa');
