@@ -30,6 +30,7 @@ var msgs := {"geral": [], "amigos": [], "time": [], "local": [], "sistema": []}
 # aba Sistema (André 2026-12-01): histórico do que o jogo avisou (drops, abates, etc.) para rolar de volta depois que o aviso some.
 # Só do aparelho, não vem do servidor; guarda as últimas SIS_GUARDA e salva no celular (volta depois de relogar).
 const SIS_GUARDA := 300
+const SIS_CAIXA_S := 25.0 # quanto tempo o aviso fica na caixinha do canto
 const SIS_SALVA := 150 # quantas vão para o arquivo
 const COR_SISTEMA := Color("5fd3ff")
 var _sis_sujo := false
@@ -210,6 +211,8 @@ func _refazer_caixa() -> void:
 		var x: Dictionary = todas[i]
 		if geral_mudo and str(x.get("canal", "")) == "geral":
 			continue
+		if str(x.get("canal", "")) == "sistema" and Time.get_unix_time_from_system() * 1000.0 - float(x.get("hora", 0)) > SIS_CAIXA_S * 1000.0:
+			continue # aviso do sistema velho sai da caixinha (continua na aba Sistema)
 		vis.push_front(x)
 		if vis.size() >= LINHAS_CAIXA:
 			break
@@ -434,13 +437,7 @@ func abrir(qual := "", historico := false) -> void:
 		m.menu_topo.fechar()
 	if qual != "":
 		aba = qual
-	elif int(nao_lidas.get("time", 0)) > 0 and int(nao_lidas.get(aba, 0)) == 0:
-		aba = "time" # o time falou: abre no time
-	elif _nao_lidas_pm() > 0 and int(nao_lidas.get(aba, 0)) == 0 and (geral_mudo or int(nao_lidas.get("geral", 0)) == 0):
-		for t in abas_pm: # abre na privada que tem mensagem nova
-			if int(nao_lidas.get("pm:" + str(t.c), 0)) > 0:
-				aba = "pm:" + str(t.c)
-				break
+	# André 2026-12-01: a aba nunca muda sozinha (antes abria no time ou na privada com mensagem nova); fica a última que ele deixou. A bolinha com o número avisa.
 	escrever.visible = true
 	_historico = historico
 	_teclado_visto = false
@@ -478,6 +475,8 @@ func aberto() -> bool:
 func trocar_aba(k: String) -> void:
 	aba = k
 	montar()
+	_teclado_visto = false # o teclado some/volta com a aba: recomeça a conta para não fechar o chat sem querer
+	_teclado_zero_t = 0.0
 	_editar()
 
 func silenciar_geral(v: bool) -> void:
@@ -685,6 +684,10 @@ func registrar_sistema(texto: String) -> void:
 	if l.size() > SIS_GUARDA:
 		l.pop_front()
 	_sis_sujo = true
+	todas.append(ev) # a caixinha de leitura do canto mostra os avisos recentes (some em SIS_CAIXA_S s); sem o chat aberto
+	if todas.size() > GUARDA:
+		todas.pop_front()
+	_refazer_caixa()
 	if aberto() and aba == "sistema":
 		lista.add_child(_linha(ev, 15, true))
 		while lista.get_child_count() > SIS_GUARDA:
@@ -792,7 +795,7 @@ func _process_parte(dt: float) -> void:
 		_teclado_zero_t = 0.0
 	elif _teclado_visto:
 		_teclado_zero_t += dt
-		if _teclado_zero_t > 0.25 and not _historico:
+		if _teclado_zero_t > 0.25 and not _historico and campo.editable: # aba só de leitura (Sistema, Geral mudo, Time sem time) não tem teclado: não fecha o chat
 			fechar()
 			return
 	if absf(t - _teclado) > 0.5:
@@ -802,8 +805,6 @@ func _process_parte(dt: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_SIZE_CHANGED and painel != null:
 		_posicionar()
-	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_salvar_sistema()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_salvar_sistema()
 

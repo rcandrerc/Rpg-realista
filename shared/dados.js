@@ -926,6 +926,15 @@ Object.assign(CONSTRUCOES, {
   // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
   torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
     desc: 'A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base.' },
+  // a cerca e o muro da paliçada do clã (André 2026-12-01): o pedaço de cerca é objeto como a bancada, na aba Clã (shared/base.js desmontarCerca / porCerca); o muro é a melhoria da cerca perto dela (cerca_base.gd)
+  cerca_cla: { nome: 'Pedaço de cerca do Clã', tipo: 'movel', aba: 'cla', w: 2, d: 0.5, circulos: [], custo: { lenha: 6 }, bancada: true,
+    desc: 'Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar.' },
+  // o salão da base do clã (o castelo no Nv 6; André 2026-12-01): objeto como a bancada. Desmonte (modo Desmontar) e ponha onde quiser na área do clã
+  salao_cla: { nome: 'Salão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 10, circulos: [], custo: { pedra: 200, lenha: 100 }, bancada: true,
+    desc: 'O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
+  // a forja da base do clã (André 2026-12-01): telheiro com fornalha, bigorna e bancada, contando como UM objeto. Só dentro da área do clã
+  forja_cla: { nome: 'Forja do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 7, circulos: [], custo: { pedra: 80, lenha: 40, barra_ferro: 10 }, bancada: true,
+    desc: 'Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
   tocha: { nome: 'Tocha', tipo: 'movel', aba: 'moveis', w: 0.4, d: 0.4, circulos: [[0, 0, 0.15]], custo: { lenha: 2, carvao: 1 }, bancada: false,
@@ -1415,7 +1424,7 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
-export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true };
+export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
@@ -2609,6 +2618,12 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50,
 // como `canal` s de galope parado). Mesmas regras do jogador: só totens que ele já tocou, paga a taxa, sem pack nem
 // carrinho, sem zona na névoa. Deu errado (sem ouro, levou dano): tenta de novo só depois de `espera` s.
 export const TOTEM_BOT = { ganho: 80, folga: 3, espera: 45, olhaOutra: 5 };
+// Bot que morre em sequência (André 2026-12-01: "se ele morrer 5 vezes seguidas, depois que ele sair do totem que ele renasceu,
+// ele mesmo vai pagar para se teleportar para... a base do clã dele": Chama = Vila da Clareira, Geada = Juncal). Cada bot
+// renasce no totem mais perto de onde caiu (simulacao.js morrer). seguidas: quedas que disparam a volta; janela: s máximos
+// entre uma queda e a próxima para contar como seguida; base: o totem de casa de cada raça; dura: s até desistir da volta
+// (sem ouro para a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
+export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200 };
 export const taxaTotem = (t) => Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1));
 // o totem a até r m de (x, z), ou null
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
@@ -4514,12 +4529,16 @@ export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // P
   // eles pegam e fogem para casa. Matar o dono não basta: se ele recupera os packs e chega na zona segura, nada se perde.
   // saque: s para tirar um pack do porão do navio avariado. dura: s até eles desistirem. roubado: bônus de quem entrega
   // pack roubado da outra raça.
-  emboscada: { chance: 0.22, entre: 1800, atraso: [20, 90], quantos: [2, 3], longe: 35, golpe: 40, golpeEntre: 0.9, saque: 3, dura: 300 },
+  // ligada false (André 2026-12-01, remoção aprovada: "remover as emboscadas"): ninguém aparece do nada perto de quem leva
+  // pack; o roubo fica pelo mundo (encontro de verdade). O código fica (nada some): true volta como era.
+  emboscada: { ligada: false, chance: 0.22, entre: 1800, atraso: [20, 90], quantos: [2, 3], longe: 35, golpe: 40, golpeEntre: 0.9, saque: 3, dura: 300 },
   roubado: 0.25,
   // ronda (André 2026-11-21: "eu tô lá grindando no mapa e encontrar eles"): a cada entre s (sorteado) um grupo de até
   // quantos bots de cada raça (os com jeito de guerra) sai de casa e passa pelos pontos da rota da raça, parando
   // parada s em cada um (é ali que dá para topar com eles). Continente norte por enquanto; ilha e sul quando tiver mais NPC.
-  ronda: { entre: [1800, 3600], quantos: 3, parada: 45, dura: 1500,
+  // ligada false (André 2026-12-01, remoção aprovada: "tira essa ronda, tira completamente... deve estar até atrapalhando eles
+  // a farmarem"): nenhum grupo sai em ronda. As rotas ficam (a função "Farmar recurso: Fragmento de Alma" anda por elas).
+  ronda: { ligada: false, entre: [1800, 3600], quantos: 3, parada: 45, dura: 1500,
     rotas: {
       geada: [[546, 43], [505, 175], [330, 300], [212, 292], [206, 134], [104, -30], [135, -255], [440, -215], [508, -126], [546, 43]],
       chama: [[-6, 1], [104, -30], [206, 134], [330, 300], [505, 175], [690, -60], [440, -215], [135, -255], [-6, 1]],

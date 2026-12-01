@@ -25,7 +25,7 @@ a.x = (L.def.x0 + L.def.x1) / 2; a.z = (L.def.z0 + L.def.z1) / 2;
 s.construir('A', { k: 'cerca', x: L.def.x0 + 5, z: L.def.z0 + 9.8, r: 0 });
 ok(/Limite de 60/.test(avisos()), 'lote cheio: não põe mais dentro do lote');
 // na área da base (fora do quadrado) ainda pode, o orçamento é à parte
-const fora = { x: A.x0 + 2.2, z: A.z0 + 2.2 };
+const fora = { x: B.x - 6, z: B.z + 6 }; // livre na frente do salão (o canto de trás é da forja do clã)
 ok(!noLote(fora), 'o ponto de teste está fora do quadrado do lote');
 const antes = L.pecas.length; s.construir('A', { k: 'cerca', x: fora.x, z: fora.z, r: 0 }); const msg = avisos();
 ok(L.pecas.length === antes + 1, 'lote cheio, mas a área da base ainda aceita peça: ' + msg);

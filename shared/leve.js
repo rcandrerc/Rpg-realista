@@ -9,16 +9,17 @@ import { planejarRota, terraId } from './rota.js';
 import { TUNEL, CAVERNA, noTunel } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
-import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo } from './progresso.js';
-import { precoPack, mercadoK, custoPack, capacidadeCarrinho, acharPonto, fundoAgua } from './transporte.js';
-import { liberado, missaoAtual, totalMissao } from './historia.js';
+import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
+import { PROF_MAX } from './dados.js';
+import { precoPack, mercadoK, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
+import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
 import { VILAS_MUNDO } from './dados.js';
 import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } from './simulacao.js'; // fazenda e cama (etapa 6); só usadas na hora, depois que tudo carregou
 import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA } from './dados.js';
 import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: os mesmos preços do Recrutador
-import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
+import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
 import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO } from './dados.js';
@@ -34,6 +35,7 @@ export const LEVE = {
   preso: 0.8, // m: andou menos que isso em LEVE.olhar s = preso
   desiste: 4, // conferidas presas seguidas: para e avisa
   desvio: 0.6, // s de passo de lado a cada conferida presa (o dobro na segunda, ...)
+  desvioChega: 3, // m do destino: encostou em algo aqui = chegou (o PERTO_DESVIO do rota.gd; gêmeos 2026-12-01: até a Rosa o leve esperava 2 s preso)
   quase: 4, // m do destino: preso aqui conta como chegou (NPC, totem e baú ocupam o lugar exato)
   gente: 60, // m: jogadores e bots que aparecem
   bichos: 40, // m: monstros que aparecem
@@ -131,6 +133,44 @@ function beiraDoSpot(j, sp) {
   }
   return b;
 }
+// o reforço da peça para a janela do leve (reforco.gd _info e P.reforco_erro): [e, máx, chance %, custo (0 = grátis da
+// missão), material "N de X" ou '', o que impede agora ('' = pode), pergaminhos de proteção]. O servidor sorteia e cobra
+function reforcoLeve(p, it) {
+  const max = reforcoMax(it), e = it.e | 0; if (!max) return [e, 0, 0, 0, '', 'Peça Comum não dá pra reforçar', 0];
+  const Eh = p.hist?.ac ? etapaAtual(p) : null, gratis = !!(Eh?.ev === 'reforcar' && Eh.gratis), custo = gratis ? 0 : custoReforco(it);
+  const mat = gratis ? null : materialReforco(it), temMat = mat ? contar(p.mochila || [], mat.k) : 0;
+  const pr = reforcoPrecisa(it, e + 1), tem = atributoDoReforco(p.atr, pr.k), lib = motivoLibera(p, 'reforcar');
+  const erro = lib ? `Reforçar: ${lib.toLowerCase()}` : e >= max ? 'Reforço no máximo!' : tem < pr.n ? `Você não pode reforçar mais: não tem atributo suficiente (precisa ${pr.n} de ${nomeAtributoReforco(pr.k)}, você tem ${tem})`
+    : (p.ouro || 0) < custo ? `Ouro insuficiente (${p.ouro || 0}/${custo})` : mat && temMat < mat.n ? `${ITENS[mat.k].nome} insuficiente (${temMat}/${mat.n})` : '';
+  return [e, max, chanceReforco(e), custo, mat ? `${mat.n} de ${ITENS[mat.k].nome}` : '', erro, contar(p.mochila || [], 'protecao_reforco')];
+}
+// catalisador do leve (menu.gd perguntar_evoluir / perguntar_destruir, André 2026-11-07): o que a janela da peça mostra.
+// Evoluir: [raridade nova, nome dela, [[nome, tem, precisa]...], falha %, sorte %, o que impede agora ('' = pode)].
+// Destruir: [o que pode dar (texto), quantas da mesma raridade sem cadeado na mochila]. O servidor confere tudo de novo
+const RAR_FP = ['comuns', 'raras', 'épicas', 'lendárias', 'míticas'];
+function evoluirLeve(sim, j, it) {
+  const R = sim.receitaEvoluir(it); if (!R) return null;
+  const B = sim.bauNaMesa(j), C = CATALISADOR, t = (profNivel(j.prog.prof?.[R.prof]) - 1) / (PROF_MAX - 1);
+  const mats = Object.entries(R.usa).map(([k, n]) => [ITENS[k].nome, sim.matContar(j, k, B), n]);
+  const falha = (C.falha[R.r] || 0) * (1 - 0.5 * t), sorte = R.r < RARIDADES.length - 1 ? C.sorte[0] + (C.sorte[1] - C.sorte[0]) * t : 0;
+  return [R.r, RARIDADES[R.r].nome, mats, Math.round(falha * 1000) / 10, Math.round(sorte * 1000) / 10, sim.motivoEvoluir(j, R) || ''];
+}
+function destruirLeve(p, it) {
+  const C = CATALISADOR, lista = C[ITENS[it.k].lugar === 'espada' || ITENS[it.k].lugar === 'cajado' ? 'arma' : 'armadura'];
+  let t = it.r < 1 ? `1 ${ITENS[C.comum].nome} (às vezes nada, 2 ou 3)` : `1 ${ITENS[lista[Math.max(1, it.r - 1) - 1]].nome} (às vezes nada, 2 ou 3)`;
+  if (it.r > 1 && C.extra[it.r] > 0) t += ` · ${Math.round(C.extra[it.r] * 100)}% de chance de mais 1 ${ITENS[lista[it.r - 1]].nome}`;
+  const n = it.cad ? 0 : (p.mochila || []).filter((o) => o && ITENS[o.k]?.lugar && o.r === it.r && !o.cad).length;
+  return [t, n, RAR_FP[it.r] || '', it.r];
+}
+// veículos do leve (andar.gd): volante que não troca de lado com o alvo lá atrás, as pás do barquinho e o casco do navio
+const VOLANTE_TRAS = 2.5, REMO_AGUA = 0.45;
+const NAV_PONTOS = [[0, 6, 0.35], [0, 3.5, 0.35], [1.4, 0, 0.3], [-1.4, 0, 0.3], [1.2, -3.5, 0.3], [-1.2, -3.5, 0.3], [0, -6, 0.3]];
+const NAV_CASCO = [[0, 6.3], [0, 4.8], [0, 3.3], [0, 1.8], [0, 0.3], [0, -1.2], [0, -2.7], [0, -4.2], [0, -5.7], [0.9, 5], [-0.9, 5], [1.4, 3], [-1.4, 3], [1.6, 1], [-1.6, 1], [1.6, -1], [-1.6, -1], [1.5, -3], [-1.5, -3], [1.2, -5], [-1.2, -5], [0.9, -6.2], [-0.9, -6.2]];
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const suave = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const angDif = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+const volante = (dif, lado) => (lado && Math.sign(dif) !== lado && Math.abs(dif) > VOLANTE_TRAS ? dif + lado * 2 * Math.PI : dif);
+
 export const Leve = {
   // o monstro escolhido no mapa (Atacar), se ainda vivo e a até 22 m (o alcance do maisPerto): os golpes viram para ele,
   // como o botão Trocar alvo do jogo. André 2026-11-27: "mostrar qual mob que eu tô atacando"
@@ -315,6 +355,7 @@ export const Leve = {
     const P = R.pontos, ult = P.length - 1;
     while (R.i <= ult && Math.hypot(P[R.i].x - j.x, P[R.i].z - j.z) < (R.i === ult ? LEVE.chega : LEVE.meio)) R.i++;
     if (R.i > ult) return this.leveChegou(j);
+    if (R.i === ult && j.bloqueado && Math.hypot(P[ult].x - j.x, P[ult].z - j.z) < LEVE.desvioChega) return this.leveChegou(j); // encostou no NPC, no balcão ou no baú do lugar marcado: chegou (rota.gd PERTO_DESVIO)
     const a = P[R.i], dx = a.x - j.x, dz = a.z - j.z, d = Math.hypot(dx, dz) || 1;
     j.entrada = { mx: dx / d, mz: dz / d, correr: !j.semFolego && !j.veiculo };
     // preso de frente (balcão, árvore, pedra no meio da estrada): uns passos de lado, como o jogador faz no joystick
@@ -501,11 +542,87 @@ export const Leve = {
     if (j.time?.membros?.some((k) => this.jogadores.get(k)?.bot)) r.tb = 1;
     return r;
   },
+  // os veículos do modo leve com a física do jogo (2026-12-01, teste dos gêmeos: no leve o carrinho e o barco viravam na
+  // hora e andavam como gente). Cópia do andar.gd passo_veiculo: o joystick aponta para onde ir, o veículo vira no giro
+  // dele e acelera; o carrinho só anda com combustível, não entra na água nem cai do cais e bate nas coisas; o barquinho
+  // só ganha velocidade com as pás na água (transporte.gd _remar) e desliza; o navio vira devagar, empurra pelo cosseno
+  // do ângulo e a proa, a popa e os lados não entram na terra nem no cais
+  leveVeiculo(j, dt) {
+    const k = j.veiculo, E = j.entrada || {}, mx = E.mx || 0, mz = E.mz || 0, mag = Math.min(1, Math.hypot(mx, mz));
+    let S = j.leveVc; if (!S || S.k !== k) S = j.leveVc = { k, v: 0, lado: 0, fase: 0, rema: 0, avT: 0 };
+    let v = S.v, dif = 0;
+    const vol = (alvo) => { const r = volante(angDif(alvo, j.ry), S.lado); if (Math.abs(r) > 0.05) S.lado = Math.sign(r); return r; };
+    const aviso = (texto, t) => { if (this.tempo < S.avT) return; S.avT = this.tempo + t; this.evento({ t: 'aviso', para: j.id, texto }); };
+    j.anim = 'Idle'; // sentado no banco / no leme
+    if (k === 'carrinho') {
+      const C = VEICULOS.carrinho, c = j.prog.carrinho; if (!c) return;
+      if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); j.ry += cl(dif, -C.giro * dt, C.giro * dt) * (0.55 + 0.45 * Math.min(1, Math.abs(v) / 2 + 0.3)); }
+      const tem = c.comb > 0, vel = C.vel - C.perdePorPack * Math.max(0, c.packs.length - C.packsLivres);
+      const quer = tem && mag > 0.12 ? vel * mag * (Math.abs(dif) > C.curvaFechada ? C.curvaK : 1) : 0;
+      if (!tem && mag > 0.12) aviso('Sem combustível! Toque no carrinho e abasteça.', 3);
+      v += (quer - v) * Math.min(1, dt * (quer > v ? C.acelera : C.freia));
+      const d = v * dt;
+      if (Math.abs(d) > 1e-4) {
+        const nx = j.x + Math.sin(j.ry) * d, nz = j.z + Math.cos(j.ry) * d;
+        const deck = !this.cantosForaDoCais(nx, nz, j.ry || 0, 0.45) || this.cantosForaDoCais(nx, nz, j.ry || 0, 0.45) < this.cantosForaDoCais(j.x, j.z, j.ry || 0, 0.45);
+        if ((fundoAgua(nx, nz) > 0.3 && !this.caisEm(nx, nz, 0.3)) || !deck) { v = 0; aviso(deck ? 'O carrinho não entra na água.' : 'Beirada do cais: o carrinho não passa daqui.', 4); }
+        else { const x0 = j.x, z0 = j.z; j.bloqueado = false; this.mover(j, Math.sin(j.ry) * d, Math.cos(j.ry) * d); if (j.bloqueado && Math.hypot(j.x - x0, j.z - z0) < Math.abs(d) * 0.3) v *= 0.2; }
+      }
+      this.passoVertical(j, dt);
+    } else {
+      const B = VEICULOS[k], fundoMin = B.fundo * 0.5, ry0 = j.ry;
+      if (k === 'navio') {
+        let th = 0;
+        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); th = mag * Math.max(0.25, Math.cos(dif)); j.ry += cl(dif, -1, 1) * (0.3 + 0.4 * Math.min(1, Math.abs(v) / 2)) * dt; }
+        v += cl(th * B.vel - v, -B.acelera * dt, B.acelera * dt);
+      } else {
+        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); j.ry += cl(dif, -B.giro * dt, B.giro * dt) * (0.4 + 0.6 * Math.min(1, Math.abs(v) / 1.5 + 0.25)); }
+        const rema = mag > 0.12 ? mag * (1 - Math.min(0.55, Math.abs(cl(dif, -1.2, 1.2)) * 0.45)) : 0;
+        // as pás (transporte.gd _remar): a volta do remo; só empurra com elas na água (REMO_AGUA da volta)
+        const anda = Math.abs(v), quer = anda > 0.25 || rema > 0.1;
+        S.rema = quer ? Math.min(1, S.rema + dt * 2) : Math.max(0, S.rema - dt * 2);
+        if (S.rema > 0.05 || S.fase > 0) { S.fase += dt * (0.6 + 0.35 * cl(anda / B.vel, 0, 1)); if (S.fase >= 1) S.fase = S.rema > 0.05 ? S.fase - 1 : 0; }
+        const empurra = suave(0, 0.07, S.fase) * (1 - suave(REMO_AGUA - 0.06, REMO_AGUA + 0.04, S.fase)) * suave(0, 1, S.rema);
+        const alvo = rema * B.vel;
+        v += alvo > v ? (alvo - v) * (B.acelera || 0.8) * (0.2 + 1.6 * empurra) * dt : (alvo - v) * (B.deriva || 0.45) * dt;
+      }
+      const d = v * dt;
+      let nx = j.x + Math.sin(j.ry) * d, nz = j.z + Math.cos(j.ry) * d, pode = fundoAgua(nx, nz) >= fundoMin;
+      if (k === 'navio') { // a proa, a popa e os lados (e o cais de madeira), não só o leme
+        const antes = this.navioEmTerra(j.x, j.z, ry0);
+        if (j.ry !== ry0 && this.navioEmTerra(j.x, j.z, j.ry) > antes) { j.ry = ry0; nx = j.x + Math.sin(j.ry) * d; nz = j.z + Math.cos(j.ry) * d; }
+        const depois = this.navioEmTerra(nx, nz, j.ry);
+        pode = fundoAgua(nx, nz) >= fundoMin && (depois === 0 || depois < antes);
+      }
+      if (pode) { j.x = nx; j.z = nz; } else v = -v * 0.25;
+      j.y = AGUA.nivel - (k === 'barquinho' ? 0.08 : 0); j.vy = 0; j.chao = true;
+    }
+    if (mag <= 0.12) S.lado = 0;
+    S.v = v;
+  },
+  // o navio do herói para a página (2026-12-01): nv = [onde (2 no leme, 1 ao alcance do casco, 0 longe), x, z, ry,
+  // avariado, vida, packs no porão, vida máx, lugares no porão]; np = o porão (nome e cor de cada pack) só quando dá para mexer nele (no leme)
+  navioLeve(j) {
+    const n = j.prog.navio; if (!n) return {};
+    const no = j.veiculo === 'navio', q = no ? j : n.chao; if (!q) return {};
+    const onde = no ? 2 : distCasco(n.chao, j.x, j.z) <= VEICULOS.navio.casco ? 1 : 0;
+    const N = VEICULOS.navio, vida = Math.round(n.vida ?? N.vida), cs = n.quebrado ? N.consertoQuebrado : vida < N.vida ? N.consertoParcial : null;
+    return { nv: [onde, r1(q.x), r1(q.z), Math.round((q.ry || 0) * 100) / 100, n.quebrado ? 1 : 0, vida, n.porao.length, N.vida, N.porao],
+      ...(onde ? { np: n.porao.map((o) => [PACKS[o.k]?.nome || o.k, PACKS[o.k]?.cor || '#a0703a']), ...(cs ? { nc: Object.entries(cs).map(([k, q2]) => `${q2} ${ITENS[k]?.nome || k}`).join(' + ') } : {}) } : {}) }; // nc: o custo do conserto
+  },
+  // quantos pontos do casco do navio estão fora da água funda ou em cima do cais (andar.gd _navio_em_terra); (x, z) é o leme
+  navioEmTerra(px, pz, r) {
+    const leme = VEICULOS.navio.leme || 0, fx = Math.sin(r), fz = Math.cos(r), cx = px - fx * leme, cz = pz - fz * leme;
+    let n = 0;
+    for (const [a, b, f] of NAV_PONTOS) if (fundoAgua(cx + fx * b + fz * a, cz + fz * b - fx * a) < f) n++;
+    for (const [a, b] of NAV_CASCO) if (this.caisEm(cx + fx * b + fz * a, cz + fz * b - fx * a, 0)) n++;
+    return n;
+  },
   // dirigindo o carrinho pelo modo leve: o servidor andou o herói (passoJogador); aqui vale o que o celular confere no
   // jogo (Simulacao.posicaoCliente -> andouVeiculo): gasta combustível e não entra na água
   leveAndouVeiculo(j, x0, z0) {
     const d = Math.hypot(j.x - x0, j.z - z0); if (d < 1e-4) return;
-    if (!this.andouVeiculo(j, j.x, j.z, d)) { j.x = x0; j.z = z0; this.leveParar(j.id, 'O carrinho não entra na água'); }
+    if (!this.andouVeiculo(j, j.x, j.z, d)) { j.x = x0; j.z = z0; this.leveParar(j.id, j.veiculo === 'carrinho' ? 'O carrinho não entra na água' : 'O barco não sai da água'); }
   },
   // a mochila como a página mostra: só os lugares com item (i = o lugar de verdade), nome, cor da raridade e preço de venda
   // etapa 2 (André 2026-11-26, versão leve completa): [7] o que dá para fazer ('e' = vestir no lugar [8], 'u' = usar,
@@ -518,10 +635,10 @@ export const Leve = {
       // carrinho (André 2026-11-27: "tocar no carrinho na bag e abrir pra sumonar ou desmontar"): o mesmo botão do jogo
       // (menu.gd): "Colocar no chão" ou, no mundo, "Guardar carrinho"; navio só "Guardar navio" quando está na água. [10] = rótulo
       const vb = o.k === 'carrinho' ? (this.carrinhoFora(j) ? 'Guardar carrinho' : 'Colocar no chão') : o.k === 'navio' && this.navioFora(j) ? 'Guardar navio' : '';
-      const I = ITENS[o.k], tipo = I.lugar ? 'e' : (I.usar && !I.usar.veiculo) || o.k === 'tomo' || vb ? 'u' : '';
-      r.push([i, o.k, o.n || 1, nomeItem(o), corDe(o), precoVenda(o, merc), o.cad ? 1 : 0, tipo, I.lugar || '', textoPeca(o), vb || '', ...(tipo === 'e' ? [compararPeca(o, p.equip?.[I.lugar])] : [])]); // [11] peça: comparada com a vestida (como a janela do medalhão)
+      const I = ITENS[o.k], tipo = I.lugar ? 'e' : (I.usar && (!I.usar.veiculo || o.k === 'barquinho' || (o.k === 'navio' && !this.navioFora(j)))) || o.k === 'tomo' || vb ? 'u' : ''; // barquinho e navio: Usar põe na água (menu.gd)
+      r.push([i, o.k, o.n || 1, nomeItem(o), corDe(o), precoVenda(o, merc), o.cad ? 1 : 0, tipo, I.lugar || '', textoPeca(o), vb || '', ...(tipo === 'e' ? [compararPeca(o, p.equip?.[I.lugar]), reforcoLeve(p, o), evoluirLeve(this, j, o), destruirLeve(p, o)] : [])]); // [11] peça: comparada com a vestida (como a janela do medalhão); [12] o reforço; [13] evoluir; [14] destruir
     });
-    const eq = LUGARES.filter((l) => p.equip?.[l] && ITENS[p.equip[l].k]).map((l) => { const o = p.equip[l]; return [l, o.k, nomeItem(o), corDe(o), textoPeca(o), durab(o), MORTE.durMax, o.e | 0, reforcoMax(o), custoConserto(o)]; }); // [5..9] durabilidade, máx, reforço, reforço máx, conserto
+    const eq = LUGARES.filter((l) => p.equip?.[l] && ITENS[p.equip[l].k]).map((l) => { const o = p.equip[l]; return [l, o.k, nomeItem(o), corDe(o), textoPeca(o), durab(o), MORTE.durMax, o.e | 0, reforcoMax(o), custoConserto(o), reforcoLeve(p, o)]; }); // [5..9] durabilidade, máx, reforço, reforço máx, conserto; [10] o reforço
     // conserto (Tomás e os ferreiros, a janela do conserto do jogo): as peças gastas, no corpo (l) ou na mochila (i), com o
     // preço de cada uma; cs.t = tudo junto (com o desconto da Guilda, como o servidor cobra)
     const dc = this.vantagensDe?.(j)?.conserto || 0, gr = consertoGratis(p);
@@ -740,7 +857,8 @@ export const Leve = {
       // perto da água (André 2026-11-27: "aparecer opção de pescar e usar o barquinho se eu tiver na bag"), as mesmas contas do
       // jogo: ag = com a vara e água a até 4,4 m (pesca.gd: o botão Pescar); bq = barquinho na mochila e água funda a até 4 m
       // (transporte.gd _estado_botao); vc 'b' = no barquinho (o botão vira Descer)
-      ...(j.veiculo === 'barquinho' ? { vc: 'b' } : (() => { const o = {}; if (!j.pesca && !j.veiculo && contar(j.prog.mochila, 'vara') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) > 0.05, 4.4)) o.ag = 1; if (!j.veiculo && contar(j.prog.mochila, 'barquinho') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) >= VEICULOS.barquinho.fundo, 4)) o.bq = 1; return o; })()),
+      ...this.navioLeve(j), // o navio mercante (transporte.gd _estado_botao "navio" e abrir_navio)
+      ...(j.veiculo === 'navio' ? { vc: 'n' } : j.veiculo === 'barquinho' ? { vc: 'b' } : (() => { const o = {}; if (!j.pesca && !j.veiculo && contar(j.prog.mochila, 'vara') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) > 0.05, 4.4)) o.ag = 1; if (!j.veiculo && contar(j.prog.mochila, 'barquinho') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) >= VEICULOS.barquinho.fundo, 4)) o.bq = 1; return o; })()),
       ...((() => { const x = this.missaoVezLeve(j); return x ? { mv: x } : {}; })()), // a barra da missão da vez com o Ir (missao_ativa.gd)
       ...((() => { const x = this.pertoLeve(j); return x ? { ex: x } : {}; })()), // os botões de lugar do jogo (pertoLeve)
       ...(this.emCombate(j) ? { lu: 1, as: j.acaoSeq | 0 } : {}), // as: conta os golpes do herói (a página desenha o corte quando muda) // em luta (bateu ou apanhou nos últimos ESTAMINA.combate s): o cartão de baixo vira "Em luta" (André 2026-11-26)

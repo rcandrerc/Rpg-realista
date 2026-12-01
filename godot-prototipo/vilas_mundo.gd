@@ -201,6 +201,8 @@ func _montar(V: Dictionary) -> void:
 		var cm := str(c.m)
 		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
 			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
+		elif cm == "forja" and V.get("pedra", false):
+			cm = _forja_pedra() # a casinha da forja do clã com a parede de pedra (André 2026-12-01: "só mudar a cor da parede")
 		elif cm.begins_with("aurora_") and (V.get("cidade") is Dictionary or V.get("pedra", false)): # a base do clã também (André 2026-12-01: pedra como as cidades)
 			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
 		_por(grupos, cm, c)
@@ -309,6 +311,24 @@ const COR_RIO := {"PedraBranca_Aurora": "res://vilas3d/vilas_T_UnevenBrick_BaseC
 	"Reboco_Aurora": "res://vilas3d/vilas_T_Plaster_BaseColor.jpg",
 	"Ardosia_Aurora": "res://vilas3d/vilas_T_RoundTiles_BaseColor.jpg"}
 var _mats_rio := {}
+# a forja (telheiro) com o reboco trocado pela pedra das cidades; o telhado e a madeira ficam
+func _forja_pedra() -> String:
+	if malhas.has("forja_pedra") or not malhas.has("forja"):
+		return "forja_pedra" if malhas.has("forja_pedra") else "forja"
+	var tex: Texture2D = load("res://vilas3d/vilas_T_UnevenBrick_BaseColor.jpg")
+	var l: Array = []
+	for par in malhas["forja"]:
+		var mesh: Mesh = par[0].duplicate()
+		for i in mesh.get_surface_count():
+			var mt = mesh.surface_get_material(i)
+			if mt is StandardMaterial3D and mt.resource_name == "MI_Plaster":
+				var n: StandardMaterial3D = mt.duplicate()
+				n.albedo_texture = tex
+				n.set_meta("pintado", true)
+				mesh.surface_set_material(i, n)
+		l.append([mesh, par[1]])
+	malhas["forja_pedra"] = l
+	return "forja_pedra"
 func _cor_rio(nome: String) -> String:
 	var novo := nome + "_rio"
 	if malhas.has(novo) or not malhas.has(nome):
@@ -849,7 +869,7 @@ func _loja(nome: String) -> String:
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):
 		grupos[nome] = []
-	grupos[nome].append(Transform3D(Basis(Vector3.UP, float(p.ry)), Vector3(float(p.x), float(p.y), float(p.z))))
+	grupos[nome].append(Transform3D(Basis(Vector3.UP, float(p.ry)).scaled(Vector3.ONE * float(p.get("esc", 1.0))), Vector3(float(p.x), float(p.y), float(p.z))))
 
 # halos (um por lanterna, virado para a câmera) e manchas de luz no chão (uma por lampião): somem de dia
 func _luz_lampioes(no: Node3D, ts: Array) -> void:

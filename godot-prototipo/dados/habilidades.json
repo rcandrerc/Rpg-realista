@@ -1393,6 +1393,27 @@
    "obra": "torre_cla",
    "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base. Coloque no seu terreno pelo modo construção (martelo)."
   },
+  "obra_cerca_cla": {
+   "nome": "Pedaço de cerca do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "cerca_cla",
+   "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar. Coloque no seu terreno pelo modo construção (martelo)."
+  },
+  "obra_salao_cla": {
+   "nome": "Salão do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "salao_cla",
+   "desc": "O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã. Coloque no seu terreno pelo modo construção (martelo)."
+  },
+  "obra_forja_cla": {
+   "nome": "Forja do Clã",
+   "pilha": 20,
+   "venda": 1,
+   "obra": "forja_cla",
+   "desc": "Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã. Coloque no seu terreno pelo modo construção (martelo)."
+  },
   "obra_cama": {
    "nome": "Cama",
    "pilha": 20,
@@ -4285,6 +4306,48 @@
    "bancada": true,
    "desc": "A torre da base do clã. Toque nela no modo Desmontar para pegá-la; ponha de volta num lugar vazio da base."
   },
+  "cerca_cla": {
+   "nome": "Pedaço de cerca do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 2,
+   "d": 0.5,
+   "circulos": [],
+   "custo": {
+    "lenha": 6
+   },
+   "bancada": true,
+   "desc": "Um pedaço da paliçada da base do clã. Desmonte um pedaço (modo Desmontar) para abrir um vão; ponha este item perto de um vão para fechar."
+  },
+  "salao_cla": {
+   "nome": "Salão do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 10,
+   "d": 10,
+   "circulos": [],
+   "custo": {
+    "pedra": 200,
+    "lenha": 100
+   },
+   "bancada": true,
+   "desc": "O salão da base do clã (castelo no Nv 5 do clã), com porta que abre. Toque nele no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã."
+  },
+  "forja_cla": {
+   "nome": "Forja do Clã",
+   "tipo": "movel",
+   "aba": "cla",
+   "w": 6,
+   "d": 7,
+   "circulos": [],
+   "custo": {
+    "pedra": 80,
+    "lenha": 40,
+    "barra_ferro": 10
+   },
+   "bancada": true,
+   "desc": "Fornalha, bigorna e bancada juntas num objeto só. Toque nela no modo Desmontar para pegar; ponha de volta em qualquer lugar da área do clã."
+  },
   "cama": {
    "nome": "Cama",
    "tipo": "movel",
@@ -4884,7 +4947,7 @@
   "sintese": {
    "npc": "alquimista",
    "perto": 4.5,
-   "ate": 3,
+   "ate": 4,
    "lote": 20,
    "custo": [
     null,
@@ -4896,7 +4959,18 @@
     {
      "n": 10,
      "ouro": 30000
+    },
+    {
+     "n": 10,
+     "ouro": 100000
     }
+   ],
+   "falha": [
+    null,
+    null,
+    0,
+    0.35,
+    0.92
    ]
   }
  },
