@@ -2320,6 +2320,8 @@ func usar_pocao(it: Dictionary) -> bool:
 
 # ouro e itens que caíram do monstro: sobem do corpo dele (cor da raridade)
 func mostrar_drop(pos: Vector3, ouro: int, itens: Array) -> void:
+	if chat and drops_painel and (ouro > 0 or not itens.is_empty()):
+		chat.registrar_sistema(drops_painel.resumo(ouro, itens)) # aba Sistema (André 2026-12-01): todo drop fica no histórico
 	# vários itens (boss, chefe): janelinha em coluna na tela + resumo no chat; no chão sobe só o que cabe sem encavalar
 	if itens.size() >= 3 and drops_painel:
 		drops_painel.mostrar(ouro, itens)
