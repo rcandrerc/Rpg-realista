@@ -22,6 +22,7 @@ import { listaVenda as listaVendaDe, POCOES, campoPerigoso, listaMudou, querPoca
 import { KITE, rumoKite, kiteDesde } from './robo-escolhas.mjs'; // kite do mago (André 2026-11-30)
 import { terraDoCampo, terraEm, totemDaTerra, outraTerraParaCacar } from './robo-escolhas.mjs'; // viajar de terra (ronda 2026-11-25)
 import { pecasParaConsertar } from './robo-escolhas.mjs'; // consertar o equipamento (ronda 2026-11-26)
+import { naoFecha, NAO_FECHA } from './robo-escolhas.mjs'; // nível que não fecha (ronda 2026-12-01)
 import { VOLTA_VILA } from '../../shared/index.js'; // casinha (ronda 2026-11-25)
 import { liberado, zonaFechadaEm, motivoLibera } from '../../shared/historia.js';
 import { CATALISADOR, RECEITA_ESTACAO } from '../../shared/dados.js'; // evoluir na bigorna/bancada (combate de teste)
@@ -87,14 +88,19 @@ const R = {
 // deu para correr (parede, beira, correção do servidor) e brigou parado por KITE.pausa s
 if (MAGO) R.luta.kite = { vezes: 0, terminou: 0, preso: 0 };
 if (COMBATE) R.combate = { niveis: [], reforco: { tentativas: 0, ok: 0, ouro: 0 }, drops: {}, vestiu: [], puxadas: { n: 0, juntos: 0, falhou: 0 }, descansos: { n: 0, seg: 0, interrompidos: 0 } }; // puxadas/descansos: puxar pela borda (2026-11-27)
-// alerta para o relatório (André: "quando começar a morrer com frequência ou ficar muito lento"): 6+ mortes na última
-// hora, ou o último nível levou mais que o dobro da média dos 3 de antes. Fica a última hora em que valeu.
+// alerta para o relatório (André: "quando começar a morrer com frequência ou ficar muito lento"): o nível que não fecha
+// (abaixo), 6+ mortes na última hora, ou o último nível levou mais que o dobro da média dos 3 de antes. Fica a última hora em que valeu.
 const mortesT = [];
+// nível que não fecha (ronda 2026-12-01): o XP do nível não subiu em NAO_FECHA.min min (as mortes comem o que ele ganha).
+// Vem primeiro: é o "travado de verdade" da regra do André, e diz quanto do nível ele tem.
+let xpRef = null;
 function alertaCombate() {
   const L = R.combate.niveis, agora = Date.now(), min = Math.round((agora - R.inicio) / 60e3), mh = mortesT.filter((t) => agora - t < 3600e3).length;
   const ult = L.length ? min - L[L.length - 1].min : null, ant = L.slice(-4).map((x, i, a) => (i ? x.min - a[i - 1].min : null)).filter((x) => x != null);
   const media = ant.length ? ant.reduce((a, b) => a + b, 0) / ant.length : null;
-  const motivo = mh >= 6 ? `${mh} mortes na última hora` : ult != null && media && ult > 2 * media && ult > 20 ? `nível ${prog.nivel} levou ${ult} min (média ${Math.round(media)})` : '';
+  const nf = prog ? naoFecha(xpRef, agora, prog.nivel, prog.xp | 0) : null; if (nf) xpRef = nf.ref;
+  const motivo = nf && !nf.fecha ? `nível ${prog.nivel} não fecha: o XP do nível não subiu em ${NAO_FECHA.min} min (${mh} mortes na última hora; as mortes comem o que ele ganha; está em ${Math.round((100 * (prog.xp | 0)) / xpProximo(prog.nivel))}% do nível)`
+    : mh >= 6 ? `${mh} mortes na última hora` : ult != null && media && ult > 2 * media && ult > 20 ? `nível ${prog.nivel} levou ${ult} min (média ${Math.round(media)})` : '';
   // um achado só, o mais novo (ronda 2026-11-27: "6 mortes", "7 mortes"... viravam um achado cada e tiravam as travadas
   // de verdade da lista, que guarda 60)
   if (motivo) { R.combate.alerta = { nv: prog.nivel, min, motivo, eq: fotoEquip(prog.equip) }; R.problemas = R.problemas.filter((p) => !p.startsWith('Combate de teste: precisa de upgrade?')); problema(`Combate de teste: precisa de upgrade? Nv ${prog.nivel}, ${motivo}`); }
