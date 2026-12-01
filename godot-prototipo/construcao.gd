@@ -3836,7 +3836,7 @@ func _atualizar_mira() -> void:
 				alvo = {"ok": true, "motivo": "Vai desmontar: Torre de vigia do Clã (volta para a mochila)", "tipo": "desmontar", "dados": {"torre": str(tb.ch)}}
 				_destaque_em(Vector3(float(tb.x), _chao(float(tb.x), float(tb.z)), float(tb.z)), Vector3(4.0, 8.0, 4.0), Color(1, 0.35, 0.29, 0.35))
 			elif not cb.is_empty(): # um pedaço da paliçada do clã vira item e deixa um vão (aba Clã para fechar de volta)
-				alvo = {"ok": true, "motivo": "Vai desmontar: pedaço de %s do Clã (abre um vão; volta para a mochila)" % ("muro" if str(cb.m) == "muro" else "cerca"), "tipo": "desmontar", "dados": {"cerca": 1, "x": float(cb.x), "z": float(cb.z)}}
+				alvo = {"ok": true, "motivo": ("Vai desmontar: pedaço de muro do Clã (abre um vão; volta para a mochila)" if str(cb.m) == "muro" else "Vai desmontar: pedaço de cerca do Clã (abre um vão; volta para a mochila)"), "tipo": "desmontar", "dados": {"cerca": 1, "x": float(cb.x), "z": float(cb.z)}}
 				_destaque_em(Vector3(float(cb.x), _chao(float(cb.x), float(cb.z)), float(cb.z)), Vector3(2.1, 2.0, 0.5), Color(1, 0.35, 0.29, 0.35))
 			else:
 				alvo = {"ok": false, "motivo": "Mire numa peça sua para desmontar"}
