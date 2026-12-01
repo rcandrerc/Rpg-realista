@@ -2248,6 +2248,9 @@ export const Cla = {
     const sorte = () => 1 + (rnd() * 2 - 1) * O.sorte;
     for (const [r, fr] of Object.entries(this.faltaDespensaNpc(C, E, rnd))) falta[r] = Math.max(falta[r] || 0, fr); // comida e lenha (DESPENSA)
     const packFalta = this.faltaPackNpc?.(C, E, L) || {}, baixoPack = this.cofreBaixoNpc(C, E); // material de pack (shared/caravana.js)
+    const carroFalta = this.faltaCarroNpc?.(C, E, L) || {}, semCarro = !(L.prog?.carrinho || contar(L.prog?.mochila || [], 'carrinho') > 0); // carrinho e upgrade (André 2026-12-01)
+    const chamaCaravana = (E.carChama || 0) > this.tempo; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
+    let chamados = 0;
     let fazenda = false, arvores = false, protege = 0;
     const passeio = this.passeioNpc(C);
     let escolta = L.time ? TIME.max - 1 : 0; // no time de outro líder (André 2026-11-27): até TIME.max - 1 recrutas vêm junto protegendo
@@ -2255,7 +2258,7 @@ export const Cla = {
       const x = ctxs.find((o) => o.AMIGA.id === m.id), a = x?.amiga; if (!a || a.morto) continue;
       if (this.descansoNpc(E, m, rnd)) { if (m.fn?.k !== 'livre') { m.fn = { k: 'livre' }; mudou.push(m.id); } continue; } // moral (MORAL.bots)
       // moral nova (MORAL.passeio): na hora do passeio, todo mundo sai junto com o líder (perto dele a moral sobe)
-      if (passeio || (escolta > 0 && E.m.includes(m) && escolta--)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
+      if (passeio || (escolta > 0 && E.m.includes(m) && escolta--) || (chamaCaravana && E.m.includes(m) && !a.time && chamados++ < CARAVANA.max)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
       if (a.ia?.caravana) continue; // na caravana de pack do líder (shared/caravana.js): carrega, escolta e entrega
       const cota = this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) > CARAVANA.vigorPiso * (a.prog.vigor?.m || VIGOR.max) + 1;
       // André 2026-12-01 ("não pode deixar recruta com vigor sobrando... até 80% do vigor quem manda é o líder"): com vigor acima
@@ -2270,7 +2273,9 @@ export const Cla = {
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta);
         const mais = (o) => Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)).sort((p, q) => q[1] - p[1])[0]?.[0];
-        const r = (baixoPack && mais(packFalta)) || mais(falta) || mais(packFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
+        // sem carrinho: o material dele primeiro (pack 1 por 1 não rende); com cofre baixo, o de pack; depois o que o clã pede;
+        // depois mais pack; depois o upgrade do carrinho
+        const r = (semCarro && mais(carroFalta)) || (baixoPack && mais(packFalta)) || mais(falta) || mais(packFalta) || mais(carroFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
         const best = { k: 'recurso', r };
         if (falta[r]) falta[r] *= 0.5; if (packFalta[r]) packFalta[r] *= 0.5; // o próximo vê que esse já tem gente
         if (JSON.stringify(best) !== JSON.stringify(m.fn || null)) { m.fn = best; mudou.push(m.id); }

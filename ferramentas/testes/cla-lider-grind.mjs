@@ -42,3 +42,7 @@ ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (
   s.ameacaClaNpc = () => true; let p2 = 0; for (let i = 0; i < 10; i++) { s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); p2 += E.m.filter((m) => m.fn?.k === 'proteger').length; }
   ok(p2 > 0, `com inimigo perto da base, alguém protege (${p2})`);
   s.passeioNpc = pas; s.ameacaClaNpc = am; }
+// 5) líder com 0 de ouro e sem poção: sai caçar mesmo assim (no servidor ficavam com 0 o dia todo, sem como ganhar ouro)
+{ L.prog.ouro = 0; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o)); L.grind.seg = 0; L.ia.av = { fase: 'escolher' };
+  let foi = false; for (let t = 0; t < 20 * 60 && !foi; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) foi = true; }
+  ok(foi, `líder sem ouro e sem poção sai caçar (${JSON.stringify(L.ia.av)?.slice(0, 60)})`); }

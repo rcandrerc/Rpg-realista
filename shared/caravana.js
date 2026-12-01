@@ -69,11 +69,11 @@ export const Caravana = {
   // melhora o carrinho como o jogador (VEICULOS.carrinho.melhorar): material do Baú do Clã e ouro do líder acima da reserva
   melhorarCarrinhoNpc(E, L, reserva) {
     const c = L.prog.carrinho; if (!c || c.quebrado) return false;
-    const custo = VEICULOS.carrinho.melhorar[(c.lv | 0) + 1]; if (!custo) return false;
+    const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador, kit.js); antes lia melhorar[1] = nada e nunca melhorava
     const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (Object.entries(custo).some(([k, q]) => (k === 'ouro' ? (L.prog.ouro | 0) - reserva : contar(b, k)) < q)) return false;
     for (const [k, q] of Object.entries(custo)) if (k === 'ouro') L.prog.ouro -= q; else tirar(b, k, q);
-    c.lv = (c.lv | 0) + 1; L.progSujo = true; this.logCar(E, `O líder melhorou o carrinho para o Nv ${c.lv}`);
+    c.lv = lv + 1; L.progSujo = true; this.logCar(E, `O líder melhorou o carrinho para o Nv ${c.lv}`);
     return true;
   },
   // galões para a viagem (FERRAMENTAS_FAZENDA.galao: 2 carvões + 1 tecido; o carvão sai da lenha, 2 por 1, como na fornalha)
@@ -98,6 +98,15 @@ export const Caravana = {
     somar('lenha', 40); // carvão dos galões
     return r;
   },
+  // o material do carrinho que falta (sem carrinho: fazer um; com ele: o próximo upgrade, VEICULOS.carrinho.melhorar) como
+  // recurso de ordem -> fração que falta (André 2026-12-01: "tem que fazer eles criarem carrinho e upgrade"; pack 1 por 1 não rende)
+  faltaCarroNpc(C, E, L) {
+    const r = {}, b = E.bau || [], p = L?.prog; if (!CARAVANA.ligado || !p) return r;
+    const tem = p.carrinho || contar(p.mochila || [], 'carrinho') > 0;
+    const custo = !tem ? FERRAMENTAS_FAZENDA.carrinho.custo : VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1];
+    for (const [it, q] of Object.entries(custo || {})) { if (it === 'ouro') continue; const rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - contar(b, it) / q); if (f > 0) r[rec] = Math.max(r[rec] || 0, f); }
+    return r;
+  },
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)
   packAlvoNpc(L) {
     if (!L || !Number.isFinite(L.x)) return null;
@@ -117,6 +126,7 @@ export const Caravana = {
     const max = (it, q) => { fica[it] = Math.max(fica[it] || 0, q); };
     if (k) for (const [it, q] of Object.entries(custoPack(k, p.prof?.mer))) max(it, q * quer);
     if (!p.carrinho && contar(p.mochila || [], 'carrinho') < 1) for (const [it, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) max(it, q);
+    else for (const [it, q] of Object.entries(VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1] || {})) if (it !== 'ouro') max(it, q); // o próximo upgrade
     max('carvao', 20); max('tecido', 10);
     return fica;
   },
@@ -138,8 +148,6 @@ export const Caravana = {
     E.carT = t + CARAVANA.cada;
     const nao = (m) => { E.carNao = m; return false; }; // diagnóstico (retratoClasNpc): por que a caravana não saiu
     if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return nao('líder ocupado');
-    const livres = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
-    if (livres.length < CARAVANA.min) return nao(`${livres.length} recruta(s) a até ${CARAVANA.chama} m`);
     if (!this.carrinhoLiderNpc(E, L)) return nao('sem carrinho');
     const c = L.prog.carrinho;
     if (c?.quebrado) { // conserta como o jogador (VEICULOS.carrinho.consertoQuebrado)
@@ -151,6 +159,19 @@ export const Caravana = {
       (c.packs || []).forEach((pk, i) => this.packNoChao(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null;
       if (contar(L.prog.mochila, 'carrinho') < 1) guardar(L.prog.mochila, { k: 'carrinho', n: 1 });
     }
+    // tem material, carrinho e rota: chama os recrutas ("Proteger o líder", André 2026-12-01: "é pra usar qd for fazer pack")
+    // quando não há CARAVANA.min perto. Antes só contava quem já estava a até CARAVANA.chama m e, com todos farmando longe,
+    // a caravana nunca saía no servidor
+    const podem = ctxs.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && !x.amiga.time && !x.amiga.ia?.packRoubo);
+    const livres = podem.filter((x) => dist(x.amiga, L) < CARAVANA.chama);
+    if (livres.length < CARAVANA.min) {
+      if (!this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade)) return nao('sem rota/material de pack');
+      if (podem.length < CARAVANA.min) return nao(`só ${podem.length} recruta(s) livre(s)`);
+      if (!(E.carChama > t)) E.ordensT = 0; // as ordens saem já (passoClasNpc), não no próximo ciclo
+      E.carChama = t + (CARAVANA.chamaS || 600); E.carT = t + 30; // confere de novo logo, quando eles chegarem
+      return nao(`chamando ${Math.min(podem.length, CARAVANA.max)} recrutas (${livres.length} perto)`);
+    }
+    E.carChama = 0;
     const grupo = livres.sort((a, b) => (b.amiga.prog.nivel | 0) - (a.amiga.prog.nivel | 0)).slice(0, CARAVANA.max);
     const nvGrupo = Math.round([L, ...grupo.map((x) => x.amiga)].reduce((s, a) => s + (a.prog.nivel | 0), 0) / (grupo.length + 1));
     const cap = c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade;
@@ -179,7 +200,7 @@ export const Caravana = {
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
       if (R.r.filter((v) => !v).length >= CARAVANA.quente) { R.quente = Date.now() + CARAVANA.quenteH * 3600e3; R.r = []; }
     }
-    E.car = null; E.carT = this.tempo + (ok ? 60 : CARAVANA.depoisRoubo);
+    E.car = null; E.carT = this.tempo + (ok ? 60 : CARAVANA.depoisRoubo); E.carChama = 0; E.ordensT = 0; // os recrutas voltam às ordens de sempre
     for (const x of this.amigosIa) if (x.amiga?.ia?.caravana?.C === C.id) { x.amiga.ia.caravana = null; x.amiga.ia.av = null; x.amiga.ia.viagem = null; if (x.amiga.bot && !x.amiga.morto) x.pararAmiga?.(x.amiga); }
     if (L) { // o carrinho volta para a mochila do líder (o que sobrou nele fica no chão)
       const c = L.prog.carrinho;

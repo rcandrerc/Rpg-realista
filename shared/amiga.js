@@ -845,7 +845,8 @@ export const Amiga = {
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: gosto, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
       av.semColeta = false;
-      if (cansouGrind || (!temPocao && !this.ordemBotAmiga())) return voltar(); // ordem do líder bot: vai mesmo sem poção (com o cofre vazio ficava o dia na vila)
+      const compraPocao = !temPocao && j.prog.ouro >= (precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15);
+      if (cansouGrind || (compraPocao && !this.ordemBotAmiga())) return voltar(); // sem poção: com ouro passa na Rosa antes; sem ouro qualquer bot sai assim mesmo (André 2026-12-01: "poções dropam no mundo"; com 0 de ouro ficava o dia na vila)
       // recruta com a ordem de caçar um material (carne, couro, tecido...): o campo que solta ele, também nas voltas
       // seguintes (antes só a 1ª saída ia ao campo do material; depois do descanso caía no campo comum do nível)
       const cDrop = ia.levar && !ENCOMENDA.recursos[ia.levar.r] && this.campoDoDrop?.(j, ia.levar.item);
