@@ -3099,6 +3099,9 @@ export class Simulacao {
   }
   // batidas que ainda restam neste veio (veio comum ou árvore: de todos; outro veio: cada jogador tem o seu)
   cargas(j, no) {
+    // árvore plantada que ainda não dá para cortar (muda, jovem ou do terreno de outro) conta como sem carga: recruta e bot
+    // não ficam parados num bosque só de mudas, procuram outra árvore (André 2026-12-01)
+    if (no.plantada && this.motivoCortarPlantada?.(j, no)) return 0;
     if (this.comum(no)) { // zona de mineração ou árvore: é de todos
       const s = this.veiosComuns.get(no.id);
       return !s || s.volta <= this.tempo ? COLETA[no.tipo].cargas : s.n;
