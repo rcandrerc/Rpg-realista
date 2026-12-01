@@ -1405,6 +1405,8 @@ export const PAGINA_PRECO = [0, 1000, 5000, 15000]; // André 2026-11-16 (estudo
 // teste 2 e o puxar pela borda continuam iguais.
 // upgrade: o robô não evolui nem reforça sozinho (André 2026-11-27); quando o relatório pedir, o André diz o que muda e
 // entra aqui: v = marca nova (texto), equip = { lugar: { k, r, e } } vestido na próxima entrada do robô (uma vez por marca).
+// so (2026-12-01): 'guerreiro' ou 'mago' veste só um dos dois robôs (o servidor diz qual é em contas.js -> combateTeste);
+// sem so, os dois. O outro fica com o que tem e com a marca dele.
 // Teste 2 (André 2026-11-27, "pensei q já tava rodando"): pontos e nível dão menos e o set escala bem mais por raridade;
 // drop da Rara bem menor. nivel = dano a mais por nível; atr = dano a mais por ponto de Força/Int; mana/vit/forVida/nivelVida =
 // mana por Int, vida por Vit, vida por Força, vida por nível. armadura = quanto vale o dano da arma, a vida e a defesa das
@@ -1417,10 +1419,16 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
   // 2026-11-27: herói novo começa com o set Comum +0 (EQUIP_INICIAL); o robô, já zerado pelado, ganhou o mesmo set uma vez
   // (marca 'set-comum-2026-11-27': as 8 peças { k, r: 0 }, já vestidas pelos dois robôs).
   // 2026-11-30 (André, cartão do relatório das 9h: "Raro +5 nos dois"): os dois travaram de verdade (guerreiro no Nv 69, mago
-  // no 52: as mortes comem o XP do nível) e vestem o set Raro reforçado até +5 na próxima entrada, uma vez. A arma que não é
-  // a do robô fica +5 sem bônus para ele (reforço acima do atributo não vale em bonusEquip), como seria com um jogador.
-  upgrade: { v: 'set-raro5-2026-11-30', equip: { cabeca: { k: 'chapeu', r: 1, e: 5 }, corpo: { k: 'peitoral', r: 1, e: 5 }, pernas: { k: 'calca', r: 1, e: 5 },
-    capa: { k: 'capa', r: 1, e: 5 }, pes: { k: 'botas', r: 1, e: 5 }, acessorio: { k: 'colar', r: 1, e: 5 }, espada: { k: 'espada', r: 1, e: 5 }, cajado: { k: 'cajado', r: 1, e: 5 } } } };
+  // no 52: as mortes comem o XP do nível) e vestiram o set Raro reforçado até +5 na entrada seguinte, uma vez (marca
+  // 'set-raro5-2026-11-30': as 8 peças { k, r: 1, e: 5 }, PR #1071). A arma que não é a do robô fica +5 sem bônus para ele
+  // (reforço acima do atributo não vale em bonusEquip), como seria com um jogador.
+  // 2026-12-01 (André, cartão do relatório das 9h: "Épico +5 só no guerreiro"): o guerreiro travou de verdade no Nv 70 (um
+  // turno inteiro sem subir, 1 morte a cada 5 abates; o 71 pede menos de 1 a cada 14) e veste o set Épico reforçado até +5 na
+  // próxima entrada, uma vez. O mago, que desvia do golpe (kite) e sobe ~1 nível por hora, fica com o Raro +5 e com a marca
+  // dele. Épico +0 seria pior que o Raro +5 para o guerreiro (Nv 70, Força 72: vida 1.171 x 1.206, espada 182 x 195); com o
+  // +5, vida 1.452 e espada 296. Acima de +7 o reforço não vale para ele (cada + pede 10 de Força).
+  upgrade: { v: 'set-epico5-2026-12-01', so: 'guerreiro', equip: { cabeca: { k: 'chapeu', r: 2, e: 5 }, corpo: { k: 'peitoral', r: 2, e: 5 }, pernas: { k: 'calca', r: 2, e: 5 },
+    capa: { k: 'capa', r: 2, e: 5 }, pes: { k: 'botas', r: 2, e: 5 }, acessorio: { k: 'colar', r: 2, e: 5 }, espada: { k: 'espada', r: 2, e: 5 }, cajado: { k: 'cajado', r: 2, e: 5 } } } };
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
