@@ -142,6 +142,13 @@ var P_menu:
 	get:
 		return P_rec if P_rec != null and not ver_rec.is_empty() else m.P
 
+# as abas do menu de quem está sendo visto: o líder de um clã bot ("Ver clãs", só a conta do André) tem também a aba Clã,
+# a mesma do jogador, com o clã dele (shared/cla.js claInfoBot)
+func _abas_rec() -> Array:
+	if vendo_recruta() and ver_rec.get("cla", false):
+		return ABAS_RECRUTA + ["cla"]
+	return ABAS_RECRUTA
+
 func vendo_recruta() -> bool:
 	return P_rec != null and not ver_rec.is_empty()
 
@@ -183,10 +190,13 @@ func ver_recruta(ev: Dictionary) -> void:
 	if ev.get("st") is Dictionary:
 		for k in ev.st:
 			R.st[k] = float(ev.st[k])
+	var com_cla: bool = ev.get("cl") is Dictionary
+	if com_cla:
+		R.cla = ev.cl # líder de clã bot: a aba Clã dele (só olhando)
 	R.carrinho_no_mundo() # (estático) volta ao do herói no Sair
 	P_rec = R
 	var ap = ev.get("aparencia")
-	ver_rec = {"id": str(ev.rid), "nome": str(ev.get("nome", "Recruta")), "de": de, "mundo": bool(ev.get("mundo", false)),
+	ver_rec = {"id": str(ev.rid), "nome": str(ev.get("nome", "Recruta")), "de": de, "mundo": bool(ev.get("mundo", false)), "cla": com_cla,
 		"visual": m.corpo_valido(str(ev.get("visual", "ruiva"))) if m.has_method("corpo_valido") else str(ev.get("visual", "ruiva")),
 		"aparencia": Aparencia.valida(ap, m.P.dados.criador) if ap is Dictionary else {}}
 	sel_mochila = -1
@@ -1051,7 +1061,7 @@ func montar_direita() -> Control:
 	return col
 
 func trocar_aba(a: String) -> void:
-	if vendo_recruta() and not (a in ABAS_RECRUTA):
+	if vendo_recruta() and not (a in _abas_rec()):
 		return
 	if a == "aparencia": # abre o criador de personagem (sem o nome), como o botão de antes
 		fechar()
@@ -1103,7 +1113,7 @@ func abrir(qual := "", sub := "") -> void:
 			rede("guilda", {"acao": "ver"})
 		if qual == "cla_missoes" and m.on(): # a escolta e o tempo da próxima vêm do servidor na hora
 			rede("cla", {"acao": "ver"})
-		if qual == "cla" and m.on(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
+		if qual == "cla" and m.on() and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
 			rede("cla", {"acao": "ver"})
 		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
 			rede("matcla", {})
@@ -1294,7 +1304,7 @@ func atualizar() -> void:
 	cab_titulo.text = Idioma.frase("MENU DE %s  ·  SÓ OLHANDO" % str(ver_rec.nome).to_upper()) if vr else Idioma.frase("PERSONAGEM")
 	cab_titulo.add_theme_color_override("font_color", Color(0.55, 0.78, 1.0) if vr else OURO)
 	bt_sair.visible = vr
-	if vr and not (aba in ABAS_RECRUTA):
+	if vr and not (aba in _abas_rec()):
 		aba = "status"
 	for c in ouro_esq.get_children():
 		ouro_esq.remove_child(c)
@@ -1308,7 +1318,7 @@ func atualizar() -> void:
 		aba = "mochila"
 	if esquerda != null:
 		esquerda.visible = not (aba in ABAS_CLA)
-	var grupo: Array = ABAS_RECRUTA if vr else (ABAS_BOLSA if aba in ABAS_BOLSA else (ABAS_MISSOES if aba in ABAS_MISSOES else (ABAS_CLA if aba in ABAS_CLA else ABAS_PERSONAGEM)))
+	var grupo: Array = _abas_rec() if vr else (ABAS_BOLSA if aba in ABAS_BOLSA else (ABAS_MISSOES if aba in ABAS_MISSOES else (ABAS_CLA if aba in ABAS_CLA else ABAS_PERSONAGEM)))
 	for k in botoes_aba:
 		_estilo_se_mudou(botoes_aba[k], k == aba)
 		botoes_aba[k].visible = k in grupo
@@ -2494,6 +2504,7 @@ func montar_cla() -> void:
 		var nv_l := int(K.get("nvLider", 0)) # André 2026-11-24: o nível do líder também, não só o dos recrutas
 		conteudo.add_child(rotulo("%s %s Nv %d (%s) · líder %s%s · %d recrutas" % ["Inimigo:" if ini else "Neutro:", str(K.n), int(K.get("nv", 1)), str(K.get("raca", "")), str(K.lider), ((" Lv %d" if Idioma.ingles() else " Nv %d") % nv_l) if nv_l > 0 else "", int(K.get("recrutas", 0))], 16, Color(1.0, 0.55, 0.45) if ini else APAGADO.lightened(0.2)))
 		conteudo.add_child(rotulo(", ".join(PackedStringArray(K.get("membros", []))), 12, APAGADO))
+	_secao_ver_clas()
 	# Recrutador
 	conteudo.add_child(rotulo("Recrutar", 17, OURO_CLARO))
 	var perto: bool = C.get("perto", false) == true
@@ -2553,7 +2564,7 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 	_cla_vivos["eu" if r == null else "r:" + str(r.id)] = vivo
 	var topo := HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 8)
-	var nome := rotulo(str(d.get("nome", "")) + ("" if r != null else " (você)"), 16, OURO_CLARO)
+	var nome := rotulo(str(d.get("nome", "")) + ("" if r != null or vendo_recruta() else " (você)"), 16, OURO_CLARO)
 	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo.add_child(nome)
 	if r != null and r.has("re"): # moral (MORAL, André 2026-11-25): ícone da produção ~N/h + seta e % que rende
@@ -2831,6 +2842,75 @@ func _recruta_agora(rid: String, antes: Dictionary) -> Dictionary:
 			if r is Dictionary and str(r.get("id", "")) == rid:
 				return r
 	return antes
+
+# "Ver clãs" (André 2026-12-01: "isso é só pra mim... aí eu escolho qual jogador que eu quero ver por clã"): só na conta
+# do André (o servidor manda verClas e confere a conta de novo, shared/cla.js verClasBot). Escolhe o clã bot, depois o
+# membro, e usa o mesmo "Ver" (espiar.gd) e "Ver menu" (só olhando) dos recrutas dele.
+var _vc: Array = [] # os clãs do servidor (evento clasVer)
+var _vc_sel := "" # o clã aberto
+
+func clas_ver(ev: Dictionary) -> void:
+	_vc = ev.get("clas", []) if ev.get("clas") is Array else []
+	if _vc_sel == "" and not _vc.is_empty():
+		_vc_sel = str(_vc[0].get("id", ""))
+	if aberto() and aba == "cla":
+		atualizar()
+
+func _secao_ver_clas() -> void:
+	if not m.P.ver_clas or vendo_recruta():
+		return
+	var cab := HBoxContainer.new()
+	cab.add_theme_constant_override("separation", 8)
+	var t := rotulo("Ver clãs (só você)", 17, OURO_CLARO)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(t)
+	cab.add_child(botao("Atualizar" if not _vc.is_empty() else "Ver clãs", func(): m.rede("cla", {"acao": "clasVer"}), 14, true))
+	conteudo.add_child(cab)
+	if _vc.is_empty():
+		conteudo.add_child(rotulo("Escolha um clã bot (Chama ou Geada) e um membro para ver onde ele está e o menu dele, só olhando.", 12, APAGADO))
+		return
+	var fl := HFlowContainer.new()
+	fl.add_theme_constant_override("h_separation", 6)
+	fl.add_theme_constant_override("v_separation", 6)
+	var sel = null
+	for K in _vc:
+		if not (K is Dictionary):
+			continue
+		var kid := str(K.get("id", ""))
+		if kid == _vc_sel:
+			sel = K
+		fl.add_child(botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
+			_vc_sel = kid
+			atualizar(), 13, kid == _vc_sel))
+	conteudo.add_child(fl)
+	if sel == null:
+		return
+	conteudo.add_child(rotulo("%s · %s · %d membros" % [str(sel.get("n", "")), str(sel.get("raca", "")), (sel.get("membros", []) as Array).size()], 14, TEXTO))
+	for o in sel.get("membros", []):
+		if not (o is Dictionary):
+			continue
+		var oid := str(o.get("id", ""))
+		var onm := str(o.get("nome", oid))
+		var no_mundo := int(o.get("mundo", 0)) == 1
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		var info := "%s Nv %d" % [onm, int(o.get("nv", 0))]
+		if int(o.get("lider", 0)) == 1:
+			info += " · líder"
+		if o.has("fn"):
+			info += " · " + str(o.fn)
+		if not no_mundo:
+			info += " · fora do mundo"
+		var li := rotulo(info, 14, TEXTO if no_mundo else APAGADO)
+		li.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		li.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(li)
+		if no_mundo:
+			h.add_child(botao("Ver", func():
+				fechar()
+				m.espiar.comecar(oid, onm), 12))
+		h.add_child(botao("Ver menu", func(): pedir_recruta(oid, onm, "cla"), 12))
+		conteudo.add_child(h)
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
