@@ -37,7 +37,7 @@ import { Guerra } from './guerra.js'; // Chama x Geada (André 2026-11-18)
 import { Patente } from './patente.js'; // Patente de Guerra (André 2026-11-26)
 import { Arena } from './arena.js'; // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
 import { Leve } from './leve.js'; // modo leve: jogar pelo painel do clã (André 2026-11-25)
-import { RIVAIS, RACA_PADRAO, GUERRA, RACAS, COMANDOS_TIME } from './dados.js';
+import { RIVAIS, RACA_PADRAO, GUERRA, RACAS, COMANDOS_TIME, BOT_MORTES } from './dados.js';
 
 const TAU = Math.PI * 2;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -4640,16 +4640,24 @@ export class Simulacao {
       this.aplicarStatus(c); this.avisarProg(c);
       // André 2026-11-28: só renasce em totem de região já liberada para ele (mesmo que mais longe), senão nasceria dentro da névoa
       const totemAberto = (t) => !!t && !zonaFechadaEm(c.prog, t.x, t.z);
+      // quedas seguidas do bot (BOT_MORTES, André 2026-12-01): a 5ª em sequência manda ele de volta para a base da raça
+      if (c.bot) { const S = BOT_MORTES, M = (c.mortesSeg ||= { n: 0, t: -1e9 }); if (this.tempo - M.t > S.janela) M.n = 0; M.n++; M.t = this.tempo; }
       const totemMorte = TOTENS.lista.filter(totemAberto).reduce((m, t) => (!m || Math.hypot(t.x - c.x, t.z - c.z) < Math.hypot(m.x - c.x, m.z - c.z) ? t : m), null); // onde caiu (André 2026-11-24)
       this.depois(HEROI.renascer, () => {
         // cama no terreno (como no Quimera): renasce do lado dela
         // totem de teleporte (André 2026-11-10): renasce no mais próximo de onde caiu (André 2026-11-24); o da vila deixa a cama valer
         // bot e recruta também (André 2026-12-01: "o Dario morreu no boss e renasceu do outro lado do continente... ele nasce
         // no totem mais próximo"): antes o bot voltava no último totem que tocou, longe do time
-        const T = totemMorte && totemMorte.id !== 'clareira' ? totemMorte : null;
+        // André 2026-12-01: o bot renasce SEMPRE no totem mais perto de onde caiu, a Clareira também (sem regra de raça)
+        const T = totemMorte && (c.bot || totemMorte.id !== 'clareira') ? totemMorte : null;
         const L = !T && this.loteDe(c), cama = L && L.pecas.find((o) => o.k === 'cama');
         const casaRaca = !T && !cama && RACAS[this.racaDe(c)]?.casa; // a Geada renasce no Juncal (Chama x Geada, André 2026-11-18)
         const n = T ? this.ladoDoTotem(T) : cama ? { x: cama.x + ((cama.r & 1) ? 0 : 1.5), z: cama.z + ((cama.r & 1) ? 1.5 : 0) } : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
+        if (c.bot && c.mortesSeg?.n >= BOT_MORTES.seguidas && !c.time && c.ia) { // 5 seguidas: paga o totem até a base da raça
+          c.mortesSeg.n = 0;
+          const para = BOT_MORTES.base[this.racaDe(c)];
+          if (para && para !== T?.id) c.ia.voltaBase = { para, de: T?.id || null, t: this.tempo };
+        }
         Object.assign(c, { morto: false, vida: c.vidaMax, mana: c.manaMax ?? HEROI.mana, x: n.x, z: n.z, y: T || casaRaca ? this.terreno.altura(n.x, n.z) : 0, vy: 0, chao: true, trava: 0, acao: null });
         // André 2026-11-21: GUERRA.protecao s protegido da outra raça depois de levantar (atacar acaba com ela)
         const prot = (c.prog?.nivel | 0) > GUERRA.tregua && GUERRA.protecao > 0; if (prot) c.protGuerraAte = this.tempo + GUERRA.protecao;
