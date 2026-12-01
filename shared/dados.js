@@ -837,13 +837,14 @@ export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.m
 // inteiro ao desmontar. estacao: as receitas que dá para criar perto dela (mesma conta do servidor, RECEITA_ESTACAO).
 // Modelos: Fantasy Props MegaKit e Medieval Village MegaKit (Quaternius, CC0, do repositório de fontes); a fornalha é
 // de pedra como a forja da ferraria da vila (godot-prototipo/construcao.gd).
-// círculos sólidos das paredes do Galpão do Clã (6 x 8 m, porta de 2,4 m no meio da frente, +z); o centro é livre
+// círculos sólidos das paredes do Galpão do Clã (10 x 13 m, entrada larga de 4 m SEM porta no meio da frente, +z; André 2026-12-01:
+// "podia ser um galpão gigante sem porta, só quero poder entrar... espaço pra botar baú"); o centro é livre
 const GALPAO_CIRCULOS = (() => {
-  const c = [], r = 0.4, passo = 0.7, W = 3, D = 4;
-  for (let x = -W; x <= W + 0.01; x += passo) c.push([+x.toFixed(2), -D, r]);
-  // frente: vão de 2,5 m no meio, simétrico (André 2026-12-01: "ainda não consigo entrar"): o passo de 0,7 deixava o vão torto e estreito
-  for (const x of [1.65, 2.35, 3]) c.push([-x, D, r], [x, D, r]);
-  for (let z = -D + passo; z < D - 0.01; z += passo) { c.push([-W, +z.toFixed(2), r], [W, +z.toFixed(2), r]); }
+  const c = [], r = 0.4, W = 5, D = 6.5, passo = 0.7;
+  const linha = (a, b) => { const n = Math.ceil((b - a) / passo), st = (b - a) / n; return Array.from({ length: n + 1 }, (_, i) => +(a + i * st).toFixed(2)); };
+  for (const x of linha(-W, W)) c.push([x, -D, r]);
+  for (const x of linha(2.1, W)) c.push([-x, D, r], [x, D, r]); // frente: vão de 4 m no meio, simétrico
+  for (const z of linha(-D, D).slice(1, -1)) c.push([-W, z, r], [W, z, r]);
   return c;
 })();
 export const CONSTRUCOES = {
@@ -919,8 +920,8 @@ Object.assign(CONSTRUCOES, {
   // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
   // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
   // app quando o herói entra. Um por lote; o salão da base continua como está.
-  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
-    desc: 'Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 10, d: 13, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+    desc: 'Um galpão gigante e simples, com a frente aberta (sem porta). Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
   // a torre de vigia da base do clã (André 2026-12-01): objeto como o resto. Desmonte a da base (modo Desmontar) e ponha de volta
   // num lugar vazio da base; não vai em outro lugar (shared/base.js porTorre), então o custo só vale se perder a torre
   torre_cla: { nome: 'Torre de vigia do Clã', tipo: 'movel', aba: 'cla', w: 4, d: 4, circulos: [], custo: { pedra: 60, lenha: 30 }, bancada: true,
