@@ -4312,7 +4312,7 @@ export class Simulacao {
         por({ k: 'tomo', h, nv, n: 1 });
       }
     }
-    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou }); // boss: só chefe abre a janelinha do fim do boss (André 2026-12-01)
+    this.evento({ t: 'drop', para: j.id, x: r2(c.x), z: r2(c.z), ouro, itens: ganhou }); // sem boss: só o boss de mundo (dropBoss) abre a janelinha de despojos (André 2026-12-01)
     this.avisarProg(j);
   }
 
