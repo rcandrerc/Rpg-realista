@@ -1054,7 +1054,7 @@ export const Cla = {
     if (f.alvo && (this.tempo > (f.ate || 0))) { (f.ruins ||= new Set()).add(f.alvo.i + ',' + f.alvo.k); f.alvo = null; }
     if (!f.alvo) { const q = this.quadradoArvoreArea(s, this.lugarBauCla(K) || j, f.ruins); if (!q) return livre('Não achei lugar livre nas áreas de plantio. Voltei pro modo livre.'); f.alvo = q; f.ate = this.tempo + 120; }
     const T = f.alvo, d = Math.hypot(T.x - j.x, T.z - j.z);
-    if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n} plantada${n === 1 ? '' : 's'})`); return true; }
+    if (d > 0.6 + F.perto) { if (d > 30) x.irLongeAmiga(j, T.x, T.z, dt); else this.irDireto(j, T.x, T.z, d > 6); avisa(`Indo plantar (${n} no total)`); return true; }
     x.pararAmiga(j); j.ry = Math.atan2(T.x - j.x, T.z - j.z);
     if (this.tempo < (f.t || 0)) return true;
     f.t = this.tempo + F.passo;
@@ -1065,7 +1065,7 @@ export const Cla = {
     this.botarPlantada({ id: 'p' + this.plantioProx++, s, x: r2(Lq.x), z: r2(Lq.z), ry: r2(Lq.ry), sc: r2(Lq.sc * (D.s || 1)), dono: K.conta, nome: j.nome, quando: this.agoraMs(), rc: id });
     if (PLANTIO.vigor) p.vigor = { v: Math.max(0, vigorDe(p.vigor) - PLANTIO.vigor), t: Date.now(), m: p.vigor?.m || VIGOR.max };
     this.pontosProf(j, 'len', PLANTIO.len); this.ganharXP(j, PLANTIO.xp); f.n++;
-    avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1} plantada${n ? 's' : ''})`);
+    avisa(`Plantou ${D.nome.toLowerCase()} (${n + 1} no total)`);
     x.guardarAmiga?.(); return true;
   },
   // o quadrado (i, k) serve para uma árvore? (as mesmas travas do jogador: tudo na mesma área de plantio, sem árvore,
