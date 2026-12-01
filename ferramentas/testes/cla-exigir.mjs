@@ -7,6 +7,9 @@ import { contar, guardar } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
+// o teste é do mecanismo (guarda o que os próximos níveis pedem): usa os pedidos de antes do reajuste de 2026-12-01
+const PEDIDOS_ANTIGOS = [null, null, { lenha: 50, pedra: 30 }, { lenha: 80, barra_ferro: 30 }, { barra_aco: 30, couro: 20 }, { barra_aco: 40, cristal: 20 }];
+for (let i = 2; i <= 5; i++) CLA.niveis[i].mat = PEDIDOS_ANTIGOS[i];
 const s = new Simulacao(MAPA_CLAREIRA);
 const p = s.adicionarJogador('P', 'Pedro', undefined, { conta: 11 }); p.criando = false;
 s.carregarClasNpc(null);
