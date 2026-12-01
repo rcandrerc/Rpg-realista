@@ -3824,14 +3824,15 @@ export class Simulacao {
   // usa a mesma fila/barrinha da criação (j.fabrica), então "Parar" vale e uma coisa de cada vez
   // Alquimista (André 2026-11-09): { acao: 'sintetizar', k: catalisador que sai, n: quantos (1 a CATALISADOR.sintese.lote) }.
   // Cada um gasta sintese.custo[r].n catalisadores da raridade de baixo (mesmo tipo) e sintese.custo[r].ouro.
-  // Só até sintese.ate (Lendário): Mítico nunca. Faz quantos der até n (falta catalisador ou ouro = para antes).
+  // Até sintese.ate (Mítico desde 2026-12-01). Faz quantos der até n (falta catalisador ou ouro = para antes).
+  // Cada tentativa pode falhar (sintese.falha[r]). true = saiu pelo menos 1.
   sintetizar(j, m, aviso) {
     const S = CATALISADOR.sintese, p = j.prog, k = typeof m.k === 'string' ? m.k : '', D = ITENS[k];
     const npc = (this.mapa.npcs || []).find((n) => n.id === S.npc);
     if (!npc || dist(npc, j) > S.perto) { aviso('Quem sintetiza catalisador é a alquimista da vila'); return false; }
     if (!D || !D.catalisador) return false;
     const r = D.cr, C = S.custo[r];
-    if (r > S.ate || !C) { aviso(r >= 4 ? 'Catalisador Mítico nenhuma alquimia faz' : 'Esse catalisador não se sintetiza'); return false; }
+    if (r > S.ate || !C) { aviso('Esse catalisador não se sintetiza'); return false; }
     const de = CATALISADOR[D.catalisador][r - 2];
     const quer = Math.max(1, Math.min(S.lote, Number.isInteger(m.n) ? m.n : 1));
     const da = Math.min(quer, Math.floor(contar(p.mochila, de) / C.n), Math.floor((p.ouro || 0) / C.ouro));
@@ -3841,13 +3842,20 @@ export class Simulacao {
       if ((p.ouro || 0) < C.ouro) falta.push(`${C.ouro - (p.ouro || 0)} de ouro`);
       aviso('Falta ' + falta.join(' e ')); return false;
     }
+    // André 2026-12-01: cada tentativa sorteia (S.falha[r]); falhou = perde os catalisadores e o ouro dela
+    const pf = S.falha?.[r] || 0;
+    let saiu = 0; for (let n = 0; n < da; n++) if (!(Math.random() < pf)) saiu++;
     tirar(p.mochila, de, C.n * da);
-    if (!guardar(p.mochila, { k, n: da })) { guardar(p.mochila, { k: de, n: C.n * da }); aviso('Mochila cheia'); return false; }
+    if (saiu && !guardar(p.mochila, { k, n: saiu })) { guardar(p.mochila, { k: de, n: C.n * da }); aviso('Mochila cheia'); return false; }
     p.ouro -= C.ouro * da; this.caixa(j, 'sintese', -C.ouro * da);
-    this.evento({ t: 'fala', para: j.id, npc: npc.id, texto: da > 1 ? `Pronto: ${da} ${D.nome}. O caldeirão até cansou.` : `Pronto, um ${D.nome} fresquinho. Cuidado que ainda está quente.` });
-    aviso(`Recebeu ${da} ${D.nome} (−${C.ouro * da} de ouro)`);
+    const errou = da - saiu;
+    const texto = !errou ? (da > 1 ? `Pronto: ${da} ${D.nome}. O caldeirão até cansou.` : `Pronto, um ${D.nome} fresquinho. Cuidado que ainda está quente.`)
+      : !saiu ? (da > 1 ? `Nenhum deu certo: os ${da} desandaram no caldeirão. Perdemos tudo, sinto muito.` : `Desandou... o ${D.nome} não pegou e o caldeirão comeu tudo. Sinto muito.`)
+      : `Saíram ${saiu} ${D.nome}; ${errou} desandaram no caldeirão.`;
+    this.evento({ t: 'fala', para: j.id, npc: npc.id, texto });
+    aviso(saiu ? `Recebeu ${saiu} ${D.nome}${errou ? ` (${errou} falharam)` : ''} (−${C.ouro * da} de ouro)` : `A síntese falhou: perdeu ${C.n * da} ${ITENS[de].nome} e ${C.ouro * da} de ouro`);
     this.historia(j, 'sintetizar', { k });
-    return true;
+    return saiu > 0;
   }
   comecarCatalisador(j, m, i, it, aviso) {
     if (j.morto) return;
