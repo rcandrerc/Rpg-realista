@@ -463,6 +463,14 @@ func _no_lote(x: float, z: float) -> bool:
 		var L: Dictionary = cons.lotes[id]
 		if L.pecas.is_empty() and L.horta.is_empty():
 			continue
+		# Galpão do Clã (André 2026-12-01: "o chão ainda é grama"): o capim não nasce dentro dele nem a 1 m em volta
+		for p in L.pecas:
+			if str(p.k) == "galpao":
+				var g_gir: int = int(p.r) & 1
+				var g_hw: float = (4.0 if g_gir == 1 else 3.0) + 1.0
+				var g_hd: float = (3.0 if g_gir == 1 else 4.0) + 1.0
+				if absf(x - float(p.x)) < g_hw and absf(z - float(p.z)) < g_hd:
+					return true
 		var d: Dictionary = L.def
 		if x >= float(d.x0) - 1.0 and x <= float(d.x1) + 1.0 and z >= float(d.z0) - 1.0 and z <= float(d.z1) + 1.0: # 1 m: a touceira não entra no lote
 			return true

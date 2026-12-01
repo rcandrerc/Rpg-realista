@@ -840,7 +840,9 @@ export const maxPecasTerreno = (w, d) => Math.max(LOTE.pecasMin, Math.min(LOTE.m
 // círculos sólidos das paredes do Galpão do Clã (6 x 8 m, porta de 2,4 m no meio da frente, +z); o centro é livre
 const GALPAO_CIRCULOS = (() => {
   const c = [], r = 0.4, passo = 0.7, W = 3, D = 4;
-  for (let x = -W; x <= W + 0.01; x += passo) { c.push([+x.toFixed(2), -D, r]); if (Math.abs(x) > 1.2) c.push([+x.toFixed(2), D, r]); }
+  for (let x = -W; x <= W + 0.01; x += passo) c.push([+x.toFixed(2), -D, r]);
+  // frente: vão de 2,5 m no meio, simétrico (André 2026-12-01: "ainda não consigo entrar"): o passo de 0,7 deixava o vão torto e estreito
+  for (const x of [1.65, 2.35, 3]) c.push([-x, D, r], [x, D, r]);
   for (let z = -D + passo; z < D - 0.01; z += passo) { c.push([-W, +z.toFixed(2), r], [W, +z.toFixed(2), r]); }
   return c;
 })();
@@ -917,7 +919,7 @@ Object.assign(CONSTRUCOES, {
   // como se fosse a base"): 6 x 8 m, UMA peça só (conta 1 no limite de peças) com as paredes sólidas em círculos e a porta na
   // frente (+z, o giro r vira a porta). Dentro dele cabem as outras peças (baús, mesas, cama): motivoPeca deixa. O telhado some no
   // app quando o herói entra. Um por lote; o salão da base continua como está.
-  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'moveis', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
+  galpao: { nome: 'Galpão do Clã', tipo: 'movel', aba: 'cla', w: 6, d: 8, circulos: GALPAO_CIRCULOS, custo: { lenha: 80, pedra: 60 }, bancada: true,
     desc: 'Um galpão grande e simples, com porta na frente. Entre nele e ponha baús, mesas e cama lá dentro, como numa base. Um por terreno.' },
   cama: { nome: 'Cama', tipo: 'movel', aba: 'moveis', w: 1.9, d: 2.4, circulos: [[0, -0.6, 0.6], [0, 0.6, 0.6]], custo: { lenha: 8, couro: 3 }, bancada: true, alto: 0.6,
     desc: 'Você renasce nela quando cai. Deite à noite para pular até o amanhecer: vida e mana cheias.' },
@@ -956,10 +958,10 @@ export const BAU = { slots: 40, // pilhas guardadas (todos os baús do jogador s
 export const BAU_CLA = {
   niveis: [60, 90, 120, 160, 200],
   melhorar: [null,
-    { cla: 3, ouro: 1000, mat: { lenha: 100, barra_ferro: 15 } },
-    { cla: 5, ouro: 4000, mat: { lenha: 150, barra_aco: 20 } },
-    { cla: 7, ouro: 15000, mat: { lenha: 200, barra_aco: 40, cristal: 10 } },
-    { cla: 9, ouro: 40000, mat: { lenha: 250, barra_aco: 60, cristal: 20 } }],
+    { cla: 2, ouro: 1000, mat: { lenha: 100, barra_ferro: 15 } },
+    { cla: 3, ouro: 4000, mat: { lenha: 150, barra_aco: 20 } },
+    { cla: 4, ouro: 15000, mat: { lenha: 200, barra_aco: 40, cristal: 10 } },
+    { cla: 5, ouro: 40000, mat: { lenha: 250, barra_aco: 60, cristal: 20 } }],
   bot: 0.8, // fração cheia em que o líder bot tenta melhorar
 };
 // nível do Baú do Clã pelo tamanho dele; tamanho certo de uma lista salva (nunca encolhe nem passa de 200)
@@ -3728,7 +3730,7 @@ export const CLA = {
   // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele.
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
   voltaTime: 300,
-  max: 10, // recrutas no clã (André 2026-11-22: 6 por clã; era 5. André 2026-11-23: clã até o Nv 10, "vagas sobem": 10)
+  max: 5, // recrutas no clã e nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
   // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
@@ -3759,15 +3761,15 @@ export const CLA = {
     { nv: 1 },
     // André 2026-11-23: "2 e 3 n precisaria de alma geada mas recursos sim aí do 4 ao 10 a qtd de fragmento de alma
     // de geada vai aumentando" (era alma 5 e 15). Do 7 ao 10: +1 vaga cada; a base para no Castelo (CLA.base.niveis).
-    { nv: 2, lider: 10, ouro: 500, mat: { lenha: 50, pedra: 30 }, alma: 0 },
-    { nv: 3, lider: 20, ouro: 1500, mat: { lenha: 80, barra_ferro: 30 }, alma: 0 },
-    { nv: 4, lider: 35, ouro: 4000, mat: { barra_aco: 30, couro: 20 }, alma: 40 },
-    { nv: 5, lider: 50, ouro: 10000, mat: { barra_aco: 40, cristal: 20 }, alma: 80 },
-    { nv: 6, lider: 70, ouro: 25000, mat: { barra_aco: 60, cristal: 40 }, alma: 150 },
-    { nv: 7, lider: 80, ouro: 50000, mat: { barra_aco: 80, cristal: 60, couro: 40 }, alma: 250 },
-    { nv: 8, lider: 88, ouro: 90000, mat: { barra_aco: 100, cristal: 80, couro: 60 }, alma: 400 },
-    { nv: 9, lider: 94, ouro: 150000, mat: { barra_aco: 130, cristal: 100, couro: 80 }, alma: 600 },
-    { nv: 10, lider: 100, ouro: 250000, mat: { barra_aco: 160, cristal: 130, couro: 100 }, alma: 900 },
+    // Reajuste (André 2026-12-01: "o Nv 5 equiparável ao Nv 10, e cada passo mais difícil que o anterior"): o Nv 5 custa o que
+    // custava o Nv 10 (250 mil de ouro, 160 aço, 130 cristal, 100 couro, 900 almas); antes era 500 / 1.500 / 4.000 / 10.000 de
+    // ouro e líder Nv 10 / 20 / 35 / 50.
+    { nv: 2, lider: 15, ouro: 2500, mat: { lenha: 120, pedra: 80, barra_ferro: 15 }, alma: 0 },
+    { nv: 3, lider: 35, ouro: 12000, mat: { lenha: 200, barra_ferro: 60, couro: 20 }, alma: 0 },
+    { nv: 4, lider: 60, ouro: 50000, mat: { barra_aco: 80, cristal: 30, couro: 50 }, alma: 250 },
+    { nv: 5, lider: 90, ouro: 250000, mat: { barra_aco: 160, cristal: 130, couro: 100 }, alma: 900 },
+    // André 2026-12-01: o clã para no Nv 5 (CLA.max). Os níveis 6 a 10 (25 mil a 250 mil de ouro, Nv do líder 70 a 100) saíram
+    // com o limite; o Castelo da base e as 4 melhorias do Baú do Clã foram redistribuídos para caber até o Nv 5.
   ],
   // o que aparece como recurso do clã (somado das bolsas dos recrutas)
   recursos: ['minerio_ferro', 'minerio_cobre', 'cristal', 'pedra', 'lenha', 'peixe'],
@@ -3796,7 +3798,10 @@ export const CLA = {
     { id: 'recurso', nome: 'Farmar recurso' }, { id: 'proteger', nome: 'Proteger' }, { id: 'fazenda', nome: 'Fazenda' }, { id: 'arvores', nome: 'Plantar árvores' }, // André 2026-11-25
   ],
   bauCla: 60, // lugares do Baú do Clã
-  bonusNivel: 0.02, // por nível do clã acima do 1: + XP e + ouro dos monstros para o líder e todos os membros (André 2026-11-22)
+  bonusNivel: 0.02, // (antes: por nível acima do 1; agora vale a tabela bonusPorNivel)
+  // + XP e + ouro dos monstros para o líder e todos os membros (André 2026-11-22). 2026-12-01: o salto cresce a cada nível e o
+  // Nv 5 dá o que o antigo Nv 10 dava (+18%). Índice = nível do clã.
+  bonusPorNivel: [0, 0, 0.02, 0.05, 0.10, 0.18],
   // Fazenda (André 2026-11-22: "solicitar plante tal coisa"): cuida dos canteiros arados do terreno do líder (base do
   // clã). Colhe o que está maduro, rega o que está seco e planta a semente escolhida no painel. A semente sai do Baú do
   // Clã; sem ela, compra na Rosa com o cofre do clã. A colheita vai para o Baú do Clã (sem baú, fica na bolsa dele).
@@ -3839,14 +3844,16 @@ export const CLA = {
     // André 2026-11-22 ("Totem 20 metros, outra base 100 metros, vila 10 metros, NPC e missão 20 metros, masmorra, arena, etc. 10 metros, estrada e rio 6 metros"; depois: "Estrada 3 m rio 6 m"); desnível 8/5 m
     taxaTrava: 2, bauPerto: 2.6, forjaPerto: 3.4,
     lugares: [[26, 0], [-26, 0], [0, -26], [0, 26], [26, -26], [-26, 26]],
+    // nível do clã (1 a 5) -> linha de `niveis`: o Nv 5 já é o Castelo (André 2026-12-01); a linha 5 (Salão grande) fica de passagem
+    mapa: [1, 2, 3, 4, 6],
     niveis: [
       null,
       { centro: 14, lotes: 1, raio: 32, taxa: 300, tem: 'Salão pequeno e Baú do Clã' },
-      { centro: 18, lotes: 2, raio: 36, taxa: 600, tem: 'Torre de vigia' },
-      { centro: 22, lotes: 3, raio: 40, taxa: 1200, tem: 'Paliçada de madeira' },
-      { centro: 26, lotes: 4, raio: 47, taxa: 2500, tem: 'Forja do clã' },
+      { centro: 18, lotes: 2, raio: 36, taxa: 900, tem: 'Torre de vigia' },
+      { centro: 22, lotes: 3, raio: 40, taxa: 2200, tem: 'Paliçada de madeira' },
+      { centro: 26, lotes: 4, raio: 47, taxa: 4800, tem: 'Forja do clã' },
       { centro: 30, lotes: 5, raio: 55, taxa: 5000, tem: 'Salão grande' },
-      { centro: 34, lotes: 6, raio: 65, taxa: 9000, tem: 'Castelo' },
+      { centro: 34, lotes: 6, raio: 65, taxa: 9000, tem: 'Castelo' }, // Nv 5 do clã = a taxa do antigo Nv 10 (André 2026-12-01)
     ],
   },
 };

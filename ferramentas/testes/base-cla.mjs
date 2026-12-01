@@ -85,7 +85,7 @@ ok(/Taxa do clã atrasada/.test(avisos()), 'taxa atrasada: o Baú do Clã trava'
 s.cla('A', { acao: 'depositar', ouro: 10000 });
 s.bau('A', { acao: 'abrir', cla: true });
 ok(s.semanasBase(B) === 0 && ev().some((e) => e.t === 'bau' && e.cla === 1), 'depositou: pagou a taxa e o Baú do Clã do salão abre');
-ok(s.claInfo(a).base?.nv === 4 && s.claInfo(a).baseNiveis.length === 6, 'o painel mostra a base e a tabela dos níveis');
+ok(s.claInfo(a).base?.nv === 4 && s.claInfo(a).baseNiveis.length === 5, 'o painel mostra a base e a tabela dos níveis');
 
 // forja (Nv 4): serve de bigorna para o clã
 a.x = D.forja.x; a.z = D.forja.z;
