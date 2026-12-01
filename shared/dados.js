@@ -2791,9 +2791,51 @@ export const VILAS_MUNDO = [
         'Pele, lenha e poção. Na serra não precisa de mais nada.',
         'O frio aqui pega de noite. Leve comida quente.']),
     ] },
-  { id: 'juncal', nome: 'Juncal', nivel: 42, totem: 'juncos', jeito: 'Vila de pescadores na beira do Rio dos Juncos',
+  { id: 'juncal', nome: 'Juncal', nivel: 42, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
     itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
     enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
+    // André 2026-12-01 ("a base principal do Juncal... onde vai nascer, muito parecida com a base do lado Chama... aumentar
+    // um pouco de tamanho, mais bonitinha, mais elaborada; faz o padrão que você quiser"): a casa da Geada vira vila de
+    // pedra como o Rio Claro. As casas, a ferraria, a banca e os enfeites de antes continuam onde estavam (itens, mesma
+    // conta); em volta entram a praça e as ruas de pedra (a estrada do leste até a ponte e a do norte), o Salão da Geada
+    // (a Pousada na cor do Rio Claro), sobrados e casas de pedra nos quatro bairros, duas torres de vigia no norte, o
+    // pátio das carroças do outro lado da estrada e lampiões. Fica longe das bases dos clãs da Geada (Lobos em 479, 22).
+    cidade: {
+      fixa: true, chao: 'rio_chao', largura: 5, mataDepois: true, // árvores: ver "Juncal maior" depois das nativas
+      praca: { x: 546, z: 43, r: 8.5 }, // Praça do Juncal (o totem no meio; as casas de antes em volta)
+      ruas: [['e_leste', (x) => x > 516 && x < 578], ['t_gcaca1', (x, z) => z > -1 && z < 53], [[547.5, 34.6], [547.2, 21.5]], [[546.4, 51.4], [546.9, 55.2]]],
+      pecas: [
+        // bairro do norte: o Salão da Geada no fim da rua do norte, dois sobrados e as torres de vigia
+        { n: 'salao', m: 'aurora_pousada', x: 547, z: 13.5, ry: 0 },
+        { m: 'sobrado_6x6', x: 535, z: 17, ry: Math.PI / 2 },
+        { m: 'sobrado_4x6', x: 557, z: 18, ry: -Math.PI / 2 },
+        { n: 'torre_o', m: 'aurora_torre', x: 530, z: 6, ry: 0 },
+        { n: 'torre_l', m: 'aurora_torre', x: 556, z: 4, ry: 0 },
+        // bairro do oeste: casas de pedra viradas para a praça
+        { m: 'pedra_6x6', x: 524, z: 35, ry: Math.PI / 2 },
+        { m: 'pedra_4x6', x: 525, z: 47, ry: Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 524, z: 25, ry: Math.PI / 2 },
+        // bairro do rio: entre a estrada do norte e o Rio dos Juncos
+        { m: 'pedra_4x6', x: 572, z: 40, ry: -Math.PI / 2 },
+        { m: 'sobrado_4x4', x: 572, z: 31, ry: -Math.PI / 2 },
+        // do outro lado da estrada do leste, viradas para ela
+        { m: 'pedra_6x6', x: 532, z: 70, ry: Math.PI },
+        { m: 'sobrado_6x6', x: 561, z: 63, ry: Math.PI },
+      ],
+      enfeites: [
+        { m: 'lampiao', x: 551.5, z: 27, ry: 0 }, { m: 'lampiao', x: 543.6, z: 23, ry: 0 },
+        { m: 'lampiao', x: 530, z: 57.5, ry: 0 }, { m: 'lampiao', x: 540, z: 61, ry: 0 }, { m: 'lampiao', x: 553, z: 57.5, ry: 0 }, { m: 'lampiao', x: 566, z: 54.5, ry: 0 },
+        { m: 'lampiao', x: 573.5, z: 46, ry: 0 }, { m: 'lampiao', x: 558, z: 42, ry: 0 }, { m: 'lampiao', x: 568.5, z: 22, ry: 0 },
+        { m: 'estandarte', x: 543, z: 21.2, ry: 0 }, { m: 'estandarte', x: 551, z: 21.2, ry: 0 },
+        { m: 'estandarte', x: 529.5, z: 9, ry: 0 }, { m: 'estandarte', x: 556.5, z: 7.5, ry: 0 },
+        { m: 'armas', x: 534, z: 6.5, ry: Math.PI / 2 }, { m: 'armas', x: 552, z: 5, ry: -Math.PI / 2 },
+        { m: 'fogueira', x: 531.5, z: 29.5, ry: 0 }, { m: 'banco', x: 529.5, z: 29.5, ry: Math.PI / 2 }, { m: 'banco', x: 531.5, z: 27.3, ry: 0 },
+        { m: 'mesa', x: 539, z: 24.5, ry: 0 }, { m: 'banco', x: 539, z: 22.3, ry: 0 }, { m: 'banco', x: 539, z: 26.7, ry: Math.PI },
+        { m: 'barris', x: 528, z: 51.5, ry: 0.4 }, { m: 'caixotes', x: 569, z: 44.5, ry: 0 }, { m: 'barril', x: 568.5, z: 35.5, ry: 0 },
+        { m: 'carroca_carga', x: 545, z: 69, ry: 1.3 }, { m: 'carroca_carga', x: 551, z: 70.5, ry: 1.5 }, { m: 'carga', x: 540.5, z: 67, ry: 0.3 },
+        { m: 'caixotes', x: 555.5, z: 66.5, ry: 0.2 }, { m: 'barris', x: 537.5, z: 74, ry: 0 },
+      ],
+    },
     npcs: [
       { id: 'v_tiao', nome: 'Tião dos Juncos, o chefe do Juncal', visual: 'fumiriya', onde: 'totem', escala: 0.98, roupa: 'peitoral0,calca0,botas0,capa0',
         veste: { tunica: 0x4a6a5a, faixa: 0xc8b070 }, tinta: { cabelo: 0x5a4a3a, roupa: 0x4a6a5a, calca: 0x3a3a30 }, funcao: 'dica', acoes: [], falas: [
@@ -3077,9 +3119,13 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
     // porta). Rio Claro (fixa) tem tudo no lugar: o que ainda se arruma sozinho (banca, enfeites da praça) foge das peças.
     const C = V.cidade && arrumarCidade(V.cidade, { ...amb, estradasPorId: Object.fromEntries(ESTRADAS_MUNDO.map((e) => [e.id, e.curva])) });
     if (C && V.cidade.fixa) V.ocupado = [...C.postos];
+    const nFixas = V.ocupado ? V.ocupado.length : 0;
     const A = arrumarVila(V, amb);
     delete V.ocupado;
     V.casas = A.casas; V.banca = A.banca; V.enfeites = A.enfeites; V.raio = A.raio;
+    // Juncal maior (André 2026-12-01): as árvores seguem a conta de antes (só as casas de antes), e as que caem nas peças
+    // novas, na praça ou nas ruas saem depois do sorteio das nativas (lá embaixo): o sorteio e os ids m<n> não mudam
+    if (V.cidade?.mataDepois) { let r = 10; for (const P of A.postos.slice(nFixas)) r = Math.max(r, Math.hypot(P.x - V.x, P.z - V.z) + Math.hypot(P.w, P.d) / 2); V.raioMata = +r.toFixed(1); }
     if (C) {
       A.casas.push(...C.pecas); A.enfeites.push(...C.enfeites); if (C.banca) V.banca = A.banca = C.banca;
       if (!V.cidade.fixa) A.postos.push(...C.postos);
@@ -3171,20 +3217,20 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
   for (const t of MAPA_CLAREIRA.mata) {
     if (!t.mundo) continue;
     for (const V of VILAS_MUNDO) {
-      const d = Math.hypot(t.x - V.x, t.z - V.z), R = V.raio + 3;
+      const d = Math.hypot(t.x - V.x, t.z - V.z), R = (V.raioMata ?? V.raio) + 3;
       if (d >= R) continue;
       const ux = d ? (t.x - V.x) / d : 1, uz = d ? (t.z - V.z) / d : 0;
       let r = R + (d % 3);
-      while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < W.raio + 3))) r += 2;
+      while (r < R + 14 && (naEstrada(V.x + ux * r, V.z + uz * r) || VILAS_MUNDO.some((W) => W !== V && Math.hypot(V.x + ux * r - W.x, V.z + uz * r - W.z) < (W.raioMata ?? W.raio) + 3))) r += 2;
       t.x = +(V.x + ux * r).toFixed(2); t.z = +(V.z + uz * r).toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
     }
   }
   // Aurora viva: as árvores que caíam numa peça da cidade, na praça ou numa rua de pedra vão para o lado mais perto que
   // estiver livre (não somem; o "a" de cada uma continua o mesmo)
-  for (const V of VILAS_MUNDO) if (V.cidade) {
+  for (const V of VILAS_MUNDO) if (V.cidade && !V.cidade.mataDepois) {
     const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 3, d: M.d + 3 }, x, z) === 0; })
       || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
-      || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < W.raio + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
+      || VILAS_MUNDO.some((W) => Math.hypot(x - W.x, z - W.z) < (W.raioMata ?? W.raio) + 3) || naEstrada(x, z) || !terraEm(G, x, z) || alturaMundo(G, x, z) < mar + 0.5;
     for (const t of MAPA_CLAREIRA.mata) {
       if (!t.mundo || Math.abs(t.x - V.praca.x) > 170 || Math.abs(t.z - V.praca.z) > 170 || !ocupado(t.x, t.z)) continue;
       busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
@@ -6279,6 +6325,29 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
     const k = (A.r + 4 + (d % 3)) / (d || 1);
     t.x = +(A.x + (t.x - A.x) * k + (d ? 0 : A.r + 4)).toFixed(2); t.z = +(A.z + (t.z - A.z) * k).toFixed(2);
     if (G) t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+  }
+}
+
+// Juncal maior (André 2026-12-01): as árvores que ficaram numa peça nova da vila, na praça ou numa rua de pedra vão para
+// o lado mais perto que estiver livre (não somem: guardam o número n, então o id m<n> é o mesmo e o sorteio das nativas,
+// que sai do lugar de antes, não muda)
+{
+  const G = gradeDoMundo();
+  for (const V of VILAS_MUNDO) if (V.cidade?.mataDepois) {
+    const longe = V.raio + 20;
+    const ocupado = (x, z) => V.casas.some((c) => { const M = MODELOS_VILA[c.m]; return M.w == null ? Math.hypot(x - c.x, z - c.z) < M.r + 2 : distRet({ x: c.x, z: c.z, ry: c.ry, w: M.w + 4, d: M.d + 4 }, x, z) === 0; })
+      || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
+      || Math.hypot(x - V.praca.x, z - V.praca.z) < V.praca.r + 2 || distRuas(V.ruas, x, z) < (V.cidade.largura || CALCADA.largura) / 2 + 1.5
+      || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5;
+    for (const t of MAPA_CLAREIRA.mata) {
+      if (Math.abs(t.x - V.x) > longe || Math.abs(t.z - V.z) > longe || !ocupado(t.x, t.z)) continue;
+      busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+        const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+        if (ocupado(x, z) || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
+        t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+        break busca;
+      }
+    }
   }
 }
 
