@@ -201,7 +201,7 @@ func _montar(V: Dictionary) -> void:
 		var cm := str(c.m)
 		if cm == "aurora_portao" and V.get("cidade") is Dictionary:
 			cm = "portao_madeira" # André 2026-11-28: a entrada da cidade de madeira rústica (a da base do clã continua)
-		elif cm.begins_with("aurora_") and V.get("cidade") is Dictionary:
+		elif cm.begins_with("aurora_") and (V.get("cidade") is Dictionary or V.get("pedra", false)): # a base do clã também (André 2026-12-01: pedra como as cidades)
 			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
 		_por(grupos, cm, c)
 		casa[cm] = true

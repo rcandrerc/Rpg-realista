@@ -26,7 +26,12 @@ extends Node3D
 const CEL := 16.0
 const CEL_LONGE := 32.0
 const CELS := [CEL, CEL_LONGE]
-const ORCAMENTO_US := 1000 # conta de mato por quadro (µs); o resto fica para o próximo quadro
+const ORCAMENTO_US := 1300 # conta de mato por quadro (µs); o resto fica para o próximo quadro
+# André 2026-12-01 (vídeo do Poco: "em volta aparece, mas fora não aparece nada"): a camada de longe só andava quando a
+# de perto não tinha nada na fila; correndo no celular a de perto sempre tinha, e a de longe nunca nascia. Agora cada
+# camada tem a sua conta por quadro (a de longe, ORCAMENTO_LONGE_US)
+const ORCAMENTO_LONGE_US := 700
+const ORCAMENTOS := [ORCAMENTO_US, ORCAMENTO_LONGE_US]
 const CACHE_MAX := 600 # quadrados já sorteados guardados (voltar por onde passou não refaz a conta)
 # André 2026-11-30 ("pode diminuir só o raio do jogador mesmo, em volta do jogador, e o resto tudo ser textura"): o
 # mato de verdade ficou num raio menor (Alta 30 -> 20 m, Média 22 -> 16; metade das touceiras na Alta) e o resto é a
@@ -293,10 +298,12 @@ func _refazer_fila(hp: Vector3, L := 0) -> void:
 		_fazendo[L] = {}
 
 func _trabalhar() -> void:
+	for L in 2:
+		_trabalhar_camada(L)
+
+func _trabalhar_camada(L: int) -> void:
 	var t0 := Time.get_ticks_usec()
-	while Time.get_ticks_usec() - t0 < ORCAMENTO_US:
-		# perto primeiro; a de longe só quando a de perto não tem nada na fila
-		var L := 0 if not (_fazendo[0].is_empty() and _fila[0].is_empty()) else 1
+	while Time.get_ticks_usec() - t0 < ORCAMENTOS[L]:
 		if _fazendo[L].is_empty():
 			if _fila[L].is_empty():
 				return
@@ -312,20 +319,21 @@ func _trabalhar() -> void:
 			var cel: float = CELS[L]
 			var dens: float = NIVEIS[2].dens if L == 0 else float(P.dens_l)
 			_fazendo[L] = {"sig": _sig_chao(k, L), "k": k, "i": 0, "n": int(cel * cel * dens), "capim": PackedFloat32Array(),
-				"sam": PackedFloat32Array(), "rng": rng, "L": L}
+				"sam": PackedFloat32Array(), "rng": rng, "L": L, "lotes": _lotes_perto(Rect2(k.x * cel, k.y * cel, cel, cel))}
 		_sortear_um_pouco(t0, L)
 
 # sorteia touceiras do quadrado em andamento até acabar o tempo do quadro. O sorteio é sempre o da Alta (mesma
 # semente); a Média e a Baixa ficam com a fração do começo da lista (o mesmo mato, só mais ralo).
 func _sortear_um_pouco(t0: int, L := 0) -> void:
 	var f: Dictionary = _fazendo[L]
+	_lotes_cel = f.get("lotes") # cada camada sorteia o seu quadrado: os lotes perto dele
 	var k: Vector2i = f.k
 	var cel: float = CELS[L]
 	var rng: RandomNumberGenerator = f.rng
 	var frac: float = P.dens / NIVEIS[2].dens
 	var frac_sam: float = P.sam / NIVEIS[2].sam
 	while f.i < f.n:
-		if Time.get_ticks_usec() - t0 >= ORCAMENTO_US:
+		if Time.get_ticks_usec() - t0 >= ORCAMENTOS[L]:
 			return
 		f.i += 1
 		var x := (k.x + rng.randf()) * cel
@@ -456,21 +464,55 @@ func _encosta_em_solido(x: float, z: float, base: float) -> bool:
 				return true
 	return false
 
+# lotes com obra ou horta que encostam no quadrado em sorteio (_lotes_perto): cada touceira olhava TODOS os lotes do
+# mapa (2026-12-01, a grama demorando a nascer no celular online, com as cidades e bases cheias de lotes)
+var _lotes_cel = null # null = olha todos
+func _lotes_perto(r: Rect2) -> Array:
+	var cons = m.get("construcao")
+	var l := []
+	if cons == null:
+		return l
+	var g := r.grow(6.0) # galpão (até 5 m do centro da peça) e a touceira de 1 m
+	for id in cons.lotes:
+		var L: Dictionary = cons.lotes[id]
+		if L.pecas.is_empty() and L.horta.is_empty():
+			continue
+		var d: Dictionary = L.def
+		var x0 := float(d.x0)
+		var z0 := float(d.z0)
+		var x1 := float(d.x1)
+		var z1 := float(d.z1)
+		var ra: Dictionary = cons._ret_area(L.get("area"))
+		if not ra.is_empty():
+			x0 = minf(x0, float(ra.x0))
+			z0 = minf(z0, float(ra.z0))
+			x1 = maxf(x1, float(ra.x1))
+			z1 = maxf(z1, float(ra.z1))
+		for p in L.pecas: # peça fora do retângulo do lote (galpão perto da borda)
+			x0 = minf(x0, float(p.x))
+			z0 = minf(z0, float(p.z))
+			x1 = maxf(x1, float(p.x))
+			z1 = maxf(z1, float(p.z))
+		if g.intersects(Rect2(x0, z0, x1 - x0, z1 - z0), true):
+			l.append(L)
+	return l
+
 # lote com construção ou horta (construcao.gd lotes): ali dentro o mato não nasce
 func _no_lote(x: float, z: float) -> bool:
 	var cons = m.get("construcao")
 	if cons == null:
 		return false
-	for id in cons.lotes:
-		var L: Dictionary = cons.lotes[id]
+	for L0 in (_lotes_cel if _lotes_cel != null else cons.lotes.values()):
+		var L: Dictionary = L0
 		if L.pecas.is_empty() and L.horta.is_empty():
 			continue
 		# Galpão do Clã (André 2026-12-01: "o chão ainda é grama"): o capim não nasce dentro dele nem a 1 m em volta
 		for p in L.pecas:
 			if str(p.k) == "galpao":
 				var g_gir: int = int(p.r) & 1
-				var g_hw: float = (4.0 if g_gir == 1 else 3.0) + 1.0
-				var g_hd: float = (3.0 if g_gir == 1 else 4.0) + 1.0
+				var g_c: Dictionary = cons.D.construcoes.galpao
+				var g_hw: float = (float(g_c.d) if g_gir == 1 else float(g_c.w)) / 2.0 + 1.0
+				var g_hd: float = (float(g_c.w) if g_gir == 1 else float(g_c.d)) / 2.0 + 1.0
 				if absf(x - float(p.x)) < g_hw and absf(z - float(p.z)) < g_hd:
 					return true
 		var d: Dictionary = L.def
