@@ -5321,7 +5321,7 @@ export class Simulacao {
     this.aoBosses?.({ ...this.bossVolta });
     c.skillSeq++; c.voando = false;
     const quem = [...(c.atacantes || [])].map((id) => this.jogadores.get(id)?.nome).filter(Boolean);
-    this.anunciarTela('BOSS DE MUNDO DERROTADO', `${B.nome} caiu${quem.length ? ' para ' + quem.slice(0, 5).join(', ') : ''}! Volta em umas ${h.toFixed(1).replace('.', ',').replace(',0', '')} h`, 'caiu');
+    this.anunciarTela('BOSS DE MUNDO DERROTADO', `${B.nome} caiu${quem.length ? ' para ' + (quem.length > 3 ? `${quem.slice(0, 2).join(', ')} e mais ${quem.length - 2}` : quem.join(', ')) : ''}! Volta em umas ${h.toFixed(1).replace('.', ',').replace(',0', '')} h`, 'caiu');
     this._bossLista = 0;
   }
   // um passo do boss com alvo (ou sem). true = ele está ocupado (lançou uma skill), o resto do passoInimigo não roda

@@ -80,6 +80,7 @@ export const LeilaoBots = {
   },
   // compra pela ordem de prioridade; devolve quantas compras fez
   comprarLeilaoAmiga(j, L, J, lb, agora) {
+    if (this.liderCofreBaixo?.(j)) return 0; // líder de clã bot com o cofre abaixo das contas + 20%: não compra nada (André 2026-12-01)
     const p = j.prog, B = LEILAO_BOT, ouro = () => p.ouro | 0;
     const essencial = () => Math.round(ouro() * B.essencial);
     const quer = this.precisaLeilaoAmiga(j, lb.meta), semVigor = vigorAgora(p.vigor) < B.farmar.semVigor;

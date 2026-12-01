@@ -386,6 +386,7 @@ export const Base = {
     this.salvarBases();
   },
   // ---------- taxa ----------
+  taxaBaseNpc(B) { return nivelBase(B.nv).taxa | 0; }, // a taxa da semana (contas do cofre do clã bot, shared/cla.js)
   semanasBase(B) { return Math.max(0, Math.floor((Date.now() - (B.taxa || Date.now())) / CLA.semana)); },
   baseTravada(B) { return !!B && this.semanasBase(B) >= B_().taxaTrava; },
   // paga as semanas que venceram com o ouro que tiver (cofre do clã do jogador, ouro do líder bot)
@@ -809,7 +810,7 @@ export const Base = {
       const nome = (id) => this.amigosIa?.find((x) => x.AMIGA.id === id)?.AMIGA.nome || id;
       if (this.distribuirLotes(B, [...fixosNpc(C, E).map((id) => ({ id, nome: nome(id) })), ...E.m.map((m) => ({ id: m.id, nome: m.nome }))])) mudou = true;
       const L = this.liderNpc?.(C);
-      if (L && this.pagarBase(B, (v) => { if ((L.prog.ouro | 0) < v) return false; L.prog.ouro -= v; return true; })) mudou = true;
+      if (L && this.pagarBase(B, (v) => (this.pagarCofreNpc ? this.pagarCofreNpc(E, L, v) : (L.prog.ouro | 0) >= v && !!(L.prog.ouro -= v, 1)))) mudou = true; // do cofre do clã primeiro (André 2026-12-01)
     }
     // a casa da Cecília e do Dario no lote deles da base (cria o lote quando a base e o lugar dele existem)
     if (mudou) this.avisarBases();

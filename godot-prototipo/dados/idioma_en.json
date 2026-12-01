@@ -5023,5 +5023,7 @@
 "A forja do clã fica na base do clã": "The clan forge belongs in the clan base",
 "A forja já está na base: desmonte-a (modo Desmontar) para mudar de lugar": "The forge is already in the base: dismantle it (Dismantle mode) to move it",
 "Sem forja na mochila: desmonte a da base (modo Desmontar)": "No forge in your inventory: dismantle the base one (Dismantle mode)",
-"Bancada do clã": "Clan workbench"
+"Bancada do clã": "Clan workbench",
+"Só leitura: o histórico dos avisos do jogo": "Read-only: history of game notices",
+"Nada ainda. Aqui fica o histórico dos avisos do jogo (drops, abates, etc.).": "Nothing yet. Game notices (drops, kills, etc.) are kept here."
 }

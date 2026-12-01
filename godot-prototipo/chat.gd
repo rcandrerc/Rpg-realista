@@ -26,9 +26,16 @@ const ALTURA_BARRA := 46.0
 const ALTURA_LISTA := 210.0
 
 var m # main.gd
-var msgs := {"geral": [], "amigos": [], "time": [], "local": []}
+var msgs := {"geral": [], "amigos": [], "time": [], "local": [], "sistema": []}
+# aba Sistema (André 2026-12-01): histórico do que o jogo avisou (drops, abates, etc.) para rolar de volta depois que o aviso some.
+# Só do aparelho, não vem do servidor; guarda as últimas SIS_GUARDA e salva no celular (volta depois de relogar).
+const SIS_GUARDA := 300
+const SIS_SALVA := 150 # quantas vão para o arquivo
+const COR_SISTEMA := Color("5fd3ff")
+var _sis_sujo := false
+var _sis_salvar_t := 0.0
 var todas: Array = [] # os dois canais em ordem de chegada (a caixa de leitura)
-var nao_lidas := {"geral": 0, "amigos": 0, "time": 0, "local": 0}
+var nao_lidas := {"geral": 0, "amigos": 0, "time": 0, "local": 0, "sistema": 0}
 var aba := "geral"
 # aba: "geral" ou "pm:<conta>". Mensagem privada (André 2026-11-06: "tipo um pm, private msg pra cada amigo"; "na janela não é
 # pra aparecer amigos [...] aparece só o nome da pessoa que você abriu o privado na aba"): cada privada é uma aba com o nome
@@ -497,7 +504,7 @@ func _refazer_abas() -> void:
 		c.queue_free()
 	if aba == "time" and not _tem_aba_time():
 		aba = "geral"
-	var lista_abas: Array = [["geral", "Geral (mudo)" if geral_mudo else "Geral", ""], ["local", "Local", ""]] # Local (André 2026-11-18): quem está perto
+	var lista_abas: Array = [["geral", "Geral (mudo)" if geral_mudo else "Geral", ""], ["local", "Local", ""], ["sistema", "Sistema", ""]] # Local (André 2026-11-18): quem está perto
 	if _tem_aba_time():
 		lista_abas.append(["time", "Time", ""])
 	for t in abas_pm:
@@ -546,7 +553,7 @@ func montar() -> void:
 		dica = "Chat geral silenciado: as mensagens do geral não aparecem para você. Desligue \"Silenciar geral\" para ver de novo."
 	aviso_l.text = Idioma.frase(dica)
 	aviso_l.visible = dica != ""
-	var pode: bool = on and not mudo and (aba != "time" or em_time())
+	var pode: bool = on and not mudo and (aba != "time" or em_time()) and aba != "sistema"
 	campo.editable = pode
 	enviar_b.disabled = not pode
 	if aba == "geral":
@@ -555,6 +562,8 @@ func montar() -> void:
 		campo.placeholder_text = "Escreva para todo o time…"
 	elif aba == "local":
 		campo.placeholder_text = "Escreva para quem está perto…"
+	elif aba == "sistema":
+		campo.placeholder_text = "Só leitura: o histórico dos avisos do jogo"
 	else:
 		campo.placeholder_text = Idioma.t("Mensagem privada para %s…") % _nome_pm(chave)
 	for c in lista.get_children():
@@ -564,7 +573,7 @@ func montar() -> void:
 		return
 	var l: Array = msgs.get(chave, [])
 	if l.is_empty() and on:
-		lista.add_child(Menu.rotulo("Nenhuma mensagem ainda. O que você escrever aqui chega a todos do time, NPCs também." if aba == "time" else "Ninguém falou por perto. Aqui só quem está a até 30 m lê, das duas raças." if aba == "local" else "Nenhuma mensagem ainda. Diga oi!", 14, Menu.APAGADO))
+		lista.add_child(Menu.rotulo("Nenhuma mensagem ainda. O que você escrever aqui chega a todos do time, NPCs também." if aba == "time" else "Ninguém falou por perto. Aqui só quem está a até 30 m lê, das duas raças." if aba == "local" else "Nada ainda. Aqui fica o histórico dos avisos do jogo (drops, abates, etc.)." if aba == "sistema" else "Nenhuma mensagem ainda. Diga oi!", 14, Menu.APAGADO))
 	for x in l:
 		lista.add_child(_linha(x, 15, true))
 	_descer()
@@ -629,7 +638,8 @@ func _linha(x: Dictionary, tam: int, com_hora: bool) -> RichTextLabel:
 	var pm: bool = str(x.get("canal", "")) == "pm"
 	var do_time: bool = str(x.get("canal", "")) == "time"
 	var local: bool = str(x.get("canal", "")) == "local"
-	var cor_nome: Color = Menu.OURO_CLARO if x.get("meu", false) == true else (COR_AMIGO if amigo else COR_PM if pm else COR_TIME if do_time else COR_LOCAL if local else Color(0.86, 0.72, 0.5))
+	var sis: bool = str(x.get("canal", "")) == "sistema"
+	var cor_nome: Color = Menu.OURO_CLARO if x.get("meu", false) == true else (COR_SISTEMA if sis else COR_AMIGO if amigo else COR_PM if pm else COR_TIME if do_time else COR_LOCAL if local else Color(0.86, 0.72, 0.5))
 	var s := ""
 	if com_hora:
 		var ha := Menu.ha_quanto(float(x.get("hora", 0))) # André 2026-11-26: "às vezes não sei se a msg é atual ou antiga"
@@ -662,11 +672,34 @@ static func _hora(ms: float) -> String:
 	var d := Time.get_datetime_dict_from_unix_time(int(ms / 1000.0) + bias * 60)
 	return "%02d:%02d" % [int(d.hour), int(d.minute)]
 
+# ---------- aba Sistema: avisos do jogo (hud.aviso, drops) ----------
+func registrar_sistema(texto: String) -> void:
+	var t := texto.strip_edges()
+	if t == "":
+		return
+	var l: Array = msgs["sistema"]
+	if not l.is_empty() and str(l[-1].get("texto", "")) == t and Time.get_unix_time_from_system() * 1000.0 - float(l[-1].get("hora", 0)) < 1500.0:
+		return # o mesmo aviso repetido no mesmo instante
+	var ev := {"canal": "sistema", "nome": "Sistema", "texto": t, "hora": Time.get_unix_time_from_system() * 1000.0}
+	l.append(ev)
+	if l.size() > SIS_GUARDA:
+		l.pop_front()
+	_sis_sujo = true
+	if aberto() and aba == "sistema":
+		lista.add_child(_linha(ev, 15, true))
+		while lista.get_child_count() > SIS_GUARDA:
+			var v := lista.get_child(0)
+			lista.remove_child(v)
+			v.queue_free()
+		_descer()
+	elif not aberto() or aba != "sistema":
+		nao_lidas["sistema"] = int(nao_lidas.get("sistema", 0)) + 1 # sem selo no botão: só a bolinha da aba
+
 # ---------- o que vem do servidor (online.gd) ----------
 func do_servidor(ev: Dictionary) -> void:
 	match str(ev.get("t", "")):
 		"chatHist": # acabou de entrar: as últimas do servidor (troca o que tinha)
-			msgs = {"geral": [], "amigos": [], "time": [], "local": []}
+			msgs = {"geral": [], "amigos": [], "time": [], "local": [], "sistema": msgs.get("sistema", [])}
 			todas = []
 			for x in ev.get("lista", []):
 				if x is Dictionary and str(x.get("canal", "")) in ["geral", "pm", "time"]: # "todos os amigos" saiu da janela (André)
@@ -718,7 +751,22 @@ func do_servidor(ev: Dictionary) -> void:
 				m.sons.tocar("pano", -16.0)
 
 var _idade_t := 0.0
+func _salvar_sistema() -> void:
+	if not _sis_sujo:
+		return
+	_sis_sujo = false
+	var cfg := ConfigFile.new()
+	cfg.load(ARQUIVO)
+	var l: Array = msgs["sistema"]
+	cfg.set_value("chat", "sistema", l.slice(max(0, l.size() - SIS_SALVA)))
+	cfg.save(ARQUIVO)
+
 func _process(dt: float) -> void:
+	if _sis_sujo:
+		_sis_salvar_t += dt
+		if _sis_salvar_t >= 20.0:
+			_sis_salvar_t = 0.0
+			_salvar_sistema()
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
 	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
@@ -754,6 +802,10 @@ func _process_parte(dt: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_SIZE_CHANGED and painel != null:
 		_posicionar()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_salvar_sistema()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_salvar_sistema()
 
 # PC: Enter abre o chat (no celular não existe Enter fora do campo de texto)
 func _unhandled_key_input(ev: InputEvent) -> void:
@@ -767,7 +819,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 # caiu a conexão: o que já chegou fica; ao voltar o servidor manda o histórico de novo
 func desligou() -> void:
-	nao_lidas = {"geral": 0, "amigos": 0, "time": 0, "local": 0}
+	nao_lidas = {"geral": 0, "amigos": 0, "time": 0, "local": 0, "sistema": 0}
+	_salvar_sistema()
 	_atualizar_selo()
 	if aberto():
 		montar()
@@ -803,6 +856,11 @@ func carregar() -> void:
 	if cfg.load(ARQUIVO) != OK:
 		return
 	geral_mudo = bool(cfg.get_value("chat", "geral_mudo", false))
+	var sv = cfg.get_value("chat", "sistema", [])
+	if sv is Array:
+		for x in sv:
+			if x is Dictionary and x.has("texto"):
+				msgs["sistema"].append({"canal": "sistema", "nome": "Sistema", "texto": str(x.texto), "hora": float(x.get("hora", 0))})
 	var ab = cfg.get_value("chat", "abas_pm", [])
 	if ab is Array:
 		for t in ab:

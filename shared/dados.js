@@ -4036,7 +4036,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // CLAS_NPC_REGRAS.entre h, contrata um recruta do nível que o ouro dele paga (os mesmos CLA.tiers), até max. A semana sai
 // do ouro do líder; sem ouro, o recruta mais caro vai embora. Os recrutas são bots da raça do clã com jeito de guerra
 // (ronda, emboscada, atacam a outra raça a 25 m) e as falas de um membro (falas). Estado na tabela mundo ('clas_npc').
-export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300 }; // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
+export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2 }; // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem
 // mais fortes, bota pra grindar; se quer farmar coisas pro clã, vai botar"). A cada `cada` s reais ele olha cada recruta:
 // fraco (abaixo níveis abaixo do líder) e com cota = grind; falta material ou Fragmento de Alma para o próximo nível do
@@ -4884,7 +4884,7 @@ export const NPC_VIDA = {
   diaria: { chance: 0.6, arvores: ['carvalho', 'pinheiro', 'betula'], raio: 600 },
   // reforço sozinha (André 2026-11-17): na vila, com o próprio ouro, guardando reserva + o preço das poções do time;
   // até `tentativas` por volta e no máximo até +max (o resto fica para quando ela tiver mais ouro)
-  reforco: { reserva: 150, tentativas: 6, max: 40 },
+  reforco: { reserva: 150, tentativas: 6, max: 40, guardaTecido: 20 }, // guardaTecido: tentativas de tecido que guarda (não vende) para reforçar a armadura
   // diário de evolução (André 2026-11-17): guarda as últimas `max` coisas; etapa parada mais de `travou` s de missão = travou
   evolucao: { max: 120, travou: 1200 },
   // Rotina de cada um (André 2026-11-11: "todos fazendo a mesma coisa... onde eles passam trava tudo"). Cada NPC tem o

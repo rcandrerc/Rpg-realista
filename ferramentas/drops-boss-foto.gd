@@ -32,4 +32,16 @@ func _initialize() -> void:
 	await esperar(40)
 	await foto("1-drops-boss-coluna")
 	print("chat: ", m.chat.todas.back() if m.chat.todas.size() > 0 else "vazio")
+	# janelinha azul do fim do boss com o time grande (André 2026-12-01): linha comprida quebra, nunca sai da tela
+	var nomes := "Brasaferro caiu para Yukmei, Luiza Brasa, Flora Brasa, Bento Fogo, Cecília Lume, Rufo Cinzas! Volta em umas 5 h"
+	m.hud.festa.anuncio("BOSS DE MUNDO DERROTADO", nomes, "caiu")
+	while not (m.hud.festa._ativo and m.hud.festa._t > 1.0):
+		await process_frame
+	await foto("2-boss-caiu-nomes-longos")
+	while m.hud.festa._ativo:
+		await process_frame
+	m.hud.festa.anuncio("BOSS DE MUNDO DERROTADO", "Brasaferro caiu para Yukmei, Luiza Brasa e mais 4! Volta em umas 5 h", "caiu")
+	while not (m.hud.festa._ativo and m.hud.festa._t > 1.0):
+		await process_frame
+	await foto("3-boss-caiu-resumo")
 	quit()

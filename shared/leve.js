@@ -16,7 +16,8 @@ import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
 import { VILAS_MUNDO } from './dados.js';
 import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } from './simulacao.js'; // fazenda e cama (etapa 6); só usadas na hora, depois que tudo carregou
-import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta } from './dados.js';
+import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA } from './dados.js';
+import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: os mesmos preços do Recrutador
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
@@ -27,7 +28,7 @@ export const LEVE = {
   envio: 0.5, // s entre as fotos para a página
   envioJoy: 0.25, // s entre as fotos com o joystick na mão (André 2026-11-27: "movimentação travada")
   fxR: 40, // m: efeitos da luta perto do herói que vão para a página (fxLeve)
-  chega: 1.3, // m do destino: chegou
+  chega: 0.7, // m do destino: chegou (o mesmo CHEGOU do rota.gd do jogo; com 1,3 o leve parava antes da beira e o Usar barquinho não aparecia, gêmeos 2026-12-01)
   meio: 2.5, // m de um ponto do caminho: passa para o próximo
   olhar: 2, // s entre as conferidas de "preso"
   preso: 0.8, // m: andou menos que isso em LEVE.olhar s = preso
@@ -417,6 +418,15 @@ export const Leve = {
     else if (e.t === 'teleporte') f = ['t', r1(e.x), r1(e.z), r1(e.x0), r1(e.z0)]; // Salto Arcano: some num ponto, aparece no outro
     else if (e.t === 'escudo') { const o = pos(e.id); if (o) f = ['a', r1(o.x), r1(o.z), 1.3, 'escudo']; } // Escudo Arcano: bolha azul
     return f && Math.hypot(f[1] - j.x, f[2] - j.z) <= LEVE.fxR ? f : null;
+  },
+  // aba Clã do leve (2026-12-01, menu.gd do jogo): sem clã = fundar; com clã = o Recrutador (tiers com preço, só perto dele)
+  // e a base (escolher o lugar). As mesmas mensagens 'cla' do jogo; o servidor confere tudo
+  claLeve(j) {
+    if (!j || j.bot || !j.conta) return null;
+    const c = j.prog.cla; if (!c) return { sem: 1, min: CLA.nome.min, max: CLA.nome.max };
+    const nv = j.prog.nivel | 0, cn = c.nv || 1;
+    return { n: c.n, nv: cn, vagas: cn, membros: c.m.length, perto: this.pertoRecrutador(j) ? 1 : 0, base: this.baseDe?.(j) ? 1 : 0, raca: this.racaDe(j), outras: this.baseDe?.(j) ? [] : Object.values(this.basesCla || {}).map((B) => [B.x, B.z]), // outras: o verde fica longe delas (minimapa.gd _celulas_base)
+      tiers: CLA.tiers.map((T) => { const n2 = nivelTier(T, nv); return { id: T.id, nome: T.nome, nv: n2, preco: precoTier(T, n2), sem: semanaDe(T, n2), claNv: T.claNv || 1 }; }) };
   },
   leveEvento(e) {
     if (e.t === 'drop') return { t: 'drop', x: e.x, z: e.z, ouro: e.ouro | 0, itens: (e.itens || []).slice(0, 12).map((o) => [typeof o === 'string' ? o : o.nome, typeof o === 'object' ? corDe(o) : null]) }; // o que caiu (main.gd mostrar_drop): nome e a cor da raridade
