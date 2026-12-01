@@ -8,6 +8,7 @@ import { TUNEL, TUNEIS, noTunel, dentroDaCaverna } from './caverna.js';
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
+import { Caravana } from './caravana.js'; // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
 import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
@@ -5024,7 +5025,7 @@ export class Simulacao {
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
     for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
     for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
-      if (!j.leve) { this.passoJogador(j, dt); continue; }
+      if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
       const x0 = j.x, z0 = j.z;
       try { this.passoLeve(j, dt); } catch (e) { j.leveRota = null; console.error('modo leve: passo deu erro:', e); }
       this.passoJogador(j, dt);
@@ -5076,7 +5077,7 @@ export class Simulacao {
       return;
     }
     if (j.esc && !j.morto) return this.passoEscalada(j, dt);
-    if (j.leve && j.veiculo && !j.morto && !(j.trava > 0)) return this.leveVeiculo(j, dt); // modo leve: carrinho, barquinho e navio com a física do jogo (andar.gd passo_veiculo; shared/leve.js)
+    if ((j.leve || (j.bot && j.veiculo === 'carrinho')) && j.veiculo && !j.morto && !(j.trava > 0)) return this.leveVeiculo(j, dt); // modo leve: carrinho, barquinho e navio com a física do jogo (andar.gd passo_veiculo; shared/leve.js)
     // bot no barquinho (André 2026-11-21): boia na linha d'água como o celular põe o herói sentado no banco (transporte.gd),
     // em vez de cair até o fundo do lago e aparecer nadando
     // modo leve de pé no convés do navio (Sair do leme): o navio é chão e a amurada é parede, como no celular (transporte.gd
@@ -5582,7 +5583,8 @@ Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um
 Object.assign(Simulacao.prototype, Guilda); // Guilda dos Aventureiros: contratos e ranks F a SS (André 2026-11-18)
 Object.assign(Simulacao.prototype, Economia); // livro-caixa da economia (André 2026-11-16)
 Object.assign(Simulacao.prototype, Duelo); // duelo (André 2026-11-17)
-Object.assign(Simulacao.prototype, Guerra); // Chama x Geada (André 2026-11-18, shared/guerra.js)
+Object.assign(Simulacao.prototype, Guerra);
+Object.assign(Simulacao.prototype, Caravana); // caravana de pack do clã bot (André 2026-12-01, shared/caravana.js) // Chama x Geada (André 2026-11-18, shared/guerra.js)
 Object.assign(Simulacao.prototype, Arena); // Arena PvP 3x3 Geada x Chama (André 2026-11-21, shared/arena.js)
 Object.assign(Simulacao.prototype, LeilaoBots); // os bots compram e vendem no leilão (André 2026-11-21, shared/leilao-bots.js)
 // o amigo virtual (contexto da Cecília ou do Dario) pelo corpo, pelo id ou pela conta; null = não é amigo virtual

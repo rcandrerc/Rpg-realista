@@ -21,7 +21,7 @@ import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
-import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES } from './dados.js';
+import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
 import { LOJA, precoLoja, PLANTIO, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -557,7 +557,9 @@ export const Amiga = {
     if (ia.jantar && this.jantarAmiga?.(j, dt)) return; // chamado para o jantar do clã: anda até a Mesa do Clã e senta (shared/jantar.js)
     if (ia.packOrdem && this.passoOrdemPackAmiga(j, dt)) return; // ordem de pack da barra do time (De → Pra, andando)
     if (this.protegerVeiculoAmiga(j, dt)) return; // "Proteger carrinho / mercante" (painel do clã): antes da guerra, para não perseguir
+    if (ia.caravana?.lider && this.caravanaAmiga(j, dt)) return; // líder do clã bot na caravana de pack: dirige, faz o pack e espera (shared/caravana.js)
     if (this.guerraAmiga(j, dt)) return; // Chama x Geada (shared/guerra.js): atacar, ajudar, fugir ou poupar a outra raça
+    if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
     if ((this.AMIGA.recruta || this.fixoClaNpc?.(this)) && this.ferramentaRecruta?.(this, j, dt)) return; // a ordem pede ferramenta que ele não tem: pega no Baú do Clã ou faz (cla.js)
@@ -956,6 +958,8 @@ export const Amiga = {
   // com a ordem Farmar recurso (ia.levar) ou encomenda andando, usa tudo. Quem não é de clã: o vigor todo
   vigorLivreAmiga(j) {
     const v = vigorAgora(j.prog.vigor), ia = j.ia;
+    const mx = j.prog.vigor?.m || vigorMax(j.prog);
+    if ((this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && ia?.levar) return v - CARAVANA.vigorPiso * mx; // clã bot: a ordem para nos 20% (André 2026-12-01)
     if (!(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v;
     return v - CLA.livreVigor.reserva * (j.prog.vigor?.m || vigorMax(j.prog));
   },

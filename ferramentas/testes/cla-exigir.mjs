@@ -54,6 +54,7 @@ ok(contar(E.bau, 'cristal') === 20, `do Nv 3, guarda o cristal do Nv 5 (${contar
   ok(meus.length === 1 && meus[0].item.n === 20 && contar(E.bau, 'lenha') === 80, `pouca lenha no leilão: o líder anunciou a sobra (${meus.map((x) => x.item.n + ' por ' + x.preco)})`);
   for (let i = 0; i < LEILAO_BOT.pouco; i++) s.leilao.anunciar('x' + i, 'X', { k: 'pedra', n: 5 }, 100, 24);
   E.nv = 1; b.ia.levar = { r: 'pedra', item: 'pedra', nome: 'Pedra' }; guardar(b.prog.mochila, { k: 'pedra', n: 50 }); guardar(b.prog.mochila, { k: 'pedra', n: 10 });
+  guardar(b.prog.mochila, { k: 'pedra', n: 60 }); // o baú guarda a pedra de 2 viagens de pack do líder (CARAVANA.viagensMat): sobra acima disso
   const o0 = L.prog.ouro; s.exigirRecursosNpc(C, E, L, xs);
   ok(s.leilao.anuncios.filter((x) => x.item.k === 'pedra' && x.vendedor !== 'X').length === 0 && L.prog.ouro > o0, 'muita pedra no leilão: a sobra vai para a loja');
 }

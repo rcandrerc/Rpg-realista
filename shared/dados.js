@@ -4042,6 +4042,18 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // CLAS_NPC_REGRAS.entre h, contrata um recruta do nível que o ouro dele paga (os mesmos CLA.tiers), até max. A semana sai
 // do ouro do líder; sem ouro, o recruta mais caro vai embora. Os recrutas são bots da raça do clã com jeito de guerra
 // (ronda, emboscada, atacam a outra raça a 25 m) e as falas de um membro (falas). Estado na tabela mundo ('clas_npc').
+// Caravana de pack do clã bot (André 2026-12-01; shared/caravana.js): só o líder faz pack; os recrutas carregam, escoltam e
+// entregam (ouro no cofre do clã). cada: s entre olhadas do líder; min/max: recrutas na caravana (os mais fortes livres a
+// até chama m dele); margem: o nível médio da caravana pode ficar até isso abaixo do nível da área das pontas; espera: m da
+// escolta em que o líder para o carrinho e espera; dura: s até desistir; lembra/quente/quenteH: memória das rotas (perdeu
+// `quente` das últimas `lembra`, a rota fica fora por quenteH h); chance0: chance de chegar de quem nunca foi;
+// depoisRoubo: s até sair de novo depois de perder uma; folgaComb: combustível a mais que a distância; farmar: os packs que
+// o líder manda os recrutas farmarem (material que eles sabem pegar); viagensMat: viagens cheias de material que o baú
+// guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
+// vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
+export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
+  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
+  recurso: { barra_ferro: 'minerio_ferro', barra_cobre: 'minerio_cobre', carvao: 'lenha' }, vigorPiso: 0.2 };
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2 }; // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem
 // mais fortes, bota pra grindar; se quer farmar coisas pro clã, vai botar"). A cada `cada` s reais ele olha cada recruta:
