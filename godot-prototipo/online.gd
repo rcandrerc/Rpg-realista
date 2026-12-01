@@ -1443,6 +1443,10 @@ func evento(ev: Dictionary) -> void:
 			if m.reforco:
 				m.reforco.do_servidor(ev)
 			return
+		"clasVer": # "Ver clãs": os clãs bot e os membros (só a conta do André, menu.gd clas_ver)
+			if m.menu:
+				m.menu.clas_ver(ev)
+			return
 		"claFicha": # o menu inteiro do recruta, só olhando (menu.gd ver_recruta, André 2026-11-24)
 			if m.menu:
 				m.menu.ver_recruta(ev)
