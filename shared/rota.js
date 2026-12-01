@@ -47,8 +47,8 @@ class Rede {
         ids.push(this.novo(ax, az));
       }
       // trecho dentro de lago fundo fica fora da rede (2026-12-01: a Estrada do Porto, e_sul, atravessa o Lago Grande,
-      // 5,5 m de fundo; a caravana do clã bot parava o carrinho na margem e empacava na rota Seu Joca > Dona Marta, e o
-      // bot a pé nadava 40 m). A rede contorna pelo que sobra (emendas na margem, sem cruzar lago)
+      // 5,5 m de fundo; a caravana do clã bot parava o carrinho na margem). A rota vai pela estrada de terra que beira o
+      // lago (dados.js TRILHA_LAGO_OESTE). Mesma regra no app (godot-prototipo/rota.gd)
       for (let k = 1; k < ids.length; k++) if (!lagoFundo(this.xs[ids[k - 1]], this.zs[ids[k - 1]]) && !lagoFundo(this.xs[ids[k]], this.zs[ids[k]])) this.ligar(ids[k - 1], ids[k]);
       if (ids.length) porLinha.push(ids);
     }

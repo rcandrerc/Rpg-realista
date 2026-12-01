@@ -90,6 +90,10 @@ func _montar() -> void:
 					ids.append(_novo(b.lerp(a, float(s) / n)))
 			ids.append(_novo(a))
 		for k in range(1, ids.size()):
+			# trecho dentro de lago fundo fica fora da rede (2026-12-01: a Estrada do Porto passava por dentro do Lago
+			# Grande e o carrinho parava na margem); o "Ir para" vai pela estrada de terra que beira o lago. = shared/rota.js
+			if _lago_fundo(astar.get_point_position(ids[k - 1])) or _lago_fundo(astar.get_point_position(ids[k])):
+				continue
 			astar.connect_points(ids[k - 1], ids[k])
 		if not ids.is_empty():
 			por_linha.append(ids)
@@ -210,7 +214,19 @@ func _perto_na_linha(p: Vector2, raio: float, linha: int) -> int:
 	return melhor
 
 # emenda só na mesma terra e sem passar pelo mar
+# água de lago (não o mar) funda demais para o carrinho (fundo > 0,3 m, como shared/transporte.js lugarDoVeiculo)
+func _lago_fundo(p: Vector2) -> bool:
+	var T = m.terreno
+	if T == null:
+		return false
+	var L: Dictionary = T.no_lago(p.x, p.y)
+	return not L.is_empty() and not L.lago.get("mar", false) and float(L.fundo) > 0.3
+
 func _emenda_ok(a: Vector2, b: Vector2) -> bool:
+	var n0: int = max(1, ceili(a.distance_to(b) / 2.0))
+	for s in range(n0 + 1): # nem por dentro de lago
+		if _lago_fundo(a.lerp(b, float(s) / n0)):
+			return false
 	var T = m.terreno
 	if T == null or T.mundo_g.is_empty():
 		return true
