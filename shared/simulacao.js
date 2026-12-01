@@ -3117,7 +3117,8 @@ export class Simulacao {
     this.evento({ t: 'coleta', id: j.id, no: no.id, dur: r2(dur), prof: C.prof });
   }
   batidaColeta(j) {
-    const no = this.coletaveis.get(j.coleta.no), C = COLETA[no.tipo], p = j.prog;
+    const no = this.coletaveis.get(j.coleta.no), C = no && COLETA[no.tipo], p = j.prog;
+    if (!C) return this.pararColeta(j, 'Acabou'); // a árvore plantada caiu ou foi tirada no meio da batida (base.js, plantio.js): antes derrubava o passo do servidor
     if (C.ferramenta && contar(p.mochila, C.ferramenta) < 1) return this.pararColeta(j, `Precisa de ${ITENS[C.ferramenta].nome.toLowerCase()}`); // vendeu ou guardou no meio
     if (this.cargas(j, no) <= 0) return this.pararColeta(j, `${C.nome} ${C.esgotado || 'esgotado'}`); // outro jogador esgotou antes
     if (!this.cabeColeta(p, C)) return this.pararColeta(j, 'Mochila cheia: venda ou guarde algo no baú para coletar'); // não gasta vigor à toa

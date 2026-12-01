@@ -280,6 +280,9 @@ export const Amiga = {
   // conversa (respostas prontas, das regras), chama para o time e troca. A resposta da IA é só de quem tem a chave
   // (amigaFalam: quem colou a chave Groq e as contas de teste), ver iaAmiga e server/index.js falarComAmigoIa.
   // recruta de jogador com o modo soldado: obedece sempre ao líder (André 2026-11-22)
+  // recruta de clã bot (e membro fixo) com ordem do líder: sem horário de sair (André 2026-11-26, regra única: "recruta nunca
+  // para"; 2026-12-01: o clã Presas do Inverno passava a noite do jogo recusando a ordem e rodando pelas vilas, até a Clareira)
+  ordemSemHoraAmiga() { return !!(this.AMIGA.clanpc || this.fixoClaNpc?.(this)); },
   soldadoAmiga() { return NPC_SOLDADO.ligado && !!this.AMIGA.recruta && !this.AMIGA.clanpc; },
   // André 2026-11-25 (o Dario topou depois de um "por favor": "não no mesmo time"): com o soldado, quem não é recruta de
   // quem chama nunca entra no time dele. Nem com "por favor" (apelo), combinado, chamado, "posso ir com você?" ou a etapa
@@ -2555,7 +2558,7 @@ export const Amiga = {
     // André 2026-11-26 ("carne crua vem dos mobs e não precisa de vigor"): caçar (grind, carne, couro...) não gasta nem pede
     // vigor; vigor é só das profissões, horta e transporte
     if (this.soldadoAmiga()) return { ok: true };
-    if (!naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) { // André 2026-11-18 (ronda): "ainda é dia, temos que ficar até a noite" (inventou): o horário de verdade
+    if (!this.ordemSemHoraAmiga() && !naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) { // André 2026-11-18 (ronda): "ainda é dia, temos que ficar até a noite" (inventou): o horário de verdade
       const R = this.rotinaAmiga(), hh = (h) => `${Math.floor(h)}h`;
       return { ok: false, motivo: `está fora do seu horário de caçar ${this.AMIGA.genero === "m" ? "sozinho" : "sozinha"} (você sai das ${hh(R.saiDe)} às ${hh(R.voltaDe)}; agora são ${hh(horaDoJogo(a.prog.dia))})`, fala: ehNoite(horaDoJogo(a.prog.dia)) ? 'de noite eu não saio, só quando amanhecer' : 'agora não é meu horário de sair, mais tarde eu vou' };
     }
@@ -4014,7 +4017,7 @@ export const Amiga = {
     const R = E.recursos[pedido.rec], Ativ = this.AMIGA.atividades[R.coleta], base = { rec: pedido.rec, n: pedido.n, item: R.item };
     const diz = (f, x = {}) => this.falaEncAmiga(f, { ...base, tem: 0 }, a, x);
     if (a.morto) return F.caiu;
-    if (!this.soldadoAmiga() && !naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) return F.hora;
+    if (!this.soldadoAmiga() && !this.ordemSemHoraAmiga() && !naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) return F.hora;
     if (contar(a.prog.mochila, Ativ.ferramenta) <= 0) return diz(F.semFerramenta, { ferramenta: ITENS[Ativ.ferramenta]?.nome.toLowerCase() || Ativ.ferramenta });
     const K = R.no && COLETA[R.no];
     if (K && profNivel(a.prog.prof[K.prof]) < (K.nivel || 1)) return diz(F.nivel, { prof: PROFISSOES[K.prof]?.nome || K.prof, nivel: K.nivel, meu: profNivel(a.prog.prof[K.prof]) });

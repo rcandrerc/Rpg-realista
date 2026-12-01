@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA } from './dados.js';
+import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -1936,6 +1936,25 @@ export const Cla = {
       E.m.push(m);
     }
     this.salvarClasNpc();
+  },
+  // retrato dos clãs bot (diagnóstico, só leitura; /npcs.json com crachá, André 2026-12-01: "mapeie os geadas, o que eles
+  // estão fazendo"): por clã, o líder e cada membro com lugar, ordem, o que a cabeça está fazendo e o recado do status
+  retratoClasNpc() {
+    const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 }, r = (v) => Math.round(v);
+    const um = (x, m) => {
+      const a = x.amiga; if (!a) return { id: x.AMIGA.id, noMundo: false };
+      const ia = a.ia || {}, av = ia.av, vg = a.prog?.vigor;
+      return { id: x.AMIGA.id, nome: x.AMIGA.nome, nv: a.prog?.nivel | 0, fn: m?.fn || null, x: r(a.x), z: r(a.z), dClareira: r(Math.hypot(a.x - CLR.x, a.z - CLR.z)),
+        morto: !!a.morto, fase: ia.fase || null, av: av ? { fase: av.fase || null, campo: av.c?.id || null, nvCampo: av.c?.nivel || null, k: av.k || null } : null,
+        status: ia.funcaoSt?.txt || null, levar: ia.levar?.r || null, coleta: a.coleta ? (a.coleta.no || a.coleta.k || 1) : null, veiculo: a.veiculo || null,
+        vigor: vg ? r(vigorDe(vg)) : null, ouro: a.prog?.ouro | 0, briga: ia.guerra?.alvo || null, mortesSeg: a.mortesSeg?.n | 0, voltaBase: !!ia.voltaBase,
+        caravana: ia.caravana ? (ia.caravana.lider ? 'lider' : 'recruta') : null, time: a.time || null, grindMin: r((a.grind?.seg || 0) / 60) };
+    };
+    return CLAS_NPC.map((C) => {
+      const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
+      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+        membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
+    });
   },
   salvarClasNpc() { if (this.aoClasNpc) this.aoClasNpc(this.clasNpc); },
   criarRecrutaNpc(C, m, entrar) {
