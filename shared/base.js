@@ -19,7 +19,7 @@ import { nivelDaBase, caminhoDaBase, chaoDasBases, TERRAPLENO } from './terraple
 
 const B_ = () => CLA.base;
 // o tamanho que cada prédio do centro aparece no app (w em x, d em z; com beiral e varanda), maior que a parede sólida
-export const VISUAL_BASE = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [5.6, 5.7] };
+export const VISUAL_BASE = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [7.8, 7.9] };
 // Clã até o Nv 5 (André 2026-12-01: "limitar o clã; não quero perder o castelo nem as progressões do baú"): o nível do clã
 // escolhe o nível da base pela tabela CLA.base.mapa (Nv 1-4 iguais; o Nv 5 já é o Castelo, que junta o Salão grande).
 export const nvBase = (nv) => { const M = B_().mapa; return M[Math.max(1, Math.min(M.length, nv | 0)) - 1]; };
@@ -152,7 +152,7 @@ export const MURO = { ouro: 4000, pedra: 80, alto: 2.6 };
 // O salão é um salão de pedra de ENTRAR (André 2026-12-01: "castelo gigantesco que eu não podia entrar... pode ser sem porta"): paredes de
 // pedra com a frente aberta (vão sem porta) e o dentro livre para baús e móveis. Tamanho por nível da base; o castelo (Nv 6) é o maior.
 export const SALAO_BASE = { 1: { m: 'salao_pedra', w: 8, d: 8, vao: 3.4, alto: 3.6 }, 2: { m: 'salao_pedra', w: 8, d: 9, vao: 3.4, alto: 3.6 }, 3: { m: 'salao_pedra', w: 10, d: 10, vao: 4, alto: 4 },
-  4: { m: 'salao_pedra', w: 10, d: 11, vao: 4, alto: 4 }, 6: { m: 'salao_castelo', w: 16, d: 16, vao: 5, alto: 6.5 } };
+  4: { m: 'salao_pedra', w: 9, d: 11, vao: 4, alto: 4 }, 6: { m: 'salao_castelo', w: 16, d: 16, vao: 5, alto: 6.5 } };
 export const salaoDe = (nvBaseNum) => SALAO_BASE[nvBaseNum] || SALAO_BASE[nvBaseNum >= 5 ? 6 : 4];
 export function lugaresSalao(nvClan) {
   const nv = nvBase(nvClan), N = nivelBase(nvClan), h = N.centro / 2, S = salaoDe(nv);
@@ -168,7 +168,7 @@ export function lugaresTorres(nvClan) {
   return out;
 }
 // o lugar da forja no centro (lx, lz a partir do centro da base): o de sempre (canto de trás à esquerda) ou onde o líder pôs
-export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 3.2, -h + 3.2]);
+export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 4, -h + 4]);
 export function montarBase(B) {
   const P = B_(), nv = nvBase(B.nv), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -176,8 +176,8 @@ export function montarBase(B) {
   const baixo = (lx, lz, r) => r2(Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => chao(x0 + lx + a * r, z0 + lz + b * r))));
   const caixa = (x, z, ry, hw, hd, y1, sobe = 0) => sol.push({ casa: true, x: r2(x), z: r2(z), cos: Math.cos(ry), sen: Math.sin(ry), hw, hd, sobe, y1: r2(y1), base: 0, R: r2(Math.hypot(hw, hd)) });
   // casa (modelo da vila): o retângulo das paredes vira peça sólida, girada 90 graus como nas vilas (dados.js)
-  const casa = (m, lx, lz, ry = 0) => {
-    const M = MODELOS_VILA[m], y = alto(lx, lz, M.w, M.d), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y };
+  const casa = (m, lx, lz, ry = 0, esc = 1) => { // esc: o modelo aumentado (a forja, 1,4x)
+    const M0 = MODELOS_VILA[m], M = esc === 1 ? M0 : { ...M0, w: M0.w * esc, d: M0.d * esc }, y = alto(lx, lz, M.w, M.d), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry, y, ...(esc !== 1 ? { esc } : {}) };
     pecas.push(c);
     if (M.aberta) { // forja aberta: piso de pedra e muro do fundo
       const [px, pz] = naPeca(c, 0, 0), [mx, mz] = naPeca(c, 0, -M.d / 2 + 0.15);
@@ -212,7 +212,7 @@ export function montarBase(B) {
   for (const s of [-1, 1]) enfeite('estandarte', sx + s * (S.w / 2 + 0.8), sz + S.d / 2 + 0.4);
   // a fogueira do meio saiu (André 2026-11-23: "tira essa fogueira... impede eu de construir em volta")
   enfeite('barris', sx + S.w / 2 + 1.6, sz - S.d / 4);
-  enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4);
+  if (nv >= 4) enfeite('caixotes', sx + S.w / 2 + 1.6, sz + S.d / 4); else enfeite('caixotes', sx - (S.w / 2 + 1.7), sz - S.d / 4); // Nv 4+: o canto de trás à esquerda é da forja
   const semTorre = (lx, lz) => B.fora?.includes(`t${lx},${lz}`); // torre que o líder tirou (torreBase)
   if (nv >= 2 && !semTorre(h - 3, h - 3)) casa('aurora_torre', h - 3, h - 3).ch = `t${h - 3},${h - 3}`; // torre de vigia no canto da frente (atrás não cabe com o salão)
   // a Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"): no lugar
@@ -231,12 +231,13 @@ export function montarBase(B) {
     // e a bigorna na frente dele, do lado de fora (o galpão abre para +z). André 2026-12-01: a forja é UM objeto (fornalha, bigorna
     // e bancada juntas): desmonta e põe onde quiser dentro do centro (B.forjaP = [lx, lz]; B.forjaFora = desmontada)
     const [fl, fz] = forjaPos(B, h);
-    const c = casa('forja', fl, fz);
-    forja = { x: c.x, z: r2(c.z + 3.3), fx: c.x, fz: r2(c.z - 0.7), bx: r2(c.x + 2.2), bz: r2(c.z + 3.3) };
+    const c = casa('forja', fl, fz, 0, 1.4); // o telheiro aumentado: cabe tudo dentro
+    // a bigorna e a bancada ficam DENTRO do telheiro (André 2026-12-01: "como se fosse uma área de trabalho"), junto da fornalha
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5) };
     caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
     caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6); // a fornalha também é sólida (André 2026-11-23: "a fornalha não")
     caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89); // a bancada de trabalho da forja
-    enfeite('armas', fl + 3.2, fz - 1.0);
+    enfeite('armas', fl + 3.9, fz - 1.0);
   }
   if (nv >= 6) { if (!semTorre(-(h - 3), h - 3)) casa('aurora_torre', -(h - 3), h - 3).ch = `t${-(h - 3)},${h - 3}`; if (!semTorre(h - 3, -(h - 3))) casa('aurora_torre', h - 3, -(h - 3)).ch = `t${h - 3},${-(h - 3)}`; } // castelo: mais duas torres (o canto de trás à esquerda é da forja)
   // paliçada (Nv 3+): cerca na borda do centro, com o portão na frente (Nv 6: o portão de pedra)
@@ -635,7 +636,7 @@ export const Base = {
   // por que a forja não cabe em (lx, lz) ('' = cabe): dentro do centro, sem bater no salão, nas torres, na mesa nem nos móveis do lote 1
   motivoForja(B, lx, lz) {
     const h = nivelBase(B.nv).centro / 2, g = 0.5;
-    const R = [B.x + lx - 2.8 - g, B.z + lz - 2.9 - g, B.x + lx + 3.4 + g, B.z + lz + 3.9 + g]; // telheiro, fornalha, bigorna e bancada na frente
+    const R = [B.x + lx - 3.2 - g, B.z + lz - 3.2 - g, B.x + lx + 3.2 + g, B.z + lz + 3.2 + g]; // o telheiro com a fornalha, a bigorna e a bancada dentro
     if (R[0] < B.x - h + 1 || R[2] > B.x + h - 1 || R[1] < B.z - h + 1 || R[3] > B.z + h - 1) return 'A forja só vai dentro da área do clã (a cerca): chegue mais para o meio';
     const D = montarBase({ ...B, forjaFora: 1 }), bate = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     for (const o of D.pecas) {

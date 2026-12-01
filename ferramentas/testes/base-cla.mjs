@@ -134,7 +134,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
 
 // os prédios do centro não se cruzam (tamanho de cada modelo, com beiral) em nenhum nível
 {
-  const larg = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [5.6, 5.7] };
+  const larg = { pedra_6x6: [8.3, 8.1], sobrado_6x6: [8.3, 8.1], aurora_pousada: [10, 14.2], aurora_paco: [10, 15.8], aurora_torre: [5.7, 5.5], forja: [7.8, 7.9] };
   let bate = '';
   for (let nv = 1; nv <= 6; nv++) {
     const P = montarBase({ x: 0, z: 0, nv }).pecas.filter((o) => larg[o.m] || o.m.startsWith('salao_')); for (const o of P) if (o.w) larg[o.m] = [o.w + 0.6, o.d + 0.6];
@@ -259,7 +259,7 @@ ok(Object.values(bg.donos).length >= Math.min(bg.nv - 1, 3), 'os membros do clã
   s9.baseDe(g).nv = 4; s9.refazerBases(); const D = s9.basesDesenho[s9.baseDe(g).k];
   g.x = D.forja.fx; g.z = D.forja.fz + 1; s9.eventos = []; s9.forno('G', { acao: 'abrir', p: 'base_fornalha' });
   ok(s9.eventos.some((e) => e.t === 'forno' && e.p === 'base_fornalha'), 'a fornalha da forja do clã abre');
-  ok(D.forja.z - D.forja.fz > 3, 'a bigorna fica na frente do galpão, fora dele');
+  ok(Math.abs(D.forja.x - D.forja.fx) < 2.6 && D.forja.z - D.forja.fz > 1 && D.forja.z - D.forja.fz < 2.6 && D.forja.bz - D.forja.fz < 2.6 && D.forja.bx - D.forja.fx < 2, 'a bigorna e a bancada ficam dentro do telheiro, junto da fornalha');
   s9.basesCla = {}; s9.refazerBases(); // devolve o chão para os outros testes
 }
 
