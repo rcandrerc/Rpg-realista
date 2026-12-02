@@ -93,3 +93,6 @@ const fd = freioDiaBot({}, 1600); ok(fd.max === 320 && fd.g === 0, 'freio do dia
   L.prog.carrinho = { lv: 1, comb: 0 }; s.galoesNpc(E, L, 5000);
   ok(contar(E.bau, 'lenha') === ql - 10, `clã rico: a lenha do nível não vira carvão de galão (${contar(E.bau, 'lenha')} de ${ql - 10})`);
   ok((s.materialClaLeilaoNpc(L)?.falta.carvao | 0) > 0, 'com carrinho o líder procura carvão no leilão (poupa a lenha)'); }
+// 10) o próximo nível pede aço: o líder procura o carvão da fornalha (2 de material + combustível por aço)
+{ prep(); E.nv = 3; const qa = CLA.niveis[4].mat.barra_aco | 0; guardar(E.bau, { k: 'barra_ferro', n: qa });
+  const K = s.materialClaLeilaoNpc(L); ok(qa > 0 && (K?.falta.carvao | 0) >= qa * 2, `Nv 3 -> 4 pede ${qa} aço: procura ${K?.falta.carvao} carvão no leilão`); }
