@@ -93,8 +93,9 @@ export const Caravana = {
     const b = E.bau || [], R = FERRAMENTAS_FAZENDA.galao.custo;
     const faltaCarvao = quer * R.carvao - contar(b, 'carvao');
     if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(contar(b, 'lenha') / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
-    const n = Math.min(quer, Math.floor(contar(b, 'carvao') / R.carvao), Math.floor(contar(b, 'tecido') / R.tecido));
-    if (n > 0 && guardar(L.prog.mochila, { k: 'galao', n })) { tirar(b, 'carvao', n * R.carvao); tirar(b, 'tecido', n * R.tecido); }
+    // o tecido sai do Baú do Clã e, se faltar, da mochila do líder (o tecido cai de Imp e de chefe: quem caça é ele)
+    const mo = L.prog.mochila, n = Math.min(quer, Math.floor(contar(b, 'carvao') / R.carvao), Math.floor((contar(b, 'tecido') + contar(mo, 'tecido')) / R.tecido));
+    if (n > 0 && guardar(mo, { k: 'galao', n })) { tirar(b, 'carvao', n * R.carvao); const tb = Math.min(n * R.tecido, contar(b, 'tecido')); if (tb) tirar(b, 'tecido', tb); if (n * R.tecido > tb) tirar(mo, 'tecido', n * R.tecido - tb); }
     return contar(L.prog.mochila, 'galao') * C.galao + (c?.comb || 0) >= Math.min(max, metros);
   },
   // o material dos packs que o líder quer fazer (prioridade das ordens de farmar, shared/cla.js ordensLiderNpc): o pack que
@@ -188,7 +189,10 @@ export const Caravana = {
     // todos e espera todos chegarem; se a chamada vence (CARAVANA.chamaS) com pelo menos CARAVANA.min perto, sai com eles
     const venceu = E.carChama > 0 && E.carChama <= t;
     if (livres.length < podem.length && !(venceu && livres.length >= CARAVANA.min)) {
-      if (!this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade)) return nao('sem rota/material de pack');
+      const R0 = this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade); if (!R0) return nao('sem rota/material de pack');
+      // sem combustível não chama ninguém (2026-12-02, simulação: chamava, todos chegavam, faltava galão e os recrutas
+      // ficavam o dia inteiro em "Proteger o líder" do lado dele esperando uma caravana que não saía)
+      if (!this.galoesNpc(E, L, (dist(L, R0.A) + dist(R0.A, R0.B)) * 1.4)) return nao('sem combustível');
       if (podem.length < CARAVANA.min) return nao(`só ${podem.length} recruta(s) livre(s)`);
       if (!(E.carChama > t)) { E.ordensT = 0; E.carChama = t + (CARAVANA.chamaS || 600); } // as ordens saem já (passoClasNpc), não no próximo ciclo
       E.carT = t + 30; // confere de novo logo, quando eles chegarem
