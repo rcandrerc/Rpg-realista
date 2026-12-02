@@ -22,6 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
+import { membroDeCla, pisoVigorOrdem } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1053,7 +1054,9 @@ export const Amiga = {
   vigorLivreAmiga(j) {
     const v = vigorAgora(j.prog.vigor), ia = j.ia;
     const mx = j.prog.vigor?.m || vigorMax(j.prog);
-    if ((this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && ia?.levar) return v - CARAVANA.vigorPiso * mx; // clã bot: a ordem para nos 20% (André 2026-12-01)
+    // ordem de farmar para nos 20% para TODO recruta, do jogador e de clã bot (André 2026-12-01 nos clãs bot; 2026-12-02: "os meus
+    // recrutas param em 20% também, com ordem, que era o certo"); regra única, ver teste regra-unica-bots.mjs
+    if (membroDeCla(this) && ia?.levar) return v - pisoVigorOrdem(mx);
     if (!(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v;
     return v - CLA.livreVigor.reserva * (j.prog.vigor?.m || vigorMax(j.prog));
   },
@@ -1064,7 +1067,9 @@ export const Amiga = {
     // acabou o vigor no farm pedido: fica no modo livre até o vigor voltar (André 2026-11-24: "se eu colocar ele para fazer
     // alguma tarefa e acabar o vigor, ele entra em modo livre... vai fazer o que ele quiser"); o aplicarFuncoes o chama de novo
     const R = m.fn.k === 'recurso' && ENCOMENDA.recursos[m.fn.r];
-    return !!(R && ['minerar', 'lenha', 'pescar'].includes(R.coleta) && this.amiga && vigorAgora(this.amiga.prog.vigor) < 1);
+    // 2026-12-02 (André, regra única): o Livre começa nos 20% (CARAVANA.vigorPiso), como no clã bot; antes só no zero
+    const vg = this.amiga?.prog.vigor;
+    return !!(R && ['minerar', 'lenha', 'pescar'].includes(R.coleta) && this.amiga && vigorAgora(vg) < pisoVigorOrdem(vg?.m || vigorMax(this.amiga.prog)) + 1);
   },
   // falta alguma peça da casa (que ainda dá para pôr nesta sala) ou um móvel fora do lugar?
   casaFaltaAmiga(j, L) {

@@ -7,6 +7,7 @@ Sempre que o André iniciar uma conversa citando um cargo (líder, código, game
 - Respostas e textos do jogo em português do Brasil.
 - Conteúdo novo (arma, habilidade, inimigo, mapa) entra em `shared/dados.js`. Regra de combate entra em `shared/simulacao.js`, nunca só no cliente: o servidor é quem decide.
 - Não existe classe: o estilo muda pela arma equipada.
+- Regra única dos bots (André 2026-12-02): recruta do jogador, recruta Geada/Dário, membro antigo e líder têm o MESMO cérebro; o líder só soma cuidar do clã. Moral limita o grind, vigor limita o farm, online ou offline. Regra de bot nova vai em `shared/regra-bot.js`, valendo para todos; a trava `ferramentas/testes/regra-unica-bots.mjs` falha se alguém separar um tipo do outro.
 - Humanos (NPCs, bandidos, chefes) usam o mesmo corpo do herói com outra cor, tamanho e equipamento. Monstros precisam de modelo próprio.
 - Os avatares VRoid AvatarSample A, B e C nunca entram no jogo (licença não permite uso comercial).
 - Asset novo vem do repositório New-Game-Anime-fontes e precisa ser livre para uso comercial. Atualize a tabela de assets do README.

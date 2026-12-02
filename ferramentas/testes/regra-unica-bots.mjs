@@ -1,0 +1,45 @@
+// TRAVA DA REGRA ÚNICA DOS BOTS (André 2026-12-02: "cria uma trava aí para não conseguir alterar um lado sem o outro...
+// meus recrutas, os recrutas do Dário, os recrutas dos Geadas, são todos o mesmo cérebro. Todos os líderes têm o mesmo
+// cérebro dos recrutas, com a diferença do adicional de cuidar do clã"). Regras em shared/regra-bot.js.
+// 1) Comportamento: o recruta do jogador, o recruta de clã bot (Geada/Dário), o membro antigo e o líder recebem a mesma
+//    resposta nas regras de vigor (e, nos próximos PRs, moral e campo de caça).
+// 2) Catraca: o número de "se for tal tipo de bot" (AMIGA.clanpc, fixoClaNpc, ...) em cada arquivo só pode CAIR. Regra nova
+//    que separa um tipo do outro faz este teste falhar: ponha a regra em shared/regra-bot.js, valendo para todos. Quando a
+//    unificação tirar uma separação, baixe o número aqui (o teste avisa).
+// Uso: node ferramentas/testes/regra-unica-bots.mjs
+import { readFileSync, readdirSync } from 'node:fs';
+import '../../shared/index.js'; // ordem dos módulos (simulacao antes do amiga)
+import { Amiga } from '../../shared/amiga.js';
+import { papelBot, membroDeCla, pisoVigorOrdem } from '../../shared/regra-bot.js';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+
+// os 4 tipos de bot, só com o que diferencia um do outro no código
+const tipos = {
+  'recruta do jogador': { AMIGA: { id: 'r1', recruta: true, lider: 'c5' } },
+  'recruta Geada/Dário': { AMIGA: { id: 'r2', recruta: true, clanpc: 'lobos' } },
+  'membro antigo': { AMIGA: { id: 'kira' }, fixoClaNpc: () => true },
+  'líder bot': { AMIGA: { id: 'gael' }, liderClaBotAmiga: () => true },
+};
+const ctx = (k) => Object.assign(Object.create(Amiga), { fixoClaNpc: () => false, liderClaBotAmiga: () => false, claDoRecruta: () => null }, tipos[k]);
+
+ok(papelBot(ctx('líder bot')) === 'lider' && ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'].every((k) => papelBot(ctx(k)) === 'recruta'), 'papel: líder é líder, o resto é o mesmo recruta');
+for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo']) ok(membroDeCla(ctx(k)), `${k}: membro de clã`);
+
+// VIGOR: com ordem de farmar, todo membro de clã para nos 20%
+{
+  const j = { prog: { vigor: { v: 150, m: 160, t: Date.now() }, nivel: 50 }, ia: { levar: { r: 'ferro', item: 'minerio_ferro' } } };
+  const r = ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'].map((k) => ctx(k).vigorLivreAmiga(j));
+  ok(r.every((v) => Math.abs(v - (150 - pisoVigorOrdem(160))) < 0.01), `vigor com ordem: todos param nos 20% (${r.map((v) => v.toFixed(0)).join(', ')})`);
+}
+
+// CATRACA: separações por tipo de bot fora de shared/regra-bot.js (2026-12-02, main @40cffc2 + PR da regra única)
+const TETO = { 'shared/amiga.js': 73, 'shared/cla.js': 24, 'shared/guerra.js': 2, 'shared/patente.js': 4, 'shared/simulacao.js': 14, 'shared/time-clas.js': 1, 'server/index.js': 2 };
+const RE = /AMIGA\.clanpc|fixoClaNpc|liderClaBotAmiga|AMIGA\.recruta|AMIGA\.lar\b|AMIGA\.rival/g;
+// arquivo novo (ou fora da lista) não pode separar tipo de bot nenhum
+const todos = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)).filter((f) => f !== 'shared/regra-bot.js');
+for (const f of todos) TETO[f] ??= 0;
+for (const [f, max] of Object.entries(TETO)) {
+  const n = (readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').match(RE) || []).length;
+  ok(n <= max, `${f}: ${n} separações por tipo de bot (máx ${max})${n > max ? ' -> regra de bot nova vai em shared/regra-bot.js, igual para todos (André 2026-12-02)' : ''}`);
+  if (n < max) console.log(`   ${f} caiu de ${max} para ${n}: baixe o TETO neste teste`);
+}
