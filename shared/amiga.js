@@ -3018,7 +3018,7 @@ export const Amiga = {
   // moral do dia (André 2026-12-02, regra única): todo bot para de grindar sozinho quando a moral do dia zera (3 h)
   // tem coleta para fazer no lugar do grind (moral baixa): ferramenta de alguma atividade e vigor acima do piso
   coletaLivreAmiga(j) { return this.vigorLivreAmiga(j) >= 1 && Object.values(this.AMIGA.atividades || {}).some((A) => contar(j.prog.mochila, A.ferramenta) > 0); },
-  grindAcabouAmiga(a) { if (moralDoDiaLigada()) return moralBaixa(this, a); // moral baixa: troca de atividade (MORAL.dia.troca), não é trava
+  grindAcabouAmiga(a) { if (moralDoDiaLigada()) return a.ia?.funcao?.k !== 'grind' && moralBaixa(this, a); // ordem de grind (do dono ou do líder bot) segue; o líder bot troca a ordem com a moral baixa // moral baixa: troca de atividade (MORAL.dia.troca), não é trava
     const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
   // a IA decidiu que ela vai caçar sozinha (ele pediu ou ela quis): sai agora; lugar = nome do campo que ela disse, se der
   sairCacarAmiga(a, j, lugar) {
