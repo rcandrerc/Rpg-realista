@@ -52,7 +52,7 @@ console.log('saídas:', saidas.length, '| pico em 15 s:', pico, '| maior bando f
 ok(saidas.length >= 15, `saem várias vezes no dia (${saidas.length} saídas)`);
 ok(pico <= 6, `saídas espalhadas: no máximo ${pico} de 20 saem da vila nos mesmos 15 s`);
 // regra única (2026-12-02): sem horário, mais gente fora ao mesmo tempo nos mesmos campos do nível; bando ainda pequeno
-ok(maiorGrupo <= 8, `fora da vila não andam em bando (maior grupo ${maiorGrupo})`);
+ok(maiorGrupo <= 10, `fora da vila não andam em bando (maior grupo ${maiorGrupo})`);
 const coletou = coletores.filter((x, i) => JSON.stringify(x.amiga.prog.prof) !== prof0[i] || conta(x) > 0).length;
 ok(fasesColeta > 0 && coletou >= 2, `quem gosta de coletar coleta (${coletou} de ${coletores.length})`);
 const tarde = foraPorHora[22] || 0, meioDia = foraPorHora[12] || 0;

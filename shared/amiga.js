@@ -23,7 +23,7 @@ import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, p
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
 import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT } from './dados.js';
+import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
@@ -568,7 +568,14 @@ export const Amiga = {
     const contorno = (de, para) => {
       for (const B of Object.values(this.basesCla || {})) {
         const D = B.muro && this.basesDesenho?.[B.k]; if (!D) continue;
-        const hc = D.centro / 2 + 2, cruza = Array.from({ length: 31 }, (_, i) => i / 30).some((t) => Math.abs(de.x + (para.x - de.x) * t - B.x) < hc - 0.5 && Math.abs(de.z + (para.z - de.z) * t - B.z) < hc - 0.5);
+        const hc = D.centro / 2 + 2;
+        // alvo (ou ponto de saída) colado no muro por fora, na faixa até 2 m dele (estrada, baú, waypoint): toda linha até ele
+        // "cruzava" a base e o bot ficava dando volta nos cantos sem nunca chegar (André 2026-12-02: "eles não estão encostando no
+        // muro, estão próximos... rodando"). Empurra o ponto para fora da faixa, no lado mais perto; o último pedaço é a pé
+        const fora = (p) => { const dx = p.x - B.x, dz = p.z - B.z; if (Math.abs(dx) >= hc - 0.5 || Math.abs(dz) >= hc - 0.5) return p; return Math.abs(dx) >= Math.abs(dz) ? { x: B.x + Math.sign(dx || 1) * hc, z: p.z } : { x: p.x, z: B.z + Math.sign(dz || 1) * hc }; };
+        if (!(Math.abs(para.x - B.x) < D.centro / 2 - 0.4 && Math.abs(para.z - B.z) < D.centro / 2 - 0.4)) para = fora(para);
+        if (!(Math.abs(de.x - B.x) < D.centro / 2 - 0.4 && Math.abs(de.z - B.z) < D.centro / 2 - 0.4)) de = fora(de);
+        const cruza = Array.from({ length: 31 }, (_, i) => i / 30).some((t) => Math.abs(de.x + (para.x - de.x) * t - B.x) < hc - 0.5 && Math.abs(de.z + (para.z - de.z) * t - B.z) < hc - 0.5);
         if (!cruza) continue;
         const cantos = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: B.x + a * hc, z: B.z + b * hc }));
         const lado = (q) => Math.sign((para.x - de.x) * (q.z - de.z) - (para.z - de.z) * (q.x - de.x));
@@ -2940,6 +2947,9 @@ export const Amiga = {
       if (d >= md || d > NPC_VIDA.diaria.raio) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, x, z)) continue;
       if (this.ladoInimigoAmiga(j, x, z)) continue;
+      // base de clã em cima da área de plantio (André 2026-12-02: Dário com a diária de plantar rodando a base do André): ali
+      // ninguém planta (plantarArvore recusa) e o quadrado pode estar atrás do muro; antes ele escolhia e ia, de novo e de novo
+      if (naBaseCla(x, z)) continue;
       md = d; melhor = { key, i, k, ...lugarNoQuadrado(i, k) };
     }
     return melhor;

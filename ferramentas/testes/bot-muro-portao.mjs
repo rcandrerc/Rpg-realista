@@ -35,3 +35,26 @@ const tenta = (de, para, seg, nome) => {
 };
 tenta({ x: B.x, z: B.z - h + 3 }, { x: B.x, z: B.z - h - 6 }, 240, 'de dentro para trás do muro');
 tenta({ x: B.x, z: B.z - h - 6 }, { x: B.x + 3, z: B.z - h + 3 }, 240, 'de trás do muro para dentro');
+// alvo colado no muro por fora (André 2026-12-02: "eles não estão encostando no muro, estão próximos... rodando a minha base"):
+// o ponto ficava na faixa de 2 m que o contorno trata como "base", e o bot dava volta nos cantos sem nunca chegar
+{
+  const para = { x: B.x + 2, z: B.z - h - 1 }; // atrás do muro, a 1 m dele
+  Object.assign(j, { x: B.x - 3, z: B.z + h + 8, y: s.terreno.altura(B.x - 3, B.z + h + 8), montado: null, time: null });
+  j.ia.portao = null; j.ia.muroT = 0; s.teleportes = 0;
+  let d = Infinity, i = 0;
+  for (; i < 120 / 0.05; i++) {
+    d = Math.hypot(j.x - para.x, j.z - para.z); if (d < 1.2) break;
+    Object.assign(j.ia, { fase: 'andar', rota: [para], av: null, chegou: null, noTime: false, jantar: null });
+    s.passo(0.05);
+  }
+  ok(d < 1.5 && (s.teleportes | 0) <= 3, `alvo colado no muro por fora: chega sem rodar a base (falta ${d.toFixed(1)} m em ${Math.round(i * 0.05)} s, ${s.teleportes | 0} pulos)`);
+}
+// diária de plantar (André 2026-12-02: o Dário rodando a base do André): a base fica em cima da área de plantio e ninguém
+// planta ali; o bot não escolhe quadrado dentro da área de base nenhuma
+{
+  const { naBaseCla, QUADRADOS_PLANTIO, PLANTIO } = await import('../../shared/index.js');
+  const Q = PLANTIO.quadrado, naBase = [...QUADRADOS_PLANTIO.keys()].filter((k) => { const [i, kk] = k.split(',').map(Number); return naBaseCla(i * Q + Q / 2, kk * Q + Q / 2); });
+  x.moradiaAmiga = () => ({ x: B.x, z: B.z }); // mora "dentro" da base: o mais perto seria sempre um quadrado dela
+  const q = x.quadradoPlantioAmiga(j, new Set());
+  ok(!q || !naBaseCla(q.x, q.z), `plantar: não escolhe quadrado na base do clã (${naBase.length} quadrados de plantio na área da base; escolheu ${q ? Math.round(q.x) + ',' + Math.round(q.z) : 'nenhum'})`);
+}
