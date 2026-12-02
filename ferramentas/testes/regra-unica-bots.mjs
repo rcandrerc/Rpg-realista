@@ -135,3 +135,18 @@ for (const [f, max] of Object.entries(TETO)) {
   ok(E.fundo === 200, 'cofre abaixo da reserva: não reparte');
   repartirOuroLider(E, L, { claMax: true });
   ok(!E.fundo && L.prog.ouro === 1800, 'clã no nível máximo: o fundo volta para o equipamento'); }
+
+// LADO (André 2026-12-02: "Isso é para tudo, para todos, em todas as situações. Eles podem farmar em qualquer lado, a
+// qualquer momento, qualquer bot, qualquer líder"): nenhum bot filtra coleta, pesca, mineração, caça de material ou pack
+// por lado. Falha se algum tipo de bot voltar a ter "lado inimigo" ou se aparecer um filtro de lado novo no código.
+{
+  const { ladoInimigoBot } = await import('../../shared/regra-bot.js');
+  const pontos = [[560, 74], [703, 64], [20, 10], [-402, 67], [637, 1087]]; // Juncal (Geada), Clareira, Vael, Aurora
+  for (const k of Object.keys(tipos)) for (const raca of ['chama', 'geada']) {
+    const c = ctx(k); c.racaDe = () => raca;
+    ok(pontos.every(([x, z]) => !ladoInimigoBot(c, {}, x, z) && !c.ladoInimigoAmiga({}, x, z)), `${k} (${raca}): farma em qualquer lado`);
+  }
+  const fontes = ['amiga.js', 'cla.js', 'caravana.js', 'regra-bot.js', 'leilao-bots.js'].map((f) => readFileSync(new URL('../../shared/' + f, import.meta.url), 'utf8'));
+  const filtro = /\(\w+\.raca \|\| 'chama'\) === raca|\.raca === raca\)|territorioDe\(/;
+  ok(!fontes.some((t) => t.split('\n').some((l) => filtro.test(l) && !/^\s*\/\//.test(l) && !/campoAmiga|ladoSo/.test(l))), 'nenhum filtro de lado novo na coleta, pesca, pack ou caça de material');
+}

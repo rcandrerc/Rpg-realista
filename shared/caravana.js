@@ -13,6 +13,9 @@ import { terraId } from './rota.js';
 const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
 const materialDeOrdem = (k) => ORDEM_ITENS.has(k);
 // o trabalho de juntar 1 unidade, em unidades de coleta: a barra sai de 3 minérios + 1 lenha de fogo, o carvão de 2 lenhas
+// mercador que o clã usa: qualquer um, dos dois lados (André 2026-12-02, remoção aprovada: "eles podem farmar em qualquer
+// lado, a qualquer momento, qualquer bot, qualquer líder"; antes era só o da raça). Regra única: shared/regra-bot.js
+const doLado = () => true;
 const esforcoMat = (k) => (k.startsWith('barra_') ? 4 : k === 'carvao' ? 2 : 1);
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -43,7 +46,7 @@ export const Caravana = {
     // cada raça faz caravana com os mercadores do lado dela (André 2026-12-02: a Geada ia fazer pack na Clareira porque não
     // tinha mercador do lado dela; os do Juncal têm raca 'geada', os outros são da Chama). Se do lado dela não dá (sem
     // material, rota quente), tenta os outros da mesma terra (André 2026-12-02: "não consegue fazer um lugar, faz em outro")
-    const lado = (m) => todos || (m.raca || 'chama') === (C.raca || 'chama');
+    const lado = (m) => todos || doLado(m, C.raca);
     for (const A of ms) {
       if (terraId(A.x, A.z) !== t0 || !lado(A)) continue;
       const custo = custoPack(A.merch, dp.prof?.mer);
@@ -147,7 +150,7 @@ export const Caravana = {
     // pelo preço de AGORA no melhor destino (mercadoK: cai conforme ele vende lá) por trabalho de juntar o material (esforcoMat). Quando o preço
     // de um cai, outro passa na frente sozinho. Antes era só lenha/pedra/couro (CARAVANA.farmar) pelo preço cheio
     if (!L || !Number.isFinite(L.x)) return null;
-    const raca = this.racaDe?.(L) || 'chama', ms = this.mercadoresPack().filter((m) => (m.raca || 'chama') === raca), t0 = terraId(L.x, L.z); // só o lado da raça (rotaCaravana)
+    const raca = this.racaDe?.(L) || 'chama', ms = this.mercadoresPack().filter((m) => doLado(m, raca)), t0 = terraId(L.x, L.z); // só o lado da raça (rotaCaravana)
     const dp = L.prog, agora = Date.now(), bonus = bonusTitulo(dp).venda || 0;
     let k = null, kv = 0;
     for (const A of ms) {
@@ -171,7 +174,7 @@ export const Caravana = {
     // os outros packs do lado dele: uma carga do carrinho cada (quando o preço do alvo cai e ele troca de pack, o material
     // que já juntou do outro não vai para a loja)
     const raca = this.racaDe?.(L) || 'chama';
-    for (const m of this.mercadoresPack()) if ((m.raca || 'chama') === raca && m.merch !== k && Object.keys(custoPack(m.merch, p.prof?.mer)).every(materialDeOrdem)) for (const [it, q] of Object.entries(custoPack(m.merch, p.prof?.mer))) max(it, q * cap);
+    for (const m of this.mercadoresPack()) if (doLado(m, raca) && m.merch !== k && Object.keys(custoPack(m.merch, p.prof?.mer)).every(materialDeOrdem)) for (const [it, q] of Object.entries(custoPack(m.merch, p.prof?.mer))) max(it, q * cap);
     if (!p.carrinho && contar(p.mochila || [], 'carrinho') < 1) for (const [it, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) max(it, q);
     else for (const [it, q] of Object.entries(VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1] || {})) if (it !== 'ouro') max(it, q); // o próximo upgrade
     max('carvao', 20); max('tecido', 10);
@@ -339,7 +342,8 @@ export const Caravana = {
       // o pack das costas dele: entrega no mercador (o mesmo preço e conta dos recrutas)
       if (j.prog.pack && dist(B, j) <= PACK_REGRAS.falar - 0.5) { this.entregarPackCaravana(j, j, E, K, B); return true; }
       if (!(c.packs || []).length && !membros.some((a) => a.prog.pack) && !j.prog.pack) { K.fase = 'fim'; K.ok = true; return true; }
-      if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > 4) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
+      const perto = j.prog.pack ? PACK_REGRAS.falar - 1 : 4; // com o pack nas costas chega até onde dá para entregar
+      if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > perto) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
       return true;
     }
     this.pararAmiga(j); return true;

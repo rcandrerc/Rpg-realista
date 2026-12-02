@@ -80,7 +80,12 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
 // todo bot coleta, minera, pesca e planta só no lado da raça dele ou em terra livre (André 2026-12-02: "só tem geada no mapa
 // ali perto da clareira... eles não estão ficando no lado deles"): acabava a árvore/o veio e ia para o próximo mais perto,
 // atravessando a divisa. true = (x, z) é do lado da outra raça
-export function ladoInimigoBot(sim, j, x, z) { const t = territorioDe(x, z); return (t === 'chama' || t === 'geada') && t !== (sim.racaDe?.(j) || 'chama'); }
+// André 2026-12-02 (remoção aprovada): "acabou esse lance de farmar só do seu lado... Isso é para tudo, para todos, em todas
+// as situações. Eles podem farmar em qualquer lado, a qualquer momento, qualquer bot, qualquer líder." Coletar, pescar,
+// minerar, plantar e fazer pack: nenhum bot filtra mais por lado (recruta, líder, membro, livre, online ou offline). Fica a
+// função (todos os caminhos passam por ela) para a trava ferramentas/testes/regra-unica-bots.mjs. O grind (campo de caça
+// por nível, faixaCampoBot) não muda.
+export function ladoInimigoBot() { return false; }
 
 // ---------- TAREFA DE LÍDER: CARRINHO ----------
 // o líder sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for material de usar
