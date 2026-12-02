@@ -93,7 +93,11 @@ export function ladoInimigoBot() { return false; }
 // carrinho (FERRAMENTAS_FAZENDA.carrinho.custo); null = não é o caso
 export function guardaLiderSemCarrinho(ctx, j) {
   if (papelBot(ctx) !== 'lider' || j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0) return null;
-  return { ...FERRAMENTAS_FAZENDA.carrinho.custo };
+  const c = { ...FERRAMENTAS_FAZENDA.carrinho.custo };
+  // e o minério das barras (3 para 1, a fornalha do líder funde no baú): ele mesmo minera o material do carrinho (2026-12-02)
+  if (c.barra_ferro) c.minerio_ferro = c.barra_ferro * 3;
+  if (c.barra_cobre) c.minerio_cobre = c.barra_cobre * 3;
+  return c;
 }
 // líder COM carrinho (André 2026-12-02: "se ele não manda, ele pode mesmo farmar também"): o que ele mesmo caça e serve de
 // do pack que ele escolheu (packAlvoNpc: o que paga mais agora, de qualquer material) e o tecido dos galões fica na mochila para a

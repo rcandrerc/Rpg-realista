@@ -640,7 +640,7 @@ export const Amiga = {
     // caiu lutando: renasce em casa (a cama dela), como qualquer jogador, e CONTINUA no time (André 2026-11-11: "quando o bot
     // morre, ele sai do meu time. Eu não quero"). Uma vez por queda: avisa, conserta no Tomás e repõe as poções na Rosa com o
     // ouro dela; ao levantar, o passoTimeAmiga a traz de volta até o dono pela estrada (montada).
-    if (j.morto) { if (!ia.caiu) { ia.caiu = true; ia.caiuT = this.tempo; this.evolucaoAmiga(j, 'morreu', this.textoMorteAmiga(j)); const f = this.aprenderMorteAmiga(j); if (j.time) this.falarAmiga(`${this.AMIGA.falas.caiu} ${f}`); this.pocoesAmiga(j); if (ia.encomenda && !ia.encomenda.pronta) this.fimEncomendaAmiga(j, 'luta'); } ia.fase = 'pensar'; ia.av = null; ia.viagem = null; return; }
+    if (j.morto) { if (!ia.caiu) { ia.caiu = true; ia.caiuT = this.tempo; this.revancheMorteNpc?.(this, j, j.quedaDe, ia.av?.c); this.evolucaoAmiga(j, 'morreu', this.textoMorteAmiga(j)); const f = this.aprenderMorteAmiga(j); if (j.time) this.falarAmiga(`${this.AMIGA.falas.caiu} ${f}`); this.pocoesAmiga(j); if (ia.encomenda && !ia.encomenda.pronta) this.fimEncomendaAmiga(j, 'luta'); } ia.fase = 'pensar'; ia.av = null; ia.viagem = null; return; }
     ia.caiu = false;
     if (ia.voltaBase && this.voltaBaseAmiga(j, dt)) return; // morreu 5 vezes seguidas: paga o totem até a base da raça (BOT_MORTES)
     if (j.duelo) return this.passoDueloAmiga(j); // duelando (shared/duelo.js): só luta contra quem chamou
@@ -769,8 +769,9 @@ export const Amiga = {
     // André 2026-12-01: "quem é da Geada até o nível 30 grinda do lado da Geada, quem é da Chama grinda do lado da Chama.
     // Depois disso eles grindam de acordo com o nível deles". Até GUERRA.tregua: só o lado da raça dele (campo sem raca =
     // lado da Chama). Acima: qualquer campo do nível (o da outra raça também, até 10 acima do campo, como já era o dele)
+    const evita = this.camposEvitaNpc?.(this); // o clã desistiu da revanche ali (shared/revanche.js)
     const ladoSo = n <= GUERRA.tregua, lado = (c) => (ladoSo ? (c.raca || 'chama') === raca : !c.raca || (c.nivel || 1) >= n - 10);
-    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && lado(c) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z)));
+    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && lado(c) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(evita && evita.has(c.id)) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z)));
     ok.sort((a, b) => (b.nivel || 1) - (a.nivel || 1) || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z));
     // a Geada caça perto de casa (os campos do leste, em volta do Juncal); sem campo do nível por lá, vale o de sempre
     // André 2026-12-01 (acima do Nv 30 grinda pelo nível): perto de casa só vale campo do nível dele (até 10 abaixo do
@@ -856,6 +857,10 @@ export const Amiga = {
     if (av.fase === 'escolher') {
       av.barcoK = null; av.volta = null; // juntando para o barquinho e saiu (lugar acabou, voltou): escolhe de novo
       // plantio do dia (PLANTIO_LIVRE): no Livre, a primeira coisa do dia é plantar a cota de árvores, antes de tudo
+      // revanche do líder de clã bot (shared/revanche.js): espera o clã todo chegar e vai junto para o campo onde morreu
+      { const rv = this.revancheEscolhaNpc?.(this, j);
+        if (rv?.parar) { this.pararAmiga(j); return; }
+        if (rv?.c) { const D = sorte(A.cacar, R.caca); Object.assign(av, { fase: 'ir', c: rv.c, coleta: null, ate: t + D, dur: D }); ia.viagem = null; return; } }
       if (this.plantioDiaFaltaAmiga(j) > 0) { Object.assign(av, { fase: 'plantarDia', c: null, coleta: null, alvo: null, n: 0, tentou: 0 }); ia.viagem = null; return; }
       if (noite || livres < A.mochilaLivre) return voltar();
       // a casa no lote da base ainda não está pronta (André 2026-11-23, NPC_CASA_BASE): primeiro vai construir, como um
@@ -874,6 +879,11 @@ export const Amiga = {
         const c = this.lugarColetaAmiga(j, dia);
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: dia, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
+      // líder de clã bot sem carrinho (André 2026-12-02: "o próprio Dário deveria estar coletando material com o vigor dele"):
+      // com vigor acima do piso, vai buscar o material do carrinho que falta (lenha, ferro, cobre) antes de caçar. Antes o
+      // líder só caçava e ficava com o vigor cheio o dia todo (servidor, 2026-12-02: Dário 157/157)
+      { const m = this.vigorLivreAmiga(j) >= 1 && this.materialCarroLiderAmiga(j);
+        if (m) { const c = this.lugarColetaAmiga(j, m.ativ, m.so); if (c) { Object.assign(av, { fase: 'ir', c, coleta: m.ativ, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; } } }
       // quem gosta de pescar, minerar ou cortar lenha vai fazer isso (com vigor); senão, caça
       const gosto = this.AMIGA.gosto, Ativ = this.AMIGA.atividades?.[gosto];
       if (Ativ && !av.semColeta && Math.random() < R.coleta && this.vigorLivreAmiga(j) >= 1 && contar(j.prog.mochila, Ativ.ferramenta) > 0) {
@@ -988,12 +998,30 @@ export const Amiga = {
   },
   // onde vai coletar sozinho: entre os NPC_VIDA.coleta.opcoes lugares mais perto da vila dele (até raio m), o que tem
   // menos NPC coletando por perto. { id, x, z, y } ou null
-  lugarColetaAmiga(j, tipo) {
+  // o material do carrinho que o líder sem carrinho ainda não tem (baú do clã + mochila dele; a barra conta o minério, 3 para
+  // 1) e que ele sabe coletar (ferramenta e nível): { ativ, so } para lugarColetaAmiga; null = nada a buscar
+  materialCarroLiderAmiga(j) {
+    const custo = guardaLiderSemCarrinho(this, j); if (!custo) return null;
+    const C = CLAS_NPC.find((o) => o.lider === this.AMIGA.id), b = (C && this.clasNpc?.[C.id]?.bau) || [], mo = j.prog.mochila;
+    const tem = (k) => contar(b, k) + contar(mo, k);
+    const op = [];
+    if (tem('lenha') < (custo.lenha | 0)) op.push({ ativ: 'lenha', so: new Set(['arvore']), f: 1 - tem('lenha') / custo.lenha });
+    for (const [barra, min, no] of [['barra_ferro', 'minerio_ferro', 'ferro'], ['barra_cobre', 'minerio_cobre', 'cobre']]) {
+      const q = custo[barra] | 0; if (!q) continue;
+      const t = tem(barra) + Math.floor(tem(min) / 3); if (t >= q) continue;
+      if (profNivel(j.prog.prof?.min) < (COLETA[no]?.nivel || 1)) continue;
+      op.push({ ativ: 'minerar', so: new Set([no]), f: 1 - t / q });
+    }
+    const ok = op.filter((o) => contar(mo, this.AMIGA.atividades?.[o.ativ]?.ferramenta) > 0).sort((a, b2) => b2.f - a.f);
+    return ok[0] || null;
+  },
+  lugarColetaAmiga(j, tipo, so = null) { // so: Set de tipos de nó (COLETA) aceitos; null = qualquer um da atividade
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
     if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && !naBaseCla(v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
     else for (const no of this.coletaveis.values()) {
       const K = COLETA[no.tipo]; if (!K || K.mao) continue;
       if (tipo === 'lenha' ? no.tipo !== 'arvore' : K.prof !== 'min') continue;
+      if (so && !so.has(no.tipo)) continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
       if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base)

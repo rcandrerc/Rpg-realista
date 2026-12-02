@@ -1980,13 +1980,36 @@ export const Cla = {
         morto: !!a.morto, fase: ia.fase || null, av: av ? { fase: av.fase || null, campo: av.c?.id || null, nvCampo: av.c?.nivel || null, k: av.k || null } : null,
         status: ia.funcaoSt?.txt || null, levar: ia.levar?.r || null, coleta: a.coleta ? (a.coleta.no || a.coleta.k || 1) : null, veiculo: a.veiculo || null,
         vigor: vg ? r(vigorDe(vg)) : null, ouro: a.prog?.ouro | 0, briga: ia.guerra?.alvo || null, mortesSeg: a.mortesSeg?.n | 0, voltaBase: !!ia.voltaBase,
-        caravana: ia.caravana ? (ia.caravana.lider ? 'lider' : 'recruta') : null, time: a.time || null, grindMin: r((a.grind?.seg || 0) / 60) };
+        caravana: ia.caravana ? (ia.caravana.lider ? 'lider' : 'recruta') : null, time: a.time || null, grindMin: r((a.grind?.seg || 0) / 60), vigorUso: this.vgUso?.get(x.AMIGA.id) || null };
     };
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
-      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, carNao: E.carNao || null, log: (E.log || []).slice(-6), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });
+  },
+  // diagnóstico (André 2026-12-02: "por que o Dário está sem carrinho até hoje?"): o material do carrinho do líder, tem/precisa
+  // (baú do clã + mochila do líder; a barra conta também o minério no baú, 3 para 1). null = já tem carrinho
+  carMatNpc(C, E) {
+    try {
+      const L = this.liderNpc?.(C), p = L?.prog; if (!p || p.carrinho || contar(p.mochila || [], 'carrinho') > 0) return null;
+      const b = E.bau || [], min = { barra_ferro: 'minerio_ferro', barra_cobre: 'minerio_cobre' }, o = {};
+      for (const [k, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) o[k] = `${contar(b, k) + contar(p.mochila || [], k)}${min[k] ? '+' + Math.floor(contar(b, min[k]) / 3) : ''}/${q}`;
+      return o;
+    } catch { return null; }
+  },
+  // diagnóstico (André 2026-12-02: "por que eles vivem abaixo de 20%?"): a cada 30 s, a queda do vigor de cada bot do clã vai
+  // para a ordem/atividade daquele momento (ordem do líder, fase dele, coletando ou não). Zera a cada 24 h. Só leitura
+  vigorUsoNpc(ctxs, doM, agora) {
+    if (this.tempo < (this.vgUsoT || 0)) return; this.vgUsoT = this.tempo + 30;
+    const U = (this.vgUso ||= new Map());
+    for (const x of ctxs) {
+      const a = x.amiga, v = a?.prog?.vigor ? vigorDe(a.prog.vigor) : null; if (v == null) continue;
+      let u = U.get(x.AMIGA.id); if (!u || agora - u.desde > 864e5) U.set(x.AMIGA.id, u = { desde: agora, v, k: {} });
+      const fn = doM(x)?.fn, rot = `${fn?.k || 'livre'}${fn?.r ? ':' + fn.r : fn?.s ? ':' + fn.s : ''} / ${a.coleta ? 'coletando' : a.ia?.av?.fase || a.ia?.fase || '?'}`;
+      if (v < u.v - 0.01) u.k[rot] = Math.round(((u.k[rot] || 0) + (u.v - v)) * 10) / 10;
+      u.v = v;
+    }
   },
   salvarClasNpc() { if (this.aoClasNpc) this.aoClasNpc(this.clasNpc); },
   criarRecrutaNpc(C, m, entrar) {
@@ -2064,6 +2087,7 @@ export const Cla = {
       // aplica as funções, recolhe o que farmaram no Baú do Clã e, na volta do mundo vazio, conta o tempo fora
       const ctxs = this.amigosIa.filter((x) => x.amiga && (x.AMIGA.clanpc === C.id || (this.fixoClaNpc(x) && C.membros.includes(x.AMIGA.id))));
       const todos = [...E.m, ...this.membrosFixosNpc(C, E)], doM = (x) => todos.find((o) => o.id === x.AMIGA.id); // recrutas + membros antigos
+      this.vigorUsoNpc(ctxs, doM, agora); // diagnóstico: em que o vigor foi gasto
       const temLote = !!this.loteDaConta(this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.AMIGA.conta);
       E.m.forEach((m, i) => { if (!m.fn) { m.fn = this.funcaoBotCla(i, temLote); mudou = true; } });
       // o líder olha o clã e reparte as ordens pelo que falta (CLAS_NPC_ORDENS); quem mudou de ordem larga o que fazia
@@ -2311,7 +2335,7 @@ export const Cla = {
     const Lote = temLote ? this.loteDaConta(this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.AMIGA.conta) : null;
     const fazTrabalho = (a) => !!Lote && !!this.canteiroDaFazenda(Lote, 'cenoura', a);
     const carroFalta = this.faltaCarroNpc?.(C, E, L) || {}, semCarro = !(L.prog?.carrinho || contar(L.prog?.mochila || [], 'carrinho') > 0); // carrinho e upgrade (André 2026-12-01)
-    const chamaCaravana = (E.carChama || 0) > this.tempo; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
+    const chamaCaravana = (E.carChama || 0) > this.tempo || !!E.rev; // e a revanche do líder (shared/revanche.js): todos protegem o líder; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
     let chamados = 0;
     let fazenda = false, arvores = false, protege = 0;
     const passeio = this.passeioNpc(C);
