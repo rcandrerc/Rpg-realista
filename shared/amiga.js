@@ -22,7 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
-import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -704,7 +704,7 @@ export const Amiga = {
     // 3) tudo em ordem: sai para caçar (vida própria, André 2026-11-11), passeia pela vila ou descansa na porta de casa
     // André 2026-11-21 ("quero que eles façam as diárias e as missões da história"): os 30 min de caça do dia acabaram,
     // mas ainda tem missão ou diária para fazer: sai do mesmo jeito (o escolher não deixa caçar além do limite)
-    if (Math.random() < NPC_VIDA.aventura.chance && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
+    if (Math.random() < NPC_VIDA.aventura.chance && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j) || this.coletaLivreAmiga(j))) { ia.av = { fase: 'escolher' }; return; } // moral baixa: sai para coletar
     // a Geada não passeia na praça da Clareira, a base da Chama (2026-12-01: o líder Geada, com a casa na base dele a
     // 660 m, sorteava um ponto da praça, atravessava o mapa e ficava lá brigando com o Dario; André: "eles parecem que
     // vão pra lá de propósito"). Passeia em volta da própria casa; a Chama continua passeando na praça
@@ -856,6 +856,13 @@ export const Amiga = {
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: gosto, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
       av.semColeta = false;
+      // moral baixa (MORAL.dia.troca, André 2026-12-02: "tô com a moral baixa, vou fazer outra coisa"): antes de voltar, tenta
+      // qualquer coleta que ele saiba fazer (ferramenta na mochila e vigor acima do piso); sem nenhuma, descansa na vila
+      if (cansouGrind && this.vigorLivreAmiga(j) >= 1) for (const k of Object.keys(this.AMIGA.atividades || {})) {
+        if (contar(j.prog.mochila, this.AMIGA.atividades[k].ferramenta) < 1) continue;
+        const c = this.lugarColetaAmiga(j, k);
+        if (c) { Object.assign(av, { fase: 'ir', c, coleta: k, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
+      }
       const compraPocao = !temPocao && j.prog.ouro >= (precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15);
       if (cansouGrind || compraPocao) return voltar(); // sem poção: com ouro passa na Rosa antes; sem ouro qualquer bot sai assim mesmo (André 2026-12-01: "poções dropam no mundo"; com 0 de ouro ficava o dia na vila)
       // recruta com a ordem de caçar um material (carne, couro, tecido...): o campo que solta ele, também nas voltas
@@ -2658,7 +2665,8 @@ export const Amiga = {
     // André 2026-11-26 ("carne crua vem dos mobs e não precisa de vigor"): caçar (grind, carne, couro...) não gasta nem pede
     // vigor; vigor é só das profissões, horta e transporte
     // regra única (André 2026-12-02): sem horário e sem desculpa de poção para nenhum bot; só a moral do dia para o grind
-    if (this.grindAcabouAmiga(a)) return { ok: false, motivo: 'você já caçou o bastante hoje (só amanhã de novo; pode pescar, minerar ou ficar na vila)', fala: 'já farmei demais hoje, amanhã eu volto pro grind' };
+    // moral do dia: pedido do dono não tem trava (André 2026-12-02); ela vai, sabendo que a XP sozinha está baixa
+    if (!moralDoDiaLigada() && this.grindAcabouAmiga(a)) return { ok: false, motivo: 'você já caçou o bastante hoje (só amanhã de novo; pode pescar, minerar ou ficar na vila)', fala: 'já farmei demais hoje, amanhã eu volto pro grind' };
     return { ok: true };
   },
   // ---------- missões (André 2026-11-16: "Dário e Cecília também façam missões... e as diárias também") ----------
@@ -2996,7 +3004,10 @@ export const Amiga = {
   // líder de clã bot (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h, pra não disparar grindando 24 h; depois gastar o
   // labor em packs e tarefas"): CLAS_NPC_ORDENS.horasDia por dia, no lugar dos 30 min dos aventureiros
   // moral do dia (André 2026-12-02, regra única): todo bot para de grindar sozinho quando a moral do dia zera (3 h)
-  grindAcabouAmiga(a) { if (moralDoDiaLigada()) return grindQueSobra(a) <= 0; const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
+  // tem coleta para fazer no lugar do grind (moral baixa): ferramenta de alguma atividade e vigor acima do piso
+  coletaLivreAmiga(j) { return this.vigorLivreAmiga(j) >= 1 && Object.values(this.AMIGA.atividades || {}).some((A) => contar(j.prog.mochila, A.ferramenta) > 0); },
+  grindAcabouAmiga(a) { if (moralDoDiaLigada()) return moralBaixa(this, a); // moral baixa: troca de atividade (MORAL.dia.troca), não é trava
+    const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
   // a IA decidiu que ela vai caçar sozinha (ele pediu ou ela quis): sai agora; lugar = nome do campo que ela disse, se der
   sairCacarAmiga(a, j, lugar) {
     const v = this.podeSairAmiga(a, j); if (!v.ok) return v;

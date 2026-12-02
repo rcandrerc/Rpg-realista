@@ -45,6 +45,9 @@ export function grindQueSobra(a, t = Date.now()) { return Math.max(0, MORAL.dia.
 export function timeComJogadorReal(sim, a) { return !!a?.time?.membros?.some((id) => { const o = sim.jogadores?.get(id); return !!o && !o.bot; }); }
 // quanto a XP, o ouro e o drop valem agora (a.moXp): moral/100, sem piso; 1 no time com jogador real
 export function xpDaMoral(sim, a) { return !moralDoDiaLigada() || timeComJogadorReal(sim, a) ? 1 : Math.round(moralDoDia(a) / 100 * 1000) / 1000; }
+// moral baixa (MORAL.dia.troca): na escolha dele, caçar quase não rende mais; prefere outra coisa (não é trava: ordem e
+// time com jogador real seguem caçando)
+export function moralBaixa(sim, a) { return moralDoDiaLigada() && !timeComJogadorReal(sim, a) && moralDoDia(a) <= (MORAL.dia.troca ?? 0); }
 // conta dt segundos de grind sozinho (fora do time com jogador real)
 export function contarGrind(sim, a, dt) { if (dt > 0 && !timeComJogadorReal(sim, a)) grindDoDia(a).seg += dt; }
 

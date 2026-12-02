@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -2037,7 +2037,7 @@ export const Cla = {
       E.m.forEach((m, i) => { if (!m.fn) { m.fn = this.funcaoBotCla(i, temLote); mudou = true; } });
       // o líder olha o clã e reparte as ordens pelo que falta (CLAS_NPC_ORDENS); quem mudou de ordem larga o que fazia
       const trocou = new Set();
-      const cansou = ctxs.some((x) => doM(x)?.fn?.k === 'grind' && this.grindSobraBot(x, x.amiga) <= 0); // acabou a caça do dia: nova ordem já
+      const cansou = ctxs.some((x) => doM(x)?.fn?.k === 'grind' && (moralDoDiaLigada() ? moralBaixa(this, x.amiga) : this.grindSobraBot(x, x.amiga) <= 0)); // moral baixa: o líder troca a ordem (MORAL.dia.troca) // acabou a caça do dia: nova ordem já
       if (!!L.time !== !!L._comTime) { L._comTime = !!L.time; E.ordensT = 0; } // entrou/saiu do time de outro líder (André 2026-11-27): reparte já
       if (CLAS_NPC_ORDENS.ligado && (cansou || !(agora < (E.ordensT || 0)))) { E.ordensT = agora + CLAS_NPC_ORDENS.cada * 1000; for (const id of this.ordensLiderNpc(C, E, L, ctxs, temLote)) trocou.add(id); if (trocou.size) mudou = true; if (this.exigirRecursosNpc(C, E, L, ctxs)) mudou = true; }
       if (E.visto && !E.foraFeito) {
@@ -2270,6 +2270,10 @@ export const Cla = {
     const sorte = () => 1 + (rnd() * 2 - 1) * O.sorte;
     for (const [r, fr] of Object.entries(this.faltaDespensaNpc(C, E, rnd))) falta[r] = Math.max(falta[r] || 0, fr); // comida e lenha (DESPENSA)
     const packFalta = this.faltaPackNpc?.(C, E, L) || {}, baixoPack = this.cofreBaixoNpc(C, E); // material de pack (shared/caravana.js)
+    // fazenda só com trabalho nela (Rita Corvo, clã do Dário, 2026-12-02: ordem "Fazenda" com o vigor cheio e "Fazenda em
+    // dia", parada o dia todo): canteiro vazio, sem água ou maduro; senão a ordem vai para o farm (vigor não fica sobrando)
+    const Lote = temLote ? this.loteDaConta(this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.AMIGA.conta) : null;
+    const fazTrabalho = (a) => !!Lote && !!this.canteiroDaFazenda(Lote, 'cenoura', a);
     const carroFalta = this.faltaCarroNpc?.(C, E, L) || {}, semCarro = !(L.prog?.carrinho || contar(L.prog?.mochila || [], 'carrinho') > 0); // carrinho e upgrade (André 2026-12-01)
     const chamaCaravana = (E.carChama || 0) > this.tempo; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
     let chamados = 0;
@@ -2282,7 +2286,7 @@ export const Cla = {
       // moral nova (MORAL.passeio): na hora do passeio, todo mundo sai junto com o líder (perto dele a moral sobe)
       if (passeio || (escolta > 0 && E.m.includes(m) && escolta--) || (chamaCaravana && E.m.includes(m) && !a.time && ++chamados)) { if (m.fn?.k !== 'proteger' || m.fn.p !== 'lider') { m.fn = { k: 'proteger', p: 'lider' }; mudou.push(m.id); } continue; }
       if (a.ia?.caravana) continue; // na caravana de pack do líder (shared/caravana.js): carrega, escolta e entrega
-      const cota = this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) > CARAVANA.vigorPiso * (a.prog.vigor?.m || VIGOR.max) + 1;
+      const cota = moralDoDiaLigada() ? !moralBaixa(this, a) : this.grindSobraBot(x, a) > 0, fraco = (a.prog.nivel | 0) <= nvL - O.abaixo, vigor = vigorDe(a.prog.vigor) > CARAVANA.vigorPiso * (a.prog.vigor?.m || VIGOR.max) + 1;
       // André 2026-12-01 ("não pode deixar recruta com vigor sobrando... até 80% do vigor quem manda é o líder"): com vigor acima
       // dos 20%, o líder manda farmar, nesta ordem: cofre abaixo das contas + 20% = material de pack (o pack é o que mais dá
       // ouro); depois o que o clã pede para subir (e a despensa); depois mais material de pack; senão, o que vender (a sobra o
@@ -2290,7 +2294,7 @@ export const Cla = {
       // inimigo perto da base: proteger vem antes (cai na escolha de sempre). Plantar também gasta vigor: com 3 ou mais
       // recrutas, um fica na fazenda (lote) e um nas árvores, os outros no material
       if (vigor && CARAVANA.ligado && !ameaca) {
-        const planta = E.m.length >= 3 && (temLote && !fazenda ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
+        const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta);
@@ -2313,7 +2317,7 @@ export const Cla = {
       // inimigo perto (ameaca), a caravana e o passeio/escolta acima. Antes também saía às vezes sem motivo e o recruta
       // ficava parado do lado do líder descansando
       if (ameaca) op.push([{ k: 'proteger', p: 'lider' }, 1.5 / (1 + protege) * P.proteger]);
-      if (temLote && !fazenda) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
+      if (temLote && !fazenda && fazTrabalho(a)) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
       // Plantar árvores (André 2026-11-25: "clãs bot fazendo também, pra aumentar o número de árvores no mundo"): um por
       // clã, só quem ainda não tem as mudas do limite crescendo; pesa mais quando falta lenha
       if (!arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax) op.push([{ k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] }, (0.25 + (falta.lenha || 0) * 0.5) * P.fazenda]);

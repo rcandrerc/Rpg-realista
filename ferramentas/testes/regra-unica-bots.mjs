@@ -72,7 +72,11 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
   const sai = nomes.map((k) => ctx5(k).podeSairAmiga(corpo(0), { id: 'P', time: null }).ok);
   ok(sai.every((v) => v === true), `de noite, sem poção e sem ouro: os 5 tipos saem caçar (${sai.join(', ')})`);
   const cansou = nomes.map((k) => ctx5(k).podeSairAmiga(corpo(3 * 3600), { id: 'P', time: null }).ok);
-  ok(cansou.every((v) => v === false), `moral do dia acabou: nenhum dos 5 tipos sai caçar (${cansou.join(', ')})`);
+  ok(cansou.every((v) => v === true), `moral do dia acabou e o dono pediu: os 5 tipos saem caçar, sem trava (${cansou.join(', ')})`);
+  // moral baixa (MORAL.dia.troca, André 2026-12-02: "tô com a moral baixa, vou fazer outra coisa"): na escolha dele, os 5
+  // tipos acham que o grind acabou na mesma hora; com a moral alta, nenhum
+  const baixa = nomes.map((k) => ctx5(k).grindAcabouAmiga(corpo(2.9 * 3600))), alta = nomes.map((k) => ctx5(k).grindAcabouAmiga(corpo(600)));
+  ok(baixa.every((v) => v === true) && alta.every((v) => v === false), `moral baixa troca de atividade igual nos 5 tipos (${baixa.join(', ')} / ${alta.join(', ')})`);
   ok(nomes.every((k) => ctx5(k).melhoraEquipAmiga({ semTeto: false }) === true), 'reforço, evolução e síntese: os 5 tipos');
   const j = { prog: { vigor: { v: 150, m: 160, t: Date.now() }, nivel: 50 }, ia: {} };
   const vl = nomes.map((k) => ctx5(k).vigorLivreAmiga(j).toFixed(1));
