@@ -1483,6 +1483,7 @@
 "Largar": "Drop",
 "perto daqui": "nearby",
 "Eu faço o %s com o material aí em cima.\nQuanto paga em cada mercador (mais longe e área mais forte = mais caro):": "I'll make the %s with the materials above.\nWhat each merchant pays (farther away and tougher area = more):",
+"Eu faço o %s com o material aí em cima. Embaixo, quanto cada mercador paga agora por ele (mais longe e área mais forte = mais caro).": "I'll make the %s with the materials above. Below, what each merchant pays for it right now (farther away and tougher area = more).",
 "· %s: %d de ouro": "· %s: %d gold",
 " · %s: %d de ouro": " · %s: %d gold",
 "Criar pack (%d de vigor)": "Make pack (%d energy)",
