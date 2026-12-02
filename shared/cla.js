@@ -2334,7 +2334,7 @@ export const Cla = {
     const Lote = temLote ? this.loteDaConta(this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.AMIGA.conta) : null;
     const fazTrabalho = (a) => !!Lote && !!this.canteiroDaFazenda(Lote, 'cenoura', a);
     const carroFalta = this.faltaCarroNpc?.(C, E, L) || {}, semCarro = !(L.prog?.carrinho || contar(L.prog?.mochila || [], 'carrinho') > 0); // carrinho e upgrade (André 2026-12-01)
-    const chamaCaravana = (E.carChama || 0) > this.tempo; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
+    const chamaCaravana = (E.carChama || 0) > this.tempo || !!E.rev; // e a revanche do líder (shared/revanche.js): todos protegem o líder; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
     let chamados = 0;
     let fazenda = false, arvores = false, protege = 0;
     const passeio = this.passeioNpc(C);
