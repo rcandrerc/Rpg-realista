@@ -42,6 +42,7 @@ const todos = [...meus, kira, rbot];
 for (const x of todos) { const R = x.rotinaAmiga(); x.amiga.prog.dia = { h: (R.saiDe + 1) % 24, t: Date.now() }; x.amiga.prog.vigor = { v: 100, t: Date.now() }; }
 // casa só no Livre, para todo bot (André 2026-12-02, varredura): aqui o líder bot deixa todos no Livre (sem ordens)
 { const E = s.clasNpc.geada; for (const m of E.m) m.fn = { k: 'livre' }; for (const v of Object.values(E.fx || {})) v.fn = { k: 'livre' }; s.passoClasNpc = () => {}; }
+NPC_VIDA.missao.chance = 1; // a escolha da missão é sorteada (50%) e o teste só tem 25 min: aqui sempre quer, senão depende da sorte da semente (falhou no CI depois do #1179 mexer na ordem dos sorteios)
 const pecas0 = new Map(todos.map((x) => [x.AMIGA.id, x.loteDaAmiga().pecas.length]));
 for (let i = 0; i < 25 * 600; i++) s.passo(0.1);
 for (const x of todos) {

@@ -1,0 +1,155 @@
+// Simulador fechado dos clãs bot (André 2026-12-02: "pega esses clãs todos... todos no nível 1, com o clã começando, como se o
+// servidor tivesse começado hoje, e faz uma simulação de 1 semana... num tempo rápido"). Roda o código de verdade do servidor
+// (shared/) numa Simulacao só desta máquina, com o relógio falso andando junto com o passo: nada toca o servidor de produção.
+// Mundo sempre ligado (MUNDO_SEMPRE), ninguém online; cada clã bot começa só com o líder no Nv 1, peças Comuns, sem recruta
+// (os fixos Cecília, Lia, Kira, Rufo e Lis ficam fora) e contrata sozinho.
+// Uso: node ferramentas/simular-bots/semana.mjs [dias=7] [dt=0.05]   (SEMENTE=n troca a sorte; SAIDA=arquivo.json grava tudo)
+import '../testes/_relogio-fixo.mjs';
+import { relogio } from '../testes/_relogio-fixo.mjs';
+import { writeFileSync } from 'node:fs';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, TOTENS } from '../../shared/index.js';
+import * as D from '../../shared/dados.js';
+
+const DIAS = Number(process.argv[2] || 7), DT = Number(process.argv[3] || 0.05), AMOSTRA = 30; // amostra a cada 30 s de jogo
+const BRT = 3 * 3600e3, inicioDia = (t) => Math.floor((t - BRT) / 864e5) * 864e5 + BRT; // meia-noite de Brasília
+relogio.andar(inicioDia(relogio.agora()) + 864e5 - relogio.agora()); // começa à meia-noite (moral do dia cheia)
+const T0 = relogio.agora();
+
+// só os líderes, do zero
+const SO = process.env.CLAS ? process.env.CLAS.split(',') : null; // CLAS=geada,chama: só esses clãs no mundo (um processo por clã = mais rápido)
+const LIDERES = CLAS_NPC.map((C) => C.lider), ATIVOS = CLAS_NPC.filter((C) => !SO || SO.includes(C.id)).map((C) => C.lider);
+for (const C of CLAS_NPC) { C.membros = [C.lider]; delete C.inicio; }
+for (const k of Object.keys(D)) { const A = D[k]; if (A && typeof A === 'object' && LIDERES.includes(A.id) && 'nivelInicial' in A) { A.nivelInicial = 1; if (A.justa) A.justa = { ...A.justa, raridade: 0 }; } }
+
+const s = new Simulacao(MAPA_CLAREIRA);
+s.carregarClasNpc(null);
+const ID = D.MUNDO_SEMPRE.id;
+s.paineis.set(ID, '');
+for (const ctx of s.amigosIa) if (ATIVOS.includes(ctx.AMIGA.id)) ctx.amigaEntrar(ID, false);
+// clã fora desta rodada: nunca contrata (o recruta entraria no mundo)
+for (const C of CLAS_NPC) if (!ATIVOS.includes(C.lider)) s.clasNpc[C.id].prox = Infinity;
+
+// contadores do que cada bot e cada clã fez (só olham, não mudam nada)
+const conta = {}; // conta[idBot][coisa] = n
+const somar = (id, k, n = 1) => { const c = (conta[id] ||= {}); c[k] = (c[k] | 0) + n; };
+const diaAgora = () => Math.floor((relogio.agora() - T0) / 864e5) + 1;
+const eventosCla = [];
+for (const C of CLAS_NPC) s.clasNpc[C.id].log ||= []; // o clã bot não tinha livro: a caravana e o carrinho só registram com ele (logCar)
+const logCla0 = s.logCla.bind(s);
+s.logCla = (c, txt, v = 0) => { const C = CLAS_NPC.find((K) => s.clasNpc[K.id] === c); if (C) eventosCla.push({ dia: diaAgora(), t: Date.now(), cla: C.id, txt, v }); return logCla0(c, txt, v); };
+const plantar0 = s.plantarArvore.bind(s);
+s.plantarArvore = (id, m) => { const j = s.jogadores.get(id), n0 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); const r = plantar0(id, m); const n1 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); if (j?.bot && n1 < n0) somar(s.amigoIaDe(j)?.AMIGA.id || id, 'arvores'); return r; };
+const evo0 = Object.getPrototypeOf(s).evolucaoAmiga;
+for (const ctx of s.amigosIa) ctx.evolucaoAmiga = function (j, o, txt) { somar(this.AMIGA.id, o); return evo0.call(this, j, o, txt); };
+const criar0 = s.criarRecrutaNpc.bind(s);
+s.criarRecrutaNpc = (C, m, entrar) => { const ctx = criar0(C, m, entrar); if (ctx) { ctx.evolucaoAmiga = function (j, o, txt) { somar(this.AMIGA.id, o); return evo0.call(this, j, o, txt); }; eventosCla.push({ dia: diaAgora(), cla: C.id, txt: `Recrutou ${m.nome} (Nv ${m.nv})` }); } return ctx; };
+// poções (André 2026-12-02: "é necessário comprar poção? eu uso as que dropam"): compra, ganho fora da compra (drop) e gasto
+const nPoc = (j) => (j?.prog?.mochila || []).reduce((a, o) => a + (o?.k === 'pocao' ? o.n || 1 : 0), 0), pocVisto = {};
+const pocoes0 = Object.getPrototypeOf(s.amigosIa[0] || {}).pocoesAmiga;
+const marcarPocoes = (ctx) => { if (!pocoes0 || ctx._pocMarcado) return; ctx._pocMarcado = 1; ctx.pocoesAmiga = function (j) { const a = nPoc(j), ouro = j?.prog?.ouro | 0; const r = pocoes0.call(this, j); const b = nPoc(j); if (b > a) { somar(this.AMIGA.id, 'pocaoComprou', b - a); somar(this.AMIGA.id, 'pocaoOuro', ouro - (j.prog.ouro | 0)); } pocVisto[this.AMIGA.id] = b; return r; }; };
+for (const ctx of s.amigosIa) marcarPocoes(ctx);
+// ouro (André 2026-12-02: "os bots estão sempre sem ouro"): por bot, quanto entrou e saiu da bolsa em cada coisa. Só a
+// chamada de fora conta (dentro de outra já medida não conta de novo); o resto da mudança da bolsa entre duas amostras é
+// "caça/drop/venda" (positivo) ou "outros" (negativo)
+const ouroCat = {}; // ouroCat[id][categoria] = soma (negativo = gastou)
+const pOuro = (id, k, v) => { if (!v) return; const o = (ouroCat[id] ||= {}); o[k] = (o[k] | 0) + v; };
+let dentro = 0, rotulo = null;
+const medir = (obj, nome, cat, quem) => { const f = obj[nome]; if (typeof f !== 'function') return; obj[nome] = function (...a) {
+  const j = quem(this, a), id = j && (s.amigoIaDe?.(j)?.AMIGA.id || j.id); if (!j?.prog || dentro) return f.apply(this, a);
+  const o0 = j.prog.ouro | 0; dentro++; try { return f.apply(this, a); } finally { dentro--; const d = (j.prog.ouro | 0) - o0; pOuro(id, typeof cat === 'function' ? cat() : cat, d); medido[id] = (medido[id] | 0) + d; } }; };
+const medido = {}; // o que as categorias já explicaram desde a última amostra
+const ctxL = (c) => c.amiga;
+medir(s, 'pagarCofreNpc', () => rotulo || 'salários dos recrutas', (t, a) => a[1]);
+{ const f = s.passoBasesNpc; if (f) s.passoBasesNpc = function (...a) { const r0 = rotulo; rotulo = 'taxa/obra da base'; try { return f.apply(this, a); } finally { rotulo = r0; } }; }
+medir(s, 'encherCofreNpc', 'pôs no cofre (reserva)', (t, a) => a[2]);
+medir(s, 'comprarDespensaNpc', 'despensa (comida/lenha)', (t, a) => a[1]);
+medir(s, 'melhorarBauNpc', 'baú do clã', (t, a) => a[2]);
+medir(s, 'melhorarCarrinhoNpc', 'carrinho', (t, a) => a[1]);
+medir(s, 'exigirRecursosNpc', 'venda/leilão do baú', (t, a) => a[2]);
+// onde sumiu o ouro que nenhuma categoria mede: gancho na bolsa, a função de shared/ que tirou (OURO_PILHA=1)
+const pilhaOuro = {}; // pilhaOuro[id][função] = soma tirada
+const gancho = (ctx) => {
+  const a = ctx.amiga, p = a?.prog; if (!process.env.OURO_PILHA || !p || p._gancho) return;
+  let v = p.ouro; Object.defineProperty(p, '_gancho', { value: 1, enumerable: false });
+  Object.defineProperty(p, 'ouro', { enumerable: true, configurable: true, get: () => v, set: (n) => {
+    if (n !== v) { const fr = (new Error().stack || '').split('\n').slice(2).filter((l) => l.includes('/shared/') && !l.includes('regra-bot')).slice(0, 2).map((l) => (l.match(/at (?:Object\.|Proxy\.)?([\w.]+)/) || [])[1] + ':' + (l.match(/shared\/([\w-]+\.js):(\d+)/) || []).slice(1).join(':')).join(' < ');
+      const o = (pilhaOuro[ctx.AMIGA.id] ||= {}), k = (n > v ? '+ ' : '- ') + fr; o[k] = (o[k] | 0) + Math.abs(n - v); }
+    v = n; } });
+};
+const medirCtx = (ctx) => {
+  gancho(ctx);
+  if (!ctx || ctx._ouroMedido) return; ctx._ouroMedido = 1;
+  medir(ctx, 'consertoAmiga', 'conserto', ctxL); medir(ctx, 'reforcoAmiga', 'reforço', ctxL);
+  medir(ctx, 'evoluirSozinhoAmiga', 'evolução/síntese', ctxL); medir(ctx, 'sinteseSozinhoAmiga', 'evolução/síntese', ctxL);
+  medir(ctx, 'leilaoMetadeAmiga', 'leilão (dele)', ctxL); medir(ctx, 'comprarLeilaoAmiga', 'leilão (dele)', ctxL);
+  medir(ctx, 'sementeDiaAmiga', 'sementes', ctxL); medir(ctx, 'plantarSozinhoAmiga', 'sementes', ctxL);
+  medir(ctx, 'diariasOfflineAmiga', 'diárias', ctxL); medir(ctx, 'pocoesAmiga', 'poções', ctxL);
+};
+for (const ctx of s.amigosIa) medirCtx(ctx);
+const ouroVisto = {}, fundoVisto = {};
+const CLR = TOTENS.lista.find((t) => t.id === 'clareira') || { x: 0, z: 0 };
+const ctxDe = new Map();
+const est = {}; // por bot: { mortes, clareiraS, grindDia: {dia: seg}, nv: [...] }
+const diaDe = (t) => new Date(t - BRT).toISOString().slice(0, 10);
+const porDia = []; // retrato no fim de cada dia
+const eventos = [];
+const hVisto = {}, bauHora = {}; // [hora, lenha, minério de ferro, barra, carvão, comida, fome, cofre]
+const logVisto = {};
+let mortoAntes = {};
+
+function olhar(t) {
+  for (const ctx of s.amigosIa) {
+    const a = ctx.amiga; if (!a) continue;
+    const id = ctx.AMIGA.id, e = (est[id] ||= { nome: ctx.AMIGA.nome, cla: ctx.AMIGA.clanpc || CLAS_NPC.find((C) => C.lider === id)?.id, lider: LIDERES.includes(id), mortes: 0, mortesClareira: 0, clareiraS: 0, grind: {}, campos: {}, desde: t });
+    const dC = Math.hypot(a.x - CLR.x, a.z - CLR.z), fz = (a.morto ? 'morto' : (a.ia?.fase || '-') + '/' + (a.ia?.av?.fase || '-'));
+    if (a.ia?.av?.coleta && ['ir', 'cacar'].includes(a.ia.av.fase)) somar(id, 'coletaS:' + a.ia.av.coleta, AMOSTRA);
+    if (a.ia?.caravana) somar(id, 'caravanaS', AMOSTRA);
+    if (a.veiculo) somar(id, 'veiculoS:' + a.veiculo, AMOSTRA);
+    medirCtx(ctx);
+    { const o = a.prog?.ouro | 0, v = ouroVisto[id] ?? o; let resto = o - v - (medido[id] | 0); medido[id] = 0;
+      const C = CLAS_NPC.find((K) => K.lider === id), E = C && s.clasNpc[C.id]; if (E) { const f = E.fundo | 0, fv = fundoVisto[id] ?? f; if (f !== fv) { pOuro(id, 'fundo do clã (50%)', -(f - fv)); resto += f - fv; } fundoVisto[id] = f; }
+      if (resto > 0) pOuro(id, 'ganho: caça/drop/venda/caravana', resto); else if (resto < 0) pOuro(id, 'outros (contratar, subir clã...)', resto); ouroVisto[id] = o; }
+    { marcarPocoes(ctx); const n = nPoc(a), v = pocVisto[id] ?? n; if (n > v) somar(id, 'pocaoGanhou', n - v); else if (n < v) somar(id, 'pocaoGastou', v - n); pocVisto[id] = n; }
+    { const C = CLAS_NPC.find((K) => K.id === ctx.AMIGA.clanpc), m = C && s.clasNpc[C.id]?.m.find((o) => o.id === id); if (m) somar(id, 'fn:' + (m.fn?.k || '-') + (m.fn?.r ? ':' + m.fn.r : ''), AMOSTRA); }
+    (e.fases ||= {})[fz] = (e.fases[fz] | 0) + AMOSTRA;
+    if (a.morto && !mortoAntes[id]) { e.mortes++; if (dC < 120) e.mortesClareira++; }
+    mortoAntes[id] = !!a.morto;
+    if (dC < 120) e.clareiraS += AMOSTRA;
+    if (a.grind?.dia) e.grind[a.grind.dia] = Math.max(e.grind[a.grind.dia] | 0, a.grind.seg | 0);
+    const c = a.ia?.av?.c; if (c && ['cacar'].includes(a.ia.av.fase)) e.campos[c.id + '(' + (c.nivel ?? '?') + ')'] = (e.campos[c.id + '(' + (c.nivel ?? '?') + ')'] | 0) + AMOSTRA;
+  }
+  const hora = Math.floor((t - T0) / 3600e3);
+  for (const C of CLAS_NPC) {
+    const E = s.clasNpc[C.id]; if (!E) continue;
+    if (hora !== (hVisto[C.id] ?? -1) && E.bau) { hVisto[C.id] = hora; const q = {}; for (const o of E.bau) if (o) q[o.k] = (q[o.k] | 0) + (o.n || 1); (bauHora[C.id] ||= []).push([hora, q.lenha | 0, q.minerio_ferro | 0, q.barra_ferro | 0, q.carvao | 0, (q.tilapia | 0) + (q.lambari | 0) + (q.traira | 0) + (q.cenoura | 0), E.dsp?.fome ? 1 : 0, E.cofre | 0]); }
+    for (const l of E.log || []) { const k = C.id + JSON.stringify(l); if (!logVisto[k]) { logVisto[k] = 1; eventos.push({ dia: Math.floor((t - T0) / 864e5) + 1, cla: C.n, l }); } }
+  }
+}
+
+function retrato(t) {
+  const r = s.retratoClasNpc();
+  const extra = (id) => { const C = CLAS_NPC.find((K) => K.id === id), E = s.clasNpc[id], L = s.liderNpc(C); if (!L) return {};
+    const sub = s.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + Math.max(0, (E.cofre | 0) - (s.alvoCofreNpc?.(C, E) | 0)), fontes: [E.bau || [], L.prog.mochila] });
+    const bau = {}; for (const o of E.bau || []) if (o?.k) bau[o.k] = (bau[o.k] | 0) + (o.n || 1);
+    return { subir: sub.falta || 'pode subir', bau, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
+  return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta })) }));
+}
+
+const passos = Math.round(DIAS * 86400 / DT), porAmostra = Math.round(AMOSTRA / DT);
+const t0 = performance.now(); let proxDia = T0 + (Number(process.env.RETRATO_H) || 24) * 3600e3;
+for (let i = 1; i <= passos; i++) {
+  s.passo(DT);
+  if (i % porAmostra === 0) {
+    const t = relogio.agora(); olhar(t);
+    if (t >= proxDia) {
+      const d = porDia.length + 1, R = retrato(t); porDia.push({ dia: d, clas: R });
+      const ms = performance.now() - t0;
+      console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
+      for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
+      proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
+      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+    }
+  }
+}
+if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+console.log('fim em', ((performance.now() - t0) / 60000).toFixed(1), 'min');

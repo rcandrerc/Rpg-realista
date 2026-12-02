@@ -92,7 +92,7 @@ export const LeilaoBots = {
     const op = [];
     // material do clã (só o líder de clã bot, sobre o fundo do clã): preço que sobe com a riqueza: LEILAO_BOT.riqueza
     const K = this.materialClaLeilaoNpc?.(j), Kf = K ? { ...K.falta } : null;
-    const fundo = () => (K?.E.fundo | 0), sobraCla = () => fundo() + ouro() - presa(), sobraEu = () => ouro() - presa();
+    const fundo = () => (K?.E.fundo | 0) + (K?.sobraCofre?.() | 0), sobraCla = () => fundo() + ouro() - presa(), sobraEu = () => ouro() - presa();
     if (K) freioDiaBot((K.E.leiDia ||= {}), sobraCla(), agora); // preço que sobe com a riqueza: o freio do dia (LEILAO_BOT.riqueza)
     const dia = freioDiaBot((lb.dia ||= {}), sobraEu(), agora);
     for (const a of [...L.anuncios, ...L.casaPara(j.conta, agora)]) { // a casa com o preço dele (sobe a cada compra)
@@ -137,7 +137,8 @@ export const LeilaoBots = {
         const E = K.E, bau = Array.isArray(E.bau) ? E.bau : (E.bau = Array(CLA.bauCla).fill(null)); if (a.preco > fundo() + ouro()) continue;
         const prova = bau.map((x) => (x ? { ...x } : null)); if (!guardar(prova, { ...a.item })) continue;
         const r = L.comprar(a.id, j.conta); if (typeof r === 'string') continue;
-        const f = Math.min(fundo(), a.preco); E.fundo = fundo() - f; p.ouro -= a.preco - f; if (Number.isFinite(E.ouroL)) E.ouroL = p.ouro | 0;
+        // paga com o fundo do clã, depois com a sobra do cofre (clã rico, regra-bot.js CLA_RICO) e por último com a bolsa
+        const fF = Math.min(E.fundo | 0, a.preco), fC = Math.min(K.sobraCofre?.() | 0, a.preco - fF); E.fundo = (E.fundo | 0) - fF; E.cofre = (E.cofre | 0) - fC; p.ouro -= a.preco - fF - fC; if (Number.isFinite(E.ouroL)) E.ouroL = p.ouro | 0;
         guardar(bau, { ...a.item }); n++; if (o.sobre) E.leiDia.g += a.preco;
         this.anotarLeilaoAmiga(j, 'comprou', `${nomeItem(a.item)} de ${a.vendedor} por ${a.preco} (${o.por})`);
         if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão para ${this.AMIGA.nome}: ${r.liquido} de ouro com o Otávio${r.taxa ? ` (taxa ${r.taxa})` : ''}`);

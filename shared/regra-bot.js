@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -80,7 +80,12 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
 // todo bot coleta, minera, pesca e planta só no lado da raça dele ou em terra livre (André 2026-12-02: "só tem geada no mapa
 // ali perto da clareira... eles não estão ficando no lado deles"): acabava a árvore/o veio e ia para o próximo mais perto,
 // atravessando a divisa. true = (x, z) é do lado da outra raça
-export function ladoInimigoBot(sim, j, x, z) { const t = territorioDe(x, z); return (t === 'chama' || t === 'geada') && t !== (sim.racaDe?.(j) || 'chama'); }
+// André 2026-12-02 (remoção aprovada): "acabou esse lance de farmar só do seu lado... Isso é para tudo, para todos, em todas
+// as situações. Eles podem farmar em qualquer lado, a qualquer momento, qualquer bot, qualquer líder." Coletar, pescar,
+// minerar, plantar e fazer pack: nenhum bot filtra mais por lado (recruta, líder, membro, livre, online ou offline). Fica a
+// função (todos os caminhos passam por ela) para a trava ferramentas/testes/regra-unica-bots.mjs. O grind (campo de caça
+// por nível, faixaCampoBot) não muda.
+export function ladoInimigoBot() { return false; }
 
 // ---------- TAREFA DE LÍDER: CARRINHO ----------
 // o líder sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for material de usar
@@ -118,6 +123,23 @@ export function freioDiaBot(o, sobra, agora = Date.now()) {
   const d = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10);
   if (o.d !== d) Object.assign(o, { d, max: Math.max(0, Math.round((sobra || 0) * LEILAO_BOT.riqueza.dia)), g: 0 });
   return o;
+}
+
+// CLÃ RICO (André 2026-12-02: "o nível de gold no cash tá muito alto, eles começam a focar em outra coisa... deixa de ser a
+// prioridade... vão procurar madeira na Action House e compram lá, nem que seja do mercado automático"), todo clã bot:
+// com o cofre acima da reserva (alvoCofreNpc) passando de CLA_RICO.x vezes o ouro do próximo nível do clã (no mínimo
+// CLA_RICO.min), o ouro deixa de ser a prioridade e o NÍVEL DO CLÃ passa à frente:
+// - o pack não usa o material do próximo nível (caravana.js temMatCaravana guarda, como já guardava o do upgrade do carrinho);
+// - o líder compra o material do nível no leilão (anúncios e a casa, o mercado automático) pagando também com a sobra do
+//   cofre, não só com o fundo e a bolsa (leilao-bots.js comprarLeilaoAmiga), com o preço que sobe com a riqueza de sempre.
+export const CLA_RICO = { x: 5, min: 20000 };
+export function claRicoBot(sobraCofre, nvCla) {
+  const N = CLA.niveis[(nvCla || 1) + 1]; if (!N) return false; // clã no máximo: nada a priorizar
+  return (sobraCofre || 0) >= Math.max(CLA_RICO.min, CLA_RICO.x * (N.ouro | 0));
+}
+// o material do próximo nível do clã que o pack deixa de usar quando o clã está rico ({} se não está)
+export function guardaNivelClaBot(sobraCofre, nvCla) {
+  return claRicoBot(sobraCofre, nvCla) ? { ...(CLA.niveis[(nvCla || 1) + 1]?.mat || {}) } : {};
 }
 
 // ---------- DESTRAVA (André 2026-12-02) ----------

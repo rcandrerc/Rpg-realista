@@ -2243,7 +2243,7 @@ export const PACK_REGRAS = {
   k: 2.88, extra: 1.2, perto: 40, vigor: 12,
   dist: { curto: 462, a: 0.3, porM: 1 / 140, maxCurto: 3.6, porMLongo: 1 / 500, max: 6 },
   areas: { niveis: [1, 10, 30, 50, 70], fator: [1, 1.8, 2.9, 4.3, 5.9], raio: 60, forte: 250 },
-  mercado: { livres: 4, cai: 0.03, minimo: 0.5, volta: 360 },
+  mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
   mercador: { material: 0.15, preco: 0.25 },
   navio: 1.5, navioMin: 30,
   // nas costas: velocidade x0,5 da corrida (5,4 -> 2,7 m/s), sem corrida e sem montaria. André 2026-11-18: "dá uma nerfada

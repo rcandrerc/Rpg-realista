@@ -1,5 +1,6 @@
-// André 2026-12-02 ("só tem geada no mapa ali perto da clareira... eles não estão ficando no lado deles"): todo bot coleta,
-// minera, pesca e planta só no lado dele ou em terra livre (acabava a árvore e ia para a próxima, atravessando a divisa).
+// Lado: era "só no lado dele" (André 2026-12-02 de manhã); trocado à tarde (remoção aprovada, André 2026-12-02: "Eles podem
+// farmar em qualquer lado, a qualquer momento, qualquer bot, qualquer líder"): na divisa, o bot pega o recurso mais perto,
+// de qualquer lado.
 // E o líder de clã bot sem carrinho ("até eles terem um carrinho, eles deveriam vender tudo... que não for material de
 // usar carrinho"): guarda só o material do carrinho e vende o resto; o carrinho sai mesmo com a bolsa cheia.
 // Uso: node ferramentas/testes/bot-lado-venda.mjs
@@ -18,13 +19,10 @@ const m = sortearRecruta(Math.random, CLA.tiers[0], 10, Date.now()); m.fn = { k:
 const x = s.amigosIa.find((o) => o.amiga && o.AMIGA.clanpc === 'geada'), a = x.amiga;
 a.x = 285; a.z = 190; // na divisa, como o recruta que veio cortando árvore em direção à Clareira
 for (const R of [{ coleta: 'lenha', no: 'arvore' }, { coleta: 'minerar', no: 'pedra' }, { coleta: 'minerar', no: 'cobre' }]) {
-  const L = x.lugarRecursoAmiga(a, R); ok(L && territorioDe(L.x, L.z) !== 'chama', `Geada na divisa: próximo ${R.no} fica do lado dele (${L && Math.round(L.x)},${L && Math.round(L.z)} ${L && territorioDe(L.x, L.z)})`);
+  const L = x.lugarRecursoAmiga(a, R); ok(L, `Geada na divisa: acha ${R.no} de qualquer lado (${L && Math.round(L.x)},${L && Math.round(L.z)} ${L && territorioDe(L.x, L.z)})`);
 }
-for (const t of ['lenha', 'minerar']) { const L = x.lugarColetaAmiga(a, t); ok(!L || territorioDe(L.x, L.z) !== 'chama', `Geada: lugar de ${t} sozinho não é do lado Chama`); }
-const q = x.quadradoPlantioAmiga(a, new Set()); ok(!q || territorioDe(q.x, q.z) !== 'chama', 'Geada: planta do lado dele');
-// o Dário (Chama) do outro lado: só Chama ou livre
+{ const L = x.lugarRecursoAmiga(a, { coleta: 'lenha', no: 'arvore' }); ok(L && territorioDe(L.x, L.z) === 'chama', `Geada na divisa: a árvore mais perto do lado Chama também vale`); }
 const d = s.amigosIa.find((o) => o.AMIGA.id === 'dario'), D = d.amiga; D.x = 260; D.z = 60;
-{ const L = d.lugarRecursoAmiga(D, { coleta: 'lenha', no: 'arvore' }); ok(L && territorioDe(L.x, L.z) !== 'geada', 'Dário na divisa: árvore do lado Chama'); }
 // líder sem carrinho: vende tudo menos o material do carrinho
 D.prog.carrinho = null; D.prog.mochila.fill(null); D.prog.ouro = 40;
 for (const k of ['pedra', 'lenha', 'couro', 'minerio_ferro', 'carne', 'barra_ferro', 'barra_cobre', 'cristal', 'tecido', 'carvao']) guardar(D.prog.mochila, { k, n: 50 });

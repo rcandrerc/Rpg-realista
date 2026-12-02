@@ -1012,7 +1012,7 @@ func _itens_passe(mostrar: bool) -> void:
 		itens_ui.add_child(_slot_item("passe_caverna", "x%d" % _tenho("passe_caverna"), Menu.OURO_CLARO))
 
 # André 2026-12-02: quanto cada mercador paga agora pelo pack feito aqui, em cartões (ícone de ouro, valor e queda), sem lista
-# de texto. A queda (vermelha) é a do mercado cheio daquele mercador para você (shared/transporte.js mercadoK).
+# de texto. A queda (vermelha) é a do mercado cheio para você (todos os packs que você entregou, em qualquer mercador) (shared/transporte.js mercadoK).
 var destinos_ui: HFlowContainer
 func _destinos_pack() -> void:
 	if destinos_ui == null:

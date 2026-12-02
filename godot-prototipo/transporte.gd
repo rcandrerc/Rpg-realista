@@ -1443,11 +1443,11 @@ func opcoes_mercador(n: Dictionary) -> Array:
 	return [fala, ops]
 
 # André 2026-12-02 ("mostrar o percentual de queda que já teve e o valor atualizado que a gente vai receber"): o mercado
-# cheio do servidor (shared/transporte.js mercadoK), por jogador, mercador e tipo de pack: 1.0 = sem queda
+# cheio do servidor (shared/transporte.js mercadoK), por jogador, todos os packs juntos: 1.0 = sem queda
 func queda(npc_id: String, k: String) -> float:
 	var M: Dictionary = PR.get("mercado", {})
 	var D = m.P.prog.get("pkD", {})
-	var e = D.get(npc_id + ":" + k) if D is Dictionary else null
+	var e = D.get("*") if D is Dictionary else null # regra F (André 2026-12-02): todos os packs juntos, em qualquer mercador
 	if M.is_empty() or not (e is Array) or e.size() < 2:
 		return 1.0
 	var agora := Time.get_unix_time_from_system() * 1000.0

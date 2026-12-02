@@ -40,14 +40,15 @@ ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
 // pack genérico (André 2026-12-02: "se tiver com a taxa muito baixa, ele faça o pack em outro lugar"): o líder escolhe o
 // pack do lado dele que paga mais AGORA por material; vendendo muito num, troca para outro sozinho
 {
-  const { mercadoConta } = await import('../../shared/transporte.js');
+  const { mercadoConta, mercadoK } = await import('../../shared/transporte.js');
   L.prog.carrinho = { lv: 1, comb: 0 }; L.prog.pkD = {};
   const k1 = s.packAlvoNpc(L);
   ok(['metal', 'couro'].includes(k1), `Geada: escolhe entre os packs do lado dela (${k1})`);
   const ms = s.mercadoresPack().filter((m) => m.raca === 'geada');
   for (let i = 0; i < 40; i++) for (const m of ms) mercadoConta(L.prog, m.id, k1); // o preço do pack dele cai até o mínimo
+  // regra F (André 2026-12-02): a queda é de todos os packs juntos; o líder segue no que paga mais por trabalho
   const k2 = s.packAlvoNpc(L);
-  ok(k2 && k2 !== k1, `vendeu muito ${k1} (o preço caiu): troca para ${k2}`);
+  ok(k2 === k1 && mercadoK(L.prog, ms[0].id, 'metal') === mercadoK(L.prog, ms[1].id, 'couro') && mercadoK(L.prog, ms[0].id, 'metal') < 1, `vendeu muito ${k1}: o preço cai em todo pack, segue no que rende mais por trabalho (${k2})`);
   const g = s.guardaPackNpc(C, E, L);
   ok(Object.keys(g).length > 3, `o baú guarda o material do pack novo e uma carga do antigo (${Object.keys(g).join(', ')})`);
 }
@@ -58,6 +59,7 @@ ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
   const ms = s.mercadoresPack().filter((m) => m.raca === 'geada');
   ok(ms.every((m) => nivelArea(m.x, m.z) <= 30), `mercadores de pack da Geada em área baixa (${ms.map((m) => nivelArea(m.x, m.z)).join(', ')})`);
   L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null); E.rotas = {}; L.prog.pkD = {};
+  E.cofre = s.alvoCofreNpc(C, E); // cofre na reserva: o clã não está rico (com o clã rico o couro do próximo nível não vira pack, regra-bot.js CLA_RICO)
   E.bau[0] = { k: 'couro', n: 16 }; E.bau[1] = { k: 'carne', n: 4 };
   const R = s.rotaCaravana(C, E, L, 8, 2);
   ok(R && R.k === 'couro' && R.A.raca === 'geada', `Geada Nv 8 com couro e carne: tem rota (${R && R.A.id + '>' + R.B.id})`);
