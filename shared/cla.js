@@ -2328,7 +2328,7 @@ export const Cla = {
   // que mudaram de função. rnd: para os testes
   ordensLiderNpc(C, E, L, ctxs, temLote, rnd = Math.random) {
     const O = CLAS_NPC_ORDENS, P = { grind: 1, alma: 1, recurso: 1, fazenda: 1, proteger: 1, ...(O.pesos[C.lider] || {}) };
-    const falta = this.faltaClaNpc(C, E, L), ameaca = this.ameacaClaNpc(C, L), nvL = L.prog.nivel | 0, mudou = [];
+    const falta = this.faltaClaNpc(C, E, L), falta0 = { ...falta }, ameaca = this.ameacaClaNpc(C, L), nvL = L.prog.nivel | 0, mudou = [];
     const sorte = () => 1 + (rnd() * 2 - 1) * O.sorte;
     for (const [r, fr] of Object.entries(this.faltaDespensaNpc(C, E, rnd))) falta[r] = Math.max(falta[r] || 0, fr); // comida e lenha (DESPENSA)
     const packFalta = this.faltaPackNpc?.(C, E, L) || {}, baixoPack = this.cofreBaixoNpc(C, E); // material de pack (shared/caravana.js)
@@ -2338,7 +2338,7 @@ export const Cla = {
     const fazTrabalho = (a) => !!Lote && !!this.canteiroDaFazenda(Lote, 'cenoura', a);
     const carroFalta = this.faltaCarroNpc?.(C, E, L) || {}, semCarro = !(L.prog?.carrinho || contar(L.prog?.mochila || [], 'carrinho') > 0); // carrinho e upgrade (André 2026-12-01)
     const chamaCaravana = (E.carChama || 0) > this.tempo || !!E.rev; // e a revanche do líder (shared/revanche.js): todos protegem o líder; // a caravana vai sair e chamou os recrutas (shared/caravana.js)
-    let chamados = 0;
+    let chamados = 0, foco; // foco: o material do nível do clã da vez (focoCla)
     let fazenda = false, arvores = false, protege = 0;
     const passeio = this.passeioNpc(C);
     // a fazenda só quando falta comida na despensa (2026-12-02, simulação de 1 semana: comida nunca vende, a semente sai do
@@ -2366,12 +2366,16 @@ export const Cla = {
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) && alcanca(r);
+        // UM MATERIAL POR VEZ no nível do clã (André 2026-12-02: "1 item fechou, o líder foca em outro, aí quando fecha foca
+        // em outro"): todos os recrutas com vigor vão atrás do material do nível que mais falta (empate: a ordem da receita)
+        // até fechar; aí o próximo. Antes se espalhavam (metade da falta para o próximo) e nenhum fechava
+        const focoCla = () => { if (foco === undefined) { const l = Object.entries(falta0).filter(([r, f]) => f > 0 && r !== 'alma' && deVigor(r)); foco = l.length ? l.reduce((a, b) => (b[1] > a[1] + 1e-9 ? b : a))[0] : null; } return foco; };
         // empate (tudo faltando 100%): sorteia entre os que mais faltam. Antes ia sempre o primeiro da lista (ferro do carrinho)
         // e a lenha, que o carrinho e a fornalha também pedem, nunca era mandada (simulação de 2026-12-02)
         const mais = (o) => { const l = Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)); if (!l.length) return undefined; const mx = Math.max(...l.map(([, f]) => f)), t = l.filter(([, f]) => f >= mx - 0.05); return t[Math.floor(rnd() * t.length)][0]; };
         // sem carrinho: o material dele primeiro (pack 1 por 1 não rende); com cofre baixo, o de pack; depois o que o clã pede;
         // depois mais pack; depois o upgrade do carrinho
-        const r = (semCarro && mais(carroFalta)) || (baixoPack && mais(packFalta)) || mais(falta) || mais(packFalta) || mais(carroFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
+        const r = (semCarro && mais(carroFalta)) || (baixoPack && mais(packFalta)) || focoCla() || mais(falta) || mais(packFalta) || mais(carroFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
         const best = { k: 'recurso', r };
         if (falta[r]) falta[r] *= 0.5; if (packFalta[r]) packFalta[r] *= 0.5; if (carroFalta[r]) carroFalta[r] *= 0.5; // o próximo vê que esse já tem gente (o carrinho também: os recrutas se dividem entre os itens)
         if (JSON.stringify(best) !== JSON.stringify(m.fn || null)) { m.fn = best; mudou.push(m.id); }

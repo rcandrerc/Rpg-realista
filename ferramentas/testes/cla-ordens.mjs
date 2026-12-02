@@ -49,7 +49,10 @@ xs.forEach((x) => { x.amiga.prog.nivel = 40; x.amiga.grind.seg = 0; x.amiga.prog
 s.ordensLiderNpc(C, E, L, xs, false, meio);
 const ks = E.m.map((m) => m.fn.k + ':' + (m.fn.r || ''));
 ok(E.m.some((m) => m.fn.k === 'recurso'), `do nível do líder e falta lenha/pedra/alma: farmam (${ks})`);
-ok(new Set(ks).size > 1, 'não vão todos atrás da mesma coisa');
+// um material por vez (André 2026-12-02: "1 item fechou, o líder foca em outro"): quem foi farmar vai todo no mesmo
+{ const fc = s.faltaClaNpc(C, E, L), rs = E.m.filter((m) => m.fn.k === 'recurso' && fc[m.fn.r]).map((m) => m.fn.r); ok(rs.length >= 1 && new Set(rs).size === 1, `farmam um material do nível por vez (${rs}; o carrinho sem ele vem antes, como sempre)`);
+  const car0 = L.prog.carrinho, cof0 = E.cofre; L.prog.carrinho = { lv: 1 }; E.cofre = 1e6; s.ordensLiderNpc(C, E, L, xs, false, meio);
+  const rs2 = E.m.filter((m) => m.fn.k === 'recurso').map((m) => m.fn.r); ok(rs2.length >= 2 && new Set(rs2).size === 1 && fc[rs2[0]], `com carrinho: todos no mesmo material do nível (${rs2})`); L.prog.carrinho = car0; E.cofre = cof0; }
 // sem vigor: não farma (grinda ou protege)
 xs.forEach((x) => { x.amiga.prog.vigor = { v: 0, t: Date.now() }; });
 s.ordensLiderNpc(C, E, L, xs, false, meio);
