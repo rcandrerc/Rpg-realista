@@ -139,20 +139,28 @@ ok(KITE.perto === CEREBRO.preparoPerto && KITE.max === CEREBRO.recuar, `recua do
 }
 ok(kiteDesde(1250, 1000) === 1280 && kiteDesde(1600, 1000) === 1000 && kiteDesde(0, 1000) === 1000, `magia concentrada que acaba em até ${KITE.espera} s: termina e corre; mais longa: corre já (cancela)`);
 
-// Nível que não fecha (ronda 2026-12-01: o guerreiro ficou 13,5 h no Nv 70 ganhando XP e perdendo tudo nas mortes)
+// Nível que não fecha (ronda 2026-12-01: o guerreiro ficou 13,5 h no Nv 70 ganhando XP e perdendo tudo nas mortes).
+// Conserto da mesma noite: o aviso fica (não some na morte seguinte) e o que vale é o maior XP do nível, não cara ou coroa
+// entre dois pontos.
 import { naoFecha, NAO_FECHA } from '../robo/robo-escolhas.mjs';
 {
   const h = NAO_FECHA.min * 60e3;
   let r = naoFecha(null, 0, 70, 50000);
-  ok(r.fecha && r.ref.t === 0 && r.ref.nv === 70 && r.ref.xp === 50000, 'primeira vez no nível: abre a janela');
-  r = naoFecha(r.ref, h - 1, 70, 10000);
-  ok(r.fecha && r.ref.t === 0, `antes de ${NAO_FECHA.min} min não julga, mesmo com o XP caindo`);
+  ok(r.fecha && r.ref.nv === 70 && r.ref.topo === 50000 && r.ref.tTopo === 0, 'primeira vez no nível: o teto é o XP de agora');
+  r = naoFecha(r.ref, h - 1, 70, 40000);
+  ok(r.fecha && r.ref.tTopo === 0, `menos de ${NAO_FECHA.min} min abaixo do teto: ainda fecha`);
   r = naoFecha(r.ref, h, 70, 49000);
-  ok(!r.fecha && r.ref.t === h && r.ref.xp === 49000, `XP do nível menor que ${NAO_FECHA.min} min antes: não fecha (e a janela anda)`);
-  r = naoFecha(r.ref, 2 * h, 70, 49000);
-  ok(!r.fecha, 'XP do nível igual: também não fecha');
-  r = naoFecha(r.ref, 3 * h, 70, 52000);
-  ok(r.fecha, 'XP do nível subiu na janela: fecha');
-  r = naoFecha(r.ref, 3 * h + 5, 71, 100);
-  ok(r.fecha && r.ref.nv === 71 && r.ref.t === 3 * h + 5, 'subiu de nível: janela nova');
+  ok(!r.fecha && r.ref.topo === 50000, `${NAO_FECHA.min} min sem passar do teto: não fecha`);
+  r = naoFecha(r.ref, h + 5 * 60e3, 70, 45000);
+  ok(!r.fecha, 'na morte seguinte o aviso continua (era o defeito: virava "N mortes na última hora")');
+  r = naoFecha(r.ref, 2 * h, 70, 50000);
+  ok(!r.fecha, 'XP igual ao teto: continua não fechando');
+  r = naoFecha(r.ref, 2 * h + 1, 70, 50001);
+  ok(r.fecha && r.ref.topo === 50001 && r.ref.tTopo === 2 * h + 1, 'passou do teto: fecha de novo e o teto sobe');
+  // parado no teto, o XP sobe e desce e quase nunca passa do maior: o aviso fica
+  let s = naoFecha(null, 0, 70, 60000), nao = 0;
+  for (let m = 1; m <= 240; m++) { s = naoFecha(s.ref, m * 60e3, 70, 60000 - 1000 * ((m * 37) % 9)); if (m > 60 && !s.fecha) nao++; }
+  ok(nao === 180, 'XP subindo e descendo abaixo do teto por 4 h: não fecha a partir de 1 h, sem piscar');
+  r = naoFecha(r.ref, 3 * h, 71, 100);
+  ok(r.fecha && r.ref.nv === 71 && r.ref.topo === 100, 'subiu de nível: teto novo');
 }

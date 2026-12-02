@@ -170,12 +170,15 @@ export const kiteDesde = (canalAte, agora) => (canalAte > agora && canalAte - ag
 
 // Nível que não fecha (ronda 2026-12-01). Cada morte tira 5% do XP que ele já tem no nível (MORTE.xp). Com muita morte
 // por abate, o XP do nível para de subir e ele nunca chega ao próximo: o guerreiro ficou 13,5 h no Nv 70 (30/11 a 01/12),
-// 1 morte a cada 5 abates, ganhando XP o tempo todo sem sair do lugar. A cada NAO_FECHA.min minutos no mesmo nível, compara
-// o XP do nível com o do começo da janela: se não subiu, é travado de verdade (a regra do André de 28/11, "um turno inteiro
-// sem subir"), e o aviso sai na hora, sem esperar o turno acabar. ref = { t, nv, xp } do começo da janela (ou null).
+// 1 morte a cada 5 abates, ganhando XP o tempo todo sem sair do lugar. É o travado de verdade (a regra do André de 28/11,
+// "um turno inteiro sem subir"), e o aviso sai na hora, sem esperar o turno acabar.
+// Conserto (ronda 2026-12-01, noite): a 1ª versão comparava o XP com o de 60 min antes só na virada da janela, e a morte
+// seguinte já trocava o aviso por "N mortes na última hora"; e, parado no teto, o XP sobe e desce, então a comparação dava
+// cara ou coroa. Agora vale o maior XP do nível: se ele não passa do melhor que já teve há NAO_FECHA.min min, não fecha,
+// e o aviso fica até o XP passar desse teto ou ele subir de nível.
+// ref = { nv, topo, tTopo }: o maior XP do nível visto até agora e quando (ou null).
 export const NAO_FECHA = { min: 60 };
 export function naoFecha(ref, agora, nv, xp) {
-  if (!ref || ref.nv !== nv) return { ref: { t: agora, nv, xp }, fecha: true }; // nível novo: janela nova
-  if (agora - ref.t < NAO_FECHA.min * 60e3) return { ref, fecha: true }; // menos de uma janela: ainda não julga
-  return { ref: { t: agora, nv, xp }, fecha: xp > ref.xp };
+  if (!ref || ref.nv !== nv || xp > ref.topo) return { ref: { nv, topo: xp, tTopo: agora }, fecha: true }; // nível novo ou XP no maior do nível
+  return { ref, fecha: agora - ref.tTopo < NAO_FECHA.min * 60e3 };
 }

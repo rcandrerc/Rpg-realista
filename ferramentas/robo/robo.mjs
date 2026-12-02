@@ -91,15 +91,16 @@ if (COMBATE) R.combate = { niveis: [], reforco: { tentativas: 0, ok: 0, ouro: 0 
 // alerta para o relatório (André: "quando começar a morrer com frequência ou ficar muito lento"): o nível que não fecha
 // (abaixo), 6+ mortes na última hora, ou o último nível levou mais que o dobro da média dos 3 de antes. Fica a última hora em que valeu.
 const mortesT = [];
-// nível que não fecha (ronda 2026-12-01): o XP do nível não subiu em NAO_FECHA.min min (as mortes comem o que ele ganha).
-// Vem primeiro: é o "travado de verdade" da regra do André, e diz quanto do nível ele tem.
+// nível que não fecha (ronda 2026-12-01): o XP do nível não passa do maior que ele já teve há NAO_FECHA.min min (as mortes
+// comem o que ele ganha). Vem primeiro e fica até o XP passar desse teto ou ele subir: é o "travado de verdade" da regra do
+// André, e diz até quanto do nível ele chega.
 let xpRef = null;
 function alertaCombate() {
   const L = R.combate.niveis, agora = Date.now(), min = Math.round((agora - R.inicio) / 60e3), mh = mortesT.filter((t) => agora - t < 3600e3).length;
   const ult = L.length ? min - L[L.length - 1].min : null, ant = L.slice(-4).map((x, i, a) => (i ? x.min - a[i - 1].min : null)).filter((x) => x != null);
   const media = ant.length ? ant.reduce((a, b) => a + b, 0) / ant.length : null;
   const nf = prog ? naoFecha(xpRef, agora, prog.nivel, prog.xp | 0) : null; if (nf) xpRef = nf.ref;
-  const motivo = nf && !nf.fecha ? `nível ${prog.nivel} não fecha: o XP do nível não subiu em ${NAO_FECHA.min} min (${mh} mortes na última hora; as mortes comem o que ele ganha; está em ${Math.round((100 * (prog.xp | 0)) / xpProximo(prog.nivel))}% do nível)`
+  const motivo = nf && !nf.fecha ? `nível ${prog.nivel} não fecha: o XP do nível não passa de ${Math.round((100 * nf.ref.topo) / xpProximo(prog.nivel))}% há ${Math.round((agora - nf.ref.tTopo) / 60e3)} min (${mh} mortes na última hora; as mortes comem o que ele ganha)`
     : mh >= 6 ? `${mh} mortes na última hora` : ult != null && media && ult > 2 * media && ult > 20 ? `nível ${prog.nivel} levou ${ult} min (média ${Math.round(media)})` : '';
   // um achado só, o mais novo (ronda 2026-11-27: "6 mortes", "7 mortes"... viravam um achado cada e tiravam as travadas
   // de verdade da lista, que guarda 60)
