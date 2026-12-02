@@ -6,11 +6,12 @@
 // pago de sempre. Loja, leilão e baú usam as mesmas mensagens do jogo (item, leilao, bau), com as mesmas regras de
 // distância. Para o celular fraco: a cada LEVE.envio s vai uma foto pequena só do que está perto (fotoLeve).
 import { planejarRota, terraId } from './rota.js';
-import { TUNEL, CAVERNA, noTunel } from './caverna.js';
+import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
-import { PROF_MAX } from './dados.js';
+import { PROF_MAX, PROFISSOES, RANKS, MERCADOR } from './dados.js';
+import { profBonus, profPontos, chanceRaridade } from './progresso.js';
 import { precoPack, mercadoK, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
 import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
@@ -143,6 +144,22 @@ function reforcoLeve(p, it) {
   const erro = lib ? `Reforçar: ${lib.toLowerCase()}` : e >= max ? 'Reforço no máximo!' : tem < pr.n ? `Você não pode reforçar mais: não tem atributo suficiente (precisa ${pr.n} de ${nomeAtributoReforco(pr.k)}, você tem ${tem})`
     : (p.ouro || 0) < custo ? `Ouro insuficiente (${p.ouro || 0}/${custo})` : mat && temMat < mat.n ? `${ITENS[mat.k].nome} insuficiente (${temMat}/${mat.n})` : '';
   return [e, max, chanceReforco(e), custo, mat ? `${mat.n} de ${ITENS[mat.k].nome}` : '', erro, contar(p.mochila || [], 'protecao_reforco')];
+}
+// aba Profissões (menu.gd linha_prof_card): [nome, grupo, desc, nv, rank, pontos, pontos do nível, do próximo, bônus]
+function profsLeve(p) {
+  const pc = (v, d = 0) => (Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString('pt-BR');
+  return Object.entries(PROFISSOES).map(([k, pf]) => {
+    const pts = p.prof?.[k] || 0, nv = profNivel(pts), b = profBonus(pts), bon = [];
+    if (k === 'mer') {
+      const km = (nv - 1) / Math.max(1, PROF_MAX - 1), PR = PACK_REGRAS.mercador || { preco: 0.25, material: 0.15 }, mc = mercador(pts);
+      bon.push(`Pack: +${pc(PR.preco * km)}% ouro, -${pc(PR.material * km)}% material, -${Math.round(b.menosVigor * 100)}% vigor`, `Rosa paga +${pc(mc.venda)}% e cobra -${pc(mc.compra)}%`, `1 ponto a cada ${MERCADOR.pontoOuro} de ouro negociado`);
+    } else {
+      if (b.menosVigor > 0) bon.push(`-${Math.round(b.menosVigor * 100)}% vigor`);
+      if (k === 'min' || k === 'len') { if (b.rapidez > 1) bon.push(`+${pc(b.rapidez - 1, 1)}% mais rápido`); if (b.extra > 0) bon.push(`+${Math.round(b.extra * 100)}% de chance de +1`); }
+      else bon.push(`${pc(chanceRaridade(pts), 1)}% de chance de subir a raridade`);
+    }
+    return [pf.nome, pf.grupo, pf.desc, nv, RANKS[b.rank], Math.floor(pts), profPontos(nv), profPontos(nv + 1), (bon.length ? bon : ['Trabalhe para subir de rank']).join(' · ')];
+  });
 }
 // catalisador do leve (menu.gd perguntar_evoluir / perguntar_destruir, André 2026-11-07): o que a janela da peça mostra.
 // Evoluir: [raridade nova, nome dela, [[nome, tem, precisa]...], falha %, sorte %, o que impede agora ('' = pode)].
@@ -697,6 +714,7 @@ export const Leve = {
       // golpes = as barras do jogo (André 2026-11-27: "igual ao jogo"): prog.barras e msg 'barra' {barra, lista}, como a aba Habilidades do jogo
       ba: Object.fromEntries(BARRAS.map((b) => [b, [...(p.barras?.[b] || [])]])),
       hs: Object.entries(HABS).filter(([k]) => BARRAS.some((b) => cabeNaBarra(k, b))).map(([k, H]) => [k, H.nome, H.arvore, H.desc || '', H.libera || 1, p.habs?.[k]?.nv || 1]),
+      pf: profsLeve(p), // aba Profissões do jogo (menu.gd montar_profissoes)
       tit: p.tit?.uso || '', tits: (p.tit?.tem || []).filter((k) => TITULOS[k]).map((k) => [k, TITULOS[k].nome, `${TITULOS[k].como}${TITULOS[k].b ? ' · ' + b(TITULOS[k].b) : ''}`]) };
   },
   // a foto pequena da página: eu, o caminho que falta, e só quem está perto
@@ -857,6 +875,7 @@ export const Leve = {
       // perto da água (André 2026-11-27: "aparecer opção de pescar e usar o barquinho se eu tiver na bag"), as mesmas contas do
       // jogo: ag = com a vara e água a até 4,4 m (pesca.gd: o botão Pescar); bq = barquinho na mochila e água funda a até 4 m
       // (transporte.gd _estado_botao); vc 'b' = no barquinho (o botão vira Descer)
+      ...((() => { for (const C of TUNEIS) if (dentroDaCaverna(C, j.x, j.z, (j.y || 0) + 0.3)) return { cv: C.id }; return {}; })()), // dentro de uma caverna: o leve desenha o túnel escuro (painel-tuneis.json)
       ...this.navioLeve(j), // o navio mercante (transporte.gd _estado_botao "navio" e abrir_navio)
       ...(j.veiculo === 'navio' ? { vc: 'n' } : j.veiculo === 'barquinho' ? { vc: 'b' } : (() => { const o = {}; if (!j.pesca && !j.veiculo && contar(j.prog.mochila, 'vara') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) > 0.05, 4.4)) o.ag = 1; if (!j.veiculo && contar(j.prog.mochila, 'barquinho') > 0 && acharPonto(j, (a, b) => fundoAgua(a, b) >= VEICULOS.barquinho.fundo, 4)) o.bq = 1; return o; })()),
       ...((() => { const x = this.missaoVezLeve(j); return x ? { mv: x } : {}; })()), // a barra da missão da vez com o Ir (missao_ativa.gd)

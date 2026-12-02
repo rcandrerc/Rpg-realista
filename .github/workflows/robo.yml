@@ -7,7 +7,7 @@ name: Robô de testes
 
 on:
   schedule:
-    - cron: '7 * * * *' # de hora em hora só para ter sempre um turno na fila (ver concurrency); era a cada 6 h
+    - cron: '7 * * * *' # de hora em hora, só de reserva: quem pede o próximo turno é o job proximo (ver lá)
   workflow_dispatch:
     inputs:
       minutos:
@@ -35,7 +35,11 @@ jobs:
     # Público: máquina do GitHub, como antes. Ver ferramentas/runner/LEIAME.md.
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO || 'aethra-robo') || 'ubuntu-latest' }}
     timeout-minutes: 358
+    outputs:
+      jogou: ${{ steps.tempo.outputs.min }} # minutos deste turno: o job proximo só pede outro com 30 ou mais
     steps:
+      - name: Marcar a largada
+        run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           lfs: false
@@ -47,7 +51,9 @@ jobs:
       - name: Jogar no servidor de verdade
         # André 2026-11-27: o robô foi zerado e só grinda (--cacar) no combate de teste (COMBATE_TESTE), do Nv 1 ao 100,
         # medindo tempo por nível, mortes e reforço (--combate). Segue achando travamentos. Voltar ao de antes: tirar os dois.
-        run: node ferramentas/robo/robo.mjs --combate --cacar --minutos "${{ github.event.inputs.minutos || '350' }}"
+        env:
+          MINUTOS: ${{ github.event.inputs.minutos || '350' }}
+        run: node ferramentas/robo/robo.mjs --combate --cacar --minutos "$MINUTOS"
       - name: Guardar o relatório
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,3 +62,30 @@ jobs:
           path: robo-relatorio.json
           retention-days: 2 # plano v3: cota de artefatos com o repositório fechado; a ronda das 9h só olha as últimas 24 h
           if-no-files-found: ignore
+      - name: Quanto tempo jogou
+        id: tempo
+        if: always()
+        run: echo "min=$(( ($(date +%s) - ${T0:-$(date +%s)}) / 60 ))" >> "$GITHUB_OUTPUT"
+
+  proximo:
+    # 2026-12-02: a fila do #1154 com o cron de hora em hora não bastou. Das 02:33 às 11:40 UTC o GitHub não criou nenhum
+    # turno agendado dos robôs (os outros workflows agendados chegaram horas atrasados), e os dois ficaram parados das
+    # 03:41 (mago) e 05:24 (guerreiro) às 08:41 de Brasília (André: "Mas e o robô ta onde"). Agora o turno que acaba
+    # pede o seguinte: o novo entra na fila (concurrency lá em cima) e começa assim que este termina; o cron fica de
+    # reserva. Só pede se jogou 30 min ou mais (robô que quebra na largada não vira laço de turnos curtos) e se ninguém
+    # cancelou (o Cancel de quem reinicia à mão não pede outro). Job à parte, só com curl: o token com actions: write não
+    # passa pelo código do robô nem pelo npm. Sempre na main: o servidor só aceita o crachá do robo.yml da main.
+    needs: jogar
+    if: ${{ !cancelled() && needs.jogar.outputs.jogou >= 30 }}
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO || 'aethra-robo') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      actions: write # vale para o repositório todo, mas só neste job (o jogar não tem); o curl só pede o próximo turno
+    steps:
+      - name: Pedir o próximo turno
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -q -fsS --retry 3 -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/robo.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"minutos":"350"}}'
