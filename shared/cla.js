@@ -2007,10 +2007,11 @@ export const Cla = {
   cofreBaixoNpc(C, E) { return (E.cofre | 0) < this.alvoCofreNpc(C, E); },
   // o líder põe no cofre o que falta para o alvo (o resto do ouro fica na bolsa dele, como sempre)
   encherCofreNpc(C, E, L) {
-    // guarda na bolsa o ouro das poções e do conserto do grind dele (antes punha tudo: com 0 de ouro e sem poção, o líder
-    // voltava da saída para comprar poção e ficava descansando o dia inteiro, André 2026-12-01: "os líderes estão empacados")
-    const fica = (precoLoja(LOJA.find((o) => o.k === 'pocao'), L.prog.nivel) || 15) * (CLAS_NPC_REGRAS.pocoesLider || 0);
-    const falta = this.alvoCofreNpc(C, E) - (E.cofre | 0), v = Math.min(Math.max(0, falta), Math.max(0, (L.prog.ouro | 0) - fica));
+    // a reserva do clã vem antes de tudo (André 2026-12-02: "o líder sempre deixa o salário do clã e dos recrutas mais 20%
+    // para depois começar a gastar em qualquer coisa"), até o ouro das poções (CLAS_NPC_REGRAS.pocoesLider): com o preço da
+    // poção subindo com o nível, as 30 poções levavam todo o ouro do Dário (1.980 no Nv 23), o cofre nunca chegava no alvo e
+    // ele nunca contratava (simulação de 2026-12-02). Sem ouro e sem poção, o líder sai caçar mesmo assim (#1149)
+    const falta = this.alvoCofreNpc(C, E) - (E.cofre | 0), v = Math.min(Math.max(0, falta), Math.max(0, L.prog.ouro | 0));
     if (v <= 0) return false;
     L.prog.ouro -= v; E.cofre = (E.cofre | 0) + v; L.progSujo = true;
     return true;
