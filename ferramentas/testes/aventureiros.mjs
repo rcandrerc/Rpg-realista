@@ -23,7 +23,8 @@ for (const x of s.amigosIa) x.amigaEntrar('andre', false); // sem chave: vê tod
 const aventureiros = s.amigosIa.filter((x) => !x.AMIGA.terreno && !x.AMIGA.rival); // a Geada (Chama x Geada) fica de fora: tem teste próprio (guerra.mjs)
 ok(aventureiros.length === 18 && aventureiros.every((x) => x.amiga && s.jogadores.has(x.AMIGA.id)), 'os 18 entram no mundo junto com qualquer jogador');
 ok(aventureiros.every((x) => !x.amigaFalam.has('andre') && x.amigaDono == null), 'sem chave: nenhum vira "dono" de ninguém');
-ok(aventureiros.every((x) => x.amiga.prog.nivel <= 12) && aventureiros.find((x) => x.AMIGA.id === 'helena').amiga.prog.nivel === 12 && aventureiros.find((x) => x.AMIGA.id === 'tome').amiga.prog.nivel === 5, 'nível da lista, sem passar do jogador mais alto (Helena 20 -> 12)');
+// sem teto de nível para nenhum bot (André 2026-12-02, varredura: "Sem teto para todo bot")
+ok(aventureiros.find((x) => x.AMIGA.id === 'helena').amiga.prog.nivel === 20 && aventureiros.find((x) => x.AMIGA.id === 'tome').amiga.prog.nivel === 5 && aventureiros.every((x) => x.amiga.semTeto), 'nível da lista, sem teto do jogador mais alto (Helena 20, Tomé 5)');
 ok(aventureiros.every((x) => x.amiga.prog.equip.cajado && x.amiga.prog.equip.espada), 'espada e cajado, como todo herói');
 const lia = aventureiros.find((x) => x.AMIGA.id === 'tome'), isolda = aventureiros.find((x) => x.AMIGA.id === 'isolda');
 for (let i = 0; i < 3; i++) s.passo(0.05);
@@ -47,7 +48,7 @@ console.log('fases vistas:', [...fases].join(', '), '| longe da vila:', longe.si
 ok(fases.has('ir') && fases.has('cacar'), 'saem para o campo e caçam sozinhos');
 ok(longe.size >= 10, `andam pelo mundo (${longe.size} de 20 saíram da vila)`);
 ok(ganhou >= 5, `ganham XP caçando (${ganhou} de 20)`);
-ok(aventureiros.every((x) => x.amiga.prog.nivel <= 12), 'ninguém passou do jogador mais alto');
+ok(aventureiros.every((x) => x.amiga.semTeto), 'todo aventureiro sem teto de nível (como a Geada e os recrutas)');
 // limite: 8 ms; no GitHub (máquina ~2x mais lenta) 12 ms (André 2026-11-23, PR 846). O servidor tem 50 ms por passo
 // André 2026-11-30 (quarto clã da Geada, +5 bots: 23 -> 28 no mundo deste teste): 10 ms aqui, 16 no GitHub; o servidor tem 50 ms
 const limiteMs = process.env.GITHUB_ACTIONS ? 16 : 10;
@@ -67,8 +68,8 @@ for (const n of salvos) s2.carregarNpc(n.id, { ...n.dados, t: Date.now() - 2 * 2
 s2.adicionarJogador('andre', 'André', 'ruiva', {});
 for (const x of s2.amigosIa) x.amigaEntrar('andre', false);
 const lune = s2.amigosIa.find((x) => x.AMIGA.id === 'lune').amiga, lune0 = salvos.find((n) => n.id === 'lune').dados.prog;
-ok(lune.prog.nivel * 1e6 + lune.prog.xp > lune0.nivel * 1e6 + lune0.xp && lune.prog.nivel <= 12, `2 dias fora: Lune subiu devagar (Nv ${lune0.nivel} -> ${lune.prog.nivel})`);
-ok(s2.amigosIa.every((x) => !x.amiga || x.AMIGA.rival || x.amiga.prog.nivel <= 12), 'offline também não passa do teto');
+ok(lune.prog.nivel * 1e6 + lune.prog.xp > lune0.nivel * 1e6 + lune0.xp && lune.prog.nivel >= lune0.nivel, `2 dias fora: Lune subiu devagar (Nv ${lune0.nivel} -> ${lune.prog.nivel})`);
+ok(s2.amigosIa.every((x) => !x.amiga || x.amiga.semTeto), 'offline também sem teto, para todos');
 // com chave: conversa, e o aventureiro acompanha quem tem a chave
 const s3 = new Simulacao(MAPA_CLAREIRA); s3.iaPorChave = true;
 s3.adicionarJogador('sem', 'Sem', 'ruiva', {}); s3.adicionarJogador('com', 'Com', 'ruiva', {});

@@ -30,8 +30,10 @@ for (const x of bots) { const j = x.amiga; j.prog.nivel = Math.max(20, j.prog.ni
 passo(5400); // a missão do dia (até 1 h) e as diárias
 const c = por('cecilia'), d = por('dario');
 ok([c, d].some((x) => (x.amiga.prog.diarias?.n?.arvores || 0) >= 4), 'Cecília e Dario: plantam as árvores da diária mesmo com a caça do dia feita');
+// regra única (André 2026-12-02): missão e diária são do Livre; com ordem do líder (a Cecília é membro do clã do Dario) não
 for (const x of [c, d]) {
   const j = x.amiga;
+  if (!x.modoLivreAmiga()) { console.log(`   ${x.AMIGA.nome}: com ordem do líder, segue a ordem (missão só no Livre)`); continue; }
   ok((j.missaoDia?.seg || 0) > 0 || j.prog.hist.ac, `${x.AMIGA.nome}: fez missão da história mesmo com a caça do dia feita`);
 }
 

@@ -27,7 +27,14 @@ ok(livre > 0, `sem grind sobrando e sem vigor, vai para o Livre (${livre} vezes)
 vigor(1); E.bau = Array(60).fill(null); E.bau[0] = { k: 'cenoura', n: 5000 };
 let faz = 0; for (let i = 0; i < 30; i++) { s.ordensLiderNpc(C, E, L, ctxs, true); faz += E.m.filter((m) => m.fn?.k === 'fazenda').length; }
 ok(faz === 0, `com a despensa cheia, ninguém vai para a fazenda (${faz})`);
-// 3) despensa vazia e vigor cheio: a fazenda volta a valer
+// 3) despensa vazia e vigor cheio: a fazenda volta a valer, se tiver canteiro para cuidar (Rita Corvo, 2026-12-02)
 E.bau = Array(60).fill(null);
+const ldc = s.loteDaConta, cdf = s.canteiroDaFazenda;
+s.loteDaConta = () => ({ horta: { '0,0': {} } });
+s.canteiroDaFazenda = () => null; // fazenda em dia: nada a fazer nela
+let emDia = 0; for (let i = 0; i < 60; i++) { for (const m of E.m) m.fn = null; s.ordensLiderNpc(C, E, L, ctxs, true); emDia += E.m.filter((m) => m.fn?.k === 'fazenda').length; }
+ok(emDia === 0, `fazenda em dia: ninguém fica parado nela com o vigor cheio (${emDia})`);
+s.canteiroDaFazenda = () => '0,0'; // canteiro vazio, sem água ou maduro
 let faz2 = 0; for (let i = 0; i < 60; i++) { for (const m of E.m) m.fn = null; s.ordensLiderNpc(C, E, L, ctxs, true); faz2 += E.m.filter((m) => m.fn?.k === 'fazenda').length; }
 ok(faz2 > 0, `com a despensa vazia, alguém vai para a fazenda (${faz2})`);
+s.loteDaConta = ldc; s.canteiroDaFazenda = cdf;
