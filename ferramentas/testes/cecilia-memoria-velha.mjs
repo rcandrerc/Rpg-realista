@@ -39,5 +39,5 @@ ok(/"DG" \(nunca "DM"/.test(sis) && /"pt"/.test(sis) && /"mob"/.test(sis) && /"f
   const R = c.rotinaAmiga(), fora = (R.voltaDe + 1) % 24;
   a.prog.dia = { h: fora, t: Date.now() }; a.ia.av = null;
   const sz = c.podeSairAmiga(a, j);
-  ok(sz && !sz.ok && /você sai das \d+h às \d+h; agora são \d+h/.test(sz.motivo || ''), `fora do horário diz as horas de verdade (${sz?.motivo})`);
+  ok(sz && (sz.ok || !/horário/.test(sz.motivo || '')), `sem horário de bot (regra única 2026-12-02): fora da rotina ela sai igual (${JSON.stringify(sz)})`);
 }

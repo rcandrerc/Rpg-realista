@@ -13,7 +13,7 @@ s.cla('A', { acao: 'fundar', nome: 'Brasil' }); L.prog.cla.nv = 3;
 const rec = s.mapa.npcs.find((n) => n.funcao === 'recrutador'); L.x = rec.x + 1; L.z = rec.z;
 s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 const x = s.recrutasNoMundo(L)[0], a = x?.amiga;
-ok(a && x.AMIGA.recruta && !x.AMIGA.clanpc && !a.semTeto, 'recruta do jogador no mundo, com teto de nível');
+ok(a && x.AMIGA.recruta && !x.AMIGA.clanpc && a.semTeto, 'recruta do jogador no mundo, sem teto de nível (como todo bot, 2026-12-02)');
 a.prog.hist = { v: 2, p: HISTORIA.length, ac: false, e: 0, n: 0, m: 0 }; a.prog.nivel = 70;
 a.prog.atr = { ...(a.prog.atr || {}), for: 60, int: 20 }; a.prog.mochila.fill(null);
 for (const l of Object.keys(a.prog.equip)) a.prog.equip[l] = null;
@@ -31,7 +31,7 @@ a.prog.equip.espada = { k: 'espada', r: 1 }; a.prog.ouro = 50000;
   const evo = x.evoluirQualAmiga(a);
   ok(evo && evo.l === 'espada', 'com runa Épica e material: vai evoluir a espada');
 }
-ok(!a.semTeto, 'continua com o teto de nível (só o equipamento mudou)');
+ok(a.semTeto, 'continua sem teto de nível (só o equipamento mudou)');
 // opção A (André 2026-11-30): Rara que sobra vira catalisador, a Mirela faz o Épico e ele guarda catalisador e material
 import { CATALISADOR as CAT, ITENS as IT } from '../../shared/index.js';
 import { guardar } from '../../shared/progresso.js';

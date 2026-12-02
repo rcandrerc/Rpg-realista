@@ -36,10 +36,9 @@ const { x: xg, a: ag } = novo({ k: 'grind' });
 ag.prog.ouro = 0; ag.prog.mochila = ag.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o));
 const v = xg.podeSairAmiga(ag, L);
 ok(v.ok, `recruta de clã bot sai no grind sem poção e sem ouro (${JSON.stringify(v)})`);
-ok(xg.ordemBotAmiga(), 'ordem do líder bot conta como ordem (sai a qualquer hora)');
 const ce = s.amigosIa.find((o) => o.amiga && !o.AMIGA.clanpc && !o.AMIGA.recruta && !s.fixoClaNpc(o));
 if (ce) { ce.amiga.prog.ouro = 0; ce.amiga.prog.mochila = ce.amiga.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o));
-  ok(!ce.ordemBotAmiga(), `${ce.AMIGA.nome} (sem clã bot) não ganha a ordem de bot`); }
+  ce.amiga.ia.av = null; const vc = ce.podeSairAmiga(ce.amiga, L); ok(vc.ok, `${ce.AMIGA.nome} (sem clã) também sai sem poção e sem ouro: regra única 2026-12-02 (${JSON.stringify(vc)})`); }
 
 // 3) Fragmento de Alma sem ninguém da outra raça perto: não anda a ronda até a Clareira, vai caçar
 const CL = TOTENS.lista.find((t) => t.id === 'clareira');

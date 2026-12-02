@@ -592,10 +592,9 @@ export const Cla = {
       }
       if (ia.encomenda && !ia.encomenda.pronta && ia.av?.encomenda) return;
       if (ia.encomenda?.pronta) ia.encomenda = null; // o que juntou já foi para o baú (ou fica na bolsa dele)
-      // clã bot: o líder dá a ferramenta simples para quem ele manda farmar (o jogador compra a dele na loja)
-      const fer = j.bot && x.AMIGA.atividades?.[R.coleta]?.ferramenta; if (fer && ITENS[fer] && contar(a.prog.mochila, fer) < 1) guardarQueCabe(a.prog.mochila, { k: fer, n: 1 });
-      if (!j.bot && ['minerar', 'lenha', 'pescar'].includes(R.coleta) && vigorDe(a.prog.vigor) < 1) { // sem vigor: modo livre até voltar (André 2026-11-24)
-        this.avisarLiderRecruta(x, j, 'vigor', 'Acabou meu vigor. Vou fazer minhas coisas e, quando ele voltar, volto pro trabalho.');
+      // regra única (2026-12-02): ferramenta de graça só existia no clã bot; agora todo recruta pega no Baú do Clã ou faz (precisaFerRecruta)
+      if (['minerar', 'lenha', 'pescar'].includes(R.coleta) && vigorDe(a.prog.vigor) < pisoVigorOrdem(a.prog.vigor?.m || VIGOR.max) + 1) { // nos 20% de vigor: modo livre até voltar (André 2026-11-24; 2026-12-02: todo recruta, nos 20%, como modoLivreAmiga)
+        this.avisarLiderRecruta(x, j, 'vigor', 'Cheguei nos 20% de vigor. Vou fazer minhas coisas e, quando ele voltar, volto pro trabalho.');
         if (!a.ia.av || a.ia.av.encomenda) avisa('Sem vigor: no modo livre até o vigor voltar');
         return;
       }
@@ -2083,7 +2082,8 @@ export const Cla = {
         if (!baixo && this.comprarDespensaNpc(E, L, n)) mudou = true;
         if (this.passoDespensa(D, b, n, this.baseDoClaNpc?.(C)).mudou) mudou = true;
         this.passoMoralNpc(E, L, ctxs.filter((x) => x.AMIGA.id !== C.lider), doM, agora);
-        this.mesaRecrutas(ctxs.filter((x) => x.AMIGA.id !== C.lider), this.estadoDespensa(D, b, n), agora, (x) => xpMoral(E.mo?.[x.AMIGA.id]?.mo ?? MORAL.inicio));
+        // o líder come da mesma despensa e ganha o mesmo bônus/fome dos recrutas (regra única, varredura 2026-12-02; antes ficava de fora)
+        { const cL = this.amigosIa.find((x) => x.AMIGA.id === C.lider && x.amiga); this.mesaRecrutas([...ctxs.filter((x) => x.AMIGA.id !== C.lider), ...(cL ? [cL] : [])], this.estadoDespensa(D, b, n), agora, (x) => xpMoral(E.mo?.[x.AMIGA.id]?.mo ?? MORAL.inicio)); }
       }
       // liderança: contrata o melhor que o ouro paga (deixa a reserva)
       // liderança: clã cheio, sobe de nível quando dá (as mesmas regras do jogador; o ouro é o do líder, com a reserva)

@@ -61,9 +61,58 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
   ok(Object.values(vistos).every((v) => v === vistos['gosto alto'] && v.split(',').length === 3), `campo Nv 64 com gosto "baixo": os mesmos 3 mais fortes (os do gosto "alto") para os 4 tipos (${JSON.stringify(vistos)})`);
 }
 
+// VARREDURA 2026-12-02 (André: "faz uma varredura entre os meus e os bots do jogo e vamos unificar tudo"): os 4 tipos e o
+// aventureiro sem clã (Cecília, os da Chama) recebem a mesma resposta em sair caçar, reforçar o equipamento e o vigor do Livre
+{
+  const CINCO = { ...tipos, 'aventureiro sem clã': { AMIGA: { id: 'av1' } } };
+  const ctx5 = (k) => Object.assign(Object.create(Amiga), { jogadores: new Map([['P', real], ['B', outroBot]]), fixoClaNpc: () => false, liderClaBotAmiga: () => false, claDoRecruta: () => null }, CINCO[k]);
+  const nomes = Object.keys(CINCO);
+  // de noite (hora do jogo 2h), sem poção e sem ouro, com moral: todos saem; moral acabou: ninguém sai
+  const corpo = (seg) => ({ morto: false, time: null, ia: {}, prog: { dia: 2 / 24, mochila: Array(20).fill(null), ouro: 0, nivel: 50 }, grind: { ...grindDoDia({}), seg } });
+  const sai = nomes.map((k) => ctx5(k).podeSairAmiga(corpo(0), { id: 'P', time: null }).ok);
+  ok(sai.every((v) => v === true), `de noite, sem poção e sem ouro: os 5 tipos saem caçar (${sai.join(', ')})`);
+  const cansou = nomes.map((k) => ctx5(k).podeSairAmiga(corpo(3 * 3600), { id: 'P', time: null }).ok);
+  ok(cansou.every((v) => v === false), `moral do dia acabou: nenhum dos 5 tipos sai caçar (${cansou.join(', ')})`);
+  ok(nomes.every((k) => ctx5(k).melhoraEquipAmiga({ semTeto: false }) === true), 'reforço, evolução e síntese: os 5 tipos');
+  const j = { prog: { vigor: { v: 150, m: 160, t: Date.now() }, nivel: 50 }, ia: {} };
+  const vl = nomes.map((k) => ctx5(k).vigorLivreAmiga(j).toFixed(1));
+  ok(vl.every((v) => v === vl[0]), `vigor do Livre (sem ordem): a mesma reserva para os 5 tipos (${vl.join(', ')})`);
+}
+// interruptores que separavam um tipo do outro e saíram na varredura: não podem voltar
+{
+  const PROIBIDO = /ordemSemHoraAmiga|ordemBotAmiga|passeioLiderAmiga|naHoraDe\(this\.rotinaAmiga|j\.bot && x\.AMIGA\.atividades|!j\.bot && \['minerar'|j\.semTeto = (?!true)|AMIGA\.rival \? Infinity/g;
+  const arqs = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
+  const achou = arqs.flatMap((f) => (readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').match(PROIBIDO) || []).map((m) => `${f}: ${m}`));
+  ok(!achou.length, `nenhum interruptor antigo de tipo voltou (horário só de alguns, ordem sem hora, ferramenta de graça, vigor só do jogador)${achou.length ? ': ' + achou.join(' | ') : ''}`);
+}
+
+// STATUS (André 2026-12-02: "Força, defesa, mana, HP, tudo... eles são a mesma coisa, só mudam o nome"): os números de
+// luta saem de calcularStatus(prog) para todo mundo, sem olhar o tipo; e a ficha de cada bot (Cecília, Dario, aventureiros,
+// Geada, recruta do jogador, recruta de clã bot) tem os mesmos parâmetros de jogo. Só mudam nome, aparência, falas, jeito
+// (sorteado pela mesma regra), a raridade do equipamento que ganhou e quem manda nele.
+{
+  const S = await import('../../shared/index.js');
+  const { sortearRecruta } = await import('../../shared/cla.js');
+  const fonte = readFileSync(new URL('../../shared/simulacao.js', import.meta.url), 'utf8');
+  const corpoDe = (nome) => { const i = fonte.indexOf(`  ${nome}(`); return fonte.slice(i, fonte.indexOf('\n  }\n', i)).replace(/\/\/.*$/gm, ''); }; // sem os comentários
+  for (const f of ['aplicarStatus']) ok(!/\.bot\b|AMIGA|clanpc|recruta/.test(corpoDe(f)), `${f}: a mesma conta de vida, mana, defesa e dano para todos (não olha o tipo)`);
+  const prog = await import('../../shared/progresso.js');
+  ok(typeof prog.calcularStatus === 'function' && !/\.bot\b|AMIGA|clanpc/.test(prog.calcularStatus.toString()), 'calcularStatus não olha o tipo de quem é');
+  const m = sortearRecruta(() => 0.5, S.CLA.tiers[0], 10, Date.now());
+  const fichas = { ...Object.fromEntries(S.AMIGOS_VIRTUAIS.map((d) => [d.id, d])), 'recruta do jogador': S.defRecruta(m, 'c1', 'Brasa', 'chama'), 'recruta de clã bot': S.defRecrutaNpc(m, S.CLAS_NPC[0]) };
+  for (const k of ['time', 'passo', 'mochila', 'troca', 'atividades']) {
+    const v = new Set(Object.values(fichas).map((d) => JSON.stringify(d[k])));
+    ok(v.size === 1, `ficha "${k}" igual para os ${Object.keys(fichas).length} bots`);
+  }
+  const vj = new Set(Object.values(fichas).map((d) => JSON.stringify({ ...d.justa, raridade: 0 })));
+  ok(vj.size === 1, 'ficha "justa" (cura e vida para beber) igual para todos; só a raridade do equipamento muda');
+}
+
 // CATRACA: separações por tipo de bot fora de shared/regra-bot.js (2026-12-02, main @40cffc2 + PR da regra única)
-const TETO = { 'shared/amiga.js': 69, 'shared/cla.js': 24, 'shared/guerra.js': 2, 'shared/patente.js': 4, 'shared/simulacao.js': 14, 'shared/time-clas.js': 1, 'server/index.js': 2 };
-const RE = /AMIGA\.clanpc|fixoClaNpc|liderClaBotAmiga|AMIGA\.recruta|AMIGA\.lar\b|AMIGA\.rival/g;
+// Varredura 2026-12-02: a catraca conta também soldadoAmiga, semTeto e o "clã é de bot?" (K.bot, L.bot). O que sobrou é
+// só quem manda (dono), onde guarda (baú, cofre, base), a identidade (nome do clã, lista de membros) e a conversa por IA.
+const TETO = { 'shared/amiga.js': 64, 'shared/cla.js': 34, 'shared/diarias.js': 3, 'shared/guerra.js': 2, 'shared/missao-cla.js': 5, 'shared/patente.js': 5, 'shared/simulacao.js': 17, 'shared/time-clas.js': 1, 'server/index.js': 2 };
+const RE = /AMIGA\.clanpc|fixoClaNpc|liderClaBotAmiga|AMIGA\.recruta|AMIGA\.lar\b|AMIGA\.rival|soldadoAmiga|semTeto|\bK\.bot\b|\bL\.bot\b/g;
 // arquivo novo (ou fora da lista) não pode separar tipo de bot nenhum
 const todos = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)).filter((f) => f !== 'shared/regra-bot.js');
 for (const f of todos) TETO[f] ??= 0;

@@ -23,7 +23,7 @@ s.faltaClaNpc = () => ({});
 s.passoClasNpc(); s.passoBasesNpc();
 const meus = s.recrutasNoMundo(a);
 for (const m of a.prog.cla.m) m.fn = { k: 'livre' }; // modo livre: a vida dele, como um jogador
-ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && !x.amiga.semTeto), 'recrutas do jogador fazem tarefas e continuam com o teto de nível');
+ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && x.amiga.semTeto), 'recrutas do jogador fazem tarefas, sem teto de nível (como todo bot, 2026-12-02)');
 ok(meus.every((x) => (x.amiga.prog.hist.p | 0) === 0), 'a história deles começa do zero (antes vinha toda feita)');
 ok(meus.every((x) => x.loteDaAmiga()?.def.baseK === B.k), `cada recruta tem o lote dele na base do clã (${meus.map((x) => x.loteDaAmiga()?.def.id)})`);
 const kira = s.amigosIa.find((x) => x.AMIGA.id === 'kira'), gael = s.amigosIa.find((x) => x.AMIGA.id === 'gael'), bg = s.basesCla.ngeada;
@@ -42,6 +42,8 @@ const pronta = (x) => { const L = L0(x); for (const c of x.AMIGA.casa) { const p
 for (const x of [...meus, ...r, gael]) pronta(x);
 for (const x of [...meus, ...r, gael]) ok(L0(x).pecas.length === 19 && !L0(x).pecas.some((p) => p.k === 'telhado'), `${x.AMIGA.nome}: casa com paredes e sem telhado`);
 kira.amiga.ia.pulas = new Set(['telhado:' + pecaDaCasa(L0(kira).def, ['telhado', 3, 3, 0]).x + ',' + pecaDaCasa(L0(kira).def, ['telhado', 3, 3, 0]).z]); // pulada numa tentativa antiga
+// casa só no Livre, para todo bot (André 2026-12-02, varredura): o líder bot deixa todos no Livre neste teste
+for (const m of E.m) m.fn = { k: 'livre' }; for (const v of Object.values(E.fx || {})) v.fn = { k: 'livre' };
 for (let k = 0; k < 3; k++) { s.passoObraCasas(60); s.tempo += 60; }
 for (const x of [...meus, ...r, gael]) ok(L0(x).pecas.filter((p) => p.k === 'telhado').length >= 3, `${x.AMIGA.nome}: em 3 min já tem telhado subindo (${L0(x).pecas.filter((p) => p.k === 'telhado').length})`);
 for (let k = 0; k < 12; k++) { s.passoObraCasas(60); s.tempo += 60; }

@@ -22,7 +22,7 @@ s.faltaClaNpc = () => ({});
 s.passoClasNpc(); s.passoBasesNpc();
 const meus = s.recrutasNoMundo(a);
 for (const m of a.prog.cla.m) m.fn = { k: 'livre' }; // modo livre: a vida dele, como um jogador
-ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && !x.amiga.semTeto), 'recrutas do jogador fazem tarefas e continuam com o teto de nível');
+ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && x.amiga.semTeto), 'recrutas do jogador fazem tarefas, sem teto de nível (como todo bot, 2026-12-02)');
 ok(meus.every((x) => (x.amiga.prog.hist.p | 0) === 0), 'a história deles começa do zero (antes vinha toda feita)');
 ok(meus.every((x) => x.loteDaAmiga()?.def.baseK === B.k), `cada recruta tem o lote dele na base do clã (${meus.map((x) => x.loteDaAmiga()?.def.id)})`);
 const kira = s.amigosIa.find((x) => x.AMIGA.id === 'kira'), gael = s.amigosIa.find((x) => x.AMIGA.id === 'gael'), bg = s.basesCla.ngeada;

@@ -215,7 +215,7 @@ export const Amiga = {
       liberarPaginas(j.prog, this.AMIGA.mochila.paginas); // fase 3: 4 páginas, como a mochila do André
       // aventureiro novo (André 2026-11-11): começa no nível da lista, mas nunca acima do jogador mais alto do servidor
       if (!salvo.prog && this.AMIGA.nivelInicial > 1) {
-        const n = Math.max(1, Math.min(this.AMIGA.nivelInicial, this.AMIGA.rival ? Infinity : this.nivelTetoNpc ?? Infinity)); // a Geada começa acima da Trégua
+        const n = Math.max(1, this.AMIGA.nivelInicial); // sem teto para todo bot (André 2026-12-02): começa no nível da lista, Chama ou Geada
         j.prog.pontos += (n - j.prog.nivel) * PONTOS_POR_NIVEL; j.prog.nivel = n; j.prog.xp = 0; j.prog.ouro += 25 * n;
       }
       // a Geada (rival) nunca fica abaixo do nível com que foi criada (André 2026-11-22: o Gael veio do save de aventureiro no
@@ -250,7 +250,7 @@ export const Amiga = {
       j.pedido = salvo.pedido && ITENS[salvo.pedido.k] ? { k: salvo.pedido.k, n: salvo.pedido.n | 0 } : null;
       j.amigaAntes = antes; j.amigaAntesJogo = antesJogo;
       j.ia = { fase: 'pensar', ate: 0 };
-      j.semTeto = !!this.AMIGA.terreno || !!this.AMIGA.rival; // Cecília e Dario sobem sem o teto do jogador mais alto (André 2026-11-16); a Geada também
+      j.semTeto = true; // sem teto de nível para nenhum bot (André 2026-12-02, varredura: "Sem teto para todo bot"); antes só Cecília, Dario e a Geada
       // André 2026-11-21: enquanto eles grindam, sem a trava da névoa (nada de missão para abrir); desligue em NPC_SEM_NEVOA (shared/dados.js)
       j.tarefas = this.fazTarefasDef(); // missões da história e diárias (os recrutas também, André 2026-11-23); o teto de nível segue o semTeto
       if (NPC_SEM_NEVOA && j.tarefas) SEM_NEVOA.add(j.prog); else SEM_NEVOA.delete(j.prog);
@@ -282,11 +282,7 @@ export const Amiga = {
   // conversa (respostas prontas, das regras), chama para o time e troca. A resposta da IA é só de quem tem a chave
   // (amigaFalam: quem colou a chave Groq e as contas de teste), ver iaAmiga e server/index.js falarComAmigoIa.
   // recruta de jogador com o modo soldado: obedece sempre ao líder (André 2026-11-22)
-  // recruta de clã bot com ordem do líder: sem horário de sair (André 2026-11-26, regra única: "recruta nunca
-  // para"; 2026-12-01: o clã Presas do Inverno passava a noite do jogo recusando a ordem e rodando pelas vilas, até a Clareira)
-  ordemSemHoraAmiga() { return !!this.AMIGA.clanpc; },
-  // recruta de clã bot com uma ordem do líder (não Livre): sai a qualquer hora, como o soldado do jogador (2026-12-01)
-  ordemBotAmiga() { if (!this.AMIGA.clanpc) return false; const f = this.claDoRecruta?.(this)?.m?.find((o) => o.id === this.AMIGA.id)?.fn; return !!f && f.k !== 'livre'; }, // os membros fixos (Cecília, Kira...) seguem a rotina deles
+  // (o horário de sair e a desculpa de poção eram só de alguns tipos: saíram na varredura de 2026-12-02, regra única)
   soldadoAmiga() { return NPC_SOLDADO.ligado && !!this.AMIGA.recruta && !this.AMIGA.clanpc; },
   // André 2026-11-25 (o Dario topou depois de um "por favor": "não no mesmo time"): com o soldado, quem não é recruta de
   // quem chama nunca entra no time dele. Nem com "por favor" (apelo), combinado, chamado, "posso ir com você?" ou a etapa
@@ -708,7 +704,7 @@ export const Amiga = {
     // 3) tudo em ordem: sai para caçar (vida própria, André 2026-11-11), passeia pela vila ou descansa na porta de casa
     // André 2026-11-21 ("quero que eles façam as diárias e as missões da história"): os 30 min de caça do dia acabaram,
     // mas ainda tem missão ou diária para fazer: sai do mesmo jeito (o escolher não deixa caçar além do limite)
-    if (Math.random() < NPC_VIDA.aventura.chance && (naHoraDe(this.rotinaAmiga(), horaDoJogo(j.prog.dia)) || (this.liderClaBotAmiga() && !this.grindAcabouAmiga(j))) && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
+    if (Math.random() < NPC_VIDA.aventura.chance && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
     // a Geada não passeia na praça da Clareira, a base da Chama (2026-12-01: o líder Geada, com a casa na base dele a
     // 660 m, sorteava um ponto da praça, atravessava o mapa e ficava lá brigando com o Dario; André: "eles parecem que
     // vão pra lá de propósito"). Passeia em volta da própria casa; a Chama continua passeando na praça
@@ -827,12 +823,9 @@ export const Amiga = {
     if (!ia.av) { ia.av = ia.jaSaiu ? { fase: 'escolher' } : { fase: 'descansar', ate: t + ((hashNpc(this.AMIGA.id) >> 4) % 1000) / 1000 * 240 }; ia.jaSaiu = true; }
     const av = ia.av;
     if (j.trava > 0) return this.pararAmiga(j);
-    const sold = this.soldadoAmiga() || this.ordemBotAmiga() || this.passeioLiderAmiga(); // soldado do jogador (André 2026-11-22) e recruta de clã bot com ordem: sem horário nem limite de grind
-    // líder de clã bot com grind do dia sobrando (CLAS_NPC_ORDENS.horasDia) não tem horário: o horário é em hora do jogo (o dia
-    // inteiro em 12 min) e fechava no meio da ida; o Ulric (Nv 68, campos só nas ilhas) voltava do barco todo dia e grindou
-    // 2 min no 01/12, os outros líderes 12 a 13 min (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h")
-    const lidGrind = !sold && this.liderClaBotAmiga() && !this.grindAcabouAmiga(j);
-    const noite = !sold && !lidGrind && !naHoraDe(R, horaDoJogo(j.prog.dia)); // fora do horário dele (cada um tem o seu)
+    // regra única (André 2026-12-02, varredura): ninguém tem horário de bot. Recruta do jogador, recruta Geada/Dário, membro
+    // fixo, líder e aventureiro saem a qualquer hora; quem para o grind é a moral do dia (grindAcabouAmiga), para todos
+    const noite = false;
     const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {
@@ -845,7 +838,7 @@ export const Amiga = {
       { const Lc = this.modoLivreAmiga() && this.loteDaAmiga(); if (Lc && this.casaFaltaAmiga(j, Lc)) { ia.av = null; ia.fase = 'pensar'; ia.ate = 0; return; } }
       // André 2026-11-16: grind sozinho limitado por dia real; soldado do clã não tem limite (André 2026-11-22, como no 'ir'
       // logo abaixo). Antes ele passava dos 30 min, escolhia, voltava para a vila e ficava em volta dela o dia todo (23/11).
-      const cansouGrind = !sold && this.grindAcabouAmiga(j);
+      const cansouGrind = this.grindAcabouAmiga(j);
       // missão da história (André 2026-11-16: "pra liberar o mapa ele tem que fazer missão, igual a gente")
       if (this.querMissaoAmiga(j)) { Object.assign(av, { fase: 'missao', c: null, coleta: null, alvo: null }); ia.viagem = null; return; }
       // diárias (André 2026-11-17: "tanto ela quanto o Dario façam as missões diárias... até pra gente ter gente pra
@@ -864,7 +857,7 @@ export const Amiga = {
       }
       av.semColeta = false;
       const compraPocao = !temPocao && j.prog.ouro >= (precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15);
-      if (cansouGrind || (compraPocao && !this.ordemBotAmiga())) return voltar(); // sem poção: com ouro passa na Rosa antes; sem ouro qualquer bot sai assim mesmo (André 2026-12-01: "poções dropam no mundo"; com 0 de ouro ficava o dia na vila)
+      if (cansouGrind || compraPocao) return voltar(); // sem poção: com ouro passa na Rosa antes; sem ouro qualquer bot sai assim mesmo (André 2026-12-01: "poções dropam no mundo"; com 0 de ouro ficava o dia na vila)
       // recruta com a ordem de caçar um material (carne, couro, tecido...): o campo que solta ele, também nas voltas
       // seguintes (antes só a 1ª saída ia ao campo do material; depois do descanso caía no campo comum do nível)
       const cDrop = ia.levar && !ENCOMENDA.recursos[ia.levar.r] && this.campoDoDrop?.(j, ia.levar.item);
@@ -890,7 +883,7 @@ export const Amiga = {
       // no monstro e voltou"): antes contava da saída e a viagem longa gastava quase tudo. Na ida o teto é a viagem (A.viagemMax)
       if (av.fase === 'cacar' && av.dur) { av.ate = t + av.dur; av.dur = 0; } // chegou: começa a contar
       const fimIda = av.fase === 'ir' && av.dur ? av.ate + (A.viagemMax ?? 900) : av.ate;
-      if (noite || livres < A.mochilaLivre || t >= fimIda || (!sold && this.grindAcabouAmiga(j))) return voltar();
+      if (noite || livres < A.mochilaLivre || t >= fimIda || this.grindAcabouAmiga(j)) return voltar();
       if (av.fase === 'cacar' && dt > 0) { this.grindHojeAmiga(j); const m0 = Math.floor(j.grind.seg / 60); if (moralDoDiaLigada()) contarGrind(this, j, dt); else j.grind.seg += dt; if (Math.floor(j.grind.seg / 60) !== m0) this.guardarAmiga(); } // conta o grind sozinho (grava a cada minuto)
       const alvo = this.alvoSozinhoAmiga(j, c);
       if (av.fase === 'ir') {
@@ -1060,12 +1053,14 @@ export const Amiga = {
     // ordem de farmar para nos 20% para TODO recruta, do jogador e de clã bot (André 2026-12-01 nos clãs bot; 2026-12-02: "os meus
     // recrutas param em 20% também, com ordem, que era o certo"); regra única, ver teste regra-unica-bots.mjs
     if (membroDeCla(this) && ia?.levar) return v - pisoVigorOrdem(mx);
-    if (!(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v;
+    if (ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v; // no Livre todo bot guarda a reserva (regra única 2026-12-02; antes líder e aventureiro gastavam tudo)
     return v - CLA.livreVigor.reserva * (j.prog.vigor?.m || vigorMax(j.prog));
   },
   modoLivreAmiga() {
-    if (!this.AMIGA.recruta || this.AMIGA.clanpc) return true;
-    const m = this.claDoRecruta?.(this)?.m?.find((o) => o.id === this.AMIGA.id);
+    // regra única (varredura 2026-12-02): todo membro de clã, do jogador ou de clã bot, recruta ou fixo, igual. Antes o recruta
+    // Geada/Dário estava sempre "no Livre" (fazia casa e diária no meio da ordem) e nunca caía no Livre pelos 20% de vigor
+    if (!membroDeCla(this)) return true;
+    const K = this.claDoRecruta?.(this), m = K?.m?.find((o) => o.id === this.AMIGA.id) || K?.E?.fx?.[this.AMIGA.id]; // fixo (Kira, Lis...): E.fx
     if (!m?.fn || m.fn.k === 'livre') return true;
     // acabou o vigor no farm pedido: fica no modo livre até o vigor voltar (André 2026-11-24: "se eu colocar ele para fazer
     // alguma tarefa e acabar o vigor, ele entra em modo livre... vai fazer o que ele quiser"); o aplicarFuncoes o chama de novo
@@ -1353,7 +1348,7 @@ export const Amiga = {
   // quem pode: Cecília, Dario, a Geada e os clãs bot (semTeto) e também os recrutas dos clãs dos jogadores (André
   // 2026-11-30: "meus recrutas todos têm 50k+ e nada de épico"; o semTeto é o teto de NÍVEL e deixava o recruta do
   // jogador sem reforço nem evolução, mesmo com o menu do clã mostrando "Melhorando o equipamento").
-  melhoraEquipAmiga(j) { return !!(j.semTeto || this.AMIGA.recruta); },
+  melhoraEquipAmiga() { return true; }, // reforço, evolução e síntese: todo bot (regra única, 2026-12-02; antes só os sem teto e os recrutas)
   reforcoAmiga(j) {
     const p = j.prog, C = NPC_VIDA.reforco;
     if (!this.melhoraEquipAmiga(j) || motivoLibera(p, 'reforcar')) return 0;
@@ -1517,7 +1512,7 @@ export const Amiga = {
     if (a.vida < a.vidaMax * 0.5) contra.push(['cansada', R.cansada]);
     const L = this.loteDaAmiga(), agora = Date.now();
     if (L && Object.values(L.horta).some((t) => { if (!t.c) return false; crescerPlanta(t, agora); return fasePlanta(t.g / PLANTAS[t.c].G) >= 4 || !(t.w && agora < t.w + REGA_MS); })) contra.push(['horta', R.horta]);
-    if (ehNoite(horaDoJogo(dono.prog.dia))) contra.push(['noite', R.noite]);
+    // de noite não pesa mais contra (regra única, André 2026-12-02: "tá tudo liberado"; nenhum bot tem horário)
     const dif = (dono.prog.nivel | 0) - (a.prog.nivel | 0) - R.nivelLivre;
     if (dif > 0 && R.perigoMax > 0) contra.push(['perigo', Math.min(R.perigoMax, dif * R.porNivel)]);
     for (const [, n] of contra) p -= n;
@@ -1734,7 +1729,7 @@ export const Amiga = {
     const fn = j.ia.funcao; if (!fn || fn.k !== 'alma' || !(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || (j.time && j.time.membros.length > 1)) return false;
     const g = (j.ia.alma ||= { alvo: null, t: 0, i: 0 });
     // recruta de clã bot sem a outra raça por perto: vai caçar no campo do nível dele (a ordem vale a qualquer hora)
-    const cacar = () => { if (this.AMIGA.clanpc && (!j.ia.av || j.ia.av.fase === 'descansar') && this.tempo >= (g.sai || 0)) { g.sai = this.tempo + 30; this.sairCacarAmiga(j, this.corpoLiderDe?.(this) || j); } return false; };
+    const cacar = () => { if ((!j.ia.av || j.ia.av.fase === 'descansar') && this.tempo >= (g.sai || 0)) { g.sai = this.tempo + 30; this.sairCacarAmiga(j, this.corpoLiderDe?.(this) || j); } return false; };
     if (!j.guerra) return cacar(); // na Trégua (Nv 30) ou na zona segura: segue a vida
     let alvo = g.alvo && this.jogadores.get(g.alvo);
     if (alvo && (alvo.morto || !this.emGuerra(j, alvo, true))) { alvo = null; g.alvo = null; }
@@ -1748,12 +1743,7 @@ export const Amiga = {
     // recruta de clã bot (2026-12-01): ninguém perto, não sai andando a rota da ronda da outra raça (a ronda foi desligada no
     // #1127; era isso que levava os Geada para a Clareira, morrendo e matando): segue a caçada dele no campo do nível e
     // pega quem aparecer (guerraAmiga)
-    if (this.AMIGA.clanpc) return cacar();
-    const rota = GUERRA.ronda?.rotas?.[this.racaDe(j) === 'geada' ? 'chama' : 'geada']; if (!rota?.length) return false;
-    const p = rota[g.i % rota.length];
-    if (Math.hypot(p[0] - j.x, p[1] - j.z) < 10) g.i++;
-    else this.irLongeAmiga(j, p[0], p[1], dt);
-    return true;
+    return cacar(); // todo membro de clã (regra única 2026-12-02; antes só o recruta Geada/Dário caçava, os outros andavam a rota da ronda)
   },
   // função "Proteger" (painel do clã, André 2026-11-22): fica perto de quem protege (o líder ou outro recruta) e ataca o
   // que chegar perto dele. No time, quem manda é o time.
@@ -2320,7 +2310,7 @@ export const Amiga = {
       // outra terra sem barco (André 2026-11-23: "eles precisam ir pro mar... nadando, de barco, de navio"): pela estrada
       // até a praia do lado dele e de lá nadando reto até ele (no mar, travessiaAmiga leva até o fim)
       // (bot sozinho na rotina dele continua como antes: sem barquinho, faz um ou escolhe outro campo; recruta nada)
-      const nado = r.bloqueio && (!dono.solo || this.AMIGA.recruta || this.fixoClaNpc?.(this)) ? this.nadoRumoAmiga(j, dono) : null;
+      const nado = r.bloqueio ? this.nadoRumoAmiga(j, dono) : null; // todo bot nada até a outra terra (regra única 2026-12-02; antes só recruta e membro fixo)
       if (nado) {
         if (!v?.nado && !dono.solo && this.tempo >= (ia.avisoNado || 0)) { ia.avisoNado = this.tempo + 120; const F = this.AMIGA.chat.falas; this.dizerAmiga(sorteia(F.nado || F.outraTerra)); }
         v = ia.viagem = { rota: nado, i: 0, fx: dono.x, fz: dono.z, novaEm: this.tempo + V.novaEm, seco: v?.seco ?? V.seco, t: 0, x0: j.x, z0: j.z, desvio: 0, lado: 1, falhas: 0, iFalha: -1, nado: true };
@@ -2481,9 +2471,6 @@ export const Amiga = {
     return true;
   },
   // líder fixo de um clã bot (CLAS_NPC[].lider)
-  // líder de clã bot na hora do passeio (MORAL.passeio: os recrutas vêm protegendo ele): sai caçar mesmo fora do horário dele,
-  // senão os recrutas ficavam parados em volta dele descansando no Juncal (2026-12-01)
-  passeioLiderAmiga() { const id = this.AMIGA?.id; if (!id || this.AMIGA.recruta) return false; const C = CLAS_NPC.find((o) => o.lider === id); return !!C && !!this.passeioNpc?.(C); },
   liderClaBotAmiga() { const id = this.AMIGA?.id; return !!id && !this.AMIGA.recruta && CLAS_NPC.some((C) => C.lider === id); },
   barcoPedidoAmiga(a) {
     const P = this.AMIGA.barcoFalas || {};
@@ -2670,16 +2657,8 @@ export const Amiga = {
     // sem limite do dia, sem desculpa; só o vigor zerado
     // André 2026-11-26 ("carne crua vem dos mobs e não precisa de vigor"): caçar (grind, carne, couro...) não gasta nem pede
     // vigor; vigor é só das profissões, horta e transporte
-    if (this.soldadoAmiga()) return { ok: true };
-    if (!this.ordemSemHoraAmiga() && !naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) { // André 2026-11-18 (ronda): "ainda é dia, temos que ficar até a noite" (inventou): o horário de verdade
-      const R = this.rotinaAmiga(), hh = (h) => `${Math.floor(h)}h`;
-      return { ok: false, motivo: `está fora do seu horário de caçar ${this.AMIGA.genero === "m" ? "sozinho" : "sozinha"} (você sai das ${hh(R.saiDe)} às ${hh(R.voltaDe)}; agora são ${hh(horaDoJogo(a.prog.dia))})`, fala: ehNoite(horaDoJogo(a.prog.dia)) ? 'de noite eu não saio, só quando amanhecer' : 'agora não é meu horário de sair, mais tarde eu vou' };
-    }
-    // recruta de clã bot (2026-12-01): como o soldado do jogador, a ordem do líder não tem limite do dia nem desculpa de poção
-    // (os Geada ficavam o dia parados com "Tô sem poção e sem ouro" na ordem de grind, com o cofre do clã vazio)
-    if (this.ordemSemHoraAmiga()) return { ok: true };
+    // regra única (André 2026-12-02): sem horário e sem desculpa de poção para nenhum bot; só a moral do dia para o grind
     if (this.grindAcabouAmiga(a)) return { ok: false, motivo: 'você já caçou o bastante hoje (só amanhã de novo; pode pescar, minerar ou ficar na vila)', fala: 'já farmei demais hoje, amanhã eu volto pro grind' };
-    if (!contar(a.prog.mochila, 'pocao') && a.prog.ouro < (precoLoja(LOJA.find((o) => o.k === 'pocao'), a.prog.nivel) || 15)) return { ok: false, motivo: 'você está sem poção e sem ouro', fala: 'tô sem poção e sem ouro' };
     return { ok: true };
   },
   // ---------- missões (André 2026-11-16: "Dário e Cecília também façam missões... e as diárias também") ----------
@@ -2829,11 +2808,7 @@ export const Amiga = {
   // ---------- Plantio do dia no Livre (PLANTIO_LIVRE, André 2026-12-01: "pra ver se a gente arboriza esse mapa") ----------
   // está mesmo no Livre? Bot sem clã (Cecília, líderes...) sempre; recruta (do jogador ou de clã bot) e membro fixo de
   // clã bot só sem ordem (fn Livre). Recruta do jogador que caiu no Livre por falta de vigor também conta (não planta sem vigor)
-  livreDeFatoAmiga() {
-    if (!this.AMIGA.recruta && !this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return true;
-    if (!this.AMIGA.clanpc && !this.fixoClaNpc?.(this)) return this.modoLivreAmiga();
-    const K = this.claDoRecruta?.(this), m = K?.m?.find((o) => o.id === this.AMIGA.id) || K?.E?.fx?.[this.AMIGA.id]; // fixo (Kira, Lis...): E.fx
-    return !m?.fn || m.fn.k === 'livre';
+  livreDeFatoAmiga() { return this.modoLivreAmiga(); // regra única (2026-12-02): o mesmo Livre de todos (modoLivreAmiga)
   },
   // tem vigor para plantar? As 10 do dia são "sem exceção" (André 2026-12-01): usa o vigor dele, não só os 20% do Livre
   // (CLA.livreVigor); cada árvore gasta PLANTIO.vigor (1, André manteve 2026-12-01)
@@ -4245,7 +4220,6 @@ export const Amiga = {
     const R = E.recursos[pedido.rec], Ativ = this.AMIGA.atividades[R.coleta], base = { rec: pedido.rec, n: pedido.n, item: R.item };
     const diz = (f, x = {}) => this.falaEncAmiga(f, { ...base, tem: 0 }, a, x);
     if (a.morto) return F.caiu;
-    if (!this.soldadoAmiga() && !this.ordemSemHoraAmiga() && !naHoraDe(this.rotinaAmiga(), horaDoJogo(a.prog.dia))) return F.hora;
     if (contar(a.prog.mochila, Ativ.ferramenta) <= 0) return diz(F.semFerramenta, { ferramenta: ITENS[Ativ.ferramenta]?.nome.toLowerCase() || Ativ.ferramenta });
     const K = R.no && COLETA[R.no];
     if (K && profNivel(a.prog.prof[K.prof]) < (K.nivel || 1)) return diz(F.nivel, { prof: PROFISSOES[K.prof]?.nome || K.prof, nivel: K.nivel, meu: profNivel(a.prog.prof[K.prof]) });

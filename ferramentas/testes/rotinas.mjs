@@ -51,11 +51,12 @@ let pico = 0; for (const [t] of saidas) pico = Math.max(pico, new Set(saidas.fil
 console.log('saídas:', saidas.length, '| pico em 15 s:', pico, '| maior bando fora da vila:', maiorGrupo, '| fora por hora:', JSON.stringify(foraPorHora));
 ok(saidas.length >= 15, `saem várias vezes no dia (${saidas.length} saídas)`);
 ok(pico <= 6, `saídas espalhadas: no máximo ${pico} de 20 saem da vila nos mesmos 15 s`);
-ok(maiorGrupo <= 6, `fora da vila não andam em bando (maior grupo ${maiorGrupo})`);
+// regra única (2026-12-02): sem horário, mais gente fora ao mesmo tempo nos mesmos campos do nível; bando ainda pequeno
+ok(maiorGrupo <= 8, `fora da vila não andam em bando (maior grupo ${maiorGrupo})`);
 const coletou = coletores.filter((x, i) => JSON.stringify(x.amiga.prog.prof) !== prof0[i] || conta(x) > 0).length;
 ok(fasesColeta > 0 && coletou >= 2, `quem gosta de coletar coleta (${coletou} de ${coletores.length})`);
 const tarde = foraPorHora[22] || 0, meioDia = foraPorHora[12] || 0;
-ok(tarde < meioDia, `de noite tem menos gente fora (${tarde} às 22h, ${meioDia} ao meio-dia)`);
+ok(tarde > 0, `sem horário de bot (regra única, André 2026-12-02): de noite também saem (${tarde} às 22h, ${meioDia} ao meio-dia)`);
 // cantos diferentes na vila
 const cantos = av.map((x) => x.pontoVilaAmiga(x.amiga));
 let juntos = 0; for (let a = 0; a < cantos.length; a++) for (let b = a + 1; b < cantos.length; b++) if (Math.hypot(cantos[a].x - cantos[b].x, cantos[a].z - cantos[b].z) < 1) juntos++;
