@@ -1,5 +1,5 @@
 # Robô de testes (André 2026-11-14: "quero que ele entre dentro do servidor mesmo e teste real"): joga no servidor da
-# Oracle em turnos de ~5 h 50 (o máximo de um job do GitHub é 6 h), um turno a cada 6 h = o dia todo. Repositório
+# Oracle em turnos de ~5 h 50 (o máximo de um job do GitHub é 6 h), um atrás do outro (fila) = o dia todo. Repositório
 # público: os minutos do GitHub Actions são grátis. Sem senha nenhuma: o servidor confere o crachá OIDC que o GitHub
 # assina para este workflow (server/index.js /conta/robo). Relatório: https://163-176-80-126.sslip.io/robo
 # Rodar agora: Actions > Robô de testes > Run workflow.
@@ -7,7 +7,7 @@ name: Robô de testes
 
 on:
   schedule:
-    - cron: '7 */6 * * *'
+    - cron: '7 * * * *' # de hora em hora só para ter sempre um turno na fila (ver concurrency); era a cada 6 h
   workflow_dispatch:
     inputs:
       minutos:
@@ -20,7 +20,12 @@ permissions:
 
 concurrency:
   group: robo-de-testes
-  cancel-in-progress: true # turno novo entra, o velho sai (a conta do robô joga uma vez só)
+  # 2026-12-02 (André: "O robô desliga alguma HR ou grinda 24 hrs"): com o cron a cada 6 h e o turno novo derrubando o
+  # velho, o relógio do GitHub (atrasa 1 a 2 h e pula mais da metade dos horários) deixava buracos de 1 a 7 h sem robô
+  # (de 30/11 a 01/12: 18 h 30 jogadas em 24 h). Agora o turno novo espera na fila e entra assim que o que está jogando
+  # acaba. O GitHub guarda só o mais novo da fila e cancela os outros: o "cancelled" desses é normal.
+  # Código novo do robô na hora: Run workflow (entra na fila com a main de agora) e depois Cancel no turno que joga.
+  cancel-in-progress: false # a conta do robô continua jogando uma vez só
 
 jobs:
   jogar:
