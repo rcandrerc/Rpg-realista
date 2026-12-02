@@ -4,10 +4,16 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
+// material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
+// (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
+const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
+const materialDeOrdem = (k) => ORDEM_ITENS.has(k);
+// o trabalho de juntar 1 unidade, em unidades de coleta: a barra sai de 3 minérios + 1 lenha de fogo, o carvão de 2 lenhas
+const esforcoMat = (k) => (k.startsWith('barra_') ? 4 : k === 'carvao' ? 2 : 1);
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // o nível da área (o campo de caça mais forte a até PACK_REGRAS.areas.forte m): é contra quem a caravana vai topar
@@ -103,7 +109,7 @@ export const Caravana = {
   // cheias, mais o carrinho (sem ele) e os galões. { recurso: quanto falta (0..1) }
   faltaPackNpc(C, E, L) {
     const r = {}, b = E.bau || [], p = L?.prog, k = this.packAlvoNpc(L); if (!CARAVANA.ligado || !p || !Number.isFinite(L.x)) return r;
-    const somar = (it, q) => { const rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - contar(b, it) / q); if (f > 0) r[rec] = Math.max(r[rec] || 0, f); };
+    const somar = (it, q) => { const rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - this.temMatCaravana(E, L, it) / q); if (f > 0) r[rec] = Math.max(r[rec] || 0, f); }; // baú + mochila do líder (o que ele mesmo caçou)
     for (const [it, q] of Object.entries(this.guardaPackNpc(C, E, L))) if (it !== 'carvao' && it !== 'tecido') somar(it, q);
     somar('lenha', 40); // carvão dos galões
     return r;
@@ -133,12 +139,22 @@ export const Caravana = {
   },
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)
   packAlvoNpc(L) {
+    // genérico (André 2026-12-02: "ele seja inteligente... se tiver com a taxa muito baixa, ele faça o pack em outro lugar"):
+    // todo pack dos mercadores do lado dele cujo material inteiro dá para mandar buscar (coleta, caça ou barra da fornalha),
+    // pelo preço de AGORA no melhor destino (mercadoK: cai conforme ele vende lá) por trabalho de juntar o material (esforcoMat). Quando o preço
+    // de um cai, outro passa na frente sozinho. Antes era só lenha/pedra/couro (CARAVANA.farmar) pelo preço cheio
     if (!L || !Number.isFinite(L.x)) return null;
     const raca = this.racaDe?.(L) || 'chama', ms = this.mercadoresPack().filter((m) => (m.raca || 'chama') === raca), t0 = terraId(L.x, L.z); // só o lado da raça (rotaCaravana)
+    const dp = L.prog, agora = Date.now(), bonus = bonusTitulo(dp).venda || 0;
     let k = null, kv = 0;
     for (const A of ms) {
-      if (terraId(A.x, A.z) !== t0 || !CARAVANA.farmar.includes(A.merch)) continue;
-      for (const B of ms) if (B !== A && terraId(B.x, B.z) === t0) { const v = precoPack({ k: A.merch, ox: A.x, oz: A.z }, B); if (v > kv) { kv = v; k = A.merch; } }
+      if (terraId(A.x, A.z) !== t0) continue;
+      const custo = custoPack(A.merch, dp.prof?.mer), un = Object.entries(custo).reduce((s, [it, q]) => s + q * esforcoMat(it), 0);
+      if (!un || !Object.keys(custo).every(materialDeOrdem)) continue;
+      for (const B of ms) if (B !== A && terraId(B.x, B.z) === t0 && dist(A, B) >= PACK_REGRAS.perto) {
+        const v = precoPack({ k: A.merch, ox: A.x, oz: A.z }, B, dp.prof?.mer, bonus) * mercadoK(dp, B.id, A.merch, agora) / un;
+        if (v > kv) { kv = v; k = A.merch; }
+      }
     }
     return k;
   },
@@ -149,6 +165,10 @@ export const Caravana = {
     const cap = p.carrinho ? capacidadeCarrinho(p.carrinho) : VEICULOS.carrinho.capacidade, quer = cap * CARAVANA.viagensMat;
     const max = (it, q) => { fica[it] = Math.max(fica[it] || 0, q); };
     if (k) for (const [it, q] of Object.entries(custoPack(k, p.prof?.mer))) max(it, q * quer);
+    // os outros packs do lado dele: uma carga do carrinho cada (quando o preço do alvo cai e ele troca de pack, o material
+    // que já juntou do outro não vai para a loja)
+    const raca = this.racaDe?.(L) || 'chama';
+    for (const m of this.mercadoresPack()) if ((m.raca || 'chama') === raca && m.merch !== k && Object.keys(custoPack(m.merch, p.prof?.mer)).every(materialDeOrdem)) for (const [it, q] of Object.entries(custoPack(m.merch, p.prof?.mer))) max(it, q * cap);
     if (!p.carrinho && contar(p.mochila || [], 'carrinho') < 1) for (const [it, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) max(it, q);
     else for (const [it, q] of Object.entries(VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1] || {})) if (it !== 'ouro') max(it, q); // o próximo upgrade
     max('carvao', 20); max('tecido', 10);
