@@ -13,6 +13,7 @@
 // Clã bot: o líder faz o dele uma vez por dia, numa hora sorteada (JANTAR.bots.horas), com a comida do Baú do Clã.
 import { JANTAR, CLA, ITENS, DESPENSA, CLAS_NPC, RACAS, falaJantar, comidaNaFala } from './dados.js';
 import { contar, tirar } from './progresso.js';
+import { moralDoDiaLigada } from './regra-bot.js'; // moral do dia (André 2026-12-02)
 
 const r2 = (v) => Math.round(v * 100) / 100;
 // o dia de Brasília (UTC-3): "uma vez por dia"
@@ -148,7 +149,9 @@ export const Jantar = {
     let txt = motivo;
     if (ok) {
       const presente = J.ausente <= JANTAR.ausente;
-      if (presente) for (const [id] of sentados) this.moralJantar(J, id, JANTAR.moral);
+      if (presente) for (const [id] of sentados) this.moralJantar(J, id, JANTAR.moral); // moral do dia (regra-bot.js): não soma nada
+      // o Banquete (André 2026-12-02: "toda vez que a gente janta, a gente ganha um buff por 3, 4 horas, e tanto o líder quanto os recrutas")
+      if (presente) for (const [, q] of sentados) { const a = q.x.amiga; a.prog.banq = { ate: Date.now() + JANTAR.buff.dur * 1000 }; this.aplicarStatus?.(a); q.x.guardarAmiga?.(); }
       if (J.bot) { const E = this.clasNpc?.[J.C.id]; if (E) { E.jd = diaJantar(); this.salvarClasNpc?.(); } }
       else if (L?.prog?.cla) { L.prog.cla.jd = diaJantar(); L.progSujo = true; }
       if (L && J.liderSentou) {
@@ -156,7 +159,7 @@ export const Jantar = {
         if (!J.bot) this.avisarProg(L);
       }
       txt = `Jantar do clã: ${sentados.length} recruta${sentados.length === 1 ? '' : 's'} comeu${sentados.length === 1 ? '' : 'ram'}. ` +
-        (presente ? `Moral +${JANTAR.moral} para cada um` : 'Sem moral: você saiu de perto da mesa') + (J.liderSentou ? `. ${JANTAR.buff.nome}: +${Math.round(JANTAR.buff.dano * 100)}% de dano e de XP por ${Math.round(JANTAR.buff.dur / 60)} min` : '');
+        (presente ? (moralDoDiaLigada() ? `${JANTAR.buff.nome} para cada um` : `Moral +${JANTAR.moral} para cada um`) : (moralDoDiaLigada() ? 'Sem banquete para eles: você saiu de perto da mesa' : 'Sem moral: você saiu de perto da mesa')) + (J.liderSentou ? `. ${JANTAR.buff.nome}: +${Math.round(JANTAR.buff.dano * 100)}% de dano e de XP por ${Math.round(JANTAR.buff.dur / 60)} min` : '');
     }
     if (L && !J.bot) {
       if (txt) this.evento({ t: 'aviso', para: L.id, texto: txt });

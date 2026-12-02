@@ -2717,7 +2717,7 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 		ld.add_child(botao("Entregar no Baú (%d)" % int(r.lv), func(): rede("cla", {"acao": "entregar", "id": rid}), 12, true))
 	if r.has("el"): # Elogiar (MORAL): só no jogo, perto dele, 1 vez a cada 8 h
 		ld.add_child(botao("Elogiar", func(): rede("cla", {"acao": "elogiar", "id": rid}), 12, true))
-	var pm: int = P_menu.contar("pocao_moral") if r.has("ml") else 0
+	var pm: int = P_menu.contar("pocao_moral") if r.has("ml") and r.has("pmo") else 0 # pmo: o servidor diz se a poção ainda dá moral (saiu em 2026-12-02)
 	if pm > 0: # Poção de moral (Loja da Arena, André 2026-11-30): + moral neste recruta, de qualquer lugar
 		var bpm := botao("x%d" % pm, func(): rede("cla", {"acao": "pocaoMoral", "id": rid}), 12, true)
 		var tpm = icone_tex(P_menu.icone_item({"k": "pocao_moral"}))
