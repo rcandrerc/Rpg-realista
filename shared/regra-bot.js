@@ -10,6 +10,7 @@
 import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
+import { custoPack, capacidadeCarrinho } from './transporte.js';
 
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
@@ -88,6 +89,15 @@ export function ladoInimigoBot(sim, j, x, z) { const t = territorioDe(x, z); ret
 export function guardaLiderSemCarrinho(ctx, j) {
   if (papelBot(ctx) !== 'lider' || j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0) return null;
   return { ...FERRAMENTAS_FAZENDA.carrinho.custo };
+}
+// líder COM carrinho (André 2026-12-02: "se ele não manda, ele pode mesmo farmar também"): o que ele mesmo caça e serve de
+// do pack que ele escolheu (packAlvoNpc: o que paga mais agora, de qualquer material) e o tecido dos galões fica na mochila para a
+// caravana (temMatCaravana conta a mochila do líder), em vez de ir para a loja. Uma carga cheia do carrinho de cada pack
+export function guardaLiderPack(ctx, j) {
+  if (papelBot(ctx) !== 'lider' || !j.prog.carrinho) return null;
+  const k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = { tecido: CARAVANA.tecidoGalao || 0 };
+  if (k) for (const [it, q] of Object.entries(custoPack(k, j.prog.prof?.mer))) g[it] = Math.max(g[it] || 0, q * cap * (CARAVANA.viagensMat || 1));
+  return g;
 }
 
 // POÇÃO (André 2026-12-02, todos os bots): nenhum bot compra poção, usa só a que cai dos monstros (como ele joga)
