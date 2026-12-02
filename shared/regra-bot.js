@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -106,9 +106,15 @@ export function guardaLiderSemCarrinho(ctx, j) {
 // líder COM carrinho (André 2026-12-02: "se ele não manda, ele pode mesmo farmar também"): o que ele mesmo caça e serve de
 // do pack que ele escolheu (packAlvoNpc: o que paga mais agora, de qualquer material) e o tecido dos galões fica na mochila para a
 // caravana (temMatCaravana conta a mochila do líder), em vez de ir para a loja. Uma carga cheia do carrinho de cada pack
+// GALÕES da caravana (servidor 2026-12-02 20:31: Lobos, Corvos e Presas com carrinho parados em "sem combustível"): o
+// tecido e a lenha pedidos eram fixos (10 tecido, 40 lenha = 10 galões = 1,6 km) e a rota que paga mais pede bem mais.
+// Agora vale o que a última rota pediu (E.galQuer, caravana.js galoesNpc), até o tanque. Mesmo valor para pedir, guardar e comprar
+export function galoesQuerBot(E) { return Math.max(Math.ceil((CARAVANA.tecidoGalao || 0) / (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1)), E?.galQuer | 0); }
+export function tecidoGalaoBot(E) { return galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1); }
+export function lenhaGalaoBot(E) { return Math.max(40, galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.carvao || 2) * 2); } // 2 lenha = 1 carvão
 export function guardaLiderPack(ctx, j) {
   if (papelBot(ctx) !== 'lider' || !j.prog.carrinho) return null;
-  const k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = { tecido: CARAVANA.tecidoGalao || 0 };
+  const C = CLAS_NPC.find((o) => o.lider === j.id), k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = { tecido: tecidoGalaoBot(C && ctx.clasNpc?.[C.id]) };
   if (k) for (const [it, q] of Object.entries(custoPack(k, j.prog.prof?.mer))) g[it] = Math.max(g[it] || 0, q * cap * (CARAVANA.viagensMat || 1));
   return g;
 }
