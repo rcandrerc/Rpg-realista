@@ -41,12 +41,11 @@ ok(b.ia.av?.fase === 'ir' || b.ia.av?.fase === 'cacar', 'pedir de novo não rein
 // "volta pra vila"
 dario.respostaAmiga('andre', { assunto: 'voltar', iaAssunto: 'voltar', fala: 'Tô voltando!' });
 ok(b.ia.av?.fase === 'voltar', 'voltar: larga a caçada e volta');
-// de noite não sai: recusa com o motivo, mesmo que a IA tenha topado
+// de noite também sai (regra única, André 2026-12-02: nenhum bot tem horário; quem para o grind é a moral do dia)
 b.ia.av = null; noite();
 dario.respostaAmiga('andre', { assunto: 'cacar', iaAssunto: 'cacar', fala: 'Partiu!' });
-ok(!b.ia.av || b.ia.av.fase !== 'ir', 'de noite não sai para caçar');
-ok(/noite/.test(ultima()), `recusa explicando: "${ultima()}"`);
-ok(dario.contextoAmiga('andre').sozinha?.ok === false, 'a ficha avisa a IA que de noite não dá');
+ok(["escolher", "ir", "cacar"].includes(b.ia.av?.fase), `de noite sai para caçar, como todo bot (${JSON.stringify(b.ia.av)} ${ultima()})`);
+ok(dario.contextoAmiga('andre').sozinha?.ok !== false, 'a ficha não diz mais que de noite não dá');
 // "vai caçar sozinho" tem "caçar" (regra = time), mas vale a IA (cacar)
 ok(dario.regraValeSobreIaAmiga('andre', 'time', 'vai caçar sozinho', 'cacar') === false, 'regra "time" não passa por cima de "cacar" da IA');
 // chat básico (sem chave de IA): perguntas com resposta de verdade, antes de "upar"/"missão" virarem convite de time

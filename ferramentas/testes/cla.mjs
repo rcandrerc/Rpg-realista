@@ -234,9 +234,13 @@ ok(true, 'simulação roda com os recrutas');
   s4.cla('L', { acao: 'funcao', id: m3.id, fn: { k: 'grind' } });
   ok(c.m[2].fn?.k === 'grind' && (a3.ia.av || a3.ia.funcaoSt), `Grind: sai para caçar (${a3.ia.funcaoSt?.txt || a3.ia.av?.fase})`);
   // soldado já passou dos 30 min de grind do dia (André 2026-11-23: "estão parados na vila"): escolhe o campo e vai, não volta
-  s4.grindHojeAmiga(a3); a3.grind.seg = 99999; a3.ia.av = { fase: 'escolher' };
+  s4.grindHojeAmiga(a3); a3.grind.seg = 3600; a3.ia.av = { fase: 'escolher' };
   for (let i = 0; i < 5 && a3.ia.av?.fase === 'escolher'; i++) ctx(m3.id).passoSozinhoAmiga(a3, 0.05);
-  ok(a3.ia.av?.fase === 'ir' && a3.ia.av.c, `Grind sem limite do dia: depois de 30 min ainda vai ao campo (${a3.ia.av?.fase} ${a3.ia.av?.c?.nome || ''})`);
+  ok(a3.ia.av?.fase === 'ir' && a3.ia.av.c, `Grind: com 1 h no dia (moral sobrando) ainda vai ao campo (${a3.ia.av?.fase} ${a3.ia.av?.c?.nome || ''})`);
+  // regra única (André 2026-12-02): a moral do dia acabou (3 h de grind sozinho): para, como todo bot
+  a3.grind.seg = 99999; a3.ia.av = { fase: 'escolher' };
+  for (let i = 0; i < 5 && a3.ia.av?.fase === 'escolher'; i++) ctx(m3.id).passoSozinhoAmiga(a3, 0.05);
+  ok(a3.ia.av?.fase !== 'ir', `Grind: moral do dia acabou, não vai mais ao campo (${a3.ia.av?.fase})`);
   s4.cla('L', { acao: 'funcao', id: m1.id, fn: { k: 'livre' } });
   ok(!c.m[0].fn && !ctx(m1.id).amiga.time, 'Livre: sai do time');
   const v4 = progressoValido(JSON.parse(JSON.stringify(L.prog)));

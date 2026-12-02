@@ -4071,7 +4071,10 @@ export const MORAL = {
   // (volta a 100) à meia-noite de Brasília e não se recupera no dia (Livre, Elogiar, Jantar e perto do líder não sobem).
   // Cai com o grind sozinho na mesma curva de 'cai', esticada para chegar a 0 em 'horas' h; a XP (e o ouro/drop) = moral/100,
   // sem piso. No time com um jogador real a XP é normal e o tempo não conta. Online ou offline: a mesma conta.
-  dia: { ligado: true, horas: 3 },
+  // troca (André 2026-12-02: "sem trava nenhuma... uma inteligênciazinha: tô com a moral baixa, vou fazer outra coisa"):
+  // grind sem limite de horas; com a moral do dia em 'troca'% ou menos, na escolha DELE o bot vai coletar/plantar/descansar
+  // em vez de caçar por quase 0 de XP. Ordem de grind do dono e time com jogador real seguem caçando. Vale para todos.
+  dia: { ligado: true, horas: 3, troca: 15 },
 };
 // Ficha do recruta (André 2026-11-23: "aparecem 3 recrutas... corajoso, preferência magia... cuidadoso, preferência
 // guerreiro, e eu escolho entre 3"; "e dependendo da preferência eles focam o status em inteligência em vez de STR").

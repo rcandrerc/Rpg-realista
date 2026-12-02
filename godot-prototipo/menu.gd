@@ -2615,6 +2615,8 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 	topo.add_child(nome)
 	if r != null and r.has("re"): # moral (MORAL, André 2026-11-25): ícone da produção ~N/h + seta e % que rende
 		_moral_ui(topo, r, vivo)
+	elif r == null and d.has("re"): # líder de clã bot (André 2026-12-02: "os líderes também vão ter moral"): a mesma moral do dia
+		_moral_ui(topo, d, vivo)
 	topo.add_child(rotulo(sub, 12, TEXTO))
 	v.add_child(topo)
 	if r != null and (r.has("cheia") or r.has("mo")): # selo da mochila + Esvaziar desse recruta (André 2026-11-27, igual ao jogo leve)
@@ -4287,6 +4289,8 @@ func _moral_texto(d: Dictionary) -> String:
 		t += Idioma.frase(" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).") % int(d.get("re", 100))
 	else:
 		t += Idioma.frase(" · rende %d%% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.") % int(d.get("re", 100))
+	if d.has("dia"): # André 2026-12-02: "tô com a moral baixa, vou fazer outra coisa" (MORAL.dia.troca)
+		t += Idioma.frase(" Com a moral baixa ele troca de atividade sozinho; ordem de grind sua ele segue.")
 	return t
 
 func _moral_pintar(vivo: Dictionary, d: Dictionary) -> void:

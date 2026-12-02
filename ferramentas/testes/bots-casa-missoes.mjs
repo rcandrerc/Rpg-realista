@@ -27,7 +27,7 @@ s.faltaClaNpc = () => ({});
 s.passoClasNpc(); s.passoBasesNpc();
 const meus = s.recrutasNoMundo(a);
 for (const m of a.prog.cla.m) m.fn = { k: 'livre' }; // modo livre: a vida dele, como um jogador
-ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && !x.amiga.semTeto), 'recrutas do jogador fazem tarefas e continuam com o teto de nível');
+ok(meus.length === 2 && meus.every((x) => x.amiga.tarefas && x.amiga.semTeto), 'recrutas do jogador fazem tarefas, sem teto de nível (como todo bot, 2026-12-02)');
 ok(meus.every((x) => (x.amiga.prog.hist.p | 0) === 0), 'a história deles começa do zero (antes vinha toda feita)');
 ok(meus.every((x) => x.loteDaAmiga()?.def.baseK === B.k), `cada recruta tem o lote dele na base do clã (${meus.map((x) => x.loteDaAmiga()?.def.id)})`);
 const kira = s.amigosIa.find((x) => x.AMIGA.id === 'kira'), gael = s.amigosIa.find((x) => x.AMIGA.id === 'gael'), bg = s.basesCla.ngeada;
@@ -40,6 +40,8 @@ ok(!av || !av.loteDaAmiga(), 'aventureiro sem clã continua sem casa');
 // o tempo passa: no modo livre eles constroem a casa (com cama e baú) e saem para missão e diária
 const todos = [...meus, kira, rbot];
 for (const x of todos) { const R = x.rotinaAmiga(); x.amiga.prog.dia = { h: (R.saiDe + 1) % 24, t: Date.now() }; x.amiga.prog.vigor = { v: 100, t: Date.now() }; }
+// casa só no Livre, para todo bot (André 2026-12-02, varredura): aqui o líder bot deixa todos no Livre (sem ordens)
+{ const E = s.clasNpc.geada; for (const m of E.m) m.fn = { k: 'livre' }; for (const v of Object.values(E.fx || {})) v.fn = { k: 'livre' }; s.passoClasNpc = () => {}; }
 const pecas0 = new Map(todos.map((x) => [x.AMIGA.id, x.loteDaAmiga().pecas.length]));
 for (let i = 0; i < 25 * 600; i++) s.passo(0.1);
 for (const x of todos) {

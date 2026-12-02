@@ -21,10 +21,10 @@ a.prog.dia = { h, t: Date.now() };
 const v = x.podeSairAmiga(a, L);
 ok(v.ok || !/horário/.test(v.motivo || ''), `recruta de clã bot sai na ordem fora do horário (${JSON.stringify(v)})`);
 ok(!/horário de sair/.test(x.encomendaAmiga(a, L, 'minera 20 pedra pra mim') || ''), 'e aceita a ordem de farmar fora do horário');
-// o aventureiro sem clã segue o horário dele
+// regra única (André 2026-12-02, varredura): nenhum bot tem horário, nem o aventureiro sem clã
 const ce = s.amigosIa.find((o) => o.amiga && !o.AMIGA.clanpc && !o.AMIGA.recruta && !s.fixoClaNpc(o));
 if (ce) { const Rc = ce.rotinaAmiga(); let hc = 0; while (hc < 24 && naHoraDe(Rc, hc)) hc += 0.5; ce.amiga.prog.dia = { h: hc, t: Date.now() };
-  ok(!ce.ordemSemHoraAmiga(), `${ce.AMIGA.nome} (sem clã bot) não ganha o "sem horário"`); }
+  const vc = ce.podeSairAmiga(ce.amiga, L); ok(vc.ok || !/horário/.test(vc.motivo || ''), `${ce.AMIGA.nome} (sem clã) também sai fora do horário dele (${JSON.stringify(vc)})`); }
 // retrato dos clãs bot
 for (let i = 0; i < 20; i++) s.passo(0.05);
 const r = s.retratoClasNpc(), g = r.find((o) => o.id === 'geada');

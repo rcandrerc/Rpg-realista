@@ -31,7 +31,8 @@ dario.grindHojeAmiga(b); b.grind.seg = 1800;
 // o Dario é líder de clã bot: o dele é CLAS_NPC_ORDENS.horasDia (André 2026-12-01: "os líderes têm que grindar 2 a 3 h")
 // moral do dia (André 2026-12-02, regra única): todo bot, o Dario também, caça sozinho até a moral zerar (MORAL.dia.horas)
 ok(dario.podeSairAmiga(b, d).ok, 'com 30 min ainda sai (moral do dia)'); b.grind.seg = MORAL.dia.horas * 3600;
-ok(!dario.podeSairAmiga(b, d).ok && /amanhã/.test(dario.podeSairAmiga(b, d).fala), 'no limite: não sai caçar sozinho');
+// sem trava (André 2026-12-02: "acho justo que não tenha trava nenhuma"): pedido do dono vai; sozinho ele troca de atividade
+ok(dario.podeSairAmiga(b, d).ok && dario.grindAcabouAmiga(b), 'moral zerada: pedido vai (sem trava), mas na escolha dele troca de atividade');
 b.ia.av = { fase: 'escolher' }; b.ia.fase = 'pensar';
 for (let i = 0; i < 40; i++) s.passo(0.05);
 ok(!b.ia.av || !['ir', 'cacar'].includes(b.ia.av.fase) || b.ia.av.coleta, `no limite: não vai caçar (fase ${b.ia.av?.fase})`);
