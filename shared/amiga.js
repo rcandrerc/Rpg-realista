@@ -977,13 +977,13 @@ export const Amiga = {
   // menos NPC coletando por perto. { id, x, z, y } ou null
   lugarColetaAmiga(j, tipo) {
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
-    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
+    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && !naBaseCla(v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
     else for (const no of this.coletaveis.values()) {
       const K = COLETA[no.tipo]; if (!K || K.mao) continue;
       if (tipo === 'lenha' ? no.tipo !== 'arvore' : K.prof !== 'min') continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
-      if (this.ladoInimigoAmiga(j, no.x, no.z)) continue;
+      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base)
       if (Math.hypot(no.x - M.x, no.z - M.z) <= NC.raio) cand.push({ id: no.id, x: no.x, z: no.z, y: no.y ?? null });
     }
     if (!cand.length) return null;
@@ -2471,7 +2471,7 @@ export const Amiga = {
       // a árvore com carga mais perto DELE na mesma terra (a da vila dele podia ficar longe ou sem caminho)
       let c = null, md = Infinity;
       if (contar(j.prog.mochila, 'machado') > 0) for (const no of this.coletaveis.values()) {
-        if (no.tipo !== 'arvore' || this.cargas(j, no) <= 0 || terraId(no.x, no.z) !== t0 || j.ia.ruins?.get(no.id) > this.tempo) continue;
+        if (no.tipo !== 'arvore' || this.cargas(j, no) <= 0 || terraId(no.x, no.z) !== t0 || j.ia.ruins?.get(no.id) > this.tempo || naBaseCla(no.x, no.z)) continue;
         const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; c = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
       }
       if (contar(j.prog.mochila, 'machado') > 0 && !c) c = this.lugarColetaAmiga(j, 'lenha');
@@ -4227,7 +4227,7 @@ export const Amiga = {
   // o lugar com o recurso mais perto DELA (mesmo longe dele), fora de região que a história dela ainda não abriu
   lugarRecursoAmiga(j, R, menos = null) {
     let melhor = null, md = Infinity;
-    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z);
+    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z); // base de clã: alvo fora dela (André 2026-12-02)
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }

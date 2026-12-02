@@ -58,3 +58,12 @@ tenta({ x: B.x, z: B.z - h - 6 }, { x: B.x + 3, z: B.z - h + 3 }, 240, 'de trás
   const q = x.quadradoPlantioAmiga(j, new Set());
   ok(!q || !naBaseCla(q.x, q.z), `plantar: não escolhe quadrado na base do clã (${naBase.length} quadrados de plantio na área da base; escolheu ${q ? Math.round(q.x) + ',' + Math.round(q.z) : 'nenhum'})`);
 }
+// e qualquer coleta com alvo no mapa (lenha, minério, pesca, farm do clã): nada dentro de base de clã (André 2026-12-02:
+// "vai zerar todos, né?")
+{
+  const { naBaseCla } = await import('../../shared/index.js');
+  j.prog.prof = { lenha: { xp: 1e6 }, min: { xp: 1e6 }, pesca: { xp: 1e6 } };
+  const dentro = [...s.coletaveis.values()].filter((no) => naBaseCla(no.x, no.z)).length;
+  const alvos = ['lenha', 'minerar', 'pescar'].map((t) => x.lugarColetaAmiga(j, t)).filter(Boolean);
+  ok(alvos.every((c) => !naBaseCla(c.x, c.z)), `coleta: nenhum alvo dentro de base (${dentro} nós de coleta na área de bases; ${alvos.length} alvos escolhidos fora)`);
+}

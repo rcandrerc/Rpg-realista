@@ -774,7 +774,7 @@ export const Cla = {
       ia.fazFer = null; return false; // não deu para criar (bancada, mochila...): a função tenta de novo daqui a pouco
     }
     if ((F.espera || 0) > this.tempo) return x.pararAmiga(a), true;
-    const serve = (no) => { const C = no && COLETA[no.tipo]; return !!C?.mao && falta.some(([c]) => C.da?.[c]) && this.cargas(a, no) > 0 && !F.ruins?.has(no.id); };
+    const serve = (no) => { const C = no && COLETA[no.tipo]; return !!C?.mao && falta.some(([c]) => C.da?.[c]) && this.cargas(a, no) > 0 && !F.ruins?.has(no.id) && !naBaseCla(no.x, no.z); }; // base de clã: fora (André 2026-12-02)
     let solto = this.coletaveis.get(F.no);
     if (!serve(solto)) { // procura uma vez (não a cada passo): o solto mais perto que dá o que falta
       solto = null; let md = Infinity;
