@@ -52,3 +52,20 @@ export function contarGrind(sim, a, dt) { if (dt > 0 && !timeComJogadorReal(sim,
 // a faixa dos campos do nível (ordenados do mais forte): acima de GUERRA.tregua (só lado da raça até lá), os 3 mais fortes para
 // todo bot (André 2026-12-02: "depois que ela puder, ela vai pros bichos nível 60"); até lá, o gosto dele (rotina.campo)
 export function faixaCampoBot(ladoSo, gosto) { return !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[gosto] || [0, 3]; }
+
+// OURO DO LÍDER BOT (André 2026-12-02, todos os líderes de clã bot): primeiro a reserva do cofre (semana dos recrutas e taxa
+// da base, mais 20%: encherCofreNpc); o ouro NOVO que entra na bolsa depois disso vai metade para subir o clã de nível
+// (E.fundo) e metade fica na bolsa para o equipamento dele. Clã no nível máximo: tudo para o equipamento (o fundo volta).
+// Com o cofre abaixo da reserva, nada é repartido (o ouro vai para o cofre). E.ouroL: a bolsa depois da última repartição.
+export const FUNDO_CLA_PARTE = 0.5;
+export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) {
+  const p = L?.prog; if (!E || !p) return false;
+  let mexeu = false;
+  if (claMax && (E.fundo | 0) > 0) { p.ouro = (p.ouro | 0) + (E.fundo | 0); E.fundo = 0; mexeu = true; }
+  else if (!baixo && !claMax && Number.isFinite(E.ouroL)) {
+    const v = Math.floor(Math.max(0, (p.ouro | 0) - E.ouroL) * FUNDO_CLA_PARTE);
+    if (v > 0) { p.ouro -= v; E.fundo = (E.fundo | 0) + v; mexeu = true; }
+  }
+  E.ouroL = p.ouro | 0;
+  return mexeu;
+}

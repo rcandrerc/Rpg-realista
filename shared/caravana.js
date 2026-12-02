@@ -4,7 +4,7 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, tempoCriar } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
@@ -53,10 +53,11 @@ export const Caravana = {
     return best;
   },
   // o carrinho do líder: já tem (mochila ou no mundo) ou faz agora com o material do Baú do Clã (a mesma receita do jogador)
-  carrinhoLiderNpc(E, L) {
+  carrinhoLiderNpc(E, L, C = null) {
     const p = L.prog; if (p.carrinho || contar(p.mochila, 'carrinho') > 0) return true;
     const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = E.bau || [];
     this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
     if (Object.entries(custo).some(([k, q]) => contar(b, k) < q)) return false;
     if (!guardar(p.mochila, { k: 'carrinho', n: 1 })) return false;
     for (const [k, q] of Object.entries(custo)) tirar(b, k, q);
@@ -70,10 +71,11 @@ export const Caravana = {
     if (n > 0) { tirar(b, 'minerio_cobre', n * 3); tirar(b, 'lenha', n); guardar(b, { k: 'barra_cobre', n }); }
   },
   // melhora o carrinho como o jogador (VEICULOS.carrinho.melhorar): material do Baú do Clã e ouro do líder acima da reserva
-  melhorarCarrinhoNpc(E, L, reserva) {
+  melhorarCarrinhoNpc(E, L, reserva, C = null) {
     const c = L.prog.carrinho; if (!c || c.quebrado) return false;
     const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador, kit.js); antes lia melhorar[1] = nada e nunca melhorava
     const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
+    if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C);
     if (Object.entries(custo).some(([k, q]) => (k === 'ouro' ? (L.prog.ouro | 0) - reserva : contar(b, k)) < q)) return false;
     for (const [k, q] of Object.entries(custo)) if (k === 'ouro') L.prog.ouro -= q; else tirar(b, k, q);
     c.lv = lv + 1; L.progSujo = true; this.logCar(E, `O líder melhorou o carrinho para o Nv ${c.lv}`);
@@ -107,7 +109,18 @@ export const Caravana = {
     const r = {}, b = E.bau || [], p = L?.prog; if (!CARAVANA.ligado || !p) return r;
     const tem = p.carrinho || contar(p.mochila || [], 'carrinho') > 0;
     const custo = !tem ? FERRAMENTAS_FAZENDA.carrinho.custo : VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1];
-    for (const [it, q] of Object.entries(custo || {})) { if (it === 'ouro') continue; const rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - contar(b, it) / q); if (f > 0) r[rec] = Math.max(r[rec] || 0, f); }
+    // a barra sai do minério na fornalha do líder (fundirBauNpc, fundirCobreNpc): o minério que já está no baú conta, e o que
+    // falta vira lenha (carvão e fogo). Antes só a barra contava: os recrutas mineravam ferro sem parar (180 minérios no baú,
+    // simulação de 2026-12-02), a lenha nunca era pedida e o carrinho nunca saía
+    const F = FORNALHA, barras = { barra_ferro: ['minerio_ferro', (n) => Math.ceil((n * F.receitas.minerio_ferro.dur) / F.combustivel.carvao) * F.receitas.lenha.usa], barra_cobre: ['minerio_cobre', (n) => n] };
+    let lenha = (custo || {}).lenha | 0;
+    for (const [it, q] of Object.entries(custo || {})) {
+      if (it === 'ouro' || it === 'lenha') continue;
+      const B = barras[it], tem = contar(b, it), t = tem + (B ? Math.floor(contar(b, B[0]) / 3) : 0), rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - t / q);
+      if (f > 0) r[rec] = Math.max(r[rec] || 0, f);
+      if (B && tem < q) lenha += B[1](q - tem);
+    }
+    if (lenha > 0) { lenha += this.lenhaGuardaNpc?.(C, E) || 0; const f = Math.max(0, 1 - contar(b, 'lenha') / lenha); if (f > 0) r.lenha = Math.max(r.lenha || 0, f); }
     return r;
   },
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)
@@ -151,7 +164,7 @@ export const Caravana = {
     E.carT = t + CARAVANA.cada;
     const nao = (m) => { E.carNao = m; return false; }; // diagnóstico (retratoClasNpc): por que a caravana não saiu
     if (L.time || L.ia?.voltaBase || L.ia?.packRoubo || L.morto || L.prog.pack) return nao('líder ocupado');
-    if (!this.carrinhoLiderNpc(E, L)) return nao('sem carrinho');
+    if (!this.carrinhoLiderNpc(E, L, C)) return nao('sem carrinho');
     const c = L.prog.carrinho;
     if (c?.quebrado) { // conserta como o jogador (VEICULOS.carrinho.consertoQuebrado)
       const R = VEICULOS.carrinho.consertoQuebrado, b = E.bau || [];
