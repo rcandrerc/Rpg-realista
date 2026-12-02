@@ -36,3 +36,10 @@ ok(!x.materialCarroLiderAmiga(L), 'com carrinho, nada');
 L.prog.carrinho = null; L.prog.mochila[L.prog.mochila.findIndex((o) => o?.k === 'carrinho')] = null; E.bau = Array(CLA.bauCla).fill(null);
 L.prog.vigor = { v: 10, m: 158, t: Date.now() };
 ok(!(x.vigorLivreAmiga(L) >= 1), `no piso do vigor ele não sai para coletar (livre ${x.vigorLivreAmiga(L).toFixed(1)})`);
+// o minério de cobre que os recrutas trazem não vai para a venda antes da fornalha (servidor 2026-12-02: Dário com 0 de cobre)
+{
+  L.prog.carrinho = null; while (contar(L.prog.mochila, 'carrinho')) L.prog.mochila[L.prog.mochila.findIndex((o) => o?.k === 'carrinho')] = null;
+  E.bau = Array(CLA.bauCla).fill(null); guardar(E.bau, { k: 'minerio_cobre', n: 12 });
+  s.exigirRecursosNpc(C, E, L, [x]);
+  ok(contar(E.bau, 'minerio_cobre') === 12, `minério de cobre do carrinho fica no baú (${contar(E.bau, 'minerio_cobre')}/12)`);
+}
