@@ -11,6 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
+import { pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -154,6 +155,8 @@ export function trMoral(v, fn, perto) { return perto ? (v < 100 ? MORAL.pertoNov
 // o quanto a XP vale com a moral v (regra nova: v/100, piso xpMin; antiga: a faixa)
 export function xpMoral(v) { return !MORAL.ligado ? 1 : MORAL.nova ? Math.max(MORAL.xpMin, (v ?? MORAL.inicio) / 100) : faixaMoral(v ?? MORAL.inicio).rende; }
 export function moralAgora(m, vis, agora = Date.now()) {
+  // moral do dia (regra-bot.js): a do corpo, guardada no membro (mo, md = o dia); outro dia = 100 (zerou à meia-noite)
+  if (moralDoDiaLigada()) return m?.md === diaBrasilia(agora) && Number.isFinite(m?.mo) ? m.mo : 100;
   const M = MORAL, H = 3600e3, t0 = m?.mt || agora;
   let v = Number.isFinite(m?.mo) ? m.mo : M.inicio;
   if (!M.ligado || agora <= t0) return v;
@@ -168,6 +171,7 @@ export function faixaMoral(v) { return MORAL.faixas.find((F) => v >= F.de) || MO
 // conta a moral até agora e guarda (perto: o líder no jogo perto dele nesse tempo; extra: elogio)
 export function passarMoral(m, vis, perto, agora = Date.now(), extra = 0) {
   if (!MORAL.ligado) return m.mo ?? MORAL.inicio;
+  if (moralDoDiaLigada()) return moralAgora(m, vis, agora); // moral do dia: não se recupera no dia (Livre, perto, Elogiar e Jantar não somam)
   const dt = Math.min(180e3, Math.max(0, agora - (m.mt || agora))); // o perto só conta o passo (a volta de 1 min), nunca horas
   // os ganhos não somam (André 2026-11-25: "deixei ele livre e dei time para ele... não vai se sobrepor os dois bônus"):
   // perto do líder vale o maior (perto), no lugar do Livre
@@ -1412,7 +1416,7 @@ export const Cla = {
         // volta à ordem (André 2026-11-26: "todos estão zero mineração/hora"; antes a caçada do Livre segurava ele para sempre)
         const R = m.fn?.k === 'recurso' && RECURSOS_CLA[m.fn.r];
         if (R && COLETA_ORDEM.includes(R.coleta) && a.ia?.av && !this.naOrdemColeta(a, R) && !this.semPescaRecruta(a, R)) {
-          const vg = a.prog.vigor; if (vigorDe(vg) < Math.max(1, CLA.livreVigor.retoma * (vg?.m || VIGOR.max))) continue;
+          const vg = a.prog.vigor; if (vigorDe(vg) < Math.max(1, (CARAVANA.vigorPiso + CLA.livreVigor.retoma) * (vg?.m || VIGOR.max))) continue; // o farm para nos 20%: volta acima disso
           this.funcaoSemLider(x, a, m.fn, L); continue;
         }
         if (a.ia?.av) continue;
@@ -1516,7 +1520,7 @@ export const Cla = {
     const agoraF = Date.now(), rMh = (k) => (MORAL.ligado && MORAL.nova ? xpMoral(moralAgora({ ...oM, fn: { k: 'grind' } }, null, agoraF - Math.max(0, h - k - 0.5) * 3600e3)) : rM);
     if (m.fn.k === 'grind') {
       const teto = Math.max(1, nvLider), antes = a.prog.nivel | 0; if (antes >= teto) return null;
-      if ((x.AMIGA.clanpc || this.fixoClaNpc(x)) && CLAS_NPC_ORDENS.ligado) return this.grindForaBot(x, m, h, teto);
+      if (moralDoDiaLigada() || ((x.AMIGA.clanpc || this.fixoClaNpc(x)) && CLAS_NPC_ORDENS.ligado)) return this.grindForaBot(x, m, h, teto); // moral do dia: a mesma conta para todo recruta (André 2026-12-02)
       // André 2026-11-24 (Jeito B): em vez de F.nivelHora níveis por hora, cada hora fora dá o XP de F.mobsHora monstros do
       // nível em que ele está (puglin do mesmo nível); com a curva nova depois do Nv50 ele vai ficando cada vez mais lento.
       let xp = 0, nv = antes, resto = a.prog.xp | 0, soma = 0, peso = 0;
@@ -1537,7 +1541,9 @@ export const Cla = {
       const extra = pf ? b.extra + bonusTituloProf(a.prog, pf, 'extra') : 0;
       const vg = vigorDe(a.prog.vigor) + (h * 3600 / VIGOR.enche) * VIGOR.max; // o que tinha + o que encheu fora
       const B = this.bauDoCla(this.claDoRecruta(x)), onde = B ? B.itens : a.prog.mochila;
-      let resto = vg, dado = 0, cheio = false; const por = {};
+      // a ordem para nos 20% do vigor (CARAVANA.vigorPiso), como no jogo, para todo recruta (André 2026-12-02)
+      const piso = Math.min(vg, pisoVigorOrdem(a.prog.vigor?.m || VIGOR.max));
+      let resto = vg - piso, dado = 0, cheio = false; const por = {};
       const dar = (k, n) => { n = Math.round(n * rM); if (n < 1) return; for (let passo = Math.min(50, n); n > 0 && passo >= 1; passo = Math.floor(passo / 2)) while (n >= passo && guardar(onde, { k, n: passo })) { n -= passo; dado += passo; por[k] = (por[k] || 0) + passo; } if (n > 0) cheio = true; };
       if (R.coleta === 'pescar') { // lago comum de água doce (o spot de todo dia), um peixe de cada vez
         const lista = PESCA.spots.comum.peixes.doce, tot = lista.reduce((q, [, w]) => q + w, 0), dobro = PESCA.dobro * b.rank + bonusTituloProf(a.prog, 'pes', 'extra');
@@ -1556,7 +1562,7 @@ export const Cla = {
         let q = 0; for (let t = h; t > 0; t -= 1) q += Math.min(1, t) * F.couroHora * rMh(h - t); // moral nova: cai hora a hora como no grind
         dar(R.item, Math.floor(q) + (Math.random() < q % 1 ? 1 : 0)); // o vigor só enche (resto = vg)
       }
-      a.prog.vigor = { v: Math.max(0, Math.min(a.prog.vigor?.m || VIGOR.max, resto)), t: Date.now(), m: a.prog.vigor?.m || VIGOR.max };
+      a.prog.vigor = { v: Math.max(0, Math.min(a.prog.vigor?.m || VIGOR.max, resto + piso)), t: Date.now(), m: a.prog.vigor?.m || VIGOR.max };
       if (B && dado) this.mexeuBau(B);
       if (dado) this.contarOrdem(x, m, { n: dado, x: rM !== 1 ? dado - dado / rM : 0 }); // contador da ordem: o tempo fora conta
       txt = dado ? `${m.nome}: juntou ${dado} de ${R.nome}${B ? ' (no Baú do Clã)' : ''}` : `${m.nome}: não juntou nada (${B ? 'Baú do Clã' : 'bolsa'} cheio)`;
@@ -1728,7 +1734,8 @@ export const Cla = {
     const vis = c.vis || agora, ctxs = new Map(this.recrutasNoMundo(j).filter((x) => x.amiga).map((x) => [x.AMIGA.id, x])), corpos = new Map([...ctxs].map(([id, x]) => [id, x.amiga]));
     for (const m of c.m) {
       const a = corpos.get(m.id), perto = !!a && !a.morto && !j.morto && (Math.hypot(a.x - j.x, a.z - j.z) <= MORAL.perto || (!!a.time && a.time === j.time)); // perto ou no time dele
-      passarMoral(m, vis, perto, agora);
+      if (moralDoDiaLigada()) { if (a) { m.mo = Math.round(moralDoDia(a, agora) * 100) / 100; m.md = diaBrasilia(agora); m.mt = agora; } } // moral do dia: a do corpo
+      else passarMoral(m, vis, perto, agora);
       // moral nova: abaixo de 30 no grind sozinho, cochicha uma vez (volta a avisar depois de subir de 50)
       if (MORAL.nova && a) {
         if (m.mo >= 50) delete a.ia.moralAviso;
@@ -1744,6 +1751,7 @@ export const Cla = {
     for (const x of ctxs) {
       const a = x.amiga, M = doM(x); if (!a || !M) continue;
       const o = (mo[x.AMIGA.id] ||= {}); o.fn = M.fn;
+      if (moralDoDiaLigada()) { o.mo = Math.round(moralDoDia(a, agora) * 100) / 100; o.md = diaBrasilia(agora); o.mt = agora; continue; } // moral do dia: a do corpo, sem elogio
       const perto = !a.morto && !L.morto && Math.hypot(a.x - L.x, a.z - L.z) <= MORAL.perto;
       const elogia = perto && moralAgora(o, null, agora) < 90 && !(agora - (o.el || 0) < MORAL.elogioH * 3600e3);
       if (elogia) o.el = agora;
@@ -1765,13 +1773,14 @@ export const Cla = {
   // botão Elogiar (no jogo, perto dele, 1 vez a cada MORAL.elogioH h): + MORAL.elogio
   elogiarRecruta(j, id) {
     const c = j.prog?.cla, m = c?.m.find((o) => o.id === id), aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
+    if (moralDoDiaLigada()) return aviso('Elogiar saiu do jogo: nada dá moral, ela zera à meia-noite'); // André 2026-12-02 (remoção aprovada)
     if (!m) return aviso('Esse recruta não é do seu clã');
     const a = this.recrutasNoMundo(j).find((x) => x.AMIGA.id === id)?.amiga, agora = Date.now();
     if (!a || a.morto || Math.hypot(a.x - j.x, a.z - j.z) > MORAL.elogioPerto) return aviso(`Chegue perto de ${m.nome} para elogiar`);
     const falta = (m.el || 0) + MORAL.elogioH * 3600e3 - agora;
     if (falta > 0) return aviso(`${m.nome} já foi elogiado: de novo em ${Math.ceil(falta / 3600e3)} h`);
     m.el = agora; passarMoral(m, c.vis || agora, true, agora, MORAL.elogio); c.vis = agora; j.progSujo = true;
-    aviso(`${m.nome}: "Valeu, chefe!" (+${MORAL.elogio} de moral)`);
+    aviso(moralDoDiaLigada() ? `${m.nome}: "Valeu, chefe!"` : `${m.nome}: "Valeu, chefe!" (+${MORAL.elogio} de moral)`); // moral do dia: o elogio não sobe a moral
     this.avisarProg(j);
   },
   // Poção de moral (Loja da Arena, André 2026-11-30; limite de compra 2 por dia): + ITENS.pocao_moral.moral na moral do
@@ -1781,6 +1790,7 @@ export const Cla = {
     if (!m) return aviso('Esse recruta não é do seu clã');
     if (!MORAL.ligado) return aviso('A moral está desligada');
     if (contar(j.prog.mochila, 'pocao_moral') < 1) return aviso('Você não tem Poção de moral (Loja da Arena)');
+    if (moralDoDiaLigada()) return aviso('A Poção de moral não dá mais moral: a moral zera à meia-noite (pode vender a poção)'); // André 2026-12-02: "não quero nada dando moral"
     const agora = Date.now(), antes = moralAgora(m, c.vis || null, agora);
     if (antes >= tetoMoral() - 0.5) return aviso(`${m.nome} já está com a moral no máximo`);
     tirar(j.prog.mochila, 'pocao_moral', 1);
@@ -1798,7 +1808,7 @@ export const Cla = {
     const ph = P && i && w >= MORAL.prod.minMin * 60e3 ? { i, n: Math.round(tot / (w / 3600e3)) } : null;
     // pt: a quantidade exata que ele pegou na ordem (nas últimas janelaH h ou desde que mudou a ordem), desde o 1º minuto
     // (André 2026-11-26: "bota a quantidade exata que eles estão catando"); m = minutos medidos. Só o painel usa
-    const el = j && a && !a.morto && !j.morto && Math.hypot(a.x - j.x, a.z - j.z) <= MORAL.elogioPerto && !((m.el || 0) + MORAL.elogioH * 3600e3 > agora);
+    const el = !moralDoDiaLigada() && j && a && !a.morto && !j.morto && Math.hypot(a.x - j.x, a.z - j.z) <= MORAL.elogioPerto && !((m.el || 0) + MORAL.elogioH * 3600e3 > agora);
     // fm: o que a Despensa tira ou põe no rende (%); tr: quanto a moral anda por hora agora (André 2026-11-25: "estavam com
     // 100% agora estão com 90%" no Livre: era a fome, não a moral; o menu mostra a comida e o tocar diz os dois)
     const fm = Math.round((est?.mult || 0) * 100), livre = !m.fn || m.fn.k === 'livre';
@@ -1810,7 +1820,7 @@ export const Cla = {
     const pt = oc && i ? { i, t: oc.n, m: Math.round((agora - oc.t0) / 60e3), desde: 1, ...(Math.round(oc.x) ? { x: Math.round(oc.x) } : {}), ...(oc.xp ? { xp: oc.xp, ...(Math.round(oc.xpx) ? { xpx: Math.round(oc.xpx) } : {}) } : {}) }
       : P && i ? { i, t: tot, m: Math.round(w / 60e3), ...(this.rendeNaColeta(m.fn) && reC !== 100 ? { x: Math.round(tot - tot * 100 / reC) } : {}) } : null;
     const seta = MORAL.nova ? (tr > 0 ? 'cima' : tr < 0 ? 'baixo' : 'lado') : F.seta;
-    return { ml: Math.round(v), re, seta, cor: F.cor, tr: v >= 100 && tr > 0 ? 0 : tr, ...(fm ? { fm, fn2: est.nome } : {}), ...(ph ? { ph } : {}), ...(pt ? { pt } : {}), ...(el ? { el: 1 } : {}) };
+    return { ml: Math.round(v), re, seta, cor: F.cor, tr: v >= 100 && tr > 0 ? 0 : tr, ...(fm ? { fm, fn2: est.nome } : {}), ...(ph ? { ph } : {}), ...(pt ? { pt } : {}), ...(el ? { el: 1 } : {}), ...(moralDoDiaLigada() ? {} : { pmo: 1 }) }; // pmo: o botão da Poção de moral (saiu com a moral do dia)
   },
   // o rende mexe na quantidade desta ordem? (minério, lenha, peixe: batidaColeta/pegarPeixe). x do pt: quanto veio a mais
   // (ou a menos) por causa do rende, para o painel mostrar "Coletou 120 (+20 pela moral)" (André 2026-11-26)
@@ -1869,7 +1879,7 @@ export const Cla = {
       const a = x.amiga; if (!a) continue;
       // moral nova (MORAL.nova): a moral só vai na XP (a.moXp); a coleta e o dano ficam só com a comida
       const mo = rendeDe?.(x) ?? 1, r = (1 + (est.mult || 0)) * (MORAL.nova ? 1 : mo), mult = Math.round((r - 1) * 1000) / 1000;
-      if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else delete a.moXp;
+      if (moralDoDiaLigada()) { /* moral do dia: a.moXp vem do corpo (amiga.js cabecaAmiga, regra-bot.js) */ } else if (MORAL.nova && mo !== 1) a.moXp = Math.round(mo * 1000) / 1000; else delete a.moXp;
       if (r !== 1) a.rende = r; else delete a.rende;
       if ((a.mesa || 0) !== mult) { if (mult) a.mesa = mult; else delete a.mesa; this.aplicarStatus?.(a); }
       const vg = a.prog?.vigor;
@@ -2206,6 +2216,18 @@ export const Cla = {
     // o campo sai sorteado como no mundo (campoAmiga); das 3 tentativas, o que dá mais XP (ele escolheria o melhor)
     const c = [0, 1, 2].map(() => x.campoAmiga?.(a)).filter(Boolean).sort((p, q) => xpDe(q) - xpDe(p))[0]; if (!c) return null;
     const horas = Math.min(h, this.grindSobraBot(x, a) / 3600); if (!(horas > 0)) return null;
+    if (moralDoDiaLigada()) { // moral do dia (regra-bot.js): cada pedaço de hora vale a moral daquele momento; a XP some com 3 h no dia
+      const antes = nv, tipo = tipoDe(c), g = grindDoDia(a), moXp = a.moXp; delete a.moXp;
+      for (let k = 0; k < horas && (a.prog.nivel | 0) < teto; k += 0.25) {
+        const f = Math.min(0.25, horas - k), rh = moralDoGrind(g.seg + f * 1800) / 100; g.seg += f * 3600;
+        for (let n = Math.round(CLAS_NPC_ORDENS.abatesHora * f); n > 0 && rh > 0 && (a.prog.nivel | 0) < teto; n -= 10)
+          this.ganharXP(a, Math.max(1, Math.round(Math.min(n, 10) * xpDoInimigo(tipo, c.nivel || 1, a.prog.nivel | 0, NIVEL_INIMIGO) * rh)));
+      }
+      if (moXp != null) a.moXp = moXp;
+      if ((a.prog.nivel | 0) > teto) a.prog.nivel = teto;
+      m.nv = a.prog.nivel | 0; x.guardarAmiga?.();
+      return a.prog.nivel > antes ? `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}` : null;
+    }
     a.grind.seg += horas * 3600;
     const antes = nv, tipo = tipoDe(c);
     // moral nova (MORAL.nova): sem cota de horas; cada hora vale a moral daquela hora (cai como no jogo)
@@ -2221,7 +2243,7 @@ export const Cla = {
     return a.prog.nivel > antes ? `${m.nome}: caçou e foi do Nv ${antes} ao ${a.prog.nivel}` : null;
   },
   // segundos de caça que ainda sobram hoje para um recruta de clã bot (o mesmo contador do grind: grindHojeAmiga)
-  grindSobraBot(x, a) { x.grindHojeAmiga?.(a); return MORAL.ligado && MORAL.nova ? Infinity : Math.max(0, CLAS_NPC_ORDENS.horasDia * 3600 - x.grindHojeAmiga(a)); }, // moral nova: quem freia é a moral
+  grindSobraBot(x, a) { if (moralDoDiaLigada()) return grindQueSobra(a); x.grindHojeAmiga?.(a); return MORAL.ligado && MORAL.nova ? Infinity : Math.max(0, CLAS_NPC_ORDENS.horasDia * 3600 - x.grindHojeAmiga(a)); }, // moral nova: quem freia é a moral
   // o que falta para o próximo nível do clã: { recurso: fração que falta (0..1) }, alma inclusive
   faltaClaNpc(C, E, L) {
     const N = CLA.niveis[(E.nv || 1) + 1], f = {}; if (!N) return f;

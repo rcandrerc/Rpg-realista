@@ -22,6 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
+import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -617,6 +618,8 @@ export const Amiga = {
   cabecaAmiga(dt) {
     const j = this.amiga; if (!j) return;
     const ia = j.ia, L = this.loteDaAmiga();
+    // moral do dia (regra única, shared/regra-bot.js): a XP, o ouro e o drop de TODO bot valem a moral dele; no time com jogador real, 1
+    if (moralDoDiaLigada()) { const mx = xpDaMoral(this, j); if (mx !== 1) j.moXp = mx; else delete j.moXp; }
     if (this.tempo >= (ia.diarioT || 0)) { ia.diarioT = this.tempo + 5; this.diarioAmiga(); this.vigiarEvolucaoAmiga(j); } // memória: conversas que terminaram
     this.passoChatAmiga(j); // mensagens dela no chat (respostas "digitando" e quando ela chama o André)
     if (j.pvp) return this.passoArenaAmiga(j); // Arena PvP (shared/arena.js): luta pelo time dela até a partida acabar
@@ -766,7 +769,8 @@ export const Amiga = {
     // a faixa que ele prefere (rotina.campo): alto = os 3 mais fortes; medio = do 2º ao 4º; baixo = do 3º ao 6º (mais
     // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2).
     // Membro de clã bot (Geada ou Chama do Dário) acima do Nv 30: os 3 mais fortes, como o recruta do jogador (o melhor XP dos sorteados)
-    const R = this.rotinaAmiga(), botCla = this.AMIGA.lar || this.AMIGA.clanpc || this.liderClaBotAmiga() || this.fixoClaNpc?.(this), faixa = botCla && !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[R.campo] || [0, 3];
+    // regra única (André 2026-12-02, shared/regra-bot.js): acima do Nv 30 TODO bot (recruta do jogador também) vai nos 3 mais fortes
+    const R = this.rotinaAmiga(), faixa = faixaCampoBot(ladoSo, R.campo);
     let lista = ok.slice(faixa[0], faixa[1]); if (!lista.length) lista = ok.slice(-3);
     const n0 = (c) => this.amigosIa.filter((x) => x.amiga && x.amiga !== j && x.amiga.ia?.av?.c?.id === c.id).length;
     const M = this.moradiaAmiga(j), longe = (c) => (R.campo === 'longe' ? -Math.hypot(c.x - M.x, c.z - M.z) / 150 : 0);
@@ -887,7 +891,7 @@ export const Amiga = {
       if (av.fase === 'cacar' && av.dur) { av.ate = t + av.dur; av.dur = 0; } // chegou: começa a contar
       const fimIda = av.fase === 'ir' && av.dur ? av.ate + (A.viagemMax ?? 900) : av.ate;
       if (noite || livres < A.mochilaLivre || t >= fimIda || (!sold && this.grindAcabouAmiga(j))) return voltar();
-      if (av.fase === 'cacar' && dt > 0) { this.grindHojeAmiga(j); const m0 = Math.floor(j.grind.seg / 60); j.grind.seg += dt; if (Math.floor(j.grind.seg / 60) !== m0) this.guardarAmiga(); } // conta o grind sozinho (grava a cada minuto)
+      if (av.fase === 'cacar' && dt > 0) { this.grindHojeAmiga(j); const m0 = Math.floor(j.grind.seg / 60); if (moralDoDiaLigada()) contarGrind(this, j, dt); else j.grind.seg += dt; if (Math.floor(j.grind.seg / 60) !== m0) this.guardarAmiga(); } // conta o grind sozinho (grava a cada minuto)
       const alvo = this.alvoSozinhoAmiga(j, c);
       if (av.fase === 'ir') {
         if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < 10) av.fase = 'cacar'; // monstro no caminho do campo: briga
@@ -1053,7 +1057,9 @@ export const Amiga = {
   vigorLivreAmiga(j) {
     const v = vigorAgora(j.prog.vigor), ia = j.ia;
     const mx = j.prog.vigor?.m || vigorMax(j.prog);
-    if ((this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && ia?.levar) return v - CARAVANA.vigorPiso * mx; // clã bot: a ordem para nos 20% (André 2026-12-01)
+    // ordem de farmar para nos 20% para TODO recruta, do jogador e de clã bot (André 2026-12-01 nos clãs bot; 2026-12-02: "os meus
+    // recrutas param em 20% também, com ordem, que era o certo"); regra única, ver teste regra-unica-bots.mjs
+    if (membroDeCla(this) && ia?.levar) return v - pisoVigorOrdem(mx);
     if (!(this.AMIGA.recruta || this.fixoClaNpc?.(this)) || ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v;
     return v - CLA.livreVigor.reserva * (j.prog.vigor?.m || vigorMax(j.prog));
   },
@@ -1064,7 +1070,9 @@ export const Amiga = {
     // acabou o vigor no farm pedido: fica no modo livre até o vigor voltar (André 2026-11-24: "se eu colocar ele para fazer
     // alguma tarefa e acabar o vigor, ele entra em modo livre... vai fazer o que ele quiser"); o aplicarFuncoes o chama de novo
     const R = m.fn.k === 'recurso' && ENCOMENDA.recursos[m.fn.r];
-    return !!(R && ['minerar', 'lenha', 'pescar'].includes(R.coleta) && this.amiga && vigorAgora(this.amiga.prog.vigor) < 1);
+    // 2026-12-02 (André, regra única): o Livre começa nos 20% (CARAVANA.vigorPiso), como no clã bot; antes só no zero
+    const vg = this.amiga?.prog.vigor;
+    return !!(R && ['minerar', 'lenha', 'pescar'].includes(R.coleta) && this.amiga && vigorAgora(vg) < pisoVigorOrdem(vg?.m || vigorMax(this.amiga.prog)) + 1);
   },
   // falta alguma peça da casa (que ainda dá para pôr nesta sala) ou um móvel fora do lugar?
   casaFaltaAmiga(j, L) {
@@ -1948,6 +1956,7 @@ export const Amiga = {
     else if (this.longeAmiga(j, dono, d, dt)) return;
     if (j.trava > 0) return this.pararAmiga(j);
     let alvo = this.alvoAmiga(j, dono);
+    if (alvo && moralDoDiaLigada()) contarGrind(this, j, dt); // time só de bots também gasta a moral (com jogador real, não: regra-bot.js)
     if (!alvo && S?.chegou && d <= this.AMIGA.lidera.espera) alvo = this.alvoSozinhoAmiga(j, S.c); // no campo: ela puxa os monstros
     // montaria: monta quando o dono monta (e desce para lutar); levando, quem decide é a viagem dela
     const monta = !!dono.montado && !alvo && !ia.atividade && !j.prog.pack; // coletando ou com pack nas costas: a pé
@@ -3006,12 +3015,13 @@ export const Amiga = {
   },
   // ---------- limite de grind sozinho (André 2026-11-16) ----------
   // segundos caçando sozinha hoje (dia real que vira às 3h de Brasília); no time com alguém não conta
-  grindHojeAmiga(a) { const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (a.grind?.dia !== dia) a.grind = { dia, seg: 0 }; return a.grind.seg; },
+  grindHojeAmiga(a) { return grindDoDia(a).seg; }, // o dia de Brasília (vira à meia-noite): shared/regra-bot.js
   // recruta de clã bot (André 2026-11-23): no lugar dos 30 min, CLAS_NPC_ORDENS.horasDia de caça por dia real
   // moral nova (MORAL.nova, André 2026-11-26): o recruta de clã bot não tem cota; quem freia o grind é a moral (cai e a XP cai junto)
   // líder de clã bot (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h, pra não disparar grindando 24 h; depois gastar o
   // labor em packs e tarefas"): CLAS_NPC_ORDENS.horasDia por dia, no lugar dos 30 min dos aventureiros
-  grindAcabouAmiga(a) { const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
+  // moral do dia (André 2026-12-02, regra única): todo bot para de grindar sozinho quando a moral do dia zera (3 h)
+  grindAcabouAmiga(a) { if (moralDoDiaLigada()) return grindQueSobra(a) <= 0; const bot = (this.AMIGA.clanpc || this.fixoClaNpc?.(this)) && CLAS_NPC_ORDENS.ligado; if (bot && MORAL.ligado && MORAL.nova) return false; return this.grindHojeAmiga(a) >= (bot || this.liderClaBotAmiga() ? CLAS_NPC_ORDENS.horasDia * 3600 : NPC_VIDA.grind.segPorDia); },
   // a IA decidiu que ela vai caçar sozinha (ele pediu ou ela quis): sai agora; lugar = nome do campo que ela disse, se der
   sairCacarAmiga(a, j, lugar) {
     const v = this.podeSairAmiga(a, j); if (!v.ok) return v;

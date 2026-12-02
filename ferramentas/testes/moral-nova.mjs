@@ -11,6 +11,7 @@ import { caiGrind, xpMoral, moralAgora, passarMoral, trMoral } from '../../share
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const H = 3600e3, perto = (a, b, e = 0.6) => Math.abs(a - b) <= e;
 
+MORAL.dia.ligado = false; // a moral do dia (2026-12-02, regra-unica-bots.mjs) fica por cima desta; aqui a regra nova de 26/11 que continua atrás dela
 ok(MORAL.nova, 'regra nova ligada');
 // a queda da tabela
 const tab = [1, 2, 3, 4].map((h) => Math.round(caiGrind(100, h)));

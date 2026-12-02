@@ -311,21 +311,24 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
   <p><b>Mar e outra terra:</b> no time, quem conhece um totem no caminho vai por ele; senão vai de <b>barquinho</b> (faz um se tiver 30 lenha e 4 couro). Quem já está nadando no mar e tem barquinho na mochila entra nele. Líder de clã bot (Dário, Gael...) e os recrutas que vêm protegendo ele nunca ficam sem: o clã manda um barquinho pronto. No time, o Dário traz até 4 recrutas do clã dele junto.</p>
   <p><b>Caiu ou saiu do jogo com time:</b> o time espera você por <b>10 minutos</b>. Seus recrutas e bots do time ficam parados onde estavam (só lutam com o que chegar perto) e os outros jogadores continuam no time. Voltou a tempo (até depois de um reinício do servidor): o time está montado. Passou dos 10 minutos: você sai do time e cada recruta volta para a última ordem que você deu (sem ordem, Livre).</p>
   <h3>Moral (grind)</h3>
-  <p><b>O vigor freia a coleta. A moral freia o grind.</b> A regra vale igual online e offline, para todos os clãs.</p>
+  <p><b>O vigor freia a coleta. A moral freia o grind.</b> A regra é a mesma para todo bot (seus recrutas, os da Geada e do Dário, os membros antigos e os líderes), online ou offline.</p>
   <ul>
-    <li><b>Grind e caça</b> (couro, carne, tecido, fragmento): a XP, o ouro e os itens do bicho valem a moral. Com moral 80, ele ganha 80%. Com 120, ganha 120%. O mínimo é 5%. Ele nunca para de trabalhar.</li>
-    <li><b>Coleta, profissão e Livre</b> não mexem na moral e rendem igual. Quem limita é o vigor.</li>
+    <li><b>Moral do dia:</b> começa em 100 e volta a 100 à meia-noite (Brasília). Durante o dia nada recupera a moral.</li>
+    <li><b>Grind e caça sozinho</b> (couro, carne, tecido, fragmento): a XP, o ouro e os itens do bicho valem a moral. Ela cai aos poucos e chega a 0 com 3 h de grind no dia. Com 0, ele não ganha mais nada caçando sozinho e vai fazer outra coisa.</li>
+    <li><b>No time com um jogador de verdade</b> a XP é normal, mesmo com a moral em 0, e o tempo não gasta a moral. Time só de bots gasta.</li>
+    <li><b>Coleta, profissão e Livre</b> não mexem na moral. Quem limita é o vigor: com ordem de farmar, todo recruta para nos 20% do vigor.</li>
   </ul>
   <table class="tb">
-    <tr><th>Grind sozinho (começando com 100)</th><th>Moral no fim</th><th>XP naquela hora</th></tr>
-    <tr><td>1ª hora</td><td>85</td><td>~92%</td></tr>
-    <tr><td>2ª hora</td><td>60</td><td>~72%</td></tr>
-    <tr><td>3ª hora</td><td>25</td><td>~42%</td></tr>
-    <tr><td>4ª hora</td><td>0</td><td>~12%</td></tr>
-    <tr><td>Depois</td><td>0</td><td>5%</td></tr>
+    <tr><th>Grind sozinho no dia</th><th>Moral (XP)</th></tr>
+    <tr><td>30 min</td><td>91%</td></tr>
+    <tr><td>1 h</td><td>80%</td></tr>
+    <tr><td>1 h 30</td><td>66%</td></tr>
+    <tr><td>2 h</td><td>47%</td></tr>
+    <tr><td>2 h 30</td><td>26%</td></tr>
+    <tr><td>3 h</td><td>0%</td></tr>
   </table>
   <ul>
-    <li><b>Sobe:</b> perto de você ou no seu time (+60 por hora, até 100), <b>Elogiar</b> (+10) e <b>Jantar</b> (+35). Só o Elogiar e o Jantar passam de 100, até 120.</li>
+    <li><b>Jantar do clã:</b> não dá moral. Quem comeu (o líder e os recrutas sentados) ganha o Banquete do clã: +10% de dano e de XP por 3 h.</li>
     <li><b>Clãs bot:</b> o líder sai com os recrutas 2 vezes por dia, 1 hora cada vez.</li>
     <li><b>Cofre dos clãs bot:</b> o líder sempre guarda no cofre do clã os salários e a taxa da semana + 20%. Abaixo disso o clã não gasta nada (nem contrata, nem reforça, nem compra) até repor. Sem salário, o recruta fica devendo e só vai embora depois de 7 dias, igual ao clã do jogador.</li>
     <li><b>Caravana de pack dos clãs bot:</b> só o líder faz pack, igual ao jogador. Ele faz e melhora o carrinho com o material do Baú do Clã, dirige até o mercador, faz os packs com o vigor dele e larga do lado; 2 a 4 recrutas carregam o carrinho, escoltam a pé e entregam no outro mercador. O ouro vai para o cofre do clã. Ele escolhe a rota pelo nível do grupo e evita a que foi roubada 2 vezes nas últimas viagens. Bot da outra raça que vê pack no chão pega e foge, e bate no carrinho parado com pack até quebrar.</li>
@@ -709,7 +712,6 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
         <ul>
           <li><img class="ic" src="../painel-icones/pocao_xp.png" alt=""> <b>Poção de XP</b> (300, 1 por dia): XP em dobro dos monstros por 1 h. Pode guardar e usar várias de uma vez: o tempo soma.</li>
           <li><img class="ic" src="../painel-icones/pocao_vigor.png" alt=""> <b>Poção de vigor</b> (120, 2 por dia): recupera metade do vigor.</li>
-          <li><img class="ic" src="../painel-icones/pocao_moral.png" alt=""> <b>Poção de moral</b> (100, 2 por dia): dê a um recruta no menu do Clã (botão com o frasco no cartão dele): +30 de moral.</li>
           <li><img class="ic" src="../painel-icones/runa_rara.png" alt=""> <b>Runa Rara</b> e <img class="ic" src="../painel-icones/selo_raro.png" alt=""> <b>Selo Raro</b> (100 cada): 10 Raros + ouro viram 1 Épico no Alquimista.</li>
           <li><img class="ic" src="../painel-icones/tecido.png" alt=""> <b>10 Tecidos dos Imps</b> (30).</li>
           <li><img class="ic" src="../painel-icones/protecao_reforco.png" alt=""> <b>Pergaminho de proteção</b> (150): marque na janela do reforço. Se falhar, a peça não volta um +. Só se gasta quando salva a peça.</li>

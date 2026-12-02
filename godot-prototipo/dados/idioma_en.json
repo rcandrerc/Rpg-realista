@@ -5222,5 +5222,9 @@
 "líder": "leader",
 "fora do mundo": "out of the world",
 "%d dia": "%d day",
-"%d dias": "%d days"
+"%d dias": "%d days",
+"Elogiar saiu do jogo: nada dá moral, ela zera à meia-noite": "Praise was removed: nothing gives morale, it resets at midnight",
+"A Poção de moral não dá mais moral: a moral zera à meia-noite (pode vender a poção)": "The Morale Potion no longer gives morale: morale resets at midnight (you can sell the potion)",
+"Não dá mais moral (a moral zera à meia-noite, 2026-12-02). Pode vender.": "No longer gives morale (morale resets at midnight). You can sell it.",
+"Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table"
 }
