@@ -9,7 +9,7 @@ name: Robô mago de testes
 
 on:
   schedule:
-    - cron: '37 * * * *' # de hora em hora (só enche a fila), meia hora depois do robô 1 (não entram no mesmo minuto)
+    - cron: '37 * * * *' # de hora em hora, só de reserva (quem pede o próximo é o job proximo), meia hora depois do robô 1
   workflow_dispatch:
     inputs:
       minutos:
@@ -32,7 +32,11 @@ jobs:
     if: ${{ !github.event.repository.private || vars.RUNNER_ROBO_MAGO != '' }}
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO_MAGO || 'aethra-robo-mago') || 'ubuntu-latest' }}
     timeout-minutes: 358
+    outputs:
+      jogou: ${{ steps.tempo.outputs.min }} # minutos deste turno: o job proximo só pede outro com 30 ou mais
     steps:
+      - name: Marcar a largada
+        run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           lfs: false
@@ -51,3 +55,24 @@ jobs:
           path: robo-relatorio.json
           retention-days: 2
           if-no-files-found: ignore
+      - name: Quanto tempo jogou
+        id: tempo
+        if: always()
+        run: echo "min=$(( ($(date +%s) - ${T0:-$(date +%s)}) / 60 ))" >> "$GITHUB_OUTPUT"
+
+  proximo:
+    # O mesmo do robo.yml (motivo lá): o turno que acaba pede o seguinte, que entra na fila e começa assim que este termina.
+    needs: jogar
+    if: ${{ !cancelled() && needs.jogar.outputs.jogou >= 30 }}
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO_MAGO || 'aethra-robo-mago') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      actions: write # só para pedir o próximo turno deste workflow
+    steps:
+      - name: Pedir o próximo turno
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/robo-mago.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"minutos":"350"}}'
