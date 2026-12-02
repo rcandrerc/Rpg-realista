@@ -22,10 +22,9 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
-import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
-import { territorioDe } from './base.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
 import { etapaAtual, missaoAtual, zonaFechadaEm, motivoLibera, QUEM_LIBERA, SEM_NEVOA } from './historia.js';
@@ -2486,12 +2485,7 @@ export const Amiga = {
   // líder de clã bot na hora do passeio (MORAL.passeio: os recrutas vêm protegendo ele): sai caçar mesmo fora do horário dele,
   // senão os recrutas ficavam parados em volta dele descansando no Juncal (2026-12-01)
   passeioLiderAmiga() { const id = this.AMIGA?.id; if (!id || this.AMIGA.recruta) return false; const C = CLAS_NPC.find((o) => o.lider === id); return !!C && !!this.passeioNpc?.(C); },
-  // regra única para todo bot (clã Geada, Dário e recrutas dele, recrutas dos jogadores): coleta, minera, pesca e planta
-  // só no lado dele ou nas terras livres (André 2026-12-02: "só tem geada no mapa ali perto da clareira... eles não estão
-  // ficando no lado deles"): acabava a árvore/o veio e ia para o próximo mais perto, atravessando a divisa
-  ladoInimigoAmiga(j, x, z) {
-    const t = territorioDe(x, z); return (t === 'chama' || t === 'geada') && t !== (this.racaDe?.(j) || 'chama');
-  },
+  ladoInimigoAmiga(j, x, z) { return ladoInimigoBot(this, j, x, z); }, // regra única (shared/regra-bot.js)
   liderClaBotAmiga() { const id = this.AMIGA?.id; return !!id && !this.AMIGA.recruta && CLAS_NPC.some((C) => C.lider === id); },
   barcoPedidoAmiga(a) {
     const P = this.AMIGA.barcoFalas || {};
@@ -3619,7 +3613,7 @@ export const Amiga = {
     // líder de clã bot sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for
     // material de usar carrinho... uma boa parte eles vendem para NPC... e a outra parte eles jogam na Action House"): guarda
     // só o material do carrinho; de cada pilha de recurso até a metade vai ao leilão (quando tem pouco anúncio dele) e o resto à loja
-    const semCarro = this.liderClaBotAmiga() && !j.prog.carrinho && contar(j.prog.mochila, 'carrinho') < 1;
+    const semCarro = guardaLiderSemCarrinho(this, j); // tarefa de líder (shared/regra-bot.js)
     if (semCarro) { tudo = true; this.leilaoMetadeAmiga(j); }
     const p = j.prog, nota = (it) => (it ? it.r * 100 + (it.e || 0) * 10 - (it.d || 0) : -1);
     for (let i = 0; i < p.mochila.length; i++) {
@@ -3636,7 +3630,7 @@ export const Amiga = {
     const livresL = p.mochila.filter((o) => !o).length;
     // material do barquinho (lenha e couro) fica enquanto ele não tem barquinho (André 2026-11-26: junta para atravessar)
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
-    const fica = semCarro ? { ...FERRAMENTAS_FAZENDA.carrinho.custo } : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
+    const fica = semCarro ? semCarro : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
     if (!semCarro && this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
     // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
     if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
