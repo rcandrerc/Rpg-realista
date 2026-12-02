@@ -9,7 +9,7 @@
 //   morteGuerra (só desgaste, sem perder XP; fala de quem matou e de quem caiu; quem matou poupa por GUERRA.poupa s).
 // - guerraAmiga: o cérebro de guerra dos NPCs com jeito de guerra (AMIGA.guerra: Kira, Rufo, Lis e o Dario).
 // - falaGuerra: as falas por peças (FALAS_GUERRA), com memória de cada pessoa e sem repetir as últimas.
-import { GUERRA, RACAS, RACA_PADRAO, TOTENS, FALAS_GUERRA, CHAT, ASSUNTOS_GUERRA, DUPLAS_GUERRA, PACKS, PACK_REGRAS, VEICULOS } from './dados.js';
+import { GUERRA, RACAS, RACA_PADRAO, TOTENS, ZONA_INICIAL, naZonaInicial, FALAS_GUERRA, CHAT, ASSUNTOS_GUERRA, DUPLAS_GUERRA, PACKS, PACK_REGRAS, VEICULOS } from './dados.js';
 import { packValido, precoPack, centroNavio, lugarDoVeiculo, acharPonto, fundoAgua } from './transporte.js';
 import { AGUA } from './relevo.js';
 // as falas de guerra do bot: o recruta de clã bot usa as de quem ele imita (falas: 'kira'); os outros, as do próprio id.
@@ -29,6 +29,9 @@ export const Guerra = {
   // caça até o Nv GUERRA.campoAte. Dentro das vilas (fora do totem) pode atacar e ser atacado
   zonaSeguraGuerra(x, z, j = null) {
     const W = GUERRA;
+    // área inicial (André 2026-12-02): entre o Rio Claro e o Rio dos Juncos, da cordilheira até a costa (dados.js
+    // ZONA_INICIAL). Vale igual para jogador e todo bot: ninguém ataca nem é atacado ali; o rio e o mar são combate
+    if (naZonaInicial(x, z)) return true;
     for (const t of TOTENS.lista) if (Math.abs(t.x - x) < W.totem && Math.abs(t.z - z) < W.totem && Math.hypot(t.x - x, t.z - z) < W.totem) return true;
     if (j?.conta) for (const L of this.lotes?.values?.() || []) { const d = L.def; if (L.dono === j.conta && d && x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1) return true; }
     // mercador de pack e cais de embarque (André 2026-11-21): ponto de carga e descarga é seguro; saiu dali, é combate
@@ -56,6 +59,16 @@ export const Guerra = {
     this.guerraT = this.tempo + W.recheca;
     for (const j of this.jogadores.values()) {
       j.guerra = this.podeGuerra(j);
+      // entrou ou saiu da área inicial (André 2026-12-02): todo jogador de verdade fica sabendo, de qualquer nível (o
+      // primeiro passo só anota onde ele está, sem aviso)
+      if (!j.bot && !j.criando && !j.morto && ZONA_INICIAL.ligada) {
+        const dentro = !this.naCaverna(j) && naZonaInicial(j.x, j.z);
+        if (j.zonaIni != null && dentro !== j.zonaIni) {
+          this.evento({ t: 'aviso', para: j.id, texto: dentro ? 'Área inicial: zona segura, ninguém ataca aqui' : 'Saiu da área inicial: zona de combate' });
+          if ((j.prog?.nivel | 0) > W.tregua) { j.guerraAvisoT = this.tempo; j.guerraAvisado = j.guerra; } // não repete com o "Zona segura" logo em seguida
+        }
+        j.zonaIni = dentro;
+      }
       // compara com o último aviso mandado (revisão 2026-11-19): a mudança que caiu dentro dos GUERRA.aviso s sai depois, não some
       if (j.bot || j.guerra === !!j.guerraAvisado || j.morto || (j.prog?.nivel | 0) <= W.tregua) continue;
       if (this.tempo < (j.guerraAvisoT ?? -1e9) + W.aviso) continue;

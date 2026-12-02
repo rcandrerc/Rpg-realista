@@ -82,6 +82,7 @@ var mapa3d # mapa3d.gd (criado no _ready, montado na primeira vez que abre)
 var modo_3d := true # o mapa abre em 3D; o botão "Mapa 2D" troca e a escolha fica gravada
 const CFG_MAPA := "user://mapa.cfg"
 const MapaFiltro = preload("res://mapa_filtro.gd")
+const ZonaInicial = preload("res://zona_inicial.gd") # borda da zona segura da área inicial (André 2026-12-02)
 var filtro = MapaFiltro.new() # o que aparece no mapa (André 2026-11-16): camadas marcadas e desmarcadas, gravado
 # Mapa do totem (André 2026-11-11): encostar num totem abre este mapa no lugar da lista de destinos. Os totens ficam
 # acesos (os liberados) e tocar num deles mostra "Teleportar" com a taxa; os ainda não visitados aparecem apagados e
@@ -1308,6 +1309,10 @@ func _desenhar_mini() -> void:
 	var vendo = _espiado()
 	var k: float = RAIO / ALCANCE # px por metro
 	_nevoa_mini(c, meio, p, k) # zonas ainda fechadas pela névoa (progressão, André 2026-11-10)
+	# borda da zona segura da área inicial (André 2026-12-02): só o pedaço dentro do círculo
+	ZonaInicial.desenhar(c, func(x: float, z: float):
+		var q: Vector2 = meio + Vector2(x - p.x, z - p.z) * k
+		return q if q.distance_to(meio) < RAIO - 4.0 else null, Rect2(Vector2.ZERO, tam), 2.0, 5.0)
 	# clareiras, veio de cobre e outros jogadores que estão dentro do círculo
 	for cc in m.mundo.get("caca", []):
 		var q: Vector2 = meio + Vector2(float(cc.x) - p.x, float(cc.z) - p.z) * k
@@ -1620,6 +1625,11 @@ func _desenhar_mapa() -> void:
 	var tm: bool = not totem_de.is_empty() # mapa do totem: os nomes que importam são os dos totens (os outros embolam)
 	longe = longe or tm
 	_nevoa_mapa(c, em) # zonas ainda fechadas pela névoa (progressão, André 2026-11-10)
+	if not tm: # zona segura da área inicial (André 2026-12-02): linha verde tracejada e o selo com o nome
+		ZonaInicial.desenhar(c, em, Rect2(Vector2(-20, -20), tam + Vector2(40, 40)), 3.0, 9.0)
+		var qz: Vector2 = em.call(ZonaInicial.ROTULO.x, ZonaInicial.ROTULO.y)
+		if Rect2(Vector2(60, 40), tam - Vector2(120, 80)).has_point(qz):
+			ZonaInicial.rotulo(c, qz, fonte, 14)
 	if not tm and filtro.ok("plantio") and m.plantio: # áreas de plantio (camada do filtro): pinheirinhos (André 2026-11-16, no lugar da mancha amarela)
 		var k_pl := _k()
 		var lado_pl := 28 # metros entre os símbolos; afastado, células maiores para não embolar
