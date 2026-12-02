@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
@@ -71,6 +71,8 @@ const CLIENT_ID = process.env.GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID;
 const contas = CLIENT_ID ? new Contas({ pasta: path.resolve(process.env.DADOS || 'dados'), verificar: verificadorGoogle(CLIENT_ID) }) : null;
 // a Casa do Comércio (shared/leilao.js; história v2, Entrega 3): um leilão só para todas as salas, guardado no banco
 const leilao = new Leilao(contas?.lerMundo('leilao'));
+// teleportes de bot do dia (relatório das 9h, shared/regra-bot.js): sobrevivem ao reinício (tabela mundo)
+if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
 const push = contas ? new Push({ ler: (k) => contas.lerMundo(k), gravar: (k, v) => contas.gravarMundo(k, v) }) : null;
 // mochila de recruta ou Baú do Clã encheu (André 2026-11-24): a cada minuto olha quem tem aviso ligado e está fora do
@@ -1354,7 +1356,9 @@ app.get('/npcs.json', async (req, res) => {
   // jogadores (André 2026-11-28): o medidor de grind, nível a nível (server/medidor.js), só com o crachá
   // clãs bot (André 2026-12-01: "mapeie os geadas"): o que cada líder e membro está fazendo agora, só com o crachá
   let clasNpc; if (cracha) try { clasNpc = [...salas].map((s2) => s2.sim).find((s2) => s2.clasNpc)?.retratoClasNpc?.() || null; } catch (e) { clasNpc = { erro: e.message }; }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc } : {}) });
+  // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
+  // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes() } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow
