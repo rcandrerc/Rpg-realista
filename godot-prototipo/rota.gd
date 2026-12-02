@@ -80,19 +80,26 @@ func _montar() -> void:
 	var por_linha: Array = []
 	for L in linhas:
 		var pts: Array = L.get("pontos", [])
-		var ids: Array = []
+		var P: Array = []
 		for k in pts.size():
 			var a := Vector2(float(pts[k][0]), float(pts[k][1]))
 			if k > 0:
 				var b := Vector2(float(pts[k - 1][0]), float(pts[k - 1][1]))
 				var n: int = max(1, ceili(b.distance_to(a) / PASSO))
 				for s in range(1, n):
-					ids.append(_novo(b.lerp(a, float(s) / n)))
-			ids.append(_novo(a))
-		for k in range(1, ids.size()):
-			astar.connect_points(ids[k - 1], ids[k])
-		if not ids.is_empty():
-			por_linha.append(ids)
+					P.append(b.lerp(a, float(s) / n))
+			P.append(a)
+		# trecho dentro de lago fundo fica fora da rede: a linha se parte em pedaços na margem (2026-12-01: a Estrada do
+		# Porto passava por dentro do Lago Grande e o carrinho parava na margem); o "Ir para" vai pela estrada de terra
+		# que beira o lago. = shared/rota.js
+		var ids: Array = []
+		for q in P:
+			if _lago_fundo(q):
+				_fechar(ids, por_linha)
+				ids = []
+			else:
+				ids.append(_novo(q))
+		_fechar(ids, por_linha)
 	_ligar(por_linha)
 
 # Junções da rede (2026-11-10, André: "o mapa inteiro tem que seguir essa regra"). Antes só a ponta de um caminho a até
@@ -210,7 +217,25 @@ func _perto_na_linha(p: Vector2, raio: float, linha: int) -> int:
 	return melhor
 
 # emenda só na mesma terra e sem passar pelo mar
+func _fechar(ids: Array, por_linha: Array) -> void:
+	for k in range(1, ids.size()):
+		astar.connect_points(ids[k - 1], ids[k])
+	if not ids.is_empty():
+		por_linha.append(ids)
+
+# água de lago (não o mar) funda demais para o carrinho (fundo > 0,3 m, como shared/transporte.js lugarDoVeiculo)
+func _lago_fundo(p: Vector2) -> bool:
+	var T = m.terreno
+	if T == null:
+		return false
+	var L: Dictionary = T.no_lago(p.x, p.y)
+	return not L.is_empty() and not L.lago.get("mar", false) and float(L.fundo) > 0.3
+
 func _emenda_ok(a: Vector2, b: Vector2) -> bool:
+	var n0: int = max(1, ceili(a.distance_to(b) / 2.0))
+	for s in range(n0 + 1): # nem por dentro de lago
+		if _lago_fundo(a.lerp(b, float(s) / n0)):
+			return false
 	var T = m.terreno
 	if T == null or T.mundo_g.is_empty():
 		return true
