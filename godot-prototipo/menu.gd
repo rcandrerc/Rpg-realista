@@ -2658,6 +2658,9 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 			vivo[b[1]] = [barra.get_child(0), n, b[2]]
 	elif not on:
 		v.add_child(rotulo("Fora do mundo", 12, APAGADO))
+	if r == null and d.has("fz"): # líder de clã bot: o que está fazendo agora, igual aos recrutas (André 2026-12-02)
+		vivo["fz"] = rotulo(texto_agora(d), 12, APAGADO.lightened(0.25))
+		v.add_child(vivo["fz"])
 	if r == null:
 		# o líder de um clã bot na tela do clã (André 2026-12-02: "no Dário eu não consigo clicar em ver mapa, ver menu...
 		# fazer tudo dentro do próprio clã, tanto pro líder quanto pros recrutas"): os mesmos botões dos recrutas
