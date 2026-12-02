@@ -12,7 +12,8 @@ const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; 
 // o ponto da grade mais perto, com 2 m de folga para dentro da beirada (bot que escapou volta para cá, André 2026-12-02)
 export const pontoNaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return [x, z]; const b = MAR_BORDA + 2, x1 = G.x0 + (G.nx - 1) * G.passo, z1 = G.z0 + (G.nz - 1) * G.passo; return [Math.min(Math.max(x, G.x0 + b), x1 - b), Math.min(Math.max(z, G.z0 + b), z1 - b)]; };
 export { foraDaGrade };
-import { Caravana } from './caravana.js'; // caravana de pack do clã bot (André 2026-12-01)
+import { Caravana } from './caravana.js';
+import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
 import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
@@ -5633,6 +5634,7 @@ Object.assign(Simulacao.prototype, Patente); // Patente de Guerra (André 2026-1
 Object.assign(Simulacao.prototype, Kit);
 Object.assign(Simulacao.prototype, Plantio); // árvores plantadas (André 2026-11-16)
 Object.assign(Simulacao.prototype, Diarias); // missões diárias (André 2026-11-16)
+Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot (shared/revanche.js)
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)

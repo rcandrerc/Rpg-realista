@@ -64,7 +64,9 @@ export const Caravana = {
   // o carrinho do líder: já tem (mochila ou no mundo) ou faz agora com o material do Baú do Clã (a mesma receita do jogador)
   carrinhoLiderNpc(E, L, C = null) {
     const p = L.prog; if (p.carrinho || contar(p.mochila, 'carrinho') > 0) return true;
-    const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = E.bau || [];
+    const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = (E.bau ||= []);
+    // o minério que o líder minerou (materialCarroLiderAmiga) vai para o baú, onde a fornalha dele funde
+    for (const k of ['minerio_ferro', 'minerio_cobre']) { const n = contar(p.mochila, k); if (n > 0) { if (guardar(b, { k, n })) tirar(p.mochila, k, n); } }
     this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
     // o material vale do baú e da mochila do líder (André 2026-12-02: o Dário com a bolsa cheia esperando o carrinho); tira
