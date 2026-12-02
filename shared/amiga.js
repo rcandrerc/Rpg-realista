@@ -705,7 +705,7 @@ export const Amiga = {
     // 3) tudo em ordem: sai para caçar (vida própria, André 2026-11-11), passeia pela vila ou descansa na porta de casa
     // André 2026-11-21 ("quero que eles façam as diárias e as missões da história"): os 30 min de caça do dia acabaram,
     // mas ainda tem missão ou diária para fazer: sai do mesmo jeito (o escolher não deixa caçar além do limite)
-    if (Math.random() < NPC_VIDA.aventura.chance && naHoraDe(this.rotinaAmiga(), horaDoJogo(j.prog.dia)) && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
+    if (Math.random() < NPC_VIDA.aventura.chance && (naHoraDe(this.rotinaAmiga(), horaDoJogo(j.prog.dia)) || (this.liderClaBotAmiga() && !this.grindAcabouAmiga(j))) && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
     // a Geada não passeia na praça da Clareira, a base da Chama (2026-12-01: o líder Geada, com a casa na base dele a
     // 660 m, sorteava um ponto da praça, atravessava o mapa e ficava lá brigando com o Dario; André: "eles parecem que
     // vão pra lá de propósito"). Passeia em volta da própria casa; a Chama continua passeando na praça
@@ -820,7 +820,11 @@ export const Amiga = {
     const av = ia.av;
     if (j.trava > 0) return this.pararAmiga(j);
     const sold = this.soldadoAmiga() || this.ordemBotAmiga() || this.passeioLiderAmiga(); // soldado do jogador (André 2026-11-22) e recruta de clã bot com ordem: sem horário nem limite de grind
-    const noite = !sold && !naHoraDe(R, horaDoJogo(j.prog.dia)); // fora do horário dele (cada um tem o seu)
+    // líder de clã bot com grind do dia sobrando (CLAS_NPC_ORDENS.horasDia) não tem horário: o horário é em hora do jogo (o dia
+    // inteiro em 12 min) e fechava no meio da ida; o Ulric (Nv 68, campos só nas ilhas) voltava do barco todo dia e grindou
+    // 2 min no 01/12, os outros líderes 12 a 13 min (André 2026-12-01: "eles têm que grindar sim... 2 a 3 h")
+    const lidGrind = !sold && this.liderClaBotAmiga() && !this.grindAcabouAmiga(j);
+    const noite = !sold && !lidGrind && !naHoraDe(R, horaDoJogo(j.prog.dia)); // fora do horário dele (cada um tem o seu)
     const livres = j.prog.mochila.filter((o) => !o).length, temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
     const voltar = () => { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); Object.assign(av, { fase: 'voltar', c: null, coleta: null }); ia.viagem = null; };
     if (av.fase === 'escolher') {

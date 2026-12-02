@@ -46,3 +46,13 @@ ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (
 { L.prog.ouro = 0; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o)); L.grind.seg = 0; L.ia.av = { fase: 'escolher' };
   let foi = false; for (let t = 0; t < 20 * 60 && !foi; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) foi = true; }
   ok(foi, `líder sem ouro e sem poção sai caçar (${JSON.stringify(L.ia.av)?.slice(0, 60)})`); }
+// 6) fora do horário dele (hora do jogo; o dia inteiro em 12 min), com grind do dia sobrando, o líder sai e não volta no meio da
+// ida (01/12: o Ulric voltava do barco antes de chegar nas ilhas e grindou 2 min no dia). Com o grind do dia feito, o horário vale
+{ const R2 = x.rotinaAmiga(); let hf = R2.saiDe + 0.1; while (naHoraDe(R2, hf % 24)) hf += 0.5;
+  L.prog.ouro = 0; L.grind.seg = 0; L.ia.av = { fase: 'escolher' };
+  let foi = false; for (let t = 0; t < 20 * 60 && !foi; t++) { L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) foi = true; }
+  ok(foi, `fora do horário (${(hf % 24).toFixed(1)} h), com grind sobrando, o líder sai caçar (${JSON.stringify(L.ia.av)?.slice(0, 60)})`);
+  let voltou = false; for (let t = 0; t < 20 * 60 && !voltou; t++) { L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.fase === 'voltar') voltou = true; }
+  ok(!voltou || L.prog.mochila.filter((o) => !o).length < NPC_VIDA.aventura.mochilaLivre, 'e não volta no meio por causa do horário');
+  L.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600 + 1; L.ia.av = { fase: 'escolher' }; L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05);
+  ok(!['ir', 'cacar'].includes(L.ia.av?.fase), `com o grind do dia feito, fora do horário não sai (${L.ia.av?.fase})`); }
