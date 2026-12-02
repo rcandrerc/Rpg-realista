@@ -4039,6 +4039,11 @@ export const JANTAR = {
 // - prod: produção da ordem por hora (~N/h), medida de verdade nas últimas 'janelaH' h (com ida, volta e descanso);
 //   aparece depois de 'minMin' minutos na mesma ordem.
 // Clã bot: as mesmas regras; o líder bot está sempre no jogo e elogia quem está perto (abaixo de 90) quando pode.
+// MUNDO SEMPRE LIGADO (André 2026-12-02: "O mundo continua mesmo que não tinha jogador nenhum online. A partir de agora"):
+// o servidor abre a sala do mundo ao ligar e ela nunca fecha. Uma presença sem corpo (id, como um painel do clã aberto
+// para todos os clãs) conta como gente online (shared/cla.js genteOnline): os bots andam, caçam e fazem caravana de
+// verdade, sem ninguém online. A conta do tempo fora (grindForaBot, foraRecrutas) fica só para o servidor desligado (reinício).
+export const MUNDO_SEMPRE = { ligado: true, id: '__mundo' };
 export const MORAL = {
   ligado: true, inicio: 70,
   faixas: [{ de: 90, nome: 'Leal', rende: 1.10, seta: 'cima', cor: '#3fbf3f' }, { de: 70, nome: 'Firme', rende: 1.00, seta: 'cima', cor: '#9ad86a' },

@@ -4,7 +4,10 @@
 import './_relogio-fixo.mjs'; // sorte e relógio fixos: sem isso o Rufo às vezes passava os 25 min sem mexer no ouro (CI 27/11)
 import { readFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, RIVAIS, NPC_VIDA, xpProximo } from '../../shared/index.js';
-import { CLAS_NPC_ORDENS } from '../../shared/dados.js';
+import { CLAS_NPC_ORDENS, PLANTIO_LIVRE } from '../../shared/dados.js';
+// o plantio do dia (10 árvores, PLANTIO_LIVRE) tem teste próprio (plantio-livre.mjs); desde 2026-12-02 o bot só planta no lado
+// dele (shared/regra-bot.js), longe da Clareira, e a ida come o tempo da caçada: aqui o teste é a subida caçando
+PLANTIO_LIVRE.n = 0;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA); s.adicionarJogador('p', 'P', 'ruiva', { conta: 9 });
 for (const x of s.amigosIa) x.amigaEntrar('p', false);

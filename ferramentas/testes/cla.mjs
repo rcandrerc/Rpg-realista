@@ -293,6 +293,7 @@ ok(true, 'simulação roda com os recrutas');
   s7.sairRecrutas(L);
   ok(L.prog.cla.saiu > 0 && !s7.recrutasNoMundo(L).length, 'saiu: anota a hora');
   L.prog.cla.saiu -= 8 * 3600e3;
+  for (const m of [g, f]) { const sv = s7.npcSalvos?.get(m.id); if (sv?.t) sv.t -= 8 * 3600e3; } // o save do corpo também é de 8 h atrás (mundo sempre: conta do último save)
   s7.entrarRecrutas(L);
   const ag = s7.recrutasNoMundo(L).find((x) => x.AMIGA.id === g.id).amiga, af = s7.recrutasNoMundo(L).find((x) => x.AMIGA.id === f.id).amiga;
   const ferro = af.prog.mochila.reduce((s, o) => s + (o?.k === 'minerio_ferro' ? o.n : 0), 0);

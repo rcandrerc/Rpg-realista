@@ -1189,8 +1189,8 @@ export const Cla = {
       }
       if (ja) this.amigosIa.splice(this.amigosIa.indexOf(ja), 1); // saiu quando o servidor esvaziou: corpo novo
       novos.add(m.id);
-      const foraDesde = ja?.foraDesde;
       if (this.lerNpc && !this.npcSalvos?.has(m.id)) this.carregarNpc(m.id, this.lerNpc(m.id));
+      const foraDesde = this.foraDesdeRecruta(m.id, ja);
       const ctx = contextoDeAmigo(this, defRecruta(m, j.conta, c.n, this.racaDe(j)));
       if (foraDesde) ctx.foraDesde = foraDesde;
       this.amigosIa.push(ctx);
@@ -1339,7 +1339,7 @@ export const Cla = {
         if (ja) this.amigosIa.splice(this.amigosIa.indexOf(ja), 1);
         if (this.lerNpc && !this.npcSalvos?.has(m.id)) this.carregarNpc(m.id, this.lerNpc(m.id));
         const ctx = contextoDeAmigo(this, defRecruta(m, conta, c.n, raca || this.racaDe(L)));
-        if (ja?.foraDesde) ctx.foraDesde = ja.foraDesde;
+        { const fd = this.foraDesdeRecruta(m.id, ja); if (fd) ctx.foraDesde = fd; }
         ctx.semLider = true; ctx.amigaEntrar(quemId, false); ctx.semLider = false;
         const a = ctx.amiga; if (!a) continue;
         this.amigosIa.push(ctx);
@@ -1637,6 +1637,10 @@ export const Cla = {
     this.evento({ t: 'aviso', para: id, texto: `Partida resetada: você, ${nomes.join(', ')} e os membros dos clãs no nível 1; todos os clãs (inimigos e neutros) no nível 1 sem recrutas` });
     return true;
   },
+  // desde quando o recruta está fora do mundo: a saída marcada (foraDesde) ou a última gravação dele no mundo (o save 'npc:',
+  // t). Mundo sempre ligado (MUNDO_SEMPRE, 2026-12-02): depois de um reinício o tempo fora é só o do servidor desligado, não
+  // desde que o líder saiu (antes o trabalho fora contava de novo a cada reinício)
+  foraDesdeRecruta(id, ja) { return Math.max(+ja?.foraDesde || 0, +this.npcSalvos?.get(id)?.t || 0) || 0; },
   // tira o corpo de um recruta (dispensado ou foi embora)
   tirarRecruta(rid, j) {
     const i = this.amigosIa.findIndex((x) => x.AMIGA.id === rid); if (i < 0) return;
@@ -1983,7 +1987,7 @@ export const Cla = {
     if (this.lerNpc && !this.npcSalvos?.has(m.id)) this.carregarNpc(m.id, this.lerNpc(m.id));
     const ctx = contextoDeAmigo(this, defRecrutaNpc(m, C));
     this.amigosIa.push(ctx);
-    if (entrar) { const o = [...this.jogadores.values()].find((x) => !x.bot); if (o) ctx.amigaEntrar(o.id, false); }
+    if (entrar) { const o = [...this.jogadores.values()].find((x) => !x.bot), k = o?.id ?? this.paineis?.keys().next().value; if (k != null) ctx.amigaEntrar(k, false); } // sem jogador: o painel aberto ou o mundo sempre ligado (MUNDO_SEMPRE)
     return ctx;
   },
   liderNpc(C) { return this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.amiga || null; },
