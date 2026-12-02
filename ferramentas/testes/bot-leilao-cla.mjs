@@ -83,3 +83,13 @@ ok(!R || s.materialClaLeilaoNpc(R.amiga) === null, 'só o líder compra material
 const tab = [[150, 0], [200, 0], [400, 0.1], [800, 0.2], [1600, 0.3], [3200, 0.4], [6400, 0.5], [1e6, 0.5]];
 for (const [o, x] of tab) ok(Math.abs(sobrePrecoBot(o, 100) - x) < 1e-9, `ouro sobrando ${o}, lote 100: aceita +${Math.round(sobrePrecoBot(o, 100) * 100)}% (esperado +${x * 100}%)`);
 const fd = freioDiaBot({}, 1600); ok(fd.max === 320 && fd.g === 0, 'freio do dia: 20% do ouro sobrando (1600 -> 320)');
+// 8) a fornalha não vira aço a barra de ferro do próximo nível (simulação de 40 dias, 2026-12-02: parava em 30)
+{ prep(); E.nv = 2; const q = CLA.niveis[3].mat.barra_ferro | 0; guardar(E.bau, { k: 'barra_ferro', n: q + 5 }); guardar(E.bau, { k: 'carvao', n: 200 });
+  s.fundirBauNpc(E, C);
+  ok(contar(E.bau, 'barra_ferro') >= q, `fornalha guarda as ${q} barras do Nv 3 (ficou ${contar(E.bau, 'barra_ferro')}, aço ${contar(E.bau, 'barra_aco')})`);
+  ok(s.ferroGuardaNpc(C, E) >= Math.max(30, q), `guarda de ferro ${s.ferroGuardaNpc(C, E)} (nível ${q} + upgrade do carrinho)`); }
+// 9) clã rico: o galão não queima a lenha do nível; e o líder procura carvão no leilão
+{ prep(); E.nv = 2; const ql = CLA.niveis[3].mat.lenha | 0; guardar(E.bau, { k: 'lenha', n: ql - 10 }); guardar(E.bau, { k: 'tecido', n: 10 });
+  L.prog.carrinho = { lv: 1, comb: 0 }; s.galoesNpc(E, L, 5000);
+  ok(contar(E.bau, 'lenha') === ql - 10, `clã rico: a lenha do nível não vira carvão de galão (${contar(E.bau, 'lenha')} de ${ql - 10})`);
+  ok((s.materialClaLeilaoNpc(L)?.falta.carvao | 0) > 0, 'com carrinho o líder procura carvão no leilão (poupa a lenha)'); }

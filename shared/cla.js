@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
+import { VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -2062,7 +2062,7 @@ export const Cla = {
       const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
       const semCarro = !(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0);
       if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
-      else mais({ tecido: 10 }); // com carrinho: o tecido dos galões da caravana (o tecido só cai de Imp e de chefe)
+      else mais({ tecido: 10, carvao: 20 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
       const tem = (k) => contar(E.bau || [], k) + contar(j.prog.mochila, k);
       const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - tem(k); if (f > 0) falta[k] = f; }
@@ -2194,12 +2194,19 @@ export const Cla = {
   // ferro vira 1 de aço (2 carvões no 2º espaço + 1 de combustível). Só queima a lenha que sobra da despensa da base (C).
   // a lenha que a fornalha do líder não queima: 2 semanas da base mais a que a despensa deve (fundirBauNpc, faltaCarroNpc)
   lenhaGuardaNpc(C, E) { const Bb = C ? this.baseDoClaNpc?.(C) : null; return Bb ? lenhaSemana(Bb.nv) * 2 + (E.dsp?.lf | 0) : 0; },
+  // a barra de ferro que a fornalha do líder não vira aço: a do próximo nível do clã mais a do próximo upgrade do carrinho
+  // (no mínimo 30, como era). Antes eram sempre 30: o clã Nv 2 precisa de 60 para o Nv 3 e tudo acima de 30 virava aço
+  // (simulação de 40 dias, 2026-12-02: barra de ferro parada em 30 e aço sobrando), queimando lenha do nível em carvão
+  ferroGuardaNpc(C, E) {
+    const L = C ? this.liderNpc?.(C) : null, car = L?.prog?.carrinho, up = car ? VEICULOS.carrinho.melhorar[((car.lv | 0) || 1) + 1] : null;
+    return Math.max(30, (CLA.niveis[(E.nv || 1) + 1]?.mat?.barra_ferro | 0) + ((up && up.barra_ferro) | 0));
+  },
   fundirBauNpc(E, C = null) {
     const b = E.bau; if (!b) return;
     const F = FORNALHA, rF = F.receitas.minerio_ferro, rA = F.receitas.barra_ferro, cb = F.combustivel.carvao;
     const combustivel = (n, R) => Math.ceil((n * R.dur) / cb); // carvões de combustível para n unidades
     const guarda = this.lenhaGuardaNpc(C, E);
-    const nF = Math.floor(contar(b, 'minerio_ferro') / rF.usa), nA = Math.max(0, contar(b, 'barra_ferro') + nF - 30);
+    const nF = Math.floor(contar(b, 'minerio_ferro') / rF.usa), fica = this.ferroGuardaNpc(C, E), nA = Math.max(0, contar(b, 'barra_ferro') + nF - fica);
     const precisa = (f, a) => combustivel(f, rF) + a * (rA.ent2.n + combustivel(1, rA));
     const falta = precisa(nF, nA) - contar(b, 'carvao');
     if (falta > 0) { const c = Math.min(falta, Math.floor(Math.max(0, contar(b, 'lenha') - guarda) / F.receitas.lenha.usa)); if (c > 0) { tirar(b, 'lenha', c * F.receitas.lenha.usa); guardarMuito(b, 'carvao', c); } }
@@ -2207,7 +2214,7 @@ export const Cla = {
     while (f > 0 && combustivel(f, rF) > tem) f--; // o carvão que tem segura quantas barras
     if (f) { tirar(b, 'carvao', combustivel(f, rF)); tirar(b, 'minerio_ferro', f * rF.usa); guardarMuito(b, 'barra_ferro', f); }
     tem = contar(b, 'carvao');
-    const a = Math.min(Math.max(0, contar(b, 'barra_ferro') - 30), Math.floor(tem / (rA.ent2.n + combustivel(1, rA))));
+    const a = Math.min(Math.max(0, contar(b, 'barra_ferro') - fica), Math.floor(tem / (rA.ent2.n + combustivel(1, rA))));
     if (a) { tirar(b, 'carvao', a * (rA.ent2.n + combustivel(1, rA))); tirar(b, 'barra_ferro', a); guardarMuito(b, 'barra_aco', a); }
   },
   // o líder bot exige os recursos (André 2026-11-24: "o líder pode e deve exigir recursos e vender para obter ouro o que
