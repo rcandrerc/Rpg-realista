@@ -1983,9 +1983,19 @@ export const Cla = {
     };
     return CLAS_NPC.map((C) => {
       const E = this.clasNpc?.[C.id] || {}, ctxs = this.amigosIa.filter((x) => x.AMIGA.id === C.lider || x.AMIGA.clanpc === C.id || (C.membros || []).includes(x.AMIGA.id));
-      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, carNao: E.carNao || null, log: (E.log || []).slice(-6), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
+      return { id: C.id, nome: C.n, raca: C.raca || null, nv: E.nv | 0, cofre: E.cofre | 0, carNao: E.carNao || null, carMat: this.carMatNpc(C, E), log: (E.log || []).slice(-6), caravana: E.car ? { fase: E.car.fase, A: E.car.A, B: E.car.B, feitos: E.car.feitos, entregues: E.car.entregues } : null,
         membros: ctxs.map((x) => ({ ...um(x, (E.m || []).find((m) => m.id === x.AMIGA.id)), papel: x.AMIGA.id === C.lider ? 'lider' : x.AMIGA.clanpc ? 'recruta' : 'fixo' })) };
     });
+  },
+  // diagnóstico (André 2026-12-02: "por que o Dário está sem carrinho até hoje?"): o material do carrinho do líder, tem/precisa
+  // (baú do clã + mochila do líder; a barra conta também o minério no baú, 3 para 1). null = já tem carrinho
+  carMatNpc(C, E) {
+    try {
+      const L = this.liderNpc?.(C), p = L?.prog; if (!p || p.carrinho || contar(p.mochila || [], 'carrinho') > 0) return null;
+      const b = E.bau || [], min = { barra_ferro: 'minerio_ferro', barra_cobre: 'minerio_cobre' }, o = {};
+      for (const [k, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) o[k] = `${contar(b, k) + contar(p.mochila || [], k)}${min[k] ? '+' + Math.floor(contar(b, min[k]) / 3) : ''}/${q}`;
+      return o;
+    } catch { return null; }
   },
   salvarClasNpc() { if (this.aoClasNpc) this.aoClasNpc(this.clasNpc); },
   criarRecrutaNpc(C, m, entrar) {
