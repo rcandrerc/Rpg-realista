@@ -4177,6 +4177,14 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // o líder manda os recrutas farmarem (material que eles sabem pegar); viagensMat: viagens cheias de material que o baú
 // guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
 // vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
+// Seguir quem vai de carrinho (André 2026-12-02: recrutas "travando", "tremendo" atrás do carrinho dele e do Kael).
+// O bot anda na velocidade medida de quem ele segue + ganho x (distância até o lugar dele), até a corrida do herói.
+// atras/fila/lado: lugar na fila atrás da caçamba (o carrinho vai de +1,3 a -2,6 m do motorista). Parado: abaixo de
+// parar m/s (para sair de novo precisa de sair m/s) e a menos de perto m do lugar. correr: acima disso, anima corrida.
+// suave: quanto a medida da velocidade do líder acompanha por s; maxLider: acima disso foi pulo (não é velocidade).
+// escolta: lugar dos recrutas da caravana do clã bot em volta do carrinho do líder (caravana.js escoltaAmiga).
+export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14 };
+
 export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
