@@ -7,6 +7,7 @@ import { REVANCHE } from '../../shared/revanche.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
+s.passeioNpc = () => false; // a hora do passeio (MORAL.passeio) também chama "proteger o líder": o teste não pode depender do relógio
 const p = s.adicionarJogador('P', 'Pedro', undefined, { conta: 11 }); p.criando = false; p.x = -900; p.z = -900;
 s.carregarClasNpc(null);
 for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
