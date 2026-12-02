@@ -4684,10 +4684,15 @@ export class Simulacao {
         // bot e recruta também (André 2026-12-01: "o Dario morreu no boss e renasceu do outro lado do continente... ele nasce
         // no totem mais próximo"): antes o bot voltava no último totem que tocou, longe do time
         // André 2026-12-01: o bot renasce SEMPRE no totem mais perto de onde caiu, a Clareira também (sem regra de raça)
-        const T = totemMorte && (c.bot || totemMorte.id !== 'clareira') ? totemMorte : null;
-        const L = !T && this.loteDe(c), cama = L && L.pecas.find((o) => o.k === 'cama');
+        // André 2026-12-02: renascia na cama/ponto de nascimento FORA da área segura do totem (já na área de combate, tinha que
+        // andar até o totem). Regra única (jogador e bot, todos os totens): renasce no totem; a cama só vale se cair DENTRO da área segura.
+        const Lc = this.loteDe(c), camaC = Lc && Lc.pecas.find((o) => o.k === 'cama');
+        const camaPos = camaC && { x: camaC.x + ((camaC.r & 1) ? 0 : 1.5), z: camaC.z + ((camaC.r & 1) ? 1.5 : 0) };
+        const camaSegura = !c.bot && totemMorte?.id === 'clareira' && camaPos && naAreaSegura(camaPos.x, camaPos.z);
+        const T = totemMorte && !camaSegura ? totemMorte : null;
+        const L = !T && Lc, cama = L && camaC;
         const casaRaca = !T && !cama && RACAS[this.racaDe(c)]?.casa; // a Geada renasce no Juncal (Chama x Geada, André 2026-11-18)
-        const n = T ? this.ladoDoTotem(T) : cama ? { x: cama.x + ((cama.r & 1) ? 0 : 1.5), z: cama.z + ((cama.r & 1) ? 1.5 : 0) } : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
+        const n = T ? this.ladoDoTotem(T) : cama ? camaPos : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
         if (c.bot && c.mortesSeg?.n >= BOT_MORTES.seguidas && !c.time && c.ia) { // 5 seguidas: paga o totem até a base da raça
           c.mortesSeg.n = 0;
           const para = BOT_MORTES.base[this.racaDe(c)];
