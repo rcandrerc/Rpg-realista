@@ -587,7 +587,12 @@ export const Amiga = {
     if (pontos && !sai) pontos = [...contorno(j, pontos[0]), ...pontos]; // entrando: chega no portão por fora, sem cortar a base
     else if (pontos) pontos = [...pontos, ...contorno(pontos[pontos.length - 1], alvo)]; // saindo: do portão até o destino, por fora
     else if (!sai && !entra) { const c = contorno(j, alvo); if (c.length) pontos = c; }
-    if (pontos) { ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null; }
+    if (!pontos) return;
+    // rodando em volta do muro (André 2026-12-02: "o Dário fica circulando o meu muro... como se tivesse travado"): o mesmo
+    // contorno de novo e de novo sem chegar. Na 4ª volta em 3 min aparece no último ponto, como no fim dos 60 s do portão
+    if (!(this.tempo - (ia.muroV0 || -1e9) < 180)) { ia.muroV0 = this.tempo; ia.muroV = 0; }
+    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
   },
   // anda pelos pontos do portão da base (ia.portao, de muroBaseAmiga) por cima do que a cabeça mandou; no fim volta ao normal.
   // Não chegou em 40 s: aparece no último ponto (do lado de fora ou de dentro do portão)
