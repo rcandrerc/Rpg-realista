@@ -10,7 +10,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import '../../shared/index.js'; // ordem dos módulos (simulacao antes do amiga)
 import { Amiga } from '../../shared/amiga.js';
-import { papelBot, membroDeCla, pisoVigorOrdem } from '../../shared/regra-bot.js';
+import { papelBot, membroDeCla, pisoVigorOrdem, xpDaMoral, moralDoDia, grindDoDia } from '../../shared/regra-bot.js';
+import { moralAgora } from '../../shared/cla.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 // os 4 tipos de bot, só com o que diferencia um do outro no código
@@ -20,7 +21,8 @@ const tipos = {
   'membro antigo': { AMIGA: { id: 'kira' }, fixoClaNpc: () => true },
   'líder bot': { AMIGA: { id: 'gael' }, liderClaBotAmiga: () => true },
 };
-const ctx = (k) => Object.assign(Object.create(Amiga), { fixoClaNpc: () => false, liderClaBotAmiga: () => false, claDoRecruta: () => null }, tipos[k]);
+const real = { id: 'P', bot: false }, outroBot = { id: 'B', bot: true };
+const ctx = (k) => Object.assign(Object.create(Amiga), { jogadores: new Map([['P', real], ['B', outroBot]]), fixoClaNpc: () => false, liderClaBotAmiga: () => false, claDoRecruta: () => null }, tipos[k]);
 
 ok(papelBot(ctx('líder bot')) === 'lider' && ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'].every((k) => papelBot(ctx(k)) === 'recruta'), 'papel: líder é líder, o resto é o mesmo recruta');
 for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo']) ok(membroDeCla(ctx(k)), `${k}: membro de clã`);
@@ -32,6 +34,20 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
   ok(r.every((v) => Math.abs(v - (150 - pisoVigorOrdem(160))) < 0.01), `vigor com ordem: todos param nos 20% (${r.map((v) => v.toFixed(0)).join(', ')})`);
 }
 
+// MORAL DO DIA: todo bot (líder também) cai até 0 com 3 h de grind sozinho; no time com jogador real, XP normal
+{
+  const TODOS = Object.keys(tipos), corpo = (seg) => ({ prog: { nivel: 50 }, ia: {}, grind: { ...grindDoDia({}), seg } });
+  for (const [seg, quer, acabou] of [[0, 1, false], [1.5 * 3600, null, false], [3 * 3600, 0, true]]) {
+    const r = TODOS.map((k) => xpDaMoral(ctx(k), corpo(seg))), f = TODOS.map((k) => ctx(k).grindAcabouAmiga(corpo(seg)));
+    ok(r.every((v) => v === r[0]) && (quer == null || r[0] === quer) && f.every((v) => v === acabou), `moral com ${seg / 3600} h de grind sozinho: XP x${r[0]} e parou=${f[0]} para os 4 tipos`);
+  }
+  const noTime = (m) => ({ ...corpo(3 * 3600), time: { membros: m } });
+  ok(TODOS.every((k) => xpDaMoral(ctx(k), noTime(['P', 'x'])) === 1), 'moral 0 no time com jogador real: XP normal para os 4 tipos');
+  ok(TODOS.every((k) => xpDaMoral(ctx(k), noTime(['B', 'x'])) === 0), 'moral 0 no time só de bots: XP 0 para os 4 tipos');
+  ok(moralAgora({ mo: 10, md: '2000-01-01' }) === 100, 'membro com a moral de outro dia: zerou (100) à meia-noite');
+  ok(Math.abs(moralDoDia(corpo(1.5 * 3600)) - 65.6) < 1, 'curva: 1,5 h de grind sozinho deixa a moral em ~66');
+}
+
 // CATRACA: separações por tipo de bot fora de shared/regra-bot.js (2026-12-02, main @40cffc2 + PR da regra única)
 const TETO = { 'shared/amiga.js': 73, 'shared/cla.js': 24, 'shared/guerra.js': 2, 'shared/patente.js': 4, 'shared/simulacao.js': 14, 'shared/time-clas.js': 1, 'server/index.js': 2 };
 const RE = /AMIGA\.clanpc|fixoClaNpc|liderClaBotAmiga|AMIGA\.recruta|AMIGA\.lar\b|AMIGA\.rival/g;
@@ -40,6 +56,6 @@ const todos = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d
 for (const f of todos) TETO[f] ??= 0;
 for (const [f, max] of Object.entries(TETO)) {
   const n = (readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').match(RE) || []).length;
-  ok(n <= max, `${f}: ${n} separações por tipo de bot (máx ${max})${n > max ? ' -> regra de bot nova vai em shared/regra-bot.js, igual para todos (André 2026-12-02)' : ''}`);
+  if (n || max) ok(n <= max, `${f}: ${n} separações por tipo de bot (máx ${max})${n > max ? ' -> regra de bot nova vai em shared/regra-bot.js, igual para todos (André 2026-12-02)' : ''}`);
   if (n < max) console.log(`   ${f} caiu de ${max} para ${n}: baixe o TETO neste teste`);
 }

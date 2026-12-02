@@ -1489,7 +1489,7 @@ export const ITENS = {
   // tempo, até LOJA_PVP_REGRAS.xp2Max); vigorPct: fração do vigor máximo; moral: dada a um recruta no menu do clã (shared/cla.js).
   pocao_xp: { nome: 'Poção de XP', pilha: 20, usar: { xp2: 3600 }, venda: 1, desc: 'XP em dobro dos monstros por 1 hora. Usar mais de uma soma o tempo.' },
   pocao_vigor: { nome: 'Poção de vigor', pilha: 20, usar: { vigorPct: 0.5 }, venda: 1, desc: 'Recupera metade do vigor máximo.' },
-  pocao_moral: { nome: 'Poção de moral', pilha: 20, moral: 30, venda: 1, desc: 'Dê a um recruta (menu do Clã, no cartão dele): +30 de moral.' },
+  pocao_moral: { nome: 'Poção de moral', pilha: 20, moral: 30, venda: 1, desc: 'Não dá mais moral (a moral zera à meia-noite, 2026-12-02). Pode vender.' },
   // Pergaminho de proteção (André 2026-11-30: "chance de reforço sem perder... vai criar um item novo? pode ser"): marcado na
   // janela do reforço, se a tentativa falhar e a peça fosse voltar um +, ele se gasta e a peça fica onde estava. Sem perda, não gasta.
   protecao_reforco: { nome: 'Pergaminho de proteção', mat: true, pilha: 20, venda: 1, desc: 'No reforço: se falhar, a peça não volta. Só se gasta quando salva a peça.' },
@@ -1660,7 +1660,7 @@ export const LOJA_PVP = [
   // Uma partida dá 12 a 50 Insígnias (PVP.moeda): ~25 por partida, ~200 por hora de arena.
   { id: 'xp2', k: 'pocao_xp', n: 1, preco: 300, dia: 1 },
   { id: 'vigor', k: 'pocao_vigor', n: 1, preco: 120, dia: 2 },
-  { id: 'moral', k: 'pocao_moral', n: 1, preco: 100, dia: 2 },
+  // { id: 'moral', k: 'pocao_moral', n: 1, preco: 100, dia: 2 }, // remoção aprovada (André 2026-12-02: "não quero nada dando moral"): a moral do dia não se recupera
   { id: 'runa_rara', k: 'runa_rara', n: 1, preco: 100 }, // Raro, não Épico (André: "a pessoa vai ter que juntar os raros" no Alquimista)
   { id: 'selo_raro', k: 'selo_raro', n: 1, preco: 100 },
   { id: 'tecido10', k: 'tecido', n: 10, preco: 30 },
@@ -4024,7 +4024,7 @@ export const JANTAR = {
   ligado: true,
   lugares: [[2.35, 0], [-2.35, 0], [-1.2, 1.0], [0, 1.0], [1.2, 1.0], [-1.2, -1.0], [0, -1.0], [1.2, -1.0]],
   convidados: 7, slots: 8, perto: 4, presenca: 14, ausente: 30, comer: 240, chamar: 600,
-  moral: 35, buff: { nome: 'Banquete do clã', dano: 0.1, xp: 0.1, dur: 3600 },
+  moral: 35, buff: { nome: 'Banquete do clã', dano: 0.1, xp: 0.1, dur: 3 * 3600 }, // André 2026-12-02: 3 h, para o líder e os recrutas que comeram (era 1 h, só o líder); o jantar não dá mais moral
   fala: [4, 8], resposta: [2.2, 3.6],
   bots: { horas: [11, 21], guarda: 0 },
 };
@@ -4062,6 +4062,11 @@ export const MORAL = {
   // caçar no Livre, XP, ouro e drops valem a moral de agora (a.moXp), e tudo é dele: nada vai ao clã.
   nova: true, livreNovaH: 5, teto: 120, xpMin: 0.05, cai: [[85, 15], [60, 25], [25, 35], [0, 45]], pertoNovaH: 60,
   passeio: { vezes: 2, h: 1, esquece: 0.1 },
+  // MORAL DO DIA (André 2026-12-02, regra única de TODOS os bots, líderes inclusive; shared/regra-bot.js): a moral zera
+  // (volta a 100) à meia-noite de Brasília e não se recupera no dia (Livre, Elogiar, Jantar e perto do líder não sobem).
+  // Cai com o grind sozinho na mesma curva de 'cai', esticada para chegar a 0 em 'horas' h; a XP (e o ouro/drop) = moral/100,
+  // sem piso. No time com um jogador real a XP é normal e o tempo não conta. Online ou offline: a mesma conta.
+  dia: { ligado: true, horas: 3 },
 };
 // Ficha do recruta (André 2026-11-23: "aparecem 3 recrutas... corajoso, preferência magia... cuidadoso, preferência
 // guerreiro, e eu escolho entre 3"; "e dependendo da preferência eles focam o status em inteligência em vez de STR").

@@ -5,6 +5,7 @@
 // Uso: node ferramentas/testes/cla-lider-grind.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, NPC_VIDA, LOJA, precoLoja } from '../../shared/index.js';
 import { naHoraDe } from '../../shared/amiga.js';
+import { MORAL } from '../../shared/dados.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -22,10 +23,13 @@ ok(L.prog.ouro === 10 && E.cofre === 0, 'com pouco ouro, não põe nada');
 // 2) grind do dia: 2 h para o líder, 30 min para o aventureiro sem clã
 L.grind = { dia: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10), seg: NPC_VIDA.grind.segPorDia + 60 };
 ok(!x.grindAcabouAmiga(L), 'líder com 31 min de grind hoje ainda pode grindar');
+// moral do dia (André 2026-12-02): todo bot, líder e aventureiro também, vai até a moral zerar (MORAL.dia.horas h)
 L.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600 + 1;
-ok(x.grindAcabouAmiga(L), `com ${CLAS_NPC_ORDENS.horasDia} h já acabou o do dia`);
+ok(!x.grindAcabouAmiga(L), `com ${CLAS_NPC_ORDENS.horasDia} h ainda tem moral (cai até 0 em ${MORAL.dia.horas} h)`);
+L.grind.seg = MORAL.dia.horas * 3600 + 1;
+ok(x.grindAcabouAmiga(L), `com ${MORAL.dia.horas} h a moral do dia zerou: acabou`);
 const ce = s.amigosIa.find((o) => o.amiga && !o.AMIGA.clanpc && !o.AMIGA.recruta && !s.fixoClaNpc(o) && !o.liderClaBotAmiga());
-if (ce) { ce.amiga.grind = { dia: L.grind.dia, seg: NPC_VIDA.grind.segPorDia + 1 }; ok(ce.grindAcabouAmiga(ce.amiga), `${ce.AMIGA.nome} (sem clã) segue com 30 min`); }
+if (ce) { ce.amiga.grind = { dia: L.grind.dia, seg: MORAL.dia.horas * 3600 - 60 }; ok(!ce.grindAcabouAmiga(ce.amiga), `${ce.AMIGA.nome} (sem clã): a mesma moral do dia, sem os 30 min`); }
 // 3) no horário dele, com o ouro das poções, sai e caça
 L.grind.seg = 0; L.prog.ouro = fica; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o));
 const R = x.rotinaAmiga(); let h = R.saiDe + 1; while (!naHoraDe(R, h % 24)) h += 0.5;

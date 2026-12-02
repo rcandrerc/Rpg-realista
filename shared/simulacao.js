@@ -1118,7 +1118,7 @@ export class Simulacao {
     const nivelAntes = p.nivel;
     const n0 = n;
     if (j.mesa && n > 0) n = Math.max(1, Math.round(n * (1 + j.mesa))); // recruta com fome ou bem alimentado (DESPENSA)
-    if (j.moXp && n > 0) n = Math.max(1, Math.round(n * j.moXp)); // moral do recruta (MORAL.nova: só a XP, shared/cla.js)
+    if (j.moXp != null && n > 0) n = j.moXp <= 0 ? 0 : Math.max(1, Math.round(n * j.moXp)); // moral 0 (moral do dia, regra-bot.js): XP nenhuma // moral do recruta (MORAL.nova: só a XP, shared/cla.js)
     const nX = n - n0; // o que a comida e a moral tiraram ou puseram (contador da ordem)
     if (n > 0 && p.banq?.ate > Date.now()) n = Math.max(1, Math.round(n * (1 + JANTAR.buff.xp))); // Banquete do clã (shared/jantar.js)
     if (n > 0 && !j.bot && p.xp2?.ate > Date.now()) n *= 2; // Poção de XP (Loja da Arena, André 2026-11-30): XP em dobro
@@ -4311,7 +4311,7 @@ export class Simulacao {
     const por = (it) => { if (filtrado(p, it)) return; const q = guardarQueCabe(p.mochila, it); if (q) ganhou.push({ nome: nomeItem(it), r: it.r ?? -1, k: it.k, n: q }); if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia! ${nomeItem(it)} ficou no chão` }); };
     // moral do recruta (MORAL.nova, André 2026-11-26: "a mesma queda que tem na XP tem na carne e no couro... senão vira
     // dinheiro infinito"): o ouro e a chance de cada item do bicho valem a moral dele, igual à XP (j.moXp, shared/cla.js)
-    const mo = j.moXp || 1;
+    const mo = j.moXp ?? 1; // moral 0: sem ouro nem drop (moral do dia, regra-bot.js)
     const ouro = Math.round((d.ouro[0] + Math.floor(Math.random() * (d.ouro[1] - d.ouro[0] + 1))) * ECONOMIA.ouroMonstro * (1 + NIVEL_INIMIGO.ouro * Math.max(0, (c.nivel || 1) - 1)) * (1 + (bonusTitulo(p).ouro || 0) + this.bonusCla(j)) * mo);
     if (ouro) { p.ouro += ouro; this.caixa(j, 'monstro', ouro); }
     // bicho muito abaixo do herói solta menos (DROP_NIVEL, André 2026-11-24): comum cai por degrau, valioso some

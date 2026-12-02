@@ -40,14 +40,14 @@ ok(contar(p.mochila, 'pocao_vigor') === 2, 'Poção de vigor: 2 por dia');
 p.vigor = { v: 0, t: Date.now(), m: vigorMax(p) };
 usar('pocao_vigor');
 ok(Math.abs(vigorAgora(p.vigor) - vigorMax(p) * 0.5) < 1, `Poção de vigor: +50% (${ultimoAviso()})`);
-// moral: 2 por dia; usar na mochila só avisa
-compra('moral'); compra('moral'); compra('moral');
-ok(contar(p.mochila, 'pocao_moral') === 2, 'Poção de moral: 2 por dia');
-usar('pocao_moral'); ok(contar(p.mochila, 'pocao_moral') === 2 && /recruta/.test(ultimoAviso()), 'na mochila manda dar a um recruta');
+// moral: saiu da loja (André 2026-12-02: "não quero nada dando moral"); quem já tem a poção só recebe o aviso
+compra('moral');
+ok(contar(p.mochila, 'pocao_moral') === 0, 'Poção de moral não está mais à venda');
+p.mochila[p.mochila.findIndex((o) => !o)] = { k: 'pocao_moral', n: 1 };
 p.cla = p.cla || { nome: 'Teste', m: [], log: [] };
 p.cla.m.push({ id: 'rx', nome: 'Teste', fn: { k: 'grind' }, mo: 40, mt: Date.now() });
 s.pocaoMoralRecruta(a, 'rx');
-ok(contar(p.mochila, 'pocao_moral') === 1 && Math.round(p.cla.m.at(-1).mo) === 40 + ITENS.pocao_moral.moral, `recruta tomou: ${ultimoAviso()}`);
+ok(contar(p.mochila, 'pocao_moral') === 1 && /não dá mais moral/.test(ultimoAviso()), `quem já tinha a poção: ${ultimoAviso()}`);
 p.cla.m.pop();
 
 // Raros, Tecido, proteção (sem limite)

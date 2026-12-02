@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA } from './dados.js';
+import { CARAVANA, MORAL } from './dados.js';
 
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
@@ -15,3 +15,35 @@ export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 
 export function membroDeCla(ctx) { const A = ctx?.AMIGA; return !!A && !!(A.recruta || A.clanpc || ctx.fixoClaNpc?.(ctx)); }
 // o vigor que fica guardado quando a ordem é farmar (vMax: o vigor máximo dele)
 export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
+
+// ---------- MORAL DO DIA (MORAL.dia) ----------
+// o dia de Brasília (vira à meia-noite): o mesmo do contador de grind (a.grind)
+export const diaBrasilia = (t = Date.now()) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+export const moralDoDiaLigada = () => !!(MORAL.ligado && MORAL.dia?.ligado);
+// horas da curva 'cai' de 100 a 0 (~3,56 h); a do dia é esticada para MORAL.dia.horas
+const horasCurva = () => { let v = 100, h = 0; for (const [de, r] of MORAL.cai) if (v > de) { h += (v - de) / r; v = de; } return h; };
+const escala = () => horasCurva() / MORAL.dia.horas;
+// a moral (0 a 100) depois de seg segundos de grind sozinho no dia
+export function moralDoGrind(seg) {
+  let v = 100, h = Math.max(0, seg) / 3600 * escala();
+  for (const [de, r] of MORAL.cai) { if (v <= de) continue; const t = (v - de) / r; if (t >= h) return Math.max(0, v - r * h); v = de; h -= t; }
+  return 0;
+}
+// o contrário: quantos segundos de grind sozinho levam a moral até v
+export function segDaMoral(v) {
+  v = Math.max(0, Math.min(100, v)); let x = 100, h = 0;
+  for (const [de, r] of MORAL.cai) { if (x <= de) continue; if (v >= de) return (h + (x - v) / r) * 3600 / escala(); h += (x - de) / r; x = de; }
+  return h * 3600 / escala();
+}
+// o contador do dia no corpo do bot ({ dia, seg }): vira à meia-noite
+export function grindDoDia(a, t = Date.now()) { const dia = diaBrasilia(t); if (a.grind?.dia !== dia) a.grind = { dia, seg: 0 }; return a.grind; }
+export function moralDoDia(a, t = Date.now()) { return moralDoGrind(grindDoDia(a, t).seg); }
+// segundos de grind sozinho que ainda rendem XP hoje
+export function grindQueSobra(a, t = Date.now()) { return Math.max(0, MORAL.dia.horas * 3600 - grindDoDia(a, t).seg); }
+// no time com um jogador de verdade: XP normal e o tempo não conta (André 2026-12-02: "usar o seu tempo livre para upar
+// seus recrutas ou ajudar o seu lado")
+export function timeComJogadorReal(sim, a) { return !!a?.time?.membros?.some((id) => { const o = sim.jogadores?.get(id); return !!o && !o.bot; }); }
+// quanto a XP, o ouro e o drop valem agora (a.moXp): moral/100, sem piso; 1 no time com jogador real
+export function xpDaMoral(sim, a) { return !moralDoDiaLigada() || timeComJogadorReal(sim, a) ? 1 : Math.round(moralDoDia(a) / 100 * 1000) / 1000; }
+// conta dt segundos de grind sozinho (fora do time com jogador real)
+export function contarGrind(sim, a, dt) { if (dt > 0 && !timeComJogadorReal(sim, a)) grindDoDia(a).seg += dt; }
