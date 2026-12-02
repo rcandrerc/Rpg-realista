@@ -7,6 +7,7 @@ import { GUERRA, VEICULOS, TOTENS, RACAS, PACKS } from '../../shared/dados.js';
 GUERRA.emboscada.ligada = true; GUERRA.ronda.ligada = true; // emboscada e ronda estão desligadas no jogo (André 2026-12-01); aqui o código delas segue testado
 import { carrinhoValido, navioValido, precoPack, lugarDoVeiculo, fundoAgua } from '../../shared/transporte.js';
 import './_tudo-aberto.mjs';
+import './_sem-zona-inicial.mjs'; // a guerra destes testes é na área inicial, que virou zona segura (André 2026-12-02)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const d = s.adicionarJogador('andre', 'André', 'ruiva', {}); d.conta = 'c1';
