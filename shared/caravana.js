@@ -402,9 +402,11 @@ export const Caravana = {
   escoltaAmiga(j, L, dt) {
     const i = j.ia.caravana?.i | 0, a = (L.ry || 0) + Math.PI + (i % 2 ? 1 : -1) * (0.5 + Math.floor(i / 2) * 0.6), r = 4 + Math.floor(i / 2) * 1.5;
     const x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, d = Math.hypot(x - j.x, z - j.z);
-    if (d < 1.5) { this.pararAmiga(j); j.ry = L.ry || 0; return true; }
     j.montado = null;
-    if (d > 30) this.irLongeAmiga(j, x, z, dt); else this.irDireto(j, x, z, d > 3);
+    if (d > 30) { this.irLongeAmiga(j, x, z, dt); return true; }
+    // perto: no passo do carrinho do líder (amiga.js acompanharAmiga; antes parava a 1,5 m, andava a 1,8 e corria a 5,4
+    // atrás de um carrinho a 2,8 m/s: os recrutas do Kael "tremendo", André 2026-12-02)
+    this.acompanharAmiga(j, L, x, z, dt);
     return true;
   },
 };

@@ -21,7 +21,7 @@ import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
-import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
+import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
 import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
@@ -2000,14 +2000,20 @@ export const Amiga = {
     let ang = dono.ry + Math.PI + 0.7, px = dono.x + Math.sin(ang) * seguir, pz = dono.z + Math.cos(ang) * seguir;
     // formação em V (André 2026-11-29): dono montado no lobo, fora de combate e com o time: ele na ponta, os recrutas
     // alternam esquerda/direita e cada par fica mais atrás. Em combate segue como sempre (bagunçados).
-    if (dono.montado && !alvo && !this.emCombate(dono) && !(ia.ordem && ia.ordem.ate > this.tempo)) {
+    // De carrinho (André 2026-12-02: "eles ficam andando como se fossem travando"): fila atrás da caçamba, em pares, longe
+    // da lateral (o carrinho é sólido e nas curvas empurrava quem ia do lado).
+    const carro = dono.veiculo === 'carrinho' && !j.veiculo && !alvo;
+    if ((dono.montado || carro) && !alvo && !this.emCombate(dono) && !(ia.ordem && ia.ordem.ate > this.tempo)) {
       const fila = (j.time?.membros || []).filter((k) => k !== dono.id).map((k) => this.jogadores.get(k)).filter((o) => o?.ia?.noTime && !o.morto && !(o.ia.ordem && o.ia.ordem.ate > this.tempo)).map((o) => o.id).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-      const i = fila.indexOf(j.id);
+      const i = Math.max(fila.indexOf(j.id), carro ? 0 : -1); // de carrinho, sempre atrás da caçamba (nunca do lado)
       if (i >= 0) {
         const fila_ = Math.floor(i / 2) + 1, lado = i % 2 ? 1 : -1, fx = Math.sin(dono.ry), fz = Math.cos(dono.ry);
-        px = dono.x - fx * fila_ * 3 + Math.cos(dono.ry) * lado * fila_ * 2.2; pz = dono.z - fz * fila_ * 3 - Math.sin(dono.ry) * lado * fila_ * 2.2;
+        const atras = carro ? SEGUE_VEICULO.atras + (fila_ - 1) * SEGUE_VEICULO.fila : fila_ * 3, ladoM = carro ? SEGUE_VEICULO.lado : fila_ * 2.2;
+        px = dono.x - fx * atras + Math.cos(dono.ry) * lado * ladoM; pz = dono.z - fz * atras - Math.sin(dono.ry) * lado * ladoM;
       }
     }
+    // dono de carrinho: anda no passo do carrinho (velocidade casada), sem o para-anda-corre de antes
+    if (carro) return this.acompanharAmiga(j, dono, px, pz, dt);
     const dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.6 || (d < seguir + 0.8 && !dono.montado)) return this.pararAmiga(j);
     this.irDireto(j, px, pz, dp > R.correr || !!dono.montado);
@@ -2533,6 +2539,30 @@ export const Amiga = {
   // o dono entrou na caverna (já com o selo aberto): chegando lá dentro andando, ela entra junto (passe do time)
   cavernaAmiga(j, dono) {
     if (dono.caverna && !j.caverna && this.naCaverna(j)) j.caverna = { desde: this.tempo };
+  },
+  // Seguir quem anda de carrinho (André 2026-12-02: recrutas atrás do carrinho dele e os do Kael "tremendo", andando aos
+  // trancos). Antes era só andar (1,8 m/s), correr (5,4) ou parar: o carrinho vai a 2,8, então ficava para trás andando,
+  // corria, passava do ponto, parava... Agora mede a velocidade de quem ele segue e anda nela, mais uma correção suave até
+  // o lugar dele na fila (SEGUE_VEICULO). Serve para todo bot (regra única): recruta do jogador e escolta do clã bot.
+  acompanharAmiga(j, L, px, pz, dt) {
+    const S = SEGUE_VEICULO, ia = j.ia;
+    let k = ia.acomp;
+    if (!k || k.id !== L.id || this.tempo - k.t > 1) k = ia.acomp = { id: L.id, x: L.x, z: L.z, vx: 0, vz: 0, t: this.tempo, anda: false };
+    const dtv = this.tempo - k.t;
+    if (dtv > 0) {
+      const vx = (L.x - k.x) / dtv, vz = (L.z - k.z) / dtv, a = Math.min(1, dtv * S.suave);
+      if (Math.hypot(vx, vz) < S.maxLider) { k.vx += (vx - k.vx) * a; k.vz += (vz - k.vz) * a; } // pulo de posição (renasceu, entrou no barco): ignora
+      k.x = L.x; k.z = L.z; k.t = this.tempo;
+    }
+    const dx = px - j.x, dz = pz - j.z, dp = Math.hypot(dx, dz);
+    const wx = k.vx + dx * S.ganho, wz = k.vz + dz * S.ganho;
+    let w = Math.hypot(wx, wz);
+    // parado só com folga (histerese): sem isso ele liga e desliga no limite e treme do mesmo jeito
+    if (w < (k.anda ? S.parar : S.sair) && dp < S.perto) { k.anda = false; return this.pararAmiga(j); }
+    k.anda = true;
+    w = Math.min(w, HEROI.correr);
+    ia.mira = { x: px, z: pz };
+    j.entrada = { mx: wx / (Math.hypot(wx, wz) || 1), mz: wz / (Math.hypot(wx, wz) || 1), correr: w > S.correr, vel: w };
   },
   irDireto(j, x, z, correr) {
     j.ia.mira = { x, z }; // para onde está indo (paredeAmiga: aparece aqui se não conseguir passar)
