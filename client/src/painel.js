@@ -959,8 +959,8 @@ function desenharMapa() {
   if (jogando) {
     for (const [nome, x0, z0, geada, bot, nv, morto, id] of leve.f.g) { const [x, z] = suave('g' + id, x0, z0); pts.push({ x, z, cor: morto ? COR_LEVE.morto : geada ? COR_LEVE.inimigo : meus.has(nome) ? COR_LEVE.meu : COR_LEVE.aliado, nome: `${nome} ${nv}`, r: geada ? 6 : meus.has(nome) ? 5 : bot ? 4 : 5, m: 0.35, gente: 'g' + id, morto }); }
     for (const [x0, z0, nv, hpp, id, nomeB, ef] of leve.f.m) { const [x, z] = suave('m' + id, x0, z0); pts.push({ x, z, cor: COR_EF[ef] || COR_LEVE.bicho, nome: `Nv ${nv}`, r: 3.5, m: 0.5, bicho: 'm' + id, tipo: tipoBicho(nomeB), hpp, ef }); } // congelado fica branco, atordoado amarelo, lento azul-claro
-    const car = leve.pk?.car; if (car?.onde === 1) pts.push({ x: car.x, z: car.z, cor: '#b07a46', nome: 'Carrinho', r: 5, losango: true });
-    for (const [, , , x, z] of leve.pk?.ch || []) pts.push({ x, z, cor: '#d9a56a', nome: 'Pack', r: 3 });
+    const car = leve.pk?.car; if (car?.onde === 1) pts.push({ x: car.x, z: car.z, cor: '#b07a46', nome: 'Carrinho', r: 5, des: 'carro' }); // André 2026-12-02: o ponto quase não aparecia; agora é o carrinho desenhado
+    for (const [, , , x, z] of leve.pk?.ch || []) pts.push({ x, z, cor: '#d9a56a', nome: 'Pack', r: 3, des: 'caixa' }); // o pack no chão: caixote de madeira
     pts.push({ x: hx, z: hz, cor: COR_LEVE.eu, nome: 'Você', r: 7, eu: true, m: 0.35, gente: 'eu', morto: !!leve.f.eu[6], ruiva: true, lobo: !!leve.f.eu[10], cajado: !!leve.f.hb?.mg });
   } else if (info.eu) pts.push({ x: info.eu.x, z: info.eu.z, cor: '#ffffff', nome: 'Você', r: 6 });
   const bots = ler('painelBots') === '1';
@@ -1098,6 +1098,7 @@ function desenharMapa() {
     g.fillStyle = p.cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath();
     const fig = jogando && (p.gente || p.bicho) && r >= W / 130; // de perto: boneco de cima (gente) ou bicho, virados e andando; de longe, a bolinha
     if (fig) { const ru = rumoSuave(p.gente || p.bicho, p.eu && leve.f.eu[13] != null ? leve.f.eu[13] : null); if (p.gente) desenharBoneco(g, a, b, r * 1.5, p, ru, W); else desenharBicho(g, a, b, r * 1.5, p, ru, W); }
+    else if (p.des) desenharObjeto(g, a, b, p.des, Math.max(r * 2.2, Math.abs(P(p.x + (p.des === 'carro' ? 1.4 : 0.6), p.z)[0] - a)), W);
     else { if (p.losango) { g.moveTo(a, b - r * 1.3); g.lineTo(a + r * 1.3, b); g.lineTo(a, b + r * 1.3); g.lineTo(a - r * 1.3, b); g.closePath(); } else g.arc(a, b, r, 0, 6.283);
     g.fill(); g.stroke(); }
     if (p.eu && jogando && naLuta()) { // na luta: o alcance do golpe (2,3 m) em volta do herói, para medir a distância dos bichos
@@ -1812,6 +1813,23 @@ function janelaNavio() {
   desenhar();
   // o porão muda (pôs, tirou, consertou): enquanto aberta, refaz quando a foto muda
   let ult = ''; const t = setInterval(() => { if (!document.querySelector('.janelaLeve.navio') || !leve.sala) return clearInterval(t); const k = JSON.stringify([leve.f?.nv, leve.f?.np, leve.f?.nc, leve.pk?.c]); if (k !== ult) { if (ult) desenhar(); ult = k; } }, 500);
+}
+// carrinho e pack no chão no mapa do leve (André 2026-12-02: "o carrinho tá um ponto pequeno que praticamente você não
+// vê"): desenhados de cima, no tamanho de verdade quando dá zoom e nunca menores que um botão pequeno
+function desenharObjeto(g, a, b, tipo, m, W) {
+  const lw = Math.max(1.5, W / 320); g.save(); g.translate(a, b); g.lineWidth = lw; g.strokeStyle = 'rgba(12,10,8,.95)';
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(m * 0.08, m * 0.12, m * 1.05, m * 0.8, 0, 0, 6.283); g.fill(); // sombra
+  if (tipo === 'carro') {
+    g.fillStyle = '#2b2118'; for (const [x, y] of [[-0.95, -0.55], [0.95, -0.55], [-0.95, 0.55], [0.95, 0.55]]) { g.beginPath(); g.ellipse(x * m, y * m, m * 0.16, m * 0.3, 0, 0, 6.283); g.fill(); } // rodas
+    g.fillStyle = '#9a6a3c'; g.beginPath(); g.roundRect(-m * 0.8, -m * 0.95, m * 1.6, m * 1.6, m * 0.12); g.fill(); g.stroke(); // caçamba
+    g.strokeStyle = 'rgba(58,36,20,.7)'; for (const t of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(t * m, -m * 0.88); g.lineTo(t * m, m * 0.58); g.stroke(); } // tábuas
+    g.strokeStyle = '#5a3a1e'; g.lineWidth = lw * 1.4; g.beginPath(); g.moveTo(-m * 0.45, m * 0.65); g.lineTo(-m * 0.3, m * 1.25); g.moveTo(m * 0.45, m * 0.65); g.lineTo(m * 0.3, m * 1.25); g.stroke(); // varas de puxar
+  } else {
+    g.fillStyle = '#c8955a'; g.beginPath(); g.rect(-m * 0.8, -m * 0.8, m * 1.6, m * 1.6); g.fill(); g.stroke();
+    g.strokeStyle = '#7a5230'; g.beginPath(); g.moveTo(-m * 0.8, -m * 0.8); g.lineTo(m * 0.8, m * 0.8); g.moveTo(m * 0.8, -m * 0.8); g.lineTo(-m * 0.8, m * 0.8); g.stroke(); // o X do caixote
+    g.strokeRect(-m * 0.55, -m * 0.55, m * 1.1, m * 1.1);
+  }
+  g.restore();
 }
 // a festa do jogo (festa.gd, André 2026-11-11 "gerar endorfina"): a "janela do sistema" azul no meio da tela para missão
 // cumprida, coisa liberada, missão nova, habilidade e profissão subindo, título novo e a emboscada da Escolta; uma depois
