@@ -2060,15 +2060,26 @@ export const Cla = {
     for (const C of CLAS_NPC) {
       if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; if (!E || this.cofreBaixoNpc(C, E)) return null;
       const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
-      if (!(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0)) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
+      const semCarro = !(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0);
+      if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
       else mais({ tecido: 10 }); // com carrinho: o tecido dos galões da caravana (o tecido só cai de Imp e de chefe)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
-      const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - contar(E.bau || [], k) - contar(j.prog.mochila, k); if (f > 0) falta[k] = f; }
+      const tem = (k) => contar(E.bau || [], k) + contar(j.prog.mochila, k);
+      const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - tem(k); if (f > 0) falta[k] = f; }
+      // a barra do carrinho que falta também vale em minério (3 para 1, a fornalha do líder funde): a Casa do Comércio vende
+      // minério, não barra de cobre, e o Dário passava o dia sem achar barra de cobre à venda (servidor 2026-12-02: cobre 0/4)
+      // carro: só o que falta do carrinho (o do nível do clã fica de fora), { item: quantos }
+      const carro = {}; if (semCarro) {
+        for (const [k, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) if (k !== 'ouro' && ITENS[k] && q - tem(k) > 0) carro[k] = q - tem(k);
+        for (const [b, m] of [['barra_cobre', 'minerio_cobre'], ['barra_ferro', 'minerio_ferro']]) {
+          const f = (carro[b] | 0) * 3 - tem(m); if (f > 0) { carro[m] = f; falta[m] = Math.max(falta[m] | 0, f); }
+        }
+      }
       const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]), ctxs = this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id));
       const semVigor = ctxs.length > 0 && ctxs.every((x) => vigorDe(x.amiga.prog?.vigor) <= pisoVigorOrdem(x.amiga.prog?.vigor?.m || VIGOR.max) + 1);
       // clã rico (regra-bot.js CLA_RICO): o líder também paga o material com a sobra do cofre acima da reserva
       const sobraCofre = () => (claRicoBot(Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E)), E.nv || 1) ? Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E)) : 0);
-      return { C, E, falta, semVigor, sobraCofre };
+      return { C, E, falta, carro, semVigor, sobraCofre };
     }
     return null;
   },
@@ -2502,7 +2513,10 @@ export const Cla = {
         ...(a ? { ...st(a, a.prog), ...(L ? this.fzRecruta(a, L) : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a) } : {}) };
     };
     let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
-    return { n: C.n, cofre: E.cofre | 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
+    // o fundo de subir o clã (André 2026-12-02: "eu to vendo só 4000 no cofre"): a metade do ouro novo do líder fica num pote à
+    // parte (regra-bot.js repartirOuroLider); o menu mostra o pote e o ouro que conta para o próximo nível (fundo + sobra do cofre)
+    let fundoSobe = E.fundo | 0; try { fundoSobe += Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E)); } catch { /* sem alvo */ }
+    return { n: C.n, cofre: E.cofre | 0, fundo: E.fundo | 0, fundoSobe, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
       eu: { id: C.lider, nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}), ...(L ? { x: Math.round(L.x), z: Math.round(L.z) } : {}), ...(() => { try { return L?.ia ? this.fzRecruta(L, {}) : {}; } catch { return {}; } })(), /* o que o líder está fazendo agora, a mesma linha dos recrutas (André 2026-12-02) */ /* onde o líder está: Ver no mapa e Ver na tela do clã (André 2026-12-02) */ ...(() => { try { return L && moralDoDiaLigada() ? this.moralInfo({ id: C.lider, fn: { k: 'livre' }, mo: moralDoDia(L, agora), md: diaBrasilia(agora) }, null, eM, L, L) : {}; } catch { return {}; } })() }, m: todos.map(linha), /* o líder também tem a moral do dia (André 2026-12-02) */ bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
       baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
