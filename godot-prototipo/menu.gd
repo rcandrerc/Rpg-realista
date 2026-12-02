@@ -166,12 +166,39 @@ func rede(tipo: String, dados = null) -> void:
 	m.rede(tipo, dados)
 
 # "Ver menu" no painel do clã ou "Menu dele" na faixa do Ver: pede o progresso dele ao servidor
-func pedir_recruta(rid: String, nome: String, de: String) -> void:
+func pedir_recruta(rid: String, nome: String, de: String, aba_abrir := "status") -> void:
 	if not m.on():
 		m.hud.aviso("O menu do recruta só abre online")
 		return
-	_pede_rec = {"id": rid, "nome": nome, "de": de}
+	_pede_rec = {"id": rid, "nome": nome, "de": de, "aba": aba_abrir}
 	m.rede("cla", {"acao": "fichaVer", "id": rid})
+
+# Observar um clã bot por dentro (André 2026-12-02: "primeiro eu entro por clã... aí eu consigo ver todos os personagens
+# lá já do clã... vendo o Igor Cinza, cancelar e voltar para a tela do clã, ver outro do mesmo clã... e se eu quiser
+# sair do clã, eu saio do clã e vou ver outro clã"). cla_obs é o líder do clã aberto: a tela do clã é a aba Clã dele
+# (shared/cla.js claInfoBot). Vendo um membro (menu ou Ver), "Voltar ao clã" volta para ela; nela, "Sair do clã" volta
+# para a lista do "Ver clãs" no seu menu.
+var cla_obs := {} # {id, nome} do líder do clã bot observado; vazio = nenhum
+
+func entrar_cla(c: Dictionary) -> void:
+	if c.is_empty():
+		return
+	cla_obs = {"id": str(c.get("id", "")), "nome": str(c.get("nome", ""))}
+	pedir_recruta(cla_obs.id, cla_obs.nome, "vc", "cla")
+
+# o líder do clã do "Ver clãs" escolhido (para "Entrar no clã" e para o Voltar de quem foi aberto pela lista)
+func _lider_vc(K) -> Dictionary:
+	if K is Dictionary:
+		for o in K.get("membros", []):
+			if o is Dictionary and int(o.get("lider", 0)) == 1:
+				return {"id": str(o.get("id", "")), "nome": str(o.get("nome", ""))}
+	return {}
+
+# o texto do botão de cima no menu de quem está sendo visto
+func _texto_sair() -> String:
+	if not cla_obs.is_empty() and vendo_recruta():
+		return "Sair do clã" if str(ver_rec.get("id", "")) == str(cla_obs.get("id", "")) else "Voltar ao clã"
+	return "Sair"
 
 # chegou do servidor (online.gd, evento claFicha)
 func ver_recruta(ev: Dictionary) -> void:
@@ -179,6 +206,7 @@ func ver_recruta(ev: Dictionary) -> void:
 		if not (vendo_recruta() and str(ver_rec.get("id", "")) == str(ev.get("rid", ""))):
 			return # pedido velho (já saiu ou pediu outro)
 	var de := str(_pede_rec.get("de", ver_rec.get("de", "cla")))
+	var aba_abrir := str(_pede_rec.get("aba", "status"))
 	_pede_rec = {}
 	var p = ev.get("prog")
 	if not (p is Dictionary):
@@ -210,18 +238,30 @@ func ver_recruta(ev: Dictionary) -> void:
 	consertando = false
 	marc_conserto = {}
 	trocar_boneco()
+	if not (aba_abrir in _abas_rec()):
+		aba_abrir = "status"
 	if aberto():
-		aba = "status"
+		aba = aba_abrir
 		atualizar()
 		rolagem.scroll_vertical = 0
 	else:
-		abrir("status")
+		abrir(aba_abrir)
 
 # Sair: volta para o seu menu (veio do painel do clã: a aba Clã; veio do Ver: fecha e continua vendo ele)
 func sair_recruta(fechar_tudo := false) -> void:
 	if not vendo_recruta():
 		return
 	var de := str(ver_rec.get("de", "cla"))
+	# observando um clã bot: de um membro volta para a tela do clã; da tela do clã sai dele (lista do "Ver clãs")
+	if not fechar_tudo and not cla_obs.is_empty():
+		if str(ver_rec.get("id", "")) != str(cla_obs.get("id", "")):
+			entrar_cla(cla_obs)
+			return
+		cla_obs = {}
+		_limpar_recruta()
+		_vc_rolar = true
+		abrir("cla")
+		return
 	_limpar_recruta()
 	if fechar_tudo:
 		return
@@ -1171,6 +1211,7 @@ func abrir_bolsa() -> void:
 func fechar() -> void:
 	if vendo_recruta(): # o X no menu do recruta: sai dele e fecha
 		_limpar_recruta()
+		cla_obs = {}
 	_pend.clear() # fechou sem confirmar: nada foi gasto
 	limpar_ver() # o filtro do que aparece é só do momento (André 2026-11-25)
 	fechar_confirma()
@@ -1304,6 +1345,7 @@ func atualizar() -> void:
 	cab_titulo.text = Idioma.frase("MENU DE %s  ·  SÓ OLHANDO" % str(ver_rec.nome).to_upper()) if vr else Idioma.frase("PERSONAGEM")
 	cab_titulo.add_theme_color_override("font_color", Color(0.55, 0.78, 1.0) if vr else OURO)
 	bt_sair.visible = vr
+	bt_sair.text = Idioma.frase(_texto_sair())
 	if vr and not (aba in _abas_rec()):
 		aba = "status"
 	for c in ouro_esq.get_children():
@@ -1380,6 +1422,10 @@ func atualizar() -> void:
 	montar_janela()
 	await get_tree().process_frame
 	rolagem.scroll_vertical = y
+	if _vc_rolar: # "Sair do clã": volta para a lista do "Ver clãs", não para o topo da aba
+		_vc_rolar = false
+		if is_instance_valid(_vc_no) and aba == "cla":
+			rolagem.scroll_vertical = int(maxf(0.0, _vc_no.global_position.y - conteudo.global_position.y - 60.0))
 
 # as abas de cima (e as fileiras de baixo delas) só trocam de estilo quando a escolhida muda: refazer as 3 caixas e
 # as cores de uns 15 botões a cada atualizar custava ~4 ms no PC por abertura e por toque dentro do menu
@@ -2734,8 +2780,9 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 			fechar()
 			m.minimapa.abrir_em(Vector2(float(ra.get("x", 0)), float(ra.get("z", 0))), rn, rid), 12))
 		ld.add_child(botao("Ver", func():
+			var volta: Dictionary = cla_obs.duplicate() if vendo_recruta() else {} # clã bot: o Voltar do Ver volta à tela do clã
 			fechar()
-			m.espiar.comecar(rid, rn), 12))
+			m.espiar.comecar(rid, rn, volta), 12))
 	# André 2026-11-24: o menu inteiro dele (status, mochila, profissões, habilidades, Tomos), só olhando; no mundo ou fora
 	var rnv := str(r.nome)
 	ld.add_child(botao("Ver menu", func(): pedir_recruta(rid, rnv, "cla"), 12))
@@ -2849,6 +2896,8 @@ func _recruta_agora(rid: String, antes: Dictionary) -> Dictionary:
 # membro, e usa o mesmo "Ver" (espiar.gd) e "Ver menu" (só olhando) dos recrutas dele.
 var _vc: Array = [] # os clãs do servidor (evento clasVer)
 var _vc_sel := "" # o clã aberto
+var _vc_no: Control = null # a linha do clã escolhido (Sair do clã rola até ela)
+var _vc_rolar := false
 
 func clas_ver(ev: Dictionary) -> void:
 	_vc = ev.get("clas", []) if ev.get("clas") is Array else []
@@ -2886,7 +2935,17 @@ func _secao_ver_clas() -> void:
 	conteudo.add_child(fl)
 	if sel == null:
 		return
-	conteudo.add_child(rotulo("%s · %s · %d membros" % [str(sel.get("n", "")), str(sel.get("raca", "")), (sel.get("membros", []) as Array).size()], 14, TEXTO))
+	var lsel := _lider_vc(sel)
+	var hc := HBoxContainer.new()
+	hc.add_theme_constant_override("separation", 8)
+	var tc := rotulo("%s · %s · %d membros" % [str(sel.get("n", "")), str(sel.get("raca", "")), (sel.get("membros", []) as Array).size()], 14, TEXTO)
+	tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hc.add_child(tc)
+	if not lsel.is_empty(): # a tela do clã (aba Clã do líder): todos os membros com função, Ver e Ver menu, sem sair dela
+		hc.add_child(botao("Entrar no clã", func(): entrar_cla(lsel), 14, true))
+	conteudo.add_child(hc)
+	_vc_no = hc
 	for o in sel.get("membros", []):
 		if not (o is Dictionary):
 			continue
@@ -2909,8 +2968,10 @@ func _secao_ver_clas() -> void:
 		if no_mundo:
 			h.add_child(botao("Ver", func():
 				fechar()
-				m.espiar.comecar(oid, onm), 12))
-		h.add_child(botao("Ver menu", func(): pedir_recruta(oid, onm, "cla"), 12))
+				m.espiar.comecar(oid, onm, lsel), 12))
+		h.add_child(botao("Ver menu", func():
+			cla_obs = lsel.duplicate()
+			pedir_recruta(oid, onm, "cla"), 12))
 		conteudo.add_child(h)
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre

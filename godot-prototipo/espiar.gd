@@ -8,6 +8,8 @@ const Menu = preload("res://menu.gd")
 var m # main.gd
 var id := ""
 var nome := ""
+var volta_cla := {} # clã bot observado ({id, nome} do líder, menu.gd cla_obs): "Voltar ao clã" reabre a tela do clã
+var bt_voltar: Button
 var faixa: PanelContainer
 var txt: Label
 var _t := 0.0
@@ -35,13 +37,17 @@ func _ready() -> void:
 	bm.text = Idioma.frase("Menu dele")
 	bm.add_theme_font_size_override("font_size", 18)
 	bm.custom_minimum_size = Vector2(120, 44)
-	bm.pressed.connect(func(): if id != "" and m.menu: m.menu.pedir_recruta(id, nome, "espiar"))
+	bm.pressed.connect(func():
+		if id != "" and m.menu:
+			m.menu.cla_obs = volta_cla.duplicate() # do clã bot: o Voltar do menu dele vai à tela do clã
+			m.menu.pedir_recruta(id, nome, "espiar"))
 	h.add_child(bm)
 	var bt := Button.new()
 	bt.text = Idioma.frase("Voltar")
 	bt.add_theme_font_size_override("font_size", 18)
 	bt.custom_minimum_size = Vector2(96, 44)
-	bt.pressed.connect(parar)
+	bt.pressed.connect(_voltar)
+	bt_voltar = bt
 	h.add_child(bt)
 	faixa.visible = false
 	add_child(faixa)
@@ -49,13 +55,22 @@ func _ready() -> void:
 func ativo() -> bool:
 	return id != ""
 
-func comecar(rid: String, rnome: String) -> void:
+func comecar(rid: String, rnome: String, volta := {}) -> void:
 	id = rid
 	nome = rnome
+	volta_cla = volta.duplicate()
+	bt_voltar.text = Idioma.frase("Voltar ao clã" if not volta_cla.is_empty() else "Voltar")
 	_t = 0.0
 	m.rede("cla", {"acao": "espiar", "id": rid})
 	txt.text = Idioma.frase("Procurando %s…" % nome)
 	faixa.visible = true
+
+# o botão Voltar: vendo alguém de um clã bot, volta para a tela do clã (André 2026-12-02); senão só para de ver
+func _voltar() -> void:
+	var v := volta_cla.duplicate()
+	parar()
+	if not v.is_empty() and m.menu:
+		m.menu.entrar_cla(v)
 
 func parar() -> void:
 	if id == "":
