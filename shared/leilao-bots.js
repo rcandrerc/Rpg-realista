@@ -10,7 +10,7 @@ import { LEILAO_BOT, ITENS, LOJA, precoLoja, DIA, RARIDADES, ENCOMENDA, CLA } fr
 import { Leilao, LEILAO, chaveMercado } from './leilao.js';
 import { contar, tirar, guardar, ehEquip, itemValido, nomeItem, precoVenda, reforcoOk, materialReforco, vigorAgora, profNivel } from './progresso.js';
 import { motivoLibera } from './historia.js';
-import { sobrePrecoBot, freioDiaBot } from './regra-bot.js';
+import { sobrePrecoBot, freioDiaBot, BOT_COMPRA_POCAO } from './regra-bot.js'; // poção: nenhum bot compra, nem no leilão (André 2026-12-02; o Dário pagou 4.932 em poção no leilão)
 
 export const jeitoLeilao = (id) => ({ ...LEILAO_BOT.jeitos.padrao, ...(LEILAO_BOT.jeitos[id] || {}) });
 const nota = (it) => (it ? (it.r | 0) * 100 + (it.e | 0) * 10 - (it.d | 0) : -1);
@@ -135,7 +135,7 @@ export const LeilaoBots = {
         const s = p.habs?.[it.h] || { nv: 1 };
         if (s.nv !== it.nv - 1 || unit > caro) continue;
         op.push({ a, pri: 2, val: -unit, teto: () => ouro() - presa() - essencial(), por: 'Tomo' });
-      } else if (it.k === 'pocao' && unit < pocaoLoja && contar(p.mochila, 'pocao') < (this.AMIGA.time?.pocoes || 10) * 2) {
+      } else if (BOT_COMPRA_POCAO && it.k === 'pocao' && unit < pocaoLoja && contar(p.mochila, 'pocao') < (this.AMIGA.time?.pocoes || 10) * 2) {
         op.push({ a, pri: 3, val: -unit, teto: livreDe, por: 'consumível' });
       }
     }

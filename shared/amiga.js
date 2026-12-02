@@ -22,7 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -2390,7 +2390,7 @@ export const Amiga = {
   voltaBaseAmiga(j, dt) {
     const ia = j.ia, V = ia.voltaBase, D = TOTENS.lista.find((t) => t.id === V.para), t = this.tempo;
     const fim = () => { ia.voltaBase = null; ia.viagem = null; return false; };
-    if (!D || j.time || t - V.t > BOT_MORTES.dura) return fim();
+    if (!D || timeJuntoDeJogador(this, j) || t - V.t > BOT_MORTES.dura) return fim();
     if (Math.hypot(D.x - j.x, D.z - j.z) < TOTENS.toque) { ia.av = null; return fim(); } // chegou em casa: volta à vida normal
     if (j.vila) { j.montado = null; this.pararAmiga(j); return true; } // canalizando
     if (!V.andar && V.pediu) V.andar = true; // a canalização acabou e ele não chegou (cancelou): vai andando
