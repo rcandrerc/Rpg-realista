@@ -18,7 +18,8 @@ for (const M of HISTORIA) {
   for (const c of M.matar?.campos || []) ok(CACA.some((k) => k.id === c), `${M.id}: campo ${c} existe`);
   // o NPC da missão fica fora das zonas que ainda estão fechadas quando ele dá a missão
   const p = { nivel: M.nv, hist: { p: HISTORIA.indexOf(M), ac: false, n: 0 } };
-  const N = npc(M.npc); ok(!zonaFechadaEm(p, N.x, N.z), `${M.id}: ${N.nome} está fora da névoa na hora da missão`);
+  // André 2026-12-02: história desligada e abandonada; Malaquias e Bráulio foram para o lado Juncal (Geada) a pedido dele
+  const N = npc(M.npc); if (N.raca !== 'geada') ok(!zonaFechadaEm(p, N.x, N.z), `${M.id}: ${N.nome} está fora da névoa na hora da missão`);
   // e os campos da missão já estão liberados
   for (const c of M.matar?.campos || []) { const k = CACA.find((o) => o.id === c); ok(!zonaFechadaEm(p, k.x, k.z), `${M.id}: campo ${c} já aberto`); }
 }
@@ -115,8 +116,8 @@ ok(zonaFechadaEm(j.prog, 200, 662)?.id === 'C' && zonaFechadaEm(j.prog, 200, 108
 { const { LUGARES_MUNDO } = await import('../../shared/mundo.js');
   const onde = (x, z) => ZONAS_GEO.find((Z) => !Z.selo && naZona(Z, x, z))?.id || 'Vila';
   const pos = {}; for (const c of CACA) pos[c.id] = c; for (const l of LUGARES_MUNDO) pos[l.id] ??= l; for (const t of TOTENS.lista) pos['t_' + t.id] = t; for (const n of MAPA_CLAREIRA.npcs) pos['n_' + n.id] ??= n;
-  const esp = { Vila: 'caca1 caca2 t_clareira n_lider n_ferreiro n_m_lenha n_m_pedra', '1b': 'caca3 caca4 caca5 n_guardiao n_m_metal', '1c': 'caca6 caca8 n_m_horta n_m_peixe',
-    '1d': 'caca7 caca9 caca10', '1f': 'caca11 caca12', B1: 'c_v1 c_v2 c_v3 t_rio_claro posto_oeste', B2: 'c_v7 c_v8 cav_serra_norte', B3: 'c_v5 c_v6 c_v9 cav_juncos t_juncos',
+  const esp = { Vila: 'caca1 caca2 t_clareira n_lider n_ferreiro n_m_lenha n_m_pedra', '1b': 'caca3 caca4 caca5 n_guardiao', '1c': 'caca6 caca8 n_m_horta n_m_peixe',
+    '1d': 'caca7 caca9 caca10', '1f': 'caca11 caca12', B1: 'c_v1 c_v2 c_v3 t_rio_claro posto_oeste', B2: 'c_v7 c_v8 cav_serra_norte', B3: 'c_v5 c_v6 c_v9 cav_juncos t_juncos n_m_metal',
     B4: 'c_v4 vila_vael t_porto_vael', C: 'c_i1 c_i2 c_i3 c_i4 cav_ilha t_ilha', D1: 'c_a1 c_a2 c_a3 c_a4 cav_aurora vila_aurora t_aurora', D2: 'c_a5 c_a6 c_a7 c_a8 t_posto_leste', D3: 'c_a9 cav_nevoa' };
   for (const [Z, lista] of Object.entries(esp)) for (const id of lista.split(' ')) ok(onde(pos[id].x, pos[id].z) === Z, `${id} na região ${Z} (está em ${onde(pos[id].x, pos[id].z)})`);
   // as minas de cada campo do mundo ficam na região do campo
