@@ -72,3 +72,13 @@ for (const [f, max] of Object.entries(TETO)) {
   if (n || max) ok(n <= max, `${f}: ${n} separações por tipo de bot (máx ${max})${n > max ? ' -> regra de bot nova vai em shared/regra-bot.js, igual para todos (André 2026-12-02)' : ''}`);
   if (n < max) console.log(`   ${f} caiu de ${max} para ${n}: baixe o TETO neste teste`);
 }
+
+// OURO DO LÍDER (André 2026-12-02, todos os líderes bot): reserva primeiro, depois o ouro novo metade para subir o clã
+{ const { repartirOuroLider, FUNDO_CLA_PARTE } = await import('../../shared/regra-bot.js');
+  const E = {}, L = { prog: { ouro: 1000 } };
+  repartirOuroLider(E, L); L.prog.ouro += 400; repartirOuroLider(E, L);
+  ok(E.fundo === 400 * FUNDO_CLA_PARTE && L.prog.ouro === 1000 + 400 * (1 - FUNDO_CLA_PARTE), `ouro novo: metade para o clã (fundo ${E.fundo}, bolsa ${L.prog.ouro})`);
+  L.prog.ouro += 400; repartirOuroLider(E, L, { baixo: true });
+  ok(E.fundo === 200, 'cofre abaixo da reserva: não reparte');
+  repartirOuroLider(E, L, { claMax: true });
+  ok(!E.fundo && L.prog.ouro === 1800, 'clã no nível máximo: o fundo volta para o equipamento'); }

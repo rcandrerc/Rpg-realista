@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/parede-amigos.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { pecaDaCasa, mesmaPeca } from '../../shared/amiga.js';
+import { guardar, contar } from '../../shared/progresso.js';
 import './_relogio-fixo.mjs';
 import { loteNaBase } from './_lote-base.mjs'; // relógio e sorte fixos: o mesmo resultado em máquina rápida ou lenta (CI)
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -48,6 +49,10 @@ const presoMax = (x, prep, seg) => {
   // fora do jantar do clã (shared/jantar.js): o dia simulado acima pode terminar com ele indo para a Mesa do Clã, e aí
   // ele não volta para casa (o caso aqui é só dar a volta na casa). Visto 2026-11-29, com o ritmo novo dos campos de caça
   delete j.ia.jantar; delete j.ia.funcaoSt;
+  // com a ferramenta da ordem na mochila (2026-12-02, PR #1166: membro de clã bot sem ferramenta vai buscar no Baú do Clã ou
+  // fazer, como o recruta do jogador; o caso aqui é só dar a volta na casa, não a ordem do líder)
+  for (const A of Object.values(x.AMIGA.atividades || {})) if (A?.ferramenta && contar(j.prog.mochila, A.ferramenta) < 1) guardar(j.prog.mochila, { k: A.ferramenta, n: 1 });
+  j.ia.fazFer = null; j.ia.levar = null; // nem levando o recurso da ordem ao Baú do Clã
   j.y = s.terreno.altura(j.x, j.z);
   prep(j, L);
   let p = 0, m = 0, a = { x: j.x, z: j.z }, inicio = { x: j.x, z: j.z };

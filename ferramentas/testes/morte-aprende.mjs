@@ -46,7 +46,7 @@ s.morrer(j); s.passo(0.05);
 ok(j.licoes.pocoes === 1 && j.licoes.recuar === M.passo.recuar && j.licoes.mortes === 2, `sem poção: leva mais; golpe de chefe: recua antes (${JSON.stringify(j.licoes)})`);
 ok(j.licoes.acima === 1, 'chefe não conta como "monstro forte demais" (caça normal continua)');
 const pocoes = j.prog.mochila.filter((o) => o?.k === 'pocao').reduce((a, o) => a + (o.n || 1), 0);
-ok(pocoes === ctx.AMIGA.time.pocoes + 1 || j.prog.ouro < precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel), `comprou ${pocoes} poções (uma a mais que antes)`);
+ok(pocoes === 0, `não compra poção (só a do drop, André 2026-12-02): ${pocoes}; a lição "leva mais" fica guardada (${j.licoes.pocoes})`);
 
 // 3) não passa do máximo
 for (let i = 0; i < 20; i++) { j.morto = false; j.vida = j.vidaMax; s.passo(0.05); j.ia.ultS = { pertoDeMim: 5, preparoChefe: true }; j.golpeDe = { tipo: 'lobo', nivel: n + 9 }; s.morrer(j); s.passo(0.05); }

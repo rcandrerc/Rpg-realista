@@ -92,5 +92,5 @@ ok(!s.amiga && !dario.amiga && !s.jogadores.has(DARIO.id), 'os dois saem com o d
   ok(b5.morto && a5.morto && b5.time === d5.time && a5.time === d5.time && d5.time.membros.length === 3, 'caídos, continuam no time');
   for (let i = 0; i < 20 * 15; i++) s5.passo(0.05);
   ok(!b5.morto && !a5.morto && b5.time === d5.time && a5.time === d5.time, 'levantaram e continuam no time');
-  ok(b5.prog.mochila.some((o) => o?.k === 'pocao'), 'Dario repôs as poções com o ouro dele ao cair');
+  ok(!b5.prog.mochila.some((o) => o?.k === 'pocao'), 'Dario não compra poção ao cair: só a do drop (André 2026-12-02)');
 }
