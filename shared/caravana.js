@@ -344,10 +344,12 @@ export const Caravana = {
       }
       // empacou (preso no relevo, rota ruim): sem chegar CARAVANA.empaca.m m mais perto em CARAVANA.empaca.s s, refaz o caminho;
       // na CARAVANA.empaca.vezes-ésima vez, desiste (os packs ficam no chão do lado dele; a rota não conta como roubada)
-      const d = dist(alvo, j), A2 = (K.anda ||= { d, t: this.tempo, n: 0 });
-      if (d < A2.d - CARAVANA.empaca.m) { A2.d = d; A2.t = this.tempo; }
+      // andar também conta (servidor 2026-12-02: a caravana do Kael "empacou" antes do 1º pack; na simulação o caminho
+      // contorna lago e morro, a distância até o mercador cresce por minutos e contava como preso): preso é ficar parado
+      const d = dist(alvo, j), A2 = (K.anda ||= { d, t: this.tempo, n: 0, x: j.x, z: j.z });
+      if (d < A2.d - CARAVANA.empaca.m || Math.hypot(j.x - (A2.x ?? j.x), j.z - (A2.z ?? j.z)) > CARAVANA.empaca.m * 3) { A2.d = Math.min(A2.d, d); A2.t = this.tempo; A2.x = j.x; A2.z = j.z; }
       else if (this.tempo - A2.t > CARAVANA.empaca.s) {
-        A2.t = this.tempo; A2.d = d; j.ia.av = null; j.ia.viagem = null;
+        A2.t = this.tempo; A2.d = d; A2.x = j.x; A2.z = j.z; j.ia.av = null; j.ia.viagem = null;
         if (++A2.n >= CARAVANA.empaca.vezes) { this.pararAmiga(j); vc({ acao: 'descer' }); K.fase = 'fim'; K.ok = false; K.empacou = true; return false; }
       }
       if (dist(alvo, j) > 30) this.irLongeAmiga(j, alvo.x, alvo.z, dt); else this.irDireto(j, alvo.x, alvo.z, false);
