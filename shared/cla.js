@@ -2278,7 +2278,7 @@ export const Cla = {
     const passeio = this.passeioNpc(C);
     // a fazenda só quando falta comida na despensa (2026-12-02, simulação de 1 semana: comida nunca vende, a semente sai do
     // cofre e da bolsa do líder; com a fazenda sem parar o cofre e o líder ficavam com 0 e o clã não subia de nível)
-    const comidaFalta = !DESPENSA.ligado || estoqueDespensa(E.bau || []).racoes < (DESPENSA.bots?.dias || 1) * racoesDia(this.moradoresNpc(C, E));
+    let comidaF; const comidaFalta = () => (comidaF ??= !DESPENSA.ligado || estoqueDespensa(E.bau || []).racoes < (DESPENSA.bots?.dias || 1) * racoesDia(this.moradoresNpc(C, E)));
     let escolta = L.time ? TIME.max - 1 : 0; // no time de outro líder (André 2026-11-27): até TIME.max - 1 recrutas vêm junto protegendo
     for (const m of [...E.m, ...this.membrosFixosNpc(C, E)]) {
       const x = ctxs.find((o) => o.AMIGA.id === m.id), a = x?.amiga; if (!a || a.morto) continue;
@@ -2294,7 +2294,7 @@ export const Cla = {
       // inimigo perto da base: proteger vem antes (cai na escolha de sempre). Plantar também gasta vigor: com 3 ou mais
       // recrutas, um fica na fazenda (lote) e um nas árvores, os outros no material
       if (vigor && CARAVANA.ligado && !ameaca) {
-        const planta = E.m.length >= 3 && (temLote && !fazenda && comidaFalta ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
+        const planta = E.m.length >= 3 && (temLote && !fazenda && comidaFalta() ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
         const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta);
@@ -2320,7 +2320,7 @@ export const Cla = {
       // fazenda e árvores gastam vigor: abaixo dos 20% (CARAVANA.vigorPiso) não entram, ele fica no Livre (regra única, André
       // 2026-12-02: "ele ainda vai ter os 20% de vigor dele... coletar as coisas que ele precisa para ele, construir a casa").
       // Antes a fazenda entrava aqui e o recruta passava o dia com 0 de vigor, sem nunca chegar no Livre
-      if (vigor && temLote && !fazenda && comidaFalta) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
+      if (vigor && temLote && !fazenda && comidaFalta()) op.push([{ k: 'fazenda', s: 'cenoura' }, 0.4 * P.fazenda]);
       // Plantar árvores (André 2026-11-25: "clãs bot fazendo também, pra aumentar o número de árvores no mundo"): um por
       // clã, só quem ainda não tem as mudas do limite crescendo; pesa mais quando falta lenha
       if (vigor && !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax) op.push([{ k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] }, (0.25 + (falta.lenha || 0) * 0.5) * P.fazenda]);
