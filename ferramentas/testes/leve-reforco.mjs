@@ -34,3 +34,6 @@ const Q = s.mochilaLeve(a).eq.find((o) => o[0] === 'espada')?.[10]; ok(Q && Q[1]
   ok(V[14] && V[14][1] === 2 && V[14][0].includes('Selo'), `destruir: "${V[14]?.[0]}", 2 raras na mochila`);
   s.eventos = []; s.item('A', { acao: 'destruir', i: 0 }); ok(a.fabrica?.des, 'Destruir começa a barrinha (fabricando)');
 }
+// aba Profissões (menu.gd montar_profissoes): todas, com rank, nível e o bônus do rank
+{ p.prof = { min: 400 }; const F = s.personagemLeve(a).pf, M = F.find((o) => o[0] === 'Minerador');
+  ok(F.length >= 7 && M[3] === 8 && M[4] === 'Mestre' && M[8].includes('vigor'), `profissões no leve: ${F.length}, Minerador Nv ${M[3]} ${M[4]} (${M[8]})`); }
