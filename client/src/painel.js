@@ -1066,7 +1066,26 @@ function desenharMapa() {
     g.restore();
     if (!no && span > 60) { const [u, w] = P(NV[1], NV[2]); if (cabe('Navio', u, w - 10)) escrever('Navio', u, w - 10, '#ffe7a8'); }
   }
-  const hN = jogando && !mapaGeral && !mapaTotem ? horaLeve() : null, fN = hN == null ? 0 : fatorNoite(hN);
+  // dentro da caverna (caverna.gd: lá dentro é escuro e só o túnel aparece): a encosta da montanha some, fica o corredor de
+  // pedra com a largura de verdade (painel-tuneis.json) e a luz da tocha em volta do herói
+  const CV = jogando && !mapaGeral && !mapaTotem && leve.f?.cv;
+  if (CV) {
+    if (!tuneisDados) { tuneisDados = {}; fetch('painel-tuneis.json').then((r) => r.json()).then((d) => { tuneisDados = d; leve.sujo = true; }).catch(() => {}); }
+    const T = tuneisDados[CV], esc = Math.abs(P(1, 0)[0] - P(0, 0)[0]);
+    g.fillStyle = '#0c0a08'; g.fillRect(0, 0, W, H);
+    if (T) {
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const [cor, extra] of [['#2a221b', 0.9], ['#5a4c3e', 0], ['#6b5b4a', -0.6]]) { // parede, chão e o meio mais gasto
+        g.strokeStyle = cor;
+        for (let i = 0; i + 1 < T.length; i++) { const [x0, z0, l0] = T[i], [x1, z1] = T[i + 1], [u0, w0] = P(x0, z0), [u1, w1] = P(x1, z1); g.lineWidth = Math.max(1, (l0 * 2 + extra * 2) * esc); g.beginPath(); g.moveTo(u0, w0); g.lineTo(u1, w1); g.stroke(); }
+      }
+      g.restore();
+    }
+    const [la, lb] = P(hx, hz), rl = 10 * esc, gr = g.createRadialGradient(la, lb, rl * 0.1, la, lb, rl); // a tocha alcança uns 10 m
+    gr.addColorStop(0, 'rgba(255,170,80,.18)'); gr.addColorStop(0.5, 'rgba(0,0,0,.15)'); gr.addColorStop(1, 'rgba(0,0,0,.72)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  const hN = jogando && !mapaGeral && !mapaTotem && !CV ? horaLeve() : null, fN = hN == null ? 0 : fatorNoite(hN);
   if (fN > 0.01) { // a noite (dia_noite.gd): o mundo escurece azulado e a lanterna do herói clareia em volta dele
     const [la, lb] = P(hx, hz), rl = Math.abs(P(hx + 9, hz)[0] - la); // a lanterna do jogo alcança 9 m
     const gr = g.createRadialGradient(la, lb, rl * 0.15, la, lb, rl);
@@ -1846,7 +1865,7 @@ function festaReforco(ok, e, nome) {
 // a janela do reforço (reforco.gd, André 2026-11-17): a peça, "+e → +e+1 · chance X% · custo", 1 vez / Até o máximo /
 // Cancelar; a barrinha dourada enche em 1,6 s e mostra SUCESSO! ou FALHOU… (Voltou pra +N / Continua +N); toque continua
 // (ou 1,8 s). No automático tenta de novo até o máximo, acabar o ouro ou o Cancelar. O servidor cobra e sorteia
-let REF = null;
+let REF = null, tuneisDados = null;
 function janelaReforco(onde) {
   if (REF) return;
   const R = REF = { onde, fase: 'pronta', auto: false, parar: false, fila: [], resp: null, protege: false, n: 0, ouro0: 0, e0: 0 };
