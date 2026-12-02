@@ -4,12 +4,16 @@
 // (online = offline) também planta.
 // Uso: node ferramentas/testes/plantio-livre.mjs
 import { Simulacao, MAPA_CLAREIRA, PLANTIO, PLANTIO_LIVRE, ARVORES_PLANTIO } from '../../shared/index.js';
+import { diaDiarias } from '../../shared/diarias.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 ok(PLANTIO_LIVRE.n === 10 && PLANTIO.mudasMax === 10, 'cota do dia 10, limite de mudas 10 (igual a todos)');
 
+// relógio fixo no meio-dia de Brasília de hoje: perto da meia-noite as 3 h "fora do jogo" pegavam dois dias (duas cotas,
+// 20 em vez de 10) e o teste falhava sem o jogo ter mudado (main 02/12 00:06)
+const MEIO_DIA = Date.parse(diaDiarias(Date.now()) + 'T15:00:00Z');
 const novo = () => {
-  const s = new Simulacao(MAPA_CLAREIRA);
+  const s = new Simulacao(MAPA_CLAREIRA); s.relogioMs = () => MEIO_DIA;
   const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
   a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 30;
   const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador'); a.x = r.x + 1; a.z = r.z;
