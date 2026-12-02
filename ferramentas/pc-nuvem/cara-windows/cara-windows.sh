@@ -18,7 +18,8 @@ mkdir -p $W/deb $W/bin $W/src $R
 echo "== 1/8 Pacotes (só download, sem instalar no sistema) =="
 cd $W/deb
 for p in pcmanfm libfm-gtk3-4t64 libfm4t64 libfm-extra4t64 libfm-data libfm-modules \
-         libmenu-cache3 libmenu-cache-bin lxmenu-data jgmenu language-pack-gnome-pt-base; do
+         libmenu-cache3 libmenu-cache-bin lxmenu-data jgmenu libdbus-glib-1-2 libexif12 \
+         language-pack-gnome-pt-base; do
   ls ${p}_*.deb >/dev/null 2>&1 || apt-get download -q $p 2>/dev/null || echo "  (sem $p)"
 done
 for d in *.deb; do
@@ -59,6 +60,7 @@ for b in menu-cached menu-cache-gen; do
 done
 
 echo "== 3/8 Português (pt_BR) só para os programas novos =="
+mkdir -p $W/loc
 [ -d $W/loc/pt_BR.UTF-8 ] || localedef -i pt_BR -f UTF-8 $W/loc/pt_BR.UTF-8 2>/dev/null || mkdir -p $W/loc
 
 cat > $W/bin/ambiente <<SH
@@ -103,10 +105,11 @@ chmod +x $W/bin/*
 echo "== 4/8 Tema Windows 10 (janelas) e ícones Fluent (GPL-3) =="
 cd $W/src
 [ -d Windows-10 ] || git clone -q --depth 1 https://github.com/B00merang-Project/Windows-10
-[ -d Fluent-icon-theme ] || git clone -q --depth 1 https://github.com/vinceliuice/Fluent-icon-theme
+[ -d ~/.local/share/icons/Fluent ] || [ -d Fluent-icon-theme ] || git clone -q --depth 1 https://github.com/vinceliuice/Fluent-icon-theme
 mkdir -p ~/.themes ~/.local/share/icons
 rm -rf ~/.themes/Windows-10 && cp -r Windows-10 ~/.themes/Windows-10
 [ -d ~/.local/share/icons/Fluent ] || (cd Fluent-icon-theme && ./install.sh -d ~/.local/share/icons >/dev/null 2>&1 || true)
+rm -rf $W/src/Fluent-icon-theme   # já instalado; libera ~70 MB
 curl -fsSL $URL/papel-de-parede.jpg -o $W/papel-de-parede.jpg
 cat > $W/iniciar.svg <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
@@ -346,8 +349,8 @@ taskbar_distribute_size = 0
 task_icon = 1
 task_text = 1
 task_centered = 0
-task_maximum_size = 200 36
-task_padding = 8 4 8
+task_maximum_size = 200 40
+task_padding = 8 7 8
 task_font = Noto Sans 9
 task_font_color = #ffffff 100
 task_background_id = 2
