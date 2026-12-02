@@ -1448,8 +1448,14 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
   // próxima entrada, uma vez. O mago, que desvia do golpe (kite) e sobe ~1 nível por hora, fica com o Raro +5 e com a marca
   // dele. Épico +0 seria pior que o Raro +5 para o guerreiro (Nv 70, Força 72: vida 1.171 x 1.206, espada 182 x 195); com o
   // +5, vida 1.452 e espada 296. Acima de +7 o reforço não vale para ele (cada + pede 10 de Força).
-  upgrade: { v: 'set-epico5-2026-12-01', so: 'guerreiro', equip: { cabeca: { k: 'chapeu', r: 2, e: 5 }, corpo: { k: 'peitoral', r: 2, e: 5 }, pernas: { k: 'calca', r: 2, e: 5 },
-    capa: { k: 'capa', r: 2, e: 5 }, pes: { k: 'botas', r: 2, e: 5 }, acessorio: { k: 'colar', r: 2, e: 5 }, espada: { k: 'espada', r: 2, e: 5 }, cajado: { k: 'cajado', r: 2, e: 5 } } } };
+  // (marca 'set-epico5-2026-12-01': as 8 peças { k, r: 2, e: 5 } só no guerreiro, PR #1132.)
+  // 2026-12-02 (André, 23:10 BRT de 01/12, depois de saber que o Épico +5 não bastou: "pode aumentar mais a força dele ele já
+  // tá nível 70"): o guerreiro passou um turno inteiro com o Épico +5 sem sair do Nv 70 (1 morte a cada 6,8 abates). Veste o
+  // set Lendário reforçado até +7, o mais forte que conta com a Força 72 dele (+8 pede mais Força; o Mítico +0 é mais fraco).
+  // Contra bicho Nv 70 (reducaoContra): vida 2.093 (Épico +5: 1.452), leva 35,6% do golpe (52,2%), espada 575 (296). O Épico
+  // +7 daria pouco (1.565, 48,2%, 343). O mago segue com o Raro +5 e o kite.
+  upgrade: { v: 'set-lendario7-2026-12-02', so: 'guerreiro', equip: { cabeca: { k: 'chapeu', r: 3, e: 7 }, corpo: { k: 'peitoral', r: 3, e: 7 }, pernas: { k: 'calca', r: 3, e: 7 },
+    capa: { k: 'capa', r: 3, e: 7 }, pes: { k: 'botas', r: 3, e: 7 }, acessorio: { k: 'colar', r: 3, e: 7 }, espada: { k: 'espada', r: 3, e: 7 }, cajado: { k: 'cajado', r: 3, e: 7 } } } };
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
