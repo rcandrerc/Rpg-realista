@@ -5227,5 +5227,8 @@
 "Elogiar saiu do jogo: nada dá moral, ela zera à meia-noite": "Praise was removed: nothing gives morale, it resets at midnight",
 "A Poção de moral não dá mais moral: a moral zera à meia-noite (pode vender a poção)": "The Morale Potion no longer gives morale: morale resets at midnight (you can sell the potion)",
 "Não dá mais moral (a moral zera à meia-noite, 2026-12-02). Pode vender.": "No longer gives morale (morale resets at midnight). You can sell it.",
-"Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table"
+"Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table",
+"Moral": "Morale",
+"Moral do dia: %d%%. É o XP do grind sozinho; cai até 0 em 3 h e volta a 100 à meia-noite. Em time com jogador, XP normal.": "Daily morale: %d%%. It is the solo grind XP; it drops to 0 in 3 h and resets to 100 at midnight. In a team with a player, normal XP.",
+" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai até 0 em 3 h de grind sozinho e volta a 100 à meia-noite. Em time com jogador, XP normal. Com a moral baixa ele troca de atividade sozinho.": " · yields %d%% when grinding alone (XP, gold and drops). Drops to 0 after 3 h of solo grind and resets to 100 at midnight. In a team with a player, normal XP. With low morale he switches to another activity on his own."
 }

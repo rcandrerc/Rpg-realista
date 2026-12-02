@@ -277,6 +277,8 @@ func mostrar_equip(ev: Dictionary) -> void:
 		col.add_child(Menu.rotulo("Duelos: %d vitórias e %d derrotas" % [int(ev.duelos.get("v", 0)), int(ev.duelos.get("d", 0))], 14, Menu.TEXTO))
 	if ev.get("perfil") is Dictionary: # o perfilzinho (André 2026-11-23): ficha do recruta ou do jogador
 		col.add_child(ficha_ui(ev.perfil))
+	if ev.get("perfil") is Dictionary and ev.perfil.has("moral"): # moral do dia de todo bot, líder também (André 2026-12-02)
+		col.add_child(_moral_linha(int(ev.perfil.moral)))
 	var grade := GridContainer.new()
 	grade.columns = 2
 	grade.add_theme_constant_override("h_separation", 16)
@@ -305,6 +307,41 @@ func mostrar_equip(ev: Dictionary) -> void:
 	equip_jan.reset_size()
 	equip_jan.visible = true
 	_centrar.call_deferred(equip_jan)
+
+# moral do dia (MORAL.dia, André 2026-12-02): a espada do cartão do recruta, "Moral" e o %; tocar explica. Vale para todo
+# bot (recruta, Geada, Dário, membro antigo, líder): é o XP do grind sozinho, zera à meia-noite
+func _moral_linha(v: int) -> Control:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var ic := TextureRect.new()
+	ic.texture = Menu.icone_tex("it_espada")
+	ic.custom_minimum_size = Vector2(20, 20)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(ic)
+	var n := Menu.rotulo("Moral", 14, Menu.APAGADO)
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(n)
+	var cor := Color(0.45, 0.85, 0.45) if v >= 67 else (Color(0.95, 0.8, 0.3) if v >= 34 else Color(0.95, 0.4, 0.35))
+	var bar: Control = m.menu.barra_prog(v / 100.0, cor, 9.0)
+	bar.custom_minimum_size = Vector2(140, 9)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(bar)
+	var p := Menu.rotulo("%d%%" % v, 15, cor)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(p)
+	b.add_child(h)
+	b.custom_minimum_size = Vector2(260, 26)
+	b.pressed.connect(func(): m.hud.aviso(Idioma.frase("Moral do dia: %d%%. É o XP do grind sozinho; cai até 0 em 3 h e volta a 100 à meia-noite. Em time com jogador, XP normal.") % v))
+	return b
 
 # ---------- ficha (André 2026-11-23, FICHA_RECRUTA em shared/dados.js) ----------
 const COR_CORAGEM := Color(0.92, 0.45, 0.3)

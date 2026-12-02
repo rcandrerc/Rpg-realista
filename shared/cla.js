@@ -1819,7 +1819,7 @@ export const Cla = {
     const pt = oc && i ? { i, t: oc.n, m: Math.round((agora - oc.t0) / 60e3), desde: 1, ...(Math.round(oc.x) ? { x: Math.round(oc.x) } : {}), ...(oc.xp ? { xp: oc.xp, ...(Math.round(oc.xpx) ? { xpx: Math.round(oc.xpx) } : {}) } : {}) }
       : P && i ? { i, t: tot, m: Math.round(w / 60e3), ...(this.rendeNaColeta(m.fn) && reC !== 100 ? { x: Math.round(tot - tot * 100 / reC) } : {}) } : null;
     const seta = MORAL.nova ? (tr > 0 ? 'cima' : tr < 0 ? 'baixo' : 'lado') : F.seta;
-    return { ml: Math.round(v), re, seta, cor: F.cor, tr: v >= 100 && tr > 0 ? 0 : tr, ...(fm ? { fm, fn2: est.nome } : {}), ...(ph ? { ph } : {}), ...(pt ? { pt } : {}), ...(el ? { el: 1 } : {}), ...(moralDoDiaLigada() ? {} : { pmo: 1 }) }; // pmo: o botão da Poção de moral (saiu com a moral do dia)
+    return { ml: Math.round(v), re, seta, cor: F.cor, tr: v >= 100 && tr > 0 ? 0 : tr, ...(fm ? { fm, fn2: est.nome } : {}), ...(ph ? { ph } : {}), ...(pt ? { pt } : {}), ...(el ? { el: 1 } : {}), ...(moralDoDiaLigada() ? { dia: 1 } : { pmo: 1 }) }; // pmo: o botão da Poção de moral (saiu com a moral do dia)
   },
   // o rende mexe na quantidade desta ordem? (minério, lenha, peixe: batidaColeta/pegarPeixe). x do pt: quanto veio a mais
   // (ou a menos) por causa do rende, para o painel mostrar "Coletou 120 (+20 pela moral)" (André 2026-11-26)
@@ -2414,13 +2414,15 @@ export const Cla = {
     const sobe = N ? { nv: N.nv, lider: N.lider, ouro: N.ouro, itens: Object.entries({ ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }).map(([k, n]) => ({ k, nome: ITENS[k]?.nome || k, n, tem: tem(k) })) } : null;
     const linha = (m) => {
       const a = corpo(m.id), prog = a?.prog || this.npcSalvos?.get(m.id)?.prog, nv = (prog?.nivel | 0) || m.nv || 0, T = m.tier ? tierDe(m.tier) : null;
-      let mo = {}; try { mo = m.fixo ? {} : this.moralInfo({ ...m, ...(Number.isFinite(m.mo) ? {} : E.mo?.[m.id] || {}) }, null, eM, a, L); } catch { mo = {}; }
+      // moral do dia: membro antigo também mostra (regra única, André 2026-12-02); a do corpo, quando ele está no mundo
+      const doCorpo = moralDoDiaLigada() && a ? { mo: moralDoDia(a, agora), md: diaBrasilia(agora) } : null;
+      let mo = {}; try { mo = m.fixo && !doCorpo ? {} : this.moralInfo({ ...m, ...(doCorpo || (Number.isFinite(m.mo) ? {} : E.mo?.[m.id] || {})) }, null, eM, a, L); } catch { mo = {}; }
       return { id: m.id, nome: m.nome, tier: T?.nome || 'Membro', nv, sem: T ? semanaDe(T, nv) : 0, on: a ? 1 : 0, g: m.g, ...mo, fn: m.fn || { k: 'livre' },
         ...(a ? { ...st(a, a.prog), ...(L ? this.fzRecruta(a, L) : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a) } : {}) };
     };
     let semana = 0; try { semana = semanaCla({ m: E.m || [] }); } catch { /* recruta sem tier */ }
     return { n: C.n, cofre: E.cofre | 0, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
-      eu: { nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}) }, m: todos.map(linha), bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
+      eu: { id: C.lider, nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}), ...(() => { try { return L && moralDoDiaLigada() ? this.moralInfo({ id: C.lider, fn: { k: 'livre' }, mo: moralDoDia(L, agora), md: diaBrasilia(agora) }, null, eM, L, L) : {}; } catch { return {}; } })() }, m: todos.map(linha), // o líder também tem a moral do dia (André 2026-12-02) bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
       baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
   },

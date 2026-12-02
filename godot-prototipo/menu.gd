@@ -2569,6 +2569,8 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 	topo.add_child(nome)
 	if r != null and r.has("re"): # moral (MORAL, André 2026-11-25): ícone da produção ~N/h + seta e % que rende
 		_moral_ui(topo, r, vivo)
+	elif r == null and d.has("re"): # líder de clã bot (André 2026-12-02: "os líderes também vão ter moral"): a mesma moral do dia
+		_moral_ui(topo, d, vivo)
 	topo.add_child(rotulo(sub, 12, TEXTO))
 	v.add_child(topo)
 	if r != null and (r.has("cheia") or r.has("mo")): # selo da mochila + Esvaziar desse recruta (André 2026-11-27, igual ao jogo leve)
@@ -4204,6 +4206,9 @@ func _moral_texto(d: Dictionary) -> String:
 	var t := pre + Idioma.frase("Moral %d (%s por hora)") % [int(d.get("ml", 0)), ("+%d" % tend) if tend > 0 else str(tend)]
 	if d.has("fm"):
 		t += Idioma.frase(" · %s: %+d%% (comida no Baú do Clã)") % [Idioma.frase(str(d.get("fn2", ""))), int(d.fm)]
+	if d.has("dia"): # moral do dia (André 2026-12-02): igual para todo bot, líder também
+		t += Idioma.frase(" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai até 0 em 3 h de grind sozinho e volta a 100 à meia-noite. Em time com jogador, XP normal. Com a moral baixa ele troca de atividade sozinho.") % int(d.get("re", 100))
+		return t
 	t += Idioma.frase(" · rende %d%% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.") % int(d.get("re", 100))
 	return t
 
