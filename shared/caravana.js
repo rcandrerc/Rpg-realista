@@ -230,7 +230,9 @@ export const Caravana = {
     const cap = c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade;
     const vigor = Math.floor(vigorAgora(L.prog.vigor) / Math.max(1, vigorPack(L.prog)));
     if (vigor < 1) return nao('líder sem vigor');
-    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap, vigor)); if (!R) return nao('sem rota/material de pack');
+    // André 2026-12-02 (o Kael saiu com 1 pack num carrinho de 2): enche o carrinho E as costas dos recrutas que vão junto
+    // (o líder dirige, não leva nas costas); o que limita é o material, o vigor dele e esses lugares
+    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap + grupo.length, vigor)); if (!R) return nao('sem rota/material de pack');
     if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return nao('sem combustível');
     E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
@@ -313,9 +315,11 @@ export const Caravana = {
     if (K.fase === 'carro') { if (dirigir(vaga(A), 2.5)) K.fase = 'fazer'; return true; }
     if (K.fase === 'fazer') { // faz um pack por vez (a barrinha de criar), larga do lado e os recrutas põem no carrinho
       if (j.prog.pack) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
-      const cheio = (c.packs || []).length + this.packsCaravana(K.id).length >= Math.min(K.n, capacidadeCarrinho(c));
+      const nas = membros.filter((a) => a.prog.pack).length, cabe = capacidadeCarrinho(c), noCarro = (c.packs || []).length;
+      const cheio = noCarro + this.packsCaravana(K.id).length + nas >= Math.min(K.n, cabe + membros.length); // carrinho + costas
       if (K.feitos >= K.n || cheio || (!j.prog.pack && (K.travou || 0) > 2)) {
-        if (!this.packsCaravana(K.id).length && !membros.some((a) => a.prog.pack)) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
+        // sai quando não tem pack no chão e quem está com pack nas costas não tem mais onde pôr (carrinho cheio)
+        if (!this.packsCaravana(K.id).length && (!nas || noCarro >= cabe)) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
         else this.pararAmiga(j);
         return true;
       }
