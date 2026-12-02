@@ -1007,8 +1007,58 @@ func _itens_passe(mostrar: bool) -> void:
 	itens_ui.add_child(seta)
 	if de_pack:
 		itens_ui.add_child(_slot_item("pack", "x1", Menu.OURO_CLARO, str(pk.get("nome", "Pack"))))
+		_destinos_pack()
 	else:
 		itens_ui.add_child(_slot_item("passe_caverna", "x%d" % _tenho("passe_caverna"), Menu.OURO_CLARO))
+
+# André 2026-12-02: quanto cada mercador paga agora pelo pack feito aqui, em cartões (ícone de ouro, valor e queda), sem lista
+# de texto. A queda (vermelha) é a do mercado cheio daquele mercador para você (shared/transporte.js mercadoK).
+var destinos_ui: HFlowContainer
+func _destinos_pack() -> void:
+	if destinos_ui == null:
+		destinos_ui = HFlowContainer.new()
+		destinos_ui.add_theme_constant_override("h_separation", 6)
+		destinos_ui.add_theme_constant_override("v_separation", 6)
+		destinos_ui.custom_minimum_size = Vector2(300, 0)
+		itens_ui.get_parent().add_child(destinos_ui)
+		itens_ui.visibility_changed.connect(func(): destinos_ui.visible = itens_ui.visible)
+	for c in destinos_ui.get_children():
+		destinos_ui.remove_child(c)
+		c.queue_free()
+	destinos_ui.get_parent().move_child(destinos_ui, itens_ui.get_index() + 1)
+	destinos_ui.visible = true
+	for d in m.transporte.destinos_mercador(npc):
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		var caixa := PanelContainer.new()
+		var caiu: float = float(d.queda)
+		caixa.add_theme_stylebox_override("panel", Menu.caixa(Menu.FUNDO3, (Color(0.92, 0.38, 0.32) if caiu > 0.005 else Menu.OURO_CLARO).darkened(0.35), 2, 7))
+		caixa.custom_minimum_size = Vector2(92, 0)
+		var dentro := VBoxContainer.new()
+		dentro.add_theme_constant_override("separation", 0)
+		caixa.add_child(dentro)
+		var nome := Menu.rotulo(str(d.nome), 10, Menu.APAGADO)
+		nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nome.clip_text = true
+		nome.custom_minimum_size = Vector2(88, 0)
+		dentro.add_child(nome)
+		var linha := HBoxContainer.new()
+		linha.alignment = BoxContainer.ALIGNMENT_CENTER
+		linha.add_theme_constant_override("separation", 2)
+		var ic := TextureRect.new()
+		ic.texture = Menu.icone_tex("it_ouro")
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(20, 20)
+		linha.add_child(ic)
+		linha.add_child(Menu.rotulo(str(d.valor), 16, Menu.OURO_CLARO))
+		dentro.add_child(linha)
+		if caiu > 0.005:
+			var q := Menu.rotulo("−%d%%" % int(round(caiu * 100.0)), 12, Color(0.92, 0.38, 0.32))
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dentro.add_child(q)
+		col.add_child(caixa)
+		destinos_ui.add_child(col)
 
 func _slot_item(k: String, conta: String, cor: Color, nome := "") -> Control:
 	if nome == "":
