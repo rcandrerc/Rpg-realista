@@ -1,7 +1,7 @@
 // Farm fora do jogo segue a conta do jogo: desconto de rank no vigor, +1 do rank, pesca peixe a peixe (André 2026-11-25)
 // Uso: node ferramentas/testes/recruta-farm-fora.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
-import { COLETA } from '../../shared/dados.js';
+import { COLETA, CARAVANA } from '../../shared/dados.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';
@@ -23,7 +23,7 @@ const roda = (rec, pontos) => { limpa(); j.prog.prof[C.prof] = pontos; j.prog.pr
 const no = RECURSOS_CLA.lenha.no, C = COLETA[no];
 const C0 = C; const base = roda('lenha', 0), alto = roda('lenha', 8 * 19 * 19);
 console.log('lenha: rank 0 =', base, ' rank alto =', alto, ' (vigor/batida', C.vigor, ')');
-ok(Math.abs(base - 100 / C.vigor * (C.da.lenha || 1) * (MORAL.nova ? 1 : 1.1)) <= 2 && base > 0, `rank 0: conta base (${base}; moral nova: a coleta não muda pela moral)`);
+ok(Math.abs(base - 100 * (1 - CARAVANA.vigorPiso) / C.vigor * (C.da.lenha || 1) * (MORAL.nova ? 1 : 1.1)) <= 2 && base > 0, `rank 0: conta base (${base}; para nos 20% do vigor, André 2026-12-02; a coleta não muda pela moral)`);
 ok(alto > base, `rank alto junta mais que rank 0 (${alto} > ${base})`);
 const p0 = roda('peixe', 0), p1 = roda('peixe', 8 * 19 * 19);
 ok(p0 > 0 && p1 >= p0 * 0.9, `pesca peixe a peixe (${p0} com rank 0, ${p1} com rank alto)`);

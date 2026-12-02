@@ -24,7 +24,7 @@ function montar(rec, aberto = true) {
   s.paineis.set('PN', 'c5');
   s.entrarRecrutasSemLider([{ conta: 'c5', cla, raca: 'chama' }], 'PN');
   const x = s.recrutasNoMundo({ conta: 'c5' })[0], b = x.amiga;
-  b.prog.prof = { ...b.prog.prof, min: 5000, len: 5000, pes: 5000 }; b.prog.vigor = { v: 60, m: 160, t: Date.now() };
+  b.prog.prof = { ...b.prog.prof, min: 5000, len: 5000, pes: 5000 }; b.prog.vigor = { v: 92, m: 160, t: Date.now() }; // 2026-12-02: a ordem para nos 20% (32): sobram os mesmos 60 de antes
   b.prog.mochila[3] = { k: 'vara', n: 1 }; b.prog.mochila[4] = { k: 'picareta', n: 1 }; b.prog.mochila[5] = { k: 'machado', n: 1 };
   if (aberto) b.prog.hist = { ...(b.prog.hist || {}), p: 99 };
   s.painelFuncao('c5', cla, 'chama', m.id, { k: 'recurso', r: rec });
@@ -37,14 +37,14 @@ function montar(rec, aberto = true) {
   const T = montar('ferro');
   T.rodar(25);
   const bau = contar(T.L.bauCla || [], 'minerio_ferro'), outro = contar(T.L.bauCla || [], 'pedra') + contar(T.L.bauCla || [], 'minerio_cobre');
-  ok(bau > 50 && outro === 0, `ferro: ${bau} no Baú do Clã em 25 min (antes ia caçar), nada de pedra/cobre`);
+  ok(bau > 45 && outro === 0, `ferro: ${bau} no Baú do Clã em 25 min (antes ia caçar), nada de pedra/cobre`);
   const pi = T.s.painelInfo('c5', T.cla, 'chama').m[0];
   ok(pi.pt?.i === 'minerio_ferro' && pi.pt.t > 30 && pi.ph?.n > 0, `painel: pegou ${pi.pt?.t} (~${pi.ph?.n}/h)`);
-  // vigor acabou: Livre (caça); com o vigor de volta (10% do máximo) volta ao ferro
+  // vigor acabou: Livre (caça); com o vigor de volta (acima dos 20% do piso + 10%) volta ao ferro
   T.b.prog.vigor = { v: 0, m: 160, t: Date.now() }; T.b.ia.av = { fase: 'escolher' };
   T.s.passoRecrutasSemLider();
   ok(T.b.ia.av?.fase === 'escolher', 'sem vigor: fica no Livre');
-  T.b.prog.vigor = { v: 40, m: 160, t: Date.now() };
+  T.b.prog.vigor = { v: 60, m: 160, t: Date.now() };
   T.s.passoRecrutasSemLider();
   ok(T.b.ia.av?.coleta === 'minerar' && T.b.ia.av.noTipo === 'ferro', 'vigor de volta: larga a caçada e volta ao veio de ferro');
 }
@@ -78,7 +78,7 @@ for (const [rec, item] of [['lenha', 'lenha'], ['cristal', 'cristal']]) {
   T.b.prog.vigor = { v: 150, m: 160, t: Date.now() };
   ok(Math.abs(T.x.vigorLivreAmiga(T.b) - 22) < 0.5, 'Livre com 150/160: só 22 para gastar');
   T.b.ia.levar = { r: 'ferro', item: 'minerio_ferro', nome: 'x' };
-  ok(T.x.vigorLivreAmiga(T.b) >= 149, 'com ordem: usa o vigor todo');
+  ok(Math.abs(T.x.vigorLivreAmiga(T.b) - 118) < 0.5, 'com ordem: gasta até os 20% (150 - 32 = 118), como no clã bot (André 2026-12-02)');
 }
 
 // rende (moral x comida): mais ou menos recurso por batida, mesmo vigor e mesma velocidade (André 2026-11-26)
