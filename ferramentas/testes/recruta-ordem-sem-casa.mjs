@@ -18,12 +18,12 @@ s.cla('A', { acao: 'base' }); ok(s.baseDe(a), 'base do jogador fundada');
 s.passoClasNpc(); s.passoBasesNpc();
 const x = s.recrutasNoMundo(a)[0], j = x.amiga, m = a.prog.cla.m.find((o) => o.id === x.AMIGA.id);
 const L = x.loteDaAmiga(); ok(L, 'recruta tem lote na base');
-const R = x.rotinaAmiga(); j.prog.dia = { h: (R.saiDe + 1) % 24, t: Date.now() }; j.prog.vigor = { v: 100, t: Date.now() };
+const R = x.rotinaAmiga(); j.prog.dia = { h: (R.saiDe + 1) % 24, t: Date.now() }; j.prog.vigor = { v: 1e6, m: 1e6, t: Date.now() }; // cheio: acima dos 20% do piso da ordem (André 2026-12-02)
 const fer = x.AMIGA.atividades.lenha.ferramenta;
 j.prog.mochila = j.prog.mochila.map((o) => (o && o.k === fer ? null : o)); // sem machado
 m.fn = { k: 'recurso', r: 'lenha' }; s.aplicarFuncao(a, x, m, true);
 const p0 = L.pecas.length;
-for (let i = 0; i < 10 * 600; i++) s.passo(0.1); // 10 min
+for (let i = 0; i < 10 * 600; i++) { s.passo(0.1); if (i % 300 === 0) j.prog.vigor = { v: 1e6, m: 1e6, t: Date.now() }; } // 10 min, vigor sempre acima dos 20% (abaixo disso o Livre começa: André 2026-12-02)
 ok(L.pecas.length === p0, `com ordem de lenha e sem machado não constrói a casa (${p0} -> ${L.pecas.length} peças)`);
 ok(j.ia.anim !== 'construir', 'não fica trabalhando na casa');
 m.fn = { k: 'livre' }; s.aplicarFuncao(a, x, m, true);
