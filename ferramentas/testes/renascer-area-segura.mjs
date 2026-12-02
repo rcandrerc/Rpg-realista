@@ -1,5 +1,5 @@
-// André 2026-12-02: ao morrer o jogador renascia fora da área segura do totem (cama longe, na área de combate).
-// Regra única: em TODOS os totens, jogador e bot renascem dentro da área segura (TOTENS.seguro), cama fora dela não vale.
+// André 2026-12-02: ao morrer o jogador renascia fora da área segura do totem (cama longe, na área de combate; cama não é mais ponto de renascimento).
+// Regra única: em TODOS os totens, jogador e bot renascem dentro da área segura (TOTENS.seguro), a cama não vale.
 // Uso: node ferramentas/testes/renascer-area-segura.mjs
 import { Simulacao, MAPA_CLAREIRA, HEROI, TOTENS, naAreaSegura } from '../../shared/index.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
