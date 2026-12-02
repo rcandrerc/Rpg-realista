@@ -36,7 +36,7 @@ const diaAgora = () => Math.floor((relogio.agora() - T0) / 864e5) + 1;
 const eventosCla = [];
 for (const C of CLAS_NPC) s.clasNpc[C.id].log ||= []; // o clã bot não tinha livro: a caravana e o carrinho só registram com ele (logCar)
 const logCla0 = s.logCla.bind(s);
-s.logCla = (c, txt, v = 0) => { const C = CLAS_NPC.find((K) => s.clasNpc[K.id] === c); if (C) eventosCla.push({ dia: diaAgora(), cla: C.id, txt, v }); return logCla0(c, txt, v); };
+s.logCla = (c, txt, v = 0) => { const C = CLAS_NPC.find((K) => s.clasNpc[K.id] === c); if (C) eventosCla.push({ dia: diaAgora(), t: Date.now(), cla: C.id, txt, v }); return logCla0(c, txt, v); };
 const plantar0 = s.plantarArvore.bind(s);
 s.plantarArvore = (id, m) => { const j = s.jogadores.get(id), n0 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); const r = plantar0(id, m); const n1 = j?.prog?.mochila?.reduce((a, o) => a + (o?.k === 'semente_' + m?.s ? o.n || 1 : 0), 0); if (j?.bot && n1 < n0) somar(s.amigoIaDe(j)?.AMIGA.id || id, 'arvores'); return r; };
 const evo0 = Object.getPrototypeOf(s).evolucaoAmiga;

@@ -50,3 +50,8 @@ ok(saiu, `os recrutas chegaram e a caravana saiu (${E.carNao || 'ok'})`);
 { const c = L.prog.carrinho || { packs: [] }; L.prog.carrinho = c; delete c.lv; c.quebrado = false;
   const u = VEICULOS.carrinho.melhorar[2]; for (const [k, q] of Object.entries(u)) if (k !== 'ouro') guardar(E.bau, { k, n: q }); L.prog.ouro = u.ouro + 10;
   ok(s.melhorarCarrinhoNpc(E, L, 0) && c.lv === 2, `o líder melhora o carrinho novo para o Nv 2 (lv ${c.lv})`); }
+// 4) Nv 2 -> 3 com a bolsa vazia: o ouro sai do cofre acima da reserva; e o material do upgrade não vira pack (2026-12-02)
+{ const c = L.prog.carrinho, u = VEICULOS.carrinho.melhorar[3]; for (const [k, q] of Object.entries(u)) if (k !== 'ouro') guardar(E.bau, { k, n: q });
+  ok(s.temMatCaravana(E, L, 'couro') === Math.max(0, contar(E.bau, 'couro') + contar(L.prog.mochila, 'couro') - u.couro), 'o couro do upgrade fica guardado (não entra no pack)');
+  L.prog.ouro = 0; E.cofre = (s.alvoCofreNpc(C, E) | 0) + u.ouro + 5; const c0 = E.cofre;
+  ok(s.melhorarCarrinhoNpc(E, L, 0, C) && c.lv === 3 && E.cofre === c0 - u.ouro, `bolsa vazia: paga o upgrade com o cofre acima da reserva (lv ${c.lv})`); }

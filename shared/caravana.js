@@ -36,7 +36,9 @@ export const Caravana = {
   // ---------- o líder decide (passoClasNpc, uma vez por minuto) ----------
   mercadoresPack() { return (this.mapa.npcs || []).filter((n) => n.funcao === 'pack'); },
   // o que tem para fazer pack: o Baú do Clã mais a mochila do líder
-  temMatCaravana(E, L, k) { return contar(E.bau || [], k) + contar(L.prog.mochila || [], k); },
+  // (o material do próximo upgrade do carrinho fica guardado: o pack não come o couro e a barra do upgrade; 2026-12-02,
+  // simulação: 4 dos 5 clãs ficaram no carrinho Nv 1 até o dia 5 porque todo couro virava pack)
+  temMatCaravana(E, L, k) { const up = L.prog.carrinho ? VEICULOS.carrinho.melhorar[((L.prog.carrinho.lv | 0) || 1) + 1] : null; return Math.max(0, contar(E.bau || [], k) + contar(L.prog.mochila || [], k) - ((up && up[k]) | 0)); },
   // a melhor rota que o clã aguenta agora: { A, B, k, n, valor } ou null. Mesma terra da base (o carrinho não atravessa o
   // mar), o nível médio da caravana acima do nível da área das duas pontas, rota "quente" (roubada CARAVANA.quente vezes
   // nas últimas) de fora por CARAVANA.quenteH h. Valor = preço x packs x chance de chegar.
@@ -92,8 +94,11 @@ export const Caravana = {
     const lv = (c.lv | 0) || 1, custo = VEICULOS.carrinho.melhorar[lv + 1]; if (!custo) return false; // carrinho novo é Nv 1 (como o do jogador, kit.js); antes lia melhorar[1] = nada e nunca melhorava
     const b = E.bau || []; this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C);
-    if (Object.entries(custo).some(([k, q]) => (k === 'ouro' ? (L.prog.ouro | 0) - reserva : contar(b, k)) < q)) return false;
-    for (const [k, q] of Object.entries(custo)) if (k === 'ouro') L.prog.ouro -= q; else tirar(b, k, q);
+    // o ouro: a bolsa do líder (menos a reserva) e o que o cofre tem acima da reserva do clã (2026-12-02, simulação: 300k no
+    // cofre e o carrinho parado no Nv 1 porque só olhava a bolsa dele)
+    const sobraCofre = C ? Math.max(0, (E.cofre | 0) - (this.alvoCofreNpc?.(C, E) | 0)) : 0;
+    if (Object.entries(custo).some(([k, q]) => (k === 'ouro' ? Math.max(0, (L.prog.ouro | 0) - reserva) + sobraCofre : contar(b, k)) < q)) return false;
+    for (const [k, q] of Object.entries(custo)) if (k !== 'ouro') tirar(b, k, q); else { const doCofre = Math.min(sobraCofre, q); E.cofre = (E.cofre | 0) - doCofre; L.prog.ouro -= q - doCofre; }
     c.lv = lv + 1; L.progSujo = true; this.logCar(E, `O líder melhorou o carrinho para o Nv ${c.lv}`);
     return true;
   },
