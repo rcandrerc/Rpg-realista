@@ -203,12 +203,13 @@ function moralTag(m) {
   const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 16 16'); sv.setAttribute('class', 'seta');
   const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', SETA[m.seta] || SETA.cima); pa.setAttribute('fill', m.cor || '#9ad86a'); sv.append(pa);
   const pc = el('b', null, `${m.re}%`); pc.style.color = m.cor || '';
+  if (m.dia) { const sp = el('span', null, '|'); sp.style.opacity = '0.4'; sp.style.margin = '0 4px'; const mo = el('small', null, 'Moral'); mo.style.opacity = '0.75'; mo.style.marginRight = '2px'; t.append(sp, mo); } // moral do dia: separada do contador da ordem (André 2026-12-02)
   t.append(sv, pc);
   if (m.fm) { const f = el('img'); f.src = 'painel-icones/peixe_assado.png'; f.alt = ''; f.className = m.fm < 0 ? 'fome' : 'bem'; t.append(f); } // a comida mexe no %
   t.onclick = () => { // mesmo texto do _moral_texto do jogo (menu.gd)
     const sn = (v) => `${v > 0 ? '+' : ''}${v}`, p = m.pt, mn = p?.m | 0;
     const pre = p ? `Pegou ${p.t}${p.x ? ` (${sn(p.x)} pela comida)` : ''}${p.xp > 0 ? ` · +${p.xp} XP${p.xpx ? ` (${sn(p.xpx)} pela moral)` : ''}` : ''}${p.desde ? ` · desde a ordem: ${mn < 60 ? `${mn} min` : `${Math.floor(mn / 60)} h ${mn % 60} min`}` : ''}${m.ph ? ` · ~${m.ph.n}/h` : ''} · ` : '';
-    aviso(`${pre}Moral ${m.ml} (${m.tr > 0 ? '+' : ''}${m.tr | 0} por hora)${'fm' in m ? ` · ${m.fn2}: ${sn(m.fm)}% (comida no Baú do Clã)` : ''} · rende ${m.re}% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.`);
+    aviso(`${pre}Moral ${m.ml} (${m.tr > 0 ? '+' : ''}${m.tr | 0} por hora)${'fm' in m ? ` · ${m.fn2}: ${sn(m.fm)}% (comida no Baú do Clã)` : ''} · rende ${m.re}% no grind${m.dia ? ' sozinho' : ''} (XP, ouro e o que o bicho solta). ${m.dia ? 'Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).' : 'Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.'}`);
   };
   return t;
 }
