@@ -2582,6 +2582,9 @@ for (const n of MERCADORES_MUNDO) {
     const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); return (g(0, 0) * (1 - ux) + g(1, 0) * ux) * (1 - uz) + (g(0, 1) * (1 - ux) + g(1, 1) * ux) * uz; };
   // as trilhas dos campos da Geada (E.geada, 2026-11-30) não entram no sorteio: as árvores sorteiam como sempre (nenhuma muda
   // de índice) e as que caem em cima delas só mudam de lugar, logo abaixo
+  // Malaquias e Bráulio foram para o lado Juncal (André 2026-12-02): ficam fora do sorteio (um continue aqui mudaria a
+  // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
+  const MUDARAM_JUNCAL = ['m_metal', 'm_couro'];
   const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
   const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
   const novas = [], PASSO = 6.5;
@@ -2596,7 +2599,7 @@ for (const n of MERCADORES_MUNDO) {
     let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
     if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
-    if (MERCADORES_PACK.some((n) => Math.hypot(n.x - ax, n.z - az) < 5)) continue;
+    if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot(n.x - ax, n.z - az) < 5)) continue;
     if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
@@ -2617,6 +2620,12 @@ for (const n of MERCADORES_MUNDO) {
       }
     }
     for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
+  }
+  for (const t of novas) for (const n of MERCADORES_PACK) { // Malaquias e Bráulio no Juncal: a árvore a menos de 5 m vai para 6 m (não some)
+    if (!MUDARAM_JUNCAL.includes(n.id)) continue;
+    const d = Math.hypot(t.x - n.x, t.z - n.z); if (d >= 5) continue;
+    t.hx ??= t.x; t.hz ??= t.z; const k = 6 / (d || 1); t.x = +(n.x + (t.x - n.x) * k + (d ? 0 : 6)).toFixed(2); t.z = +(n.z + (t.z - n.z) * k).toFixed(2);
+    t.y = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2);
   }
   // árvore que caiu dentro de uma arena de boss vai para fora da borda (não some: só muda de lugar) e as da rampa
   // acompanham o chão novo
