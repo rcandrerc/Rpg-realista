@@ -17,8 +17,10 @@ const esforcoMat = (k) => (k.startsWith('barra_') ? 4 : k === 'carvao' ? 2 : 1);
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // o nível da área (o campo de caça mais forte a até PACK_REGRAS.areas.forte m): é contra quem a caravana vai topar
+// André 2026-12-02: era o campo mais forte a até areas.forte (250 m) e pegava os campos antigos de Vael (Nv 45 e 47) perto do
+// Juncal; a Geada só faria pack no Nv 42, mesmo com os campos Nv 1-30 em volta. Agora é o campo onde o mercador fica (areas.raio)
 export function nivelArea(x, z) {
-  let nv = 1; for (const c of CACA) if (!c.boss && Math.hypot(c.x - x, c.z - z) < PACK_REGRAS.areas.forte) nv = Math.max(nv, c.nivel || 1);
+  let nv = 1; for (const c of CACA) if (!c.boss && Math.hypot(c.x - x, c.z - z) < (c.r || 0) + PACK_REGRAS.areas.raio) nv = Math.max(nv, c.nivel || 1);
   return nv;
 }
 // chance de chegar pela memória do clã nessa rota (últimas CARAVANA.lembra viagens: 1 chegou, 0 roubada)
@@ -35,12 +37,13 @@ export const Caravana = {
   // a melhor rota que o clã aguenta agora: { A, B, k, n, valor } ou null. Mesma terra da base (o carrinho não atravessa o
   // mar), o nível médio da caravana acima do nível da área das duas pontas, rota "quente" (roubada CARAVANA.quente vezes
   // nas últimas) de fora por CARAVANA.quenteH h. Valor = preço x packs x chance de chegar.
-  rotaCaravana(C, E, L, nvGrupo, cap) {
+  rotaCaravana(C, E, L, nvGrupo, cap, todos = false) {
     const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z), agora = Date.now(), dp = L.prog;
     let best = null;
     // cada raça faz caravana com os mercadores do lado dela (André 2026-12-02: a Geada ia fazer pack na Clareira porque não
-    // tinha mercador do lado dela; os do Juncal têm raca 'geada', os outros são da Chama)
-    const lado = (m) => (m.raca || 'chama') === (C.raca || 'chama');
+    // tinha mercador do lado dela; os do Juncal têm raca 'geada', os outros são da Chama). Se do lado dela não dá (sem
+    // material, rota quente), tenta os outros da mesma terra (André 2026-12-02: "não consegue fazer um lugar, faz em outro")
+    const lado = (m) => todos || (m.raca || 'chama') === (C.raca || 'chama');
     for (const A of ms) {
       if (terraId(A.x, A.z) !== t0 || !lado(A)) continue;
       const custo = custoPack(A.merch, dp.prof?.mer);
@@ -56,7 +59,7 @@ export const Caravana = {
         if (!best || v > best.valor) best = { A, B, k: A.merch, n, valor: v };
       }
     }
-    return best;
+    return best || (todos ? null : this.rotaCaravana(C, E, L, nvGrupo, cap, true));
   },
   // o carrinho do líder: já tem (mochila ou no mundo) ou faz agora com o material do Baú do Clã (a mesma receita do jogador)
   carrinhoLiderNpc(E, L, C = null) {
