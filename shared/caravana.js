@@ -189,8 +189,12 @@ export const Caravana = {
     // que já juntou do outro não vai para a loja)
     const raca = this.racaDe?.(L) || 'chama';
     for (const m of this.mercadoresPack()) if (doLado(m, raca) && m.merch !== k && Object.keys(custoPack(m.merch, p.prof?.mer)).every(materialDeOrdem)) for (const [it, q] of Object.entries(custoPack(m.merch, p.prof?.mer))) max(it, q * cap);
-    if (!p.carrinho && contar(p.mochila || [], 'carrinho') < 1) for (const [it, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) max(it, q);
-    else for (const [it, q] of Object.entries(VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1] || {})) if (it !== 'ouro') max(it, q); // o próximo upgrade
+    const car = !p.carrinho && contar(p.mochila || [], 'carrinho') < 1 ? FERRAMENTAS_FAZENDA.carrinho.custo : (VEICULOS.carrinho.melhorar[((p.carrinho?.lv | 0) || 1) + 1] || {}); // o carrinho ou o próximo upgrade
+    for (const [it, q] of Object.entries(car)) if (it !== 'ouro') max(it, q);
+    // e o minério das barras, que a fornalha do líder funde no baú (fundirCobreNpc, fundirBauNpc): antes só a barra ficava e
+    // o minério de cobre que os recrutas traziam ia para a venda (servidor 2026-12-02: Dário com 0 de cobre, sem carrinho)
+    if (car.barra_cobre) max('minerio_cobre', car.barra_cobre * 3);
+    if (car.barra_ferro) max('minerio_ferro', car.barra_ferro * 3);
     max('carvao', 20); max('tecido', 10);
     return fica;
   },
