@@ -759,10 +759,14 @@ export const Amiga = {
     // a Geada caça perto de casa (os campos do leste, em volta do Juncal); sem campo do nível por lá, vale o de sempre
     // André 2026-12-01 (acima do Nv 30 grinda pelo nível): perto de casa só vale campo do nível dele (até 10 abaixo do
     // melhor que ele aguenta); antes o Kael Nv 38 ia nos Imps Nv 25 do lado da Chama só por ser perto do Juncal
-    if (this.AMIGA.lar && ok.length) { const C = this.AMIGA.lar, piso = ladoSo ? 0 : (ok[0].nivel || 1) - 10, l = ok.filter((c) => Math.hypot(c.x - C.x, c.z - C.z) < 360 && (c.nivel || 1) >= piso); if (l.length) ok.splice(0, ok.length, ...l); }
+    // André 2026-12-02 ("ficar no lado Geada somente até o nível 30... depois que ela puder, ela vai pros bichos nível 60";
+    // vale para o Dário e os recrutas dele também): a preferência por perto de casa só até GUERRA.tregua. Antes valia em
+    // qualquer nível com piso de 10 abaixo do melhor: a Íris (Nv 62) grindava Nv 48 do lado do Juncal em vez das ilhas
+    if (this.AMIGA.lar && ladoSo && ok.length) { const C = this.AMIGA.lar, l = ok.filter((c) => Math.hypot(c.x - C.x, c.z - C.z) < 360); if (l.length) ok.splice(0, ok.length, ...l); }
     // a faixa que ele prefere (rotina.campo): alto = os 3 mais fortes; medio = do 2º ao 4º; baixo = do 3º ao 6º (mais
-    // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2)
-    const R = this.rotinaAmiga(), faixa = { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[R.campo] || [0, 3];
+    // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2).
+    // Membro de clã bot (Geada ou Chama do Dário) acima do Nv 30: os 3 mais fortes, como o recruta do jogador (o melhor XP dos sorteados)
+    const R = this.rotinaAmiga(), botCla = this.AMIGA.lar || this.AMIGA.clanpc || this.liderClaBotAmiga() || this.fixoClaNpc?.(this), faixa = botCla && !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[R.campo] || [0, 3];
     let lista = ok.slice(faixa[0], faixa[1]); if (!lista.length) lista = ok.slice(-3);
     const n0 = (c) => this.amigosIa.filter((x) => x.amiga && x.amiga !== j && x.amiga.ia?.av?.c?.id === c.id).length;
     const M = this.moradiaAmiga(j), longe = (c) => (R.campo === 'longe' ? -Math.hypot(c.x - M.x, c.z - M.z) / 150 : 0);
