@@ -118,7 +118,10 @@ export const Caravana = {
     if (quer <= 0) return true;
     const b = E.bau || [], R = FERRAMENTAS_FAZENDA.galao.custo;
     const faltaCarvao = quer * R.carvao - contar(b, 'carvao');
-    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(contar(b, 'lenha') / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
+    // a lenha do nível do clã (clã rico, regra-bot.js CLA_RICO) e a da base não viram carvão de galão
+    const Cg = CLAS_NPC.find((o) => this.clasNpc?.[o.id] === E), sobraG = Cg ? Math.max(0, (E.cofre | 0) - (this.alvoCofreNpc?.(Cg, E) | 0)) : 0;
+    const guardaL = (guardaNivelClaBot(sobraG, E.nv || 1).lenha | 0) + (this.lenhaGuardaNpc?.(Cg, E) || 0);
+    if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
     // o tecido sai do Baú do Clã e, se faltar, da mochila do líder (o tecido cai de Imp e de chefe: quem caça é ele)
     const mo = L.prog.mochila, n = Math.min(quer, Math.floor(contar(b, 'carvao') / R.carvao), Math.floor((contar(b, 'tecido') + contar(mo, 'tecido')) / R.tecido));
     if (n > 0 && guardar(mo, { k: 'galao', n })) { tirar(b, 'carvao', n * R.carvao); const tb = Math.min(n * R.tecido, contar(b, 'tecido')); if (tb) tirar(b, 'tecido', tb); if (n * R.tecido > tb) tirar(mo, 'tecido', n * R.tecido - tb); }
