@@ -3,7 +3,7 @@
 // personalidade do líder, horasDia de caça por dia real no lugar dos 30 min, e mundo vazio com XP real da curva.
 // Uso: node ferramentas/testes/cla-ordens.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_ORDENS, NPC_VIDA, CLA } from '../../shared/index.js';
-import { sortearRecruta } from '../../shared/cla.js';
+import { sortearRecruta, RECURSOS_CLA } from '../../shared/cla.js';
 import './_tudo-aberto.mjs';
 import { MORAL as MORAL_REGRA } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -53,7 +53,7 @@ ok(new Set(ks).size > 1, 'não vão todos atrás da mesma coisa');
 // sem vigor: não farma (grinda ou protege)
 xs.forEach((x) => { x.amiga.prog.vigor = { v: 0, t: Date.now() }; });
 s.ordensLiderNpc(C, E, L, xs, false, meio);
-ok(E.m.every((m) => !(m.fn.k === 'recurso' && m.fn.r !== 'alma')), `sem vigor: ninguém farma material (${E.m.map((m) => m.fn.k + ':' + (m.fn.r || ''))})`);
+ok(E.m.every((m) => !(m.fn.k === 'recurso' && m.fn.r !== 'alma' && RECURSOS_CLA[m.fn.r]?.coleta !== 'cacar')), `sem vigor: ninguém farma material de vigor (caçar couro/tecido do carrinho pode) (${E.m.map((m) => m.fn.k + ':' + (m.fn.r || ''))})`);
 
 // 4) inimigo perto da base: proteger
 xs.forEach((x) => { x.amiga.prog.vigor = { v: 100, t: Date.now() }; });

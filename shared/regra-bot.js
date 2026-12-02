@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 
@@ -92,3 +92,16 @@ export function guardaLiderSemCarrinho(ctx, j) {
 
 // POÇÃO (André 2026-12-02, todos os bots): nenhum bot compra poção, usa só a que cai dos monstros (como ele joga)
 export const BOT_COMPRA_POCAO = false;
+
+// Preço que sobe com a riqueza (André 2026-12-02, LEILAO_BOT.riqueza), igual para todo bot: quanto acima do custo de farmar
+// ele aceita pagar por um lote de `preco` tendo `sobra` de ouro livre (0 até riqueza 2x; +10% a cada dobra; teto +50%)
+export function sobrePrecoBot(sobra, preco) {
+  const R = LEILAO_BOT.riqueza, r = (sobra || 0) / Math.max(1, preco || 0);
+  return r <= R.de ? 0 : Math.min(R.teto, R.passo * Math.log2(r / R.de));
+}
+// o freio do dia: no máximo LEILAO_BOT.riqueza.dia do ouro sobrando (visto na 1ª compra do dia) em compra acima do farmar
+export function freioDiaBot(o, sobra, agora = Date.now()) {
+  const d = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10);
+  if (o.d !== d) Object.assign(o, { d, max: Math.max(0, Math.round((sobra || 0) * LEILAO_BOT.riqueza.dia)), g: 0 });
+  return o;
+}

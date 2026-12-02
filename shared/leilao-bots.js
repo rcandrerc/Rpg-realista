@@ -6,10 +6,11 @@
 // Estas funções entram na Simulacao (Object.assign em simulacao.js) e rodam no contexto de cada bot (contextoDeAmigo em
 // shared/amiga.js): this.AMIGA é a definição dele, this.amiga o corpo. Tudo de verdade: o ouro sai e entra da mochila dele,
 // o anúncio aparece para todos com o nome dele e quem vende para ele recebe o ouro com o Otávio.
-import { LEILAO_BOT, ITENS, LOJA, precoLoja, DIA, RARIDADES, ENCOMENDA } from './dados.js';
+import { LEILAO_BOT, ITENS, LOJA, precoLoja, DIA, RARIDADES, ENCOMENDA, CLA } from './dados.js';
 import { Leilao, LEILAO, chaveMercado } from './leilao.js';
 import { contar, tirar, guardar, ehEquip, itemValido, nomeItem, precoVenda, reforcoOk, materialReforco, vigorAgora, profNivel } from './progresso.js';
 import { motivoLibera } from './historia.js';
+import { sobrePrecoBot, freioDiaBot } from './regra-bot.js';
 
 export const jeitoLeilao = (id) => ({ ...LEILAO_BOT.jeitos.padrao, ...(LEILAO_BOT.jeitos[id] || {}) });
 const nota = (it) => (it ? (it.r | 0) * 100 + (it.e | 0) * 10 - (it.d | 0) : -1);
@@ -89,6 +90,11 @@ export const LeilaoBots = {
     const farmar = this.custoFarmarAmiga(j, J), livreDe = () => ouro() - Math.max(presa() + essencial(), Math.round(B.livre * (lb.meta?.preco || 0)));
     const pocaoLoja = precoLoja(LOJA.find((o) => o.k === 'pocao'), p.nivel) || ITENS.pocao?.preco || 15;
     const op = [];
+    // material do clã (só o líder de clã bot, sobre o fundo do clã): preço que sobe com a riqueza: LEILAO_BOT.riqueza
+    const K = this.materialClaLeilaoNpc?.(j), Kf = K ? { ...K.falta } : null;
+    const fundo = () => (K?.E.fundo | 0), sobraCla = () => fundo() + ouro() - presa(), sobraEu = () => ouro() - presa();
+    if (K) freioDiaBot((K.E.leiDia ||= {}), sobraCla(), agora); // preço que sobe com a riqueza: o freio do dia (LEILAO_BOT.riqueza)
+    const dia = freioDiaBot((lb.dia ||= {}), sobraEu(), agora);
     for (const a of [...L.anuncios, ...L.casaPara(j.conta, agora)]) { // a casa com o preço dele (sobe a cada compra)
       if (a.conta === j.conta || a.ate && a.ate <= agora) continue;
       const it = a.item, n = it.n || 1, unit = a.preco / n, merc = L.precoMercado(it, agora), caro = merc * B.caroDemais;
@@ -97,11 +103,21 @@ export const LeilaoBots = {
         if (!Object.hasOwn(p.equip, l) || !reforcoOk(it, p.atr) || nota(it) <= nota(cur) || unit > caro) continue;
         const grande = (it.r | 0) > (cur?.r | 0); // peça de raridade maior: pode usar a poupança
         op.push({ a, pri: 1, val: nota(it) - nota(cur), teto: () => ouro() - essencial() - (grande ? 0 : presa()), grande, por: grande ? 'melhoria (poupança)' : 'melhoria' });
+      } else if (Kf?.[it.k] > 0 && !ehEquip(it.k)) {
+        if (n > Kf[it.k] * 2 + 5) continue;
+        const base = FARMAVEL.has(it.k) ? farmar * J.compra : merc;
+        const sobre = unit > base; if (unit > base * Math.max(1 + sobrePrecoBot(sobraCla(), a.preco), K.semVigor ? B.farmar.semVigorX : 1)) continue;
+        if (sobre && K.E.leiDia.g + a.preco > K.E.leiDia.max) continue; // freio do dia com sobrepreço
+        Kf[it.k] -= n; op.push({ a, pri: 0, val: -unit, teto: sobraCla, cla: true, sobre, por: sobre ? 'material do clã (acima do farmar)' : 'material do clã' });
       } else if (quer[it.k] && contar(p.mochila, it.k) < quer[it.k]) {
         const falta = quer[it.k] - contar(p.mochila, it.k); if (n > falta * 3 + 5) continue;
-        const limite = FARMAVEL.has(it.k) ? farmar * J.compra * (semVigor ? B.farmar.semVigorX : 1) : caro * J.compra;
+        // preço que sobe com a riqueza (André 2026-12-02): rico aceita mais caro; sem vigor vale o maior dos dois, nunca a soma
+        const base = FARMAVEL.has(it.k) ? farmar * J.compra : caro * J.compra;
+        const limite = base * Math.max(1 + sobrePrecoBot(sobraEu(), a.preco), FARMAVEL.has(it.k) && semVigor ? B.farmar.semVigorX : 1);
         if (unit > limite) continue; // farmar sai mais barato: vai farmar
-        op.push({ a, pri: 0, val: -unit, teto: () => ouro() - presa(), por: 'para evoluir/reforçar' });
+        const sobre = unit > base * (FARMAVEL.has(it.k) && semVigor ? B.farmar.semVigorX : 1);
+        if (sobre && dia.g + a.preco > dia.max) continue; // freio do dia com sobrepreço
+        op.push({ a, pri: 0, val: -unit, teto: sobraEu, sobre, por: sobre ? 'para evoluir/reforçar (mais caro, tem ouro)' : 'para evoluir/reforçar' });
       } else if (it.k === 'tomo') {
         const s = p.habs?.[it.h] || { nv: 1 };
         if (s.nv !== it.nv - 1 || unit > caro) continue;
@@ -116,7 +132,17 @@ export const LeilaoBots = {
     for (const o of op) {
       if (n >= B.compraMax) break;
       const a = o.a;
-      if (!L.achar(a.id, j.conta) || a.preco > o.teto() || a.preco > ouro()) continue;
+      if (!L.achar(a.id, j.conta) || a.preco > o.teto() || (!o.cla && a.preco > ouro())) continue;
+      if (o.cla) { // material do clã: paga com o fundo do clã (o que faltar, da bolsa) e vai direto ao Baú do Clã
+        const E = K.E, bau = Array.isArray(E.bau) ? E.bau : (E.bau = Array(CLA.bauCla).fill(null)); if (a.preco > fundo() + ouro()) continue;
+        const prova = bau.map((x) => (x ? { ...x } : null)); if (!guardar(prova, { ...a.item })) continue;
+        const r = L.comprar(a.id, j.conta); if (typeof r === 'string') continue;
+        const f = Math.min(fundo(), a.preco); E.fundo = fundo() - f; p.ouro -= a.preco - f; if (Number.isFinite(E.ouroL)) E.ouroL = p.ouro | 0;
+        guardar(bau, { ...a.item }); n++; if (o.sobre) E.leiDia.g += a.preco;
+        this.anotarLeilaoAmiga(j, 'comprou', `${nomeItem(a.item)} de ${a.vendedor} por ${a.preco} (${o.por})`);
+        if (!a.casa) avisa(a.conta, `Vendeu ${nomeItem(a.item)} no leilão para ${this.AMIGA.nome}: ${r.liquido} de ouro com o Otávio${r.taxa ? ` (taxa ${r.taxa})` : ''}`);
+        continue;
+      }
       const prova = p.mochila.map((x) => (x ? { ...x } : null)); if (!guardar(prova, { ...a.item })) continue;
       const r = L.comprar(a.id, j.conta); if (typeof r === 'string') continue;
       p.ouro -= a.preco; guardar(p.mochila, { ...a.item }); n++;

@@ -28,6 +28,8 @@ const lugares = (l) => [l.filter(Boolean).length, l.length];
 // André 2026-11-23 ("acrescente a carne crua e tudo que tem no mapa lá de recursos... qualquer recurso útil e dropável
 // de monstros e coletáveis do mundo"): os materiais que os monstros de caça soltam (DROPS.mat) entram também; o recruta
 // caça no campo cujos monstros soltam aquele material (campoDoDrop)
+// todo material que cai de bicho (DROPS[].mat; varredura de 2026-12-02 a pedido do André): o cristal também cai do golem, mas
+// já é ordem de mineração (ENCOMENDA.recursos.cristal, veio de cristal) e fica assim
 const DROP_NOMES = { couro: 'couro', carne: 'carne crua', tecido: 'tecido', fragmento: 'fragmento rúnico' };
 export const RECURSOS_CLA = { ...ENCOMENDA.recursos,
   ...Object.fromEntries(Object.entries(DROP_NOMES).map(([k, nome]) => [k, { palavras: [k], coleta: 'cacar', no: null, item: k, nome }])),
@@ -2028,6 +2030,22 @@ export const Cla = {
     if (L) E.ouroL = L.prog.ouro | 0;
     return true;
   },
+  // o material do clã que o líder bot procura no leilão (leilao-bots.js comprarLeilaoAmiga): o do carrinho (sem ele) e o do
+  // próximo nível do clã, menos o que o baú e a mochila dele já têm. null = não é líder de clã bot ou o cofre está baixo
+  materialClaLeilaoNpc(j) {
+    for (const C of CLAS_NPC) {
+      if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; if (!E || this.cofreBaixoNpc(C, E)) return null;
+      const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
+      if (!(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0)) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
+      else mais({ tecido: 10 }); // com carrinho: o tecido dos galões da caravana (o tecido só cai de Imp e de chefe)
+      mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
+      const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - contar(E.bau || [], k) - contar(j.prog.mochila, k); if (f > 0) falta[k] = f; }
+      const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]), ctxs = this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id));
+      const semVigor = ctxs.length > 0 && ctxs.every((x) => vigorDe(x.amiga.prog?.vigor) <= pisoVigorOrdem(x.amiga.prog?.vigor?.m || VIGOR.max) + 1);
+      return { C, E, falta, semVigor };
+    }
+    return null;
+  },
   // o líder deste corpo é de clã bot com o cofre abaixo do alvo? (reforço, síntese e leilão dele param: amiga.js)
   liderCofreBaixo(j) {
     for (const C of CLAS_NPC) { if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; return !!E && this.cofreBaixoNpc(C, E); }
@@ -2299,6 +2317,9 @@ export const Cla = {
     // a fazenda só quando falta comida na despensa (2026-12-02, simulação de 1 semana: comida nunca vende, a semente sai do
     // cofre e da bolsa do líder; com a fazenda sem parar o cofre e o líder ficavam com 0 e o clã não subia de nível)
     let comidaF; const comidaFalta = () => (comidaF ??= !DESPENSA.ligado || estoqueDespensa(E.bau || []).racoes < (DESPENSA.bots?.dias || 1) * racoesDia(this.moradoresNpc(C, E)));
+    // recurso sem lugar do lado do clã (2026-12-02, simulação: todo lago de pesca fica do lado da Chama e a regra de coletar só
+    // do próprio lado deixava os recrutas da Geada o dia inteiro na ordem "peixe" sem achar onde pescar): não manda
+    const alc = {}, alcanca = (r) => !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) || (alc[r] ??= !this.lugarRecursoAmiga || !!this.lugarRecursoAmiga(L, RECURSOS_CLA[r]));
     let escolta = L.time ? TIME.max - 1 : 0; // no time de outro líder (André 2026-11-27): até TIME.max - 1 recrutas vêm junto protegendo
     for (const m of [...E.m, ...this.membrosFixosNpc(C, E)]) {
       const x = ctxs.find((o) => o.AMIGA.id === m.id), a = x?.amiga; if (!a || a.morto) continue;
@@ -2317,7 +2338,7 @@ export const Cla = {
         const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && comidaFalta() ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
-        const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta);
+        const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) && alcanca(r);
         // empate (tudo faltando 100%): sorteia entre os que mais faltam. Antes ia sempre o primeiro da lista (ferro do carrinho)
         // e a lenha, que o carrinho e a fornalha também pedem, nunca era mandada (simulação de 2026-12-02)
         const mais = (o) => { const l = Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)); if (!l.length) return undefined; const mx = Math.max(...l.map(([, f]) => f)), t = l.filter(([, f]) => f >= mx - 0.05); return t[Math.floor(rnd() * t.length)][0]; };
@@ -2333,8 +2354,12 @@ export const Cla = {
       if (cota) op.push([{ k: 'grind' }, (fraco ? 1 : 0.35) * P.grind]);
       for (const [r, fr] of Object.entries(falta)) {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
-        if (vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
+        if ((vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) && alcanca(r)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
+      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso; só com
+      // grind sobrando no dia (com a moral do dia gasta não cai drop nenhum)
+      // e o de pack (couro e carne do Bráulio, o único mercador de pack de bicho do lado da Geada): antes nunca era mandado
+      if (cota) { const qc = {}; for (const o of [carroFalta, packFalta]) for (const [r, fr] of Object.entries(o)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) qc[r] = Math.max(qc[r] || 0, fr); for (const [r, fr] of Object.entries(qc)) op.push([{ k: 'recurso', r }, fr * P.recurso]); }
       // "Proteger o líder" só em situação específica (André 2026-12-01: "é pra ser usada... qd for fazer pack ou na guerra"):
       // inimigo perto (ameaca), a caravana e o passeio/escolta acima. Antes também saía às vezes sem motivo e o recruta
       // ficava parado do lado do líder descansando
