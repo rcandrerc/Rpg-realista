@@ -8,6 +8,7 @@ import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMEN
 import { precoPack, mercadoK, mercadoConta, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
+import { guardaNivelClaBot } from './regra-bot.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
 const ORDEM_ITENS = new Set([...Object.values(ENCOMENDA.recursos).map((r) => r.item), ...Object.values(DROPS).flatMap((d) => Object.keys(d.mat || {})), ...Object.keys(CARAVANA.recurso)]);
@@ -38,7 +39,13 @@ export const Caravana = {
   // o que tem para fazer pack: o Baú do Clã mais a mochila do líder
   // (o material do próximo upgrade do carrinho fica guardado: o pack não come o couro e a barra do upgrade; 2026-12-02,
   // simulação: 4 dos 5 clãs ficaram no carrinho Nv 1 até o dia 5 porque todo couro virava pack)
-  temMatCaravana(E, L, k) { const up = L.prog.carrinho ? VEICULOS.carrinho.melhorar[((L.prog.carrinho.lv | 0) || 1) + 1] : null; return Math.max(0, contar(E.bau || [], k) + contar(L.prog.mochila || [], k) - ((up && up[k]) | 0)); },
+  temMatCaravana(E, L, k) {
+    const up = L.prog.carrinho ? VEICULOS.carrinho.melhorar[((L.prog.carrinho.lv | 0) || 1) + 1] : null;
+    // clã rico (regra-bot.js CLA_RICO): o material do próximo nível do clã também fica guardado, não vira pack
+    const C = CLAS_NPC.find((o) => this.clasNpc?.[o.id] === E), sobra = C ? Math.max(0, (E.cofre | 0) - (this.alvoCofreNpc?.(C, E) | 0)) : 0;
+    const nv = guardaNivelClaBot(sobra, E.nv || 1);
+    return Math.max(0, contar(E.bau || [], k) + contar(L.prog.mochila || [], k) - ((up && up[k]) | 0) - (nv[k] | 0));
+  },
   // a melhor rota que o clã aguenta agora: { A, B, k, n, valor } ou null. Mesma terra da base (o carrinho não atravessa o
   // mar), o nível médio da caravana acima do nível da área das duas pontas, rota "quente" (roubada CARAVANA.quente vezes
   // nas últimas) de fora por CARAVANA.quenteH h. Valor = preço x packs x chance de chegar.

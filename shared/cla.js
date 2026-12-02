@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -2066,7 +2066,9 @@ export const Cla = {
       const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - contar(E.bau || [], k) - contar(j.prog.mochila, k); if (f > 0) falta[k] = f; }
       const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]), ctxs = this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id));
       const semVigor = ctxs.length > 0 && ctxs.every((x) => vigorDe(x.amiga.prog?.vigor) <= pisoVigorOrdem(x.amiga.prog?.vigor?.m || VIGOR.max) + 1);
-      return { C, E, falta, semVigor };
+      // clã rico (regra-bot.js CLA_RICO): o líder também paga o material com a sobra do cofre acima da reserva
+      const sobraCofre = () => (claRicoBot(Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E)), E.nv || 1) ? Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E)) : 0);
+      return { C, E, falta, semVigor, sobraCofre };
     }
     return null;
   },

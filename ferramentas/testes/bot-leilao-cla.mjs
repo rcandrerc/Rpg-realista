@@ -3,7 +3,8 @@
 // teto de sobrepreço e limite por dia; com o cofre baixo não compra nada. Uso: node ferramentas/testes/bot-leilao-cla.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, Leilao, LEILAO_BOT, ENCOMENDA, contar } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
-import { sobrePrecoBot, freioDiaBot } from '../../shared/regra-bot.js';
+import { sobrePrecoBot, freioDiaBot, claRicoBot, CLA_RICO } from '../../shared/regra-bot.js';
+import { guardar } from '../../shared/progresso.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -45,11 +46,26 @@ ok(s.cofreBaixoNpc(C, E), 'cofre abaixo do alvo');
 const a3 = s.leilao.anunciar('c90', 'Zé', { k: mat, n: nb }, barato, 24);
 ctx.comprarLeilaoAmiga(L, s.leilao, J, lb(), Date.now());
 ok(s.leilao.achar(a3.id) && contar(E.bau, mat) === 0, 'cofre abaixo das contas + 20%: não compra material');
-// 4) sem fundo nem bolsa: não compra
-prep(); E.fundo = 0;
+// 4) sem fundo nem bolsa e o clã não está rico (cofre só um pouco acima da reserva): não compra
+prep(); E.fundo = 0; E.cofre = s.alvoCofreNpc(C, E) + 100;
+ok(!claRicoBot(100, E.nv || 1), 'cofre 100 acima da reserva: o clã não está rico');
 const a4 = s.leilao.anunciar('c90', 'Zé', { k: mat, n: nb }, barato, 24);
 ctx.comprarLeilaoAmiga(L, s.leilao, J, lb(), Date.now());
-ok(s.leilao.achar(a4.id), 'sem ouro no fundo nem na bolsa: não compra');
+ok(s.leilao.achar(a4.id) && E.cofre === s.alvoCofreNpc(C, E) + 100, 'sem ouro no fundo nem na bolsa: não compra (nem mexe no cofre)');
+// 4b) CLÃ RICO (André 2026-12-02, regra-bot.js CLA_RICO): sem fundo nem bolsa, paga com a sobra do cofre
+prep(); E.fundo = 0;
+const nvOuro = CLA.niveis[(E.nv || 1) + 1].ouro | 0, limiar = Math.max(CLA_RICO.min, CLA_RICO.x * nvOuro);
+ok(!claRicoBot(limiar - 1, E.nv || 1) && claRicoBot(limiar, E.nv || 1), `rico a partir de ${limiar} de sobra no cofre (${CLA_RICO.x}x o ouro do próximo nível, mínimo ${CLA_RICO.min})`);
+ok(!claRicoBot(1e9, Math.max(...Object.keys(CLA.niveis).map(Number))), 'clã no nível máximo nunca fica "rico" (nada a priorizar)');
+const cofre0 = E.cofre, a4b = s.leilao.anunciar('c90', 'Zé', { k: mat, n: nb }, barato, 24);
+ctx.comprarLeilaoAmiga(L, s.leilao, J, lb(), Date.now());
+ok(!s.leilao.achar(a4b.id) && E.cofre === cofre0 - barato && L.prog.ouro === 0 && contar(E.bau, mat) === nb, `clã rico: pagou ${barato} com a sobra do cofre e guardou no Baú do Clã`);
+// 4c) clã rico: o pack não come o material do próximo nível (fica no baú para subir o clã)
+prep(); guardar(E.bau, { k: mat, n: 300 });
+const q = CLA.niveis[(E.nv || 1) + 1].mat[mat];
+ok(s.temMatCaravana(E, L, mat) === 300 - q, `clã rico: o pack só usa o que passa do nível (${s.temMatCaravana(E, L, mat)} de 300, guarda ${q})`);
+E.cofre = s.alvoCofreNpc(C, E);
+ok(s.temMatCaravana(E, L, mat) === 300, 'cofre na reserva: o pack usa tudo, como antes');
 // 5) acima do custo de farmar com ouro sobrando: compra, mas respeita o limite do dia
 prep(); E.fundo = 100000;
 const acima = Math.ceil(custo() * nb * 1.1) + 1;

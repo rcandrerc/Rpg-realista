@@ -59,6 +59,7 @@ ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
   const ms = s.mercadoresPack().filter((m) => m.raca === 'geada');
   ok(ms.every((m) => nivelArea(m.x, m.z) <= 30), `mercadores de pack da Geada em área baixa (${ms.map((m) => nivelArea(m.x, m.z)).join(', ')})`);
   L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null); E.rotas = {}; L.prog.pkD = {};
+  E.cofre = s.alvoCofreNpc(C, E); // cofre na reserva: o clã não está rico (com o clã rico o couro do próximo nível não vira pack, regra-bot.js CLA_RICO)
   E.bau[0] = { k: 'couro', n: 16 }; E.bau[1] = { k: 'carne', n: 4 };
   const R = s.rotaCaravana(C, E, L, 8, 2);
   ok(R && R.k === 'couro' && R.A.raca === 'geada', `Geada Nv 8 com couro e carne: tem rota (${R && R.A.id + '>' + R.B.id})`);
