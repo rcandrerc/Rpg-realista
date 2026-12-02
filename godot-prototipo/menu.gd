@@ -194,10 +194,14 @@ func _lider_vc(K) -> Dictionary:
 				return {"id": str(o.get("id", "")), "nome": str(o.get("nome", ""))}
 	return {}
 
+# a tela do clã é a aba Clã do líder aberta pelo "Ver clãs" (de "vc"); o menu do líder pelo "Ver menu" dele é outra
+func _na_tela_do_cla() -> bool:
+	return str(ver_rec.get("id", "")) == str(cla_obs.get("id", "")) and str(ver_rec.get("de", "")) == "vc"
+
 # o texto do botão de cima no menu de quem está sendo visto
 func _texto_sair() -> String:
 	if not cla_obs.is_empty() and vendo_recruta():
-		return "Sair do clã" if str(ver_rec.get("id", "")) == str(cla_obs.get("id", "")) else "Voltar ao clã"
+		return "Sair do clã" if _na_tela_do_cla() else "Voltar ao clã"
 	return "Sair"
 
 # chegou do servidor (online.gd, evento claFicha)
@@ -254,7 +258,7 @@ func sair_recruta(fechar_tudo := false) -> void:
 	var de := str(ver_rec.get("de", "cla"))
 	# observando um clã bot: de um membro volta para a tela do clã; da tela do clã sai dele (lista do "Ver clãs")
 	if not fechar_tudo and not cla_obs.is_empty():
-		if str(ver_rec.get("id", "")) != str(cla_obs.get("id", "")):
+		if not _na_tela_do_cla():
 			entrar_cla(cla_obs)
 			return
 		cla_obs = {}
@@ -2654,7 +2658,30 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 			vivo[b[1]] = [barra.get_child(0), n, b[2]]
 	elif not on:
 		v.add_child(rotulo("Fora do mundo", 12, APAGADO))
+	if r == null and d.has("fz"): # líder de clã bot: o que está fazendo agora, igual aos recrutas (André 2026-12-02)
+		vivo["fz"] = rotulo(texto_agora(d), 12, APAGADO.lightened(0.25))
+		v.add_child(vivo["fz"])
 	if r == null:
+		# o líder de um clã bot na tela do clã (André 2026-12-02: "no Dário eu não consigo clicar em ver mapa, ver menu...
+		# fazer tudo dentro do próprio clã, tanto pro líder quanto pros recrutas"): os mesmos botões dos recrutas
+		if vendo_recruta() and not cla_obs.is_empty() and str(ver_rec.get("id", "")) == str(cla_obs.get("id", "")):
+			var lid := str(cla_obs.id)
+			var lnm := str(d.get("nome", cla_obs.get("nome", "")))
+			var ll := HBoxContainer.new()
+			ll.alignment = BoxContainer.ALIGNMENT_END
+			ll.add_theme_constant_override("separation", 6)
+			if d.has("x"):
+				var volta_m: Dictionary = cla_obs.duplicate()
+				ll.add_child(botao("Ver no mapa", func():
+					var C2 = P_menu.cla
+					var e2: Dictionary = C2.get("eu", d) if C2 is Dictionary else d
+					fechar()
+					m.minimapa.abrir_em(Vector2(float(e2.get("x", 0)), float(e2.get("z", 0))), lnm, lid), 12))
+				ll.add_child(botao("Ver", func():
+					fechar()
+					m.espiar.comecar(lid, lnm, volta_m), 12))
+			ll.add_child(botao("Ver menu", func(): pedir_recruta(lid, lnm, "lider"), 12))
+			v.add_child(ll)
 		return card
 	if r.has("fz"):
 		vivo["fz"] = rotulo(texto_agora(r), 12, APAGADO.lightened(0.25))
@@ -2918,63 +2945,27 @@ func _secao_ver_clas() -> void:
 	cab.add_child(t)
 	cab.add_child(botao("Atualizar" if not _vc.is_empty() else "Ver clãs", func(): m.rede("cla", {"acao": "clasVer"}), 14, true))
 	conteudo.add_child(cab)
+	_vc_no = cab
 	if _vc.is_empty():
-		conteudo.add_child(rotulo("Escolha um clã bot (Chama ou Geada) e um membro para ver onde ele está e o menu dele, só olhando.", 12, APAGADO))
+		conteudo.add_child(rotulo("Escolha um clã bot (Chama ou Geada): abre a tela do clã, com o líder e todos os membros, só olhando.", 12, APAGADO))
 		return
+	# André 2026-12-02 ("tirar aquela aba lá de trás... fazer tudo dentro do próprio clã"): tocar no clã já entra na tela
+	# do clã (a aba Clã do líder); a lista de membros que ficava aqui saiu (remoção aprovada): líder e membros, com Ver no
+	# mapa, Ver e Ver menu, estão lá dentro
 	var fl := HFlowContainer.new()
 	fl.add_theme_constant_override("h_separation", 6)
 	fl.add_theme_constant_override("v_separation", 6)
-	var sel = null
 	for K in _vc:
 		if not (K is Dictionary):
 			continue
 		var kid := str(K.get("id", ""))
-		if kid == _vc_sel:
-			sel = K
-		fl.add_child(botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
+		var lk := _lider_vc(K)
+		var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
 			_vc_sel = kid
-			atualizar(), 13, kid == _vc_sel))
+			entrar_cla(lk), 13, kid == _vc_sel)
+		bk.disabled = lk.is_empty()
+		fl.add_child(bk)
 	conteudo.add_child(fl)
-	if sel == null:
-		return
-	var lsel := _lider_vc(sel)
-	var hc := HBoxContainer.new()
-	hc.add_theme_constant_override("separation", 8)
-	var tc := rotulo("%s · %s · %d membros" % [str(sel.get("n", "")), str(sel.get("raca", "")), (sel.get("membros", []) as Array).size()], 14, TEXTO)
-	tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hc.add_child(tc)
-	if not lsel.is_empty(): # a tela do clã (aba Clã do líder): todos os membros com função, Ver e Ver menu, sem sair dela
-		hc.add_child(botao("Entrar no clã", func(): entrar_cla(lsel), 14, true))
-	conteudo.add_child(hc)
-	_vc_no = hc
-	for o in sel.get("membros", []):
-		if not (o is Dictionary):
-			continue
-		var oid := str(o.get("id", ""))
-		var onm := str(o.get("nome", oid))
-		var no_mundo := int(o.get("mundo", 0)) == 1
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 6)
-		var info := "%s Nv %d" % [onm, int(o.get("nv", 0))]
-		if int(o.get("lider", 0)) == 1:
-			info += " · líder"
-		if o.has("fn"):
-			info += " · " + str(o.fn)
-		if not no_mundo:
-			info += " · fora do mundo"
-		var li := rotulo(info, 14, TEXTO if no_mundo else APAGADO)
-		li.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		li.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.add_child(li)
-		if no_mundo:
-			h.add_child(botao("Ver", func():
-				fechar()
-				m.espiar.comecar(oid, onm, lsel), 12))
-		h.add_child(botao("Ver menu", func():
-			cla_obs = lsel.duplicate()
-			pedir_recruta(oid, onm, "cla"), 12))
-		conteudo.add_child(h)
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
