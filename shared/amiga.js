@@ -16,13 +16,13 @@
 // - j.ia: o que ela está fazendo agora { fase, alvo, rota, ate, ... } (não vai para o banco).
 import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMANDOS_TIME, NPC_SOLDADO, CLA, CLAS_NPC_ORDENS, LIDERES_CLA, MORAL } from './dados.js';
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
-import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS } from './dados.js';
+import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -513,6 +513,7 @@ export const Amiga = {
     if (this.passoLogAmiga()) return; // a IA do dia acabou: despede, desloga e volta depois (André 2026-11-19)
     const j = this.amiga; if (!j) return;
     this.paredeAmiga(j, dt);
+    this.destravaAmiga(j);
     j.ia.mira = null; j.ia.naEstrada = false;
     this.cabecaAmiga(dt);
     const ia = j.ia, e = j.entrada, dv = ia.desvioParede;
@@ -522,6 +523,56 @@ export const Amiga = {
       let mx = e.mx * 0.3 + e.mz * dv.lado, mz = e.mz * 0.3 - e.mx * dv.lado; const n = Math.hypot(mx, mz) || 1;
       j.entrada = { mx: mx / n, mz: mz / n, correr: e.correr };
     }
+  },
+  // DESTRAVA (regra única, shared/regra-bot.js BOT_DESTRAVA): querendo andar e sem sair de um círculo de 2,5 m por 15 s,
+  // aparece até 5 m adiante num ponto livre e segue o que estava fazendo
+  destravaAmiga(j) {
+    const ia = j.ia, e = j.entrada, Q = BOT_DESTRAVA;
+    const quer = e && Math.hypot(e.mx, e.mz) > 0.15 && !j.morto && !j.veiculo && !j.esc && !j.troca && !j.pvp && !j.duelo && !(j.trava > 0) && !j.arrancada && !j.criando;
+    const A = ia.destrava;
+    if (!quer) { if (A && this.tempo - A.t > 2) ia.destrava = null; return; } // parado de propósito (conversando, plantando): zera
+    // a conta é do saldo: onde estava há 15 s e onde está agora (indo e voltando na cerca montado também é estar preso)
+    if (!A) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
+    if (this.tempo - A.t < Q.seg) return;
+    ia.destrava = { x: j.x, z: j.z, t: this.tempo };
+    if (Math.hypot(j.x - A.x, j.z - A.z) > Q.raio) return; // andou: segue
+    if (this.inimigosDe?.(j)?.some((o) => !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < Q.luta)) return; // lutando
+    // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
+    const v = ia.viagem, vw = v?.rota?.[v.i];
+    const alvo = ia.portao?.[0] || (ia.fase === 'andar' && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null);
+    const dx = alvo ? alvo.x - j.x : e.mx, dz = alvo ? alvo.z - j.z : e.mz;
+    const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3;
+    // nunca atravessa a paliçada ou o muro de uma base: do lado de fora fica fora, de dentro fica dentro (para sair, o portão)
+    const bases = Object.values(this.basesCla || {}).map((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && { x: B.x, z: B.z, h: D.centro / 2 }; }).filter(Boolean);
+    const lado = (x, z) => bases.map((b) => Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0).join('');
+    const ladoJ = lado(j.x, j.z);
+    const livre = (x, z) => this.livreParaHeroi(j, x, z) && (naAgua || fundoAgua(x, z) < AGUA.peito - 0.3) && this.terreno.altura(x, z, j.y) > j.y - 3 && lado(x, z) === ladoJ;
+    const p = pontoDestrava(livre, j.x, j.z, dx, dz); if (!p) return;
+    this.teleRegAmiga(j, p, 'destrava 15 s'); this.teleportes = (this.teleportes | 0) + 1; this.destravas = (this.destravas | 0) + 1;
+    j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
+    Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
+    ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
+  },
+  // registra o teleporte (relatório das 9h, regra-bot.js registrarTeleporte): quem, de onde, para onde, por quê e o que travou
+  teleRegAmiga(j, para, motivo) {
+    try { registrarTeleporte({ bot: this.AMIGA.nome || this.AMIGA.id, x: j.x, z: j.z, para, motivo, obst: this.obstaculoAmiga(j, para) }); } catch { /* o registro nunca para o bot */ }
+  },
+  // o que tem ali: a cerca/muro de uma base de clã, uma peça sólida (pedra, casa, castelo), morro, água ou nada visível
+  obstaculoAmiga(j, para) {
+    for (const B of Object.values(this.basesCla || {})) {
+      const D = this.basesDesenho?.[B.k]; if (!D) continue; const hc = D.centro / 2;
+      if (Math.abs(j.x - B.x) < hc + 3 && Math.abs(j.z - B.z) < hc + 3) {
+        const dentro = Math.abs(j.x - B.x) < hc - 1.5 && Math.abs(j.z - B.z) < hc - 1.5;
+        return `base ${B.n || B.k} (${dentro ? 'dentro' : B.muro ? 'muro' : this.cercadaAmiga(B) ? 'cerca' : 'borda'})`;
+      }
+    }
+    if (fundoAgua(j.x, j.z) > AGUA.peito - 0.3) return 'água';
+    const e = j.entrada, dx = para ? para.x - j.x : e?.mx || 0, dz = para ? para.z - j.z : e?.mz || 0, n = Math.hypot(dx, dz);
+    if (!n) return 'parado';
+    const ax = j.x + dx / n * 1.2, az = j.z + dz / n * 1.2, T = this.terreno, h = T.altura(ax, az, j.y);
+    if (h > j.y + SUBIDA.degrau) return T.rochaEm?.(ax, az, j.y) ? 'pedra/peça alta' : 'morro/barranco';
+    if (!this.livreParaHeroi(j, ax, az)) return 'árvore/casa/obstáculo';
+    return 'sem obstáculo à vista';
   },
   // quer andar e não sai do lugar (parede, cerca, pedra): larga o passeio, desvia ou, no último caso, aparece no ponto
   paredeAmiga(j, dt) {
@@ -538,7 +589,7 @@ export const Amiga = {
     if (av?.passeio) { av.passeio = null; this.pararAmiga(j); return; } // passeio à toa: fica parado e depois escolhe outro canto
     const alvo = ia.fase === 'andar' && !av && !ia.noTime ? ia.rota?.[0] : ia.mira;
     if ((ia.tentaParede = (ia.tentaParede || 0) + 1) > P.desvios && !j.time && alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < P.salto && !j.montado) {
-      this.teleportes = (this.teleportes | 0) + 1; ia.tentaParede = 0; ia.desvioParede = null;
+      this.teleRegAmiga(j, alvo, 'parede'); this.teleportes = (this.teleportes | 0) + 1; ia.tentaParede = 0; ia.desvioParede = null;
       Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) });
       if (ia.fase === 'andar' && !av && ia.rota?.[0] === alvo) { ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; }
       return;
@@ -558,7 +609,7 @@ export const Amiga = {
     const alvo = ia.fase === 'andar' && ia.rota?.[0] ? ia.rota[0] : ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : null); if (!alvo) return;
     // só conta quem está mesmo dentro do muro (o portão de fora e a estrada colada nele ficam fora)
     const dentro = (p) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - 0.4 && Math.abs(p.z - B.z) < D.centro / 2 - 0.4 ? b : null; };
-    const sai = dentro(j), entra = dentro(alvo), murada = (b) => b && this.basesCla?.[b.k]?.muro;
+    const sai = dentro(j), entra = dentro(alvo), murada = (b) => b && this.cercadaAmiga(this.basesCla?.[b.k]);
     // pelo portão principal (fixo, na frente: +z), um ponto 2,5 m para dentro e outro 2,5 m para fora; o salão (castelo) no
     // caminho até o portão: dá a volta por um dos lados dele primeiro
     const porta = (b, p) => {
@@ -571,7 +622,7 @@ export const Amiga = {
     // de fora: a base murada no meio do caminho (até o portão dela ou até o destino) contorna pelos cantos do muro
     const contorno = (de, para) => {
       for (const B of Object.values(this.basesCla || {})) {
-        const D = B.muro && this.basesDesenho?.[B.k]; if (!D) continue;
+        const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; if (!D) continue;
         const hc = D.centro / 2 + 2;
         // alvo (ou ponto de saída) colado no muro por fora, na faixa até 2 m dele (estrada, baú, waypoint): toda linha até ele
         // "cruzava" a base e o bot ficava dando volta nos cantos sem nunca chegar (André 2026-12-02: "eles não estão encostando no
@@ -602,9 +653,16 @@ export const Amiga = {
     // rodando em volta do muro (André 2026-12-02: "o Dário fica circulando o meu muro... como se tivesse travado"): o mesmo
     // contorno de novo e de novo sem chegar. Na 4ª volta em 3 min aparece no último ponto, como no fim dos 60 s do portão
     if (!(this.tempo - (ia.muroV0 || -1e9) < 180)) { ia.muroV0 = this.tempo; ia.muroV = 0; }
-    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
     j.montado = null; // pelo portão e em volta do muro, a pé (montado ele não passava por aqui e dava a volta pela estrada)
     ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
+  },
+  // base fechada em volta: muro de pedra OU a paliçada de cerca (Nv 3+). André 2026-12-02: "o Igor Cinza tá preso na muralha
+  // do clã dele": as bases dos clãs bot nunca têm muro, só a paliçada, e o portão valia só para muro. Montado no lobo (indo
+  // longe pela estrada) ele não pula a cerca e ficava empacado dentro dela; agora toda base com paliçada sai e entra pelo portão
+  cercadaAmiga(B) {
+    if (!B) return false; if (B.muro) return true;
+    const D = this.basesDesenho?.[B.k]; return !!D?.pecas?.some((q) => q.m === 'cerca');
   },
   // anda pelos pontos do portão da base (ia.portao, de muroBaseAmiga) por cima do que a cabeça mandou; no fim volta ao normal.
   // Não chegou em 40 s: aparece no último ponto (do lado de fora ou de dentro do portão)
@@ -616,11 +674,11 @@ export const Amiga = {
     const dq = Math.hypot(q.x - j.x, q.z - j.z);
     if (dq < ia.portaoLonge - 0.05) { ia.portaoLonge = dq; ia.portaoPreso = 0; }
     else if ((ia.portaoPreso = (ia.portaoPreso || 0) + (this.dtAmiga || 0.05)) > 4) {
-      this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z) });
+      this.teleRegAmiga(j, q, 'portão: ponto tapado'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z) });
       ia.portao.shift(); ia.portaoLonge = Infinity; ia.portaoPreso = 0; if (!ia.portao.length) { ia.portao = null; return false; }
     }
     if (this.tempo > (ia.portaoAte || 0)) {
-      const f = ia.portao[ia.portao.length - 1]; this.teleportes = (this.teleportes | 0) + 1;
+      const f = ia.portao[ia.portao.length - 1]; this.teleRegAmiga(j, f, 'portão: 60 s'); this.teleportes = (this.teleportes | 0) + 1;
       Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.portao = null; return false;
     }
     const dx = q.x - j.x, dz = q.z - j.z, d = Math.hypot(dx, dz) || 1;
@@ -803,7 +861,7 @@ export const Amiga = {
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
   pertoMuroAmiga(p) {
-    for (const B of Object.values(this.basesCla || {})) { const D = B.muro && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
+    for (const B of Object.values(this.basesCla || {})) { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
     return false;
   },
   irLongeAmiga(j, x, z, dt) {
@@ -1193,7 +1251,7 @@ export const Amiga = {
     // a um passo do ponto e sem chegar mais perto (tocha, banco, gente em cima dele): já chegou, não fica rodando em volta
     if (ia.rota.length === 1 && d < 1 && ia.preso > 0.8) { ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
     // não chega mais perto (algo no caminho): depois de 3 s aparece no ponto (melhor que ficar empurrando a parede)
-    if (d < ia.longe - 0.05) { ia.longe = d; ia.preso = 0; } else if ((ia.preso += dt) > 3) { this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) }); ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
+    if (d < ia.longe - 0.05) { ia.longe = d; ia.preso = 0; } else if ((ia.preso += dt) > 3) { this.teleRegAmiga(j, alvo, 'andar: 3 s'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) }); ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
     const corre = d + ia.rota.length * 8 > 14;
     j.entrada = { mx: dx / d * (d < 1 ? Math.max(0.4, d) : 1), mz: dz / d * (d < 1 ? Math.max(0.4, d) : 1), correr: corre };
   },

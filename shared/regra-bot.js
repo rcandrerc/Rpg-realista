@@ -115,3 +115,44 @@ export function freioDiaBot(o, sobra, agora = Date.now()) {
   if (o.d !== d) Object.assign(o, { d, max: Math.max(0, Math.round((sobra || 0) * LEILAO_BOT.riqueza.dia)), g: 0 });
   return o;
 }
+
+// ---------- DESTRAVA (André 2026-12-02) ----------
+// "travou numa pedra por mais de... 10, 15, 20 segundos, eles teleportam 5 metros desse alvo e aí continuam fazendo o que está
+// fazendo. A mesma coisa numa muralha... morro, castelo". Todo bot (líder, recruta, membro antigo; online ou offline): querendo
+// andar e sem sair de um círculo de `raio` m por `seg` s, aparece `passo` m adiante (sem lugar, `pulo` e 3 m) (para o lado do destino; sem lugar livre
+// ali, vira até o lado contrário) num ponto livre (sem parede, pedra, casa, água funda, dentro do mapa) e segue a tarefa.
+// Nunca longe: no máximo `pulo` m. Lutando ou fugindo (inimigo a `luta` m) não conta: ali o vai e volta é a luta.
+export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15 };
+// o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
+export function pontoDestrava(livre, x, z, dirX, dirZ) {
+  const n = Math.hypot(dirX, dirZ) || 1, a0 = Math.atan2(dirX / n, dirZ / n);
+  for (const d of [BOT_DESTRAVA.passo, BOT_DESTRAVA.pulo, 3]) for (const g of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+    const a = a0 + g * Math.PI / 180, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
+    if (livre(px, pz)) return { x: px, z: pz };
+  }
+  return null;
+}
+// registro de TODO teleporte de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado"; sai no
+// relatório das 9h pelo /npcs.json com crachá). Por dia de Brasília: total, por bot, por motivo e os pontos (célula de 10 m)
+// que mais travam, com o obstáculo, para corrigir na raiz depois. Só memória do servidor (zera ao reiniciar; o dia anterior fica).
+const TELE = { dias: new Map() };
+export function registrarTeleporte({ bot, x, z, para, motivo, obst }, agora = Date.now()) {
+  const dia = diaBrasilia(agora); let D = TELE.dias.get(dia);
+  if (!D) { D = { dia, total: 0, bots: {}, motivos: {}, pontos: new Map(), ultimos: [] }; TELE.dias.set(dia, D); for (const k of [...TELE.dias.keys()].sort().slice(0, -2)) TELE.dias.delete(k); }
+  TELE.mudou = true; D.total++; D.bots[bot] = (D.bots[bot] | 0) + 1; D.motivos[motivo] = (D.motivos[motivo] | 0) + 1;
+  const ck = `${Math.round(x / 10) * 10},${Math.round(z / 10) * 10}`; let P = D.pontos.get(ck);
+  if (!P) { if (D.pontos.size >= 500) return; P = { x: Math.round(x / 10) * 10, z: Math.round(z / 10) * 10, n: 0, bots: {}, obst: {} }; D.pontos.set(ck, P); }
+  P.n++; P.bots[bot] = (P.bots[bot] | 0) + 1; if (obst) P.obst[obst] = (P.obst[obst] | 0) + 1;
+  D.ultimos.push({ h: new Date(agora - 3 * 3600e3).toISOString().slice(11, 16), bot, motivo, obst: obst || '', de: [Math.round(x), Math.round(z)], ...(para ? { para: [Math.round(para.x), Math.round(para.z)] } : {}) }); if (D.ultimos.length > 60) D.ultimos.shift();
+}
+// para o relatório: hoje e ontem, com os 15 pontos que mais travam
+export function relatorioTeleportes() {
+  return [...TELE.dias.values()].map((D) => ({ dia: D.dia, total: D.total, bots: D.bots, motivos: D.motivos, pontos: [...D.pontos.values()].sort((a, b) => b.n - a.n).slice(0, 15), ultimos: D.ultimos.slice(-20) }));
+}
+export function zerarTeleportes() { TELE.dias.clear(); TELE.mudou = false; }
+// o servidor guarda na tabela mundo ('teleportes_bot') a cada minuto que mudou e lê ao subir: o reinício não apaga o dia
+export function teleportesParaSalvar() { if (!TELE.mudou) return null; TELE.mudou = false; return [...TELE.dias.values()].map((D) => ({ ...D, pontos: [...D.pontos.values()] })); }
+export function carregarTeleportes(est) {
+  if (!Array.isArray(est)) return;
+  for (const D of est) if (D?.dia && !TELE.dias.has(D.dia)) TELE.dias.set(D.dia, { dia: D.dia, total: D.total | 0, bots: D.bots || {}, motivos: D.motivos || {}, pontos: new Map((D.pontos || []).map((P) => [`${P.x},${P.z}`, P])), ultimos: Array.isArray(D.ultimos) ? D.ultimos.slice(-60) : [] });
+}
