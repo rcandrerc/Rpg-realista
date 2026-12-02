@@ -2674,7 +2674,10 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50,
 // descoberto mais perto do destino. Vale o totem só quando poupa pelo menos `ganho` m de estrada (a canalização conta
 // como `canal` s de galope parado). Mesmas regras do jogador: só totens que ele já tocou, paga a taxa, sem pack nem
 // carrinho, sem zona na névoa. Deu errado (sem ouro, levou dano): tenta de novo só depois de `espera` s.
-export const TOTEM_BOT = { ganho: 80, folga: 3, espera: 45, olhaOutra: 5 };
+// Vale a pena? (André 2026-12-02, depois da simulação em que um recruta gastou 88% do que ganhou em totem para poupar 80 m):
+// poupa pelo menos `ganho` m (era 80) e a taxa é no máximo `bolso` do ouro da bolsa dele; senão vai andando. A volta para a
+// base depois de 5 quedas seguidas (BOT_MORTES) não entra nisso
+export const TOTEM_BOT = { ganho: 150, folga: 3, espera: 45, olhaOutra: 5, bolso: 0.1 };
 // Bot que morre em sequência (André 2026-12-01: "se ele morrer 5 vezes seguidas, depois que ele sair do totem que ele renasceu,
 // ele mesmo vai pagar para se teleportar para... a base do clã dele": Chama = Vila da Clareira, Geada = Juncal). Cada bot
 // renasce no totem mais perto de onde caiu (simulacao.js morrer). seguidas: quedas que disparam a volta; janela: s máximos

@@ -2236,17 +2236,17 @@ export const Amiga = {
     // (vila Nv 42-48, bot-totem.mjs)
     const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
-      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
+      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
       if (!para || dd(t, dono) < dd(para, dono)) para = t;
     }
     if (!para) return null;
-    const direto = r.bloqueio ? Infinity : r.metros, parado = (TOTENS.canal + B.folga) * MONTARIAS.lobo.correr;
+    const direto = r.bloqueio ? Infinity : r.metros, parado = (TOTENS.canal + B.folga) * MONTARIAS.lobo.correr, ganho = B.ganho;
     // conta rápida em linha reta (sempre menor que pela estrada): se nem assim compensa, nem planeja
-    if (dd(j, de) + dd(para, dono) + parado + B.ganho >= direto) return null;
+    if (dd(j, de) + dd(para, dono) + parado + ganho >= direto) return null;
     const rA = planejarRota(this.mapa, j, de), rB = planejarRota(this.mapa, para, dono);
     if (rA.bloqueio || rB.bloqueio) return null;
     const metros = rA.metros + rB.metros + parado;
-    if (metros + B.ganho >= direto) return null;
+    if (metros + ganho >= direto) return null;
     // o fim da rota fica do lado da pedra (ela bloqueia a passagem), virado para quem chega
     const rota = rA.pontos.slice(0, -1), q = rota.length ? rota[rota.length - 1] : j, dq = dd(q, de) || 1, l = TOTENS.raio + 1.2;
     rota.push({ x: de.x + (q.x - de.x) / dq * l, z: de.z + (q.z - de.z) / dq * l });
