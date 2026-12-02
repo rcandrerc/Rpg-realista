@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -2062,7 +2062,7 @@ export const Cla = {
       const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
       const semCarro = !(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0);
       if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
-      else mais({ tecido: 10, carvao: 20 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
+      else mais({ tecido: tecidoGalaoBot(E), carvao: lenhaGalaoBot(E) / 2 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
       // o carvão que o aço do nível pede (simulação de 40 dias, 2026-12-02: 570 de minério e 190 barras parados no baú por
       // falta de carvão na fornalha): 2 carvões de material + o combustível de cada aço, e o das barras que ainda faltam
