@@ -47,16 +47,17 @@ assert.equal(sim.jogadores.get('g').prog.nivel, 50); assert.equal(sim.jogadores.
 console.log('combate-teste: ok');
 // o upgrade de verdade. 2026-11-30 (André, "Raro +5 nos dois"): os dois vestiram as 8 peças Raras +5 (marca
 // 'set-raro5-2026-11-30'). 2026-12-01 (André, "Épico +5 só no guerreiro"): o guerreiro vestiu as Épicas +5 (marca
-// 'set-epico5-2026-12-01'). 2026-12-02 (André, "pode aumentar mais a força dele"): o guerreiro, com a marca do Épico +5,
-// veste as 8 peças Lendárias +7; o mago fica com o Raro +5 e com a marca dele. Com o atributo de hoje (guerreiro For/Vit 72
-// no Nv 70) a espada e as 6 peças de armadura valem o +7 (+8 já pediria mais Força e não daria bônus nenhum)
+// 'set-epico5-2026-12-01'). 2026-12-02 (André, "pode aumentar mais a força dele" e, no cartão, "Épico +7 só no guerreiro"):
+// o guerreiro, com a marca do Épico +5, veste as 8 peças Épicas +7; o mago fica com o Raro +5 e com a marca dele. Com o
+// atributo de hoje (guerreiro For/Vit 72 no Nv 70) a espada e as 6 peças de armadura valem o +7 (+8 já pediria mais Força e
+// não daria bônus nenhum)
 {
   const U = COMBATE_TESTE.upgrade, { LUGARES } = await import('../../shared/dados.js'), { reforcoOk } = await import('../../shared/progresso.js');
-  assert.equal(U.v, 'set-lendario7-2026-12-02'); assert.equal(U.so, 'guerreiro');
+  assert.equal(U.v, 'set-epico7-2026-12-02'); assert.equal(U.so, 'guerreiro');
   const set = (r, e) => Object.fromEntries(LUGARES.map((l) => [l, { k: U.equip[l].k, r, e }]));
   sim.adicionarJogador('r4', 'Robô 4', 'cabelo_m', { progresso: { ...salvo, equip: set(2, 5), ctu: 'set-epico5-2026-12-01' }, robo: true, combateTeste: 'guerreiro' });
   const r4 = sim.jogadores.get('r4').prog;
-  for (const l of LUGARES) assert.deepEqual(r4.equip[l], { k: U.equip[l].k, r: 3, e: 7 }, `upgrade do guerreiro: ${l}`);
+  for (const l of LUGARES) assert.deepEqual(r4.equip[l], { k: U.equip[l].k, r: 2, e: 7 }, `upgrade do guerreiro: ${l}`);
   assert.equal(r4.ctu, U.v);
   sim.adicionarJogador('m4', 'Mago 4', 'cabelo_m', { progresso: { ...salvo, equip: set(1, 5), ctu: 'set-raro5-2026-11-30' }, robo: true, combateTeste: 'mago' });
   const m4 = sim.jogadores.get('m4').prog;
@@ -68,7 +69,7 @@ console.log('combate-teste: ok');
   const armadura = LUGARES.filter((l) => l !== 'espada' && l !== 'cajado'), atr = { for: 72, des: 3, int: 3, vit: 72 };
   for (const l of [...armadura, 'espada']) assert.ok(reforcoOk(r4.equip[l], atr), `guerreiro: o atributo deixa usar o +7 em ${l}`);
   for (const l of [...armadura, 'espada']) assert.ok(!reforcoOk({ ...r4.equip[l], e: 8 }, atr), `guerreiro: +8 em ${l} já pediria mais Força`);
-  console.log('combate-teste upgrade Lendário +7 só no guerreiro: ok');
+  console.log('combate-teste upgrade Épico +7 só no guerreiro: ok');
 }
 // upgrade manual (COMBATE_TESTE.upgrade): veste uma vez por marca
 COMBATE_TESTE.upgrade = { v: 't1', equip: { corpo: { k: 'peitoral', r: 2, e: 3 } } };
