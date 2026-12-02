@@ -1,5 +1,5 @@
 extends SceneTree
-# Foto do clã bot por dentro (André 2026-12-02): "Entrar no clã" no Ver clãs, a tela do clã (aba Clã do líder) com
+# Foto do clã bot por dentro (André 2026-12-02): tocar no clã no Ver clãs entra nele; a tela do clã (aba Clã do líder) com
 # "Sair do clã", o menu de um membro com "Voltar ao clã" e a faixa do Ver com "Voltar ao clã". Sem servidor.
 # Uso: FOTO_SAIDA=/pasta xvfb-run -a godot --render-thread safe --path godot-prototipo --rendering-driver opengl3 --resolution 720x1500 -s ../ferramentas/ver-cla-dentro-foto.gd
 var m
@@ -83,7 +83,7 @@ func _initialize() -> void:
 	R.prog["nivel"] = 64
 	R.prog["ouro"] = 18250
 	R.cla = {"n": "Guarda da Chama", "nv": 5, "max": 5, "cofre": 0, "semana": 2400, "prox": 190000000, "perto": false, "bot": 1,
-		"eu": {"nome": "Dario", "nv": 64, "hp": 2100, "hpM": 2400, "mp": 300, "mpM": 420, "vg": 80, "vgM": 164, "morto": 0},
+		"eu": {"nome": "Dario", "nv": 64, "x": 410, "z": -220, "hp": 2100, "hpM": 2400, "mp": 300, "mpM": 420, "vg": 80, "vgM": 164, "morto": 0},
 		"sobe": {"nv": 6, "lider": 55, "ouro": 20000, "itens": [{"k": "barra_ferro", "nome": "Barra de ferro", "n": 80, "tem": 40}, {"k": "lenha", "nome": "Lenha", "n": 300, "tem": 120}]},
 		"m": [
 			{"id": "cecilia", "nome": "Cecília", "tier": "Membro", "nv": 58, "sem": 0, "on": 1, "fn": {"k": "grind"}, "hp": 1700, "hpM": 1900, "mp": 200, "mpM": 260, "vg": 60, "vgM": 158, "morto": 0, "fz": "Caçando"},

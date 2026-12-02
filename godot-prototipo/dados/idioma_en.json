@@ -5239,5 +5239,6 @@
 "Sair do clã": "Leave clan",
 "Entrar no clã": "Enter clan",
 "Moral do dia: %d%%. É o XP do grind sozinho; cai até 0 em 3 h e volta a 100 à meia-noite. Em time com jogador, XP normal.": "Daily morale: %d%%. It is the solo grind XP; it drops to 0 in 3 h and resets to 100 at midnight. In a team with a player, normal XP.",
-" Com a moral baixa ele troca de atividade sozinho; ordem de grind sua ele segue.": " With low morale he switches activity on his own; he keeps following your grind order."
+" Com a moral baixa ele troca de atividade sozinho; ordem de grind sua ele segue.": " With low morale he switches activity on his own; he keeps following your grind order.",
+"Escolha um clã bot (Chama ou Geada): abre a tela do clã, com o líder e todos os membros, só olhando.": "Pick a bot clan (Flame or Frost): opens the clan screen, with the leader and every member, view only."
 }
