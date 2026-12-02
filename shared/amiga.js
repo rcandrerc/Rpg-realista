@@ -604,6 +604,9 @@ export const Amiga = {
   muroBaseAmiga(j) {
     const ia = j.ia; if (this.tempo < (ia.muroT || 0) || j.veiculo) return; ia.muroT = this.tempo + 1;
     const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
+    // só perto de uma base fechada (até 30 m do muro/paliçada): de longe a viagem normal traz até aqui, e o portão nunca
+    // vira um pulo de centenas de metros (André 2026-12-02: "não quero que eles saiam voando pelo mapa")
+    if (!Object.values(this.basesCla || {}).some((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && Math.abs(j.x - B.x) < D.centro / 2 + 30 && Math.abs(j.z - B.z) < D.centro / 2 + 30; })) return;
     // o destino: a rota do "andar", o ponto do irDireto ou, indo longe pela estrada (longeAmiga, montado ou não), o ponto da
     // viagem (André 2026-12-02: "meus recrutas tentando entrar no meu clã para pegar os packs e não conseguem... esse muro"):
     // com o pack nas costas, carrinho a mais de 30 m, ele ia pela estrada sem mira e empacava no canto de dentro do muro
@@ -655,7 +658,7 @@ export const Amiga = {
     // rodando em volta do muro (André 2026-12-02: "o Dário fica circulando o meu muro... como se tivesse travado"): o mesmo
     // contorno de novo e de novo sem chegar. Na 4ª volta em 3 min aparece no último ponto, como no fim dos 60 s do portão
     if (!(this.tempo - (ia.muroV0 || -1e9) < 180)) { ia.muroV0 = this.tempo; ia.muroV = 0; }
-    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; if (Math.hypot(f.x - j.x, f.z - j.z) > 15) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 20; return; } this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
     j.montado = null; // pelo portão e em volta do muro, a pé (montado ele não passava por aqui e dava a volta pela estrada)
     ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
   },
@@ -676,11 +679,13 @@ export const Amiga = {
     const dq = Math.hypot(q.x - j.x, q.z - j.z);
     if (dq < ia.portaoLonge - 0.05) { ia.portaoLonge = dq; ia.portaoPreso = 0; }
     else if ((ia.portaoPreso = (ia.portaoPreso || 0) + (this.dtAmiga || 0.05)) > 4) {
+      if (dq > 20) { ia.portao = null; return false; } // longe do ponto: larga o portão (a rede de 15 s cuida), nunca um pulo grande
       this.teleRegAmiga(j, q, 'portão: ponto tapado'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z) });
       ia.portao.shift(); ia.portaoLonge = Infinity; ia.portaoPreso = 0; if (!ia.portao.length) { ia.portao = null; return false; }
     }
     if (this.tempo > (ia.portaoAte || 0)) {
-      const f = ia.portao[ia.portao.length - 1]; this.teleRegAmiga(j, f, 'portão: 60 s'); this.teleportes = (this.teleportes | 0) + 1;
+      const f = ia.portao[ia.portao.length - 1];
+      if (Math.hypot(f.x - j.x, f.z - j.z) > 20) { ia.portao = null; return false; } // longe: larga, sem pulo grande this.teleRegAmiga(j, f, 'portão: 60 s'); this.teleportes = (this.teleportes | 0) + 1;
       Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.portao = null; return false;
     }
     const dx = q.x - j.x, dz = q.z - j.z, d = Math.hypot(dx, dz) || 1;
