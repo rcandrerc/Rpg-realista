@@ -549,9 +549,13 @@ export const Amiga = {
   // melhor se eles sempre saírem pela porta principal, que é fixa"): indo para fora da base (ou de fora para dentro), passa
   // pelo portão principal (o meio do portão, de dentro para fora). Confere 1x por segundo
   muroBaseAmiga(j) {
-    const ia = j.ia; if (this.tempo < (ia.muroT || 0) || j.montado || j.veiculo) return; ia.muroT = this.tempo + 1;
+    const ia = j.ia; if (this.tempo < (ia.muroT || 0) || j.veiculo) return; ia.muroT = this.tempo + 1;
     const e = j.entrada; if (!e || Math.hypot(e.mx, e.mz) < 0.15) return;
-    const alvo = ia.fase === 'andar' && ia.rota?.[0] ? ia.rota[0] : ia.mira; if (!alvo) return;
+    // o destino: a rota do "andar", o ponto do irDireto ou, indo longe pela estrada (longeAmiga, montado ou não), o ponto da
+    // viagem (André 2026-12-02: "meus recrutas tentando entrar no meu clã para pegar os packs e não conseguem... esse muro"):
+    // com o pack nas costas, carrinho a mais de 30 m, ele ia pela estrada sem mira e empacava no canto de dentro do muro
+    const v = ia.viagem, vw = v?.rota?.[v.i];
+    const alvo = ia.fase === 'andar' && ia.rota?.[0] ? ia.rota[0] : ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : null); if (!alvo) return;
     // só conta quem está mesmo dentro do muro (o portão de fora e a estrada colada nele ficam fora)
     const dentro = (p) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - 0.4 && Math.abs(p.z - B.z) < D.centro / 2 - 0.4 ? b : null; };
     const sai = dentro(j), entra = dentro(alvo), murada = (b) => b && this.basesCla?.[b.k]?.muro;
@@ -599,6 +603,7 @@ export const Amiga = {
     // contorno de novo e de novo sem chegar. Na 4ª volta em 3 min aparece no último ponto, como no fim dos 60 s do portão
     if (!(this.tempo - (ia.muroV0 || -1e9) < 180)) { ia.muroV0 = this.tempo; ia.muroV = 0; }
     if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    j.montado = null; // pelo portão e em volta do muro, a pé (montado ele não passava por aqui e dava a volta pela estrada)
     ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
   },
   // anda pelos pontos do portão da base (ia.portao, de muroBaseAmiga) por cima do que a cabeça mandou; no fim volta ao normal.
@@ -796,8 +801,13 @@ export const Amiga = {
     return melhor;
   },
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
+  // dentro ou a até 6 m de fora do muro de uma base de clã murada
+  pertoMuroAmiga(p) {
+    for (const B of Object.values(this.basesCla || {})) { const D = B.muro && this.basesDesenho?.[B.k]; if (D && Math.abs(p.x - B.x) < D.centro / 2 + 6 && Math.abs(p.z - B.z) < D.centro / 2 + 6) return true; }
+    return false;
+  },
   irLongeAmiga(j, x, z, dt) {
-    const d = Math.hypot(x - j.x, z - j.z);
+    const d = Math.hypot(x - j.x, z - j.z), ia = j.ia;
     // outra terra e sem barquinho (André 2026-11-26: "qualquer um que precisasse atravessar o oceano já faria o barquinho
     // automático"): faz um com o material da mochila (30 lenha e 4 couro), igual a pedir "faz o barquinho" no chat.
     // Sem material, vai a nado como antes. Olha no máximo a cada 60 s.
@@ -806,6 +816,9 @@ export const Amiga = {
       if (tx > 0 && terraId(j.x, j.z) !== tx && contar(j.prog.mochila, 'barquinho') < 1) { j.ia.barcoFazT = this.tempo + 60; this.barcoPedidoAmiga(j); }
     }
     if (this.marAmiga(j, x, z, dt)) return false;
+    // saindo ou entrando numa base com muro, perto (André 2026-12-02: os recrutas não entravam na base para pegar os packs): a
+    // rota das estradas dava uma volta de 300 m em torno da base e empacava no muro; reto, o muroBaseAmiga leva pelo portão
+    if (d < 80 && (this.pertoMuroAmiga(j) || this.pertoMuroAmiga({ x, z }))) { ia.viagem = null; j.montado = null; this.irDireto(j, x, z, d > 5); return false; }
     if (this.longeAmiga(j, { x, z, solo: true, montado: null }, d, dt)) return false;
     if (d > 2) { j.montado = null; this.irDireto(j, x, z, d > 5); return false; }
     this.pararAmiga(j); j.montado = null; return true;
