@@ -139,7 +139,9 @@ function fecharNumeros() {
 async function mandarRelatorio() {
   if (COMBATE) { // o nível em andamento (o turno pode acabar no meio): a ronda junta com o começo do turno seguinte
     const cp = Object.entries(cur.campos).sort((a, b) => b[1] - a[1])[0]?.[0] || '', [cn, cv] = cp.split(' Nv ');
-    R.combate.atual = { nv: prog?.nivel | 0, campo: { nome: cn || '', nv: Number(cv) || 0 }, mobs: cur.mobs, xp: cur.xp, abates: cur.abates, t: r1(cur.t), drops: cur.drops };
+    // eq (2026-12-02): o equipamento de agora, para conferir um upgrade manual (COMBATE_TESTE.upgrade) logo depois do
+    // reinício que o instala, sem esperar o próximo nível ou um aviso; só para ler
+    R.combate.atual = { nv: prog?.nivel | 0, campo: { nome: cn || '', nv: Number(cv) || 0 }, mobs: cur.mobs, xp: cur.xp, abates: cur.abates, t: r1(cur.t), drops: cur.drops, eq: fotoEquip(prog?.equip) };
     R.combate.t = r1(R.combate.t);
   }
   fecharNumeros();

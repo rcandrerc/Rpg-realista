@@ -3,13 +3,13 @@
 # vida, enquanto o outro vai ser força e vida"). O mesmo robô do robo.yml (ferramentas/robo/robo.mjs) com --mago: cajado,
 # pontos meio a meio em Int e Vit, na conta própria 'robo:mago' (server/contas.js ROBO_MAGO). Só este workflow, na main,
 # entra nessa conta (server/index.js /conta/robo confere o crachá OIDC). Joga ao mesmo tempo que o robô 1, em turnos de
-# ~5 h 50, um a cada 6 h. Relatório: https://163-176-80-126.sslip.io/robo (turnos "mago-gh-...").
+# ~5 h 50, um atrás do outro (fila, como o robo.yml). Relatório: https://163-176-80-126.sslip.io/robo (turnos "mago-gh-...").
 # Rodar agora: Actions > Robô mago de testes > Run workflow.
 name: Robô mago de testes
 
 on:
   schedule:
-    - cron: '37 */6 * * *' # meia hora depois do robô 1 (os dois não entram no mesmo minuto)
+    - cron: '37 * * * *' # de hora em hora (só enche a fila), meia hora depois do robô 1 (não entram no mesmo minuto)
   workflow_dispatch:
     inputs:
       minutos:
@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: robo-mago # separado do robô 1 (robo-de-testes): cada conta joga uma vez só
-  cancel-in-progress: true # turno novo entra, o velho sai
+  cancel-in-progress: false # 2026-12-02: fila, o turno novo espera o velho acabar (motivo no robo.yml)
 
 jobs:
   jogar:
