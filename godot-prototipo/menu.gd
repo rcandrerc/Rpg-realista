@@ -2448,6 +2448,8 @@ func montar_cla() -> void:
 	var cofre := int(C.get("cofre", 0))
 	var semana := int(C.get("semana", 0))
 	vc.add_child(rotulo("Cofre: %d de ouro · Semana: %d de ouro" % [cofre, semana], 15, OURO))
+	if C.has("fundo"): # clã bot: o fundo de subir o clã fica à parte do cofre (shared/regra-bot.js repartirOuroLider)
+		vc.add_child(rotulo("Fundo para subir o clã: %d de ouro" % int(C.get("fundo", 0)), 13, OURO))
 	_cla_vivos = {}
 	_cla_chave = _chave_cla()
 	_cla_chave_lenta = _chave_cla_lenta()
@@ -2477,7 +2479,8 @@ func montar_cla() -> void:
 		vs.add_theme_constant_override("separation", 3)
 		cs.add_child(vs)
 		var nv_ok := int(P_menu.prog.get("nivel", 1)) >= int(S.lider)
-		var ouro_ok := int(C.get("cofre", 0)) >= int(S.ouro)
+		var ouro_tem := int(C.get("fundoSobe", C.get("cofre", 0))) # clã bot: o fundo + a sobra do cofre
+		var ouro_ok := ouro_tem >= int(S.ouro)
 		var tudo := nv_ok and ouro_ok
 		for it in S.get("itens", []):
 			tudo = tudo and int(it.tem) >= int(it.n)
@@ -2493,7 +2496,7 @@ func montar_cla() -> void:
 		fi.add_theme_constant_override("h_separation", 8)
 		fi.add_theme_constant_override("v_separation", 6)
 		fi.add_child(_icone_req_cla(null, "Nv", "Seu nível", int(P_menu.prog.get("nivel", 1)), int(S.lider)))
-		fi.add_child(_icone_req_cla(icone_tex("it_ouro"), "", "Ouro no cofre", int(C.get("cofre", 0)), int(S.ouro)))
+		fi.add_child(_icone_req_cla(icone_tex("it_ouro"), "", "Ouro do fundo" if C.has("fundoSobe") else "Ouro no cofre", ouro_tem, int(S.ouro)))
 		for it in S.get("itens", []):
 			if P_menu.dados.itens.has(str(it.k)):
 				fi.add_child(icone_material(str(it.k), mini(int(it.tem), int(it.n)), int(it.n)))
