@@ -12,6 +12,7 @@ s.carregarClasNpc(null);
 for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
 const C = CLAS_NPC.find((K) => K.id === 'chama'), E = s.clasNpc.chama, L = s.liderNpc(C), x = s.amigosIa.find((o) => o.amiga === L);
 E.m.length = 0; E.prox = Date.now() + 1e9; E.rev = null; E.evita = {};
+s.passeioNpc = () => false; // o passeio do clã (MORAL.passeio) depende da hora do relógio e também põe todos em Proteger o líder
 for (let i = 0; i < 3; i++) { const m = sortearRecruta(Math.random, CLA.tiers[0], 58, Date.now()); m.fn = { k: 'grind' }; E.m.push(m); s.criarRecrutaNpc(C, m, true); }
 const recs = () => s.amigosIa.filter((o) => o.amiga && E.m.some((m) => m.id === o.AMIGA.id));
 L.prog.nivel = 58;
