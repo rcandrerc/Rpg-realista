@@ -79,7 +79,8 @@ import { MERCADORES_PACK } from '../../shared/dados.js';
 import { precoPack } from '../../shared/transporte.js';
 const reg = {};
 for (const n of MERCADORES_PACK) { const T = terraEm(G, n.x, n.z); const k = n.mundo ? T?.id : 'hoje'; reg[k] = (reg[k] || 0) + 1; ok(T && alturaMundo(G, n.x, n.z) > 0.5 || !n.mundo, `${n.id} em terra (${T?.id})`); }
-ok(reg.vael <= 3 && reg.ilha <= 2 && reg.aurora <= 4, 'poucos mercadores por região: ' + JSON.stringify(reg));
+// André 2026-12-02: Malaquias e Bráulio saíram do mapa de hoje para o lado Juncal (Vael): o total não muda, só o lugar
+ok(reg.vael <= 5 && (reg.vael + reg.hoje) <= 8 && reg.ilha <= 2 && reg.aurora <= 4, 'poucos mercadores por região: ' + JSON.stringify(reg));
 ok(new Set(MERCADORES_PACK.map((n) => n.merch)).size === MERCADORES_PACK.length, 'cada mercador faz um pack diferente');
 let melhorTerra = 0, melhorMar = 0;
 for (const a of MERCADORES_PACK) for (const b of MERCADORES_PACK) {

@@ -9,6 +9,10 @@ import { guardar, contar } from '../../shared/progresso.js';
 const bugs = [];
 for (const [i, M] of HISTORIA.entries()) etapasDe(M).forEach((E, e) => {
   if (E.ev === 'falar') return;
+  // André 2026-12-02: história desligada e abandonada ("esquece essa história"); Malaquias e Bráulio foram para o lado Juncal
+  // (Geada) a pedido dele. Etapa da história com esses mercadores não entra na varredura.
+  const geada = MAPA_CLAREIRA.npcs.filter((n) => n.raca === 'geada' && n.funcao === 'pack').map((n) => n.id);
+  if ([M.npc, E.npc, String(E.alvo || '').replace('npc:', '')].some((id) => geada.includes(id))) return;
   const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('A', 'Ana'), p = j.prog;
   p.nivel = M.nv; p.ouro = 1e6; p.mochila.fill(null);
   for (const k of ['machado', 'picareta', 'vara']) guardar(p.mochila, { k, n: 1 });
