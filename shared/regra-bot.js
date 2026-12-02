@@ -45,6 +45,10 @@ export function moralDoDia(a, t = Date.now()) { return moralDoGrind(grindDoDia(a
 export function grindQueSobra(a, t = Date.now()) { return Math.max(0, MORAL.dia.horas * 3600 - grindDoDia(a, t).seg); }
 // no time com um jogador de verdade: XP normal e o tempo não conta (André 2026-12-02: "usar o seu tempo livre para upar
 // seus recrutas ou ajudar o seu lado")
+// no time com um jogador real que está perto (até r m): o bot está lutando junto dele. Longe, o time não segura a volta para
+// casa depois de 5 quedas (BOT_MORTES): 2026-12-02 o Dário, no time do André mas caçando sozinho na Ilha do Meio, morreu 5
+// vezes em 2 min renascendo no totem da Vila da Maré e nunca voltou para a base
+export function timeJuntoDeJogador(sim, a, r = 80) { return !!a?.time?.membros?.some((id) => { const o = sim.jogadores?.get(id); return !!o && !o.bot && Math.hypot(o.x - a.x, o.z - a.z) <= r; }); }
 export function timeComJogadorReal(sim, a) { return !!a?.time?.membros?.some((id) => { const o = sim.jogadores?.get(id); return !!o && !o.bot; }); }
 // quanto a XP, o ouro e o drop valem agora (a.moXp): moral/100, sem piso; 1 no time com jogador real
 export function xpDaMoral(sim, a) { return !moralDoDiaLigada() || timeComJogadorReal(sim, a) ? 1 : Math.round(moralDoDia(a) / 100 * 1000) / 1000; }

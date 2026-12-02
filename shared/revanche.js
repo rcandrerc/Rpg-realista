@@ -9,28 +9,50 @@
 //  Sem juntar todos em REVANCHE.espera min: desiste do mesmo jeito (nunca vai um de cada vez)
 import { CLAS_NPC } from './dados.js';
 
-export const REVANCHE = { ligado: true, mortes: 2, janela: 3600, perto: 25, espera: 600, calma: 1200, evitaH: 3 };
+// raio: morte fora de campo (renasceu e voltou, a caminho) conta para o campo mais perto até raio m; evitaRaio: desistir de
+// um campo evita também os campos até evitaRaio m dele (a mesma ilha). Servidor 2026-12-02: o Dário morreu ~20 vezes em 1 h na
+// Ilha do Meio alternando entre os dois campos de lá e morrendo no caminho, e nenhuma dessas mortes contava
+export const REVANCHE = { ligado: true, mortes: 2, janela: 3600, perto: 25, espera: 600, calma: 1200, evitaH: 3, raio: 150, evitaRaio: 220 };
 
 export const Revanche = {
   // o clã bot de que este ctx é líder (null = não é líder de clã bot)
   claRevancheDe(ctx) { const C = CLAS_NPC.find((o) => o.lider === ctx?.AMIGA?.id); const E = C && this.clasNpc?.[C.id]; return C && E ? { C, E } : null; },
   // o líder caiu (cabecaAmiga, antes de textoMorteAmiga): q = j.quedaDe, campo = o campo onde estava
   revancheMorteNpc(ctx, j, q, campo) {
-    if (!REVANCHE.ligado || !q?.guerra || !campo?.id) return;
+    if (!REVANCHE.ligado || !q?.guerra) return;
+    if (!campo?.id && j) campo = this.campoPertoRevanche(j.x, j.z, REVANCHE.raio); // fora de campo: o campo mais perto de onde caiu
+    if (!campo?.id) return;
     const K = this.claRevancheDe(ctx); if (!K) return;
     const { E } = K, t = this.tempo, R = E.rev;
-    if (R && R.campo === campo.id && R.fase !== 'juntar') { // morreu de novo na revanche
+    // morreu de novo na revanche (também esperando o clã juntar: antes essas não contavam e ele seguia morrendo ali)
+    if (R && (R.campo === campo.id || this.pertoCampoRevanche(R.campo, campo.id))) {
       if (++R.n >= REVANCHE.mortes) this.desistirRevancheNpc(E, R.campo);
       this.salvarClasNpc?.(); return;
     }
     if (R) return;
-    const M = (E.mortesCampo ||= {}), m = M[campo.id] && t - M[campo.id].t < REVANCHE.janela ? M[campo.id] : (M[campo.id] = { n: 0, t });
+    // a contagem é da região: morte no campo vizinho (até evitaRaio) soma na mesma conta
+    const M = (E.mortesCampo ||= {}), viz = Object.keys(M).find((k) => k !== campo.id && t - M[k].t < REVANCHE.janela && this.pertoCampoRevanche(k, campo.id));
+    if (viz && !M[campo.id]) { M[campo.id] = M[viz]; delete M[viz]; }
+    const m = M[campo.id] && t - M[campo.id].t < REVANCHE.janela ? M[campo.id] : (M[campo.id] = { n: 0, t });
     m.n++; m.t = t;
     if (m.n >= REVANCHE.mortes) { delete M[campo.id]; E.rev = { campo: campo.id, nome: campo.nome || '', fase: 'juntar', n: 0, t0: t }; this.logCar?.(E, `O líder chamou o clã todo para a revanche em ${campo.nome || 'um campo'}`); }
     this.salvarClasNpc?.();
   },
+  // o campo de caça mais perto de (x, z) até r metros (def), ou null
+  campoPertoRevanche(x, z, r) {
+    let m = null, dm = r; for (const o of this.cacas || []) { const d = Math.hypot(o.def.x - x, o.def.z - z); if (d <= dm && !o.def.boss) { m = o.def; dm = d; } }
+    return m;
+  },
+  // os dois campos estão a até REVANCHE.evitaRaio m um do outro (a mesma região)?
+  pertoCampoRevanche(a, b) {
+    const A = this.cacas?.find((o) => o.def.id === a)?.def, B = this.cacas?.find((o) => o.def.id === b)?.def;
+    return !!A && !!B && Math.hypot(A.x - B.x, A.z - B.z) <= REVANCHE.evitaRaio;
+  },
   desistirRevancheNpc(E, campo) {
-    (E.evita ||= {})[campo] = Date.now() + REVANCHE.evitaH * 3600e3; E.rev = null;
+    const ate = Date.now() + REVANCHE.evitaH * 3600e3;
+    (E.evita ||= {})[campo] = ate; E.rev = null;
+    // e os campos em volta (a mesma ilha): antes ele desistia de um e ia morrer no vizinho
+    for (const o of this.cacas || []) if (o.def.id !== campo && this.pertoCampoRevanche(campo, o.def.id)) E.evita[o.def.id] = Math.max(E.evita[o.def.id] || 0, ate);
     this.logCar?.(E, 'O líder desistiu da revanche e mudou de campo');
   },
   // os campos que o clã evita agora (campoAmiga): Set de ids, ou null

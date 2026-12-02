@@ -52,3 +52,24 @@ ok(s.revancheEscolhaNpc(x, L) === null && !E.rev, 'ficou lá sem morrer: venceu,
 morre(); morre(); recs().forEach((r) => { r.amiga.x = 500; });
 s.tempo += REVANCHE.espera + 1;
 ok(s.revancheEscolhaNpc(x, L) === null && !E.rev && E.evita[campo.id] > Date.now(), 'o clã não juntou a tempo: desiste e muda de campo');
+// servidor 2026-12-02: ~20 mortes em 1 h na Ilha do Meio (Dário), alternando os 2 campos de lá e morrendo no caminho
+const viz = s.cacas.map((c) => c.def).find((c) => c.id !== campo.id && !c.boss && Math.hypot(c.x - campo.x, c.z - campo.z) <= REVANCHE.evitaRaio);
+// morte fora de campo (renasceu e voltou) perto do campo conta para ele
+E.rev = null; E.evita = {}; E.mortesCampo = {}; s.tempo += REVANCHE.janela + 1;
+L.x = campo.x + 30; L.z = campo.z; s.revancheMorteNpc(x, L, { tipo: 'jogador', guerra: true, nome: 'Ulric' }, null); morre();
+ok(E.rev?.campo === campo.id, 'morte fora de campo, perto dele, conta para a revanche');
+// morrer esperando o clã juntar também conta: 2 -> desiste
+morre(); morre();
+ok(!E.rev && E.evita[campo.id] > Date.now(), 'morreu esperando o clã juntar: conta e desiste');
+if (viz) {
+  ok(E.evita[viz.id] > Date.now(), `desistir evita também o campo vizinho (${viz.nome}, ${Math.round(Math.hypot(viz.x - campo.x, viz.z - campo.z))} m)`);
+  E.rev = null; E.evita = {}; E.mortesCampo = {}; s.tempo += REVANCHE.janela + 1;
+  morre(); s.revancheMorteNpc(x, L, { tipo: 'jogador', guerra: true, nome: 'Ulric' }, viz);
+  ok(!!E.rev, '1 morte num campo e 1 no vizinho: soma na mesma conta (a região)');
+} else console.log('(sem campo vizinho a até', REVANCHE.evitaRaio, 'm deste campo: pulei os casos de vizinho)');
+// time com jogador LONGE não segura a volta para casa depois de 5 quedas (BOT_MORTES)
+const { timeJuntoDeJogador } = await import('../../shared/regra-bot.js');
+const T = { membros: [p.id, L.id] }; L.time = T; p.x = L.x + 500; p.z = L.z;
+ok(!timeJuntoDeJogador(s, L), 'no time do jogador, mas ele está a 500 m: não conta como junto');
+p.x = L.x + 10; ok(timeJuntoDeJogador(s, L), 'jogador do time a 10 m: junto');
+L.time = null;
