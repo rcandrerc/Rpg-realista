@@ -50,10 +50,12 @@ const d = Math.hypot(pedrao.x - joca.x, pedrao.z - joca.z), esperado = precoPack
 const ouro0 = j.prog.ouro || 0;
 s.eventos = []; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
 ok(!j.prog.pack && j.prog.ouro - ouro0 === esperado && esperado > 45, `entregou a ${d.toFixed(0)} m por ${esperado} de ouro`);
-// mercado cheio: depois de 4 entregas cai 3% cada
-for (let i = 0; i < 6; i++) { j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' }); }
+// mercado cheio (regra F, André 2026-12-02): depois de PACK_REGRAS.mercado.livres entregas, em qualquer mercador, cai a cada uma
+const { PACK_REGRAS: PRM, mercadoK: mK } = { ...(await import('../../shared/dados.js')), ...(await import('../../shared/transporte.js')) };
+for (let i = 0; i < PRM.mercado.livres + 2; i++) { j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' }); }
 s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o1 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
 ok(j.prog.ouro - o1 < esperado && avisos().some((t) => /mercado cheio/.test(t)), 'mercado cheio paga menos: ' + (j.prog.ouro - o1));
+ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j.prog, 'm_pedra', 'lenha'), 'a queda vale em qualquer mercador e pack (trocar de mercador não zera)');
 
 // pack largado e pego
 j.prog.pack = { k: 'pedra', ox: 0, oz: 0 };

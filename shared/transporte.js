@@ -79,13 +79,16 @@ export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus '
   const navio = (pack.nav || 0) >= PR.navioMin ? PR.navio : 1;
   return Math.round(P.base * fatorDistancia(d) * PR.k * (1 + PR.mercador.preco * kMercador(pts) + titulo) * area * PR.extra * navio);
 }
-// mercado cheio (Quimera mgPkDm): por mercador e tipo de pack, guardado na conta (p.pkD = { 'npc:k': [n, ms] })
+// mercado cheio (Quimera mgPkDm), guardado na conta (p.pkD = { '*': [n, ms] }). André 2026-12-02 (regra F): conta TODOS os
+// packs que a pessoa entregou, em qualquer mercador (antes era por mercador e tipo, e trocar de mercador zerava a queda); só
+// começa a cair depois de mais packs (livres), mas demora mais para recuperar (volta). Vale igual para jogador e bot.
+const MERCADO_CHAVE = '*';
 const mercadoN = (p, chave, agora) => { const e = p.pkD?.[chave]; if (!e) return 0; const s = e[0] - Math.max(0, agora - e[1]) / (PR.mercado.volta * 1000); return s > 0 ? s : 0; };
-export const mercadoK = (p, npc, k, agora = Date.now()) => Math.max(PR.mercado.minimo, 1 - PR.mercado.cai * Math.max(0, mercadoN(p, npc + ':' + k, agora) - PR.mercado.livres));
+export const mercadoK = (p, npc, k, agora = Date.now()) => Math.max(PR.mercado.minimo, 1 - PR.mercado.cai * Math.max(0, mercadoN(p, MERCADO_CHAVE, agora) - PR.mercado.livres));
 export function mercadoConta(p, npc, k, agora = Date.now()) {
   const D = p.pkD ||= {};
   for (const q of Object.keys(D)) if (mercadoN(p, q, agora) <= 0) delete D[q];
-  D[npc + ':' + k] = [mercadoN(p, npc + ':' + k, agora) + 1, agora];
+  D[MERCADO_CHAVE] = [mercadoN(p, MERCADO_CHAVE, agora) + 1, agora];
 }
 // valida o que vem da conta (progressoValido chama)
 export function packValido(o) {
