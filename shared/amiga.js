@@ -3095,7 +3095,7 @@ export const Amiga = {
   plantarSozinhoAmiga(j, av, noite, voltar, dt) {
     const D = DIARIAS.lista.find((x) => x.id === 'arvores'), st = this.diariasDe(j);
     if (noite || !D || (st.n.arvores || 0) >= D.n || this.vigorLivreAmiga(j) < 1 || av.tentou > 12) {
-      if (av.tentou > 12) j.ia.diariaFalhou = this.tempo + 1800; // não deu: tenta outra coisa por meia hora
+      if (av.tentou > 12) j.ia.diariaFalhou = this.tempo + 3 * 3600; // não deu: tenta outra coisa por 3 h (antes meia hora: voltava logo para os mesmos quadrados)
       return voltar();
     }
     let s = this.sementePlantioAmiga(j);
@@ -3104,8 +3104,16 @@ export const Amiga = {
       if (j.prog.ouro < preco * n || !guardar(j.prog.mochila, { k: 'semente_' + NPC_VIDA.diaria.arvores[0], n })) { j.ia.diariaFalhou = this.tempo + 1800; return voltar(); }
       j.prog.ouro -= preco * n; s = NPC_VIDA.diaria.arvores[0];
     }
-    if (!av.alvo) { av.alvo = this.quadradoPlantioAmiga(j, (av.ruins ||= new Set())); if (!av.alvo) { j.ia.diariaFalhou = this.tempo + 1800; return voltar(); } }
-    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) return;
+    // os quadrados que não deram ficam lembrados por 6 h (antes cada saída começava do zero e voltava aos mesmos quadrados
+    // ruins perto de casa: 12 tentativas, meia hora parado, de novo; simulação de 40 dias, 2026-12-02) e o quadrado já vem
+    // conferido (livre de árvore e pedra), como no plantio do dia
+    if (!j.ia.plantRuins || this.tempo > (j.ia.plantRuinsAte || 0)) { j.ia.plantRuins = new Set(); j.ia.plantRuinsAte = this.tempo + 6 * 3600; }
+    av.ruins = j.ia.plantRuins;
+    if (!av.alvo) { for (let n = 0; n < 30 && !av.alvo; n++) { const c = this.quadradoPlantioAmiga(j, av.ruins); if (!c) break; if (this.quadradoArvoreLivre?.(c.i, c.k, !!ARVORES_PLANTIO[s]?.grande) ?? true) av.alvo = c; else av.ruins.add(c.key); }
+      if (!av.alvo) { j.ia.diariaFalhou = this.tempo + 1800; return voltar(); } av.alvoT = this.tempo; }
+    // quadrado que ele não alcança (água, morro, ilha): em 4 min sem chegar, desiste dele e tenta outro. Antes andava para
+    // lá sem fim (simulação de 40 dias, 2026-12-02: líderes 118 h na fase "plantar" e o grind deles parou no dia 5)
+    if (!this.chegouMissaoAmiga(j, av.alvo.x, av.alvo.z, dt)) { if (this.tempo - (av.alvoT ?? this.tempo) > 240) { av.ruins.add(av.alvo.key); av.alvo = null; av.tentou++; } return; }
     this.pararAmiga(j);
     const n0 = st.n.arvores || 0; av.tentou++;
     this.plantarArvore(j.id, { s, x: av.alvo.x, z: av.alvo.z, q: true });
