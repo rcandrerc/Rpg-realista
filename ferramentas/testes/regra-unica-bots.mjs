@@ -48,8 +48,21 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
   ok(Math.abs(moralDoDia(corpo(1.5 * 3600)) - 65.6) < 1, 'curva: 1,5 h de grind sozinho deixa a moral em ~66');
 }
 
+// CAMPO DE CAÇA: acima do Nv 30 todo bot vai nos 3 campos mais fortes do nível, qualquer que seja o gosto dele
+{
+  const cacas = [70, 66, 62, 58, 54, 50, 46].map((n, i) => ({ def: { id: 'c' + i, nivel: n, x: i * 50, z: 0 } }));
+  const vistos = {};
+  for (const [k, gosto] of [...Object.keys(tipos).map((k) => [k, 'baixo']), ['recruta do jogador', 'alto']]) {
+    const c = Object.assign(ctx(k), { cacas, amigosIa: [], rotinaAmiga: () => ({ campo: gosto }), moradiaAmiga: () => ({ x: 0, z: 0 }) });
+    const j = { prog: { nivel: 64 }, x: 0, z: 0 }, ids = new Set();
+    for (let i = 0; i < 60; i++) ids.add(c.campoAmiga(j)?.id);
+    vistos[gosto === 'alto' ? 'gosto alto' : k] = [...ids].sort().join(',');
+  }
+  ok(Object.values(vistos).every((v) => v === vistos['gosto alto'] && v.split(',').length === 3), `campo Nv 64 com gosto "baixo": os mesmos 3 mais fortes (os do gosto "alto") para os 4 tipos (${JSON.stringify(vistos)})`);
+}
+
 // CATRACA: separações por tipo de bot fora de shared/regra-bot.js (2026-12-02, main @40cffc2 + PR da regra única)
-const TETO = { 'shared/amiga.js': 73, 'shared/cla.js': 24, 'shared/guerra.js': 2, 'shared/patente.js': 4, 'shared/simulacao.js': 14, 'shared/time-clas.js': 1, 'server/index.js': 2 };
+const TETO = { 'shared/amiga.js': 69, 'shared/cla.js': 24, 'shared/guerra.js': 2, 'shared/patente.js': 4, 'shared/simulacao.js': 14, 'shared/time-clas.js': 1, 'server/index.js': 2 };
 const RE = /AMIGA\.clanpc|fixoClaNpc|liderClaBotAmiga|AMIGA\.recruta|AMIGA\.lar\b|AMIGA\.rival/g;
 // arquivo novo (ou fora da lista) não pode separar tipo de bot nenhum
 const todos = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)).filter((f) => f !== 'shared/regra-bot.js');
