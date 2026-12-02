@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
@@ -140,8 +140,9 @@ class SalaClareira extends Room {
     for (const ctx of this.sim.amigosIa) ctx.amigaSair(id);
     this.sim.removerJogador(id); this.visao.esquecer(id); this.contaDe?.delete(id);
   }
-  onCreate() {
+  onCreate(opcoes) {
     salas.add(this);
+    if (opcoes?.mundoSempre === true) { this.autoDispose = false; this.mundoSempre = true; } // a sala do mundo sempre ligado (ligarMundoSempre)
     // revisão de segurança 2026-11-19: mensagem do tipo '__proto__' achava o Object.prototype na tabela do Colyseus e
     // derrubava o servidor inteiro (TypeError fora de qualquer try). Sem protótipo, tipo desconhecido é só ignorado
     Object.setPrototypeOf(this.onMessageHandlers, null);
@@ -630,6 +631,36 @@ class SalaClareira extends Room {
     this.sim.enviarLotes(client.sessionId);
   }
 
+  // Mundo sempre ligado (MUNDO_SEMPRE, André 2026-12-02): a presença sem corpo entra como um painel do clã aberto de todos os
+  // clãs. Os NPCs, os líderes e os recrutas dos clãs de quem está fora ganham corpo e seguem a ordem/rotina deles no mundo.
+  ligarMundoSempre() {
+    const id = MUNDO_SEMPRE.id;
+    this.sim.paineis.set(id, ''); // conta como gente online (genteOnline): ninguém sai do mundo quando o último jogador sai
+    for (const ctx of this.sim.amigosIa) {
+      if (contas && !ctx.amiga) {
+        if (ctx.AMIGA.terreno || ctx.fazTarefasDef?.()) { const l = contas.loteDoDono(ctx.AMIGA.conta); if (l) this.sim.carregarLotes([l]); }
+        if (!this.sim.npcSalvos?.has(ctx.AMIGA.id)) this.sim.carregarNpc(ctx.AMIGA.id, contas.lerMundo('npc:' + ctx.AMIGA.id));
+      }
+      ctx.amigaEntrar(id, false);
+    }
+    if (contas) {
+      this.sim.lerNpc ||= (k) => contas.lerMundo('npc:' + k);
+      const lista = contas.clasDasContas().filter((o) => !heroiDe(o.conta));
+      try { this.sim.entrarRecrutasSemLider(lista, id); } catch (e) { console.warn('mundo sempre: recrutas sem líder:', e.message); }
+      // o tempo fora de cada clã até agora (servidor desligado, ou o líder fora antes do mundo sempre ligado) vale uma vez, como
+      // quando o painel abre (painelEntrou); o registro vai para a conta. Depois disso o mundo não para mais
+      for (const o of lista) {
+        try {
+          const cid = Number(o.conta.slice(1)), prog = contas.lerProgresso(cid); if (!prog?.cla) continue;
+          const novos = new Set(this.sim.recrutasNoMundo({ conta: o.conta }).filter((x) => x.amiga).map((x) => x.AMIGA.id));
+          this.sim.painelEntrou(o.conta, prog.cla, prog.nivel | 0, novos);
+          contas.salvarProgresso(cid, prog);
+        } catch (e) { console.warn('mundo sempre: tempo fora do clã:', e.message); }
+      }
+    }
+    console.log(`Mundo sempre ligado: ${[...this.sim.jogadores.values()].filter((j) => j.bot).length} bots no mundo`);
+  }
+
   onDispose() { this.salvarProgressos(); salas.delete(this); if (contas && !salas.size) this.npcsForaDoMundo(false); }
   // Aventureiros fora do mundo (NPCS_NO_MUNDO, André 2026-11-12): sem corpo com gente jogando; só evoluem com a sala
   // vazia. Abrindo a primeira sala: ganha o XP do tempo vazio (xpOfflineNpc) e marca a hora. Fechando a última: só marca
@@ -1065,7 +1096,8 @@ app.get('/saude', (_req, res) => {
   const A = saudeAnterior;
   // correcoes = "corrigir" mandados (rollback), silencioMaxMs = maior tempo sem posição de um celular, engasgos = silêncios
   // de mais de 1 s; todos da última janela fechada mais a atual (1 a 2 min)
-  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude() }); // medidor: só quantas contas são medidas
+  let bots = 0; for (const s of salas) for (const j of s.sim.jogadores.values()) if (j.bot) bots++; // mundo sempre ligado (MUNDO_SEMPRE): os bots no mundo, com ou sem gente
+  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, bots, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude() }); // medidor: só quantas contas são medidas
 });
 // Reinício com aviso na tela (André 2026-11-12): faixa "o servidor reinicia em 1 minuto" e depois a contagem grande de
 // REINICIO.contagem s (godot-prototipo/reinicio.gd). O servidor manda {t:'reinicio', s} a cada 10 s (quem entra no meio também vê)
@@ -1456,4 +1488,6 @@ gameServer.listen(PORTA).then(() => {
     let n = 0; req.on('data', (c) => { n += c.length; if (n > MATCH.corpoMax) req.destroy(); });
   });
   console.log(`Servidor do RPG no ar: http://localhost:${PORTA}`); vigiarReserva();
+  // o mundo sempre ligado (MUNDO_SEMPRE): a sala abre já, sem ninguém, e não fecha mais; quem entra cai nela (joinOrCreate)
+  if (MUNDO_SEMPRE.ligado && contas) colyseus.matchMaker.createRoom('clareira', { mundoSempre: true }).then(() => { const s = [...salas].find((x) => x.mundoSempre); s?.ligarMundoSempre(); }).catch((e) => console.error('mundo sempre: a sala não abriu', e));
 });

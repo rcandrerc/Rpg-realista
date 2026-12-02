@@ -58,9 +58,13 @@ export const Caravana = {
     const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = E.bau || [];
     this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
-    if (Object.entries(custo).some(([k, q]) => contar(b, k) < q)) return false;
-    if (!guardar(p.mochila, { k: 'carrinho', n: 1 })) return false;
-    for (const [k, q] of Object.entries(custo)) tirar(b, k, q);
+    // o material vale do baú e da mochila do líder (André 2026-12-02: o Dário com a bolsa cheia esperando o carrinho); tira
+    // primeiro da mochila, assim abre espaço para o carrinho mesmo com a bolsa cheia
+    if (Object.entries(custo).some(([k, q]) => contar(b, k) + contar(p.mochila, k) < q)) return false;
+    const de = Object.entries(custo).map(([k, q]) => [k, Math.min(q, contar(p.mochila, k))]);
+    for (const [k, n] of de) if (n > 0) tirar(p.mochila, k, n);
+    if (!guardar(p.mochila, { k: 'carrinho', n: 1 })) { for (const [k, n] of de) if (n > 0) guardar(p.mochila, { k, n }); return false; }
+    for (const [k, n] of de) if (custo[k] - n > 0) tirar(b, k, custo[k] - n);
     this.logCar(E, 'O líder fez um carrinho de carga'); L.progSujo = true;
     return true;
   },

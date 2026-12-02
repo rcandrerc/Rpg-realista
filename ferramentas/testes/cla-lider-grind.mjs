@@ -37,7 +37,7 @@ L.ia.av = { fase: 'escolher' }; E.ordensT = 9e15; x.plantioDiaFaltaAmiga = () =>
 let caçou = false;
 let comprou = false;
 for (let t = 0; t < 20 * 60 * 6 && !caçou; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.prog.mochila.some((o) => o?.k === 'pocao')) comprou = true; if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) caçou = true; }
-ok(comprou, 'comprou poção com o ouro que ficou na bolsa');
+ok(!comprou, 'não compra poção: só a do drop (André 2026-12-02)');
 ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (${JSON.stringify(L.ia.av)?.slice(0, 80)})`);
 // 4) "Proteger o líder" só em situação específica (André 2026-12-01: "qd for fazer pack ou na guerra")
 { const pas = s.passeioNpc, am = s.ameacaClaNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false;

@@ -7,7 +7,9 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA } from './dados.js';
+import { territorioDe } from './base.js';
+import { contar } from './progresso.js';
 
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
@@ -69,3 +71,21 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
   E.ouroL = p.ouro | 0;
   return mexeu;
 }
+
+// ---------- LADO DO MAPA ----------
+// todo bot coleta, minera, pesca e planta só no lado da raça dele ou em terra livre (André 2026-12-02: "só tem geada no mapa
+// ali perto da clareira... eles não estão ficando no lado deles"): acabava a árvore/o veio e ia para o próximo mais perto,
+// atravessando a divisa. true = (x, z) é do lado da outra raça
+export function ladoInimigoBot(sim, j, x, z) { const t = territorioDe(x, z); return (t === 'chama' || t === 'geada') && t !== (sim.racaDe?.(j) || 'chama'); }
+
+// ---------- TAREFA DE LÍDER: CARRINHO ----------
+// o líder sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for material de usar
+// carrinho... uma boa parte eles vendem para NPC... e a outra parte eles jogam na Action House"): guarda só o material do
+// carrinho (FERRAMENTAS_FAZENDA.carrinho.custo); null = não é o caso
+export function guardaLiderSemCarrinho(ctx, j) {
+  if (papelBot(ctx) !== 'lider' || j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0) return null;
+  return { ...FERRAMENTAS_FAZENDA.carrinho.custo };
+}
+
+// POÇÃO (André 2026-12-02, todos os bots): nenhum bot compra poção, usa só a que cai dos monstros (como ele joga)
+export const BOT_COMPRA_POCAO = false;

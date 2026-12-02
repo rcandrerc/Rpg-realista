@@ -1410,15 +1410,8 @@ func opcoes_mercador(n: Dictionary) -> Array:
 	var nx: float = n.no.position.x
 	var nz: float = n.no.position.z
 	# o material aparece desenhado em cima, com tem/precisa (conversa.gd _itens_passe, igual ao passe do Gaspar)
-	var fala := "Eu faço o %s com o material aí em cima.\nQuanto paga em cada mercador (mais longe e área mais forte = mais caro):" % PK[k].nome
-	var lista := []
-	for o in m.npcs:
-		if o.funcao != "pack" or o == n:
-			continue
-		lista.append([str(o.nome).get_slice(",", 0), preco({"k": k, "ox": nx, "oz": nz}, o.no.position.x, o.no.position.z)])
-	lista.sort_custom(func(a, b): return a[1] > b[1])
-	for e in lista:
-		fala += "\n · %s: %d de ouro" % [e[0], e[1]]
+	# André 2026-12-02: quanto paga em cada mercador vai em cartões (conversa.gd, destinos_mercador), com a queda e o valor de agora
+	var fala := "Eu faço o %s com o material aí em cima. Embaixo, quanto cada mercador paga agora por ele (mais longe e área mais forte = mais caro)." % PK[k].nome
 	# André 2026-11-12: dois botões separados, sempre na janela. "Criar pack" (a barrinha de criar) e "Entregar pack",
 	# que só acende com um pack nas costas que não foi feito aqui, já com o ouro que vai receber.
 	# [texto, ícone, Callable, aceso]
@@ -1433,7 +1426,9 @@ func opcoes_mercador(n: Dictionary) -> Array:
 		if Vector2(nx - float(pk.ox), nz - float(pk.oz)).length() < float(PR.perto):
 			ops.append(["Entregar pack%s (feito aqui)" % onde, "it_ouro", func(): m.hud.aviso("Esse pack foi feito aqui. Leve pra outro mercador: quanto mais longe, mais paga!"), false])
 			return
-		ops.append(["Entregar pack%s · +%d ouro" % [onde, preco(pk, nx, nz)], "it_ouro", func(): m.rede("pack", {"acao": "entregar", "npc": n.id, "de": de, "i": i}); m.sons.tocar("moedas", -4.0), true])
+		var qd := queda(str(n.id), str(pk.k))
+		var caiu := " (−%d%%)" % int(round((1.0 - qd) * 100.0)) if qd < 0.995 else ""
+		ops.append(["Entregar pack%s · +%d ouro%s" % [onde, int(round(preco(pk, nx, nz) * qd)), caiu], "it_ouro", func(): m.rede("pack", {"acao": "entregar", "npc": n.id, "de": de, "i": i}); m.sons.tocar("moedas", -4.0), true])
 	entregar.call(p.get("pack"), "costas", 0)
 	var c2 = p.get("carrinho")
 	if c2 is Dictionary and _perto_de(c2.get("chao"), nx, nz, float(V.carrinho.entregar)) or m.mov.veiculo.get("k", "") == "carrinho":
@@ -1446,6 +1441,34 @@ func opcoes_mercador(n: Dictionary) -> Array:
 		for i in pp.size():
 			entregar.call(pp[i], "porao", i)
 	return [fala, ops]
+
+# André 2026-12-02 ("mostrar o percentual de queda que já teve e o valor atualizado que a gente vai receber"): o mercado
+# cheio do servidor (shared/transporte.js mercadoK), por jogador, mercador e tipo de pack: 1.0 = sem queda
+func queda(npc_id: String, k: String) -> float:
+	var M: Dictionary = PR.get("mercado", {})
+	var D = m.P.prog.get("pkD", {})
+	var e = D.get(npc_id + ":" + k) if D is Dictionary else null
+	if M.is_empty() or not (e is Array) or e.size() < 2:
+		return 1.0
+	var agora := Time.get_unix_time_from_system() * 1000.0
+	var nn := maxf(0.0, float(e[0]) - maxf(0.0, agora - float(e[1])) / (float(M.volta) * 1000.0))
+	return maxf(float(M.minimo), 1.0 - float(M.cai) * maxf(0.0, nn - float(M.livres)))
+
+# os mercadores que compram o pack feito aqui: [{nome, valor (já com a queda), queda (0..1 que caiu)}], do que paga mais
+func destinos_mercador(n: Dictionary) -> Array:
+	var k := str(n.get("info", {}).get("merch", ""))
+	if not PK.has(k):
+		return []
+	var nx: float = n.no.position.x
+	var nz: float = n.no.position.z
+	var lista := []
+	for o in m.npcs:
+		if o.funcao != "pack" or o == n:
+			continue
+		var qd := queda(str(o.id), k)
+		lista.append({"nome": str(o.nome).get_slice(",", 0), "valor": int(round(preco({"k": k, "ox": nx, "oz": nz}, o.no.position.x, o.no.position.z) * qd)), "queda": 1.0 - qd})
+	lista.sort_custom(func(a, b): return a.valor > b.valor)
+	return lista
 
 func _perto_de(q, x: float, z: float, d: float) -> bool:
 	return q is Dictionary and Vector2(float(q.x) - x, float(q.z) - z).length() <= d
