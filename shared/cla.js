@@ -2064,6 +2064,12 @@ export const Cla = {
       if (semCarro) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
       else mais({ tecido: 10, carvao: 20 }); // com carrinho: o tecido e o carvão dos galões da caravana (o tecido só cai de Imp e de chefe; o carvão comprado poupa a lenha do nível)
       mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
+      // o carvão que o aço do nível pede (simulação de 40 dias, 2026-12-02: 570 de minério e 190 barras parados no baú por
+      // falta de carvão na fornalha): 2 carvões de material + o combustível de cada aço, e o das barras que ainda faltam
+      { const qa = CLA.niveis[(E.nv || 1) + 1]?.mat?.barra_aco | 0, b = E.bau || [];
+        if (qa) { const F = FORNALHA, rA = F.receitas.barra_ferro, rF = F.receitas.minerio_ferro, cb = F.combustivel.carvao;
+          const a = Math.max(0, qa - contar(b, 'barra_aco')), fb = Math.max(0, a - contar(b, 'barra_ferro'));
+          const c = a * (rA.ent2.n + Math.ceil(rA.dur / cb)) + fb * Math.ceil(rF.dur / cb); if (c > 0) mais({ carvao: c }); } }
       const tem = (k) => contar(E.bau || [], k) + contar(j.prog.mochila, k);
       const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - tem(k); if (f > 0) falta[k] = f; }
       // a barra do carrinho que falta também vale em minério (3 para 1, a fornalha do líder funde): a Casa do Comércio vende
