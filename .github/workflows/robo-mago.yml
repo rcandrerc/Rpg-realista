@@ -46,7 +46,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Jogar no servidor de verdade (mago)
-        run: node ferramentas/robo/robo.mjs --combate --cacar --mago --minutos "${{ github.event.inputs.minutos || '350' }}"
+        env:
+          MINUTOS: ${{ github.event.inputs.minutos || '350' }}
+        run: node ferramentas/robo/robo.mjs --combate --cacar --mago --minutos "$MINUTOS"
       - name: Guardar o relatório
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,12 +69,12 @@ jobs:
     runs-on: ${{ github.event.repository.private && (vars.RUNNER_ROBO_MAGO || 'aethra-robo-mago') || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
-      actions: write # só para pedir o próximo turno deste workflow
+      actions: write # vale para o repositório todo, mas só neste job (o jogar não tem); o curl só pede o próximo turno
     steps:
       - name: Pedir o próximo turno
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+          curl -q -fsS --retry 3 -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/robo-mago.yml/dispatches" \
             -d '{"ref":"main","inputs":{"minutos":"350"}}'
