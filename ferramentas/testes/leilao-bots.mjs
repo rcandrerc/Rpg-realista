@@ -76,9 +76,9 @@ ok(p.ouro < 500, `pagou a taxa de anúncio (${500 - p.ouro} de ouro)`);
   ok(L.achar(an.id), 'com pouco ouro livre não compra consumível (guarda para a meta)');
   p.ouro = 1e6; a.leilaoBot.visto = 1e6; a.leilaoBot.poupado = 0; a.leilaoBot.meta = null;
   C.leilaoBotAmiga(a);
-  ok(!L.achar(an.id), 'com muito ouro sobrando compra a poção barata');
-  ok(L.caixa.c77?.ouro > 0, 'o vendedor recebe o ouro com o Otávio');
-  ok(a.leilaoBot.log.some((x) => x.o === 'comprou' && /Zé/.test(x.txt)), 'o negócio vai para o registro dela (relatório e chat)');
+  // André 2026-12-02 (regra-bot.js BOT_COMPRA_POCAO): nenhum bot compra poção, nem no leilão, nem barata, nem rico
+  ok(L.achar(an.id), 'nem com muito ouro sobrando compra poção (só usa a que cai dos monstros)');
+  L.cancelar(an.id, 'c77');
 }
 // peça de raridade maior: usa a poupança e veste na hora
 {
@@ -89,6 +89,8 @@ ok(p.ouro < 500, `pagou a taxa de anúncio (${500 - p.ouro} de ouro)`);
   p.ouro = preco + 100; a.leilaoBot.visto = p.ouro; a.leilaoBot.poupado = preco; // quase tudo é poupança
   C.leilaoBotAmiga(a);
   ok(!L.achar(an.id) && p.equip.pes?.r === 1 && p.equip.pes.k === 'botas', 'comprou a bota Rara com a poupança e já vestiu');
+  ok(L.caixa.c78?.ouro > 0, 'o vendedor recebe o ouro com o Otávio');
+  ok(a.leilaoBot.log.some((x) => x.o === 'comprou' && /Ana/.test(x.txt)), 'o negócio vai para o registro dela (relatório e chat)');
 }
 // cara demais (mais de 30% acima do mercado): não compra
 {
