@@ -22,6 +22,7 @@ const INCL_MAX := 89.0
 const COR_OURO := Color("c9a35a")
 const Idioma = preload("res://idioma.gd") # inglês: todo texto desenhado passa por Idioma.frase
 
+const ZonaInicial = preload("res://zona_inicial.gd") # borda da zona segura da área inicial (André 2026-12-02)
 var mm # minimapa.gd
 var m # main.gd
 var fonte: Font
@@ -1132,6 +1133,11 @@ func _desenhar() -> void:
 		if nevoa_no_mapa:
 			_nevoa(c, tam, longe) # zonas ainda fechadas pela névoa, como no 2D
 		_terras(c, tam, longe)
+		# zona segura da área inicial (André 2026-12-02): a mesma linha verde do 2D, pousada no relevo
+		ZonaInicial.desenhar(c, func(x: float, z: float): return _na_tela(x, z, 3.0), Rect2(Vector2(-40, -40), tam + Vector2(80, 80)), 3.0, 10.0)
+		var qz = _na_tela(ZonaInicial.ROTULO.x, ZonaInicial.ROTULO.y, 6.0)
+		if qz != null and Rect2(Vector2(80, 60), tam - Vector2(160 + (mm.LARGURA_LISTA if mm.painel_3d.has_area() else 0.0), 120)).has_point(qz):
+			ZonaInicial.rotulo(c, qz, fonte, 15 if not longe else 13)
 	# rota sendo andada (o herói já vai indo): a mesma fita dourada da prévia
 	if m.rota and m.rota.ativo and mm.marcado == null:
 		_rota(c, m.rota.caminho, int(m.rota.i))
