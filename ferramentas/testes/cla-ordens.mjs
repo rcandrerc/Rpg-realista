@@ -113,7 +113,7 @@ ok(true, 'simulação roda com o líder comandando');
   ok(!kira.grindAcabouAmiga(kira.amiga), 'membro antigo também caça até 2 h por dia');
   // o líder sobe o clã com o que tem na mochila e abre vaga
   const N = CLA.niveis[(E4.nv || 1) + 1];
-  L4.prog.nivel = Math.max(L4.prog.nivel | 0, N.lider); L4.prog.ouro = N.ouro + 10000;
+  L4.prog.nivel = Math.max(L4.prog.nivel | 0, N.lider); L4.prog.ouro = 10000; E4.fundo = N.ouro; // o ouro da subida sai do fundo do clã (metade do ouro novo do líder, André 2026-12-02)
   E4.bau = Array(CLA.bauCla).fill(null); L4.prog.mochila.fill(null); // mochila vazia: o Nv 5 pede muito material (reajuste 2026-12-01)
   const { guardarQueCabe } = await import('../../shared/progresso.js');
   const { almaDe } = await import('../../shared/dados.js');

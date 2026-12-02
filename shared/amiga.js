@@ -22,7 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
-import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, moralBaixa } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -863,7 +863,7 @@ export const Amiga = {
         const c = this.lugarColetaAmiga(j, k);
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: k, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
-      const compraPocao = !temPocao && j.prog.ouro >= (precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15);
+      const compraPocao = BOT_COMPRA_POCAO && !temPocao && j.prog.ouro >= (precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || 15); // bot não compra poção (só drop, André 2026-12-02)
       if (cansouGrind || compraPocao) return voltar(); // sem poção: com ouro passa na Rosa antes; sem ouro qualquer bot sai assim mesmo (André 2026-12-01: "poções dropam no mundo"; com 0 de ouro ficava o dia na vila)
       // recruta com a ordem de caçar um material (carne, couro, tecido...): o campo que solta ele, também nas voltas
       // seguintes (antes só a 1ª saída ia ao campo do material; depois do descanso caía no campo comum do nível)
@@ -1285,6 +1285,10 @@ export const Amiga = {
   // completa as poções dela até this.AMIGA.time.pocoes (ela passa na Rosa quando volta para casa)
   pocoesAmiga(j) { // compra na Rosa com o ouro dela, pelo preço da loja (André 2026-11-09: nada de poção de graça)
     this.consertoAmiga(j); // antes da poção: equipamento gasto passa no Tomás
+    // poção: só a que cai dos monstros (André 2026-12-02: "eu não compro poção, eu uso os que dropam dos monstros... tira essa
+    // regra"). Simulação de 2 dias: o líder ganhou 149 poções de drop e bebeu 0, o recruta ganhou 116 e bebeu 19; ninguém
+    // precisou comprar. Antes comprava na Rosa até AMIGA.time.pocoes
+    if (!BOT_COMPRA_POCAO) return;
     const preco = precoLoja(LOJA.find((o) => o.k === 'pocao'), j.prog.nivel) || ITENS.pocao.preco || 15; // mesmo preço da Rosa (sobe com o nível)
     const falta = Math.min(this.AMIGA.time.pocoes + (j.licoes?.pocoes || 0) - contar(j.prog.mochila, 'pocao'), Math.floor(j.prog.ouro / preco));
     if (falta > 0 && guardar(j.prog.mochila, { k: 'pocao', n: falta })) j.prog.ouro -= falta * preco;

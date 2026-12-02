@@ -46,7 +46,7 @@ ok(s.plantioParaSalvar().some((v) => v[9] === m1.id), 'quem plantou vai para o b
 {
   const s2 = new Simulacao(MAPA_CLAREIRA);
   s2.carregarClasNpc(null);
-  const C = { lider: 'dario' }, E = { m: [{ id: 'x1' }, { id: 'x2' }, { id: 'x3' }] };
+  const C = { lider: 'dario', membros: ['dario'] }, E = { m: [{ id: 'x1' }, { id: 'x2' }, { id: 'x3' }] };
   const ctxs = E.m.map((m) => ({ AMIGA: { id: m.id }, amiga: { prog: { nivel: 30, vigor: { v: 100, t: Date.now(), m: 100 } }, ia: {} } }));
   Object.assign(s2, { faltaClaNpc: () => ({ lenha: 1 }), ameacaClaNpc: () => false, faltaDespensaNpc: () => ({}), descansoNpc: () => false, passeioNpc: () => false, membrosFixosNpc: () => [], grindSobraBot: () => 0 });
   let viu = false;

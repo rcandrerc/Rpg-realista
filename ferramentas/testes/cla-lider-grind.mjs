@@ -15,11 +15,11 @@ for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
 const C = CLAS_NPC.find((K) => K.id === 'geada4'), E = s.clasNpc.geada4, L = s.liderNpc(C), x = s.amigosIa.find((o) => o.amiga === L);
 // 1) o cofre não leva o ouro das poções dele
 const preco = precoLoja(LOJA.find((o) => o.k === 'pocao'), L.prog.nivel), fica = preco * CLAS_NPC_REGRAS.pocoesLider;
-E.cofre = 0; L.prog.ouro = fica + 50;
+// a reserva do clã vem antes (André 2026-12-02): o cofre enche até o alvo, e o que passa fica na bolsa (as poções)
+const alvo = s.alvoCofreNpc(C, E);
+E.cofre = 0; L.prog.ouro = alvo + fica;
 s.encherCofreNpc(C, E, L);
-ok(L.prog.ouro === fica && E.cofre === 50, `o líder põe no cofre só o que passa das poções (bolsa ${L.prog.ouro}, cofre ${E.cofre})`);
-L.prog.ouro = 10; E.cofre = 0; s.encherCofreNpc(C, E, L);
-ok(L.prog.ouro === 10 && E.cofre === 0, 'com pouco ouro, não põe nada');
+ok(L.prog.ouro === fica && E.cofre === alvo, `o cofre enche até o alvo e o resto fica para as poções (bolsa ${L.prog.ouro}, cofre ${E.cofre})`);
 // 2) grind do dia: 2 h para o líder, 30 min para o aventureiro sem clã
 L.grind = { dia: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10), seg: NPC_VIDA.grind.segPorDia + 60 };
 ok(!x.grindAcabouAmiga(L), 'líder com 31 min de grind hoje ainda pode grindar');
@@ -37,7 +37,7 @@ L.ia.av = { fase: 'escolher' }; E.ordensT = 9e15; x.plantioDiaFaltaAmiga = () =>
 let caçou = false;
 let comprou = false;
 for (let t = 0; t < 20 * 60 * 6 && !caçou; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.prog.mochila.some((o) => o?.k === 'pocao')) comprou = true; if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) caçou = true; }
-ok(comprou, 'comprou poção com o ouro que ficou na bolsa');
+ok(!comprou, 'não compra poção: só a do drop (André 2026-12-02)');
 ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (${JSON.stringify(L.ia.av)?.slice(0, 80)})`);
 // 4) "Proteger o líder" só em situação específica (André 2026-12-01: "qd for fazer pack ou na guerra")
 { const pas = s.passeioNpc, am = s.ameacaClaNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false;
