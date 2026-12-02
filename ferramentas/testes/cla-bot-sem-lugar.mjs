@@ -51,3 +51,17 @@ ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
   const g = s.guardaPackNpc(C, E, L);
   ok(Object.keys(g).length > 3, `o baú guarda o material do pack novo e uma carga do antigo (${Object.keys(g).join(', ')})`);
 }
+// a área do mercador é o campo onde ele fica (André 2026-12-02: "essa área não é mais 42... é uma área de 1 a 30"): a Geada
+// faz pack no Juncal desde o começo; e se do lado dela não dá, tenta os mercadores do outro lado
+{
+  const { nivelArea } = await import('../../shared/caravana.js');
+  const ms = s.mercadoresPack().filter((m) => m.raca === 'geada');
+  ok(ms.every((m) => nivelArea(m.x, m.z) <= 30), `mercadores de pack da Geada em área baixa (${ms.map((m) => nivelArea(m.x, m.z)).join(', ')})`);
+  L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null); E.rotas = {}; L.prog.pkD = {};
+  E.bau[0] = { k: 'couro', n: 16 }; E.bau[1] = { k: 'carne', n: 4 };
+  const R = s.rotaCaravana(C, E, L, 8, 2);
+  ok(R && R.k === 'couro' && R.A.raca === 'geada', `Geada Nv 8 com couro e carne: tem rota (${R && R.A.id + '>' + R.B.id})`);
+  E.bau.fill(null); E.bau[0] = { k: 'lenha', n: 80 };
+  const R2 = s.rotaCaravana(C, E, L, 8, 2);
+  ok(R2 && R2.A.raca !== 'geada', `sem material dos packs da Geada mas com lenha: faz pack do outro lado (${R2 && R2.k})`);
+}
