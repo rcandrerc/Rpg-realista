@@ -2342,7 +2342,7 @@ func _jantar_cla(C: Dictionary) -> void:
 	cs.add_child(vs)
 	vs.add_child(rotulo("Jantar do clã", 16, OURO_CLARO))
 	var fase := str(J.get("fase", ""))
-	var txt := "Chame até 7 recrutas para a Mesa do Clã. Com você junto: moral dos recrutas sobe e você ganha o Banquete do clã."
+	var txt := "Chame até 7 recrutas para a Mesa do Clã. Com você junto: você e os recrutas ganham o Banquete do clã (3 h)." if J.get("dia", false) else "Chame até 7 recrutas para a Mesa do Clã. Com você junto: moral dos recrutas sobe e você ganha o Banquete do clã."
 	var cor := APAGADO
 	if int(J.get("tem", 0)) == 0:
 		txt = "Sem Mesa do Clã: construa uma na base (aba Móveis)."
@@ -2770,7 +2770,7 @@ func _marcar_ordem(rid: String, pedido: Dictionary) -> void:
 	_ordem_pend[rid] = pedido
 	atualizar()
 
-const CLA_ANDA := ["hp", "mp", "vg", "fz", "fzT", "x", "z", "morto", "ml", "re", "seta", "cor", "ph", "pt", "tr", "fm", "fn2"]
+const CLA_ANDA := ["hp", "mp", "vg", "fz", "fzT", "x", "z", "morto", "ml", "re", "seta", "cor", "ph", "pt", "tr", "fm", "fn2", "dia"]
 
 func _texto_cobranca(falta: float) -> String:
 	return "Próxima cobrança em %d d %d h" % [int(falta / 86400000.0), int(fmod(falta, 86400000.0) / 3600000.0)]
@@ -4145,6 +4145,12 @@ func _moral_ui(fila: HBoxContainer, r: Dictionary, vivo: Dictionary) -> void:
 	var tl := rotulo("", 13, TEXTO)
 	ph.add_child(tl)
 	fila.add_child(ph)
+	# moral do dia (André 2026-12-02: "fica do lado da abinha de recursos, parecendo que está afetando"): separada do
+	# contador da ordem por um traço, com a espada e o nome "Moral": ela só vale no grind sozinho; a coleta é do vigor
+	var sep := VSeparator.new()
+	sep.custom_minimum_size = Vector2(10, 18)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila.add_child(sep)
 	var mb := Button.new() # a seta e o % (tocar: o que sobe e o que desce)
 	mb.flat = true
 	mb.focus_mode = Control.FOCUS_NONE
@@ -4152,6 +4158,18 @@ func _moral_ui(fila: HBoxContainer, r: Dictionary, vivo: Dictionary) -> void:
 	mh.add_theme_constant_override("separation", 3)
 	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var esp := TextureRect.new() # a espada: moral = grind
+	esp.texture = icone_tex("it_espada")
+	esp.custom_minimum_size = Vector2(16, 16)
+	esp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	esp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	esp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	esp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mh.add_child(esp)
+	var mn := rotulo("Moral", 12, APAGADO)
+	mn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mh.add_child(mn)
 	var seta := Control.new()
 	seta.custom_minimum_size = Vector2(16, 16)
 	seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -4170,7 +4188,7 @@ func _moral_ui(fila: HBoxContainer, r: Dictionary, vivo: Dictionary) -> void:
 	fome.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.add_child(fome)
 	mb.add_child(mh)
-	mb.custom_minimum_size = Vector2(64, 26)
+	mb.custom_minimum_size = Vector2(118, 26)
 	var rid := str(r.get("id", ""))
 	mb.pressed.connect(func():
 		if _arrastou:
@@ -4204,7 +4222,10 @@ func _moral_texto(d: Dictionary) -> String:
 	var t := pre + Idioma.frase("Moral %d (%s por hora)") % [int(d.get("ml", 0)), ("+%d" % tend) if tend > 0 else str(tend)]
 	if d.has("fm"):
 		t += Idioma.frase(" · %s: %+d%% (comida no Baú do Clã)") % [Idioma.frase(str(d.get("fn2", ""))), int(d.fm)]
-	t += Idioma.frase(" · rende %d%% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.") % int(d.get("re", 100))
+	if d.has("dia"): # moral do dia (André 2026-12-02): só o grind sozinho; zera à meia-noite; o farm é do vigor
+		t += Idioma.frase(" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).") % int(d.get("re", 100))
+	else:
+		t += Idioma.frase(" · rende %d%% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.") % int(d.get("re", 100))
 	return t
 
 func _moral_pintar(vivo: Dictionary, d: Dictionary) -> void:

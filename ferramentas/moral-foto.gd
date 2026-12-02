@@ -52,9 +52,9 @@ func _initialize() -> void:
 	await esperar(10)
 	var C := {"funcoes": [{"id": "livre", "nome": "Livre"}, {"id": "seguir", "nome": "Me seguir"}, {"id": "grind", "nome": "Grind"}, {"id": "recurso", "nome": "Farmar recurso"}, {"id": "proteger", "nome": "Proteger"}, {"id": "fazenda", "nome": "Fazenda"}],
 		"recursos": [{"k": "ferro", "nome": "minério de ferro"}, {"k": "lenha", "nome": "lenha"}, {"k": "peixe", "nome": "peixe"}], "plantas": [], "veic": {}}
-	var base := {"hp": 820, "hpM": 900, "mp": 120, "mpM": 150, "vg": 64, "vgM": 130, "on": 1, "x": 10, "z": 10, "c": "r:x", "tier": "Soldado", "sem": 120}
+	var base := {"dia": 1, "hp": 820, "hpM": 900, "mp": 120, "mpM": 150, "vg": 64, "vgM": 130, "on": 1, "x": 10, "z": 10, "c": "r:x", "tier": "Soldado", "sem": 120}
 	var l := [
-		{"id": "rc0001", "nome": "Kira", "nv": 34, "fn": {"k": "grind"}, "fz": "Caçando lobos", "ml": 94, "re": 110, "seta": "cima", "cor": "#3fbf3f", "ph": {"i": "espada", "n": 22}, "el": 1},
+		{"id": "rc0001", "nome": "Kira", "nv": 34, "fn": {"k": "grind"}, "fz": "Caçando lobos", "ml": 94, "re": 94, "seta": "cima", "cor": "#3fbf3f", "ph": {"i": "espada", "n": 22}},
 		{"id": "rc0002", "nome": "Flora Brasa", "nv": 29, "fn": {"k": "recurso", "r": "lenha"}, "fz": "Coletando", "ml": 78, "re": 100, "seta": "cima", "cor": "#9ad86a", "ph": {"i": "lenha", "n": 20}},
 		{"id": "rc0003", "nome": "Rufo", "nv": 31, "fn": {"k": "recurso", "r": "ferro"}, "fz": "Coletando", "ml": 52, "re": 90, "seta": "lado", "cor": "#e8c95a", "ph": {"i": "minerio_ferro", "n": 14}},
 		{"id": "rc0004", "nome": "Lia", "nv": 19, "fn": {"k": "grind"}, "fz": "Caçando puglins", "ml": 18, "re": 60, "seta": "baixo", "cor": "#e5574a", "ph": {"i": "espada", "n": 9}},
