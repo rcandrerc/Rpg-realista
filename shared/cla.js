@@ -2029,6 +2029,21 @@ export const Cla = {
     if (L) E.ouroL = L.prog.ouro | 0;
     return true;
   },
+  // o material do clã que o líder bot procura no leilão (leilao-bots.js comprarLeilaoAmiga): o do carrinho (sem ele) e o do
+  // próximo nível do clã, menos o que o baú e a mochila dele já têm. null = não é líder de clã bot ou o cofre está baixo
+  materialClaLeilaoNpc(j) {
+    for (const C of CLAS_NPC) {
+      if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; if (!E || this.cofreBaixoNpc(C, E)) return null;
+      const quer = {}, mais = (o) => { for (const [k, q] of Object.entries(o || {})) if (k !== 'ouro' && ITENS[k]) quer[k] = (quer[k] | 0) + q; };
+      if (!(j.prog.carrinho || contar(j.prog.mochila, 'carrinho') > 0)) mais(FERRAMENTAS_FAZENDA.carrinho.custo);
+      mais(CLA.niveis[(E.nv || 1) + 1]?.mat);
+      const falta = {}; for (const [k, q] of Object.entries(quer)) { const f = q - contar(E.bau || [], k) - contar(j.prog.mochila, k); if (f > 0) falta[k] = f; }
+      const ids = new Set([C.lider, ...(E.m || []).map((m) => m.id)]), ctxs = this.amigosIa.filter((x) => x.amiga && ids.has(x.AMIGA.id));
+      const semVigor = ctxs.length > 0 && ctxs.every((x) => vigorDe(x.amiga.prog?.vigor) <= pisoVigorOrdem(x.amiga.prog?.vigor?.m || VIGOR.max) + 1);
+      return { C, E, falta, semVigor };
+    }
+    return null;
+  },
   // o líder deste corpo é de clã bot com o cofre abaixo do alvo? (reforço, síntese e leilão dele param: amiga.js)
   liderCofreBaixo(j) {
     for (const C of CLAS_NPC) { if (this.liderNpc(C) !== j) continue; const E = this.clasNpc?.[C.id]; return !!E && this.cofreBaixoNpc(C, E); }

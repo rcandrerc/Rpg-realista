@@ -5149,6 +5149,11 @@ export const LEILAO_BOT = {
   guardaEquip: 8, guardaTomos: 4,
   acima: [0.05, 0.15], escasso: 1, // anuncia de 5% a 15% acima do mercado; com até "escasso" anúncio igual, vai no topo
   caroDemais: 1.3, // não paga mais que 30% acima do preço de mercado
+  // líder de clã bot compra no leilão o material do clã (carrinho e próximo nível do clã), com o fundo do clã (André 2026-12-02:
+  // "tem dinheiro, vou lá e compro... à medida que as pessoas vão tendo dinheiro, o preço das coisas vão subindo"). Até o custo
+  // de farmar; com ouro sobrando (fundo + bolsa >= claSobra x o preço) ou sem vigor no clã (todos abaixo de 20%), até claSobre
+  // acima. Com sobrepreço, gasta no máximo claDia do fundo por dia (freio da inflação)
+  claSobre: 0.3, claSobra: 2, claDia: 0.2,
   essencial: 0.1, livre: 1.5, metaMin: 300, metaCara: 3,
   reserva: { padrao: 20, pedra: 50, lenha: 50, minerio_ferro: 30, minerio_cobre: 30, carvao: 30, cristal: 20 }, // estoque que guarda de cada material
   // André 2026-11-24 (mais variedade no leilão, os 4 itens aprovados): das maxAnuncios vagas, `vagas.recurso` são só de
