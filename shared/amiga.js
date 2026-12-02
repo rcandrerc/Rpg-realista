@@ -22,7 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
-import { membroDeCla, pisoVigorOrdem, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -769,7 +769,8 @@ export const Amiga = {
     // a faixa que ele prefere (rotina.campo): alto = os 3 mais fortes; medio = do 2º ao 4º; baixo = do 3º ao 6º (mais
     // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2).
     // Membro de clã bot (Geada ou Chama do Dário) acima do Nv 30: os 3 mais fortes, como o recruta do jogador (o melhor XP dos sorteados)
-    const R = this.rotinaAmiga(), botCla = this.AMIGA.lar || this.AMIGA.clanpc || this.liderClaBotAmiga() || this.fixoClaNpc?.(this), faixa = botCla && !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[R.campo] || [0, 3];
+    // regra única (André 2026-12-02, shared/regra-bot.js): acima do Nv 30 TODO bot (recruta do jogador também) vai nos 3 mais fortes
+    const R = this.rotinaAmiga(), faixa = faixaCampoBot(ladoSo, R.campo);
     let lista = ok.slice(faixa[0], faixa[1]); if (!lista.length) lista = ok.slice(-3);
     const n0 = (c) => this.amigosIa.filter((x) => x.amiga && x.amiga !== j && x.amiga.ia?.av?.c?.id === c.id).length;
     const M = this.moradiaAmiga(j), longe = (c) => (R.campo === 'longe' ? -Math.hypot(c.x - M.x, c.z - M.z) / 150 : 0);

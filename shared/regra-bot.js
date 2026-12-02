@@ -47,3 +47,8 @@ export function timeComJogadorReal(sim, a) { return !!a?.time?.membros?.some((id
 export function xpDaMoral(sim, a) { return !moralDoDiaLigada() || timeComJogadorReal(sim, a) ? 1 : Math.round(moralDoDia(a) / 100 * 1000) / 1000; }
 // conta dt segundos de grind sozinho (fora do time com jogador real)
 export function contarGrind(sim, a, dt) { if (dt > 0 && !timeComJogadorReal(sim, a)) grindDoDia(a).seg += dt; }
+
+// ---------- CAMPO DE CAÇA ----------
+// a faixa dos campos do nível (ordenados do mais forte): acima de GUERRA.tregua (só lado da raça até lá), os 3 mais fortes para
+// todo bot (André 2026-12-02: "depois que ela puder, ela vai pros bichos nível 60"); até lá, o gosto dele (rotina.campo)
+export function faixaCampoBot(ladoSo, gosto) { return !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[gosto] || [0, 3]; }
