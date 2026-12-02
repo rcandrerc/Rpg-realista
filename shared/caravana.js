@@ -32,14 +32,17 @@ export const Caravana = {
   rotaCaravana(C, E, L, nvGrupo, cap) {
     const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z), agora = Date.now(), dp = L.prog;
     let best = null;
+    // cada raça faz caravana com os mercadores do lado dela (André 2026-12-02: a Geada ia fazer pack na Clareira porque não
+    // tinha mercador do lado dela; os do Juncal têm raca 'geada', os outros são da Chama)
+    const lado = (m) => (m.raca || 'chama') === (C.raca || 'chama');
     for (const A of ms) {
-      if (terraId(A.x, A.z) !== t0) continue;
+      if (terraId(A.x, A.z) !== t0 || !lado(A)) continue;
       const custo = custoPack(A.merch, dp.prof?.mer);
       const n = Math.min(cap, ...Object.entries(custo).map(([k, q]) => Math.floor(this.temMatCaravana(E, L, k) / q)));
       if (n < 1) continue;
       const nvA = nivelArea(A.x, A.z); if (nvA > nvGrupo + CARAVANA.margem) continue;
       for (const B of ms) {
-        if (B === A || terraId(B.x, B.z) !== t0 || dist(A, B) < PACK_REGRAS.perto) continue;
+        if (B === A || !lado(B) || terraId(B.x, B.z) !== t0 || dist(A, B) < PACK_REGRAS.perto) continue;
         if (nivelArea(B.x, B.z) > nvGrupo + CARAVANA.margem) continue;
         const chave = A.id + '>' + B.id, R = E.rotas?.[chave]; if (R?.quente > agora) continue;
         const pk = { k: A.merch, ox: A.x, oz: A.z };
@@ -110,7 +113,7 @@ export const Caravana = {
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)
   packAlvoNpc(L) {
     if (!L || !Number.isFinite(L.x)) return null;
-    const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z);
+    const raca = this.racaDe?.(L) || 'chama', ms = this.mercadoresPack().filter((m) => (m.raca || 'chama') === raca), t0 = terraId(L.x, L.z); // só o lado da raça (rotaCaravana)
     let k = null, kv = 0;
     for (const A of ms) {
       if (terraId(A.x, A.z) !== t0 || !CARAVANA.farmar.includes(A.merch)) continue;

@@ -14,7 +14,7 @@ for (const ctx of s.amigosIa) ctx.amigaEntrar('P', false);
 const C = CLAS_NPC.find((K) => K.id === 'geada'), E = s.clasNpc.geada, L = s.liderNpc(C);
 E.m.length = 0; E.nv = 6; E.cofre = 1e6; E.prox = Date.now() + 1e9;
 for (let i = 0; i < 3; i++) { const m = sortearRecruta(Math.random, CLA.tiers[0], 60, Date.now()); m.fn = { k: 'grind' }; E.m.push(m); s.criarRecrutaNpc(C, m, true); }
-const mer = s.mercadoresPack(), A0 = mer.find((n) => n.id === 'm_lenha');
+const mer = s.mercadoresPack(), A0 = mer.find((n) => n.id === 'm_metal'); // a Geada faz pack do lado dela (Juncal, André 2026-12-02)
 const membros = () => s.amigosIa.filter((x) => x.amiga && x.AMIGA.id !== C.lider && E.m.some((m) => m.id === x.AMIGA.id));
 const todos = [L, ...membros().map((x) => x.amiga)];
 for (const [i, a] of todos.entries()) { a.x = A0.x + 3 + i; a.z = A0.z + 6; a.prog.nivel = 60; a.morto = false; a.ia.av = null; }
@@ -30,7 +30,8 @@ ok(Object.keys(guarda).length > 2, `o baú guarda o material de ${CARAVANA.viage
 // recruta do clã bot com ordem de farmar gasta o vigor até os 20%
 { const x = membros()[0], a = x.amiga; a.ia.levar = { r: 'lenha', item: 'lenha', nome: 'Lenha' }; a.prog.vigor = { v: 100, m: 100, t: Date.now() };
   ok(Math.round(x.vigorLivreAmiga(a)) === 80, `com ordem, o recruta usa o vigor até os 20% (${Math.round(x.vigorLivreAmiga(a))} livres)`); a.ia.levar = null; }
-// começa
+// começa (com o material do pack do Bráulio: os mercadores da Geada são o Malaquias e o Bráulio, André 2026-12-02)
+guardar(b, { k: 'couro', n: 80 }); guardar(b, { k: 'carne', n: 20 });
 E.carT = 0;
 ok(s.caravanaClaNpc(C, E, L, s.amigosIa) === true && E.car, 'a caravana começou');
 ok(contar(L.prog.mochila, 'carrinho') === 1 && contar(b, 'carrinho') === 0, 'o líder fez o carrinho com o material do baú');
