@@ -56,7 +56,7 @@ try {
   ok(!semSessao.room && semSessao.code === 401, `joinOrCreate sem sessão: recusado com 401 (${semSessao.code} ${semSessao.error})`);
   const falsa = await mm('joinOrCreate', { sessao: 'x'.repeat(40) });
   ok(!falsa.room && falsa.code === 401, 'sessão inventada: recusada');
-  ok((await saude()).salas === 0, 'nenhuma sala foi aberta por quem não tem conta');
+  ok((await saude()).salas <= 1, 'nenhuma sala foi aberta por quem não tem conta (só a do mundo sempre ligado, MUNDO_SEMPRE)');
   const lista = await fetch(`http://${HOST}:${PORTA}/matchmake/clareira`).then((r) => r.json());
   ok(Array.isArray(lista) && lista.length === 0, 'a lista de salas vem vazia');
   const grande = await fetch(`http://${HOST}:${PORTA}/matchmake/joinOrCreate/clareira`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessao: pc, lixo: 'a'.repeat(200000) }) }).then((r) => r.json()).catch(() => null);
