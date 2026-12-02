@@ -23,8 +23,9 @@ import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, p
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA } from './dados.js';
 import { membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES } from './dados.js';
+import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
+import { territorioDe } from './base.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
 import { ARVORES_PLANTIO, ENCOMENDA, TITULOS, PROFISSOES, MINA, PACK_BOT, PACKS, PACK_REGRAS, GUERRA, PACK_TIME, PALETE } from './dados.js'; // poção da Cecília e do Dario pelo preço da Rosa (André 2026-11-16)
 import { etapaAtual, missaoAtual, zonaFechadaEm, motivoLibera, QUEM_LIBERA, SEM_NEVOA } from './historia.js';
@@ -965,12 +966,13 @@ export const Amiga = {
   // menos NPC coletando por perto. { id, x, z, y } ou null
   lugarColetaAmiga(j, tipo) {
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
-    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
+    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
     else for (const no of this.coletaveis.values()) {
       const K = COLETA[no.tipo]; if (!K || K.mao) continue;
       if (tipo === 'lenha' ? no.tipo !== 'arvore' : K.prof !== 'min') continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
+      if (this.ladoInimigoAmiga(j, no.x, no.z)) continue;
       if (Math.hypot(no.x - M.x, no.z - M.z) <= NC.raio) cand.push({ id: no.id, x: no.x, z: no.z, y: no.y ?? null });
     }
     if (!cand.length) return null;
@@ -2484,6 +2486,12 @@ export const Amiga = {
   // líder de clã bot na hora do passeio (MORAL.passeio: os recrutas vêm protegendo ele): sai caçar mesmo fora do horário dele,
   // senão os recrutas ficavam parados em volta dele descansando no Juncal (2026-12-01)
   passeioLiderAmiga() { const id = this.AMIGA?.id; if (!id || this.AMIGA.recruta) return false; const C = CLAS_NPC.find((o) => o.lider === id); return !!C && !!this.passeioNpc?.(C); },
+  // regra única para todo bot (clã Geada, Dário e recrutas dele, recrutas dos jogadores): coleta, minera, pesca e planta
+  // só no lado dele ou nas terras livres (André 2026-12-02: "só tem geada no mapa ali perto da clareira... eles não estão
+  // ficando no lado deles"): acabava a árvore/o veio e ia para o próximo mais perto, atravessando a divisa
+  ladoInimigoAmiga(j, x, z) {
+    const t = territorioDe(x, z); return (t === 'chama' || t === 'geada') && t !== (this.racaDe?.(j) || 'chama');
+  },
   liderClaBotAmiga() { const id = this.AMIGA?.id; return !!id && !this.AMIGA.recruta && CLAS_NPC.some((C) => C.lider === id); },
   barcoPedidoAmiga(a) {
     const P = this.AMIGA.barcoFalas || {};
@@ -2945,6 +2953,7 @@ export const Amiga = {
       const [i, k] = key.split(',').map(Number), x = i * Q + Q / 2, z = k * Q + Q / 2, d = Math.hypot(x - M.x, z - M.z);
       if (d >= md || d > NPC_VIDA.diaria.raio) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, x, z)) continue;
+      if (this.ladoInimigoAmiga(j, x, z)) continue;
       md = d; melhor = { key, i, k, ...lugarNoQuadrado(i, k) };
     }
     return melhor;
@@ -3607,6 +3616,11 @@ export const Amiga = {
     return vestiu;
   },
   arrumarMochilaAmiga(j, manter, tudo) { // manter: Set que não vende (Esvaziar bags: o que o clã usa e não coube no baú); tudo: não guarda para o leilão
+    // líder de clã bot sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for
+    // material de usar carrinho... uma boa parte eles vendem para NPC... e a outra parte eles jogam na Action House"): guarda
+    // só o material do carrinho; de cada pilha de recurso até a metade vai ao leilão (quando tem pouco anúncio dele) e o resto à loja
+    const semCarro = this.liderClaBotAmiga() && !j.prog.carrinho && contar(j.prog.mochila, 'carrinho') < 1;
+    if (semCarro) { tudo = true; this.leilaoMetadeAmiga(j); }
     const p = j.prog, nota = (it) => (it ? it.r * 100 + (it.e || 0) * 10 - (it.d || 0) : -1);
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it || !ehEquip(it.k)) continue;
@@ -3622,12 +3636,12 @@ export const Amiga = {
     const livresL = p.mochila.filter((o) => !o).length;
     // material do barquinho (lenha e couro) fica enquanto ele não tem barquinho (André 2026-11-26: junta para atravessar)
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
-    const fica = semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
-    if (this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
+    const fica = semCarro ? { ...FERRAMENTAS_FAZENDA.carrinho.custo } : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
+    if (!semCarro && this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
     // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
-    if (this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
+    if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
-    const ped = {}; for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
+    const ped = {}; if (!semCarro) for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
     const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
     let ouro = 0, vendeu = 0;
     for (let i = 0; i < p.mochila.length; i++) {
@@ -3645,6 +3659,20 @@ export const Amiga = {
     this.tituloAmiga(j);
     this.guardarAmiga();
     return { vendeu, ouro };
+  },
+  // líder sem carrinho: de cada pilha de recurso (fora o material do carrinho), até a metade vai ao leilão, se ainda tem pouco
+  // anúncio daquele item e vaga; a outra metade (ou tudo, sem vaga) vai à loja em arrumarMochilaAmiga
+  leilaoMetadeAmiga(j) {
+    const Lei = this.leilao, conta = this.AMIGA.conta, p = j.prog, agora = Date.now(), CC = FERRAMENTAS_FAZENDA.carrinho.custo;
+    if (!Lei || conta == null) return;
+    for (let i = 0; i < p.mochila.length; i++) {
+      const it = itemValido(p.mochila[i]); if (!it || ehEquip(it.k) || it.cad || CC[it.k] || FERRAMENTAS_FAZENDA[it.k] || it.k === 'pocao' || it.k.startsWith('semente_') || ITENS[it.k]?.comida) continue;
+      const n = Math.floor((it.n || 1) / 2); if (n < 1 || !(ITENS[it.k]?.venda > 0)) continue;
+      if (Lei.anunciosDe(it.k, agora) >= LEILAO_BOT.pouco || Lei.meus(conta).length >= LEILAO_BOT.maxAnuncios) continue;
+      const total = Math.max(1, Math.round(Lei.precoMercado({ k: it.k, n: 1 }, agora) * 1.05 * n)), taxa = Lei.taxaAnuncio(total);
+      if ((p.ouro | 0) < taxa || typeof Lei.anunciar(conta, this.AMIGA.nome, { k: it.k, n }, total, LEILAO_BOT.horas, agora) === 'string') continue;
+      p.ouro -= taxa; p.mochila[i] = { ...p.mochila[i], n: (it.n || 1) - n }; this.aoLeilao?.(Lei);
+    }
   },
   guardaPedidoAmiga(ped, it) { // guarda até a quantidade pedida de cada item (ped[k] vai descendo)
     if (!(ped[it.k] > 0)) return false;
@@ -4200,7 +4228,7 @@ export const Amiga = {
   // o lugar com o recurso mais perto DELA (mesmo longe dele), fora de região que a história dela ainda não abriu
   lugarRecursoAmiga(j, R, menos = null) {
     let melhor = null, md = Infinity;
-    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z));
+    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z);
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
@@ -4299,6 +4327,7 @@ export const Amiga = {
       const K = COLETA[no.tipo]; if (!K || K.mao || ruim(no.id)) continue;
       if (tipo === 'lenha' ? no.tipo !== 'arvore' : K.prof !== 'min') continue;
       if (noTipo && no.tipo !== noTipo) continue; // encomenda: só o recurso pedido
+      if (!dono.id && this.ladoInimigoAmiga(j, no.x, no.z)) continue; // sozinho (sem o jogador): só no lado dele
       if (Math.hypot(no.x - dono.x, no.z - dono.z) > C.raio || (no.y != null && Math.abs((dono.y || 0) - no.y) > 2.5)) continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (dono.coleta?.no === no.id) continue; // não pega o mesmo que ele
