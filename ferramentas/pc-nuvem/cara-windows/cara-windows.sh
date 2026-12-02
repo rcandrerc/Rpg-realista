@@ -18,7 +18,7 @@ mkdir -p $W/deb $W/bin $W/src $R
 echo "== 1/8 Pacotes (só download, sem instalar no sistema) =="
 cd $W/deb
 for p in pcmanfm libfm-gtk3-4t64 libfm4t64 libfm-extra4t64 libfm-data libfm-modules \
-         libmenu-cache3 libmenu-cache-bin lxmenu-data jgmenu libdbus-glib-1-2 libexif12 \
+         libmenu-cache3 libmenu-cache-bin lxmenu-data jgmenu libdbus-glib-1-2 libexif12 librsvg2-common \
          language-pack-gnome-pt-base; do
   ls ${p}_*.deb >/dev/null 2>&1 || apt-get download -q $p 2>/dev/null || echo "  (sem $p)"
 done
@@ -59,6 +59,13 @@ for b in menu-cached menu-cache-gen; do
   [ -e $R/usr/lib/$ARQ/menu-cache/$b ] && ln -sfn $R/usr/lib/$ARQ/menu-cache/$b $W/bin/$b
 done
 
+# ícones SVG (Fluent) nos programas GTK: lista de carregadores própria com o de SVG
+Q=$(ls /usr/lib/$ARQ/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders 2>/dev/null || command -v gdk-pixbuf-query-loaders || true)
+if [ -n "$Q" ]; then
+  LD_LIBRARY_PATH=$R/usr/lib/$ARQ $Q /usr/lib/$ARQ/gdk-pixbuf-2.0/2.10.0/loaders/*.so \
+    $R/usr/lib/$ARQ/gdk-pixbuf-2.0/2.10.0/loaders/*svg*.so > $W/loaders.cache 2>/dev/null || true
+fi
+
 echo "== 3/8 Português (pt_BR) só para os programas novos =="
 mkdir -p $W/loc
 [ -d $W/loc/pt_BR.UTF-8 ] || localedef -i pt_BR -f UTF-8 $W/loc/pt_BR.UTF-8 2>/dev/null || mkdir -p $W/loc
@@ -69,6 +76,7 @@ export LOCPATH=$W/loc LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:pt
 export XDG_DATA_DIRS=\$HOME/.local/share:$R/usr/share:/usr/local/share:/usr/share
 export XDG_CONFIG_DIRS=$R/etc/xdg:/etc/xdg
 export XDG_MENU_PREFIX=lxde-
+[ -s $W/loaders.cache ] && export GDK_PIXBUF_MODULE_FILE=$W/loaders.cache
 export DISPLAY=\${DISPLAY:-:1}
 SH
 cat > $W/bin/arquivos <<SH
