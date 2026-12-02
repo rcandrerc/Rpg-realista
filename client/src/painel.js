@@ -3081,6 +3081,17 @@ function desenharPersonagem() {
       }
     }
   }
+  // profissões (a aba Profissões do jogo): rank, nível, pontos, a barra e o que o rank já dá
+  if (P.pf) { const c = card('⚒️ Profissões'); let gr = '';
+    for (const [nome, grupo, desc, nv, rank, pts, a, z, bon] of P.pf) {
+      if (grupo !== gr) { gr = grupo; c.append(el('div', 'faz', grupo)); }
+      const r = el('div', 'recLeve'), x = el('div', 'n'), cab = el('b', null, `${nome} · ${rank} · Nv ${nv}`);
+      const b = el('div', 'barra'), i = el('b'); i.style.width = (nv >= 20 ? 100 : Math.max(0, Math.min(100, ((pts - a) / Math.max(1, z - a)) * 100))) + '%'; i.style.background = '#d9a84d'; b.append(i);
+      const bo = el('small', null, bon); bo.style.color = '#9bbf8c';
+      x.append(cab, el('small', null, `${desc} · ${nv >= 20 ? 'Nível máximo' : `${num(pts)} / ${num(z)} pontos`}`), b, bo); x.style.flex = '1'; r.append(x); c.append(r);
+    }
+    c.append(el('div', 'faz', 'Sobe sozinha trabalhando. Cada rank (a cada 2 níveis; o 19 e o 20 têm rank próprio): -4% de vigor, +3,5% de rapidez e +2% de chance de +1 na coleta. Criar: mais chance de a peça sair Rara ou Épica.'));
+  }
   // títulos
   { const c = card('🏅 Títulos');
     if (!P.tits.length) c.append(el('div', 'faz', 'Nenhum ainda. Títulos vêm de caçar, profissões, história e guerra.'));
