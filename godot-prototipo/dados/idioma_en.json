@@ -3920,6 +3920,9 @@
 "Você está em combate": "You're in combat",
 "{1} está em combate": "{1} is in combat",
 "Zona segura": "Safe zone",
+"Área inicial: zona segura, ninguém ataca aqui": "Starting area: safe zone, no one can attack here",
+"Saiu da área inicial: zona de combate": "Left the starting area: combat zone",
+"Zona segura (área inicial)": "Safe zone (starting area)",
 "Zona de guerra: a outra raça pode atacar": "War zone: the other race can attack",
 "{1} é da {2}: não dá": "{1} is from {2}: can't do that",
 "{1} é da {2}: aqui é guerra": "{1} is from {2}: this is war",
@@ -5227,5 +5230,8 @@
 "Elogiar saiu do jogo: nada dá moral, ela zera à meia-noite": "Praise was removed: nothing gives morale, it resets at midnight",
 "A Poção de moral não dá mais moral: a moral zera à meia-noite (pode vender a poção)": "The Morale Potion no longer gives morale: morale resets at midnight (you can sell the potion)",
 "Não dá mais moral (a moral zera à meia-noite, 2026-12-02). Pode vender.": "No longer gives morale (morale resets at midnight). You can sell it.",
-"Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table"
+"Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table",
+"Chame até 7 recrutas para a Mesa do Clã. Com você junto: você e os recrutas ganham o Banquete do clã (3 h).": "Call up to 7 recruits to the Clan Table. With you there: you and the recruits get the Clan Feast (3 h).",
+"Moral": "Morale",
+" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).": " · yields %d%% in solo grind (XP, gold and loot). Falls while grinding solo: reaches 0 after 3 h in the day. Back to 100 at midnight; nothing restores it before. In your team: normal XP. Gathering and professions don't use morale: vigor limits them (the order stops at 20%)."
 }

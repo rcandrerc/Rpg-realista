@@ -260,7 +260,7 @@ export const Jantar = {
     const c = j.prog?.cla, B = this.baseDe?.(j); if (!c) return;
     const M = B && this.mesaBase(B), J = B && this.jantares?.get(B.k);
     const vivos = new Map(this.recrutasNoMundo(j).filter((x) => x.amiga).map((x) => [x.AMIGA.id, x.amiga]));
-    this.evento({ t: 'jantarInfo', para: j.id, feito: c.jd === diaJantar() ? 1 : 0, fase: J?.fase || '', tem: M ? 1 : 0, base: B ? 1 : 0,
+    this.evento({ t: 'jantarInfo', para: j.id, ...(moralDoDiaLigada() ? { dia: 1 } : {}), feito: c.jd === diaJantar() ? 1 : 0, fase: J?.fase || '', tem: M ? 1 : 0, base: B ? 1 : 0,
       mesa: M ? { x: M.x, z: M.z } : null, perto: M && Math.hypot(M.x - j.x, M.z - j.z) <= JANTAR.perto ? 1 : 0, sent: j.mesaSent ? 1 : 0,
       falta: J?.fase === 'comendo' ? Math.max(0, Math.round(J.ate - this.tempo)) : 0, max: JANTAR.convidados, slots: JANTAR.slots, moral: JANTAR.moral,
       m: c.m.map((m) => { const a = vivos.get(m.id), q = J?.conv.get(m.id); return { id: m.id, nome: m.nome, g: m.g, on: a && !a.morto ? 1 : 0, ...(q ? { vem: 1, sent: q.sent ? 1 : 0 } : {}) }; }),

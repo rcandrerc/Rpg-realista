@@ -4618,6 +4618,71 @@ export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // P
       geada: [[546, 43], [505, 175], [330, 300], [212, 292], [206, 134], [104, -30], [135, -255], [440, -215], [508, -126], [546, 43]],
       chama: [[-6, 1], [104, -30], [206, 134], [330, 300], [505, 175], [690, -60], [440, -215], [135, -255], [-6, 1]],
     } } };
+// Zona segura da área inicial (André 2026-12-02: "toda essa área dentro do retângulo vai ser safe... no rio já é zona de
+// combate, no rio do lado esquerdo e no rio do lado direito. E o mar também já começa o combate"): o miolo do Continente
+// de Vael entre o Rio Claro (oeste) e o Rio dos Juncos (leste), da cordilheira do norte até a costa sul (Clareira, Pouso
+// da Serra, Porto de Vael, Rio Claro e o Juncal ficam dentro). Ali ninguém ataca ninguém da outra raça: jogador, recruta,
+// líder bot, todos iguais (GUERRA via zonaSeguraGuerra). O rio (margem m do meio do leito para cada lado) e o mar (fora
+// da terra do continente) são combate. ligada false: volta como era (só totem, terreno, mercador e cais).
+// borda: a linha do mapa (minimapa.gd) sai de zonaInicialBorda(), passo m por ponto.
+export const ZONA_INICIAL = { ligada: true, nome: 'Área inicial', rios: ['rio_claro', 'rio_juncos'], margem: 9, terra: 'vael', passo: 8 };
+// x do rio em cada z (de 1 em 1 m): o oeste guarda o ponto mais a leste da curva; o leste, o mais a oeste
+let zonaIniTab = null;
+function tabelaZonaInicial() {
+  if (zonaIniTab) return zonaIniTab;
+  const lado = (id, oeste) => {
+    const R = RIOS_MUNDO.find((r) => r.id === id), C = R?.curva || [];
+    if (C.length < 2) return null;
+    let z0 = Infinity, z1 = -Infinity; for (const p of C) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    z0 = Math.floor(z0); z1 = Math.ceil(z1);
+    const xs = new Float32Array(z1 - z0 + 1).fill(NaN);
+    for (let i = 1; i < C.length; i++) {
+      const [ax, az] = C[i - 1], [bx, bz] = C[i], lo = Math.ceil(Math.min(az, bz)), hi = Math.floor(Math.max(az, bz));
+      for (let z = lo; z <= hi; z++) {
+        const t = bz === az ? 0 : (z - az) / (bz - az), x = ax + (bx - ax) * t, k = z - z0;
+        if (Number.isNaN(xs[k]) || (oeste ? x > xs[k] : x < xs[k])) xs[k] = x;
+      }
+    }
+    for (let k = 1; k < xs.length; k++) if (Number.isNaN(xs[k])) xs[k] = xs[k - 1];
+    return { z0, z1, xs, em: (z) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(z) - z0))] };
+  };
+  const [o, l] = ZONA_INICIAL.rios;
+  return (zonaIniTab = { oeste: lado(o, true), leste: lado(l, false) });
+}
+// (x, z) está na zona segura da área inicial?
+export function naZonaInicial(x, z) {
+  if (!ZONA_INICIAL.ligada) return false;
+  const T = tabelaZonaInicial(); if (!T.oeste || !T.leste) return false;
+  const m = ZONA_INICIAL.margem;
+  if (x <= T.oeste.em(z) + m || x >= T.leste.em(z) - m) return false;
+  const G = gradeDoMundo(), t = G ? terraEm(G, x, z) : null;
+  return !!t && t.id === ZONA_INICIAL.terra && alturaMundo(G, x, z) > MUNDO_MAR_ZONA;
+}
+const MUNDO_MAR_ZONA = -0.9; // abaixo disso já é água do mar (mesmo corte do andavelMundo)
+// a borda da zona para desenhar no mapa: lista de [x, z] (lado oeste descendo, costa, lado leste subindo)
+export function zonaInicialBorda() {
+  if (!ZONA_INICIAL.ligada) return [];
+  const T = tabelaZonaInicial(); if (!T.oeste || !T.leste) return [];
+  const P = ZONA_INICIAL.passo, m = ZONA_INICIAL.margem, G = gradeDoMundo(), z0 = Math.max(T.oeste.z0, T.leste.z0);
+  const oe = [], le = [];
+  let z1 = z0;
+  for (let z = z0; ; z += P) {
+    const xo = T.oeste.em(z) + m, xl = T.leste.em(z) - m;
+    const terraO = G && terraEm(G, xo, z) && alturaMundo(G, xo, z) > MUNDO_MAR_ZONA, terraL = G && terraEm(G, xl, z) && alturaMundo(G, xl, z) > MUNDO_MAR_ZONA;
+    if (!terraO && !terraL && z > z0 + 100) break;
+    if (terraO) oe.push([+xo.toFixed(1), z]);
+    if (terraL) le.push([+xl.toFixed(1), z]);
+    z1 = z; if (z > z0 + 1200) break;
+  }
+  // a costa: de oeste a leste, o último ponto de terra de cada coluna
+  const costa = [];
+  const xa = oe.length ? oe[oe.length - 1][0] : T.oeste.em(z1), xb = le.length ? le[le.length - 1][0] : T.leste.em(z1);
+  for (let x = xa; x <= xb; x += P) {
+    let ult = null; for (let z = z1 - 200; z < z1 + 400; z += 2) { if (G && terraEm(G, x, z)?.id === ZONA_INICIAL.terra && alturaMundo(G, x, z) > MUNDO_MAR_ZONA) ult = z; else if (ult != null) break; }
+    if (ult != null) costa.push([+x.toFixed(1), ult]);
+  }
+  return [...oe, ...costa, ...le.reverse()];
+}
 // Patente de Guerra (André 2026-11-26, "igual Call of Duty / Free Fire"; shared/patente.js): cada abate da outra raça
 // no mundo (não na Arena) conta no mês. abates[i] = quantos no mês para chegar à patente i (0 = Recruta). O anel da tela
 // enche de 0 a 100% até a próxima. No dia 1º (hora de Brasília) todo mundo volta a Recruta e ganha o prêmio da patente
