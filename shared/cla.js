@@ -28,7 +28,8 @@ const lugares = (l) => [l.filter(Boolean).length, l.length];
 // André 2026-11-23 ("acrescente a carne crua e tudo que tem no mapa lá de recursos... qualquer recurso útil e dropável
 // de monstros e coletáveis do mundo"): os materiais que os monstros de caça soltam (DROPS.mat) entram também; o recruta
 // caça no campo cujos monstros soltam aquele material (campoDoDrop)
-const DROP_NOMES = { couro: 'couro', carne: 'carne crua', tecido: 'tecido', fragmento: 'fragmento rúnico' };
+// todo material que cai de bicho (DROPS[].mat; varredura de 2026-12-02 a pedido do André: cristal entrou, do golem)
+const DROP_NOMES = { couro: 'couro', carne: 'carne crua', tecido: 'tecido', fragmento: 'fragmento rúnico', cristal: 'cristal' };
 export const RECURSOS_CLA = { ...ENCOMENDA.recursos,
   ...Object.fromEntries(Object.entries(DROP_NOMES).map(([k, nome]) => [k, { palavras: [k], coleta: 'cacar', no: null, item: k, nome }])),
   // o Fragmento de Alma da outra raça: caça Geada (ou Chama, para a Geada); cai direto no Baú do Clã (fragmentoGuerra)
@@ -2350,6 +2351,8 @@ export const Cla = {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
         if ((vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) && alcanca(r)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
+      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso
+      for (const [r, fr] of Object.entries(carroFalta)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) op.push([{ k: 'recurso', r }, fr * P.recurso]);
       // "Proteger o líder" só em situação específica (André 2026-12-01: "é pra ser usada... qd for fazer pack ou na guerra"):
       // inimigo perto (ameaca), a caravana e o passeio/escolta acima. Antes também saía às vezes sem motivo e o recruta
       // ficava parado do lado do líder descansando

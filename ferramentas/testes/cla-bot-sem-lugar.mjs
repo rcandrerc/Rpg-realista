@@ -31,3 +31,9 @@ ok(contar(L.prog.mochila, 'galao') > 0 && contar(L.prog.mochila, 'tecido') < 20,
 // sem tecido nenhum: sem combustível, e a caravana não chama ninguém
 L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null);
 ok(!s.galoesNpc(E, L, 800), 'sem tecido: sem combustível');
+// farm de tecido e de todo material de bicho (André 2026-12-02)
+ok(['couro', 'carne', 'tecido', 'fragmento', 'cristal'].every((k) => RECURSOS_CLA[k]?.coleta === 'cacar'), 'ordens de caça: couro, carne, tecido, fragmento e cristal');
+L.prog.carrinho = { lv: 1, comb: 0 }; L.prog.mochila.fill(null); E.bau = Array(CLA.bauCla).fill(null);
+ok(s.faltaCarroNpc(C, E, L).tecido === 1, 'com carrinho e sem tecido: o líder pede tecido (galões)');
+L.prog.mochila[0] = { k: 'tecido', n: 10 };
+ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');

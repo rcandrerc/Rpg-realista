@@ -4172,7 +4172,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // guarda (a sobra o líder vende: o baú nunca enche, André 2026-12-01); recurso: item -> recurso da ordem de farmar.
 // vigorPiso: as ordens de farmar do clã bot param com essa fração do vigor (André: "até 80% do vigor quem manda é o líder").
 export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
-  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
+  chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem
@@ -5149,11 +5149,13 @@ export const LEILAO_BOT = {
   guardaEquip: 8, guardaTomos: 4,
   acima: [0.05, 0.15], escasso: 1, // anuncia de 5% a 15% acima do mercado; com até "escasso" anúncio igual, vai no topo
   caroDemais: 1.3, // não paga mais que 30% acima do preço de mercado
-  // líder de clã bot compra no leilão o material do clã (carrinho e próximo nível do clã), com o fundo do clã (André 2026-12-02:
-  // "tem dinheiro, vou lá e compro... à medida que as pessoas vão tendo dinheiro, o preço das coisas vão subindo"). Até o custo
-  // de farmar; com ouro sobrando (fundo + bolsa >= claSobra x o preço) ou sem vigor no clã (todos abaixo de 20%), até claSobre
-  // acima. Com sobrepreço, gasta no máximo claDia do fundo por dia (freio da inflação)
-  claSobre: 0.3, claSobra: 2, claDia: 0.2,
+  // PREÇO QUE SOBE COM A RIQUEZA (André 2026-12-02: "à medida que as pessoas vão entrando no dinheiro, eles vão aceitando um
+  // preço mais caro pelas coisas"), para TODO bot: material do próprio reforço/evolução e, no líder de clã bot, o material do
+  // clã (carrinho, galão e próximo nível, pago com o fundo do clã e guardado no Baú do Clã). riqueza = ouro sobrando / preço do
+  // lote; até `de`x paga só até o custo de farmar; cada vez que a riqueza dobra acima disso aceita `passo` a mais, no máximo
+  // `teto`. Por dia, gasta no máximo `dia` do ouro sobrando em compra acima do custo de farmar. Sem vigor vale o maior dos
+  // dois limites (farmar.semVigorX), nunca a soma. shared/regra-bot.js sobrePrecoBot
+  riqueza: { de: 2, passo: 0.1, teto: 0.5, dia: 0.2 },
   essencial: 0.1, livre: 1.5, metaMin: 300, metaCara: 3,
   reserva: { padrao: 20, pedra: 50, lenha: 50, minerio_ferro: 30, minerio_cobre: 30, carvao: 30, cristal: 20 }, // estoque que guarda de cada material
   // André 2026-11-24 (mais variedade no leilão, os 4 itens aprovados): das maxAnuncios vagas, `vagas.recurso` são só de

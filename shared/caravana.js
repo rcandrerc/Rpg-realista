@@ -126,6 +126,9 @@ export const Caravana = {
       if (B && tem < q) lenha += B[1](q - tem);
     }
     if (lenha > 0) { lenha += this.lenhaGuardaNpc?.(C, E) || 0; const f = Math.max(0, 1 - contar(b, 'lenha') / lenha); if (f > 0) r.lenha = Math.max(r.lenha || 0, f); }
+    // com carrinho: o tecido dos galões da caravana (André 2026-12-02: "coloca farm de tecido também, que aí o líder pode
+    // solicitar"). Cai de Imp, chefe e Warrok; com a moral baixa cai menos, como a XP
+    if (tem && CARAVANA.tecidoGalao) { const t = contar(b, 'tecido') + contar(p.mochila || [], 'tecido'), f = Math.max(0, 1 - t / CARAVANA.tecidoGalao); if (f > 0) r.tecido = Math.max(r.tecido || 0, f); }
     return r;
   },
   // o pack que os recrutas sabem farmar (CARAVANA.farmar) que paga mais na terra do líder (null: nenhum)

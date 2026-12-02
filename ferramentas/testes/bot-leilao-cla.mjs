@@ -3,6 +3,7 @@
 // teto de sobrepreço e limite por dia; com o cofre baixo não compra nada. Uso: node ferramentas/testes/bot-leilao-cla.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, Leilao, LEILAO_BOT, ENCOMENDA, contar } from '../../shared/index.js';
 import { sortearRecruta } from '../../shared/cla.js';
+import { sobrePrecoBot, freioDiaBot } from '../../shared/regra-bot.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -14,8 +15,8 @@ ok(L && ctx, 'líder do clã Geada no mundo');
 const mat = Object.keys(CLA.niveis[(E.nv || 1) + 1]?.mat || {}).find((k) => k !== 'ouro');
 ok(mat, `o próximo nível do clã pede material (${mat})`);
 const prep = () => {
-  s.leilao = new Leilao(); E.bau = Array(CLA.bauCla).fill(null); E.cofre = 1e6; E.fundo = 5000; E.leiDia = null; L.prog.ouro = 0;
-  L.prog.mochila.fill(null); L.prog.carrinho = true; L.leilaoBot = null; ctx.ia && (ctx.ia.leilaoT = 0);
+  s.leilao = new Leilao(); s.leilao.casa = []; E.bau = Array(CLA.bauCla).fill(null); E.cofre = 1e6; E.fundo = 5000; E.leiDia = null; L.prog.ouro = 0;
+  L.prog.mochila.fill(null); L.prog.mochila[0] = { k: 'tecido', n: 10 }; L.prog.carrinho = true; L.leilaoBot = null; ctx.ia && (ctx.ia.leilaoT = 0);
   L.prog.vigor = { v: L.prog.vigor?.m || 100, m: L.prog.vigor?.m || 100, t: Date.now() };
 };
 const J = LEILAO_BOT.jeitos[ctx.AMIGA.id] || LEILAO_BOT.jeitos.gael || Object.values(LEILAO_BOT.jeitos)[0];
@@ -33,7 +34,7 @@ ok(contar(E.bau, mat) === nb && contar(L.prog.mochila, mat) === 0, 'o material f
 ok(E.fundo === 5000 - barato && L.prog.ouro === 0, `pagou com o fundo do clã (fundo ${E.fundo})`);
 // 2) muito caro (acima do teto de sobrepreço): não compra
 prep();
-const caro = Math.ceil(custo() * nb * (1 + LEILAO_BOT.claSobre) * 1.5) + 5;
+const caro = Math.ceil(custo() * nb * (1 + LEILAO_BOT.riqueza.teto) * 1.05) + 5;
 const a2 = s.leilao.anunciar('c90', 'Zé', { k: mat, n: nb }, caro, 24);
 ctx.comprarLeilaoAmiga(L, s.leilao, J, lb(), Date.now());
 ok(s.leilao.achar(a2.id) && E.fundo === 5000, `acima do teto de sobrepreço não compra (${caro})`);
@@ -62,3 +63,7 @@ ok(s.leilao.achar(a6.id), 'limite do dia de sobrepreço gasto: não paga acima d
 // 6) recruta comum não usa o fundo do clã
 const R = s.amigosIa.find((x) => x.amiga && x.AMIGA.clanpc === C.id);
 ok(!R || s.materialClaLeilaoNpc(R.amiga) === null, 'só o líder compra material do clã');
+// 7) a fórmula aprovada (André 2026-12-02): lote de 100
+const tab = [[150, 0], [200, 0], [400, 0.1], [800, 0.2], [1600, 0.3], [3200, 0.4], [6400, 0.5], [1e6, 0.5]];
+for (const [o, x] of tab) ok(Math.abs(sobrePrecoBot(o, 100) - x) < 1e-9, `ouro sobrando ${o}, lote 100: aceita +${Math.round(sobrePrecoBot(o, 100) * 100)}% (esperado +${x * 100}%)`);
+const fd = freioDiaBot({}, 1600); ok(fd.max === 320 && fd.g === 0, 'freio do dia: 20% do ouro sobrando (1600 -> 320)');
