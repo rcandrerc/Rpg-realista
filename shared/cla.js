@@ -2352,8 +2352,9 @@ export const Cla = {
         if (r === 'alma') { op.push([{ k: 'recurso', r: 'alma' }, fr * P.alma]); continue; }
         if ((vigor || !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta)) && alcanca(r)) op.push([{ k: 'recurso', r }, fr * P.recurso]); // caça (carne, couro) não pede vigor (André 2026-11-26)
       }
-      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso
-      for (const [r, fr] of Object.entries(carroFalta)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) op.push([{ k: 'recurso', r }, fr * P.recurso]);
+      // material de caça do carrinho/caravana (o tecido dos galões, André 2026-12-02): sem vigor, ele caça para isso; só com
+      // grind sobrando no dia (com a moral do dia gasta não cai drop nenhum)
+      if (cota) for (const [r, fr] of Object.entries(carroFalta)) if (RECURSOS_CLA[r]?.coleta === 'cacar' && !falta[r]) op.push([{ k: 'recurso', r }, fr * P.recurso]);
       // "Proteger o líder" só em situação específica (André 2026-12-01: "é pra ser usada... qd for fazer pack ou na guerra"):
       // inimigo perto (ameaca), a caravana e o passeio/escolta acima. Antes também saía às vezes sem motivo e o recruta
       // ficava parado do lado do líder descansando
