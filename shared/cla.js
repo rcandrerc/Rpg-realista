@@ -550,7 +550,7 @@ export const Cla = {
     // só o recurso pedido vai para o Baú do Clã, e ele leva andando (André 2026-11-23: "n quero q vá nada somente qd eu
     // solicitar... queria q ele trouxesse n q fosse direto pro baú auto"). O resto fica na bolsa dele.
     ia.levar = fn.k === 'recurso' && RECURSOS_CLA[fn.r]?.item ? { r: fn.r, item: RECURSOS_CLA[fn.r].item, nome: RECURSOS_CLA[fn.r].nome } : null;
-    const treino = fn.k === 'recurso' && !j.bot && this.treinoRecruta(a, fn.r); // sem nível para o pedido: treina no que já dá (só clã de jogador; os clãs bot seguem como estão)
+    const treino = fn.k === 'recurso' && this.treinoRecruta(a, fn.r); // sem nível para o pedido: treina no que já dá. Regra única (André 2026-12-02): vale para o recruta de clã bot também; antes o líder bot mandava minerar ferro com Minerador Nv 1, a ordem nunca andava e ele grindava o dia todo (simulação de 1 semana, ferramentas/simular-bots)
     if (treino) ia.levar = { r: treino, item: RECURSOS_CLA[treino].item, nome: RECURSOS_CLA[treino].nome };
     if (novo) ia.levarBase = null;
     this.marcarBaseLevar(a);
