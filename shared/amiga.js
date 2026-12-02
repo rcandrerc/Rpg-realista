@@ -74,6 +74,7 @@ export function respostaEncomenda(texto) {
 // ações em que o jogo faz de verdade o que ele pediu (a fala pode dizer que está indo/fazendo)
 const ACOES_DE_VERDADE = new Set(['time', 'vir', 'cacar', 'voltar', 'pescar', 'minerar', 'lenha', 'pararAtividade', 'sairTime', 'barco', 'ajudarMissao', 'liderar', 'troca', 'amigo', 'encomenda', 'pack']);
 const PASSEIOS = [[-6, -10.5], [-8.6, -9.4], [-2.5, -6], [1, 0.5], [-4, 2], [-1, 12]]; // praça, Rosa, ferraria, entrada
+const PASSEIO_LONGE = 150; // m da praça: Geada com a casa mais longe que isso passeia em volta dela
 const REGA_MS = HORTA.rega * 3600000;
 
 // peça da casa da lista AMIGA.casa no mundo (o terreno começa em x0, z0)
@@ -705,8 +706,13 @@ export const Amiga = {
     // André 2026-11-21 ("quero que eles façam as diárias e as missões da história"): os 30 min de caça do dia acabaram,
     // mas ainda tem missão ou diária para fazer: sai do mesmo jeito (o escolher não deixa caçar além do limite)
     if (Math.random() < NPC_VIDA.aventura.chance && naHoraDe(this.rotinaAmiga(), horaDoJogo(j.prog.dia)) && (!this.grindAcabouAmiga(j) || this.temTarefaAmiga(j))) { ia.av = { fase: 'escolher' }; return; }
+    // a Geada não passeia na praça da Clareira, a base da Chama (2026-12-01: o líder Geada, com a casa na base dele a
+    // 660 m, sorteava um ponto da praça, atravessava o mapa e ficava lá brigando com o Dario; André: "eles parecem que
+    // vão pra lá de propósito"). Passeia em volta da própria casa; a Chama continua passeando na praça
+    const px = casaX0(L.def) + this.AMIGA.porta[0], pz = casaZ0(L.def) + this.AMIGA.porta[1];
     if (Math.random() < 0.5) {
-      const [x, z] = sorteia(PASSEIOS);
+      const perto = (a, r) => [px + Math.cos(a) * r, pz + Math.sin(a) * r];
+      const [x, z] = this.racaDe?.(j) === 'geada' && Math.hypot(px, pz) > PASSEIO_LONGE ? perto(Math.random() * Math.PI * 2, 6 + Math.random() * 8) : sorteia(PASSEIOS);
       this.irPara(j, L, { x: x + Math.random() - 0.5, z: z + Math.random() - 0.5 }, () => { ia.fase = 'parada'; ia.ate = this.tempo + this.AMIGA.passo.passeio * (0.5 + Math.random()); });
     } else this.irPara(j, L, { x: casaX0(L.def) + this.AMIGA.porta[0] + Math.random() * 2 - 1, z: casaZ0(L.def) + this.AMIGA.porta[1] }, () => { ia.fase = 'parada'; ia.ate = this.tempo + this.AMIGA.passo.passeio; j.ry = 0; });
   },
