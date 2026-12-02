@@ -4290,6 +4290,17 @@ export const Amiga = {
     };
     const feito = () => { O.trecho = this.tempo + T.trecho; j.progSujo = true; dono.progSujo = true; this.avisarProg?.(dono); };
     if (!p.pack) { // ---- vai pegar na origem
+      // reserva de vaga (André 2026-12-02: "o time todo enche o carrinho... um pega, o outro coloca e sobra pack nas costas"):
+      // só começa a pegar com vaga livre no destino = lugares ocupados + packs a caminho (ou reservados) dos outros recrutas
+      if (O.pra === 'carrinho' || O.pra === 'mercante') {
+        const Ld = O.pra === 'carrinho' ? this.lugarCarrinhoDono(dono) : this.lugarNavioDono(dono);
+        if (!Ld) return fim(O.pra === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
+        const cap = O.pra === 'carrinho' ? capacidadeCarrinho(Ld.v) : VEICULOS.navio.porao, ocup = (O.pra === 'carrinho' ? Ld.v.packs : Ld.v.porao).length;
+        let outros = 0;
+        for (const x of this.jogadores.values()) { const o = x !== j && x.ia?.packOrdem; if (o && o.para === O.para && o.pra === O.pra && (x.prog.pack || o.vaga) && !x.morto) outros++; }
+        if (O.vaga ? false : ocup + outros >= cap) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : `${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${ocup + outros}/${cap})`);
+        O.vaga = true;
+      }
       if (O.de === 'palete') {
         const g = this.packOrigemAmiga(j, dono); if (!g) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : 'Sem pack no palete nem no chão');
         this.reservaPack.set(g.g, { id: j.id, ate: this.tempo + T.reserva });
@@ -4311,12 +4322,16 @@ export const Amiga = {
       return true;
     }
     // ---- com pack: leva ao destino
-    const pk = p.pack, solta = () => { p.pack = null; ia.packDe = null; O.n++; feito(); };
+    const pk = p.pack, solta = () => { p.pack = null; ia.packDe = null; O.vaga = false; O.n++; feito(); };
     if (O.pra === 'carrinho' || O.pra === 'mercante') {
       const L = O.pra === 'carrinho' ? this.lugarCarrinhoDono(dono) : this.lugarNavioDono(dono);
       if (!L) return fim(O.pra === 'carrinho' ? 'O carrinho não está no chão' : 'O mercante não está na água');
       const lista = O.pra === 'carrinho' ? L.v.packs : L.v.porao, cap = O.pra === 'carrinho' ? capacidadeCarrinho(L.v) : VEICULOS.navio.porao;
-      if (lista.length >= cap) return fim(`${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${lista.length}/${cap})`);
+      if (lista.length >= cap) { // cheio com pack na mão: não fica com ele nas costas, solta no chão (livre para proteger)
+        if (j.bordo?.pk) descerPrancha();
+        this.packNoChao(pk, j.x - Math.sin(j.ry) * 0.7, j.z - Math.cos(j.ry) * 0.7); p.pack = null; ia.packDe = null; j.progSujo = true;
+        return fim(`${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${lista.length}/${cap})`);
+      }
       const q = O.pra === 'carrinho' ? this.pontoCarrinhoAmiga(j, L) : null;
       const r = O.pra === 'mercante' ? irPorao() : q ? andar(q.x, q.z, q.longe ? T.perto.carrinho : 0.5) : andar(L.x, L.z, T.perto[O.pra]); if (r !== true) return true;
       lista.push(pk); solta(); return true;
