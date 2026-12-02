@@ -9,6 +9,9 @@ import { TUNEL, TUNEIS, noTunel, dentroDaCaverna } from './caverna.js';
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
+// o ponto da grade mais perto, com 2 m de folga para dentro da beirada (bot que escapou volta para cá, André 2026-12-02)
+export const pontoNaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return [x, z]; const b = MAR_BORDA + 2, x1 = G.x0 + (G.nx - 1) * G.passo, z1 = G.z0 + (G.nz - 1) * G.passo; return [Math.min(Math.max(x, G.x0 + b), x1 - b), Math.min(Math.max(z, G.z0 + b), z1 - b)]; };
+export { foraDaGrade };
 import { Caravana } from './caravana.js'; // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
 import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
@@ -4844,6 +4847,17 @@ export class Simulacao {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
     if (!c.sub && !c.sp?.tunel) c.y = Math.max(0, relevo(c.x, c.z)); // FASE 3: monstro anda no relevo do mundo grande (morro, platô)
   }
+  // Bot fora da grade do mundo (André 2026-12-02: "a Rita Corvo passou do limite do mapa, tá remando num lugar
+  // aleatório, ninguém acha mais"): vale para TODO bot (recruta, clã bot, líder; regra única). Volta na hora para o ponto
+  // da beirada mais perto, 2 m para dentro (no mar: segue de barco ou nadando como estava), e o servidor avisa no log
+  voltarParaGrade(j) {
+    const [x, z] = pontoNaGrade(j.x, j.z);
+    console.warn(`bot fora da grade: ${j.nome} em x ${Math.round(j.x)} z ${Math.round(j.z)} -> x ${Math.round(x)} z ${Math.round(z)}`);
+    j.x = x; j.z = z; j.vy = 0; j.chao = true; j.bloqueado = true; j.esc = null;
+    if (j.veiculo === 'barquinho' || j.veiculo === 'navio') j.y = AGUA.nivel - (j.veiculo === 'barquinho' ? 0.08 : 0);
+    else j.y = Math.max(this.terreno.altura(x, z, 10), AGUA.nivel - AGUA.peito);
+    j.progSujo = true;
+  }
   // O herói anda por cima das pedras: degrau baixo sobe andando, pedra alta bloqueia (e aí dá para escalar)
   moverJogador(j, dx, dz) {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
@@ -4858,7 +4872,10 @@ export class Simulacao {
       // bot não sai da grade do mundo (André 2026-11-28: o Bento remou/nadou até z -1980, 1440 m além da borda, z -540):
       // fora dela o noLago devolve um mar sem fim e nada segurava. Na beirada ele fica "bloqueado" e desvia, desce ou
       // guarda o barco como em qualquer parede (barcoAmiga, paredeAmiga)
-      if (j.bot && foraDaGrade(x, z) && !foraDaGrade(j.x, j.z)) return false;
+      // André 2026-12-02 (Rita Corvo remando longe do mundo de novo): a trava só valia para quem estava dentro; um
+      // empurrão (colidir: outro barco, pedra) deixava o bot meio metro fora e dali ele remava para onde quisesse. Agora
+      // fora da beirada o bot não dá passo nenhum (o passoJogador já traz de volta quem estiver lá: voltarParaGrade)
+      if (j.bot && foraDaGrade(x, z)) return false;
       j.x = x; j.z = z;
       if (j.chao && j.vy <= 0) { if (h >= j.y - 0.4) j.y = h; else j.chao = false; } // desce a pedra andando ou cai da beirada
       return true;
@@ -4866,6 +4883,7 @@ export class Simulacao {
     const x0 = j.x, y0 = j.y, z0 = j.z, chao0 = j.chao;
     if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
     this.colidir(j);
+    if (j.bot && foraDaGrade(j.x, j.z) && !foraDaGrade(x0, z0)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão também não tira o bot da grade
     if (!dentro && j.prog && zonaFechadaEm(j.prog, j.x, j.z)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão para dentro da névoa
     // o empurrão de um obstáculo (tina, bigorna, esteio, outro jogador) não pode jogar o herói para dentro de uma parede:
     // senão o chão "sobe" até o alto dela e ele aparece no telhado (ferraria: tina rente ao muro do fundo)
@@ -5110,6 +5128,7 @@ export class Simulacao {
       if (j.bordoT === this.tempo && !j.morto) return;
       j.bordo = null;
     }
+    if (j.bot && !j.morto && foraDaGrade(j.x, j.z)) this.voltarParaGrade(j); // qualquer caminho (save velho, teleporte, empurrão): volta
     if (this.guiado(j)) { // o celular move o herói; aqui só corre o tempo do dash
       if (j.arrancada) { j.arrancada.t -= dt; if (j.arrancada.t <= 0) j.arrancada = null; }
       return;
