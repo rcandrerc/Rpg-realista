@@ -540,6 +540,8 @@ export const Amiga = {
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null);
+    if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < Q.raio + 0.5) return; // já está no ponto (encostado no carrinho, no baú, no dono)
+    if (this.todos?.().some((o) => o !== j && !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return; // gente colada nele: não é parede
     const dx = alvo ? alvo.x - j.x : e.mx, dz = alvo ? alvo.z - j.z : e.mz;
     const naAgua = fundoAgua(j.x, j.z) > AGUA.peito - 0.3;
     // nunca atravessa a paliçada ou o muro de uma base: do lado de fora fica fora, de dentro fica dentro (para sair, o portão)
