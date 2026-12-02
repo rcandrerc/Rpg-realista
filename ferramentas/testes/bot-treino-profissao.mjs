@@ -21,3 +21,13 @@ a.prog.prof.min = 8 * 16 * 16; // Minerador alto
 m.fn = { k: 'recurso', r: 'ferro' };
 s.aplicarFuncao(L, x, m, true);
 ok(a.ia.levar?.r === 'ferro', `com o nível, vai no ferro (levar ${a.ia.levar?.r})`);
+// ferramenta (André 2026-12-02: "se ele não tiver material de ferramenta, ele vai pegar material do baú, ou ele mesmo vai
+// arrumar"): o recruta de clã bot sem picareta não ganha uma de graça do líder; vai ao Baú do Clã ou faz, como o do jogador
+a.prog.mochila = a.prog.mochila.map((o) => (o?.k === 'picareta' ? null : o));
+m.fn = { k: 'recurso', r: 'pedra' };
+s.aplicarFuncao(L, x, m, true);
+ok(!a.prog.mochila.some((o) => o?.k === 'picareta') && a.ia.fazFer?.k === 'picareta', `sem picareta: vai pegar no baú ou fazer (fazFer ${a.ia.fazFer?.k})`);
+// trava da regra única: nenhum "se for bot" no treino nem na ferramenta da ordem
+import { readFileSync } from 'node:fs';
+const cla = readFileSync(new URL('../../shared/cla.js', import.meta.url), 'utf8');
+ok(!/const treino = [^\n]*\.bot/.test(cla) && !/const fer = j\.bot/.test(cla), 'treino e ferramenta iguais para todo recruta (sem exceção de bot em shared/cla.js)');
