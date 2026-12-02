@@ -5233,5 +5233,8 @@
 "Sem banquete para eles: você saiu de perto da mesa": "No feast for them: you left the table",
 "Chame até 7 recrutas para a Mesa do Clã. Com você junto: você e os recrutas ganham o Banquete do clã (3 h).": "Call up to 7 recruits to the Clan Table. With you there: you and the recruits get the Clan Feast (3 h).",
 "Moral": "Morale",
-" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).": " · yields %d%% in solo grind (XP, gold and loot). Falls while grinding solo: reaches 0 after 3 h in the day. Back to 100 at midnight; nothing restores it before. In your team: normal XP. Gathering and professions don't use morale: vigor limits them (the order stops at 20%)."
+" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).": " · yields %d%% in solo grind (XP, gold and loot). Falls while grinding solo: reaches 0 after 3 h in the day. Back to 100 at midnight; nothing restores it before. In your team: normal XP. Gathering and professions don't use morale: vigor limits them (the order stops at 20%).",
+"Voltar ao clã": "Back to clan",
+"Sair do clã": "Leave clan",
+"Entrar no clã": "Enter clan"
 }
