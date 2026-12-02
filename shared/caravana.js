@@ -230,9 +230,9 @@ export const Caravana = {
     const cap = c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade;
     const vigor = Math.floor(vigorAgora(L.prog.vigor) / Math.max(1, vigorPack(L.prog)));
     if (vigor < 1) return nao('líder sem vigor');
-    // André 2026-12-02 (o Kael saiu com 1 pack num carrinho de 2): enche o carrinho E as costas dos recrutas que vão junto
-    // (o líder dirige, não leva nas costas); o que limita é o material, o vigor dele e esses lugares
-    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap + grupo.length, vigor)); if (!R) return nao('sem rota/material de pack');
+    // André 2026-12-02 (o Kael saiu com 1 pack num carrinho de 2): enche o carrinho e as costas do PRÓPRIO líder (dirige com o
+    // pack nas costas, como o jogador); os recrutas vão sem pack, livres para proteger o carrinho
+    const R = this.rotaCaravana(C, E, L, nvGrupo, Math.min(cap + 1, vigor)); if (!R) return nao('sem rota/material de pack');
     if (!this.galoesNpc(E, L, (dist(L, R.A) + dist(R.A, R.B)) * 1.4)) return nao('sem combustível');
     E.carNao = null;
     // o material de R.n packs vai do Baú do Clã para a mochila do líder (ele leva para o mercador)
@@ -257,6 +257,8 @@ export const Caravana = {
     }
     E.car = null; E.carT = this.tempo + (ok ? 60 : CARAVANA.depoisRoubo); E.carChama = 0; E.ordensT = 0; // os recrutas voltam às ordens de sempre
     for (const x of this.amigosIa) if (x.amiga?.ia?.caravana?.C === C.id) { x.amiga.ia.caravana = null; x.amiga.ia.av = null; x.amiga.ia.viagem = null; if (x.amiga.bot && !x.amiga.morto) x.pararAmiga?.(x.amiga); }
+    // o pack que sobrou nas costas do líder (caravana que acabou antes de entregar) fica no chão, como o do carrinho
+    if (L?.prog.pack && !L.morto) { this.packNoChao(L.prog.pack, L.x + 1, L.z + 1); L.prog.pack = null; L.progSujo = true; }
     if (L) { // o carrinho volta para a mochila do líder (o que sobrou nele fica no chão)
       const c = L.prog.carrinho;
       if (L.veiculo === 'carrinho' && !L.morto) { c.chao = { x: L.x, z: L.z, ry: L.ry || 0 }; L.veiculo = null; }
@@ -314,12 +316,12 @@ export const Caravana = {
     const vaga = (n) => { for (const a of [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05) return { x, z }; } return n; };
     if (K.fase === 'carro') { if (dirigir(vaga(A), 2.5)) K.fase = 'fazer'; return true; }
     if (K.fase === 'fazer') { // faz um pack por vez (a barrinha de criar), larga do lado e os recrutas põem no carrinho
-      if (j.prog.pack) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
-      const nas = membros.filter((a) => a.prog.pack).length, cabe = capacidadeCarrinho(c), noCarro = (c.packs || []).length;
-      const cheio = noCarro + this.packsCaravana(K.id).length + nas >= Math.min(K.n, cabe + membros.length); // carrinho + costas
+      const nas = membros.filter((a) => a.prog.pack).length, cabe = capacidadeCarrinho(c), vaiNoCarro = (c.packs || []).length + this.packsCaravana(K.id).length + nas;
+      // larga do lado para os recrutas porem no carrinho; com o carrinho cheio, o último fica nas costas dele (André 2026-12-02)
+      if (j.prog.pack && vaiNoCarro < cabe) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
+      const cheio = vaiNoCarro + (j.prog.pack ? 1 : 0) >= Math.min(K.n, cabe + 1); // o carrinho + as costas do líder
       if (K.feitos >= K.n || cheio || (!j.prog.pack && (K.travou || 0) > 2)) {
-        // sai quando não tem pack no chão e quem está com pack nas costas não tem mais onde pôr (carrinho cheio)
-        if (!this.packsCaravana(K.id).length && (!nas || noCarro >= cabe)) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
+        if (!this.packsCaravana(K.id).length && !nas) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
         else this.pararAmiga(j);
         return true;
       }
@@ -334,7 +336,9 @@ export const Caravana = {
     }
     if (K.fase === 'ir') { if (dirigir(vaga(B), 2.5)) K.fase = 'entregar'; return true; }
     if (K.fase === 'entregar') { // os recrutas descarregam; ele espera do lado do mercador
-      if (!(c.packs || []).length && !membros.some((a) => a.prog.pack)) { K.fase = 'fim'; K.ok = true; return true; }
+      // o pack das costas dele: entrega no mercador (o mesmo preço e conta dos recrutas)
+      if (j.prog.pack && dist(B, j) <= PACK_REGRAS.falar - 0.5) { this.entregarPackCaravana(j, j, E, K, B); return true; }
+      if (!(c.packs || []).length && !membros.some((a) => a.prog.pack) && !j.prog.pack) { K.fase = 'fim'; K.ok = true; return true; }
       if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > 4) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
       return true;
     }
@@ -366,6 +370,15 @@ export const Caravana = {
     if (t >= (j.ia.rouboT || 0) && !(j.trava > 0)) { j.ia.rouboT = t + W.emboscada.golpeEntre; this.usarHabilidade(j.id, 0); this.danoVeiculo(alvo, 'carrinho', W.emboscada.golpe, j); }
     return true;
   },
+  // entrega o pack das costas de j (recruta ou o próprio líder L) no mercador B: o ouro vai para o cofre do clã
+  entregarPackCaravana(j, L, E, K, B) {
+    const p = j.prog, pk = p.pack, dp = L.prog, agora = Date.now();
+    const preco = Math.max(1, Math.round(precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoK(dp, B.id, pk.k, agora) * (pk.rb ? 1 + GUERRA.roubado : 1)));
+    mercadoConta(dp, B.id, pk.k, agora);
+    E.cofre = (E.cofre | 0) + preco; K.entregues++; K.ouro = (K.ouro | 0) + preco;
+    p.pack = null; if (j.ia) j.ia.packDe = null; j.progSujo = true; L.progSujo = true;
+    this.pontosProf?.(L, 'mer', preco / 10);
+  },
   packsCaravana(id) { return (this.packsChao || []).filter((o) => o.car === id); },
   // ---------- o passo do recruta da caravana (depois da guerra: briga com quem atacar e volta) ----------
   caravanaRecrutaAmiga(j, C, E, dt) {
@@ -392,12 +405,7 @@ export const Caravana = {
         p.pack = c.packs.pop(); j.montado = null; j.progSujo = true; L.progSujo = true; return true;
       }
       if (!andar(B.x, B.z, PACK_REGRAS.falar - 0.5)) return true;
-      const pk = p.pack, dp = L.prog, agora = Date.now();
-      const preco = Math.max(1, Math.round(precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoK(dp, B.id, pk.k, agora) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-      mercadoConta(dp, B.id, pk.k, agora);
-      E.cofre = (E.cofre | 0) + preco; K.entregues++; K.ouro = (K.ouro | 0) + preco;
-      p.pack = null; ia.packDe = null; j.progSujo = true;
-      this.pontosProf?.(L, 'mer', preco / 10);
+      this.entregarPackCaravana(j, L, E, K, B);
       return true;
     }
     return this.escoltaAmiga(j, L, dt);

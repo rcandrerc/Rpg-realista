@@ -59,7 +59,7 @@ if (K.entregues < K.feitos) console.log('detalhe: empacou', !!K.empacou, 'ok', K
 if (E.car) { console.log('ficou em', E.car.fase, 'líder', Math.round(L.x), Math.round(L.z), L.veiculo, L.prog.carrinho); }
 ok(K.feitos > 0, `o líder fez packs (${K.feitos})`);
 { const { capacidadeCarrinho } = await import('../../shared/transporte.js'), cap = capacidadeCarrinho(L.prog.carrinho);
-  ok(K.feitos > cap, `encheu o carrinho e as costas dos recrutas (${K.feitos} packs, carrinho ${cap}, André 2026-12-02)`); }
+  ok(K.feitos === cap + 1, `encheu o carrinho e as costas do líder (${K.feitos} packs, carrinho ${cap}, André 2026-12-02)`); }
 ok(K.entregues === K.feitos && K.entregues > 0, `os recrutas entregaram tudo (${K.entregues}/${K.feitos})`);
 s.caravanaClaNpc(C, E, L, s.amigosIa);
 ok(!E.car && E.cofre === cofre0 + K.ouro - gastoCofre && K.ouro > 0, `ouro no cofre do clã (+${K.ouro}, sementes -${gastoCofre})`);
