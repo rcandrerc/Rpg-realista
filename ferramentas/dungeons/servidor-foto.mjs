@@ -1,15 +1,16 @@
 // Servidor de TESTE para as fotos e o vídeo da dungeon (nunca na Oracle): o servidor de sempre com 3 atalhos só para a
-// câmera: o herói que entra ganha Nv 24 e um passe; a posição que o app manda vale sempre (o roteiro teleporta o herói
+// câmera: o herói que entra ganha Nv 24 (FOTO_NV) e um passe de cada dungeon; a posição que o app manda vale sempre (o roteiro teleporta o herói
 // pelos salões); e os monstros da corrida caem sozinhos alguns segundos depois de nascer (o chefe também), para a foto
 // do ranking e do baú sair sem precisar de alguém jogando. Uso: PORT=2567 node ferramentas/dungeons/servidor-foto.mjs
 import { Simulacao } from '../../shared/simulacao.js';
+import { DUNGEONS } from '../../shared/dados.js';
 
 const add = Simulacao.prototype.adicionarJogador;
 Simulacao.prototype.adicionarJogador = function (...a) {
   const j = add.apply(this, a);
   if (j && !j.bot) {
-    j.prog.nivel = 24;
-    j.prog.mochila[j.prog.mochila.indexOf(null)] = { k: 'passe_caverna', n: 3 };
+    j.prog.nivel = Number(process.env.FOTO_NV || 24);
+    for (const G of DUNGEONS) j.prog.mochila[j.prog.mochila.indexOf(null)] = { k: G.passe.k, n: 3 }; // um passe de cada dungeon
     this.aplicarStatus?.(j);
     j.fotoDg = true;
   }

@@ -70,8 +70,36 @@ func _initialize() -> void:
 	m.online.esconder_login()
 	load("res://idioma.gd")._aplicar("pt")
 	T = m.terreno
+	# FOTO_DG = id da dungeon (fase 2: velados, ...); sem ele, a Fenda do Warrok com o roteiro da fase 1
+	var dg_id := OS.get_environment("FOTO_DG")
 	D = T.dungeons[0]
+	for g in T.dungeons:
+		if str(g.id) == dg_id:
+			D = g
 	await esperar(60)
+	if dg_id == "" or dg_id == "montanha":
+		await roteiro_fenda()
+	else:
+		await roteiro_gruta()
+	for i in 900:
+		await esperar(1)
+		if m.dungeon_fim._rank.size() > 0:
+			break
+	await esperar(12)
+	await foto("11-dps-e-bau")
+	# 5) o layout com o time cheio (4 no ranking): só a janela, com os números de exemplo
+	m.dungeon_fim.ranking({"nome": str(D.nome), "tempo": 1143, "l": [
+		{"id": m.online.meu_id, "nome": "Yukmei", "dano": 48210, "dps": 61},
+		{"id": "x1", "nome": "Luiza", "dano": 39874, "dps": 50, "bot": 0},
+		{"id": "x2", "nome": "Bruna (recruta)", "dano": 22410, "dps": 28, "bot": 1},
+		{"id": "x3", "nome": "Tavin (recruta)", "dano": 17960, "dps": 23, "bot": 1}]})
+	m.dungeon_fim.bau({"ouro": 702, "itens": [{"k": "reliquia_epica", "n": 1, "r": 2}, {"k": "calca", "n": 1, "r": 1},
+		{"k": "pocao", "n": 2, "r": -1}, {"k": "tomo", "n": 1, "r": -1}, {"k": "selo_partido", "n": 2, "r": -1}]})
+	await esperar(30)
+	await foto("12-dps-time-de-4-exemplo")
+	quit()
+
+func roteiro_fenda() -> void:
 	# 1) o selo, por fora
 	var am: Array = m.mundo.caverna.amostras
 	var porta := float(m.mundo.caverna.porta)
@@ -121,20 +149,80 @@ func _initialize() -> void:
 	await foto("09-gorrak")
 	await esperar(120)
 	await foto("10-gorrak-perto")
-	for i in 900:
-		await esperar(1)
-		if m.dungeon_fim._rank.size() > 0:
+
+# o túnel da gruta (terreno.gd tuneis_mundo) e a amostra no s pedido
+func amostra(A: Array, sv: float) -> Vector3:
+	var best = A[0]
+	for a in A:
+		if absf(float(a.s) - sv) < absf(float(best.s) - sv):
+			best = a
+	return Vector3(float(best.x), float(best.y), float(best.z))
+
+# fase 2: qualquer gruta. O selo no fim do túnel, a rampa da boca e o caminho principal salão a salão até o chefe
+func roteiro_gruta() -> void:
+	var A: Array = []
+	for t in T.tuneis_mundo:
+		if str(t.id) == str(D.tunel):
+			A = t.A
+	var porta := float(D.porta)
+	var sp := amostra(A, porta - 3.0)
+	var sv := amostra(A, porta + 1.0)
+	por(amostra(A, porta - 14.0), sp)
+	await esperar(90)
+	await foto("01-gruta")
+	por(sp, sv)
+	await esperar(90)
+	await foto("02-selo")
+	m.rede("item", {"acao": "usar_passe"})
+	await esperar(60)
+	print("selo aberto: ", m.mov.selo_aberto)
+	await andar(sp, amostra(A, float(A[A.size() - 1].s)))
+	await andar(m.heroi.position, no_pos(0))
+	await foto("03-boca")
+	# caminho principal (sem becos nem laços), da boca ao chefe
+	var viz := {}
+	var chefe := 0
+	for n in D.nos:
+		if str(n.get("tipo", "")) == "chefe":
+			chefe = int(n.i)
+	for e in D.arestas:
+		viz[int(e.a)] = viz.get(int(e.a), []) + [int(e.b)]
+	var cam := [0]
+	while cam[cam.size() - 1] != chefe and cam.size() < 60:
+		var prox: Array = viz.get(cam[cam.size() - 1], [])
+		var ok := false
+		for b in prox:
+			var ramo := false
+			for e in D.arestas:
+				if int(e.a) == cam[cam.size() - 1] and int(e.b) == b and (str(D.nos[b].get("tipo", "")) == "beco"):
+					ramo = true
+			if not ramo and not cam.has(b):
+				cam.append(b)
+				ok = true
+				break
+		if not ok:
 			break
-	await esperar(12)
-	await foto("11-dps-e-bau")
-	# 5) o layout com o time cheio (4 no ranking): só a janela, com os números de exemplo
-	m.dungeon_fim.ranking({"nome": "Fenda do Warrok", "tempo": 1143, "l": [
-		{"id": m.online.meu_id, "nome": "Yukmei", "dano": 48210, "dps": 61},
-		{"id": "x1", "nome": "Luiza", "dano": 39874, "dps": 50, "bot": 0},
-		{"id": "x2", "nome": "Bruna (recruta)", "dano": 22410, "dps": 28, "bot": 1},
-		{"id": "x3", "nome": "Tavin (recruta)", "dano": 17960, "dps": 23, "bot": 1}]})
-	m.dungeon_fim.bau({"ouro": 702, "itens": [{"k": "reliquia_epica", "n": 1, "r": 2}, {"k": "calca", "n": 1, "r": 1},
-		{"k": "pocao", "n": 2, "r": -1}, {"k": "tomo", "n": 1, "r": -1}, {"k": "selo_partido", "n": 2, "r": -1}]})
-	await esperar(30)
-	await foto("12-dps-time-de-4-exemplo")
-	quit()
+	print("caminho: ", cam)
+	var k := 4
+	for idx in range(1, cam.size()):
+		var a: int = cam[idx - 1]
+		var b: int = cam[idx]
+		if str(D.nos[b].get("tipo", "")) == "rampa" or str(D.nos[a].get("tipo", "")) == "rampa" or idx <= 3:
+			await andar(no_pos(a), no_pos(b))
+		else:
+			por(no_pos(a), no_pos(b))
+			await esperar(20)
+			por(no_pos(b, 2.0), no_pos(cam[mini(idx + 1, cam.size() - 1)]))
+		if b == chefe:
+			await esperar(50)
+			await foto("%02d-chefe" % k)
+			k += 1
+			await esperar(120)
+			await foto("%02d-chefe-perto" % k)
+			k += 1
+			break
+		await esperar(40)
+		if str(D.nos[b].get("tipo", "")) == "sala":
+			await foto("%02d-salao-%d" % [k, b])
+			k += 1
+		await esperar(200)

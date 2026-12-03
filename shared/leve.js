@@ -839,7 +839,7 @@ export const Leve = {
     if (contar(j.prog.mochila, 'regador') > 0 && aguaRegador(j.prog) < HORTA.agua && pertoDeAgua(j.x, j.z)) o.en = 1;
     const B = JANTAR.ligado && this.baseDe?.(j), M = B && this.mesaBase?.(B);
     if (M && Math.hypot(M.x - j.x, M.z - j.z) <= JANTAR.perto) o.me = 1;
-    if (!j.caverna) { const c = noTunel(TUNEL, j.x, j.z); if (c && c.s <= CAVERNA.porta + 0.3 && c.s >= CAVERNA.porta - (CAVERNA_DUNGEON.portaPerto || 4)) o.sl = 1; }
+    if (!j.caverna && this.dungeonDoSelo?.(j.x, j.z)) o.sl = 1; // o selo da montanha ou de uma gruta com dungeon (fase 2)
     return Object.keys(o).length ? o : null;
   },
   // ---------- fazenda, base e cama (etapa 6): o terreno/base do jogador numa grade; as ações são as do jogo (horta,

@@ -982,6 +982,13 @@
    "venda": 10,
    "desc": "Abre o selo da Caverna da Montanha uma vez. Use na porta (o botão aparece quando você chega perto)."
   },
+  "passe_velados": {
+   "nome": "Passe da Toca dos Velados",
+   "mat": true,
+   "pilha": 20,
+   "venda": 40,
+   "desc": "Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+  },
   "lambari": {
    "nome": "Lambari",
    "pilha": 99,
@@ -5042,7 +5049,8 @@
    "couro",
    "tecido",
    "cristal",
-   "fragmento"
+   "fragmento",
+   "selo_partido"
   ],
   "golem": [
    "cristal",
@@ -5057,7 +5065,8 @@
    "couro",
    "tecido",
    "cristal",
-   "fragmento"
+   "fragmento",
+   "selo_partido"
   ]
  },
  "pesca": {

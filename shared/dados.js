@@ -1544,6 +1544,9 @@ export const ITENS = {
   reliquia_lendaria: { nome: 'Relíquia Lendária', pilha: 1, rel: 3, desc: 'Catalisador perfeito: evolui uma peça para Lendário sem chance de falha. Presa ao herói.' },
   reliquia_mitica: { nome: 'Relíquia Mítica', pilha: 1, rel: 4, desc: 'Catalisador perfeito: evolui uma peça para Mítico sem chance de falha. Presa ao herói.' },
   passe_caverna: { nome: 'Passe da Caverna', mat: true, pilha: 20, venda: 10, desc: 'Abre o selo da Caverna da Montanha uma vez. Use na porta (o botão aparece quando você chega perto).' },
+  // Dungeons de Aethra, fase 2 (André 2026-12-03): um passe por gruta. O selo da gruta faz o passe na hora com o material
+  // (quem tem o material não precisa voltar ao Gaspar); só o líder do time paga.
+  passe_velados: { nome: 'Passe da Toca dos Velados', mat: true, pilha: 20, venda: 40, desc: 'Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material.' },
   // pescaria (igual ao Quimera, André 2026-11-08): peixes crus (comer recupera um pouco; preço e vigor do Quimera) e o peixe assado do fogão
   lambari: { nome: 'Lambari', pilha: 99, comida: true, peixe: true, usar: { vida: 0.06 }, venda: 3, desc: 'Peixinho de rio e lago. Asse dois no fogão.' },
   tilapia: { nome: 'Tilápia', pilha: 99, comida: true, peixe: true, usar: { vida: 0.1 }, venda: 6, desc: 'Peixe de lago e rio. Vale umas moedas.' },
@@ -1755,9 +1758,11 @@ export const DROPS = {
   // fragmento: material do passe da caverna (2026-11-06), cai de todos os monstros de caça
   puglin: { ...DROP_COMUM, mat: { couro: [0.45, 1], fragmento: [0.08, 1], carne: [0.3, 1] } }, lobo: { ...DROP_COMUM, ouro: [3, 8], mat: { couro: [0.6, 1], fragmento: [0.08, 1], carne: [0.5, 1] } }, imp: { ...DROP_COMUM, ouro: [4, 9], mat: { tecido: [0.45, 1], fragmento: [0.08, 1] } }, sombrio: DROP_COMUM,
   lider: { ouro: [12, 20], pocao: 0.3, mana: 0.25, equip: 0.35, tomo: 0.08, raridade: [0.9, 0.1, 0, 0, 0] },
-  chefe: { ouro: [35, 55], pocao: 0.5, mana: 0.4, equip: 1, tomo: 0.3, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [1, 3], tecido: [1, 3], cristal: [0.5, 1], fragmento: [0.5, 1] } },
+  chefe: { ouro: [35, 55], pocao: 0.5, mana: 0.4, equip: 1, tomo: 0.3, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [1, 3], tecido: [1, 3], cristal: [0.5, 1], fragmento: [0.5, 1], selo_partido: [0.25, 1] } },
   golem: { ...DROP_COMUM, ouro: [5, 10], mat: { cristal: [0.25, 1], fragmento: [0.1, 1] } }, maw: { ...DROP_COMUM, ouro: [5, 11], mat: { couro: [0.6, 1], fragmento: [0.1, 1], carne: [0.4, 1] } },
-  warrok: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], cristal: [0.7, 2], fragmento: [1, 2] } },
+  warrok: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], cristal: [0.7, 2], fragmento: [1, 2], selo_partido: [0.25, 1] } },
+  // selo_partido (André 2026-12-03, Dungeons de Aethra): material dos passes das grutas; Warrok e Imp Chefe 25%, boss de
+  // mundo 2 a 3 (Simulacao.dropBoss)
 };
 
 // ---------- Bosses de mundo (André 2026-11-11) ----------
@@ -1809,6 +1814,15 @@ export const BOSSES_MUNDO = {
     skills: [
       { k: 'salto', nome: 'Salto do Trono', cd: 11, aviso: 1.3, r: 6, dano: 1.8, ef: { atordoa: 1.5 } },
       { k: 'uivo', nome: 'Uivo de Guerra', cd: 22, aviso: 1.2, r: 10, dano: 0, ef: { lento: { k: 0.3, dur: 4 } } },
+    ],
+    drop: { cat: 1, mitico: 0 } },
+  // Chefe da Toca dos Velados (Gruta da Serra do Norte, D2 das Dungeons de Aethra, André 2026-12-03): o Velado é um Warrok
+  // de máscara (o mesmo corpo, escuro); chama lobos.
+  hrodo: { nome: 'Hrodo', titulo: 'o Velado Caçador', tipo: 'warrok', nivel: 48, regiao: 'Toca dos Velados', vida: 9, dano: 1.4, esc: 1.85, cor: 0x3a4458, volta: [0, 0], xp: 14, dg: 'velados', invoca: ['lobo', 'lobo'],
+    skills: [
+      { k: 'area', nome: 'Giro da lâmina', cd: 9, aviso: 1.0, r: 5, dano: 1.6, ef: { dot: { k: 'sangra', dps: 0.025, dur: 6, max: 3 } } },
+      { k: 'uivo', nome: 'Uivo do caçador', cd: 20, aviso: 1.2, r: 11, dano: 0, ef: { lento: { k: 0.3, dur: 4 } } },
+      { k: 'salto', nome: 'Bote', cd: 13, aviso: 1.3, r: 6, dano: 1.9, ef: { atordoa: 1.5 } },
     ],
     drop: { cat: 1, mitico: 0 } },
   // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11).
@@ -1947,7 +1961,7 @@ DUNGEON_MONTANHA.corrida = {
 // o passe, baú em toda vitória, sem trava diária (o freio é o passe).
 export const CORRIDA = {
   grupoMax: 4,
-  vagas: 40, // lugares v para os monstros das corridas (o app só mostra monstro com v conhecido)
+  vagas: 80, // lugares v para os monstros das corridas (o app só mostra monstro com v conhecido); 80 desde a fase 2 (6 dungeons, vários times ao mesmo tempo)
   mult: [0.75, 1, 1.35, 1.7], // monstros por onda com 1, 2, 3 e 4 no time
   vidaChefe: [0.6, 1, 1.45, 1.9], // vida do chefe com 1..4 no time
   forte: { vida: 2.2, dano: 1.4, xp: 2 },
@@ -1961,6 +1975,13 @@ export const CORRIDA = {
 const fimTunel = TUNEL.amostras[TUNEL.amostras.length - 1];
 DUNGEON_MONTANHA.origem = { x: fimTunel.x, z: fimTunel.z, y: fimTunel.y, dx: fimTunel.dx, dz: fimTunel.dz };
 export const GRADE_MONTANHA_DG = registrarDungeon(montarDungeon(DUNGEON_MONTANHA));
+// Todas as dungeons (André 2026-12-03, fase 2): cada uma sabe o túnel dela (T, não vai para o JSON), o s do selo nesse
+// túnel (porta) e o passe (k = item; usa = o material, que o selo das grutas troca pelo passe na hora).
+Object.defineProperty(DUNGEON_MONTANHA, 'T', { enumerable: false, value: TUNEL });
+DUNGEON_MONTANHA.tunel = CAVERNA.id;
+DUNGEON_MONTANHA.porta = CAVERNA.porta;
+DUNGEON_MONTANHA.passe = { k: 'passe_caverna', usa: CAVERNA_DUNGEON.passe, gaspar: true };
+export const DUNGEONS = [DUNGEON_MONTANHA];
 // onde cada monstro da sala fica (x, z, chão) no túnel de verdade
 // os monstros das salas ganham v depois do espantalho (Simulacao.passoCaverna)
 MAPA_CLAREIRA.dungeon = CAVERNA_DUNGEON;
@@ -2499,6 +2520,100 @@ export const TUNEIS_MUNDO = []; // túneis das cavernas do mundo grande (shared/
   Object.defineProperty(MAPA_CLAREIRA, 'andavelMundo', { enumerable: false, value: (x, z, margem = 0) => seco(x, z)
     && (margem <= 0 || (seco(x + margem, z) && seco(x - margem, z) && seco(x, z + margem) && seco(x, z - margem))) });
 }
+
+// ---------- Dungeons de Aethra, fase 2 (André 2026-12-03): as grutas do mundo grande viram dungeons ----------
+// O túnel de cada gruta continua igual (o covil e a sala do minério ficam ANTES do selo, de graça); o selo fica no fim do
+// túnel e a dungeon de grade começa ali (a boca 5 m depois do fim). O layout é o do mapa aprovado (mapas.py), girado
+// (flip/rot) para a dungeon toda ficar debaixo de terra, sem passar por baixo do mar, e funda o bastante (base) para ter
+// pelo menos 6 m de rocha por cima do teto (ferramentas/dungeons/gerar-mundo.mjs). A rampa da boca é automática
+// (shared/dungeon.js rampaDaBoca, até 25°).
+function dungeonDoMundo(def, tunelId) {
+  const T = TUNEIS_MUNDO.find((t) => t.id === tunelId); if (!T) return null;
+  const f = T.amostras[T.amostras.length - 1];
+  def.origem = { x: f.x, z: f.z, y: f.y, dx: f.dx, dz: f.dz };
+  def.tunel = tunelId;
+  def.porta = +(f.s - 2.5).toFixed(2); // o selo, 2,5 m antes do fim do túnel
+  def.rampaAuto = true;
+  Object.defineProperty(def, 'T', { enumerable: false, value: T });
+  registrarDungeon(montarDungeon(def));
+  DUNGEONS.push(def);
+  return def;
+}
+// D2 Toca dos Velados (Gruta da Serra do Norte, Nv 46): mapa aprovado semente 23, espelhado e girado 60°
+export const DUNGEON_VELADOS = dungeonDoMundo({
+  id: 'velados', nome: 'Toca dos Velados', semente: 23,
+  base: -11,
+  nos: [
+    { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
+    { x: 14.81, y: 36.21, r: 12.62, h: -2, tipo: 'sala' },
+    { x: 0.28, y: 66.65, r: 8.09, h: -5, tipo: 'sala' },
+    { x: 6.35, y: 98.63, r: 9.79, h: -7, tipo: 'sala' },
+    { x: 2.1, y: 128.34, r: 9.11, h: -2, tipo: 'sala' },
+    { x: 15.24, y: 159.89, r: 8.43, h: -1, tipo: 'sala' },
+    { x: 13.66, y: 197.71, r: 11.14, h: -1, tipo: 'sala' },
+    { x: -19.76, y: 194.06, r: 9.03, h: -3.5, tipo: 'sala' },
+    { x: -22.38, y: 227.51, r: 11.1, h: -10.5, tipo: 'sala' },
+    { x: -43.85, y: 256.12, r: 11.8, h: -12, tipo: 'sala' },
+    { x: -34.47, y: 286.3, r: 10.86, h: -12, tipo: 'sala' },
+    { x: -2.84, y: 305.21, r: 10.42, h: -14.5, tipo: 'sala' },
+    { x: -12.11, y: 335.45, r: 16, h: -16, tipo: 'chefe' },
+    { x: -66.12, y: 263.6, r: 6.86, h: -13, tipo: 'beco' },
+    { x: -46, y: 217.06, r: 6.35, h: -11.5, tipo: 'beco' },
+    { x: 30.18, y: 54.25, r: 6.63, h: -3, tipo: 'beco' },
+    { x: 34.63, y: 79.29, r: 7.68, h: -4, tipo: 'beco' },
+    { x: 56.34, y: 96.04, r: 5.71, h: -3, tipo: 'beco' },
+    { x: 6.99, y: 229.75, r: 7.86, h: -10.5, tipo: 'beco' },
+    { x: 33.22, y: 224.23, r: 7.07, h: -9.5, tipo: 'beco' },
+    { x: -70.78, y: 241.24, r: 7.59, h: -12, tipo: 'beco' },
+    { x: -26.55, y: 169.57, r: 6.16, h: -3.5, tipo: 'beco' },
+  ],
+  arestas: [
+    { a: 0, b: 1 },
+    { a: 1, b: 2, obs: 'ram' },
+    { a: 2, b: 3 },
+    { a: 3, b: 4, obs: 'esc' },
+    { a: 4, b: 5 },
+    { a: 5, b: 6, obs: 'bei' },
+    { a: 6, b: 7 },
+    { a: 7, b: 8, obs: 'bur' },
+    { a: 8, b: 9 },
+    { a: 9, b: 10, obs: 'pul' },
+    { a: 10, b: 11 },
+    { a: 11, b: 12 },
+    { a: 9, b: 13, ramo: true },
+    { a: 8, b: 14, ramo: true },
+    { a: 1, b: 15, ramo: true },
+    { a: 15, b: 16, ramo: true },
+    { a: 16, b: 17, ramo: true },
+    { a: 8, b: 18, ramo: true },
+    { a: 18, b: 19, ramo: true },
+    { a: 9, b: 20, ramo: true },
+    { a: 7, b: 21, ramo: true },
+    { a: 13, b: 10, laco: true },
+    { a: 14, b: 7, laco: true },
+  ],
+
+  passe: { k: 'passe_velados', usa: { fragmento: 40, selo_partido: 3, barra_aco: 6 } },
+  corrida: {
+    nivel: 46, nv: [44, 48],
+    fogueiras: [4, 8],
+    ondas: [
+      { no: 1, m: [['lobo', 4]] },
+      { no: 2, m: [['lobo', 3], ['maw', 2]] },
+      { no: 3, m: [['maw', 4]] },
+      { no: 5, m: [['lobo', 4], ['maw', 1]] },
+      { no: 6, m: [['maw', 3], ['lobo', 2]] },
+      { no: 7, m: [['warrok', 1], ['lobo', 2]], elite: true, aviso: 'Um Velado guarda o salão! Cuidado' },
+      { no: 8, m: [['lobo', 4], ['maw', 2]] },
+      { no: 9, m: [['maw', 3], ['lobo', 3]] },
+      { no: 10, m: [['lobo', 3], ['maw', 3]] },
+      { no: 12, chefe: 'hrodo' },
+    ],
+    reliquias: { epica: 0.08 },
+    mitico: 0.015,
+    catEpico: false,
+  },
+}, 'cav_serra_norte');
 
 // FASE 3, Parte 5 (André 2026-11-08: "spots de grind do 1 ao 100"): campos de caça novos nos lugares planos do mundo
 // grande (shared/mundo.js LUGARES_MUNDO), mesma regra do Quimera dos campos de hoje (11 monstros, um deles chefe).
