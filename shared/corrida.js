@@ -197,7 +197,8 @@ export const Corrida = {
     this.avisarProg(j);
   },
   // tira j da dungeon: para fora do selo, no túnel da dungeon dela (o mesmo "chegou" da volta para a vila)
-  sairDaDungeon(j, def = this.corridaDe(j)?.def) {
+  sairDaDungeon(j, def) {
+    def ??= this.corridaDe(j)?.def;
     const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
     const A = T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((porta - 4) / passo)))];
     const x0 = j.x, z0 = j.z, x = a.x + (Math.random() - 0.5) * 1.5, z = a.z + (Math.random() - 0.5) * 1.5, y = this.terreno.altura(x, z, a.y + 1);
