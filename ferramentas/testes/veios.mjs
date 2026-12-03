@@ -6,8 +6,10 @@ const M = MAPA_CLAREIRA, s = new Simulacao(M);
 const zona = (id) => M.mina.find((z) => z.id === id);
 const veios = (tipo) => [...s.coletaveis.values()].filter((c) => c.tipo === tipo && !zona(c.mina)?.pequeno); // as 3 zonas grandes (os spots pequenos da FASE 2 têm teste próprio no fim)
 ok(zona('cobre1') && zona('pedra1') && zona('ferro1'), 'as três zonas existem (cobre continua)');
-ok(veios('cobre').length === 6 && veios('pedra').length === 7 && veios('ferro').length === 5, 'quantidade de pedras por zona');
-ok(veios('pedra')[0].r > veios('cobre')[0].r && veios('ferro')[0].r < veios('cobre')[0].r, 'pedra > cobre > ferro');
+// 2026-12-03 (MINAS_PVP): o Morro Vermelho (ferro1) fica na área inicial e virou cobre; o ferro ficou só na zona PvP
+ok(zona('ferro1').tipo === 'cobre' && veios('cobre').length === 6 + 5 && veios('pedra').length === 7 && veios('ferro').length === 0, 'quantidade de pedras por zona');
+const ferroPvp = [...s.coletaveis.values()].filter((c) => c.tipo === 'ferro');
+ok(veios('pedra')[0].r > veios('cobre')[0].r && ferroPvp[0].r < veios('cobre')[0].r, 'pedra > cobre > ferro');
 const zs = M.mina.filter((z) => !z.pequeno);
 for (let i = 0; i < zs.length; i++) for (let k = i + 1; k < zs.length; k++) ok(Math.hypot(zs[i].x - zs[k].x, zs[i].z - zs[k].z) > 40, `espaçadas: ${zs[i].id} x ${zs[k].id}`);
 for (const z of zs) ok(!M.mata.some((a) => Math.hypot(a.x - z.x, a.z - z.z) < z.r + 1.5), `sem árvore dentro de ${z.id}`);
@@ -25,7 +27,7 @@ const ev = minerar(veios('pedra')[0]);
 const pedra = j.prog.mochila.filter((o) => o?.k === 'pedra').reduce((n, o) => n + o.n, 0);
 ok(pedra >= 8, 'veio de pedra deu ' + pedra + ' pedras');
 ok(ev.some((e) => e.t === 'veio' && e.cargas === 0), 'a pedra esgota para todo mundo');
-const av = minerar(veios('ferro')[0]).filter((e) => e.t === 'aviso').map((e) => e.texto);
+const av = minerar(ferroPvp[0]).filter((e) => e.t === 'aviso').map((e) => e.texto);
 ok(av.some((t) => /Minerador Nv 5/.test(t)), 'ferro pede Minerador Nv 5: ' + av.join(' | '));
 
 // Caminho até os veios (André 2026-11-05: "o jogador não consegue chegar"): o herói do Godot fica a 2,2 m da borda do
@@ -88,8 +90,9 @@ ok(dentro, 'a emenda fica dentro do mapa de antes');
 // FASE 2 (André 2026-11-08): spots pequenos de pedra, cobre, ferro e cristal espalhados, em chão plano, sem árvore
 // dentro, longe dos campos de caça; de qualquer campo de caça tem pedra e cobre por perto.
 import { relevo } from '../../shared/relevo.js';
-const pq = M.mina.filter((z) => z.pequeno && !z.tunel); // os de dentro das cavernas: ferramentas/testes/cavernas-mundo.mjs
-ok(['pedra', 'cobre', 'ferro', 'cristal'].every((t) => pq.filter((z) => z.tipo === t).length >= 3), 'pelo menos 3 spots pequenos de cada minério (com cristal)');
+const pq = M.mina.filter((z) => z.pequeno && !z.tunel && !z.grande); // os de dentro das cavernas: ferramentas/testes/cavernas-mundo.mjs; as minas grandes: minas-pvp.mjs
+// 2026-12-03 (MINAS_PVP): ferro e cristal pequenos só os avulsos da zona PvP
+ok(['pedra', 'cobre'].every((t) => pq.filter((z) => z.tipo === t).length >= 3) && ['ferro', 'cristal'].every((t) => pq.filter((z) => z.tipo === t).length >= 1), 'spots pequenos: 3+ de pedra e cobre, ferro e cristal avulsos');
 for (const z of pq) {
   const n = [...s.coletaveis.values()].filter((c) => c.mina === z.id).length;
   let plano = 0; for (let a = 0; a < 6.28; a += 0.4) plano = Math.max(plano, Math.abs(relevo(z.x + Math.cos(a) * (z.r + 1), z.z + Math.sin(a) * (z.r + 1)) - relevo(z.x, z.z)));

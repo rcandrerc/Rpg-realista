@@ -22,7 +22,7 @@ import { planejarRota, terraId } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -1100,7 +1100,7 @@ export const Amiga = {
       if (so && !so.has(no.tipo)) continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
-      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base)
+      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base); caverna acima do nível: não (regra-bot.js)
       if (Math.hypot(no.x - M.x, no.z - M.z) <= NC.raio) cand.push({ id: no.id, x: no.x, z: no.z, y: no.y ?? null });
     }
     if (!cand.length) return null;
@@ -4406,7 +4406,7 @@ export const Amiga = {
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
     for (const no of this.coletaveis.values()) {
-      if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z)) continue;
+      if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
     }
     return melhor;
@@ -4414,7 +4414,7 @@ export const Amiga = {
   // nome de verdade do lugar: a mina, o campo de caça perto, ou a distância
   ondeFicaAmiga(a, c) {
     const no = this.coletaveis.get(c.id), mina = no?.mina && MINA.find((m) => m.id === no.mina);
-    if (mina?.nome) return `no ${nomeLugarAmiga(mina.nome)}`;
+    if (mina?.nome) return `${/^Mina\b/.test(mina.nome) ? 'na' : 'no'} ${nomeLugarAmiga(mina.nome)}`; // "na Mina de Ferro do Oeste" (MINAS_PVP)
     let perto = null, md = 70;
     for (const k of this.cacas || []) { const d = k.def; if (d?.nome && !d.boss && !d.tunel && Math.hypot(d.x - c.x, d.z - c.z) < md) { md = Math.hypot(d.x - c.x, d.z - c.z); perto = d.nome; } }
     if (perto) return `perto de ${nomeLugarAmiga(perto)}`;
