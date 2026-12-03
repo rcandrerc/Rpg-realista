@@ -81,4 +81,4 @@ import { vidaExtraInimigo } from '../../shared/dados.js';
 ok(vidaExtraInimigo(1) === 1 && vidaExtraInimigo(39) === 1 && vidaExtraInimigo(40) === 1, 'Nv 1-40 sem vida extra');
 ok(Math.abs(vidaExtraInimigo(50) - 2.6) < 1e-9 && Math.abs(vidaExtraInimigo(60) - 5) < 1e-9 && vidaExtraInimigo(120) === 6.5, 'vida extra 50/60/fim');
 ok(vidaExtraInimigo(45) > 1 && vidaExtraInimigo(70) > vidaExtraInimigo(60), 'vida extra sobe sem pular');
-ok(statusInimigo('golem', 30).vida === Math.round(130 * 1.6 * (1 + 0.16 * 29)), 'Nv 30 igual a antes');
+ok(statusInimigo('golem', 30).vida === Math.round(130 * 1.6 * (1 + 0.16 * 29) * 1.1), 'Nv 30 igual a antes, +10% de vida em todos');

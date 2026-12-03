@@ -444,7 +444,10 @@ export const NIVEL_INIMIGO = { forca: 1.8, resistencia: 1.6, defesaBase: 10, def
   // vida extra (André 2026-11-28): do Nv 40 a vida sobe forte para o equipamento ser necessário: no 40 já se sente, no 50
   // mais, no 60 sem Épico "não sai do lugar"; depois do 60 continua subindo até o 100. Nv 1-39 igual. Dano, XP e
   // habilidades não mudam. Pontos [nível, vezes a vida], reta entre eles, fixo depois do último.
-  vidaExtra: [[40, 1], [50, 2.6], [60, 5], [100, 6.5]] };
+  vidaExtra: [[40, 1], [50, 2.6], [60, 5], [100, 6.5]],
+  // vida de TODOS os monstros +10% (André 2026-12-03, sem exceção, igual para quem caça sozinho ou em time; dano, XP e habilidades iguais).
+  // Boss de mundo (a cada ~5 h) fica com +20% no total (COMBATE_BOSS.vidaExtra): virarBoss troca o +10% pelo +20%.
+  vidaMobs: 1.1 };
 export const vidaExtraInimigo = (nivel = 1, N = NIVEL_INIMIGO) => {
   const p = N.vidaExtra || [], n = nivel || 1;
   if (!p.length || n <= p[0][0]) return 1;
@@ -453,7 +456,7 @@ export const vidaExtraInimigo = (nivel = 1, N = NIVEL_INIMIGO) => {
 };
 export const statusInimigo = (tipo, nivel = 1) => {
   const t = TIPOS_INIMIGO[tipo], k = Math.max(0, (nivel || 1) - 1);
-  return { vida: Math.round(t.vida * (NIVEL_INIMIGO.resistencia ?? 1) * (1 + NIVEL_INIMIGO.vida * k) * vidaExtraInimigo(nivel)), dano: Math.round(t.dano * (NIVEL_INIMIGO.forca ?? 1) * (1 + NIVEL_INIMIGO.dano * k)) };
+  return { vida: Math.round(t.vida * (NIVEL_INIMIGO.resistencia ?? 1) * (1 + NIVEL_INIMIGO.vida * k) * vidaExtraInimigo(nivel) * (NIVEL_INIMIGO.vidaMobs ?? 1)), dano: Math.round(t.dano * (NIVEL_INIMIGO.forca ?? 1) * (1 + NIVEL_INIMIGO.dano * k)) };
 };
 // A mata andável: círculos de borda ondulada ao longo da estrada e em volta de cada clareira, ligados por corredores
 // (a saída do campo de fora pelo sul e as trilhas). Sem anel de pedra (direção de arte: borda de mata fechada).
@@ -1766,7 +1769,7 @@ export const DROPS = {
 //   poder ser atingido e cai no alvo, r). dano = vezes o dano do boss; cd = s entre usos (fúria: x COMBATE_BOSS.furiaCd).
 //   ef (no herói): atordoa / congela / derruba (s parado, sem agir) · lento { k, dur } · dot { k: 'sangra' | 'veneno' |
 //   'queima', dps (fração da vida máxima do herói por s), dur, max (quantas vezes acumula) }.
-export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4 };
+export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4, vidaExtra: 1.2 };
 export const BOSSES_MUNDO = {
   brasaferro: { nome: 'Brasaferro', titulo: 'o Golem Ancião', tipo: 'golem', nivel: 28, regiao: 'Terras dos Golens', vida: 15, dano: 1.4, esc: 2.3, cor: 0xff6a1a, volta: [4, 4.5], xp: 25,
     skills: [
