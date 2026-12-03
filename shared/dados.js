@@ -5729,12 +5729,13 @@ export const HISTORIA = [
     ],
     pronto: 'Bom couro. Se a gente fizer uma coleira de verdade, talvez dê para amansar um deles. Um lobo na estrada vale mais que dez cavalos.' },
   { id: 'a8', cap: 3, nv: 5, npc: 'andarilho', nome: 'A coleira', libera: [],
-    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de ferro no forninho do Tomás (3 minérios, fogo de carvão: 2 lenhas viram 1) e traga com os couros.',
-    lembra: 'Sem ferro a coleira arrebenta no primeiro puxão. Estou contando com você.',
+    // ferro e cristal só na zona PvP (André 2026-12-03, MINAS_PVP; a zona abre no Nv 30): no Nv 5 a coleira leva cobre
+    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de cobre no forninho do Tomás (3 minérios) e traga com os couros.',
+    lembra: 'Sem metal a coleira arrebenta no primeiro puxão. Estou contando com você.',
     etapas: [
-      { ev: 'item', k: 'minerio_ferro', de: 'coleta', n: 3, txt: 'Minere minério de ferro', alvo: 'veio:ferro' },
-      { ev: 'criar', k: 'barra_ferro', ja: 'tem', txt: 'Funda 1 barra de ferro no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
-      { ev: 'falar', npc: 'andarilho', entregar: { barra_ferro: 1, couro: 4 }, txt: 'Leve a barra de ferro e 4 couros ao Bento' },
+      { ev: 'item', k: 'minerio_cobre', de: 'coleta', n: 3, txt: 'Minere minério de cobre', alvo: 'veio:cobre' },
+      { ev: 'criar', k: 'barra_cobre', ja: 'tem', txt: 'Funda 1 barra de cobre no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
+      { ev: 'falar', npc: 'andarilho', entregar: { barra_cobre: 1, couro: 4 }, txt: 'Leve a barra de cobre e 4 couros ao Bento' },
     ],
     pronto: 'Coleira pronta. Agora vem a parte difícil: o alfa da matilha. Ele só sai à noite.' },
   { id: 'a9', cap: 3, nv: 5, npc: 'andarilho', nome: 'O alfa da noite', libera: ['lobo'], liberaNaEtapa: 2,
