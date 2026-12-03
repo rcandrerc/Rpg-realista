@@ -5380,7 +5380,7 @@ export class Simulacao {
   }
   virarBoss(e, c) {
     const B = c.boss.def;
-    Object.assign(e, { bm: c.boss.id, nome: B.nome, vidaMax: Math.round(e.vidaMax * B.vida), dano: Math.round(e.dano * B.dano), bmEsc: B.esc,
+    Object.assign(e, { bm: c.boss.id, nome: B.nome, vidaMax: Math.round(e.vidaMax / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * (COMBATE_BOSS.vidaExtra ?? 1)), dano: Math.round(e.dano * B.dano), bmEsc: B.esc,
       skillCd: COMBATE_BOSS.primeiraSkill, skillI: 0, skillSeq: 0, furia: false, semAlvo: 0, arena: { x: c.def.x, z: c.def.z, r: c.def.r } });
     e.vida = e.vidaMax;
   }
