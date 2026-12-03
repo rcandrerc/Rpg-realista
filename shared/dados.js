@@ -251,6 +251,9 @@ export const COMBATE_INIMIGO = {
 // história desligada a névoa abre cada região e recurso (pesca, lobo, forja...) no nível da missão que abria
 // (historia.js liberado); quem já tinha feito a missão continua com tudo aberto. Os bots não procuram missão
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
+// Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
+// toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
+export const NEVOA_ABERTA = { ate: 30 };
 export const MISSOES_LIGA = { historia: false, diarias: false, guilda: false, escolta: false, aldo: false };
 
 // Missões que os NPCs dão. horda = qual bando conta (TIPOS_INIMIGO[..].horda). {faltam} vira o número.
@@ -3387,6 +3390,9 @@ export function vilaEm(x, z) {
 }
 // o chão de um terreno: 0 no mapa de hoje (como sempre foi); nas vilas do mundo grande, o platô
 // Base do clã (shared/base.js): as áreas das bases que existem agora (x, z, r). Lá o chão é o relevo de verdade
+// Base do clã na névoa (André 2026-12-03): trava true = o jogador só funda/muda a base onde a névoa já abriu para ele ("mesmo
+// que tenha névoa aí, não vou poder ir pra base"); a área até o Nv 30 já começa aberta (NEVOA_ABERTA). false = sem trava.
+export const BASE_NEVOA = { trava: true };
 export const AREAS_BASE = [];
 export const naBaseCla = (x, z) => AREAS_BASE.some((a) => Math.abs(a.x - x) < a.r && Math.abs(a.z - z) < a.r);
 export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Math.max(0, alturaMontanha(x, z)) : 0);

@@ -27,7 +27,7 @@ ok(!CONTA_TESTE.nivel && !CONTA_TESTE.missoes && !LIDERES_CLA.reset, 'botões de
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-total-'));
 const abrir = () => new Contas({ pasta, verificar: async () => null, ehTestador: () => false });
 let db = abrir();
-db.db.prepare("DELETE FROM mundo WHERE chave = 'reset_total_2026_12_03'").run(); // banco "de antes" (o teste já subiu uma vez)
+db.db.prepare("DELETE FROM mundo WHERE chave LIKE 'reset_total_2026_12_03%'").run(); // banco "de antes" (o teste já subiu uma vez)
 const ins = (g, nome) => db.db.prepare("INSERT INTO contas (google, email, nome, criada, ultimo_acesso, visual, build) VALUES (?, ?, ?, 0, 0, 'ruiva', '{}')").run(g, g + '@x', nome).lastInsertRowid;
 const a = ins('andre', 'Yukmei'), f = ins('filha', 'Luiza'), r = ins('robo:testes', 'Robô');
 for (const id of [a, f, r]) db.salvarProgresso(id, { nivel: 60, xp: 10, ouro: 99999, cla: { n: 'Brasil', m: [], nv: 5, sem: 0 } });
@@ -48,4 +48,15 @@ ok(fs.existsSync(path.join(pasta, 'copias', 'antes-reset_total_2026_12_03.db')),
 db.salvarProgresso(a, { nivel: 3, xp: 0 });
 db.db.close(); db = abrir();
 ok(db.lerProgresso(a)?.nivel === 3, 'não repete: o que ele joga depois fica');
+// base no Nv 1 (André 2026-12-03): a área até o Nv 30 já começa aberta, então o jogador acha lugar perto do começo
+{
+  const { Simulacao, MAPA_CLAREIRA, BASE_NEVOA } = await import('../../shared/index.js');
+  const { motivoBase } = await import('../../shared/base.js');
+  const { zonaFechadaEm } = await import('../../shared/historia.js');
+  const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 }); j.criando = false;
+  let n = 0, nj = 0;
+  for (let x = -600; x <= 600; x += 40) for (let z = -600; z <= 600; z += 40) if (!motivoBase(x, z, 'chama', []) && !zonaFechadaEm(j.prog, x, z)) { n++; if (!s.motivoLugarBase(j, x, z, 'chama', [])) nj++; }
+  ok(BASE_NEVOA.trava && n > 20 && nj === n, `Nv 1: muitos lugares de base fora da névoa (${nj}/${n})`);
+  ok(!!s.motivoLugarBase(j, 546, 43, 'chama', []), 'na névoa (Leste de Vael) o jogador não funda');
+}
 process.exit(process.exitCode || 0);
