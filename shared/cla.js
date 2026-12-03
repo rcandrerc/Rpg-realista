@@ -620,6 +620,11 @@ export const Cla = {
   },
   // ---------- base do clã: o terreno do líder e o Baú do Clã (André 2026-11-22) ----------
   // o clã de um recruta (jogador ou bot): quem lidera, a conta (dono do terreno), a lista de membros e o cofre
+  // o clã de um líder de clã bot, no mesmo formato de claDoRecruta (só para a ferramenta dele: Baú do Clã); null se não é líder
+  claDoLiderNpc(x) {
+    const C = CLAS_NPC.find((o) => o.lider === x?.AMIGA?.id), E = C && this.clasNpc?.[C.id]; if (!E) return null;
+    return { bot: true, C, corpo: x.amiga || null, conta: x.AMIGA.conta, m: E.m || [], E };
+  },
   claDoRecruta(x) {
     const A = x.AMIGA;
     if (A.clanpc || this.fixoClaNpc(x)) {
@@ -763,7 +768,7 @@ export const Cla = {
     };
     if (a.fabrica) return true; // criando (a barrinha)
     if (contar(a.prog.mochila, F.k) > 0) { seguir(); return true; }
-    const K = this.claDoRecruta(x), B = this.bauDoCla(K);
+    const K = F.lider ? this.claDoLiderNpc(x) : this.claDoRecruta(x), B = this.bauDoCla(K); // F.lider: o líder de clã bot sem carrinho (amiga.js materialCarroLiderAmiga)
     const i = B && !F.semBau ? B.itens.findIndex((o) => o?.k === F.k) : -1;
     if (i >= 0) {
       const P = this.lugarBauCla(K);

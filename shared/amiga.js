@@ -742,7 +742,7 @@ export const Amiga = {
     if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
-    if ((this.AMIGA.recruta || this.fixoClaNpc?.(this)) && this.ferramentaRecruta?.(this, j, dt)) return; // a ordem pede ferramenta que ele não tem: pega no Baú do Clã ou faz (cla.js)
+    if ((this.AMIGA.recruta || this.fixoClaNpc?.(this) || j.ia?.fazFer?.lider) && this.ferramentaRecruta?.(this, j, dt)) return; // a ordem pede ferramenta que ele não tem: pega no Baú do Clã ou faz (cla.js); o líder sem carrinho também (materialCarroLiderAmiga)
     if ((this.AMIGA.recruta || this.fixoClaNpc?.(this)) && this.passoFazendaRecruta(this, j, dt)) return; // função "Fazenda": canteiros da base do clã
     // subiu de nível: os pontos vão pelo jeito dele (André 2026-11-11): quem gosta de cajado põe em Inteligência, o resto
     // em Força, e todos em Vitalidade (antes era só metade Força e metade Vitalidade)
@@ -972,6 +972,7 @@ export const Amiga = {
       // com vigor acima do piso, vai buscar o material do carrinho que falta (lenha, ferro, cobre) antes de caçar. Antes o
       // líder só caçava e ficava com o vigor cheio o dia todo (servidor, 2026-12-02: Dário 157/157)
       { const m = this.vigorLivreAmiga(j) >= 1 && this.materialCarroLiderAmiga(j);
+        if (m?.fazFer) { if (j.ia.fazFer?.k !== m.fazFer) j.ia.fazFer = { k: m.fazFer, lider: true }; ia.av = null; ia.fase = 'pensar'; return; }
         if (m) { const c = this.lugarColetaAmiga(j, m.ativ, m.so); if (c) { Object.assign(av, { fase: 'ir', c, coleta: m.ativ, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; } } }
       // quem gosta de pescar, minerar ou cortar lenha vai fazer isso (com vigor); senão, caça
       const gosto = this.AMIGA.gosto, Ativ = this.AMIGA.atividades?.[gosto];
@@ -1101,8 +1102,14 @@ export const Amiga = {
       if (profNivel(j.prog.prof?.min) < (COLETA[no]?.nivel || 1)) continue;
       op.push({ ativ: 'minerar', so: new Set([no]), f: 1 - t / q });
     }
-    const ok = op.filter((o) => contar(mo, this.AMIGA.atividades?.[o.ativ]?.ferramenta) > 0).sort((a, b2) => b2.f - a.f);
-    return ok[0] || null;
+    // sem a ferramenta (servidor 2026-12-03, depois do reset: nenhum dos 12 líderes tinha machado nem picareta e a lenha do
+    // carrinho ficou 0/30 em todos): pega no Baú do Clã ou faz com galho e pedra do chão, como o recruta (cla.js
+    // ferramentaRecruta). Nada de graça. { fazFer: 'machado' } = vai buscar/fazer a ferramenta antes
+    op.sort((a, b2) => b2.f - a.f);
+    const ok = op.find((o) => contar(mo, this.AMIGA.atividades?.[o.ativ]?.ferramenta) > 0);
+    if (ok) return ok;
+    const k = op.map((o) => this.AMIGA.atividades?.[o.ativ]?.ferramenta).find((f) => f && FERRAMENTAS_FAZENDA[f]);
+    return k ? { fazFer: k } : null;
   },
   lugarColetaAmiga(j, tipo, so = null) { // so: Set de tipos de nó (COLETA) aceitos; null = qualquer um da atividade
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
