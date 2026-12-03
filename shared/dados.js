@@ -1469,11 +1469,15 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 export const CONTA_TESTE = { nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
-export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
+// André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
+// reset total apagou, então ele ganhou tudo de novo. Os itens que já entraram ficam com ele.
+export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // Castelo e forja de volta (André 2026-12-01, foi dormir: "põe o castelo de volta... e a fornalha também... do jeito que tava antes"):
 // só a conta dele, uma vez por marca `v`. Se o salão ou a forja da base estiverem na mochila, voltam para o lugar onde estavam
 // (salaoP/forjaP continuam guardados) e o item sai da mochila. Os móveis nunca saíram do lugar, então ficam dentro do castelo de novo.
-export const RESTAURAR_BASE = { v: '2026-12-01' };
+export const RESTAURAR_BASE = { v: null }; // desligada (André 2026-12-03: entrega única não volta depois de reset)
+// presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
+export const PRESENTE_TESTE = { rastreio: false };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).
@@ -3912,6 +3916,8 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 // uma semana que sai do cofre do clã e sobe com o nível do recruta e com a quantidade. Regras em shared/cla.js.
 // tiers: preco = fixo + porNivel × nível do recruta; semana = fixo + porNivel × nível ATUAL do recruta (sobe com ele).
 // nivel: 'um' (Nv 1), 'metade' (metade do nível do líder), 'igual' (o nível do líder).
+// claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
+// três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
@@ -3946,8 +3952,8 @@ export const CLA = {
   volta: { min10: 10, parte: 0.5, min: 50 }, // dispensado: min10 minutos para chamar de volta; taxa = parte do preço de contratar de novo (mínimo min). André 2026-11-24
   tiers: [
     { id: 'recruta', nome: 'Recruta', nivel: 'um', preco: 150, porNivel: 0, semana: 22, semanaNivel: 3, claNv: 1 },
-    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 3 },
-    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 5 },
+    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 1 },
+    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 1 },
   ],
   // nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): cada nível abre 1 vaga (o nível = as vagas, contando
   // os membros fixos dos clãs bot). Para subir: o nível do líder, ouro do cofre (clã bot: do líder), materiais e

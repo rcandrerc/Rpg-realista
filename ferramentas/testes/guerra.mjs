@@ -168,6 +168,8 @@ ok(Object.keys(FALAS_GUERRA).every((k) => ['kira', 'rufo', 'lis', 'gael', 'dario
   ok(kk && kk.raca === 'geada' && kk.guerra === 1 && kk.prot === 0, `o app recebe a Kira com raça, guerra e proteção: ${JSON.stringify(kk && { raca: kk.raca, guerra: kk.guerra, prot: kk.prot })}`);
 }
 // Pó de rastreio (André 2026-11-22): gasta um, 5 min no mapa, 30 min de recarga gravada; 3 de presente na conta de teste
+// (o presente foi desligado no jogo em 2026-12-03, PRESENTE_TESTE; aqui liga para testar o código)
+{ const { PRESENTE_TESTE } = await import('../../shared/dados.js'); PRESENTE_TESTE.rastreio = true; }
 {
   const { Visao } = await import('../../server/visao.js');
   const { contar } = await import('../../shared/progresso.js');
