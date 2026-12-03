@@ -341,7 +341,13 @@ function cartaoSobe(S) {
   f.append(icone('lider', 'Nível do líder', S.nvLider, S.lider), icone('ouro', 'Ouro no cofre', S.cofre, S.ouro));
   for (const it of S.itens) f.append(icone(it.k, it.nome, it.tem, it.n));
   c.append(f);
-  c.append(el('div', 'faz', pronto ? 'Tudo pronto: suba o clã no jogo, no painel do Clã.' : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
+  if (leve.sala) { // no mundo (jogo leve), como o menu do clã do jogo: o cofre (depositar/sacar) e Melhorar clã (teste 2026-12-03: no leve não dava)
+    c.append(el('div', 'faz', `Cofre do clã: ${num(S.cofre)} de ouro`));
+    const l2 = el('div', 'qtd-linha'), q = el('input'); q.type = 'number'; q.min = 1; q.inputMode = 'numeric'; q.value = Math.max(1, S.ouro - S.cofre); q.style.flex = '1';
+    l2.append(q, bt('Depositar', () => { mandar('cla', { acao: 'depositar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }), bt('Sacar', () => { mandar('cla', { acao: 'sacar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }, true)); c.append(l2);
+    if (pronto) { const b = el('div', 'bts'); b.append(bt(`⬆️ Melhorar clã para o Nv ${S.nv}`, () => { mandar('cla', { acao: 'melhorar' }); setTimeout(() => pedir({ acao: 'ver' }), 600); })); c.append(b); }
+  }
+  c.append(el('div', 'faz', pronto ? (leve.sala ? 'Tudo pronto: toque em Melhorar clã.' : 'Tudo pronto: suba o clã no jogo, no painel do Clã.') : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
   return c;
 }
 
@@ -482,7 +488,8 @@ function cartaoRecrutador(K) {
   const c = el('div', 'card'), l = el('div', 'linha');
   l.append(el('div', 'nome', `🛡️ ${K.n}`), el('div', 'nv', `Clã Nv ${K.nv} · ${K.membros}/${K.vagas} vagas`)); c.append(l);
   const ouro = leve.f?.eu?.[7] | 0;
-  if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
+  if (!K.vagas) c.append(el('div', 'faz', 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2 (Melhorar clã, mais abaixo).')); // teste 2026-12-03: longe do Recrutador não dizia por que 0/0
+  else if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
   else if (K.membros >= K.vagas) c.append(el('div', 'faz', !K.vagas ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2.' : `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`)); // André 2026-12-03: Nv 1 = 0 vagas
   else c.append(el('div', 'faz', 'O Recrutador mostra 3 candidatos: escolha um.'));
   const bts = el('div', 'bts'); bts.style.flexWrap = 'wrap';
@@ -970,6 +977,7 @@ function desenharMapa() {
     for (const [x0, z0, nv, hpp, id, nomeB, ef] of leve.f.m) { const [x, z] = suave('m' + id, x0, z0); pts.push({ x, z, cor: COR_EF[ef] || COR_LEVE.bicho, nome: `Nv ${nv}`, r: 3.5, m: 0.5, bicho: 'm' + id, tipo: tipoBicho(nomeB), hpp, ef }); } // congelado fica branco, atordoado amarelo, lento azul-claro
     const car = leve.pk?.car; if (car?.onde === 1) pts.push({ x: car.x, z: car.z, cor: '#b07a46', nome: 'Carrinho', r: 5, des: 'carro' }); // André 2026-12-02: o ponto quase não aparecia; agora é o carrinho desenhado
     for (const [, , , x, z] of leve.pk?.ch || []) pts.push({ x, z, cor: '#d9a56a', nome: 'Pack', r: 3, des: 'caixa' }); // o pack no chão: caixote de madeira
+    const nv = leve.f.nv; if (nv) pts.push({ x: nv[1], z: nv[2], ry: nv[3], cor: '#8a5a32', nome: leve.f.vc === 'n' ? '' : 'Navio mercante', r: 5, des: 'navio' }); // o navio mercante no mapa (teste 2026-12-03: André 'mostra o mercante no mapa'), no tamanho e no rumo de verdade
     pts.push({ x: hx, z: hz, cor: COR_LEVE.eu, nome: 'Você', r: 7, eu: true, m: 0.35, gente: 'eu', morto: !!leve.f.eu[6], ruiva: true, lobo: !!leve.f.eu[10], cajado: !!leve.f.hb?.mg });
   } else if (info.eu) pts.push({ x: info.eu.x, z: info.eu.z, cor: '#ffffff', nome: 'Você', r: 6 });
   const bots = ler('painelBots') === '1';
@@ -1035,11 +1043,11 @@ function desenharMapa() {
       g.save(); g.font = `800 ${Math.round(r * 1.15)}px system-ui,sans-serif`; g.textBaseline = 'middle'; g.fillStyle = boss ? '#ffe9a0' : '#1a120a'; g.fillText(String(nv), a, b + 1); g.restore();
       if (span <= 900) marcas.push([`${boss ? 'Boss' : NOME_BICHO[bicho] || 'Monstros'} Nv ${nv}`, a, b + r + fonte + 2]);
     }
-    for (const [x, z] of leve.f.ss || []) {
+    for (const [x, z, cor = '#6fc8ff', nome = 'Spot'] of leve.f.ss || []) { // a cor do tipo, como o jogo (pesca.gd cor_spot: comum azul-claro, raro azul, épico roxo)
       const [a, b] = P(x, z); if (fora(a, b)) continue; const r = rr * 0.8;
-      g.fillStyle = 'rgba(111,200,255,.35)'; g.beginPath(); g.arc(a, b, r * 1.7, 0, 6.283); g.fill();
-      g.fillStyle = '#6fc8ff'; g.strokeStyle = 'rgba(12,10,8,.9)'; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill(); g.stroke();
-      marcas.push(['🎣 Spot', a, b - r - 4]);
+      g.save(); g.globalAlpha = 0.35; g.fillStyle = cor; g.beginPath(); g.arc(a, b, r * 1.7, 0, 6.283); g.fill(); g.restore();
+      g.fillStyle = cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill(); g.stroke();
+      marcas.push([`🎣 ${nome}`, a, b - r - 4]);
     }
   }
   if (jogando && leve.mapa && span <= 600) { // os NPCs com o símbolo do jogo (icones_npc.gd): de perto, o boneco com a moeda em cima e o título embaixo do nome
@@ -1107,6 +1115,7 @@ function desenharMapa() {
     g.fillStyle = p.cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath();
     const fig = jogando && (p.gente || p.bicho) && r >= W / 130; // de perto: boneco de cima (gente) ou bicho, virados e andando; de longe, a bolinha
     if (fig) { const ru = rumoSuave(p.gente || p.bicho, p.eu && leve.f.eu[13] != null ? leve.f.eu[13] : null); if (p.gente) desenharBoneco(g, a, b, r * 1.5, p, ru, W); else desenharBicho(g, a, b, r * 1.5, p, ru, W); }
+    else if (p.des === 'navio') desenharNavio(g, a, b, Math.max(r * 0.4, Math.abs(P(p.x + 1, p.z)[0] - a)), p.ry || 0, W);
     else if (p.des) desenharObjeto(g, a, b, p.des, Math.max(r * 2.2, Math.abs(P(p.x + (p.des === 'carro' ? 1.4 : 0.6), p.z)[0] - a)), W);
     else { if (p.losango) { g.moveTo(a, b - r * 1.3); g.lineTo(a + r * 1.3, b); g.lineTo(a, b + r * 1.3); g.lineTo(a - r * 1.3, b); g.closePath(); } else g.arc(a, b, r, 0, 6.283);
     g.fill(); g.stroke(); }
@@ -1235,6 +1244,10 @@ function eventoLeve(e) {
     const t = performance.now(); L.slice(0, 9).forEach(([txt, c], i) => FX.push({ f: ['T', e.x, e.z, txt, c, i], t: t + i * 150 })); animarJa();
   } else if (e.t === 'nivel') { FX.push({ f: ['N', e.nivel], t: performance.now() }); animarJa(); } // subiu de nível: o brilho dourado no herói (fx.subir_nivel)
   else if (e.t === 'balao') { if (e.id && e.texto) BALOES_FALA.set(e.id, { texto: String(e.texto).slice(0, 140), t: performance.now() }); }
+  else if (e.t === 'leveRota' && !e.pontos.length && leve.depois && !leve.depois.ida) { const D = leve.depois; leve.depois = null; leve.depoisFim = Date.now(); // chegou perto de quem ia trocar/duelar: pede agora
+    const o = (leve.f?.g || []).find((g) => g[7] === D.com), d = o ? Math.hypot(o[1] - leve.f.eu[0], o[2] - leve.f.eu[1]) : 99;
+    if (e.chegou && Date.now() < D.ate) { if (d <= 6) mandar(D.tipo, { acao: D.acao, com: D.com }); else aviso(`${D.nome} saiu de perto`); }
+    if (e.texto && !e.chegou) aviso(e.texto); leve.rota = null; }
   else if (e.t === 'leveRota') { if (e.pontos.length && aba === 'jogar') vista = null; leve.rota = e.pontos.length ? e.pontos : null; leve.rotaI = 0; if (e.pontos.length) leve.rotaNome = e.nome || ''; if (e.texto) aviso(e.texto); }
   else if (e.t === 'leilao') { leve.leilao = e; leve.sujo = true; }
   else if (e.t === 'bau') { leve.bau = e; leve.sujo = true; }
@@ -1253,10 +1266,15 @@ function eventoLeve(e) {
   else if (e.t === 'evoluiu') { if (e.ok) festaFaixa({ tipo: 'grande', cab: e.sorte ? 'EVOLUÇÃO COM SORTE' : 'EVOLUÇÃO CONCLUÍDA', titulo: e.nome, tit: RAR_COR[e.r] || '#e6f8ff', dur: 3 }); else festaBorda(VERM, 0.55); } // festa.evoluiu
   else if (e.t === 'destruiu') aviso(e.ganho?.length ? `${e.nome}: ` + e.ganho.map((o) => `+${o.n} ${o.nome}`).join(' · ') : `${e.nome} não deu nada`);
   else if (e.t === 'reforco') { if (REF) REF.resp = e; } // o servidor sorteou (reforco.gd do_servidor)
+  else if (e.t === 'nome') { aviso(`Seu nome agora é ${e.nome}`); if (leve.ms?.pe?.ap) leve.ms.pe.ap.no = e.nome; }
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
-  else if (e.t === 'pesca' && e.st === 'fisgou') { try { navigator.vibrate?.(180); } catch { /* sem vibrar */ } } // o "!" da boia (etapa 6)
+  else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
+  else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
+    const t = e.tier | 0; festaFaixa(t >= 3 ? { tipo: 'grande', cab: t >= 4 ? 'LENDÁRIO!' : 'QUE PEIXÃO!', titulo: e.nome, sub: e.peso, cor: '#d9a84d', tit: '#ffd23f', dur: 2.8 }
+      : { tipo: 'pequena', cab: 'PEGOU', titulo: `${e.nome} · ${e.peso}`, tit: '#bfe8ff', dur: 1.8 });
+    if (e.dobro) aviso(`+1 ${e.nome} (sorte)`); }
   else if (e.t === 'colheu') aviso(`Colheu ${e.n} ${e.nome}`);
   else if (e.t === 'forno') { if (e.abrir || document.querySelector('.janelaLeve.forno')) { leve.forno = e; janelaForno(); } }
   else if (e.t === 'jantarInfo') { leve.jantar = { ...(leve.jantar || {}), info: e }; if (document.querySelector('.janelaLeve.jantar')) janelaJantar(); }
@@ -1382,7 +1400,7 @@ function cartaoLoja(npc) {
   if (npc.f === 'loja') {
     c.append(el('div', 'faz', 'Comprar'));
     const f = el('div', 'icones');
-    for (const o of leve.mapa.loja) { const sel = leve.sel?.onde === 'comprar' && leve.sel.i === o.i; f.append(itemLeve(o.k, o.n, null, 1, o.preco, sel, () => { leve.sel = sel ? null : { onde: 'comprar', i: o.i, nome: o.n, preco: o.preco }; leve.sujo = true; desenharJogar(); })); }
+    for (const o of leve.mapa.loja) { const sel = leve.sel?.onde === 'comprar' && leve.sel.i === o.i; const it = itemLeve(o.k, o.n, null, 1, o.preco, sel, () => { leve.sel = sel ? null : { onde: 'comprar', i: o.i, nome: o.n, preco: o.preco }; leve.sujo = true; desenharJogar(); }); it.append(el('small', 'nomeIt', o.n.replace(/^Semente de /, '🌱 '))); f.append(it); }
     c.append(f);
     if (leve.sel?.onde === 'comprar') { const S = leve.sel; c.append(linhaQtd((n) => `Comprar ${n} por ${n * S.preco} de ouro`, 1, (n) => mandar('item', { acao: 'comprar', i: S.i, n }), null, true)); }
   }
@@ -1552,6 +1570,8 @@ function cartaoPackNpc(npc) {
   c.append(f);
   const b = el('div', 'bts');
   if (leve.fab) b.append(bt('Parar', () => mandar('fabricar', { parar: true }), true));
+  else if (K.c && !car?.onde) b.append(el('span', 'faz', 'Costas ocupadas: entregue ou largue o pack antes de fazer outro.'));
+  else if ((npc.custo || []).some(([k, , q]) => temMo(k) < q)) b.append(el('span', 'faz', 'Falta material (os vermelhos acima).')); // teste 2026-12-03: o botão aparecia com 0/2
   else b.append(bt(K.c && car?.onde ? 'Fazer pack (vai pro carrinho)' : 'Fazer pack', () => mandar('pack', { acao: 'fazer', npc: npc.id })));
   // entregar aqui: o das costas e os do carrinho (o carrinho precisa estar perto)
   const aqui = (K.e || []).find((o) => o[0] === npc.id);
@@ -1569,6 +1589,7 @@ function cartaoCarga(P) {
   if (K.c) {
     c.append(el('div', 'faz', `Nas costas: ${K.c[1]}${K.c[2] ? ' (roubado: vale mais)' : ''}`));
     const b = el('div', 'bts');
+    if (K.e?.length) b.append(bt(`🧭 Onde entregar (${K.e.length})`, () => { secAberta = rolarSec = 'mercadores'; abrirPainelLeve('lugares'); })); // teste 2026-12-03: depois de fazer o pack não dizia para onde levar
     if (P.car && P.car.onde === 1) b.append(bt('Pôr no carrinho', () => mandar('pack', { acao: 'por_carrinho' })));
     b.append(bt('Largar no chão', () => { if (confirm('Largar o pack no chão? Some em 30 min (só no palete ele fica).')) mandar('pack', { acao: 'largar' }); }, true));
     c.append(b);
@@ -1825,6 +1846,20 @@ function janelaNavio() {
 }
 // carrinho e pack no chão no mapa do leve (André 2026-12-02: "o carrinho tá um ponto pequeno que praticamente você não
 // vê"): desenhados de cima, no tamanho de verdade quando dá zoom e nunca menores que um botão pequeno
+// o navio de cima: o casco do jogo (VEICULOS.navio.solido.boca: meia boca ao longo do comprimento, popa -6,3 m e proa 5,8 m),
+// o convés, o mastro e a vela; (a, b) é o leme (5,15 m atrás do meio), pm = pixels por metro, ry = rumo
+const BOCA_NAVIO = [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]];
+function desenharNavio(g, a, b, pm, ry, W) {
+  const lw = Math.max(1.5, W / 320); g.save(); g.translate(a, b); g.rotate(-ry); g.translate(0, 5.15 * pm); g.lineWidth = lw;
+  const casco = (k) => { g.beginPath(); BOCA_NAVIO.forEach(([y, x], i) => (i ? g.lineTo(x * k * pm, y * pm) : g.moveTo(x * k * pm, y * pm))); g.lineTo(0, 6.6 * pm); for (const [y, x] of [...BOCA_NAVIO].reverse()) g.lineTo(-x * k * pm, y * pm); g.closePath(); };
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.save(); g.translate(pm * 0.4, pm * 0.5); casco(1); g.fill(); g.restore(); // sombra na água
+  g.fillStyle = '#6b4424'; g.strokeStyle = 'rgba(12,10,8,.95)'; casco(1); g.fill(); g.stroke(); // casco
+  g.fillStyle = '#b8874f'; casco(0.78); g.fill(); // convés
+  g.strokeStyle = 'rgba(90,58,30,.6)'; g.lineWidth = lw * 0.7; for (let x = -1; x <= 1; x++) { g.beginPath(); g.moveTo(x * 0.4 * pm, -5.6 * pm); g.lineTo(x * 0.4 * pm, 5.2 * pm); g.stroke(); } // tábuas
+  g.fillStyle = '#efe6cf'; g.strokeStyle = 'rgba(60,44,28,.9)'; g.lineWidth = lw; g.beginPath(); g.moveTo(-2.3 * pm, 0.6 * pm); g.quadraticCurveTo(0, 1.6 * pm, 2.3 * pm, 0.6 * pm); g.lineTo(2.1 * pm, 0.1 * pm); g.quadraticCurveTo(0, 0.9 * pm, -2.1 * pm, 0.1 * pm); g.closePath(); g.fill(); g.stroke(); // a vela
+  g.fillStyle = '#3a2614'; g.beginPath(); g.arc(0, 0.4 * pm, 0.28 * pm, 0, 6.283); g.fill(); // mastro
+  g.restore();
+}
 function desenharObjeto(g, a, b, tipo, m, W) {
   const lw = Math.max(1.5, W / 320); g.save(); g.translate(a, b); g.lineWidth = lw; g.strokeStyle = 'rgba(12,10,8,.95)';
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(m * 0.08, m * 0.12, m * 1.05, m * 0.8, 0, 0, 6.283); g.fill(); // sombra
@@ -1857,6 +1892,8 @@ function festaAviso(t) {
   if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
   if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
   if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
+  if ((m = /^Pack entregue! \+(\d+) de ouro(.*)$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PACK ENTREGUE', titulo: `+${num(+m[1])} de ouro`, sub: m[2].replace(/^ · /, '').trim(), cor: '#d9a84d', tit: '#ffd76a', dur: 2.6 }); return true; } // o toque de ouro da entrega (antes ficava atrás da faixa da profissão)
+  if (/^(LENDÁRIO! |Que peixão! )?Pegou: /.test(t)) return true; // a pesca já mostra a faixa (evento pesca pegou)
   if ((m = /^(.+) subiu para Nv (\d+)!?$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'HABILIDADE MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.2 }); return true; }
   return false;
 }
@@ -2079,7 +2116,7 @@ function cartaoCriar() {
   return c;
 }
 
-let lugaresAberto = false, secAberta = '', buscaLug = ''; // tudo fechado; uma seção aberta por vez (como no jogo: toca abre, toca de novo fecha)
+let lugaresAberto = false, secAberta = '', buscaLug = '', rolarSec = ''; // tudo fechado; uma seção aberta por vez (como no jogo: toca abre, toca de novo fecha)
 function cartaoLugares(M) {
   const c = el('div', 'card sanfona'), cab = el('button', 'cab');
   cab.append(el('span', null, `${lugaresAberto ? '▾' : '▸'} Lugares`), el('small', 'faz', 'toque para ir'));
@@ -2113,9 +2150,10 @@ function cartaoLugares(M) {
   for (const [id, titulo] of SECOES) {
     const L = M.lug.filter((o) => o[0] === id); if (!L.length) continue;
     const t = el('button', 'sec'); t.append(el('span', null, `${secAberta === id ? '▾' : '▸'} ${titulo}`), el('small', null, String(L.length)));
-    t.onclick = () => { secAberta = secAberta === id ? '' : id; leve.sujo = true; desenharJogar(); };
+    t.onclick = () => { secAberta = secAberta === id ? '' : id; rolarSec = secAberta; leve.sujo = true; desenharJogar(); };
     c.append(t);
     if (secAberta !== id) continue;
+    if (rolarSec === id) { rolarSec = ''; requestAnimationFrame(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' })); } // a seção aberta fica à vista (teste 2026-12-03: Mercadores abria fora da tela)
     const lista = PERTO_PRIMEIRO.has(id) ? [...L].sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] })) : L;
     for (const [, nome, x, z, t] of lista) {
       const curto = nome.split(',')[0], pg = id === 'mercadores' ? pagaPk.get(curto) : 0;
@@ -2169,9 +2207,10 @@ function listaMapa(M) {
   for (const [id, titulo] of SECOES) {
     const L = M.lug.filter((o) => o[0] === id); if (!L.length) continue;
     const t = el('button', 'sec' + (secAberta === id ? ' on' : '')); t.append(el('span', null, `${secAberta === id ? '▾' : '▸'} ${titulo}`), el('small', null, String(L.length)));
-    t.onclick = () => { secAberta = secAberta === id ? '' : id; leve.sujo = true; desenharJogar(); };
+    t.onclick = () => { secAberta = secAberta === id ? '' : id; rolarSec = secAberta; leve.sujo = true; desenharJogar(); };
     c.append(t);
     if (secAberta !== id) continue;
+    if (rolarSec === id) { rolarSec = ''; requestAnimationFrame(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
     const lista = PERTO_PRIMEIRO.has(id) ? [...L].sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] })) : L;
     for (const [, nome, x, z, tt] of lista) { const curto = nome.split(',')[0], pg = id === 'mercadores' ? pagaPk.get(curto) : 0; c.append(linha(id === 'mercadores' ? curto : nome, x, z, tt, pg ? pg + ' de ouro · ' : '')); }
   }
@@ -2238,6 +2277,7 @@ function desenharJogar() {
   if (!leve.mapa) { /* sem a lista dos lugares ainda: espera */ }
   else if (!P.totem || morto) leve.totemVisto = morto ? 'morto' : null;
   else if (leve.totemVisto === undefined || leve.totemVisto === 'morto' || P.totem.id === leve.totemChegada) { leve.totemVisto = P.totem.id; leve.totemChegada = null; }
+  else if (leve.totemVisto !== P.totem.id && (document.querySelector('.janelaLeve') || Date.now() - (leve.depoisFim || 0) < 5000)) leve.totemVisto = P.totem.id; // uma janela aberta (troca, duelo…): não abre o mapa por cima (teste 2026-12-03)
   else if (leve.totemVisto !== P.totem.id && leve.parado && !mapaGeral && !joyC?.classList.contains('on')) { leve.totemVisto = P.totem.id; abrirMapaTotem(P.totem); return; }
   if (chave === jogarChave && !leve.sujo && raiz.contains(st)) return;
   if (document.activeElement?.tagName === 'INPUT' && raiz.contains(document.activeElement) && chave === jogarChave) return; // digitando: não refaz
@@ -2367,7 +2407,9 @@ function lutaLeve(raiz, morto, mana) {
   let a = $('jogarAlvo');
   const alvo = leve.mira && M.find((o) => o[4] === leve.mira.id);
   if (leve.mira && !alvo) { if (leve.mira.atacou) aviso(`${leve.mira.nome} caiu ou fugiu`); leve.mira = null; }
-  if (leve.mira && !morto) {
+  // de perto (lutando com ele) o cartão do status já mostra nome e vida: o quadrinho some para não tapar a luta (teste 2026-12-03)
+  const dAlvo = alvo ? Math.hypot(alvo[0] - F.eu[0], alvo[1] - F.eu[1]) : 0;
+  if (leve.mira && !morto && dAlvo > 4) {
     if (!a) { a = el('div', 'card alvoLeve'); a.id = 'jogarAlvo'; }
     if (!raiz.contains(a)) raiz.insertBefore(a, raiz.children[1] || null);
     limpar(a);
@@ -2660,7 +2702,7 @@ function balaoLeve(P, morto) {
   // como no jogo cada coisa perto tem o seu botão: aqui a 1ª vira o balão e a 2ª (ou o barquinho) o balão de cima
   const L = []; // [ícone, reserva, texto, fazer]
   if (!(morto || emLuta(morto) || mapaGeral || F.pe)) {
-    if (col) { const pf = col[3] || '', [re, verbo] = COLETA_VERBO[pf] || COLETA_VERBO['']; L.push([pf === 'len' ? 'pf_len' : pf === 'min' ? 'pf_min' : 'falar', re, `${volta ? 'Voltar a ' + verbo.toLowerCase() : verbo} ${col[1]}`, () => { leve.volta = null; mandar('leveColetar', { no: col[0] }); }]); }
+    if (col) { const pf = col[3] || '', [re, verbo] = COLETA_VERBO[pf] || COLETA_VERBO['']; L.push([pf === 'min' ? 'pf_min' : 'pf_len', re, `${volta ? 'Voltar a ' + verbo.toLowerCase() : verbo} ${col[1]}`, () => { leve.volta = null; mandar('leveColetar', { no: col[0] }); }]); }
     if (P.npc) L.push([NPC_ICONE[P.npc.f] || 'falar', '💬', LUGAR_NOME[P.npc.f] ? `${LUGAR_NOME[P.npc.f]} · ${P.npc.n.split(',')[0]}` : `Falar com ${P.npc.n.split(',')[0]}`, () => abrirPainelLeve('perto')]);
     if (P.bau) L.push(['cs_bau', '📦', P.bau.cla ? 'Baú do Clã' : 'Baú', () => abrirPainelLeve('perto')]);
     if (P.totem) L.push(['selo', '🗿', 'Totem', () => abrirMapaTotem(P.totem)]); // abre o mapa dos totens, como o Falar do jogo
@@ -2682,7 +2724,7 @@ function balaoLeve(P, morto) {
   // jogo); o "Usar barquinho" (na mochila, perto de água funda) entra no 2º lugar
   if (F.bq && !morto && !mapaGeral && !emLuta(morto)) L.splice(Math.min(1, L.length), 0, ['it:barquinho', '⛵', 'Usar barquinho', () => mandar('veiculo', { acao: 'colocar', k: 'barquinho' })]);
   BALOES.forEach((id, n) => {
-    const acao = painelLeve === 'perto' ? null : L[n]; let b = $(id);
+    const acao = painelLeve ? null : L[n]; let b = $(id); // com um painel aberto o balão não fica por cima dele (teste 2026-12-03)
     if (!acao) { if (b) b.remove(); return; }
     if (!b || b._ch !== acao[2]) {
       if (!b) { b = el('button', 'balaoLeve'); b.id = id; }
@@ -3033,7 +3075,9 @@ function desenharSocial() {
     for (const o of L) {
       const d = Math.round(Math.hypot(o[1] - leve.f.eu[0], o[2] - leve.f.eu[1]));
       const r = el('div', 'recLeve'), n = el('div', 'n'); n.append(el('b', null, `${o[0]} · Nv ${o[5]}`), el('small', null, `${d} m${o[4] ? ' · bot' : ''}`)); r.append(n);
-      const b = (t, tipo, acao) => { const x = el('button', null, t); x.style.minWidth = '0'; x.style.padding = '0 10px'; x.onclick = () => mandar(tipo, { acao, com: o[7] }); r.append(x); };
+      // troca e duelo precisam de 6 m: longe, o herói anda até a pessoa e pede ao chegar (teste 2026-12-03: só vinha o recado "chega mais perto")
+      const b = (t, tipo, acao) => { const x = el('button', null, t); x.style.minWidth = '0'; x.style.padding = '0 10px';
+        x.onclick = () => { if ((tipo === 'troca' || tipo === 'duelo') && d > 5) { leve.depois = { tipo, acao, com: o[7], nome: o[0], ate: Date.now() + 90000 }; aviso(`Indo até ${o[0]}…`); irLeve({ x: o[1], z: o[2], nome: o[0] }); } else mandar(tipo, { acao, com: o[7] }); }; r.append(x); };
       b('👥', 'time', 'convidar'); b('⚔️', 'duelo', 'pedir'); b('🔁', 'troca', 'pedir'); b('🤝', 'amigo', 'pedir');
       c.append(r);
     }
@@ -3064,6 +3108,80 @@ function desenharSocial() {
 }
 // ---------- Personagem (etapa 4, André 2026-11-26): status, atributos, golpes e títulos, iguais ao menu do jogo
 let atrPend = {}, golpeSel = -1;
+// ---------- Aparência (criador.gd do jogo, sem o nome travado): cores, corpo, penteado, traje, raridade do visual,
+// altura e rosto; Salvar = msg 'mudarAparencia' (e 'mudarVisual' se trocou o corpo); trocar nome = 'trocarNome' (paga ouro).
+// O servidor confere tudo (aparenciaValida, visualValido, trocarNome). O boneco é um desenho simples com as cores.
+const AP_ORIG = { cabelo: 0xa8401c, olhos: 0x3d8a4a, pele: 0xffe6d6, roupa: 0x6b4a2e, borda: 0xd8a848, calca: 0x5a4632 };
+const hexAp = (v, k) => '#' + ((v ?? AP_ORIG[k]) >>> 0).toString(16).padStart(6, '0');
+function bonecoAp(a, vi, tam = 120) {
+  const A = a || {}, ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'), alt = A.altura || 1, rapaz = vi === 'cabelo_m';
+  sv.setAttribute('viewBox', '0 0 100 140'); sv.setAttribute('width', tam * 0.72); sv.setAttribute('height', tam); sv.style.flex = 'none';
+  const f = (tag, at) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); sv.append(e); return e; };
+  const g = document.createElementNS(ns, 'g'); const esc = 0.86 + (alt - 0.92) * 0.9; g.setAttribute('transform', `translate(50 136) scale(${esc}) translate(-50 -136)`);
+  const cabelo = hexAp(A.cabelo, 'cabelo'), pele = hexAp(A.pele, 'pele'), roupa = hexAp(A.roupa, 'roupa'), borda = hexAp(A.borda, 'borda'), capa = A.capa != null ? hexAp(A.capa) : roupa, calca = hexAp(A.calca ?? (A.roupa != null ? A.roupa : null), 'calca');
+  f('path', { d: 'M30 52 L70 52 L78 128 L22 128 Z', fill: capa, opacity: 0.75 }); // capa atrás
+  if (!rapaz) f('path', { d: 'M28 26 Q50 2 72 26 L76 70 Q50 78 24 70 Z', fill: cabelo }); // cabelo comprido atrás
+  f('rect', { x: 38, y: 96, width: 10, height: 34, rx: 4, fill: calca }); f('rect', { x: 52, y: 96, width: 10, height: 34, rx: 4, fill: calca });
+  f('path', { d: 'M33 52 Q50 46 67 52 L70 100 L30 100 Z', fill: roupa, stroke: borda, 'stroke-width': 3 });
+  f('rect', { x: 30, y: 94, width: 40, height: 6, fill: borda });
+  f('rect', { x: 24, y: 55, width: 9, height: 34, rx: 4, fill: roupa, stroke: borda, 'stroke-width': 2 }); f('rect', { x: 67, y: 55, width: 9, height: 34, rx: 4, fill: roupa, stroke: borda, 'stroke-width': 2 });
+  f('rect', { x: 45, y: 42, width: 10, height: 10, fill: pele });
+  f('ellipse', { cx: 50, cy: 30, rx: 16, ry: 17, fill: pele });
+  const oT = A.olhosT || 1; for (const x of [43, 57]) f('ellipse', { cx: x, cy: 32, rx: 2.6 * oT, ry: 3.4 * oT, fill: hexAp(A.olhos, 'olhos') });
+  f('path', { d: `M${50 - 3 * (A.bocaT || 1)} 41 Q50 ${43 + (A.bocaT || 1)} ${50 + 3 * (A.bocaT || 1)} 41`, stroke: '#7a3b2e', 'stroke-width': 1.4, fill: 'none' });
+  f('path', { d: rapaz ? 'M33 28 Q34 10 50 10 Q66 10 67 28 Q60 18 50 19 Q40 18 33 28 Z' : 'M33 30 Q32 10 50 10 Q68 10 67 30 Q58 16 50 17 Q42 16 33 30 Z', fill: cabelo });
+  for (const e of [...sv.childNodes]) g.append(e); sv.append(g);
+  return sv;
+}
+const NOME_PENTEADO = { vivi: 'Vivi', vita: 'Vita', victoria: 'Victoria', shino: 'Shino', shibu: 'Shibu', shibu_sombrio: 'Shibu sombrio', fumiriya: 'Fumiriya' };
+function janelaAparencia() {
+  const P = leve.ms?.pe?.ap; if (!P || document.querySelector('.janelaLeve.aparencia')) return;
+  const C = P.cr, a = { ...(P.a || {}) }; let vi = C.corpos.includes(P.vi) ? P.vi : 'ruiva', conf = false;
+  const fechar = () => document.querySelector('.janelaLeve.aparencia')?.remove();
+  const prev = el('div'); prev.style.cssText = 'display:flex;justify-content:center;background:#141210;border-radius:10px;padding:6px;position:sticky;top:-14px;z-index:1'; // o boneco fica à vista enquanto rola
+  const corpo = el('div'); corpo.style.cssText = 'display:grid;gap:8px;text-align:left';
+  const rot = (t) => { const d = el('div', 'faz', t); d.style.color = 'var(--gold)'; d.style.fontWeight = '700'; return d; };
+  const chips = (lista, atual, toque) => { const d = el('div', 'chips'); d.style.flexWrap = 'wrap'; for (const [v, n] of lista) { const b = el('button', v === atual ? 'ativo' : null, n); b.onclick = () => toque(v); d.append(b); } return d; };
+  const desenhar = () => {
+    limpar(prev); prev.append(bonecoAp(a, vi, 150)); limpar(corpo);
+    // nome: trocar custa ouro (dois toques: o primeiro mostra o preço, como o jogo)
+    const nm = el('input'); nm.value = P.no || ''; nm.maxLength = C.nmax; nm.placeholder = 'Nome do personagem'; nm.className = 'busca'; nm.style.boxSizing = 'border-box'; nm.style.width = '100%';
+    const bn = el('button', 'acao cinza', `Trocar nome · ${num(P.tr)} de ouro`); bn.style.width = '100%';
+    nm.oninput = () => { conf = false; bn.textContent = `Trocar nome · ${num(P.tr)} de ouro`; };
+    bn.onclick = () => { const n = nm.value.replace(/\s+/g, ' ').trim();
+      if (n.length < C.nmin || n.length > C.nmax) return aviso(`Nome inválido: de ${C.nmin} a ${C.nmax} letras ou números`);
+      if (n === P.no) return aviso('Escreva o nome novo no campo acima');
+      if (!conf) { conf = true; bn.textContent = `Confirmar: pagar ${num(P.tr)} de ouro`; return; }
+      mandar('trocarNome', n); conf = false; bn.textContent = `Trocar nome · ${num(P.tr)} de ouro`; };
+    corpo.append(rot('Nome'), nm, bn);
+    corpo.append(rot('Corpo'), chips([['ruiva', 'Moça'], ['cabelo_m', 'Rapaz']].filter(([v]) => C.corpos.includes(v)), vi, (v) => { if (v !== vi) { vi = v; a.penteado = null; desenhar(); } }));
+    corpo.append(rot('Penteado'), chips([[null, 'Próprio'], ...(C.penteados[vi] || []).map((p) => [p, NOME_PENTEADO[p] || p])], a.penteado ?? null, (v) => { a.penteado = v; desenhar(); }));
+    corpo.append(rot('Traje'), chips([[null, 'Padrão'], ['patrulha', 'Patrulheira'], ['roupao', 'Roupão'], ['patrulheiro2', 'Patrulheiro 2'], ['roupao2', 'Roupão 2']], a.traje ?? null, (v) => { a.traje = v; desenhar(); }));
+    corpo.append(rot('Raridade do visual'), chips([[null, 'Do item'], ...['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'].map((n, i) => [i, n])], a.raridade ?? null, (v) => { a.raridade = v; desenhar(); }));
+    for (const [k, n] of [['cabelo', 'Cabelo'], ['olhos', 'Olhos'], ['pele', 'Pele'], ['roupa', 'Cor do set'], ['borda', 'Borda do set']]) {
+      const cab = el('div'); cab.style.cssText = 'display:flex;justify-content:space-between;align-items:center'; cab.append(rot(n));
+      const o = el('button', a[k] == null ? 'on' : null, 'Original'); o.style.minHeight = '30px';
+      o.onclick = () => { a[k] = null; if (k === 'roupa') { a.calca = null; a.capa = null; } if (k === 'borda') a.capa_borda = null; desenhar(); }; cab.append(o);
+      const fl = el('div'); fl.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      for (const v of C[k]) { const b = el('button'); b.style.cssText = `width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:${hexAp(v)};border:2px solid ${a[k] === v ? '#fff' : 'rgba(0,0,0,.5)'}`;
+        b.onclick = () => { a[k] = v; if (k === 'roupa') { a.calca = C.calca.includes(v) ? v : null; a.capa = null; } if (k === 'borda') a.capa_borda = null; desenhar(); }; fl.append(b); }
+      corpo.append(cab, fl);
+    }
+    const faixa = (k, [lo, hi], n) => { const d = el('div'); d.style.cssText = 'display:flex;align-items:center;gap:8px'; const t = el('small', null, n); t.style.minWidth = '52px';
+      const r = el('input'); r.type = 'range'; r.min = lo; r.max = hi; r.step = 0.01; r.value = a[k] ?? 1; r.style.flex = '1';
+      r.oninput = () => { a[k] = +r.value; limpar(prev); prev.append(bonecoAp(a, vi, 150)); }; d.append(t, r); return d; };
+    corpo.append(rot('Altura'), faixa('altura', C.altura, 'Altura'), rot('Rosto'), faixa('olhosT', C.rosto.olhosT, 'Olhos'), faixa('narizT', C.rosto.narizT, 'Nariz'), faixa('bocaT', C.rosto.bocaT, 'Boca'));
+  };
+  const sortear = () => { const um = (l) => l[Math.floor(Math.random() * l.length)];
+    for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'borda']) a[k] = um(C[k]); a.calca = C.calca.includes(a.roupa) ? a.roupa : null; a.capa = null; a.capa_borda = null;
+    a.altura = +(C.altura[0] + Math.random() * (C.altura[1] - C.altura[0])).toFixed(2); for (const [k, [lo, hi]] of Object.entries(C.rosto)) a[k] = +(lo + Math.random() * (hi - lo)).toFixed(2); desenhar(); };
+  const bts = el('div', 'bts'), sv = el('button', 'acao', 'Salvar'), so = el('button', 'acao cinza', 'Sortear'), ca = el('button', 'acao cinza', 'Cancelar');
+  sv.onclick = () => { if (vi !== P.vi) mandar('mudarVisual', vi); mandar('mudarAparencia', a); P.a = { ...a }; P.vi = vi; aviso('Aparência salva'); fechar(); if (aba === 'personagem') desenharPersonagem(); };
+  so.onclick = sortear; ca.onclick = fechar; bts.append(so, ca, sv);
+  desenhar();
+  const j = janelaLeve([el('div', 'nome', '🎨 Aparência'), prev, corpo, bts]); j.classList.add('aparencia'); j.onclick = (e) => { if (e.target === j) fechar(); };
+  document.body.append(j);
+}
 function desenharPersonagem() {
   const raiz = $('personagemAba'); if (aba !== 'personagem') return;
   limpar(raiz);
@@ -3124,6 +3242,28 @@ function desenharPersonagem() {
       }
     }
   }
+  // habilidades (a aba Habilidades do jogo, menu.gd): Nv x/max, números, barra de usos e o Tomo ("Usar Tomo" = usar da mochila)
+  { const c = card('📖 Habilidades');
+    for (const [bk, rot] of [['espada', 'Espada'], ['cajado', 'Cajado'], ['geral', 'Gerais']]) {
+      const L = P.hs.filter((h) => h[2] === bk); if (!L.length) continue; c.append(el('div', 'faz', rot));
+      for (const [, n, , desc, lib, nv, max, uso, usoZ, lin, prox, ti] of L) {
+        const livre = lib <= (P.nv | 0), r = el('div', 'recLeve'), x = el('div', 'n'); x.style.flex = '1';
+        x.append(el('b', null, livre ? `${n} · Nv ${nv}/${max ?? nv}` : n), el('small', null, livre ? desc : `Libera no nível ${lib}. ${desc}`));
+        if (lin) { const l = el('small', null, lin); l.style.color = livre ? '#d9ccb3' : ''; x.append(l); }
+        if (livre && max != null) {
+          if (nv < max) { const b = el('div', 'barra'), i = el('b'); i.style.width = Math.min(100, (uso / Math.max(1, usoZ)) * 100) + '%'; i.style.background = '#8c6b33'; b.append(i); x.append(b, el('small', null, `${uso}/${usoZ} usos`)); }
+          const t = el('small', null, prox); t.style.color = ti === -2 ? '#9bbf8c' : '#d9b4ff'; x.append(t);
+        }
+        r.append(x);
+        if (livre && ti >= 0) { const u = el('button', 'on', 'Usar Tomo'); u.onclick = () => mandar('item', { acao: 'usar', i: ti }); r.append(u); }
+        c.append(r);
+      }
+    }
+  }
+  // aparência (a aba Aparência do jogo, criador.gd): o boneco com as cores de agora e o botão que abre o criador
+  if (P.ap) { const c = card('🎨 Aparência'), r = el('div', 'recLeve'), x = el('div', 'n'); x.style.flex = '1';
+    x.append(el('b', null, P.ap.no || ''), el('small', null, `${P.ap.vi === 'cabelo_m' ? 'Rapaz' : 'Moça'} · altura ${Math.round((P.ap.a?.altura || 1) * 100)}%`));
+    const u = el('button', 'on', 'Mudar'); u.onclick = () => janelaAparencia(); r.append(bonecoAp(P.ap.a, P.ap.vi, 64), x, u); c.append(r); }
   // profissões (a aba Profissões do jogo): rank, nível, pontos, a barra e o que o rank já dá
   if (P.pf) { const c = card('⚒️ Profissões'); let gr = '';
     for (const [nome, grupo, desc, nv, rank, pts, a, z, bon] of P.pf) {

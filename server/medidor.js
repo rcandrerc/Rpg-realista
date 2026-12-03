@@ -10,10 +10,14 @@
 // Ao subir de nível fecha a linha do nível (minutos por estado, mortes, abates, campos e o equipamento) e marca cada
 // upgrade (reforço, raridade ou peça nova) com o nível e a hora. Nada muda na conta nem no jogo. Os números saem só com o
 // crachá da ronda, no /npcs.json (campo jogadores); o /saude mostra só quantas contas estão sendo medidas.
+// Materiais (André 2026-12-03: "Como a gente tem as medições, bota a medição disso no meu [personagem]", nos relatórios das
+// 9h, para ajustar os passes das dungeons jogando): por dia (fuso de Brasília), o tempo de jogo por estado e quanto entrou
+// de cada material por fonte: drop (monstro), boss (boss de mundo), coleta (veio, árvore, solto) e criar (forja, fornalha).
+// A corrida de dungeon (sim.aoCorrida, quando as dungeons existirem) guarda o tempo e o que saiu, à parte.
 import fs from 'node:fs';
-import { CACA } from '@rpg/shared';
+import { CACA, ITENS, diaCaixa } from '@rpg/shared';
 
-export const MEDIDOR = { margem: 10, andouM: 0.5, maxDt: 5, pausaS: 600, maxNiveis: 120, maxUps: 80, salvarS: 60 };
+export const MEDIDOR = { margem: 10, andouM: 0.5, maxDt: 5, pausaS: 600, maxNiveis: 120, maxUps: 80, salvarS: 60, matDias: 21, maxCorridas: 60 };
 const ESTADOS = ['caca', 'anda', 'morto', 'para', 'fora'];
 const tNovo = () => Object.fromEntries(ESTADOS.map((k) => [k, 0]));
 const um = (s) => Math.round(s / 6) / 10; // segundos -> minutos com 1 casa
@@ -41,6 +45,9 @@ export function mudouEquip(a, b) {
   for (const lugar of Object.keys(a)) if (!b[lugar]) l.push(`${lugar} saiu`);
   return l;
 }
+// material de verdade (mat no ITENS) e o Selo das dungeons, mesmo antes de existir no ITENS
+export const ehMaterial = (k) => typeof k === 'string' && (!!ITENS[k]?.mat || /^selo/.test(k));
+const diaNovo = () => ({ t: tNovo(), abates: 0, mortes: 0, g: {} });
 const novoNivel = (nv, agora, eq) => ({ nv, ini: agora, t: tNovo(), mortes: 0, abates: 0, reforco: { n: 0, ouro: 0 }, campos: {}, eq: txtEquip(eq), up: [], pausas: 0 });
 
 export class Medidor {
@@ -55,7 +62,7 @@ export class Medidor {
   caixa(l) {
     const R = l && this.contas[String(l.conta)];
     if (!R?.atual || !R.vivo) return;
-    if (l.abates) R.atual.abates += l.abates;
+    if (l.abates) { R.atual.abates += l.abates; this.dia(R, R.ultimo || Date.now()).abates += l.abates; } // o dia do último passo (a hora do medidor)
     if (l.fonte === 'reforco' && l.v < 0) { R.atual.reforco.n++; R.atual.reforco.ouro += -l.v; }
     this.sujo = true;
   }
@@ -83,7 +90,8 @@ export class Medidor {
     if (!R || !R.atual || nv < R.atual.nv) {
       const velha = R?.atual ? { inicio: R.inicio, ate: R.ultimo, niveis: R.niveis, ups: R.ups } : null;
       R = this.contas[k] = { nome: String(j.nome || ''), inicio: agora, ultimo: agora, niveis: [], ups: [], atual: novoNivel(nv, agora, eq), eq, x: j.x, z: j.z, morto: !!j.morto, vivo: true,
-        ...(velha ? { desceu: true, antes: [...(R.antes || []), velha].slice(-3) } : R?.antes ? { antes: R.antes } : {}) };
+        ...(velha ? { desceu: true, antes: [...(R.antes || []), velha].slice(-3) } : R?.antes ? { antes: R.antes } : {}),
+        ...(R?.mat ? { mat: R.mat } : {}), ...(R?.corridas ? { corridas: R.corridas } : {}) }; // os materiais e as corridas são por dia: o reset não apaga
       this.sujo = true;
       return;
     }
@@ -92,15 +100,16 @@ export class Medidor {
     const gap = (agora - R.ultimo) / 1000;
     let dt = Math.min(MEDIDOR.maxDt, Math.max(0, gap));
     if (!R.vivo || gap > MEDIDOR.maxDt) {
-      if (gap <= MEDIDOR.pausaS) R.atual.t.fora += gap; else R.atual.pausas++;
+      if (gap <= MEDIDOR.pausaS) { R.atual.t.fora += gap; this.dia(R, agora).t.fora += gap; } else R.atual.pausas++;
       dt = 0; R.x = j.x; R.z = j.z;
     }
     R.vivo = true; R.ultimo = agora;
     const campo = !j.morto && campoEm(j.x, j.z);
     const estado = j.morto ? 'morto' : sim.emCombate?.(j) || campo ? 'caca' : Math.hypot(j.x - R.x, j.z - R.z) > MEDIDOR.andouM * Math.max(1, dt) ? 'anda' : 'para';
     R.atual.t[estado] += dt;
+    const D = this.dia(R, agora); D.t[estado] += dt;
     if (estado === 'caca' && campo) { const k = `${campo.nome} (Nv ${campo.nivel || 1})`; R.atual.campos[k] = (R.atual.campos[k] || 0) + dt; }
-    if (j.morto && !R.morto) R.atual.mortes++;
+    if (j.morto && !R.morto) { R.atual.mortes++; D.mortes++; }
     R.morto = !!j.morto; R.x = j.x; R.z = j.z;
     // upgrade: reforço, raridade ou peça nova (a durabilidade não conta)
     const mud = mudouEquip(R.eq || {}, eq);
@@ -119,6 +128,51 @@ export class Medidor {
     }
     this.sujo = true;
   }
+  // o dia de agora da conta (fuso de Brasília); guarda só os MEDIDOR.matDias mais novos
+  dia(R, agora) {
+    const d = diaCaixa(agora), M = (R.mat ||= { desde: agora, dias: {} });
+    if (!M.dias[d]) {
+      M.dias[d] = diaNovo();
+      const l = Object.keys(M.dias).sort();
+      for (const x of l.slice(0, Math.max(0, l.length - MEDIDOR.matDias))) delete M.dias[x];
+    }
+    return M.dias[d];
+  }
+  // material que entrou para o herói de gente (fonte = drop, boss, coleta ou criar)
+  ganho(j, k, n, fonte, agora = Date.now()) {
+    if (!Medidor.medivel(j) || !ehMaterial(k)) return;
+    const R = this.contas[String(j.conta)]; if (!R) return;
+    n = Math.round(Number(n) || 0); if (n <= 0) return;
+    const G = (this.dia(R, agora).g[k] ||= {});
+    G[fonte] = (G[fonte] || 0) + n;
+    this.sujo = true;
+  }
+  // os eventos de um passo da sala: o que caiu dos monstros e do boss de mundo para cada um (o 'drop' traz só o que coube
+  // na mochila). Nunca derruba o passo da sala.
+  eventos(sim, lista, agora = Date.now()) {
+    try {
+      for (const e of lista || []) {
+        if (e?.t !== 'drop' || !e.para || !Array.isArray(e.itens) || !e.itens.length) continue;
+        const j = sim.jogadores.get(e.para); if (!Medidor.medivel(j)) continue;
+        for (const it of e.itens) this.ganho(j, it?.k, it?.n ?? 1, e.boss ? 'boss' : 'drop', agora);
+      }
+    } catch (err) { console.error('Medidor: eventos', err.message); }
+  }
+  // o funil da história da sim (sim.aoHistoria): 'item' = coleta (veio, árvore, solto); 'criar' = forja, fornalha, fogão
+  historia(j, ev, d, agora = Date.now()) {
+    if (ev === 'item') this.ganho(j, d?.k, d?.n ?? 1, 'coleta', agora);
+    else if (ev === 'criar') this.ganho(j, d?.k, d?.n ?? 1, 'criar', agora);
+  }
+  // corrida de dungeon (sim.aoCorrida(j, { dg, seg, ok, itens: [{ k, n, r }] }) no fim de cada corrida, para cada um do
+  // grupo): tempo e o que saiu, à parte dos materiais do farm (os itens do baú da dungeon não entram em g)
+  corrida(j, c, agora = Date.now()) {
+    if (!Medidor.medivel(j) || !c || typeof c !== 'object') return;
+    const R = this.contas[String(j.conta)]; if (!R) return;
+    const itens = (Array.isArray(c.itens) ? c.itens : []).filter((o) => typeof o?.k === 'string').map((o) => ({ k: o.k, n: Math.round(Number(o.n ?? 1)) || 1, ...(o.r != null ? { r: o.r | 0 } : {}) }));
+    (R.corridas ||= []).push({ t: agora, nv: j.prog.nivel | 0, dg: c.dg == null ? null : String(c.dg), seg: Math.round(Number(c.seg) || 0), ok: c.ok !== false, itens });
+    if (R.corridas.length > MEDIDOR.maxCorridas) R.corridas.splice(0, R.corridas.length - MEDIDOR.maxCorridas);
+    this.sujo = true;
+  }
   salvar(agora = Date.now()) {
     this.salvoT = agora; this.sujo = false;
     try { fs.writeFileSync(this.arquivo, JSON.stringify(this.contas)); } catch (e) { console.error('Medidor: não gravou', e.message); }
@@ -131,9 +185,12 @@ export class Medidor {
         campos: Object.fromEntries(Object.entries(L.campos).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => [k, um(s)])),
         eq: L.eq, ...(L.up.length ? { up: L.up } : {}), ...(L.pausas ? { pausas: L.pausas } : {}), ...(L.pulou ? { pulou: true } : {}), ...(parcial ? { jogando: true } : {}) };
     };
+    // materiais por dia: minutos por estado, abates, mortes e o que entrou de cada material por fonte
+    const dias = (M) => Object.fromEntries(Object.entries(M.dias).sort().map(([d, D]) => [d, { min: Object.fromEntries(ESTADOS.map((k) => [k, um(D.t[k] || 0)])), abates: D.abates, mortes: D.mortes, g: D.g }]));
     return Object.entries(this.contas).map(([conta, R]) => ({ conta, nome: R.nome, online: !!R.vivo, inicio: R.inicio, nivel: R.atual?.nv ?? null,
       niveis: [...R.niveis.map((L) => linha(L)), ...(R.atual ? [linha(R.atual, true)] : [])], ups: R.ups,
-      ...(R.antes ? { seriesAntes: R.antes.map((S) => ({ inicio: S.inicio, ate: S.ate, niveis: S.niveis.length })) } : {}) }));
+      ...(R.antes ? { seriesAntes: R.antes.map((S) => ({ inicio: S.inicio, ate: S.ate, niveis: S.niveis.length })) } : {}),
+      ...(R.mat ? { mat: { desde: R.mat.desde, dias: dias(R.mat) } } : {}), ...(R.corridas?.length ? { corridas: R.corridas } : {}) }));
   }
   saude() { const l = Object.values(this.contas); return { contas: l.length, online: l.filter((R) => R.vivo).length }; }
 }

@@ -45,7 +45,7 @@ const heroiDe = (contaId) => { for (const s of salas) for (const j of s.sim.joga
 // painel do clã (página leve, André 2026-11-24): ver no máximo a cada 2 s e ordem no máximo a cada 0,5 s por página
 const PAINEL = { verMs: 2000, ordemMs: 500, volta: 20 };
 // modo leve: os avisos do herói que a página usa (o resto do jogo, como o 'prog' inteiro, não vai: pesa no celular fraco)
-const LEVE_EVENTOS = new Set(['aviso', 'leilao', 'bau', 'compra', 'leveRota', 'chat', 'chatHist', 'fabricando', 'pack', 'veiculo', 'vila', 'coleta', 'coletou', 'fala', 'diaria_ir', 'time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo', 'pesca', 'colheu', 'dormiu', 'regador', 'forno', 'jantarInfo', 'jantarSentar', 'balao', 'drop', 'nivel', 'claCandidatos', 'baseVer', 'reforco', 'destruiu', 'evoluiu']); // drop/nivel: o que caiu do monstro e subir de nível, como no jogo (online.gd; 2026-12-01) // balao: a fala do chat Local em cima de quem falou (baloes.gd, 2026-12-01) // pesca..regador: etapa 6 (pescar, fazenda, cama) // time..amigo: aba Gente e PvP (etapa 5) // fala e diaria_ir: aba Missões do jogo leve (2026-11-26)
+const LEVE_EVENTOS = new Set(['aviso', 'leilao', 'bau', 'compra', 'leveRota', 'chat', 'chatHist', 'fabricando', 'pack', 'veiculo', 'vila', 'coleta', 'coletou', 'fala', 'diaria_ir', 'time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo', 'pesca', 'colheu', 'dormiu', 'regador', 'forno', 'jantarInfo', 'jantarSentar', 'balao', 'drop', 'nivel', 'claCandidatos', 'baseVer', 'reforco', 'destruiu', 'evoluiu', 'nome']); // drop/nivel: o que caiu do monstro e subir de nível, como no jogo (online.gd; 2026-12-01) // balao: a fala do chat Local em cima de quem falou (baloes.gd, 2026-12-01) // pesca..regador: etapa 6 (pescar, fazenda, cama) // time..amigo: aba Gente e PvP (etapa 5) // fala e diaria_ir: aba Missões do jogo leve (2026-11-26)
 // '__proto__', 'constructor' e 'prototype' como texto ou chave numa mensagem do cliente: nunca é dado de jogo e serve para
 // mexer no Object.prototype (auditoria 2026-11-13). A mensagem inteira é descartada.
 const PROIBIDO = new Set(['__proto__', 'constructor', 'prototype']);
@@ -164,6 +164,9 @@ class SalaClareira extends Room {
     this.setSeatReservationTime(45);
     this.sim = new Simulacao(MAPA_CLAREIRA);
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
+    // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
+    this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
+    this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
     this.visao = new Visao((id) => this.sim.coletaveis.get(id)); // veios e árvores: só os de perto (onde está cada um); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
     // Vila dos Lotes: dono, peças e horta guardados no servidor; a compra confere no banco (vale entre salas)
     if (contas) {
@@ -505,6 +508,7 @@ class SalaClareira extends Room {
 
   tickDeVerdade() {
     const eventos = this.sim.passo(TICK);
+    medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     const foto = this.sim.foto();
     let fotoJson = null;

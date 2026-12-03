@@ -46,8 +46,8 @@ ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (
   s.ameacaClaNpc = () => true; let p2 = 0; for (let i = 0; i < 10; i++) { s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); p2 += E.m.filter((m) => m.fn?.k === 'proteger').length; }
   ok(p2 > 0, `com inimigo perto da base, alguém protege (${p2})`);
   s.passeioNpc = pas; s.ameacaClaNpc = am; s.liderNaGuerraNpc = gu; }
-// (5 e 6 olham só o grind: a coleta do material do clã, item 7, fica de fora aqui)
-const matLider = x.materialCarroLiderAmiga; x.materialCarroLiderAmiga = () => null; L.ia.fazFer = null;
+// (5 e 6 olham só o grind: no piso do vigor ele fica no Livre, sem a ordem de recurso que ele se dá, item 7)
+const vigor0 = L.prog.vigor; L.prog.vigor = { v: 0, m: vigor0?.m || 100, t: Date.now() + 9e9 }; L.ia.fazFer = null;
 // 5) líder com 0 de ouro e sem poção: sai caçar mesmo assim (no servidor ficavam com 0 o dia todo, sem como ganhar ouro)
 { L.prog.ouro = 0; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o)); L.grind.seg = 0; L.ia.av = { fase: 'escolher' };
   let foi = false; for (let t = 0; t < 20 * 60 && !foi; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) foi = true; }
@@ -62,12 +62,10 @@ const matLider = x.materialCarroLiderAmiga; x.materialCarroLiderAmiga = () => nu
   ok(!voltou || L.prog.mochila.filter((o) => !o).length < NPC_VIDA.aventura.mochilaLivre, 'e não volta no meio por causa do horário');
   L.grind.seg = CLAS_NPC_ORDENS.horasDia * 3600 + 1; L.ia.av = { fase: 'escolher' }; L.prog.dia = { h: hf % 24, t: Date.now() }; s.passo(0.05);
   ok(!['ir', 'cacar'].includes(L.ia.av?.fase), `com o grind do dia feito, fora do horário não sai (${L.ia.av?.fase})`); }
-x.materialCarroLiderAmiga = matLider;
-// 7) líder sem recruta (clã Nv 1 = 0 vagas, simulação 2026-12-03: os 12 clãs parados no Nv 1 por 120 lenha e 80 pedra): ele mesmo
-//    vai buscar o material do próximo nível; sem a ferramenta, primeiro pega no Baú do Clã ou faz (ia.fazFer)
-{ E.nv = 1; E.bau = []; L.ia.fazFer = null; const fer = (a) => x.AMIGA.atividades?.[a]?.ferramenta;
-  L.prog.mochila = L.prog.mochila.map((o) => (o && [fer('lenha'), fer('minerar')].includes(o.k) ? null : o));
-  ok(x.materialCarroLiderAmiga(L) === null && L.ia.fazFer?.k, `sem machado/picareta: vai fazer a ferramenta (${L.ia.fazFer?.k})`);
-  const i = L.prog.mochila.findIndex((o) => !o); L.prog.mochila[i] = { k: L.ia.fazFer.k, n: 1 };
-  const m = x.materialCarroLiderAmiga(L);
-  ok(m && ['lenha', 'minerar'].includes(m.ativ), `com a ferramenta: vai coletar o material do clã Nv 2 (${m?.ativ} ${[...(m?.so || [])]})`); }
+L.prog.vigor = vigor0;
+// 7) líder sem recruta (clã Nv 1 = 0 vagas, simulação 2026-12-03: os 12 clãs parados no Nv 1 por 120 lenha e 80 pedra): com vigor,
+//    ele se dá a ordem de recurso do material da vez, a mesma dos recrutas (regra única, André 2026-12-03)
+{ E.nv = 1; E.bau = []; L.prog.vigor = { v: 200, m: 200, t: Date.now() }; const pas = s.passeioNpc, am = s.ameacaClaNpc, gu = s.liderNaGuerraNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false; s.liderNaGuerraNpc = () => false; E.car = null; E.carChama = 0; E.rev = null; L.time = null;
+  s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false);
+  ok(E.eu?.fn?.k === 'recurso', `com vigor: o líder vai buscar material do clã como os recrutas (${JSON.stringify(E.eu?.fn)})`);
+  s.passeioNpc = pas; s.ameacaClaNpc = am; s.liderNaGuerraNpc = gu; }

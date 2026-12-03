@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Simulacao, MAPA_CLAREIRA, CACA } from '../../shared/index.js';
-import { Medidor, campoEm } from '../../server/medidor.js';
+import { Simulacao, MAPA_CLAREIRA, CACA, DROPS } from '../../shared/index.js';
+import { Medidor, campoEm, MEDIDOR } from '../../server/medidor.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'medidor-')), arq = path.join(pasta, 'medidor.json');
@@ -74,5 +74,53 @@ ok(r.nivel === 1 && r.niveis.length === 1 && r.seriesAntes?.length === 1 && r.se
   ok(r3.niveis.length === 2 && r3.niveis[0].nv === 1 && !r3.niveis[0].jogando, 'depois de descer, cada nível novo é medido de novo');
   j.prog.nivel = 1; passo3();
   ok(m3.relatorio()[0].seriesAntes.length === 2, 'descer depois de medir um nível guarda essa série também');
+}
+// ---------- materiais dos passes das dungeons (André 2026-12-03: "bota a medição disso no meu [personagem]") ----------
+{
+  const m4 = new Medidor(); let t4 = Date.parse('2026-12-03T15:00:00Z'); // meio-dia de Brasília
+  const passo4 = (n = 1) => { for (let i = 0; i < n; i++) { t4 += 1000; m4.passo([s], t4); } };
+  j.prog.nivel = 40; j.morto = false; j.combateAte = 0; j.x = campo.x; j.z = campo.z; passo4(); passo4(30); // 30 s caçando
+  const minha = () => m4.relatorio().find((x) => x.conta === String(j.conta)), hoje = () => minha().mat.dias['2026-12-03'];
+  // drop (monstro e boss de mundo): só material conta; o do bot não entra; o Selo conta antes de existir no ITENS
+  m4.eventos(s, [{ t: 'drop', para: j.id, itens: [{ k: 'fragmento', n: 2 }, { k: 'couro', n: 1 }, { k: 'pocao', n: 1 }] }, { t: 'drop', para: bot.id, itens: [{ k: 'fragmento', n: 5 }] },
+    { t: 'drop', para: j.id, boss: 1, itens: [{ k: 'cristal', n: 3 }] }, { t: 'aviso', para: j.id, texto: 'x' }], t4);
+  m4.ganho(j, 'selo_partido', 1, 'drop', t4);
+  let g = hoje().g;
+  ok(g.fragmento?.drop === 2 && g.couro?.drop === 1 && !g.pocao && g.cristal?.boss === 3 && g.selo_partido?.drop === 1, `drop e boss de mundo, só material, sem o do bot: ${JSON.stringify(g)}`);
+  // coleta e criar pelo funil da história da sim (forja: 1 por vez; fornalha: o que saiu); comida não é material
+  s.aoHistoria = (q, ev, d) => m4.historia(q, ev, d, t4);
+  s.historia(j, 'item', { k: 'cristal', n: 2, de: 'coleta' }); s.historia(j, 'criar', { k: 'barra_aco' }); s.historia(j, 'criar', { k: 'barra_aco', n: 5 });
+  s.historia(j, 'criar', { k: 'carne_assada' }); s.historia(bot, 'item', { k: 'cristal', n: 9, de: 'coleta' });
+  g = hoje().g;
+  ok(g.cristal?.coleta === 2 && g.barra_aco?.criar === 6 && !g.carne_assada, `coleta 2 cristais, criou 6 aços (forja + fornalha), comida fora: ${JSON.stringify(g)}`);
+  // o drop de verdade (soltarDrops) manda no evento o item e quantos couberam: é isso que o medidor soma
+  const tipo = Object.keys(DROPS).find((k) => DROPS[k].mat?.couro && DROPS[k].mat?.fragmento);
+  const antes = JSON.parse(JSON.stringify(hoje().g)), rnd = Math.random; Math.random = () => 0;
+  s.eventos.length = 0; s.soltarDrops({ tipo, x: j.x, z: j.z, nivel: 40 }, j); const evs = s.eventos.splice(0);
+  Math.random = rnd;
+  m4.eventos(s, evs, t4);
+  const drop = evs.find((e) => e.t === 'drop' && e.para === j.id), veio = (k) => (drop?.itens || []).filter((o) => o.k === k).reduce((a, o) => a + o.n, 0);
+  g = hoje().g;
+  ok(tipo && veio('couro') > 0 && veio('fragmento') > 0 && g.couro.drop === (antes.couro?.drop || 0) + veio('couro') && g.fragmento.drop === (antes.fragmento?.drop || 0) + veio('fragmento'),
+    `drop de verdade (${tipo}): +${veio('couro')} couro e +${veio('fragmento')} fragmento no medidor`);
+  // o tempo do dia por estado, abates e mortes
+  m4.caixa({ conta: j.conta, abates: 2 }); j.morto = true; passo4(3); j.morto = false; passo4();
+  const D = hoje();
+  ok(Math.abs(D.min.caca - 31 / 60) < 0.05 && D.abates === 2 && D.mortes === 1, `o dia: ${D.min.caca} min caçando, ${D.abates} abates, ${D.mortes} morte`);
+  // corrida de dungeon: fica à parte (não soma no farm)
+  m4.corrida(j, { dg: 'montanha', seg: 612.4, ok: true, itens: [{ k: 'fragmento', n: 4 }, { k: 'reliquia', n: 1, r: 4 }] }, t4);
+  const C = minha().corridas;
+  ok(C?.length === 1 && C[0].dg === 'montanha' && C[0].seg === 612 && C[0].nv === 40 && C[0].itens.length === 2 && hoje().g.fragmento.drop === g.fragmento.drop, `corrida guardada à parte: ${JSON.stringify(C)}`);
+  // grava e lê de novo; o reset da conta (série nova) não apaga os materiais
+  m4.arquivo = path.join(pasta, 'm4.json'); m4.salvar(t4);
+  const m5 = new Medidor(m4.arquivo), r5 = m5.relatorio().find((x) => x.conta === String(j.conta));
+  ok(r5.mat?.dias['2026-12-03']?.g.barra_aco?.criar === 6 && r5.corridas?.length === 1, 'gravou e leu de novo os materiais e a corrida');
+  j.prog.nivel = 1; passo4(2);
+  ok(minha().nivel === 1 && minha().mat.dias['2026-12-03'].g.barra_aco.criar === 6 && minha().corridas.length === 1, 'reset da conta: os materiais e as corridas ficam');
+  // um dia novo de Brasília abre outra linha; guarda só os MEDIDOR.matDias mais novos
+  for (let d = 0; d < MEDIDOR.matDias + 3; d++) { t4 += 86400e3; passo4(); }
+  const dias = Object.keys(minha().mat.dias);
+  ok(dias.length === MEDIDOR.matDias && !dias.includes('2026-12-03'), `${dias.length} dias guardados (o mais velho saiu)`);
+  s.aoHistoria = null;
 }
 fs.rmSync(pasta, { recursive: true, force: true });

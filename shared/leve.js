@@ -10,7 +10,8 @@ import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
-import { PROF_MAX, PROFISSOES, RANKS, MERCADOR } from './dados.js';
+import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME } from './dados.js';
+import { SKILL_MAX, NIVEL_SEM_TOMO, usosParaSubir, habNoNivel } from './progresso.js';
 import { profBonus, profPontos, chanceRaridade } from './progresso.js';
 import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
 import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
@@ -146,6 +147,58 @@ function reforcoLeve(p, it) {
   return [e, max, chanceReforco(e), custo, mat ? `${mat.n} de ${ITENS[mat.k].nome}` : '', erro, contar(p.mochila || [], 'protecao_reforco')];
 }
 // aba Profissões (menu.gd linha_prof_card): [nome, grupo, desc, nv, rank, pontos, pontos do nível, do próximo, bônus]
+// Habilidades (a aba Habilidades do jogo, menu.gd + progresso.gd linha/proximo/tomo_para): Nv x/max, a linha de números
+// pronta (dano pelo Status, recarga com a Destreza), a barra de usos e o Tomo. Devolve
+// [id, nome, árvore, desc, libera, nv, max, uso, usosPrecisa, linha, texto do próximo/Tomo, ti] (ti: -2 sem Tomo, -1 falta, i = lugar na mochila)
+const numHab = (v, c = 1) => String(+(+v).toFixed(c)).replace('.', ',');
+function linhaHab(h, st) {
+  const p = [];
+  if ((h.pct || 0) > 0) {
+    const g = h.hits ? h.hits.length : 1, mag = h.arvore === 'cajado' || (h.arvore !== 'espada' && (st.danoMagico || 0) >= (st.danoFisico || 0));
+    p.push(`Dano ${numHab(h.pct * 100, 0)}% do ${mag ? 'Dano mágico' : 'Dano físico'}${g > 1 ? ` ×${g}` : ''}`, `≈ ${numHab(h.dmg, 0)}${g > 1 ? ' por golpe' : ''}`);
+  }
+  if (h.alcance != null) p.push(`Alcance ${numHab(h.alcance)} m`);
+  if (h.area != null) p.push(`Raio ${numHab(h.area)} m`);
+  if (h.proj?.explosao != null) p.push(`Área ${numHab(h.proj.explosao)} m`);
+  if (h.alvos != null) p.push(`Alvos ${Math.round(h.alvos)}`);
+  if (h.distancia != null) p.push(`Distância ${numHab(h.distancia)} m`);
+  if (h.curaPct != null) p.push(`Cura ${numHab(h.curaPct * 100, 0)}% · perto ${numHab(h.curaPct * 50, 0)}%`);
+  if (h.absorve != null) p.push(`Absorve ${Math.round(h.absorve)} · ${numHab(h.duracao, 0)} s`);
+  if (h.atordoa != null && h.tipo !== 'puxar') p.push(`Atordoa ${numHab(h.atordoa)} s`);
+  if (h.congela != null) p.push(`Congela ${numHab(h.congela)} s`);
+  if (h.lento) p.push(`Lentidão ${numHab(h.lento.k * 100, 1)}% · ${numHab(h.lento.dur, 0)} s`);
+  if (h.vulneravel) p.push(`Quebrado +${numHab(h.vulneravel.k * 100, 0)}% · ${numHab(h.vulneravel.dur, 0)} s`);
+  if (h.canal != null) p.push(`Concentra ${numHab(h.canal, 2)} s`);
+  p.push((h.mana || 0) > 0 ? `Mana ${Math.round(h.mana)}` : 'Sem mana');
+  if (h.cd != null) p.push(`Recarga ${numHab(h.cd)} s`);
+  return p.join(' · ');
+}
+function habLeve(p, st, k, H) {
+  const s = p.habs?.[k] || {}, nv = s.nv || 1, uso = s.uso || 0, max = H.max || SKILL_MAX;
+  const h = habNoNivel(k, nv), ak = st.areaK || 0;
+  h.dmg = (H.arvore === 'cajado' ? st.danoMagico : H.arvore === 'espada' ? st.danoFisico : Math.max(st.danoFisico || 0, st.danoMagico || 0)) * h.pct || 0;
+  if (h.cd && !h.basico) h.cd *= 1 - (st.recarga || 0);
+  if (h.tipo === 'escudo') h.absorve = Math.round(h.absorve + (st.defesa || 0) * (h.defK || 0));
+  if (ak > 0 && !h.basico) { if (h.area != null) h.area = +(h.area * (1 + ak)).toFixed(2); if (h.proj?.explosao != null) h.proj = { ...h.proj, explosao: +(h.proj.explosao * (1 + ak)).toFixed(2) }; }
+  let ti = -2, txt;
+  if (H.tomo && nv < max && nv >= NIVEL_SEM_TOMO && uso >= usosParaSubir(nv)) {
+    ti = (p.mochila || []).findIndex((it) => it?.k === 'tomo' && it.h === k && (it.nv | 0) === nv + 1);
+    txt = `${ti >= 0 ? 'Pronta para o' : 'Precisa do'} ${H.tomo} ${ROMANO[nv + 1]}${ti >= 0 ? '' : ' (cai dos monstros)'}`;
+  } else if (nv >= max) txt = 'Nível máximo';
+  else {
+    const a = habNoNivel(k, nv), b = habNoNivel(k, nv + 1), q = [];
+    if ((b.pct || 0) > 0) q.push(`Dano ${numHab(b.pct * 100, 0)}%`);
+    const R = { alcance: 'Alcance %s m', area: 'Raio %s m', distancia: 'Distância %s m', alvos: 'Alvos %s', congela: 'Congela %s s', atordoa: 'Atordoa %s s' };
+    for (const c of Object.keys(R)) if (b[c] != null && Math.abs(b[c] - a[c]) > 1e-6) q.push(R[c].replace('%s', numHab(b[c])));
+    if (b.curaPct != null) q.push(`Cura ${numHab(b.curaPct * 100, 0)}%`);
+    if (b.absorve != null) q.push('Absorve +12');
+    if ((b.cd || 0) !== (a.cd || 0)) q.push(`Recarga ${numHab(b.cd)} s`);
+    txt = 'Próximo: ' + q.join(' · ');
+  }
+  return [k, H.nome, H.arvore, H.desc || '', H.libera || 1, nv, max, uso, usosParaSubir(nv), linhaHab(h, st), txt, ti];
+}
+const CRIADOR_LEVE = (() => { const c = CRIADOR, r = {}; for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'borda', 'calca']) r[k] = c[k].filter((v) => v != null);
+  return { ...r, altura: c.altura, rosto: c.rosto, corpos: c.corpos, penteados: c.penteados, nmin: NOME.min, nmax: NOME.max }; })();
 function profsLeve(p) {
   const pc = (v, d = 0) => (Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString('pt-BR');
   return Object.entries(PROFISSOES).map(([k, pf]) => {
@@ -280,6 +333,19 @@ export const Leve = {
   // botão Trocar alvo do jogo) e, nas de direção (Salto Arcano), para onde o joystick ou a frente apontam
   leveHab(id, k) {
     const j = this.jogadores.get(id); if (!j || !j.leve || !HABS[k]) return;
+    // ataque de espada com o alvo longe (até 'persegue' m): corre até ele e bate quando chega, como o jogo (main.gd
+    // basico_espada + h.pend). Segurando o botão, as repetições não cortam a corrida; o joystick cancela (leveMover)
+    const H = HABS[k];
+    if (H.tipo === 'basicoEspada' && !j.leveJoy && !j.morto) {
+      const bt = this.alvoLeve(j), db = bt ? Math.hypot(bt.x - j.x, bt.z - j.z) : Infinity;
+      const vai = bt ? (db > H.alcance && db <= H.persegue ? bt : null) : (!this.maisPerto(j, H.alcance) ? this.maisPerto(j, H.persegue) : null);
+      if (vai && this.inimigos.includes(vai)) {
+        if (j.leveRota?.alvo === vai.id) return;
+        j.leveIrT = -9; this.leveIr(id, { x: vai.x, z: vai.z, nome: vai.nome || 'Monstro', alvo: vai.id });
+        if (j.leveRota?.alvo === vai.id) { j.leveRota.bater = k; j.leveRota.ate = this.tempo + 3; } // 3 s, como o pend do jogo
+        return;
+      }
+    }
     this.leveParar(id, null);
     const e = this.alvoLeve(j) || this.maisPerto(j, 30), d = j.leveJoy ? [j.leveJoy.mx, j.leveJoy.mz] : [Math.sin(j.ry || 0), Math.cos(j.ry || 0)];
     const seq = j.acaoSeq;
@@ -359,7 +425,8 @@ export const Leve = {
       const e = this.inimigos.find((o) => o.id === R.alvo);
       if (!e || e.morto) return this.leveParar(j.id, 'O alvo sumiu');
       const de = Math.hypot(e.x - j.x, e.z - j.z);
-      if (de < LEVE.encosta) { j.montado = null; return this.leveChegou(j); }
+      if (R.ate && this.tempo > R.ate) return this.leveParar(j.id, null); // a corrida do golpe desiste depois de 3 s (pend do jogo)
+      if (de < LEVE.encosta || (R.bater && de < HABS[R.bater].alcance - 0.3)) { j.montado = null; const k = R.bater; this.leveChegou(j); if (k) this.leveHab(j.id, k); return; }
       // perto (a estrada acaba antes do mato onde ele está): vai reto até ele, como o jogador no joystick
       if (de < LEVE.reto) { j.entrada = { mx: (e.x - j.x) / de, mz: (e.z - j.z) / de, correr: !j.semFolego && !j.veiculo }; return; }
       const fim = R.pontos[R.pontos.length - 1];
@@ -713,8 +780,10 @@ export const Leve = {
       ba0: { Vida: st.vidaMax, Mana: st.manaMax, Defesa: st.defesa, 'Crítico': st.critico, 'Dano físico': st.danoFisico, 'Dano mágico': st.danoMagico, Recarga: st.recarga },
       // golpes = as barras do jogo (André 2026-11-27: "igual ao jogo"): prog.barras e msg 'barra' {barra, lista}, como a aba Habilidades do jogo
       ba: Object.fromEntries(BARRAS.map((b) => [b, [...(p.barras?.[b] || [])]])),
-      hs: Object.entries(HABS).filter(([k]) => BARRAS.some((b) => cabeNaBarra(k, b))).map(([k, H]) => [k, H.nome, H.arvore, H.desc || '', H.libera || 1, p.habs?.[k]?.nv || 1]),
+      hs: Object.entries(HABS).filter(([k]) => BARRAS.some((b) => cabeNaBarra(k, b))).map(([k, H]) => habLeve(p, st, k, H)),
       pf: profsLeve(p), // aba Profissões do jogo (menu.gd montar_profissoes)
+      // Aparência (a aba Aparência do jogo = criador.gd sem o nome travado): a de agora, o corpo, o nome, o preço da troca e as opções
+      ap: { a: j.aparencia || null, vi: j.visual || '', no: j.nome, tr: NOME.troca, cr: CRIADOR_LEVE },
       tit: p.tit?.uso || '', tits: (p.tit?.tem || []).filter((k) => TITULOS[k]).map((k) => [k, TITULOS[k].nome, `${TITULOS[k].como}${TITULOS[k].b ? ' · ' + b(TITULOS[k].b) : ''}`]) };
   },
   // a foto pequena da página: eu, o caminho que falta, e só quem está perto
@@ -867,7 +936,7 @@ export const Leve = {
       hr: Math.round(horaDoJogo(j.prog.dia) * 100) / 100, // hora do jogo no relógio da conta (relógio do minimapa e a noite, dia_noite.gd; 2026-12-01)
       g, m, hb: this.habLeve(j), c: this.coletaLeve(j), ...(j.coleta ? { co: [j.coleta.no, COLETA[this.coletaveis.get(j.coleta.no)?.tipo]?.nome || ''] } : {}),
       ...(j.pesca ? { pe: [j.pesca.st, j.pesca.st === 'briga' ? Math.round(j.pesca.prog * 100) : 0] } : {}), // pescando (etapa 6): o estado e a barra da briga
-      ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z)]) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)
+      ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z), PESCA.spots[v.tipo]?.cor || '#7fd0ff', PESCA.spots[v.tipo]?.nome || 'Spot']) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)
       ...((() => { const a = this.alvoLeve(j) || this.maisPerto(j); return a && a.id && m.some((o) => o[4] === a.id) ? { al: a.id } : {}; })()),
       ...((() => { const H = this.histInfo(j); return H?.npc ? { hn: H.npc, hm: H.nome } : {}; })()),
       ...(j.leveDisp ? { ds: 1 } : {}), ...(j.sta < j.staMax ? { sa: [Math.floor(j.sta), Math.round(j.staMax), j.semFolego ? 1 : 0] } : {}), // Disparada ligada; estamina (só quando gastou), como a barrinha do jogo // o NPC da missão principal agora: a janela dele ganha o botão "Missão: …" (conversa.gd _quer_missao) // al: o monstro que o próximo golpe pega (André 2026-11-27: círculo vermelho nele)

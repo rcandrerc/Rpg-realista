@@ -15,33 +15,32 @@ L.prog.carrinho = null; while (contar(L.prog.mochila, 'carrinho')) L.prog.mochil
 L.prog.nivel = 58; L.prog.prof = { ...(L.prog.prof || {}), min: { xp: 1e6 }, lenha: { xp: 1e6 } };
 for (const k of ['machado', 'picareta']) if (!contar(L.prog.mochila, k)) guardar(L.prog.mochila, { k, n: 1 });
 L.prog.vigor = { v: 150, m: 158, t: Date.now() };
-const m = x.materialCarroLiderAmiga(L);
-ok(m && ['lenha', 'minerar'].includes(m.ativ), `sem carrinho e com vigor: o líder vai buscar material (${m ? m.ativ + ' ' + [...m.so] : 'nada'})`);
-const c = m && x.lugarColetaAmiga(L, m.ativ, m.so), no = c && s.coletaveis.get(c.id);
-ok(!!c && m.so.has(no?.tipo), `acha o nó certo (${no?.tipo || 'nenhum'})`);
-ok(x.vigorLivreAmiga(L) >= 1, `com o vigor cheio tem vigor livre para coletar (${x.vigorLivreAmiga(L).toFixed(1)})`);
-// com todo o material no baú (barras pelo minério), não busca mais
-const cu = FERRAMENTAS_FAZENDA.carrinho.custo;
-guardar(E.bau, { k: 'lenha', n: cu.lenha }); guardar(E.bau, { k: 'minerio_ferro', n: cu.barra_ferro * 3 }); guardar(E.bau, { k: 'barra_cobre', n: cu.barra_cobre });
-// e o material do próximo nível do clã, que o líder também busca (simulação 2026-12-03, clã Nv 1 sem recruta)
-const matNv = () => { for (const [k, n] of Object.entries(CLA.niveis[(E.nv || 1) + 1]?.mat || {})) guardar(E.bau, { k, n }); };
-matNv();
-ok(!x.materialCarroLiderAmiga(L), 'com o material completo (minério conta 3 para 1), não busca mais');
+// regra única (André 2026-12-03: "não tínhamos combinado do líder e os recrutas serem o mesmo cérebro?"): o líder se dá a mesma
+// ordem de recurso dos recrutas (E.eu, ordensLiderNpc) e roda a mesma coleta (aplicarFuncao: treino, ferramenta, entrega no baú)
+s.passeioNpc = () => false; s.ameacaClaNpc = () => false; s.liderNaGuerraNpc = () => false;
+const recs = () => s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id);
+const ordem = () => { E.ordensT = 0; s.ordensLiderNpc(C, E, L, recs(), false); return E.eu?.fn; };
+const f1 = ordem();
+ok(f1?.k === 'recurso', `sem carrinho e com vigor: o líder se dá a ordem de recurso (${JSON.stringify(f1)})`);
+s.aplicarFuncao(L, x, E.eu, true);
+ok(!!L.ia.levar && !L.ia.fazFer, `e roda o caminho do recruta: leva ${L.ia.levar?.nome} para o Baú do Clã (${JSON.stringify(L.ia.levar)})`);
+ok(x.vigorLivreAmiga(L) >= 1 && !x.modoLivreAmiga(), `com a ordem usa o vigor até os 20%, como o recruta (${x.vigorLivreAmiga(L).toFixed(1)})`);
+// sem a ferramenta: pega no Baú do Clã ou faz, como o recruta (precisaFerRecruta)
+{ const sem = L.prog.mochila.map((o) => (o && ['machado', 'picareta'].includes(o.k) ? null : o)), com = L.prog.mochila; L.prog.mochila = sem;
+  s.aplicarFuncao(L, x, E.eu, true);
+  ok(!!L.ia.fazFer?.k, `sem a ferramenta da ordem: vai pegar no baú ou fazer (${L.ia.fazFer?.k})`);
+  L.prog.mochila = com; L.ia.fazFer = null; }
 // minério na mochila do líder vai para o baú e a fornalha funde
+const cu = FERRAMENTAS_FAZENDA.carrinho.custo;
 E.bau = Array(CLA.bauCla).fill(null);
 guardar(E.bau, { k: 'lenha', n: 60 }); guardar(E.bau, { k: 'barra_cobre', n: cu.barra_cobre }); guardar(E.bau, { k: 'couro', n: cu.couro });
 guardar(L.prog.mochila, { k: 'minerio_ferro', n: cu.barra_ferro * 3 });
 s.carrinhoLiderNpc(E, L, C);
 ok(contar(L.prog.mochila, 'carrinho') === 1 || !!L.prog.carrinho, `o minério que ele minerou vira barra no baú e o carrinho sai (barras ${contar(E.bau, 'barra_ferro')}, minério na mochila ${contar(L.prog.mochila, 'minerio_ferro')})`);
-// com carrinho: não busca
-const mc = x.materialCarroLiderAmiga(L);
-ok(mc && mc.ativ, `com carrinho e sem o material do clã Nv 2: busca o do clã (${mc?.ativ})`);
-matNv();
-ok(!x.materialCarroLiderAmiga(L), 'com carrinho e o material do clã no baú, nada');
-// sem vigor livre (no piso dos 20%): não vai
-L.prog.carrinho = null; L.prog.mochila[L.prog.mochila.findIndex((o) => o?.k === 'carrinho')] = null; E.bau = Array(CLA.bauCla).fill(null);
+// no piso dos 20% de vigor: Livre, como o recruta
 L.prog.vigor = { v: 10, m: 158, t: Date.now() };
-ok(!(x.vigorLivreAmiga(L) >= 1), `no piso do vigor ele não sai para coletar (livre ${x.vigorLivreAmiga(L).toFixed(1)})`);
+const f2 = ordem();
+ok(f2?.k === 'livre', `no piso do vigor: Livre (${JSON.stringify(f2)})`);
 // o minério de cobre que os recrutas trazem não vai para a venda antes da fornalha (servidor 2026-12-02: Dário com 0 de cobre)
 {
   L.prog.carrinho = null; while (contar(L.prog.mochila, 'carrinho')) L.prog.mochila[L.prog.mochila.findIndex((o) => o?.k === 'carrinho')] = null;
