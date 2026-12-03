@@ -3538,8 +3538,6 @@ export class Simulacao {
     if (k === 'bancada') { const F = this.bancadaBasePerto?.(j); if (F) return F; } // e a bancada dela
     // fornalha e fogão (André 2026-11-07): só os do próprio terreno, porque o dono deixa coisa dentro; bancada e bigorna valem em qualquer terreno
     for (const L of this.lotes.values()) for (const p of L.pecas) if (p.k === k && ((k !== 'fornalha' && k !== 'fogao') || (L.dono && L.dono === j.conta)) && dist(p, j) <= LOTE.estacaoDist + 0.6 && semParede(this.lotes.values(), j, p)) return p;
-    // André 2026-12-03: dentro da área do próprio clã, Criar vale mesmo longe da bancada/bigorna/fogão (se a base tem uma)
-    { const Dn = this.dentroDaBaseCla?.(j); if (Dn) return this.estacaoDaBase?.(Dn.B, k, j) || null; }
     return null;
   }
   // o que o celular precisa saber de um lote (agora = relógio do servidor, para a horta crescer igual nos dois)
@@ -3826,9 +3824,7 @@ export class Simulacao {
     // a bancada pública da vila (atrás da Rosa) também serve: o app já mostrava o barquinho lá e o servidor recusava
     for (const E of this.mapa.estacoes || []) if (E.k === 'bancada' && dist(E, j) <= LOTE.estacaoDist + 0.6) return E;
     for (const L of this.lotes.values()) for (const p of L.pecas) if (p.k === 'bancada' && dist(p, j) <= LOTE.estacaoDist + 0.6) return p;
-    { const F = this.bancadaBasePerto?.(j); if (F) return F; } // a da forja da base do clã
-    { const Dn = this.dentroDaBaseCla?.(j); if (Dn) return this.estacaoDaBase?.(Dn.B, 'bancada', j) || null; } // dentro do clã (André 2026-12-03)
-    return null;
+    return this.bancadaBasePerto?.(j) || null; // a da forja da base do clã
   }
   // m = { k }: cria a peça (vira o item obra_k na mochila) ou a ferramenta da fazenda (enxada, regador), como no Quimera
   // m = { k, n }: começa a criar n (1 a CRIAR_OBRA.maxFila) da peça; cada uma leva tempoCriar s (barrinha no app).

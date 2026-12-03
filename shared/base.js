@@ -843,6 +843,8 @@ export const Base = {
   // "Quando eu tô dentro do clã, tudo que tiver no Baú do Clã eu consigo craftar, mexer nos fornos... e a opção Criar também,
   // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos
   // (a mesma da área segura, AREAS_SEGURAS_BASE). Vale igual para jogador e bot (recruta, membro e líder de clã bot).
+  // André 2026-12-03 (depois): o Criar que não pede estação vale em qualquer lugar da base; o que é feito NA bancada/bigorna/
+  // fogão continua só colado nela (estacaoPerto de sempre). Só o Baú do Clã é que vale na base toda.
   // Devolve { B: a base, K: o clã para bauDoCla } ou null.
   dentroDaBaseCla(j) {
     if (!j || j.robo || j.morto) return null;
@@ -856,16 +858,6 @@ export const Base = {
     const hc = D.centro / 2, x = j.x, z = j.z;
     const dentro = (Math.abs(x - B.x) <= hc && Math.abs(z - B.z) <= hc) || (D.lotes || []).some((L) => x >= L.x0 && x <= L.x1 && z >= L.z0 && z <= L.z1);
     return dentro ? { B, K } : null;
-  },
-  // estação da base que serve para criar sem estar colado nela (André 2026-12-03): bigorna, bancada ou fogão. A forja da base
-  // (Nv 4+) e as peças dos lotes da base; o fogão só o do próprio terreno, como sempre (o dono deixa coisa dentro)
-  estacaoDaBase(B, k, j) {
-    if (!B || !['bigorna', 'bancada', 'fogao'].includes(k)) return null;
-    const D = this.basesDesenho?.[B.k];
-    if (D?.forja && k === 'bigorna') return { x: D.forja.x, z: D.forja.z, k: 'bigorna', base: B.k };
-    if (D?.forja?.bx != null && k === 'bancada') return { x: D.forja.bx, z: D.forja.bz, k: 'bancada', base: B.k };
-    for (const L of this.lotes.values()) if (L.def.baseK === B.k) for (const p of L.pecas) if (p.k === k && (k !== 'fogao' || (L.dono && L.dono === j.conta))) return p;
-    return null;
   },
   fornalhaBasePerto(j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k];

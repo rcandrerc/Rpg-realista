@@ -108,40 +108,6 @@ func minha() -> Dictionary:
 			return B
 	return {}
 
-# André 2026-12-03: dentro da área da minha base (o centro do nível + os lotes abertos) o Baú do Clã vale como mochila e o
-# Criar funciona sem estar colado na bancada/bigorna/fogão. A mesma conta do servidor (shared/base.js dentroDaBaseCla).
-func dentro_da_minha(x: float, z: float) -> bool:
-	var B := minha()
-	if B.is_empty():
-		return false
-	var hc := float(B.get("centro", 0)) / 2.0
-	if absf(x - float(B.x)) <= hc and absf(z - float(B.z)) <= hc:
-		return true
-	for l in B.get("lotes", []):
-		if l is Array and l.size() >= 5 and x >= float(l[1]) and x <= float(l[3]) and z >= float(l[2]) and z <= float(l[4]):
-			return true
-	return false
-
-# a minha base tem uma destas estações (bigorna, bancada, fogão) para criar de qualquer lugar dentro dela
-# (servidor: shared/base.js estacaoDaBase). Fogão só o do meu terreno, como sempre.
-func tem_estacao(tipos: Array) -> bool:
-	var B := minha()
-	if B.is_empty():
-		return false
-	if B.get("forja") is Dictionary:
-		if "bigorna" in tipos:
-			return true
-		if "bancada" in tipos and B.forja.has("bx"):
-			return true
-	var C = m.get("construcao")
-	if C == null:
-		return false
-	for id in C.lotes:
-		for p in C.lotes[id].pecas:
-			if p.k in tipos and p.k in ["bigorna", "bancada", "fogao"] and (p.k != "fogao" or id == C.meu) and dentro_da_minha(float(p.x), float(p.z)):
-				return true
-	return false
-
 # o herói está perto do Baú do Clã do salão da minha base
 func bau_perto() -> bool:
 	var B := minha()
