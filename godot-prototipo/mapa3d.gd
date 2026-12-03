@@ -1044,6 +1044,11 @@ func _toque(pos: Vector2) -> void:
 		if m.sons:
 			m.sons.tocar("pano", -16.0)
 		return
+	if pronto and not mm.base_modo and not mm._painel().has_point(pos): # levando pack: tocar num mercador já vai (André 2026-12-03)
+		var dm: Dictionary = mm.mercador_no_toque(lp, func(x: float, z: float) -> Vector2: return _em(x, z, 8.0))
+		if not dm.is_empty():
+			mm.ir_mercador(dm)
+			return
 	var sel_antes: String = mm.selecionado
 	if mm._toque_lista(pos): # lista de Lugares: marca o lugar e leva a câmera até ele
 		if mm.aberto and mm.selecionado != "" and mm.selecionado != sel_antes:
@@ -1189,6 +1194,8 @@ func _desenhar() -> void:
 			mm._seta(c, sh, (sf - sh).normalized() if sf != null and sf != sh else fr, 11.0, COR_OURO)
 	if tm:
 		_totens(c, tam, em)
+	elif not mm.base_modo:
+		mm.desenhar_mercadores(c, Vector2(tam.x - lw, tam.y), func(x: float, z: float) -> Vector2: return _em(x, z, 8.0), fonte)
 	_mapinha(c, Vector2(tam.x - lw, tam.y))
 	_botoes(c, tam, lw, tm)
 	if plantio_mi != null:
@@ -1473,6 +1480,13 @@ func _nome_marcado() -> String:
 	return mm._clareira_em(mm.marcado)
 
 # a câmera mostra todos os totens (abre assim quando o herói encosta num totem)
+# a câmera mostra o retângulo r do mundo (x, z) inteiro (mercadores de pack, André 2026-12-03)
+func ver_area(r: Rect2) -> void:
+	r = r.grow(60.0)
+	foco_alvo = Vector3(r.get_center().x, 0.0, r.get_center().y - r.size.y * 0.04)
+	dist_alvo = clampf(maxf(r.size.x / 1.5, r.size.y / 0.85) * 1.1, DIST_MIN, DIST_MAX)
+	marcas.queue_redraw()
+
 func ver_totens() -> void:
 	var r := Rect2()
 	var primeiro := true
