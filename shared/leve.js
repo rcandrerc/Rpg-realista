@@ -10,7 +10,7 @@ import { TUNEL, CAVERNA, noTunel, TUNEIS, dentroDaCaverna } from './caverna.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASICO, BASICO_MAGIA, CURA, ESPACOS_ESPADA, tempoCriar, RECEITA_ESTACAO, CONSTRUCOES, ITENS, RARIDADES, TOTENS, LOJA, taxaTotem, HEROI, PACK_REGRAS, PACKS, VEICULOS, GUERRA, MONTARIAS, CACA, TUNEIS_MUNDO, ESTAMINA } from './dados.js';
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
-import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO } from './dados.js';
+import { PROF_MAX, PROFISSOES, RANKS, MERCADOR, ROMANO, CRIADOR, NOME } from './dados.js';
 import { SKILL_MAX, NIVEL_SEM_TOMO, usosParaSubir, habNoNivel } from './progresso.js';
 import { profBonus, profPontos, chanceRaridade } from './progresso.js';
 import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
@@ -197,6 +197,8 @@ function habLeve(p, st, k, H) {
   }
   return [k, H.nome, H.arvore, H.desc || '', H.libera || 1, nv, max, uso, usosParaSubir(nv), linhaHab(h, st), txt, ti];
 }
+const CRIADOR_LEVE = (() => { const c = CRIADOR, r = {}; for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'borda', 'calca']) r[k] = c[k].filter((v) => v != null);
+  return { ...r, altura: c.altura, rosto: c.rosto, corpos: c.corpos, penteados: c.penteados, nmin: NOME.min, nmax: NOME.max }; })();
 function profsLeve(p) {
   const pc = (v, d = 0) => (Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString('pt-BR');
   return Object.entries(PROFISSOES).map(([k, pf]) => {
@@ -766,6 +768,8 @@ export const Leve = {
       ba: Object.fromEntries(BARRAS.map((b) => [b, [...(p.barras?.[b] || [])]])),
       hs: Object.entries(HABS).filter(([k]) => BARRAS.some((b) => cabeNaBarra(k, b))).map(([k, H]) => habLeve(p, st, k, H)),
       pf: profsLeve(p), // aba Profissões do jogo (menu.gd montar_profissoes)
+      // Aparência (a aba Aparência do jogo = criador.gd sem o nome travado): a de agora, o corpo, o nome, o preço da troca e as opções
+      ap: { a: j.aparencia || null, vi: j.visual || '', no: j.nome, tr: NOME.troca, cr: CRIADOR_LEVE },
       tit: p.tit?.uso || '', tits: (p.tit?.tem || []).filter((k) => TITULOS[k]).map((k) => [k, TITULOS[k].nome, `${TITULOS[k].como}${TITULOS[k].b ? ' · ' + b(TITULOS[k].b) : ''}`]) };
   },
   // a foto pequena da página: eu, o caminho que falta, e só quem está perto
