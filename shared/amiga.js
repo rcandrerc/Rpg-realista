@@ -556,6 +556,19 @@ export const Amiga = {
     Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
     ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
   },
+  // DESTRAVA do degrau (regra única, BOT_DESTRAVA.degrau): a rota chegou ao último ponto e ele não sobe; aparece no ponto,
+  // ou no lugar livre mais perto dele, se estiver a até BOT_DESTRAVA.degrau m e do mesmo lado do muro de qualquer base
+  degrauAmiga(j, alvo) {
+    if (!alvo || j.morto || j.veiculo || Math.hypot(alvo.x - j.x, alvo.z - j.z) > BOT_DESTRAVA.degrau) return false;
+    const bases = Object.values(this.basesCla || {}).map((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && { x: B.x, z: B.z, h: D.centro / 2 }; }).filter(Boolean);
+    const lado = (x, z) => bases.map((b) => Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0).join(''), ladoJ = lado(j.x, j.z);
+    const livre = (x, z) => this.livreParaHeroi({ prog: j.prog, y: this.terreno.altura(x, z, j.y + 30) }, x, z) && lado(x, z) === ladoJ && fundoAgua(x, z) < AGUA.peito - 0.3;
+    const q = livre(alvo.x, alvo.z) ? alvo : pontoDestrava(livre, alvo.x, alvo.z, j.x - alvo.x, j.z - alvo.z); if (!q) return false;
+    this.teleRegAmiga(j, q, 'destrava: degrau'); this.teleportes = (this.teleportes | 0) + 1; this.destravas = (this.destravas | 0) + 1;
+    j.montado = null; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z, j.y + 30) });
+    j.ia.destrava = { x: j.x, z: j.z, t: this.tempo };
+    return true;
+  },
   // barquinho em cima da terra (André 2026-12-03: o Bento Lobo "chegou de barco e entrou dentro do terreno e não sai"): no
   // barquinho o corpo fica na altura da água, e na margem que sobe ele afunda no barranco. 3 s encalhado (terra ou água rasa
   // embaixo, menos que o fundo do barquinho): guarda o barquinho e fica em pé no chão. Vale para todo bot (regra única)
@@ -2499,6 +2512,9 @@ export const Amiga = {
       if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
         if (v.iFalha === v.i) { if (++v.falhas >= 3 && v.i < ult) { v.i++; v.falhas = 0; } } else { v.iFalha = v.i; v.falhas = 1; }
+        // no último ponto e sem sair do lugar (barranco ou degrau que ele não sobe; simulação 2026-12-03: os líderes novos
+        // ficavam ao pé do morro da própria base, a casa 7 a 20 m acima, 24 h "voltando"): aparece lá (BOT_DESTRAVA.degrau)
+        if (v.i === ult && v.falhas >= BOT_DESTRAVA.degrauFalhas && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }
       }
       v.t = 0; v.x0 = j.x; v.z0 = j.z;
     }
