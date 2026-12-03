@@ -2975,6 +2975,10 @@ func estacao_perto(tipos: Array) -> bool:
 				continue
 			if p.k in tipos and Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
 				return true
+	# André 2026-12-03: dentro da área do meu clã, Criar vale mesmo longe da bancada/bigorna/fogão (servidor: estacaoPerto)
+	var BC = m.get("base_cla")
+	if BC != null and BC.dentro_da_minha(hp.x, hp.z) and BC.tem_estacao(tipos):
+		return true
 	return false
 
 func _fornalha_de_outro_perto() -> bool:
@@ -3849,7 +3853,11 @@ func _atualizar_mira() -> void:
 			var sb := _salao_da_base(p)
 			var cb := _mais_perto_cerca(p)
 			var ab := _arco_da_base(p)
-			if not ab.is_empty(): # o Arco do Muro volta para a mochila e o muro fecha de novo (shared/base.js desmontarArco)
+			var bb := _bau_da_base(p)
+			if not bb.is_empty(): # André 2026-12-03: o Baú do Clã da porta do salão também desmonta (cheio ou vazio): vai para a mochila, o que tem dentro fica guardado
+				alvo = {"ok": true, "motivo": "Vai desmontar: Baú do Clã (volta para a mochila; nada de dentro se perde)", "tipo": "desmontar", "dados": {"bauCla": 1}}
+				_destaque_em(Vector3(float(bb.x), _chao(float(bb.x), float(bb.z)), float(bb.z)), Vector3(1.5, 1.2, 1.0), Color(1, 0.35, 0.29, 0.35))
+			elif not ab.is_empty(): # o Arco do Muro volta para a mochila e o muro fecha de novo (shared/base.js desmontarArco)
 				alvo = {"ok": true, "motivo": "Vai desmontar: Arco do Muro (o muro fecha; volta para a mochila)", "tipo": "desmontar", "dados": {"arco": 1, "x": float(ab.x), "z": float(ab.z)}}
 				_destaque_em(Vector3(float(ab.x), _chao(float(ab.x), float(ab.z)), float(ab.z)), Vector3(2.1, 3.4, 0.9), Color(1, 0.35, 0.29, 0.35))
 			elif not sb.is_empty(): # o salão (castelo) da base do clã é um objeto: volta para a mochila (aba Clã para pôr de volta)
@@ -3942,6 +3950,14 @@ func _salao_da_base(p: Vector3) -> Dictionary:
 		return {}
 	var r := Rect2(float(S.x) - float(S.w) / 2.0 - 1.0, float(S.z) - float(S.d) / 2.0 - 1.0, float(S.w) + 2.0, float(S.d) + 2.0)
 	return S if r.has_point(Vector2(p.x, p.z)) else {}
+
+# o Baú do Clã da porta do salão da minha base perto da mira (até 1,2 m); {} = nenhum (recolhido vira a peça bau_cla do lote 1)
+func _bau_da_base(p: Vector3) -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var b = B.get("bau")
+	if not (b is Dictionary):
+		return {}
+	return {"x": float(b.x), "z": float(b.z)} if Vector2(float(b.x) - p.x, float(b.z) - p.z).length() <= 1.2 else {}
 
 # a forja da minha base se a mira está nela (telheiro, bigorna ou bancada); {} = não
 func _forja_da_base(p: Vector3) -> Dictionary:
@@ -5312,6 +5328,11 @@ func tocar_estacao(qual: String) -> void:
 			_indo_estacao = {}
 			abrir_forno(perto)
 			return
+	# André 2026-12-03: dentro da área do meu clã o Criar abre na hora, sem andar até a bancada/bigorna
+	if qual == "bancada" and m.base_cla != null and m.base_cla.dentro_da_minha(m.heroi.position.x, m.heroi.position.z) and m.base_cla.tem_estacao(["bancada", "bigorna", "fogao"]):
+		_indo_estacao = {}
+		m.menu.abrir_estacao()
+		return
 	var alvos := _alvos_estacao(qual)
 	alvos = _so_os_perto(alvos)
 	for p in alvos:

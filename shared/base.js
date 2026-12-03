@@ -8,6 +8,7 @@
 // já no Nv 6).
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
+import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
@@ -559,9 +560,10 @@ export const Base = {
     return p ? { x: p.x, z: p.z } : null;
   },
   // o líder recolhe o baú da porta do salão: vira a peça bau_cla na mochila (o que tem dentro fica guardado no Baú do Clã)
-  recolherBauBase(j, aviso) {
+  // desmontar = true: pelo modo Desmontar do martelo (de longe, como o salão e a forja; André 2026-12-03)
+  recolherBauBase(j, aviso, desmontar = false) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!D?.bau) return aviso('Esse baú já foi recolhido');
-    if (Math.hypot(D.bau.x - j.x, D.bau.z - j.z) > B_().bauPerto) return aviso('Chegue perto do Baú do Clã');
+    if (!desmontar && Math.hypot(D.bau.x - j.x, D.bau.z - j.z) > B_().bauPerto) return aviso('Chegue perto do Baú do Clã');
     const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
     if (!guardar(prova, { k: 'obra_bau_cla', n: 1 })) return aviso('Mochila cheia: o baú não cabe');
     j.prog.mochila = prova;
@@ -836,6 +838,34 @@ export const Base = {
     this.avisarBases();
     this.avisarProg(j);
     aviso('Mesa do Clã recolhida: está na mochila. Ponha onde quiser na base (martelo, Móveis)');
+  },
+  // ---------- dentro da área do próprio clã (André 2026-12-03) ----------
+  // "Quando eu tô dentro do clã, tudo que tiver no Baú do Clã eu consigo craftar, mexer nos fornos... e a opção Criar também,
+  // mesmo que não seja na bancada; mas tem que estar dentro do clã." Área = o centro do nível de agora + os lotes abertos
+  // (a mesma da área segura, AREAS_SEGURAS_BASE). Vale igual para jogador e bot (recruta, membro e líder de clã bot).
+  // Devolve { B: a base, K: o clã para bauDoCla } ou null.
+  dentroDaBaseCla(j) {
+    if (!j || j.robo || j.morto) return null;
+    let B = null, K = null;
+    if (!j.bot) { if (j.conta == null) return null; B = this.baseDe(j); K = { conta: j.conta }; }
+    else {
+      K = claDoBot(this, this.amigoIaDe?.(j)); if (!K) return null; // todo bot igual (shared/regra-bot.js)
+      B = baseDoClaBot(this, K);
+    }
+    const D = B && this.basesDesenho?.[B.k]; if (!D) return null;
+    const hc = D.centro / 2, x = j.x, z = j.z;
+    const dentro = (Math.abs(x - B.x) <= hc && Math.abs(z - B.z) <= hc) || (D.lotes || []).some((L) => x >= L.x0 && x <= L.x1 && z >= L.z0 && z <= L.z1);
+    return dentro ? { B, K } : null;
+  },
+  // estação da base que serve para criar sem estar colado nela (André 2026-12-03): bigorna, bancada ou fogão. A forja da base
+  // (Nv 4+) e as peças dos lotes da base; o fogão só o do próprio terreno, como sempre (o dono deixa coisa dentro)
+  estacaoDaBase(B, k, j) {
+    if (!B || !['bigorna', 'bancada', 'fogao'].includes(k)) return null;
+    const D = this.basesDesenho?.[B.k];
+    if (D?.forja && k === 'bigorna') return { x: D.forja.x, z: D.forja.z, k: 'bigorna', base: B.k };
+    if (D?.forja?.bx != null && k === 'bancada') return { x: D.forja.bx, z: D.forja.bz, k: 'bancada', base: B.k };
+    for (const L of this.lotes.values()) if (L.def.baseK === B.k) for (const p of L.pecas) if (p.k === k && (k !== 'fogao' || (L.dono && L.dono === j.conta))) return p;
+    return null;
   },
   fornalhaBasePerto(j) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k];
