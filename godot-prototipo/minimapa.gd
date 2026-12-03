@@ -568,6 +568,11 @@ func _toque_no_mapa_parte(pos: Vector2) -> void:
 		if not dm.is_empty():
 			ir_mercador(dm)
 			return
+	if dentro: # meu carrinho / meu mercante no mundo: tocar vai até lá (André 2026-12-03)
+		var dv := veiculo_no_toque(lp, func(x: float, z: float) -> Vector2: return _na_janela(x, z))
+		if not dv.is_empty():
+			ir_veiculo(dv)
+			return
 	if dentro and icones.toque(lp): # abre e fecha a legenda
 		return
 	if _toque_lista(pos):
@@ -1046,6 +1051,52 @@ func ir_mercador(d: Dictionary) -> void:
 	selecionado = ""
 	_escolher({"id": "pk_" + str(d.id), "tipo": "mercador", "npc": str(d.id), "nome": str(d.nome), "curto": str(d.nome), "x": d.x, "z": d.z, "r": 2.0, "antes": 1.8})
 	_ir()
+
+# André 2026-12-03: o MEU carrinho e o MEU navio que estão no mundo aparecem no mapa (ícone + metros), só os meus.
+# Serve pra voltar neles depois de morrer ou de ir fazer combustível com pack na caçamba/porão. Tocar = vai até lá.
+func veiculos_meus() -> Array:
+	var r := []
+	if m.P == null or m.heroi == null:
+		return r
+	var p: Dictionary = m.P.prog
+	var hp: Vector3 = m.heroi.position
+	var dirigindo := ""
+	if m.mov:
+		dirigindo = str(m.mov.veiculo.get("k", ""))
+	for par in [["carrinho", "it_carrinho", "Meu carrinho"], ["navio", "it_navio", "Meu mercante"]]:
+		var v = p.get(par[0])
+		if not (v is Dictionary) or not (v.get("chao") is Dictionary) or dirigindo == par[0]:
+			continue
+		var x := float(v.chao.get("x", 0.0))
+		var z := float(v.chao.get("z", 0.0))
+		r.append({"k": par[0], "icone": par[1], "nome": par[2], "x": x, "z": z, "metros": Vector2(x - hp.x, z - hp.z).length()})
+	return r
+
+func veiculo_no_toque(lp: Vector2, na: Callable) -> Dictionary:
+	for d in veiculos_meus():
+		if (na.call(float(d.x), float(d.z)) as Vector2).distance_to(lp) < 34.0:
+			return d
+	return {}
+
+func ir_veiculo(d: Dictionary) -> void:
+	selecionado = ""
+	_escolher({"id": "vm_" + str(d.k), "tipo": "veiculo", "nome": str(d.nome), "curto": str(d.nome), "x": d.x, "z": d.z, "r": 3.0, "antes": 2.5})
+	_ir()
+
+func desenhar_veiculos(c: Control, tam: Vector2, na: Callable) -> void:
+	var pulso: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	for d in veiculos_meus():
+		var q: Vector2 = na.call(float(d.x), float(d.z))
+		if q.x < -60.0 or q.y < -60.0 or q.x > tam.x + 60.0 or q.y > tam.y + 60.0:
+			continue
+		c.draw_circle(q, 20.0 + pulso * 5.0, Color(0.45, 0.85, 1.0, 0.14 + pulso * 0.1))
+		c.draw_circle(q, 16.0, Color(0.08, 0.06, 0.04, 0.9))
+		c.draw_arc(q, 16.0, 0, TAU, 32, Color("9fe6ff"), 2.5, true)
+		var tex: Texture2D = preload("res://menu.gd").icone_tex(str(d.icone))
+		if tex:
+			c.draw_texture_rect(tex, Rect2(q - Vector2(12, 12), Vector2(24, 24)), false)
+		_texto(c, q + Vector2(0, -26), str(d.nome), 14, Color(0.85, 0.95, 1.0))
+		_texto(c, q + Vector2(0, 30), "%d m" % int(round(float(d.metros))), 13, Color("9fe6ff"))
 
 # o mercador desenhado mais perto do toque (até 34 px), ou {}; na: Callable (x, z) -> ponto na tela
 func mercador_no_toque(lp: Vector2, na: Callable) -> Dictionary:
@@ -1941,6 +1992,7 @@ func _desenhar_mapa() -> void:
 		_desenhar_totens(c, tam, em)
 		return
 	if not base_modo:
+		desenhar_veiculos(c, tam, em) # meu carrinho e meu mercante no mundo (André 2026-12-03)
 		desenhar_mercadores(c, tam, em, fonte) # levando pack: os mercadores com valor e distância (André 2026-12-03)
 	filtro.desenhar(c, Vector2(14, 10), fonte) # filtro das camadas (André 2026-11-16)
 	icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
