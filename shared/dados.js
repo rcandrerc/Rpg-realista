@@ -3920,6 +3920,7 @@ export const CLA = {
   livreVigor: { reserva: 0.8, retoma: 0.1 },
   painelVer: 40, // painel do clã: líder da outra raça (Geada) só aparece no mapa a até 40 m de você ou de um recruta seu (como o minimapa)
   nome: { min: 3, max: 20 },
+  fundarNv: 5, // André 2026-12-03 ("pode criar o clã nível 5"): o jogador funda o clã a partir deste nível do herói (os líderes bot já nascem com clã)
   // queda de conexão ou servidor reiniciando no meio do caminho (André 2026-11-23: "no mar eles saem do meu time e somem do
   // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele.
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
