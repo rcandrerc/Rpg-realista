@@ -17,7 +17,8 @@ s.adicionarJogador('B', 'Beto', null, {});
 s.nivelTeste('B', 50); ok(s.jogadores.get('B').prog.nivel === 1, 'quem não é de teste não muda o nível');
 // André 2026-11-11: "quero ser um player normal" — páginas de graça desligadas (o código fica, CONTA_TESTE).
 // André 2026-11-28: o nível de teste voltou (descer nível e skills sem perder nada); aqui desliga para conferir a trava.
-ok(CONTA_TESTE.nivel && !CONTA_TESTE.paginas, 'nível de teste ligado, páginas de graça desligadas');
+// André 2026-12-03: desligado de novo no jogo ("jogar como jogador normal"); o código fica e continua testado
+ok(!CONTA_TESTE.nivel && !CONTA_TESTE.paginas, 'nível de teste desligado, páginas de graça desligadas');
 CONTA_TESTE.nivel = false;
 s.nivelTeste('A', 20); ok(s.jogadores.get('A').prog.nivel === 1, 'desligado: conta do André não muda o nível');
 ok(s.jogadores.get('A').prog.paginas === 1, 'conta do André começa com 1 página, como todo mundo');

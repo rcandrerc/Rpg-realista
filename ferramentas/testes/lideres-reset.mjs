@@ -3,10 +3,11 @@
 // Uso: node ferramentas/testes/lideres-reset.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, LIDERES_CLA } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
+LIDERES_CLA.reset = true; // André 2026-12-03: desligado no jogo; o código fica e continua testado
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
 const geada = CLAS_NPC.filter((C) => C.raca === 'geada');
-ok(geada.length === 4 && ['gael', 'kael', 'varek', 'ulric'].every((id) => geada.some((C) => C.lider === id)), 'quatro clãs da Geada: Gael, Kael, Varek e Ulric');
+ok(geada.length === 6 && ['gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald'].every((id) => geada.some((C) => C.lider === id)), 'quatro clãs da Geada: Gael, Kael, Varek e Ulric');
 ok(CLAS_NPC.some((C) => C.lider === 'dario'), 'Chama continua com o Dario');
 ok(['dario', 'gael', 'kael', 'varek', 'ulric'].every((id) => LIDERES_CLA.ids().includes(id)), 'líderes: Dario, Gael, Kael, Varek, Ulric');
 

@@ -1461,7 +1461,9 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
-export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+// André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
+// desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
+export const CONTA_TESTE = { nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
@@ -1644,7 +1646,7 @@ export const PVP = {
   times: { sol: { nome: 'Sol', cor: 'ffc04a' }, lua: { nome: 'Lua', cor: 'b49cff' } },
   // os clãs de cada raça (referência). Desde 2026-11-22 (André: "se eu estiver em time vai meu time, se não vai sorteio entre
   // os bots") quem completa os times é sorteado; desde 2026-11-30 entre TODOS os bots, das duas raças (shared/arena.js comecarPvp)
-  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'] },
+  npcs: { chama: ['cecilia', 'dario', 'lia', 'leandro', 'renata', 'romulo', 'moana', 'caetano'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald'] },
   travar: 0.5, // atordoar/congelar de jogador em jogador vale essa fração do tempo (igual ao duelo)
 };
 // Loja da Arena (André 2026-11-21: "moeda específica que vai ter item exclusivo de uma loja", "loja pontos fixa"): preço
@@ -4293,11 +4295,20 @@ export const CLAS_NPC = [
   // líder: no Nv 60 sem Épico ninguém sai do lugar). Depois sobe, paga a semana e contrata como qualquer clã.
   { id: 'geada4', n: 'Presas do Inverno', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
     inicio: { nv: 4, recrutas: 4, tier: 'veterano', nivel: [60, 70], r: 2 } },
+  // André 2026-12-03 ("pode fazer um 6 contra 6"): 6 clãs bot de cada lado. Todos nascem só com o líder, Nv 1, sem recruta.
+  { id: 'geada5', n: 'Garras da Nevasca', raca: 'geada', lider: 'sigrun', membros: ['sigrun'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada6', n: 'Martelos do Norte', raca: 'geada', lider: 'thorvald', membros: ['thorvald'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'chama2', n: 'Filhos da Forja', raca: 'chama', lider: 'leandro', membros: ['leandro'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama3', n: 'Brasas Rubras', raca: 'chama', lider: 'renata', membros: ['renata'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama4', n: 'Asas da Fênix', raca: 'chama', lider: 'romulo', membros: ['romulo'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama5', n: 'Guardiões do Braseiro', raca: 'chama', lider: 'moana', membros: ['moana'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama6', n: 'Tochas do Vale', raca: 'chama', lider: 'caetano', membros: ['caetano'], falas: { f: 'lia', m: 'dario' } },
 ];
 // Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael não saem do
 // jogo quando a IA acaba (iaForaAmiga) e só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
 // O botão leva o André e os líderes ao nível 1 (atributos de volta para 3); itens, ouro, clã e recrutas ficam.
-export const LIDERES_CLA = { ligado: true, reset: true, ids: () => CLAS_NPC.map((C) => C.lider) };
+// André 2026-12-03 (remoção aprovada): reset false tira o "Resetar partida"/"Resetar líderes" da conta dele (o reset total foi feito no servidor).
+export const LIDERES_CLA = { ligado: true, reset: false, ids: () => CLAS_NPC.map((C) => C.lider) };
 // Soldados, não amigos (André 2026-11-22: "remover esse esquema de amizade... eles parem de ficar mandando msg pra mim e só
 // me respondam o que é necessário; se eu puxar assunto eles desenvolvem"). Ligado: os bots não puxam assunto, não chamam, não
 // reagem sozinhos no chat; obedecem a quem é da raça deles (sem sorteio de vontade nem amizade); a IA responde curto.
@@ -4856,7 +4867,56 @@ export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, lí
   equip: { corpo: { k: 'peitoral', r: 2 }, pernas: { k: 'calca', r: 2 }, pes: { k: 'botas', r: 2 }, capa: { k: 'capa', r: 2 }, espada: { k: 'espada', r: 2 } },
   guerra: { coragem: 0.9, honra: 0.3, paciencia: 0.4 },
 });
-export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC];
+// 6 contra 6 (André 2026-12-03: "pode fazer um 6 contra 6... todos os clãs começando só com o líder e nível 0, sem recruta"):
+// mais 2 clãs da Geada e 5 da Chama, com o MESMO cérebro dos outros líderes (rival: faz as tarefas do dia, recruta, caravana,
+// base). Nascem no Nv 1 sem recruta e se desenvolvem sozinhos. Os da Chama moram pelo nível (sem lar fixo, como o Dario) e
+// falam na guerra como o Dario (homem) ou a Lia (mulher) (FALAS_GUERRA, chaveGuerra).
+const liderNovo = (base, id, nome, papel, raca, extra) => rivalGeada(base, id, nome, papel, { nivelInicial: 1, ...(raca === 'chama' ? { raca, lar: null } : {}), ...extra });
+const pecasNovo = (arma) => ({ corpo: { k: 'peitoral', r: 1 }, pernas: { k: 'calca', r: 1 }, pes: { k: 'botas', r: 1 }, capa: { k: 'capa', r: 1 }, ...arma });
+export const SIGRUN = liderNovo(AMIGA, 'sigrun', 'Sigrun', 'a Nevasca, líder das Garras da Nevasca', 'geada', {
+  genero: 'f', visual: 'ruiva', falas: 'kira',
+  persona: 'Sigrun, a Nevasca, líder das Garras da Nevasca: fria e paciente, caça em silêncio e só ataca quando a vitória é certa; despreza a Chama',
+  aparencia: { cabelo: 0xe8eef6, olhos: 0x5ab0e8, roupa: 0x4a6a90, calca: 0x22283a, altura: 1.0, penteado: 'shibu_sombrio' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.6, honra: 0.7, paciencia: 0.9 },
+});
+export const THORVALD = liderNovo(DARIO, 'thorvald', 'Thorvald', 'o Martelo do Norte, líder dos Martelos do Norte', 'geada', {
+  genero: 'm', visual: 'cabelo_m', falas: 'rufo',
+  persona: 'Thorvald, o Martelo do Norte, líder dos Martelos do Norte: grandalhão barulhento, adora briga e conta vantagem; odeia a Chama',
+  aparencia: { cabelo: 0xb07a3a, olhos: 0x6aa8d8, roupa: 0x34465e, calca: 0x262a36, altura: 1.08, penteado: 'fumiriya' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.95, honra: 0.4, paciencia: 0.3 },
+});
+export const LEANDRO = liderNovo(DARIO, 'leandro', 'Leandro', 'o Forjador, líder dos Filhos da Forja', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Leandro, o Forjador, líder dos Filhos da Forja: trabalhador e teimoso, acredita em ferro bom e clã unido; defende a Chama',
+  aparencia: { cabelo: 0x3a2418, olhos: 0xe0b030, roupa: 0x8a3a1e, calca: 0x2a2422, altura: 1.05 },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.75, honra: 0.8, paciencia: 0.6 },
+});
+export const RENATA = liderNovo(AMIGA, 'renata', 'Renata', 'a Brasa Rubra, líder das Brasas Rubras', 'chama', {
+  genero: 'f', visual: 'ruiva', falas: 'lia',
+  persona: 'Renata, a Brasa Rubra, líder das Brasas Rubras: esquentada e risonha, a primeira a pular na briga; defende a Chama',
+  aparencia: { cabelo: 0xb8241a, olhos: 0xe08a30, roupa: 0xa8321e, calca: 0x2a1e1e, altura: 0.98, penteado: 'victoria' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.9, honra: 0.6, paciencia: 0.25 },
+});
+export const ROMULO = liderNovo(DARIO, 'romulo', 'Rômulo', 'a Fênix, líder das Asas da Fênix', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Rômulo, a Fênix, líder das Asas da Fênix: mago do cajado, orgulhoso e estrategista; sempre volta mais forte',
+  aparencia: { cabelo: 0xd8a030, olhos: 0xf0c040, roupa: 0x9a4a1a, calca: 0x2e2420, altura: 1.02 },
+  equip: pecasNovo({ cajado: { k: 'cajado', r: 1 } }), guerra: { coragem: 0.6, honra: 0.75, paciencia: 0.8 },
+});
+export const MOANA = liderNovo(AMIGA, 'moana', 'Moana', 'a Guardiã do Braseiro, líder dos Guardiões do Braseiro', 'chama', {
+  genero: 'f', visual: 'ruiva', falas: 'lia',
+  persona: 'Moana, a Guardiã do Braseiro, líder dos Guardiões do Braseiro: calma e protetora, cuida dos seus antes de tudo; defende a Chama',
+  aparencia: { cabelo: 0x2a1a14, olhos: 0xc07a30, roupa: 0x7a2e24, calca: 0x2a2226, altura: 0.96, penteado: 'shino' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.65, honra: 0.9, paciencia: 0.75 },
+});
+export const CAETANO = liderNovo(DARIO, 'caetano', 'Caetano', 'a Tocha do Vale, líder das Tochas do Vale', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Caetano, a Tocha do Vale, líder das Tochas do Vale: andarilho falante e bem-humorado, conhece cada estrada; defende a Chama',
+  aparencia: { cabelo: 0x6a3a1a, olhos: 0xd09040, roupa: 0xb05a24, calca: 0x302822, altura: 1.0, penteado: 'fumiriya' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.7, honra: 0.65, paciencia: 0.55 },
+});
+export const LIDERES_NOVOS_6X6 = [SIGRUN, THORVALD, LEANDRO, RENATA, ROMULO, MOANA, CAETANO];
+export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC, ...LIDERES_NOVOS_6X6];
 // O Dario é o líder da Chama (André 2026-11-18): defende os seus. Só o jeito na guerra (as falas estão em FALAS_GUERRA).
 DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // Lia Brasa (André 2026-11-21): a aventureira pronta (linha 'lia' em AV) virou bot completo da Chama, igual à Cecília e
