@@ -24,7 +24,7 @@ for (const A of ARENAS_BOSS) {
   const longe = Math.min(...LUGARES_MUNDO.filter((l) => l.tipo === 'vila').map((l) => Math.hypot(l.x - A.x, l.z - A.z) - l.r));
   ok(longe > 40, `${A.id}: longe das vilas (${longe.toFixed(0)} m)`);
 }
-ok(CACA.filter((c) => c.boss).length === Object.values(BOSSES_MUNDO).filter((B) => B.ativo !== false).length, 'só os bosses ativos entram nos campos');
+ok(CACA.filter((c) => c.boss).length === Object.values(BOSSES_MUNDO).filter((B) => B.ativo !== false && !B.dg).length, 'só os bosses ativos entram nos campos (chefe de dungeon fica na dungeon)');
 
 // ---------- luta ----------
 const s = new Simulacao(MAPA_CLAREIRA);

@@ -931,7 +931,10 @@ func _criar_monstros() -> void:
 		for q in S.monstros:
 			lista.append([S, q])
 	lista.sort_custom(func(a, b): return int(a[1].v) < int(b[1].v))
-	if lista.is_empty() or m.inimigos.size() != int(lista[0][1].v):
+	if lista.is_empty(): # 2026-12-03: as salas do túnel saíram (os monstros são as ondas da dungeon de grade, main.gd vagas)
+		_monstros_feitos = true
+		return
+	if m.inimigos.size() != int(lista[0][1].v):
 		push_warning("caverna: monstros fora do lugar na lista (%d)" % m.inimigos.size())
 		_monstros_feitos = true
 		return

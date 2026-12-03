@@ -38,6 +38,9 @@ import { Base, VISUAL_BASE } from './base.js'; // base do clã (André 2026-11-2
 import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 2026-11-25)
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
+import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
+import { CORRIDA, DUNGEON_MONTANHA } from './dados.js';
+import { dentroDeDungeon, noDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
 import { Duelo } from './duelo.js'; // duelo entre jogadores e com a Cecília/Dario (André 2026-11-17)
 import { Guerra } from './guerra.js'; // Chama x Geada (André 2026-11-18)
@@ -479,6 +482,8 @@ export class Simulacao {
     // Escolta do Clã (shared/missao-cla.js): CLA.missao.vagas lugares fixos para os monstros das emboscadas (o app só
     // mostra monstro com v conhecido; antes da dungeon, que nasce aos poucos no app)
     this.vMissao = v; v += CLA.missao.vagas;
+    // Dungeons de Aethra (shared/corrida.js): lugares v dos monstros das corridas (cada time vê só os da corrida dele)
+    this.vCorrida = v; v += CORRIDA.vagas;
     // dungeon da montanha (2026-11-06): cada monstro das salas tem um v fixo depois do espantalho, mas o corpo só existe
     // enquanto tem alguém lá dentro (passoCaverna)
     this.dungeon = mapa.dungeon ? { def: mapa.dungeon, vazia: 0, salas: mapa.dungeon.salas.map((S) => ({ def: S, ativa: false, limpa: 0,
@@ -749,7 +754,10 @@ export class Simulacao {
     if (c.sp?.missao) { const M = this.missaoDoMob(c); if (M) return this.alvosMissao(M, c); } // Escolta do Clã: os recrutas primeiro (o líder só se segurou o monstro)
     // caverna da montanha: quem está lá dentro só enxerga quem também está (nada atravessa a rocha do teto)
     const sub = c.tipo === 'jogador' ? this.naCaverna(c) : !!c.sub;
-    const l = (c.tipo === 'jogador' ? this.inimigos : [...this.jogadores.values()]).filter((o) => !o.morto && !o.criando && !(o.bot && !o.time) && (o.tipo === 'jogador' ? this.naCaverna(o) : !!o.sub) === sub);
+    // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
+    const cr = c.tipo === 'jogador' ? c.corrida || null : c.cr || null;
+    const l = (c.tipo === 'jogador' ? this.inimigos : [...this.jogadores.values()]).filter((o) => !o.morto && !o.criando && !(o.bot && !o.time) && (o.tipo === 'jogador' ? this.naCaverna(o) : !!o.sub) === sub
+      && (c.tipo === 'jogador' ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
     if (c.tipo === 'jogador' && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
     if (c.tipo === 'jogador' && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
     if (c.tipo === 'jogador' && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
@@ -1965,8 +1973,9 @@ export class Simulacao {
   //   · { acao: 'filtro', r: [raridades], k: [recursos] } (André 2026-11-07: filtro de coleta; o desmarcado não entra na mochila)
   // ---------- dungeon: Caverna da Montanha (André 2026-11-06; shared/caverna.js e CAVERNA_DUNGEON em shared/dados.js) ----------
   // (x, y, z) passou do selo da caverna (do selo para dentro, abaixo do teto do túnel)?
-  alemDoSelo(x, z, y) { const c = dentroDaCaverna(TUNEL, x, z, y + 0.3); return !!c && c.s > CAVERNA.porta; }
-  naCaverna(c) { return !!dentroDaCaverna(TUNEL, c.x, c.z, (c.y || 0) + 0.3); }
+  // a dungeon de grade (Dungeons de Aethra, shared/dungeon.js) fica toda depois do selo
+  alemDoSelo(x, z, y) { const c = dentroDaCaverna(TUNEL, x, z, y + 0.3); return (!!c && c.s > CAVERNA.porta) || !!dentroDeDungeon(x, z, y + 0.3); }
+  naCaverna(c) { return !!dentroDaCaverna(TUNEL, c.x, c.z, (c.y || 0) + 0.3) || !!dentroDeDungeon(c.x, c.z, (c.y || 0) + 0.3); }
   // Gaspar faz um passe com os materiais (CAVERNA_DUNGEON.passe); na porta, o passe é gasto e o selo deixa passar
   passeCaverna(j, acao, aviso) {
     const D = this.dungeon?.def, p = j.prog; if (!D) return false;
@@ -1988,10 +1997,15 @@ export class Simulacao {
       if (!liberado(j.prog, '1e')) { aviso(textoNevoa(j.prog, '1e')); return false; } // progressão (André 2026-11-10)
       const c = noTunel(TUNEL, j.x, j.z);
       if (!c || c.s > CAVERNA.porta + 0.5 || c.s < CAVERNA.porta - D.portaPerto - 1) { aviso('Chegue perto do selo da caverna'); return false; }
-      // time (D.passeDoTime): alguém do time já abriu o selo e está lá dentro = entra de graça
-      const doTime = D.passeDoTime && j.time && j.time.membros.some((id) => id !== j.id && this.jogadores.get(id)?.caverna);
-      if (!doTime && contar(p.mochila, 'passe_caverna') < 1) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Quem está no time de alguém que já entrou não paga'); return false; }
-      if (!doTime) tirar(p.mochila, 'passe_caverna', 1);
+      // Dungeons de Aethra (André 2026-12-03): só o LÍDER do time paga o passe e abre a corrida do time; quem estava no
+      // time quando ele abriu entra (e volta a entrar) de graça enquanto a corrida durar. Time de até CORRIDA.grupoMax.
+      const doTime = this.corridaDoTime(j);
+      if (!doTime) {
+        const mot = this.motivoCorrida(j); if (mot) { aviso(mot); return false; }
+        if (contar(p.mochila, 'passe_caverna') < 1) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Só o líder do time paga'); return false; }
+        tirar(p.mochila, 'passe_caverna', 1);
+        this.abrirCorrida(j, DUNGEON_MONTANHA);
+      } else j.corrida = doTime.id;
       j.caverna = { desde: this.tempo };
       this.evento({ t: 'caverna', id: j.id, aberta: true });
       aviso(doTime ? 'O selo reconhece seu time e se abre. Boa sorte lá dentro!' : 'O selo se abre. Boa sorte lá dentro!');
@@ -2007,8 +2021,10 @@ export class Simulacao {
     const dentro = [];
     for (const j of this.jogadores.values()) {
       if (!j.caverna) continue;
-      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1);
+      if (j.morto && j.corrida) continue; // caiu na corrida e vai renascer na fogueira (shared/corrida.js)
+      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (this.naDungeon(j) ? { s: 1e6 } : null);
       if (!c || !this.naCaverna(j)) { // saiu pela boca (ou por cima): a entrada acabou
+        j.corrida = null;
         j.caverna = null;
         this.evento({ t: 'caverna', id: j.id, aberta: false });
         if (!j.morto) this.evento({ t: 'aviso', para: j.id, texto: 'Você saiu da caverna. Para entrar de novo, use outro passe' });
@@ -3910,9 +3926,10 @@ export class Simulacao {
     if (j.fabrica) return aviso('Já está criando: espere terminar ou pare');
     if (m.acao === 'evoluir') {
       if (!it || !ehEquip(it.k)) return aviso('Escolha uma peça da mochila para evoluir');
-      const R = this.receitaEvoluir(it); if (!R) return aviso('Peça Mítica já está no máximo');
+      const R = this.receitaEvoluir(it, j.prog); if (!R) return aviso('Peça Mítica já está no máximo');
       const motivo = this.motivoEvoluir(j, R); if (motivo) return aviso(motivo);
       const nome = nomeItem(it);
+      if (R.rel && !j.bot) aviso(`Usando a ${ITENS[R.rel === 4 ? 'reliquia_mitica' : R.rel === 3 ? 'reliquia_lendaria' : 'reliquia_epica'].nome}: não falha`);
       j.fabrica = { ev: true, i, alvo: { k: it.k, r: it.r, e: it.e || 0 }, k: it.k, nome, n: 1, feito: 0, dur: CATALISADOR.tempoEvoluir, fim: this.tempo + CATALISADOR.tempoEvoluir };
       this.evento({ t: 'fabricando', para: j.id, k: it.k, nome, v: 'Evoluindo', n: 1, feito: 0, dur: CATALISADOR.tempoEvoluir });
       return;
@@ -3939,10 +3956,12 @@ export class Simulacao {
     return this.motivoReceita(j, R).motivo;
   }
   // receita de evoluir a peça (formato de RECEITAS, para usar motivoReceita: lugar, nível, material e vigor) ou null
-  receitaEvoluir(it) {
+  // p: com a relíquia da mesma raridade (Dungeons de Aethra, prog.rel), ela entra no lugar do catalisador e não falha
+  receitaEvoluir(it, p = null) {
     const r = it.r + 1; if (r >= RARIDADES.length) return null;
     const tipo = ehArma(it.k) ? 'arma' : 'armadura';
     const prof = RECEITAS[it.k]?.prof || (tipo === 'arma' ? 'fer' : 'alf');
+    if (this.reliquiaPara(p, r)) return { prof, faz: it.k, nivel: 1, vigor: CATALISADOR.vigor, usa: { ...CATALISADOR.usa[tipo][r - 1] }, r, rel: r };
     return { prof, faz: it.k, nivel: 1, vigor: CATALISADOR.vigor, usa: { [CATALISADOR[tipo][r - 1]]: 1, ...CATALISADOR.usa[tipo][r - 1] }, r };
   }
   // o que a peça destruída dá: [[item, quantidade]] (sorteado aqui; pode vir vazio)
@@ -3985,15 +4004,16 @@ export class Simulacao {
     const p = j.prog, it = p.mochila[f.i];
     f.feito = 1;
     if (!it || it.k !== f.alvo.k || it.r !== f.alvo.r || (it.e || 0) !== f.alvo.e) return this.pararFabrica(j, 'A peça saiu do lugar na mochila');
-    const R = this.receitaEvoluir(it); if (!R) return this.pararFabrica(j, '');
+    const R = this.receitaEvoluir(it, p); if (!R) return this.pararFabrica(j, '');
     const motivo = this.motivoEvoluir(j, R); if (motivo) return this.pararFabrica(j, motivo);
     const C = CATALISADOR, t = (profNivel(p.prof[R.prof]) - 1) / (PROF_MAX - 1);
-    const falha = (C.falha[R.r] || 0) * (1 - 0.5 * t), sorte = R.r < RARIDADES.length - 1 ? C.sorte[0] + (C.sorte[1] - C.sorte[0]) * t : 0;
+    const falha = R.rel ? 0 : (C.falha[R.r] || 0) * (1 - 0.5 * t), sorte = R.r < RARIDADES.length - 1 ? C.sorte[0] + (C.sorte[1] - C.sorte[0]) * t : 0;
     const s = Math.random(), falhou = s < falha, pulou = !falhou && s < falha + sorte;
     const custo = R.vigor * (1 - profBonus(p.prof[R.prof]).menosVigor);
     gastarVigor(p, custo);
     { const B = this.bauNaMesa(j), gasto = this.matGastar(j, R.usa, B); if (!gasto) return this.pararFabrica(j, 'Falta material'); this.matConfirmar(j, B, gasto); }
     this.pontosProf(j, R.prof, R.vigor);
+    if (R.rel) { p.rel[R.rel]--; if (p.rel[R.rel] <= 0) delete p.rel[R.rel]; j.progSujo = true; } // a relíquia foi gasta
     let texto;
     if (falhou) texto = `Falhou! O catalisador e o material quebraram. ${nomeItem(it)} continua igual`;
     else {
@@ -4318,6 +4338,7 @@ export class Simulacao {
   // Monstro caiu: cada herói que ganhou XP tira a sua sorte (ouro, poções, peça, Tomo de uma skill que ele já tem)
   soltarDrops(c, j) {
     this.caixa(j, null, 0, { abates: 1 }); // livro-caixa: abates por hora (shared/economia.js)
+    if (c.bm && BOSSES_MUNDO[c.bm]?.dg) return; // chefe de dungeon: o baú da corrida (shared/corrida.js) é o prêmio
     if (c.bm) return this.dropBoss(c, j); // boss de mundo: catalisador garantido e a chance do Mítico
     const d = DROPS[c.tipo]; if (!d) return;
     const p = j.prog, ganhou = [];
@@ -4596,6 +4617,7 @@ export class Simulacao {
     }
     if (alvo.treino) return this.ferirTreino(alvo, n, crit, de, h);
     if (alvo.tipo === 'jogador' && alvo.veiculo === 'carrinho') n = this.golpeNoCarrinho(alvo, n); // Quimera: o carrinho apanha por você
+    if (alvo.cr) this.danoCorrida(alvo, de, Math.min(n, alvo.vida)); // janela de DPS da dungeon (shared/corrida.js)
     alvo.vida = Math.max(0, alvo.vida - n);
     if (alvo.bot && de && de.tipo !== 'jogador') alvo.golpeDe = golpeDe(de); // NPC: quem bateu por último (aprender com a morte)
     if (de?.tipo === 'jogador' && !de.bot && alvo.tipo !== 'jogador') de.bateuEm = { id: alvo.id, t: this.tempo }; // o alvo dele: "foca no meu alvo" do NPC do time (shared/amiga.js alvoAmiga)
@@ -4674,7 +4696,8 @@ export class Simulacao {
       if (c.bot && this.aoAvisoCla) { const x = this.amigoIaDe?.(c); if (x?.AMIGA.recruta && !x.AMIGA.clanpc) this.aoAvisoCla(x.AMIGA.lider, `${x.AMIGA.nome} caiu${de?.nome ? ` (${de.nome})` : ''}`); }
       this.cancelarVila(c, null);
       this.morreuComCarga(c); // o pack das costas cai no chão; o veículo fica onde estava
-      if (c.caverna) { c.caverna = null; this.evento({ t: 'caverna', id: c.id, aberta: false }); } // morreu: a entrada acabou
+      const naCorrida = !!c.corrida && this.ficaNaCorrida(c); // corrida da dungeon: renasce na fogueira se o time segue de pé
+      if (c.caverna && !naCorrida) { c.caverna = null; this.evento({ t: 'caverna', id: c.id, aberta: false }); } // morreu: a entrada acabou
       if (c.prog.pos) { delete c.prog.pos; c.progSujo = true; } // morreu: entra de novo na vila (André 2026-11-03)
       // penalidade (André 2026-11-05, MORTE em shared/dados.js): perde XP (o ouro não, André 2026-11-18) e o equipamento desgasta
       // Chama x Geada (André 2026-11-18): morte de guerra (golpe da outra raça nos últimos GUERRA.marca s) só desgasta
@@ -4703,6 +4726,14 @@ export class Simulacao {
         // André 2026-12-01: o bot renasce SEMPRE no totem mais perto de onde caiu, a Clareira também (sem regra de raça)
         // André 2026-12-02: renasce SEMPRE no totem mais perto (jogador e bot, todos os totens), dentro da área segura; a cama não é
         // mais ponto de renascimento (regra antiga: ela só serve para passar a noite)
+        const fg = naCorrida ? this.fogueiraCorrida(c) : null;
+        if (fg) { // corrida da dungeon: volta na última fogueira acesa, ainda lá dentro (shared/corrida.js)
+          Object.assign(c, { morto: false, vida: c.vidaMax, mana: c.manaMax ?? HEROI.mana, x: fg.x, z: fg.z, y: fg.y, vy: 0, chao: true, trava: 0, acao: null });
+          c.cliente = null;
+          this.evento({ t: 'aviso', para: c.id, texto: 'Você se levanta na fogueira' + textoPenalidade(pen) });
+          return;
+        }
+        if (c.caverna) { c.caverna = null; c.corrida = null; this.evento({ t: 'caverna', id: c.id, aberta: false }); }
         const T = totemMorte;
         const casaRaca = !T && RACAS[this.racaDe(c)]?.casa; // a Geada renasce no Juncal (Chama x Geada, André 2026-11-18)
         const n = T ? this.ladoDoTotem(T) : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
@@ -4741,7 +4772,7 @@ export class Simulacao {
       for (const j of ganham) { const g = grupo(j); if (g) { doTime.set(g, (doTime.get(g) || 0) + 1); maiorDoTime.set(g, Math.max(maiorDoTime.get(g) || 0, j.prog.nivel | 0)); } }
       for (const j of ganham) {
         const g = grupo(j), n = g ? doTime.get(g) : 1;
-        const xp = Math.round(xpDoInimigo(c.tipo, c.nivel, j.prog.nivel, NIVEL_INIMIGO) * (c.sp?.caverna ? this.dungeon?.def?.forte?.xp || 1 : 1) * (c.bm ? BOSSES_MUNDO[c.bm].xp : 1));
+        const xp = Math.round(xpDoInimigo(c.tipo, c.nivel, j.prog.nivel, NIVEL_INIMIGO) * (c.sp?.caverna ? this.dungeon?.def?.forte?.xp || 1 : 1) * (c.bm ? BOSSES_MUNDO[c.bm].xp : c.cr ? CORRIDA.forte.xp : 1));
         const nerf = n > 1 ? fatorXpTime(j.prog.nivel, maiorDoTime.get(g)) : 1; // muito abaixo do mais alto do time: menos XP (TIME_XP)
         const xpT = 1 + (bonusTitulo(j.prog).xp || 0) + this.bonusCla(j); // título em uso e nível do clã: + XP dos monstros
         this.ganharXP(j, Math.round((n > 1 ? Math.round(xp * (1 + TIME.bonus * Math.min(TIME.bonusMax ?? Infinity, n - 1)) * nerf) : xp) * xpT)); this.soltarDrops(c, j);
@@ -4752,6 +4783,7 @@ export class Simulacao {
       for (const ctx of this.amigosIa) ctx.cacaJuntosAmiga?.(ganham, c); // caçar junto com a Cecília/Dario sobe a amizade (André 2026-11-14)
       c.atacantes = null; c.parado = 0; c.ef = null; c.lento = null; c.vuln = null;
       if (c.sp.missao) this.mobMissaoMorreu(c); // Escolta do Clã: o corpo some e não volta (shared/missao-cla.js)
+      else if (c.cr) this.mobCorridaMorreu(c); // corrida da dungeon: sem respawn (shared/corrida.js)
       else if (c.sp.caverna) { // sala da caverna: o corpo some; a sala volta cheia depois (passoCaverna)
         const S = this.dungeon.salas.find((S) => S.def.id === c.sp.caverna), vg = S?.vagas.find((vg) => vg.e === c);
         this.depois(this.dungeon.def.corpo, () => { const i = this.inimigos.indexOf(c); if (i >= 0) this.inimigos.splice(i, 1); if (vg && vg.e === c) vg.e = null; });
@@ -4813,6 +4845,7 @@ export class Simulacao {
     return (this._gCol = { O, nO: O.length, K, nK: K.length, o: por(O, (k) => k.r + 0.35), k: por(K, (k) => Math.hypot(k.hw, k.hd)) });
   }
   colidir(c) {
+    if (c.cr) { this.colidirCorpos(c); return this.prenderNaDungeon(c); } // monstro da corrida: debaixo da terra, só a grade vale
     const G = this.gradeColisao(), cel = Math.floor(c.x / GRADE_COL.tam) * 10007 + Math.floor(c.z / GRADE_COL.tam);
     const obst = (k) => {
       if (k.alto != null && (c.y || 0) > k.alto - 0.05) return; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
@@ -4834,12 +4867,7 @@ export class Simulacao {
       if (px < pz) nx = Math.sign(lx || 1) * k.hw; else nz = Math.sign(lz || 1) * k.hd;
       c.x = k.x + nx * k.cos + nz * k.sin; c.z = k.z - nx * k.sin + nz * k.cos;
     }
-    for (const o of this.todos()) {
-      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
-      const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
-      const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0); // monstro com monstro: ~0,6 m de raio cada; boss de mundo é largo
-      if (d < m && d > 0) { c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
-    }
+    this.colidirCorpos(c);
     // André 2026-11-21 ("cheguei no cais pra pôr o navio e eles voltaram pra cidade"): o bot que o servidor anda pode ficar
     // onde o jogador pode (posicaoCliente): no cais, nadando no mar, de barco na água e no convés do navio; antes o
     // limitarAoMapa jogava ele para a borda do mapa mais perto (a cidade)
@@ -4854,6 +4882,15 @@ export class Simulacao {
     if (c.bm) { const A = c.arena, d = Math.hypot(c.x - A.x, c.z - A.z); if (d > A.r) { c.x = A.x + (c.x - A.x) / d * A.r; c.z = A.z + (c.z - A.z) / d * A.r; } } // boss não sai da arena
     if (c.sub) this.prenderNaCaverna(c); // monstro da caverna fica no túnel
     else if (c.sp?.tunel) this.prenderNoTunel(c); // e o do covil das cavernas do mundo grande também
+  }
+  colidirCorpos(c) {
+    for (const o of this.todos()) {
+      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
+      if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) continue; // monstros de corridas diferentes não se esbarram
+      const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+      const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0); // monstro com monstro: ~0,6 m de raio cada; boss de mundo é largo
+      if (d < m && d > 0) { c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
+    }
   }
   mover(c, dx, dz) {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
@@ -5110,6 +5147,7 @@ export class Simulacao {
     this.passoHistoria(dt); // história com etapas (André 2026-11-11)
     this.passoGuilda(dt); // elite e Prova da Guilda aparecem para quem chega no campo da faixa
     this.passoCaverna(dt);
+    this.passoCorridas(dt); // Dungeons de Aethra (shared/corrida.js)
     this.passoProjeteis(dt);
     this.passoCampos(dt);
     const ev = this.eventos; this.eventos = [];
@@ -5403,6 +5441,7 @@ export class Simulacao {
     if (!quieto) this.avisarProg(j);
   }
   bossMorreu(c) {
+    if (BOSSES_MUNDO[c.bm]?.dg) { c.skillSeq++; c.voando = false; return; } // chefe de dungeon: o prêmio é o baú da corrida
     const B = BOSSES_MUNDO[c.bm], h = B.volta[0] + Math.random() * (B.volta[1] - B.volta[0]);
     this.bossVolta[c.bm] = this.agoraMs() + Math.round(h * 3600e3);
     this.aoBosses?.({ ...this.bossVolta });
@@ -5493,7 +5532,7 @@ export class Simulacao {
     this.depois(sk.aviso, () => {
       if (b.morto || b.skillSeq !== seq) return;
       b.voando = false;
-      if (fim) { b.x = fim.x; b.z = fim.z; b.y = Math.max(0, relevo(b.x, b.z)); this.colidir(b); }
+      if (fim) { b.x = fim.x; b.z = fim.z; if (b.cr) { const q = noDungeon(this.corridas?.get(b.cr)?.D, b.x, b.z); if (q) { b.y = q.y; b._dg = { x: b.x, z: b.z, y: b.y }; } } else b.y = Math.max(0, relevo(b.x, b.z)); this.colidir(b); }
       if (sk.k === 'sumir') this.virarPara(b, alvo);
       b.acao = { nome: A.slash, ts: 1.2, segurar: false }; b.acaoSeq++;
       for (const j of this.inimigosDe(b)) if (formas.some((F) => this.dentroDaForma(F, j))) this.golpeBoss(b, j, sk, dano);
@@ -5547,6 +5586,7 @@ export class Simulacao {
     if (j.vida <= 0) this.morrer(j, d.de);
   }
   invocarDoBoss(b) {
+    if (b.cr) return this.invocarDaCorrida(b); // chefe da dungeon
     const ci = b.sp.caca, c = this.cacas[ci];
     for (const vg of c.vagas.slice(1)) if (!vg.e && this.nascerNaCaca(c, ci, vg)) {
       const a = Math.random() * TAU; vg.e.x = b.x + Math.cos(a) * 3; vg.e.z = b.z + Math.sin(a) * 3; this.colidir(vg.e);
@@ -5623,10 +5663,10 @@ export class Simulacao {
         pt: j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0, // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
         ...(j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca ? { gss: 1 } : {}), // vantagem SS da Guilda: "SS" no nome para todos
         pack: j.prog.pack?.k || null, veiculo: j.veiculo || null, ...((bd) => (bd ? { bd } : {}))(j.bordo ? this.fotoBordo(j) : null), // bd: o lugar no navio (fotoBordo) // pack nas costas e veículo (os outros veem) // capacete escondido pelo dono: os outros também não veem
-        escudo: j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0, build: j.build, visual: j.visual, aparencia: j.aparencia || null, modo: j.modo, missoes: j.missoes, montado: j.montado || null, caverna: !!j.caverna,
+        escudo: j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0, build: j.build, visual: j.visual, aparencia: j.aparencia || null, modo: j.modo, missoes: j.missoes, montado: j.montado || null, caverna: !!j.caverna, ...(j.corrida ? { cr: j.corrida } : {}),
         cds: Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2(Math.max(0, v - this.tempo))])), bf: this.bfJogador(j), ...(j.bot ? { bot: 1 } : {}),
         ...(this.racaDe(j) !== RACA_PADRAO ? { raca: this.racaDe(j) } : {}), guerra: j.guerra ? 1 : 0, prot: this.protegido(j) ? 1 : 0, ...(j.radarGuerraAte > this.tempo && !j.bot ? { rg: Math.ceil(j.radarGuerraAte - this.tempo) } : {}) })), // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22) // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra // bot: a Cecília (só o dono conversa)
-      inimigos: this.inimigos.map((e) => ({ ...corpo(e), tipo: e.tipo, v: e.v, nivel: e.nivel, ...(e.hc ? { hc: e.hc, esc: e.esc, cor: e.cor } : {}), ef: e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null, bf: this.bfInimigo(e) })),
+      inimigos: this.inimigos.map((e) => ({ ...corpo(e), tipo: e.tipo, v: e.v, nivel: e.nivel, ...(e.hc ? { hc: e.hc, esc: e.esc, cor: e.cor } : {}), ...(e.cr ? { cr: e.cr, ...(e.bm ? { esc: e.esc, bm: e.bm } : {}) } : {}), ef: e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null, bf: this.bfInimigo(e) })),
       // veios das zonas de mineração e árvores já batidos: [id, cargas que sobram, s para voltar] (quem entra depois também vê)
       veios: [...this.veiosComuns].filter(([, v]) => v.volta > this.tempo).map(([id, v]) => [id, v.n, r2(v.volta - this.tempo)]),
       // árvores plantadas (shared/plantio.js): server/visao.js manda só as de perto, uma vez, com o tempo para ficar adulta
@@ -5649,6 +5689,7 @@ Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot 
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)
 Object.assign(Simulacao.prototype, Leve); // modo leve pelo painel do clã (André 2026-11-25, shared/leve.js)
 Object.assign(Simulacao.prototype, MissaoCla); // Missão do Clã em grupo (André 2026-11-23, shared/missao-cla.js)
+Object.assign(Simulacao.prototype, Corrida); // Dungeons de Aethra (André 2026-12-03, shared/corrida.js)
 Object.assign(Simulacao.prototype, Base); // base do clã (André 2026-11-22, shared/base.js)
 Object.assign(Simulacao.prototype, Jantar); // jantar do clã (André 2026-11-25, shared/jantar.js)
 Object.assign(Simulacao.prototype, TimeClas); // time entre líderes de clã, um grupo por clã (André 2026-11-27, shared/time-clas.js)
