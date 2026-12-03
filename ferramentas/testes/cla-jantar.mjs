@@ -149,6 +149,9 @@ s.construir('A', { k: 'mesa_cla', x: B.x + 4, z: B.z + 5, r: 0 });
   const E = s2.clasNpc.geada;
   const gael = s2.liderNpc({ lider: 'gael' });
   gael.prog.ouro = 99999; E.prox = 0; E.nv = 6;
+  // sem o jantar automático na montagem: ele sai pela hora de verdade (11h a 21h) e, à tarde, saía aqui com os membros
+  // antigos, antes da chamada abaixo (o "Gael chamou o clã" falhava com 3 de 1)
+  E.jhDia = diaJantar(); E.jh = 24;
   for (let i = 0; i < 3; i++) { E.prox = 0; s2.passoClasNpc(); }
   const Cg = (await import('../../shared/dados.js')).CLAS_NPC.find((o) => o.id === 'geada');
   let Bg = s2.baseDoClaNpc(Cg);
@@ -166,4 +169,37 @@ s.construir('A', { k: 'mesa_cla', x: B.x + 4, z: B.z + 5, r: 0 });
   ok(Jg.fase === 'comendo' && contar(E.bau, 'tilapia') < 10, `o líder bot serviu com a comida do Baú do Clã (sobrou ${contar(E.bau, 'tilapia')})`);
   for (let t = 0; t < JANTAR.comer + 5; t += 1) s2.passo(1);
   ok(!s2.jantares.has(Bg.k) && E.jd === diaJantar() && gael.prog.banq?.ate > Date.now(), 'o jantar do bot acabou: anotado o dia e o Gael ganhou o Banquete');
+}
+
+// clã bot com o líder no time de um jogador (time entre líderes, André 2026-11-27): o jantar espera ele sair do time, e
+// quem do clã está no time de alguém não é chamado (como quem está em PvP ou duelo). Antes, à tarde, o chamado tirava o
+// Dario do time do André no meio do que fazia (o teste pack-ordem falhava por isso)
+{
+  const s3 = new Simulacao(MAPA_CLAREIRA);
+  const q = s3.adicionarJogador('Q', 'Quim', undefined, { conta: 12 }); q.criando = false;
+  s3.carregarClasNpc(null);
+  for (const ctx of s3.amigosIa) ctx.amigaEntrar('Q', false);
+  const E = s3.clasNpc.geada, gael = s3.liderNpc({ lider: 'gael' });
+  E.jhDia = diaJantar(); E.jh = 24; // sem o jantar automático na montagem (ele sai pela hora de verdade)
+  gael.prog.ouro = 99999; E.nv = 6;
+  for (let i = 0; i < 3; i++) { E.prox = 0; s3.passoClasNpc(); }
+  const Cg = (await import('../../shared/dados.js')).CLAS_NPC.find((o) => o.id === 'geada');
+  let Bg = s3.baseDoClaNpc(Cg);
+  if (!Bg) { s3.passoBasesNpc?.(); Bg = s3.baseDoClaNpc(Cg); }
+  E.bau = Array(60).fill(null); E.bau[0] = { k: 'tilapia', n: 10 };
+  E.jh = 0;
+  // os do clã como o passoClasNpc os vê: recrutas e membros antigos (Kira, Rufo, Lis)
+  const xg = s3.amigosIa.find((o) => o.AMIGA.id === 'gael');
+  const mem = s3.amigosIa.filter((x) => x.amiga && x.AMIGA.id !== 'gael' && (x.AMIGA.clanpc === 'geada' || (s3.fixoClaNpc(x) && Cg.membros.includes(x.AMIGA.id))));
+  ok(!!Bg && !!s3.mesaBase(Bg) && mem.length >= 2 && !s3.jantares?.has(Bg.k), `clã bot com base, mesa e ${mem.length} do clã, sem jantar ainda`);
+  ok(xg.entrarTimeAmiga(gael, q), 'o Gael entra no time do Quim');
+  s3.jantarNpc(Cg, E, [...mem, xg]);
+  ok(!s3.jantares?.has(Bg.k) && !gael.ia.jantar && E.jd !== diaJantar(), 'no time de um jogador, o líder bot não chama o jantar: espera');
+  s3.sairDoTime(gael, 'Gael saiu do time');
+  const xm = mem[0];
+  ok(!gael.time && xm.entrarTimeAmiga(xm.amiga, q), `o Gael saiu do time; ${xm.AMIGA.nome} (do clã dele) entra no time do Quim`);
+  s3.jantarNpc(Cg, E, [...mem, xg]);
+  const J = s3.jantares?.get(Bg.k), quer = Math.min(mem.length - 1, JANTAR.convidados);
+  ok(!!J && !!gael.ia.jantar && J.conv.size === quer && !J.conv.has(xm.AMIGA.id) && !xm.amiga.ia.jantar,
+    `fora do time, o Gael chama o clã (${J?.conv.size} de ${quer}); quem está no time do Quim fica`);
 }

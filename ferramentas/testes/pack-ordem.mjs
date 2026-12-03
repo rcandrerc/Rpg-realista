@@ -12,6 +12,8 @@ const npc = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id), joca = npc('m_l
 const cx = pedrao.x + 6, cz = pedrao.z + 2;
 Object.assign(j, { x: cx + 2, z: cz, y: 0, criando: false, morto: false });
 Object.assign(d, { x: cx + 3, z: cz + 1 });
+// o Dario é o líder da Guarda da Chama: no time do André, o jantar do clã dele (11h a 21h, pela hora de verdade) espera
+// ele sair do time (shared/jantar.js, jantarNpc). Antes, à tarde, o chamado o tirava do time no meio deste teste
 ok(dario.entrarTimeAmiga(d, j), 'Dario entra no time');
 j.prog.carrinho = { lv: 2, comb: 50, vida: 2500, quebrado: false, packs: [], chao: { x: cx, z: cz, ry: 0 } };
 for (let i = 0; i < 3; i++) s.packNoChao({ k: 'lenha', ox: Math.round(joca.x), oz: Math.round(joca.z), mo: 'm_lenha', ra: 'chama' }, cx + 9, cz + i * 0.8);
