@@ -23,6 +23,7 @@ import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
 import { AVISO_EVOLUIR } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
+import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { Economia } from './economia.js';
 import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em volta deles (André 2026-11-13)
@@ -3161,7 +3162,9 @@ export class Simulacao {
     const rende = (n) => { if (!j.rende || j.rende === 1) return n; const q = n * j.rende; return Math.floor(q) + (Math.random() < q - Math.floor(q) ? 1 : 0); };
     let rendeuZero = false;
     for (const [k, n0] of Object.entries(C.da)) { const n = rende(n0 + (Math.random() < extra ? 1 : 0)); if (n > 0) por(k, n); else rendeuZero = true; }
-    for (const [k, ch] of Object.entries(C.raro || {})) if (Math.random() < ch && !filtrado(p, { k })) por(k, 1); // bônus desmarcado no filtro fica no chão
+    // cristal e ferro só na zona PvP (André 2026-12-03, dados.js MINAS_PVP): o bônus de cristal do cobre não sai na área inicial
+    const soPvp = MINAS_PVP.raroSoPvp.length && naZonaInicial(no.x, no.z);
+    for (const [k, ch] of Object.entries(C.raro || {})) if (!(soPvp && MINAS_PVP.raroSoPvp.includes(k)) && Math.random() < ch && !filtrado(p, { k })) por(k, 1); // bônus desmarcado no filtro fica no chão
     const volta = no.mina ? this.minas.get(no.mina)?.volta ?? C.volta : C.volta;
     const s = { n: this.cargas(j, no) - 1, volta: this.tempo + volta };
     if (this.comum(no)) { // todo mundo vê a pedra sumir e a árvore cair (dir: para onde ela tomba, para longe de quem cortou)

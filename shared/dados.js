@@ -717,7 +717,7 @@ export const LUGAR_DO_VEIO = {
   pedra2: 'da Toca', pedra3: 'do Seixo', pedra4: 'do Penedo', pedra5: 'da Lapa', pedra6: 'do Cascalho',
   cobre2: 'do Riacho', cobre3: 'da Encosta', cobre4: 'do Barranco', cobre5: 'da Raiz Torta',
   ferro2: 'da Bigorna', ferro3: 'do Corvo', ferro4: 'da Ferrugem',
-  cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco',
+  cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco', cristal4: 'do Penhasco', // cristal4: avulso do oeste (MINAS_PVP, 2026-12-03)
   pedra7: 'do Moinho', cobre6: 'da Raposa', pedra8: 'do Musgo', pedra9: 'da Coruja', cobre7: 'do Vau',
   // mundo grande: pelo campo de caça de perto (LUGARES_MUNDO, perto)
   c_v1: 'da Serra Cinzenta', c_v2: 'do Vale Frio', c_v3: 'do Espinheiro', c_v4: 'da Ribanceira', c_v5: 'do Rochedo Alto',
@@ -2438,6 +2438,48 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
   n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+// Ferro e cristal só na zona de PvP (André 2026-12-03: "deixar só pedra e cobre na safe, não quero nem 1 spot de ferro na
+// safe; ferro e cristal sempre na zona PvP pra forçar os jogadores a ir pra elas e movimentar o mapa... uma, duas ou no
+// máximo três minas grandes onde todos vão... pode pôr uns avulsos com respawn muito lento e escasso"):
+// 1. os spots de ferro e cristal da área inicial (ZONA_INICIAL) viram cobre ou pedra: o lugar, as pedras e o id ficam,
+//    só muda o minério (o mapa não muda). Lista fixa: ferramentas/testes/minas-pvp.mjs confere que nenhum veio de ferro ou
+//    cristal ficou dentro da área inicial.
+// 2. duas minas grandes, logo depois de cada ponte da fronteira (o ponto da zona PvP mais perto de todo mundo), em chão já
+//    plano, sem árvore, pedra, campo de caça, rio nem caverna, a 5-15 m da estrada (o terreno não muda; nada de trilha nova):
+//    ferro a oeste do Rio Claro (região que abre no Nv 30, junto com o fim da Trégua) e cristal a leste do Rio dos Juncos
+//    (abre no Nv 42). Um lado de cada: a Chama atravessa para o Juncal atrás de cristal e a Geada atravessa o mapa atrás de ferro.
+// 3. os spots pequenos de ferro e cristal que ficam (fora da área inicial e fora das cavernas) voltam devagar (MINAS_PVP.voltaAvulso).
+// O cristal que às vezes sai junto do cobre e do ferro (COLETA.raro) também só sai fora da área inicial (Simulacao.terminarBatida).
+export const MINAS_PVP = {
+  // id do spot da área inicial -> minério novo (ferro vira cobre; cristal vira pedra)
+  trocar: { ferro1: 'cobre', ferro2: 'cobre', ferro3: 'cobre', ferro4: 'cobre', cristal1: 'pedra', cristal2: 'pedra', cristal3: 'pedra',
+    m_c_v1_ferro: 'cobre', m_c_v3_ferro: 'cobre', m_c_v5_ferro: 'cobre', m_c_v7_ferro: 'cobre', m_cav_serra_norte: 'cobre' },
+  grandes: [
+    { id: 'mina_ferro_oeste', nome: 'Mina de Ferro do Oeste', tipo: 'ferro', x: -340, z: 32, r: 13, veios: 20, volta: 420 },
+    { id: 'mina_cristal_leste', nome: 'Mina de Cristal do Leste', tipo: 'cristal', x: 672, z: 28, r: 11, veios: 14, volta: 480 },
+  ],
+  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal (o leste já tem os de ferro do campo Nv 47 e da Gruta dos Juncos)
+  avulsos: [['cristal4', 'cristal', -432, -284]],
+  voltaAvulso: 1800, // s: o spot pequeno de ferro ou cristal fora da área inicial (antes 420 o ferro e 480 o cristal)
+  raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) que não sai na área inicial
+};
+{
+  const V = { pedra: 240, cobre: 360 };
+  for (const m of MINA) {
+    const novo = MINAS_PVP.trocar[m.id]; if (!novo) continue;
+    const lugar = LUGAR_DO_VEIO[m.id] ? m.id : m.id.replace(/^m_(c_[a-z]\d+)_\w+$/, '$1');
+    m.tipo = novo; m.volta = V[novo];
+    m.nome = m.tunel ? `${NOME_VEIO[novo]} da ${m.nome.split(' da ').slice(1).join(' da ')}` : nomeDoVeio(novo, lugar);
+    for (const v of VEIOS) if (v.mina === m.id) v.tipo = novo;
+  }
+  for (const m of MINA) if ((m.tipo === 'ferro' || m.tipo === 'cristal') && m.pequeno && !m.tunel) m.volta = MINAS_PVP.voltaAvulso;
+  // pequeno: fora do naMina (o chão já está livre; a mata não muda)
+  for (const g of MINAS_PVP.grandes) { const m = { ...g, grande: true, pequeno: true, mundo: true }; MINA.push(m); VEIOS.push(...veiosDaZona(m)); }
+  for (const [id, tipo, x, z] of MINAS_PVP.avulsos) {
+    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
+    MINA.push(m); VEIOS.push(...veiosDaZona(m));
+  }
+}
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
 // um portal em ruínas do lado de longe da estrada e dois pilares quebrados, todos FORA da arena (o boss nunca passa da
 // borda e quem está ali já foi largado por ele), então não dá para se esconder atrás nem prender o boss.
@@ -5700,12 +5742,13 @@ export const HISTORIA = [
     ],
     pronto: 'Bom couro. Se a gente fizer uma coleira de verdade, talvez dê para amansar um deles. Um lobo na estrada vale mais que dez cavalos.' },
   { id: 'a8', cap: 3, nv: 5, npc: 'andarilho', nome: 'A coleira', libera: [],
-    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de ferro no forninho do Tomás (3 minérios, fogo de carvão: 2 lenhas viram 1) e traga com os couros.',
-    lembra: 'Sem ferro a coleira arrebenta no primeiro puxão. Estou contando com você.',
+    // ferro e cristal só na zona PvP (André 2026-12-03, MINAS_PVP; a zona abre no Nv 30): no Nv 5 a coleira leva cobre
+    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de cobre no forninho do Tomás (3 minérios) e traga com os couros.',
+    lembra: 'Sem metal a coleira arrebenta no primeiro puxão. Estou contando com você.',
     etapas: [
-      { ev: 'item', k: 'minerio_ferro', de: 'coleta', n: 3, txt: 'Minere minério de ferro', alvo: 'veio:ferro' },
-      { ev: 'criar', k: 'barra_ferro', ja: 'tem', txt: 'Funda 1 barra de ferro no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
-      { ev: 'falar', npc: 'andarilho', entregar: { barra_ferro: 1, couro: 4 }, txt: 'Leve a barra de ferro e 4 couros ao Bento' },
+      { ev: 'item', k: 'minerio_cobre', de: 'coleta', n: 3, txt: 'Minere minério de cobre', alvo: 'veio:cobre' },
+      { ev: 'criar', k: 'barra_cobre', ja: 'tem', txt: 'Funda 1 barra de cobre no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
+      { ev: 'falar', npc: 'andarilho', entregar: { barra_cobre: 1, couro: 4 }, txt: 'Leve a barra de cobre e 4 couros ao Bento' },
     ],
     pronto: 'Coleira pronta. Agora vem a parte difícil: o alfa da matilha. Ele só sai à noite.' },
   { id: 'a9', cap: 3, nv: 5, npc: 'andarilho', nome: 'O alfa da noite', libera: ['lobo'], liberaNaEtapa: 2,
