@@ -970,6 +970,7 @@ function desenharMapa() {
     for (const [x0, z0, nv, hpp, id, nomeB, ef] of leve.f.m) { const [x, z] = suave('m' + id, x0, z0); pts.push({ x, z, cor: COR_EF[ef] || COR_LEVE.bicho, nome: `Nv ${nv}`, r: 3.5, m: 0.5, bicho: 'm' + id, tipo: tipoBicho(nomeB), hpp, ef }); } // congelado fica branco, atordoado amarelo, lento azul-claro
     const car = leve.pk?.car; if (car?.onde === 1) pts.push({ x: car.x, z: car.z, cor: '#b07a46', nome: 'Carrinho', r: 5, des: 'carro' }); // André 2026-12-02: o ponto quase não aparecia; agora é o carrinho desenhado
     for (const [, , , x, z] of leve.pk?.ch || []) pts.push({ x, z, cor: '#d9a56a', nome: 'Pack', r: 3, des: 'caixa' }); // o pack no chão: caixote de madeira
+    const nv = leve.f.nv; if (nv) pts.push({ x: nv[1], z: nv[2], ry: nv[3], cor: '#8a5a32', nome: leve.f.vc === 'n' ? '' : 'Navio mercante', r: 5, des: 'navio' }); // o navio mercante no mapa (teste 2026-12-03: André 'mostra o mercante no mapa'), no tamanho e no rumo de verdade
     pts.push({ x: hx, z: hz, cor: COR_LEVE.eu, nome: 'Você', r: 7, eu: true, m: 0.35, gente: 'eu', morto: !!leve.f.eu[6], ruiva: true, lobo: !!leve.f.eu[10], cajado: !!leve.f.hb?.mg });
   } else if (info.eu) pts.push({ x: info.eu.x, z: info.eu.z, cor: '#ffffff', nome: 'Você', r: 6 });
   const bots = ler('painelBots') === '1';
@@ -1107,6 +1108,7 @@ function desenharMapa() {
     g.fillStyle = p.cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.lineWidth = Math.max(1.5, W / 400); g.beginPath();
     const fig = jogando && (p.gente || p.bicho) && r >= W / 130; // de perto: boneco de cima (gente) ou bicho, virados e andando; de longe, a bolinha
     if (fig) { const ru = rumoSuave(p.gente || p.bicho, p.eu && leve.f.eu[13] != null ? leve.f.eu[13] : null); if (p.gente) desenharBoneco(g, a, b, r * 1.5, p, ru, W); else desenharBicho(g, a, b, r * 1.5, p, ru, W); }
+    else if (p.des === 'navio') desenharNavio(g, a, b, Math.max(r * 0.4, Math.abs(P(p.x + 1, p.z)[0] - a)), p.ry || 0, W);
     else if (p.des) desenharObjeto(g, a, b, p.des, Math.max(r * 2.2, Math.abs(P(p.x + (p.des === 'carro' ? 1.4 : 0.6), p.z)[0] - a)), W);
     else { if (p.losango) { g.moveTo(a, b - r * 1.3); g.lineTo(a + r * 1.3, b); g.lineTo(a, b + r * 1.3); g.lineTo(a - r * 1.3, b); g.closePath(); } else g.arc(a, b, r, 0, 6.283);
     g.fill(); g.stroke(); }
@@ -1832,6 +1834,20 @@ function janelaNavio() {
 }
 // carrinho e pack no chão no mapa do leve (André 2026-12-02: "o carrinho tá um ponto pequeno que praticamente você não
 // vê"): desenhados de cima, no tamanho de verdade quando dá zoom e nunca menores que um botão pequeno
+// o navio de cima: o casco do jogo (VEICULOS.navio.solido.boca: meia boca ao longo do comprimento, popa -6,3 m e proa 5,8 m),
+// o convés, o mastro e a vela; (a, b) é o leme (5,15 m atrás do meio), pm = pixels por metro, ry = rumo
+const BOCA_NAVIO = [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]];
+function desenharNavio(g, a, b, pm, ry, W) {
+  const lw = Math.max(1.5, W / 320); g.save(); g.translate(a, b); g.rotate(-ry); g.translate(0, 5.15 * pm); g.lineWidth = lw;
+  const casco = (k) => { g.beginPath(); BOCA_NAVIO.forEach(([y, x], i) => (i ? g.lineTo(x * k * pm, y * pm) : g.moveTo(x * k * pm, y * pm))); g.lineTo(0, 6.6 * pm); for (const [y, x] of [...BOCA_NAVIO].reverse()) g.lineTo(-x * k * pm, y * pm); g.closePath(); };
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.save(); g.translate(pm * 0.4, pm * 0.5); casco(1); g.fill(); g.restore(); // sombra na água
+  g.fillStyle = '#6b4424'; g.strokeStyle = 'rgba(12,10,8,.95)'; casco(1); g.fill(); g.stroke(); // casco
+  g.fillStyle = '#b8874f'; casco(0.78); g.fill(); // convés
+  g.strokeStyle = 'rgba(90,58,30,.6)'; g.lineWidth = lw * 0.7; for (let x = -1; x <= 1; x++) { g.beginPath(); g.moveTo(x * 0.4 * pm, -5.6 * pm); g.lineTo(x * 0.4 * pm, 5.2 * pm); g.stroke(); } // tábuas
+  g.fillStyle = '#efe6cf'; g.strokeStyle = 'rgba(60,44,28,.9)'; g.lineWidth = lw; g.beginPath(); g.moveTo(-2.3 * pm, 0.6 * pm); g.quadraticCurveTo(0, 1.6 * pm, 2.3 * pm, 0.6 * pm); g.lineTo(2.1 * pm, 0.1 * pm); g.quadraticCurveTo(0, 0.9 * pm, -2.1 * pm, 0.1 * pm); g.closePath(); g.fill(); g.stroke(); // a vela
+  g.fillStyle = '#3a2614'; g.beginPath(); g.arc(0, 0.4 * pm, 0.28 * pm, 0, 6.283); g.fill(); // mastro
+  g.restore();
+}
 function desenharObjeto(g, a, b, tipo, m, W) {
   const lw = Math.max(1.5, W / 320); g.save(); g.translate(a, b); g.lineWidth = lw; g.strokeStyle = 'rgba(12,10,8,.95)';
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(m * 0.08, m * 0.12, m * 1.05, m * 0.8, 0, 0, 6.283); g.fill(); // sombra
