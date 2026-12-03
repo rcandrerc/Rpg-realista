@@ -2083,13 +2083,35 @@ function cartaoCriar() {
   // a Recipedia do jogo (menu.gd montar_recipedia, André 2026-11-21): busca pelo nome e os filtros de estação; carvão e
   // barras aparecem (Fornalha) para consultar e se fazem na janela da fornalha
   const ch = el('div', 'chips'); ch.style.flexWrap = 'wrap'; ch.style.marginBottom = '8px';
-  for (const [k, n] of [['', 'Todas'], ['bancada', 'Bancada'], ['bigorna', 'Bigorna'], ['fornalha', 'Fornalha'], ['fogao', 'Fogão']]) {
+  for (const [k, n] of [['', 'Todas'], ['ferramentas', 'Ferramentas'], ['bancada', 'Bancada'], ['bigorna', 'Bigorna'], ['fornalha', 'Fornalha'], ['fogao', 'Fogão'], ['estacoes', 'Estações'], ['casa', 'Casa'], ['moveis', 'Móveis'], ['cla', 'Clã']]) {
     const b = el('button', estRec === k ? 'ativo' : null, n); b.onclick = () => { estRec = k; leve.sujo = true; desenharJogar(); }; ch.append(b);
   }
   const busca = el('input'), lista = el('div'); busca.type = 'search'; busca.className = 'busca'; busca.placeholder = '🔍 Buscar receita'; busca.value = buscaRec; busca.style.boxSizing = 'border-box';
   busca.oninput = () => { buscaRec = busca.value; montar(); };
   c.append(ch, busca, lista);
+  // Ferramentas, Estações, Casa, Móveis e Clã (os submenus do Criar do jogo, msg 'fabricar'): o machado e a picareta de
+  // pedra se fazem na mão; o resto pede bancada perto (o servidor diz o motivo, como no jogo)
+  const GRUPO = { ferramentas: 'Ferramentas', estacoes: 'Estações', casa: 'Casa', moveis: 'Móveis', cla: 'Clã' };
+  const obras = (t, so) => { let algum = false, g0 = '';
+    for (const [k, nome, usa, g, banc, motivo, seg, varios] of RC.ob || []) {
+      if ((so ? g !== so : estRec && g !== estRec) || (t && !semAcento(nome).includes(t))) continue; algum = true;
+      if (g !== g0) { g0 = g; lista.append(el('div', 'faz', GRUPO[g] || g)); }
+      const id = 'ob:' + k, sel = criarSel === id;
+      const b = el('button', 'linha' + (sel ? ' ativo' : '')); b.append(el('span', null, nome), el('span', null, motivo ? '✕' : `${seg} s`));
+      b.onclick = () => { criarSel = sel ? '' : id; leve.sel = sel ? null : { onde: 'obra' }; leve.sujo = true; desenharJogar(); }; lista.append(b);
+      if (!sel) continue;
+      const f = el('div', 'icones'); for (const [m, n, q] of usa) f.append(icone(m, n, temMo(m), q)); lista.append(f);
+      if (motivo) {
+        lista.append(el('div', 'faz', motivo));
+        const E = banc && /bancada/.test(motivo) && RC.est.filter((o) => o[0] === 'bancada').sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] }))[0];
+        if (E) lista.append(bt(`Ir até ${E[1].split(',')[0]} · ${metros({ x: E[2], z: E[3] })}`, () => irLeve({ x: E[2], z: E[3] + 1.5, nome: E[1].split(',')[0] })));
+      } else if (!leve.fab) lista.append(varios ? linhaQtd((n) => `Criar ${n}`, 1, (n) => { criarSel = ''; mandar('fabricar', { k, n: Math.min(RC.max, n) }); }, [], true) : bt(`Criar ${nome}`, () => { criarSel = ''; mandar('fabricar', { k, n: 1 }); }));
+    }
+    return algum;
+  };
   const montar = () => { limpar(lista); const t = semAcento(buscaRec), c = lista; let algum = false;
+  if (!estRec || estRec === 'ferramentas') algum = obras(t, 'ferramentas') || algum; // ferramentas primeiro: é o que o novato precisa antes de tudo
+  if (GRUPO[estRec] && estRec !== 'ferramentas') algum = obras(t) || algum;
   let est = '';
   for (const [r, nome, usa, ek, estNome, perto, motivo, seg] of RC.r) {
     if ((estRec && ek !== estRec) || (t && !semAcento(nome).includes(t))) continue; algum = true;
@@ -2111,6 +2133,7 @@ function cartaoCriar() {
     // a janelinha de quantidade (jogo leve mais simples): o material vai junto; tocar fora fecha e desmarca
     if (!ruim && !leve.fab && leve.sel?.onde === 'criar' && leve.sel.r === r) { const g = el('div', 'icones'); for (const [k, n, q] of usa) g.append(icone(k, n, temMo(k), q)); c.append(linhaQtd((n) => `Criar ${n}`, 1, (n) => { criarSel = ''; mandar('criar', { r, n: Math.min(RC.max, n) }); }, [g], true)); }
   }
+  if (!estRec) for (const g of ['estacoes', 'casa', 'moveis', 'cla']) algum = obras(t, g) || algum;
   if (!algum) c.append(el('div', 'faz', t ? 'Nada encontrado.' : 'Nenhuma receita aqui.'));
   };
   montar();

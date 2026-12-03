@@ -24,7 +24,7 @@ import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: 
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
-import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO, MISSOES_LIGA } from './dados.js';
+import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO, MISSOES_LIGA, FERRAMENTAS_FAZENDA } from './dados.js';
 import { comidaJantar } from './jantar.js';
 
 export const LEVE = {
@@ -743,6 +743,10 @@ export const Leve = {
         return [r, ITENS[R.faz].nome, Object.entries(R.usa).map(([k, q]) => [k, ITENS[k]?.nome || k, q]), e, e === 'fogao' ? 'Fogão' : CONSTRUCOES[e]?.nome || e,
           this.estacaoPerto(j, R) ? 1 : 0, this.motivoReceitaSem(j, R).motivo, Math.round(tempoCriar(R))];
       }),
+      // ob: Ferramentas, Estações, Casa, Móveis e Clã do Criar do jogo (menu.gd CATS_CRIAR; mensagem 'fabricar', a mesma do
+      // jogo). Antes o leve não tinha: o novato não conseguia fazer o machado nem a picareta de pedra (teste jogando 2026-12-03)
+      ob: [...Object.entries(FERRAMENTAS_FAZENDA).map(([k, C]) => [k, C, 'ferramentas', k]), ...Object.entries(CONSTRUCOES).map(([k, C]) => [k, C, C.estacao ? 'estacoes' : C.aba || 'casa', 'obra_' + k])]
+        .map(([k, C, g, item]) => [k, ITENS[item]?.nome || C.nome || k, Object.entries(C.custo || {}).map(([m, q]) => [m, ITENS[m]?.nome || m, q]), g, C.bancada ? 1 : 0, this.motivoFabricar(j, k), Math.round(tempoCriar(C)), C.varios || CONSTRUCOES[k] ? 1 : 0]),
     };
   },
   // Missões (etapa 3, André 2026-11-26): a aba Missões da página. Só vai com a aba aberta (leveMissoes ver) e só quando muda.
