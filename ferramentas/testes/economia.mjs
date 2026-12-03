@@ -22,7 +22,7 @@ ok(MORTE.consertoTabela.join() === '100,800,4000,16000,60000' && custoConserto({
 const M = Object.fromEntries(MAPA_CLAREIRA.npcs.filter((n) => n.funcao === 'pack').map((n) => [n.id, n]));
 ok(fatorArea(M.m_brasa.x, M.m_brasa.z) > 1 && fatorArea(M.m_ervas.x, M.m_ervas.z) > 1, 'mercadores de Aurora pagam a área de lá');
 const br = M.m_couro, pd = M.m_lenha; // 2026-12-03: o Pedrão foi para o Juncal (143 m do Bráulio); vale o Joca, na Clareira
-ok(precoPack({ k: 'couro', ox: br.x, oz: br.z }, pd) > 1500, 'pack de couro do Bráulio ao Joca passa de 1.500');
+ok(precoPack({ k: 'couro', ox: br.x, oz: br.z }, pd) >= 1500, 'pack de couro do Bráulio ao Joca paga 1.500 ou mais'); // tabela por zonas (2026-12-03): PvP -> segura = 1.500
 
 // simulação: loja cobra pelo nível, ouro do monstro menor e o livro-caixa anota
 const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('C', 'Cris', null, { conta: 'cris' });
