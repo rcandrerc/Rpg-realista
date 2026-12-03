@@ -333,6 +333,19 @@ export const Leve = {
   // botão Trocar alvo do jogo) e, nas de direção (Salto Arcano), para onde o joystick ou a frente apontam
   leveHab(id, k) {
     const j = this.jogadores.get(id); if (!j || !j.leve || !HABS[k]) return;
+    // ataque de espada com o alvo longe (até 'persegue' m): corre até ele e bate quando chega, como o jogo (main.gd
+    // basico_espada + h.pend). Segurando o botão, as repetições não cortam a corrida; o joystick cancela (leveMover)
+    const H = HABS[k];
+    if (H.tipo === 'basicoEspada' && !j.leveJoy && !j.morto) {
+      const bt = this.alvoLeve(j), db = bt ? Math.hypot(bt.x - j.x, bt.z - j.z) : Infinity;
+      const vai = bt ? (db > H.alcance && db <= H.persegue ? bt : null) : (!this.maisPerto(j, H.alcance) ? this.maisPerto(j, H.persegue) : null);
+      if (vai && this.inimigos.includes(vai)) {
+        if (j.leveRota?.alvo === vai.id) return;
+        j.leveIrT = -9; this.leveIr(id, { x: vai.x, z: vai.z, nome: vai.nome || 'Monstro', alvo: vai.id });
+        if (j.leveRota?.alvo === vai.id) { j.leveRota.bater = k; j.leveRota.ate = this.tempo + 3; } // 3 s, como o pend do jogo
+        return;
+      }
+    }
     this.leveParar(id, null);
     const e = this.alvoLeve(j) || this.maisPerto(j, 30), d = j.leveJoy ? [j.leveJoy.mx, j.leveJoy.mz] : [Math.sin(j.ry || 0), Math.cos(j.ry || 0)];
     const seq = j.acaoSeq;
@@ -412,7 +425,8 @@ export const Leve = {
       const e = this.inimigos.find((o) => o.id === R.alvo);
       if (!e || e.morto) return this.leveParar(j.id, 'O alvo sumiu');
       const de = Math.hypot(e.x - j.x, e.z - j.z);
-      if (de < LEVE.encosta) { j.montado = null; return this.leveChegou(j); }
+      if (R.ate && this.tempo > R.ate) return this.leveParar(j.id, null); // a corrida do golpe desiste depois de 3 s (pend do jogo)
+      if (de < LEVE.encosta || (R.bater && de < HABS[R.bater].alcance - 0.3)) { j.montado = null; const k = R.bater; this.leveChegou(j); if (k) this.leveHab(j.id, k); return; }
       // perto (a estrada acaba antes do mato onde ele está): vai reto até ele, como o jogador no joystick
       if (de < LEVE.reto) { j.entrada = { mx: (e.x - j.x) / de, mz: (e.z - j.z) / de, correr: !j.semFolego && !j.veiculo }; return; }
       const fim = R.pontos[R.pontos.length - 1];

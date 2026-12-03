@@ -2373,7 +2373,9 @@ function lutaLeve(raiz, morto, mana) {
   let a = $('jogarAlvo');
   const alvo = leve.mira && M.find((o) => o[4] === leve.mira.id);
   if (leve.mira && !alvo) { if (leve.mira.atacou) aviso(`${leve.mira.nome} caiu ou fugiu`); leve.mira = null; }
-  if (leve.mira && !morto) {
+  // de perto (lutando com ele) o cartão do status já mostra nome e vida: o quadrinho some para não tapar a luta (teste 2026-12-03)
+  const dAlvo = alvo ? Math.hypot(alvo[0] - F.eu[0], alvo[1] - F.eu[1]) : 0;
+  if (leve.mira && !morto && dAlvo > 4) {
     if (!a) { a = el('div', 'card alvoLeve'); a.id = 'jogarAlvo'; }
     if (!raiz.contains(a)) raiz.insertBefore(a, raiz.children[1] || null);
     limpar(a);
