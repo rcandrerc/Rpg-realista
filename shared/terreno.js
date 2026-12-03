@@ -131,7 +131,7 @@ export class Terreno {
     // se escalam e telhado de duas águas; o piso e o muro do fundo das ferrarias abertas
     for (const c of mapa.casasMundo || []) {
       const cos = Math.cos(c.ry), sen = Math.sin(c.ry);
-      this.casas.push({ casa: true, x: c.x, z: c.z, cos, sen, hw: c.hw, hd: c.hd, sobe: c.sobe || 0, y1: c.y1, base: 0, R: Math.hypot(c.hw, c.hd) });
+      this.casas.push({ casa: true, x: c.x, z: c.z, cos, sen, hw: c.hw, hd: c.hd, sobe: c.sobe || 0, y1: c.y1, base: 0, R: Math.hypot(c.hw, c.hd), ...(c.piso ? { piso: true } : {}) });
     }
     this.solidos = [...this.rochas, ...this.casas];
     this.doJogador = []; // casas que os jogadores constroem nos terrenos (pecasCasaSolidas): mudam com o jogo
