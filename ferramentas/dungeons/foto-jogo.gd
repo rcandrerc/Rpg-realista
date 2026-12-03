@@ -5,7 +5,7 @@ extends SceneTree
 #   PORT=2567 node ferramentas/dungeons/servidor-foto.mjs &
 #   RPG_SERVIDOR=http://localhost:2567 FOTO_SAIDA=/pasta xvfb-run -a godot --path godot-prototipo --rendering-driver opengl3 --render-thread safe \
 #     -s ../ferramentas/dungeons/foto-jogo.gd
-# FOTO_VIDEO=1 grava um quadro a cada 2 (pasta/video/q00001.jpg ...) para o ffmpeg juntar.
+# FOTO_VIDEO=1 grava um quadro a cada 2 (pasta/video/q00001.jpg ...) para o ffmpeg juntar a 15 quadros por segundo (velocidade normal).
 var m
 var T
 var D: Dictionary
@@ -207,26 +207,31 @@ func roteiro_gruta() -> void:
 		if not ok:
 			break
 	print("caminho: ", cam)
+	# velocidade normal (André 2026-12-03: "o vídeo é super acelerado"): anda o caminho todo, de salão em salão, pelos
+	# obstáculos (escalada, buraco, pulo entre pedras), e para nos salões com onda para mostrar a luta
+	var obs := {}
+	for e in D.arestas:
+		obs["%d-%d" % [int(e.a), int(e.b)]] = str(e.get("obs", ""))
 	var k := 4
 	for idx in range(1, cam.size()):
 		var a: int = cam[idx - 1]
 		var b: int = cam[idx]
-		if str(D.nos[b].get("tipo", "")) == "rampa" or str(D.nos[a].get("tipo", "")) == "rampa" or idx <= 3:
-			await andar(no_pos(a), no_pos(b))
-		else:
-			por(no_pos(a), no_pos(b))
-			await esperar(20)
-			por(no_pos(b, 2.0), no_pos(cam[mini(idx + 1, cam.size() - 1)]))
+		var o: String = obs.get("%d-%d" % [a, b], "")
+		await andar(m.heroi.position, no_pos(b), 4.2)
+		if o in ["esc", "bur", "pul", "deg"] and k < 30:
+			await foto("%02d-obstaculo-%s-%d" % [k, o, b])
+			k += 1
 		if b == chefe:
-			await esperar(50)
+			await esperar(60)
 			await foto("%02d-chefe" % k)
 			k += 1
-			await esperar(120)
+			await esperar(150)
 			await foto("%02d-chefe-perto" % k)
 			k += 1
 			break
-		await esperar(40)
 		if str(D.nos[b].get("tipo", "")) == "sala":
-			await foto("%02d-salao-%d" % [k, b])
-			k += 1
-		await esperar(200)
+			await esperar(30)
+			if k < 30:
+				await foto("%02d-salao-%d" % [k, b])
+				k += 1
+			await esperar(150)
