@@ -2243,6 +2243,9 @@ export const PACK_REGRAS = {
   k: 2.88, extra: 1.2, perto: 40, vigor: 12,
   dist: { curto: 462, a: 0.3, porM: 1 / 140, maxCurto: 3.6, porMLongo: 1 / 500, max: 6 },
   areas: { niveis: [1, 10, 30, 50, 70], fator: [1, 1.8, 2.9, 4.3, 5.9], raio: 60, forte: 250 },
+  // rota segura (André 2026-12-03): pack feito e entregue dentro da área inicial paga preco fixo (+ bônus de Mercador), fora
+  // da Regra F (shared/transporte.js packSeguro). false volta a conta de antes em toda rota
+  segura: { ligada: true, preco: 300 },
   mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
   mercador: { material: 0.15, preco: 0.25 },
   navio: 1.5, navioMin: 30,
@@ -2333,17 +2336,27 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // Juncal e o Bráulio (era 206, 166) para a ponta leste da Estrada do Leste, o lado contrário ao da Clareira: 143 m, paga
 // 1.858 / 1.062 (a Chama fica com Joca, Pedrão, Sálvia e Nico: Pedrão <-> Nico, 204 m, 1.055 / 1.671). raca: 'geada' =
 // a caravana de clã bot só usa mercador do lado da raça dela (shared/caravana.js rotaCaravana); o jogador usa todos.
+// Packs na área de combate (André 2026-12-03, proposta aprovada: "jogar tudo pra área de combate... só ficar um mercador
+// na área segura do lado chama e um do lado juncal... opção inicial para quem está começando"): na área inicial ficam só o
+// Joca (Clareira) e o Pedrão, que foi para o pátio das carroças do Juncal (o lugar do Malaquias; pedra é material de
+// iniciante, metal pede fornalha); a rota entre os dois paga PACK_REGRAS.segura. O Malaquias foi para o nordeste (estrada
+// do covil, depois da ponte do Juncos) e a Dona Sálvia para o noroeste (estrada do campo Nv 44): lugares planos, colados
+// em estrada que já existia (o mapa não muda) e longe dos campos (nivelArea 1: caravana de qualquer nível usa). O Nico
+// deixa de ser mercador (semPack, remoção aprovada): fica no mesmo lugar como pescador. A Dona Marta fica no cais.
+// antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
-  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'pedra', x: -40, z: -30, ry: -1.2, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
-  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 560, z: 74, ry: 3.14, raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
-  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: 56, z: 126, ry: 2.6, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
-  { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
+  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'pedra', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
+  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 660, z: -146, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
+  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: -404, z: -220, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
+  { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
   { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 703, z: 64, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
 ];
 // os mercadores de pack entram na lista de NPCs do mapa (depois do sorteio das árvores e dos soltos, para nada mudar de
 // lugar; as posições acima foram conferidas longe de árvore, pedra, veio e solto)
-MAPA_CLAREIRA.npcs.push(...MERCADORES_PACK.map((n) => ({ ...n, nome: `${n.nome}, mercador`, roupa: 'peitoral0,calca0,botas0', funcao: 'pack', acoes: ['pack'],
+MAPA_CLAREIRA.npcs.push(...MERCADORES_PACK.map((n) => (n.semPack ? { ...n, merch: undefined, roupa: 'peitoral0,calca0,botas0', acoes: [], // o Nico (2026-12-03): pescador, sem pack
+  falas: ['Os packs agora são feitos longe daqui, onde tem briga. Eu fico com a minha vara.', 'Peixe bom é peixe de lago calmo.'] }
+  : { ...n, nome: `${n.nome}, mercador`, roupa: 'peitoral0,calca0,botas0', funcao: 'pack', acoes: ['pack'],
   falas: [`Eu faço o ${PACKS[n.merch].nome}. Traga o material e leve pra bem longe: quanto mais longe, mais paga!`,
     'Pack de outro mercador? Me entregue que eu pago bem. Pack feito aqui eu não compro.'] })));
 
@@ -2584,7 +2597,7 @@ for (const n of MERCADORES_MUNDO) {
   // de índice) e as que caem em cima delas só mudam de lugar, logo abaixo
   // Malaquias e Bráulio foram para o lado Juncal (André 2026-12-02): ficam fora do sorteio (um continue aqui mudaria a
   // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
-  const MUDARAM_JUNCAL = ['m_metal', 'm_couro'];
+  const MUDARAM_JUNCAL = ['m_metal', 'm_couro']; // 2026-12-03: Pedrão, Malaquias e Sálvia mudaram de novo; o sorteio usa n.antes (abaixo)
   const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
   const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
   const novas = [], PASSO = 6.5;
@@ -2599,7 +2612,7 @@ for (const n of MERCADORES_MUNDO) {
     let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
     if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
-    if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot(n.x - ax, n.z - az) < 5)) continue;
+    if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
     if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
@@ -2622,7 +2635,7 @@ for (const n of MERCADORES_MUNDO) {
     for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   for (const t of novas) for (const n of MERCADORES_PACK) { // Malaquias e Bráulio no Juncal: a árvore a menos de 5 m vai para 6 m (não some)
-    if (!MUDARAM_JUNCAL.includes(n.id)) continue;
+    if (!MUDARAM_JUNCAL.includes(n.id) && !n.antes) continue;
     const d = Math.hypot(t.x - n.x, t.z - n.z); if (d >= 5) continue;
     t.hx ??= t.x; t.hz ??= t.z; const k = 6 / (d || 1); t.x = +(n.x + (t.x - n.x) * k + (d ? 0 : 6)).toFixed(2); t.z = +(n.z + (t.z - n.z) * k).toFixed(2);
     t.y = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2);
