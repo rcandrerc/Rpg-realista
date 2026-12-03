@@ -74,7 +74,7 @@ export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(
 // quanto o mercador "para" paga pelo pack (sem o mercado cheio, que depende de quem entrega)
 // rota segura (André 2026-12-03: "só ficar um mercador na área segura... do lado chama, e um do lado juncal... o preço dele
 // bem inferior... opção inicial para quem está começando"): pack feito E entregue dentro da área inicial (ZONA_INICIAL) paga
-// PR.segura.preco fixo (mais o bônus de Mercador) e não entra na Regra F (nem cai, nem conta). Os de PvP seguem a conta.
+// PR.segura.preco fixo (mais o bônus de Mercador); entra na Regra F como qualquer pack (André 2026-12-03). Os de PvP seguem a conta.
 export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && naZonaInicial(para.x, para.z));
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
@@ -90,9 +90,10 @@ export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus '
 const MERCADO_CHAVE = '*';
 const mercadoN = (p, chave, agora) => { const e = p.pkD?.[chave]; if (!e) return 0; const s = e[0] - Math.max(0, agora - e[1]) / (PR.mercado.volta * 1000); return s > 0 ? s : 0; };
 export const mercadoK = (p, npc, k, agora = Date.now()) => Math.max(PR.mercado.minimo, 1 - PR.mercado.cai * Math.max(0, mercadoN(p, MERCADO_CHAVE, agora) - PR.mercado.livres));
-// a Regra F com a rota segura de fora (pk, n: o pack e o mercador que recebe)
-export const mercadoKPack = (p, n, pk, agora = Date.now()) => (packSeguro(pk, n) ? 1 : mercadoK(p, n.id, pk.k, agora));
-export const mercadoContaPack = (p, n, pk, agora = Date.now()) => { if (!packSeguro(pk, n)) mercadoConta(p, n.id, pk.k, agora); };
+// a Regra F na entrega (pk, n: o pack e o mercador que recebe). André 2026-12-03 ("quero regra F nos packs da safe sim"):
+// o pack da rota segura também conta e também cai (antes ficava de fora)
+export const mercadoKPack = (p, n, pk, agora = Date.now()) => mercadoK(p, n.id, pk.k, agora);
+export const mercadoContaPack = (p, n, pk, agora = Date.now()) => mercadoConta(p, n.id, pk.k, agora);
 export function mercadoConta(p, npc, k, agora = Date.now()) {
   const D = p.pkD ||= {};
   for (const q of Object.keys(D)) if (mercadoN(p, q, agora) <= 0) delete D[q];
