@@ -4262,7 +4262,9 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // escolta: lugar dos recrutas da caravana do clã bot em volta do carrinho do líder (caravana.js escoltaAmiga).
 export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14 };
 
-export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
+// min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
+// (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
+export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta

@@ -255,12 +255,15 @@ export const Caravana = {
     // André 2026-12-01: "na caravana ele deve chamar todos os seus recrutas" (como o jogador com Proteger o líder): chama
     // todos e espera todos chegarem; se a chamada vence (CARAVANA.chamaS) com pelo menos CARAVANA.min perto, sai com eles
     const venceu = E.carChama > 0 && E.carChama <= t;
-    if (livres.length < podem.length && !(venceu && livres.length >= CARAVANA.min)) {
+    // André 2026-12-03: "a partir do momento que tem o recruta, ele sempre vai chamar todos os recrutas que ele tiver... mas se
+    // não tiver, ele vai sozinho": com recruta, chama todos e só sai com pelo menos 1 do lado (CARAVANA.min ou 1); sem, sai sozinho
+    const minGrupo = podem.length ? Math.max(1, CARAVANA.min) : 0;
+    if (livres.length < podem.length && !(venceu && livres.length >= minGrupo)) {
       const R0 = this.rotaCaravana(C, E, L, L.prog.nivel | 0, c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade, false, this.alcanceCarroNpc(E, L)); if (!R0) return nao('sem rota/material de pack');
       // sem combustível não chama ninguém (2026-12-02, simulação: chamava, todos chegavam, faltava galão e os recrutas
       // ficavam o dia inteiro em "Proteger o líder" do lado dele esperando uma caravana que não saía)
       if (!this.galoesNpc(E, L, (dist(L, R0.A) + dist(R0.A, R0.B)) * 1.4)) return nao('sem combustível');
-      if (podem.length < CARAVANA.min) return nao(`só ${podem.length} recruta(s) livre(s)`);
+      if (podem.length < minGrupo) return nao(`só ${podem.length} recruta(s) livre(s)`);
       if (!(E.carChama > t)) { E.ordensT = 0; E.carChama = t + (CARAVANA.chamaS || 600); } // as ordens saem já (passoClasNpc), não no próximo ciclo
       E.carT = t + 30; // confere de novo logo, quando eles chegarem
       return nao(`chamando ${podem.length} recrutas (${livres.length} perto)`);
@@ -361,6 +364,11 @@ export const Caravana = {
     if (K.fase === 'fazer') { // faz um pack por vez (a barrinha de criar), larga do lado e os recrutas põem no carrinho
       const nas = membros.filter((a) => a.prog.pack).length, cabe = capacidadeCarrinho(c), vaiNoCarro = (c.packs || []).length + this.packsCaravana(K.id).length + nas;
       // larga do lado para os recrutas porem no carrinho; com o carrinho cheio, o último fica nas costas dele (André 2026-12-02)
+      // sem recruta na caravana (CARAVANA.min 0, André 2026-12-03): o líder mesmo põe o pack no carrinho, como o jogador
+      if (!membros.length && j.prog.pack && (c.packs || []).length < cabe && c.chao) {
+        if (dist(c.chao, j) > VEICULOS.carrinho.perto) { this.irDireto(j, c.chao.x, c.chao.z, false); return true; }
+        (c.packs ||= []).push(j.prog.pack); j.prog.pack = null; j.progSujo = true; return true;
+      }
       if (j.prog.pack && vaiNoCarro < cabe) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
       const cheio = vaiNoCarro + (j.prog.pack ? 1 : 0) >= Math.min(K.n, cabe + 1); // o carrinho + as costas do líder
       if (K.feitos >= K.n || cheio || (!j.prog.pack && (K.travou || 0) > 2)) {
@@ -381,6 +389,11 @@ export const Caravana = {
     if (K.fase === 'entregar') { // os recrutas descarregam; ele espera do lado do mercador
       // o pack das costas dele: entrega no mercador (o mesmo preço e conta dos recrutas)
       if (j.prog.pack && dist(B, j) <= PACK_REGRAS.falar - 0.5) { this.entregarPackCaravana(j, j, E, K, B); return true; }
+      // sem recruta (André 2026-12-03): o líder tira um pack do carrinho por vez e leva nas costas até o mercador
+      if (!membros.length && !j.prog.pack && (c.packs || []).length && c.chao) {
+        if (dist(c.chao, j) > VEICULOS.carrinho.perto) { this.irDireto(j, c.chao.x, c.chao.z, false); return true; }
+        this.pararAmiga(j); j.prog.pack = c.packs.pop(); j.montado = null; j.progSujo = true; return true;
+      }
       if (!(c.packs || []).length && !membros.some((a) => a.prog.pack) && !j.prog.pack) { K.fase = 'fim'; K.ok = true; return true; }
       const perto = j.prog.pack ? PACK_REGRAS.falar - 1 : 4; // com o pack nas costas chega até onde dá para entregar
       if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > perto) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);

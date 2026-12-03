@@ -190,12 +190,12 @@ ok(true, 'simulação roda com os recrutas');
 }
 {
   const { CLAS_NPC, vagasClaNpc, CLA: C2 } = await import('../../shared/dados.js');
-  ok(vagasClaNpc(CLAS_NPC[0]) === 2 && C2.max === 5, 'todos os clãs iguais: Lobos da Geada = Kira, Rufo, Lis + 2 recrutas (5 além do líder, clã Nv 5, André 2026-12-01)');
+  ok(vagasClaNpc(CLAS_NPC[0]) === 1 && C2.max === 5, 'todos os clãs iguais: Lobos da Geada = Kira, Rufo, Lis + 1 recruta (líder + 4, clã Nv 5, André 2026-12-03)');
 }
 {
   const { CLAS_NPC, vagasClaNpc, NPC_SOLDADO } = await import('../../shared/dados.js');
   const ch = CLAS_NPC.find((C) => C.id === 'chama');
-  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 3, 'Guarda da Chama: Dario líder, Cecília e Lia + até 3 recrutas');
+  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 2, 'Guarda da Chama: Dario líder, Cecília e Lia + até 2 recrutas (líder + 4, André 2026-12-03)');
   const s3 = new Simulacao(MAPA_CLAREIRA);
   const q = s3.adicionarJogador('Q', 'Quim', undefined, { conta: 12 }); q.criando = false;
   s3.carregarClasNpc(null);
