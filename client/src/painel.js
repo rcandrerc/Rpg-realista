@@ -341,7 +341,13 @@ function cartaoSobe(S) {
   f.append(icone('lider', 'Nível do líder', S.nvLider, S.lider), icone('ouro', 'Ouro no cofre', S.cofre, S.ouro));
   for (const it of S.itens) f.append(icone(it.k, it.nome, it.tem, it.n));
   c.append(f);
-  c.append(el('div', 'faz', pronto ? 'Tudo pronto: suba o clã no jogo, no painel do Clã.' : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
+  if (leve.sala) { // no mundo (jogo leve), como o menu do clã do jogo: o cofre (depositar/sacar) e Melhorar clã (teste 2026-12-03: no leve não dava)
+    c.append(el('div', 'faz', `Cofre do clã: ${num(S.cofre)} de ouro`));
+    const l2 = el('div', 'qtd-linha'), q = el('input'); q.type = 'number'; q.min = 1; q.inputMode = 'numeric'; q.value = Math.max(1, S.ouro - S.cofre); q.style.flex = '1';
+    l2.append(q, bt('Depositar', () => { mandar('cla', { acao: 'depositar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }), bt('Sacar', () => { mandar('cla', { acao: 'sacar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }, true)); c.append(l2);
+    if (pronto) { const b = el('div', 'bts'); b.append(bt(`⬆️ Melhorar clã para o Nv ${S.nv}`, () => { mandar('cla', { acao: 'melhorar' }); setTimeout(() => pedir({ acao: 'ver' }), 600); })); c.append(b); }
+  }
+  c.append(el('div', 'faz', pronto ? (leve.sala ? 'Tudo pronto: toque em Melhorar clã.' : 'Tudo pronto: suba o clã no jogo, no painel do Clã.') : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
   return c;
 }
 
@@ -482,7 +488,8 @@ function cartaoRecrutador(K) {
   const c = el('div', 'card'), l = el('div', 'linha');
   l.append(el('div', 'nome', `🛡️ ${K.n}`), el('div', 'nv', `Clã Nv ${K.nv} · ${K.membros}/${K.vagas} vagas`)); c.append(l);
   const ouro = leve.f?.eu?.[7] | 0;
-  if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
+  if (!K.vagas) c.append(el('div', 'faz', 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2 (Melhorar clã, mais abaixo).')); // teste 2026-12-03: longe do Recrutador não dizia por que 0/0
+  else if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
   else if (K.membros >= K.vagas) c.append(el('div', 'faz', !K.vagas ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2.' : `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`)); // André 2026-12-03: Nv 1 = 0 vagas
   else c.append(el('div', 'faz', 'O Recrutador mostra 3 candidatos: escolha um.'));
   const bts = el('div', 'bts'); bts.style.flexWrap = 'wrap';
@@ -1237,6 +1244,10 @@ function eventoLeve(e) {
     const t = performance.now(); L.slice(0, 9).forEach(([txt, c], i) => FX.push({ f: ['T', e.x, e.z, txt, c, i], t: t + i * 150 })); animarJa();
   } else if (e.t === 'nivel') { FX.push({ f: ['N', e.nivel], t: performance.now() }); animarJa(); } // subiu de nível: o brilho dourado no herói (fx.subir_nivel)
   else if (e.t === 'balao') { if (e.id && e.texto) BALOES_FALA.set(e.id, { texto: String(e.texto).slice(0, 140), t: performance.now() }); }
+  else if (e.t === 'leveRota' && !e.pontos.length && leve.depois && !leve.depois.ida) { const D = leve.depois; leve.depois = null; leve.depoisFim = Date.now(); // chegou perto de quem ia trocar/duelar: pede agora
+    const o = (leve.f?.g || []).find((g) => g[7] === D.com), d = o ? Math.hypot(o[1] - leve.f.eu[0], o[2] - leve.f.eu[1]) : 99;
+    if (e.chegou && Date.now() < D.ate) { if (d <= 6) mandar(D.tipo, { acao: D.acao, com: D.com }); else aviso(`${D.nome} saiu de perto`); }
+    if (e.texto && !e.chegou) aviso(e.texto); leve.rota = null; }
   else if (e.t === 'leveRota') { if (e.pontos.length && aba === 'jogar') vista = null; leve.rota = e.pontos.length ? e.pontos : null; leve.rotaI = 0; if (e.pontos.length) leve.rotaNome = e.nome || ''; if (e.texto) aviso(e.texto); }
   else if (e.t === 'leilao') { leve.leilao = e; leve.sujo = true; }
   else if (e.t === 'bau') { leve.bau = e; leve.sujo = true; }
@@ -2266,6 +2277,7 @@ function desenharJogar() {
   if (!leve.mapa) { /* sem a lista dos lugares ainda: espera */ }
   else if (!P.totem || morto) leve.totemVisto = morto ? 'morto' : null;
   else if (leve.totemVisto === undefined || leve.totemVisto === 'morto' || P.totem.id === leve.totemChegada) { leve.totemVisto = P.totem.id; leve.totemChegada = null; }
+  else if (leve.totemVisto !== P.totem.id && (document.querySelector('.janelaLeve') || Date.now() - (leve.depoisFim || 0) < 5000)) leve.totemVisto = P.totem.id; // uma janela aberta (troca, duelo…): não abre o mapa por cima (teste 2026-12-03)
   else if (leve.totemVisto !== P.totem.id && leve.parado && !mapaGeral && !joyC?.classList.contains('on')) { leve.totemVisto = P.totem.id; abrirMapaTotem(P.totem); return; }
   if (chave === jogarChave && !leve.sujo && raiz.contains(st)) return;
   if (document.activeElement?.tagName === 'INPUT' && raiz.contains(document.activeElement) && chave === jogarChave) return; // digitando: não refaz
@@ -3063,7 +3075,9 @@ function desenharSocial() {
     for (const o of L) {
       const d = Math.round(Math.hypot(o[1] - leve.f.eu[0], o[2] - leve.f.eu[1]));
       const r = el('div', 'recLeve'), n = el('div', 'n'); n.append(el('b', null, `${o[0]} · Nv ${o[5]}`), el('small', null, `${d} m${o[4] ? ' · bot' : ''}`)); r.append(n);
-      const b = (t, tipo, acao) => { const x = el('button', null, t); x.style.minWidth = '0'; x.style.padding = '0 10px'; x.onclick = () => mandar(tipo, { acao, com: o[7] }); r.append(x); };
+      // troca e duelo precisam de 6 m: longe, o herói anda até a pessoa e pede ao chegar (teste 2026-12-03: só vinha o recado "chega mais perto")
+      const b = (t, tipo, acao) => { const x = el('button', null, t); x.style.minWidth = '0'; x.style.padding = '0 10px';
+        x.onclick = () => { if ((tipo === 'troca' || tipo === 'duelo') && d > 5) { leve.depois = { tipo, acao, com: o[7], nome: o[0], ate: Date.now() + 90000 }; aviso(`Indo até ${o[0]}…`); irLeve({ x: o[1], z: o[2], nome: o[0] }); } else mandar(tipo, { acao, com: o[7] }); }; r.append(x); };
       b('👥', 'time', 'convidar'); b('⚔️', 'duelo', 'pedir'); b('🔁', 'troca', 'pedir'); b('🤝', 'amigo', 'pedir');
       c.append(r);
     }
