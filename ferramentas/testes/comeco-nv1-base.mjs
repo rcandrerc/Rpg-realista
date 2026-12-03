@@ -25,6 +25,8 @@ if (R) { a.x = R.x + 1; a.z = R.z + 1; }
 a.prog.ouro = 100000;
 const T = CLA.tiers[0];
 s.cla('A', { acao: 'recrutar', tier: T.id }); s.passo(0.1);
+ok(a.prog.cla.m.length === 0, 'clã Nv 1 não tem vaga (só a base, André 2026-12-03)');
+a.prog.cla.nv = 2; s.cla('A', { acao: 'recrutar', tier: T.id }); s.passo(0.1);
 ok(a.prog.cla.m.length === 1, `contrata um recruta no Recrutador (${ev().filter((e) => e.t === 'aviso').map((e) => e.texto).join(' | ')})`);
 // escolhe a base perto da Clareira: o primeiro lugar bom num anel em volta do começo
 let lugar = null;

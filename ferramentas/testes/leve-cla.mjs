@@ -11,7 +11,8 @@ a.criando = false; a.ciente = true; a.prog.ouro = 5000; a.prog.nivel = 30; a.lev
 ok(s.claLeve(a)?.sem === 1, 'sem clã: o leve mostra Fundar');
 s.cla('A', { acao: 'fundar', nome: 'Ruivas' });
 const K = s.claLeve(a);
-ok(K && K.n === 'Ruivas' && K.vagas === 1 && K.membros === 0 && K.base === 0, 'fundou: nome, 1 vaga, sem base');
+ok(K && K.n === 'Ruivas' && K.vagas === 0 && K.membros === 0 && K.base === 0, 'fundou: nome, 0 vagas no Nv 1 (André 2026-12-03), sem base');
+a.prog.cla.nv = 2; ok(s.claLeve(a).vagas === 1, 'clã Nv 2: 1 vaga');
 const I = s.claInfo(a);
 ok(JSON.stringify(K.tiers) === JSON.stringify(I.tiers), 'os tiers e preços são os mesmos do menu do jogo (claInfo)');
 // longe do Recrutador: o servidor recusa, como no jogo

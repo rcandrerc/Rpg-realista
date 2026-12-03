@@ -1963,7 +1963,9 @@ export const Cla = {
   iniciarClaNpc(C, E, rnd = Math.random) {
     const I = C.inicio, T = CLA.tiers.find((t) => t.id === I.tier) || CLA.tiers[0], agora = Date.now();
     E.nv = Math.max(1, Math.min(CLA.max, I.nv | 0));
-    const n = Math.min(I.recrutas | 0, vagasClaNpc(C, E.nv, E));
+    // clã que nasce pronto (Presas do Inverno: Nv 4 com 4 recrutas, André 2026-11-30) é como clã antigo: fica com o que tinha
+    // (André 2026-12-03: "quem já tá do jeito que tá, fica"); o limite novo (vagasCla) vale para as contratações seguintes
+    const n = Math.min(I.recrutas | 0, Math.max(vagasClaNpc(C, E.nv, E), E.nv - fixosNpc(C, E).length));
     for (let i = 0; E.m.length < n && i < n * 3; i++) {
       const m = sortearComFicha(rnd, T, 1, agora), nv = I.nivel[0] + Math.floor(rnd() * (I.nivel[1] - I.nivel[0] + 1));
       if (E.m.some((o) => o.id === m.id)) continue;

@@ -22,7 +22,7 @@ a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 40;
 s.cla('A', { acao: 'fundar', nome: 'Jantar' });
 const p = a.prog, c = p.cla;
 const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador');
-c.nv = 4; a.x = r.x + 1; a.z = r.z;
+c.nv = 5; a.x = r.x + 1; a.z = r.z; // 4 vagas (André 2026-12-03: Nv 5 = 4)
 for (let i = 0; i < 4; i++) s.cla('A', { acao: 'recrutar', tier: 'recruta' });
 const pc = acharLugarBase(-6, 1, 'chama', []);
 a.x = pc.x; a.z = pc.z;

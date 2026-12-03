@@ -43,7 +43,9 @@ for (let i = 0; i < 20; i++) s.passo(0.1);
 ok(meus(F).every((x) => x.amiga.time === T) && meus(A).every((x) => x.amiga.time === T), 'depois de andar, todo mundo continua no time');
 
 // 2) limite por clã (TIME.max cada): o André chega a 5 do clã dele, o 6º não entra
-for (let i = 0; i < 3; i++) s.cla('A', { acao: 'recrutar', tier: 'veterano' });
+// André 2026-12-03: o clã é líder + 4 (cabe no time); clã antigo com 5 recrutas fica com eles: simula um assim
+{ const { CLA } = await import('../../shared/dados.js'); const r0 = CLA.recrutas, m0 = CLA.max; CLA.recrutas = 5; CLA.max = 6;
+  for (let i = 0; i < 3; i++) s.cla('A', { acao: 'recrutar', tier: 'veterano' }); CLA.recrutas = r0; CLA.max = m0; }
 const sobra = meus(A).filter((x) => x.amiga.time !== T);
 const avL = [];
 for (const x of sobra) { x.amiga.x = A.x + 1; x.amiga.z = A.z; avL.push(...avisos(() => s.time('A', { acao: 'convidar', com: x.amiga.id }))); }

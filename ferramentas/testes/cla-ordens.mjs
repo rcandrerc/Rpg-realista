@@ -127,7 +127,8 @@ ok(true, 'simulação roda com o líder comandando');
   const nvC = E4.nv; E4.prox = Date.now() + 9e9; s4.passoClasNpc();
   ok(E4.nv === nvC + 1, `com o material na mochila do líder o clã sobe (Nv ${nvC} -> ${E4.nv})`);
   E4.prox = Date.now() - 1; s4.passoClasNpc();
-  ok(E4.m.length === 1, `abriu vaga e o Gael contratou (${E4.m.map((m) => m.nome)})`);
+  { const { vagasClaNpc } = await import('../../shared/dados.js'), v = vagasClaNpc(G, E4.nv, E4); // André 2026-12-03: vagas = Nv - 1, os fixos contam
+    ok(E4.m.length === Math.min(1, v), `${v ? 'abriu vaga e o Gael contratou' : 'Kira, Rufo e Lis ocupam as vagas do Nv ' + E4.nv + ': ninguém novo'} (${E4.m.map((m) => m.nome)})`); }
 }
 
 // 9) lista de amigos: dos bots, só o líder de clã do lado do jogador (André 2026-11-23)
