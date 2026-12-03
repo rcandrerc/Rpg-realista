@@ -2060,8 +2060,10 @@ export class Simulacao {
     for (const j of this.jogadores.values()) {
       if (!j.caverna) continue;
       if (j.morto && j.corrida) continue; // caiu na corrida e vai renascer na fogueira (shared/corrida.js)
-      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (this.naCaverna(j) ? { s: 1e6 } : null);
-      if (!c || !this.naCaverna(j)) { // saiu pela boca (ou por cima): a entrada acabou
+      // gruta com dungeon (fase 2): na frente do selo dela (o pedaço do túnel antes dele) a entrada ainda vale
+      const dentroJ = this.naCaverna(j) || (!j.morto && !!this.dungeonDoSelo(j.x, j.z));
+      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (dentroJ ? { s: 1e6 } : null);
+      if (!c || !dentroJ) { // saiu pela boca (ou por cima): a entrada acabou
         j.corrida = null;
         j.caverna = null;
         this.evento({ t: 'caverna', id: j.id, aberta: false });

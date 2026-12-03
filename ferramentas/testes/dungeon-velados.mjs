@@ -66,6 +66,8 @@ const C = s.corridaDe(a);
 ok(!!a.caverna && C?.def === G && qt(a, 'fragmento') === 0 && qt(a, 'selo_partido') === 0 && qt(a, 'barra_aco') === 0, 'o selo consumiu o material e abriu a corrida da Toca: ' + av);
 s.item('B', { acao: 'usar_passe' });
 ok(!!b.caverna && b.corrida === C.id, 'o do time entrou de graça');
+for (let t = 0; t < 40; t++) s.passo(0.05);
+ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'parado na frente do selo aberto, a entrada continua valendo');
 // 6) com o passe pronto ele é gasto (e o material fica)
 {
   const s2 = new Simulacao(MAPA_CLAREIRA), c = s2.adicionarJogador('C', 'Caio', null, { conta: 9 }); c.prog.nivel = 46;

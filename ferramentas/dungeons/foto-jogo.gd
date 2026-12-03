@@ -42,6 +42,7 @@ func por(p: Vector3, olhar := Vector3.INF) -> void:
 	m.heroi.position = m.mov.posicao()
 	if olhar != Vector3.INF:
 		m.mov.ry = atan2(olhar.x - p.x, olhar.z - p.z)
+		m.cam.yaw = atan2(p.x - olhar.x, p.z - olhar.z) # a câmera atrás do herói, olhando para onde ele vai
 	m.cam.colocar(m.heroi.position)
 # anda de a até b no chão (o corpo anda de verdade: a câmera e a animação acompanham)
 func andar(a: Vector3, b: Vector3, vel := 4.2) -> void:
@@ -170,9 +171,12 @@ func roteiro_gruta() -> void:
 	por(amostra(A, porta - 14.0), sp)
 	await esperar(90)
 	await foto("01-gruta")
-	por(sp, sv)
+	var sl := amostra(A, porta - 6.0)
+	por(sl, sv)
 	await esperar(90)
 	await foto("02-selo")
+	por(sp, sv)
+	await esperar(20)
 	m.rede("item", {"acao": "usar_passe"})
 	await esperar(60)
 	print("selo aberto: ", m.mov.selo_aberto)
