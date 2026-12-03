@@ -64,7 +64,7 @@ const cor = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : 0x88888
 export function claValido(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const n = nomeCla(c.n); if (!n) return null;
-  const out = { ...(Number.isFinite(+c.saiu) && +c.saiu > 0 ? { saiu: Math.round(+c.saiu) } : {}), n, c: int(c.c, 0, 9e15, Date.now()), cofre: int(c.cofre, 0, 1e9, 0), sem: int(c.sem, 0, 9e15, 0), m: [], log: [] };
+  const out = { ...(c.dv2 ? { dv2: 1 } : {}), ...(Number.isFinite(+c.saiu) && +c.saiu > 0 ? { saiu: Math.round(+c.saiu) } : {}), n, c: int(c.c, 0, 9e15, Date.now()), cofre: int(c.cofre, 0, 1e9, 0), sem: int(c.sem, 0, 9e15, 0), m: [], log: [] };
   for (const m of Array.isArray(c.m) ? c.m.slice(0, CLA.max) : []) {
     if (!m || typeof m.id !== 'string' || !/^rc[a-z0-9]{4,16}$/.test(m.id) || out.m.some((o) => o.id === m.id)) continue;
     out.m.push(membroValido(m));
@@ -274,7 +274,7 @@ export const Cla = {
     return { n: c.n, cofre: c.cofre, semana: semanaCla(c), prox: Math.max(0, c.sem - Date.now()), max: vagasCla(c.nv), vmax: CLA.recrutas, nv: c.nv || 1, // max: vagas de recruta do nível (André 2026-12-03: Nv 1 = 0 ... Nv 5 = 4); vmax: o teto
       sobe: this.subirInfo(j), perto: this.pertoRecrutador(j),
       eu: { nome: j.nome, nv, ...st(j, j.prog) },
-      m: c.m.map((m) => { const a = vivos.get(m.id); return { id: m.id, nome: m.nome, tier: tierDe(m.tier).nome, nv: a ? a.prog.nivel | 0 : m.nv, sem: semanaDe(tierDe(m.tier), a ? a.prog.nivel | 0 : m.nv), on: a ? 1 : 0, ...(m.dev ? { dev: m.dev } : {}), g: m.g,
+      m: c.m.map((m) => { const a = vivos.get(m.id); return { id: m.id, nome: m.nome, tier: tierDe(m.tier).nome, nv: a ? a.prog.nivel | 0 : m.nv, sem: semanaDe(tierDe(m.tier), a ? a.prog.nivel | 0 : m.nv), on: a ? 1 : 0, ...(m.dev ? { dev: m.dev, devFalta: Math.max(0, m.dev + CLA.calote - Date.now()) } : {}), g: m.g,
         ...this.moralInfo(m, c.vis, eM, a, j), // moral e produção (MORAL): seta + % e ~N/h
         fn: m.fn || { k: 'livre' }, c: 'r:' + m.id, ...(a ? { ...st(a, a.prog), ...this.fzRecruta(a, j), ...(this.levarQtd(a) ? { lv: this.levarQtd(a) } : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a), ...(a.time && a.time === j.time ? { time: 1 } : {}) } : {}) }; }), // x, z: "Ver no mapa"; c: conta (Mensagem), bid: o corpo (Time)
       bauCla: temBau ? bau : null, plantas: plantasFazenda(), arvores: arvoresCla(),
@@ -1122,6 +1122,9 @@ export const Cla = {
     this.marcarTimeRecrutas(j);
     for (const x of this.recrutasNoMundo(j)) { const m = x.amiga && c.m.find((o) => o.id === x.AMIGA.id); if (m) m.nv = x.amiga.prog.nivel | 0; }
     let mudou = false;
+    // prazo de 7 dias (André 2026-12-03): a dívida acumulada é cobrada INTEIRA quando ele entra e o prazo conta a partir desse
+    // login (m.dev = quando a dívida apareceu). Quem estava devendo com a regra antiga recomeça o prazo uma vez
+    if (!c.dv2) { c.dv2 = 1; for (const m of c.m) if (m.dev) m.dev = agora; mudou = true; }
     for (let k = 0; c.sem <= agora && k < 60; k++) {
       c.sem += CLA.semana; mudou = true;
       if (!c.m.length) continue;
@@ -1129,7 +1132,7 @@ export const Cla = {
       for (const m of c.m) {
         const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
         if (c.cofre >= v) { c.cofre -= v; this.logCla(c, `Semana de ${m.nome}`, -v); if (m.dev) delete m.dev; }
-        else if (!m.dev) { m.dev = c.sem - CLA.semana; this.logCla(c, `${m.nome} sem pagamento`); }
+        else if (!m.dev) { m.dev = agora; this.logCla(c, `${m.nome} sem pagamento`); }
       }
     }
     for (const m of [...c.m]) if (m.dev && agora - m.dev >= CLA.calote) {
@@ -1158,6 +1161,19 @@ export const Cla = {
     if (B) this.baseDoClaMudou(j);
     if (mudou) j.progSujo = true;
     this.aplicarFuncoes(j);
+  },
+  // prazo vencido com o líder FORA do jogo: quem saiu devendo perde os recrutas mesmo assim (André 2026-12-03); quem saiu sem
+  // dívida nunca perde nada offline (a semana só é cobrada quando ele entra). c = o clã gravado na conta. Devolve true se mudou
+  caloteOffline(conta, c) {
+    if (!c?.m?.length) return false;
+    const agora = Date.now(), fora = c.m.filter((m) => m.dev && agora - m.dev >= CLA.calote); if (!fora.length) return false;
+    const copia = this.clasFora?.get(conta);
+    for (const m of fora) {
+      c.m.splice(c.m.indexOf(m), 1); this.tirarRecruta(m.id, { conta });
+      if (copia && copia !== c) { const i = copia.m?.findIndex((o) => o.id === m.id); if (i >= 0) copia.m.splice(i, 1); }
+      this.logCla(c, `${m.nome} foi embora sem pagamento`);
+    }
+    return true;
   },
   // depósito novo: paga quem estava devendo (a semana inteira dele)
   pagarDevendo(j) {
