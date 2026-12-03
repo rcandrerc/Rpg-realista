@@ -3124,6 +3124,24 @@ function desenharPersonagem() {
       }
     }
   }
+  // habilidades (a aba Habilidades do jogo, menu.gd): Nv x/max, números, barra de usos e o Tomo ("Usar Tomo" = usar da mochila)
+  { const c = card('📖 Habilidades');
+    for (const [bk, rot] of [['espada', 'Espada'], ['cajado', 'Cajado'], ['geral', 'Gerais']]) {
+      const L = P.hs.filter((h) => h[2] === bk); if (!L.length) continue; c.append(el('div', 'faz', rot));
+      for (const [, n, , desc, lib, nv, max, uso, usoZ, lin, prox, ti] of L) {
+        const livre = lib <= (P.nv | 0), r = el('div', 'recLeve'), x = el('div', 'n'); x.style.flex = '1';
+        x.append(el('b', null, livre ? `${n} · Nv ${nv}/${max ?? nv}` : n), el('small', null, livre ? desc : `Libera no nível ${lib}. ${desc}`));
+        if (lin) { const l = el('small', null, lin); l.style.color = livre ? '#d9ccb3' : ''; x.append(l); }
+        if (livre && max != null) {
+          if (nv < max) { const b = el('div', 'barra'), i = el('b'); i.style.width = Math.min(100, (uso / Math.max(1, usoZ)) * 100) + '%'; i.style.background = '#8c6b33'; b.append(i); x.append(b, el('small', null, `${uso}/${usoZ} usos`)); }
+          const t = el('small', null, prox); t.style.color = ti === -2 ? '#9bbf8c' : '#d9b4ff'; x.append(t);
+        }
+        r.append(x);
+        if (livre && ti >= 0) { const u = el('button', 'on', 'Usar Tomo'); u.onclick = () => mandar('item', { acao: 'usar', i: ti }); r.append(u); }
+        c.append(r);
+      }
+    }
+  }
   // profissões (a aba Profissões do jogo): rank, nível, pontos, a barra e o que o rank já dá
   if (P.pf) { const c = card('⚒️ Profissões'); let gr = '';
     for (const [nome, grupo, desc, nv, rank, pts, a, z, bon] of P.pf) {
