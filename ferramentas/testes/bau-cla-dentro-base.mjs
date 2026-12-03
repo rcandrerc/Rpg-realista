@@ -4,6 +4,7 @@
 // Fora da área, tudo como antes. Mesma regra para jogador e bot.
 // Uso: node ferramentas/testes/bau-cla-dentro-base.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
+import { RECEITAS, CONSTRUCOES, ITENS } from '../../shared/dados.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -29,14 +30,21 @@ ok(!!s.dentroDaBaseCla(a), 'no canto está dentro da área do clã');
 ok(!s.forjaBasePerto(a) && !s.bancadaBasePerto(a), 'longe da forja e da bancada');
 ok(!!s.bauNaMesa(a), 'o Baú do Clã vale em qualquer lugar dentro da base');
 ok(s.matContar(a, 'barra_ferro') === 3, 'conta o material do Baú do Clã');
-ok(s.motivoReceita(a, { prof: 'fer', faz: 'espada', usa: { barra_ferro: 3, lenha: 2 }, vigor: 4, nivel: 1 }).motivo === '', 'Criar espada longe da bigorna, dentro da base');
+// André 2026-12-03 (depois): o que é feito NA bigorna/bancada só de perto, como sempre
+ok(/bigorna/.test(s.motivoReceita(a, RECEITAS.espada).motivo), 'longe da bigorna, dentro da base: espada não sai');
+// o Criar que não pede estação (peça de construção sem bancada): em qualquer lugar da base, gastando o Baú do Clã
+{
+  const k = Object.keys(CONSTRUCOES).find((x) => !CONSTRUCOES[x].bancada && !CONSTRUCOES[x].nivel && !CONSTRUCOES[x].ouro && Object.keys(CONSTRUCOES[x].custo || {}).length && !s.motivoFabricar({ ...a, prog: { ...a.prog, mochila: a.prog.mochila.map(() => null) } }, x)?.startsWith?.(ITENS['obra_' + x]?.nome || '#'));
+  BC.itens.fill(null); Object.entries(CONSTRUCOES[k].custo).forEach(([m, n], i) => { BC.itens[i] = { k: m, n }; });
+  s.fabricarUm('A', k); const e = ev();
+  ok(contar(a.prog.mochila, 'obra_' + k) === 1 && BC.itens.every((o) => !o), `criou ${k} (sem bancada) longe de tudo, com o Baú do Clã: ` + avisos(e));
+  ok(e.some((x) => x.t === 'matcla'), 'avisa o app do novo saldo');
+}
+// colado na bigorna da forja: cria a espada com o Baú do Clã
+a.x = D.forja.x; a.z = D.forja.z; BC.itens[0] = { k: 'barra_ferro', n: 3 }; BC.itens[1] = { k: 'lenha', n: 2 };
 s.criar('A', { r: 'espada' }); let e = ev();
-ok(contar(a.prog.mochila, 'espada') === 1 && contar(BC.itens, 'barra_ferro') === 0 && contar(BC.itens, 'lenha') === 0, 'criou a espada gastando o Baú do Clã: ' + avisos(e));
-ok(e.some((x) => x.t === 'matcla'), 'avisa o app do novo saldo');
-// bancada da forja também vale de longe (botas: couro 4 + tecido 1)
-BC.itens[0] = { k: 'couro', n: 4 }; BC.itens[1] = { k: 'tecido', n: 1 };
-s.criar('A', { r: 'botas' }); e = ev();
-ok(contar(a.prog.mochila, 'botas') === 1 && contar(BC.itens, 'couro') === 0, 'criou botas (bancada) de longe: ' + avisos(e));
+ok(contar(a.prog.mochila, 'espada') === 1 && contar(BC.itens, 'barra_ferro') === 0, 'na bigorna cria a espada gastando o Baú do Clã: ' + avisos(e));
+a.x = canto.x; a.z = canto.z;
 // barras continuam só na fornalha
 ok(/fornalha/.test(s.motivoReceita(a, { prof: 'fer', faz: 'barra_ferro', usa: { minerio_ferro: 3, lenha: 1 }, vigor: 1, nivel: 1 }).motivo), 'barras seguem só na fornalha');
 // fora da base: nada muda
