@@ -84,3 +84,15 @@ x.cabecaAmiga = cabeca;
   ok(!x.degrauAmiga(j, longe) && Math.hypot(j.x - (pc.x + 80), j.z - (pc.z + 80)) < 0.1, `ponto a mais de ${BOT_DESTRAVA.degrau} m: não aparece lá`);
   ok(x.degrauAmiga(j, perto) && Math.hypot(j.x - perto.x, j.z - perto.z) < BOT_DESTRAVA.pulo + 0.5, `ponto a 20 m: aparece lá (${Math.round(j.x)}, ${Math.round(j.z)})`);
 }
+// 3b) degrau longe (simulação 2026-12-03: Gael ao pé de um barranco de 9 m, a casa 80 m adiante no alto): sobe só o barranco
+//     logo à frente, nunca o caminho todo; chão plano à frente, não pula
+{
+  const alt0 = s.terreno.altura.bind(s.terreno), X0 = pc.x + 80, Z0 = pc.z + 80;
+  const plano = () => 5, morro = (x) => (x > X0 + 6 ? 14 : 5);
+  for (const [nome, f, quer] of [['plano', plano, false], ['barranco 6 m à frente', morro, true]]) {
+    s.terreno.altura = (x) => f(x); Object.assign(j, { x: X0, z: Z0, y: 5 });
+    const r = x.degrauAmiga(j, { x: X0 + 80, z: Z0 }), dx = j.x - X0;
+    ok(quer ? r && dx > 6 && dx < 14 : !r && dx === 0, `alvo a 80 m, ${nome}: ${quer ? 'sobe só o barranco' : 'não pula'} (andou ${dx.toFixed(1)} m)`);
+  }
+  s.terreno.altura = alt0;
+}
