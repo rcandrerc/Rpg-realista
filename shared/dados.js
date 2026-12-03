@@ -725,6 +725,7 @@ export const LUGAR_DO_VEIO = {
   cobre2: 'do Riacho', cobre3: 'da Encosta', cobre4: 'do Barranco', cobre5: 'da Raiz Torta',
   ferro2: 'da Bigorna', ferro3: 'do Corvo', ferro4: 'da Ferrugem',
   cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco', cristal4: 'do Penhasco', // cristal4: avulso do oeste (MINAS_PVP, 2026-12-03)
+  ferro5: 'do Rio Claro', ferro6: 'da Serra Velha', ferro7: 'da Ribeira', // avulsos de ferro da zona de combate de Vael (MINAS_PVP, 2026-12-03 14:19)
   pedra7: 'do Moinho', cobre6: 'da Raposa', pedra8: 'do Musgo', pedra9: 'da Coruja', cobre7: 'do Vau',
   // mundo grande: pelo campo de caça de perto (LUGARES_MUNDO, perto)
   c_v1: 'da Serra Cinzenta', c_v2: 'do Vale Frio', c_v3: 'do Espinheiro', c_v4: 'da Ribanceira', c_v5: 'do Rochedo Alto',
@@ -2579,13 +2580,20 @@ export const MINAS_PVP = {
   // id do spot da área inicial -> minério novo (ferro vira cobre; cristal vira pedra)
   trocar: { ferro1: 'cobre', ferro2: 'cobre', ferro3: 'cobre', ferro4: 'cobre', cristal1: 'pedra', cristal2: 'pedra', cristal3: 'pedra',
     m_c_v1_ferro: 'cobre', m_c_v3_ferro: 'cobre', m_c_v5_ferro: 'cobre', m_c_v7_ferro: 'cobre', m_cav_serra_norte: 'cobre' },
+  // André 2026-12-03 14:11 (remoção aprovada no cartão das 14:19, "Sim, sem mexer no clã"): "era para os recursos
+  // migalhinhas ficarem nesse continente inicial e na ilha do meio e no continente principal, que é onde o jogo vai ser o
+  // endgame, tem as minas abandonadas lá". As duas minas grandes saíram de Vael (-340,32 e 672,28) e foram para a Aurora,
+  // na região que abre no Nv 80, perto da estrada: ferro farto só lá; em Vael só os pontinhos lentos.
   grandes: [
-    { id: 'mina_ferro_oeste', nome: 'Mina de Ferro do Oeste', tipo: 'ferro', x: -340, z: 32, r: 13, veios: 20, volta: 420, boca: -2.9 },
-    { id: 'mina_cristal_leste', nome: 'Mina de Cristal do Leste', tipo: 'cristal', x: 672, z: 28, r: 11, veios: 14, volta: 480, boca: 2.9 },
+    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
+    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
   ],
-  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal (o leste já tem os de ferro do campo Nv 47 e da Gruta dos Juncos)
-  avulsos: [['cristal4', 'cristal', -432, -284]],
-  voltaAvulso: 1800, // s: o spot pequeno de ferro ou cristal fora da área inicial (antes 420 o ferro e 480 o cristal)
+  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
+  // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
+  // ali, e acabou... o respawn time ser longuinho")
+  avulsos: [['cristal4', 'cristal', -432, -284], ['ferro5', 'ferro', -364, 36], ['ferro6', 'ferro', -420, -332], ['ferro7', 'ferro', 700, -128]],
+  voltaAvulso: 1800, // s: o spot pequeno de cristal fora da área inicial (antes 480)
+  voltaFerro: 3600, // s: todo ferro de Vael (pontinhos e Gruta dos Juncos) volta em 1 h (antes 420 e 1800)
   raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
 };
 {
@@ -2598,10 +2606,11 @@ export const MINAS_PVP = {
     for (const v of VEIOS) if (v.mina === m.id) v.tipo = novo;
   }
   for (const m of MINA) if ((m.tipo === 'ferro' || m.tipo === 'cristal') && m.pequeno && !m.tunel) m.volta = MINAS_PVP.voltaAvulso;
+  for (const m of MINA) if (m.tipo === 'ferro' && (m.pequeno || m.tunel)) m.volta = MINAS_PVP.voltaFerro; // o da Gruta dos Juncos também
   // pequeno: fora do naMina (o chão já está livre; a mata não muda)
   for (const g of MINAS_PVP.grandes) { const m = { ...g, grande: true, pequeno: true, mundo: true }; MINA.push(m); VEIOS.push(...veiosDaZona(m)); }
   for (const [id, tipo, x, z] of MINAS_PVP.avulsos) {
-    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
+    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: tipo === 'ferro' ? MINAS_PVP.voltaFerro : MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
     MINA.push(m); VEIOS.push(...veiosDaZona(m));
   }
 }
