@@ -10,10 +10,13 @@ const [arq, n, tid, flip, rot] = [process.argv[2], process.argv[3], process.argv
 const L = JSON.parse(fs.readFileSync(arq))[n];
 const G = gradeDoMundo(), h = (x, z) => alturaMundo(G, x, z);
 const T = TUNEIS_MUNDO.find((t) => t.id === tid), f = T.amostras[T.amostras.length - 1];
+const POCO = !!process.env.POCO;
 const ca = Math.cos(rot * Math.PI / 180), sa = Math.sin(rot * Math.PI / 180);
-const nos = L.nos.map((q, i) => { const x = q.x * flip; const o = { x: +(x * ca - q.y * sa).toFixed(2), y: +(x * sa + q.y * ca).toFixed(2), r: q.r, h: q.h, tipo: q.tipo }; if (i === 0) { o.x = 0; o.y = 5; o.h = 0; } return o; });
+const nos = L.nos.map((q, i) => { const x = q.x * flip; const o = { x: +(x * ca - q.y * sa).toFixed(2), y: +(x * sa + q.y * ca).toFixed(2), r: q.r, h: q.h, tipo: q.tipo }; if (i === 0) { o.x = 0; o.y = POCO ? 2 : 5; o.h = 0; if (POCO) o.r = 4; } return o; });
+// POCO=1 (D4, ilha pequena): a boca não desce por rampa; o poço leva o time lá para baixo (def.poco, shared/corrida.js)
+const arestas = POCO ? L.arestas.filter((e) => !(e.a === 0 && e.b === 1)) : L.arestas;
 const folga = (base) => {
-  const D = montarDungeon({ id: 't', nome: 't', base, semente: 1, rampaAuto: true, origem: { x: f.x, z: f.z, y: f.y, dx: f.dx, dz: f.dz }, nos, arestas: L.arestas });
+  const D = montarDungeon({ id: 't', nome: 't', base, semente: 1, rampaAuto: !POCO, origem: { x: f.x, z: f.z, y: f.y, dx: f.dx, dz: f.dz }, nos, arestas });
   let pior = Infinity, agua = 0, onde = null;
   for (let j = 0; j < D.nz; j++) for (let i = 0; i < D.nx; i++) {
     const k = j * D.nx + i; if (D.teto[k] === -32768) continue;
@@ -27,7 +30,7 @@ const folga = (base) => {
 };
 let base = -8, r;
 for (; base > -60; base -= 0.5) { r = folga(base); if (r.pior >= 6) break; }
-const def = rampaDaBoca({ base, nos, arestas: L.arestas });
+const def = POCO ? { nos } : rampaDaBoca({ base, nos, arestas });
 console.error(`D${n} ${L.nome} base ${base} folga ${r.pior.toFixed(1)} água ${r.agua} nós ${def.nos.length} (rampa +${def.nos.length - nos.length})`);
 const lit = (o) => '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`).join(', ') + ' }';
-console.log(`  base: ${base},\n  nos: [\n${nos.map((q) => '    ' + lit(q) + ',').join('\n')}\n  ],\n  arestas: [\n${L.arestas.map((e) => '    ' + lit(e) + ',').join('\n')}\n  ],`);
+console.log(`  base: ${base},\n  nos: [\n${nos.map((q) => '    ' + lit(q) + ',').join('\n')}\n  ],\n  arestas: [\n${arestas.map((e) => '    ' + lit(e) + ',').join('\n')}\n  ],`);

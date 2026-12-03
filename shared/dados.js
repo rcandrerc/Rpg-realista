@@ -1548,6 +1548,7 @@ export const ITENS = {
   // (quem tem o material não precisa voltar ao Gaspar); só o líder do time paga.
   passe_velados: { nome: 'Passe da Toca dos Velados', mat: true, pilha: 20, venda: 40, desc: 'Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material.' },
   passe_rio: { nome: 'Passe do Rio Subterrâneo', mat: true, pilha: 20, venda: 55, desc: 'Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: o selo faz o passe na hora se você tiver o material.' },
+  passe_cristal: { nome: 'Passe do Coração de Cristal', mat: true, pilha: 20, venda: 75, desc: 'Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material.' },
   // pescaria (igual ao Quimera, André 2026-11-08): peixes crus (comer recupera um pouco; preço e vigor do Quimera) e o peixe assado do fogão
   lambari: { nome: 'Lambari', pilha: 99, comida: true, peixe: true, usar: { vida: 0.06 }, venda: 3, desc: 'Peixinho de rio e lago. Asse dois no fogão.' },
   tilapia: { nome: 'Tilápia', pilha: 99, comida: true, peixe: true, usar: { vida: 0.1 }, venda: 6, desc: 'Peixe de lago e rio. Vale umas moedas.' },
@@ -1833,6 +1834,15 @@ export const BOSSES_MUNDO = {
       { k: 'uivo', nome: 'Chamado da ninhada', cd: 22, aviso: 1.2, r: 12, dano: 0, ef: { lento: { k: 0.25, dur: 4 } } },
       { k: 'investida', nome: 'Arrastão', cd: 12, aviso: 1.2, comp: 14, larg: 3.5, dano: 1.8, ef: { derruba: 1.2 } },
       { k: 'pocas', nome: 'Poças de lodo', cd: 16, aviso: 1.1, n: 3, r: 3, fica: 6, dano: 0.5, ef: { dot: { k: 'veneno', dps: 0.03, dur: 5, max: 1 } } },
+    ],
+    drop: { cat: 1, mitico: 0 } },
+  // Chefe do Coração de Cristal (Gruta da Ilha, D4, André 2026-12-03): o titã (o mesmo modelo do Colosso), de cristal azul.
+  tita_cristal: { nome: 'Titã de Cristal', titulo: 'o Coração da Ilha', tipo: 'tita', nivel: 64, regiao: 'Coração de Cristal', vida: 12, dano: 1.45, esc: 2.0, cor: 0x7aa8ff, tinta: 0, volta: [0, 0], xp: 18, dg: 'cristal', invoca: ['golem', 'golem'],
+    skills: [
+      { k: 'pedra', nome: 'Estilhaço', cd: 9, aviso: 1.4, r: 4, dano: 1.9, ef: { atordoa: 1.2 } },
+      { k: 'cone', nome: 'Rajada de cristal', cd: 11, aviso: 1.1, alcance: 9, ang: 1.1, dano: 1.2, ef: { lento: { k: 0.35, dur: 4 } } },
+      { k: 'salto', nome: 'Pisão', cd: 13, aviso: 1.3, r: 6, dano: 1.8, ef: { atordoa: 1.5 } },
+      { k: 'uivo', nome: 'Ressonância', cd: 22, aviso: 1.2, r: 12, dano: 0, ef: { lento: { k: 0.25, dur: 4 } } },
     ],
     drop: { cat: 1, mitico: 0 } },
   // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11).
@@ -2553,7 +2563,7 @@ function dungeonDoMundo(def, tunelId) {
   def.origem = { x: f.x, z: f.z, y: f.y, dx: f.dx, dz: f.dz };
   def.tunel = tunelId;
   def.porta = +(f.s - 2.5).toFixed(2); // o selo, 2,5 m antes do fim do túnel
-  def.rampaAuto = true;
+  def.rampaAuto = !def.poco; // D4: poço em vez de rampa (a ilha é pequena demais para a descida)
   Object.defineProperty(def, 'T', { enumerable: false, value: T });
   registrarDungeon(montarDungeon(def));
   DUNGEONS.push(def);
@@ -2742,6 +2752,117 @@ export const DUNGEON_RIO = dungeonDoMundo({
     catEpico: false,
   },
 }, 'cav_juncos');
+// D4 Coração de Cristal (Gruta da Ilha, Nv 62): a ilha é pequena, então o labirinto fica fundo, debaixo do mar (a caverna
+// é seca: terreno.gd agua_no_corpo e posicaoCliente ignoram a água lá dentro) e a boca desce por um POÇO (def.poco,
+// shared/corrida.js): pisou no fundo da boca, o time aparece no salão 1; a corda no salão 1 sobe de volta.
+// Mapa: mapas.py semente 41 (v2 maior, com parkour) + gerar-mundo.mjs POCO=1 (flip 1, giro -180°, 6 m de rocha)
+export const DUNGEON_CRISTAL = dungeonDoMundo({
+  id: 'cristal', nome: 'Coração de Cristal', semente: 41, poco: true, mar: true,
+  base: -25.5,
+  nos: [
+    { x: 0, y: 2, r: 4, h: 0, tipo: 'boca' },
+    { x: -27.32, y: -23.44, r: 9.91, h: 0, tipo: 'sala' },
+    { x: -32.34, y: -63.76, r: 10.89, h: -7, tipo: 'sala' },
+    { x: -8.05, y: -96.68, r: 9.92, h: -2, tipo: 'sala' },
+    { x: 30.35, y: -118.33, r: 11.91, h: -2, tipo: 'sala' },
+    { x: 59.31, y: -82.9, r: 12.74, h: -2, tipo: 'sala' },
+    { x: 100.19, y: -93.73, r: 9.59, h: -1, tipo: 'sala' },
+    { x: 131.11, y: -78.65, r: 8.3, h: 1, tipo: 'sala' },
+    { x: 142.93, y: -44.02, r: 12.33, h: -6, tipo: 'sala' },
+    { x: 143.2, y: -8.52, r: 11.63, h: -8, tipo: 'sala' },
+    { x: 113.01, y: 8.46, r: 8.62, h: -3, tipo: 'sala' },
+    { x: 75.41, y: 9.72, r: 9.59, h: -5.5, tipo: 'sala' },
+    { x: 32.33, y: -5.94, r: 8.53, h: -5.5, tipo: 'sala' },
+    { x: 6.71, y: -35.29, r: 11.53, h: -7.5, tipo: 'sala' },
+    { x: -26.71, y: -25.1, r: 11.05, h: -2.5, tipo: 'sala' },
+    { x: -60.62, y: -40.2, r: 12.76, h: -5, tipo: 'sala' },
+    { x: -88.5, y: -62.16, r: 9.75, h: -12, tipo: 'sala' },
+    { x: -123.53, y: -50.78, r: 12.7, h: -12, tipo: 'sala' },
+    { x: -94.56, y: -32.14, r: 10.22, h: -12, tipo: 'sala' },
+    { x: -86.59, y: 7.17, r: 11.26, h: -12, tipo: 'sala' },
+    { x: -49.32, y: 8.9, r: 16, h: -14.5, tipo: 'chefe' },
+    { x: -96.43, y: -83.66, r: 6.88, h: -12, tipo: 'beco' },
+    { x: -79.29, y: -107.02, r: 6.53, h: -13, tipo: 'beco' },
+    { x: -56.64, y: -115.83, r: 7.6, h: -14, tipo: 'beco' },
+    { x: 32.35, y: -30.39, r: 5.72, h: -8.5, tipo: 'beco' },
+    { x: 57.37, y: -38.13, r: 6.61, h: -9.5, tipo: 'beco' },
+    { x: 99.36, y: -18.33, r: 7.58, h: -4, tipo: 'beco' },
+    { x: 76.42, y: -19.52, r: 5.99, h: -3, tipo: 'beco' },
+    { x: 54.2, y: -5.12, r: 5.1, h: -6.5, tipo: 'beco' },
+    { x: 36.25, y: -80.57, r: 6.01, h: -2, tipo: 'beco' },
+    { x: 13.2, y: -81.86, r: 7.75, h: -2, tipo: 'beco' },
+    { x: -117.97, y: -16.56, r: 6.55, h: -13, tipo: 'beco' },
+    { x: -127.15, y: 7.95, r: 5.04, h: -14, tipo: 'beco' },
+    { x: -124.66, y: -78.08, r: 6.42, h: -13, tipo: 'beco' },
+    { x: -143.03, y: -102.06, r: 6.53, h: -14, tipo: 'beco' },
+  ],
+  arestas: [
+    { a: 1, b: 2, obs: 'bur' },
+    { a: 2, b: 3, obs: 'esc' },
+    { a: 3, b: 4 },
+    { a: 4, b: 5, obs: 'pul' },
+    { a: 5, b: 6 },
+    { a: 6, b: 7, obs: 'deg' },
+    { a: 7, b: 8, obs: 'bur' },
+    { a: 8, b: 9 },
+    { a: 9, b: 10, obs: 'esc' },
+    { a: 10, b: 11 },
+    { a: 11, b: 12, obs: 'pul' },
+    { a: 12, b: 13 },
+    { a: 13, b: 14, obs: 'esc' },
+    { a: 14, b: 15 },
+    { a: 15, b: 16, obs: 'bur' },
+    { a: 16, b: 17, obs: 'pul' },
+    { a: 17, b: 18 },
+    { a: 18, b: 19 },
+    { a: 19, b: 20 },
+    { a: 16, b: 21, ramo: true },
+    { a: 21, b: 22, ramo: true },
+    { a: 22, b: 23, ramo: true },
+    { a: 13, b: 24, ramo: true },
+    { a: 24, b: 25, ramo: true },
+    { a: 10, b: 26, ramo: true },
+    { a: 26, b: 27, ramo: true },
+    { a: 11, b: 28, ramo: true },
+    { a: 5, b: 29, ramo: true },
+    { a: 29, b: 30, ramo: true },
+    { a: 18, b: 31, ramo: true },
+    { a: 31, b: 32, ramo: true },
+    { a: 17, b: 33, ramo: true },
+    { a: 33, b: 34, ramo: true },
+    { a: 21, b: 17, laco: true },
+    { a: 24, b: 12, laco: true },
+    { a: 25, b: 5, laco: true },
+  ],
+  passe: { k: 'passe_cristal', usa: { fragmento: 75, selo_partido: 8, cristal: 12, barra_aco: 6 } },
+  corrida: {
+    nivel: 62, nv: [60, 65],
+    fogueiras: [6, 12, 17],
+    vida: 1.6,
+    ondas: [
+      { no: 1, m: [['golem', 3], ['imp', 2]] },
+      { no: 2, m: [['imp', 5]] },
+      { no: 3, m: [['golem', 4], ['imp', 2]] },
+      { no: 4, m: [['imp', 4], ['golem', 2]] },
+      { no: 6, m: [['golem', 5]] },
+      { no: 7, m: [['imp', 5], ['golem', 1]] },
+      { no: 8, m: [['golem', 4], ['imp', 3]] },
+      { no: 9, m: [['imp', 6]] },
+      { no: 10, m: [['warrok', 1], ['golem', 3]], elite: true, aviso: 'Um Golem de Cristal guarda o salão! Cuidado' },
+      { no: 11, m: [['golem', 4], ['imp', 3]] },
+      { no: 13, m: [['imp', 5], ['golem', 2]] },
+      { no: 14, m: [['golem', 5], ['imp', 1]] },
+      { no: 15, m: [['imp', 4], ['golem', 3]] },
+      { no: 16, m: [['golem', 4], ['imp', 3]] },
+      { no: 18, m: [['imp', 5], ['golem', 3]] },
+      { no: 19, m: [['golem', 5], ['imp', 3]] },
+      { no: 20, chefe: 'tita_cristal' },
+    ],
+    reliquias: { epica: 0.25, lendaria: 0.09 },
+    mitico: 0.025,
+    catEpico: false,
+  },
+}, 'cav_ilha');
 
 // FASE 3, Parte 5 (André 2026-11-08: "spots de grind do 1 ao 100"): campos de caça novos nos lugares planos do mundo
 // grande (shared/mundo.js LUGARES_MUNDO), mesma regra do Quimera dos campos de hoje (11 monstros, um deles chefe).
