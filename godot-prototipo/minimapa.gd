@@ -557,6 +557,11 @@ func _toque_no_mapa(pos: Vector2) -> void:
 	if base_modo:
 		_toque_base(lp, dentro)
 		return
+	if dentro: # levando pack: tocar num mercador já vai (André 2026-12-03)
+		var dm := mercador_no_toque(lp, func(x: float, z: float) -> Vector2: return _na_janela(x, z))
+		if not dm.is_empty():
+			ir_mercador(dm)
+			return
 	if dentro and icones.toque(lp): # abre e fecha a legenda
 		return
 	if _toque_lista(pos):
@@ -940,6 +945,145 @@ func _lugares_base() -> Array:
 			"curto": "%s (%s)" % [nm_p, alvo.nome], "x": alvo.x, "z": alvo.z, "r": 4.0, "tier": tier})
 	return l
 
+# ---------- mercadores de pack no mapa (André 2026-12-03) ----------
+# "Igual os totens": levando pack (nas costas, ou no carrinho que está dirigindo), o mapa mostra cada mercador que
+# compra com quanto ele paga agora (já com a queda da regra F) e a distância. Tocar no mercador já vai pelo "Ir para"
+# (de carrinho, a pé com o pack; nunca teleporta). Não tocar em nada não faz nada. Mercador do outro lado do mar
+# aparece com "de barco" e não vai (o "Ir" não atravessa o mar). Os cartões de preço da janela do mercador também
+# abrem este mapa, com o pack que ele faz (pack_de).
+var pack_de := {} # {k, ox, oz}: aberto pelo cartão do mercador (vazio = os packs que o herói está levando)
+var _merc_cache := []
+var _merc_t := -10.0
+
+func abrir_pack(pk: Dictionary) -> void:
+	abrir()
+	pack_de = pk
+	_merc_t = -10.0
+	var r := Rect2(Vector2(m.heroi.position.x, m.heroi.position.z), Vector2.ZERO)
+	for d in mercadores_pack():
+		r = r.expand(Vector2(float(d.x), float(d.z)))
+	if _em_3d() and mapa3d.pronto:
+		mapa3d.ver_area(r)
+	else:
+		foco_alvo = _prender(r.get_center(), zoom)
+
+# os packs que o herói leva agora: o das costas e, dirigindo o carrinho, os da caçamba
+func packs_levando() -> Array:
+	if not pack_de.is_empty():
+		return [pack_de]
+	var r := []
+	if m.P == null or m.transporte == null:
+		return r
+	var p: Dictionary = m.P.prog
+	if p.get("pack") is Dictionary and m.transporte.PK.has(str(p.pack.get("k", ""))):
+		r.append(p.pack)
+	var c = p.get("carrinho")
+	if c is Dictionary and m.mov and str(m.mov.veiculo.get("k", "")) == "carrinho":
+		for pk in c.get("packs", []):
+			if pk is Dictionary and m.transporte.PK.has(str(pk.get("k", ""))):
+				r.append(pk)
+	return r
+
+# [{id, nome, x, z, valor (soma dos packs, com a queda), n (packs que ele compra), metros, barco}]; refaz a cada 0,5 s
+func mercadores_pack() -> Array:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora - _merc_t < 0.5:
+		return _merc_cache
+	_merc_t = agora
+	_merc_cache = []
+	var pks := packs_levando()
+	if pks.is_empty() or m.heroi == null:
+		return _merc_cache
+	var T = m.terreno
+	var hp: Vector3 = m.heroi.position
+	var terra_h: int = T.terra_id(hp.x, hp.z) if T != null and not T.mundo_g.is_empty() else 0
+	var perto: float = float(m.transporte.PR.get("perto", 0.0))
+	for o in m.npcs:
+		if o.funcao != "pack" or not is_instance_valid(o.no):
+			continue
+		var x: float = o.no.position.x
+		var z: float = o.no.position.z
+		var valor := 0
+		var n := 0
+		for pk in pks:
+			if Vector2(x - float(pk.ox), z - float(pk.oz)).length() < perto: # feito aqui: ele não compra
+				continue
+			valor += int(round(m.transporte.preco(pk, x, z) * m.transporte.queda(str(o.id), str(pk.k))))
+			n += 1
+		var terra_m: int = T.terra_id(x, z) if terra_h > 0 else 0
+		_merc_cache.append({"id": str(o.id), "nome": str(o.nome).get_slice(",", 0), "x": x, "z": z, "valor": valor, "n": n,
+			"metros": Vector2(x - hp.x, z - hp.z).length(), "barco": terra_h > 0 and terra_m > 0 and terra_m != terra_h})
+	return _merc_cache
+
+# tocou no mercador id: vai já (de barco não dá; feito aqui não compra)
+func ir_mercador(d: Dictionary) -> void:
+	if d.barco:
+		m.hud.aviso("%s fica do outro lado do mar: só de barco ou navio" % d.nome)
+		return
+	if int(d.n) == 0:
+		m.hud.aviso("Esse pack foi feito aí: leve pra outro mercador")
+		return
+	selecionado = ""
+	_escolher({"id": "pk_" + str(d.id), "tipo": "mercador", "npc": str(d.id), "nome": str(d.nome), "curto": str(d.nome), "x": d.x, "z": d.z, "r": 2.0, "antes": 1.8})
+	_ir()
+
+# o mercador desenhado mais perto do toque (até 34 px), ou {}; na: Callable (x, z) -> ponto na tela
+func mercador_no_toque(lp: Vector2, na: Callable) -> Dictionary:
+	var melhor := {}
+	var menor := 34.0
+	for d in mercadores_pack():
+		var q: Vector2 = na.call(float(d.x), float(d.z))
+		if q.distance_to(lp) < menor:
+			menor = q.distance_to(lp)
+			melhor = d
+	return melhor
+
+# os mercadores com o valor e a distância (2D e 3D): saco do pack dourado pulsando, nome em cima, ouro e metros embaixo
+func desenhar_mercadores(c: Control, tam: Vector2, na: Callable, fonte_: Font) -> void:
+	var lista := mercadores_pack()
+	if lista.is_empty():
+		return
+	var pulso: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 3.0)
+	var tex: Texture2D = preload("res://menu.gd").icone_tex("it_pack")
+	for d in lista:
+		var q: Vector2 = na.call(float(d.x), float(d.z))
+		if q.x < -60.0 or q.y < -60.0 or q.x > tam.x + 60.0 or q.y > tam.y + 60.0:
+			continue
+		var vai: bool = int(d.n) > 0 and not d.barco
+		if vai:
+			c.draw_circle(q, 20.0 + pulso * 5.0, Color(1.0, 0.82, 0.35, 0.14 + pulso * 0.1))
+		c.draw_circle(q, 15.0, Color(0.08, 0.06, 0.04, 0.88))
+		c.draw_arc(q, 15.0, 0, TAU, 32, COR_OURO if vai else Color(0.7, 0.72, 0.76), 2.0, true)
+		if tex:
+			c.draw_texture_rect(tex, Rect2(q - Vector2(11, 11), Vector2(22, 22)), false, Color(1, 1, 1) if vai else Color(1, 1, 1, 0.55))
+		var sub := ""
+		var cor := COR_OURO
+		var metros := int(round(float(d.metros)))
+		if d.barco:
+			sub = "%d de ouro · de barco" % int(d.valor)
+			cor = Color("9fe6ff")
+		elif int(d.n) == 0:
+			sub = "feito aqui"
+			cor = Color(0.75, 0.78, 0.82)
+		else:
+			sub = "%d de ouro · %d m" % [int(d.valor), metros]
+		_texto(c, q + Vector2(0, -25), str(d.nome), 15, Color(1, 0.96, 0.88) if vai else Color(0.8, 0.82, 0.86))
+		_texto(c, q + Vector2(0, 28), sub, 13, cor)
+	# a faixa de baixo: quantos packs e o que fazer
+	var n := packs_levando().size()
+	var t1 := ("Pack de %s" % str(m.transporte.PK[str(pack_de.k)].nome)) if not pack_de.is_empty() else ("Levando %d pack%s" % [n, "s" if n > 1 else ""])
+	var t2 := "Toque num mercador para ir até ele"
+	var w: float = maxf(fonte_.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, fonte_.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 36.0
+	var rt := Rect2(Vector2((tam.x - w) * 0.5, tam.y - 64.0), Vector2(w, 48.0))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.06, 0.04, 0.9)
+	sb.border_color = COR_OURO
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(16)
+	sb.draw(c.get_canvas_item(), rt)
+	_texto(c, rt.position + Vector2(w * 0.5, 17.0), t1, 18, COR_OURO, true, 4)
+	_texto(c, rt.position + Vector2(w * 0.5, 36.0), t2, 13, Color(1, 0.96, 0.88, 0.9), true, 3)
+
 # encostou num totem de teleporte (conversa.gd): o mapa abre mostrando todos os totens
 func abrir_totem(de: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -1159,6 +1303,7 @@ func fechar() -> void:
 	base_alvo = null
 	totem_de = {}
 	totem_alvo = ""
+	pack_de = {}
 	escuro.color.a = 0.82
 	layer = 3
 	grande.visible = false
@@ -1755,6 +1900,8 @@ func _desenhar_mapa() -> void:
 	if not totem_de.is_empty():
 		_desenhar_totens(c, tam, em)
 		return
+	if not base_modo:
+		desenhar_mercadores(c, tam, em, fonte) # levando pack: os mercadores com valor e distância (André 2026-12-03)
 	filtro.desenhar(c, Vector2(14, 10), fonte) # filtro das camadas (André 2026-11-16)
 	icones.legenda(c, self, fonte, tam) # legenda dos símbolos no canto de baixo à esquerda (André 2026-11-12)
 	# moldura dourada da janela

@@ -1057,6 +1057,13 @@ func _destinos_pack() -> void:
 			var q := Menu.rotulo("−%d%%" % int(round(caiu * 100.0)), 12, Color(0.92, 0.38, 0.32))
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			dentro.add_child(q)
+		# André 2026-12-03: tocar num cartão abre o mapa com todos os mercadores (valor e distância); tocar num deles vai
+		caixa.mouse_filter = Control.MOUSE_FILTER_STOP
+		caixa.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+				var pk := {"k": str(npc.get("info", {}).get("merch", "")), "ox": npc.no.position.x, "oz": npc.no.position.z}
+				fechar()
+				m.minimapa.abrir_pack(pk))
 		col.add_child(caixa)
 		destinos_ui.add_child(col)
 
