@@ -164,6 +164,9 @@ class SalaClareira extends Room {
     this.setSeatReservationTime(45);
     this.sim = new Simulacao(MAPA_CLAREIRA);
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
+    // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
+    this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
+    this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
     this.visao = new Visao((id) => this.sim.coletaveis.get(id)); // veios e árvores: só os de perto (onde está cada um); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
     // Vila dos Lotes: dono, peças e horta guardados no servidor; a compra confere no banco (vale entre salas)
     if (contas) {
@@ -505,6 +508,7 @@ class SalaClareira extends Room {
 
   tickDeVerdade() {
     const eventos = this.sim.passo(TICK);
+    medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     const foto = this.sim.foto();
     let fotoJson = null;
