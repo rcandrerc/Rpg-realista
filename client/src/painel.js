@@ -2572,6 +2572,8 @@ function barraTopo() {
     $('jogarAba').append(t);
   }
   t.classList.toggle('recolhido', topoRecolhido);
+  const semMissoes = leve.mapa?.ml && !Object.values(leve.mapa.ml).some(Boolean); // missões desligadas (MISSOES_LIGA): o ícone some, como no jogo (menu_topo.gd)
+  for (const b of t.querySelectorAll('button[data-k=missoes]')) b.hidden = !!semMissoes;
   for (const b of t.querySelectorAll('button[data-k]')) { const k = b.dataset.k; b.classList.toggle('on', k === 'vila' ? leve.rec > Date.now() : PAINEL_TOPO.has(k) ? painelLeve === k : aba === k); }
 }
 // o minimapa no canto (como o do jogo): o mapa grande em volta do herói; tocar abre o mapa geral com o Ir para
@@ -3294,7 +3296,7 @@ function desenharMissoes() {
   const linhaBts = (c, ...b) => { const d = el('div', 'bts'); d.append(...b); c.append(d); };
   // História
   { const c = card('📖 História'), H = S.hi;
-    if (!H) c.append(el('div', 'faz', 'Você terminou a história. 🎉'));
+    if (!H) c.append(el('div', 'faz', leve.mapa?.ml && !leve.mapa.ml.historia ? 'A história está desligada por enquanto.' : 'Você terminou a história. 🎉'));
     else {
       c.append(el('div', null, H.nome), el('div', 'faz', H.ac ? H.txt : H.nn ? `Missão nova: fale com ${H.nn} para aceitar.` : `Abre no Nv ${H.nv}. Até lá: diárias, caça e coleta.`));
       const b = [];

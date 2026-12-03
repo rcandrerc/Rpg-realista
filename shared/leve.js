@@ -24,7 +24,7 @@ import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: 
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
-import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO } from './dados.js';
+import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO, MISSOES_LIGA } from './dados.js';
 import { comidaJantar } from './jantar.js';
 
 export const LEVE = {
@@ -498,7 +498,7 @@ export const Leve = {
     const cc = CACA.filter((c) => !c.tunel && Number.isFinite(c.x)).map((c) => [r1(c.x), r1(c.z), c.nivel | 0, c.bicho || '', c.boss ? 1 : 0]);
     const mn = (this.mapa.mina || []).map((o) => [r1(o.x), r1(o.z), o.tipo || '']);
     const hq = Object.fromEntries(Object.entries(HABS).map(([k, H]) => [k, [H.nome, H.icone || (H.arvore === 'cajado' ? 'magia' : 'basico')]])); // nome e ícone das skills do jogo (habLeve)
-    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq, me: [j.nome || '', j.visual || ''] }; // me: nome e visual do herói (quadro do herói, 2026-12-01)
+    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq, me: [j.nome || '', j.visual || ''], ml: MISSOES_LIGA }; // me: nome e visual do herói (quadro do herói, 2026-12-01)
   },
   // a lista "Lugares" do mapa (André 2026-11-25: "menu igual do jogo real com todos os NPCs, recursos, mercadores, e
   // sanfonado, que pudesse clicar ir para"): as mesmas seções do mapa do jogo (minimapa.gd SECOES). [seção, nome, x, z].
