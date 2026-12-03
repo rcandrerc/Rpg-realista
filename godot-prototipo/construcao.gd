@@ -2975,6 +2975,10 @@ func estacao_perto(tipos: Array) -> bool:
 				continue
 			if p.k in tipos and Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
 				return true
+	# André 2026-12-03: dentro da área do meu clã, Criar vale mesmo longe da bancada/bigorna/fogão (servidor: estacaoPerto)
+	var BC = m.get("base_cla")
+	if BC != null and BC.dentro_da_minha(hp.x, hp.z) and BC.tem_estacao(tipos):
+		return true
 	return false
 
 func _fornalha_de_outro_perto() -> bool:
@@ -5312,6 +5316,11 @@ func tocar_estacao(qual: String) -> void:
 			_indo_estacao = {}
 			abrir_forno(perto)
 			return
+	# André 2026-12-03: dentro da área do meu clã o Criar abre na hora, sem andar até a bancada/bigorna
+	if qual == "bancada" and m.base_cla != null and m.base_cla.dentro_da_minha(m.heroi.position.x, m.heroi.position.z) and m.base_cla.tem_estacao(["bancada", "bigorna", "fogao"]):
+		_indo_estacao = {}
+		m.menu.abrir_estacao()
+		return
 	var alvos := _alvos_estacao(qual)
 	alvos = _so_os_perto(alvos)
 	for p in alvos:

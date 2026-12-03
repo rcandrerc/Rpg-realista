@@ -12,6 +12,20 @@ import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 
+// o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
+// Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
+export function claDoBot(sim, x) {
+  if (!x?.AMIGA) return null;
+  if (membroDeCla(x)) return sim.claDoRecruta?.(x) || null;
+  const C = CLAS_NPC.find((o) => o.lider === x.AMIGA.id);
+  return C ? { bot: true, C, conta: x.AMIGA.conta, E: sim.clasNpc?.[C.id] } : null;
+}
+// a base desse clã (clã bot: 'n' + id; clã de jogador: 'j' + conta do líder), igual para todos
+export function baseDoClaBot(sim, K) {
+  if (!K) return null;
+  if (K.bot) return sim.baseDoClaNpc?.(K.C) || null;
+  return K.conta != null ? sim.basesCla?.['j' + String(K.conta).replace(/[^\w]/g, '').slice(0, 30)] || null : null;
+}
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
 // é membro de algum clã (do jogador ou bot), com ordem dada por um líder?
