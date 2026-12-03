@@ -21,6 +21,20 @@ static func borda() -> PackedVector2Array:
 					_borda.append(Vector2(float(p[0]), float(p[1])))
 	return _borda
 
+# (x, z) dentro da área inicial, pela borda (a regra de verdade é a do servidor, naZonaInicial; aqui só para mostrar o preço do
+# pack, André 2026-12-03). folga: m fora da linha que ainda contam (o cais da Dona Marta fica em cima da costa)
+static func dentro(x: float, z: float, folga := 8.0) -> bool:
+	var B := borda()
+	if B.size() < 3:
+		return false
+	var q := Vector2(x, z)
+	if Geometry2D.is_point_in_polygon(q, B):
+		return true
+	for i in B.size() - 1:
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, B[i], B[i + 1])) <= folga:
+			return true
+	return false
+
 # desenha a borda: em(x, z) -> ponto na tela (ou null/fora); tela = área visível (pula o que está fora);
 # traco = px de cada risco do tracejado; larg = grossura da linha
 static func desenhar(c: CanvasItem, em: Callable, tela: Rect2, larg := 3.0, traco := 10.0) -> void:

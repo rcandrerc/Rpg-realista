@@ -1,4 +1,5 @@
 extends Node
+const ZonaInicial = preload("res://zona_inicial.gd") # rota segura do pack (preco)
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
 # FASE 1 (André 2026-11-08/09): packs e transportes, cópia do Quimera. Quem decide é o servidor (shared/transporte.js);
 # aqui ficam os modelos (pack nas costas, packs no chão, carrinho, barquinho e navio), o botão do veículo, o painel do
@@ -1378,6 +1379,11 @@ func _k_mercador() -> float:
 func preco(pk: Dictionary, nx: float, nz: float) -> int:
 	if not PK.has(str(pk.get("k", ""))):
 		return 0
+	# rota segura (shared/transporte.js packSeguro, André 2026-12-03): pack feito E entregue dentro da área inicial paga o
+	# preço fixo. Antes o app mostrava a conta cheia (Joca -> Marta 2.500) e o servidor pagava 300
+	var S: Dictionary = PR.get("segura", {})
+	if bool(S.get("ligada", false)) and ZonaInicial.dentro(float(pk.ox), float(pk.oz)) and ZonaInicial.dentro(nx, nz):
+		return int(round(float(S.preco) * (1.0 + float(PR.mercador.preco) * _k_mercador())))
 	var d := Vector2(nx - float(pk.ox), nz - float(pk.oz)).length()
 	var area := maxf(_fator_area(float(pk.ox), float(pk.oz)), _fator_area(nx, nz))
 	var navio: float = float(PR.navio) if float(pk.get("nav", 0)) >= float(PR.navioMin) else 1.0
