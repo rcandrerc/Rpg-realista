@@ -19,6 +19,7 @@ s.inimigos.length = 0; // sem monstros: o teste é da pesca, não da luta
 let ini = null; for (let k = 0; k < 64 && !ini; k++) { const g = k / 64 * Math.PI * 2, x = sp.x + Math.cos(g) * 25, z = sp.z + Math.sin(g) * 25; if (!noLago(x, z)) ini = { x, z }; }
 a.x = ini.x; a.z = ini.z;
 ok(s.fotoLeve(a).sp != null, `foto mostra o spot (${s.fotoLeve(a).sp} m)`);
+ok(s.fotoLeve(a).ss?.[0]?.length === 4 && s.fotoLeve(a).ss[0][2].startsWith('#'), `spot no mapa com cor e nome do tipo (${s.fotoLeve(a).ss?.[0]?.slice(2)})`);
 const avisos = []; { const o = s.evento.bind(s); s.evento = (e) => { if (e.para === 'A' && e.t === 'aviso') avisos.push(e.texto); return o(e); }; }
 s.levePescar('A');
 ok(a.leveRota?.spot === sp.id, 'Pescar longe: anda até a beira');
