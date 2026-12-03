@@ -5017,7 +5017,9 @@ export class Simulacao {
   // ele ficava agarrando na parede toda hora. Pedra continua escalável; escada continua subindo.
   casaAFrente(j, ry) {
     const T = this.terreno;
-    for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) for (let d = 0.2; d <= 1.6; d += 0.2) if (T.rochaEm(j.x + Math.sin(ry + da) * d, j.z + Math.cos(ry + da) * d, j.y)?.casa) return true;
+    // o calçamento da praça (piso) não é parede: onde o chão desce, a beirada dele fica até 0,8 m acima e se sobe na mini escalada
+    // (simulação 2026-12-03: a praça do Juncal, na frente da ponte do Rio dos Juncos, segurava todo mundo indo para o leste)
+    for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) for (let d = 0.2; d <= 1.6; d += 0.2) { const r = T.rochaEm(j.x + Math.sin(ry + da) * d, j.z + Math.cos(ry + da) * d, j.y); if (r?.casa && !r.piso) return true; }
     return false;
   }
   // a beirada: o ponto mais alto da pedra logo à frente

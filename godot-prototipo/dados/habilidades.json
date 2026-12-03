@@ -5476,6 +5476,24 @@
    "ligada": true,
    "preco": 300
   },
+  "zonas": {
+   "ligada": true,
+   "curto": 400,
+   "ilha": 480,
+   "aurora": 880,
+   "tabela": {
+    "SS": 300,
+    "SC": 1500,
+    "SI": 2500,
+    "SA": 5000,
+    "CC": 2500,
+    "CI": 3500,
+    "CA": 6000,
+    "II": 2500,
+    "IA": 5000,
+    "AA": 5000
+   }
+  },
   "mercado": {
    "livres": 12,
    "cai": 0.04,
