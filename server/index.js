@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
@@ -92,6 +92,17 @@ function olharCheios() {
   }
 }
 setInterval(olharCheios, 60e3).unref?.();
+// prazo de 7 dias da dívida dos recrutas vencido com o líder fora do jogo: eles vão embora (André 2026-12-03)
+if (contas) setInterval(() => {
+  try {
+    const s0 = [...salas][0]?.sim; if (!s0) return;
+    for (const o of contas.clasDasContas()) {
+      if (heroiDe(o.conta) || !o.cla.m.some((m) => m.dev && Date.now() - m.dev >= CLA.calote)) continue;
+      const id = Number(o.conta.slice(1)), prog = contas.lerProgresso(id); if (!prog?.cla) continue;
+      if (s0.caloteOffline(o.conta, prog.cla)) contas.salvarProgresso(id, prog);
+    }
+  } catch (e) { console.warn('calote offline:', e.message); }
+}, 300e3).unref?.();
 // Páginas que podem pedir login a este servidor (o jogo no GitHub Pages e o "npm run dev")
 const ORIGENS = [/^https:\/\/rcandrerc\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/];
 

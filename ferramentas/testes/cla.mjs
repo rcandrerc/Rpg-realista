@@ -51,12 +51,15 @@ p.cla.sem = Date.now() - 1; s.cobrarCla(j);
 ok(p.cla.cofre === 10 && p.cla.m.every((m) => !m.dev), 'pagou a semana de todos');
 p.cla.sem = Date.now() - 1; s.cobrarCla(j);
 ok(p.cla.m.every((m) => m.dev), 'cofre vazio: todos devendo');
+ok(p.cla.m.every((m) => Date.now() - m.dev < 5000), 'prazo de 7 dias conta a partir de agora (login), não da semana vencida');
+{ const ant = p.cla.m[1], vel = ant.dev; ant.dev = Date.now() - CLA.calote - 1; const id1 = ant.id; // fora do jogo: o prazo vencido tira o recruta
+  ok(s.caloteOffline(j.conta, p.cla) && !p.cla.m.some((m) => m.id === id1), 'líder fora com prazo vencido: perdeu o recruta'); void vel; }
 p.cla.m[0].dev = Date.now() - CLA.calote - 1;
 const saiu = p.cla.m[0].id;
 s.cobrarCla(j);
-ok(p.cla.m.length === CLA.max - 1 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
+ok(p.cla.m.length === CLA.max - 2 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
 s.cla('A', { acao: 'dispensar', id: p.cla.m[0].id });
-ok(p.cla.m.length === CLA.max - 2, 'dispensou um');
+ok(p.cla.m.length === CLA.max - 3, 'dispensou um');
 
 // a conta guarda
 const v = progressoValido(JSON.parse(JSON.stringify(p)));
