@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -90,6 +90,18 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
 // função (todos os caminhos passam por ela) para a trava ferramentas/testes/regra-unica-bots.mjs. O grind (campo de caça
 // por nível, faixaCampoBot) não muda.
 export function ladoInimigoBot() { return false; }
+// veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
+// (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
+// nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.
+const NIVEL_COVIL = new Map();
+export function veioPerigosoBot(ctx, j, no) {
+  if (!no?.mina) return false;
+  if (!NIVEL_COVIL.has(no.mina)) {
+    const m = MINA.find((z) => z.id === no.mina), c = m?.tunel && (ctx.cacas || []).find((k) => k.def?.tunel === m.tunel && !k.def.boss);
+    NIVEL_COVIL.set(no.mina, c ? c.def.nivel || 1 : 0);
+  }
+  return (j.prog?.nivel | 0) < NIVEL_COVIL.get(no.mina);
+}
 
 // ---------- TAREFA DE LÍDER: CARRINHO ----------
 // o líder sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for material de usar

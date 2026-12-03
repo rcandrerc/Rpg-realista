@@ -1,0 +1,74 @@
+// Ferro e cristal só na zona de PvP (André 2026-12-03: "deixar só pedra e cobre na safe... não quero nem 1 spot de ferro na
+// safe... ferro e cristal sempre na zona PvP... uma, duas ou no máximo três minas grandes... uns avulsos com respawn muito
+// lento e escasso"). shared/dados.js MINAS_PVP. Uso: node ferramentas/testes/minas-pvp.mjs
+import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
+import { MINAS_PVP, naZonaInicial, MINA, ZONA_INICIAL } from '../../shared/dados.js';
+import { RECURSOS_CLA } from '../../shared/cla.js';
+import { planejarRota } from '../../shared/rota.js';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const M = MAPA_CLAREIRA, s = new Simulacao(M);
+const nos = [...s.coletaveis.values()];
+
+ok(ZONA_INICIAL.ligada, 'zona segura ligada');
+// 1. nenhum veio de ferro ou cristal na área inicial; pedra e cobre continuam lá
+const dentro = nos.filter((n) => (n.tipo === 'ferro' || n.tipo === 'cristal') && naZonaInicial(n.x, n.z));
+ok(dentro.length === 0, `nenhum veio de ferro ou cristal na área inicial (${dentro.map((n) => n.mina).join(', ') || 'nenhum'})`);
+ok(nos.filter((n) => n.tipo === 'pedra' && naZonaInicial(n.x, n.z)).length > 30 && nos.filter((n) => n.tipo === 'cobre' && naZonaInicial(n.x, n.z)).length > 30, 'pedra e cobre continuam na área inicial');
+for (const [id, tipo] of Object.entries(MINAS_PVP.trocar)) {
+  const m = MINA.find((z) => z.id === id);
+  ok(m && m.tipo === tipo && naZonaInicial(m.x, m.z) && nos.filter((n) => n.mina === id).every((n) => n.tipo === tipo) && m.nome.includes(tipo), `${id}: virou ${tipo} no mesmo lugar (${m?.nome})`);
+}
+// 2. as minas grandes: fora da área inicial, cheias de pedras, chão livre, fora da caça, perto da estrada, com rota de qualquer lado
+for (const g of MINAS_PVP.grandes) {
+  const m = MINA.find((z) => z.id === g.id), meus = nos.filter((n) => n.mina === g.id);
+  ok(m && !naZonaInicial(m.x, m.z) && meus.length === g.veios && meus.every((n) => n.tipo === g.tipo && !naZonaInicial(n.x, n.z)), `${g.nome}: ${meus.length} pedras de ${g.tipo} na zona PvP`);
+  ok(!M.mata.some((a) => Math.hypot(a.x - m.x, a.z - m.z) < m.r + 1.5) && !M.obstaculos.some((o) => !nos.some((n) => n.x === o.x && n.z === o.z) && Math.hypot(o.x - m.x, o.z - m.z) < m.r + 1), `${g.nome}: sem árvore nem pedra dentro`);
+  ok(!M.caca.some((c) => Math.hypot(c.x - m.x, c.z - m.z) < (c.r || 12) + m.r + 20), `${g.nome}: longe dos campos de caça`);
+  for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43], ['Rio Claro', -234, 85]]) {
+    const r = planejarRota(M, { x, z }, { x: m.x, z: m.z }), fim = r.pontos?.at(-1);
+    ok(!r.bloqueio && fim && Math.hypot(fim.x - m.x, fim.z - m.z) < 1 && r.metros < Math.hypot(m.x - x, m.z - z) * 2 + 80, `${g.nome}: rota pela estrada desde ${nome} (${Math.round(r.metros)} m)`);
+  }
+}
+ok(MINAS_PVP.grandes.length >= 1 && MINAS_PVP.grandes.length <= 3, 'de 1 a 3 minas grandes');
+// 3. avulsos de ferro e cristal (fora das cavernas) voltam devagar; os da área inicial não existem mais
+const avulsos = MINA.filter((z) => (z.tipo === 'ferro' || z.tipo === 'cristal') && !z.grande && !z.tunel);
+ok(avulsos.length > 0 && avulsos.every((z) => z.volta === MINAS_PVP.voltaAvulso && !naZonaInicial(z.x, z.z)), `${avulsos.length} avulsos de ferro/cristal, todos na zona PvP e voltando em ${MINAS_PVP.voltaAvulso / 60} min`);
+// 4. bot (regra única): pede ferro/cristal e vai à zona PvP, de qualquer lado
+const a = s.adicionarJogador('B', 'Bot', undefined, { conta: 1 });
+a.criando = false; a.ciente = true;
+for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (const k of ['ferro', 'cristal']) {
+  Object.assign(a, { x, z });
+  const c = s.lugarRecursoAmiga(a, RECURSOS_CLA[k]);
+  ok(c && !naZonaInicial(c.x, c.z), `bot no ${nome} pedindo ${k}: vai a (${c && Math.round(c.x)}, ${c && Math.round(c.z)}) na zona PvP`);
+}
+// 5. o cristal que sai junto do cobre (COLETA.raro) só sai fora da área inicial
+{
+  const j = s.adicionarJogador('C', 'Cris', undefined, { conta: 2 });
+  j.criando = false; j.ciente = true;
+  j.prog.mochila[j.prog.mochila.indexOf(null)] = { k: 'picareta', n: 1 };
+  const sorte = Math.random; Math.random = () => 0; // todo bônus sai
+  const minerar = (no) => {
+    Object.assign(j, { x: no.x + no.r + 1, z: no.z, chao: true, trava: 0 }); j.prog.vigor = { v: 999, t: Date.now(), m: 999 };
+    const antes = j.prog.mochila.filter((o) => o?.k === 'cristal').reduce((n, o) => n + o.n, 0);
+    s.coletar(j.id, { no: no.id });
+    for (let t = 0; t < 400 && j.coleta; t++) { Object.assign(j, { x: no.x + no.r + 1, z: no.z, chao: true }); s.passo(0.05); }
+    return j.prog.mochila.filter((o) => o?.k === 'cristal').reduce((n, o) => n + o.n, 0) - antes;
+  };
+  const cobreSafe = nos.find((n) => n.tipo === 'cobre' && n.mina === 'cobre1'), cobrePvp = nos.find((n) => n.tipo === 'cobre' && !naZonaInicial(n.x, n.z) && !n.tunel);
+  ok(minerar(cobreSafe) === 0, 'cobre da área inicial não dá cristal de bônus');
+  ok(minerar(cobrePvp) > 0, 'cobre da zona PvP ainda dá cristal de bônus');
+  Math.random = sorte;
+}
+// 6. veio de caverna (covil do nível da região): bot abaixo do nível do covil não vai minerar lá dentro (regra-bot.js veioPerigosoBot)
+{
+  const b = s.adicionarJogador('D', 'Dani', undefined, { conta: 3 });
+  b.criando = false; b.ciente = true;
+  for (const no of nos.filter((n) => n.tipo === 'ferro' && !n.mina.startsWith('m_cav'))) s.veiosComuns.set(no.id, { n: 0, volta: s.tempo + 9999 });
+  Object.assign(b, { x: 680, z: -200 }); b.prog.nivel = 10;
+  const c = s.lugarRecursoAmiga(b, RECURSOS_CLA.ferro);
+  ok(!c, `Nv 10 sem ferro fora da caverna: não entra na Gruta dos Juncos (${c?.id || 'nenhum'})`);
+  b.prog.nivel = 60;
+  const c2 = s.lugarRecursoAmiga(b, RECURSOS_CLA.ferro), no2 = c2 && s.coletaveis.get(c2.id);
+  ok(no2 && no2.mina.startsWith('m_cav'), `Nv 60: minera na caverna (${no2?.mina})`);
+}

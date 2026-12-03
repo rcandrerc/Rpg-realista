@@ -191,8 +191,8 @@ subir(5); falar('andarilho'); ok(missao() === 'a7', 'Bento deu os uivos');
 const ci3 = s.cacas.findIndex((c) => c.def.id === 'caca3');
 for (let k = 0; k < 6; k++) s.contarHistoria(j, { tipo: 'lobo', sp: { caca: ci3 } });
 tirarTudo('couro'); dar('couro', 4); correr(0.6); falar('andarilho'); fim('a7');
-falar('andarilho'); s.historia(j, 'item', { k: 'minerio_ferro', n: 3, de: 'coleta' }); dar('minerio_ferro', 3); dar('lenha', 2);
-ir(npc('ferreiro').x + 1, npc('ferreiro').z); s.historia(j, 'criar', { k: 'barra_ferro' }); dar('barra_ferro', 1); /* barra só sai da fornalha (André 2026-11-26): fundiu lá */ correr(0.1); ok(h().e === 2, 'barra de ferro');
+falar('andarilho'); s.historia(j, 'item', { k: 'minerio_cobre', n: 3, de: 'coleta' }); dar('minerio_cobre', 3); dar('lenha', 2); // a8 leva cobre desde 2026-12-03 (MINAS_PVP)
+ir(npc('ferreiro').x + 1, npc('ferreiro').z); s.historia(j, 'criar', { k: 'barra_cobre' }); dar('barra_cobre', 1); /* barra só sai da fornalha (André 2026-11-26): fundiu lá */ correr(0.1); ok(h().e === 2, 'barra de cobre');
 falar('andarilho'); fim('a8');
 p.dia = { h: 12, t: Date.now() }; // de dia antes de aceitar (sem isso o relógio da conta segue a hora real e às vezes já é noite)
 falar('andarilho'); ok(missao() === 'a9', 'o alfa da noite');
