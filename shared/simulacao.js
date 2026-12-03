@@ -1243,6 +1243,7 @@ export class Simulacao {
   }
   // Algo aconteceu com j (ev e dados d): conta na etapa da vez se casar (shared/historia.js casaEtapa)
   historia(j, ev, d = {}) {
+    if (this.aoHistoria) this.aoHistoria(j, ev, d); // medidor dos jogadores (server/medidor.js): os materiais que ele coletou e criou
     if (ev === 'matar' && j?.bot) j.mortesProd = (j.mortesProd | 0) + 1; // produção do recruta por hora (MORAL.prod, shared/cla.js)
     if (ev !== 'diaria' && ev !== 'diaria_vista') { this.contarDiaria(j, ev, d); this.contarGuilda(j, ev, d); } // diárias e contratos da Guilda contam pelo mesmo funil
     if (!MISSOES_LIGA.historia) return; // missões desligadas (André 2026-11-27): a etapa aceita antes fica parada no save
