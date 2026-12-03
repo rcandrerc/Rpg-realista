@@ -1389,7 +1389,7 @@ function cartaoLoja(npc) {
   if (npc.f === 'loja') {
     c.append(el('div', 'faz', 'Comprar'));
     const f = el('div', 'icones');
-    for (const o of leve.mapa.loja) { const sel = leve.sel?.onde === 'comprar' && leve.sel.i === o.i; f.append(itemLeve(o.k, o.n, null, 1, o.preco, sel, () => { leve.sel = sel ? null : { onde: 'comprar', i: o.i, nome: o.n, preco: o.preco }; leve.sujo = true; desenharJogar(); })); }
+    for (const o of leve.mapa.loja) { const sel = leve.sel?.onde === 'comprar' && leve.sel.i === o.i; const it = itemLeve(o.k, o.n, null, 1, o.preco, sel, () => { leve.sel = sel ? null : { onde: 'comprar', i: o.i, nome: o.n, preco: o.preco }; leve.sujo = true; desenharJogar(); }); it.append(el('small', 'nomeIt', o.n.replace(/^Semente de /, '🌱 '))); f.append(it); }
     c.append(f);
     if (leve.sel?.onde === 'comprar') { const S = leve.sel; c.append(linhaQtd((n) => `Comprar ${n} por ${n * S.preco} de ouro`, 1, (n) => mandar('item', { acao: 'comprar', i: S.i, n }), null, true)); }
   }
@@ -1560,6 +1560,7 @@ function cartaoPackNpc(npc) {
   const b = el('div', 'bts');
   if (leve.fab) b.append(bt('Parar', () => mandar('fabricar', { parar: true }), true));
   else if (K.c && !car?.onde) b.append(el('span', 'faz', 'Costas ocupadas: entregue ou largue o pack antes de fazer outro.'));
+  else if ((npc.custo || []).some(([k, , q]) => temMo(k) < q)) b.append(el('span', 'faz', 'Falta material (os vermelhos acima).')); // teste 2026-12-03: o botão aparecia com 0/2
   else b.append(bt(K.c && car?.onde ? 'Fazer pack (vai pro carrinho)' : 'Fazer pack', () => mandar('pack', { acao: 'fazer', npc: npc.id })));
   // entregar aqui: o das costas e os do carrinho (o carrinho precisa estar perto)
   const aqui = (K.e || []).find((o) => o[0] === npc.id);
@@ -1880,6 +1881,7 @@ function festaAviso(t) {
   if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
   if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
   if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
+  if ((m = /^Pack entregue! \+(\d+) de ouro(.*)$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PACK ENTREGUE', titulo: `+${num(+m[1])} de ouro`, sub: m[2].replace(/^ · /, '').trim(), cor: '#d9a84d', tit: '#ffd76a', dur: 2.6 }); return true; } // o toque de ouro da entrega (antes ficava atrás da faixa da profissão)
   if (/^(LENDÁRIO! |Que peixão! )?Pegou: /.test(t)) return true; // a pesca já mostra a faixa (evento pesca pegou)
   if ((m = /^(.+) subiu para Nv (\d+)!?$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'HABILIDADE MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.2 }); return true; }
   return false;
