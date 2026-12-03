@@ -918,7 +918,7 @@ export const Leve = {
       hr: Math.round(horaDoJogo(j.prog.dia) * 100) / 100, // hora do jogo no relógio da conta (relógio do minimapa e a noite, dia_noite.gd; 2026-12-01)
       g, m, hb: this.habLeve(j), c: this.coletaLeve(j), ...(j.coleta ? { co: [j.coleta.no, COLETA[this.coletaveis.get(j.coleta.no)?.tipo]?.nome || ''] } : {}),
       ...(j.pesca ? { pe: [j.pesca.st, j.pesca.st === 'briga' ? Math.round(j.pesca.prog * 100) : 0] } : {}), // pescando (etapa 6): o estado e a barra da briga
-      ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z)]) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)
+      ...((() => { const l = this.spotsLeve(j); return l.length ? { sp: Math.round(l[0][1]), ss: l.slice(0, 12).map(([v]) => [r1(v.x), r1(v.z), PESCA.spots[v.tipo]?.cor || '#7fd0ff', PESCA.spots[v.tipo]?.nome || 'Spot']) } : {}; })()), // metros até o spot de pesca à vista; ss: os spots no mapa (à vista ou com o Radar, como no jogo)
       ...((() => { const a = this.alvoLeve(j) || this.maisPerto(j); return a && a.id && m.some((o) => o[4] === a.id) ? { al: a.id } : {}; })()),
       ...((() => { const H = this.histInfo(j); return H?.npc ? { hn: H.npc, hm: H.nome } : {}; })()),
       ...(j.leveDisp ? { ds: 1 } : {}), ...(j.sta < j.staMax ? { sa: [Math.floor(j.sta), Math.round(j.staMax), j.semFolego ? 1 : 0] } : {}), // Disparada ligada; estamina (só quando gastou), como a barrinha do jogo // o NPC da missão principal agora: a janela dele ganha o botão "Missão: …" (conversa.gd _quer_missao) // al: o monstro que o próximo golpe pega (André 2026-11-27: círculo vermelho nele)

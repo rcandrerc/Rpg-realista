@@ -1035,11 +1035,11 @@ function desenharMapa() {
       g.save(); g.font = `800 ${Math.round(r * 1.15)}px system-ui,sans-serif`; g.textBaseline = 'middle'; g.fillStyle = boss ? '#ffe9a0' : '#1a120a'; g.fillText(String(nv), a, b + 1); g.restore();
       if (span <= 900) marcas.push([`${boss ? 'Boss' : NOME_BICHO[bicho] || 'Monstros'} Nv ${nv}`, a, b + r + fonte + 2]);
     }
-    for (const [x, z] of leve.f.ss || []) {
+    for (const [x, z, cor = '#6fc8ff', nome = 'Spot'] of leve.f.ss || []) { // a cor do tipo, como o jogo (pesca.gd cor_spot: comum azul-claro, raro azul, épico roxo)
       const [a, b] = P(x, z); if (fora(a, b)) continue; const r = rr * 0.8;
-      g.fillStyle = 'rgba(111,200,255,.35)'; g.beginPath(); g.arc(a, b, r * 1.7, 0, 6.283); g.fill();
-      g.fillStyle = '#6fc8ff'; g.strokeStyle = 'rgba(12,10,8,.9)'; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill(); g.stroke();
-      marcas.push(['🎣 Spot', a, b - r - 4]);
+      g.save(); g.globalAlpha = 0.35; g.fillStyle = cor; g.beginPath(); g.arc(a, b, r * 1.7, 0, 6.283); g.fill(); g.restore();
+      g.fillStyle = cor; g.strokeStyle = 'rgba(12,10,8,.9)'; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill(); g.stroke();
+      marcas.push([`🎣 ${nome}`, a, b - r - 4]);
     }
   }
   if (jogando && leve.mapa && span <= 600) { // os NPCs com o símbolo do jogo (icones_npc.gd): de perto, o boneco com a moeda em cima e o título embaixo do nome
@@ -1256,7 +1256,11 @@ function eventoLeve(e) {
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
-  else if (e.t === 'pesca' && e.st === 'fisgou') { try { navigator.vibrate?.(180); } catch { /* sem vibrar */ } } // o "!" da boia (etapa 6)
+  else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
+  else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
+    const t = e.tier | 0; festaFaixa(t >= 3 ? { tipo: 'grande', cab: t >= 4 ? 'LENDÁRIO!' : 'QUE PEIXÃO!', titulo: e.nome, sub: e.peso, cor: '#d9a84d', tit: '#ffd23f', dur: 2.8 }
+      : { tipo: 'pequena', cab: 'PEGOU', titulo: `${e.nome} · ${e.peso}`, tit: '#bfe8ff', dur: 1.8 });
+    if (e.dobro) aviso(`+1 ${e.nome} (sorte)`); }
   else if (e.t === 'colheu') aviso(`Colheu ${e.n} ${e.nome}`);
   else if (e.t === 'forno') { if (e.abrir || document.querySelector('.janelaLeve.forno')) { leve.forno = e; janelaForno(); } }
   else if (e.t === 'jantarInfo') { leve.jantar = { ...(leve.jantar || {}), info: e }; if (document.querySelector('.janelaLeve.jantar')) janelaJantar(); }
@@ -1857,6 +1861,7 @@ function festaAviso(t) {
   if (t.startsWith('Liberado: ')) { const f = FESTA.fila.find((o) => o.tipo === 'libera'); if (f) f.titulo += ', ' + t.slice(10); else festaFaixa({ tipo: 'libera', cab: 'NOVO RECURSO LIBERADO', titulo: t.slice(10), dur: 2.8 }); return true; }
   if (t.startsWith('Missão nova')) { festaFaixa({ tipo: 'pequena', cab: 'NOVA MISSÃO', titulo: t.replace(/^Missão nova:? ?/, ''), dur: 2.4 }); return true; }
   if ((m = /^(.+) subiu para o Nv (\d+)/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'PROFISSÃO MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.4 }); return true; }
+  if (/^(LENDÁRIO! |Que peixão! )?Pegou: /.test(t)) return true; // a pesca já mostra a faixa (evento pesca pegou)
   if ((m = /^(.+) subiu para Nv (\d+)!?$/.exec(t))) { festaFaixa({ tipo: 'pequena', cab: 'HABILIDADE MELHOROU', titulo: `${m[1]}  Nv ${m[2]}`, dur: 2.2 }); return true; }
   return false;
 }
