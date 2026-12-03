@@ -58,11 +58,11 @@ for (let i = 0; i < PRM.mercado.livres + 2; i++) { j.prog.pack = { k: 'lenha', o
 s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o1 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'costas' });
 ok(j.prog.ouro - o1 < precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, pedrao, j.prog.prof?.mer) && avisos().some((t) => /mercado cheio/.test(t)), 'mercado cheio paga menos: ' + (j.prog.ouro - o1)); // com os pontos de Mercador de agora (2026-12-03: o Bráulio paga mais e o Mercador sobe mais)
 ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j.prog, 'm_pedra', 'lenha'), 'a queda vale em qualquer mercador e pack (trocar de mercador não zera)');
-// rota segura (André 2026-12-03): Joca (Clareira) -> Pedrão (Juncal), os dois na área inicial: 300 fixo, mesmo com o mercado
-// cheio, e não conta na Regra F
-{ const seg = npc('m_pedra'), n0 = JSON.stringify(j.prog.pkD); ir(seg.x + 1, seg.z);
+// rota segura (André 2026-12-03): Joca (Clareira) -> Pedrão (Juncal), os dois na área inicial: 300 fixo e entra na Regra F
+// como qualquer pack (André 2026-12-03, depois: "quero regra F nos packs da safe sim")
+{ const seg = npc('m_pedra'), n0 = j.prog.pkD['*'][0], k0 = mK(j.prog, 'm_pedra', 'lenha'); ir(seg.x + 1, seg.z);
   s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o3 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
-  ok(!j.prog.pack && j.prog.ouro - o3 === precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && JSON.stringify(j.prog.pkD) === n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, fora da Regra F`);
+  ok(!j.prog.pack && k0 < 1 && j.prog.ouro - o3 === Math.max(1, Math.round(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) * k0)) && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && j.prog.pkD['*'][0] > n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, com a Regra F (mercado ${Math.round(k0 * 100)}%) e conta mais um`);
   const { naZonaInicial: nz } = await import('../../shared/dados.js');
   ok(nz(joca.x, joca.z) && nz(seg.x, seg.z) && !nz(pedrao.x, pedrao.z) && !nz(npc('m_metal').x, npc('m_metal').z) && !nz(npc('m_horta').x, npc('m_horta').z), 'só Joca, Pedrão e Marta ficam na área segura; Malaquias e Sálvia no PvP');
   ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_conserva,m_lenha,m_pedra', 'mercadores na área segura: Joca, Pedrão e Marta (cais)');
