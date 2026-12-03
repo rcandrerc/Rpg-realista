@@ -42,8 +42,15 @@ for (let i = 0; i < 20; i++) s.passo(0.05);
 ok(!b.ia.voltaBase && (b.mortesSeg?.n | 0) === 0, 'chegou: volta à vida normal e a contagem zera');
 // quedas espaçadas (mais que a janela) não contam como seguidas
 b.mortesSeg = { n: 0, t: -1e9 };
-for (let k = 0; k < BOT_MORTES.seguidas; k++) { cair(CL.x + 20, CL.z + 10); b.mortesSeg.t -= BOT_MORTES.janela + 1; }
+for (let k = 0; k < BOT_MORTES.seguidas; k++) { cair(CL.x + 20, CL.z + 10); b.mortesSeg.t -= BOT_MORTES.janela + 1; b.renasceuT -= BOT_MORTES.rapida + 1; }
 ok(!b.ia.voltaBase, 'quedas com mais de 10 min entre elas não contam como seguidas');
+// morto logo depois de renascer (2026-12-03, Varek: 5 quedas em 40 s no totem da Vila da Maré): na 2ª seguida já volta
+b.mortesSeg = { n: 0, t: -1e9 }; b.renasceuT = -1e9; b.ia.voltaBase = null;
+cair(CL.x + 20, CL.z + 10); // a 1ª queda: tinha renascido havia tempo
+cair(CL.x + 20, CL.z + 10);
+ok(!b.ia.voltaBase, '1 queda logo depois de renascer: ainda não');
+cair(CL.x + 20, CL.z + 10);
+ok(b.ia.voltaBase?.para === 'juncos' && (b.mortesSeg?.n | 0) < BOT_MORTES.seguidas, `${BOT_MORTES.rapidas} quedas seguidas logo depois de renascer: volta para casa sem esperar a ${BOT_MORTES.seguidas}ª`);
 // emboscada e ronda desligadas (André 2026-12-01, remoção aprovada)
 ok(GUERRA.emboscada.ligada === false && GUERRA.ronda.ligada === false, 'emboscada e ronda desligadas');
 { const r0 = JSON.stringify(s.amigosIa.map((x) => !!x.amiga?.ia?.guerra?.ronda)); s.rondaT = { geada: 0, chama: 0 }; s.passoRondas(); ok(!s.amigosIa.some((x) => x.amiga?.ia?.guerra?.ronda), `ninguém sai de ronda (${r0.includes('true') ? 'tinha' : 'nenhum'})`); }
