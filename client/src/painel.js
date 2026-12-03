@@ -2032,7 +2032,7 @@ function janelaPeca({ it, eq, nomeL }) {
 
 // Criar (André 2026-11-25): mesmas receitas e regras do jogo; o servidor manda a lista (leveReceitas) e confere tudo de novo
 // ao criar. Recolhido por padrão; só pede a lista enquanto está aberto. Precisa estar perto da estação (bigorna, bancada...).
-let criarAberto = false, criarSel = '';
+let criarAberto = false, criarSel = '', estRec = '', buscaRec = '';
 function pedirReceitas(ver) { mandar('leveReceitas', { ver }); if (!ver) leve.rc = null; }
 function cartaoCriar() {
   const c = el('div', 'card sanfona'), cab = el('button', 'cab'), RC = leve.rc;
@@ -2042,8 +2042,19 @@ function cartaoCriar() {
   if (!criarAberto) return c;
   if (!RC) { c.append(el('div', 'faz', 'Abrindo…')); return c; }
   if (leve.fab) c.append(el('div', 'nome', `Fazendo ${leve.fab.nome}…`), bt('Parar', () => mandar('fabricar', { parar: true }), true));
+  // a Recipedia do jogo (menu.gd montar_recipedia, André 2026-11-21): busca pelo nome e os filtros de estação; carvão e
+  // barras aparecem (Fornalha) para consultar e se fazem na janela da fornalha
+  const ch = el('div', 'chips'); ch.style.flexWrap = 'wrap'; ch.style.marginBottom = '8px';
+  for (const [k, n] of [['', 'Todas'], ['bancada', 'Bancada'], ['bigorna', 'Bigorna'], ['fornalha', 'Fornalha'], ['fogao', 'Fogão']]) {
+    const b = el('button', estRec === k ? 'ativo' : null, n); b.onclick = () => { estRec = k; leve.sujo = true; desenharJogar(); }; ch.append(b);
+  }
+  const busca = el('input'), lista = el('div'); busca.type = 'search'; busca.className = 'busca'; busca.placeholder = '🔍 Buscar receita'; busca.value = buscaRec; busca.style.boxSizing = 'border-box';
+  busca.oninput = () => { buscaRec = busca.value; montar(); };
+  c.append(ch, busca, lista);
+  const montar = () => { limpar(lista); const t = semAcento(buscaRec), c = lista; let algum = false;
   let est = '';
-  for (const [r, nome, usa, , estNome, perto, motivo, seg] of RC.r) {
+  for (const [r, nome, usa, ek, estNome, perto, motivo, seg] of RC.r) {
+    if ((estRec && ek !== estRec) || (t && !semAcento(nome).includes(t))) continue; algum = true;
     if (estNome !== est) {
       est = estNome; const k = RC.r.find((o) => o[4] === est)[3], perto = RC.r.some((o) => o[4] === est && o[5]);
       c.append(el('div', 'faz', `${estNome}${perto ? ' · você está perto' : ''}`));
@@ -2057,10 +2068,14 @@ function cartaoCriar() {
     c.append(b);
     if (!sel) continue;
     const f = el('div', 'icones'); for (const [k, n, q] of usa) f.append(icone(k, n, temMo(k), q)); c.append(f);
+    if (ek === 'fornalha') { c.append(el('div', 'faz', 'Carvão e barras se fazem na Fornalha: chegue perto dela e toque no balão.')); continue; }
     if (motivo) c.append(el('div', 'faz', motivo)); else if (!perto) c.append(el('div', 'faz', `Vá até ${estNome.toLowerCase()} (botão acima)`));
     // a janelinha de quantidade (jogo leve mais simples): o material vai junto; tocar fora fecha e desmarca
     if (!ruim && !leve.fab && leve.sel?.onde === 'criar' && leve.sel.r === r) { const g = el('div', 'icones'); for (const [k, n, q] of usa) g.append(icone(k, n, temMo(k), q)); c.append(linhaQtd((n) => `Criar ${n}`, 1, (n) => { criarSel = ''; mandar('criar', { r, n: Math.min(RC.max, n) }); }, [g], true)); }
   }
+  if (!algum) c.append(el('div', 'faz', t ? 'Nada encontrado.' : 'Nenhuma receita aqui.'));
+  };
+  montar();
   return c;
 }
 
