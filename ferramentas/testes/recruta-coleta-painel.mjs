@@ -36,8 +36,11 @@ function montar(rec, aberto = true) {
 {
   const T = montar('ferro');
   T.rodar(25);
-  const bau = contar(T.L.bauCla || [], 'minerio_ferro'), outro = contar(T.L.bauCla || [], 'pedra') + contar(T.L.bauCla || [], 'minerio_cobre');
-  ok(bau > 45 && outro === 0, `ferro: ${bau} no Baú do Clã em 25 min (antes ia caçar), nada de pedra/cobre`);
+  // 2026-12-03 (MINAS_PVP): o ferro de Vael ficou escasso (pontinhos longe, que voltam em 1 h): em 25 min ele corre os
+  // pontinhos e ainda carrega o que pegou; conta o Baú mais a mochila
+  const bau = contar(T.L.bauCla || [], 'minerio_ferro') + contar(T.b.prog.mochila, 'minerio_ferro');
+  const outro = contar(T.L.bauCla || [], 'pedra') + contar(T.L.bauCla || [], 'minerio_cobre'); // a pedra que sai junto do ferro (COLETA.raro) fica na mochila
+  ok(bau > 30 && outro === 0, `ferro: ${bau} no Baú do Clã e na mochila em 25 min (antes ia caçar), nada de pedra/cobre`);
   const pi = T.s.painelInfo('c5', T.cla, 'chama').m[0];
   ok(pi.pt?.i === 'minerio_ferro' && pi.pt.t > 30 && pi.ph?.n > 0, `painel: pegou ${pi.pt?.t} (~${pi.ph?.n}/h)`);
   // vigor acabou: Livre (caça); com o vigor de volta (acima dos 20% do piso + 10%) volta ao ferro
