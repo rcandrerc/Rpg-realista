@@ -192,3 +192,11 @@ export function carregarTeleportes(est) {
   if (!Array.isArray(est)) return;
   for (const D of est) if (D?.dia && !TELE.dias.has(D.dia)) TELE.dias.set(D.dia, { dia: D.dia, total: D.total | 0, bots: D.bots || {}, motivos: D.motivos || {}, pontos: new Map((D.pontos || []).map((P) => [`${P.x},${P.z}`, P])), ultimos: Array.isArray(D.ultimos) ? D.ultimos.slice(-60) : [] });
 }
+
+// ---------- GRUPO NA GUERRA ----------
+// André 2026-12-03: o líder de clã bot que vai caçar em área de guerra (fora da zona segura) leva junto os recrutas dele de
+// até `faixa` níveis de diferença (Proteger o líder); sem ninguém nessa faixa, vai sozinho como antes. Só o grupo: nada de
+// XP de time sem time (André 2026-12-03: "nada de criar regra especial tipo XP bônus sem time ou XP compartilhada sem
+// time"); cada um ganha a XP do que bateu, como sempre
+export const GRUPO_GUERRA = { ligado: true, faixa: 10 };
+export function vaiJuntoNaGuerra(nvLider, nvRecruta) { return GRUPO_GUERRA.ligado && Math.abs((nvLider | 0) - (nvRecruta | 0)) <= GRUPO_GUERRA.faixa; }

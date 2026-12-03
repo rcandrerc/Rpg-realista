@@ -40,12 +40,12 @@ for (let t = 0; t < 20 * 60 * 6 && !caçou; t++) { L.prog.dia = { h: h % 24, t: 
 ok(!comprou, 'não compra poção: só a do drop (André 2026-12-02)');
 ok(caçou, `sem poção mas com o ouro dela, o líder compra e sai para caçar (${JSON.stringify(L.ia.av)?.slice(0, 80)})`);
 // 4) "Proteger o líder" só em situação específica (André 2026-12-01: "qd for fazer pack ou na guerra")
-{ const pas = s.passeioNpc, am = s.ameacaClaNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false;
+{ const pas = s.passeioNpc, am = s.ameacaClaNpc, gu = s.liderNaGuerraNpc; s.passeioNpc = () => false; s.ameacaClaNpc = () => false; s.liderNaGuerraNpc = () => false; // a guerra (o líder caçando fora da zona segura) chama: cla-grupo-guerra.mjs
   let prot = 0; for (let i = 0; i < 40; i++) { for (const m of E.m) m.fn = { k: 'grind' }; for (const o of s.amigosIa) if (o.amiga?.prog?.vigor) o.amiga.prog.vigor.v = 1; s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); prot += E.m.filter((m) => m.fn?.k === 'proteger').length; }
   ok(prot === 0, `sem inimigo perto e fora do passeio, ninguém fica protegendo o líder (${prot})`);
   s.ameacaClaNpc = () => true; let p2 = 0; for (let i = 0; i < 10; i++) { s.ordensLiderNpc(C, E, L, s.amigosIa.filter((o) => o.AMIGA.clanpc === C.id), false); p2 += E.m.filter((m) => m.fn?.k === 'proteger').length; }
   ok(p2 > 0, `com inimigo perto da base, alguém protege (${p2})`);
-  s.passeioNpc = pas; s.ameacaClaNpc = am; }
+  s.passeioNpc = pas; s.ameacaClaNpc = am; s.liderNaGuerraNpc = gu; }
 // 5) líder com 0 de ouro e sem poção: sai caçar mesmo assim (no servidor ficavam com 0 o dia todo, sem como ganhar ouro)
 { L.prog.ouro = 0; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'pocao' ? null : o)); L.grind.seg = 0; L.ia.av = { fase: 'escolher' };
   let foi = false; for (let t = 0; t < 20 * 60 && !foi; t++) { L.prog.dia = { h: h % 24, t: Date.now() }; s.passo(0.05); if (L.ia.av?.c && ['ir', 'cacar'].includes(L.ia.av.fase)) foi = true; }
