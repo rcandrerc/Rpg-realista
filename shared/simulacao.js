@@ -4326,7 +4326,10 @@ export class Simulacao {
     if (ouro) { p.ouro += ouro; this.caixa(j, 'monstro', ouro); }
     // bicho muito abaixo do herói solta menos (DROP_NIVEL, André 2026-11-24): comum cai por degrau, valioso some
     const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL) * mo, fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL) * mo;
-    for (const [k, [ch, n]] of Object.entries(d.mat || {})) if (Math.random() < ch * (DROP_NIVEL.valiosos.includes(k) ? fv : fc)) por({ k, n });
+    // cristal só na zona PvP (André 2026-12-03: "não dropar cristal do golem"): bicho que cai na área inicial não solta
+    // cristal (Golem, chefe e Warrok dos campos da safe); fora dela, igual a antes (dados.js MINAS_PVP.raroSoPvp)
+    const semCristal = naZonaInicial(c.x, c.z);
+    for (const [k, [ch, n]] of Object.entries(d.mat || {})) if (!(semCristal && MINAS_PVP.raroSoPvp.includes(k)) && Math.random() < ch * (DROP_NIVEL.valiosos.includes(k) ? fv : fc)) por({ k, n });
     if (Math.random() < d.pocao * fc) por({ k: 'pocao', n: 1 });
     if (Math.random() < d.mana * fc) por({ k: 'pocao_mana', n: 1 });
     if (Math.random() < d.equip * fv) {
