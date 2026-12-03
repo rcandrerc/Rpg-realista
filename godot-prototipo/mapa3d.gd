@@ -1049,6 +1049,11 @@ func _toque(pos: Vector2) -> void:
 		if not dm.is_empty():
 			mm.ir_mercador(dm)
 			return
+	if pronto and not mm.base_modo and not mm._painel().has_point(pos): # meu carrinho/mercante: tocar vai até lá (André 2026-12-03)
+		var dv: Dictionary = mm.veiculo_no_toque(lp, func(x: float, z: float) -> Vector2: return _em(x, z, 8.0))
+		if not dv.is_empty():
+			mm.ir_veiculo(dv)
+			return
 	var sel_antes: String = mm.selecionado
 	if mm._toque_lista(pos): # lista de Lugares: marca o lugar e leva a câmera até ele
 		if mm.aberto and mm.selecionado != "" and mm.selecionado != sel_antes:
@@ -1195,6 +1200,7 @@ func _desenhar() -> void:
 	if tm:
 		_totens(c, tam, em)
 	elif not mm.base_modo:
+		mm.desenhar_veiculos(c, Vector2(tam.x - lw, tam.y), func(x: float, z: float) -> Vector2: return _em(x, z, 8.0))
 		mm.desenhar_mercadores(c, Vector2(tam.x - lw, tam.y), func(x: float, z: float) -> Vector2: return _em(x, z, 8.0), fonte)
 	_mapinha(c, Vector2(tam.x - lw, tam.y))
 	_botoes(c, tam, lw, tm)
