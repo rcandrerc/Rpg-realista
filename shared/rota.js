@@ -5,7 +5,7 @@
 // junções com as mesmas regras do app (pontas, cruzamentos no meio, emendas dos pedaços soltos na mesma terra sem
 // passar no mar). Monta uma vez só, na primeira viagem. A rota é o caminho mais curto POR ELAS (A*).
 import { VILA_LOTES, VILAS_MUNDO } from './dados.js';
-import { ESTRADAS_MUNDO, PONTES_MUNDO, terraEm } from './mundo.js';
+import { ESTRADAS_MUNDO, PONTES_MUNDO, terraEm, alturaMundo } from './mundo.js';
 import { gradeDoMundo, noLago, LAGOS } from './relevo.js';
 
 const LAGOS_IDS = new Set(LAGOS.map((L) => L.id));
@@ -36,6 +36,21 @@ export function naPonte(x, z) {
     if (Math.abs(ox * s + oz * co) <= c.d / 2 + 1 && Math.abs(ox * co - oz * s) <= c.w / 2 + 0.5) return true;
   }
   return false;
+}
+// a ponte embaixo de (x, z), ou null
+function ponteEm(x, z) {
+  for (const c of PONTES_MUNDO) {
+    const ox = x - c.x, oz = z - c.z, s = Math.sin(c.ry), co = Math.cos(c.ry);
+    if (Math.abs(ox * s + oz * co) <= c.d / 2 + 1 && Math.abs(ox * co - oz * s) <= c.w / 2 + 0.5) return c;
+  }
+  return null;
+}
+// ponto da rede no meio de uma ponte, alto em cima do leito (simulação 2026-12-03: a ponte do Rio Claro, 10 m acima da água; o
+// bot do lado mirava o meio da ponte como entrada da estrada, descia o barranco e só subia no "destrava: degrau", 1.100 vezes
+// em 4 dias): não serve de entrada na estrada, que se pega pela ponta da ponte
+function meioDePonte(x, z) {
+  const c = ponteEm(x, z), G = c && gradeDoMundo(); if (!G?.h) return false;
+  return (c.y1 ?? c.ya ?? 0) - alturaMundo(G, x, z) > 2.5;
 }
 export function noRio(x, z) {
   const G = gradeDoMundo(); if (!G?.rio) return false;
@@ -154,7 +169,7 @@ class Rede {
       if (!seco) return qualquer;
       for (const [d, id] of c) { // do mais perto para o mais longe; o anel de dentro já foi conferido
         if (d < antes) continue;
-        if (!cruzaRio(p, { x: this.xs[id], z: this.zs[id] })) { achou = id; break busca; }
+        if (!cruzaRio(p, { x: this.xs[id], z: this.zs[id] }) && !meioDePonte(this.xs[id], this.zs[id])) { achou = id; break busca; }
         if ((conta += d / 2) > 150000) break busca; // conta máxima: fica com o mais perto (como antes)
       }
     }
@@ -192,6 +207,48 @@ export function redeDeEstradas(mapa) {
   return R;
 }
 
+// casas das vilas em cima da estrada (simulação 2026-12-03: a estrada do Juncal até a ponte do Rio dos Juncos passa por dentro
+// de uma casa 6 x 6 de 4,8 m: "pedra/peça alta" 3.500 teleportes em 4 dias, todo mundo indo vender pack no leste). O mapa não
+// muda: o trecho da rota que cruza uma casa (parede sólida, mapa.casasMundo sem o piso) dá a volta pelos cantos dela
+const CASA_ROTA = { folga: 0.9, canto: 1.4 };
+const casasRota = new Map();
+function casasDaRota(mapa) {
+  let L = casasRota.get(mapa); if (L) return L;
+  L = (mapa?.casasMundo || []).filter((c) => !c.piso).map((c) => ({ x: c.x, z: c.z, cos: Math.cos(c.ry || 0), sen: Math.sin(c.ry || 0), hw: c.hw, hd: c.hd, R: Math.hypot(c.hw, c.hd) + CASA_ROTA.canto }));
+  casasRota.set(mapa, L); return L;
+}
+const naCasa = (H, x, z, f) => { const dx = x - H.x, dz = z - H.z; if (dx * dx + dz * dz > H.R * H.R) return false; const lx = dx * H.cos - dz * H.sen, lz = dx * H.sen + dz * H.cos; return Math.abs(lx) < H.hw + f && Math.abs(lz) < H.hd + f; };
+function desviaCasas(mapa, de, pontos) {
+  const C = casasDaRota(mapa); if (!C.length) return pontos;
+  // ponto da estrada dentro de uma casa (o do Juncal fica no meio dela): sai da lista e o trecho em volta desvia; o destino fica
+  pontos = pontos.filter((p, i) => i === pontos.length - 1 || !C.some((H) => naCasa(H, p.x, p.z, CASA_ROTA.folga)));
+  const out = []; let q = de;
+  for (const p of pontos) {
+    for (let volta = 0; volta < 6; volta++) {
+      const d = Math.hypot(p.x - q.x, p.z - q.z), n = Math.max(1, Math.ceil(d / 0.5)), x0 = Math.min(q.x, p.x), x1 = Math.max(q.x, p.x), z0 = Math.min(q.z, p.z), z1 = Math.max(q.z, p.z);
+      // a casa que o trecho atravessa (destino ou saída dentro dela, como o balcão de uma loja: não desvia)
+      const H = C.find((H) => H.x > x0 - H.R && H.x < x1 + H.R && H.z > z0 - H.R && H.z < z1 + H.R && !naCasa(H, q.x, q.z, CASA_ROTA.folga) && !naCasa(H, p.x, p.z, CASA_ROTA.folga)
+        && Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).some((t) => naCasa(H, q.x + (p.x - q.x) * t, q.z + (p.z - q.z) * t, CASA_ROTA.folga)));
+      if (!H) break;
+      const a = H.hw + CASA_ROTA.canto, b = H.hd + CASA_ROTA.canto; // local -> mundo: dx = lx cos + lz sen, dz = -lx sen + lz cos
+      const cantos = [[-a, -b], [a, -b], [a, b], [-a, b]].map(([lx, lz]) => ({ x: H.x + lx * H.cos + lz * H.sen, z: H.z - lx * H.sen + lz * H.cos }));
+      const lado = (c) => Math.sign((p.x - q.x) * (c.z - q.z) - (p.z - q.z) * (c.x - q.x));
+      let melhor = null;
+      for (const sg of [-1, 1]) {
+        const cs = cantos.filter((c) => lado(c) === sg).sort((u, v) => Math.hypot(u.x - q.x, u.z - q.z) - Math.hypot(v.x - q.x, v.z - q.z));
+        if (!cs.length) continue;
+        let m = Math.hypot(cs[0].x - q.x, cs[0].z - q.z); for (let i = 1; i < cs.length; i++) m += Math.hypot(cs[i].x - cs[i - 1].x, cs[i].z - cs[i - 1].z);
+        m += Math.hypot(p.x - cs[cs.length - 1].x, p.z - cs[cs.length - 1].z);
+        if (!melhor || m < melhor.m) melhor = { m, cs };
+      }
+      if (!melhor) break;
+      out.push(...melhor.cs); q = melhor.cs[melhor.cs.length - 1];
+    }
+    out.push(p); q = p;
+  }
+  return out;
+}
+
 // Rota de (de) até (ate) pela estrada: { pontos: [{x, z}...], metros } (o último ponto é o destino) ou
 // { bloqueio: 'terra' | 'mar' } quando só de barco ou navio (outro continente, ou o caminho cruza o mar)
 export function planejarRota(mapa, de, ate) {
@@ -214,6 +271,7 @@ export function planejarRota(mapa, de, ate) {
       pontos = [...p, fim];
     }
   }
+  pontos = desviaCasas(mapa, de, pontos);
   // o caminho não pode cruzar o mar (amostra a cada 3 m)
   let q = de, metros = 0;
   for (const p of pontos) {

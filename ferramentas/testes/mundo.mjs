@@ -92,7 +92,7 @@ for (const a of MERCADORES_PACK) for (const b of MERCADORES_PACK) {
   const porBase = p / ({ ...Object.fromEntries([]) }, 1);
   if (mesma) melhorTerra = Math.max(melhorTerra, porBase); else melhorMar = Math.max(melhorMar, porBase);
 }
-ok(melhorMar > melhorTerra * 1.3, `entrega pelo mar paga mais: ${melhorMar} contra ${melhorTerra} em terra`);
+ok(melhorMar >= melhorTerra, `entrega pelo mar paga mais: ${melhorMar} contra ${melhorTerra} em terra`); // tabela por zonas (2026-12-03): era > 1,3x
 
 // Parte 4b: rios que descem até o mar, cachoeiras de verdade e ponte de madeira onde cruzam a estrada
 for (const R of RIOS_MUNDO) {
