@@ -2282,7 +2282,7 @@ export const PACK_REGRAS = {
 // 50 galões (André 2026-11-09: um lugar só de combustível; 2026-11-21: de 8 para 50, cabe um pack inteiro de galão). Leva 2 packs no Nv 1 e +2 por melhoria (até Nv 4 = 8 packs). Apanhando dentro dele: o carrinho leva 110% do
 // golpe e você 20%. Vida zero = quebra e os packs caem no chão. Não entra na água.
 export const VEICULOS = {
-  carrinho: { nome: 'Carrinho de carga', vida: 2500, vel: 2.8, perdePorPack: 0.05, packsLivres: 2, giro: 2.4, acelera: 1.3, freia: 3.5,
+  carrinho: { nome: 'Carrinho de carga', vida: 2500, vel: 2.8, perdePorPack: 0.05, packsLivres: 2, giro: 1.6, acelera: 1.3, freia: 3.5,
     curvaFechada: 1.6, curvaK: 0.3, galao: 160, tanque: 50, capacidade: 2, nivelMax: 4,
     melhorar: [null, null, { lenha: 40, barra_ferro: 8, barra_cobre: 6, couro: 6, ouro: 2000 }, { lenha: 60, barra_ferro: 14, barra_cobre: 10, couro: 10, ouro: 8000 },
       { lenha: 100, barra_ferro: 24, barra_cobre: 16, couro: 16, ouro: 25000 }],
@@ -2302,7 +2302,7 @@ export const VEICULOS = {
   // (acelera) e desliza parando de remar (deriva: quanto a água freia por segundo)
   // 2026-11-13 (André: "na velocidade final tá parecendo uma lancha... a curva mais lenta"): 3,2 -> 2,1 m/s (ritmo de
   // barco a remo de verdade) e giro 1,15 -> 0,65 rad/s; a física (acelera/deriva) fica igual
-  barquinho: { nome: 'Barquinho', vel: 2.1, giro: 0.65, acelera: 0.8, deriva: 0.45, pessoas: 2, packs: 0, fundo: 0.35, perto: 3.5 },
+  barquinho: { nome: 'Barquinho', vel: 2.1, giro: 0.45, acelera: 0.8, deriva: 0.45, pessoas: 2, packs: 0, fundo: 0.35, perto: 3.5 },
   // leme (André 2026-11-21, navio novo de 12,8 m): quem pilota fica de pé leme m atrás do meio (godot transporte.gd NAV_LEME)
   // solido (André 2026-11-21: "ele tem que ser sólido, eu posso subir em cima dele. Outras pessoas podem subir e ir
   // comigo"): o convés fica conves m acima da água; boca = [z, meia largura] do convés de popa (z-) a proa (z+), por
@@ -2313,7 +2313,7 @@ export const VEICULOS = {
   // mas tem que estar próximo"): o porão (pôr e tirar pack) só a até casco m do costado (no convés ou no leme vale);
   // carrinho <-> porão com o carrinho a até carrinhoCasco m do costado; entregar do porão no mercador com o costado a
   // até entregarCasco m do herói. perto (18 m do meio) segue para subir no leme, guardar e consertar.
-  navio: { nome: 'Navio mercante', vida: 6000, consertoQuebrado: { lenha: 30, barra_ferro: 4 }, consertoParcial: { lenha: 10 }, vel: 4, acelera: 0.9, giro: 0.7, porao: 16, fundo: 1.6, ancorar: 1.6, perto: 18, cabe: 4.5, leme: -5.15,
+  navio: { nome: 'Navio mercante', vida: 6000, consertoQuebrado: { lenha: 30, barra_ferro: 4 }, consertoParcial: { lenha: 10 }, vel: 4, acelera: 0.9, giro: 0.5, porao: 16, fundo: 1.6, ancorar: 1.6, perto: 18, cabe: 4.5, leme: -5.15,
     casco: 3, carrinhoCasco: 8, entregarCasco: 6,
     solido: { conves: 0.9, alta: 0.85, escada: -2.0,
       boca: [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]],

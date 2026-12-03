@@ -590,7 +590,7 @@ export const Leve = {
       const B = VEICULOS[k], fundoMin = B.fundo * 0.5, ry0 = j.ry;
       if (k === 'navio') {
         let th = 0;
-        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); th = mag * Math.max(0.25, Math.cos(dif)); j.ry += cl(dif, -1, 1) * (0.3 + 0.4 * Math.min(1, Math.abs(v) / 2)) * dt; }
+        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); th = mag * Math.max(0.25, Math.cos(dif)); j.ry += cl(dif, -1, 1) * (0.2 + 0.27 * Math.min(1, Math.abs(v) / 2)) * dt; }
         v += cl(th * B.vel - v, -B.acelera * dt, B.acelera * dt);
       } else {
         if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); j.ry += cl(dif, -B.giro * dt, B.giro * dt) * (0.4 + 0.6 * Math.min(1, Math.abs(v) / 1.5 + 0.25)); }
