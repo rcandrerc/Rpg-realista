@@ -2490,7 +2490,7 @@ export const Cla = {
           return { id, nome: nm, nv: (b?.prog?.nivel | 0) || (this.npcSalvos?.get(id)?.prog?.nivel | 0) || (E.m || []).find((o) => o.id === id)?.nv || 0,
             ...(lider ? { lider: 1 } : {}), ...(b && !b.morto ? { mundo: 1 } : {}), ...(fn ? { fn: CLA.funcoes.find((F) => F.id === fn.k)?.nome || fn.k } : {}) };
         };
-        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, nv: E.nv || 1,
+        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, lado: C.raca, nv: E.nv || 1,
           membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
       });
       return this.evento({ t: 'clasVer', para: j.id, clas });

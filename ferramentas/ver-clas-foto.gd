@@ -42,16 +42,16 @@ func _initialize() -> void:
 	m.P.prog["nivel"] = 72
 	m.P.ver_clas = true
 	m.menu._vc = [
-		{"id": "geada", "n": "Lobos da Geada", "raca": "Geada", "nv": 6, "membros": []},
-		{"id": "chama", "n": "Guarda da Chama", "raca": "Chama", "nv": 5, "membros": [
+		{"id": "geada", "n": "Lobos da Geada", "raca": "Geada", "lado": "geada", "nv": 6, "membros": []},
+		{"id": "chama", "n": "Guarda da Chama", "raca": "Chama", "lado": "chama", "nv": 5, "membros": [
 			{"id": "dario", "nome": "Dario", "nv": 64, "lider": 1, "mundo": 1},
 			{"id": "cecilia", "nome": "Cecília", "nv": 58, "mundo": 1},
 			{"id": "lia", "nome": "Lia", "nv": 55, "mundo": 1},
 			{"id": "rn1", "nome": "Tomás Brasa", "nv": 49, "mundo": 1, "fn": "Farmar recurso"},
 			{"id": "rn2", "nome": "Íris Fogo", "nv": 47, "fn": "Caçar"}]},
-		{"id": "geada2", "n": "Lâminas Cinzentas", "raca": "Geada", "nv": 4, "membros": []},
-		{"id": "geada3", "n": "Corvos do Gelo", "raca": "Geada", "nv": 3, "membros": []},
-		{"id": "geada4", "n": "Presas do Inverno", "raca": "Geada", "nv": 4, "membros": []}]
+		{"id": "geada2", "n": "Lâminas Cinzentas", "raca": "Geada", "lado": "geada", "nv": 4, "membros": []},
+		{"id": "geada3", "n": "Corvos do Gelo", "raca": "Geada", "lado": "geada", "nv": 3, "membros": []},
+		{"id": "geada4", "n": "Presas do Inverno", "raca": "Geada", "lado": "geada", "nv": 4, "membros": []}]
 	m.menu._vc_sel = "chama"
 	m.P.cla = {"n": "Brasil", "nv": 4, "max": 4, "cofre": 6200, "semana": 900, "prox": 3600000, "base": {"nv": 2, "x": 40, "z": 30, "tem": "Paliçada", "centro": 12, "raio": 30},
 		"m": [], "eu": {"nome": "Yukmei", "nv": 72}, "clas": [{"n": "Guarda da Chama", "nv": 5, "raca": "Chama", "lider": "Dario", "nvLider": 64, "recrutas": 4, "membros": ["Cecília (Nv 58)", "Lia (Nv 55)"]}],
@@ -73,6 +73,14 @@ func _initialize() -> void:
 	m.menu.conteudo = vb
 	m.menu.montar_cla()
 	await esperar(15)
+	# a janela do xvfb é baixa: tira o que fica antes de "Ver clãs" para a foto mostrar a lista
+	var ate: Node = m.menu._vc_no
+	for c in vb.get_children():
+		if c == ate:
+			break
+		vb.remove_child(c)
+		c.queue_free()
+	await esperar(5)
 	await foto("ver-clas")
 	# "Ver menu" do Dario: a aba Clã dele, igual à do jogador (shared/cla.js claInfoBot), só olhando
 	for c in vb.get_children():
