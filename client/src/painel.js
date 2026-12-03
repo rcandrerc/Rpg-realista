@@ -1353,7 +1353,8 @@ function itemLeve(k, nome, cor, n, sub, sel, toque) {
   if (cor) q.style.borderColor = cor;
   q.append(desenhoItem(k, nome, cor)); if (n > 1) q.append(el('b', null, num(n)));
   d.title = nome; d.onclick = toque;
-  d.append(q, el('small', null, sub != null ? num(sub) : n > 1 ? num(n) : ''));
+  // sem preço: o nome embaixo (a quantidade já vai no selo do ícone; antes saía repetida e o cristal azul ficava sem nome)
+  d.append(q, sub != null ? el('small', null, num(sub)) : el('small', 'nomeIt', nome || ''));
   return d;
 }
 // grade da mochila: tocar escolhe o item (onde = o que o botão vai fazer)
