@@ -83,7 +83,7 @@ ok(cec.iaForaAmiga(), 'Cecília continua saindo quando a IA acaba');
   const info = s.clasNpcInfo(a);
   ok(info.every((K) => K.nv === 1 && K.recrutas === 0 && K.membros.length === 0), `menu do clã: todos Nv 1, sem membros (${info.map((K) => K.nv + '/' + K.recrutas)})`);
   const { vagasClaNpc } = await import('../../shared/dados.js');
-  ok(vagasClaNpc(C, 1, s.clasNpc.geada) === 1, 'Geada Nv 1 com uma vaga (os fixos não ocupam)');
+  ok(vagasClaNpc(C, 1, s.clasNpc.geada) === 0 && vagasClaNpc(C, 2, s.clasNpc.geada) === 1, 'Geada Nv 1 sem vaga, Nv 2 com uma (os fixos não ocupam; André 2026-12-03)');
   ok(!s.clasNpc.geada.fx, 'as funções dos membros fixos do clã bot zeram');
   const apagar = s.npcsParaApagar();
   ok(apagar.length === 8 && apagar.every((rid) => !s.npcSalvos?.has(rid)), `o save dos 8 recrutas que saíram (4 + os 4 das Presas do Inverno, que nascem prontas) vai ser apagado do banco (${apagar.length})`);
@@ -95,7 +95,7 @@ ok(cec.iaForaAmiga(), 'Cecília continua saindo quando a IA acaba');
   ok(s2.clasNpc.geada.fora?.length === 3, 'os fixos continuam fora ao religar');
   // o líder bot recruta como um jogador (André 2026-11-24): os fixos não voltam sozinhos; a vaga do Nv 1 é de um sorteado
   {
-    const Eg = s.clasNpc.geada; Eg.prox = 0; const gx = s.amigosIa.find((x) => x.AMIGA.id === 'gael'); gx.amiga.prog.ouro = 5000;
+    const Eg = s.clasNpc.geada; Eg.prox = 0; Eg.nv = 2; /* vaga: Nv 1 = 0 (André 2026-12-03) */ const gx = s.amigosIa.find((x) => x.AMIGA.id === 'gael'); gx.amiga.prog.ouro = 5000;
     s.passoClasNpc();
     ok(Eg.m.length === 1 && /^rc/.test(Eg.m[0].id) && Eg.fora?.length === 3, `Gael recrutou 1 dos candidatos, os fixos continuam fora (${Eg.m.length})`);
   }

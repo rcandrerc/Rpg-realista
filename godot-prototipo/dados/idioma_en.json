@@ -5272,5 +5272,14 @@
 "feito aqui": "made here",
 "Pack de %s": "%s pack",
 "Levando %d pack%s": "Carrying %d pack%s",
-"Toque num mercador para ir até ele": "Tap a merchant to go there"
+"Toque num mercador para ir até ele": "Tap a merchant to go there",
+"Vagas de recruta: %d/%d": "Recruit slots: %d/%d",
+"Vaga ocupada": "Slot taken",
+"Vaga livre: contrate no Recrutador": "Free slot: hire at the Recruiter",
+"Abre no clã Nv {1}": "Opens at clan Lv {1}",
+"Clã {1} agora é Nv {2}: {3} vaga!": "Clan {1} is now Lv {2}: {3} slot!",
+"Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2": "A Lv 1 clan has no recruit slot yet. Upgrade the clan to Lv 2",
+"O clã já tem {1} recrutas (o máximo)": "The clan already has {1} recruits (the maximum)",
+"Clã Nv {1}: {2} vaga. Melhore o clã para abrir outra": "Clan Lv {1}: {2} slot. Upgrade the clan to open another",
+"Clã Nv {1}: {2} vagas. Melhore o clã para abrir outra": "Clan Lv {1}: {2} slots. Upgrade the clan to open another"
 }

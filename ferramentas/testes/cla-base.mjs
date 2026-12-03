@@ -79,9 +79,9 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   const r3 = s3.mapa.npcs.find((n) => n.funcao === 'recrutador'); j.x = r3.x + 1; j.z = r3.z;
   s3.cla('N', { acao: 'fundar', nome: 'Niveis' });
   const c = j.prog.cla;
-  ok(c.nv === 1 && s3.claInfo(j).max === 1, 'clã novo: Nv 1, 1 vaga');
+  ok(c.nv === 1 && s3.claInfo(j).max === 0, 'clã novo: Nv 1, 0 vagas (só a base, André 2026-12-03)');
   s3.cla('N', { acao: 'recrutar', tier: 'recruta' }); s3.cla('N', { acao: 'recrutar', tier: 'recruta' });
-  ok(c.m.length === 1, 'só 1 recruta no Nv 1');
+  ok(c.m.length === 0, 'nenhum recruta no Nv 1');
   s3.cla('N', { acao: 'melhorar' });
   ok(c.nv === 1, 'sem material e alma: não sobe');
   c.cofre = 2600; j.prog.nivel = 15; j.prog.mochila.fill(null);
@@ -90,7 +90,7 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   ok(c.nv === 2 && c.cofre === 100 && !j.prog.mochila.some((o) => o), `subiu para Nv 2 e gastou tudo (cofre ${c.cofre})`);
   ok(!s3.subirInfo(j).itens.some((i) => i.k.startsWith('alma_')), 'Nv 3 não pede Fragmento de Alma');
   s3.cla('N', { acao: 'recrutar', tier: 'veterano' });
-  ok(c.m.length === 2 && c.m[1].tier === 'veterano', 'Veterano já no clã Nv 2 (André 2026-12-03: todos os tipos desde o começo)');
+  ok(c.m.length === 1 && c.m[0].tier === 'veterano' && s3.claInfo(j).max === 1, 'Nv 2 abre 1 vaga; Veterano já no clã Nv 2 (André 2026-12-03: todos os tipos desde o começo)');
   const v = (await import('../../shared/cla.js')).claValido({ n: 'Velho', m: [1, 2, 3, 4, 5].map((i) => ({ id: 'rcaaaa' + i, nome: 'X' })) });
   ok(v.nv === 5, `clã antigo com 5 recrutas começa no Nv 5 (${v.nv})`);
   // fragmento: Chama derruba Geada
@@ -118,6 +118,7 @@ ok(contar(L.bauCla, 'rabanete') > 0, `colheu e guardou no Baú do Clã (${contar
   s9.cla('E', { acao: 'fundar', nome: 'Desde Cedo' });
   const c = j.prog.cla, I = s9.claInfo(j), ouro0 = j.prog.ouro;
   ok(c.nv === 1 && I.tiers.every((T) => T.claNv === 1), 'clã Nv 1: recruta, veterano e elite liberados');
+  c.nv = 2; // André 2026-12-03: o Nv 1 não tem vaga; o teste é do tipo, não da vaga
   s9.cla('E', { acao: 'recrutar', tier: 'elite' });
-  ok(c.m.length === 1 && c.m[0].tier === 'elite' && c.m[0].nv === 8 && ouro0 - j.prog.ouro === 640, `elite no clã Nv 1, Nv 8, 640 de ouro (${c.m[0]?.nv}, ${ouro0 - j.prog.ouro})`);
+  ok(c.m.length === 1 && c.m[0].tier === 'elite' && c.m[0].nv === 8 && ouro0 - j.prog.ouro === 640, `elite no clã (tipo liberado do Nv 1), Nv 8, 640 de ouro (${c.m[0]?.nv}, ${ouro0 - j.prog.ouro})`);
 }

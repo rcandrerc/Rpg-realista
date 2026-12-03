@@ -18,7 +18,7 @@ import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
 import { VILAS_MUNDO } from './dados.js';
 import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } from './simulacao.js'; // fazenda e cama (etapa 6); só usadas na hora, depois que tudo carregou
-import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA } from './dados.js';
+import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA, vagasCla } from './dados.js';
 import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: os mesmos preços do Recrutador
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
@@ -483,7 +483,7 @@ export const Leve = {
     if (!j || j.bot || !j.conta) return null;
     const c = j.prog.cla; if (!c) return { sem: 1, min: CLA.nome.min, max: CLA.nome.max };
     const nv = j.prog.nivel | 0, cn = c.nv || 1;
-    return { n: c.n, nv: cn, vagas: cn, membros: c.m.length, perto: this.pertoRecrutador(j) ? 1 : 0, base: this.baseDe?.(j) ? 1 : 0, raca: this.racaDe(j), outras: this.baseDe?.(j) ? [] : Object.values(this.basesCla || {}).map((B) => [B.x, B.z]), // outras: o verde fica longe delas (minimapa.gd _celulas_base)
+    return { n: c.n, nv: cn, vagas: vagasCla(cn), /* André 2026-12-03: Nv 1 = 0 ... Nv 5 = 4 */ membros: c.m.length, perto: this.pertoRecrutador(j) ? 1 : 0, base: this.baseDe?.(j) ? 1 : 0, raca: this.racaDe(j), outras: this.baseDe?.(j) ? [] : Object.values(this.basesCla || {}).map((B) => [B.x, B.z]), // outras: o verde fica longe delas (minimapa.gd _celulas_base)
       tiers: CLA.tiers.map((T) => { const n2 = nivelTier(T, nv); return { id: T.id, nome: T.nome, nv: n2, preco: precoTier(T, n2), sem: semanaDe(T, n2), claNv: T.claNv || 1 }; }) };
   },
   leveEvento(e) {

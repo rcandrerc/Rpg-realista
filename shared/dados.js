@@ -3932,7 +3932,12 @@ export const CLA = {
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
   // André 2026-12-01: 10 minutos (300 -> 600), igual ao TIME.ausencia
   voltaTime: 600,
-  max: 5, // recrutas no clã e nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  max: 5, // nível máximo do clã (e o teto de recrutas guardados de clãs antigos); até 03/12 também as vagas. Nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  // vagas de recruta (André 2026-12-03: "em vez de ser 6, ser 5 no total... nível 1 não pode botar um bot, nível 2 a gente já
+  // consegue botar o bot... nível 5 vão ficar 4 bots"): líder + recrutas = 5. Clã Nv 1 = 0 (só a base), Nv 2 = 1 ... Nv 5 = 4
+  // (vagasCla). Quem já tinha mais fica com todos (ninguém é demitido); só não contrata até ficar abaixo do limite.
+  // Vale para jogador e todo clã bot (regraRecrutar, vagasClaNpc).
+  recrutas: 4,
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
   // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
@@ -4257,7 +4262,9 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // escolta: lugar dos recrutas da caravana do clã bot em volta do carrinho do líder (caravana.js escoltaAmiga).
 export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14 };
 
-export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
+// min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
+// (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
+export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
@@ -4290,7 +4297,9 @@ export const CLAS_NPC_ORDENS = { ligado: true, cada: 900, horasDia: 2, abaixo: 5
 // líder bot monta o clã só recrutando, como um jogador (3 candidatos, escolhe um: passoClasNpc).
 // fixosNpc: os fixos que estão no clã agora (sem E: todos, como antes)
 export const fixosNpc = (C, E) => C.membros.filter((id) => id !== C.lider && !E?.fora?.includes(id));
-export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, Math.min(CLA.max, nv) - fixosNpc(C, E).length);
+// vagas de recruta pelo nível do clã (CLA.recrutas, André 2026-12-03): Nv 1 = 0, Nv 2 = 1, ... Nv 5 = 4
+export const vagasCla = (nv) => Math.max(0, Math.min(CLA.recrutas, (Math.min(CLA.max, nv | 0) || 1) - 1));
+export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, vagasCla(nv) - fixosNpc(C, E).length);
 // a alma que um clã da raça r precisa para subir de nível (a da outra raça)
 export const almaDe = (raca) => (raca === 'geada' ? 'alma_chama' : 'alma_geada');
 export const CLAS_NPC = [

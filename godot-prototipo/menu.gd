@@ -2512,7 +2512,7 @@ func montar_cla() -> void:
 			tudo = tudo and int(it.tem) >= int(it.n)
 		# André 2026-11-24: igual ao painel.html, ícones com tenho/preciso no lugar da lista de texto
 		var tl := HBoxContainer.new()
-		var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.nv)], 16, OURO_CLARO)
+		var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.get("vagas", int(S.nv) - 1))], 16, OURO_CLARO) # vagas = nível - 1 (André 2026-12-03)
 		tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tl.add_child(tt)
 		if tudo:
@@ -2590,6 +2590,7 @@ func montar_cla() -> void:
 	if not perto:
 		conteudo.add_child(rotulo("Fale com o Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal).", 12, APAGADO))
 	var cheio := ms.size() >= int(C.get("max", 6))
+	conteudo.add_child(_vagas_cla(C, ms.size())) # André 2026-12-03: líder + 4; as vagas em ícone (ocupada, livre, trancada até o Nv)
 	for T in C.get("tiers", []):
 		var tid := str(T.id)
 		var bt := botao("%s Nv %d · %d de ouro · %d/semana" % [str(T.nome), int(T.nv), int(T.preco), int(T.sem)], func(): rede("cla", {"acao": "candidatos", "tier": tid}), 15, perto) # 3 candidatos com ficha (troca.gd)
@@ -4367,6 +4368,60 @@ func _desenhar_seta(c: Control) -> void:
 	else:
 		pts = PackedVector2Array([Vector2(s.x - 1, s.y * 0.5), Vector2(s.x * 0.45, 1), Vector2(s.x * 0.45, s.y * 0.32), Vector2(1, s.y * 0.32), Vector2(1, s.y * 0.68), Vector2(s.x * 0.45, s.y * 0.68), Vector2(s.x * 0.45, s.y - 1)])
 	c.draw_colored_polygon(pts, cor)
+
+# as vagas de recruta do clã em ícones (André 2026-12-03: "nível 1 não pode botar um bot, nível 2... nível 5 vão ficar 4
+# bots"; regra RECRUTA sem lista de texto, André 2026-11-24): cada vaga um quadrado: com recruta (verde, capa), livre
+# (borda verde, vazio) ou trancada ("Nv N", apagado: abre quando o clã chega nesse nível). Toque = dica.
+func _vagas_cla(C: Dictionary, tem: int) -> Control:
+	var vagas := int(C.get("max", 0))
+	var teto := int(C.get("vmax", 4))
+	var bx := VBoxContainer.new()
+	bx.add_theme_constant_override("separation", 2)
+	var tl := rotulo("Vagas de recruta: %d/%d" % [tem, vagas], 13, VERDE_DIARIA if tem < vagas else OURO_CLARO)
+	bx.add_child(tl)
+	var fi := HFlowContainer.new()
+	fi.add_theme_constant_override("h_separation", 8)
+	for i in range(maxi(teto, tem)):
+		var q := Button.new()
+		q.focus_mode = Control.FOCUS_NONE
+		q.custom_minimum_size = Vector2(40, 40)
+		var ocupada := i < tem
+		var livre := not ocupada and i < vagas
+		var cor := Color(0.45, 0.78, 0.45, 0.85) if (ocupada or livre) else APAGADO.darkened(0.35)
+		var st := caixa(Color(0.045, 0.04, 0.036, 1), cor, 1, 6)
+		for e in ["normal", "hover", "pressed"]:
+			q.add_theme_stylebox_override(e, st)
+		var dica := ""
+		if ocupada:
+			var ic := TextureRect.new()
+			ic.texture = icone_tex("eq_capa")
+			ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+			ic.offset_left = 4
+			ic.offset_top = 4
+			ic.offset_right = -4
+			ic.offset_bottom = -4
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			q.add_child(ic)
+			dica = "Vaga ocupada"
+		elif livre:
+			q.text = "+"
+			q.add_theme_font_size_override("font_size", 18)
+			q.add_theme_color_override("font_color", VERDE_DIARIA)
+			dica = "Vaga livre: contrate no Recrutador"
+		else:
+			q.text = ("Lv %d" if Idioma.ingles() else "Nv %d") % (i + 2)
+			q.add_theme_font_size_override("font_size", 12)
+			q.add_theme_color_override("font_color", APAGADO)
+			dica = "Abre no clã Nv %d" % (i + 2)
+		var d := dica
+		q.pressed.connect(func():
+			if not _arrastou:
+				balao_nome(q, Idioma.frase(d), OURO_CLARO))
+		fi.add_child(q)
+	bx.add_child(fi)
+	return bx
 
 func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, precisa: int) -> Control:
 	var ok := tem >= precisa
