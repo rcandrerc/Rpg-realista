@@ -533,6 +533,12 @@ func _painel() -> Rect2:
 
 # mapa completo aberto: botão "Ir para", − e +, X, nome da lista, lugar no mapa (marca) ou fora do mapa (fecha)
 func _toque_no_mapa(pos: Vector2) -> void:
+	var t0 := Time.get_ticks_usec()
+	_toque_no_mapa_parte(pos)
+	if Engine.has_meta("lentidao"): # toque no mapa aberto (André 2026-12-03: demora ~1 s): vai para o registro das travadas
+		Engine.get_meta("lentidao").ev("mapa:toque", t0)
+
+func _toque_no_mapa_parte(pos: Vector2) -> void:
 	var lp: Vector2 = pos - janela.get_global_rect().position
 	var dentro: bool = Rect2(Vector2.ZERO, janela.size).has_point(lp)
 	if dentro and totem_de.is_empty() and filtro.toque(lp): # filtro das camadas
