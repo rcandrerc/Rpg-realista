@@ -3912,6 +3912,8 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 // uma semana que sai do cofre do clã e sobe com o nível do recruta e com a quantidade. Regras em shared/cla.js.
 // tiers: preco = fixo + porNivel × nível do recruta; semana = fixo + porNivel × nível ATUAL do recruta (sobe com ele).
 // nivel: 'um' (Nv 1), 'metade' (metade do nível do líder), 'igual' (o nível do líder).
+// claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
+// três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
@@ -3946,8 +3948,8 @@ export const CLA = {
   volta: { min10: 10, parte: 0.5, min: 50 }, // dispensado: min10 minutos para chamar de volta; taxa = parte do preço de contratar de novo (mínimo min). André 2026-11-24
   tiers: [
     { id: 'recruta', nome: 'Recruta', nivel: 'um', preco: 150, porNivel: 0, semana: 22, semanaNivel: 3, claNv: 1 },
-    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 3 },
-    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 5 },
+    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 1 },
+    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 1 },
   ],
   // nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): cada nível abre 1 vaga (o nível = as vagas, contando
   // os membros fixos dos clãs bot). Para subir: o nível do líder, ouro do cofre (clã bot: do líder), materiais e
