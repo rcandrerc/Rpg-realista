@@ -88,6 +88,8 @@ var vp: SubViewport
 var boneco: Node3D
 var boneco_anim: AnimationPlayer
 var boneco_modo := ""
+const Vitrine = preload("res://vitrine.gd")
+var vitrine := Vitrine.new()
 var esp: Node3D
 var caj: Node3D
 var giro := 0.4
@@ -1027,12 +1029,26 @@ func armar_boneco() -> void:
 	if boneco_modo == m.h.modo:
 		return
 	boneco_modo = m.h.modo
+	if Vitrine.LIGADA: # André 2026-12-03: paradas do jogo e skills da arma (vitrine.gd), em vez da guarda de combate
+		var esq0: Skeleton3D = m.esqueleto(boneco)
+		vitrine.iniciar(boneco_anim, esq0 != null and esq0.find_bone("J_Sec_L_Bust1") < 0)
+		_armas_vitrine()
+		atualizar_slots()
+		return
 	var esq: Skeleton3D = m.esqueleto(boneco)
 	var L: Dictionary = m.lugar_armas()
 	m.prender(esq, esp, L.espadaMao if boneco_modo == "Espada" else L.espadaCostas)
 	m.prender(esq, caj, L.cajadoCostas if boneco_modo == "Espada" else L.get("cajadoMao", L.cajadoCostas))
 	boneco_anim.play("espada_parada" if boneco_modo == "Espada" else ("cajado_parada" if boneco_anim.has_animation("cajado_parada") else "parada"), 0.2)
 	atualizar_slots()
+
+# parado as duas armas ficam nas costas (como no jogo, mãos livres); na skill a arma equipada vai para a mão
+func _armas_vitrine() -> void:
+	var esq: Skeleton3D = m.esqueleto(boneco)
+	var L: Dictionary = m.lugar_armas(_visual_boneco())
+	var mao := vitrine.em_skill
+	m.prender(esq, esp, L.espadaMao if mao and boneco_modo == "Espada" else L.espadaCostas)
+	m.prender(esq, caj, L.get("cajadoMao", L.cajadoCostas) if mao and boneco_modo != "Espada" else L.cajadoCostas)
 
 func _girar(ev: InputEvent) -> void:
 	if ev is InputEventScreenDrag:
@@ -1338,6 +1354,8 @@ func _process_parte(dt: float) -> void:
 	if boneco:
 		boneco.rotation.y = lerp_angle(boneco.rotation.y, giro, min(1.0, dt * 10.0))
 	armar_boneco()
+	if Vitrine.LIGADA and boneco and vitrine.passo(dt, boneco_modo):
+		_armas_vitrine()
 
 # ---------- conteúdo ----------
 func atualizar() -> void:

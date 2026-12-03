@@ -13,6 +13,8 @@ const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado t
 const Aparencia = preload("res://aparencia.gd")
 const Armadura = preload("res://armadura.gd")
 const Menu = preload("res://menu.gd")
+const Vitrine = preload("res://vitrine.gd")
+var vitrine := Vitrine.new()
 
 const OURO := Color(0.80, 0.64, 0.36)
 const OURO_CLARO := Color(0.95, 0.82, 0.55)
@@ -329,6 +331,8 @@ func montar_boneco(id: String) -> void:
 	pose = null
 	proxima = 1.5
 	anim.play("parada")
+	if Vitrine.LIGADA:
+		vitrine.iniciar(anim, _masculino())
 
 func mostrar_armas(modo: String) -> void:
 	esp.visible = modo == "Espada"
@@ -876,6 +880,9 @@ func _abrir(inicial, ao_concluir: Callable, ao_mudar: Callable) -> void:
 	montar_penteados()
 	montar_boneco(corpo)
 	anim.play("parada")
+	if Vitrine.LIGADA:
+		vitrine.iniciar(anim, _masculino())
+		mostrar_armas("")
 	marcar()
 	Aparencia.aplicar(boneco, ap)
 	vestir_previa()
@@ -1093,7 +1100,20 @@ func _process_parte(dt: float) -> void:
 			rosto = false
 	# descansa, faz uma pose, volta a descansar; mexendo no rosto fica parada olhando para a câmera
 	proxima -= dt
-	if rosto and pose != null:
+	if Vitrine.LIGADA: # André 2026-12-03: paradas do jogo e skills da arma (vitrine.gd); no rosto fica parada
+		if rosto:
+			if pose == null:
+				pose = {}
+				anim.play("parada", 0.2)
+				mostrar_armas("")
+		else:
+			if pose != null:
+				pose = null
+				vitrine.iniciar(anim, _masculino())
+				mostrar_armas("")
+			if vitrine.passo(dt, m.h.modo):
+				mostrar_armas(m.h.modo if vitrine.em_skill else "")
+	elif rosto and pose != null:
 		descansar()
 	elif not rosto and proxima <= 0.0:
 		if pose != null:
