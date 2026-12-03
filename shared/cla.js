@@ -258,7 +258,7 @@ export const Cla = {
   // o que o app desenha (vai junto do progresso: "cl")
   claInfo(j) {
     if (!j || j.bot || !j.conta) return null;
-    const c = j.prog.cla; if (!c) return { sem: 1 };
+    const c = j.prog.cla; if (!c) return { sem: 1, nvFundar: CLA.fundarNv | 0 };
     const vivos = new Map(this.recrutasNoMundo(j).filter((x) => x.amiga).map((x) => [x.AMIGA.id, x.amiga]));
     const rec = {};
     // só o que vai para o Baú do Clã: o item da ordem de cada um (André 2026-11-26: "mostre só o que vai pro clã"; a pedra
@@ -292,6 +292,7 @@ export const Cla = {
     const c = j.prog.cla, agora = Date.now();
     if (m.acao === 'fundar') {
       if (c) return aviso(`Você já lidera o clã ${c.n}`);
+      if ((j.prog.nivel | 0) < (CLA.fundarNv | 0)) return aviso(`Chegue no Nv ${CLA.fundarNv} para fundar um clã`); // André 2026-12-03
       const n = nomeCla(m.nome); if (!n) return aviso(`Nome do clã: de ${CLA.nome.min} a ${CLA.nome.max} letras`);
       j.prog.cla = { n, c: agora, cofre: 0, sem: agora + CLA.semana, m: [], log: [], nv: 1 };
       this.logCla(j.prog.cla, `Clã ${n} fundado`);
