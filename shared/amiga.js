@@ -536,8 +536,18 @@ export const Amiga = {
     if (!A) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; }
     if (this.tempo - A.t < Q.seg) return;
     ia.destrava = { x: j.x, z: j.z, t: this.tempo };
-    if (Math.hypot(j.x - A.x, j.z - A.z) > Q.raio) return; // andou: segue
+    // indo e voltando num trecho maior que o círculo (simulação 2026-12-03: Thorvald 13 h entre 537 e 548, ao pé de um barranco):
+    // numa viagem, em BOT_DESTRAVA.semAvanco s sem chegar BOT_DESTRAVA.avanco m mais perto do fim, também conta como preso
+    const vv = ia.viagem, dFim = vv?.rota ? Math.hypot(vv.fx - j.x, vv.fz - j.z) : null;
+    let semAvanco = false;
+    if (dFim == null) ia.avanco = null;
+    else if (!ia.avanco || ia.avanco.fx !== vv.fx || ia.avanco.fz !== vv.fz || dFim < ia.avanco.d - Q.avanco) ia.avanco = { d: dFim, t: this.tempo, fx: vv.fx, fz: vv.fz };
+    else if (this.tempo - ia.avanco.t >= Q.semAvanco) { semAvanco = true; ia.avanco = { d: dFim, t: this.tempo, fx: vv.fx, fz: vv.fz }; }
+    if (!semAvanco && Math.hypot(j.x - A.x, j.z - A.z) > Q.raio) return; // andou: segue
     if (this.inimigosDe?.(j)?.some((o) => !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < Q.luta)) return; // lutando
+    // o ponto da rota é um barranco mais alto que o degrau (o ponto livre abaixo só aceita até 3 m de descida e nada de subida
+    // alta): sobe com o degrauAmiga, que olha o lugar na altura de lá
+    { const w = vv?.rota?.[vv.i]; if (w && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null);
@@ -1118,7 +1128,10 @@ export const Amiga = {
     for (const [barra, min, no] of [['barra_ferro', 'minerio_ferro', 'ferro'], ['barra_cobre', 'minerio_cobre', 'cobre']]) {
       const q = custo[barra] | 0; if (!q) continue;
       const t = tem(barra) + Math.floor(tem(min) / 3); if (t >= q) continue;
-      if (profNivel(j.prog.prof?.min) < (COLETA[no]?.nivel || 1)) continue;
+      const nvMin = profNivel(j.prog.prof?.min);
+      // sem nível de Minerador para o veio (ferro pede Nv 5): treina no que já dá, como o recruta (treinoRecruta). Antes o líder
+      // pulava o ferro e, com a pedra feita, nunca mais minerava: o clã parado no Nv 1 por 15 barras (simulação 2026-12-03)
+      if (nvMin < (COLETA[no]?.nivel || 1)) { const tr = Object.keys(COLETA).filter((n) => COLETA[n].prof === 'min' && !COLETA[n].mao && (COLETA[n].nivel || 1) <= nvMin); if (tr.length) op.push({ ativ: 'minerar', so: new Set(tr), f: (1 - t / q) * 0.9, treino: true }); continue; }
       op.push({ ativ: 'minerar', so: new Set([no]), f: 1 - t / q });
     }
     op.sort((a, b2) => b2.f - a.f);
@@ -2535,7 +2548,14 @@ export const Amiga = {
     else if (v.t >= V.preso) {
       if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
-        if (v.iFalha === v.i) { if (++v.falhas >= 3 && v.i < ult) { v.i++; v.falhas = 0; } } else { v.iFalha = v.i; v.falhas = 1; }
+        if (v.iFalha === v.i) {
+          if (++v.falhas >= 3 && v.i < ult) {
+            // o ponto do meio da rota está num barranco acima dele (simulação 2026-12-03: Thorvald 13 h ao pé do barranco de 9 m
+            // na saída da própria base; pular para o próximo ponto não adianta, todos estão lá em cima): sobe (degrauAmiga)
+            if (this.terreno.altura(alvo.x, alvo.z, j.y + 30) - j.y > BOT_DESTRAVA.degrauAlto && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }
+            v.i++; v.falhas = 0;
+          }
+        } else { v.iFalha = v.i; v.falhas = 1; }
         // no último ponto e sem sair do lugar (barranco ou degrau que ele não sobe; simulação 2026-12-03: os líderes novos
         // ficavam ao pé do morro da própria base, a casa 7 a 20 m acima, 24 h "voltando"): aparece lá (BOT_DESTRAVA.degrau)
         if (v.i === ult && v.falhas >= BOT_DESTRAVA.degrauFalhas && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }

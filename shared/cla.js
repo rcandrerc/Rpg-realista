@@ -2185,6 +2185,7 @@ export const Cla = {
       // liderança: contrata o melhor que o ouro paga (deixa a reserva)
       // liderança: clã cheio, sobe de nível quando dá (as mesmas regras do jogador; o ouro é o do líder, com a reserva)
       if (!baixo && E.m.length >= vagasClaNpc(C, E.nv, E) && CLA.niveis[(E.nv || 1) + 1]) {
+        this.liderPoeNoBauNpc(E, L);
         this.fundirBauNpc(E, C);
         // o ouro da subida: o fundo do clã (metade do ouro novo do líder, repartirOuroLider) e o que o cofre tem acima da reserva
         const sobraCofre = Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E));
@@ -2228,6 +2229,14 @@ export const Cla = {
   ferroGuardaNpc(C, E) {
     const L = C ? this.liderNpc?.(C) : null, car = L?.prog?.carrinho, up = car ? VEICULOS.carrinho.melhorar[((car.lv | 0) || 1) + 1] : null;
     return Math.max(30, (CLA.niveis[(E.nv || 1) + 1]?.mat?.barra_ferro | 0) + ((up && up.barra_ferro) | 0));
+  },
+  // o minério, a pedra e a lenha do próximo nível do clã que o líder coletou (materialCarroLiderAmiga) vão da mochila dele para
+  // o Baú do Clã, onde a fornalha funde (fundirBauNpc). Antes ficavam na mochila: o clã com 20 minérios e a lenha na bolsa do
+  // líder, a fornalha sem lenha no baú e a barra de ferro que faltava nunca saía (simulação 2026-12-03, os 6 clãs Chama)
+  liderPoeNoBauNpc(E, L) {
+    const b = Array.isArray(E.bau) ? E.bau : (E.bau = Array(CLA.bauCla).fill(null)), mo = L?.prog?.mochila; if (!mo) return;
+    const N = CLA.niveis[(E.nv || 1) + 1]?.mat || {}, quer = { minerio_ferro: Infinity, minerio_cobre: Infinity, pedra: N.pedra | 0, lenha: N.lenha | 0 };
+    for (const [k, q] of Object.entries(quer)) { const n = Math.min(contar(mo, k), q - (k === 'minerio_ferro' || k === 'minerio_cobre' ? 0 : contar(b, k))); if (n > 0 && guardar(b, { k, n })) { tirar(mo, k, n); L.progSujo = true; } }
   },
   fundirBauNpc(E, C = null) {
     const b = E.bau; if (!b) return;

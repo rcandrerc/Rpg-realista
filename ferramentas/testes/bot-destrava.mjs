@@ -96,3 +96,17 @@ x.cabecaAmiga = cabeca;
   }
   s.terreno.altura = alt0;
 }
+// 3c) ponto do MEIO da rota em cima de um barranco (simulação 2026-12-03: Thorvald 13 h na saída da própria base, a estrada
+//     sobe 9 m em 4 m; pular para o próximo ponto não adianta, todos estão lá em cima): sobe. Chão plano: só pula o ponto
+{
+  const alt0 = s.terreno.altura.bind(s.terreno), X0 = pc.x + 80, Z0 = pc.z + 80, V = x.AMIGA.viagem;
+  for (const [nome, f, quer] of [['plano', () => 5, false], ['barranco', (px) => (px > X0 + 3 ? 14 : 5), true]]) {
+    s.terreno.altura = (px) => f(px); Object.assign(j, { x: X0, z: Z0, y: 5, montado: null, trava: 0 });
+    const rota = Array.from({ length: 30 }, (_, i) => ({ x: X0 + 5 + i * 5, z: Z0 })), dono = { x: X0 + 150, z: Z0, solo: true, montado: null };
+    j.ia.viagem = { rota, i: 1, fx: dono.x, fz: dono.z, novaEm: 9e15, seco: 0, t: V.preso + 1, x0: X0, z0: Z0, desvio: 0, lado: 1, falhas: 2, iFalha: 1 };
+    x.longeAmiga(j, dono, 150, 0.05);
+    const subiu = j.x > X0 + 3;
+    ok(quer ? subiu : !subiu && j.ia.viagem?.i === 2, `ponto do meio da rota, ${nome}: ${quer ? 'sobe o barranco' : 'só pula o ponto'} (x +${(j.x - X0).toFixed(1)}, ponto ${j.ia.viagem?.i})`);
+  }
+  s.terreno.altura = alt0;
+}
