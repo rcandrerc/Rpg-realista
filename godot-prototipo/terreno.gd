@@ -159,6 +159,17 @@ func agua_no_caminho(x: float, z: float) -> bool:
 			return rio.unicode_at(j * int(mundo_g.nx) + i) - 48 >= RIO_AGUA
 	return false
 
+# água do rio em (x, z), fora da ponte (André 2026-12-03: o "Ir" nunca atravessa rio pela água, só pela ponte). = shared/rota.js noRio
+func no_rio(x: float, z: float) -> bool:
+	var rio: String = mundo_g.get("rio", "")
+	if rio == "":
+		return false
+	var i := int(round((x - float(mundo_g.x0)) / float(mundo_g.passo)))
+	var j := int(round((z - float(mundo_g.z0)) / float(mundo_g.passo)))
+	if i < 0 or j < 0 or i >= int(mundo_g.nx) or j >= int(mundo_g.nz):
+		return false
+	return rio.unicode_at(j * int(mundo_g.nx) + i) - 48 >= RIO_AGUA and not na_ponte(x, z)
+
 # mar fundo (não dá pé) em (x, z), fora do cais: a pé ou no lobo não se passa
 func mar_fundo(x: float, z: float) -> bool:
 	var L := no_lago(x, z)

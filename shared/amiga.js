@@ -18,7 +18,7 @@ import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMAN
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
-import { planejarRota, terraId } from './rota.js';
+import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
@@ -1909,7 +1909,7 @@ export const Amiga = {
     // atrás do líder no mar ou em outra terra (escolta do Dário no time de um jogador, André 2026-12-01: "quando eu chamar
     // ele, chamar os recrutas dele"): vai de barquinho como o time, nunca nadando com o barco na mochila
     if (fn.p === 'lider' && this.barcoEscoltaAmiga(j, P, d, dt)) return true;
-    if (d > 40) { this.irLongeAmiga(j, P.x, P.z, dt); return true; }
+    if (d > 40 || cruzaRio(j, P)) { this.irLongeAmiga(j, P.x, P.z, dt); return true; } // rio no meio: pela ponte
     const ang = (P.ry || 0) + Math.PI - 0.7, px = P.x + Math.sin(ang) * 2.2, pz = P.z + Math.cos(ang) * 2.2, dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.7) { this.pararAmiga(j); return true; }
     this.irDireto(j, px, pz, dp > this.AMIGA.time.correr);
@@ -2447,7 +2447,10 @@ export const Amiga = {
       if (!P || Math.hypot(P.x - j.x, P.z - j.z) > TOTENS.toque) ia.semTotemAte = this.tempo + TOTEM_BOT.espera;
       ia.viagem = null;
     }
-    if (!(ia.viagem ? d > V.chega : d > V.estrada)) { ia.viagem = null; return false; }
+    // perto, mas com um rio no meio (André 2026-12-03: "nunca atravessa o rio pela água, vai até a ponte"): vai pela estrada
+    // e pela ponte como de longe (shared/rota.js cruzaRio; a pé, nadando reto, só sem ponte nenhuma do lado de lá)
+    const rio = d <= V.estrada && cruzaRio(j, dono);
+    if (!rio && !(ia.viagem ? d > V.chega : d > V.estrada)) { ia.viagem = null; return false; }
     let v = ia.viagem;
     if (!v || (this.tempo >= v.novaEm && Math.hypot(v.fx - dono.x, v.fz - dono.z) > (v.bloqueio ? 2 : V.replanejar))) {
       const r = planejarRota(this.mapa, j, dono), aviso = !v && !!dono && this.tempo >= (ia.avisoViagem || 0);
