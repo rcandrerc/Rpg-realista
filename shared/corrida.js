@@ -72,7 +72,7 @@ export const Corrida = {
     const v = this.vagaCorrida(); if (v < 0) return null;
     const e = this.criarInimigo({ tipo, nivel, x: p.x, z: p.z, v, cr: C.id });
     const F = CORRIDA.forte;
-    e.vidaMax = Math.round(e.vidaMax * F.vida); e.vida = e.vidaMax; e.dano = Math.round(e.dano * F.dano);
+    e.vidaMax = Math.round(e.vidaMax * F.vida * (C.def.corrida.vida ?? 1)); e.vida = e.vidaMax; e.dano = Math.round(e.dano * F.dano); // corrida.vida: dungeons mais longas (D3+)
     Object.assign(e, { y: p.y, sub: true, cr: C.id, ry: Math.random() * TAU, casa: { x: p.x, z: p.z } }, extra);
     e._dg = { x: e.x, z: e.z, y: e.y };
     C.mobs.add(e);
@@ -94,7 +94,7 @@ export const Corrida = {
     const p = this.pontoNoSalao(C.D, n, 0, 0.2);
     const e = this.criarMobCorrida(C, B.tipo, B.nivel, p); if (!e) return;
     const kv = CORRIDA.vidaChefe[C.n - 1] ?? 1;
-    e.vidaMax = Math.round(statusInimigo(B.tipo, B.nivel).vida / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * kv);
+    e.vidaMax = Math.round(statusInimigo(B.tipo, B.nivel).vida / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * kv * (C.def.corrida.vida ?? 1));
     e.vida = e.vidaMax; e.dano = Math.round(statusInimigo(B.tipo, B.nivel).dano * B.dano);
     Object.assign(e, { bm: w.chefe, nome: B.nome, esc: B.esc, bmEsc: B.esc, skillCd: 4, skillI: 0, skillSeq: 0, furia: false, semAlvo: 0, arena: { x: n.x, z: n.z, r: n.r * 0.95 }, chefeDg: true });
     C.chefe = e;
