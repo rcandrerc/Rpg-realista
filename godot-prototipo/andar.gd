@@ -1094,7 +1094,7 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 			if mag > 0.12:
 				dif = _volante(atan2(mx, mz))
 				th = mag * max(0.25, cos(dif))
-				ry += clamp(dif, -1.0, 1.0) * (0.3 + 0.4 * min(1.0, absf(v) / 2.0)) * dt
+				ry += clamp(dif, -1.0, 1.0) * (0.2 + 0.27 * min(1.0, absf(v) / 2.0)) * dt
 			v += clamp(th * float(B.vel) - v, -float(B.acelera) * dt, float(B.acelera) * dt)
 		else: # Oy: remada. 2026-11-09 (André: "o barco tá muito rápido"): mais lento (dados.js), com peso: só ganha
 			# velocidade com as pás na água (transporte.gd _remar manda "empurra") e desliza entre uma remada e outra
