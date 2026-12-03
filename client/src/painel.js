@@ -341,7 +341,13 @@ function cartaoSobe(S) {
   f.append(icone('lider', 'Nível do líder', S.nvLider, S.lider), icone('ouro', 'Ouro no cofre', S.cofre, S.ouro));
   for (const it of S.itens) f.append(icone(it.k, it.nome, it.tem, it.n));
   c.append(f);
-  c.append(el('div', 'faz', pronto ? 'Tudo pronto: suba o clã no jogo, no painel do Clã.' : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
+  if (leve.sala) { // no mundo (jogo leve), como o menu do clã do jogo: o cofre (depositar/sacar) e Melhorar clã (teste 2026-12-03: no leve não dava)
+    c.append(el('div', 'faz', `Cofre do clã: ${num(S.cofre)} de ouro`));
+    const l2 = el('div', 'qtd-linha'), q = el('input'); q.type = 'number'; q.min = 1; q.inputMode = 'numeric'; q.value = Math.max(1, S.ouro - S.cofre); q.style.flex = '1';
+    l2.append(q, bt('Depositar', () => { mandar('cla', { acao: 'depositar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }), bt('Sacar', () => { mandar('cla', { acao: 'sacar', ouro: q.value | 0 }); setTimeout(() => pedir({ acao: 'ver' }), 600); }, true)); c.append(l2);
+    if (pronto) { const b = el('div', 'bts'); b.append(bt(`⬆️ Melhorar clã para o Nv ${S.nv}`, () => { mandar('cla', { acao: 'melhorar' }); setTimeout(() => pedir({ acao: 'ver' }), 600); })); c.append(b); }
+  }
+  c.append(el('div', 'faz', pronto ? (leve.sala ? 'Tudo pronto: toque em Melhorar clã.' : 'Tudo pronto: suba o clã no jogo, no painel do Clã.') : 'Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome.'));
   return c;
 }
 
@@ -482,7 +488,8 @@ function cartaoRecrutador(K) {
   const c = el('div', 'card'), l = el('div', 'linha');
   l.append(el('div', 'nome', `🛡️ ${K.n}`), el('div', 'nv', `Clã Nv ${K.nv} · ${K.membros}/${K.vagas} vagas`)); c.append(l);
   const ouro = leve.f?.eu?.[7] | 0;
-  if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
+  if (!K.vagas) c.append(el('div', 'faz', 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2 (Melhorar clã, mais abaixo).')); // teste 2026-12-03: longe do Recrutador não dizia por que 0/0
+  else if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
   else if (K.membros >= K.vagas) c.append(el('div', 'faz', !K.vagas ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2.' : `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`)); // André 2026-12-03: Nv 1 = 0 vagas
   else c.append(el('div', 'faz', 'O Recrutador mostra 3 candidatos: escolha um.'));
   const bts = el('div', 'bts'); bts.style.flexWrap = 'wrap';
