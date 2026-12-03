@@ -184,7 +184,8 @@ export function guardaNivelClaBot(sobraCofre, nvCla) {
 // andar e sem sair de um círculo de `raio` m por `seg` s, aparece `passo` m adiante (sem lugar, `pulo` e 3 m) (para o lado do destino; sem lugar livre
 // ali, vira até o lado contrário) num ponto livre (sem parede, pedra, casa, água funda, dentro do mapa) e segue a tarefa.
 // Nunca longe: no máximo `pulo` m. Lutando ou fugindo (inimigo a `luta` m) não conta: ali o vai e volta é a luta.
-export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15 };
+// degrau: no último ponto da rota, depois de degrauFalhas tentativas sem sair do lugar, aparece lá se estiver a até 60 m (amiga.js degrauAmiga)
+export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20 };
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
 export function pontoDestrava(livre, x, z, dirX, dirZ) {
   const n = Math.hypot(dirX, dirZ) || 1, a0 = Math.atan2(dirX / n, dirZ / n);

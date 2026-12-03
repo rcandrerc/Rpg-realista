@@ -76,3 +76,11 @@ x.cabecaAmiga = cabeca;
   const R = relatorioTeleportes()[0];
   ok(R?.total === 1 && R.bots.Igor === 1 && R.pontos[0].obst['base Lâminas Cinzentas (cerca)'] === 1, 'registro salvo e lido de volta');
 }
+// 3) degrau (simulação 2026-12-03: líderes novos ao pé do morro da base, a casa 7 a 20 m acima, 24 h "voltando"): no último
+//    ponto da rota, sem sair do lugar, aparece lá se estiver a até BOT_DESTRAVA.degrau m; longe disso, não
+{
+  j.morto = false; j.veiculo = null; j.x = pc.x + 80; j.z = pc.z + 80; j.y = s.terreno.altura(j.x, j.z, 99);
+  const perto = { x: j.x + 20, z: j.z }, longe = { x: j.x + BOT_DESTRAVA.degrau + 20, z: j.z };
+  ok(!x.degrauAmiga(j, longe) && Math.hypot(j.x - (pc.x + 80), j.z - (pc.z + 80)) < 0.1, `ponto a mais de ${BOT_DESTRAVA.degrau} m: não aparece lá`);
+  ok(x.degrauAmiga(j, perto) && Math.hypot(j.x - perto.x, j.z - perto.z) < BOT_DESTRAVA.pulo + 0.5, `ponto a 20 m: aparece lá (${Math.round(j.x)}, ${Math.round(j.z)})`);
+}
