@@ -22,5 +22,11 @@ for (const id of ['geada', 'chama']) {
     const n55 = campos(x, 55), m55 = Math.min(...n55.map((c) => c.nivel || 1));
     ok(n55.length && m55 >= 48, `${quem} Nv 55: campo Nv ${m55} ou mais`);
     if (id === 'geada') { const b = campos(x, 20); ok(b.length && b.every((c) => c.raca === 'geada'), `${quem} Nv 20 continua do lado Geada`); }
+    // André 2026-12-03 ("por que Gael grindou 90 minutos e tá em 41, enquanto Renata e Sigrun... tá bem abaixo"): com o gosto
+    // "medio" (o padrão) o bot Nv 23 caçava no campo Nv 10 e o Nv 26 no Nv 15 (6% do XP). Nenhum campo a mais de 4 níveis abaixo
+    for (const nv of [8, 12, 18, 23, 26, 29, 36, 45, 54]) {
+      const l = campos(x, nv), min = Math.min(...l.map((c) => c.nivel || 1));
+      ok(l.length && min >= nv - 4, `${quem} Nv ${nv}: campo mais fraco sorteado Nv ${min} (até 4 abaixo; ${[...new Set(l.map((c) => c.nivel))].join(', ')})`);
+    }
   }
 }
