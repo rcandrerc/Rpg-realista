@@ -740,7 +740,11 @@ export const Amiga = {
     // já chamava isto 3 a 4 vezes num caminho bom): chegou 3 m mais perto do fim (ou trocou de destino) zera a conta
     const fim = pontos[pontos.length - 1], dFim = Math.hypot(alvo.x - j.x, alvo.z - j.z);
     if (!(this.tempo - (ia.muroV0 || -1e9) < 180) || !ia.muroA || Math.hypot(ia.muroA.x - alvo.x, ia.muroA.z - alvo.z) > 10 || dFim < ia.muroA.d - 3) { ia.muroV0 = this.tempo; ia.muroV = 0; ia.muroA = { x: alvo.x, z: alvo.z, d: dFim }; }
-    if (fim && ++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; if (Math.hypot(f.x - j.x, f.z - j.z) > 15) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 20; return; } this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    if (fim && ++ia.muroV >= 4) { const f = pontos[pontos.length - 1];
+      // já está no fim do caminho do portão (até 3 m): não é volta no muro, e aparecer 1 m adiante não resolve nada; larga o
+      // portão por 10 s e deixa o passo normal (e a rede de 15 s) levar até o destino
+      if (Math.hypot(f.x - j.x, f.z - j.z) < 3) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 10; return; }
+      if (Math.hypot(f.x - j.x, f.z - j.z) > 15) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 20; return; } this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
     j.montado = null; // pelo portão e em volta do muro, a pé (montado ele não passava por aqui e dava a volta pela estrada)
     ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
   },
@@ -755,7 +759,11 @@ export const Amiga = {
   // Não chegou em 40 s: aparece no último ponto (do lado de fora ou de dentro do portão)
   portaoBaseAmiga(j) {
     const ia = j.ia; let q = ia.portao[0];
-    while (q && Math.hypot(q.x - j.x, q.z - j.z) < 0.9) { ia.portao.shift(); q = ia.portao[0]; ia.portaoLonge = Infinity; ia.portaoPreso = 0; }
+    // chegou no ponto: 1,5 m basta (o 0,9 m antigo nunca chegava quando um móvel, outro bot ou a quina do portão o empurrava de
+    // volta: simulação 2026-12-03, dia 4, Caio Bravo a 1 m do ponto de dentro do portão das Tochas, "muro: rodando" 6.926
+    // vezes); e já passou do ponto quando está mais perto do seguinte do que o ponto está dele
+    const passou = (a, b) => b && Math.hypot(b.x - j.x, b.z - j.z) < Math.hypot(b.x - a.x, b.z - a.z) - 0.5;
+    while (q && (Math.hypot(q.x - j.x, q.z - j.z) < (ia.portao.length > 1 ? 1.5 : 1.2) || passou(q, ia.portao[1]))) { ia.portao.shift(); q = ia.portao[0]; ia.portaoLonge = Infinity; ia.portaoPreso = 0; }
     if (!q) { ia.portao = null; return false; }
     // algo no caminho até o ponto (baú, torre, móvel): sem chegar mais perto em 4 s, aparece nele e segue
     const dq = Math.hypot(q.x - j.x, q.z - j.z);
