@@ -189,7 +189,20 @@ ok(j.veiculo === 'navio', 'no leme');
 for (let i = 0; i < 12; i++) { j.orc = 0; j.orcT = s.tempo; s.tempo += 1; s.posicaoCliente('P', { x: j.x, y: j.y, z: j.z + (i % 4 < 2 ? 3.9 : -3.9), ry: 0 }); }
 ok(j.prog.navio.porao.every((pk) => pk.nav >= PACK_REGRAS.navioMin), 'packs do porão contam a travessia: ' + j.prog.navio.porao[0].nav);
 const viaNavio = precoPack(j.prog.navio.porao[0], pedrao, 0), porTerra = precoPack({ ...j.prog.navio.porao[0], nav: 0 }, pedrao, 0);
-ok(viaNavio === Math.round(porTerra * PACK_REGRAS.navio) || Math.abs(viaNavio - porTerra * 1.5) <= 1, `entrega de navio paga mais (${viaNavio} x ${porTerra})`);
+// tabela por zonas (André 2026-12-03): o mar já está na tabela, o navio não multiplica mais (só leva 16)
+ok(PACK_REGRAS.zonas?.ligada ? viaNavio === porTerra : viaNavio === Math.round(porTerra * PACK_REGRAS.navio) || Math.abs(viaNavio - porTerra * 1.5) <= 1, `entrega de navio: ${viaNavio} x ${porTerra}`);
+{ // tabela por zonas + regra dos 400 m (André 2026-12-03)
+  const N = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id), pk = (n) => ({ k: n.merch, ox: n.x, oz: n.z });
+  const Z = PACK_REGRAS.zonas.tabela;
+  ok(precoPack(pk(N('m_lenha')), N('m_pedra'), 0) === Z.SS, 'Joca -> Pedrão: zona segura paga ' + Z.SS);
+  ok(precoPack(pk(N('m_lenha')), N('m_metal'), 0) === Z.SC, 'Joca -> Malaquias: segura -> PvP paga ' + Z.SC);
+  ok(precoPack(pk(N('m_metal')), N('m_brasa'), 0) === Z.CA, 'Malaquias -> Fagulha: continente -> Aurora paga ' + Z.CA);
+  const vs = N('m_ervas'), ox = N('m_obsid'), d = Math.hypot(vs.x - ox.x, vs.z - ox.z);
+  ok(d < PACK_REGRAS.zonas.curto && precoPack(pk(vs), ox, 0) === Math.round(Z.AA * d / PACK_REGRAS.zonas.curto), 'Velho Sálvio -> Ônix (mesma terra, curta) paga a parte proporcional: ' + precoPack(pk(vs), ox, 0));
+  const ma = N('m_conserva'), mr = N('m_perola');
+  ok(Math.hypot(ma.x - mr.x, ma.z - mr.z) < PACK_REGRAS.zonas.curto && precoPack(pk(ma), mr, 0) === Z.SI, 'Marta -> Maré atravessa o mar: paga cheio mesmo curta');
+  ok(precoPack(pk(N('m_couro')), N('m_metal'), 0) < Z.CC, 'Bráulio -> Malaquias (214 m, mesma terra) paga menos que a tabela');
+}
 // salvar e voltar
 const salvo = progressoValido(JSON.parse(JSON.stringify(j.prog)));
 ok(salvo.navio.porao.length === 16 && salvo.carrinho.lv === 2 && salvo.pack?.k === 'lenha', 'pack, carrinho e navio ficam na conta');

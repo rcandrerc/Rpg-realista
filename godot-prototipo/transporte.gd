@@ -1376,6 +1376,15 @@ func _k_mercador() -> float:
 	var nv: int = m.P.prof_nivel("mer") if m.P.has_method("prof_nivel") else 1
 	return float(nv - 1) / 19.0
 
+# S zona segura, C PvP do continente, I Ilha do Meio, A Aurora (shared/transporte.js zonaPack)
+func _zona_pack(x: float, z: float) -> String:
+	var Z: Dictionary = PR.zonas
+	if z > float(Z.aurora):
+		return "A"
+	if z > float(Z.ilha):
+		return "I"
+	return "S" if ZonaInicial.dentro(x, z) else "C"
+
 func preco(pk: Dictionary, nx: float, nz: float) -> int:
 	if not PK.has(str(pk.get("k", ""))):
 		return 0
@@ -1385,6 +1394,17 @@ func preco(pk: Dictionary, nx: float, nz: float) -> int:
 	if bool(S.get("ligada", false)) and ZonaInicial.dentro(float(pk.ox), float(pk.oz)) and ZonaInicial.dentro(nx, nz):
 		return int(round(float(S.preco) * (1.0 + float(PR.mercador.preco) * _k_mercador())))
 	var d := Vector2(nx - float(pk.ox), nz - float(pk.oz)).length()
+	# tabela por zonas (shared/transporte.js precoPack, André 2026-12-03): zona de onde saiu x zona do mercador
+	var Z: Dictionary = PR.get("zonas", {})
+	if bool(Z.get("ligada", false)):
+		var a := _zona_pack(float(pk.ox), float(pk.oz))
+		var b := _zona_pack(nx, nz)
+		var T: Dictionary = Z.tabela
+		var base: float = float(T.get(a + b, T.get(b + a, 0)))
+		var ta := "C" if a == "S" else a
+		var tb := "C" if b == "S" else b
+		var curto := 1.0 if (a == "S" and b == "S") or ta != tb else minf(1.0, d / float(Z.curto))
+		return int(round(base * curto * (1.0 + float(PR.mercador.preco) * _k_mercador())))
 	var area := maxf(_fator_area(float(pk.ox), float(pk.oz)), _fator_area(nx, nz))
 	var navio: float = float(PR.navio) if float(pk.get("nav", 0)) >= float(PR.navioMin) else 1.0
 	return int(round(float(PK[pk.k].base) * _fator_dist(d) * float(PR.k) * (1.0 + float(PR.mercador.preco) * _k_mercador()) * area * float(PR.extra) * navio))
