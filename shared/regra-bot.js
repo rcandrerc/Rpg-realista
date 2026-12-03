@@ -29,7 +29,9 @@ export function baseDoClaBot(sim, K) {
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
 // é membro de algum clã (do jogador ou bot), com ordem dada por um líder?
-export function membroDeCla(ctx) { const A = ctx?.AMIGA; return !!A && !!(A.recruta || A.clanpc || ctx.fixoClaNpc?.(ctx)); }
+// o líder de clã bot também (André 2026-12-03: "não tínhamos combinado do líder e os recrutas serem o mesmo cérebro?"): ele se dá
+// a mesma ordem de recurso que dá aos recrutas (cla.js ordensLiderNpc, E.eu) e roda a mesma coleta, treino, ferramenta e entrega
+export function membroDeCla(ctx) { const A = ctx?.AMIGA; return !!A && !!(A.recruta || A.clanpc || ctx.fixoClaNpc?.(ctx) || ctx.liderClaBotAmiga?.()); }
 // o vigor que fica guardado quando a ordem é farmar (vMax: o vigor máximo dele)
 export function pisoVigorOrdem(vMax) { return CARAVANA.vigorPiso * vMax; }
 
