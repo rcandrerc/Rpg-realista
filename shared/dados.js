@@ -2371,6 +2371,16 @@ export const PACK_REGRAS = {
   // rota segura (André 2026-12-03): pack feito e entregue dentro da área inicial paga preco fixo (+ bônus de Mercador) e
   // entra na Regra F como qualquer pack (shared/transporte.js packSeguro). false volta a conta de antes em toda rota
   segura: { ligada: true, preco: 300 },
+  // tabela por zonas (André 2026-12-03, estilo ArcheAge: "se tem um mercador, eles deviam aceitar, pode até ter preço
+  // diferente"): o preço do pack sai da zona de onde foi feito x zona do mercador que recebe (S = zona segura, C = PvP do
+  // continente, I = Ilha do Meio, A = Aurora), nos dois sentidos, sem fórmula. curto: rota dentro da MESMA terra com menos
+  // de curto m paga só a parte proporcional (preço x d / curto); atravessar o mar para outra terra paga cheio (o mar é o
+  // risco). ilha/aurora: z a partir do qual o mapa é a Ilha do Meio / Aurora. Por cima: bônus de Mercador e Regra F.
+  // ligada: false volta a conta antiga (distância x área x navio)
+  zonas: {
+    ligada: true, curto: 400, ilha: 480, aurora: 880,
+    tabela: { SS: 300, SC: 1500, SI: 2500, SA: 5000, CC: 2500, CI: 3500, CA: 6000, II: 2500, IA: 5000, AA: 5000 },
+  },
   mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
   mercador: { material: 0.15, preco: 0.25 },
   navio: 1.5, navioMin: 30,

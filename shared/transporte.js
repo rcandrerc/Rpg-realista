@@ -76,10 +76,17 @@ export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(
 // bem inferior... opção inicial para quem está começando"): pack feito E entregue dentro da área inicial (ZONA_INICIAL) paga
 // PR.segura.preco fixo (mais o bônus de Mercador); entra na Regra F como qualquer pack (André 2026-12-03). Os de PvP seguem a conta.
 export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && naZonaInicial(para.x, para.z));
+// zona do pack (PR.zonas, André 2026-12-03): S zona segura, C PvP do continente, I Ilha do Meio, A Aurora
+export function zonaPack(x, z) { const Z = PR.zonas; if (z > Z.aurora) return 'A'; if (z > Z.ilha) return 'I'; return naZonaInicial(x, z) ? 'S' : 'C'; }
+const terraZona = (q) => (q === 'S' ? 'C' : q); // a zona segura fica no continente
+export const precoZona = (a, b) => PR.zonas.tabela[a + b] ?? PR.zonas.tabela[b + a] ?? 0;
+// a parte da tabela que a rota paga: 1 cruzando o mar para outra terra ou com curto m ou mais; senão d / curto
+export function fatorCurto(a, b, d) { return a === 'S' && b === 'S' || terraZona(a) !== terraZona(b) ? 1 : Math.min(1, d / PR.zonas.curto); }
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
   if (packSeguro(pack, para)) return Math.round(PR.segura.preco * (1 + PR.mercador.preco * kMercador(pts) + titulo));
   const d = Math.hypot(para.x - pack.ox, para.z - pack.oz);
+  if (PR.zonas?.ligada) { const a = zonaPack(pack.ox, pack.oz), b = zonaPack(para.x, para.z); return Math.round(precoZona(a, b) * fatorCurto(a, b, d) * (1 + PR.mercador.preco * kMercador(pts) + titulo)); }
   const area = Math.max(fatorArea(pack.ox, pack.oz), fatorArea(para.x, para.z));
   const navio = (pack.nav || 0) >= PR.navioMin ? PR.navio : 1;
   return Math.round(P.base * fatorDistancia(d) * PR.k * (1 + PR.mercador.preco * kMercador(pts) + titulo) * area * PR.extra * navio);
