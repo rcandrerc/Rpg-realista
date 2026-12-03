@@ -28,6 +28,8 @@ D.prog.carrinho = null; D.prog.mochila.fill(null); D.prog.ouro = 40;
 for (const k of ['pedra', 'lenha', 'couro', 'minerio_ferro', 'carne', 'barra_ferro', 'barra_cobre', 'cristal', 'tecido', 'carvao']) guardar(D.prog.mochila, { k, n: 50 });
 d.arrumarMochilaAmiga(D);
 const CC = { ...FERRAMENTAS_FAZENDA.carrinho.custo }; CC.minerio_ferro = CC.barra_ferro * 3; CC.minerio_cobre = CC.barra_cobre * 3; // e o minério que ele mesmo minera (2026-12-02)
+// e o material do próximo nível do clã que ele mesmo coleta (simulação 2026-12-03, clã Nv 1 sem recruta)
+for (const [k, n] of Object.entries(CLA.niveis[(s.clasNpc.chama.nv || 1) + 1]?.mat || {})) { CC[k] = Math.max(CC[k] || 0, n); if (k === 'barra_ferro') CC.minerio_ferro = Math.max(CC.minerio_ferro, n * 3); }
 const sobrou = D.prog.mochila.filter(Boolean);
 ok(sobrou.every((o) => CC[o.k] && o.n <= CC[o.k]), `líder sem carrinho guarda só o material do carrinho (${sobrou.map((o) => o.k + ':' + o.n).join(' ')})`);
 ok(D.prog.ouro > 1000, `e vende o resto (${D.prog.ouro} de ouro)`);

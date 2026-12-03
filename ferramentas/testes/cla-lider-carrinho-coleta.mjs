@@ -23,6 +23,9 @@ ok(x.vigorLivreAmiga(L) >= 1, `com o vigor cheio tem vigor livre para coletar ($
 // com todo o material no baú (barras pelo minério), não busca mais
 const cu = FERRAMENTAS_FAZENDA.carrinho.custo;
 guardar(E.bau, { k: 'lenha', n: cu.lenha }); guardar(E.bau, { k: 'minerio_ferro', n: cu.barra_ferro * 3 }); guardar(E.bau, { k: 'barra_cobre', n: cu.barra_cobre });
+// e o material do próximo nível do clã, que o líder também busca (simulação 2026-12-03, clã Nv 1 sem recruta)
+const matNv = () => { for (const [k, n] of Object.entries(CLA.niveis[(E.nv || 1) + 1]?.mat || {})) guardar(E.bau, { k, n }); };
+matNv();
 ok(!x.materialCarroLiderAmiga(L), 'com o material completo (minério conta 3 para 1), não busca mais');
 // minério na mochila do líder vai para o baú e a fornalha funde
 E.bau = Array(CLA.bauCla).fill(null);
@@ -31,7 +34,10 @@ guardar(L.prog.mochila, { k: 'minerio_ferro', n: cu.barra_ferro * 3 });
 s.carrinhoLiderNpc(E, L, C);
 ok(contar(L.prog.mochila, 'carrinho') === 1 || !!L.prog.carrinho, `o minério que ele minerou vira barra no baú e o carrinho sai (barras ${contar(E.bau, 'barra_ferro')}, minério na mochila ${contar(L.prog.mochila, 'minerio_ferro')})`);
 // com carrinho: não busca
-ok(!x.materialCarroLiderAmiga(L), 'com carrinho, nada');
+const mc = x.materialCarroLiderAmiga(L);
+ok(mc && mc.ativ, `com carrinho e sem o material do clã Nv 2: busca o do clã (${mc?.ativ})`);
+matNv();
+ok(!x.materialCarroLiderAmiga(L), 'com carrinho e o material do clã no baú, nada');
 // sem vigor livre (no piso dos 20%): não vai
 L.prog.carrinho = null; L.prog.mochila[L.prog.mochila.findIndex((o) => o?.k === 'carrinho')] = null; E.bau = Array(CLA.bauCla).fill(null);
 L.prog.vigor = { v: 10, m: 158, t: Date.now() };
