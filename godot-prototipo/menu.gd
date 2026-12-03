@@ -2433,6 +2433,9 @@ func _tempo_cla(ms: int) -> String:
 	var hs := int(ms / 3600000)
 	return "%d dia%s" % [int(hs / 24), "s" if int(hs / 24) != 1 else ""] if hs >= 24 else "%d h" % maxi(1, hs)
 
+func _tempo_prazo(ms: int) -> String:
+	return "%d d %d h" % [int(ms / 86400000.0), int((ms % 86400000) / 3600000.0)]
+
 func montar_cla() -> void:
 	var C: Dictionary = P_menu.cla
 	if not m.on() and not _aquecendo:
@@ -2718,6 +2721,9 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 		v.add_child(vivo["ganho"])
 	if r.has("dev"):
 		v.add_child(rotulo("Sem pagamento", 12, Color(1.0, 0.55, 0.45)))
+		# prazo de 7 dias desde o login (André 2026-12-03): deposite no cofre até lá, senão ele vai embora
+		var dev_falta := maxf(0.0, float(r.get("devFalta", 0)) - float(Time.get_ticks_msec() - P_menu.cla_t))
+		v.add_child(rotulo(Idioma.frase("Vai embora em %s se não pagar") % _tempo_prazo(int(dev_falta)), 12, Color(1.0, 0.55, 0.45)))
 	var rid := str(r.id)
 	var fn_atual: Dictionary = r.get("fn", {"k": "livre"})
 	# André 2026-11-24: marcar a ordem não manda nada; só o botão "Dar ordem" (como no painel.html) envia ao recruta
