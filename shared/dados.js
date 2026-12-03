@@ -2463,7 +2463,7 @@ export const MINAS_PVP = {
   // avulsos novos (pequenos, lentos): o oeste ganha um de cristal (o leste já tem os de ferro do campo Nv 47 e da Gruta dos Juncos)
   avulsos: [['cristal4', 'cristal', -432, -284]],
   voltaAvulso: 1800, // s: o spot pequeno de ferro ou cristal fora da área inicial (antes 420 o ferro e 480 o cristal)
-  raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) que não sai na área inicial
+  raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
 };
 {
   const V = { pedra: 240, cobre: 360 };
