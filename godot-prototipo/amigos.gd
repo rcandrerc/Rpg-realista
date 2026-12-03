@@ -160,7 +160,16 @@ func _toque_barra(i: int) -> void:
 		return
 	var t: Dictionary = L.t
 	if t.get("esc", 0) == 1 or (grupos.size() >= 2 and str(L.g) != _meu_grupo() and (t.get("bot", 0) == 1 or t.get("bot", false) == true) and str(t.id) != _lider_do_grupo(str(L.g))):
-		return # recruta de outro clã (ou a escolta do líder bot): obedece só ao líder dele; o líder (o Dario) recebe o pedido
+		# recruta de outro clã (ou a escolta do líder bot): obedece só ao líder dele; o líder (o Dario) recebe o pedido.
+		# Mas o líder do time pode tirar qualquer um do time (André 2026-12-03): abre só o "Tirar do time"
+		if not sou_lider():
+			return
+		if _cmd != null and _cmd_id == str(t.id):
+			_fechar_comandos()
+			return
+		_cmd_x = float(L.x) + float(L.w) + 8.0
+		_abrir_comandos(str(t.id), str(t.get("nome", "")), float(L.y), "tirar")
+		return
 	if _cmd != null and _cmd_id == str(t.id):
 		_fechar_comandos()
 		return
@@ -195,7 +204,9 @@ func _abrir_comandos(id: String, nome: String, i: float, modo := "", de := "") -
 	cab.add_theme_font_size_override("font_size", 13)
 	cab.add_theme_color_override("font_color", COR_TIME)
 	v.add_child(cab)
-	if modo == "":
+	if modo == "tirar":
+		pass # só o botão "Tirar do time" (embaixo)
+	elif modo == "":
 		for c in COMANDOS:
 			v.add_child(_botao_cmd(str(c[1]), str(c[2]), _mandar_comando.bind(id, str(c[0]))))
 		if id == "*" or _eh_bot(id):
@@ -211,6 +222,10 @@ func _abrir_comandos(id: String, nome: String, i: float, modo := "", de := "") -
 			if str(c[0]) != de:
 				v.add_child(_botao_cmd(str(c[1]), str(c[2]), _mandar_pack.bind(id, de, str(c[0]))))
 		v.add_child(_botao_cmd("Voltar", "desfazer", _abrir_comandos.bind(id, nome, i, "de", "")))
+	if modo in ["", "tirar"] and id != "*" and sou_lider(): # líder do time tira qualquer membro (humano, líder de outro clã, recruta, escolta): o servidor já decide (simulacao.js time/expulsar)
+		var bk := _botao_cmd("Tirar do time", "desfazer", _tirar_do_time.bind(id))
+		bk.add_theme_color_override("font_color", Color("ff9a8a"))
+		v.add_child(bk)
 	_cmd.scale = Vector2(barras_s, barras_s)
 	_cmd.position = BARRAS + barras_d + Vector2((204.0 if id == "*" else _cmd_x), (0.0 if id == "*" else i)) * barras_s
 	add_child(_cmd)
@@ -248,6 +263,11 @@ func _topo() -> float: # também com vários clãs: a linha de cima tem o botão
 
 func _mandar_pack(id: String, de: String, pra: String) -> void:
 	m.rede("packTime", {"de": de, "pra": pra, "para": id})
+	m.sons.tocar("q_anel_1", -18.0)
+	_fechar_comandos()
+
+func _tirar_do_time(id: String) -> void:
+	m.rede("time", {"acao": "expulsar", "com": id})
 	m.sons.tocar("q_anel_1", -18.0)
 	_fechar_comandos()
 
