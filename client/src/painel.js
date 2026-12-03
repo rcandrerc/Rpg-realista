@@ -100,6 +100,15 @@ function login() {
   });
 }
 
+async function trocarConta() {
+  try { if (leve.sala) sairLeve(); } catch { /* já fora */ }
+  const s = sessao || ler('sessao');
+  try { if (s) await fetch(http() + '/conta/sair', { method: 'POST', headers: { Authorization: 'Bearer ' + s }, signal: prazo(5000) }); } catch { /* sem internet: a sessão some só daqui */ }
+  gravar('sessao', null); sessao = null;
+  try { window.google?.accounts?.id?.disableAutoSelect(); } catch { /* sem Google carregado */ }
+  location.reload(); // abre de novo no Entrar com Google (escolhe a conta)
+}
+
 // ---------- ligação com o servidor ----------
 const cliente = new Client(endereco());
 let leilaoInfo = null;
@@ -3205,6 +3214,9 @@ function desenharMais() {
   item('❓ Como jogar', 'a dica da primeira vez', () => { dicaAberta = true; irAba('jogar'); });
   const w = el('button', 'item'); w.append(el('span', null, '📖 Wiki'), el('small', null, 'abre em outra aba')); w.onclick = () => open('wiki/', '_blank', 'noopener'); L.append(w);
   if (leve.sala) item('⏻ Sair do mundo', 'seu herói sai do jogo', () => { if (confirm('Sair do mundo? Seu herói sai do jogo.')) { sairLeve(); irAba('jogar'); } });
+  // trocar de conta (André 2026-12-03: "entra sempre na conta que loguei a primeira vez"): sai do mundo, apaga a sessão
+  // deste aparelho (e no servidor) e volta para o Entrar com Google, onde escolhe outra conta
+  item('🔄 Trocar de conta', 'sai desta conta e entra com outra do Google', () => { if (confirm('Trocar de conta? Você sai desta conta neste aparelho e escolhe outra no Google.')) trocarConta(); });
   raiz.append(L);
 }
 
