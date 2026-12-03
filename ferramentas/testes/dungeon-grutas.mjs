@@ -11,6 +11,16 @@ import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const M = gradeDoMundo();
 
+// nenhuma dungeon por baixo de outra (2026-12-03: a D6 girada -105° caía por cima da D5; noDungeon/dungeonEm olham só x, z)
+{
+  let junto = '';
+  for (const A of DUNGEONS_GRADE) for (let j = 0; j < A.nz; j += 2) for (let i = 0; i < A.nx; i += 2) {
+    if (A.teto[j * A.nx + i] === -32768) continue;
+    const x = A.x0 + i * A.passo, z = A.z0 + j * A.passo, B = DUNGEONS_GRADE.find((g) => g !== A && noDungeon(g, x, z));
+    if (B && !junto) junto = `${A.id} e ${B.id} em ${x.toFixed(0)}, ${z.toFixed(0)}`;
+  }
+  ok(!junto, 'nenhuma dungeon encavalada em outra' + (junto ? ` (${junto})` : ''));
+}
 for (const G of DUNGEONS.slice(1)) {
   const D = DUNGEONS_GRADE.find((g) => g.id === G.id), T = G.T, nome = G.nome, cr = G.corrida;
   const chefe = cr.ondas.find((w) => w.chefe);

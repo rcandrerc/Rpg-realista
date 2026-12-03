@@ -1003,6 +1003,20 @@
    "venda": 75,
    "desc": "Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
   },
+  "passe_forja": {
+   "nome": "Passe da Forja Afundada",
+   "mat": true,
+   "pilha": 20,
+   "venda": 95,
+   "desc": "Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: o selo faz o passe na hora se você tiver o material."
+  },
+  "passe_vesper": {
+   "nome": "Passe do Santuário de Vesper",
+   "mat": true,
+   "pilha": 20,
+   "venda": 120,
+   "desc": "Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: o selo faz o passe na hora se você tiver o material."
+  },
   "lambari": {
    "nome": "Lambari",
    "pilha": 99,
