@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
+import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -64,7 +64,7 @@ const cor = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : 0x88888
 export function claValido(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const n = nomeCla(c.n); if (!n) return null;
-  const out = { ...(Number.isFinite(+c.saiu) && +c.saiu > 0 ? { saiu: Math.round(+c.saiu) } : {}), n, c: int(c.c, 0, 9e15, Date.now()), cofre: int(c.cofre, 0, 1e9, 0), sem: int(c.sem, 0, 9e15, 0), m: [], log: [] };
+  const out = { ...(c.dv2 ? { dv2: 1 } : {}), ...(Number.isFinite(+c.saiu) && +c.saiu > 0 ? { saiu: Math.round(+c.saiu) } : {}), n, c: int(c.c, 0, 9e15, Date.now()), cofre: int(c.cofre, 0, 1e9, 0), sem: int(c.sem, 0, 9e15, 0), m: [], log: [] };
   for (const m of Array.isArray(c.m) ? c.m.slice(0, CLA.max) : []) {
     if (!m || typeof m.id !== 'string' || !/^rc[a-z0-9]{4,16}$/.test(m.id) || out.m.some((o) => o.id === m.id)) continue;
     out.m.push(membroValido(m));
@@ -232,7 +232,8 @@ export function sortearComFicha(rnd, T, nvLider, agora) { const r = sortearRecru
 // pode contratar no tier T? ocupadas = quem já ocupa vaga (clã bot: recrutas + fixos no clã). Texto do motivo ou null.
 export function regraRecrutar(nvCla, ocupadas, T) {
   const nv = nvCla || 1;
-  if (ocupadas >= nv) return nv >= CLA.max ? `O clã já tem ${CLA.max} recrutas (o máximo)` : `Clã Nv ${nv}: ${nv} vaga${nv > 1 ? 's' : ''}. Melhore o clã para abrir outra`;
+  const v = vagasCla(nv); // André 2026-12-03: Nv 1 = 0 vagas, cada nível acima abre 1 (máx. CLA.recrutas)
+  if (ocupadas >= v) return v >= CLA.recrutas ? `O clã já tem ${CLA.recrutas} recrutas (o máximo)` : !v ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2' : `Clã Nv ${nv}: ${v} vaga${v > 1 ? 's' : ''}. Melhore o clã para abrir outra`;
   if ((T.claNv || 1) > nv) return `${T.nome} só no clã Nv ${T.claNv}`;
   return null;
 }
@@ -258,7 +259,7 @@ export const Cla = {
   // o que o app desenha (vai junto do progresso: "cl")
   claInfo(j) {
     if (!j || j.bot || !j.conta) return null;
-    const c = j.prog.cla; if (!c) return { sem: 1 };
+    const c = j.prog.cla; if (!c) return { sem: 1, nvFundar: CLA.fundarNv | 0 };
     const vivos = new Map(this.recrutasNoMundo(j).filter((x) => x.amiga).map((x) => [x.AMIGA.id, x.amiga]));
     const rec = {};
     // só o que vai para o Baú do Clã: o item da ordem de cada um (André 2026-11-26: "mostre só o que vai pro clã"; a pedra
@@ -270,9 +271,10 @@ export const Cla = {
     const nv = j.prog.nivel | 0, eM = this.estadoDespensa(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length);
     // status de cada um (André 2026-11-22: "eu consigo ver nível Hp mana e vigor"): vida, mana e vigor (0 a 100)
     const st = (o, prog) => ({ hp: Math.round(o.vida) | 0, hpM: Math.round(o.vidaMax) | 0, mp: Math.round(o.mana) | 0, mpM: Math.round(o.manaMax) | 0, vg: Math.floor(vigorDe(prog.vigor)), vgM: prog.vigor?.m || VIGOR.max, morto: o.morto ? 1 : 0 });
-    return { n: c.n, cofre: c.cofre, semana: semanaCla(c), prox: Math.max(0, c.sem - Date.now()), max: c.nv || 1, nv: c.nv || 1, sobe: this.subirInfo(j), perto: this.pertoRecrutador(j),
+    return { n: c.n, cofre: c.cofre, semana: semanaCla(c), prox: Math.max(0, c.sem - Date.now()), max: vagasCla(c.nv), vmax: CLA.recrutas, nv: c.nv || 1, // max: vagas de recruta do nível (André 2026-12-03: Nv 1 = 0 ... Nv 5 = 4); vmax: o teto
+      sobe: this.subirInfo(j), perto: this.pertoRecrutador(j),
       eu: { nome: j.nome, nv, ...st(j, j.prog) },
-      m: c.m.map((m) => { const a = vivos.get(m.id); return { id: m.id, nome: m.nome, tier: tierDe(m.tier).nome, nv: a ? a.prog.nivel | 0 : m.nv, sem: semanaDe(tierDe(m.tier), a ? a.prog.nivel | 0 : m.nv), on: a ? 1 : 0, ...(m.dev ? { dev: m.dev } : {}), g: m.g,
+      m: c.m.map((m) => { const a = vivos.get(m.id); return { id: m.id, nome: m.nome, tier: tierDe(m.tier).nome, nv: a ? a.prog.nivel | 0 : m.nv, sem: semanaDe(tierDe(m.tier), a ? a.prog.nivel | 0 : m.nv), on: a ? 1 : 0, ...(m.dev ? { dev: m.dev, devFalta: Math.max(0, m.dev + CLA.calote - Date.now()) } : {}), g: m.g,
         ...this.moralInfo(m, c.vis, eM, a, j), // moral e produção (MORAL): seta + % e ~N/h
         fn: m.fn || { k: 'livre' }, c: 'r:' + m.id, ...(a ? { ...st(a, a.prog), ...this.fzRecruta(a, j), ...(this.levarQtd(a) ? { lv: this.levarQtd(a) } : {}), x: Math.round(a.x), z: Math.round(a.z), bid: a.id, ...this.mochilaInfo(a), ...(a.time && a.time === j.time ? { time: 1 } : {}) } : {}) }; }), // x, z: "Ver no mapa"; c: conta (Mensagem), bid: o corpo (Time)
       bauCla: temBau ? bau : null, plantas: plantasFazenda(), arvores: arvoresCla(),
@@ -292,6 +294,7 @@ export const Cla = {
     const c = j.prog.cla, agora = Date.now();
     if (m.acao === 'fundar') {
       if (c) return aviso(`Você já lidera o clã ${c.n}`);
+      if ((j.prog.nivel | 0) < (CLA.fundarNv | 0)) return aviso(`Chegue no Nv ${CLA.fundarNv} para fundar um clã`); // André 2026-12-03
       const n = nomeCla(m.nome); if (!n) return aviso(`Nome do clã: de ${CLA.nome.min} a ${CLA.nome.max} letras`);
       j.prog.cla = { n, c: agora, cofre: 0, sem: agora + CLA.semana, m: [], log: [], nv: 1 };
       this.logCla(j.prog.cla, `Clã ${n} fundado`);
@@ -377,7 +380,7 @@ export const Cla = {
       const k = c.disp.findIndex((d) => d.r.id === m.id);
       if (k < 0) { j.progSujo = true; aviso('Passou o tempo: esse recruta já foi embora'); return this.avisarProg(j); }
       const r = c.disp[k].r, taxa = taxaVolta(r);
-      if (c.m.length >= (c.nv || 1)) return aviso('O clã está sem vaga: dispense outro ou melhore o clã');
+      if (c.m.length >= vagasCla(c.nv)) return aviso('O clã está sem vaga: dispense outro ou melhore o clã'); // vagas pelo nível (André 2026-12-03)
       if ((j.prog.ouro | 0) < taxa) return aviso(`Falta ouro: chamar ${r.nome} de volta custa ${taxa}`);
       j.prog.ouro -= taxa; c.disp.splice(k, 1); if (!c.disp.length) delete c.disp;
       delete r.pos; c.m.push(r); j.progSujo = true;
@@ -422,7 +425,7 @@ export const Cla = {
       const B = this.bauDoCla({ conta: j.conta }); if (B) this.mexeuBau(B);
       c.nv = r.N.nv; j.progSujo = true;
       this.logCla(c, `Clã subiu para o Nv ${c.nv}`, -r.N.ouro);
-      aviso(`Clã ${c.n} agora é Nv ${c.nv}: ${c.nv} vagas!`);
+      { const v = vagasCla(c.nv); aviso(v === 1 ? `Clã ${c.n} agora é Nv ${c.nv}: ${v} vaga!` : `Clã ${c.n} agora é Nv ${c.nv}: ${v} vagas!`); } // vagas = nível - 1 (André 2026-12-03)
       this.baseDoClaMudou(j); // a base cresce junto (shared/base.js)
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
@@ -498,7 +501,7 @@ export const Cla = {
     const c = j.prog.cla, N = CLA.niveis[(c?.nv || 1) + 1]; if (!N) return null;
     const alma = almaDe(this.racaDe(j)), fontes = [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean), tem = (k) => fontes.reduce((s, f) => s + contar(f, k), 0);
     const itens = Object.entries({ ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }).map(([k, n]) => ({ k, nome: ITENS[k]?.nome || k, n, tem: tem(k) }));
-    return { nv: N.nv, lider: N.lider, ouro: N.ouro, itens };
+    return { nv: N.nv, vagas: vagasCla(N.nv), lider: N.lider, ouro: N.ouro, itens }; // vagas: as do próximo nível (André 2026-12-03)
   },
   // derrubou alguém da outra raça (guerra.js morteGuerra): 1 Fragmento de Alma da raça de quem caiu. Jogador: na mochila;
   // recruta de jogador: no Baú do Clã do líder; bot de clã (líder, fixo ou recruta): no Baú do Clã do clã bot
@@ -1119,6 +1122,9 @@ export const Cla = {
     this.marcarTimeRecrutas(j);
     for (const x of this.recrutasNoMundo(j)) { const m = x.amiga && c.m.find((o) => o.id === x.AMIGA.id); if (m) m.nv = x.amiga.prog.nivel | 0; }
     let mudou = false;
+    // prazo de 7 dias (André 2026-12-03): a dívida acumulada é cobrada INTEIRA quando ele entra e o prazo conta a partir desse
+    // login (m.dev = quando a dívida apareceu). Quem estava devendo com a regra antiga recomeça o prazo uma vez
+    if (!c.dv2) { c.dv2 = 1; for (const m of c.m) if (m.dev) m.dev = agora; mudou = true; }
     for (let k = 0; c.sem <= agora && k < 60; k++) {
       c.sem += CLA.semana; mudou = true;
       if (!c.m.length) continue;
@@ -1126,7 +1132,7 @@ export const Cla = {
       for (const m of c.m) {
         const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
         if (c.cofre >= v) { c.cofre -= v; this.logCla(c, `Semana de ${m.nome}`, -v); if (m.dev) delete m.dev; }
-        else if (!m.dev) { m.dev = c.sem - CLA.semana; this.logCla(c, `${m.nome} sem pagamento`); }
+        else if (!m.dev) { m.dev = agora; this.logCla(c, `${m.nome} sem pagamento`); }
       }
     }
     for (const m of [...c.m]) if (m.dev && agora - m.dev >= CLA.calote) {
@@ -1155,6 +1161,19 @@ export const Cla = {
     if (B) this.baseDoClaMudou(j);
     if (mudou) j.progSujo = true;
     this.aplicarFuncoes(j);
+  },
+  // prazo vencido com o líder FORA do jogo: quem saiu devendo perde os recrutas mesmo assim (André 2026-12-03); quem saiu sem
+  // dívida nunca perde nada offline (a semana só é cobrada quando ele entra). c = o clã gravado na conta. Devolve true se mudou
+  caloteOffline(conta, c) {
+    if (!c?.m?.length) return false;
+    const agora = Date.now(), fora = c.m.filter((m) => m.dev && agora - m.dev >= CLA.calote); if (!fora.length) return false;
+    const copia = this.clasFora?.get(conta);
+    for (const m of fora) {
+      c.m.splice(c.m.indexOf(m), 1); this.tirarRecruta(m.id, { conta });
+      if (copia && copia !== c) { const i = copia.m?.findIndex((o) => o.id === m.id); if (i >= 0) copia.m.splice(i, 1); }
+      this.logCla(c, `${m.nome} foi embora sem pagamento`);
+    }
+    return true;
   },
   // depósito novo: paga quem estava devendo (a semana inteira dele)
   pagarDevendo(j) {
@@ -1947,7 +1966,8 @@ export const Cla = {
       // save sem nível (antigo): conta os fixos e os recrutas, como antes
       const fora = Array.isArray(e?.fora) ? [...new Set(e.fora.filter((id) => C.membros.includes(id) && id !== C.lider))] : [];
       const fixos = fixosNpc(C, { fora }).length, nvC = Math.max(1, Math.min(CLA.max, (e?.nv | 0) || fixos + (v?.m.length || 0)));
-      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, vagasClaNpc(C, nvC, { fora })) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), fundo: Math.max(0, Math.min(1e9, +e?.fundo | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
+      // André 2026-12-03 (líder + 4): o limite novo de vagas (vagasCla) não demite ninguém; o save guarda quem já estava (até o teto antigo: nível - fixos)
+      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, Math.max(vagasClaNpc(C, nvC, { fora }), Math.min(CLA.max, nvC) - fixos)) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), fundo: Math.max(0, Math.min(1e9, +e?.fundo | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
         ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}),
         ...(e?.rotas && typeof e.rotas === 'object' ? { rotas: Object.fromEntries(Object.entries(e.rotas).slice(0, 200).filter(([k, R]) => /^[a-z0-9_]{1,24}>[a-z0-9_]{1,24}$/.test(k) && Array.isArray(R?.r)).map(([k, R]) => [k, { r: R.r.slice(-10).map((v) => (v ? 1 : 0)), ...(Number.isFinite(+R.quente) ? { quente: +R.quente } : {}) }])) } : {}) }; // memória das rotas da caravana (shared/caravana.js) // moral (MORAL)
@@ -1959,7 +1979,9 @@ export const Cla = {
   iniciarClaNpc(C, E, rnd = Math.random) {
     const I = C.inicio, T = CLA.tiers.find((t) => t.id === I.tier) || CLA.tiers[0], agora = Date.now();
     E.nv = Math.max(1, Math.min(CLA.max, I.nv | 0));
-    const n = Math.min(I.recrutas | 0, vagasClaNpc(C, E.nv, E));
+    // clã que nasce pronto (Presas do Inverno: Nv 4 com 4 recrutas, André 2026-11-30) é como clã antigo: fica com o que tinha
+    // (André 2026-12-03: "quem já tá do jeito que tá, fica"); o limite novo (vagasCla) vale para as contratações seguintes
+    const n = Math.min(I.recrutas | 0, Math.max(vagasClaNpc(C, E.nv, E), E.nv - fixosNpc(C, E).length));
     for (let i = 0; E.m.length < n && i < n * 3; i++) {
       const m = sortearComFicha(rnd, T, 1, agora), nv = I.nivel[0] + Math.floor(rnd() * (I.nivel[1] - I.nivel[0] + 1));
       if (E.m.some((o) => o.id === m.id)) continue;
@@ -2489,7 +2511,7 @@ export const Cla = {
           return { id, nome: nm, nv: (b?.prog?.nivel | 0) || (this.npcSalvos?.get(id)?.prog?.nivel | 0) || (E.m || []).find((o) => o.id === id)?.nv || 0,
             ...(lider ? { lider: 1 } : {}), ...(b && !b.morto ? { mundo: 1 } : {}), ...(fn ? { fn: CLA.funcoes.find((F) => F.id === fn.k)?.nome || fn.k } : {}) };
         };
-        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, nv: E.nv || 1,
+        return { id: C.id, n: C.n, raca: RACAS[C.raca]?.nome || C.raca, lado: C.raca, nv: E.nv || 1,
           membros: [membro(C.lider, nome(C.lider), true), ...fixosNpc(C, E).map((id) => membro(id, nome(id))), ...(E.m || []).map((o) => membro(o.id, o.nome))] };
       });
       return this.evento({ t: 'clasVer', para: j.id, clas });

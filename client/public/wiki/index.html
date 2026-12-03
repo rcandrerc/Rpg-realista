@@ -91,7 +91,7 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
     <ul>
       <li><b>Sem classe.</b> A arma decide o estilo: <img class="ic" src="../painel-icones/espada.png" alt=""> espada = Força, <img class="ic" src="../painel-icones/cajado.png" alt=""> cajado = Inteligência (magia).</li>
       <li><b>Dano:</b> cada ponto de Força (espada) ou Inteligência (cajado) soma dano. Na tela de Atributos, embaixo da Força e da Int, aparece quanto de dano elas estão dando, e o número muda a cada ponto colocado. Até 60 pontos cada ponto rende bastante; depois de 60 rende bem menos (limite suave). A arma aumenta o valor do atributo: "Int +80%" quer dizer que a sua Int vale 80% a mais no dano; entre parênteses a arma mostra quanto de dano isso soma com a sua Int de agora. Comum +0%, Raro +10%, Épico +40%, Lendário +80%, Mítico +120%, e cada + de reforço da arma soma mais 3%. Sem pontos no atributo, a arma não ajuda. Cada skill mostra "Dano 629% do Dano mágico ≈ 1934": é o Dano mágico (ou físico) do Status vezes a % da skill, já calculado.</li>
-      <li><b>Vida dos monstros:</b> sobe com o nível. A partir do Nv 40 sobe bem mais rápido: ×1,8 no 45, ×2,6 no 50, ×5 no 60 e ×6,5 no 100 (comparado com antes). Depois do 50 é preciso equipamento bom: no 60 sem Épico fica muito lento. O dano dos monstros não muda.</li>
+      <li><b>Vida dos monstros:</b> sobe com o nível (todos os monstros têm +10% de vida, e os bosses de mundo +20%). A partir do Nv 40 sobe bem mais rápido: ×1,8 no 45, ×2,6 no 50, ×5 no 60 e ×6,5 no 100 (comparado com antes). Depois do 50 é preciso equipamento bom: no 60 sem Épico fica muito lento. O dano dos monstros não muda.</li>
       <li><b>Monstro não dá ouro.</b> Ouro vem de <b>packs</b>, vender equipamento, vender no leilão e da loja.</li>
       <li><b>Vigor</b> é a energia do trabalho (coletar, criar, pescar, fazer pack). Máximo 100 +1 por nível. Enche sozinho com o tempo. Comida não dá vigor.</li>
       <li><b>Morrer:</b> perde 5% do XP do nível (nunca cai de nível), as peças gastam 10 de durabilidade e você nasce no <b>totem mais perto</b>. Não perde ouro.</li>
@@ -278,19 +278,21 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
   <h2>🛡️ Clã</h2>
   <div class="card resumo">
     <ol>
-      <li><b>Fundar:</b> menu Clã → nome (3 a 20 letras). Você vira o líder.</li>
-      <li><b>Contratar:</b> fale com o <b>Sargento Bruno</b>, o recrutador da Clareira. Ele mostra <b>3 candidatos</b> com ficha; você escolhe 1.</li>
+      <li><b>Fundar:</b> a partir do <b>Nv 5</b> do herói, menu Clã → nome (3 a 20 letras). Você vira o líder.</li>
+      <li><b>Contratar:</b> a partir do <b>clã Nv 2</b>, fale com o <b>Sargento Bruno</b>, o recrutador da Clareira. Ele mostra <b>3 candidatos</b> com ficha; você escolhe 1.</li>
       <li><b>Pagar:</b> a taxa semanal sai do <b>cofre do clã</b> (deposite ouro no menu Clã).</li>
+      <li><b>Dívida e prazo:</b> a semana só é cobrada quando você entra no jogo, e toda a dívida acumulada vence de uma vez. Faltou ouro no cofre? Você tem <b>7 dias a partir desse login</b> para depositar (o menu Clã mostra a contagem de cada recruta). Passou o prazo sem pagar, os recrutas vão embora, mesmo com você fora do jogo. Quem saiu sem dívida não perde nada enquanto está fora.</li>
       <li><b>Mandar:</b> escolha a ordem do recruta e toque em <b>Dar ordem</b>.</li>
     </ol>
   </div>
   <h3>Tipos de recruta</h3>
   <table class="tb">
-    <tr><th>Tipo</th><th>Nível dele</th><th>Contratar</th><th>Precisa clã</th></tr>
-    <tr><td>Recruta</td><td>Nv 1</td><td>150 ouro</td><td>Nv 1</td></tr>
-    <tr><td>Veterano</td><td>metade do seu</td><td>40 × nível dele</td><td>Nv 3</td></tr>
-    <tr><td>Elite</td><td>igual ao seu</td><td>80 × nível dele</td><td>Nv 5</td></tr>
+    <tr><th>Tipo</th><th>Nível dele</th><th>Contratar</th></tr>
+    <tr><td>Recruta</td><td>Nv 1</td><td>150 ouro</td></tr>
+    <tr><td>Veterano</td><td>metade do seu</td><td>40 × nível dele</td></tr>
+    <tr><td>Elite</td><td>igual ao seu</td><td>80 × nível dele</td></tr>
   </table>
+  <p>Os três tipos já estão liberados no clã Nv 1. A taxa semanal depende só do nível do recruta, então com o tempo todos custam igual.</p>
   <div class="duas">
     <figure><img src="img/candidatos.jpg" alt="3 candidatos no Recrutador"><figcaption>Recrutador: 3 candidatos.</figcaption></figure>
     <figure><img src="img/perfil-recruta.jpg" alt="Ficha do recruta"><figcaption>Ficha: jeito, preferência espada/magia, coragem.</figcaption></figure>
@@ -331,23 +333,19 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
     <li><b>Jantar do clã:</b> não dá moral. Quem comeu (o líder e os recrutas sentados) ganha o Banquete do clã: +10% de dano e de XP por 3 h.</li>
     <li><b>Clãs bot:</b> o líder sai com os recrutas 2 vezes por dia, 1 hora cada vez.</li>
     <li><b>Cofre dos clãs bot:</b> o líder sempre guarda no cofre do clã os salários e a taxa da semana + 20%. Abaixo disso o clã não gasta nada (nem contrata, nem reforça, nem compra) até repor. Sem salário, o recruta fica devendo e só vai embora depois de 7 dias, igual ao clã do jogador.</li>
-    <li><b>Caravana de pack dos clãs bot:</b> só o líder faz pack, igual ao jogador. Ele faz e melhora o carrinho com o material do Baú do Clã, dirige até o mercador, faz os packs com o vigor dele e larga do lado; 2 a 4 recrutas carregam o carrinho, escoltam a pé e entregam no outro mercador. O ouro vai para o cofre do clã. Ele escolhe a rota pelo nível do grupo e evita a que foi roubada 2 vezes nas últimas viagens. Bot da outra raça que vê pack no chão pega e foge, e bate no carrinho parado com pack até quebrar.</li>
+    <li><b>Caravana de pack dos clãs bot:</b> só o líder faz pack, igual ao jogador. Ele faz e melhora o carrinho com o material do Baú do Clã, dirige até o mercador, faz os packs com o vigor dele e larga do lado; os recrutas carregam o carrinho, escoltam a pé e entregam no outro mercador. Tendo recruta, ele sempre chama todos para a caravana; sem nenhum, vai sozinho assim que tiver o carrinho (ele mesmo põe e tira os packs). O ouro vai para o cofre do clã. Ele escolhe a rota pelo nível do grupo e evita a que foi roubada 2 vezes nas últimas viagens. Bot da outra raça que vê pack no chão pega e foge, e bate no carrinho parado com pack até quebrar.</li>
     <li><b>Vigor dos recrutas bot:</b> com vigor acima de 20%, o líder manda farmar: com o cofre abaixo das contas + 20%, primeiro o material do pack; depois o que o clã precisa para subir; depois mais material de pack. O que passar de 2 viagens de pack e dos próximos níveis ele vende (leilão ou loja).</li>
     <li>O contador da ordem mostra em <b>verde</b> a XP que veio a mais pela moral e em <b>vermelho</b> a que ele perdeu. Abaixo de 30, ele cochicha avisando que está cansado.</li>
   </ul>
   <h3>Subir o clã (vagas)</h3>
-  <p>Nível do clã = número de vagas (máx. 10). Cada nível acima de 1 dá +2% de XP e ouro.</p>
+  <p>O clã tem no máximo <b>5 pessoas: você + 4 recrutas</b> (o time também é de 5). No clã Nv 1 só dá para pôr a base; cada nível acima abre 1 vaga. Vale igual para jogador e clã bot. Quem já tinha mais recrutas fica com todos, mas só contrata de novo quando ficar abaixo do limite. No menu do clã, em Recrutar, cada vaga aparece num quadradinho: ocupada, livre (+) ou trancada (Nv do clã que abre). Cada nível acima de 1 dá +2% de XP e ouro.</p>
   <div class="rolar"><table class="tb">
-    <tr><th>Nv</th><th>Seu nível</th><th>Ouro</th><th>Material</th><th>Alma</th></tr>
-    <tr><td>2</td><td>10</td><td>500</td><td>50 lenha, 30 pedra</td><td>–</td></tr>
-    <tr><td>3</td><td>20</td><td>1.500</td><td>80 lenha, 30 barra de ferro</td><td>–</td></tr>
-    <tr><td>4</td><td>35</td><td>4.000</td><td>30 aço, 20 couro</td><td>40</td></tr>
-    <tr><td>5</td><td>50</td><td>10.000</td><td>40 aço, 20 cristal</td><td>80</td></tr>
-    <tr><td>6</td><td>70</td><td>25.000</td><td>60 aço, 40 cristal</td><td>150</td></tr>
-    <tr><td>7</td><td>80</td><td>50.000</td><td>80 aço, 60 cristal, 40 couro</td><td>250</td></tr>
-    <tr><td>8</td><td>88</td><td>90.000</td><td>100 aço, 80 cristal, 60 couro</td><td>400</td></tr>
-    <tr><td>9</td><td>94</td><td>150.000</td><td>130 aço, 100 cristal, 80 couro</td><td>600</td></tr>
-    <tr><td>10</td><td>100</td><td>250.000</td><td>160 aço, 130 cristal, 100 couro</td><td>900</td></tr>
+    <tr><th>Nv</th><th>Vagas</th><th>Seu nível</th><th>Ouro</th><th>Material</th><th>Alma</th></tr>
+    <tr><td>1</td><td>0</td><td>–</td><td>–</td><td>só a base</td><td>–</td></tr>
+    <tr><td>2</td><td>1</td><td>15</td><td>2.500</td><td>120 lenha, 80 pedra, 15 barra de ferro</td><td>–</td></tr>
+    <tr><td>3</td><td>2</td><td>35</td><td>12.000</td><td>200 lenha, 60 barra de ferro, 20 couro</td><td>–</td></tr>
+    <tr><td>4</td><td>3</td><td>60</td><td>50.000</td><td>80 aço, 30 cristal, 50 couro</td><td>250</td></tr>
+    <tr><td>5</td><td>4</td><td>90</td><td>250.000</td><td>160 aço, 130 cristal, 100 couro</td><td>900</td></tr>
   </table></div>
   <p style="color:var(--muted);font-size:.82rem"><img class="ic" src="../painel-icones/alma_geada.png" alt=""> Alma = Fragmento de Alma da Geada (ver <a href="#guerra">Guerra</a>). O que falta aparece em ícones "tenho / preciso" no menu do clã.</p>
   <figure><img src="img/painel-nivel.jpg" alt="Próximo nível do clã em ícones"><figcaption>Próximo nível: ícones tenho / preciso.</figcaption></figure>
@@ -527,12 +525,19 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
     <tr><td>Veio de cristal</td><td><img class="ic" src="../painel-icones/cristal.png" alt=""> cristal</td><td>Minerador Nv 8</td></tr>
     <tr><td>Árvore</td><td><img class="ic" src="../painel-icones/lenha.png" alt=""> lenha (3 cortes, volta em 1 dia)</td><td>Lenhador</td></tr>
   </table>
-  <p>Veio esgota e volta em 1,5 a 2,5 min. Às vezes sai cristal no ferro e no cobre.</p>
+  <p>Veio esgota e volta em 1,5 a 2,5 min. Às vezes sai cristal no ferro e no cobre (só fora da área inicial).</p>
+  <div class="card resumo">
+    <ul>
+      <li><b>Área inicial (zona segura):</b> só pedra e cobre.</li>
+      <li><b>Ferro e cristal só na zona de PvP:</b> <b>Mina de Ferro do Oeste</b> (logo depois da ponte do Rio Claro, região do Nv 30) e <b>Mina de Cristal do Leste</b> (logo depois da ponte do Rio dos Juncos, região do Nv 42). Fora delas, poucos veios avulsos que voltam devagar (30 min).</li>
+      <li>Abaixo do Nv 30: ferro e barra de ferro no Leilão.</li>
+    </ul>
+  </div>
   <h3>Monstros (material)</h3>
   <ul>
     <li><b>Lobo, Puglin, Maw:</b> <img class="ic" src="../painel-icones/couro.png" alt=""> couro e <img class="ic" src="../painel-icones/carne.png" alt=""> carne.</li>
     <li><b>Imp:</b> <img class="ic" src="../painel-icones/tecido.png" alt=""> tecido (reforço e armadura).</li>
-    <li><b>Golem:</b> <img class="ic" src="../painel-icones/cristal.png" alt=""> cristal.</li>
+    <li><b>Golem:</b> <img class="ic" src="../painel-icones/cristal.png" alt=""> cristal (só fora da área inicial; nenhum monstro solta cristal na zona segura).</li>
     <li>Todos: <img class="ic" src="../painel-icones/fragmento.png" alt=""> fragmento (às vezes), poção, peça e Tomo raros.</li>
     <li>Monstro mais de 5 níveis abaixo de você solta menos; fragmento, cristal, peça e Tomo somem com mais de 10 abaixo.</li>
   </ul>

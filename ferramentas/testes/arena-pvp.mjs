@@ -31,7 +31,7 @@ const meuLado = a.pvp.time, outroLado = meuLado === 'sol' ? 'lua' : 'sol';
 ok(['sol', 'lua'].includes(meuLado), `os lados são Sol e Lua (${meuLado})`);
 const chama = M.ids.filter((id) => s.jogadores.get(id).pvp.time === meuLado), geada = M.ids.filter((id) => s.jogadores.get(id).pvp.time === outroLado);
 ok(chama.length === 4 && geada.length === 4, `bots completam 4x4 (${chama.length}x${geada.length})`);
-ok([...chama, ...geada].filter((id) => s.amigoIaDe(s.jogadores.get(id))).every((id) => ['cecilia', 'dario', 'lia', 'kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'].includes(s.amigoIaDe(s.jogadores.get(id))?.AMIGA.id)), 'bots sorteados entre todos (Chama e Geada, com Ulric)');
+ok([...chama, ...geada].filter((id) => s.amigoIaDe(s.jogadores.get(id))).every((id) => ['cecilia', 'dario', 'lia', 'kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald', 'leandro', 'renata', 'romulo', 'moana', 'caetano'].includes(s.amigoIaDe(s.jogadores.get(id))?.AMIGA.id)), 'bots sorteados entre todos (Chama e Geada, com Ulric)');
 ok(Math.hypot(a.x - A.x, a.z - A.z) < A.r && a.vida === a.vidaMax, 'foi para a arena com a vida cheia');
 ok(evs((e) => e.t === 'corrigir' && e.para === 'a').length > 0, 'o celular recebe o lugar novo');
 const k = s.jogadores.get(geada[0]);

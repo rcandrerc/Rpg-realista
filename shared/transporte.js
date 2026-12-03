@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, naZonaInicial } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
@@ -72,8 +72,13 @@ export const custoPack = (k, pts = 0) => Object.fromEntries(Object.entries(PACKS
 // Nv 20) e o título de Mercador em uso tira mais (Experiente -5%, Grande Mercador -10%). 12 no Nv 1, 7,2 no Nv 20, 6 com título.
 export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(p?.prof?.mer).menosVigor - bonusTituloProf(p, 'mer', 'vigor')) * 10) / 10;
 // quanto o mercador "para" paga pelo pack (sem o mercado cheio, que depende de quem entrega)
+// rota segura (André 2026-12-03: "só ficar um mercador na área segura... do lado chama, e um do lado juncal... o preço dele
+// bem inferior... opção inicial para quem está começando"): pack feito E entregue dentro da área inicial (ZONA_INICIAL) paga
+// PR.segura.preco fixo (mais o bônus de Mercador); entra na Regra F como qualquer pack (André 2026-12-03). Os de PvP seguem a conta.
+export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && naZonaInicial(para.x, para.z));
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
+  if (packSeguro(pack, para)) return Math.round(PR.segura.preco * (1 + PR.mercador.preco * kMercador(pts) + titulo));
   const d = Math.hypot(para.x - pack.ox, para.z - pack.oz);
   const area = Math.max(fatorArea(pack.ox, pack.oz), fatorArea(para.x, para.z));
   const navio = (pack.nav || 0) >= PR.navioMin ? PR.navio : 1;
@@ -85,6 +90,10 @@ export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus '
 const MERCADO_CHAVE = '*';
 const mercadoN = (p, chave, agora) => { const e = p.pkD?.[chave]; if (!e) return 0; const s = e[0] - Math.max(0, agora - e[1]) / (PR.mercado.volta * 1000); return s > 0 ? s : 0; };
 export const mercadoK = (p, npc, k, agora = Date.now()) => Math.max(PR.mercado.minimo, 1 - PR.mercado.cai * Math.max(0, mercadoN(p, MERCADO_CHAVE, agora) - PR.mercado.livres));
+// a Regra F na entrega (pk, n: o pack e o mercador que recebe). André 2026-12-03 ("quero regra F nos packs da safe sim"):
+// o pack da rota segura também conta e também cai (antes ficava de fora)
+export const mercadoKPack = (p, n, pk, agora = Date.now()) => mercadoK(p, n.id, pk.k, agora);
+export const mercadoContaPack = (p, n, pk, agora = Date.now()) => mercadoConta(p, n.id, pk.k, agora);
 export function mercadoConta(p, npc, k, agora = Date.now()) {
   const D = p.pkD ||= {};
   for (const q of Object.keys(D)) if (mercadoN(p, q, agora) <= 0) delete D[q];
@@ -312,9 +321,9 @@ export const Transporte = {
       const pk = lista ? lista[i] : p.pack; if (!pk) return;
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PR.perto) return aviso('Esse pack foi feito aqui. Leve pra outro mercador: quanto mais longe, mais paga!');
       { const dono = this.packDaMissao(j, pk.k, n.id); if (dono) return aviso(`Esse pack é da missão: leve até ${this.nomeNpc ? this.nomeNpc(dono) : dono}`); }
-      const k = mercadoK(p, n.id, pk.k, agora), preco = Math.max(1, Math.round(precoPack(pk, n, p.prof.mer, bonusTitulo(p).venda || 0) * k * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1))); // vantagem S da Guilda: +5%; roubado: +25%
+      const k = mercadoKPack(p, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, p.prof.mer, bonusTitulo(p).venda || 0) * k * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1))); // vantagem S da Guilda: +5%; roubado: +25%
       if (lista) lista.splice(i, 1); else p.pack = null;
-      mercadoConta(p, n.id, pk.k, agora);
+      mercadoContaPack(p, n, pk, agora);
       p.ouro = (p.ouro || 0) + preco; this.caixa?.(j, 'pack', preco);
       this.pontosProf(j, 'mer', preco / 10);
       this.evento({ t: 'pack', para: id, acao: 'entregou', k: pk.k, ouro: preco, navio: (pk.nav || 0) >= PR.navioMin });

@@ -65,6 +65,7 @@ const cels = (z) => { const c = []; for (let i = -27; i <= -22; i++) c.push(i + 
 }
 // 4) botões de teste: só a conta do André (testador), e só com CONTA_TESTE.missoes
 {
+  const missoesAntes = CONTA_TESTE.missoes; CONTA_TESTE.missoes = true; // André 2026-12-03: desligado no jogo; o código fica e continua testado
   const outro = s.jogadores.get('A'); const h0 = JSON.stringify(outro.prog.hist);
   s.missaoTeste('A', 'zerar');
   ok(JSON.stringify(outro.prog.hist) === h0, 'conta comum: o servidor recusa');
@@ -83,7 +84,7 @@ const cels = (z) => { const c = []; for (let i = -27; i <= -22; i++) c.push(i + 
   s.missaoTeste('T', 'zerar');
   ok(t.prog.hist.p === 5, 'CONTA_TESTE.missoes = false: desligado');
   ev(); s.avisarProg(t); ok(!ev().some((e) => e.t === 'prog' && e.testeMissoes), 'desligado: o app não mostra');
-  CONTA_TESTE.missoes = true;
+  CONTA_TESTE.missoes = missoesAntes;
 }
 // 5) Barra de aço (foto do André 2026-11-14): lenha no Material, carvão no combustível e pronto, barra de ferro na
 // mochila. O guia mandava "Barra de aço: corte Lenha 0/4"; agora conta o que está na fornalha.

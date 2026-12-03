@@ -159,6 +159,27 @@ func agua_no_caminho(x: float, z: float) -> bool:
 			return rio.unicode_at(j * int(mundo_g.nx) + i) - 48 >= RIO_AGUA
 	return false
 
+# água do rio em (x, z), fora da ponte (André 2026-12-03: o "Ir" nunca atravessa rio pela água, só pela ponte). = shared/rota.js noRio
+# FPS (toque no mapa lento, 2026-12-03): a rota confere milhares de pontos; a grade fica guardada em bytes (1 = água)
+# na primeira chamada, sem ler o dicionário e a String do mundo a cada ponto. Mesma resposta de antes.
+var _rio_b := PackedByteArray() # os dígitos da grade "rio" em ASCII ("0" = 48)
+var _rio_g := [0.0, 0.0, 1.0, 0, 0] # x0, z0, passo, nx, nz
+var _rio_mundo = null # o mundo_g de onde a grade saiu (mundo novo: refaz)
+func no_rio(x: float, z: float) -> bool:
+	if not is_same(_rio_mundo, mundo_g):
+		_rio_mundo = mundo_g
+		var rio: String = mundo_g.get("rio", "")
+		_rio_b = rio.to_ascii_buffer()
+		if rio != "":
+			_rio_g = [float(mundo_g.x0), float(mundo_g.z0), float(mundo_g.passo), int(mundo_g.nx), int(mundo_g.nz)]
+	if _rio_b.is_empty():
+		return false
+	var i := int(round((x - _rio_g[0]) / _rio_g[2]))
+	var j := int(round((z - _rio_g[1]) / _rio_g[2]))
+	if i < 0 or j < 0 or i >= _rio_g[3] or j >= _rio_g[4]:
+		return false
+	return _rio_b[j * _rio_g[3] + i] - 48 >= RIO_AGUA and not na_ponte(x, z)
+
 # mar fundo (não dá pé) em (x, z), fora do cais: a pé ou no lobo não se passa
 func mar_fundo(x: float, z: float) -> bool:
 	var L := no_lago(x, z)

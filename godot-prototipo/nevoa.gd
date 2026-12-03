@@ -63,6 +63,13 @@ func npc_apareceu(id: String) -> bool:
 			return int(h.get("p", 0)) > i or (int(h.get("p", 0)) == i and h.get("ac", false) == true and int(h.get("e", 0)) >= int(ms[i].get("total", 1)) - 1)
 	return true
 
+# a região (não recurso como pesca/lobo/forja) da lista de zonas: só ela abre por NEVOA_ABERTA (André 2026-12-03)
+func _eh_zona(k: String) -> bool:
+	for Z in H.get("zonas", []):
+		if str(Z.get("id", "")) == k:
+			return true
+	return false
+
 func liberado(k: String, estrito := false) -> bool:
 	if not quem_libera.has(k):
 		return true
@@ -73,7 +80,8 @@ func liberado(k: String, estrito := false) -> bool:
 	# história v2 (shared/historia.js liberado): o recurso abre no meio da própria missão (fundir, montar, pescar)
 	var M: Dictionary = H.get("missoes", [])[i]
 	if H.get("liga", true) == false: # missões desligadas (André 2026-11-27): abre no nível da missão que abria
-		return int(m.P.prog.get("nivel", 1)) >= int(M.get("nv", 1))
+		# André 2026-12-03: até o Nv de H.abertaAte (30) a região já começa aberta (shared/historia.js NEVOA_ABERTA)
+		return int(m.P.prog.get("nivel", 1)) >= int(M.get("nv", 1)) or (_eh_zona(k) and int(M.get("nv", 1)) <= int(H.get("abertaAte", 0)))
 	return int(h.get("p", 0)) == i and h.get("ac", false) == true and int(M.get("liberaNaEtapa", -1)) >= 0 and int(h.get("e", 0)) >= int(M.liberaNaEtapa)
 
 func missao_atual() -> Dictionary:

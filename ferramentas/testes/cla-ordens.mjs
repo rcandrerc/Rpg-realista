@@ -2,7 +2,7 @@
 // para recruta fraco, farmar o que falta para o próximo nível, proteger com inimigo perto, fazenda), peso da
 // personalidade do líder, horasDia de caça por dia real no lugar dos 30 min, e mundo vazio com XP real da curva.
 // Uso: node ferramentas/testes/cla-ordens.mjs
-import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_ORDENS, NPC_VIDA, CLA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_ORDENS, NPC_VIDA, CLA, AMIGOS_VIRTUAIS, RIVAIS } from '../../shared/index.js';
 import { sortearRecruta, RECURSOS_CLA } from '../../shared/cla.js';
 import './_tudo-aberto.mjs';
 import { MORAL as MORAL_REGRA } from '../../shared/dados.js'; MORAL_REGRA.nova = false; MORAL_REGRA.dia.ligado = false; // a regra antiga da moral (faixas, Livre, cota de horas) continua atrás de MORAL.nova; a nova: moral-nova.mjs
@@ -127,7 +127,8 @@ ok(true, 'simulação roda com o líder comandando');
   const nvC = E4.nv; E4.prox = Date.now() + 9e9; s4.passoClasNpc();
   ok(E4.nv === nvC + 1, `com o material na mochila do líder o clã sobe (Nv ${nvC} -> ${E4.nv})`);
   E4.prox = Date.now() - 1; s4.passoClasNpc();
-  ok(E4.m.length === 1, `abriu vaga e o Gael contratou (${E4.m.map((m) => m.nome)})`);
+  { const { vagasClaNpc } = await import('../../shared/dados.js'), v = vagasClaNpc(G, E4.nv, E4); // André 2026-12-03: vagas = Nv - 1, os fixos contam
+    ok(E4.m.length === Math.min(1, v), `${v ? 'abriu vaga e o Gael contratou' : 'Kira, Rufo e Lis ocupam as vagas do Nv ' + E4.nv + ': ninguém novo'} (${E4.m.map((m) => m.nome)})`); }
 }
 
 // 9) lista de amigos: dos bots, só o líder de clã do lado do jogador (André 2026-11-23)
@@ -138,7 +139,8 @@ ok(true, 'simulação roda com o líder comandando');
   for (const ctx of s5.amigosIa) ctx.amigaEntrar('A', false);
   s5.eventos = []; s5.enviarAmigos(a);
   const v = s5.eventos.filter((e) => e.t === 'amigos' && e.para === 'A').at(-1)?.virtuais || [];
-  ok(v.length >= 1 && v.every((o) => o.nome.startsWith('Dar') || o.nome.startsWith('Dár')), `na lista só o líder da Chama (${v.map((o) => o.nome)})`);
+  const lideresChama = CLAS_NPC.filter((C) => C.raca === 'chama').map((C) => [...AMIGOS_VIRTUAIS, ...RIVAIS].find((d) => d.id === C.lider)?.nome); // 6 x 6 (André 2026-12-03): 6 líderes da Chama
+  ok(v.length >= 1 && v.every((o) => lideresChama.includes(o.nome)), `na lista só líderes de clã da Chama (${v.map((o) => o.nome)})`);
   const lia = s5.amigosIa.find((x) => x.AMIGA.id === 'lia');
   s5.eventos = []; lia.pedidoAmizadeAmiga('A');
   ok(s5.eventos.some((e) => e.t === 'aviso' && /líder de clã/.test(e.texto)), 'pedir amizade para recruta: só líder de clã');

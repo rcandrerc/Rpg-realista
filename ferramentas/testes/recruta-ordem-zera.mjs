@@ -4,7 +4,7 @@ import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 const s = new Simulacao(MAPA_CLAREIRA);
 const L = s.adicionarJogador('L', 'Chefe', undefined, { conta: 53 }); L.criando = false; L.ciente = true; L.prog.nivel = 40; L.prog.ouro = 90000;
 const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador'); L.x = r.x + 1; L.z = r.z;
-s.cla('L', { acao: 'fundar', nome: 'Teste Zera' }); s.cla('L', { acao: 'recrutar', tier: 'recruta' });
+s.cla('L', { acao: 'fundar', nome: 'Teste Zera' }); L.prog.cla.nv = 2; /* vaga: Nv 1 = 0 (André 2026-12-03) */ s.cla('L', { acao: 'recrutar', tier: 'recruta' });
 const m = L.prog.cla.m[0];
 s.cla('L', { acao: 'funcao', id: m.id, fn: { k: 'recurso', r: 'ferro' } });
 m.oc.t0 -= 36 * 3600e3; m.oc.n = 73;

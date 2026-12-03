@@ -12,13 +12,13 @@ import { LUGARES, TITULOS, RECEITAS, CRIAR_OBRA, COLETA, COLETA_DISTANCIA, BASIC
 import { nomeItem, precoVenda, mercador, bonusTitulo, contar, vigorAgora, vigorMax, ATRIBUTOS, xpProximo, profNivel } from './progresso.js';
 import { PROF_MAX, PROFISSOES, RANKS, MERCADOR } from './dados.js';
 import { profBonus, profPontos, chanceRaridade } from './progresso.js';
-import { precoPack, mercadoK, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
+import { precoPack, mercadoK, mercadoKPack, custoPack, capacidadeCarrinho, acharPonto, fundoAgua, distCasco } from './transporte.js';
 import { liberado, missaoAtual, totalMissao, motivoLibera, etapaAtual } from './historia.js';
 import { noLago, relevo, AGUA } from './relevo.js';
 import { ESTRADAS_MUNDO } from './mundo.js';
 import { VILAS_MUNDO } from './dados.js';
 import { aguaRegador, pertoDeAgua, distRet, crescerPlanta, retPeca, semParede } from './simulacao.js'; // fazenda e cama (etapa 6); só usadas na hora, depois que tudo carregou
-import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA } from './dados.js';
+import { PESCA, PLANTAS, HORTA, LOTE, fasePlanta, CLA, vagasCla } from './dados.js';
 import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: os mesmos preços do Recrutador
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
@@ -483,7 +483,7 @@ export const Leve = {
     if (!j || j.bot || !j.conta) return null;
     const c = j.prog.cla; if (!c) return { sem: 1, min: CLA.nome.min, max: CLA.nome.max };
     const nv = j.prog.nivel | 0, cn = c.nv || 1;
-    return { n: c.n, nv: cn, vagas: cn, membros: c.m.length, perto: this.pertoRecrutador(j) ? 1 : 0, base: this.baseDe?.(j) ? 1 : 0, raca: this.racaDe(j), outras: this.baseDe?.(j) ? [] : Object.values(this.basesCla || {}).map((B) => [B.x, B.z]), // outras: o verde fica longe delas (minimapa.gd _celulas_base)
+    return { n: c.n, nv: cn, vagas: vagasCla(cn), /* André 2026-12-03: Nv 1 = 0 ... Nv 5 = 4 */ membros: c.m.length, perto: this.pertoRecrutador(j) ? 1 : 0, base: this.baseDe?.(j) ? 1 : 0, raca: this.racaDe(j), outras: this.baseDe?.(j) ? [] : Object.values(this.basesCla || {}).map((B) => [B.x, B.z]), // outras: o verde fica longe delas (minimapa.gd _celulas_base)
       tiers: CLA.tiers.map((T) => { const n2 = nivelTier(T, nv); return { id: T.id, nome: T.nome, nv: n2, preco: precoTier(T, n2), sem: semanaDe(T, n2), claNv: T.claNv || 1 }; }) };
   },
   leveEvento(e) {
@@ -527,7 +527,7 @@ export const Leve = {
   precoEntregaLeve(j, pk, n) {
     if (!pk || Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return 0;
     const p = j.prog;
-    return Math.max(1, Math.round(precoPack(pk, n, p.prof?.mer, bonusTitulo(p).venda || 0) * mercadoK(p, n.id, pk.k) * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1)));
+    return Math.max(1, Math.round(precoPack(pk, n, p.prof?.mer, bonusTitulo(p).venda || 0) * mercadoKPack(p, n, pk) * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1)));
   },
   // packs e carrinho como a página mostra (PR 2 do modo leve, André 2026-11-25: "mais que combate quero fazer pack"):
   // c = o pack das costas [k, nome, roubado]; car = o carrinho; e = onde entregar [id, nome, x, z, paga costas, paga carrinho];
@@ -590,7 +590,7 @@ export const Leve = {
       const B = VEICULOS[k], fundoMin = B.fundo * 0.5, ry0 = j.ry;
       if (k === 'navio') {
         let th = 0;
-        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); th = mag * Math.max(0.25, Math.cos(dif)); j.ry += cl(dif, -1, 1) * (0.3 + 0.4 * Math.min(1, Math.abs(v) / 2)) * dt; }
+        if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); th = mag * Math.max(0.25, Math.cos(dif)); j.ry += cl(dif, -1, 1) * (0.2 + 0.27 * Math.min(1, Math.abs(v) / 2)) * dt; }
         v += cl(th * B.vel - v, -B.acelera * dt, B.acelera * dt);
       } else {
         if (mag > 0.12) { dif = vol(Math.atan2(mx, mz)); j.ry += cl(dif, -B.giro * dt, B.giro * dt) * (0.4 + 0.6 * Math.min(1, Math.abs(v) / 1.5 + 0.25)); }

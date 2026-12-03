@@ -1224,6 +1224,7 @@ var _lado_numero := 1.0
 var _ultimo_numero := {} # coluna (-1 ou 1) -> último número dela
 # Número de dano (ou cura) que sobe e some
 const NUMERO_ALTURA := 2.5 # m acima dos pés: uns 0,3 m acima do nome (direção de arte; era 1,9 e encostava no nome)
+const NUMERO_FILA_MAX := 0.6
 func numero(pos: Vector3, valor: float, cor := Color.WHITE, critico := false) -> void:
 	var l := Label3D.new()
 	l.text = str(int(round(valor))) + ("!" if critico else "")
@@ -1261,7 +1262,9 @@ func numero(pos: Vector3, valor: float, cor := Color.WHITE, critico := false) ->
 	l.global_position = base
 	_ultimo_numero[_lado_numero] = l
 	var agora := Time.get_ticks_msec() / 1000.0
-	var atraso: float = max(0.0, _prox_numero - agora)
+	# no máximo NUMERO_FILA_MAX s de espera (grind com os 12 clãs, 2026-12-03): com muitos golpes em volta a fila só
+	# crescia e o número saía segundos depois do golpe (e cada um esperando é um Label3D a mais na cena)
+	var atraso: float = clampf(_prox_numero - agora, 0.0, NUMERO_FILA_MAX)
 	_prox_numero = agora + atraso + 0.1
 	# FPS (conselho de auditoria 2026-11-13): o sumiço é pela transparência do nó; mudar a cor de um Label3D refaz a malha
 	# das letras a cada quadro (muitos números juntos numa luta)

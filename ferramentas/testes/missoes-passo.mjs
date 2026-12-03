@@ -34,17 +34,19 @@ const ferramentas = (p) => { for (const k of ['machado', 'picareta', 'vara']) da
 }
 // ---------- ferro e cristal: a missão libera o veio (Minerador baixo) ----------
 {
-  const j = novo('a8', 0), p = j.prog; dar(p, 'picareta');
-  const a = s.histInfo(j).alvo, no = [...s.coletaveis.values()].find((o) => o.tipo === 'ferro' && Math.hypot(o.x - a.x, o.z - a.z) < 1);
+  // 2026-12-03 (MINAS_PVP): a a8 (Nv 5) passou a pedir cobre (ferro e cristal só na zona PvP); o veio que a missão libera é o
+  // cristal da c14 (Minerador Nv 8)
+  const j = novo('c14', etapa('c14', (E) => E.k === 'cristal')), p = j.prog; dar(p, 'picareta');
+  const a = s.histInfo(j).alvo, no = [...s.coletaveis.values()].find((o) => o.tipo === 'cristal' && Math.hypot(o.x - a.x, o.z - a.z) < 1);
   Object.assign(j, { x: no.x + no.r + 0.5, z: no.z, y: s.terreno.altura(no.x + no.r + 0.5, no.z), chao: true });
   const e0 = s.eventos.length; s.coletar(j.id, { no: no.id });
   const av = s.eventos.slice(e0).filter((e) => e.t === 'aviso' && e.para === j.id).map((e) => e.texto);
-  ok(j.coleta && !av.some((t) => /Minerador/.test(t)), `Minerador Nv 1 minera o ferro que a missão pede (${av.join(' | ') || 'sem aviso'})`);
+  ok(j.coleta && !av.some((t) => /Minerador/.test(t)), `Minerador Nv 1 minera o cristal que a missão pede (${av.join(' | ') || 'sem aviso'})`);
   s.pararColeta(j, null);
   p.hist = { v: 2, p: HISTORIA.findIndex((M) => M.id === 'a7'), ac: true, e: 0, n: 0, m: 0 }; // missão que não pede ferro
   const e1 = s.eventos.length; s.coletar(j.id, { no: no.id });
-  ok(!j.coleta && s.eventos.slice(e1).some((e) => e.t === 'aviso' && /Minerador Nv 5/.test(e.texto)), 'fora da missão o nível do veio continua valendo');
-  ok(s.histInfo(j).livre === undefined || !s.histInfo(j).livre.includes('minerio_ferro'), 'hi.livre só com a missão que pede');
+  ok(!j.coleta && s.eventos.slice(e1).some((e) => e.t === 'aviso' && /Minerador Nv 8/.test(e.texto)), 'fora da missão o nível do veio continua valendo');
+  ok(s.histInfo(j).livre === undefined || !s.histInfo(j).livre.includes('cristal'), 'hi.livre só com a missão que pede');
 }
 // ---------- plantar sem semente: compra com a Rosa ----------
 {

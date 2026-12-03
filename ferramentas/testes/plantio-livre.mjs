@@ -17,7 +17,7 @@ const novo = () => {
   const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 });
   a.criando = false; a.ciente = true; a.prog.ouro = 90000; a.prog.nivel = 30;
   const r = s.mapa.npcs.find((n) => n.funcao === 'recrutador'); a.x = r.x + 1; a.z = r.z;
-  s.cla('A', { acao: 'fundar', nome: 'Arvoredo' });
+  s.cla('A', { acao: 'fundar', nome: 'Arvoredo' }); a.prog.cla.nv = 2; // vaga (André 2026-12-03: Nv 1 = 0)
   s.cla('A', { acao: 'recrutar', tier: 'recruta' });
   const [m1] = a.prog.cla.m, x1 = s.recrutasNoMundo(a).find((x) => x.AMIGA.id === m1.id), b = x1.amiga;
   b.prog.vigor = { v: 100, t: Date.now(), m: 100 }; b.prog.ouro = 1000;

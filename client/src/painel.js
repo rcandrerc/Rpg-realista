@@ -483,7 +483,7 @@ function cartaoRecrutador(K) {
   l.append(el('div', 'nome', `🛡️ ${K.n}`), el('div', 'nv', `Clã Nv ${K.nv} · ${K.membros}/${K.vagas} vagas`)); c.append(l);
   const ouro = leve.f?.eu?.[7] | 0;
   if (!K.perto) c.append(el('div', 'faz', 'Para contratar, fale com o Recrutador: Sargento Bruno na Clareira ou Sargenta Hela no Juncal.'));
-  else if (K.membros >= K.vagas) c.append(el('div', 'faz', `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`));
+  else if (K.membros >= K.vagas) c.append(el('div', 'faz', !K.vagas ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2.' : `Clã Nv ${K.nv}: ${K.vagas} vaga${K.vagas > 1 ? 's' : ''}. Melhore o clã para abrir outra.`)); // André 2026-12-03: Nv 1 = 0 vagas
   else c.append(el('div', 'faz', 'O Recrutador mostra 3 candidatos: escolha um.'));
   const bts = el('div', 'bts'); bts.style.flexWrap = 'wrap';
   for (const T of K.tiers || []) {

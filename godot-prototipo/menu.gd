@@ -2433,6 +2433,9 @@ func _tempo_cla(ms: int) -> String:
 	var hs := int(ms / 3600000)
 	return "%d dia%s" % [int(hs / 24), "s" if int(hs / 24) != 1 else ""] if hs >= 24 else "%d h" % maxi(1, hs)
 
+func _tempo_prazo(ms: int) -> String:
+	return "%d d %d h" % [int(ms / 86400000.0), int((ms % 86400000) / 3600000.0)]
+
 func montar_cla() -> void:
 	var C: Dictionary = P_menu.cla
 	if not m.on() and not _aquecendo:
@@ -2444,6 +2447,11 @@ func montar_cla() -> void:
 	# o botão de reset (André 2026-11-23) mudou para Configurações > Ajustes (André 2026-11-24: "coloca os 2 botões na aba configurações")
 	if int(C.get("sem", 0)) == 1:
 		conteudo.add_child(rotulo("Funde o seu clã", 20, OURO_CLARO))
+		# André 2026-12-03: fundar só a partir do Nv 5 do herói (o servidor confere: CLA.fundarNv)
+		var nv_fundar := int(C.get("nvFundar", 0))
+		if int(P_menu.prog.get("nivel", 1)) < nv_fundar:
+			conteudo.add_child(rotulo(Idioma.frase("Chegue no Nv %d para fundar um clã.") % nv_fundar, 15, APAGADO))
+			return
 		conteudo.add_child(rotulo("Você será o líder. Depois, fale com o Recrutador (Clareira ou Juncal) para contratar soldados.", 14, TEXTO))
 		_cla_nome = LineEdit.new()
 		_cla_nome.placeholder_text = Idioma.frase("Nome do clã")
@@ -2504,7 +2512,7 @@ func montar_cla() -> void:
 			tudo = tudo and int(it.tem) >= int(it.n)
 		# André 2026-11-24: igual ao painel.html, ícones com tenho/preciso no lugar da lista de texto
 		var tl := HBoxContainer.new()
-		var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.nv)], 16, OURO_CLARO)
+		var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.get("vagas", int(S.nv) - 1))], 16, OURO_CLARO) # vagas = nível - 1 (André 2026-12-03)
 		tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tl.add_child(tt)
 		if tudo:
@@ -2582,6 +2590,7 @@ func montar_cla() -> void:
 	if not perto:
 		conteudo.add_child(rotulo("Fale com o Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal).", 12, APAGADO))
 	var cheio := ms.size() >= int(C.get("max", 6))
+	conteudo.add_child(_vagas_cla(C, ms.size())) # André 2026-12-03: líder + 4; as vagas em ícone (ocupada, livre, trancada até o Nv)
 	for T in C.get("tiers", []):
 		var tid := str(T.id)
 		var bt := botao("%s Nv %d · %d de ouro · %d/semana" % [str(T.nome), int(T.nv), int(T.preco), int(T.sem)], func(): rede("cla", {"acao": "candidatos", "tier": tid}), 15, perto) # 3 candidatos com ficha (troca.gd)
@@ -2713,6 +2722,9 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 		v.add_child(vivo["ganho"])
 	if r.has("dev"):
 		v.add_child(rotulo("Sem pagamento", 12, Color(1.0, 0.55, 0.45)))
+		# prazo de 7 dias desde o login (André 2026-12-03): deposite no cofre até lá, senão ele vai embora
+		var dev_falta := maxf(0.0, float(r.get("devFalta", 0)) - float(Time.get_ticks_msec() - P_menu.cla_t))
+		v.add_child(rotulo(Idioma.frase("Vai embora em %s se não pagar") % _tempo_prazo(int(dev_falta)), 12, Color(1.0, 0.55, 0.45)))
 	var rid := str(r.id)
 	var fn_atual: Dictionary = r.get("fn", {"k": "livre"})
 	# André 2026-11-24: marcar a ordem não manda nada; só o botão "Dar ordem" (como no painel.html) envia ao recruta
@@ -2973,20 +2985,36 @@ func _secao_ver_clas() -> void:
 	# André 2026-12-02 ("tirar aquela aba lá de trás... fazer tudo dentro do próprio clã"): tocar no clã já entra na tela
 	# do clã (a aba Clã do líder); a lista de membros que ficava aqui saiu (remoção aprovada): líder e membros, com Ver no
 	# mapa, Ver e Ver menu, estão lá dentro
-	var fl := HFlowContainer.new()
-	fl.add_theme_constant_override("h_separation", 6)
-	fl.add_theme_constant_override("v_separation", 6)
-	for K in _vc:
-		if not (K is Dictionary):
+	# André 2026-12-03: os clãs Chama num bloco em cima e os Geada embaixo, cada bloco com o escudo da facção
+	for lado in ["chama", "geada"]:
+		var grupo: Array = []
+		for K in _vc:
+			if K is Dictionary and str(K.get("lado", K.get("raca", ""))).to_lower() == lado:
+				grupo.append(K)
+		if grupo.is_empty():
 			continue
-		var kid := str(K.get("id", ""))
-		var lk := _lider_vc(K)
-		var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
-			_vc_sel = kid
-			entrar_cla(lk), 13, kid == _vc_sel)
-		bk.disabled = lk.is_empty()
-		fl.add_child(bk)
-	conteudo.add_child(fl)
+		var tit := HBoxContainer.new()
+		tit.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = PatenteG.textura(lado, 3)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(32, 32)
+		tit.add_child(ic)
+		tit.add_child(rotulo("Chama" if lado == "chama" else "Geada", 15, Color("ff9a3c") if lado == "chama" else Color("8fd0ff")))
+		conteudo.add_child(tit)
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		for K in grupo:
+			var kid := str(K.get("id", ""))
+			var lk := _lider_vc(K)
+			var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
+				_vc_sel = kid
+				entrar_cla(lk), 13, kid == _vc_sel)
+			bk.disabled = lk.is_empty()
+			fl.add_child(bk)
+		conteudo.add_child(fl)
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
@@ -4340,6 +4368,60 @@ func _desenhar_seta(c: Control) -> void:
 	else:
 		pts = PackedVector2Array([Vector2(s.x - 1, s.y * 0.5), Vector2(s.x * 0.45, 1), Vector2(s.x * 0.45, s.y * 0.32), Vector2(1, s.y * 0.32), Vector2(1, s.y * 0.68), Vector2(s.x * 0.45, s.y * 0.68), Vector2(s.x * 0.45, s.y - 1)])
 	c.draw_colored_polygon(pts, cor)
+
+# as vagas de recruta do clã em ícones (André 2026-12-03: "nível 1 não pode botar um bot, nível 2... nível 5 vão ficar 4
+# bots"; regra RECRUTA sem lista de texto, André 2026-11-24): cada vaga um quadrado: com recruta (verde, capa), livre
+# (borda verde, vazio) ou trancada ("Nv N", apagado: abre quando o clã chega nesse nível). Toque = dica.
+func _vagas_cla(C: Dictionary, tem: int) -> Control:
+	var vagas := int(C.get("max", 0))
+	var teto := int(C.get("vmax", 4))
+	var bx := VBoxContainer.new()
+	bx.add_theme_constant_override("separation", 2)
+	var tl := rotulo("Vagas de recruta: %d/%d" % [tem, vagas], 13, VERDE_DIARIA if tem < vagas else OURO_CLARO)
+	bx.add_child(tl)
+	var fi := HFlowContainer.new()
+	fi.add_theme_constant_override("h_separation", 8)
+	for i in range(maxi(teto, tem)):
+		var q := Button.new()
+		q.focus_mode = Control.FOCUS_NONE
+		q.custom_minimum_size = Vector2(40, 40)
+		var ocupada := i < tem
+		var livre := not ocupada and i < vagas
+		var cor := Color(0.45, 0.78, 0.45, 0.85) if (ocupada or livre) else APAGADO.darkened(0.35)
+		var st := caixa(Color(0.045, 0.04, 0.036, 1), cor, 1, 6)
+		for e in ["normal", "hover", "pressed"]:
+			q.add_theme_stylebox_override(e, st)
+		var dica := ""
+		if ocupada:
+			var ic := TextureRect.new()
+			ic.texture = icone_tex("eq_capa")
+			ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+			ic.offset_left = 4
+			ic.offset_top = 4
+			ic.offset_right = -4
+			ic.offset_bottom = -4
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			q.add_child(ic)
+			dica = "Vaga ocupada"
+		elif livre:
+			q.text = "+"
+			q.add_theme_font_size_override("font_size", 18)
+			q.add_theme_color_override("font_color", VERDE_DIARIA)
+			dica = "Vaga livre: contrate no Recrutador"
+		else:
+			q.text = ("Lv %d" if Idioma.ingles() else "Nv %d") % (i + 2)
+			q.add_theme_font_size_override("font_size", 12)
+			q.add_theme_color_override("font_color", APAGADO)
+			dica = "Abre no clã Nv %d" % (i + 2)
+		var d := dica
+		q.pressed.connect(func():
+			if not _arrastou:
+				balao_nome(q, Idioma.frase(d), OURO_CLARO))
+		fi.add_child(q)
+	bx.add_child(fi)
+	return bx
 
 func _icone_req_cla(tex: Texture2D, texto: String, nome: String, tem: int, precisa: int) -> Control:
 	var ok := tem >= precisa

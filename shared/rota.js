@@ -5,7 +5,7 @@
 // junções com as mesmas regras do app (pontas, cruzamentos no meio, emendas dos pedaços soltos na mesma terra sem
 // passar no mar). Monta uma vez só, na primeira viagem. A rota é o caminho mais curto POR ELAS (A*).
 import { VILA_LOTES, VILAS_MUNDO } from './dados.js';
-import { ESTRADAS_MUNDO, terraEm } from './mundo.js';
+import { ESTRADAS_MUNDO, PONTES_MUNDO, terraEm } from './mundo.js';
 import { gradeDoMundo, noLago, LAGOS } from './relevo.js';
 
 const LAGOS_IDS = new Set(LAGOS.map((L) => L.id));
@@ -24,6 +24,37 @@ export function terraId(x, z) {
   return G.terra[j * G.nx + i] | 0;
 }
 const noMar = (x, z) => { const G = gradeDoMundo(); return !!G && !terraEm(G, x, z); };
+
+// Rio só pela ponte (André 2026-12-03: "não importa onde o jogador ou o bot estiver, no AutoPath ele nunca atravessa o rio
+// pela água; mesmo longe, dá a volta, vai até a ponte e atravessa"). A água do rio é a grade "rio" do mundo (0-9, 9 no
+// leito; RIO_AGUA para cima é água, o resto é barranco), fora do tablado das pontes (PONTES_MUNDO, a mesma conta do
+// terreno.gd na_ponte). O mar e a outra terra continuam como antes (barco, nado, navio). = godot-prototipo/rota.gd
+export const RIO_AGUA = 8;
+export function naPonte(x, z) {
+  for (const c of PONTES_MUNDO) {
+    const ox = x - c.x, oz = z - c.z, s = Math.sin(c.ry), co = Math.cos(c.ry);
+    if (Math.abs(ox * s + oz * co) <= c.d / 2 + 1 && Math.abs(ox * co - oz * s) <= c.w / 2 + 0.5) return true;
+  }
+  return false;
+}
+export function noRio(x, z) {
+  const G = gradeDoMundo(); if (!G?.rio) return false;
+  const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo);
+  if (i < 0 || j < 0 || i >= G.nx || j >= G.nz || G.rio[j * G.nx + i] < RIO_AGUA) return false;
+  return !naPonte(x, z);
+}
+// a linha reta de a até b atravessa um rio pela água (fora da ponte)? Entra na água e sai do outro lado; amostra a cada
+// 2 m (a grade tem 4 m; o rio, uns 10 m de água). Sair do rio (a dentro dele) ou entrar nele para chegar (b dentro) não conta
+export function cruzaRio(a, b) {
+  const G = gradeDoMundo(); if (!G?.rio) return false;
+  const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(d / 2));
+  let seco = !noRio(a.x, a.z), molhou = false;
+  for (let s = 1; s <= n; s++) {
+    const r = noRio(a.x + (b.x - a.x) * s / n, a.z + (b.z - a.z) * s / n);
+    if (r) { if (seco) molhou = true; } else { if (molhou) return true; seco = true; }
+  }
+  return false;
+}
 
 class Rede {
   constructor(mapa) {
@@ -51,7 +82,7 @@ class Rede {
       // vai pela estrada de terra que beira o lago (dados.js TRILHA_LAGO_OESTE). Mesma regra no app (godot-prototipo/rota.gd)
       let ids = [];
       const fecha = () => { for (let k = 1; k < ids.length; k++) this.ligar(ids[k - 1], ids[k]); if (ids.length) porLinha.push(ids); ids = []; };
-      for (const [x, z] of P) { if (lagoFundo(x, z)) fecha(); else ids.push(this.novo(x, z)); }
+      for (const [x, z] of P) { if (lagoFundo(x, z) || noRio(x, z)) fecha(); else ids.push(this.novo(x, z)); } // rio fora da ponte: idem
       fecha();
     }
     this.juntar(porLinha);
@@ -103,18 +134,33 @@ class Rede {
     { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2)); for (let s = 0; s <= n; s++) if (lagoFundo(ax + (bx - ax) * s / n, az + (bz - az) * s / n)) return false; } // nem por dentro de lago
     if (!gradeDoMundo()) return true;
     if (terraId(ax, az) !== terraId(bx, bz)) return false;
+    if (cruzaRio({ x: ax, z: az }, { x: bx, z: bz })) return false; // emenda nunca pela água do rio
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
     for (let s = 0; s <= n; s++) if (noMar(ax + (bx - ax) * s / n, az + (bz - az) * s / n)) return false;
     return true;
   }
-  // ponto da rede mais perto de (x, z): procura em anéis cada vez maiores
-  maisPerto(x, z) {
-    for (let raio = 16; raio <= 2048; raio *= 2) {
-      let m = -1, md = Infinity;
-      for (const e of this.vizinhos(x, z, raio, this.grade)) { const d = this.d(e[0], x, z); if (d < md) { md = d; m = e[0]; } }
-      if (m >= 0) return m;
+  // ponto da rede mais perto de (x, z): procura em anéis cada vez maiores. Com seco, só ponto que se alcança em linha reta
+  // sem passar pela água de um rio (o do outro lado do rio fica de fora: a rota vai pela ponte). Não tem nenhum: o mais perto
+  maisPerto(x, z, seco = false) {
+    const k = seco ? `${Math.round(x / 2)},${Math.round(z / 2)}` : null; // a rede não muda: guarda a resposta por quadrado de 2 m
+    if (k && this.secos?.has(k)) return this.secos.get(k);
+    let qualquer = -1, conta = 0, achou = -1;
+    const p = { x, z };
+    busca: for (let raio = 16, antes = -1; raio <= 2048; antes = raio, raio *= 2) {
+      const c = this.vizinhos(x, z, raio, this.grade).map((e) => [this.d(e[0], x, z), e[0]]);
+      if (!c.length) continue;
+      c.sort((a, b) => a[0] - b[0]);
+      if (qualquer < 0) qualquer = c[0][1];
+      if (!seco) return qualquer;
+      for (const [d, id] of c) { // do mais perto para o mais longe; o anel de dentro já foi conferido
+        if (d < antes) continue;
+        if (!cruzaRio(p, { x: this.xs[id], z: this.zs[id] })) { achou = id; break busca; }
+        if ((conta += d / 2) > 150000) break busca; // conta máxima: fica com o mais perto (como antes)
+      }
     }
-    return -1;
+    const r = achou >= 0 ? achou : qualquer;
+    if (k) { if (!this.secos || this.secos.size > 60000) this.secos = new Map(); this.secos.set(k, r); }
+    return r;
   }
   // A* de a até b; lista de ids ou null
   caminho(a, b) {
@@ -153,18 +199,18 @@ export function planejarRota(mapa, de, ate) {
   if (td > 0 && ta > 0 && td !== ta) return { bloqueio: 'terra' };
   const fim = { x: ate.x, z: ate.z };
   let pontos = [fim];
-  if (Math.hypot(ate.x - de.x, ate.z - de.z) >= ROTA.perto) {
+  if (Math.hypot(ate.x - de.x, ate.z - de.z) >= ROTA.perto || cruzaRio(de, ate)) { // perto, mas com rio no meio: pela ponte
     // campo de caça sem trilha (os da Geada Nv 1-30, shared/dados.js CAMPOS_GEADA): sai e entra pela porta dele (o ponto
     // da estrada de onde se vai a pé), não pelo ponto da rede mais perto, que pode ser de outro ramo
-    const porta = (p) => (mapa?.caca || []).find((c) => c.porta && Math.hypot(p.x - c.x, p.z - c.z) < c.r + 25)?.porta || p;
+    const porta = (p) => { const q = (mapa?.caca || []).find((c) => c.porta && Math.hypot(p.x - c.x, p.z - c.z) < c.r + 25)?.porta; return q && !cruzaRio(p, q) ? q : p; };
     const pa = porta(de), pb = porta(ate);
-    const R = redeDeEstradas(mapa), a = R.maisPerto(pa.x, pa.z), b = R.maisPerto(pb.x, pb.z);
+    const R = redeDeEstradas(mapa), a = R.maisPerto(pa.x, pa.z, true), b = R.maisPerto(pb.x, pb.z, true);
     const ids = a >= 0 && b >= 0 ? R.caminho(a, b) : null;
     if (ids) {
       const p = ids.map((i) => ({ x: R.xs[i], z: R.zs[i] })), dd = (q, r) => Math.hypot(q.x - r.x, q.z - r.z);
       // já está na estrada um pouco à frente: não volta; o destino fica antes do último ponto: sai da estrada antes
-      if (p.length >= 2 && dd(de, p[1]) < dd(p[0], p[1])) p.shift();
-      if (p.length >= 2 && dd(fim, p[p.length - 2]) < dd(p[p.length - 1], p[p.length - 2])) p.pop();
+      if (p.length >= 2 && dd(de, p[1]) < dd(p[0], p[1]) && !cruzaRio(de, p[1])) p.shift();
+      if (p.length >= 2 && dd(fim, p[p.length - 2]) < dd(p[p.length - 1], p[p.length - 2]) && !cruzaRio(p[p.length - 2], fim)) p.pop();
       pontos = [...p, fim];
     }
   }

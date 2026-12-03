@@ -42,8 +42,8 @@ ctxs[0].amigaSair('B'); ok(!!ctxs[0].amiga, 'outro jogador sair não tira o recr
 s.removerJogador('B'); // daqui em diante a Ana está sozinha no servidor (com gente online os recrutas ficam: teste mais abaixo)
 
 // semana
-for (let i = 0; i < CLA.max - 2; i++) { s.cla('A', { acao: 'recrutar', tier: 'recruta' }); }
-ok(p.cla.m.length === CLA.max, `no máximo ${CLA.max} recrutas`);
+for (let i = 0; i < CLA.recrutas - 2; i++) { s.cla('A', { acao: 'recrutar', tier: 'recruta' }); }
+ok(p.cla.m.length === CLA.recrutas, `no máximo ${CLA.recrutas} recrutas`);
 const sem = semanaCla(p.cla);
 s.cla('A', { acao: 'depositar', ouro: sem + 10 });
 ok(p.cla.cofre === sem + 10, `depositou (semana do clã ${sem})`);
@@ -51,12 +51,16 @@ p.cla.sem = Date.now() - 1; s.cobrarCla(j);
 ok(p.cla.cofre === 10 && p.cla.m.every((m) => !m.dev), 'pagou a semana de todos');
 p.cla.sem = Date.now() - 1; s.cobrarCla(j);
 ok(p.cla.m.every((m) => m.dev), 'cofre vazio: todos devendo');
+ok(p.cla.m.every((m) => Date.now() - m.dev < 5000), 'prazo de 7 dias conta a partir de agora (login), não da semana vencida');
+{ const ant = p.cla.m[1], vel = ant.dev; ant.dev = Date.now() - CLA.calote - 1; const id1 = ant.id; // fora do jogo: o prazo vencido tira o recruta
+  ok(s.caloteOffline(j.conta, p.cla) && !p.cla.m.some((m) => m.id === id1), 'líder fora com prazo vencido: perdeu o recruta'); void vel; }
 p.cla.m[0].dev = Date.now() - CLA.calote - 1;
 const saiu = p.cla.m[0].id;
 s.cobrarCla(j);
-ok(p.cla.m.length === CLA.max - 1 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
+ok(p.cla.m.length === CLA.recrutas - 2 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
 s.cla('A', { acao: 'dispensar', id: p.cla.m[0].id });
-ok(p.cla.m.length === CLA.max - 2, 'dispensou um');
+ok(p.cla.m.length === CLA.recrutas - 3, 'dispensou um');
+s.cla('A', { acao: 'recrutar', tier: 'recruta' }); ok(p.cla.m.length === CLA.recrutas - 2, 'repôs um (líder + 4 desde 2026-12-03: o resto do teste usa 2)');
 
 // a conta guarda
 const v = progressoValido(JSON.parse(JSON.stringify(p)));
@@ -190,12 +194,12 @@ ok(true, 'simulação roda com os recrutas');
 }
 {
   const { CLAS_NPC, vagasClaNpc, CLA: C2 } = await import('../../shared/dados.js');
-  ok(vagasClaNpc(CLAS_NPC[0]) === 2 && C2.max === 5, 'todos os clãs iguais: Lobos da Geada = Kira, Rufo, Lis + 2 recrutas (5 além do líder, clã Nv 5, André 2026-12-01)');
+  ok(vagasClaNpc(CLAS_NPC[0]) === 1 && C2.max === 5, 'todos os clãs iguais: Lobos da Geada = Kira, Rufo, Lis + 1 recruta (líder + 4, clã Nv 5, André 2026-12-03)');
 }
 {
   const { CLAS_NPC, vagasClaNpc, NPC_SOLDADO } = await import('../../shared/dados.js');
   const ch = CLAS_NPC.find((C) => C.id === 'chama');
-  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 3, 'Guarda da Chama: Dario líder, Cecília e Lia + até 3 recrutas');
+  ok(ch && ch.lider === 'dario' && vagasClaNpc(ch) === 2, 'Guarda da Chama: Dario líder, Cecília e Lia + até 2 recrutas (líder + 4, André 2026-12-03)');
   const s3 = new Simulacao(MAPA_CLAREIRA);
   const q = s3.adicionarJogador('Q', 'Quim', undefined, { conta: 12 }); q.criando = false;
   s3.carregarClasNpc(null);

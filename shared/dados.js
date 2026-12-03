@@ -251,6 +251,9 @@ export const COMBATE_INIMIGO = {
 // história desligada a névoa abre cada região e recurso (pesca, lobo, forja...) no nível da missão que abria
 // (historia.js liberado); quem já tinha feito a missão continua com tudo aberto. Os bots não procuram missão
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
+// Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
+// toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
+export const NEVOA_ABERTA = { ate: 30 };
 export const MISSOES_LIGA = { historia: false, diarias: false, guilda: false, escolta: false, aldo: false };
 
 // Missões que os NPCs dão. horda = qual bando conta (TIPOS_INIMIGO[..].horda). {faltam} vira o número.
@@ -441,7 +444,10 @@ export const NIVEL_INIMIGO = { forca: 1.8, resistencia: 1.6, defesaBase: 10, def
   // vida extra (André 2026-11-28): do Nv 40 a vida sobe forte para o equipamento ser necessário: no 40 já se sente, no 50
   // mais, no 60 sem Épico "não sai do lugar"; depois do 60 continua subindo até o 100. Nv 1-39 igual. Dano, XP e
   // habilidades não mudam. Pontos [nível, vezes a vida], reta entre eles, fixo depois do último.
-  vidaExtra: [[40, 1], [50, 2.6], [60, 5], [100, 6.5]] };
+  vidaExtra: [[40, 1], [50, 2.6], [60, 5], [100, 6.5]],
+  // vida de TODOS os monstros +10% (André 2026-12-03, sem exceção, igual para quem caça sozinho ou em time; dano, XP e habilidades iguais).
+  // Boss de mundo (a cada ~5 h) fica com +20% no total (COMBATE_BOSS.vidaExtra): virarBoss troca o +10% pelo +20%.
+  vidaMobs: 1.1 };
 export const vidaExtraInimigo = (nivel = 1, N = NIVEL_INIMIGO) => {
   const p = N.vidaExtra || [], n = nivel || 1;
   if (!p.length || n <= p[0][0]) return 1;
@@ -450,7 +456,7 @@ export const vidaExtraInimigo = (nivel = 1, N = NIVEL_INIMIGO) => {
 };
 export const statusInimigo = (tipo, nivel = 1) => {
   const t = TIPOS_INIMIGO[tipo], k = Math.max(0, (nivel || 1) - 1);
-  return { vida: Math.round(t.vida * (NIVEL_INIMIGO.resistencia ?? 1) * (1 + NIVEL_INIMIGO.vida * k) * vidaExtraInimigo(nivel)), dano: Math.round(t.dano * (NIVEL_INIMIGO.forca ?? 1) * (1 + NIVEL_INIMIGO.dano * k)) };
+  return { vida: Math.round(t.vida * (NIVEL_INIMIGO.resistencia ?? 1) * (1 + NIVEL_INIMIGO.vida * k) * vidaExtraInimigo(nivel) * (NIVEL_INIMIGO.vidaMobs ?? 1)), dano: Math.round(t.dano * (NIVEL_INIMIGO.forca ?? 1) * (1 + NIVEL_INIMIGO.dano * k)) };
 };
 // A mata andável: círculos de borda ondulada ao longo da estrada e em volta de cada clareira, ligados por corredores
 // (a saída do campo de fora pelo sul e as trilhas). Sem anel de pedra (direção de arte: borda de mata fechada).
@@ -717,7 +723,7 @@ export const LUGAR_DO_VEIO = {
   pedra2: 'da Toca', pedra3: 'do Seixo', pedra4: 'do Penedo', pedra5: 'da Lapa', pedra6: 'do Cascalho',
   cobre2: 'do Riacho', cobre3: 'da Encosta', cobre4: 'do Barranco', cobre5: 'da Raiz Torta',
   ferro2: 'da Bigorna', ferro3: 'do Corvo', ferro4: 'da Ferrugem',
-  cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco',
+  cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco', cristal4: 'do Penhasco', // cristal4: avulso do oeste (MINAS_PVP, 2026-12-03)
   pedra7: 'do Moinho', cobre6: 'da Raposa', pedra8: 'do Musgo', pedra9: 'da Coruja', cobre7: 'do Vau',
   // mundo grande: pelo campo de caça de perto (LUGARES_MUNDO, perto)
   c_v1: 'da Serra Cinzenta', c_v2: 'do Vale Frio', c_v3: 'do Espinheiro', c_v4: 'da Ribanceira', c_v5: 'do Rochedo Alto',
@@ -1461,14 +1467,20 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // nivel ligado de novo (André 2026-11-28: "pra não ficar resetando personagem dos outros... quero que você bote em mim...
 // diminuir meu nível e diminuir o nível das minhas skills, 1 por 1 ou só zerar, sem perder nada"): Status ganha "Nível 1" e
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
-export const CONTA_TESTE = { nivel: true, paginas: false, devolver: '2026-11-11', missoes: true, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+// André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
+// desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
+export const CONTA_TESTE = { nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
-export const DEVOLVER_FORNALHA = { v: '2026-11-30', itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
+// André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
+// reset total apagou, então ele ganhou tudo de novo. Os itens que já entraram ficam com ele.
+export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200, carvao: 150 } };
 // Castelo e forja de volta (André 2026-12-01, foi dormir: "põe o castelo de volta... e a fornalha também... do jeito que tava antes"):
 // só a conta dele, uma vez por marca `v`. Se o salão ou a forja da base estiverem na mochila, voltam para o lugar onde estavam
 // (salaoP/forjaP continuam guardados) e o item sai da mochila. Os móveis nunca saíram do lugar, então ficam dentro do castelo de novo.
-export const RESTAURAR_BASE = { v: '2026-12-01' };
+export const RESTAURAR_BASE = { v: null }; // desligada (André 2026-12-03: entrega única não volta depois de reset)
+// presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
+export const PRESENTE_TESTE = { rastreio: false };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).
@@ -1644,7 +1656,7 @@ export const PVP = {
   times: { sol: { nome: 'Sol', cor: 'ffc04a' }, lua: { nome: 'Lua', cor: 'b49cff' } },
   // os clãs de cada raça (referência). Desde 2026-11-22 (André: "se eu estiver em time vai meu time, se não vai sorteio entre
   // os bots") quem completa os times é sorteado; desde 2026-11-30 entre TODOS os bots, das duas raças (shared/arena.js comecarPvp)
-  npcs: { chama: ['cecilia', 'dario', 'lia'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric'] },
+  npcs: { chama: ['cecilia', 'dario', 'lia', 'leandro', 'renata', 'romulo', 'moana', 'caetano'], geada: ['kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald'] },
   travar: 0.5, // atordoar/congelar de jogador em jogador vale essa fração do tempo (igual ao duelo)
 };
 // Loja da Arena (André 2026-11-21: "moeda específica que vai ter item exclusivo de uma loja", "loja pontos fixa"): preço
@@ -1757,7 +1769,7 @@ export const DROPS = {
 //   poder ser atingido e cai no alvo, r). dano = vezes o dano do boss; cd = s entre usos (fúria: x COMBATE_BOSS.furiaCd).
 //   ef (no herói): atordoa / congela / derruba (s parado, sem agir) · lento { k, dur } · dot { k: 'sangra' | 'veneno' |
 //   'queima', dps (fração da vida máxima do herói por s), dur, max (quantas vezes acumula) }.
-export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4 };
+export const COMBATE_BOSS = { solta: 4, aggro: 14, reset: 4, furia: 0.5, furiaCd: 0.65, furiaDano: 1.15, furiaIntervalo: 0.8, alcance: 2.6, raio: 1.4, primeiraSkill: 4, vidaExtra: 1.2 };
 export const BOSSES_MUNDO = {
   brasaferro: { nome: 'Brasaferro', titulo: 'o Golem Ancião', tipo: 'golem', nivel: 28, regiao: 'Terras dos Golens', vida: 15, dano: 1.4, esc: 2.3, cor: 0xff6a1a, volta: [4, 4.5], xp: 25,
     skills: [
@@ -2243,6 +2255,9 @@ export const PACK_REGRAS = {
   k: 2.88, extra: 1.2, perto: 40, vigor: 12,
   dist: { curto: 462, a: 0.3, porM: 1 / 140, maxCurto: 3.6, porMLongo: 1 / 500, max: 6 },
   areas: { niveis: [1, 10, 30, 50, 70], fator: [1, 1.8, 2.9, 4.3, 5.9], raio: 60, forte: 250 },
+  // rota segura (André 2026-12-03): pack feito e entregue dentro da área inicial paga preco fixo (+ bônus de Mercador) e
+  // entra na Regra F como qualquer pack (shared/transporte.js packSeguro). false volta a conta de antes em toda rota
+  segura: { ligada: true, preco: 300 },
   mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
   mercador: { material: 0.15, preco: 0.25 },
   navio: 1.5, navioMin: 30,
@@ -2267,7 +2282,7 @@ export const PACK_REGRAS = {
 // 50 galões (André 2026-11-09: um lugar só de combustível; 2026-11-21: de 8 para 50, cabe um pack inteiro de galão). Leva 2 packs no Nv 1 e +2 por melhoria (até Nv 4 = 8 packs). Apanhando dentro dele: o carrinho leva 110% do
 // golpe e você 20%. Vida zero = quebra e os packs caem no chão. Não entra na água.
 export const VEICULOS = {
-  carrinho: { nome: 'Carrinho de carga', vida: 2500, vel: 2.8, perdePorPack: 0.05, packsLivres: 2, giro: 2.4, acelera: 1.3, freia: 3.5,
+  carrinho: { nome: 'Carrinho de carga', vida: 2500, vel: 2.8, perdePorPack: 0.05, packsLivres: 2, giro: 1.6, acelera: 1.3, freia: 3.5,
     curvaFechada: 1.6, curvaK: 0.3, galao: 160, tanque: 50, capacidade: 2, nivelMax: 4,
     melhorar: [null, null, { lenha: 40, barra_ferro: 8, barra_cobre: 6, couro: 6, ouro: 2000 }, { lenha: 60, barra_ferro: 14, barra_cobre: 10, couro: 10, ouro: 8000 },
       { lenha: 100, barra_ferro: 24, barra_cobre: 16, couro: 16, ouro: 25000 }],
@@ -2287,7 +2302,7 @@ export const VEICULOS = {
   // (acelera) e desliza parando de remar (deriva: quanto a água freia por segundo)
   // 2026-11-13 (André: "na velocidade final tá parecendo uma lancha... a curva mais lenta"): 3,2 -> 2,1 m/s (ritmo de
   // barco a remo de verdade) e giro 1,15 -> 0,65 rad/s; a física (acelera/deriva) fica igual
-  barquinho: { nome: 'Barquinho', vel: 2.1, giro: 0.65, acelera: 0.8, deriva: 0.45, pessoas: 2, packs: 0, fundo: 0.35, perto: 3.5 },
+  barquinho: { nome: 'Barquinho', vel: 2.1, giro: 0.45, acelera: 0.8, deriva: 0.45, pessoas: 2, packs: 0, fundo: 0.35, perto: 3.5 },
   // leme (André 2026-11-21, navio novo de 12,8 m): quem pilota fica de pé leme m atrás do meio (godot transporte.gd NAV_LEME)
   // solido (André 2026-11-21: "ele tem que ser sólido, eu posso subir em cima dele. Outras pessoas podem subir e ir
   // comigo"): o convés fica conves m acima da água; boca = [z, meia largura] do convés de popa (z-) a proa (z+), por
@@ -2298,7 +2313,7 @@ export const VEICULOS = {
   // mas tem que estar próximo"): o porão (pôr e tirar pack) só a até casco m do costado (no convés ou no leme vale);
   // carrinho <-> porão com o carrinho a até carrinhoCasco m do costado; entregar do porão no mercador com o costado a
   // até entregarCasco m do herói. perto (18 m do meio) segue para subir no leme, guardar e consertar.
-  navio: { nome: 'Navio mercante', vida: 6000, consertoQuebrado: { lenha: 30, barra_ferro: 4 }, consertoParcial: { lenha: 10 }, vel: 4, acelera: 0.9, giro: 0.7, porao: 16, fundo: 1.6, ancorar: 1.6, perto: 18, cabe: 4.5, leme: -5.15,
+  navio: { nome: 'Navio mercante', vida: 6000, consertoQuebrado: { lenha: 30, barra_ferro: 4 }, consertoParcial: { lenha: 10 }, vel: 4, acelera: 0.9, giro: 0.5, porao: 16, fundo: 1.6, ancorar: 1.6, perto: 18, cabe: 4.5, leme: -5.15,
     casco: 3, carrinhoCasco: 8, entregarCasco: 6,
     solido: { conves: 0.9, alta: 0.85, escada: -2.0,
       boca: [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]],
@@ -2333,17 +2348,27 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // Juncal e o Bráulio (era 206, 166) para a ponta leste da Estrada do Leste, o lado contrário ao da Clareira: 143 m, paga
 // 1.858 / 1.062 (a Chama fica com Joca, Pedrão, Sálvia e Nico: Pedrão <-> Nico, 204 m, 1.055 / 1.671). raca: 'geada' =
 // a caravana de clã bot só usa mercador do lado da raça dela (shared/caravana.js rotaCaravana); o jogador usa todos.
+// Packs na área de combate (André 2026-12-03, proposta aprovada: "jogar tudo pra área de combate... só ficar um mercador
+// na área segura do lado chama e um do lado juncal... opção inicial para quem está começando"): na área inicial ficam só o
+// Joca (Clareira) e o Pedrão, que foi para o pátio das carroças do Juncal (o lugar do Malaquias; pedra é material de
+// iniciante, metal pede fornalha); a rota entre os dois paga PACK_REGRAS.segura. O Malaquias foi para o nordeste (estrada
+// do covil, depois da ponte do Juncos) e a Dona Sálvia para o noroeste (estrada do campo Nv 44): lugares planos, colados
+// em estrada que já existia (o mapa não muda) e longe dos campos (nivelArea 1: caravana de qualquer nível usa). O Nico
+// deixa de ser mercador (semPack, remoção aprovada): fica no mesmo lugar como pescador. A Dona Marta fica no cais.
+// antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
-  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'pedra', x: -40, z: -30, ry: -1.2, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
-  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 560, z: 74, ry: 3.14, raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
-  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: 56, z: 126, ry: 2.6, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
-  { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
+  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'pedra', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
+  { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 660, z: -146, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
+  { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: -404, z: -220, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
+  { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
   { id: 'm_couro', nome: 'Bráulio Curtidor', merch: 'couro', x: 703, z: 64, ry: -0.46, raca: 'geada', mundo: true, visual: 'cabelo_m', escala: 1.05, veste: { tunica: 0x8a5a34, faixa: 0x3a2616 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a5a34, calca: 0x3a2a20 } },
 ];
 // os mercadores de pack entram na lista de NPCs do mapa (depois do sorteio das árvores e dos soltos, para nada mudar de
 // lugar; as posições acima foram conferidas longe de árvore, pedra, veio e solto)
-MAPA_CLAREIRA.npcs.push(...MERCADORES_PACK.map((n) => ({ ...n, nome: `${n.nome}, mercador`, roupa: 'peitoral0,calca0,botas0', funcao: 'pack', acoes: ['pack'],
+MAPA_CLAREIRA.npcs.push(...MERCADORES_PACK.map((n) => (n.semPack ? { ...n, merch: undefined, roupa: 'peitoral0,calca0,botas0', acoes: [], // o Nico (2026-12-03): pescador, sem pack
+  falas: ['Os packs agora são feitos longe daqui, onde tem briga. Eu fico com a minha vara.', 'Peixe bom é peixe de lago calmo.'] }
+  : { ...n, nome: `${n.nome}, mercador`, roupa: 'peitoral0,calca0,botas0', funcao: 'pack', acoes: ['pack'],
   falas: [`Eu faço o ${PACKS[n.merch].nome}. Traga o material e leve pra bem longe: quanto mais longe, mais paga!`,
     'Pack de outro mercador? Me entregue que eu pago bem. Pack feito aqui eu não compro.'] })));
 
@@ -2425,6 +2450,48 @@ for (const [tipo, x, z, perto] of VEIOS_GEADA) {
 }
 for (const c of CAMPOS_GEADA) CACA.push({ id: c.id, nome: `${NOME_CLAREIRA[c.tipo]} (Juncal)`, nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R, mundo: true, raca: 'geada',
   n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 });
+// Ferro e cristal só na zona de PvP (André 2026-12-03: "deixar só pedra e cobre na safe, não quero nem 1 spot de ferro na
+// safe; ferro e cristal sempre na zona PvP pra forçar os jogadores a ir pra elas e movimentar o mapa... uma, duas ou no
+// máximo três minas grandes onde todos vão... pode pôr uns avulsos com respawn muito lento e escasso"):
+// 1. os spots de ferro e cristal da área inicial (ZONA_INICIAL) viram cobre ou pedra: o lugar, as pedras e o id ficam,
+//    só muda o minério (o mapa não muda). Lista fixa: ferramentas/testes/minas-pvp.mjs confere que nenhum veio de ferro ou
+//    cristal ficou dentro da área inicial.
+// 2. duas minas grandes, logo depois de cada ponte da fronteira (o ponto da zona PvP mais perto de todo mundo), em chão já
+//    plano, sem árvore, pedra, campo de caça, rio nem caverna, a 5-15 m da estrada (o terreno não muda; nada de trilha nova):
+//    ferro a oeste do Rio Claro (região que abre no Nv 30, junto com o fim da Trégua) e cristal a leste do Rio dos Juncos
+//    (abre no Nv 42). Um lado de cada: a Chama atravessa para o Juncal atrás de cristal e a Geada atravessa o mapa atrás de ferro.
+// 3. os spots pequenos de ferro e cristal que ficam (fora da área inicial e fora das cavernas) voltam devagar (MINAS_PVP.voltaAvulso).
+// O cristal que às vezes sai junto do cobre e do ferro (COLETA.raro) também só sai fora da área inicial (Simulacao.terminarBatida).
+export const MINAS_PVP = {
+  // id do spot da área inicial -> minério novo (ferro vira cobre; cristal vira pedra)
+  trocar: { ferro1: 'cobre', ferro2: 'cobre', ferro3: 'cobre', ferro4: 'cobre', cristal1: 'pedra', cristal2: 'pedra', cristal3: 'pedra',
+    m_c_v1_ferro: 'cobre', m_c_v3_ferro: 'cobre', m_c_v5_ferro: 'cobre', m_c_v7_ferro: 'cobre', m_cav_serra_norte: 'cobre' },
+  grandes: [
+    { id: 'mina_ferro_oeste', nome: 'Mina de Ferro do Oeste', tipo: 'ferro', x: -340, z: 32, r: 13, veios: 20, volta: 420 },
+    { id: 'mina_cristal_leste', nome: 'Mina de Cristal do Leste', tipo: 'cristal', x: 672, z: 28, r: 11, veios: 14, volta: 480 },
+  ],
+  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal (o leste já tem os de ferro do campo Nv 47 e da Gruta dos Juncos)
+  avulsos: [['cristal4', 'cristal', -432, -284]],
+  voltaAvulso: 1800, // s: o spot pequeno de ferro ou cristal fora da área inicial (antes 420 o ferro e 480 o cristal)
+  raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
+};
+{
+  const V = { pedra: 240, cobre: 360 };
+  for (const m of MINA) {
+    const novo = MINAS_PVP.trocar[m.id]; if (!novo) continue;
+    const lugar = LUGAR_DO_VEIO[m.id] ? m.id : m.id.replace(/^m_(c_[a-z]\d+)_\w+$/, '$1');
+    m.tipo = novo; m.volta = V[novo];
+    m.nome = m.tunel ? `${NOME_VEIO[novo]} da ${m.nome.split(' da ').slice(1).join(' da ')}` : nomeDoVeio(novo, lugar);
+    for (const v of VEIOS) if (v.mina === m.id) v.tipo = novo;
+  }
+  for (const m of MINA) if ((m.tipo === 'ferro' || m.tipo === 'cristal') && m.pequeno && !m.tunel) m.volta = MINAS_PVP.voltaAvulso;
+  // pequeno: fora do naMina (o chão já está livre; a mata não muda)
+  for (const g of MINAS_PVP.grandes) { const m = { ...g, grande: true, pequeno: true, mundo: true }; MINA.push(m); VEIOS.push(...veiosDaZona(m)); }
+  for (const [id, tipo, x, z] of MINAS_PVP.avulsos) {
+    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
+    MINA.push(m); VEIOS.push(...veiosDaZona(m));
+  }
+}
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
 // um portal em ruínas do lado de longe da estrada e dois pilares quebrados, todos FORA da arena (o boss nunca passa da
 // borda e quem está ali já foi largado por ele), então não dá para se esconder atrás nem prender o boss.
@@ -2584,7 +2651,7 @@ for (const n of MERCADORES_MUNDO) {
   // de índice) e as que caem em cima delas só mudam de lugar, logo abaixo
   // Malaquias e Bráulio foram para o lado Juncal (André 2026-12-02): ficam fora do sorteio (um continue aqui mudaria a
   // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
-  const MUDARAM_JUNCAL = ['m_metal', 'm_couro'];
+  const MUDARAM_JUNCAL = ['m_metal', 'm_couro']; // 2026-12-03: Pedrão, Malaquias e Sálvia mudaram de novo; o sorteio usa n.antes (abaixo)
   const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
   const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
   const novas = [], PASSO = 6.5;
@@ -2599,7 +2666,7 @@ for (const n of MERCADORES_MUNDO) {
     let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
     if (inc > 0.55 || y > 42) continue; // paredão e cume de montanha: pedra pelada
     if (LUGARES_MUNDO.some((l) => Math.hypot(l.x - ax, l.z - az) < l.r + 7) || pertoDaEstrada(ax, az)) continue;
-    if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot(n.x - ax, n.z - az) < 5)) continue;
+    if (MERCADORES_PACK.some((n) => !MUDARAM_JUNCAL.includes(n.id) && Math.hypot((n.antes ? n.antes[0] : n.x) - ax, (n.antes ? n.antes[1] : n.z) - az) < 5)) continue;
     if (RIOS_MUNDO.some((R) => R.curva.some(([px, pz]) => Math.abs(px - ax) < 8 && Math.abs(pz - az) < 8 && Math.hypot(px - ax, pz - az) < 7.5))) continue; // o leito do rio (Parte 4b)
     novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true });
   }
@@ -2622,7 +2689,7 @@ for (const n of MERCADORES_MUNDO) {
     for (const t of novas) if (trilhasG.some((C) => C.some((q) => Math.abs(q[0] - t.x) < 12 && Math.abs(q[1] - t.z) < 12))) { const yr = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2); if (Math.abs(yr - t.y) > 0.004) t.y = yr; } // o chão aplainado da trilha (o sorteio usa o chão de antes das arenas, que já não tem a trilha)
   }
   for (const t of novas) for (const n of MERCADORES_PACK) { // Malaquias e Bráulio no Juncal: a árvore a menos de 5 m vai para 6 m (não some)
-    if (!MUDARAM_JUNCAL.includes(n.id)) continue;
+    if (!MUDARAM_JUNCAL.includes(n.id) && !n.antes) continue;
     const d = Math.hypot(t.x - n.x, t.z - n.z); if (d >= 5) continue;
     t.hx ??= t.x; t.hz ??= t.z; const k = 6 / (d || 1); t.x = +(n.x + (t.x - n.x) * k + (d ? 0 : 6)).toFixed(2); t.z = +(n.z + (t.z - n.z) * k).toFixed(2);
     t.y = +alturaMundo(gradeDoMundo(), t.x, t.z).toFixed(2);
@@ -3330,6 +3397,9 @@ export function vilaEm(x, z) {
 }
 // o chão de um terreno: 0 no mapa de hoje (como sempre foi); nas vilas do mundo grande, o platô
 // Base do clã (shared/base.js): as áreas das bases que existem agora (x, z, r). Lá o chão é o relevo de verdade
+// Base do clã na névoa (André 2026-12-03): trava true = o jogador só funda/muda a base onde a névoa já abriu para ele ("mesmo
+// que tenha névoa aí, não vou poder ir pra base"); a área até o Nv 30 já começa aberta (NEVOA_ABERTA). false = sem trava.
+export const BASE_NEVOA = { trava: true };
 export const AREAS_BASE = [];
 export const naBaseCla = (x, z) => AREAS_BASE.some((a) => Math.abs(a.x - x) < a.r && Math.abs(a.z - z) < a.r);
 export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Math.max(0, alturaMontanha(x, z)) : 0);
@@ -3849,6 +3919,8 @@ export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 // uma semana que sai do cofre do clã e sobe com o nível do recruta e com a quantidade. Regras em shared/cla.js.
 // tiers: preco = fixo + porNivel × nível do recruta; semana = fixo + porNivel × nível ATUAL do recruta (sobe com ele).
 // nivel: 'um' (Nv 1), 'metade' (metade do nível do líder), 'igual' (o nível do líder).
+// claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
+// três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
@@ -3857,12 +3929,18 @@ export const CLA = {
   livreVigor: { reserva: 0.8, retoma: 0.1 },
   painelVer: 40, // painel do clã: líder da outra raça (Geada) só aparece no mapa a até 40 m de você ou de um recruta seu (como o minimapa)
   nome: { min: 3, max: 20 },
+  fundarNv: 5, // André 2026-12-03 ("pode criar o clã nível 5"): o jogador funda o clã a partir deste nível do herói (os líderes bot já nascem com clã)
   // queda de conexão ou servidor reiniciando no meio do caminho (André 2026-11-23: "no mar eles saem do meu time e somem do
   // mapa"): quem estava no time do líder e ele volta em até voltaTime s, volta para o time e do lado dele.
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
   // André 2026-12-01: 10 minutos (300 -> 600), igual ao TIME.ausencia
   voltaTime: 600,
-  max: 5, // recrutas no clã e nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  max: 5, // nível máximo do clã (e o teto de recrutas guardados de clãs antigos); até 03/12 também as vagas. Nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  // vagas de recruta (André 2026-12-03: "em vez de ser 6, ser 5 no total... nível 1 não pode botar um bot, nível 2 a gente já
+  // consegue botar o bot... nível 5 vão ficar 4 bots"): líder + recrutas = 5. Clã Nv 1 = 0 (só a base), Nv 2 = 1 ... Nv 5 = 4
+  // (vagasCla). Quem já tinha mais fica com todos (ninguém é demitido); só não contrata até ficar abaixo do limite.
+  // Vale para jogador e todo clã bot (regraRecrutar, vagasClaNpc).
+  recrutas: 4,
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
   // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
@@ -3882,8 +3960,8 @@ export const CLA = {
   volta: { min10: 10, parte: 0.5, min: 50 }, // dispensado: min10 minutos para chamar de volta; taxa = parte do preço de contratar de novo (mínimo min). André 2026-11-24
   tiers: [
     { id: 'recruta', nome: 'Recruta', nivel: 'um', preco: 150, porNivel: 0, semana: 22, semanaNivel: 3, claNv: 1 },
-    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 3 },
-    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 5 },
+    { id: 'veterano', nome: 'Veterano', nivel: 'metade', preco: 0, porNivel: 40, semana: 0, semanaNivel: 6, claNv: 1 },
+    { id: 'elite', nome: 'Elite', nivel: 'igual', preco: 0, porNivel: 80, semana: 0, semanaNivel: 12, claNv: 1 },
   ],
   // nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): cada nível abre 1 vaga (o nível = as vagas, contando
   // os membros fixos dos clãs bot). Para subir: o nível do líder, ouro do cofre (clã bot: do líder), materiais e
@@ -4187,7 +4265,9 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // escolta: lugar dos recrutas da caravana do clã bot em volta do carrinho do líder (caravana.js escoltaAmiga).
 export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14 };
 
-export const CARAVANA = { ligado: true, cada: 300, min: 2, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
+// min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
+// (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
+export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
@@ -4220,7 +4300,9 @@ export const CLAS_NPC_ORDENS = { ligado: true, cada: 900, horasDia: 2, abaixo: 5
 // líder bot monta o clã só recrutando, como um jogador (3 candidatos, escolhe um: passoClasNpc).
 // fixosNpc: os fixos que estão no clã agora (sem E: todos, como antes)
 export const fixosNpc = (C, E) => C.membros.filter((id) => id !== C.lider && !E?.fora?.includes(id));
-export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, Math.min(CLA.max, nv) - fixosNpc(C, E).length);
+// vagas de recruta pelo nível do clã (CLA.recrutas, André 2026-12-03): Nv 1 = 0, Nv 2 = 1, ... Nv 5 = 4
+export const vagasCla = (nv) => Math.max(0, Math.min(CLA.recrutas, (Math.min(CLA.max, nv | 0) || 1) - 1));
+export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, vagasCla(nv) - fixosNpc(C, E).length);
 // a alma que um clã da raça r precisa para subir de nível (a da outra raça)
 export const almaDe = (raca) => (raca === 'geada' ? 'alma_chama' : 'alma_geada');
 export const CLAS_NPC = [
@@ -4238,11 +4320,20 @@ export const CLAS_NPC = [
   // líder: no Nv 60 sem Épico ninguém sai do lugar). Depois sobe, paga a semana e contrata como qualquer clã.
   { id: 'geada4', n: 'Presas do Inverno', raca: 'geada', lider: 'ulric', membros: ['ulric'], falas: { f: 'kira', m: 'rufo' },
     inicio: { nv: 4, recrutas: 4, tier: 'veterano', nivel: [60, 70], r: 2 } },
+  // André 2026-12-03 ("pode fazer um 6 contra 6"): 6 clãs bot de cada lado. Todos nascem só com o líder, Nv 1, sem recruta.
+  { id: 'geada5', n: 'Garras da Nevasca', raca: 'geada', lider: 'sigrun', membros: ['sigrun'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'geada6', n: 'Martelos do Norte', raca: 'geada', lider: 'thorvald', membros: ['thorvald'], falas: { f: 'kira', m: 'rufo' } },
+  { id: 'chama2', n: 'Filhos da Forja', raca: 'chama', lider: 'leandro', membros: ['leandro'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama3', n: 'Brasas Rubras', raca: 'chama', lider: 'renata', membros: ['renata'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama4', n: 'Asas da Fênix', raca: 'chama', lider: 'romulo', membros: ['romulo'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama5', n: 'Guardiões do Braseiro', raca: 'chama', lider: 'moana', membros: ['moana'], falas: { f: 'lia', m: 'dario' } },
+  { id: 'chama6', n: 'Tochas do Vale', raca: 'chama', lider: 'caetano', membros: ['caetano'], falas: { f: 'lia', m: 'dario' } },
 ];
 // Líderes dos clãs (André 2026-11-23: "esses nunca somem, só resetam se eu apertar o botão"): Dario, Gael e Kael não saem do
 // jogo quando a IA acaba (iaForaAmiga) e só voltam ao nível 1 pelo botão "Resetar líderes" da conta do André (resetLideres).
 // O botão leva o André e os líderes ao nível 1 (atributos de volta para 3); itens, ouro, clã e recrutas ficam.
-export const LIDERES_CLA = { ligado: true, reset: true, ids: () => CLAS_NPC.map((C) => C.lider) };
+// André 2026-12-03 (remoção aprovada): reset false tira o "Resetar partida"/"Resetar líderes" da conta dele (o reset total foi feito no servidor).
+export const LIDERES_CLA = { ligado: true, reset: false, ids: () => CLAS_NPC.map((C) => C.lider) };
 // Soldados, não amigos (André 2026-11-22: "remover esse esquema de amizade... eles parem de ficar mandando msg pra mim e só
 // me respondam o que é necessário; se eu puxar assunto eles desenvolvem"). Ligado: os bots não puxam assunto, não chamam, não
 // reagem sozinhos no chat; obedecem a quem é da raça deles (sem sorteio de vontade nem amizade); a IA responde curto.
@@ -4801,7 +4892,56 @@ export const ULRIC = rivalGeada(DARIO, 'ulric', 'Ulric', 'o Urso do Inverno, lí
   equip: { corpo: { k: 'peitoral', r: 2 }, pernas: { k: 'calca', r: 2 }, pes: { k: 'botas', r: 2 }, capa: { k: 'capa', r: 2 }, espada: { k: 'espada', r: 2 } },
   guerra: { coragem: 0.9, honra: 0.3, paciencia: 0.4 },
 });
-export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC];
+// 6 contra 6 (André 2026-12-03: "pode fazer um 6 contra 6... todos os clãs começando só com o líder e nível 0, sem recruta"):
+// mais 2 clãs da Geada e 5 da Chama, com o MESMO cérebro dos outros líderes (rival: faz as tarefas do dia, recruta, caravana,
+// base). Nascem no Nv 1 sem recruta e se desenvolvem sozinhos. Os da Chama moram pelo nível (sem lar fixo, como o Dario) e
+// falam na guerra como o Dario (homem) ou a Lia (mulher) (FALAS_GUERRA, chaveGuerra).
+const liderNovo = (base, id, nome, papel, raca, extra) => rivalGeada(base, id, nome, papel, { nivelInicial: 1, ...(raca === 'chama' ? { raca, lar: null } : {}), ...extra });
+const pecasNovo = (arma) => ({ corpo: { k: 'peitoral', r: 1 }, pernas: { k: 'calca', r: 1 }, pes: { k: 'botas', r: 1 }, capa: { k: 'capa', r: 1 }, ...arma });
+export const SIGRUN = liderNovo(AMIGA, 'sigrun', 'Sigrun', 'a Nevasca, líder das Garras da Nevasca', 'geada', {
+  genero: 'f', visual: 'ruiva', falas: 'kira',
+  persona: 'Sigrun, a Nevasca, líder das Garras da Nevasca: fria e paciente, caça em silêncio e só ataca quando a vitória é certa; despreza a Chama',
+  aparencia: { cabelo: 0xe8eef6, olhos: 0x5ab0e8, roupa: 0x4a6a90, calca: 0x22283a, altura: 1.0, penteado: 'shibu_sombrio' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.6, honra: 0.7, paciencia: 0.9 },
+});
+export const THORVALD = liderNovo(DARIO, 'thorvald', 'Thorvald', 'o Martelo do Norte, líder dos Martelos do Norte', 'geada', {
+  genero: 'm', visual: 'cabelo_m', falas: 'rufo',
+  persona: 'Thorvald, o Martelo do Norte, líder dos Martelos do Norte: grandalhão barulhento, adora briga e conta vantagem; odeia a Chama',
+  aparencia: { cabelo: 0xb07a3a, olhos: 0x6aa8d8, roupa: 0x34465e, calca: 0x262a36, altura: 1.08, penteado: 'fumiriya' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.95, honra: 0.4, paciencia: 0.3 },
+});
+export const LEANDRO = liderNovo(DARIO, 'leandro', 'Leandro', 'o Forjador, líder dos Filhos da Forja', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Leandro, o Forjador, líder dos Filhos da Forja: trabalhador e teimoso, acredita em ferro bom e clã unido; defende a Chama',
+  aparencia: { cabelo: 0x3a2418, olhos: 0xe0b030, roupa: 0x8a3a1e, calca: 0x2a2422, altura: 1.05 },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.75, honra: 0.8, paciencia: 0.6 },
+});
+export const RENATA = liderNovo(AMIGA, 'renata', 'Renata', 'a Brasa Rubra, líder das Brasas Rubras', 'chama', {
+  genero: 'f', visual: 'ruiva', falas: 'lia',
+  persona: 'Renata, a Brasa Rubra, líder das Brasas Rubras: esquentada e risonha, a primeira a pular na briga; defende a Chama',
+  aparencia: { cabelo: 0xb8241a, olhos: 0xe08a30, roupa: 0xa8321e, calca: 0x2a1e1e, altura: 0.98, penteado: 'victoria' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.9, honra: 0.6, paciencia: 0.25 },
+});
+export const ROMULO = liderNovo(DARIO, 'romulo', 'Rômulo', 'a Fênix, líder das Asas da Fênix', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Rômulo, a Fênix, líder das Asas da Fênix: mago do cajado, orgulhoso e estrategista; sempre volta mais forte',
+  aparencia: { cabelo: 0xd8a030, olhos: 0xf0c040, roupa: 0x9a4a1a, calca: 0x2e2420, altura: 1.02 },
+  equip: pecasNovo({ cajado: { k: 'cajado', r: 1 } }), guerra: { coragem: 0.6, honra: 0.75, paciencia: 0.8 },
+});
+export const MOANA = liderNovo(AMIGA, 'moana', 'Moana', 'a Guardiã do Braseiro, líder dos Guardiões do Braseiro', 'chama', {
+  genero: 'f', visual: 'ruiva', falas: 'lia',
+  persona: 'Moana, a Guardiã do Braseiro, líder dos Guardiões do Braseiro: calma e protetora, cuida dos seus antes de tudo; defende a Chama',
+  aparencia: { cabelo: 0x2a1a14, olhos: 0xc07a30, roupa: 0x7a2e24, calca: 0x2a2226, altura: 0.96, penteado: 'shino' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.65, honra: 0.9, paciencia: 0.75 },
+});
+export const CAETANO = liderNovo(DARIO, 'caetano', 'Caetano', 'a Tocha do Vale, líder das Tochas do Vale', 'chama', {
+  genero: 'm', visual: 'cabelo_m', falas: 'dario',
+  persona: 'Caetano, a Tocha do Vale, líder das Tochas do Vale: andarilho falante e bem-humorado, conhece cada estrada; defende a Chama',
+  aparencia: { cabelo: 0x6a3a1a, olhos: 0xd09040, roupa: 0xb05a24, calca: 0x302822, altura: 1.0, penteado: 'fumiriya' },
+  equip: pecasNovo({ espada: { k: 'espada', r: 1 } }), guerra: { coragem: 0.7, honra: 0.65, paciencia: 0.55 },
+});
+export const LIDERES_NOVOS_6X6 = [SIGRUN, THORVALD, LEANDRO, RENATA, ROMULO, MOANA, CAETANO];
+export const RIVAIS = [KIRA, RUFO, LIS, GAEL, KAEL, VAREK, ULRIC, ...LIDERES_NOVOS_6X6];
 // O Dario é o líder da Chama (André 2026-11-18): defende os seus. Só o jeito na guerra (as falas estão em FALAS_GUERRA).
 DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // Lia Brasa (André 2026-11-21): a aventureira pronta (linha 'lia' em AV) virou bot completo da Chama, igual à Cecília e
@@ -5687,12 +5827,13 @@ export const HISTORIA = [
     ],
     pronto: 'Bom couro. Se a gente fizer uma coleira de verdade, talvez dê para amansar um deles. Um lobo na estrada vale mais que dez cavalos.' },
   { id: 'a8', cap: 3, nv: 5, npc: 'andarilho', nome: 'A coleira', libera: [],
-    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de ferro no forninho do Tomás (3 minérios, fogo de carvão: 2 lenhas viram 1) e traga com os couros.',
-    lembra: 'Sem ferro a coleira arrebenta no primeiro puxão. Estou contando com você.',
+    // ferro e cristal só na zona PvP (André 2026-12-03, MINAS_PVP; a zona abre no Nv 30): no Nv 5 a coleira leva cobre
+    pedido: 'A ideia é uma coleira: com ela, talvez dê para amansar um lobo. Mas couro sozinho não segura bicho bravo. Funda uma barra de cobre no forninho do Tomás (3 minérios) e traga com os couros.',
+    lembra: 'Sem metal a coleira arrebenta no primeiro puxão. Estou contando com você.',
     etapas: [
-      { ev: 'item', k: 'minerio_ferro', de: 'coleta', n: 3, txt: 'Minere minério de ferro', alvo: 'veio:ferro' },
-      { ev: 'criar', k: 'barra_ferro', ja: 'tem', txt: 'Funda 1 barra de ferro no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
-      { ev: 'falar', npc: 'andarilho', entregar: { barra_ferro: 1, couro: 4 }, txt: 'Leve a barra de ferro e 4 couros ao Bento' },
+      { ev: 'item', k: 'minerio_cobre', de: 'coleta', n: 3, txt: 'Minere minério de cobre', alvo: 'veio:cobre' },
+      { ev: 'criar', k: 'barra_cobre', ja: 'tem', txt: 'Funda 1 barra de cobre no forninho da ferraria', alvo: 'estacao:pub_fornalha' },
+      { ev: 'falar', npc: 'andarilho', entregar: { barra_cobre: 1, couro: 4 }, txt: 'Leve a barra de cobre e 4 couros ao Bento' },
     ],
     pronto: 'Coleira pronta. Agora vem a parte difícil: o alfa da matilha. Ele só sai à noite.' },
   { id: 'a9', cap: 3, nv: 5, npc: 'andarilho', nome: 'O alfa da noite', libera: ['lobo'], liberaNaEtapa: 2,

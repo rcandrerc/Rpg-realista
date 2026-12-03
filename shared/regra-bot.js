@@ -7,11 +7,25 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 
+// o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
+// Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
+export function claDoBot(sim, x) {
+  if (!x?.AMIGA) return null;
+  if (membroDeCla(x)) return sim.claDoRecruta?.(x) || null;
+  const C = CLAS_NPC.find((o) => o.lider === x.AMIGA.id);
+  return C ? { bot: true, C, conta: x.AMIGA.conta, E: sim.clasNpc?.[C.id] } : null;
+}
+// a base desse clã (clã bot: 'n' + id; clã de jogador: 'j' + conta do líder), igual para todos
+export function baseDoClaBot(sim, K) {
+  if (!K) return null;
+  if (K.bot) return sim.baseDoClaNpc?.(K.C) || null;
+  return K.conta != null ? sim.basesCla?.['j' + String(K.conta).replace(/[^\w]/g, '').slice(0, 30)] || null : null;
+}
 // o papel do bot: 'lider' (líder de clã bot) ou 'recruta' (todos os outros: o cérebro é o mesmo)
 export function papelBot(ctx) { return ctx?.AMIGA ? (ctx.liderClaBotAmiga?.() ? 'lider' : 'recruta') : null; }
 // é membro de algum clã (do jogador ou bot), com ordem dada por um líder?
@@ -90,6 +104,18 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
 // função (todos os caminhos passam por ela) para a trava ferramentas/testes/regra-unica-bots.mjs. O grind (campo de caça
 // por nível, faixaCampoBot) não muda.
 export function ladoInimigoBot() { return false; }
+// veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
+// (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
+// nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.
+const NIVEL_COVIL = new Map();
+export function veioPerigosoBot(ctx, j, no) {
+  if (!no?.mina) return false;
+  if (!NIVEL_COVIL.has(no.mina)) {
+    const m = MINA.find((z) => z.id === no.mina), c = m?.tunel && (ctx.cacas || []).find((k) => k.def?.tunel === m.tunel && !k.def.boss);
+    NIVEL_COVIL.set(no.mina, c ? c.def.nivel || 1 : 0);
+  }
+  return (j.prog?.nivel | 0) < NIVEL_COVIL.get(no.mina);
+}
 
 // ---------- TAREFA DE LÍDER: CARRINHO ----------
 // o líder sem carrinho (André 2026-12-02: "até eles terem um carrinho, eles deveriam vender tudo... que não for material de usar
@@ -158,7 +184,8 @@ export function guardaNivelClaBot(sobraCofre, nvCla) {
 // andar e sem sair de um círculo de `raio` m por `seg` s, aparece `passo` m adiante (sem lugar, `pulo` e 3 m) (para o lado do destino; sem lugar livre
 // ali, vira até o lado contrário) num ponto livre (sem parede, pedra, casa, água funda, dentro do mapa) e segue a tarefa.
 // Nunca longe: no máximo `pulo` m. Lutando ou fugindo (inimigo a `luta` m) não conta: ali o vai e volta é a luta.
-export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15 };
+// degrau: no último ponto da rota, depois de degrauFalhas tentativas sem sair do lugar, aparece lá se estiver a até 60 m (amiga.js degrauAmiga)
+export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20 };
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
 export function pontoDestrava(livre, x, z, dirX, dirZ) {
   const n = Math.hypot(dirX, dirZ) || 1, a0 = Math.atan2(dirX / n, dirZ / n);

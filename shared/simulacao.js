@@ -15,7 +15,7 @@ export { foraDaGrade };
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -23,6 +23,7 @@ import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
 import { AVISO_EVOLUIR } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
+import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { Economia } from './economia.js';
 import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em volta deles (André 2026-11-13)
@@ -564,7 +565,7 @@ export class Simulacao {
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
     if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
-    if (testador && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
+    if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
     this.nascerOndeSaiu(j);
     if (!robo) this.fecharMesPatente(j); // Patente de Guerra: prêmio do mês que fechou enquanto estava fora
@@ -3161,7 +3162,9 @@ export class Simulacao {
     const rende = (n) => { if (!j.rende || j.rende === 1) return n; const q = n * j.rende; return Math.floor(q) + (Math.random() < q - Math.floor(q) ? 1 : 0); };
     let rendeuZero = false;
     for (const [k, n0] of Object.entries(C.da)) { const n = rende(n0 + (Math.random() < extra ? 1 : 0)); if (n > 0) por(k, n); else rendeuZero = true; }
-    for (const [k, ch] of Object.entries(C.raro || {})) if (Math.random() < ch && !filtrado(p, { k })) por(k, 1); // bônus desmarcado no filtro fica no chão
+    // cristal e ferro só na zona PvP (André 2026-12-03, dados.js MINAS_PVP): o bônus de cristal do cobre não sai na área inicial
+    const soPvp = MINAS_PVP.raroSoPvp.length && naZonaInicial(no.x, no.z);
+    for (const [k, ch] of Object.entries(C.raro || {})) if (!(soPvp && MINAS_PVP.raroSoPvp.includes(k)) && Math.random() < ch && !filtrado(p, { k })) por(k, 1); // bônus desmarcado no filtro fica no chão
     const volta = no.mina ? this.minas.get(no.mina)?.volta ?? C.volta : C.volta;
     const s = { n: this.cargas(j, no) - 1, volta: this.tempo + volta };
     if (this.comum(no)) { // todo mundo vê a pedra sumir e a árvore cair (dir: para onde ela tomba, para longe de quem cortou)
@@ -3487,8 +3490,11 @@ export class Simulacao {
   // "Enquanto eu estiver nas mesas do clã (craft, fornalha, fogão, bigorna...) uso o que está no Baú do Clã como se estivesse na
   // bolsa. Só o Baú do Clã: os baús particulares não entram." Vale para criar, construir peça, evoluir, pôr na fornalha/fogão.
   // Devolve o Baú do Clã ({ itens, L }) se o jogador (humano) está ao alcance de uma estação do próprio terreno ou da forja da base.
+  // André 2026-12-03: dentro da área do próprio clã o Baú do Clã vale em qualquer lugar (jogador e bot), sem precisar da mesa.
   bauNaMesa(j) {
-    if (!j || j.bot || j.robo || j.morto || j.conta == null) return null;
+    if (!j || j.robo || j.morto) return null;
+    { const Dn = this.dentroDaBaseCla?.(j); if (Dn) return this.bauDoCla?.(Dn.K) || null; }
+    if (j.bot || j.conta == null) return null;
     const B = this.bauDoCla?.({ conta: j.conta }); if (!B?.L) return null;
     const perto = (o) => dist(o, j) <= LOTE.estacaoDist + 0.6;
     if (B.L.pecas.some((o) => CONSTRUCOES[o.k]?.estacao && perto(o) && semParede(this.lotes.values(), j, o))) return B;
@@ -3784,6 +3790,7 @@ export class Simulacao {
     if (m.cerca) return this.desmontarCerca(j, m.x, m.z, aviso); // um pedaço da paliçada do clã vira item e deixa um vão (shared/base.js)
     if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
     if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
+    if (m.bauCla) return this.recolherBauBase(j, aviso, true); // o Baú do Clã da porta do salão, cheio ou vazio (André 2026-12-03; shared/base.js)
     if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
     const i = L.pecas.findIndex((p) => p.id === String(m.p)); if (i < 0) return;
@@ -4323,7 +4330,10 @@ export class Simulacao {
     if (ouro) { p.ouro += ouro; this.caixa(j, 'monstro', ouro); }
     // bicho muito abaixo do herói solta menos (DROP_NIVEL, André 2026-11-24): comum cai por degrau, valioso some
     const fc = fatorDropNivel(c.nivel, p.nivel, false, DROP_NIVEL) * mo, fv = fatorDropNivel(c.nivel, p.nivel, true, DROP_NIVEL) * mo;
-    for (const [k, [ch, n]] of Object.entries(d.mat || {})) if (Math.random() < ch * (DROP_NIVEL.valiosos.includes(k) ? fv : fc)) por({ k, n });
+    // cristal só na zona PvP (André 2026-12-03: "não dropar cristal do golem"): bicho que cai na área inicial não solta
+    // cristal (Golem, chefe e Warrok dos campos da safe); fora dela, igual a antes (dados.js MINAS_PVP.raroSoPvp)
+    const semCristal = naZonaInicial(c.x, c.z);
+    for (const [k, [ch, n]] of Object.entries(d.mat || {})) if (!(semCristal && MINAS_PVP.raroSoPvp.includes(k)) && Math.random() < ch * (DROP_NIVEL.valiosos.includes(k) ? fv : fc)) por({ k, n });
     if (Math.random() < d.pocao * fc) por({ k: 'pocao', n: 1 });
     if (Math.random() < d.mana * fc) por({ k: 'pocao_mana', n: 1 });
     if (Math.random() < d.equip * fv) {
@@ -5370,7 +5380,7 @@ export class Simulacao {
   }
   virarBoss(e, c) {
     const B = c.boss.def;
-    Object.assign(e, { bm: c.boss.id, nome: B.nome, vidaMax: Math.round(e.vidaMax * B.vida), dano: Math.round(e.dano * B.dano), bmEsc: B.esc,
+    Object.assign(e, { bm: c.boss.id, nome: B.nome, vidaMax: Math.round(e.vidaMax / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * (COMBATE_BOSS.vidaExtra ?? 1)), dano: Math.round(e.dano * B.dano), bmEsc: B.esc,
       skillCd: COMBATE_BOSS.primeiraSkill, skillI: 0, skillSeq: 0, furia: false, semAlvo: 0, arena: { x: c.def.x, z: c.def.z, r: c.def.r } });
     e.vida = e.vidaMax;
   }

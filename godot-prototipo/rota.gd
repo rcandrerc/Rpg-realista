@@ -94,7 +94,7 @@ func _montar() -> void:
 		# que beira o lago. = shared/rota.js
 		var ids: Array = []
 		for q in P:
-			if _lago_fundo(q):
+			if _lago_fundo(q) or _no_rio(q): # rio fora da ponte: idem
 				_fechar(ids, por_linha)
 				ids = []
 			else:
@@ -192,6 +192,93 @@ func _ligar(por_linha: Array) -> void:
 		astar.connect_points(v[1], v[2])
 		_unir(pai, v[1], v[2])
 	_grade.clear()
+	_pts.clear()
+	for id in astar.get_point_ids():
+		var c := _cel_pts(astar.get_point_position(id))
+		if not _pts.has(c):
+			_pts[c] = PackedInt64Array()
+		_pts[c].append(id)
+
+# Rio só pela ponte (André 2026-12-03: "não importa onde o jogador ou o bot estiver, no AutoPath ele nunca atravessa o rio
+# pela água; mesmo longe, dá a volta, vai até a ponte e atravessa"). A rede de estradas só cruza rio nas pontes; o que
+# atravessava era o trecho fora dela: do herói até o ponto da estrada mais perto (que podia ser do outro lado do rio) e
+# daí até o lugar marcado. Agora esses pontos são os mais perto que se alcançam em linha reta sem entrar no rio. O mar e
+# a outra terra continuam como antes. = shared/rota.js (noRio, cruzaRio, maisPerto com seco)
+const CEL_PTS := 16.0
+var _pts := {} # Vector2i -> PackedInt64Array dos pontos da rede (busca do ponto seco)
+var _secos := {} # Vector2i (quadrado de 2 m) -> ponto seco (a rede não muda; a névoa muda: some quando ela abre)
+var _secos_ver := -1
+
+func _cel_pts(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CEL_PTS), floori(p.y / CEL_PTS))
+
+func _no_rio(p: Vector2) -> bool:
+	return m.terreno != null and m.terreno.has_method("no_rio") and m.terreno.no_rio(p.x, p.y)
+
+# a linha reta de a até b atravessa o rio pela água (entra e sai do outro lado)? Sair do rio ou entrar nele para chegar não conta
+func _cruza_rio(a: Vector2, b: Vector2) -> bool:
+	if m.terreno == null or str(m.terreno.mundo_g.get("rio", "")) == "":
+		return false
+	var n: int = max(1, ceili(a.distance_to(b) / 2.0))
+	var seco := not _no_rio(a)
+	var molhou := false
+	for s in range(1, n + 1):
+		if _no_rio(a.lerp(b, float(s) / n)):
+			if seco:
+				molhou = true
+		else:
+			if molhou:
+				return true
+			seco = true
+	return false
+
+# ponto (ligado) da rede mais perto de p que se alcança sem atravessar rio; sem nenhum, o mais perto (como antes)
+func _mais_perto_seco(p: Vector2) -> int:
+	var qualquer := astar.get_closest_point(p)
+	if qualquer < 0 or not _cruza_rio(p, astar.get_point_position(qualquer)):
+		return qualquer
+	var ver: int = m.nevoa.feitas() if m.nevoa and m.nevoa.has_method("feitas") else 0
+	if ver != _secos_ver or _secos.size() > 20000:
+		_secos = {}
+		_secos_ver = ver
+	var chave := Vector2i(roundi(p.x / 2.0), roundi(p.y / 2.0))
+	if _secos.has(chave):
+		return _secos[chave]
+	var achou := -1
+	var conta := 0.0
+	var antes := -1.0
+	var raio := 16.0
+	# FPS (toque no mapa lento, 2026-12-03): no máximo 60 ms aqui; passou, fica com o mais perto (como quando a conta
+	# acaba) e não guarda (na próxima tenta de novo)
+	var ate := Time.get_ticks_usec() + 60000
+	var cortou := false
+	while raio <= 2048.0 and achou < 0 and conta < 150000.0 and not cortou:
+		var c := _cel_pts(p)
+		var r := ceili(raio / CEL_PTS)
+		var lista: Array = []
+		for gx in range(c.x - r, c.x + r + 1):
+			for gz in range(c.y - r, c.y + r + 1):
+				for id in _pts.get(Vector2i(gx, gz), PackedInt64Array()):
+					var d: float = p.distance_to(astar.get_point_position(id))
+					if d < raio and d >= antes and not astar.is_point_disabled(id):
+						lista.append([d, id])
+		lista.sort_custom(func(x, y): return x[0] < y[0])
+		for e in lista:
+			if not _cruza_rio(p, astar.get_point_position(e[1])):
+				achou = e[1]
+				break
+			conta += e[0] / 2.0
+			if conta >= 150000.0:
+				break
+			if Time.get_ticks_usec() > ate:
+				cortou = true
+				break
+		antes = raio
+		raio *= 2.0
+	var res := achou if achou >= 0 else qualquer
+	if not cortou:
+		_secos[chave] = res
+	return res
 
 func _vizinhos(p: Vector2, raio: float) -> Array:
 	var c := _cel(p)
@@ -240,6 +327,8 @@ func _emenda_ok(a: Vector2, b: Vector2) -> bool:
 	if T == null or T.mundo_g.is_empty():
 		return true
 	if T.terra_id(a.x, a.y) != T.terra_id(b.x, b.y):
+		return false
+	if _cruza_rio(a, b): # emenda nunca pela água do rio
 		return false
 	var n: int = max(1, ceili(a.distance_to(b) / 2.0))
 	for s in range(n + 1):
@@ -353,27 +442,42 @@ func por_bases(linhas: Dictionary) -> void:
 		_bases[k] = ids
 
 # rota pela estrada até o lugar (o último ponto é o lugar)
+# quanto a rota levou vai para o registro das travadas (lentidao.gd ev "rota:planejar"; toque no mapa, 2026-12-03)
 func planejar(alvo: Vector2) -> PackedVector2Array:
+	var t0 := Time.get_ticks_usec()
+	var r := _planejar(alvo)
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev("rota:planejar", t0)
+	return r
+
+func _planejar(alvo: Vector2) -> PackedVector2Array:
 	alvo = ajustar(alvo)
 	_desligar_nevoa()
 	var h := _heroi()
 	var r := PackedVector2Array()
-	if h.distance_to(alvo) < PERTO or astar.get_point_count() == 0:
+	if (h.distance_to(alvo) < PERTO and not _cruza_rio(h, alvo)) or astar.get_point_count() == 0: # perto com rio no meio: pela ponte
 		r.append(alvo)
 		return _contornar(r)
-	var a := astar.get_closest_point(h)
-	var b := astar.get_closest_point(alvo)
+	var ts := Time.get_ticks_usec()
+	var a := _mais_perto_seco(h)
+	var b := _mais_perto_seco(alvo)
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev("rota:seco", ts)
 	r = astar.get_point_path(a, b)
 	if r.is_empty() and a >= 0: # sem estrada até lá (a névoa fechada corta a rede): vai pela estrada até onde dá, nunca reto
 		r = astar.get_point_path(a, _alcancavel_mais_perto(a, alvo))
 	# já está na estrada um pouco à frente do ponto mais perto: não volta para trás
-	if r.size() >= 2 and h.distance_to(r[1]) < r[0].distance_to(r[1]):
+	if r.size() >= 2 and h.distance_to(r[1]) < r[0].distance_to(r[1]) and not _cruza_rio(h, r[1]):
 		r.remove_at(0)
 	# o lugar fica entre os dois últimos pontos: sai da estrada antes, sem ir até o fim e voltar
-	if r.size() >= 2 and alvo.distance_to(r[r.size() - 2]) < r[r.size() - 1].distance_to(r[r.size() - 2]):
+	if r.size() >= 2 and alvo.distance_to(r[r.size() - 2]) < r[r.size() - 1].distance_to(r[r.size() - 2]) and not _cruza_rio(r[r.size() - 2], alvo):
 		r.remove_at(r.size() - 1)
 	r.append(alvo)
-	return _contornar(r)
+	var tc := Time.get_ticks_usec()
+	r = _contornar(r)
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").ev("rota:contornar", tc)
+	return r
 
 # Todo autopath vai pelos caminhos (André 2026-11-12: "qualquer coisa que seja no autopath eu tenho que ir pelos
 # caminhos, por mais que seja mais longo; a única forma de cortar caminho é no controle manual"). Antes, quando o AStar
@@ -420,6 +524,7 @@ var _planejada := PackedVector2Array() # a última rota de planejar (outra rota 
 var _alvo_livre := Vector2.INF
 var _degrau := 0.45
 var _carrinho := false # dirigindo o carrinho: até a água rasa é parede
+var _desvio_ate := 0 # usec: prazo do desvio (_contornar)
 var _h_ult := NAN # _livre: chão no ponto quando tem sólido perto (NAN = só o relevo) # o lugar marcado (o NPC é obstáculo, mas o fim do trecho sempre vale)
 
 # dá para passar com o centro do herói em p, com folga r até a borda do que bate. Chamada milhares de vezes por rota:
@@ -552,6 +657,11 @@ func _desvio(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> Packe
 	var melhor := ia # quadrado mais perto do fim que deu para alcançar (NPC atrás do balcão: chega na frente dele)
 	var melhor_h: float = hf.call(ia)
 	while not heap_c.is_empty() and abertos < DESVIO_MAX:
+		# FPS (toque no mapa lento, 2026-12-03): o prazo de _contornar (0,15 s pela rota toda) só era olhado entre um trecho e
+		# outro; um desvio grande sozinho (4.000 quadrados, de novo com a volta maior) passava de 1 s no celular. Agora o
+		# desvio também para no prazo e o trecho fica como ficava quando o prazo acabava (reto)
+		if abertos & 31 == 0 and Time.get_ticks_usec() > _desvio_ate:
+			return PackedVector2Array()
 		# tira o menor
 		var u: Vector2i = heap_c[0]
 		var n_ult := heap_c.size() - 1
@@ -685,6 +795,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		_justo.resize(r.size())
 		return r
 	var t0 := Time.get_ticks_usec()
+	_desvio_ate = t0 + 150000
 	var out := PackedVector2Array()
 	var justo := PackedByteArray()
 	var a := _heroi()

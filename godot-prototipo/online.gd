@@ -1157,6 +1157,28 @@ func _barra_visivel(e: Dictionary, v: bool) -> void:
 func cor(n) -> Color:
 	return Color.hex((int(n) << 8) | 0xff) if n != null else Color(1, 1, 1)
 
+# FPS (grind com os 12 clãs, 2026-12-03): cada "dano" e "preparo" de qualquer luta a até 100 m (bots caçando em volta:
+# dezenas por segundo) passava pela lista inteira de monstros (~400) atrás do corpo. Agora a entrada fica guardada pelo
+# corpo; a guarda é esquecida a cada 2 s (corpo trocado ou monstro que saiu da lista acha de novo na volta seguinte).
+var _ini_no := {}
+var _ini_no_t := 0
+func _inimigo_do_no(no):
+	if not is_instance_valid(no):
+		return null
+	var agora := Time.get_ticks_msec()
+	if agora - _ini_no_t > 2000:
+		_ini_no_t = agora
+		_ini_no.clear()
+	var k: int = no.get_instance_id()
+	var e = _ini_no.get(k)
+	if e != null and e.no == no:
+		return e
+	for x in m.inimigos:
+		if x.no == no:
+			_ini_no[k] = x
+			return x
+	return null
+
 func evento(ev: Dictionary) -> void:
 	var t := str(ev.get("t", ""))
 	var meu := str(ev.get("de", "")) == meu_id
@@ -1336,12 +1358,11 @@ func evento(ev: Dictionary) -> void:
 			return
 		"dano":
 			var quem = corpos.get(str(ev.get("de", ""))) # monstro que bateu: em combate por 5 s
-			if quem:
-				for e in m.inimigos:
-					if e.no == quem:
-						e.combate = m.tempo + 5.0
-						if str(ev.alvo) == meu_id:
-							e.comigo = m.tempo # me bateu: segura a música de combate (main.luta_perto)
+			var eq = _inimigo_do_no(quem) if quem else null
+			if eq != null:
+				eq.combate = m.tempo + 5.0
+				if str(ev.alvo) == meu_id:
+					eq.comigo = m.tempo # me bateu: segura a música de combate (main.luta_perto)
 			var no = corpos.get(str(ev.alvo))
 			if str(ev.alvo) == meu_id and outros.has(str(ev.get("de", ""))) and float(ev.get("n", 0)) > 0.0:
 				bateram[str(ev.de)] = m.tempo # jogador ou bot que me bateu: camada 1 do botão Trocar alvo (main.gd trocar_alvo)
@@ -1350,17 +1371,21 @@ func evento(ev: Dictionary) -> void:
 				if eu or meu:
 					m.trabalho.combate()
 				if meu and not eu: # bati nele (boss também, que não passa pelo previsto): segura a música (main.luta_perto)
-					for e in m.inimigos:
-						if e.no == no:
-							e.comigo = m.tempo
-							break
+					var ea = _inimigo_do_no(no)
+					if ea != null:
+						ea.comigo = m.tempo
 				var crit: bool = ev.get("crit", false) == true
 				if ev.has("dot"): # sangramento, veneno ou queimadura de skill de boss: só o número, na cor do efeito
 					fx.numero(no.position, ev.n, m.boss_mundo.cor_dot(str(ev.dot)), false)
 					return
 				if meu and not eu and confirmar_golpe(no, float(ev.n), crit): # combate otimista: o número já saiu na hora do golpe
 					return
-				fx.numero(no.position, ev.n, Color(1, 0.45, 0.4) if eu else Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
+				# FPS (grind com os 12 clãs, 2026-12-03): número da luta de outros (bot x monstro) fora da tela ou além de onde
+				# o corpo é desenhado (LONGE_INIMIGO) não nasce: ninguém veria, e cada um é um Label3D na fila dos números
+				var ver_n: bool = eu or meu or not (m.fora_da_tela(no.position + Vector3(0, 1, 0)) \
+						or no.position.distance_squared_to(m.heroi.position) > m.LONGE_INIMIGO * m.LONGE_INIMIGO)
+				if ver_n:
+					fx.numero(no.position, ev.n, Color(1, 0.45, 0.4) if eu else Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
 				if eu:
 					m.apanhou()
 				if eu and m.acao.is_empty() and m.mov.esc == null:
@@ -1621,9 +1646,9 @@ func evento(ev: Dictionary) -> void:
 			var no = corpos.get(str(ev.id))
 			if no:
 				m.combate.preparo(no, float(ev.dur))
-				for e in m.inimigos: # vai bater: ainda está na luta (a música de combate não corta, main.luta_perto)
-					if e.no == no:
-						e.luta = m.tempo + 5.0
+				var ep = _inimigo_do_no(no) # vai bater: ainda está na luta (a música de combate não corta, main.luta_perto)
+				if ep != null:
+					ep.luta = m.tempo + 5.0
 			return
 		"firme": # o monstro aguentou muitos golpes: fica firme e revida
 			var no = corpos.get(str(ev.id))

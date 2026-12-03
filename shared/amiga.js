@@ -18,11 +18,11 @@ import { MISSOES_LIGA, DIARIAS, DUELO, PVP, IA_CONVERSA, DIALOGO, REACOES, COMAN
 import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js'; // recusa do soldado com o clã (André 2026-11-25)
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
-import { planejarRota, terraId } from './rota.js';
-import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
+import { planejarRota, terraId, cruzaRio } from './rota.js';
+import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -555,6 +555,19 @@ export const Amiga = {
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
     Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
     ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
+  },
+  // DESTRAVA do degrau (regra única, BOT_DESTRAVA.degrau): a rota chegou ao último ponto e ele não sobe; aparece no ponto,
+  // ou no lugar livre mais perto dele, se estiver a até BOT_DESTRAVA.degrau m e do mesmo lado do muro de qualquer base
+  degrauAmiga(j, alvo) {
+    if (!alvo || j.morto || j.veiculo || Math.hypot(alvo.x - j.x, alvo.z - j.z) > BOT_DESTRAVA.degrau) return false;
+    const bases = Object.values(this.basesCla || {}).map((B) => { const D = this.cercadaAmiga(B) && this.basesDesenho?.[B.k]; return D && { x: B.x, z: B.z, h: D.centro / 2 }; }).filter(Boolean);
+    const lado = (x, z) => bases.map((b) => Math.abs(x - b.x) < b.h && Math.abs(z - b.z) < b.h ? 1 : 0).join(''), ladoJ = lado(j.x, j.z);
+    const livre = (x, z) => this.livreParaHeroi({ prog: j.prog, y: this.terreno.altura(x, z, j.y + 30) }, x, z) && lado(x, z) === ladoJ && fundoAgua(x, z) < AGUA.peito - 0.3;
+    const q = livre(alvo.x, alvo.z) ? alvo : pontoDestrava(livre, alvo.x, alvo.z, j.x - alvo.x, j.z - alvo.z); if (!q) return false;
+    this.teleRegAmiga(j, q, 'destrava: degrau'); this.teleportes = (this.teleportes | 0) + 1; this.destravas = (this.destravas | 0) + 1;
+    j.montado = null; Object.assign(j, { x: q.x, z: q.z, y: this.terreno.altura(q.x, q.z, j.y + 30) });
+    j.ia.destrava = { x: j.x, z: j.z, t: this.tempo };
+    return true;
   },
   // barquinho em cima da terra (André 2026-12-03: o Bento Lobo "chegou de barco e entrou dentro do terreno e não sai"): no
   // barquinho o corpo fica na altura da água, e na margem que sobe ele afunda no barranco. 3 s encalhado (terra ou água rasa
@@ -1100,7 +1113,7 @@ export const Amiga = {
       if (so && !so.has(no.tipo)) continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
-      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base)
+      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base); caverna acima do nível: não (regra-bot.js)
       if (Math.hypot(no.x - M.x, no.z - M.z) <= NC.raio) cand.push({ id: no.id, x: no.x, z: no.z, y: no.y ?? null });
     }
     if (!cand.length) return null;
@@ -1909,7 +1922,7 @@ export const Amiga = {
     // atrás do líder no mar ou em outra terra (escolta do Dário no time de um jogador, André 2026-12-01: "quando eu chamar
     // ele, chamar os recrutas dele"): vai de barquinho como o time, nunca nadando com o barco na mochila
     if (fn.p === 'lider' && this.barcoEscoltaAmiga(j, P, d, dt)) return true;
-    if (d > 40) { this.irLongeAmiga(j, P.x, P.z, dt); return true; }
+    if (d > 40 || cruzaRio(j, P)) { this.irLongeAmiga(j, P.x, P.z, dt); return true; } // rio no meio: pela ponte
     const ang = (P.ry || 0) + Math.PI - 0.7, px = P.x + Math.sin(ang) * 2.2, pz = P.z + Math.cos(ang) * 2.2, dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.7) { this.pararAmiga(j); return true; }
     this.irDireto(j, px, pz, dp > this.AMIGA.time.correr);
@@ -2447,7 +2460,10 @@ export const Amiga = {
       if (!P || Math.hypot(P.x - j.x, P.z - j.z) > TOTENS.toque) ia.semTotemAte = this.tempo + TOTEM_BOT.espera;
       ia.viagem = null;
     }
-    if (!(ia.viagem ? d > V.chega : d > V.estrada)) { ia.viagem = null; return false; }
+    // perto, mas com um rio no meio (André 2026-12-03: "nunca atravessa o rio pela água, vai até a ponte"): vai pela estrada
+    // e pela ponte como de longe (shared/rota.js cruzaRio; a pé, nadando reto, só sem ponte nenhuma do lado de lá)
+    const rio = d <= V.estrada && cruzaRio(j, dono);
+    if (!rio && !(ia.viagem ? d > V.chega : d > V.estrada)) { ia.viagem = null; return false; }
     let v = ia.viagem;
     if (!v || (this.tempo >= v.novaEm && Math.hypot(v.fx - dono.x, v.fz - dono.z) > (v.bloqueio ? 2 : V.replanejar))) {
       const r = planejarRota(this.mapa, j, dono), aviso = !v && !!dono && this.tempo >= (ia.avisoViagem || 0);
@@ -2496,6 +2512,9 @@ export const Amiga = {
       if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
         if (v.iFalha === v.i) { if (++v.falhas >= 3 && v.i < ult) { v.i++; v.falhas = 0; } } else { v.iFalha = v.i; v.falhas = 1; }
+        // no último ponto e sem sair do lugar (barranco ou degrau que ele não sobe; simulação 2026-12-03: os líderes novos
+        // ficavam ao pé do morro da própria base, a casa 7 a 20 m acima, 24 h "voltando"): aparece lá (BOT_DESTRAVA.degrau)
+        if (v.i === ult && v.falhas >= BOT_DESTRAVA.degrauFalhas && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }
       }
       v.t = 0; v.x0 = j.x; v.z0 = j.z;
     }
@@ -4165,9 +4184,9 @@ export const Amiga = {
     if (T.tipo === 'entregar') { // o pack é dele: preço, mercado, pontos de Mercador e missão contam pra ele
       const n = alvo, pk = p.pack, dp = dono.prog, agora = Date.now();
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim(F.feitoAqui);
-      const k = mercadoK(dp, n.id, pk.k, agora), preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0))));
+      const k = mercadoKPack(dp, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0))));
       p.pack = null; ia.packDe = null; j.progSujo = true;
-      mercadoConta(dp, n.id, pk.k, agora);
+      mercadoContaPack(dp, n, pk, agora);
       dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco);
       this.pontosProf(dono, 'mer', preco / 10);
       this.evento({ t: 'pack', para: dono.id, acao: 'entregou', k: pk.k, ouro: preco, navio: (pk.nav || 0) >= PACK_REGRAS.navioMin });
@@ -4383,9 +4402,9 @@ export const Amiga = {
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim('Esse pack foi feito aqui: leve pra outro mercador');
       if (this.packDaMissao(dono, pk.k, n.id)) return fim('Esse pack é da sua missão');
       const r = andar(n.x, n.z, T.perto.mercador); if (r !== true) return true;
-      const dp = dono.prog, agora = Date.now(), k = mercadoK(dp, n.id, pk.k, agora);
+      const dp = dono.prog, agora = Date.now(), k = mercadoKPack(dp, n, pk, agora);
       const preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-      mercadoConta(dp, n.id, pk.k, agora);
+      mercadoContaPack(dp, n, pk, agora);
       const C = dp.cla;
       if (C) { C.cofre = (C.cofre || 0) + preco; this.logCla?.(C, `Pack entregue por ${String(j.nome).split(/[ ,]/)[0]}`, preco); }
       else { dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco); }
@@ -4406,7 +4425,7 @@ export const Amiga = {
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
     for (const no of this.coletaveis.values()) {
-      if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z)) continue;
+      if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
     }
     return melhor;
@@ -4414,7 +4433,7 @@ export const Amiga = {
   // nome de verdade do lugar: a mina, o campo de caça perto, ou a distância
   ondeFicaAmiga(a, c) {
     const no = this.coletaveis.get(c.id), mina = no?.mina && MINA.find((m) => m.id === no.mina);
-    if (mina?.nome) return `no ${nomeLugarAmiga(mina.nome)}`;
+    if (mina?.nome) return `${/^Mina\b/.test(mina.nome) ? 'na' : 'no'} ${nomeLugarAmiga(mina.nome)}`; // "na Mina de Ferro do Oeste" (MINAS_PVP)
     let perto = null, md = 70;
     for (const k of this.cacas || []) { const d = k.def; if (d?.nome && !d.boss && !d.tunel && Math.hypot(d.x - c.x, d.z - c.z) < md) { md = Math.hypot(d.x - c.x, d.z - c.z); perto = d.nome; } }
     if (perto) return `perto de ${nomeLugarAmiga(perto)}`;
