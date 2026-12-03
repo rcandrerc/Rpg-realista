@@ -1950,6 +1950,12 @@ func colisor_espada(esq: Skeleton3D, esp) -> void:
 func montar_lobo(v: bool, avisar_servidor := true) -> void:
 	if v == (montaria != null):
 		return
+	var t0 := Time.get_ticks_usec()
+	_montar_lobo(v, avisar_servidor)
+	if lentidao: # subir no lobo (o "Ir" do mapa já sai montado): vai para o registro das travadas
+		lentidao.ev("lobo:montar", t0)
+
+func _montar_lobo(v: bool, avisar_servidor: bool) -> void:
 	if v:
 		montaria = Montaria.new(self, "lobo", heroi, heroi_esq)
 		mov.montado = Montaria.DADOS.lobo
