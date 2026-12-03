@@ -5,6 +5,7 @@
 import './_missoes-ligadas.mjs'; // missões desligadas no jogo (André 2026-11-27): o motor delas segue testado ligado
 import { Simulacao, MAPA_CLAREIRA, HISTORIA, RECEITAS, CONSTRUCOES, FERRAMENTAS_FAZENDA } from '../../shared/index.js';
 import { etapasDe, zonaFechadaEm } from '../../shared/historia.js';
+import { MERCADORES_PACK } from '../../shared/dados.js';
 import { guardar, contar } from '../../shared/progresso.js';
 const bugs = [];
 for (const [i, M] of HISTORIA.entries()) etapasDe(M).forEach((E, e) => {
@@ -23,7 +24,8 @@ for (const [i, M] of HISTORIA.entries()) etapasDe(M).forEach((E, e) => {
   const deu = [];
   for (let it = 0; it < 25; it++) {
     const hi = s.histInfo(j); const a = hi.alvo;
-    if (a && zonaFechadaEm(p, a.x, a.z)) { bugs.push(`${tag}: Ir leva para a névoa (${a.nome})`); break; }
+    // 2026-12-03 (packs na área de combate, André): mercador que mudou de lugar (m.antes) com a história desligada não conta
+    if (a && zonaFechadaEm(p, a.x, a.z) && !MERCADORES_PACK.some((m) => m.antes && m.nome === a.nome)) { bugs.push(`${tag}: Ir leva para a névoa (${a.nome})`); break; }
     const f = s.juntaDe(j, E);
     if (f?.pre) { // passo antes (2026-11-13): carrinho, barquinho, radar; faz como o jogador faria
       deu.push('pre:' + f.pre);

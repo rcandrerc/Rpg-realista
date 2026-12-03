@@ -81,7 +81,8 @@ const verCliente = (lista) => {
   if (E && !a && !(semLugar.includes(E.ev) && !E.alvo) && !naMochila) bug(`semIr:${M.id}:${h().e}`, `${M.id} etapa ${h().e + 1} (${E.ev}): o botão Ir não tem para onde levar`);
   // André 2026-12-02: a história está desligada e abandonada ("esquece essa história... Nem trabalho na história"); o Malaquias
   // e o Bráulio foram para o lado Juncal (Geada) a pedido dele. Capítulo que aponta para mercador Geada não conta como névoa.
-  const merGeada = a && MERCADORES_PACK.some((m) => m.raca === 'geada' && m.nome === a.nome);
+  // 2026-12-03 (packs na área de combate, André): Pedrão, Malaquias e Sálvia mudaram de lugar (m.antes); vale o mesmo
+  const merGeada = a && MERCADORES_PACK.some((m) => (m.raca === 'geada' || m.antes) && m.nome === a.nome);
   if (a && M && !merGeada && zonaFechadaEm(p, a.x, a.z)) bug(`nevoa:${M.id}:${cli.hi.e}`, `${M.id} etapa ${cli.hi.e + 1}: o Ir leva para dentro da névoa (${a.nome})`);
   if (cli.hi?.npc && a && a.npc !== cli.hi.npc && !/entrada d/.test(a.nome)) bug(`irnpc:${M?.id}:${cli.hi.e}`, `${M?.id} etapa ${cli.hi.e + 1}: o botão Missão está no ${cli.hi.npc} mas o Ir leva a ${a.nome}`);
 };
