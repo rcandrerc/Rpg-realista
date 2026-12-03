@@ -2348,7 +2348,8 @@ export const Amiga = {
     }
     // a linha reta até o alvo é toda terra, mas a estrada cruzava o mar (André 2026-12-03: o Bento Lobo desceu do barquinho
     // na margem e ficou parado ali para sempre, "bloqueio: mar", sem querer andar, então nem a destrava de 15 s agia): vai reto
-    if (!praia) return [fim];
+    // só quando é a MESMA terra (ilha ou outro continente nunca é a pé: lá vai barquinho ou nado, como antes)
+    if (!praia) { const t = terraId(j.x, j.z); return t > 0 && t === terraId(alvo.x, alvo.z) ? [fim] : null; }
     const r = planejarRota(this.mapa, j, praia);
     return r.bloqueio ? [praia, fim] : [...r.pontos, fim];
   },

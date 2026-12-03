@@ -40,3 +40,14 @@ const ch = s.terreno.altura(j.x, j.z, j.y + 3);
 ok(!j.veiculo && Math.abs(j.y - ch) < 0.05, `barquinho em terra: guardou e ficou em pé no chão (y ${j.y.toFixed(2)}, chão ${ch.toFixed(2)})`);
 ok(contar(j.prog.mochila, 'barquinho') === n0 || j.prog.barcoFora, 'o barquinho voltou para a mochila');
 x.cabecaAmiga = cab;
+
+// 3) André 2026-12-03 ("pra ir pra ilha só de barco, e pro outro continente também ele tá indo andando?"): o "vai reto"
+// só vale na MESMA terra. Para outra terra (ilha/continente) nunca sai só [alvo] a pé: é barquinho ou nado, como antes.
+{
+  const longe = x.nadoRumoAmiga(ini, T);
+  ok(!(longe && longe.length === 1), `outra terra: nunca vai só a pé (${longe ? longe.length + ' pontos' : 'sem rota a pé'})`);
+  let A = null, B = null;
+  for (let k = 0; k < 400 && !B; k++) { const px = ini.x + Math.sin(k) * (3 + k % 20), pz = ini.z + Math.cos(k * 1.3) * (3 + k % 20); if (terraId(px, pz) === terraId(ini.x, ini.z) && fundoAgua(px, pz) <= 0.05) { if (!A) A = { x: px, z: pz }; else if (Math.hypot(px - A.x, pz - A.z) > 4) B = { x: px, z: pz }; } }
+  const n = 12; let seco = !!B; for (let i = 0; seco && i <= n; i++) { const px = A.x + (B.x - A.x) * i / n, pz = A.z + (B.z - A.z) * i / n; if (terraId(px, pz) !== terraId(A.x, A.z) || fundoAgua(px, pz) > 0.5) seco = false; }
+  if (seco) { const r = x.nadoRumoAmiga(A, B); ok(r && r.length >= 1, 'mesma terra, linha seca: segue a pé'); }
+}
