@@ -102,6 +102,9 @@ a.amigosDe = { [j.conta]: 1 };
   const d1 = Math.hypot(S.c.x - a.x, S.c.z - a.z);
   ok(d1 < d0 - 2, `ela anda para o campo com ele atrás (${d0.toFixed(0)} m -> ${d1.toFixed(0)} m)`);
   // ele ficou para trás: ela espera
+  // sem monstro em volta: na borda do campo um bicho sorteado nascia colado nela (1,6 m) e ela recuava ou lutava, que é o
+  // certo, mas o teste aqui é a espera (falhava 1 em 12 vezes, main vermelha 2026-12-03)
+  for (let k = s.inimigos.length - 1; k >= 0; k--) { const e = s.inimigos[k]; if (Math.hypot(e.x - a.x, e.z - a.z) < 30) s.inimigos.splice(k, 1); }
   j.x = a.x - 18; j.z = a.z; const px = a.x, pz = a.z;
   for (let i = 0; i < 20; i++) s.passo(0.05);
   ok(Math.hypot(a.x - px, a.z - pz) < 0.5, 'ele ficou para trás (18 m): ela para e espera');
