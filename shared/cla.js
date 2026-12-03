@@ -622,10 +622,11 @@ export const Cla = {
   // o clã de um recruta (jogador ou bot): quem lidera, a conta (dono do terreno), a lista de membros e o cofre
   claDoRecruta(x) {
     const A = x.AMIGA;
-    if (A.clanpc || this.fixoClaNpc(x)) {
+    const lider = !A.recruta && CLAS_NPC.some((C) => C.lider === A.id); // o líder de clã bot: o registro dele é E.eu (ordensLiderNpc)
+    if (A.clanpc || this.fixoClaNpc(x) || lider) {
       const C = this.claBotDe(x); if (!C) return null;
-      const L = this.amigosIa.find((o) => o.AMIGA.id === C.lider);
-      return { bot: true, C, corpo: L?.amiga || null, conta: L?.AMIGA.conta, m: this.clasNpc?.[C.id]?.m || [], E: this.clasNpc?.[C.id] };
+      const L = this.amigosIa.find((o) => o.AMIGA.id === C.lider), E = this.clasNpc?.[C.id];
+      return { bot: true, C, corpo: L?.amiga || null, conta: L?.AMIGA.conta, m: lider ? (E?.eu ? [E.eu] : []) : E?.m || [], E };
     }
     const j = [...this.jogadores.values()].find((o) => !o.bot && o.conta === A.lider);
     return { bot: false, corpo: j || null, conta: A.lider, m: j?.prog?.cla?.m || this.clasFora?.get(A.lider)?.m || [], c: j?.prog?.cla };
@@ -2150,6 +2151,8 @@ export const Cla = {
       E.foraFeito = true;
       if (!E.visto || agora - E.visto > 600e3) { E.visto = agora; mudou = true; }
       for (const x of ctxs) { const m = doM(x); if (m?.fn && !m.dev) this.aplicarFuncao(L, x, m, trocou.has(m.id)); } // devendo não trabalha
+      // o líder também: a ordem que ele se deu (E.eu, ordensLiderNpc), pelo mesmo caminho dos recrutas (regra única, André 2026-12-03)
+      { const xL = this.amigosIa.find((o) => o.AMIGA.id === C.lider && o.amiga); if (xL && E.eu?.fn) this.aplicarFuncao(L, xL, E.eu, trocou.has(E.eu.id)); }
       this.missaoClaNpc?.(C, L, ctxs); // Escolta do Clã: o clã bot faz a dele também (shared/missao-cla.js)
       this.jantarNpc?.(C, E, ctxs); // jantar do clã, uma vez por dia (shared/jantar.js)
       for (const x of this.amigosIa) { const m = x.AMIGA.clanpc === C.id && x.amiga && E.m.find((o) => o.id === x.AMIGA.id); if (m && m.nv !== (x.amiga.prog.nivel | 0)) { m.nv = x.amiga.prog.nivel | 0; mudou = true; } }
@@ -2185,7 +2188,6 @@ export const Cla = {
       // liderança: contrata o melhor que o ouro paga (deixa a reserva)
       // liderança: clã cheio, sobe de nível quando dá (as mesmas regras do jogador; o ouro é o do líder, com a reserva)
       if (!baixo && E.m.length >= vagasClaNpc(C, E.nv, E) && CLA.niveis[(E.nv || 1) + 1]) {
-        this.liderPoeNoBauNpc(E, L);
         this.fundirBauNpc(E, C);
         // o ouro da subida: o fundo do clã (metade do ouro novo do líder, repartirOuroLider) e o que o cofre tem acima da reserva
         const sobraCofre = Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E));
@@ -2229,14 +2231,6 @@ export const Cla = {
   ferroGuardaNpc(C, E) {
     const L = C ? this.liderNpc?.(C) : null, car = L?.prog?.carrinho, up = car ? VEICULOS.carrinho.melhorar[((car.lv | 0) || 1) + 1] : null;
     return Math.max(30, (CLA.niveis[(E.nv || 1) + 1]?.mat?.barra_ferro | 0) + ((up && up.barra_ferro) | 0));
-  },
-  // o minério, a pedra e a lenha do próximo nível do clã que o líder coletou (materialCarroLiderAmiga) vão da mochila dele para
-  // o Baú do Clã, onde a fornalha funde (fundirBauNpc). Antes ficavam na mochila: o clã com 20 minérios e a lenha na bolsa do
-  // líder, a fornalha sem lenha no baú e a barra de ferro que faltava nunca saía (simulação 2026-12-03, os 6 clãs Chama)
-  liderPoeNoBauNpc(E, L) {
-    const b = Array.isArray(E.bau) ? E.bau : (E.bau = Array(CLA.bauCla).fill(null)), mo = L?.prog?.mochila; if (!mo) return;
-    const N = CLA.niveis[(E.nv || 1) + 1]?.mat || {}, quer = { minerio_ferro: Infinity, minerio_cobre: Infinity, pedra: N.pedra | 0, lenha: N.lenha | 0 };
-    for (const [k, q] of Object.entries(quer)) { const n = Math.min(contar(mo, k), q - (k === 'minerio_ferro' || k === 'minerio_cobre' ? 0 : contar(b, k))); if (n > 0 && guardar(b, { k, n })) { tirar(mo, k, n); L.progSujo = true; } }
   },
   fundirBauNpc(E, C = null) {
     const b = E.bau; if (!b) return;
@@ -2318,7 +2312,7 @@ export const Cla = {
   fixoClaNpc(x) { const A = x?.AMIGA; return !!A && !A.recruta && CLAS_NPC_ORDENS.ligado && CLAS_NPC.some((C) => C.lider !== A.id && C.membros.includes(A.id)) && !this.fixoForaNpc(A.id); },
   // membro fixo fora do clã (depois do "Resetar partida", até o líder recrutar de novo): sem corpo no mundo
   fixoForaNpc(id) { return CLAS_NPC.some((C) => this.clasNpc?.[C.id]?.fora?.includes(id)); },
-  claBotDe(x) { const A = x?.AMIGA; if (!A) return null; if (A.clanpc) return CLAS_NPC.find((o) => o.id === A.clanpc) || null; return this.fixoClaNpc(x) ? CLAS_NPC.find((C) => C.membros.includes(A.id)) : null; },
+  claBotDe(x) { const A = x?.AMIGA; if (!A) return null; if (A.clanpc) return CLAS_NPC.find((o) => o.id === A.clanpc) || null; if (!A.recruta) { const Cl = CLAS_NPC.find((o) => o.lider === A.id); if (Cl) return Cl; } return this.fixoClaNpc(x) ? CLAS_NPC.find((C) => C.membros.includes(A.id)) : null; },
   // o registro de cada membro antigo no clã (função dada pelo líder), como o de um recruta (E.m); guardado em E.fx
   membrosFixosNpc(C, E) {
     if (!CLAS_NPC_ORDENS.ligado) return [];
@@ -2409,6 +2403,18 @@ export const Cla = {
     // do próprio lado deixava os recrutas da Geada o dia inteiro na ordem "peixe" sem achar onde pescar): não manda
     const alc = {}, alcanca = (r) => !COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) || (alc[r] ??= !this.lugarRecursoAmiga || !!this.lugarRecursoAmiga(L, RECURSOS_CLA[r]));
     let escolta = L.time ? TIME.max - 1 : 0; // no time de outro líder (André 2026-11-27): até TIME.max - 1 recrutas vêm junto protegendo
+    // o material que cada um com vigor vai buscar (recruta e líder, a mesma escolha: regra única, André 2026-12-03)
+    const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) && alcanca(r);
+    // UM MATERIAL POR VEZ no nível do clã (André 2026-12-02: "1 item fechou, o líder foca em outro, aí quando fecha foca
+    // em outro"): todos os recrutas com vigor vão atrás do material do nível que mais falta (empate: a ordem da receita)
+    // até fechar; aí o próximo. Antes se espalhavam (metade da falta para o próximo) e nenhum fechava
+    const focoCla = () => { if (foco === undefined) { const l = Object.entries(falta0).filter(([r, f]) => f > 0 && r !== 'alma' && deVigor(r)); foco = l.length ? l.reduce((a, b) => (b[1] > a[1] + 1e-9 ? b : a))[0] : null; } return foco; };
+    // empate (tudo faltando 100%): sorteia entre os que mais faltam. Antes ia sempre o primeiro da lista (ferro do carrinho)
+    // e a lenha, que o carrinho e a fornalha também pedem, nunca era mandada (simulação de 2026-12-02)
+    const mais = (o) => { const l = Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)); if (!l.length) return undefined; const mx = Math.max(...l.map(([, f]) => f)), t = l.filter(([, f]) => f >= mx - 0.05); return t[Math.floor(rnd() * t.length)][0]; };
+    // sem carrinho: o material dele primeiro (pack 1 por 1 não rende); com cofre baixo, o de pack; depois o que o clã pede;
+    // depois mais pack; depois o upgrade do carrinho
+    const escolheRecurso = () => (semCarro && mais(carroFalta)) || (baixoPack && mais(packFalta)) || focoCla() || mais(falta) || mais(packFalta) || mais(carroFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
     for (const m of [...E.m, ...this.membrosFixosNpc(C, E)]) {
       const x = ctxs.find((o) => o.AMIGA.id === m.id), a = x?.amiga; if (!a || a.morto) continue;
       if (this.descansoNpc(E, m, rnd)) { if (m.fn?.k !== 'livre') { m.fn = { k: 'livre' }; mudou.push(m.id); } continue; } // moral (MORAL.bots)
@@ -2426,17 +2432,7 @@ export const Cla = {
         const planta = E.m.length >= 3 && (temLote && !fazenda && fazTrabalho(a) && comidaFalta() ? { k: 'fazenda', s: m.fn?.k === 'fazenda' ? m.fn.s : 'cenoura' }
           : !arvores && CLA.arvores.bots && this.mudasRecruta(m.id) < PLANTIO.mudasMax ? { k: 'arvores', s: ARVORES_PLANTIO[m.fn?.s] ? m.fn.s : CLA.arvores.bots[Math.floor(rnd() * CLA.arvores.bots.length)] } : null);
         if (planta) { if (planta.k === 'fazenda') fazenda = true; else arvores = true; if (JSON.stringify(planta) !== JSON.stringify(m.fn || null)) { m.fn = planta; mudou.push(m.id); } continue; }
-        const deVigor = (r) => COLETA_ORDEM.includes(RECURSOS_CLA[r]?.coleta) && alcanca(r);
-        // UM MATERIAL POR VEZ no nível do clã (André 2026-12-02: "1 item fechou, o líder foca em outro, aí quando fecha foca
-        // em outro"): todos os recrutas com vigor vão atrás do material do nível que mais falta (empate: a ordem da receita)
-        // até fechar; aí o próximo. Antes se espalhavam (metade da falta para o próximo) e nenhum fechava
-        const focoCla = () => { if (foco === undefined) { const l = Object.entries(falta0).filter(([r, f]) => f > 0 && r !== 'alma' && deVigor(r)); foco = l.length ? l.reduce((a, b) => (b[1] > a[1] + 1e-9 ? b : a))[0] : null; } return foco; };
-        // empate (tudo faltando 100%): sorteia entre os que mais faltam. Antes ia sempre o primeiro da lista (ferro do carrinho)
-        // e a lenha, que o carrinho e a fornalha também pedem, nunca era mandada (simulação de 2026-12-02)
-        const mais = (o) => { const l = Object.entries(o).filter(([r, f]) => f > 0 && deVigor(r)); if (!l.length) return undefined; const mx = Math.max(...l.map(([, f]) => f)), t = l.filter(([, f]) => f >= mx - 0.05); return t[Math.floor(rnd() * t.length)][0]; };
-        // sem carrinho: o material dele primeiro (pack 1 por 1 não rende); com cofre baixo, o de pack; depois o que o clã pede;
-        // depois mais pack; depois o upgrade do carrinho
-        const r = (semCarro && mais(carroFalta)) || (baixoPack && mais(packFalta)) || focoCla() || mais(falta) || mais(packFalta) || mais(carroFalta) || CARAVANA.farmar.map((k) => CARAVANA.recurso[k] || k).filter(deVigor)[Math.floor(rnd() * 2)] || 'lenha';
+        const r = escolheRecurso();
         const best = { k: 'recurso', r };
         if (falta[r]) falta[r] *= 0.5; if (packFalta[r]) packFalta[r] *= 0.5; if (carroFalta[r]) carroFalta[r] *= 0.5; // o próximo vê que esse já tem gente (o carrinho também: os recrutas se dividem entre os itens)
         if (JSON.stringify(best) !== JSON.stringify(m.fn || null)) { m.fn = best; mudou.push(m.id); }
@@ -2472,6 +2468,14 @@ export const Cla = {
       if (best.k === 'recurso' && falta[best.r]) falta[best.r] *= 0.5; // o próximo vê que esse já tem gente
       if (JSON.stringify(best) !== JSON.stringify(m.fn || null)) { m.fn = best; mudou.push(m.id); }
     }
+    // o líder se dá a mesma ordem (André 2026-12-03: "não tínhamos combinado do líder e os recrutas serem o mesmo cérebro?"): com
+    // vigor acima dos 20% e sem caravana, guerra, revanche, passeio ou time, vai buscar o material da vez como um recruta (E.eu,
+    // aplicado em passoClasNpc pelo aplicarFuncao); senão fica no Livre (a caça e o resto da vida dele, como o recruta no Livre)
+    { const eu = (E.eu ||= { id: C.lider, fn: { k: 'livre' } }), vL = vigorDe(L.prog.vigor) > CARAVANA.vigorPiso * (L.prog.vigor?.m || VIGOR.max) + 1;
+      const pode = vL && CARAVANA.ligado && !ameaca && !E.car && !chamaCaravana && !L.time && !guerraL && !passeio && !L.ia?.caravana;
+      const fn = pode ? { k: 'recurso', r: escolheRecurso() } : { k: 'livre' };
+      if (pode && falta[fn.r]) falta[fn.r] *= 0.5;
+      if (JSON.stringify(fn) !== JSON.stringify(eu.fn || null)) { eu.fn = fn; mudou.push(eu.id); } }
     return mudou;
   },
   // o líder bot dá descanso (Livre) a quem está cansado ou com a moral baixa (MORAL.bots). true: descansa agora

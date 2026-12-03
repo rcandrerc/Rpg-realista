@@ -43,7 +43,7 @@ for (const x of [...meus, ...r, gael]) pronta(x);
 for (const x of [...meus, ...r, gael]) ok(L0(x).pecas.length === 19 && !L0(x).pecas.some((p) => p.k === 'telhado'), `${x.AMIGA.nome}: casa com paredes e sem telhado`);
 kira.amiga.ia.pulas = new Set(['telhado:' + pecaDaCasa(L0(kira).def, ['telhado', 3, 3, 0]).x + ',' + pecaDaCasa(L0(kira).def, ['telhado', 3, 3, 0]).z]); // pulada numa tentativa antiga
 // casa só no Livre, para todo bot (André 2026-12-02, varredura): o líder bot deixa todos no Livre neste teste
-for (const m of E.m) m.fn = { k: 'livre' }; for (const v of Object.values(E.fx || {})) v.fn = { k: 'livre' };
+for (const m of E.m) m.fn = { k: 'livre' }; for (const v of Object.values(E.fx || {})) v.fn = { k: 'livre' }; if (E.eu) E.eu.fn = { k: 'livre' }; // o líder também (a ordem dele, E.eu: regra única 2026-12-03)
 for (let k = 0; k < 3; k++) { s.passoObraCasas(60); s.tempo += 60; }
 for (const x of [...meus, ...r, gael]) ok(L0(x).pecas.filter((p) => p.k === 'telhado').length >= 3, `${x.AMIGA.nome}: em 3 min já tem telhado subindo (${L0(x).pecas.filter((p) => p.k === 'telhado').length})`);
 for (let k = 0; k < 12; k++) { s.passoObraCasas(60); s.tempo += 60; }
