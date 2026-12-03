@@ -447,6 +447,8 @@ func chao_relevo(x: float, z: float) -> float:
 func agua_no_corpo(x: float, z: float, y: float) -> float:
 	if (lagos.is_empty() and mundo_g.is_empty()) or no_lago(x, z).is_empty():
 		return 0.0
+	if y < float(agua.nivel) and not dentro_caverna(x, z, y + 0.3).is_empty():
+		return 0.0 # dungeon debaixo do mar (Coração de Cristal, 2026-12-03): lá embaixo é rocha seca, não água
 	return maxf(0.0, float(agua.nivel) - y)
 
 # FPS (André 2026-11-07: "perdas muito grandes de FPS na vila e na hora da construção"): altura(), teto() e rocha_em()
