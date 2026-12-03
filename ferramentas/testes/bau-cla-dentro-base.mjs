@@ -71,3 +71,20 @@ ok(!s.dentroDaBaseCla(b) && s.bauNaMesa(b) === null, 'quem não é do clã não 
     ok(s5.bauNaMesa(j) === null, 'fora da base o bot não usa o Baú');
   }
 }
+// André 2026-12-03: o Baú do Clã da porta do salão desmonta pelo martelo, cheio ou vazio, de longe; nada de dentro se perde
+{
+  const s7 = new Simulacao(MAPA_CLAREIRA);
+  const ev7 = () => { const e = s7.eventos; s7.eventos = []; return e; };
+  const c = s7.adicionarJogador('C', 'Caio', undefined, { conta: 7 });
+  c.criando = false; c.ciente = true; c.prog.ouro = 90000; c.prog.nivel = 80; c.x = pc.x; c.z = pc.z;
+  s7.cla('C', { acao: 'fundar', nome: 'Teste' }); c.prog.cla.nv = 3; c.prog.cla.cofre = 99999;
+  s7.cla('C', { acao: 'base' }); ev7();
+  const B7 = s7.baseDe(c), D7 = s7.basesDesenho[B7.k], bau = s7.bauDoCla({ conta: c.conta });
+  ok(!!D7.bau && !!bau, 'baú na porta do salão');
+  bau.itens[0] = { k: 'lenha', n: 50 }; bau.itens[1] = { k: 'pedra', n: 20 };
+  c.x = D7.bau.x + 6; c.z = D7.bau.z + 6;
+  s7.desmontar('C', { bauCla: 1 }); const e7 = ev7();
+  ok(!s7.basesDesenho[B7.k].bau && contar(c.prog.mochila, 'obra_bau_cla') === 1, 'desmontou o Baú do Clã cheio, de longe: ' + avisos(e7));
+  const bau2 = s7.bauDoCla({ conta: c.conta });
+  ok(contar(bau2?.itens, 'lenha') === 50 && contar(bau2?.itens, 'pedra') === 20, 'o que estava dentro continua guardado');
+}

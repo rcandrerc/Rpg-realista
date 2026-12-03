@@ -3792,6 +3792,7 @@ export class Simulacao {
     if (m.cerca) return this.desmontarCerca(j, m.x, m.z, aviso); // um pedaço da paliçada do clã vira item e deixa um vão (shared/base.js)
     if (m.salao) return this.desmontarSalao(j, aviso); // o salão da base do clã (shared/base.js)
     if (m.forja) return this.desmontarForja(j, aviso); // a forja da base do clã (shared/base.js)
+    if (m.bauCla) return this.recolherBauBase(j, aviso, true); // o Baú do Clã da porta do salão, cheio ou vazio (André 2026-12-03; shared/base.js)
     if (m.torre) return this.desmontarTorre(j, m.torre, aviso); // torre de vigia da base do clã (shared/base.js)
     const L = this.loteDe(j); if (!L) return;
     const i = L.pecas.findIndex((p) => p.id === String(m.p)); if (i < 0) return;

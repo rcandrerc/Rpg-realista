@@ -560,9 +560,10 @@ export const Base = {
     return p ? { x: p.x, z: p.z } : null;
   },
   // o líder recolhe o baú da porta do salão: vira a peça bau_cla na mochila (o que tem dentro fica guardado no Baú do Clã)
-  recolherBauBase(j, aviso) {
+  // desmontar = true: pelo modo Desmontar do martelo (de longe, como o salão e a forja; André 2026-12-03)
+  recolherBauBase(j, aviso, desmontar = false) {
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!D?.bau) return aviso('Esse baú já foi recolhido');
-    if (Math.hypot(D.bau.x - j.x, D.bau.z - j.z) > B_().bauPerto) return aviso('Chegue perto do Baú do Clã');
+    if (!desmontar && Math.hypot(D.bau.x - j.x, D.bau.z - j.z) > B_().bauPerto) return aviso('Chegue perto do Baú do Clã');
     const prova = j.prog.mochila.map((o) => (o ? { ...o } : null));
     if (!guardar(prova, { k: 'obra_bau_cla', n: 1 })) return aviso('Mochila cheia: o baú não cabe');
     j.prog.mochila = prova;
