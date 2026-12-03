@@ -513,6 +513,7 @@ export const Amiga = {
     if (this.passoLogAmiga()) return; // a IA do dia acabou: despede, desloga e volta depois (André 2026-11-19)
     const j = this.amiga; if (!j) return;
     this.paredeAmiga(j, dt);
+    this.barcoEmTerraAmiga(j, dt);
     this.destravaAmiga(j);
     j.ia.mira = null; j.ia.naEstrada = false;
     this.cabecaAmiga(dt);
@@ -554,6 +555,16 @@ export const Amiga = {
     j.montado = null; // desce do lobo: montado ele não pula a cerca nem sobe o degrau
     Object.assign(j, { x: p.x, z: p.z, y: this.terreno.altura(p.x, p.z, j.y + 1) });
     ia.destrava = { x: j.x, z: j.z, t: this.tempo }; ia.desvioParede = null; ia.parede = 0; ia.tentaParede = 0; ia.portaoPreso = 0; ia.portaoLonge = Infinity; ia.muroT = 0;
+  },
+  // barquinho em cima da terra (André 2026-12-03: o Bento Lobo "chegou de barco e entrou dentro do terreno e não sai"): no
+  // barquinho o corpo fica na altura da água, e na margem que sobe ele afunda no barranco. 3 s encalhado (terra ou água rasa
+  // embaixo, menos que o fundo do barquinho): guarda o barquinho e fica em pé no chão. Vale para todo bot (regra única)
+  barcoEmTerraAmiga(j, dt) {
+    const ia = j.ia;
+    if (j.veiculo !== 'barquinho' || j.morto || fundoAgua(j.x, j.z) > (VEICULOS.barquinho.fundo || 0.35)) { ia.barcoTerra = 0; return; } // encalhado: água rasa demais para o barquinho
+    if ((ia.barcoTerra = (ia.barcoTerra || 0) + (dt || 0)) < 3) return;
+    ia.barcoTerra = 0; j.veiculo = null; devolverBarquinho(j.prog); j.progSujo = true;
+    Object.assign(j, { y: this.terreno.altura(j.x, j.z, j.y + 3), vy: 0, chao: true });
   },
   // registra o teleporte (relatório das 9h, regra-bot.js registrarTeleporte): quem, de onde, para onde, por quê e o que travou
   teleRegAmiga(j, para, motivo) {
@@ -2335,7 +2346,9 @@ export const Amiga = {
       const x = j.x + (alvo.x - j.x) * s / n, z = j.z + (alvo.z - j.z) * s / n;
       if (naAgua(x, z)) { const k = Math.max(0, s - 2); praia = { x: j.x + (alvo.x - j.x) * k / n, z: j.z + (alvo.z - j.z) * k / n }; break; }
     }
-    if (!praia) return null;
+    // a linha reta até o alvo é toda terra, mas a estrada cruzava o mar (André 2026-12-03: o Bento Lobo desceu do barquinho
+    // na margem e ficou parado ali para sempre, "bloqueio: mar", sem querer andar, então nem a destrava de 15 s agia): vai reto
+    if (!praia) return [fim];
     const r = planejarRota(this.mapa, j, praia);
     return r.bloqueio ? [praia, fim] : [...r.pontos, fim];
   },
