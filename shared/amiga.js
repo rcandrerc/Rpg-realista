@@ -761,7 +761,7 @@ export const Amiga = {
     if (ia.caravana && this.caravanaAmiga(j, dt)) return; // recruta na caravana do líder: carrega, escolta e entrega (shared/caravana.js)
     if (this.protegerAmiga(j, dt)) return; // função "Proteger" do painel do clã (shared/cla.js)
     if (this.almaAmiga(j, dt)) return; // função "Farmar recurso: Fragmento de Alma": caça a outra raça
-    // sem a ferramenta (a ordem do recruta, ou o material do clã do líder: materialCarroLiderAmiga): até 10 min tentando; sem
+    // sem a ferramenta (a ordem de recurso, do recruta ou do líder): até 10 min tentando; sem
     // conseguir, larga e só tenta de novo em 30 min (nunca fica parado esperando pedra e galho que não aparecem). Todo bot igual
     if (ia.fazFer && this.tempo > (ia.fazFer.ate ||= this.tempo + 600)) { ia.fazFer = null; ia.semFerAte = this.tempo + 1800; }
     if (this.ferramentaRecruta?.(this, j, dt)) return; // a ordem pede ferramenta que ele não tem: pega no Baú do Clã ou faz (cla.js)
@@ -990,14 +990,6 @@ export const Amiga = {
         const c = this.lugarColetaAmiga(j, dia);
         if (c) { Object.assign(av, { fase: 'ir', c, coleta: dia, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; }
       }
-      // líder de clã bot sem carrinho (André 2026-12-02: "o próprio Dário deveria estar coletando material com o vigor dele"):
-      // com vigor acima do piso, vai buscar o material do carrinho que falta (lenha, ferro, cobre) antes de caçar. Antes o
-      // líder só caçava e ficava com o vigor cheio o dia todo (servidor, 2026-12-02: Dário 157/157)
-      // é trabalho do clã, como a ordem do recruta: gasta o vigor até os 20% (pisoVigorOrdem), não só a sobra do Livre
-      // (simulação 2026-12-03: no Livre ele só tinha ~20% e o plantio do dia levava quase tudo; o clã não saía do Nv 1)
-      { ia.coletaLider = true; const m = this.vigorLivreAmiga(j) >= 1 && this.materialCarroLiderAmiga(j);
-        if (!m) ia.coletaLider = false;
-        if (m) { const c = this.lugarColetaAmiga(j, m.ativ, m.so); if (c) { Object.assign(av, { fase: 'ir', c, coleta: m.ativ, ate: t + sorte(A.cacar, R.caca) }); ia.viagem = null; ia.alvoColeta = null; return; } } }
       // quem gosta de pescar, minerar ou cortar lenha vai fazer isso (com vigor); senão, caça
       const gosto = this.AMIGA.gosto, Ativ = this.AMIGA.atividades?.[gosto];
       if (Ativ && !av.semColeta && Math.random() < R.coleta && this.vigorLivreAmiga(j) >= 1 && contar(j.prog.mochila, Ativ.ferramenta) > 0) {
@@ -1112,35 +1104,6 @@ export const Amiga = {
   },
   // onde vai coletar sozinho: entre os NPC_VIDA.coleta.opcoes lugares mais perto da vila dele (até raio m), o que tem
   // menos NPC coletando por perto. { id, x, z, y } ou null
-  // o material do carrinho que o líder sem carrinho ainda não tem (baú do clã + mochila dele; a barra conta o minério, 3 para
-  // 1) e que ele sabe coletar (ferramenta e nível): { ativ, so } para lugarColetaAmiga; null = nada a buscar
-  materialCarroLiderAmiga(j) {
-    const C = CLAS_NPC.find((o) => o.lider === this.AMIGA.id), E = C && this.clasNpc?.[C.id], b = E?.bau || [], mo = j.prog.mochila;
-    // e o material do próximo nível do clã (simulação 2026-12-03, clã líder + 4 recrutas: no Nv 1 não há recruta e o líder
-    // ficava com o vigor cheio, o clã parado no Nv 1 o dia inteiro por 120 lenha e 80 pedra): o líder também coleta isso
-    const custo = { ...(guardaLiderSemCarrinho(this, j) || {}) };
-    if (E) for (const [k, q] of Object.entries(CLA.niveis[(E.nv || 1) + 1]?.mat || {})) custo[k] = (custo[k] | 0) + q;
-    if (!Object.keys(custo).length) return null;
-    const tem = (k) => contar(b, k) + contar(mo, k);
-    const op = [];
-    if (tem('pedra') < (custo.pedra | 0)) op.push({ ativ: 'minerar', so: new Set(['pedra']), f: 1 - tem('pedra') / custo.pedra });
-    if (tem('lenha') < (custo.lenha | 0)) op.push({ ativ: 'lenha', so: new Set(['arvore']), f: 1 - tem('lenha') / custo.lenha });
-    for (const [barra, min, no] of [['barra_ferro', 'minerio_ferro', 'ferro'], ['barra_cobre', 'minerio_cobre', 'cobre']]) {
-      const q = custo[barra] | 0; if (!q) continue;
-      const t = tem(barra) + Math.floor(tem(min) / 3); if (t >= q) continue;
-      const nvMin = profNivel(j.prog.prof?.min);
-      // sem nível de Minerador para o veio (ferro pede Nv 5): treina no que já dá, como o recruta (treinoRecruta). Antes o líder
-      // pulava o ferro e, com a pedra feita, nunca mais minerava: o clã parado no Nv 1 por 15 barras (simulação 2026-12-03)
-      if (nvMin < (COLETA[no]?.nivel || 1)) { const tr = Object.keys(COLETA).filter((n) => COLETA[n].prof === 'min' && !COLETA[n].mao && (COLETA[n].nivel || 1) <= nvMin); if (tr.length) op.push({ ativ: 'minerar', so: new Set(tr), f: (1 - t / q) * 0.9, treino: true }); continue; }
-      op.push({ ativ: 'minerar', so: new Set([no]), f: 1 - t / q });
-    }
-    op.sort((a, b2) => b2.f - a.f);
-    const ok = op.find((o) => contar(mo, this.AMIGA.atividades?.[o.ativ]?.ferramenta) > 0);
-    if (ok || !op.length) return ok || null;
-    // sem a ferramenta (o líder novo nasce sem machado e sem picareta): pega no Baú do Clã ou faz, como o recruta (cla.js)
-    const k = this.AMIGA.atividades?.[op[0].ativ]?.ferramenta; if (k && FERRAMENTAS_FAZENDA[k] && !j.ia.fazFer && !(this.tempo < (j.ia.semFerAte || 0))) j.ia.fazFer = { k };
-    return null;
-  },
   lugarColetaAmiga(j, tipo, so = null) { // so: Set de tipos de nó (COLETA) aceitos; null = qualquer um da atividade
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
     if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && !naBaseCla(v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
@@ -1239,7 +1202,7 @@ export const Amiga = {
     const mx = j.prog.vigor?.m || vigorMax(j.prog);
     // ordem de farmar para nos 20% para TODO recruta, do jogador e de clã bot (André 2026-12-01 nos clãs bot; 2026-12-02: "os meus
     // recrutas param em 20% também, com ordem, que era o certo"); regra única, ver teste regra-unica-bots.mjs
-    if ((membroDeCla(this) && ia?.levar) || ia?.coletaLider) return v - pisoVigorOrdem(mx); // ordem, ou o líder bot coletando o material do clã/carrinho
+    if (membroDeCla(this) && ia?.levar) return v - pisoVigorOrdem(mx);
     if (ia?.levar || (ia?.encomenda && !ia.encomenda.pronta)) return v; // no Livre todo bot guarda a reserva (regra única 2026-12-02; antes líder e aventureiro gastavam tudo)
     return v - CLA.livreVigor.reserva * (j.prog.vigor?.m || vigorMax(j.prog));
   },
@@ -3858,10 +3821,6 @@ export const Amiga = {
     const semBarco = contar(j.prog.mochila, 'barquinho') < 1, CB = FERRAMENTAS_FAZENDA.barquinho.custo;
     const fica = semCarro ? semCarro : semBarco ? { ...CB } : {}; // quanto ainda guarda de cada um (o que passa vai para a loja como antes)
     if (!semCarro && this.melhoraEquipAmiga(j)) for (const [k, n] of Object.entries(this.guardaEvoluirAmiga(j))) fica[k] = Math.max(fica[k] || 0, n); // material da próxima evolução
-    // líder de clã bot: o material do próximo nível do clã que ele mesmo coletou (materialCarroLiderAmiga) não vai para a loja
-    // (simulação 2026-12-03: a pedra que o Gael minerava sumia na venda e o clã não saía do Nv 1)
-    { const Cl = CLAS_NPC.find((o) => o.lider === this.AMIGA.id), El = Cl && this.clasNpc?.[Cl.id];
-      if (El) for (const [k, q] of Object.entries(CLA.niveis[(El.nv || 1) + 1]?.mat || {})) { fica[k] = Math.max(fica[k] || 0, q); if (k === 'barra_ferro') fica.minerio_ferro = Math.max(fica.minerio_ferro || 0, q * 3); } }
     if (!semCarro) for (const [k, n] of Object.entries(guardaLiderPack(this, j) || {})) fica[k] = Math.max(fica[k] || 0, n); // líder com carrinho: o material de pack que ele mesmo caçou (regra-bot.js)
     // Tecido dos Imps para reforçar a armadura (1 a 4 por tentativa): não vende enquanto tiver peça de armadura para subir (André 2026-12-01: "equipamento todo +1")
     if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }

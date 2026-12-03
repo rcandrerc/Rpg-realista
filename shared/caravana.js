@@ -83,7 +83,7 @@ export const Caravana = {
   carrinhoLiderNpc(E, L, C = null) {
     const p = L.prog; if (p.carrinho || contar(p.mochila, 'carrinho') > 0) return true;
     const custo = FERRAMENTAS_FAZENDA.carrinho.custo, b = (E.bau ||= []);
-    // o minério que o líder minerou (materialCarroLiderAmiga) vai para o baú, onde a fornalha dele funde
+    // o minério que o líder minerou (a ordem de recurso dele) vai para o baú, onde a fornalha dele funde
     for (const k of ['minerio_ferro', 'minerio_cobre']) { const n = contar(p.mochila, k); if (n > 0) { if (guardar(b, { k, n })) tirar(p.mochila, k, n); } }
     this.fundirCobreNpc(E, custo.barra_cobre || 0);
     if (contar(b, 'barra_ferro') < (custo.barra_ferro || 0)) this.fundirBauNpc?.(E, C); // e o ferro (antes só o cobre: o minério ficava no baú e o carrinho nunca saía)
