@@ -9,6 +9,7 @@ import { relogio } from '../testes/_relogio-fixo.mjs';
 import { writeFileSync } from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, TOTENS } from '../../shared/index.js';
 import * as D from '../../shared/dados.js';
+import { relatorioTeleportes } from '../../shared/regra-bot.js';
 
 const DIAS = Number(process.argv[2] || 7), DT = Number(process.argv[3] || 0.05), AMOSTRA = 30; // amostra a cada 30 s de jogo
 const BRT = 3 * 3600e3, inicioDia = (t) => Math.floor((t - BRT) / 864e5) * 864e5 + BRT; // meia-noite de Brasília
@@ -145,11 +146,12 @@ for (let i = 1; i <= passos; i++) {
       const d = porDia.length + 1, R = retrato(t); porDia.push({ dia: d, clas: R });
       const ms = performance.now() - t0;
       console.log(`dia ${d} feito em ${(ms / 60000).toFixed(1)} min reais`);
+      { const T = relatorioTeleportes(), tot = T.reduce((a, r) => a + (r.total | 0), 0); const por = {}; for (const r of T) for (const [b, n] of Object.entries(r.bots || {})) por[b] = (por[b] | 0) + n; const mot = {}; for (const r of T) for (const [m, n] of Object.entries(r.motivos || {})) mot[m] = (mot[m] | 0) + n; console.log(`  teleportes (destrava) até agora: ${tot} ${JSON.stringify(mot)} ${JSON.stringify(por)}`); } // André 2026-12-03: anotar cada destrava
       for (const K of R.filter((K) => K.membros.length)) console.log(`  ${K.nome}: clã Nv ${K.nv}, cofre ${K.cofre}, ${K.membros.map((m) => `${m.nome} Nv ${m.nv}`).join(', ')}`);
       proxDia += (Number(process.env.RETRATO_H) || 24) * 3600e3;
-      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+      if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
     }
   }
 }
-if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
+if (process.env.SAIDA) writeFileSync(process.env.SAIDA, JSON.stringify({ DIAS, DT, tele: relatorioTeleportes(), porDia, est, eventos, conta, eventosCla, bauHora, ouroCat, pilhaOuro, bases: Object.values(s.basesCla || {}).map((B) => ({ k: B.k, dono: B.dono, nv: B.nv, x: Math.round(B.x), z: Math.round(B.z) })) }, null, 1));
 console.log('fim em', ((performance.now() - t0) / 60000).toFixed(1), 'min');
