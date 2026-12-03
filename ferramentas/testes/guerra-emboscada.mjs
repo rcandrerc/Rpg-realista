@@ -129,7 +129,8 @@ ok(d.prog.pack && !d.prog.pack.rb, 'pegou o seu de volta: não conta como roubad
 const pg = { k: 'couro', ox: 0, oz: 0, ra: 'geada' }; d.prog.pack = null; s.packNoChao(pg, d.x, d.z);
 s.pack(d.id, { acao: 'pegar', g: s.packsChao[s.packsChao.length - 1].g });
 ok(d.prog.pack?.rb === 1, 'pegou pack da Geada: roubado');
-const n2 = s.mapa.npcs.find((n) => n.id === 'm_peixe'); por(d, n2.x + 1, n2.z);
+// 2026-12-03: o Nico deixou de ser mercador; o Bráulio compra
+const n2 = s.mapa.npcs.find((n) => n.id === 'm_couro'); por(d, n2.x + 1, n2.z);
 const p0 = precoPack(d.prog.pack, n2, d.prog.prof.mer), o0 = d.prog.ouro || 0;
 s.pack(d.id, { acao: 'entregar', npc: n2.id, de: 'costas' });
 const ganhou = (d.prog.ouro || 0) - o0;

@@ -5,7 +5,7 @@
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
 import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS } from './dados.js';
-import { precoPack, mercadoK, mercadoConta, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
+import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
 import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
@@ -70,7 +70,7 @@ export const Caravana = {
         if (nivelArea(B.x, B.z) > nvGrupo + CARAVANA.margem) continue;
         const chave = A.id + '>' + B.id, R = E.rotas?.[chave]; if (R?.quente > agora) continue;
         const pk = { k: A.merch, ox: A.x, oz: A.z };
-        const v = precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoK(dp, B.id, A.merch, agora) * n * chanceRota(E, chave);
+        const v = precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoKPack(dp, B, pk, agora) * n * chanceRota(E, chave);
         const cabe = alcance >= Math.min(maxM, (dist(L, A) + dist(A, B)) * 1.4);
         if (cabe ? !best || v > best.valor : !longe || v > longe.valor) (cabe ? (best = { A, B, k: A.merch, n, valor: v }) : (longe = { A, B, k: A.merch, n, valor: v }));
       }
@@ -192,7 +192,7 @@ export const Caravana = {
       const custo = custoPack(A.merch, dp.prof?.mer), un = Object.entries(custo).reduce((s, [it, q]) => s + q * esforcoMat(it), 0);
       if (!un || !Object.keys(custo).every(materialDeOrdem)) continue;
       for (const B of ms) if (B !== A && terraId(B.x, B.z) === t0 && dist(A, B) >= PACK_REGRAS.perto) {
-        const v = precoPack({ k: A.merch, ox: A.x, oz: A.z }, B, dp.prof?.mer, bonus) * mercadoK(dp, B.id, A.merch, agora) / un;
+        const pk = { k: A.merch, ox: A.x, oz: A.z }, v = precoPack(pk, B, dp.prof?.mer, bonus) * mercadoKPack(dp, B, pk, agora) / un;
         if (v > kv) { kv = v; k = A.merch; }
       }
     }
@@ -417,8 +417,8 @@ export const Caravana = {
   // entrega o pack das costas de j (recruta ou o próprio líder L) no mercador B: o ouro vai para o cofre do clã
   entregarPackCaravana(j, L, E, K, B) {
     const p = j.prog, pk = p.pack, dp = L.prog, agora = Date.now();
-    const preco = Math.max(1, Math.round(precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoK(dp, B.id, pk.k, agora) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-    mercadoConta(dp, B.id, pk.k, agora);
+    const preco = Math.max(1, Math.round(precoPack(pk, B, dp.prof?.mer, bonusTitulo(dp).venda || 0) * mercadoKPack(dp, B, pk, agora) * (pk.rb ? 1 + GUERRA.roubado : 1)));
+    mercadoContaPack(dp, B, pk, agora);
     E.cofre = (E.cofre | 0) + preco; K.entregues++; K.ouro = (K.ouro | 0) + preco;
     p.pack = null; if (j.ia) j.ia.packDe = null; j.progSujo = true; L.progSujo = true;
     this.pontosProf?.(L, 'mer', preco / 10);

@@ -16,9 +16,12 @@ ok([...terras.values()].every((k) => k === 1), `um pedaço de estrada por terra 
 const longe = (x, z) => { const b = R.maisPerto(x, z); return Math.hypot(R.xs[b] - x, R.zs[b] - z); };
 const npc = (id) => M.npcs.find((o) => o.id === id);
 for (const id of ['v_rosalina', 'v_benedito', 'v_marisa', 'v_anibal', 'v_jurema']) ok(longe(npc(id).x, npc(id).z) < 8, `${id}: a rua do mercado do Rio Claro passa do lado`);
-ok(longe(npc('m_pedra').x, npc('m_pedra').z) < 3, 'Pedrão: a Estrada do Mercador chega nele');
-const r = planejarRota(M, { x: 0, z: 1 }, npc('m_pedra'));
-ok(r.pontos && r.metros < 70, `rota até o Pedrão pela estrada (${r.metros?.toFixed(0)} m)`);
+// 2026-12-03 (packs na área de combate): o Pedrão foi para o pátio do Juncal; a Estrada do Mercador fica (chega no lugar de
+// antes dele) e a rota até ele sai da estrada do Juncal
+ok(longe(-40, -30) < 3, 'a Estrada do Mercador continua chegando no lugar de antes do Pedrão');
+ok(longe(npc('m_pedra').x, npc('m_pedra').z) < 25 && longe(npc('m_metal').x, npc('m_metal').z) < 12 && longe(npc('m_horta').x, npc('m_horta').z) < 12, 'Pedrão, Malaquias e Sálvia ao lado de estrada');
+const r = planejarRota(M, { x: 540, z: 60 }, npc('m_pedra'));
+ok(r.pontos && r.metros < 70, `rota até o Pedrão pela estrada do Juncal (${r.metros?.toFixed(0)} m)`);
 const gd = readFileSync(new URL('../../godot-prototipo/rota.gd', import.meta.url), 'utf8');
 ok(gd.includes('return _contornar(r)') && gd.includes('func _desvio('), 'rota.gd: o trecho que bate em algo vira desvio');
 ok(gd.includes('cid.get("ruas", [])'), 'rota.gd: ruas das cidades na rede');

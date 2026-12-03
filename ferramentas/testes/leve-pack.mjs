@@ -21,7 +21,12 @@ const contas = new Contas({ pasta, verificar: async () => ({ sub: 'teste-leve-pa
 const a = await contas.entrar('x', 'criar'); contas.salvarPersonagem(a.conta.id, { nome: 'Carregador', visual: 'ruiva', aparencia: null });
 const mochila = Array(40).fill(null); mochila[0] = { k: 'carrinho', n: 1 }; mochila[1] = { k: 'galao', n: 3 };
 // o pack de lenha nas costas, feito no Seu Joca (m_lenha, 20/10)
-contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila, pack: { k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha' } });
+// 2026-12-03 (packs na área de combate): o Pedrão foi para o pátio do Juncal (rota segura, 300); o herói começa na estrada do
+// Juncal, a uns 60 m dele, como se tivesse vindo da Clareira (a pé seriam 540 m)
+import { alturaMundo } from '../../shared/mundo.js';
+import { gradeDoMundo } from '../../shared/relevo.js';
+const POS0 = { x: 500, z: 66 }; POS0.y = +alturaMundo(gradeDoMundo(), POS0.x, POS0.z).toFixed(2);
+contas.salvarProgresso(a.conta.id, { nivel: 20, ouro: 100, mochila, pack: { k: 'lenha', ox: 20, oz: 10, mo: 'm_lenha' }, pos: { ...POS0, ry: 0 } });
 const sessao = a.sessao;
 contas.db.close();
 
