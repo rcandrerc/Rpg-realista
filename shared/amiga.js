@@ -19,7 +19,7 @@ import { CLAS_NPC, AMIGA as CECILIA_DEF, DARIO as DARIO_DEF } from './dados.js';
 import { CEREBRO, NPC_VIDA, NPC_SEM_NEVOA, NPC_CASA_BASE, HEROI, HABILIDADES, CURA, CONSTRUCOES, PLANTAS, HORTA, VILA_LOTES, CASA, ITENS, TIME, MONTARIAS, fasePlanta, COLETA, PESCA, FERRAMENTAS_FAZENDA, TIPOS_INIMIGO, VEICULOS, DROPS, SUBIDA } from './dados.js';
 import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId } from './rota.js';
-import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, capacidadeCarrinho } from './transporte.js';
+import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
 import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
@@ -4165,9 +4165,9 @@ export const Amiga = {
     if (T.tipo === 'entregar') { // o pack é dele: preço, mercado, pontos de Mercador e missão contam pra ele
       const n = alvo, pk = p.pack, dp = dono.prog, agora = Date.now();
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim(F.feitoAqui);
-      const k = mercadoK(dp, n.id, pk.k, agora), preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0))));
+      const k = mercadoKPack(dp, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0))));
       p.pack = null; ia.packDe = null; j.progSujo = true;
-      mercadoConta(dp, n.id, pk.k, agora);
+      mercadoContaPack(dp, n, pk, agora);
       dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco);
       this.pontosProf(dono, 'mer', preco / 10);
       this.evento({ t: 'pack', para: dono.id, acao: 'entregou', k: pk.k, ouro: preco, navio: (pk.nav || 0) >= PACK_REGRAS.navioMin });
@@ -4383,9 +4383,9 @@ export const Amiga = {
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PACK_REGRAS.perto) return fim('Esse pack foi feito aqui: leve pra outro mercador');
       if (this.packDaMissao(dono, pk.k, n.id)) return fim('Esse pack é da sua missão');
       const r = andar(n.x, n.z, T.perto.mercador); if (r !== true) return true;
-      const dp = dono.prog, agora = Date.now(), k = mercadoK(dp, n.id, pk.k, agora);
+      const dp = dono.prog, agora = Date.now(), k = mercadoKPack(dp, n, pk, agora);
       const preco = Math.max(1, Math.round(precoPack(pk, n, dp.prof.mer, bonusTitulo(dp).venda || 0) * k * (1 + (this.vantagensDe?.(dono).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1)));
-      mercadoConta(dp, n.id, pk.k, agora);
+      mercadoContaPack(dp, n, pk, agora);
       const C = dp.cla;
       if (C) { C.cofre = (C.cofre || 0) + preco; this.logCla?.(C, `Pack entregue por ${String(j.nome).split(/[ ,]/)[0]}`, preco); }
       else { dp.ouro = (dp.ouro || 0) + preco; this.caixa?.(dono, 'pack', preco); }

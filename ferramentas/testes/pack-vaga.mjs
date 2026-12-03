@@ -7,7 +7,7 @@ const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('andre', 'André'
 for (const x of s.amigosIa) x.amigaEntrar?.('andre', true); s.passo(0.05);
 const ids = ['dario', 'kira', 'rufo', 'lis'], bots = ids.map((id) => s.amigosIa.find((x) => x.AMIGA.id === id));
 const pedrao = MAPA_CLAREIRA.npcs.find((n) => n.id === 'm_pedra'), joca = MAPA_CLAREIRA.npcs.find((n) => n.id === 'm_lenha');
-const cx = pedrao.x + 6, cz = pedrao.z + 2;
+const cx = -40 + 6, cz = -30 + 2; // o lugar de antes do Pedrão, no chão plano da Clareira (2026-12-03 ele foi para o Juncal)
 Object.assign(j, { x: cx + 2, z: cz, y: 0, criando: false, morto: false });
 bots.forEach((b, i) => { b.amiga.amigosDe = { [j.conta]: 1 }; Object.assign(b.amiga, { x: cx + 3 + i, z: cz + 1 }); ok(b.entrarTimeAmiga(b.amiga, j), ids[i] + ' no time'); });
 j.prog.carrinho = { lv: 2, comb: 50, vida: 2500, quebrado: false, packs: [], chao: { x: cx, z: cz, ry: 0 } };

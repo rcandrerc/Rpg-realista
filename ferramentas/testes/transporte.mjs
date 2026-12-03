@@ -17,11 +17,13 @@ const ir = (x, z) => { j.x = x; j.z = z; j.y = 0; };
 // conta do Quimera
 ok(Object.keys(PACKS).filter(k => k !== 'sal').length === 12 && PACKS.brasa.base === 220 && PACKS.lenha.base === 45, '12 packs com a base do Quimera (+ sal do Bartolo)');
 ok(Math.abs(fatorDistancia(0) - 0.3) < 1e-9 && Math.abs(fatorDistancia(462) - 3.6) < 0.01 && Math.abs(fatorDistancia(140) - 1.3) < 1e-9 && fatorDistancia(5000) === 6, 'distância: 0,3 + d/140 até 462 m, máximo 6');
-ok(MERCADORES_PACK.every((m) => npc(m.id)?.funcao === 'pack'), 'mercadores de pack estão no mapa');
+ok(MERCADORES_PACK.every((m) => (npc(m.id)?.funcao === 'pack') === !m.semPack) && npc('m_peixe') && !npc('m_peixe').funcao, 'mercadores de pack estão no mapa (o Nico ficou só pescador)');
 for (const P of Object.values(PACKS)) for (const k of Object.keys(P.custo)) if (!ITENS[k]) ok(false, 'material existe: ' + k);
 
 // fazer pack no Seu Joca (lenha)
-const joca = npc('m_lenha'), pedrao = npc('m_pedra');
+// "pedrao": o outro mercador das entregas. 2026-12-03 o Pedrão foi para o Juncal (rota segura, 300 fixo); a conta da distância e a
+// Regra F seguem testadas com o Bráulio (PvP, a leste do Rio dos Juncos)
+const joca = npc('m_lenha'), pedrao = npc('m_couro');
 ir(joca.x + 1, joca.z);
 s.eventos = []; s.pack('P', { acao: 'fazer', npc: 'm_lenha' });
 ok(avisos().some((t) => /Falta material/.test(t)) && !j.prog.pack, 'sem material não faz');
@@ -48,14 +50,23 @@ s.eventos = []; s.voltarVila('P'); ok(!j.vila && avisos().some((t) => /pack/.tes
 ir(pedrao.x + 1, pedrao.z);
 const d = Math.hypot(pedrao.x - joca.x, pedrao.z - joca.z), esperado = precoPack(j.prog.pack, pedrao, 0);
 const ouro0 = j.prog.ouro || 0;
-s.eventos = []; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
+s.eventos = []; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'costas' });
 ok(!j.prog.pack && j.prog.ouro - ouro0 === esperado && esperado > 45, `entregou a ${d.toFixed(0)} m por ${esperado} de ouro`);
 // mercado cheio (regra F, André 2026-12-02): depois de PACK_REGRAS.mercado.livres entregas, em qualquer mercador, cai a cada uma
 const { PACK_REGRAS: PRM, mercadoK: mK } = { ...(await import('../../shared/dados.js')), ...(await import('../../shared/transporte.js')) };
-for (let i = 0; i < PRM.mercado.livres + 2; i++) { j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' }); }
-s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o1 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
-ok(j.prog.ouro - o1 < esperado && avisos().some((t) => /mercado cheio/.test(t)), 'mercado cheio paga menos: ' + (j.prog.ouro - o1));
+for (let i = 0; i < PRM.mercado.livres + 2; i++) { j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'costas' }); }
+s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o1 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'costas' });
+ok(j.prog.ouro - o1 < precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, pedrao, j.prog.prof?.mer) && avisos().some((t) => /mercado cheio/.test(t)), 'mercado cheio paga menos: ' + (j.prog.ouro - o1)); // com os pontos de Mercador de agora (2026-12-03: o Bráulio paga mais e o Mercador sobe mais)
 ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j.prog, 'm_pedra', 'lenha'), 'a queda vale em qualquer mercador e pack (trocar de mercador não zera)');
+// rota segura (André 2026-12-03): Joca (Clareira) -> Pedrão (Juncal), os dois na área inicial: 300 fixo, mesmo com o mercado
+// cheio, e não conta na Regra F
+{ const seg = npc('m_pedra'), n0 = JSON.stringify(j.prog.pkD); ir(seg.x + 1, seg.z);
+  s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o3 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
+  ok(!j.prog.pack && j.prog.ouro - o3 === precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && JSON.stringify(j.prog.pkD) === n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, fora da Regra F`);
+  const { naZonaInicial: nz } = await import('../../shared/dados.js');
+  ok(nz(joca.x, joca.z) && nz(seg.x, seg.z) && !nz(pedrao.x, pedrao.z) && !nz(npc('m_metal').x, npc('m_metal').z) && !nz(npc('m_horta').x, npc('m_horta').z), 'só Joca, Pedrão e Marta ficam na área segura; Malaquias e Sálvia no PvP');
+  ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_conserva,m_lenha,m_pedra', 'mercadores na área segura: Joca, Pedrão e Marta (cais)');
+  ir(pedrao.x + 1, pedrao.z); }
 
 // pack largado e pego
 j.prog.pack = { k: 'pedra', ox: 0, oz: 0 };
@@ -127,7 +138,7 @@ ok(!c.quebrado && c.vida === VEICULOS.carrinho.vida, 'consertou (8 lenha + 1 bar
 // entregar do carrinho perto do mercador
 s.packsChao = []; c.packs = [{ k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }];
 c.chao = { x: pedrao.x + 3, z: pedrao.z, ry: 0 }; ir(pedrao.x + 1, pedrao.z);
-const o2 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'carrinho', i: 0 });
+const o2 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'carrinho', i: 0 });
 ok(!c.packs.length && j.prog.ouro > o2, 'entregou do carrinho');
 
 // barquinho e navio no Lago Grande
