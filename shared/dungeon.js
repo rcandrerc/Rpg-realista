@@ -41,7 +41,7 @@ export function rampaDaBoca(def, grau = 25) {
   if (util(B, N) * tg >= drop) return def;
   const L = Math.hypot(N.x - B.x, N.y - B.y), ux = (N.x - B.x) / L, uy = (N.y - B.y) / L, vx = -uy, vy = ux;
   const outros = def.nos.slice(2);
-  for (const k of [2, 3, 4, 5, 6, 7]) for (const w of [14, 18, 11, 22, 26]) for (const sg of [1, -1]) {
+  for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10]) for (const w of [14, 18, 11, 22, 26, 30, 34]) for (const sg of [1, -1]) {
     const pts = [B];
     for (let i = 1; i < k; i++) { const t = i / k, lado = (i % 2 ? 1 : -1) * sg * w; pts.push({ x: B.x + (N.x - B.x) * t + vx * lado, y: B.y + (N.y - B.y) * t + vy * lado, r: 5, tipo: 'rampa' }); }
     pts.push(N);
@@ -126,7 +126,19 @@ export function montarDungeon(def0) {
         por(i, j, y, ref + e.teto * (1 - 0.25 * d * d), (1 - d) * 0.9);
       }
   }
-  return { id: def.id, nome: def.nome, nos, arestas, x0, z0, nx, nz, passo: PASSO, chao, teto, caixa: [x0, z0, x0 + (nx - 1) * PASSO, z0 + (nz - 1) * PASSO], fogueiras: def.corrida?.fogueiras || [] };
+  // poço (D4, André 2026-12-03: a ilha é pequena demais para rampa): a boca e o salão 1 não se ligam por corredor; no
+  // fundo da boca um poço desce (o servidor leva o time) e na beira do salão 1 a corda sobe. desce/sobe = onde pisar,
+  // chega/volta = onde aparece (longe do outro ponto, para não voltar na hora)
+  let poco = null;
+  if (def.poco) {
+    const B = nos[0], N = nos[1], fr = [O.dx, O.dz];
+    const ch = (x, z) => { const i = Math.round((x - x0) / PASSO), j = Math.round((z - z0) / PASSO); const v = chao[j * nx + i]; return v === ROCHA ? null : v / 100; };
+    const p = (x, z, y0) => ({ x: +x.toFixed(2), z: +z.toFixed(2), y: +(ch(x, z) ?? y0).toFixed(2) });
+    const ang = Math.atan2(B.z - N.z, B.x - N.x); // a corda fica no lado do salão virado para a boca
+    poco = { desce: p(B.x + fr[0] * B.r * 0.45, B.z + fr[1] * B.r * 0.45, B.y), volta: p(B.x - fr[0] * B.r * 0.35, B.z - fr[1] * B.r * 0.35, B.y),
+      sobe: p(N.x + Math.cos(ang) * N.r * 0.6, N.z + Math.sin(ang) * N.r * 0.6, N.y), chega: p(N.x, N.z, N.y), r: 1.6 };
+  }
+  return { id: def.id, nome: def.nome, nos, arestas, x0, z0, nx, nz, passo: PASSO, chao, teto, caixa: [x0, z0, x0 + (nx - 1) * PASSO, z0 + (nz - 1) * PASSO], fogueiras: def.corrida?.fogueiras || [], poco };
 }
 
 // chão e teto da dungeon em (x, z), ou null fora (rocha). O chão é bilinear entre as 4 células em volta (rampa lisa),
@@ -157,5 +169,5 @@ export function dentroDeDungeon(x, z, y) {
 // o que o app precisa (o exportador comprime as grades): client/exportar-godot/mundo.mjs grava dados/dungeons.json
 export function dungeonParaApp(D) {
   return { id: D.id, nome: D.nome, x0: D.x0, z0: D.z0, nx: D.nx, nz: D.nz, passo: D.passo, chao: D.chao, teto: D.teto,
-    fogueiras: D.fogueiras || [], nos: D.nos, arestas: D.arestas.map(({ a, b, obs, larg }) => ({ a, b, obs: obs || '', larg: +larg.toFixed(2) })) };
+    fogueiras: D.fogueiras || [], poco: D.poco || null, nos: D.nos, arestas: D.arestas.map(({ a, b, obs, larg }) => ({ a, b, obs: obs || '', larg: +larg.toFixed(2) })) };
 }

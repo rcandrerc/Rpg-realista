@@ -25,7 +25,7 @@ for (const G of DUNGEONS.slice(1)) {
       const x = D.x0 + i * D.passo, z = D.z0 + j * D.passo; if (Math.hypot(x - f.x, z - f.z) < 9) continue;
       const h = alturaMundo(M, x, z); if (h < 0) mar++; pior = Math.min(pior, h - D.teto[k] / 100);
     }
-    ok(pior >= 5 && mar === 0, `${nome}: rocha por cima (pior ${pior.toFixed(1)} m) e nada no mar (${mar})`);
+    ok(pior >= 5 && (G.mar || mar === 0), `${nome}: rocha por cima (pior ${pior.toFixed(1)} m)` + (G.mar ? ' (fundo, debaixo do mar)' : ` e nada no mar (${mar})`));
   }
   // chão
   {
@@ -51,6 +51,14 @@ for (const G of DUNGEONS.slice(1)) {
   ok(C?.def === G && !!b.caverna && Object.keys(G.passe.usa).every((k) => !a.prog.mochila.some((o) => o?.k === k)), `${nome}: o selo pegou o material e o time entrou`);
   for (let t = 0; t < 40; t++) s.passo(0.05);
   ok(!!a.caverna, `${nome}: na frente do selo a entrada vale`);
+  if (D.poco) { // D4: o poço leva o time (e volta pela corda)
+    const P = D.poco; Object.assign(a, { x: P.desce.x, z: P.desce.z, y: P.desce.y, chao: true }); a.pocoT = 0;
+    for (let t = 0; t < 12; t++) s.passo(0.05);
+    ok(Math.hypot(a.x - P.chega.x, a.z - P.chega.z) < 0.5 && s.naDungeon(a) && !!a.caverna, `${nome}: o poço desceu para o salão 1`);
+    a.pocoT = 0; Object.assign(a, { x: P.sobe.x, z: P.sobe.z, y: P.sobe.y });
+    for (let t = 0; t < 12; t++) s.passo(0.05);
+    ok(Math.hypot(a.x - P.volta.x, a.z - P.volta.z) < 0.5 && !!a.caverna, `${nome}: a corda subiu para a boca`);
+  }
   const no = (j, i, d = 0) => { const n = D.nos[i], c = noDungeon(D, n.x + d, n.z); Object.assign(j, { x: n.x + d, z: n.z, y: c.y, chao: true }); };
   let nasceram = 0;
   for (const w of cr.ondas) {

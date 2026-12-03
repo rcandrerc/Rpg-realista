@@ -234,6 +234,26 @@ export const Corrida = {
       if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }
       C.vazia = 0;
       const vivos = dentro.filter((j) => !j.morto && this.naDungeon(j));
+      // poço (D4): pisou na boca do poço, desce para o salão 1; pisou na corda, sobe para a boca (3 s até o próximo)
+      const Pc = C.D.poco;
+      if (Pc) for (const j of vivos) {
+        if ((j.pocoT || 0) > this.tempo) continue;
+        for (const [de, para] of [['desce', 'chega'], ['sobe', 'volta']]) {
+          const q = Pc[de]; if (Math.hypot(j.x - q.x, j.z - q.z) > Pc.r || Math.abs((j.y || 0) - q.y) > 2) continue;
+          const o = Pc[para], x0 = j.x, z0 = j.z;
+          Object.assign(j, { x: o.x, y: o.y, z: o.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null, pocoT: this.tempo + 3 });
+          j.cliente = null; j.orcT = null;
+          this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(o.x), y: r2(o.y), z: r2(o.z), poco: 1 });
+          if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto: de === 'desce' ? 'Você desceu pelo poço' : 'Você subiu pela corda' });
+          // os recrutas do time que estão perto vão junto (eles não acham o poço sozinhos)
+          if (!j.bot) for (const b of vivos) if (b.bot && b !== j && Math.hypot(b.x - x0, b.z - z0) < 15 && !((b.pocoT || 0) > this.tempo)) {
+            const bx = b.x, bz = b.z, ox = o.x + (Math.random() - 0.5) * 2, oz = o.z + (Math.random() - 0.5) * 2;
+            Object.assign(b, { x: ox, y: o.y, z: oz, vy: 0, chao: true, acao: null, pocoT: this.tempo + 3 });
+            this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
+          }
+          break;
+        }
+      }
       for (const w of C.ondas) {
         if (w.feita) continue;
         const n = C.D.nos[w.no];

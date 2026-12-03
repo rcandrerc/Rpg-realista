@@ -996,6 +996,13 @@
    "venda": 55,
    "desc": "Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: o selo faz o passe na hora se você tiver o material."
   },
+  "passe_cristal": {
+   "nome": "Passe do Coração de Cristal",
+   "mat": true,
+   "pilha": 20,
+   "venda": 75,
+   "desc": "Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+  },
   "lambari": {
    "nome": "Lambari",
    "pilha": 99,

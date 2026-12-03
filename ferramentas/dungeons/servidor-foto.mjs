@@ -10,7 +10,11 @@ Simulacao.prototype.adicionarJogador = function (...a) {
   const j = add.apply(this, a);
   if (j && !j.bot) {
     j.prog.nivel = Number(process.env.FOTO_NV || 24);
-    for (const G of DUNGEONS) j.prog.mochila[j.prog.mochila.indexOf(null)] = { k: G.passe.k, n: 3 }; // um passe de cada dungeon
+    for (const G of DUNGEONS) { // um passe de cada dungeon (com a mochila cheia do saque das outras fotos, abre lugar)
+      const M = j.prog.mochila; let i = M.findIndex((o) => o?.k === G.passe.k); if (i < 0) i = M.indexOf(null);
+      if (i < 0) i = M.findIndex((o) => !String(o?.k).startsWith('passe_'));
+      if (i >= 0) M[i] = { k: G.passe.k, n: 3 };
+    }
     this.aplicarStatus?.(j);
     j.fotoDg = true;
   }

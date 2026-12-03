@@ -183,6 +183,13 @@ func roteiro_gruta() -> void:
 	await andar(sp, amostra(A, float(A[A.size() - 1].s)))
 	await andar(m.heroi.position, no_pos(0))
 	await foto("03-boca")
+	# D4: a boca desce por um poço (shared/corrida.js): pisa no buraco e espera o servidor levar para o salão 1
+	var poco = D.get("poco", null)
+	if poco != null:
+		var dp := Vector3(float(poco.desce.x), float(poco.desce.y), float(poco.desce.z))
+		await andar(m.heroi.position, dp, 3.0)
+		await esperar(90)
+		await foto("03-poco-chegou")
 	# caminho principal (sem becos nem laços), da boca ao chefe
 	var viz := {}
 	var chefe := 0
@@ -192,6 +199,8 @@ func roteiro_gruta() -> void:
 	for e in D.arestas:
 		viz[int(e.a)] = viz.get(int(e.a), []) + [int(e.b)]
 	var cam := [0]
+	if poco != null:
+		cam = [1]
 	while cam[cam.size() - 1] != chefe and cam.size() < 60:
 		var prox: Array = viz.get(cam[cam.size() - 1], [])
 		var ok := false

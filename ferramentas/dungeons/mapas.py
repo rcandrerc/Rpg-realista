@@ -25,12 +25,15 @@ DUNGEONS = [
        ondas=16, chefe='Titã de Cristal', passe='75 fragmentos · 8 Selos · 12 cristais · 6 aço', reliq='Coração de Cristal',
        obs={1: 'bur', 2: 'esc', 4: 'pul', 6: 'deg', 7: 'bur', 9: 'esc', 11: 'pul', 13: 'esc', 15: 'bur', 16: 'pul'},
        ondasEm=[1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19], elite=10, fog=[6, 12, 17], ramos=5, monstros='golens de cristal, imps'),
-  dict(n=5, nome='Forja Afundada', cav='Gruta da Serra de Aurora', nv=80, alvo=650, tempo='25 min', semente=53, cor=((110, 62, 46), (236, 140, 80)),
-       ondas=10, chefe='Cinzaréu, o Dragão das Cinzas', passe='30 fragmentos · 4 Selos · 6 cristais', reliq='Cinza Viva',
-       obs={1: 'ram', 2: 'lav', 4: 'esc', 6: 'pul', 8: 'lav', 10: 'bur', 12: 'esc'}, ondasEm=[1, 2, 3, 5, 6, 7, 9, 10, 11, 13], elite=8, fog=[4, 9], ramos=5, monstros='golens de magma, Imp Chefe, Warroks', lava=True),
-  dict(n=6, nome='Santuário de Vesper', cav='Gruta da Névoa', nv=100, alvo=750, tempo='30 min', semente=67, cor=((70, 60, 92), (178, 160, 214)),
-       ondas=12, chefe='Arauto de Vesper', passe='40 fragmentos · 6 Selos · 8 cristais', reliq='Véu de Vesper',
-       obs={1: 'bur', 3: 'esc', 5: 'bei', 7: 'pul', 9: 'bur', 11: 'esc', 13: 'pon', 14: 'pul'}, ondasEm=[1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 15], elite=9, fog=[5, 10, 14], ramos=6, monstros='Velados, Warroks, lobos da névoa'),
+  # D5 e D6 v2 (maiores, com parkour; André 2026-12-03)
+  dict(n=5, nome='Forja Afundada', cav='Gruta da Serra de Aurora', nv=80, alvo=860, tempo='22 min', semente=53, cor=((110, 62, 46), (236, 140, 80)),
+       ondas=17, chefe='Cinzaréu, o Dragão das Cinzas', passe='95 fragmentos · 11 Selos · 18 cristais', reliq='Cinza Viva',
+       obs={1: 'deg', 2: 'esc', 4: 'pul', 5: 'bur', 7: 'esc', 9: 'pul', 10: 'deg', 12: 'bur', 14: 'esc', 16: 'pul', 17: 'bur'},
+       ondasEm=[1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 20], elite=11, fog=[6, 11, 16], ramos=6, monstros='golens de magma, Imp Chefe, Warroks'),
+  dict(n=6, nome='Santuário de Vesper', cav='Gruta da Névoa', nv=100, alvo=960, tempo='30 min', semente=67, cor=((70, 60, 92), (178, 160, 214)),
+       ondas=19, chefe='Arauto de Vesper', passe='120 fragmentos · 15 Selos · 24 cristais', reliq='Véu de Vesper',
+       obs={1: 'bur', 2: 'esc', 4: 'pul', 5: 'deg', 7: 'esc', 8: 'bur', 10: 'pul', 12: 'esc', 13: 'deg', 15: 'bur', 17: 'pul', 18: 'esc', 19: 'pul'},
+       ondasEm=[1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22], elite=12, fog=[6, 12, 17, 21], ramos=7, monstros='Velados, Warroks, lobos da névoa'),
 ]
 
 def gerar(D):

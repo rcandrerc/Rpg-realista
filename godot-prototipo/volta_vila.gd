@@ -166,17 +166,19 @@ func cancelar(motivo := "Volta para a vila cancelada") -> void:
 		m.heroi_anim.play("parada" if m.h.modo == "Magia" else "espada_parada", 0.3)
 
 # chegou na praça (sozinho: aqui mesmo; online: o servidor manda onde, no evento "vila"). totem: chegou num totem
-func chegar(para: Vector3, totem_id := "", guilda := false) -> void:
+func chegar(para: Vector3, totem_id := "", guilda := false, poco := false) -> void:
 	var de: Vector3 = m.heroi.position
 	if totem_id == "" and canal.has("totem") and not m.on():
 		totem_id = str(canal.totem.id)
 	canal = {}
 	m.acao = {}
-	m.mov.por_em(para)
+	m.mov.por_em(para, poco) # poço da dungeon (D4): a altura que o servidor mandou (o salão fica debaixo da ilha)
 	m.heroi.position = m.mov.posicao()
 	m.cam.colocar(m.heroi.position)
 	m.fx.volta_vila_fim(m.heroi, true, de)
 	m.heroi_anim.play("parada" if m.h.modo == "Magia" else "espada_parada", 0.3)
+	if poco: # o aviso do poço vem do servidor; não é Voltar para a vila (nem recarga)
+		return
 	var t: Dictionary = m.totem.dados(totem_id) if totem_id != "" else {}
 	if not t.is_empty():
 		if not m.on(): # sozinho: paga aqui e o totem vira o lugar de renascer (online vem no progresso do servidor)
