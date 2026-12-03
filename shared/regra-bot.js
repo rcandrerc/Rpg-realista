@@ -78,6 +78,18 @@ export function contarGrind(sim, a, dt) { if (dt > 0 && !timeComJogadorReal(sim,
 // a faixa dos campos do nível (ordenados do mais forte): acima de GUERRA.tregua (só lado da raça até lá), os 3 mais fortes para
 // todo bot (André 2026-12-02: "depois que ela puder, ela vai pros bichos nível 60"); até lá, o gosto dele (rotina.campo)
 export function faixaCampoBot(ladoSo, gosto) { return !ladoSo ? [0, 3] : { alto: [0, 3], medio: [1, 4], baixo: [2, 6], longe: [0, 99] }[gosto] || [0, 3]; }
+// CAMPO DO NÍVEL (André 2026-12-03: "por que Gael grindou 90 minutos e tá em 41, enquanto Renata e Sigrun grindou 117, 103
+// minutos e tá bem abaixo"): os campos ficam de 2 a 5 níveis um do outro (do Nv 1 ao 30, de 5 em 5), e a faixa pela posição
+// na lista (os 3 mais fortes; o gosto "medio" do 2º ao 4º, o "baixo" do 3º ao 6º) mandava bot Nv 23 para campo Nv 10 e bot
+// Nv 54 para campo Nv 47: 6% a 20% do XP de um bicho do nível dele (xpNivel, shared/progresso.js). Só entra na faixa campo
+// até CAMPO_ABAIXO níveis abaixo do bot (XP de 60% para cima); sem nenhum tão perto, o mais forte que ele aguenta. A faixa
+// do gosto e os 3 mais fortes valem dentro disso. ok: os campos que ele pode, do mais forte para o mais fraco.
+export const CAMPO_ABAIXO = 4;
+export function camposDoNivelBot(ok, nivel, faixa) {
+  const perto = ok.filter((c) => (c.nivel || 1) >= nivel - CAMPO_ABAIXO), base = perto.length ? perto : ok.slice(0, 1);
+  const l = base.slice(faixa[0], faixa[1]);
+  return l.length ? l : base.slice(0, 3);
+}
 
 // OURO DO LÍDER BOT (André 2026-12-02, todos os líderes de clã bot): primeiro a reserva do cofre (semana dos recrutas e taxa
 // da base, mais 20%: encherCofreNpc); o ouro NOVO que entra na bolsa depois disso vai metade para subir o clã de nível

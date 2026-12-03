@@ -48,9 +48,10 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
   ok(Math.abs(moralDoDia(corpo(1.5 * 3600)) - 65.6) < 1, 'curva: 1,5 h de grind sozinho deixa a moral em ~66');
 }
 
-// CAMPO DE CAÇA: acima do Nv 30 todo bot vai nos 3 campos mais fortes do nível, qualquer que seja o gosto dele
+// CAMPO DE CAÇA: acima do Nv 30 todo bot vai nos 3 campos mais fortes do nível, qualquer que seja o gosto dele (e desde
+// 2026-12-03 só campo até 4 níveis abaixo dele, camposDoNivelBot: os 3 daqui são o 64, o 62 e o 61; o 56 e o 50 não entram)
 {
-  const cacas = [70, 66, 62, 58, 54, 50, 46].map((n, i) => ({ def: { id: 'c' + i, nivel: n, x: i * 50, z: 0 } }));
+  const cacas = [70, 66, 64, 62, 61, 56, 50].map((n, i) => ({ def: { id: 'c' + i, nivel: n, x: i * 50, z: 0 } }));
   const vistos = {};
   for (const [k, gosto] of [...Object.keys(tipos).map((k) => [k, 'baixo']), ['recruta do jogador', 'alto']]) {
     const c = Object.assign(ctx(k), { cacas, amigosIa: [], rotinaAmiga: () => ({ campo: gosto }), moradiaAmiga: () => ({ x: 0, z: 0 }) });

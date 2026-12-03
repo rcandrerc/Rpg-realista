@@ -1353,7 +1353,8 @@ function itemLeve(k, nome, cor, n, sub, sel, toque) {
   if (cor) q.style.borderColor = cor;
   q.append(desenhoItem(k, nome, cor)); if (n > 1) q.append(el('b', null, num(n)));
   d.title = nome; d.onclick = toque;
-  d.append(q, el('small', null, sub != null ? num(sub) : n > 1 ? num(n) : ''));
+  // sem preço: o nome embaixo (a quantidade já vai no selo do ícone; antes saía repetida e o cristal azul ficava sem nome)
+  d.append(q, sub != null ? el('small', null, num(sub)) : el('small', 'nomeIt', nome || ''));
   return d;
 }
 // grade da mochila: tocar escolhe o item (onde = o que o botão vai fazer)
@@ -2082,13 +2083,35 @@ function cartaoCriar() {
   // a Recipedia do jogo (menu.gd montar_recipedia, André 2026-11-21): busca pelo nome e os filtros de estação; carvão e
   // barras aparecem (Fornalha) para consultar e se fazem na janela da fornalha
   const ch = el('div', 'chips'); ch.style.flexWrap = 'wrap'; ch.style.marginBottom = '8px';
-  for (const [k, n] of [['', 'Todas'], ['bancada', 'Bancada'], ['bigorna', 'Bigorna'], ['fornalha', 'Fornalha'], ['fogao', 'Fogão']]) {
+  for (const [k, n] of [['', 'Todas'], ['ferramentas', 'Ferramentas'], ['bancada', 'Bancada'], ['bigorna', 'Bigorna'], ['fornalha', 'Fornalha'], ['fogao', 'Fogão'], ['estacoes', 'Estações'], ['casa', 'Casa'], ['moveis', 'Móveis'], ['cla', 'Clã']]) {
     const b = el('button', estRec === k ? 'ativo' : null, n); b.onclick = () => { estRec = k; leve.sujo = true; desenharJogar(); }; ch.append(b);
   }
   const busca = el('input'), lista = el('div'); busca.type = 'search'; busca.className = 'busca'; busca.placeholder = '🔍 Buscar receita'; busca.value = buscaRec; busca.style.boxSizing = 'border-box';
   busca.oninput = () => { buscaRec = busca.value; montar(); };
   c.append(ch, busca, lista);
+  // Ferramentas, Estações, Casa, Móveis e Clã (os submenus do Criar do jogo, msg 'fabricar'): o machado e a picareta de
+  // pedra se fazem na mão; o resto pede bancada perto (o servidor diz o motivo, como no jogo)
+  const GRUPO = { ferramentas: 'Ferramentas', estacoes: 'Estações', casa: 'Casa', moveis: 'Móveis', cla: 'Clã' };
+  const obras = (t, so) => { let algum = false, g0 = '';
+    for (const [k, nome, usa, g, banc, motivo, seg, varios] of RC.ob || []) {
+      if ((so ? g !== so : estRec && g !== estRec) || (t && !semAcento(nome).includes(t))) continue; algum = true;
+      if (g !== g0) { g0 = g; lista.append(el('div', 'faz', GRUPO[g] || g)); }
+      const id = 'ob:' + k, sel = criarSel === id;
+      const b = el('button', 'linha' + (sel ? ' ativo' : '')); b.append(el('span', null, nome), el('span', null, motivo ? '✕' : `${seg} s`));
+      b.onclick = () => { criarSel = sel ? '' : id; leve.sel = sel ? null : { onde: 'obra' }; leve.sujo = true; desenharJogar(); }; lista.append(b);
+      if (!sel) continue;
+      const f = el('div', 'icones'); for (const [m, n, q] of usa) f.append(icone(m, n, temMo(m), q)); lista.append(f);
+      if (motivo) {
+        lista.append(el('div', 'faz', motivo));
+        const E = banc && /bancada/.test(motivo) && RC.est.filter((o) => o[0] === 'bancada').sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] }))[0];
+        if (E) lista.append(bt(`Ir até ${E[1].split(',')[0]} · ${metros({ x: E[2], z: E[3] })}`, () => irLeve({ x: E[2], z: E[3] + 1.5, nome: E[1].split(',')[0] })));
+      } else if (!leve.fab) lista.append(varios ? linhaQtd((n) => `Criar ${n}`, 1, (n) => { criarSel = ''; mandar('fabricar', { k, n: Math.min(RC.max, n) }); }, [], true) : bt(`Criar ${nome}`, () => { criarSel = ''; mandar('fabricar', { k, n: 1 }); }));
+    }
+    return algum;
+  };
   const montar = () => { limpar(lista); const t = semAcento(buscaRec), c = lista; let algum = false;
+  if (!estRec || estRec === 'ferramentas') algum = obras(t, 'ferramentas') || algum; // ferramentas primeiro: é o que o novato precisa antes de tudo
+  if (GRUPO[estRec] && estRec !== 'ferramentas') algum = obras(t) || algum;
   let est = '';
   for (const [r, nome, usa, ek, estNome, perto, motivo, seg] of RC.r) {
     if ((estRec && ek !== estRec) || (t && !semAcento(nome).includes(t))) continue; algum = true;
@@ -2110,6 +2133,7 @@ function cartaoCriar() {
     // a janelinha de quantidade (jogo leve mais simples): o material vai junto; tocar fora fecha e desmarca
     if (!ruim && !leve.fab && leve.sel?.onde === 'criar' && leve.sel.r === r) { const g = el('div', 'icones'); for (const [k, n, q] of usa) g.append(icone(k, n, temMo(k), q)); c.append(linhaQtd((n) => `Criar ${n}`, 1, (n) => { criarSel = ''; mandar('criar', { r, n: Math.min(RC.max, n) }); }, [g], true)); }
   }
+  if (!estRec) for (const g of ['estacoes', 'casa', 'moveis', 'cla']) algum = obras(t, g) || algum;
   if (!algum) c.append(el('div', 'faz', t ? 'Nada encontrado.' : 'Nenhuma receita aqui.'));
   };
   montar();
@@ -2198,7 +2222,9 @@ function listaMapa(M) {
   { // os atalhos (Minha base, totem, leilão, loja) numa seção como as outras
     const base = M.lug.find((o) => o[0] === 'vilas' && o[1] === 'Base do clã'), nPerto = (f) => maisPerto(M.npcs.filter(f));
     const tot = maisPerto(M.totens.filter((t) => t.d)), lei = nPerto((n) => n.f === 'leilao'), loja = nPerto((n) => n.f === 'loja');
-    const at = [['🏰 Minha base', base && [base[2], base[3], 'Base do clã']], ['🗿 Totem mais perto', tot && [tot.x, tot.z, `Totem ${tot.n}`]], ['⚖️ Leilão', lei && [lei.x, lei.z, lei.n.split(',')[0]]], ['🛒 Loja mais perto', loja && [loja.x, loja.z, loja.n.split(',')[0]]]].filter((o) => o[1]);
+    const at = [['🏰 Minha base', base && [base[2], base[3], 'Base do clã']], ['🗿 Totem mais perto', tot && [tot.x, tot.z, `Totem ${tot.n}`]], ['⚖️ Leilão', lei && [lei.x, lei.z, lei.n.split(',')[0]]], ['🛒 Loja mais perto', loja && [loja.x, loja.z, loja.n.split(',')[0]]],
+      // o MEU carrinho e o MEU mercante no mundo (como o mapa do 3D, #1236): para voltar neles depois de morrer ou de largar
+      ['🛞 Meu carrinho', leve.pk?.car?.onde === 1 && leve.pk.car.x != null && [leve.pk.car.x, leve.pk.car.z, 'Meu carrinho']], ['⛵ Meu mercante', leve.f?.nv && leve.f.vc !== 'n' && [leve.f.nv[1], leve.f.nv[2], 'Meu mercante']]].filter((o) => o[1]);
     const t = el('button', 'sec'); t.append(el('span', null, `${secAberta === 'atalhos' ? '▾' : '▸'} Atalhos`), el('small', null, String(at.length)));
     t.onclick = () => { secAberta = secAberta === 'atalhos' ? '' : 'atalhos'; leve.sujo = true; desenharJogar(); }; c.append(t);
     if (secAberta === 'atalhos') for (const [txt, [x, z, nome]] of at) { const b = linha(txt, x, z); b.onclick = () => marcarLugar({ x, z, nome }); c.append(b); }
@@ -2572,6 +2598,8 @@ function barraTopo() {
     $('jogarAba').append(t);
   }
   t.classList.toggle('recolhido', topoRecolhido);
+  const semMissoes = leve.mapa?.ml && !Object.values(leve.mapa.ml).some(Boolean); // missões desligadas (MISSOES_LIGA): o ícone some, como no jogo (menu_topo.gd)
+  for (const b of t.querySelectorAll('button[data-k=missoes]')) b.hidden = !!semMissoes;
   for (const b of t.querySelectorAll('button[data-k]')) { const k = b.dataset.k; b.classList.toggle('on', k === 'vila' ? leve.rec > Date.now() : PAINEL_TOPO.has(k) ? painelLeve === k : aba === k); }
 }
 // o minimapa no canto (como o do jogo): o mapa grande em volta do herói; tocar abre o mapa geral com o Ir para
@@ -3294,7 +3322,7 @@ function desenharMissoes() {
   const linhaBts = (c, ...b) => { const d = el('div', 'bts'); d.append(...b); c.append(d); };
   // História
   { const c = card('📖 História'), H = S.hi;
-    if (!H) c.append(el('div', 'faz', 'Você terminou a história. 🎉'));
+    if (!H) c.append(el('div', 'faz', leve.mapa?.ml && !leve.mapa.ml.historia ? 'A história está desligada por enquanto.' : 'Você terminou a história. 🎉'));
     else {
       c.append(el('div', null, H.nome), el('div', 'faz', H.ac ? H.txt : H.nn ? `Missão nova: fale com ${H.nn} para aceitar.` : `Abre no Nv ${H.nv}. Até lá: diárias, caça e coleta.`));
       const b = [];

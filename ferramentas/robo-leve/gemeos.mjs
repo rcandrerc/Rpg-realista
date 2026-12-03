@@ -295,10 +295,16 @@ function lutarB(on) {
     B.rota = null; mandarB('habQ', { id: 'espada_basico', v: b.v, b: true });
   }, 200);
 }
+// o campo pode estar vazio bem na hora (03/12 09:09: "sem monstro perto" no golpe e no Atacar; às 09:38, no mesmo campo, tinha):
+// espera até 30 s um monstro chegar a 30 m antes de desistir, e diz quantos havia a 60 m
+async function monstroPerto(raio = 30, ms = 30e3) {
+  const e = await esperarAte(async () => { const s = await estado(); return maisPerto(s, s.A, raio); }, ms, 500);
+  if (e) return { e };
+  const s = await estado(); return { erro: `sem monstro perto (30 s esperando; a 60 m: ${s.inimigos.filter((o) => !o.treino).length})` };
+}
 async function lutaBasica(segundos = 12) {
-  const s0 = await estado();
-  const eA = maisPerto(s0, s0.A, 30);
-  if (!eA) return anotar('Golpe básico (segurando)', { erro: 'sem monstro perto', A: {}, B: {} });
+  const { e: eA, erro } = await monstroPerto();
+  if (!eA) return anotar('Golpe básico (segurando)', { erro, A: {}, B: {} });
   // os dois ficam onde chegaram (os monstros vêm) e seguram o básico: o servidor mira no mais perto, nos dois
   lutaAnda = false; lutarB(true);
   // Leve: segura o botão grande (o básico), como o dedo no jogo. Jogo: o laço acima (um 'habQ' do básico a cada 0,2 s)
@@ -349,8 +355,8 @@ async function testeCura() {
 // tocar no monstro no mapa e no Atacar (o leve anda até ele) x andar até o monstro pelo joystick do jogo
 async function testeAtacar() {
   await garantirCampo();
-  const s0 = await estado(), eA = maisPerto(s0, s0.A, 30);
-  if (!eA) return anotar('Tocar no monstro e Atacar', { erro: 'sem monstro perto', A: {}, B: {} });
+  const { e: eA, erro } = await monstroPerto();
+  if (!eA) return anotar('Tocar no monstro e Atacar', { erro, A: {}, B: {} });
   const mirou = await mirarA(eA), quadro = await tem('#jogarAlvo'), botao = quadro && await tem('#jogarAlvo button:has-text("Atacar")');
   if (botao) await clicar('#jogarAlvo button:has-text("Atacar")', 1000);
   const chegou = mirou && await esperarAte(async () => { const q = await estado(), m = q.inimigos.find((o) => o.id === mirou.id); return !m || d2(q.A, m) < 2.6; }, 10000, 150);

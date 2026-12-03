@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -518,6 +518,7 @@ export const Amiga = {
     j.ia.mira = null; j.ia.naEstrada = false;
     this.cabecaAmiga(dt);
     const ia = j.ia, e = j.entrada, dv = ia.desvioParede;
+    if (!ia.portao) this.portaCasaAmiga(j); // dentro da casa dele, indo para fora: pela porta
     if (!ia.portao) this.muroBaseAmiga(j);
     if (ia.portao && this.portaoBaseAmiga(j)) return; // saindo ou entrando na base do clã pelo portão (muroBaseAmiga)
     if (dv && this.tempo < dv.ate && e && Math.hypot(e.mx, e.mz) > 0.15) { // desviando: anda de lado (um pouco para a frente)
@@ -641,6 +642,35 @@ export const Amiga = {
     }
     ia.desvioParede = { ate: this.tempo + P.desvio, lado: ia.desvioParede?.lado === 1 ? -1 : 1 };
   },
+  // SAI DA CASA PELA PORTA (regra única; relatório das 9h de 2026-12-03, o ponto (700,180) com 31 teleportes: o Ulric, dentro
+  // da casa da base dele depois de pôr a parede do fundo, saía direto para a caça, o Baú do Clã ou a estrada, empurrava a parede
+  // e o destrava de 15 s o passava por ela; Thorvald, Sigrun e Moana iguais, cada um na casa dele). Dentro da casa e indo para
+  // fora dela, por qualquer caminho (a rotina da casa, irPara, já usava a porta), sai primeiro pela porta e, com o destino atrás
+  // da casa, dá a volta pelos cantos. Os pontos andam como os do portão da base (portaoBaseAmiga). Confere 2x por segundo
+  portaCasaAmiga(j) {
+    const ia = j.ia, e = j.entrada;
+    if (this.tempo < (ia.casaT || 0) || !e || Math.hypot(e.mx, e.mz) < 0.15 || j.veiculo || (ia.fase === 'andar' && !ia.av)) return;
+    ia.casaT = this.tempo + 0.5;
+    const L = this.loteDaAmiga(); if (!L || !this.dentroDaCasa(L, j) || !L.pecas.some((p) => p.k === 'porta')) return;
+    const v = ia.viagem, vw = v?.rota?.[v.i];
+    const alvo = ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : { x: j.x + e.mx * 4, z: j.z + e.mz * 4 });
+    if (this.dentroDaCasa(L, alvo)) return; // andando dentro de casa
+    const [a0, b0, a1, b1] = this.AMIGA.dentro, x0 = casaX0(L.def), z0 = casaZ0(L.def), M = 0.9;
+    // por dentro até a porta, a porta e 1,6 m para fora dela: só ali vira para o lado (rente à frente ficam o batente e a tocha)
+    const [px, pz] = this.AMIGA.porta, fora = { x: x0 + px, z: z0 + pz + 1.6 }, pontos = [{ x: fora.x, z: z0 + pz - 1.8 }, { x: fora.x, z: z0 + pz }, fora];
+    // a linha até o destino (os primeiros 20 m) passa rente à casa: vai pelo canto da frente do lado do destino (na linha do
+    // ponto de fora) e, se ainda passa, pelo canto de trás do mesmo lado
+    const corta = (de) => {
+      const d = Math.hypot(alvo.x - de.x, alvo.z - de.z), n = Math.ceil(Math.min(d, 20) / 0.5), ux = (alvo.x - de.x) / (d || 1), uz = (alvo.z - de.z) / (d || 1);
+      for (let k = 1; k < n; k++) { const x = de.x + ux * k * 0.5, z = de.z + uz * k * 0.5; if (x > x0 + a0 - 0.5 && x < x0 + a1 + 0.5 && z > z0 + b0 - 0.5 && z < z0 + b1 + 0.5) return true; }
+      return false;
+    };
+    if (corta(fora)) {
+      const lx = alvo.x < x0 + (a0 + a1) / 2 ? x0 + a0 - M : x0 + a1 + M, frente = { x: lx, z: fora.z };
+      pontos.push(frente); if (corta(frente)) pontos.push({ x: lx, z: z0 + b0 - M });
+    }
+    j.montado = null; ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
+  },
   // a base do clã com muro (André 2026-12-01: "o Dário tá preso na minha muralha... pela cerca eles passavam, pela muralha não"; "é
   // melhor se eles sempre saírem pela porta principal, que é fixa"): indo para fora da base (ou de fora para dentro), passa
   // pelo portão principal (o meio do portão, de dentro para fora). Confere 1x por segundo
@@ -728,7 +758,8 @@ export const Amiga = {
     }
     if (this.tempo > (ia.portaoAte || 0)) {
       const f = ia.portao[ia.portao.length - 1];
-      if (Math.hypot(f.x - j.x, f.z - j.z) > 20) { ia.portao = null; return false; } // longe: larga, sem pulo grande this.teleRegAmiga(j, f, 'portão: 60 s'); this.teleportes = (this.teleportes | 0) + 1;
+      if (Math.hypot(f.x - j.x, f.z - j.z) > 20) { ia.portao = null; return false; } // longe: larga, sem pulo grande
+      this.teleRegAmiga(j, f, 'portão: 60 s'); this.teleportes = (this.teleportes | 0) + 1; // (estava dentro do comentário: o relatório das 9h não via)
       Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.portao = null; return false;
     }
     const dx = q.x - j.x, dz = q.z - j.z, d = Math.hypot(dx, dz) || 1;
@@ -895,8 +926,9 @@ export const Amiga = {
     // seguro); longe = qualquer um, de preferência longe da vila. Dentro da faixa, o que tem menos NPC (cada NPC lá pesa 2).
     // Membro de clã bot (Geada ou Chama do Dário) acima do Nv 30: os 3 mais fortes, como o recruta do jogador (o melhor XP dos sorteados)
     // regra única (André 2026-12-02, shared/regra-bot.js): acima do Nv 30 TODO bot (recruta do jogador também) vai nos 3 mais fortes
-    const R = this.rotinaAmiga(), faixa = faixaCampoBot(ladoSo, R.campo);
-    let lista = ok.slice(faixa[0], faixa[1]); if (!lista.length) lista = ok.slice(-3);
+    // André 2026-12-03 (camposDoNivelBot): a faixa só pega campo até 4 níveis abaixo dele; antes o "medio" pulava o campo do
+    // nível e, com a faixa vazia, sobravam os 3 mais FRACOS (ok.slice(-3))
+    const R = this.rotinaAmiga(), lista = camposDoNivelBot(ok, n, faixaCampoBot(ladoSo, R.campo));
     const n0 = (c) => this.amigosIa.filter((x) => x.amiga && x.amiga !== j && x.amiga.ia?.av?.c?.id === c.id).length;
     const M = this.moradiaAmiga(j), longe = (c) => (R.campo === 'longe' ? -Math.hypot(c.x - M.x, c.z - M.z) / 150 : 0);
     const top = lista.map((c) => [c, n0(c) * 2 + longe(c) + Math.random() * 0.9]).sort((a, b) => a[1] - b[1]);
