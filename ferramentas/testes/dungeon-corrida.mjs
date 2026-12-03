@@ -46,7 +46,8 @@ ok(C.mobs.size === 0, 'na boca nada nasce');
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 10; t++) s.passo(0.05);
 const onda1 = [...C.mobs];
-ok(onda1.length === Math.round(4 * CORRIDA.mult[1]) && onda1.every((e) => e.cr === C.id && e.v >= s.vCorrida && e.v < s.vCorrida + CORRIDA.vagas), `onda 1: ${onda1.length} monstros da corrida com v próprio`);
+const q1 = DUNGEON_MONTANHA.corrida.ondas[0].m.reduce((t, [, q]) => t + Math.max(1, Math.round(q * CORRIDA.mult[1])), 0); // D1 v2: a onda 1 vem dos dados
+ok(onda1.length === q1 && onda1.every((e) => e.cr === C.id && e.v >= s.vCorrida && e.v < s.vCorrida + CORRIDA.vagas), `onda 1: ${onda1.length} monstros da corrida com v próprio`);
 ok(onda1.every((e) => { const q = noDungeon(D, e.x, e.z); return q && Math.abs(q.y - e.y) < 0.05; }), 'nascem no chão da dungeon');
 for (let t = 0; t < 100; t++) s.passo(0.05);
 ok(onda1.every((e) => { const q = noDungeon(D, e.x, e.z); return q && Math.abs(q.y - e.y) < 0.05; }), 'andando, continuam presos ao chão da grade');
@@ -64,21 +65,23 @@ ok(C.mobs.size === 0 && !s.inimigos.some((e) => e.cr === C.id), 'onda morta não
 ok((C.dano.get('A') || 0) > 0, 'o dano entra na conta do DPS');
 
 // 6) fogueira e queda: com alguém de pé, renasce na fogueira lá dentro
-no(a, 4); no(b, 4, 1.5);
+const F1 = DUNGEON_MONTANHA.corrida.fogueiras[0]; // a primeira fogueira (D1 v2: salão 5)
+no(a, F1); no(b, F1, 1.5);
 for (let t = 0; t < 10; t++) s.passo(0.05);
-ok(C.fog === 4, 'chegou no salão 4: fogueira acesa');
+ok(C.fog === F1, `chegou no salão ${F1}: fogueira acesa`);
 for (const e of [...C.mobs]) s.ferir(e, 1e7, a);
-no(b, 5);
+no(b, F1 + 1);
 b.vida = 1; s.ferir(b, 50, null);
 ok(b.morto && !!b.caverna && b.corrida === C.id, 'caiu com a Ana de pé: continua na corrida');
 for (let t = 0; t < 200; t++) s.passo(0.05);
-const fg = D.nos[4];
+const fg = D.nos[F1];
 ok(!b.morto && Math.hypot(b.x - fg.x, b.z - fg.z) < fg.r && s.naDungeon(b), 'levantou na fogueira, lá dentro');
 b.vida = b.vidaMax = 1e9;
 
 // 7) chefe Gorrak: nasce no salão do fim e o baú sai para os dois
-for (const i of [5, 6, 7, 8, 9]) { no(a, i); no(b, i, 1.5); for (let t = 0; t < 6; t++) s.passo(0.05); for (const e of [...C.mobs]) { s.ferir(e, 1e6, a); s.ferir(e, 1e6, b); } }
-no(a, 10); no(b, 10, 2);
+const CH = DUNGEON_MONTANHA.corrida.ondas.find((w) => w.chefe).no;
+for (const w of DUNGEON_MONTANHA.corrida.ondas.filter((w) => !w.chefe && w.no > F1)) { const i = w.no; no(a, i); no(b, i, 1.5); for (let t = 0; t < 6; t++) s.passo(0.05); for (const e of [...C.mobs]) { s.ferir(e, 1e6, a); s.ferir(e, 1e6, b); } }
+no(a, CH); no(b, CH, 2);
 for (let t = 0; t < 6; t++) s.passo(0.05);
 const g = C.chefe;
 ok(g && g.bm === 'gorrak' && g.cr === C.id && g.nome === 'Gorrak', 'o Gorrak nasceu no salão do chefe');
