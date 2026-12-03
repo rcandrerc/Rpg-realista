@@ -278,8 +278,8 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
   <h2>🛡️ Clã</h2>
   <div class="card resumo">
     <ol>
-      <li><b>Fundar:</b> menu Clã → nome (3 a 20 letras). Você vira o líder.</li>
-      <li><b>Contratar:</b> fale com o <b>Sargento Bruno</b>, o recrutador da Clareira. Ele mostra <b>3 candidatos</b> com ficha; você escolhe 1.</li>
+      <li><b>Fundar:</b> a partir do <b>Nv 5</b> do herói, menu Clã → nome (3 a 20 letras). Você vira o líder.</li>
+      <li><b>Contratar:</b> a partir do <b>clã Nv 2</b>, fale com o <b>Sargento Bruno</b>, o recrutador da Clareira. Ele mostra <b>3 candidatos</b> com ficha; você escolhe 1.</li>
       <li><b>Pagar:</b> a taxa semanal sai do <b>cofre do clã</b> (deposite ouro no menu Clã).</li>
       <li><b>Mandar:</b> escolha a ordem do recruta e toque em <b>Dar ordem</b>.</li>
     </ol>
@@ -332,23 +332,19 @@ footer{color:var(--muted);font-size:.75rem;text-align:center;padding:24px 16px}
     <li><b>Jantar do clã:</b> não dá moral. Quem comeu (o líder e os recrutas sentados) ganha o Banquete do clã: +10% de dano e de XP por 3 h.</li>
     <li><b>Clãs bot:</b> o líder sai com os recrutas 2 vezes por dia, 1 hora cada vez.</li>
     <li><b>Cofre dos clãs bot:</b> o líder sempre guarda no cofre do clã os salários e a taxa da semana + 20%. Abaixo disso o clã não gasta nada (nem contrata, nem reforça, nem compra) até repor. Sem salário, o recruta fica devendo e só vai embora depois de 7 dias, igual ao clã do jogador.</li>
-    <li><b>Caravana de pack dos clãs bot:</b> só o líder faz pack, igual ao jogador. Ele faz e melhora o carrinho com o material do Baú do Clã, dirige até o mercador, faz os packs com o vigor dele e larga do lado; 2 a 4 recrutas carregam o carrinho, escoltam a pé e entregam no outro mercador. O ouro vai para o cofre do clã. Ele escolhe a rota pelo nível do grupo e evita a que foi roubada 2 vezes nas últimas viagens. Bot da outra raça que vê pack no chão pega e foge, e bate no carrinho parado com pack até quebrar.</li>
+    <li><b>Caravana de pack dos clãs bot:</b> só o líder faz pack, igual ao jogador. Ele faz e melhora o carrinho com o material do Baú do Clã, dirige até o mercador, faz os packs com o vigor dele e larga do lado; 2 a 4 recrutas (por isso a caravana só sai a partir do clã Nv 3) carregam o carrinho, escoltam a pé e entregam no outro mercador. O ouro vai para o cofre do clã. Ele escolhe a rota pelo nível do grupo e evita a que foi roubada 2 vezes nas últimas viagens. Bot da outra raça que vê pack no chão pega e foge, e bate no carrinho parado com pack até quebrar.</li>
     <li><b>Vigor dos recrutas bot:</b> com vigor acima de 20%, o líder manda farmar: com o cofre abaixo das contas + 20%, primeiro o material do pack; depois o que o clã precisa para subir; depois mais material de pack. O que passar de 2 viagens de pack e dos próximos níveis ele vende (leilão ou loja).</li>
     <li>O contador da ordem mostra em <b>verde</b> a XP que veio a mais pela moral e em <b>vermelho</b> a que ele perdeu. Abaixo de 30, ele cochicha avisando que está cansado.</li>
   </ul>
   <h3>Subir o clã (vagas)</h3>
-  <p>Nível do clã = número de vagas (máx. 10). Cada nível acima de 1 dá +2% de XP e ouro.</p>
+  <p>O clã tem no máximo <b>5 pessoas: você + 4 recrutas</b> (o time também é de 5). No clã Nv 1 só dá para pôr a base; cada nível acima abre 1 vaga. Vale igual para jogador e clã bot. Quem já tinha mais recrutas fica com todos, mas só contrata de novo quando ficar abaixo do limite. No menu do clã, em Recrutar, cada vaga aparece num quadradinho: ocupada, livre (+) ou trancada (Nv do clã que abre). Cada nível acima de 1 dá +2% de XP e ouro.</p>
   <div class="rolar"><table class="tb">
-    <tr><th>Nv</th><th>Seu nível</th><th>Ouro</th><th>Material</th><th>Alma</th></tr>
-    <tr><td>2</td><td>10</td><td>500</td><td>50 lenha, 30 pedra</td><td>–</td></tr>
-    <tr><td>3</td><td>20</td><td>1.500</td><td>80 lenha, 30 barra de ferro</td><td>–</td></tr>
-    <tr><td>4</td><td>35</td><td>4.000</td><td>30 aço, 20 couro</td><td>40</td></tr>
-    <tr><td>5</td><td>50</td><td>10.000</td><td>40 aço, 20 cristal</td><td>80</td></tr>
-    <tr><td>6</td><td>70</td><td>25.000</td><td>60 aço, 40 cristal</td><td>150</td></tr>
-    <tr><td>7</td><td>80</td><td>50.000</td><td>80 aço, 60 cristal, 40 couro</td><td>250</td></tr>
-    <tr><td>8</td><td>88</td><td>90.000</td><td>100 aço, 80 cristal, 60 couro</td><td>400</td></tr>
-    <tr><td>9</td><td>94</td><td>150.000</td><td>130 aço, 100 cristal, 80 couro</td><td>600</td></tr>
-    <tr><td>10</td><td>100</td><td>250.000</td><td>160 aço, 130 cristal, 100 couro</td><td>900</td></tr>
+    <tr><th>Nv</th><th>Vagas</th><th>Seu nível</th><th>Ouro</th><th>Material</th><th>Alma</th></tr>
+    <tr><td>1</td><td>0</td><td>–</td><td>–</td><td>só a base</td><td>–</td></tr>
+    <tr><td>2</td><td>1</td><td>15</td><td>2.500</td><td>120 lenha, 80 pedra, 15 barra de ferro</td><td>–</td></tr>
+    <tr><td>3</td><td>2</td><td>35</td><td>12.000</td><td>200 lenha, 60 barra de ferro, 20 couro</td><td>–</td></tr>
+    <tr><td>4</td><td>3</td><td>60</td><td>50.000</td><td>80 aço, 30 cristal, 50 couro</td><td>250</td></tr>
+    <tr><td>5</td><td>4</td><td>90</td><td>250.000</td><td>160 aço, 130 cristal, 100 couro</td><td>900</td></tr>
   </table></div>
   <p style="color:var(--muted);font-size:.82rem"><img class="ic" src="../painel-icones/alma_geada.png" alt=""> Alma = Fragmento de Alma da Geada (ver <a href="#guerra">Guerra</a>). O que falta aparece em ícones "tenho / preciso" no menu do clã.</p>
   <figure><img src="img/painel-nivel.jpg" alt="Próximo nível do clã em ícones"><figcaption>Próximo nível: ícones tenho / preciso.</figcaption></figure>

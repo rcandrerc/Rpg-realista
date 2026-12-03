@@ -42,8 +42,8 @@ ctxs[0].amigaSair('B'); ok(!!ctxs[0].amiga, 'outro jogador sair não tira o recr
 s.removerJogador('B'); // daqui em diante a Ana está sozinha no servidor (com gente online os recrutas ficam: teste mais abaixo)
 
 // semana
-for (let i = 0; i < CLA.max - 2; i++) { s.cla('A', { acao: 'recrutar', tier: 'recruta' }); }
-ok(p.cla.m.length === CLA.max, `no máximo ${CLA.max} recrutas`);
+for (let i = 0; i < CLA.recrutas - 2; i++) { s.cla('A', { acao: 'recrutar', tier: 'recruta' }); }
+ok(p.cla.m.length === CLA.recrutas, `no máximo ${CLA.recrutas} recrutas`);
 const sem = semanaCla(p.cla);
 s.cla('A', { acao: 'depositar', ouro: sem + 10 });
 ok(p.cla.cofre === sem + 10, `depositou (semana do clã ${sem})`);
@@ -54,9 +54,9 @@ ok(p.cla.m.every((m) => m.dev), 'cofre vazio: todos devendo');
 p.cla.m[0].dev = Date.now() - CLA.calote - 1;
 const saiu = p.cla.m[0].id;
 s.cobrarCla(j);
-ok(p.cla.m.length === CLA.max - 1 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
+ok(p.cla.m.length === CLA.recrutas - 1 && !s.amigosIa.some((x) => x.AMIGA.id === saiu), '7 dias sem pagamento: foi embora');
 s.cla('A', { acao: 'dispensar', id: p.cla.m[0].id });
-ok(p.cla.m.length === CLA.max - 2, 'dispensou um');
+ok(p.cla.m.length === CLA.recrutas - 2, 'dispensou um');
 
 // a conta guarda
 const v = progressoValido(JSON.parse(JSON.stringify(p)));

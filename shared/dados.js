@@ -3932,7 +3932,12 @@ export const CLA = {
   // André 2026-11-30 ("eles me esperam até 5 minutos de retorno"): 600 -> 300, igual ao TIME.ausencia
   // André 2026-12-01: 10 minutos (300 -> 600), igual ao TIME.ausencia
   voltaTime: 600,
-  max: 5, // recrutas no clã e nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  max: 5, // nível máximo do clã (e o teto de recrutas guardados de clãs antigos); até 03/12 também as vagas. Nível máximo do clã (André 2026-12-01: "o jogo está autônomo demais"; era 10 desde 2026-11-23, 6 antes, 5 no começo)
+  // vagas de recruta (André 2026-12-03: "em vez de ser 6, ser 5 no total... nível 1 não pode botar um bot, nível 2 a gente já
+  // consegue botar o bot... nível 5 vão ficar 4 bots"): líder + recrutas = 5. Clã Nv 1 = 0 (só a base), Nv 2 = 1 ... Nv 5 = 4
+  // (vagasCla). Quem já tinha mais fica com todos (ninguém é demitido); só não contrata até ficar abaixo do limite.
+  // Vale para jogador e todo clã bot (regraRecrutar, vagasClaNpc).
+  recrutas: 4,
   // Missão do Clã: Escolta (André 2026-11-23, shared/missao-cla.js): levar os recrutas vivos até o totem mais perto a
   // pelo menos destMin m da base. entre: ms até abrir de novo; dura: s; abrir: m do Baú do Clã; perto: m do líder para
   // o recruta entrar; fugiu: m longe do líder e o recruta sai; chegou: m do totem; longe: m à frente onde a emboscada
@@ -4290,7 +4295,9 @@ export const CLAS_NPC_ORDENS = { ligado: true, cada: 900, horasDia: 2, abaixo: 5
 // líder bot monta o clã só recrutando, como um jogador (3 candidatos, escolhe um: passoClasNpc).
 // fixosNpc: os fixos que estão no clã agora (sem E: todos, como antes)
 export const fixosNpc = (C, E) => C.membros.filter((id) => id !== C.lider && !E?.fora?.includes(id));
-export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, Math.min(CLA.max, nv) - fixosNpc(C, E).length);
+// vagas de recruta pelo nível do clã (CLA.recrutas, André 2026-12-03): Nv 1 = 0, Nv 2 = 1, ... Nv 5 = 4
+export const vagasCla = (nv) => Math.max(0, Math.min(CLA.recrutas, (Math.min(CLA.max, nv | 0) || 1) - 1));
+export const vagasClaNpc = (C, nv = CLA.max, E = null) => Math.max(0, vagasCla(nv) - fixosNpc(C, E).length);
 // a alma que um clã da raça r precisa para subir de nível (a da outra raça)
 export const almaDe = (raca) => (raca === 'geada' ? 'alma_chama' : 'alma_geada');
 export const CLAS_NPC = [

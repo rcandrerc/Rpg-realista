@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja } from './dados.js';
+import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -232,7 +232,8 @@ export function sortearComFicha(rnd, T, nvLider, agora) { const r = sortearRecru
 // pode contratar no tier T? ocupadas = quem já ocupa vaga (clã bot: recrutas + fixos no clã). Texto do motivo ou null.
 export function regraRecrutar(nvCla, ocupadas, T) {
   const nv = nvCla || 1;
-  if (ocupadas >= nv) return nv >= CLA.max ? `O clã já tem ${CLA.max} recrutas (o máximo)` : `Clã Nv ${nv}: ${nv} vaga${nv > 1 ? 's' : ''}. Melhore o clã para abrir outra`;
+  const v = vagasCla(nv); // André 2026-12-03: Nv 1 = 0 vagas, cada nível acima abre 1 (máx. CLA.recrutas)
+  if (ocupadas >= v) return v >= CLA.recrutas ? `O clã já tem ${CLA.recrutas} recrutas (o máximo)` : !v ? 'Clã Nv 1 ainda não tem vaga de recruta. Suba o clã para o Nv 2' : `Clã Nv ${nv}: ${v} vaga${v > 1 ? 's' : ''}. Melhore o clã para abrir outra`;
   if ((T.claNv || 1) > nv) return `${T.nome} só no clã Nv ${T.claNv}`;
   return null;
 }
@@ -270,7 +271,8 @@ export const Cla = {
     const nv = j.prog.nivel | 0, eM = this.estadoDespensa(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length);
     // status de cada um (André 2026-11-22: "eu consigo ver nível Hp mana e vigor"): vida, mana e vigor (0 a 100)
     const st = (o, prog) => ({ hp: Math.round(o.vida) | 0, hpM: Math.round(o.vidaMax) | 0, mp: Math.round(o.mana) | 0, mpM: Math.round(o.manaMax) | 0, vg: Math.floor(vigorDe(prog.vigor)), vgM: prog.vigor?.m || VIGOR.max, morto: o.morto ? 1 : 0 });
-    return { n: c.n, cofre: c.cofre, semana: semanaCla(c), prox: Math.max(0, c.sem - Date.now()), max: c.nv || 1, nv: c.nv || 1, sobe: this.subirInfo(j), perto: this.pertoRecrutador(j),
+    return { n: c.n, cofre: c.cofre, semana: semanaCla(c), prox: Math.max(0, c.sem - Date.now()), max: vagasCla(c.nv), vmax: CLA.recrutas, nv: c.nv || 1, // max: vagas de recruta do nível (André 2026-12-03: Nv 1 = 0 ... Nv 5 = 4); vmax: o teto
+      sobe: this.subirInfo(j), perto: this.pertoRecrutador(j),
       eu: { nome: j.nome, nv, ...st(j, j.prog) },
       m: c.m.map((m) => { const a = vivos.get(m.id); return { id: m.id, nome: m.nome, tier: tierDe(m.tier).nome, nv: a ? a.prog.nivel | 0 : m.nv, sem: semanaDe(tierDe(m.tier), a ? a.prog.nivel | 0 : m.nv), on: a ? 1 : 0, ...(m.dev ? { dev: m.dev } : {}), g: m.g,
         ...this.moralInfo(m, c.vis, eM, a, j), // moral e produção (MORAL): seta + % e ~N/h
@@ -378,7 +380,7 @@ export const Cla = {
       const k = c.disp.findIndex((d) => d.r.id === m.id);
       if (k < 0) { j.progSujo = true; aviso('Passou o tempo: esse recruta já foi embora'); return this.avisarProg(j); }
       const r = c.disp[k].r, taxa = taxaVolta(r);
-      if (c.m.length >= (c.nv || 1)) return aviso('O clã está sem vaga: dispense outro ou melhore o clã');
+      if (c.m.length >= vagasCla(c.nv)) return aviso('O clã está sem vaga: dispense outro ou melhore o clã'); // vagas pelo nível (André 2026-12-03)
       if ((j.prog.ouro | 0) < taxa) return aviso(`Falta ouro: chamar ${r.nome} de volta custa ${taxa}`);
       j.prog.ouro -= taxa; c.disp.splice(k, 1); if (!c.disp.length) delete c.disp;
       delete r.pos; c.m.push(r); j.progSujo = true;
@@ -423,7 +425,7 @@ export const Cla = {
       const B = this.bauDoCla({ conta: j.conta }); if (B) this.mexeuBau(B);
       c.nv = r.N.nv; j.progSujo = true;
       this.logCla(c, `Clã subiu para o Nv ${c.nv}`, -r.N.ouro);
-      aviso(`Clã ${c.n} agora é Nv ${c.nv}: ${c.nv} vagas!`);
+      { const v = vagasCla(c.nv); aviso(v === 1 ? `Clã ${c.n} agora é Nv ${c.nv}: ${v} vaga!` : `Clã ${c.n} agora é Nv ${c.nv}: ${v} vagas!`); } // vagas = nível - 1 (André 2026-12-03)
       this.baseDoClaMudou(j); // a base cresce junto (shared/base.js)
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
@@ -499,7 +501,7 @@ export const Cla = {
     const c = j.prog.cla, N = CLA.niveis[(c?.nv || 1) + 1]; if (!N) return null;
     const alma = almaDe(this.racaDe(j)), fontes = [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean), tem = (k) => fontes.reduce((s, f) => s + contar(f, k), 0);
     const itens = Object.entries({ ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }).map(([k, n]) => ({ k, nome: ITENS[k]?.nome || k, n, tem: tem(k) }));
-    return { nv: N.nv, lider: N.lider, ouro: N.ouro, itens };
+    return { nv: N.nv, vagas: vagasCla(N.nv), lider: N.lider, ouro: N.ouro, itens }; // vagas: as do próximo nível (André 2026-12-03)
   },
   // derrubou alguém da outra raça (guerra.js morteGuerra): 1 Fragmento de Alma da raça de quem caiu. Jogador: na mochila;
   // recruta de jogador: no Baú do Clã do líder; bot de clã (líder, fixo ou recruta): no Baú do Clã do clã bot
@@ -1948,7 +1950,8 @@ export const Cla = {
       // save sem nível (antigo): conta os fixos e os recrutas, como antes
       const fora = Array.isArray(e?.fora) ? [...new Set(e.fora.filter((id) => C.membros.includes(id) && id !== C.lider))] : [];
       const fixos = fixosNpc(C, { fora }).length, nvC = Math.max(1, Math.min(CLA.max, (e?.nv | 0) || fixos + (v?.m.length || 0)));
-      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, vagasClaNpc(C, nvC, { fora })) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), fundo: Math.max(0, Math.min(1e9, +e?.fundo | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
+      // André 2026-12-03 (líder + 4): o limite novo de vagas (vagasCla) não demite ninguém; o save guarda quem já estava (até o teto antigo: nível - fixos)
+      this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, Math.max(vagasClaNpc(C, nvC, { fora }), Math.min(CLA.max, nvC) - fixos)) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), fundo: Math.max(0, Math.min(1e9, +e?.fundo | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
         ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}),
         ...(e?.rotas && typeof e.rotas === 'object' ? { rotas: Object.fromEntries(Object.entries(e.rotas).slice(0, 200).filter(([k, R]) => /^[a-z0-9_]{1,24}>[a-z0-9_]{1,24}$/.test(k) && Array.isArray(R?.r)).map(([k, R]) => [k, { r: R.r.slice(-10).map((v) => (v ? 1 : 0)), ...(Number.isFinite(+R.quente) ? { quente: +R.quente } : {}) }])) } : {}) }; // memória das rotas da caravana (shared/caravana.js) // moral (MORAL)
