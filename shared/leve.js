@@ -463,7 +463,7 @@ export const Leve = {
     if (j.leveRota) j.leveRota.pkIda = ida;
   },
   leveChegou(j) {
-    const nome = j.leveRota?.nome, ida = j.leveRota?.pkIda;
+    const nome = j.leveRota?.nome, ida = j.leveRota?.pkIda, luta = j.leveRota?.alvo != null; // chegou no monstro: sem "Chegou: Imp" por cima da luta (teste jogando 2026-12-03)
     if (ida) {
       this.leveParar(j.id, null);
       if (j.prog.pack) this.pack(j.id, { acao: 'por_carrinho' });
@@ -472,7 +472,7 @@ export const Leve = {
     }
     if (j.leveRota?.spot != null) { const sp = this.spots.find((v) => v.ativo && v.id === j.leveRota.spot), q = sp && pontoLancar(j, sp); this.leveParar(j.id, null); if (q) { j.montado = null; return this.pescar(j.id, { acao: 'lancar', x: q.x, z: q.z }); } return this.evento({ t: 'aviso', para: j.id, texto: 'Chegue mais perto da água' }); }
     j.leveRota = null; j.entrada = { mx: 0, mz: 0, correr: false };
-    this.evento({ t: 'leveRota', para: j.id, pontos: [], chegou: 1, texto: nome ? `Chegou: ${nome}` : 'Chegou' });
+    this.evento({ t: 'leveRota', para: j.id, pontos: [], chegou: 1, texto: luta ? '' : nome ? `Chegou: ${nome}` : 'Chegou' });
   },
   // o que não muda (ou muda pouco): os lugares com janela, os totens, a loja e os baús. Vai ao entrar e de tempos em tempos
   leveMapa(j) {
