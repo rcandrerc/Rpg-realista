@@ -83,12 +83,13 @@ ok(C.mobs.size === 0, 'na boca nada nasce');
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 10; t++) s.passo(0.05);
 const onda1 = [...C.mobs];
-ok(onda1.length > 0 && onda1.every((e) => e.tipo === 'lobo' && e.cr === C.id && Math.abs(noDungeon(D, e.x, e.z).y - e.y) < 0.05), `onda 1: ${onda1.length} lobos da corrida no chão da Toca`);
+ok(onda1.length > 0 && onda1.every((e) => G.corrida.ondas[0].m.some(([t]) => t === e.tipo) && e.cr === C.id && Math.abs(noDungeon(D, e.x, e.z).y - e.y) < 0.05), `onda 1: ${onda1.length} lobos e maws da corrida no chão da Toca`);
 for (const e of onda1) s.ferir(e, 1e7, a);
 
 // 8) até o chefe Hrodo; baú no fim
-for (const i of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { no(a, i); no(b, i, 1.5); for (let t = 0; t < 6; t++) s.passo(0.05); for (const e of [...C.mobs]) { s.ferir(e, 1e7, a); s.ferir(e, 1e7, b); } }
-no(a, 12); no(b, 12, 2);
+const CH = G.corrida.ondas.find((w) => w.chefe).no; // D2 v2: o caminho vem dos dados
+for (const i of G.corrida.ondas.filter((w) => !w.chefe && w.no > 1).map((w) => w.no)) { no(a, i); no(b, i, 1.5); for (let t = 0; t < 6; t++) s.passo(0.05); for (const e of [...C.mobs]) { s.ferir(e, 1e7, a); s.ferir(e, 1e7, b); } }
+no(a, CH); no(b, CH, 2);
 for (let t = 0; t < 6; t++) s.passo(0.05);
 const h = C.chefe;
 ok(h && h.bm === 'hrodo' && h.cr === C.id, 'o Hrodo nasceu no salão do chefe');

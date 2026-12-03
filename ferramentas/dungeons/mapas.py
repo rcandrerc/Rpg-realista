@@ -9,12 +9,15 @@ OBS = {'esc': ('escalada', 5), 'deg': ('degraus de rocha', 2), 'bur': ('buraco (
        'bei': ('beirada estreita', 0), 'nad': ('nado', -1), 'lav': ('chão de lava', 0), 'ram': ('rampa', -3), 'pon': ('ponte de pedra', 0)}
 
 DUNGEONS = [
-  dict(n=1, nome='Fenda do Warrok', cav='Caverna da Montanha', nv=20, alvo=300, tempo='12 min', semente=11, cor=((120, 96, 74), (196, 160, 118)),
-       ondas=6, chefe='Gorrak, o Warrok do Trono', passe='8 fragmentos · 3 couro · 3 tecido', reliq='Lágrima de Brasa',
-       obs={1: 'deg', 3: 'esc', 5: 'bur', 7: 'pul'}, ondasEm=[1, 2, 4, 5, 7, 8], elite=6, fog=[4], ramos=3, monstros='golens, maws, puglins'),
-  dict(n=2, nome='Toca dos Velados', cav='Gruta da Serra do Norte', nv=46, alvo=420, tempo='18 min', semente=23, cor=((84, 92, 110), (170, 184, 204)),
-       ondas=8, chefe='Hrodo, o Velado Caçador', passe='14 fragmentos · 1 Selo partido · 2 aço', reliq='Presa Velada',
-       obs={1: 'ram', 3: 'esc', 5: 'bei', 7: 'bur', 9: 'pul'}, ondasEm=[1, 2, 3, 5, 6, 8, 9, 10], elite=7, fog=[4, 8], ramos=4, monstros='lobos, maws, Velados'),
+  dict(n=1, nome='Fenda do Warrok', cav='Caverna da Montanha', nv=20, alvo=620, tempo='15 min', semente=11, cor=((120, 96, 74), (196, 160, 118)),
+       ondas=12, chefe='Gorrak, o Warrok do Trono', passe='8 fragmentos · 3 couro · 3 tecido', reliq='Lágrima de Brasa',
+       obs={1: 'deg', 2: 'esc', 4: 'pul', 6: 'bur', 8: 'esc', 10: 'pul', 12: 'deg'},
+       ondasEm=[1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14], elite=8, fog=[5, 10], ramos=4, monstros='golens, maws, puglins'),
+  # D1 e D2 v2 (André 2026-12-03: depois das 6, a D1 e a D2 maiores e com parkour); o mapa v1 era alvo 300/420
+  dict(n=2, nome='Toca dos Velados', cav='Gruta da Serra do Norte', nv=46, alvo=700, tempo='18 min', semente=23, cor=((84, 92, 110), (170, 184, 204)),
+       ondas=14, chefe='Hrodo, o Velado Caçador', passe='14 fragmentos · 1 Selo partido · 2 aço', reliq='Presa Velada',
+       obs={1: 'deg', 2: 'esc', 4: 'pul', 5: 'bur', 7: 'esc', 9: 'pul', 11: 'deg', 13: 'bur'},
+       ondasEm=[1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], elite=8, fog=[5, 10, 14], ramos=5, monstros='lobos, maws, Velados'),
   # D3 v2 (André 2026-12-03: "só 9 ondas, é muito pequena"; quer parkour natural): caminho ~2x, obstáculo a cada 2 salões, 15 ondas
   dict(n=3, nome='Rio Subterrâneo', cav='Gruta dos Juncos', nv=50, alvo=760, tempo='15 min', semente=37, cor=((62, 96, 100), (150, 196, 190)),
        ondas=15, chefe='Mãe-Maw', passe='55 fragmentos · 5 Selos · 9 aço · 12 couro', reliq='Escama do Rio',

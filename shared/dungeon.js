@@ -48,7 +48,9 @@ export function rampaDaBoca(def, grau = 25) {
     let tot = 0; const u = []; for (let i = 0; i < pts.length - 1; i++) { u.push(util(pts[i], pts[i + 1])); tot += u[i]; }
     if (tot * tg < drop) continue;
     const novos = pts.slice(1, -1);
-    if (novos.some((q) => q.y < 3 || outros.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r + 6))) continue;
+    // atrás da boca fica o túnel: def.rampaLado (D1 v2, o salão 1 fica de lado/atrás) só barra o que passa por cima dele
+    const atras = (q) => def.rampaLado ? (q.y < 3 && Math.abs(q.x) < 14) : q.y < 3;
+    if (novos.some((q) => atras(q) || outros.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r + 6))) continue;
     // altura: a boca no chão do túnel (y da origem), o nó 1 na base + h dele; os do meio pela parte que já desceu
     let acc = 0;
     novos.forEach((q, i) => { acc += u[i]; q.h = +(-drop * (acc / tot) - def.base).toFixed(2); q.x = +q.x.toFixed(2); q.y = +q.y.toFixed(2); });
