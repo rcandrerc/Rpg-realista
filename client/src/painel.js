@@ -2222,7 +2222,9 @@ function listaMapa(M) {
   { // os atalhos (Minha base, totem, leilão, loja) numa seção como as outras
     const base = M.lug.find((o) => o[0] === 'vilas' && o[1] === 'Base do clã'), nPerto = (f) => maisPerto(M.npcs.filter(f));
     const tot = maisPerto(M.totens.filter((t) => t.d)), lei = nPerto((n) => n.f === 'leilao'), loja = nPerto((n) => n.f === 'loja');
-    const at = [['🏰 Minha base', base && [base[2], base[3], 'Base do clã']], ['🗿 Totem mais perto', tot && [tot.x, tot.z, `Totem ${tot.n}`]], ['⚖️ Leilão', lei && [lei.x, lei.z, lei.n.split(',')[0]]], ['🛒 Loja mais perto', loja && [loja.x, loja.z, loja.n.split(',')[0]]]].filter((o) => o[1]);
+    const at = [['🏰 Minha base', base && [base[2], base[3], 'Base do clã']], ['🗿 Totem mais perto', tot && [tot.x, tot.z, `Totem ${tot.n}`]], ['⚖️ Leilão', lei && [lei.x, lei.z, lei.n.split(',')[0]]], ['🛒 Loja mais perto', loja && [loja.x, loja.z, loja.n.split(',')[0]]],
+      // o MEU carrinho e o MEU mercante no mundo (como o mapa do 3D, #1236): para voltar neles depois de morrer ou de largar
+      ['🛞 Meu carrinho', leve.pk?.car?.onde === 1 && leve.pk.car.x != null && [leve.pk.car.x, leve.pk.car.z, 'Meu carrinho']], ['⛵ Meu mercante', leve.f?.nv && leve.f.vc !== 'n' && [leve.f.nv[1], leve.f.nv[2], 'Meu mercante']]].filter((o) => o[1]);
     const t = el('button', 'sec'); t.append(el('span', null, `${secAberta === 'atalhos' ? '▾' : '▸'} Atalhos`), el('small', null, String(at.length)));
     t.onclick = () => { secAberta = secAberta === 'atalhos' ? '' : 'atalhos'; leve.sujo = true; desenharJogar(); }; c.append(t);
     if (secAberta === 'atalhos') for (const [txt, [x, z, nome]] of at) { const b = linha(txt, x, z); b.onclick = () => marcarLugar({ x, z, nome }); c.append(b); }
