@@ -45,7 +45,7 @@ export const Corrida = {
   },
   // pode entrar no time? (grupo de até 4, contando os recrutas)
   motivoCorrida(j) {
-    if (j.time && j.time.membros.length > CORRIDA.grupoMax) return `A dungeon aceita no máximo ${CORRIDA.grupoMax} no time (recruta conta 1 vaga)`;
+    if (j.time && j.time.membros.length > CORRIDA.grupoMax) return `Esta dungeon aceita no máximo ${CORRIDA.grupoMax} membros por time, e o seu tem ${j.time.membros.length}. Tire alguém do time para entrar (recruta conta 1 vaga)`;
     if (j.time && j.time.lider !== j.id) return 'Só o líder do time usa o passe. Quando ele abrir o selo, o time entra de graça';
     return '';
   },

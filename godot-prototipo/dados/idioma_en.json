@@ -5295,7 +5295,7 @@
 "Vitória! Em {1} s o selo leva todos para fora": "Victory! In {1} s the seal takes everyone outside",
 "Fogueira acesa: quem cair volta aqui": "Campfire lit: whoever falls comes back here",
 "Todo o time caiu. A corrida acabou e o passe foi gasto": "The whole team fell. The run is over and the pass was spent",
-"A dungeon aceita no máximo {1} no time (recruta conta 1 vaga)": "The dungeon takes at most {1} in the team (a recruit takes 1 slot)",
+"Esta dungeon aceita no máximo {1} membros por time, e o seu tem {2}. Tire alguém do time para entrar (recruta conta 1 vaga)": "This dungeon allows at most {1} members per team, and yours has {2}. Remove someone from the team to enter (a recruit takes 1 slot)",
 "Só o líder do time usa o passe. Quando ele abrir o selo, o time entra de graça": "Only the team leader uses the pass. Once the seal is open, the team enters for free",
 "Mochila cheia! {1} ficou no baú": "Bag full! {1} stayed in the chest"
 }
