@@ -4,6 +4,7 @@
 // Uso: node ferramentas/testes/arco-muro-salao-moveis.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase, MURO, ARCO_MURO } from '../../shared/base.js';
+import { RESTAURAR_BASE } from '../../shared/dados.js'; RESTAURAR_BASE.v = '2026-12-01'; // desligada no jogo (André 2026-12-03); o código continua testado
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
