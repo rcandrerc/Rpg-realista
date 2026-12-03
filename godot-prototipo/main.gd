@@ -2457,8 +2457,10 @@ func luta_perto() -> bool:
 	return false
 
 # algum chefe (Imp Chefe, Warrok) bateu ou apanhou nos últimos segundos: a música de combate vira a de chefe
+var _chefe_musica := false # luta_com_chefe() or na_masmorra(), refeito a cada 0,25 s (m:musica)
+var _chefe_musica_t := 0.0
 func luta_com_chefe() -> bool:
-	for e in inimigos:
+	for e in _lista_perto(heroi.position, 30.0):
 		if (e.tipo in CHEFES or str(e.get("hc", "")) != "") and e.vida > 0.0 and float(e.get("combate", 0.0)) > tempo and e.no.position.distance_to(heroi.position) < 30.0:
 			return true
 	return false
@@ -4165,7 +4167,16 @@ func _passo_main(dt: float) -> void:
 	# André 2026-11-06: "Eye of the Storm" para chefe e masmorra; "Battle for the Kingdom" para os monstros em geral
 	# André 2026-11-07: a música não corta enquanto um monstro perto ainda está na luta (preparando golpe, perseguindo)
 	var luta_musica: bool = hud.em_combate or (musica.lutando and luta_perto()) # só segura a luta que já começou
-	musica.combate(luta_musica, dt_real, luta_musica and (luta_com_chefe() or na_masmorra()))
+	# FPS (grind com os 12 clãs, 2026-12-03: m:musica 0,4 a 1 ms por quadro no Poco): chefe/masmorra é conferido 4 vezes
+	# por segundo, e só nos monstros perto (luta_com_chefe passava pelos ~400 do mapa em todo quadro de luta)
+	if luta_musica:
+		_chefe_musica_t -= dt_real
+		if _chefe_musica_t <= 0.0:
+			_chefe_musica_t = 0.25
+			_chefe_musica = luta_com_chefe() or na_masmorra()
+	else:
+		_chefe_musica_t = 0.0
+	musica.combate(luta_musica, dt_real, luta_musica and _chefe_musica)
 	tp = _parte("m:musica", tp)
 	# FPS (auditoria 2026-11-11): recargas a cada 2 quadros; poções e o botão Falar a cada 6 (mudam devagar)
 	var q_hud := Engine.get_process_frames()
@@ -4285,8 +4296,9 @@ func atualizar_heroi(dt: float) -> void:
 		for e in inimigos_perto:
 			if e.estado != "morto" and e.no.position.distance_squared_to(heroi.position) < 400.0:
 				mov.outros.append(e.no.position)
-		for n in npcs:
-			mov.outros.append(n.no.position)
+		for n in npcs: # NPC longe (sumido) ou a mais de 20 m não empurra ninguém: fica de fora como os monstros
+			if not n.get("longe", false) and n.no.position.distance_squared_to(heroi.position) < 400.0:
+				mov.outros.append(n.no.position)
 	if h.lunge != null: # passo rápido até o alvo (lunge) ou o dash da Investida
 		var lg: Dictionary = h.lunge
 		var passo: float = min(dt, lg.t)
