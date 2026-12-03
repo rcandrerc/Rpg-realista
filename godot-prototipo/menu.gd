@@ -2444,6 +2444,11 @@ func montar_cla() -> void:
 	# o botão de reset (André 2026-11-23) mudou para Configurações > Ajustes (André 2026-11-24: "coloca os 2 botões na aba configurações")
 	if int(C.get("sem", 0)) == 1:
 		conteudo.add_child(rotulo("Funde o seu clã", 20, OURO_CLARO))
+		# André 2026-12-03: fundar só a partir do Nv 5 do herói (o servidor confere: CLA.fundarNv)
+		var nv_fundar := int(C.get("nvFundar", 0))
+		if int(P_menu.prog.get("nivel", 1)) < nv_fundar:
+			conteudo.add_child(rotulo(Idioma.frase("Chegue no Nv %d para fundar um clã.") % nv_fundar, 15, APAGADO))
+			return
 		conteudo.add_child(rotulo("Você será o líder. Depois, fale com o Recrutador (Clareira ou Juncal) para contratar soldados.", 14, TEXTO))
 		_cla_nome = LineEdit.new()
 		_cla_nome.placeholder_text = Idioma.frase("Nome do clã")

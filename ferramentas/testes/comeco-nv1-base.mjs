@@ -15,7 +15,10 @@ const a = s.adicionarJogador('A', 'Ana', undefined, { conta: 1 }); a.criando = f
 const av = []; const ev = () => { const l = s.eventos.filter((e) => e.para === 'A'); s.eventos = []; return l; };
 ok(a.prog.nivel === 1 && !a.prog.cla, 'jogador novo: Nv 1, sem clã');
 s.cla('A', { acao: 'fundar', nome: 'Brasil' });
-ok(a.prog.cla?.n === 'Brasil', 'funda o clã no Nv 1');
+ok(!a.prog.cla, 'no Nv 1 ainda não funda o clã (só do Nv 5: CLA.fundarNv)');
+a.prog.nivel = 5; // André 2026-12-03: "pode criar o clã nível 5"
+s.cla('A', { acao: 'fundar', nome: 'Brasil' });
+ok(a.prog.cla?.n === 'Brasil', 'funda o clã no Nv 5');
 // contrata no Recrutador da Clareira
 const R = MAPA_CLAREIRA.npcs.find((n) => /recrutador/i.test(n.nome || '') && !/geada/i.test(n.id || '')) || MAPA_CLAREIRA.npcs.find((n) => /recrut/i.test(n.id || ''));
 if (R) { a.x = R.x + 1; a.z = R.z + 1; }
