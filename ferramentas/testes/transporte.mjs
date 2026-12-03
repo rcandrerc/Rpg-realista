@@ -60,10 +60,12 @@ ok(j.prog.ouro - o1 < precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, pedrao, 
 ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j.prog, 'm_pedra', 'lenha'), 'a queda vale em qualquer mercador e pack (trocar de mercador não zera)');
 // rota segura (André 2026-12-03): Joca (Clareira) -> Pedrão (Juncal), os dois na área inicial: 300 fixo e entra na Regra F
 // como qualquer pack (André 2026-12-03, depois: "quero regra F nos packs da safe sim")
-{ const seg = npc('m_pedra'), n0 = j.prog.pkD['*'][0], k0 = mK(j.prog, 'm_pedra', 'lenha'); ir(seg.x + 1, seg.z);
+{ const seg = npc('m_pedra'), n0 = j.prog.pkD['*'][0], k0 = mK(j.prog, 'm_pedra', 'lenha'), e3 = Math.max(1, Math.round(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) * k0)); ir(seg.x + 1, seg.z);
   s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o3 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
-  ok(!j.prog.pack && k0 < 1 && j.prog.ouro - o3 === Math.max(1, Math.round(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) * k0)) && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && j.prog.pkD['*'][0] > n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, com a Regra F (mercado ${Math.round(k0 * 100)}%) e conta mais um`);
+  ok(!j.prog.pack && k0 < 1 && j.prog.ouro - o3 === e3 && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && j.prog.pkD['*'][0] > n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, com a Regra F (mercado ${Math.round(k0 * 100)}%) e conta mais um`);
   const { naZonaInicial: nz } = await import('../../shared/dados.js');
+  // segura -> PvP segue a conta cheia (o risco da entrega; coordenação 2026-12-03, pedido do André de estimular o PvP)
+  ok(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, npc('m_metal'), 0) > 1000, 'pack do Joca entregue no Malaquias (PvP) paga a conta cheia');
   ok(nz(joca.x, joca.z) && nz(seg.x, seg.z) && !nz(pedrao.x, pedrao.z) && !nz(npc('m_metal').x, npc('m_metal').z) && !nz(npc('m_horta').x, npc('m_horta').z), 'só Joca, Pedrão e Marta ficam na área segura; Malaquias e Sálvia no PvP');
   ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_conserva,m_lenha,m_pedra', 'mercadores na área segura: Joca, Pedrão e Marta (cais)');
   ir(pedrao.x + 1, pedrao.z); }
