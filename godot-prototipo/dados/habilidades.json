@@ -950,6 +950,31 @@
    "venda": 1,
    "desc": "Feito pela Mirela com obsidiana, ervas e cristal de Aurora. Devolve a memória a quem a Névoa comeu. Só serve uma vez."
   },
+  "selo_partido": {
+   "nome": "Selo partido",
+   "mat": true,
+   "pilha": 50,
+   "venda": 30,
+   "desc": "Pedaço de um selo antigo. Cai de chefes e bosses de mundo. Vai nos passes das dungeons mais fundas."
+  },
+  "reliquia_epica": {
+   "nome": "Relíquia Épica",
+   "pilha": 1,
+   "rel": 2,
+   "desc": "Catalisador perfeito: evolui uma peça para Épico sem chance de falha. Presa ao herói."
+  },
+  "reliquia_lendaria": {
+   "nome": "Relíquia Lendária",
+   "pilha": 1,
+   "rel": 3,
+   "desc": "Catalisador perfeito: evolui uma peça para Lendário sem chance de falha. Presa ao herói."
+  },
+  "reliquia_mitica": {
+   "nome": "Relíquia Mítica",
+   "pilha": 1,
+   "rel": 4,
+   "desc": "Catalisador perfeito: evolui uma peça para Mítico sem chance de falha. Presa ao herói."
+  },
   "passe_caverna": {
    "nome": "Passe da Caverna",
    "mat": true,
@@ -3398,7 +3423,8 @@
     100,
     6.5
    ]
-  ]
+  ],
+  "vidaMobs": 1.1
  },
  "pocaoRecarga": 10,
  "voltaVila": {
@@ -5473,7 +5499,7 @@
    "vel": 2.8,
    "perdePorPack": 0.05,
    "packsLivres": 2,
-   "giro": 2.4,
+   "giro": 1.6,
    "acelera": 1.3,
    "freia": 3.5,
    "curvaFechada": 1.6,
@@ -5612,7 +5638,7 @@
   "barquinho": {
    "nome": "Barquinho",
    "vel": 2.1,
-   "giro": 0.65,
+   "giro": 0.45,
    "acelera": 0.8,
    "deriva": 0.45,
    "pessoas": 2,
@@ -5632,7 +5658,7 @@
    },
    "vel": 4,
    "acelera": 0.9,
-   "giro": 0.7,
+   "giro": 0.5,
    "porao": 16,
    "fundo": 1.6,
    "ancorar": 1.6,
@@ -22355,9 +22381,9 @@
     "liberaNaEtapa": -1,
     "total": 3,
     "etapas": [
-     "Minere minério de ferro",
-     "Funda 1 barra de ferro no forninho da ferraria",
-     "Leve a barra de ferro e 4 couros ao Bento"
+     "Minere minério de cobre",
+     "Funda 1 barra de cobre no forninho da ferraria",
+     "Leve a barra de cobre e 4 couros ao Bento"
     ]
    },
    {
@@ -23752,6 +23778,7 @@
    "fim": "o céu sem Névoa"
   },
   "liga": false,
+  "abertaAte": 30,
   "ligaDiarias": false,
   "ligaGuilda": false,
   "ligaEscolta": false,

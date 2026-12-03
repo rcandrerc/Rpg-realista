@@ -1,0 +1,249 @@
+// Corridas das Dungeons de Aethra (André 2026-12-03, proposta aprovada: documento "Dungeons de Aethra" e os mapas em
+// /mnt/project-files/dungeons/). A dungeon é a grade de shared/dungeon.js (labirinto largo debaixo da terra); aqui fica a
+// regra de uma corrida:
+// - o LÍDER do time usa o passe no selo (só ele paga; recruta e amigo do time entram de graça). Time de até CORRIDA.grupoMax
+//   (recruta conta 1 vaga). Cada passe abre uma corrida só daquele time: os monstros dela só existem para ele (cópia por time);
+// - as ondas nascem quando alguém do time chega no salão delas e NÃO voltam (sem respawn). Mais gente no time, mais monstros
+//   (CORRIDA.mult) e mais vida no chefe (CORRIDA.vidaChefe);
+// - quem cai volta na última fogueira acesa se alguém do time ainda está de pé lá dentro; todos caídos (ou ninguém lá dentro
+//   por CORRIDA.esvazia s) = a corrida acaba e o passe foi gasto;
+// - o chefe caiu: janela de DPS (1º ao 4º) e o baú de cada um (só ícones no app): sempre 1 peça Rara, poções, chance de Tomo,
+//   catalisadores e a relíquia em camadas (no máximo 1 por vitória, a mais alta que sair; pity só na mais alta). A 1ª vitória
+//   em cada dungeon garante a relíquia de baixo. Depois de CORRIDA.sair s todos voltam para fora do selo.
+import { CORRIDA, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
+import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon } from './dungeon.js';
+import { TUNEL, CAVERNA } from './caverna.js';
+import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
+import { HABS, SKILL_MAX, NIVEL_SEM_TOMO } from './progresso.js';
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const TAU = Math.PI * 2;
+const REL = { epica: 2, lendaria: 3, mitica: 4 };
+const REL_ITEM = { 2: 'reliquia_epica', 3: 'reliquia_lendaria', 4: 'reliquia_mitica' };
+
+export const Corrida = {
+  gradeDungeon(id) { return DUNGEONS_GRADE.find((D) => D.id === id) || null; },
+  corridaDe(j) { return j?.corrida ? this.corridas?.get(j.corrida) || null : null; },
+  // dentro da grade de alguma dungeon (abaixo do teto)?
+  naDungeon(c) { return !!dentroDeDungeon(c.x, c.z, (c.y || 0) + 0.3); },
+  // a corrida ativa do time de j em que ele pode entrar sem passe (ele estava no time quando o líder abriu)
+  corridaDoTime(j) {
+    if (!this.corridas) return null;
+    for (const C of this.corridas.values()) if (!C.acabou && C.membros.has(j.id)) return C;
+    return null;
+  },
+  // o líder usou o passe: abre a corrida do time (dg = DUNGEON_*: def com .corrida)
+  abrirCorrida(j, def) {
+    this.corridas ||= new Map();
+    const D = this.gradeDungeon(def.id); if (!D) return null;
+    const ids = j.time ? j.time.membros.filter((id) => this.jogadores.get(id)) : [j.id];
+    const C = { id: 'cr' + (this.nCorrida = (this.nCorrida | 0) + 1), dg: def.id, def, D, lider: j.id, membros: new Set(ids), n: Math.max(1, Math.min(CORRIDA.grupoMax, ids.length)),
+      t0: this.tempo, t1: null, tFim: null, ondas: def.corrida.ondas.map((o, i) => ({ ...o, i, feita: false })), mobs: new Set(), fog: 0, dano: new Map(), chefe: null, vazia: 0, acabou: false, sairEm: null };
+    this.corridas.set(C.id, C);
+    j.corrida = C.id;
+    return C;
+  },
+  // pode entrar no time? (grupo de até 4, contando os recrutas)
+  motivoCorrida(j) {
+    if (j.time && j.time.membros.length > CORRIDA.grupoMax) return `Esta dungeon aceita no máximo ${CORRIDA.grupoMax} membros por time, e o seu tem ${j.time.membros.length}. Tire alguém do time para entrar (recruta conta 1 vaga)`;
+    if (j.time && j.time.lider !== j.id) return 'Só o líder do time usa o passe. Quando ele abrir o selo, o time entra de graça';
+    return '';
+  },
+  vagaCorrida() {
+    const v0 = this.vCorrida ?? -1; if (v0 < 0) return -1;
+    const usados = new Set(this.inimigos.map((e) => e.v));
+    for (let v = v0; v < v0 + CORRIDA.vagas; v++) if (!usados.has(v)) return v;
+    return -1;
+  },
+  // um ponto de chão no salão (anel entre r0 e r1 do centro), na altura do salão
+  pontoNoSalao(D, n, r0, r1) {
+    for (let k = 0; k < 24; k++) {
+      const a = Math.random() * TAU, d = n.r * (r0 + Math.random() * (r1 - r0)), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d;
+      const c = noDungeon(D, x, z); if (c && Math.abs(c.y - n.y) < 1.2) return { x, z, y: c.y };
+    }
+    const c = noDungeon(D, n.x, n.z);
+    return { x: n.x, z: n.z, y: c ? c.y : n.y };
+  },
+  nivelOnda(C, w) {
+    const [a, b] = C.def.corrida.nv || [C.def.corrida.nivel, C.def.corrida.nivel], k = C.ondas.length > 1 ? w.i / (C.ondas.length - 1) : 1;
+    return Math.round(a + (b - a) * k);
+  },
+  criarMobCorrida(C, tipo, nivel, p, extra = {}) {
+    const v = this.vagaCorrida(); if (v < 0) return null;
+    const e = this.criarInimigo({ tipo, nivel, x: p.x, z: p.z, v, cr: C.id });
+    const F = CORRIDA.forte;
+    e.vidaMax = Math.round(e.vidaMax * F.vida); e.vida = e.vidaMax; e.dano = Math.round(e.dano * F.dano);
+    Object.assign(e, { y: p.y, sub: true, cr: C.id, ry: Math.random() * TAU, casa: { x: p.x, z: p.z } }, extra);
+    e._dg = { x: e.x, z: e.z, y: e.y };
+    C.mobs.add(e);
+    return e;
+  },
+  nascerOnda(C, w) {
+    w.feita = true;
+    const n = C.D.nos[w.no], nivel = this.nivelOnda(C, w);
+    if (w.chefe) return this.nascerChefe(C, w, n, nivel);
+    const k = CORRIDA.mult[C.n - 1] ?? 1;
+    for (const [tipo, q] of w.m) {
+      const quantos = Math.max(1, Math.round(q * k));
+      for (let i = 0; i < quantos; i++) this.criarMobCorrida(C, tipo, nivel, this.pontoNoSalao(C.D, n, 0.25, 0.75));
+    }
+    this.avisoCorrida(C, w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
+  },
+  nascerChefe(C, w, n, nivel) {
+    const B = BOSSES_MUNDO[w.chefe]; if (!B) return;
+    const p = this.pontoNoSalao(C.D, n, 0, 0.2);
+    const e = this.criarMobCorrida(C, B.tipo, B.nivel, p); if (!e) return;
+    const kv = CORRIDA.vidaChefe[C.n - 1] ?? 1;
+    e.vidaMax = Math.round(statusInimigo(B.tipo, B.nivel).vida / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * kv);
+    e.vida = e.vidaMax; e.dano = Math.round(statusInimigo(B.tipo, B.nivel).dano * B.dano);
+    Object.assign(e, { bm: w.chefe, nome: B.nome, esc: B.esc, bmEsc: B.esc, skillCd: 4, skillI: 0, skillSeq: 0, furia: false, semAlvo: 0, arena: { x: n.x, z: n.z, r: n.r * 0.95 }, chefeDg: true });
+    C.chefe = e;
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.bot) this.evento({ t: 'anuncio', para: id, cab: 'CHEFE DA DUNGEON', titulo: `${B.nome}, ${B.titulo} · Nv ${B.nivel}`, cor: 'boss' }); }
+    this.avisoCorrida(C, `${B.nome}, ${B.titulo}, acordou!`);
+  },
+  // o chefe da dungeon uivou: chama os ajudantes dele (B.invoca) do lado dele, na mesma corrida
+  invocarDaCorrida(b) {
+    const C = this.corridas?.get(b.cr), B = BOSSES_MUNDO[b.bm]; if (!C || !B?.invoca) return;
+    let vivos = 0; for (const e of C.mobs) if (!e.morto && e !== b) vivos++;
+    if (vivos >= 4) return; // já tem gente demais em volta dele
+    const n = C.D.nos[C.ondas.find((o) => o.chefe)?.no ?? 0];
+    for (const tipo of B.invoca) this.criarMobCorrida(C, tipo, Math.max(1, B.nivel - 2), this.pontoNoSalao(C.D, n, 0.3, 0.7));
+  },
+  avisoCorrida(C, texto) { for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.bot && j.corrida === C.id) this.evento({ t: 'aviso', para: id, texto }); } },
+  // o chão do monstro é o da dungeon: não sai da grade, não sobe paredão (mais de 1,3 m) e não pula no abismo
+  prenderNaDungeon(c) {
+    const C = this.corridas?.get(c.cr), D = C?.D || DUNGEONS_GRADE[0]; if (!D) return;
+    const q = noDungeon(D, c.x, c.z), u = c._dg || { x: c.x, z: c.z, y: c.y };
+    if (!q || q.y > u.y + 1.3 || q.y < u.y - 1.6) { c.x = u.x; c.z = u.z; c.y = u.y; return; }
+    c.y = q.y; c._dg = { x: c.x, z: c.z, y: c.y };
+  },
+  // dano de um herói num monstro da corrida (para a janela de DPS)
+  danoCorrida(alvo, de, n) {
+    const C = this.corridas?.get(alvo.cr); if (!C || !de || de.tipo !== 'jogador') return;
+    C.t1 ??= this.tempo;
+    C.dano.set(de.id, (C.dano.get(de.id) || 0) + n);
+  },
+  mobCorridaMorreu(c) {
+    const C = this.corridas?.get(c.cr);
+    if (C) { C.mobs.delete(c); if (c === C.chefe) this.vitoriaCorrida(C); }
+    this.depois(CORRIDA.corpo, () => { const i = this.inimigos.indexOf(c); if (i >= 0) this.inimigos.splice(i, 1); });
+  },
+  // quem do time está lá dentro agora (vivo ou esperando renascer na fogueira)
+  dentroDaCorrida(C, vivo = false) {
+    const l = [];
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && (!vivo || !j.morto) && (j.morto || this.naCaverna(j))) l.push(j); }
+    return l;
+  },
+  // j caiu: fica na corrida (renasce na fogueira) se alguém do time ainda está de pé lá dentro
+  ficaNaCorrida(j) {
+    const C = this.corridaDe(j); if (!C || C.acabou) return false;
+    if (this.dentroDaCorrida(C, true).some((o) => o !== j)) return true;
+    this.fimCorrida(C, 'Todo o time caiu. A corrida acabou e o passe foi gasto');
+    return false;
+  },
+  // onde j renasce (a fogueira acesa) ou null (a corrida acabou: o renascer de sempre)
+  fogueiraCorrida(j) {
+    const C = this.corridaDe(j); if (!C || C.acabou) { j.corrida = null; return null; }
+    const n = C.D.nos[C.fog];
+    return this.pontoNoSalao(C.D, n, 0, 0.3);
+  },
+  vitoriaCorrida(C) {
+    C.tFim = this.tempo; C.sairEm = this.tempo + CORRIDA.sair;
+    for (const e of C.mobs) { const i = this.inimigos.indexOf(e); if (i >= 0 && e !== C.chefe) { this.inimigos.splice(i, 1); this.evento({ t: 'nevoa_some', x: r2(e.x), y: r2(e.y || 0), z: r2(e.z) }); } }
+    C.mobs.clear();
+    const dur = Math.max(1, C.tFim - (C.t1 ?? C.t0)), lista = [];
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (!j) continue; const d = Math.round(C.dano.get(id) || 0); lista.push({ id, nome: j.nome || '?', bot: j.bot ? 1 : 0, dano: d, dps: Math.round(d / dur), vis: j.visual || null, ap: j.aparencia || null }); }
+    lista.sort((a, b) => b.dano - a.dano);
+    const total = Math.round(C.tFim - C.t0);
+    for (const id of C.membros) {
+      const j = this.jogadores.get(id); if (!j || j.corrida !== C.id) continue;
+      if (!j.bot) this.evento({ t: 'dg_ranking', para: id, nome: C.def.nome, tempo: total, l: lista.slice(0, CORRIDA.grupoMax) });
+      this.bauCorrida(C, j);
+    }
+    this.avisoCorrida(C, `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
+  },
+  // o baú de um herói: tudo direto na mochila; o app mostra só os ícones (dg_bau)
+  bauCorrida(C, j) {
+    const p = j.prog, cfg = C.def.corrida, ganhou = [];
+    const por = (it) => { if (filtrado(p, it)) return; const q = guardarQueCabe(p.mochila, it); if (q) ganhou.push({ k: it.k, n: q, r: it.r ?? -1 }); if (q < (it.n || 1)) this.evento({ t: 'aviso', para: j.id, texto: `Mochila cheia! ${nomeItem(it)} ficou no baú` }); };
+    const st = ((p.dg ||= {})[C.dg] ||= { v: 0, pity: 0 });
+    const ouro = Math.round((cfg.nv?.[1] || cfg.nivel) * (25 + Math.random() * 15));
+    p.ouro += ouro; this.caixa?.(j, 'dungeon', ouro);
+    const pecas = Object.keys(ITENS).filter(ehEquip);
+    por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // 1 peça Rara garantida
+    por({ k: 'pocao', n: CORRIDA.pocao[0] + Math.floor(Math.random() * (CORRIDA.pocao[1] - CORRIDA.pocao[0] + 1)) });
+    const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
+    if (cfg.catEpico) por({ k: cat()[1], n: 1 });
+    if (Math.random() < (cfg.mitico || 0)) { por({ k: cat()[3], n: 1 }); this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um no baú de ${C.def.nome}!`, 'mitico'); }
+    if (Math.random() < CORRIDA.tomo) {
+      const sk = Object.keys(HABS).filter((k) => HABS[k].tomo && HABS[k].libera <= p.nivel && (p.habs[k]?.nv || 1) < SKILL_MAX);
+      if (sk.length) { const h = sk[Math.floor(Math.random() * sk.length)]; por({ k: 'tomo', h, nv: Math.max(NIVEL_SEM_TOMO + 1, (p.habs[h]?.nv || 1) + 1), n: 1 }); }
+    }
+    // relíquia em camadas: da mais alta para baixo, a 1ª que sair; só a mais alta tem pity; 1ª vitória garante a de baixo
+    const camadas = Object.entries(cfg.reliquias || {}).map(([k, ch]) => [REL[k], ch]).sort((a, b) => b[0] - a[0]);
+    let rel = 0;
+    camadas.forEach(([r, ch], i) => { if (!rel && Math.random() < ch + (i === 0 ? st.pity : 0)) rel = r; });
+    if (!rel && st.v === 0 && camadas.length) rel = camadas[camadas.length - 1][0];
+    if (camadas.length) st.pity = rel === camadas[0][0] ? 0 : Math.min(1, +(st.pity + CORRIDA.pity).toFixed(3));
+    st.v++;
+    if (rel) {
+      p.rel ||= {}; p.rel[rel] = (p.rel[rel] || 0) + 1;
+      ganhou.unshift({ k: REL_ITEM[rel], n: 1, r: rel, rel: 1 });
+      if (rel >= 3) this.anunciarTela(rel === 4 ? 'RELÍQUIA MÍTICA' : 'RELÍQUIA LENDÁRIA', `${j.nome} achou uma no baú de ${C.def.nome}!`, rel === 4 ? 'mitico' : 'boss');
+    }
+    j.progSujo = true;
+    if (!j.bot) this.evento({ t: 'dg_bau', para: j.id, ouro, itens: ganhou });
+    this.aoCorrida?.(j, { dg: C.dg, seg: Math.round(C.tFim - C.t0), ok: true, itens: ganhou.map(({ k, n, r }) => ({ k, n, r })) }); // relatório das 9h (server/medidor.js)
+    this.avisarProg(j);
+  },
+  // tira j da dungeon: para fora do selo, na boca da caverna (o mesmo "chegou" da volta para a vila)
+  sairDaDungeon(j) {
+    const A = TUNEL.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((CAVERNA.porta - 4) / CAVERNA.passo)))];
+    const x0 = j.x, z0 = j.z, x = a.x + (Math.random() - 0.5) * 1.5, z = a.z + (Math.random() - 0.5) * 1.5, y = this.terreno.altura(x, z, a.y + 1);
+    Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
+    j.cliente = null; j.orcT = null;
+    if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
+    j.corrida = null;
+    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z) });
+  },
+  fimCorrida(C, porque = '') {
+    if (C.acabou) return;
+    C.acabou = true;
+    if (C.tFim == null) for (const id of C.membros) { const j = this.jogadores.get(id); if (j) this.aoCorrida?.(j, { dg: C.dg, seg: Math.round(this.tempo - C.t0), ok: false, itens: [] }); } // corrida perdida (relatório das 9h)
+    for (const e of C.mobs) { const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1); }
+    C.mobs.clear();
+    if (porque) this.avisoCorrida(C, porque);
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && !j.morto) j.corrida = null; }
+    this.corridas.delete(C.id);
+  },
+  // uma vez por passo do servidor
+  passoCorridas(dt) {
+    if (!this.corridas?.size) return;
+    this._crT = (this._crT ?? 0) - dt; if (this._crT > 0) return;
+    const P = 0.25 - this._crT; this._crT = 0.25;
+    for (const C of [...this.corridas.values()]) {
+      // recruta e amigo do time que entraram atrás do líder ganham a corrida
+      for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
+      const dentro = this.dentroDaCorrida(C);
+      if (C.sairEm != null) {
+        if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j); this.fimCorrida(C); }
+        continue;
+      }
+      if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }
+      C.vazia = 0;
+      const vivos = dentro.filter((j) => !j.morto && this.naDungeon(j));
+      for (const w of C.ondas) {
+        if (w.feita) continue;
+        const n = C.D.nos[w.no];
+        if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) this.nascerOnda(C, w);
+      }
+      for (const f of C.def.corrida.fogueiras || []) {
+        if (C.fog === f) continue;
+        const n = C.D.nos[f];
+        if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r && Math.abs((j.y || 0) - n.y) < 4)) { C.fog = f; this.avisoCorrida(C, 'Fogueira acesa: quem cair volta aqui'); }
+      }
+    }
+  },
+  // relíquia que serve para evoluir para a raridade r (só a da mesma raridade: a Mítica não é gasta num Épico)
+  reliquiaPara(p, r) { return (p?.rel?.[r] || 0) > 0 ? r : 0; },
+};

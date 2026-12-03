@@ -4,7 +4,8 @@
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
 import { montarMundo, alturaMundo, terraEm, ARENAS_BOSS, ARENA_PVP, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
-import { CAVERNA, TUNEL, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
+import { montarDungeon, registrarDungeon } from './dungeon.js';
+import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS } from './vilas.js';
 export { LAGOS, AGUA, MONTANHA, INGREME, CAVERNA, TUNEL };
 export { JANTAR_FALAS, JANTAR_LACUNAS, JANTAR_LUGARES, falaJantar, totalFalasJantar, comidaNaFala } from './jantar-falas.js'; // conversas do jantar do clã (André 2026-11-25)
@@ -1102,7 +1103,7 @@ function sortearMataMonte() {
   return lista;
 }
 // sem árvore em cima da trilha da caverna, na boca nem no túnel (2026-11-06; tirar depois do sorteio não muda as outras)
-const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL, a.x, a.z, 3.5)
+const ARVORES_MONTE = sortearMataMonte().filter((a) => pertoDaLinha(TRILHA_CAVERNA.pontos, a.x, a.z).d > 2.4 && !noTunel(TUNEL_ANTIGO, a.x, a.z, 3.5)
   && Math.hypot(a.x - GUARDA_CAVERNA.x, a.z - GUARDA_CAVERNA.z) > 3);
 // Lago Grande (André 2026-11-06: "acrescentar um lago maior... vou acrescentar pescaria, barquinho"): campo aberto ao
 // sul das Terras da Estrada, com o lago no meio (shared/relevo.js LAGOS lago_grande) e a mata fechando em volta. A
@@ -1162,7 +1163,7 @@ function sortearMataFrestas(existentes) {
     if (!dentro && !dentroDoMapa(todas, x, z, -9)) continue;
     const df = Math.hypot(x - FORA.x, z - FORA.z) - raioNaDirecao(FORA, Math.atan2(z - FORA.z, x - FORA.x));
     if (df < 2 || Math.hypot(x, z) < 37 || naTerras(x, z, 1.5) || naMina(x, z, 3) || noRelevo(x, z) || naTrilhaLago(x, z)) continue;
-    if (pertoDaLinha(ESTRADA, x, z).d < 5.5 || TRILHAS.some((L) => pertoDaLinha(L, x, z).d < 2.2) || pertoDaLinha(TRILHA_CAVERNA.pontos, x, z).d < 2.4 || noTunel(TUNEL, x, z, 3.5)) continue;
+    if (pertoDaLinha(ESTRADA, x, z).d < 5.5 || TRILHAS.some((L) => pertoDaLinha(L, x, z).d < 2.2) || pertoDaLinha(TRILHA_CAVERNA.pontos, x, z).d < 2.4 || noTunel(TUNEL_ANTIGO, x, z, 3.5)) continue;
     if (CLAREIRAS.some((c) => Math.hypot(x - c.x, z - c.z) < CLAREIRA_R + 1.5)) continue;
     if (cenario().marcos.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 1.2)) continue;
     const esp = dentro ? 6.6 : 3.3;
@@ -1535,6 +1536,13 @@ export const ITENS = {
   ensopado: { nome: 'Ensopado de carne', pilha: 20, comida: true, usar: { vida: 0.5 }, venda: 14, buff: { b: { dano: 0.08, defesa: 0.05 }, dur: 900 }, desc: 'Recupera 50% da vida. Buff: +8% de dano e +5% de defesa por 15 min.' },
   torta_abobora: { nome: 'Torta de abóbora', pilha: 20, comida: true, usar: { vida: 0.4, mana: 0.4 }, venda: 22, buff: { b: { critico: 0.03, dano: 0.05 }, dur: 1200 }, desc: 'Recupera 40% da vida e 40% da mana. Buff: +3% de crítico e +5% de dano por 20 min.' },
   catalisador_memoria: { nome: 'Catalisador da Memória', mat: true, pilha: 1, venda: 1, desc: 'Feito pela Mirela com obsidiana, ervas e cristal de Aurora. Devolve a memória a quem a Névoa comeu. Só serve uma vez.' },
+  // Dungeons de Aethra (André 2026-12-03): selo partido vai nos passes da D2 para cima; as relíquias saem do baú do chefe
+  // e ficam presas no herói (prog.rel, não vão para a mochila: não vende, não troca, não vai pro baú). Cada uma é um
+  // catalisador perfeito: evoluir para aquela raridade sem chance de falha.
+  selo_partido: { nome: 'Selo partido', mat: true, pilha: 50, venda: 30, desc: 'Pedaço de um selo antigo. Cai de chefes e bosses de mundo. Vai nos passes das dungeons mais fundas.' },
+  reliquia_epica: { nome: 'Relíquia Épica', pilha: 1, rel: 2, desc: 'Catalisador perfeito: evolui uma peça para Épico sem chance de falha. Presa ao herói.' },
+  reliquia_lendaria: { nome: 'Relíquia Lendária', pilha: 1, rel: 3, desc: 'Catalisador perfeito: evolui uma peça para Lendário sem chance de falha. Presa ao herói.' },
+  reliquia_mitica: { nome: 'Relíquia Mítica', pilha: 1, rel: 4, desc: 'Catalisador perfeito: evolui uma peça para Mítico sem chance de falha. Presa ao herói.' },
   passe_caverna: { nome: 'Passe da Caverna', mat: true, pilha: 20, venda: 10, desc: 'Abre o selo da Caverna da Montanha uma vez. Use na porta (o botão aparece quando você chega perto).' },
   // pescaria (igual ao Quimera, André 2026-11-08): peixes crus (comer recupera um pouco; preço e vigor do Quimera) e o peixe assado do fogão
   lambari: { nome: 'Lambari', pilha: 99, comida: true, peixe: true, usar: { vida: 0.06 }, venda: 3, desc: 'Peixinho de rio e lago. Asse dois no fogão.' },
@@ -1795,6 +1803,14 @@ export const BOSSES_MUNDO = {
       { k: 'salto', nome: 'Salto de guerra', cd: 13, aviso: 1.3, r: 7, dano: 2.0, ef: { atordoa: 2 } },
     ],
     drop: { cat: 2, mitico: 0.12 } },
+  // Chefe da Fenda do Warrok (dungeon da Montanha, André 2026-12-03). dg = é de dungeon: não aparece no mundo, não volta
+  // pela hora (cada corrida tem o seu) e o prêmio é o baú (shared/corrida.js), não o drop de boss de mundo.
+  gorrak: { nome: 'Gorrak', titulo: 'o Warrok do Trono', tipo: 'warrok', nivel: 22, regiao: 'Fenda do Warrok', vida: 7, dano: 1.3, esc: 1.7, cor: 0x7a5038, volta: [0, 0], xp: 12, dg: 'montanha', invoca: ['golem', 'golem'],
+    skills: [
+      { k: 'salto', nome: 'Salto do Trono', cd: 11, aviso: 1.3, r: 6, dano: 1.8, ef: { atordoa: 1.5 } },
+      { k: 'uivo', nome: 'Uivo de Guerra', cd: 22, aviso: 1.2, r: 10, dano: 0, ef: { lento: { k: 0.3, dur: 4 } } },
+    ],
+    drop: { cat: 1, mitico: 0 } },
   // 5 a 7: modelo próprio. O 6 (Titã do Quimera) e o 7 (dragão da Quaternius) o André escolheu (2026-11-11).
   // O 5 entrou em 2026-11-30 (André: "entre o 48 e o 76 tem um gap muito grande... só encaixa um boss aí"): o Imp Chefe
   // gigante e roxo (o modelo que já está no jogo; o demônio da Quaternius ele achou feio). Vida, dano e XP acertados
@@ -1833,7 +1849,8 @@ export const DROP_BOSS = { ouro: [8, 12], tomo: 0.35, pocao: [2, 4] };
 //   Sala limpa com gente dentro: volta cheia depois de "volta" s. lado = metros para o lado do meio do túnel.
 export const CAVERNA_DUNGEON = {
   npc: 'guardiao',
-  passe: { fragmento: 5, couro: 2, tecido: 2 },
+  // André 2026-12-03 (Dungeons de Aethra, receitas aprovadas): D1 = 24 fragmentos, 9 couros, 9 tecidos (~1 h sozinho)
+  passe: { fragmento: 24, couro: 9, tecido: 9 },
   perto: 4.5, // metros do Gaspar para fazer o passe
   portaPerto: 4, // metros (pelo túnel) antes do selo em que o botão de usar o passe aparece
   esvazia: 60, volta: 240, corpo: 6, avistar: 16,
@@ -1842,12 +1859,108 @@ export const CAVERNA_DUNGEON = {
   forte: { vida: 3, dano: 1.6, xp: 2 },
   // Só quem abre o selo paga o passe: quem é do mesmo time entra de graça enquanto alguém do time estiver lá dentro.
   passeDoTime: true,
-  salas: [
-    { id: 'sala1', nome: 'Galeria dos Golens', nivel: 18, monstros: [['golem', 23.5, -2.5], ['golem', 26.5, 2.5], ['golem', 30, -1], ['golem', 32.5, 3]] },
-    { id: 'sala2', nome: 'Poço dos Maws', nivel: 20, monstros: [['maw', 42.5, 2.5], ['maw', 45.5, -3], ['golem', 48.5, 1.5], ['maw', 51.5, -1.5]] },
-    { id: 'sala3', nome: 'Trono do Warrok', nivel: 22, monstros: [['warrok', 69.5, 0], ['golem', 65.5, -4], ['golem', 66, 4.2]] },
+  // as 3 salas do túnel antigo (Galeria dos Golens, Poço dos Maws, Trono do Warrok) saíram: remoção aprovada pelo André
+  // (2026-12-03, "modificar todos os interiores"). As ondas da dungeon nova estão em DUNGEON_MONTANHA.corrida.
+  salas: [],
+};
+// ---------- Dungeons de verdade (André 2026-12-03, proposta aprovada "Dungeons de Aethra") ----------
+// Layout de cada uma: nós (salões) em metros a partir do fim do túnel da boca (x = para o lado, y = para a frente) e a
+// altura h acima da base; arestas = corredores (obs: 'ram' rampa, 'deg' degraus, 'esc' paredão, 'bur' buraco, 'pul'
+// abismo com pedras; ramo = beco; laco = atalho). Sai do mapa aprovado (/mnt/project-files/dungeons/, ferramenta
+// mapas.py, semente 11). A grade de chão e teto é shared/dungeon.js (montarDungeon).
+export const DUNGEON_MONTANHA = {
+  id: 'montanha', nome: 'Fenda do Warrok', base: -22, semente: 11,
+  nos: [
+    { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' }, // 5 m depois do fim do túnel: o salão da boca não fica por cima do túnel (sem degrau)
+    { x: -6.43, y: 33.2, r: 10.26, h: 0, tipo: 'sala' },
+    { x: -32.64, y: 40.51, r: 10.26, h: 2, tipo: 'sala' },
+    { x: -59.18, y: 56.58, r: 12.02, h: -0.5, tipo: 'sala' },
+    { x: -65.52, y: 82.12, r: 8.47, h: 4.5, tipo: 'sala' },
+    { x: -84.54, y: 99.67, r: 12.05, h: 4.5, tipo: 'sala' },
+    { x: -113.41, y: 111.07, r: 12.82, h: -2.5, tipo: 'sala' },
+    { x: -97.94, y: 137.08, r: 8.79, h: -4.5, tipo: 'sala' },
+    { x: -119.19, y: 159.5, r: 8.18, h: -4.5, tipo: 'sala' },
+    { x: -121.92, y: 190.2, r: 11.89, h: -7.0, tipo: 'sala' },
+    { x: -126.18, y: 221.17, r: 16, h: -7.0, tipo: 'chefe' },
+    { x: 18.14, y: 47.73, r: 6.22, h: 1, tipo: 'beco' },
+    { x: 48.54, y: 46.91, r: 7.12, h: 1, tipo: 'beco' },
+    { x: 49.9, y: 19.81, r: 5.09, h: 2, tipo: 'beco' },
+    { x: -13.23, y: 56.12, r: 5.2, h: 1, tipo: 'beco' },
+    { x: -31.4, y: 69.78, r: 6.89, h: 2, tipo: 'beco' },
+    { x: -62.92, y: 112.85, r: 7.89, h: 3.5, tipo: 'beco' },
+    { x: -43.64, y: 134.61, r: 5.03, h: 3.5, tipo: 'beco' },
+    { x: -129.07, y: 137.76, r: 6.53, h: -3.5, tipo: 'beco' },
+    { x: -73.52, y: 38.39, r: 6.26, h: -1.5, tipo: 'beco' },
+    { x: -100.22, y: 20.8, r: 5.06, h: -2.5, tipo: 'beco' },
+    // rampa da boca em zigue-zague (2026-12-03): a descida de 22 m numa reta só ficava íngreme demais (~57°); assim ~24°
+    { x: 28, y: 2, r: 5, h: 13.8, tipo: 'rampa' },
+    { x: 24, y: 24, r: 5, h: 7.8, tipo: 'rampa' },
+  ],
+  arestas: [
+    { a: 0, b: 21, obs: 'ram' },
+    { a: 21, b: 22, obs: 'ram' },
+    { a: 22, b: 1, obs: 'ram' },
+    { a: 1, b: 2, obs: 'deg' },
+    { a: 2, b: 3 },
+    { a: 3, b: 4, obs: 'esc' },
+    { a: 4, b: 5 },
+    { a: 5, b: 6, obs: 'bur' },
+    { a: 6, b: 7 },
+    { a: 7, b: 8, obs: 'pul' },
+    { a: 8, b: 9 },
+    { a: 9, b: 10 },
+    { a: 1, b: 11, ramo: true },
+    { a: 11, b: 12, ramo: true },
+    { a: 12, b: 13, ramo: true },
+    { a: 2, b: 14, ramo: true },
+    { a: 14, b: 15, ramo: true },
+    { a: 5, b: 16, ramo: true },
+    { a: 16, b: 17, ramo: true },
+    { a: 8, b: 18, ramo: true },
+    { a: 3, b: 19, ramo: true },
+    { a: 19, b: 20, ramo: true },
+    { a: 15, b: 2, laco: true },
+    { a: 16, b: 4, laco: true },
   ],
 };
+// A corrida (André 2026-12-03): ondas que nascem quando o time chega no salão (sem respawn), a fogueira (renasce nela se
+// alguém do time está de pé), o elite e o chefe no fim. m: [tipo, quantos com 2 no time] (CORRIDA.mult ajusta pelo tamanho).
+DUNGEON_MONTANHA.corrida = {
+  nivel: 20, nv: [18, 22], // nível dos monstros (onda 1 no menor, chefe no maior)
+  fogueiras: [4],
+  ondas: [
+    { no: 1, m: [['puglin', 4]] },
+    { no: 2, m: [['puglin', 3], ['golem', 2]] },
+    { no: 4, m: [['golem', 3], ['maw', 2]] },
+    { no: 5, m: [['maw', 4], ['golem', 1]] },
+    { no: 6, m: [['warrok', 1], ['golem', 2]], elite: true },
+    { no: 7, m: [['maw', 3], ['puglin', 3]] },
+    { no: 8, m: [['golem', 3], ['maw', 3]] },
+    { no: 10, chefe: 'gorrak' },
+  ],
+  // relíquias em camadas (André 2026-12-03, como no Quimera): no máximo 1 por vitória, a mais alta que sair
+  reliquias: { epica: 0.05 },
+  mitico: 0.01, // catalisador Mítico no baú
+  catEpico: false, // catalisador Épico garantido só da D3 para cima
+};
+// Regras comuns das corridas (shared/corrida.js). André 2026-12-03: time de até 4 (recruta conta 1 vaga), só o líder paga
+// o passe, baú em toda vitória, sem trava diária (o freio é o passe).
+export const CORRIDA = {
+  grupoMax: 4,
+  vagas: 40, // lugares v para os monstros das corridas (o app só mostra monstro com v conhecido)
+  mult: [0.75, 1, 1.35, 1.7], // monstros por onda com 1, 2, 3 e 4 no time
+  vidaChefe: [0.6, 1, 1.45, 1.9], // vida do chefe com 1..4 no time
+  forte: { vida: 2.2, dano: 1.4, xp: 2 },
+  chega: 4, // m além da borda do salão: a onda nasce
+  esvazia: 60, // s sem ninguém do time lá dentro: a corrida acaba
+  sair: 60, // s depois do chefe: todos voltam para a boca
+  corpo: 4,
+  pity: 0.01, // +1 ponto por corrida sem a relíquia mais alta da dungeon (zera quando ela sai)
+  pocao: [2, 4], tomo: 0.35,
+};
+const fimTunel = TUNEL.amostras[TUNEL.amostras.length - 1];
+DUNGEON_MONTANHA.origem = { x: fimTunel.x, z: fimTunel.z, y: fimTunel.y, dx: fimTunel.dx, dz: fimTunel.dz };
+export const GRADE_MONTANHA_DG = registrarDungeon(montarDungeon(DUNGEON_MONTANHA));
 // onde cada monstro da sala fica (x, z, chão) no túnel de verdade
 // os monstros das salas ganham v depois do espantalho (Simulacao.passoCaverna)
 MAPA_CLAREIRA.dungeon = CAVERNA_DUNGEON;

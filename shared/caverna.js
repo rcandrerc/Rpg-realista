@@ -15,16 +15,13 @@
 export const CAVERNA = {
   id: 'caverna_montanha',
   nome: 'Caverna da Montanha',
+  // André 2026-12-03 (remoção aprovada: "modificar todas na parte interna, todas, sem exceção"): o túnel agora é só a
+  // entrada até o selo e um pouco depois; dali para dentro começa a Fenda do Warrok (shared/dungeon.js, grade larga).
+  // Antes: 12 pontos até (201, -80) com 3 salas (Galeria dos Golens, Poço dos Maws, Trono do Warrok).
   linha: [
-    [148.75, -27.3], [153.4, -30.4], [158.6, -33.6], [164, -37], [170, -41.5], [175.5, -46.5],
-    [180, -52], [185.5, -58], [191, -63.5], [195.5, -69.5], [199.5, -76.5], [201, -80],
+    [148.75, -27.3], [153.4, -30.4], [158.6, -33.6], [164, -37], [167.5, -39.6],
   ],
-  // salas (alargamentos do túnel): s = metros pelo túnel a partir do primeiro ponto; r = meio comprimento da sala
-  salas: [
-    { id: 'sala1', s: 26.5, r: 7, l: 6, teto: 6.6 },
-    { id: 'sala2', s: 46.5, r: 6, l: 6.5, teto: 7 },
-    { id: 'sala3', s: 68, r: 4.5, l: 7.5, teto: 8.4 }, // a do chefe, no fim
-  ],
+  salas: [],
   corredor: { l: 2.1, teto: 4.2 }, // meia largura e teto do túnel entre as salas
   boca: { l: 2.6, teto: 4.6 }, // a boca é um pouco maior que o corredor
   porta: 5.5, // s da porta (portão com o selo): dali para dentro só com o passe
@@ -142,8 +139,15 @@ export function dentroDaCaverna(C, x, z, y) {
 }
 
 import { alturaMontanha } from './relevo.js';
+import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon } from './dungeon.js';
 // o túnel de verdade (amostras e grade), igual no servidor, no site e no mundo.json do Godot
 export const TUNEL = montarCaverna(alturaMontanha);
+// o túnel de antes (até 2026-12-03, 12 pontos e 3 salas): só para o lado de FORA continuar igual (as árvores e o mato
+// que o sorteio tirava de cima dele continuam fora). Ninguém anda nele.
+export const TUNEL_ANTIGO = montarCaverna(alturaMontanha, { ...CAVERNA, linha: [
+  [148.75, -27.3], [153.4, -30.4], [158.6, -33.6], [164, -37], [170, -41.5], [175.5, -46.5],
+  [180, -52], [185.5, -58], [191, -63.5], [195.5, -69.5], [199.5, -76.5], [201, -80],
+], salas: [{ id: 'sala1', s: 26.5, r: 7, l: 6, teto: 6.6 }, { id: 'sala2', s: 46.5, r: 6, l: 6.5, teto: 7 }, { id: 'sala3', s: 68, r: 4.5, l: 7.5, teto: 8.4 }] });
 
 // Todas as cavernas (2026-11-09, André: "cavernas nas montanhas"): a da dungeon (TUNEL) e as do mundo grande, que
 // shared/dados.js monta depois da grade do mundo (registrarTunel). O chão e o teto de quem está em qualquer uma.
@@ -157,10 +161,13 @@ export function noTuneis(x, z, extra = 0) {
 export function chaoDosTuneis(x, z, y = Infinity) {
   let h = null;
   for (const C of TUNEIS) { const v = chaoDaCaverna(C, x, z, y); if (v != null && (h == null || v < h)) h = v; }
+  // dungeons de grade (shared/dungeon.js, André 2026-12-03): o chão delas vale para quem está abaixo do teto
+  for (const D of DUNGEONS_GRADE) { const c = noDungeon(D, x, z); if (c && y < c.topo - 0.2 && (h == null || c.y < h)) h = c.y; }
   return h;
 }
 export function dentroDosTuneis(x, z, y) {
   for (const C of TUNEIS) { const c = dentroDaCaverna(C, x, z, y); if (c) { c.C = C; return c; } }
+  const d = dentroDeDungeon(x, z, y); if (d) return d; // { y, teto, topo, D }
   return null;
 }
 // ponto do túnel a "s" metros da entrada, "lado" metros para a esquerda (+) ou direita (-) do meio, com o chão ali
