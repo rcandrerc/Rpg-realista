@@ -24,7 +24,7 @@ import { nivelTier, precoTier, semanaDe } from './cla.js'; // aba Clã do leve: 
 import { horaDoJogo, ehNoite, HABS, BARRAS, cabeNaBarra, ANDAR_ATIRANDO, calcularStatus, reforcoK, reforcoMax, chanceReforco, custoReforco, materialReforco, reforcoPrecisa, atributoDoReforco, nomeAtributoReforco, durab, custoConserto, pecasGastas, comDesconto, consertoGratis } from './progresso.js';
 import { npcApareceu } from './historia.js';
 import { CATALISADOR, iconeNpc, cargoNpc } from './dados.js';
-import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO } from './dados.js';
+import { MORTE, CAVERNA_DUNGEON, JANTAR, FORNALHA, FOGAO, MISSOES_LIGA, FERRAMENTAS_FAZENDA } from './dados.js';
 import { comidaJantar } from './jantar.js';
 
 export const LEVE = {
@@ -463,7 +463,7 @@ export const Leve = {
     if (j.leveRota) j.leveRota.pkIda = ida;
   },
   leveChegou(j) {
-    const nome = j.leveRota?.nome, ida = j.leveRota?.pkIda;
+    const nome = j.leveRota?.nome, ida = j.leveRota?.pkIda, luta = j.leveRota?.alvo != null; // chegou no monstro: sem "Chegou: Imp" por cima da luta (teste jogando 2026-12-03)
     if (ida) {
       this.leveParar(j.id, null);
       if (j.prog.pack) this.pack(j.id, { acao: 'por_carrinho' });
@@ -472,7 +472,7 @@ export const Leve = {
     }
     if (j.leveRota?.spot != null) { const sp = this.spots.find((v) => v.ativo && v.id === j.leveRota.spot), q = sp && pontoLancar(j, sp); this.leveParar(j.id, null); if (q) { j.montado = null; return this.pescar(j.id, { acao: 'lancar', x: q.x, z: q.z }); } return this.evento({ t: 'aviso', para: j.id, texto: 'Chegue mais perto da água' }); }
     j.leveRota = null; j.entrada = { mx: 0, mz: 0, correr: false };
-    this.evento({ t: 'leveRota', para: j.id, pontos: [], chegou: 1, texto: nome ? `Chegou: ${nome}` : 'Chegou' });
+    this.evento({ t: 'leveRota', para: j.id, pontos: [], chegou: 1, texto: luta ? '' : nome ? `Chegou: ${nome}` : 'Chegou' });
   },
   // o que não muda (ou muda pouco): os lugares com janela, os totens, a loja e os baús. Vai ao entrar e de tempos em tempos
   leveMapa(j) {
@@ -498,7 +498,7 @@ export const Leve = {
     const cc = CACA.filter((c) => !c.tunel && Number.isFinite(c.x)).map((c) => [r1(c.x), r1(c.z), c.nivel | 0, c.bicho || '', c.boss ? 1 : 0]);
     const mn = (this.mapa.mina || []).map((o) => [r1(o.x), r1(o.z), o.tipo || '']);
     const hq = Object.fromEntries(Object.entries(HABS).map(([k, H]) => [k, [H.nome, H.icone || (H.arvore === 'cajado' ? 'magia' : 'basico')]])); // nome e ícone das skills do jogo (habLeve)
-    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq, me: [j.nome || '', j.visual || ''] }; // me: nome e visual do herói (quadro do herói, 2026-12-01)
+    return { npcs, totens, loja, baus, lug: this.leveLugares(j), cc, mn, hq, me: [j.nome || '', j.visual || ''], ml: MISSOES_LIGA }; // me: nome e visual do herói (quadro do herói, 2026-12-01)
   },
   // a lista "Lugares" do mapa (André 2026-11-25: "menu igual do jogo real com todos os NPCs, recursos, mercadores, e
   // sanfonado, que pudesse clicar ir para"): as mesmas seções do mapa do jogo (minimapa.gd SECOES). [seção, nome, x, z].
@@ -743,6 +743,10 @@ export const Leve = {
         return [r, ITENS[R.faz].nome, Object.entries(R.usa).map(([k, q]) => [k, ITENS[k]?.nome || k, q]), e, e === 'fogao' ? 'Fogão' : CONSTRUCOES[e]?.nome || e,
           this.estacaoPerto(j, R) ? 1 : 0, this.motivoReceitaSem(j, R).motivo, Math.round(tempoCriar(R))];
       }),
+      // ob: Ferramentas, Estações, Casa, Móveis e Clã do Criar do jogo (menu.gd CATS_CRIAR; mensagem 'fabricar', a mesma do
+      // jogo). Antes o leve não tinha: o novato não conseguia fazer o machado nem a picareta de pedra (teste jogando 2026-12-03)
+      ob: [...Object.entries(FERRAMENTAS_FAZENDA).map(([k, C]) => [k, C, 'ferramentas', k]), ...Object.entries(CONSTRUCOES).map(([k, C]) => [k, C, C.estacao ? 'estacoes' : C.aba || 'casa', 'obra_' + k])]
+        .map(([k, C, g, item]) => [k, ITENS[item]?.nome || C.nome || k, Object.entries(C.custo || {}).map(([m, q]) => [m, ITENS[m]?.nome || m, q]), g, C.bancada ? 1 : 0, this.motivoFabricar(j, k), Math.round(tempoCriar(C)), C.varios || CONSTRUCOES[k] ? 1 : 0]),
     };
   },
   // Missões (etapa 3, André 2026-11-26): a aba Missões da página. Só vai com a aba aberta (leveMissoes ver) e só quando muda.

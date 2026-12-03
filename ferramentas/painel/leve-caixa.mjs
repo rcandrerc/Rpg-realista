@@ -1,6 +1,6 @@
 // Caixa de areia do modo leve (2026-12-01): liga um servidor de teste local com um herói pronto e deixa ligado, para mexer
 // no leve com o Chrome sem tela (ferramentas/painel/leve-olhar.mjs) e ver como fica. Nunca usa o servidor de verdade.
-// Uso: npm run build && node ferramentas/painel/leve-caixa.mjs [--porta 3700] [--nivel 30] [--hora 21] [--pasta /tmp/caixa] [--itens navio,galao:5,espada:1:2 (k:n:raridade; tomo:1::bola_fogo:6)] [--habs bola_fogo:5:26] [--pos x,z]
+// Uso: npm run build && node ferramentas/painel/leve-caixa.mjs [--porta 3700] [--nivel 30] [--hora 21] [--pasta /tmp/caixa] [--itens navio,galao:5,espada:1:2 (k:n:raridade; tomo:1::bola_fogo:6)] [--habs bola_fogo:5:26] [--novo (conta do zero: nível 1, história no começo)] [--pos x,z]
 // Escreve na pasta o arquivo sessao.json { http, sessao, segredo } para o olhar.mjs entrar.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ if (fs.existsSync(salvo)) sessao = JSON.parse(fs.readFileSync(salvo, 'utf8')).se
 if (!sessao) {
   const c = await contas.entrar('a', 'criar');
   contas.salvarPersonagem(c.conta.id, { nome: 'Teste Leve', visual: 'ruiva', aparencia: null });
-  contas.salvarProgresso(c.conta.id, { nivel: NIVEL, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 + (NIVEL - 1) * 2 }, ouro: 20000, mochila, ...(arg('habs', '') ? { habs: Object.fromEntries(arg('habs').split(',').map((x) => { const [h, nv, uso] = x.split(':'); return [h, { nv: Number(nv), uso: Number(uso) || 0 }]; })) } : {}), ...(pos ? { pos } : {}), hist: { ...histNova(), p: HISTORIA.length }, totens: TOTENS.lista.map((t) => t.id), ...(HORA ? { dia: { h: Number(HORA), t: Date.now() } } : {}) });
+  if (!process.argv.includes('--novo')) contas.salvarProgresso(c.conta.id, { nivel: NIVEL, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 + (NIVEL - 1) * 2 }, ouro: 20000, mochila, ...(arg('habs', '') ? { habs: Object.fromEntries(arg('habs').split(',').map((x) => { const [h, nv, uso] = x.split(':'); return [h, { nv: Number(nv), uso: Number(uso) || 0 }]; })) } : {}), ...(pos ? { pos } : {}), hist: { ...histNova(), p: HISTORIA.length }, totens: TOTENS.lista.map((t) => t.id), ...(HORA ? { dia: { h: Number(HORA), t: Date.now() } } : {}) });
   sessao = c.sessao;
 }
 contas.db.close();
