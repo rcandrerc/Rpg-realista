@@ -2535,7 +2535,14 @@ export const Amiga = {
     else if (v.t >= V.preso) {
       if (Math.hypot(j.x - v.x0, j.z - v.z0) < 0.8) {
         v.desvio = V.desvio; v.lado = -v.lado;
-        if (v.iFalha === v.i) { if (++v.falhas >= 3 && v.i < ult) { v.i++; v.falhas = 0; } } else { v.iFalha = v.i; v.falhas = 1; }
+        if (v.iFalha === v.i) {
+          if (++v.falhas >= 3 && v.i < ult) {
+            // o ponto do meio da rota está num barranco acima dele (simulação 2026-12-03: Thorvald 13 h ao pé do barranco de 9 m
+            // na saída da própria base; pular para o próximo ponto não adianta, todos estão lá em cima): sobe (degrauAmiga)
+            if (this.terreno.altura(alvo.x, alvo.z, j.y + 30) - j.y > BOT_DESTRAVA.degrauAlto && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }
+            v.i++; v.falhas = 0;
+          }
+        } else { v.iFalha = v.i; v.falhas = 1; }
         // no último ponto e sem sair do lugar (barranco ou degrau que ele não sobe; simulação 2026-12-03: os líderes novos
         // ficavam ao pé do morro da própria base, a casa 7 a 20 m acima, 24 h "voltando"): aparece lá (BOT_DESTRAVA.degrau)
         if (v.i === ult && v.falhas >= BOT_DESTRAVA.degrauFalhas && this.degrauAmiga(j, alvo)) { v.falhas = 0; return true; }
