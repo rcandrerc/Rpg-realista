@@ -308,9 +308,13 @@ export const Jantar = {
     this.jantares ||= new Map();
     if (this.jantares.has(B.k)) return;
     const Lx = this.amigosIa.find((x) => x.AMIGA.id === C.lider), L = Lx?.amiga; if (!L || L.morto) return;
+    // no time de um jogador (time entre líderes, André 2026-11-27) o líder fica com o time: o jantar espera ele sair, e quem
+    // do clã está no time de alguém fica de fora, como quem está em PvP ou duelo. Antes, à tarde, o chamado tirava o Dario
+    // do time do André no meio do que fazia e o levava de casinha até a mesa (670 m no teste pack-ordem)
+    if (L.time) return;
     const bau = Array.isArray(E.bau) ? E.bau : [];
     const pratos = bau.reduce((s, o) => s + (o && comidaJantar(o.k) ? o.n || 1 : 0), 0);
-    const conv = ctxs.filter((x) => x.AMIGA.id !== C.lider && x.amiga && !x.amiga.morto && !x.amiga.pvp && !x.amiga.duelo).slice(0, Math.min(JANTAR.convidados, pratos - 1));
+    const conv = ctxs.filter((x) => x.AMIGA.id !== C.lider && x.amiga && !x.amiga.morto && !x.amiga.pvp && !x.amiga.duelo && !x.amiga.time).slice(0, Math.min(JANTAR.convidados, pratos - 1));
     if (!conv.length) { E.jd = hoje; return; } // sem comida para o jantar hoje: fica para amanhã
     const J = this.novoJantar(B, M, { bot: true, C, nome: Lx.AMIGA.nome, raca: C.raca });
     J.liderX = Lx;
