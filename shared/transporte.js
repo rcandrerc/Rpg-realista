@@ -75,10 +75,7 @@ export const vigorPack = (p) => Math.round(PR.vigor * Math.max(0, 1 - profBonus(
 // rota segura (André 2026-12-03: "só ficar um mercador na área segura... do lado chama, e um do lado juncal... o preço dele
 // bem inferior... opção inicial para quem está começando"): pack feito E entregue dentro da área inicial (ZONA_INICIAL) paga
 // PR.segura.preco fixo (mais o bônus de Mercador); entra na Regra F como qualquer pack (André 2026-12-03). Os de PvP seguem a conta.
-// André 2026-12-03 (depois, "pack na Safe Zone no máximo 300... tô fazendo um pack de 2000"): vale pelo lugar onde o pack foi
-// FEITO; entregar um pack da área segura num mercador do PvP também paga 300 (antes pagava a conta cheia, 1.500 a 2.700).
-// Só o que atravessou o mar no porão do navio (a Dona Marta, no cais) paga a conta cheia.
-export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && !((pack.nav || 0) >= PR.navioMin));
+export const packSeguro = (pack, para) => !!(PR.segura?.ligada && pack && para && naZonaInicial(pack.ox, pack.oz) && naZonaInicial(para.x, para.z));
 export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus 'venda' do título em uso (Mercador), soma com o da profissão
   const P = PACKS[pack.k]; if (!P) return 0;
   if (packSeguro(pack, para)) return Math.round(PR.segura.preco * (1 + PR.mercador.preco * kMercador(pts) + titulo));

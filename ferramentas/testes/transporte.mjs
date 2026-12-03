@@ -64,9 +64,8 @@ ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j
   s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o3 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_pedra', de: 'costas' });
   ok(!j.prog.pack && k0 < 1 && j.prog.ouro - o3 === e3 && precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, 0) === PRM.segura.preco && j.prog.pkD['*'][0] > n0, `rota segura Joca -> Pedrão no Juncal: ${j.prog.ouro - o3} de ouro, com a Regra F (mercado ${Math.round(k0 * 100)}%) e conta mais um`);
   const { naZonaInicial: nz } = await import('../../shared/dados.js');
-  // André 2026-12-03 ("fez de seu Joca pra [Malaquias]... 2000"): pack feito na área segura paga 300 em qualquer mercador, PvP também
-  for (const id of ['m_metal', 'm_couro', 'm_horta', 'm_abobora']) ok(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, npc(id), 0) === PRM.segura.preco, `pack do Joca entregue em ${id} (PvP): ${precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, npc(id), 0)}`);
-  { const ma = npc('m_conserva'); ok(precoPack({ k: 'conserva', ox: ma.x, oz: ma.z, nav: PRM.navioMin }, npc('m_couro'), 0) > 1000, 'pack da Marta que cruzou o mar de navio paga a conta cheia'); }
+  // segura -> PvP segue a conta cheia (o risco da entrega; coordenação 2026-12-03, pedido do André de estimular o PvP)
+  ok(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, npc('m_metal'), 0) > 1000, 'pack do Joca entregue no Malaquias (PvP) paga a conta cheia');
   ok(nz(joca.x, joca.z) && nz(seg.x, seg.z) && !nz(pedrao.x, pedrao.z) && !nz(npc('m_metal').x, npc('m_metal').z) && !nz(npc('m_horta').x, npc('m_horta').z), 'só Joca, Pedrão e Marta ficam na área segura; Malaquias e Sálvia no PvP');
   ok(MERCADORES_PACK.filter((m) => !m.semPack && nz(m.x, m.z)).map((m) => m.id).sort().join() === 'm_conserva,m_lenha,m_pedra', 'mercadores na área segura: Joca, Pedrão e Marta (cais)');
   ir(pedrao.x + 1, pedrao.z); }
@@ -189,8 +188,7 @@ s.veiculo('P', { acao: 'subir', k: 'navio' });
 ok(j.veiculo === 'navio', 'no leme');
 for (let i = 0; i < 12; i++) { j.orc = 0; j.orcT = s.tempo; s.tempo += 1; s.posicaoCliente('P', { x: j.x, y: j.y, z: j.z + (i % 4 < 2 ? 3.9 : -3.9), ry: 0 }); }
 ok(j.prog.navio.porao.every((pk) => pk.nav >= PACK_REGRAS.navioMin), 'packs do porão contam a travessia: ' + j.prog.navio.porao[0].nav);
-// porTerra: a conta cheia sem o navio (2026-12-03: pack da área segura por terra paga 300; o navio é a exceção)
-const viaNavio = precoPack(j.prog.navio.porao[0], pedrao, 0); PACK_REGRAS.segura.ligada = false; const porTerra = precoPack({ ...j.prog.navio.porao[0], nav: 0 }, pedrao, 0); PACK_REGRAS.segura.ligada = true;
+const viaNavio = precoPack(j.prog.navio.porao[0], pedrao, 0), porTerra = precoPack({ ...j.prog.navio.porao[0], nav: 0 }, pedrao, 0);
 ok(viaNavio === Math.round(porTerra * PACK_REGRAS.navio) || Math.abs(viaNavio - porTerra * 1.5) <= 1, `entrega de navio paga mais (${viaNavio} x ${porTerra})`);
 // salvar e voltar
 const salvo = progressoValido(JSON.parse(JSON.stringify(j.prog)));
