@@ -2291,6 +2291,9 @@ func _coleta_outro(id: String, no_id: String, dur: float, prof: String) -> void:
 			# duas mãos no cabo, igualzinho ao herói (André 2026-12-01: bots usavam o golpe antigo de uma mão só)
 			var dm: Dictionary = m.trabalho.montar_duas_outro(o.esq)
 			if not dm.is_empty():
+				# o _ferramenta já pôs a ferramenta no Main: tira de lá antes (robô 2, 2026-12-03: "Can't add child ... already has
+				# a parent 'Main'", e a ferramenta ficava no Main, solta no mundo quando o corpo saía)
+				m.soltar_arma(f)
 				o.no.add_child(f) # a ferramenta anda por código (trabalho.gd passo_corpo); sai junto com o corpo
 				c.duas = dm.du
 				c.dedos = dm.dedos
