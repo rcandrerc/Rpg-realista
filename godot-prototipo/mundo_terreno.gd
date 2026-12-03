@@ -45,6 +45,7 @@ func _ready() -> void:
 	_cais()
 	_rios()
 	_pontes()
+	_minas_grandes()
 
 # FASE 3, Parte 7b: os cais de madeira dos portos (mundo.cais, o mesmo tablado onde o servidor deixa andar): tábuas de
 # madeira de verdade (construcao3d/medieval_wood), vigas dos lados e os esteios entrando no mar. 2 malhas por cais.
@@ -533,7 +534,15 @@ func _mat_cais(k: String) -> StandardMaterial3D:
 			mt = StandardMaterial3D.new()
 			mt.roughness = 0.95
 			mt.albedo_color = {"corda": Color(0.62, 0.5, 0.33), "ferro": Color(0.2, 0.2, 0.22), "lona": Color(0.78, 0.7, 0.55),
-				"vermelho": Color(0.55, 0.2, 0.18), "verde": Color(0.4, 0.48, 0.38)}.get(k, Color.WHITE)
+				"vermelho": Color(0.55, 0.2, 0.18), "verde": Color(0.4, 0.48, 0.38), "breu": Color(0.025, 0.02, 0.018),
+				"min_ferro": Color(0.46, 0.32, 0.26), "min_cristal": Color(0.62, 0.45, 0.95), "trilho": Color(0.3, 0.24, 0.2)}.get(k, Color.WHITE)
+			if k == "min_cristal":
+				mt.emission_enabled = true
+				mt.emission = Color(0.35, 0.2, 0.7)
+				mt.emission_energy_multiplier = 0.6
+			elif k == "trilho":
+				mt.metallic = 0.6
+				mt.roughness = 0.55
 	_mats_cais[k] = mt
 	return mt
 
@@ -799,3 +808,143 @@ func _armazem(L: Dictionary) -> void:
 	_carga(Vector3(lx + 0.5, 0.05, fr - 0.6), 0.0, 2)
 	_carga(Vector3(-lx - 0.55, 0.05, fr - 1.0), 0.0, 1)
 	_fechar(no, 220.0)
+
+# A mina abandonada (André 2026-12-03: "uma entrada assim como se fosse de uma mina abandonada mesmo... e lá tivesse
+# bastante recurso e uma marcação no mapa"): nas minas grandes (mundo.mina com grande e boca, shared/dados.js MINAS_PVP),
+# do lado de longe da estrada, a entrada de madeira tapada com tábuas no pé do morro de pedra (as pedras, a carroça e a
+# fogueira vêm do cenário), os trilhos saindo dela, o carrinho cheio de minério, caixotes, barris, lanternas e uma
+# picareta largada. As medidas batem com MINA_ABANDONADA (colisão no servidor): x de lado, z a partir da borda (raio r)
+# na direção da entrada. Tudo junto por material (poucas malhas por mina, celular).
+func _minas_grandes() -> void:
+	for mn in T.m.get("mina", []):
+		if not mn.get("grande", false) or mn.get("boca") == null:
+			continue
+		var no := Node3D.new()
+		no.name = str(mn.id)
+		var y0: float = T.altura_mundo(float(mn.x), float(mn.z))
+		no.position = Vector3(float(mn.x), y0, float(mn.z))
+		no.rotation.y = float(mn.boca)
+		add_child(no)
+		_mina_abandonada(no, float(mn.r), "min_cristal" if str(mn.tipo) == "cristal" else "min_ferro")
+
+# chão (y local) no ponto (x, z a partir da borda) do conjunto
+func _chao_mina(no: Node3D, r: float, x: float, z: float) -> float:
+	var g := no.transform * Vector3(x, 0.0, r + z)
+	return T.altura_mundo(g.x, g.z) - no.position.y
+
+func _mina_abandonada(no: Node3D, r: float, minerio: String) -> void:
+	var P := func(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, _chao_mina(no, r, x, z) + y, r + z)
+	_chao_terra(no, r)
+	# a entrada: dois esteios grossos, a verga, as mãos-francesas e o buraco escuro tapado com tábuas
+	var zb := 3.5
+	var yb: float = _chao_mina(no, r, 0.0, zb)
+	var alto := 3.0
+	for s in [-1.0, 1.0]:
+		_bx("escura", Vector3(0.32, alto + 0.6, 0.32), Vector3(s * 1.55, yb + (alto + 0.6) / 2.0 - 0.6, r + zb), Basis(Vector3.FORWARD, s * 0.03))
+		_bx("velha", Vector3(0.18, 0.18, 1.0), Vector3(s * 1.2, yb + alto - 0.38, r + zb - 0.05), Basis(Vector3.FORWARD, -s * 0.75))
+	_bx("escura", Vector3(3.9, 0.36, 0.42), Vector3(0.0, yb + alto + 0.1, r + zb), Basis(Vector3.FORWARD, 0.025))
+	_bx("velha", Vector3(2.6, 0.5, 0.08), Vector3(0.0, yb + alto + 0.55, r + zb - 0.22), Basis(Vector3.FORWARD, -0.04)) # a tábua da placa
+	_bx("breu", Vector3(2.9, alto, 0.12), Vector3(0.0, yb + alto / 2.0, r + zb + 0.35))
+	var tabuas := [[0.55, 0.05, 2.9], [1.15, -0.06, 2.6], [1.8, 0.04, 3.0], [2.45, -0.03, 2.2]]
+	for t in tabuas:
+		_bx("velha" if int(t[0] * 10) % 2 == 0 else "escura", Vector3(t[2], 0.24, 0.06), Vector3(0.05 * sin(t[0] * 7.0), yb + t[0], r + zb - 0.2), Basis(Vector3.FORWARD, t[1]))
+	_bx("velha", Vector3(3.2, 0.22, 0.06), Vector3(0.0, yb + 1.45, r + zb - 0.26), Basis(Vector3.FORWARD, 0.62)) # a tábua em diagonal
+	# os trilhos: dois ferros sobre dormentes, da boca até dentro da mina
+	var z := zb - 0.3
+	while z > -3.2:
+		var a := P.call(0.0, z) as Vector3
+		var b := P.call(0.0, z - 1.0) as Vector3
+		var meio := (a + b) * 0.5
+		var dirv := b - a
+		var bs := Basis.looking_at(dirv, Vector3.UP)
+		for s in [-1.0, 1.0]:
+			_bx("trilho", Vector3(0.07, 0.09, dirv.length() + 0.02), meio + Vector3(s * 0.42, 0.13, 0.0), bs)
+		_bx("escura", Vector3(1.25, 0.09, 0.2), a + Vector3(0.0, 0.05, 0.0), Basis(Vector3.UP, 0.04 * sin(z * 3.0)))
+		_bx("escura", Vector3(1.2, 0.09, 0.2), meio + Vector3(0.0, 0.05, 0.0), Basis(Vector3.UP, -0.05 * sin(z * 2.0)))
+		z -= 1.0
+	# o carrinho de minério nos trilhos, cheio
+	var c := P.call(0.0, 1.9) as Vector3
+	_bx("escura", Vector3(1.0, 0.5, 1.3), c + Vector3(0.0, 0.62, 0.0))
+	_bx("escura", Vector3(1.12, 0.12, 1.42), c + Vector3(0.0, 0.92, 0.0))
+	for zz in [-0.45, 0.45]:
+		_bx("ferro", Vector3(1.04, 0.08, 0.08), c + Vector3(0.0, 0.62, zz))
+		for s in [-1.0, 1.0]:
+			_cil_c("ferro", 0.19, 0.08, c + Vector3(s * 0.42, 0.33, zz), Basis(Vector3.FORWARD, PI / 2.0), 10)
+	var pedra := SphereMesh.new()
+	pedra.radius = 0.22
+	pedra.height = 0.36
+	pedra.radial_segments = 7
+	pedra.rings = 4
+	for q in [Vector3(-0.25, 1.0, -0.35), Vector3(0.2, 1.02, -0.3), Vector3(-0.15, 1.05, 0.1), Vector3(0.25, 1.0, 0.25), Vector3(0.0, 1.12, -0.05), Vector3(-0.28, 0.98, 0.4)]:
+		_peca(minerio, pedra, Transform3D(Basis(Vector3(q.z, 1.0, q.x).normalized(), q.x * 3.0), c + q))
+	# minério caído do lado (de quem largou com pressa) e a picareta encostada no esteio
+	for q in [Vector3(1.3, 0.1, 1.2), Vector3(1.6, 0.12, 0.9), Vector3(1.45, 0.1, 0.6), Vector3(1.9, 0.1, 1.3)]:
+		_peca(minerio, pedra, Transform3D(Basis(Vector3.UP, q.x * 5.0).scaled(Vector3(0.8, 0.6, 0.8)), P.call(q.x, q.z, q.y)))
+	var pp := P.call(-1.95, zb - 0.35) as Vector3
+	var cabo := Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.FORWARD, 0.2)
+	_cil_c("velha", 0.035, 1.0, pp + cabo * Vector3(0.0, 0.5, 0.0), cabo, 6)
+	_bx("ferro", Vector3(0.62, 0.07, 0.09), pp + cabo * Vector3(0.0, 1.0, 0.0), cabo * Basis(Vector3.FORWARD, 0.12))
+	# caixotes e barris (MINA_ABANDONADA.solidos)
+	_carga(P.call(-3.1, 2.2), 0.4, 0)
+	_carga(P.call(3.2, 2.6), -0.3, 1)
+	_carga(P.call(-2.4, 0.3), 1.2, 0)
+	# lanternas: dois postes com braço e a lanterna pendurada, e uma no meio da verga
+	for s in [-1.0, 1.0]:
+		var lp := P.call(s * 2.5, zb - 0.7) as Vector3
+		_bx("escura", Vector3(0.16, 2.5, 0.16), lp + Vector3(0.0, 1.25, 0.0))
+		_bx("escura", Vector3(0.12, 0.12, 0.7), lp + Vector3(0.0, 2.35, -0.3))
+		_lanterna(lp + Vector3(0.0, 1.95, -0.6))
+	_lanterna(Vector3(0.0, yb + alto - 0.42, r + zb - 0.32))
+	_fechar(no, 260.0)
+
+# lanterna de ferro pendurada (pos = o fundo dela): armação, vidro de chama e a alça
+func _lanterna(pos: Vector3) -> void:
+	_cil_c("corda", 0.015, 0.3, pos + Vector3(0.0, 0.5, 0.0), Basis(), 4)
+	_bx("ferro", Vector3(0.24, 0.04, 0.24), pos + Vector3(0.0, 0.02, 0.0))
+	_cil_c("ferro", 0.15, 0.1, pos + Vector3(0.0, 0.38, 0.0), Basis(), 8, 0.03)
+	for q in [Vector3(-0.1, 0, -0.1), Vector3(0.1, 0, -0.1), Vector3(-0.1, 0, 0.1), Vector3(0.1, 0, 0.1)]:
+		_bx("ferro", Vector3(0.025, 0.3, 0.025), pos + q + Vector3(0.0, 0.18, 0.0))
+	_cil_c("chama", 0.07, 0.2, pos + Vector3(0.0, 0.16, 0.0), Basis(), 6, 0.05)
+
+# o chão pisado de terra e cascalho na frente da entrada (some aos poucos na grama, borda macia)
+func _chao_terra(no: Node3D, r: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 28
+	var nz := 26
+	var x0 := -7.0
+	var z0 := -5.0
+	var dx := 14.0 / nx
+	var dz := 10.5 / nz
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := x0 + i * dx
+			var z := z0 + j * dz
+			var e := Vector2(x / 7.0, (z - 1.5) / 5.6).length() # elipse: 1 na borda
+			var a := clampf((1.0 - e) * 3.0, 0.0, 1.0) * (0.85 + 0.15 * sin(x * 2.3 + z * 1.7))
+			st.set_color(Color(1, 1, 1, a))
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(x, z) * 0.35)
+			st.add_vertex(Vector3(x, _chao_mina(no, r, x, z) + 0.035, r + z))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(a + nx + 1)
+			st.add_index(a + 1)
+			st.add_index(a + nx + 2)
+			st.add_index(a + nx + 1)
+	st.generate_normals()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = load("res://modelos/stony_dirt_path.jpg")
+	mt.albedo_color = Color(0.78, 0.7, 0.62)
+	mt.vertex_color_use_as_albedo = true
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	mt.roughness = 1.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 200.0
+	no.add_child(mi)
