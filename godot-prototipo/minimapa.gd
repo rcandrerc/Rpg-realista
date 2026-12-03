@@ -657,6 +657,18 @@ func _marca_spot(c: Control, q: Vector2, t: float, cor: Color) -> void:
 	c.draw_colored_polygon(PackedVector2Array([q + Vector2(t * 0.3, 0), q + Vector2(t * 0.7, -t * 0.3), q + Vector2(t * 0.7, t * 0.3)]), Color(1, 1, 1, 0.95))
 
 # marca da dungeon: arco de pedra escuro com a luz do selo dentro
+# mina grande (MINAS_PVP, André 2026-12-03): disco escuro com aro na cor do minério e duas picaretas cruzadas
+func _marca_mina_grande(c: Control, q: Vector2, t: float, cor: Color) -> void:
+	c.draw_circle(q, t + 2.0, Color(0.05, 0.04, 0.03, 0.9))
+	c.draw_circle(q, t, Color(0.16, 0.13, 0.1))
+	c.draw_arc(q, t, 0.0, TAU, 24, cor, 2.5, true)
+	for lado in [-1.0, 1.0]:
+		var sl: float = lado
+		var a: Vector2 = Vector2(-t * 0.55 * sl, t * 0.55)
+		var b: Vector2 = Vector2(t * 0.5 * sl, -t * 0.5)
+		c.draw_line(q + a, q + b, Color("c8a070"), 2.0, true) # cabo
+		var n: Vector2 = (b - a).normalized().orthogonal()
+		c.draw_line(q + b - n * t * 0.38, q + b + n * t * 0.38, cor.lightened(0.3), 2.5, true) # ponta
 func _marca_caverna(c: Control, q: Vector2, t: float) -> void:
 	var arco := PackedVector2Array()
 	for i in 9:
@@ -874,6 +886,9 @@ func _lugares_base() -> Array:
 		var d := Vector2(float(mn.x) - hp.x, float(mn.z) - hp.z).length()
 		if not perto.has(t) or d < float(perto[t][0]):
 			perto[t] = [d, mn]
+	for mn in m.mundo.get("mina", []): # as minas grandes da zona PvP (MINAS_PVP) aparecem pelo nome
+		if mn.get("grande", false):
+			l.append({"id": str(mn.id), "tipo": "mina", "mn": mn, "nome": str(mn.nome), "curto": str(mn.nome), "x": float(mn.x), "z": float(mn.z), "r": float(mn.r) + 2.0})
 	for t in ["pedra", "cobre", "ferro", "cristal"]:
 		if perto.has(t):
 			var mn: Dictionary = perto[t][1]
@@ -1556,7 +1571,9 @@ func _desenhar_mini() -> void:
 			_marca_clareira(c, q, cc, 8.0, true)
 	for mn in m.mundo.get("mina", []):
 		var q: Vector2 = meio + Vector2(float(mn.x) - p.x, float(mn.z) - p.z) * k
-		if q.distance_to(meio) < RAIO - 8.0:
+		if mn.get("grande", false) and q.distance_to(meio) < RAIO - 10.0:
+			_marca_mina_grande(c, q, 8.0, COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b")))
+		elif q.distance_to(meio) < RAIO - 8.0:
 			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -6), q + Vector2(5, 0), q + Vector2(0, 6), q + Vector2(-5, 0)]), COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b")))
 	if m.totem:
 		for t in m.totem.T.lista:
@@ -1908,10 +1925,16 @@ func _desenhar_mapa() -> void:
 			if not longe:
 				_texto(c, qt + Vector2(0, 17), "Totem", 12, Color("9fe6ff") if dt else Color(0.75, 0.8, 0.85))
 	for mn in (m.mundo.get("mina", []) if filtro.ok("recursos") else []):
+		var cm: Color = COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b"))
+		if mn.get("grande", false): # mina grande da zona PvP (André 2026-12-03, MINAS_PVP): marca própria, aparece até afastado
+			var qg: Vector2 = em.call(float(mn.x), float(mn.z))
+			_marca_mina_grande(c, qg, 11.0, cm)
+			if not tm:
+				_texto(c, qg + Vector2(0, -22), str(mn.get("nome", "Mina")), 15, cm.lightened(0.45))
+			continue
 		if longe and (mn.get("pequeno", false) or mn.get("mundo", false)):
 			continue
 		var q: Vector2 = em.call(float(mn.x), float(mn.z))
-		var cm: Color = COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b"))
 		c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -7), q + Vector2(6, 0), q + Vector2(0, 7), q + Vector2(-6, 0)]), cm)
 		if tm:
 			continue # no mapa do totem, nenhum nome
