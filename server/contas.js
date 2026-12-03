@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { CLA, PERSONAGENS, visualValido, buildValida, aparenciaValida, progressoValido, equipInicial, RECOMECO, AMIGA } from '@rpg/shared';
+import { CLA, PERSONAGENS, visualValido, buildValida, aparenciaValida, progressoValido, equipInicial, RECOMECO, AMIGA, CLAS_NPC, AMIGOS_VIRTUAIS, RIVAIS } from '@rpg/shared';
 
 const DIA = 24 * 3600 * 1000;
 const VALIDADE_SESSAO = 60 * DIA;
@@ -126,12 +126,53 @@ export class Contas {
     };
     this.copiar();
     setInterval(() => this.copiar(), 6 * 3600 * 1000).unref();
+    try { this.resetTotal(); } catch (e) { console.error('Reset total: falhou', e.message); } // antes de qualquer sala carregar o mundo
     this.recomecar(); // depois da cópia de segurança: o banco de antes do recomeço fica na pasta de cópias
     try { this.devolverDispensados(); } catch (e) { console.error('Devolver dispensado: falhou', e.message); }
 
     try { this.corrigirRecruta(); } catch (e) { console.error('Corrigir recruta: falhou', e.message); }
     try { this.devolverRecrutasNpc(); } catch (e) { console.error('Devolver recrutas dos clãs bot: falhou', e.message); }
     try { this.resetarPersonagem(); } catch (e) { console.error('Reset da filha: falhou', e.message); }
+  }
+
+  // Reset total do servidor (André 2026-12-03: "pode zerar tudo... amanhã começa a jogar"; com o 6 contra 6 dos clãs bot e
+  // "todos os clãs começando só com o líder e nível 0, sem recruta"). Uma vez só (CHAVE na tabela mundo), ao subir:
+  // - cópia inteira do banco antes, em dados/copias/antes-<CHAVE>.db (fora do rodízio: nunca é apagada);
+  // - toda conta de gente (não os robôs de teste) volta a jogador novo: nível 1, sem ouro, itens, clã, recrutas, skills,
+  //   missões e build. Login, nome, aparência, amigos e chave da IA ficam (não precisa criar o herói de novo);
+  // - terrenos, bases dos clãs, leilão, times, devoluções, packs guardados, árvores plantadas, bosses e placar da guerra do
+  //   mês zeram; os saves dos bots (líderes, membros fixos e recrutas) saem;
+  // - os 12 clãs bot (6 Geada x 6 Chama) voltam ao Nv 1 só com o líder (os fixos ficam fora: só voltam recrutados) e cada
+  //   líder nasce no Nv 1 (zerado: não pula para o nível da lista).
+  // As marcas das correções de uma vez só (reset_*, devolver_*, corrigir_*) ficam: nada roda de novo por cima do mundo novo.
+  resetTotal(CHAVE = 'reset_total_2026_12_03', agora = Date.now()) {
+    if (this.lerMundo(CHAVE)) return 0;
+    const copia = path.join(this.pasta, 'copias', `antes-${CHAVE}.db`);
+    fs.mkdirSync(path.dirname(copia), { recursive: true });
+    if (!fs.existsSync(copia)) this.db.prepare('VACUUM INTO ?').run(copia);
+    const ESTADO = ['bases_cla', 'bosses', 'clas_npc', 'devolucoes', 'guerra_mes', 'leilao', 'packs_base', 'plantadas', 'times', 'veios', 'teleportes_bot'];
+    let contas = 0;
+    this.db.exec('BEGIN');
+    try {
+      contas = this.db.prepare("UPDATE contas SET progresso = NULL, build = NULL WHERE google NOT LIKE 'robo:%'").run().changes;
+      this.db.exec('DELETE FROM lotes');
+      for (const k of ESTADO) this.apagarMundo(k);
+      this.db.prepare("DELETE FROM mundo WHERE chave LIKE 'npc:%'").run();
+      const clas = {}, defs = [...AMIGOS_VIRTUAIS, ...RIVAIS];
+      for (const C of CLAS_NPC) {
+        const fora = C.membros.filter((id) => id !== C.lider);
+        clas[C.id] = { nv: 1, m: [], cofre: 0, fundo: 0, ...(fora.length ? { fora } : {}) };
+        const A = defs.find((d) => d.id === C.lider); if (!A) continue;
+        const prog = progressoValido(null);
+        for (const [l, it] of Object.entries(A.equip || {})) prog.equip[l] = { k: it.k, r: A.justa?.raridade ?? 0 };
+        this.gravarMundo('npc:' + C.lider, { prog, zerado: 1, t: agora, ...(A.recomeco ? { recomeco: A.recomeco } : {}), ...(A.recomecoJogo ? { recomecoJogo: A.recomecoJogo } : {}) });
+      }
+      this.gravarMundo('clas_npc', clas);
+      this.gravarMundo(CHAVE, { t: agora, contas, clas: CLAS_NPC.length, copia: path.basename(copia) });
+      this.db.exec('COMMIT');
+    } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+    console.log(`Reset total ${CHAVE}: ${contas} conta(s) de volta ao Nv 1, ${CLAS_NPC.length} clãs bot no Nv 1 só com o líder (cópia: ${path.basename(copia)})`);
+    return contas;
   }
 
   // Reset da personagem da filha do André (2026-11-28: "resetar o nível pra 1 e grindar juntos"): uma vez só, ao subir.
