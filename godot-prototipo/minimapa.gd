@@ -1011,9 +1011,23 @@ func mercadores_pack() -> Array:
 			valor += int(round(m.transporte.preco(pk, x, z) * m.transporte.queda(str(o.id), str(pk.k))))
 			n += 1
 		var terra_m: int = T.terra_id(x, z) if terra_h > 0 else 0
-		_merc_cache.append({"id": str(o.id), "nome": str(o.nome).get_slice(",", 0), "x": x, "z": z, "valor": valor, "n": n,
+		# André 2026-12-03: o material do pack que ESSE mercador faz, em ícones com tem/precisa (para ver qual compensa)
+		var receita := []
+		var km := str(o.get("info", {}).get("merch", "")) if o.get("info") is Dictionary else ""
+		if m.transporte.PK.has(km):
+			var cu: Dictionary = m.transporte.custo(km)
+			for it in cu:
+				receita.append([str(it), _tenho_item(str(it)), int(cu[it])])
+		_merc_cache.append({"id": str(o.id), "nome": str(o.nome).get_slice(",", 0), "x": x, "z": z, "valor": valor, "n": n, "receita": receita,
 			"metros": Vector2(x - hp.x, z - hp.z).length(), "barco": terra_h > 0 and terra_m > 0 and terra_m != terra_h})
 	return _merc_cache
+
+func _tenho_item(k: String) -> int:
+	var n := 0
+	for it in m.P.prog.get("mochila", []):
+		if it is Dictionary and str(it.get("k", "")) == k and not it.has("h"):
+			n += int(it.get("n", 1))
+	return n
 
 # tocou no mercador id: vai já (de barco não dá; feito aqui não compra)
 func ir_mercador(d: Dictionary) -> void:
@@ -1069,9 +1083,29 @@ func desenhar_mercadores(c: Control, tam: Vector2, na: Callable, fonte_: Font) -
 			sub = "%d de ouro · %d m" % [int(d.valor), metros]
 		_texto(c, q + Vector2(0, -25), str(d.nome), 15, Color(1, 0.96, 0.88) if vai else Color(0.8, 0.82, 0.86))
 		_texto(c, q + Vector2(0, 28), sub, 13, cor)
+		# o material do pack dele: ícone e tem/precisa (verde tem, vermelho falta), numa linha embaixo
+		var rc: Array = d.get("receita", [])
+		if not rc.is_empty():
+			var larg := 0.0
+			for r in rc:
+				larg += 22.0 + fonte_.get_string_size("%d/%d" % [mini(int(r[1]), 99), int(r[2])], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8.0
+			var x0: float = q.x - larg * 0.5
+			var y0: float = q.y + 38.0
+			var fundo := StyleBoxFlat.new()
+			fundo.bg_color = Color(0.06, 0.05, 0.04, 0.72)
+			fundo.set_corner_radius_all(8)
+			fundo.draw(c.get_canvas_item(), Rect2(Vector2(x0 - 4.0, y0 - 1.0), Vector2(larg + 4.0, 24.0)))
+			for r in rc:
+				var ti: Texture2D = preload("res://menu.gd").icone_tex("it_" + str(r[0]))
+				if ti:
+					c.draw_texture_rect(ti, Rect2(Vector2(x0, y0), Vector2(22, 22)), false)
+				var tn := "%d/%d" % [mini(int(r[1]), 99), int(r[2])]
+				var ok: bool = int(r[1]) >= int(r[2])
+				_texto(c, Vector2(x0 + 23.0, y0 + 10.0), tn, 13, Color(0.55, 0.9, 0.5) if ok else Color(0.95, 0.45, 0.38), false, 3)
+				x0 += 22.0 + fonte_.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8.0
 	# a faixa de baixo: quantos packs e o que fazer
 	var n := packs_levando().size()
-	var t1 := ("Pack de %s" % str(m.transporte.PK[str(pack_de.k)].nome)) if not pack_de.is_empty() else ("Levando %d pack%s" % [n, "s" if n > 1 else ""])
+	var t1 := str(m.transporte.PK[str(pack_de.k)].nome) if not pack_de.is_empty() else ("Levando %d pack%s" % [n, "s" if n > 1 else ""])
 	var t2 := "Toque num mercador para ir até ele"
 	var w: float = maxf(fonte_.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, fonte_.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 36.0
 	var rt := Rect2(Vector2((tam.x - w) * 0.5, tam.y - 64.0), Vector2(w, 48.0))

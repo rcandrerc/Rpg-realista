@@ -1,7 +1,7 @@
 extends SceneTree
 # Foto dos mercadores de pack no mapa (André 2026-12-03): herói com um pack do Seu Abel nas costas, o mapa abre com
 # cada mercador, o valor e a distância; tocar num deles já começa o "Ir para". Jogo de verdade, sem servidor.
-# Uso: FOTO_SAIDA=/pasta xvfb-run -a godot --path godot-prototipo --rendering-driver opengl3 -s ../ferramentas/mapa/mercadores-pack-foto.gd
+# Uso: FOTO_SAIDA=/pasta xvfb-run -a godot --path godot-prototipo --rendering-driver opengl3 --render-thread safe -s ../ferramentas/mapa/mercadores-pack-foto.gd
 var m
 var saida := OS.get_environment("FOTO_SAIDA") if OS.get_environment("FOTO_SAIDA") != "" else "/tmp"
 func esperar(k: int) -> void:
