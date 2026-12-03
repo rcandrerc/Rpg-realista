@@ -7,6 +7,10 @@ for (const x of s.amigosIa) x.amigaEntrar?.('andre', true); s.passo(0.05);
 const ev = [], orig = s.evento.bind(s); s.evento = (e) => { ev.push(e); orig(e); };
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga;
 d.amigosDe = { [j.conta]: 1 };
+// fora do jantar do clã bot (shared/jantar.js): o Dario é o líder da Guarda da Chama, e o jantar dela sai uma vez por dia
+// numa hora sorteada entre 11h e 21h de Brasília, pela hora de verdade. À tarde o chamado tirava ele do time no meio do
+// teste (vai de casinha até a mesa, a 670 m) e o último caso falhava. No jogo, líder de clã bot não entra no time de jogador.
+const jantarNpc = s.jantarNpc; s.jantarNpc = function (C, ...r) { if (C.lider !== 'dario') return jantarNpc.call(this, C, ...r); };
 const npc = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id), joca = npc('m_lenha'), pedrao = npc('m_pedra');
 // André e o carrinho perto do Pedrão; packs de lenha (feitos no Joca) no chão a 9 m do carrinho
 const cx = pedrao.x + 6, cz = pedrao.z + 2;
