@@ -1557,6 +1557,7 @@ function cartaoPackNpc(npc) {
   c.append(f);
   const b = el('div', 'bts');
   if (leve.fab) b.append(bt('Parar', () => mandar('fabricar', { parar: true }), true));
+  else if (K.c && !car?.onde) b.append(el('span', 'faz', 'Costas ocupadas: entregue ou largue o pack antes de fazer outro.'));
   else b.append(bt(K.c && car?.onde ? 'Fazer pack (vai pro carrinho)' : 'Fazer pack', () => mandar('pack', { acao: 'fazer', npc: npc.id })));
   // entregar aqui: o das costas e os do carrinho (o carrinho precisa estar perto)
   const aqui = (K.e || []).find((o) => o[0] === npc.id);
@@ -1574,6 +1575,7 @@ function cartaoCarga(P) {
   if (K.c) {
     c.append(el('div', 'faz', `Nas costas: ${K.c[1]}${K.c[2] ? ' (roubado: vale mais)' : ''}`));
     const b = el('div', 'bts');
+    if (K.e?.length) b.append(bt(`🧭 Onde entregar (${K.e.length})`, () => { secAberta = rolarSec = 'mercadores'; abrirPainelLeve('lugares'); })); // teste 2026-12-03: depois de fazer o pack não dizia para onde levar
     if (P.car && P.car.onde === 1) b.append(bt('Pôr no carrinho', () => mandar('pack', { acao: 'por_carrinho' })));
     b.append(bt('Largar no chão', () => { if (confirm('Largar o pack no chão? Some em 30 min (só no palete ele fica).')) mandar('pack', { acao: 'largar' }); }, true));
     c.append(b);
@@ -2085,7 +2087,7 @@ function cartaoCriar() {
   return c;
 }
 
-let lugaresAberto = false, secAberta = '', buscaLug = ''; // tudo fechado; uma seção aberta por vez (como no jogo: toca abre, toca de novo fecha)
+let lugaresAberto = false, secAberta = '', buscaLug = '', rolarSec = ''; // tudo fechado; uma seção aberta por vez (como no jogo: toca abre, toca de novo fecha)
 function cartaoLugares(M) {
   const c = el('div', 'card sanfona'), cab = el('button', 'cab');
   cab.append(el('span', null, `${lugaresAberto ? '▾' : '▸'} Lugares`), el('small', 'faz', 'toque para ir'));
@@ -2119,9 +2121,10 @@ function cartaoLugares(M) {
   for (const [id, titulo] of SECOES) {
     const L = M.lug.filter((o) => o[0] === id); if (!L.length) continue;
     const t = el('button', 'sec'); t.append(el('span', null, `${secAberta === id ? '▾' : '▸'} ${titulo}`), el('small', null, String(L.length)));
-    t.onclick = () => { secAberta = secAberta === id ? '' : id; leve.sujo = true; desenharJogar(); };
+    t.onclick = () => { secAberta = secAberta === id ? '' : id; rolarSec = secAberta; leve.sujo = true; desenharJogar(); };
     c.append(t);
     if (secAberta !== id) continue;
+    if (rolarSec === id) { rolarSec = ''; requestAnimationFrame(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' })); } // a seção aberta fica à vista (teste 2026-12-03: Mercadores abria fora da tela)
     const lista = PERTO_PRIMEIRO.has(id) ? [...L].sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] })) : L;
     for (const [, nome, x, z, t] of lista) {
       const curto = nome.split(',')[0], pg = id === 'mercadores' ? pagaPk.get(curto) : 0;
@@ -2175,9 +2178,10 @@ function listaMapa(M) {
   for (const [id, titulo] of SECOES) {
     const L = M.lug.filter((o) => o[0] === id); if (!L.length) continue;
     const t = el('button', 'sec' + (secAberta === id ? ' on' : '')); t.append(el('span', null, `${secAberta === id ? '▾' : '▸'} ${titulo}`), el('small', null, String(L.length)));
-    t.onclick = () => { secAberta = secAberta === id ? '' : id; leve.sujo = true; desenharJogar(); };
+    t.onclick = () => { secAberta = secAberta === id ? '' : id; rolarSec = secAberta; leve.sujo = true; desenharJogar(); };
     c.append(t);
     if (secAberta !== id) continue;
+    if (rolarSec === id) { rolarSec = ''; requestAnimationFrame(() => t.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
     const lista = PERTO_PRIMEIRO.has(id) ? [...L].sort((a, b) => dEu({ x: a[2], z: a[3] }) - dEu({ x: b[2], z: b[3] })) : L;
     for (const [, nome, x, z, tt] of lista) { const curto = nome.split(',')[0], pg = id === 'mercadores' ? pagaPk.get(curto) : 0; c.append(linha(id === 'mercadores' ? curto : nome, x, z, tt, pg ? pg + ' de ouro · ' : '')); }
   }
@@ -2668,7 +2672,7 @@ function balaoLeve(P, morto) {
   // como no jogo cada coisa perto tem o seu botão: aqui a 1ª vira o balão e a 2ª (ou o barquinho) o balão de cima
   const L = []; // [ícone, reserva, texto, fazer]
   if (!(morto || emLuta(morto) || mapaGeral || F.pe)) {
-    if (col) { const pf = col[3] || '', [re, verbo] = COLETA_VERBO[pf] || COLETA_VERBO['']; L.push([pf === 'len' ? 'pf_len' : pf === 'min' ? 'pf_min' : 'falar', re, `${volta ? 'Voltar a ' + verbo.toLowerCase() : verbo} ${col[1]}`, () => { leve.volta = null; mandar('leveColetar', { no: col[0] }); }]); }
+    if (col) { const pf = col[3] || '', [re, verbo] = COLETA_VERBO[pf] || COLETA_VERBO['']; L.push([pf === 'min' ? 'pf_min' : 'pf_len', re, `${volta ? 'Voltar a ' + verbo.toLowerCase() : verbo} ${col[1]}`, () => { leve.volta = null; mandar('leveColetar', { no: col[0] }); }]); }
     if (P.npc) L.push([NPC_ICONE[P.npc.f] || 'falar', '💬', LUGAR_NOME[P.npc.f] ? `${LUGAR_NOME[P.npc.f]} · ${P.npc.n.split(',')[0]}` : `Falar com ${P.npc.n.split(',')[0]}`, () => abrirPainelLeve('perto')]);
     if (P.bau) L.push(['cs_bau', '📦', P.bau.cla ? 'Baú do Clã' : 'Baú', () => abrirPainelLeve('perto')]);
     if (P.totem) L.push(['selo', '🗿', 'Totem', () => abrirMapaTotem(P.totem)]); // abre o mapa dos totens, como o Falar do jogo
@@ -2690,7 +2694,7 @@ function balaoLeve(P, morto) {
   // jogo); o "Usar barquinho" (na mochila, perto de água funda) entra no 2º lugar
   if (F.bq && !morto && !mapaGeral && !emLuta(morto)) L.splice(Math.min(1, L.length), 0, ['it:barquinho', '⛵', 'Usar barquinho', () => mandar('veiculo', { acao: 'colocar', k: 'barquinho' })]);
   BALOES.forEach((id, n) => {
-    const acao = painelLeve === 'perto' ? null : L[n]; let b = $(id);
+    const acao = painelLeve ? null : L[n]; let b = $(id); // com um painel aberto o balão não fica por cima dele (teste 2026-12-03)
     if (!acao) { if (b) b.remove(); return; }
     if (!b || b._ch !== acao[2]) {
       if (!b) { b = el('button', 'balaoLeve'); b.id = id; }
