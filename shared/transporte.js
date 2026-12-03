@@ -508,6 +508,8 @@ export const Transporte = {
         p.carrinho ||= carrinhoNovo(); p.carrinho.chao = this.vagaCarrinho(x, z) || { x: r2(x), z: r2(z), ry: r2(ry) };
         aviso('Carrinho no chão! Toque nele pra dirigir, abastecer e carregar. Pra guardar, toque nele na mochila (de qualquer distância).');
       } else if (k === 'barquinho') {
+        // André 2026-12-03: em cima do cais/deck não se invoca o barquinho (o herói ficava dentro dele sobre o tablado); vale pra bots
+        if (this.caisEm(j.x, j.z, 0.3) || this.caisEm(x, z, 0.3)) return aviso('Desça do cais pra usar o barquinho: chame da água ou da margem');
         if (fundoAgua(x, z) < V.barquinho.fundo) return aviso('Chegue na beira da água pra usar o barquinho');
         tirarVeiculo(p, 'barquinho'); j.veiculo = 'barquinho'; j.montado = null; j.x = x; j.z = z; j.y = AGUA.nivel;
         this.evento({ t: 'veiculo', para: id, acao: 'subiu', k, x: r2(x), z: r2(z), ry: r2(ry) });
