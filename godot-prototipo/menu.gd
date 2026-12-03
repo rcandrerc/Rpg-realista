@@ -2973,20 +2973,36 @@ func _secao_ver_clas() -> void:
 	# André 2026-12-02 ("tirar aquela aba lá de trás... fazer tudo dentro do próprio clã"): tocar no clã já entra na tela
 	# do clã (a aba Clã do líder); a lista de membros que ficava aqui saiu (remoção aprovada): líder e membros, com Ver no
 	# mapa, Ver e Ver menu, estão lá dentro
-	var fl := HFlowContainer.new()
-	fl.add_theme_constant_override("h_separation", 6)
-	fl.add_theme_constant_override("v_separation", 6)
-	for K in _vc:
-		if not (K is Dictionary):
+	# André 2026-12-03: os clãs Chama num bloco em cima e os Geada embaixo, cada bloco com o escudo da facção
+	for lado in ["chama", "geada"]:
+		var grupo: Array = []
+		for K in _vc:
+			if K is Dictionary and str(K.get("lado", K.get("raca", ""))).to_lower() == lado:
+				grupo.append(K)
+		if grupo.is_empty():
 			continue
-		var kid := str(K.get("id", ""))
-		var lk := _lider_vc(K)
-		var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
-			_vc_sel = kid
-			entrar_cla(lk), 13, kid == _vc_sel)
-		bk.disabled = lk.is_empty()
-		fl.add_child(bk)
-	conteudo.add_child(fl)
+		var tit := HBoxContainer.new()
+		tit.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = PatenteG.textura(lado, 3)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(32, 32)
+		tit.add_child(ic)
+		tit.add_child(rotulo("Chama" if lado == "chama" else "Geada", 15, Color("ff9a3c") if lado == "chama" else Color("8fd0ff")))
+		conteudo.add_child(tit)
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		for K in grupo:
+			var kid := str(K.get("id", ""))
+			var lk := _lider_vc(K)
+			var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
+				_vc_sel = kid
+				entrar_cla(lk), 13, kid == _vc_sel)
+			bk.disabled = lk.is_empty()
+			fl.add_child(bk)
+		conteudo.add_child(fl)
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
