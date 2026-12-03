@@ -500,11 +500,15 @@ func altura(x: float, z: float, y := INF) -> float:
 	var h := chao_relevo(x, z) if (not lagos.is_empty() or not monte.is_empty() or not mundo_g.is_empty()) else 0.0
 	# caverna da montanha: dentro do túnel e abaixo do teto dele, o chão é o da caverna
 	var cv := chao_caverna(x, z, y)
+	var topo := INF # fase 2 das dungeons (2026-12-03): lá embaixo, casa ou pedra em cima da rocha não vira chão
 	if not is_nan(cv) and cv < h:
 		h = cv
+		var dc := dentro_caverna(x, z, y)
+		if not dc.is_empty():
+			topo = float(dc.y) + float(dc.teto)
 	for r in solidos_em(x, z):
 		var a := altura_na(r, x, z, y)
-		if a > h and a >= 0.0: # -1 = fora da peça (no lago o chão fica abaixo de -1)
+		if a > h and a >= 0.0 and a < topo: # -1 = fora da peça (no lago o chão fica abaixo de -1)
 			h = a
 	if not tampos.is_empty():
 		h = maxf(h, tampo_em(x, z))
@@ -734,6 +738,7 @@ func dentro_caverna(x: float, z: float, y: float) -> Dictionary:
 # ---------- Dungeons de grade (shared/dungeon.js: a mesma conta; dados/dungeons.json, gravado pelo exportador) ----------
 const DG_ROCHA := -32768
 var dungeons: Array = [] # {id, nome, x0, z0, nx, nz, passo, chao: PackedInt32Array, teto: PackedInt32Array, nos, arestas, caixa: Rect2}
+var selos := {} # id do túnel da gruta do mundo -> a dungeon dela (porta = s do selo, passe, usa); o da montanha é o id ""
 func _carregar_dungeons() -> void:
 	if not FileAccess.file_exists("res://dados/dungeons.json"):
 		return
@@ -755,7 +760,12 @@ func _carregar_dungeons() -> void:
 		var nz := int(g.nz)
 		var ps := float(g.passo)
 		dungeons.append({"id": str(g.id), "nome": str(g.nome), "x0": float(g.x0), "z0": float(g.z0), "nx": nx, "nz": nz, "passo": ps,
-			"chao": c, "teto": t, "nos": g.nos, "arestas": g.arestas, "fogueiras": g.get("fogueiras", []), "caixa": Rect2(float(g.x0), float(g.z0), (nx - 1) * ps, (nz - 1) * ps)})
+			"chao": c, "teto": t, "nos": g.nos, "arestas": g.arestas, "fogueiras": g.get("fogueiras", []), "caixa": Rect2(float(g.x0), float(g.z0), (nx - 1) * ps, (nz - 1) * ps),
+			"tunel": str(g.get("tunel", "")), "porta": float(g.get("porta", porta)), "passe": str(g.get("passe", "passe_caverna")), "usa": g.get("usa", {}), "gaspar": g.get("gaspar", false) == true})
+		# fase 2 (André 2026-12-03): cada gruta do mundo com dungeon tem o selo dela (s no túnel, o passe e o material)
+		var dl: Dictionary = dungeons[dungeons.size() - 1]
+		if dl.tunel != "":
+			selos[dl.tunel] = dl
 
 # chão e teto em (x, z): {y, teto (altura acima do chão), topo (y do teto), dg (id)}, ou vazio na rocha (= noDungeon)
 func no_dungeon(x: float, z: float) -> Dictionary:
@@ -792,7 +802,20 @@ func no_dungeon(x: float, z: float) -> Dictionary:
 # passou do selo (do selo para dentro da caverna)? folga > 0 conta o selo um pouco antes (andar.gd para o herói antes da linha)
 func alem_do_selo(x: float, z: float, y: float, folga := 0.0) -> bool:
 	var c := dentro_caverna(x, z, y + 0.3)
-	return not c.is_empty() and c.id == "" and float(c.s) > porta - folga
+	if c.is_empty():
+		return false
+	if c.id == "":
+		return float(c.s) > porta - folga
+	return selos.has(c.id) and float(c.s) > float(selos[c.id].porta) - folga
+
+# a dungeon da gruta (ou da montanha, id "") pelo id do túnel; vazio se a caverna não tem selo
+func dungeon_do_tunel(tid: String) -> Dictionary:
+	if tid == "":
+		for D in dungeons:
+			if D.tunel == "":
+				return D
+		return {}
+	return selos.get(tid, {})
 
 # chão "natural" para a conta da encosta íngreme: o da caverna lá dentro, a montanha fora
 func chao_relevo_em(x: float, z: float, y: float) -> float:

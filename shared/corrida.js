@@ -87,7 +87,7 @@ export const Corrida = {
       const quantos = Math.max(1, Math.round(q * k));
       for (let i = 0; i < quantos; i++) this.criarMobCorrida(C, tipo, nivel, this.pontoNoSalao(C.D, n, 0.25, 0.75));
     }
-    this.avisoCorrida(C, w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
+    this.avisoCorrida(C, w.aviso ? w.aviso : w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
   },
   nascerChefe(C, w, n, nivel) {
     const B = BOSSES_MUNDO[w.chefe]; if (!B) return;
@@ -196,9 +196,11 @@ export const Corrida = {
     this.aoCorrida?.(j, { dg: C.dg, seg: Math.round(C.tFim - C.t0), ok: true, itens: ganhou.map(({ k, n, r }) => ({ k, n, r })) }); // relatório das 9h (server/medidor.js)
     this.avisarProg(j);
   },
-  // tira j da dungeon: para fora do selo, na boca da caverna (o mesmo "chegou" da volta para a vila)
-  sairDaDungeon(j) {
-    const A = TUNEL.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((CAVERNA.porta - 4) / CAVERNA.passo)))];
+  // tira j da dungeon: para fora do selo, no túnel da dungeon dela (o mesmo "chegou" da volta para a vila)
+  sairDaDungeon(j, def) {
+    def ??= this.corridaDe(j)?.def;
+    const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
+    const A = T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((porta - 4) / passo)))];
     const x0 = j.x, z0 = j.z, x = a.x + (Math.random() - 0.5) * 1.5, z = a.z + (Math.random() - 0.5) * 1.5, y = this.terreno.altura(x, z, a.y + 1);
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
@@ -226,7 +228,7 @@ export const Corrida = {
       for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
       const dentro = this.dentroDaCorrida(C);
       if (C.sairEm != null) {
-        if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j); this.fimCorrida(C); }
+        if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j, C.def); this.fimCorrida(C); }
         continue;
       }
       if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }

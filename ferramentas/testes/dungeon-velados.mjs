@@ -1,0 +1,108 @@
+// Dungeons de Aethra, fase 2 (André 2026-12-03): a Toca dos Velados no fundo da Gruta da Serra do Norte. O selo fica no
+// fim do túnel da gruta; o líder paga com o passe ou com o material dele na hora; o labirinto fica todo debaixo da
+// terra (rocha por cima, nada no mar); ondas, chefe Hrodo, baú e a saída levam de volta para o túnel.
+// Uso: node ferramentas/testes/dungeon-velados.mjs
+import { Simulacao, MAPA_CLAREIRA, CORRIDA, DUNGEONS, DUNGEON_VELADOS, ITENS, BOSSES_MUNDO } from '../../shared/index.js';
+import { noTunel } from '../../shared/caverna.js';
+import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
+import { gradeDoMundo } from '../../shared/relevo.js';
+import { alturaMundo } from '../../shared/mundo.js';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const G = DUNGEON_VELADOS, D = DUNGEONS_GRADE.find((g) => g.id === 'velados'), T = G.T;
+
+ok(DUNGEONS.includes(G) && T.id === 'cav_serra_norte' && G.porta < T.total, 'a Toca dos Velados está no fim da Gruta da Serra do Norte, com o selo no túnel');
+ok(ITENS.passe_velados && BOSSES_MUNDO.hrodo?.dg === 'velados', 'passe da D2 e chefe Hrodo');
+ok(G.passe.usa.fragmento === 40 && G.passe.usa.selo_partido === 3 && G.passe.usa.barra_aco === 6, 'passe da D2: 40 fragmentos, 3 selos partidos, 6 barras de aço');
+
+// 1) o labirinto fica debaixo da terra: rocha por cima de tudo e nada debaixo do mar
+{
+  const M = gradeDoMundo(); let pior = Infinity, mar = 0;
+  const f = T.amostras[T.amostras.length - 1];
+  for (let j = 0; j < D.nz; j++) for (let i = 0; i < D.nx; i++) {
+    const k = j * D.nx + i; if (D.teto[k] === -32768) continue;
+    const x = D.x0 + i * D.passo, z = D.z0 + j * D.passo; if (Math.hypot(x - f.x, z - f.z) < 9) continue;
+    const h = alturaMundo(M, x, z); if (h < 0) mar++; pior = Math.min(pior, h - D.teto[k] / 100);
+  }
+  ok(pior >= 5 && mar === 0, `rocha por cima do teto (pior ${pior.toFixed(1)} m) e nada no mar (${mar})`);
+}
+// 2) todo salão e todo corredor têm chão, e a rampa da boca não é parede
+{
+  let buraco = 0;
+  for (const e of D.arestas) {
+    const A = D.nos[e.a], B = D.nos[e.b], n = Math.ceil(Math.hypot(B.x - A.x, B.z - A.z) / 0.5);
+    for (let k = 0; k <= n; k++) if (!noDungeon(D, A.x + (B.x - A.x) * k / n, A.z + (B.z - A.z) * k / n)) buraco++;
+  }
+  ok(buraco === 0 && D.nos.every((q) => noDungeon(D, q.x, q.z)), 'chão em todos os salões e corredores');
+  const A = D.nos[0], B = D.nos[D.arestas[0].b], d = Math.hypot(B.x - A.x, B.z - A.z);
+  ok(Math.atan2(Math.abs(B.y - A.y), d) * 180 / Math.PI <= 26, 'a descida da boca é rampa andável (zigue-zague)');
+}
+
+const s = new Simulacao(MAPA_CLAREIRA);
+const a = s.adicionarJogador('A', 'Ana', null, { conta: 1 }), b = s.adicionarJogador('B', 'Beto', null, { conta: 2 });
+for (const j of [a, b]) { j.vida = j.vidaMax = 1e9; j.prog.nivel = 46; }
+const Tm = { lider: 'A', membros: ['A', 'B'] }; a.time = b.time = Tm; (s.times ||= new Set()).add(Tm);
+const ponto = (sv) => T.amostras[Math.max(0, Math.min(T.amostras.length - 1, Math.round(sv / (T.def.passo || 1))))];
+const naPorta = (j) => { const p = ponto(G.porta - 1); Object.assign(j, { x: p.x, z: p.z, y: p.y, chao: true }); };
+const no = (j, i, d = 0) => { const n = D.nos[i], c = noDungeon(D, n.x + d, n.z); Object.assign(j, { x: n.x + d, z: n.z, y: c.y, chao: true }); };
+const avisos = (f) => { s.eventos = []; f(); return s.eventos.filter((e) => e.t === 'aviso').map((e) => e.texto).join(' | '); };
+const dar = (j, k, n) => { j.prog.mochila[j.prog.mochila.indexOf(null)] = { k, n }; };
+const qt = (j, k) => j.prog.mochila.reduce((t, o) => t + (o?.k === k ? o.n || 1 : 0), 0);
+
+// 3) o selo: antes dele é caminho aberto; depois, só com a entrada
+{
+  const p0 = ponto(G.porta - 3), p1 = ponto(Math.min(T.total - 0.5, G.porta + 1.5));
+  ok(!s.alemDoSelo(p0.x, p0.z, p0.y) && s.alemDoSelo(p1.x, p1.z, p1.y) && s.alemDoSelo(D.nos[3].x, D.nos[3].z, D.nos[3].y), 'antes do selo é gruta aberta; depois dele e o labirinto contam como dungeon');
+  ok(s.dungeonDoSelo(p0.x, p0.z) === G, 'na frente do selo da gruta, o selo certo');
+}
+// 4) sem passe e sem material: avisa o que falta
+naPorta(a); naPorta(b);
+let av = avisos(() => s.item('A', { acao: 'usar_passe' }));
+ok(!a.caverna && /falta/.test(av) && /Fragmento|fragmento/.test(av), 'sem passe nem material: diz o que falta: ' + av);
+// 5) com o material, o selo faz o passe na hora e abre a corrida da Toca
+dar(a, 'fragmento', 40); dar(a, 'selo_partido', 3); dar(a, 'barra_aco', 6);
+av = avisos(() => s.item('A', { acao: 'usar_passe' }));
+const C = s.corridaDe(a);
+ok(!!a.caverna && C?.def === G && qt(a, 'fragmento') === 0 && qt(a, 'selo_partido') === 0 && qt(a, 'barra_aco') === 0, 'o selo consumiu o material e abriu a corrida da Toca: ' + av);
+s.item('B', { acao: 'usar_passe' });
+ok(!!b.caverna && b.corrida === C.id, 'o do time entrou de graça');
+for (let t = 0; t < 40; t++) s.passo(0.05);
+ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'parado na frente do selo aberto, a entrada continua valendo');
+// 6) com o passe pronto ele é gasto (e o material fica)
+{
+  const s2 = new Simulacao(MAPA_CLAREIRA), c = s2.adicionarJogador('C', 'Caio', null, { conta: 9 }); c.prog.nivel = 46;
+  naPorta(c); dar(c, 'passe_velados', 1); dar(c, 'fragmento', 40);
+  s2.item('C', { acao: 'usar_passe' });
+  ok(!!c.caverna && qt(c, 'passe_velados') === 0 && qt(c, 'fragmento') === 40, 'com o Passe da Toca, gasta o passe e não o material');
+}
+
+// 7) ondas: nada na boca; a 1ª nasce no salão 1, no chão da grade
+no(a, 0); no(b, 0, 1.5);
+for (let t = 0; t < 10; t++) s.passo(0.05);
+ok(C.mobs.size === 0, 'na boca nada nasce');
+no(a, 1); no(b, 1, 2);
+for (let t = 0; t < 10; t++) s.passo(0.05);
+const onda1 = [...C.mobs];
+ok(onda1.length > 0 && onda1.every((e) => e.tipo === 'lobo' && e.cr === C.id && Math.abs(noDungeon(D, e.x, e.z).y - e.y) < 0.05), `onda 1: ${onda1.length} lobos da corrida no chão da Toca`);
+for (const e of onda1) s.ferir(e, 1e7, a);
+
+// 8) até o chefe Hrodo; baú no fim
+for (const i of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { no(a, i); no(b, i, 1.5); for (let t = 0; t < 6; t++) s.passo(0.05); for (const e of [...C.mobs]) { s.ferir(e, 1e7, a); s.ferir(e, 1e7, b); } }
+no(a, 12); no(b, 12, 2);
+for (let t = 0; t < 6; t++) s.passo(0.05);
+const h = C.chefe;
+ok(h && h.bm === 'hrodo' && h.cr === C.id, 'o Hrodo nasceu no salão do chefe');
+s.eventos = [];
+s.ferir(h, h.vida * 0.6, a); s.ferir(h, h.vida + 10, b);
+const bauA = s.eventos.find((e) => e.t === 'dg_bau' && e.para === 'A');
+ok(bauA && bauA.itens.length > 0 && a.prog.dg?.velados?.v === 1, 'baú da Toca e a vitória contada em prog.dg.velados');
+for (let t = 0; t < (CORRIDA.sair + 1) / 0.05; t++) s.passo(0.05);
+ok(!a.caverna && !s.alemDoSelo(a.x, a.z, a.y) && noTunel(T, a.x, a.z, 1), 'no fim o selo leva o time para o túnel da gruta, antes dele');
+
+// 9) saiu do jogo lá dentro: volta do lado de fora do selo da Toca (não fica preso)
+{
+  const s3 = new Simulacao(MAPA_CLAREIRA), n = D.nos[5];
+  const q = s3.adicionarJogador('Q', 'Quim', null, { conta: 7 });
+  q.prog.pos = { x: n.x, y: noDungeon(D, n.x, n.z).y, z: n.z, ry: 0 }; s3.nascerOndeSaiu(q);
+  ok(!s3.alemDoSelo(q.x, q.z, q.y) && noTunel(T, q.x, q.z, 1), 'entrou de novo: fora do selo, no túnel da gruta');
+}

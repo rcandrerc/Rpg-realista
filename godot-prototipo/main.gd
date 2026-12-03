@@ -2451,6 +2451,18 @@ func molas(no: Node) -> void:
 		sim.set_drag(k, 0.4)
 		sim.set_gravity(k, 0.0)
 
+# o selo de dungeon na frente do herói (caverna.gd selo_perto): a montanha ou uma gruta do mundo (fase 2, 2026-12-03)
+func caverna_do_selo():
+	if caverna != null and caverna.selo_perto:
+		return caverna
+	for c in cavernas_mundo:
+		if c.selo_perto:
+			return c
+	return null
+
+func selo_botao() -> void:
+	hud.mostrar_botao("selo", caverna_do_selo() != null)
+
 # ---------- combate ----------
 # dentro da Caverna da Montanha (primeira masmorra)
 func na_masmorra() -> bool:
@@ -3240,8 +3252,10 @@ func _tentar(qual: String) -> bool:
 			menu.abrir()
 		"falar": # perto de um NPC: abre a janela dele (conversa.gd)
 			conversa.tocar_botao()
-		"selo": # na porta da Caverna da Montanha: gasta um passe e o selo abre (caverna.gd; o servidor confere)
-			caverna.usar_passe()
+		"selo": # na porta da Caverna da Montanha ou de uma gruta com dungeon: gasta o passe e o selo abre (caverna.gd; o servidor confere)
+			var cs = caverna_do_selo()
+			if cs != null:
+				cs.usar_passe()
 		"coletar": # veio ou árvore perto: minera ou corta lenha (trabalho.gd)
 			trabalho.tocar_botao()
 		"bancada": # perto de uma estação do lote (construcao.gd): bancada = Alfaiate; bigorna ou fornalha = Ferreiro

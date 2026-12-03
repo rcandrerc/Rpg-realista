@@ -5297,5 +5297,15 @@
 "Todo o time caiu. A corrida acabou e o passe foi gasto": "The whole team fell. The run is over and the pass was spent",
 "Esta dungeon aceita no máximo {1} membros por time, e o seu tem {2}. Tire alguém do time para entrar (recruta conta 1 vaga)": "This dungeon allows at most {1} members per team, and yours has {2}. Remove someone from the team to enter (a recruit takes 1 slot)",
 "Só o líder do time usa o passe. Quando ele abrir o selo, o time entra de graça": "Only the team leader uses the pass. Once the seal is open, the team enters for free",
-"Mochila cheia! {1} ficou no baú": "Bag full! {1} stayed in the chest"
+"Mochila cheia! {1} ficou no baú": "Bag full! {1} stayed in the chest",
+"Precisa do {1} (ou do material dele: falta {2}). Só o líder do time paga": "You need the {1} (or its materials: missing {2}). Only the team leader pays",
+"O selo consumiu o material do {1}": "The seal took the materials for the {1}",
+"Passe da Toca dos Velados": "Veiled Den Pass",
+"Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material.": "Opens the seal of the North Ridge Grotto (Veiled Den) once. 40 shards, 3 Broken Seals and 6 steel bars: the seal makes the pass on the spot if you carry the materials.",
+"Toca dos Velados": "Veiled Den",
+"Um Velado guarda o salão! Cuidado": "A Veiled One guards the hall! Careful",
+"o Velado Caçador": "the Veiled Hunter",
+"Giro da lâmina": "Blade Spin",
+"Uivo do caçador": "Hunter's Howl",
+"Bote": "Pounce"
 }
