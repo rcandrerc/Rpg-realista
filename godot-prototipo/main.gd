@@ -2007,7 +2007,7 @@ func _criar_inimigo(id: String, pos: Vector3, nome := "Inimigo", escala := 1.0) 
 	for g in no.find_children("*", "GeometryInstance3D", true, false):
 		g.visibility_range_end = NOME_LONGE if (g is Label3D or g.get_parent() == no) else LONGE_INIMIGO
 	if MIXAMO.has(id): # nome e barra acima da cabeça (os do Mixamo são bem mais altos)
-		e.alto = float(MIXAMO[id].alto) * escala
+		e.alto = float(MIXAMO[id].alto) # local ao corpo: o nó já escala (nome/barra são filhos), multiplicar de novo jogava o nome lá no alto no boss
 	inimigos.append(e)
 	return e
 
@@ -5114,7 +5114,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 			l.modulate = cor_nivel(nv)
 			break
 	if tipo == "lobo": # bicho de quatro patas: nome e barra mais perto do lombo
-		e.alto = 1.45 * float(bv.get("esc", 1.0))
+		e.alto = 1.45 # local (o nó do boss já é escalado)
 	var st: Dictionary = c.get("status", {}).get(tipo, {}) # vida e dano no nível do campo (statusInimigo do servidor)
 	e.vida_max = float(st.get("vida", VIDA_INIMIGO.get(tipo, D.INIMIGO.vida)))
 	e.dano = float(st.get("dano", D.INIMIGO.dmg))

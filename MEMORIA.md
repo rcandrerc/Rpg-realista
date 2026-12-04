@@ -18,6 +18,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 03/12: dentro da área do próprio clã (centro + lotes) o Baú do Clã vale como mochila em qualquer lugar (Criar sem estação em qualquer canto; o feito na bancada/bigorna/fogão só colado nela, André) (`dentroDaBaseCla` em base.js, `claDoBot` em regra-bot.js); jogador e todo bot. Teste `bau-cla-dentro-base.mjs`.
 - 03/12 (PR, aguarda OK pelo vídeo): boneco da bolsa e da Aparência reveza as paradas de fora de combate do jogo e uma skill da arma de vez em quando (`vitrine.gd`, `LIGADA`); antes guarda de combate / poses soltas.
 - 03/12: vida de TODOS os monstros +10% (`NIVEL_INIMIGO.vidaMobs`), bosses de mundo +20% no total (`COMBATE_BOSS.vidaExtra`); plano e sem escala por time (André). Dano, XP e skills iguais.
+- 04/12: nome/barra de cima da cabeça do boss igual ao dos mobs: `e.alto` agora local ao corpo (antes multiplicava a escala 2x e o nome subia/sumia), vale p/ boss de mundo, Gorrak e chefes.
 ## Rotinas
 - Robô de testes: ronda diária às 9h, um relatório entre 9h e 10h, correção automática com cuidado. Não reduzir bots/recrutas (André quer 50-60 bots para medir o servidor).
 - 27/11: teste dos gêmeos (`ferramentas/robo-leve/gemeos.mjs`, Actions "Robô do modo leve" 07:17): mesmo herói pelo modo leve e pelo jogo num servidor local; cada diferença vira linha, vai junto do relatório das 9h. Só reporta: o leve é do irmão.
