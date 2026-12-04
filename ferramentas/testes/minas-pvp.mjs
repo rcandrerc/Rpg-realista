@@ -5,6 +5,8 @@ import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { MINAS_PVP, naZonaInicial, MINA, ZONA_INICIAL } from '../../shared/dados.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { planejarRota } from '../../shared/rota.js';
+import { terraEm } from '../../shared/mundo.js';
+import { gradeDoMundo } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const M = MAPA_CLAREIRA, s = new Simulacao(M);
@@ -19,13 +21,15 @@ for (const [id, tipo] of Object.entries(MINAS_PVP.trocar)) {
   const m = MINA.find((z) => z.id === id);
   ok(m && m.tipo === tipo && naZonaInicial(m.x, m.z) && nos.filter((n) => n.mina === id).every((n) => n.tipo === tipo) && m.nome.includes(tipo), `${id}: virou ${tipo} no mesmo lugar (${m?.nome})`);
 }
-// 2. as minas grandes: fora da área inicial, cheias de pedras, chão livre, fora da caça, perto da estrada, com rota de qualquer lado
+// 2. as minas grandes (André 2026-12-03 14:11): na Aurora, o continente do fim do jogo; cheias de pedras, chão livre, fora da
+//    caça, perto da estrada, com rota desde as vilas da Aurora
 for (const g of MINAS_PVP.grandes) {
   const m = MINA.find((z) => z.id === g.id), meus = nos.filter((n) => n.mina === g.id);
+  ok(terraEm(gradeDoMundo(), m.x, m.z)?.id === 'aurora', `${g.nome}: no Continente de Aurora`);
   ok(m && !naZonaInicial(m.x, m.z) && meus.length === g.veios && meus.every((n) => n.tipo === g.tipo && !naZonaInicial(n.x, n.z)), `${g.nome}: ${meus.length} pedras de ${g.tipo} na zona PvP`);
   ok(!M.mata.some((a) => Math.hypot(a.x - m.x, a.z - m.z) < m.r + 1.5) && !M.obstaculos.some((o) => !nos.some((n) => n.x === o.x && n.z === o.z) && Math.hypot(o.x - m.x, o.z - m.z) < m.r + 1), `${g.nome}: sem árvore nem pedra dentro`);
   ok(!M.caca.some((c) => Math.hypot(c.x - m.x, c.z - m.z) < (c.r || 12) + m.r + 20), `${g.nome}: longe dos campos de caça`);
-  for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43], ['Rio Claro', -234, 85]]) {
+  for (const [nome, x, z] of [['Aurora', 200, 1085], ['Cais de Aurora', 200, 968]]) {
     const r = planejarRota(M, { x, z }, { x: m.x, z: m.z }), fim = r.pontos?.at(-1);
     ok(!r.bloqueio && fim && Math.hypot(fim.x - m.x, fim.z - m.z) < 1 && r.metros < Math.hypot(m.x - x, m.z - z) * 2 + 80, `${g.nome}: rota pela estrada desde ${nome} (${Math.round(r.metros)} m)`);
   }
@@ -33,7 +37,16 @@ for (const g of MINAS_PVP.grandes) {
 ok(MINAS_PVP.grandes.length >= 1 && MINAS_PVP.grandes.length <= 3, 'de 1 a 3 minas grandes');
 // 3. avulsos de ferro e cristal (fora das cavernas) voltam devagar; os da área inicial não existem mais
 const avulsos = MINA.filter((z) => (z.tipo === 'ferro' || z.tipo === 'cristal') && !z.grande && !z.tunel);
-ok(avulsos.length > 0 && avulsos.every((z) => z.volta === MINAS_PVP.voltaAvulso && !naZonaInicial(z.x, z.z)), `${avulsos.length} avulsos de ferro/cristal, todos na zona PvP e voltando em ${MINAS_PVP.voltaAvulso / 60} min`);
+ok(avulsos.length > 0 && avulsos.every((z) => z.volta === (z.tipo === 'ferro' ? MINAS_PVP.voltaFerro : MINAS_PVP.voltaAvulso) && !naZonaInicial(z.x, z.z)), `${avulsos.length} avulsos de ferro/cristal, todos na zona PvP (ferro volta em ${MINAS_PVP.voltaFerro / 60} min, cristal em ${MINAS_PVP.voltaAvulso / 60} min)`);
+// ferro escasso em Vael (André 14:13: "3 ou 4 na zona de combate dos lados ali, e acabou"): fora da Aurora, só pontinhos
+// pequenos e a Gruta dos Juncos, todos voltando em 1 h, dos dois lados (oeste do Rio Claro e leste do Rio dos Juncos)
+{
+  const G = gradeDoMundo(), vael = MINA.filter((z) => z.tipo === 'ferro' && terraEm(G, z.x, z.z)?.id === 'vael');
+  const soltos = vael.filter((z) => !z.tunel);
+  ok(soltos.length >= 3 && soltos.length <= 4 && soltos.every((z) => z.veios <= 3), `Vael: ${soltos.length} pontinhos de ferro (${soltos.map((z) => z.id).join(', ')}), nenhuma mina grande`);
+  ok(vael.every((z) => z.volta === MINAS_PVP.voltaFerro), 'todo ferro de Vael volta em 1 h (a gruta também)');
+  ok(soltos.some((z) => z.x < 0) && soltos.some((z) => z.x > 300), 'pontinhos de ferro dos dois lados da zona de combate');
+}
 // 4. bot (regra única): pede ferro/cristal e vai à zona PvP, de qualquer lado
 const a = s.adicionarJogador('B', 'Bot', undefined, { conta: 1 });
 a.criando = false; a.ciente = true;
@@ -72,7 +85,7 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
   const c2 = s.lugarRecursoAmiga(b, RECURSOS_CLA.ferro), no2 = c2 && s.coletaveis.get(c2.id);
   ok(no2 && no2.mina.startsWith('m_cav'), `Nv 60: minera na caverna (${no2?.mina})`);
 }
-// 7. monstro que cai na área inicial não solta cristal (André 2026-12-03: "não dropar cristal do golem"); fora dela solta
+// 7. monstro que cai na área inicial não solta cristal (André 2026-12-03: "não dropar cristal do golem"); desde 04/12 nenhum monstro solta (só mina)
 {
   const k = s.adicionarJogador('E', 'Edu', undefined, { conta: 4 }); k.criando = false; k.ciente = true; k.prog.nivel = 30;
   const sorte = Math.random; Math.random = () => 0;
@@ -80,6 +93,6 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
   const a0 = cristais(); s.soltarDrops({ tipo: 'golem', nivel: 30, x: -6, z: 1 }, k);
   ok(cristais() === a0, 'golem morto na área inicial: sem cristal');
   const a1 = cristais(); s.soltarDrops({ tipo: 'golem', nivel: 30, x: -340, z: 32 }, k);
-  ok(cristais() > a1, 'golem morto na zona PvP: solta cristal');
+  ok(cristais() === a1, 'golem morto na zona PvP: também sem cristal (André 2026-12-04: cristal só das minas)');
   Math.random = sorte;
 }

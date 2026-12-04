@@ -725,6 +725,7 @@ export const LUGAR_DO_VEIO = {
   cobre2: 'do Riacho', cobre3: 'da Encosta', cobre4: 'do Barranco', cobre5: 'da Raiz Torta',
   ferro2: 'da Bigorna', ferro3: 'do Corvo', ferro4: 'da Ferrugem',
   cristal1: 'do Luar', cristal2: 'da Geada', cristal3: 'do Eco', cristal4: 'do Penhasco', // cristal4: avulso do oeste (MINAS_PVP, 2026-12-03)
+  ferro5: 'do Rio Claro', ferro6: 'da Serra Velha', ferro7: 'da Ribeira', // avulsos de ferro da zona de combate de Vael (MINAS_PVP, 2026-12-03 14:19)
   pedra7: 'do Moinho', cobre6: 'da Raposa', pedra8: 'do Musgo', pedra9: 'da Coruja', cobre7: 'do Vau',
   // mundo grande: pelo campo de caça de perto (LUGARES_MUNDO, perto)
   c_v1: 'da Serra Cinzenta', c_v2: 'do Vale Frio', c_v3: 'do Espinheiro', c_v4: 'da Ribanceira', c_v5: 'do Rochedo Alto',
@@ -1762,9 +1763,9 @@ export const DROPS = {
   // fragmento: material do passe da caverna (2026-11-06), cai de todos os monstros de caça
   puglin: { ...DROP_COMUM, mat: { couro: [0.45, 1], fragmento: [0.08, 1], carne: [0.3, 1] } }, lobo: { ...DROP_COMUM, ouro: [3, 8], mat: { couro: [0.6, 1], fragmento: [0.08, 1], carne: [0.5, 1] } }, imp: { ...DROP_COMUM, ouro: [4, 9], mat: { tecido: [0.45, 1], fragmento: [0.08, 1] } }, sombrio: DROP_COMUM,
   lider: { ouro: [12, 20], pocao: 0.3, mana: 0.25, equip: 0.35, tomo: 0.08, raridade: [0.9, 0.1, 0, 0, 0] },
-  chefe: { ouro: [35, 55], pocao: 0.5, mana: 0.4, equip: 1, tomo: 0.3, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [1, 3], tecido: [1, 3], cristal: [0.5, 1], fragmento: [0.5, 1], selo_partido: [0.25, 1] } },
-  golem: { ...DROP_COMUM, ouro: [5, 10], mat: { cristal: [0.25, 1], fragmento: [0.1, 1] } }, maw: { ...DROP_COMUM, ouro: [5, 11], mat: { couro: [0.6, 1], fragmento: [0.1, 1], carne: [0.4, 1] } },
-  warrok: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], cristal: [0.7, 2], fragmento: [1, 2], selo_partido: [0.25, 1] } },
+  chefe: { ouro: [35, 55], pocao: 0.5, mana: 0.4, equip: 1, tomo: 0.3, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [1, 3], tecido: [1, 3], fragmento: [0.5, 1], selo_partido: [0.25, 1] } },
+  golem: { ...DROP_COMUM, ouro: [5, 10], mat: { fragmento: [0.1, 1] } }, maw: { ...DROP_COMUM, ouro: [5, 11], mat: { couro: [0.6, 1], fragmento: [0.1, 1], carne: [0.4, 1] } },
+  warrok: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], fragmento: [1, 2], selo_partido: [0.25, 1] } },
   // selo_partido (André 2026-12-03, Dungeons de Aethra): material dos passes das grutas; Warrok e Imp Chefe 25%, boss de
   // mundo 2 a 3 (Simulacao.dropBoss)
 };
@@ -3252,13 +3253,20 @@ export const MINAS_PVP = {
   // id do spot da área inicial -> minério novo (ferro vira cobre; cristal vira pedra)
   trocar: { ferro1: 'cobre', ferro2: 'cobre', ferro3: 'cobre', ferro4: 'cobre', cristal1: 'pedra', cristal2: 'pedra', cristal3: 'pedra',
     m_c_v1_ferro: 'cobre', m_c_v3_ferro: 'cobre', m_c_v5_ferro: 'cobre', m_c_v7_ferro: 'cobre', m_cav_serra_norte: 'cobre' },
+  // André 2026-12-03 14:11 (remoção aprovada no cartão das 14:19, "Sim, sem mexer no clã"): "era para os recursos
+  // migalhinhas ficarem nesse continente inicial e na ilha do meio e no continente principal, que é onde o jogo vai ser o
+  // endgame, tem as minas abandonadas lá". As duas minas grandes saíram de Vael (-340,32 e 672,28) e foram para a Aurora,
+  // na região que abre no Nv 80, perto da estrada: ferro farto só lá; em Vael só os pontinhos lentos.
   grandes: [
-    { id: 'mina_ferro_oeste', nome: 'Mina de Ferro do Oeste', tipo: 'ferro', x: -340, z: 32, r: 13, veios: 20, volta: 420 },
-    { id: 'mina_cristal_leste', nome: 'Mina de Cristal do Leste', tipo: 'cristal', x: 672, z: 28, r: 11, veios: 14, volta: 480 },
+    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
+    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
   ],
-  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal (o leste já tem os de ferro do campo Nv 47 e da Gruta dos Juncos)
-  avulsos: [['cristal4', 'cristal', -432, -284]],
-  voltaAvulso: 1800, // s: o spot pequeno de ferro ou cristal fora da área inicial (antes 420 o ferro e 480 o cristal)
+  // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
+  // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
+  // ali, e acabou... o respawn time ser longuinho")
+  avulsos: [['cristal4', 'cristal', -432, -284], ['ferro5', 'ferro', -364, 36], ['ferro6', 'ferro', -420, -332], ['ferro7', 'ferro', 700, -128]],
+  voltaAvulso: 1800, // s: o spot pequeno de cristal fora da área inicial (antes 480)
+  voltaFerro: 3600, // s: todo ferro de Vael (pontinhos e Gruta dos Juncos) volta em 1 h (antes 420 e 1800)
   raroSoPvp: ['cristal'], // o bônus da batida (COLETA.raro) e o drop de monstro (DROPS.mat) que não saem na área inicial (drop: André 2026-12-03 02:42)
 };
 {
@@ -3271,11 +3279,43 @@ export const MINAS_PVP = {
     for (const v of VEIOS) if (v.mina === m.id) v.tipo = novo;
   }
   for (const m of MINA) if ((m.tipo === 'ferro' || m.tipo === 'cristal') && m.pequeno && !m.tunel) m.volta = MINAS_PVP.voltaAvulso;
+  for (const m of MINA) if (m.tipo === 'ferro' && (m.pequeno || m.tunel)) m.volta = MINAS_PVP.voltaFerro; // o da Gruta dos Juncos também
   // pequeno: fora do naMina (o chão já está livre; a mata não muda)
   for (const g of MINAS_PVP.grandes) { const m = { ...g, grande: true, pequeno: true, mundo: true }; MINA.push(m); VEIOS.push(...veiosDaZona(m)); }
   for (const [id, tipo, x, z] of MINAS_PVP.avulsos) {
-    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
+    const m = { id, nome: nomeDoVeio(tipo, id), tipo, x, z, r: 3.4, veios: 3, volta: tipo === 'ferro' ? MINAS_PVP.voltaFerro : MINAS_PVP.voltaAvulso, pequeno: true, mundo: true };
     MINA.push(m); VEIOS.push(...veiosDaZona(m));
+  }
+}
+// cara de mina abandonada nas minas grandes (André 2026-12-03 14:06, "Sim, com fotos antes"): do lado de longe da estrada
+// (boca = rotação: o +z do conjunto aponta do meio da mina para a entrada), um morro de pedra com a entrada de madeira
+// tapada com tábuas, os trilhos saindo dela, o carrinho de minério, caixotes, barris, lanternas, a carroça largada e uma
+// fogueira apagada. Tudo FORA do raio dos veios (ferramentas/testes/minas-pvp.mjs: nada sólido a menos de r + 1 do meio).
+// As pedras vêm do cenário (rocha1-3, com colisão); a madeira, os trilhos e o carrinho o app monta
+// (godot-prototipo/mundo_terreno.gd _minas_grandes) nos mesmos lugares de MINA_ABANDONADA. Aqui só os círculos de colisão.
+export const MINA_ABANDONADA = {
+  // [modelo, x, z (z a partir da borda r), ry, s]: o morro atrás da entrada
+  rochas: [['rocha3', 0, 7.2, 0.3, 2.6], ['rocha1', -3.6, 5.6, 1.1, 2.0], ['rocha1', 3.7, 5.8, 2.6, 1.9], ['rocha2', -6.0, 3.9, 0.7, 1.5],
+    ['rocha2', 6.0, 4.2, 2.0, 1.4], ['rocha3', -1.8, 9.6, 1.9, 1.8], ['rocha2', 2.6, 9.2, 4.0, 1.6], ['rocha1', -7.6, 1.8, 2.2, 0.9], ['rocha2', 7.8, 2.0, 5.1, 0.8]],
+  enfeites: [['carroca', 6.2, 0.4, 2.2, 1, 0.1], ['fogueira', -5.2, -0.2, 0, 0.9], ['toco2', -6.6, -1.4, 0.5, 0.75], ['toco2', -3.8, -1.6, 2.1, 0.7],
+    ['tronco_caido', -8.4, -0.4, 1.3, 0.8]],
+  // círculos sólidos das peças de madeira (x, z a partir da borda, r): moldura da entrada, carrinho, caixotes e barris
+  solidos: [[-1.55, 3.5, 0.35], [1.55, 3.5, 0.35], [0, 3.8, 1.3], [0, 1.9, 0.75], [-3.1, 2.2, 0.65], [3.2, 2.6, 0.8]],
+};
+{
+  const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
+  for (const m of MINA) {
+    if (!m.grande || m.boca == null) continue;
+    const cs = Math.cos(m.boca), sn = Math.sin(m.boca);
+    const W = (lx, lz) => [m.x + lx * cs + (m.r + lz) * sn, m.z - lx * sn + (m.r + lz) * cs];
+    for (const [md, lx, lz, ry, s, rz = 0] of [...MINA_ABANDONADA.rochas, ...MINA_ABANDONADA.enfeites]) {
+      const [x, z] = W(lx, lz), a = m.boca + ry;
+      C.pecas.push({ m: md, x: +x.toFixed(2), z: +z.toFixed(2), y: md.startsWith('rocha') ? -0.25 * s : 0, ry: +a.toFixed(3), s, ...(rz ? { rz } : {}) });
+      const alto = +(alturaMundo(G, x, z) + Math.max(0.2, ALTO_CENARIO[md] * s)).toFixed(2); // topo no mundo (o chão ali fica a 9-14 m)
+      if (SOLIDO_CENARIO[md]) C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: +(SOLIDO_CENARIO[md] * s).toFixed(2), alto });
+      for (const [fx, r] of FILA_CENARIO[md] || []) C.solidos.push({ x: +(x + fx * s * Math.cos(a)).toFixed(2), z: +(z - fx * s * Math.sin(a)).toFixed(2), r: +(r * s).toFixed(2), alto });
+    }
+    for (const [lx, lz, r] of MINA_ABANDONADA.solidos) { const [x, z] = W(lx, lz); C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r, alto: +(alturaMundo(G, x, z) + 2.2).toFixed(2) }); }
   }
 }
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
