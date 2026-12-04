@@ -65,7 +65,9 @@ jobs:
       - name: Godot e Vulkan por software
         run: |
           # runner da Oracle não tem sudo: os pacotes já vêm instalados (ferramentas/runner/instalar-vagas.sh)
-          { command -v xvfb-run > /dev/null && ls /usr/share/vulkan/icd.d/lvp_icd* > /dev/null 2>&1; } || sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
+          # lista de pacotes velha na máquina do GitHub dá 404 no install (2026-12-04): se falhar, atualiza a lista e tenta de novo
+          { command -v xvfb-run > /dev/null && ls /usr/share/vulkan/icd.d/lvp_icd* > /dev/null 2>&1; } || sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null \
+            || { sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null; }
           case "$(uname -m)" in aarch64|arm64) PLAT=linux.arm64;; *) PLAT=linux.x86_64;; esac; echo "PLAT=$PLAT" >> $GITHUB_ENV # ARM na Oracle
           cd /tmp && curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_${PLAT}.zip && unzip -qo godot.zip
           echo "GODOT_BIN=/tmp/Godot_v${GODOT}_${PLAT}" >> $GITHUB_ENV
