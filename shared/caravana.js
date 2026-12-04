@@ -293,6 +293,7 @@ export const Caravana = {
   },
   fimCaravanaNpc(C, E, L, ok) {
     const K = E.car; if (!K) return;
+    this.fimCaravanaRep?.(C, K, ok); // missão do dia de clã aliado: Escolta (shared/reputacao.js)
     const chave = K.A + '>' + K.B, R = ((E.rotas ||= {})[chave] ||= { r: [] });
     if (K.empacou) R.quente = Date.now() + CARAVANA.quenteH * 3600e3; // o carrinho empacou no caminho: evita essa rota por um tempo (antes tentava a mesma de novo)
     else if (K.feitos > 0) { // só conta a viagem que levou pack (sem pack feito não houve risco)

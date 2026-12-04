@@ -124,3 +124,32 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   ok(!H.prog.repA && contar(H.prog.mochila, M.pk) === 0 && H.prog.repM.f.chama === 'falhou', 'desistiu: o passe não fica');
   REPUTACAO.tipos = ['cacada', 'dungeon'];
 }
+
+// 11) missão do dia: Escolta. Acompanha a caravana do líder; emboscadas no caminho; chegou com você junto, cumpre
+{
+  const { REPUTACAO, CLAS_NPC } = await import('../../shared/dados.js');
+  REPUTACAO.tipos = ['escolta'];
+  const E1 = s.adicionarJogador('E1', 'Escolta', undefined, { conta: 607 }); E1.criando = false; E1.ciente = true; E1.prog.nivel = 30;
+  s.cla('E1', { acao: 'fundar', nome: 'Ponte' });
+  for (const k of ['P', 'Q', 'G', 'H']) { const o = s.jogadores.get(k); if (o?.time && d.time === o.time) s.time(k, { acao: 'expulsar', com: d.id }); }
+  const av = avisos(() => s.aliados('E1', { acao: 'aceitar', cla: 'chama' }));
+  ok(E1.prog.repA?.tipo === 'escolta' && !d.time && av.some((t) => /Quando a caravana sair/.test(t)), `aceitou sem a caravana: espera (${av.join(' | ')})`);
+  const t0 = Date.now(); s.repMT = 0; s.passoMissaoRep(t0);
+  ok(E1.prog.repA && !E1.prog.repA.car, 'sem caravana: a missão espera');
+  const C = CLAS_NPC.find((o) => o.id === 'chama'), K = { id: 'c9', fase: 'ir', entregues: 0, feitos: 2 }; s.clasNpc.chama.car = K;
+  E1.x = d.x + 200; E1.z = d.z;
+  const a1 = avisos(() => { s.repMT = 0; s.passoMissaoRep(t0 + 1000); });
+  ok(E1.prog.repA.car === 'c9' && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
+  s.repMT = 0; s.passoMissaoRep(t0 + 120e3);
+  ok(E1.prog.repA && !E1.prog.repA.lg, 'indo até a caravana: sem contagem de longe');
+  E1.x = d.x + 3; E1.z = d.z; s.repMT = 0; s.passoMissaoRep(t0 + 121e3);
+  ok(E1.prog.repA.perto > 0, 'chegou na caravana');
+  const antes = s.inimigos.length; s.repMT = 0; const a2 = avisos(() => s.passoMissaoRep(t0 + 121e3 + 46e3));
+  const emb = s.inimigos.filter((e) => e.sp?.missao === 'rep:E1');
+  ok(emb.length === REPUTACAO.escolta.n && s.inimigos.length === antes + REPUTACAO.escolta.n && a2.some((t) => t.startsWith('Emboscada 1 de 2')), `emboscada: ${emb.length} monstros`);
+  const r0 = s.repCom(E1, 'chama').r; K.entregues = 2;
+  s.fimCaravanaRep(C, K, true);
+  ok(!E1.prog.repA && s.repCom(E1, 'chama').r === r0 + REPUTACAO.missao.escolta, 'a caravana chegou com você: +reputação');
+  s.clasNpc.chama.car = null;
+  REPUTACAO.tipos = ['cacada', 'dungeon', 'escolta'];
+}
