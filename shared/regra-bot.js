@@ -241,3 +241,19 @@ export function carregarTeleportes(est) {
 // time"); cada um ganha a XP do que bateu, como sempre
 export const GRUPO_GUERRA = { ligado: true, faixa: 10 };
 export function vaiJuntoNaGuerra(nvLider, nvRecruta) { return GRUPO_GUERRA.ligado && Math.abs((nvLider | 0) - (nvRecruta | 0)) <= GRUPO_GUERRA.faixa; }
+
+// ---------- SEGURA O LUGAR NA MORTE ----------
+// André 2026-12-04 ("3 minutos ele segura a posição... serve para todos, tanto para os recrutas quanto para os líderes...
+// não estou teleportando, mas em caso de morte, sim"): o jogador do time caiu, todo bot do time dele (recruta, líder de
+// clã aliado, qualquer um) fica SEGURA_MORTE.s s onde ele caiu, lutando com o que chegar (o "Espera aqui" do time), e
+// depois vai atrás dele como sempre. Teleporte não conta; na corrida da dungeon ele levanta na fogueira lá dentro.
+export const SEGURA_MORTE = { ligado: true, s: 180 };
+export function segurarLugarNaMorte(sim, c) {
+  if (!SEGURA_MORTE.ligado || !c || c.bot || !c.time) return 0;
+  let n = 0;
+  for (const k of c.time.membros) {
+    const o = sim.jogadores?.get(k); if (!o?.bot || o.morto || !o.ia) continue;
+    o.ia.ordem = { tipo: 'espera', ate: sim.tempo + SEGURA_MORTE.s, x: c.x, z: c.z, morte: true }; n++;
+  }
+  return n;
+}
