@@ -14,6 +14,7 @@ const dario = s.amigoIaDe(DARIO.id);
 for (const x of s.amigosIa) x.amigaEntrar('andre');
 const b = dario.amiga;
 Object.assign(d, { x: b.x + 1, z: b.z });
+s.ganharRep(s.jogadores.get('andre'), 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
 const rnd = Math.random; Math.random = () => 0; dario.conversaAmiga('andre', { acao: 'time' }); Math.random = rnd;
 ok(b.time && b.time === d.time, 'Dario no time');
 const por = (o, x, z) => { o.x = x; o.z = z; o.y = fundoAgua(x, z) > 0.05 ? AGUA.nivel : s.terreno.altura(x, z); o.vy = 0; o.chao = true; o.montado = null; o.veiculo = null; o.bordo = null; };

@@ -27,6 +27,7 @@ for (const [id, g] of [['cecilia', 'f'], ['dario', 'm']]) {
   ok(f.texto && reg().length === n0 + 2 && reg().at(-2).texto === 'Conta uma piada' && reg().at(-1).texto === f.texto, `${id}: a opção e a resposta ficam no registro do dia (revisão das 9h)`);
   c.amiga.x = j.x + 200; c.conversaAmiga('andre', { acao: 'menu' });
   ok(ev.at(-1).t === 'aviso', `${id}: longe e fora do time não abre`);
+  s.ganharRep(j, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
   c.amiga.x = j.x + 1; ok(c.entrarTimeAmiga(c.amiga, j), `${id}: entra no time`);
   c.amiga.x = j.x + 200; c.conversaAmiga('andre', { acao: 'menu' }); f = fala();
   ok(f && f.texto && ids(f).includes('timeMenu') && ev.at(-1).t === 'fala', `${id}: no time abre de longe (painel do time)`);
@@ -42,6 +43,7 @@ for (const [id, g] of [['cecilia', 'f'], ['dario', 'm']]) {
 // fala sozinho: no time reage ao nível dele e à vida baixa, um NPC por vez
 {
   const [c, d] = ['cecilia', 'dario'].map((k) => s.amigosIa.find((x) => x.AMIGA.id === k));
+  s.ganharRep(j, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
   for (const x of [c, d]) { x.amiga.x = j.x + 1; x.amiga.z = j.z; x.entrarTimeAmiga(x.amiga, j); }
   const msgs = []; for (const x of [c, d]) x.aoChatAmiga = (m) => msgs.push(m);
   for (let i = 0; i < 100; i++) s.passo(0.05);

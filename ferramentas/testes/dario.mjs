@@ -83,6 +83,7 @@ ok(!s.amiga && !dario.amiga && !s.jogadores.has(DARIO.id), 'os dois saem com o d
   const a5 = s5.amiga, b5 = dar5.amiga;
   const rnd = Math.random; Math.random = () => 0;
   Object.assign(d5, { x: a5.x + 1, z: a5.z }); s5.conversaAmiga('andre', { acao: 'time' });
+  s5.ganharRep(d5, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
   Object.assign(d5, { x: b5.x + 1, z: b5.z }); dar5.conversaAmiga('andre', { acao: 'time' });
   Math.random = rnd;
   ok(a5.time && b5.time && d5.time.membros.length === 3, 'os dois no time antes de cair');
