@@ -1723,8 +1723,8 @@ export class Simulacao {
   // O alvo que a skill precisa (como no Quimera: sem ninguém no alcance ela nem sai). false = não pode soltar.
   alvoHab(j, h) {
     const t = h.tipo;
-    if (t === 'basicoEspada') return this.maisPerto(j, h.alcance + 1.5);
-    if (t === 'corte' || t === 'esmagar') return this.maisPerto(j, h.lunge.r);
+    if (t === 'basicoEspada') return this.maisPerto(j, h.alcance + 1.5) || false; // espada igual à magia (André 2026-12-04): sem inimigo (monstro, jogador ou bot em PvP) no alcance, nem sai
+    if (t === 'corte' || t === 'esmagar') return this.maisPerto(j, h.lunge.r) || false;
     if (t === 'investida') return this.maisPerto(j, h.alcance + 0.5) || false;
     // magia (André 2026-11-21): só o alvo que ela enxerga; com algo no meio de todos, nem sai (usarHabQ diz "Sem visão do alvo")
     if (t === 'basicoMagia' || t === 'bola' || t === 'cadeia' || t === 'meteoro') return this.maisPertoVisivel(j, h.alcance + 0.5) || false;

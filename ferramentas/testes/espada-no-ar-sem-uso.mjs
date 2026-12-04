@@ -12,3 +12,6 @@ ok((j.prog.habs[hid].uso || 0) === 0 && j.prog.habs[hid].nv === 1, 'espada no ar
 const e = s.inimigos[0]; e.x = j.x + 1.2; e.z = j.z; e.y = j.y; e.vida = e.vidaMax = 99999; e.morto = false; e.parado = 1e9;
 j.trava = 0; j.cds = {}; s.usarHabQ('T', hid);
 ok(j.prog.habs[hid].uso === 1, 'espada com inimigo no alcance: uso sobe');
+// no ar: nem sai (sem recarga gasta, aviso igual ao do mago)
+e.x += 800; j.trava = 0; j.cds = {}; s.eventos.length = 0; s.usarHabQ('T', hid);
+ok(!(j.cds[hid] > s.tempo) && s.eventos.some((v) => v.t === 'aviso' && /inimigo/.test(v.texto)), 'espada no ar: não sai, sem recarga, "Nenhum inimigo por perto"');
