@@ -68,6 +68,7 @@ j.prog.pack = null;
 j.prog.carrinho.chao = { ...A.carrinho };
 const longe = P(-C.d / 2 - 60, 0); Object.assign(j, { x: longe.x, z: longe.z, y: 0 });
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga; d.amigosDe = { [j.conta]: 1 };
+s.ganharRep(j, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
 const r = P(-C.d / 2 - 2, 0); Object.assign(d, { x: r.x, z: r.z }); dario.entrarTimeAmiga(d, j);
 s.tempo += 3; s.ordemPackTime('andre', { de: 'carrinho', pra: 'mercante', para: d.id });
 let nadou = 0, subiu = 0, pelaPrancha = true, pegouLonge = 0, pegouPrancha = Infinity;

@@ -5096,6 +5096,22 @@ export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, par
 export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, margem: 5, espera: 25, esperaMax: 60, empaca: { m: 5, s: 45, vezes: 4 }, dura: 2700, lembra: 5, quente: 2, quenteH: 24,
   chance0: 0.85, depoisRoubo: 1800, folgaComb: 1.3, tecidoGalao: 10, farmar: ['lenha', 'pedra', 'couro'], viagensMat: 2,
   recurso: { barra_ferro: 'ferro', barra_cobre: 'cobre', minerio_ferro: 'ferro', minerio_cobre: 'cobre', carvao: 'lenha' }, vigorPiso: 0.2, chamaS: 600 }; // recurso: o nome da ORDEM (RECURSOS_CLA: 'ferro', 'cobre'); 2026-12-01: era 'minerio_ferro' e o líder nunca mandava farmar o ferro/cobre do carrinho. chamaS: s que os recrutas ficam chamados para a caravana
+// REPUTAÇÃO ENTRE CLÃS (André 2026-12-04, thread "Criar reputação com clãs aliados da Chama"): o líder de outro clã da
+// mesma raça não é recruta de ninguém. Ele (com os recrutas que ele traz) só entra no time de quem tem reputação Conhecido
+// ou mais com o clã dele, e só pelo tempo da semana daquele nível (semana, s): "se eu quiser usar tudo num dia só, uso".
+// O relógio corre só com ele no time; zerou, ele sai. Volta cheio na segunda 00h (Brasília), sem acumular. Ajuda = estar
+// no time (guarda o perímetro, luta junto); nunca carrega pack, coleta, encomenda nem ordem. A reputação é por clã: sobe só
+// com a missão do dia daquele clã (missao) e cai só com o tempo (cai: depois de dias sem missão, porDia por dia).
+export const REPUTACAO = {
+  ligado: true,
+  niveis: [{ n: 'Neutro', min: 0 }, { n: 'Conhecido', min: 100 }, { n: 'Amigo', min: 300 }, { n: 'Aliado', min: 600 }, { n: 'Irmão de armas', min: 900 }],
+  max: 1000,
+  semana: [0, 3600, 7200, 10800, 18000], // s de time por semana em cada nível (0, 1 h, 2 h, 3 h, 5 h)
+  // clã mais alto pede mais pontos (André 2026-12-04): os mínimos dos níveis e o máximo vezes multCla[nível do clã]
+  multCla: [1, 1, 1.25, 1.5, 1.75, 2, 2.25],
+  missao: { cacada: 30, escolta: 45, dungeon: 60 }, // falhar não tira nada (André: "a reputação se perde só com o tempo")
+  cai: { dias: 3, porDia: 5 },
+};
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem
 // mais fortes, bota pra grindar; se quer farmar coisas pro clã, vai botar"). A cada `cada` s reais ele olha cada recruta:

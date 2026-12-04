@@ -24,6 +24,7 @@ for (const [px, pz] of cases) {
   Object.assign(a, { x: px + 2, z: pz + 2, y: s.terreno.altura(px + 2, pz + 2), morto: false });
   a.prog.carrinho = { lv: 2, comb: 50, vida: 2500, quebrado: false, packs: [], chao: { x: B.x + 6, z: B.z + h + 9, ry: 0 } };
   Object.assign(d, { x: B.x - 2, z: B.z + h + 7, y: s.terreno.altura(B.x - 2, B.z + h + 7), montado: null });
+  s.ganharRep(a, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
   if (!d.time) x.entrarTimeAmiga(d, a);
   s.packsChao = [];
   s.packNoChao({ k: 'lenha', ox: 0, oz: 0, mo: 'm_lenha', ra: 'chama' }, px, pz);

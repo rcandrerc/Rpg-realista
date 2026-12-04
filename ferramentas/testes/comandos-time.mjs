@@ -11,6 +11,7 @@ const esp = (t) => { for (let i = 0; i < t * 20; i++) s.passo(0.05); };
 ok(COMANDOS_TIME.lista.length === 4 && COMANDOS_TIME.lista.map((c) => c.id).join() === 'espera,segue,ataca,recua', 'só 4 comandos: Espera aqui, Me segue, Ataca meu alvo, Recua');
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga;
 d.amigosDe = { [j.conta]: 1 }; d.x = j.x + 1; d.z = j.z;
+s.ganharRep(j, 'chama', Math.round(100 * s.multCla('chama'))); // líder de outro clã: reputação Conhecido (André 2026-12-04, shared/reputacao.js)
 ok(dario.entrarTimeAmiga(d, j), 'Dario entra no time');
 // jogador de verdade no mesmo time
 j.time.membros.push(irmao.id); irmao.time = j.time;

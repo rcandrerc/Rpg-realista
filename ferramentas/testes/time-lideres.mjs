@@ -76,6 +76,7 @@ const avQ = avisos(() => s.time('Q', { acao: 'convidar', com: d.id }));
 ok(!d.time && avQ.some((t) => t.startsWith('Dario só faz time com líder de clã')), `sem clã: ${avQ.join(' | ')}`);
 ok(!dario.semTimeAmiga(), 'o botão de time do Dario volta');
 F.x = d.x + 1; F.z = d.z; for (const x of meus(F)) { x.amiga.x = d.x + 2; x.amiga.z = d.z; }
+s.ganharRep(F, 'chama', Math.round(100 * s.multCla('chama'))); // André 2026-12-04: líder de outro clã só vem com reputação Conhecido (shared/reputacao.js)
 const avD = avisos(() => s.time('F', { acao: 'convidar', com: d.id }));
 ok(d.time && d.time === F.time && s.grupoTime(d) === 'b:dario', `líder de clã: o Dario entra (${avD.join(' | ')})`);
 // escolta: os recrutas do clã dele que protegem ele aparecem no grupo dele (sem virar membro)

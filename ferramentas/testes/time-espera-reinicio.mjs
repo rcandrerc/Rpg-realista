@@ -19,6 +19,7 @@ const meus = s.recrutasNoMundo(A).filter((x) => x.amiga);
 for (const x of meus) { x.amiga.x = A.x + 1; x.amiga.z = A.z; s.time('A', { acao: 'convidar', com: x.amiga.id }); }
 const d = s.amigosIa.find((x) => x.AMIGA.id === 'dario').amiga;
 A.x = d.x + 1; A.z = d.z; for (const x of meus) { x.amiga.x = d.x + 2; x.amiga.z = d.z; }
+s.ganharRep(A, 'chama', Math.round(100 * s.multCla('chama'))); // líder de outro clã: reputação Conhecido (André 2026-12-04, shared/reputacao.js)
 s.time('A', { acao: 'convidar', com: d.id });
 const T = A.time;
 ok(T && T.membros.length === 4 && d.time === T, `time: ${nomes(s, T)}`);

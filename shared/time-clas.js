@@ -5,6 +5,7 @@
 // O Dario (líder de clã bot da mesma raça) entra quando topa (liderTopaTimeAmiga); os recrutas dele não viram membros:
 // vêm protegendo ele (função proteger líder) e aparecem no grupo dele como escolta, ganhando XP como o time.
 import { TIME, CLAS_NPC } from './dados.js';
+import { ajudaAliadaTime } from './regra-bot.js';
 
 export const TimeClas = {
   // quem lidera o membro no time: 'c:<conta>' (jogador e os recrutas dele) ou 'b:<id>' (clã bot: o líder e os dele)
@@ -99,6 +100,8 @@ export const TimeClas = {
     const C = this.claBotAmiga?.(); if (!C || C.lider !== this.AMIGA.id) return 'lider';
     if (!j.prog?.cla?.n) return 'semCla'; // só entre líderes de clã
     if (this.ameacaClaNpc?.(C, this.amiga)) return 'base'; // a base dele está sendo atacada: vai defender
+    // diplomacia (André 2026-12-04, shared/reputacao.js): só com reputação e Favor com o clã dele; 'aj:' + o aviso
+    { const aj = ajudaAliadaTime(this, this, j); if (aj) return 'aj:' + aj; }
     return '';
   },
 };

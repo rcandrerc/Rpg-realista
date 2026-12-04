@@ -52,6 +52,7 @@ ok(j.prog.pack && /Desça do navio/.test(avisos().at(-1)), 'do convés não entr
 marta.x = mx; marta.z = mz; j.prog.pack = null;
 // 5. recruta no convés: Mercante -> Mercador desce no cais e anda até a Dona Marta
 const dario = s.amigosIa.find((x) => x.AMIGA.id === 'dario'), d = dario.amiga; d.amigosDe = { [j.conta]: 1 };
+s.ganharRep(j, 'chama', 2000); // líder de outro clã no time: reputação com o clã dele (André 2026-12-04, shared/reputacao.js)
 Object.assign(d, { x: C.x, z: C.z }); dario.entrarTimeAmiga(d, j);
 for (let i = 0; i < 100; i++) s.passo(0.05);
 ok(!!d.bordo, 'Dario subiu no navio (passeia no convés)');
