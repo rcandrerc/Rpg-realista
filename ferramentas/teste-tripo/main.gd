@@ -1,32 +1,39 @@
 extends Node3D
-# Teste do personagem do Tripo: praça, espantalho e ela. Joystick anda (empurrar longe = correr),
-# arrastar a metade direita gira a câmera, botões Golpe e Magia. Nada aqui entra no Age of Embers.
+# Teste do personagem do Tripo: praça, espantalho e ela. Controles iguais aos do Age of Embers (hud.gd):
+# joystick nasce onde o dedo toca na esquerda (andar até a metade, correr no fim, mistura suave), arrastar o
+# resto da tela gira a câmera, pinça dá zoom, golpe e magia no canto de baixo à direita. Nada aqui entra no jogo.
 
 const MODELO := "res://moca.glb"
-const VEL_ANDAR := 1.6
-const VEL_CORRER := 4.6
+const VEL_ANDAR := 1.5
+const VEL_CORRER := 4.4
+const JOY_RAIO := 90.0 # igual ao hud.gd
+const COR_FUNDO := Color(0.1, 0.088, 0.072, 0.9)
+const COR_BORDA := Color(0.72, 0.57, 0.32, 0.9)
+const COR_GOLPE := Color(0.33, 0.16, 0.12, 0.95)
 
 var heroi: Node3D
 var anim: AnimationPlayer
+var arvore: AnimationTree
 var nomes := {} # idle/walk/run/slash/cast -> nome real da animação
+var mistura := 0.0 # 0 parado, 0.5 andando, 1 correndo
 var cam: Camera3D
 var cam_yaw := 0.0
 var cam_pitch := -0.28
 var cam_dist := 3.6
-var joy_dedo := -1
+var mover := Vector2.ZERO
 var joy_centro := Vector2.ZERO
-var joy_vec := Vector2.ZERO
-var cam_dedo := -1
-var cam_ultimo := Vector2.ZERO
-var pinca := {}
+var joy_dedo := Vector2.ZERO
+var toques := {} # dedo -> "joy" | "cam" | ação
+var cam_dedos := {}
+var pinca := 0.0
 var acao_ate := 0.0
 var espantalho: Node3D
 var balanco := 0.0
 var fps_label: Label
 var solidos := [] # [centro xz, raio]
-var joy_base: Panel
-var joy_bola: Panel
-const JOY_RAIO := 110.0
+var hud: Control
+var botoes := [] # {acao, canto (do canto de baixo à direita), raio, icone, cor, apertado}
+var icones := {}
 
 func _ready() -> void:
 	_ambiente()
@@ -262,9 +269,42 @@ func _heroi() -> void:
 			if b.contains("idle") or b.contains("walk") or b.contains("run"):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		print("animações: ", anim.get_animation_list(), " -> ", nomes)
-		_tocar("idle")
+		_montar_arvore()
 	for m in _malhas(heroi):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+# parado -> andar -> correr numa mistura só (BlendSpace1D), e golpe/magia por cima (OneShot)
+func _montar_arvore() -> void:
+	var bt := AnimationNodeBlendTree.new()
+	var bs := AnimationNodeBlendSpace1D.new()
+	bs.sync = true
+	for par in [["idle", 0.0], ["walk", 0.5], ["run", 1.0]]:
+		if nomes.has(par[0]):
+			var a := AnimationNodeAnimation.new()
+			a.animation = nomes[par[0]]
+			bs.add_blend_point(a, par[1])
+	bt.add_node("mov", bs, Vector2(0, 0))
+	var ult := "mov"
+	for chave in ["slash", "cast"]:
+		if not nomes.has(chave):
+			continue
+		var a := AnimationNodeAnimation.new()
+		a.animation = nomes[chave]
+		bt.add_node("a_" + chave, a, Vector2(200, 200))
+		var os := AnimationNodeOneShot.new()
+		os.fadein_time = 0.12
+		os.fadeout_time = 0.25
+		bt.add_node("os_" + chave, os, Vector2(400, 0))
+		bt.connect_node("os_" + chave, 0, ult)
+		bt.connect_node("os_" + chave, 1, "a_" + chave)
+		ult = "os_" + chave
+	bt.connect_node("output", 0, ult)
+	arvore = AnimationTree.new()
+	arvore.tree_root = bt
+	anim.get_parent().add_child(arvore)
+	arvore.anim_player = arvore.get_path_to(anim)
+	arvore.root_node = arvore.get_path_to(anim.get_parent())
+	arvore.active = true
 
 func _ajustar_altura(n: Node3D, alvo: float) -> void:
 	var aabb := AABB()
@@ -295,12 +335,17 @@ func _achar_anim(n: Node) -> AnimationPlayer:
 			return a
 	return null
 
-func _tocar(chave: String, mistura := 0.2) -> void:
-	if anim == null or not nomes.has(chave):
+func _acao(chave: String, tempo: float) -> void:
+	if arvore == null or not nomes.has(chave):
 		return
-	if anim.current_animation != nomes[chave]:
-		anim.play(nomes[chave], mistura)
+	arvore.set("parameters/os_%s/request" % chave, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	get_tree().create_timer(tempo).timeout.connect(func():
+		arvore.set("parameters/os_%s/request" % chave, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT))
 
+func _duracao(chave: String, maximo: float) -> float:
+	if anim and nomes.has(chave):
+		return min(anim.get_animation(nomes[chave]).length, maximo)
+	return maximo
 # ---------------- câmera ----------------
 func _camera() -> void:
 	cam = Camera3D.new()
@@ -311,121 +356,139 @@ func _camera() -> void:
 func _mover_camera(t: float) -> void:
 	var alvo := heroi.global_position + Vector3(0, 1.2, 0)
 	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
-	cam.global_position = cam.global_position.lerp(alvo + off, t)
+	# coluna entre ela e a câmera: a câmera chega mais perto (como no jogo, a vista não fica tapada)
+	var a := Vector2(alvo.x, alvo.z)
+	var b := a + Vector2(off.x, off.z)
+	var k := 1.0
+	for so in solidos:
+		if so[1] > 1.0: # a fonte é baixa, a câmera passa por cima
+			continue
+		var ab := b - a
+		var tt := clampf((so[0] - a).dot(ab) / max(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if (a + ab * tt).distance_to(so[0]) < so[1] * 0.8:
+			k = min(k, max(0.25, tt - 0.12))
+	cam.global_position = cam.global_position.lerp(alvo + off * k, t)
 	cam.look_at(alvo, Vector3.UP)
 
 # ---------------- interface ----------------
+# ---------------- interface (mesmo desenho e posições do hud.gd do Age of Embers) ----------------
 func _interface() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
+	hud = Control.new()
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.draw.connect(_desenhar)
+	ui.add_child(hud)
 	fps_label = Label.new()
 	fps_label.position = Vector2(20, 14)
-	fps_label.add_theme_font_size_override("font_size", 26)
+	fps_label.add_theme_font_size_override("font_size", 22)
 	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	fps_label.add_theme_constant_override("outline_size", 6)
 	ui.add_child(fps_label)
-	joy_base = _bolinha(JOY_RAIO * 2, Color(1, 1, 1, 0.12))
-	joy_bola = _bolinha(90, Color(1, 1, 1, 0.35))
-	joy_base.visible = false
-	joy_bola.visible = false
-	ui.add_child(joy_base)
-	ui.add_child(joy_bola)
-	var tela := get_viewport().get_visible_rect().size
-	ui.add_child(_botao("Golpe", Vector2(tela.x - 200, tela.y - 200), 150, _golpe))
-	ui.add_child(_botao("Magia", Vector2(tela.x - 360, tela.y - 150), 120, _magia))
-	var dica := Label.new()
-	dica.text = "Joystick: esquerda (longe = correr)  ·  Câmera: arraste a direita  ·  Zoom: pinça"
-	dica.position = Vector2(20, tela.y - 40)
-	dica.add_theme_font_size_override("font_size", 18)
-	dica.add_theme_color_override("font_outline_color", Color.BLACK)
-	dica.add_theme_constant_override("outline_size", 5)
-	ui.add_child(dica)
+	# golpe no canto, magia no arco das skills (primeira posição do arco do jogo)
+	var ang := deg_to_rad(80.0)
+	botoes.append({"acao": "magia", "canto": Vector2(80, 158) + Vector2(cos(ang), sin(ang)) * 172.0, "raio": 33.0, "icone": "magia", "cor": COR_FUNDO, "apertado": false})
+	botoes.append({"acao": "golpe", "canto": Vector2(80, 158), "raio": 56.0, "icone": "basico", "cor": COR_GOLPE, "apertado": false})
 
-func _bolinha(d: float, cor: Color) -> Panel:
-	var p := Panel.new()
-	p.size = Vector2(d, d)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = cor
-	sb.set_corner_radius_all(int(d / 2))
-	sb.border_color = Color(1, 1, 1, 0.5)
-	sb.set_border_width_all(2)
-	p.add_theme_stylebox_override("panel", sb)
-	return p
+func _centro(b: Dictionary) -> Vector2:
+	return hud.size - b.canto
 
-func _botao(txt: String, pos: Vector2, d: float, f: Callable) -> Button:
-	var b := Button.new()
-	b.text = txt
-	b.position = pos
-	b.size = Vector2(d, d)
-	b.add_theme_font_size_override("font_size", 28)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.1, 0.15, 0.55)
-	sb.set_corner_radius_all(int(d / 2))
-	sb.border_color = Color(1, 0.85, 0.5, 0.9)
-	sb.set_border_width_all(3)
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", sb)
-	var sp := sb.duplicate()
-	sp.bg_color = Color(0.5, 0.35, 0.1, 0.7)
-	b.add_theme_stylebox_override("pressed", sp)
-	b.pressed.connect(f)
-	return b
+func _icone(n: String) -> Texture2D:
+	if not icones.has(n):
+		icones[n] = load("res://icones/%s.svg" % n)
+	return icones[n]
+
+func _desenhar() -> void:
+	if "joy" in toques.values():
+		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.12))
+		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.25), false, 2.0)
+		hud.draw_circle(joy_centro + mover * JOY_RAIO, 40, Color(1, 1, 1, 0.55))
+	for b in botoes:
+		var c := _centro(b)
+		var r: float = b.raio * (0.94 if b.apertado else 1.0)
+		hud.draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.35))
+		hud.draw_circle(c, r, b.cor)
+		var borda: Color = COR_BORDA if b.cor == COR_FUNDO else b.cor.lightened(0.35)
+		hud.draw_circle(c, r, borda, false, 2.5)
+		var t := _icone(b.icone)
+		if t:
+			var s := r * 1.15
+			hud.draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+	if Time.get_ticks_msec() < 9000: # dica só no começo
+		var f := ThemeDB.fallback_font
+		var txt := "Esquerda: joystick (metade anda, fim corre)   ·   Resto da tela: girar câmera   ·   Dois dedos: zoom"
+		hud.draw_string_outline(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
+		hud.draw_string(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+
+func _dist_pinca() -> float:
+	if cam_dedos.size() < 2:
+		return 0.0
+	var v := cam_dedos.values()
+	return (v[0] as Vector2).distance_to(v[1])
+
+func _apertar(acao: String) -> void:
+	if acao == "golpe":
+		_golpe()
+	elif acao == "magia":
+		_magia()
 
 func _input(ev: InputEvent) -> void:
-	var meio := get_viewport().get_visible_rect().size.x * 0.5
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			if ev.position.x < meio and joy_dedo == -1:
-				joy_dedo = ev.index
+			for b in botoes:
+				if ev.position.distance_to(_centro(b)) <= b.raio * 1.15:
+					toques[ev.index] = b.acao
+					b.apertado = true
+					_apertar(b.acao)
+					return
+			if ev.position.x < hud.size.x * 0.42 and not ("joy" in toques.values()):
+				toques[ev.index] = "joy"
 				joy_centro = ev.position
-				joy_base.visible = true
-				joy_bola.visible = true
-				joy_base.position = joy_centro - joy_base.size / 2
-				joy_bola.position = joy_centro - joy_bola.size / 2
-			elif ev.position.x >= meio:
-				pinca[ev.index] = ev.position
-				if cam_dedo == -1:
-					cam_dedo = ev.index
-					cam_ultimo = ev.position
+				joy_dedo = ev.position
+			else:
+				toques[ev.index] = "cam"
+				cam_dedos[ev.index] = ev.position
+				pinca = _dist_pinca()
 		else:
-			if ev.index == joy_dedo:
-				joy_dedo = -1
-				joy_vec = Vector2.ZERO
-				joy_base.visible = false
-				joy_bola.visible = false
-			pinca.erase(ev.index)
-			if ev.index == cam_dedo:
-				cam_dedo = -1
+			var o = toques.get(ev.index)
+			toques.erase(ev.index)
+			cam_dedos.erase(ev.index)
+			pinca = _dist_pinca()
+			if o == "joy":
+				mover = Vector2.ZERO
+			for b in botoes:
+				if b.acao == o:
+					b.apertado = false
 	elif ev is InputEventScreenDrag:
-		if ev.index == joy_dedo:
-			var d: Vector2 = ev.position - joy_centro
-			if d.length() > JOY_RAIO:
-				d = d.normalized() * JOY_RAIO
-			joy_vec = d / JOY_RAIO
-			joy_bola.position = joy_centro + d - joy_bola.size / 2
-		elif pinca.size() >= 2 and pinca.has(ev.index):
-			var ks := pinca.keys()
-			var antes: float = (pinca[ks[0]] - pinca[ks[1]]).length()
-			pinca[ev.index] = ev.position
-			var depois: float = (pinca[ks[0]] - pinca[ks[1]]).length()
-			cam_dist = clamp(cam_dist * antes / max(depois, 1.0), 1.4, 9.0)
-		elif ev.index == cam_dedo:
-			var dd: Vector2 = ev.position - cam_ultimo
-			cam_ultimo = ev.position
-			cam_yaw -= dd.x * 0.006
-			cam_pitch = clamp(cam_pitch - dd.y * 0.004, -1.1, 0.25)
-			if pinca.has(ev.index):
-				pinca[ev.index] = ev.position
-
+		var o = toques.get(ev.index)
+		if o == "joy":
+			joy_dedo = ev.position
+			var d: Vector2 = (joy_dedo - joy_centro) / JOY_RAIO
+			mover = d.limit_length(1.0)
+			if d.length() > 1.4: # o joystick vem atrás do dedo
+				joy_centro = joy_dedo - d.normalized() * JOY_RAIO * 1.4
+		elif o == "cam":
+			cam_dedos[ev.index] = ev.position
+			if cam_dedos.size() >= 2 and not ("joy" in toques.values()):
+				var dd := _dist_pinca()
+				if pinca > 0.0 and dd > 0.0:
+					cam_dist = clamp(cam_dist * pinca / dd, 1.4, 9.0)
+				pinca = dd
+			else:
+				cam_yaw -= ev.relative.x * 0.006
+				cam_pitch = clamp(cam_pitch - ev.relative.y * 0.004, -1.1, 0.25)
+	elif ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam_dist = max(1.4, cam_dist * 0.9)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam_dist = min(9.0, cam_dist / 0.9)
 func _golpe() -> void:
 	if Time.get_ticks_msec() / 1000.0 < acao_ate:
 		return
 	_virar_para_espantalho()
-	_tocar("slash", 0.1)
-	var dur := 1.0
-	if anim and nomes.has("slash"):
-		dur = anim.get_animation(nomes["slash"]).length
+	var dur := _duracao("slash", 1.5)
+	_acao("slash", dur)
 	acao_ate = Time.get_ticks_msec() / 1000.0 + dur
 	if heroi.global_position.distance_to(espantalho.global_position) < 2.2:
 		get_tree().create_timer(dur * 0.45).timeout.connect(_acertar)
@@ -434,13 +497,10 @@ func _magia() -> void:
 	if Time.get_ticks_msec() / 1000.0 < acao_ate:
 		return
 	_virar_para_espantalho()
-	_tocar("cast", 0.1)
-	var dur := 1.2
-	if anim and nomes.has("cast"):
-		dur = anim.get_animation(nomes["cast"]).length
+	var dur := _duracao("cast", 2.0)
+	_acao("cast", dur)
 	acao_ate = Time.get_ticks_msec() / 1000.0 + dur
 	get_tree().create_timer(dur * 0.5).timeout.connect(_bola_de_fogo)
-
 func _virar_para_espantalho() -> void:
 	var d := espantalho.global_position - heroi.global_position
 	d.y = 0
@@ -491,29 +551,36 @@ func _acertar() -> void:
 
 func _process(dt: float) -> void:
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+	hud.queue_redraw()
 	var agora := Time.get_ticks_msec() / 1000.0
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	var v := joy_vec if joy_vec.length() > teclado.length() else teclado
-	if agora >= acao_ate:
-		if v.length() > 0.1:
-			var correr := v.length() > 0.75
-			var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw)
-			var vel := VEL_CORRER if correr else VEL_ANDAR
-			heroi.global_position += dir.normalized() * vel * dt
-			var p := Vector2(heroi.global_position.x, heroi.global_position.z)
-			if p.length() > 12.5:
-				p = p.normalized() * 12.5
-			for so in solidos:
-				var d: Vector2 = p - so[0]
-				if d.length() < so[1]:
-					p = so[0] + d.normalized() * so[1]
-			heroi.global_position.x = p.x
-			heroi.global_position.z = p.y
-			var alvo := atan2(dir.x, dir.z)
-			heroi.rotation.y = lerp_angle(heroi.rotation.y, alvo, min(1.0, dt * 10.0))
-			_tocar("run" if correr else "walk")
+	var v := mover if mover.length() > teclado.length() else teclado
+	var parada := agora < acao_ate
+	# mistura suave: metade do joystick = andar, fim = correr (como no jogo)
+	var alvo_m: float = 0.0 if (parada or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
+	mistura = move_toward(mistura, alvo_m, dt * 2.5)
+	if arvore:
+		arvore.set("parameters/mov/blend_position", mistura)
+	if not parada and v.length() >= 0.12:
+		var vel: float
+		if mistura <= 0.5:
+			vel = lerp(0.0, VEL_ANDAR, mistura / 0.5)
 		else:
-			_tocar("idle")
+			vel = lerp(VEL_ANDAR, VEL_CORRER, (mistura - 0.5) / 0.5)
+		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
+		heroi.global_position += dir * vel * dt
+		var alvo := atan2(dir.x, dir.z)
+		heroi.rotation.y = lerp_angle(heroi.rotation.y, alvo, min(1.0, dt * 10.0))
+	# colisão sempre (fonte, colunas, espantalho, borda da praça)
+	var p := Vector2(heroi.global_position.x, heroi.global_position.z)
+	if p.length() > 12.5:
+		p = p.normalized() * 12.5
+	for so in solidos:
+		var d: Vector2 = p - so[0]
+		if d.length() < so[1]:
+			p = so[0] + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * so[1]
+	heroi.global_position.x = p.x
+	heroi.global_position.z = p.y
 	# espantalho balança ao apanhar
 	if balanco > 0.0:
 		balanco = max(0.0, balanco - dt * 1.5)
