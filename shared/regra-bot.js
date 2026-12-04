@@ -241,3 +241,22 @@ export function carregarTeleportes(est) {
 // time"); cada um ganha a XP do que bateu, como sempre
 export const GRUPO_GUERRA = { ligado: true, faixa: 10 };
 export function vaiJuntoNaGuerra(nvLider, nvRecruta) { return GRUPO_GUERRA.ligado && Math.abs((nvLider | 0) - (nvRecruta | 0)) <= GRUPO_GUERRA.faixa; }
+
+// ---------- DIPLOMACIA ENTRE CLÃS ----------
+// André 2026-12-04 ("eles não eram para ser meus recrutas... eram clones normais que a gente podia se aliar"; CLAUDE.md
+// "Diplomacia entre clãs"): o LÍDER de outro clã só entra no time de j com reputação Conhecido ou mais com o clã dele e
+// enquanto sobrar o tempo da semana daquele nível (shared/reputacao.js); traz os recrutas dele (escolta do líder,
+// shared/cla.js). Com ele é só time: o cérebro não muda; o app não mostra tarefas para ele. Devolve '' (topa) ou o aviso.
+// Vale igual para todo líder: a diferença é meu clã x outro clã, nunca o tipo de bot.
+export function ajudaAliadaTime(sim, x, j) {
+  const K = claDoBot(sim, x); if (!K?.C || !j?.prog) return '';
+  if (K.conta != null && K.conta === j.conta) return ''; // o próprio líder (o bot líder é o dono do clã dele)
+  return sim.podeChamarCla?.(j, K.C.id) || '';
+}
+// ele entrou no time de j: se é ajuda de outro clã, o relógio da semana começa a correr
+export function entrouTimeAliado(sim, x, j) {
+  if (papelBot(x) !== 'lider') return; // só o líder: a diplomacia é dele (os recrutas vêm como escolta dele)
+  const K = claDoBot(sim, x); if (!K?.C || !j?.prog || (K.conta != null && K.conta === j.conta)) return;
+  sim.comecarAjudaCla?.(j, K.C.id, x.amiga?.id);
+}
+
