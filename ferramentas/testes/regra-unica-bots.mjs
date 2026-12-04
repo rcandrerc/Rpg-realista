@@ -120,8 +120,10 @@ for (const k of ['recruta do jogador', 'recruta Geada/Dário', 'membro antigo'])
 // regras. Conta qualquer menção ao tipo (clanpc em qualquer objeto, liderClaBot*, papelBot( fora da regra única) e o
 // "se for o bot fulano" pelo id (=== 'gael', 'dario' !== ...). Amizade, reputação ou qualquer sistema novo de bot entra
 // em shared/regra-bot.js, igual para todos. Subir um número aqui exige OK do André (trava-cerebro-unico.mjs confere).
-const TETO = { 'shared/amiga.js': 66, 'shared/cla.js': 37, 'shared/dados.js': 1, 'shared/diarias.js': 3, 'shared/guerra.js': 2, 'shared/missao-cla.js': 5, 'shared/patente.js': 5, 'shared/simulacao.js': 19, 'shared/time-clas.js': 2, 'shared/transporte.js': 1, 'server/index.js': 2 };
-const RE = /\bclanpc\b|\bfixoClaNpc\b|\bliderClaBot\w*|AMIGA\.recruta\b|AMIGA\.lar\b|AMIGA\.rival\b|\bsoldadoAmiga\b|\bsemTeto\b|\bK\.bot\b|\bL\.bot\b|\bpapelBot\(/g;
+// 2026-12-04 (revisão do PR #1264): conta também o nome curto (A.recruta), o "sou o líder do clã?" (C.lider === A.id,
+// claBotAmiga, claBotDe, motivoSoldadoAmiga) e, na catraca do nome, qualquer nome de bot entre aspas ou como chave.
+const TETO = { 'shared/amiga.js': 78, 'shared/base.js': 1, 'shared/caravana.js': 1, 'shared/cla.js': 60, 'shared/dados.js': 1, 'shared/diarias.js': 3, 'shared/guerra.js': 2, 'shared/jantar.js': 2, 'shared/missao-cla.js': 5, 'shared/patente.js': 6, 'shared/revanche.js': 2, 'shared/simulacao.js': 21, 'shared/time-clas.js': 7, 'shared/transporte.js': 3, 'server/index.js': 2 };
+const RE = /\bclanpc\b|\bfixoClaNpc\b|\bliderClaBot\w*|\b(?:AMIGA|A)\.recruta\b|AMIGA\.lar\b|AMIGA\.rival\b|\bsoldadoAmiga\b|\bmotivoSoldadoAmiga\b|\bclaBot(?:Amiga|De)\b|\.lider\s*[!=]==?\s*(?:this\.)?(?:AMIGA|A)\.id\b|\b(?:AMIGA|A)\.id\s*[!=]==?\s*\w+\.lider\b|\bsemTeto\b|\bK\.bot\b|\bL\.bot\b|\bpapelBot\(/g;
 // arquivo novo (ou fora da lista) não pode separar tipo de bot nenhum
 const todos = ['shared', 'server'].flatMap((d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)).filter((f) => f !== 'shared/regra-bot.js');
 for (const f of todos) TETO[f] ??= 0;
@@ -135,9 +137,10 @@ for (const [f, max] of Object.entries(TETO)) {
 // do Kael na guerra (guerra.js, conversa) existe hoje; nenhum arquivo pode ganhar outra.
 {
   const N = 'cecilia|dario|lia|kira|rufo|lis|gael|kael|varek|ulric|sigrun|thorvald|leandro|renata|romulo|moana|caetano';
-  const RE_ID = new RegExp(`(?:===|!==)\\s*'(?:${N})'|'(?:${N})'\\s*(?:===|!==)`, 'g');
-  const TETO_ID = { 'shared/guerra.js': 1 };
-  for (const f of todos) {
+  // nome entre aspas ('dario', "gael", `kira`: pega includes, Set, ===, switch) ou como chave ({ dario: ... }); dados.js fica de fora
+  const RE_ID = new RegExp(`['"\`](?:${N})['"\`]|(?<![\\p{L}\\d_.'"])(?:${N})\\s*:(?!:)`, 'gu');
+  const TETO_ID = { 'shared/guerra.js': 2 };
+  for (const f of todos.filter((f) => f !== 'shared/dados.js')) {
     const n = (readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').match(RE_ID) || []).length, max = TETO_ID[f] ?? 0;
     if (n || max) ok(n <= max, `${f}: ${n} regras "se for o bot fulano" (máx ${max})${n > max ? ' -> o mesmo cérebro para todos: regra vai em shared/regra-bot.js' : ''}`);
   }
