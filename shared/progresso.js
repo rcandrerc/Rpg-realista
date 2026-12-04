@@ -745,6 +745,10 @@ export function progressoValido(p) {
     const falta = {}; for (const [k, q] of Object.entries(p.devForno.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;
     n.devForno = { v: p.devForno.v, falta };
   }
+  // Dungeons de Aethra (André 2026-12-03, shared/corrida.js): relíquias presas ao herói (raridade -> quantas) e, por
+  // dungeon, vitórias e o pity da relíquia mais alta
+  if (p.rel && typeof p.rel === 'object') { const r = {}; for (const k of ['2', '3', '4']) if (Number.isInteger(p.rel[k]) && p.rel[k] > 0) r[k] = Math.min(p.rel[k], 999); if (Object.keys(r).length) n.rel = r; }
+  if (p.dg && typeof p.dg === 'object') { const d = {}; for (const [k, v] of Object.entries(p.dg)) if (/^[a-z_]{1,20}$/.test(k) && v && typeof v === 'object') d[k] = { v: int(v.v, 0, 1e7, 0), pity: Math.min(1, Math.max(0, Number.isFinite(v.pity) ? +v.pity.toFixed(3) : 0)) }; if (Object.keys(d).length) n.dg = d; }
   return n;
 }
 export const barrasPadrao = () => Object.fromEntries(BARRAS.map((b) => [b, [...BOTOES_PADRAO[b]]]));

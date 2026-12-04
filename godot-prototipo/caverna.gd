@@ -29,6 +29,9 @@ var id := "" # "" = a dungeon
 var dungeon := true
 var caixa := Rect2()
 var porta := 12.0
+# fase 2 (André 2026-12-03): gruta do mundo com dungeon de grade no fundo: o selo fica no s selo_s (terreno.gd selos)
+var selo_s := -1.0
+var dg_sel := {} # a dungeon desta caverna (terreno.gd dungeon_do_tunel): passe, usa (material), gaspar
 var salas: Array = []
 var folga := 0.35
 const BURACO_ATE := 5.0 # metros do túnel (a partir da boca) em que a montanha pode abrir buraco para o arco aparecer
@@ -70,6 +73,9 @@ func _init(main, terreno, cav := {}) -> void:
 		caixa = cav.caixa
 		porta = 0.0
 		salas = cav.salas
+		dg_sel = T.dungeon_do_tunel(id)
+		if not dg_sel.is_empty():
+			selo_s = float(dg_sel.porta)
 	_ruido.seed = 4417
 	_ruido.frequency = 0.32
 	_ruido.fractal_octaves = 3
@@ -130,7 +136,7 @@ func _process_parte(dt: float) -> void:
 				l.no.visible = l.p.distance_to(hp) < float(l.get("longe", LUZ_LONGE))
 		_criar_monstros()
 	_luz_de_dentro(hp, dt)
-	if dungeon:
+	if dungeon or selo_s >= 0.0:
 		_botao_do_selo(hp)
 	if selo_mat:
 		selo_mat.set_shader_parameter("aberto", move_toward(float(selo_mat.get_shader_parameter("aberto")), 1.0 if m.mov.selo_aberto else 0.0, dt * 1.5))
@@ -152,8 +158,9 @@ func montar() -> void:
 	_fila.append(_paredao)
 	_fila.append(_corte_na_montanha.bind(true))
 	_fila.append(_portal_da_boca)
-	_fila.append(_fundo)
-	if dungeon:
+	if selo_s < 0.0: # gruta com dungeon: o fundo do túnel é a boca do labirinto (dungeon.gd), sem parede
+		_fila.append(_fundo)
+	if dungeon or selo_s >= 0.0:
 		_fila.append(_selo)
 	_fila.append(_enfeites)
 	_fila.append(_juntar)
@@ -501,7 +508,8 @@ func _ponto_s(s: float, lado := 0.0) -> Dictionary:
 	return {"p": Vector3(x, lerpf(a.y, b.y, t), z), "dx": dx, "dz": dz, "l": lerpf(a.l, b.l, t), "teto": lerpf(a.teto, b.teto, t)}
 
 func _selo() -> void:
-	var q := _ponto_s(porta)
+	var sp: float = selo_s if selo_s >= 0.0 else porta
+	var q := _ponto_s(sp)
 	var W: float = float(q.l) + folga + 0.3
 	var H: float = float(q.teto) + 0.2
 	var pm := PlaneMesh.new()
@@ -520,7 +528,7 @@ func _selo() -> void:
 	selo.position = q.p + Vector3(0, H / 2.0 - 0.05, 0)
 	selo.rotation.y = atan2(float(q.dx), float(q.dz))
 	# dois pilares de pedra lavrada segurando o selo e uma luz dourada fraca
-	_pilares(porta, H - 0.4, 0.15, false)
+	_pilares(sp, H - 0.4, 0.15, false)
 	_luz(q.p + Vector3(0, 2.2, 0) - Vector3(float(q.dx), 0, float(q.dz)) * 1.0, Color(1.0, 0.62, 0.25), 7.0, 1.0)
 
 func _enfeites() -> void:
@@ -931,7 +939,10 @@ func _criar_monstros() -> void:
 		for q in S.monstros:
 			lista.append([S, q])
 	lista.sort_custom(func(a, b): return int(a[1].v) < int(b[1].v))
-	if lista.is_empty() or m.inimigos.size() != int(lista[0][1].v):
+	if lista.is_empty(): # 2026-12-03: as salas do túnel saíram (os monstros são as ondas da dungeon de grade, main.gd vagas)
+		_monstros_feitos = true
+		return
+	if m.inimigos.size() != int(lista[0][1].v):
 		push_warning("caverna: monstros fora do lugar na lista (%d)" % m.inimigos.size())
 		_monstros_feitos = true
 		return
@@ -1004,24 +1015,31 @@ func _luz_de_dentro(hp: Vector3, dt: float) -> void:
 	if escuro == 0.0:
 		_amb0 = -1.0
 
+var selo_perto := false # o herói está na frente deste selo (main.gd: o botão "selo" chama a caverna certa)
 func _botao_do_selo(hp: Vector3) -> void:
 	var dg = T.m.get("dungeon")
 	var perto := false
-	if dg != null and not m.mov.selo_aberto and m.h.morto <= 0.0:
+	if dg != null and not m.mov.selo_aberto and m.h.morto <= 0.0 and _distancia(hp) < 2.0:
 		var c: Dictionary = T.dentro_caverna(hp.x, hp.z, hp.y + 0.3)
-		perto = not c.is_empty() and float(c.s) <= T.porta + 0.3 and float(c.s) >= T.porta - float(dg.get("portaPerto", 4.0))
-	m.hud.mostrar_botao("selo", perto)
+		var sp: float = selo_s if selo_s >= 0.0 else T.porta
+		perto = not c.is_empty() and str(c.id) == id and float(c.s) <= sp + 0.3 and float(c.s) >= sp - float(dg.get("portaPerto", 4.0))
+	if perto == selo_perto:
+		return
+	selo_perto = perto
+	m.selo_botao()
 
 # botão do selo: gasta um passe (o servidor confere e abre)
 func usar_passe() -> void:
 	if not m.on():
 		m.hud.aviso("O selo só abre com o jogo ligado ao servidor")
 		return
+	var pk: String = str(dg_sel.get("passe", "passe_caverna"))
 	var tem := 0
 	for it in m.P.prog.mochila:
-		if it is Dictionary and str(it.get("k", "")) == "passe_caverna":
+		if it is Dictionary and str(it.get("k", "")) == pk:
 			tem += int(it.get("n", 1))
-	if tem <= 0:
+	if tem <= 0 and selo_s < 0.0:
 		m.hud.aviso("Precisa de um Passe da Caverna. O Gaspar, aqui fora, faz um com material dos monstros")
 		return
+	# as grutas: sem o passe, o selo aceita o material dele na hora (o servidor confere e avisa o que falta)
 	m.rede("item", {"acao": "usar_passe"})

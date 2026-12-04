@@ -131,7 +131,7 @@ export class Terreno {
     // se escalam e telhado de duas águas; o piso e o muro do fundo das ferrarias abertas
     for (const c of mapa.casasMundo || []) {
       const cos = Math.cos(c.ry), sen = Math.sin(c.ry);
-      this.casas.push({ casa: true, x: c.x, z: c.z, cos, sen, hw: c.hw, hd: c.hd, sobe: c.sobe || 0, y1: c.y1, base: 0, R: Math.hypot(c.hw, c.hd) });
+      this.casas.push({ casa: true, x: c.x, z: c.z, cos, sen, hw: c.hw, hd: c.hd, sobe: c.sobe || 0, y1: c.y1, base: 0, R: Math.hypot(c.hw, c.hd), ...(c.piso ? { piso: true } : {}) });
     }
     this.solidos = [...this.rochas, ...this.casas];
     this.doJogador = []; // casas que os jogadores constroem nos terrenos (pecasCasaSolidas): mudam com o jogo
@@ -216,12 +216,14 @@ export class Terreno {
   altura(x, z, y) {
     let h = chaoDoRelevo(x, z);
     // caverna da montanha (shared/caverna.js): dentro do túnel e abaixo do teto dele, o chão é o da caverna
-    const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) h = cv; // e as cavernas do mundo grande
+    // fase 2 das dungeons (2026-12-03): lá embaixo, o que está em cima da rocha (casa, pedra) não vira chão (topo = teto da caverna)
+    let topo = Infinity;
+    const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) { h = cv; const dc = dentroDosTuneis(x, z, y); if (dc) topo = dc.y + dc.teto; } // e as cavernas do mundo grande
     // só as peças da célula de 8 m do ponto (gradeSolidos; antes passava pelas ~320 a cada pergunta: 2026-11-30, desempenho
     // dos bots). O máximo é o mesmo: peça fora da célula devolvia -1 (fora do raio R dela)
     const G = this.gradeSolidos();
-    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0) h = a; }
-    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
+    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
     if (this.tampos.size) h = Math.max(h, this.tampoEm(x, z));
     return h;
   }

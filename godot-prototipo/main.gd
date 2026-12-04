@@ -60,6 +60,7 @@ const LeilaoUi = preload("res://leilao_ui.gd") # Casa do Comércio: o leilão do
 const Reforco = preload("res://reforco.gd")
 const Festa = preload("res://festa.gd")
 const DropsPainel = preload("res://drops_painel.gd")
+const DungeonFim = preload("res://dungeon_fim.gd")
 const Reinicio = preload("res://reinicio.gd")
 const Amigos = preload("res://amigos.gd")
 const Chat = preload("res://chat.gd")
@@ -178,6 +179,7 @@ var leilao # leilao_ui.gd: a janela da Casa do Comércio (só online)
 var reforco # reforco.gd: janelinha do reforço de equipamento (igual ao Quimera)
 var reinicio # reinicio.gd: faixa "o servidor vai reiniciar" e a contagem de 10 s no alto da tela (André 2026-11-12)
 var drops_painel # drops_painel.gd: despojos do boss em coluna na lateral (ícone, nome, quantidade)
+var dungeon_fim # dungeon_fim.gd: janela do DPS e o baú no fim da corrida da dungeon (André 2026-12-03)
 var festa # festa.gd: comemoração de nível, missão, liberado, reforço e evoluir (faixa, faíscas, coluna de luz, som)
 var chat # chat.gd: chat geral e de amigos (só online; o geral pode ser silenciado)
 var amigos # amigos.gd: lista de amigos (até 20) e time com barras de vida e mana (só online)
@@ -488,6 +490,8 @@ func _ready() -> void:
 	add_child(reinicio)
 	drops_painel = DropsPainel.new(self)
 	add_child(drops_painel)
+	dungeon_fim = DungeonFim.new(self)
+	add_child(dungeon_fim)
 	hud.festa = festa
 	hud.tocou.connect(troca.tocou_tela) # tocar noutro jogador perto: pedir troca
 	hud.troca = troca
@@ -650,6 +654,9 @@ func montar_chao() -> void:
 		var cw = Caverna.new(self, terreno, cm)
 		cavernas_mundo.append(cw)
 		add_child(cw)
+	# Dungeons de grade (André 2026-12-03): o labirinto largo de cada uma (dungeon.gd, monta só com o herói perto)
+	for dg in terreno.dungeons:
+		add_child(preload("res://dungeon.gd").new(self, terreno, dg))
 	dia = preload("res://dia_noite.gd").new(self) # dia e noite (André 2026-11-07): depois do ambiente e da caverna
 	add_child(dia)
 	add_child(Submerso.new(self)) # câmera dentro do lago: tom azul, neblina e luz da superfície (André 2026-11-07)
@@ -2444,6 +2451,18 @@ func molas(no: Node) -> void:
 		sim.set_drag(k, 0.4)
 		sim.set_gravity(k, 0.0)
 
+# o selo de dungeon na frente do herói (caverna.gd selo_perto): a montanha ou uma gruta do mundo (fase 2, 2026-12-03)
+func caverna_do_selo():
+	if caverna != null and caverna.selo_perto:
+		return caverna
+	for c in cavernas_mundo:
+		if c.selo_perto:
+			return c
+	return null
+
+func selo_botao() -> void:
+	hud.mostrar_botao("selo", caverna_do_selo() != null)
+
 # ---------- combate ----------
 # dentro da Caverna da Montanha (primeira masmorra)
 func na_masmorra() -> bool:
@@ -3233,8 +3252,10 @@ func _tentar(qual: String) -> bool:
 			menu.abrir()
 		"falar": # perto de um NPC: abre a janela dele (conversa.gd)
 			conversa.tocar_botao()
-		"selo": # na porta da Caverna da Montanha: gasta um passe e o selo abre (caverna.gd; o servidor confere)
-			caverna.usar_passe()
+		"selo": # na porta da Caverna da Montanha ou de uma gruta com dungeon: gasta o passe e o selo abre (caverna.gd; o servidor confere)
+			var cs = caverna_do_selo()
+			if cs != null:
+				cs.usar_passe()
 		"coletar": # veio ou árvore perto: minera ou corta lenha (trabalho.gd)
 			trabalho.tocar_botao()
 		"bancada": # perto de uma estação do lote (construcao.gd): bancada = Alfaiate; bigorna ou fornalha = Ferreiro
@@ -5247,7 +5268,12 @@ func montar_vagas_missao() -> void:
 		return
 	if inimigos.size() != int(mv.v):
 		push_warning("vagas da escolta fora do lugar na lista: %d != %d" % [inimigos.size(), int(mv.v)])
-	for i in int(mv.n):
+	var n := int(mv.n)
+	# Dungeons de Aethra (2026-12-03): os monstros das corridas vêm logo depois, com o mesmo jeito de vestir
+	var dv: Dictionary = mundo.get("dungeon_vagas", {})
+	if not dv.is_empty() and int(dv.v) == int(mv.v) + n:
+		n += int(dv.n)
+	for i in n:
 		var no := Node3D.new()
 		no.visible = false
 		add_child(no)
@@ -5259,14 +5285,20 @@ func vestir_missao(v: int, c: Dictionary) -> void:
 	var e: Dictionary = inimigos[v]
 	var tipo := str(c.get("tipo", "puglin"))
 	var nv := int(c.get("nivel", 1))
-	var chefe := tipo == "warrok" # na escolta o Warrok é o chefe da última emboscada (CLA.missao.chefe no servidor)
+	var dg := c.has("cr") # monstro da corrida de uma dungeon (shared/corrida.js): o Warrok é elite, o chefe vem com bm
+	var chefe := tipo == "warrok" and not dg # na escolta o Warrok é o chefe da última emboscada (CLA.missao.chefe no servidor)
 	var nome: String = ("Chefe da Emboscada" if chefe else NOME_TIPO.get(tipo, "Inimigo")) + "  Nv %d" % nv
+	var esc := 1.3 if chefe else 1.0
+	if dg and c.has("bm"): # chefe da dungeon (Gorrak): nome dele e tamanho de boss
+		nome = str(c.get("nome", "Chefe")) + "  Nv %d" % nv
+		esc = float(c.get("esc", 1.7))
 	var pos := Vector3(float(c.x), float(c.get("y", 0.0)), float(c.z))
-	var novo := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), pos, nome, 1.3 if chefe else 1.0)
+	var novo := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), pos, nome, esc)
 	inimigos.pop_back()
 	novo.tipo = tipo
 	novo.nivel = nv
 	novo.missao_vaga = true
+	novo.bm_dg = str(c.get("bm", "")) if dg else ""
 	novo.centro = pos
 	novo.vida_max = float(c.get("vidaMax", c.get("vida", 1.0)))
 	novo.vida = float(c.get("vida", novo.vida_max))

@@ -29,6 +29,7 @@ HISTORIA.forEach((M, i) => {
   for (const k of Object.keys({ ...M.presente, ...M.recebe })) ok(!!ITENS[k], `${M.id}: presente ${k}`);
 });
 for (const [id, C] of Object.entries(CHEFES_HISTORIA)) {
+  if (C.sala && !MAPA_CLAREIRA.dungeon.salas.length) { ok(true, `chefe ${id}: a sala ${C.sala} virou a Fenda do Warrok (Dungeons de Aethra, André 2026-12-03; missões desligadas)`); continue; }
   if (C.sala) { const S = MAPA_CLAREIRA.dungeon.salas.find((o) => o.id === C.sala); ok(S?.monstros.some((q) => q[0] === C.tipo), `chefe ${id} na sala ${C.sala}`); continue; }
   const c = CACA.find((o) => o.id === C.campo); ok(c && (c.tipo === C.tipo || c.tipos?.includes(C.tipo)), `chefe ${id} no campo ${C.campo} (${C.tipo})`);
 }
@@ -286,10 +287,11 @@ s.historia(j, 'matar', { tipo: 'maw', sala: 'sala1' }); ok(h().e === 2, 'Galeria
 for (let k = 0; k < 3; k++) s.historia(j, 'matar', { tipo: 'maw', sala: 'sala2' });
 ok(h().e === 3, 'Poço atravessado');
 for (const S of s.dungeon.salas) s.encherSala(S);
-chefe('velado_montanha');
+if (s.dungeon.salas.length) chefe('velado_montanha');
+else s.historia(j, 'matar', { tipo: 'warrok', hc: 'velado_montanha' }); // as salas viraram a Fenda do Warrok (André 2026-12-03): a etapa só pula
 const sela = etapa(); ok(sela.ev === 'pos' && sela.caverna, 'falta tocar o selo');
 j.caverna = null; ir(sela.pos[0], sela.pos[1], 20); correr(0.6); ok(etapa() === sela, 'em cima da montanha, fora da caverna, não vale');
-j.caverna = { desde: 0 }; ir(sela.pos[0], sela.pos[1], 1.6); correr(0.6); ok(etapa().ev === 'falar', 'tocou o selo lá dentro');
+j.caverna = { desde: 0 }; ir(sela.pos[0], sela.pos[1], 1.6); if (s.dungeon.salas.length) correr(0.6); else s.checarEtapa(j); ok(etapa().ev === 'falar', 'tocou o selo lá dentro');
 j.caverna = null; falar('guardiao'); fim('h6');
 // Capítulo 7
 falar('m_metal'); ok(missao() === 'b5' && ev.some((e) => e.t === 'capitulo' && e.n === 7), 'Malaquias deu o carrinho (Capítulo 7)');

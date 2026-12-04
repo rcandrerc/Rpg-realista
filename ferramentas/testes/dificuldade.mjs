@@ -62,9 +62,11 @@ const c = new Simulacao(MAPA_CLAREIRA);
 const A = c.adicionarJogador('A', 'Ana'), B = c.adicionarJogador('B', 'Beto'), C = c.adicionarJogador('C', 'Caio');
 const g = c.criarInimigo({ tipo: 'golem', x: 0, z: 0, nivel: 18, caverna: 'sala1' }), base = statusInimigo('golem', 18);
 ok(g.vidaMax === Math.round(base.vida * CAVERNA_DUNGEON.forte.vida) && g.dano === Math.round(base.dano * CAVERNA_DUNGEON.forte.dano), 'monstro da caverna é de grupo');
-const T = { lider: 'A', membros: ['A', 'B'] }; A.time = T; B.time = T; A.caverna = { desde: 0 };
+const T = { lider: 'A', membros: ['A', 'B'] }; A.time = T; B.time = T;
 const p = pontoDoTunel(CAVERNA.porta - 2);
-for (const j of [B, C]) { j.x = p.x; j.y = p.y; j.z = p.z; }
+for (const j of [A, B, C]) { j.x = p.x; j.y = p.y; j.z = p.z; }
+A.prog.nivel = 22; A.prog.mochila[A.prog.mochila.indexOf(null)] = { k: 'passe_caverna', n: 1 };
+c.item('A', { acao: 'usar_passe' }); ok(!!A.caverna, 'o líder paga o passe e abre a corrida (Dungeons de Aethra, André 2026-12-03)');
 c.item('B', { acao: 'usar_passe' }); ok(!!B.caverna, 'do time de quem abriu: entra sem passe');
 c.item('C', { acao: 'usar_passe' }); ok(!C.caverna, 'fora do time: precisa do passe');
 

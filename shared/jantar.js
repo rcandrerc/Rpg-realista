@@ -154,12 +154,12 @@ export const Jantar = {
       if (presente) for (const [, q] of sentados) { const a = q.x.amiga; a.prog.banq = { ate: Date.now() + JANTAR.buff.dur * 1000 }; this.aplicarStatus?.(a); q.x.guardarAmiga?.(); }
       if (J.bot) { const E = this.clasNpc?.[J.C.id]; if (E) { E.jd = diaJantar(); this.salvarClasNpc?.(); } }
       else if (L?.prog?.cla) { L.prog.cla.jd = diaJantar(); L.progSujo = true; }
-      if (L && J.liderSentou) {
+      if (L && (J.liderSentou || presente)) { // André 2026-12-04: o líder que ficou perto da mesa também ganha o Banquete (e o ícone de buff), sentado ou não
         L.prog.banq = { ate: Date.now() + JANTAR.buff.dur * 1000 }; L.progSujo = true; this.aplicarStatus(L);
         if (!J.bot) this.avisarProg(L);
       }
       txt = `Jantar do clã: ${sentados.length} recruta${sentados.length === 1 ? '' : 's'} comeu${sentados.length === 1 ? '' : 'ram'}. ` +
-        (presente ? (moralDoDiaLigada() ? `${JANTAR.buff.nome} para cada um` : `Moral +${JANTAR.moral} para cada um`) : (moralDoDiaLigada() ? 'Sem banquete para eles: você saiu de perto da mesa' : 'Sem moral: você saiu de perto da mesa')) + (J.liderSentou ? `. ${JANTAR.buff.nome}: +${Math.round(JANTAR.buff.dano * 100)}% de dano e de XP por ${Math.round(JANTAR.buff.dur / 60)} min` : '');
+        (presente ? (moralDoDiaLigada() ? `${JANTAR.buff.nome} para cada um` : `Moral +${JANTAR.moral} para cada um`) : (moralDoDiaLigada() ? 'Sem banquete para eles: você saiu de perto da mesa' : 'Sem moral: você saiu de perto da mesa')) + ((J.liderSentou || presente) ? `. ${JANTAR.buff.nome}: +${Math.round(JANTAR.buff.dano * 100)}% de dano e de XP por ${Math.round(JANTAR.buff.dur / 60)} min` : '');
     }
     if (L && !J.bot) {
       if (txt) this.evento({ t: 'aviso', para: L.id, texto: txt });

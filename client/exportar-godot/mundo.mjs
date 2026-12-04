@@ -7,7 +7,8 @@ import { GRADES } from '../../shared/rochas.js';
 import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
-import { DROPS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS } from '../../shared/dados.js';
+import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -92,6 +93,8 @@ const mundo = {
     v: MAPA_CLAREIRA.inimigos.length + (MAPA_CLAREIRA.caca || []).reduce((s, c) => s + c.tipos.length, 0) + k })),
   // Escolta do Clã: os lugares dos monstros das emboscadas (main.gd montar_vagas_missao), logo depois do espantalho
   missao_vagas: { v: sim.vMissao, n: CLA.missao.vagas },
+  // Dungeons de Aethra (2026-12-03, shared/corrida.js): os lugares v dos monstros das corridas (main.gd monta com os da escolta)
+  dungeon_vagas: { v: sim.vCorrida, n: CORRIDA.vagas },
   solidos, grades,
   // relevo (2026-11-05): lagos rasos e fundos e a grade de alturas da montanha (shared/relevo.js; terreno.gd repete a conta)
   longe: LONGE, copas_fora: copasDeFora(), // máscara do chão visto de longe (longe.mjs grava relevo/longe.png)
@@ -136,6 +139,18 @@ const mundo = {
     estradas: V.estradas.map((e) => ({ largura: e.largura, pontos: e.pontos.map((p) => [r4(p[0]), r4(p[1])]) })) })),
 };
 fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.url), JSON.stringify(mundo));
+// Dungeons de grade (André 2026-12-03, shared/dungeon.js): chão e teto em centímetros (Int16), gzip + base64.
+// terreno.gd lê (no_dungeon) e dungeon.gd desenha.
+{
+  const gz = (a) => zlib.gzipSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength), { level: 9 }).toString('base64');
+  fs.writeFileSync(new URL('../../godot-prototipo/dados/dungeons.json', import.meta.url), JSON.stringify(DUNGEONS_GRADE.map((D) => {
+    const o = dungeonParaApp(D);
+    // fase 2: o túnel de cada uma, o s do selo e o passe (k e o material que o selo das grutas aceita no lugar)
+    const G = DUNGEONS.find((g) => g.id === D.id);
+    const sel = G ? { tunel: G.tunel === CAVERNA.id ? '' : G.tunel, porta: G.porta, passe: G.passe.k, usa: G.passe.usa, gaspar: !!G.passe.gaspar } : {};
+    return { ...o, ...sel, chao: gz(o.chao), teto: gz(o.teto), bytes: o.chao.byteLength };
+  })));
+}
 fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.url), gerarLonge());
 // FASE 3, Parte 2: a grade do mundo (2 continentes, mar central e ilha; shared/mundo.js). Altura em decímetros e a
 // terra de cada ponto (0 = mar, 1 = Vael, 2 = ilha, 3 = Aurora) num texto de dígitos.

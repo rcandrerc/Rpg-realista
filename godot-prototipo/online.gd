@@ -1025,7 +1025,8 @@ func inimigo(c: Dictionary) -> void:
 	if v < 0 or v >= m.inimigos.size():
 		return
 	var e: Dictionary = m.inimigos[v]
-	if e.get("missao_vaga", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0)))): # monstro da escolta do clã
+	if e.get("missao_vaga", false) and (e.get("vazio", false) or str(e.tipo) != str(c.get("tipo", e.tipo)) or int(e.get("nivel", 0)) != int(c.get("nivel", e.get("nivel", 0))) \
+			or (c.has("bm") and str(e.get("bm_dg", "")) != str(c.bm))): # monstro da escolta do clã ou da corrida da dungeon (o chefe troca o corpo)
 		m.vestir_missao(v, c)
 	if e.get("vazio", false): # campo do mundo grande ainda sem modelo (main.gd criar_vaga): monta agora
 		m.materializar(e)
@@ -1323,7 +1324,7 @@ func evento(ev: Dictionary) -> void:
 				if fase == "cancela":
 					m.volta.cancelar("") # o aviso do porquê vem do servidor
 				elif fase == "chegou":
-					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true) # totem: chegou num totem de teleporte
+					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true, int(ev.get("poco", 0)) == 1) # totem: chegou num totem de teleporte; poco: o poço da dungeon (shared/corrida.js)
 				return # "comeca": aqui no celular já começou na hora do toque
 			var no = corpos.get(id)
 			if no == null:
@@ -1578,6 +1579,19 @@ func evento(ev: Dictionary) -> void:
 			return
 		"veio": # alguém bateu num veio de zona de mineração ou numa árvore: a pedra some e a árvore cai para todo mundo quando esgota
 			m.trabalho.veio_comum(str(ev.no), int(ev.cargas), float(ev.volta), ev.get("dir"))
+			return
+		"dg_ranking": # fim da corrida da dungeon: a janela grande do DPS (dungeon_fim.gd)
+			if m.dungeon_fim:
+				m.dungeon_fim.ranking(ev)
+			return
+		"dg_bau": # o baú do chefe da dungeon: só os ícones (já está tudo na mochila)
+			if m.dungeon_fim:
+				m.dungeon_fim.bau(ev)
+			if m.chat and m.drops_painel:
+				var its := []
+				for it in ev.get("itens", []):
+					its.append({"k": it.k, "n": it.n, "r": it.get("r", -1), "nome": str(m.P.dados.itens.get(str(it.k), {}).get("nome", it.k))})
+				m.chat.registrar_sistema(m.drops_painel.resumo(int(ev.get("ouro", 0)), its)) # aba Sistema: o histórico de sempre
 			return
 		"drop": # ouro e itens do monstro que eu ajudei a derrubar (já estão na mochila)
 			var x := float(ev.x)

@@ -686,12 +686,18 @@ export const Amiga = {
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.fase === 'andar' && ia.rota?.[0] ? ia.rota[0] : ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : null); if (!alvo) return;
     // só conta quem está mesmo dentro do muro (o portão de fora e a estrada colada nele ficam fora)
-    const dentro = (p) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - 0.4 && Math.abs(p.z - B.z) < D.centro / 2 - 0.4 ? b : null; };
-    const sai = dentro(j), entra = dentro(alvo), murada = (b) => b && this.cercadaAmiga(this.basesCla?.[b.k]);
+    // o alvo vale pela linha da paliçada (simulação 2026-12-03: a Olga Orvalho, dentro dos Corvos, indo a um ponto colado na
+    // cerca por dentro, contava como "fora": saía pelo portão, voltava e aparecia no portão de novo, 527 vezes num dia)
+    const dentro = (p, folga = 0.4) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - folga && Math.abs(p.z - B.z) < D.centro / 2 - folga ? b : null; };
+    const sai = dentro(j), entra = dentro(alvo, 0), murada = (b) => b && this.cercadaAmiga(this.basesCla?.[b.k]);
     // pelo portão principal (fixo, na frente: +z), um ponto 2,5 m para dentro e outro 2,5 m para fora; o salão (castelo) no
     // caminho até o portão: dá a volta por um dos lados dele primeiro
     const porta = (b, p) => {
-      const B = this.basesCla[b.k], D = this.basesDesenho[B.k], hc = D.centro / 2, dentro = { x: B.x + 0.8, z: B.z + hc - 2.5 }, out = [];
+      const B = this.basesCla[b.k], D = this.basesDesenho[B.k], hc = D.centro / 2, out = [];
+      // o ponto de dentro do portão livre (simulação 2026-12-03: baú, forja ou bancada do clã bot em cima dele = "portão: ponto
+      // tapado" 2.840 vezes em 4 dias): procura do lado e um pouco mais para dentro, nunca do outro lado da paliçada
+      let dentro = { x: B.x + 0.8, z: B.z + hc - 2.5 };
+      if (!this.livreParaHeroi(j, dentro.x, dentro.z)) for (const [ox, oz] of [[1, 0], [-1, 0], [0, -1], [2, 0], [-2, 0], [1, -1], [-1, -1], [0, -2], [2, -2], [-2, -2], [0, -3]]) { const q = { x: B.x + 0.8 + ox, z: B.z + hc - 2.5 + oz }; if (this.livreParaHeroi(j, q.x, q.z)) { dentro = q; break; } }
       const S = D.salao, cruza = S && !S.fora && Array.from({ length: 21 }, (_, i) => i / 20).some((t) => Math.abs(p.x + (dentro.x - p.x) * t - S.x) < S.w / 2 + 0.8 && Math.abs(p.z + (dentro.z - p.z) * t - S.z) < S.d / 2 + 0.8);
       if (cruza) { const lx = S.x + (p.x >= S.x ? 1 : -1) * (S.w / 2 + 1.6); out.push({ x: lx, z: Math.min(p.z, S.z + S.d / 2) }, { x: lx, z: S.z + S.d / 2 + 2 }); }
       return [...out, dentro, { x: B.x + 0.8, z: B.z + hc + 2.5 }];
@@ -730,8 +736,15 @@ export const Amiga = {
     if (!pontos) return;
     // rodando em volta do muro (André 2026-12-02: "o Dário fica circulando o meu muro... como se tivesse travado"): o mesmo
     // contorno de novo e de novo sem chegar. Na 4ª volta em 3 min aparece no último ponto, como no fim dos 60 s do portão
-    if (!(this.tempo - (ia.muroV0 || -1e9) < 180)) { ia.muroV0 = this.tempo; ia.muroV = 0; }
-    if (++ia.muroV >= 4) { const f = pontos[pontos.length - 1]; if (Math.hypot(f.x - j.x, f.z - j.z) > 15) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 20; return; } this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
+    // conta só volta SEM avanço (simulação 2026-12-03: "muro: rodando" 8.645 vezes em 4 dias; sair pelo portão e contornar a base
+    // já chamava isto 3 a 4 vezes num caminho bom): chegou 3 m mais perto do fim (ou trocou de destino) zera a conta
+    const fim = pontos[pontos.length - 1], dFim = Math.hypot(alvo.x - j.x, alvo.z - j.z);
+    if (!(this.tempo - (ia.muroV0 || -1e9) < 180) || !ia.muroA || Math.hypot(ia.muroA.x - alvo.x, ia.muroA.z - alvo.z) > 10 || dFim < ia.muroA.d - 3) { ia.muroV0 = this.tempo; ia.muroV = 0; ia.muroA = { x: alvo.x, z: alvo.z, d: dFim }; }
+    if (fim && ++ia.muroV >= 4) { const f = pontos[pontos.length - 1];
+      // já está no fim do caminho do portão (até 3 m): não é volta no muro, e aparecer 1 m adiante não resolve nada; larga o
+      // portão por 10 s e deixa o passo normal (e a rede de 15 s) levar até o destino
+      if (Math.hypot(f.x - j.x, f.z - j.z) < 3) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 10; return; }
+      if (Math.hypot(f.x - j.x, f.z - j.z) > 15) { ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; ia.muroT = this.tempo + 20; return; } this.teleRegAmiga(j, f, 'muro: rodando'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: f.x, z: f.z, y: this.terreno.altura(f.x, f.z) }); ia.muroV = 0; ia.muroV0 = this.tempo; ia.portao = null; return; }
     j.montado = null; // pelo portão e em volta do muro, a pé (montado ele não passava por aqui e dava a volta pela estrada)
     ia.portao = pontos; ia.portaoAte = this.tempo + 60; ia.portaoLonge = Infinity; ia.portaoPreso = 0; ia.desvioParede = null;
   },
@@ -746,7 +759,11 @@ export const Amiga = {
   // Não chegou em 40 s: aparece no último ponto (do lado de fora ou de dentro do portão)
   portaoBaseAmiga(j) {
     const ia = j.ia; let q = ia.portao[0];
-    while (q && Math.hypot(q.x - j.x, q.z - j.z) < 0.9) { ia.portao.shift(); q = ia.portao[0]; ia.portaoLonge = Infinity; ia.portaoPreso = 0; }
+    // chegou no ponto: 1,5 m basta (o 0,9 m antigo nunca chegava quando um móvel, outro bot ou a quina do portão o empurrava de
+    // volta: simulação 2026-12-03, dia 4, Caio Bravo a 1 m do ponto de dentro do portão das Tochas, "muro: rodando" 6.926
+    // vezes); e já passou do ponto quando está mais perto do seguinte do que o ponto está dele
+    const passou = (a, b) => b && Math.hypot(b.x - j.x, b.z - j.z) < Math.hypot(b.x - a.x, b.z - a.z) - 0.5;
+    while (q && (Math.hypot(q.x - j.x, q.z - j.z) < (ia.portao.length > 1 ? 1.5 : 1.2) || passou(q, ia.portao[1]))) { ia.portao.shift(); q = ia.portao[0]; ia.portaoLonge = Infinity; ia.portaoPreso = 0; }
     if (!q) { ia.portao = null; return false; }
     // algo no caminho até o ponto (baú, torre, móvel): sem chegar mais perto em 4 s, aparece nele e segue
     const dq = Math.hypot(q.x - j.x, q.z - j.z);
@@ -2544,6 +2561,9 @@ export const Amiga = {
     const funda = (x, z) => (noLago(x, z)?.fundo || 0) > V.agua, f = Math.min(V.frente, da);
     const agua = funda(j.x, j.z) || funda(j.x + dx / da * f, j.z + dz / da * f) || (v.nado && fundoAgua(j.x + dx / da * f, j.z + dz / da * f) > 0.3);
     if (agua) { v.seco = 0; if (j.montado) j.montado = null; }
+    // degrau baixo logo à frente (a beirada da praça do Juncal, 0,8 m, na frente da ponte do Rio dos Juncos: simulação 2026-12-03),
+    // montado não sobe: desce do lobo, passa na mini escalada a pé e monta de novo no seco, como o jogador faria
+    else if (j.montado && j.bloqueado && j.chao) { const t = this.terreno.frente?.(j.x, j.z, Math.atan2(dx, dz), 1.6, null, j.y)?.topo; if (t > j.y + SUBIDA.degrau && t <= j.y + SUBIDA.mini) { j.montado = null; v.seco = 0; } }
     else if (!j.montado && !j.veiculo && !j.prog.pack) { v.seco += dt; if (v.seco >= V.seco && j.chao && !j.esc) j.montado = MONTARIAS[dono.montado] ? dono.montado : 'lobo'; }
     // preso (árvore, pedra, gente): desvia de lado um pouco; no mesmo ponto 3 vezes, pula para o próximo
     v.t += dt;

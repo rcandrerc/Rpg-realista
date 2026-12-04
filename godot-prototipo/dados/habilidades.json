@@ -950,12 +950,72 @@
    "venda": 1,
    "desc": "Feito pela Mirela com obsidiana, ervas e cristal de Aurora. Devolve a memória a quem a Névoa comeu. Só serve uma vez."
   },
+  "selo_partido": {
+   "nome": "Selo partido",
+   "mat": true,
+   "pilha": 50,
+   "venda": 30,
+   "desc": "Pedaço de um selo antigo. Cai de chefes e bosses de mundo. Vai nos passes das dungeons mais fundas."
+  },
+  "reliquia_epica": {
+   "nome": "Relíquia Épica",
+   "pilha": 1,
+   "rel": 2,
+   "desc": "Catalisador perfeito: evolui uma peça para Épico sem chance de falha. Presa ao herói."
+  },
+  "reliquia_lendaria": {
+   "nome": "Relíquia Lendária",
+   "pilha": 1,
+   "rel": 3,
+   "desc": "Catalisador perfeito: evolui uma peça para Lendário sem chance de falha. Presa ao herói."
+  },
+  "reliquia_mitica": {
+   "nome": "Relíquia Mítica",
+   "pilha": 1,
+   "rel": 4,
+   "desc": "Catalisador perfeito: evolui uma peça para Mítico sem chance de falha. Presa ao herói."
+  },
   "passe_caverna": {
    "nome": "Passe da Caverna",
    "mat": true,
    "pilha": 20,
    "venda": 10,
    "desc": "Abre o selo da Caverna da Montanha uma vez. Use na porta (o botão aparece quando você chega perto)."
+  },
+  "passe_velados": {
+   "nome": "Passe da Toca dos Velados",
+   "mat": true,
+   "pilha": 20,
+   "venda": 40,
+   "desc": "Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+  },
+  "passe_rio": {
+   "nome": "Passe do Rio Subterrâneo",
+   "mat": true,
+   "pilha": 20,
+   "venda": 55,
+   "desc": "Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: o selo faz o passe na hora se você tiver o material."
+  },
+  "passe_cristal": {
+   "nome": "Passe do Coração de Cristal",
+   "mat": true,
+   "pilha": 20,
+   "venda": 75,
+   "desc": "Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+  },
+  "passe_forja": {
+   "nome": "Passe da Forja Afundada",
+   "mat": true,
+   "pilha": 20,
+   "venda": 95,
+   "desc": "Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: o selo faz o passe na hora se você tiver o material."
+  },
+  "passe_vesper": {
+   "nome": "Passe do Santuário de Vesper",
+   "mat": true,
+   "pilha": 20,
+   "venda": 120,
+   "desc": "Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: o selo faz o passe na hora se você tiver o material."
   },
   "lambari": {
    "nome": "Lambari",
@@ -3398,7 +3458,8 @@
     100,
     6.5
    ]
-  ]
+  ],
+  "vidaMobs": 1.1
  },
  "pocaoRecarga": 10,
  "voltaVila": {
@@ -5016,7 +5077,8 @@
    "couro",
    "tecido",
    "cristal",
-   "fragmento"
+   "fragmento",
+   "selo_partido"
   ],
   "golem": [
    "cristal",
@@ -5031,7 +5093,8 @@
    "couro",
    "tecido",
    "cristal",
-   "fragmento"
+   "fragmento",
+   "selo_partido"
   ]
  },
  "pesca": {
@@ -5441,6 +5504,24 @@
    "ligada": true,
    "preco": 300
   },
+  "zonas": {
+   "ligada": true,
+   "curto": 400,
+   "ilha": 480,
+   "aurora": 880,
+   "tabela": {
+    "SS": 300,
+    "SC": 1500,
+    "SI": 2500,
+    "SA": 5000,
+    "CC": 2500,
+    "CI": 3500,
+    "CA": 6000,
+    "II": 2500,
+    "IA": 5000,
+    "AA": 5000
+   }
+  },
   "mercado": {
    "livres": 12,
    "cai": 0.04,
@@ -5473,7 +5554,7 @@
    "vel": 2.8,
    "perdePorPack": 0.05,
    "packsLivres": 2,
-   "giro": 2.4,
+   "giro": 1.6,
    "acelera": 1.3,
    "freia": 3.5,
    "curvaFechada": 1.6,
@@ -5612,7 +5693,7 @@
   "barquinho": {
    "nome": "Barquinho",
    "vel": 2.1,
-   "giro": 0.65,
+   "giro": 0.45,
    "acelera": 0.8,
    "deriva": 0.45,
    "pessoas": 2,
@@ -5632,7 +5713,7 @@
    },
    "vel": 4,
    "acelera": 0.9,
-   "giro": 0.7,
+   "giro": 0.5,
    "porao": 16,
    "fundo": 1.6,
    "ancorar": 1.6,
@@ -22355,9 +22436,9 @@
     "liberaNaEtapa": -1,
     "total": 3,
     "etapas": [
-     "Minere minério de ferro",
-     "Funda 1 barra de ferro no forninho da ferraria",
-     "Leve a barra de ferro e 4 couros ao Bento"
+     "Minere minério de cobre",
+     "Funda 1 barra de cobre no forninho da ferraria",
+     "Leve a barra de cobre e 4 couros ao Bento"
     ]
    },
    {
@@ -23752,6 +23833,7 @@
    "fim": "o céu sem Névoa"
   },
   "liga": false,
+  "abertaAte": 30,
   "ligaDiarias": false,
   "ligaGuilda": false,
   "ligaEscolta": false,
