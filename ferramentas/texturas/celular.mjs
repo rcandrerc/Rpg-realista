@@ -16,7 +16,8 @@
 // comprimido e descomprime no processador, sem pedir para a placa (a pele rosa do Mali-G72 vinha da leitura da placa).
 // Mipmap continua como o Godot importou (as do .glb já têm).
 //
-// Parte 3 (2026-12-04, celulares de 4 GB): o Galaxy S9 do Firebase fechava 21 s depois de entrar no mundo, morto pelo
+// Parte 3 (2026-12-04, celulares de 4 GB; André: "essa redução aí pode valer para todo mundo, até para mim"): o
+// Galaxy S9 do Firebase fechava 21 s depois de entrar no mundo, morto pelo
 // Android por falta de memória, com 988 MB de memória de vídeo; os 9 corpos VRoid eram ~224 MB dos ~382 MB de texturas.
 // As texturas dos corpos vão com METADE do tamanho (2048 -> 1024, 1024 -> 512; process/size_limit do Godot): ~154 MB
 // a menos na placa e ~156 MB a menos de arquivo. Fotos na Aparência (herói em tela cheia, a pior vista) sem diferença
