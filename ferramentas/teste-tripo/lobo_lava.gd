@@ -9,6 +9,8 @@ extends Node3D
 # Tamanho e velocidades iguais ao lobo do jogo (altura do lobo.glb no jogo; MONTARIAS: andar 3 m/s, correr 9 m/s).
 
 const MODELO := "res://lobo.glb"
+const ANIMS_JOGO := "res://lobo_anims_jogo.res"
+var do_jogo := false
 const ALTURA := 1.35 # m do chão à ponta das orelhas, como o lobo do jogo (lobo.glb x 1/0,82: 1,34 m)
 const VEL_ANDAR := 3.0
 const VEL_CORRER := 9.0
@@ -66,6 +68,12 @@ func _ready() -> void:
 	natural["andar"] = _vel_natural(lib.get_animation("andar"), 0.62)
 	natural["trote"] = _vel_natural(lib.get_animation("trote"), 0.5)
 	natural["corrida"] = _vel_natural(lib.get_animation("corrida"), 0.4)
+	# André 2026-12-04 ("a animação tá tosca, usar a nossa mesmo do lobo antigo"): parada, andar e corrida do lobo do
+	# jogo passadas para este esqueleto (retarget_lobo.gd). Com elas, as feitas aqui ficam só de reserva.
+	if ResourceLoader.exists(ANIMS_JOGO):
+		anim.add_animation_library("jogo", load(ANIMS_JOGO))
+		do_jogo = true
+		natural = {"andar": 3.0, "corrida": 8.0} # PASSO do montaria.gd do jogo (m/s sem a pata deslizar)
 	print("lobo: escala ", escala, " m/s natural ", natural)
 	_arvore()
 
@@ -286,9 +294,11 @@ func _arvore() -> void:
 	var bt := AnimationNodeBlendTree.new()
 	var bs := AnimationNodeBlendSpace1D.new()
 	bs.sync = true
-	for par in [["parada", 0.0], ["andar", 0.12], ["trote", 0.4], ["corrida", 1.0]]:
+	var pontos := [["jogo/parada", 0.0], ["jogo/andar", 0.4], ["jogo/corrida", 1.0]] if do_jogo else \
+		[["lobo/parada", 0.0], ["lobo/andar", 0.12], ["lobo/trote", 0.4], ["lobo/corrida", 1.0]]
+	for par in pontos:
 		var a := AnimationNodeAnimation.new()
-		a.animation = "lobo/" + par[0]
+		a.animation = par[0]
 		bs.add_blend_point(a, par[1])
 	bt.add_node("mov", bs, Vector2(0, 0))
 	bt.add_node("ritmo", AnimationNodeTimeScale.new(), Vector2(200, 0))
@@ -306,6 +316,17 @@ func _arvore() -> void:
 func mover(mistura: float) -> float:
 	var vel: float
 	var nat: float
+	if do_jogo: # como no jogo: andar até 3 m/s (metade do joystick), corrida até 9 m/s
+		if mistura <= 0.4:
+			vel = lerp(0.0, VEL_ANDAR, mistura / 0.4)
+			nat = natural.andar
+		else:
+			var k := (mistura - 0.4) / 0.6
+			vel = lerp(VEL_ANDAR, VEL_CORRER, k)
+			nat = lerp(float(natural.andar), float(natural.corrida), k)
+		arvore.set("parameters/mov/blend_position", mistura)
+		arvore.set("parameters/ritmo/scale", clampf(vel / max(nat, 0.1), 0.6, 1.25) if mistura > 0.02 else 1.0)
+		return vel
 	if mistura <= 0.12:
 		vel = lerp(0.0, 0.8, mistura / 0.12)
 		nat = natural.get("andar", 0.8)

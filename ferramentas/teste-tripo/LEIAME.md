@@ -27,4 +27,5 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - O app abre pelo `boot.gd`: lê `conteudo.json` do release `teste-tripo`; se a versão for mais nova, baixa o
   `conteudo.pck` (o app inteiro sem o motor) para `user://` e abre por ele. Sem internet abre o que já tem.
 - APK novo só quando muda o motor ou o próprio `boot.gd`. Conteúdo novo: não use `class_name` novo (use preload).
-- Assinado com a chave oficial (secrets ANDROID_KEYSTORE_*, a mesma do jogo): instala por cima.
+- O APK que o André instala tem a chave oficial (fontes `chaves/android`): sem os secrets no repositório, o workflow
+  publica `teste-tripo-base.apk` e o Claude assina de novo (apksigner) e sobe como `teste-tripo.apk`.

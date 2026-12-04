@@ -1,6 +1,6 @@
 # APK de teste do personagem do Tripo (ferramentas/teste-tripo): app separado, com.rcandrerc.testetripo,
 # instala ao lado do Age of Embers. Só roda no ramo do teste; não mexe no jogo nem no release "apk".
-# Assinado com a chave oficial (instala por cima) e com atualização dentro do app (conteudo.pck + conteudo.json).
+# Atualização dentro do app (conteudo.pck + conteudo.json). O APK para instalar tem que ter a chave oficial (ver abaixo).
 name: APK teste Tripo
 
 on:
@@ -62,12 +62,21 @@ jobs:
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$V.tres
           # chave oficial (a mesma do Age of Embers, fontes chaves/android): o APK novo instala por cima do anterior.
           # Antes cada build gerava uma chave descartável e o André tinha que desinstalar o app de teste.
-          [ -n "$KS_B64" ] || { echo "::error::Sem ANDROID_KEYSTORE_BASE64 nos Secrets"; exit 1; }
-          echo "$KS_B64" | base64 -d > /tmp/teste.keystore
-          echo "::add-mask::$KS_SENHA"
+          # Sem os secrets (o repositório não tem): assina com chave descartável e publica como teste-tripo-base.apk;
+          # o Claude baixa, assina de novo com a chave oficial das fontes e sobe como teste-tripo.apk. Com a
+          # atualização dentro do app, isso só é preciso quando muda o motor ou o boot.gd.
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > /tmp/teste.keystore
+            echo "::add-mask::$KS_SENHA"
+            SENHA="$KS_SENHA"; ALIAS="${KS_ALIAS:-prototipo}"; echo "OFICIAL=1" >> $GITHUB_ENV
+          else
+            SENHA=testetripo; ALIAS=teste
+            keytool -genkeypair -keystore /tmp/teste.keystore -alias $ALIAS -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass $SENHA -keypass $SENHA -dname "CN=Teste Tripo" > /dev/null
+          fi
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/teste.keystore" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${KS_ALIAS:-prototipo}" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_SENHA" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ALIAS" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$SENHA" >> $GITHUB_ENV
       - name: Importar e exportar
         working-directory: ferramentas/teste-tripo
         run: |
@@ -87,7 +96,9 @@ jobs:
         run: |
           gh release view teste-tripo > /dev/null 2>&1 || gh release create teste-tripo --prerelease --target ${{ github.sha }} \
             --title "Teste Tripo (app separado)" --notes "APK de teste do personagem do Tripo. Não é o Age of Embers."
-          gh release upload teste-tripo teste-tripo.apk conteudo.pck --clobber
+          if [ "$OFICIAL" = 1 ]; then gh release upload teste-tripo teste-tripo.apk --clobber
+          else cp teste-tripo.apk teste-tripo-base.apk && gh release upload teste-tripo teste-tripo-base.apk --clobber; fi
+          gh release upload teste-tripo conteudo.pck --clobber
           gh release upload teste-tripo conteudo.json --clobber # por último: o app só vê a versão nova com o pacote já no ar
       - uses: actions/upload-artifact@v4
         with:
