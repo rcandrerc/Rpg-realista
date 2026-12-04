@@ -72,7 +72,7 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
   const c2 = s.lugarRecursoAmiga(b, RECURSOS_CLA.ferro), no2 = c2 && s.coletaveis.get(c2.id);
   ok(no2 && no2.mina.startsWith('m_cav'), `Nv 60: minera na caverna (${no2?.mina})`);
 }
-// 7. monstro que cai na área inicial não solta cristal (André 2026-12-03: "não dropar cristal do golem"); fora dela solta
+// 7. monstro que cai na área inicial não solta cristal (André 2026-12-03: "não dropar cristal do golem"); desde 04/12 nenhum monstro solta (só mina)
 {
   const k = s.adicionarJogador('E', 'Edu', undefined, { conta: 4 }); k.criando = false; k.ciente = true; k.prog.nivel = 30;
   const sorte = Math.random; Math.random = () => 0;
@@ -80,6 +80,6 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
   const a0 = cristais(); s.soltarDrops({ tipo: 'golem', nivel: 30, x: -6, z: 1 }, k);
   ok(cristais() === a0, 'golem morto na área inicial: sem cristal');
   const a1 = cristais(); s.soltarDrops({ tipo: 'golem', nivel: 30, x: -340, z: 32 }, k);
-  ok(cristais() > a1, 'golem morto na zona PvP: solta cristal');
+  ok(cristais() === a1, 'golem morto na zona PvP: também sem cristal (André 2026-12-04: cristal só das minas)');
   Math.random = sorte;
 }
