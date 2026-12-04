@@ -6,3 +6,4 @@
 - Mire em 30 quadros por segundo no celular; meça antes de otimizar.
 - Rode os testes do que mexeu; cite o que falhou, sem esconder.
 - Chave repetida em objetos JS some calada: procure após conflito.
+- Bots: um cérebro só para todos (ver CLAUDE.md). Amizade, reputação ou sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.
