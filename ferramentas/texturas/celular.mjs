@@ -16,6 +16,13 @@
 // comprimido e descomprime no processador, sem pedir para a placa (a pele rosa do Mali-G72 vinha da leitura da placa).
 // Mipmap continua como o Godot importou (as do .glb já têm).
 //
+// Parte 3 (2026-12-04, celulares de 4 GB): o Galaxy S9 do Firebase fechava 21 s depois de entrar no mundo, morto pelo
+// Android por falta de memória, com 988 MB de memória de vídeo; os 9 corpos VRoid eram ~224 MB dos ~382 MB de texturas.
+// As texturas dos corpos vão com METADE do tamanho (2048 -> 1024, 1024 -> 512; process/size_limit do Godot): ~154 MB
+// a menos na placa e ~156 MB a menos de arquivo. Fotos na Aparência (herói em tela cheia, a pior vista) sem diferença
+// no tamanho real. A pele cheia (<textura>_pele, pele-cheia.gd) sai da textura do corpo já importada, então já nasce
+// com a metade e não leva limite de novo. CORPOS_METADE = false volta ao tamanho cheio.
+//
 // Roda no apk.yml antes e depois do "godot --import" (o cache do CI traz os .import antigos; textura nova só ganha
 // .import na primeira importação), e de novo o --import se mudou algo. Também serve para medir na mão.
 // Uso: node ferramentas/texturas/celular.mjs [pasta do projeto Godot]   (padrão: godot-prototipo)
@@ -40,6 +47,44 @@ const VROID = /_(SKIN|CLOTH|HAIR|FACE|EYE)\b/;
 const corposVroid = new Set();
 // lidas pelo processador (imagem_cpu.gd) e que precisam continuar sem perda (o transporte recorta a madeira)
 const PELO_PROCESSADOR = new Set(['construcao3d/T_WoodTrim_BaseColor.png', 'construcao3d/T_WoodTrim_Normal.png']);
+// Parte 3: texturas dos corpos VRoid com metade do tamanho (só as de 1024 px ou mais)
+const CORPOS_METADE = true;
+const CORPO_MIN_METADE = 1024;
+
+// [largura, altura] pelo cabeçalho do arquivo (PNG ou JPEG), sem abrir a imagem inteira; null se não deu para ler
+export function tamanhoImagem(arq) {
+  let b;
+  try {
+    const fd = fs.openSync(arq, 'r');
+    b = Buffer.alloc(256 * 1024);
+    const n = fs.readSync(fd, b, 0, b.length, 0);
+    fs.closeSync(fd);
+    b = b.subarray(0, n);
+  } catch { return null; }
+  if (b.length >= 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; } // byte de enchimento
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  return null;
+}
+
+// limite de tamanho (process/size_limit) de uma textura de corpo: metade do lado maior, 0 (sem limite) ou null quando o
+// arquivo ainda não existe (antes da 1ª importação): aí o .import fica como está, sem ir e voltar a cada build
+export function limiteCorpo(arq) {
+  if (!CORPOS_METADE) return 0;
+  const t = tamanhoImagem(arq);
+  if (!t) return null;
+  const lado = Math.max(t[0], t[1]);
+  return lado >= CORPO_MIN_METADE ? Math.floor(lado / 2) : 0;
+}
 
 // "_Normal" sozinho (T_Brick_Normal, _nor_gl_1k); "NormalTree" é o tipo da árvore, não mapa de normais
 const ehNormalPeloNome = (rel) => /(_normal|_nor_gl|_nrm)(?![a-z])[^/]*\.(png|jpe?g|webp)$/i.test(rel);
@@ -77,15 +122,16 @@ for (const dir of [...PASTAS, 'modelos/']) {
 // null = deixa como está; senão { normal }
 export function regra(rel) {
   if (PELO_PROCESSADOR.has(rel)) return null;
-  const doMundo = SOLTOS.has(rel) || PASTAS.some((p) => rel.startsWith(p))
-    || [...MODELOS, ...corposVroid].some((n) => new RegExp(`^modelos/${n}_\\d+\\.(png|jpe?g|webp)$`, 'i').test(rel));
+  const corpo = [...corposVroid].some((n) => new RegExp(`^modelos/${n}_\\d+\\.(png|jpe?g|webp)$`, 'i').test(rel));
+  const doMundo = SOLTOS.has(rel) || PASTAS.some((p) => rel.startsWith(p)) || corpo
+    || MODELOS.some((n) => new RegExp(`^modelos/${n}_\\d+\\.(png|jpe?g|webp)$`, 'i').test(rel));
   // pele cheia pronta no build (ferramentas/texturas/pele-cheia.gd): comprimida e COM mipmap, como a montada no jogo
   if ([...corposVroid].some((n) => new RegExp(`^modelos/${n}_\\d+_pele\\.png$`).test(rel))) return { normal: false, semMip: false, mip: true };
   if (!doMundo) return null;
   // folhas recortadas pelo alfa (árvores, arbustos, samambaia, hera): comprimidas, mas SEM mipmap, como eram. Com
   // mipmap o recorte de longe vira borrão (o capim do mato virou folha larga na foto de teste).
   const folha = /(leaves|leaf)[^/]*\.(png|webp)$/i.test(rel);
-  return { normal: ehNormalPeloNome(rel) || normaisGlb.has(rel), semMip: folha };
+  return { normal: ehNormalPeloNome(rel) || normaisGlb.has(rel), semMip: folha, corpo };
 }
 
 function* imports(dir) {
@@ -104,7 +150,7 @@ function porParam(txt, chave, valor) {
   return txt.replace(/^\[params\]\s*$/m, `[params]\n\n${chave}=${valor}`);
 }
 
-let mudaram = 0, total = 0, normais = 0, folhas = 0, corpos = 0;
+let mudaram = 0, total = 0, normais = 0, folhas = 0, corpos = 0, metades = 0;
 for (const arq of imports(raiz)) {
   const txt = fs.readFileSync(arq, 'utf8');
   if (!/^importer="texture"$/m.test(txt) || !/^\[params\]/m.test(txt)) continue;
@@ -123,10 +169,16 @@ for (const arq of imports(raiz)) {
   else if (r.mip) novo = porParam(novo, 'mipmaps/generate', 'true');
   novo = porParam(novo, 'detect_3d/compress_to', 0);
   novo = porParam(novo, 'compress/normal_map', r.normal ? 1 : 0); // normais em RG: o Godot refaz o Z (melhor que ETC2 RGB)
+  if (r.corpo) { // Parte 3: corpo VRoid com metade do tamanho
+    const lim = limiteCorpo(path.join(raiz, rel));
+    // 0 só reescreve um limite que já existia (voltar ao tamanho cheio); textura pequena fica sem a linha, como era
+    if (lim !== null && (lim > 0 || /^process\/size_limit=/m.test(novo))) novo = porParam(novo, 'process/size_limit', lim);
+    if (lim) metades++;
+  }
   if (novo !== txt) {
     fs.writeFileSync(arq, novo);
     mudaram++;
     if (process.env.TEXTURAS_LISTA) console.log('  ' + rel + (r.normal ? ' (normal)' : ''));
   }
 }
-console.log(`texturas do celular: ${mudaram} mudaram (${total} comprimidas, ${normais} mapas de normais, ${folhas} folhas sem mipmap, ${corpos} dos ${corposVroid.size} corpos VRoid)`);
+console.log(`texturas do celular: ${mudaram} mudaram (${total} comprimidas, ${normais} mapas de normais, ${folhas} folhas sem mipmap, ${corpos} dos ${corposVroid.size} corpos VRoid, ${metades} de corpo pela metade)`);
