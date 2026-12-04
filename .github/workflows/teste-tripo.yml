@@ -4,7 +4,7 @@ name: APK teste Tripo
 
 on:
   push:
-    branches: [claude/project-thread-ccpfr4]
+    branches: [claude/project-thread-ccpfr4, claude/project-thread-j08xru]
     paths: ['ferramentas/teste-tripo/**', '.github/workflows/teste-tripo.yml']
 
 permissions:
@@ -25,6 +25,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
+      # a Ruiva do jogo para montar no lobo de lava (teste de 2026-12-04): o ruiva.glb sai do cache dos modelos que o
+      # APK do jogo exporta (godot-prototipo/modelos). Sem o cache o app abre igual, só sem ela.
+      - name: Ruiva do jogo (cache dos modelos)
+        uses: actions/cache/restore@v4
+        with:
+          path: godot-prototipo/modelos
+          key: modelos-v2-so-o-mais-novo
+          restore-keys: modelos-v2-
+      - name: Copiar a Ruiva para o app de teste
+        run: cp godot-prototipo/modelos/ruiva.glb ferramentas/teste-tripo/ruiva.glb && ls -la ferramentas/teste-tripo/ruiva.glb || echo "::warning::Sem ruiva.glb no cache, o lobo fica sem cavaleira"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

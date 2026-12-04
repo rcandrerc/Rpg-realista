@@ -38,12 +38,24 @@ var solidos := [] # [centro xz, raio]
 var hud: Control
 var botoes := [] # {acao, canto (do canto de baixo à direita), raio, icone, cor, apertado}
 var icones := {}
+# lobo de lava (Tripo, 2026-12-04): a Ruiva do jogo montada, com a pose do cavalgar.gd do Age of Embers
+const Cavalgar = preload("res://cavalgar.gd")
+const LoboLava = preload("res://lobo_lava.gd")
+const RUIVA := "res://ruiva.glb" # o workflow copia do jogo (cache dos modelos); sem ela, o lobo anda sem ninguém
+var lobo: Node3D
+var ruiva: Node3D
+var pose # cavalgar.gd no esqueleto da Ruiva
+var montado := true
+var _mola_y := 0.0 # quadril preso na sela por uma mola (como no montaria.gd)
+var _mola_v := 0.0
+var _sela_ant := INF
 
 func _ready() -> void:
 	_ambiente()
 	_praca()
 	_espantalho()
 	_heroi()
+	_lobo()
 	_camera()
 	_interface()
 
@@ -410,6 +422,117 @@ func _duracao(chave: String, maximo: float) -> float:
 	if anim and nomes.has(chave):
 		return min(anim.get_animation(nomes[chave]).length, maximo)
 	return maximo
+# ---------------- lobo e Ruiva ----------------
+func _lobo() -> void:
+	lobo = LoboLava.new()
+	add_child(lobo)
+	lobo.position = Vector3(2.5, 0.12, 1.5)
+	var cena: PackedScene = null
+	if ResourceLoader.exists(RUIVA):
+		cena = load(RUIVA)
+	elif OS.get_environment("RUIVA_PCK") != "" and ProjectSettings.load_resource_pack(OS.get_environment("RUIVA_PCK"), false):
+		cena = load("res://modelos/ruiva.glb") # só no PC de quem testa (pacote do jogo)
+	if cena:
+		ruiva = cena.instantiate()
+		add_child(ruiva)
+		var ap := _achar_anim(ruiva)
+		if ap and ap.has_animation("parada"):
+			ap.get_animation("parada").loop_mode = Animation.LOOP_LINEAR
+			ap.play("parada")
+		var sk := _esqueleto(ruiva)
+		pose = Cavalgar.new()
+		sk.add_child(pose)
+		pose.preparar(sk)
+		_pintar_ruiva(ruiva)
+	_montar(true)
+
+# mesmo estilo do pintar() do jogo (main.gd do Age of Embers) para a Ruiva: toon, contorno escuro, cabelo ruivo
+func _pintar_ruiva(raiz: Node) -> void:
+	for mi in _malhas(raiz):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in mi.mesh.get_surface_count():
+			var m = mi.mesh.surface_get_material(i)
+			if not (m is StandardMaterial3D):
+				continue
+			var nome_mat: String = m.resource_name + " " + mi.mesh.surface_get_name(i)
+			var n: StandardMaterial3D = m.duplicate()
+			n.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			n.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			n.metallic = 0.0
+			n.roughness = 1.0
+			n.normal_enabled = false
+			n.emission_enabled = false
+			if "(Outline)" in nome_mat:
+				n.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				n.cull_mode = BaseMaterial3D.CULL_FRONT
+				n.grow = true
+				n.grow_amount = 0.006
+				n.albedo_color = Color(0.12, 0.08, 0.08)
+				n.albedo_texture = null
+			else:
+				if "SKIN" in nome_mat:
+					n.albedo_color = Color(1.0, 0.9, 0.84)
+					n.backlight_enabled = true
+					n.backlight = Color(0.24, 0.1, 0.06) if "Face" in nome_mat else Color(0.32, 0.12, 0.07)
+				n.rim_enabled = true
+				n.rim = 0.32 if "SKIN" in nome_mat else 0.25
+				n.rim_tint = 0.6
+			if "HAIR" in nome_mat:
+				n.albedo_color = Color(0.9, 0.5, 0.36)
+			mi.mesh.surface_set_material(i, n)
+
+func _montar(sim: bool) -> void:
+	montado = sim
+	if montado:
+		lobo.rotation.y = heroi.rotation.y
+		lobo.global_position = Vector3(heroi.global_position.x, lobo.global_position.y, heroi.global_position.z)
+		cam_dist = max(cam_dist, 5.0)
+	else:
+		var lado := lobo.global_basis.x.normalized()
+		heroi.global_position = lobo.global_position + lado * 1.1
+		heroi.rotation.y = lobo.rotation.y
+		cam_dist = 3.6
+	heroi.visible = not montado or ruiva == null
+	if ruiva:
+		ruiva.visible = montado
+	_sela_ant = INF
+
+func corpo() -> Node3D:
+	return lobo if montado else heroi
+
+# o que o montaria.gd do jogo faz a cada quadro: sela, mãos na juba, pés no flanco
+func _cavaleiro(dt: float) -> void:
+	if ruiva == null or not montado:
+		return
+	ruiva.global_position = Vector3(lobo.global_position.x, lobo.global_position.y, lobo.global_position.z)
+	ruiva.rotation.y = lobo.rotation.y
+	var b: Basis = lobo.global_basis.orthonormalized()
+	var k: float = lobo.escala
+	var lombo: Vector3 = lobo.lombo()
+	var sy := lombo.y
+	if _sela_ant == INF:
+		_sela_ant = sy
+		_mola_y = 0.0
+	var dts: float = min(dt, 0.05)
+	_mola_y -= sy - _sela_ant
+	_sela_ant = sy
+	_mola_v += (-_mola_y * 260.0 - _mola_v * 15.0) * dts
+	_mola_y = clamp(_mola_y + _mola_v * dts, -0.08, 0.08)
+	pose.sela = Vector3(lombo.x, sy + _mola_y, lombo.z) + b.y * lobo.SELA_ALTURA
+	pose.pulo = 0.0
+	pose.tronco = clamp(_mola_v * 0.2, -0.12, 0.12)
+	pose.pescoco = pose.tronco
+	pose.lombo = 0.0
+	pose.frente_lobo = b.z
+	pose.lado_lobo = b.x
+	pose.cima_lobo = b.y
+	pose.com_sela = true
+	var nuca: Vector3 = lobo.nuca()
+	for i in 2:
+		var l: float = 1.0 if i == 0 else -1.0
+		pose.pegada[i] = nuca + b * (Vector3(l * 0.06, 0.12, -0.02) * k)
+		pose.pe[i] = lombo + b * (Vector3(l * lobo.FLANCO, -0.06, -0.09) * k) # mais alto que no lobo do jogo: este é mais alto no lombo
+
 # ---------------- câmera ----------------
 func _camera() -> void:
 	cam = Camera3D.new()
@@ -418,7 +541,7 @@ func _camera() -> void:
 	_mover_camera(1.0)
 
 func _mover_camera(t: float) -> void:
-	var alvo := heroi.global_position + Vector3(0, 1.2, 0)
+	var alvo := corpo().global_position + Vector3(0, 1.9 if montado else 1.2, 0)
 	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
 	# coluna entre ela e a câmera: a câmera chega mais perto (como no jogo, a vista não fica tapada)
 	var a := Vector2(alvo.x, alvo.z)
@@ -483,6 +606,12 @@ func _desenhar() -> void:
 	hud.draw_rect(rb, Color(0.1, 0.088, 0.072, 0.88))
 	hud.draw_rect(rb, COR_BORDA, false, 2.0)
 	var fb := ThemeDB.fallback_font
+	var rm := _rect_montar()
+	hud.draw_rect(rm, Color(0.33, 0.16, 0.12, 0.92))
+	hud.draw_rect(rm, COR_BORDA, false, 2.0)
+	var tm := "Descer do lobo" if montado else "Montar no lobo"
+	var wm := ThemeDB.fallback_font.get_string_size(tm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	hud.draw_string(ThemeDB.fallback_font, rm.position + Vector2((rm.size.x - wm) * 0.5, 32), tm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
 	var tb := "Animações: " + ("JOGO" if usando_jogo else "TRIPO")
 	var wb := fb.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	hud.draw_string(fb, rb.position + Vector2((rb.size.x - wb) * 0.5, 32), tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
@@ -491,6 +620,9 @@ func _desenhar() -> void:
 		var txt := "Esquerda: joystick (metade anda, fim corre)   ·   Resto da tela: girar câmera   ·   Dois dedos: zoom"
 		hud.draw_string_outline(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
 		hud.draw_string(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+
+func _rect_montar() -> Rect2:
+	return Rect2(Vector2(hud.size.x - 500, 14), Vector2(230, 48))
 
 func _rect_troca() -> Rect2:
 	return Rect2(Vector2(hud.size.x - 250, 14), Vector2(230, 48))
@@ -509,6 +641,9 @@ func _apertar(acao: String) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
+		if ev.pressed and _rect_montar().has_point(ev.position):
+			_montar(not montado)
+			return
 		if ev.pressed and _rect_troca().has_point(ev.position):
 			_trocar_animacoes()
 			return
@@ -561,6 +696,8 @@ func _input(ev: InputEvent) -> void:
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam_dist = min(9.0, cam_dist / 0.9)
 func _golpe() -> void:
+	if montado:
+		return
 	if Time.get_ticks_msec() / 1000.0 < acao_ate:
 		return
 	_virar_para_espantalho()
@@ -571,6 +708,8 @@ func _golpe() -> void:
 		get_tree().create_timer(dur * 0.45).timeout.connect(_acertar)
 
 func _magia() -> void:
+	if montado:
+		return
 	if Time.get_ticks_msec() / 1000.0 < acao_ate:
 		return
 	_virar_para_espantalho()
@@ -637,29 +776,35 @@ func _process(dt: float) -> void:
 	var alvo_m: float = 0.0 if (parada or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
 	mistura = move_toward(mistura, alvo_m, dt * 2.5)
 	if arvore:
-		arvore.set("parameters/mov/blend_position", mistura)
+		arvore.set("parameters/mov/blend_position", 0.0 if montado else mistura)
+	var vel_lobo: float = lobo.mover(mistura if montado else 0.0)
+	var c := corpo()
 	if not parada and v.length() >= 0.12:
 		var vel: float
-		if mistura <= 0.35:
+		if montado:
+			vel = vel_lobo
+		elif mistura <= 0.35:
 			vel = lerp(0.0, VEL_ANDAR, mistura / 0.35)
 		elif mistura <= 0.7:
 			vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.35) / 0.35)
 		else:
 			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.7) / 0.3)
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
-		heroi.global_position += dir * vel * dt
+		c.global_position += dir * vel * dt
 		var alvo := atan2(dir.x, dir.z)
-		heroi.rotation.y = lerp_angle(heroi.rotation.y, alvo, min(1.0, dt * 10.0))
+		c.rotation.y = lerp_angle(c.rotation.y, alvo, min(1.0, dt * (5.0 if montado else 10.0)))
 	# colisão sempre (fonte, colunas, espantalho, borda da praça)
-	var p := Vector2(heroi.global_position.x, heroi.global_position.z)
-	if p.length() > 12.5:
-		p = p.normalized() * 12.5
+	var raio := 0.6 if montado else 0.0
+	var p := Vector2(c.global_position.x, c.global_position.z)
+	if p.length() > 12.5 - raio:
+		p = p.normalized() * (12.5 - raio)
 	for so in solidos:
 		var d: Vector2 = p - so[0]
-		if d.length() < so[1]:
-			p = so[0] + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * so[1]
-	heroi.global_position.x = p.x
-	heroi.global_position.z = p.y
+		if d.length() < so[1] + raio:
+			p = so[0] + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * (so[1] + raio)
+	c.global_position.x = p.x
+	c.global_position.z = p.y
+	_cavaleiro(dt)
 	# espantalho balança ao apanhar
 	if balanco > 0.0:
 		balanco = max(0.0, balanco - dt * 1.5)

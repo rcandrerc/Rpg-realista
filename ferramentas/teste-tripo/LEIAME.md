@@ -10,3 +10,14 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   câmera, pinça dá zoom, botões Golpe e Magia.
 - APK: `.github/workflows/teste-tripo.yml` gera `com.rcandrerc.testetripo` (instala ao lado do jogo) e publica no
   release `teste-tripo`.
+
+## Lobo de lava (montaria, 2026-12-04)
+
+- `lobo.glb`: lobo de lava recriado no Tripo pela imagem do André (HD v3.1, ~30 mil triângulos, texturas 2K), rig
+  quadrúpede do Tripo e o andar pronto dele. O Tripo não tem corrida de quadrúpede: o trote e o galope são feitos em
+  `lobo_lava.gd` a partir do andar (fases das patas trocadas, passada maior, lombo dobrando). As rachaduras de lava
+  ganharam um mapa de emissão tirado da própria cor (o Tripo não manda). Original em `tripo/lobo-de-lava/` nas fontes.
+- Tamanho e velocidades do lobo do jogo (1,35 m de altura; trote 3 m/s na metade do joystick, galope 9 m/s no fim).
+- A Ruiva do jogo vai montada com a pose do `cavalgar.gd` (cópia do `godot-prototipo/cavalgar.gd`). O workflow tira
+  o `ruiva.glb` do cache dos modelos do APK do jogo. Botão no alto "Descer do lobo"/"Montar no lobo".
+- Nada disso entra no Age of Embers sem o OK do André.
