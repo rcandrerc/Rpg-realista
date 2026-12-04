@@ -1791,7 +1791,8 @@ export class Simulacao {
       }
       j.cds[hid] = this.tempo + h.cd;
       this.soltarQ(j, h, alvo, m);
-      this.contarUso(j, hid); // ataque básico também (André 2026-11-07: estava travado no Nv 1)
+      // golpe de espada no ar (sem ninguém no alcance) não conta uso: não dá para subir skill batendo no vento (André 2026-12-04)
+      if (alvo || !['basicoEspada', 'corte', 'esmagar'].includes(h.tipo)) this.contarUso(j, hid); // ataque básico também (André 2026-11-07: estava travado no Nv 1)
     } finally { this.ator = antes; }
   }
   cancelarCanal(id, motivo = 'Cancelado') {
