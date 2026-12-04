@@ -15,18 +15,21 @@
                 android:value="Mantém a partida online aberta por alguns minutos enquanto o jogador vê outro app" />
         </service>
         <!-- Robô nos celulares de verdade (2026-11-18): o Firebase Test Lab no modo "game loop" abre o jogo por esta porta
-             (TEST_LOOP) e deixa jogar o tempo todo; o modo "robo" encerrava o teste em ~3 min. O GodotApp do Godot 4.7
-             não é exportado, então a porta é um apelido exportado dele, sem ícone: o jogador não vê nada. Vem no AAR
-             (a biblioteca entra no manifesto depois da tela do jogo, como o Android exige para um apelido). -->
-        <activity-alias
+             (TEST_LOOP) e deixa jogar o tempo todo; o modo "robo" encerrava o teste em ~3 min. Sem ícone: o jogador não vê
+             nada. 2026-12-04: era um apelido do GodotApp, mas o GodotApp do Godot 4.7 abre no modo singleInstancePerTask e no
+             Android 12 ou mais novo o Test Lab recebia "cancelado" na hora e encerrava o teste em ~20 s (A15 e Moto G54,
+             Android 14). Agora é uma tela simples (TesteLoop.java) que abre o jogo e segura o teste até o jogo fechar.
+             configChanges: girar a tela não recria a porta (recriada = o jogo acabou, e ela fecha). -->
+        <activity
             android:name="com.rcandrerc.fundo.TesteLoop"
-            android:targetActivity="com.godot.game.GodotApp"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
             <intent-filter>
                 <action android:name="com.google.intent.action.TEST_LOOP" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/javascript" />
             </intent-filter>
-        </activity-alias>
+        </activity>
     </application>
 </manifest>
