@@ -1,11 +1,12 @@
 extends Node3D
 # Teste do personagem do Tripo: praça, espantalho e ela. Controles iguais aos do Age of Embers (hud.gd):
-# joystick nasce onde o dedo toca na esquerda (andar até a metade, correr no fim, mistura suave), arrastar o
+# joystick nasce onde o dedo toca na esquerda (andar, trote, correr no fim, mistura suave), arrastar o
 # resto da tela gira a câmera, pinça dá zoom, golpe e magia no canto de baixo à direita. Nada aqui entra no jogo.
 
 const MODELO := "res://moca.glb"
 const VEL_ANDAR := 1.5
-const VEL_CORRER := 4.4
+const VEL_TROTE := 2.8
+const VEL_CORRER := 4.6
 const JOY_RAIO := 90.0 # igual ao hud.gd
 const COR_FUNDO := Color(0.1, 0.088, 0.072, 0.9)
 const COR_BORDA := Color(0.72, 0.57, 0.32, 0.9)
@@ -268,17 +269,61 @@ func _heroi() -> void:
 					nomes[chave] = n
 			if b.contains("idle") or b.contains("walk") or b.contains("run"):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_animacoes_do_jogo()
 		print("animações: ", anim.get_animation_list(), " -> ", nomes)
 		_montar_arvore()
 	for m in _malhas(heroi):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
-# parado -> andar -> correr numa mistura só (BlendSpace1D), e golpe/magia por cima (OneShot)
+# animações Mixamo do Age of Embers (pasta mixamo das fontes), passadas para o esqueleto dela.
+# A do Tripo só fica se faltar alguma.
+const DO_JOGO := {
+	"idle": "res://anims/parada.fbx", "walk": "res://anims/andar.fbx", "trot": "res://anims/trote.fbx",
+	"run": "res://anims/corrida.fbx", "slash": "res://anims/mx_inward_slashing_with_a_sword_standing_st.fbx",
+	"cast": "res://anims/mx_one_handed_casting_spell_fowards.fbx",
+}
+
+func _animacoes_do_jogo() -> void:
+	var dst := _esqueleto(heroi)
+	if dst == null:
+		return
+	var raiz := anim.get_node(anim.root_node)
+	var caminho := String(raiz.get_path_to(dst))
+	var lib := AnimationLibrary.new()
+	var rt: Retarget = null
+	for chave in DO_JOGO:
+		if not ResourceLoader.exists(DO_JOGO[chave]):
+			continue
+		var cena: Node = (load(DO_JOGO[chave]) as PackedScene).instantiate()
+		var sk := _esqueleto(cena)
+		var ap := _achar_anim(cena)
+		if sk and ap and ap.get_animation_list().size() > 0:
+			if rt == null:
+				rt = Retarget.new(sk, dst)
+			else:
+				rt.src = sk
+			var a := rt.converter(ap.get_animation(ap.get_animation_list()[0]), caminho)
+			a.loop_mode = Animation.LOOP_LINEAR if chave in ["idle", "walk", "trot", "run"] else Animation.LOOP_NONE
+			lib.add_animation(chave, a)
+			nomes[chave] = "jogo/" + chave
+		cena.free()
+	anim.add_animation_library("jogo", lib)
+
+func _esqueleto(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var r := _esqueleto(c)
+		if r:
+			return r
+	return null
+
+# parado -> andar -> trote -> correr numa mistura só (BlendSpace1D), e golpe/magia por cima (OneShot)
 func _montar_arvore() -> void:
 	var bt := AnimationNodeBlendTree.new()
 	var bs := AnimationNodeBlendSpace1D.new()
 	bs.sync = true
-	for par in [["idle", 0.0], ["walk", 0.5], ["run", 1.0]]:
+	for par in [["idle", 0.0], ["walk", 0.35], ["trot", 0.7], ["run", 1.0]]:
 		if nomes.has(par[0]):
 			var a := AnimationNodeAnimation.new()
 			a.animation = nomes[par[0]]
@@ -563,10 +608,12 @@ func _process(dt: float) -> void:
 		arvore.set("parameters/mov/blend_position", mistura)
 	if not parada and v.length() >= 0.12:
 		var vel: float
-		if mistura <= 0.5:
-			vel = lerp(0.0, VEL_ANDAR, mistura / 0.5)
+		if mistura <= 0.35:
+			vel = lerp(0.0, VEL_ANDAR, mistura / 0.35)
+		elif mistura <= 0.7:
+			vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.35) / 0.35)
 		else:
-			vel = lerp(VEL_ANDAR, VEL_CORRER, (mistura - 0.5) / 0.5)
+			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.7) / 0.3)
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
 		heroi.global_position += dir * vel * dt
 		var alvo := atan2(dir.x, dir.z)
