@@ -7,4 +7,4 @@
 - Missões, história e economia/lojas estão abortadas até o André pedir.
 - Todo valor novo entra em `shared/dados.js` com número e motivo.
 - Texto do jogo em português do Brasil.
-- Bots: um cérebro só para todos (ver CLAUDE.md). Amizade, reputação ou sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.
+- Bots: um cérebro só para todos (ver CLAUDE.md). Reputação só com o líder de outro clã (recruta é servo). Sistema novo de bot vai em `shared/regra-bot.js`, sem `if` por tipo/nome; nunca afrouxar `regra-unica-bots.mjs`/`trava-cerebro-unico.mjs` sem OK do André.

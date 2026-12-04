@@ -15,9 +15,10 @@ const ler = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const TRAVA = 'ferramentas/testes/regra-unica-bots.mjs';
 
 // foto da catraca em 2026-12-04 (só pode cair)
-const FOTO = { 'shared/amiga.js': 66, 'shared/cla.js': 37, 'shared/dados.js': 1, 'shared/diarias.js': 3, 'shared/guerra.js': 2, 'shared/missao-cla.js': 5, 'shared/patente.js': 5, 'shared/simulacao.js': 19, 'shared/time-clas.js': 2, 'shared/transporte.js': 1, 'server/index.js': 2 };
-const FOTO_ID = { 'shared/guerra.js': 1 };
-const TOKENS = ['clanpc', 'fixoClaNpc', 'liderClaBot', 'AMIGA\\.recruta', 'AMIGA\\.lar', 'AMIGA\\.rival', 'soldadoAmiga', 'semTeto', 'K\\.bot', 'L\\.bot', 'papelBot'];
+// 2026-12-04 (revisão do #1264): RE pega A.recruta e o "sou o líder?"; os números subiram por contar mais, não por ramo novo
+const FOTO = { 'shared/amiga.js': 78, 'shared/base.js': 1, 'shared/caravana.js': 1, 'shared/cla.js': 60, 'shared/dados.js': 1, 'shared/diarias.js': 3, 'shared/guerra.js': 2, 'shared/jantar.js': 2, 'shared/missao-cla.js': 5, 'shared/patente.js': 6, 'shared/revanche.js': 2, 'shared/simulacao.js': 21, 'shared/time-clas.js': 7, 'shared/transporte.js': 3, 'server/index.js': 2 };
+const FOTO_ID = { 'shared/guerra.js': 2 };
+const TOKENS = ['(?:AMIGA|A)\\.recruta', 'motivoSoldadoAmiga', 'claBot(?:Amiga|De)', '\\.lider\\s*[!=]==?', 'clanpc', 'fixoClaNpc', 'liderClaBot', 'AMIGA\\.lar', 'AMIGA\\.rival', 'soldadoAmiga', 'semTeto', 'K\\.bot', 'L\\.bot', 'papelBot'];
 const NOMES = ['cecilia', 'dario', 'lia', 'kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald', 'leandro', 'renata', 'romulo', 'moana', 'caetano'];
 const PARTES = ['// VIGOR', '// MORAL DO DIA', '// CAMPO DE CAÇA', '// VARREDURA', '// STATUS', '// CATRACA:', '// CATRACA DO NOME', '// LADO', 'interruptores que separavam'];
 
@@ -49,6 +50,7 @@ const TETO_ID = mi ? JSON.parse(mi[1].replace(/'/g, '"')) : {};
 for (const [f, n] of Object.entries(TETO_ID)) ok(n <= (FOTO_ID[f] ?? 0), `${f}: nome de bot ${n} (foto ${FOTO_ID[f] ?? 0})`);
 const nomes = sem.match(/const N = '([^']*)'/)?.[1].split('|') || [];
 ok(NOMES.every((n) => nomes.includes(n)), 'catraca do nome ainda vigia todos os bots fixos e líderes');
+ok(/RE_ID = new RegExp\(`\['"\\`\]/.test(sem) && /'gu'\)/.test(sem), 'catraca do nome pega o nome entre aspas (includes, Set) e como chave');
 
 // o CI continua rodando e reprovando
 const fat = ler('ferramentas/ci/fatiar.mjs');
