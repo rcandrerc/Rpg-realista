@@ -175,4 +175,13 @@ ok(true, 'simulação roda com o líder comandando');
   ok(!(fc2.lenha > 0) && !(fc2.ferro > 0), `com ferro e carvão de sobra: nem lenha nem ferro para o aço (${JSON.stringify(fc2)})`);
   E.bau = [{ k: 'carvao', n: 2000 }];
   ok(s.faltaClaNpc(C, E, L).ferro > 0.9, 'sem ferro: pede ferro, como antes');
+  // sem34 de 04/12, dia 6: 11 a 30 barras (a guarda da fornalha, ferroGuardaNpc, não vira aço), minério 0, lenha 140, carvão 0:
+  // o líder mandava lenha sem parar e o ferro nunca vinha. As barras da guarda não contam para o aço: pede ferro, não lenha
+  E.bau = [{ k: 'barra_ferro', n: s.ferroGuardaNpc(C, E) }, { k: 'lenha', n: 140 }];
+  const fc3 = s.faltaClaNpc(C, E, L);
+  ok(fc3.ferro > 0.9 && !(fc3.lenha > 0), `só as barras da guarda: pede ferro, não lenha (${JSON.stringify(fc3)})`);
+  // com o ferro chegando, a lenha é pedida só para o carvão desse ferro
+  E.bau = [{ k: 'barra_ferro', n: s.ferroGuardaNpc(C, E) + 20 }, { k: 'lenha', n: 140 }];
+  const fc4 = s.faltaClaNpc(C, E, L);
+  ok(fc4.lenha > 0 && fc4.ferro > 0, `20 barras acima da guarda: pede lenha para fundir e mais ferro (${JSON.stringify(fc4)})`);
   E.nv = nv0; E.bau = bau0; }

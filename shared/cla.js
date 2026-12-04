@@ -2365,10 +2365,15 @@ export const Cla = {
       if (k === 'barra_aco') {
         // o aço pede ferro E carvão, e são ordens diferentes (simulação de 03/12, dias 5 e 6: 570 minérios e 190 barras de
         // ferro no baú, carvão 0 e lenha ~30 em todos os 12 clãs; o aço não subia e ninguém chegava ao Nv 4, porque a
-        // falta do aço só pedia ferro). O ferro conta só o ferro; o carvão que falta vira ordem de lenha (fundirBauNpc)
-        t += tem('barra_ferro') + tem('minerio_ferro') / 3;
+        // falta do aço só pedia ferro). O carvão que falta vira ordem de lenha (fundirBauNpc).
+        // Simulação de 04/12 (sem34, dia 6): as barras que a fornalha guarda (ferroGuardaNpc, 30) não viram aço, mas contavam
+        // como ferro do aço: com 11 a 30 barras o líder achava que o ferro estava quase pronto, mandava lenha o tempo todo
+        // (os galões comiam o carvão) e o minério ficava em 0. Agora o ferro do aço é só o que passa da guarda, e a lenha
+        // é pedida só para o carvão do ferro que já está no baú: primeiro o ferro, depois a lenha para fundir
+        const fica = this.ferroGuardaNpc?.(C, E) || 0, ferroAco = Math.max(0, tem('barra_ferro') + tem('minerio_ferro') / 3 - fica);
+        t += ferroAco;
         const F = FORNALHA, rA = F.receitas.barra_ferro, rF = F.receitas.minerio_ferro, cb = F.combustivel.carvao;
-        const a = Math.max(0, q - tem('barra_aco')), fb = Math.max(0, a - tem('barra_ferro'));
+        const a = Math.min(Math.max(0, q - tem('barra_aco')), Math.floor(ferroAco)), fb = Math.max(0, a - Math.max(0, tem('barra_ferro') - fica));
         const carv = a * (rA.ent2.n + Math.ceil(rA.dur / cb)) + fb * Math.ceil(rF.dur / cb), fc = carv - tem('carvao');
         if (fc > 0) { const lenha = fc * F.receitas.lenha.usa + (this.lenhaGuardaNpc?.(C, E) || 0), fl = Math.max(0, 1 - tem('lenha') / lenha); if (fl > 0) f.lenha = Math.max(f.lenha || 0, fl); }
       }
