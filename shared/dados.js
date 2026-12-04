@@ -5104,6 +5104,7 @@ export const CARAVANA = { ligado: true, cada: 300, min: 0, max: 4, chama: 120, m
 // com a missão do dia daquele clã (missao) e cai só com o tempo (cai: depois de dias sem missão, porDia por dia).
 export const REPUTACAO = {
   ligado: true,
+  raca: 'chama', // André 2026-12-04 ("tem até missões aliado pra clã geada"): aba Aliados e missão do dia só com os clãs da Chama
   niveis: [{ n: 'Neutro', min: 0 }, { n: 'Conhecido', min: 100 }, { n: 'Amigo', min: 300 }, { n: 'Aliado', min: 600 }, { n: 'Irmão de armas', min: 900 }],
   max: 1000,
   semana: [0, 3600, 7200, 10800, 18000], // s de time por semana em cada nível (0, 1 h, 2 h, 3 h, 5 h)
