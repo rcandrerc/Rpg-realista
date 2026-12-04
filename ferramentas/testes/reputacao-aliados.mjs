@@ -51,3 +51,48 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
 // 8) o save guarda a reputação (progressoValido)
 { const { progressoValido } = await import('../../shared/progresso.js'); const p = progressoValido(JSON.parse(JSON.stringify(F.prog)));
   ok(p.rep?.chama?.r === F.prog.rep.chama.r && p.rep.chama.sem === F.prog.rep.chama.sem, 'o save guarda a reputação'); }
+
+// 9) missão do dia: Caçada (André 2026-12-04). Aceita: o líder entra no time só para ela, sem gastar o tempo da semana
+{
+  const { REPUTACAO, CACA } = await import('../../shared/dados.js');
+  const P = s.adicionarJogador('P', 'Brasa', undefined, { conta: 602 }); P.criando = false; P.ciente = true;
+  P.prog.nivel = 20; P.prog.ouro = 90000; P.x = rec.x + 2; P.z = rec.z;
+  s.cla('P', { acao: 'fundar', nome: 'Lua' });
+  if (d.time) s.time(d.time.lider, { acao: 'expulsar', com: d.id });
+  const info = s.aliadosInfo(P).find((c) => c.id === 'chama');
+  ok(info.missao?.tipo === 'cacada' && /matar 20/.test(info.missao.txt) && !info.missao.ativa, `missão do dia: ${info.missao?.txt}`);
+  const av = avisos(() => s.aliados('P', { acao: 'aceitar', cla: 'chama' }));
+  const A = P.prog.repA;
+  ok(A?.tipo === 'cacada' && d.time && d.time === P.time, `aceitou: o Dario entrou no time (${av.join(' | ')})`);
+  ok(/já aceitou/.test(s.aceitarMissaoRep(P, 'chama')), 'não aceita duas');
+  // o tempo da semana não corre na missão (Neutro, sem tempo nenhum, e ele não sai)
+  s.repT = 0; s.passoReputacao(Date.now() + 10e3);
+  ok(d.time === P.time && (P.prog.rep.chama.us | 0) === 0, 'na missão: não gasta o tempo da semana e ele fica');
+  // longe do lugar: aviso e, passado o prazo, falha (sem tirar reputação)
+  P.x = A.x + A.r + 60; P.z = A.z;
+  const t1 = Date.now(); s.repMT = 0; const a1 = avisos(() => s.passoMissaoRep(t1));
+  ok(a1.some((t) => t.startsWith('Volte para perto do líder')), `longe: ${a1.join(' | ')}`);
+  P.x = A.x; P.z = A.z; s.repMT = 0; const a2 = avisos(() => s.passoMissaoRep(t1 + 5e3));
+  ok(P.prog.repA && a2.includes('De volta ao lugar da missão'), 'voltou: a missão segue');
+  // abates: só o bicho pedido, na clareira, de quem é do time
+  const morto = (tipo) => ({ tipo, x: A.x, z: A.z });
+  s.abateMissaoRep(morto('outro_bicho'), P);
+  ok(P.prog.repA.n === 0, 'outro bicho não conta');
+  for (let i = 0; i < 19; i++) s.abateMissaoRep(morto(A.b), i % 2 ? P : d);
+  ok(P.prog.repA.n === 19, 'abates do jogador e do líder no time contam');
+  const r0 = s.repCom(P, 'chama').r;
+  const a3 = avisos(() => s.abateMissaoRep(morto(A.b), P));
+  ok(!P.prog.repA && s.repCom(P, 'chama').r === r0 + REPUTACAO.missao.cacada && !d.time && a3.some((t) => t.startsWith('Missão cumprida')), `20/20: cumpriu, +reputação e o Dario sai (${a3.join(' | ')})`);
+  ok(/já foi/.test(s.aceitarMissaoRep(P, 'chama')), 'uma por dia');
+  ok(s.aliadosInfo(P).find((c) => c.id === 'chama').missao.feito === 'ok', 'aba mostra feita');
+  // falha por longe: sem perder reputação
+  const Q = s.adicionarJogador('Q', 'Cinza', undefined, { conta: 603 }); Q.criando = false; Q.ciente = true; Q.prog.nivel = 20;
+  s.cla('Q', { acao: 'fundar', nome: 'Sol' });
+  ok(s.aceitarMissaoRep(Q, 'chama') === '', 'outro jogador pega a mesma missão');
+  const B = Q.prog.repA; Q.x = B.x + B.r + 80; Q.z = B.z; const t2 = Date.now();
+  s.repMT = 0; s.passoMissaoRep(t2); s.repMT = 0; s.passoMissaoRep(t2 + (REPUTACAO.longeS + 1) * 1000);
+  ok(!Q.prog.repA && Q.prog.repM.f.chama === 'falhou' && s.repCom(Q, 'chama').r === 0 && !d.time, 'longe demais: falhou, não perde reputação e ele sai');
+  const { progressoValido } = await import('../../shared/progresso.js');
+  ok(progressoValido(JSON.parse(JSON.stringify(Q.prog))).repM?.f?.chama === 'falhou', 'o save guarda a missão do dia');
+  ok(CACA.length > 0, 'clareiras');
+}

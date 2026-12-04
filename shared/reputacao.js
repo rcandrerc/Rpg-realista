@@ -8,7 +8,8 @@
 // - clã de nível mais alto pede mais pontos para cada nível (REPUTACAO.multCla).
 // A conta fica no prog de quem chama (prog.rep[id do clã] = { r, u, q, sem, us }), igual para jogador ou bot líder.
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
-import { REPUTACAO, CLAS_NPC } from './dados.js';
+import { REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO } from './dados.js';
+import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
 
 const DIA = 86400e3;
 // quanto o clã de nível nv multiplica os pontos pedidos (clã mais alto pede mais, André 2026-12-04)
@@ -69,12 +70,14 @@ export const Reputacao = {
   },
   // a cada 5 s: desconta o tempo do clã que está no time; zerou (ou quem chamou saiu), o líder sai do time
   passoReputacao(agora = Date.now()) {
+    this.passoMissaoRep(agora);
     if (!this.ajudasCla?.size || this.tempo < (this.repT ?? 0)) return;
     this.repT = this.tempo + 5;
     const vistos = new Set();
     for (const [botId, A] of [...this.ajudasCla]) {
       const ctx = this.amigosIa?.find((x) => x.amiga?.id === botId), a = ctx?.amiga, j = this.jogadores.get(A.jid);
       if (!a || !j || j.conta !== A.conta || !(a.time && a.time === j.time)) { this.ajudasCla.delete(botId); continue; } // saiu do time por outro caminho
+      if (j.prog.repA?.cid === A.cid) { A.t = agora; continue; } // na missão do dia dele: não gasta o tempo da semana
       const R = this.repCom(j, A.cid, agora), k = j.id + '|' + A.cid;
       if (!vistos.has(k)) { vistos.add(k); R.us = (R.us || 0) + Math.max(0, (agora - A.t) / 1000); j.progSujo = true; } // o clã conta uma vez, não por bot
       A.t = agora;
@@ -91,12 +94,99 @@ export const Reputacao = {
     return CLAS_NPC.filter((C) => !raca || C.raca === raca).map((C) => {
       const m = this.multCla(C.id), R = this.repCom(j, C.id, agora), nv = nivelRep(R.r, m), prox = REPUTACAO.niveis[nv + 1];
       return { id: C.id, n: C.n, lider: C.lider, nvCla: this.clasNpc?.[C.id]?.nv || 1, r: R.r | 0, nivel: REPUTACAO.niveis[nv].n, i: nv, prox: prox ? Math.round(prox.min * m) : null,
-        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id) };
+        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora) };
     });
   },
-  // mensagem 'aliados' do app/leve ({ acao: 'ver' }): manda a lista
-  aliados(id) {
+  // mensagem 'aliados' do app/leve: { acao: 'ver' } manda a lista; 'aceitar' (cla) a missão do dia; 'desistir'
+  aliados(id, m = {}) {
     const j = this.jogadores.get(id); if (!j || j.bot) return;
+    if (m.acao === 'aceitar') { const e = this.aceitarMissaoRep(j, String(m.cla || '')); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
+    if (m.acao === 'desistir' && j.prog.repA) this.fimMissaoRep(j, false, 'Você desistiu da missão');
     this.evento({ t: 'aliados', para: id, lista: this.aliadosInfo(j) });
+  },
+
+  // ---------- MISSÃO DO DIA (André 2026-12-04) ----------
+  // "vão ter 3 tipos de missões por dia, aleatórios para cada clã... não tem que fazer as 3". Uma por clã por dia, a mesma
+  // para todos (sorteio pelo dia e pelo clã); o lugar sai do nível de quem faz. Tipos ligados em REPUTACAO.tipos.
+  tipoMissaoRep(cid, agora = Date.now()) {
+    const T = REPUTACAO.tipos, k = diaBrasilia(agora) + cid; let h = 7;
+    for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return T[h % T.length];
+  },
+  // a missão de hoje de j com o clã cid: { tipo, ... o lugar e a meta }
+  missaoRep(j, cid, agora = Date.now()) {
+    const tipo = this.tipoMissaoRep(cid, agora), nv = j.prog?.nivel | 0;
+    if (tipo === 'cacada') {
+      const L = CACA.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : CACA.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
+      return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
+    }
+    return null;
+  },
+  // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
+  feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; } return M; },
+  textoMissaoRep(M) {
+    if (M?.tipo === 'cacada') return `${REPUTACAO.cacada.nome}: matar ${M.meta} ${String(TIPOS_INIMIGO[M.b]?.nome || M.b).toLowerCase()} na ${M.lugar} junto com o líder`;
+    return '';
+  },
+  missaoInfoRep(j, cid, agora = Date.now()) {
+    const A = j.prog.repA, feito = this.feitasHojeRep(j, agora).f[cid] || '';
+    if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
+    const M = this.missaoRep(j, cid, agora); if (!M) return null;
+    return { tipo: M.tipo, txt: this.textoMissaoRep(M), ativa: false, feito, x: M.x, z: M.z, ganha: REPUTACAO.missao[M.tipo] | 0 };
+  },
+  // aceitar a missão do dia do clã cid: o líder entra no time só para ela. '' = começou; senão o aviso
+  aceitarMissaoRep(j, cid, agora = Date.now()) {
+    const C = this.claRep(cid); if (!C || !j?.prog) return 'Esse clã não tem missão';
+    if (this.racaDe?.(j) && C.raca !== this.racaDe(j)) return 'Esse clã é da outra raça';
+    if (j.prog.repA) return 'Termine a missão que você já aceitou';
+    if (this.feitasHojeRep(j, agora).f[cid]) return `A missão de hoje de ${C.n} já foi. Volta amanhã`;
+    const x = liderDoClaCtx(this, C), a = x?.amiga;
+    if (!a || a.morto) return `O líder de ${C.n} não está no mundo agora`;
+    if (a.time && a.time !== j.time) return `O líder de ${C.n} está ocupado em outro time`;
+    const M = this.missaoRep(j, cid, agora); if (!M) return 'Sem missão hoje';
+    j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0 };
+    if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { j.prog.repA = null; return 'Seu time está cheio'; }
+    j.progSujo = true;
+    this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
+    return '';
+  },
+  // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
+  fimMissaoRep(j, ok, texto) {
+    const A = j.prog.repA; if (!A) return;
+    j.prog.repA = null; this.feitasHojeRep(j).f[A.cid] = ok ? 'ok' : 'falhou'; j.progSujo = true;
+    const C = this.claRep(A.cid), x = liderDoClaCtx(this, C);
+    if (ok) this.ganharRep(j, A.cid, REPUTACAO.missao[A.tipo] | 0);
+    this.evento({ t: 'aviso', para: j.id, texto: texto || (ok ? `Missão cumprida! +${REPUTACAO.missao[A.tipo] | 0} de reputação com ${C?.n}` : `A missão de ${C?.n} falhou`) });
+    if (x?.amiga && x.amiga.time && x.amiga.time === j.time) { this.ajudasCla?.delete(x.amiga.id); x.sairTimeAmiga(j.id); }
+    this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j) });
+  },
+  // um monstro caiu (simulacao morrer): conta na caçada de quem matou ou do time dele, dentro da clareira
+  abateMissaoRep(c, de) {
+    if (!de || c.tipo === 'jogador') return;
+    for (const j of this.jogadores.values()) {
+      const A = j.prog?.repA; if (!A || A.tipo !== 'cacada' || c.tipo !== A.b || j.bot) continue;
+      if (!(de === j || (j.time && j.time === de.time))) continue;
+      if (Math.hypot(c.x - A.x, c.z - A.z) > A.r + 10) continue;
+      A.n = (A.n | 0) + 1; j.progSujo = true;
+      if (A.n >= A.meta) this.fimMissaoRep(j, true);
+      else this.evento({ t: 'aviso', para: j.id, texto: `Caçada: ${A.n}/${A.meta}` });
+    }
+  },
+  // a cada 1 s: tempo da missão, longe do lugar (aviso e contagem) e a morte (dá morteS s para voltar)
+  passoMissaoRep(agora = Date.now()) {
+    if (this.tempo < (this.repMT ?? 0)) return;
+    this.repMT = this.tempo + 1;
+    for (const j of this.jogadores.values()) {
+      const A = j.prog?.repA; if (!A || j.bot) continue;
+      if (agora > A.ate) { this.fimMissaoRep(j, false, 'O tempo da missão acabou'); continue; }
+      if (j.morto) { A.mt = agora; A.lg = 0; continue; }
+      const longe = Math.hypot(j.x - A.x, j.z - A.z) > A.r + REPUTACAO.longe;
+      if (!longe) { if (A.lg) this.evento({ t: 'aviso', para: j.id, texto: 'De volta ao lugar da missão' }); A.lg = 0; continue; }
+      if (A.mt && agora - A.mt < REPUTACAO.morteS * 1000) continue; // caiu há pouco: tempo para voltar
+      if (!A.lg) { A.lg = agora; this.evento({ t: 'aviso', para: j.id, texto: `Volte para perto do líder: ${REPUTACAO.longeS} s` }); continue; }
+      const fica = REPUTACAO.longeS - (agora - A.lg) / 1000;
+      if (fica <= 0) { this.fimMissaoRep(j, false, 'Você se afastou demais: a missão falhou'); continue; }
+      if (Math.floor(fica) % 15 === 0 && Math.floor(fica) !== A.av) { A.av = Math.floor(fica); this.evento({ t: 'aviso', para: j.id, texto: `Volte para perto do líder: ${Math.ceil(fica)} s` }); }
+    }
   },
 };

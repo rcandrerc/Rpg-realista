@@ -5111,6 +5111,13 @@ export const REPUTACAO = {
   multCla: [1, 1, 1.25, 1.5, 1.75, 2, 2.25],
   missao: { cacada: 30, escolta: 45, dungeon: 60 }, // falhar não tira nada (André: "a reputação se perde só com o tempo")
   cai: { dias: 3, porDia: 5 },
+  // missão do dia de cada clã (André 2026-12-04): uma por clã por dia, sorteada entre os tipos ligados; não é obrigatória.
+  // Aceitou: o líder entra no seu time só para ela (não gasta o tempo da semana) e sai quando ela acaba. Longe do lugar
+  // dela mais que longe m por mais que longeS s = falhou ("Volte para perto do líder"); morreu, tem morteS s para voltar.
+  // Falhar não tira reputação: só perde a missão do dia.
+  tipos: ['cacada'],
+  cacada: { n: 20, dura: 1200, nome: 'Caçada' },
+  longe: 40, longeS: 60, morteS: 180,
 };
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
 // O líder bot comanda pelo que o clã precisa (André 2026-11-23: "o líder vai liderar... se ele quer que os recrutas fiquem

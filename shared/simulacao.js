@@ -4797,6 +4797,7 @@ export class Simulacao {
       });
     } else {
       this.contarMissao(c);
+      this.abateMissaoRep(c, de); // missão do dia de clã aliado: Caçada (shared/reputacao.js)
       if (c.bm) this.bossMorreu(c); // boss de mundo: hora de voltar salva e faixa na tela de todos
       // XP para quem bateu nele ou estava perto (grupo). Time (André 2026-11-05): quem é do time de quem ganhou também ganha
       // XP e drop se está a até TIME.perto metros e lutou nos últimos TIME.combate segundos (parado longe da luta não ganha),

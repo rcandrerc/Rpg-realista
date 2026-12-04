@@ -260,3 +260,5 @@ export function entrouTimeAliado(sim, x, j) {
   sim.comecarAjudaCla?.(j, K.C.id, x.amiga?.id);
 }
 
+// o bot líder do clã bot C (o contexto dele, ou null): quem a diplomacia chama (missão do dia, shared/reputacao.js)
+export function liderDoClaCtx(sim, C) { return C ? sim.amigosIa?.find((y) => y.AMIGA.id === C.lider) || null : null; }
