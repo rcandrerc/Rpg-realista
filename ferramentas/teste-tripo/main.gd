@@ -15,7 +15,10 @@ const COR_GOLPE := Color(0.33, 0.16, 0.12, 0.95)
 var heroi: Node3D
 var anim: AnimationPlayer
 var arvore: AnimationTree
-var nomes := {} # idle/walk/run/slash/cast -> nome real da animação
+var nomes := {} # idle/walk/trot/run/slash/cast -> nome real da animação (o conjunto em uso)
+var nomes_tripo := {}
+var nomes_jogo := {}
+var usando_jogo := true
 var mistura := 0.0 # 0 parado, 0.5 andando, 1 correndo
 var cam: Camera3D
 var cam_yaw := 0.0
@@ -269,7 +272,10 @@ func _heroi() -> void:
 					nomes[chave] = n
 			if b.contains("idle") or b.contains("walk") or b.contains("run"):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		nomes_tripo = nomes.duplicate()
 		_animacoes_do_jogo()
+		nomes = nomes_jogo.duplicate() if not nomes_jogo.is_empty() else nomes_tripo.duplicate()
+		usando_jogo = not nomes_jogo.is_empty()
 		print("animações: ", anim.get_animation_list(), " -> ", nomes)
 		_montar_arvore()
 	for m in _malhas(heroi):
@@ -305,9 +311,20 @@ func _animacoes_do_jogo() -> void:
 			var a := rt.converter(ap.get_animation(ap.get_animation_list()[0]), caminho)
 			a.loop_mode = Animation.LOOP_LINEAR if chave in ["idle", "walk", "trot", "run"] else Animation.LOOP_NONE
 			lib.add_animation(chave, a)
-			nomes[chave] = "jogo/" + chave
+			nomes_jogo[chave] = "jogo/" + chave
 		cena.free()
 	anim.add_animation_library("jogo", lib)
+	for chave in nomes_tripo: # o que faltar no jogo usa o do Tripo
+		if not nomes_jogo.has(chave):
+			nomes_jogo[chave] = nomes_tripo[chave]
+
+# botão no alto: troca entre as animações do jogo e as do Tripo
+func _trocar_animacoes() -> void:
+	if nomes_jogo.is_empty():
+		return
+	usando_jogo = not usando_jogo
+	nomes = (nomes_jogo if usando_jogo else nomes_tripo).duplicate()
+	_montar_arvore()
 
 func _esqueleto(n: Node) -> Skeleton3D:
 	if n is Skeleton3D:
@@ -344,6 +361,8 @@ func _montar_arvore() -> void:
 		bt.connect_node("os_" + chave, 1, "a_" + chave)
 		ult = "os_" + chave
 	bt.connect_node("output", 0, ult)
+	if arvore:
+		arvore.queue_free()
 	arvore = AnimationTree.new()
 	arvore.tree_root = bt
 	anim.get_parent().add_child(arvore)
@@ -460,11 +479,21 @@ func _desenhar() -> void:
 		if t:
 			var s := r * 1.15
 			hud.draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+	var rb := _rect_troca()
+	hud.draw_rect(rb, Color(0.1, 0.088, 0.072, 0.88))
+	hud.draw_rect(rb, COR_BORDA, false, 2.0)
+	var fb := ThemeDB.fallback_font
+	var tb := "Animações: " + ("JOGO" if usando_jogo else "TRIPO")
+	var wb := fb.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	hud.draw_string(fb, rb.position + Vector2((rb.size.x - wb) * 0.5, 32), tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
 	if Time.get_ticks_msec() < 9000: # dica só no começo
 		var f := ThemeDB.fallback_font
 		var txt := "Esquerda: joystick (metade anda, fim corre)   ·   Resto da tela: girar câmera   ·   Dois dedos: zoom"
 		hud.draw_string_outline(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
 		hud.draw_string(f, Vector2(20, hud.size.y - 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+
+func _rect_troca() -> Rect2:
+	return Rect2(Vector2(hud.size.x - 250, 14), Vector2(230, 48))
 
 func _dist_pinca() -> float:
 	if cam_dedos.size() < 2:
@@ -480,6 +509,9 @@ func _apertar(acao: String) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
+		if ev.pressed and _rect_troca().has_point(ev.position):
+			_trocar_animacoes()
+			return
 		if ev.pressed:
 			for b in botoes:
 				if ev.position.distance_to(_centro(b)) <= b.raio * 1.15:
