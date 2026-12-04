@@ -309,23 +309,30 @@ func _arvore() -> void:
 	anim.get_parent().add_child(arvore)
 	arvore.anim_player = arvore.get_path_to(anim)
 	arvore.root_node = arvore.get_path_to(anim.get_parent())
-	arvore.active = true
+	arvore.active = not do_jogo # com as do jogo quem toca é o AnimationPlayer direto (mover)
+	if do_jogo:
+		anim.play("jogo/parada")
 
 # mistura 0 parado, 0.12 passo, 0.4 trote (3 m/s, metade do joystick), 1 galope (9 m/s); devolve a velocidade
 # (m/s) e acerta o ritmo das patas. O ritmo fica entre 0,6x e 1,6x (como o jogo, que aceita um pouco de deslize).
 func mover(mistura: float) -> float:
 	var vel: float
 	var nat: float
-	if do_jogo: # como no jogo: andar até 3 m/s (metade do joystick), corrida até 9 m/s
+	if do_jogo: # igual ao montaria.gd do jogo: andar até 3 m/s (metade do joystick), corrida até 9 m/s
 		if mistura <= 0.4:
 			vel = lerp(0.0, VEL_ANDAR, mistura / 0.4)
-			nat = natural.andar
 		else:
-			var k := (mistura - 0.4) / 0.6
-			vel = lerp(VEL_ANDAR, VEL_CORRER, k)
-			nat = lerp(float(natural.andar), float(natural.corrida), k)
-		arvore.set("parameters/mov/blend_position", mistura)
-		arvore.set("parameters/ritmo/scale", clampf(vel / max(nat, 0.1), 0.6, 1.25) if mistura > 0.02 else 1.0)
+			vel = lerp(VEL_ANDAR, VEL_CORRER, (mistura - 0.4) / 0.6)
+		# uma animação por vez com 0,25 s de troca, como o jogo (misturar andar com corrida virava um meio-termo feio)
+		var quer := "jogo/parada"
+		if vel > 4.4:
+			quer = "jogo/corrida"
+		elif vel > 0.15:
+			quer = "jogo/andar"
+		if anim.current_animation != quer:
+			anim.play(quer, 0.25)
+		var ref: float = natural.corrida if quer == "jogo/corrida" else natural.andar
+		anim.speed_scale = clampf(vel / ref, 0.6, 1.25) if quer != "jogo/parada" else 1.0
 		return vel
 	if mistura <= 0.12:
 		vel = lerp(0.0, 0.8, mistura / 0.12)

@@ -11,12 +11,29 @@ const FPS := 30.0
 # osso antigo -> osso do Tripo (sem o "tripo__")
 const MAPA := {
 	"coluna": "Spine_0", "peito": "Spine_2", "pescoco": "Head_0", "cabeca": "Head_1",
-	"ombroE": "0_Left_Limb_1", "bracoE": "0_Left_Limb_2", "pataFE": "0_Left_Limb_3",
-	"ombroD": "0_Right_Limb_0", "bracoD": "0_Right_Limb_1", "pataFD": "0_Right_Limb_2",
-	"coxaE": "1_Left_Limb_0", "canelaE": "1_Left_Limb_1", "jarreteE": "1_Left_Limb_2",
-	"coxaD": "1_Right_Limb_0", "canelaD": "1_Right_Limb_1", "jarreteD": "1_Right_Limb_2",
+	# o ombro antigo vai do ombro ao cotovelo: no Tripo é o Left_Limb_1 / Right_Limb_0 (o Left_Limb_0 e o Spine_3 são a
+	# clavícula, presa na coluna; girar ali tirava o ombro do lugar).
+	# Lado pelo lugar do osso, não pelo nome: o lobo antigo olha para +Z e o "E" dele fica em -X, que girado para o
+	# lobo novo (olha para -Z) cai no +X, o lado "Right" do Tripo.
+	"ombroE": "0_Right_Limb_0", "bracoE": "0_Right_Limb_1", "pataFE": "0_Right_Limb_2",
+	"ombroD": "0_Left_Limb_1", "bracoD": "0_Left_Limb_2", "pataFD": "0_Left_Limb_3",
+	"coxaE": "1_Right_Limb_0", "canelaE": "1_Right_Limb_1", "jarreteE": "1_Right_Limb_2",
+	"coxaD": "1_Left_Limb_0", "canelaD": "1_Left_Limb_1", "jarreteD": "1_Left_Limb_2",
+	"pataTE": "1_Right_Limb_3", "pataTD": "1_Left_Limb_3",
 	"cauda1": "Tail_0", "cauda2": "Tail_1", "cauda3": "Tail_2", "cauda4": "Tail_3",
 }
+
+# pernas: [osso antigo do topo, osso antigo do pulso/pata, topo no Tripo, pulso/pata no Tripo, ossos antigos da perna]
+# No descanso o lobo do Tripo fica com as patas de trás bem atrás do quadril e o antigo com elas embaixo da barriga:
+# girar o mesmo tanto a partir de descansos diferentes fazia o lobo novo correr com as patas de trás arrastando atrás.
+# Por isso cada perna do Tripo é antes virada inteira (sem mudar o formato) para apontar como a antiga no descanso.
+const PERNAS := [
+	["coxaE", "pataTE", "1_Right_Limb_0", "1_Right_Limb_3", ["coxaE", "canelaE", "jarreteE", "pataTE"]],
+	["coxaD", "pataTD", "1_Left_Limb_0", "1_Left_Limb_3", ["coxaD", "canelaD", "jarreteD", "pataTD"]],
+	["ombroE", "pataFE", "0_Right_Limb_0", "0_Right_Limb_2", ["ombroE", "bracoE", "pataFE"]],
+	["ombroD", "pataFD", "0_Left_Limb_1", "0_Left_Limb_3", ["ombroD", "bracoD", "pataFD"]],
+]
+var acerto := {} # osso antigo -> giro (mundo) que alinha a perna do Tripo com a antiga no descanso
 
 var src: Skeleton3D
 var dst: Skeleton3D
@@ -45,6 +62,13 @@ func _initialize() -> void:
 	q_st = Quaternion(Vector3.UP, atan2(fs.cross(ft).y, fs.dot(ft))) # 180° certinho em volta do Y (o arco não sabe o eixo)
 	escala_pos = _gr(dst, "1_Left_Limb_0").y / max(0.01, _gr(src, "quadril").y)
 	print("frente antiga ", fs, " nova ", ft, " escala ", escala_pos)
+	for pr in PERNAS:
+		var va: Vector3 = q_st * (_gr(src, pr[1]) - _gr(src, pr[0]))
+		var vn: Vector3 = _gr(dst, pr[3]) - _gr(dst, pr[2])
+		var c := Quaternion(vn.normalized(), va.normalized())
+		for o in pr[4]:
+			acerto[o] = Basis(c)
+		print("perna ", pr[0], " acerto ", rad_to_deg(c.get_angle()), " graus")
 	var lib := AnimationLibrary.new()
 	for nome in ANIMS:
 		if not ap_src.has_animation(nome):
@@ -111,10 +135,19 @@ func _passar(a: Animation, caminho: String) -> Animation:
 		var t := n.add_track(Animation.TYPE_ROTATION_3D)
 		n.track_set_path(t, NodePath(caminho + ":" + dst.get_bone_name(b)))
 		trilhas[b] = t
+	# os ossos sem par também ganham trilha (no descanso): senão ficam presos na última pose que outra animação deixou
+	var soltos := []
+	for b in dst.get_bone_count():
+		if not trilhas.has(b):
+			var t := n.add_track(Animation.TYPE_ROTATION_3D)
+			n.track_set_path(t, NodePath(caminho + ":" + dst.get_bone_name(b)))
+			n.rotation_track_insert_key(t, 0.0, dst.get_bone_rest(b).basis.get_rotation_quaternion())
+			soltos.append(b)
 	var tp := n.add_track(Animation.TYPE_POSITION_3D)
 	n.track_set_path(tp, NodePath(caminho + ":" + dst.get_bone_name(raiz)))
 	var rs_q: Basis = src.get_bone_global_rest(quadril).basis.orthonormalized()
 	var rs_p: Vector3 = src.get_bone_global_rest(quadril).origin
+	var quadril_t: Vector3 = (dst.get_bone_global_rest(_i(dst, "1_Left_Limb_0")).origin + dst.get_bone_global_rest(_i(dst, "1_Right_Limb_0")).origin) * 0.5
 	var quadros := int(ceil(a.length * FPS))
 	for f in quadros + 1:
 		var t := minf(f / FPS, a.length)
@@ -127,7 +160,10 @@ func _passar(a: Animation, caminho: String) -> Animation:
 		var rr := dst.get_bone_rest(raiz)
 		var rot_raiz := (delta * rr.basis.orthonormalized()).get_rotation_quaternion()
 		dst.set_bone_pose_rotation(raiz, rot_raiz)
-		var pos_raiz := rr.origin + q_st * ((gq.origin - rs_p) * escala_pos)
+		# o Root do Tripo fica no chão e o quadril antigo no quadril: gira em volta do quadril (ponto entre as coxas),
+		# senão o corpo todo balança em volta do chão e a passada some
+		var quer_q: Vector3 = quadril_t + q_st * ((gq.origin - rs_p) * escala_pos)
+		var pos_raiz: Vector3 = quer_q - Basis(rot_raiz) * (quadril_t - rr.origin)
 		dst.set_bone_pose_position(raiz, pos_raiz)
 		dst.force_update_all_bone_transforms()
 		n.rotation_track_insert_key(trilhas[raiz], t, rot_raiz)
@@ -138,7 +174,7 @@ func _passar(a: Animation, caminho: String) -> Animation:
 			# o osso novo gira no mundo o mesmo tanto que o antigo girou desde o descanso (os dois descansos são o lobo em
 			# pé). Apontar o osso para o mesmo lado do antigo deixava o lobo agachado: as pernas do antigo são em zigue-zague.
 			var ds: Basis = src.get_bone_global_pose(j).basis.orthonormalized() * src.get_bone_global_rest(j).basis.orthonormalized().inverse()
-			var nova: Basis = Basis(q_st) * ds * Basis(q_st).inverse() * dst.get_bone_global_rest(i).basis.orthonormalized()
+			var nova: Basis = Basis(q_st) * ds * Basis(q_st).inverse() * acerto.get(src.get_bone_name(j), Basis()) * dst.get_bone_global_rest(i).basis.orthonormalized()
 			var pai := dst.get_bone_parent(i)
 			var gp := dst.get_bone_global_pose(pai).basis.orthonormalized() if pai >= 0 else Basis()
 			var loc := (gp.inverse() * nova).get_rotation_quaternion()
