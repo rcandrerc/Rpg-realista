@@ -159,8 +159,9 @@ func _toque_barra(i: int) -> void:
 		m.sons.tocar("q_anel_1", -22.0)
 		return
 	var t: Dictionary = L.t
-	if t.get("esc", 0) == 1 or (grupos.size() >= 2 and str(L.g) != _meu_grupo() and (t.get("bot", 0) == 1 or t.get("bot", false) == true) and str(t.id) != _lider_do_grupo(str(L.g))):
-		# recruta de outro clã (ou a escolta do líder bot): obedece só ao líder dele; o líder (o Dario) recebe o pedido.
+	if t.get("esc", 0) == 1 or (grupos.size() >= 2 and str(L.g) != _meu_grupo() and (t.get("bot", 0) == 1 or t.get("bot", false) == true)):
+		# bot de outro clã (recruta, escolta ou o próprio líder): não recebe ordem nem pack meu (André 2026-12-04: "clicou no
+		# líder, não aparece nada"; com líder de outro clã é só time, shared/reputacao.js).
 		# Mas o líder do time pode tirar qualquer um do time (André 2026-12-03): abre só o "Tirar do time"
 		if not sou_lider():
 			return
