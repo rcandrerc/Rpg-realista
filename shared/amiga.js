@@ -2777,15 +2777,33 @@ export const Amiga = {
   acompanharAmiga(j, L, px, pz, dt) {
     const S = SEGUE_VEICULO, ia = j.ia;
     let k = ia.acomp;
-    if (!k || k.id !== L.id || this.tempo - k.t > 1) k = ia.acomp = { id: L.id, x: L.x, z: L.z, vx: 0, vz: 0, t: this.tempo, anda: false };
+    if (!k || k.id !== L.id || this.tempo - k.t > 1) k = ia.acomp = { id: L.id, x: L.x, z: L.z, vx: 0, vz: 0, t: this.tempo, anda: false, h: [], cx: 0, cz: 0, ex: L.x, ez: L.z };
     const dtv = this.tempo - k.t;
     if (dtv > 0) {
-      const vx = (L.x - k.x) / dtv, vz = (L.z - k.z) / dtv, a = Math.min(1, dtv * S.suave);
-      if (Math.hypot(vx, vz) < S.maxLider) { k.vx += (vx - k.vx) * a; k.vz += (vz - k.vz) * a; } // pulo de posição (renasceu, entrou no barco): ignora
+      // velocidade do líder numa janela de ~0,8 s (André 2026-12-04: os recrutas seguiam o carrinho "tremendo"). A posição dele
+      // chega do celular a 20 por segundo e o servidor também passa a 20: de um passo para o outro entra 0, 1 ou 2 fotos, e a
+      // velocidade medida a cada passo oscilava entre 0 e o dobro, fazendo o seguidor acelerar e frear o tempo todo
+      if (Math.hypot(L.x - k.x, L.z - k.z) >= S.pulo) { k.h.length = 0; k.vx = 0; k.vz = 0; k.ex = L.x; k.ez = L.z; } // renasceu, entrou no barco: zera a janela (pela distância, não pela velocidade de um passo: foto atrasada que chega junto parece correr)
+      k.h.push([this.tempo, L.x, L.z]);
+      while (k.h.length > 2 && this.tempo - k.h[1][0] >= S.janela) k.h.shift();
+      const o = k.h[0], span = this.tempo - o[0];
+      if (span >= 0.2) {
+        const a = Math.min(1, dtv * S.suave);
+        k.vx += ((L.x - o[1]) / span - k.vx) * a; k.vz += ((L.z - o[2]) / span - k.vz) * a;
+      }
+      // posição estimada do líder: anda na velocidade dele entre as fotos e só se aproxima da foto aos poucos (a foto que atrasa
+      // ou chega junto não empurra o lugar na fila de um lado para o outro)
+      k.ex += k.vx * dtv; k.ez += k.vz * dtv;
+      const e = Math.min(1, dtv * S.posSuave); k.ex += (L.x - k.ex) * e; k.ez += (L.z - k.ez) * e;
       k.x = L.x; k.z = L.z; k.t = this.tempo;
     }
+    px += k.ex - L.x; pz += k.ez - L.z; // o lugar na fila segue o líder estimado
     const dx = px - j.x, dz = pz - j.z, dp = Math.hypot(dx, dz);
-    const wx = k.vx + dx * S.ganho, wz = k.vz + dz * S.ganho;
+    const rx = k.vx + dx * S.ganho, rz = k.vz + dz * S.ganho;
+    // o comando também é suavizado (direção e velocidade) enquanto anda: cada oscilação do alvo virava virada de corpo e passo curto
+    const b = k.anda ? Math.min(1, dt * S.comando) : 1;
+    k.cx += (rx - k.cx) * b; k.cz += (rz - k.cz) * b;
+    const wx = k.cx, wz = k.cz;
     let w = Math.hypot(wx, wz);
     // parado só com folga (histerese): sem isso ele liga e desliga no limite e treme do mesmo jeito
     if (w < (k.anda ? S.parar : S.sair) && dp < S.perto) { k.anda = false; return this.pararAmiga(j); }
