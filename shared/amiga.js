@@ -690,19 +690,42 @@ export const Amiga = {
     // cerca por dentro, contava como "fora": saía pelo portão, voltava e aparecia no portão de novo, 527 vezes num dia)
     const dentro = (p, folga = 0.4) => { const b = this.saidaDaBase?.(p), B = b && this.basesCla?.[b.k], D = B && this.basesDesenho?.[B.k]; return B && D && Math.abs(p.x - B.x) < D.centro / 2 - folga && Math.abs(p.z - B.z) < D.centro / 2 - folga ? b : null; };
     const sai = dentro(j), entra = dentro(alvo, 0), murada = (b) => b && this.cercadaAmiga(this.basesCla?.[b.k]);
+    // o salão (o castelo no Nv 6) é de entrar: paredes no fundo e dos lados, a porta (o vão) na frente, +z (shared/base.js)
+    const noSalao = (S, p) => S && !S.fora && Math.abs(p.x - S.x) < S.w / 2 && Math.abs(p.z - S.z) < S.d / 2;
+    // DENTRO do salão (relatório das 9h de 2026-12-04, teste parede-amigos: a Lia no canto de trás do castelo da Guarda da Chama,
+    // 6,5 s empurrando a parede do lado rumo ao portão): sai primeiro pela porta do salão, um ponto 1,2 m para dentro e outro
+    // 1,2 m para fora, do lado mais perto dele
+    const portaSalao = (S, p) => {
+      const zi = S.z + S.d / 2 - 1.2, zf = S.z + S.d / 2 + 1.2, a = Math.min(1.6, S.vao / 2 - 0.8), sg = p.x >= S.x ? 1 : -1;
+      const fx = [sg, -sg, 0].map((k) => S.x + k * a).find((x) => this.livreParaHeroi(j, x, zi) && this.livreParaHeroi(j, x, zf)) ?? S.x + sg * a;
+      return [{ x: fx, z: zi }, { x: fx, z: zf }];
+    };
     // pelo portão principal (fixo, na frente: +z), um ponto 2,5 m para dentro e outro 2,5 m para fora; o salão (castelo) no
-    // caminho até o portão: dá a volta por um dos lados dele primeiro
+    // caminho até o portão: dá a volta por um dos lados dele primeiro (ou sai pela porta dele, se está lá dentro)
     const porta = (b, p) => {
       const B = this.basesCla[b.k], D = this.basesDesenho[B.k], hc = D.centro / 2, out = [];
       // o ponto de dentro do portão livre (simulação 2026-12-03: baú, forja ou bancada do clã bot em cima dele = "portão: ponto
       // tapado" 2.840 vezes em 4 dias): procura do lado e um pouco mais para dentro, nunca do outro lado da paliçada
       let dentro = { x: B.x + 0.8, z: B.z + hc - 2.5 };
       if (!this.livreParaHeroi(j, dentro.x, dentro.z)) for (const [ox, oz] of [[1, 0], [-1, 0], [0, -1], [2, 0], [-2, 0], [1, -1], [-1, -1], [0, -2], [2, -2], [-2, -2], [0, -3]]) { const q = { x: B.x + 0.8 + ox, z: B.z + hc - 2.5 + oz }; if (this.livreParaHeroi(j, q.x, q.z)) { dentro = q; break; } }
-      const S = D.salao, cruza = S && !S.fora && Array.from({ length: 21 }, (_, i) => i / 20).some((t) => Math.abs(p.x + (dentro.x - p.x) * t - S.x) < S.w / 2 + 0.8 && Math.abs(p.z + (dentro.z - p.z) * t - S.z) < S.d / 2 + 0.8);
-      if (cruza) { const lx = S.x + (p.x >= S.x ? 1 : -1) * (S.w / 2 + 1.6); out.push({ x: lx, z: Math.min(p.z, S.z + S.d / 2) }, { x: lx, z: S.z + S.d / 2 + 2 }); }
+      const S = D.salao;
+      if (noSalao(S, p)) { out.push(...portaSalao(S, p)); p = out[1]; }
+      const cruza = S && !S.fora && Array.from({ length: 21 }, (_, i) => i / 20).some((t) => Math.abs(p.x + (dentro.x - p.x) * t - S.x) < S.w / 2 + 0.8 && Math.abs(p.z + (dentro.z - p.z) * t - S.z) < S.d / 2 + 0.8);
+      // a volta pelo lado do salão passava em cima dos barris e dos caixotes dele (ficam a S.w/2 + 1,6 m do meio: a Lia 3,5 s
+      // empurrando os caixotes do castelo, mesma simulação): passa 3 m para fora do salão, do mesmo lado, se ali está livre
+      if (cruza) {
+        const z0 = Math.min(p.z, S.z + S.d / 2), z1 = S.z + S.d / 2 + 2, sg = p.x >= S.x ? 1 : -1;
+        const livre = (lx) => { if (Math.abs(lx - B.x) > hc - 1) return false; for (let z = z0; z <= z1 + 0.01; z += 1) for (const o of [-0.4, 0.4]) if (!this.livreParaHeroi(j, lx + o, z)) return false; return true; };
+        const lx = [3, 2.4].map((m) => S.x + sg * (S.w / 2 + m)).find(livre) ?? S.x + sg * (S.w / 2 + 1.6);
+        out.push({ x: lx, z: z0 }, { x: lx, z: z1 });
+      }
       return [...out, dentro, { x: B.x + 0.8, z: B.z + hc + 2.5 }];
     };
     let pontos = murada(sai) && sai.k !== entra?.k ? porta(sai, j) : murada(entra) && entra.k !== sai?.k ? porta(entra, alvo).reverse() : null;
+    // dentro do salão indo a um ponto fora dele, na mesma base (ou com o 1º ponto da estrada ainda dentro dela; mesma simulação:
+    // a Lia montada no canto do castelo empurrando o fundo dele): só sai pela porta do salão, e daí segue como antes
+    let soSalao = false;
+    if (!pontos && sai) { const S = this.basesDesenho?.[this.basesCla?.[sai.k]?.k]?.salao; if (noSalao(S, j) && !noSalao(S, alvo)) { pontos = portaSalao(S, j); soSalao = true; } }
     // de fora: a base murada no meio do caminho (até o portão dela ou até o destino) contorna pelos cantos do muro
     const contorno = (de, para) => {
       for (const B of Object.values(this.basesCla || {})) {
@@ -730,7 +753,8 @@ export const Amiga = {
       }
       return [];
     };
-    if (pontos && !sai) pontos = [...contorno(j, pontos[0]), ...pontos]; // entrando: chega no portão por fora, sem cortar a base
+    if (soSalao) { /* só a porta do salão: o resto do caminho é dentro da base, sem contorno por fora */ }
+    else if (pontos && !sai) pontos = [...contorno(j, pontos[0]), ...pontos]; // entrando: chega no portão por fora, sem cortar a base
     else if (pontos) pontos = [...pontos, ...contorno(pontos[pontos.length - 1], alvo)]; // saindo: do portão até o destino, por fora
     else if (!sai && !entra) { const c = contorno(j, alvo); if (c.length) pontos = c; }
     if (!pontos) return;
@@ -1358,8 +1382,18 @@ export const Amiga = {
     if (d < (ia.rota.length > 1 ? 1.2 : 0.35)) { ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
     // a um passo do ponto e sem chegar mais perto (tocha, banco, gente em cima dele): já chegou, não fica rodando em volta
     if (ia.rota.length === 1 && d < 1 && ia.preso > 0.8) { ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
-    // não chega mais perto (algo no caminho): depois de 3 s aparece no ponto (melhor que ficar empurrando a parede)
-    if (d < ia.longe - 0.05) { ia.longe = d; ia.preso = 0; } else if ((ia.preso += dt) > 3) { this.teleRegAmiga(j, alvo, 'andar: 3 s'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) }); ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
+    // LONGE (relatório das 9h de 2026-12-04: a Moana pulou 190 m da praça até a casa dela, na base do clã; numa simulação de 2 h
+    // sem jogador, pulos de 138 a 540 m): o caminho da casa ia reto e, 3 s sem avançar (morro, pedra, rio), o "andar: 3 s" o
+    // punha no ponto seguinte, a centenas de metros (André 2026-12-02: "não quero que eles saiam voando pelo mapa"). Longe do
+    // ponto, vai como nas viagens (pela estrada e pela ponte, de lobo); perto, anda reto como antes
+    if (d > this.AMIGA.viagem.estrada) { this.irLongeAmiga(j, alvo.x, alvo.z, dt); ia.preso = 0; ia.longe = Infinity; return; }
+    if (ia.viagem) { ia.viagem = null; j.montado = null; } // chegou perto pela estrada: desce do lobo e anda
+    // não chega mais perto (algo no caminho): depois de 3 s aparece no ponto (melhor que ficar empurrando a parede), só com o
+    // ponto a até BOT_DESTRAVA.pulo m (a tocha, o banco, a quina da casa); mais longe, o destrava de 15 s (pulo de até 5 m)
+    if (d < ia.longe - 0.05) { ia.longe = d; ia.preso = 0; } else if ((ia.preso += dt) > 3) {
+      if (d > BOT_DESTRAVA.pulo) { ia.preso = 0; ia.longe = d; }
+      else { this.teleRegAmiga(j, alvo, 'andar: 3 s'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) }); ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
+    }
     const corre = d + ia.rota.length * 8 > 14;
     j.entrada = { mx: dx / d * (d < 1 ? Math.max(0.4, d) : 1), mz: dz / d * (d < 1 ? Math.max(0.4, d) : 1), correr: corre };
   },
