@@ -2824,6 +2824,11 @@ export class Simulacao {
     const aviso = (texto, para = id) => this.evento({ t: 'aviso', para, texto });
     if (m.acao === 'sair') return j.time && this.sairDoTime(j, `${j.nome} saiu do time`);
     if (m.acao === 'sozinho') return this.timeSozinho(j);
+    if (m.acao === 'desfazer') { // líder desfaz o time de uma vez (André 2026-12-04): tira todos pelo mesmo caminho do 'expulsar' (humano, bot, recruta)
+      const T = j.time; if (!T || T.lider !== j.id) return;
+      for (const k of [...T.membros]) { if (k === j.id) continue; if (j.time !== T) break; this.time(id, { acao: 'expulsar', com: k }); }
+      return;
+    }
     // com: id do jogador na sala ou a conta do amigo (lista de amigos)
     const o = this.jogadores.get(String(m.com || '')) || this.porConta(String(m.com || ''));
     // Cecília e Dario (André 2026-11-13, "como se fosse um jogador real"): o botão só convida ou tira do time, sem fala no chat

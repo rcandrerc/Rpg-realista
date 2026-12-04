@@ -206,6 +206,10 @@ func _abrir_comandos(id: String, nome: String, i: float, modo := "", de := "") -
 	v.add_child(cab)
 	if modo == "tirar":
 		pass # só o botão "Tirar do time" (embaixo)
+	elif modo == "eu":
+		var bd := _botao_cmd("Desfazer time", "desfazer", _desfazer_time)
+		bd.add_theme_color_override("font_color", Color("ff9a8a"))
+		v.add_child(bd)
 	elif modo == "":
 		for c in COMANDOS:
 			v.add_child(_botao_cmd(str(c[1]), str(c[2]), _mandar_comando.bind(id, str(c[0]))))
@@ -266,6 +270,12 @@ func _mandar_pack(id: String, de: String, pra: String) -> void:
 	m.sons.tocar("q_anel_1", -18.0)
 	_fechar_comandos()
 
+# André 2026-12-04: tocar no meu nome na barra do time (só o líder) abre "Desfazer time": tira todos de uma vez
+func _desfazer_time() -> void:
+	m.rede("time", {"acao": "desfazer"})
+	m.sons.tocar("q_anel_1", -18.0)
+	_fechar_comandos()
+
 func _tirar_do_time(id: String) -> void:
 	m.rede("time", {"acao": "expulsar", "com": id})
 	m.sons.tocar("q_anel_1", -18.0)
@@ -288,7 +298,7 @@ func _arrumar_toques() -> void:
 		ids.append(str(t.id))
 	var linhas := _linhas()
 	var mostra: bool = not m.hud.esconder_combate
-	if _cmd != null and (m.tempo > _cmd_ate or not mostra or not (_cmd_id in ids or (_cmd_id == "*" and _tem_bot()))):
+	if _cmd != null and (m.tempo > _cmd_ate or not mostra or not (_cmd_id in ids or (_cmd_id == "*" and _tem_bot()) or _cmd_id == (str(m.online.meu_id) if m.online else ""))):
 		_fechar_comandos()
 	while _toques.size() < linhas.size():
 		var b := Button.new()
@@ -302,6 +312,7 @@ func _arrumar_toques() -> void:
 		add_child(b)
 		_toques.append(b)
 	var topo := _topo()
+	_arrumar_eu(mostra and time.size() > 1 and sou_lider(), linhas)
 	for i in _toques.size():
 		var b: Button = _toques[i]
 		b.visible = mostra and i < linhas.size()
@@ -345,6 +356,37 @@ func _arrumar_toques() -> void:
 		_todo.position = BARRAS + barras_d
 		_todo.size = Vector2(COL_W if grupos.size() >= 2 else 196.0, TOPO_TODO - 4.0)
 		_todo.scale = Vector2(barras_s, barras_s)
+
+var _eu: Button = null
+func _arrumar_eu(visivel: bool, linhas: Array) -> void: # meu nome embaixo das barras (líder): toque abre "Desfazer time"
+	if _eu == null:
+		_eu = Button.new()
+		_eu.focus_mode = Control.FOCUS_NONE
+		_eu.add_theme_font_size_override("font_size", 13)
+		Menu.estilo_botao(_eu, false)
+		_eu.add_theme_color_override("font_color", COR_TIME)
+		_eu.pressed.connect(func():
+			var eu_id := str(m.online.meu_id) if m.online else ""
+			if _cmd != null and _cmd_id == eu_id:
+				_fechar_comandos()
+				return
+			_cmd_x = 204.0
+			_abrir_comandos(eu_id, "", _eu_y, "eu"))
+		add_child(_eu)
+	_eu.visible = visivel
+	if not visivel:
+		if _cmd != null and _cmd_id == (str(m.online.meu_id) if m.online else "") and _cmd_id != "":
+			_fechar_comandos()
+		return
+	var fim := _topo()
+	for u in linhas:
+		fim = max(fim, float(u.y) + float(u.h) + 4.0)
+	_eu_y = fim
+	_eu.text = "%s ▾" % str(m.hud.nome)
+	_eu.position = BARRAS + barras_d + Vector2(0.0, fim) * barras_s
+	_eu.size = Vector2(COL_W if grupos.size() >= 2 else 196.0, 30.0)
+	_eu.scale = Vector2(barras_s, barras_s)
+var _eu_y := 0.0
 
 func _ready() -> void:
 	_barras = Control.new()
