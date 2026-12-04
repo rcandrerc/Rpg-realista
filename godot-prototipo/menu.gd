@@ -3152,11 +3152,11 @@ func montar_aliados() -> void:
 		cx.add_child(v)
 		v.add_child(rotulo("%s · clã Nv %d" % [str(c.get("n", "")), int(c.get("nvCla", 1))], 16, OURO_CLARO))
 		var prox := int(c.get("prox", 0))
-		v.add_child(rotulo("%s · %d%s" % [str(c.get("nivel", "")), int(c.get("r", 0)), (" / %d para o próximo" % prox) if prox > 0 else " (máximo)"], 13, TEXTO))
+		v.add_child(rotulo(("%s · %d / %d para o próximo" % [str(c.get("nivel", "")), int(c.get("r", 0)), prox]) if prox > 0 else ("%s · %d (máximo)" % [str(c.get("nivel", "")), int(c.get("r", 0))]), 13, TEXTO))
 		var no_time: bool = c.get("noTime", false) == true
 		var sobra := maxf(0.0, float(c.get("sobra", 0)) - (gasto if no_time else 0.0))
 		if int(c.get("i", 0)) > 0:
-			v.add_child(rotulo("Tempo de time: %s de %s nesta semana%s" % [_fmt_tempo(sobra), _fmt_tempo(float(c.get("semana", 0))), " · no seu time" if no_time else ""], 13, TEXTO))
+			v.add_child(rotulo(("Tempo de time: %s de %s nesta semana · no seu time" if no_time else "Tempo de time: %s de %s nesta semana") % [_fmt_tempo(sobra), _fmt_tempo(float(c.get("semana", 0)))], 13, TEXTO))
 		else:
 			v.add_child(rotulo("Sem tempo de time: precisa ser Conhecido", 13, APAGADO))
 		var ativa := false
@@ -3166,9 +3166,11 @@ func montar_aliados() -> void:
 			var tx := ""
 			var cor := TEXTO
 			if ativa:
-				tx = "Missão: %s · %d/%d · %s" % [str(M.get("txt", "")), int(M.get("n", 0)), int(M.get("meta", 1)), _fmt_tempo(float(M.get("sobra", 0)) - gasto)]
+				var dm := [str(M.get("txt", "")), int(M.get("n", 0)), int(M.get("meta", 1)), _fmt_tempo(float(M.get("sobra", 0)) - gasto)]
 				if int(M.get("longe", 0)) > 0:
-					tx += " · volte para perto do líder: %d s" % int(M.get("longe", 0))
+					tx = "Missão: %s · %d/%d · %s · volte para perto do líder: %d s" % (dm + [int(M.get("longe", 0))])
+				else:
+					tx = "Missão: %s · %d/%d · %s" % dm
 				cor = OURO
 			elif fe == "ok":
 				tx = "✓ Missão de hoje feita (%s)" % str(M.get("txt", ""))
