@@ -4,7 +4,7 @@ name: APK teste Tripo
 
 on:
   push:
-    branches: [claude/project-thread-ccpfr4]
+    branches: [claude/project-thread-ccpfr4, claude/project-thread-mu5yub]
     paths: ['ferramentas/teste-tripo/**', '.github/workflows/teste-tripo.yml']
 
 permissions:
