@@ -19,7 +19,8 @@ ok(viu.size >= 3, 'cai Tomo VII, VIII... e não só o VI');
 // ataque básico (André 2026-11-07): estava travado no Nv 1; sobe do 1 ao 5 só usando, sem livro
 const b = new Simulacao(MAPA_CLAREIRA), jb = b.adicionarJogador('B', 'Bia');
 jb.criando = false; jb.morto = false;
-for (let i = 0; i < 2000 && (jb.prog.habs.espada_basico?.nv || 1) < 5; i++) { jb.trava = 0; jb.cds = {}; b.usarHabQ('B', 'espada_basico'); b.passo?.(0.05); }
+const eb = b.inimigos[0]; // golpe de espada só sai com inimigo no alcance (André 2026-12-04, igual à magia)
+for (let i = 0; i < 2000 && (jb.prog.habs.espada_basico?.nv || 1) < 5; i++) { eb.x = jb.x + 1.2; eb.z = jb.z; eb.y = jb.y; eb.vida = eb.vidaMax = 1e9; eb.morto = false; eb.parado = 1e9; jb.trava = 0; jb.cds = {}; b.usarHabQ('B', 'espada_basico'); b.passo?.(0.05); }
 ok((jb.prog.habs.espada_basico?.nv || 1) === 5, 'ataque de espada chega ao Nv 5 usando');
 // faixa de "Parabéns!" (André 2026-11-07): ao aprender com o Tomo o servidor manda o evento 'tomo'
 {
