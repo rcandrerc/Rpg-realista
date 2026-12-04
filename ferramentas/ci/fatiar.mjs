@@ -10,10 +10,14 @@ import { fileURLToPath } from 'node:url';
 const aqui = dirname(fileURLToPath(import.meta.url));
 const pasta = join(aqui, '..', 'testes');
 const NOVO = 20;
+// travas que não podem sumir nem ficar de fora (André 2026-12-04: cérebro único dos bots, proibido divergir)
+const OBRIGATORIOS = ['regra-unica-bots.mjs', 'trava-cerebro-unico.mjs'];
 
 export function fatias(total) {
   const tempos = JSON.parse(readFileSync(join(aqui, 'tempos-testes.json'), 'utf8'));
   const testes = readdirSync(pasta).filter((f) => f.endsWith('.mjs')).sort();
+  const falta = OBRIGATORIOS.filter((f) => !testes.includes(f));
+  if (falta.length) throw new Error(`trava obrigatória sumiu: ${falta.join(', ')} (só com OK do André)`);
   const peso = (f) => tempos[f.slice(0, -4)] ?? NOVO;
   // maior primeiro, cada um vai para a fatia mais leve (empate: nome, para dar sempre o mesmo resultado)
   const ordem = [...testes].sort((a, b) => peso(b) - peso(a) || (a < b ? -1 : 1));
