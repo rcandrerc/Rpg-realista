@@ -125,7 +125,7 @@ export const Reputacao = {
   // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
   feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; } return M; },
   textoMissaoRep(M) {
-    if (M?.tipo === 'cacada') return `${REPUTACAO.cacada.nome}: matar ${M.meta} ${String(TIPOS_INIMIGO[M.b]?.nome || M.b).toLowerCase()} na ${M.lugar} junto com o líder`;
+    if (M?.tipo === 'cacada') { const n = String(TIPOS_INIMIGO[M.b]?.nome || M.b).toLowerCase(); return `${REPUTACAO.cacada.nome}: matar ${M.meta} ${/s$/.test(n) ? n : n.split(' ').map((w, i) => (i ? w : w + 's')).join(' ')} na ${M.lugar} junto com o líder`; }
     return '';
   },
   missaoInfoRep(j, cid, agora = Date.now()) {
