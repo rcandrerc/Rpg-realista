@@ -21,7 +21,7 @@
 // Android por falta de memória, com 988 MB de memória de vídeo; os 9 corpos VRoid eram ~224 MB dos ~382 MB de texturas.
 // As texturas dos corpos vão com METADE do tamanho (2048 -> 1024, 1024 -> 512; process/size_limit do Godot): ~154 MB
 // a menos na placa e ~156 MB a menos de arquivo. Fotos na Aparência (herói em tela cheia, a pior vista) sem diferença
-// no tamanho real. A pele cheia (<textura>_pele, pele-cheia.gd) sai da textura do corpo já importada, então já nasce
+// no tamanho real. As do cabelo (512x1024, em pé) ficam cheias: não deu para comparar nas fotos (ver limiteCorpo). A pele cheia (<textura>_pele, pele-cheia.gd) sai da textura do corpo já importada, então já nasce
 // com a metade e não leva limite de novo. CORPOS_METADE = false volta ao tamanho cheio.
 //
 // Roda no apk.yml antes e depois do "godot --import" (o cache do CI traz os .import antigos; textura nova só ganha
@@ -77,14 +77,17 @@ export function tamanhoImagem(arq) {
   return null;
 }
 
-// limite de tamanho (process/size_limit) de uma textura de corpo: metade do lado maior, 0 (sem limite) ou null quando o
-// arquivo ainda não existe (antes da 1ª importação): aí o .import fica como está, sem ir e voltar a cada build
+// limite de tamanho (process/size_limit) de uma textura de corpo: metade da largura, 0 (sem limite) ou null quando o
+// arquivo ainda não existe (antes da 1ª importação): aí o .import fica como está, sem ir e voltar a cada build.
+// Textura em pé (mais alta que larga, as 512x1024 do cabelo) fica cheia: o cabelo saiu preto nas fotos de teste, então
+// não deu para comparar, e o André aprovou o que as fotos mostraram (as 130 texturas com 1024 px ou mais de largura).
 export function limiteCorpo(arq) {
   if (!CORPOS_METADE) return 0;
   const t = tamanhoImagem(arq);
   if (!t) return null;
-  const lado = Math.max(t[0], t[1]);
-  return lado >= CORPO_MIN_METADE ? Math.floor(lado / 2) : 0;
+  const [largura, altura] = t;
+  if (altura > largura) return 0;
+  return largura >= CORPO_MIN_METADE ? Math.floor(largura / 2) : 0;
 }
 
 // "_Normal" sozinho (T_Brick_Normal, _nor_gl_1k); "NormalTree" é o tipo da árvore, não mapa de normais
