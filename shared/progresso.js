@@ -733,6 +733,9 @@ export function progressoValido(p) {
   { const d = placarDueloValido(p.duelos); if (d) n.duelos = d; } // placar de duelos (André 2026-11-17, shared/duelo.js)
   { const f = fichaJogadorValida(p.fic); if (f) n.fic = f; } // ficha do jogador, opcional (André 2026-11-23, FICHA_RECRUTA)
   { const g = patenteValida(p.gu); if (g) n.gu = g; }
+  { const r = repValida(p.rep); if (r) n.rep = r; } // reputação com outros clãs (André 2026-12-04, shared/reputacao.js)
+  if (p.repM && typeof p.repM.dia === 'string' && p.repM.f && typeof p.repM.f === 'object') { const f = {}; for (const [k, v] of Object.entries(p.repM.f).slice(0, 40)) if (k.length <= 20 && (v === 'ok' || v === 'falhou')) f[k] = v; n.repM = { dia: p.repM.dia.slice(0, 10), f }; } // missão do dia já feita, por clã
+  if (p.repA && typeof p.repA.cid === 'string' && typeof p.repA.tipo === 'string') { const A = p.repA, num = (v) => (Number.isFinite(v) ? v : 0); n.repA = { cid: A.cid.slice(0, 20), tipo: A.tipo.slice(0, 12), c: String(A.c || '').slice(0, 30), b: String(A.b || '').slice(0, 20), x: num(A.x), z: num(A.z), r: num(A.r), meta: num(A.meta) | 0, dura: num(A.dura), lugar: String(A.lugar || '').slice(0, 40), n: num(A.n) | 0, ate: num(A.ate), lg: 0, mt: num(A.mt), ...(A.dg ? { dg: String(A.dg).slice(0, 20) } : {}), ...(A.pk ? { pk: String(A.pk).slice(0, 30) } : {}), ...(A.car ? { car: String(A.car).slice(0, 20) } : {}), ...(A.perto ? { perto: num(A.perto), emb: num(A.emb) | 0 } : {}) }; } // a missão do dia em andamento
   if (typeof p.ctz === 'string' && p.ctz.length <= 40) n.ctz = p.ctz;
   if (typeof p.ctu === 'string' && p.ctu.length <= 40) n.ctu = p.ctu; // último upgrade manual do robô (COMBATE_TESTE.upgrade)
   if (p.ct === 1) { n.ct = 1; if (Number.isInteger(p.ctg) && p.ctg > 0) n.ctg = Math.min(p.ctg, 100000); } // combate de teste (COMBATE_TESTE): ligado e golpes contados para o desgaste // Patente de Guerra (André 2026-11-26, shared/patente.js)
@@ -769,6 +772,17 @@ export function placarDueloValido(o) {
 }
 
 // Arena PvP vinda da conta (prog.pvp, shared/arena.js): Insígnias (pts), vitórias, derrotas, empates, abates e quedas
+// Reputação com outros clãs (shared/reputacao.js): prog.rep = { [id do clã]: { r, u, q, sem, us } }
+function repValida(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const n = {}; let k = 0;
+  for (const [cid, R] of Object.entries(o)) {
+    if (++k > 40 || typeof cid !== 'string' || cid.length > 20 || !R || typeof R !== 'object') continue;
+    const num = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0);
+    n[cid] = { r: Math.round(num(R.r, 1e5)), u: num(R.u, 1e15), q: Math.round(num(R.q, 1e5)), sem: typeof R.sem === 'string' ? R.sem.slice(0, 10) : '', us: num(R.us, 1e7) };
+  }
+  return Object.keys(n).length ? n : null;
+}
 // Patente de Guerra (shared/patente.js): prog.gu = { m, a, x, l, u, p, v }
 export function patenteValida(g) {
   if (!g || typeof g !== 'object') return null;

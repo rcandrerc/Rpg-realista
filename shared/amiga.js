@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -317,11 +317,13 @@ export const Amiga = {
   // a fala de recusa com o nome do clã no lugar de {cla}. Recruta de clã bot, Kael e Varek guardam em AMIGA.falas só o nome
   // de quem copiam as falas da guerra (FALAS_GUERRA): aí valem as da Cecília ou do Dario, pelo gênero, como na criação deles
   falaRecusaAmiga(motivo) {
+    if (String(motivo).startsWith('aj:')) return `Sem acordo ainda. ${String(motivo).slice(3)}.`; // diplomacia (André 2026-12-04)
     const F = this.AMIGA.falas?.recusa ? this.AMIGA.falas : (this.AMIGA.genero === 'm' ? DARIO_DEF : CECILIA_DEF).falas;
     return (F.recusa[motivo] || F.recusa.vontade).replace(/\{cla\}/g, this.claBotAmiga()?.n || 'meu clã');
   },
   // o aviso do botão Time (o botão não fala no chat, André 2026-11-13) com o motivo; na etapa de time da história, diz o que fazer
   avisoForaDoTimeAmiga(motivo, j) {
+    if (String(motivo).startsWith('aj:')) return String(motivo).slice(3); // diplomacia: o aviso da reputação/Favor
     const n = this.AMIGA.nome, C = this.claBotAmiga();
     const t = motivo === 'semCla' && C ? `${n} só faz time com líder de clã. Funda o seu clã primeiro`
       : motivo === 'base' && C ? `${n} está defendendo a base do clã ${C.n} agora. Chame daqui a pouco`
@@ -2118,6 +2120,7 @@ export const Amiga = {
     if (!T) { T = { lider: dono.id, membros: [dono.id] }; dono.time = T; (this.times ||= new Set()).add(T); }
     if (this.cabeNoTime(T, this.grupoTime(a))) return false; // TIME.max por clã (André 2026-11-27)
     T.membros.push(a.id); a.time = T;
+    entrouTimeAliado(this, this, dono); // líder de outro clã: começa o bloco pago com Favor (shared/reputacao.js)
     for (const k of T.membros) if (k !== a.id) this.evento({ t: 'aviso', para: k, texto: `${this.AMIGA.nome} entrou no time` });
     Object.assign(a.ia, { fase: 'seguir', chegou: null, preso: 0, noTime: true, av: null, viagem: null });
     this.mudouTime(T);

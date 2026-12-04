@@ -160,14 +160,14 @@ async function tela() {
 // da barra de cima e ficam no Mais (a barra de baixo acende o Mais enquanto estão abertas).
 let aba = 'jogar';
 $('mapaBots').onchange = (e) => { gravar('painelBots', e.target.checked ? '1' : null); desenhar(); };
-const DO_MAIS = new Set(['leilao', 'bots', 'log', 'personagem', 'social', 'fazenda']);
+const DO_MAIS = new Set(['leilao', 'bots', 'log', 'personagem', 'social', 'fazenda', 'aliados']);
 function irAba(a) {
   aba = a;
   for (const o of $('abas').querySelectorAll('button')) o.classList.toggle('ativo', o.dataset.aba === a || (o.dataset.aba === 'mais' && DO_MAIS.has(a)));
   document.body.classList.toggle('abaCla', a === 'cla');
   $('cla').hidden = aba !== 'cla'; $('bots').hidden = aba !== 'bots'; $('log').hidden = aba !== 'log';
   $('leilaoAba').hidden = aba !== 'leilao'; if (aba === 'leilao') pedirLeilao();
-  $('mochilaAba').hidden = aba !== 'mochila'; $('missoesAba').hidden = aba !== 'missoes'; $('maisAba').hidden = aba !== 'mais'; $('personagemAba').hidden = aba !== 'personagem'; $('socialAba').hidden = aba !== 'social'; $('fazendaAba').hidden = aba !== 'fazenda';
+  $('mochilaAba').hidden = aba !== 'mochila'; $('missoesAba').hidden = aba !== 'missoes'; $('maisAba').hidden = aba !== 'mais'; $('personagemAba').hidden = aba !== 'personagem'; $('socialAba').hidden = aba !== 'social'; $('aliadosAba').hidden = aba !== 'aliados'; if (aba === 'aliados') { leve.aliados = leve.aliados || null; mandar('aliados', { acao: 'ver' }); desenharAliados(); } $('fazendaAba').hidden = aba !== 'fazenda';
   // tela do jogo (André 2026-11-27: "a mochila abre pela frente do mapa, como no jogo normal"): no mundo, Mochila, Missões,
   // Clã, Fazenda, PvP e Mais abrem por cima do mapa; o mapa, a barra de cima e os golpes continuam ali
   const sobre = !!leve.sala && a !== 'jogar';
@@ -1274,6 +1274,7 @@ function eventoLeve(e) {
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
+  else if (e.t === 'aliados') { leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
   else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
   else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
     const t = e.tier | 0; festaFaixa(t >= 3 ? { tipo: 'grande', cab: t >= 4 ? 'LENDÁRIO!' : 'QUE PEIXÃO!', titulo: e.nome, sub: e.peso, cor: '#d9a84d', tit: '#ffd23f', dur: 2.8 }
@@ -3386,6 +3387,40 @@ function desenharMissoes() {
   }
 }
 
+// ---------- Aliados (André 2026-12-04, shared/reputacao.js): todos os clãs da Chama com a reputação, o reloginho da
+// semana (tempo de time que sobra), a missão do dia (Aceitar, Ir, Desistir) e o botão de chamar o líder para o time. Com o
+// líder de outro clã é só time: nenhuma tarefa (André: "clicou no líder, não aparece nada").
+const fmtTempo = (s) => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+function desenharAliados() {
+  const raiz = $('aliadosAba'); if (aba !== 'aliados') return;
+  limpar(raiz);
+  if (!leve.sala) return foraDoMundo(raiz, 'os clãs aliados');
+  const L = leve.aliados; if (!L) { raiz.append(el('div', 'faz', 'Carregando…')); return; }
+  const gasto = Math.floor((Date.now() - (leve.aliadosT || Date.now())) / 1000); // o relógio anda na página entre uma lista e outra
+  const topo = el('div', 'card'); topo.append(el('div', 'nome', '🤝 Aliados'), el('div', 'faz', 'Faça a missão do dia de um clã para ganhar reputação. Cada nível dá um tempo por semana com o líder no seu time (volta na segunda). Sem missão por 3 dias, a reputação cai.'));
+  raiz.append(topo);
+  if (!L.length) raiz.append(el('div', 'faz', 'Nenhum clã aliado.'));
+  for (const c of L) {
+    const card = el('div', 'card'), M = c.missao;
+    card.append(el('div', 'nome', `${c.n} · clã Nv ${c.nvCla}`));
+    const barra = el('div', 'faz'); barra.textContent = `${c.nivel} · ${c.r}${c.prox ? ` / ${c.prox} para o próximo` : ' (máximo)'}`; card.append(barra);
+    const sobra = c.noTime ? Math.max(0, c.sobra - gasto) : c.sobra;
+    card.append(el('div', null, c.i ? `⏱️ ${fmtTempo(sobra)} de ${fmtTempo(c.semana)} nesta semana${c.noTime ? ' · no seu time' : ''}` : '⏱️ Sem tempo de time: precisa ser Conhecido'));
+    if (M) {
+      const mt = M.ativa ? `🎯 ${M.txt} · ${M.n}/${M.meta} · ${fmtTempo(Math.max(0, M.sobra - gasto))}${M.longe ? ` · volte para perto do líder: ${M.longe} s` : ''}`
+        : M.feito === 'ok' ? `✓ Missão de hoje feita (${M.txt})` : M.feito === 'falhou' ? `✗ Missão de hoje falhou. Volta amanhã` : `📜 Missão de hoje: ${M.txt} · +${M.ganha} de reputação`;
+      card.append(el('div', 'faz', mt));
+    }
+    const b = el('div', 'bts');
+    if (M && !M.ativa && !M.feito && !L.some((o) => o.missao?.ativa)) b.append(bt('Aceitar missão', () => mandar('aliados', { acao: 'aceitar', cla: c.id })));
+    if (M?.ativa) { b.append(bt('Ir', () => { irAba('jogar'); irLeve({ x: M.x, z: M.z, nome: 'Missão' }); })); b.append(bt('Desistir', () => { if (confirm('Desistir da missão de hoje?')) mandar('aliados', { acao: 'desistir' }); }, true)); }
+    if (c.i && sobra > 0 && !c.noTime && !M?.ativa) b.append(bt('👥 Chamar o líder pro time', () => mandar('time', { acao: 'convidar', com: c.lider }), true));
+    if (b.childNodes.length) card.append(b);
+    raiz.append(card);
+  }
+}
+setInterval(() => { if (aba === 'aliados' && leve.sala) mandar('aliados', { acao: 'ver' }); }, 15000);
+
 // ---------- aba Mais: o que não cabe nas 4 primeiras. O que ainda não existe no leve aparece apagado, com a etapa.
 function desenharMais() {
   const raiz = $('maisAba'); if (aba !== 'mais') return; limpar(raiz);
@@ -3397,6 +3432,7 @@ function desenharMais() {
   // Missões ganhou aba própria (etapa 3)
   item('🧍 Personagem', 'atributos, golpes, títulos', () => irAba('personagem'));
   item('👥 Gente e PvP', 'grupo, duelo, troca, amigos, arena 4x4', leve.sala ? () => irAba('social') : null);
+  item('🤝 Aliados', 'reputação com os clãs da Chama, missão do dia e tempo de time', leve.sala ? () => irAba('aliados') : null);
   item('🌾 Fazenda, base e cama', 'arar, plantar, regar, colher, construir, dormir', leve.sala ? () => irAba('fazenda') : null);
   item('❓ Como jogar', 'a dica da primeira vez', () => { dicaAberta = true; irAba('jogar'); });
   const w = el('button', 'item'); w.append(el('span', null, '📖 Wiki'), el('small', null, 'abre em outra aba')); w.onclick = () => open('wiki/', '_blank', 'noopener'); L.append(w);
