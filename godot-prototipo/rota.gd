@@ -343,8 +343,38 @@ func _heroi() -> Vector2:
 # o lugar marcado vai para dentro da parte andável do mapa (tocar fora da mata cai na beirada)
 func ajustar(alvo: Vector2) -> Vector2:
 	if m.mov and m.mov.has_method("limitar_ao_mapa"):
-		return m.mov.limitar_ao_mapa(alvo.x, alvo.y, 0.6)
+		var lim: Vector2 = m.mov.limitar_ao_mapa(alvo.x, alvo.y, 0.6)
+		# André 2026-12-04: em Aurora o "Ir" dizia "outro continente". As áreas andáveis de limitar_ao_mapa são só as de
+		# Vael (z até ~200): um toque em Aurora fora do chão andável era puxado para Vael. Agora cai na terra andável
+		# mais perto DA MESMA TERRA (grade do mundo); só sem achar uma perto volta ao jeito antigo.
+		var T = m.terreno
+		if T != null and not T.mundo_g.is_empty() and lim != alvo:
+			var t0: int = T.terra_id(alvo.x, alvo.y)
+			if t0 > 0 and T.terra_id(lim.x, lim.y) != t0:
+				var q := _terra_andavel_perto(alvo, t0)
+				if q.x < INF:
+					return q
+		return lim
 	return alvo
+
+# ponto andável (terra_mundo, com folga de 0,6 m) da terra `t` mais perto de `p`, até 160 m; Vector2(INF, INF) = não achou
+func _terra_andavel_perto(p: Vector2, t: int) -> Vector2:
+	var T = m.terreno
+	var passo: float = float(T.mundo_g.passo)
+	var melhor := Vector2(INF, INF)
+	var md := INF
+	var n := int(ceil(160.0 / passo))
+	for di in range(-n, n + 1):
+		for dj in range(-n, n + 1):
+			var q := Vector2(roundf(p.x / passo) * passo + di * passo, roundf(p.y / passo) * passo + dj * passo)
+			var d := p.distance_to(q)
+			if d >= md or d > 160.0:
+				continue
+			if T.terra_id(q.x, q.y) == t and T.terra_mundo(q.x, q.y) and T.terra_mundo(q.x + 0.6, q.y) and T.terra_mundo(q.x - 0.6, q.y) \
+					and T.terra_mundo(q.x, q.y + 0.6) and T.terra_mundo(q.x, q.y - 0.6):
+				md = d
+				melhor = q
+	return melhor
 
 # A névoa (André 2026-11-11, "Ir para" da missão ativa): a rota não passa por estrada que está numa região ainda fechada
 # (nevoa.gd). Os pontos da rede dentro da névoa ficam desligados no AStar; refaz só quando uma missão abre região.
