@@ -1477,6 +1477,10 @@ func evento(ev: Dictionary) -> void:
 			if m.menu:
 				m.menu.ver_recruta(ev)
 			return
+		"aliados": # aba Aliados da janela do Clã (menu.gd montar_aliados, shared/reputacao.js)
+			if m.menu:
+				m.menu.aliados_do_servidor(ev)
+			return
 		"claCandidatos": # os 3 candidatos do Recrutador, com ficha (troca.gd, André 2026-11-23)
 			if m.troca:
 				m.troca.mostrar_candidatos(ev)

@@ -48,7 +48,7 @@ const MEDALHAO := 52.0
 const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "aparencia"]
 # André 2026-11-11: Missões saiu do menu do personagem e ganhou ícone no menu do topo (abre só ela)
 const ABAS_MISSOES := ["missoes", "diarias", "guilda", "cla_missoes"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
-const ABAS_CLA := ["cla"] # clã e recrutas (André 2026-11-22), janela própria
+const ABAS_CLA := ["cla", "aliados"] # Aliados: reputação com os clãs da Chama (André 2026-12-04); clã e recrutas (André 2026-11-22), janela própria
 const ABAS_BOLSA := ["mochila", "criar", "recipedia", "loja"] # Recipedia: todas as receitas para consultar (André 2026-11-21)
 # submenus da aba Criar
 # "aqui" (André 2026-11-05: "unificar os menus"): o botão de ação da mesa abre esta mesma aba Criar no submenu do que
@@ -1064,7 +1064,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new()
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["cla", "Clã"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
@@ -1173,6 +1173,8 @@ func abrir(qual := "", sub := "") -> void:
 			rede("guilda", {"acao": "ver"})
 		if qual == "cla_missoes" and m.on(): # a escolta e o tempo da próxima vêm do servidor na hora
 			rede("cla", {"acao": "ver"})
+		if qual == "aliados" and m.on(): # a reputação, o relógio da semana e a missão do dia vêm do servidor (shared/reputacao.js)
+			rede("aliados", {"acao": "ver"})
 		if qual == "cla" and m.on() and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
 			rede("cla", {"acao": "ver"})
 		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
@@ -1428,6 +1430,9 @@ func atualizar() -> void:
 		montar_guilda()
 	elif aba == "cla_missoes":
 		montar_cla_missoes()
+		_quebrar_linhas(conteudo)
+	elif aba == "aliados":
+		montar_aliados()
 		_quebrar_linhas(conteudo)
 	elif aba == "cla":
 		montar_cla()
@@ -3096,6 +3101,102 @@ func _cla_vivo() -> void:
 		_cla_timer = false
 		if aberto() and (aba == "cla" or aba == "cla_missoes") and m.on():
 			rede("cla", {"acao": "ver"}))
+
+# Aliados (André 2026-12-04, regras em shared/reputacao.js): a reputação com cada clã da Chama, o tempo de time da
+# semana (volta na segunda 00h) e a missão do dia de cada clã (Caçada, Escolta ou Dungeon), igual à aba do jogo leve.
+var aliados = null # a lista do servidor (aliadosInfo); null = ainda não chegou
+var aliados_t := 0
+var _aliados_timer := false
+func aliados_do_servidor(ev: Dictionary) -> void:
+	aliados = ev.get("lista", [])
+	aliados_t = Time.get_ticks_msec()
+	if aberto() and aba == "aliados":
+		atualizar()
+
+func _fmt_tempo(seg: float) -> String:
+	var s := maxi(0, int(seg))
+	var h := s / 3600
+	var mi := (s % 3600) / 60
+	return ("%d h %02d" % [h, mi]) if h > 0 else ("%d min" % mi)
+
+func montar_aliados() -> void:
+	if not m.on():
+		conteudo.add_child(rotulo("Os clãs aliados só funcionam online.", 14, APAGADO))
+		return
+	if not _aliados_timer: # a cada 10 s, enquanto a aba está aberta
+		_aliados_timer = true
+		get_tree().create_timer(10.0).timeout.connect(func():
+			_aliados_timer = false
+			if aberto() and aba == "aliados" and m.on():
+				rede("aliados", {"acao": "ver"}))
+	if not (aliados is Array):
+		conteudo.add_child(rotulo("Carregando...", 14, APAGADO))
+		return
+	conteudo.add_child(rotulo("Aliados", 18, OURO_CLARO))
+	conteudo.add_child(rotulo("Faça a missão do dia de um clã para ganhar reputação. Cada nível dá um tempo por semana com o líder no seu time (volta na segunda). Sem missão por 3 dias, a reputação cai.", 13, APAGADO))
+	if aliados.is_empty():
+		conteudo.add_child(rotulo("Nenhum clã aliado.", 14, APAGADO))
+		return
+	var gasto := float(Time.get_ticks_msec() - aliados_t) / 1000.0 # o relógio anda entre uma lista e outra
+	var alguma_ativa := false
+	for c in aliados:
+		var M0 = c.get("missao")
+		if M0 is Dictionary and M0.get("ativa", false):
+			alguma_ativa = true
+	for c in aliados:
+		var M = c.get("missao")
+		var cx := PanelContainer.new()
+		cx.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		cx.add_child(v)
+		v.add_child(rotulo("%s · clã Nv %d" % [str(c.get("n", "")), int(c.get("nvCla", 1))], 16, OURO_CLARO))
+		var prox := int(c.get("prox", 0))
+		v.add_child(rotulo(("%s · %d / %d para o próximo" % [str(c.get("nivel", "")), int(c.get("r", 0)), prox]) if prox > 0 else ("%s · %d (máximo)" % [str(c.get("nivel", "")), int(c.get("r", 0))]), 13, TEXTO))
+		var no_time: bool = c.get("noTime", false) == true
+		var sobra := maxf(0.0, float(c.get("sobra", 0)) - (gasto if no_time else 0.0))
+		if int(c.get("i", 0)) > 0:
+			v.add_child(rotulo(("Tempo de time: %s de %s nesta semana · no seu time" if no_time else "Tempo de time: %s de %s nesta semana") % [_fmt_tempo(sobra), _fmt_tempo(float(c.get("semana", 0)))], 13, TEXTO))
+		else:
+			v.add_child(rotulo("Sem tempo de time: precisa ser Conhecido", 13, APAGADO))
+		var ativa := false
+		if M is Dictionary:
+			ativa = M.get("ativa", false) == true
+			var fe := str(M.get("feito", ""))
+			var tx := ""
+			var cor := TEXTO
+			if ativa:
+				var dm := [str(M.get("txt", "")), int(M.get("n", 0)), int(M.get("meta", 1)), _fmt_tempo(float(M.get("sobra", 0)) - gasto)]
+				if int(M.get("longe", 0)) > 0:
+					tx = "Missão: %s · %d/%d · %s · volte para perto do líder: %d s" % (dm + [int(M.get("longe", 0))])
+				else:
+					tx = "Missão: %s · %d/%d · %s" % dm
+				cor = OURO
+			elif fe == "ok":
+				tx = "✓ Missão de hoje feita (%s)" % str(M.get("txt", ""))
+				cor = VERDE_DIARIA
+			elif fe == "falhou":
+				tx = "✗ Missão de hoje falhou. Volta amanhã"
+				cor = Color(1.0, 0.55, 0.45)
+			else:
+				tx = "Missão de hoje: %s · +%d de reputação" % [str(M.get("txt", "")), int(M.get("ganha", 0))]
+			v.add_child(rotulo(tx, 13, cor))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var cid := str(c.get("id", ""))
+		if M is Dictionary and not ativa and str(M.get("feito", "")) == "" and not alguma_ativa:
+			h.add_child(botao("Aceitar missão", func(): rede("aliados", {"acao": "aceitar", "cla": cid}), 14, true))
+		if ativa:
+			var mx := float(M.get("x", 0))
+			var mz := float(M.get("z", 0))
+			h.add_child(botao("Ir", func(): ir_diaria({"alvo": {"x": mx, "z": mz, "nome": "a missão"}}), 14, true))
+			h.add_child(botao("Desistir", func(): rede("aliados", {"acao": "desistir"}), 14))
+		var lid := str(c.get("lider", ""))
+		if int(c.get("i", 0)) > 0 and sobra > 0.0 and not no_time and not ativa and lid != "":
+			h.add_child(botao("Chamar o líder pro time", func(): rede("time", {"acao": "convidar", "com": lid}), 14))
+		if h.get_child_count() > 0:
+			v.add_child(h)
+		conteudo.add_child(cx)
 
 # Fixar no atalho (André 2026-11-23: "qualquer missão, da guilda ou do clã, eu posso marcar para ficar aparecendo no
 # atalho de missões"): o botão de cada missão. Fixada, o cartão da tela (missao_ativa.gd) mostra ela no lugar da história.
