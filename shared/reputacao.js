@@ -92,7 +92,8 @@ export const Reputacao = {
   aliadosInfo(j, agora = Date.now()) {
     if (!j?.prog) return [];
     const raca = this.racaDe?.(j), noTime = new Set([...(this.ajudasCla?.values() || [])].filter((A) => A.jid === j.id).map((A) => A.cid));
-    return CLAS_NPC.filter((C) => !raca || C.raca === raca).map((C) => {
+    if (raca !== REPUTACAO.raca) return []; // só os clãs da Chama, e só para quem é da Chama
+    return CLAS_NPC.filter((C) => C.raca === REPUTACAO.raca).map((C) => {
       const m = this.multCla(C.id), R = this.repCom(j, C.id, agora), nv = nivelRep(R.r, m), prox = REPUTACAO.niveis[nv + 1];
       return { id: C.id, n: C.n, lider: C.lider, nvCla: this.clasNpc?.[C.id]?.nv || 1, r: R.r | 0, nivel: REPUTACAO.niveis[nv].n, i: nv, prox: prox ? Math.round(prox.min * m) : null,
         semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora) };
@@ -128,7 +129,8 @@ export const Reputacao = {
       return { tipo, x: L?.x ?? 0, z: L?.z ?? 0, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' };
     }
     if (tipo === 'cacada') {
-      const L = CACA.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : CACA.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
+      // nunca na terra da outra raça (as clareiras do Juncal são da Geada)
+      const r = this.racaDe(j), M = CACA.filter((c) => !c.raca || c.raca === r), L = M.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : M.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
       return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
     }
     return null;
@@ -151,7 +153,7 @@ export const Reputacao = {
   // aceitar a missão do dia do clã cid: o líder entra no time só para ela. '' = começou; senão o aviso
   aceitarMissaoRep(j, cid, agora = Date.now()) {
     const C = this.claRep(cid); if (!C || !j?.prog) return 'Esse clã não tem missão';
-    if (this.racaDe?.(j) && C.raca !== this.racaDe(j)) return 'Esse clã é da outra raça';
+    if (C.raca !== REPUTACAO.raca || this.racaDe(j) !== C.raca) return 'Esse clã não tem missão para você';
     if (j.prog.repA) return 'Termine a missão que você já aceitou';
     if (this.feitasHojeRep(j, agora).f[cid]) return `A missão de hoje de ${C.n} já foi. Volta amanhã`;
     const x = liderDoClaCtx(this, C), a = x?.amiga;
