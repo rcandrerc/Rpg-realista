@@ -5115,8 +5115,9 @@ export const REPUTACAO = {
   // Aceitou: o líder entra no seu time só para ela (não gasta o tempo da semana) e sai quando ela acaba. Longe do lugar
   // dela mais que longe m por mais que longeS s = falhou ("Volte para perto do líder"); morreu, tem morteS s para voltar.
   // Falhar não tira reputação: só perde a missão do dia.
-  tipos: ['cacada'],
+  tipos: ['cacada', 'dungeon'],
   cacada: { n: 20, dura: 1200, nome: 'Caçada' },
+  dungeon: { dura: 2400, nome: 'Dungeon' }, // o líder dá o passe; falhou ou desistiu, o passe volta (se não foi usado)
   longe: 40, longeS: 60, morteS: 180,
 };
 export const CLAS_NPC_REGRAS = { entre: 6, primeiro: 0.5, reserva: 300, folga: 0.2, pocoesLider: 30 }; // pocoesLider: o líder nunca põe no cofre o ouro de 30 poções do nível dele (poção e conserto para grindar; 2026-12-01: sem isso ficava com 0 e não saía) // // folga: o cofre do clã bot guarda as contas da semana + 20% (André 2026-12-01) // h reais entre contratações (a 1ª: primeiro h); ouro que o líder nunca gasta
