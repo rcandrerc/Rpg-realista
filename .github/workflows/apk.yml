@@ -5,13 +5,15 @@
 # Detalhes e a chave de assinatura: ferramentas/apk/LEIAME.md
 name: APK do app Godot
 
+# ferramentas/texturas/** (2026-12-04): celular.mjs e pele-cheia.gd decidem como as texturas entram no APK e no pacote;
+# mudança só neles também precisa gerar de novo (antes ficava esperando o próximo merge no godot-prototipo).
 on:
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'client/**', 'shared/**', '.github/workflows/apk.yml']
+    paths: ['godot-prototipo/**', 'client/**', 'shared/**', 'ferramentas/texturas/**', '.github/workflows/apk.yml']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths: ['godot-prototipo/**', 'client/**', 'shared/**', '.github/workflows/apk.yml']
+    paths: ['godot-prototipo/**', 'client/**', 'shared/**', 'ferramentas/texturas/**', '.github/workflows/apk.yml']
   workflow_dispatch:
     inputs:
       maquina:
