@@ -5089,7 +5089,7 @@ export function defRecruta(m, lider, nomeCla, raca) {
 // parar m/s (para sair de novo precisa de sair m/s) e a menos de perto m do lugar. correr: acima disso, anima corrida.
 // suave: quanto a medida da velocidade do líder acompanha por s; maxLider: acima disso foi pulo (não é velocidade).
 // escolta: lugar dos recrutas da caravana do clã bot em volta do carrinho do líder (caravana.js escoltaAmiga).
-export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14 };
+export const SEGUE_VEICULO = { atras: 4.2, fila: 1.9, lado: 0.9, ganho: 1.1, parar: 0.35, sair: 0.8, perto: 1.2, correr: 3.4, suave: 4, maxLider: 14, pulo: 4, janela: 0.8, comando: 6, posSuave: 3 };
 
 // min (André 2026-12-03: "assim que tiver o carrinho já poderia fazer"): 0 = o líder sai sozinho e leva os recrutas que tiver
 // (era 2 desde 01/12; com o clã Nv 1 sem vaga, a caravana só sairia no clã Nv 3). Sozinho, ele mesmo põe e tira os packs do carrinho
