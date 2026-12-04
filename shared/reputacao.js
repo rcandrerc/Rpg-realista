@@ -8,6 +8,7 @@
 // - clã de nível mais alto pede mais pontos para cada nível (REPUTACAO.multCla).
 // A conta fica no prog de quem chama (prog.rep[id do clã] = { r, u, q, sem, us }), igual para jogador ou bot líder.
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
+import { territorioDe } from './base.js';
 import { REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS } from './dados.js';
 import { guardar, tirar, contar } from './progresso.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
@@ -129,8 +130,8 @@ export const Reputacao = {
       return { tipo, x: L?.x ?? 0, z: L?.z ?? 0, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' };
     }
     if (tipo === 'cacada') {
-      // nunca na terra da outra raça (as clareiras do Juncal são da Geada)
-      const r = this.racaDe(j), M = CACA.filter((c) => !c.raca || c.raca === r), L = M.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : M.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
+      // nunca na terra da outra raça (Juncal e o lado leste de Vael são da Geada: base.js territorioDe)
+      const r = this.racaDe(j), M = CACA.filter((c) => (!c.raca || c.raca === r) && [r, 'livre', null].includes(territorioDe(c.x, c.z))), L = M.filter((c) => (c.nivel || 1) <= nv + 2), c = L.length ? L.reduce((a, b) => ((b.nivel || 1) > (a.nivel || 1) ? b : a)) : M.reduce((a, b) => ((b.nivel || 1) < (a.nivel || 1) ? b : a));
       return { tipo, c: c.id, b: c.bicho, x: c.x, z: c.z, r: c.r || 20, meta: REPUTACAO.cacada.n, dura: REPUTACAO.cacada.dura, lugar: c.nome };
     }
     return null;

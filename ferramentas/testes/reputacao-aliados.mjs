@@ -158,6 +158,8 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
 // Geada não vê nenhum; a Caçada nunca cai numa clareira da Geada
 {
   const { CLAS_NPC, CACA, REPUTACAO } = await import('../../shared/dados.js');
+  const { territorioDe } = await import('../../shared/base.js');
+  const daChama = (M) => { const c = CACA.find((o) => o.id === M.c); return c && c.raca !== 'geada' && territorioDe(c.x, c.z) !== 'geada'; };
   const Z1 = s.adicionarJogador('Z1', 'SoChama', undefined, { conta: 608 }); Z1.criando = false; Z1.ciente = true;
   const L = s.aliadosInfo(Z1);
   ok(L.length === CLAS_NPC.filter((C) => C.raca === 'chama').length && L.every((c) => CLAS_NPC.find((C) => C.id === c.id).raca === 'chama'), `lista só da Chama (${L.map((c) => c.id).join(',')})`);
@@ -165,8 +167,8 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   ok(s.aliadosInfo(Z1).length === 0 && /não tem missão/.test(s.aceitarMissaoRep(Z1, 'chama')), 'Geada: sem aliados nem missão');
   ok(/não tem missão/.test(s.aceitarMissaoRep(Z1, 'geada2')), 'clã da Geada não dá missão');
   Z1.raca = 'chama';
-  for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); if (M?.tipo === 'cacada') ok(CACA.find((c) => c.id === M.c)?.raca !== 'geada', `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
+  for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); if (M?.tipo === 'cacada') ok(daChama(M), `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
   const t0 = REPUTACAO.tipos; REPUTACAO.tipos = ['cacada'];
-  for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); ok(CACA.find((c) => c.id === M.c)?.raca !== 'geada', `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
+  for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); ok(daChama(M), `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
   REPUTACAO.tipos = t0;
 }
