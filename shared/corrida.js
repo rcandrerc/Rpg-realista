@@ -161,6 +161,7 @@ export const Corrida = {
       this.bauCorrida(C, j);
     }
     this.avisoCorrida(C, `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
+    this.vitoriaMissaoRep?.(C); // missão do dia de clã aliado: Dungeon (shared/reputacao.js)
   },
   // o baú de um herói: tudo direto na mochila; o app mostra só os ícones (dg_bau)
   bauCorrida(C, j) {

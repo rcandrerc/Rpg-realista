@@ -260,6 +260,8 @@ export function entrouTimeAliado(sim, x, j) {
   sim.comecarAjudaCla?.(j, K.C.id, x.amiga?.id);
 }
 
+// o bot líder do clã bot C (o contexto dele, ou null): quem a diplomacia chama (missão do dia, shared/reputacao.js)
+export function liderDoClaCtx(sim, C) { return C ? sim.amigosIa?.find((y) => y.AMIGA.id === C.lider) || null : null; }
 // ---------- SEGURA O LUGAR NA MORTE ----------
 // André 2026-12-04 ("3 minutos ele segura a posição... serve para todos, tanto para os recrutas quanto para os líderes...
 // não estou teleportando, mas em caso de morte, sim"): o jogador do time caiu, todo bot do time dele (recruta, líder de
