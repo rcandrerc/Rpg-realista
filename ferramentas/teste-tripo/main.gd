@@ -619,6 +619,14 @@ func _desenhar() -> void:
 	var tb := "Animações: " + ("JOGO" if usando_jogo else "TRIPO")
 	var wb := fb.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	hud.draw_string(fb, rb.position + Vector2((rb.size.x - wb) * 0.5, 32), tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
+	# André 2026-12-04: jeitos da corrida do lobo (A B C D) e câmera lenta para ver as patas
+	if lobo and lobo.estilo:
+		for par in [[_rect_estilo(), "Corrida " + lobo.estilo.NOMES[lobo.estilo.estilo]], [_rect_lento(), "Câmera lenta: " + ("SIM" if Engine.time_scale < 1.0 else "não")]]:
+			var r: Rect2 = par[0]
+			hud.draw_rect(r, Color(0.1, 0.088, 0.072, 0.88))
+			hud.draw_rect(r, COR_BORDA, false, 2.0)
+			var w := fb.get_string_size(par[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			hud.draw_string(fb, r.position + Vector2((r.size.x - w) * 0.5, 31), par[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.92, 0.7))
 	if Time.get_ticks_msec() < 9000: # dica só no começo
 		var f := ThemeDB.fallback_font
 		var txt := "Esquerda: joystick (metade anda, fim corre)   ·   Resto da tela: girar câmera   ·   Dois dedos: zoom"
@@ -627,6 +635,12 @@ func _desenhar() -> void:
 
 func _rect_montar() -> Rect2:
 	return Rect2(Vector2(hud.size.x - 500, 14), Vector2(230, 48))
+
+func _rect_estilo() -> Rect2:
+	return Rect2(Vector2(hud.size.x - 500, 70), Vector2(230, 48))
+
+func _rect_lento() -> Rect2:
+	return Rect2(Vector2(hud.size.x - 250, 70), Vector2(230, 48))
 
 func _rect_troca() -> Rect2:
 	return Rect2(Vector2(hud.size.x - 250, 14), Vector2(230, 48))
@@ -647,6 +661,12 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		if ev.pressed and _rect_montar().has_point(ev.position):
 			_montar(not montado)
+			return
+		if ev.pressed and lobo and lobo.estilo and _rect_estilo().has_point(ev.position):
+			lobo.estilo.estilo = (lobo.estilo.estilo + 1) % lobo.estilo.NOMES.size()
+			return
+		if ev.pressed and lobo and lobo.estilo and _rect_lento().has_point(ev.position):
+			Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.3
 			return
 		if ev.pressed and _rect_troca().has_point(ev.position):
 			_trocar_animacoes()

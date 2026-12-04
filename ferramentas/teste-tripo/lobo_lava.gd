@@ -11,6 +11,7 @@ extends Node3D
 const MODELO := "res://lobo.glb"
 const ANIMS_JOGO := "res://lobo_anims_jogo.res"
 var do_jogo := false
+var estilo: Node # lobo_estilo.gd: jeitos da corrida para o André escolher (botão no teste)
 const ALTURA := 1.35 # m do chão à ponta das orelhas, como o lobo do jogo (lobo.glb x 1/0,82: 1,34 m)
 const VEL_ANDAR := 3.0
 const VEL_CORRER := 9.0
@@ -73,7 +74,12 @@ func _ready() -> void:
 	if ResourceLoader.exists(ANIMS_JOGO):
 		anim.add_animation_library("jogo", load(ANIMS_JOGO))
 		do_jogo = true
-		natural = {"andar": 3.0, "corrida": 8.0} # PASSO do montaria.gd do jogo (m/s sem a pata deslizar)
+		# PASSO do montaria.gd do jogo (3 e 8 m/s sem a pata deslizar), x quadril do lobo de lava / do lobo do jogo
+		# (0,79 / 0,83 m): passada um pouco mais curta, patas um pouco mais ligeiras
+		natural = {"andar": 2.85, "corrida": 7.6}
+		estilo = load("res://lobo_estilo.gd").new()
+		sk.add_child(estilo)
+		estilo.preparar(self)
 	print("lobo: escala ", escala, " m/s natural ", natural)
 	_arvore()
 
@@ -332,7 +338,7 @@ func mover(mistura: float) -> float:
 		if anim.current_animation != quer:
 			anim.play(quer, 0.25)
 		var ref: float = natural.corrida if quer == "jogo/corrida" else natural.andar
-		anim.speed_scale = clampf(vel / ref, 0.6, 1.25) if quer != "jogo/parada" else 1.0
+		anim.speed_scale = clampf(vel / ref, 0.6, 1.25) * (estilo.ritmo() if estilo else 1.0) if quer != "jogo/parada" else 1.0
 		return vel
 	if mistura <= 0.12:
 		vel = lerp(0.0, 0.8, mistura / 0.12)
