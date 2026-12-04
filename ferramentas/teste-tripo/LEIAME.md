@@ -21,3 +21,10 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - A Ruiva do jogo vai montada com a pose do `cavalgar.gd` (cópia do `godot-prototipo/cavalgar.gd`). O workflow tira
   o `ruiva.glb` do cache dos modelos do APK do jogo. Botão no alto "Descer do lobo"/"Montar no lobo".
 - Nada disso entra no Age of Embers sem o OK do André.
+
+## Atualização dentro do app (2026-12-04)
+
+- O app abre pelo `boot.gd`: lê `conteudo.json` do release `teste-tripo`; se a versão for mais nova, baixa o
+  `conteudo.pck` (o app inteiro sem o motor) para `user://` e abre por ele. Sem internet abre o que já tem.
+- APK novo só quando muda o motor ou o próprio `boot.gd`. Conteúdo novo: não use `class_name` novo (use preload).
+- Assinado com a chave oficial (secrets ANDROID_KEYSTORE_*, a mesma do jogo): instala por cima.

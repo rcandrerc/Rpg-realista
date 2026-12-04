@@ -1,5 +1,6 @@
 # APK de teste do personagem do Tripo (ferramentas/teste-tripo): app separado, com.rcandrerc.testetripo,
 # instala ao lado do Age of Embers. Só roda no ramo do teste; não mexe no jogo nem no release "apk".
+# Assinado com a chave oficial (instala por cima) e com atualização dentro do app (conteudo.pck + conteudo.json).
 name: APK teste Tripo
 
 on:
@@ -48,32 +49,46 @@ jobs:
           TPL=~/.local/share/godot/export_templates/${GODOT/-/.}
           mkdir -p "$TPL" && mv templates/* "$TPL"/
           echo "GODOT_BIN=/tmp/Godot_v${GODOT}_linux.x86_64" >> $GITHUB_ENV
-      - name: Android SDK e chave de teste
+      - name: Android SDK e chave oficial
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_SENHA: ${{ secrets.ANDROID_KEYSTORE_SENHA }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" > /dev/null
           mkdir -p ~/.config/godot
           V=$(echo "$GODOT" | cut -d. -f1,2)
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$V.tres
-          keytool -genkeypair -keystore /tmp/teste.keystore -alias teste -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass testetripo -keypass testetripo -dname "CN=Teste Tripo"
+          # chave oficial (a mesma do Age of Embers, fontes chaves/android): o APK novo instala por cima do anterior.
+          # Antes cada build gerava uma chave descartável e o André tinha que desinstalar o app de teste.
+          [ -n "$KS_B64" ] || { echo "::error::Sem ANDROID_KEYSTORE_BASE64 nos Secrets"; exit 1; }
+          echo "$KS_B64" | base64 -d > /tmp/teste.keystore
+          echo "::add-mask::$KS_SENHA"
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/teste.keystore" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=teste" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=testetripo" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${KS_ALIAS:-prototipo}" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_SENHA" >> $GITHUB_ENV
       - name: Importar e exportar
         working-directory: ferramentas/teste-tripo
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          echo "${{ github.run_number }}" > versao.txt
           $GODOT_BIN --headless --import || true
           $GODOT_BIN --headless --export-release Android $GITHUB_WORKSPACE/teste-tripo.apk
           ls -la $GITHUB_WORKSPACE/teste-tripo.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs $GITHUB_WORKSPACE/teste-tripo.apk | grep -i "SHA-1" # o certo: 08:B6:1B...0D:CC
+          # atualização dentro do app (boot.gd): o mesmo conteúdo num pacote, mais o manifesto com a versão
+          $GODOT_BIN --headless --export-pack Android $GITHUB_WORKSPACE/conteudo.pck
+          ls -la $GITHUB_WORKSPACE/conteudo.pck
+          printf '{"versao": %s, "pck": "conteudo.pck", "tamanho": %s}\n' "${{ github.run_number }}" "$(stat -c %s $GITHUB_WORKSPACE/conteudo.pck)" > $GITHUB_WORKSPACE/conteudo.json
       - name: Publicar no release teste-tripo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view teste-tripo > /dev/null 2>&1 || gh release create teste-tripo --prerelease --target ${{ github.sha }} \
             --title "Teste Tripo (app separado)" --notes "APK de teste do personagem do Tripo. Não é o Age of Embers."
-          gh release upload teste-tripo teste-tripo.apk --clobber
+          gh release upload teste-tripo teste-tripo.apk conteudo.pck --clobber
+          gh release upload teste-tripo conteudo.json --clobber # por último: o app só vê a versão nova com o pacote já no ar
       - uses: actions/upload-artifact@v4
         with:
           name: teste-tripo-apk

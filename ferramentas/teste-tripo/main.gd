@@ -50,7 +50,11 @@ var _mola_y := 0.0 # quadril preso na sela por uma mola (como no montaria.gd)
 var _mola_v := 0.0
 var _sela_ant := INF
 
+var versao := "?" # do versao.txt (o pacote baixado traz o dele)
+
 func _ready() -> void:
+	if FileAccess.file_exists("res://versao.txt"):
+		versao = FileAccess.get_file_as_string("res://versao.txt").strip_edges()
 	_ambiente()
 	_praca()
 	_espantalho()
@@ -766,7 +770,7 @@ func _acertar() -> void:
 	tw.chain().tween_callback(t.queue_free)
 
 func _process(dt: float) -> void:
-	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+	fps_label.text = "%d FPS · versão %s" % [Engine.get_frames_per_second(), versao]
 	hud.queue_redraw()
 	var agora := Time.get_ticks_msec() / 1000.0
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
