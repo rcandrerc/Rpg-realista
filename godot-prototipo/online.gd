@@ -1324,7 +1324,7 @@ func evento(ev: Dictionary) -> void:
 				if fase == "cancela":
 					m.volta.cancelar("") # o aviso do porquê vem do servidor
 				elif fase == "chegou":
-					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true) # totem: chegou num totem de teleporte
+					m.volta.chegar(Vector3(float(ev.x), float(ev.y), float(ev.z)), str(ev.get("totem", "")), ev.get("guilda", false) == true, int(ev.get("poco", 0)) == 1) # totem: chegou num totem de teleporte; poco: o poço da dungeon (shared/corrida.js)
 				return # "comeca": aqui no celular já começou na hora do toque
 			var no = corpos.get(id)
 			if no == null:

@@ -2361,7 +2361,17 @@ export const Cla = {
     const tem = (k) => contar(E.bau || [], k) + contar(L?.prog?.mochila || [], k);
     for (const [k, q] of Object.entries(N.mat || {})) {
       const r = CLAS_NPC_ORDENS.mat[k]; if (!r || !RECURSOS_CLA[r]) continue;
-      let t = tem(k); if (k === 'barra_ferro') t += tem('minerio_ferro') / 3; if (k === 'barra_aco') t += Math.min(tem('barra_ferro') + tem('minerio_ferro') / 3, tem('carvao') / 3);
+      let t = tem(k); if (k === 'barra_ferro') t += tem('minerio_ferro') / 3;
+      if (k === 'barra_aco') {
+        // o aço pede ferro E carvão, e são ordens diferentes (simulação de 03/12, dias 5 e 6: 570 minérios e 190 barras de
+        // ferro no baú, carvão 0 e lenha ~30 em todos os 12 clãs; o aço não subia e ninguém chegava ao Nv 4, porque a
+        // falta do aço só pedia ferro). O ferro conta só o ferro; o carvão que falta vira ordem de lenha (fundirBauNpc)
+        t += tem('barra_ferro') + tem('minerio_ferro') / 3;
+        const F = FORNALHA, rA = F.receitas.barra_ferro, rF = F.receitas.minerio_ferro, cb = F.combustivel.carvao;
+        const a = Math.max(0, q - tem('barra_aco')), fb = Math.max(0, a - tem('barra_ferro'));
+        const carv = a * (rA.ent2.n + Math.ceil(rA.dur / cb)) + fb * Math.ceil(rF.dur / cb), fc = carv - tem('carvao');
+        if (fc > 0) { const lenha = fc * F.receitas.lenha.usa + (this.lenhaGuardaNpc?.(C, E) || 0), fl = Math.max(0, 1 - tem('lenha') / lenha); if (fl > 0) f.lenha = Math.max(f.lenha || 0, fl); }
+      }
       const fr = Math.max(0, 1 - t / q); if (fr > 0) f[r] = Math.max(f[r] || 0, fr);
     }
     if (N.alma) { const fr = Math.max(0, 1 - tem(almaDe(C.raca)) / N.alma); if (fr > 0) f.alma = fr; }

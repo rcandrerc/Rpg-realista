@@ -30,7 +30,40 @@ function ruido(x, z, s) {
 // def: { id, nome, origem: { x, z, y, dx, dz } (onde o túnel da boca termina e para onde olha), base (m: o chão do
 // labirinto em relação ao fim do túnel), nos: [{ x (lado), y (frente), r, h }], arestas: [{ a, b, obs }], semente }
 // Devolve a dungeon pronta: os nós e arestas em coordenadas do mundo e a grade.
-export function montarDungeon(def) {
+// Rampa da boca em zigue-zague (2026-12-03): a boca fica no chão do túnel e o labirinto lá embaixo (def.base); numa reta
+// só a descida passa de 25° (na Fenda do Warrok dava 57°). Troca a aresta 0-1 por pernas que vão e voltam de lado, com
+// nós 'rampa' de 5 m, até a inclinação caber. Só onde não esbarra em outro salão. def.nos: x = lado, y = frente.
+export function rampaDaBoca(def, grau = 25) {
+  const iE = def.arestas.findIndex((e) => e.a === 0 && e.b === 1); if (iE < 0) return def;
+  const B = def.nos[0], N = def.nos[1], tg = Math.tan((grau * Math.PI) / 180);
+  const drop = -(def.base + N.h); if (drop <= 0) return def;
+  const util = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y); return Math.max(1, L - Math.min(a.r * 0.9, L * 0.35) - Math.min(b.r * 0.9, L * 0.35)); };
+  if (util(B, N) * tg >= drop) return def;
+  const L = Math.hypot(N.x - B.x, N.y - B.y), ux = (N.x - B.x) / L, uy = (N.y - B.y) / L, vx = -uy, vy = ux;
+  const outros = def.nos.slice(2);
+  for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10]) for (const w of [14, 18, 11, 22, 26, 30, 34]) for (const sg of [1, -1]) {
+    const pts = [B];
+    for (let i = 1; i < k; i++) { const t = i / k, lado = (i % 2 ? 1 : -1) * sg * w; pts.push({ x: B.x + (N.x - B.x) * t + vx * lado, y: B.y + (N.y - B.y) * t + vy * lado, r: 5, tipo: 'rampa' }); }
+    pts.push(N);
+    let tot = 0; const u = []; for (let i = 0; i < pts.length - 1; i++) { u.push(util(pts[i], pts[i + 1])); tot += u[i]; }
+    if (tot * tg < drop) continue;
+    const novos = pts.slice(1, -1);
+    // atrás da boca fica o túnel: def.rampaLado (D1 v2, o salão 1 fica de lado/atrás) só barra o que passa por cima dele
+    const atras = (q) => def.rampaLado ? (q.y < 3 && Math.abs(q.x) < 14) : q.y < 3;
+    if (novos.some((q) => atras(q) || outros.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r + 6))) continue;
+    // altura: a boca no chão do túnel (y da origem), o nó 1 na base + h dele; os do meio pela parte que já desceu
+    let acc = 0;
+    novos.forEach((q, i) => { acc += u[i]; q.h = +(-drop * (acc / tot) - def.base).toFixed(2); q.x = +q.x.toFixed(2); q.y = +q.y.toFixed(2); });
+    const i0 = def.nos.length, nos = [...def.nos, ...novos], cad = [0, ...novos.map((_, i) => i0 + i), 1];
+    const arestas = def.arestas.filter((_, i) => i !== iE);
+    for (let i = 0; i < cad.length - 1; i++) arestas.push({ a: cad[i], b: cad[i + 1], obs: 'ram' });
+    return { ...def, nos, arestas };
+  }
+  return def;
+}
+
+export function montarDungeon(def0) {
+  const def = def0.rampaAuto ? rampaDaBoca(def0) : def0;
   const O = def.origem, fx = O.dx, fz = O.dz, lx = -fz, lz = fx; // frente e lado (esquerda) no mundo
   const W = (px, py) => [O.x + fx * py + lx * px, O.z + fz * py + lz * px];
   const nos = def.nos.map((n, i) => {
@@ -95,7 +128,19 @@ export function montarDungeon(def) {
         por(i, j, y, ref + e.teto * (1 - 0.25 * d * d), (1 - d) * 0.9);
       }
   }
-  return { id: def.id, nome: def.nome, nos, arestas, x0, z0, nx, nz, passo: PASSO, chao, teto, caixa: [x0, z0, x0 + (nx - 1) * PASSO, z0 + (nz - 1) * PASSO], fogueiras: def.corrida?.fogueiras || [] };
+  // poço (D4, André 2026-12-03: a ilha é pequena demais para rampa): a boca e o salão 1 não se ligam por corredor; no
+  // fundo da boca um poço desce (o servidor leva o time) e na beira do salão 1 a corda sobe. desce/sobe = onde pisar,
+  // chega/volta = onde aparece (longe do outro ponto, para não voltar na hora)
+  let poco = null;
+  if (def.poco) {
+    const B = nos[0], N = nos[1], fr = [O.dx, O.dz];
+    const ch = (x, z) => { const i = Math.round((x - x0) / PASSO), j = Math.round((z - z0) / PASSO); const v = chao[j * nx + i]; return v === ROCHA ? null : v / 100; };
+    const p = (x, z, y0) => ({ x: +x.toFixed(2), z: +z.toFixed(2), y: +(ch(x, z) ?? y0).toFixed(2) });
+    const ang = Math.atan2(B.z - N.z, B.x - N.x); // a corda fica no lado do salão virado para a boca
+    poco = { desce: p(B.x + fr[0] * B.r * 0.45, B.z + fr[1] * B.r * 0.45, B.y), volta: p(B.x - fr[0] * B.r * 0.35, B.z - fr[1] * B.r * 0.35, B.y),
+      sobe: p(N.x + Math.cos(ang) * N.r * 0.6, N.z + Math.sin(ang) * N.r * 0.6, N.y), chega: p(N.x, N.z, N.y), r: 1.6 };
+  }
+  return { id: def.id, nome: def.nome, nos, arestas, x0, z0, nx, nz, passo: PASSO, chao, teto, caixa: [x0, z0, x0 + (nx - 1) * PASSO, z0 + (nz - 1) * PASSO], fogueiras: def.corrida?.fogueiras || [], poco };
 }
 
 // chão e teto da dungeon em (x, z), ou null fora (rocha). O chão é bilinear entre as 4 células em volta (rampa lisa),
@@ -126,5 +171,5 @@ export function dentroDeDungeon(x, z, y) {
 // o que o app precisa (o exportador comprime as grades): client/exportar-godot/mundo.mjs grava dados/dungeons.json
 export function dungeonParaApp(D) {
   return { id: D.id, nome: D.nome, x0: D.x0, z0: D.z0, nx: D.nx, nz: D.nz, passo: D.passo, chao: D.chao, teto: D.teto,
-    fogueiras: D.fogueiras || [], nos: D.nos, arestas: D.arestas.map(({ a, b, obs, larg }) => ({ a, b, obs: obs || '', larg: +larg.toFixed(2) })) };
+    fogueiras: D.fogueiras || [], poco: D.poco || null, nos: D.nos, arestas: D.arestas.map(({ a, b, obs, larg }) => ({ a, b, obs: obs || '', larg: +larg.toFixed(2) })) };
 }

@@ -8,7 +8,7 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CORRIDA, DROPS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS } from '../../shared/dados.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -144,7 +144,11 @@ fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.u
 {
   const gz = (a) => zlib.gzipSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength), { level: 9 }).toString('base64');
   fs.writeFileSync(new URL('../../godot-prototipo/dados/dungeons.json', import.meta.url), JSON.stringify(DUNGEONS_GRADE.map((D) => {
-    const o = dungeonParaApp(D); return { ...o, chao: gz(o.chao), teto: gz(o.teto), bytes: o.chao.byteLength };
+    const o = dungeonParaApp(D);
+    // fase 2: o túnel de cada uma, o s do selo e o passe (k e o material que o selo das grutas aceita no lugar)
+    const G = DUNGEONS.find((g) => g.id === D.id);
+    const sel = G ? { tunel: G.tunel === CAVERNA.id ? '' : G.tunel, porta: G.porta, passe: G.passe.k, usa: G.passe.usa, gaspar: !!G.passe.gaspar } : {};
+    return { ...o, ...sel, chao: gz(o.chao), teto: gz(o.teto), bytes: o.chao.byteLength };
   })));
 }
 fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.url), gerarLonge());

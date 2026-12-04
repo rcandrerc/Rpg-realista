@@ -148,6 +148,7 @@ func _criar_luzes() -> void:
 		_extras.append(raiz)
 	# cachos de cristal aceso nas beiradas dos salões (como na caverna antiga): brilham sozinhos, sem luz a mais
 	_cristais_salas()
+	_poco()
 	# uma tocha (luz quente) no alto de cada salão
 	for n in D.nos:
 		var l := OmniLight3D.new()
@@ -220,6 +221,76 @@ func _cristais_salas() -> void:
 			lc.visible = false
 			add_child(lc)
 			_luzes.append({"no": lc, "p": lc.position})
+
+# poço (D4, 2026-12-03): no fundo da boca um buraco escuro com cristais em volta (pisou, o servidor leva o time para
+# baixo) e, no salão 1, a corda que sobe (pisou embaixo dela, volta para a boca)
+func _poco() -> void:
+	var P = D.get("poco")
+	if P == null or not (P is Dictionary):
+		return
+	var raiz := Node3D.new()
+	add_child(raiz)
+	_extras.append(raiz)
+	var d := Vector3(float(P.desce.x), float(P.desce.y), float(P.desce.z))
+	var buraco := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = float(P.r)
+	cm.bottom_radius = float(P.r) * 0.8
+	cm.height = 0.06
+	cm.radial_segments = 20
+	buraco.mesh = cm
+	var mp := StandardMaterial3D.new()
+	mp.albedo_color = Color(0.01, 0.01, 0.02)
+	mp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	buraco.material_override = mp
+	buraco.position = d + Vector3(0, 0.04, 0)
+	raiz.add_child(buraco)
+	if _mat_cristal != null:
+		for i in 7:
+			var a := TAU * float(i) / 7.0
+			var c := CylinderMesh.new()
+			c.top_radius = 0.0
+			c.height = 0.5 + 0.35 * float(i % 3)
+			c.bottom_radius = c.height * 0.2
+			c.radial_segments = 6
+			var mi := MeshInstance3D.new()
+			mi.mesh = c
+			mi.material_override = _mat_cristal
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = d + Vector3(cos(a), 0, sin(a)) * (float(P.r) + 0.25) + Vector3(0, c.height * 0.4, 0)
+			raiz.add_child(mi)
+	var l := OmniLight3D.new()
+	l.light_color = Color("5ee6ff")
+	l.light_energy = 1.4
+	l.omni_range = 7.0
+	l.position = d + Vector3(0, 1.2, 0)
+	l.visible = false
+	add_child(l)
+	_luzes.append({"no": l, "p": l.position})
+	# a corda do salão 1: do chão até o teto
+	var su := Vector3(float(P.sobe.x), float(P.sobe.y), float(P.sobe.z))
+	var h: Dictionary = T.no_dungeon(su.x, su.z)
+	var alto: float = float(h.get("teto", 8.0)) if not h.is_empty() else 8.0
+	var corda := MeshInstance3D.new()
+	var cc := CylinderMesh.new()
+	cc.top_radius = 0.06
+	cc.bottom_radius = 0.06
+	cc.height = alto
+	cc.radial_segments = 6
+	corda.mesh = cc
+	var mc := StandardMaterial3D.new()
+	mc.albedo_color = Color(0.55, 0.42, 0.25)
+	corda.material_override = mc
+	corda.position = su + Vector3(0, alto / 2.0, 0)
+	raiz.add_child(corda)
+	var l2 := OmniLight3D.new()
+	l2.light_color = Color(1.0, 0.75, 0.4)
+	l2.light_energy = 1.2
+	l2.omni_range = 6.0
+	l2.position = su + Vector3(0, 2.0, 0)
+	l2.visible = false
+	add_child(l2)
+	_luzes.append({"no": l2, "p": l2.position})
 
 # ---- leitura da grade ----
 func _ch(i: int, j: int) -> int:

@@ -163,3 +163,16 @@ ok(true, 'simulação roda com o líder comandando');
   s6.time('J', { acao: 'convidar', com: mi.bid });
   ok(r.amiga.time && r.amiga.time === j.time && s6.claInfo(j).m[0].time === 1, 'botão Time do painel: entrou no time');
 }
+
+// o aço do nível pede ferro E carvão (simulação de 03/12, dias 5 e 6: 570 minérios e 190 barras de ferro no baú, carvão 0 e
+// lenha ~30 nos 12 clãs; a falta do aço só pedia ferro e ninguém chegava ao Nv 4): com o ferro sobrando, a ordem é lenha
+{ const nv = CLA.niveis.findIndex((N, i) => i > 0 && N?.mat?.barra_aco) - 1, nv0 = E.nv, bau0 = E.bau;
+  E.nv = nv; E.bau = [{ k: 'minerio_ferro', n: 570 }, { k: 'barra_ferro', n: 190 }, { k: 'lenha', n: 30 }];
+  const fc = s.faltaClaNpc(C, E, L);
+  ok(fc.lenha > 0.5 && !(fc.ferro > 0), `aço com ferro sobrando e sem carvão: pede lenha, não ferro (${JSON.stringify(fc)})`);
+  E.bau = [{ k: 'barra_ferro', n: 300 }, { k: 'carvao', n: 2000 }, { k: 'lenha', n: 2000 }];
+  const fc2 = s.faltaClaNpc(C, E, L);
+  ok(!(fc2.lenha > 0) && !(fc2.ferro > 0), `com ferro e carvão de sobra: nem lenha nem ferro para o aço (${JSON.stringify(fc2)})`);
+  E.bau = [{ k: 'carvao', n: 2000 }];
+  ok(s.faltaClaNpc(C, E, L).ferro > 0.9, 'sem ferro: pede ferro, como antes');
+  E.nv = nv0; E.bau = bau0; }

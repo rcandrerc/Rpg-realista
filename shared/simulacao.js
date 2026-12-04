@@ -5,7 +5,7 @@ import { moralDoDiaLigada, moralDoDia, timeJuntoDeJogador } from './regra-bot.js
 import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
 import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
-import { TUNEL, TUNEIS, noTunel, dentroDaCaverna } from './caverna.js';
+import { TUNEL, TUNEIS, noTunel, dentroDaCaverna, dentroDosTuneis } from './caverna.js';
 import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
@@ -39,7 +39,7 @@ import { Jantar } from './jantar.js'; // jantar do clã na Mesa do Clã (André 
 import { TimeClas } from './time-clas.js'; // time entre líderes de clã (André 2026-11-27)
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
-import { CORRIDA, DUNGEON_MONTANHA } from './dados.js';
+import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
 import { dentroDeDungeon, noDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
 import { Duelo } from './duelo.js'; // duelo entre jogadores e com a Cecília/Dario (André 2026-11-17)
@@ -627,6 +627,12 @@ export class Simulacao {
     Object.assign(j, { x: q.x, y: Math.max(q.y, chao), z: q.z, ry: q.ry, chao: q.y - chao < 0.15 });
     // saiu do jogo lá dentro da caverna (já tinha usado o passe): volta lá dentro com a entrada valendo
     const cv = dentroDaCaverna(TUNEL, j.x, j.z, j.y + 0.3); if (cv && cv.s > CAVERNA.porta) j.caverna = { desde: this.tempo };
+    // dentro de uma dungeon de grade (ou do pedaço de gruta depois do selo): a corrida acabou com a saída, então volta
+    // para fora do selo dela (senão ficava preso lá dentro sem a entrada valendo)
+    else if (this.alemDoSelo(j.x, j.z, j.y)) {
+      const G = this.dungeonEm(j.x, j.z, j.y);
+      if (G) { const A = G.T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((G.porta - 4) / (G.T.def?.passo || 1))))]; Object.assign(j, { x: a.x, z: a.z, y: this.terreno.altura(a.x, a.z, a.y + 1), chao: true }); }
+    }
   }
   // guarda no progresso onde o herói está (vai para a conta junto com o resto, a cada 15 s e quando ele sai)
   guardarPosicao(j) {
@@ -956,7 +962,7 @@ export class Simulacao {
     // embaixo: vale o chão mais baixo num palmo em volta (agarrado na parede, o corpo fica rente a ela)
     let baixo = chao; for (const [ox, oz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) baixo = Math.min(baixo, T.altura(p.x + ox, p.z + oz, p.y));
     // mergulho (André 2026-11-06): no lago fundo o herói desce abaixo da linha em que boia, até o leito (MERGULHO_MAX)
-    if (noLago(p.x, p.z) && p.y < AGUA.nivel) baixo = Math.min(baixo, Math.max(relevo(p.x, p.z), chao - MERGULHO_MAX));
+    if (noLago(p.x, p.z) && p.y < AGUA.nivel && !dentroDosTuneis(p.x, p.z, p.y + 0.3)) baixo = Math.min(baixo, Math.max(relevo(p.x, p.z), chao - MERGULHO_MAX));
     const tele = j.tele && j.tele.ate > this.tempo ? j.tele.m : 0; // Salto Arcano: o herói some e aparece metros à frente
     const preso = (j.presoAte || 0) > this.tempo && j.presoEm && Math.hypot(p.x - j.presoEm.x, p.z - j.presoEm.z) > 0.6; // atordoado, congelado ou derrubado por boss: não sai do lugar
     if (j.extraQ && !(j.extraQ.ate > this.tempo && j.extraQ.m > 0)) j.extraQ = null; // a folga da queda acabou: some de vez
@@ -994,7 +1000,7 @@ export class Simulacao {
     } else if (j.janCorrida) { j.janCorrida.d = 0; j.janCorrida.t = 0; }
     // nado (André 2026-11-18: "um gasto de estamina"): na água funda, com os pés fora do fundo (igual a andar.gd nadando),
     // andando gasta estamina; submerso (mergulho) gasta mais. Mesma janela de ~0,3 s da corrida (rede oscilando)
-    const fundoAgua = !mont && !j.veiculo && !j.esc && noLago(p.x, p.z) ? AGUA.nivel - p.y : 0;
+    const fundoAgua = !mont && !j.veiculo && !j.esc && noLago(p.x, p.z) && !dentroDosTuneis(p.x, p.z, p.y + 0.3) ? AGUA.nivel - p.y : 0; // dungeon debaixo do mar: seco
     j.naAgua = fundoAgua >= AGUA.peito - 0.12;
     if (j.ciente && j.naAgua && j.cliente) {
       const jan = j.janNado || (j.janNado = { d: 0, t: 0 });
@@ -1975,8 +1981,32 @@ export class Simulacao {
   // ---------- dungeon: Caverna da Montanha (André 2026-11-06; shared/caverna.js e CAVERNA_DUNGEON em shared/dados.js) ----------
   // (x, y, z) passou do selo da caverna (do selo para dentro, abaixo do teto do túnel)?
   // a dungeon de grade (Dungeons de Aethra, shared/dungeon.js) fica toda depois do selo
-  alemDoSelo(x, z, y) { const c = dentroDaCaverna(TUNEL, x, z, y + 0.3); return (!!c && c.s > CAVERNA.porta) || !!dentroDeDungeon(x, z, y + 0.3); }
-  naCaverna(c) { return !!dentroDaCaverna(TUNEL, c.x, c.z, (c.y || 0) + 0.3) || !!dentroDeDungeon(c.x, c.z, (c.y || 0) + 0.3); }
+  // fase 2 (André 2026-12-03): o selo de cada gruta do mundo também (DUNGEONS: túnel T e o s do selo, porta)
+  alemDoSelo(x, z, y) {
+    if (dentroDeDungeon(x, z, y + 0.3)) return true;
+    for (const G of DUNGEONS) { const c = dentroDaCaverna(G.T, x, z, y + 0.3); if (c && c.s > G.porta) return true; }
+    return false;
+  }
+  // na caverna (camada de baixo: só vê e é visto por quem também está): o túnel da montanha todo, as dungeons de grade e o
+  // pedacinho das grutas do mundo depois do selo (o resto da gruta é caminho aberto, como sempre)
+  naCaverna(c) {
+    const y = (c.y || 0) + 0.3;
+    if (dentroDaCaverna(TUNEL, c.x, c.z, y) || dentroDeDungeon(c.x, c.z, y)) return true;
+    for (let i = 1; i < DUNGEONS.length; i++) { const G = DUNGEONS[i], q = dentroDaCaverna(G.T, c.x, c.z, y); if (q && q.s > G.porta) return true; }
+    return false;
+  }
+  // a dungeon (def de DUNGEONS) em que (x, y, z) está: na grade dela ou no túnel depois do selo
+  dungeonEm(x, z, y) {
+    const d = dentroDeDungeon(x, z, y + 0.3); if (d) return DUNGEONS.find((G) => G.id === (d.D?.id ?? d.dg)) || null;
+    for (const G of DUNGEONS) { const c = dentroDaCaverna(G.T, x, z, y + 0.3); if (c && c.s > G.porta) return G; }
+    return null;
+  }
+  // a dungeon cujo selo está ali na frente de (x, z): do selo até portaPerto antes dele, pelo túnel dela
+  dungeonDoSelo(x, z) {
+    const perto = this.dungeon?.def?.portaPerto ?? 4;
+    for (const G of DUNGEONS) { const c = noTunel(G.T, x, z); if (c && c.s <= G.porta + 0.5 && c.s >= G.porta - perto - 1) return G; }
+    return null;
+  }
   // Gaspar faz um passe com os materiais (CAVERNA_DUNGEON.passe); na porta, o passe é gasto e o selo deixa passar
   passeCaverna(j, acao, aviso) {
     const D = this.dungeon?.def, p = j.prog; if (!D) return false;
@@ -1995,17 +2025,24 @@ export class Simulacao {
     }
     if (acao === 'usar_passe') {
       if (j.caverna) { aviso('O selo já está aberto para você'); return false; }
-      if (!liberado(j.prog, '1e')) { aviso(textoNevoa(j.prog, '1e')); return false; } // progressão (André 2026-11-10)
-      const c = noTunel(TUNEL, j.x, j.z);
-      if (!c || c.s > CAVERNA.porta + 0.5 || c.s < CAVERNA.porta - D.portaPerto - 1) { aviso('Chegue perto do selo da caverna'); return false; }
+      const G = this.dungeonDoSelo(j.x, j.z);
+      if (!G) { aviso('Chegue perto do selo da caverna'); return false; }
+      if (G === DUNGEON_MONTANHA && !liberado(j.prog, '1e')) { aviso(textoNevoa(j.prog, '1e')); return false; } // progressão (André 2026-11-10)
       // Dungeons de Aethra (André 2026-12-03): só o LÍDER do time paga o passe e abre a corrida do time; quem estava no
       // time quando ele abriu entra (e volta a entrar) de graça enquanto a corrida durar. Time de até CORRIDA.grupoMax.
       const doTime = this.corridaDoTime(j);
       if (!doTime) {
         const mot = this.motivoCorrida(j); if (mot) { aviso(mot); return false; }
-        if (contar(p.mochila, 'passe_caverna') < 1) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Só o líder do time paga'); return false; }
-        tirar(p.mochila, 'passe_caverna', 1);
-        this.abrirCorrida(j, DUNGEON_MONTANHA);
+        const pk = G.passe.k;
+        if (contar(p.mochila, pk) < 1) {
+          // as grutas (fase 2): sem o passe, o selo aceita o material dele na hora
+          const falta = G.passe.gaspar ? ['x'] : Object.entries(G.passe.usa).filter(([k, n]) => contar(p.mochila, k) < n).map(([k, n]) => `${n - contar(p.mochila, k)} ${ITENS[k].nome}`);
+          if (G.passe.gaspar) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Só o líder do time paga'); return false; }
+          if (falta.length) { aviso(`Precisa do ${ITENS[pk].nome} (ou do material dele: falta ${falta.join(', ')}). Só o líder do time paga`); return false; }
+          for (const [k, n] of Object.entries(G.passe.usa)) tirar(p.mochila, k, n);
+          aviso(`O selo consumiu o material do ${ITENS[pk].nome}`);
+        } else tirar(p.mochila, pk, 1);
+        this.abrirCorrida(j, G);
       } else j.corrida = doTime.id;
       j.caverna = { desde: this.tempo };
       this.evento({ t: 'caverna', id: j.id, aberta: true });
@@ -2023,8 +2060,10 @@ export class Simulacao {
     for (const j of this.jogadores.values()) {
       if (!j.caverna) continue;
       if (j.morto && j.corrida) continue; // caiu na corrida e vai renascer na fogueira (shared/corrida.js)
-      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (this.naDungeon(j) ? { s: 1e6 } : null);
-      if (!c || !this.naCaverna(j)) { // saiu pela boca (ou por cima): a entrada acabou
+      // gruta com dungeon (fase 2): na frente do selo dela (o pedaço do túnel antes dele) a entrada ainda vale
+      const dentroJ = this.naCaverna(j) || (!j.morto && !!this.dungeonDoSelo(j.x, j.z));
+      const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (dentroJ ? { s: 1e6 } : null);
+      if (!c || !dentroJ) { // saiu pela boca (ou por cima): a entrada acabou
         j.corrida = null;
         j.caverna = null;
         this.evento({ t: 'caverna', id: j.id, aberta: false });
@@ -5609,6 +5648,7 @@ export class Simulacao {
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
     if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    if (!B.dg) por({ k: 'selo_partido', n: 2 + Math.floor(Math.random() * 2) }); // passes das grutas (Dungeons de Aethra, André 2026-12-03)
     if (Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });
       this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um de ${B.nome}!`, 'mitico');

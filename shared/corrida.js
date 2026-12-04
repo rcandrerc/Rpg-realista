@@ -72,7 +72,7 @@ export const Corrida = {
     const v = this.vagaCorrida(); if (v < 0) return null;
     const e = this.criarInimigo({ tipo, nivel, x: p.x, z: p.z, v, cr: C.id });
     const F = CORRIDA.forte;
-    e.vidaMax = Math.round(e.vidaMax * F.vida); e.vida = e.vidaMax; e.dano = Math.round(e.dano * F.dano);
+    e.vidaMax = Math.round(e.vidaMax * F.vida * (C.def.corrida.vida ?? 1)); e.vida = e.vidaMax; e.dano = Math.round(e.dano * F.dano); // corrida.vida: dungeons mais longas (D3+)
     Object.assign(e, { y: p.y, sub: true, cr: C.id, ry: Math.random() * TAU, casa: { x: p.x, z: p.z } }, extra);
     e._dg = { x: e.x, z: e.z, y: e.y };
     C.mobs.add(e);
@@ -87,14 +87,14 @@ export const Corrida = {
       const quantos = Math.max(1, Math.round(q * k));
       for (let i = 0; i < quantos; i++) this.criarMobCorrida(C, tipo, nivel, this.pontoNoSalao(C.D, n, 0.25, 0.75));
     }
-    this.avisoCorrida(C, w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
+    this.avisoCorrida(C, w.aviso ? w.aviso : w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
   },
   nascerChefe(C, w, n, nivel) {
     const B = BOSSES_MUNDO[w.chefe]; if (!B) return;
     const p = this.pontoNoSalao(C.D, n, 0, 0.2);
     const e = this.criarMobCorrida(C, B.tipo, B.nivel, p); if (!e) return;
     const kv = CORRIDA.vidaChefe[C.n - 1] ?? 1;
-    e.vidaMax = Math.round(statusInimigo(B.tipo, B.nivel).vida / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * kv);
+    e.vidaMax = Math.round(statusInimigo(B.tipo, B.nivel).vida / (NIVEL_INIMIGO.vidaMobs ?? 1) * B.vida * kv * (C.def.corrida.vida ?? 1));
     e.vida = e.vidaMax; e.dano = Math.round(statusInimigo(B.tipo, B.nivel).dano * B.dano);
     Object.assign(e, { bm: w.chefe, nome: B.nome, esc: B.esc, bmEsc: B.esc, skillCd: 4, skillI: 0, skillSeq: 0, furia: false, semAlvo: 0, arena: { x: n.x, z: n.z, r: n.r * 0.95 }, chefeDg: true });
     C.chefe = e;
@@ -196,9 +196,11 @@ export const Corrida = {
     this.aoCorrida?.(j, { dg: C.dg, seg: Math.round(C.tFim - C.t0), ok: true, itens: ganhou.map(({ k, n, r }) => ({ k, n, r })) }); // relatório das 9h (server/medidor.js)
     this.avisarProg(j);
   },
-  // tira j da dungeon: para fora do selo, na boca da caverna (o mesmo "chegou" da volta para a vila)
-  sairDaDungeon(j) {
-    const A = TUNEL.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((CAVERNA.porta - 4) / CAVERNA.passo)))];
+  // tira j da dungeon: para fora do selo, no túnel da dungeon dela (o mesmo "chegou" da volta para a vila)
+  sairDaDungeon(j, def) {
+    def ??= this.corridaDe(j)?.def;
+    const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
+    const A = T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((porta - 4) / passo)))];
     const x0 = j.x, z0 = j.z, x = a.x + (Math.random() - 0.5) * 1.5, z = a.z + (Math.random() - 0.5) * 1.5, y = this.terreno.altura(x, z, a.y + 1);
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
@@ -226,12 +228,32 @@ export const Corrida = {
       for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
       const dentro = this.dentroDaCorrida(C);
       if (C.sairEm != null) {
-        if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j); this.fimCorrida(C); }
+        if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j, C.def); this.fimCorrida(C); }
         continue;
       }
       if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }
       C.vazia = 0;
       const vivos = dentro.filter((j) => !j.morto && this.naDungeon(j));
+      // poço (D4): pisou na boca do poço, desce para o salão 1; pisou na corda, sobe para a boca (3 s até o próximo)
+      const Pc = C.D.poco;
+      if (Pc) for (const j of vivos) {
+        if ((j.pocoT || 0) > this.tempo) continue;
+        for (const [de, para] of [['desce', 'chega'], ['sobe', 'volta']]) {
+          const q = Pc[de]; if (Math.hypot(j.x - q.x, j.z - q.z) > Pc.r || Math.abs((j.y || 0) - q.y) > 2) continue;
+          const o = Pc[para], x0 = j.x, z0 = j.z;
+          Object.assign(j, { x: o.x, y: o.y, z: o.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null, pocoT: this.tempo + 3 });
+          j.cliente = null; j.orcT = null;
+          this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(o.x), y: r2(o.y), z: r2(o.z), poco: 1 });
+          if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto: de === 'desce' ? 'Você desceu pelo poço' : 'Você subiu pela corda' });
+          // os recrutas do time que estão perto vão junto (eles não acham o poço sozinhos)
+          if (!j.bot) for (const b of vivos) if (b.bot && b !== j && Math.hypot(b.x - x0, b.z - z0) < 15 && !((b.pocoT || 0) > this.tempo)) {
+            const bx = b.x, bz = b.z, ox = o.x + (Math.random() - 0.5) * 2, oz = o.z + (Math.random() - 0.5) * 2;
+            Object.assign(b, { x: ox, y: o.y, z: oz, vy: 0, chao: true, acao: null, pocoT: this.tempo + 3 });
+            this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
+          }
+          break;
+        }
+      }
       for (const w of C.ondas) {
         if (w.feita) continue;
         const n = C.D.nos[w.no];

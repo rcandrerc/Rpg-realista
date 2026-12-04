@@ -5,7 +5,7 @@ extends SceneTree
 #   PORT=2567 node ferramentas/dungeons/servidor-foto.mjs &
 #   RPG_SERVIDOR=http://localhost:2567 FOTO_SAIDA=/pasta xvfb-run -a godot --path godot-prototipo --rendering-driver opengl3 --render-thread safe \
 #     -s ../ferramentas/dungeons/foto-jogo.gd
-# FOTO_VIDEO=1 grava um quadro a cada 2 (pasta/video/q00001.jpg ...) para o ffmpeg juntar.
+# FOTO_VIDEO=1 grava um quadro a cada 2 (pasta/video/q00001.jpg ...) para o ffmpeg juntar a 15 quadros por segundo (velocidade normal).
 var m
 var T
 var D: Dictionary
@@ -42,6 +42,7 @@ func por(p: Vector3, olhar := Vector3.INF) -> void:
 	m.heroi.position = m.mov.posicao()
 	if olhar != Vector3.INF:
 		m.mov.ry = atan2(olhar.x - p.x, olhar.z - p.z)
+		m.cam.yaw = atan2(p.x - olhar.x, p.z - olhar.z) # a câmera atrás do herói, olhando para onde ele vai
 	m.cam.colocar(m.heroi.position)
 # anda de a até b no chão (o corpo anda de verdade: a câmera e a animação acompanham)
 func andar(a: Vector3, b: Vector3, vel := 4.2) -> void:
@@ -70,8 +71,36 @@ func _initialize() -> void:
 	m.online.esconder_login()
 	load("res://idioma.gd")._aplicar("pt")
 	T = m.terreno
+	# FOTO_DG = id da dungeon (fase 2: velados, ...); sem ele, a Fenda do Warrok com o roteiro da fase 1
+	var dg_id := OS.get_environment("FOTO_DG")
 	D = T.dungeons[0]
+	for g in T.dungeons:
+		if str(g.id) == dg_id:
+			D = g
 	await esperar(60)
+	if dg_id == "" or dg_id == "montanha":
+		await roteiro_fenda()
+	else:
+		await roteiro_gruta()
+	for i in 900:
+		await esperar(1)
+		if m.dungeon_fim._rank.size() > 0:
+			break
+	await esperar(12)
+	await foto("11-dps-e-bau")
+	# 5) o layout com o time cheio (4 no ranking): só a janela, com os números de exemplo
+	m.dungeon_fim.ranking({"nome": str(D.nome), "tempo": 1143, "l": [
+		{"id": m.online.meu_id, "nome": "Yukmei", "dano": 48210, "dps": 61},
+		{"id": "x1", "nome": "Luiza", "dano": 39874, "dps": 50, "bot": 0},
+		{"id": "x2", "nome": "Bruna (recruta)", "dano": 22410, "dps": 28, "bot": 1},
+		{"id": "x3", "nome": "Tavin (recruta)", "dano": 17960, "dps": 23, "bot": 1}]})
+	m.dungeon_fim.bau({"ouro": 702, "itens": [{"k": "reliquia_epica", "n": 1, "r": 2}, {"k": "calca", "n": 1, "r": 1},
+		{"k": "pocao", "n": 2, "r": -1}, {"k": "tomo", "n": 1, "r": -1}, {"k": "selo_partido", "n": 2, "r": -1}]})
+	await esperar(30)
+	await foto("12-dps-time-de-4-exemplo")
+	quit()
+
+func roteiro_fenda() -> void:
 	# 1) o selo, por fora
 	var am: Array = m.mundo.caverna.amostras
 	var porta := float(m.mundo.caverna.porta)
@@ -121,20 +150,97 @@ func _initialize() -> void:
 	await foto("09-gorrak")
 	await esperar(120)
 	await foto("10-gorrak-perto")
-	for i in 900:
-		await esperar(1)
-		if m.dungeon_fim._rank.size() > 0:
+
+# o túnel da gruta (terreno.gd tuneis_mundo) e a amostra no s pedido
+func amostra(A: Array, sv: float) -> Vector3:
+	var best = A[0]
+	for a in A:
+		if absf(float(a.s) - sv) < absf(float(best.s) - sv):
+			best = a
+	return Vector3(float(best.x), float(best.y), float(best.z))
+
+# fase 2: qualquer gruta. O selo no fim do túnel, a rampa da boca e o caminho principal salão a salão até o chefe
+func roteiro_gruta() -> void:
+	var A: Array = []
+	for t in T.tuneis_mundo:
+		if str(t.id) == str(D.tunel):
+			A = t.A
+	var porta := float(D.porta)
+	var sp := amostra(A, porta - 3.0)
+	var sv := amostra(A, porta + 1.0)
+	por(amostra(A, porta - 14.0), sp)
+	await esperar(90)
+	await foto("01-gruta")
+	var sl := amostra(A, porta - 6.0)
+	por(sl, sv)
+	await esperar(90)
+	await foto("02-selo")
+	por(sp, sv)
+	await esperar(20)
+	m.rede("item", {"acao": "usar_passe"})
+	await esperar(60)
+	print("selo aberto: ", m.mov.selo_aberto)
+	await andar(sp, amostra(A, float(A[A.size() - 1].s)))
+	await andar(m.heroi.position, no_pos(0))
+	await foto("03-boca")
+	# D4: a boca desce por um poço (shared/corrida.js): pisa no buraco e espera o servidor levar para o salão 1
+	var poco = D.get("poco", null)
+	if poco != null:
+		var dp := Vector3(float(poco.desce.x), float(poco.desce.y), float(poco.desce.z))
+		await andar(m.heroi.position, dp, 3.0)
+		await esperar(90)
+		await foto("03-poco-chegou")
+	# caminho principal (sem becos nem laços), da boca ao chefe
+	var viz := {}
+	var chefe := 0
+	for n in D.nos:
+		if str(n.get("tipo", "")) == "chefe":
+			chefe = int(n.i)
+	for e in D.arestas:
+		viz[int(e.a)] = viz.get(int(e.a), []) + [int(e.b)]
+	var cam := [0]
+	if poco != null:
+		cam = [1]
+	while cam[cam.size() - 1] != chefe and cam.size() < 60:
+		var prox: Array = viz.get(cam[cam.size() - 1], [])
+		var ok := false
+		for b in prox:
+			var ramo := false
+			for e in D.arestas:
+				if int(e.a) == cam[cam.size() - 1] and int(e.b) == b and (str(D.nos[b].get("tipo", "")) == "beco"):
+					ramo = true
+			if not ramo and not cam.has(b):
+				cam.append(b)
+				ok = true
+				break
+		if not ok:
 			break
-	await esperar(12)
-	await foto("11-dps-e-bau")
-	# 5) o layout com o time cheio (4 no ranking): só a janela, com os números de exemplo
-	m.dungeon_fim.ranking({"nome": "Fenda do Warrok", "tempo": 1143, "l": [
-		{"id": m.online.meu_id, "nome": "Yukmei", "dano": 48210, "dps": 61},
-		{"id": "x1", "nome": "Luiza", "dano": 39874, "dps": 50, "bot": 0},
-		{"id": "x2", "nome": "Bruna (recruta)", "dano": 22410, "dps": 28, "bot": 1},
-		{"id": "x3", "nome": "Tavin (recruta)", "dano": 17960, "dps": 23, "bot": 1}]})
-	m.dungeon_fim.bau({"ouro": 702, "itens": [{"k": "reliquia_epica", "n": 1, "r": 2}, {"k": "calca", "n": 1, "r": 1},
-		{"k": "pocao", "n": 2, "r": -1}, {"k": "tomo", "n": 1, "r": -1}, {"k": "selo_partido", "n": 2, "r": -1}]})
-	await esperar(30)
-	await foto("12-dps-time-de-4-exemplo")
-	quit()
+	print("caminho: ", cam)
+	# velocidade normal (André 2026-12-03: "o vídeo é super acelerado"): anda o caminho todo, de salão em salão, pelos
+	# obstáculos (escalada, buraco, pulo entre pedras), e para nos salões com onda para mostrar a luta
+	var obs := {}
+	for e in D.arestas:
+		obs["%d-%d" % [int(e.a), int(e.b)]] = str(e.get("obs", ""))
+	var k := 4
+	for idx in range(1, cam.size()):
+		var a: int = cam[idx - 1]
+		var b: int = cam[idx]
+		var o: String = obs.get("%d-%d" % [a, b], "")
+		await andar(m.heroi.position, no_pos(b), 4.2)
+		if o in ["esc", "bur", "pul", "deg"] and k < 30:
+			await foto("%02d-obstaculo-%s-%d" % [k, o, b])
+			k += 1
+		if b == chefe:
+			await esperar(60)
+			await foto("%02d-chefe" % k)
+			k += 1
+			await esperar(150)
+			await foto("%02d-chefe-perto" % k)
+			k += 1
+			break
+		if str(D.nos[b].get("tipo", "")) == "sala":
+			await esperar(30)
+			if k < 30:
+				await foto("%02d-salao-%d" % [k, b])
+				k += 1
+			await esperar(150)

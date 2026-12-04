@@ -636,13 +636,16 @@ let spanPerto = (() => { try { return Number(localStorage.getItem('leveZoomPerto
 let mapaGeral = false;
 let spanGeral = (() => { try { return Number(localStorage.getItem('leveZoomGeral')) || 500; } catch { return 500; } })(); // o mapa geral começa vendo a região (500 m)
 const spanAgora = () => (mapaGeral ? spanGeral : naLuta() ? spanLuta : spanPerto);
-const seguindo = () => !vista && mundoVisivel() && leve.f;
+// a tela do jogo (sem mapa geral, totem nem base abertos): a câmera segue o herói SEMPRE, em qualquer zoom (André 2026-12-03:
+// "acabei de morrer porque não consegui ver onde tava indo, a câmera travou onde eu tinha dado zoom"); dedo só muda o zoom
+const telaJogo = () => aba === 'jogar' && !mapaGeral && !mapaTotem && !mapaBase && !!leve.f;
+const seguindo = () => (!vista || telaJogo()) && mundoVisivel() && leve.f;
 const guardarZoom = (s) => {
   const v = Math.max(ZOOM.min, Math.min(ZOOM.max, s)), qual = mapaGeral ? 'leveZoomGeral' : naLuta() ? 'leveZoomLuta2' : 'leveZoomPerto';
   if (qual === 'leveZoomGeral') spanGeral = v; else if (qual === 'leveZoomLuta2') spanLuta = v; else spanPerto = Math.min(80, v); // de perto: até 80 m (mais que isso é o mapa geral)
   try { localStorage.setItem(qual, String(Math.round(qual === 'leveZoomPerto' ? spanPerto : v))); } catch { /* sem armazenamento */ }
 };
-const zoom = (f) => { if (!quadro) return; if (seguindo()) guardarZoom(quadro.span * f); else vista = limitar({ ...quadro, span: quadro.span * f }); desenharMapa(); };
+const zoom = (f) => { if (!quadro) return; if (seguindo()) { vista = telaJogo() ? null : vista; guardarZoom(quadro.span * f); } else vista = limitar({ ...quadro, span: quadro.span * f }); desenharMapa(); };
 $('mapaMais').onclick = () => zoom(1 / 1.6);
 $('mapaMenos').onclick = () => zoom(1.6);
 $('mapaCentro').onclick = () => { if (vista && aba === 'jogar') guardarZoom(vista.span); vista = null; desenharMapa(); }; // centralizar: segue no zoom que estava
@@ -657,7 +660,8 @@ $('mapaCentro').onclick = () => { if (vista && aba === 'jogar') guardarZoom(vist
     dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const a = estado(), m = ini.v.span / cv.clientWidth; // metros por pixel da tela
     const span = a.p.length > 1 && ini.d > 0 && a.d > 0 ? ini.v.span * (ini.d / a.d) : ini.v.span;
-    if (ini.segue && a.p.length > 1) guardarZoom(span); // pinça seguindo o herói: só o zoom, o mapa continua com ele
+    if (telaJogo()) { vista = null; if (a.p.length > 1) guardarZoom(span); } // tela do jogo: a pinça só muda o zoom e arrastar não tira a câmera do herói
+    else if (ini.segue && a.p.length > 1) guardarZoom(span); // pinça seguindo o herói: só o zoom, o mapa continua com ele
     else vista = limitar({ cx: ini.v.cx - (a.mx - ini.mx) * m, cz: ini.v.cz - (a.my - ini.my) * m, span });
     desenharMapa();
   });
@@ -983,7 +987,7 @@ function desenharMapa() {
   const bots = ler('painelBots') === '1';
   if (bots) for (const C of info.clas || []) if (Number.isFinite(C.x)) pts.push({ x: C.x, z: C.z, cor: C.inimigo ? '#ff3b30' : C.raca === 'Geada' ? '#6fb3e6' : '#e0663a', nome: C.lider, r: 5, losango: true });
   $('mapaBots').checked = bots;
-  if (!vista && jogando) quadro = limitar({ cx: hx, cz: hz, span: spanAgora() }); // Jogar: segue o herói (na luta, mais perto)
+  if ((!vista || telaJogo()) && jogando) quadro = limitar({ cx: hx, cz: hz, span: spanAgora() }); // Jogar: segue o herói (na luta, mais perto)
   else if (!vista) { // ajusta sozinho a quem está no mundo
     const base = pts.length ? pts : [{ x: 0, z: 0 }];
     const x0 = Math.min(...base.map((p) => p.x)), x1 = Math.max(...base.map((p) => p.x)), z0 = Math.min(...base.map((p) => p.z)), z1 = Math.max(...base.map((p) => p.z));
