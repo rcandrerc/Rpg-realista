@@ -486,7 +486,11 @@ func decidir(d: int, gpu: float, term: int, folga: float, bat: float, fps := -1.
 					and float(esc[j + 1].escala) == float(esc[d].escala):
 				j += 1
 			return j
-		if fps < 33.0:
+		# André 2026-12-04 ("o FPS não sai de 24", sem sentir o celular quente): no Poco, em grupo (6 a 7 personagens e
+		# ~17 monstros), o degrau de cima fazia 36-38 e o último (limite 30) só 24-28: na tela de 60 Hz o quadro que
+		# passa de 33 ms espera até 50 ms. A lentidão sozinha não desce mais para um limite de 30 (piora); só o calor
+		# (bateria 42 °C, Android freando) desce para lá, como sempre.
+		if fps < 33.0 and not (int(esc[j].fps) < int(esc[d].fps) and int(esc[j].fps) <= 30):
 			_motivo = "lento"
 			return j
 	if term >= QUENTE_TERM or folga >= QUENTE_FOLGA or gpu > orc * 0.92:
@@ -506,9 +510,13 @@ func decidir(d: int, gpu: float, term: int, folga: float, bat: float, fps := -1.
 	# 95% do limite (57 de 60) prendia para sempre: o Poco faz 42 a 46 na Alta, então um trecho pesado (fps < 33) descia
 	# a resolução e ela nunca mais voltava (horas no degrau 3 com bateria a 38 °C). Lá vale o "lento" de sempre: se não
 	# aguentar, desce de novo e a espera para tentar subir dobra.
-	var conta_fps: bool = int(acima.fps) > int(P.fps)
+	# 2026-12-04 (André, Poco preso no 30 a 37-38 °C por uma hora): no limite 30 o celular faz 24-28 em grupo, então
+	# pedir 95% do limite (28,5) para voltar ao 60 prendia no 30 para sempre, e no mesmo limite 30 (Baixa) pedir 36 era
+	# impossível. Agora, no 30, basta esfriar (só o calor põe lá); entre degraus de mesmo limite pede 36 ou 95% dele.
+	var conta_fps: bool = int(acima.fps) > int(P.fps) and int(P.fps) > 30
+	var mesmo_lim := minf(36.0, alvo * 0.95)
 	var frio := term < 1 and folga < QUENTE_FOLGA - 0.15 and bat < QUENTE_BAT - 2.5 and (gpu < 0.0 or gpu * k < orc_acima * 0.75) \
-		and (fps < 0.0 or (fps >= alvo * 0.95 if conta_fps else fps >= 36.0))
+		and (fps < 0.0 or (fps >= alvo * 0.95 if conta_fps else (int(acima.fps) > int(P.fps) or fps >= mesmo_lim)))
 	return d - 1 if frio else d
 
 # a tela trocou de frequência: fica no degrau da nova escada com o mesmo jeito (mesma qualidade, limite que divide)
