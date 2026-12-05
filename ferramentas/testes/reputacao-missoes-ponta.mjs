@@ -118,10 +118,22 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   Object.assign(L, { x: L0.x, z: L0.z, y: s.terreno.altura(L0.x, L0.z), caverna: null, corrida: null });
   const E = s.clasNpc.chama; E.car = null; E.m.length = 0; E.nv = 1; E.bau = Array(CLA.bauCla).fill(null); E.carT = s.tempo + 1e6;
   L.prog.carrinho = null; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'carrinho' || o?.k === 'galao' ? null : o)); L.prog.nivel = 40;
-  const j = novo('E', 40, 706); j.x = L.x + 3; j.z = L.z;
+  const j = novo('E', 40, 706); j.x = L.x + 60; j.z = L.z; j.y = s.terreno.altura(j.x, j.z);
   ok(s.missaoRep(j, 'chama').tipo === 'escolta', 'a Escolta aparece mesmo sem caravana na estrada');
   s.aliados('E', { acao: 'aceitar', cla: 'chama' });
   ok(j.prog.repA?.tipo === 'escolta' && L.time === j.time && E.car?.missao === 1, 'aceitou: o Dario entrou no time e a caravana saiu na hora (o clã bancou carrinho e packs)');
+  // André 2026-12-05: ele vai a pé até onde faz os packs (sem carrinho, sem gastar combustível) e espera você chegar a 5 m
+  const ate0 = j.prog.repA.ate, comb0 = (L.prog.carrinho?.comb ?? 0);
+  let montou = 0, saiu = 0;
+  for (let t = 0; t < 20 * 240; t++) { s.passo(0.05); if (L.veiculo === 'carrinho') montou++; if (E.car?.fase === 'ir') saiu++; }
+  ok(montou === 0 && saiu === 0 && j.prog.repA && !j.prog.repA.perto, `sem você perto, o líder não sobe no carrinho nem pega a estrada (fase ${E.car?.fase}, feitos ${E.car?.feitos})`);
+  ok(Math.abs(ate0 - Date.now() - REPUTACAO.escolta.chegar * 1000) < 300e3, 'você tem 10 min para chegar no líder');
+  const info = s.missaoInfoRep(j, 'chama');
+  ok(Array.isArray(info.car) && info.car[1] > 0 && Array.isArray(info.rota) && info.rota.length >= 2, `o app recebe a vida do carrinho (${info.car}) e o trajeto (${info.rota?.length} pontos)`);
+  while (Math.hypot(L.x - j.x, L.z - j.z) > 4) { const d = Math.hypot(L.x - j.x, L.z - j.z), k = Math.min(1, 8 * 0.05 / d); j.x += (L.x - j.x) * k; j.z += (L.z - j.z) * k; j.y = s.terreno.altura(j.x, j.z, 60); s.passo(0.05); }
+  for (let t = 0; t < 40; t++) s.passo(0.05);
+  ok(j.prog.repA?.perto && j.prog.repA.ate - Date.now() > (REPUTACAO.escolta.estrada - 60) * 1000, 'chegou a 5 m do líder: começam os 50 min para entregar');
+  void comb0;
   const emb = [];
   for (let t = 0; t < 20 * 3700 && j.prog.repA; t++) {
     const d = Math.hypot(L.x - j.x, L.z - j.z); if (d > 6) { const k = Math.min(d - 6, 8 * 0.05) / d; j.x += (L.x - j.x) * k; j.z += (L.z - j.z) * k; j.y = s.terreno.altura(j.x, j.z, 60); }
@@ -132,6 +144,15 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.escolta, `a caravana chegou com você junto: +${s.repCom(j, 'chama').r}`);
   ok(!L.time, 'acabou: o Dario sai do seu time');
   ok(!s.inimigos.some((e) => e.sp?.missao === 'rep:E'), 'nenhum monstro da emboscada ficou no mundo');
+  ok(viu('E', /Missão cumprida: Escolta de .*\(\+45 de reputação\)/), 'acabou com a janela de Missão concluída');
+  // não chegou no líder em 10 min: falha com o motivo (janela de Missão falhou) e a caravana segue sem esperar
+  E.car = null; E.carT = s.tempo + 1e6; tirarDoTime();
+  const f = novo('F', 40, 707); f.x = L.x + 80; f.z = L.z; f.y = s.terreno.altura(f.x, f.z);
+  s.aliados('F', { acao: 'aceitar', cla: 'chama' });
+  ok(f.prog.repA?.tipo === 'escolta' && E.car?.missao === 1, 'outro aceitou a escolta');
+  f.prog.repA.ate = Date.now() - 1; s.repMT = 0; s.passo(0.05); s.repMT = 0; s.passoMissaoRep();
+  ok(!f.prog.repA && viu('F', /Missão falhou: Escolta de .*\. Você não chegou no líder a tempo/) && E.car?.solta === 1, 'não chegou em 10 min: Missão falhou com o motivo, e a caravana segue sozinha');
+  s.jogadores.delete('F');
   s.jogadores.delete('E');
 }
 

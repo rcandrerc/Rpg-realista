@@ -5117,7 +5117,9 @@ export const REPUTACAO = {
   // dela mais que longe m por mais que longeS s = falhou ("Volte para perto do líder"); morreu, tem morteS s para voltar.
   // Falhar não tira reputação: só perde a missão do dia.
   tipos: ['cacada', 'dungeon', 'escolta'],
-  escolta: { dura: 3600, nome: 'Escolta', emboscadas: [45, 150], n: 4, longe: 14 }, // s depois de chegar na caravana; monstros por emboscada, a quantos m
+  // André 2026-12-05: aceitou, você tem chegar s (10 min) para alcançar o líder (ele vai a pé fazer os packs); a junto m dele o
+  // carrinho sai e começam estrada s (50 min) para entregar
+  escolta: { dura: 600, chegar: 600, junto: 5, estrada: 3000, nome: 'Escolta', emboscadas: [45, 150], n: 4, longe: 14 }, // s depois de chegar na caravana; monstros por emboscada, a quantos m
   cacada: { n: 20, dura: 1200, nome: 'Caçada' },
   dungeon: { dura: 2400, nome: 'Dungeon' }, // o líder dá o passe; falhou ou desistiu, o passe volta (se não foi usado)
   longe: 40, longeS: 60, morteS: 180,

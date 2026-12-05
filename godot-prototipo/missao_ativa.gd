@@ -20,6 +20,7 @@ var cartao: PanelContainer
 var l1: Label
 var l2: Label
 var ir_btn: Button
+var barra_car: ProgressBar # Escolta dos aliados: a vida do carrinho (André 2026-12-05: "a barra de vida do carrinho pra gente ir acompanhando")
 var _t := 0.0
 var _npc_alvo := "" # id do NPC para onde o "Ir para" levou: ao chegar, abre a conversa
 # modo de editar a interface (editar_hud.gd id "missao", André 2026-11-14: a barra da missão ficava presa atrás das
@@ -127,6 +128,15 @@ func fixada() -> Dictionary:
 # Missão do dia de clã aliado aceita (André 2026-12-05: "quando você ativa, já aparece no atalho de missões"): enquanto
 # dura, ela é a missão do cartão, como a Escolta do Clã. Os dados vêm do servidor a cada 3 s (evento 'aliados',
 # shared/reputacao.js passoMissaoRep; menu.gd aliados_do_servidor). {l1, l2, x, z} ou {}
+# o trajeto da caravana da Escolta dos aliados (líder -> onde faz os packs -> entrega), em Vector2 (x, z); [] sem escolta
+func rota_escolta() -> Array:
+	var A := aliada()
+	var r: Array = []
+	for q in A.get("rota", []):
+		if q is Array and q.size() == 2:
+			r.append(Vector2(float(q[0]), float(q[1])))
+	return r
+
 func aliada() -> Dictionary:
 	if m.menu == null or not (m.menu.aliados is Array) or not m.on():
 		return {}
@@ -146,7 +156,12 @@ func aliada() -> Dictionary:
 			l2 = "%d/%d · %s" % [int(M.get("n", 0)), int(M.get("meta", 1)), tempo]
 		else:
 			l2 = tempo
-		return {"l1": "%s · %s" % [str(c.get("n", "")), nome], "l2": l2, "x": float(M.get("x", 0)), "z": float(M.get("z", 0))}
+		var r := {"l1": "%s · %s" % [str(c.get("n", "")), nome], "l2": l2, "x": float(M.get("x", 0)), "z": float(M.get("z", 0))}
+		if M.get("car") is Array and (M.car as Array).size() == 2: # escolta: vida do carrinho (André 2026-12-05)
+			r["car"] = M.car
+		if M.get("rota") is Array: # escolta: o trajeto da caravana no mapa (minimapa.gd)
+			r["rota"] = M.rota
+		return r
 	return {}
 
 func _init(principal) -> void:
@@ -176,6 +191,20 @@ func _ready() -> void:
 	v.add_child(l1)
 	l2 = _linha(12, Color(0.85, 0.82, 0.78))
 	v.add_child(l2)
+	barra_car = ProgressBar.new()
+	barra_car.show_percentage = false
+	barra_car.custom_minimum_size = Vector2(0, 9)
+	barra_car.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fundo := StyleBoxFlat.new()
+	fundo.bg_color = Color(0.08, 0.05, 0.04, 0.9)
+	fundo.set_corner_radius_all(4)
+	var cheio := StyleBoxFlat.new()
+	cheio.bg_color = Color("d9553f")
+	cheio.set_corner_radius_all(4)
+	barra_car.add_theme_stylebox_override("background", fundo)
+	barra_car.add_theme_stylebox_override("fill", cheio)
+	barra_car.visible = false
+	v.add_child(barra_car)
 	ir_btn = _botao("Ir", ir)
 	ir_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	linha.add_child(ir_btn)
@@ -352,6 +381,14 @@ func _process_parte(dt: float) -> void:
 	if cartao.visible != mostrar:
 		cartao.visible = mostrar
 	_chegou_npc()
+	var car = F.get("car") if mostrar else null
+	if barra_car.visible != (car is Array):
+		barra_car.visible = car is Array
+		cartao.size = Vector2(LARGURA, 0)
+	if car is Array:
+		barra_car.max_value = maxf(1.0, float(car[1]))
+		barra_car.value = float(car[0])
+		barra_car.tooltip_text = Idioma.t("Carrinho: %d/%d") % [int(car[0]), int(car[1])]
 	_coluna(mostrar)
 	if not mostrar:
 		return
