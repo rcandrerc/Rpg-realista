@@ -91,6 +91,7 @@ var meio_b := {}
 var centro_b := {} # quanto o corpo da B fica deslocado para trás/frente (as patas pisam embaixo dele)
 var _desce := 0.0
 const CORRIDA_B := "jogo/corrida"
+const ATRASO := 0.13 # fração do ciclo entre as duas patas de um par pousarem
 func _medir_b() -> void:
 	var a: Animation = lobo.anim.get_animation(CORRIDA_B) if lobo.anim.has_animation(CORRIDA_B) else null
 	if a == null:
@@ -120,6 +121,19 @@ func _medir_b() -> void:
 		sk.set_bone_pose(i, guarda[i])
 	for n in baixo:
 		meio_b[n] = baixo[n][1]
+	# André 2026-12-05 ("o contato da B parece mais real, as patas chegando ao chão com atraso uma da outra"): na B as
+	# duas de cada par pisam quase juntas (3% do ciclo). No galope de verdade uma pousa e a outra vem logo depois:
+	# mantém o meio de cada par e a ordem da B, e abre o atraso para ATRASO do ciclo entre as duas.
+	for par in [["TE", "TD"], ["FE", "FD"]]:
+		if not (meio_b.has(par[0]) and meio_b.has(par[1])):
+			continue
+		var pa: float = meio_b[par[0]]
+		var pb: float = meio_b[par[1]]
+		var dif := wrapf(pb - pa, -0.5, 0.5) # + = a segunda (b) pisa depois
+		var meio := pa + dif * 0.5
+		var lado := 1.0 if dif >= 0.0 else -1.0
+		meio_b[par[0]] = fposmod(meio - lado * ATRASO * 0.5, 1.0)
+		meio_b[par[1]] = fposmod(meio + lado * ATRASO * 0.5, 1.0)
 	print("lobo_patas: meio do apoio na corrida B ", meio_b, " corpo deslocado ", centro_b)
 
 func _corpo_b() -> bool:
