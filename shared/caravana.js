@@ -4,7 +4,7 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
@@ -316,7 +316,7 @@ export const Caravana = {
       R = { A, B, k: A.merch, n: Math.max(1, cap - 1) };
     }
     // o combustível antes (os galões gastam a lenha do baú em carvão); depois o material dos packs que faltar
-    const metros = (dist(L, R.A) + dist(R.A, R.B)) * 1.4;
+    const metros = dist(R.A, R.B) * 1.4; // André 2026-12-05: até onde faz os packs ele vai a pé (sem gastar combustível)
     if (!this.galoesNpc(E, L, metros)) { const C2 = VEICULOS.carrinho; guardar(mo, { k: 'galao', n: Math.min(C2.tanque, Math.ceil(metros * CARAVANA.folgaComb / C2.galao)) }); }
     for (const [k, q] of Object.entries(custoPack(R.k, p.prof?.mer))) { const falta = q * R.n - contar(E.bau || [], k) - contar(mo, k); if (falta > 0) guardar((E.bau ||= []), { k, n: falta }); }
     for (const [k, q] of Object.entries(custoPack(R.k, p.prof?.mer))) {
@@ -325,7 +325,7 @@ export const Caravana = {
     }
     if (L.coleta) this.pararColeta(L, null); if (L.pesca) this.pararPesca(L, null);
     E.carNao = null; E.carChama = 0;
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura, membros: grupo.map((x) => x.AMIGA.id), missao: 1 };
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1 };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
     this.logCar(E, `Caravana da missão de escolta: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);
@@ -401,6 +401,16 @@ export const Caravana = {
     };
     // a vaga do carrinho perto do mercador (atrás dele, longe da água): o carrinho para a até 6 m
     const vaga = (n) => { for (const a of [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05) return { x, z }; } return n; };
+    // missão de escolta (André 2026-12-05: "não faz sentido ele gastar gasolina para ir até onde vai fazer os packs"): vai a pé,
+    // com o carrinho na mochila, e põe o carrinho no chão do lado do mercador
+    if (K.fase === 'carro' && K.missao && j.veiculo !== 'carrinho') {
+      const v = vaga(A), d = dist(v, j);
+      if (d > 2.5) { if (d > 30) this.irLongeAmiga(j, v.x, v.z, dt); else this.irDireto(j, v.x, v.z, false); return true; }
+      this.pararAmiga(j);
+      if (!c?.chao) { if (contar(j.prog.mochila, 'carrinho') < 1) { K.fase = 'fim'; K.ok = false; return true; } vc({ acao: 'colocar', k: 'carrinho' }); }
+      if (j.prog.carrinho?.chao) K.fase = 'fazer';
+      return true;
+    }
     if (K.fase === 'carro') { if (dirigir(vaga(A), 2.5)) K.fase = 'fazer'; return true; }
     if (K.fase === 'fazer') { // faz um pack por vez (a barrinha de criar), larga do lado e os recrutas põem no carrinho
       const nas = membros.filter((a) => a.prog.pack).length, cabe = capacidadeCarrinho(c), vaiNoCarro = (c.packs || []).length + this.packsCaravana(K.id).length + nas;
@@ -413,6 +423,7 @@ export const Caravana = {
       if (j.prog.pack && vaiNoCarro < cabe) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
       const cheio = vaiNoCarro + (j.prog.pack ? 1 : 0) >= Math.min(K.n, cabe + 1); // o carrinho + as costas do líder
       if (K.feitos >= K.n || cheio || (!j.prog.pack && (K.travou || 0) > 2)) {
+        if (K.missao && !K.solta && K.feitos) { this.pararAmiga(j); return true; } // missão de escolta: espera quem vai escoltar chegar a 5 m (shared/reputacao.js)
         if (!this.packsCaravana(K.id).length && !nas) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
         else this.pararAmiga(j);
         return true;

@@ -1,4 +1,6 @@
 {
+"Entrega": "Delivery",
+"Carrinho: %d/%d": "Cart: %d/%d",
 "Volte para o lugar da missão: %d s": "Go back to the mission place: %d s",
 "O líder aliado abre o selo para a missão": "The allied leader opens the seal for the mission",
 "Para a Dungeon, você precisa ser o líder do time (é você quem abre o selo)": "For the Dungeon, you must be the party leader (you are the one who opens the seal)",
@@ -242,6 +244,7 @@
 "%s subiu para Nv %s!": "%s reached Lv %s!",
 "HABILIDADE MELHOROU": "SKILL UP",
 "MISSÃO CONCLUÍDA": "QUEST COMPLETE",
+"MISSÃO FALHOU": "QUEST FAILED",
 "CAPÍTULO %d": "CHAPTER %d",
 "Próximo capítulo no Nv %d": "Next chapter at Lv %d",
 "Fim do que já foi escrito. Continua...": "That's all for now. To be continued...",

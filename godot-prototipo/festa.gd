@@ -85,6 +85,13 @@ func do_aviso(t: String) -> bool:
 			nome = nome.substr(0, i)
 		missao(nome, sub)
 		return true
+	# missão dos clãs aliados que falhou (André 2026-12-05: "acaba do nada"): janela vermelha com o motivo
+	if t.begins_with("Missão falhou: "):
+		var resto := t.substr(15)
+		var ponto := resto.find(". ")
+		_faixa({"tipo": "grande", "cab": "MISSÃO FALHOU", "titulo": resto.substr(0, ponto) if ponto > 0 else resto, "sub": resto.substr(ponto + 2) if ponto > 0 else "",
+			"cor": VERMELHO, "tit": Color("ffb3a6"), "dur": 3.4, "som": "festa_falha"})
+		return true
 	if t.begins_with("Título novo: "): # títulos com bônus (André 2026-11-12): "Título novo: Rei da Matilha (+5% crítico)"
 		var nt := t.substr(13)
 		var sub_t := "Use na aba Títulos do personagem"

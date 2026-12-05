@@ -94,6 +94,7 @@ var botao_tam := Rect2() # minimizar / maximizar
 var botao_tp := Rect2() # "Teleportar"
 var escuro: ColorRect
 const COR_ROTA := Color("ffd27a")
+const COR_ESCOLTA := Color("ff9a4a") # trajeto da caravana da Escolta dos aliados
 const COR_PINO := Color("ff6a4a")
 # Marca do jogador (André 2026-11-21: "opção para marcar pontos no mapa... além de ir para, ter opção só marcar, que fica
 # mostrando no mapa, pra se a pessoa quiser ir manualmente"). No mapa, o lugar tocado (no chão ou na lista de Lugares)
@@ -1629,6 +1630,17 @@ func _desenhar_mini() -> void:
 		bandeira(c, meio + dm + Vector2(0, 7), 0.72)
 		if longe_m:
 			_texto(c, meio + dm + Vector2(0, 14), "%d m" % int(round(metros_ate_ponto())), 11, COR_MARCA, true, 3)
+	# Escolta dos aliados: o trajeto da caravana (cortado na borda do minimapa)
+	var rte: Array = m.missao_ativa.rota_escolta() if m.missao_ativa else []
+	for ie in range(1, rte.size()):
+		var ea: Vector2 = meio + (rte[ie - 1] - Vector2(p.x, p.z)) * k
+		var eb: Vector2 = meio + (rte[ie] - Vector2(p.x, p.z)) * k
+		var en: int = maxi(1, int(ea.distance_to(eb) / 3.0))
+		for es in en:
+			var e0: Vector2 = ea.lerp(eb, float(es) / en)
+			var e1: Vector2 = ea.lerp(eb, float(es + 1) / en)
+			if es % 2 == 0 and e0.distance_to(meio) < RAIO - 4.0 and e1.distance_to(meio) < RAIO - 4.0:
+				c.draw_line(e0, e1, COR_ESCOLTA, 2.5, true)
 	# "Ir para" em andamento: o resto da rota e o lugar marcado (na beirada, se estiver longe)
 	if m.rota and m.rota.ativo:
 		var cam: PackedVector2Array = m.rota.caminho
@@ -2000,6 +2012,7 @@ func _desenhar_mapa() -> void:
 		desenhar_recruta(c, em.call(rp.x, rp.y))
 	if ponto != null: # marca do jogador
 		bandeira(c, em.call(ponto.x, ponto.y), 1.15)
+	_escolta_grande(c, em)
 	# rota pela estrada: a que está sendo andada e a do lugar marcado agora
 	if m.rota and m.rota.ativo and marcado == null:
 		_rota_grande(c, m.rota.caminho, m.rota.i, em)
@@ -2332,6 +2345,24 @@ func _rota_grande(c: Control, r: PackedVector2Array, de: int, em: Callable) -> v
 		c.draw_dashed_line(ant, q, COR_ROTA, 2.5, 5.0, true)
 		ant = q
 	_pino(c, em.call(r[r.size() - 1].x, r[r.size() - 1].y), 1.0)
+
+# Escolta dos clãs aliados (André 2026-12-05: "aparecer o trajeto que ele tá fazendo... só quando eu estiver fazendo uma
+# missão"): linha tracejada laranja do líder até onde ele faz os packs e até a entrega, com os nomes das paradas
+func _escolta_grande(c: Control, em: Callable) -> void:
+	var r: Array = m.missao_ativa.rota_escolta() if m.missao_ativa else []
+	if r.size() < 2:
+		return
+	var ant: Vector2 = em.call(r[0].x, r[0].y)
+	for j in range(1, r.size()):
+		var q: Vector2 = em.call(r[j].x, r[j].y)
+		c.draw_line(ant, q, Color(0.05, 0.04, 0.03, 0.75), 6.0, true)
+		c.draw_dashed_line(ant, q, COR_ESCOLTA, 3.0, 7.0, true)
+		ant = q
+	for j in range(1, r.size()):
+		var q: Vector2 = em.call(r[j].x, r[j].y)
+		c.draw_circle(q, 7.0, Color(0.05, 0.04, 0.03, 0.85))
+		c.draw_circle(q, 5.5, COR_ESCOLTA)
+		_texto(c, q + Vector2(0, -13), "Entrega" if j == r.size() - 1 else "Packs", 13, COR_ESCOLTA.lightened(0.3))
 
 # pino do lugar marcado (gota vermelha com a ponta no lugar)
 func _pino(c: Control, pos: Vector2, s: float) -> void:

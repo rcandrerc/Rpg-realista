@@ -104,7 +104,7 @@ export const Reputacao = {
   aliados(id, m = {}) {
     const j = this.jogadores.get(id); if (!j || j.bot) return;
     if (m.acao === 'aceitar') { const e = this.aceitarMissaoRep(j, String(m.cla || '')); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
-    if (m.acao === 'desistir' && j.prog.repA) this.fimMissaoRep(j, false, 'Você desistiu da missão');
+    if (m.acao === 'desistir' && j.prog.repA) { j.prog.repA.desistiu = 1; this.fimMissaoRep(j, false, 'Você desistiu da missão'); }
     this.evento({ t: 'aliados', para: id, lista: this.aliadosInfo(j) });
   },
 
@@ -156,7 +156,15 @@ export const Reputacao = {
   },
   missaoInfoRep(j, cid, agora = Date.now()) {
     const A = j.prog.repA, feito = this.feitasHojeRep(j, agora).f[cid] || '';
-    if (A?.cid === cid && A.tipo === 'escolta') { const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga; return { tipo: A.tipo, txt: this.textoMissaoRep(A) + (K ? (A.perto ? (K.fase === 'ir' ? ' · na estrada' : ' · o líder está fazendo os packs') : ' · vá até o líder') : ''), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: L?.x ?? A.x, z: L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 }; }
+    if (A?.cid === cid && A.tipo === 'escolta') {
+      const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga, c = L?.prog?.carrinho;
+      const fase = !K ? '' : !A.perto ? ' · vá até o líder (a pé, fazendo os packs)' : K.fase === 'ir' || K.fase === 'entregar' ? ' · na estrada' : ' · o líder está fazendo os packs';
+      // André 2026-12-05: a vida do carrinho na tela e o trajeto no mapa (só durante a missão): líder -> onde faz os packs -> entrega
+      const ms = K ? this.mercadoresPack?.() || [] : [], PA = ms.find((n) => n.id === K?.A), PB = ms.find((n) => n.id === K?.B), r2 = (v) => Math.round(v * 10) / 10;
+      const rota = L && PB ? [[r2(L.x), r2(L.z)], ...(PA && !['ir', 'entregar'].includes(K.fase) ? [[r2(PA.x), r2(PA.z)]] : []), [r2(PB.x), r2(PB.z)]] : null;
+      return { tipo: A.tipo, txt: this.textoMissaoRep(A) + fase, ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: L?.x ?? A.x, z: L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0,
+        perto: A.perto ? 1 : 0, car: c && K ? [Math.max(0, Math.round(c.quebrado ? 0 : c.vida ?? 0)), Math.round(c.vm || c.vida || 1)] : null, rota };
+    }
     if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
     const M = this.missaoRep(j, cid, agora); if (!M) return null;
     return { tipo: M.tipo, txt: this.textoMissaoRep(M), ativa: false, feito, x: M.x, z: M.z, ganha: REPUTACAO.missao[M.tipo] | 0 };
@@ -181,7 +189,7 @@ export const Reputacao = {
       return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
     }
     j.progSujo = true;
-    this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
+    this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
     return '';
   },
   // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
@@ -193,7 +201,12 @@ export const Reputacao = {
     for (let i = this.inimigos.length - 1; i >= 0; i--) { const e = this.inimigos[i]; if (e.sp?.missao === 'rep:' + j.id) { this.inimigos.splice(i, 1); this.evento({ t: 'nevoa_some', x: Math.round(e.x * 100) / 100, y: Math.round((e.y || 0) * 100) / 100, z: Math.round(e.z * 100) / 100 }); } }
     const C = this.claRep(A.cid), x = liderDoClaCtx(this, C);
     if (ok) this.ganharRep(j, A.cid, REPUTACAO.missao[A.tipo] | 0);
-    this.evento({ t: 'aviso', para: j.id, texto: texto || (ok ? `Missão cumprida! +${REPUTACAO.missao[A.tipo] | 0} de reputação com ${C?.n}` : `A missão de ${C?.n} falhou`) });
+    if (A.tipo === 'escolta') { const K = this.clasNpc?.[A.cid]?.car; if (K?.missao) K.solta = 1; } // falhou/desistiu: a caravana não espera mais você
+    // André 2026-12-05 ("acaba do nada, você nem sabe que acabou"): cumprir abre a janela grande de MISSÃO CONCLUÍDA (festa.gd,
+    // o mesmo 'Missão cumprida: nome (+prêmio)' das outras missões); falhar abre a vermelha de MISSÃO FALHOU com o motivo
+    const nome = `${REPUTACAO[A.tipo]?.nome || 'Missão'} de ${C?.n}`;
+    const aviso = A.desistiu ? texto : ok ? `Missão cumprida: ${nome} (+${REPUTACAO.missao[A.tipo] | 0} de reputação)` : `Missão falhou: ${nome}. ${texto || 'Pode tentar outra amanhã'}`;
+    this.evento({ t: 'aviso', para: j.id, texto: aviso });
     if (x?.amiga && x.amiga.time && x.amiga.time === j.time) { this.ajudasCla?.delete(x.amiga.id); x.sairTimeAmiga(j.id); }
     this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j) });
   },
@@ -233,9 +246,18 @@ export const Reputacao = {
     if (!K || !L) return true; // ainda não saiu: espera (o tempo da missão corre)
     if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: `A caravana de ${C.n} saiu! Vá até o líder` }); }
     if (A.car !== K.id) return true;
+    if (A.perto) K.solta = 1;
     A.x = L.x; A.z = L.z;
     const d = Math.hypot(j.x - L.x, j.z - L.z);
-    if (!A.perto) { if (d <= REPUTACAO.longe) { A.perto = agora; if (K.fase === 'ir') A.ir = agora; this.evento({ t: 'aviso', para: j.id, texto: 'Você chegou na caravana. Fique perto do carrinho!' }); } return true; } // indo até ela: sem contagem
+    // André 2026-12-05: o líder vai a pé fazer os packs; você tem 10 min (REPUTACAO.escolta.chegar) para chegar a 5 m dele.
+    // Chegou: o carrinho sai (K.solta, shared/caravana.js) e começam os 50 min (escolta.estrada) para entregar
+    if (!A.perto) {
+      if (d <= REPUTACAO.escolta.junto) {
+        A.perto = agora; A.ate = agora + REPUTACAO.escolta.estrada * 1000; K.solta = 1; j.progSujo = true; if (K.fase === 'ir') A.ir = agora;
+        this.evento({ t: 'aviso', para: j.id, texto: `Você chegou no líder! A caravana sai assim que os packs ficarem prontos. Tempo: ${Math.round(REPUTACAO.escolta.estrada / 60)} min` });
+      }
+      return true; // indo até ele: só o relógio de 10 min
+    }
     const E = REPUTACAO.escolta, n = A.emb | 0;
     // as emboscadas contam de quando o carrinho pega a estrada (fase 'ir') com você junto. Antes contavam da chegada: quem
     // chegava enquanto o líder montava o carrinho levava as duas emboscadas no mesmo segundo
@@ -261,7 +283,7 @@ export const Reputacao = {
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || j.bot) continue;
       if (lista) this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j, agora) });
-      if (agora > A.ate) { this.fimMissaoRep(j, false, 'O tempo da missão acabou'); continue; }
+      if (agora > A.ate) { this.fimMissaoRep(j, false, A.tipo === 'escolta' && !A.perto ? 'Você não chegou no líder a tempo' : 'O tempo da missão acabou'); continue; }
       if (!A._viu) { A._viu = 1; this.voltaLiderMissaoRep(j, A); } // o servidor reiniciou no meio: o líder volta para o time
       if (j.morto) { A.mt = agora; A.lg = 0; continue; }
       if (A.tipo === 'escolta' && this.passoEscoltaRep(j, A, agora)) { A.lg = 0; continue; }
