@@ -137,7 +137,7 @@ func aliada() -> Dictionary:
 		var M = c.get("missao")
 		if not (M is Dictionary) or M.get("ativa", false) != true:
 			continue
-		var nome := {"cacada": "Caçada", "dungeon": "Dungeon", "escolta": "Escolta"}.get(str(M.get("tipo", "")), "Missão")
+		var nome: String = {"cacada": "Caçada", "dungeon": "Dungeon", "escolta": "Escolta"}.get(str(M.get("tipo", "")), "Missão")
 		var tempo: String = m.menu._fmt_tempo(float(M.get("sobra", 0)) - gasto)
 		var l2: String
 		if int(M.get("longe", 0)) > 0:
