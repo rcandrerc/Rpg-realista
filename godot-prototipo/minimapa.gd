@@ -887,9 +887,12 @@ func _lugares_base() -> Array:
 		var d := Vector2(float(mn.x) - hp.x, float(mn.z) - hp.z).length()
 		if not perto.has(t) or d < float(perto[t][0]):
 			perto[t] = [d, mn]
-	for mn in m.mundo.get("mina", []): # as minas grandes da zona PvP (MINAS_PVP) aparecem pelo nome
-		if mn.get("grande", false):
-			l.append({"id": str(mn.id), "tipo": "mina", "mn": mn, "nome": str(mn.nome), "curto": str(mn.nome), "x": float(mn.x), "z": float(mn.z), "r": float(mn.r) + 2.0})
+	# as minas grandes (MINAS_PVP) aparecem pelo nome, a mais perto primeiro (André 2026-12-05: na Ilha do Meio tocou em
+	# "Mina abandonada" e foi mandado para a de Aurora): o nome diz onde fica e a da ilha vem antes quando ele está perto dela
+	var grandes: Array = m.mundo.get("mina", []).filter(func(mn): return mn.get("grande", false))
+	grandes.sort_custom(func(a, b): return Vector2(float(a.x) - hp.x, float(a.z) - hp.z).length() < Vector2(float(b.x) - hp.x, float(b.z) - hp.z).length())
+	for mn in grandes:
+		l.append({"id": str(mn.id), "tipo": "mina", "mn": mn, "nome": str(mn.nome), "curto": str(mn.nome), "x": float(mn.x), "z": float(mn.z), "r": float(mn.r) + 2.0})
 	for t in ["pedra", "cobre", "ferro", "cristal"]:
 		if perto.has(t):
 			var mn: Dictionary = perto[t][1]
