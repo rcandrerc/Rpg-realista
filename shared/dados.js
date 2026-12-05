@@ -3260,6 +3260,10 @@ export const MINAS_PVP = {
   grandes: [
     { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
     { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
+    // André 2026-12-05 ("uma mina abandonada também na ilha... 60 e 65... desbloqueada depois de 60"): ferro de qualidade no
+    // meio do jogo. Na Ilha do Meio, numa área que abre no Nv 60 (zona C2, missão c15); parecida com a da Aurora, mas
+    // espelhada e com o sarilho do poço e um carrinho tombado (espelho: o app e as colisões viram o conjunto de lado).
+    { id: 'mina_ferro_ilha', nome: 'Mina Abandonada da Ilha', tipo: 'ferro', x: 98, z: 584, r: 11, veios: 18, volta: 420, boca: -1.69, espelho: true },
   ],
   // avulsos novos (pequenos, lentos): o oeste ganha um de cristal; ferro: 2 de cada lado da zona de combate de Vael
   // (ferro5-7 e o do campo Nv 47, m_c_v9_ferro) e a Gruta dos Juncos (André 14:13: "3 ou 4 na zona de combate dos lados
@@ -3301,21 +3305,24 @@ export const MINA_ABANDONADA = {
     ['tronco_caido', -8.4, -0.4, 1.3, 0.8]],
   // círculos sólidos das peças de madeira (x, z a partir da borda, r): moldura da entrada, carrinho, caixotes e barris
   solidos: [[-1.55, 3.5, 0.35], [1.55, 3.5, 0.35], [0, 3.8, 1.3], [0, 1.9, 0.75], [-3.1, 2.2, 0.65], [3.2, 2.6, 0.8]],
+  // a da ilha (espelho): no lugar da carroça, o sarilho de um poço velho; e um carrinho tombado do lado dos trilhos
+  semNoEspelho: ['carroca'], solidosEspelho: [[6.2, 0.4, 1.1], [2.4, 0.9, 0.7]],
 };
 {
   const C = MAPA_CLAREIRA.cenario, G = gradeDoMundo();
   for (const m of MINA) {
     if (!m.grande || m.boca == null) continue;
-    const cs = Math.cos(m.boca), sn = Math.sin(m.boca);
-    const W = (lx, lz) => [m.x + lx * cs + (m.r + lz) * sn, m.z - lx * sn + (m.r + lz) * cs];
+    const cs = Math.cos(m.boca), sn = Math.sin(m.boca), e = m.espelho ? -1 : 1; // espelho: o conjunto virado de lado (a da ilha)
+    const W = (lx, lz) => [m.x + e * lx * cs + (m.r + lz) * sn, m.z - e * lx * sn + (m.r + lz) * cs];
     for (const [md, lx, lz, ry, s, rz = 0] of [...MINA_ABANDONADA.rochas, ...MINA_ABANDONADA.enfeites]) {
-      const [x, z] = W(lx, lz), a = m.boca + ry;
+      if (m.espelho && MINA_ABANDONADA.semNoEspelho.includes(md)) continue;
+      const [x, z] = W(lx, lz), a = m.boca + e * ry;
       C.pecas.push({ m: md, x: +x.toFixed(2), z: +z.toFixed(2), y: md.startsWith('rocha') ? -0.25 * s : 0, ry: +a.toFixed(3), s, ...(rz ? { rz } : {}) });
       const alto = +(alturaMundo(G, x, z) + Math.max(0.2, ALTO_CENARIO[md] * s)).toFixed(2); // topo no mundo (o chão ali fica a 9-14 m)
       if (SOLIDO_CENARIO[md]) C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: +(SOLIDO_CENARIO[md] * s).toFixed(2), alto });
       for (const [fx, r] of FILA_CENARIO[md] || []) C.solidos.push({ x: +(x + fx * s * Math.cos(a)).toFixed(2), z: +(z - fx * s * Math.sin(a)).toFixed(2), r: +(r * s).toFixed(2), alto });
     }
-    for (const [lx, lz, r] of MINA_ABANDONADA.solidos) { const [x, z] = W(lx, lz); C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r, alto: +(alturaMundo(G, x, z) + 2.2).toFixed(2) }); }
+    for (const [lx, lz, r] of [...MINA_ABANDONADA.solidos, ...(m.espelho ? MINA_ABANDONADA.solidosEspelho : [])]) { const [x, z] = W(lx, lz); C.solidos.push({ x: +x.toFixed(2), z: +z.toFixed(2), r, alto: +(alturaMundo(G, x, z) + 2.2).toFixed(2) }); }
   }
 }
 // enfeite das arenas (André 2026-11-11: "umas ruínas assim... só para dar uma graça, mas cuidado para não travar"):
@@ -6350,6 +6357,9 @@ export const ZONAS = [
   { id: 'B3', nome: 'Leste de Vael', regiao: true },
   { id: 'B4', nome: 'Sul de Vael e o Porto', regiao: true },
   { id: 'C', nome: 'Ilha do Meio', terra: 'ilha', mar: 25 },
+  // a área da Mina Abandonada da Ilha (André 2026-12-05: "desbloqueada depois de 60"): um círculo de 23 m em volta dela (pega a entrada e o morro)
+  // (MINAS_PVP.grandes mina_ferro_ilha), aberto pela missão c15 (Nv 60). Os bots não têm névoa (NPC_SEM_NEVOA).
+  { id: 'C2', nome: 'Mina da Ilha', poligono: Array.from({ length: 40 }, (_, i) => [+(98 + Math.cos(i * Math.PI / 20) * 23).toFixed(1), +(584 + Math.sin(i * Math.PI / 20) * 23).toFixed(1)]) },
   { id: 'D1', nome: 'Aurora (oeste e a vila)', regiao: true },
   { id: 'D2', nome: 'Leste de Aurora', regiao: true },
   { id: 'D3', nome: 'Pico da Névoa', regiao: true },
@@ -7167,7 +7177,7 @@ export const HISTORIA = [
       { ev: 'pack_fez', k: 'perola', txt: 'Faça 1 Pack de Pérolas com a Maré', alvo: 'npc:m_perola' },
     ],
     pronto: 'Pérola das boas. Essa vai longe... A Capitã Odete mandou dizer que o barquinho não basta para o que vem. Fale com ela.' },
-  { id: 'c15', cap: 13, nv: 60, npc: 'v_odete', nome: 'O navio da Ordem', libera: [],
+  { id: 'c15', cap: 13, nv: 60, npc: 'v_odete', nome: 'O navio da Ordem', libera: ['C2'], // C2: a área da Mina Abandonada da Ilha (2026-12-05)
     pedido: 'Barquinho é para o lago. Para cruzar até Aurora você precisa de um navio de verdade, com porão. Custa caro, mas é seu para sempre. Construa, ponha na água e ancore na ilha.',
     lembra: 'Aurora fica longe demais para barquinho. Um navio da Ordem, é disso que precisamos.',
     etapas: [
