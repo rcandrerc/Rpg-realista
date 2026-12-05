@@ -3258,8 +3258,8 @@ export const MINAS_PVP = {
   // endgame, tem as minas abandonadas lá". As duas minas grandes saíram de Vael (-340,32 e 672,28) e foram para a Aurora,
   // na região que abre no Nv 80, perto da estrada: ferro farto só lá; em Vael só os pontinhos lentos.
   grandes: [
-    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
-    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
+    { id: 'mina_ferro_oeste', nome: 'Mina Abandonada de Ferro de Aurora', tipo: 'ferro', x: 400, z: 1194, r: 13, veios: 24, volta: 420, boca: 1.86 },
+    { id: 'mina_cristal_leste', nome: 'Mina Abandonada de Cristal de Aurora', tipo: 'cristal', x: 766, z: 1116, r: 11, veios: 14, volta: 480, boca: -0.49 },
     // André 2026-12-05 ("uma mina abandonada também na ilha... 60 e 65... desbloqueada depois de 60"): ferro de qualidade no
     // meio do jogo. Na Ilha do Meio, numa área que abre no Nv 60 (zona C2, missão c15); parecida com a da Aurora, mas
     // espelhada e com o sarilho do poço e um carrinho tombado (espelho: o app e as colisões viram o conjunto de lado).
