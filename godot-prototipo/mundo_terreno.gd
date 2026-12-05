@@ -5,6 +5,7 @@ extends Node3D
 # quadrados da grade (cada pedaço é uma malha: a câmera só desenha os que vê, e os longe somem com a névoa).
 # O mar é uma água por pedaço, só onde o fundo fica abaixo da linha d'água (não passa por cima da terra nem dos lagos).
 
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
 const PEDACO := 32 # quadrados da grade por pedaço (32 x 4 m = 128 m)
 const LONGE := 1100.0 # m: além disso o pedaço some (a névoa já apagou)
 # 2026-11-09 (mundo 2x maior, celular): perto o pedaço tem a grade inteira (4 m); passando de PERTO m da câmera ele
@@ -53,7 +54,7 @@ func _cais() -> void:
 	var lista: Array = T.m.get("cais", [])
 	if lista.is_empty():
 		return
-	var mat := _madeira()
+	var mat := _madeira_malha()
 	var esteio := CylinderMesh.new()
 	esteio.top_radius = 0.13
 	esteio.bottom_radius = 0.15
@@ -345,6 +346,13 @@ func _madeira() -> StandardMaterial3D:
 		_mat_madeira.uv1_scale = Vector3(0.45, 0.45, 0.45)
 	return _mat_madeira
 
+# a madeira para pôr na malha: o próprio _madeira() ou, na PowerVR, o shader de 1 varying igual a ele (triplanar.gd)
+var _madeira_pronta: Material
+func _madeira_malha() -> Material:
+	if _madeira_pronta == null:
+		_madeira_pronta = Triplanar.de(_madeira())
+	return _madeira_pronta
+
 # FASE 3, Parte 4b: a água de cada rio (uma fita no nível da água, rio abaixo) e a cachoeira (o trecho em que o nível
 # despenca vira uma cortina de água caindo). O leito já vem aberto na grade (shared/mundo.js abrirRios).
 const LARG_AGUA := 8.0
@@ -409,7 +417,7 @@ func _fita(C: Array, a: int, b: int, larg: float, sobe: float, cortina := false)
 # Parte 4b: as pontes de madeira onde o rio cruza a estrada (o chão delas vem em mundo.json como peças sólidas):
 # tablado na rampa da estrada (ya numa ponta, yb na outra), corrimão dos dois lados e esteios descendo até o leito
 func _pontes() -> void:
-	var mat := _madeira()
+	var mat := _madeira_malha()
 	for c in T.mundo_g.get("pontes", []):
 		var no := Node3D.new()
 		no.name = str(c.id)
@@ -508,7 +516,7 @@ func refazer(mexidos: Dictionary) -> void:
 # Medidas do cais no espaço dele: x = largura (c.w), z = comprimento (terra em -d/2). Tudo junto por material (poucas
 # malhas por cais, celular).
 var _mats_cais := {}
-func _mat_cais(k: String) -> StandardMaterial3D:
+func _mat_cais(k: String) -> Material:
 	if _mats_cais.has(k):
 		return _mats_cais[k]
 	var mt: StandardMaterial3D
@@ -543,8 +551,8 @@ func _mat_cais(k: String) -> StandardMaterial3D:
 			elif k == "trilho":
 				mt.metallic = 0.6
 				mt.roughness = 0.55
-	_mats_cais[k] = mt
-	return mt
+	_mats_cais[k] = Triplanar.de(mt) # madeira e pedra triplanar: na PowerVR, o shader de 1 varying igual a ele
+	return _mats_cais[k]
 
 # monta as malhas juntando por material: _peca(k, malha, transform)
 var _sts := {}

@@ -40,19 +40,18 @@ shader_type spatial;
 render_mode unshaded, %s, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float brilho = 1.0;
-varying float cobre;
-varying float vida;
-varying vec2 luv;
-varying vec2 semente;
+// PowerVR (Moto G54, ronda de 2026-12-05): o Godot mobile já usa 15 dos 16 varyings do aparelho, então cabe 1 só (com
+// 2 o shader não compila e a magia some): cobre, vida e semente vão juntos; o UV de antes do atlas vai no UV2
+varying vec4 v_cvs;
 void vertex() {
-	cobre = INSTANCE_CUSTOM.z;
+	float cobre = INSTANCE_CUSTOM.z;
 	float w = INSTANCE_CUSTOM.w;
 	bool plano = w > 1.5;
-	vida = plano ? w - 2.0 : w;
+	float vida = plano ? w - 2.0 : w;
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
 	float r = INSTANCE_CUSTOM.y;
-	semente = vec2(fract(r * 0.7), fract(r * 1.3));
+	vec2 semente = vec2(fract(r * 0.7), fract(r * 1.3));
 	vec3 ox;
 	vec3 oy;
 	if (plano) { // deitada no chão
@@ -68,10 +67,15 @@ void vertex() {
 	vec4 mv = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	COLOR.a *= clamp((-mv.z - 0.5) / 1.0, 0.0, 1.0); // some perto da câmera
 	float c = floor(INSTANCE_CUSTOM.x + 0.5);
-	luv = UV;
+	UV2 = UV;
 	UV = (UV + vec2(mod(c, 4.0), floor(c / 4.0))) * 0.25;
+	v_cvs = vec4(cobre, vida, semente);
 }
 void fragment() {
+	float cobre = v_cvs.x;
+	float vida = v_cvs.y;
+	vec2 semente = v_cvs.zw;
+	vec2 luv = UV2;
 	float a = texture(atlas, UV).a;
 	if (cobre > 1.5) {
 		// ruído = a fumaça do próprio atlas (casa 9), deslocada por partícula

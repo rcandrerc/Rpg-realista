@@ -8,14 +8,14 @@ uniform vec4 cor : source_color = vec4(0.48, 0.14, 0.21, 1.0);
 uniform vec4 listra : source_color = vec4(0.36, 0.46, 0.58, 1.0);
 uniform float listras = 0.0; // 1 = samba-canção (algodão listrado, cós largo, braguilha); 0 = calcinha (lycra)
 
-varying vec2 v;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O UV2 vem pronto no fragment e a normal no corpo vai no COLOR (este
+// shader não usa a cor do vértice).
 varying vec3 q; // posição no corpo (trama do tecido)
-varying vec3 nq; // normal no corpo (listras: frente e costas pelo x, lados pelo z)
 
 void vertex() {
-	v = UV2;
 	q = VERTEX;
-	nq = NORMAL;
+	COLOR = vec4(NORMAL, 1.0); // normal no corpo (listras: frente e costas pelo x, lados pelo z)
 }
 
 float faixa_listra(float x) {
@@ -33,6 +33,8 @@ float trama(vec3 p, float escala) {
 }
 
 void fragment() {
+	vec2 v = UV2;
+	vec3 nq = COLOR.xyz;
 	bool samba = listras > 0.5;
 	vec3 c = cor.rgb;
 	float b = v.x; // distância até a borda

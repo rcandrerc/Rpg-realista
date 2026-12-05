@@ -14,7 +14,8 @@ uniform float inicio = 0.18; // onde a aura começa (fração do comprimento): o
 uniform float casca = 0.02; // quanto a aura sai da malha (m)
 uniform float onda = 1.0; // velocidade da chama subindo
 
-varying float v_y;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). A altura (v_y) sai do v_loc no fragment.
 varying vec3 v_loc;
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -27,7 +28,6 @@ float ruido(vec2 p) {
 float chama(vec2 p) { return ruido(p) * 0.6 + ruido(p * 2.3 + 7.1) * 0.4; }
 
 void vertex() {
-	v_y = VERTEX.y / comprimento;
 	v_loc = VERTEX;
 	// a casca respira como chama: mais grossa onde o ruído sobe
 	float n = chama(vec2(VERTEX.x * 18.0 + VERTEX.z * 18.0, VERTEX.y * 7.0 - TIME * 3.0 * onda));
@@ -35,6 +35,7 @@ void vertex() {
 }
 
 void fragment() {
+	float v_y = v_loc.y / comprimento;
 	float frente = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	float borda = pow(1.0 - frente, 1.3);
 	vec2 q = vec2((v_loc.x + v_loc.z) * 22.0, v_loc.y * 9.0 - TIME * 3.4 * onda);

@@ -14,8 +14,9 @@ uniform float vinco = 1.0; // força das dobras escuras
 uniform float rosto = 0.0; // 1 no rosto: mais macio (o desenho do VRoid já traz traço e blush)
 uniform vec4 cor_vertice_escala = vec4(0.0); // >0: multiplica pela cor de vértice (tronco da Ruiva, emenda)
 
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a pele some). A cor do vértice vem pronta no fragment (COLOR).
 varying vec3 q;
-varying vec3 cv;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -33,14 +34,13 @@ float ruido(vec3 x) {
 
 void vertex() {
 	q = VERTEX;
-	cv = COLOR.rgb;
 }
 
 void fragment() {
 	vec4 t = texture(texture_albedo, UV);
 	vec3 c = albedo.rgb * t.rgb;
 	if (cor_vertice_escala.x > 0.0) {
-		c *= cv * cor_vertice_escala.x;
+		c *= COLOR.rgb * cor_vertice_escala.x;
 	}
 	// poros: duas oitavas de ruído (~1,5 mm e ~4 mm) que mexem na normal e um tiquinho na cor; somem de longe
 	float longe = 1.0 - smoothstep(0.4, 1.6, length(fwidth(q * 600.0)));

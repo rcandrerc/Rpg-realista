@@ -6,10 +6,10 @@ render_mode blend_mix, depth_draw_never, cull_disabled, specular_disabled, unsha
 uniform vec3 cor : source_color = vec3(0.94, 0.98, 1.0);
 uniform vec3 cor_mexida : source_color = vec3(0.62, 0.84, 0.86);
 uniform float noite = 0.0;
-varying vec3 mundo;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment.
 varying float forca;
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	forca = COLOR.a;
 }
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -19,6 +19,7 @@ float ruido(vec2 p) {
 	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y);
 }
 void fragment() {
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float x = abs(UV.x - 0.5) * 2.0; // 0 no meio, 1 na borda
 	float idade = clamp(UV.y, 0.0, 1.0);
 	float n = ruido(mundo.xz * 3.2 + vec2(TIME * 0.35, 0.0)) * 0.6 + ruido(mundo.xz * 8.5 - vec2(0.0, TIME * 0.5)) * 0.4;

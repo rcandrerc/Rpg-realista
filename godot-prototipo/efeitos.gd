@@ -171,10 +171,12 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec4 c0; uniform vec4 c1; uniform vec4 c2;
 uniform float forca = 1.0; uniform float veloc = 6.0;
-varying float vL; varying float vA;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16): vL e vA juntos
+varying vec2 vLA;
 %s
-void vertex() { vL = VERTEX.y + 0.5; vA = atan(VERTEX.z, VERTEX.x); }
+void vertex() { vLA = vec2(VERTEX.y + 0.5, atan(VERTEX.z, VERTEX.x)); }
 void fragment() {
+	float vL = vLA.x, vA = vLA.y;
 	float t = TIME;
 	float vB = abs(dot(NORMAL, VIEW));
 	vec3 q = vec3(cos(vA) * 2.6, sin(vA) * 2.6, vL * 7.0 - t * veloc);

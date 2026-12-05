@@ -1,6 +1,7 @@
 extends Node
 const ZonaInicial = preload("res://zona_inicial.gd") # rota segura do pack (preco)
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
 # FASE 1 (André 2026-11-08/09): packs e transportes, cópia do Quimera. Quem decide é o servidor (shared/transporte.js);
 # aqui ficam os modelos (pack nas costas, packs no chão, carrinho, barquinho e navio), o botão do veículo, o painel do
 # pack e do carrinho (como o #packc do Quimera), a janela do mercador e o jeito de dirigir (andar.gd passo_veiculo).
@@ -23,11 +24,13 @@ var _busca := 0.0
 var _perto_g := "" # pack do chão ao alcance (botão Pegar)
 var _botao_estado := "" # o que o botão do veículo faz agora
 var comb_local := -1.0 # combustível que o app conta enquanto dirige (o servidor corrige no "prog")
-var _mt_madeira: StandardMaterial3D
-var _mt_madeira_esc: StandardMaterial3D
+var _mt_madeira: Material # madeira e lona triplanar: o que vai na malha (Triplanar.de, PowerVR)
+var _mt_madeira_esc: Material
+var _mt_madeira_molde: StandardMaterial3D # os moldes: casco, faixas e cintas saem deles e passam pelo Triplanar.de
+var _mt_madeira_esc_molde: StandardMaterial3D
 var _mt_ferro: StandardMaterial3D
-var _mt_pano: StandardMaterial3D
-var _mt_corda: StandardMaterial3D
+var _mt_pano: StandardMaterial3D # a lona de molde (faixa e couro saem dela, cada um passa pelo Triplanar.de)
+var _mt_corda: Material
 
 # Criar pack com outro nas costas (André 2026-11-30: "enquanto a barra de craft tá rolando o personagem vai até o
 # carrinho, põe o pack e volta... odeio coisas teleportando da minha mão"): o servidor manda na barrinha (fabricando.ida)
@@ -125,15 +128,19 @@ func _materiais() -> void:
 	if wn.is_compressed():
 		wn.decompress()
 	var veio_n := ImageTexture.create_from_image(wn.get_region(Rect2i(0, 8, wn.get_width(), int(wn.get_height() * 0.2))))
-	_mt_madeira = StandardMaterial3D.new()
-	_mt_madeira.albedo_texture = veio
-	_mt_madeira.normal_enabled = true
-	_mt_madeira.normal_texture = veio_n
-	_mt_madeira.roughness = 0.82
-	_mt_madeira.uv1_triplanar = true
-	_mt_madeira.uv1_scale = Vector3(0.7, 3.2, 0.7)
-	_mt_madeira_esc = _mt_madeira.duplicate()
-	_mt_madeira_esc.albedo_color = Color(0.58, 0.44, 0.34)
+	var madeira := StandardMaterial3D.new()
+	madeira.albedo_texture = veio
+	madeira.normal_enabled = true
+	madeira.normal_texture = veio_n
+	madeira.roughness = 0.82
+	madeira.uv1_triplanar = true
+	madeira.uv1_scale = Vector3(0.7, 3.2, 0.7)
+	var madeira_esc: StandardMaterial3D = madeira.duplicate()
+	madeira_esc.albedo_color = Color(0.58, 0.44, 0.34)
+	_mt_madeira_molde = madeira
+	_mt_madeira_esc_molde = madeira_esc
+	_mt_madeira = Triplanar.de(madeira)
+	_mt_madeira_esc = Triplanar.de(madeira_esc)
 	_mt_ferro = StandardMaterial3D.new()
 	_mt_ferro.albedo_color = Color(0.32, 0.31, 0.3)
 	_mt_ferro.metallic = 0.8
@@ -145,8 +152,9 @@ func _materiais() -> void:
 	_mt_pano.uv1_triplanar = true
 	_mt_pano.uv1_scale = Vector3(3, 3, 3)
 	_mt_pano.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mt_corda = _mt_pano.duplicate()
-	_mt_corda.albedo_color = Color(0.72, 0.58, 0.4)
+	var corda: StandardMaterial3D = _mt_pano.duplicate()
+	corda.albedo_color = Color(0.72, 0.58, 0.4)
+	_mt_corda = Triplanar.de(corda)
 
 func _tex_lona() -> ImageTexture:
 	var n := 128
@@ -198,7 +206,7 @@ func modelo_pack(k: String) -> Node3D:
 	var faixa: StandardMaterial3D = _mt_pano.duplicate()
 	faixa.albedo_color = cor.lightened(0.15)
 	_caixa(g, Vector3(0.56, 0.5, 0.42), Vector3(0, 0.25, 0), _mt_madeira)
-	_caixa(g, Vector3(0.5, 0.18, 0.44), Vector3(0, 0.52, 0), faixa)
+	_caixa(g, Vector3(0.5, 0.18, 0.44), Vector3(0, 0.52, 0), Triplanar.de(faixa))
 	for x in [-0.17, 0.17]:
 		_caixa(g, Vector3(0.05, 0.52, 0.44), Vector3(x, 0.26, 0), _mt_madeira_esc)
 	_caixa(g, Vector3(0.6, 0.04, 0.46), Vector3(0, 0.4, 0), _mt_corda)
@@ -350,9 +358,10 @@ func modelo_carrinho(nv: int) -> Node3D:
 	# cabine aberta: assoalho, banco com almofada de couro e encosto, caixa de lenha do lado
 	_caixa(fixo, Vector3(0.95, 0.06, 0.75), Vector3(0, 0.6, -0.33), _mt_madeira)
 	_caixa(fixo, Vector3(0.7, 0.3, 0.36), Vector3(0, 0.76, -0.42), _mt_madeira)
-	var couro: StandardMaterial3D = _mt_pano.duplicate()
-	couro.albedo_color = Color(0.36, 0.2, 0.12)
-	couro.roughness = 0.7
+	var couro_m: StandardMaterial3D = _mt_pano.duplicate()
+	couro_m.albedo_color = Color(0.36, 0.2, 0.12)
+	couro_m.roughness = 0.7
+	var couro := Triplanar.de(couro_m)
 	_caixa(fixo, Vector3(0.66, 0.08, 0.36), Vector3(0, 0.93, -0.41), couro)
 	_caixa(fixo, Vector3(0.66, 0.4, 0.07), Vector3(0, 1.14, -0.62), couro, Vector3(-0.15, 0, 0))
 	_caixa(fixo, Vector3(0.72, 0.05, 0.09), Vector3(0, 1.35, -0.65), _mt_madeira_esc, Vector3(-0.15, 0, 0))
@@ -425,8 +434,9 @@ func modelo_carrinho(nv: int) -> Node3D:
 		_engradado(cfix, c)
 		lugares.append(c + Vector3(0, 0.02, 0))
 	if nv >= 4: # bandeirinhas nos cantos de cima
-		var flamula: StandardMaterial3D = _mt_pano.duplicate()
-		flamula.albedo_color = Color(0.85, 0.2, 0.15)
+		var flamula_m: StandardMaterial3D = _mt_pano.duplicate()
+		flamula_m.albedo_color = Color(0.85, 0.2, 0.15)
+		var flamula := Triplanar.de(flamula_m)
 		for sx in [-1.0, 1.0]:
 			for f in fileiras:
 				var base := Vector3(sx * 0.62, 1.28, z0 - 0.06 - float(f) * PACK_PASSO.y * 1.0 - (0.0 if f == 0 else 0.55))
@@ -556,13 +566,15 @@ func modelo_barquinho() -> Node3D:
 	# encostava). A água de dentro some com a tampa invisível "seco" na linha d'água (_tampa_seca).
 	corpo.position.y = BARCO_AFUNDA
 	g.add_child(corpo)
-	var casco_mt: StandardMaterial3D = _mt_madeira.duplicate()
-	casco_mt.cull_mode = BaseMaterial3D.CULL_DISABLED # o mesmo casco por fora e por dentro
-	casco_mt.uv1_scale = Vector3(0.9, 0.9, 2.6) # veio ao longo das tábuas
+	var casco_m: StandardMaterial3D = _mt_madeira_molde.duplicate()
+	casco_m.cull_mode = BaseMaterial3D.CULL_DISABLED # o mesmo casco por fora e por dentro
+	casco_m.uv1_scale = Vector3(0.9, 0.9, 2.6) # veio ao longo das tábuas
+	var casco_mt := Triplanar.de(casco_m)
 	corpo.add_child(_malha_casco(-1.0, 1.0, 0.0, 12, 22, casco_mt))
 	# faixas das tábuas (mais escuras, um dedo para fora) e a amurada grossa no alto
-	var faixa_mt: StandardMaterial3D = _mt_madeira_esc.duplicate()
-	faixa_mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var faixa_m: StandardMaterial3D = _mt_madeira_esc_molde.duplicate()
+	faixa_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var faixa_mt := Triplanar.de(faixa_m)
 	for lado in [-1.0, 1.0]:
 		for t in [0.42, 0.72]:
 			corpo.add_child(_malha_casco(lado * t, lado * (t + 0.035), 0.006, 1, 22, faixa_mt))
@@ -642,7 +654,7 @@ func _materiais_navio() -> void:
 		return
 	# tábuas do casco e do convés: o veio da madeira (o mesmo das casas) cortado em tábuas de 22 cm, cada uma com o seu
 	# tom, a junta escura entre elas e uma emenda de topo em lugar diferente (feito uma vez aqui, 256 x 128)
-	var src: Image = (_mt_madeira.albedo_texture as ImageTexture).get_image()
+	var src: Image = (_mt_madeira_molde.albedo_texture as ImageTexture).get_image()
 	if src.is_compressed():
 		src.decompress()
 	var W := 256
@@ -933,9 +945,10 @@ func modelo_navio() -> Node3D:
 	var D := NAV_CONVES
 	var casco_mt: StandardMaterial3D = _mt_tabua_esc # fundo escuro; obras mortas (em cima) na madeira mais clara
 	var obras_mt: StandardMaterial3D = _mt_tabua
-	var esc_dup: StandardMaterial3D = _mt_madeira_esc.duplicate()
-	esc_dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-	esc_dup.albedo_color = Color(0.42, 0.31, 0.23)
+	var esc_m: StandardMaterial3D = _mt_madeira_esc_molde.duplicate()
+	esc_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	esc_m.albedo_color = Color(0.42, 0.31, 0.23)
+	var esc_dup := Triplanar.de(esc_m)
 	# casco: fundo escuro, tábuas claras, a faixa azul, cintas escuras e a borda
 	corpo.add_child(_nav_malha(-0.74, 0.74, 0.0, 12, 32, casco_mt))
 	for lado in [-1.0, 1.0]:

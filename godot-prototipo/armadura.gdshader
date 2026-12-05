@@ -20,15 +20,11 @@ uniform float junta_y = -1.0; // junta entre peito e barriga (coordenada das fai
 uniform float ganho = 2.1; // compensa a curva de tom do jogo (ACES 0,68) para as cores chegarem na tela como as da direção de arte
 uniform float luz_ref = 2.83; // LIGHT_COLOR do sol do jogo (cor x energia 0,9 x PI): luz mais fraca soma menos
 
-varying float v_seg;
-varying float v_friso;
-varying float v_esc;
-varying vec3 v_env;
-// Moto G54 e outros PowerVR (robô no celular de verdade, 2026-11-18: "Too many varyings used in shader (17 used,
-// maximum supported is 16)"): posição e distância vão juntas num vec4 só, um varying a menos
-varying vec4 v_pk;
-#define v_pos v_pk.xyz
-#define v_dist v_pk.w
+// Moto G54 e outros PowerVR (robô no celular de verdade, 2026-11-18 e 2026-12-05: "Too many varyings used in shader
+// (17 used, maximum supported is 16)"): o Godot mobile já usa 15, então cabe 1 varying declarado (os que só passam do
+// fragment() para o light() também contam). Distância até a borda e faixas são o UV2, que vem pronto no fragment;
+// friso, escurecido e reflexo vão do fragment() para o light() no BACKLIGHT (o light() daqui não usa luz de fundo).
+varying vec3 v_pos;
 uniform vec2 horizonte = vec2(-0.12, 0.08); // faixa escura do reflexo (peitoral: só o que olha para baixo)
 uniform float chao = 0.33; // abaixo da faixa escura, quanto o reflexo leva para voltar ao meio-tom (peitoral: rápido, barriga clara)
 uniform float zenite = 0.45; // quanto o reflexo escurece olhando para o alto (capacete: 0,9)
@@ -38,17 +34,8 @@ uniform float costura = 0.0; // 1: couro com costura tracejada clara logo dentro
 
 void vertex() {
 	// MediaTek com PowerVR (Moto G54, 2026-11-18): o compilador do driver caía (libufwriter, SIGSEGV) com escrita
-	// em pedaço de varying (v_pk.xyz = ...). Aqui as contas vão em variáveis soltas e o varying sai inteiro de uma vez
-#undef v_pos
-#undef v_dist
-	vec3 v_pos;
-	float v_dist;
-	v_dist = UV2.x;
-	v_seg = UV2.y;
+	// em pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez
 	v_pos = VERTEX;
-	v_pk = vec4(v_pos, v_dist);
-#define v_pos v_pk.xyz
-#define v_dist v_pk.w
 }
 
 float v_esc_calc(float lam, float sulco, float f) {
@@ -56,6 +43,11 @@ float v_esc_calc(float lam, float sulco, float f) {
 }
 
 void fragment() {
+	float v_dist = UV2.x;
+	float v_seg = UV2.y;
+	float v_friso;
+	float v_esc;
+	vec3 v_env;
 	float L = largura;
 	float f = 1.0 - smoothstep(L - 0.002, L, v_dist);
 	f = max(f, so_friso);
@@ -102,9 +94,13 @@ void fragment() {
 		EMISSION = base_s * ganho * 0.55 + friso_claro.rgb * f * brilho * 0.25;
 		EMISSION = mix(EMISSION, friso_claro.rgb * ganho * 0.5, ponto);
 	}
+	BACKLIGHT = duro > 0.5 ? v_env : vec3(v_friso, v_esc, 0.0);
 }
 
 void light() {
+	vec3 v_env = BACKLIGHT; // metal: o reflexo (fragment)
+	float v_friso = BACKLIGHT.x; // couro e pano: friso e escurecido (fragment)
+	float v_esc = BACKLIGHT.y;
 	// sombra projetada (cabelo, ombreira) só tira o degrau claro: no aço polido virava manchas
 	float ndl = dot(NORMAL, LIGHT);
 	float att = ATTENUATION;

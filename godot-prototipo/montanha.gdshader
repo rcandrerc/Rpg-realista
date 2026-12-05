@@ -25,16 +25,17 @@ uniform vec2 boca_w = vec2(2.9, 2.4);
 uniform vec2 boca_h = vec2(4.6, 4.2);
 uniform float boca_incl = 0.0;
 uniform float boca_fora = 6.7; // meia largura do paredão da boca: faixa de cascalho no pé dele
-varying vec3 mundo;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment.
 varying vec3 nm;
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	nm = NORMAL;
 }
 vec3 tri(vec3 p, vec3 b, float esc) {
 	return texture(pedra_tex, p.zy / esc).rgb * b.x + texture(pedra_tex, p.xz / esc).rgb * b.y + texture(pedra_tex, p.xy / esc).rgb * b.z;
 }
 void fragment() {
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (boca_on > 0.5) {
 		vec2 r = mundo.xz - boca_o.xz;
 		float t = dot(r, boca_d);
