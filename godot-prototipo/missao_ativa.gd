@@ -124,6 +124,31 @@ func fixada() -> Dictionary:
 	soltar()
 	return {}
 
+# Missão do dia de clã aliado aceita (André 2026-12-05: "quando você ativa, já aparece no atalho de missões"): enquanto
+# dura, ela é a missão do cartão, como a Escolta do Clã. Os dados vêm do servidor a cada 3 s (evento 'aliados',
+# shared/reputacao.js passoMissaoRep; menu.gd aliados_do_servidor). {l1, l2, x, z} ou {}
+func aliada() -> Dictionary:
+	if m.menu == null or not (m.menu.aliados is Array) or not m.on():
+		return {}
+	var gasto := float(Time.get_ticks_msec() - int(m.menu.aliados_t)) / 1000.0
+	if gasto > 20.0: # a lista parou de chegar (a missão acabou e o fim se perdeu)
+		return {}
+	for c in m.menu.aliados:
+		var M = c.get("missao")
+		if not (M is Dictionary) or M.get("ativa", false) != true:
+			continue
+		var nome := {"cacada": "Caçada", "dungeon": "Dungeon", "escolta": "Escolta"}.get(str(M.get("tipo", "")), "Missão")
+		var tempo: String = m.menu._fmt_tempo(float(M.get("sobra", 0)) - gasto)
+		var l2: String
+		if int(M.get("longe", 0)) > 0:
+			l2 = "Volte para o lugar da missão: %d s" % maxi(0, int(M.get("longe", 0)) - int(gasto))
+		elif str(M.get("tipo", "")) == "cacada":
+			l2 = "%d/%d · %s" % [int(M.get("n", 0)), int(M.get("meta", 1)), tempo]
+		else:
+			l2 = tempo
+		return {"l1": "%s · %s" % [str(c.get("n", "")), nome], "l2": l2, "x": float(M.get("x", 0)), "z": float(M.get("z", 0))}
+	return {}
+
 func _init(principal) -> void:
 	m = principal
 	layer = 3 # junto da HUD e das barras do time, abaixo do menu do topo (4) e dos menus
@@ -320,6 +345,9 @@ func _process_parte(dt: float) -> void:
 	var E := escolta()
 	var editando: bool = m.hud.editando
 	var F := fixada() if E.is_empty() else {}
+	var Al := aliada() if E.is_empty() else {}
+	if not Al.is_empty(): # missão de clã aliado em andamento: no lugar da fixada e da história
+		F = Al
 	var mostrar: bool = (not M.is_empty() or not E.is_empty() or not F.is_empty() or editando) and not m.hud.esconder_combate and not m.hud.modo_construcao and m.heroi != null
 	if cartao.visible != mostrar:
 		cartao.visible = mostrar
@@ -448,6 +476,10 @@ func ir() -> void:
 		return
 	if escolta().is_empty() and str(_info(_missao()).get("ev", "")) in ["diaria_vista", "diaria"]: # missão da Rosa: o Ir abre a aba Diárias
 		m.menu.abrir("diarias")
+		return
+	var Al := aliada() if escolta().is_empty() else {}
+	if not Al.is_empty(): # missão de clã aliado: vai até o lugar dela (o líder, a clareira ou a dungeon)
+		m.menu.ir_diaria({"alvo": {"x": Al.x, "z": Al.z, "nome": "a missão"}})
 		return
 	var F := fixada() if escolta().is_empty() else {}
 	if not F.is_empty(): # missão fixada: o "Ir" dela (diária, guilda ou clã)

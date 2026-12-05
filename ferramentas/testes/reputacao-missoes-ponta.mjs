@@ -149,6 +149,10 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   tirarDoTime(); j.prog = salvo; // "reiniciou": o time não volta sozinho
   s.repMT = 0; s.passoMissaoRep();
   ok(L.time && L.time === j.time, 'depois do reinício, o Dario volta para o time da missão');
+  // o atalho de missões do app (missao_ativa.gd aliada) recebe a missão sem abrir a aba Aliados: a lista vai a cada 3 s
+  s.eventos = []; s.repLT = 0; s.repMT = 0; s.passoMissaoRep();
+  const ev = s.eventos.find((e) => e.t === 'aliados' && e.para === 'R');
+  ok(ev?.lista?.some((c) => c.missao?.ativa && c.missao.tipo === 'cacada'), 'a missão ativa vai para o atalho de missões');
   s.aliados('R', { acao: 'desistir' });
   ok(!j.prog.repA && !L.time, 'desistiu: ele sai do time');
 }

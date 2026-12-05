@@ -255,8 +255,10 @@ export const Reputacao = {
   passoMissaoRep(agora = Date.now()) {
     if (this.tempo < (this.repMT ?? 0)) return;
     this.repMT = this.tempo + 1;
+    const lista = this.tempo >= (this.repLT ?? 0); if (lista) this.repLT = this.tempo + 3; // a cada 3 s a lista vai para o app: o atalho de missões mostra a missão (missao_ativa.gd aliada)
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || j.bot) continue;
+      if (lista) this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j, agora) });
       if (agora > A.ate) { this.fimMissaoRep(j, false, 'O tempo da missão acabou'); continue; }
       if (!A._viu) { A._viu = 1; this.voltaLiderMissaoRep(j, A); } // o servidor reiniciou no meio: o líder volta para o time
       if (j.morto) { A.mt = agora; A.lg = 0; continue; }
