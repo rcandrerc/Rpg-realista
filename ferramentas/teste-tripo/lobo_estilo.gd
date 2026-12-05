@@ -58,7 +58,7 @@ func _process_modification() -> void:
 	if estilo == 0 or lobo == null:
 		return
 	var nome: String = lobo.anim.assigned_animation
-	if nome == "" or nome == "jogo/parada":
+	if nome == "" or not nome.begins_with("jogo/") or nome == "jogo/parada":
 		return
 	var aj: Array = AJUSTE[estilo]
 	var sk := get_skeleton()

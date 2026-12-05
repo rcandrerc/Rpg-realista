@@ -11,6 +11,9 @@ extends Node3D
 const MODELO := "res://lobo.glb"
 const ANIMS_JOGO := "res://lobo_anims_jogo.res"
 var do_jogo := false
+# André 2026-12-05 ("até a posição parada tá estranha, as patas traseiras deitadas demais"): a parada do lobo do jogo é
+# agachada, de bicho bravo. Montaria parada fica em pé, na pose do modelo do Tripo, respirando (lobo/parada).
+const PARADA := "lobo/parada"
 var estilo: Node # lobo_estilo.gd: jeitos da corrida para o André escolher (botão no teste)
 const ALTURA := 1.35 # m do chão à ponta das orelhas, como o lobo do jogo (lobo.glb x 1/0,82: 1,34 m)
 const VEL_ANDAR := 3.0
@@ -317,7 +320,7 @@ func _arvore() -> void:
 	arvore.root_node = arvore.get_path_to(anim.get_parent())
 	arvore.active = not do_jogo # com as do jogo quem toca é o AnimationPlayer direto (mover)
 	if do_jogo:
-		anim.play("jogo/parada")
+		anim.play(PARADA)
 
 # mistura 0 parado, 0.12 passo, 0.4 trote (3 m/s, metade do joystick), 1 galope (9 m/s); devolve a velocidade
 # (m/s) e acerta o ritmo das patas. O ritmo fica entre 0,6x e 1,6x (como o jogo, que aceita um pouco de deslize).
@@ -330,7 +333,7 @@ func mover(mistura: float) -> float:
 		else:
 			vel = lerp(VEL_ANDAR, VEL_CORRER, (mistura - 0.4) / 0.6)
 		# uma animação por vez com 0,25 s de troca, como o jogo (misturar andar com corrida virava um meio-termo feio)
-		var quer := "jogo/parada"
+		var quer := PARADA
 		if vel > 4.4:
 			quer = "jogo/corrida"
 		elif vel > 0.15:
@@ -338,7 +341,7 @@ func mover(mistura: float) -> float:
 		if anim.current_animation != quer:
 			anim.play(quer, 0.25)
 		var ref: float = natural.corrida if quer == "jogo/corrida" else natural.andar
-		anim.speed_scale = clampf(vel / ref, 0.6, 1.25) * (estilo.ritmo() if estilo else 1.0) if quer != "jogo/parada" else 1.0
+		anim.speed_scale = clampf(vel / ref, 0.6, 1.25) * (estilo.ritmo() if estilo else 1.0) if quer != PARADA else 1.0
 		return vel
 	if mistura <= 0.12:
 		vel = lerp(0.0, 0.8, mistura / 0.12)
