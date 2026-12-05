@@ -126,8 +126,12 @@ export const Reputacao = {
       tipo = 'cacada';
     }
     if (tipo === 'escolta') { // a caravana de pack do líder (shared/caravana.js): acompanha e defende até o mercador
-      const L = liderDoClaCtx(this, this.claRep(cid))?.amiga;
-      return { tipo, x: L?.x ?? 0, z: L?.z ?? 0, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' };
+      // André 2026-12-05 ("apertei o botão ir... não apareceu ninguém, não apareceu nenhum carrinho"): a caravana do líder só
+      // sai quando ele tem material, combustível, vigor e os recrutas perto; a Escolta só aparece com ela JÁ na estrada.
+      // Sem caravana agora, a missão do clã é Caçada
+      const L = liderDoClaCtx(this, this.claRep(cid))?.amiga, K = this.clasNpc?.[cid]?.car;
+      if (L && !L.morto && K && K.fase !== 'fim') return { tipo, x: L.x, z: L.z, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' };
+      tipo = 'cacada';
     }
     if (tipo === 'cacada') {
       // nunca na terra da outra raça (Juncal e o lado leste de Vael são da Geada: base.js territorioDe)
@@ -163,11 +167,12 @@ export const Reputacao = {
     const M = this.missaoRep(j, cid, agora); if (!M) return 'Sem missão hoje';
     if (M.pk && !guardar(j.prog.mochila, { k: M.pk, n: 1 })) return 'Abra espaço na mochila para o passe da dungeon';
     j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0 };
-    if (M.tipo === 'escolta') { j.progSujo = true; this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. ${this.clasNpc?.[cid]?.car ? 'A caravana já saiu: vá até o líder' : 'Quando a caravana sair, vá até o líder'}` }); return ''; }
+    if (M.tipo === 'escolta') { j.progSujo = true; this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. A caravana já está na estrada: toque em Ir para ir até o líder` }); this.avisarMissaoRep(j, true); return ''; }
     if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { if (M.pk) tirar(j.prog.mochila, M.pk, 1); j.prog.repA = null; return 'Seu time está cheio'; }
     if (M.pk) this.avisarProg?.(j);
     j.progSujo = true;
     this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
+    this.avisarMissaoRep(j, true);
     return '';
   },
   // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
@@ -177,6 +182,7 @@ export const Reputacao = {
     if (!ok && A.pk && contar(j.prog.mochila, A.pk) > 0 && !j.corrida) { tirar(j.prog.mochila, A.pk, 1); this.avisarProg?.(j); } // o passe era do líder: não fica de graça
     const C = this.claRep(A.cid), x = liderDoClaCtx(this, C);
     if (ok) this.ganharRep(j, A.cid, REPUTACAO.missao[A.tipo] | 0);
+    this.avisarMissaoRep(j, true);
     this.evento({ t: 'aviso', para: j.id, texto: texto || (ok ? `Missão cumprida! +${REPUTACAO.missao[A.tipo] | 0} de reputação com ${C?.n}` : `A missão de ${C?.n} falhou`) });
     if (x?.amiga && x.amiga.time && x.amiga.time === j.time) { this.ajudasCla?.delete(x.amiga.id); x.sairTimeAmiga(j.id); }
     this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j) });
@@ -212,7 +218,10 @@ export const Reputacao = {
   // escolta: a caravana saiu, ele chega perto e, andando, vêm as emboscadas (monstros no nível do líder, do lado do carrinho)
   passoEscoltaRep(j, A, agora) {
     const C = this.claRep(A.cid), K = this.clasNpc?.[A.cid]?.car, L = liderDoClaCtx(this, C)?.amiga;
-    if (!K || !L) return true; // ainda não saiu: espera (o tempo da missão corre)
+    if (!K || !L) { // a caravana acabou antes de ele chegar nela (ou o líder sumiu)
+      if (!A.car && agora - (A.ate - A.dura * 1000) > 120e3) this.fimMissaoRep(j, false, `A caravana de ${C?.n} já tinha terminado`);
+      return true;
+    }
     if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: `A caravana de ${C.n} saiu! Vá até o líder` }); }
     if (A.car !== K.id) return true;
     A.x = L.x; A.z = L.z;
@@ -232,12 +241,23 @@ export const Reputacao = {
     }
     this.evento({ t: 'aviso', para: j.id, texto: `Emboscada ${k} de ${total}! Defenda o carrinho` });
   },
+  // a missão de clã aliado na barra de missões do app (missao_ativa.gd) e do leve (André 2026-12-05: "essa missão tinha
+  // que ficar ativa na aba de missões lá da hotkey"): manda quando muda o texto, o andamento ou o "volte", e a cada 15 s
+  avisarMissaoRep(j, forca = false) {
+    if (j.bot) return;
+    const A = j.prog?.repA, M = A ? this.missaoInfoRep(j, A.cid) : null;
+    const k = M ? [M.txt, M.n, M.meta, M.longe ? 1 : 0, Math.round(M.x / 8), Math.round(M.z / 8)].join('|') : '';
+    if (!forca && k === (j.repUiK ?? '') && !(M && this.tempo >= (j.repUiT || 0))) return;
+    j.repUiK = k; j.repUiT = this.tempo + 15;
+    this.evento({ t: 'repMissao', para: j.id, m: M ? { cla: this.claRep(A.cid)?.n || '', ...M } : null });
+  },
   // a cada 1 s: tempo da missão, longe do lugar (aviso e contagem) e a morte (dá morteS s para voltar)
   passoMissaoRep(agora = Date.now()) {
     if (this.tempo < (this.repMT ?? 0)) return;
     this.repMT = this.tempo + 1;
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || j.bot) continue;
+      this.avisarMissaoRep(j);
       if (agora > A.ate) { this.fimMissaoRep(j, false, 'O tempo da missão acabou'); continue; }
       if (j.morto) { A.mt = agora; A.lg = 0; continue; }
       if (A.tipo === 'escolta' && this.passoEscoltaRep(j, A, agora)) { A.lg = 0; continue; }

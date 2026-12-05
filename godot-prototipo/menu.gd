@@ -3412,6 +3412,7 @@ func ir_diaria(ev: Dictionary) -> void:
 const LILAS := Color(0.72, 0.62, 0.95)
 func montar_missoes() -> void:
 	_card_escolta()
+	_card_aliada()
 	var nv = m.nevoa
 	if nv == null or nv.H.is_empty():
 		conteudo.add_child(rotulo("Sem missões por enquanto.", 14, APAGADO))
@@ -3474,6 +3475,31 @@ func _card_escolta() -> void:
 	v.add_child(botao("Ir até %s" % str(E.get("nome", "o totem")), func():
 		fechar()
 		m.missao_ativa.ir(), 14, true))
+	conteudo.add_child(pc)
+
+# a missão de clã aliado em andamento (aba Aliados, André 2026-12-05): em cima, na aba História, como a Escolta do Clã
+func _card_aliada() -> void:
+	if m.missao_ativa == null:
+		return
+	var R: Dictionary = m.missao_ativa.aliada()
+	if R.is_empty():
+		return
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, RAIO_JANELA))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	pc.add_child(v)
+	var t1 := rotulo(str(R.l1), 15, OURO_CLARO)
+	t1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t1)
+	v.add_child(rotulo(str(R.l2), 14, TEXTO))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(botao("Ir", func():
+		fechar()
+		R.ir.call(), 14, true))
+	h.add_child(botao("Aliados", func(): abrir("aliados"), 14))
+	v.add_child(h)
 	conteudo.add_child(pc)
 
 func _card_capitulo(C: Dictionary, idx: Array, ms: Array, feitas: int, h: Dictionary, feito: bool, atual: bool) -> Control:

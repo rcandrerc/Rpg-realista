@@ -1477,6 +1477,10 @@ func evento(ev: Dictionary) -> void:
 			if m.menu:
 				m.menu.ver_recruta(ev)
 			return
+		"repMissao": # missão de clã aliado ativa (shared/reputacao.js avisarMissaoRep): vai na barra de missões (missao_ativa.gd)
+			rep_missao = ev.m if ev.get("m") is Dictionary else {}
+			rep_missao_t = Time.get_ticks_msec()
+			return
 		"aliados": # aba Aliados da janela do Clã (menu.gd montar_aliados, shared/reputacao.js)
 			if m.menu:
 				m.menu.aliados_do_servidor(ev)
@@ -2648,6 +2652,9 @@ var _placar: PanelContainer
 # a escolta em andamento (André 2026-11-23: "ela entra ali no shortcut que mostra a missão ativa" e na aba Missões):
 # {x, z, nome, emb, embs, mortos, n, ate (ms do relógio do app)}; vazio quando acaba (missao_ativa.gd, menu.gd)
 var escolta := {}
+# a missão de clã aliado em andamento (André 2026-12-05): {cla, tipo, txt, n, meta, sobra (s), longe (s), x, z}; vazia sem missão
+var rep_missao := {}
+var rep_missao_t := 0
 func _escolta_guardar(ev: Dictionary) -> void:
 	if ev.has("fim"):
 		escolta = {}

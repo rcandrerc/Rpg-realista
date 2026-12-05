@@ -124,6 +124,30 @@ func fixada() -> Dictionary:
 	soltar()
 	return {}
 
+# missão de clã aliado (aba Aliados, André 2026-12-05: "na hora que eu ativo a missão... tinha que ficar ativa na aba de
+# missões lá da hotkey"): passa na frente da história e da fixada enquanto dura. "Ir" vai até o líder (Escolta e Dungeon)
+# ou até a clareira (Caçada); o servidor manda o lugar de novo quando o líder anda
+func aliada() -> Dictionary:
+	if m.online == null:
+		return {}
+	var R: Dictionary = m.online.rep_missao
+	if R.is_empty():
+		return {}
+	var gasto := float(Time.get_ticks_msec() - int(m.online.rep_missao_t)) / 1000.0
+	var s: int = maxi(0, int(float(R.get("sobra", 0)) - gasto))
+	var l1 := "%s: %s" % [str(R.get("cla", "")), str(R.get("txt", ""))]
+	var l2: String
+	var lg := int(R.get("longe", 0))
+	if lg > 0:
+		l2 = "Volte para perto do líder: %d s" % maxi(0, int(float(lg) - gasto))
+	elif int(R.get("meta", 1)) > 1:
+		l2 = "%d/%d · %d:%02d" % [int(R.get("n", 0)), int(R.get("meta", 1)), s / 60, s % 60]
+	else:
+		l2 = "Tempo: %d:%02d" % [s / 60, s % 60]
+	var x := float(R.get("x", 0))
+	var z := float(R.get("z", 0))
+	return {"l1": l1, "l2": l2, "ir": func(): m.menu.ir_diaria({"alvo": {"x": x, "z": z, "nome": "a missão"}})}
+
 func _init(principal) -> void:
 	m = principal
 	layer = 3 # junto da HUD e das barras do time, abaixo do menu do topo (4) e dos menus
@@ -320,6 +344,10 @@ func _process_parte(dt: float) -> void:
 	var E := escolta()
 	var editando: bool = m.hud.editando
 	var F := fixada() if E.is_empty() else {}
+	if E.is_empty():
+		var Ra := aliada()
+		if not Ra.is_empty():
+			F = Ra
 	var mostrar: bool = (not M.is_empty() or not E.is_empty() or not F.is_empty() or editando) and not m.hud.esconder_combate and not m.hud.modo_construcao and m.heroi != null
 	if cartao.visible != mostrar:
 		cartao.visible = mostrar
@@ -446,10 +474,12 @@ func _npc(id: String) -> Dictionary:
 func ir() -> void:
 	if m.rota == null or m.heroi == null:
 		return
-	if escolta().is_empty() and str(_info(_missao()).get("ev", "")) in ["diaria_vista", "diaria"]: # missão da Rosa: o Ir abre a aba Diárias
+	if escolta().is_empty() and aliada().is_empty() and str(_info(_missao()).get("ev", "")) in ["diaria_vista", "diaria"]: # missão da Rosa: o Ir abre a aba Diárias
 		m.menu.abrir("diarias")
 		return
 	var F := fixada() if escolta().is_empty() else {}
+	if escolta().is_empty() and not aliada().is_empty(): # missão de clã aliado (aba Aliados)
+		F = aliada()
 	if not F.is_empty(): # missão fixada: o "Ir" dela (diária, guilda ou clã)
 		F.ir.call()
 		return
