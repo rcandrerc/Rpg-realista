@@ -29,3 +29,13 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - APK novo só quando muda o motor ou o próprio `boot.gd`. Conteúdo novo: não use `class_name` novo (use preload).
 - O APK que o André instala tem a chave oficial (fontes `chaves/android`): sem os secrets no repositório, o workflow
   publica `teste-tripo-base.apk` e o Claude assina de novo (apksigner) e sobe como `teste-tripo.apk`.
+
+## Corrida com patas reais (2026-12-05)
+
+- André: "as patas estão horríveis, parece que estão quebradas". `lobo_patas.gd` (SkeletonModifier3D) faz o passo na
+  hora, pata por pata: no apoio a pata fica parada no chão (não desliza), no ar dobra e volta; IK de duas juntas com o
+  joelho de trás para a frente e o cotovelo para trás (nada dobra ao contrário); passo, trote e galope rotatório pela
+  velocidade; coluna encolhe e estica, escápula acompanha a pata da frente, cabeça firme.
+- As pernas deste lobo são curtas para o corpo: o caminho da pata no chão é limitado ao que a perna alcança e, passando
+  disso, o ritmo sobe (galope a 9 m/s ≈ 3,6 passadas/s, como cão de corrida).
+- É o primeiro jeito do botão "Corrida"; os A-D do lobo do jogo continuam no botão para comparar.

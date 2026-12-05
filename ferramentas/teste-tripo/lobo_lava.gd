@@ -15,6 +15,10 @@ var do_jogo := false
 # agachada, de bicho bravo. Montaria parada fica em pé, na pose do modelo do Tripo, respirando (lobo/parada).
 const PARADA := "lobo/parada"
 var estilo: Node # lobo_estilo.gd: jeitos da corrida para o André escolher (botão no teste)
+# André 2026-12-05 ("as patas estão horríveis, parece que estão quebradas"): passo real feito pata por pata
+# (lobo_patas.gd). É o primeiro do botão; os jeitos A-D do jogo continuam no botão para comparar.
+var patas: Node
+var modo := 0 # 0 = patas reais (lobo_patas.gd); 1..4 = A..D do lobo_estilo.gd
 const ALTURA := 1.35 # m do chão à ponta das orelhas, como o lobo do jogo (lobo.glb x 1/0,82: 1,34 m)
 const VEL_ANDAR := 3.0
 const VEL_CORRER := 9.0
@@ -83,8 +87,22 @@ func _ready() -> void:
 		estilo = load("res://lobo_estilo.gd").new()
 		sk.add_child(estilo)
 		estilo.preparar(self)
+	patas = load("res://lobo_patas.gd").new()
+	sk.add_child(patas)
+	patas.preparar(self)
 	print("lobo: escala ", escala, " m/s natural ", natural)
 	_arvore()
+
+func nomes_modo() -> Array:
+	var n := ["Nova: patas reais"]
+	if estilo:
+		n.append_array(estilo.NOMES)
+	return n
+
+func trocar_modo() -> void:
+	modo = (modo + 1) % nomes_modo().size()
+	if estilo:
+		estilo.estilo = max(0, modo - 1)
 
 func _achar(n: Node, tipo: String) -> Node:
 	if n.is_class(tipo):
@@ -327,6 +345,19 @@ func _arvore() -> void:
 func mover(mistura: float) -> float:
 	var vel: float
 	var nat: float
+	if patas and modo == 0:
+		if mistura <= 0.4:
+			vel = lerp(0.0, VEL_ANDAR, mistura / 0.4)
+		else:
+			vel = lerp(VEL_ANDAR, VEL_CORRER, (mistura - 0.4) / 0.6)
+		if anim.current_animation != PARADA:
+			anim.play(PARADA, 0.25)
+		anim.speed_scale = 1.0
+		patas.ligado = true
+		patas.vel = vel
+		return vel
+	if patas:
+		patas.ligado = false
 	if do_jogo: # igual ao montaria.gd do jogo: andar até 3 m/s (metade do joystick), corrida até 9 m/s
 		if mistura <= 0.4:
 			vel = lerp(0.0, VEL_ANDAR, mistura / 0.4)

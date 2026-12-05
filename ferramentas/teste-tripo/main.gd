@@ -637,8 +637,8 @@ func _desenhar() -> void:
 	var wb := fb.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	hud.draw_string(fb, rb.position + Vector2((rb.size.x - wb) * 0.5, 32), tb, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
 	# André 2026-12-04: jeitos da corrida do lobo (A B C D) e câmera lenta para ver as patas
-	if lobo and lobo.estilo:
-		for par in [[_rect_estilo(), "Corrida " + lobo.estilo.NOMES[lobo.estilo.estilo]], [_rect_lento(), "Câmera lenta: " + ("SIM" if Engine.time_scale < 1.0 else "não")]]:
+	if lobo and lobo.patas:
+		for par in [[_rect_estilo(), "Corrida " + lobo.nomes_modo()[lobo.modo]], [_rect_lento(), "Câmera lenta: " + ("SIM" if Engine.time_scale < 1.0 else "não")]]:
 			var r: Rect2 = par[0]
 			hud.draw_rect(r, Color(0.1, 0.088, 0.072, 0.88))
 			hud.draw_rect(r, COR_BORDA, false, 2.0)
@@ -679,10 +679,10 @@ func _input(ev: InputEvent) -> void:
 		if ev.pressed and _rect_montar().has_point(ev.position):
 			_montar(not montado)
 			return
-		if ev.pressed and lobo and lobo.estilo and _rect_estilo().has_point(ev.position):
-			lobo.estilo.estilo = (lobo.estilo.estilo + 1) % lobo.estilo.NOMES.size()
+		if ev.pressed and lobo and lobo.patas and _rect_estilo().has_point(ev.position):
+			lobo.trocar_modo()
 			return
-		if ev.pressed and lobo and lobo.estilo and _rect_lento().has_point(ev.position):
+		if ev.pressed and lobo and lobo.patas and _rect_lento().has_point(ev.position):
 			Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else 0.3
 			return
 		if ev.pressed and _rect_troca().has_point(ev.position):
