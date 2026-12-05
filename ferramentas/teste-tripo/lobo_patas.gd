@@ -17,6 +17,8 @@ var ligado := true
 var fase := 0.0
 var erro := 0.0
 var no_apoio := {}
+var lombo_mundo := Vector3.INF
+var nuca_mundo := Vector3.INF
 var pontas := {} # onde cada pata ficou (mundo), depois do passo; o resultado do modificador não fica no esqueleto # banco de provas: quanto a pata ficou longe do alvo (m)
 var _m := 0.0 # força do movimento (0 parado, 1 andando), suave
 var upm := 1.0 # unidades do esqueleto por metro
@@ -99,8 +101,10 @@ func _process(dt: float) -> void:
 # do que a perna alcança, senão a pata escorrega. Passou disso, o ritmo sobe em vez da passada crescer.
 func _ritmo(v: float) -> Array:
 	var pw := _pesos(v)
-	var f: float = pw.passo * (0.75 + 0.25 * v) + pw.trote * (1.45 + 0.12 * v) + pw.galope * (2.0 + 0.1 * v)
-	var duty: float = pw.passo * 0.6 + pw.trote * 0.44 + pw.galope * lerpf(0.28, 0.22, clampf((v - 5.5) / 3.5, 0.0, 1.0))
+	var f: float = pw.passo * (0.75 + 0.25 * v) + pw.trote * (1.45 + 0.12 * v) + pw.galope * (1.7 + 0.06 * v)
+	# André 2026-12-05 ("passadas mais longas e um pouco mais lentas", como o B): galope com pata pouco tempo no chão
+	# e voo longo; a 9 m/s ~2,2 passadas/s e ~4 m por passada
+	var duty: float = pw.passo * 0.6 + pw.trote * 0.44 + pw.galope * lerpf(0.24, 0.15, clampf((v - 5.5) / 3.5, 0.0, 1.0))
 	var alcance: float = pw.passo * 0.15 + pw.trote * 0.2 + pw.galope * 0.26 # unidades, perna da frente já agachada
 	return [max(0.3, f, v * upm * duty / alcance), duty]
 
@@ -125,14 +129,14 @@ func _process_modification() -> void:
 
 	# ---- corpo: sobe e desce, inclina, coluna dobra ----
 	# galope: corpo mais baixo no meio do apoio de cada par (0,15 trás, 0,65 frente), mais alto nos voos
-	var sobe: float = g * 0.012 * -cos(TAU * 2.0 * (ph - 0.15)) + t * 0.006 * -cos(TAU * 2.0 * (ph - 0.11)) \
+	var sobe: float = g * 0.022 * -cos(TAU * 2.0 * (ph - 0.15)) + t * 0.006 * -cos(TAU * 2.0 * (ph - 0.11)) \
 		+ pw.passo * 0.003 * -cos(TAU * 2.0 * (ph - 0.15))
 	sobe = sobe * _m - _agacha(pw) * _m
 	# nariz para cima com as de trás empurrando, para baixo com as da frente pousando
 	var incl: float = deg_to_rad(6.0) * g * sin(TAU * (ph + 0.05)) + deg_to_rad(1.5) * t * sin(TAU * 2.0 * ph)
 	incl *= _m
 	# coluna: encolhe (curva para cima) com as de trás chegando na frente (~0,95), estica no voo (~0,45)
-	var dobra: float = deg_to_rad(8.0) * g * cos(TAU * (ph - 0.95)) * _m
+	var dobra: float = deg_to_rad(10.0) * g * cos(TAU * (ph - 0.95)) * _m
 	_girar(sk, i_root, lado, incl + dobra * 1.2, true)
 	for i in i_coluna:
 		_girar(sk, i, lado, -dobra)
@@ -140,6 +144,10 @@ func _process_modification() -> void:
 	_girar(sk, i_pescoco, lado, -(incl + dobra * 1.2 - dobra * 3.0) * 0.7 - deg_to_rad(8.0) * g * _m)
 	var pr := sk.get_bone_pose_position(i_root)
 	sk.set_bone_pose_position(i_root, pr + up * sobe)
+
+	# a sela e a cabeça de verdade (o resultado do modificador não fica no esqueleto): quem monta segue o lombo
+	lombo_mundo = sk.global_transform * sk.get_bone_global_pose(i_coluna[1]).origin
+	nuca_mundo = sk.global_transform * sk.get_bone_global_pose(i_cabeca).origin
 
 	# ---- patas ----
 	for d in pernas:
@@ -178,12 +186,12 @@ func _process_modification() -> void:
 			# no galope a perna estica no voo: a de trás chuta para trás logo que sai, a da frente se lança à frente e
 			# recolhe um pouco antes de pousar (é o "voo esticado" do lobo de verdade)
 			if d.tras:
-				x -= 0.05 * g * _m * sin(PI * clampf(s / 0.45, 0.0, 1.0))
+				x -= 0.09 * g * _m * sin(PI * clampf(s / 0.45, 0.0, 1.0))
 			else:
-				x += 0.06 * g * _m * sin(PI * clampf((s - 0.45) / 0.55, 0.0, 1.0))
+				x += 0.1 * g * _m * sin(PI * clampf((s - 0.45) / 0.55, 0.0, 1.0))
 			var ya: float = (j_a - no_chao).dot(up)
 			var yb: float = (j_b - no_chao).dot(up)
-			var levanta: float = (0.045 if d.tras else 0.055) * forca + 0.012 * _m
+			var levanta: float = (0.05 if d.tras else 0.065) * forca + 0.012 * _m
 			var y: float = lerpf(ya, yb, smoothstep(0.0, 1.0, s)) + levanta * pow(sin(PI * min(1.0, s * 1.15)), 0.9)
 			junta = no_chao + fw * x + up * y
 			# pulso/jarrete: dobra a pata para trás logo que sai do chão e estica antes de pousar

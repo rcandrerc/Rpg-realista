@@ -398,7 +398,11 @@ func _osso_mundo(i: int) -> Vector3:
 	return sk.global_transform * sk.get_bone_global_pose(i).origin
 
 func lombo() -> Vector3:
+	if patas and patas._m > 0.001 and patas.lombo_mundo != Vector3.INF:
+		return patas.lombo_mundo
 	return _osso_mundo(sela_osso)
 
 func nuca() -> Vector3:
+	if patas and patas._m > 0.001 and patas.nuca_mundo != Vector3.INF:
+		return patas.nuca_mundo
 	return _osso_mundo(_osso("Head_1"))
