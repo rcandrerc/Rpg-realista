@@ -11,6 +11,7 @@ import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA }
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
+import { noDungeon } from './dungeon.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
 // Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
@@ -199,6 +200,25 @@ export function guardaNivelClaBot(sobraCofre, nvCla) {
 // ali, vira até o lado contrário) num ponto livre (sem parede, pedra, casa, água funda, dentro do mapa) e segue a tarefa.
 // Nunca longe: no máximo `pulo` m. Lutando ou fugindo (inimigo a `luta` m) não conta: ali o vai e volta é a luta.
 // degrau: no último ponto da rota, depois de degrauFalhas tentativas sem sair do lugar, aparece lá se estiver a até 60 m (amiga.js degrauAmiga)
+// NA DUNGEON (2026-12-05, simulação da missão de Dungeon de clã aliado): lá embaixo o bot do time não acha o caminho no
+// labirinto (anda reto até o dono e para na parede do corredor) e o destrava de 15 s só pula 4 m. Bot do time (recruta,
+// líder aliado, qualquer um) na mesma corrida do dono, a mais de BOT_DUNGEON.longe m por BOT_DUNGEON.seg s sem luta por
+// perto: aparece atrás do dono, no chão da dungeon. Vale igual para todo bot.
+export const BOT_DUNGEON = { longe: 18, seg: 6, atras: 2.5, luta: 12 };
+export function seguirNaDungeonBot(sim, x, j, dono, dt) {
+  const ia = j.ia, C = j.corrida && j.corrida === dono?.corrida ? sim.corridas?.get(j.corrida) : null;
+  if (!C || j.morto || dono.morto || !sim.naDungeon?.(dono)) { if (ia) ia.dgLonge = 0; return false; }
+  const d = Math.hypot(dono.x - j.x, dono.z - j.z);
+  if (d <= BOT_DUNGEON.longe || sim.inimigosDe?.(j)?.some((o) => !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < BOT_DUNGEON.luta)) { ia.dgLonge = 0; return false; }
+  if ((ia.dgLonge = (ia.dgLonge || 0) + (dt || 0)) < BOT_DUNGEON.seg) return false;
+  ia.dgLonge = 0;
+  const a = (dono.ry || 0) + Math.PI, q = [[Math.sin(a) * BOT_DUNGEON.atras, Math.cos(a) * BOT_DUNGEON.atras], [0, 0]].map(([ox, oz]) => ({ x: dono.x + ox, z: dono.z + oz })).map((p) => ({ ...p, c: noDungeon(C.D, p.x, p.z) })).find((p) => p.c && Math.abs(p.c.y - (dono.y || 0)) < 1.5);
+  if (!q) return false;
+  x.teleRegAmiga?.(j, { x: q.x, z: q.z }, 'dungeon: alcançar o dono'); sim.teleportes = (sim.teleportes | 0) + 1;
+  Object.assign(j, { x: q.x, z: q.z, y: q.c.y, vy: 0, chao: true, montado: null });
+  if (ia) { ia.viagem = null; ia.destrava = { x: j.x, z: j.z, t: sim.tempo }; }
+  return true;
+}
 export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20, degrauAlto: 2, semAvanco: 90, avanco: 3 }; // semAvanco/avanco: numa viagem, 90 s sem chegar 3 m mais perto do fim também é estar preso (destravaAmiga) // degrauAlto: ponto do meio da rota mais de 2 m acima dele = barranco (sobe em vez de pular o ponto)
 // o ponto livre: tenta `passo`, `pulo` e 3 m, começando pela direção do destino e abrindo 30° de cada lado até a volta inteira
 export function pontoDestrava(livre, x, z, dirX, dirZ) {

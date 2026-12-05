@@ -1033,13 +1033,7 @@ func usar_passe() -> void:
 	if not m.on():
 		m.hud.aviso("O selo só abre com o jogo ligado ao servidor")
 		return
-	var pk: String = str(dg_sel.get("passe", "passe_caverna"))
-	var tem := 0
-	for it in m.P.prog.mochila:
-		if it is Dictionary and str(it.get("k", "")) == pk:
-			tem += int(it.get("n", 1))
-	if tem <= 0 and selo_s < 0.0:
-		m.hud.aviso("Precisa de um Passe da Caverna. O Gaspar, aqui fora, faz um com material dos monstros")
-		return
-	# as grutas: sem o passe, o selo aceita o material dele na hora (o servidor confere e avisa o que falta)
+	# quem decide é o servidor (2026-12-05): sem passe ele avisa o que falta (Gaspar, ou o material das grutas), e na missão
+	# de Dungeon de clã aliado o líder aliado abre o selo sem passe (shared/reputacao.js passeMissaoRep). Antes o app
+	# barrava aqui a Caverna da Montanha sem o item e a missão nunca abria o selo
 	m.rede("item", {"acao": "usar_passe"})

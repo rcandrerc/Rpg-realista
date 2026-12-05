@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
-import { BOT_COMPRA_POCAO, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -550,7 +550,9 @@ export const Amiga = {
     if (this.inimigosDe?.(j)?.some((o) => !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < Q.luta)) return; // lutando
     // o ponto da rota é um barranco mais alto que o degrau (o ponto livre abaixo só aceita até 3 m de descida e nada de subida
     // alta): sobe com o degrauAmiga, que olha o lugar na altura de lá
-    { const w = vv?.rota?.[vv.i]; if (w && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
+    // debaixo da terra (gruta, dungeon) não tem barranco para subir: o chão "30 m acima" é a superfície, e o pulo jogava o bot
+    // lá em cima (2026-12-05, simulação: o Dario na Toca dos Velados com a missão de Dungeon saiu da corrida pela rocha)
+    { const w = vv?.rota?.[vv.i]; if (w && !this.naCaverna?.(j) && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
     const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
@@ -572,7 +574,7 @@ export const Amiga = {
   // DESTRAVA do degrau (regra única, BOT_DESTRAVA.degrau): a rota chegou ao último ponto e ele não sobe; aparece no ponto,
   // ou no lugar livre mais perto dele, se estiver a até BOT_DESTRAVA.degrau m e do mesmo lado do muro de qualquer base
   degrauAmiga(j, alvo) {
-    if (!alvo || j.morto || j.veiculo) return false;
+    if (!alvo || j.morto || j.veiculo || this.naCaverna?.(j)) return false; // debaixo da terra: nada de degrau (o chão de cima é a superfície)
     // longe (simulação 2026-12-03: Gael ao pé de um barranco de 9 m, a casa 80 m adiante no alto): sobe só o barranco que está
     // logo à frente, na linha até o alvo, nunca o caminho todo; sem degrau nos próximos 20 m, não pula
     const dd = Math.hypot(alvo.x - j.x, alvo.z - j.z);
@@ -1400,7 +1402,7 @@ export const Amiga = {
     // ponto a até BOT_DESTRAVA.pulo m (a tocha, o banco, a quina da casa); mais longe, o destrava de 15 s (pulo de até 5 m)
     if (d < ia.longe - 0.05) { ia.longe = d; ia.preso = 0; } else if ((ia.preso += dt) > 3) {
       if (d > BOT_DESTRAVA.pulo) { ia.preso = 0; ia.longe = d; }
-      else { this.teleRegAmiga(j, alvo, 'andar: 3 s'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z) }); ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
+      else { this.teleRegAmiga(j, alvo, 'andar: 3 s'); this.teleportes = (this.teleportes | 0) + 1; Object.assign(j, { x: alvo.x, z: alvo.z, y: this.terreno.altura(alvo.x, alvo.z, this.naCaverna?.(j) ? j.y + 1.5 : undefined) }); /* debaixo da terra: o chão de lá de baixo */ ia.rota.shift(); ia.preso = 0; ia.longe = Infinity; return; }
     }
     const corre = d + ia.rota.length * 8 > 14;
     j.entrada = { mx: dx / d * (d < 1 ? Math.max(0.4, d) : 1), mz: dz / d * (d < 1 ? Math.max(0.4, d) : 1), correr: corre };
@@ -2176,7 +2178,7 @@ export const Amiga = {
     this.barcoAmiga(j, dono, dt); // água: entra no barquinho dela (se tiver) e desce na margem
     // ficou muito para trás (o dono voltou para a vila, disparou no lobo...): monta no lobo e vem pela estrada até ele
     // (André 2026-11-10: nada de aparecer do lado; antes, de R.longe m para lá, ela surgia atrás dele)
-    this.cavernaAmiga(j, dono);
+    this.cavernaAmiga(j, dono, dt);
     // "Espera aqui" (comando do time, André 2026-11-19): fica onde estava e só luta com o que chegar perto dela
     const E = ia.ordem && ia.ordem.ate > this.tempo && ia.ordem.tipo === 'espera' ? ia.ordem : null;
     if (E) {
@@ -2773,8 +2775,9 @@ export const Amiga = {
     return P.fez || 'Pronto, fiz o barquinho! Quando você entrar na água, eu vou de barco junto.';
   },
   // o dono entrou na caverna (já com o selo aberto): chegando lá dentro andando, ela entra junto (passe do time)
-  cavernaAmiga(j, dono) {
+  cavernaAmiga(j, dono, dt = 0.05) {
     if (dono.caverna && !j.caverna && this.naCaverna(j)) j.caverna = { desde: this.tempo };
+    seguirNaDungeonBot(this, this, j, dono, dt); // regra única: no labirinto, ficou para trás, aparece atrás do dono
   },
   // Seguir quem anda de carrinho (André 2026-12-02: recrutas atrás do carrinho dele e os do Kael "tremendo", andando aos
   // trancos). Antes era só andar (1,8 m/s), correr (5,4) ou parar: o carrinho vai a 2,8, então ficava para trás andando,
@@ -3879,7 +3882,7 @@ export const Amiga = {
     }
     // longe: monta no lobo e vem pela estrada (André 2026-11-10: antes, muito longe, ela aparecia do lado dele)
     ia.fase = 'vir';
-    this.cavernaAmiga(j, dono);
+    this.cavernaAmiga(j, dono, dt);
     if (this.longeAmiga(j, dono, d, dt)) return true;
     if (j.montado) j.montado = null; // perto: desce do lobo e chega a pé
     this.irDireto(j, dono.x, dono.z, d > 5);
