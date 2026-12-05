@@ -1274,6 +1274,7 @@ function eventoLeve(e) {
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
+  else if (e.t === 'repMissao') { leve.repMissao = e.m || null; leve.repMissaoT = Date.now(); leve.sujo = true; if (aba === 'missoes') desenharMissoes(); } // missão de clã aliado ativa (shared/reputacao.js avisarMissaoRep)
   else if (e.t === 'aliados') { leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
   else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
   else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
@@ -2287,8 +2288,14 @@ function desenharJogar() {
   const extras = [pack && '📦 pack nas costas', montado && '🐺 no lobo', leve.pk?.car?.onde === 2 && '🛒 no carrinho'].filter(Boolean);
   if (extras.length) st.append(el('div', 'faz', extras.join(' · ')));
   // a missão da vez embaixo do quadro do herói (missao_ativa.gd): tocar abre Missões; o Ir leva até onde se faz
-  const mv = leve.f.mv;
-  if (mv) {
+  // A missão de clã aliado (aba Aliados) passa na frente enquanto dura (André 2026-12-05), como no jogo
+  const mv = leve.f.mv, ra = textoRepMissao();
+  if (ra) {
+    const d = el('div', 'missaoLeve'), tx = el('div', 'tx'); tx.append(el('b', null, ra[0]), el('small', null, ra[1]));
+    d.append(tx); d.onclick = (e) => { e.stopPropagation(); irAba('missoes'); };
+    const ir = el('button', null, 'Ir'); ir.onclick = (e) => { e.stopPropagation(); irLeve({ x: leve.repMissao.x, z: leve.repMissao.z, nome: 'a missão' }); }; d.append(ir);
+    st.append(d);
+  } else if (mv) {
     const d = el('div', 'missaoLeve'), tx = el('div', 'tx'); tx.append(el('b', null, mv[0]), el('small', mv[2] ? 'pronto' : null, mv[1]));
     d.append(tx); d.onclick = (e) => { e.stopPropagation(); irAba('missoes'); };
     if (mv[3] != null) { const ir = el('button', null, 'Ir'); ir.onclick = (e) => { e.stopPropagation(); irLeve({ x: mv[3], z: mv[4] + (mv[5] && mv[5] !== 'a missão' ? 1.5 : 0), nome: mv[5] }); }; d.append(ir); }
@@ -3318,6 +3325,12 @@ function desenharPersonagem() {
     }
   }
 }
+// a missão de clã aliado em andamento: [linha de cima, linha de baixo] ou null (o relógio anda na página)
+function textoRepMissao() {
+  const R = leve.repMissao; if (!R) return null;
+  const g = Math.floor((Date.now() - (leve.repMissaoT || Date.now())) / 1000), s = Math.max(0, (R.sobra | 0) - g), rel = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return [`🤝 ${R.cla}: ${R.txt}`, R.longe ? `Volte para perto do líder: ${Math.max(0, R.longe - g)} s` : (R.meta > 1 ? `${R.n}/${R.meta} · ${rel}` : `Tempo: ${rel}`)];
+}
 function desenharMissoes() {
   const raiz = $('missoesAba'); if (aba !== 'missoes') return;
   limpar(raiz);
@@ -3325,6 +3338,7 @@ function desenharMissoes() {
   const S = leve.ms; if (!S) { raiz.append(el('div', 'vazio', 'Abrindo…')); return; }
   const card = (tit) => { const c = el('div', 'card'); c.append(el('div', 'nome', tit)); raiz.append(c); return c; };
   const linhaBts = (c, ...b) => { const d = el('div', 'bts'); d.append(...b); c.append(d); };
+  { const ra = textoRepMissao(); if (ra) { const c = card(ra[0]); c.append(el('div', 'faz', ra[1])); linhaBts(c, bt('🧭 Ir', () => { irAba('jogar'); irLeve({ x: leve.repMissao.x, z: leve.repMissao.z, nome: 'a missão' }); }), bt('🤝 Aliados', () => irAba('aliados'), true)); } }
   // História
   { const c = card('📖 História'), H = S.hi;
     if (!H) c.append(el('div', 'faz', leve.mapa?.ml && !leve.mapa.ml.historia ? 'A história está desligada por enquanto.' : 'Você terminou a história. 🎉'));

@@ -5373,5 +5373,9 @@
 "Aceitar missão": "Accept mission",
 "Desistir": "Give up",
 "Chamar o líder pro time": "Invite the leader to the party",
-"%d h %02d": "%d h %02d"
+"%d h %02d": "%d h %02d",
+"Volte para perto do líder: %d s": "Go back near the leader: %d s",
+"%d/%d · %d:%02d": "%d/%d · %d:%02d",
+"Tempo: %d:%02d": "Time: %d:%02d",
+"%s: %s": "%s: %s"
 }
