@@ -90,6 +90,7 @@ func preparar(l: Node) -> void:
 var meio_b := {}
 var centro_b := {} # quanto o corpo da B fica deslocado para trás/frente (as patas pisam embaixo dele)
 var _desce := 0.0
+var _desce_v := 0.0
 const CORRIDA_B := "jogo/corrida"
 const ATRASO := 0.13 # fração do ciclo entre as duas patas de um par pousarem
 func _medir_b() -> void:
@@ -280,23 +281,43 @@ func _process_modification() -> void:
 				dobra_ar = lerpf(deg_to_rad(-12.0) * forca, 0.0, smoothstep(0.0, 1.0, (s - 0.85) / 0.15))
 			th = d.th0 + dobra_ar
 		var xr: float = clampf((junta - no_chao).dot(fw) / max(0.05, meia + 0.02), -1.0, 1.0)
-		alvos.append([d, junta, th, p < duty, xr])
+		# para o corpo descer: a pata no chão pesa 1; a que vai pousar pesa aos poucos (último quarto do ar, mirando onde
+		# vai pisar) e a que saiu solta aos poucos. Assim o corpo desce antes e sobe depois, sem tranco no pouso.
+		var peso := 1.0
+		var ref := junta
+		if p >= duty:
+			var sa := (p - duty) / (1.0 - duty)
+			var th_pousa: float = d.th0
+			var th_sai: float = d.th0 + deg_to_rad(40.0 if d.tras else 32.0) * forca
+			if sa > 0.7:
+				peso = smoothstep(0.7, 1.0, sa)
+				ref = no_chao + fw * (centro + meia) - _dir(th_pousa) * d.lc
+			elif sa < 0.25:
+				peso = 1.0 - smoothstep(0.0, 0.25, sa)
+				ref = no_chao + fw * (centro - meia) - _dir(th_sai) * d.lc
+			else:
+				peso = 0.0
+		alvos.append([d, junta, th, p < duty, xr, peso, ref])
 	# A B solta o corpo lá no alto (as patas dela nem chegam no chão). Mantém o salto dela, mas quando uma pata
 	# precisa pisar e a perna não alcança, o corpo desce só o que falta (como quem dobra a perna para apoiar).
 	if corpo_b:
 		var desce := 0.0
 		for al in alvos:
-			if not al[3]:
-				continue # só as que estão pisando; no ar a perna pode esticar à vontade
+			if al[5] <= 0.0:
+				continue # no ar a perna pode esticar à vontade
 			var d: Dictionary = al[0]
 			var A := sk.get_bone_global_pose(d.a).origin
-			var j: Vector3 = al[1]
+			var j: Vector3 = al[6]
 			var R: float = (float(d.la) + float(d.lb)) * 0.97
 			var h := (A - j).dot(up)
 			var r := ((A - j) - up * h).length()
 			var hq := sqrt(max(0.0, R * R - r * r))
-			desce = max(desce, h - hq)
-		_desce = lerpf(_desce, desce, 0.6) # sem tranco de um quadro para o outro
+			desce = max(desce, (h - hq) * float(al[5]))
+		# mola macia: o corpo afunda e volta como amortecedor, nunca de um quadro para o outro
+		var dt := get_process_delta_time()
+		var k := 1.0 - exp(-dt * 14.0)
+		_desce_v = lerpf(_desce_v, (max(desce, 0.0) - _desce) * 14.0, k)
+		_desce = max(0.0, _desce + _desce_v * dt)
 		var pr := sk.get_bone_pose_position(i_root)
 		sk.set_bone_pose_position(i_root, pr - up * _desce * _m)
 	# a sela e a cabeça de verdade (o resultado do modificador não fica no esqueleto): quem monta segue o lombo
@@ -353,7 +374,14 @@ func _ik(sk: Skeleton3D, d: Dictionary, junta: Vector3, th: float) -> void:
 	var la: float = d.la
 	var lb: float = d.lb
 	var para := junta - A
-	var dist := clampf(para.length(), absf(la - lb) + 0.002, (la + lb) * 0.998)
+	# IK macio: perto de esticar a perna toda o joelho travava de repente (ficava duro); aqui ele chega no esticado
+	# devagar, como músculo, e a pata fica a um ou dois centímetros do alvo nesse instante
+	var R := la + lb
+	var macio := R * 0.92
+	var dist := para.length()
+	if dist > macio:
+		dist = macio + (R * 0.998 - macio) * (1.0 - exp(-(dist - macio) / (R * 0.998 - macio)))
+	dist = maxf(dist, absf(la - lb) + 0.002)
 	var u := para.normalized()
 	var polo: Vector3 = _rot_global(sk, d.pai) * d.polo_l
 	var w := (polo - u * polo.dot(u)).normalized()
