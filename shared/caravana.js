@@ -4,7 +4,7 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
@@ -400,7 +400,9 @@ export const Caravana = {
       return false;
     };
     // a vaga do carrinho perto do mercador (atrás dele, longe da água): o carrinho para a até 6 m
-    const vaga = (n) => { for (const a of [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05) return { x, z }; } return n; };
+    // o do cais (n.cais) tem o armazém atrás e dos lados (ARMAZEM_CAIS): a vaga é na frente, de viés, fora do caminho do cais
+    // (2026-12-05: atrás dele o carrinho parava colado na parede do fundo e os recrutas batiam nela, 195 teleportes em Aurora)
+    const vaga = (n) => { for (const a of n.cais ? [Math.PI / 3, -Math.PI / 3, 0, Math.PI / 2, -Math.PI / 2] : [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05) return { x, z }; } return n; };
     // missão de escolta (André 2026-12-05: "não faz sentido ele gastar gasolina para ir até onde vai fazer os packs"): vai a pé,
     // com o carrinho na mochila, e põe o carrinho no chão do lado do mercador
     if (K.fase === 'carro' && K.missao && j.veiculo !== 'carrinho') {
@@ -428,7 +430,7 @@ export const Caravana = {
         else this.pararAmiga(j);
         return true;
       }
-      if (dist(A, j) > PACK_REGRAS.falar - 0.5) { this.irDireto(j, A.x, A.z, false); return true; }
+      if (dist(A, j) > PACK_REGRAS.falar - 0.5) { const f = frenteDoMercador(A, j); this.irDireto(j, f.x, f.z, false); return true; }
       this.pararAmiga(j); j.ry = Math.atan2(A.x - j.x, A.z - j.z);
       if (!K.faz) { K.faz = this.tempo + tempoCriar({ custo: custoPack(A.merch, j.prog.prof?.mer) }); j.acao = { nome: 'Craft', ts: 1 }; return true; }
       if (this.tempo < K.faz) return true;
@@ -448,7 +450,8 @@ export const Caravana = {
       }
       if (!(c.packs || []).length && !membros.some((a) => a.prog.pack) && !j.prog.pack) { K.fase = 'fim'; K.ok = true; return true; }
       const perto = j.prog.pack ? PACK_REGRAS.falar - 1 : 4; // com o pack nas costas chega até onde dá para entregar
-      if (dist(B, j) > 30) this.irLongeAmiga(j, B.x, B.z, dt); else if (dist(B, j) > perto) this.irDireto(j, B.x, B.z, false); else this.pararAmiga(j);
+      const fB = frenteDoMercador(B, j);
+      if (dist(B, j) > 30) this.irLongeAmiga(j, fB.x, fB.z, dt); else if (dist(B, j) > perto) this.irDireto(j, fB.x, fB.z, false); else this.pararAmiga(j);
       return true;
     }
     this.pararAmiga(j); return true;
@@ -513,7 +516,7 @@ export const Caravana = {
         const q = ponto(); if (!q || !andar(q.x, q.z, q.longe ? 2.2 : 0.6)) return true;
         p.pack = c.packs.pop(); j.montado = null; j.progSujo = true; L.progSujo = true; return true;
       }
-      if (!andar(B.x, B.z, PACK_REGRAS.falar - 0.5)) return true;
+      if (Math.hypot(B.x - j.x, B.z - j.z) > PACK_REGRAS.falar - 0.5) { const f = frenteDoMercador(B, j); andar(f.x, f.z, 0.3); return true; } // pela frente do balcão
       this.entregarPackCaravana(j, L, E, K, B);
       return true;
     }
