@@ -4,15 +4,14 @@
 // - Caçada e Dungeon: indo até o lugar, o líder ficava para trás e em 60 s a missão falhava ("Volte para perto do líder");
 // - Dungeon: o passe ia para a mochila (guardar, vender e desistir); a Rio Subterrâneo (terra da Geada) era sorteada;
 //   no labirinto o líder bot pulava para a superfície (destrava do degrau) ou parava na parede; vitória sem ele contava;
-// - Escolta: aceitava sem caravana e o relógio de 1 h corria até falhar; as duas emboscadas vinham no mesmo segundo; os
+// - Escolta: aceitava sem caravana e o relógio de 1 h corria até falhar (agora a caravana sai na hora); as duas emboscadas vinham no mesmo segundo; os
 //   monstros que sobravam ficavam no mundo para sempre;
 // - Caçada no Nv 40 caía na arena da Mandíbula Velha (só tem o chefe); reinício do servidor tirava o líder do time.
 // Uso: node ferramentas/testes/reputacao-missoes-ponta.mjs
-import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, CLA, FERRAMENTAS_FAZENDA, CAVERNA, DUNGEON_MONTANHA, CACA } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, CLA, CAVERNA, DUNGEON_MONTANHA, CACA } from '../../shared/index.js';
 import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
 import { pontoDoTunel } from '../../shared/caverna.js';
-import { sortearRecruta } from '../../shared/cla.js';
-import { guardar, contar, progressoValido } from '../../shared/progresso.js';
+import { contar, progressoValido } from '../../shared/progresso.js';
 import { territorioDe } from '../../shared/base.js';
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
@@ -23,6 +22,7 @@ s.carregarClasNpc(null);
 const novo = (id, nv, conta) => { const j = s.adicionarJogador(id, 'Herói ' + id, undefined, { conta }); j.criando = false; j.ciente = true; j.prog.nivel = nv; j.vida = j.vidaMax = 1e9; for (const x of s.amigosIa) x.amigaEntrar?.(id, false); return j; };
 novo('Z', 1, 699); // alguém no mundo: os bots nascem quando o primeiro jogador entra
 const C = CLAS_NPC.find((K) => K.id === 'chama'), ctxL = s.amigosIa.find((y) => y.AMIGA.id === C.lider), L = ctxL.amiga;
+const L0 = { x: L.x, z: L.z }; // onde o Dario nasceu (a escolta da parte 4 sai daí)
 const avisos = [];
 const ev0 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso' && e.para) avisos.push(e.para + ': ' + e.texto); return ev0(e); };
 const viu = (id, re) => avisos.some((t) => t.startsWith(id + ': ') && re.test(t));
@@ -110,23 +110,18 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   for (const id of ['D', 'D2', 'D3']) s.jogadores.delete(id);
 }
 
-// 4) Escolta: sem caravana na estrada, o clã dá Caçada; com caravana, acompanha, duas emboscadas separadas e cumpre
+// 4) Escolta (André 2026-12-05, opção A): aceitou, o líder entra no seu time e sai já com a caravana, mesmo com o clã do
+// jeito do reset (Nv 1, sem recruta, sem carrinho, baú vazio: o clã banca); você acompanha, duas emboscadas separadas, cumpre
 {
   REPUTACAO.tipos = ['escolta']; tirarDoTime();
+  for (const C of [...s.corridas.values()]) { for (const id of C.membros) { const x = s.jogadores.get(id); if (x?.caverna) s.sairDaDungeon(x, C.def); } s.fimCorrida(C); } // o Dario saiu da dungeon da parte 3
+  Object.assign(L, { x: L0.x, z: L0.z, y: s.terreno.altura(L0.x, L0.z), caverna: null, corrida: null });
+  const E = s.clasNpc.chama; E.car = null; E.m.length = 0; E.nv = 1; E.bau = Array(CLA.bauCla).fill(null); E.carT = s.tempo + 1e6;
+  L.prog.carrinho = null; L.prog.mochila = L.prog.mochila.map((o) => (o?.k === 'carrinho' || o?.k === 'galao' ? null : o)); L.prog.nivel = 40;
   const j = novo('E', 40, 706); j.x = L.x + 3; j.z = L.z;
-  const E = s.clasNpc.chama; E.car = null;
-  ok(s.missaoRep(j, 'chama').tipo === 'cacada', 'sem caravana: a missão do dia vira Caçada (não espera 1 h por uma que não sai)');
-  // monta o clã com carrinho, material e 2 recrutas para a caravana sair
-  E.m.length = 0; E.nv = 6; E.cofre = 1e6; E.prox = Date.now() + 1e9; E.carT = 0;
-  for (let i = 0; i < 2; i++) { const m = sortearRecruta(Math.random, CLA.tiers[0], 40, Date.now()); m.fn = { k: 'grind' }; E.m.push(m); s.criarRecrutaNpc(C, m, true); }
-  L.prog.nivel = 40; E.bau = Array(CLA.bauCla).fill(null);
-  for (const [k, q] of Object.entries(FERRAMENTAS_FAZENDA.carrinho.custo)) guardar(E.bau, { k, n: q });
-  for (const k of ['lenha', 'tecido', 'carvao', 'couro', 'carne', 'pedra', 'barra_ferro', 'barra_cobre']) guardar(E.bau, { k, n: 200 });
-  for (const o of s.amigosIa) if (o.amiga?.prog) o.amiga.prog.vigor = { v: 150, m: 150, t: Date.now() };
-  for (let t = 0; t < 20 * 600 && !E.car; t++) { j.x = L.x + 3; j.z = L.z; s.passo(0.05); }
-  ok(!!E.car && s.missaoRep(j, 'chama').tipo === 'escolta', 'a caravana saiu: a missão do dia é a Escolta');
+  ok(s.missaoRep(j, 'chama').tipo === 'escolta', 'a Escolta aparece mesmo sem caravana na estrada');
   s.aliados('E', { acao: 'aceitar', cla: 'chama' });
-  ok(j.prog.repA?.tipo === 'escolta', 'aceitou a Escolta');
+  ok(j.prog.repA?.tipo === 'escolta' && L.time === j.time && E.car?.missao === 1, 'aceitou: o Dario entrou no time e a caravana saiu na hora (o clã bancou carrinho e packs)');
   const emb = [];
   for (let t = 0; t < 20 * 3700 && j.prog.repA; t++) {
     const d = Math.hypot(L.x - j.x, L.z - j.z); if (d > 6) { const k = Math.min(d - 6, 8 * 0.05) / d; j.x += (L.x - j.x) * k; j.z += (L.z - j.z) * k; j.y = s.terreno.altura(j.x, j.z, 60); }
@@ -135,6 +130,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   }
   ok(emb.length === 2 && emb[1] - emb[0] >= 60, `duas emboscadas separadas (${emb.map((t) => Math.round(t)).join(' s, ')} s)`);
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.escolta, `a caravana chegou com você junto: +${s.repCom(j, 'chama').r}`);
+  ok(!L.time, 'acabou: o Dario sai do seu time');
   ok(!s.inimigos.some((e) => e.sp?.missao === 'rep:E'), 'nenhum monstro da emboscada ficou no mundo');
   s.jogadores.delete('E');
 }

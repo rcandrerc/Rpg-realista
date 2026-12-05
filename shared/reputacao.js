@@ -128,11 +128,11 @@ export const Reputacao = {
       tipo = 'cacada';
     }
     if (tipo === 'escolta') { // a caravana de pack do líder (shared/caravana.js): acompanha e defende até o mercador
-      // 2026-12-05 (André: "não apareceu ninguém... a missão falhou do nada"): só com a caravana do clã já na estrada. Antes
-      // aceitava sem caravana e o relógio de 1 h corria esperando uma que podia nem sair (clã sem carrinho, sem material);
-      // sem caravana hoje, a missão do dia desse clã vira Caçada (como a Dungeon sem dungeon do nível)
-      if (this.caravanaRodandoRep(cid)) { const L = liderDoClaCtx(this, this.claRep(cid))?.amiga; return { tipo, x: L?.x ?? 0, z: L?.z ?? 0, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' }; }
-      tipo = 'cacada';
+      // 2026-12-05 (André: "não apareceu ninguém... a missão falhou do nada"): antes aceitava sem caravana e o relógio de 1 h
+      // corria esperando uma que podia nem sair. Agora (André 2026-12-05, opção A) aceitou, o líder entra no seu time e sai
+      // com a caravana na hora, o clã banca o que faltar (shared/caravana.js caravanaMissaoNpc)
+      const L = liderDoClaCtx(this, this.claRep(cid))?.amiga;
+      return { tipo, x: L?.x ?? 0, z: L?.z ?? 0, r: 0, meta: 1, dura: REPUTACAO.escolta.dura, lugar: 'caravana' };
     }
     if (tipo === 'cacada') {
       // nunca na terra da outra raça (Juncal e o lado leste de Vael são da Geada: base.js territorioDe); nunca na arena de um
@@ -142,8 +142,6 @@ export const Reputacao = {
     }
     return null;
   },
-  // a caravana de pack do clã cid está saindo ou na estrada (shared/caravana.js E.car)
-  caravanaRodandoRep(cid) { const K = this.clasNpc?.[cid]?.car; return !!K && K.fase !== 'fim'; },
   // Dungeon da missão (2026-12-05): o líder do time com a missão de Dungeon daquela dungeon abre o selo sem passe, uma vez
   // (a corrida que ele abrir conta). Antes o passe ia para a mochila: dava para guardar no baú, vender ou trocar e desistir
   passeMissaoRep(j, G) { const A = j?.prog?.repA; return !!A && A.tipo === 'dungeon' && A.dg === G?.id && !(A.cr && this.corridas?.has(A.cr)); },
@@ -158,7 +156,7 @@ export const Reputacao = {
   },
   missaoInfoRep(j, cid, agora = Date.now()) {
     const A = j.prog.repA, feito = this.feitasHojeRep(j, agora).f[cid] || '';
-    if (A?.cid === cid && A.tipo === 'escolta') { const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga; return { tipo: A.tipo, txt: this.textoMissaoRep(A) + (K ? (A.perto ? ' · acompanhando' : ' · a caravana saiu') : ' · esperando a caravana sair'), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: L?.x ?? A.x, z: L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 }; }
+    if (A?.cid === cid && A.tipo === 'escolta') { const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga; return { tipo: A.tipo, txt: this.textoMissaoRep(A) + (K ? (A.perto ? (K.fase === 'ir' ? ' · na estrada' : ' · o líder está fazendo os packs') : ' · vá até o líder') : ''), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: L?.x ?? A.x, z: L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 }; }
     if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
     const M = this.missaoRep(j, cid, agora); if (!M) return null;
     return { tipo: M.tipo, txt: this.textoMissaoRep(M), ativa: false, feito, x: M.x, z: M.z, ganha: REPUTACAO.missao[M.tipo] | 0 };
@@ -176,8 +174,12 @@ export const Reputacao = {
     if (M.tipo === 'dungeon' && j.time && !j.time.membros.includes(a.id) && j.time.membros.length + 1 > CORRIDA.grupoMax) return `A dungeon aceita no máximo ${CORRIDA.grupoMax} no time, com o líder aliado. Tire alguém do time antes de aceitar`;
     if (M.tipo === 'dungeon' && j.time && j.time.lider !== j.id) return 'Para a Dungeon, você precisa ser o líder do time (é você quem abre o selo)';
     j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0, _viu: 1 };
-    if (M.tipo === 'escolta') { j.progSujo = true; this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. ${this.clasNpc?.[cid]?.car ? 'A caravana já saiu: vá até o líder' : 'Quando a caravana sair, vá até o líder'}` }); return ''; }
     if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { j.prog.repA = null; return 'Seu time está cheio'; }
+    // Escolta (André 2026-12-05): o líder entrou no seu time (você vê onde ele está) e sai já com a caravana
+    if (M.tipo === 'escolta' && !this.caravanaMissaoNpc?.(C, this.clasNpc?.[cid], a, this.amigosIa || [])) {
+      j.prog.repA = null; if (a.time && a.time === j.time) { this.ajudasCla?.delete(a.id); x.sairTimeAmiga(j.id); }
+      return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
+    }
     j.progSujo = true;
     this.evento({ t: 'aviso', para: j.id, texto: `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
     return '';

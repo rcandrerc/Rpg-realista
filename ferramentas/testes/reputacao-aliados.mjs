@@ -139,15 +139,16 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const E1 = s.adicionarJogador('E1', 'Escolta', undefined, { conta: 607 }); E1.criando = false; E1.ciente = true; E1.prog.nivel = 30;
   s.cla('E1', { acao: 'fundar', nome: 'Ponte' });
   for (const k of ['P', 'Q', 'G', 'H']) { const o = s.jogadores.get(k); if (o?.time && d.time === o.time) s.time(k, { acao: 'expulsar', com: d.id }); }
-  // 2026-12-05: sem caravana na estrada, a missão do dia vira Caçada (antes aceitava e o relógio de 1 h corria esperando)
-  ok(s.missaoRep(E1, 'chama')?.tipo === 'cacada', 'sem caravana: a Escolta vira Caçada');
-  const C = CLAS_NPC.find((o) => o.id === 'chama'), K = { id: 'c9', fase: 'ir', entregues: 0, feitos: 2 }; s.clasNpc.chama.car = K;
+  // 2026-12-05 (André, opção A): aceitou, o líder entra no time e a caravana sai na hora (o clã banca o que faltar)
+  const C = CLAS_NPC.find((o) => o.id === 'chama'); s.clasNpc.chama.car = null;
   const av = avisos(() => s.aliados('E1', { acao: 'aceitar', cla: 'chama' }));
-  ok(E1.prog.repA?.tipo === 'escolta' && !d.time && av.some((t) => /A caravana já saiu/.test(t)), `aceitou com a caravana na estrada (${av.join(' | ')})`);
+  const K = s.clasNpc.chama.car;
+  ok(E1.prog.repA?.tipo === 'escolta' && d.time === E1.time && K && K.missao && d.ia.caravana?.lider, `aceitou: o Dario no time e a caravana saiu na hora (${av.join(' | ')})`);
+  K.fase = 'ir';
   const t0 = Date.now();
   E1.x = d.x + 200; E1.z = d.z;
   const a1 = avisos(() => { s.repMT = 0; s.passoMissaoRep(t0 + 1000); });
-  ok(E1.prog.repA.car === 'c9' && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
+  ok(E1.prog.repA.car === K.id && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
   s.repMT = 0; s.passoMissaoRep(t0 + 120e3);
   ok(E1.prog.repA && !E1.prog.repA.lg, 'indo até a caravana: sem contagem de longe');
   E1.x = d.x + 3; E1.z = d.z; s.repMT = 0; s.passoMissaoRep(t0 + 121e3);
@@ -157,7 +158,7 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   ok(emb.length === REPUTACAO.escolta.n && s.inimigos.length === antes + REPUTACAO.escolta.n && a2.some((t) => t.startsWith('Emboscada 1 de 2')), `emboscada: ${emb.length} monstros`);
   const r0 = s.repCom(E1, 'chama').r; K.entregues = 2;
   s.fimCaravanaRep(C, K, true);
-  ok(!E1.prog.repA && s.repCom(E1, 'chama').r === r0 + REPUTACAO.missao.escolta, 'a caravana chegou com você: +reputação');
+  ok(!E1.prog.repA && s.repCom(E1, 'chama').r === r0 + REPUTACAO.missao.escolta && !d.time, 'a caravana chegou com você: +reputação e o Dario sai do time');
   s.clasNpc.chama.car = null;
   REPUTACAO.tipos = ['cacada', 'dungeon', 'escolta'];
 }
