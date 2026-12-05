@@ -553,7 +553,7 @@ export const Amiga = {
     { const w = vv?.rota?.[vv.i]; if (w && this.terreno.altura(w.x, w.z, j.y + 30) - j.y > Q.degrauAlto && this.degrauAmiga(j, w)) { ia.destrava = { x: j.x, z: j.z, t: this.tempo }; return; } }
     // para o lado do destino: o ponto do portão, da rota, da mira, da viagem; sem nenhum, para onde ele está tentando andar
     const v = ia.viagem, vw = v?.rota?.[v.i];
-    const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
+    const alvo = ia.portao?.[0] || (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : null); // "andar" pela estrada: o ponto da viagem (muroBaseAmiga)
     if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < Q.raio + 0.5) return; // já está no ponto (encostado no carrinho, no baú, no dono)
     if (this.todos?.().some((o) => o !== j && !o.morto && Math.hypot(o.x - j.x, o.z - j.z) < 1.5)) return; // gente colada nele: não é parede
     const dx = alvo ? alvo.x - j.x : e.mx, dz = alvo ? alvo.z - j.z : e.mz;
@@ -689,7 +689,10 @@ export const Amiga = {
     // no "andar" longe do ponto da rota (mais de AMIGA.viagem.estrada), o andarAmiga vai pela estrada (irLongeAmiga) e o passo
     // segue o ponto da viagem: o alvo é esse ponto, não o da rota (simulação de 2 h, 2026-12-04: o Ulric na estrada ao sul da
     // base dele, o portão mandava contornar a base rumo ao ponto da rota e a estrada o puxava de volta; "muro: rodando" 13 vezes)
-    const alvo = (ia.fase === 'andar' && !v && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : null); if (!alvo) return;
+    // com uma saída em andamento (ia.av: caça, coleta), quem anda é o passoSozinhoAmiga rumo à mira, e a rota do "andar" é a
+    // velha (simulação 2026-12-04: o Pedro Rocha ao norte da base da Guarda da Chama indo caçar no norte, o portão mandava contornar
+    // a base rumo ao ponto antigo da rota, ao sul; ele voltava para o norte e "muro: rodando" 99 vezes): o alvo é a mira
+    const alvo = (ia.fase === 'andar' && !v && !ia.av && ia.rota?.[0]) || ia.mira || (vw && Number.isFinite(vw.x) ? vw : v && Number.isFinite(v.fx) ? { x: v.fx, z: v.fz } : null); if (!alvo) return;
     // só conta quem está mesmo dentro do muro (o portão de fora e a estrada colada nele ficam fora)
     // o alvo vale pela linha da paliçada (simulação 2026-12-03: a Olga Orvalho, dentro dos Corvos, indo a um ponto colado na
     // cerca por dentro, contava como "fora": saía pelo portão, voltava e aparecia no portão de novo, 527 vezes num dia)

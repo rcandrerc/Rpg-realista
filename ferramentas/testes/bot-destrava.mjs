@@ -110,3 +110,17 @@ x.cabecaAmiga = cabeca;
   }
   s.terreno.altura = alt0;
 }
+// 5) saída em andamento (ia.av, caça ao norte) com a rota velha do "andar" do outro lado da base (simulação 2026-12-04: o Pedro
+//    Rocha ao norte da Guarda da Chama, o portão mandava contornar a base rumo ao ponto antigo, ao sul, e ele voltava para o
+//    norte: "muro: rodando" 99 vezes): o alvo do portão é a mira, para onde ele anda de verdade; sem a saída, a rota vale
+{
+  const norte = { x: B.x - 10, z: B.z + 300 }, sul = { x: B.x, z: B.z - h - 50 };
+  const m0 = x.muroBaseAmiga; delete x.muroBaseAmiga; // o 2) deixou só a rede de segurança
+  for (const [nome, av, quer] of [['caçando ao norte', { fase: 'ir', c: norte }, false], ['só o andar da rota', null, true]]) {
+    Object.assign(j, { x: B.x - 10, z: B.z + h + 8, y: s.terreno.altura(B.x - 10, B.z + h + 8), montado: null, veiculo: null, entrada: { mx: 0, mz: 1, correr: false } });
+    Object.assign(j.ia, { fase: 'andar', rota: [sul], av, mira: av ? norte : null, viagem: null, portao: null, muroT: 0 });
+    x.muroBaseAmiga(j);
+    ok(!!j.ia.portao === quer, `${nome}: ${quer ? 'contorna a base rumo à rota' : 'não contorna a base rumo à rota velha'} (pontos ${j.ia.portao?.length || 0})`);
+  }
+  Object.assign(j.ia, { fase: 'pensar', rota: null, av: null, mira: null, portao: null }); x.muroBaseAmiga = m0;
+}
