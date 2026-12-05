@@ -47,6 +47,9 @@ function montar(rec, aberto = true) {
   T.b.prog.vigor = { v: 0, m: 160, t: Date.now() }; T.b.ia.av = { fase: 'escolher' };
   T.s.passoRecrutasSemLider();
   ok(T.b.ia.av?.fase === 'escolher', 'sem vigor: fica no Livre');
+  // o vigor leva horas para voltar: os pontinhos de ferro de Vael (volta em 1 h) já nasceram de novo. Sem isso, com todos
+  // vazios, não sobra ferro alcançável a pé (a Mina da Ilha e as de Aurora ficam do outro lado do mar)
+  for (const v of T.s.veiosComuns.values()) v.volta = 0;
   T.b.prog.vigor = { v: 60, m: 160, t: Date.now() };
   T.s.passoRecrutasSemLider();
   ok(T.b.ia.av?.coleta === 'minerar' && T.b.ia.av.noTipo === 'ferro', 'vigor de volta: larga a caçada e volta ao veio de ferro');

@@ -832,15 +832,18 @@ func _minas_grandes() -> void:
 		var y0: float = T.altura_mundo(float(mn.x), float(mn.z))
 		no.position = Vector3(float(mn.x), y0, float(mn.z))
 		no.rotation.y = float(mn.boca)
+		var espelho: bool = mn.get("espelho", false)
+		if espelho: # a da ilha (André 2026-12-05: "muito parecida... só muda um pouquinho"): o conjunto virado de lado
+			no.scale = Vector3(-1.0, 1.0, 1.0)
 		add_child(no)
-		_mina_abandonada(no, float(mn.r), "min_cristal" if str(mn.tipo) == "cristal" else "min_ferro")
+		_mina_abandonada(no, float(mn.r), "min_cristal" if str(mn.tipo) == "cristal" else "min_ferro", espelho)
 
 # chão (y local) no ponto (x, z a partir da borda) do conjunto
 func _chao_mina(no: Node3D, r: float, x: float, z: float) -> float:
 	var g := no.transform * Vector3(x, 0.0, r + z)
 	return T.altura_mundo(g.x, g.z) - no.position.y
 
-func _mina_abandonada(no: Node3D, r: float, minerio: String) -> void:
+func _mina_abandonada(no: Node3D, r: float, minerio: String, ilha := false) -> void:
 	var P := func(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, _chao_mina(no, r, x, z) + y, r + z)
 	_chao_terra(no, r)
 	# a entrada: dois esteios grossos, a verga, as mãos-francesas e o buraco escuro tapado com tábuas
@@ -903,7 +906,38 @@ func _mina_abandonada(no: Node3D, r: float, minerio: String) -> void:
 		_bx("escura", Vector3(0.12, 0.12, 0.7), lp + Vector3(0.0, 2.35, -0.3))
 		_lanterna(lp + Vector3(0.0, 1.95, -0.6))
 	_lanterna(Vector3(0.0, yb + alto - 0.42, r + zb - 0.32))
+	if ilha:
+		_sarilho(P.call(6.2, 0.4) as Vector3)
+		_carrinho_tombado(P.call(2.4, 0.9) as Vector3, minerio, pedra)
 	_fechar(no, 260.0)
+
+# o sarilho de um poço velho (a da ilha, no lugar da carroça): boca de pedra, dois cavaletes, o rolo com a manivela, a
+# corda descendo e o balde pendurado
+func _sarilho(c: Vector3) -> void:
+	for i in 8:
+		var a := i * TAU / 8.0
+		_bx("pedra", Vector3(0.55, 0.5, 0.32), c + Vector3(cos(a) * 0.72, 0.25, sin(a) * 0.72), Basis(Vector3.UP, -a + PI / 2.0))
+	_cil_c("breu", 0.62, 0.06, c + Vector3(0.0, 0.42, 0.0), Basis(), 12)
+	for s in [-1.0, 1.0]:
+		for q in [-0.22, 0.22]:
+			_bx("escura", Vector3(0.12, 1.55, 0.12), c + Vector3(s * 0.95, 0.75, q * 2.0), Basis(Vector3.RIGHT, q * 0.6))
+	_cil_c("velha", 0.11, 2.1, c + Vector3(0.0, 1.45, 0.0), Basis(Vector3.FORWARD, PI / 2.0), 8)
+	_bx("ferro", Vector3(0.06, 0.4, 0.06), c + Vector3(1.12, 1.3, 0.0))
+	_bx("escura", Vector3(0.08, 0.08, 0.3), c + Vector3(1.12, 1.12, 0.13))
+	_cil_c("corda", 0.02, 0.85, c + Vector3(0.15, 0.98, 0.0), Basis(), 4)
+	_cil_c("velha", 0.16, 0.26, c + Vector3(0.15, 0.45, 0.0), Basis(), 8, 0.13)
+	_cil_c("ferro", 0.17, 0.03, c + Vector3(0.15, 0.55, 0.0), Basis(), 8)
+
+# um carrinho de minério tombado de lado, com o minério esparramado
+func _carrinho_tombado(c: Vector3, minerio: String, pedra: Mesh) -> void:
+	var b := Basis(Vector3.UP, 0.5) * Basis(Vector3.FORWARD, 1.35)
+	_bx("escura", Vector3(1.0, 0.5, 1.3), c + Vector3(0.0, 0.5, 0.0), b)
+	_bx("escura", Vector3(1.12, 0.12, 1.42), c + Vector3(0.0, 0.5, 0.0) + b * Vector3(0.0, 0.3, 0.0), b)
+	for zz in [-0.45, 0.45]:
+		for s in [-1.0, 1.0]:
+			_cil_c("ferro", 0.19, 0.08, c + Vector3(0.0, 0.5, 0.0) + b * Vector3(s * 0.42, -0.29, zz), b * Basis(Vector3.FORWARD, PI / 2.0), 10)
+	for q in [Vector3(-0.8, 0.12, 0.2), Vector3(-1.1, 0.1, -0.3), Vector3(-0.6, 0.1, -0.6), Vector3(-1.4, 0.1, 0.4), Vector3(-0.9, 0.2, -0.05)]:
+		_peca(minerio, pedra, Transform3D(Basis(Vector3.UP, q.x * 4.0).scaled(Vector3(0.85, 0.6, 0.85)), c + Basis(Vector3.UP, 0.5) * q))
 
 # lanterna de ferro pendurada (pos = o fundo dela): armação, vidro de chama e a alça
 func _lanterna(pos: Vector3) -> void:
