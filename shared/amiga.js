@@ -4556,7 +4556,7 @@ export const Amiga = {
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
     // outra terra sem barco: não alcança (a Mina da Ilha ficava "mais perto" em linha reta e a recruta de Vael ia caçar)
-    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || contar(j.prog.mochila, 'barquinho') > 0;
+    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
     for (const no of this.coletaveis.values()) {
       if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
