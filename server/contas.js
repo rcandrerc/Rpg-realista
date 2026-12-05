@@ -133,6 +133,24 @@ export class Contas {
     try { this.corrigirRecruta(); } catch (e) { console.error('Corrigir recruta: falhou', e.message); }
     try { this.devolverRecrutasNpc(); } catch (e) { console.error('Devolver recrutas dos clãs bot: falhou', e.message); }
     try { this.resetarPersonagem(); } catch (e) { console.error('Reset da filha: falhou', e.message); }
+    try { this.zerarMissoesRep(); } catch (e) { console.error('Zerar missões de reputação: falhou', e.message); }
+  }
+
+  // Missões do dia dos clãs aliados de novo (André 2026-12-05: "queria que você resetasse as missões... pra eu poder fazer
+  // os testes"): uma vez só, ao subir. Em toda conta de gente (não os robôs), a missão em andamento (repA) e as do dia já
+  // feitas ou falhadas (repM) saem; a reputação ganha (rep) fica. Só isso: o resto do servidor não muda.
+  zerarMissoesRep(CHAVE = 'zerar_missoes_rep_2026_12_05') {
+    if (this.lerMundo(CHAVE)) return 0;
+    let n = 0;
+    for (const c of this.q.todasContas.all()) {
+      let prog = null; try { prog = JSON.parse(c.progresso || 'null'); } catch { continue; }
+      if (!prog || (!prog.repA && !prog.repM)) continue;
+      delete prog.repA; delete prog.repM;
+      this.q.progresso.run(JSON.stringify(prog), c.id); n++;
+    }
+    this.gravarMundo(CHAVE, { t: Date.now(), contas: n });
+    console.log(`Missões de reputação zeradas: ${n} conta(s)`);
+    return n;
   }
 
   // Reset total do servidor (André 2026-12-03: "pode zerar tudo... amanhã começa a jogar"; com o 6 contra 6 dos clãs bot e

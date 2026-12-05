@@ -2036,8 +2036,9 @@ export class Simulacao {
       const doTime = this.corridaDoTime(j);
       if (!doTime) {
         const mot = this.motivoCorrida(j); if (mot) { aviso(mot); return false; }
-        const pk = G.passe.k;
-        if (contar(p.mochila, pk) < 1) {
+        const pk = G.passe.k, daMissao = this.passeMissaoRep?.(j, G); // missão do dia de clã aliado: o líder aliado abre o selo (shared/reputacao.js)
+        if (daMissao) aviso('O líder aliado abre o selo para a missão');
+        else if (contar(p.mochila, pk) < 1) {
           // as grutas (fase 2): sem o passe, o selo aceita o material dele na hora
           const falta = G.passe.gaspar ? ['x'] : Object.entries(G.passe.usa).filter(([k, n]) => contar(p.mochila, k) < n).map(([k, n]) => `${n - contar(p.mochila, k)} ${ITENS[k].nome}`);
           if (G.passe.gaspar) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Só o líder do time paga'); return false; }
@@ -2045,7 +2046,8 @@ export class Simulacao {
           for (const [k, n] of Object.entries(G.passe.usa)) tirar(p.mochila, k, n);
           aviso(`O selo consumiu o material do ${ITENS[pk].nome}`);
         } else tirar(p.mochila, pk, 1);
-        this.abrirCorrida(j, G);
+        const Cr = this.abrirCorrida(j, G);
+        if (daMissao && Cr) this.abriuMissaoRep?.(j, Cr);
       } else j.corrida = doTime.id;
       j.caverna = { desde: this.tempo };
       this.evento({ t: 'caverna', id: j.id, aberta: true });

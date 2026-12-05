@@ -69,10 +69,15 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   // o tempo da semana não corre na missão (Neutro, sem tempo nenhum, e ele não sai)
   s.repT = 0; s.passoReputacao(Date.now() + 10e3);
   ok(d.time === P.time && (P.prog.rep.chama.us | 0) === 0, 'na missão: não gasta o tempo da semana e ele fica');
-  // longe do lugar: aviso e, passado o prazo, falha (sem tirar reputação)
+  // longe do lugar: aviso e, passado o prazo, falha (sem tirar reputação). 2026-12-05: só depois de chegar na clareira
+  // (indo até ela não conta: o líder fica para trás e a missão falhava no caminho)
   P.x = A.x + A.r + 60; P.z = A.z;
-  const t1 = Date.now(); s.repMT = 0; const a1 = avisos(() => s.passoMissaoRep(t1));
-  ok(a1.some((t) => t.startsWith('Volte para perto do líder')), `longe: ${a1.join(' | ')}`);
+  const t1 = Date.now(); s.repMT = 0; const a0 = avisos(() => s.passoMissaoRep(t1));
+  ok(!a0.length && !A.lg, 'ainda indo até a clareira: sem contagem');
+  P.x = A.x; P.z = A.z; s.repMT = 0; const a00 = avisos(() => s.passoMissaoRep(t1));
+  ok(A.chegou > 0 && a00.some((t) => /Você chegou/.test(t)), `chegou: ${a00.join(' | ')}`);
+  P.x = A.x + A.r + 60; P.z = A.z; s.repMT = 0; const a1 = avisos(() => s.passoMissaoRep(t1));
+  ok(a1.some((t) => t.startsWith('Volte para a clareira')), `longe: ${a1.join(' | ')}`);
   P.x = A.x; P.z = A.z; s.repMT = 0; const a2 = avisos(() => s.passoMissaoRep(t1 + 5e3));
   ok(P.prog.repA && a2.includes('De volta ao lugar da missão'), 'voltou: a missão segue');
   // abates: só o bicho pedido, na clareira, de quem é do time
@@ -90,7 +95,8 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const Q = s.adicionarJogador('Q', 'Cinza', undefined, { conta: 603 }); Q.criando = false; Q.ciente = true; Q.prog.nivel = 20;
   s.cla('Q', { acao: 'fundar', nome: 'Sol' });
   ok(s.aceitarMissaoRep(Q, 'chama') === '', 'outro jogador pega a mesma missão');
-  const B = Q.prog.repA; Q.x = B.x + B.r + 80; Q.z = B.z; const t2 = Date.now();
+  const B = Q.prog.repA; Q.x = B.x; Q.z = B.z; const t2 = Date.now(); s.repMT = 0; s.passoMissaoRep(t2); // chegou
+  Q.x = B.x + B.r + 80; Q.z = B.z;
   s.repMT = 0; s.passoMissaoRep(t2); s.repMT = 0; s.passoMissaoRep(t2 + (REPUTACAO.longeS + 1) * 1000);
   ok(!Q.prog.repA && Q.prog.repM.f.chama === 'falhou' && s.repCom(Q, 'chama').r === 0 && !d.time, 'longe demais: falhou, não perde reputação e ele sai');
   const { progressoValido } = await import('../../shared/progresso.js');
@@ -98,7 +104,8 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   ok(CACA.length > 0, 'clareiras');
 }
 
-// 10) missão do dia: Dungeon. O líder dá o passe; vitória com ele lá dentro cumpre; falhou, o passe volta
+// 10) missão do dia: Dungeon. O líder abre o selo (sem passe na mochila, 2026-12-05); vitória com ele lá dentro cumpre.
+// A Rio Subterrâneo (Nv 50) fica na terra da Geada: no Nv 50 a missão é a Toca dos Velados
 {
   const { REPUTACAO, ITENS } = await import('../../shared/dados.js');
   const { contar } = await import('../../shared/progresso.js');
@@ -107,21 +114,21 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   s.cla('G', { acao: 'fundar', nome: 'Rio' });
   for (const k of ['P', 'Q']) { const o = s.jogadores.get(k); if (o?.time && d.time === o.time) s.time(k, { acao: 'expulsar', com: d.id }); }
   const M = s.missaoRep(G, 'chama');
-  ok(M?.tipo === 'dungeon' && M.dg === 'rio' && ITENS[M.pk], `Nv 50: Dungeon ${M?.lugar} (${M?.pk})`);
+  ok(M?.tipo === 'dungeon' && M.dg === 'velados' && !M.pk && ITENS.passe_velados, `Nv 50: Dungeon ${M?.lugar}, sem passe de item`);
   const av = avisos(() => s.aliados('G', { acao: 'aceitar', cla: 'chama' }));
-  ok(G.prog.repA?.tipo === 'dungeon' && contar(G.prog.mochila, M.pk) === 1 && d.time === G.time, `aceitou: passe na mochila e o Dario no time (${av.join(' | ')})`);
+  ok(G.prog.repA?.tipo === 'dungeon' && contar(G.prog.mochila, 'passe_velados') === 0 && d.time === G.time, `aceitou: nada na mochila e o Dario no time (${av.join(' | ')})`);
   const r0 = s.repCom(G, 'chama').r;
-  s.vitoriaMissaoRep({ dg: 'rio', membros: new Set(['G', d.id]) });
+  d.corrida = 'crx'; s.vitoriaMissaoRep({ id: 'crx', dg: 'velados', membros: new Set(['G', d.id]), dano: new Map() }); d.corrida = null;
   ok(!G.prog.repA && s.repCom(G, 'chama').r === r0 + REPUTACAO.missao.dungeon && !d.time, 'venceu com o líder lá dentro: +reputação');
   // nível baixo: sem dungeon, vira Caçada
   const N = s.adicionarJogador('N', 'Novo', undefined, { conta: 605 }); N.criando = false; N.prog.nivel = 5;
   ok(s.missaoRep(N, 'chama')?.tipo === 'cacada', 'nível baixo: a dungeon vira Caçada');
-  // desistiu: o passe volta para o líder
+  // desistiu: nada fica (não há passe para guardar, vender ou trocar)
   const H = s.adicionarJogador('H', 'Ferro', undefined, { conta: 606 }); H.criando = false; H.ciente = true; H.prog.nivel = 50;
   s.cla('H', { acao: 'fundar', nome: 'Mar' });
-  ok(s.aceitarMissaoRep(H, 'chama') === '' && contar(H.prog.mochila, M.pk) === 1, 'outro aceita');
+  ok(s.aceitarMissaoRep(H, 'chama') === '' && contar(H.prog.mochila, 'passe_velados') === 0, 'outro aceita');
   s.aliados('H', { acao: 'desistir' });
-  ok(!H.prog.repA && contar(H.prog.mochila, M.pk) === 0 && H.prog.repM.f.chama === 'falhou', 'desistiu: o passe não fica');
+  ok(!H.prog.repA && contar(H.prog.mochila, 'passe_velados') === 0 && H.prog.repM.f.chama === 'falhou', 'desistiu: nada fica');
   REPUTACAO.tipos = ['cacada', 'dungeon'];
 }
 
@@ -132,14 +139,16 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const E1 = s.adicionarJogador('E1', 'Escolta', undefined, { conta: 607 }); E1.criando = false; E1.ciente = true; E1.prog.nivel = 30;
   s.cla('E1', { acao: 'fundar', nome: 'Ponte' });
   for (const k of ['P', 'Q', 'G', 'H']) { const o = s.jogadores.get(k); if (o?.time && d.time === o.time) s.time(k, { acao: 'expulsar', com: d.id }); }
+  // 2026-12-05 (André, opção A): aceitou, o líder entra no time e a caravana sai na hora (o clã banca o que faltar)
+  const C = CLAS_NPC.find((o) => o.id === 'chama'); s.clasNpc.chama.car = null;
   const av = avisos(() => s.aliados('E1', { acao: 'aceitar', cla: 'chama' }));
-  ok(E1.prog.repA?.tipo === 'escolta' && !d.time && av.some((t) => /Quando a caravana sair/.test(t)), `aceitou sem a caravana: espera (${av.join(' | ')})`);
-  const t0 = Date.now(); s.repMT = 0; s.passoMissaoRep(t0);
-  ok(E1.prog.repA && !E1.prog.repA.car, 'sem caravana: a missão espera');
-  const C = CLAS_NPC.find((o) => o.id === 'chama'), K = { id: 'c9', fase: 'ir', entregues: 0, feitos: 2 }; s.clasNpc.chama.car = K;
+  const K = s.clasNpc.chama.car;
+  ok(E1.prog.repA?.tipo === 'escolta' && d.time === E1.time && K && K.missao && d.ia.caravana?.lider, `aceitou: o Dario no time e a caravana saiu na hora (${av.join(' | ')})`);
+  K.fase = 'ir';
+  const t0 = Date.now();
   E1.x = d.x + 200; E1.z = d.z;
   const a1 = avisos(() => { s.repMT = 0; s.passoMissaoRep(t0 + 1000); });
-  ok(E1.prog.repA.car === 'c9' && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
+  ok(E1.prog.repA.car === K.id && a1.some((t) => t.startsWith('A caravana de Guarda da Chama saiu')), 'a caravana saiu: avisa');
   s.repMT = 0; s.passoMissaoRep(t0 + 120e3);
   ok(E1.prog.repA && !E1.prog.repA.lg, 'indo até a caravana: sem contagem de longe');
   E1.x = d.x + 3; E1.z = d.z; s.repMT = 0; s.passoMissaoRep(t0 + 121e3);
@@ -149,7 +158,7 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   ok(emb.length === REPUTACAO.escolta.n && s.inimigos.length === antes + REPUTACAO.escolta.n && a2.some((t) => t.startsWith('Emboscada 1 de 2')), `emboscada: ${emb.length} monstros`);
   const r0 = s.repCom(E1, 'chama').r; K.entregues = 2;
   s.fimCaravanaRep(C, K, true);
-  ok(!E1.prog.repA && s.repCom(E1, 'chama').r === r0 + REPUTACAO.missao.escolta, 'a caravana chegou com você: +reputação');
+  ok(!E1.prog.repA && s.repCom(E1, 'chama').r === r0 + REPUTACAO.missao.escolta && !d.time, 'a caravana chegou com você: +reputação e o Dario sai do time');
   s.clasNpc.chama.car = null;
   REPUTACAO.tipos = ['cacada', 'dungeon', 'escolta'];
 }

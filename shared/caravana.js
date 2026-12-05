@@ -291,6 +291,46 @@ export const Caravana = {
     this.logCar(E, `Caravana: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);
     return true;
   },
+  // ESCOLTA DA MISSÃO (André 2026-12-05, opção A: "quando eu aceitar a missão, eles param o que estão fazendo e vão fazer
+  // pack... e eu tenho que proteger"): o jogador aceitou a Escolta de um clã aliado (shared/reputacao.js). O líder larga o que
+  // faz e sai com a caravana já: sem esperar a hora (carT), os recrutas que estão perto vão junto (sem chamar os longe) e o
+  // clã banca o que faltar (carrinho, material dos packs e galões aparecem de graça). O ouro da entrega vai para o cofre do
+  // clã, como numa caravana normal. Vale igual para todo líder de clã: é parte do "cuidar do clã" (diplomacia).
+  // true = a caravana está na estrada (ou já estava)
+  caravanaMissaoNpc(C, E, L, ctxs) {
+    if (!CARAVANA.ligado || !L || L.morto || !E) return false;
+    if (E.car && E.car.fase !== 'fim') return true;
+    if (L.corrida || this.naDungeon?.(L)) return false; // o líder está numa dungeon: sai de lá antes de montar a caravana
+    const t = this.tempo, p = L.prog, mo = p.mochila;
+    if (!this.carrinhoLiderNpc(E, L, C) && !guardar(mo, { k: 'carrinho', n: 1 })) return false; // o clã empresta o carrinho
+    const c = L.prog.carrinho; if (c?.quebrado) { c.quebrado = false; c.vida = VEICULOS.carrinho.vida; }
+    if (c?.chao && dist(c.chao, L) > 60) { (c.packs || []).forEach((pk, i) => this.packNoChao(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null; if (contar(mo, 'carrinho') < 1) guardar(mo, { k: 'carrinho', n: 1 }); }
+    const grupo = ctxs.filter((x) => x.amiga && !x.amiga.morto && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
+    const nv = p.nivel | 0, cap = (c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade) + 1;
+    let R = this.rotaCaravana(C, E, L, nv, cap, false, Infinity);
+    if (!R) { // sem material: o clã banca os packs da rota mais perto do líder (as duas pontas na terra dele)
+      const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z), terra = ms.filter((m) => terraId(m.x, m.z) === t0);
+      const A = terra.slice().sort((a, b) => dist(a, L) - dist(b, L))[0];
+      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto).sort((a, b) => dist(a, A) - dist(b, A))[0];
+      if (!A || !B) return false;
+      R = { A, B, k: A.merch, n: Math.max(1, cap - 1) };
+    }
+    // o combustível antes (os galões gastam a lenha do baú em carvão); depois o material dos packs que faltar
+    const metros = (dist(L, R.A) + dist(R.A, R.B)) * 1.4;
+    if (!this.galoesNpc(E, L, metros)) { const C2 = VEICULOS.carrinho; guardar(mo, { k: 'galao', n: Math.min(C2.tanque, Math.ceil(metros * CARAVANA.folgaComb / C2.galao)) }); }
+    for (const [k, q] of Object.entries(custoPack(R.k, p.prof?.mer))) { const falta = q * R.n - contar(E.bau || [], k) - contar(mo, k); if (falta > 0) guardar((E.bau ||= []), { k, n: falta }); }
+    for (const [k, q] of Object.entries(custoPack(R.k, p.prof?.mer))) {
+      const n = q * R.n - contar(mo, k); if (n <= 0) continue;
+      const tira = Math.min(n, contar(E.bau || [], k)); if (tira > 0 && guardar(mo, { k, n: tira })) tirar(E.bau, k, tira);
+    }
+    if (L.coleta) this.pararColeta(L, null); if (L.pesca) this.pararPesca(L, null);
+    E.carNao = null; E.carChama = 0;
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura, membros: grupo.map((x) => x.AMIGA.id), missao: 1 };
+    for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
+    L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
+    this.logCar(E, `Caravana da missão de escolta: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);
+    return true;
+  },
   fimCaravanaNpc(C, E, L, ok) {
     const K = E.car; if (!K) return;
     this.fimCaravanaRep?.(C, K, ok); // missão do dia de clã aliado: Escolta (shared/reputacao.js)
