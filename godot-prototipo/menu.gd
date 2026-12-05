@@ -1120,6 +1120,19 @@ func montar_direita() -> Control:
 	col.add_child(fundo)
 	return col
 
+# o que a aba mostra e vem do servidor: pede na hora (abrir a janela ou trocar de aba)
+func _pedir_aba(qual: String) -> void:
+	if not m.on():
+		return
+	if qual == "guilda": # o "perto do mural" e os contratos do dia vêm do servidor na hora
+		rede("guilda", {"acao": "ver"})
+	if qual == "cla_missoes": # a escolta e o tempo da próxima vêm do servidor na hora
+		rede("cla", {"acao": "ver"})
+	if qual == "aliados": # a reputação, o relógio da semana e a missão do dia vêm do servidor (shared/reputacao.js)
+		rede("aliados", {"acao": "ver"})
+	if qual == "cla" and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
+		rede("cla", {"acao": "ver"})
+
 func trocar_aba(a: String) -> void:
 	if vendo_recruta() and not (a in _abas_rec()):
 		return
@@ -1128,6 +1141,8 @@ func trocar_aba(a: String) -> void:
 		m.abrir_aparencia()
 		return
 	aba = a
+	_pedir_aba(a) # 2026-12-05 (André: "abro o menu de aliados, mais de 10 segundos para aparecer as missões"): trocar de aba
+	# não pedia nada ao servidor; a lista só vinha no relógio de 10 s da aba. Agora pede na hora, como o abrir
 	atualizar()
 	rolagem.scroll_vertical = 0
 	_viu_barra()
@@ -1169,14 +1184,7 @@ func abrir(qual := "", sub := "") -> void:
 		aba = qual
 		if qual == "diarias":
 			_viu_diarias.call_deferred()
-		if qual == "guilda" and m.on(): # o "perto do mural" e os contratos do dia vêm do servidor na hora
-			rede("guilda", {"acao": "ver"})
-		if qual == "cla_missoes" and m.on(): # a escolta e o tempo da próxima vêm do servidor na hora
-			rede("cla", {"acao": "ver"})
-		if qual == "aliados" and m.on(): # a reputação, o relógio da semana e a missão do dia vêm do servidor (shared/reputacao.js)
-			rede("aliados", {"acao": "ver"})
-		if qual == "cla" and m.on() and not vendo_recruta(): # o "perto do Recrutador" e o cofre vêm do servidor na hora
-			rede("cla", {"acao": "ver"})
+		_pedir_aba(qual)
 		if qual == "criar" and m.on(): # André 2026-11-29: o que o Baú do Clã tem ao alcance da mesa (soma no "tenho/preciso")
 			rede("matcla", {})
 	elif aba in ABAS_BOLSA or aba in ABAS_MISSOES or aba in ABAS_CLA: # barra de vida: só o menu do personagem
@@ -2863,9 +2871,9 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 	if r.has("bid"):
 		var bid := str(r.bid)
 		if int(r.get("time", 0)) == 1:
-			ld.add_child(botao("Sair do time", func(): rede("time", {"acao": "expulsar", "com": bid}), 12))
+			ld.add_child(botao("Sair do time", func(): _time_e_ver({"acao": "expulsar", "com": bid}), 12))
 		else:
-			ld.add_child(botao("Time", func(): rede("time", {"acao": "convidar", "com": bid}), 12))
+			ld.add_child(botao("Time", func(): _time_e_ver({"acao": "convidar", "com": bid}), 12))
 	# André 2026-11-24: apertou Dispensar achando que era sair do time; agora pergunta antes (e dá 10 min para chamar de volta)
 	var rnd := str(r.nome)
 	ld.add_child(botao("Dispensar", func():
@@ -3076,6 +3084,12 @@ func _cla_pintar_vivo() -> void:
 		_moral_pintar(vivo, d)
 		_pintar_mochila(vivo, d)
 
+# Time / Sair do time no Clã (André 2026-12-05: "até aparecer lá que ela tá em time... demora alguns segundos"): o
+# servidor põe no time na hora, mas a aba só via na próxima volta de 3 s. Pede o painel logo atrás (sai na mesma ordem)
+func _time_e_ver(d: Dictionary) -> void:
+	rede("time", d)
+	rede("cla", {"acao": "ver"})
+
 # com a aba Clã aberta, pede o painel de novo a cada 3 s (HP, mana e vigor andando)
 var _cla_timer := false
 # textos compridos quebram linha em vez de alargar o painel (o que passava da tela sumia)
@@ -3193,7 +3207,9 @@ func montar_aliados() -> void:
 			h.add_child(botao("Desistir", func(): rede("aliados", {"acao": "desistir"}), 14))
 		var lid := str(c.get("lider", ""))
 		if int(c.get("i", 0)) > 0 and sobra > 0.0 and not no_time and not ativa and lid != "":
-			h.add_child(botao("Chamar o líder pro time", func(): rede("time", {"acao": "convidar", "com": lid}), 14))
+			h.add_child(botao("Chamar o líder pro time", func():
+				rede("time", {"acao": "convidar", "com": lid})
+				rede("aliados", {"acao": "ver"}), 14)) # o "no time" aparece na hora (2026-12-05)
 		if h.get_child_count() > 0:
 			v.add_child(h)
 		conteudo.add_child(cx)
