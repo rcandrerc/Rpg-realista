@@ -764,7 +764,7 @@ func _lugares() -> Array:
 	return _cache_lugares
 
 const NOME_MINERIO := {"pedra": "Veio de pedra", "cobre": "Veio de cobre", "ferro": "Veio de ferro", "cristal": "Veio de cristal"}
-const NOME_DROP := {"couro": "Couro (monstros)", "carne": "Carne crua (monstros)", "tecido": "Tecido (monstros)", "cristal": "Cristal (monstros)"}
+const NOME_DROP := {"couro": "Couro (monstros)", "carne": "Carne crua (monstros)", "tecido": "Tecido (monstros)"}
 const NOME_COLETA := {"arvore": "Árvore (madeira)", "galho": "Galho no chão", "pedrinha": "Pedra solta"}
 const SECAO_DO_TIPO := {"coleta": "recursos", "casa": "vilas", "base": "vilas", "vila": "vilas", "totem": "totens", "caverna": "dungeon", "lago": "pesca", "mina": "recursos", "drop": "recursos", "peixe": "pesca",
 	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores"}
@@ -2217,7 +2217,7 @@ func _linha_lugar(c: Control, l: Dictionary, x0: float, y: float, larg: float, t
 					_:
 						c.draw_circle(qi + Vector2(0, 1), 5.5, Color("a39d92"))
 						c.draw_circle(qi + Vector2(-1.5, -0.5), 2.0, Color("c9c3b8"))
-			"drop": # material de monstro: couro marrom, carne vermelha, tecido claro, cristal azul
+			"drop": # material de monstro: couro marrom, carne vermelha, tecido claro
 				match str(l.drop):
 					"couro":
 						c.draw_rect(Rect2(qi + Vector2(-6, -5), Vector2(12, 10)), Color("9a6a3a"))

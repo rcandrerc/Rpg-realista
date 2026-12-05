@@ -28,8 +28,7 @@ const lugares = (l) => [l.filter(Boolean).length, l.length];
 // André 2026-11-23 ("acrescente a carne crua e tudo que tem no mapa lá de recursos... qualquer recurso útil e dropável
 // de monstros e coletáveis do mundo"): os materiais que os monstros de caça soltam (DROPS.mat) entram também; o recruta
 // caça no campo cujos monstros soltam aquele material (campoDoDrop)
-// todo material que cai de bicho (DROPS[].mat; varredura de 2026-12-02 a pedido do André): o cristal também cai do golem, mas
-// já é ordem de mineração (ENCOMENDA.recursos.cristal, veio de cristal) e fica assim
+// todo material que cai de bicho (DROPS[].mat; varredura de 2026-12-02 a pedido do André): o cristal não cai mais de monstro (André 2026-12-04), só minera; é ordem de mineração (ENCOMENDA.recursos.cristal, veio de cristal) e fica assim
 const DROP_NOMES = { couro: 'couro', carne: 'carne crua', tecido: 'tecido', fragmento: 'fragmento rúnico' };
 export const RECURSOS_CLA = { ...ENCOMENDA.recursos,
   ...Object.fromEntries(Object.entries(DROP_NOMES).map(([k, nome]) => [k, { palavras: [k], coleta: 'cacar', no: null, item: k, nome }])),
