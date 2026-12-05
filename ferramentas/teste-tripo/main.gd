@@ -7,6 +7,7 @@ const MODELO := "res://moca.glb"
 const VEL_ANDAR := 1.5
 const VEL_TROTE := 2.8
 const VEL_CORRER := 4.6
+const LIMITE := 180.0 # m do centro até onde dá para ir
 const JOY_RAIO := 90.0 # igual ao hud.gd
 const COR_FUNDO := Color(0.1, 0.088, 0.072, 0.9)
 const COR_BORDA := Color(0.72, 0.57, 0.32, 0.9)
@@ -133,7 +134,7 @@ func _praca() -> void:
 	# grama em volta
 	var grama := MeshInstance3D.new()
 	var pg := PlaneMesh.new()
-	pg.size = Vector2(120, 120)
+	pg.size = Vector2(400, 400) # André 2026-12-05: área maior para testar a corrida do lobo
 	grama.mesh = pg
 	var mg := StandardMaterial3D.new()
 	var ng := FastNoiseLite.new()
@@ -146,7 +147,7 @@ func _praca() -> void:
 	gg.set_color(1, Color(0.35, 0.48, 0.18))
 	tg.color_ramp = gg
 	mg.albedo_texture = tg
-	mg.uv1_scale = Vector3(30, 30, 1)
+	mg.uv1_scale = Vector3(100, 100, 1)
 	mg.roughness = 0.95
 	grama.material_override = mg
 	add_child(grama)
@@ -209,6 +210,22 @@ func _praca() -> void:
 		col.position = Vector3(cos(a) * 13.0, 2.0, sin(a) * 13.0)
 		solidos.append([Vector2(col.position.x, col.position.z), 0.7])
 		add_child(col)
+	# pedras espalhadas pela grama, para ver a velocidade ao correr longe da praça
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 70:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(22.0, 170.0)
+		var r := rng.randf_range(0.5, 1.4)
+		var rocha := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = r
+		sm.height = r * 1.3
+		rocha.mesh = sm
+		rocha.material_override = pedra
+		rocha.position = Vector3(cos(a) * d, r * 0.3, sin(a) * d)
+		solidos.append([Vector2(rocha.position.x, rocha.position.z), r])
+		add_child(rocha)
 
 func _espantalho() -> void:
 	espantalho = Node3D.new()
@@ -820,8 +837,9 @@ func _process(dt: float) -> void:
 	# colisão sempre (fonte, colunas, espantalho, borda da praça)
 	var raio := 0.6 if montado else 0.0
 	var p := Vector2(c.global_position.x, c.global_position.z)
-	if p.length() > 12.5 - raio:
-		p = p.normalized() * (12.5 - raio)
+	# André 2026-12-05 ("aumenta a área, tá muito curta"): sai da praça pela grama, até 180 m do centro
+	if p.length() > LIMITE - raio:
+		p = p.normalized() * (LIMITE - raio)
 	for so in solidos:
 		var d: Vector2 = p - so[0]
 		if d.length() < so[1] + raio:
