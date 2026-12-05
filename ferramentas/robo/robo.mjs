@@ -73,7 +73,10 @@ const R = {
   turno: TURNO, servidor: SERVIDOR, inicio: Date.now(), ultimo: Date.now(), ativo: true, arma: ARMA,
   nivel: { de: null, ate: null }, missoes: { feitas: 0, puladas: 0, agora: '', lista: [] },
   ping: {}, quedas: 0, reinicios: 0, entradas: 0, correcoes: 0, mortes: 0, abates: 0, coletas: 0, criados: 0,
-  fotos: { recebidas: 0, atrasadas: 0, pior: 0 },
+  // represadas/rajada (ronda de 2026-12-05): depois de um soluço de rede de mais de 1 s, as fotos que ficaram na fila chegam
+  // juntas (menos de 15 ms uma da outra; o servidor manda uma a cada 50 ms): é jogo velho que o celular passa de uma vez
+  // quando a rede volta. represadas = quantas chegaram assim no turno; rajada = a maior leva de uma vez
+  fotos: { recebidas: 0, atrasadas: 0, pior: 0, represadas: 0, rajada: 0 },
   // dificuldade (André 2026-11-17): quanto leva para matar, poções e curas, a menor vida e o XP ganho por minuto
   // pocoes = de vida; pocoesMana = de mana (desde 2026-11-28)
   // dist/dano/usos (André 2026-11-30: "como eles estão matando os bichos... o mago vai ter que ficar mais de longe. Como é
@@ -183,6 +186,7 @@ async function entrarConta() {
 const eu = { x: 0, y: 0, z: 0, ry: 0, vida: 1, vidaMax: 1, mana: 0, manaMax: 0, morto: false, montado: null, pronto: false };
 let di = null, diariaIr = null, diariaT = 0, sementesAntes = -1; // missões diárias (André 2026-11-16): o resumo do servidor e o Ir da diária de plantar
 let prog = null, hi = null, corrSeq = 0, ultimaFoto = 0, sala = null, reinicioT = 0;
+let rajadaN = -1; // fotos represadas na leva de agora (-1 = fora de uma leva; ver R.fotos)
 const inimigos = new Map(); // id -> corpo (a foto com área de interesse manda só o que mudou: junta, como online.gd _juntar)
 const atacados = new Set();
 let esperaResposta = 0, pendenteColeta = null, coletando = 0;
@@ -190,6 +194,12 @@ let esperaResposta = 0, pendenteColeta = null, coletando = 0;
 function lerFoto(txt) {
   const agora = performance.now();
   if (ultimaFoto) { const g = agora - ultimaFoto; if (g > 300) R.fotos.atrasadas++; if (g > R.fotos.pior) R.fotos.pior = Math.round(g); if (g > 3000) problema(`Foto do mundo ficou ${Math.round(g / 1000)} s sem chegar (sem queda)`); }
+  if (ultimaFoto) { // leva de fotos represadas depois de um soluço de mais de 1 s (R.fotos.represadas e rajada)
+    const g = agora - ultimaFoto;
+    if (g > 1000) rajadaN = 0;
+    else if (rajadaN >= 0 && g < 15) { rajadaN++; R.fotos.represadas++; if (rajadaN > R.fotos.rajada) R.fotos.rajada = rajadaN; }
+    else { if (rajadaN >= 20) problema(`Depois de um soluço de rede chegaram ${rajadaN} fotos velhas juntas (${(rajadaN / 20).toFixed(1)} s de jogo de uma vez)`); rajadaN = -1; }
+  }
   ultimaFoto = agora; R.fotos.recebidas++;
   let m; try { m = JSON.parse(txt); } catch { R.erros++; return; }
   const F = m.foto;
@@ -1154,7 +1164,7 @@ function resumoNoGithub() {
   const f = process.env.GITHUB_STEP_SUMMARY; if (!f) return;
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}, correções de posição ${R.correcoes}`,
-    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
+    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
 }
 process.on('SIGTERM', () => { tchauT = Date.now(); });
