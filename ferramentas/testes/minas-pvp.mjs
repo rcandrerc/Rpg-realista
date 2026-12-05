@@ -5,7 +5,8 @@ import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { MINAS_PVP, naZonaInicial, MINA, ZONA_INICIAL } from '../../shared/dados.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { planejarRota } from '../../shared/rota.js';
-import { terraEm } from '../../shared/mundo.js';
+import { terraEm, ESTRADAS_MUNDO } from '../../shared/mundo.js';
+import { zonaFechadaEm, zonaPorId, naZona } from '../../shared/historia.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -25,11 +26,19 @@ for (const [id, tipo] of Object.entries(MINAS_PVP.trocar)) {
 //    caça, perto da estrada, com rota desde as vilas da Aurora
 for (const g of MINAS_PVP.grandes) {
   const m = MINA.find((z) => z.id === g.id), meus = nos.filter((n) => n.mina === g.id);
-  ok(terraEm(gradeDoMundo(), m.x, m.z)?.id === 'aurora', `${g.nome}: no Continente de Aurora`);
+  // a da ilha (André 2026-12-05): na Ilha do Meio, numa área que só abre no Nv 60 (zona C2), sem fechar estrada nem a vila
+  const ilha = g.id === 'mina_ferro_ilha', terra = ilha ? 'ilha' : 'aurora';
+  ok(terraEm(gradeDoMundo(), m.x, m.z)?.id === terra, `${g.nome}: ${ilha ? 'na Ilha do Meio' : 'no Continente de Aurora'}`);
+  if (ilha) {
+    ok(zonaFechadaEm({ nivel: 59 }, m.x, m.z)?.id === 'C2' && !zonaFechadaEm({ nivel: 60 }, m.x, m.z), `${g.nome}: fechada no Nv 59, aberta no Nv 60`);
+    const C2 = zonaPorId('C2');
+    ok(ESTRADAS_MUNDO.every((E) => !(E.curva || []).some(([x, z]) => naZona(C2, x, z))), `${g.nome}: a área do Nv 60 não fecha estrada nem trilha`);
+    ok(!zonaFechadaEm({ nivel: 50 }, 241, 624), `${g.nome}: a Vila da Maré continua aberta no Nv 50`);
+  }
   ok(m && !naZonaInicial(m.x, m.z) && meus.length === g.veios && meus.every((n) => n.tipo === g.tipo && !naZonaInicial(n.x, n.z)), `${g.nome}: ${meus.length} pedras de ${g.tipo} na zona PvP`);
   ok(!M.mata.some((a) => Math.hypot(a.x - m.x, a.z - m.z) < m.r + 1.5) && !M.obstaculos.some((o) => !nos.some((n) => n.x === o.x && n.z === o.z) && Math.hypot(o.x - m.x, o.z - m.z) < m.r + 1), `${g.nome}: sem árvore nem pedra dentro`);
   ok(!M.caca.some((c) => Math.hypot(c.x - m.x, c.z - m.z) < (c.r || 12) + m.r + 20), `${g.nome}: longe dos campos de caça`);
-  for (const [nome, x, z] of [['Aurora', 200, 1085], ['Cais de Aurora', 200, 968]]) {
+  for (const [nome, x, z] of (ilha ? [['Vila da Maré', 241, 624], ['Cais Norte da Ilha', 200, 570]] : [['Aurora', 200, 1085], ['Cais de Aurora', 200, 968]])) {
     const r = planejarRota(M, { x, z }, { x: m.x, z: m.z }), fim = r.pontos?.at(-1);
     ok(!r.bloqueio && fim && Math.hypot(fim.x - m.x, fim.z - m.z) < 1 && r.metros < Math.hypot(m.x - x, m.z - z) * 2 + 80, `${g.nome}: rota pela estrada desde ${nome} (${Math.round(r.metros)} m)`);
   }
