@@ -14,6 +14,7 @@ const Aparencia = preload("res://aparencia.gd")
 const Armadura = preload("res://armadura.gd")
 const Menu = preload("res://menu.gd")
 const Vitrine = preload("res://vitrine.gd")
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
 var vitrine := Vitrine.new()
 
 const OURO := Color(0.80, 0.64, 0.36)
@@ -208,7 +209,7 @@ func montar_palco() -> void:
 	var lado := pedra.duplicate()
 	lado.albedo_texture = load("res://modelos/stony_dirt_path.jpg")
 	lado.albedo_color = Color(0.42, 0.4, 0.48)
-	for d in [[2.2, 2.35, 0.35, -0.175, pedra], [2.75, 2.9, 0.18, -0.44, lado]]:
+	for d in [[2.2, 2.35, 0.35, -0.175, Triplanar.de(pedra)], [2.75, 2.9, 0.18, -0.44, Triplanar.de(lado)]]:
 		var mi := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = d[0]

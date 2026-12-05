@@ -195,13 +195,14 @@ func _material() -> ShaderMaterial:
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec3 cor = vec3(0.86, 0.82, 0.97);
-varying float alto;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16); alto = UV.y
 varying vec3 mundo;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { alto = UV.y; mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	float alto = UV.y;
 	vec2 q = vec2(mundo.x + mundo.z, mundo.y) * 0.09;
 	float n = ruido(q + vec2(TIME * 0.13, -TIME * 0.05)) * 0.6 + ruido(q * 2.3 - vec2(TIME * 0.21, TIME * 0.08)) * 0.4;
 	float a = (0.35 + 0.65 * n) * pow(1.0 - alto, 1.4) * smoothstep(0.0, 0.08, alto + 0.02);

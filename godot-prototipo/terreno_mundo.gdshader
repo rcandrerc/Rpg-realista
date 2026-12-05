@@ -29,10 +29,6 @@ uniform float boca_ate = 10.0;
 uniform sampler2D sombra_mapa : filter_linear, repeat_disable;
 uniform vec4 sombra_area = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float sombra_forca = 0.0;
-// PowerVR (Moto G54) aceita no máximo 16 varyings contando os do Godot: mundo e estrada vão juntos, normal e rio juntos
-varying vec4 v_mu;
-#define mundo v_mu.xyz
-#define estrada v_mu.w
 // Versão PC no modo OpenGL (Compatibility): a foto chega sem a conversão para linear (mais clara) e as contas de ruído
 // abaixo mudavam (mais rocha e terra). No celular (Mobile) e no Vulkan do PC não muda nada. Igual ao chao.gdshader.
 vec3 brilho_linear(vec3 c) {
@@ -64,30 +60,13 @@ float sombra_pintada(vec2 xz) {
 	}
 	return 1.0 - clamp(copa + (1.0 - s.g), 0.0, 0.72) * sombra_forca;
 }
-varying vec4 v_nr;
-#define nm v_nr.xyz
-#define rio v_nr.w
+// PowerVR (Moto G54): o Godot mobile já usa 15 dos 16 varyings do aparelho, então cabe 1 só (com 2 o shader não
+// compila e o chão some; ronda de 2026-12-05). O ponto no mundo sai do VERTEX no fragment e a estrada (R) e o rio (G)
+// são a cor do vértice, que o fragment já recebe. MediaTek com PowerVR (2026-11-18): o compilador do driver caía
+// (libufwriter, SIGSEGV) com escrita em pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez.
+varying vec3 nm;
 void vertex() {
-	// MediaTek com PowerVR (Moto G54, 2026-11-18): o compilador do driver caía (libufwriter, SIGSEGV) com escrita
-	// em pedaço de varying (v_pk.xyz = ...). Aqui as contas vão em variáveis soltas e o varying sai inteiro de uma vez
-#undef mundo
-#undef estrada
-#undef nm
-#undef rio
-	vec3 mundo;
-	float estrada;
-	vec3 nm;
-	float rio;
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	nm = NORMAL;
-	estrada = COLOR.r;
-	rio = COLOR.g;
-	v_mu = vec4(mundo, estrada);
-	v_nr = vec4(nm, rio);
-#define mundo v_mu.xyz
-#define estrada v_mu.w
-#define nm v_nr.xyz
-#define rio v_nr.w
 }
 // (leveza 2026-11-10) no chão quase plano só a projeção de cima conta: as dos lados só são lidas onde pesam
 vec3 tri(vec3 p, vec3 b, float esc) {
@@ -98,6 +77,9 @@ vec3 tri(vec3 p, vec3 b, float esc) {
 	return c / s;
 }
 void fragment() {
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float estrada = COLOR.r;
+	float rio = COLOR.g;
 	if (boca_on > 0.5) {
 		vec2 r = mundo.xz - boca_o.xz;
 		float t = dot(r, boca_d);

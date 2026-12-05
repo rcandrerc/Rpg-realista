@@ -14,7 +14,8 @@ uniform float runas = 0.0; // 1 = obelisco (com runas)
 uniform float faces = 4.0;
 uniform vec3 runa_cor : source_color = vec3(0.35, 0.85, 1.0);
 uniform float forca = 1.0; // perto acende mais (totem.gd)
-varying vec3 mundo;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment.
 varying vec3 nrm;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float ruido(vec2 p) {
@@ -23,7 +24,6 @@ float ruido(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	nrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 // um traço de (a) a (b) com espessura e: 1 dentro
@@ -33,6 +33,7 @@ float traco(vec2 p, vec2 a, vec2 b, float e) {
 	return 1.0 - smoothstep(e * 0.6, e, length(pa - ba * h));
 }
 void fragment() {
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// tampos (virados para cima): as pedras de calçamento do alto da folha, pelo mundo; lados: a faixa pedida
 	vec2 bruto, uv;
 	if (abs(normalize(nrm).y) > 0.6) {

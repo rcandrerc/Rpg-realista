@@ -15,15 +15,17 @@ uniform float aspereza = 0.6;
 uniform float forca = 1.0;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a peça some). A normal na peça vai no COLOR (este shader não usa a cor do vértice; o
+// COLOR tem meia precisão no celular, que basta para a normal, mas não para a posição, que fica no varying).
 varying vec3 p_local;
-varying vec3 n_local;
 
 void vertex() {
 	p_local = VERTEX;
-	n_local = NORMAL;
+	COLOR = vec4(NORMAL, 1.0);
 }
 
-float rui(vec3 p, float esc) { // projeção triplanar barata (2 amostras)
+float rui(vec3 p, float esc, vec3 n_local) { // projeção triplanar barata (2 amostras)
 	vec3 w = abs(n_local);
 	float a = texture(ruido, p.xy * esc).r;
 	float b = texture(ruido, p.zy * esc).r;
@@ -42,10 +44,11 @@ vec3 ceu(vec3 r, vec3 c, float liso) {
 }
 
 void fragment() {
+	vec3 n_local = COLOR.xyz; // normal na peça (vertex)
 	vec3 Rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	float n = rui(p_local, 6.0);
-	float n2 = rui(p_local, 22.0);
+	float n = rui(p_local, 6.0, n_local);
+	float n2 = rui(p_local, 22.0, n_local);
 	vec3 alb = cor;
 	vec3 emi = vec3(0.0);
 	float met = metal;
@@ -70,10 +73,10 @@ void fragment() {
 		rug = 0.08;
 		met = 0.0;
 	} else if (tipo == 4) { // aço negro com fendas de brasa que correm
-		float f = rui(p_local + vec3(0.0, -TIME * 0.02, 0.0), 2.2);
+		float f = rui(p_local + vec3(0.0, -TIME * 0.02, 0.0), 2.2, n_local);
 		float fenda = 1.0 - smoothstep(0.0, 0.022, abs(f - 0.5));
 		float pul = 0.7 + 0.3 * sin(TIME * 3.0 + p_local.y * 20.0);
-		fenda *= smoothstep(0.45, 0.6, rui(p_local, 2.5)); // só algumas fendas, não a peça inteira
+		fenda *= smoothstep(0.45, 0.6, rui(p_local, 2.5, n_local)); // só algumas fendas, não a peça inteira
 		alb = mix(ceu(Rw, cor, 0.7) * (0.85 + 0.3 * n2), vec3(0.04), fenda);
 		met = 0.0;
 		emi = mix(luz, vec3(1.0, 0.85, 0.4), fenda * 0.6) * fenda * forca * pul + cor2 * fres * 0.5;
@@ -87,7 +90,7 @@ void fragment() {
 		rug = aspereza;
 	} else if (tipo == 6) { // cristal: escuro por dentro, aceso nas bordas e com faíscas
 		float pul = 0.8 + 0.2 * sin(TIME * 1.6 + p_local.y * 8.0);
-		float brilho = smoothstep(0.74, 0.8, rui(p_local + vec3(0.0, TIME * 0.02, 0.0), 30.0)) * 0.5;
+		float brilho = smoothstep(0.74, 0.8, rui(p_local + vec3(0.0, TIME * 0.02, 0.0), 30.0, n_local)) * 0.5;
 		alb = cor * 0.5;
 		emi = (cor2 * (0.25 + fres * 1.4 + n * 0.25) + luz * brilho) * forca * pul;
 		rug = 0.05;

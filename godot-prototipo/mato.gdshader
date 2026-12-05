@@ -46,24 +46,14 @@ float sombra_pintada(vec2 xz) {
 	}
 	return 1.0 - clamp(copa + (1.0 - s.g), 0.0, 0.72) * sombra_forca;
 }
-// PowerVR (Moto G54) aceita no máximo 16 varyings contando os do Godot: os três números vão juntos num vec3
-varying vec3 v_mt;
-#define altura v_mt.x
-#define sombra_v v_mt.y
-#define metade v_mt.z
-varying vec3 cor_chao;
-varying vec3 nw;
+// PowerVR (Moto G54): o Godot mobile já usa 15 dos 16 varyings do aparelho, então cabe 1 só (com 2 o shader não
+// compila e o mato some; ronda de 2026-12-05). A altura (UV.y) e a metade da carta (COLOR.a) vêm prontas no fragment;
+// a cor do chão e a sombra pintada vão no varying; a normal da luz vai no UV2 (x e z: o y é sempre positivo e sai
+// dos dois). MediaTek com PowerVR (2026-11-18): o compilador do driver caía (libufwriter, SIGSEGV) com escrita em
+// pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez.
+varying vec4 v_chao; // rgb: cor do chão embaixo da touceira; a: sombra pintada
 void vertex() {
-	// MediaTek com PowerVR (Moto G54, 2026-11-18): o compilador do driver caía (libufwriter, SIGSEGV) com escrita
-	// em pedaço de varying (v_pk.xyz = ...). Aqui as contas vão em variáveis soltas e o varying sai inteiro de uma vez
-#undef altura
-#undef sombra_v
-#undef metade
-	float altura;
-	float sombra_v;
-	float metade;
-	altura = UV.y;
-	metade = COLOR.a;
+	float altura = UV.y;
 	vec3 o = MODEL_MATRIX[3].xyz;
 	// distância do HERÓI no chão (André 2026-11-30: a câmera fica ~13 m atrás e no alto; pela câmera o capim já sumia
 	// uns 10 m à frente do herói). Antes de o herói existir (pisa.y = -999) vale a câmera
@@ -89,16 +79,18 @@ void vertex() {
 	VERTEX += desv * tam;
 	// cor do chão embaixo da touceira (mesma conta do chao.gdshader / terreno_mundo.gdshader, num mip borrado)
 	// luz como a do chão (normal quase para cima, dos dois lados da folha): sem o lado de trás escuro
-	nw = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.35);
+	vec3 nw = normalize(vec3(0.0, 1.0, 0.0) + NORMAL * 0.35);
+	UV2 = nw.xz;
 	vec2 w = vec2(o.x, -o.z);
-	cor_chao = textureLod(grama_tex, w * (70.0 / 320.0), 5.0).rgb * tom_grama;
-	sombra_v = sombra_pintada(o.xz);
-	v_mt = vec3(altura, sombra_v, metade);
-#define altura v_mt.x
-#define sombra_v v_mt.y
-#define metade v_mt.z
+	vec3 cor_chao = textureLod(grama_tex, w * (70.0 / 320.0), 5.0).rgb * tom_grama;
+	v_chao = vec4(cor_chao, sombra_pintada(o.xz));
 }
 void fragment() {
+	float altura = UV.y;
+	float metade = COLOR.a;
+	vec3 cor_chao = v_chao.rgb;
+	float sombra_v = v_chao.a;
+	vec3 nw = vec3(UV2.x, sqrt(max(0.0, 1.0 - dot(UV2, UV2))), UV2.y);
 	vec3 ponta = COLOR.rgb * tom_ponta;
 	vec3 c;
 	if (com_textura) {

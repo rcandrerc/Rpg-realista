@@ -24,15 +24,19 @@ uniform float miolo_k = 0.55; // modo 2: até onde vai o miolo claro (menor = mi
 uniform float ganho = 2.1; // compensa a curva de tom do jogo (igual à armadura)
 uniform float luz_ref = 2.83;
 
-varying vec3 v_env;
+// Moto G54 e outros PowerVR (ronda de 2026-12-05: "Too many varyings used in shader (17 used, maximum supported is
+// 16)"): o Godot mobile já usa 15, então cabe 1 varying declarado (os que só passam do fragment() para o light()
+// também contam). O reflexo (modo 0) e a cor (modo 1) vão do fragment() para o light() no BACKLIGHT (o light()
+// daqui não usa luz de fundo).
 varying vec3 v_loc;
-varying vec3 v_cor;
 
 void vertex() {
 	v_loc = VERTEX;
 }
 
 void fragment() {
+	vec3 v_env = vec3(0.0);
+	vec3 v_cor = vec3(0.0);
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	vec3 t = tem_tex ? texture(tex, UV).rgb : vec3(1.0);
 	if (modo == 0) {
@@ -75,9 +79,12 @@ void fragment() {
 		v_cor = c;
 		EMISSION = c * ganho * brilho * (1.0 + forca * k * p);
 	}
+	BACKLIGHT = modo == 0 ? v_env : v_cor;
 }
 
 void light() {
+	vec3 v_env = BACKLIGHT; // modo 0: o reflexo (fragment)
+	vec3 v_cor = BACKLIGHT; // modo 1: a cor (fragment)
 	float ndl = dot(NORMAL, LIGHT);
 	float att = ATTENUATION;
 	float lc = max(max(LIGHT_COLOR.r, LIGHT_COLOR.g), LIGHT_COLOR.b);

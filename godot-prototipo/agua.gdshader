@@ -26,11 +26,12 @@ uniform vec3 lua_dir = vec3(0.77, 0.22, 0.44);
 // qualidade gráfica Baixa (grafico.gd, André 2026-11-09): sem as ondinhas (2 leituras de textura a menos) e sem os
 // riscos de brilho (menos conta por ponto no mar, que cobre boa parte da tela)
 uniform bool simples = false;
-varying vec3 mundo;
-varying float fundura;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O ponto no mundo (xyz) e a fundura (w) vão
+// juntos.
+varying vec4 mundo_fundura;
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	fundura = prof_uv ? UV.x : COLOR.r * 5.0;
+	mundo_fundura = vec4((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, prof_uv ? UV.x : COLOR.r * 5.0);
 }
 float ruido(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -42,6 +43,8 @@ float ruido(vec2 p) {
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 void fragment() {
+	vec3 mundo = mundo_fundura.xyz;
+	float fundura = mundo_fundura.w;
 	float prof = fundura;
 	float p = max(0.0, prof);
 	float t = smoothstep(0.0, 2.6 * escala_fundo, p);

@@ -30,13 +30,11 @@ uniform float zenite = 0.45;
 uniform float crista_esc = 1.0;
 uniform float ganho = 2.1;
 
-varying float v_seg;
-// Moto G54 e outros PowerVR (robô no celular de verdade, 2026-11-18: "Too many varyings used in shader (17 used,
-// maximum supported is 16)"): posição e distância vão juntas num vec4 só, um varying a menos
-varying vec4 v_pk;
-#define v_pos v_pk.xyz
-#define v_dist v_pk.w
-varying float v_metal;
+// Moto G54 e outros PowerVR (robô no celular de verdade, 2026-11-18 e 2026-12-05: "Too many varyings used in shader
+// (17 used, maximum supported is 16)"): o Godot mobile já usa 15, então cabe 1 varying declarado (os que só passam do
+// fragment() para o light() também contam). Distância até a borda e faixas são o UV2, que vem pronto no fragment, e o
+// light() lê o próprio uniform duro (antes ia num varying a mais).
+varying vec3 v_pos;
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -63,20 +61,13 @@ float fbm(vec3 x) {
 
 void vertex() {
 	// MediaTek com PowerVR (Moto G54, 2026-11-18): o compilador do driver caía (libufwriter, SIGSEGV) com escrita
-	// em pedaço de varying (v_pk.xyz = ...). Aqui as contas vão em variáveis soltas e o varying sai inteiro de uma vez
-#undef v_pos
-#undef v_dist
-	vec3 v_pos;
-	float v_dist;
-	v_dist = UV2.x;
-	v_seg = UV2.y;
+	// em pedaço de varying (v_pk.xyz = ...): o varying sai inteiro de uma vez
 	v_pos = VERTEX;
-	v_pk = vec4(v_pos, v_dist);
-#define v_pos v_pk.xyz
-#define v_dist v_pk.w
 }
 
 void fragment() {
+	float v_dist = UV2.x;
+	float v_seg = UV2.y;
 	float L = largura;
 	float borda = 1.0 - smoothstep(L - 0.0015, L, v_dist); // faixa escura da borda
 	borda = max(borda, so_friso);
@@ -128,7 +119,6 @@ void fragment() {
 		cor = mix(cor, vec3(0.62, 0.52, 0.38), fc * ponto);
 	}
 	ALBEDO = cor;
-	v_metal = duro;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	// reflexo do céu no aço (o jogo desliga o reflexo de ambiente): suave, sem faixas duras
 	if (duro > 0.5) {
@@ -147,10 +137,10 @@ void light() {
 	// difusa embrulhada (meio-tom macio, sem degrau de desenho)
 	float w = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
 	float sombra_proj = mix(0.35, 1.0, ATTENUATION);
-	DIFFUSE_LIGHT += LIGHT_COLOR * w * w * sombra_proj * (v_metal > 0.5 ? 0.55 : 0.9) / PI * 2.2;
+	DIFFUSE_LIGHT += LIGHT_COLOR * w * w * sombra_proj * (duro > 0.5 ? 0.55 : 0.9) / PI * 2.2;
 	vec3 h = normalize(LIGHT + VIEW);
 	float nh = max(dot(NORMAL, h), 0.0);
-	if (v_metal > 0.5) {
+	if (duro > 0.5) {
 		float largo = pow(nh, 18.0) * 0.35;
 		float ponto = pow(nh, 160.0) * 1.4;
 		SPECULAR_LIGHT += LIGHT_COLOR * (largo + ponto) * sombra_proj * step(0.0, ndl) * 0.5;

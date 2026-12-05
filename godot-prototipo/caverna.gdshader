@@ -11,13 +11,12 @@ uniform vec3 tom : source_color = vec3(0.6, 0.57, 0.56);
 uniform vec3 tom_chao : source_color = vec3(0.56, 0.5, 0.45);
 uniform bool so_rocha = false;
 uniform float relevo = 1.0; // força do normal tirado da textura
-varying vec3 mundo;
-varying vec3 nm;
-varying float piso;
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment;
+// a normal no mundo (xyz) e o piso (w) vão juntos.
+varying vec4 nm_piso;
 void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	nm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	piso = so_rocha ? 0.0 : COLOR.r;
+	nm_piso = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, so_rocha ? 0.0 : COLOR.r);
 }
 vec3 tri(vec3 p, vec3 b, float esc) {
 	return texture(pedra_tex, p.zy / esc).rgb * b.x + texture(pedra_tex, p.xz / esc).rgb * b.y + texture(pedra_tex, p.xy / esc).rgb * b.z;
@@ -35,6 +34,9 @@ vec3 bump(vec3 p, vec3 n, vec3 b, float esc) {
 }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
+	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 nm = nm_piso.xyz;
+	float piso = nm_piso.w;
 	vec3 n = normalize(nm);
 	vec3 b = pow(abs(n), vec3(4.0));
 	b /= b.x + b.y + b.z;

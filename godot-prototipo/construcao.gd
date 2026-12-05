@@ -25,6 +25,7 @@ const Menu = preload("res://menu.gd")
 const Andar = preload("res://andar.gd")
 const Malhas = preload("res://malhas.gd") # juntar malhas sem ler da placa (o jogo não espera o desenho)
 const FazendaPlano = preload("res://fazenda_plano.gd")
+const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
 var plano # fazenda_plano.gd: marcar os canteiros e o herói faz tudo depois do Salvar (André 2026-11-07)
 var b_salvar: Button
 var b_limpar: Button
@@ -412,7 +413,8 @@ func _modelo_fundacao(calcada := false) -> Node3D:
 
 # a pedra do salão do clã (vilas.glb MI_UnevenBrick): 2 m por ladrilho, pelo mundo (as peças vizinhas continuam o desenho)
 var _pedra_mat: StandardMaterial3D
-func _mat_pedra() -> StandardMaterial3D:
+var _pedra_malha: Material # o que vai na malha (Triplanar.de: o próprio _pedra_mat, ou na PowerVR o shader igual a ele)
+func _mat_pedra() -> Material:
 	if _pedra_mat == null:
 		_pedra_mat = StandardMaterial3D.new()
 		_pedra_mat.albedo_texture = load("res://vilas3d/vilas_T_UnevenBrick_BaseColor.jpg")
@@ -422,7 +424,8 @@ func _mat_pedra() -> StandardMaterial3D:
 		_pedra_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		_pedra_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		_pedra_mat.roughness = 1.0
-	return _pedra_mat
+		_pedra_malha = Triplanar.de(_pedra_mat)
+	return _pedra_malha
 
 # troca o reboco (e o tijolo da janela) da parede pela pedra do salão; a madeira e a pedra da soleira ficam
 func _de_pedra(raiz: Node3D) -> Node3D:
@@ -458,7 +461,7 @@ func _modelo_palete() -> Node3D:
 # uma tábua da textura do palete (coluna 0..7) esticada na caixa de largura larg e comprimento comp (no z da caixa):
 # triplanar no espaço da própria caixa, então a coluna cai certinha na tábua, sem emenda; as pontas da textura (sujas,
 # com os pregos) ficam nas pontas da tábua. Material guardado: todos os paletes dividem os mesmos 15.
-func _mat_palete(coluna: int, larg: float, comp: float, cor: Color) -> StandardMaterial3D:
+func _mat_palete(coluna: int, larg: float, comp: float, cor: Color) -> Material:
 	var k := "palete%d_%s_%s_%s" % [coluna, larg, comp, cor.to_html()]
 	if _mats.has(k):
 		return _mats[k]
@@ -471,8 +474,8 @@ func _mat_palete(coluna: int, larg: float, comp: float, cor: Color) -> StandardM
 	mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mt.roughness = 1.0
-	_mats[k] = mt
-	return mt # a marca pintada no chão é do grupo todo (_marca_paletes): encostados viram uma área só
+	_mats[k] = Triplanar.de(mt) # na PowerVR, o shader de 1 varying igual a ele
+	return _mats[k] # a marca pintada no chão é do grupo todo (_marca_paletes): encostados viram uma área só
 
 # Mesa do Clã (André 2026-11-25: "aumentar aquela mesa ali do clã... bastante, pra que dê um clã inteiro"; "3 de um lado,
 # 3 do outro e a cabeceira"): tampo de tábuas grossas de 3,6 x 1,1 m em cavaletes, um banco comprido de cada lado (3
@@ -738,7 +741,7 @@ func _modelo_telhado_um() -> Node3D:
 	return r
 
 # material com textura de verdade (mesmas da vila), em coordenadas do mundo para não esticar
-func _mat_tex(nome: String, cor: Color, escala := 1.0) -> StandardMaterial3D:
+func _mat_tex(nome: String, cor: Color, escala := 1.0) -> Material:
 	var k := nome + cor.to_html()
 	if _mats.has(k):
 		return _mats[k]
@@ -751,8 +754,8 @@ func _mat_tex(nome: String, cor: Color, escala := 1.0) -> StandardMaterial3D:
 	mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mt.roughness = 1.0
-	_mats[k] = mt
-	return mt
+	_mats[k] = Triplanar.de(mt) # na PowerVR, o shader de 1 varying igual a ele
+	return _mats[k]
 
 func _mat_cor(cor: Color, brilho := 0.0) -> StandardMaterial3D:
 	var k := cor.to_html() + str(brilho)

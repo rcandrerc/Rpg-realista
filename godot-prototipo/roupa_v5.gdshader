@@ -25,8 +25,10 @@ uniform float punho_x = 9.0; // onde começa a boca da manga (x da pose de desca
 uniform float faixa_meio = 0.0; // roupão: faixa bordada no meio da frente (meia-largura, m)
 uniform float luz_ref = 2.83;
 
-varying vec4 v_pk; // posição + distância até a borda (um varying só: PowerVR, ver armadura_real.gdshader)
-varying vec3 v_uv; // x, y de descanso + coordenada da peça
+// PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
+// com 2 o shader não compila e a roupa some). Distância até a borda (UV2.x), x e y de descanso (UV) e coordenada da
+// peça (UV2.y) vêm prontos no fragment; só a posição vai no varying, inteira de uma vez (ver armadura_real.gdshader).
+varying vec3 v_pos;
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -52,14 +54,13 @@ float fbm(vec3 x) {
 }
 
 void vertex() {
-	vec4 pk = vec4(VERTEX, UV2.x);
-	v_pk = pk;
-	v_uv = vec3(UV, UV2.y);
+	v_pos = VERTEX;
 }
 
 void fragment() {
-	vec3 P = v_pk.xyz;
-	float d = v_pk.w;
+	vec3 v_uv = vec3(UV, UV2.y); // x, y de descanso + coordenada da peça
+	vec3 P = v_pos;
+	float d = UV2.x; // distância até a borda
 	float L = largura;
 	float barra = 1.0 - smoothstep(L - 0.0012, L, d);
 	vec3 cor;
