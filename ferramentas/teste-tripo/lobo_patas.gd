@@ -82,7 +82,53 @@ func preparar(l: Node) -> void:
 		d.pai = pai
 		d.polo_l = sk.get_bone_global_rest(pai).basis.get_rotation_quaternion().inverse() * d.polo
 		pernas.append(d)
+	_medir_b()
 	print("lobo_patas: unidades/m ", upm, " pernas ", pernas.map(func(x): return [x.nome, snappedf(x.la + x.lb + x.lc, 0.001), snappedf(rad_to_deg(x.th0), 1)]))
+
+# Fase (0..1 da corrida B) em que cada pata está no meio do apoio: a mais baixa na animação B. Assim as patas
+# pisam quando o corpo da B desce, e o salto da B acontece com as patas no ar.
+var meio_b := {}
+var centro_b := {} # quanto o corpo da B fica deslocado para trás/frente (as patas pisam embaixo dele)
+var _desce := 0.0
+const CORRIDA_B := "jogo/corrida"
+func _medir_b() -> void:
+	var a: Animation = lobo.anim.get_animation(CORRIDA_B) if lobo.anim.has_animation(CORRIDA_B) else null
+	if a == null:
+		return
+	var sk: Skeleton3D = lobo.sk
+	var guarda := []
+	for i in sk.get_bone_count():
+		guarda.append(sk.get_bone_pose(i))
+	var baixo := {}
+	const N := 64
+	for k in N:
+		for tr in a.get_track_count():
+			var i := sk.find_bone(String(a.track_get_path(tr)).split(":")[-1])
+			if i < 0:
+				continue
+			if a.track_get_type(tr) == Animation.TYPE_ROTATION_3D:
+				sk.set_bone_pose_rotation(i, a.rotation_track_interpolate(tr, a.length * k / N))
+			elif a.track_get_type(tr) == Animation.TYPE_POSITION_3D:
+				sk.set_bone_pose_position(i, a.position_track_interpolate(tr, a.length * k / N))
+		for d in pernas:
+			var dd := sk.get_bone_global_pose(d.a).origin - sk.get_bone_global_rest(d.a).origin
+			centro_b[d.nome] = (centro_b.get(d.nome, Vector3.ZERO) as Vector3) + (dd - up * dd.dot(up)) / N
+			var y := sk.get_bone_global_pose(d.ponta).origin.dot(up)
+			if not baixo.has(d.nome) or y < baixo[d.nome][0]:
+				baixo[d.nome] = [y, float(k) / N]
+	for i in sk.get_bone_count():
+		sk.set_bone_pose(i, guarda[i])
+	for n in baixo:
+		meio_b[n] = baixo[n][1]
+	print("lobo_patas: meio do apoio na corrida B ", meio_b, " corpo deslocado ", centro_b)
+
+func _corpo_b() -> bool:
+	return ligado and not meio_b.is_empty() and lobo.anim.current_animation == CORRIDA_B
+
+# em que ponto da B entrar, para as patas continuarem de onde estão (a traseira esquerda pousa na fase 0 daqui)
+func posicao_b() -> float:
+	var duty: float = _ritmo(vel)[1]
+	return fposmod(fase + float(meio_b.get("TE", 0.0)) - duty * 0.5, 1.0)
 
 # pesos das marchas pela velocidade (m/s)
 func _pesos(v: float) -> Dictionary:
@@ -94,6 +140,8 @@ func _process(dt: float) -> void:
 	if lobo == null:
 		return
 	_m = move_toward(_m, 1.0 if (ligado and vel > 0.05) else 0.0, dt * 3.0)
+	if _corpo_b():
+		return # a fase vem da própria animação B
 	fase = fposmod(fase + _ritmo(vel if ligado else 0.0)[0] * dt, 1.0)
 
 # [passadas por segundo, fração do ciclo com a pata no chão]. Lobo real: passo ~1/s, trote ~2/s, galope ~3/s. As
@@ -121,46 +169,60 @@ func _process_modification() -> void:
 	var rt := _ritmo(v)
 	var f: float = rt[0]
 	var duty_t: float = rt[1]
+	var corpo_b := _corpo_b()
+	var len_b := 1.0
+	if corpo_b:
+		# ritmo e fase da B; a pata fica no chão só o que a perna alcança dessa passada longa
+		len_b = lobo.anim.get_animation(CORRIDA_B).length
+		f = lobo.anim.speed_scale / len_b
+		duty_t = clampf(0.27 / max(0.01, v * upm / f), 0.1, 0.3)
 	var forca: float = (pw.passo * 0.55 + pw.trote * 0.8 + pw.galope * 1.0) * _m
 	var passada := v * upm / f # unidades por ciclo
 	var g: float = pw.galope
 	var t: float = pw.trote
 	var ph := fase
+	if corpo_b:
+		ph = lobo.anim.current_animation_position / len_b
+		pw = {"passo": 0.0, "trote": 0.0, "galope": 1.0}
+		forca = _m
+		g = 1.0
+		t = 0.0
 
-	# ---- corpo: sobe e desce, inclina, coluna dobra ----
-	# galope: corpo mais baixo no meio do apoio de cada par (0,15 trás, 0,65 frente), mais alto nos voos
-	var sobe: float = g * 0.022 * -cos(TAU * 2.0 * (ph - 0.15)) + t * 0.006 * -cos(TAU * 2.0 * (ph - 0.11)) \
-		+ pw.passo * 0.003 * -cos(TAU * 2.0 * (ph - 0.15))
-	sobe = sobe * _m - _agacha(pw) * _m
-	# nariz para cima com as de trás empurrando, para baixo com as da frente pousando
-	var incl: float = deg_to_rad(6.0) * g * sin(TAU * (ph + 0.05)) + deg_to_rad(1.5) * t * sin(TAU * 2.0 * ph)
-	incl *= _m
-	# coluna: encolhe (curva para cima) com as de trás chegando na frente (~0,95), estica no voo (~0,45)
-	var dobra: float = deg_to_rad(10.0) * g * cos(TAU * (ph - 0.95)) * _m
-	_girar(sk, i_root, lado, incl + dobra * 1.2, true)
-	for i in i_coluna:
-		_girar(sk, i, lado, -dobra)
-	# cabeça firme: desfaz a inclinação e metade da dobra; um pouco mais esticada correndo
-	_girar(sk, i_pescoco, lado, -(incl + dobra * 1.2 - dobra * 3.0) * 0.7 - deg_to_rad(8.0) * g * _m)
-	var pr := sk.get_bone_pose_position(i_root)
-	sk.set_bone_pose_position(i_root, pr + up * sobe)
-
-	# a sela e a cabeça de verdade (o resultado do modificador não fica no esqueleto): quem monta segue o lombo
-	lombo_mundo = sk.global_transform * sk.get_bone_global_pose(i_coluna[1]).origin
-	nuca_mundo = sk.global_transform * sk.get_bone_global_pose(i_cabeca).origin
+	if not corpo_b:
+		# ---- corpo: sobe e desce, inclina, coluna dobra ----
+		# galope: corpo mais baixo no meio do apoio de cada par (0,15 trás, 0,65 frente), mais alto nos voos
+		var sobe: float = g * 0.022 * -cos(TAU * 2.0 * (ph - 0.15)) + t * 0.006 * -cos(TAU * 2.0 * (ph - 0.11)) \
+			+ pw.passo * 0.003 * -cos(TAU * 2.0 * (ph - 0.15))
+		sobe = sobe * _m - _agacha(pw) * _m
+		# nariz para cima com as de trás empurrando, para baixo com as da frente pousando
+		var incl: float = deg_to_rad(6.0) * g * sin(TAU * (ph + 0.05)) + deg_to_rad(1.5) * t * sin(TAU * 2.0 * ph)
+		incl *= _m
+		# coluna: encolhe (curva para cima) com as de trás chegando na frente (~0,95), estica no voo (~0,45)
+		var dobra: float = deg_to_rad(10.0) * g * cos(TAU * (ph - 0.95)) * _m
+		_girar(sk, i_root, lado, incl + dobra * 1.2, true)
+		for i in i_coluna:
+			_girar(sk, i, lado, -dobra)
+		# cabeça firme: desfaz a inclinação e metade da dobra; um pouco mais esticada correndo
+		_girar(sk, i_pescoco, lado, -(incl + dobra * 1.2 - dobra * 3.0) * 0.7 - deg_to_rad(8.0) * g * _m)
+		var pr := sk.get_bone_pose_position(i_root)
+		sk.set_bone_pose_position(i_root, pr + up * sobe)
 
 	# ---- patas ----
+	var alvos := []
 	for d in pernas:
 		var off := 0.0
 		for m in pw:
 			off += float(pw[m]) * float(MARCHAS[m][d.nome])
+		if corpo_b:
+			off = float(meio_b[d.nome]) - duty_t * 0.5
 		var duty: float = duty_t
 		var p := fposmod(ph - off, 1.0)
 		var meia: float = passada * duty * 0.5 # metade do caminho no chão
 		# onde a pata pisa em relação ao descanso: no galope as de trás pousam embaixo da barriga
 		var centro: float = (0.05 * g + 0.015 * t) if d.tras else (0.015 * g)
+
 		var pe0: Vector3 = d.pe0
-		var no_chao: Vector3 = pe0 - up * 0.0
+		var no_chao: Vector3 = pe0 + (centro_b[d.nome] as Vector3 if corpo_b else Vector3.ZERO)
 		var dobra_max: float = deg_to_rad(80.0 if d.tras else 115.0)
 		var apoio_max: float = deg_to_rad(40.0 if d.tras else 32.0)
 		var junta: Vector3
@@ -203,13 +265,37 @@ func _process_modification() -> void:
 			else:
 				dobra_ar = lerpf(deg_to_rad(-12.0) * forca, 0.0, smoothstep(0.0, 1.0, (s - 0.85) / 0.15))
 			th = d.th0 + dobra_ar
+		var xr: float = clampf((junta - no_chao).dot(fw) / max(0.05, meia + 0.02), -1.0, 1.0)
+		alvos.append([d, junta, th, p < duty, xr])
+	# A B solta o corpo lá no alto (as patas dela nem chegam no chão). Mantém o salto dela, mas quando uma pata
+	# precisa pisar e a perna não alcança, o corpo desce só o que falta (como quem dobra a perna para apoiar).
+	if corpo_b:
+		var desce := 0.0
+		for al in alvos:
+			if not al[3]:
+				continue # só as que estão pisando; no ar a perna pode esticar à vontade
+			var d: Dictionary = al[0]
+			var A := sk.get_bone_global_pose(d.a).origin
+			var j: Vector3 = al[1]
+			var R: float = (float(d.la) + float(d.lb)) * 0.97
+			var h := (A - j).dot(up)
+			var r := ((A - j) - up * h).length()
+			var hq := sqrt(max(0.0, R * R - r * r))
+			desce = max(desce, h - hq)
+		_desce = lerpf(_desce, desce, 0.6) # sem tranco de um quadro para o outro
+		var pr := sk.get_bone_pose_position(i_root)
+		sk.set_bone_pose_position(i_root, pr - up * _desce * _m)
+	# a sela e a cabeça de verdade (o resultado do modificador não fica no esqueleto): quem monta segue o lombo
+	lombo_mundo = sk.global_transform * sk.get_bone_global_pose(i_coluna[1]).origin
+	nuca_mundo = sk.global_transform * sk.get_bone_global_pose(i_cabeca).origin
+	for al in alvos:
+		var d: Dictionary = al[0]
 		# escápula: vai para a frente com a pata (mexe o ombro inteiro)
 		if d.esc >= 0:
-			var xr: float = clampf((junta - no_chao).dot(fw) / max(0.05, meia + 0.02), -1.0, 1.0)
-			_girar(sk, d.esc, lado, deg_to_rad(9.0) * xr * forca)
-		_ik(sk, d, junta, th)
+			_girar(sk, d.esc, lado, deg_to_rad(9.0) * float(al[4]) * _m)
+		_ik(sk, d, al[1], al[2])
 		pontas[d.nome] = sk.global_transform * sk.get_bone_global_pose(d.ponta).origin
-		no_apoio[d.nome] = p < duty
+		no_apoio[d.nome] = al[3]
 
 func _dir(th: float) -> Vector3: # direção da canela/mão (de cima para a pata); + = pata atrás
 	return -up * cos(th) - fw * sin(th)
