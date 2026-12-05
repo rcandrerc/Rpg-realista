@@ -59,6 +59,10 @@ const MIXAMO = {
 // Maw e o golem de magma (Pumpkinhulk repintado), aprovados pela direção de arte 2026-11-04, com as animações do Warrok.
 // Mremireh, Parasite, Mutant e Skeletonzombie foram vetados (humanos zumbis); os FBX ficam no repositório de fontes.
 for (const [nome, altura] of [['Maw', 2.6], ['Pumpkinhulk', 2.4]]) MIXAMO[nome] = { altura, anims: MIXAMO.Warrok.anims };
+// Golem de Magma novo (pedido do André 2026-12-05): golem de lava do Tripo que ele mandou, com o esqueleto mixamorig
+// montado em ferramentas/golem-lava (eixos dos ossos iguais aos do Pumpkinhulk), então as animações Mixamo entram iguais.
+// O Pumpkinhulk continua no arquivo (nada some), só o jogo passou a usar este.
+MIXAMO.GolemLava = { altura: 2.4, anims: MIXAMO.Warrok.anims };
 // Golpes de monstro (pedido do André 2026-11-04, baixados com o favorito no Mixamo): assets/monstros/mixamo/golpes.json.gz,
 // feito por converter-golpes-mixamo.html. [clipe, início, fim] em segundos: o corte deixa o impacto em 45% da animação
 // (COMBATE.acerto), com uns 0,8 s de preparo antes e 1 s de volta depois. As animações de espada continuam no arquivo.
@@ -72,6 +76,7 @@ const GOLPES = {
     apanhar: ['mx_zombie_reaction_hit_flinches', 0, 1.0], morrer: 'mx_zombie_getting_hit_and_falling_onto_back',
     golpe1: ['mx_mutant_attacking_with_left_hand', 0.5, 2.3], golpe2: ['mx_zombie_attack_with_right_hand', 0.6, 2.4] },
   Pumpkinhulk: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
+  GolemLava: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
 };
 for (const [nome, g] of Object.entries(GOLPES)) MIXAMO[nome] = { ...MIXAMO[nome], anims: { ...MIXAMO[nome].anims, ...g } };
 {

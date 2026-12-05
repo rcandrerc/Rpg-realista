@@ -91,7 +91,7 @@ const LACOS := ["parada", "parada_solta", "parada_solta_m", "parada_maleta", "pa
 const BANDO := []
 const NOME_TIPO := {"puglin": "Puglin", "imp": "Imp", "chefe": "Imp Chefe", "lobo": "Lobo", "golem": "Golem de Magma", "maw": "Maw", "warrok": "Warrok", "tita": "Titã", "dragao": "Dragão"}
 # o lobo (modelos/lobo.glb, feito por IA) era montaria de teste e virou bicho de caça (pedido do André 2026-11-03)
-const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "pumpkinhulk", "maw": "maw", "warrok": "warrok", "tita": "tita", "dragao": "dragao"}
+const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "golemlava", "maw": "maw", "warrok": "warrok", "tita": "tita", "dragao": "dragao"}
 # NPCs: lugar e função vêm do servidor (dados/mundo.json); aqui só o modelo de cada um
 const MODELO_NPC := {"lider": "fumiriya", "curandeira": "shino", "comerciante": "vivi", "andarilho": "vita", "ferreiro": "cabelo_m", "reset": "cabelo_m",
 	"m_lenha": "cabelo_m", "m_pedra": "cabelo_m", "m_metal": "cabelo_m", "m_horta": "vivi", "m_peixe": "cabelo_m", "m_couro": "cabelo_m", # mercadores de pack (FASE 1)
@@ -2015,6 +2015,9 @@ func _criar_inimigo(id: String, pos: Vector3, nome := "Inimigo", escala := 1.0) 
 # (monstro.gdshader: 3 faixas de luz, borda quente, olhos acesos) e contorno mais grosso (alto em m: nome e barra).
 const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.85, "contorno": 0.02, "olho": "9cff5a"},
 	"pumpkinhulk": {"alto": 2.65, "contorno": 0.02, "olho": "ffd34a", "brilho": 1.2},
+	# Golem de Magma novo (André 2026-12-05): golem de lava do Tripo com esqueleto Mixamo (ferramentas/golem-lava); as
+	# rachaduras de lava acendem pela textura de brilho. Mais alto que o Pumpkinhulk (cabeça espetada): nome e barra sobem.
+	"golemlava": {"alto": 2.8, "contorno": 0.02, "olho": "ffd34a", "brilho": 1.6},
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
 	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.015, "olho": "ffd34a"}}
 const CHEFES := ["chefe", "warrok", "tita", "dragao"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)

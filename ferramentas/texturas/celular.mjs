@@ -42,7 +42,7 @@ const SOLTOS = new Set([
   'modelos/forrest_ground_01.jpg', 'modelos/stony_dirt_path.jpg', 'modelos/cobblestone_floor_01.jpg',
 ]);
 // modelos/<nome>_N.(png|jpg) tirados do .glb: a vila e os monstros (corpos VRoid ficam para o PR 2)
-const MODELOS = ['vila', 'arma_cajado', 'dragao', 'imp', 'lobo', 'maw', 'puglin', 'pumpkinhulk', 'tita', 'warrok'];
+const MODELOS = ['vila', 'arma_cajado', 'dragao', 'imp', 'lobo', 'maw', 'puglin', 'pumpkinhulk', 'golemlava', 'tita', 'warrok'];
 // corpos VRoid: todo .glb de modelos/ com material do VRoid (Body_00_SKIN, Hair, CLOTH...); pega corpo novo sozinho
 const VROID = /_(SKIN|CLOTH|HAIR|FACE|EYE)\b/;
 const corposVroid = new Set();
