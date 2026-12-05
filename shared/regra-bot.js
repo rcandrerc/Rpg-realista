@@ -119,6 +119,30 @@ export function repartirOuroLider(E, L, { baixo = false, claMax = false } = {}) 
 // função (todos os caminhos passam por ela) para a trava ferramentas/testes/regra-unica-bots.mjs. O grind (campo de caça
 // por nível, faixaCampoBot) não muda.
 export function ladoInimigoBot() { return false; }
+
+// ---------- LUGAR QUE MATA (ronda de 2026-12-05) ----------
+// A Moana (Chama Nv 58) morreu 16 vezes entre 05:30 e 06:05 na cabeceira leste da Ponte do Rio dos Juncos, a 61 m do totem
+// do Juncal (a vila da Geada): ia plantar a árvore do dia num quadrado dali (o livre mais perto da casa dela, no limite dos
+// 600 m do Porto de Vael), a Geada a matava, ela renascia no Juncal (o totem mais perto) e voltava para o mesmo quadrado.
+// A volta para casa depois de 5 quedas (BOT_MORTES) a levava para a Clareira, e de lá ela voltava para o mesmo lugar.
+// Agora todo bot lembra onde caiu na guerra (as LUGAR_QUE_MATA.max últimas, por LUGAR_QUE_MATA.dura ms) e, sozinho, não
+// escolhe lugar de plantar, coletar ou pescar a menos de LUGAR_QUE_MATA.raio m de lá. Farmar em qualquer lado continua
+// valendo (André 2026-12-02): o que sai da lista é só o lugar onde ele acabou de morrer
+export const LUGAR_QUE_MATA = { raio: 60, dura: 3600e3, max: 8 };
+const agoraBot = (ctx) => (ctx?.agoraMs ? ctx.agoraMs() : Date.now());
+// uma vez por queda (cabecaAmiga): j.quedaDe.guerra vem de Simulacao.morrer (quem deu o golpe final foi da outra raça)
+export function lembrarQuedaBot(ctx, j) {
+  if (!j?.ia || !j.quedaDe?.guerra) return;
+  const L = (j.ia.quedasGuerra ||= []);
+  L.push({ x: Math.round(j.x), z: Math.round(j.z), t: agoraBot(ctx) });
+  while (L.length > LUGAR_QUE_MATA.max) L.shift();
+}
+// (x, z) está a menos de LUGAR_QUE_MATA.raio m de onde o bot caiu na guerra há menos de LUGAR_QUE_MATA.dura ms
+export function lugarQueMataBot(ctx, j, x, z) {
+  const L = j?.ia?.quedasGuerra; if (!L?.length) return false;
+  const t = agoraBot(ctx), R = LUGAR_QUE_MATA;
+  return L.some((q) => t - q.t < R.dura && Math.hypot(q.x - x, q.z - z) < R.raio);
+}
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
 // nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.
