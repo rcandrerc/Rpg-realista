@@ -333,6 +333,8 @@ func cobrir(texto: String) -> void:
 	m.hud.set_process_input(false)
 
 func esconder_login() -> void:
+	if ligado and (_cobrindo or capa.visible): # a tela abriu: o servidor tira a proteção da entrada (ENTRADA_SEGURA, André 2026-12-05)
+		rede.enviar("entrei")
 	_cobrindo = false
 	carregando.visible = false
 	painel.visible = false

@@ -42,7 +42,7 @@ export const Guerra = {
   },
   // pode lutar agora (o que passoGuerra deixa em j.guerra)
   podeGuerra(j) {
-    return !j.pvp && !j.morto && !j.criando && !(j.cenaAte > this.tempo) && (j.prog?.nivel | 0) > GUERRA.tregua && !this.naCaverna(j) && !this.zonaSeguraGuerra(j.x, j.z, j);
+    return !j.pvp && !j.morto && !j.criando && !(j.cenaAte > this.tempo) && !this.entrando(j) && (j.prog?.nivel | 0) > GUERRA.tregua && !this.naCaverna(j) && !this.zonaSeguraGuerra(j.x, j.z, j);
   },
   // protegido (GUERRA.protecao s depois de levantar da queda): ninguém ataca ele. eu = quem quer bater: a proteção dele
   // não impede (bater acaba com ela, em ferir)
