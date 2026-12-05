@@ -33,6 +33,13 @@ const PERNAS := [
 	["ombroE", "pataFE", "0_Right_Limb_0", "0_Right_Limb_2", ["ombroE", "bracoE", "pataFE"]],
 	["ombroD", "pataFD", "0_Left_Limb_1", "0_Left_Limb_3", ["ombroD", "bracoD", "pataFD"]],
 ]
+# ossos do Tripo na mesma ordem dos antigos de cada perna (o último é só a ponta, para medir o pedaço de cima dela)
+const PERNAS_TRIPO := {
+	"coxaE": ["1_Right_Limb_0", "1_Right_Limb_1", "1_Right_Limb_2", "1_Right_Limb_3"],
+	"coxaD": ["1_Left_Limb_0", "1_Left_Limb_1", "1_Left_Limb_2", "1_Left_Limb_3"],
+	"ombroE": ["0_Right_Limb_0", "0_Right_Limb_1", "0_Right_Limb_2"],
+	"ombroD": ["0_Left_Limb_1", "0_Left_Limb_2", "0_Left_Limb_3"],
+}
 var acerto := {} # osso antigo -> giro (mundo) que alinha a perna do Tripo com a antiga no descanso
 
 var src: Skeleton3D
@@ -63,12 +70,19 @@ func _initialize() -> void:
 	escala_pos = _gr(dst, "1_Left_Limb_0").y / max(0.01, _gr(src, "quadril").y)
 	print("frente antiga ", fs, " nova ", ft, " escala ", escala_pos)
 	for pr in PERNAS:
-		var va: Vector3 = q_st * (_gr(src, pr[1]) - _gr(src, pr[0]))
-		var vn: Vector3 = _gr(dst, pr[3]) - _gr(dst, pr[2])
-		var c := Quaternion(vn.normalized(), va.normalized())
-		for o in pr[4]:
-			acerto[o] = Basis(c)
-		print("perna ", pr[0], " acerto ", rad_to_deg(c.get_angle()), " graus")
+		# André 2026-12-05 ("as flexionadas estão estranhas"): girar a perna inteira deixava o joelho, o jarrete e o
+		# cotovelo com outro ângulo de descanso, e na corrida eles passavam do reto e dobravam ao contrário. Agora cada
+		# pedaço da perna do Tripo aponta como o pedaço antigo no descanso; os giros copiados dobram igual ao jogo.
+		var antigos: Array = pr[4]
+		var novos: Array = PERNAS_TRIPO[pr[0]]
+		var c := Quaternion()
+		for n in antigos.size():
+			if n + 1 < antigos.size():
+				var va: Vector3 = q_st * (_gr(src, antigos[n + 1]) - _gr(src, antigos[n]))
+				var vn: Vector3 = _gr(dst, novos[n + 1]) - _gr(dst, novos[n])
+				c = Quaternion(vn.normalized(), va.normalized())
+			acerto[antigos[n]] = Basis(c) # a ponta (pata) fica com o acerto do pedaço de cima
+		print("perna ", pr[0], " ok")
 	var lib := AnimationLibrary.new()
 	for nome in ANIMS:
 		if not ap_src.has_animation(nome):
