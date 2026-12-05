@@ -4270,6 +4270,27 @@ export function beiraDoCais(c) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), t = -c.d / 2 - CAIS_MERCADOR.atras, s = CAIS_MERCADOR.lado;
   return { x: +(c.x + dx * t + dz * s).toFixed(2), z: +(c.z + dz * t - dx * s).toFixed(2), ry: +Math.atan2(dz * Math.sign(-s), -dx * Math.sign(-s)).toFixed(3) };
 }
+// por onde o bot anda até o mercador (ronda de 2026-12-05: 195 teleportes de bot no Cais de Aurora): o do cais fica dentro
+// do armazém (ARMAZEM_CAIS: paredes no fundo e nos lados, balcão na frente), e quem andava reto até ele por trás ou pelo lado
+// batia na parede. Devolve o próximo ponto do caminho de quem está em `de`: na frente do balcão (FRENTE_MERCADOR.frente m);
+// do lado de fora de uma parede, antes a quina da frente; atrás do fundo, antes a quina de trás. Quem chega a
+// PACK_REGRAS.falar do mercador já entrega, então o ponto da frente é só a direção. Os outros mercadores: o lugar dele mesmo
+export const FRENTE_MERCADOR = { frente: 2.2, folga: 0.4, quina: 1.1, fundo: 1.1 };
+export function frenteDoMercador(n, de = null) {
+  if (!n?.cais) return n;
+  const s = Math.sin(n.ry || 0), c = Math.cos(n.ry || 0), F = FRENTE_MERCADOR;
+  const P = (lx, lz) => ({ x: n.x + lx * c + lz * s, z: n.z - lx * s + lz * c }); // local do armazém -> mundo (como no MAPA_CLAREIRA)
+  if (!de) return P(0, F.frente);
+  const px = Math.max(...ARMAZEM_CAIS.paredes.map((w) => Math.max(Math.abs(w[0]), Math.abs(w[2])))); // 2,9: as paredes dos lados
+  const pf = Math.max(...ARMAZEM_CAIS.paredes.map((w) => Math.max(w[1], w[3]))); // 1,3: onde as paredes dos lados acabam na frente
+  const pb = Math.min(...ARMAZEM_CAIS.paredes.map((w) => Math.min(w[1], w[3]))); // -2,95: a parede do fundo
+  const dx = de.x - n.x, dz = de.z - n.z, lx = dx * c - dz * s, lz = dx * s + dz * c, lado = lx < 0 ? -1 : 1;
+  if (lz >= pf + F.quina || (Math.abs(lx) <= px + F.folga && lz >= ARMAZEM_CAIS.balcao[1] + F.folga)) return P(0, F.frente); // na frente
+  const quina = P(lado * (px + F.quina), pf + F.quina + 0.4); // a quina da frente, do lado dele
+  if (lz >= pb - 0.1) return Math.abs(lx) > px + F.folga ? quina : P(0, F.frente); // do lado: a quina da frente (dentro do armazém: a frente)
+  // atrás do fundo: primeiro a quina de trás; já para fora do lado da parede, sobe reto até a quina da frente
+  return Math.abs(lx) >= px + F.quina ? quina : P(lado * (px + F.quina + 0.2), pb - F.fundo);
+}
 
 // FASE 3, Parte 4b: as pontes de madeira onde os rios cruzam as estradas (shared/mundo.js abrirRios) são chão de
 // verdade (shared/terreno.js), e os rios vão para o app desenhar a água e as cachoeiras (mundo_grade.json)

@@ -21,7 +21,7 @@ import { noLago, AGUA } from './relevo.js';
 import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
-import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO } from './dados.js';
+import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
 import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
@@ -4286,7 +4286,8 @@ export const Amiga = {
     const d = Math.hypot(alvo.x - j.x, alvo.z - j.z);
     if (d > alcance) {
       if (this.tempo > T.ate) return fim(T.tipo === 'pegar' ? F.naoChegueiPegar : F.naoCheguei.replace('{onde}', { carrinho: 'no carrinho', navio: 'perto do navio', entregar: 'no mercador', dar: 'perto de você' }[T.tipo]));
-      j.montado = null; this.irDireto(j, alvo.x, alvo.z, d > 5 && T.tipo === 'pegar'); return true;
+      const ir = T.tipo === 'entregar' ? frenteDoMercador(alvo, j) : alvo; // o mercador do cais: pela frente do balcão (dados.js)
+      j.montado = null; this.irDireto(j, ir.x, ir.z, d > 5 && T.tipo === 'pegar'); return true;
     }
     const p = j.prog, nomePack = (pk) => (PACKS[pk?.k]?.nome || 'pack').toLowerCase();
     if (T.tipo === 'pegar') {
