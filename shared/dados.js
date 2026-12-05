@@ -5568,6 +5568,10 @@ export const RACA_PADRAO = 'chama';
 // ouvir: m em volta de quem fala que ouve a fala. falaEntre: s entre duas falas do mesmo NPC. avistar: s antes de comentar
 // de novo a mesma pessoa. desisteVida: vida (0 a 1) em que ele larga a briga e foge. foge: s correndo para casa.
 // aviso: s mínimos entre dois avisos de "zona de guerra"/"zona segura" para o mesmo jogador.
+// Entrada protegida (André 2026-12-05: "enquanto a tela estava carregando eu escutei os mobs me matando"): do momento que
+// a conta entra na sala até o app avisar que a tela abriu ('entrei'), o herói fica fora da luta: monstro não persegue,
+// ninguém fere, a guerra não pega. Acaba no aviso do app, em qualquer ação (golpe, andar, coletar...) ou em max segundos.
+export const ENTRADA_SEGURA = { ligada: true, max: 90, andar: 0.15, longe: 4 };
 export const GUERRA = { radar: { mostra: 300, recarga: 1800, presente: 3 }, // Pó de rastreio (ITENS.rastreio): 5 min no mapa, 30 min de recarga, 3 de presente para a conta de teste do André
   tregua: 30, totem: 5, campoAte: 0, campoFolga: 6, vilaFolga: 4, recheca: 0.5, ve: 40, persegue: 60, poupa: 0, marca: 15,
   ouvir: 26, falaEntre: 6, avistar: 120, desisteVida: 0.25, foge: 20, aviso: 20, lembrar: 30,

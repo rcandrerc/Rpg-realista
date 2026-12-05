@@ -15,7 +15,7 @@ export { foraDaGrade };
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -763,7 +763,7 @@ export class Simulacao {
     const sub = c.tipo === 'jogador' ? this.naCaverna(c) : !!c.sub;
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
     const cr = c.tipo === 'jogador' ? c.corrida || null : c.cr || null;
-    const l = (c.tipo === 'jogador' ? this.inimigos : [...this.jogadores.values()]).filter((o) => !o.morto && !o.criando && !(o.bot && !o.time) && (o.tipo === 'jogador' ? this.naCaverna(o) : !!o.sub) === sub
+    const l = (c.tipo === 'jogador' ? this.inimigos : [...this.jogadores.values()]).filter((o) => !o.morto && !o.criando && !this.entrando(o) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? this.naCaverna(o) : !!o.sub) === sub
       && (c.tipo === 'jogador' ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
     if (c.tipo === 'jogador' && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
     if (c.tipo === 'jogador' && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
@@ -832,7 +832,16 @@ export class Simulacao {
     const mx = num(e?.mx), mz = num(e?.mz), m = Math.hypot(mx, mz);
     const k = m > 1 ? 1 / m : 1; // nunca mais rápido que o permitido
     j.entrada = { mx: mx * k, mz: mz * k, correr: e?.correr === true };
+    if (j.entrandoAte && (m > ENTRADA_SEGURA.andar || j.entrada.correr)) this.soltarEntrada(id); // andou: já está jogando
   }
+  // Entrada protegida (ENTRADA_SEGURA): a tela de carregamento ainda está no celular; fora da luta até o app avisar
+  protegerEntrada(id) {
+    const j = this.jogadores.get(id); if (!j || j.bot || !ENTRADA_SEGURA.ligada) return;
+    j.entrandoAte = this.tempo + ENTRADA_SEGURA.max;
+    j.entradaLugar = { x: j.x, z: j.z };
+  }
+  soltarEntrada(id) { const j = this.jogadores.get(id); if (j) j.entrandoAte = 0; }
+  entrando(o) { return o?.tipo === 'jogador' && o.entrandoAte > this.tempo; }
   // Sobe ou desce da montaria (teste: por enquanto todo jogador tem o lobo)
   montar(id) {
     const j = this.jogadores.get(id);
@@ -929,6 +938,7 @@ export class Simulacao {
     const num = (v) => typeof v === 'number' && Number.isFinite(v);
     if (!p || !num(p.x) || !num(p.y) || !num(p.z) || !num(p.ry)) return false;
     if (p.e === 1) j.ciente = true; // app que conhece a estamina (o Godot): sem fôlego não corre
+    if (j.entrandoAte && j.entradaLugar && Math.hypot(p.x - j.entradaLugar.x, p.z - j.entradaLugar.z) > ENTRADA_SEGURA.longe) this.soltarEntrada(id); // saiu andando ("Ir para" também)
     j.vivoT = this.tempo; // o celular está mandando (guiado: o servidor não anda o herói sozinho enquanto ele manda)
     // c: quantos "corrigir" o celular já aplicou. Posição que saiu antes da correção mais nova chega atrasada: ignora sem
     // corrigir de novo (antes cada pacote atrasado ganhava o seu "corrigir" e o herói voltava várias vezes; André 2026-11-12)
@@ -4626,6 +4636,7 @@ export class Simulacao {
   ferir(alvo, n, de, h = null) {
     if (alvo.morto || alvo.arrancada || alvo.criando || alvo.voando) return; // voando: boss no ar (skill 'voo' ou 'sumir')
     if (alvo.tipo === 'jogador' && alvo.cenaAte > this.tempo) return; // vendo uma cena da história (cena())
+    if (this.entrando(alvo)) return; // ainda carregando o jogo (ENTRADA_SEGURA)
     // Arena PvP (André 2026-11-21, shared/arena.js): dentro da partida só os dois times se acertam (nada de guerra nem
     // duelo); quem está na arena e quem está fora não se ferem
     const arena = alvo.tipo === 'jogador' && de?.tipo === 'jogador' && this.rivaisArena(alvo, de);
@@ -5325,6 +5336,7 @@ export class Simulacao {
     if (alvo && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
     if (alvo && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
     if (alvo && alvo.cenaAte > this.tempo) alvo = null; // vendo uma cena da história (cena()): o monstro deixa ele em paz
+    if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
     if (b.hcSk && this.passoChefeSkills(b, alvo, dt)) return; // chefe da história com golpes e fases (CHEFES_HISTORIA.skills)
     b.ataqueCd -= dt;
@@ -5634,7 +5646,7 @@ export class Simulacao {
   }
   // um tique de sangramento, veneno ou queimadura: tira direto da vida (a defesa já valeu no golpe que causou)
   feridaDot(j, d) {
-    if (j.morto || naAreaSegura(j.x, j.z)) return;
+    if (j.morto || naAreaSegura(j.x, j.z) || this.entrando(j)) return;
     j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate;
     if (j.bot && d.de && d.de.tipo !== 'jogador') j.golpeDe = golpeDe(d.de);
     this.evento({ t: 'dano', alvo: j.id, n: d.n, dot: d.k });
