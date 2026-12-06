@@ -198,7 +198,7 @@ function habLeve(p, st, k, H) {
   return [k, H.nome, H.arvore, H.desc || '', H.libera || 1, nv, max, uso, usosParaSubir(nv), linhaHab(h, st), txt, ti];
 }
 const CRIADOR_LEVE = (() => { const c = CRIADOR, r = {}; for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'borda', 'calca']) r[k] = c[k].filter((v) => v != null);
-  return { ...r, altura: c.altura, rosto: c.rosto, corpos: c.corpos, penteados: c.penteados, nmin: NOME.min, nmax: NOME.max }; })();
+  return { ...r, altura: c.altura, rosto: c.rosto, corpos: c.corpos, penteados: c.penteados, rostos: c.rostos, nmin: NOME.min, nmax: NOME.max }; })();
 function profsLeve(p) {
   const pc = (v, d = 0) => (Math.round(v * 100 * 10 ** d) / 10 ** d).toLocaleString('pt-BR');
   return Object.entries(PROFISSOES).map(([k, pf]) => {

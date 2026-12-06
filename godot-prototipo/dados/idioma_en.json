@@ -1638,6 +1638,7 @@
 "Rosto": "Face",
 "Sortear": "Randomize",
 "Cabelo %d": "Hair %d",
+"Rosto %d": "Face %d",
 "APARÊNCIA": "APPEARANCE",
 "Escolha o nome, o corpo, as cores, a altura e o rosto. A aparência dá para mudar depois no menu do personagem; o nome fica travado (trocar custa %s de ouro).": "Pick a name, body, colors, height and face. You can change your look later in the character menu; the name is locked (changing it costs %s gold).",
 "Mude o corpo, as cores, a altura e o rosto. Para trocar o nome, escreva o novo e toque em Trocar nome.": "Change your body, colors, height and face. To change your name, type the new one and tap Change name.",
