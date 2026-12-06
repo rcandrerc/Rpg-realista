@@ -60,3 +60,7 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - Animações do jogo (`anims/`) pelo `retarget.gd`, agora com `mapa` (osso do Mixamo -> osso humano do VRM, tabela
   `MIXAMO_VRM` no main.gd). Ela fica com a altura do VRoid (não estica para 1,72 m).
 - O app abre a pé; o lobo continua no botão "Montar no lobo".
+- Cabelo mais calmo (André: "molas meio descontroladas"): os números do VRM antes não valiam (por junta o Godot volta
+  ao padrão; agora é um valor por cadeia). O VRoid exportou o cabelo sem peso (gravidade 0) e ele voava reto correndo:
+  no app o cabelo ganha peso 1, firmeza x2,5 e freio x1,6 (`vrm_carregar.gd`, constantes no topo). Prender as molas ao
+  quadril foi testado e piorou (chicoteia ao virar).

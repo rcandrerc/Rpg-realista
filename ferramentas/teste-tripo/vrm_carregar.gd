@@ -11,6 +11,15 @@ extends RefCounted
 
 const MToon = preload("res://vrm/mtoon_import.gd")
 
+# Calma das molas no jogo (André 2026-12-06: "as molas do cabelo dela estão meio descontroladas"). Os números do
+# VRM continuam os dele; só no app: cabelo com um pouco de peso, mais firme e com mais freio (escolhido entre 6
+# testes correndo e parando, fotos em project-files/yukmei-pracinha). (Contar o movimento a partir do quadril foi testado e piorou: o
+# cabelo chicoteia quando ela vira.)
+const FREIO_X := 1.6 # dragForce do VRM x isto
+const FREIO_MAX := 0.75
+const GRAVIDADE_MIN := 1.0 # o VRoid exportou gravidade 0 no cabelo; sem peso ele voa reto quando ela corre
+const RIGIDEZ_X := 2.5 # stiffness do VRM x isto (no Godot o cabelo com o número do VRoid voa reto correndo)
+
 static func carregar(caminho: String) -> Node3D:
 	var bytes := FileAccess.get_file_as_bytes(caminho)
 	if bytes.is_empty():
@@ -132,15 +141,15 @@ static func _molas(raiz: Node3D, json: Dictionary) -> void:
 		sim.set_root_bone(k, ossos[0])
 		sim.set_end_bone(k, ossos[ossos.size() - 1])
 		sim.set_extend_end_bone(k, false)
-		sim.set_individual_config(k, true)
-		var n := sim.get_joint_count(k)
-		for jj in n:
-			var dado: Dictionary = juntas[mini(jj, juntas.size() - 1)]
-			sim.set_joint_stiffness(k, jj, float(dado.get("stiffness", 1.0)))
-			sim.set_joint_drag(k, jj, float(dado.get("dragForce", 0.5)))
-			sim.set_joint_gravity(k, jj, float(dado.get("gravityPower", 0.0)))
-			sim.set_joint_gravity_direction(k, jj, _vec(dado.get("gravityDir", [0, -1, 0])))
-			sim.set_joint_radius(k, jj, float(dado.get("hitRadius", 0.0)))
+		# um valor por cadeia (as juntas do VRoid têm o mesmo número na cadeia toda). Por junta (individual_config) o
+		# Godot recria as juntas depois e volta tudo ao padrão: os números do VRM não valiam.
+		var dado: Dictionary = juntas[0]
+		sim.set_individual_config(k, false)
+		sim.set_stiffness(k, float(dado.get("stiffness", 1.0)) * RIGIDEZ_X)
+		sim.set_drag(k, minf(FREIO_MAX, float(dado.get("dragForce", 0.5)) * FREIO_X))
+		sim.set_gravity(k, maxf(float(dado.get("gravityPower", 0.0)), GRAVIDADE_MIN if String(sp.get("name", "")).to_lower().contains("hair") else 0.0))
+		sim.set_gravity_direction(k, _vec(dado.get("gravityDir", [0, -1, 0])))
+		sim.set_radius(k, float(dado.get("hitRadius", 0.0)))
 		# colisores do grupo desta cadeia
 		var lista := []
 		for g in sp.get("colliderGroups", []):
