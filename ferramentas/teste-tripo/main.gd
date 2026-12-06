@@ -5,7 +5,9 @@ extends Node3D
 
 # personagem do teste: a Yukmei (VRoid Studio do André, .vrm 1.0). O botão "Aparência" no alto abre o menu
 # (aparencia_painel.gd). André 2026-12-06: "pode remover os outros personagens, deixa só a Yukmei" (elfa e moça saíram da pracinha)
-const MODELOS := [["YUKMEI", "res://yukmei.vrm"]]
+# André 2026-12-06: a elfa 2 (Tripo, careca, menor) volta como 2º corpo, para testar os cabelos nela.
+# [nome, arquivo, altura (null = a do arquivo)]
+const MODELOS := [["Yukmei", "res://yukmei.vrm", null], ["Elfa", "res://elfa2.glb", null]]
 const AparenciaPainel = preload("res://aparencia_painel.gd")
 var painel: PanelContainer
 var modelo_i := 0
@@ -332,7 +334,8 @@ func _heroi() -> void:
 		heroi = cena.instantiate()
 		add_child(heroi)
 		heroi.position = Vector3(0, 0.12, 0)
-		_ajustar_altura(heroi, 1.72)
+		if MODELOS[modelo_i][2] != null:
+			_ajustar_altura(heroi, MODELOS[modelo_i][2])
 	anim = _achar_anim(heroi)
 	if anim == null and _esqueleto(heroi): # modelo sem animação própria (a elfa): só as do jogo
 		anim = AnimationPlayer.new()
@@ -398,6 +401,26 @@ func _trocar_animacoes() -> void:
 	usando_jogo = not usando_jogo
 	nomes = (nomes_jogo if usando_jogo else nomes_tripo).duplicate()
 	_montar_arvore()
+
+# corpo escolhido no menu Aparência: troca no mesmo lugar
+func trocar_corpo(i: int) -> void:
+	if i == modelo_i or i < 0 or i >= MODELOS.size():
+		return
+	var pos := heroi.global_position
+	var rot := heroi.rotation.y
+	heroi.queue_free()
+	heroi = null
+	arvore = null
+	anim = null
+	nomes = {}
+	nomes_tripo = {}
+	nomes_jogo = {}
+	modelo_i = i
+	_heroi()
+	heroi.global_position = pos
+	heroi.rotation.y = rot
+	heroi.visible = not montado or ruiva == null
+	painel.ligar(heroi)
 
 func _esqueleto(n: Node) -> Skeleton3D:
 	if n is Skeleton3D:
@@ -602,6 +625,17 @@ func _camera() -> void:
 	_mover_camera(1.0)
 
 func _mover_camera(t: float) -> void:
+	if vitrine:
+		var a := heroi.global_position + vit_alvo
+		var o := Vector3(0, 0, vit_dist).rotated(Vector3.RIGHT, vit_pitch).rotated(Vector3.UP, vit_yaw)
+		cam.global_position = cam.global_position.lerp(a + o, t)
+		cam.look_at(a, Vector3.UP)
+		# ela aparece no meio do que sobra da tela (o menu fica à direita)
+		var tela := get_viewport().get_visible_rect().size
+		var meia := tan(deg_to_rad(cam.fov) * 0.5) * cam.global_position.distance_to(a) * tela.x / tela.y
+		cam.h_offset = meia * (AparenciaPainel.LARGURA + 14.0) / tela.x
+		return
+	cam.h_offset = 0.0
 	var alvo := corpo().global_position + Vector3(0, 1.9 if montado else 1.2, 0)
 	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
 	# coluna entre ela e a câmera: a câmera chega mais perto (como no jogo, a vista não fica tapada)
@@ -640,8 +674,14 @@ func _interface() -> void:
 	add_child(ui2)
 	painel = AparenciaPainel.new()
 	painel.visible = false
+	painel.corpos = MODELOS.map(func(m): return m[0])
+	painel.ao_trocar_corpo = trocar_corpo
 	ui2.add_child(painel)
-	painel.ligar(heroi)
+	if painel.estado.corpo != modelo_i and painel.estado.corpo < MODELOS.size():
+		trocar_corpo(int(painel.estado.corpo))
+	else:
+		painel.ligar(heroi)
+	painel.visibility_changed.connect(func(): _vitrine(painel.visible))
 	# golpe no canto, magia no arco das skills (primeira posição do arco do jogo)
 	var ang := deg_to_rad(80.0)
 	botoes.append({"acao": "magia", "canto": Vector2(80, 158) + Vector2(cos(ang), sin(ang)) * 172.0, "raio": 33.0, "icone": "magia", "cor": COR_FUNDO, "apertado": false})
@@ -656,6 +696,14 @@ func _icone(n: String) -> Texture2D:
 	return icones[n]
 
 func _desenhar() -> void:
+	if vitrine:
+		var rv := _rect_personagem()
+		hud.draw_rect(rv, Color(0.33, 0.16, 0.12, 0.92))
+		hud.draw_rect(rv, COR_BORDA, false, 2.0)
+		var tv := "Voltar à praça"
+		var wv := ThemeDB.fallback_font.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		hud.draw_string(ThemeDB.fallback_font, rv.position + Vector2((rv.size.x - wv) * 0.5, 32), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
+		return
 	if "joy" in toques.values():
 		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.12))
 		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.25), false, 2.0)
@@ -734,6 +782,9 @@ func _apertar(acao: String) -> void:
 func _input(ev: InputEvent) -> void:
 	if painel and painel.visible and ev is InputEventScreenTouch and ev.pressed and ev.position.x > hud.size.x - AparenciaPainel.LARGURA - 14:
 		return # toque no menu: só o menu
+	if vitrine:
+		_input_vitrine(ev)
+		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed and _rect_montar().has_point(ev.position):
 			_montar(not montado)
@@ -868,6 +919,99 @@ func _acertar() -> void:
 	tw.tween_property(t, "modulate:a", 0.0, 0.8)
 	tw.chain().tween_callback(t.queue_free)
 
+# ---------------- tela da Aparência (André 2026-12-06) ----------------
+# Como o criador do jogo: só ela, fundo liso, um dedo gira 360, pinça dá zoom, dois dedos arrastam (rosto, cabelo, roupa).
+var vitrine := false
+var vit_yaw := 0.0
+var vit_pitch := -0.05
+var vit_dist := 2.4
+var vit_alvo := Vector3(0, 0.95, 0)
+var vit_dedos := {}
+var vit_pinca := 0.0
+var vit_meio := Vector2.ZERO
+var _escondidos := []
+var _fundo_antes := {}
+
+func _vitrine(sim: bool) -> void:
+	if sim == vitrine:
+		return
+	vitrine = sim
+	var env: Environment = get_node_or_null("WorldEnvironment").environment if get_node_or_null("WorldEnvironment") else null
+	if env == null:
+		for c in get_children():
+			if c is WorldEnvironment:
+				env = c.environment
+	if sim:
+		if montado:
+			_montar(false)
+		mover = Vector2.ZERO
+		toques.clear()
+		cam_dedos.clear()
+		_escondidos = []
+		for c in get_children():
+			if c is Node3D and c != heroi and c != cam and not (c is Light3D) and c.visible:
+				c.visible = false
+				_escondidos.append(c)
+		if env:
+			_fundo_antes = {"modo": env.background_mode, "neblina": env.fog_enabled}
+			env.background_mode = Environment.BG_COLOR
+			env.background_color = Color(0.16, 0.15, 0.17)
+			env.fog_enabled = false
+		var alt := heroi.scale.y
+		vit_alvo = Vector3(0, 0.95 * alt, 0)
+		vit_dist = 2.4 * alt
+		vit_pitch = -0.05
+		vit_yaw = heroi.rotation.y
+		vit_dedos.clear()
+	else:
+		for c in _escondidos:
+			if is_instance_valid(c):
+				c.visible = true
+		_escondidos = []
+		if env and not _fundo_antes.is_empty():
+			env.background_mode = _fundo_antes.modo
+			env.fog_enabled = _fundo_antes.neblina
+		cam.h_offset = 0.0
+
+func _input_vitrine(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			if _rect_personagem().has_point(ev.position):
+				painel.visible = false
+				return
+			vit_dedos[ev.index] = ev.position
+		else:
+			vit_dedos.erase(ev.index)
+		vit_pinca = 0.0
+		if vit_dedos.size() >= 2:
+			var v := vit_dedos.values()
+			vit_pinca = (v[0] as Vector2).distance_to(v[1])
+			vit_meio = ((v[0] as Vector2) + (v[1] as Vector2)) * 0.5
+	elif ev is InputEventScreenDrag and vit_dedos.has(ev.index):
+		vit_dedos[ev.index] = ev.position
+		if vit_dedos.size() >= 2:
+			var v := vit_dedos.values()
+			var dd := (v[0] as Vector2).distance_to(v[1])
+			var meio := ((v[0] as Vector2) + (v[1] as Vector2)) * 0.5
+			if vit_pinca > 0.0 and dd > 0.0:
+				vit_dist = clampf(vit_dist * vit_pinca / dd, 0.3, 5.0)
+			# arrastar com dois dedos: leva o ponto olhado (sobe/desce e para os lados)
+			var passo := (meio - vit_meio) * vit_dist * 0.0016
+			vit_alvo += -cam.global_basis.x * passo.x + Vector3.UP * passo.y
+			vit_alvo.y = clampf(vit_alvo.y, 0.0, 2.0 * heroi.scale.y)
+			vit_alvo.x = clampf(vit_alvo.x, -0.6, 0.6)
+			vit_alvo.z = clampf(vit_alvo.z, -0.6, 0.6)
+			vit_pinca = dd
+			vit_meio = meio
+		else:
+			vit_yaw -= ev.relative.x * 0.008
+			vit_pitch = clampf(vit_pitch - ev.relative.y * 0.005, -1.3, 1.3)
+	elif ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			vit_dist = maxf(0.3, vit_dist * 0.9)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			vit_dist = minf(5.0, vit_dist / 0.9)
+
 func _process(dt: float) -> void:
 	fps_label.text = "%d FPS · versão %s" % [Engine.get_frames_per_second(), versao]
 	hud.queue_redraw()
@@ -875,6 +1019,8 @@ func _process(dt: float) -> void:
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var v := mover if mover.length() > teclado.length() else teclado
 	var parada := agora < acao_ate
+	if vitrine:
+		v = Vector2.ZERO
 	# mistura suave: metade do joystick = andar, fim = correr (como no jogo)
 	var alvo_m: float = 0.0 if (parada or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
 	mistura = move_toward(mistura, alvo_m, dt * 2.5)

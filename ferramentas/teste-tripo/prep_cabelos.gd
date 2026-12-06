@@ -11,6 +11,8 @@ func _init() -> void:
 	var fonte := ProjectSettings.globalize_path("res://").path_join("../../client/public/assets/personagens/vrm")
 	for id in IDS:
 		_um(id, fonte.path_join(id + ".vrm"))
+	# o da Yukmei (VRM 1.0) para pôr na elfa (André 2026-12-06)
+	_um("yukmei", ProjectSettings.globalize_path("res://yukmei.vrm"))
 	quit()
 
 func _t(t: Transform3D) -> Array:
@@ -57,8 +59,8 @@ func _um(id: String, caminho: String) -> void:
 	var ct := esq_t.affine_inverse() * _rel(cabelo, raiz)
 	var json: Dictionary = st.json
 	var nos: Array = json.nodes
-	var vrm: Dictionary = json.extensions.VRM
-	var sec: Dictionary = vrm.secondaryAnimation
+	var vrm0: bool = json.extensions.has("VRM")
+	var sec: Dictionary = json.extensions.VRM.secondaryAnimation if vrm0 else {}
 	var dir := "res://cabelos/" + id
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	# ossos do cabelo: as juntas e tudo debaixo delas
@@ -67,7 +69,7 @@ func _um(id: String, caminho: String) -> void:
 	for i in esq.get_bone_count():
 		var nome := esq.get_bone_name(i)
 		var p := esq.get_bone_parent(i)
-		if nome.begins_with("HairJoint") or (p >= 0 and no_cabelo.has(esq.get_bone_name(p))):
+		if nome.begins_with("HairJoint") or nome.begins_with("J_Sec_Hair") or (p >= 0 and no_cabelo.has(esq.get_bone_name(p))):
 			no_cabelo[nome] = true
 			ossos.append({"nome": nome, "pai": esq.get_bone_name(p) if p >= 0 else "", "g": _t(esq.get_bone_global_rest(i))})
 	# ossos do corpo que o cabelo ou os colisores usam: só a posição de descanso deles no doador
@@ -101,6 +103,32 @@ func _um(id: String, caminho: String) -> void:
 				"dir": [float(gd.x), float(gd.y), -float(gd.z)], "freio": float(g.get("dragForce", 0.4)), "raio": float(g.get("hitRadius", 0.02)),
 				"colisores": g.get("colliderGroups", [])})
 	var colisores := []
+	if not vrm0: # VRM 1.0: springs com juntas e grupos de colisores (como o vrm_carregar.gd)
+		var sb: Dictionary = json.extensions.get("VRMC_springBone", {})
+		for sp in sb.get("springs", []):
+			var lista := []
+			for jt in sp.joints:
+				lista.append(String(nos[int(jt.node)].name))
+			if lista.is_empty() or not no_cabelo.has(lista[0]):
+				continue
+			var j0: Dictionary = sp.joints[0]
+			var gdir: Array = j0.get("gravityDir", [0, -1, 0])
+			cadeias.append({"ossos": lista, "rigidez": float(j0.get("stiffness", 1.0)), "gravidade": float(j0.get("gravityPower", 0.0)),
+				"dir": gdir, "freio": float(j0.get("dragForce", 0.5)), "raio": float(j0.get("hitRadius", 0.02)), "colisores": sp.get("colliderGroups", [])})
+		var cols: Array = sb.get("colliders", [])
+		for g in sb.get("colliderGroups", []): # um grupo = lista de esferas no osso do 1º colisor
+			var l := []
+			var osso := ""
+			for ci in g.colliders:
+				var c: Dictionary = cols[int(ci)]
+				osso = String(nos[int(c.node)].name)
+				if c.shape.has("sphere"):
+					l.append({"o": c.shape.sphere.offset, "r": float(c.shape.sphere.radius)})
+				elif c.shape.has("capsule"):
+					l.append({"o": c.shape.capsule.offset, "r": float(c.shape.capsule.radius)})
+			if osso != "" and not corpo.has(osso) and esq.find_bone(osso) >= 0:
+				corpo[osso] = _t(esq.get_bone_global_rest(esq.find_bone(osso)))
+			colisores.append({"osso": osso, "esferas": l})
 	for cg in sec.get("colliderGroups", []):
 		var nome := String(nos[int(cg.node)].name)
 		if not corpo.has(nome) and esq.find_bone(nome) >= 0:
@@ -149,7 +177,7 @@ func _um(id: String, caminho: String) -> void:
 		malha.surface_set_material(s, null)
 	ResourceSaver.save(malha, dir + "/malha.res", ResourceSaver.FLAG_COMPRESS)
 	var dados := {"id": id, "rosto": [caixa.position.x, caixa.position.y, caixa.position.z, caixa.size.x, caixa.size.y, caixa.size.z],
-		"ossos": ossos, "corpo": corpo, "binds": binds, "cadeias": cadeias, "colisores": colisores, "partes": partes, "vrm0": true}
+		"ossos": ossos, "corpo": corpo, "binds": binds, "cadeias": cadeias, "colisores": colisores, "partes": partes, "vrm0": vrm0}
 	var f := FileAccess.open(dir + "/dados.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(dados, " "))
 	f.close()

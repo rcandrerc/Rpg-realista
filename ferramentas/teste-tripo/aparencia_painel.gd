@@ -20,10 +20,14 @@ const ARQUIVO := "user://aparencia.json"
 const LARGURA := 470.0
 
 var heroi: Node3D
-var estado := {"penteado": "", "traje": "", "traje_cor": "green", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0}
+var estado := {"corpo": 0, "penteado": "", "traje": "", "traje_cor": "green", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0}
 var _mats_cabelo := []
 var _medias := {}
 var _botoes := {} # chave -> [[valor, botão]]
+var corpos := [] # nomes dos corpos (main.gd MODELOS)
+var ao_trocar_corpo: Callable
+var _fl_corpo: HFlowContainer
+var _fl_penteado: HFlowContainer
 
 func _init() -> void:
 	if FileAccess.file_exists(ARQUIVO):
@@ -32,8 +36,9 @@ func _init() -> void:
 			for k in estado:
 				if d.has(k):
 					estado[k] = d[k]
-	if not (estado.penteado in CabeloTroca.IDS):
+	if not (estado.penteado in CabeloTroca.IDS or estado.penteado == "yukmei"):
 		estado.penteado = ""
+	estado.corpo = int(estado.corpo)
 	if not (estado.traje in RoupaTroca.FORMAS):
 		estado.traje = ""
 	if not (estado.traje_cor in RoupaTroca.CORES):
@@ -44,16 +49,62 @@ func _init() -> void:
 func ligar(h: Node3D) -> void:
 	heroi = h
 	_mats_cabelo = []
+	_medias.clear()
+	if estado.penteado not in _penteados():
+		estado.penteado = ""
+	_botoes_corpo()
+	_botoes_penteado()
 	aplicar_tudo()
+
+# a elfa é careca: o "dela" vira "Careca" e o da Yukmei entra como opção
+func _penteados() -> Array:
+	return ([""] + CabeloTroca.IDS) if int(estado.corpo) == 0 else (["", "yukmei"] + CabeloTroca.IDS)
+
+func _botao_texto(t: String, acao: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.custom_minimum_size = Vector2(130, 52)
+	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_color_override("font_color", TEXTO)
+	b.pressed.connect(acao)
+	return b
+
+func _botoes_corpo() -> void:
+	for c in _fl_corpo.get_children():
+		c.queue_free()
+	_botoes["corpo"] = []
+	for i in corpos.size():
+		var b := _botao_texto(corpos[i], _escolher.bind("corpo", i))
+		_fl_corpo.add_child(b)
+		_botoes["corpo"].append([i, b])
+	_marcar()
+
+func _botoes_penteado() -> void:
+	for c in _fl_penteado.get_children():
+		c.queue_free()
+	_botoes["penteado"] = []
+	for id in _penteados():
+		var nome: String = CabeloTroca.NOMES[id]
+		if id == "" and int(estado.corpo) != 0:
+			nome = "Careca"
+		var b := _botao_texto(nome, _escolher.bind("penteado", id))
+		_fl_penteado.add_child(b)
+		_botoes["penteado"].append([id, b])
+	_marcar()
 
 func aplicar_tudo() -> void:
 	if heroi == null:
 		return
-	_mats_cabelo = CabeloTroca.aplicar(heroi, estado.penteado)
-	RoupaTroca.aplicar(heroi, estado.traje, estado.traje_cor)
+	_mats_cabelo = CabeloTroca.aplicar(heroi, estado.penteado).filter(func(x): return x != null)
+	_traje()
 	heroi.scale = Vector3.ONE * clampf(float(estado.altura), ALTURA[0], ALTURA[1])
 	for k in ["cabelo", "olhos", "pele"]:
 		_tingir(k)
+
+# traje só na Yukmei (os moldes são de corpo VRoid)
+func _traje() -> void:
+	if heroi:
+		RoupaTroca.aplicar(heroi, estado.traje if int(estado.corpo) == 0 else "", estado.traje_cor)
 
 func _mats_do(parte: String) -> Array:
 	var r := []
@@ -138,11 +189,15 @@ func _salvar() -> void:
 
 func _escolher(chave: String, valor) -> void:
 	estado[chave] = valor
+	if chave == "corpo":
+		_salvar()
+		if ao_trocar_corpo.is_valid():
+			ao_trocar_corpo.call(int(valor)) # o main troca o corpo e chama ligar()
+		return
 	if chave == "penteado":
 		aplicar_tudo()
 	elif chave == "traje" or chave == "traje_cor":
-		if heroi:
-			RoupaTroca.aplicar(heroi, estado.traje, estado.traje_cor)
+		_traje()
 	elif chave == "altura":
 		if heroi:
 			heroi.scale = Vector3.ONE * float(valor)
@@ -183,7 +238,7 @@ func _montar() -> void:
 	vb_fora.add_theme_constant_override("separation", 10)
 	add_child(vb_fora)
 	vb_fora.add_child(_rotulo("APARÊNCIA", 22, OURO))
-	vb_fora.add_child(_rotulo("Teste da Yukmei: penteado, traje, cores e altura.", 17, TEXTO))
+	vb_fora.add_child(_rotulo("Arraste para girar, pinça para zoom, dois dedos para mover.", 17, TEXTO))
 	var rol := ScrollContainer.new()
 	rol.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -192,22 +247,18 @@ func _montar() -> void:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
 	rol.add_child(vb)
-	# penteado
+	# corpo
+	vb.add_child(_rotulo("Corpo", 19, OURO))
+	_fl_corpo = HFlowContainer.new()
+	_fl_corpo.add_theme_constant_override("h_separation", 8)
+	_fl_corpo.add_theme_constant_override("v_separation", 8)
+	vb.add_child(_fl_corpo)
+	# penteado (os botões mudam com o corpo: _botoes_penteado)
 	vb.add_child(_rotulo("Penteado", 19, OURO))
-	var fp := HFlowContainer.new()
-	fp.add_theme_constant_override("h_separation", 8)
-	fp.add_theme_constant_override("v_separation", 8)
-	vb.add_child(fp)
-	_botoes["penteado"] = []
-	for id in [""] + CabeloTroca.IDS:
-		var b := Button.new()
-		b.text = CabeloTroca.NOMES[id]
-		b.custom_minimum_size = Vector2(130, 52)
-		b.add_theme_font_size_override("font_size", 19)
-		b.add_theme_color_override("font_color", TEXTO)
-		b.pressed.connect(_escolher.bind("penteado", id))
-		fp.add_child(b)
-		_botoes["penteado"].append([id, b])
+	_fl_penteado = HFlowContainer.new()
+	_fl_penteado.add_theme_constant_override("h_separation", 8)
+	_fl_penteado.add_theme_constant_override("v_separation", 8)
+	vb.add_child(_fl_penteado)
 	# traje (André 2026-12-06): molde de roupa dos VRoid CC0 + textura "Elegant Dress" do Booth
 	for par in [["traje", "Traje", [""] + RoupaTroca.FORMAS, RoupaTroca.NOMES_FORMA], ["traje_cor", "Cor do traje", RoupaTroca.CORES, RoupaTroca.NOMES_COR]]:
 		vb.add_child(_rotulo(par[1], 19, OURO))
@@ -267,7 +318,7 @@ func _marcar() -> void:
 	for k in _botoes:
 		for par in _botoes[k]:
 			var b: Button = par[1]
-			var texto: bool = k in ["penteado", "traje", "traje_cor"]
+			var texto: bool = k in ["corpo", "penteado", "traje", "traje_cor"]
 			var on: bool = estado[k] == par[0] or (not texto and par[0] != null and estado[k] != null and int(estado[k]) == int(par[0]))
 			var fundo := Color(0.16, 0.14, 0.11)
 			if not texto and par[0] != null:

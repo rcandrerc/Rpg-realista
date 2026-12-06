@@ -9,9 +9,10 @@ extends RefCounted
 # Nada do jogo muda: os penteados do jogo continuam em godot-prototipo/penteado.gd.
 
 const IDS := ["vivi", "vita", "victoria", "shino", "shibu", "shibu_sombrio"]
-const NOMES := {"": "Dela", "vivi": "Vivi", "vita": "Vita", "victoria": "Victoria", "shino": "Shino", "shibu": "Shibu", "shibu_sombrio": "Shibu sombrio"}
+const NOMES := {"": "Dela", "yukmei": "Yukmei", "vivi": "Vivi", "vita": "Vita", "victoria": "Victoria", "shino": "Shino", "shibu": "Shibu", "shibu_sombrio": "Shibu sombrio"}
 # mesma calma das molas dela (vrm_carregar.gd)
 const VrmCarregar = preload("res://vrm_carregar.gd")
+const FATOR_REALISTA := 0.8
 
 static func _t(a: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
@@ -24,6 +25,70 @@ static func _rel(n: Node3D, ate: Node) -> Transform3D:
 			t = (p as Node3D).transform * t
 		p = p.get_parent()
 	return t
+
+# osso do VRoid -> osso do outro esqueleto (o VRoid usa J_Bip_..., a elfa mixamorig:...)
+const VROID_MIXAMO := {"J_Bip_C_Hips": "Hips", "J_Bip_C_Spine": "Spine", "J_Bip_C_Chest": "Spine1", "J_Bip_C_UpperChest": "Spine2",
+	"J_Bip_C_Neck": "Neck", "J_Bip_C_Head": "Head", "J_Bip_L_Shoulder": "LeftShoulder", "J_Bip_R_Shoulder": "RightShoulder",
+	"J_Bip_L_UpperArm": "LeftArm", "J_Bip_R_UpperArm": "RightArm"}
+static func osso(esq: Skeleton3D, nome: String) -> int:
+	var i := esq.find_bone(nome)
+	if i >= 0 or not VROID_MIXAMO.has(nome):
+		return i
+	var fim: String = VROID_MIXAMO[nome]
+	for k in esq.get_bone_count():
+		var n := esq.get_bone_name(k)
+		if n == fim or n.ends_with(":" + fim) or n.ends_with("_" + fim):
+			return k
+	return -1
+
+# cabeça de um corpo sem malha de rosto: pontos da pele presos à cabeça (peso > 0,5) na pose de descanso
+static func _cabeca_medida(heroi: Node3D, esq: Skeleton3D) -> Dictionary:
+	var ic := osso(esq, "J_Bip_C_Head")
+	var pts := PackedVector3Array()
+	for mi in heroi.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("penteado") or mi.has_meta("traje") or mi.mesh == null or mi.skin == null:
+			continue
+		var bind_osso := {}
+		for b in mi.skin.get_bind_count():
+			var n := String(mi.skin.get_bind_name(b))
+			bind_osso[b] = esq.find_bone(n) if n != "" else mi.skin.get_bind_bone(b)
+		var rel := _rel(mi, heroi)
+		var re := _rel(esq, heroi).affine_inverse()
+		for sfc in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(sfc)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var por := w.size() / maxi(1, v.size())
+			for i in v.size():
+				var peso := 0.0
+				for j in por:
+					if bind_osso.get(bo[i * por + j], -1) == ic:
+						peso += w[i * por + j]
+				if peso > 0.5:
+					pts.append(re * (rel * v[i]))
+	var cx := esq.get_bone_global_rest(ic).origin
+	var topo := -INF
+	var zmin := INF
+	var zmax := -INF
+	for p in pts:
+		topo = maxf(topo, p.y)
+		zmin = minf(zmin, p.z)
+		zmax = maxf(zmax, p.z)
+	if pts.is_empty():
+		return {"topo": cx + Vector3(0, 0.15, 0), "fundo": 0.18}
+	return {"topo": Vector3(cx.x, topo, (zmin + zmax) * 0.5), "fundo": zmax - zmin}
+
+# cabelo num corpo sem MToon (a elfa): o sombreado do VRoid, com recorte
+static func _material_base() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://addons/Godot-MToon-Shader/mtoon_cutout_cull_off.gdshader")
+	m.set_shader_parameter("_AlphaCutoutEnable", 1.0)
+	m.set_shader_parameter("_Cutoff", 0.5)
+	m.set_shader_parameter("_ShadeColor", Color(0.78, 0.74, 0.8))
+	m.set_shader_parameter("_ShadeToony", 0.85)
+	m.set_shader_parameter("_ShadeShift", 0.0)
+	return m
 
 static func _caixa_rosto(heroi: Node3D, esq: Skeleton3D) -> AABB:
 	for mi in heroi.find_children("*", "MeshInstance3D", true, false):
@@ -68,30 +133,45 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 	# encaixe: rosto do doador -> rosto dela
 	var r_d: Array = d.rosto
 	var c_d := Vector3(r_d[0], r_d[1], r_d[2]) + Vector3(r_d[3], r_d[4], r_d[5]) * 0.5
-	var cx := _caixa_rosto(heroi, esq)
-	var c_y := cx.get_center()
-	var s := (cx.size.x / float(r_d[3]) + cx.size.y / float(r_d[4])) * 0.5
 	var giro := Basis(Vector3.UP, PI) if d.get("vrm0", false) else Basis.IDENTITY
-	var m: Basis = giro.scaled(Vector3.ONE * s)
-	var A := Transform3D(m, c_y - m * c_d)
+	var cx := _caixa_rosto(heroi, esq)
+	var s := 1.0
+	var A: Transform3D
+	var m: Basis
+	if cx.size != Vector3.ZERO: # VRoid: rosto com rosto
+		var c_y := cx.get_center()
+		s = (cx.size.x / float(r_d[3]) + cx.size.y / float(r_d[4])) * 0.5
+		m = giro.scaled(Vector3.ONE * s)
+		A = Transform3D(m, c_y - m * c_d)
+	else: # outro corpo (a elfa do Tripo, sem malha de rosto): alto da cabeça com alto da cabeça, pela profundidade
+		var cab := _cabeca_medida(heroi, esq)
+		# a cabeça dela é realista (nariz a nuca) e o rosto do VRoid é chato: pela profundidade o cabelo ficava 40%
+		# maior e a franja tapava os olhos; 0,8 escolhido nas fotos (project-files/yukmei-pracinha/elfa-cabelos.png)
+		s = cab.fundo / float(r_d[5]) * FATOR_REALISTA
+		m = giro.scaled(Vector3.ONE * s)
+		var topo_d := Vector3(c_d.x, float(r_d[1]) + float(r_d[4]), c_d.z)
+		A = Transform3D(m, cab.topo - m * topo_d)
 	var m_inv := m.inverse()
 	# ossos do cabelo no esqueleto dela
 	var g_y := {} # nome -> pose de descanso nova (espaço do esqueleto)
 	var g_d := {} # nome -> pose no doador
+	var alvo := {} # nome no doador -> nome do osso nela
 	for nome in d.corpo:
 		g_d[nome] = _t(d.corpo[nome])
-		var i := esq.find_bone(nome)
+		var i := osso(esq, nome)
 		if i >= 0:
 			g_y[nome] = esq.get_bone_global_rest(i)
+			alvo[nome] = esq.get_bone_name(i)
 	for o in d.ossos:
 		var gd := _t(o.g)
 		g_d[o.nome] = gd
 		var gy := Transform3D(m * gd.basis * m_inv, A * gd.origin)
 		g_y[o.nome] = gy
+		alvo[o.nome] = o.nome
 		var i := esq.find_bone(o.nome)
 		if i < 0:
 			i = esq.add_bone(o.nome)
-		var pai := esq.find_bone(o.pai)
+		var pai := esq.find_bone(alvo.get(o.pai, ""))
 		esq.set_bone_parent(i, pai)
 		var local: Transform3D = (g_y[o.pai] if g_y.has(o.pai) else Transform3D.IDENTITY).affine_inverse() * gy
 		esq.set_bone_rest(i, local)
@@ -103,9 +183,9 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 		var nome: String = b.nome
 		var bp := _t(b.p)
 		if g_y.has(nome) and g_d.has(nome):
-			pele.add_named_bind(nome, g_y[nome].affine_inverse() * A * g_d[nome] * bp)
+			pele.add_named_bind(alvo[nome], g_y[nome].affine_inverse() * A * g_d[nome] * bp)
 		else: # osso que o cabelo não usa (saia, manga): peso zero, aponta para a cabeça
-			pele.add_named_bind(cabeca, g_y[cabeca].affine_inverse() * A * g_d.get(cabeca, Transform3D.IDENTITY) * bp)
+			pele.add_named_bind(alvo[cabeca], g_y[cabeca].affine_inverse() * A * g_d.get(cabeca, Transform3D.IDENTITY) * bp)
 	var malha: ArrayMesh = load("res://cabelos/%s/malha.res" % id)
 	var mi := MeshInstance3D.new()
 	mi.name = "Penteado"
@@ -116,6 +196,8 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 	esq.add_child(mi)
 	mi.skeleton = mi.get_path_to(esq)
 	var base := material_dela(heroi)
+	if base == null:
+		base = _material_base()
 	var mats := {}
 	for k in d.partes.size():
 		var p: Dictionary = d.partes[k]
@@ -132,10 +214,10 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 			novo.set_meta("media", Color(p.media[0], p.media[1], p.media[2]))
 			mats[arq] = novo
 		mi.set_surface_override_material(k, mats[arq])
-	_molas(esq, d, g_y, g_d, A, s)
+	_molas(esq, d, g_y, g_d, A, s, alvo)
 	return mats.values()
 
-static func _molas(esq: Skeleton3D, d: Dictionary, g_y: Dictionary, g_d: Dictionary, A: Transform3D, s: float) -> void:
+static func _molas(esq: Skeleton3D, d: Dictionary, g_y: Dictionary, g_d: Dictionary, A: Transform3D, s: float, alvo: Dictionary) -> void:
 	var sim := SpringBoneSimulator3D.new()
 	sim.name = "MolasPenteado"
 	sim.set_meta("penteado", d.id)
@@ -143,22 +225,24 @@ static func _molas(esq: Skeleton3D, d: Dictionary, g_y: Dictionary, g_d: Diction
 	var nos_col := [] # por grupo: lista de esferas
 	for cg in d.colisores:
 		var l := []
-		var osso := esq.find_bone(cg.osso)
 		var nome: String = cg.osso
-		if osso >= 0 and g_d.has(nome) and not ("Arm" in nome or "Hand" in nome):
+		var oi := osso(esq, nome)
+		if oi >= 0 and g_d.has(nome) and not ("Arm" in nome or "Hand" in nome):
 			for e in cg.esferas:
 				var p_d: Vector3 = g_d[nome] * Vector3(e.o[0], e.o[1], e.o[2])
 				var sp := SpringBoneCollisionSphere3D.new()
-				sp.bone = osso
+				sp.bone = oi
 				sp.radius = float(e.r) * s
-				sp.position_offset = esq.get_bone_global_rest(osso).affine_inverse() * (A * p_d)
+				sp.position_offset = esq.get_bone_global_rest(oi).affine_inverse() * (A * p_d)
 				sim.add_child(sp)
 				l.append(sp)
 		nos_col.append(l)
 	var validas := []
 	for c in d.cadeias:
-		if c.ossos.size() >= 2:
-			validas.append(c)
+		var c2: Dictionary = c.duplicate()
+		c2.ossos = c.ossos.filter(func(n): return g_y.has(n) and esq.find_bone(n) >= 0)
+		if c2.ossos.size() >= 2:
+			validas.append(c2)
 	sim.setting_count = validas.size()
 	for k in validas.size():
 		var c: Dictionary = validas[k]

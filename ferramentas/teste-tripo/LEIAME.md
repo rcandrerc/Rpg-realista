@@ -79,3 +79,11 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   HairSample_Female, curto = AvatarSample_E). Texturas `roupas/textura_*.png` = "Elegant dress with transparent
   sleeves" (The_Gambling_Jester, Booth 3002254), reduzidas para 1024. A roupa é presa osso a osso no corpo dela e
   empurrada para fora da pele dela (`_por_fora`). Só na pracinha.
+- Elfa 2 (2026-12-06): Tripo do André, careca e menor (1,62 m). O .glb do Tripo vem com EXT_meshopt_compression
+  (o bpy não abre): `node desmesh_tripo.mjs ENTRADA.glb SAIDA.glb` descomprime com o decodificador do three.js; depois
+  `python elfa2_rig_blender.py -- SAIDA.glb moca.glb elfa2.blend` (moca.glb do histórico do git) dá o esqueleto Mixamo.
+  Ela olhava para +X no Tripo: o script gira (rotation_mode XYZ, senão o giro é ignorado).
+- Corpo no menu Aparência: Yukmei ou Elfa. Na elfa os penteados são o da Yukmei + os 6 do jogo, encaixados pelo alto
+  e pela profundidade da cabeça (`_cabeca_medida`, x0,8). Traje só na Yukmei.
+- Tela da Aparência: ao abrir o menu, só a personagem em fundo liso; um dedo gira 360, pinça dá zoom, dois dedos
+  movem o ponto olhado. "Voltar à praça" ou Fechar sai.
