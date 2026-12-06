@@ -3,9 +3,11 @@ extends Node3D
 # joystick nasce onde o dedo toca na esquerda (andar, trote, correr no fim, mistura suave), arrastar o
 # resto da tela gira a câmera, pinça dá zoom, golpe e magia no canto de baixo à direita. Nada aqui entra no jogo.
 
-# personagens do teste: o botão "Personagem" no alto troca entre eles. 2026-12-06: a Yukmei (VRoid Studio do André,
-# .vrm 1.0, abre primeiro), depois a elfa e a moça.
-const MODELOS := [["YUKMEI", "res://yukmei.vrm"], ["ELFA", "res://elfa.glb"], ["MOÇA", "res://moca.glb"]]
+# personagem do teste: a Yukmei (VRoid Studio do André, .vrm 1.0). O botão "Aparência" no alto abre o menu
+# (aparencia_painel.gd). André 2026-12-06: "pode remover os outros personagens, deixa só a Yukmei" (elfa e moça saíram da pracinha)
+const MODELOS := [["YUKMEI", "res://yukmei.vrm"]]
+const AparenciaPainel = preload("res://aparencia_painel.gd")
+var painel: PanelContainer
 var modelo_i := 0
 const VrmCarregar = preload("res://vrm_carregar.gd")
 # osso do Mixamo -> osso humano do VRM (VRMC_vrm humanBones); o vrm_carregar diz qual osso do esqueleto é cada um
@@ -397,24 +399,6 @@ func _trocar_animacoes() -> void:
 	nomes = (nomes_jogo if usando_jogo else nomes_tripo).duplicate()
 	_montar_arvore()
 
-# botão no alto: troca de personagem no mesmo lugar
-func _trocar_personagem() -> void:
-	var pos := heroi.global_position
-	var rot := heroi.rotation.y
-	heroi.queue_free()
-	heroi = null
-	arvore = null
-	anim = null
-	nomes = {}
-	nomes_tripo = {}
-	nomes_jogo = {}
-	modelo_i = (modelo_i + 1) % MODELOS.size()
-	_heroi()
-	heroi.global_position.x = pos.x
-	heroi.global_position.z = pos.z
-	heroi.rotation.y = rot
-	heroi.visible = not montado or ruiva == null
-
 func _esqueleto(n: Node) -> Skeleton3D:
 	if n is Skeleton3D:
 		return n
@@ -650,6 +634,14 @@ func _interface() -> void:
 	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	fps_label.add_theme_constant_override("outline_size", 6)
 	ui.add_child(fps_label)
+	# menu Aparência (André 2026-12-06), por cima do resto
+	var ui2 := CanvasLayer.new()
+	ui2.layer = 2
+	add_child(ui2)
+	painel = AparenciaPainel.new()
+	painel.visible = false
+	ui2.add_child(painel)
+	painel.ligar(heroi)
 	# golpe no canto, magia no arco das skills (primeira posição do arco do jogo)
 	var ang := deg_to_rad(80.0)
 	botoes.append({"acao": "magia", "canto": Vector2(80, 158) + Vector2(cos(ang), sin(ang)) * 172.0, "raio": 33.0, "icone": "magia", "cor": COR_FUNDO, "apertado": false})
@@ -703,7 +695,7 @@ func _desenhar() -> void:
 	var rp := _rect_personagem()
 	hud.draw_rect(rp, Color(0.1, 0.088, 0.072, 0.88))
 	hud.draw_rect(rp, COR_BORDA, false, 2.0)
-	var tp := "Personagem: " + String(MODELOS[modelo_i][0])
+	var tp := "Aparência"
 	var wp := fb.get_string_size(tp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	hud.draw_string(fb, rp.position + Vector2((rp.size.x - wp) * 0.5, 32), tp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
 	if Time.get_ticks_msec() < 9000: # dica só no começo
@@ -740,6 +732,8 @@ func _apertar(acao: String) -> void:
 		_magia()
 
 func _input(ev: InputEvent) -> void:
+	if painel and painel.visible and ev is InputEventScreenTouch and ev.pressed and ev.position.x > hud.size.x - AparenciaPainel.LARGURA - 14:
+		return # toque no menu: só o menu
 	if ev is InputEventScreenTouch:
 		if ev.pressed and _rect_montar().has_point(ev.position):
 			_montar(not montado)
@@ -754,7 +748,7 @@ func _input(ev: InputEvent) -> void:
 			_trocar_animacoes()
 			return
 		if ev.pressed and _rect_personagem().has_point(ev.position):
-			_trocar_personagem()
+			painel.visible = not painel.visible
 			return
 		if ev.pressed:
 			for b in botoes:

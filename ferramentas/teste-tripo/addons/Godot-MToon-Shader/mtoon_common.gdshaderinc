@@ -44,6 +44,29 @@ uniform vec4 _ShadeColor : source_color = vec4(0.97, 0.81, 0.86, 1); // "Shade C
 uniform sampler2D _MainTex : source_color, hint_default_white;
 uniform vec4 _MainTex_ST = vec4(1.0,1.0,0.0,0.0);
 uniform sampler2D _ShadeTexture : source_color, hint_default_white;
+// pracinha (André 2026-12-06): cor do menu Aparência, a mesma conta do jogo (godot-prototipo/aparencia.gd TINTA).
+// tinta_on 0 = a cor original do VRoid. Cores em linear (a textura chega linear aqui).
+uniform float tinta_on = 0.0;
+uniform vec3 tinta_cor = vec3(1.0);
+uniform vec3 tinta_media = vec3(0.5);
+uniform float tinta_razao = 0.0;
+uniform float tinta_teto = 1.0;
+uniform vec3 tinta_piso = vec3(0.0);
+vec3 tingir_cor(vec3 s) {
+	if (tinta_on < 0.5) return s;
+	vec3 r;
+	float lm = max(0.003, dot(tinta_media, vec3(0.3, 0.59, 0.11)));
+	float l = dot(s, vec3(0.3, 0.59, 0.11)) / lm;
+	if (tinta_razao > 0.5) {
+		r = min(vec3(1.0), s * tinta_cor / max(tinta_media, vec3(0.003)));
+		r = max(r, tinta_piso);
+		r = mix(s, r, smoothstep(0.35, 0.7, l));
+	} else {
+		r = tinta_cor * (0.32 + 0.62 * min(l, 1.3));
+		r *= min(1.0, tinta_teto / max(0.001, max(r.r, max(r.g, r.b))));
+	}
+	return r;
+}
 uniform float _BumpScale : hint_range(-16,16) = 1.0; // "Normal Scale"
 uniform sampler2D _BumpMap : hint_normal; // "Normal Texture"
 uniform sampler2D _ReceiveShadowTexture : hint_default_white;
@@ -237,6 +260,8 @@ void fragment() {
 		tangentNormal = UnpackScaleNormal(texture(_BumpMap, mainUv), _BumpScale);
 	}
 
+	lit.rgb = tingir_cor(lit.rgb);
+	shade.rgb = tingir_cor(shade.rgb);
 	shade *= _ShadeColor;
 	lit *= _Color;
 	

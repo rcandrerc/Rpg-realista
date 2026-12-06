@@ -64,3 +64,13 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   ao padrão; agora é um valor por cadeia). O VRoid exportou o cabelo sem peso (gravidade 0) e ele voava reto correndo:
   no app o cabelo ganha peso 1, firmeza x2,5 e freio x1,6 (`vrm_carregar.gd`, constantes no topo). Prender as molas ao
   quadril foi testado e piorou (chicoteia ao virar).
+
+## Aparência da Yukmei (2026-12-06)
+
+- André: "pode remover os outros personagens, deixa só a Yukmei". Elfa e moça saíram (`elfa.glb`, `moca.glb` no
+  histórico do git; `elfa_rig_blender.py` fica). O botão no alto virou "Aparência".
+- `aparencia_painel.gd`: menu como o do jogo: penteado, cor do cabelo, olhos, pele (cores e conta de tinta do
+  jogo, `tingir_cor` em `addons/Godot-MToon-Shader/mtoon_common.gdshaderinc`) e altura. Guarda em `user://aparencia.json`.
+- `cabelo_troca.gd` + `cabelos/<id>/`: os cabelos de moça do jogo (vivi, vita, victoria, shino, shibu, shibu_sombrio)
+  com as molas originais do VRM (no jogo o .glb "baked" perdeu as molas). Encaixe pelo rosto (uma escala só, meia
+  volta do VRM 0.x). Gerar de novo: `godot --headless --path ferramentas/teste-tripo -s prep_cabelos.gd`.
