@@ -3121,7 +3121,9 @@ func _cla_vivo() -> void:
 var aliados = null # a lista do servidor (aliadosInfo); null = ainda não chegou
 var aliados_t := 0
 var _aliados_timer := false
+var aliados_teste := false # TEMPORÁRIO (André 2026-12-06): botão Resetar missões, só na conta de teste dele (CONTA_TESTE.aliados)
 func aliados_do_servidor(ev: Dictionary) -> void:
+	aliados_teste = ev.get("teste", false) == true
 	aliados = ev.get("lista", [])
 	aliados_t = Time.get_ticks_msec()
 	if aberto() and aba == "aliados":
@@ -3148,6 +3150,8 @@ func montar_aliados() -> void:
 		return
 	conteudo.add_child(rotulo("Aliados", 18, OURO_CLARO))
 	conteudo.add_child(rotulo("Faça a missão do dia de um clã para ganhar reputação. Cada nível dá um tempo por semana com o líder no seu time (volta na segunda). Sem missão por 3 dias, a reputação cai.", 13, APAGADO))
+	if aliados_teste: # TEMPORÁRIO: refazer as missões de hoje para testar
+		conteudo.add_child(botao("Teste: resetar missões de hoje", func(): rede("aliados", {"acao": "resetar"}), 14))
 	if aliados.is_empty():
 		conteudo.add_child(rotulo("Nenhum clã aliado.", 14, APAGADO))
 		return

@@ -10,7 +10,7 @@
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
 import { territorioDe } from './base.js';
 import { noTunel } from './caverna.js';
-import { REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
+import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
 import { tirar, contar } from './progresso.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
 
@@ -102,11 +102,21 @@ export const Reputacao = {
     });
   },
   // mensagem 'aliados' do app/leve: { acao: 'ver' } manda a lista; 'aceitar' (cla) a missão do dia; 'desistir'
+  testeAliados(j) { return !!(j?.testador && CONTA_TESTE.aliados); },
   aliados(id, m = {}) {
     const j = this.jogadores.get(id); if (!j || j.bot) return;
     if (m.acao === 'aceitar') { const e = this.aceitarMissaoRep(j, String(m.cla || '')); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
+    // TEMPORÁRIO (André 2026-12-06: "coloca por enquanto um botão de reset nessas missões... para eu poder fazer quantas vezes
+    // quiser até acertar. E depois disso eu removo o botão"): só a conta de teste dele (CONTA_TESTE.aliados). Encerra a missão
+    // em andamento sem contar como falha e libera de novo as missões de hoje de todos os clãs
+    if (m.acao === 'resetar' && this.testeAliados(j)) {
+      const A = j.prog.repA;
+      if (A) { A.desistiu = 1; this.fimMissaoRep(j, false, 'Teste: missão zerada'); }
+      this.feitasHojeRep(j).f = {}; j.progSujo = true;
+      if (!A) this.evento({ t: 'aviso', para: id, texto: 'Teste: missões de hoje liberadas de novo' });
+    }
     if (m.acao === 'desistir' && j.prog.repA) { j.prog.repA.desistiu = 1; this.fimMissaoRep(j, false, 'Você desistiu da missão'); }
-    this.evento({ t: 'aliados', para: id, lista: this.aliadosInfo(j) });
+    this.evento({ t: 'aliados', para: id, teste: this.testeAliados(j), lista: this.aliadosInfo(j) });
   },
 
   // ---------- MISSÃO DO DIA (André 2026-12-04) ----------
@@ -209,7 +219,7 @@ export const Reputacao = {
     const aviso = A.desistiu ? texto : ok ? `Missão cumprida: ${nome} (+${REPUTACAO.missao[A.tipo] | 0} de reputação)` : `Missão falhou: ${nome}. ${texto || 'Pode tentar outra amanhã'}`;
     this.evento({ t: 'aviso', para: j.id, texto: aviso });
     if (x?.amiga && x.amiga.time && x.amiga.time === j.time) { this.ajudasCla?.delete(x.amiga.id); x.sairTimeAmiga(j.id); }
-    this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j) });
+    this.evento({ t: 'aliados', para: j.id, teste: this.testeAliados(j), lista: this.aliadosInfo(j) });
   },
   // um monstro caiu (simulacao morrer): conta na caçada de quem matou ou do time dele, dentro da clareira
   abateMissaoRep(c, de) {
@@ -283,7 +293,7 @@ export const Reputacao = {
     const lista = this.tempo >= (this.repLT ?? 0); if (lista) this.repLT = this.tempo + 3; // a cada 3 s a lista vai para o app: o atalho de missões mostra a missão (missao_ativa.gd aliada)
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || j.bot) continue;
-      if (lista) this.evento({ t: 'aliados', para: j.id, lista: this.aliadosInfo(j, agora) });
+      if (lista) this.evento({ t: 'aliados', para: j.id, teste: this.testeAliados(j), lista: this.aliadosInfo(j, agora) });
       if (agora > A.ate) { this.fimMissaoRep(j, false, A.tipo === 'escolta' && !A.perto ? 'Você não chegou no líder a tempo' : 'O tempo da missão acabou'); continue; }
       if (!A._viu) { A._viu = 1; this.voltaLiderMissaoRep(j, A); } // o servidor reiniciou no meio: o líder volta para o time
       if (j.morto) { A.mt = agora; A.lg = 0; continue; }
