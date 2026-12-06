@@ -138,6 +138,8 @@ function fecharNumeros() {
   R.luta.estoque = { vida: pocoesNaMochila('pocao'), mana: pocoesNaMochila('pocao_mana') };
   for (const f of Object.keys(R.luta.dist)) { R.luta.dist[f] = Math.round(R.luta.dist[f] * 10) / 10; R.luta.dano[f] = Math.round(R.luta.dano[f] * 10) / 10; }
   R.avisos = Object.fromEntries(Object.entries(R.avisos).sort((a, b) => b[1] - a[1]).slice(0, 12));
+  const P = R.servidor.passo; // passo do servidor lido no /saude (ronda de 2026-12-06): média e custo por bot do turno
+  if (P?.leituras) { P.media = Math.round(P.soma / P.leituras * 10) / 10; P.msPorBot = P.somaBots ? Math.round(P.soma / P.somaBots * 100) / 100 : null; }
 }
 async function mandarRelatorio() {
   if (COMBATE) { // o nível em andamento (o turno pode acabar no meio): a ronda junta com o começo do turno seguinte
@@ -164,8 +166,21 @@ async function lerSaude() {
     S.silencioMaxMs = Math.max(S.silencioMaxMs || 0, s.silencioMaxMs || 0);
     if (s.tickPicoMs > 200) problema(`Servidor engasgou: um passo levou ${Math.round(s.tickPicoMs)} ms (o normal é ~5)`);
     if (s.relogio > 0 && s.relogio < 0.9 && s.salas === R.servidor.salas) problema(`Servidor andando devagar: ${s.relogio} s de jogo por segundo`);
+    // conferência nova (ronda de 2026-12-06): com 36-37 bots o dia todo, o passo médio do servidor foi a 29,6 ms (o orçamento
+    // é 50 ms) e 953 de 1.400 min tiveram algum passo acima de 50 ms. O mago guarda o passo médio que lê a cada minuto e
+    // quantos bots estavam no mundo: dá o custo por bot de cada turno (passo ÷ bots, com a parte fixa junto). Passo médio
+    // acima de 40 ms (80% do orçamento) vira achado, no máximo um a cada 30 min. Só lê: nada muda no jogo
+    if (s.tickMs > 0) {
+      const P = (S.passo ||= { leituras: 0, soma: 0, somaBots: 0, acima25: 0, maior: 0, botsNoMaior: 0, botsMax: 0 });
+      P.leituras++; P.soma += s.tickMs; P.somaBots += s.bots || 0;
+      if (s.tickMs > 25) P.acima25++;
+      if (s.tickMs > P.maior) { P.maior = s.tickMs; P.botsNoMaior = s.bots || 0; }
+      P.botsMax = Math.max(P.botsMax, s.bots || 0);
+      if (s.tickMs > 40 && Date.now() - passoAvisoT > 30 * 60e3) { passoAvisoT = Date.now(); problema(`Servidor perto do limite: passo médio de ${Math.round(s.tickMs)} ms com ${s.bots ?? '?'} bots (o orçamento é 50 ms)`); }
+    }
   } catch (e) { R.servidor.falhasSaude = (R.servidor.falhasSaude || 0) + 1; }
 }
+let passoAvisoT = 0; // último achado de "Servidor perto do limite" (um a cada 30 min)
 
 // ---------- crachá e sessão ----------
 let sessao = null;
@@ -1164,7 +1179,8 @@ function resumoNoGithub() {
   const f = process.env.GITHUB_STEP_SUMMARY; if (!f) return;
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}, correções de posição ${R.correcoes}`,
-    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
+    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
+    ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []), '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
 }
 process.on('SIGTERM', () => { tchauT = Date.now(); });
