@@ -1478,7 +1478,7 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 // André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o

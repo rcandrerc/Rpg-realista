@@ -1274,7 +1274,7 @@ function eventoLeve(e) {
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
-  else if (e.t === 'aliados') { leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
+  else if (e.t === 'aliados') { leve.aliadosTeste = !!e.teste; leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
   else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
   else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
     const t = e.tier | 0; festaFaixa(t >= 3 ? { tipo: 'grande', cab: t >= 4 ? 'LENDÁRIO!' : 'QUE PEIXÃO!', titulo: e.nome, sub: e.peso, cor: '#d9a84d', tit: '#ffd23f', dur: 2.8 }
@@ -3400,6 +3400,7 @@ function desenharAliados() {
   const L = leve.aliados; if (!L) { raiz.append(el('div', 'faz', 'Carregando…')); return; }
   const gasto = Math.floor((Date.now() - (leve.aliadosT || Date.now())) / 1000); // o relógio anda na página entre uma lista e outra
   const topo = el('div', 'card'); topo.append(el('div', 'nome', '🤝 Aliados'), el('div', 'faz', 'Faça a missão do dia de um clã para ganhar reputação. Cada nível dá um tempo por semana com o líder no seu time (volta na segunda). Sem missão por 3 dias, a reputação cai.'));
+  if (leve.aliadosTeste) raiz.append(bt('Teste: resetar missões de hoje', () => mandar('aliados', { acao: 'resetar' }), true)); // TEMPORÁRIO (André 2026-12-06), só na conta de teste dele
   raiz.append(topo);
   if (!L.length) raiz.append(el('div', 'faz', 'Nenhum clã aliado.'));
   for (const c of L) {

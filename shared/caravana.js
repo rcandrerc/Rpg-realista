@@ -357,6 +357,19 @@ export const Caravana = {
     this.salvarClasNpc?.();
   },
   logCar(E, txt, v = 0) { if (Array.isArray(E.log)) this.logCla(E, txt, v); },
+  // caravana da missão de Escolta (shared/reputacao.js): o clã banca cada pack na hora de fazer. André 2026-12-06 ("cheguei
+  // aqui... o bicho tá parado, não crafta pack nenhum, o tempo já tá correndo"): o material ia para a mochila do líder quando a
+  // caravana saía, mas a rotina dele (guardar no baú, vender, coletar) tirava antes de ele chegar no mercador; sem material
+  // (ou sem vigor) ele travava parado. Vale para a caravana da missão de qualquer clã, só ela
+  bancarPackMissaoNpc(E, j, A) {
+    const p = j.prog;
+    for (const [k, q] of Object.entries(custoPack(A.merch, p.prof?.mer))) {
+      let falta = q - contar(p.mochila, k); if (falta <= 0) continue;
+      const doBau = Math.min(falta, contar(E?.bau || [], k)); if (doBau > 0 && guardar(p.mochila, { k, n: doBau })) { tirar(E.bau, k, doBau); falta -= doBau; }
+      if (falta > 0) guardar(p.mochila, { k, n: falta });
+    }
+    if (vigorAgora(p.vigor) < vigorPack(p)) p.vigor = { v: vigorPack(p), t: Date.now(), m: p.vigor?.m };
+  },
   claCaravana(j) { const id = j.ia?.caravana?.C; return id ? { C: CLAS_NPC.find((o) => o.id === id), E: this.clasNpc?.[id] } : null; },
   // ---------- o passo do líder (contexto do bot; antes da guerra: dirigindo, ele não larga o volante para brigar) ----------
   caravanaAmiga(j, dt) {
@@ -435,6 +448,7 @@ export const Caravana = {
       if (!K.faz) { K.faz = this.tempo + tempoCriar({ custo: custoPack(A.merch, j.prog.prof?.mer) }); j.acao = { nome: 'Craft', ts: 1 }; return true; }
       if (this.tempo < K.faz) return true;
       K.faz = 0; j.acao = null;
+      if (K.missao) this.bancarPackMissaoNpc(E, j, A);
       const motivo = this.fazerPackUm(j, A.id);
       if (motivo) K.travou = (K.travou || 0) + 1; else K.feitos++;
       return true;
