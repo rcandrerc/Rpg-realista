@@ -5,6 +5,7 @@ extends PanelContainer
 # A escolha fica guardada no aparelho (user://aparencia.json).
 
 const CabeloTroca = preload("res://cabelo_troca.gd")
+const RoupaTroca = preload("res://roupa_troca.gd")
 # CRIADOR (shared/dados.js); null = a cor original
 const CORES := {
 	"cabelo": [null, 0x1c1a1f, 0x3b2619, 0x6b4429, 0xa8401c, 0xd9b36c, 0xe9e4d8, 0x9a9894, 0x2f4f9c, 0xd9799a, 0x3f7a4a, 0x5b3a8a, 0x9c1c24],
@@ -19,7 +20,7 @@ const ARQUIVO := "user://aparencia.json"
 const LARGURA := 470.0
 
 var heroi: Node3D
-var estado := {"penteado": "", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0}
+var estado := {"penteado": "", "traje": "", "traje_cor": "green", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0}
 var _mats_cabelo := []
 var _medias := {}
 var _botoes := {} # chave -> [[valor, botão]]
@@ -33,6 +34,10 @@ func _init() -> void:
 					estado[k] = d[k]
 	if not (estado.penteado in CabeloTroca.IDS):
 		estado.penteado = ""
+	if not (estado.traje in RoupaTroca.FORMAS):
+		estado.traje = ""
+	if not (estado.traje_cor in RoupaTroca.CORES):
+		estado.traje_cor = "green"
 	_montar()
 
 # ----- aplicar no corpo -----
@@ -45,6 +50,7 @@ func aplicar_tudo() -> void:
 	if heroi == null:
 		return
 	_mats_cabelo = CabeloTroca.aplicar(heroi, estado.penteado)
+	RoupaTroca.aplicar(heroi, estado.traje, estado.traje_cor)
 	heroi.scale = Vector3.ONE * clampf(float(estado.altura), ALTURA[0], ALTURA[1])
 	for k in ["cabelo", "olhos", "pele"]:
 		_tingir(k)
@@ -134,6 +140,9 @@ func _escolher(chave: String, valor) -> void:
 	estado[chave] = valor
 	if chave == "penteado":
 		aplicar_tudo()
+	elif chave == "traje" or chave == "traje_cor":
+		if heroi:
+			RoupaTroca.aplicar(heroi, estado.traje, estado.traje_cor)
 	elif chave == "altura":
 		if heroi:
 			heroi.scale = Vector3.ONE * float(valor)
@@ -174,7 +183,7 @@ func _montar() -> void:
 	vb_fora.add_theme_constant_override("separation", 10)
 	add_child(vb_fora)
 	vb_fora.add_child(_rotulo("APARÊNCIA", 22, OURO))
-	vb_fora.add_child(_rotulo("Teste da Yukmei: penteado, cores e altura, como no jogo.", 17, TEXTO))
+	vb_fora.add_child(_rotulo("Teste da Yukmei: penteado, traje, cores e altura.", 17, TEXTO))
 	var rol := ScrollContainer.new()
 	rol.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -199,6 +208,23 @@ func _montar() -> void:
 		b.pressed.connect(_escolher.bind("penteado", id))
 		fp.add_child(b)
 		_botoes["penteado"].append([id, b])
+	# traje (André 2026-12-06): molde de roupa dos VRoid CC0 + textura "Elegant Dress" do Booth
+	for par in [["traje", "Traje", [""] + RoupaTroca.FORMAS, RoupaTroca.NOMES_FORMA], ["traje_cor", "Cor do traje", RoupaTroca.CORES, RoupaTroca.NOMES_COR]]:
+		vb.add_child(_rotulo(par[1], 19, OURO))
+		var ft := HFlowContainer.new()
+		ft.add_theme_constant_override("h_separation", 8)
+		ft.add_theme_constant_override("v_separation", 8)
+		vb.add_child(ft)
+		_botoes[par[0]] = []
+		for v in par[2]:
+			var b := Button.new()
+			b.text = par[3][v]
+			b.custom_minimum_size = Vector2(130, 52)
+			b.add_theme_font_size_override("font_size", 18)
+			b.add_theme_color_override("font_color", TEXTO)
+			b.pressed.connect(_escolher.bind(par[0], v))
+			ft.add_child(b)
+			_botoes[par[0]].append([v, b])
 	# cores
 	for k in ["cabelo", "olhos", "pele"]:
 		vb.add_child(_rotulo(TITULOS[k], 19, OURO))
@@ -241,11 +267,12 @@ func _marcar() -> void:
 	for k in _botoes:
 		for par in _botoes[k]:
 			var b: Button = par[1]
-			var on: bool = estado[k] == par[0] or (par[0] != null and estado[k] != null and k != "penteado" and int(estado[k]) == int(par[0]))
+			var texto: bool = k in ["penteado", "traje", "traje_cor"]
+			var on: bool = estado[k] == par[0] or (not texto and par[0] != null and estado[k] != null and int(estado[k]) == int(par[0]))
 			var fundo := Color(0.16, 0.14, 0.11)
-			if k != "penteado" and par[0] != null:
+			if not texto and par[0] != null:
 				fundo = Color.hex(int(par[0]) << 8 | 0xff)
-			elif on and k == "penteado":
+			elif on and texto:
 				fundo = Color(0.33, 0.24, 0.12)
 			var sb := _caixa(fundo, OURO if on else Color(0.45, 0.38, 0.26), 4 if on else 1)
 			for st in ["normal", "hover", "pressed", "focus"]:

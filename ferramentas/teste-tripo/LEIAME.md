@@ -74,3 +74,8 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - `cabelo_troca.gd` + `cabelos/<id>/`: os cabelos de moça do jogo (vivi, vita, victoria, shino, shibu, shibu_sombrio)
   com as molas originais do VRM (no jogo o .glb "baked" perdeu as molas). Encaixe pelo rosto (uma escala só, meia
   volta do VRM 0.x). Gerar de novo: `godot --headless --path ferramentas/teste-tripo -s prep_cabelos.gd`.
+- Traje (2026-12-06): `roupa_troca.gd` + `roupas/<forma>/` (gerados por `prep_roupas.gd`). Moldes de roupa dos
+  modelos VRoid CC0 (opengameart "VRoid Studio CC0 models": casaco = AvatarSample_D_Darkness, vestido =
+  HairSample_Female, curto = AvatarSample_E). Texturas `roupas/textura_*.png` = "Elegant dress with transparent
+  sleeves" (The_Gambling_Jester, Booth 3002254), reduzidas para 1024. A roupa é presa osso a osso no corpo dela e
+  empurrada para fora da pele dela (`_por_fora`). Só na pracinha.
