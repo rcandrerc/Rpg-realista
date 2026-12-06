@@ -185,11 +185,12 @@ export const Reputacao = {
     const A = j.prog.repA, feito = this.feitasHojeRep(j, agora).f[cid] || '';
     if (A?.cid === cid && A.tipo === 'escolta') {
       const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga, c = L?.prog?.carrinho;
-      const fase = !K ? '' : !A.perto ? ' · vá até o líder (a pé, fazendo os packs)' : K.fase === 'ir' || K.fase === 'entregar' ? ' · na estrada' : ' · o líder está fazendo os packs';
+      const PA0 = K && (this.mercadoresPack?.() || []).find((n) => n.id === K.A), vai = !A.perto && PA0 && ['carro', 'fazer'].includes(K.fase);
+      const fase = !K ? '' : !A.perto ? (vai ? ` · vá até o mercador ${PA0.nome.split(',')[0]}: o líder faz os packs lá e espera você` : ' · vá até o líder') : K.fase === 'ir' || K.fase === 'entregar' ? ' · na estrada' : ' · o líder está fazendo os packs';
       // André 2026-12-05: a vida do carrinho na tela e o trajeto no mapa (só durante a missão): líder -> onde faz os packs -> entrega
       const ms = K ? this.mercadoresPack?.() || [] : [], PA = ms.find((n) => n.id === K?.A), PB = ms.find((n) => n.id === K?.B), r2 = (v) => Math.round(v * 10) / 10;
       const rota = L && PB ? [[r2(L.x), r2(L.z)], ...(PA && !['ir', 'entregar'].includes(K.fase) ? [[r2(PA.x), r2(PA.z)]] : []), [r2(PB.x), r2(PB.z)]] : null;
-      return { tipo: A.tipo, txt: this.textoMissaoRep(A) + fase, ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: L?.x ?? A.x, z: L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0,
+      return { tipo: A.tipo, txt: this.textoMissaoRep(A) + fase, ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: vai ? PA0.x : L?.x ?? A.x, z: vai ? PA0.z : L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0,
         perto: A.perto ? 1 : 0, car: c && K ? [Math.max(0, Math.round(c.quebrado ? 0 : c.vida ?? 0)), Math.round(c.vm || c.vida || 1)] : null, rota };
     }
     if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
@@ -276,15 +277,20 @@ export const Reputacao = {
   passoEscoltaRep(j, A, agora) {
     const C = this.claRep(A.cid), K = this.clasNpc?.[A.cid]?.car, L = liderDoClaCtx(this, C)?.amiga;
     if (!K || !L) return true; // ainda não saiu: espera (o tempo da missão corre)
-    if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: `A caravana de ${C.n} saiu! Vá até o líder` }); }
+    if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: (() => { const PA = this.mercadoresPack?.().find((n) => n.id === K.A); return PA ? `A caravana de ${C.n} saiu! O líder vai fazer os packs no mercador ${PA.nome.split(',')[0]} e espera você lá` : `A caravana de ${C.n} saiu! Vá até o líder`; })() }); }
     if (A.car !== K.id) return true;
     if (A.perto) K.solta = 1;
-    A.x = L.x; A.z = L.z;
+    // André 2026-12-06 ("o líder... rodando no mapa que nem uma louca. E eu tô tentando seguir"): antes de você chegar, o
+    // ponto da missão é o mercador onde ele faz os packs (parado), não o líder andando até lá (montado, mais rápido que você)
+    const PA = !A.perto && ['carro', 'fazer'].includes(K.fase) ? this.mercadoresPack?.().find((n) => n.id === K.A) : null;
+    A.x = PA ? PA.x : L.x; A.z = PA ? PA.z : L.z;
     const d = Math.hypot(j.x - L.x, j.z - L.z);
     // André 2026-12-05: o líder vai a pé fazer os packs; você tem 10 min (REPUTACAO.escolta.chegar) para chegar a 5 m dele.
     // Chegou: o carrinho sai (K.solta, shared/caravana.js) e começam os 50 min (escolta.estrada) para entregar
     if (!A.perto) {
-      if (d <= REPUTACAO.escolta.junto) {
+      // ou os dois no mercador dos packs (o robô de teste parava na frente do mercador e o líder do outro lado: 6 m, não contava)
+      const noMerc = PA && Math.hypot(j.x - PA.x, j.z - PA.z) <= 10 && Math.hypot(L.x - PA.x, L.z - PA.z) <= 10;
+      if (d <= REPUTACAO.escolta.junto || noMerc) {
         A.perto = agora; A.ate = agora + REPUTACAO.escolta.estrada * 1000; K.solta = 1; j.progSujo = true; if (K.fase === 'ir') A.ir = agora;
         this.evento({ t: 'aviso', para: j.id, texto: `Você chegou no líder! A caravana sai assim que os packs ficarem prontos. Tempo: ${Math.round(REPUTACAO.escolta.estrada / 60)} min` });
       }
