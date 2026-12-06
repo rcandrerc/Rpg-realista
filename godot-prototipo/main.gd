@@ -4207,6 +4207,7 @@ func _passo_main(dt: float) -> void:
 	hud.vigor = P.vigor() / max(1.0, P.vigor_max())
 	hud.texto_vida = "%d/%d" % [ceil(h.vida), P.st.vidaMax]
 	hud.texto_mana = "%d/%d" % [floor(h.mana), P.st.manaMax]
+	hud.texto_vigor = "%d/%d" % [floor(P.vigor()), int(P.vigor_max())]
 	hud.nivel = P.prog.nivel
 	colorir_niveis()
 	hud.xp = float(P.prog.xp) / max(1, P.xp_prox)

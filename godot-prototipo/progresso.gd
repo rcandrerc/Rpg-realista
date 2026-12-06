@@ -118,7 +118,7 @@ func definir(p: Dictionary) -> void:
 	var vg = prog.get("vigor")
 	if not (vg is Dictionary) or not vg.has("v") or not vg.has("t"):
 		vg = {"v": float(dados.vigor.max), "t": agora_ms()}
-	prog.vigor = {"v": float(vg.v), "t": float(vg.t)}
+	prog.vigor = {"v": float(vg.v), "t": float(vg.t), "m": float(vg.get("m", dados.vigor.max))} # "m" = máximo da conta: sem ele a barra voltava a 100 (André 2026-12-06)
 	var pf = prog.get("prof")
 	if not (pf is Dictionary):
 		pf = {}
