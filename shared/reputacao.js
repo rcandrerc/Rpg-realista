@@ -9,7 +9,7 @@
 // A conta fica no prog de quem chama (prog.rep[id do clã] = { r, u, q, sem, us }), igual para jogador ou bot líder.
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
 import { territorioDe } from './base.js';
-import { noTunel } from './caverna.js';
+import { noTunel, pontoDoTunel } from './caverna.js';
 import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
 import { tirar, contar } from './progresso.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
@@ -156,12 +156,28 @@ export const Reputacao = {
   // Dungeon da missão (2026-12-05): o líder do time com a missão de Dungeon daquela dungeon abre o selo sem passe, uma vez
   // (a corrida que ele abrir conta). Antes o passe ia para a mochila: dava para guardar no baú, vender ou trocar e desistir
   passeMissaoRep(j, G) { const A = j?.prog?.repA; return !!A && A.tipo === 'dungeon' && A.dg === G?.id && !(A.cr && this.corridas?.has(A.cr)); },
+  // missão de Dungeon: leva quem tem a missão e os bots do time que estão por perto até a frente do selo e abre a corrida
+  levarAoSeloMissaoRep(j, D, A) {
+    const aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
+    const mot = this.motivoCorrida?.(j); if (mot) return aviso(mot);
+    const r2 = (v) => Math.round(v * 100) / 100, o = pontoDoTunel(D.porta - 1.5, 0, D.T);
+    const leva = [j]; for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (b && b !== j && b.bot && !b.morto && Math.hypot(b.x - j.x, b.z - j.z) < 60) leva.push(b); }
+    for (const b of leva) {
+      const x0 = b.x, z0 = b.z, x = o.x + (b === j ? 0 : (Math.random() - 0.5) * 2), z = o.z + (b === j ? 0 : (Math.random() - 0.5) * 2);
+      Object.assign(b, { x, y: o.y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
+      if (b === j) { j.cliente = null; j.orcT = null; }
+      this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(o.y), z: r2(z), poco: 1 });
+    }
+    aviso(`O líder aliado levou o time até o selo da ${A.lugar}, depois do Covil`);
+    this.passeCaverna?.(j, 'usar_passe', aviso);
+    if (j.caverna) j.progSujo = true;
+  },
   abriuMissaoRep(j, C) { const A = j.prog.repA; if (A?.tipo === 'dungeon' && A.dg === C.dg) { A.cr = C.id; j.progSujo = true; } },
   // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
   feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; } return M; },
   textoMissaoRep(M) {
     if (M?.tipo === 'escolta') return `${REPUTACAO.escolta.nome}: acompanhar a caravana de pack do líder até o mercador e defender o carrinho`;
-    if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder. No selo do fundo do túnel, toque em Usar passe no selo (o líder abre para você)`;
+    if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim`;
     if (M?.tipo === 'cacada') { const n = String(TIPOS_INIMIGO[M.b]?.nome || M.b).toLowerCase(); return `${REPUTACAO.cacada.nome}: matar ${M.meta} ${/s$/.test(n) ? n : n.split(' ').map((w, i) => (i ? w : w + 's')).join(' ')} na ${M.lugar} junto com o líder`; }
     return '';
   },
@@ -307,13 +323,14 @@ export const Reputacao = {
       // (centenas de metros) o líder ficava para trás e em 60 s a missão falhava. Vale a vitória com ele lá dentro
       // (vitoriaMissaoRep); a corrida aberta para a missão que acabou sem vitória falha
       if (A.tipo === 'dungeon') {
-        // André 2026-12-06 ("uma dungeon que não tem fim, que não precisa de passe... matando mob infinitamente"): o Ir levava à
-        // boca da gruta e, no túnel, antes do selo, fica o Covil (campo de caça: os monstros voltam sempre). No Covil ele é
-        // avisado de que a dungeon começa no selo (o Ir continua na boca: a rota do mapa anda por cima da terra)
+        // André 2026-12-06 ("uma dungeon que não tem fim, que não precisa de passe... matando mob infinitamente"; e de novo:
+        // "pensei que você ia mudar a dungeon"): o Ir leva à boca da gruta e, no túnel, antes do selo, fica o Covil (campo de
+        // caça: os monstros voltam sempre). Na missão, ao pisar no túnel da gruta da missão, o líder aliado leva o time direto
+        // ao selo e abre a dungeon de verdade (corrida com começo, ondas e chefe no fim): o Covil fica para trás
         const D = DUNGEONS.find((o) => o.id === A.dg);
-        if (D && !j.corrida && !A.cr && this.tempo >= (A.cvT || 0)) {
+        if (D && !j.corrida && !A.cr && !j.caverna && j.chao !== false && this.tempo >= (A.cvT || 0)) {
           const c = noTunel(D.T, j.x, j.z);
-          if (c && c.s < D.porta - 6) { A.cvT = this.tempo + 30; this.evento({ t: 'aviso', para: j.id, texto: `Aqui é o Covil da gruta: os monstros voltam sempre. A ${A.lugar} começa no selo, no fundo do túnel: vá até ele e toque em Usar passe no selo` }); }
+          if (c && c.s > 1 && c.s < D.porta - 1.5) { A.cvT = this.tempo + 5; this.levarAoSeloMissaoRep(j, D, A); }
         }
         if (j.corrida && this.corridas?.get(j.corrida)?.dg === A.dg && !A.cr) A.cr = j.corrida; // entrou na corrida do time
         if (A.cr && !this.corridas?.has(A.cr)) this.fimMissaoRep(j, false, `A corrida na ${A.lugar} acabou sem vitória: a missão falhou`);

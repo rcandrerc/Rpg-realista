@@ -188,19 +188,23 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   REPUTACAO.tipos = t0;
 }
 
-// 13) Dungeon: no Covil da gruta (antes do selo, os monstros voltam sempre) avisa que a dungeon começa no selo
-// (André 2026-12-06: "uma dungeon que não tem fim, que não precisa de passe... matando mob infinitamente")
+// 13) Dungeon: ao pisar no túnel da gruta da missão (no Covil, antes do selo, os monstros voltam sempre) o líder aliado
+// leva o time direto ao selo e abre a corrida (André 2026-12-06: "uma dungeon que não tem fim... pensei que você ia mudar")
 {
   const { DUNGEONS, CACA } = await import('../../shared/dados.js');
   const { noTunel } = await import('../../shared/caverna.js');
   const Y1 = s.adicionarJogador('Y1', 'Covil', undefined, { conta: 609 }); Y1.criando = false; Y1.ciente = true; Y1.prog.nivel = 50;
   const D = DUNGEONS.find((o) => o.id === 'velados'), cv = CACA.find((c) => noTunel(D.T, c.x, c.z));
   Y1.prog.repA = { cid: 'chama', tipo: 'dungeon', dg: 'velados', lugar: D.nome, x: 0, z: 0, r: 6, meta: 1, n: 0, ate: Date.now() + 3600e3, lg: 0, mt: 0 };
-  Y1.x = cv.x; Y1.z = cv.z;
+  Y1.x = cv.x; Y1.z = cv.z; Y1.chao = true;
   const av = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
-  ok(av.some((t) => /Covil da gruta.*começa no selo/.test(t)), `no Covil: avisa do selo (${av.join(' | ')})`);
+  const c1 = noTunel(D.T, Y1.x, Y1.z);
+  ok(c1 && c1.s > D.porta - 4 && s.dungeonDoSelo(Y1.x, Y1.z) === D, `no Covil: levado até o selo (s ${c1?.s.toFixed(1)}, selo ${D.porta})`);
+  ok(Y1.corrida && Y1.caverna && Y1.prog.repA.cr === Y1.corrida && s.corridas.get(Y1.corrida)?.dg === 'velados', `a corrida da dungeon abriu de graça (${av.join(' | ')})`);
+  ok(s.corridas.get(Y1.corrida).ondas.some((w) => w.chefe), 'a corrida tem chefe no fim');
   const av2 = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
-  ok(!av2.some((t) => /Covil da gruta/.test(t)), 'o aviso não repete a cada segundo');
+  ok(!av2.some((t) => /levou o time/.test(t)) && Y1.prog.repA, 'não leva de novo e a missão segue');
+  s.fimCorrida?.(s.corridas.get(Y1.corrida)); Y1.corrida = null; Y1.caverna = null;
   Y1.prog.repA = null;
 }
 
