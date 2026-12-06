@@ -209,7 +209,8 @@ static func _cor(c: int) -> Color:
 # com a troca de cor no meio. Um por jeito de transparência e de lado desenhado.
 static func _shader(base: StandardMaterial3D, pele := false, rosto := false) -> Shader:
 	var tr := base.transparency
-	var modos := ["blend_mix", "depth_draw_opaque", "diffuse_toon", "specular_disabled",
+	var brilho: bool = base.has_meta("brilho_cabelo") # main.cabelo_brilhante (só os corpos de CABELO_BRILHO)
+	var modos := ["blend_mix", "depth_draw_opaque", "diffuse_toon", "specular_toon" if brilho else "specular_disabled",
 		["cull_back", "cull_front", "cull_disabled"][base.cull_mode]]
 	if tr == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
 		modos.append("depth_prepass_alpha")
@@ -250,6 +251,7 @@ uniform float rim_tint = 0.6;
 uniform vec3 uv1_scale = vec3(1.0);
 uniform vec3 uv1_offset = vec3(0.0);
 %s
+%s
 void vertex() {
 	UV = UV * uv1_scale.xy + uv1_offset.xy;
 }
@@ -257,13 +259,14 @@ void fragment() {
 	vec4 t = texture(texture_albedo, UV);
 	t.rgb = tingir_cor(t.rgb);
 	ALBEDO = albedo.rgb * t.rgb;
-	ROUGHNESS = 1.0;
-	METALLIC = 0.0;
-	SPECULAR = 0.0;
+	%s
 	%s
 	%s
 }
-%s""" % [", ".join(modos), TINTA, alfa, rim, luz]
+%s""" % [", ".join(modos), TINTA,
+		"uniform sampler2D texture_normal : hint_normal, filter_linear_mipmap, repeat_enable;\nuniform float normal_scale = 0.8;" if brilho else "",
+		"ROUGHNESS = 0.55;\n\tMETALLIC = 0.0;\n\tSPECULAR = 0.55;\n\tNORMAL_MAP = texture(texture_normal, UV).rgb;\n\tNORMAL_MAP_DEPTH = normal_scale;" if brilho else "ROUGHNESS = 1.0;\n\tMETALLIC = 0.0;\n\tSPECULAR = 0.0;",
+		alfa, rim, luz]
 	if not _shaders.has(codigo):
 		var sh := Shader.new()
 		sh.code = codigo
@@ -285,6 +288,9 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 	sm.set_shader_parameter("rim_tint", base.rim_tint)
 	sm.set_shader_parameter("uv1_scale", base.uv1_scale)
 	sm.set_shader_parameter("uv1_offset", base.uv1_offset)
+	if base.has_meta("brilho_cabelo"):
+		sm.set_shader_parameter("texture_normal", base.normal_texture)
+		sm.set_shader_parameter("normal_scale", base.normal_scale)
 	sm.set_shader_parameter("tinta_cor", _esp(alvo))
 	sm.set_shader_parameter("tinta_media", _esp(media(base.albedo_texture, parte == "pele")))
 	sm.set_shader_parameter("tinta_piso", _esp(Color8(0x4a, 0x30, 0x24)))
