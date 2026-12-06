@@ -303,7 +303,9 @@ export const Caravana = {
     if (L.corrida || this.naDungeon?.(L)) return false; // o líder está numa dungeon: sai de lá antes de montar a caravana
     const t = this.tempo, p = L.prog, mo = p.mochila;
     if (!this.carrinhoLiderNpc(E, L, C) && !guardar(mo, { k: 'carrinho', n: 1 })) return false; // o clã empresta o carrinho
-    const c = L.prog.carrinho; if (c?.quebrado) { c.quebrado = false; c.vida = VEICULOS.carrinho.vida; }
+    // André 2026-12-06 ("o carrinho já devia estar com a vida baixa... na primeira onda... se desmontou e a missão falhou"):
+    // a caravana da missão sai sempre com o carrinho consertado (vida cheia), em todo clã
+    const c = L.prog.carrinho; if (c) { c.quebrado = false; c.vida = VEICULOS.carrinho.vida; c.vm = VEICULOS.carrinho.vida; }
     if (c?.chao && dist(c.chao, L) > 60) { (c.packs || []).forEach((pk, i) => this.packNoChao(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null; if (contar(mo, 'carrinho') < 1) guardar(mo, { k: 'carrinho', n: 1 }); }
     const grupo = ctxs.filter((x) => x.amiga && !x.amiga.morto && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
     const nv = p.nivel | 0, cap = (c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade) + 1;
