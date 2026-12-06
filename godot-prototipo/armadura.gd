@@ -551,10 +551,6 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 			mi.visible = false
 	if esq.get_node_or_null("Roupa_base") != null:
 		return
-	# André 2026-12-06 (print da Yukmei): corpo sem blusa do VRoid (Tops) já vem com a roupa de baixo e a pele dele;
-	# a pele pintada e a calcinha feitas para a Ruiva viravam um short laranja por cima dela
-	if _fonte(raiz, "Tops") == null:
-		return
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
 		return
@@ -790,10 +786,6 @@ static func _tronco(raiz: Node3D, esq: Skeleton3D) -> MeshInstance3D:
 		return ja
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
-		return null
-	# André 2026-12-06: a Yukmei (VRoid Studio 2.x, mesmo nome de malha da Ruiva) tem o próprio peito; o tronco e a
-	# pele da Ruiva não entram nela (mudariam o visual que ele fez)
-	if str(raiz.get_meta("visual", "ruiva")) != "ruiva":
 		return null
 	var arq := ""
 	for k in TRONCOS:
