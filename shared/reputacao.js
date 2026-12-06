@@ -9,6 +9,7 @@
 // A conta fica no prog de quem chama (prog.rep[id do clã] = { r, u, q, sem, us }), igual para jogador ou bot líder.
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
 import { territorioDe } from './base.js';
+import { noTunel } from './caverna.js';
 import { REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
 import { tirar, contar } from './progresso.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
@@ -150,7 +151,7 @@ export const Reputacao = {
   feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; } return M; },
   textoMissaoRep(M) {
     if (M?.tipo === 'escolta') return `${REPUTACAO.escolta.nome}: acompanhar a caravana de pack do líder até o mercador e defender o carrinho`;
-    if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder (ele abre o selo para você)`;
+    if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder. No selo do fundo do túnel, toque em Usar passe no selo (o líder abre para você)`;
     if (M?.tipo === 'cacada') { const n = String(TIPOS_INIMIGO[M.b]?.nome || M.b).toLowerCase(); return `${REPUTACAO.cacada.nome}: matar ${M.meta} ${/s$/.test(n) ? n : n.split(' ').map((w, i) => (i ? w : w + 's')).join(' ')} na ${M.lugar} junto com o líder`; }
     return '';
   },
@@ -291,6 +292,14 @@ export const Reputacao = {
       // (centenas de metros) o líder ficava para trás e em 60 s a missão falhava. Vale a vitória com ele lá dentro
       // (vitoriaMissaoRep); a corrida aberta para a missão que acabou sem vitória falha
       if (A.tipo === 'dungeon') {
+        // André 2026-12-06 ("uma dungeon que não tem fim, que não precisa de passe... matando mob infinitamente"): o Ir levava à
+        // boca da gruta e, no túnel, antes do selo, fica o Covil (campo de caça: os monstros voltam sempre). No Covil ele é
+        // avisado de que a dungeon começa no selo (o Ir continua na boca: a rota do mapa anda por cima da terra)
+        const D = DUNGEONS.find((o) => o.id === A.dg);
+        if (D && !j.corrida && !A.cr && this.tempo >= (A.cvT || 0)) {
+          const c = noTunel(D.T, j.x, j.z);
+          if (c && c.s < D.porta - 6) { A.cvT = this.tempo + 30; this.evento({ t: 'aviso', para: j.id, texto: `Aqui é o Covil da gruta: os monstros voltam sempre. A ${A.lugar} começa no selo, no fundo do túnel: vá até ele e toque em Usar passe no selo` }); }
+        }
         if (j.corrida && this.corridas?.get(j.corrida)?.dg === A.dg && !A.cr) A.cr = j.corrida; // entrou na corrida do time
         if (A.cr && !this.corridas?.has(A.cr)) this.fimMissaoRep(j, false, `A corrida na ${A.lugar} acabou sem vitória: a missão falhou`);
         continue;

@@ -181,3 +181,19 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); ok(daChama(M), `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
   REPUTACAO.tipos = t0;
 }
+
+// 13) Dungeon: no Covil da gruta (antes do selo, os monstros voltam sempre) avisa que a dungeon começa no selo
+// (André 2026-12-06: "uma dungeon que não tem fim, que não precisa de passe... matando mob infinitamente")
+{
+  const { DUNGEONS, CACA } = await import('../../shared/dados.js');
+  const { noTunel } = await import('../../shared/caverna.js');
+  const Y1 = s.adicionarJogador('Y1', 'Covil', undefined, { conta: 609 }); Y1.criando = false; Y1.ciente = true; Y1.prog.nivel = 50;
+  const D = DUNGEONS.find((o) => o.id === 'velados'), cv = CACA.find((c) => noTunel(D.T, c.x, c.z));
+  Y1.prog.repA = { cid: 'chama', tipo: 'dungeon', dg: 'velados', lugar: D.nome, x: 0, z: 0, r: 6, meta: 1, n: 0, ate: Date.now() + 3600e3, lg: 0, mt: 0 };
+  Y1.x = cv.x; Y1.z = cv.z;
+  const av = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
+  ok(av.some((t) => /Covil da gruta.*começa no selo/.test(t)), `no Covil: avisa do selo (${av.join(' | ')})`);
+  const av2 = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
+  ok(!av2.some((t) => /Covil da gruta/.test(t)), 'o aviso não repete a cada segundo');
+  Y1.prog.repA = null;
+}
