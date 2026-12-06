@@ -226,7 +226,12 @@ export const Reputacao = {
     if (!de || c.tipo === 'jogador') return;
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || A.tipo !== 'cacada' || c.tipo !== A.b || j.bot) continue;
-      if (!(de === j || (j.time && j.time === de.time))) continue;
+      // André 2026-12-06 ("horas conta, horas não conta... se é só o que o meu parceiro mata"): conta o bicho que caiu pela mão
+      // de você, de alguém do seu time, dos recrutas que escoltam o líder aliado (eles não entram no time: timeDaEscolta), ou
+      // que você ou alguém do time acertou antes (c.atacantes), mesmo que o último golpe seja de outro
+      const T = j.time, deT = de.time || this.timeDaEscolta?.(de);
+      const bateu = [...(c.atacantes || [])].some((id) => id === j.id || (T && T.membros.includes(id)));
+      if (!(de === j || (T && T === deT) || bateu)) continue;
       if (Math.hypot(c.x - A.x, c.z - A.z) > A.r + 10) continue;
       A.n = (A.n | 0) + 1; j.progSujo = true;
       if (A.n >= A.meta) this.fimMissaoRep(j, true);

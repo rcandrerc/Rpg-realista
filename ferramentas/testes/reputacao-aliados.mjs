@@ -84,7 +84,13 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const morto = (tipo) => ({ tipo, x: A.x, z: A.z });
   s.abateMissaoRep(morto('outro_bicho'), P);
   ok(P.prog.repA.n === 0, 'outro bicho não conta');
-  for (let i = 0; i < 19; i++) s.abateMissaoRep(morto(A.b), i % 2 ? P : d);
+  // 2026-12-06: golpe final de quem não é do time não conta, a não ser que você ou o time tenham acertado o bicho antes
+  const estranho = { id: 'estranho_x', tipo: 'jogador', bot: true };
+  s.abateMissaoRep(morto(A.b), estranho);
+  ok(P.prog.repA.n === 0, 'último golpe de estranho, sem você ter batido: não conta');
+  s.abateMissaoRep({ ...morto(A.b), atacantes: new Set([P.id]) }, estranho);
+  ok(P.prog.repA.n === 1, 'você bateu e outro deu o último golpe: conta');
+  for (let i = 0; i < 18; i++) s.abateMissaoRep(morto(A.b), i % 2 ? P : d);
   ok(P.prog.repA.n === 19, 'abates do jogador e do líder no time contam');
   const r0 = s.repCom(P, 'chama').r;
   const a3 = avisos(() => s.abateMissaoRep(morto(A.b), P));
