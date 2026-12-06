@@ -39,3 +39,24 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - As pernas deste lobo são curtas para o corpo: o caminho da pata no chão é limitado ao que a perna alcança e, passando
   disso, o ritmo sobe (galope a 9 m/s ≈ 3,6 passadas/s, como cão de corrida).
 - É o primeiro jeito do botão "Corrida"; os A-D do lobo do jogo continuam no botão para comparar.
+
+## Elfa guerreira (André, 2026-12-04)
+
+- `elfa.glb`: elfa guerreira que o André fez no Tripo. Veio sem esqueleto (69 pedaços); ganhou esqueleto Mixamo
+  (65 ossos `mixamorig`) e pesos com `elfa_rig_blender.py` (bpy do Blender 5.3). Abre primeiro no app.
+- Ela usa só as animações do jogo (pasta `anims/`, passadas pelo `retarget.gd`); não tem as do Tripo.
+- Botão "Personagem" no alto troca entre a elfa e a moça no mesmo lugar.
+
+## Yukmei, personagem do VRoid Studio (André, 2026-12-06)
+
+- `yukmei.vrm`: VRM 1.0 que o André fez no VRoid Studio (PC), de roupa de baixo de propósito, cabelo claro para tingir
+  no jogo. Vai cru no pacote (`include_filter` `*.vrm`) e abre primeiro no botão "Personagem" (Yukmei, elfa, moça).
+- Só integração técnica, nada repintado: `vrm_carregar.gd` lê o .vrm na hora com o GLTFDocument do Godot; materiais
+  MToon (o sombreado do VRoid) pelo `vrm/mtoon_import.gd` e `addons/Godot-MToon-Shader/` (cópias do godot-vrm, MIT,
+  sem class_name porque o boot só conhece as classes do APK); molas do cabelo e do busto no SpringBoneSimulator3D com
+  os números e colisores do próprio VRM (VRMC_springBone).
+- Cada material do VRoid fica separado (rosto, olhos, pele, roupa, sapato, cabelo): base para trocar roupa por
+  material e tingir o cabelo quando vier a versão vestida.
+- Animações do jogo (`anims/`) pelo `retarget.gd`, agora com `mapa` (osso do Mixamo -> osso humano do VRM, tabela
+  `MIXAMO_VRM` no main.gd). Ela fica com a altura do VRoid (não estica para 1,72 m).
+- O app abre a pé; o lobo continua no botão "Montar no lobo".

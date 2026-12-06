@@ -3,7 +3,30 @@ extends Node3D
 # joystick nasce onde o dedo toca na esquerda (andar, trote, correr no fim, mistura suave), arrastar o
 # resto da tela gira a câmera, pinça dá zoom, golpe e magia no canto de baixo à direita. Nada aqui entra no jogo.
 
-const MODELO := "res://moca.glb"
+# personagens do teste: o botão "Personagem" no alto troca entre eles. 2026-12-06: a Yukmei (VRoid Studio do André,
+# .vrm 1.0, abre primeiro), depois a elfa e a moça.
+const MODELOS := [["YUKMEI", "res://yukmei.vrm"], ["ELFA", "res://elfa.glb"], ["MOÇA", "res://moca.glb"]]
+var modelo_i := 0
+const VrmCarregar = preload("res://vrm_carregar.gd")
+# osso do Mixamo -> osso humano do VRM (VRMC_vrm humanBones); o vrm_carregar diz qual osso do esqueleto é cada um
+const MIXAMO_VRM := {
+	"Hips": "hips", "Spine": "spine", "Spine1": "chest", "Spine2": "upperChest", "Neck": "neck", "Head": "head",
+	"LeftShoulder": "leftShoulder", "LeftArm": "leftUpperArm", "LeftForeArm": "leftLowerArm", "LeftHand": "leftHand",
+	"RightShoulder": "rightShoulder", "RightArm": "rightUpperArm", "RightForeArm": "rightLowerArm", "RightHand": "rightHand",
+	"LeftUpLeg": "leftUpperLeg", "LeftLeg": "leftLowerLeg", "LeftFoot": "leftFoot", "LeftToeBase": "leftToes",
+	"RightUpLeg": "rightUpperLeg", "RightLeg": "rightLowerLeg", "RightFoot": "rightFoot", "RightToeBase": "rightToes",
+	"LeftHandThumb1": "leftThumbMetacarpal", "LeftHandThumb2": "leftThumbProximal", "LeftHandThumb3": "leftThumbDistal",
+	"LeftHandIndex1": "leftIndexProximal", "LeftHandIndex2": "leftIndexIntermediate", "LeftHandIndex3": "leftIndexDistal",
+	"LeftHandMiddle1": "leftMiddleProximal", "LeftHandMiddle2": "leftMiddleIntermediate", "LeftHandMiddle3": "leftMiddleDistal",
+	"LeftHandRing1": "leftRingProximal", "LeftHandRing2": "leftRingIntermediate", "LeftHandRing3": "leftRingDistal",
+	"LeftHandPinky1": "leftLittleProximal", "LeftHandPinky2": "leftLittleIntermediate", "LeftHandPinky3": "leftLittleDistal",
+	"RightHandThumb1": "rightThumbMetacarpal", "RightHandThumb2": "rightThumbProximal", "RightHandThumb3": "rightThumbDistal",
+	"RightHandIndex1": "rightIndexProximal", "RightHandIndex2": "rightIndexIntermediate", "RightHandIndex3": "rightIndexDistal",
+	"RightHandMiddle1": "rightMiddleProximal", "RightHandMiddle2": "rightMiddleIntermediate", "RightHandMiddle3": "rightMiddleDistal",
+	"RightHandRing1": "rightRingProximal", "RightHandRing2": "rightRingIntermediate", "RightHandRing3": "rightRingDistal",
+	"RightHandPinky1": "rightLittleProximal", "RightHandPinky2": "rightLittleIntermediate", "RightHandPinky3": "rightLittleDistal",
+}
+var mapa_ossos := {} # Mixamo -> osso dela (só VRM; vazio = mesmos nomes do Mixamo)
 const VEL_ANDAR := 1.5
 const VEL_TROTE := 2.8
 const VEL_CORRER := 4.6
@@ -291,12 +314,27 @@ func _espantalho() -> void:
 
 # ---------------- ela ----------------
 func _heroi() -> void:
-	var cena: PackedScene = load(MODELO)
-	heroi = cena.instantiate()
-	add_child(heroi)
-	heroi.position = Vector3(0, 0.12, 0)
-	_ajustar_altura(heroi, 1.72)
+	var caminho: String = MODELOS[modelo_i][1]
+	mapa_ossos = {}
+	if caminho.ends_with(".vrm"):
+		# VRoid: fica com a altura que o André fez (sem esticar para 1,72 m); pés na origem
+		heroi = VrmCarregar.carregar(caminho)
+		var humano: Dictionary = heroi.get_meta("humano", {})
+		for k in MIXAMO_VRM:
+			if humano.has(MIXAMO_VRM[k]):
+				mapa_ossos[k] = humano[MIXAMO_VRM[k]]
+		add_child(heroi)
+		heroi.position = Vector3(0, 0.12, 0)
+	else:
+		var cena: PackedScene = load(caminho)
+		heroi = cena.instantiate()
+		add_child(heroi)
+		heroi.position = Vector3(0, 0.12, 0)
+		_ajustar_altura(heroi, 1.72)
 	anim = _achar_anim(heroi)
+	if anim == null and _esqueleto(heroi): # modelo sem animação própria (a elfa): só as do jogo
+		anim = AnimationPlayer.new()
+		heroi.add_child(anim)
 	if anim:
 		for n in anim.get_animation_list():
 			var b := n.to_lower()
@@ -338,7 +376,7 @@ func _animacoes_do_jogo() -> void:
 		var ap := _achar_anim(cena)
 		if sk and ap and ap.get_animation_list().size() > 0:
 			if rt == null:
-				rt = Retarget.new(sk, dst)
+				rt = Retarget.new(sk, dst, mapa_ossos)
 			else:
 				rt.src = sk
 			var a := rt.converter(ap.get_animation(ap.get_animation_list()[0]), caminho)
@@ -353,11 +391,29 @@ func _animacoes_do_jogo() -> void:
 
 # botão no alto: troca entre as animações do jogo e as do Tripo
 func _trocar_animacoes() -> void:
-	if nomes_jogo.is_empty():
+	if nomes_jogo.is_empty() or nomes_tripo.is_empty(): # a elfa só tem as do jogo
 		return
 	usando_jogo = not usando_jogo
 	nomes = (nomes_jogo if usando_jogo else nomes_tripo).duplicate()
 	_montar_arvore()
+
+# botão no alto: troca de personagem no mesmo lugar
+func _trocar_personagem() -> void:
+	var pos := heroi.global_position
+	var rot := heroi.rotation.y
+	heroi.queue_free()
+	heroi = null
+	arvore = null
+	anim = null
+	nomes = {}
+	nomes_tripo = {}
+	nomes_jogo = {}
+	modelo_i = (modelo_i + 1) % MODELOS.size()
+	_heroi()
+	heroi.global_position.x = pos.x
+	heroi.global_position.z = pos.z
+	heroi.rotation.y = rot
+	heroi.visible = not montado or ruiva == null
 
 func _esqueleto(n: Node) -> Skeleton3D:
 	if n is Skeleton3D:
@@ -465,7 +521,7 @@ func _lobo() -> void:
 		sk.add_child(pose)
 		pose.preparar(sk)
 		_pintar_ruiva(ruiva)
-	_montar(true)
+	_montar(false) # 2026-12-06: abre a pé, com a Yukmei; "Montar no lobo" continua no botão
 
 # mesmo estilo do pintar() do jogo (main.gd do Age of Embers) para a Ruiva: toon, contorno escuro, cabelo ruivo
 func _pintar_ruiva(raiz: Node) -> void:
@@ -644,6 +700,12 @@ func _desenhar() -> void:
 			hud.draw_rect(r, COR_BORDA, false, 2.0)
 			var w := fb.get_string_size(par[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			hud.draw_string(fb, r.position + Vector2((r.size.x - w) * 0.5, 31), par[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.92, 0.7))
+	var rp := _rect_personagem()
+	hud.draw_rect(rp, Color(0.1, 0.088, 0.072, 0.88))
+	hud.draw_rect(rp, COR_BORDA, false, 2.0)
+	var tp := "Personagem: " + String(MODELOS[modelo_i][0])
+	var wp := fb.get_string_size(tp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	hud.draw_string(fb, rp.position + Vector2((rp.size.x - wp) * 0.5, 32), tp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.92, 0.7))
 	if Time.get_ticks_msec() < 9000: # dica só no começo
 		var f := ThemeDB.fallback_font
 		var txt := "Esquerda: joystick (metade anda, fim corre)   ·   Resto da tela: girar câmera   ·   Dois dedos: zoom"
@@ -661,6 +723,9 @@ func _rect_lento() -> Rect2:
 
 func _rect_troca() -> Rect2:
 	return Rect2(Vector2(hud.size.x - 250, 14), Vector2(230, 48))
+
+func _rect_personagem() -> Rect2:
+	return Rect2(Vector2(hud.size.x - 750, 14), Vector2(230, 48))
 
 func _dist_pinca() -> float:
 	if cam_dedos.size() < 2:
@@ -687,6 +752,9 @@ func _input(ev: InputEvent) -> void:
 			return
 		if ev.pressed and _rect_troca().has_point(ev.position):
 			_trocar_animacoes()
+			return
+		if ev.pressed and _rect_personagem().has_point(ev.position):
+			_trocar_personagem()
 			return
 		if ev.pressed:
 			for b in botoes:
