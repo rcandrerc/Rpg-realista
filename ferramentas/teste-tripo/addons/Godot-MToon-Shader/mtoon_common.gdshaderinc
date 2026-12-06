@@ -47,6 +47,9 @@ uniform sampler2D _ShadeTexture : source_color, hint_default_white;
 // pracinha (André 2026-12-06): cor do menu Aparência, a mesma conta do jogo (godot-prototipo/aparencia.gd TINTA).
 // tinta_on 0 = a cor original do VRoid. Cores em linear (a textura chega linear aqui).
 uniform float tinta_on = 0.0;
+// pracinha: parte "transparente" das texturas de roupa VRoid vira véu em vez de buraco (traje da Yukmei)
+uniform float alfa_min = 0.0;
+uniform vec3 alfa_cor = vec3(0.0); // cor do pano onde a textura era transparente
 uniform vec3 tinta_cor = vec3(1.0);
 uniform vec3 tinta_media = vec3(0.5);
 uniform float tinta_razao = 0.0;
@@ -249,10 +252,11 @@ void fragment() {
 	// main tex
 	vec4 mainTex = texture(_MainTex, mainUv);
 	// alpha
-	float alpha = _Color.a * mainTex.a;
+	float alpha = max(_Color.a * mainTex.a, alfa_min);
 	 // Albedo color
 	shade = texture(_ShadeTexture, mainUv);
 	lit = mainTex;
+	if (alfa_min > 0.0) { lit.rgb = mix(alfa_cor, mainTex.rgb, smoothstep(0.2, 0.9, mainTex.a)); }
 	vec3 emission = texture(_EmissionMap, mainUv).rgb * _EmissionColor.rgb * _EmissionMultiplier;
 
 	vec3 tangentNormal = vec3(0.0,0.0,1.0);

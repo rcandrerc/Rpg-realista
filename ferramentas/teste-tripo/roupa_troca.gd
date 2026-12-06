@@ -177,6 +177,10 @@ static func _material(heroi: Node3D, cor: String) -> Material:
 	# o Elegant Dress tem manga e renda meio transparentes: com recorte (cutout) elas sumiam
 	novo.shader = load("res://addons/Godot-MToon-Shader/mtoon_trans_zwrite_cull_off.gdshader")
 	novo.render_priority = 1
+	# André 2026-12-06 ("atrás é todo aberto, a calcinha aparece"): a malha é fechada; o buraco era a parte
+	# transparente da textura (feita para o casaco do VRoid). Vira véu escuro: aparece um pouco por baixo, sem buraco.
+	novo.set_shader_parameter("alfa_min", 1.0)
+	novo.set_shader_parameter("alfa_cor", _cor_pano(tex))
 	novo.set_shader_parameter("_MainTex", tex)
 	novo.set_shader_parameter("_ShadeTexture", tex)
 	novo.set_shader_parameter("_BumpMap", null)
@@ -185,6 +189,31 @@ static func _material(heroi: Node3D, cor: String) -> Material:
 	if novo.next_pass is ShaderMaterial:
 		novo.next_pass.set_shader_parameter("_MainTex", tex)
 	return novo
+
+# cor média do pano (só o que é opaco na textura), um pouco mais escura: enche o que era transparente
+static var _cores_pano := {}
+static func _cor_pano(tex: Texture2D) -> Color:
+	if _cores_pano.has(tex):
+		return _cores_pano[tex]
+	var img: Image = tex.get_image().duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+	var soma := Vector3.ZERO
+	var n := 0
+	for y in 64:
+		for x in 64:
+			var c: Color = img.get_pixel(x, y)
+			if c.a > 0.9:
+				soma += Vector3(c.r, c.g, c.b)
+				n += 1
+	var r := Color(0.1, 0.1, 0.1)
+	if n > 0:
+		soma = soma / n * 0.7
+		r = Color(soma.x, soma.y, soma.z).srgb_to_linear()
+	_cores_pano[tex] = r
+	return r
 
 static func _molas(esq: Skeleton3D, d: Dictionary, g_y: Dictionary, g_d: Dictionary, leva: Callable) -> void:
 	var sim := SpringBoneSimulator3D.new()
