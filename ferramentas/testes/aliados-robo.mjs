@@ -8,6 +8,7 @@
 // Uso: node ferramentas/testes/aliados-robo.mjs
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, HEROI, DUNGEONS, CACA } from '../../shared/index.js';
 import { noTunel } from '../../shared/caverna.js';
+import { carrinhoNovo } from '../../shared/transporte.js';
 import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
@@ -62,8 +63,10 @@ for (const [mx, dx] of [[null, 3], ['m_horta', 400], ['m_pedra', -500], ['m_cons
   if (mx) { const m = s.mercadoresPack().find((o) => o.id === mx); Object.assign(L, { x: m.x + 8, z: m.z + 8, esc: null, chao: true, vy: 0, trava: 0, acao: null }); L.y = s.terreno.altura(L.x, L.z); L.ia.av = null; L.ia.viagem = null; for (let i = 0; i < 20 * 30; i++) s.passo(0.05); }
   REPUTACAO.tipos = ['escolta'];
   const j = robo(s, 40, L.x + dx, L.z), nome = mx || 'Clareira';
+  L.prog.carrinho = { ...carrinhoNovo(), vida: 1 }; if (!L.prog.mochila.some((o) => o?.k === 'carrinho')) L.prog.mochila[L.prog.mochila.indexOf(null)] = { k: 'carrinho', n: 1 }; // o carrinho do clã já vinha quase quebrado (André 2026-12-06)
   const r = s.aceitarMissaoRep(j, 'chama'), A = j.prog.repA, K = s.clasNpc.chama.car;
-  ok(!r && A?.tipo === 'escolta' && K?.missao, `Escolta (${nome}, robô a ${Math.abs(dx)} m): aceita`);
+  const cv = L.prog.carrinho;
+  ok(!r && A?.tipo === 'escolta' && K?.missao && cv && !cv.quebrado && cv.vida === cv.vm, `Escolta (${nome}, robô a ${Math.abs(dx)} m): aceita, carrinho consertado (${cv?.vida}/${cv?.vm})`);
   let alvo0 = null, mexeu = 0, maxD = 0, t = 0;
   for (; t < 20 * 3600 && j.prog.repA; t++) {
     s.passo(0.05);
