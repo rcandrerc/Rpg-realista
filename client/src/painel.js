@@ -2428,7 +2428,8 @@ function quadroHeroi(F, morto) {
   const grossa = (v, m, cls) => { const b = el('div', 'bh ' + cls), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, v / (m || 1) * 100))}%`; b.append(i, el('span', null, `${v}/${m}`)); return b; };
   const fina = (k, cls, ic) => { const r = el('div', 'bf ' + cls); r.append(el('i', null, ic)); const b = el('div', 'tr'), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, k * 100))}%`; b.append(i); r.append(b); return r; };
   const x = el('div', 'bh xp'), xi = el('b'); xi.style.width = `${Math.min(100, xp * 100)}%`; x.append(xi, el('em', null, 'XP'), el('span', null, (xp * 100).toFixed(2).replace('.', ',') + '%'));
-  ld.append(nm, grossa(hp, hpM, 'vida'), grossa(mn, mnM, 'mana'), fina(sta, semF ? 'sta sem' : 'sta', '🏃'), fina(vgM ? vg / vgM : 0, vgM && vg / vgM < 0.15 ? 'vig pouco' : 'vig', '⛏'), x);
+  const vf = fina(vgM ? vg / vgM : 0, vgM && vg / vgM < 0.15 ? 'vig pouco' : 'vig', '⛏'); vf.append(el('span', 'vnum', `${vg}/${vgM}`)); // número real do vigor (mesmo da aba Clã)
+  ld.append(nm, grossa(hp, hpM, 'vida'), grossa(mn, mnM, 'mana'), fina(sta, semF ? 'sta sem' : 'sta', '🏃'), vf, x);
   q.append(rt, ld);
   return q;
 }
