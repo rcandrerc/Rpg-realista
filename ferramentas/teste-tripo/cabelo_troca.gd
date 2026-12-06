@@ -116,9 +116,15 @@ static func _pele_cabeca(heroi: Node3D, esq: Skeleton3D) -> Array:
 					nor.append((t.basis * nn[i]).normalized())
 	return [pos, nor]
 
-# Cada ponto do cabelo que ficou dentro (ou colado) da cabeça dela sai pela normal da pele mais perto.
+# Encaixe do cabelo na cabeça dela (a forma é outra: o cabelo entrava na testa e, sem isso, sobrava folga dos lados):
+# 1) por direção a partir do centro da cabeça (gomos), mede a folga entre a parte de dentro do cabelo e a pele dela e
+#    puxa o cabelo daquele gomo para dentro até a folga ficar em FOLGA (gomos vizinhos suavizados; o que pende abaixo
+#    do queixo ou longe da cabeça não mexe);
+# 2) todo ponto que ainda ficou dentro (ou colado) da pele sai pela normal da pele mais perto.
 # M[b] leva o ponto da malha do cabelo para o esqueleto dela pelo osso b (o que a pele refeita faz na pose de descanso).
-static func _por_fora(heroi: Node3D, esq: Skeleton3D, malha: ArrayMesh, M: Array) -> ArrayMesh:
+const GOMOS_GIRO := 24
+const GOMOS_ALTO := 12
+static func _por_fora(heroi: Node3D, esq: Skeleton3D, malha: ArrayMesh, M: Array, cab: Dictionary) -> ArrayMesh:
 	var pele := _pele_cabeca(heroi, esq)
 	var pos: PackedVector3Array = pele[0]
 	var nor: PackedVector3Array = pele[1]
@@ -129,14 +135,42 @@ static func _por_fora(heroi: Node3D, esq: Skeleton3D, malha: ArrayMesh, M: Array
 			grade[k] = PackedInt32Array()
 		grade[k].append(i)
 	var alcance := int(ceil(PERTO / CELULA))
-	var nova := ArrayMesh.new()
-	var mexidos := 0
+	var mais_perto := func(q: Vector3) -> int:
+		var c := Vector3i((q / CELULA).floor())
+		var melhor := -1
+		var dm := PERTO * PERTO
+		for dx in range(-alcance, alcance + 1):
+			for dy in range(-alcance, alcance + 1):
+				for dz in range(-alcance, alcance + 1):
+					var l = grade.get(c + Vector3i(dx, dy, dz))
+					if l == null:
+						continue
+					for bi in l:
+						var dd := pos[bi].distance_squared_to(q)
+						if dd < dm:
+							dm = dd
+							melhor = bi
+		return melhor
+	var topo: Vector3 = cab.topo
+	var centro := topo - Vector3(0, cab.fundo * 0.5, 0)
+	var queixo: float = topo.y - cab.fundo * 1.05
+	var gomo := func(q: Vector3) -> Vector2i:
+		var r := q - centro
+		var giro := int(floor((atan2(r.x, r.z) + PI) / TAU * GOMOS_GIRO)) % GOMOS_GIRO
+		var alto := clampi(int(floor((asin(clampf(r.normalized().y, -1, 1)) + PI / 2) / PI * GOMOS_ALTO)), 0, GOMOS_ALTO - 1)
+		return Vector2i(giro, alto)
+	# pontos no esqueleto dela, distância à pele
+	var sup := []
+	var folga_gomo := {}
 	for sfc in malha.get_surface_count():
 		var a := malha.surface_get_arrays(sfc)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]
 		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 		var por := pesos.size() / maxi(1, v.size())
+		var qs := PackedVector3Array()
+		var fs := PackedFloat32Array()
+		var fortes := PackedInt32Array()
 		for i in v.size():
 			var q := Vector3.ZERO
 			var forte := 0
@@ -149,26 +183,68 @@ static func _por_fora(heroi: Node3D, esq: Skeleton3D, malha: ArrayMesh, M: Array
 					if w > wf:
 						wf = w
 						forte = b
-			var c := Vector3i((q / CELULA).floor())
-			var melhor := -1
-			var dm := PERTO * PERTO
-			for dx in range(-alcance, alcance + 1):
-				for dy in range(-alcance, alcance + 1):
-					for dz in range(-alcance, alcance + 1):
-						var l = grade.get(c + Vector3i(dx, dy, dz))
-						if l == null:
-							continue
-						for bi in l:
-							var dd := pos[bi].distance_squared_to(q)
-							if dd < dm:
-								dm = dd
-								melhor = bi
-			if melhor < 0:
-				continue
-			var fora := (q - pos[melhor]).dot(nor[melhor])
-			if fora < FOLGA:
-				v[i] += (M[forte] as Transform3D).basis.inverse() * (nor[melhor] * (FOLGA - fora))
-				mexidos += 1
+			var mp: int = mais_perto.call(q)
+			var f := INF if mp < 0 else (q - pos[mp]).dot(nor[mp])
+			qs.append(q)
+			fs.append(f)
+			fortes.append(forte)
+			if q.y > queixo and f < INF:
+				var g: Vector2i = gomo.call(q)
+				folga_gomo[g] = minf(folga_gomo.get(g, INF), f)
+		sup.append([a, qs, fs, fortes])
+	# quanto puxar em cada gomo: a menor folga dele e dos vizinhos (suaviza e não enfia nenhum gomo)
+	var puxa := {}
+	for g in folga_gomo:
+		var menor := INF
+		for dg in [-1, 0, 1]:
+			for da in [-1, 0, 1]:
+				var vz := Vector2i((g.x + dg + GOMOS_GIRO) % GOMOS_GIRO, g.y + da)
+				if folga_gomo.has(vz):
+					menor = minf(menor, folga_gomo[vz])
+		puxa[g] = clampf(menor - FOLGA, 0.0, 0.04)
+	# puxada suave entre os gomos (bilinear), para não fazer degrau nas mechas
+	var puxa_em := func(q: Vector3) -> float:
+		var r := q - centro
+		var u := (atan2(r.x, r.z) + PI) / TAU * GOMOS_GIRO - 0.5
+		var t := (asin(clampf(r.normalized().y, -1, 1)) + PI / 2) / PI * GOMOS_ALTO - 0.5
+		var u0 := int(floor(u))
+		var t0 := int(floor(t))
+		var fu := u - u0
+		var ft := t - t0
+		var soma := 0.0
+		var pesos := 0.0
+		for du in [0, 1]:
+			for dt in [0, 1]:
+				var g := Vector2i(posmod(u0 + du, GOMOS_GIRO), t0 + dt)
+				if not puxa.has(g):
+					continue
+				var w: float = (fu if du == 1 else 1.0 - fu) * (ft if dt == 1 else 1.0 - ft)
+				soma += puxa[g] * w
+				pesos += w
+		return soma / pesos if pesos > 0.0 else 0.0
+	var nova := ArrayMesh.new()
+	for item in sup:
+		var a: Array = item[0]
+		var qs: PackedVector3Array = item[1]
+		var fs: PackedFloat32Array = item[2]
+		var fortes: PackedInt32Array = item[3]
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in v.size():
+			var q := qs[i]
+			var desloca := Vector3.ZERO
+			var p: float = puxa_em.call(q)
+			if p > 0.0:
+				# inteiro na cabeça, some devagar abaixo do queixo (8 cm); camadas de fora acompanham as de dentro
+				var w := clampf((q.y - (queixo - 0.08)) / 0.08, 0.0, 1.0)
+				desloca = -(q - centro).normalized() * p * w
+			q += desloca
+			var mp: int = mais_perto.call(q)
+			if mp >= 0:
+				var fora := (q - pos[mp]).dot(nor[mp])
+				if fora < FOLGA:
+					desloca += nor[mp] * (FOLGA - fora)
+			if desloca != Vector3.ZERO:
+				v[i] += (M[fortes[i]] as Transform3D).basis.inverse() * desloca
 		a[Mesh.ARRAY_VERTEX] = v
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return nova
@@ -322,7 +398,7 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 			var M := []
 			for b in d.binds:
 				M.append(A * g_d.get(b.nome, g_d.get(cabeca, Transform3D.IDENTITY)) * _t(b.p))
-			_ajustados[chave] = _por_fora(heroi, esq, malha, M)
+			_ajustados[chave] = _por_fora(heroi, esq, malha, M, _cabeca_medida(heroi, esq))
 		malha = _ajustados[chave]
 	var mi := MeshInstance3D.new()
 	mi.name = "Penteado"

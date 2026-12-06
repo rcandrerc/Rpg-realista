@@ -89,3 +89,8 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   movem o ponto olhado. "Voltar à praça" ou Fechar sai.
 - Encaixe na elfa (2026-12-06): a franja sobe até a sobrancelha dela (até 3 cm) e todo ponto do cabelo que entra na
   cabeça/pescoço sai pela normal da pele (6 mm de folga), em `cabelo_troca.gd` (`_ponta_franja`, `_por_fora`).
+- Peças de roupa (2026-12-06): `prep_pecas.gd` tira cada peça (Tops, Bottoms, Onepiece, Shoes, Accessory) dos 11
+  VRoid CC0 para roupas/pecas/<id>/ + lista.json, e grava os gabaritos para pintar em project-files/vroid-gratis/gabaritos.
+  No menu: Parte de cima, Parte de baixo, Sapato, Acessório (só na Yukmei). Recorte: transparente na textura some.
+  Ossos novos de cada peça entram com o encaixe na frente do nome (duas saias não brigam). Sapato novo esconde o dela.
+- Cabelo na elfa justo: por direção a partir do centro da cabeça mede a folga do cabelo e puxa até 6 mm da pele.

@@ -20,7 +20,7 @@ const ARQUIVO := "user://aparencia.json"
 const LARGURA := 470.0
 
 var heroi: Node3D
-var estado := {"corpo": 0, "penteado": "", "traje": "", "traje_cor": "green", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0}
+var estado := {"corpo": 0, "penteado": "", "traje": "", "traje_cor": "green", "cabelo": null, "olhos": null, "pele": null, "altura": 1.0, "cima": "", "baixo": "", "pes": "", "acessorio": ""}
 var _mats_cabelo := []
 var _medias := {}
 var _botoes := {} # chave -> [[valor, botão]]
@@ -43,6 +43,10 @@ func _init() -> void:
 		estado.traje = ""
 	if not (estado.traje_cor in RoupaTroca.CORES):
 		estado.traje_cor = "green"
+	var ids := RoupaTroca.pecas().map(func(p): return p.id)
+	for e in RoupaTroca.ENCAIXES:
+		if not (estado[e] in ids):
+			estado[e] = ""
 	_montar()
 
 # ----- aplicar no corpo -----
@@ -105,6 +109,8 @@ func aplicar_tudo() -> void:
 func _traje() -> void:
 	if heroi:
 		RoupaTroca.aplicar(heroi, estado.traje if int(estado.corpo) == 0 else "", estado.traje_cor)
+		for e in RoupaTroca.ENCAIXES:
+			RoupaTroca.vestir_peca(heroi, e, estado[e] if int(estado.corpo) == 0 else "")
 
 func _mats_do(parte: String) -> Array:
 	var r := []
@@ -198,6 +204,9 @@ func _escolher(chave: String, valor) -> void:
 		aplicar_tudo()
 	elif chave == "traje" or chave == "traje_cor":
 		_traje()
+	elif chave in RoupaTroca.ENCAIXES:
+		if heroi:
+			RoupaTroca.vestir_peca(heroi, chave, valor if int(estado.corpo) == 0 else "")
 	elif chave == "altura":
 		if heroi:
 			heroi.scale = Vector3.ONE * float(valor)
@@ -276,6 +285,25 @@ func _montar() -> void:
 			b.pressed.connect(_escolher.bind(par[0], v))
 			ft.add_child(b)
 			_botoes[par[0]].append([v, b])
+	# peças soltas dos 11 VRoid CC0 (André 2026-12-06: "gerar roupas diferentes"), só na Yukmei
+	vb.add_child(_rotulo("Peças de roupa (só na Yukmei; o gabarito de cada uma está nos arquivos do projeto)", 16, TEXTO))
+	for e in RoupaTroca.ENCAIXES:
+		vb.add_child(_rotulo(RoupaTroca.NOMES_ENCAIXE[e], 19, OURO))
+		var fp := HFlowContainer.new()
+		fp.add_theme_constant_override("h_separation", 8)
+		fp.add_theme_constant_override("v_separation", 8)
+		vb.add_child(fp)
+		_botoes[e] = []
+		var opcoes := [{"id": "", "nome": "Nenhum"}] + RoupaTroca.pecas().filter(func(p): return p.encaixe == e)
+		for p in opcoes:
+			var b := Button.new()
+			b.text = p.nome
+			b.custom_minimum_size = Vector2(130, 48)
+			b.add_theme_font_size_override("font_size", 16)
+			b.add_theme_color_override("font_color", TEXTO)
+			b.pressed.connect(_escolher.bind(e, p.id))
+			fp.add_child(b)
+			_botoes[e].append([p.id, b])
 	# cores
 	for k in ["cabelo", "olhos", "pele"]:
 		vb.add_child(_rotulo(TITULOS[k], 19, OURO))
@@ -318,7 +346,7 @@ func _marcar() -> void:
 	for k in _botoes:
 		for par in _botoes[k]:
 			var b: Button = par[1]
-			var texto: bool = k in ["corpo", "penteado", "traje", "traje_cor"]
+			var texto: bool = k in ["corpo", "penteado", "traje", "traje_cor"] or k in RoupaTroca.ENCAIXES
 			var on: bool = estado[k] == par[0] or (not texto and par[0] != null and estado[k] != null and int(estado[k]) == int(par[0]))
 			var fundo := Color(0.16, 0.14, 0.11)
 			if not texto and par[0] != null:
