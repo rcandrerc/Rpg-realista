@@ -63,6 +63,11 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 	for l in criador.get("penteados", {}).values():
 		if d.get("penteado") != null and str(d.penteado) in l:
 			r.penteado = str(d.penteado)
+	# rosto de outro modelo (rosto.gd, André 2026-12-06); só os da lista do criador
+	r.rosto = null
+	for l in criador.get("rostos", {}).values():
+		if d.get("rosto") != null and str(d.rosto) in l:
+			r.rosto = str(d.rosto)
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
@@ -101,6 +106,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		load("res://armadura.gd").tingir_v5(no)
 	var alt = a.get("altura")
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
+	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
+	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida
 	if esperar:
 		preload("res://penteado.gd").aplicar(no, a.get("penteado"))

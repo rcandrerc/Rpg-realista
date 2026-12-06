@@ -2142,10 +2142,16 @@
     "victoria",
     "shino",
     "shibu",
-    "shibu_sombrio"
+    "shibu_sombrio",
+    "yukmei"
    ],
    "cabelo_m": [
     "fumiriya"
+   ]
+  },
+  "rostos": {
+   "ruiva": [
+    "yukmei"
    ]
   },
   "corposAntigos": {

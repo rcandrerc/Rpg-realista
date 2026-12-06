@@ -3167,7 +3167,7 @@ function bonecoAp(a, vi, tam = 120) {
   for (const e of [...sv.childNodes]) g.append(e); sv.append(g);
   return sv;
 }
-const NOME_PENTEADO = { vivi: 'Vivi', vita: 'Vita', victoria: 'Victoria', shino: 'Shino', shibu: 'Shibu', shibu_sombrio: 'Shibu sombrio', fumiriya: 'Fumiriya' };
+const NOME_PENTEADO = { vivi: 'Vivi', vita: 'Vita', victoria: 'Victoria', shino: 'Shino', shibu: 'Shibu', shibu_sombrio: 'Shibu sombrio', fumiriya: 'Fumiriya', yukmei: 'Yukmei' };
 function janelaAparencia() {
   const P = leve.ms?.pe?.ap; if (!P || document.querySelector('.janelaLeve.aparencia')) return;
   const C = P.cr, a = { ...(P.a || {}) }; let vi = C.corpos.includes(P.vi) ? P.vi : 'ruiva', conf = false;
@@ -3188,7 +3188,8 @@ function janelaAparencia() {
       if (!conf) { conf = true; bn.textContent = `Confirmar: pagar ${num(P.tr)} de ouro`; return; }
       mandar('trocarNome', n); conf = false; bn.textContent = `Trocar nome · ${num(P.tr)} de ouro`; };
     corpo.append(rot('Nome'), nm, bn);
-    corpo.append(rot('Corpo'), chips([['ruiva', 'Moça'], ['cabelo_m', 'Rapaz'], ['yukmei', 'Yukmei']].filter(([v]) => C.corpos.includes(v)), vi, (v) => { if (v !== vi) { vi = v; a.penteado = null; desenhar(); } }));
+    corpo.append(rot('Corpo'), chips([['ruiva', 'Moça'], ['cabelo_m', 'Rapaz'], ['yukmei', 'Yukmei']].filter(([v]) => C.corpos.includes(v)), vi, (v) => { if (v !== vi) { vi = v; a.penteado = null; a.rosto = null; desenhar(); } }));
+    if ((C.rostos?.[vi] || []).length) corpo.append(rot('Rosto'), chips([[null, 'Próprio'], ...C.rostos[vi].map((p) => [p, NOME_PENTEADO[p] || p])], a.rosto ?? null, (v) => { a.rosto = v; desenhar(); }));
     corpo.append(rot('Penteado'), chips([[null, 'Próprio'], ...(C.penteados[vi] || []).map((p) => [p, NOME_PENTEADO[p] || p])], a.penteado ?? null, (v) => { a.penteado = v; desenhar(); }));
     corpo.append(rot('Traje'), chips([[null, 'Padrão'], ['patrulha', 'Patrulheira'], ['roupao', 'Roupão'], ['patrulheiro2', 'Patrulheiro 2'], ['roupao2', 'Roupão 2']], a.traje ?? null, (v) => { a.traje = v; desenhar(); }));
     corpo.append(rot('Raridade do visual'), chips([[null, 'Do item'], ...['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'].map((n, i) => [i, n])], a.raridade ?? null, (v) => { a.raridade = v; desenhar(); }));

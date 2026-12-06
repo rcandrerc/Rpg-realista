@@ -1365,7 +1365,10 @@ export const CRIADOR = {
   // servidor, e o app mostra o herói com o corpo do criador do mesmo sexo (main.gd, corpo_valido)
   // penteados (André 2026-11-07): o cabelo de outro modelo VRoid do jogo na cabeça do herói (godot penteado.gd).
   // Por corpo do criador; null = o cabelo do próprio corpo. Só cabelo de moça na moça e de rapaz no rapaz.
-  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio'], cabelo_m: ['fumiriya'] },
+  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio', 'yukmei'], cabelo_m: ['fumiriya'] },
+  // rostos (André 2026-12-06): o rosto de outro modelo VRoid na cabeça do corpo (godot rosto.gd). A Yukmei (VRoid
+  // Studio dele) no corpo da Ruiva; o cabelo dela também virou penteado da Ruiva.
+  rostos: { ruiva: ['yukmei'] },
   corposAntigos: { shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot
@@ -1381,6 +1384,7 @@ export function aparenciaValida(a) {
   r.altura = Number.isFinite(a.altura) ? Math.round(Math.min(max, Math.max(min, a.altura)) * 100) / 100 : 1;
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
+  r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
   r.traje = ['roupao', 'patrulha', 'patrulheiro2', 'roupao2'].includes(a.traje) ? a.traje : null;
   // 'patrulheiro2' / 'roupao2' = peças da thread de arte (equip2.gd), para o André comparar com a v5
