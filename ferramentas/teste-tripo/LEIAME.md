@@ -87,3 +87,5 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   e pela profundidade da cabeça (`_cabeca_medida`, x0,8). Traje só na Yukmei.
 - Tela da Aparência: ao abrir o menu, só a personagem em fundo liso; um dedo gira 360, pinça dá zoom, dois dedos
   movem o ponto olhado. "Voltar à praça" ou Fechar sai.
+- Encaixe na elfa (2026-12-06): a franja sobe até a sobrancelha dela (até 3 cm) e todo ponto do cabelo que entra na
+  cabeça/pescoço sai pela normal da pele (6 mm de folga), em `cabelo_troca.gd` (`_ponta_franja`, `_por_fora`).

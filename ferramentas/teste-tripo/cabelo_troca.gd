@@ -13,6 +13,10 @@ const NOMES := {"": "Dela", "yukmei": "Yukmei", "vivi": "Vivi", "vita": "Vita", 
 # mesma calma das molas dela (vrm_carregar.gd)
 const VrmCarregar = preload("res://vrm_carregar.gd")
 const FATOR_REALISTA := 0.8
+const FOLGA := 0.006 # cabelo pelo menos 6 mm por fora do couro dela
+const PERTO := 0.12
+const CELULA := 0.03
+static var _ajustados := {}
 
 static func _t(a: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
@@ -78,6 +82,125 @@ static func _cabeca_medida(heroi: Node3D, esq: Skeleton3D) -> Dictionary:
 	if pts.is_empty():
 		return {"topo": cx + Vector3(0, 0.15, 0), "fundo": 0.18}
 	return {"topo": Vector3(cx.x, topo, (zmin + zmax) * 0.5), "fundo": zmax - zmin}
+
+# pele da cabeça e do pescoço dela (pose de descanso, espaço do esqueleto), com a normal
+static func _pele_cabeca(heroi: Node3D, esq: Skeleton3D) -> Array:
+	var ic := osso(esq, "J_Bip_C_Head")
+	var ip := osso(esq, "J_Bip_C_Neck")
+	var pos := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var re := _rel(esq, heroi).affine_inverse()
+	for mi in heroi.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("penteado") or mi.has_meta("traje") or mi.mesh == null or mi.skin == null:
+			continue
+		var bind_osso := {}
+		for b in mi.skin.get_bind_count():
+			var n := String(mi.skin.get_bind_name(b))
+			bind_osso[b] = esq.find_bone(n) if n != "" else mi.skin.get_bind_bone(b)
+		var t := re * _rel(mi, heroi)
+		for sfc in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(sfc)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var bo: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var por := w.size() / maxi(1, v.size())
+			for i in v.size():
+				var peso := 0.0
+				for j in por:
+					var o: int = bind_osso.get(bo[i * por + j], -1)
+					if o == ic or o == ip:
+						peso += w[i * por + j]
+				if peso > 0.3:
+					pos.append(t * v[i])
+					nor.append((t.basis * nn[i]).normalized())
+	return [pos, nor]
+
+# Cada ponto do cabelo que ficou dentro (ou colado) da cabeça dela sai pela normal da pele mais perto.
+# M[b] leva o ponto da malha do cabelo para o esqueleto dela pelo osso b (o que a pele refeita faz na pose de descanso).
+static func _por_fora(heroi: Node3D, esq: Skeleton3D, malha: ArrayMesh, M: Array) -> ArrayMesh:
+	var pele := _pele_cabeca(heroi, esq)
+	var pos: PackedVector3Array = pele[0]
+	var nor: PackedVector3Array = pele[1]
+	var grade := {}
+	for i in pos.size():
+		var k := Vector3i((pos[i] / CELULA).floor())
+		if not grade.has(k):
+			grade[k] = PackedInt32Array()
+		grade[k].append(i)
+	var alcance := int(ceil(PERTO / CELULA))
+	var nova := ArrayMesh.new()
+	var mexidos := 0
+	for sfc in malha.get_surface_count():
+		var a := malha.surface_get_arrays(sfc)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var por := pesos.size() / maxi(1, v.size())
+		for i in v.size():
+			var q := Vector3.ZERO
+			var forte := 0
+			var wf := -1.0
+			for j in por:
+				var w := pesos[i * por + j]
+				if w > 0.0:
+					var b := ossos[i * por + j]
+					q += (M[b] * v[i]) * w
+					if w > wf:
+						wf = w
+						forte = b
+			var c := Vector3i((q / CELULA).floor())
+			var melhor := -1
+			var dm := PERTO * PERTO
+			for dx in range(-alcance, alcance + 1):
+				for dy in range(-alcance, alcance + 1):
+					for dz in range(-alcance, alcance + 1):
+						var l = grade.get(c + Vector3i(dx, dy, dz))
+						if l == null:
+							continue
+						for bi in l:
+							var dd := pos[bi].distance_squared_to(q)
+							if dd < dm:
+								dm = dd
+								melhor = bi
+			if melhor < 0:
+				continue
+			var fora := (q - pos[melhor]).dot(nor[melhor])
+			if fora < FOLGA:
+				v[i] += (M[forte] as Transform3D).basis.inverse() * (nor[melhor] * (FOLGA - fora))
+				mexidos += 1
+		a[Mesh.ARRAY_VERTEX] = v
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return nova
+
+# ponto mais baixo do cabelo na frente do meio do rosto dela (a franja), no esqueleto dela
+static func _ponta_franja(d: Dictionary, malha: ArrayMesh, A: Transform3D, cab: Dictionary) -> float:
+	var g_d := {}
+	for nome in d.corpo:
+		g_d[nome] = _t(d.corpo[nome])
+	for o in d.ossos:
+		g_d[o.nome] = _t(o.g)
+	var M := []
+	for b in d.binds:
+		M.append(A * g_d.get(b.nome, g_d.get("J_Bip_C_Head", Transform3D.IDENTITY)) * _t(b.p))
+	var c: Vector3 = cab.topo
+	var frente: float = c.z + cab.fundo * 0.3
+	var menor := INF
+	for sfc in malha.get_surface_count():
+		var a := malha.surface_get_arrays(sfc)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var por := pesos.size() / maxi(1, v.size())
+		for i in v.size():
+			var q := Vector3.ZERO
+			for j in por:
+				var w := pesos[i * por + j]
+				if w > 0.0:
+					q += (M[ossos[i * por + j]] * v[i]) * w
+			if absf(q.x - c.x) < 0.035 and q.z > frente and q.y > c.y - cab.fundo * 0.8:
+				menor = minf(menor, q.y)
+	return menor
 
 # cabelo num corpo sem MToon (a elfa): o sombreado do VRoid, com recorte
 static func _material_base() -> ShaderMaterial:
@@ -151,6 +274,12 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 		m = giro.scaled(Vector3.ONE * s)
 		var topo_d := Vector3(c_d.x, float(r_d[1]) + float(r_d[4]), c_d.z)
 		A = Transform3D(m, cab.topo - m * topo_d)
+		# franja: o rosto dela é mais comprido que o do VRoid e a franja descia até os olhos (e, por dentro da testa,
+		# sumia). Sobe o cabelo até a ponta da franja ficar na sobrancelha (no máximo 3 cm, para não abrir a nuca).
+		var sobrancelha: float = cab.topo.y - cab.fundo * 0.45
+		var ponta := _ponta_franja(d, load("res://cabelos/%s/malha.res" % id), A, cab)
+		if ponta < sobrancelha:
+			A.origin.y += minf(sobrancelha - ponta, 0.03)
 	var m_inv := m.inverse()
 	# ossos do cabelo no esqueleto dela
 	var g_y := {} # nome -> pose de descanso nova (espaço do esqueleto)
@@ -187,6 +316,14 @@ static func aplicar(heroi: Node3D, id: String) -> Array:
 		else: # osso que o cabelo não usa (saia, manga): peso zero, aponta para a cabeça
 			pele.add_named_bind(alvo[cabeca], g_y[cabeca].affine_inverse() * A * g_d.get(cabeca, Transform3D.IDENTITY) * bp)
 	var malha: ArrayMesh = load("res://cabelos/%s/malha.res" % id)
+	if cx.size == Vector3.ZERO: # a elfa: a cabeça dela tem outra forma e a franja entrava na testa
+		var chave := "%s|%s" % [id, heroi.get_instance_id()]
+		if not _ajustados.has(chave):
+			var M := []
+			for b in d.binds:
+				M.append(A * g_d.get(b.nome, g_d.get(cabeca, Transform3D.IDENTITY)) * _t(b.p))
+			_ajustados[chave] = _por_fora(heroi, esq, malha, M)
+		malha = _ajustados[chave]
 	var mi := MeshInstance3D.new()
 	mi.name = "Penteado"
 	mi.set_meta("penteado", id)
