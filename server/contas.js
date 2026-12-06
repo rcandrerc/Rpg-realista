@@ -84,6 +84,12 @@ export class Contas {
     this.db.exec('CREATE TABLE IF NOT EXISTS amizades (a INTEGER NOT NULL, b INTEGER NOT NULL, desde INTEGER, PRIMARY KEY (a, b))');
     // pedido de amizade a distância (André 2026-11-15: "adicionar amigo por pesquisa"): fica guardado até a outra pessoa responder
     this.db.exec('CREATE TABLE IF NOT EXISTS pedidos_amizade (de INTEGER NOT NULL, para INTEGER NOT NULL, quando INTEGER, PRIMARY KEY (de, para))');
+    // André 2026-12-06: o corpo da Yukmei saiu do criador; quem estava com ele vira a Ruiva com o rosto e o cabelo dela
+    for (const c of this.db.prepare("SELECT id, aparencia FROM contas WHERE visual = 'yukmei'").all()) {
+      let a = {};
+      try { a = c.aparencia ? JSON.parse(c.aparencia) || {} : {}; } catch { /* estragada: começa do zero */ }
+      this.db.prepare("UPDATE contas SET visual = 'ruiva', aparencia = ? WHERE id = ?").run(JSON.stringify({ ...a, rosto: 'yukmei', penteado: 'yukmei' }), c.id);
+    }
     this.q = {
       porGoogle: this.db.prepare('SELECT * FROM contas WHERE google = ?'),
       criar: this.db.prepare('INSERT INTO contas (google, email, nome, criada, ultimo_acesso) VALUES (?, ?, ?, ?, ?)'),

@@ -76,7 +76,7 @@ static func _trocar(m: Material, nome: String) -> Material:
 		h.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 		h.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 		h.roughness = 0.55
-		h.metallic_specular = 0.55 if m.has_meta("brilho_cabelo") else 0.25 # main.CABELO_BRILHO: relevo dos fios e mais reflexo
+		h.metallic_specular = 0.25
 		h.rim = 0.12
 		if h.next_pass is StandardMaterial3D:
 			var o: StandardMaterial3D = h.next_pass.duplicate()
