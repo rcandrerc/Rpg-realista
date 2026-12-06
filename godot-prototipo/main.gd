@@ -1254,6 +1254,7 @@ func modelo(id: String) -> Node3D:
 		if lentidao:
 			lentidao.ev("glb:" + id, t0) # a primeira vez que o modelo sai do disco
 	var no: Node3D = cache[id].instantiate()
+	no.set_meta("visual", id) # armadura.gd: o tronco da Ruiva só entra no corpo da Ruiva
 	add_child(no)
 	var anim: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
 	for nome in anim.get_animation_list():

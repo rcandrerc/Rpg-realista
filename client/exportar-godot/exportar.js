@@ -58,7 +58,7 @@ async function principal() {
   await carregarPersonagens();
   // ?so=ruiva exporta só esse personagem (e pula a vila)
   const so = new URLSearchParams(location.search).get('so');
-  const ids = ['ruiva', 'cabelo_m', 'fumiriya', 'shino', 'vivi', 'vita', 'victoria', 'shibu', 'shibu_sombrio'].filter((id) => !so || id === so);
+  const ids = ['ruiva', 'cabelo_m', 'fumiriya', 'shino', 'vivi', 'vita', 'victoria', 'shibu', 'shibu_sombrio', 'yukmei'].filter((id) => !so || id === so);
   // herói: todas as animações que a HUD usa; os outros: andar, correr, atacar, apanhar e cair
   const ANIMS_HEROI = {
     parada: 'parada', andar: 'andar', corrida: 'corrida', espada_parada: A.swordIdle,

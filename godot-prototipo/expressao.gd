@@ -17,6 +17,7 @@ const INDICES := {
 	"victoria": {"fechar": 12, "bravo": 11, "testa": 5, "boca": 23},
 	"shibu": {"fechar": 12, "bravo": 11, "testa": 5, "boca": 23},
 	"shibu_sombrio": {"fechar": 12, "bravo": 11, "testa": 5, "boca": 23},
+	"yukmei": {"fechar": 13, "bravo": 12, "testa": 6, "boca": 28}, # mesma ordem da Ruiva (VRoid Studio 2.x)
 }
 const DOR_DURA := 0.45 # s: o susto do dano some nesse tempo
 const DOR_FECHA := 0.55 # olhos semicerrados (1 = fechados)
