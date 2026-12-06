@@ -551,6 +551,10 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 			mi.visible = false
 	if esq.get_node_or_null("Roupa_base") != null:
 		return
+	# André 2026-12-06 (print da Yukmei): corpo sem blusa do VRoid (Tops) já vem com a roupa de baixo e a pele dele;
+	# a pele pintada e a calcinha feitas para a Ruiva viravam um short laranja por cima dela
+	if _fonte(raiz, "Tops") == null:
+		return
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
 		return
