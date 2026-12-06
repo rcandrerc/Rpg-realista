@@ -782,6 +782,10 @@ static func _tronco(raiz: Node3D, esq: Skeleton3D) -> MeshInstance3D:
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
 		return null
+	# André 2026-12-06: a Yukmei (VRoid Studio 2.x, mesmo nome de malha da Ruiva) tem o próprio peito; o tronco e a
+	# pele da Ruiva não entram nela (mudariam o visual que ele fez)
+	if str(raiz.get_meta("visual", "ruiva")) != "ruiva":
+		return null
 	var arq := ""
 	for k in TRONCOS:
 		if k in corpo.mesh.surface_get_name(0):

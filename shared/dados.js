@@ -1338,6 +1338,7 @@ export const PERSONAGENS = [
   { id: 'shino', nome: 'Shino', tipo: 'vrm' },
   { id: 'shibu', nome: 'Shibu', tipo: 'vrm' },
   { id: 'shibu_sombrio', nome: 'Shibu Sombrio', tipo: 'vrm' },
+  { id: 'yukmei', nome: 'Yukmei', tipo: 'vrm' }, // André 2026-12-06: feita por ele no VRoid Studio (PC)
 ];
 // Cores do criador (null = a cor original do modelo). O servidor só aceita cores desta lista.
 export const CRIADOR = {
@@ -1357,7 +1358,9 @@ export const CRIADOR = {
   rosto: { olhosT: [0.75, 1.25], narizT: [0.7, 1.3], bocaT: [0.7, 1.3] },
   // corpos que o criador do app Godot mostra (sem nome, pedido do André 2026-11-03). André 2026-11-07: "vai ficar só
   // um homem e só uma mulher" como opção de personagem principal: a Ruiva e o cabelo_m. Os outros seguem nos NPCs.
-  corpos: ['ruiva', 'cabelo_m'],
+  corpos: ['ruiva', 'cabelo_m', 'yukmei'],
+  // André 2026-12-06: a Yukmei (VRoid Studio dele) como mais uma opção, com o cabelo dela; penteados dos outros
+  // modelos ficam para depois (foram ajustados à cabeça da Ruiva), por isso ela não tem lista em penteados.
   // corpos que já estiveram no criador (2026-11-03 a 2026-11-07): contas antigas com eles continuam válidas no
   // servidor, e o app mostra o herói com o corpo do criador do mesmo sexo (main.gd, corpo_valido)
   // penteados (André 2026-11-07): o cabelo de outro modelo VRoid do jogo na cabeça do herói (godot penteado.gd).
