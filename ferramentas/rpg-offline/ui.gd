@@ -2,6 +2,8 @@ extends Control
 # Janelas do jogo (feitas em código, tema marrom e dourado): título, mochila, herói, mapa, menu, baú, forja,
 # bancada, alquimia, loja, portal dos mundos, masmorras e o resultado da masmorra.
 const D = preload("res://dados.gd")
+const CabeloTroca = preload("res://cabelo_troca.gd")
+const RoupaTroca = preload("res://roupa_troca.gd")
 const E = preload("res://estado.gd")
 
 const OURO := Color(0.86, 0.72, 0.42)
@@ -437,6 +439,8 @@ func _j_heroi() -> void:
 		var dado: Array = E.s.coleta[c[0]]
 		c2.add_child(_rotulo("%s: nível %d  (%d%%)" % [c[1], int(dado[0]), int(100.0 * float(dado[1]) / E.xp_coleta(int(dado[0])))], 20))
 	c2.add_child(_rotulo("", 10))
+	c2.add_child(_botao("Aparência (penteado e traje)", func(): abrir("aparencia")))
+	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Progresso", 24, OURO))
 	c2.add_child(_rotulo("Monstros derrotados: %d" % int(E.s.abates), 20))
 	var tt: int = int(E.s.tempo)
@@ -446,6 +450,45 @@ func _j_heroi() -> void:
 		var melhor: int = int(E.s.masmorras.get(str(t), 0))
 		if melhor > 0:
 			c2.add_child(_rotulo("%s: andar %d vencido" % [D.MASMORRAS[t], melhor], 18, Color(1, 0.7, 0.5)))
+
+# ================= aparência =================
+func _j_aparencia() -> void:
+	var v := _painel("Aparência", 1000, 620)
+	var ap: Dictionary = E.s.aparencia
+	var c := _rolagem(v)
+	c.add_child(_rotulo("Penteado", 24, OURO))
+	var g := GridContainer.new()
+	g.columns = 4
+	c.add_child(g)
+	for id in [""] + CabeloTroca.IDS:
+		var nome: String = CabeloTroca.NOMES.get(id, id)
+		var b := _botao(("● " if ap.get("cabelo", "") == id else "") + nome, func():
+			ap["cabelo"] = id
+			_aplicar_visual(), true)
+		b.custom_minimum_size = Vector2(220, 50)
+		g.add_child(b)
+	c.add_child(_rotulo("", 8))
+	c.add_child(_rotulo("Traje", 24, OURO))
+	var auto := _botao(("● " if ap.get("traje", "auto") == "auto" else "") + "Pela armadura do peito (muda com a raridade)", func():
+		ap["traje"] = "auto"
+		_aplicar_visual(), true)
+	c.add_child(auto)
+	var g2 := GridContainer.new()
+	g2.columns = 4
+	c.add_child(g2)
+	for forma in RoupaTroca.FORMAS:
+		for cor in RoupaTroca.CORES:
+			var chave: String = forma + "/" + cor
+			var b := _botao(("● " if ap.get("traje", "auto") == chave else "") + "%s %s" % [RoupaTroca.NOMES_FORMA[forma], RoupaTroca.NOMES_COR[cor].to_lower()], func():
+				ap["traje"] = chave
+				_aplicar_visual(), true)
+			b.custom_minimum_size = Vector2(220, 50)
+			g2.add_child(b)
+
+func _aplicar_visual() -> void:
+	E.salvar()
+	jogo.heroi.vestir(E.s.equip)
+	refazer()
 
 # ================= mapa =================
 func _j_mapa() -> void:

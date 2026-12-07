@@ -4,6 +4,7 @@ extends Node3D
 const VrmCarregar = preload("res://vrm_carregar.gd")
 const RoupaTroca = preload("res://roupa_troca.gd")
 const CabeloTroca = preload("res://cabelo_troca.gd")
+const E = preload("res://estado.gd")
 
 var corpo: Node3D
 var esq: Skeleton3D
@@ -14,6 +15,7 @@ var mao: BoneAttachment3D
 var arma_no: Node3D
 var arma_atual := ""
 var traje_atual := ""
+var cabelo_atual := ""
 var morto := false
 
 func _ready() -> void:
@@ -111,10 +113,17 @@ func vestir(equip: Dictionary) -> void:
 				if int(arma.rar) >= 5:
 					_brilho(m, Color(1, 0.3, 0.3))
 			c.queue_free()
+	var ap: Dictionary = E.s.get("aparencia", {})
 	var peito = equip.get("peito")
 	var traje := "curto/red"
 	if peito is Dictionary:
 		traje = ["curto/green", "curto/red", "vestido/purple", "casaco/black", "casaco/red", "casaco/purple"][clampi(int(peito.rar), 0, 5)]
+	if String(ap.get("traje", "auto")) != "auto":
+		traje = ap.traje
+	var cab: String = ap.get("cabelo", "")
+	if cab != cabelo_atual:
+		cabelo_atual = cab
+		CabeloTroca.aplicar(corpo, cab)
 	if traje != traje_atual:
 		traje_atual = traje
 		var p := traje.split("/")
