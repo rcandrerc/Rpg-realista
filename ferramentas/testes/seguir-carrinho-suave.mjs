@@ -2,6 +2,10 @@
 // parecem que estão com glitch, ficam meio que tremendo"). Antes o bot só andava (1,8 m/s), corria (5,4) ou parava atrás
 // de um carrinho a 2,8 m/s: para-anda-corre o tempo todo. Agora anda na velocidade do carrinho (amiga.js acompanharAmiga),
 // para todo bot (recruta do jogador e escolta da caravana do clã bot). Sem rede. Uso: node ferramentas/testes/seguir-carrinho-suave.mjs
+// 07/12: relógio e sorte fixos e nenhum monstro no caminho. Antes o mundo do teste mudava a cada rodada e, em 1 de cada
+// ~12, um monstro nascia parado no caminho do carrinho: o bot esbarrava nele, quase parava e corria para alcançar (Walk e
+// Run, de 0,07 a 4,35 m/s), e o teste ficava vermelho sem nada de errado no seguir (#1299 e #1309).
+import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, SEGUE_VEICULO, VEICULOS, HEROI } from '../../shared/index.js';
 import { readFileSync } from 'node:fs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -16,6 +20,7 @@ ok(!!a, `bot de teste: ${x.AMIGA.id}`);
 
 // líder de carrinho andando em linha reta e depois em curva, a 2,8 m/s; o bot no lugar da fila atrás
 a.x = 20; a.z = 20; a.vy = 0; a.chao = true; // campo aberto (sem casa nem árvore no caminho)
+for (const e of s.inimigos) e.morto = true; // nem monstro: o teste não anda o mundo, e um monstro parado no caminho faz o bot desviar e correr
 const dt = 0.05, vCar = VEICULOS.carrinho.vel, L = { id: 'lider', x: a.x + 6, z: a.z, ry: Math.PI / 2 };
 a.y = s.terreno.altura(a.x, a.z); a.prog.pack = null; a.montado = null; a.veiculo = null; a.trava = 0;
 let trocas = 0, antes = null, vels = [], anims = new Set(), erroMax = 0;
@@ -66,6 +71,7 @@ ok(/j\.bot && vv == null && !mont && j\.entrada\.vel != null/.test(sim), 'só bo
   s2.passo(0.05);
   const x2 = s2.amigosIa.find((o) => o.amiga && !o.amiga.morto), b = x2.amiga;
   b.x = 20; b.z = 20; b.vy = 0; b.chao = true; b.y = s2.terreno.altura(b.x, b.z); b.prog.pack = null; b.montado = null; b.veiculo = null; b.trava = 0;
+  for (const e of s2.inimigos) e.morto = true; // campo aberto, sem monstro no caminho (como acima)
   const real = { x: b.x + 6, z: b.z, ry: Math.PI / 2 }, Lr = { id: 'lider', x: real.x, z: real.z, ry: real.ry };
   let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   let pend = 0; const velsJ = []; let giros = 0, ryAnt = null;

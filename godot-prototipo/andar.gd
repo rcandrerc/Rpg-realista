@@ -233,6 +233,10 @@ func colidir() -> void:
 	if dentro_do_mapa(x, z, 2.2):
 		_pos_ok = Vector2(x, z)
 		return
+	# terra do mundo grande sem a folga (André 2026-12-07, parede invisível na costa íngreme; = shared/simulacao.js colidir)
+	if T != null and T.terra_mundo(x, z):
+		_pos_ok = Vector2(x, z)
+		return
 	# a nado no mar (André 2026-11-18: "igualzinho nos lagos"); de carrinho não (o servidor confere: marNadavel)
 	if veiculo.is_empty() and T.mar_nadavel(x, z):
 		_pos_ok = Vector2(x, z)
