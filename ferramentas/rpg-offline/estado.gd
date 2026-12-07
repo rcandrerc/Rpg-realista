@@ -66,9 +66,23 @@ static func aviso(t: String, cor := Color(1, 0.92, 0.7)) -> void:
 	avisos.append([t, cor])
 
 # ---------------- itens ----------------
+# concordância: "Botas Etéreas", "Espada Vulcânica", "Luvas Lendárias"
+const _GENERO := {"espada": "f", "luvas": "fp", "calca": "fp", "botas": "fp"}
+const _FLEXAO := {"Etéreo": ["Etérea", "Etéreas"], "Vulcânico": ["Vulcânica", "Vulcânicas"], "Silvestre": ["Silvestre", "Silvestres"],
+	"Lendário": ["Lendária", "Lendárias"], "Ancestral": ["Ancestral", "Ancestrais"], "Sagrado": ["Sagrada", "Sagradas"]}
+static func _concordar(base: String, n: String) -> String:
+	var g: String = _GENERO.get(base, "m")
+	if g == "m":
+		return n
+	var p := n.split(" ")
+	for i in p.size():
+		if _FLEXAO.has(p[i]):
+			p[i] = _FLEXAO[p[i]][0 if g == "f" else 1]
+	return " ".join(p)
+
 static func nome_item(it: Dictionary) -> String:
 	if it.get("eq", false):
-		var n: String = it.nome
+		var n: String = _concordar(String(it.get("base", "")), String(it.nome))
 		if int(it.get("up", 0)) > 0:
 			n += " +%d" % int(it.up)
 		return n
@@ -102,6 +116,9 @@ static func icone_item(it) -> Array:
 		elif id.begins_with("madeira_"):
 			nome = "lenha"
 			tinta = D.ITENS[id].cor.lightened(0.35) if D.ITENS.has(id) else tinta
+		elif id.begins_with("gema_"):
+			nome = "cristal"
+			tinta = D.ITENS[id].cor.lightened(0.15) if D.ITENS.has(id) else tinta
 		elif id.begins_with("frag_"):
 			nome = "fragmento"
 			tinta = D.ITENS[id].cor.lightened(0.3) if D.ITENS.has(id) else tinta
@@ -298,6 +315,11 @@ static func stats_item(it: Dictionary) -> Dictionary:
 			r[e[0]] = v * m
 	for a in it.get("afx", []):
 		r[a[0]] = r.get(a[0], 0.0) + float(a[1])
+	for g in it.get("gemas", []):
+		if String(g) != "":
+			var gi := D.gema_info(String(g))
+			if not gi.is_empty():
+				r[gi[1]] = r.get(gi[1], 0.0) + float(gi[2])
 	return r
 
 static func poder_item(it: Dictionary) -> int:
@@ -431,6 +453,9 @@ static func ganhar_xp(x: float) -> bool:
 			aviso("Novo mundo aberto: " + D.MUNDOS[m - 1].nome + "!", Color(1, 0.85, 0.3))
 		missao_checar()
 	return subiu
+
+static func gema_aleatoria(nv := 1) -> String:
+	return "gema_%s_%d" % [D.GEMAS.pick_random()[0], clampi(nv, 1, D.GEMA_NV_MAX)]
 
 static func xp_mestre() -> float:
 	return D.xp_proximo(D.NIVEL_MAX - 1) * (0.6 + 0.02 * int(s.get("mestre", 0)))

@@ -255,6 +255,9 @@ func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
 				txt += "  (%s%s)" % ["+" if dif > 0 else "", _num(k, dif)]
 				cor = Color(0.5, 1.0, 0.5) if dif > 0 else Color(1, 0.5, 0.45)
 		pai.add_child(_rotulo(txt, 19, cor))
+	var gs: Array = it.get("gemas", [])
+	var ocupados := gs.filter(func(x): return String(x) != "").size()
+	pai.add_child(_rotulo("Engastes: %d/%d ocupados (Forja > Gemas)" % [ocupados, D.engastes(it)], 16, Color(0.75, 0.65, 0.95)))
 
 func _num(k: String, v: float) -> String:
 	if k in ["crit", "critdano", "vel_atk", "roubo", "xp", "ouro", "sorte", "atk_p", "hp_p", "def_p"]:
@@ -548,6 +551,9 @@ func _j_bestiario() -> void:
 func _descricao(id: String) -> String:
 	var d: Dictionary = D.ITENS[id]
 	match d.tipo:
+		"gema":
+			var gi := D.gema_info(id)
+			return "Gema: +%s de %s na peça em que for engastada (Forja > Gemas). Junte 3 iguais para subir de nível." % [_num(gi[1], gi[2]), D.NOME_STAT.get(gi[1], gi[1])]
 		"poc":
 			if d.has("cura"): return "Recupera %d%% da vida." % int(d.cura * 100)
 			if d.has("mana"): return "Recupera %d%% da mana." % int(d.mana * 100)
@@ -925,15 +931,16 @@ func _mover(it: Dictionary, de: Array, para: Array, maximo: int) -> void:
 
 # ================= forja =================
 func _j_forja() -> void:
-	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar"]:
+	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar", "gemas"]:
 		aba = "fundir"
 	var v := _painel("Forja")
-	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"]], aba)
+	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"], ["gemas", "Gemas"]], aba)
 	match aba:
 		"fundir": _receitas(v, "forja")
 		"forjar": _forjar(v)
 		"aprimorar": _aprimorar(v, false)
 		"reforjar": _aprimorar(v, true)
+		"gemas": _aprimorar(v, false, true)
 
 func _j_bancada() -> void:
 	var v := _painel("Bancada · chaves de masmorra")
@@ -1010,7 +1017,7 @@ func _forjar(v: Control) -> void:
 			b.custom_minimum_size = Vector2(120, 50)
 			linha.add_child(b)
 
-func _aprimorar(v: Control, reforjar: bool) -> void:
+func _aprimorar(v: Control, reforjar: bool, gemas := false) -> void:
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	h.add_theme_constant_override("separation", 14)
@@ -1046,6 +1053,9 @@ func _aprimorar(v: Control, reforjar: bool) -> void:
 		return
 	var dl := _rolagem(det)
 	_detalhe_equip(dl, escolhido, false)
+	if gemas:
+		_engastar(det, escolhido)
+		return
 	if reforjar:
 		var custo := {"runa": 1, "essencia": 2 + int(escolhido.rar)}
 		var ouro: int = 50 + int(escolhido.nv) * 4
@@ -1083,6 +1093,85 @@ func _aprimorar(v: Control, reforjar: bool) -> void:
 			E.aviso("Falhou... os materiais se perderam.", Color(1, 0.45, 0.4))
 		E.mexeu()
 		refazer(), E.pode_pagar(c.pede, c.ouro)))
+
+# ================= gemas =================
+func _gemas_na_mochila() -> Array:
+	var r := []
+	for it in E.s.mochila:
+		if String(it.get("id", "")).begins_with("gema_"):
+			r.append(String(it.id))
+	r.sort()
+	return r
+
+func _engastar(det: Control, it: Dictionary) -> void:
+	var n := D.engastes(it)
+	if not it.has("gemas"):
+		it["gemas"] = []
+	while it.gemas.size() < n:
+		it.gemas.append("")
+	det.add_child(_rotulo("Engastes: %d (Raro ganha o 2º, Lendário o 3º)" % n, 18, OURO))
+	var minhas := _gemas_na_mochila()
+	for i in n:
+		var g: String = String(it.gemas[i])
+		var h := HBoxContainer.new()
+		det.add_child(h)
+		if g != "":
+			var gi := D.gema_info(g)
+			var rg := _rotulo("● %s  (+%s %s)" % [D.ITENS[g].nome, _num(gi[1], gi[2]), D.NOME_STAT.get(gi[1], gi[1])], 18, D.ITENS[g].cor)
+			rg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(rg)
+			var custo_t: int = 100 * int(gi[3]) * int(gi[3])
+			h.add_child(_botao("Tirar (%d ouro)" % custo_t, func():
+				if int(E.s.ouro) < custo_t or not E.cabe(g):
+					return
+				E.s.ouro = int(E.s.ouro) - custo_t
+				E.dar_item(g, 1)
+				it.gemas[i] = ""
+				E.mexeu()
+				jogo.som("forja")
+				refazer(), int(E.s.ouro) >= custo_t))
+		else:
+			var rv := _rotulo("○ Vazio", 18, Color(0.6, 0.58, 0.55))
+			rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(rv)
+			var seletor := OptionButton.new()
+			seletor.add_theme_font_size_override("font_size", 17)
+			seletor.custom_minimum_size = Vector2(0, 44)
+			var unicas := []
+			for gm in minhas:
+				if not gm in unicas:
+					unicas.append(gm)
+			if unicas.is_empty():
+				h.add_child(_rotulo("sem gemas", 16, Color(0.6, 0.58, 0.55)))
+				continue
+			for gm in unicas:
+				seletor.add_item("%s x%d" % [D.ITENS[gm].nome, E.qtd(gm)])
+			h.add_child(seletor)
+			h.add_child(_botao("Engastar", func():
+				var gm: String = unicas[seletor.selected]
+				if E.gastar({gm: 1}):
+					it.gemas[i] = gm
+					E.mexeu()
+					jogo.som("nivel", 1.3)
+					E.aviso("%s engastada!" % D.ITENS[gm].nome, D.ITENS[gm].cor)
+					refazer()))
+	# juntar 3 gemas iguais
+	var juntaveis := []
+	for gm in minhas:
+		if not gm in juntaveis and E.qtd(gm) >= 3 and D.gema_info(gm)[3] < D.GEMA_NV_MAX:
+			juntaveis.append(gm)
+	if not juntaveis.is_empty():
+		det.add_child(_rotulo("Juntar 3 gemas iguais em 1 melhor:", 18, OURO))
+		for gm in juntaveis:
+			var gi := D.gema_info(gm)
+			var nova := "gema_%s_%d" % [gi[0], int(gi[3]) + 1]
+			var custo: int = 150 * int(gi[3]) * int(gi[3])
+			det.add_child(_botao("3x %s  ->  %s  (%d ouro)" % [D.ITENS[gm].nome, D.ITENS[nova].nome, custo], func():
+				if E.gastar({gm: 3}, custo):
+					E.dar_item(nova, 1)
+					jogo.som("forja")
+					E.aviso("Nova gema: %s!" % D.ITENS[nova].nome, D.ITENS[nova].cor)
+					refazer(), int(E.s.ouro) >= custo))
 
 # ================= loja =================
 const LOJA := [["pocao_vida", 25], ["pocao_mana", 25], ["pocao_vida_g", 120], ["chave_0", 90], ["essencia", 60], ["elixir_xp", 400]]

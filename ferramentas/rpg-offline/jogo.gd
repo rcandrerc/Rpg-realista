@@ -920,6 +920,11 @@ func _coleta(t: float) -> void:
 		if randf() < 0.04:
 			E.dar_item("essencia", 1)
 			E.aviso("Achou uma Essência Arcana!", Color(0.5, 0.85, 1.0))
+		if tipo_c == "mineracao" and randf() < 0.025 + r.tier * 0.005:
+			var gm := E.gema_aleatoria(1 + (1 if randf() < 0.15 * r.tier else 0))
+			if E.dar_item(gm, 1):
+				E.aviso("Achou uma gema: %s!" % D.ITENS[gm].nome, D.ITENS[gm].cor)
+				som("bau")
 		if E.ganhar_coleta(tipo_c, 12.0 + r.tier * 10.0):
 			E.aviso("%s subiu para o nível %d!" % [{"mineracao": "Mineração", "corte": "Corte", "colheita": "Colheita"}[tipo_c], E.s.coleta[tipo_c][0]], Color(0.6, 1.0, 0.6))
 			som("nivel", 1.2)
@@ -1168,6 +1173,8 @@ func _matou(m: Monstro) -> void:
 		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
 	if m.chefe and randf() < 0.5:
 		_saque_mat("runa", 1)
+	if m.chefe or (m.elite and randf() < 0.15):
+		_saque_mat(E.gema_aleatoria(1 + (randi() % 2 if m.chefe else 0) + (1 if t_m >= 4 and m.chefe else 0)), 1)
 	var chance_eq := (0.06 if not m.elite else 0.25) * sorte
 	var n_eq := 0
 	if m.chefe:
@@ -1517,6 +1524,7 @@ func _vitoria_masmorra() -> void:
 	E.dar_item("frag_%d" % tier, 6 + mini(andar, 40) * 2)
 	if andar >= 3 or randf() < 0.3:
 		E.dar_item("runa", 1 + mini(andar, 60) / 5)
+	E.dar_item(E.gema_aleatoria(clampi(1 + andar / 5, 1, 4)), 1)
 	som("nivel")
 	_onda(heroi.position, 5.0, Color(1, 0.85, 0.3))
 	E.salvar()

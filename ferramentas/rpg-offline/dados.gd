@@ -137,6 +137,21 @@ const MODELO_MONSTRO := {
 	"golem": {"arq": "GolemLava.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01377, "alt": 2.8, "tipo": "grande", "anims": "res://anims/mx_golemlava.res"},
 }
 
+# gemas: [id, stat, valor por nível 1..5]. Engastes: 1 por peça, 2 do Raro, 3 do Lendário. Juntar 3 iguais = 1 do nível seguinte.
+const GEMAS := [["rubi", "atk_p", [2, 4, 7, 11, 16]], ["esmeralda", "hp_p", [2, 4, 7, 11, 16]], ["safira", "def_p", [2, 4, 7, 11, 16]], ["topazio", "crit", [1, 2, 3.5, 5, 7]], ["ametista", "sorte", [3, 6, 10, 15, 22]]]
+const GEMA_NV_MAX := 5
+static func engastes(it: Dictionary) -> int:
+	return 1 + (1 if int(it.rar) >= 2 else 0) + (1 if int(it.rar) >= 4 else 0)
+
+static func gema_info(id: String) -> Array:
+	# [tipo, stat, valor, nível]
+	var p := id.split("_")
+	for g in GEMAS:
+		if g[0] == p[1]:
+			var n := int(p[2])
+			return [g[0], g[1], float(g[2][n - 1]), n]
+	return []
+
 # companheiros: [id, modelo, nome, preço, fração do ataque dela, escala]
 const PETS := [["raptor", "raptor", "Filhote de Raptor", 3000, 0.15, 0.5], ["tricera", "triceratops", "Filhote de Tricerátops", 25000, 0.25, 0.45],
 	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35]]
@@ -228,6 +243,31 @@ const NOME_MONSTRO := {
 # ---------------- itens (materiais e consumíveis) ----------------
 # tipo: mat, poc (poção), chave. tier = mundo (0..5). preço = venda na loja.
 const ITENS := {
+	"gema_rubi_1": {"nome": "Rubi Bruto", "tipo": "gema", "tier": 0, "preco": 30, "cor": Color(1.0, 0.25, 0.3)},
+	"gema_rubi_2": {"nome": "Rubi Lapidado", "tipo": "gema", "tier": 1, "preco": 90, "cor": Color(1.0, 0.25, 0.3)},
+	"gema_rubi_3": {"nome": "Rubi Polido", "tipo": "gema", "tier": 2, "preco": 270, "cor": Color(1.0, 0.25, 0.3)},
+	"gema_rubi_4": {"nome": "Rubi Brilhante", "tipo": "gema", "tier": 3, "preco": 810, "cor": Color(1.0, 0.25, 0.3)},
+	"gema_rubi_5": {"nome": "Rubi Perfeito", "tipo": "gema", "tier": 4, "preco": 2430, "cor": Color(1.0, 0.25, 0.3)},
+	"gema_esmeralda_1": {"nome": "Esmeralda Bruta", "tipo": "gema", "tier": 0, "preco": 30, "cor": Color(0.3, 0.95, 0.45)},
+	"gema_esmeralda_2": {"nome": "Esmeralda Lapidada", "tipo": "gema", "tier": 1, "preco": 90, "cor": Color(0.3, 0.95, 0.45)},
+	"gema_esmeralda_3": {"nome": "Esmeralda Polida", "tipo": "gema", "tier": 2, "preco": 270, "cor": Color(0.3, 0.95, 0.45)},
+	"gema_esmeralda_4": {"nome": "Esmeralda Brilhante", "tipo": "gema", "tier": 3, "preco": 810, "cor": Color(0.3, 0.95, 0.45)},
+	"gema_esmeralda_5": {"nome": "Esmeralda Perfeita", "tipo": "gema", "tier": 4, "preco": 2430, "cor": Color(0.3, 0.95, 0.45)},
+	"gema_safira_1": {"nome": "Safira Bruta", "tipo": "gema", "tier": 0, "preco": 30, "cor": Color(0.3, 0.5, 1.0)},
+	"gema_safira_2": {"nome": "Safira Lapidada", "tipo": "gema", "tier": 1, "preco": 90, "cor": Color(0.3, 0.5, 1.0)},
+	"gema_safira_3": {"nome": "Safira Polida", "tipo": "gema", "tier": 2, "preco": 270, "cor": Color(0.3, 0.5, 1.0)},
+	"gema_safira_4": {"nome": "Safira Brilhante", "tipo": "gema", "tier": 3, "preco": 810, "cor": Color(0.3, 0.5, 1.0)},
+	"gema_safira_5": {"nome": "Safira Perfeita", "tipo": "gema", "tier": 4, "preco": 2430, "cor": Color(0.3, 0.5, 1.0)},
+	"gema_topazio_1": {"nome": "Topázio Bruto", "tipo": "gema", "tier": 0, "preco": 30, "cor": Color(1.0, 0.8, 0.25)},
+	"gema_topazio_2": {"nome": "Topázio Lapidado", "tipo": "gema", "tier": 1, "preco": 90, "cor": Color(1.0, 0.8, 0.25)},
+	"gema_topazio_3": {"nome": "Topázio Polido", "tipo": "gema", "tier": 2, "preco": 270, "cor": Color(1.0, 0.8, 0.25)},
+	"gema_topazio_4": {"nome": "Topázio Brilhante", "tipo": "gema", "tier": 3, "preco": 810, "cor": Color(1.0, 0.8, 0.25)},
+	"gema_topazio_5": {"nome": "Topázio Perfeito", "tipo": "gema", "tier": 4, "preco": 2430, "cor": Color(1.0, 0.8, 0.25)},
+	"gema_ametista_1": {"nome": "Ametista Bruta", "tipo": "gema", "tier": 0, "preco": 30, "cor": Color(0.75, 0.4, 1.0)},
+	"gema_ametista_2": {"nome": "Ametista Lapidada", "tipo": "gema", "tier": 1, "preco": 90, "cor": Color(0.75, 0.4, 1.0)},
+	"gema_ametista_3": {"nome": "Ametista Polida", "tipo": "gema", "tier": 2, "preco": 270, "cor": Color(0.75, 0.4, 1.0)},
+	"gema_ametista_4": {"nome": "Ametista Brilhante", "tipo": "gema", "tier": 3, "preco": 810, "cor": Color(0.75, 0.4, 1.0)},
+	"gema_ametista_5": {"nome": "Ametista Perfeita", "tipo": "gema", "tier": 4, "preco": 2430, "cor": Color(0.75, 0.4, 1.0)},
 	"minerio_cobre": {"nome": "Minério de Cobre", "tipo": "mat", "tier": 0, "preco": 3, "cor": Color(0.85, 0.5, 0.3)},
 	"minerio_ferro": {"nome": "Minério de Ferro", "tipo": "mat", "tier": 1, "preco": 8, "cor": Color(0.6, 0.6, 0.65)},
 	"minerio_prata": {"nome": "Minério de Prata", "tipo": "mat", "tier": 2, "preco": 18, "cor": Color(0.85, 0.88, 0.95)},
