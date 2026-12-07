@@ -156,6 +156,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		if com_musica: tocar_musica("res://sons/musica_vila.ogg")
 	elif l == "mundo":
 		mapa.montar_mundo(t)
+		E.missao_evento("entrar", t, 1)
 		if com_musica: tocar_musica("res://sons/musica_mundo.ogg")
 	else:
 		mapa.montar_masmorra(t, n_andar)
@@ -181,6 +182,8 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_mover_camera(1.0)
 
 # ================= laço =================
+var _missao_vista := 0.0
+
 func _process(dt: float) -> void:
 	var t := agora()
 	if titulo:
@@ -188,6 +191,10 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	if E.missao_cumprida_em > _missao_vista:
+		_missao_vista = E.missao_cumprida_em
+		som("nivel", 0.8)
+		_onda(heroi.position, 3.0, Color(1, 0.85, 0.3))
 	if E.s.buff_xp > 0.0:
 		E.s.buff_xp = max(0.0, float(E.s.buff_xp) - dt)
 	var st := E.stats()
@@ -237,7 +244,16 @@ func _andar(dt: float, st: Dictionary) -> void:
 		if mapa.na_agua(heroi.position):
 			vel *= 0.55
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
-		heroi.position += dir * vel * dt
+		var passo_h := dir * vel * dt
+		if mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
+			# beira do rio: escorrega ao longo da margem
+			if not mapa.funda(heroi.position + Vector3(passo_h.x, 0, 0)):
+				passo_h = Vector3(passo_h.x, 0, 0)
+			elif not mapa.funda(heroi.position + Vector3(0, 0, passo_h.z)):
+				passo_h = Vector3(0, 0, passo_h.z)
+			else:
+				passo_h = Vector3.ZERO
+		heroi.position += passo_h
 		heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
 		passo_som -= dt * vel
 		if passo_som <= 0.0:
@@ -435,6 +451,8 @@ func interagir() -> void:
 			"bau":
 				som("bau")
 				ui.abrir("bau")
+			"tesouro":
+				_abrir_tesouro(i.e)
 			_:
 				ui.abrir(i.e.id)
 
@@ -499,6 +517,7 @@ func _coleta(t: float) -> void:
 		var q := 1 + (1 if randf() < (nv_c - D.COLETA_TIER_NV[r.tier]) * 0.02 else 0)
 		if E.dar_item(id, q):
 			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
+			E.missao_evento("coletar", tipo_c, q)
 		if randf() < 0.04:
 			E.dar_item("essencia", 1)
 			E.aviso("Achou uma Essência Arcana!", Color(0.5, 0.85, 1.0))
@@ -727,10 +746,50 @@ func _matou(m: Monstro) -> void:
 			if int(it.rar) >= 3:
 				_onda(m.position, 2.0, E.cor_item(it))
 				som("nivel", 1.5)
+	E.missao_evento("matar", tier, 1)
+	if m.elite:
+		E.missao_evento("elite", tier, 1)
 	if m.chefe and lugar == "mundo":
+		E.missao_evento("chefe", tier, 1)
 		E.s.chefes[str(tier)] = int(E.s.chefes.get(str(tier), 0)) + 1
 		E.aviso("%s derrotado!" % m.nome, Color(1, 0.6, 0.2))
 	som("moedas", randf_range(0.95, 1.1))
+
+# baú antigo das ruínas: só abre sem guardião vivo perto; enche de novo em 30 min
+func _abrir_tesouro(e: Dictionary) -> void:
+	for n in mapa.ninhos:
+		if n.get("guarda", false) and n.pos.distance_to(e.pos) < 10.0:
+			for m in n.get("vivos", []):
+				if is_instance_valid(m) and m.estado != "morto":
+					E.aviso("Derrote os guardiões do baú primeiro!", Color(1, 0.5, 0.4))
+					som("erro")
+					return
+	var agora_s := int(Time.get_unix_time_from_system())
+	var pronto: int = int(E.s.tesouros.get(e.chave, 0))
+	if agora_s < pronto:
+		E.aviso("Baú vazio. Enche de novo em %d min" % ceili((pronto - agora_s) / 60.0), Color(0.8, 0.8, 0.8))
+		return
+	E.s.tesouros[e.chave] = agora_s + 30 * 60
+	E.missao_evento("tesouro", tier, 1)
+	som("bau")
+	_onda(e.pos, 2.5, Color(1, 0.8, 0.3))
+	var st := E.stats()
+	var nv := mapa.nivel_em(Vector2(e.pos.x, e.pos.z)) + 2
+	var ouro := int(D.ouro_monstro(nv) * randf_range(25.0, 40.0) * (1.0 + st.ouro / 100.0))
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.aviso("+%d ouro" % ouro, Color(1, 0.85, 0.3))
+	_saque_mat("frag_%d" % tier, 3 + randi() % 4)
+	_saque_mat("essencia", 1 + randi() % 2)
+	if randf() < 0.2:
+		_saque_mat("runa", 1)
+	if randf() < 0.3:
+		_saque_mat("chave_%d" % tier, 1)
+	if randf() < 0.6:
+		var bases := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + st.sorte / 100.0))
+		if E.dar_equip(it):
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+	E.salvar()
 
 func _saque_mat(id: String, q: int) -> void:
 	if E.dar_item(id, q):
@@ -783,7 +842,7 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	p = mapa.limitar(p, 0.8)
 	var eh_chefe: bool = n.get("chefe", false)
 	var mods: String = n.modelo
-	var elite := not eh_chefe and randf() < 0.06
+	var elite := not eh_chefe and randf() < (0.45 if n.get("guarda", false) else 0.06)
 	var nv: int = n.nv + randi_range(-1, 1)
 	var m := _criar_monstro(mods, clampi(nv, 1, D.NIVEL_MAX), p, eh_chefe, elite)
 	m.ninho = n
@@ -889,6 +948,8 @@ func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: Strin
 		m.tocar("idle")
 		return true
 	var passo_m: Vector3 = d.normalized() * vel * (0.5 if agora() < m.lento_ate else 1.0) * dt
+	if mapa.funda(m.position + passo_m) and not mapa.funda(m.position):
+		passo_m = Vector3.ZERO
 	var nova := mapa.limitar(m.position + passo_m, m.raio * 0.8)
 	nova.y = lerp(m.position.y, mapa.chao(nova), min(1.0, dt * 10.0))
 	m.position = nova
@@ -966,6 +1027,7 @@ func _onda_masmorra(s: Dictionary) -> void:
 func _vitoria_masmorra() -> void:
 	var nv := _nivel_masmorra()
 	var key := str(tier)
+	E.missao_evento("masmorra", tier, 1, andar)
 	var melhor: int = int(E.s.masmorras.get(key, 0))
 	if andar > melhor:
 		E.s.masmorras[key] = andar

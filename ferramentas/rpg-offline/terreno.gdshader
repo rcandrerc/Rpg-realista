@@ -42,7 +42,11 @@ void fragment() {
 	// barrancos de pedra
 	float incl = 1.0 - clamp(wnorm.y, 0.0, 1.0);
 	float w_pedra = smoothstep(0.2, 0.38, incl + (var_p - 0.5) * 0.12);
-	vec3 pedra = tinta(texture(t_pedra, uv * 0.6).rgb, c_pedra.rgb, 0.75);
+	// pedra em três planos: no barranco a textura não estica
+	vec3 bw = pow(abs(wnorm), vec3(4.0));
+	bw /= (bw.x + bw.y + bw.z);
+	vec3 tp = texture(t_pedra, wpos.zy * 0.13).rgb * bw.x + texture(t_pedra, uv * 0.6).rgb * bw.y + texture(t_pedra, wpos.xy * 0.13).rgb * bw.z;
+	vec3 pedra = tinta(tp, c_pedra.rgb, 0.75) * mix(0.85, 1.1, var_g);
 	// estrada
 	float w_trilha = smoothstep(0.25, 0.75, COLOR.r + (var_p - 0.5) * 0.25);
 	vec3 trilha = tinta(texture(t_trilha, uv * 0.9).rgb, c_terra.rgb, 0.35);

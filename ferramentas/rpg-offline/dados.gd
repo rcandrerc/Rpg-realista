@@ -63,43 +63,51 @@ const MUNDOS := [
 		"chefe": "big_mushroomking", "nome_chefe": "Rei Cogumelo",
 		"grama": Color(0.42, 0.62, 0.26), "terra": Color(0.55, 0.42, 0.28), "pedra": Color(0.55, 0.55, 0.52),
 		"ceu_topo": Color(0.3, 0.52, 0.85), "ceu_horiz": Color(0.78, 0.84, 0.9), "nevoa": Color(0.75, 0.82, 0.9),
-		"sol": Color(1.0, 0.95, 0.85), "agua": Color(0.18, 0.42, 0.55), "arvores": ["CommonTree_1", "CommonTree_3", "CommonTree_5", "CommonTree_1"],
-		"enfeites": ["Grass_Common_Tall", "Flower_3_Group", "Fern_1", "Grass_Wispy_Short", "Bush_Common_Flowers"], "neve": 0.0},
+		"sol": Color(1.0, 0.95, 0.85), "agua": Color(0.18, 0.42, 0.55), "arvores": ["CommonTree_1", "CommonTree_3", "CommonTree_5", "CommonTree_1", "CommonTree_5"],
+		"enfeites": ["Grass_Common_Tall", "Flower_3_Group", "Fern_1", "Grass_Wispy_Short", "Bush_Common_Flowers"], "neve": 0.0,
+		"chao": ["n2/BushBerries_1", "n2/TreeStump", "Bush_Common", "n2/WoodLog"], "beira": ["Bush_Common_Flowers", "CommonTree_3", "Bush_Common"]},
 	{"id": "floresta", "nome": "Floresta Sussurrante", "nv": [50, 100], "minerio": "ferro", "madeira": "pinho", "erva": "erva_mana",
 		"monstros": ["blob_mushnub_evolved", "flying_goleling", "flying_armabee", "big_monkroose", "big_ninja", "blob_cat", "blob_ninja"],
 		"chefe": "flying_armabee_evolved", "nome_chefe": "Rainha Vespa",
 		"grama": Color(0.26, 0.45, 0.2), "terra": Color(0.38, 0.3, 0.2), "pedra": Color(0.42, 0.46, 0.4),
 		"ceu_topo": Color(0.32, 0.45, 0.6), "ceu_horiz": Color(0.62, 0.72, 0.66), "nevoa": Color(0.5, 0.62, 0.55),
-		"sol": Color(0.95, 0.95, 0.8), "agua": Color(0.12, 0.3, 0.3), "arvores": ["Pine_1", "Pine_3", "TwistedTree_1", "CommonTree_3"],
-		"enfeites": ["Fern_1", "Mushroom_Common", "Grass_Wispy_Short", "Plant_1"], "neve": 0.0},
+		"sol": Color(0.95, 0.95, 0.8), "agua": Color(0.12, 0.3, 0.3), "arvores": ["Pine_1", "Pine_3", "CommonTree_3", "Pine_1", "CommonTree_5", "Pine_3"],
+		"enfeites": ["Fern_1", "Mushroom_Common", "Grass_Wispy_Short", "Plant_1", "Fern_1"], "neve": 0.0, "mata": -0.05,
+		"chao": ["n2/TreeStump_Moss", "n2/WoodLog_Moss", "Mushroom_Common", "n2/Rock_Moss_1", "Fern_1"], "pedras": ["n2/Rock_Moss_1", "n2/Rock_Moss_2", "n2/Rock_Moss_3", "Rock_Medium_2"],
+		"beira": ["Fern_1", "Pine_3", "Bush_Common"]},
 	{"id": "deserto", "nome": "Deserto de Brasa", "nv": [100, 150], "minerio": "prata", "madeira": "seca", "erva": "flor_deserto",
 		"monstros": ["big_cactoro", "blob_cactoro", "big_dino", "flying_alpaking", "big_birb", "blob_birb", "flying_pigeon"],
 		"chefe": "flying_alpaking_evolved", "nome_chefe": "Alparrei Dourado",
 		"grama": Color(0.78, 0.66, 0.4), "terra": Color(0.82, 0.6, 0.36), "pedra": Color(0.7, 0.5, 0.36),
 		"ceu_topo": Color(0.35, 0.55, 0.85), "ceu_horiz": Color(0.95, 0.85, 0.65), "nevoa": Color(0.95, 0.85, 0.65),
-		"sol": Color(1.0, 0.9, 0.7), "agua": Color(0.15, 0.5, 0.55), "arvores": ["DeadTree_1", "DeadTree_3", "TwistedTree_3"],
-		"enfeites": ["Grass_Wispy_Short", "Plant_1"], "neve": 0.0},
+		"sol": Color(1.0, 0.9, 0.7), "agua": Color(0.15, 0.5, 0.55), "arvores": ["n2/Cactus_2", "n2/Cactus_1", "n2/Cactus_3", "DeadTree_1", "n2/CommonTree_Dead_1", "n2/Cactus_4"],
+		"enfeites": ["Grass_Wispy_Short", "Grass_Wispy_Short", "Plant_1", "Grass_Wispy_Short", "Grass_Wispy_Short", "n2/Cactus_5", "Grass_Wispy_Short", "Plant_1", "Grass_Wispy_Short", "n2/CactusFlowers_3"], "neve": 0.0, "mata": 0.25, "corte": "DeadTree_1",
+		"chao": ["n2/CactusFlowers_2", "n2/Rock_2"], "pedras": ["n2/Rock_1", "n2/Rock_2", "n2/Rock_3"],
+		"beira": ["n2/PalmTree_1", "n2/PalmTree_2", "n2/PalmTree_3"]},
 	{"id": "geada", "nome": "Picos de Geada", "nv": [150, 200], "minerio": "ouro", "madeira": "abeto", "erva": "lirio_gelo",
 		"monstros": ["big_yeti", "blob_yeti", "flying_glub", "flying_squidle", "big_fish", "blob_fish", "blob_pigeon"],
 		"chefe": "flying_glub_evolved", "nome_chefe": "Glub Glacial",
 		"grama": Color(0.9, 0.93, 0.97), "terra": Color(0.62, 0.66, 0.72), "pedra": Color(0.55, 0.6, 0.68),
 		"ceu_topo": Color(0.45, 0.58, 0.78), "ceu_horiz": Color(0.85, 0.9, 0.95), "nevoa": Color(0.85, 0.9, 0.96),
-		"sol": Color(0.9, 0.95, 1.0), "agua": Color(0.45, 0.65, 0.8), "arvores": ["Pine_1", "Pine_3", "DeadTree_3"],
-		"enfeites": ["Grass_Wispy_Short"], "neve": 1.0},
+		"sol": Color(0.9, 0.95, 1.0), "agua": Color(0.45, 0.65, 0.8), "arvores": ["n2/PineTree_Snow_1", "n2/PineTree_Snow_2", "n2/PineTree_Snow_3", "n2/CommonTree_Snow_1", "n2/CommonTree_Snow_2", "n2/BirchTree_Dead_1"], "corte": "n2/PineTree_Snow_2",
+		"enfeites": ["Grass_Wispy_Short", "n2/Bush_Snow_1"], "neve": 1.0,
+		"chao": ["n2/Bush_Snow_1", "n2/Rock_Snow_3"], "pedras": ["n2/Rock_Snow_1", "n2/Rock_Snow_2", "n2/Rock_Snow_3"]},
 	{"id": "vulcao", "nome": "Terras Vulcânicas", "nv": [200, 250], "minerio": "obsidiana", "madeira": "carvao", "erva": "flor_cinza",
 		"monstros": ["big_demon", "big_bluedemon", "big_orc", "blob_orc", "flying_dragon", "flying_hywirl", "blob_greenspikyblob"],
 		"chefe": "flying_dragon_evolved", "nome_chefe": "Dragão Ancião",
 		"grama": Color(0.25, 0.2, 0.18), "terra": Color(0.35, 0.22, 0.16), "pedra": Color(0.22, 0.2, 0.2),
 		"ceu_topo": Color(0.25, 0.12, 0.1), "ceu_horiz": Color(0.7, 0.35, 0.2), "nevoa": Color(0.45, 0.25, 0.18),
-		"sol": Color(1.0, 0.7, 0.5), "agua": Color(1.0, 0.35, 0.05), "arvores": ["DeadTree_1", "TwistedTree_1", "DeadTree_3"],
-		"enfeites": ["Grass_Wispy_Short"], "neve": 0.0, "lava": true},
+		"sol": Color(1.0, 0.7, 0.5), "agua": Color(1.0, 0.35, 0.05), "arvores": ["DeadTree_1", "DeadTree_3", "n2/CommonTree_Dead_2", "n2/Willow_Dead_1", "n2/Willow_Dead_2"],
+		"enfeites": ["Grass_Wispy_Short"], "neve": 0.0, "lava": true, "mata": 0.15,
+		"chao": ["n2/Rock_3", "n2/WoodLog"], "pedras": ["n2/Rock_1", "n2/Rock_2", "n2/Rock_3", "Rock_Medium_3"]},
 	{"id": "abismo", "nome": "Abismo Etéreo", "nv": [250, 300], "minerio": "cristal", "madeira": "eterea", "erva": "flor_astral",
 		"monstros": ["flying_ghost", "flying_ghost_skull", "big_alien", "blob_alien", "blob_wizard", "flying_tribal", "big_tribal"],
 		"chefe": "big_orc_skull", "nome_chefe": "Senhor do Abismo",
 		"grama": Color(0.3, 0.25, 0.45), "terra": Color(0.25, 0.2, 0.35), "pedra": Color(0.35, 0.32, 0.5),
 		"ceu_topo": Color(0.08, 0.05, 0.2), "ceu_horiz": Color(0.45, 0.3, 0.65), "nevoa": Color(0.35, 0.25, 0.55),
-		"sol": Color(0.8, 0.75, 1.0), "agua": Color(0.4, 0.2, 0.8), "arvores": ["TwistedTree_1", "TwistedTree_3", "DeadTree_1"],
-		"enfeites": ["Mushroom_Common", "Grass_Wispy_Short", "Fern_1"], "neve": 0.0},
+		"sol": Color(0.8, 0.75, 1.0), "agua": Color(0.4, 0.2, 0.8), "arvores": ["TwistedTree_1", "TwistedTree_3", "DeadTree_1", "n2/Willow_Dead_2"],
+		"enfeites": ["Mushroom_Common", "Grass_Wispy_Short", "Fern_1"], "neve": 0.0,
+		"chao": ["Mushroom_Common", "n2/TreeStump"]},
 ]
 
 # nomes dos monstros (modelo -> nome no jogo)
@@ -211,10 +219,11 @@ static func xp_proximo(n: int) -> float:
 	return xp_monstro(n) * (10.0 + 0.55 * n)
 
 static func hp_monstro(n: int) -> float:
-	return 30.0 + 10.0 * n + 0.3 * n * n
+	return 50.0 + 18.0 * n + 0.6 * n * n
 
 static func atk_monstro(n: int) -> float:
-	return 6.0 + 2.4 * n + 0.012 * n * n
+	# começo mais gentil (até o nível 40 o golpe vai subindo para o valor cheio)
+	return (12.0 + 5.5 * n + 0.035 * n * n) * lerp(0.55, 1.0, clampf(n / 40.0, 0.0, 1.0))
 
 static func def_monstro(n: int) -> float:
 	return 1.5 * n
@@ -246,3 +255,40 @@ static func custo_up(item: Dictionary) -> Dictionary:
 	if n >= 10:
 		p["runa"] = 1 + (n - 10) / 4
 	return {"pede": p, "ouro": int((20 + item.get("nv", 1) * 3) * (1 + n * 0.6))}
+
+# ================= missões (a história que guia o jogador pelos 6 mundos) =================
+static func missoes() -> Array:
+	var r := []
+	r.append({"t": "Derrote 5 monstros nos Campos de Aurora", "tipo": "matar", "alvo": 0, "qtd": 5, "nv": 3})
+	r.append({"t": "Colete 3 ervas (botão Colher perto das flores que brilham)", "tipo": "coletar", "alvo": "colheita", "qtd": 3, "nv": 3})
+	r.append({"t": "Minere 5 minérios de cobre", "tipo": "coletar", "alvo": "mineracao", "qtd": 5, "nv": 4})
+	r.append({"t": "Forje um equipamento na Forja da vila", "tipo": "forjar", "alvo": 0, "qtd": 1, "nv": 5})
+	for t in MUNDOS.size():
+		var m: Dictionary = MUNDOS[t]
+		var n0: int = m.nv[0]
+		var n1: int = m.nv[1]
+		var meio := int((n0 + n1) / 2)
+		if t > 0:
+			r.append({"t": "Viaje até %s (Portal dos Mundos)" % m.nome, "tipo": "entrar", "alvo": t, "qtd": 1, "nv": n0})
+			r.append({"t": "Derrote %d monstros em %s" % [20 + t * 10, m.nome], "tipo": "matar", "alvo": t, "qtd": 20 + t * 10, "nv": n0 + 2})
+			r.append({"t": "Forje um equipamento de nível %d ou mais" % n0, "tipo": "forjar", "alvo": n0, "qtd": 1, "nv": n0 + 3})
+		r.append({"t": "Abra um baú antigo nas ruínas de %s" % m.nome, "tipo": "tesouro", "alvo": t, "qtd": 1, "nv": n0 + 5})
+		r.append({"t": "Aprimore um equipamento até +%d" % [3, 5, 7, 9, 11, 13][t], "tipo": "aprimorar", "alvo": [3, 5, 7, 9, 11, 13][t], "qtd": 1, "nv": n0 + 6})
+		r.append({"t": "Derrote %d monstros elite em %s" % [3 + t, m.nome], "tipo": "elite", "alvo": t, "qtd": 3 + t, "nv": meio - 10})
+		r.append({"t": "Vença o andar %d de %s" % [t + 1, MASMORRAS[t]], "tipo": "masmorra", "alvo": t, "andar": t + 1, "qtd": 1, "nv": meio})
+		r.append({"t": "Alcance o nível %d" % (meio + 10), "tipo": "nivel", "alvo": meio + 10, "qtd": 1, "nv": meio + 10})
+		r.append({"t": "Derrote %s, o chefe de %s" % [m.nome_chefe, m.nome], "tipo": "chefe", "alvo": t, "qtd": 1, "nv": n1})
+		r.append({"t": "Vença o andar %d de %s" % [t + 4, MASMORRAS[t]], "tipo": "masmorra", "alvo": t, "andar": t + 4, "qtd": 1, "nv": n1})
+		r.append({"t": "Alcance o nível %d" % mini(n1, NIVEL_MAX), "tipo": "nivel", "alvo": mini(n1, NIVEL_MAX), "qtd": 1, "nv": n1})
+	return r
+
+# prêmio da missão: ouro, experiência e materiais do mundo
+static func premio_missao(mi: Dictionary) -> Dictionary:
+	var nv: int = mi.nv
+	var t := mundo_do_nivel(nv)
+	var p := {"ouro": int(ouro_monstro(nv) * 40.0), "xp": xp_monstro(nv) * 18.0, "itens": {"frag_%d" % t: 3 + t}}
+	if mi.tipo in ["chefe", "masmorra"]:
+		p.itens["chave_%d" % t] = 1
+		p.itens["essencia"] = 2
+		p.ouro *= 2
+	return p

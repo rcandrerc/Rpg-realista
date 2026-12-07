@@ -105,13 +105,34 @@ func mascara(arr: PackedFloat32Array, x: float, z: float) -> float:
 func na_agua(pos: Vector3) -> bool:
 	return tem_agua and altura(pos.x, pos.z) < nivel_agua - 0.15
 
+# água funda (rio, lago, lava): só passa pela ponte
+func funda(pos: Vector3) -> bool:
+	if not tem_agua or tipo != "mundo":
+		return false
+	if altura_ponte(Vector2(pos.x, pos.z)) > -100.0:
+		return false
+	return altura(pos.x, pos.z) < nivel_agua - 0.75
+
 func chao(pos: Vector3) -> float:
 	if tipo == "masmorra":
 		return 0.0
-	for b in pontos.get("pontes", []):
-		if (b as Rect2).has_point(Vector2(pos.x, pos.z)):
-			return max(altura(pos.x, pos.z), nivel_agua + 0.45)
+	var hp := altura_ponte(Vector2(pos.x, pos.z))
+	if hp > -100.0:
+		return max(altura(pos.x, pos.z), hp)
 	return altura(pos.x, pos.z)
+
+# altura do tabuleiro da ponte em q (ou -999 fora de ponte)
+func altura_ponte(q: Vector2) -> float:
+	for b in pontos.get("pontes", []):
+		var l: Vector2 = q - b.a
+		var s: float = l.dot(b.dir)
+		if s < -1.0 or s > b.L + 1.0:
+			continue
+		if abs(l.dot(Vector2(-b.dir.y, b.dir.x))) > 2.0:
+			continue
+		var t := clampf(s / b.L, 0.0, 1.0)
+		return lerp(float(b.ha), float(b.hb), t) + float(b.arco) * sin(PI * t) + 0.06
+	return -999.0
 
 # empurra para fora do que é sólido e mantém dentro do mapa
 func limitar(p: Vector3, raio := 0.35) -> Vector3:
@@ -342,7 +363,20 @@ func _malhas_de(caminho: String) -> Array:
 	return r
 
 const ESCALA_MODELO := {"Flower_3_Group": 0.32, "Flower_4_Group": 0.32, "Grass_Common_Tall": 0.6, "Mushroom_Common": 0.5,
-	"Plant_1": 0.55, "Fern_1": 0.7, "Grass_Wispy_Short": 0.8, "Bush_Common_Flowers": 0.8, "Bush_Common": 0.8}
+	"Plant_1": 0.55, "Fern_1": 0.7, "Grass_Wispy_Short": 0.8, "Bush_Common_Flowers": 0.8, "Bush_Common": 0.8,
+	# pacote low poly (n2/): vem pequeno
+	"PalmTree_1": 2.3, "PalmTree_2": 2.6, "PalmTree_3": 2.3, "PineTree_Snow_1": 3.0, "PineTree_Snow_2": 2.6, "PineTree_Snow_3": 2.7,
+	"CommonTree_Snow_1": 2.8, "CommonTree_Snow_2": 2.5, "BirchTree_1": 2.4, "BirchTree_2": 2.3, "BirchTree_3": 2.3, "BirchTree_Autumn_1": 2.4,
+	"BirchTree_Dead_1": 2.6, "Willow_1": 2.8, "Willow_2": 2.6, "Willow_Dead_1": 2.6, "Willow_Dead_2": 2.6, "CommonTree_Dead_1": 2.8,
+	"CommonTree_Dead_2": 2.4, "PineTree_Autumn_1": 2.8, "Cactus_1": 1.8, "Cactus_2": 1.8, "Cactus_3": 1.9, "Cactus_4": 2.2, "Cactus_5": 2.2,
+	"CactusFlowers_2": 1.6, "CactusFlowers_3": 1.6, "TreeStump": 1.3, "TreeStump_Moss": 1.3, "WoodLog": 1.5, "WoodLog_Moss": 1.5,
+	"Rock_1": 2.2, "Rock_2": 2.2, "Rock_3": 2.2, "Rock_Moss_1": 2.0, "Rock_Moss_2": 2.0, "Rock_Moss_3": 2.0,
+	"Rock_Snow_1": 2.2, "Rock_Snow_2": 2.2, "Rock_Snow_3": 2.2, "Bush_Snow_1": 1.0, "BushBerries_1": 0.9, "Lilypad": 1.2}
+
+static func nat(nome: String) -> String:
+	if nome.begins_with("n2/"):
+		return "res://modelos/natureza2/%s.fbx" % nome.substr(3)
+	return "res://modelos/natureza/%s.gltf" % nome
 
 func espalhar(caminho: String, t: Transform3D) -> void:
 	var e: float = ESCALA_MODELO.get(caminho.get_file().get_basename(), 1.0)
@@ -556,8 +590,8 @@ func recurso(tipo_r: String, t: int, pos: Vector3) -> void:
 			no.add_child(c)
 		solidos.append([Vector2(pos.x, pos.z), 1.0])
 	elif tipo_r == "corte":
-		var arv: String = dados_mundo.arvores[0] if dados_mundo.has("arvores") else "CommonTree_1"
-		no = por("res://modelos/natureza/%s.gltf" % arv, pos, rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		var arv: String = dados_mundo.get("corte", dados_mundo.arvores[0]) if dados_mundo.has("arvores") else "CommonTree_1"
+		no = por(nat(arv), pos, rng.randf() * TAU, rng.randf_range(0.9, 1.2) * float(ESCALA_MODELO.get(arv.get_file(), 1.0)))
 		solidos.append([Vector2(pos.x, pos.z), 0.6])
 	else:
 		no = Node3D.new()
@@ -613,8 +647,8 @@ func montar_vila() -> void:
 			alt[k] = h
 	ambiente(D.MUNDOS[0])
 	_malha_chao(D.MUNDOS[0])
-	pontos["pontes"] = [Rect2(40, -4.5, 14, 9)]
-	_ponte(Vector3(47, 0, 0), 0.0, 14.0)
+	pontos["pontes"] = []
+	_ponte(Vector2(39, 0), Vector2(55, 0))
 	var vilas: Node = cena("res://modelos/vila/vilas.glb").instantiate()
 	add_child(vilas)
 	vilas.visible = false
@@ -718,31 +752,81 @@ func _lampiao(vilas: Node, pos: Vector3) -> void:
 	n.add_child(luz)
 	solidos.append([Vector2(pos.x, pos.z), 0.3])
 
-func _ponte(pos: Vector3, giro: float, compr: float) -> void:
-	var madeira := StandardMaterial3D.new()
-	madeira.albedo_texture = tex("res://modelos/props/T_Trim_Furniture_BaseColor.png")
-	madeira.uv1_scale = Vector3(1, 1, 1)
+# ponte de madeira em arco, de margem a margem (a -> b), com corrimão e esteios
+func _ponte(a: Vector2, b: Vector2) -> void:
+	var dir := (b - a).normalized()
+	var L := a.distance_to(b)
+	var ha: float = max(altura(a.x, a.y), nivel_agua + 0.35)
+	var hb: float = max(altura(b.x, b.y), nivel_agua + 0.35)
+	var arco: float = clampf(L * 0.08, 0.4, 1.4)
+	pontos.pontes.append({"a": a, "b": b, "dir": dir, "L": L, "ha": ha, "hb": hb, "arco": arco})
+	var giro := -atan2(dir.y, dir.x)
+	var n := int(ceil(L / 2.0))
+	var seg := L / n
+	var esteio := StandardMaterial3D.new()
+	esteio.albedo_color = Color(0.36, 0.25, 0.16)
+	esteio.roughness = 0.9
 	var pedra := StandardMaterial3D.new()
 	pedra.albedo_texture = tex("res://texturas/stacked_stone_wall_diff_1k.jpg")
-	pedra.uv1_scale = Vector3(3, 1, 1)
+	pedra.normal_enabled = true
+	pedra.normal_texture = tex("res://texturas/stacked_stone_wall_nor_gl_1k.jpg")
+	pedra.uv1_triplanar = true
+	pedra.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	var raiz := Node3D.new()
 	add_child(raiz)
-	raiz.position = Vector3(pos.x, nivel_agua + 0.35, pos.z)
-	raiz.rotation.y = giro
-	var deck := MeshInstance3D.new()
-	var bx := BoxMesh.new()
-	bx.size = Vector3(compr, 0.25, 4.2)
-	deck.mesh = bx
-	deck.material_override = pedra
-	raiz.add_child(deck)
-	for lado in [-1.0, 1.0]:
-		var mur := MeshInstance3D.new()
-		var b2 := BoxMesh.new()
-		b2.size = Vector3(compr, 0.6, 0.35)
-		mur.mesh = b2
-		mur.position = Vector3(0, 0.4, lado * 2.0)
-		mur.material_override = pedra
-		raiz.add_child(mur)
+	var hf := func(t: float) -> float: return lerp(ha, hb, t) + arco * sin(PI * t)
+	for i in n:
+		var t0 := float(i) / n
+		var t1 := float(i + 1) / n
+		var h0: float = hf.call(t0)
+		var h1: float = hf.call(t1)
+		var q := a + dir * (seg * (i + 0.5))
+		var inc := atan2(h1 - h0, seg)
+		var bs := Basis(Vector3.UP, giro) * Basis(Vector3(0, 0, 1), inc)
+		var meio := Vector3(q.x, (h0 + h1) * 0.5, q.y)
+		for lado in [-1.0, 1.0]:
+			# tábuas (duas faixas de 2 m)
+			var tb := por("res://modelos/aldeia/Floor_WoodDark.gltf", Vector3.ZERO, 0.0, 1.0, raiz)
+			tb.transform = Transform3D(bs.scaled(Vector3(seg / 2.0 + 0.04, 1.0, 1.0)), meio + bs * Vector3(0, 0, lado * 1.0))
+			# corrimão
+			var cr := por("res://modelos/aldeia/Prop_WoodenFence_Single.gltf", Vector3.ZERO, 0.0, 1.0, raiz)
+			cr.transform = Transform3D(bs.scaled(Vector3(seg / 2.06, 1.0, 1.0)), meio + bs * Vector3(0, 0, lado * 2.0))
+		# viga de baixo
+		var vg := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(seg + 0.05, 0.3, 4.0)
+		vg.mesh = bx
+		vg.material_override = esteio
+		vg.transform = Transform3D(bs, meio + bs * Vector3(0, -0.17, 0))
+		raiz.add_child(vg)
+		# esteios dentro d'água a cada 2 tábuas
+		if i % 2 == 1 and i < n - 1:
+			var pj := a + dir * (seg * (i + 1))
+			for lado in [-1.0, 1.0]:
+				var po := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.16
+				cm.bottom_radius = 0.2
+				var htop: float = hf.call(t1)
+				cm.height = htop + 2.6
+				cm.radial_segments = 8
+				po.mesh = cm
+				po.material_override = esteio
+				var off: Vector2 = Vector2(-dir.y, dir.x) * float(lado) * 1.85
+				po.position = Vector3(pj.x + off.x, htop - cm.height * 0.5, pj.y + off.y)
+				raiz.add_child(po)
+	# cabeceiras de pedra nas margens
+	for k in 2:
+		var pt: Vector2 = a if k == 0 else b
+		var hh: float = ha if k == 0 else hb
+		var cab := MeshInstance3D.new()
+		var bx2 := BoxMesh.new()
+		bx2.size = Vector3(2.4, 1.6, 5.0)
+		cab.mesh = bx2
+		cab.material_override = pedra
+		var dd := -dir if k == 0 else dir
+		cab.transform = Transform3D(Basis(Vector3.UP, giro), Vector3(pt.x + dd.x * 0.6, hh - 0.75, pt.y + dd.y * 0.6))
+		raiz.add_child(cab)
 
 func _grades() -> void:
 	var tot := (N + 1) * (N + 1)
@@ -810,9 +894,12 @@ func montar_mundo(t: int) -> void:
 			var h: float = 0.6 + max(nn, 0.0) * 11.0 + nn * 2.0 + ruido2.get_noise_2d(x, z) * 1.2
 			h = max(h, 0.15)
 			# montanhas na borda (paredão natural)
-			var borda: float = max(abs(x), abs(z))
-			if borda > 150.0:
-				h += pow(borda - 150.0, 1.5) * 0.55 + abs(ruido2.get_noise_2d(x * 2.0, z * 2.0)) * 6.0
+			# borda irregular (não quadrada), com cristas e vales
+			var borda: float = max(abs(x), abs(z)) + ruido2.get_noise_2d(x * 0.25, z * 0.25) * 16.0
+			if borda > 146.0:
+				var e := borda - 146.0
+				var crista: float = 1.0 - abs(ruido.get_noise_2d(x * 4.0, z * 4.0))
+				h += pow(e, 1.35) * 0.62 + crista * crista * e * 0.55 + abs(ruido2.get_noise_2d(x * 2.0, z * 2.0)) * 5.0
 			h *= 1.0 - 0.75 * m_estrada[k]
 			h *= 1.0 - 0.85 * m_praca[k]
 			h = lerp(h, -2.4, m_agua[k])
@@ -829,16 +916,19 @@ func montar_mundo(t: int) -> void:
 	_malha_chao(m)
 	# pontes onde a estrada cruza o rio
 	pontos["pontes"] = []
-	var ultimo := -100
-	for n in estrada_pts.size():
-		var q: Vector2 = estrada_pts[n]
-		if mascara(m_agua, q.x, q.y) > 0.5 and n - ultimo > 10:
-			ultimo = n
-			var dir: Vector2 = (estrada_pts[min(n + 3, estrada_pts.size() - 1)] - estrada_pts[max(n - 3, 0)]).normalized()
-			var giro := -atan2(dir.y, dir.x)
-			_ponte(Vector3(q.x, 0, q.y), giro, 20.0)
-			var r := Rect2(q - Vector2(10, 10), Vector2(20, 20))
-			pontos.pontes.append(r)
+	for caminho in [estrada_pts, ramal, ramal2]:
+		var ini := -1
+		for n in caminho.size():
+			var q: Vector2 = caminho[n]
+			var molhado := mascara(m_agua, q.x, q.y) > 0.12
+			if molhado and ini < 0:
+				ini = n
+			elif not molhado and ini >= 0:
+				var pa: Vector2 = caminho[max(ini - 2, 0)]
+				var pb: Vector2 = caminho[min(n + 1, caminho.size() - 1)]
+				# trecho curvo demais vira reta de margem a margem
+				_ponte(pa, pb)
+				ini = -1
 	# acampamento: portal de volta, fogueira, baú, barracas
 	var pa := Vector3(acamp.x, altura(acamp.x, acamp.y), acamp.y + 6)
 	portal(pa, Color(0.45, 0.75, 1.0), 0.0)
@@ -945,8 +1035,23 @@ func _ruinas() -> void:
 			var nome: String = pecas[k % pecas.size()]
 			por("res://modelos/masmorra/%s.gltf" % nome, Vector3(pp.x, altura(pp.x, pp.y) - 0.15, pp.y), giro + (k % 2) * PI * 0.5, 1.0)
 			solidos.append([pp, 1.4 if nome.begins_with("wall") else 0.7])
-		if g % 3 == 0:
-			por("res://modelos/masmorra/chest.gltf", Vector3(q.x, altura(q.x, q.y), q.y), giro, 1.0)
+		# metade das ruínas guarda um baú antigo (com guardiões por perto)
+		if g % 2 == 0:
+			var pb := Vector3(q.x, altura(q.x, q.y), q.y)
+			por("res://modelos/props/Chest_Wood.gltf", pb, giro, 1.3)
+			por("res://modelos/props/Coin_Pile.gltf", pb + Vector3(1.2, 0, 0.6).rotated(Vector3.UP, giro), giro, 1.0)
+			por("res://modelos/props/Torch_Metal.gltf", pb + Vector3(-1.6, 0, 1.0).rotated(Vector3.UP, giro), 0.0, 1.0)
+			var luz := OmniLight3D.new()
+			luz.light_color = Color(1.0, 0.75, 0.35)
+			luz.light_energy = 1.2
+			luz.omni_range = 6.0
+			luz.position = pb + Vector3(0, 1.6, 0)
+			luz.distance_fade_enabled = true
+			luz.distance_fade_begin = 40.0
+			add_child(luz)
+			estacoes.append({"id": "tesouro", "nome": "Baú antigo", "pos": pb, "chave": "%d_%d" % [tier, g]})
+			solidos.append([q, 0.9])
+			pontos["tesouros"] = pontos.get("tesouros", []) + [pb]
 
 func _ninhos() -> void:
 	var lista: Array = dados_mundo.monstros
@@ -962,6 +1067,12 @@ func _ninhos() -> void:
 		var mod: String = lista[clampi(i0 + rng.randi() % 3, 0, lista.size() - 1)]
 		var qtd := 2 + rng.randi() % 3 if tz < 0.3 else 3 + rng.randi() % 3
 		ninhos.append({"pos": Vector3(q.x, altura(q.x, q.y), q.y), "nv": nv, "qtd": qtd, "raio": 7.0, "modelo": mod})
+	# guardiões dos baús antigos: mais fortes e com chance alta de elite
+	for pb in pontos.get("tesouros", []):
+		var q := Vector2(pb.x, pb.z)
+		var nv := mini(nivel_em(q) + 4, int(dados_mundo.nv[1]))
+		var mod: String = lista[clampi(int(progresso(q) * (lista.size() - 1)) + 1, 0, lista.size() - 1)]
+		ninhos.append({"pos": pb + Vector3(3, 0, 3), "nv": nv, "qtd": 3, "raio": 6.0, "modelo": mod, "guarda": true})
 	var pc: Vector3 = pontos.chefe
 	ninhos.append({"pos": pc, "nv": int(dados_mundo.nv[1]), "qtd": 1, "raio": 4.0, "modelo": dados_mundo.chefe, "chefe": true})
 
@@ -995,45 +1106,77 @@ func _vegetacao() -> void:
 	var m: Dictionary = dados_mundo
 	var arvs: Array = m.arvores
 	var enf: Array = m.enfeites
-	# florestas: manchas de ruído
+	var pedras: Array = m.get("pedras", ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"])
+	var chao_enf: Array = m.get("chao", [])
+	# florestas: manchas de ruído; no miolo da mancha a mata fecha
 	var mancha := FastNoiseLite.new()
 	mancha.seed = 5 + tier
 	mancha.frequency = 0.012
-	for n in 2600:
+	var dens_min: float = m.get("mata", 0.08)
+	for n in 4200:
 		var q := Vector2(rng.randf_range(-188, 188), rng.randf_range(-188, 188))
 		var dens := mancha.get_noise_2d(q.x, q.y)
 		var borda: float = max(abs(q.x), abs(q.y))
-		if dens < 0.08 and borda < 150.0:
+		if dens < dens_min and borda < 150.0 and rng.randf() > 0.06:
+			continue
+		if dens < dens_min + 0.12 and borda < 150.0 and rng.randf() < 0.4:
 			continue
 		if mascara(m_estrada, q.x, q.y) > 0.05 or mascara(m_agua, q.x, q.y) > 0.05 or mascara(m_praca, q.x, q.y) > 0.05:
 			continue
 		if not livre(q, 1.2):
 			continue
 		var a: String = arvs[rng.randi() % arvs.size()]
+		# palmeiras gostam de beira d'água
+		if a.contains("Palm") and mascara(m_agua, q.x, q.y) < 0.001 and dens < 0.3 and rng.randf() < 0.7:
+			a = arvs[0]
 		var esc := rng.randf_range(0.85, 1.5)
-		espalhar("res://modelos/natureza/%s.gltf" % a, _tr(Vector3(q.x, altura(q.x, q.y) - 0.15, q.y), rng.randf() * TAU, esc))
+		espalhar(nat(a), _tr(Vector3(q.x, altura(q.x, q.y) - 0.15, q.y), rng.randf() * TAU, esc))
 		if borda < 160.0:
 			solidos.append([q, 0.55 * esc])
-	# rochas grandes
-	for n in 140:
-		var q := Vector2(rng.randf_range(-170, 170), rng.randf_range(-170, 170))
+		# sob a mata: tocos, troncos caídos, cogumelos
+		if chao_enf.size() > 0 and dens > dens_min + 0.15 and rng.randf() < 0.35:
+			var q2 := q + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
+			if livre(q2, 0.8):
+				espalhar(nat(chao_enf[rng.randi() % chao_enf.size()]), _tr(Vector3(q2.x, altura(q2.x, q2.y) - 0.05, q2.y), rng.randf() * TAU, rng.randf_range(0.8, 1.2)))
+	# palmeiras na beira dos lagos e do rio
+	if m.has("beira"):
+		for n in 260:
+			var q := Vector2(rng.randf_range(-170, 170), rng.randf_range(-170, 170))
+			var w := mascara(m_agua, q.x, q.y)
+			if w < 0.001 or w > 0.04 or mascara(m_estrada, q.x, q.y) > 0.05 or not livre(q, 1.5):
+				continue
+			var b: String = m.beira[rng.randi() % m.beira.size()]
+			espalhar(nat(b), _tr(Vector3(q.x, altura(q.x, q.y) - 0.1, q.y), rng.randf() * TAU, rng.randf_range(0.9, 1.3)))
+			solidos.append([q, 0.6])
+	# rochas grandes (mais ao pé das montanhas)
+	for n in 220:
+		var q := Vector2(rng.randf_range(-172, 172), rng.randf_range(-172, 172))
+		var borda: float = max(abs(q.x), abs(q.y))
 		if mascara(m_estrada, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.05 or not livre(q, 2.0):
 			continue
-		var esc := rng.randf_range(0.8, 2.2)
-		espalhar("res://modelos/natureza/Rock_Medium_%d.gltf" % (1 + n % 3), _tr(Vector3(q.x, altura(q.x, q.y) - 0.3, q.y), rng.randf() * TAU, esc))
-		solidos.append([q, 1.2 * esc])
+		var esc := rng.randf_range(0.8, 2.2) * (2.2 if borda > 138.0 else 1.0)
+		espalhar(nat(pedras[n % pedras.size()]), _tr(Vector3(q.x, altura(q.x, q.y) - 0.3 * esc, q.y), rng.randf() * TAU, esc))
+		solidos.append([q, 1.2 * esc if not pedras[0].begins_with("n2/") else 0.7 * esc])
 	# capim, flores, samambaias (só perto aparecem)
 	for n in 9000:
 		var q := Vector2(rng.randf_range(-165, 165), rng.randf_range(-165, 165))
 		if mascara(m_estrada, q.x, q.y) > 0.3 or mascara(m_agua, q.x, q.y) > 0.2 or mascara(m_praca, q.x, q.y) > 0.4:
 			continue
 		var e: String = enf[rng.randi() % enf.size()]
-		espalhar("res://modelos/natureza/%s.gltf" % e, _tr(Vector3(q.x, altura(q.x, q.y) - 0.05, q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.1)))
+		espalhar(nat(e), _tr(Vector3(q.x, altura(q.x, q.y) - 0.05, q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.1)))
+	# vitórias-régias nos lagos
+	if tier < 2:
+		for n in 90:
+			var q := Vector2(rng.randf_range(-170, 170), rng.randf_range(-170, 170))
+			var w := mascara(m_agua, q.x, q.y)
+			if w < 0.6:
+				continue
+			espalhar(nat("n2/Lilypad"), _tr(Vector3(q.x, nivel_agua + 0.02, q.y), rng.randf() * TAU, rng.randf_range(0.8, 1.4)))
 	var al := {}
-	for e in enf:
-		al["res://modelos/natureza/%s.gltf" % e] = 42.0
-	for a in arvs:
-		al["res://modelos/natureza/%s.gltf" % a] = 120.0
+	for e in enf + chao_enf:
+		al[nat(e)] = 42.0
+	for a in arvs + m.get("beira", []):
+		al[nat(a)] = 120.0
 	_fechar_espalhados(al)
 
 # ================= MASMORRA =================

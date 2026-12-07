@@ -25,5 +25,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Yukmei: VRoid Studio do André; o .vrm foi exportado com licença pessoal: reexportar com uso comercial antes de vender.
 - Monstros: Ultimate Monsters (Quaternius, CC0). Natureza: Stylized Nature MegaKit; objetos: Fantasy Props MegaKit;
   vila: Medieval Village MegaKit (Quaternius, CC0, já montados em `vilas.glb` do jogo). Masmorra e pepitas: KayKit (CC0).
+  Cactos, palmeiras, pinheiros nevados, tocos e troncos: 150 LowPoly Nature Models (Quaternius, CC0, `modelos/natureza2`).
+  Pontes, cercas e carroça: Medieval Village MegaKit (Quaternius, CC0, `modelos/aldeia`).
 - Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay) e kiluaboy (CC0).
 - Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).

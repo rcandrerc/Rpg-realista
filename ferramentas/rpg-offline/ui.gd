@@ -657,6 +657,7 @@ func _forjar(v: Control) -> void:
 				E.dar_equip(it)
 				jogo.som("forja")
 				E.aviso("Forjou: " + E.nome_item(it) + " (" + D.RAR[int(it.rar)].nome + ")", E.cor_item(it))
+				E.missao_evento("forjar", 0, 1, int(it.nv))
 				refazer(), pode)
 			b.custom_minimum_size = Vector2(120, 50)
 			linha.add_child(b)
@@ -728,6 +729,7 @@ func _aprimorar(v: Control, reforjar: bool) -> void:
 			escolhido.up = up + 1
 			jogo.som("nivel", 1.2)
 			E.aviso("Sucesso! %s" % E.nome_item(escolhido), Color(0.5, 1.0, 0.5))
+			E.missao_evento("aprimorar", 0, 1, up + 1)
 		else:
 			jogo.som("erro")
 			E.aviso("Falhou... os materiais se perderam.", Color(1, 0.45, 0.4))

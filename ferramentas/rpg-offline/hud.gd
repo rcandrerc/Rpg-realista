@@ -143,6 +143,8 @@ func _draw() -> void:
 		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
 	if Time.get_ticks_msec() / 1000.0 < jogo.buffs.get("grito", 0.0):
 		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
+	# --- missão atual ---
+	_missao()
 	# --- minimapa ---
 	_minimapa()
 	# --- alvo ---
@@ -230,6 +232,31 @@ func _draw() -> void:
 		_txt("Você caiu", Vector2(0, s.y * 0.45), 56, Color(1, 0.5, 0.45), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	_txt("%d FPS" % fps, Vector2(s.x - 70, s.y - 8), 13, Color(1, 1, 1, 0.5))
 
+func _missao() -> void:
+	var m := E.missao_atual()
+	var r := Rect2(10, 146, 330, 74)
+	var brilho := clampf(1.0 - (Time.get_ticks_msec() / 1000.0 - E.missao_cumprida_em) / 2.5, 0.0, 1.0)
+	draw_style_box(_caixa(brilho > 0.0), r)
+	if brilho > 0.0:
+		draw_rect(r.grow(-3), Color(1, 0.85, 0.3, brilho * 0.25))
+	_txt("Missão %d" % (int(E.s.missao) + 1) if not m.is_empty() else "Missões", r.position + Vector2(10, 22), 17, OURO, true)
+	if m.is_empty():
+		_txt("Todas cumpridas! Rumo ao nível 300.", r.position + Vector2(10, 48), 16, TEXTO)
+		return
+	# quebra o texto em até 2 linhas
+	var palavras: PackedStringArray = String(m.t).split(" ")
+	var linhas := [""]
+	for w in palavras:
+		var tenta: String = (linhas[-1] + " " + w).strip_edges()
+		if fonte.get_string_size(tenta, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > r.size.x - 20 and linhas.size() < 2:
+			linhas.append(w)
+		else:
+			linhas[-1] = tenta
+	for i in linhas.size():
+		_txt(linhas[i], r.position + Vector2(10, 43 + i * 18), 15, TEXTO)
+	if int(m.qtd) > 1:
+		_txt("%d / %d" % [int(E.s.missao_prog), int(m.qtd)], r.position + Vector2(0, 22), 16, Color(0.6, 1.0, 0.6), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10)
+
 func _cooldown(c: Vector2, rr: float, id: String, total: float, agora: float) -> void:
 	var fim: float = jogo.cooldowns.get(id, 0.0)
 	if agora < fim:
@@ -293,7 +320,7 @@ func _minimapa() -> void:
 	var zona: String = mapa.zona_em(Vector2(p.x, p.z))
 	_txt(zona, Vector2(r.position.x - 60, r.end.y + 24), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 	if mapa.tipo == "mundo":
-		_txt("Monstros Nv ~%d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 
 # ================= toques =================
 func _dist_pinca() -> float:

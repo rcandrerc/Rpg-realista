@@ -19,7 +19,7 @@ static func novo() -> void:
 		"mochila": [], "bau": [], "equip": {},
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
-		"chefes": {}, "abates": 0, "tempo": 0.0, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
+		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
 		"barras": ["", "", ""], "buff_xp": 0.0,
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
@@ -293,6 +293,7 @@ static func ganhar_xp(x: float) -> bool:
 		if m > int(s.mundos_abertos):
 			s.mundos_abertos = m
 			aviso("Novo mundo aberto: " + D.MUNDOS[m - 1].nome + "!", Color(1, 0.85, 0.3))
+		missao_checar()
 	return subiu
 
 static func ganhar_coleta(tipo: String, x: float) -> bool:
@@ -309,3 +310,67 @@ static func ganhar_coleta(tipo: String, x: float) -> bool:
 
 static func xp_coleta(n: int) -> float:
 	return 20.0 + 8.0 * n + 0.6 * n * n
+
+# ================= missões =================
+static var _missoes: Array = []
+static var missao_cumprida_em := 0.0 # para o jogo tocar som/efeito
+
+static func lista_missoes() -> Array:
+	if _missoes.is_empty():
+		_missoes = D.missoes()
+	return _missoes
+
+static func missao_atual() -> Dictionary:
+	var l := lista_missoes()
+	var i := int(s.get("missao", 0))
+	return l[i] if i < l.size() else {}
+
+# tipo/alvo do que aconteceu; valor = nível do item, +N, andar, nível do herói
+static func missao_evento(tipo: String, alvo = 0, q := 1, valor := 0) -> void:
+	var m := missao_atual()
+	if m.is_empty() or m.tipo != tipo:
+		return
+	match tipo:
+		"matar", "elite", "chefe", "tesouro", "entrar", "coletar":
+			if alvo != m.alvo:
+				return
+		"forjar":
+			if valor < int(m.alvo):
+				return
+		"aprimorar", "nivel":
+			if valor < int(m.alvo):
+				return
+		"masmorra":
+			if alvo != m.alvo or valor < int(m.andar):
+				return
+	s.missao_prog = int(s.missao_prog) + q
+	if int(s.missao_prog) >= int(m.qtd):
+		_cumprir(m)
+
+static func _cumprir(m: Dictionary) -> void:
+	var p := D.premio_missao(m)
+	s.ouro = int(s.ouro) + int(p.ouro)
+	for id in p.itens:
+		dar_item(id, int(p.itens[id]))
+	aviso("Missão cumprida! +%d ouro, +%d XP" % [p.ouro, p.xp], Color(1, 0.85, 0.3))
+	s.missao = int(s.missao) + 1
+	s.missao_prog = 0
+	missao_cumprida_em = Time.get_ticks_msec() / 1000.0
+	ganhar_xp(float(p.xp))
+	missao_checar()
+	salvar()
+
+# missões de estado (nível, aprimoramento) já podem estar cumpridas
+static func missao_checar() -> void:
+	var m := missao_atual()
+	if m.is_empty():
+		return
+	if m.tipo == "nivel" and int(s.nivel) >= int(m.alvo):
+		missao_evento("nivel", 0, 1, int(s.nivel))
+	elif m.tipo == "aprimorar":
+		var melhor := 0
+		for k in s.equip:
+			if s.equip[k] is Dictionary:
+				melhor = max(melhor, int(s.equip[k].get("up", 0)))
+		if melhor >= int(m.alvo):
+			missao_evento("aprimorar", 0, 1, melhor)
