@@ -1049,6 +1049,31 @@ func _j_loja() -> void:
 					refazer(), E.s.ouro >= par[1] * n)
 				b.custom_minimum_size = Vector2(90, 50)
 				linha.add_child(b)
+		# companheiros
+		l.add_child(_rotulo("Companheiros (luta ao seu lado)", 20, OURO))
+		for pt in D.PETS:
+			var id_p: String = pt[0]
+			var tem: bool = id_p in E.s.pets
+			var linha_p := HBoxContainer.new()
+			l.add_child(linha_p)
+			var rp := _rotulo("%s  ·  ataca com %d%% da sua força  ·  %s" % [pt[2], int(float(pt[4]) * 100), ("já é seu" if tem else "%d ouro" % int(pt[3]))], 20)
+			rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha_p.add_child(rp)
+			var usando: bool = E.s.pet == id_p
+			var bp := _botao("Com você" if usando else ("Levar" if tem else "Comprar"), func():
+				if not tem:
+					if E.s.ouro < int(pt[3]):
+						return
+					E.s.ouro = int(E.s.ouro) - int(pt[3])
+					E.s.pets.append(id_p)
+					jogo.som("moedas")
+				E.s.pet = "" if usando else id_p
+				jogo.trocar_pet()
+				refazer(), tem or E.s.ouro >= int(pt[3]))
+			if usando:
+				bp.text = "Deixar na vila"
+			bp.custom_minimum_size = Vector2(180, 50)
+			linha_p.add_child(bp)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
 		for base in ["espada", "cajado", "peito", "elmo", "botas"]:

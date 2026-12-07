@@ -20,7 +20,7 @@ static func novo() -> void:
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
 		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
-		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {}, "conquistas": {}, "dica": 0,
+		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {}, "conquistas": {}, "dica": 0, "pet": "", "pets": [],
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}, "conquistas": {}, "dica": 99}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}, "conquistas": {}, "dica": 99, "pet": "", "pets": []}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]

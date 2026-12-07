@@ -65,6 +65,7 @@ func _trocar_overlay(m: StandardMaterial3D) -> void:
 		if is_instance_valid(mi):
 			(mi as GeometryInstance3D).material_overlay = m if m != null else (_overlay_base[k] if k < _overlay_base.size() else null)
 var escala := 1.0
+var fator_tam := 1.0  # companheiro: filhote menor
 var atordoado_ate := 0.0
 var lento_ate := 0.0
 
@@ -271,6 +272,10 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 			_tingir(tinta)
 	else:
 		alt_m = (3.2 if tipo_m == "grande" else 1.9) * escala
+	if fator_tam != 1.0:
+		escala *= fator_tam
+		alt_m *= fator_tam
+		raio *= fator_tam
 	corpo.scale = Vector3.ONE * escala
 	if voa:
 		corpo.position.y = 0.6 if not chefe else 1.2

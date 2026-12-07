@@ -137,6 +137,10 @@ const MODELO_MONSTRO := {
 	"golem": {"arq": "GolemLava.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01377, "alt": 2.8, "tipo": "grande", "anims": "res://anims/mx_golemlava.res"},
 }
 
+# companheiros: [id, modelo, nome, preço, fração do ataque dela, escala]
+const PETS := [["raptor", "raptor", "Filhote de Raptor", 3000, 0.15, 0.5], ["tricera", "triceratops", "Filhote de Tricerátops", 25000, 0.25, 0.45],
+	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35]]
+
 # pesca: [peixe, peso]
 const PEIXES := [["peixe_lambari", 45], ["peixe_tilapia", 30], ["peixe_robalo", 15], ["peixe_garoupa", 8], ["peixe_dourado", 2]]
 

@@ -230,6 +230,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		E.salvar()
 	hud.trocou_lugar()
 	_clima()
+	trocar_pet()
 	_mover_camera(1.0)
 
 # ================= laço =================
@@ -361,6 +362,7 @@ func _process(dt: float) -> void:
 	_coleta(t)
 	_golpes(t)
 	_ia(dt, t)
+	_pet_tick(dt, t)
 	_marca_alvo(dt)
 	_projeteis(dt, t)
 	_efeitos(dt)
@@ -2731,3 +2733,65 @@ func _pescar_puxar() -> void:
 	elif pesca.fase == "espera":
 		E.aviso("Cedo demais! Espere a boia afundar.", Color(1, 0.6, 0.4))
 		pesca.ate = t + randf_range(2.5, 6.0)
+
+
+# ---------- companheiro (filhote que segue e ataca o alvo dela) ----------
+var pet: Monstro = null
+var _pet_dados: Array = []
+var _pet_bate := 0.0
+func trocar_pet() -> void:
+	if pet and is_instance_valid(pet):
+		pet.queue_free()
+	pet = null
+	_pet_dados = []
+	var id: String = E.s.get("pet", "")
+	if id == "" or titulo:
+		return
+	for pt in D.PETS:
+		if pt[0] == id:
+			_pet_dados = pt
+	if _pet_dados.is_empty():
+		return
+	pet = Monstro.new()
+	pet.fator_tam = float(_pet_dados[5])
+	pet.montar(_pet_dados[1], int(E.s.nivel))
+	pet.nome = _pet_dados[2]
+	add_child(pet)
+	pet.position = heroi.position - _frente() * 1.5 + Vector3(1.0, 0, 0)
+	pet.position.y = mapa.chao(pet.position)
+	pet.casa = pet.position
+
+func _pet_tick(dt: float, t: float) -> void:
+	if pet == null or not is_instance_valid(pet):
+		return
+	var hp := heroi.position
+	var dh := pet.position.distance_to(hp)
+	if dh > 25.0:
+		# ficou muito para trás: aparece do lado dela
+		pet.position = hp - _frente() * 1.5
+		pet.position.y = mapa.chao(pet.position)
+		_particulas(pet.position + Vector3(0, 0.4, 0), Color(1, 1, 1), 10, 2.0, 0.4, 0.1, -2.0, 90.0)
+		return
+	var m: Monstro = alvo if (alvo and is_instance_valid(alvo) and alvo.vivo() and t < em_luta_ate and alvo.position.distance_to(hp) < 14.0) else null
+	if m:
+		var d := Vector2(m.position.x - pet.position.x, m.position.z - pet.position.z).length()
+		if d > m.raio + pet.raio + 0.6:
+			_andar_monstro(pet, m.position, 6.5, dt, "correr", 1.3)
+		else:
+			_virar_monstro(pet, m.position, dt)
+			if t >= _pet_bate:
+				_pet_bate = t + 1.1
+				pet.tocar_golpe("atacar", 0.3)
+				_agendar(t + 0.3, func():
+					if is_instance_valid(m) and m.vivo() and pet and is_instance_valid(pet):
+						_bater(m, E.stats().atk * float(_pet_dados[4])))
+			elif not pet.anim or not pet.anim.is_playing() or pet.anim.current_animation == pet.nomes.get("correr", ""):
+				pet.tocar("idle")
+	else:
+		# segue um pouco atrás e ao lado
+		var lugar_p := hp - _frente() * 1.6 + Vector3(_frente().z, 0, -_frente().x) * 1.2
+		if pet.position.distance_to(lugar_p) > 1.2:
+			var corre := pet.position.distance_to(lugar_p) > 4.0
+			_andar_monstro(pet, lugar_p, 6.5 if corre else 3.0, dt, "correr" if corre else "andar", 1.2 if corre else 1.0)
+		else:
+			pet.tocar("idle")
