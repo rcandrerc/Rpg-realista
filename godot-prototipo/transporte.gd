@@ -2274,7 +2274,8 @@ func _estado_botao() -> String:
 		return "navio"
 	if palete_perto(hp.x, hp.z) != "":
 		return "palete"
-	if m.P.contar("barquinho") > 0 and not m.terreno.na_cais(hp.x, hp.z) and _agua_perto(hp.x, hp.z, float(V.barquinho.fundo)):
+	# dentro de caverna/dungeon não tem barco (o Coração de Cristal fica debaixo do mar; André 2026-12-07)
+	if m.P.contar("barquinho") > 0 and not m.terreno.na_cais(hp.x, hp.z) and m.terreno.dentro_caverna(hp.x, hp.z, hp.y + 0.3).is_empty() and _agua_perto(hp.x, hp.z, float(V.barquinho.fundo)):
 		return "barquinho"
 	return ""
 var _abrir_do_leme := true # no leme o botão abre a janela do navio (porão e Ancorar), André 2026-11-21

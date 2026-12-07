@@ -2032,6 +2032,8 @@ export const CORRIDA = {
   vidaChefe: [0.6, 1, 1.45, 1.9], // vida do chefe com 1..4 no time
   forte: { vida: 2.2, dano: 1.4, xp: 2 },
   chega: 4, // m além da borda do salão: a onda nasce
+  vidas: 4, // renascimentos de cada um na fogueira por corrida (André 2026-12-07)
+  areaMob: 30, longeMob: 7, reforco: 2, // espaço: m² do salão para cada monstro de uma vez; m longe do time ao nascer; quantos vêm por reforço (André 2026-12-07)
   esvazia: 60, // s sem ninguém do time lá dentro: a corrida acaba
   sair: 60, // s depois do chefe: todos voltam para a boca
   corpo: 4,
@@ -2914,10 +2916,12 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
     fogueiras: [6, 12, 17],
     vida: 1.6,
     ondas: [
-      { no: 1, m: [['golem', 3], ['imp', 2]] },
+      // André 2026-12-07 ("tinha que cair num lugar tranquilo e aí a gente ia andando e encontrar os mobs"): o poço
+      // chega no salão 1, então a onda dele passou para o 5 (salão vazio do caminho); o 14 fica em cima do 1 (só depois do 13)
       { no: 2, m: [['imp', 5]] },
       { no: 3, m: [['golem', 4], ['imp', 2]] },
       { no: 4, m: [['imp', 4], ['golem', 2]] },
+      { no: 5, m: [['golem', 3], ['imp', 2]] },
       { no: 6, m: [['golem', 5]] },
       { no: 7, m: [['imp', 5], ['golem', 1]] },
       { no: 8, m: [['golem', 4], ['imp', 3]] },
@@ -2925,7 +2929,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
       { no: 10, m: [['warrok', 1], ['golem', 3]], elite: true, aviso: 'Um Golem de Cristal guarda o salão! Cuidado' },
       { no: 11, m: [['golem', 4], ['imp', 3]] },
       { no: 13, m: [['imp', 5], ['golem', 2]] },
-      { no: 14, m: [['golem', 5], ['imp', 1]] },
+      { no: 14, m: [['golem', 5], ['imp', 1]], apos: 13 },
       { no: 15, m: [['imp', 4], ['golem', 3]] },
       { no: 16, m: [['golem', 4], ['imp', 3]] },
       { no: 18, m: [['imp', 5], ['golem', 3]] },
