@@ -1,0 +1,29 @@
+# Crônicas de Yukmei (RPG offline)
+
+Pedido do André em 2026-12-07: um RPG offline novo, nascido da pracinha (`ferramentas/teste-tripo`), com a Yukmei.
+App separado do Age of Embers (`com.rcandrerc.cronicasyukmei`, instala ao lado), não toca no jogo nem no servidor.
+Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
+
+## Jogo
+- Matar monstros, subir até o nível 300, 6 mundos (Nv 1-50, 50-100, ... 250-300), cada um com acampamento,
+  estrada até a arena do chefe, rio com pontes, lagos, ruínas, pedreira, florestas, 4 regiões com nível crescente.
+- Masmorras (uma por mundo, 10 andares): salas com ondas, portas que abrem ao limpar, guardião no fim, prêmios.
+- Equipamento em 8 encaixes, 6 raridades (Comum a Mítico) com atributos sorteados, aprimorar até +20 (chance cai
+  depois do +5), reforjar atributos. Estilo pela arma: espada (corpo a corpo) ou cajado (magia), 3 habilidades cada.
+- Mochila, baú, forja (fundir, forjar, aprimorar, reforjar), bancada (chaves), alquimia (poções), loja.
+- Coleta: mineração, corte e colheita, cada uma com nível próprio. Salva sozinho (user://save.json).
+
+## Arquivos
+- `dados.gd` todos os números (mundos, monstros, itens, receitas, curvas); `estado.gd` o save e as contas;
+  `mapa.gd` monta vila, mundos e masmorras (sem física: grade de alturas + círculos sólidos); `jogo.gd` o laço,
+  combate, IA, coleta e saque; `hud.gd` o HUD desenhado; `ui.gd` as janelas; `heroi.gd` a Yukmei; `monstro.gd`.
+- `anims/yukmei.res`: animações Mixamo das fontes passadas para o esqueleto dela (`prep_anims.gd`; os .fbx não vão
+  para o repositório).
+- Atualiza sozinho ao abrir (`boot.gd`, release `rpg-offline`): APK novo só quando muda o motor ou o boot.
+
+## Recursos (todos livres para uso comercial, menos a Yukmei)
+- Yukmei: VRoid Studio do André; o .vrm foi exportado com licença pessoal: reexportar com uso comercial antes de vender.
+- Monstros: Ultimate Monsters (Quaternius, CC0). Natureza: Stylized Nature MegaKit; objetos: Fantasy Props MegaKit;
+  vila: Medieval Village MegaKit (Quaternius, CC0, já montados em `vilas.glb` do jogo). Masmorra e pepitas: KayKit (CC0).
+- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay) e kiluaboy (CC0).
+- Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).

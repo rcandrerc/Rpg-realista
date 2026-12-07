@@ -1,0 +1,1241 @@
+extends Node3D
+# Monta o lugar em que a Yukmei está: a Vila (centro), um dos 6 mundos (mapa aberto) ou um andar de masmorra.
+# Sem física: o chão é uma grade de alturas (altura()), as coisas sólidas são círculos (solidos) e, na masmorra,
+# o chão andável são retângulos (salas e corredores). Tudo gerado por semente: o mesmo mundo sai sempre igual.
+const D = preload("res://dados.gd")
+
+var tipo := "vila"
+var tier := 0
+var andar := 1
+var tam := 360.0 # lado do mapa (m)
+var N := 160 # quadrados por lado
+var alt := PackedFloat32Array()
+var m_estrada := PackedFloat32Array()
+var m_agua := PackedFloat32Array()
+var m_praca := PackedFloat32Array()
+var nivel_agua := -0.7
+var tem_agua := true
+var lava := false
+var solidos: Array = [] # [Vector2 centro, raio]
+var caixas: Array = [] # Rect2 andáveis (masmorra)
+var pontos := {}
+var ninhos: Array = [] # {pos, nv, qtd, raio, chefe?}
+var recursos: Array = [] # {tipo, tier, pos, no, vivo, volta, hp}
+var estacoes: Array = [] # {id, pos, nome}
+var zonas: Array = [] # [t0, t1, nome] ao longo da estrada
+var salas: Array = [] # masmorra: {rect, ondas, porta(Rect2 bloqueio), limpa}
+var bloqueios: Array = [] # Rect2 que não deixam passar (portas fechadas)
+var minimapa: ImageTexture
+var minimapa_img: Image
+var rng := RandomNumberGenerator.new()
+var ruido := FastNoiseLite.new()
+var ruido2 := FastNoiseLite.new()
+var estrada_pts: Array = [] # pontos da estrada principal (Vector2)
+var _cenas := {}
+var _tex := {}
+var t_ruido: NoiseTexture2D
+var dados_mundo: Dictionary
+
+const ZONAS_NOMES := [
+	["Prados Tranquilos", "Colinas do Moinho", "Bosque Antigo", "Ruínas do Rei Cogumelo"],
+	["Orla da Mata", "Clareira dos Ecos", "Coração da Floresta", "Ninho da Rainha"],
+	["Dunas Vermelhas", "Cânion Seco", "Oásis Perdido", "Trono de Areia"],
+	["Encosta Branca", "Vale Congelado", "Lago de Cristal", "Pico Glacial"],
+	["Campos de Cinza", "Rios de Lava", "Caldeira", "Covil do Dragão"],
+	["Véu Estelar", "Ilhas Flutuantes", "Jardim do Vazio", "Trono do Abismo"],
+]
+
+func _init() -> void:
+	t_ruido = NoiseTexture2D.new()
+	t_ruido.width = 256
+	t_ruido.height = 256
+	t_ruido.seamless = true
+	var n := FastNoiseLite.new()
+	n.frequency = 0.02
+	n.fractal_octaves = 4
+	t_ruido.noise = n
+	t_ruido.generate_mipmaps = true
+
+# ================= comum =================
+func cena(caminho: String) -> PackedScene:
+	if not _cenas.has(caminho):
+		_cenas[caminho] = load(caminho)
+	return _cenas[caminho]
+
+func tex(caminho: String) -> Texture2D:
+	if not _tex.has(caminho):
+		_tex[caminho] = load(caminho)
+	return _tex[caminho]
+
+func por(caminho: String, pos: Vector3, giro := 0.0, escala := 1.0, pai: Node = null) -> Node3D:
+	var n: Node3D = cena(caminho).instantiate()
+	(pai if pai else self).add_child(n)
+	n.position = pos
+	n.rotation.y = giro
+	n.scale = Vector3.ONE * escala
+	return n
+
+func idx(i: int, j: int) -> int:
+	return j * (N + 1) + i
+
+func passo() -> float:
+	return tam / N
+
+func altura(x: float, z: float) -> float:
+	var p := passo()
+	var fx := clampf((x + tam * 0.5) / p, 0.0, N - 0.001)
+	var fz := clampf((z + tam * 0.5) / p, 0.0, N - 0.001)
+	var i := int(fx)
+	var j := int(fz)
+	var tx := fx - i
+	var tz := fz - j
+	var a := alt[idx(i, j)]
+	var b := alt[idx(i + 1, j)]
+	var c := alt[idx(i, j + 1)]
+	var d := alt[idx(i + 1, j + 1)]
+	var h: float = lerp(lerp(a, b, tx), lerp(c, d, tx), tz)
+	return h
+
+func mascara(arr: PackedFloat32Array, x: float, z: float) -> float:
+	var p := passo()
+	var i := clampi(int(round((x + tam * 0.5) / p)), 0, N)
+	var j := clampi(int(round((z + tam * 0.5) / p)), 0, N)
+	return arr[idx(i, j)]
+
+func na_agua(pos: Vector3) -> bool:
+	return tem_agua and altura(pos.x, pos.z) < nivel_agua - 0.15
+
+func chao(pos: Vector3) -> float:
+	if tipo == "masmorra":
+		return 0.0
+	for b in pontos.get("pontes", []):
+		if (b as Rect2).has_point(Vector2(pos.x, pos.z)):
+			return max(altura(pos.x, pos.z), nivel_agua + 0.45)
+	return altura(pos.x, pos.z)
+
+# empurra para fora do que é sólido e mantém dentro do mapa
+func limitar(p: Vector3, raio := 0.35) -> Vector3:
+	var q := Vector2(p.x, p.z)
+	if tipo == "masmorra":
+		var dentro := false
+		for r in caixas:
+			if (r as Rect2).grow(-raio).has_point(q):
+				dentro = true
+				break
+		if not dentro:
+			# volta para o ponto mais perto dentro de alguma caixa
+			var melhor := q
+			var md := INF
+			for r in caixas:
+				var rr: Rect2 = (r as Rect2).grow(-raio)
+				var c := Vector2(clampf(q.x, rr.position.x, rr.end.x), clampf(q.y, rr.position.y, rr.end.y))
+				var d := c.distance_squared_to(q)
+				if d < md:
+					md = d
+					melhor = c
+			q = melhor
+		for r in bloqueios:
+			var rr: Rect2 = (r as Rect2).grow(raio)
+			if rr.has_point(q):
+				# sai pelo lado mais perto
+				var dl := q.x - rr.position.x
+				var dr := rr.end.x - q.x
+				var dt := q.y - rr.position.y
+				var db := rr.end.y - q.y
+				var m: float = min(min(dl, dr), min(dt, db))
+				if m == dl: q.x = rr.position.x
+				elif m == dr: q.x = rr.end.x
+				elif m == dt: q.y = rr.position.y
+				else: q.y = rr.end.y
+	else:
+		var lim := tam * 0.5 - 12.0
+		q.x = clampf(q.x, -lim, lim)
+		q.y = clampf(q.y, -lim, lim)
+		# paredão das montanhas: não sobe onde é íngreme demais
+		var borda := tam * 0.5 - 26.0
+		if q.length() > borda and tipo == "mundo":
+			q = q.normalized() * borda
+	for so in solidos:
+		var d: Vector2 = q - so[0]
+		var rr: float = so[1] + raio
+		if d.length_squared() < rr * rr:
+			q = so[0] + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * rr
+	return Vector3(q.x, p.y, q.y)
+
+func livre(q: Vector2, r: float) -> bool:
+	for so in solidos:
+		if q.distance_to(so[0]) < so[1] + r:
+			return false
+	return true
+
+# ================= ambiente (céu, sol, névoa) =================
+func ambiente(m: Dictionary, escuro := false) -> void:
+	var ceu := ProceduralSkyMaterial.new()
+	ceu.sky_top_color = m.ceu_topo
+	ceu.sky_horizon_color = m.ceu_horiz
+	ceu.ground_horizon_color = m.ceu_horiz.darkened(0.2)
+	ceu.ground_bottom_color = m.ceu_topo.darkened(0.6)
+	ceu.sun_angle_max = 25.0
+	ceu.sky_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = ceu
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY if not escuro else Environment.BG_COLOR
+	env.background_color = Color(0.02, 0.02, 0.03)
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if not escuro else Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.45, 0.42) if escuro else Color(0.85, 0.82, 0.78)
+	env.ambient_light_energy = 0.55 if escuro else 0.45
+	env.ambient_light_sky_contribution = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0 if escuro else 0.85
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 0.9
+	env.fog_enabled = true
+	env.fog_light_color = m.nevoa if not escuro else Color(0.05, 0.04, 0.05)
+	env.fog_density = 0.0035 if not escuro else 0.03
+	env.fog_sky_affect = 0.35
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.05
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-50, -40, 0)
+	sol.light_energy = 0.35 if escuro else 1.0
+	sol.light_color = m.sol
+	sol.shadow_enabled = true
+	sol.shadow_blur = 1.2
+	sol.directional_shadow_max_distance = 45.0
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sol)
+	if not escuro:
+		var contra := DirectionalLight3D.new()
+		contra.rotation_degrees = Vector3(-25, 140, 0)
+		contra.light_energy = 0.2
+		contra.light_color = m.ceu_horiz
+		add_child(contra)
+
+# ================= malha do chão =================
+func _malha_chao(cores: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := passo()
+	var meio := tam * 0.5
+	for j in N + 1:
+		for i in N + 1:
+			var k := idx(i, j)
+			var x := -meio + i * p
+			var z := -meio + j * p
+			var hl := alt[idx(max(i - 1, 0), j)]
+			var hr := alt[idx(min(i + 1, N), j)]
+			var hd := alt[idx(i, max(j - 1, 0))]
+			var hu := alt[idx(i, min(j + 1, N))]
+			var nrm := Vector3(hl - hr, 2.0 * p, hd - hu).normalized()
+			var agua := 0.0
+			if tem_agua:
+				agua = clampf((nivel_agua + 0.6 - alt[k]) / 1.2, 0.0, 1.0)
+			st.set_color(Color(m_estrada[k], agua, 0.0, 1.0 - m_praca[k]))
+			st.set_normal(nrm)
+			st.set_uv(Vector2(x, z) * 0.1)
+			st.add_vertex(Vector3(x, alt[k], z))
+	for j in N:
+		for i in N:
+			var a := idx(i, j)
+			var b := idx(i + 1, j)
+			var c := idx(i, j + 1)
+			var d := idx(i + 1, j + 1)
+			st.add_index(a); st.add_index(b); st.add_index(c)
+			st.add_index(b); st.add_index(d); st.add_index(c)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://terreno.gdshader")
+	mat.set_shader_parameter("t_chao", tex("res://texturas/forrest_ground_01_diff_1k.jpg"))
+	mat.set_shader_parameter("t_chao_n", tex("res://texturas/forrest_ground_01_nor_gl_1k.jpg"))
+	mat.set_shader_parameter("t_pedra", tex("res://texturas/rocky_terrain_02_diff_1k.jpg"))
+	mat.set_shader_parameter("t_trilha", tex("res://texturas/stony_dirt_path_diff_1k.jpg"))
+	mat.set_shader_parameter("t_trilha_n", tex("res://texturas/stony_dirt_path_nor_gl_1k.jpg"))
+	mat.set_shader_parameter("t_calcada", tex("res://texturas/cobblestone_floor_01_diff_1k.jpg"))
+	mat.set_shader_parameter("t_ruido", t_ruido)
+	mat.set_shader_parameter("c_grama", cores.grama)
+	mat.set_shader_parameter("c_terra", cores.terra)
+	mat.set_shader_parameter("c_pedra", cores.pedra)
+	mat.set_shader_parameter("neve", cores.get("neve", 0.0))
+	mat.set_shader_parameter("brilho_lava", 1.0 if lava else 0.0)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	if tem_agua:
+		var ag := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(tam, tam)
+		pm.subdivide_width = 1
+		pm.subdivide_depth = 1
+		ag.mesh = pm
+		ag.position.y = nivel_agua
+		var am := ShaderMaterial.new()
+		am.shader = load("res://agua.gdshader")
+		am.set_shader_parameter("cor", cores.get("agua", Color(0.18, 0.42, 0.55)))
+		am.set_shader_parameter("t_ruido", t_ruido)
+		am.set_shader_parameter("lava", 1.0 if lava else 0.0)
+		ag.material_override = am
+		ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ag)
+
+# carimba um círculo suave numa máscara
+func _carimbo(arr: PackedFloat32Array, c: Vector2, r: float, v := 1.0) -> void:
+	var p := passo()
+	var meio := tam * 0.5
+	var i0 := clampi(int((c.x - r + meio) / p), 0, N)
+	var i1 := clampi(int((c.x + r + meio) / p) + 1, 0, N)
+	var j0 := clampi(int((c.y - r + meio) / p), 0, N)
+	var j1 := clampi(int((c.y + r + meio) / p) + 1, 0, N)
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var d := Vector2(-meio + i * p, -meio + j * p).distance_to(c)
+			if d < r:
+				var w := v * smoothstep(r, r * 0.45, d)
+				var k := idx(i, j)
+				arr[k] = max(arr[k], w)
+
+func _curva(ctrl: Array, passo_m := 2.0) -> Array:
+	# Catmull-Rom pelos pontos de controle
+	var out := []
+	for s in ctrl.size() - 1:
+		var p0: Vector2 = ctrl[max(s - 1, 0)]
+		var p1: Vector2 = ctrl[s]
+		var p2: Vector2 = ctrl[s + 1]
+		var p3: Vector2 = ctrl[min(s + 2, ctrl.size() - 1)]
+		var n := int(max(2.0, p1.distance_to(p2) / passo_m))
+		for k in n:
+			var t := float(k) / n
+			var t2 := t * t
+			var t3 := t2 * t
+			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	out.append(ctrl[-1])
+	return out
+
+func _estrada(pts: Array, largura: float) -> void:
+	for q in pts:
+		_carimbo(m_estrada, q, largura)
+
+# ================= decoração em massa (MultiMesh por pedaços) =================
+var _mm_lista := {} # caminho -> {pedaço -> [Transform3D]}
+const PEDACO := 48.0
+
+func _malhas_de(caminho: String) -> Array:
+	var n: Node = cena(caminho).instantiate()
+	var r := []
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var t: Transform3D = Transform3D.IDENTITY
+		var x: Node = mi
+		while x != n and x is Node3D:
+			t = (x as Node3D).transform * t
+			x = x.get_parent()
+		r.append([mi.mesh, t])
+	n.free()
+	return r
+
+const ESCALA_MODELO := {"Flower_3_Group": 0.32, "Flower_4_Group": 0.32, "Grass_Common_Tall": 0.6, "Mushroom_Common": 0.5,
+	"Plant_1": 0.55, "Fern_1": 0.7, "Grass_Wispy_Short": 0.8, "Bush_Common_Flowers": 0.8, "Bush_Common": 0.8}
+
+func espalhar(caminho: String, t: Transform3D) -> void:
+	var e: float = ESCALA_MODELO.get(caminho.get_file().get_basename(), 1.0)
+	if e != 1.0:
+		t.basis = t.basis.scaled(Vector3.ONE * e)
+	if not _mm_lista.has(caminho):
+		_mm_lista[caminho] = {}
+	var ch := Vector2i(int(floor(t.origin.x / PEDACO)), int(floor(t.origin.z / PEDACO)))
+	if not _mm_lista[caminho].has(ch):
+		_mm_lista[caminho][ch] = []
+	_mm_lista[caminho][ch].append(t)
+
+func _fechar_espalhados(alcance := {}) -> void:
+	for caminho in _mm_lista:
+		var malhas := _malhas_de(caminho)
+		var vis: float = alcance.get(caminho, 110.0)
+		var sombra: bool = vis > 60.0
+		for ch in _mm_lista[caminho]:
+			var lista: Array = _mm_lista[caminho][ch]
+			for par in malhas:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = par[0]
+				mm.instance_count = lista.size()
+				for k in lista.size():
+					mm.set_instance_transform(k, lista[k] * par[1])
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				mmi.visibility_range_end = vis
+				mmi.visibility_range_end_margin = 8.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(mmi)
+	_mm_lista.clear()
+
+func _tr(pos: Vector3, giro: float, esc: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * esc), pos)
+
+# ================= objetos especiais =================
+func portal(pos: Vector3, cor: Color, giro := 0.0) -> Node3D:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = pos
+	raiz.rotation.y = giro
+	var pedra := StandardMaterial3D.new()
+	pedra.albedo_texture = tex("res://texturas/stacked_stone_wall_diff_1k.jpg")
+	pedra.normal_enabled = true
+	pedra.normal_texture = tex("res://texturas/stacked_stone_wall_nor_gl_1k.jpg")
+	pedra.uv1_scale = Vector3(2, 2, 2)
+	var arco := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 1.55
+	tor.outer_radius = 2.05
+	tor.rings = 32
+	tor.ring_segments = 10
+	arco.mesh = tor
+	arco.rotation.x = PI * 0.5
+	arco.position.y = 2.2
+	arco.material_override = pedra
+	raiz.add_child(arco)
+	var base := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 2.6
+	cil.bottom_radius = 2.9
+	cil.height = 0.5
+	base.mesh = cil
+	base.position.y = 0.1
+	base.material_override = pedra
+	raiz.add_child(base)
+	var veu := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(3.2, 3.2)
+	veu.mesh = q
+	veu.position.y = 2.2
+	var vm := ShaderMaterial.new()
+	vm.shader = load("res://portal.gdshader")
+	vm.set_shader_parameter("cor", cor)
+	veu.material_override = vm
+	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(veu)
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.light_energy = 1.6
+	luz.omni_range = 7.0
+	luz.position.y = 2.2
+	raiz.add_child(luz)
+	for k in 2:
+		var lado := -1.0 if k == 0 else 1.0
+		var pil := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.7, 4.6, 0.7)
+		pil.mesh = bx
+		pil.position = Vector3(lado * 2.3, 2.3, 0)
+		pil.material_override = pedra
+		raiz.add_child(pil)
+		solidos.append([Vector2(pos.x, pos.z) + Vector2(lado * 2.3, 0).rotated(-giro), 0.55])
+	return raiz
+
+func fogueira(pos: Vector3) -> void:
+	var f := por("res://modelos/props/Torch_Metal.gltf", pos, 0.0, 1.4)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.6, 0.3)
+	luz.light_energy = 1.2
+	luz.omni_range = 8.0
+	luz.position = Vector3(0, 1.8, 0)
+	f.add_child(luz)
+	var fogo := _chama()
+	fogo.position = Vector3(0, 1.55, 0)
+	f.add_child(fogo)
+
+func _chama() -> GPUParticles3D:
+	var pt := GPUParticles3D.new()
+	pt.amount = 16
+	pt.lifetime = 0.7
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.6
+	pm.initial_velocity_max = 1.2
+	pm.gravity = Vector3(0, 0.6, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.0
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 0.8, 0.3, 1))
+	g.set_color(1, Color(1, 0.2, 0.05, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	pt.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.22, 0.22)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = _bolinha()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material = m
+	pt.draw_pass_1 = q
+	return pt
+
+static var _bol: Texture2D
+static func _bolinha() -> Texture2D:
+	if _bol:
+		return _bol
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 64
+	gt.height = 64
+	_bol = gt
+	return _bol
+
+func estacao(id: String, nome: String, pos: Vector3) -> void:
+	estacoes.append({"id": id, "nome": nome, "pos": pos})
+
+# placa com nome flutuando
+func placa(texto: String, pos: Vector3, cor := Color(1, 0.9, 0.6)) -> Label3D:
+	var l := Label3D.new()
+	l.text = texto
+	l.font_size = 64
+	l.pixel_size = 0.006
+	l.outline_size = 14
+	l.modulate = cor
+	l.outline_modulate = Color(0.1, 0.07, 0.04, 0.9)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = false
+	l.position = pos
+	l.visibility_range_end = 30.0
+	add_child(l)
+	return l
+
+# ================= recursos (minério, árvore, erva) =================
+func _cor_minerio(t: int) -> Color:
+	return D.ITENS["minerio_" + D.MINERIOS[t]].cor
+
+func recurso(tipo_r: String, t: int, pos: Vector3) -> void:
+	var no: Node3D
+	if tipo_r == "mineracao":
+		no = Node3D.new()
+		add_child(no)
+		no.position = pos
+		var r := por("res://modelos/natureza/Rock_Medium_%d.gltf" % (1 + rng.randi() % 3), Vector3.ZERO, rng.randf() * TAU, 0.75, no)
+		var cor := _cor_minerio(t)
+		# veios coloridos: pedrinhas brilhantes em cima da rocha
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = cor
+		mat.metallic = 0.7
+		mat.roughness = 0.25
+		mat.emission_enabled = true
+		mat.emission = cor
+		mat.emission_energy_multiplier = 0.35
+		for k in 6:
+			var c := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = rng.randf_range(0.12, 0.22)
+			sm.height = sm.radius * 1.6
+			sm.radial_segments = 6
+			sm.rings = 3
+			c.mesh = sm
+			c.material_override = mat
+			var a := rng.randf() * TAU
+			c.position = Vector3(cos(a) * 0.75, rng.randf_range(0.5, 1.2), sin(a) * 0.75)
+			c.rotation = Vector3(rng.randf(), rng.randf(), rng.randf())
+			no.add_child(c)
+		solidos.append([Vector2(pos.x, pos.z), 1.0])
+	elif tipo_r == "corte":
+		var arv: String = dados_mundo.arvores[0] if dados_mundo.has("arvores") else "CommonTree_1"
+		no = por("res://modelos/natureza/%s.gltf" % arv, pos, rng.randf() * TAU, rng.randf_range(0.9, 1.2))
+		solidos.append([Vector2(pos.x, pos.z), 0.6])
+	else:
+		no = Node3D.new()
+		add_child(no)
+		no.position = pos
+		por("res://modelos/natureza/Flower_3_Group.gltf", Vector3.ZERO, rng.randf() * TAU, 0.45, no)
+		var cor: Color = D.ITENS[D.ERVAS[t]].cor
+		var luz := OmniLight3D.new()
+		luz.light_color = cor
+		luz.light_energy = 0.6
+		luz.omni_range = 2.5
+		luz.position.y = 0.6
+		luz.distance_fade_enabled = true
+		luz.distance_fade_begin = 35.0
+		no.add_child(luz)
+	recursos.append({"tipo": tipo_r, "tier": t, "pos": pos, "no": no, "vivo": true, "volta": 0.0, "hp": 3})
+
+# ================= VILA =================
+func montar_vila() -> void:
+	tipo = "vila"
+	tam = 140.0
+	N = 70
+	dados_mundo = D.MUNDOS[0]
+	rng.seed = 777
+	ruido.seed = 9
+	ruido.frequency = 0.02
+	tem_agua = true
+	nivel_agua = -1.2
+	_grades()
+	# praça redonda, ruas em cruz, riacho no leste com ponte
+	_carimbo(m_praca, Vector2.ZERO, 26.0)
+	for q in _curva([Vector2(0, 0), Vector2(0, 60)]):
+		_carimbo(m_praca, q, 4.5)
+	for q in _curva([Vector2(0, 0), Vector2(0, -44)]):
+		_carimbo(m_praca, q, 4.5)
+	for q in _curva([Vector2(0, 0), Vector2(-55, 0)]):
+		_carimbo(m_praca, q, 4.0)
+	for q in _curva([Vector2(0, 0), Vector2(55, 0)]):
+		_carimbo(m_praca, q, 4.0)
+	var rio := _curva([Vector2(48, -80), Vector2(44, -20), Vector2(50, 20), Vector2(42, 80)])
+	for q in rio:
+		_carimbo(m_agua, q, 5.5)
+	for j in N + 1:
+		for i in N + 1:
+			var x := -tam * 0.5 + i * passo()
+			var z := -tam * 0.5 + j * passo()
+			var k := idx(i, j)
+			var r := Vector2(x, z).length()
+			var h := ruido.get_noise_2d(x, z) * 2.2
+			h *= 1.0 - m_praca[k]
+			h += max(0.0, r - 52.0) * 0.35 # colinas em volta
+			h = lerp(h, -2.2, m_agua[k])
+			alt[k] = h
+	ambiente(D.MUNDOS[0])
+	_malha_chao(D.MUNDOS[0])
+	pontos["pontes"] = [Rect2(40, -4.5, 14, 9)]
+	_ponte(Vector3(47, 0, 0), 0.0, 14.0)
+	var vilas: Node = cena("res://modelos/vila/vilas.glb").instantiate()
+	add_child(vilas)
+	vilas.visible = false
+	# centro: fonte
+	_predio(vilas, "aurora_fonte", Vector3(0, 0, 0), 0.0, 3.2)
+	# estações em volta da praça
+	_predio(vilas, "forja", Vector3(18, 0, -8), -PI * 0.5, 4.0)
+	por("res://modelos/props/Anvil.gltf", Vector3(13.5, altura(13.5, -6), -6), 0.4, 1.3)
+	estacao("forja", "Forja", Vector3(13.5, 0, -6))
+	placa("Forja", Vector3(13.5, 2.8, -6))
+	_predio(vilas, "loja_venda", Vector3(-18, 0, -8), PI * 0.5, 4.0)
+	por("res://modelos/props/Stall_Empty.gltf", Vector3(-13, altura(-13, -6), -6), PI * 0.5, 1.1)
+	estacao("loja", "Loja", Vector3(-13, 0, -6))
+	placa("Loja", Vector3(-13, 3.4, -6))
+	por("res://modelos/props/Workbench.gltf", Vector3(-14, altura(-14, 8), 8), PI * 0.5, 1.2)
+	estacao("bancada", "Bancada", Vector3(-14, 0, 8))
+	placa("Bancada", Vector3(-14, 2.4, 8))
+	solidos.append([Vector2(-14, 8), 0.9])
+	por("res://modelos/props/Cauldron.gltf", Vector3(14, altura(14, 8), 8), 0.0, 1.4)
+	estacao("alquimia", "Alquimia", Vector3(14, 0, 8))
+	placa("Alquimia", Vector3(14, 2.4, 8))
+	solidos.append([Vector2(14, 8), 0.8])
+	fogueira(Vector3(16, altura(16, 10.5), 10.5))
+	por("res://modelos/props/Chest_Wood.gltf", Vector3(-5, altura(-5, 12), 12), PI, 1.5)
+	estacao("bau", "Baú", Vector3(-5, 0, 12))
+	placa("Baú", Vector3(-5, 1.8, 12))
+	solidos.append([Vector2(-5, 12), 0.7])
+	por("res://modelos/props/Dummy.gltf" if ResourceLoader.exists("res://modelos/props/Dummy.gltf") else "res://modelos/props/WeaponStand.gltf", Vector3(6, altura(6, 13), 13), PI, 1.2)
+	# portal dos mundos ao norte, das masmorras ao sul
+	var pn := Vector3(0, altura(0, -36), -36)
+	portal(pn, Color(0.45, 0.75, 1.0))
+	estacao("portal", "Portal dos Mundos", pn)
+	placa("Portal dos Mundos", pn + Vector3(0, 5.2, 0), Color(0.6, 0.85, 1.0))
+	var pm := Vector3(0, altura(0, 40), 40)
+	portal(pm, Color(1.0, 0.45, 0.25), PI)
+	estacao("masmorra", "Portal das Masmorras", pm)
+	placa("Portal das Masmorras", pm + Vector3(0, 5.2, 0), Color(1.0, 0.7, 0.5))
+	pontos["entrada"] = Vector3(0, 0, 6)
+	# casas e prédios em volta (anel)
+	var predios := ["aurora_casa", "aurora_sobrado", "aurora_pousada", "aurora_sobrado2", "aurora_templo", "aurora_casa",
+		"aurora_torre", "aurora_sobrado", "casa_6x6", "pedra_6x6", "aurora_casa", "sobrado_6x6", "aurora_paco", "comercio"]
+	var k := 0
+	for a in range(0, 360, 26):
+		var ang := deg_to_rad(a + 8)
+		var r := 34.0 + (k % 2) * 3.0
+		var pos := Vector3(sin(ang) * r, 0, cos(ang) * r)
+		# deixa as ruas livres
+		if abs(pos.x) < 8.0 or abs(pos.z) < 8.0 or pos.x > 36.0:
+			continue
+		_predio(vilas, predios[k % predios.size()], pos, ang + PI, 5.5)
+		k += 1
+	# lampiões pela praça
+	for a in range(0, 360, 45):
+		var ang := deg_to_rad(a + 22)
+		var pos := Vector3(sin(ang) * 22.0, 0, cos(ang) * 22.0)
+		_lampiao(vilas, pos)
+	# árvores e enfeites fora
+	for n in 220:
+		var q := Vector2(rng.randf_range(-66, 66), rng.randf_range(-66, 66))
+		if q.length() < 46.0 or mascara(m_agua, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.1:
+			continue
+		var arv: String = ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1"][n % 4]
+		espalhar("res://modelos/natureza/%s.gltf" % arv, _tr(Vector3(q.x, altura(q.x, q.y) - 0.1, q.y), rng.randf() * TAU, rng.randf_range(0.9, 1.4)))
+	for n in 700:
+		var q := Vector2(rng.randf_range(-68, 68), rng.randf_range(-68, 68))
+		if mascara(m_praca, q.x, q.y) > 0.05 or mascara(m_agua, q.x, q.y) > 0.3:
+			continue
+		var e: String = ["Grass_Common_Tall", "Flower_3_Group", "Grass_Wispy_Short", "Bush_Common_Flowers"][n % 4]
+		espalhar("res://modelos/natureza/%s.gltf" % e, _tr(Vector3(q.x, altura(q.x, q.y), q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.0)))
+	_fechar_espalhados({"res://modelos/natureza/Grass_Common_Tall.gltf": 40.0, "res://modelos/natureza/Flower_3_Group.gltf": 40.0,
+		"res://modelos/natureza/Grass_Wispy_Short.gltf": 40.0, "res://modelos/natureza/Bush_Common_Flowers.gltf": 50.0})
+	vilas.queue_free()
+	_gerar_minimapa()
+
+func _predio(vilas: Node, nome: String, pos: Vector3, giro: float, raio: float) -> void:
+	var orig: Node = vilas.find_child(nome, false, false)
+	if orig == null:
+		return
+	var n: Node3D = orig.duplicate()
+	add_child(n)
+	n.visible = true
+	n.position = Vector3(pos.x, altura(pos.x, pos.z) - 0.05, pos.z)
+	n.rotation.y = giro
+	solidos.append([Vector2(pos.x, pos.z), raio])
+
+func _lampiao(vilas: Node, pos: Vector3) -> void:
+	var orig: Node = vilas.find_child("poste", false, false)
+	if orig == null:
+		return
+	var n: Node3D = orig.duplicate()
+	add_child(n)
+	n.visible = true
+	n.position = Vector3(pos.x, altura(pos.x, pos.z), pos.z)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.8, 0.5)
+	luz.light_energy = 0.7
+	luz.omni_range = 6.0
+	luz.position.y = 3.0
+	luz.distance_fade_enabled = true
+	luz.distance_fade_begin = 45.0
+	n.add_child(luz)
+	solidos.append([Vector2(pos.x, pos.z), 0.3])
+
+func _ponte(pos: Vector3, giro: float, compr: float) -> void:
+	var madeira := StandardMaterial3D.new()
+	madeira.albedo_texture = tex("res://modelos/props/T_Trim_Furniture_BaseColor.png")
+	madeira.uv1_scale = Vector3(1, 1, 1)
+	var pedra := StandardMaterial3D.new()
+	pedra.albedo_texture = tex("res://texturas/stacked_stone_wall_diff_1k.jpg")
+	pedra.uv1_scale = Vector3(3, 1, 1)
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = Vector3(pos.x, nivel_agua + 0.35, pos.z)
+	raiz.rotation.y = giro
+	var deck := MeshInstance3D.new()
+	var bx := BoxMesh.new()
+	bx.size = Vector3(compr, 0.25, 4.2)
+	deck.mesh = bx
+	deck.material_override = pedra
+	raiz.add_child(deck)
+	for lado in [-1.0, 1.0]:
+		var mur := MeshInstance3D.new()
+		var b2 := BoxMesh.new()
+		b2.size = Vector3(compr, 0.6, 0.35)
+		mur.mesh = b2
+		mur.position = Vector3(0, 0.4, lado * 2.0)
+		mur.material_override = pedra
+		raiz.add_child(mur)
+
+func _grades() -> void:
+	var tot := (N + 1) * (N + 1)
+	alt.resize(tot)
+	alt.fill(0.0)
+	m_estrada.resize(tot)
+	m_estrada.fill(0.0)
+	m_agua.resize(tot)
+	m_agua.fill(0.0)
+	m_praca.resize(tot)
+	m_praca.fill(0.0)
+
+# ================= MUNDO =================
+func montar_mundo(t: int) -> void:
+	tipo = "mundo"
+	tier = t
+	dados_mundo = D.MUNDOS[t]
+	var m: Dictionary = dados_mundo
+	tam = 380.0
+	N = 170
+	lava = m.get("lava", false)
+	rng.seed = 1000 + t * 77
+	ruido.seed = 31 + t
+	ruido.frequency = 0.008
+	ruido.fractal_octaves = 4
+	ruido2.seed = 77 + t
+	ruido2.frequency = 0.03
+	tem_agua = true
+	nivel_agua = -0.8
+	_grades()
+	var lado := 1.0 if t % 2 == 0 else -1.0
+	# estrada principal: acampamento (sul) -> arena do chefe (norte), serpenteando
+	var acamp := Vector2(0, 128)
+	var chefe := Vector2(lado * -20.0, -128)
+	var ctrl := [acamp, Vector2(lado * 40, 90), Vector2(lado * -35, 48), Vector2(lado * 30, 0), Vector2(lado * -40, -45),
+		Vector2(lado * 25, -90), chefe]
+	estrada_pts = _curva(ctrl)
+	_estrada(estrada_pts, 4.2)
+	# ramal para a masmorra (leste/oeste) e para a pedreira
+	var p_mas := Vector2(lado * 135, -30)
+	var ramal := _curva([Vector2(lado * 30, 0), Vector2(lado * 80, -10), p_mas])
+	_estrada(ramal, 3.4)
+	var p_ped := Vector2(lado * -125, 70)
+	var ramal2 := _curva([Vector2(lado * -35, 55), Vector2(lado * -85, 65), p_ped])
+	_estrada(ramal2, 3.0)
+	# rio atravessando de lado a lado e um lago
+	var rio := _curva([Vector2(-200, 20 + lado * 10), Vector2(-90, 35), Vector2(-20, 20), Vector2(60, 40), Vector2(130, 15), Vector2(200, 30)], 2.0)
+	for q in rio:
+		_carimbo(m_agua, q, 6.5 + 2.0 * sin(q.x * 0.05))
+	var lago := Vector2(lado * 95, 100)
+	_carimbo(m_agua, lago, 26.0)
+	_carimbo(m_agua, Vector2(lado * -90, -95), 18.0)
+	# praças: acampamento, arena, entrada da masmorra, pedreira
+	_carimbo(m_praca, acamp, 15.0)
+	_carimbo(m_praca, chefe, 22.0)
+	_carimbo(m_praca, p_mas, 9.0)
+	# alturas
+	for j in N + 1:
+		for i in N + 1:
+			var x := -tam * 0.5 + i * passo()
+			var z := -tam * 0.5 + j * passo()
+			var k := idx(i, j)
+			var r := Vector2(x, z).length()
+			var nn := ruido.get_noise_2d(x, z)
+			var h: float = 0.6 + max(nn, 0.0) * 11.0 + nn * 2.0 + ruido2.get_noise_2d(x, z) * 1.2
+			h = max(h, 0.15)
+			# montanhas na borda (paredão natural)
+			var borda: float = max(abs(x), abs(z))
+			if borda > 150.0:
+				h += pow(borda - 150.0, 1.5) * 0.55 + abs(ruido2.get_noise_2d(x * 2.0, z * 2.0)) * 6.0
+			h *= 1.0 - 0.75 * m_estrada[k]
+			h *= 1.0 - 0.85 * m_praca[k]
+			h = lerp(h, -2.4, m_agua[k])
+			alt[k] = h
+	# arena do chefe: um platô
+	for j in N + 1:
+		for i in N + 1:
+			var x := -tam * 0.5 + i * passo()
+			var z := -tam * 0.5 + j * passo()
+			var d := Vector2(x, z).distance_to(chefe)
+			if d < 24.0:
+				alt[idx(i, j)] = lerp(alt[idx(i, j)], 0.6, smoothstep(24.0, 18.0, d))
+	ambiente(m)
+	_malha_chao(m)
+	# pontes onde a estrada cruza o rio
+	pontos["pontes"] = []
+	var ultimo := -100
+	for n in estrada_pts.size():
+		var q: Vector2 = estrada_pts[n]
+		if mascara(m_agua, q.x, q.y) > 0.5 and n - ultimo > 10:
+			ultimo = n
+			var dir: Vector2 = (estrada_pts[min(n + 3, estrada_pts.size() - 1)] - estrada_pts[max(n - 3, 0)]).normalized()
+			var giro := -atan2(dir.y, dir.x)
+			_ponte(Vector3(q.x, 0, q.y), giro, 20.0)
+			var r := Rect2(q - Vector2(10, 10), Vector2(20, 20))
+			pontos.pontes.append(r)
+	# acampamento: portal de volta, fogueira, baú, barracas
+	var pa := Vector3(acamp.x, altura(acamp.x, acamp.y), acamp.y + 6)
+	portal(pa, Color(0.45, 0.75, 1.0), 0.0)
+	estacao("portal", "Portal para a Vila", pa)
+	placa("Voltar à Vila", pa + Vector3(0, 5.2, 0), Color(0.6, 0.85, 1.0))
+	fogueira(Vector3(acamp.x + 5, altura(acamp.x + 5, acamp.y - 2), acamp.y - 2))
+	fogueira(Vector3(acamp.x - 5, altura(acamp.x - 5, acamp.y - 2), acamp.y - 2))
+	por("res://modelos/props/Barrel.gltf", Vector3(acamp.x + 7, altura(acamp.x + 7, acamp.y + 3), acamp.y + 3), 0.3, 1.2)
+	por("res://modelos/props/Crate_Wooden.gltf", Vector3(acamp.x - 7, altura(acamp.x - 7, acamp.y + 3), acamp.y + 3), 0.6, 1.2)
+	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x + 3, altura(acamp.x + 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
+	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x - 3, altura(acamp.x - 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
+	pontos["entrada"] = Vector3(acamp.x, 0, acamp.y - 4)
+	# entrada da masmorra: arco de pedra com portal vermelho
+	var pm := Vector3(p_mas.x, altura(p_mas.x, p_mas.y), p_mas.y)
+	portal(pm, Color(1.0, 0.4, 0.2), -lado * PI * 0.5)
+	estacao("masmorra", D.MASMORRAS[t], pm)
+	placa(D.MASMORRAS[t], pm + Vector3(0, 5.2, 0), Color(1.0, 0.7, 0.5))
+	for k in 4:
+		var a := k * PI * 0.5 + PI * 0.25
+		var pp := pm + Vector3(cos(a) * 6.5, 0, sin(a) * 6.5)
+		por("res://modelos/masmorra/pillar_decorated.gltf", Vector3(pp.x, altura(pp.x, pp.z), pp.z), a, 1.0)
+		solidos.append([Vector2(pp.x, pp.z), 0.6])
+	# arena do chefe: colunas em roda, tochas
+	var pc := Vector3(chefe.x, altura(chefe.x, chefe.y), chefe.y)
+	pontos["chefe"] = pc
+	for k in 10:
+		var a := k * TAU / 10.0
+		var pp := pc + Vector3(cos(a) * 19.0, 0, sin(a) * 19.0)
+		if k == 2 or k == 3 or k == 7 or k == 8:
+			por("res://modelos/masmorra/rubble_large.gltf", Vector3(pp.x, altura(pp.x, pp.z), pp.z), a, 1.0)
+		else:
+			por("res://modelos/masmorra/column.gltf", Vector3(pp.x, altura(pp.x, pp.z) - 0.2, pp.z), a, 1.4)
+			solidos.append([Vector2(pp.x, pp.z), 0.7])
+	for k in 4:
+		var a := k * TAU / 4.0 + 0.4
+		fogueira(pc + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0) + Vector3(0, altura(pc.x + cos(a) * 14.0, pc.z + sin(a) * 14.0) - pc.y, 0))
+	placa(m.nome_chefe, pc + Vector3(0, 7, 0), Color(1, 0.4, 0.35)).visibility_range_end = 60.0
+	# zonas pela estrada: nível sobe do acampamento até o chefe
+	var nomes: Array = ZONAS_NOMES[t]
+	for z in 4:
+		zonas.append([z / 4.0, (z + 1) / 4.0, nomes[z]])
+	_ruinas()
+	_ninhos()
+	_recursos()
+	_vegetacao()
+	_gerar_minimapa()
+
+# t de 0 (acampamento) a 1 (chefe) para um ponto: pela estrada mais perto
+func progresso(q: Vector2) -> float:
+	var melhor := 0
+	var md := INF
+	for n in range(0, estrada_pts.size(), 2):
+		var d := q.distance_squared_to(estrada_pts[n])
+		if d < md:
+			md = d
+			melhor = n
+	var t: float = float(melhor) / max(1, estrada_pts.size() - 1)
+	# longe da estrada fica um pouco mais difícil
+	t += clampf((sqrt(md) - 20.0) / 400.0, 0.0, 0.08)
+	return clampf(t, 0.0, 1.0)
+
+func nivel_em(q: Vector2) -> int:
+	var nv: Array = dados_mundo.nv
+	return int(round(lerp(float(nv[0]), float(nv[1]) - 2.0, progresso(q))))
+
+func zona_em(q: Vector2) -> String:
+	if tipo == "vila":
+		return "Vila de Aurora"
+	if tipo == "masmorra":
+		return "%s · Andar %d" % [D.MASMORRAS[tier], andar]
+	var t := progresso(q)
+	for z in zonas:
+		if t >= z[0] and t <= z[1] + 0.001:
+			return z[2]
+	return dados_mundo.nome
+
+func _ponto_livre(r_min: float, r_livre: float, longe_estrada := 0.25, tentativas := 40) -> Vector2:
+	for _k in tentativas:
+		var q := Vector2(rng.randf_range(-155, 155), rng.randf_range(-155, 155))
+		if q.distance_to(Vector2(0, 128)) < r_min:
+			continue
+		if mascara(m_agua, q.x, q.y) > 0.05 or mascara(m_estrada, q.x, q.y) > longe_estrada or mascara(m_praca, q.x, q.y) > 0.1:
+			continue
+		var p := Vector3(q.x, 0, q.y)
+		var h := altura(q.x, q.y)
+		if abs(altura(q.x + 2, q.y) - h) > 1.6 or abs(altura(q.x, q.y + 2) - h) > 1.6:
+			continue
+		if not livre(q, r_livre):
+			continue
+		return q
+	return Vector2.INF
+
+func _ruinas() -> void:
+	# ruínas antigas espalhadas: paredes quebradas, colunas e tochas
+	for g in 9:
+		var q := _ponto_livre(40.0, 8.0, 0.1)
+		if q == Vector2.INF:
+			continue
+		var giro := rng.randf() * TAU
+		var pecas := ["wall_broken", "wall", "pillar", "wall_cracked" if ResourceLoader.exists("res://modelos/masmorra/wall_cracked.gltf") else "wall_broken", "rubble_large", "column"]
+		for k in 5:
+			var off := Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6)).rotated(giro)
+			var pp := q + off
+			var nome: String = pecas[k % pecas.size()]
+			por("res://modelos/masmorra/%s.gltf" % nome, Vector3(pp.x, altura(pp.x, pp.y) - 0.15, pp.y), giro + (k % 2) * PI * 0.5, 1.0)
+			solidos.append([pp, 1.4 if nome.begins_with("wall") else 0.7])
+		if g % 3 == 0:
+			por("res://modelos/masmorra/chest.gltf", Vector3(q.x, altura(q.x, q.y), q.y), giro, 1.0)
+
+func _ninhos() -> void:
+	var lista: Array = dados_mundo.monstros
+	# ninhos ao longo da estrada e espalhados
+	for k in 46:
+		var q := _ponto_livre(30.0, 3.0, 0.6)
+		if q == Vector2.INF:
+			continue
+		var nv := nivel_em(q)
+		var tz := progresso(q)
+		# monstros mais fortes da lista aparecem mais para o fim do mundo
+		var i0 := int(tz * (lista.size() - 2))
+		var mod: String = lista[clampi(i0 + rng.randi() % 3, 0, lista.size() - 1)]
+		var qtd := 2 + rng.randi() % 3 if tz < 0.3 else 3 + rng.randi() % 3
+		ninhos.append({"pos": Vector3(q.x, altura(q.x, q.y), q.y), "nv": nv, "qtd": qtd, "raio": 7.0, "modelo": mod})
+	var pc: Vector3 = pontos.chefe
+	ninhos.append({"pos": pc, "nv": int(dados_mundo.nv[1]), "qtd": 1, "raio": 4.0, "modelo": dados_mundo.chefe, "chefe": true})
+
+func _recursos() -> void:
+	var t := tier
+	# pedreira: muitas rochas de minério juntas; mais algumas pelo mapa
+	var lado := 1.0 if t % 2 == 0 else -1.0
+	var ped := Vector2(lado * -125, 70)
+	for k in 12:
+		var q := ped + Vector2(rng.randf_range(-16, 16), rng.randf_range(-16, 16))
+		if not livre(q, 2.2) or mascara(m_agua, q.x, q.y) > 0.05:
+			continue
+		recurso("mineracao", t if k % 3 != 0 or t == 0 else t - 1, Vector3(q.x, altura(q.x, q.y), q.y))
+	for k in 22:
+		var q := _ponto_livre(25.0, 2.5, 0.3)
+		if q == Vector2.INF:
+			continue
+		recurso("mineracao", t, Vector3(q.x, altura(q.x, q.y), q.y))
+	for k in 30:
+		var q := _ponto_livre(18.0, 2.0, 0.3)
+		if q == Vector2.INF:
+			continue
+		recurso("corte", t, Vector3(q.x, altura(q.x, q.y), q.y))
+	for k in 26:
+		var q := _ponto_livre(15.0, 1.5, 0.3)
+		if q == Vector2.INF:
+			continue
+		recurso("colheita", t, Vector3(q.x, altura(q.x, q.y), q.y))
+
+func _vegetacao() -> void:
+	var m: Dictionary = dados_mundo
+	var arvs: Array = m.arvores
+	var enf: Array = m.enfeites
+	# florestas: manchas de ruído
+	var mancha := FastNoiseLite.new()
+	mancha.seed = 5 + tier
+	mancha.frequency = 0.012
+	for n in 2600:
+		var q := Vector2(rng.randf_range(-188, 188), rng.randf_range(-188, 188))
+		var dens := mancha.get_noise_2d(q.x, q.y)
+		var borda: float = max(abs(q.x), abs(q.y))
+		if dens < 0.08 and borda < 150.0:
+			continue
+		if mascara(m_estrada, q.x, q.y) > 0.05 or mascara(m_agua, q.x, q.y) > 0.05 or mascara(m_praca, q.x, q.y) > 0.05:
+			continue
+		if not livre(q, 1.2):
+			continue
+		var a: String = arvs[rng.randi() % arvs.size()]
+		var esc := rng.randf_range(0.85, 1.5)
+		espalhar("res://modelos/natureza/%s.gltf" % a, _tr(Vector3(q.x, altura(q.x, q.y) - 0.15, q.y), rng.randf() * TAU, esc))
+		if borda < 160.0:
+			solidos.append([q, 0.55 * esc])
+	# rochas grandes
+	for n in 140:
+		var q := Vector2(rng.randf_range(-170, 170), rng.randf_range(-170, 170))
+		if mascara(m_estrada, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.05 or not livre(q, 2.0):
+			continue
+		var esc := rng.randf_range(0.8, 2.2)
+		espalhar("res://modelos/natureza/Rock_Medium_%d.gltf" % (1 + n % 3), _tr(Vector3(q.x, altura(q.x, q.y) - 0.3, q.y), rng.randf() * TAU, esc))
+		solidos.append([q, 1.2 * esc])
+	# capim, flores, samambaias (só perto aparecem)
+	for n in 9000:
+		var q := Vector2(rng.randf_range(-165, 165), rng.randf_range(-165, 165))
+		if mascara(m_estrada, q.x, q.y) > 0.3 or mascara(m_agua, q.x, q.y) > 0.2 or mascara(m_praca, q.x, q.y) > 0.4:
+			continue
+		var e: String = enf[rng.randi() % enf.size()]
+		espalhar("res://modelos/natureza/%s.gltf" % e, _tr(Vector3(q.x, altura(q.x, q.y) - 0.05, q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.1)))
+	var al := {}
+	for e in enf:
+		al["res://modelos/natureza/%s.gltf" % e] = 42.0
+	for a in arvs:
+		al["res://modelos/natureza/%s.gltf" % a] = 120.0
+	_fechar_espalhados(al)
+
+# ================= MASMORRA =================
+func montar_masmorra(t: int, n_andar: int) -> void:
+	tipo = "masmorra"
+	tier = t
+	andar = n_andar
+	dados_mundo = D.MUNDOS[t]
+	rng.seed = 5000 + t * 100 + n_andar
+	tem_agua = false
+	tam = 400.0
+	N = 2
+	_grades()
+	var m: Dictionary = dados_mundo
+	var escuro := m.duplicate()
+	ambiente(escuro, true)
+	var nsalas: int = 5 + mini(n_andar / 3, 3)
+	var pos := Vector2(0, 0)
+	var dir := Vector2(0, -1)
+	var ant: Rect2
+	var ant_horiz := false
+	for s in nsalas:
+		var w := 16.0 + (8.0 if s == nsalas - 1 else 0.0)
+		var r := Rect2(pos - Vector2(w, w) * 0.5, Vector2(w, w))
+		caixas.append(r)
+		var ondas := 0 if s == 0 else (2 if s < nsalas - 1 else 1)
+		salas.append({"rect": r, "ondas": ondas, "chefe": s == nsalas - 1, "limpa": s == 0, "porta": null})
+		_sala(r, s == nsalas - 1)
+		if s > 0:
+			var a: Vector2 = ant.get_center()
+			var cor: Rect2
+			var porta: Rect2
+			if dir.y < -0.5:
+				cor = Rect2(a.x - 2.0, r.end.y, 4.0, ant.position.y - r.end.y)
+				porta = Rect2(cor.position.x, cor.position.y + cor.size.y * 0.5 - 0.5, 4.0, 1.0)
+			elif dir.x > 0.5:
+				cor = Rect2(ant.end.x, a.y - 2.0, r.position.x - ant.end.x, 4.0)
+				porta = Rect2(cor.position.x + cor.size.x * 0.5 - 0.5, cor.position.y, 1.0, 4.0)
+			else:
+				cor = Rect2(r.end.x, a.y - 2.0, ant.position.x - r.end.x, 4.0)
+				porta = Rect2(cor.position.x + cor.size.x * 0.5 - 0.5, cor.position.y, 1.0, 4.0)
+			caixas.append(cor)
+			_corredor(cor)
+			salas[s - 1]["porta"] = porta
+			salas[s - 1]["porta_no"] = _grade_porta(porta)
+		ant = r
+		# próxima sala: quase sempre para o norte; às vezes vira para leste/oeste e depois volta ao norte
+		if not ant_horiz and s > 0 and rng.randf() < 0.45:
+			dir = Vector2(1, 0) if rng.randf() < 0.5 else Vector2(-1, 0)
+			ant_horiz = true
+		else:
+			dir = Vector2(0, -1)
+			ant_horiz = false
+		var prox_w := 16.0 + (8.0 if s + 1 == nsalas - 1 else 0.0)
+		pos += dir * (w * 0.5 + 9.0 + prox_w * 0.5)
+	# portas fechadas viram bloqueio
+	for s in salas:
+		if s.porta != null:
+			bloqueios.append(s.porta)
+	pontos["entrada"] = Vector3(caixas[0].get_center().x, 0, caixas[0].get_center().y - 2.0)
+	var fim: Rect2 = salas[-1].rect
+	pontos["chefe"] = Vector3(fim.get_center().x, 0, fim.get_center().y)
+	# portal de saída na primeira sala
+	var ps := Vector3(caixas[0].position.x + 3.0, 0, caixas[0].get_center().y + 2.0)
+	estacao("portal", "Sair da masmorra", ps)
+	var sai := portal(ps, Color(0.45, 0.75, 1.0), PI * 0.5)
+	sai.scale = Vector3.ONE * 0.7
+	fechar_masmorra()
+	_gerar_minimapa()
+
+func _sala(r: Rect2, grande: bool) -> void:
+	var piso := "floor_tile_large" if rng.randf() < 0.6 else "floor_tile_large_rocks"
+	for x in range(int(r.position.x) + 2, int(r.end.x), 4):
+		for y in range(int(r.position.y) + 2, int(r.end.y), 4):
+			espalhar("res://modelos/masmorra/%s.gltf" % piso, _tr(Vector3(x, 0, y), 0.0, 1.0))
+	# paredes em volta (as aberturas dos corredores ficam livres: parede só onde não tem caixa vizinha)
+	_paredes_em_volta(r)
+	# tochas nos cantos com luz
+	var cantos := [r.position + Vector2(1.2, 1.2), Vector2(r.end.x - 1.2, r.position.y + 1.2), Vector2(r.position.x + 1.2, r.end.y - 1.2), r.end - Vector2(1.2, 1.2)]
+	for k in cantos.size():
+		var c: Vector2 = cantos[k]
+		por("res://modelos/masmorra/pillar.gltf", Vector3(c.x, 0, c.y), 0.0, 1.0)
+		solidos.append([c, 0.6])
+		if k % 2 == 0 or grande:
+			var luz := OmniLight3D.new()
+			luz.light_color = Color(1.0, 0.6, 0.3)
+			luz.light_energy = 1.6
+			luz.omni_range = 11.0
+			luz.position = Vector3(c.x, 3.0, c.y)
+			add_child(luz)
+			var fogo := _chama()
+			fogo.position = Vector3(c.x, 2.6, c.y)
+			add_child(fogo)
+	# enfeites
+	for k in 3:
+		var q := Vector2(rng.randf_range(r.position.x + 2, r.end.x - 2), rng.randf_range(r.position.y + 2, r.end.y - 2))
+		if q.distance_to(r.get_center()) < 4.0:
+			continue
+		var e: String = ["barrel_large", "crates_stacked", "rubble_large"][k % 3]
+		por("res://modelos/masmorra/%s.gltf" % e, Vector3(q.x, 0, q.y), rng.randf() * TAU, 1.0)
+		solidos.append([q, 0.8])
+	if grande:
+		por("res://modelos/masmorra/chest_gold.gltf", Vector3(r.get_center().x, 0, r.position.y + 2.5), 0.0, 1.3)
+		for k in 2:
+			por("res://modelos/masmorra/banner_patternA_red.gltf", Vector3(r.get_center().x + (k * 2 - 1) * 4.0, 0, r.position.y + 0.6), 0.0, 1.0)
+
+func _corredor(r: Rect2) -> void:
+	var horiz := r.size.x > r.size.y
+	var n := int(max(r.size.x, r.size.y) / 4.0 + 0.5)
+	for k in n:
+		var c := r.position + (Vector2(2 + k * 4, 2) if horiz else Vector2(2, 2 + k * 4))
+		espalhar("res://modelos/masmorra/floor_tile_large.gltf", _tr(Vector3(c.x, 0, c.y), 0.0, 1.0))
+		for lado in [-1.0, 1.0]:
+			var p := c + (Vector2(0, lado * 2.0) if horiz else Vector2(lado * 2.0, 0))
+			espalhar("res://modelos/masmorra/wall.gltf", _tr(Vector3(p.x, 0, p.y), 0.0 if horiz else PI * 0.5, 1.0))
+
+func _paredes_em_volta(r: Rect2) -> void:
+	# lados: norte, sul, oeste, leste; pula o trecho do meio se algum corredor encosta ali (decidido depois)
+	var meio := r.get_center()
+	for x in range(int(r.position.x) + 2, int(r.end.x), 4):
+		for y in [r.position.y, r.end.y]:
+			if abs(x - meio.x) < 2.5:
+				# abertura de porta possível: coloca parede baixa fora do caminho só se não houver corredor
+				_parede_talvez(Vector2(x, y), 0.0)
+				continue
+			espalhar("res://modelos/masmorra/wall.gltf", _tr(Vector3(x, 0, y), 0.0, 1.0))
+	for y in range(int(r.position.y) + 2, int(r.end.y), 4):
+		for x in [r.position.x, r.end.x]:
+			if abs(y - meio.y) < 2.5:
+				_parede_talvez(Vector2(x, y), PI * 0.5)
+				continue
+			espalhar("res://modelos/masmorra/wall.gltf", _tr(Vector3(x, 0, y), PI * 0.5, 1.0))
+
+var _talvez: Array = []
+func _parede_talvez(q: Vector2, giro: float) -> void:
+	_talvez.append([q, giro])
+
+func _fechar_talvez() -> void:
+	for t in _talvez:
+		var q: Vector2 = t[0]
+		var aberto := false
+		for c in caixas:
+			var r: Rect2 = c
+			if r.size.x < 5.0 or r.size.y < 5.0: # é corredor
+				if r.grow(0.6).has_point(q):
+					aberto = true
+		if not aberto:
+			espalhar("res://modelos/masmorra/wall.gltf", _tr(Vector3(q.x, 0, q.y), t[1], 1.0))
+	_talvez.clear()
+
+func _grade_porta(r: Rect2) -> Node3D:
+	var n := por("res://modelos/masmorra/wall_gated.gltf" if ResourceLoader.exists("res://modelos/masmorra/wall_gated.gltf") else "res://modelos/masmorra/wall_broken.gltf",
+		Vector3(r.get_center().x, 0, r.get_center().y), 0.0 if r.size.x > r.size.y else PI * 0.5, 1.0)
+	return n
+
+func abrir_porta(s: Dictionary) -> void:
+	if s.porta != null:
+		bloqueios.erase(s.porta)
+		if s.has("porta_no") and is_instance_valid(s.porta_no):
+			var tw := create_tween()
+			tw.tween_property(s.porta_no, "position:y", -4.2, 1.2)
+		s.porta = null
+
+func fechar_masmorra() -> void:
+	_fechar_talvez()
+	_fechar_espalhados({})
+
+# ================= minimapa =================
+func _gerar_minimapa() -> void:
+	var R := 256
+	var img := Image.create(R, R, false, Image.FORMAT_RGBA8)
+	var m: Dictionary = dados_mundo
+	if tipo == "masmorra":
+		img.fill(Color(0, 0, 0, 0))
+		for c in caixas:
+			var r: Rect2 = c
+			for x in range(int(r.position.x), int(r.end.x)):
+				for y in range(int(r.position.y), int(r.end.y)):
+					var px := int((x + tam * 0.5) / tam * R)
+					var py := int((y + tam * 0.5) / tam * R)
+					if px >= 0 and py >= 0 and px < R and py < R:
+						img.set_pixel(px, py, Color(0.55, 0.5, 0.45, 0.95))
+	else:
+		for py in R:
+			for px in R:
+				var x := (px + 0.5) / R * tam - tam * 0.5
+				var z := (py + 0.5) / R * tam - tam * 0.5
+				var h := altura(x, z)
+				var c: Color = m.grama
+				if mascara(m_praca, x, z) > 0.4:
+					c = Color(0.62, 0.6, 0.56)
+				elif mascara(m_estrada, x, z) > 0.4:
+					c = m.terra.lightened(0.15)
+				if tem_agua and h < nivel_agua:
+					c = m.get("agua", Color(0.2, 0.4, 0.6)) if not lava else Color(1.0, 0.4, 0.1)
+				var sombra := clampf((altura(x + 2, z + 2) - h) * 0.25, -0.25, 0.25)
+				c = c.darkened(sombra) if sombra > 0 else c.lightened(-sombra)
+				if h > 8.0:
+					c = c.lerp(m.pedra, clampf((h - 8.0) / 10.0, 0.0, 0.8))
+				img.set_pixel(px, py, c)
+	minimapa_img = img
+	minimapa = ImageTexture.create_from_image(img)
+
+func mapa_para_uv(p: Vector3) -> Vector2:
+	return Vector2((p.x + tam * 0.5) / tam, (p.z + tam * 0.5) / tam)

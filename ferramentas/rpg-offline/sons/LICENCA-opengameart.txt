@@ -1,0 +1,6 @@
+through_fire_kiluaboy.ogg
+  Música: "Through Fire" (de "Through Fire / Through Sea / Violin / Flute / Loop")
+  Autor: kiluaboy
+  Fonte: https://opengameart.org/content/through-fire-through-sea-violin-flute-loop
+  Licença: CC0 1.0 (domínio público). Uso comercial liberado, sem obrigação de crédito.
+  Baixada em 2026-11-06. No jogo: godot-prototipo/musica/pelo_fogo.ogg (Rpg-realista), OGG q3.

@@ -1,0 +1,311 @@
+extends RefCounted
+# Estado da partida (salvo em user://save.json): personagem, mochila, baú, equipamento, progresso.
+# Tudo estático: const E = preload("res://estado.gd")  ->  E.s.nivel, E.dar_item(...), E.stats()
+const D = preload("res://dados.gd")
+const ARQ := "user://save.json"
+const MOCHILA_MAX := 60
+const BAU_MAX := 240
+
+static var s := {}
+static var _stats_cache := {}
+static var _sujo := true
+static var avisos: Array = [] # mensagens para o HUD mostrar
+static var rng := RandomNumberGenerator.new()
+
+static func novo() -> void:
+	s = {
+		"v": 1, "nivel": 1, "xp": 0.0, "ouro": 50, "hp": -1.0, "mp": -1.0,
+		"pontos": 0, "attr": {"for": 0, "vit": 0, "des": 0, "int": 0},
+		"mochila": [], "bau": [], "equip": {},
+		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
+		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
+		"chefes": {}, "abates": 0, "tempo": 0.0, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
+		"barras": ["", "", ""], "buff_xp": 0.0,
+	}
+	dar_equip(gerar_equip("espada", 1, 0, 0))
+	dar_equip(gerar_equip("cajado", 1, 0, 0))
+	equipar_da_mochila(0)
+	dar_item("pocao_vida", 10)
+	dar_item("pocao_mana", 5)
+	_sujo = true
+
+static func carregar() -> bool:
+	if not FileAccess.file_exists(ARQ):
+		return false
+	var t = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+	if not (t is Dictionary) or not t.has("nivel"):
+		return false
+	s = t
+	novo_campos()
+	_sujo = true
+	return true
+
+# campos que vieram em versões novas
+static func novo_campos() -> void:
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1}
+	for k in base:
+		if not s.has(k):
+			s[k] = base[k]
+	s.nivel = int(s.nivel)
+	s.ouro = int(s.ouro)
+	s.pontos = int(s.pontos)
+
+static func salvar() -> void:
+	var f := FileAccess.open(ARQ + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(s))
+	f.close()
+	DirAccess.rename_absolute(ARQ + ".tmp", ARQ)
+
+static func tem_save() -> bool:
+	return FileAccess.file_exists(ARQ)
+
+static func aviso(t: String, cor := Color(1, 0.92, 0.7)) -> void:
+	avisos.append([t, cor])
+
+# ---------------- itens ----------------
+static func nome_item(it: Dictionary) -> String:
+	if it.get("eq", false):
+		var n: String = it.nome
+		if int(it.get("up", 0)) > 0:
+			n += " +%d" % int(it.up)
+		return n
+	return D.ITENS[it.id].nome if D.ITENS.has(it.id) else it.id
+
+static func cor_item(it: Dictionary) -> Color:
+	if it.get("eq", false):
+		return D.RAR[int(it.rar)].cor
+	return D.ITENS[it.id].cor if D.ITENS.has(it.id) else Color.WHITE
+
+static func qtd(id: String) -> int:
+	var n := 0
+	for it in s.mochila:
+		if it.get("id", "") == id:
+			n += int(it.q)
+	return n
+
+static func qtd_bau(id: String) -> int:
+	var n := 0
+	for it in s.bau:
+		if it.get("id", "") == id:
+			n += int(it.q)
+	return n
+
+# material na mochila + no baú (a bancada e a forja usam os dois)
+static func qtd_total(id: String) -> int:
+	return qtd(id) + qtd_bau(id)
+
+static func cabe(id: String) -> bool:
+	for it in s.mochila:
+		if it.get("id", "") == id:
+			return true
+	return s.mochila.size() < MOCHILA_MAX
+
+static func dar_item(id: String, q: int) -> bool:
+	for it in s.mochila:
+		if it.get("id", "") == id:
+			it.q = int(it.q) + q
+			return true
+	if s.mochila.size() >= MOCHILA_MAX:
+		aviso("Mochila cheia!", Color(1, 0.4, 0.3))
+		return false
+	s.mochila.append({"id": id, "q": q})
+	return true
+
+static func dar_equip(it: Dictionary) -> bool:
+	if s.mochila.size() >= MOCHILA_MAX:
+		aviso("Mochila cheia! O item ficou no chão.", Color(1, 0.4, 0.3))
+		return false
+	s.mochila.append(it)
+	return true
+
+# tira dos materiais: primeiro mochila, depois baú
+static func gastar(pede: Dictionary, ouro := 0) -> bool:
+	if s.ouro < ouro:
+		return false
+	for id in pede:
+		if qtd_total(id) < int(pede[id]):
+			return false
+	s.ouro -= ouro
+	for id in pede:
+		var falta: int = int(pede[id])
+		for lista in [s.mochila, s.bau]:
+			for i in range(lista.size() - 1, -1, -1):
+				if falta <= 0:
+					break
+				var it: Dictionary = lista[i]
+				if it.get("id", "") == id:
+					var t: int = min(falta, int(it.q))
+					it.q = int(it.q) - t
+					falta -= t
+					if int(it.q) <= 0:
+						lista.remove_at(i)
+	return true
+
+static func pode_pagar(pede: Dictionary, ouro := 0) -> bool:
+	if s.ouro < ouro:
+		return false
+	for id in pede:
+		if qtd_total(id) < int(pede[id]):
+			return false
+	return true
+
+# ---------------- equipamento ----------------
+static func slot_do_base(base: String) -> String:
+	return "arma" if base in ["espada", "cajado"] else base
+
+static func gerar_equip(base: String, nv: int, rar: int, tier := -1) -> Dictionary:
+	if tier < 0:
+		tier = D.mundo_do_nivel(nv)
+	var it := {"eq": true, "base": base, "slot": slot_do_base(base), "nv": nv, "rar": rar, "up": 0, "tier": tier,
+		"nome": "%s %s" % [D.NOME_BASE[base], D.NOME_TIER[clampi(tier, 0, 5)]], "afx": []}
+	var pool := D.AFIXOS.duplicate()
+	pool.shuffle()
+	for i in min(int(D.RAR[rar].afixos), pool.size()):
+		var a: Dictionary = pool[i]
+		var v: float = rng.randf_range(a.min, a.max) * (1.0 + rar * 0.08)
+		if a.get("pn", false):
+			v *= 1.0 + nv * 0.05
+		it.afx.append([a.stat, snappedf(v, 0.1)])
+	if rar >= 4:
+		it.nome = ["Lâmina", "Glória", "Fúria", "Aurora", "Eclipse", "Tormenta"].pick_random() + " " + it.nome if base == "espada" else it.nome + " " + ["Lendário", "Ancestral", "dos Heróis", "Sagrado"].pick_random()
+	return it
+
+static func sortear_rar(bonus := 0.0) -> int:
+	var total := 0.0
+	var pesos := []
+	for i in D.RAR.size():
+		var p: float = D.RAR[i].peso * (1.0 + bonus * i)
+		pesos.append(p)
+		total += p
+	var r := rng.randf() * total
+	for i in pesos.size():
+		r -= pesos[i]
+		if r <= 0.0:
+			return i
+	return 0
+
+# números principais de um item (com raridade e aprimoramento)
+static func stats_item(it: Dictionary) -> Dictionary:
+	var r := {}
+	var nv: float = it.nv
+	var m: float = D.RAR[int(it.rar)].mult * (1.0 + 0.08 * int(it.get("up", 0)))
+	for e in D.BASE_SLOT[it.base]:
+		var v: float = e[1] + e[2] * nv + e[3] * nv * nv
+		if e[0] in ["crit", "vel"]:
+			r[e[0]] = v * (1.0 + 0.1 * int(it.rar))
+		else:
+			r[e[0]] = v * m
+	for a in it.get("afx", []):
+		r[a[0]] = r.get(a[0], 0.0) + float(a[1])
+	return r
+
+static func poder_item(it: Dictionary) -> int:
+	var st := stats_item(it)
+	return int(st.get("atk", 0) * 3 + st.get("def", 0) * 2.5 + st.get("hp", 0) * 0.35 + st.get("mp", 0) * 0.2 + it.afx.size() * it.nv * 0.8)
+
+static func equipar_da_mochila(i: int) -> void:
+	var it: Dictionary = s.mochila[i]
+	if not it.get("eq", false):
+		return
+	s.mochila.remove_at(i)
+	var slot: String = it.slot
+	if s.equip.has(slot) and s.equip[slot] is Dictionary:
+		s.mochila.append(s.equip[slot])
+	s.equip[slot] = it
+	_sujo = true
+
+static func desequipar(slot: String) -> void:
+	if not s.equip.has(slot):
+		return
+	if s.mochila.size() >= MOCHILA_MAX:
+		aviso("Mochila cheia!", Color(1, 0.4, 0.3))
+		return
+	s.mochila.append(s.equip[slot])
+	s.equip.erase(slot)
+	_sujo = true
+
+static func arma_tipo() -> String:
+	var a = s.equip.get("arma")
+	return a.base if a is Dictionary else "espada"
+
+# ---------------- atributos ----------------
+static func mexeu() -> void:
+	_sujo = true
+
+static func stats() -> Dictionary:
+	if not _sujo and not _stats_cache.is_empty():
+		return _stats_cache
+	var n: float = s.nivel
+	var a: Dictionary = s.attr
+	var t := {"atk": 8.0 + 2.5 * n + 0.01 * n * n + a["for"] * 2.0, "def": 2.0 + 1.2 * n + a["des"] * 0.6,
+		"hp": 150.0 + 32.0 * n + 0.08 * n * n + a["vit"] * 15.0, "mp": 60.0 + 3.0 * n + a["int"] * 6.0,
+		"crit": 5.0 + a["des"] * 0.08, "critdano": 50.0, "vel": 0.0, "regen": 1.0 + n * 0.1, "vel_atk": 0.0,
+		"roubo": 0.0, "xp": 0.0, "ouro": 0.0, "sorte": 0.0, "magia": a["int"] * 2.0}
+	var pct := {"atk_p": 0.0, "hp_p": 0.0, "def_p": 0.0}
+	for slot in s.equip:
+		var it = s.equip[slot]
+		if not (it is Dictionary):
+			continue
+		var st := stats_item(it)
+		for k in st:
+			if pct.has(k):
+				pct[k] += st[k]
+			else:
+				t[k] = t.get(k, 0.0) + st[k]
+	t.atk *= 1.0 + pct.atk_p / 100.0
+	t.hp *= 1.0 + pct.hp_p / 100.0
+	t.def *= 1.0 + pct.def_p / 100.0
+	t.crit = min(t.crit, 75.0)
+	t.vel = min(t.vel, 0.6)
+	_stats_cache = t
+	_sujo = false
+	return t
+
+static func poder() -> int:
+	var t := stats()
+	return int(t.atk * 3 + t.def * 2.5 + t.hp * 0.35 + t.crit * 10)
+
+# ---------------- progressão ----------------
+static func ganhar_xp(x: float) -> bool:
+	if s.nivel >= D.NIVEL_MAX:
+		return false
+	var b: float = 1.0 + stats().xp / 100.0
+	if s.buff_xp > 0.0:
+		b += 0.5
+	s.xp += x * b
+	var subiu := false
+	while s.nivel < D.NIVEL_MAX and s.xp >= D.xp_proximo(s.nivel):
+		s.xp -= D.xp_proximo(s.nivel)
+		s.nivel += 1
+		s.pontos += 3
+		subiu = true
+		_sujo = true
+	if s.nivel >= D.NIVEL_MAX:
+		s.xp = 0.0
+	if subiu:
+		var st := stats()
+		s.hp = st.hp
+		s.mp = st.mp
+		# mundos novos abrem pelo nível
+		var m := D.mundo_do_nivel(s.nivel) + 1
+		if m > int(s.mundos_abertos):
+			s.mundos_abertos = m
+			aviso("Novo mundo aberto: " + D.MUNDOS[m - 1].nome + "!", Color(1, 0.85, 0.3))
+	return subiu
+
+static func ganhar_coleta(tipo: String, x: float) -> bool:
+	var c: Array = s.coleta[tipo]
+	if int(c[0]) >= D.COLETA_MAX:
+		return false
+	c[1] = float(c[1]) + x
+	var subiu := false
+	while int(c[0]) < D.COLETA_MAX and float(c[1]) >= xp_coleta(int(c[0])):
+		c[1] = float(c[1]) - xp_coleta(int(c[0]))
+		c[0] = int(c[0]) + 1
+		subiu = true
+	return subiu
+
+static func xp_coleta(n: int) -> float:
+	return 20.0 + 8.0 * n + 0.6 * n * n

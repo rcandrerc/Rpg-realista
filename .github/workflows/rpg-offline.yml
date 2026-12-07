@@ -1,0 +1,83 @@
+# Crônicas de Yukmei (ferramentas/rpg-offline): RPG offline do André, app separado (com.rcandrerc.cronicasyukmei),
+# instala ao lado do Age of Embers. Só roda no ramo do RPG; não mexe no jogo nem no release "apk".
+# Publica no release "rpg-offline": o APK e o pacote de conteúdo (conteudo.pck + conteudo.json) que o app baixa
+# sozinho ao abrir (boot.gd). APK novo só é preciso quando muda o motor ou o boot.gd.
+name: APK RPG offline
+
+on:
+  push:
+    branches: [claude/project-thread-a1ry13]
+    paths: ['ferramentas/rpg-offline/**', '.github/workflows/rpg-offline.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rpg-offline
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.1-stable
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Godot e modelos de exportação
+        run: |
+          cd /tmp
+          curl -fsSL --retry 4 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip
+          curl -fsSL --retry 4 --retry-all-errors -o tpl.tpz https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_export_templates.tpz
+          unzip -qo godot.zip && unzip -qo tpl.tpz
+          TPL=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p "$TPL" && mv templates/* "$TPL"/
+          echo "GODOT_BIN=/tmp/Godot_v${GODOT}_linux.x86_64" >> $GITHUB_ENV
+      # chave fixa guardada no cache do Actions (não vai para o repositório público): o APK novo instala por cima
+      - name: Chave do app (cache)
+        id: chave
+        uses: actions/cache@v4
+        with:
+          path: ~/rpg-offline.keystore
+          key: rpg-offline-keystore-v1
+      - name: Android SDK e assinatura
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" > /dev/null
+          mkdir -p ~/.config/godot
+          V=$(echo "$GODOT" | cut -d. -f1,2)
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-$V.tres
+          if [ ! -f ~/rpg-offline.keystore ]; then
+            keytool -genkeypair -keystore ~/rpg-offline.keystore -alias yukmei -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass cronicas -keypass cronicas -dname "CN=Cronicas de Yukmei" > /dev/null
+          fi
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/rpg-offline.keystore" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=yukmei" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=cronicas" >> $GITHUB_ENV
+      - name: Importar e exportar
+        working-directory: ferramentas/rpg-offline
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          echo "${{ github.run_number }}" > versao.txt
+          $GODOT_BIN --headless --import || true
+          $GODOT_BIN --headless --export-release Android $GITHUB_WORKSPACE/rpg-offline.apk
+          ls -la $GITHUB_WORKSPACE/rpg-offline.apk
+          $GODOT_BIN --headless --export-pack Android $GITHUB_WORKSPACE/conteudo.pck
+          ls -la $GITHUB_WORKSPACE/conteudo.pck
+          printf '{"versao": %s, "pck": "conteudo.pck", "tamanho": %s}\n' "${{ github.run_number }}" "$(stat -c %s $GITHUB_WORKSPACE/conteudo.pck)" > $GITHUB_WORKSPACE/conteudo.json
+      - name: Publicar no release rpg-offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view rpg-offline > /dev/null 2>&1 || gh release create rpg-offline --prerelease --target ${{ github.sha }} \
+            --title "Crônicas de Yukmei (RPG offline)" --notes "RPG offline com a Yukmei. App separado do Age of Embers."
+          gh release upload rpg-offline rpg-offline.apk --clobber
+          gh release upload rpg-offline conteudo.pck --clobber
+          gh release upload rpg-offline conteudo.json --clobber

@@ -1,0 +1,23 @@
+kaazoom-the-ballad-of-my-sweet-fair-maiden-medieval-style-music-358306.mp3
+  Música: "The Ballad of My Sweet Fair Maiden" (medieval style music)
+  Autor: Kaazoom (Pixabay), faixa 358306
+  Baixada pelo André na Pixabay em 2026-11-06.
+  Licença: Pixabay Content License (https://pixabay.com/service/license-summary/): uso comercial liberado,
+  sem obrigação de crédito; não pode vender ou distribuir a música sozinha.
+  No jogo: godot-prototipo/musica/balada_donzela.ogg (Rpg-realista).
+
+battle-for-the-kingdom.mp3
+  Música: "Battle for the Kingdom" (épica de batalha)
+  Autor: Pixabay (nome do arquivo baixado pelo André, sem o número da faixa)
+  Baixada pelo André na Pixabay em 2026-11-06.
+  Licença: Pixabay Content License (https://pixabay.com/service/license-summary/): uso comercial liberado,
+  sem obrigação de crédito; não pode vender ou distribuir a música sozinha.
+  No jogo: godot-prototipo/musica/combate/luta.ogg (Rpg-realista), música de combate dos monstros em geral.
+
+eye-of-the-storm.mp3
+  Música: "Eye of the Storm"
+  Autor: Forgotten Hero Records (Pixabay)
+  Baixada pelo André na Pixabay em 2026-11-06.
+  Licença: Pixabay Content License (https://pixabay.com/service/license-summary/): uso comercial liberado,
+  sem obrigação de crédito; não pode vender ou distribuir a música sozinha.
+  No jogo: godot-prototipo/musica/combate/chefe.ogg (Rpg-realista), música de chefes e masmorra.

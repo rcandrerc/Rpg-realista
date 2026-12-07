@@ -1,0 +1,1147 @@
+extends Node3D
+# Crônicas de Yukmei: o jogo (cena principal). Junta mapa, heroína, monstros, combate, coleta, saques e HUD.
+const D = preload("res://dados.gd")
+const E = preload("res://estado.gd")
+const Mapa = preload("res://mapa.gd")
+const Heroi = preload("res://heroi.gd")
+const Monstro = preload("res://monstro.gd")
+const Hud = preload("res://hud.gd")
+const Ui = preload("res://ui.gd")
+
+const VEL_ANDAR := 1.6
+const VEL_TROTE := 3.2
+const VEL_CORRER := 5.2
+const AGGRO := 9.0
+const ATIVA_NINHO := 75.0
+const DESATIVA_NINHO := 95.0
+
+var mapa: Mapa
+var heroi: Heroi
+var cam: Camera3D
+var hud: Hud
+var ui: Ui
+var musica: AudioStreamPlayer
+var sons := {}
+var monstros: Array = []
+var projeteis: Array = [] # {no, vel, dano, alvo, area, vida}
+var efeitos: Array = [] # {no, vida, tipo}
+var cam_yaw := 0.0
+var cam_pitch := -0.32
+var cam_dist := 5.5
+var mover := Vector2.ZERO
+var mistura := 0.0
+var alvo: Monstro = null
+var combo := 0
+var combo_ate := 0.0
+var cooldowns := {} # nome -> hora em que libera
+var buffs := {} # nome -> hora em que acaba
+var invencivel_ate := 0.0
+var coletando: Dictionary = {}
+var coleta_prox := 0.0
+var golpes_pend: Array = [] # {em, fn}
+var ultimo_save := 0.0
+var em_luta_ate := 0.0
+var morto_ate := 0.0
+var lugar := "vila"
+var tier := 0
+var andar := 1
+var masmorra_inicio := 0.0
+var sala_atual := -1
+var ondas_restantes := 0
+var chefe_masmorra: Monstro = null
+var interacao: Dictionary = {} # o que o botão de ação faz agora
+var titulo := true
+var tempo_lava := 0.0
+var passo_som := 0.0
+
+func agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+func _ready() -> void:
+	E.rng.randomize()
+	cam = Camera3D.new()
+	cam.fov = 58
+	cam.far = 400.0
+	add_child(cam)
+	for n in ["golpe1", "golpe2", "minerar1", "minerar2", "clique", "nivel", "pegar", "erro", "moedas", "cortar", "forja", "bau", "espada", "magia", "passo0", "passo1", "passo2", "passo3"]:
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://sons/%s.ogg" % n)
+		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
+		p.max_polyphony = 3
+		add_child(p)
+		sons[n] = p
+	musica = AudioStreamPlayer.new()
+	musica.volume_db = -14.0
+	add_child(musica)
+	hud = Hud.new()
+	hud.jogo = self
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	camada.add_child(hud)
+	ui = Ui.new()
+	ui.jogo = self
+	var camada2 := CanvasLayer.new()
+	camada2.layer = 2
+	add_child(camada2)
+	camada2.add_child(ui)
+	heroi = Heroi.new()
+	add_child(heroi)
+	# título: a vila ao fundo, câmera girando devagar
+	E.novo()
+	ir_para("vila", 0, 1, false)
+	heroi.visible = false
+	cam_dist = 16.0
+	cam_pitch = -0.22
+	ui.abrir_titulo()
+
+func som(n: String, tom := 1.0) -> void:
+	if sons.has(n):
+		var p: AudioStreamPlayer = sons[n]
+		p.pitch_scale = tom
+		p.play()
+
+func tocar_musica(arq: String) -> void:
+	var s: AudioStream = load(arq)
+	if musica.stream == s and musica.playing:
+		return
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	musica.stream = s
+	if E.s.get("musica_on", true):
+		musica.play()
+
+func comecar(carregar: bool) -> void:
+	if not (carregar and E.carregar()):
+		E.novo()
+	titulo = false
+	heroi.visible = true
+	cam_dist = 5.5
+	cam_pitch = -0.32
+	var st := E.stats()
+	if E.s.hp < 0:
+		E.s.hp = st.hp
+		E.s.mp = st.mp
+	heroi.vestir(E.s.equip)
+	var l: String = E.s.get("lugar", "vila")
+	if l == "mundo":
+		ir_para("mundo", int(E.s.mundo), 1)
+	else:
+		ir_para("vila", 0, 1)
+	ultimo_save = agora()
+
+# ================= troca de lugar =================
+func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
+	for m in monstros:
+		m.queue_free()
+	monstros.clear()
+	for p in projeteis:
+		p.no.queue_free()
+	projeteis.clear()
+	for f in efeitos:
+		if is_instance_valid(f.no):
+			f.no.queue_free()
+	efeitos.clear()
+	golpes_pend.clear()
+	alvo = null
+	coletando = {}
+	if mapa:
+		mapa.queue_free()
+	lugar = l
+	tier = t
+	andar = n_andar
+	mapa = Mapa.new()
+	add_child(mapa)
+	if l == "vila":
+		mapa.montar_vila()
+		if com_musica: tocar_musica("res://sons/musica_vila.ogg")
+	elif l == "mundo":
+		mapa.montar_mundo(t)
+		if com_musica: tocar_musica("res://sons/musica_mundo.ogg")
+	else:
+		mapa.montar_masmorra(t, n_andar)
+		if com_musica: tocar_musica("res://sons/musica_masmorra.ogg")
+		masmorra_inicio = agora()
+		sala_atual = 0
+		ondas_restantes = 0
+		chefe_masmorra = null
+	for n in mapa.ninhos:
+		n["ativo"] = false
+		n["vivos"] = []
+		n["volta"] = 0.0
+	var e: Vector3 = mapa.pontos.entrada
+	e.y = mapa.chao(e)
+	heroi.position = e
+	heroi.rotation.y = PI
+	cam_yaw = 0.0
+	if not titulo:
+		E.s.lugar = "mundo" if l == "mundo" else "vila"
+		E.s.mundo = t
+		E.salvar()
+	hud.trocou_lugar()
+	_mover_camera(1.0)
+
+# ================= laço =================
+func _process(dt: float) -> void:
+	var t := agora()
+	if titulo:
+		cam_yaw += dt * 0.05
+		_mover_camera(1.0)
+		return
+	E.s.tempo = float(E.s.tempo) + dt
+	if E.s.buff_xp > 0.0:
+		E.s.buff_xp = max(0.0, float(E.s.buff_xp) - dt)
+	var st := E.stats()
+	if heroi.morto:
+		if t > morto_ate:
+			_renascer()
+		_mover_camera(min(1.0, dt * 6.0))
+		return
+	# regeneração (mais rápida fora de luta)
+	var fora := t > em_luta_ate
+	E.s.hp = min(st.hp, E.s.hp + st.regen * dt * (4.0 if fora else 1.0) + (st.hp * 0.02 * dt if fora and lugar == "vila" else 0.0))
+	E.s.mp = min(st.mp, E.s.mp + (2.0 + st.mp * 0.012) * dt * (2.5 if fora else 1.0))
+	_andar(dt, st)
+	_coleta(t)
+	_golpes(t)
+	_ia(dt, t)
+	_projeteis(dt, t)
+	_efeitos(dt)
+	_ninhos(t)
+	if lugar == "masmorra":
+		_masmorra(t)
+	_interacao()
+	_mover_camera(min(1.0, dt * 8.0))
+	if t - ultimo_save > 30.0:
+		ultimo_save = t
+		E.salvar()
+
+func _andar(dt: float, st: Dictionary) -> void:
+	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var v := mover if mover.length() > teclado.length() else teclado
+	if ui.aberto():
+		v = Vector2.ZERO
+	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
+	mistura = move_toward(mistura, alvo_m, dt * 3.0)
+	heroi.mover(mistura, agora() < em_luta_ate)
+	if v.length() >= 0.12 and not heroi.ocupado():
+		if not coletando.is_empty():
+			coletando = {}
+		var vel: float
+		if mistura <= 0.45:
+			vel = lerp(0.0, VEL_ANDAR, mistura / 0.45)
+		elif mistura <= 0.75:
+			vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.45) / 0.3)
+		else:
+			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
+		vel *= 1.0 + st.vel
+		if mapa.na_agua(heroi.position):
+			vel *= 0.55
+		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
+		heroi.position += dir * vel * dt
+		heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
+		passo_som -= dt * vel
+		if passo_som <= 0.0:
+			passo_som = 1.6
+			som("passo%d" % (randi() % 4), randf_range(0.9, 1.1))
+	heroi.position = mapa.limitar(heroi.position, 0.35)
+	var h := mapa.chao(heroi.position)
+	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
+	# lava machuca
+	if mapa.lava and mapa.na_agua(heroi.position):
+		tempo_lava += dt
+		if tempo_lava > 0.5:
+			tempo_lava = 0.0
+			_ferir_heroi(st.hp * 0.06, true)
+	# poça de cura no vila: nada
+
+# ================= câmera =================
+func _mover_camera(k: float) -> void:
+	var alvo_c := heroi.position + Vector3(0, 1.35, 0)
+	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
+	var p := alvo_c + off
+	if lugar != "masmorra":
+		var hc := mapa.altura(p.x, p.z) + 0.6
+		if p.y < hc:
+			p.y = hc
+	else:
+		p.y = min(p.y, 7.5)
+		# câmera não atravessa a parede da masmorra: chega perto até ficar dentro das salas
+		var n := 12
+		var ult := alvo_c
+		for i in range(1, n + 1):
+			var q := alvo_c.lerp(p, float(i) / n)
+			var dentro := false
+			for c in mapa.caixas:
+				if (c as Rect2).grow(0.6).has_point(Vector2(q.x, q.z)):
+					dentro = true
+					break
+			if not dentro:
+				break
+			ult = q
+		p = ult
+	cam.position = cam.position.lerp(p, k)
+	cam.look_at(alvo_c, Vector3.UP)
+
+# ================= ações do jogador =================
+func atacar() -> void:
+	if heroi.morto or heroi.ocupado() or ui.aberto():
+		return
+	coletando = {}
+	var st := E.stats()
+	var t := agora()
+	_escolher_alvo()
+	if alvo:
+		_virar(alvo.position)
+	var vel: float = 1.75 * (1.0 + st.vel_atk / 100.0)
+	em_luta_ate = t + 6.0
+	if E.arma_tipo() == "cajado":
+		var dur := heroi.acao("magia", 1.15 / (vel / 1.75), vel * 1.05)
+		_agendar(t + dur * 0.45, func(): _lancar_bola(st.atk + st.magia, 1.0, 0.0, Color(0.5, 0.8, 1.0), 0.18))
+		som("magia", randf_range(1.1, 1.3))
+		return
+	if t > combo_ate:
+		combo = 0
+	var nome: String = ["atk1", "atk2", "pesado"][combo]
+	var mult: float = [1.0, 1.15, 1.7][combo]
+	var dur := heroi.acao(nome, [1.05, 1.0, 1.15][combo] / (vel / 1.75), vel * [1.0, 1.0, 1.25][combo])
+	combo = (combo + 1) % 3
+	combo_ate = t + dur + 0.6
+	som("espada", randf_range(0.9, 1.1))
+	_agendar(t + dur * 0.42, func(): _golpe_cone(st.atk * mult, 2.8, 75.0, combo == 0))
+
+func habilidade(i: int) -> void:
+	if heroi.morto or heroi.ocupado() or ui.aberto():
+		return
+	var h: Dictionary = hud.habilidades()[i]
+	var t := agora()
+	if E.s.nivel < h.nv:
+		E.aviso("Libera no nível %d" % h.nv, Color(1, 0.5, 0.4))
+		return
+	if t < cooldowns.get(h.id, 0.0):
+		return
+	if E.s.mp < h.mp:
+		E.aviso("Mana insuficiente", Color(0.5, 0.6, 1.0))
+		som("erro")
+		return
+	E.s.mp -= h.mp
+	cooldowns[h.id] = t + h.cd
+	coletando = {}
+	var st := E.stats()
+	em_luta_ate = t + 6.0
+	_escolher_alvo()
+	if alvo and h.id != "cura" and h.id != "grito":
+		_virar(alvo.position)
+	match h.id:
+		"poderoso":
+			var dur := heroi.acao("pesado", 1.1, 1.6)
+			_agendar(t + dur * 0.5, func():
+				_golpe_cone(st.atk * 2.8, 3.4, 90.0, true, true)
+				_onda(heroi.position + _frente() * 1.6, 2.2, Color(1, 0.8, 0.4)))
+		"redemoinho":
+			var dur := heroi.acao("giro", 1.0, 1.5)
+			_agendar(t + dur * 0.35, func():
+				_golpe_area(heroi.position, 3.8, st.atk * 1.8)
+				_onda(heroi.position, 3.8, Color(0.8, 0.9, 1.0)))
+			_agendar(t + dur * 0.75, func(): _golpe_area(heroi.position, 3.8, st.atk * 1.0))
+		"grito":
+			heroi.acao("magia_area", 1.3, 2.6)
+			buffs["grito"] = t + 12.0
+			_onda(heroi.position, 5.0, Color(1, 0.4, 0.2))
+			E.aviso("Grito de Guerra! +35% de ataque", Color(1, 0.6, 0.3))
+			E.mexeu()
+		"bola":
+			var dur := heroi.acao("magia", 0.95, 2.2)
+			_agendar(t + dur * 0.45, func(): _lancar_bola((st.atk + st.magia) * 2.6, 1.0, 3.0, Color(1, 0.45, 0.15), 0.35))
+			som("magia", 0.8)
+		"chuva":
+			var dur := heroi.acao("magia_area", 1.4, 2.4)
+			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 5.0
+			for k in 6:
+				var q := c + Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
+				_agendar(t + dur * 0.5 + k * 0.18, func():
+					_golpe_area(q, 2.2, (st.atk + st.magia) * 1.15)
+					_raio(q))
+		"cura":
+			heroi.acao("cura", 1.3, 2.0)
+			var cura: float = st.hp * 0.35
+			E.s.hp = min(st.hp, E.s.hp + cura)
+			_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(cura), Color(0.4, 1.0, 0.5), 1.2)
+			_onda(heroi.position, 2.5, Color(0.4, 1.0, 0.5))
+
+func rolar() -> void:
+	if heroi.morto or ui.aberto():
+		return
+	var t := agora()
+	if t < cooldowns.get("rolar", 0.0):
+		return
+	cooldowns["rolar"] = t + 1.1
+	coletando = {}
+	var dir := _frente()
+	var v := mover
+	if v.length() > 0.2:
+		dir = Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
+		heroi.rotation.y = atan2(dir.x, dir.z)
+	heroi.acao("roll", 0.55, 2.5)
+	invencivel_ate = t + 0.45
+	var tw := create_tween()
+	var ini := heroi.position
+	tw.tween_method(func(k: float):
+		var p := mapa.limitar(ini + dir * 4.2 * k, 0.35)
+		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
+
+func usar_pocao() -> void:
+	var t := agora()
+	if t < cooldowns.get("pocao", 0.0) or heroi.morto:
+		return
+	for id in ["pocao_vida_g", "pocao_vida"]:
+		if E.qtd(id) > 0:
+			usar_item(id)
+			cooldowns["pocao"] = t + 2.5
+			return
+	E.aviso("Sem poções de vida", Color(1, 0.4, 0.3))
+
+func usar_item(id: String) -> void:
+	var it: Dictionary = D.ITENS[id]
+	if not E.gastar({id: 1}):
+		return
+	var st := E.stats()
+	if it.has("cura"):
+		var c: float = st.hp * it.cura
+		E.s.hp = min(st.hp, E.s.hp + c)
+		_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(c), Color(0.4, 1.0, 0.5), 1.1)
+	if it.has("mana"):
+		E.s.mp = min(st.mp, E.s.mp + st.mp * it.mana)
+	if it.get("buff", "") == "xp":
+		E.s.buff_xp = float(E.s.buff_xp) + 1800.0
+		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))
+	som("pegar", 1.4)
+
+func interagir() -> void:
+	if interacao.is_empty() or heroi.morto or ui.aberto():
+		return
+	var i := interacao
+	if i.tipo == "recurso":
+		_comecar_coleta(i.r)
+	elif i.tipo == "estacao":
+		som("clique")
+		match i.e.id:
+			"portal":
+				if lugar == "vila":
+					ui.abrir("portal")
+				else:
+					ir_para("vila", 0)
+			"masmorra":
+				ui.abrir("masmorra", {"tier": tier if lugar == "mundo" else -1})
+			"bau":
+				som("bau")
+				ui.abrir("bau")
+			_:
+				ui.abrir(i.e.id)
+
+func _interacao() -> void:
+	interacao = {}
+	var p := heroi.position
+	var melhor := 3.2
+	for e in mapa.estacoes:
+		var d := Vector2(p.x, p.z).distance_to(Vector2(e.pos.x, e.pos.z))
+		var lim := 4.2 if e.id in ["portal", "masmorra"] else 3.2
+		if d < lim and d < melhor + 1.0:
+			melhor = d
+			interacao = {"tipo": "estacao", "e": e, "texto": e.nome}
+	if interacao.is_empty():
+		for r in mapa.recursos:
+			if not r.vivo:
+				continue
+			var d := Vector2(p.x, p.z).distance_to(Vector2(r.pos.x, r.pos.z))
+			if d < 2.8 and d < melhor:
+				melhor = d
+				var txt: String = {"mineracao": "Minerar", "corte": "Cortar", "colheita": "Colher"}[r.tipo]
+				interacao = {"tipo": "recurso", "r": r, "texto": txt}
+
+# ================= coleta =================
+func _comecar_coleta(r: Dictionary) -> void:
+	var tipo_c: String = r.tipo
+	var nv_c: int = E.s.coleta[tipo_c][0]
+	var pede: int = D.COLETA_TIER_NV[r.tier]
+	if nv_c < pede:
+		E.aviso("Precisa de %s nível %d" % [{"mineracao": "Mineração", "corte": "Corte", "colheita": "Colheita"}[tipo_c], pede], Color(1, 0.5, 0.4))
+		som("erro")
+		return
+	coletando = r
+	coleta_prox = agora()
+	_virar(r.pos)
+
+func _coleta(t: float) -> void:
+	if coletando.is_empty():
+		return
+	var r := coletando
+	if not r.vivo or heroi.position.distance_to(r.pos) > 3.2:
+		coletando = {}
+		return
+	if t < coleta_prox or heroi.ocupado():
+		return
+	var tipo_c: String = r.tipo
+	var anim_c := "minerar" if tipo_c != "colheita" else "cura"
+	var dur := heroi.acao(anim_c, 1.15 if tipo_c != "colheita" else 1.3, 1.15 if tipo_c != "colheita" else 2.0)
+	coleta_prox = t + dur
+	_agendar(t + dur * 0.55, func():
+		if coletando != r or not r.vivo:
+			return
+		som("minerar%d" % (1 + randi() % 2) if tipo_c == "mineracao" else ("cortar" if tipo_c == "corte" else "pegar"))
+		r.hp -= 1
+		_poeira(r.pos + Vector3(0, 0.8, 0), D.ITENS["minerio_" + D.MINERIOS[r.tier]].cor if tipo_c == "mineracao" else Color(0.6, 0.45, 0.3))
+		var nv_c: int = E.s.coleta[tipo_c][0]
+		var id: String
+		match tipo_c:
+			"mineracao": id = "minerio_" + D.MINERIOS[r.tier]
+			"corte": id = "madeira_" + D.MADEIRAS[r.tier]
+			_: id = D.ERVAS[r.tier]
+		var q := 1 + (1 if randf() < (nv_c - D.COLETA_TIER_NV[r.tier]) * 0.02 else 0)
+		if E.dar_item(id, q):
+			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
+		if randf() < 0.04:
+			E.dar_item("essencia", 1)
+			E.aviso("Achou uma Essência Arcana!", Color(0.5, 0.85, 1.0))
+		if E.ganhar_coleta(tipo_c, 12.0 + r.tier * 10.0):
+			E.aviso("%s subiu para o nível %d!" % [{"mineracao": "Mineração", "corte": "Corte", "colheita": "Colheita"}[tipo_c], E.s.coleta[tipo_c][0]], Color(0.6, 1.0, 0.6))
+			som("nivel", 1.2)
+		if r.hp <= 0:
+			r.vivo = false
+			r.volta = agora() + 75.0
+			r.no.visible = false
+			coletando = {})
+
+# ================= combate =================
+func _frente() -> Vector3:
+	return Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+
+func _virar(p: Vector3) -> void:
+	var d := p - heroi.position
+	if d.length() > 0.1:
+		heroi.rotation.y = atan2(d.x, d.z)
+
+func _agendar(quando: float, fn: Callable) -> void:
+	golpes_pend.append({"em": quando, "fn": fn})
+
+func _golpes(t: float) -> void:
+	var i := 0
+	while i < golpes_pend.size():
+		if t >= golpes_pend[i].em:
+			var fn: Callable = golpes_pend[i].fn
+			golpes_pend.remove_at(i)
+			if not heroi.morto:
+				fn.call()
+		else:
+			i += 1
+
+func _escolher_alvo() -> void:
+	if alvo and alvo.vivo() and alvo.position.distance_to(heroi.position) < 14.0:
+		return
+	alvo = null
+	var md := 12.0 if E.arma_tipo() == "cajado" else 7.0
+	for m in monstros:
+		if not m.vivo():
+			continue
+		var d: float = m.position.distance_to(heroi.position)
+		if d < md:
+			md = d
+			alvo = m
+
+func _ataque_atual(base: float) -> float:
+	var a := base
+	if agora() < buffs.get("grito", 0.0):
+		a *= 1.35
+	return a
+
+func _bater(m: Monstro, base: float, forte := false) -> void:
+	if not m.vivo():
+		return
+	var st := E.stats()
+	var crit: bool = randf() * 100.0 < st.crit
+	var d := D.dano(_ataque_atual(base), m.def, E.s.nivel) * randf_range(0.9, 1.1)
+	if crit:
+		d *= 1.0 + st.critdano / 100.0
+	d = max(1.0, d)
+	if st.roubo > 0.0:
+		E.s.hp = min(st.hp, E.s.hp + d * st.roubo / 100.0)
+	som("golpe2" if crit or forte else "golpe1", randf_range(0.9, 1.15))
+	_numero(m.position + Vector3(0, m.altura_cabeca(), 0), str(int(d)) + ("!" if crit else ""), Color(1, 0.85, 0.2) if crit else Color(1, 1, 1), 1.4 if crit else 1.0)
+	_faisca(m.position + Vector3(0, m.altura_cabeca() * 0.55, 0))
+	if forte and not m.chefe:
+		m.atordoado_ate = agora() + 0.8
+	em_luta_ate = agora() + 6.0
+	if m.apanhar(d, agora()):
+		_matou(m)
+	elif m.estado == "vagar":
+		m.estado = "perseguir"
+
+func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true) -> void:
+	var f := _frente()
+	var acertou := false
+	for m in monstros:
+		if not m.vivo():
+			continue
+		var d: Vector3 = m.position - heroi.position
+		d.y = 0
+		var dist = d.length() - m.raio
+		if dist > alcance:
+			continue
+		if dist > 0.4 and rad_to_deg(f.angle_to(d.normalized())) > ang:
+			continue
+		_bater(m, base, forte)
+		acertou = true
+	if acertou:
+		_tremer(0.06 if not forte else 0.12)
+
+func _golpe_area(c: Vector3, r: float, base: float) -> void:
+	for m in monstros:
+		if m.vivo() and Vector2(m.position.x, m.position.z).distance_to(Vector2(c.x, c.z)) < r + m.raio:
+			_bater(m, base, true)
+
+func _lancar_bola(base: float, _k: float, area: float, cor: Color, tam_b: float) -> void:
+	var no := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = tam_b
+	sm.height = tam_b * 2.0
+	no.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = cor
+	mat.emission_enabled = true
+	mat.emission = cor
+	mat.emission_energy_multiplier = 3.0
+	no.material_override = mat
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.omni_range = 3.0
+	luz.light_energy = 1.5
+	no.add_child(luz)
+	add_child(no)
+	no.position = heroi.position + Vector3(0, 1.3, 0) + _frente() * 0.6
+	var dir := _frente()
+	if alvo and alvo.vivo():
+		dir = (alvo.position + Vector3(0, alvo.altura_cabeca() * 0.5, 0) - no.position).normalized()
+	projeteis.append({"no": no, "vel": dir * 16.0, "dano": base, "area": area, "vida": 1.2, "alvo": alvo, "cor": cor})
+
+func _projeteis(dt: float, _t: float) -> void:
+	var i := 0
+	while i < projeteis.size():
+		var p: Dictionary = projeteis[i]
+		p.vida -= dt
+		var a = p.alvo
+		if a and is_instance_valid(a) and a.vivo():
+			var alvo_p: Vector3 = a.position + Vector3(0, a.altura_cabeca() * 0.5, 0)
+			p.vel = p.vel.lerp((alvo_p - p.no.position).normalized() * 16.0, min(1.0, dt * 6.0))
+		p.no.position += p.vel * dt
+		var bateu: Monstro = null
+		for m in monstros:
+			if m.vivo() and Vector2(m.position.x, m.position.z).distance_to(Vector2(p.no.position.x, p.no.position.z)) < m.raio + 0.4:
+				bateu = m
+				break
+		if bateu or p.vida <= 0.0:
+			if bateu:
+				if p.area > 0.0:
+					_golpe_area(p.no.position, p.area, p.dano)
+					_onda(Vector3(p.no.position.x, bateu.position.y, p.no.position.z), p.area, p.cor)
+				else:
+					_bater(bateu, p.dano)
+			p.no.queue_free()
+			projeteis.remove_at(i)
+		else:
+			i += 1
+
+func _ferir_heroi(d: float, direto := false) -> void:
+	if heroi.morto:
+		return
+	var t := agora()
+	if t < invencivel_ate and not direto:
+		_numero(heroi.position + Vector3(0, 2.0, 0), "Esquivou", Color(0.7, 0.9, 1.0), 0.8)
+		return
+	E.s.hp -= d
+	em_luta_ate = t + 6.0
+	coletando = {}
+	_numero(heroi.position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.3, 0.25), 1.0)
+	hud.flash_dano()
+	if E.s.hp <= 0.0:
+		E.s.hp = 0.0
+		heroi.morrer()
+		morto_ate = t + 3.5
+		E.aviso("Você caiu! Voltando...", Color(1, 0.35, 0.3))
+
+func _renascer() -> void:
+	var st := E.stats()
+	E.s.hp = st.hp
+	E.s.mp = st.mp
+	# perde um pouco da experiência do nível
+	E.s.xp = max(0.0, float(E.s.xp) - D.xp_proximo(E.s.nivel) * 0.05)
+	heroi.reviver()
+	if lugar == "masmorra":
+		ir_para("vila", 0)
+	else:
+		ir_para(lugar, tier)
+
+func _matou(m: Monstro) -> void:
+	var st := E.stats()
+	E.s.abates = int(E.s.abates) + 1
+	if alvo == m:
+		alvo = null
+	# experiência com penalidade para monstro muito mais fraco
+	var dif: int = E.s.nivel - m.nv
+	var k := 1.0
+	if dif > 8:
+		k = max(0.1, 1.0 - (dif - 8) * 0.08)
+	var xp := D.xp_monstro(m.nv) * k * (3.0 if m.elite else 1.0) * (25.0 if m.chefe else 1.0)
+	if lugar == "masmorra":
+		xp *= 1.5
+	var subiu := E.ganhar_xp(xp)
+	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
+	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
+	E.s.ouro = int(E.s.ouro) + ouro
+	if subiu:
+		som("nivel")
+		_onda(heroi.position, 3.5, Color(1, 0.85, 0.3))
+		E.aviso("Nível %d!  +3 pontos de atributo" % E.s.nivel, Color(1, 0.85, 0.3))
+		heroi.vestir(E.s.equip)
+	# saque
+	var t_m: int = clampi(D.mundo_do_nivel(m.nv), 0, 5)
+	var sorte: float = 1.0 + st.sorte / 100.0
+	if randf() < 0.35 * sorte or m.chefe or m.elite:
+		_saque_mat("frag_%d" % t_m, 1 + (randi() % 3 if m.chefe else 0) + (2 if m.chefe else 0))
+	if randf() < 0.07 * sorte or m.chefe:
+		_saque_mat("essencia", 1 + (3 if m.chefe else 0))
+	if randf() < 0.04:
+		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
+	if m.chefe and randf() < 0.5:
+		_saque_mat("runa", 1)
+	var chance_eq := (0.06 if not m.elite else 0.25) * sorte
+	var n_eq := 0
+	if m.chefe:
+		n_eq = 2 + randi() % 2
+	elif randf() < chance_eq:
+		n_eq = 1
+	for _k in n_eq:
+		var bases := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), m.nv, E.sortear_rar((1.5 if m.chefe else (0.6 if m.elite else 0.0)) + st.sorte / 100.0))
+		if E.dar_equip(it):
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			if int(it.rar) >= 3:
+				_onda(m.position, 2.0, E.cor_item(it))
+				som("nivel", 1.5)
+	if m.chefe and lugar == "mundo":
+		E.s.chefes[str(tier)] = int(E.s.chefes.get(str(tier), 0)) + 1
+		E.aviso("%s derrotado!" % m.nome, Color(1, 0.6, 0.2))
+	som("moedas", randf_range(0.95, 1.1))
+
+func _saque_mat(id: String, q: int) -> void:
+	if E.dar_item(id, q):
+		E.aviso("+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor)
+
+# ================= monstros =================
+func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_elite := false) -> Monstro:
+	var m := Monstro.new()
+	m.montar(mod, nv, eh_chefe, eh_elite)
+	add_child(m)
+	m.position = Vector3(pos.x, mapa.chao(pos), pos.z)
+	m.casa = m.position
+	m.rotation.y = randf() * TAU
+	monstros.append(m)
+	return m
+
+func _ninhos(t: float) -> void:
+	var hp := heroi.position
+	for n in mapa.ninhos:
+		var d: float = Vector2(hp.x, hp.z).distance_to(Vector2(n.pos.x, n.pos.z))
+		if not n.ativo and d < ATIVA_NINHO:
+			n.ativo = true
+			for k in n.qtd:
+				_nascer_no_ninho(n)
+		elif n.ativo and d > DESATIVA_NINHO:
+			n.ativo = false
+			for m in n.vivos:
+				if is_instance_valid(m):
+					monstros.erase(m)
+					m.queue_free()
+			n.vivos = []
+		elif n.ativo:
+			# repõe quem morreu
+			var vivos := 0
+			for m in n.vivos:
+				if is_instance_valid(m) and m.vivo():
+					vivos += 1
+			if vivos < n.qtd and t > n.volta and d > 18.0:
+				n.volta = t + (180.0 if n.get("chefe", false) else 14.0)
+				_nascer_no_ninho(n)
+	for r in mapa.recursos:
+		if not r.vivo and t > r.volta:
+			r.vivo = true
+			r.hp = 3
+			r.no.visible = true
+
+func _nascer_no_ninho(n: Dictionary) -> void:
+	var a := randf() * TAU
+	var p: Vector3 = n.pos + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, n.raio * 0.7)
+	p = mapa.limitar(p, 0.8)
+	var eh_chefe: bool = n.get("chefe", false)
+	var mods: String = n.modelo
+	var elite := not eh_chefe and randf() < 0.06
+	var nv: int = n.nv + randi_range(-1, 1)
+	var m := _criar_monstro(mods, clampi(nv, 1, D.NIVEL_MAX), p, eh_chefe, elite)
+	m.ninho = n
+	n.vivos.append(m)
+
+func _ia(dt: float, t: float) -> void:
+	var hp := heroi.position
+	var i := 0
+	while i < monstros.size():
+		var m: Monstro = monstros[i]
+		if not is_instance_valid(m):
+			monstros.remove_at(i)
+			continue
+		if not m.vivo():
+			if t - m.morto_em > 2.2:
+				var k: float = clampf(1.0 - (t - m.morto_em - 2.2) * 2.0, 0.0, 1.0)
+				m.scale = Vector3.ONE * max(0.01, k)
+				if k <= 0.0:
+					if m.ninho.has("vivos"):
+						m.ninho.vivos.erase(m)
+					monstros.remove_at(i)
+					m.queue_free()
+					continue
+			i += 1
+			continue
+		var d := Vector2(m.position.x, m.position.z).distance_to(Vector2(hp.x, hp.z))
+		var parado := t < m.atordoado_ate
+		var aggro := AGGRO * (1.8 if m.chefe else 1.0) * (1.5 if lugar == "masmorra" else 1.0)
+		if heroi.morto:
+			m.estado = "voltar"
+		match m.estado:
+			"vagar":
+				if d < aggro:
+					m.estado = "perseguir"
+				elif t > m.proximo_vagar:
+					m.proximo_vagar = t + randf_range(3.0, 7.0)
+					var a := randf() * TAU
+					m.alvo_pos = m.casa + Vector3(cos(a), 0, sin(a)) * randf_range(1.0, 5.0)
+				_andar_monstro(m, m.alvo_pos, m.vel * 0.35, dt, "andar", 0.4)
+			"voltar":
+				m.hp = min(m.hp_max, m.hp + m.hp_max * 0.2 * dt)
+				if _andar_monstro(m, m.casa, m.vel * 1.2, dt, "correr", 1.0):
+					m.estado = "vagar"
+			"perseguir", "atacar":
+				var longe_casa := Vector2(m.position.x, m.position.z).distance_to(Vector2(m.casa.x, m.casa.z))
+				if (longe_casa > 30.0 or d > aggro * 2.5) and lugar != "masmorra" and not m.chefe:
+					m.estado = "voltar"
+				elif m.golpe_em > 0.0:
+					# golpe armado: acerta na hora marcada
+					if t >= m.golpe_em:
+						m.golpe_em = -1.0
+						var alc: float = m.alcance + 0.9
+						if m.chefe and m.get_meta("area", false):
+							alc = 4.2
+							_onda(m.position, 4.2, Color(1, 0.25, 0.15))
+						if d < alc:
+							var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * (1.5 if m.get_meta("area", false) else 1.0)
+							_ferir_heroi(dano)
+				elif parado:
+					pass
+				elif d > m.alcance + 0.3:
+					_andar_monstro(m, hp, m.vel, dt, "correr", 1.1)
+				else:
+					_virar_monstro(m, hp, dt)
+					m.tocar("idle")
+					if t >= m.tempo_ataque:
+						var arm := 0.55
+						m.set_meta("area", false)
+						if m.chefe and randi() % 3 == 0:
+							arm = 1.1
+							m.set_meta("area", true)
+							_aviso_chao(m.position, 4.2, arm)
+						m.golpe_em = t + arm
+						m.tempo_ataque = t + (2.2 if m.chefe else 1.7)
+						m.tocar_uma("atacar", 1.0)
+						m.piscar = 0.12
+		i += 1
+	# empurra uns dos outros
+	for a in monstros.size():
+		var ma: Monstro = monstros[a]
+		if not ma.vivo():
+			continue
+		for b in range(a + 1, monstros.size()):
+			var mb: Monstro = monstros[b]
+			if not mb.vivo():
+				continue
+			var dd := Vector2(ma.position.x - mb.position.x, ma.position.z - mb.position.z)
+			var rr: float = ma.raio + mb.raio
+			if dd.length_squared() < rr * rr and dd.length_squared() > 0.0001:
+				var empurra := dd.normalized() * (rr - dd.length()) * 0.5
+				ma.position += Vector3(empurra.x, 0, empurra.y)
+				mb.position -= Vector3(empurra.x, 0, empurra.y)
+
+func _virar_monstro(m: Monstro, p: Vector3, dt: float) -> void:
+	var d := p - m.position
+	if d.length() > 0.05:
+		m.rotation.y = lerp_angle(m.rotation.y, atan2(d.x, d.z), min(1.0, dt * 8.0))
+
+# anda até p; devolve true quando chegou
+func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: String, anim_v: float) -> bool:
+	var d := Vector3(p.x - m.position.x, 0, p.z - m.position.z)
+	if d.length() < 0.5:
+		m.tocar("idle")
+		return true
+	var passo_m: Vector3 = d.normalized() * vel * (0.5 if agora() < m.lento_ate else 1.0) * dt
+	var nova := mapa.limitar(m.position + passo_m, m.raio * 0.8)
+	nova.y = lerp(m.position.y, mapa.chao(nova), min(1.0, dt * 10.0))
+	m.position = nova
+	_virar_monstro(m, p, dt)
+	m.tocar(anim_n, 0.2, anim_v)
+	return false
+
+# ================= masmorra =================
+func _masmorra(t: float) -> void:
+	var p := Vector2(heroi.position.x, heroi.position.z)
+	for s_i in mapa.salas.size():
+		var s: Dictionary = mapa.salas[s_i]
+		if s.limpa:
+			continue
+		var r: Rect2 = s.rect
+		if not r.grow(-1.0).has_point(p):
+			continue
+		if not s.get("ativa", false):
+			s.ativa = true
+			s.restam = s.ondas
+			sala_atual = s_i
+			_onda_masmorra(s)
+		break
+	# sala ativa: quando todos morrem, próxima onda ou limpa
+	for s in mapa.salas:
+		if s.get("ativa", false) and not s.limpa:
+			var vivos := 0
+			for m in s.get("bichos", []):
+				if is_instance_valid(m) and m.vivo():
+					vivos += 1
+			if vivos == 0 and t > s.get("espera", 0.0):
+				if s.restam > 0:
+					_onda_masmorra(s)
+				else:
+					s.limpa = true
+					mapa.abrir_porta(s)
+					if s.chefe:
+						_vitoria_masmorra()
+					else:
+						E.aviso("Sala limpa! A porta abriu.", Color(0.7, 1.0, 0.6))
+						som("bau")
+
+func _nivel_masmorra() -> int:
+	var nv: Array = D.MUNDOS[tier].nv
+	return clampi(int(nv[0]) + (andar - 1) * 6, 1, int(nv[1]) + 25)
+
+func _onda_masmorra(s: Dictionary) -> void:
+	s.restam -= 1
+	s.espera = agora() + 1.5
+	var r: Rect2 = s.rect
+	var lista: Array = D.MUNDOS[tier].monstros
+	var nv := _nivel_masmorra()
+	s.bichos = []
+	if s.chefe:
+		var b := _criar_monstro(D.MUNDOS[tier].chefe, nv + 3, Vector3(r.get_center().x, 0, r.get_center().y - 3.0), true)
+		b.nome = "Guardião: " + D.MUNDOS[tier].nome_chefe
+		b.estado = "perseguir"
+		s.bichos.append(b)
+		chefe_masmorra = b
+		E.aviso("O guardião da masmorra acordou!", Color(1, 0.4, 0.3))
+		for k in 2:
+			var q := Vector3(r.get_center().x + (k * 2 - 1) * 5.0, 0, r.get_center().y)
+			var mm := _criar_monstro(lista.pick_random(), nv, q, false, true)
+			mm.estado = "perseguir"
+			s.bichos.append(mm)
+		return
+	var n := 4 + andar / 3
+	for k in n:
+		var q := Vector3(randf_range(r.position.x + 3, r.end.x - 3), 0, randf_range(r.position.y + 3, r.end.y - 3))
+		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.12 + andar * 0.01)
+		mm.estado = "perseguir"
+		s.bichos.append(mm)
+		_onda(mm.position, 1.2, Color(0.8, 0.3, 1.0))
+
+func _vitoria_masmorra() -> void:
+	var nv := _nivel_masmorra()
+	var key := str(tier)
+	var melhor: int = int(E.s.masmorras.get(key, 0))
+	if andar > melhor:
+		E.s.masmorras[key] = andar
+	var tempo := agora() - masmorra_inicio
+	var xp := D.xp_monstro(nv) * (30.0 + andar * 4.0)
+	E.ganhar_xp(xp)
+	var ouro := int(D.ouro_monstro(nv) * (25 + andar * 5))
+	E.s.ouro = int(E.s.ouro) + ouro
+	var premios := []
+	for k in 2 + andar / 4:
+		var bases := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + andar * 0.25 + E.stats().sorte / 100.0))
+		if E.dar_equip(it):
+			premios.append(it)
+	E.dar_item("essencia", 3 + andar)
+	E.dar_item("frag_%d" % tier, 6 + andar * 2)
+	if andar >= 3 or randf() < 0.3:
+		E.dar_item("runa", 1 + andar / 5)
+	som("nivel")
+	_onda(heroi.position, 5.0, Color(1, 0.85, 0.3))
+	E.salvar()
+	ui.abrir("vitoria", {"tempo": tempo, "xp": xp, "ouro": ouro, "premios": premios, "andar": andar})
+
+func entrar_masmorra(t: int, n: int) -> void:
+	var chave := "chave_%d" % t
+	if E.qtd_total(chave) <= 0:
+		E.aviso("Precisa de 1 " + D.ITENS[chave].nome, Color(1, 0.4, 0.3))
+		som("erro")
+		return
+	E.gastar({chave: 1})
+	ui.fechar()
+	ir_para("masmorra", t, n)
+	E.aviso("%s · Andar %d" % [D.MASMORRAS[t], n], Color(1, 0.7, 0.5))
+
+# ================= efeitos =================
+func _numero(p: Vector3, txt: String, cor: Color, esc := 1.0) -> void:
+	var l := Label3D.new()
+	l.text = txt
+	l.font = hud.fonte_negrito
+	l.font_size = int(54 * esc)
+	l.pixel_size = 0.006
+	l.outline_size = 12
+	l.modulate = cor
+	l.outline_modulate = Color(0, 0, 0, 0.85)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	add_child(l)
+	l.position = p + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
+	efeitos.append({"no": l, "vida": 0.9, "tipo": "num", "v": Vector3(0, 1.6, 0)})
+
+func _onda(c: Vector3, r: float, cor: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.85
+	tor.outer_radius = 1.0
+	tor.rings = 32
+	tor.ring_segments = 4
+	mi.mesh = tor
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = cor
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = c + Vector3(0, 0.15, 0)
+	mi.scale = Vector3(0.3, 0.3, 0.3)
+	efeitos.append({"no": mi, "vida": 0.45, "tipo": "onda", "r": r, "mat": m})
+
+func _aviso_chao(c: Vector3, r: float, dur: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = r
+	cil.bottom_radius = r
+	cil.height = 0.05
+	cil.radial_segments = 32
+	mi.mesh = cil
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 0.15, 0.1, 0.35)
+	mi.material_override = m
+	add_child(mi)
+	mi.position = c + Vector3(0, 0.12, 0)
+	efeitos.append({"no": mi, "vida": dur, "tipo": "aviso", "mat": m})
+
+func _raio(c: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.15
+	cil.bottom_radius = 0.4
+	cil.height = 9.0
+	mi.mesh = cil
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(0.6, 0.5, 1.0, 0.9)
+	mi.material_override = m
+	add_child(mi)
+	mi.position = c + Vector3(0, 4.5, 0)
+	efeitos.append({"no": mi, "vida": 0.35, "tipo": "some", "mat": m})
+	_onda(c, 2.2, Color(0.6, 0.5, 1.0))
+
+func _faisca(p: Vector3) -> void:
+	_poeira(p, Color(1, 0.9, 0.6))
+
+func _poeira(p: Vector3, cor: Color) -> void:
+	var pt := CPUParticles3D.new()
+	pt.one_shot = true
+	pt.amount = 12
+	pt.lifetime = 0.45
+	pt.explosiveness = 1.0
+	pt.direction = Vector3(0, 1, 0)
+	pt.spread = 70.0
+	pt.initial_velocity_min = 2.0
+	pt.initial_velocity_max = 4.5
+	pt.gravity = Vector3(0, -9, 0)
+	pt.scale_amount_min = 0.5
+	pt.scale_amount_max = 1.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.12)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = cor
+	m.albedo_texture = Mapa._bolinha()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	pt.mesh = q
+	add_child(pt)
+	pt.position = p
+	pt.emitting = true
+	efeitos.append({"no": pt, "vida": 0.8, "tipo": "fixo"})
+
+func _efeitos(dt: float) -> void:
+	var i := 0
+	while i < efeitos.size():
+		var f: Dictionary = efeitos[i]
+		f.vida -= dt
+		if not is_instance_valid(f.no):
+			efeitos.remove_at(i)
+			continue
+		match f.tipo:
+			"num":
+				f.no.position += f.v * dt
+				f.v.y = max(0.3, f.v.y - dt * 2.5)
+				f.no.modulate.a = clampf(f.vida / 0.4, 0.0, 1.0)
+				f.no.outline_modulate.a = f.no.modulate.a * 0.85
+			"onda":
+				var k: float = 1.0 - f.vida / 0.45
+				f.no.scale = Vector3.ONE * lerp(0.3, f.r, k)
+				f.mat.albedo_color.a = 1.0 - k
+			"aviso":
+				f.mat.albedo_color.a = 0.25 + 0.25 * sin(f.vida * 20.0)
+			"some":
+				f.mat.albedo_color.a = f.vida / 0.35
+		if f.vida <= 0.0:
+			f.no.queue_free()
+			efeitos.remove_at(i)
+		else:
+			i += 1
+
+var _tremor := 0.0
+func _tremer(f: float) -> void:
+	_tremor = max(_tremor, f)
+	cam.h_offset = randf_range(-f, f)
+	cam.v_offset = randf_range(-f, f)
+	var tw := create_tween()
+	tw.tween_property(cam, "h_offset", 0.0, 0.12)
+	tw.parallel().tween_property(cam, "v_offset", 0.0, 0.12)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if not titulo:
+			E.salvar()

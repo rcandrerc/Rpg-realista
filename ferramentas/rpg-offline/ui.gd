@@ -1,0 +1,879 @@
+extends Control
+# Janelas do jogo (feitas em código, tema marrom e dourado): título, mochila, herói, mapa, menu, baú, forja,
+# bancada, alquimia, loja, portal dos mundos, masmorras e o resultado da masmorra.
+const D = preload("res://dados.gd")
+const E = preload("res://estado.gd")
+
+const OURO := Color(0.86, 0.72, 0.42)
+const TEXTO := Color(1, 0.94, 0.8)
+const FUNDO := Color(0.1, 0.085, 0.07, 0.96)
+
+var jogo
+var janela := ""
+var dados := {}
+var raiz: Control
+var tema: Theme
+var sel := -1 # item escolhido
+var sel_lista := "mochila"
+var aba := ""
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tema = Theme.new()
+	var f := FontFile.new()
+	f.load_dynamic_font("res://fonte/AlegreyaSans-Medium.ttf")
+	tema.default_font = f
+	tema.default_font_size = 22
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.22, 0.16, 0.11, 0.95)
+	sb.border_color = OURO
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	var sb_h := sb.duplicate()
+	sb_h.bg_color = Color(0.32, 0.23, 0.15, 0.98)
+	var sb_p := sb.duplicate()
+	sb_p.bg_color = Color(0.45, 0.32, 0.18, 1.0)
+	var sb_d := sb.duplicate()
+	sb_d.bg_color = Color(0.15, 0.13, 0.12, 0.8)
+	sb_d.border_color = Color(0.4, 0.36, 0.3)
+	tema.set_stylebox("normal", "Button", sb)
+	tema.set_stylebox("hover", "Button", sb_h)
+	tema.set_stylebox("pressed", "Button", sb_p)
+	tema.set_stylebox("disabled", "Button", sb_d)
+	tema.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	tema.set_color("font_color", "Button", TEXTO)
+	tema.set_color("font_hover_color", "Button", Color(1, 1, 0.9))
+	tema.set_color("font_disabled_color", "Button", Color(0.55, 0.5, 0.45))
+	tema.set_color("font_color", "Label", TEXTO)
+	tema.set_constant("outline_size", "Label", 0)
+	var painel := StyleBoxFlat.new()
+	painel.bg_color = FUNDO
+	painel.border_color = OURO
+	painel.set_border_width_all(3)
+	painel.set_corner_radius_all(14)
+	painel.content_margin_left = 18
+	painel.content_margin_right = 18
+	painel.content_margin_top = 14
+	painel.content_margin_bottom = 14
+	tema.set_stylebox("panel", "PanelContainer", painel)
+	var barra := StyleBoxFlat.new()
+	barra.bg_color = Color(0.5, 0.4, 0.25, 0.8)
+	barra.set_corner_radius_all(6)
+	tema.set_stylebox("grabber", "VScrollBar", barra)
+	tema.set_stylebox("grabber_highlight", "VScrollBar", barra)
+	tema.set_stylebox("grabber_pressed", "VScrollBar", barra)
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color(0, 0, 0, 0.3)
+	trilho.set_corner_radius_all(6)
+	trilho.content_margin_left = 8
+	tema.set_stylebox("scroll", "VScrollBar", trilho)
+	theme = tema
+
+func aberto() -> bool:
+	return janela != ""
+
+func fechar() -> void:
+	janela = ""
+	sel = -1
+	if raiz:
+		raiz.queue_free()
+		raiz = null
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if jogo and not jogo.titulo:
+		jogo.heroi.vestir(E.s.equip)
+		E.salvar()
+
+func abrir(nome: String, d := {}) -> void:
+	if raiz:
+		raiz.queue_free()
+	janela = nome
+	dados = d
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	raiz = Control.new()
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(raiz)
+	if nome != "titulo":
+		var fundo := ColorRect.new()
+		fundo.color = Color(0, 0, 0, 0.45)
+		fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		raiz.add_child(fundo)
+	call("_j_" + nome)
+
+func refazer() -> void:
+	var s := sel
+	var l := sel_lista
+	abrir(janela, dados)
+	sel = s
+	sel_lista = l
+
+# ================= peças =================
+func _painel(titulo: String, larg := 1100.0, alt := 620.0) -> VBoxContainer:
+	var p := PanelContainer.new()
+	raiz.add_child(p)
+	var tela := get_viewport_rect().size
+	larg = min(larg, tela.x - 20)
+	alt = min(alt, tela.y - 20)
+	p.position = (tela - Vector2(larg, alt)) * 0.5
+	p.size = Vector2(larg, alt)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	var t := _rotulo(titulo, 30, OURO)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(t)
+	var oc := _rotulo("Ouro: %d" % int(E.s.ouro), 22, Color(1, 0.85, 0.35))
+	topo.add_child(oc)
+	var x := _botao("Fechar", fechar)
+	x.custom_minimum_size = Vector2(120, 46)
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topo.add_child(x)
+	return v
+
+func _rotulo(t: String, tam := 22, cor := TEXTO) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", cor)
+	if t.length() > 40:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 200
+	return l
+
+func _botao(t: String, fn: Callable, ativo := true) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.disabled = not ativo
+	b.custom_minimum_size = Vector2(0, 50)
+	b.pressed.connect(func():
+		if jogo: jogo.som("clique")
+		fn.call())
+	return b
+
+func _rolagem(pai: Control, expandir := true) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	if expandir:
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pai.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	sc.add_child(v)
+	return v
+
+func _abas(pai: Control, lista: Array, atual: String) -> void:
+	var h := HBoxContainer.new()
+	pai.add_child(h)
+	for a in lista:
+		var b := _botao(a[1], func():
+			aba = a[0]
+			sel = -1
+			refazer())
+		b.custom_minimum_size = Vector2(160, 48)
+		if a[0] == atual:
+			b.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
+			var sb: StyleBoxFlat = tema.get_stylebox("pressed", "Button").duplicate()
+			b.add_theme_stylebox_override("normal", sb)
+		h.add_child(b)
+
+func _cor_rar(it: Dictionary) -> Color:
+	return E.cor_item(it)
+
+func _texto_item(it: Dictionary) -> String:
+	if it.get("eq", false):
+		return "%s  (Nv %d)" % [E.nome_item(it), int(it.nv)]
+	return "%s  x%d" % [E.nome_item(it), int(it.q)]
+
+func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) -> Button:
+	var b := _botao(_texto_item(it), fn)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_color_override("font_color", _cor_rar(it))
+	b.add_theme_color_override("font_hover_color", _cor_rar(it).lightened(0.2))
+	b.custom_minimum_size = Vector2(0, 46)
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if destaque:
+		var sb: StyleBoxFlat = tema.get_stylebox("pressed", "Button").duplicate()
+		sb.border_color = Color(1, 1, 0.7)
+		b.add_theme_stylebox_override("normal", sb)
+	pai.add_child(b)
+	return b
+
+func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
+	var r: Dictionary = D.RAR[int(it.rar)]
+	pai.add_child(_rotulo(E.nome_item(it), 26, r.cor))
+	pai.add_child(_rotulo("%s · %s · Nível %d · Poder %d" % [r.nome, D.NOME_SLOT[it.slot], int(it.nv), E.poder_item(it)], 18, Color(0.85, 0.8, 0.7)))
+	var st := E.stats_item(it)
+	var atual = E.s.equip.get(it.slot)
+	var st_a := E.stats_item(atual) if (atual is Dictionary and comparar and atual != it) else {}
+	for k in st:
+		var v: float = st[k]
+		var txt := "%s: %s" % [D.NOME_STAT.get(k, k), _num(k, v)]
+		var cor := TEXTO
+		if not st_a.is_empty():
+			var dif: float = v - float(st_a.get(k, 0.0))
+			if abs(dif) > 0.05:
+				txt += "  (%s%s)" % ["+" if dif > 0 else "", _num(k, dif)]
+				cor = Color(0.5, 1.0, 0.5) if dif > 0 else Color(1, 0.5, 0.45)
+		pai.add_child(_rotulo(txt, 19, cor))
+
+func _num(k: String, v: float) -> String:
+	if k in ["crit", "critdano", "vel_atk", "roubo", "xp", "ouro", "sorte", "atk_p", "hp_p", "def_p"]:
+		return "%.1f%%" % v
+	if k == "vel":
+		return "%d%%" % int(v * 100)
+	if k == "regen":
+		return "%.1f/s" % v
+	return str(int(round(v)))
+
+# ================= título =================
+func _j_titulo() -> void:
+	var v := VBoxContainer.new()
+	var tela := get_viewport_rect().size
+	v.position = Vector2(tela.x * 0.5 - 300, tela.y * 0.5 - 170)
+	v.custom_minimum_size = Vector2(600, 0)
+	v.add_theme_constant_override("separation", 14)
+	raiz.add_child(v)
+	var t := _rotulo("Crônicas de Yukmei", 64, Color(1, 0.88, 0.55))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_constant_override("outline_size", 12)
+	t.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.03))
+	v.add_child(t)
+	var st := _rotulo("Seis mundos · Masmorras · Nível 300", 24, TEXTO)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_constant_override("outline_size", 8)
+	st.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	v.add_child(st)
+	if E.tem_save():
+		var b := _botao("Continuar", func():
+			fechar()
+			jogo.comecar(true))
+		b.custom_minimum_size = Vector2(0, 64)
+		b.add_theme_font_size_override("font_size", 28)
+		v.add_child(b)
+	var n := _botao("Novo jogo", func():
+		if E.tem_save() and not dados.get("confirma", false):
+			dados["confirma"] = true
+			refazer()
+			return
+		fechar()
+		jogo.comecar(false))
+	n.custom_minimum_size = Vector2(0, 64)
+	n.add_theme_font_size_override("font_size", 28)
+	if dados.get("confirma", false):
+		n.text = "Apagar o jogo salvo e começar?"
+	v.add_child(n)
+	var ver := _rotulo("Versão %s" % _versao(), 16, Color(1, 1, 1, 0.6))
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ver)
+
+func abrir_titulo() -> void:
+	abrir("titulo")
+
+func _versao() -> String:
+	return FileAccess.get_file_as_string("res://versao.txt").strip_edges() if FileAccess.file_exists("res://versao.txt") else "dev"
+
+# ================= mochila =================
+func _j_mochila() -> void:
+	var v := _painel("Mochila (%d/%d)" % [E.s.mochila.size(), E.MOCHILA_MAX])
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	# equipado
+	var col1 := VBoxContainer.new()
+	col1.custom_minimum_size = Vector2(300, 0)
+	h.add_child(col1)
+	col1.add_child(_rotulo("Equipado", 22, OURO))
+	var le := _rolagem(col1)
+	for slot in D.SLOTS:
+		var it = E.s.equip.get(slot)
+		if it is Dictionary:
+			_linha_item(le, it, func():
+				sel_lista = "equip:" + slot
+				sel = 0
+				refazer(), sel_lista == "equip:" + slot)
+		else:
+			var b := _botao("%s: vazio" % D.NOME_SLOT[slot], func(): pass)
+			b.add_theme_color_override("font_color", Color(0.6, 0.55, 0.5))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			le.add_child(b)
+	# mochila
+	var col2 := VBoxContainer.new()
+	col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(col2)
+	var topo := HBoxContainer.new()
+	col2.add_child(topo)
+	var tl := _rotulo("Itens", 22, OURO)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(tl)
+	topo.add_child(_botao("Ordenar", func():
+		_ordenar(E.s.mochila)
+		sel = -1
+		refazer()))
+	var lm := _rolagem(col2)
+	for i in E.s.mochila.size():
+		var it: Dictionary = E.s.mochila[i]
+		_linha_item(lm, it, func():
+			sel_lista = "mochila"
+			sel = i
+			refazer(), sel_lista == "mochila" and sel == i)
+	# detalhe
+	var col3 := VBoxContainer.new()
+	col3.custom_minimum_size = Vector2(330, 0)
+	h.add_child(col3)
+	var det := _rolagem(col3)
+	var it = _item_sel()
+	if it == null:
+		det.add_child(_rotulo("Toque num item para ver.", 20, Color(0.8, 0.75, 0.65)))
+		return
+	if it.get("eq", false):
+		_detalhe_equip(det, it, sel_lista == "mochila")
+		if sel_lista == "mochila":
+			col3.add_child(_botao("Equipar", func():
+				E.equipar_da_mochila(sel)
+				jogo.heroi.vestir(E.s.equip)
+				sel = -1
+				refazer()))
+			col3.add_child(_botao("Jogar fora", func():
+				E.s.mochila.remove_at(sel)
+				sel = -1
+				refazer()))
+		else:
+			col3.add_child(_botao("Tirar", func():
+				E.desequipar(sel_lista.substr(6))
+				jogo.heroi.vestir(E.s.equip)
+				sel = -1
+				refazer()))
+	else:
+		var d: Dictionary = D.ITENS.get(it.id, {})
+		det.add_child(_rotulo(d.get("nome", it.id), 26, d.get("cor", TEXTO)))
+		det.add_child(_rotulo("Quantidade: %d" % int(it.q), 20))
+		det.add_child(_rotulo(_descricao(it.id), 19, Color(0.85, 0.8, 0.7)))
+		if d.get("tipo", "") == "poc":
+			col3.add_child(_botao("Usar", func():
+				jogo.usar_item(it.id)
+				refazer()))
+		col3.add_child(_botao("Jogar fora", func():
+			E.s.mochila.remove_at(sel)
+			sel = -1
+			refazer()))
+
+func _descricao(id: String) -> String:
+	var d: Dictionary = D.ITENS[id]
+	match d.tipo:
+		"poc":
+			if d.has("cura"): return "Recupera %d%% da vida." % int(d.cura * 100)
+			if d.has("mana"): return "Recupera %d%% da mana." % int(d.mana * 100)
+			return "+50% de experiência por 30 minutos."
+		"chave":
+			return "Abre um andar da %s (Portal das Masmorras)." % D.MASMORRAS[d.tier]
+	if id.begins_with("minerio"): return "Funda 3 na Forja para fazer uma barra."
+	if id.begins_with("barra"): return "Usada para forjar e aprimorar equipamentos."
+	if id.begins_with("madeira"): return "Usada na Forja (cabos) e na Bancada (chaves)."
+	if id.begins_with("frag"): return "Cai dos monstros deste mundo. Forja equipamentos e chaves de masmorra."
+	if id == "essencia": return "Aprimora equipamentos na Forja."
+	if id == "runa": return "Para aprimorar acima de +10 e reforjar atributos."
+	return "Ingrediente de alquimia."
+
+func _item_sel():
+	if sel < 0:
+		return null
+	if sel_lista.begins_with("equip:"):
+		return E.s.equip.get(sel_lista.substr(6))
+	var lista: Array = E.s.mochila if sel_lista == "mochila" else E.s.bau
+	return lista[sel] if sel < lista.size() else null
+
+func _ordenar(lista: Array) -> void:
+	lista.sort_custom(func(a, b):
+		var ea: bool = a.get("eq", false)
+		var eb: bool = b.get("eq", false)
+		if ea != eb:
+			return ea
+		if ea:
+			return E.poder_item(a) > E.poder_item(b)
+		return String(a.id) < String(b.id))
+
+# ================= herói =================
+func _j_heroi() -> void:
+	var v := _painel("Yukmei · Nível %d" % E.s.nivel)
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 30)
+	v.add_child(h)
+	var c1 := _rolagem(h)
+	var st := E.stats()
+	c1.add_child(_rotulo("Atributos", 24, OURO))
+	for k in ["atk", "def", "hp", "mp", "crit", "critdano", "vel_atk", "vel", "regen", "roubo", "xp", "ouro", "sorte"]:
+		c1.add_child(_rotulo("%s: %s" % [D.NOME_STAT[k], _num(k, st.get(k, 0.0))], 20))
+	c1.add_child(_rotulo("Dano mágico extra: %d" % int(st.magia), 20))
+	var c2 := _rolagem(h)
+	c2.add_child(_rotulo("Pontos para distribuir: %d" % int(E.s.pontos), 24, Color(0.5, 1.0, 0.5) if E.s.pontos > 0 else OURO))
+	for a in [["for", "Força", "+2 de ataque"], ["vit", "Vitalidade", "+15 de vida"], ["des", "Destreza", "+0,6 defesa e +0,08% crítico"], ["int", "Inteligência", "+2 dano mágico e +6 mana"]]:
+		var linha := HBoxContainer.new()
+		c2.add_child(linha)
+		var l := _rotulo("%s: %d  (%s)" % [a[1], int(E.s.attr[a[0]]), a[2]], 20)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(l)
+		for n in [1, 10]:
+			var b := _botao("+%d" % n, func():
+				var q: int = min(n, int(E.s.pontos))
+				E.s.attr[a[0]] = int(E.s.attr[a[0]]) + q
+				E.s.pontos = int(E.s.pontos) - q
+				E.mexeu()
+				refazer(), E.s.pontos > 0)
+			b.custom_minimum_size = Vector2(64, 46)
+			linha.add_child(b)
+	c2.add_child(_rotulo("", 10))
+	c2.add_child(_rotulo("Coleta", 24, OURO))
+	for c in [["mineracao", "Mineração"], ["corte", "Corte de árvores"], ["colheita", "Colheita de ervas"]]:
+		var dado: Array = E.s.coleta[c[0]]
+		c2.add_child(_rotulo("%s: nível %d  (%d%%)" % [c[1], int(dado[0]), int(100.0 * float(dado[1]) / E.xp_coleta(int(dado[0])))], 20))
+	c2.add_child(_rotulo("", 10))
+	c2.add_child(_rotulo("Progresso", 24, OURO))
+	c2.add_child(_rotulo("Monstros derrotados: %d" % int(E.s.abates), 20))
+	var tt: int = int(E.s.tempo)
+	c2.add_child(_rotulo("Tempo de jogo: %dh %02dmin" % [tt / 3600, (tt / 60) % 60], 20))
+	c2.add_child(_rotulo("Experiência: %d / %d" % [int(E.s.xp), int(D.xp_proximo(E.s.nivel))], 20))
+	for t in 6:
+		var melhor: int = int(E.s.masmorras.get(str(t), 0))
+		if melhor > 0:
+			c2.add_child(_rotulo("%s: andar %d vencido" % [D.MASMORRAS[t], melhor], 18, Color(1, 0.7, 0.5)))
+
+# ================= mapa =================
+func _j_mapa() -> void:
+	var v := _painel("Mapa · " + jogo.hud.lugar_nome, 1000, 640)
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(h)
+	var tr := TextureRect.new()
+	tr.texture = jogo.mapa.minimapa
+	tr.custom_minimum_size = Vector2(500, 500)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(tr)
+	var marca := Control.new()
+	tr.add_child(marca)
+	marca.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	marca.draw.connect(func():
+		var m = jogo.mapa
+		var ss: Vector2 = tr.size
+		var lado: float = min(ss.x, ss.y)
+		var o := (ss - Vector2(lado, lado)) * 0.5
+		for e in m.estacoes:
+			var q: Vector2 = o + m.mapa_para_uv(e.pos) * lado
+			marca.draw_circle(q, 7, Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO))
+		if m.pontos.has("chefe"):
+			marca.draw_circle(o + m.mapa_para_uv(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
+		var p: Vector2 = o + m.mapa_para_uv(jogo.heroi.position) * lado
+		marca.draw_circle(p, 8, Color.WHITE)
+		marca.draw_arc(p, 8, 0, TAU, 16, Color.BLACK, 2.0))
+	var info := _rolagem(h)
+	info.add_child(_rotulo("Legenda", 22, OURO))
+	info.add_child(_rotulo("Branco: você", 18))
+	info.add_child(_rotulo("Azul: portal", 18, Color(0.4, 0.75, 1.0)))
+	info.add_child(_rotulo("Laranja: masmorra", 18, Color(1, 0.45, 0.25)))
+	info.add_child(_rotulo("Vermelho: chefe do mundo", 18, Color(1, 0.3, 0.3)))
+	if jogo.lugar == "mundo":
+		info.add_child(_rotulo("", 8))
+		info.add_child(_rotulo("Regiões", 22, OURO))
+		var nv: Array = D.MUNDOS[jogo.tier].nv
+		for z in jogo.mapa.zonas:
+			info.add_child(_rotulo("%s  (Nv %d-%d)" % [z[2], int(lerp(float(nv[0]), float(nv[1]), z[0])), int(lerp(float(nv[0]), float(nv[1]), z[1]))], 18))
+		info.add_child(_rotulo("O nível dos monstros sobe do acampamento (sul) até a arena do chefe (norte).", 17, Color(0.8, 0.75, 0.65)))
+
+# ================= menu =================
+func _j_menu() -> void:
+	var v := _painel("Menu", 560, 520)
+	v.add_child(_botao("Salvar agora", func():
+		E.salvar()
+		E.aviso("Jogo salvo.")
+		fechar()))
+	v.add_child(_botao("Música: " + ("ligada" if E.s.get("musica_on", true) else "desligada"), func():
+		E.s.musica_on = not E.s.get("musica_on", true)
+		if E.s.musica_on: jogo.musica.play()
+		else: jogo.musica.stop()
+		refazer()))
+	if jogo.lugar != "vila":
+		v.add_child(_botao("Voltar para a Vila", func():
+			fechar()
+			jogo.ir_para("vila", 0)))
+	v.add_child(_botao("Créditos", func():
+		dados["cred"] = true
+		refazer()))
+	if dados.get("cred", false):
+		var c := _rolagem(v)
+		c.add_child(_rotulo("Yukmei: VRoid Studio (André). Monstros, natureza e objetos: Quaternius (CC0). Masmorra e minérios: KayKit (CC0). Texturas: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay e kiluaboy (CC0). Animações: Mixamo. Fonte: Alegreya Sans (OFL).", 17, Color(0.85, 0.8, 0.7)))
+	v.add_child(_botao("Sair para o título", func():
+		E.salvar()
+		fechar()
+		jogo.titulo = true
+		jogo.ir_para("vila", 0, 1)
+		jogo.heroi.visible = false
+		jogo.cam_dist = 16.0
+		abrir_titulo()))
+
+# ================= baú =================
+func _j_bau() -> void:
+	var v := _painel("Baú (%d/%d)" % [E.s.bau.size(), E.BAU_MAX])
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	for lado in ["mochila", "bau"]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(col)
+		var topo := HBoxContainer.new()
+		col.add_child(topo)
+		var t := _rotulo("Mochila (toque para guardar)" if lado == "mochila" else "Baú (toque para pegar)", 20, OURO)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		topo.add_child(t)
+		if lado == "mochila":
+			topo.add_child(_botao("Guardar materiais", func():
+				var i := 0
+				while i < E.s.mochila.size():
+					var it: Dictionary = E.s.mochila[i]
+					if not it.get("eq", false) and D.ITENS.get(it.id, {}).get("tipo", "") == "mat":
+						_mover(it, E.s.mochila, E.s.bau, E.BAU_MAX)
+					else:
+						i += 1
+				refazer()))
+		else:
+			topo.add_child(_botao("Ordenar", func():
+				_ordenar(E.s.bau)
+				refazer()))
+		var l := _rolagem(col)
+		var lista: Array = E.s.mochila if lado == "mochila" else E.s.bau
+		for i in lista.size():
+			var it: Dictionary = lista[i]
+			_linha_item(l, it, func():
+				if lado == "mochila":
+					_mover(it, E.s.mochila, E.s.bau, E.BAU_MAX)
+				else:
+					_mover(it, E.s.bau, E.s.mochila, E.MOCHILA_MAX)
+				jogo.som("pegar")
+				refazer())
+
+func _mover(it: Dictionary, de: Array, para: Array, maximo: int) -> void:
+	if not it.get("eq", false):
+		for o in para:
+			if o.get("id", "") == it.id:
+				o.q = int(o.q) + int(it.q)
+				de.erase(it)
+				return
+	if para.size() >= maximo:
+		E.aviso("Sem espaço!", Color(1, 0.4, 0.3))
+		return
+	de.erase(it)
+	para.append(it)
+
+# ================= forja =================
+func _j_forja() -> void:
+	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar"]:
+		aba = "fundir"
+	var v := _painel("Forja")
+	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"]], aba)
+	match aba:
+		"fundir": _receitas(v, "forja")
+		"forjar": _forjar(v)
+		"aprimorar": _aprimorar(v, false)
+		"reforjar": _aprimorar(v, true)
+
+func _j_bancada() -> void:
+	var v := _painel("Bancada · chaves de masmorra")
+	_receitas(v, "bancada")
+
+func _j_alquimia() -> void:
+	var v := _painel("Alquimia")
+	_receitas(v, "alquimia")
+
+func _texto_pede(pede: Dictionary, ouro: int) -> String:
+	var p := []
+	for id in pede:
+		p.append("%s %d/%d" % [D.ITENS[id].nome, E.qtd_total(id), int(pede[id])])
+	if ouro > 0:
+		p.append("%d ouro" % ouro)
+	return ", ".join(p)
+
+func _receitas(v: Control, est: String) -> void:
+	v.add_child(_rotulo("Os materiais podem estar na mochila ou no baú.", 17, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	for r in D.receitas():
+		if r.est != est:
+			continue
+		var linha := HBoxContainer.new()
+		l.add_child(linha)
+		var it: Dictionary = D.ITENS[r.faz]
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)], 21, it.cor))
+		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv
+		info.add_child(_rotulo(_texto_pede(r.pede, r.ouro) + ("" if E.s.nivel >= r.nv else "  · precisa Nv %d" % r.nv), 16, Color(0.8, 0.75, 0.65) if pode else Color(0.9, 0.55, 0.5)))
+		for n in [1, 10]:
+			var b := _botao("Fazer" if n == 1 else "x10", func():
+				var feitos := 0
+				for _k in n:
+					if E.s.nivel < r.nv or not E.gastar(r.pede, r.ouro):
+						break
+					E.dar_item(r.faz, r.q)
+					feitos += 1
+				if feitos > 0:
+					jogo.som("forja" if est == "forja" else "pegar")
+					E.aviso("Feito: %d x %s" % [feitos * int(r.q), it.nome], it.cor)
+				refazer(), pode)
+			b.custom_minimum_size = Vector2(110, 50)
+			linha.add_child(b)
+
+func _forjar(v: Control) -> void:
+	v.add_child(_rotulo("Forje equipamento do tier de um mundo aberto. O nível do item segue o seu (dentro da faixa do mundo) e a raridade é sorteada.", 17, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	for t in int(E.s.mundos_abertos):
+		var nv: Array = D.MUNDOS[t].nv
+		var nv_item: int = clampi(E.s.nivel, int(nv[0]), int(nv[1]))
+		l.add_child(_rotulo("%s (item Nv %d)" % [D.MUNDOS[t].nome, nv_item], 22, OURO))
+		for base in ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
+			var rec := D.receita_equip(t, E.slot_do_base(base))
+			var linha := HBoxContainer.new()
+			l.add_child(linha)
+			var info := VBoxContainer.new()
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha.add_child(info)
+			info.add_child(_rotulo("%s %s" % [D.NOME_BASE[base], D.NOME_TIER[t]], 20))
+			var pode := E.pode_pagar(rec.pede, rec.ouro)
+			info.add_child(_rotulo(_texto_pede(rec.pede, rec.ouro), 16, Color(0.8, 0.75, 0.65) if pode else Color(0.9, 0.55, 0.5)))
+			var b := _botao("Forjar", func():
+				if not E.gastar(rec.pede, rec.ouro):
+					return
+				var it := E.gerar_equip(base, nv_item, E.sortear_rar(0.3 + E.stats().sorte / 100.0), t)
+				E.dar_equip(it)
+				jogo.som("forja")
+				E.aviso("Forjou: " + E.nome_item(it) + " (" + D.RAR[int(it.rar)].nome + ")", E.cor_item(it))
+				refazer(), pode)
+			b.custom_minimum_size = Vector2(120, 50)
+			linha.add_child(b)
+
+func _aprimorar(v: Control, reforjar: bool) -> void:
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(col)
+	col.add_child(_rotulo("Escolha um equipamento", 20, OURO))
+	var l := _rolagem(col)
+	var lista := []
+	for slot in D.SLOTS:
+		if E.s.equip.get(slot) is Dictionary:
+			lista.append(["equip:" + slot, E.s.equip[slot]])
+	for i in E.s.mochila.size():
+		if E.s.mochila[i].get("eq", false):
+			lista.append(["m:%d" % i, E.s.mochila[i]])
+	var escolhido = null
+	for par in lista:
+		var marca: String = par[0]
+		var it: Dictionary = par[1]
+		var b := _linha_item(l, it, func():
+			dados["sel_up"] = marca
+			refazer(), dados.get("sel_up", "") == marca)
+		if marca.begins_with("equip:"):
+			b.text = "[equipado] " + b.text
+		if dados.get("sel_up", "") == marca:
+			escolhido = it
+	var det := VBoxContainer.new()
+	det.custom_minimum_size = Vector2(430, 0)
+	h.add_child(det)
+	if escolhido == null:
+		det.add_child(_rotulo("Toque num equipamento.", 20, Color(0.8, 0.75, 0.65)))
+		return
+	var dl := _rolagem(det)
+	_detalhe_equip(dl, escolhido, false)
+	if reforjar:
+		var custo := {"runa": 1, "essencia": 2 + int(escolhido.rar)}
+		var ouro: int = 50 + int(escolhido.nv) * 4
+		det.add_child(_rotulo("Sorteia de novo os atributos extras.", 17, Color(0.8, 0.75, 0.65)))
+		det.add_child(_rotulo(_texto_pede(custo, ouro), 17))
+		det.add_child(_botao("Reforjar", func():
+			if not E.gastar(custo, ouro):
+				return
+			var novo := E.gerar_equip(escolhido.base, int(escolhido.nv), int(escolhido.rar), int(escolhido.get("tier", -1)))
+			escolhido.afx = novo.afx
+			E.mexeu()
+			jogo.som("forja")
+			E.aviso("Atributos reforjados!", Color(0.8, 0.6, 1.0))
+			refazer(), E.pode_pagar(custo, ouro) and int(escolhido.rar) > 0))
+		return
+	var up: int = int(escolhido.get("up", 0))
+	if up >= D.UP_MAX:
+		det.add_child(_rotulo("Já está no máximo (+%d)." % D.UP_MAX, 20, Color(1, 0.85, 0.35)))
+		return
+	var c := D.custo_up(escolhido)
+	var chance := D.chance_up(up)
+	det.add_child(_rotulo("+%d  ->  +%d   (chance %d%%)" % [up, up + 1, int(chance * 100)], 22, OURO))
+	det.add_child(_rotulo("Cada + dá 8% a mais nos números principais. Falhar só gasta os materiais.", 16, Color(0.8, 0.75, 0.65)))
+	det.add_child(_rotulo(_texto_pede(c.pede, c.ouro), 17))
+	det.add_child(_botao("Aprimorar", func():
+		if not E.gastar(c.pede, c.ouro):
+			return
+		if randf() < chance:
+			escolhido.up = up + 1
+			jogo.som("nivel", 1.2)
+			E.aviso("Sucesso! %s" % E.nome_item(escolhido), Color(0.5, 1.0, 0.5))
+		else:
+			jogo.som("erro")
+			E.aviso("Falhou... os materiais se perderam.", Color(1, 0.45, 0.4))
+		E.mexeu()
+		refazer(), E.pode_pagar(c.pede, c.ouro)))
+
+# ================= loja =================
+const LOJA := [["pocao_vida", 25], ["pocao_mana", 25], ["pocao_vida_g", 120], ["chave_0", 90], ["essencia", 60], ["elixir_xp", 400]]
+
+func _j_loja() -> void:
+	if aba == "" or not aba in ["comprar", "vender"]:
+		aba = "comprar"
+	var v := _painel("Loja")
+	_abas(v, [["comprar", "Comprar"], ["vender", "Vender"]], aba)
+	if aba == "comprar":
+		var l := _rolagem(v)
+		for par in LOJA:
+			var it: Dictionary = D.ITENS[par[0]]
+			var linha := HBoxContainer.new()
+			l.add_child(linha)
+			var r := _rotulo("%s  ·  %d ouro" % [it.nome, par[1]], 21, it.cor)
+			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha.add_child(r)
+			for n in [1, 10]:
+				var b := _botao("x%d" % n, func():
+					if E.s.ouro < par[1] * n:
+						return
+					if E.dar_item(par[0], n):
+						E.s.ouro = int(E.s.ouro) - par[1] * n
+						jogo.som("moedas")
+					refazer(), E.s.ouro >= par[1] * n)
+				b.custom_minimum_size = Vector2(90, 50)
+				linha.add_child(b)
+		# equipamentos simples para começar
+		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
+		for base in ["espada", "cajado", "peito", "elmo", "botas"]:
+			var preco: int = 40 + E.s.nivel * 12
+			var linha := HBoxContainer.new()
+			l.add_child(linha)
+			var r := _rotulo("%s comum (Nv %d)  ·  %d ouro" % [D.NOME_BASE[base], E.s.nivel, preco], 20)
+			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha.add_child(r)
+			var b := _botao("Comprar", func():
+				if E.s.ouro < preco:
+					return
+				if E.dar_equip(E.gerar_equip(base, E.s.nivel, 0)):
+					E.s.ouro = int(E.s.ouro) - preco
+					jogo.som("moedas")
+				refazer(), E.s.ouro >= preco)
+			b.custom_minimum_size = Vector2(130, 50)
+			linha.add_child(b)
+	else:
+		var topo := HBoxContainer.new()
+		v.add_child(topo)
+		topo.add_child(_botao("Vender todos Comuns", func():
+			_vender_filtro(func(it): return it.get("eq", false) and int(it.rar) == 0)
+			refazer()))
+		topo.add_child(_botao("Vender Comuns e Incomuns", func():
+			_vender_filtro(func(it): return it.get("eq", false) and int(it.rar) <= 1)
+			refazer()))
+		var l := _rolagem(v)
+		for i in E.s.mochila.size():
+			var it: Dictionary = E.s.mochila[i]
+			var b := _linha_item(l, it, func():
+				_vender(it)
+				refazer())
+			b.text += "   ->  %d ouro" % _preco(it)
+
+func _preco(it: Dictionary) -> int:
+	if it.get("eq", false):
+		return int((5 + int(it.nv) * 2.5) * (1.0 + int(it.rar) * 0.8) * (1.0 + int(it.get("up", 0)) * 0.2))
+	return int(D.ITENS[it.id].preco) * int(it.q)
+
+func _vender(it: Dictionary) -> void:
+	E.s.ouro = int(E.s.ouro) + _preco(it)
+	E.s.mochila.erase(it)
+	jogo.som("moedas")
+
+func _vender_filtro(f: Callable) -> void:
+	var total := 0
+	var i := 0
+	while i < E.s.mochila.size():
+		var it: Dictionary = E.s.mochila[i]
+		if f.call(it):
+			total += _preco(it)
+			E.s.mochila.remove_at(i)
+		else:
+			i += 1
+	E.s.ouro = int(E.s.ouro) + total
+	if total > 0:
+		jogo.som("moedas")
+		E.aviso("Vendeu por %d ouro" % total, Color(1, 0.85, 0.35))
+
+# ================= portais =================
+func _j_portal() -> void:
+	var v := _painel("Portal dos Mundos")
+	var l := _rolagem(v)
+	for t in 6:
+		var m: Dictionary = D.MUNDOS[t]
+		var aberto: bool = t < int(E.s.mundos_abertos)
+		var linha := HBoxContainer.new()
+		l.add_child(linha)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		info.add_child(_rotulo("%s  (Nv %d-%d)" % [m.nome, int(m.nv[0]), int(m.nv[1])], 24, OURO if aberto else Color(0.6, 0.55, 0.5)))
+		info.add_child(_rotulo(("Chefe: %s · Minério: %s · Masmorra: %s" % [m.nome_chefe, D.ITENS["minerio_" + m.minerio].nome, D.MASMORRAS[t]]) if aberto else "Abre no nível %d" % int(m.nv[0]), 17, Color(0.8, 0.75, 0.65)))
+		var b := _botao("Viajar", func():
+			fechar()
+			jogo.ir_para("mundo", t), aberto)
+		b.custom_minimum_size = Vector2(140, 56)
+		linha.add_child(b)
+
+func _j_masmorra() -> void:
+	var v := _painel("Portal das Masmorras")
+	v.add_child(_rotulo("Cada andar gasta 1 chave do mundo (Bancada ou Loja). Vença o guardião para liberar o próximo andar. Prêmios maiores a cada andar.", 17, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	var so: int = dados.get("tier", -1)
+	for t in int(E.s.mundos_abertos):
+		if so >= 0 and t != so:
+			continue
+		var melhor: int = int(E.s.masmorras.get(str(t), 0))
+		var chave := "chave_%d" % t
+		l.add_child(_rotulo("%s · chaves: %d · melhor andar: %d" % [D.MASMORRAS[t], E.qtd_total(chave), melhor], 22, OURO))
+		var grade := HFlowContainer.new()
+		l.add_child(grade)
+		for n in range(1, min(melhor + 2, 10) + 1):
+			var nv: int = clampi(int(D.MUNDOS[t].nv[0]) + (n - 1) * 6, 1, int(D.MUNDOS[t].nv[1]) + 25)
+			var b := _botao("Andar %d\nNv %d" % [n, nv], func(): jogo.entrar_masmorra(t, n), E.qtd_total(chave) > 0)
+			b.custom_minimum_size = Vector2(130, 70)
+			grade.add_child(b)
+
+func _j_vitoria() -> void:
+	var v := _painel("Masmorra vencida! Andar %d" % int(dados.andar), 760, 560)
+	var tempo: float = dados.tempo
+	v.add_child(_rotulo("Tempo: %d:%02d" % [int(tempo) / 60, int(tempo) % 60], 22))
+	v.add_child(_rotulo("+%d experiência   +%d ouro" % [int(dados.xp), int(dados.ouro)], 22, Color(1, 0.85, 0.35)))
+	v.add_child(_rotulo("Também ganhou essências, fragmentos e talvez pedras rúnicas.", 18, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	for it in dados.premios:
+		_linha_item(l, it, func(): pass)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	h.add_child(_botao("Sair para a Vila", func():
+		fechar()
+		jogo.ir_para("vila", 0)))
+	h.add_child(_botao("Próximo andar", func():
+		jogo.entrar_masmorra(jogo.tier, min(jogo.andar + 1, 10)), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < 10))
+	h.add_child(_botao("Ficar aqui", fechar))

@@ -1,0 +1,6 @@
+.godot/
+*.import
+versao.txt
+_run*
+anims_src/
+fotos/

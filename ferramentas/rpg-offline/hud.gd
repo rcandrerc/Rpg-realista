@@ -1,0 +1,401 @@
+extends Control
+# HUD desenhado à mão (rápido no celular): quadro da Yukmei (vida, mana, experiência, ouro), minimapa com a zona,
+# alvo no alto, joystick que nasce onde o dedo toca (esquerda), arrastar o resto gira a câmera, pinça dá zoom,
+# botões de luta no canto direito (atacar, 3 habilidades, rolar, poção) e o botão de ação do que está perto.
+const D = preload("res://dados.gd")
+const E = preload("res://estado.gd")
+
+const JOY_RAIO := 90.0
+const OURO := Color(0.86, 0.72, 0.42)
+const FUNDO := Color(0.08, 0.07, 0.06, 0.82)
+const TEXTO := Color(1, 0.94, 0.8)
+
+var jogo
+var fonte: Font
+var fonte_negrito: Font
+var toques := {}
+var cam_dedos := {}
+var pinca := 0.0
+var joy_centro := Vector2.ZERO
+var joy_dedo := Vector2.ZERO
+var joy_ativo := false
+var botoes: Array = [] # {id, centro, raio, rotulo}
+var avisos: Array = [] # [texto, cor, vida]
+var dano_flash := 0.0
+var lugar_nome := ""
+var lugar_tempo := 0.0
+var fps := 0
+
+const HAB := {
+	"espada": [
+		{"id": "poderoso", "nome": "Golpe Poderoso", "curto": "Poder", "nv": 1, "cd": 6.0, "mp": 15},
+		{"id": "redemoinho", "nome": "Redemoinho", "curto": "Giro", "nv": 8, "cd": 9.0, "mp": 25},
+		{"id": "grito", "nome": "Grito de Guerra", "curto": "Grito", "nv": 15, "cd": 30.0, "mp": 20},
+	],
+	"cajado": [
+		{"id": "bola", "nome": "Bola de Fogo", "curto": "Fogo", "nv": 1, "cd": 5.0, "mp": 18},
+		{"id": "chuva", "nome": "Chuva Arcana", "curto": "Chuva", "nv": 8, "cd": 12.0, "mp": 35},
+		{"id": "cura", "nome": "Cura", "curto": "Cura", "nv": 15, "cd": 20.0, "mp": 30},
+	],
+}
+
+func habilidades() -> Array:
+	return HAB[E.arma_tipo()]
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := FontFile.new()
+	f.load_dynamic_font("res://fonte/AlegreyaSans-Medium.ttf")
+	fonte = f
+	var fb := FontFile.new()
+	fb.load_dynamic_font("res://fonte/AlegreyaSans-Bold.ttf")
+	fonte_negrito = fb
+
+func trocou_lugar() -> void:
+	lugar_tempo = 4.0
+	if jogo.lugar == "vila":
+		lugar_nome = "Vila de Aurora"
+	elif jogo.lugar == "mundo":
+		lugar_nome = D.MUNDOS[jogo.tier].nome
+	else:
+		lugar_nome = "%s · Andar %d" % [D.MASMORRAS[jogo.tier], jogo.andar]
+
+func flash_dano() -> void:
+	dano_flash = 0.35
+
+func _process(dt: float) -> void:
+	while not E.avisos.is_empty():
+		var a = E.avisos.pop_front()
+		avisos.append([a[0], a[1], 4.0])
+		if avisos.size() > 6:
+			avisos.pop_front()
+	for a in avisos:
+		a[2] -= dt
+	avisos = avisos.filter(func(a): return a[2] > 0.0)
+	dano_flash = max(0.0, dano_flash - dt)
+	lugar_tempo = max(0.0, lugar_tempo - dt)
+	fps = Engine.get_frames_per_second()
+	visible = not jogo.titulo
+	_montar_botoes()
+	queue_redraw()
+
+func _montar_botoes() -> void:
+	var s := size
+	botoes = []
+	var base := Vector2(s.x - 125, s.y - 120)
+	botoes.append({"id": "atacar", "c": base, "r": 68.0})
+	var habs := habilidades()
+	var pos_h := [Vector2(s.x - 285, s.y - 82), Vector2(s.x - 262, s.y - 222), Vector2(s.x - 135, s.y - 282)]
+	for i in 3:
+		botoes.append({"id": "hab%d" % i, "c": pos_h[i], "r": 44.0, "hab": habs[i]})
+	botoes.append({"id": "rolar", "c": Vector2(s.x - 410, s.y - 70), "r": 38.0})
+	botoes.append({"id": "pocao", "c": Vector2(s.x - 50, s.y - 330), "r": 34.0})
+	if not jogo.interacao.is_empty():
+		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
+	# barra do alto (menus)
+	var x := s.x * 0.5 - 230
+	for b in [["mochila", "Mochila"], ["heroi", "Herói"], ["mapa", "Mapa"], ["menu", "Menu"]]:
+		botoes.append({"id": b[0], "ret": Rect2(x, 10, 106, 44), "texto": b[1]})
+		x += 116
+
+func _rect_mini() -> Rect2:
+	return Rect2(size.x - 196, 10, 186, 186)
+
+# ================= desenho =================
+func _txt(t: String, p: Vector2, tam := 20, cor := TEXTO, negrito := false, alinha := HORIZONTAL_ALIGNMENT_LEFT, largura := -1.0) -> void:
+	var f := fonte_negrito if negrito else fonte
+	draw_string_outline(f, p, t, alinha, largura, tam, 6, Color(0, 0, 0, 0.75))
+	draw_string(f, p, t, alinha, largura, tam, cor)
+
+func _barra(r: Rect2, k: float, cor: Color, fundo := Color(0, 0, 0, 0.55)) -> void:
+	draw_rect(r, fundo)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), cor)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y * 0.4)), Color(1, 1, 1, 0.15))
+	draw_rect(r, Color(0, 0, 0, 0.6), false, 1.5)
+
+func _draw() -> void:
+	if jogo == null or jogo.titulo:
+		return
+	var st := E.stats()
+	var s := size
+	if dano_flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0.8, 0.05, 0.02, dano_flash * 0.5))
+	# --- quadro da heroína ---
+	var q := Rect2(10, 10, 330, 104)
+	draw_style_box(_caixa(), q)
+	draw_circle(Vector2(56, 58), 36, Color(0.18, 0.12, 0.1))
+	draw_arc(Vector2(56, 58), 36, 0, TAU, 40, OURO, 3.0)
+	_txt("Nv", Vector2(44, 46), 16, OURO)
+	_txt(str(E.s.nivel), Vector2(26, 76), 28, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 60)
+	_txt("Yukmei", Vector2(102, 34), 20, TEXTO, true)
+	_txt("Poder %d" % E.poder(), Vector2(190, 34), 16, OURO)
+	_barra(Rect2(102, 42, 226, 18), E.s.hp / st.hp, Color(0.85, 0.2, 0.2))
+	_txt("%d / %d" % [int(E.s.hp), int(st.hp)], Vector2(102, 57), 15, TEXTO, false, HORIZONTAL_ALIGNMENT_CENTER, 226)
+	_barra(Rect2(102, 64, 226, 13), E.s.mp / st.mp, Color(0.25, 0.45, 0.95))
+	var kxp: float = float(E.s.xp) / D.xp_proximo(E.s.nivel) if E.s.nivel < D.NIVEL_MAX else 1.0
+	_barra(Rect2(102, 82, 226, 8), kxp, Color(0.75, 0.55, 1.0))
+	_txt("%d ouro" % int(E.s.ouro), Vector2(102, 108), 17, Color(1, 0.85, 0.35))
+	_txt("XP %.1f%%" % (kxp * 100.0), Vector2(228, 108), 15, Color(0.8, 0.7, 1.0))
+	if E.s.pontos > 0:
+		_txt("+%d pontos" % int(E.s.pontos), Vector2(12, 134), 17, Color(0.5, 1.0, 0.5), true)
+	if E.s.buff_xp > 0.0:
+		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
+	if Time.get_ticks_msec() / 1000.0 < jogo.buffs.get("grito", 0.0):
+		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
+	# --- minimapa ---
+	_minimapa()
+	# --- alvo ---
+	var a = jogo.alvo
+	if a and is_instance_valid(a) and a.vivo():
+		var r := Rect2(s.x * 0.5 - 170, 64, 340, 22)
+		_txt("Nv %d  %s" % [a.nv, a.nome], Vector2(r.position.x, r.position.y - 4), 19, Color(1, 0.6, 0.5) if a.chefe else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		_barra(Rect2(r.position + Vector2(0, 2), r.size), a.hp / a.hp_max, Color(0.75, 0.15, 0.12) if not a.chefe else Color(0.95, 0.4, 0.1))
+	# barras de vida em cima dos monstros perto
+	var cam: Camera3D = jogo.cam
+	for m in jogo.monstros:
+		if not m.vivo() or m.hp >= m.hp_max and not m.chefe:
+			continue
+		var p3: Vector3 = m.position + Vector3(0, m.altura_cabeca() + 0.2, 0)
+		if cam.is_position_behind(p3) or p3.distance_to(cam.position) > 25.0:
+			continue
+		var p2 := cam.unproject_position(p3)
+		var w := 70.0 if not m.chefe else 120.0
+		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15))
+		_txt("%d" % m.nv, Vector2(p2.x - w * 0.5 - 22, p2.y + 8), 14, TEXTO)
+	# --- avisos ---
+	var y := 180.0
+	for av in avisos:
+		var al := clampf(av[2], 0.0, 1.0)
+		var c: Color = av[1]
+		c.a = al
+		_txt(av[0], Vector2(14, y), 19, c, true)
+		y += 26.0
+	# nome do lugar ao entrar
+	if lugar_tempo > 0.0:
+		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))
+		_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+	# masmorra: tempo e sala
+	if jogo.lugar == "masmorra":
+		var tempo: float = Time.get_ticks_msec() / 1000.0 - jogo.masmorra_inicio
+		_txt("Tempo %d:%02d" % [int(tempo) / 60, int(tempo) % 60], Vector2(s.x - 560, 244), 17, Color(1, 0.75, 0.55), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
+	# --- botões ---
+	var agora: float = Time.get_ticks_msec() / 1000.0
+	for b in botoes:
+		if b.has("ret"):
+			var r: Rect2 = b.ret
+			draw_style_box(_caixa(b.id == "heroi" and E.s.pontos > 0), r)
+			_txt(b.texto, r.position + Vector2(0, 29), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			continue
+		var c: Vector2 = b.c
+		var rr: float = b.r
+		var ap: bool = b.id in toques.values()
+		draw_circle(c, rr, Color(0.12, 0.09, 0.07, 0.78) if not ap else Color(0.35, 0.25, 0.15, 0.9))
+		draw_arc(c, rr, 0, TAU, 48, OURO, 2.5)
+		match b.id:
+			"atacar":
+				_txt("Atacar" if E.arma_tipo() == "espada" else "Magia", c + Vector2(-rr, 8), 22, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"rolar":
+				_cooldown(c, rr, "rolar", 1.1, agora)
+				_txt("Rolar", c + Vector2(-rr, 6), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"pocao":
+				var n := E.qtd("pocao_vida") + E.qtd("pocao_vida_g")
+				draw_circle(c, rr * 0.55, Color(0.85, 0.15, 0.2, 0.85))
+				_cooldown(c, rr, "pocao", 2.5, agora)
+				_txt(str(n), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"acao":
+				draw_circle(c, rr, Color(0.25, 0.4, 0.2, 0.85))
+				draw_arc(c, rr, 0, TAU, 48, Color(0.7, 1.0, 0.6), 3.0)
+				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 19, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
+				_txt("Usar" if jogo.interacao.tipo == "estacao" else "Pegar", c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			_:
+				if b.has("hab"):
+					var h: Dictionary = b.hab
+					var travado: bool = E.s.nivel < h.nv
+					if travado:
+						draw_circle(c, rr, Color(0, 0, 0, 0.6))
+						_txt("Nv %d" % h.nv, c + Vector2(-rr, 6), 16, Color(0.7, 0.7, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+					else:
+						_cooldown(c, rr, h.id, h.cd, agora)
+						_txt(h.curto, c + Vector2(-rr, 4), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+						_txt("%d" % h.mp, c + Vector2(-rr, 24), 13, Color(0.6, 0.75, 1.0), false, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+	# joystick
+	if joy_ativo:
+		draw_circle(joy_centro, JOY_RAIO, Color(0, 0, 0, 0.22))
+		draw_arc(joy_centro, JOY_RAIO, 0, TAU, 48, Color(1, 1, 1, 0.35), 2.0)
+		draw_circle(joy_centro + (joy_dedo - joy_centro).limit_length(JOY_RAIO), 34, Color(1, 0.92, 0.75, 0.55))
+	# morto
+	if jogo.heroi.morto:
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0.1, 0, 0, 0.45))
+		_txt("Você caiu", Vector2(0, s.y * 0.45), 56, Color(1, 0.5, 0.45), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+	_txt("%d FPS" % fps, Vector2(s.x - 70, s.y - 8), 13, Color(1, 1, 1, 0.5))
+
+func _cooldown(c: Vector2, rr: float, id: String, total: float, agora: float) -> void:
+	var fim: float = jogo.cooldowns.get(id, 0.0)
+	if agora < fim:
+		var k := (fim - agora) / total
+		draw_circle(c, rr, Color(0, 0, 0, 0.35))
+		draw_arc(c, rr - 4, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(1, 1, 1, 0.55), 6.0)
+
+func _caixa(destaque := false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = FUNDO
+	sb.border_color = Color(0.5, 1.0, 0.5) if destaque else Color(OURO.r, OURO.g, OURO.b, 0.85)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	return sb
+
+func _minimapa() -> void:
+	var r := _rect_mini()
+	var mapa = jogo.mapa
+	if mapa == null or mapa.minimapa == null:
+		return
+	draw_style_box(_caixa(), r.grow(4))
+	# mostra uma janela de 120 m em volta dela (a masmorra e a vila inteiras)
+	var p: Vector3 = jogo.heroi.position
+	var janela: float = 120.0 if mapa.tipo == "mundo" else mapa.tam * (0.35 if mapa.tipo == "masmorra" else 1.0)
+	var uv = mapa.mapa_para_uv(p)
+	var k: float = janela / mapa.tam
+	var src := Rect2((uv.x - k * 0.5) * 256.0, (uv.y - k * 0.5) * 256.0, k * 256.0, k * 256.0)
+	if mapa.tipo == "vila":
+		src = Rect2(0, 0, 256, 256)
+	draw_texture_rect_region(mapa.minimapa, r, src)
+	var para_tela := func(w: Vector3) -> Vector2:
+		var u = mapa.mapa_para_uv(w) * 256.0
+		return r.position + (u - src.position) / src.size * r.size
+	for e in mapa.estacoes:
+		var q: Vector2 = para_tela.call(e.pos)
+		if r.has_point(q):
+			var cor := Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO)
+			draw_circle(q, 5, cor)
+			draw_arc(q, 5, 0, TAU, 12, Color(0, 0, 0), 1.5)
+	if mapa.pontos.has("chefe") and mapa.tipo == "mundo":
+		var q: Vector2 = para_tela.call(mapa.pontos.chefe)
+		if r.has_point(q):
+			draw_circle(q, 6, Color(0.9, 0.1, 0.1))
+	for m in jogo.monstros:
+		if m.vivo():
+			var q: Vector2 = para_tela.call(m.position)
+			if r.has_point(q):
+				draw_circle(q, 3.0 if not m.chefe else 5.0, Color(1, 0.25, 0.2))
+	for rr in mapa.recursos:
+		if rr.vivo:
+			var q: Vector2 = para_tela.call(rr.pos)
+			if r.has_point(q):
+				draw_circle(q, 2.5, Color(0.95, 0.85, 0.3) if rr.tipo == "mineracao" else (Color(0.6, 1.0, 0.5) if rr.tipo == "colheita" else Color(0.6, 0.4, 0.25)))
+	# ela: seta
+	var c: Vector2 = para_tela.call(p)
+	var ang: float = -jogo.heroi.rotation.y + PI
+	var pts := PackedVector2Array([c + Vector2(0, -9).rotated(ang), c + Vector2(6, 6).rotated(ang), c + Vector2(-6, 6).rotated(ang)])
+	draw_colored_polygon(pts, Color(1, 1, 1))
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0, 0, 0), 1.5)
+	# zona e nível
+	var zona: String = mapa.zona_em(Vector2(p.x, p.z))
+	_txt(zona, Vector2(r.position.x - 60, r.end.y + 24), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	if mapa.tipo == "mundo":
+		_txt("Monstros Nv ~%d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+
+# ================= toques =================
+func _dist_pinca() -> float:
+	if cam_dedos.size() < 2:
+		return 0.0
+	var v := cam_dedos.values()
+	return (v[0] as Vector2).distance_to(v[1])
+
+func _botao_em(p: Vector2) -> String:
+	for b in botoes:
+		if b.has("ret"):
+			if (b.ret as Rect2).has_point(p):
+				return b.id
+		elif p.distance_to(b.c) <= b.r * 1.15:
+			return b.id
+	return ""
+
+func _apertar(id: String) -> void:
+	match id:
+		"atacar": jogo.atacar()
+		"hab0": jogo.habilidade(0)
+		"hab1": jogo.habilidade(1)
+		"hab2": jogo.habilidade(2)
+		"rolar": jogo.rolar()
+		"pocao": jogo.usar_pocao()
+		"acao": jogo.interagir()
+		"mochila": jogo.ui.abrir("mochila")
+		"heroi": jogo.ui.abrir("heroi")
+		"mapa": jogo.ui.abrir("mapa")
+		"menu": jogo.ui.abrir("menu")
+	if id in ["mochila", "heroi", "mapa", "menu"]:
+		jogo.som("clique")
+
+var _segura := {} # dedo -> hora (atacar segurado repete)
+
+func _input(ev: InputEvent) -> void:
+	if jogo == null or jogo.titulo or jogo.ui.aberto():
+		toques.clear()
+		cam_dedos.clear()
+		joy_ativo = false
+		jogo.mover = Vector2.ZERO
+		return
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			var b := _botao_em(ev.position)
+			if b != "":
+				toques[ev.index] = b
+				_apertar(b)
+				get_viewport().set_input_as_handled()
+				return
+			if ev.position.x < size.x * 0.42 and not joy_ativo:
+				toques[ev.index] = "joy"
+				joy_centro = ev.position
+				joy_dedo = ev.position
+				joy_ativo = true
+			else:
+				toques[ev.index] = "cam"
+				cam_dedos[ev.index] = ev.position
+				pinca = _dist_pinca()
+		else:
+			var o = toques.get(ev.index)
+			toques.erase(ev.index)
+			cam_dedos.erase(ev.index)
+			pinca = _dist_pinca()
+			if o == "joy":
+				joy_ativo = false
+				jogo.mover = Vector2.ZERO
+	elif ev is InputEventScreenDrag:
+		var o = toques.get(ev.index)
+		if o == "joy":
+			joy_dedo = ev.position
+			var d: Vector2 = (joy_dedo - joy_centro) / JOY_RAIO
+			jogo.mover = d.limit_length(1.0)
+			if d.length() > 1.4:
+				joy_centro = joy_dedo - d.normalized() * JOY_RAIO * 1.4
+		elif o == "cam":
+			cam_dedos[ev.index] = ev.position
+			if cam_dedos.size() >= 2:
+				var dd := _dist_pinca()
+				if pinca > 0.0 and dd > 0.0:
+					jogo.cam_dist = clampf(jogo.cam_dist * pinca / dd, 2.5, 14.0)
+				pinca = dd
+			else:
+				jogo.cam_yaw -= ev.relative.x * 0.006
+				jogo.cam_pitch = clampf(jogo.cam_pitch - ev.relative.y * 0.004, -1.2, 0.15)
+	elif ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			jogo.cam_dist = max(2.5, jogo.cam_dist * 0.9)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			jogo.cam_dist = min(14.0, jogo.cam_dist / 0.9)
+	elif ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_J: jogo.atacar()
+			KEY_1: jogo.habilidade(0)
+			KEY_2: jogo.habilidade(1)
+			KEY_3: jogo.habilidade(2)
+			KEY_SPACE: jogo.rolar()
+			KEY_Q: jogo.usar_pocao()
+			KEY_E: jogo.interagir()
+			KEY_I: jogo.ui.abrir("mochila")
+
+func _physics_process(_dt: float) -> void:
+	# atacar segurado: continua o combo
+	if jogo and not jogo.titulo and "atacar" in toques.values():
+		jogo.atacar()

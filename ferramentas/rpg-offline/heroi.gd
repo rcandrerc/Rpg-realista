@@ -1,0 +1,141 @@
+extends Node3D
+# A Yukmei: corpo VRoid (yukmei.vrm), animações Mixamo já passadas para o esqueleto dela (anims/yukmei.res),
+# arma na mão direita (espada ou cajado na raridade equipada) e traje pela raridade do peitoral.
+const VrmCarregar = preload("res://vrm_carregar.gd")
+const RoupaTroca = preload("res://roupa_troca.gd")
+const CabeloTroca = preload("res://cabelo_troca.gd")
+
+var corpo: Node3D
+var esq: Skeleton3D
+var anim: AnimationPlayer
+var atual := ""
+var acao_ate := 0.0
+var mao: BoneAttachment3D
+var arma_no: Node3D
+var arma_atual := ""
+var traje_atual := ""
+var morto := false
+
+func _ready() -> void:
+	corpo = VrmCarregar.carregar("res://yukmei.vrm")
+	add_child(corpo)
+	esq = VrmCarregar._esqueleto(corpo)
+	anim = AnimationPlayer.new()
+	corpo.add_child(anim)
+	anim.add_animation_library("y", load("res://anims/yukmei.res"))
+	tocar("idle")
+	var humano: Dictionary = corpo.get_meta("humano", {})
+	mao = BoneAttachment3D.new()
+	mao.bone_name = humano.get("rightHand", "J_Bip_R_Hand")
+	esq.add_child(mao)
+	for m in corpo.find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+func ocupado() -> bool:
+	return agora() < acao_ate
+
+func tocar(nome: String, mistura := 0.2, vel := 1.0) -> void:
+	if atual == nome and anim.is_playing():
+		anim.speed_scale = vel
+		return
+	atual = nome
+	anim.play("y/" + nome, mistura, 1.0)
+	anim.speed_scale = vel
+
+# ação de uma vez (golpe, magia, rolar...). Devolve a duração usada.
+func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1) -> float:
+	var a: Animation = anim.get_animation("y/" + nome)
+	if a == null:
+		return 0.0
+	if dur < 0.0:
+		dur = a.length / vel
+	atual = nome
+	anim.play("y/" + nome, mistura, 1.0)
+	anim.speed_scale = vel
+	anim.seek(0.0, true)
+	acao_ate = agora() + dur
+	return dur
+
+# locomoção pelo quanto anda (0 parado .. 1 correndo)
+func mover(m: float, em_luta: bool) -> void:
+	if morto or ocupado():
+		return
+	if m < 0.08:
+		tocar("luta" if em_luta else "idle", 0.25)
+	elif m < 0.45:
+		tocar("walk", 0.2, lerp(0.8, 1.25, m / 0.45))
+	elif m < 0.75:
+		tocar("trot", 0.2, 1.0)
+	else:
+		tocar("run", 0.2, lerp(0.95, 1.15, (m - 0.75) / 0.25))
+
+func morrer() -> void:
+	morto = true
+	acao("morte", 999.0)
+
+func reviver() -> void:
+	morto = false
+	acao_ate = 0.0
+	atual = ""
+	tocar("idle", 0.0)
+
+# ---------------- visual do equipamento ----------------
+func vestir(equip: Dictionary) -> void:
+	var arma = equip.get("arma")
+	var chave := ""
+	if arma is Dictionary:
+		chave = "%s_%d" % [arma.base, clampi(int(arma.rar), 0, 4)]
+	if chave != arma_atual:
+		arma_atual = chave
+		if arma_no:
+			arma_no.queue_free()
+			arma_no = null
+		if arma is Dictionary:
+			var c: Node = (load("res://modelos/armas/armas3_r%d.glb" % clampi(int(arma.rar), 0, 4)) as PackedScene).instantiate()
+			var m: Node3D = c.find_child(arma.base, true, false)
+			if m:
+				m.get_parent().remove_child(m)
+				m.owner = null
+				arma_no = Node3D.new()
+				arma_no.add_child(m)
+				m.transform = Transform3D.IDENTITY
+				mao.add_child(arma_no)
+				# cabo na palma, lâmina para a frente do punho
+				arma_no.position = Vector3(-0.02, 0.07, 0.02)
+				arma_no.rotation_degrees = Vector3(0, 180, -90)
+				if arma.base == "cajado":
+					arma_no.position = Vector3(-0.02, 0.07, 0.02)
+				if int(arma.rar) >= 5:
+					_brilho(m, Color(1, 0.3, 0.3))
+			c.queue_free()
+	var peito = equip.get("peito")
+	var traje := "curto/red"
+	if peito is Dictionary:
+		traje = ["curto/green", "curto/red", "vestido/purple", "casaco/black", "casaco/red", "casaco/purple"][clampi(int(peito.rar), 0, 5)]
+	if traje != traje_atual:
+		traje_atual = traje
+		var p := traje.split("/")
+		RoupaTroca.aplicar(corpo, p[0], p[1])
+
+func _brilho(n: Node, cor: Color) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cor
+		m.emission_enabled = true
+		m.emission = cor
+		m.emission_energy_multiplier = 1.5
+		(mi as MeshInstance3D).material_overlay = null
+		var o := StandardMaterial3D.new()
+		o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		o.albedo_color = Color(cor.r, cor.g, cor.b, 0.25)
+		o.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		o.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		(mi as MeshInstance3D).material_overlay = o
+
+func ponta_arma() -> Vector3:
+	if arma_no:
+		return arma_no.global_transform * Vector3(0, 0.8, 0)
+	return global_position + Vector3(0, 1.2, 0)
