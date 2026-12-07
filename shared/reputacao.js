@@ -274,6 +274,9 @@ export const Reputacao = {
       if (fundoAgua(x, z) <= 0.05 && this.livreParaHeroi(q, x, z)) P = { x, z };
     }
     if (!P) return;
+    // André 2026-12-07 ("foi só eu e o líder do outro, queria que fossem todos"): os seus recrutas que estão no mundo entram no
+    // seu time (cabe o clã inteiro: TIME.max) e vão junto, mesmo os que não estavam no time
+    for (const x of this.recrutasNoMundo?.(j) || []) { const b = x.amiga; if (b && !b.morto && !b.time && !b.corrida && !b.caverna) x.entrarTimeAmiga?.(b, j); }
     const leva = [j];
     for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (b && b !== j && !leva.includes(b) && !b.morto && !b.corrida && !b.caverna) leva.push(b); }
     if (L && !L.morto && !leva.includes(L)) leva.push(L);

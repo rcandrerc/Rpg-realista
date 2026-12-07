@@ -308,7 +308,7 @@ export const Caravana = {
     // a caravana da missão sai sempre com o carrinho consertado (vida cheia), em todo clã
     const c = L.prog.carrinho; if (c) { c.quebrado = false; c.vida = VEICULOS.carrinho.vida; c.vm = VEICULOS.carrinho.vida; }
     if (c?.chao && dist(c.chao, L) > 60) { (c.packs || []).forEach((pk, i) => this.packNoChao(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null; if (contar(mo, 'carrinho') < 1) guardar(mo, { k: 'carrinho', n: 1 }); }
-    const grupo = ctxs.filter((x) => x.amiga && !x.amiga.morto && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
+    const grupo = ctxs.filter((x) => x.amiga && !x.amiga.morto && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && !x.amiga.corrida && !x.amiga.caverna); // missão (André 2026-12-07: "tem que ir todos"): os recrutas do clã vão de qualquer lugar (o teleporte leva todos ao mercador)
     const nv = p.nivel | 0, cap = (c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade) + 1;
     // André 2026-12-07 ("estão fazendo pack numa área que ainda não foi desbloqueada pra mim, tô preso na névoa"): na missão de
     // escolta, os packs, a entrega e o caminho entre eles ficam só onde a névoa já abriu para o jogador que escolta (pj)
