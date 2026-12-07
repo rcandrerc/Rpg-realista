@@ -23,7 +23,9 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 
 ## Recursos (todos livres para uso comercial, menos a Yukmei)
 - Yukmei: VRoid Studio do André; o .vrm foi exportado com licença pessoal: reexportar com uso comercial antes de vender.
-- Monstros: Ultimate Monsters (Quaternius, CC0). Natureza: Stylized Nature MegaKit; objetos: Fantasy Props MegaKit;
+- Monstros (`modelos/monstros2`, desde 2026-12-07): Easy Enemy Pack e Animated Dinosaurs (Quaternius, CC0); Warrok, Maw e
+  Pumpkinhulk (Mixamo, as mesmas malhas do jogo 3D) e o Golem de Magma do André (Tripo); animações Mixamo de monstro passadas
+  pelo `prep_monstros.gd` para `anims/mx_*.res` (os .fbx ficam fora do repositório). Bichos da vila: Ultimate Monsters (Quaternius, CC0). Natureza: Stylized Nature MegaKit; objetos: Fantasy Props MegaKit;
   vila: Medieval Village MegaKit (Quaternius, CC0, já montados em `vilas.glb` do jogo). Masmorra e pepitas: KayKit (CC0).
   Cactos, palmeiras, pinheiros nevados, tocos e troncos: 150 LowPoly Nature Models (Quaternius, CC0, `modelos/natureza2`).
   Pontes, cercas e carroça: Medieval Village MegaKit (Quaternius, CC0, `modelos/aldeia`).

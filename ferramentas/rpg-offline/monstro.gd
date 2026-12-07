@@ -33,7 +33,99 @@ var escala := 1.0
 var atordoado_ate := 0.0
 var lento_ate := 0.0
 
+var alt_m := 1.5
+
 static var _cenas := {}
+static var _alturas := {}
+static var _libs := {}
+
+# altura do modelo como vem do arquivo (medida uma vez, pelos ossos e malhas)
+func _altura_de(caminho: String, n: Node3D) -> float:
+	if _alturas.has(caminho):
+		return _alturas[caminho]
+	var ab := AABB()
+	var primeiro := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		var base: Node3D = m3
+		if m3.skin != null:
+			var sk := m3.get_node_or_null(m3.skeleton) as Skeleton3D
+			if sk:
+				base = sk
+		var b: AABB = _rel(base, n) * m3.get_aabb()
+		if primeiro:
+			ab = b
+			primeiro = false
+		else:
+			ab = ab.merge(b)
+	var h: float = ab.size.y
+	if h <= 0.0001:
+		h = 1.0
+	_alturas[caminho] = h
+	return h
+
+func _rel(x: Node3D, ate: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var y: Node = x
+	while y != null and y != ate and y is Node3D:
+		t = (y as Node3D).transform * t
+		y = y.get_parent()
+	return t
+
+# esqueletos KayKit: animações do Rig_Medium (CC0) e arma na mão
+func _kaykit(info: Dictionary) -> void:
+	anim = AnimationPlayer.new()
+	corpo.add_child(anim)
+	if not _libs.has("kk"):
+		var lib := AnimationLibrary.new()
+		for arq in ["Rig_Medium_General.glb", "Rig_Medium_MovementBasic.glb", "anims_kaykit.glb"]:
+			var c: Node = (load("res://modelos/monstros2/" + arq) as PackedScene).instantiate()
+			var ap: AnimationPlayer = c.find_children("*", "AnimationPlayer", true, false)[0]
+			for nm in ap.get_animation_list():
+				if lib.has_animation(nm):
+					continue
+				var a: Animation = ap.get_animation(nm).duplicate()
+				# o pacote de golpes vem com os ossos como nós: Rig_Medium/root/hips/... -> Rig_Medium/Skeleton3D:hips
+				for t in a.get_track_count():
+					var cam := String(a.track_get_path(t))
+					if not cam.contains(":"):
+						a.track_set_path(t, NodePath("Rig_Medium/Skeleton3D:" + cam.get_file()))
+				if nm.begins_with("Idle") or nm.begins_with("Walking") or nm.begins_with("Running"):
+					a.loop_mode = Animation.LOOP_LINEAR
+				lib.add_animation(nm, a)
+			c.free()
+		_libs["kk"] = lib
+	anim.add_animation_library("", _libs["kk"])
+	if info.has("arma"):
+		var sk: Skeleton3D = corpo.find_children("*", "Skeleton3D", true, false)[0]
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "handslot.r" if sk.find_bone("handslot.r") >= 0 else "hand_r"
+		sk.add_child(ba)
+		var arma: Node3D = (load("res://modelos/monstros2/%s.gltf" % info.arma) as PackedScene).instantiate()
+		ba.add_child(arma)
+
+# feras Mixamo: biblioteca já convertida (prep_monstros.gd)
+func _lib_extra(caminho: String) -> void:
+	if not _libs.has(caminho):
+		_libs[caminho] = load(caminho)
+	anim = AnimationPlayer.new()
+	corpo.add_child(anim)
+	anim.add_animation_library("", _libs[caminho])
+
+func _tingir(cor: Color) -> void:
+	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
+		var me: Mesh = (mi as MeshInstance3D).mesh
+		if me == null:
+			continue
+		for sf in me.get_surface_count():
+			var mt = (mi as MeshInstance3D).get_active_material(sf)
+			if mt is BaseMaterial3D:
+				var c: BaseMaterial3D = mt.duplicate()
+				c.albedo_color = c.albedo_color * cor
+				if c.emission_enabled:
+					var forca: float = max(c.emission.r, max(c.emission.g, c.emission.b))
+					c.emission = Color(cor.r, cor.g, cor.b) * forca
+				(mi as MeshInstance3D).set_surface_override_material(sf, c)
 
 func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> void:
 	modelo = mod
@@ -41,28 +133,43 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 	chefe = eh_chefe
 	elite = eh_elite
 	nome = D.NOME_MONSTRO.get(mod, mod)
-	voa = mod.begins_with("flying")
+	var info: Dictionary = {}
+	var tinta = null
+	if D.VARIANTE.has(mod):
+		info = D.MODELO_MONSTRO[D.VARIANTE[mod][0]]
+		tinta = D.VARIANTE[mod][1]
+	elif D.MODELO_MONSTRO.has(mod):
+		info = D.MODELO_MONSTRO[mod]
+	var tipo_m: String = info.get("tipo", "")
+	if info.is_empty():
+		tipo_m = "voa" if mod.begins_with("flying") else ("grande" if mod.begins_with("big") else "pequeno")
+	voa = tipo_m == "voa"
 	var mult_hp := 1.0
 	var mult_atk := 1.0
-	if mod.begins_with("big"):
-		escala = 0.62
+	escala = 1.0
+	if tipo_m == "grande":
 		mult_hp = 1.25
 		raio = 0.9
 		alcance = 2.0
 		vel = 2.4
-	elif mod.begins_with("blob"):
-		escala = 0.55
+	elif tipo_m == "medio":
+		mult_hp = 1.0
+		raio = 0.7
+		alcance = 1.7
+		vel = 2.5
+	elif tipo_m == "pequeno":
 		mult_hp = 0.85
 		raio = 0.6
 		alcance = 1.5
-		vel = 2.0
+		vel = 2.2
 	else:
-		escala = 0.5
 		mult_hp = 0.9
 		mult_atk = 1.1
 		raio = 0.7
 		alcance = 1.8
 		vel = 2.8
+	if info.is_empty():
+		escala = 0.62 if tipo_m == "grande" else (0.55 if tipo_m == "pequeno" else 0.5)
 	if elite:
 		escala *= 1.25
 		mult_hp *= 2.5
@@ -80,21 +187,56 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 	atk = D.atk_monstro(nv) * mult_atk
 	def = D.def_monstro(nv)
 	var caminho := "res://modelos/monstros/%s.gltf" % mod
+	if not info.is_empty():
+		caminho = "res://modelos/monstros2/" + String(info.arq)
 	if not _cenas.has(caminho):
 		_cenas[caminho] = load(caminho)
 	corpo = _cenas[caminho].instantiate()
 	add_child(corpo)
+	if not info.is_empty():
+		# normaliza pela altura medida do modelo (cada pacote vem numa escala)
+		if info.has("esc"):
+			# escala medida pelos ossos na pose de animação (o tamanho do arquivo engana)
+			alt_m = float(info.alt) * escala
+			escala *= float(info.esc)
+		else:
+			var h0 := _altura_de(caminho, corpo)
+			escala *= float(info.alt) / h0
+			alt_m = h0 * escala
+		# corpo grande: alcança e ocupa mais
+		raio = clampf(alt_m * 0.33, 0.5, 2.2)
+		alcance = raio + 1.0
+		if info.has("giro"):
+			corpo.rotation.y = float(info.giro)
+		if info.get("kk", false):
+			_kaykit(info)
+		if info.has("anims"):
+			_lib_extra(String(info.anims))
+		if tinta != null:
+			_tingir(tinta)
+	else:
+		alt_m = (3.2 if tipo_m == "grande" else 1.9) * escala
 	corpo.scale = Vector3.ONE * escala
 	if voa:
 		corpo.position.y = 0.6 if not chefe else 1.2
-	anim = corpo.find_children("*", "AnimationPlayer", true, false)[0] if corpo.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
+	if anim == null:
+		anim = corpo.find_children("*", "AnimationPlayer", true, false)[0] if corpo.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
 	if anim:
 		var lista := anim.get_animation_list()
-		for par in [["idle", ["Idle", "Flying_Idle"]], ["andar", ["Walk", "Fast_Flying"]], ["correr", ["Run", "Fast_Flying", "Walk"]],
-				["atacar", ["Punch", "Bite_Front", "Headbutt", "Weapon"]], ["dano", ["HitReact", "HitRecieve"]], ["morrer", ["Death"]]]:
+		for par in [["idle", ["idle", "Idle", "Flying_Idle", "Idle_A", "_Idle", "_Flying"]], ["andar", ["andar", "Walk", "Fast_Flying", "Walking_A", "_Walk", "_Flying", "_Jump"]],
+				["correr", ["correr", "Run", "Fast_Flying", "Running_A", "_Run", "_Walk", "_Flying", "_Jump"]],
+				["atacar", ["atk1", "Punch", "Bite_Front", "Headbutt", "Weapon", "Melee_1H_Attack_Slice_Diagonal", "_Attack"]],
+				["atacar2", ["atk3", "Melee_2H_Attack_Spin"]], ["rugir", ["rugir"]],
+				["dano", ["dano", "HitReact", "HitRecieve", "Hit_A"]], ["morrer", ["morrer", "Death", "Death_A", "_Death"]]]:
 			for n in par[1]:
-				if n in lista:
-					nomes[par[0]] = n
+				var achou := ""
+				for l in lista:
+					var ls := String(l)
+					if ls == n or (n.begins_with("_") and ls.ends_with(n)) or ls.ends_with("/" + n):
+						achou = ls
+						break
+				if achou != "":
+					nomes[par[0]] = achou
 					break
 		for k in ["idle", "andar", "correr"]:
 			if nomes.has(k):
@@ -155,7 +297,7 @@ func apanhar(d: float, agora: float) -> bool:
 	return false
 
 func altura_cabeca() -> float:
-	return (3.2 if modelo.begins_with("big") else 1.9) * escala + (corpo.position.y if corpo else 0.0) + 0.3
+	return alt_m + (corpo.position.y if corpo else 0.0) + 0.3
 
 func _process(dt: float) -> void:
 	if piscar > 0.0:

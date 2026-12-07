@@ -614,7 +614,7 @@ func _j_menu() -> void:
 		refazer()))
 	if dados.get("cred", false):
 		var c := _rolagem(v)
-		c.add_child(_rotulo("Yukmei: VRoid Studio (André). Monstros, natureza e objetos: Quaternius (CC0). Masmorra e minérios: KayKit (CC0). Texturas: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay e kiluaboy (CC0). Animações: Mixamo. Fonte: Alegreya Sans (OFL).", 17, Color(0.85, 0.8, 0.7)))
+		c.add_child(_rotulo("Yukmei: VRoid Studio (André). Feras: Mixamo (Adobe) e Golem de Magma (André). Bichos, dinossauros, natureza e objetos: Quaternius (CC0). Masmorra e minérios: KayKit (CC0). Texturas: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay e kiluaboy (CC0). Animações: Mixamo. Fonte: Alegreya Sans (OFL).", 17, Color(0.85, 0.8, 0.7)))
 	v.add_child(_botao("Sair para o título", func():
 		E.salvar()
 		fechar()
