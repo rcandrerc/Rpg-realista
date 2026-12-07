@@ -3450,15 +3450,27 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // navio desliza sozinho: primeiro até aproxima m para fora do lugar, já no rumo dele, e depois encosta de lado. vel: m/s
 // do leme no deslize (abaixo de VEICULOS.navio.vel, que o servidor confere). Invocar o navio em cima do cais (ou a até
 // invocar m dele) põe o navio já atracado, com a proa para o mar (a saída).
-export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 4, vel: 2.6, invocar: 6 };
-// terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo)
+// ponta (André 2026-12-07, com foto: "em vez do navio atracar de frente e de costas e ficar com essa frescura... ele vai
+// atracar perpendicular ao cais... uma posição só serve para sair e para entrar"): UM lugar por cais, o navio de lado
+// encostado na PONTA do píer, em T (o píer chega no vão da escada do lado, no meio do costado), proa para o lado do
+// guindaste. O botão Atracar, largar o leme perto e invocar em cima do cais vão todos para ele. ponta = false volta aos
+// dois lugares do lado do cais (proa pro mar ou pra terra) de antes.
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 5, vel: 2.6, invocar: 6, ponta: true, carrinhoPonta: [0.8, -0.6, Math.PI] };
+// carrinhoPonta: com o navio na ponta, a vaga do carrinho vem 2,8 m para a raiz (a caçamba chegava a 1,3 m da ponta e
+// tapava a prancha); o app desenha a corda no mesmo lugar (mundo_terreno.gd)
+// terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo); com ATRACA.ponta,
+// o lugar da ponta (terra não conta). fora: para onde o navio se afasta do cais (o deslize do Atracar encosta por ali)
 export function atracadouro(c, terra = false) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  if (ATRACA.ponta) { // de lado na ponta: o vão da escada (z local = escada) em frente ao meio do píer, o lado +x virado para ele
+    const esc = VEICULOS.navio.solido.escada, n = P(c.d / 2 + ATRACA.folga + ATRACA.meiaBoca, -esc), K = ATRACA.carrinhoPonta, k = P(K[0], K[1]);
+    return { cais: c.id, terra: false, ponta: true, x: n.x, z: n.z, ry: +(c.ry + Math.PI / 2).toFixed(4), lado: 1, pe: P(c.d / 2 - 0.7, 0), fora: { x: dx, z: dz }, carrinho: { x: k.x, z: k.z, ry: +(c.ry + K[2]).toFixed(4) } };
+  }
   const up = terra ? ATRACA.pranchaTerra : ATRACA.prancha, esc = VEICULOS.navio.solido.escada;
   const n = P(terra ? up + esc : up - esc, c.w / 2 + ATRACA.folga + ATRACA.meiaBoca);
   const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
-  return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+  return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), fora: { x: dz, z: -dx }, carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
 }
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
@@ -6130,8 +6142,8 @@ export const PACK_TIME = {
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
   // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
-  atracar: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
-  atracarBot: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
+  atracar: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [

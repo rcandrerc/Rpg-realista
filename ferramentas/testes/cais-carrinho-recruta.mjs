@@ -2,7 +2,7 @@
 // vaga no cais; (2) o mercante atraca no lugar do cais largando o leme perto; (3) porão só a bordo; (4) recruta leva do
 // carrinho pro mercante e do mercante pro mercador subindo e descendo pela prancha, com o dono longe.
 // Uso: node ferramentas/testes/cais-carrinho-recruta.mjs
-import { Simulacao, MAPA_CLAREIRA, VEICULOS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, VEICULOS, ATRACA } from '../../shared/index.js';
 import { distCasco, fundoAgua, carrinhoNovo } from '../../shared/transporte.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const N = VEICULOS.navio;
@@ -49,9 +49,9 @@ s.veiculo('andre', { acao: 'largar_leme' });
 ok(j.prog.navio.chao.x === A.x && j.prog.navio.chao.z === A.z && /atracado/.test(avisos().at(-1)), 'largou o leme a ~6 m: atracou no lugar do cais (' + avisos().at(-1) + ')');
 ok(s.aBordo(j.x, j.z, j.y)?.n.dono === 'andre', 'André continua no convés, atrás do leme');
 const ns = s.naviosNoMundo().find((n) => n.dono === 'andre'), esc = N.solido.escada, sn = Math.sin(A.ry), cs = Math.cos(A.ry);
-const naPrancha = { x: A.x + (-2.2) * cs + esc * sn, z: A.z - (-2.2) * sn + esc * cs };
-ok(ns.atr === -1 && !!s.aBordo(naPrancha.x, naPrancha.z), 'a prancha (do vão da escada ao cais) conta como navio');
-ok(s.fotoCarga().veic.find((v) => v[0] === 'n')[9] === -1, 'a foto manda o lado da prancha pro app');
+const naPrancha = { x: A.x + (A.lado * 2.2) * cs + esc * sn, z: A.z - (A.lado * 2.2) * sn + esc * cs }; // do lado virado pro cais (na ponta, 07/12: +x)
+ok(ns.atr === A.lado && !!s.aBordo(naPrancha.x, naPrancha.z), 'a prancha (do vão da escada ao cais) conta como navio');
+ok(s.fotoCarga().veic.find((v) => v[0] === 'n')[9] === A.lado, 'a foto manda o lado da prancha pro app');
 
 // 3. porão só a bordo
 j.prog.pack = lenha(); Object.assign(j, { x: A.pe.x, z: A.pe.z, y: 0.6 });
@@ -82,7 +82,10 @@ for (let i = 0; i < 20 * 240 && j.prog.navio.porao.length < 2; i++) {
 ok(j.prog.navio.porao.length === 2 && !j.prog.carrinho.packs.length, `levou os 2 packs do carrinho pro porão (${d.ia.funcaoSt?.txt || ''})`);
 ok(subiu >= 2 && pelaPrancha, `subiu ${subiu} vezes, sempre pelo pé da prancha`);
 ok(nadou < 10, `sem cair na água (${nadou} passos)`);
-ok(pegouLonge < 2.6 && pegouPrancha > 3, `pegou o pack do lado da caçamba (até ${pegouLonge.toFixed(1)} m do carrinho), não na prancha (${pegouPrancha.toFixed(1)} m)`);
+// até onde vai o ponto mais longe de pegar do carrinho (shared/amiga.js pontoCarrinhoAmiga: os 2 lados da caçamba ou o
+// fundo dela, com 0,5 m de folga de chegada). Com o navio na ponta (07/12) o recruta vem da ponta e pega pelo fundo.
+const limPega = (() => { const S = VEICULOS.carrinho.solido, K = S.cacamba, f = (j.prog.carrinho.lv || 1) <= 1 ? 1 : 2, ez = S.engate[2], fundo = K.frente - f * K.fileira - 2 * K.folga; return Math.max(Math.hypot(S.rodas[1] + 0.45, ez + (K.frente + fundo) / 2), Math.abs(ez + fundo - 0.45)) + 0.5; })();
+ok(pegouLonge < limPega && pegouPrancha > 3, `pegou o pack do lado da caçamba (até ${pegouLonge.toFixed(1)} m do carrinho), não na prancha (${pegouPrancha.toFixed(1)} m)`);
 
 // 5. recruta: mercante -> mercador, com o André longe: desce pela prancha e entrega pro mercador do cais
 if (process.env.PERTO) { const q = P(-2, 0); Object.assign(j, { x: q.x, z: q.z, y: 0.6 }); }
@@ -110,9 +113,10 @@ s.veiculo('andre', { acao: 'descer' });
 ok(j.prog.carrinho.chao.x === A.carrinho.x && j.prog.carrinho.chao.ry === A.carrinho.ry, 'parou perto da vaga: o carrinho encaixa nela');
 
 // 8. chegando de proa para a terra (André 2026-11-30: "o barco virou pro lado contrário"): atraca sem girar, prancha do outro bordo
-{ const AT = s.atracas().find((a) => a.cais === C.id && a.terra);
+// (André 2026-12-07, ATRACA.ponta: um lugar só, em T na ponta; chegando de proa pra terra ele vai pra lá, prancha no +x)
+{ const AT = s.atracas().find((a) => a.cais === C.id && (ATRACA.ponta || a.terra));
   ok(AT && fundoAgua(AT.x, AT.z) >= N.fundo && !s.cascoNoCais(AT.x, AT.z, AT.ry) && s.caisEm(AT.pe.x, AT.pe.z), 'lugar de proa pra terra: água funda, casco fora do cais, prancha no cais');
-  const ryT = C.ry + Math.PI - 0.3, nt = P(3, 9);
+  const ryT = C.ry + Math.PI - 0.3, nt = ATRACA.ponta ? P(C.d / 2 + 6, 4) : P(3, 9); // na ponta: chega de proa pra terra além da ponta
   j.veiculo = null; j.prog.carrinho.chao = { ...A.carrinho }; j.prog.carrinho.packs = [lenha()];
   j.prog.navio.chao = { x: nt.x, z: nt.z, ry: ryT }; j.prog.navio.porao = [];
   Object.assign(j, { x: nt.x, z: nt.z }); s.veiculo('andre', { acao: 'subir', k: 'navio' });

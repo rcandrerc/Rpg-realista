@@ -744,8 +744,10 @@ func _cais_porto(c: Dictionary) -> void:
 	_bx("velha", Vector3(0.6, 0.5, 0.6), Vector3(gx, y1 + 2.2, gz - 2.2), Basis(Vector3.UP, 0.3))
 	# a vaga do carrinho (André 2026-11-30, shared/dados.js ATRACA.carrinho [3,6, -0,8], de frente para a terra): um
 	# cabo esticado no chão marcando o retângulo e dois calços de madeira na frente
-	var vu := 3.6
-	var vv := -0.8
+	# André 2026-12-07 (mercante em T na ponta, shared/dados.js ATRACA.ponta): a vaga vem para [0,8, -0,6]
+	# (ATRACA.carrinhoPonta) para a caçamba não tapar a prancha na ponta
+	var vu := 0.8
+	var vv := -0.6
 	var v0 := Vector2(vv - 0.95, vu - 1.5) # [x, z] dos cantos (frente do trator em z menor)
 	var v1 := Vector2(vv + 0.95, vu + 4.1)
 	for lz in [v0.y, v1.y]:

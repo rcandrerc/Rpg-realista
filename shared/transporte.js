@@ -521,7 +521,7 @@ export const Transporte = {
       const noCais = k === 'navio' && !p.navio?.chao && this.atracaInvocar(j);
       if (noCais) {
         p.navio ||= { porao: [], chao: null, vida: V.navio.vida, quebrado: false }; p.navio.chao = { x: noCais.x, z: noCais.z, ry: noCais.ry };
-        aviso('Navio atracado no cais, com a proa para a saída! Suba pela prancha ou toque nele pra zarpar.');
+        aviso(ATRACA.ponta ? 'Navio atracado na ponta do cais! Suba pela prancha ou toque nele pra zarpar.' : 'Navio atracado no cais, com a proa para a saída! Suba pela prancha ou toque nele pra zarpar.');
         return pronto();
       }
       if (!q) return aviso(k === 'navio' ? 'Chegue na beira de água funda pra colocar o navio' : 'Chegue na beira da água pra usar o barquinho');
@@ -583,7 +583,7 @@ export const Transporte = {
     // botão Atracar (André 2026-12-07): o servidor escolhe o lugar livre e o app leva o navio deslizando até ele
     if (m.acao === 'atracar') {
       if (j.veiculo !== 'navio') return;
-      const A = this.atracaBotao(j); if (!A) return aviso('Chegue perto do cais, do lado do guindaste, pra atracar');
+      const A = this.atracaBotao(j); if (!A) return aviso(ATRACA.ponta ? 'Chegue perto da ponta do cais pra atracar' : 'Chegue perto do cais, do lado do guindaste, pra atracar');
       return this.mandarAtracar(j, A);
     }
     if (m.acao === 'descer') {
@@ -885,7 +885,7 @@ export const Transporte = {
   },
   // ---------- atracar no cais (André 2026-11-30) ----------
   // os lugares de atracar de todos os cais (shared/dados.js atracadouro)
-  atracas() { return (this._atracas ||= (this.mapa.cais || []).flatMap((c) => [atracadouro(c), atracadouro(c, true)])); },
+  atracas() { return (this._atracas ||= (this.mapa.cais || []).flatMap((c) => (ATRACA.ponta ? [atracadouro(c)] : [atracadouro(c), atracadouro(c, true)]))); },
   // o navio parado em chao está amarrado em algum lugar de atracar? (devolve o lugar ou null)
   atracado(chao) { return chao ? this.atracas().find((A) => Math.abs(A.x - chao.x) < 0.1 && Math.abs(A.z - chao.z) < 0.1) || null : null; },
   // o lugar de atracar livre mais perto de (x, z), até raio m (outro navio amarrado ali: ocupado)
@@ -917,7 +917,8 @@ export const Transporte = {
     if (j.veiculo !== 'navio') return null;
     const q = centroNavio(j), A = this.atracaPerto(q.x, q.z, ATRACA.botao, j.id, q.ry); if (!A) return null;
     const c = (this.mapa.cais || []).find((k) => k.id === A.cais); if (!c) return null;
-    if ((q.x - c.x) * Math.cos(c.ry) - (q.z - c.z) * Math.sin(c.ry) < c.w / 2 + 1) return null;
+    const F = A.fora, fq = (q.x - c.x) * F.x + (q.z - c.z) * F.z, fA = (A.x - c.x) * F.x + (A.z - c.z) * F.z;
+    if (fq < fA - ATRACA.folga - ATRACA.meiaBoca + 1) return null; // ainda do lado do tablado (na ponta: antes dela)
     if (Math.hypot(A.x - q.x, A.z - q.z) < 0.3 && Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry))) < 0.05) return null;
     return A;
   },
@@ -925,13 +926,14 @@ export const Transporte = {
   // (ATRACA.aproxima m para fora do lugar, no rumo dele): de lá o navio encosta de lado no cais, sem raspar no tablado
   mandarAtracar(j, A) {
     const c = (this.mapa.cais || []).find((k) => k.id === A.cais), q = centroNavio(j);
-    const nx = Math.cos(c.ry), nz = -Math.sin(c.ry); // para fora do cais, do lado do guindaste
+    const nx = A.fora.x, nz = A.fora.z; // para fora do cais (do lado do guindaste; na ponta, para o mar)
     const vA = (A.x - c.x) * nx + (A.z - c.z) * nz, vq = (q.x - c.x) * nx + (q.z - c.z) * nz;
     const sai = Math.max(1.2, Math.min(ATRACA.aproxima, vq - vA)); // o quanto para fora o navio chega antes de encostar
     const L = V.navio.leme || 0, fx = Math.sin(A.ry) * L, fz = Math.cos(A.ry) * L;
     this.evento({ t: 'veiculo', para: j.id, acao: 'atracar', x: r2(A.x + fx), z: r2(A.z + fz), ry: A.ry, ax: r2(A.x + nx * sai + fx), az: r2(A.z + nz * sai + fz), vel: ATRACA.vel });
   },
-  // invocar o navio em cima do cais (ou a até ATRACA.invocar m dele): o lugar livre desse cais com a proa para o mar
+  // invocar o navio em cima do cais (ou a até ATRACA.invocar m dele): o lugar livre desse cais (com ATRACA.ponta, o da
+  // ponta; sem, o do lado com a proa para o mar)
   atracaInvocar(j) {
     const c = this.caisEm(j.x, j.z, ATRACA.invocar); if (!c) return null;
     const A = atracadouro(c);
