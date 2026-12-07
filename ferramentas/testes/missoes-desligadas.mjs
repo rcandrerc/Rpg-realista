@@ -9,7 +9,8 @@ const { liberado, missaoAtual, zonaFechadaEm, ZONAS_GEO, textoNevoa } = await im
 DESPENSA.ligado = false;
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
-ok(Object.values(MISSOES_LIGA).every((v) => v === false), 'as missões estão desligadas (história, diárias, guilda, escolta, Aldo)');
+// André 2026-12-07: Diárias e Guilda voltaram (não dependem da história); o resto segue desligado
+ok(['historia', 'escolta', 'aldo'].every((k) => MISSOES_LIGA[k] === false) && MISSOES_LIGA.diarias && MISSOES_LIGA.guilda, 'história, escolta e Aldo desligados; Diárias e Guilda ligadas');
 ok(HISTORIA.length > 50, `as missões continuam nos dados para voltar (${HISTORIA.length})`);
 
 const s = new Simulacao(MAPA_CLAREIRA), p = s.adicionarJogador('andre', 'Ruiva', 'ruiva', { conta: 7 });
@@ -24,10 +25,10 @@ ok(ZONAS_GEO.every((Z) => liberado(Q, Z.id)), 'quem já tinha feito as missões 
 P.nivel = 1;
 const vila = MAPA_CLAREIRA.npcs.find((n) => n.id === HISTORIA[0].npc);
 ok(!s.falaHistoria(p, vila, () => {}, true), 'falar com o NPC da 1ª missão não dá missão');
-ok(s.diariasInfo(p) === null && s.guildaInfo(p) === null, 'Diárias e Guilda somem do jogador');
+ok(s.diariasInfo(p) === null && s.guildaInfo(p) === null, 'Nv 1: ainda sem Diárias e Guilda (abrem pelo nível)');
 const av = []; const ev0 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso') av.push(e.texto); return ev0(e); };
-P.nivel = 40; s.guilda(p.id, { acao: 'ver' });
-ok(av.some((t) => /Guilda está fechada/.test(t)), 'a Guilda avisa que está fechada');
+P.nivel = 11; ok(s.diariasInfo(p) !== null, 'Nv 11: Diárias abertas sem a história');
+P.nivel = 40; ok(s.guildaInfo(p) !== null, 'Nv 40: Guilda aberta sem a história');
 s.iniciarMissaoCla(p, (t) => av.push(t), { k: 'x', x: 0, z: 0 }, []); ok(av.some((t) => /Escolta do Clã está desligada/.test(t)), 'a Escolta do Clã não começa');
 ok(s.missaoInfo({ k: 'x' }) === null, 'o cartão da Escolta some do menu do clã');
 // subir de nível (André 2026-11-28: "aparece... vá até Vael"): sem recado de missão (rumor), e avisa a região que abriu

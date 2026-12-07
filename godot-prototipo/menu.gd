@@ -1174,6 +1174,26 @@ func trocar_arvore(k: String) -> void:
 	atualizar()
 	rolagem.scroll_vertical = 0
 
+# missões desligadas (André 2026-11-27) e Diárias/Guilda religadas sem a história (2026-12-07): habilidades.json historia
+func _liga_hist(k: String) -> bool:
+	var hi = m.P.dados.get("historia") if m and m.P else null
+	return not (hi is Dictionary and hi.get(k, true) == false)
+
+func _aba_missao_ligada(k: String) -> bool:
+	match k:
+		"missoes": return _liga_hist("liga")
+		"diarias": return _liga_hist("ligaDiarias")
+		"guilda": return _liga_hist("ligaGuilda")
+		"cla_missoes": return _liga_hist("ligaEscolta")
+	return true
+
+# a 1ª aba ligada do grupo Missões (o ícone do topo abre nela)
+func aba_missoes_inicial() -> String:
+	for k in ABAS_MISSOES:
+		if _aba_missao_ligada(k):
+			return k
+	return "missoes"
+
 func abrir(qual := "", sub := "") -> void:
 	var t0 := Time.get_ticks_usec() # quanto a abertura leva no celular (lentidao.gd, tipo "menu")
 	if m.h.modo == "Magia":
@@ -1395,7 +1415,7 @@ func atualizar() -> void:
 	var grupo: Array = _abas_rec() if vr else (ABAS_BOLSA if aba in ABAS_BOLSA else (ABAS_MISSOES if aba in ABAS_MISSOES else (ABAS_CLA if aba in ABAS_CLA else ABAS_PERSONAGEM)))
 	for k in botoes_aba:
 		_estilo_se_mudou(botoes_aba[k], k == aba)
-		botoes_aba[k].visible = k in grupo
+		botoes_aba[k].visible = k in grupo and _aba_missao_ligada(k)
 		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else (170 if k == "cla_missoes" else 126))
 		# no menu do recruta são 7 abas + Sair: fonte menor e sem largura mínima, senão a coluna passa da tela e entorta a mochila
 		botoes_aba[k].add_theme_font_size_override("font_size", legivel(13 if vr else 16))

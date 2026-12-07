@@ -255,7 +255,8 @@ export const COMBATE_INIMIGO = {
 // Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
 // toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
 export const NEVOA_ABERTA = { ate: 30 };
-export const MISSOES_LIGA = { historia: false, diarias: false, guilda: false, escolta: false, aldo: false };
+// André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
+export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
 
 // Missões que os NPCs dão. horda = qual bando conta (TIPOS_INIMIGO[..].horda). {faltam} vira o número.
 export const MISSOES = {
@@ -7585,7 +7586,7 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
 // horário de verão). Aparecem a partir do Nv nivel (a pesca já existe). Prêmio de cada uma: ouro (ouro + ouroNv x nível)
 // e uma fração do XP do nível (xp). Fazendo as 4 no dia: bônus de ouro. ev: o que conta (Simulacao.historia);
 // tipos: só esses coletáveis contam (corte e minério, sem galho nem pedra solta); ir: para onde o "Ir" leva.
-export const DIARIAS = { nivel: 8, fuso: -3, ouro: 30, ouroNv: 3, xp: 0.08, bonus: 100, lista: [
+export const DIARIAS = { nivel: 11, fuso: -3, ouro: 30, ouroNv: 3, xp: 0.08, bonus: 100, lista: [
   { id: 'arvores', ev: 'arvore', n: 4, txt: 'Plante 4 árvores', ir: 'plantio' },
   { id: 'monstros', ev: 'matar', n: 20, txt: 'Derrube 20 monstros', ir: 'caca' },
   { id: 'peixes', ev: 'pesca', n: 5, txt: 'Pesque 5 peixes', ir: 'pesca' },
