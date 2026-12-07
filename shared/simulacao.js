@@ -814,6 +814,7 @@ export class Simulacao {
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
     if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { const d = dist(o, c); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === sub) { md = d; melhor = o; } }
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return melhor;
   }
   // os jogadores na ordem do Map e o x e o z deles lado a lado num Float64Array, uma cópia feita quando falta (2026-12-07,
@@ -857,6 +858,7 @@ export class Simulacao {
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto && f(o)) return o; }
     if (c.pvp) { for (const o of this.inimigosArena(c)) if (f(o)) return o; return undefined; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && f(o)) return o;
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o && f(o)) return o; } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return undefined;
   }
   // o primeiro de inimigosDe(c) com a menor distância até P abaixo de max, entre os que passam em f (sem f, todos): o bot que
@@ -879,6 +881,7 @@ export class Simulacao {
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) ve(o); }
     if (c.pvp) { for (const o of this.inimigosArena(c)) ve(o); return melhor; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub) ve(o);
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) ve(o); } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return melhor;
   }
   // ---------- linha de visão da magia (André 2026-11-21: "as skills de mágico se tiver algum objeto entre o alvo não deve
