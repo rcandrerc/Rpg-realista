@@ -407,6 +407,19 @@ func _j_mochila() -> void:
 			sel = -1
 			refazer()))
 
+# ================= descanso (tempo fora do jogo) =================
+func _j_descanso() -> void:
+	var v := _painel("Bem-vinda de volta!", 640.0, 330.0)
+	var fora: int = int(dados.get("fora", 0))
+	v.add_child(_rotulo("Você ficou fora %dh %02dmin. Enquanto isso, a Yukmei treinou sozinha%s:" % [fora / 60, fora % 60, " (conta no máximo 8 h)" if fora > 480 else ""], 20))
+	v.add_child(_rotulo("+%d de experiência" % int(dados.get("xp", 0)), 26, Color(0.75, 0.6, 1.0)))
+	v.add_child(_rotulo("+%d de ouro" % int(dados.get("ouro", 0)), 26, Color(1, 0.85, 0.35)))
+	if int(dados.get("niveis", 0)) > 0:
+		v.add_child(_rotulo("Subiu %d nível(is)! Agora nível %d." % [int(dados.niveis), int(E.s.nivel)], 24, Color(0.6, 1.0, 0.6)))
+	var b := _botao("Continuar", func(): fechar())
+	b.custom_minimum_size = Vector2(0, 56)
+	v.add_child(b)
+
 # ================= conquistas =================
 func _j_conquistas() -> void:
 	var v := _painel("Conquistas (%d/%d)" % [E.s.conquistas.size(), D.CONQUISTAS.size()])

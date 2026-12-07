@@ -139,8 +139,20 @@ func tocar_musica(arq: String) -> void:
 		musica.play()
 
 func comecar(carregar: bool) -> void:
+	var descanso := {}
 	if not (carregar and E.carregar()):
 		E.novo()
+	else:
+		# tempo fora do jogo vira experiência e ouro de descanso (até 8 h, metade do ritmo de caçar)
+		var fora: float = Time.get_unix_time_from_system() - float(E.s.get("salvo_em", Time.get_unix_time_from_system()))
+		if fora > 300.0:
+			var mins: float = min(fora / 60.0, 480.0)
+			var nv0 := int(E.s.nivel)
+			var xp_d := D.xp_monstro(nv0) * mins * 0.8
+			var ouro_d := int(D.ouro_monstro(nv0) * mins * 0.8)
+			E.ganhar_xp(xp_d)
+			E.s.ouro = int(E.s.ouro) + ouro_d
+			descanso = {"min": int(mins), "xp": int(xp_d), "ouro": ouro_d, "niveis": int(E.s.nivel) - nv0, "fora": int(fora / 60.0)}
 	titulo = false
 	E.cacadas()
 	heroi.visible = true
@@ -157,6 +169,8 @@ func comecar(carregar: bool) -> void:
 	else:
 		ir_para("vila", 0, 1)
 	ultimo_save = agora()
+	if not descanso.is_empty():
+		ui.abrir("descanso", descanso)
 
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:

@@ -54,6 +54,7 @@ static func salvar() -> void:
 	var f := FileAccess.open(ARQ + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return
+	s["salvo_em"] = Time.get_unix_time_from_system()
 	f.store_string(JSON.stringify(s))
 	f.close()
 	DirAccess.rename_absolute(ARQ + ".tmp", ARQ)
