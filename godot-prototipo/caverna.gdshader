@@ -11,6 +11,15 @@ uniform vec3 tom : source_color = vec3(0.6, 0.57, 0.56);
 uniform vec3 tom_chao : source_color = vec3(0.56, 0.5, 0.45);
 uniform bool so_rocha = false;
 uniform float relevo = 1.0; // força do normal tirado da textura
+// luz embutida (dungeon.gd, André 2026-12-07 "tá muito escuro... tochas na parede ou lava escorrendo"): a luz das tochas
+// (COLOR.g) e da lava (COLOR.b) vem calculada nos vértices quando a malha é montada; aqui só vira brilho na rocha.
+// Sem luz de verdade (OmniLight) por tocha e sem varying a mais (COLOR é do próprio Godot). Lava escorrendo na
+// parede: onde COLOR.b passa de ~0,8 (perto da fonte), fios de lava descendo, desenhados na própria rocha.
+uniform bool luz_embutida = false;
+uniform vec3 cor_tocha : source_color = vec3(1.0, 0.74, 0.5);
+uniform vec3 cor_lava : source_color = vec3(1.0, 0.32, 0.06);
+uniform float forca_tocha = 1.15;
+uniform float forca_lava = 1.2;
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
 // com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment;
 // a normal no mundo (xyz) e o piso (w) vão juntos.
@@ -64,7 +73,25 @@ void fragment() {
 	float molhado = max(poca, smoothstep(0.55, 0.62, texture(pedra_tex, mundo.xz / 9.0 + 0.31).r) * pk * 0.5);
 	c = mix(c, c * 0.35 + vec3(0.02, 0.03, 0.04), poca);
 	c *= 1.0 - 0.25 * molhado;
+	vec3 em = vec3(0.0);
+	if (luz_embutida) {
+		em = c * (cor_tocha * COLOR.g * forca_tocha + cor_lava * COLOR.b * forca_lava);
+		float fonte = smoothstep(0.84, 0.95, COLOR.b) * (1.0 - smoothstep(0.45, 0.75, abs(n.y)));
+		if (fonte > 0.0) {
+			// fios verticais tortos que pulsam descendo; entre eles, rocha queimada
+			float u = abs(n.x) > abs(n.z) ? mundo.z : mundo.x; // ao longo da parede (sem multiplicar a posição pela normal, que treme)
+			float uu = u * 1.6 + sin(mundo.y * 0.9 + u * 0.7) * 0.35; // o fio entorta descendo
+			float fio = smoothstep(0.55, 0.85, sin(uu * 2.2 + sin(uu * 0.6) * 2.0) * 0.5 + 0.5);
+			float corre = 0.5 + 0.5 * sin(mundo.y * 1.7 + TIME * 2.2 + u * 2.0); // pulsos que descem
+			float lava = fonte * fio;
+			c = mix(c, c * 0.3, fonte * 0.7);
+			em *= 1.0 - fonte * 0.6;
+			c = mix(c, vec3(0.1, 0.02, 0.0), lava);
+			em = mix(em, mix(vec3(1.0, 0.25, 0.02), vec3(1.0, 0.8, 0.3), smoothstep(0.45, 0.75, corre)) * 2.6, lava);
+		}
+	}
 	ALBEDO = c;
+	EMISSION = em;
 	vec3 nb = mix(bump(mundo, n, b, 1.6), n, poca);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nb, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.08, molhado);
