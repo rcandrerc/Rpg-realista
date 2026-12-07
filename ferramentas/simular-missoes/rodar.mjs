@@ -12,6 +12,10 @@ import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, HEROI, DUNGEONS } from '
 import { noTunel } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
 import { progressoValido } from '../../shared/progresso.js';
+import { zonaFechadaEm } from '../../shared/historia.js';
+import { PACKS } from '../../shared/dados.js';
+import { custoPack } from '../../shared/transporte.js';
+import { guardar } from '../../shared/progresso.js';
 
 const N = Number(process.argv[2] || 6), SEM0 = Number(process.argv[3] || 1), SO = process.argv[4] && process.argv[4] !== 'todos' ? process.argv[4] : null;
 const DT = 0.05, CHAMA = CLAS_NPC.filter((C) => C.raca === 'chama');
@@ -39,6 +43,8 @@ function rodada(sem) {
   const R = { sem, tipo, cla: cid, nv, longe, mal, fim: '', motivo: '', min: 0, furos: [], avisos: [], teleL: 0 };
   const furo = (m) => { if (!R.furos.includes(m)) R.furos.push(m); };
   let s = mundo(null);
+  // o clã com material no baú (como no servidor de verdade): aí ele escolhe a rota que rende mais, não a mais perto
+  if (rnd() < 0.6) for (const E of Object.values(s.clasNpc || {})) for (const k of Object.keys(PACKS)) for (const [m, q] of Object.entries(custoPack(k, 0))) guardar((E.bau ||= []), { k: m, n: q * 12 });
   for (let i = 0; i < 20 * (30 + rnd() * 120); i++) s.passo(DT); // a rotina dos bots anda um pouco (cada um no que estava fazendo)
   REPUTACAO.tipos = [tipo];
   let L = lider(s, cid);
@@ -49,7 +55,7 @@ function rodada(sem) {
   const a = rnd() * Math.PI * 2;
   const novoJ = (sim, prog) => {
     const j = sim.adicionarJogador('R', 'Robô', undefined, { conta: 777, progresso: prog }); j.criando = false; j.ciente = true;
-    if (!prog) j.prog.nivel = nv; sim.aplicarStatus(j, true); j.vidaMax *= 3; j.vida = j.vidaMax;
+    if (!prog) { j.prog.nivel = nv; delete j.prog.hist; } // a névoa de verdade do nível (o _tudo-aberto abre tudo; André 2026-12-07 ficou preso na névoa) sim.aplicarStatus(j, true); j.vidaMax *= 3; j.vida = j.vidaMax;
     for (const o of sim.amigosIa) o.amigaEntrar?.('R', false);
     return j;
   };
@@ -97,6 +103,9 @@ function rodada(sem) {
       if (andar(A.x, A.z, 3)) { if (t % 4 === 0) ferirPerto(A.r + 8, (e) => e.tipo === A.b); }
       else if (t % 10 === 0) ferirPerto(6, (e) => e.alvo === j.id); // briga no caminho com quem ataca
     } else if (tipo === 'escolta') {
+      // André 2026-12-07: o clã fez pack numa área ainda na névoa para ele. Os packs, a entrega e o Ir só onde a névoa já abriu
+      const K = s.clasNpc[cid]?.car, ms = s.mercadoresPack();
+      for (const P of [ms.find((m) => m.id === K?.A), ms.find((m) => m.id === K?.B), I]) if (P && zonaFechadaEm(j.prog, P.x, P.z)) furo(`escolta na névoa do jogador (Nv ${j.prog.nivel}): ${zonaFechadaEm(j.prog, P.x, P.z).id}`);
       if (!A.perto) { if (andar(I.x, I.z, 3)) andar(L.x, L.z, 3); }
       else { andar(L.x, L.z, 4); if (t % 4 === 0) ferirPerto(14, (e) => e.sp?.missao === 'rep:R' || e.alvo === j.id); }
     } else if (tipo === 'dungeon') {

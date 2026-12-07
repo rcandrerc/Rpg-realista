@@ -214,7 +214,7 @@ export const Reputacao = {
     j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0, _viu: 1 };
     if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { j.prog.repA = null; return 'Seu time está cheio'; }
     // Escolta (André 2026-12-05): o líder entrou no seu time (você vê onde ele está) e sai já com a caravana
-    if (M.tipo === 'escolta' && !this.caravanaMissaoNpc?.(C, this.clasNpc?.[cid], a, this.amigosIa || [])) {
+    if (M.tipo === 'escolta' && !this.caravanaMissaoNpc?.(C, this.clasNpc?.[cid], a, this.amigosIa || [], j.prog)) {
       j.prog.repA = null; if (a.time && a.time === j.time) { this.ajudasCla?.delete(a.id); x.sairTimeAmiga(j.id); }
       return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
     }
@@ -289,7 +289,7 @@ export const Reputacao = {
       const E0 = this.clasNpc?.[A.cid], x = liderDoClaCtx(this, C);
       if (L && !L.morto && x && !(L.time && L.time !== j.time)) {
         if (!(L.time && L.time === j.time)) { if (x.trocarDonoAmiga?.(j.id)) x.entrarTimeAmiga(L, j); }
-        if (E0 && (!E0.car || E0.car.fase === 'fim')) { if (E0.car) E0.car = null; this.caravanaMissaoNpc?.(C, E0, L, this.amigosIa || []); }
+        if (E0 && (!E0.car || E0.car.fase === 'fim')) { if (E0.car) E0.car = null; this.caravanaMissaoNpc?.(C, E0, L, this.amigosIa || [], j.prog); }
         const K1 = E0?.car;
         if (K1 && K1.fase !== 'fim') {
           Object.assign(A, { car: K1.id, perto: 0, ir: 0, emb: 0, refaz: 0, ate: agora + REPUTACAO.escolta.chegar * 1000 }); j.progSujo = true;

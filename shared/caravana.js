@@ -8,6 +8,7 @@ import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMEN
 import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
+import { zonaFechadaEm } from './historia.js';
 import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
 // (CARAVANA.recurso). Peixe de espécie e planta da horta não entram (não há ordem para um peixe certo)
@@ -297,7 +298,7 @@ export const Caravana = {
   // clã banca o que faltar (carrinho, material dos packs e galões aparecem de graça). O ouro da entrega vai para o cofre do
   // clã, como numa caravana normal. Vale igual para todo líder de clã: é parte do "cuidar do clã" (diplomacia).
   // true = a caravana está na estrada (ou já estava)
-  caravanaMissaoNpc(C, E, L, ctxs) {
+  caravanaMissaoNpc(C, E, L, ctxs, pj) {
     if (!CARAVANA.ligado || !L || L.morto || !E) return false;
     if (E.car && E.car.fase !== 'fim') return true;
     if (L.corrida || this.naDungeon?.(L)) return false; // o líder está numa dungeon: sai de lá antes de montar a caravana
@@ -309,11 +310,17 @@ export const Caravana = {
     if (c?.chao && dist(c.chao, L) > 60) { (c.packs || []).forEach((pk, i) => this.packNoChao(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null; if (contar(mo, 'carrinho') < 1) guardar(mo, { k: 'carrinho', n: 1 }); }
     const grupo = ctxs.filter((x) => x.amiga && !x.amiga.morto && (E.m || []).some((m) => m.id === x.AMIGA.id) && !x.amiga.time && !x.amiga.ia?.packRoubo && dist(x.amiga, L) < CARAVANA.chama);
     const nv = p.nivel | 0, cap = (c ? capacidadeCarrinho(c) : VEICULOS.carrinho.capacidade) + 1;
+    // André 2026-12-07 ("estão fazendo pack numa área que ainda não foi desbloqueada pra mim, tô preso na névoa"): na missão de
+    // escolta, os packs, a entrega e o caminho entre eles ficam só onde a névoa já abriu para o jogador que escolta (pj)
+    const aberto = (P) => !pj || !zonaFechadaEm(pj, P.x, P.z);
+    const linhaAberta = (a, b) => { for (let i = 0; i <= 12; i++) if (!aberto({ x: a.x + (b.x - a.x) * i / 12, z: a.z + (b.z - a.z) * i / 12 })) return false; return true; };
     let R = this.rotaCaravana(C, E, L, nv, cap, false, Infinity);
+    if (R && !(aberto(R.A) && aberto(R.B) && linhaAberta(R.A, R.B))) R = null;
     if (!R) { // sem material: o clã banca os packs da rota mais perto do líder (as duas pontas na terra dele)
-      const ms = this.mercadoresPack(), t0 = terraId(L.x, L.z), terra = ms.filter((m) => terraId(m.x, m.z) === t0);
+      const ms = this.mercadoresPack().filter(aberto), t0 = terraId(L.x, L.z), terra0 = ms.filter((m) => terraId(m.x, m.z) === t0);
+      const terra = terra0.length >= 2 ? terra0 : ms; // a terra do líder toda na névoa do jogador: a rota aberta mais perto dele
       const A = terra.slice().sort((a, b) => dist(a, L) - dist(b, L))[0];
-      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto).sort((a, b) => dist(a, A) - dist(b, A))[0];
+      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto && linhaAberta(A, m)).sort((a, b) => dist(a, A) - dist(b, A))[0];
       if (!A || !B) return false;
       R = { A, B, k: A.merch, n: Math.max(1, cap - 1) };
     }
