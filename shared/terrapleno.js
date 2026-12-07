@@ -11,7 +11,7 @@
 // devolve o chão velho como era. O app recebe o y do platô, o wmax e os pontos da estrada e faz a mesma conta
 // (godot-prototipo/base_cla.gd _chao_das_bases).
 import { CLA } from './dados.js';
-import { gradeDoMundo, alturaOrigGrade, aplicarChaoBases } from './relevo.js';
+import { gradeDoMundo, alturaOrigGrade, aplicarChaoBases, chaoAplicado } from './relevo.js';
 
 export const TERRAPLENO = { meio: 33, rampa: 0.25, wMin: 6, wMax: 90, yMin: 1.8, portao: 19, larg: 5.6, borda: 11, busca: 420, subida: 0.12, aterro: 5 };
 
@@ -165,11 +165,24 @@ export function caminhoDaBase(B, y, outras = []) {
 }
 
 // o chão de todas as bases: lista [{ k, x, z, y, wmax, estrada }] na ordem da chave. Aplica na grade e devolve as edições
+// (2026-12-07, desempenho do servidor: refazerBases refaz o chão de todas as bases a cada mudança de qualquer base, ~70% do
+// tempo dele, mesmo sem nenhuma base mudar de lugar). A conta lê só a lista, TERRAPLENO e a grade de antes
+// (alturaOrigGrade): com tudo igual à última vez e as edições dela ainda na grade (ninguém aplicou outras), ela daria as
+// mesmas edições na mesma grade; então não refaz e devolve as mesmas
+let CHAO_ULTIMO = null; // { G, rio, ed, foto }
+const fotoChao = (ord) => [Object.values(TERRAPLENO), ...ord.map((b) => [b.k, b.x, b.z, b.y, b.wmax, Array.isArray(b.estrada) ? b.estrada.map((p) => (Array.isArray(p) ? [...p] : p)) : b.estrada])];
+const mesmo = (a, b) => {
+  if (Array.isArray(a)) { if (!Array.isArray(b) || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!mesmo(a[i], b[i])) return false; return true; }
+  return !Array.isArray(b) && Object.is(a, b);
+};
 export function chaoDasBases(lista) {
   const G = gradeDoMundo(); if (!G) return null;
   const ed = new Map(), ord = [...lista].sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)), centros = ord.map((b) => [b.x, b.z]);
+  const foto = fotoChao(ord), U = CHAO_ULTIMO;
+  if (U && U.G === G && U.rio === G.rio && chaoAplicado() === U.ed && mesmo(U.foto, foto)) return U.ed;
   for (const b of ord) if (b.y != null) aplainar(G, ed, b.x, b.z, b.y, b.wmax);
   for (const b of ord) if (b.estrada?.length) cortarEstrada(G, ed, b.estrada, centros);
   aplicarChaoBases(ed);
+  CHAO_ULTIMO = { G, rio: G.rio, ed, foto };
   return ed;
 }

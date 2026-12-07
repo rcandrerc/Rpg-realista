@@ -203,11 +203,14 @@ export function marNadavel(x, z) {
 const CHAO_ORIG = new Map(); // k da grade -> altura de antes
 export const alturaOrigGrade = (k) => (CHAO_ORIG.has(k) ? CHAO_ORIG.get(k) : MUNDO_G.h[k]);
 // edits: Map k -> altura nova (ou null: tudo volta ao original)
+let CHAO_APLICADO = null; // as últimas edições aplicadas (terrapleno.js chaoDasBases confere se ainda são as dela)
+export const chaoAplicado = () => CHAO_APLICADO;
 export function aplicarChaoBases(edits) {
   const G = MUNDO_G; if (!G) return;
   for (const [k, h] of CHAO_ORIG) G.h[k] = h;
   CHAO_ORIG.clear();
   if (edits) for (const [k, h] of edits) { CHAO_ORIG.set(k, G.h[k]); G.h[k] = h; }
+  CHAO_APLICADO = edits;
 }
 // a grade do mundo de antes de qualquer base em (x, z) (sem o morro do mapa de hoje); 0 no mapa de hoje, < 0 no mar
 export function gradeOrigEm(x, z) {

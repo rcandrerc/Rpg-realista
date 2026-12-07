@@ -76,7 +76,19 @@ export function partesDoDia(l, max = 10) {
   for (const { k, ms, s } of escolhidas) { const n = s.n / s.vezes; partes[k] = { ms: +ms.toFixed(2), pico: +s.pico.toFixed(1), culpa: s.culpa, n: n >= 1 ? +n.toFixed(1) : +n.toPrecision(2), cada: +(s.cada / s.vezes).toFixed(3) }; }
   const media = (v) => (v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null);
   const maquina = M.proc.length ? { proc: media(M.proc), ocupada: media(M.ocupada), roubo: media(M.roubo), rouboMax: M.roubo.length ? Math.max(...M.roubo) : null, carga: media(M.carga), nucleos } : null;
-  return { amostras: com.length, passos, passosAcima: acima, gcMs: +(gc / com.length).toFixed(2), cpuMs: +(cpu / com.length).toFixed(2), maquina, partes, dentro: dentroDoDia(com) };
+  const r = { amostras: com.length, passos, passosAcima: acima, gcMs: +(gc / com.length).toFixed(2), cpuMs: +(cpu / com.length).toFixed(2), maquina, partes, dentro: dentroDoDia(com) };
+  const ra = rarasDoDia(com); if (ra) r.raras = ra;
+  return r;
+}
+// raras no dia (server/partes-passo.js, raras: contas que rodam pouco mas podem segurar um passo): n e ms somados nas
+// amostras, maior = a chamada mais longa do dia. As `max` de chamada mais longa
+function rarasDoDia(com, max = 10) {
+  const R = {};
+  for (const c of com) for (const [k, v] of Object.entries(c.partes.raras || {})) { const s = (R[k] ||= { n: 0, ms: 0, maior: 0 }); s.n += v?.n | 0; s.ms += Number(v?.ms) || 0; s.maior = Math.max(s.maior, Number(v?.maior) || 0); }
+  const ks = Object.keys(R); if (!ks.length) return null;
+  const r = {};
+  for (const k of ks.sort((a, b) => R[b].maior - R[a].maior).slice(0, max)) r[k] = { n: R[k].n, ms: +R[k].ms.toFixed(1), maior: +R[k].maior.toFixed(2) };
+  return r;
 }
 // por dentro das partes no dia (server/partes-passo.js, dentro): média das amostras que mediram por dentro (amostra sem a
 // conta conta 0 no ms e no n), us = média das amostras que têm a conta, pico = o maior

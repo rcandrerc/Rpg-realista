@@ -18,6 +18,10 @@
 // `cadaDentro` passos. Essas se somam umas dentro das outras (a parede à frente inclui o teto): não somam o passo. Para
 // cada uma: ms = média por passo medido; n = chamadas por passo; us = microssegundos por chamada; pico = o maior num passo.
 // mundo: quantos corpos, casas e peças sólidas havia no fim do minuto (o custo dessas contas cresce com eles).
+// raras (2026-12-07): contas que rodam pouco mas podem segurar um passo inteiro (os picos acima de 50 ms): o bot procurando
+// onde plantar, refazer o chão e o desenho das bases, refazer as peças sólidas dos terrenos... Medidas em TODA chamada
+// (dentro do passo ou fora dele, como num pedido do celular), com o que ela chama. Para cada uma: n = chamadas na janela,
+// ms = o tempo somado delas na janela e maior = a chamada mais longa (ms). Listadas da maior para a menor.
 // PARTES_PASSO=0 no ambiente desliga tudo (sem embrulho nenhum).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,11 +41,15 @@ export const PARTES_PASSO = {
   },
   cadaDentro: 5, // mede por dentro 1 passo a cada 5
   mostrarDentro: 14, // contas por dentro listadas (as mais caras por passo)
+  // raras: funções da Simulacao medidas em toda chamada (rodam pouco; o que importa é a chamada mais longa)
+  raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca'],
+  mostrarRaras: 10, // raras listadas (as de chamada mais longa)
 };
 
-const MARCA = Symbol('partesPasso'), MARCA_D = Symbol('partesPassoDentro');
+const MARCA = Symbol('partesPasso'), MARCA_D = Symbol('partesPassoDentro'), MARCA_R = Symbol('partesPassoRaras');
 const janela = () => ({ passos: 0, ms: 0, cpu: 0, acima: 0, soma: Object.create(null), pico: Object.create(null), culpa: Object.create(null), n: Object.create(null), gcMs: 0, gcN: 0, gcMaior: 0,
-  dPassos: 0, dSoma: Object.create(null), dN: Object.create(null), dPico: Object.create(null) }); // d: por dentro (só os passos medidos por dentro)
+  dPassos: 0, dSoma: Object.create(null), dN: Object.create(null), dPico: Object.create(null), // d: por dentro (só os passos medidos por dentro)
+  rN: Object.create(null), rSoma: Object.create(null), rMaior: Object.create(null) }); // r: raras (toda chamada)
 // a máquina toda (Linux): /proc/stat, linha "cpu" = user nice system idle iowait irq softirq steal (em tiques)
 const lerStat = () => { try { const v = fs.readFileSync('/proc/stat', 'utf8').split('\n', 1)[0].trim().split(/\s+/).slice(1, 9).map(Number); if (v.length < 8 || v.some((x) => !Number.isFinite(x))) return null; return { total: v.reduce((a, b) => a + b, 0), ocioso: v[3] + v[4], roubo: v[7] }; } catch { return null; } };
 const dois = (v) => Math.round(v * 100) / 100;
@@ -55,6 +63,7 @@ export class PartesPasso {
     this.min = janela(); this.amostra = janela(); // a janela de 1 min da /saude e a amostra de 10 min (carga-dia.js)
     this.ultimoMin = null; this.cpu0 = null;
     this.temDentro = false; this.dMede = false; this.dConta = 0; this.dEm = Object.create(null); this.dAgora = Object.create(null); this.dN = Object.create(null); // por dentro
+    this.rEm = Object.create(null); // raras: a que está rodando agora (a mesma chamada dentro dela mesma não conta de novo)
     this.sim = null; // a sala medida (mundo: quantos corpos e peças)
   }
 
@@ -103,6 +112,29 @@ export class PartesPasso {
       obj[nome] = emb; n++;
     }
     return n;
+  }
+
+  // raras: embrulha as funções da sala que rodam pouco mas podem segurar um passo inteiro; mede toda chamada (n, o tempo
+  // somado e a mais longa). Devolve quantas embrulhou
+  instrumentarRaras(sim, nomes = PARTES_PASSO.raras) {
+    if (!this.ligado || !sim) return 0;
+    const P = this; let n = 0;
+    for (const nome of nomes) {
+      const f = sim[nome];
+      if (typeof f !== 'function' || f[MARCA_R]) continue;
+      const emb = function () {
+        if (P.rEm[nome]) return f.apply(this, arguments);
+        P.rEm[nome] = true; const t = performance.now();
+        try { return f.apply(this, arguments); } finally { P.rEm[nome] = false; P.somarRara(nome, performance.now() - t); }
+      };
+      emb[MARCA_R] = true; emb[MARCA] = f[MARCA]; emb[MARCA_D] = f[MARCA_D]; // (os outros embrulhos por baixo continuam marcados)
+      sim[nome] = emb; n++;
+    }
+    return n;
+  }
+  somarRara(nome, ms) {
+    if (!(ms >= 0)) return;
+    for (const J of [this.min, this.amostra]) { J.rN[nome] = (J.rN[nome] || 0) + 1; J.rSoma[nome] = (J.rSoma[nome] || 0) + ms; if (ms > (J.rMaior[nome] || 0)) J.rMaior[nome] = ms; }
   }
 
   comecarPasso() { if (this.ligado) { this.noPasso = true; this.cpu0 = process.cpuUsage(); this.dMede = this.temDentro && ++this.dConta % PARTES_PASSO.cadaDentro === 0; } }
@@ -179,6 +211,14 @@ export class PartesPasso {
     const r = { passos: J.passos, ms: dois(J.ms / J.passos), cpu: dois(J.cpu / J.passos), acima: J.acima, partes };
     if (J.gcN) r.gc = { ms: dois(J.gcMs / J.passos), n: J.gcN, maior: +J.gcMaior.toFixed(1) };
     if (J.dPassos) r.dentro = PartesPasso.resumirDentro(J, PARTES_PASSO.mostrarDentro);
+    const ra = PartesPasso.resumirRaras(J, PARTES_PASSO.mostrarRaras); if (ra) r.raras = ra;
+    return r;
+  }
+  // raras: as `max` de chamada mais longa, com quantas chamadas (n), o tempo somado (ms) e a mais longa (maior); null sem nenhuma
+  static resumirRaras(J, max) {
+    const ks = Object.keys(J.rN || {}); if (!ks.length) return null;
+    const r = {};
+    for (const k of ks.sort((a, b) => J.rMaior[b] - J.rMaior[a]).slice(0, max)) r[k] = { n: J.rN[k], ms: dois(J.rSoma[k]), maior: dois(J.rMaior[k]) };
     return r;
   }
   // por dentro: as `max` contas miúdas mais caras por passo medido (ms), com chamadas por passo (n), us por chamada e pico

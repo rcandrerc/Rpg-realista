@@ -96,10 +96,36 @@ async function conferir() {
   R.comecarPasso(); R.fecharPasso(1);
   ok(R.fecharMinuto().dentro === undefined, 'minuto sem passo medido por dentro: sem a parte de dentro');
 
+  // raras: contas que rodam pouco mas podem segurar um passo inteiro (bot procurando onde plantar, bases...): toda chamada
+  // medida, dentro ou fora do passo, com o que ela chama; a mesma dentro dela mesma não conta de novo
+  const Ra = new PartesPasso({ orcamentoMs: 50, nomes: ['passoAmiga'] });
+  const salaR = {
+    nome: 'salaR',
+    passoAmiga() { gastar(1); this.quadradoPlantioAmiga(3); },
+    quadradoPlantioAmiga(v) { gastar(v); return this.nome; },
+    avisarBases() { gastar(2); this.refazerBases(); this.refazerBases(); },
+    refazerBases(fundo = 0) { gastar(5); if (fundo) this.refazerBases(fundo - 1); },
+  };
+  ok(Ra.instrumentar(salaR) === 1 && Ra.instrumentarRaras(salaR, ['quadradoPlantioAmiga', 'avisarBases', 'refazerBases', 'naoExiste']) === 3 && Ra.instrumentarRaras(salaR, ['quadradoPlantioAmiga', 'avisarBases', 'refazerBases']) === 0, 'raras: embrulha só o que existe, uma vez só');
+  const botR = new Proxy(salaR, { get: (t, k) => (k === 'nome' ? 'botR' : Reflect.get(t, k)) });
+  Ra.comecarPasso(); botR.passoAmiga(); Ra.fecharPasso(4); // dentro do passo, pela janela do bot (3 ms)
+  ok(botR.quadradoPlantioAmiga(40) === 'botR', 'raras: o bot usa o embrulho e o this dele continua o mesmo'); // fora do passo também conta (40 ms)
+  salaR.avisarBases(); // 2 + 5 + 5 = 12 ms; refazerBases 2 vezes
+  salaR.refazerBases(2); // 15 ms numa chamada só (ela dentro dela mesma não conta de novo)
+  const rr = Ra.fecharMinuto(), ra = rr.raras || {};
+  ok(ra.quadradoPlantioAmiga?.n === 2 && ra.quadradoPlantioAmiga.ms === 43 && ra.quadradoPlantioAmiga.maior === 40, 'raras: toda chamada, dentro e fora do passo (2 chamadas, 43 ms, a maior 40)');
+  ok(ra.refazerBases?.n === 3 && ra.refazerBases.ms === 25 && ra.refazerBases.maior === 15 && ra.avisarBases?.n === 1 && ra.avisarBases.maior === 12, 'raras: com o que ela chama, e ela dentro dela mesma conta uma vez');
+  ok(Object.keys(ra).join() === 'quadradoPlantioAmiga,refazerBases,avisarBases', 'raras: a de chamada mais longa primeiro');
+  ok(rr.partes.passoAmiga.ms === 4 && rr.passos === 1, 'raras não mexem nas partes (a IA do bot continua 4 ms)');
+  Ra.comecarPasso(); Ra.fecharPasso(1);
+  ok(Ra.fecharMinuto().raras === undefined, 'minuto sem chamada rara: sem a parte das raras');
+  const amR = Ra.fecharAmostra();
+  ok(amR.raras?.quadradoPlantioAmiga?.n === 2 && amR.raras.refazerBases.maior === 15, 'raras também na amostra de 10 min (/saude/dia)');
+
   // desligado (PARTES_PASSO=0): nada embrulhado, nada medido
   const D = new PartesPasso({ ligado: false });
   const s2 = { passoAmiga() { return 1; } }, f0 = s2.passoAmiga;
-  ok(D.instrumentar(s2) === 0 && s2.passoAmiga === f0 && D.instrumentarDentro(s2, null, { sim: ['passoAmiga'] }) === 0 && s2.passoAmiga === f0, 'desligado: as funções ficam como estão');
+  ok(D.instrumentar(s2) === 0 && s2.passoAmiga === f0 && D.instrumentarDentro(s2, null, { sim: ['passoAmiga'] }) === 0 && s2.passoAmiga === f0 && D.instrumentarRaras(s2, ['passoAmiga']) === 0 && s2.passoAmiga === f0, 'desligado: as funções ficam como estão');
   D.comecarPasso(); D.somar('x', 5); D.fecharPasso(5);
   ok(D.fecharMinuto() === null && D.fecharAmostra() === null && D.abrir() === -1, 'desligado: sem medida e sem resumo');
   ok(PARTES_PASSO.nomes.includes('passoAmiga') && PARTES_PASSO.nomes.includes('passoInimigo') && PARTES_PASSO.nomes.includes('foto'), 'mede a IA dos bots, os monstros e a foto');
@@ -109,9 +135,9 @@ async function conferir() {
   const amostras = [
     { t: agora - 3 * h, bots: 40, passo: 30, pico: 90, acima: 5, mem: 300 }, // antes da medida: sem partes
     { t: agora - 2 * h, bots: 40, passo: 30, pico: 90, acima: 5, mem: 300, partes: { passos: 12000, acima: 300, gc: { ms: 1, n: 50, maior: 9 }, partes: { passoAmiga: { ms: 20, pico: 60, culpa: 250, n: 40, cada: 0.5 }, foto: { ms: 4, pico: 9, culpa: 0, n: 1, cada: 4 } },
-      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 2, n: 600, us: 3.3, pico: 5 } } } } },
+      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 2, n: 600, us: 3.3, pico: 5 } } }, raras: { avisarBases: { n: 3, ms: 90, maior: 40 }, quadradoPlantioAmiga: { n: 50, ms: 100, maior: 30 } } } },
     { t: agora - 1 * h, bots: 42, passo: 34, pico: 99, acima: 7, mem: 310, partes: { passos: 12000, acima: 500, gc: { ms: 3, n: 70, maior: 12 }, partes: { passoAmiga: { ms: 24, pico: 80, culpa: 400, n: 42, cada: 0.571 }, passoGuerra: { ms: 2, pico: 70, culpa: 100, n: 1, cada: 2 } },
-      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 1, n: 400, us: 2.5, pico: 7 }, maisPerto: { ms: 0.5, n: 500, us: 1, pico: 1 } } } } },
+      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 1, n: 400, us: 2.5, pico: 7 }, maisPerto: { ms: 0.5, n: 500, us: 1, pico: 1 } } }, raras: { quadradoPlantioAmiga: { n: 20, ms: 60, maior: 55 } } } },
   ];
   const dia = partesDoDia(amostras);
   ok(dia.amostras === 2 && dia.passos === 24000 && dia.passosAcima === 800 && dia.gcMs === 2, 'dia: 2 amostras com medida, 24 mil passos, 800 acima, coleta de lixo 2 ms por passo');
@@ -120,6 +146,8 @@ async function conferir() {
   ok(Object.keys(dia.partes)[0] === 'passoAmiga', 'a mais cara primeiro');
   const dd = dia.dentro?.partes || {};
   ok(dia.dentro?.amostras === 2 && dd['terreno.teto']?.ms === 1.5 && dd['terreno.teto'].n === 500 && dd['terreno.teto'].us === 2.9 && dd['terreno.teto'].pico === 7 && dd.maisPerto?.ms === 0.25 && dd.maisPerto.us === 1, 'por dentro no dia: média das amostras (sem a conta conta 0), us das que têm, pico o maior');
+  const dr = dia.raras || {};
+  ok(dr.quadradoPlantioAmiga?.n === 70 && dr.quadradoPlantioAmiga.ms === 160 && dr.quadradoPlantioAmiga.maior === 55 && dr.avisarBases?.n === 3 && dr.avisarBases.maior === 40 && Object.keys(dr)[0] === 'quadradoPlantioAmiga', 'raras no dia: chamadas e tempo somados, a chamada mais longa do dia, a mais longa primeiro');
   ok(resumoDia(amostras, agora).partes?.amostras === 2 && partesDoDia([amostras[0]]) === null && resumoDia([], agora).partes === null, '/saude/dia traz as partes; sem medida ainda: null');
 
   performance.now = real;
@@ -144,6 +172,8 @@ async function conferir() {
   ok(sem && sem.partes === null, 'desligado (PARTES_PASSO=0): sem medida');
   const dv = com?.dentro?.partes || {};
   ok(com?.dentro?.passos > 0 && dv['terreno.altura']?.n > 0 && dv.maisPerto?.n > 0 && dv.cabecaAmiga?.n > 0, `por dentro numa sala de verdade: ${Object.keys(dv).join(', ')} (o jogo deu o mesmo com e sem)`);
+  const rv = com?.raras || {};
+  ok(Object.values(rv).some((v) => v.n > 0 && v.maior > 0), `raras numa sala de verdade: ${Object.entries(rv).map(([k, v]) => `${k} ${v.n}x maior ${v.maior} ms`).join(', ')} (o jogo deu o mesmo com e sem)`);
 }
 
 async function rodadaDeVerdade(modo) {
@@ -152,7 +182,7 @@ async function rodadaDeVerdade(modo) {
   const { createHash } = await import('node:crypto');
   const s = new Simulacao(MAPA_CLAREIRA);
   const P = new PartesPasso({ orcamentoMs: 50, ligado: modo === 'com' });
-  P.instrumentar(s); P.instrumentarDentro(s); // e por dentro (terreno da sala; sem a área de interesse aqui)
+  P.instrumentar(s); P.instrumentarDentro(s); P.instrumentarRaras(s); // e por dentro (terreno da sala; sem a área de interesse aqui) e as raras
   s.carregarClasNpc(null);
   s.paineis.set(MUNDO_SEMPRE.id, ''); // como o server/index.js ligarMundoSempre, sem contas
   for (const ctx of s.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false);
@@ -165,5 +195,5 @@ async function rodadaDeVerdade(modo) {
   for (const j of s.jogadores.values()) h.update(`${j.id}:${j.x}:${j.y}:${j.z}:${j.vida}:${j.mana}:${j.prog?.nivel}:${j.prog?.xp}:${j.prog?.ouro}:${j.anim}|`);
   for (const e of s.inimigos) h.update(`${e.id}:${e.x}:${e.z}:${e.vida}:${e.morto ? 1 : 0}|`);
   const r = P.fecharAmostra();
-  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, partes: r && r.partes, dentro: r && r.dentro }));
+  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, partes: r && r.partes, dentro: r && r.dentro, raras: r && r.raras }));
 }
