@@ -789,12 +789,36 @@ export class Simulacao {
     let melhor = null, md = max;
     if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    if (!jog && this._janelaPos) { // no laço dos monstros comuns (passo): os jogadores da cópia compacta, na mesma ordem (posJogadores)
+      const P = this.posJogadores(), l = P.l, xz = P.xz, cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+      }
+      return melhor;
+    }
     for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
     if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { const d = dist(o, c); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === sub) { md = d; melhor = o; } }
     return melhor;
+  }
+  // os jogadores na ordem do Map e o x e o z deles lado a lado num Float64Array, uma cópia feita quando falta (2026-12-07,
+  // desempenho do servidor: cada um dos ~540 monstros procurava o jogador mais perto lendo os ~44 corpos espalhados na memória,
+  // ~1,8 ms por passo na Oracle; a cópia cabe em poucas linhas do cache). Só vale enquanto nenhum jogador anda, entra ou sai:
+  // o passo joga a cópia fora antes do laço dos monstros e depois de cada boss ou chefe, e o maisPerto só lê dela no laço
+  // (this._janelaPos)
+  posJogadores() {
+    let P = this._posJog;
+    if (!P) {
+      const l = [...this.jogadores.values()], xz = new Float64Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
+      P = this._posJog = { l, xz };
+    }
+    return P;
   }
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
@@ -5291,7 +5315,17 @@ export class Simulacao {
     this.passoDuelos(); // duelo (André 2026-11-17)
     this.passoArena(dt); // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
     this.passoTimes(dt);
-    for (const e of this.inimigos) this.passoInimigo(e, dt);
+    // o monstro comum procura o jogador mais perto na cópia das posições (posJogadores): no passo dele nenhum jogador anda (ele
+    // só mexe nele mesmo, e o golpe acerta depois, num timer do próximo passo). O boss de mundo e o chefe da história empurram
+    // e puxam: com eles a cópia não vale e é refeita depois
+    this._posJog = null;
+    for (const e of this.inimigos) {
+      const comum = !e.bm && !e.hcSk;
+      this._janelaPos = comum;
+      try { this.passoInimigo(e, dt); } finally { this._janelaPos = false; }
+      if (!comum) this._posJog = null;
+    }
+    this._posJog = null;
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
     this.passoBosses(dt); // bosses de mundo (André 2026-11-11)
