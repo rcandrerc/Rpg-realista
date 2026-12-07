@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, naZonaInicial } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, naZonaInicial, ESTAMINA } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
@@ -176,6 +176,14 @@ export function distCasco(n, x, z) {
   const ez = lz < z0 - 0.25 ? z0 - 0.25 - lz : lz > z1 + 0.6 ? lz - z1 - 0.6 : 0;
   return Math.hypot(Math.max(0, Math.abs(lx) - w), ez);
 }
+// o ponto do costado do navio ({x, z, ry} = o meio) mais perto de (x, z): onde o golpe e a magia de quem mira o navio
+// acertam (André 2026-12-07, mirar o mercante); no convés, o próprio ponto
+export function pontoCasco(n, x, z) {
+  const B = V.navio.solido.boca, z0 = B[0][0], z1 = B[B.length - 1][0];
+  const dx = x - n.x, dz = z - n.z, s = Math.sin(n.ry || 0), c = Math.cos(n.ry || 0);
+  const lz = Math.min(z1, Math.max(z0, dx * s + dz * c)), w = bocaNavio(lz) + 0.28, lx = Math.min(w, Math.max(-w, dx * c - dz * s));
+  return { x: n.x + lx * c + lz * s, z: n.z - lx * s + lz * c };
+}
 // (x, z) no convés de um destes navios ({x, z, ry} = o meio de cada um)? devolve { n, lx, lz } ou null
 export function noConves(navios, x, z) {
   for (const n of navios) {
@@ -225,6 +233,10 @@ export function acharPonto(j, ok, raio) {
   }
   return null;
 }
+
+const VEIC_ALVO = 6; // s que o veículo mirado segue alvo depois do último golpe (travarVeiculo)
+const VEIC_NOMES = 40; // de quantos em quantos passos a foto leva os nomes dos donos dos veículos
+const vidaPct = (v, max) => (v.vida == null ? 100 : Math.max(0, Math.min(100, Math.round(v.vida / max * 100))));
 
 export const Transporte = {
   // ---------- packs ----------
@@ -1042,16 +1054,80 @@ export const Transporte = {
     j.montado = null; j.entrada = { mx: 0, mz: 0, correr: false }; j.bordoT = this.tempo;
     return true;
   },
+  // ---------- mirar carrinho e mercante (André 2026-12-07: "tem que acrescentar target ao carrinho e ao mercante para a
+  // gente poder mirar. Pelo menos eles miram, mas eu não consigo") ----------
+  // A MESMA regra dos bots (shared/caravana.js rouboAmiga): quem pode lutar agora (j.guerra: fora da zona segura, passou da
+  // Trégua, fora da caverna) bate no carrinho PARADO da outra raça fora da zona segura (quem dirige é gente: a briga normal
+  // já bate nele e o carrinho apanha por ele, golpeNoCarrinho) e no navio mercante da outra raça, não avariado, fora da zona
+  // segura (cais é seguro). Com ou sem pack (André 2026-12-07: "n precisa ter Pack veículo de outra raça fora de área segura
+  // com ou sem pack"; vale para os bots também). k: 'c' carrinho, 'n' navio. null = não pode
+  veiculoAtacavel(j, dono, k) {
+    if (!j || !dono || j === dono || !j.guerra || j.robo || j.morto || dono.criando || this.racaDe(j) === this.racaDe(dono)) return null;
+    let q = null;
+    if (k === 'c') { const c = dono.prog?.carrinho; if (c?.chao && !c.quebrado) q = c.chao; }
+    else if (k === 'n') { const n = dono.prog?.navio; if (n && !n.quebrado) q = n.chao || (dono.veiculo === 'navio' ? centroNavio(dono) : null); }
+    return q && !this.zonaSeguraGuerra(q.x, q.z) ? q : null;
+  },
+  // o celular mirou um veículo (habQ com j = 'veic:c:<dono>' ou 'veic:n:<dono>'): ele vira alvo de quem mirou por
+  // VEIC_ALVO s (cada golpe renova). Só de quem mirou: área, tiro e cadeia dele pegam o veículo (inimigosDe); os bots
+  // nunca mandam isso, então nada muda para eles
+  travarVeiculo(j, id) {
+    if (typeof id !== 'string' || !/^veic:[cn]:./.test(id)) return null;
+    if (j.alvoVeic?.id !== id) {
+      if (j.alvoVeic) j.alvoVeic.o.morto = true;
+      j.alvoVeic = { id, t: -1, o: { tipo: 'veiculo', veicAlvo: true, id, k: id[5], dono: id.slice(7), x: 0, y: 0, z: 0, morto: false } };
+    }
+    j.alvoVeic.ate = this.tempo + VEIC_ALVO; j.alvoVeic.t = -1; // confere de novo agora (o golpe pede)
+    return this.alvoVeiculo(j);
+  },
+  // o veículo que j mirou, se ainda pode bater nele (a conta sai uma vez por passo); o ponto é o do veículo mais perto de j
+  alvoVeiculo(j) {
+    const A = j.alvoVeic; if (!A) return null;
+    const o = A.o;
+    if (A.t === this.tempo) return o.morto ? null : o;
+    A.t = this.tempo;
+    const q = A.ate >= this.tempo ? this.veiculoAtacavel(j, this.jogadores.get(o.dono), o.k) : null;
+    if (!q) { o.morto = true; j.alvoVeic = null; return null; }
+    if (o.k === 'n') { const p = pontoCasco(q, j.x, j.z); o.x = p.x; o.z = p.z; o.y = Math.min(AGUA.nivel + V.navio.solido.conves + 1, Math.max(AGUA.nivel, j.y || 0)); }
+    else { o.x = q.x; o.z = q.z; o.y = this.terreno.altura(q.x, q.z, (j.y || 0) + 1); }
+    return o;
+  },
+  // golpe de jogador num veículo mirado (Simulacao.ferir manda para cá): ±15% e crítico como no herói; o carrinho leva o
+  // mesmo que leva quando batem em quem dirige (V.carrinho.golpe); o resto é danoVeiculo, o mesmo dos bots
+  ferirVeiculo(o, n, de, h) {
+    if (de?.tipo !== 'jogador' || de.alvoVeic?.o !== o) return;
+    const dono = this.jogadores.get(o.dono);
+    if (!this.veiculoAtacavel(de, dono, o.k)) { o.morto = true; return; }
+    let crit = false;
+    if (h?.q && de.st) { n *= 0.85 + Math.random() * 0.3; if (Math.random() < de.st.critico) { n = n * 2 + (de.st.danoCritico || 0); crit = true; } }
+    if (o.k === 'c') n *= V.carrinho.golpe;
+    n = Math.max(1, Math.round(n));
+    de.combateAte = this.tempo + ESTAMINA.combate; de.lutouT = this.tempo;
+    this.evento(crit ? { t: 'dano', alvo: o.id, n, crit: true, de: de.id, x: r2(o.x), z: r2(o.z) } : { t: 'dano', alvo: o.id, n, de: de.id, x: r2(o.x), z: r2(o.z) });
+    this.danoVeiculo(dono, o.k === 'n' ? 'navio' : 'carrinho', n, de);
+    if ((o.k === 'n' ? dono.prog.navio : dono.prog.carrinho)?.quebrado) o.morto = true;
+  },
+  // seguro de zona da foto (zonaSeguraGuerra passa por totens, mercadores, cais e campos): refeito só quando o veículo anda
+  zonaVeiculo(v, x, z) {
+    const M = (this._zonaVeic ||= new WeakMap()), c = M.get(v);
+    if (c && Math.abs(c.x - x) < 2 && Math.abs(c.z - z) < 2) return c.s;
+    const s = this.zonaSeguraGuerra(x, z) ? 1 : 0; M.set(v, { x, z, s }); return s;
+  },
   // o que vai na foto: packs no chão, carrinhos e navios no mundo (de quem está no jogo)
   fotoCarga() {
     const veic = [];
     for (const j of this.jogadores.values()) {
       if (j.criando) continue;
       const c = j.prog.carrinho, n = j.prog.navio, eu = j.veiculo;
-      if (c && (c.chao || eu === 'carrinho')) { const q = c.chao || j; veic.push(['c', j.id, r2(q.x), r2(q.z), r2(q.ry), c.lv, c.packs.map((o) => o.k), c.quebrado ? 1 : 0, eu === 'carrinho' ? 1 : 0]); }
-      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0, (n.chao && this.atracado(n.chao)?.lado) || 0, eu === 'navio' && this.atracaBotao(j) ? 1 : 0]); } // 9: atracado (o lado da prancha); 10: no leme perto de um lugar do cais (botão Atracar)
+      // 11: vida em % (a barra em cima e o quadro do alvo); 12: 1 = na zona segura (ninguém mira; André 2026-12-07)
+      if (c && (c.chao || eu === 'carrinho')) { const q = c.chao || j; veic.push(['c', j.id, r2(q.x), r2(q.z), r2(q.ry), c.lv, c.packs.map((o) => o.k), c.quebrado ? 1 : 0, eu === 'carrinho' ? 1 : 0, 0, 0, vidaPct(c, V.carrinho.vida), this.zonaVeiculo(c, q.x, q.z)]); }
+      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0, (n.chao && this.atracado(n.chao)?.lado) || 0, eu === 'navio' && this.atracaBotao(j) ? 1 : 0, vidaPct(n, V.navio.vida), this.zonaVeiculo(n, q.x, q.z)]); } // 9: atracado (o lado da prancha); 10: no leme perto de um lugar do cais (botão Atracar)
       if (eu === 'barquinho') veic.push(['b', j.id, r2(j.x), r2(j.z), r2(j.ry), 1, [], 0, 1]);
     }
-    return { packs: (this.packsChao || []).map((o) => (o.pal ? [o.g, o.k, o.x, o.z, 1] : [o.g, o.k, o.x, o.z])), veic }; // 1: em cima do palete
+    const carga = { packs: (this.packsChao || []).map((o) => (o.pal ? [o.g, o.k, o.x, o.z, 1] : [o.g, o.k, o.x, o.z])), veic }; // 1: em cima do palete
+    // nome e raça do dono de cada veículo (a placa em cima dele, André 2026-12-07): de VEIC_NOMES em VEIC_NOMES passos
+    // (nome não muda; o celular guarda), para não pesar na foto de todo passo
+    if (((this._cargaN = (this._cargaN | 0) + 1) % VEIC_NOMES) === 1) { const d = {}; for (const e of veic) if (!d[e[1]]) { const o = this.jogadores.get(e[1]); d[e[1]] = [o?.nome || '', this.racaDe(o)]; } carga.nomes = d; }
+    return carga;
   },
 };

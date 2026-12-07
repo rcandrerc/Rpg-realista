@@ -1360,6 +1360,10 @@ func evento(ev: Dictionary) -> void:
 					fx.escudo_fim(no)
 			return
 		"dano":
+			if str(ev.get("alvo", "")).begins_with("veic:"): # golpe no carrinho ou mercante mirado (transporte.gd dano)
+				if m.transporte:
+					m.transporte.dano(ev, meu)
+				return
 			var quem = corpos.get(str(ev.get("de", ""))) # monstro que bateu: em combate por 5 s
 			var eq = _inimigo_do_no(quem) if quem else null
 			if eq != null:
