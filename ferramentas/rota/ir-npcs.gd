@@ -4,6 +4,8 @@ extends SceneTree
 # verdade (andar.gd, a mesma física do jogo) pela rota até cada NPC da mesma terra do ponto de saída. Mostra quem
 # chegou e quem travou. Sem névoa (tudo aberto).
 # Uso (na pasta godot-prototipo): godot --headless --path . -s ../ferramentas/rota/ir-npcs.gd -- [id_do_npc|todos] [x z]
+# perto=N (depois do lento) testa só os NPCs até N m da saída: -- perto=150 todos 546 46 (sai da praça do Juncal)
+# lento=N antes de tudo finge um celular N vezes mais lento: -- lento=5 todos
 # Ex.: -- todos           (sai de onde o herói nasce)    -- todos 200 966   (sai de Aurora)    -- m_pedra
 
 class Principal extends Node:
@@ -16,17 +18,23 @@ class Principal extends Node:
 	var conversa = null
 	var trabalho = null
 	var construcao = null
+	var h = {"morto": 0.0}
+	var acao = {}
+	var montaria = null
 
 class Hud extends Node:
 	var mover := Vector2.ZERO
-	func aviso(_t) -> void:
-		pass
+	var ultimo := ""
+	func aviso(t) -> void:
+		ultimo = str(t)
 
 class Transporte extends Node:
 	func tem_combustivel() -> bool:
 		return true
 	func gastou(_d) -> void:
 		pass
+	func perto_de_navio(_a = null, _b = null, _c = null):
+		return null
 
 class Jogo extends Node: # o que andar.gd passo_veiculo lê do main.gd (números de shared/dados.js VEICULOS.carrinho)
 	var P = {"dados": {"veiculos": {"carrinho": {"vel": 2.8, "giro": 2.4, "acelera": 1.3, "freia": 3.5, "curvaFechada": 1.6,
@@ -47,7 +55,15 @@ func _init() -> void:
 	m.mov.jogo = J
 	var R = load("res://rota.gd").new(m)
 	R._montar()
+	R._zonas_tarefa = -2
 	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0].begins_with("lento="): # finge um celular N vezes mais lento (prazos da rota N vezes menores)
+		R.lento = float(args[0].substr(6))
+		args = args.slice(1)
+	var raio := INF
+	if args.size() > 0 and args[0].begins_with("perto="): # só os NPCs até N m do ponto de saída (sair da vila)
+		raio = float(args[0].substr(6))
+		args = args.slice(1)
 	var so: String = args[0] if args.size() > 0 else "todos"
 	var de := Vector2(float(args[1]), float(args[2])) if args.size() > 2 else Vector2(float(m.mundo.nascimento.x), float(m.mundo.nascimento.z))
 	var falhas := 0
@@ -55,7 +71,7 @@ func _init() -> void:
 		if so != "todos" and str(n.id) != so:
 			continue
 		var alvo := Vector2(float(n.x), float(n.z))
-		if m.terreno.terra_id(alvo.x, alvo.y) != m.terreno.terra_id(de.x, de.y):
+		if m.terreno.terra_id(alvo.x, alvo.y) != m.terreno.terra_id(de.x, de.y) or alvo.distance_to(de) > raio:
 			continue
 		var linha := "%-14s" % n.id
 		for modo in ["pe", "lobo", "carrinho"]:
@@ -78,6 +94,10 @@ func _init() -> void:
 			var res := ""
 			var nadou := 0.0
 			while t < 900.0:
+				R._process_parte(dt) # o que o jogo faz a cada quadro: termina desvios pendentes, confere se travou
+				if not R.ativo and Vector2(m.mov.x, m.mov.z).distance_to(alvo) >= 2.6:
+					res = "PAROU (%s) em (%.1f, %.1f) a %.0f m" % [m.hud.ultimo, m.mov.x, m.mov.z, Vector2(m.mov.x, m.mov.z).distance_to(alvo)]
+					break
 				var d: Vector3 = R.direcao_auto()
 				m.mov.passo(dt, d.x, d.z, false, true)
 				m.heroi.position = m.mov.posicao()
