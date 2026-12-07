@@ -180,6 +180,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	horda = {}
 	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
+	_dourado_prox = agora() + randf_range(100.0, 200.0)
 	for m in monstros:
 		m.queue_free()
 	monstros.clear()
@@ -373,6 +374,7 @@ func _process(dt: float) -> void:
 		_masmorra(t)
 	elif lugar == "mundo":
 		_horda_tick(t)
+		_dourado_tick(t)
 	_pesca_tick(t)
 	_interacao()
 	_mover_camera(min(1.0, dt * 8.0))
@@ -1173,6 +1175,18 @@ func _matou(m: Monstro) -> void:
 		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
 	if m.chefe and randf() < 0.5:
 		_saque_mat("runa", 1)
+	if m.has_meta("dourado"):
+		var ouro_d := int(D.ouro_monstro(m.nv) * 120.0 * (1.0 + st.ouro / 100.0))
+		E.s.ouro = int(E.s.ouro) + ouro_d
+		_saque_mat(E.gema_aleatoria(2), 1)
+		_saque_mat("essencia", 5)
+		var bases_d := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it_d := E.gerar_equip(bases_d.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(3, E.sortear_rar(2.0)))
+		if E.dar_equip(it_d):
+			E.aviso("Pegou: " + E.nome_item(it_d), E.cor_item(it_d))
+			_feixe_saque(m.position, E.cor_item(it_d), int(it_d.rar))
+		hud.faixa("TESOURO!", "+%d ouro, uma gema e um equipamento raro" % ouro_d, Color(1, 0.85, 0.3))
+		_orbes(m.position, 16)
 	if m.chefe or (m.elite and randf() < 0.15):
 		_saque_mat(E.gema_aleatoria(1 + (randi() % 2 if m.chefe else 0) + (1 if t_m >= 4 and m.chefe else 0)), 1)
 	var chance_eq := (0.06 if not m.elite else 0.25) * sorte
@@ -1323,6 +1337,10 @@ func _ia(dt: float, t: float) -> void:
 			if m.anim:
 				m.anim.active = not longe
 		var parado := t < m.atordoado_ate
+		if m.has_meta("dourado"):
+			_ia_dourado(m, t, d, dt, hp, parado)
+			i += 1
+			continue
 		var aggro := AGGRO * (1.8 if m.chefe else 1.0) * (1.5 if lugar == "masmorra" else 1.0)
 		if heroi.morto:
 			m.estado = "voltar"
@@ -2806,3 +2824,49 @@ func _pet_tick(dt: float, t: float) -> void:
 			_andar_monstro(pet, lugar_p, 6.5 if corre else 3.0, dt, "correr" if corre else "andar", 1.2 if corre else 1.0)
 		else:
 			pet.tocar("idle")
+
+
+# ---------- monstro dourado: aparece de vez em quando no mundo, foge da Yukmei e some se demorar ----------
+var _dourado_prox := 0.0
+func _dourado_tick(t: float) -> void:
+	if titulo or lugar != "mundo" or t < _dourado_prox:
+		return
+	_dourado_prox = t + randf_range(300.0, 480.0)
+	var hp := heroi.position
+	var a := randf() * TAU
+	var p: Vector3 = mapa.limitar(hp + Vector3(cos(a), 0, sin(a)) * 22.0, 1.0)
+	if mapa.funda(p):
+		_dourado_prox = t + 30.0
+		return
+	var nv: int = clampi(mapa.nivel_em(Vector2(p.x, p.z)), 1, D.NIVEL_MAX)
+	var lista: Array = D.MUNDOS[tier].monstros
+	var mods := lista.filter(func(x): return not D.MODELO_MONSTRO.get(D.VARIANTE[x][0] if D.VARIANTE.has(x) else x, {}).get("tipo", "") in ["grande", "voa"])
+	var m := _criar_monstro((mods if not mods.is_empty() else lista).pick_random(), nv, p, false, false)
+	m.hp_max *= 3.0
+	m.hp = m.hp_max
+	m.dourar()
+	m.set_meta("dourado", t + 45.0)
+	hud.faixa("MONSTRO DOURADO!", "Ele foge e some em 45 segundos: alcance e derrote para ganhar tesouro", Color(1, 0.85, 0.3))
+	som("bau")
+
+func _ia_dourado(m: Monstro, t: float, d: float, dt: float, hp: Vector3, parado: bool) -> void:
+	if t > float(m.get_meta("dourado")):
+		_particulas(m.position + Vector3(0, 0.6, 0), Color(1, 0.85, 0.3), 30, 4.0, 0.7, 0.15, -3.0, 90.0)
+		if alvo == m:
+			alvo = null
+		m.estado = "morto"
+		m.visible = false
+		m.morto_em = t - 10.0
+		E.aviso("O monstro dourado escapou...", Color(0.9, 0.75, 0.4))
+		return
+	if fmod(t, 0.5) < dt:
+		_particulas(m.position + Vector3(0, 0.8, 0), Color(1, 0.85, 0.3), 4, 1.2, 0.5, 0.06, -1.0, 60.0)
+	if parado:
+		return
+	if d < 15.0:
+		var fuga := Vector3(m.position.x - hp.x, 0, m.position.z - hp.z).normalized()
+		# vira um pouco para não ficar preso em parede
+		fuga = fuga.rotated(Vector3.UP, sin(t * 0.7 + m.get_instance_id()) * 0.8)
+		_andar_monstro(m, m.position + fuga * 5.0, VEL_CORRER * 0.8, dt, "correr", 1.4)
+	else:
+		m.tocar("idle")

@@ -44,6 +44,18 @@ static func _mat_branco(c: Color) -> StandardMaterial3D:
 	m.albedo_color = Color(c.r, c.g, c.b, 0.55)
 	return m
 
+# monstro dourado (raro, foge e larga tesouro)
+func dourar() -> void:
+	var o := StandardMaterial3D.new()
+	o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	o.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	o.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	o.albedo_color = Color(1.0, 0.75, 0.2, 0.45)
+	for mi in mats_pisca:
+		if is_instance_valid(mi):
+			(mi as GeometryInstance3D).material_overlay = o
+	nome = nome + " Dourado"
+
 # brilho vermelho: vai bater
 func avisar(dur: float) -> void:
 	_trocar_overlay(_MAT_AVISO)
