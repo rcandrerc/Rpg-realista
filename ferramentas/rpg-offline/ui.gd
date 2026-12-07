@@ -1076,6 +1076,9 @@ func _j_loja() -> void:
 		topo.add_child(_botao("Vender Comuns e Incomuns", func():
 			_vender_filtro(func(it): return it.get("eq", false) and int(it.rar) <= 1)
 			refazer()))
+		topo.add_child(_botao("Vender peixes", func():
+			_vender_filtro(func(it): return String(it.get("id", "")).begins_with("peixe_"))
+			refazer()))
 		var l := _rolagem(v)
 		for i in E.s.mochila.size():
 			var it: Dictionary = E.s.mochila[i]
