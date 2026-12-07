@@ -20,6 +20,7 @@ var cartao: PanelContainer
 var l1: Label
 var l2: Label
 var ir_btn: Button
+var cons_btn: Button
 var barra_car: ProgressBar # Escolta dos aliados: a vida do carrinho (André 2026-12-05: "a barra de vida do carrinho pra gente ir acompanhando")
 var _t := 0.0
 var _npc_alvo := "" # id do NPC para onde o "Ir para" levou: ao chegar, abre a conversa
@@ -161,6 +162,10 @@ func aliada() -> Dictionary:
 			r["car"] = M.car
 		if M.get("rota") is Array: # escolta: o trajeto da caravana no mapa (minimapa.gd)
 			r["rota"] = M.rota
+		if M.get("cons") is Array and (M.cons as Array).size() == 2: # André 2026-12-07: o carrinho do líder quebrou: o Ir leva até ele e dá para consertar
+			r["cons"] = M.cons
+			r["x"] = float(M.cons[0])
+			r["z"] = float(M.cons[1])
 		return r
 	return {}
 
@@ -208,6 +213,11 @@ func _ready() -> void:
 	ir_btn = _botao("Ir", ir)
 	ir_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	linha.add_child(ir_btn)
+	cons_btn = _botao("Consertar", consertar_carrinho) # escolta de aliado: perto do carrinho quebrado do líder (shared/reputacao.js consertarCarrinhoRep)
+	cons_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cons_btn.custom_minimum_size = Vector2(BOTAO + 40, 34)
+	cons_btn.visible = false
+	v.add_child(cons_btn)
 	cartao.visible = false
 	_carregar_fixa()
 
@@ -385,6 +395,11 @@ func _process_parte(dt: float) -> void:
 	if barra_car.visible != (car is Array):
 		barra_car.visible = car is Array
 		cartao.size = Vector2(LARGURA, 0)
+	var cons = F.get("cons") if mostrar else null
+	var perto_cons: bool = cons is Array and m.heroi != null and Vector2(m.heroi.position.x - float(cons[0]), m.heroi.position.z - float(cons[1])).length() < 8.0
+	if cons_btn.visible != perto_cons:
+		cons_btn.visible = perto_cons
+		cartao.size = Vector2(LARGURA, 0)
 	if car is Array:
 		barra_car.max_value = maxf(1.0, float(car[1]))
 		barra_car.value = float(car[0])
@@ -507,6 +522,9 @@ func _npc(id: String) -> Dictionary:
 		if str(n.get("id", "")) == id:
 			return n
 	return {}
+
+func consertar_carrinho() -> void:
+	m.menu.rede("aliados", {"acao": "consertar"})
 
 func ir() -> void:
 	if m.rota == null or m.heroi == null:
