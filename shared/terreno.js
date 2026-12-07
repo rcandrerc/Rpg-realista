@@ -228,6 +228,33 @@ export class Terreno {
     this._gTetoC = C; this._gTetoCN = C.length; this._gTetoJ = J; this._gTetoJN = J.length; this._gradeTeto = { m, sempre };
     return this._gradeTeto;
   }
+  // a mesma grade, só das peças fixas do mapa (rochas e casas da vila; sem as casas dos jogadores). Refeita quando uma das
+  // duas listas troca
+  gradeFixa() {
+    const R = this.rochas, C = this.casas;
+    if (this._gFixaR === R && this._gFixaRN === R.length && this._gFixaC === C && this._gFixaCN === C.length) return this._gradeFixa;
+    const m = new Map(), sempre = [];
+    for (const r of R) gradear(m, sempre, r);
+    for (const r of C) gradear(m, sempre, r);
+    this._gFixaR = R; this._gFixaRN = R.length; this._gFixaC = C; this._gFixaCN = C.length; this._gradeFixa = { m, sempre };
+    return this._gradeFixa;
+  }
+  // o maior entre h e a altura das rochas e casas do mapa em (x, z): o chão embaixo das peças dos terrenos (shared/simulacao.js
+  // refazerSolidosLotes). Só as peças da célula de 8 m do ponto (2026-12-07, desempenho do servidor: antes passava pelas ~375
+  // peças em cada ponto de cada peça de casa, ~44 ms por vez na Oracle). O resultado é o mesmo: peça fora da célula dava -1
+  // (fora do raio R), que não passa de h >= 0, e com h >= 0 nenhum zero entra (o sinal do 0 não depende da ordem); h
+  // negativo (ou NaN) faz a conta de antes, com todas. O chão da vila (chaoDaVila) é sempre >= 0
+  maiorFixa(x, z, h) {
+    if (!(h >= 0)) {
+      for (const r of this.rochas) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+      for (const r of this.casas) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+      return h;
+    }
+    const G = this.gradeFixa();
+    for (const r of G.sempre) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+    return h;
+  }
   // altura do chão (0, ou o relevo: montanha e lagos, shared/relevo.js) ou da pedra (ou telhado) mais alto naquele ponto
   altura(x, z, y) {
     let h = chaoDoRelevo(x, z);

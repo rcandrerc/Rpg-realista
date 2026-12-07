@@ -18,10 +18,15 @@
 //     distância antes (a conta sem raiz); antes cada busca fazia key.split em todos, até 30 buscas por saída (picos de 150 ms).
 //  9. chão das bases (terrapleno.js chaoDasBases): com a mesma lista, a mesma grade e as edições dela ainda na grade, não
 //     refaz (refazerBases refazia o chão de todas as bases a cada mudança de base); a grade fica igual à da conta refeita.
+// 10. peças sólidas dos terrenos (simulacao.js refazerSolidosLotes): o chão embaixo de cada peça olha só as rochas e casas
+//     do mapa da célula de 8 m do ponto (terreno.js maiorFixa), não as ~375, e o piso procura só nas fundações do lote, não
+//     em todas as peças (~44 ms por vez na Oracle). Os obstáculos e as casas dos jogadores saem iguais aos da conta de antes.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla } from '../../shared/dados.js';
+import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila } from '../../shared/dados.js';
+import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
+import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
 import { zonaFechadaEm } from '../../shared/historia.js';
 import { lugarQueMataBot } from '../../shared/regra-bot.js';
@@ -311,3 +316,110 @@ for (let i = 0; i < 300; i++) {
 }
 ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o texto montado só quando precisa`);
 ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
+
+// ---------- 10: peças sólidas dos terrenos contra a conta de antes (o chão passando por todas as rochas e casas) ----------
+{
+  const tipoP = (k) => CONSTRUCOES[k]?.tipo || 'movel', g = CASA.grade / 2;
+  const maiorAntes = (x, z, h) => { for (const r of T.rochas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } for (const r of T.casas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } return h; };
+  const chaoAntes = (x, z) => maiorAntes(x, z, chaoDaVila(x, z));
+  const casaAntes = (L, chao) => { // pecasCasaSolidas de antes (até 07/12): o piso passando por todas as peças do lote
+    const l = [], peca = (x, z, hw, hd, y1, base) => ({ casa: true, x, z, cos: 1, sen: 0, hw, hd, sobe: 0, y1, base, R: Math.hypot(hw, hd) });
+    const piso = (x, z) => chao(x, z) + (L.pecas.some((o) => tipoP(o.k) === 'fundacao' && Math.abs(o.x - x) < g && Math.abs(o.z - z) < g) ? CASA.fundacao : 0);
+    const cel = []; let topo = -Infinity;
+    for (const p of L.pecas) {
+      const TP = tipoP(p.k);
+      if (TP === 'fundacao') l.push(peca(p.x, p.z, g, g, chao(p.x, p.z) + CASA.fundacao, chao(p.x, p.z)));
+      else if (TP === 'borda') {
+        const eixo = p.r & 1, y0 = chao(p.x, p.z), y1 = Math.max(...ladosDaBorda(p).map(([x, z]) => piso(x, z))) + CASA.parede, e = CASA.espessura / 2 + 0.02;
+        const ret = (u, hu, base, alto) => (eixo ? peca(p.x, p.z + u, e, hu, alto, base) : peca(p.x + u, p.z, hu, e, alto, base));
+        if ((CONSTRUCOES[p.k]?.como || p.k) === 'porta') l.push(ret(-0.85, 0.3, y0, y1), ret(0.85, 0.3, y0, y1), ret(0, g + 0.15, y1 - CASA.parede + CASA.porta, y1));
+        else l.push(ret(0, g + 0.15, y0, y1));
+      } else if (TP === 'telhado') { cel.push([p.x, p.z, p.r | 0]); topo = Math.max(topo, piso(p.x, p.z) + CASA.parede); }
+    }
+    if (cel.length) {
+      const tem = new Set(cel.map(([x, z]) => x + ',' + z)), seg = [];
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of cel) {
+        if (!tem.has((x - 2 * g) + ',' + z)) seg.push([x - g, z - g, x - g, z + g]);
+        if (!tem.has((x + 2 * g) + ',' + z)) seg.push([x + g, z - g, x + g, z + g]);
+        if (!tem.has(x + ',' + (z - 2 * g))) seg.push([x - g, z - g, x + g, z - g]);
+        if (!tem.has(x + ',' + (z + 2 * g))) seg.push([x - g, z + g, x + g, z + g]);
+        x0 = Math.min(x0, x - g - CASA.beiral); x1 = Math.max(x1, x + g + CASA.beiral);
+        z0 = Math.min(z0, z - g - CASA.beiral); z1 = Math.max(z1, z + g + CASA.beiral);
+      }
+      l.push({ casa: true, cel, seg, g, base: topo, beiral: CASA.beiral, inclina: CASA.inclina, max: CASA.telhaMax, x0, z0, x1, z1,
+        x: (x0 + x1) / 2, z: (z0 + z1) / 2, cos: 1, sen: 0, hw: (x1 - x0) / 2, hd: (z1 - z0) / 2, sobe: 0, y1: topo, R: Math.hypot(x1 - x0, z1 - z0) / 2,
+        rampa: rampasTelhado(cel, 2 * g, CASA.telhaSobe) });
+    }
+    return l;
+  };
+  const solidosAntes = () => { // refazerSolidosLotes de antes, sem mexer na sala: os obstáculos e as casas dos jogadores
+    const obst = s.obstaculos.filter((k) => !k.peca);
+    const piso = (L, p) => chaoAntes(p.x, p.z) + (L.pecas.some((o) => tipoP(o.k) === 'fundacao' && Math.abs(o.x - p.x) < CASA.grade / 2 && Math.abs(o.z - p.z) < CASA.grade / 2) ? CASA.fundacao : 0);
+    for (const L of s.lotes.values()) for (const p of L.pecas) obst.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(L, p) : null));
+    return { obst, dj: [...[...s.lotes.values()].flatMap((L) => (L.dono ? casaAntes(L, chaoAntes) : [])), ...(s.solidosBase || [])] };
+  };
+  const mesmo = (a, b) => { // igual de verdade: números com Object.is (0 e -0, NaN), as mesmas chaves na mesma ordem
+    if (typeof a === 'number' || typeof b === 'number') return Object.is(a, b);
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && mesmo(a[k], b[k]));
+  };
+  // as casas dos bots prontas (como na Oracle, onde a casa de cada bot já está de pé) e terrenos de mentira: em cima de uma
+  // rocha, de uma casa da vila e no campo, com móvel alto (bancada, baú, cama) em cima e fora da fundação, porta, janela,
+  // telhado; um terreno sem dono (só obstáculos) e um cujo móvel cai onde o terreno anterior tem fundação (e ele não)
+  for (let i = 0; i < 1500 && s.amigosIa.filter((x) => x.loteDaAmiga?.()).length < 10; i++) s.passo(0.05); // as bases dos clãs bot com os lotes
+  const warn = console.warn; console.warn = () => {};
+  for (const x of s.amigosIa) if (x.loteDaAmiga?.()) s.casaFora(x, 1e7);
+  console.warn = warn;
+  const nBots = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0);
+  let prox = 1;
+  const pc = (k, x, z, r = 0) => ({ id: 'p' + prox++, k, x, z, r, lote: 'teste' });
+  const casinha = (cx, cz, giro) => { // 2 x 2 fundações (centros nos ímpares), paredes em volta, porta, janela, telhado e móveis
+    const ox = 2 * Math.round((cx - 1) / 2) + 1, oz = 2 * Math.round((cz - 1) / 2) + 1, l = [];
+    for (const [i, k] of [[0, 0], [2, 0], [0, 2], [2, 2]]) l.push(pc(k === 2 && i === 2 ? 'fundacao_pedra' : 'fundacao', ox + i, oz + k));
+    for (const i of [0, 2]) { l.push(pc(i ? 'janela' : 'parede', ox + i, oz - 1, 0), pc(i ? 'porta' : 'parede_pedra', ox + i, oz + 3, 2)); }
+    for (const k of [0, 2]) { l.push(pc('parede', ox - 1, oz + k, 1), pc(k ? 'janela_pedra' : 'porta_pedra', ox + 3, oz + k, 3)); }
+    for (const [i, k] of [[0, 0], [2, 0], [0, 2], [2, 2]]) l.push(pc('telhado', ox + i, oz + k, giro));
+    l.push(pc('bancada', ox + 0.4, oz + 0.3, giro), pc('bau', ox + 2.95, oz + 2.95, 1), pc('cama', ox + 1, oz + 1), pc('bigorna', ox + 5.2, oz + 0.5), pc('tocha', ox + 4.5, oz - 2));
+    return l;
+  };
+  const lote = (id, dono, pecas) => { const L = { def: { id, nome: 'Terreno', x0: -1e4, z0: -1e4, x1: 1e4, z1: 1e4 }, dono, nomeDono: '', pecas, horta: {}, prox: 999 }; s.lotes.set(id, L); return L; };
+  const R0 = T.rochas[0], R1 = T.rochas[3 % T.rochas.length], C0 = T.casas[7 % T.casas.length], C1 = T.casas[40 % T.casas.length];
+  const LA = lote('tA', 'teste:a', [...casinha(R0.x, R0.z, 0), ...casinha(C0.x + 3, C0.z - 2, 1)]);
+  lote('tB', 'teste:b', [...casinha(R1.x - 4, R1.z + 4, 2), ...LA.pecas.filter((p) => tipoP(p.k) === 'fundacao').map((p) => pc('bau', p.x, p.z))]); // baú onde o tA tem fundação
+  lote('tC', null, casinha(C1.x, C1.z, 3)); // sem dono: só os obstáculos
+  lote('tD', 'teste:d', casinha(613, -287, 1)); // no campo
+  // parede e telhado sem fundação embaixo, com móvel colado: o piso deles é o chão (móvel não é fundação)
+  lote('tE', 'teste:e', [pc('parede', 701, -300, 0), pc('bau', 701.5, -299.5), pc('telhado', 707, -299), pc('cama', 707.3, -298.8, 1), pc('porta', 711, -298, 1), pc('tocha', 711.6, -298.4)]);
+  const antes = solidosAntes();
+  s.refazerSolidosLotes();
+  const nPecas = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0), nAltos = antes.obst.filter((k) => k.peca && k.alto != null).length;
+  const emCima = antes.dj.filter((r) => r.casa && r.base > chaoDaVila(r.x, r.z) + 0.01 && !r.cel).length;
+  ok(nBots > 200 && mesmo(s.obstaculos, antes.obst) && mesmo(T.doJogador, antes.dj) && T.doJogador.length > nBots, `peças sólidas dos terrenos iguais às de antes: ${nPecas} peças (${nBots} das casas dos bots), ${antes.obst.length} obstáculos (${nAltos} móveis com topo), ${antes.dj.length} peças de casa (${emCima} acima do chão da vila)`);
+  // o chão ponto a ponto (maiorFixa x a conta de antes), com h de todo jeito: o da vila, abaixo de -1, NaN, 0 e -0, infinitos
+  let n = 0, ruins = 0, acima = 0;
+  const hs = (x, z) => [chaoDaVila(x, z), -5, -1, -1 - 1e-12, -0.999, NaN, 0, -0, 3.3, Infinity, -Infinity];
+  const ver = (x, z) => { for (const h of hs(x, z)) { n++; const a = T.maiorFixa(x, z, h), b = maiorAntes(x, z, h); if (!Object.is(a, b)) { ruins++; if (ruins < 5) console.error('chão diferente em', x, z, h, a, b); } if (b > h) acima++; } };
+  // sem R e x NaN: ficam em "sempre"; e duas no mesmo lugar, uma dando -0 (com R) antes de outra dando +0 (sem R): com h
+  // negativo vale a primeira da lista, -0 (a ordem da grade é outra: h negativo faz a conta de antes)
+  const extra = [{ casa: true, x: 905, z: 905, cos: 1, sen: 0, hw: 2, hd: 3, sobe: 0, y1: 7, base: 0 }, { casa: true, x: NaN, z: 905, cos: 1, sen: 0, hw: 2, hd: 2, sobe: 0, y1: 5, base: 0, R: 3 },
+    { casa: true, x: 960, z: 960, cos: 1, sen: 0, hw: 2, hd: 2, sobe: -0, y1: -0, base: 0, R: Math.hypot(2, 2) }, { casa: true, x: 960, z: 960, cos: 1, sen: 0, hw: 2, hd: 2, sobe: 0, y1: 0, base: 0 }];
+  const pontos = () => {
+    for (const L of s.lotes.values()) for (const p of L.pecas) { ver(p.x, p.z); for (const [x, z] of ladosDaBorda(p)) ver(x, z); }
+    for (const r of [...T.rochas, ...T.casas]) {
+      ver(r.x, r.z);
+      for (let k = 0; k < 8; k++) { const ang = rnd() * 6.3, d = k < 3 ? r.R * (1 + [-1e-9, 0, 1e-9][k]) : r.R * 1.3 * rnd(); ver(r.x + Math.sin(ang) * d, r.z + Math.cos(ang) * d); }
+    }
+    for (let k = 0; k < 3000; k++) ver((rnd() - 0.5) * 3000, (rnd() - 0.5) * 3000);
+    for (const [x, z] of [[NaN, 0], [0, NaN], [Infinity, 3], [-Infinity, -Infinity], [0, 0], [-0, -0], [1e300, -1e300], [904, 906], [905.5, 903.2], [960, 959], [961.5, 958.5]]) ver(x, z);
+  };
+  pontos();
+  T.casas.push(...extra); pontos(); T.casas.length -= extra.length; // as listas do mapa trocaram: a grade é refeita
+  pontos();
+  T.casas.push(...extra); const z0 = maiorAntes(960, 959, -0.5), z1 = T.maiorFixa(960, 959, -0.5); T.casas.length -= extra.length;
+  ok(ruins === 0 && acima > 5000 && Object.is(z0, -0) && Object.is(z1, -0), `chão embaixo das peças igual ao de antes em ${n} perguntas (${acima} em cima de rocha ou casa), com peça sem R, x NaN, h negativo e o sinal do zero`);
+  for (const id of ['tA', 'tB', 'tC', 'tD', 'tE']) s.lotes.delete(id);
+  s.refazerSolidosLotes();
+}
