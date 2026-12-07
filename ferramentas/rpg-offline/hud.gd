@@ -210,6 +210,14 @@ func _draw() -> void:
 	if lugar_tempo > 0.0:
 		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))
 		_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+	# dicas do começo
+	var dica: String = jogo.dica_atual()
+	if dica != "" and not jogo.ui.aberto() and jogo.interacao.is_empty():
+		var larg: float = fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40
+		var rd := Rect2(s.x * 0.5 - larg * 0.5, 118, larg, 44)
+		var sb := _caixa(true)
+		draw_style_box(sb, rd)
+		_txt(dica, rd.position + Vector2(0, 29), 20, Color(1, 0.95, 0.75), true, HORIZONTAL_ALIGNMENT_CENTER, rd.size.x)
 	# faixa grande (nível novo, chefe derrotado)
 	if faixa_tempo > 0.0:
 		var af := clampf(faixa_tempo, 0.0, 1.0) * clampf((3.0 - faixa_tempo) * 4.0, 0.0, 1.0)

@@ -2567,3 +2567,32 @@ func _horda_tick(t: float) -> void:
 		E.aviso("A horda foi embora.", Color(0.8, 0.8, 0.8))
 		horda = {}
 		_horda_prox = t + 300.0
+
+
+# ---------- dicas do primeiro jogo ----------
+const DICAS := ["Arraste o dedo do lado esquerdo para andar. Do lado direito, gira a câmera.",
+	"Vá ao Portal (ponto azul no mapa) e entre nos Campos de Aurora.",
+	"Chegue perto de um monstro e toque em Atacar.",
+	"Use os botões de habilidade e Rolar para desviar dos golpes.",
+	"Dica: o botão AUTO caça sozinho para você treinar."]
+var _andou := 0.0
+var _pos_dica := Vector3.ZERO
+func dica_atual() -> String:
+	var i: int = int(E.s.get("dica", 99))
+	if titulo or i >= DICAS.size():
+		return ""
+	var feito := false
+	match i:
+		0:
+			_andou += heroi.position.distance_to(_pos_dica) if _pos_dica != Vector3.ZERO else 0.0
+			_pos_dica = heroi.position
+			feito = _andou > 8.0
+		1: feito = lugar != "vila"
+		2: feito = int(E.s.abates) >= 1
+		3: feito = int(E.s.abates) >= 6
+		4: feito = auto_luta or int(E.s.abates) >= 20
+	if feito:
+		E.s.dica = i + 1
+		_pos_dica = Vector3.ZERO
+		return ""
+	return DICAS[i]
