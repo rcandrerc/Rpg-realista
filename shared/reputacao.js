@@ -13,6 +13,7 @@ import { noTunel, pontoDoTunel } from './caverna.js';
 import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
 import { tirar, contar } from './progresso.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
+import { noDungeon } from './dungeon.js';
 
 const DIA = 86400e3;
 // quanto o clã de nível nv multiplica os pontos pedidos (clã mais alto pede mais, André 2026-12-04)
@@ -270,12 +271,36 @@ export const Reputacao = {
     for (const j of this.jogadores.values()) {
       const A = j.prog?.repA; if (!A || A.tipo !== 'escolta' || A.cid !== C.id || j.bot || A.car !== K?.id) continue;
       const deu = ok && A.perto && (K.entregues | 0) > 0;
-      this.fimMissaoRep(j, deu, deu ? '' : ok ? 'A caravana chegou, mas você não estava junto' : 'A caravana se perdeu: a escolta falhou');
+      // 2026-12-07 (simulador das missões): a caravana acabou antes de você chegar no líder (ele caiu no caminho, o carrinho
+      // empacou): não é culpa sua, ela recomeça (passoEscoltaRep). Depois de você chegar, falha com o motivo de verdade
+      if (!deu && !A.perto) { A.car = 'refazer'; j.progSujo = true; continue; }
+      const L = liderDoClaCtx(this, C)?.amiga;
+      this.fimMissaoRep(j, deu, deu ? '' : ok ? 'A caravana chegou, mas você não estava junto' : L?.morto ? `O líder de ${C.n} caiu: a escolta falhou` : K.empacou ? 'O carrinho empacou no caminho: a escolta falhou' : L?.prog?.carrinho?.quebrado ? 'O carrinho foi destruído: a escolta falhou' : 'A caravana se perdeu: a escolta falhou');
     }
   },
   // escolta: a caravana saiu, ele chega perto e, andando, vêm as emboscadas (monstros no nível do líder, do lado do carrinho)
   passoEscoltaRep(j, A, agora) {
-    const C = this.claRep(A.cid), K = this.clasNpc?.[A.cid]?.car, L = liderDoClaCtx(this, C)?.amiga;
+    const C = this.claRep(A.cid), K0 = this.clasNpc?.[A.cid]?.car, L = liderDoClaCtx(this, C)?.amiga;
+    // a caravana da missão sumiu: o servidor reiniciou no meio (a caravana não fica salva) ou ela acabou antes de você chegar
+    // (fimCaravanaRep). Antes a missão ficava parada até o tempo acabar. Agora o clã monta outra (tenta por 2 min) e você
+    // tem de novo os 10 min para chegar no líder
+    if (A.car && (!K0 || K0.id !== A.car)) {
+      const E0 = this.clasNpc?.[A.cid], x = liderDoClaCtx(this, C);
+      if (L && !L.morto && x && !(L.time && L.time !== j.time)) {
+        if (!(L.time && L.time === j.time)) { if (x.trocarDonoAmiga?.(j.id)) x.entrarTimeAmiga(L, j); }
+        if (E0 && (!E0.car || E0.car.fase === 'fim')) { if (E0.car) E0.car = null; this.caravanaMissaoNpc?.(C, E0, L, this.amigosIa || []); }
+        const K1 = E0?.car;
+        if (K1 && K1.fase !== 'fim') {
+          Object.assign(A, { car: K1.id, perto: 0, ir: 0, emb: 0, refaz: 0, ate: agora + REPUTACAO.escolta.chegar * 1000 }); j.progSujo = true;
+          this.evento({ t: 'aviso', para: j.id, texto: `A caravana de ${C.n} recomeçou. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder` });
+          return true;
+        }
+      }
+      A.refaz ||= agora;
+      if (agora - A.refaz > 120e3) this.fimMissaoRep(j, false, `${C.n} não conseguiu montar a caravana de novo`);
+      return true;
+    }
+    const K = K0;
     if (!K || !L) return true; // ainda não saiu: espera (o tempo da missão corre)
     if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: (() => { const PA = this.mercadoresPack?.().find((n) => n.id === K.A); return PA ? `A caravana de ${C.n} saiu! O líder vai fazer os packs no mercador ${PA.nome.split(',')[0]} e espera você lá` : `A caravana de ${C.n} saiu! Vá até o líder`; })() }); }
     if (A.car !== K.id) return true;
@@ -336,9 +361,10 @@ export const Reputacao = {
         const D = DUNGEONS.find((o) => o.id === A.dg);
         if (D && !j.corrida && !A.cr && !j.caverna && j.chao !== false && this.tempo >= (A.cvT || 0)) {
           const c = noTunel(D.T, j.x, j.z);
-          if (c && c.s > 1 && c.s < D.porta - 1.5) { A.cvT = this.tempo + 5; this.levarAoSeloMissaoRep(j, D, A); }
+          if (c && c.s > 1 && c.s < D.porta + 0.5) { /* 2026-12-07: também parado na frente do selo (a Fenda do Warrok tem só 5,5 m de túnel: passava da faixa entre um segundo e outro) */ A.cvT = this.tempo + 5; this.levarAoSeloMissaoRep(j, D, A); }
         }
         if (j.corrida && this.corridas?.get(j.corrida)?.dg === A.dg && !A.cr) A.cr = j.corrida; // entrou na corrida do time
+        if (A.cr && j.corrida === A.cr) this.liderAlcancaRep(j, A);
         if (A.cr && !this.corridas?.has(A.cr)) this.fimMissaoRep(j, false, `A corrida na ${A.lugar} acabou sem vitória: a missão falhou`);
         continue;
       }
@@ -355,9 +381,27 @@ export const Reputacao = {
       if (Math.floor(fica) % 15 === 0 && Math.floor(fica) !== A.av) { A.av = Math.floor(fica); this.evento({ t: 'aviso', para: j.id, texto: `${L ? 'Volte para perto do líder' : 'Volte para a clareira'}: ${Math.ceil(fica)} s` }); }
     }
   },
+  // Dungeon (2026-12-07, simulador das missões): você venceu a dungeon inteira e a missão falhava porque o líder ficou lá
+  // fora (estava longe quando o selo abriu, morreu e renasceu no totem, ou não achou a entrada). Com você lá dentro, o líder
+  // vivo do time que passa 8 s fora da corrida aparece atrás de você no chão da dungeon
+  liderAlcancaRep(j, A) {
+    const x = liderDoClaCtx(this, this.claRep(A.cid)), L = x?.amiga, Cr = this.corridas?.get(A.cr);
+    if (!L || !Cr || L.morto || j.morto || L.corrida === Cr.id || !(L.time && L.time === j.time)) { A.fora = 0; return; }
+    if (!A.fora) { A.fora = this.tempo; return; }
+    if (this.tempo - A.fora < 8) return;
+    const q = [[-2.5, 0], [2.5, 0], [0, -2.5], [0, 2.5], [0, 0]].map(([dx, dz]) => ({ x: j.x + dx, z: j.z + dz })).map((p) => ({ ...p, c: noDungeon(Cr.D, p.x, p.z) })).find((p) => p.c && Math.abs(p.c.y - (j.y || 0)) < 1.5);
+    if (!q) return;
+    const x0 = L.x, z0 = L.z;
+    x.teleRegAmiga?.(L, { x: q.x, z: q.z }, 'missão: o líder alcança o time na dungeon'); this.teleportes = (this.teleportes | 0) + 1;
+    Object.assign(L, { x: q.x, z: q.z, y: q.c.y, vy: 0, chao: true, montado: null, acao: null, esc: null, caverna: L.caverna || { desde: this.tempo }, corrida: Cr.id });
+    if (L.ia) { L.ia.viagem = null; L.ia.av = null; }
+    Cr.membros.add(L.id); A.fora = 0;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    this.evento({ t: 'vila', id: L.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(q.x), y: r2(q.c.y), z: r2(q.z), poco: 1 });
+    this.evento({ t: 'aviso', para: j.id, texto: `${L.nome} alcançou você na dungeon` });
+  },
   // o servidor reiniciou com a missão no meio (o time não volta com o reinício): Caçada e Dungeon chamam o líder de novo
   voltaLiderMissaoRep(j, A) {
-    if (A.tipo === 'escolta') return;
     const x = liderDoClaCtx(this, this.claRep(A.cid)), a = x?.amiga;
     if (!a || a.morto || (a.time && a.time === j.time) || a.time) return;
     if (x.trocarDonoAmiga?.(j.id)) x.entrarTimeAmiga(a, j);

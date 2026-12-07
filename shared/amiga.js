@@ -2643,6 +2643,9 @@ export const Amiga = {
   barcoAmiga(j, dono, dt) {
     const ia = j.ia, B = this.AMIGA.barco || { olha: 1.8, perto: 2.5, preso: 4 };
     if (j.morto || j.esc || j.trava > 0 || this.tempo < (ia.barcoT || 0)) return;
+    // debaixo da terra nada de barquinho (2026-12-07, simulador das missões): o Coração de Cristal fica sob o mar, o fundoAgua
+    // de cima dizia "mar fundo", ele punha o barquinho e boiava para a superfície, saindo da dungeon. Já no barquinho: guarda
+    if (j.caverna || this.naCaverna?.(j)) { if (j.veiculo === 'barquinho') { devolverBarquinho(j.prog); j.veiculo = null; j.progSujo = true; } return; }
     // outra terra (ia.outraTerra, travessiaAmiga): também vai de barquinho, mesmo com o dono já em terra do outro lado
     // no navio (leme ou convés) não: o bot vem a pé ou nadando e sobe no navio (André 2026-11-21: "no leme do navio quero
     // que eles venham comigo dentro do navio"; de barquinho, cada um no seu)
