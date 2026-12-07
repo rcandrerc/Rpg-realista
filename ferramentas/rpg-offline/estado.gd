@@ -19,7 +19,7 @@ static func novo() -> void:
 		"mochila": [], "bau": [], "equip": {},
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
-		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
+		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
 		"barras": ["", "", ""], "buff_xp": 0.0,
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
@@ -327,6 +327,7 @@ static func missao_atual() -> Dictionary:
 
 # tipo/alvo do que aconteceu; valor = nível do item, +N, andar, nível do herói
 static func missao_evento(tipo: String, alvo = 0, q := 1, valor := 0) -> void:
+	_cacada_evento(tipo, alvo, q, valor)
 	var m := missao_atual()
 	if m.is_empty() or m.tipo != tipo:
 		return
@@ -374,3 +375,71 @@ static func missao_checar() -> void:
 				melhor = max(melhor, int(s.equip[k].get("up", 0)))
 		if melhor >= int(m.alvo):
 			missao_evento("aprimorar", 0, 1, melhor)
+
+# ================= caçadas (quadro da vila, renovam a cada 4 horas) =================
+const CACADA_HORAS := 4
+
+static func _bate(m: Dictionary, tipo: String, alvo, valor: int) -> bool:
+	if m.tipo != tipo:
+		return false
+	match tipo:
+		"matar", "elite", "chefe", "tesouro", "coletar":
+			return alvo == m.alvo
+		"masmorra":
+			return alvo == m.alvo and valor >= int(m.get("andar", 1))
+	return false
+
+static func _cacada_evento(tipo: String, alvo, q: int, valor: int) -> void:
+	var c: Dictionary = s.get("cacadas", {})
+	for m in c.get("lista", []):
+		if m.feito or not _bate(m, tipo, alvo, valor):
+			continue
+		m.prog = int(m.prog) + q
+		if int(m.prog) >= int(m.qtd):
+			m.prog = m.qtd
+			m.feito = true
+			aviso("Caçada concluída! Pegue o prêmio no Quadro da vila.", Color(0.6, 1.0, 0.6))
+
+static func cacadas() -> Dictionary:
+	var agora_s := int(Time.get_unix_time_from_system())
+	var c: Dictionary = s.get("cacadas", {})
+	if c.is_empty() or agora_s - int(c.get("gerado", 0)) >= CACADA_HORAS * 3600:
+		c = _gerar_cacadas(agora_s)
+		s.cacadas = c
+	return c
+
+static func _gerar_cacadas(agora_s: int) -> Dictionary:
+	var nv: int = s.nivel
+	var t := mini(D.mundo_do_nivel(nv), int(s.mundos_abertos) - 1)
+	var m: Dictionary = D.MUNDOS[t]
+	var col: String = ["mineracao", "corte", "colheita"][randi() % 3]
+	var nome_col: String = {"mineracao": "Minere", "corte": "Corte", "colheita": "Colha"}[col]
+	var lista := [
+		{"t": "Derrote %d monstros em %s" % [40 + t * 10, m.nome], "tipo": "matar", "alvo": t, "qtd": 40 + t * 10},
+		{"t": "%s %d recursos" % [nome_col, 15 + t * 3], "tipo": "coletar", "alvo": col, "qtd": 15 + t * 3},
+		{"t": "Derrote %d monstros elite em %s" % [2 + t / 2, m.nome], "tipo": "elite", "alvo": t, "qtd": 2 + t / 2} if randf() < 0.5
+			else {"t": "Vença um andar de %s" % D.MASMORRAS[t], "tipo": "masmorra", "alvo": t, "andar": 1, "qtd": 1},
+	]
+	for x in lista:
+		x["prog"] = 0
+		x["feito"] = false
+		x["pego"] = false
+		x["nv"] = nv
+	return {"gerado": agora_s, "lista": lista}
+
+static func premio_cacada(m: Dictionary) -> Dictionary:
+	var nv: int = m.nv
+	var t := D.mundo_do_nivel(nv)
+	return {"xp": D.xp_proximo(nv) * 0.12, "ouro": int(D.ouro_monstro(nv) * 60.0), "itens": {"frag_%d" % t: 5, "essencia": 1}}
+
+static func pegar_cacada(m: Dictionary) -> void:
+	if not m.feito or m.pego:
+		return
+	m.pego = true
+	var p := premio_cacada(m)
+	s.ouro = int(s.ouro) + int(p.ouro)
+	for id in p.itens:
+		dar_item(id, int(p.itens[id]))
+	ganhar_xp(float(p.xp))
+	aviso("Prêmio da caçada: +%d ouro, +%d XP" % [p.ouro, p.xp], Color(1, 0.85, 0.3))
+	salvar()

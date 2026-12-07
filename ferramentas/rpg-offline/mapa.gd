@@ -707,6 +707,7 @@ func montar_vila() -> void:
 		var pos := Vector3(sin(ang) * 22.0, 0, cos(ang) * 22.0)
 		_lampiao(vilas, pos)
 	_vida_na_vila()
+	_quadro(Vector3(8, 0, -14))
 	# árvores e enfeites fora
 	for n in 220:
 		var q := Vector2(rng.randf_range(-66, 66), rng.randf_range(-66, 66))
@@ -725,6 +726,53 @@ func montar_vila() -> void:
 	vilas.queue_free()
 	_otimizar(85.0)
 	_gerar_minimapa()
+
+# quadro de caçadas: dois postes, tábua e papéis pregados
+func _quadro(pos: Vector3) -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = Vector3(pos.x, altura(pos.x, pos.z), pos.z)
+	raiz.rotation.y = -PI * 0.5
+	var madeira := StandardMaterial3D.new()
+	madeira.albedo_color = Color(0.42, 0.28, 0.16)
+	madeira.roughness = 0.85
+	for lado in [-1.0, 1.0]:
+		var poste := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.18, 2.4, 0.18)
+		poste.mesh = bm
+		poste.material_override = madeira
+		poste.position = Vector3(lado * 1.1, 1.2, 0)
+		raiz.add_child(poste)
+	var tabua := MeshInstance3D.new()
+	var bt := BoxMesh.new()
+	bt.size = Vector3(2.5, 1.3, 0.1)
+	tabua.mesh = bt
+	tabua.material_override = madeira
+	tabua.position = Vector3(0, 1.6, 0)
+	raiz.add_child(tabua)
+	var telhado := MeshInstance3D.new()
+	var bt2 := BoxMesh.new()
+	bt2.size = Vector3(2.9, 0.12, 0.6)
+	telhado.mesh = bt2
+	telhado.material_override = madeira
+	telhado.position = Vector3(0, 2.45, 0.05)
+	telhado.rotation.x = 0.25
+	raiz.add_child(telhado)
+	var papel := StandardMaterial3D.new()
+	papel.albedo_color = Color(0.93, 0.88, 0.74)
+	for k in 3:
+		var f := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.55, 0.7)
+		f.mesh = q
+		f.material_override = papel
+		f.position = Vector3(-0.75 + k * 0.75, 1.6 + (0.08 if k == 1 else -0.04), 0.06)
+		f.rotation.z = [0.06, -0.04, 0.08][k]
+		raiz.add_child(f)
+	estacao("cacadas", "Quadro de Caçadas", Vector3(pos.x, 0, pos.z))
+	placa("Caçadas", Vector3(pos.x, 3.2, pos.z))
+	solidos.append([Vector2(pos.x, pos.z), 1.0])
 
 # a vila com cara de lugar vivo: bancos na fonte, feira, carroça, horta, campo de treino e bichos soltos
 func _vida_na_vila() -> void:

@@ -120,6 +120,7 @@ func comecar(carregar: bool) -> void:
 	if not (carregar and E.carregar()):
 		E.novo()
 	titulo = false
+	E.cacadas()
 	heroi.visible = true
 	cam_dist = 5.5
 	cam_pitch = -0.32
@@ -159,14 +160,17 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	add_child(mapa)
 	if l == "vila":
 		mapa.montar_vila()
-		if com_musica: tocar_musica("res://sons/musica_vila.ogg")
+		musica_lugar = "res://sons/musica_vila.ogg"
+		if com_musica: tocar_musica(musica_lugar)
 	elif l == "mundo":
 		mapa.montar_mundo(t)
 		E.missao_evento("entrar", t, 1)
-		if com_musica: tocar_musica("res://sons/musica_mundo.ogg")
+		musica_lugar = "res://sons/musica_mundo.ogg"
+		if com_musica: tocar_musica(musica_lugar)
 	else:
 		mapa.montar_masmorra(t, n_andar)
-		if com_musica: tocar_musica("res://sons/musica_masmorra.ogg")
+		musica_lugar = "res://sons/musica_masmorra.ogg"
+		if com_musica: tocar_musica(musica_lugar)
 		masmorra_inicio = agora()
 		sala_atual = 0
 		ondas_restantes = 0
@@ -190,6 +194,19 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 
 # ================= laço =================
 var _missao_vista := 0.0
+var musica_lugar := ""
+var _musica_chefe_ate := 0.0
+
+# música de chefe enquanto ele está brigando perto dela
+func _musica_luta(t: float) -> void:
+	for m in monstros:
+		if m.chefe and m.vivo() and m.estado in ["perseguir", "atacar"] and m.position.distance_to(heroi.position) < 32.0:
+			_musica_chefe_ate = t + 6.0
+			break
+	if t < _musica_chefe_ate:
+		tocar_musica("res://sons/musica_chefe.ogg")
+	elif musica_lugar != "":
+		tocar_musica(musica_lugar)
 var clima: GPUParticles3D
 
 # partículas do ar em volta dela: pólen, folhas, areia, neve, brasas, poeira mágica
@@ -262,6 +279,7 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	_musica_luta(t)
 	if clima and is_instance_valid(clima):
 		clima.position = heroi.position + Vector3(0, 3, 0)
 	if E.missao_cumprida_em > _missao_vista:

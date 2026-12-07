@@ -27,5 +27,5 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   vila: Medieval Village MegaKit (Quaternius, CC0, já montados em `vilas.glb` do jogo). Masmorra e pepitas: KayKit (CC0).
   Cactos, palmeiras, pinheiros nevados, tocos e troncos: 150 LowPoly Nature Models (Quaternius, CC0, `modelos/natureza2`).
   Pontes, cercas e carroça: Medieval Village MegaKit (Quaternius, CC0, `modelos/aldeia`).
-- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay) e kiluaboy (CC0).
+- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
 - Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).

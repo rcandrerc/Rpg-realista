@@ -166,7 +166,7 @@ func _draw() -> void:
 		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15))
 		_txt("%d" % m.nv, Vector2(p2.x - w * 0.5 - 22, p2.y + 8), 14, TEXTO)
 	# --- avisos ---
-	var y := 250.0
+	var y := 272.0
 	for av in avisos:
 		var al := clampf(av[2], 0.0, 1.0)
 		var c: Color = av[1]
@@ -256,6 +256,12 @@ func _missao() -> void:
 		_txt(linhas[i], r.position + Vector2(10, 43 + i * 18), 15, TEXTO)
 	if int(m.qtd) > 1:
 		_txt("%d / %d" % [int(E.s.missao_prog), int(m.qtd)], r.position + Vector2(0, 22), 16, Color(0.6, 1.0, 0.6), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10)
+	var prontas := 0
+	for c in E.s.get("cacadas", {}).get("lista", []):
+		if c.feito and not c.pego:
+			prontas += 1
+	if prontas > 0:
+		_txt("%d caçada(s) pronta(s): pegue no Quadro da vila" % prontas, r.position + Vector2(10, r.size.y + 20), 15, Color(0.6, 1.0, 0.6), true)
 
 func _cooldown(c: Vector2, rr: float, id: String, total: float, agora: float) -> void:
 	var fim: float = jogo.cooldowns.get(id, 0.0)
