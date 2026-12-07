@@ -391,6 +391,8 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   lote('tB', 'teste:b', [...casinha(R1.x - 4, R1.z + 4, 2), ...LA.pecas.filter((p) => tipoP(p.k) === 'fundacao').map((p) => pc('bau', p.x, p.z))]); // baú onde o tA tem fundação
   lote('tC', null, casinha(C1.x, C1.z, 3)); // sem dono: só os obstáculos
   lote('tD', 'teste:d', casinha(613, -287, 1)); // no campo
+  // parede e telhado sem fundação embaixo, com móvel colado: o piso deles é o chão (móvel não é fundação)
+  lote('tE', 'teste:e', [pc('parede', 701, -300, 0), pc('bau', 701.5, -299.5), pc('telhado', 707, -299), pc('cama', 707.3, -298.8, 1), pc('porta', 711, -298, 1), pc('tocha', 711.6, -298.4)]);
   const antes = solidosAntes();
   s.refazerSolidosLotes();
   const nPecas = [...s.lotes.values()].reduce((n, L) => n + L.pecas.length, 0), nAltos = antes.obst.filter((k) => k.peca && k.alto != null).length;
@@ -418,6 +420,6 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   pontos();
   T.casas.push(...extra); const z0 = maiorAntes(960, 959, -0.5), z1 = T.maiorFixa(960, 959, -0.5); T.casas.length -= extra.length;
   ok(ruins === 0 && acima > 5000 && Object.is(z0, -0) && Object.is(z1, -0), `chão embaixo das peças igual ao de antes em ${n} perguntas (${acima} em cima de rocha ou casa), com peça sem R, x NaN, h negativo e o sinal do zero`);
-  for (const id of ['tA', 'tB', 'tC', 'tD']) s.lotes.delete(id);
+  for (const id of ['tA', 'tB', 'tC', 'tD', 'tE']) s.lotes.delete(id);
   s.refazerSolidosLotes();
 }
