@@ -98,6 +98,8 @@ func do_heroi() -> Array:
 func do_alvo(e) -> Array:
 	if not (e is Dictionary):
 		return []
+	if e.get("veic", false): # carrinho ou mercante: sem buffs
+		return []
 	if e.get("duelo", false):
 		var o = m.online.outros.get(str(e.get("id", ""))) if m.online else null
 		return itens(o.get("bf", [])) if o is Dictionary else []

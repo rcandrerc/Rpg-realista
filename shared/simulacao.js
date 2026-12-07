@@ -781,6 +781,7 @@ export class Simulacao {
     if (jog && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
     if (jog && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
     if (jog && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
+    if (jog && c.alvoVeic) { const v = this.alvoVeiculo(c); if (v) l.push(v); } // o carrinho ou mercante que ele mirou (só dele; shared/transporte.js travarVeiculo)
     return l;
   }
   // o primeiro de inimigosDe(c) com a menor distância abaixo de max. Sem montar a lista (2026-12-07, desempenho do
@@ -1863,7 +1864,8 @@ export class Simulacao {
     const botao = m.b === true, espada = ['basicoEspada', 'corte', 'esmagar', 'investida'].includes(h.tipo);
     if (!['basicoMagia', 'bola', 'cadeia', 'meteoro'].includes(h.tipo) && !(botao && espada)) return null;
     let o = null;
-    if (botao && typeof m.j === 'string' && m.j) o = this.inimigosDe(j).find((x) => x.tipo === 'jogador' && x.id === m.j) || null;
+    if (botao && typeof m.j === 'string' && m.j.startsWith('veic:')) o = this.travarVeiculo(j, m.j); // carrinho ou mercante mirado (shared/transporte.js, André 2026-12-07)
+    else if (botao && typeof m.j === 'string' && m.j) o = this.inimigosDe(j).find((x) => x.tipo === 'jogador' && x.id === m.j) || null;
     else if (Number.isInteger(m.v) && m.v >= 0) o = this.inimigos.find((e) => e.v === m.v && !e.morto);
     if (!o || o.morto || Math.abs((o.y || 0) - (j.y || 0)) > 3) return null;
     if (espada) return dist(o, j) < (h.tipo === 'basicoEspada' ? h.alcance + 1.5 : h.tipo === 'investida' ? h.alcance + 1.5 : h.lunge.r + 1) ? o : null;
@@ -1931,7 +1933,7 @@ export class Simulacao {
   // golpe do Quimera: dano (com crítico) e o inimigo voa para longe do ponto p
   bater(j, o, n, h, p = j) {
     this.ferir(o, n, j, h);
-    if (o.morto || !h.empurra || o.tipo === 'chefe' || TIPOS_INIMIGO[o.tipo]?.chefe || o.bm || o.firmeAte > this.tempo) return;
+    if (o.morto || o.veicAlvo || !h.empurra || o.tipo === 'chefe' || TIPOS_INIMIGO[o.tipo]?.chefe || o.bm || o.firmeAte > this.tempo) return;
     const d = Math.hypot(o.x - p.x, o.z - p.z) || 1, t = 0.22;
     o.dash = { vx: (o.x - p.x) / d * h.empurra / t, vz: (o.z - p.z) / d * h.empurra / t, t };
   }
@@ -4741,7 +4743,7 @@ export class Simulacao {
       this.ferir(o, h.dmg, c, h);
       if (h.impacto) this.evento({ t: 'impacto', x: r2(o.x), z: r2(o.z), ry: r2(c.ry), fx: h.chave });
       const emp = h.empurra || 1.2;
-      if (h.area && d > 0 && !o.treino) { o.x += (o.x - c.x) / d * emp; o.z += (o.z - c.z) / d * emp; this.colidir(o); }
+      if (h.area && d > 0 && !o.treino && !o.veicAlvo) { o.x += (o.x - c.x) / d * emp; o.z += (o.z - c.z) / d * emp; this.colidir(o); }
     }
     if (h.area && c.tipo === 'jogador') this.evento({ t: 'explosao', x: r2(c.x), z: r2(c.z), r: h.area, fx: h.chave });
   }
@@ -4766,6 +4768,7 @@ export class Simulacao {
   // h: a habilidade que acertou (skills do Quimera trazem crítico e efeitos: atordoa, congela, lento, vulnerável)
   ferir(alvo, n, de, h = null) {
     if (alvo.morto || alvo.arrancada || alvo.criando || alvo.voando) return; // voando: boss no ar (skill 'voo' ou 'sumir')
+    if (alvo.veicAlvo) return this.ferirVeiculo(alvo, n, de, h); // carrinho ou mercante mirado: dano no veículo (shared/transporte.js)
     if (alvo.tipo === 'jogador' && alvo.cenaAte > this.tempo) return; // vendo uma cena da história (cena())
     if (this.entrando(alvo)) return; // ainda carregando o jogo (ENTRADA_SEGURA)
     // Arena PvP (André 2026-11-21, shared/arena.js): dentro da partida só os dois times se acertam (nada de guerra nem
