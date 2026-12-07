@@ -197,10 +197,14 @@ func _texto_item(it: Dictionary) -> String:
 func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) -> Button:
 	var b := _botao(_texto_item(it), fn)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_color_override("font_color", _cor_rar(it))
-	b.add_theme_color_override("font_hover_color", _cor_rar(it).lightened(0.2))
+	var cor_t := _cor_rar(it)
+	if cor_t.get_luminance() < 0.45:
+		cor_t = cor_t.lightened(0.45)
+	b.add_theme_color_override("font_color", cor_t)
+	b.add_theme_color_override("font_hover_color", cor_t.lightened(0.2))
 	b.custom_minimum_size = Vector2(0, 46)
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_por_icone(b, it, 38)
 	if destaque:
 		var sb: StyleBoxFlat = tema.get_stylebox("pressed", "Button").duplicate()
 		sb.border_color = Color(1, 1, 0.7)
@@ -208,8 +212,33 @@ func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) 
 	pai.add_child(b)
 	return b
 
+func _por_icone(b: Button, it, tam: int) -> void:
+	var ic: Array = E.icone_item(it)
+	if ic[0] == null:
+		return
+	b.icon = ic[0]
+	b.expand_icon = false
+	b.add_theme_constant_override("icon_max_width", tam)
+	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(k, ic[1])
+	b.add_theme_color_override("icon_disabled_color", Color(ic[1].r, ic[1].g, ic[1].b, 0.4))
+
+func _icone_grande(pai: Control, it, tam := 96) -> void:
+	var ic: Array = E.icone_item(it)
+	if ic[0] == null:
+		return
+	var tr := TextureRect.new()
+	tr.texture = ic[0]
+	tr.modulate = ic[1]
+	tr.custom_minimum_size = Vector2(tam, tam)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pai.add_child(tr)
+
 func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
 	var r: Dictionary = D.RAR[int(it.rar)]
+	_icone_grande(pai, it)
 	pai.add_child(_rotulo(E.nome_item(it), 26, r.cor))
 	pai.add_child(_rotulo("%s · %s · Nível %d · Poder %d" % [r.nome, D.NOME_SLOT[it.slot], int(it.nv), E.poder_item(it)], 18, Color(0.85, 0.8, 0.7)))
 	var st := E.stats_item(it)
@@ -311,6 +340,9 @@ func _j_mochila() -> void:
 		else:
 			var b := _botao("%s: vazio" % D.NOME_SLOT[slot], func(): pass)
 			b.add_theme_color_override("font_color", Color(0.6, 0.55, 0.5))
+			_por_icone(b, {"eq": true, "base": {"arma": "espada", "cabeca": "elmo", "elmo": "elmo", "peito": "peito", "luvas": "luvas", "calca": "calca", "botas": "botas", "anel": "anel", "amuleto": "amuleto"}.get(slot, "")}, 38)
+			for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
+				b.add_theme_color_override(k, Color(0.3, 0.3, 0.3, 0.6))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			le.add_child(b)
 	# mochila
@@ -362,6 +394,7 @@ func _j_mochila() -> void:
 				refazer()))
 	else:
 		var d: Dictionary = D.ITENS.get(it.id, {})
+		_icone_grande(det, it)
 		det.add_child(_rotulo(d.get("nome", it.id), 26, d.get("cor", TEXTO)))
 		det.add_child(_rotulo("Quantidade: %d" % int(it.q), 20))
 		det.add_child(_rotulo(_descricao(it.id), 19, Color(0.85, 0.8, 0.7)))

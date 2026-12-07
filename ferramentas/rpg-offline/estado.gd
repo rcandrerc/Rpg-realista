@@ -73,6 +73,44 @@ static func nome_item(it: Dictionary) -> String:
 		return n
 	return D.ITENS[it.id].nome if D.ITENS.has(it.id) else it.id
 
+# ícone pintado do item (mesmos do jogo 3D) e a tinta para diferenciar o tier
+const ICONE_EQUIP := {"espada": "espada", "cajado": "cajado", "elmo": "chapeu_aco", "peito": "peitoral_aco", "luvas": "couro",
+	"calca": "calca_aco", "botas": "botas_aco", "anel": "reliquia_epica", "amuleto": "colar"}
+const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "minerio_ferro": ["minerio_ferro", Color(1, 1, 1)],
+	"minerio_prata": ["pedra", Color(0.95, 0.97, 1.1)], "minerio_ouro": ["pedra", Color(1.3, 1.1, 0.45)],
+	"minerio_obsidiana": ["carvao", Color(0.85, 0.7, 1.1)], "minerio_cristal": ["cristal", Color(1, 1, 1)],
+	"barra_cobre": ["barra_cobre", Color(1, 1, 1)], "barra_ferro": ["barra_ferro", Color(1, 1, 1)], "barra_prata": ["barra_aco", Color(1, 1, 1)],
+	"barra_ouro": ["barra_cobre", Color(1.25, 1.1, 0.45)], "barra_obsidiana": ["barra_ferro", Color(0.85, 0.6, 1.1)], "barra_cristal": ["barra_aco", Color(0.9, 0.75, 1.3)],
+	"essencia": ["alma_geada", Color(1, 1, 1)], "runa": ["runa_lendaria", Color(1, 1, 1)],
+	"pocao_vida": ["pocao", Color(1, 1, 1)], "pocao_vida_g": ["pocao", Color(1.15, 0.9, 0.9)], "pocao_mana": ["pocao_mana", Color(1, 1, 1)], "elixir_xp": ["pocao_xp", Color(1, 1, 1)],
+	"chave_0": ["passe_rio", Color(1, 1, 1)], "chave_1": ["passe_cristal", Color(1, 1, 1)], "chave_2": ["passe_forja", Color(1, 1, 1)],
+	"chave_3": ["passe_caverna", Color(1, 1, 1)], "chave_4": ["passe_velados", Color(1, 1, 1)], "chave_5": ["passe_vesper", Color(1, 1, 1)]}
+static var _icones := {}
+static func icone_item(it) -> Array:
+	var nome := ""
+	var tinta := Color(1, 1, 1)
+	if it is Dictionary and it.get("eq", false):
+		nome = ICONE_EQUIP.get(it.get("base", ""), "")
+	else:
+		var id: String = it.get("id", "") if it is Dictionary else str(it)
+		if ICONE_ITEM.has(id):
+			nome = ICONE_ITEM[id][0]
+			tinta = ICONE_ITEM[id][1]
+		elif id.begins_with("madeira_"):
+			nome = "lenha"
+			tinta = D.ITENS[id].cor.lightened(0.35) if D.ITENS.has(id) else tinta
+		elif id.begins_with("frag_"):
+			nome = "fragmento"
+			tinta = D.ITENS[id].cor.lightened(0.3) if D.ITENS.has(id) else tinta
+		elif D.ITENS.has(id) and id in D.ERVAS:
+			nome = "semente"
+			tinta = D.ITENS[id].cor.lightened(0.4)
+	if nome == "":
+		return [null, tinta]
+	if not _icones.has(nome):
+		_icones[nome] = load("res://icones/%s.png" % nome)
+	return [_icones[nome], tinta]
+
 static func cor_item(it: Dictionary) -> Color:
 	if it.get("eq", false):
 		return D.RAR[int(it.rar)].cor
