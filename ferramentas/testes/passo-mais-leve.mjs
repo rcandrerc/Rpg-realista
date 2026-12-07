@@ -54,6 +54,11 @@
 //     no envio (server/visao.js Veio) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
 //     cada passo). As mesmas mensagens que as de antes, passo a passo, com batidas e horas novas, árvores voltando e as
 //     bordas da lista; e os veios de cada mensagem conferidos também contra a regra do envio escrita no próprio teste.
+// 18. o monstro procura o jogador mais perto numa cópia compacta das posições (simulacao.js posJogadores), feita no laço
+//     dos monstros, onde nenhum jogador anda (antes, cada um dos ~540 monstros lia os ~44 corpos espalhados na memória:
+//     ~1,8 ms por passo na Oracle). Cada pergunta conferida na hora contra o caminho de antes e a lista inteira, e a cópia
+//     contra os jogadores de agora; com empates exatos, a borda do máximo, bosses e chefes (de mentira e de verdade) que
+//     empurram um jogador e mudam a ordem do Map no meio do laço, e perguntas diretas com x e z sem número, infinitos e -0.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -1038,4 +1043,124 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(L17.ruins === 0 && L17.fotos === 1300 && L17.msgs === 1300 * ids.length && L17.maxLista > 2000 && L17.comVeios > 500 && L17.enviados > 5000,
     `envio com a chave e o texto de cada veio só para o de perto: as mesmas ${L17.msgs} mensagens que o envio de antes (${L17.fotos} fotos com até ${L17.maxLista} árvores batidas, ${ids.length} celulares, ${L17.comVeios} mensagens com veios, ${L17.enviados} veios enviados; com batidas novas, horas novas, voltando, a hora de voltar igual a agora, sem número, cargas -0 e a memória de 30 s e de 1 s), e a mesma memória de cada um no fim`);
   ok(L17.ruinsRegra === 0, `os veios de cada uma das ${L17.msgs} mensagens e a memória de cada um no fim iguais aos da regra escrita no teste (só os de perto, de novo só quando a chave muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s)`);
+}
+
+// ---------- 18: o monstro procura o jogador mais perto na cópia compacta das posições (simulacao.js posJogadores) ----------
+{
+  const maisPertoP = Object.getPrototypeOf(s).maisPerto;
+  const L18 = { passos: 0, perguntas: 0, janela: 0, ruins: 0, ruinsAntes: 0, achou: 0, velha: 0, copias: 0, empates: 0, empateA: 0, empateB: 0, especiais: 0, mexidos: 0, borda: 0, bordaAchou: 0, diretas: 0, ruinsD: 0, achouD: 0 };
+  // quatro jogadores de verdade (os bots fora de time não são alvo de monstro): dois para o empate, um que o boss de mentira
+  // leva para perto do próximo monstro e um na borda do máximo (14 m)
+  const H = ['h18a', 'h18b', 'h18c', 'h18d'].map((id, k) => { s.adicionarJogador(id, 'Teste ' + k, undefined, { conta: 1800 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  // no laço dos monstros cada pergunta de monstro comum é conferida na hora contra o caminho de antes (o Map dos jogadores
+  // com distAbaixo: this._janelaPos desligado) e contra a lista inteira (pertoAntes); e a cópia contra os jogadores de agora
+  // (a mesma ordem e o mesmo x e z: nenhum jogador andou, entrou ou saiu desde que ela foi feita)
+  let copia = null, empate = null;
+  s.maisPerto = function (c, max = 22) {
+    const jan = this._janelaPos, r = maisPertoP.call(this, c, max);
+    if (c.tipo === 'jogador') return r;
+    L18.perguntas++;
+    if (!jan) return r;
+    L18.janela++;
+    this._janelaPos = false; const b = maisPertoP.call(this, c, max); this._janelaPos = jan;
+    if (r !== b) { L18.ruins++; if (L18.ruins < 4) console.error('maisPerto diferente do caminho de antes no passo', L18.passos, c.id, r?.id, b?.id); }
+    if (r !== pertoAntes(c, max)) { L18.ruinsAntes++; if (L18.ruinsAntes < 4) console.error('maisPerto diferente da lista inteira no passo', L18.passos, c.id); }
+    if (r) L18.achou++;
+    const P = this._posJog, J = [...this.jogadores.values()];
+    if (P !== copia) { L18.copias++; copia = P; }
+    if (!P || P.l.length !== J.length || J.some((o, i) => P.l[i] !== o || !Object.is(P.xz[2 * i], Number(o.x)) || !Object.is(P.xz[2 * i + 1], Number(o.z)))) L18.velha++;
+    if (empate && c === empate.m) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
+    return r;
+  };
+  // antes do laço dos monstros (passoTimes é o último antes dele): os jogadores de teste colados em monstros comuns, um
+  // empate exato (a mesma distância dos dois lados: o primeiro do Map ganha) e um na borda do máximo (14 m: não vale)
+  const comum = (e) => !e.morto && !e.bm && !e.hcSk && !e.treino && !e.sub && !e.cr && !e.sp?.missao && !(e.parado > s.tempo) && !(e.trava > 0);
+  const passoTimesP = Object.getPrototypeOf(s).passoTimes, passoCacasP = Object.getPrototypeOf(s).passoCacas;
+  let falsos = [];
+  s.passoTimes = function (dt) {
+    const r = passoTimesP.call(this, dt);
+    const M = this.inimigos.filter(comum); if (M.length < 8) return r;
+    for (const h of H) { h.vida = h.vidaMax; h.entrandoAte = 0; }
+    const m = M[(L18.passos * 7) % M.length], [a, b] = L18.passos % 2 ? [H[1], H[0]] : [H[0], H[1]];
+    m.x = Math.round(m.x) + 0.5; m.z = Math.round(m.z) + 0.5; // somas exatas: os dois a exatamente a mesma distância
+    a.x = m.x + 3.25; a.z = m.z + 1.5; b.x = m.x - 3.25; b.z = m.z - 1.5; a.y = b.y = m.y;
+    const ordem = [...this.jogadores.values()];
+    empate = { m, a: ordem.indexOf(a) < ordem.indexOf(b) ? a : b, b: ordem.indexOf(a) < ordem.indexOf(b) ? b : a };
+    const m2 = M[(L18.passos * 11 + 3) % M.length]; m2.x = Math.round(m2.x) + 0.5; H[3].x = m2.x + 14; H[3].z = m2.z; H[3].y = m2.y; // a 14 m exatos
+    const m3 = M[(L18.passos * 13 + 5) % M.length]; H[2].x = m3.x + (rnd() - 0.5) * 20; H[2].z = m3.z + (rnd() - 0.5) * 20; H[2].y = m3.y;
+    // de 3 em 3 passos, dois monstros viram boss de mundo e chefe da história de mentira: no passo deles o jogador c vai
+    // para perto do próximo monstro comum da lista e o Map muda de ordem (como um empurrão ou puxão de verdade)
+    if (L18.passos % 3 === 0) {
+      const i1 = this.inimigos.indexOf(M[(L18.passos * 17 + 1) % M.length]), i2 = this.inimigos.indexOf(M[(L18.passos * 19 + 2) % M.length]);
+      for (const [i, q] of [[i1, 'bm'], [i2, 'hcSk']]) {
+        const e = this.inimigos[i]; if (!e || e.bm || e.hcSk) continue;
+        falsos.push({ e, q, antes: { arena: e.arena, skillCd: e.skillCd, faseI: e.faseI, furia: e.furia } });
+        if (q === 'bm') { e.bm = 'teste18'; e.arena = { x: e.x, z: e.z, r: 10 }; } else e.hcSk = true;
+        e.skillCd = 99; e.faseI = 0;
+      }
+    }
+    return r;
+  };
+  const mexer = (S, b) => { // o "golpe" de todo boss e chefe (os de mentira e os de verdade): o jogador c vai para 1 m do próximo
+    // monstro comum e o Map muda de ordem
+    L18.especiais++;
+    const i = S.inimigos.indexOf(b), prox = S.inimigos.slice(i + 1).find(comum);
+    if (prox) { H[2].x = prox.x + 1; H[2].z = prox.z; H[2].y = prox.y; L18.mexidos++; }
+    const o = S.jogadores.get(H[0].id); S.jogadores.delete(H[0].id); S.jogadores.set(H[0].id, o);
+    return true;
+  };
+  s.passoBoss = function (b) { return mexer(this, b); };
+  s.passoChefeSkills = function (b) { return mexer(this, b); };
+  s.passoCacas = function (dt) { // logo depois do laço: os bosses de mentira voltam a ser monstros comuns
+    for (const { e, q, antes } of falsos) { delete e[q]; for (const [k, v] of Object.entries(antes)) { if (v === undefined) delete e[k]; else e[k] = v; } }
+    falsos = [];
+    return passoCacasP.call(this, dt);
+  };
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 600; i++) { s.passo(0.05); L18.passos++; }
+  console.warn = warn;
+  delete s.passoTimes; delete s.passoCacas; delete s.passoBoss; delete s.passoChefeSkills;
+  // perguntas feitas direto com a janela ligada, nas bordas: x e z sem número, infinitos, -0, longe demais para o quadrado
+  // (1e200), empates e máximos 0, -1, sem número e infinito (cada uma com a cópia nova, como no começo do laço)
+  const J0 = [...s.jogadores.values()], antes = J0.map((j) => ({ x: j.x, z: j.z, y: j.y }));
+  const M0 = s.inimigos.filter(comum).slice(0, 40), antesM = M0.map((e) => ({ x: e.x, z: e.z }));
+  const xs = [NaN, Infinity, -Infinity, -0, 0, 1e200, -1e200, 1e-300, 5e-324];
+  for (let k = 0; k < 400; k++) {
+    J0.forEach((j, q) => { const m = M0[(k + q) % M0.length]; j.x = m.x + (q % 5 === 0 ? xs[(k + q) % xs.length] : (rnd() - 0.5) * 30); j.z = m.z + (q % 7 === 0 ? xs[(k * 3 + q) % xs.length] : (rnd() - 0.5) * 30); });
+    if (k % 4 === 0) { const m = M0[k % M0.length]; m.x = Math.round(m.x) + 0.5; m.z = Math.round(m.z) + 0.5; H[0].x = m.x + 2; H[0].z = m.z; H[1].x = m.x - 2; H[1].z = m.z; H[2].x = m.x; H[2].z = m.z + 2; } // empate de três
+    if (k % 9 === 0) { const m = M0[(k + 1) % M0.length]; m.x = xs[k % xs.length]; }
+    for (const m of M0) for (const max of [0, -1, NaN, 3, 14, 22, 45, 5000, Infinity]) {
+      s._posJog = null; s._janelaPos = true; const r = maisPertoP.call(s, m, max); s._janelaPos = false;
+      const b = maisPertoP.call(s, m, max); L18.diretas++;
+      if (r !== b || r !== pertoAntes(m, max)) { L18.ruinsD++; if (L18.ruinsD < 4) console.error('maisPerto direto diferente', k, m.id, max, r?.id, b?.id); }
+      if (r) L18.achouD++;
+    }
+    M0.forEach((e, q) => { e.x = antesM[q].x; e.z = antesM[q].z; });
+  }
+  // a borda do máximo: Math.hypot abaixo de md com dx² + dz² acima de md² (a folga de 1e-9 do distAbaixo existe por eles),
+  // com o monstro em (0, 0) para o dx e o dz saírem exatos
+  const f64 = new Float64Array(1), i64 = new BigInt64Array(f64.buffer), ulp = (x, n) => { f64[0] = x; i64[0] += BigInt(n); return f64[0]; };
+  const mb = M0[0], mbx = mb.x, mbz = mb.z; mb.x = 0; mb.z = 0;
+  for (const md of [3, 14, 20, 22, 45]) for (let k = 0; k < 2000; k++) {
+    const t = 0.05 + k * 1.4 / 2000, dx = md * Math.cos(t), dz0 = md * Math.sin(t);
+    for (let u = -3; u <= 3; u++) {
+      const dz = ulp(dz0, u); if (!(Math.hypot(dx, dz) < md && dx * dx + dz * dz > md * md)) continue;
+      L18.borda++;
+      for (const h of H) { h.x = 9e6; h.z = 9e6; }
+      H[3].x = dx; H[3].z = dz;
+      s._posJog = null; s._janelaPos = true; const r = maisPertoP.call(s, mb, md); s._janelaPos = false;
+      const b = maisPertoP.call(s, mb, md);
+      if (r !== b || r !== pertoAntes(mb, md)) { L18.ruinsD++; if (L18.ruinsD < 4) console.error('maisPerto na borda diferente', md, dx, dz, r?.id, b?.id); }
+      if (r === H[3]) L18.bordaAchou++;
+    }
+  }
+  mb.x = mbx; mb.z = mbz;
+  s._posJog = null;
+  J0.forEach((j, q) => { j.x = antes[q].x; j.z = antes[q].z; j.y = antes[q].y; });
+  delete s.maisPerto;
+  ok(L18.ruins === 0 && L18.ruinsAntes === 0 && L18.velha === 0 && L18.passos === 600 && L18.janela > 100000 && L18.achou > 1000 && L18.copias > 600 && L18.especiais > 200 && L18.mexidos > 200,
+    `monstro procurando o jogador mais perto na cópia das posições igual ao caminho de antes e à lista inteira em ${L18.janela} perguntas no laço dos monstros (${L18.achou} com alvo; ${L18.copias} cópias, sempre iguais aos jogadores de agora; ${L18.especiais} passos de boss ou chefe empurrando um jogador e mudando a ordem do Map no meio do laço)`);
+  ok(L18.empates > 300 && L18.empateB === 0 && L18.empateA > 100, `empate exato: vale o primeiro do Map (${L18.empateA} de ${L18.empates} perguntas com o empate deram o primeiro; nenhuma o segundo)`);
+  ok(L18.ruinsD === 0 && L18.diretas > 100000 && L18.achouD > 10000 && L18.borda > 60 && L18.bordaAchou === L18.borda,
+    `perguntas diretas com a cópia iguais às de antes em ${L18.diretas} casos (${L18.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, empates e máximos 0, -1, sem número e infinito) e em ${L18.borda} pontos da borda do máximo (Math.hypot abaixo, dx² + dz² acima: todos achados)`);
 }
