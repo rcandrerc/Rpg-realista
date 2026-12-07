@@ -1027,6 +1027,7 @@ func montar_mundo(t: int) -> void:
 	for q in rio:
 		_carimbo(m_agua, q, 6.5 + 2.0 * sin(q.x * 0.05))
 	var lago := Vector2(lado * 95, 100)
+	pontos["lago"] = lago
 	_carimbo(m_agua, lago, 26.0)
 	_carimbo(m_agua, Vector2(lado * -90, -95), 18.0)
 	# praças: acampamento, arena, entrada da masmorra, pedreira
@@ -1121,6 +1122,7 @@ func montar_mundo(t: int) -> void:
 	for z in 4:
 		zonas.append([z / 4.0, (z + 1) / 4.0, nomes[z]])
 	_ruinas()
+	_pontos_interesse()
 	_ninhos()
 	_recursos()
 	_vegetacao()
@@ -1203,6 +1205,75 @@ func _ruinas() -> void:
 			estacoes.append({"id": "tesouro", "nome": "Baú antigo", "pos": pb, "chave": "%d_%d" % [tier, g]})
 			solidos.append([q, 0.9])
 			pontos["tesouros"] = pontos.get("tesouros", []) + [pb]
+
+# lugares para descobrir: cais no lago e acampamentos abandonados
+func _pontos_interesse() -> void:
+	var A := "res://modelos/aldeia/"
+	var P := "res://modelos/props/"
+	# cais: da margem do lago para dentro d'água
+	if pontos.has("lago") and not lava:
+		var lg: Vector2 = pontos.lago
+		var ini := Vector2.INF
+		var dir := Vector2.ZERO
+		for k in 16:
+			var d := Vector2(1, 0).rotated(k * TAU / 16.0)
+			for r in range(14, 40):
+				var q := lg + d * r
+				if mascara(m_agua, q.x, q.y) < 0.02:
+					if livre(q, 1.5) and mascara(m_estrada, q.x, q.y) < 0.1:
+						ini = q
+						dir = -d
+					break
+			if ini != Vector2.INF:
+				break
+		if ini != Vector2.INF:
+			var giro := -atan2(dir.y, dir.x)
+			var hb: float = max(altura(ini.x, ini.y), nivel_agua + 0.35)
+			for k in 6:
+				var q: Vector2 = ini + dir * (k * 2.0 + 1.0)
+				for lado_t in [-1.0, 1.0]:
+					var lt: Vector2 = q + Vector2(-dir.y, dir.x) * float(lado_t)
+					por(A + "Floor_WoodDark.gltf", Vector3(lt.x, hb, lt.y), giro, 1.0)
+				if k % 2 == 1:
+					for lado_c in [-1.0, 1.0]:
+						var po := MeshInstance3D.new()
+						var cm := CylinderMesh.new()
+						cm.top_radius = 0.12
+						cm.bottom_radius = 0.14
+						cm.height = 3.2
+						po.mesh = cm
+						var mt := StandardMaterial3D.new()
+						mt.albedo_color = Color(0.36, 0.25, 0.16)
+						po.material_override = mt
+						var off: Vector2 = Vector2(-dir.y, dir.x) * float(lado_c) * 1.95
+						po.position = Vector3(q.x + off.x, hb - 1.0, q.y + off.y)
+						add_child(po)
+			var fim: Vector2 = ini + dir * 11.0
+			por(P + "Barrel.gltf", Vector3(fim.x, hb, fim.y), 0.3, 0.9)
+			por(P + "Crate_Wooden.gltf", Vector3(ini.x + dir.x * 3 + dir.y * 0.6, hb, ini.y + dir.y * 3 - dir.x * 0.6), giro, 0.8)
+			pontos["pontes"].append({"a": ini - dir * 0.5, "b": ini + dir * 12.0, "dir": dir, "L": 12.5, "ha": hb, "hb": hb, "arco": 0.0})
+	# acampamentos abandonados: carroça, caixotes, barris e fogueira
+	pontos["acampamentos"] = []
+	for g in 3:
+		var q := _ponto_livre(45.0, 7.0, 0.15)
+		if q == Vector2.INF:
+			continue
+		var giro := rng.randf() * TAU
+		var base := Vector3(q.x, altura(q.x, q.y), q.y)
+		pontos.acampamentos.append(q)
+		por(A + "Prop_Wagon.gltf", base, giro, 1.3)
+		solidos.append([q, 2.2])
+		for k in 4:
+			var off := Vector2(rng.randf_range(2.5, 5.0), 0).rotated(giro + k * 1.6)
+			var pp := q + off
+			var nome: String = [P + "Crate_Wooden.gltf", P + "Barrel.gltf", A + "Prop_Crate.gltf", P + "Barrel.gltf"][k]
+			por(nome, Vector3(pp.x, altura(pp.x, pp.y), pp.y), rng.randf() * TAU, 1.0)
+			solidos.append([pp, 0.6])
+		var pf := q + Vector2(0, 4.5).rotated(giro)
+		fogueira(Vector3(pf.x, altura(pf.x, pf.y), pf.y))
+		for k in 3:
+			var cerca := q + Vector2(-4.0, -3.0 + k * 2.05).rotated(giro)
+			por(A + "Prop_WoodenFence_Single.gltf", Vector3(cerca.x, altura(cerca.x, cerca.y), cerca.y), giro + PI * 0.5, 1.0)
 
 func _ninhos() -> void:
 	var lista: Array = dados_mundo.monstros
