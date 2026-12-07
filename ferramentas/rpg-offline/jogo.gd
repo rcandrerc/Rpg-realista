@@ -80,7 +80,11 @@ func _ready() -> void:
 	cam.fov = 58
 	cam.far = 400.0
 	add_child(cam)
-	for n in ["golpe1", "golpe2", "minerar1", "minerar2", "clique", "nivel", "pegar", "erro", "moedas", "cortar", "forja", "bau", "espada", "magia", "passo0", "passo1", "passo2", "passo3"]:
+	for n in ["golpe1", "golpe2", "minerar1", "minerar2", "clique", "nivel", "pegar", "erro", "moedas", "cortar", "forja", "bau", "espada", "magia", "passo0", "passo1", "passo2", "passo3",
+			"esp_corte_1", "esp_corte_2", "esp_corte_3", "esp_corte_forte_1", "esp_corte_forte_2", "esp_giro_1", "esp_giro_2", "esp_esmagar",
+			"esp_estocada_1", "esp_pisao", "esp_vento_forte_1", "explosao", "q_bola_lanca_1", "q_bola_explode_1", "q_meteoro_cai_1",
+			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
+			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
@@ -452,8 +456,9 @@ func atacar() -> void:
 		var vm: float = 1.6 * vel
 		heroi.acao("magia", (0.8 - 0.35) / vm + 0.3, vm, 0.1, 0.35)
 		_brilho_mao(Color(0.5, 0.8, 1.0), (0.8 - 0.35) / vm)
-		_agendar(t + (0.8 - 0.35) / vm, func(): _lancar_bola(st.atk + st.magia, 1.0, 0.0, Color(0.5, 0.8, 1.0), 0.2))
-		som("magia", randf_range(1.1, 1.3))
+		_agendar(t + (0.8 - 0.35) / vm, func():
+			_lancar_bola(st.atk + st.magia, 1.0, 0.0, Color(0.5, 0.8, 1.0), 0.2)
+			som("faisca_lanca", randf_range(1.0, 1.15)))
 		return
 	if t > combo_ate:
 		combo = 0
@@ -465,7 +470,7 @@ func atacar() -> void:
 	var forte := combo == 2
 	combo = (combo + 1) % 3
 	combo_ate = t + ate_pico + 0.9
-	som("espada", randf_range(0.9, 1.1))
+	som("esp_corte_forte_1" if combo == 0 else "esp_corte_%d" % (1 + randi() % 3), randf_range(0.95, 1.08))
 	var cor_r: Color = Color(1.0, 0.95, 0.8, 0.9) if not forte else Color(1.0, 0.75, 0.35, 1.0)
 	var mult: float = g[4]
 	var giro_z: float = g[5]
@@ -501,11 +506,14 @@ func habilidade(i: int) -> void:
 		"poderoso":
 			# corte de cima: racha o chão na frente
 			var hab := _hab_anim("poder2", 0.35, 1.3)
-			_agendar(hab.em(1.2), func(): _rastro(Color(1.0, 0.8, 0.4, 1.0), PI * 0.5, 2.6))
+			_agendar(hab.em(1.2), func():
+				_rastro(Color(1.0, 0.8, 0.4, 1.0), PI * 0.5, 2.6)
+				som("esp_corte_forte_2"))
 			_agendar(hab.em(1.33), func():
 				var c := heroi.position + _frente() * 1.8
 				_golpe_cone(st.atk * 2.8, 3.6, 70.0, true, true)
 				_impacto(c, Color(1.0, 0.75, 0.35), 2.6)
+				som("esp_esmagar")
 				_parar(0.07))
 		"redemoinho":
 			var hab := _hab_anim("combo_duplo", 0.85, 1.35)
@@ -515,6 +523,7 @@ func habilidade(i: int) -> void:
 				var cor: Color = cores[i_g]
 				var forte := i_g == 2
 				_agendar(hab.em(tg - 0.06), func():
+					som("esp_giro_%d" % (1 + randi() % 2), randf_range(0.95, 1.1))
 					_rastro(cor, 0.15, 3.4)
 					_rastro(cor, PI + 0.15, 3.4))
 				_agendar(hab.em(tg), func():
@@ -526,7 +535,9 @@ func habilidade(i: int) -> void:
 		"grito":
 			var hab := _hab_anim("energia", 0.1, 1.15)
 			_aura(Color(1.0, 0.35, 0.15), 1.2)
+			som("q_carga_fogo", 0.8)
 			_agendar(hab.em(0.5), func():
+				som("pouso_forte", 0.8)
 				buffs["grito"] = agora() + 12.0
 				_onda(heroi.position, 6.0, Color(1, 0.4, 0.2))
 				_onda(heroi.position, 3.5, Color(1, 0.8, 0.3))
@@ -549,6 +560,7 @@ func habilidade(i: int) -> void:
 			var t0 := hab.em(0.47)
 			var t1 := hab.em(1.17)
 			_agendar(t0, func():
+				som("q_salto_1")
 				invencivel_ate = max(invencivel_ate, agora() + (t1 - t0) + 0.1)
 				var tw := create_tween()
 				tw.tween_method(func(k: float):
@@ -557,6 +569,8 @@ func habilidade(i: int) -> void:
 			_agendar(t1, func():
 				_golpe_area(heroi.position, 4.5, st.atk * 3.2)
 				_impacto(heroi.position, Color(1.0, 0.6, 0.25), 4.5)
+				som("esp_pisao")
+				som("pouso_forte")
 				_tremer(0.25)
 				_parar(0.08))
 		"estocada":
@@ -565,6 +579,7 @@ func habilidade(i: int) -> void:
 			var f := _frente()
 			var fim: Vector3 = mapa.limitar(ini + f * 7.0, 0.35)
 			_agendar(hab.em(0.62), func():
+				som("esp_estocada_1")
 				invencivel_ate = max(invencivel_ate, agora() + 0.3)
 				var tw := create_tween()
 				tw.tween_method(func(k: float):
@@ -587,12 +602,15 @@ func habilidade(i: int) -> void:
 			_agendar(hab.em(0.83), func():
 				_golpe_cone(st.atk * 2.0, 3.2, 80.0, true, true)
 				_onda_corte(st.atk * 4.0, Color(1.0, 0.85, 0.4))
+				som("esp_vento_forte_1")
 				_parar(0.06))
 		"bola":
 			var hab := _hab_anim("magia_frente", 0.55, 1.35)
 			_brilho_mao(Color(1, 0.5, 0.15), hab.em(1.13) - agora())
-			_agendar(hab.em(1.13), func(): _lancar_bola((st.atk + st.magia) * 2.6, 1.0, 2.4, Color(1, 0.45, 0.15), 0.42))
-			som("magia", 0.8)
+			som("q_carga_fogo")
+			_agendar(hab.em(1.13), func():
+				_lancar_bola((st.atk + st.magia) * 2.6, 1.0, 2.4, Color(1, 0.45, 0.15), 0.42)
+				som("q_bola_lanca_1"))
 		"chuva":
 			var hab := _hab_anim("magia_cima", 0.2, 1.15)
 			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 5.0
@@ -607,6 +625,7 @@ func habilidade(i: int) -> void:
 			var hab := _hab_anim("cura", 0.4, 1.2)
 			_aura(Color(0.4, 1.0, 0.5), 1.4)
 			_agendar(hab.em(1.0), func():
+				som("q_cura")
 				var cura: float = st.hp * 0.35
 				E.s.hp = min(st.hp, E.s.hp + cura)
 				_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(cura), Color(0.4, 1.0, 0.5), 1.2)
@@ -615,7 +634,9 @@ func habilidade(i: int) -> void:
 		"nova":
 			var hab := _hab_anim("magia_chao", 0.65, 1.3)
 			_brilho_mao(Color(0.6, 0.85, 1.0), hab.em(1.27) - agora())
+			som("q_carga_gelo")
 			_agendar(hab.em(1.27), func():
+				som("q_gelo_1")
 				_espinhos(heroi.position, 5.0, Color(0.65, 0.88, 1.0))
 				_onda(heroi.position, 5.5, Color(0.6, 0.85, 1.0))
 				_tremer(0.12)
@@ -626,7 +647,9 @@ func habilidade(i: int) -> void:
 		"lanca":
 			var hab := _hab_anim("magia", 0.35, 1.25)
 			_brilho_mao(Color(0.75, 0.5, 1.0), hab.em(0.8) - agora())
+			som("q_carga_arcano")
 			_agendar(hab.em(0.8), func():
+				som("faisca_lanca", 0.7)
 				var o := heroi.position + Vector3(0, 1.3, 0)
 				var f := _frente()
 				if alvo and alvo.vivo():
@@ -645,7 +668,10 @@ func habilidade(i: int) -> void:
 			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 7.0
 			_aviso_chao(c, 5.0, hab.em(1.4) - agora() + 0.9, Color(1.0, 0.6, 0.2, 0.3))
 			_aura(Color(1.0, 0.45, 0.15), 1.6)
-			_agendar(hab.em(1.4), func(): _meteoro(c, (st.atk + st.magia) * 5.0))
+			som("q_carga_fogo", 0.7)
+			_agendar(hab.em(1.4), func():
+				som("q_meteoro_cai_1")
+				_meteoro(c, (st.atk + st.magia) * 5.0))
 
 # toca a animação da habilidade a partir de "ini" (pula a preparação parada) na velocidade "vel".
 # Devolve um objeto com em(t): a hora real em que o tempo t da animação acontece.
@@ -889,7 +915,7 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 	d = max(1.0, d)
 	if st.roubo > 0.0:
 		E.s.hp = min(st.hp, E.s.hp + d * st.roubo / 100.0)
-	som("golpe2" if crit or forte else "golpe1", randf_range(0.9, 1.15))
+	som("acerto_forte_1" if crit or forte else ("acerto_%d" % (1 + randi() % 2)), randf_range(0.9, 1.15))
 	_numero(m.position + Vector3(0, m.altura_cabeca(), 0), str(int(d)) + ("!" if crit else ""), Color(1, 0.85, 0.2) if crit else Color(1, 1, 1), 1.4 if crit else 1.0)
 	_faisca(m.position + Vector3(0, m.altura_cabeca() * 0.55, 0))
 	if forte and not m.chefe:
@@ -971,6 +997,7 @@ func _projeteis(dt: float, _t: float) -> void:
 					_explosao(Vector3(p.no.position.x, bateu.position.y + 0.8, p.no.position.z), p.cor, p.area)
 				else:
 					_bater(bateu, p.dano)
+					som("faisca_acerto", randf_range(0.95, 1.1))
 			p.no.queue_free()
 			projeteis.remove_at(i)
 		else:
@@ -1222,6 +1249,7 @@ func _ia(dt: float, t: float) -> void:
 							_onda(m.position, alc, Color(1, 0.25, 0.15))
 							_impacto(m.position + Vector3(sin(m.rotation.y), 0, cos(m.rotation.y)) * 1.2, Color(1, 0.35, 0.2), alc * 0.8)
 							_tremer(0.18 if m.chefe else 0.1)
+							som("esp_pisao", 0.8)
 						if d < alc:
 							var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * (1.5 if m.get_meta("area", false) else 1.0)
 							_ferir_heroi(dano)
@@ -1534,6 +1562,7 @@ func _raio(c: Vector3) -> void:
 	mi.position = c + Vector3(0, 4.5, 0)
 	efeitos.append({"no": mi, "vida": 0.35, "tipo": "some", "mat": m})
 	_onda(c, 2.2, Color(0.6, 0.5, 1.0))
+	som("q_raio_%d" % (1 + randi() % 2), randf_range(0.9, 1.1))
 
 func _faisca(p: Vector3) -> void:
 	_poeira(p, Color(1, 0.9, 0.6))
@@ -1714,6 +1743,7 @@ func _explosao(p: Vector3, cor: Color, r: float) -> void:
 		m.albedo_color.a = 0.8 * (1.0 - k))
 	_particulas(p, cor, 30, 8.0, 0.7, 0.3, -5.0, 180.0)
 	_particulas(p, Color(0.25, 0.2, 0.18, 0.7), 12, 2.5, 1.2, 0.8, 1.5, 180.0)
+	som("q_bola_explode_1", randf_range(0.9, 1.1))
 	_clarao(p, cor, r * 3.0, 0.45)
 	_tremer(0.1)
 
@@ -1947,6 +1977,7 @@ func _meteoro(c: Vector3, base: float) -> void:
 			_golpe_area(chao, 5.0, base)
 			_impacto(chao, Color(1.0, 0.5, 0.2), 5.0)
 			_explosao(chao + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 5.0)
+			som("q_meteoro_impacto_1")
 			_tremer(0.35)
 			_parar(0.09))
 
