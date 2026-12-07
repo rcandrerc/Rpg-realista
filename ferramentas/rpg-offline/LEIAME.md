@@ -9,7 +9,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   estrada até a arena do chefe, rio com pontes, lagos, ruínas, pedreira, florestas, 4 regiões com nível crescente.
 - Masmorras (uma por mundo, 10 andares): salas com ondas, portas que abrem ao limpar, guardião no fim, prêmios.
 - Equipamento em 8 encaixes, 6 raridades (Comum a Mítico) com atributos sorteados, aprimorar até +20 (chance cai
-  depois do +5), reforjar atributos. Estilo pela arma: espada (corpo a corpo) ou cajado (magia), 3 habilidades cada.
+  depois do +5), reforjar atributos. Estilo pela arma: espada (corpo a corpo) ou cajado (magia), 6 habilidades cada (4 no botão, troca em Herói > Habilidades).
 - Mochila, baú, forja (fundir, forjar, aprimorar, reforjar), bancada (chaves), alquimia (poções), loja.
 - Coleta: mineração, corte e colheita, cada uma com nível próprio. Salva sozinho (user://save.json).
 
@@ -33,3 +33,5 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Sons das habilidades (`sons/esp_*`, `q_*`, `faisca_*`, `acerto_*`, `explosao`, `pouso_forte`): os mesmos do jogo 3D
   (`godot-prototipo/sons`, CC0/Pixabay), créditos em `sons/LICENCAS-jogo3d.md`.
 - Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).
+- Ícones dos itens (`icones/`): os mesmos ícones pintados da mochila do jogo 3D (`godot-prototipo/icones/itens/`,
+  próprios, ver a tabela de recursos do README do jogo); as variações de tier são tintas no código.
