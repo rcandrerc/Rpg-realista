@@ -137,6 +137,10 @@ const MODELO_MONSTRO := {
 	"golem": {"arq": "GolemLava.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01377, "alt": 2.8, "tipo": "grande", "anims": "res://anims/mx_golemlava.res"},
 }
 
+# bestiário: marcos de abates por tipo de monstro (+3% de dano e XP contra ele em cada um)
+const BESTIARIO_MARCOS := [25, 100, 400, 1500, 5000]
+const BESTIARIO_BONUS := 0.03
+
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
 	"aranha_mata": ["aranha", Color(0.35, 0.55, 0.25)], "vespa_rubra": ["vespa", Color(0.9, 0.3, 0.2)],

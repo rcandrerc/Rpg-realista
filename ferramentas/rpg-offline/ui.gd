@@ -407,6 +407,40 @@ func _j_mochila() -> void:
 			sel = -1
 			refazer()))
 
+# ================= bestiário =================
+func _j_bestiario() -> void:
+	var v := _painel("Bestiário")
+	v.add_child(_rotulo("Cada marco de monstros derrotados dá +3% de dano e de experiência contra aquele tipo. Marcos: 25, 100, 400, 1500 e 5000.", 18, Color(0.85, 0.8, 0.7)))
+	var c := _rolagem(v)
+	for t in D.MUNDOS.size():
+		var mu: Dictionary = D.MUNDOS[t]
+		c.add_child(_rotulo(mu.nome, 24, OURO))
+		var lista: Array = mu.monstros.duplicate()
+		lista.append(mu.chefe)
+		var grade := GridContainer.new()
+		grade.columns = 2
+		grade.add_theme_constant_override("h_separation", 30)
+		c.add_child(grade)
+		for id in lista:
+			var n: int = int(E.s.bestiario.get(id, 0))
+			var nv := E.bestiario_nivel(id)
+			var prox := 0
+			for mc in D.BESTIARIO_MARCOS:
+				if n < mc:
+					prox = mc
+					break
+			var nome: String = D.NOME_MONSTRO.get(id, id) if n > 0 else "???"
+			var txt := "%s  ·  %d derrotados" % [nome, n]
+			if nv > 0:
+				txt += "  ·  +%d%%" % int(nv * D.BESTIARIO_BONUS * 100)
+			if prox > 0 and n > 0:
+				txt += "  (próximo: %d)" % prox
+			var r := _rotulo(txt, 19, TEXTO if n > 0 else Color(0.5, 0.5, 0.5))
+			r.custom_minimum_size = Vector2(500, 0)
+			if id == mu.chefe and n > 0:
+				r.add_theme_color_override("font_color", Color(1, 0.65, 0.35))
+			grade.add_child(r)
+
 func _descricao(id: String) -> String:
 	var d: Dictionary = D.ITENS[id]
 	match d.tipo:
@@ -479,6 +513,7 @@ func _j_heroi() -> void:
 		c2.add_child(_rotulo("%s: nível %d  (%d%%)" % [c[1], int(dado[0]), int(100.0 * float(dado[1]) / E.xp_coleta(int(dado[0])))], 20))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_botao("Habilidades", func(): abrir("habilidades")))
+	c2.add_child(_botao("Bestiário", func(): abrir("bestiario")))
 	c2.add_child(_botao("Aparência (penteado e traje)", func(): abrir("aparencia")))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Progresso", 24, OURO))

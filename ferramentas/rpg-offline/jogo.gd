@@ -936,7 +936,7 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 	var st := E.stats()
 	var crit: bool = randf() * 100.0 < st.crit or _critico_garantido
 	_critico_garantido = false
-	var d := D.dano(_ataque_atual(base), m.def, E.s.nivel) * randf_range(0.9, 1.1)
+	var d := D.dano(_ataque_atual(base), m.def, E.s.nivel) * randf_range(0.9, 1.1) * (1.0 + E.bestiario_nivel(m.modelo) * D.BESTIARIO_BONUS)
 	if crit:
 		d *= 1.0 + st.critdano / 100.0
 	d = max(1.0, d)
@@ -1079,6 +1079,12 @@ func _renascer() -> void:
 func _matou(m: Monstro) -> void:
 	var st := E.stats()
 	E.s.abates = int(E.s.abates) + 1
+	var nb_antes := E.bestiario_nivel(m.modelo)
+	E.s.bestiario[m.modelo] = int(E.s.bestiario.get(m.modelo, 0)) + 1
+	var nb := E.bestiario_nivel(m.modelo)
+	if nb > nb_antes:
+		E.aviso("Bestiário: %s nível %d! +%d%% de dano e XP contra eles" % [D.NOME_MONSTRO.get(m.modelo, m.modelo), nb, int(nb * D.BESTIARIO_BONUS * 100)], Color(0.95, 0.8, 0.45))
+		som("nivel", 1.3)
 	if alvo == m:
 		alvo = null
 	# experiência com penalidade para monstro muito mais fraco
@@ -1089,6 +1095,7 @@ func _matou(m: Monstro) -> void:
 	var xp := D.xp_monstro(m.nv) * k * (3.0 if m.elite else 1.0) * (25.0 if m.chefe else 1.0)
 	if lugar == "masmorra":
 		xp *= 1.5
+	xp *= 1.0 + nb * D.BESTIARIO_BONUS
 	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)

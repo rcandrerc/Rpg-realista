@@ -20,7 +20,7 @@ static func novo() -> void:
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
 		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
-		"barras": ["", "", ""], "buff_xp": 0.0,
+		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {},
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
@@ -110,6 +110,15 @@ static func icone_item(it) -> Array:
 	if not _icones.has(nome):
 		_icones[nome] = load("res://icones/%s.png" % nome)
 	return [_icones[nome], tinta]
+
+# bestiário: quantos de cada monstro ela já derrotou; cada marco dá +3% de dano e de XP contra ele
+static func bestiario_nivel(id: String) -> int:
+	var n: int = int(s.get("bestiario", {}).get(id, 0))
+	var nv := 0
+	for mc in D.BESTIARIO_MARCOS:
+		if n >= mc:
+			nv += 1
+	return nv
 
 static func cor_item(it: Dictionary) -> Color:
 	if it.get("eq", false):
