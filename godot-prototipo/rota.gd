@@ -250,7 +250,7 @@ func _mais_perto_seco(p: Vector2) -> int:
 	var raio := 16.0
 	# FPS (toque no mapa lento, 2026-12-03): no máximo 60 ms aqui; passou, fica com o mais perto (como quando a conta
 	# acaba) e não guarda (na próxima tenta de novo)
-	var ate := Time.get_ticks_usec() + 60000
+	var ate := Time.get_ticks_usec() + int(60000 / lento)
 	var cortou := false
 	while raio <= 2048.0 and achou < 0 and conta < 150000.0 and not cortou:
 		var c := _cel_pts(p)
@@ -554,7 +554,6 @@ var _planejada := PackedVector2Array() # a última rota de planejar (outra rota 
 var _alvo_livre := Vector2.INF
 var _degrau := 0.45
 var _carrinho := false # dirigindo o carrinho: até a água rasa é parede
-var _desvio_ate := 0 # usec: prazo do desvio (_contornar)
 var _h_ult := NAN # _livre: chão no ponto quando tem sólido perto (NAN = só o relevo) # o lugar marcado (o NPC é obstáculo, mas o fim do trecho sempre vale)
 
 # dá para passar com o centro do herói em p, com folga r até a borda do que bate. Chamada milhares de vezes por rota:
@@ -665,6 +664,13 @@ func _reto_livre(a: Vector2, b: Vector2, r: float) -> bool:
 # quando ele chega neles (no campo aberto ele quase não sai da linha reta: poucos quadrados para conferir)
 const _VIZ8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 func _desvio(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> PackedVector2Array:
+	var st := _desvio_novo(a, b, r, margem)
+	_desvio_rodar(st, 1 << 62)
+	return st.res
+
+# o desvio em partes (caminho automático travando em cerca e casa, André 2026-12-07): o prazo do #1218 cortava o desvio no
+# meio e o trecho ficava reto, por cima da casa. Agora a conta guarda onde parou e continua no quadro seguinte
+func _desvio_novo(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> Dictionary:
 	var cel := DESVIO_CEL
 	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(margem, margem)
 	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(margem, margem)
@@ -675,23 +681,49 @@ func _desvio(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> Packe
 	var nz: int = ceili((hi.y - lo.y) / cel) + 1
 	var ia := Vector2i(clampi(roundi((a.x - lo.x) / cel), 0, nx - 1), clampi(roundi((a.y - lo.y) / cel), 0, nz - 1))
 	var ib := Vector2i(clampi(roundi((b.x - lo.x) / cel), 0, nx - 1), clampi(roundi((b.y - lo.y) / cel), 0, nz - 1))
-	var livre := {ia: true, ib: true} # quadrado -> passa (conferido uma vez só)
-	var alt := {} # quadrado -> chão (só onde tem sólido perto; os outros são relevo)
-	var g := {ia: 0.0}
-	var de := {}
-	var fechado := {}
-	var hf := func(c: Vector2i) -> float: return Vector2(c - ib).length()
-	var heap_f := PackedFloat32Array([hf.call(ia)])
+	var h0 := Vector2(ia - ib).length()
 	var heap_c: Array[Vector2i] = [ia]
-	var abertos := 0
-	var melhor := ia # quadrado mais perto do fim que deu para alcançar (NPC atrás do balcão: chega na frente dele)
-	var melhor_h: float = hf.call(ia)
+	return {"a": a, "b": b, "r": r, "cel": cel, "lo": lo, "nx": nx, "nz": nz, "ia": ia, "ib": ib,
+		"livre": {ia: true, ib: true}, # quadrado -> passa (conferido uma vez só)
+		"alt": {}, # quadrado -> chão (só onde tem sólido perto; os outros são relevo)
+		"g": {ia: 0.0}, "de": {}, "fechado": {}, "heap_f": PackedFloat32Array([h0]), "heap_c": heap_c, "abertos": 0,
+		"melhor": ia, # quadrado mais perto do fim que deu para alcançar (NPC atrás do balcão: chega na frente dele)
+		"melhor_h": h0, "feito": false, "res": PackedVector2Array()}
+
+# roda o desvio até acabar (true, caminho em st.res: vazio se não tem) ou até o relógio passar de ate (false, continua depois)
+func _desvio_rodar(st: Dictionary, ate: int) -> bool:
+	if st.feito:
+		return true
+	var a: Vector2 = st.a
+	var b: Vector2 = st.b
+	var r: float = st.r
+	var cel: float = st.cel
+	var lo: Vector2 = st.lo
+	var nx: int = st.nx
+	var nz: int = st.nz
+	var ia: Vector2i = st.ia
+	var ib: Vector2i = st.ib
+	var livre: Dictionary = st.livre
+	var alt: Dictionary = st.alt
+	var g: Dictionary = st.g
+	var de: Dictionary = st.de
+	var fechado: Dictionary = st.fechado
+	var heap_f: PackedFloat32Array = st.heap_f
+	var heap_c: Array[Vector2i] = st.heap_c
+	var abertos: int = st.abertos
+	var melhor: Vector2i = st.melhor
+	var melhor_h: float = st.melhor_h
+	var hf := func(c: Vector2i) -> float: return Vector2(c - ib).length()
 	while not heap_c.is_empty() and abertos < DESVIO_MAX:
 		# FPS (toque no mapa lento, 2026-12-03): o prazo de _contornar (0,15 s pela rota toda) só era olhado entre um trecho e
 		# outro; um desvio grande sozinho (4.000 quadrados, de novo com a volta maior) passava de 1 s no celular. Agora o
 		# desvio também para no prazo e o trecho fica como ficava quando o prazo acabava (reto)
-		if abertos & 31 == 0 and Time.get_ticks_usec() > _desvio_ate:
-			return PackedVector2Array()
+		if abertos & 31 == 0 and Time.get_ticks_usec() > ate: # guarda onde parou (PackedFloat32Array é cópia: volta no st)
+			st.heap_f = heap_f
+			st.abertos = abertos
+			st.melhor = melhor
+			st.melhor_h = melhor_h
+			return false
 		# tira o menor
 		var u: Vector2i = heap_c[0]
 		var n_ult := heap_c.size() - 1
@@ -776,11 +808,14 @@ func _desvio(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> Packe
 					heap_c[pai] = heap_c[pos]
 					heap_c[pos] = tc2
 					pos = pai
+	st.feito = true
+	st.heap_f = PackedFloat32Array()
+	st.heap_c = [] as Array[Vector2i]
 	var fim := ib
 	if not de.has(ib):
 		# não chega no lugar exato: vai até o mais perto que dá, se for perto (o resto o herói tenta e para ali)
 		if melhor == ia or melhor_h * cel > PERTO_DESVIO:
-			return PackedVector2Array()
+			return true
 		fim = melhor
 	var ids: Array[Vector2i] = [fim]
 	while ids[ids.size() - 1] != ia:
@@ -806,11 +841,13 @@ func _desvio(a: Vector2, b: Vector2, r: float, margem := DESVIO_MARGEM) -> Packe
 		for s in range(1, n + 1):
 			out.append(A.lerp(B, float(s) / n))
 		k0 = k1
-	return out
+	st.res = out
+	return true
 
 # troca cada trecho da rota que bate em algo pelo desvio (o primeiro trecho sai do herói)
 func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 	_justo = PackedByteArray()
+	_pend_plan = []
 	if r.is_empty() or m.heroi == null or m.mov == null or m.terreno == null:
 		_justo.resize(r.size())
 		return r
@@ -825,16 +862,17 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		_justo.resize(r.size())
 		return r
 	var t0 := Time.get_ticks_usec()
-	_desvio_ate = t0 + 150000
+	var ate := t0 + int(150000 / lento) # 0,15 s no máximo para a rota toda; o que não deu fica pendente e termina andando (_pendentes_rodar)
 	var out := PackedVector2Array()
 	var justo := PackedByteArray()
+	var pend: Array = []
 	var a := _heroi()
 	var ultimo := r.size() - 1
 	var pulou := false
 	for k in r.size():
 		var b: Vector2 = r[k]
 		# ponto da rede dentro de algo (as ruas das casas acabam no meio do poço da praça): pula, o desvio dá a volta
-		if k < ultimo and Time.get_ticks_usec() - t0 < 150000 and not _livre(b, DESVIO_FOLGA_PE):
+		if k < ultimo and Time.get_ticks_usec() < ate and not _livre(b, DESVIO_FOLGA_PE):
 			pulou = true
 			continue
 		# fora da estrada (o primeiro e o último trecho, ou um pulo longo): folga do carrinho; na estrada, a de quem anda
@@ -842,19 +880,18 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		pulou = false
 		var feito := false
 		# na estrada (pontos a 2 m) só o ponto conta (acima): a linha entre dois pontos da rua não precisa de conferência
-		if fora and Time.get_ticks_usec() - t0 < 150000: # 0,15 s no máximo para a rota toda (rota enorme: o resto fica como era)
-			for folga in ([DESVIO_FOLGA, DESVIO_FOLGA_PE] if fora else [DESVIO_FOLGA_PE]):
-				if _reto_livre(a, b, folga):
-					break
-				var d := _desvio(a, b, folga)
-				if d.is_empty() and folga == DESVIO_FOLGA_PE: # nem a pé: a volta é maior (a porta da casa fica do outro lado)
-					d = _desvio(a, b, folga, DESVIO_MARGEM * 2.5)
-				if not d.is_empty():
-					for q in d:
+		if fora:
+			var pj := _perna_nova(a, b)
+			if Time.get_ticks_usec() < ate and _perna_rodar(pj, ate):
+				if not pj.res.is_empty():
+					for q in pj.res:
 						out.append(q)
 						justo.append(1)
 					feito = true
-					break
+			else: # o prazo acabou: o trecho fica reto por enquanto e o desvio termina enquanto o herói anda
+				pj.de = out.size()
+				pj.k = out.size()
+				pend.append(pj)
 		if not feito:
 			out.append(b)
 			justo.append(0)
@@ -867,15 +904,99 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		while k < out.size() - 1:
 			var ida: Vector2 = out[k] - out[k - 1]
 			var volta: Vector2 = out[k + 1] - out[k]
-			if ida.dot(volta) < 0.0 and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
+			if ida.dot(volta) < 0.0 and not _tem_pendente(pend, k) and _reto_livre(out[k - 1], out[k + 1], DESVIO_FOLGA_PE):
 				out.remove_at(k)
 				justo.remove_at(k)
+				for pj in pend:
+					if pj.k > k:
+						pj.k -= 1
+						pj.de -= 1
 				mexeu = true
 			else:
 				k += 1
 	_justo = justo
 	_planejada = out
+	_pend_plan = pend
 	return out
+
+func _tem_pendente(pend: Array, k: int) -> bool:
+	for pj in pend:
+		if pj.k == k:
+			return true
+	return false
+
+# um trecho da rota com desvio: tenta a folga do carrinho, a de quem anda e a volta maior, nessa ordem (como antes)
+var _pend_plan: Array = [] # trechos que a última rota de planejar deixou para depois
+var _pend: Array = [] # os da rota de agora (caminho), em ordem; o herói espera no começo de um que ainda não acabou
+var _retentou := 0 # travou: refaz o desvio dali (no máximo 2 vezes por ponto da rota)
+var _retentou_i := -1
+var lento := 1.0 # só nos testes: finge um celular N vezes mais lento (os prazos ficam N vezes menores)
+const PEND_QUADRO := 4000 # usec por quadro para terminar os desvios pendentes (andando)
+const PEND_ESPERA := 20000 # usec por quadro com o herói parado esperando o desvio
+func _perna_nova(a: Vector2, b: Vector2) -> Dictionary:
+	return {"a": a, "b": b, "t": 0, "sub": null, "feito": false, "res": PackedVector2Array(), "de": -1, "k": -1,
+		"alvo": _alvo_livre, "degrau": _degrau, "carrinho": _carrinho}
+
+func _perna_rodar(pj: Dictionary, ate: int) -> bool:
+	if pj.feito:
+		return true
+	_alvo_livre = pj.alvo
+	_degrau = pj.degrau
+	_carrinho = pj.carrinho
+	var tent := [[DESVIO_FOLGA, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM], [DESVIO_FOLGA_PE, DESVIO_MARGEM * 2.5]]
+	while int(pj.t) < tent.size():
+		var folga: float = tent[pj.t][0]
+		if pj.sub == null:
+			if Time.get_ticks_usec() > ate:
+				return false
+			if pj.t < 2 and _reto_livre(pj.a, pj.b, folga): # dá reto: sem desvio
+				break
+			pj.sub = _desvio_novo(pj.a, pj.b, folga, tent[pj.t][1])
+		if not _desvio_rodar(pj.sub, ate):
+			return false
+		if not pj.sub.res.is_empty():
+			pj.res = pj.sub.res
+			break
+		pj.sub = null
+		pj.t += 1
+	pj.sub = null
+	pj.feito = true
+	return true
+
+# termina os desvios pendentes da rota de agora, um pouco por quadro, e põe cada um no lugar do trecho reto
+func _pendentes_rodar() -> void:
+	while not _pend.is_empty():
+		var pj: Dictionary = _pend[0]
+		var esperando: bool = i >= int(pj.de)
+		if not _perna_rodar(pj, Time.get_ticks_usec() + int((PEND_ESPERA if esperando else PEND_QUADRO) / lento)):
+			return
+		_pend.pop_front()
+		var de: int = pj.de
+		var k: int = pj.k
+		if pj.res.is_empty() or k >= caminho.size() or de < 0 or de > k:
+			continue
+		var res: PackedVector2Array = pj.res
+		res[res.size() - 1] = caminho[k] # a missão muda o fim (para 1,5 m antes do NPC)
+		var novo := caminho.slice(0, de)
+		novo.append_array(res)
+		novo.append_array(caminho.slice(k + 1))
+		var tem_justo := _justo.size() == caminho.size()
+		if tem_justo:
+			var nj := _justo.slice(0, de)
+			var um := PackedByteArray()
+			um.resize(res.size())
+			um.fill(1)
+			nj.append_array(um)
+			nj.append_array(_justo.slice(k + 1))
+			_justo = nj
+		caminho = novo
+		var delta: int = res.size() - (k - de + 1)
+		for o in _pend:
+			o.de += delta
+			o.k += delta
+		if i > de:
+			i = de
+		return # um por quadro
 
 # metros da rota a partir do herói (para o botão mostrar)
 func comprimento(r: PackedVector2Array, de := 0) -> float:
@@ -922,6 +1043,11 @@ func ir(r: PackedVector2Array, aviso := "Indo pela estrada", olha_ := OLHA, viag
 	caminho = r
 	if r.size() != _planejada.size() or (r.size() > 1 and r[0] != _planejada[0]): # outra rota (a missão só muda o fim)
 		_justo = PackedByteArray()
+		_pend = []
+	else:
+		_pend = _pend_plan.duplicate()
+	_retentou = 0
+	_retentou_i = -1
 	i = 0
 	ativo = true
 	_t = 0.0
@@ -940,6 +1066,7 @@ func parar(aviso := "") -> void:
 	ativo = false
 	viagem = false
 	caminho = PackedVector2Array()
+	_pend = []
 	if aviso != "":
 		m.hud.aviso(aviso)
 
@@ -953,6 +1080,8 @@ func pausado() -> bool:
 # para onde o herói anda sozinho (main.direcao_joystick), ou zero
 func direcao_auto() -> Vector3:
 	if not ativo or caminho.is_empty() or pausado():
+		return Vector3.ZERO
+	if not _pend.is_empty() and i >= int(_pend[0].de): # o desvio deste trecho ainda está na conta: espera (não vai reto)
 		return Vector3.ZERO
 	var p := _heroi()
 	var ultimo := caminho.size() - 1
@@ -986,6 +1115,12 @@ func _process_parte(dt: float) -> void:
 	if m.hud.mover.length() > 0.15 or m.h.morto > 0.0 or (m.conversa and m.conversa.indo != null):
 		parar()
 		return
+	if not _pend.is_empty():
+		_pendentes_rodar()
+		if not _pend.is_empty() and i >= int(_pend[0].de): # parado esperando o desvio: não conta como travado
+			_t = 0.0
+			_p0 = _heroi()
+			return
 	if pausado() or not m.acao.is_empty(): # golpe, rolamento ou conversa: espera e depois continua
 		_t = 0.0
 		_p0 = _heroi()
@@ -999,10 +1134,43 @@ func _process_parte(dt: float) -> void:
 	_t += dt
 	if _t >= CONFERE:
 		if p.distance_to(_p0) < 0.6: # parado no mesmo lugar: algo no meio
+			if _retentar(p):
+				_t = 0.0
+				_p0 = p
+				return
 			parar("Cheguei o mais perto que deu" if i >= caminho.size() - 1 else "Tem algo no caminho")
 			return
 		_t = 0.0
 		_p0 = p
+
+# travou (cerca, casa, quina que a rota não viu): antes de desistir, faz o desvio dali até o próximo ponto a 4 m ou mais
+# (no máximo 2 vezes no mesmo ponto da rota). Se dali dá reto, o que bate a rota não enxerga: desiste como antes
+func _retentar(p: Vector2) -> bool:
+	if _retentou_i != i:
+		_retentou_i = i
+		_retentou = 0
+	if _retentou >= 2 or caminho.is_empty():
+		return false
+	_retentou += 1
+	var ultimo := caminho.size() - 1
+	var j := mini(i, ultimo)
+	while j < ultimo and caminho[j].distance_to(p) < 4.0:
+		j += 1
+	if not _pend.is_empty(): # não passa por cima de um desvio que ainda está na conta
+		j = mini(j, int(_pend[0].de) - 1)
+	if j < i:
+		return false
+	_alvo_livre = caminho[ultimo]
+	_degrau = float(m.mundo.get("subida", {}).get("degrau", 0.45))
+	_carrinho = str(m.mov.veiculo.get("k", "")) == "carrinho"
+	var pj := _perna_nova(p, caminho[j])
+	pj.t = 1 if not _carrinho and m.montaria == null else 0 # a pé: já começa na folga de quem anda
+	if _reto_livre(p, caminho[j], DESVIO_FOLGA_PE * 0.9):
+		return false
+	pj.de = i
+	pj.k = j
+	_pend.push_front(pj)
+	return true
 
 # água logo ali na rota: o herói, o ponto da frente e AGUA_FRENTE m adiante na direção dele
 func _agua_a_frente() -> bool:
