@@ -3235,7 +3235,7 @@ func _aliados_missoes() -> void:
 			tx = "✓ Missão de hoje feita (%s)" % str(M.get("txt", ""))
 			cor = VERDE_DIARIA
 		elif fe == "falhou":
-			tx = "✗ Missão de hoje falhou. Volta amanhã"
+			tx = "✗ Missão de hoje falhou: %s. Volta amanhã" % str(M.get("mot")) if str(M.get("mot", "")) != "" else "✗ Missão de hoje falhou. Volta amanhã" # o motivo (André 2026-12-07)
 			cor = Color(1.0, 0.55, 0.45)
 		else:
 			tx = "Missão de hoje: %s · +%d de reputação" % [str(M.get("txt", "")), int(M.get("ganha", 0))]

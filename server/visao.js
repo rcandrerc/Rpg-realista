@@ -53,6 +53,15 @@ class Corpo {
   get m() { return (this._m ??= pedaco(this.c, this.km)); }
   get f() { return (this._f ??= pedaco(this.c, this.kf)); }
 }
+// um veio ou árvore batida da foto: a chave (cargas@hora de voltar) e o texto dele só saem quando um celular perto precisa
+// (paraJogador). Antes saíam para todos a cada passo (2026-12-07, desempenho do servidor: a árvore volta em 24 h e o banco
+// guarda, então na Oracle quase todas as ~2.850 estão na lista; ~1 ms por passo só nisso). A mesma chave e o mesmo texto:
+// a foto não muda até o fim do envio
+class Veio {
+  constructor(v, c, tempo) { this.v = v; this.id = v[0]; this.x = c.x; this.z = c.z; this.t = tempo; this._k = this._s = null; }
+  get k() { return (this._k ??= this.v[1] + '@' + Math.round(this.t + this.v[2])); }
+  get s() { return (this._s ??= JSON.stringify(this.v)); }
+}
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export class Visao {
@@ -102,7 +111,7 @@ export class Visao {
       veiosL = [];
       for (const v of foto.veios || []) {
         const c = this.onde(v[0]);
-        if (c) veiosL.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(foto.tempo + v[2]), s: JSON.stringify(v) });
+        if (c) veiosL.push(new Veio(v, c, foto.tempo));
       }
     } else veios = JSON.stringify(foto.veios || []);
     // de 1 em 1 s: quem voltou sai da memória de cada jogador (ids que ainda estão caídos)
@@ -179,7 +188,7 @@ export class Visao {
       if (!vv) this.veiosVistos.set(id, (vv = new Map()));
       const r2v = VISAO.veio * VISAO.veio, vs = [];
       for (const v of ctx.veiosL) {
-        if (vv.get(v.id) === v.k || (v.x - px) ** 2 + (v.z - pz) ** 2 > r2v) continue;
+        if ((v.x - px) ** 2 + (v.z - pz) ** 2 > r2v || vv.get(v.id) === v.k) continue; // longe primeiro: a chave só sai para o de perto
         vv.set(v.id, v.k); vs.push(v.s);
       }
       if (ctx.veiosIds) for (const k of vv.keys()) if (!ctx.veiosIds.has(k)) vv.delete(k); // voltou: esquece (o app já fez voltar sozinho)

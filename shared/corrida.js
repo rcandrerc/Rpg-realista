@@ -83,11 +83,33 @@ export const Corrida = {
     const n = C.D.nos[w.no], nivel = this.nivelOnda(C, w);
     if (w.chefe) return this.nascerChefe(C, w, n, nivel);
     const k = CORRIDA.mult[C.n - 1] ?? 1;
-    for (const [tipo, q] of w.m) {
-      const quantos = Math.max(1, Math.round(q * k));
-      for (let i = 0; i < quantos; i++) this.criarMobCorrida(C, tipo, nivel, this.pontoNoSalao(C.D, n, 0.25, 0.75));
-    }
+    // André 2026-12-07 ("quanto mais mob junto, mais espaçado... no corredor 1, 2 de cada vez"): de uma vez nasce só o que o
+    // salão comporta (CORRIDA.areaMob m² para cada um), espaçados e do lado de lá do salão, longe de quem chegou; o resto vem
+    // de CORRIDA.reforco em CORRIDA.reforco quando sobram poucos da onda (passoCorridas)
+    const todos = []; for (const [tipo, q] of w.m) for (let i = 0, quantos = Math.max(1, Math.round(q * k)); i < quantos; i++) todos.push(tipo);
+    for (let i = todos.length - 1; i > 0; i--) { const r = Math.floor(Math.random() * (i + 1)); [todos[i], todos[r]] = [todos[r], todos[i]]; }
+    const cabe = Math.max(2, Math.floor(Math.PI * (n.r * 0.85) ** 2 / CORRIDA.areaMob));
+    w.fila = todos.slice(cabe); w.nivel = nivel; w.vivos = new Set();
+    for (const tipo of todos.slice(0, cabe)) this.mobDaOnda(C, w, tipo);
     this.avisoCorrida(C, w.aviso ? w.aviso : w.elite ? 'Um Warrok guarda o salão! Cuidado' : `Emboscada! Onda ${C.ondas.filter((o) => o.feita && !o.chefe).length} de ${C.ondas.filter((o) => !o.chefe).length}`);
+  },
+  // um monstro da onda w num ponto livre do salão: do lado oposto ao time, a CORRIDA.longeMob m de todos do time e a 2,5 m dos outros
+  mobDaOnda(C, w, tipo) {
+    const n = C.D.nos[w.no], vivos = [...C.membros].map((id) => this.jogadores.get(id)).filter((j) => j && !j.morto && j.corrida === C.id);
+    const cx = vivos.length ? vivos.reduce((a, j) => a + j.x, 0) / vivos.length : n.x, cz = vivos.length ? vivos.reduce((a, j) => a + j.z, 0) / vivos.length : n.z;
+    const lado = Math.atan2(n.z - cz, n.x - cx); // de quem chegou para o centro do salão: os monstros ficam do lado de lá
+    let melhor = null, nota = -Infinity;
+    for (let t = 0; t < 18; t++) {
+      const a = lado + (Math.random() - 0.5) * Math.PI * 1.2, d = n.r * (0.35 + Math.random() * 0.55), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d;
+      const c = noDungeon(C.D, x, z); if (!c || Math.abs(c.y - n.y) > 1.2) continue;
+      const pj = Math.min(99, ...vivos.map((j) => Math.hypot(j.x - x, j.z - z))), pm = Math.min(99, ...[...C.mobs].map((e) => Math.hypot(e.x - x, e.z - z)));
+      const v = Math.min(pj, CORRIDA.longeMob) * 2 + Math.min(pm, 2.5) * 3;
+      if (v > nota) { nota = v; melhor = { x, z, y: c.y }; }
+      if (pj >= CORRIDA.longeMob && pm >= 2.5) break;
+    }
+    const e = this.criarMobCorrida(C, tipo, w.nivel, melhor || this.pontoNoSalao(C.D, n, 0.35, 0.9));
+    if (e) w.vivos.add(e);
+    return e;
   },
   nascerChefe(C, w, n, nivel) {
     const B = BOSSES_MUNDO[w.chefe]; if (!B) return;
@@ -135,10 +157,16 @@ export const Corrida = {
     return l;
   },
   // j caiu: fica na corrida (renasce na fogueira) se alguém do time ainda está de pé lá dentro
+  // André 2026-12-07 ("juntou o passe, morre, renasce lá fora... é zoado"): cada um renasce CORRIDA.vidas vezes na última
+  // fogueira acesa (ou na entrada), mesmo com o time inteiro caído; depois disso vai para o totem. Acaba quando ninguém tem mais vida
   ficaNaCorrida(j) {
     const C = this.corridaDe(j); if (!C || C.acabou) return false;
-    if (this.dentroDaCorrida(C, true).some((o) => o !== j)) return true;
-    this.fimCorrida(C, 'Todo o time caiu. A corrida acabou e o passe foi gasto');
+    const V = CORRIDA.vidas, n = ((C.mortes ||= new Map()).get(j.id) || 0) + 1; C.mortes.set(j.id, n);
+    const aviso = (texto) => { if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto }); };
+    if (n <= V) { aviso(n < V ? `Você caiu (${n} de ${V}). Renasce na fogueira` : `Você caiu (${n} de ${V}). Renasce na fogueira pela última vez`); return true; }
+    j.corrida = null;
+    if (!this.dentroDaCorrida(C).some((o) => o !== j && (C.mortes.get(o.id) || 0) <= V)) { this.fimCorrida(C, 'Todo o time gastou os renascimentos. A corrida acabou e o passe foi gasto'); return false; }
+    aviso(`Você gastou os ${V} renascimentos desta dungeon e voltou para fora. O time segue lá dentro`);
     return false;
   },
   // onde j renasce (a fogueira acesa) ou null (a corrida acabou: o renascer de sempre)
@@ -207,7 +235,7 @@ export const Corrida = {
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
     j.corrida = null;
-    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z) });
+    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
   fimCorrida(C, porque = '') {
     if (C.acabou) return;
@@ -216,7 +244,8 @@ export const Corrida = {
     for (const e of C.mobs) { const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1); }
     C.mobs.clear();
     if (porque) this.avisoCorrida(C, porque);
-    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && !j.morto) j.corrida = null; }
+    // quem ainda está lá dentro sai pelo selo (2026-12-07: a corrida perdida deixava o herói preso no salão fechado do poço)
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id) { if (!j.morto && this.naDungeon(j)) this.sairDaDungeon(j, C.def); j.corrida = null; } } // quem caiu renasce no totem (a corrida acabou)
     this.corridas.delete(C.id);
   },
   // uma vez por passo do servidor
@@ -255,8 +284,14 @@ export const Corrida = {
           break;
         }
       }
+      for (const w of C.ondas) { // reforço da onda grande: quando sobram poucos, vêm mais CORRIDA.reforco
+        if (!w.fila?.length) continue;
+        for (const e of w.vivos) if (e.morto || !this.inimigos.includes(e)) w.vivos.delete(e);
+        if (w.vivos.size <= 1) for (const tipo of w.fila.splice(0, CORRIDA.reforco)) this.mobDaOnda(C, w, tipo);
+      }
       for (const w of C.ondas) {
         if (w.feita) continue;
+        if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
         const n = C.D.nos[w.no];
         if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) this.nascerOnda(C, w);
       }
