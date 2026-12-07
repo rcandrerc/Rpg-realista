@@ -1463,8 +1463,7 @@ func _masmorra(t: float) -> void:
 						som("bau")
 
 func _nivel_masmorra() -> int:
-	var nv: Array = D.MUNDOS[tier].nv
-	return clampi(int(nv[0]) + (andar - 1) * 6, 1, int(nv[1]) + 25)
+	return D.nivel_masmorra(tier, andar)
 
 func _onda_masmorra(s: Dictionary) -> void:
 	s.restam -= 1
@@ -1486,10 +1485,10 @@ func _onda_masmorra(s: Dictionary) -> void:
 			mm.estado = "perseguir"
 			s.bichos.append(mm)
 		return
-	var n := 4 + andar / 3
+	var n := mini(4 + andar / 3, 9)
 	for k in n:
 		var q := Vector3(randf_range(r.position.x + 3, r.end.x - 3), 0, randf_range(r.position.y + 3, r.end.y - 3))
-		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.12 + andar * 0.01)
+		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.12 + mini(andar, 40) * 0.01)
 		mm.estado = "perseguir"
 		s.bichos.append(mm)
 		_onda(mm.position, 1.2, Color(0.8, 0.3, 1.0))
@@ -1507,15 +1506,17 @@ func _vitoria_masmorra() -> void:
 	var ouro := int(D.ouro_monstro(nv) * (25 + andar * 5))
 	E.s.ouro = int(E.s.ouro) + ouro
 	var premios := []
-	for k in 2 + andar / 4:
+	for k in mini(2 + andar / 4, 8):
 		var bases := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
-		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + andar * 0.25 + E.stats().sorte / 100.0))
+		var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), E.sortear_rar(1.0 + mini(andar, 30) * 0.25 + E.stats().sorte / 100.0))
+		if nv > D.NIVEL_MAX and randf() < 0.5:
+			it.up = mini(int(it.get("up", 0)) + (nv - D.NIVEL_MAX) / 30, 20)
 		if E.dar_equip(it):
 			premios.append(it)
-	E.dar_item("essencia", 3 + andar)
-	E.dar_item("frag_%d" % tier, 6 + andar * 2)
+	E.dar_item("essencia", 3 + mini(andar, 40))
+	E.dar_item("frag_%d" % tier, 6 + mini(andar, 40) * 2)
 	if andar >= 3 or randf() < 0.3:
-		E.dar_item("runa", 1 + andar / 5)
+		E.dar_item("runa", 1 + mini(andar, 60) / 5)
 	som("nivel")
 	_onda(heroi.position, 5.0, Color(1, 0.85, 0.3))
 	E.salvar()

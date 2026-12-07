@@ -314,6 +314,15 @@ static func receita_equip(t: int, s: String) -> Dictionary:
 	return {"pede": p, "ouro": 30 + t * 120 + (20 if s == "arma" else 0)}
 
 # ---------------- curvas ----------------
+# nível dos monstros do andar; a última masmorra (Abismo) não tem teto: andares sem fim para a maestria
+static func nivel_masmorra(t: int, n: int) -> int:
+	var nv: Array = MUNDOS[t].nv
+	var teto: int = 9999 if t == MUNDOS.size() - 1 else int(nv[1]) + 25
+	return clampi(int(nv[0]) + (n - 1) * 6, 1, teto)
+
+static func andar_max(t: int) -> int:
+	return 9999 if t == MUNDOS.size() - 1 else 15
+
 static func xp_monstro(n: int) -> float:
 	return 12.0 + 5.0 * n + 0.06 * n * n
 

@@ -1232,8 +1232,14 @@ func _j_masmorra() -> void:
 		l.add_child(_rotulo("%s · chaves: %d · melhor andar: %d" % [D.MASMORRAS[t], E.qtd_total(chave), melhor], 22, OURO))
 		var grade := HFlowContainer.new()
 		l.add_child(grade)
-		for n in range(1, min(melhor + 2, 10) + 1):
-			var nv: int = clampi(int(D.MUNDOS[t].nv[0]) + (n - 1) * 6, 1, int(D.MUNDOS[t].nv[1]) + 25)
+		var ultimo: int = mini(melhor + 1, D.andar_max(t))
+		var primeiro: int = max(1, ultimo - 9)
+		var lista_n: Array = [] if primeiro == 1 else [1]
+		lista_n.append_array(range(primeiro, ultimo + 1))
+		if t == D.MUNDOS.size() - 1:
+			l.add_child(_rotulo("Abismo sem fim: cada andar fica mais forte, sem limite de nível.", 17, Color(0.75, 0.6, 1.0)))
+		for n in lista_n:
+			var nv: int = D.nivel_masmorra(t, n)
 			var b := _botao("Andar %d\nNv %d" % [n, nv], func(): jogo.entrar_masmorra(t, n), E.qtd_total(chave) > 0)
 			b.custom_minimum_size = Vector2(130, 70)
 			grade.add_child(b)
@@ -1253,5 +1259,5 @@ func _j_vitoria() -> void:
 		fechar()
 		jogo.ir_para("vila", 0)))
 	h.add_child(_botao("Próximo andar", func():
-		jogo.entrar_masmorra(jogo.tier, min(jogo.andar + 1, 10)), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < 10))
+		jogo.entrar_masmorra(jogo.tier, mini(jogo.andar + 1, D.andar_max(jogo.tier))), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < D.andar_max(jogo.tier)))
 	h.add_child(_botao("Ficar aqui", fechar))
