@@ -3444,7 +3444,13 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // vaga: parando o carrinho até vaga m dela, ele encaixa. O app (transporte.gd, mundo_terreno.gd) usa os mesmos números.
 // pranchaTerra: o u do vão com a proa virada para a terra (André 2026-11-30: "quando eu estiver chegando, o barco tem que
 // ficar preso ali na direção da terra"; atraca do jeito que chegou, sem girar), entre os dois pilares seguintes
-export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5 };
+// Botão Atracar (André 2026-12-07: "quando eu chegar próximo da plataforma do cais vai aparecer atracar e o barco vai
+// meio que automaticamente e encosta no cantinho correto"; antes largar o leme teleportava o navio para o lugar): no leme,
+// com o meio do navio até botao m de um lugar livre e do lado do lugar (fora do tablado), aparece o botão; tocando, o
+// navio desliza sozinho: primeiro até aproxima m para fora do lugar, já no rumo dele, e depois encosta de lado. vel: m/s
+// do leme no deslize (abaixo de VEICULOS.navio.vel, que o servidor confere). Invocar o navio em cima do cais (ou a até
+// invocar m dele) põe o navio já atracado, com a proa para o mar (a saída).
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 4, vel: 2.6, invocar: 6 };
 // terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo)
 export function atracadouro(c, terra = false) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
@@ -6124,8 +6130,8 @@ export const PACK_TIME = {
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
   // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
-  atracar: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eles carregarem pela prancha',
-  atracarBot: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha',
+  atracar: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [

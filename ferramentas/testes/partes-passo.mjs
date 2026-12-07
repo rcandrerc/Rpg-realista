@@ -74,10 +74,32 @@ async function conferir() {
   ok(Object.keys(l1.partes).join() === 'grande,resto' && l1.partes.resto.culpa === 1, 'uma só: a mais cara, mais o resto, culpado de um passo acima');
   ok(l3.partes.rara === undefined && Q.amostra.n.rara === 1 && l3.acima === 2, 'parte barata sem culpa fica de fora; 2 passos acima');
 
+  // por dentro das partes: as contas miúdas da sala, do terreno e do envio, com o tempo inteiro de cada uma (o que ela
+  // chama conta nela; a mesma conta chamada dentro dela mesma não conta de novo), só 1 passo a cada cadaDentro
+  const terreno = { casas: [1, 2], doJogador: [1], solidos: [1, 2, 3, 4], teto(n) { gastar(0.01); return n > 0 ? this.teto(n - 1) : 0; } };
+  const sala = { terreno, jogadores: new Map([['a', { bot: 1 }], ['b', {}]]), inimigos: [{ morto: true }, {}], obstaculos: [1, 2, 3],
+    passoJogador() { gastar(1); this.paredeAFrente(); }, paredeAFrente() { gastar(0.2); this.terreno.teto(2); } };
+  const visaoF = { preparar() { gastar(0.5); return 7; } };
+  const R = new PartesPasso({ orcamentoMs: 50, nomes: ['passoJogador'] });
+  R.instrumentar(sala);
+  ok(R.instrumentarDentro(sala, visaoF, { sim: ['paredeAFrente', 'naoExiste'], terreno: ['teto'], visao: ['preparar'] }) === 3 && R.instrumentarDentro(sala, visaoF, { sim: ['paredeAFrente'], terreno: ['teto'], visao: ['preparar'] }) === 0, 'por dentro: embrulha só o que existe, uma vez só');
+  const cada = PARTES_PASSO.cadaDentro;
+  for (let i = 0; i < 2 * cada; i++) { R.comecarPasso(); const t0 = T; sala.passoJogador(); visaoF.preparar(); R.fecharPasso(T - t0); }
+  sala.paredeAFrente(); // fora do passo: não conta
+  const rd = R.fecharMinuto(), d = rd.dentro?.partes || {};
+  ok(rd.dentro?.passos === 2 && rd.passos === 2 * cada, `por dentro: mede 1 passo a cada ${cada} (2 de ${2 * cada})`);
+  ok(d.paredeAFrente?.ms === 0.23 && d.paredeAFrente.n === 1 && d.paredeAFrente.us === 230, 'por dentro: a parede à frente conta o teto chamado dentro dela (0,23 ms)');
+  ok(d['terreno.teto']?.ms === 0.03 && d['terreno.teto'].n === 1 && d['terreno.teto'].us === 30 && d['terreno.teto'].pico === 0.03, 'por dentro: o teto chamado dentro dele mesmo conta uma vez (3 voltas, 0,03 ms)');
+  ok(d['visao.preparar']?.ms === 0.5 && Object.keys(d)[0] === 'visao.preparar', 'por dentro: o envio também, a mais cara primeiro');
+  ok(rd.partes.passoJogador.ms === 1.23 && rd.partes.passoJogador.n === 1 && rd.partes.resto.ms === 0.5, 'por dentro não mexe nas partes (o herói continua 1,23 ms em todo passo)');
+  ok(JSON.stringify(rd.mundo) === JSON.stringify({ jogadores: 2, bots: 1, inimigos: 2, vivos: 1, casas: 2, doJogador: 1, solidos: 4, obstaculos: 3 }), `mundo no minuto: corpos, casas e peças (${JSON.stringify(rd.mundo)})`);
+  R.comecarPasso(); R.fecharPasso(1);
+  ok(R.fecharMinuto().dentro === undefined, 'minuto sem passo medido por dentro: sem a parte de dentro');
+
   // desligado (PARTES_PASSO=0): nada embrulhado, nada medido
   const D = new PartesPasso({ ligado: false });
   const s2 = { passoAmiga() { return 1; } }, f0 = s2.passoAmiga;
-  ok(D.instrumentar(s2) === 0 && s2.passoAmiga === f0, 'desligado: as funções ficam como estão');
+  ok(D.instrumentar(s2) === 0 && s2.passoAmiga === f0 && D.instrumentarDentro(s2, null, { sim: ['passoAmiga'] }) === 0 && s2.passoAmiga === f0, 'desligado: as funções ficam como estão');
   D.comecarPasso(); D.somar('x', 5); D.fecharPasso(5);
   ok(D.fecharMinuto() === null && D.fecharAmostra() === null && D.abrir() === -1, 'desligado: sem medida e sem resumo');
   ok(PARTES_PASSO.nomes.includes('passoAmiga') && PARTES_PASSO.nomes.includes('passoInimigo') && PARTES_PASSO.nomes.includes('foto'), 'mede a IA dos bots, os monstros e a foto');
@@ -86,14 +108,18 @@ async function conferir() {
   const h = 3600e3, agora = 100 * h;
   const amostras = [
     { t: agora - 3 * h, bots: 40, passo: 30, pico: 90, acima: 5, mem: 300 }, // antes da medida: sem partes
-    { t: agora - 2 * h, bots: 40, passo: 30, pico: 90, acima: 5, mem: 300, partes: { passos: 12000, acima: 300, gc: { ms: 1, n: 50, maior: 9 }, partes: { passoAmiga: { ms: 20, pico: 60, culpa: 250, n: 40, cada: 0.5 }, foto: { ms: 4, pico: 9, culpa: 0, n: 1, cada: 4 } } } },
-    { t: agora - 1 * h, bots: 42, passo: 34, pico: 99, acima: 7, mem: 310, partes: { passos: 12000, acima: 500, gc: { ms: 3, n: 70, maior: 12 }, partes: { passoAmiga: { ms: 24, pico: 80, culpa: 400, n: 42, cada: 0.571 }, passoGuerra: { ms: 2, pico: 70, culpa: 100, n: 1, cada: 2 } } } },
+    { t: agora - 2 * h, bots: 40, passo: 30, pico: 90, acima: 5, mem: 300, partes: { passos: 12000, acima: 300, gc: { ms: 1, n: 50, maior: 9 }, partes: { passoAmiga: { ms: 20, pico: 60, culpa: 250, n: 40, cada: 0.5 }, foto: { ms: 4, pico: 9, culpa: 0, n: 1, cada: 4 } },
+      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 2, n: 600, us: 3.3, pico: 5 } } } } },
+    { t: agora - 1 * h, bots: 42, passo: 34, pico: 99, acima: 7, mem: 310, partes: { passos: 12000, acima: 500, gc: { ms: 3, n: 70, maior: 12 }, partes: { passoAmiga: { ms: 24, pico: 80, culpa: 400, n: 42, cada: 0.571 }, passoGuerra: { ms: 2, pico: 70, culpa: 100, n: 1, cada: 2 } },
+      dentro: { passos: 2400, partes: { 'terreno.teto': { ms: 1, n: 400, us: 2.5, pico: 7 }, maisPerto: { ms: 0.5, n: 500, us: 1, pico: 1 } } } } },
   ];
   const dia = partesDoDia(amostras);
   ok(dia.amostras === 2 && dia.passos === 24000 && dia.passosAcima === 800 && dia.gcMs === 2, 'dia: 2 amostras com medida, 24 mil passos, 800 acima, coleta de lixo 2 ms por passo');
   ok(dia.partes.passoAmiga.ms === 22 && dia.partes.passoAmiga.pico === 80 && dia.partes.passoAmiga.culpa === 650 && dia.partes.passoAmiga.n === 41, 'IA dos bots no dia: 22 ms por passo, pico 80, culpada de 650 passos, 41 bots');
   ok(dia.partes.foto.ms === 2 && dia.partes.passoGuerra.ms === 1, 'amostra sem a parte conta 0 na média');
   ok(Object.keys(dia.partes)[0] === 'passoAmiga', 'a mais cara primeiro');
+  const dd = dia.dentro?.partes || {};
+  ok(dia.dentro?.amostras === 2 && dd['terreno.teto']?.ms === 1.5 && dd['terreno.teto'].n === 500 && dd['terreno.teto'].us === 2.9 && dd['terreno.teto'].pico === 7 && dd.maisPerto?.ms === 0.25 && dd.maisPerto.us === 1, 'por dentro no dia: média das amostras (sem a conta conta 0), us das que têm, pico o maior');
   ok(resumoDia(amostras, agora).partes?.amostras === 2 && partesDoDia([amostras[0]]) === null && resumoDia([], agora).partes === null, '/saude/dia traz as partes; sem medida ainda: null');
 
   performance.now = real;
@@ -116,6 +142,8 @@ async function conferir() {
   ok(com?.bots > 0 && perto(com.partes?.passoAmiga?.n, com.amigosIa) && perto(com.partes.passoJogador?.n, com.jogadores), `mede a IA de cada bot (${com?.partes?.passoAmiga?.n} por passo, ${com?.amigosIa} bots) e cada herói (${com?.partes?.passoJogador?.n})`);
   ok(com?.partes?.passoInimigo?.n >= com.inimigos * 0.9 && com.partes.foto?.n === 1 && com.partes.resto, `mede cada monstro (${com?.partes?.passoInimigo?.n} por passo de ${com?.inimigos}), a foto e o resto`);
   ok(sem && sem.partes === null, 'desligado (PARTES_PASSO=0): sem medida');
+  const dv = com?.dentro?.partes || {};
+  ok(com?.dentro?.passos > 0 && dv['terreno.altura']?.n > 0 && dv.maisPerto?.n > 0 && dv.cabecaAmiga?.n > 0, `por dentro numa sala de verdade: ${Object.keys(dv).join(', ')} (o jogo deu o mesmo com e sem)`);
 }
 
 async function rodadaDeVerdade(modo) {
@@ -124,7 +152,7 @@ async function rodadaDeVerdade(modo) {
   const { createHash } = await import('node:crypto');
   const s = new Simulacao(MAPA_CLAREIRA);
   const P = new PartesPasso({ orcamentoMs: 50, ligado: modo === 'com' });
-  P.instrumentar(s);
+  P.instrumentar(s); P.instrumentarDentro(s); // e por dentro (terreno da sala; sem a área de interesse aqui)
   s.carregarClasNpc(null);
   s.paineis.set(MUNDO_SEMPRE.id, ''); // como o server/index.js ligarMundoSempre, sem contas
   for (const ctx of s.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false);
@@ -137,5 +165,5 @@ async function rodadaDeVerdade(modo) {
   for (const j of s.jogadores.values()) h.update(`${j.id}:${j.x}:${j.y}:${j.z}:${j.vida}:${j.mana}:${j.prog?.nivel}:${j.prog?.xp}:${j.prog?.ouro}:${j.anim}|`);
   for (const e of s.inimigos) h.update(`${e.id}:${e.x}:${e.z}:${e.vida}:${e.morto ? 1 : 0}|`);
   const r = P.fecharAmostra();
-  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, partes: r && r.partes }));
+  console.log(JSON.stringify({ hash: h.digest('hex'), eventos, bots: [...s.jogadores.values()].filter((j) => j.bot).length, amigosIa: s.amigosIa.length, jogadores: s.jogadores.size, inimigos: s.inimigos.length, partes: r && r.partes, dentro: r && r.dentro }));
 }

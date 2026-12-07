@@ -115,6 +115,9 @@ func _ready() -> void:
 	m.hud.botoes[-1].oculto = true
 	m.hud._botao("pegar_pack", Vector2(585, 250), 28, "it_pack", m.hud.COR_TROCA) # pack no chão ao alcance
 	m.hud.botoes[-1].oculto = true
+	# Atracar (André 2026-12-07): no leme perto do lugar do cais; o navio vai sozinho e encosta (andar.gd _atracar_auto)
+	m.hud._botao("atracar", Vector2(585, 250), 30, "atracar", m.hud.COR_TROCA)
+	m.hud.botoes[-1].oculto = true
 	_montar_painel()
 
 # ---------- materiais ----------
@@ -1960,7 +1963,7 @@ func abrir_navio() -> void:
 	# Carregar/Descarregar o carrinho inteiro de uma vez saiu (André 2026-11-30, remoção aprovada: "carregar e descarregar
 	# o mercante só por cima"): os packs vão nas costas pela prancha, ou com os recrutas (De Carrinho, Pra Mercante)
 	if no_leme:
-		acoes.add_child(_acao("Sair do leme", "it_navio", func(): m.rede("veiculo", {"acao": "largar_leme"}); _fechar_janela()))
+		acoes.add_child(_acao("Sair do leme", "it_navio", func(): m.rede("veiculo", {"acao": "largar_leme", "suave": 1}); _fechar_janela()))
 		acoes.add_child(_acao("Descer", "it_navio", func(): m.rede("veiculo", {"acao": "descer"}); _fechar_janela()))
 	else:
 		acoes.add_child(_acao("Guardar", "topo_mochila", func(): m.rede("veiculo", {"acao": "guardar", "k": "navio"}); _fechar_janela()))
@@ -2228,6 +2231,17 @@ func _por_palete(pid: String, sl: int) -> void:
 	m.rede("pack", {"acao": "palete_por", "p": pid, "sl": sl})
 	m.sons.tocar("pano", -8.0)
 
+# ---------- Atracar (André 2026-12-07) ----------
+var _pode_atracar := false # no leme perto de um lugar livre do cais (o servidor diz na foto, veic[10])
+func usar_atracar() -> void:
+	if m.mov.veiculo.get("k", "") != "navio" or m.mov.veiculo.has("auto"):
+		return
+	m.rede("veiculo", {"acao": "atracar"})
+
+# o navio parou no lugar (andar.gd _atracar_auto): larga o leme ali (o servidor confere e amarra, sem pular)
+func atracou() -> void:
+	m.rede("veiculo", {"acao": "largar_leme", "ja": 1})
+
 # ---------- botão do veículo ----------
 func usar_botao() -> void:
 	match _botao_estado:
@@ -2330,6 +2344,8 @@ func atualizar(carga) -> void:
 			_por_packs(v.no, e[6], 4, Vector2(0.62, 0.55), 0.0)
 			v.n_packs = (e[6] as Array).size()
 			var atr: int = int(e[9]) if (e as Array).size() > 9 else 0 # atracado no cais: o lado da prancha (André 2026-11-30)
+			if v.eu:
+				_pode_atracar = (e as Array).size() > 10 and int(e[10]) == 1 # no leme perto do lugar do cais (botão Atracar)
 			if atr != int(v.get("atr", 0)) or not v.has("atr"):
 				v.atr = atr
 				for lado in [-1, 1]:
@@ -2396,6 +2412,14 @@ func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 
 func evento(ev: Dictionary) -> void:
 	match str(ev.get("acao", "")):
+		"atracar": # o servidor escolheu o lugar: o navio desliza até lá (andar.gd _atracar_auto)
+			if m.mov.veiculo.get("k", "") != "navio":
+				return
+			m.mov.veiculo.auto = {"pts": [Vector2(float(ev.ax), float(ev.az)), Vector2(float(ev.x), float(ev.z))], "ry": float(ev.ry),
+				"vel": float(ev.get("vel", 2.6)), "i": 0, "v": maxf(0.0, float(m.mov.veiculo.get("v", 0.0)))}
+			if _jan_navio:
+				_fechar_janela()
+			m.hud.aviso("Atracando no cais...")
 		"subiu":
 			var k := str(ev.k)
 			m.mov.x = float(ev.x)
@@ -2594,6 +2618,7 @@ func _process_parte(dt: float) -> void:
 		_busca = 0.25
 		_botao_estado = _estado_botao()
 		m.hud.mostrar_botao("veiculo", _botao_estado != "" and m.h.morto <= 0.0)
+		m.hud.mostrar_botao("atracar", meu_k == "navio" and _pode_atracar and not m.mov.veiculo.has("auto") and m.h.morto <= 0.0)
 		m.hud.icone_botao("veiculo", "cs_palete" if _botao_estado == "palete" else ("it_" + (meu_k if _botao_estado == "descer" else _botao_estado) if _botao_estado != "" else "it_carrinho"))
 		_perto_g = ""
 		if not m.P.prog.get("pack") is Dictionary and meu_k == "":

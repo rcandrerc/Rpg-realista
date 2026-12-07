@@ -1089,6 +1089,9 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 				if tr:
 					tr.gastou(andou)
 		passo_vertical(dt)
+	elif k == "navio" and veiculo.has("auto"): # botão Atracar (André 2026-12-07): o navio vai sozinho até o lugar do cais
+		_atracar_auto(dt)
+		return
 	else:
 		var B: Dictionary = V[k]
 		var fundo_min: float = float(B.fundo) * 0.5
@@ -1151,6 +1154,59 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 	anim = ""
 var _sem_comb_t := 0.0
 var _aviso_agua_t := 0.0
+
+# Atracar (André 2026-12-07: "o mercante fosse suave, não teleportasse... fosse suavemente encaixando no cais"): o servidor
+# manda o leme no ponto de aproximação (pts[0], para fora do lugar) e no lugar (pts[1]), com o rumo do lugar
+# (transporte.gd evento "atracar"). O navio acelera devagar, vira até o rumo do lugar na primeira perna, encosta de lado na
+# segunda freando e, parado no lugar, larga o leme sozinho (transporte.gd atracou). O joystick não mexe enquanto isso.
+# Velocidade do leme até vel (shared/dados.js ATRACA.vel, abaixo da que o servidor confere).
+func _atracar_auto(dt: float) -> void:
+	var a: Dictionary = veiculo.auto
+	var pts: Array = a.pts
+	var i: int = int(a.i)
+	a.t = float(a.get("t", 0.0)) + dt
+	var p := Vector2(x, z)
+	var alvo: Vector2 = pts[i]
+	var d := p.distance_to(alvo)
+	var resto: float = d + ((pts[1] as Vector2).distance_to(pts[0]) if i == 0 else 0.0)
+	var vel: float = float(a.get("vel", 2.6))
+	# acelera 0,8 m/s² e freia chegando (no fim da segunda perna encosta quase parado)
+	var quer: float = minf(vel, maxf(0.35, sqrt(2.0 * 0.6 * resto)))
+	var v: float = float(a.get("v", 0.0))
+	v += clampf(quer - v, -1.2 * dt, 0.8 * dt)
+	a.v = v
+	var passo := minf(d, v * dt)
+	if d > 0.0005:
+		p += (alvo - p) / d * passo
+	# o giro: termina o rumo do lugar até o fim da primeira perna (na segunda só acerta o resto)
+	var falta: float = angle_difference(ry, float(a.ry))
+	var tempo_giro: float = (d / maxf(v, 0.3)) if i == 0 else 0.6
+	var giro_max: float = clampf(absf(falta) / maxf(tempo_giro, 0.4), 0.08, 0.6)
+	ry += clampf(falta, -giro_max * dt, giro_max * dt)
+	var ry0 := ry
+	vx = (p.x - x) / maxf(dt, 0.001)
+	vz = (p.y - z) / maxf(dt, 0.001)
+	x = p.x
+	z = p.y
+	y = float(T.agua.nivel)
+	vy = 0.0
+	chao = true
+	veiculo.v = v
+	giro = 0.0
+	anim = ""
+	if d <= 0.02:
+		if i == 0:
+			a.i = 1
+		elif absf(angle_difference(ry0, float(a.ry))) < 0.01 or float(a.t) > 30.0:
+			x = alvo.x
+			z = alvo.y
+			ry = float(a.ry)
+			vx = 0.0
+			vz = 0.0
+			veiculo.v = 0.0
+			veiculo.erase("auto")
+			if jogo.transporte:
+				jogo.transporte.atracou()
 
 # quantos pontos do casco do navio estão fora da água funda (0 = todo na água). (x, z) é o leme, V.navio.leme m atrás
 # do meio; a proa fica ~11 m à frente dele e antes só o leme era conferido, então a proa entrava na terra
