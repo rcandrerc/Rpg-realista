@@ -404,6 +404,6 @@ func _process(dt: float) -> void:
 		else:
 			_trocar_overlay(null)
 	if _overlay == _MAT_AVISO:
-		_MAT_AVISO.albedo_color.a = 0.25 + 0.2 * sin(E.relogio * 30.0)
+		_MAT_AVISO.albedo_color.a = 0.16 + 0.12 * sin(E.relogio * 30.0)
 	if voa and corpo and vivo():
 		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12
