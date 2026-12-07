@@ -4460,7 +4460,7 @@ export const Amiga = {
     // até a carga do mercante: no convés (subiu junto com o dono) já está; atracado, pela prancha; solto, não alcança
     const irPorao = () => { // true = do lado da carga; false = andando; null = parou (fim)
       if (j.bordo && !j.bordo.pk || !j.bordo && this.aBordo?.(j.x, j.z, j.y)) return true;
-      if (!A) { fim('Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha'); return null; }
+      if (!A) { fim(PACK_TIME.atracarBot); return null; }
       if (!j.bordo) {
         const r = andar(A.pe.x, A.pe.z, 0.6); if (r !== true) return r;
         const aqui = peL ? local(j.x, j.z) : [ponta, esc]; // começa de onde está (perto do pé da prancha), sem pulo
@@ -4482,6 +4482,8 @@ export const Amiga = {
         if (O.vaga ? false : ocup + outros >= cap) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : `${O.pra === 'carrinho' ? 'Carrinho' : 'Porão'} cheio (${ocup + outros}/${cap})`);
         O.vaga = true;
       }
+      // o mercante saiu do cais no meio da ordem: não pega outro pack que não teria onde pôr (ficava com ele nas costas)
+      if (O.pra === 'mercante' && !A && !(j.bordo && !j.bordo.pk)) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : PACK_TIME.atracarBot);
       if (O.de === 'palete') {
         const g = this.packOrigemAmiga(j, dono); if (!g) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : 'Sem pack no palete nem no chão');
         this.reservaPack.set(g.g, { id: j.id, ate: this.tempo + T.reserva });
