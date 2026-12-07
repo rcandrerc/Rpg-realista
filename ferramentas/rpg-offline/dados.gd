@@ -117,8 +117,8 @@ const MUNDOS := [
 const MODELO_MONSTRO := {
 	"rato": {"arq": "Rat.fbx", "golpe": {"atacar": 0.37}, "esc": 0.4835, "alt": 0.8, "tipo": "pequeno"},
 	"aranha": {"arq": "Spider.fbx", "golpe": {"atacar": 0.4}, "esc": 0.256, "alt": 0.75, "tipo": "medio"},
-	"vespa": {"arq": "Wasp.fbx", "golpe": {"atacar": 0.2}, "esc": 0.42, "alt": 1.0, "tipo": "voa"},
-	"cobra": {"arq": "Snake.fbx", "golpe": {"atacar": 0.33}, "esc": 0.327, "alt": 1.1, "tipo": "pequeno"},
+	"vespa": {"arq": "Wasp.fbx", "golpe": {"atacar": 0.2}, "esc": 0.42, "alt": 1.0, "tipo": "voa", "dist": [Color(1.0, 0.85, 0.2), "ferrão"]},
+	"cobra": {"arq": "Snake.fbx", "golpe": {"atacar": 0.33}, "esc": 0.327, "alt": 1.1, "tipo": "pequeno", "dist": [Color(0.5, 1.0, 0.3), "veneno"]},
 	"vibora": {"arq": "Snake_angry.fbx", "golpe": {"atacar": 0.33}, "esc": 0.413, "alt": 1.4, "tipo": "medio"},
 	"sapo": {"arq": "Frog.fbx", "golpe": {"atacar": 0.4}, "esc": 0.39, "alt": 0.8, "tipo": "pequeno"},
 	"raptor": {"arq": "Velociraptor.fbx", "golpe": {"atacar": 0.3}, "esc": 0.3, "alt": 1.8, "tipo": "medio"},

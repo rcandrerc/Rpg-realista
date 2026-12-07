@@ -1305,6 +1305,8 @@ func _ia(dt: float, t: float) -> void:
 					pass
 				elif m.chefe and t >= m.tempo_ataque and d < 16.0 and _especial_chefe(m, t, d):
 					pass
+				elif not m.distancia.is_empty():
+					_ia_atirador(m, t, d, dt, hp)
 				elif d > m.alcance + 0.3:
 					_andar_monstro(m, hp, m.vel, dt, "correr", 1.1)
 				else:
@@ -2282,3 +2284,74 @@ func _marca_alvo(dt: float) -> void:
 
 func t_em_luta() -> bool:
 	return agora() < em_luta_ate
+
+
+# monstro que atira: fica entre 5 e 9 m, foge se ela chega perto, cospe um tiro que dá para desviar
+func _ia_atirador(m: Monstro, t: float, d: float, dt: float, hp: Vector3) -> void:
+	if d > 9.0:
+		_andar_monstro(m, hp, m.vel, dt, "correr", 1.1)
+		return
+	if d < 3.5 and t < m.tempo_ataque - 0.4:
+		var fuga: Vector3 = m.position + (m.position - hp).normalized() * 3.0
+		_andar_monstro(m, fuga, m.vel * 0.8, dt, "andar", 1.0)
+		return
+	_virar_monstro(m, hp, dt)
+	m.tocar("idle")
+	if t < m.tempo_ataque:
+		return
+	m.tempo_ataque = t + randf_range(2.2, 3.0)
+	m.avisar(0.5)
+	if m.golpes_t.is_empty():
+		m.tocar_uma("atacar", 1.0)
+	else:
+		m.tocar_golpe("atacar", 0.5)
+	var cor: Color = m.distancia[0]
+	_agendar(t + 0.5, func():
+		if not is_instance_valid(m) or not m.vivo():
+			return
+		var de := m.position + Vector3(0, m.alt_m * 0.6, 0)
+		var para := heroi.position + Vector3(0, 1.0, 0)
+		_tiro_monstro(m, de, para, cor))
+
+func _tiro_monstro(m: Monstro, de: Vector3, para: Vector3, cor: Color) -> void:
+	var no := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.22
+	sm.height = 0.44
+	sm.radial_segments = 8
+	sm.rings = 4
+	no.mesh = sm
+	no.material_override = _mat_brilho(Color(cor.r, cor.g, cor.b, 1.0), false)
+	var halo := MeshInstance3D.new()
+	var sh := SphereMesh.new()
+	sh.radius = 0.45
+	sh.height = 0.9
+	sh.radial_segments = 8
+	sh.rings = 4
+	halo.mesh = sh
+	halo.material_override = _mat_brilho(Color(cor.r, cor.g, cor.b, 0.35))
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(halo)
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
+	no.position = de
+	var dir := (para - de)
+	dir.y *= 0.5
+	dir = dir.normalized()
+	var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1)
+	var feito := [false]
+	_efeito_fn(no, 1.6, func(k: float):
+		if feito[0]:
+			return
+		no.position += dir * 11.0 * get_process_delta_time()
+		if no.position.y < mapa.altura(no.position.x, no.position.z) + 0.2:
+			feito[0] = true
+			no.visible = false
+			_particulas(no.position, cor, 8, 2.0, 0.4, 0.1, -4.0, 80.0)
+			return
+		var hpos := heroi.position + Vector3(0, 1.0, 0)
+		if no.position.distance_to(hpos) < 0.75:
+			feito[0] = true
+			no.visible = false
+			_particulas(no.position, cor, 12, 3.0, 0.5, 0.12, -4.0, 80.0)
+			_ferir_heroi(dano))

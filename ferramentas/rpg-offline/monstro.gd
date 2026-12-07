@@ -20,6 +20,7 @@ var estado := "vagar" # vagar, perseguir, atacar, morto, voltar
 var alvo_pos := Vector3.ZERO
 var vel := 2.2
 var alcance := 1.6
+var distancia: Array = [] # [cor do tiro, nome] se atira de longe
 var raio := 0.6
 var tempo_ataque := 0.0
 var golpe_em := -1.0 # hora em que o golpe acerta (depois do aviso)
@@ -256,6 +257,9 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		raio = clampf(alt_m * 0.33, 0.5, 2.2)
 		alcance = raio + 1.0
 		golpes_t = info.get("golpe", {})
+		# atira de longe (ferrão, veneno): fica a uns metros e cospe
+		if info.has("dist") and not chefe:
+			distancia = info.dist
 		if info.has("giro"):
 			corpo.rotation.y = float(info.giro)
 		if info.get("kk", false):
