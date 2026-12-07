@@ -766,6 +766,7 @@ export class Simulacao {
     else if (!sp.caverna && !t.treino) e.y = Math.max(0, relevo(e.x, e.z)); // no chão do mundo grande (0 no mapa de hoje)
     if (t.treino) { e.treino = true; e.ry = sp.ry || 0; e.anim = 'Idle'; } // espantalho: fica plantado onde está
     this.inimigos.push(e);
+    this._posInim = null; // a cópia das posições dos monstros (posInimigos) não tem este
     return e;
   }
   todos() { return [...this.jogadores.values(), ...this.inimigos]; }
@@ -800,7 +801,15 @@ export class Simulacao {
       }
       return melhor;
     }
-    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+      }
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
     if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
@@ -820,6 +829,22 @@ export class Simulacao {
       P = this._posJog = { l, xz };
     }
     return P;
+  }
+  // os monstros na ordem da lista e o x e o z deles lado a lado num Float64Array, uma cópia feita quando falta (2026-12-07,
+  // desempenho do servidor: cada bot que protege alguém ou caça e cada herói que anda e esbarra nos corpos lia os ~540
+  // monstros espalhados na memória, ~65 us por busca na Oracle). Só vale enquanto nenhum monstro anda: o passo usa a cópia
+  // só enquanto os bots pensam e os jogadores andam (this._janelaInim), e nessa hora nenhum monstro anda (cada um anda no
+  // passo dele, no laço dos monstros; o golpe e o empurrão de quem bate saem depois, num timer ou no dash do começo do passo).
+  // Quem sai da lista na hora (o chefe que foge, a corrida da dungeon que acaba) muda o tamanho dela, e quem nasce passa por
+  // criarInimigo: nos dois casos a cópia é refeita
+  posInimigos() {
+    let Q = this._posInim; const L = this.inimigos;
+    if (!Q || Q.L !== L || Q.l.length !== L.length) {
+      const l = L.slice(), xz = new Float64Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
+      Q = this._posInim = { L, l, xz };
+    }
+    return Q;
   }
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
@@ -841,7 +866,15 @@ export class Simulacao {
     const ve = (o) => { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } };
     if (c.sp?.missao) { for (const o of this.inimigosDe(c)) ve(o); return melhor; } // Escolta do Clã: alvosMissao
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
-    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, px = P.x, pz = P.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const dx = xz[k] - px, dz = xz[k + 1] - pz; // distAbaixo(o, P, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+      }
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) ve(o); }
     if (c.pvp) { for (const o of this.inimigosArena(c)) ve(o); return melhor; }
@@ -5065,7 +5098,14 @@ export class Simulacao {
       if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
     };
     for (const o of this.jogadores.values()) um(o);
-    for (const o of this.inimigos) um(o);
+    if (this._janelaInim && c.tipo === 'jogador') { // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos)
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const ex = c.x - xz[k]; if (ex > M || ex < -M) continue;
+        const ez = c.z - xz[k + 1]; if (ez > M || ez < -M) continue;
+        um(l[i]);
+      }
+    } else for (const o of this.inimigos) um(o);
   }
   mover(c, dx, dz) {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
@@ -5306,14 +5346,19 @@ export class Simulacao {
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
     if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); } // a semana do clã (shared/cla.js)
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
-    for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
-    for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
-      if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
-      const x0 = j.x, z0 = j.z;
-      try { this.passoLeve(j, dt); } catch (e) { j.leveRota = null; console.error('modo leve: passo deu erro:', e); }
-      this.passoJogador(j, dt);
-      if (j.veiculo) try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('modo leve: carrinho deu erro:', e); }
-    }
+    // enquanto os bots pensam e os jogadores andam nenhum monstro anda (cada um anda no passo dele, no laço dos monstros mais
+    // abaixo): quem procura monstro perto ou esbarra neles lê o x e o z de uma cópia compacta (posInimigos), feita uma vez
+    this._posInim = null; this._janelaInim = true;
+    try {
+      for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
+      for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
+        if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
+        const x0 = j.x, z0 = j.z;
+        try { this.passoLeve(j, dt); } catch (e) { j.leveRota = null; console.error('modo leve: passo deu erro:', e); }
+        this.passoJogador(j, dt);
+        if (j.veiculo) try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('modo leve: carrinho deu erro:', e); }
+      }
+    } finally { this._janelaInim = false; this._posInim = null; }
     this.passoTrocas();
     this.passoDuelos(); // duelo (André 2026-11-17)
     this.passoArena(dt); // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
