@@ -84,7 +84,13 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const morto = (tipo) => ({ tipo, x: A.x, z: A.z });
   s.abateMissaoRep(morto('outro_bicho'), P);
   ok(P.prog.repA.n === 0, 'outro bicho não conta');
-  for (let i = 0; i < 19; i++) s.abateMissaoRep(morto(A.b), i % 2 ? P : d);
+  // 2026-12-06: golpe final de quem não é do time não conta, a não ser que você ou o time tenham acertado o bicho antes
+  const estranho = { id: 'estranho_x', tipo: 'jogador', bot: true };
+  s.abateMissaoRep(morto(A.b), estranho);
+  ok(P.prog.repA.n === 0, 'último golpe de estranho, sem você ter batido: não conta');
+  s.abateMissaoRep({ ...morto(A.b), atacantes: new Set([P.id]) }, estranho);
+  ok(P.prog.repA.n === 1, 'você bateu e outro deu o último golpe: conta');
+  for (let i = 0; i < 18; i++) s.abateMissaoRep(morto(A.b), i % 2 ? P : d);
   ok(P.prog.repA.n === 19, 'abates do jogador e do líder no time contam');
   const r0 = s.repCom(P, 'chama').r;
   const a3 = avisos(() => s.abateMissaoRep(morto(A.b), P));
@@ -180,4 +186,34 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   const t0 = REPUTACAO.tipos; REPUTACAO.tipos = ['cacada'];
   for (const nv of [1, 30, 60, 90, 120]) { Z1.prog.nivel = nv; const M = s.missaoRep(Z1, 'chama'); ok(daChama(M), `Caçada Nv ${nv} fora da Geada (${M.lugar})`); }
   REPUTACAO.tipos = t0;
+}
+
+// 13) Dungeon: ao pisar no túnel da gruta da missão (no Covil, antes do selo, os monstros voltam sempre) o líder aliado
+// leva o time direto ao selo e abre a corrida (André 2026-12-06: "uma dungeon que não tem fim... pensei que você ia mudar")
+{
+  const { DUNGEONS, CACA } = await import('../../shared/dados.js');
+  const { noTunel } = await import('../../shared/caverna.js');
+  const Y1 = s.adicionarJogador('Y1', 'Covil', undefined, { conta: 609 }); Y1.criando = false; Y1.ciente = true; Y1.prog.nivel = 50;
+  const D = DUNGEONS.find((o) => o.id === 'velados'), cv = CACA.find((c) => noTunel(D.T, c.x, c.z));
+  Y1.prog.repA = { cid: 'chama', tipo: 'dungeon', dg: 'velados', lugar: D.nome, x: 0, z: 0, r: 6, meta: 1, n: 0, ate: Date.now() + 3600e3, lg: 0, mt: 0 };
+  Y1.x = cv.x; Y1.z = cv.z; Y1.chao = true;
+  const av = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
+  const c1 = noTunel(D.T, Y1.x, Y1.z);
+  ok(c1 && c1.s > D.porta - 4 && s.dungeonDoSelo(Y1.x, Y1.z) === D, `no Covil: levado até o selo (s ${c1?.s.toFixed(1)}, selo ${D.porta})`);
+  ok(Y1.corrida && Y1.caverna && Y1.prog.repA.cr === Y1.corrida && s.corridas.get(Y1.corrida)?.dg === 'velados', `a corrida da dungeon abriu de graça (${av.join(' | ')})`);
+  ok(s.corridas.get(Y1.corrida).ondas.some((w) => w.chefe), 'a corrida tem chefe no fim');
+  const av2 = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
+  ok(!av2.some((t) => /levou o time/.test(t)) && Y1.prog.repA, 'não leva de novo e a missão segue');
+  s.fimCorrida?.(s.corridas.get(Y1.corrida)); Y1.corrida = null; Y1.caverna = null;
+  Y1.prog.repA = null;
+}
+
+// 14) TEMPORÁRIO (André 2026-12-06): Resetar as missões de hoje, só na conta de teste dele
+{
+  const X1 = s.adicionarJogador('X1', 'Testador', undefined, { conta: 610, testador: true }); X1.criando = false; X1.ciente = true;
+  const X2 = s.adicionarJogador('X2', 'Comum', undefined, { conta: 611 }); X2.criando = false; X2.ciente = true;
+  for (const o of [X1, X2]) s.feitasHojeRep(o).f = { chama: 'falhou', chama2: 'ok' };
+  s.eventos = []; s.aliados('X1', { acao: 'resetar' }); s.aliados('X2', { acao: 'resetar' });
+  ok(!Object.keys(s.feitasHojeRep(X1).f).length && s.eventos.some((e) => e.t === 'aliados' && e.para === 'X1' && e.teste), 'testador: missões de hoje liberadas e o botão aparece');
+  ok(s.feitasHojeRep(X2).f.chama === 'falhou' && s.eventos.some((e) => e.t === 'aliados' && e.para === 'X2' && !e.teste), 'conta comum: nada muda e sem botão');
 }

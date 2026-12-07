@@ -41,6 +41,7 @@ var sem_folego := false
 var vigor := 1.0 # 0..1: energia para trabalhar (coletar e criar); barra própria embaixo da estamina, como no Quimera
 var texto_vida := ""
 var texto_mana := ""
+var texto_vigor := "" # "atual/máximo" real do vigor (mesmo número da aba Clã)
 var nome := "Ruiva"
 var nivel := 1
 var xp := 0.0 # 0..1 até o próximo nível
@@ -543,7 +544,7 @@ func _process_parte(dt: float) -> void:
 	# mana enchendo devagar redesenhavam o painel todo quadro sem mudar nada na tela). Se só as barras mudaram, o painel
 	# redesenha em quadro par (30 vezes por segundo, como o brilho do selo que já era 15).
 	var st := [snappedf(vida, BARRA_Q), snappedf(mana, BARRA_Q), snappedf(estamina, BARRA_Q), snappedf(vigor, BARRA_Q), snappedf(xp, BARRA_Q),
-		texto_vida, texto_mana, nivel, nome, modo, escudo, sem_folego, canal_vila, canal_vila_txt, painel_d, painel_s, retrato, _tela.size,
+		texto_vida, texto_mana, texto_vigor, nivel, nome, modo, escudo, sem_folego, canal_vila, canal_vila_txt, painel_d, painel_s, retrato, _tela.size,
 		buffs.assinatura(buffs.do_heroi()) if buffs else ""] # buffs e debuffs do herói (buffs.gd): ícone entra ou sai na hora
 	if anim_tela or q % 4 == 0 or (st != _sinal_tela and (q % 2 == 0 or _sinal_tela.size() != st.size() or st.slice(5) != _sinal_tela.slice(5))):
 		_sinal_tela = st
@@ -713,6 +714,11 @@ func _desenhar() -> void:
 	_barra_fina(p0 + Vector2(113, 71), Vector2(204, 7), estamina, cor_sta, Color(0.96, 1.0, 0.7))
 	_icone_barra("vigor", p0 + Vector2(103, 84.5), cor_vig)
 	_barra_fina(p0 + Vector2(113, 82), Vector2(204, 5), vigor, cor_vig, Color(1.0, 0.96, 0.7))
+	if texto_vigor != "":
+		var fv := ThemeDB.fallback_font
+		var wv := fv.get_string_size(texto_vigor, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		_tela.draw_string_outline(fv, p0 + Vector2(113 + 204 - wv - 2, 87.5), texto_vigor, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color(0, 0, 0, 0.8))
+		_tela.draw_string(fv, p0 + Vector2(113 + 204 - wv - 2, 87.5), texto_vigor, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
 	_barra_xp(p0 + Vector2(92, 91), Vector2(225, 11))
 	# buffs e debuffs do herói (André 2026-11-25, buffs.gd): fileira de ícones logo à direita da barra de vida; tocar = dica
 	if buffs:

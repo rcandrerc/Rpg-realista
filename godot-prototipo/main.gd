@@ -685,11 +685,7 @@ func peso_vila(x: float, z: float) -> float:
 # Estilo pintado do site: sombra em degraus (toon), sem brilho de foto, contorno escuro nos personagens
 var pintados := {}
 var folhas: Array = [] # [MeshInstance3D, AABB no mundo] de copas e samambaias (somem quando tapam o herói)
-# André 2026-12-06 ("só testar na Yukmei", "só do cabelo"): cabelo com brilho (relevo dos fios e reflexo toon) só
-# nos corpos desta lista, para comparar com a Ruiva, que segue fosca como sempre
-const CABELO_BRILHO := ["yukmei"]
-
-func pintar(raiz: Node, personagem: bool, ruivo := false, brilho := false) -> void:
+func pintar(raiz: Node, personagem: bool, ruivo := false) -> void:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if not personagem and mi.mesh.get_surface_count() > 0:
@@ -706,7 +702,7 @@ func pintar(raiz: Node, personagem: bool, ruivo := false, brilho := false) -> vo
 			if m.has_meta("pintado"):
 				continue
 			var nome_mat: String = m.resource_name + " " + mi.mesh.surface_get_name(i)
-			var chave = [m, ruivo, brilho]
+			var chave = [m, ruivo]
 			if not pintados.has(chave):
 				var n: StandardMaterial3D = m.duplicate()
 				n.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
@@ -742,23 +738,9 @@ func pintar(raiz: Node, personagem: bool, ruivo := false, brilho := false) -> vo
 					n.rim_tint = 0.6
 				if ruivo and "HAIR" in nome_mat:
 					n.albedo_color = Color(0.9, 0.5, 0.36)
-				if brilho and personagem and "HAIR" in nome_mat and not "(Outline)" in nome_mat:
-					cabelo_brilhante(n)
 				n.set_meta("pintado", true)
 				pintados[chave] = n
 			mi.mesh.surface_set_material(i, pintados[chave])
-
-# brilho do cabelo (CABELO_BRILHO): o relevo dos fios do VRoid (normal map) volta e entra um reflexo toon, a faixa
-# de luz do cabelo de anime. Sem a luz própria do VRoid (ela lavava tudo de laranja). aparencia.gd faz o mesmo no
-# cabelo com cor escolhida (meta "brilho_cabelo").
-static func cabelo_brilhante(n: BaseMaterial3D) -> void:
-	n.set_meta("brilho_cabelo", true)
-	n.normal_enabled = n.normal_texture != null
-	n.normal_scale = 0.8
-	n.specular_mode = BaseMaterial3D.SPECULAR_TOON
-	n.metallic_specular = 0.55
-	n.roughness = 0.55
-	n.rim = 0.35
 
 # pele com volume (André 2026-11-05: "um branco liso sem sombra sem brilho"), só com o que o material do Godot já faz,
 # sem shader novo nem passe a mais (custa o mesmo no celular):
@@ -1272,13 +1254,12 @@ func modelo(id: String) -> Node3D:
 		if lentidao:
 			lentidao.ev("glb:" + id, t0) # a primeira vez que o modelo sai do disco
 	var no: Node3D = cache[id].instantiate()
-	no.set_meta("visual", id) # armadura.gd: o tronco da Ruiva só entra no corpo da Ruiva
 	add_child(no)
 	var anim: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
 	for nome in anim.get_animation_list():
 		anim.get_animation(nome).loop_mode = Animation.LOOP_LINEAR if nome in LACOS else Animation.LOOP_NONE
 	anim.play("parada")
-	pintar(no, true, id == "ruiva", id in CABELO_BRILHO)
+	pintar(no, true, id == "ruiva")
 	sem_sombra_no_rosto(no)
 	if id in SEM_CASACO:
 		VisualNpc.tirar_casaco(no)
@@ -4207,6 +4188,7 @@ func _passo_main(dt: float) -> void:
 	hud.vigor = P.vigor() / max(1.0, P.vigor_max())
 	hud.texto_vida = "%d/%d" % [ceil(h.vida), P.st.vidaMax]
 	hud.texto_mana = "%d/%d" % [floor(h.mana), P.st.manaMax]
+	hud.texto_vigor = "%d/%d" % [floor(P.vigor()), int(P.vigor_max())]
 	hud.nivel = P.prog.nivel
 	colorir_niveis()
 	hud.xp = float(P.prog.xp) / max(1, P.xp_prox)

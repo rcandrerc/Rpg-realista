@@ -551,10 +551,6 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 			mi.visible = false
 	if esq.get_node_or_null("Roupa_base") != null:
 		return
-	# André 2026-12-06 (print da Yukmei): corpo sem blusa do VRoid (Tops) já vem com a roupa de baixo e a pele dele;
-	# a pele pintada e a calcinha feitas para a Ruiva viravam um short laranja por cima dela
-	if _fonte(raiz, "Tops") == null:
-		return
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
 		return
@@ -569,7 +565,11 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 	if not masc and _peito_de_pele(raiz):
 		partes = ["base_short", "base_calcinha_alta", "base_top"] # pele de verdade: o top de biquíni vai por cima dela
 	elif not masc and tronco:
-		partes = ["base_short", "base_calcinha_alta", "base_top"] # top por cima do tronco encaixado
+		# André 2026-12-06: o biquíni da Ruiva agora é o da Yukmei (VRoid Studio), pintado na pele do tronco e do quadril
+		# (corpo/tronco_ruiva.png e corpo/pele_ruiva.png, ferramentas/tronco/biquini_yukmei.py); o top e a calcinha de
+		# casca saem. O short colado fica só debaixo da calça.
+		partes = ["base_short"]
+		no.set_meta("baixo_pintado", true)
 	for parte in partes:
 		var src := tronco if (parte == "base_top" and tronco) else corpo
 		# o tronco é uma cópia por corpo (_tronco): a chave é o arquivo dele, senão o top era refeito em cada moça nova
@@ -779,16 +779,13 @@ static func _pele_cheia(raiz: Node3D) -> void:
 # André 2026-11-07: a Ruiva não tem peito nem o alto dos braços debaixo da roupa. O tronco de pele da Victoria, já
 # encaixado nos ossos dela (ferramentas/tronco/assar_tronco.gd), entra no lugar quando ela está sem peitoral.
 const TRONCOS := {"N00_000_00_Body_00_SKIN": "res://corpo/tronco_ruiva"}
+const MESMA_PELE_TRONCO := true # corpo/pele_ruiva.png e corpo/tronco_ruiva.png saem da mesma textura (a da Yukmei)
 static func _tronco(raiz: Node3D, esq: Skeleton3D) -> MeshInstance3D:
 	var ja: MeshInstance3D = esq.get_node_or_null("Tronco")
 	if ja:
 		return ja
 	var corpo := _fonte(raiz, "Body_00")
 	if corpo == null:
-		return null
-	# André 2026-12-06: a Yukmei (VRoid Studio 2.x, mesmo nome de malha da Ruiva) tem o próprio peito; o tronco e a
-	# pele da Ruiva não entram nela (mudariam o visual que ele fez)
-	if str(raiz.get_meta("visual", "ruiva")) != "ruiva":
 		return null
 	var arq := ""
 	for k in TRONCOS:
@@ -826,9 +823,10 @@ static func _tronco(raiz: Node3D, esq: Skeleton3D) -> MeshInstance3D:
 			var a: Color = Ap.media(base.albedo_texture, true)
 			var b: Color = Ap.media(tex, true)
 			m.albedo_color = m.albedo_color * Color(clampf(a.r / maxf(b.r, 0.01), 0.7, 1.4), clampf(a.g / maxf(b.g, 0.01), 0.7, 1.4), clampf(a.b / maxf(b.b, 0.01), 0.7, 1.4))
-		# na emenda a cor de vértice acerta a pele da Victoria com a da Ruiva (guardada dividida por escala_cor)
+		# na emenda a cor de vértice acertava a pele da Victoria com a da Ruiva (guardada dividida por escala_cor). Desde
+		# 2026-12-06 o tronco e o corpo usam a mesma pele (a da Yukmei, ferramentas/tronco/biquini_yukmei.py): sem acerto
 		var ec: float = malha.get_meta("escala_cor", 0.0)
-		if ec > 0.0:
+		if ec > 0.0 and not MESMA_PELE_TRONCO:
 			m.vertex_color_use_as_albedo = true
 			m.albedo_color = m.albedo_color * Color(ec, ec, ec)
 		m.albedo_texture = tex
@@ -873,6 +871,11 @@ static func _peito_de_pele(raiz: Node3D) -> bool:
 	var R := _ref(esq)
 	var ok := false
 	var m = corpo.mesh.surface_get_material(0)
+	# André 2026-12-06: a pele da Ruiva (pele_limpa, de _tronco) agora é a da Yukmei, com peito de pele na textura; mas
+	# na malha dela continua sem peito, quem cobre é o tronco encaixado
+	if m is BaseMaterial3D and m.has_meta("pele_limpa"):
+		_malhas[chave] = false
+		return false
 	if m is BaseMaterial3D and m.albedo_texture:
 		var img: Image = preload("res://imagem_cpu.gd").ler(m.albedo_texture) # pelo arquivo, não pela placa (rosa no Mali-G72)
 		if img:
@@ -1414,7 +1417,7 @@ static func _uniforme(raiz: Node3D, equip: Dictionary) -> void:
 				var c2 = equip.get("corpo")
 				mi.visible = not (c2 is Dictionary and PECAS.has(str(c2.get("k", ""))))
 			else: # short colado: debaixo da calça, na cor dela (sem calça fica escondido debaixo da roupa de baixo)
-				mi.visible = r_p >= 0 or base.get_node_or_null("Baixo") == null
+				mi.visible = r_p >= 0 or (base.get_node_or_null("Baixo") == null and not base.has_meta("baixo_pintado"))
 				mi.material_override = _material("calca", r_p) if r_p >= 0 else _material_base()
 	# gravata some com peitoral de aço (a gola metálica fica no lugar dela)
 	var gravata := _fonte(raiz, "Tie")

@@ -2132,8 +2132,7 @@
   },
   "corpos": [
    "ruiva",
-   "cabelo_m",
-   "yukmei"
+   "cabelo_m"
   ],
   "penteados": {
    "ruiva": [
@@ -2142,13 +2141,20 @@
     "victoria",
     "shino",
     "shibu",
-    "shibu_sombrio"
+    "shibu_sombrio",
+    "yukmei"
    ],
    "cabelo_m": [
     "fumiriya"
    ]
   },
+  "rostos": {
+   "ruiva": [
+    "yukmei"
+   ]
+  },
   "corposAntigos": {
+   "yukmei": "ruiva",
    "shibu": "ruiva",
    "shibu_sombrio": "ruiva",
    "fumiriya": "cabelo_m",

@@ -1274,7 +1274,7 @@ function eventoLeve(e) {
   else if (e.t === 'claCandidatos') janelaCandidatos(e); // o Recrutador mostrou 3 (troca.gd mostrar_candidatos)
   else if (e.t === 'baseVer') respostaBase(e); // o servidor conferiu o lugar da base (minimapa.gd base_resposta)
   else if (['time', 'duelo', 'pvp', 'troca', 'amigos', 'amigo'].includes(e.t)) socialEvento(e); // etapa 5
-  else if (e.t === 'aliados') { leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
+  else if (e.t === 'aliados') { leve.aliadosTeste = !!e.teste; leve.aliados = e.lista || []; leve.aliadosT = Date.now(); desenharAliados(); } // aba Aliados (shared/reputacao.js)
   else if (e.t === 'pesca' && e.st === 'fisgou') { vibrar(180); festaBorda('#ffd23f', 0.5); } // o "!" da boia (etapa 6; pesca.gd: "!" amarelo e vibra)
   else if (e.t === 'pesca' && e.st === 'pegou') { // pesca.gd: "+Nome (peso)", dourado no peixão; "+1 Nome (sorte)" no dobro
     const t = e.tier | 0; festaFaixa(t >= 3 ? { tipo: 'grande', cab: t >= 4 ? 'LENDÁRIO!' : 'QUE PEIXÃO!', titulo: e.nome, sub: e.peso, cor: '#d9a84d', tit: '#ffd23f', dur: 2.8 }
@@ -2428,7 +2428,8 @@ function quadroHeroi(F, morto) {
   const grossa = (v, m, cls) => { const b = el('div', 'bh ' + cls), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, v / (m || 1) * 100))}%`; b.append(i, el('span', null, `${v}/${m}`)); return b; };
   const fina = (k, cls, ic) => { const r = el('div', 'bf ' + cls); r.append(el('i', null, ic)); const b = el('div', 'tr'), i = el('b'); i.style.width = `${Math.max(0, Math.min(100, k * 100))}%`; b.append(i); r.append(b); return r; };
   const x = el('div', 'bh xp'), xi = el('b'); xi.style.width = `${Math.min(100, xp * 100)}%`; x.append(xi, el('em', null, 'XP'), el('span', null, (xp * 100).toFixed(2).replace('.', ',') + '%'));
-  ld.append(nm, grossa(hp, hpM, 'vida'), grossa(mn, mnM, 'mana'), fina(sta, semF ? 'sta sem' : 'sta', '🏃'), fina(vgM ? vg / vgM : 0, vgM && vg / vgM < 0.15 ? 'vig pouco' : 'vig', '⛏'), x);
+  const vf = fina(vgM ? vg / vgM : 0, vgM && vg / vgM < 0.15 ? 'vig pouco' : 'vig', '⛏'); vf.append(el('span', 'vnum', `${vg}/${vgM}`)); // número real do vigor (mesmo da aba Clã)
+  ld.append(nm, grossa(hp, hpM, 'vida'), grossa(mn, mnM, 'mana'), fina(sta, semF ? 'sta sem' : 'sta', '🏃'), vf, x);
   q.append(rt, ld);
   return q;
 }
@@ -3166,7 +3167,7 @@ function bonecoAp(a, vi, tam = 120) {
   for (const e of [...sv.childNodes]) g.append(e); sv.append(g);
   return sv;
 }
-const NOME_PENTEADO = { vivi: 'Vivi', vita: 'Vita', victoria: 'Victoria', shino: 'Shino', shibu: 'Shibu', shibu_sombrio: 'Shibu sombrio', fumiriya: 'Fumiriya' };
+const NOME_PENTEADO = { vivi: 'Vivi', vita: 'Vita', victoria: 'Victoria', shino: 'Shino', shibu: 'Shibu', shibu_sombrio: 'Shibu sombrio', fumiriya: 'Fumiriya', yukmei: 'Yukmei' };
 function janelaAparencia() {
   const P = leve.ms?.pe?.ap; if (!P || document.querySelector('.janelaLeve.aparencia')) return;
   const C = P.cr, a = { ...(P.a || {}) }; let vi = C.corpos.includes(P.vi) ? P.vi : 'ruiva', conf = false;
@@ -3187,7 +3188,8 @@ function janelaAparencia() {
       if (!conf) { conf = true; bn.textContent = `Confirmar: pagar ${num(P.tr)} de ouro`; return; }
       mandar('trocarNome', n); conf = false; bn.textContent = `Trocar nome · ${num(P.tr)} de ouro`; };
     corpo.append(rot('Nome'), nm, bn);
-    corpo.append(rot('Corpo'), chips([['ruiva', 'Moça'], ['cabelo_m', 'Rapaz'], ['yukmei', 'Yukmei']].filter(([v]) => C.corpos.includes(v)), vi, (v) => { if (v !== vi) { vi = v; a.penteado = null; desenhar(); } }));
+    corpo.append(rot('Corpo'), chips([['ruiva', 'Moça'], ['cabelo_m', 'Rapaz']].filter(([v]) => C.corpos.includes(v)), vi, (v) => { if (v !== vi) { vi = v; a.penteado = null; a.rosto = null; desenhar(); } }));
+    if ((C.rostos?.[vi] || []).length) corpo.append(rot('Rosto'), chips([[null, 'Próprio'], ...C.rostos[vi].map((p) => [p, NOME_PENTEADO[p] || p])], a.rosto ?? null, (v) => { a.rosto = v; desenhar(); }));
     corpo.append(rot('Penteado'), chips([[null, 'Próprio'], ...(C.penteados[vi] || []).map((p) => [p, NOME_PENTEADO[p] || p])], a.penteado ?? null, (v) => { a.penteado = v; desenhar(); }));
     corpo.append(rot('Traje'), chips([[null, 'Padrão'], ['patrulha', 'Patrulheira'], ['roupao', 'Roupão'], ['patrulheiro2', 'Patrulheiro 2'], ['roupao2', 'Roupão 2']], a.traje ?? null, (v) => { a.traje = v; desenhar(); }));
     corpo.append(rot('Raridade do visual'), chips([[null, 'Do item'], ...['Comum', 'Raro', 'Épico', 'Lendário', 'Mítico'].map((n, i) => [i, n])], a.raridade ?? null, (v) => { a.raridade = v; desenhar(); }));
@@ -3398,6 +3400,7 @@ function desenharAliados() {
   const L = leve.aliados; if (!L) { raiz.append(el('div', 'faz', 'Carregando…')); return; }
   const gasto = Math.floor((Date.now() - (leve.aliadosT || Date.now())) / 1000); // o relógio anda na página entre uma lista e outra
   const topo = el('div', 'card'); topo.append(el('div', 'nome', '🤝 Aliados'), el('div', 'faz', 'Faça a missão do dia de um clã para ganhar reputação. Cada nível dá um tempo por semana com o líder no seu time (volta na segunda). Sem missão por 3 dias, a reputação cai.'));
+  if (leve.aliadosTeste) raiz.append(bt('Teste: resetar missões de hoje', () => mandar('aliados', { acao: 'resetar' }), true)); // TEMPORÁRIO (André 2026-12-06), só na conta de teste dele
   raiz.append(topo);
   if (!L.length) raiz.append(el('div', 'faz', 'Nenhum clã aliado.'));
   for (const c of L) {

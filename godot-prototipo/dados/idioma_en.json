@@ -13,6 +13,7 @@
 "Você não tem Arco do Muro na mochila: crie um no menu Construir, aba Clã": "You have no Wall Arch in your inventory: craft one in the Build menu, Clan tab",
 "Limite de {1} arcos no muro: desmonte um para pôr outro": "Limit of {1} arches on the wall: dismantle one to place another",
 "Arco no muro: agora dá para passar por ali ({1}/{2})": "Arch on the wall: now you can walk through there ({1}/{2})",
+"O líder aliado levou o time até o selo da {1}, depois do Covil": "The allied leader took the team to the seal of {1}, past the Den",
 "Mire num arco do muro da base do seu clã": "Aim at an arch on your clan base's wall",
 "Mire num arco do muro (a até 3 m)": "Aim at a wall arch (within 3 m)",
 "Mochila cheia: o arco não cabe": "Inventory full: the arch doesn't fit",
@@ -1638,6 +1639,7 @@
 "Rosto": "Face",
 "Sortear": "Randomize",
 "Cabelo %d": "Hair %d",
+"Rosto %d": "Face %d",
 "APARÊNCIA": "APPEARANCE",
 "Escolha o nome, o corpo, as cores, a altura e o rosto. A aparência dá para mudar depois no menu do personagem; o nome fica travado (trocar custa %s de ouro).": "Pick a name, body, colors, height and face. You can change your look later in the character menu; the name is locked (changing it costs %s gold).",
 "Mude o corpo, as cores, a altura e o rosto. Para trocar o nome, escreva o novo e toque em Trocar nome.": "Change your body, colors, height and face. To change your name, type the new one and tap Change name.",
@@ -5383,5 +5385,6 @@
 "Aceitar missão": "Accept mission",
 "Desistir": "Give up",
 "Chamar o líder pro time": "Invite the leader to the party",
-"%d h %02d": "%d h %02d"
+"%d h %02d": "%d h %02d",
+"Teste: resetar missões de hoje": "Test: reset today's missions"
 }
