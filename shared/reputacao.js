@@ -99,7 +99,8 @@ export const Reputacao = {
     return CLAS_NPC.filter((C) => C.raca === REPUTACAO.raca).map((C) => {
       const m = this.multCla(C.id), R = this.repCom(j, C.id, agora), nv = nivelRep(R.r, m), prox = REPUTACAO.niveis[nv + 1];
       return { id: C.id, n: C.n, lider: C.lider, nvCla: this.clasNpc?.[C.id]?.nv || 1, r: R.r | 0, nivel: REPUTACAO.niveis[nv].n, i: nv, prox: prox ? Math.round(prox.min * m) : null,
-        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora) };
+        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora),
+        deg: REPUTACAO.niveis.map((N, k) => [N.n, Math.round(N.min * m), REPUTACAO.semana[k] | 0]) }; // a escada da aba Clãs (André 2026-12-07): nome, pontos e o tempo de time por semana de cada nível
     });
   },
   // mensagem 'aliados' do app/leve: { acao: 'ver' } manda a lista; 'aceitar' (cla) a missão do dia; 'desistir'
