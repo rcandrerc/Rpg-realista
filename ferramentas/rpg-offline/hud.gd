@@ -182,7 +182,7 @@ func _draw() -> void:
 	var a = jogo.alvo
 	if a and is_instance_valid(a) and a.vivo():
 		var r := Rect2(s.x * 0.5 - 170, 86, 340, 22)
-		var tag := "  · CHEFE" if a.chefe else ("  · ELITE" if a.elite else "")
+		var tag := "  · CHEFE" if a.chefe else ""
 		_txt("Nv %d  %s%s" % [a.nv, a.nome, tag], Vector2(r.position.x, r.position.y - 4), 19, Color(1, 0.6, 0.5) if a.chefe else (Color(0.85, 0.7, 1.0) if a.elite else TEXTO), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		_barra(Rect2(r.position + Vector2(0, 2), r.size), a.hp / a.hp_max, Color(0.75, 0.15, 0.12) if not a.chefe else Color(0.95, 0.4, 0.1))
 		_txt("%d / %d" % [ceili(a.hp), ceili(a.hp_max)], r.position + Vector2(0, 19), 15, Color(1, 1, 1, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
