@@ -378,6 +378,18 @@ func _minimapa() -> void:
 			var q: Vector2 = para_tela.call(rr.pos)
 			if r.has_point(q):
 				draw_circle(q, 2.5, Color(0.95, 0.85, 0.3) if rr.tipo == "mineracao" else (Color(0.6, 1.0, 0.5) if rr.tipo == "colheita" else Color(0.6, 0.4, 0.25)))
+	# horda: ponto vermelho pulsando (na borda se estiver longe)
+	if not jogo.horda.is_empty():
+		var qh: Vector2 = para_tela.call(jogo.horda.pos)
+		var cen := r.get_center()
+		if not r.grow(-8).has_point(qh):
+			var dirh := (qh - cen)
+			var kk: float = min((r.size.x * 0.5 - 8) / max(abs(dirh.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dirh.y), 0.01))
+			qh = cen + dirh * kk
+		var pul := 6.0 + 3.0 * sin(E.relogio * 6.0)
+		draw_circle(qh, pul, Color(1, 0.15, 0.1, 0.9))
+		draw_arc(qh, pul + 3, 0, TAU, 16, Color(1, 0.9, 0.3), 2.0)
+		_txt("Horda %d" % int(jogo.horda.get("vivos", 10)), Vector2(r.position.x - 60, r.end.y + 68), 16, Color(1, 0.45, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 	# ela: seta
 	var c: Vector2 = para_tela.call(p)
 	var ang: float = -jogo.heroi.rotation.y + PI

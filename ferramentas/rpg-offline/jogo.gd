@@ -175,6 +175,8 @@ func comecar(carregar: bool) -> void:
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
+	horda = {}
+	_horda_prox = agora() + randf_range(150.0, 240.0)
 	for m in monstros:
 		m.queue_free()
 	monstros.clear()
@@ -364,6 +366,8 @@ func _process(dt: float) -> void:
 	_ninhos(t)
 	if lugar == "masmorra":
 		_masmorra(t)
+	elif lugar == "mundo":
+		_horda_tick(t)
 	_interacao()
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
@@ -2501,3 +2505,65 @@ func _auto_mover() -> Vector2:
 	_virar(m.position)
 	atacar()
 	return Vector2.ZERO
+
+
+# ---------- horda: de tempos em tempos um bando ataca um ponto do mundo ----------
+var horda := {}
+var _horda_prox := 0.0
+func _horda_tick(t: float) -> void:
+	if horda.is_empty():
+		if t < _horda_prox or titulo:
+			return
+		var hp := heroi.position
+		var cands := []
+		for n in mapa.ninhos:
+			if n.get("chefe", false) or n.get("guarda", false):
+				continue
+			var dn: float = Vector2(n.pos.x - hp.x, n.pos.z - hp.z).length()
+			if dn > 25.0 and dn < 110.0 and int(n.nv) <= int(E.s.nivel) + 6:
+				cands.append(n)
+		if cands.is_empty():
+			_horda_prox = t + 60.0
+			return
+		var n0: Dictionary = cands.pick_random()
+		var nv: int = clampi(int(n0.nv) + 2, 1, D.NIVEL_MAX)
+		var lista: Array = D.MUNDOS[tier].monstros
+		var bichos := []
+		for k in 10:
+			var a := TAU * k / 10.0 + randf() * 0.3
+			var p: Vector3 = mapa.limitar(n0.pos + Vector3(cos(a), 0, sin(a)) * randf_range(2.0, 7.0), 0.8)
+			var m := _criar_monstro(lista.pick_random(), nv, p, false, k < 2)
+			bichos.append(m)
+		horda = {"pos": n0.pos, "bichos": bichos, "fim": t + 240.0, "nv": nv}
+		hud.faixa("HORDA!", "Um bando apareceu perto de %s: veja o ponto vermelho no mapa" % mapa.zona_em(Vector2(n0.pos.x, n0.pos.z)), Color(1, 0.4, 0.3))
+		E.aviso("Horda de monstros! Derrote todos para ganhar um baú de prêmio.", Color(1, 0.5, 0.35))
+		som("esp_pisao", 0.7)
+		return
+	var vivos := 0
+	for m in horda.bichos:
+		if is_instance_valid(m) and m.vivo():
+			vivos += 1
+	horda["vivos"] = vivos
+	if vivos == 0:
+		var nv: int = horda.nv
+		var ouro := int(D.ouro_monstro(nv) * 40.0)
+		E.s.ouro = int(E.s.ouro) + ouro
+		_saque_mat("essencia", 3)
+		_saque_mat("frag_%d" % clampi(tier, 0, 5), 4)
+		var bases := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + E.stats().sorte / 100.0))
+		if E.dar_equip(it):
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			_feixe_saque(heroi.position + _frente() * 1.5, E.cor_item(it), int(it.rar))
+		hud.faixa("HORDA VENCIDA", "+%d ouro, essências, fragmentos e um equipamento" % ouro, Color(0.6, 1.0, 0.5))
+		som("nivel")
+		horda = {}
+		_horda_prox = t + randf_range(360.0, 540.0)
+	elif t > float(horda.fim):
+		for m in horda.bichos:
+			if is_instance_valid(m) and m.vivo() and m.position.distance_to(heroi.position) > 30.0:
+				monstros.erase(m)
+				m.queue_free()
+		E.aviso("A horda foi embora.", Color(0.8, 0.8, 0.8))
+		horda = {}
+		_horda_prox = t + 300.0
