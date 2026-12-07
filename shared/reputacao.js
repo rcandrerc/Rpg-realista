@@ -179,7 +179,7 @@ export const Reputacao = {
   },
   abriuMissaoRep(j, C) { const A = j.prog.repA; if (A?.tipo === 'dungeon' && A.dg === C.dg) { A.cr = C.id; j.progSujo = true; } },
   // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
-  feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; } return M; },
+  feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; M.m = {}; } return M; },
   textoMissaoRep(M) {
     if (M?.tipo === 'escolta') return `${REPUTACAO.escolta.nome}: acompanhar a caravana de pack do líder até o mercador e defender o carrinho`;
     if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim`;
@@ -200,7 +200,8 @@ export const Reputacao = {
     }
     if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
     const M = this.missaoRep(j, cid, agora); if (!M) return null;
-    return { tipo: M.tipo, txt: this.textoMissaoRep(M), ativa: false, feito, x: M.x, z: M.z, ganha: REPUTACAO.missao[M.tipo] | 0 };
+    const mot = feito === 'falhou' ? this.feitasHojeRep(j, agora).m?.[cid] || '' : '';
+    return { tipo: M.tipo, txt: this.textoMissaoRep(M), ativa: false, feito, x: M.x, z: M.z, ganha: REPUTACAO.missao[M.tipo] | 0, ...(mot ? { mot } : {}) };
   },
   // aceitar a missão do dia do clã cid: o líder entra no time só para ela. '' = começou; senão o aviso
   aceitarMissaoRep(j, cid, agora = Date.now()) {
@@ -321,7 +322,7 @@ export const Reputacao = {
   // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
   fimMissaoRep(j, ok, texto) {
     const A = j.prog.repA; if (!A) return;
-    j.prog.repA = null; this.feitasHojeRep(j).f[A.cid] = ok ? 'ok' : 'falhou'; j.progSujo = true;
+    j.prog.repA = null; const Fh = this.feitasHojeRep(j); Fh.f[A.cid] = ok ? 'ok' : 'falhou'; if (!ok && texto) (Fh.m ||= {})[A.cid] = String(texto).slice(0, 140); j.progSujo = true; // m: o motivo da falha no cartão (André 2026-12-07: "nem sei pq falhei")
     if (!ok && A.pk && contar(j.prog.mochila, A.pk) > 0 && !j.corrida) { tirar(j.prog.mochila, A.pk, 1); this.avisarProg?.(j); } // missão aceita antes de 2026-12-05 (o passe ia para a mochila): não fica de graça
     // as emboscadas da escolta que sobraram somem com a missão (antes ficavam no mundo para sempre, sem casa nem volta)
     for (let i = this.inimigos.length - 1; i >= 0; i--) { const e = this.inimigos[i]; if (e.sp?.missao === 'rep:' + j.id) { this.inimigos.splice(i, 1); this.evento({ t: 'nevoa_some', x: Math.round(e.x * 100) / 100, y: Math.round((e.y || 0) * 100) / 100, z: Math.round(e.z * 100) / 100 }); } }

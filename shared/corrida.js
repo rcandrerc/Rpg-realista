@@ -207,7 +207,7 @@ export const Corrida = {
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
     j.corrida = null;
-    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z) });
+    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
   fimCorrida(C, porque = '') {
     if (C.acabou) return;
@@ -216,7 +216,8 @@ export const Corrida = {
     for (const e of C.mobs) { const i = this.inimigos.indexOf(e); if (i >= 0) this.inimigos.splice(i, 1); }
     C.mobs.clear();
     if (porque) this.avisoCorrida(C, porque);
-    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && !j.morto) j.corrida = null; }
+    // quem ainda está lá dentro sai pelo selo (2026-12-07: a corrida perdida deixava o herói preso no salão fechado do poço)
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id) { if (!j.morto && this.naDungeon(j)) this.sairDaDungeon(j, C.def); j.corrida = null; } } // quem caiu renasce no totem (a corrida acabou)
     this.corridas.delete(C.id);
   },
   // uma vez por passo do servidor
@@ -257,6 +258,7 @@ export const Corrida = {
       }
       for (const w of C.ondas) {
         if (w.feita) continue;
+        if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
         const n = C.D.nos[w.no];
         if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) this.nascerOnda(C, w);
       }

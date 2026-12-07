@@ -5401,6 +5401,7 @@
 "Missão: %s · %d/%d · %s · volte para perto do líder: %d s": "Mission: %s · %d/%d · %s · go back near the leader: %d s",
 "✓ Missão de hoje feita (%s)": "✓ Today's mission done (%s)",
 "✗ Missão de hoje falhou. Volta amanhã": "✗ Today's mission failed. Back tomorrow",
+"✗ Missão de hoje falhou: %s. Volta amanhã": "✗ Today's mission failed: %s. Back tomorrow",
 "Missão de hoje: %s · +%d de reputação": "Today's mission: %s · +%d reputation",
 "Aceitar missão": "Accept mission",
 "Desistir": "Give up",
