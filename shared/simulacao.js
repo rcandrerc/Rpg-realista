@@ -5096,11 +5096,14 @@ export class Simulacao {
     };
     for (const o of this.jogadores.values()) um(o);
     if (this._janelaInim && c.tipo === 'jogador') { // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos)
+      // o x e o z de quem anda numa variável (ler c.x a cada monstro custava metade do laço: cada corpo de jogador tem o seu
+      // formato), lidos de novo depois de cada esbarrão (só o um() empurra), como se lesse c.x a cada volta
       const Q = this.posInimigos(), l = Q.l, xz = Q.xz;
+      let cx = c.x, cz = c.z;
       for (let i = 0, k = 0; i < l.length; i++, k += 2) {
-        const ex = c.x - xz[k]; if (ex > M || ex < -M) continue;
-        const ez = c.z - xz[k + 1]; if (ez > M || ez < -M) continue;
-        um(l[i]);
+        const ex = cx - xz[k]; if (ex > M || ex < -M) continue;
+        const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
+        um(l[i]); cx = c.x; cz = c.z;
       }
     } else for (const o of this.inimigos) um(o);
   }
@@ -5893,25 +5896,43 @@ export class Simulacao {
   // ---------- o que vai para a tela ----------
   foto() {
     const roupa = (eq) => ['cabeca', 'corpo', 'pernas', 'pes', 'capa'].map((l) => (eq?.[l] ? eq[l].k + eq[l].r : '')).filter(Boolean).join(',');
-    const corpo = (c) => ({ id: c.id, x: r2(c.x), y: r2(c.y), z: r2(c.z), ry: r2(((c.ry % TAU) + TAU) % TAU), vida: c.vida, vidaMax: c.vidaMax,
-      morto: c.morto, anim: c.anim, acao: c.acao, acaoSeq: c.acaoSeq, nome: c.nome });
     this._bfMs = Date.now(); // bfJogador: o relógio da comida, uma vez por foto
+    // cada corpo sai direto num objeto só (2026-12-07, desempenho do servidor: a foto sai a cada passo para os ~580 corpos, e
+    // cada "...corpo(c)" e "...(cond ? {...} : {})" montava objetos de passagem; na Oracle a foto era ~1,9 ms de ~14 por passo).
+    // O mesmo texto: as mesmas chaves na mesma ordem (a que só entra numa condição entra no mesmo lugar; a que troca de valor,
+    // roupa e esc, fica no lugar da primeira vez), as mesmas contas e as funções chamadas na mesma ordem
     return {
       tempo: r2(this.tempo),
-      jogadores: [...this.jogadores.values()].map((j) => ({ ...corpo(j), vida: Math.round(j.vida), criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
-        roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
-        ...(j.roupaFixa ? { roupa: roupa(j.roupaFixa) } : {}), // a Cecília: aparência fixa do look B (as peças de verdade são outras)
-        semCapacete: !!j.prog.semCapacete,
-        ...(j.espia && this.jogadores.get(j.espia) ? { espia: j.espia } : {}), // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
-        tit: j.prog.tit?.uso || null, // título em uso (aparece em cima da cabeça para todos)
-        cn: this.nomeClaFoto(j), // nome do clã em cima da cabeça (André 2026-11-26)
-        pt: j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0, // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
-        ...(j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca ? { gss: 1 } : {}), // vantagem SS da Guilda: "SS" no nome para todos
-        pack: j.prog.pack?.k || null, veiculo: j.veiculo || null, ...((bd) => (bd ? { bd } : {}))(j.bordo ? this.fotoBordo(j) : null), // bd: o lugar no navio (fotoBordo) // pack nas costas e veículo (os outros veem) // capacete escondido pelo dono: os outros também não veem
-        escudo: j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0, build: j.build, visual: j.visual, aparencia: j.aparencia || null, modo: j.modo, missoes: j.missoes, montado: j.montado || null, caverna: !!j.caverna, ...(j.corrida ? { cr: j.corrida } : {}),
-        cds: Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2(Math.max(0, v - this.tempo))])), bf: this.bfJogador(j), ...(j.bot ? { bot: 1 } : {}),
-        ...(this.racaDe(j) !== RACA_PADRAO ? { raca: this.racaDe(j) } : {}), guerra: j.guerra ? 1 : 0, prot: this.protegido(j) ? 1 : 0, ...(j.radarGuerraAte > this.tempo && !j.bot ? { rg: Math.ceil(j.radarGuerraAte - this.tempo) } : {}) })), // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22) // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra // bot: a Cecília (só o dono conversa)
-      inimigos: this.inimigos.map((e) => ({ ...corpo(e), tipo: e.tipo, v: e.v, nivel: e.nivel, ...(e.hc ? { hc: e.hc, esc: e.esc, cor: e.cor } : {}), ...(e.cr ? { cr: e.cr, ...(e.bm ? { esc: e.esc, bm: e.bm } : {}) } : {}), ef: e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null, bf: this.bfInimigo(e) })),
+      jogadores: [...this.jogadores.values()].map((j) => {
+        const o = { id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(((j.ry % TAU) + TAU) % TAU), vida: Math.round(j.vida), vidaMax: j.vidaMax,
+          morto: j.morto, anim: j.anim, acao: j.acao, acaoSeq: j.acaoSeq, nome: j.nome, criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
+          roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
+          semCapacete: !!j.prog.semCapacete }; // capacete escondido pelo dono: os outros também não veem
+        if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
+        if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
+        o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)
+        o.cn = this.nomeClaFoto(j); // nome do clã em cima da cabeça (André 2026-11-26)
+        o.pt = j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0; // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
+        if (j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca) o.gss = 1; // vantagem SS da Guilda: "SS" no nome para todos
+        o.pack = j.prog.pack?.k || null; o.veiculo = j.veiculo || null; // pack nas costas e veículo (os outros veem)
+        const bd = j.bordo ? this.fotoBordo(j) : null; if (bd) o.bd = bd; // bd: o lugar no navio (fotoBordo)
+        o.escudo = j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0; o.build = j.build; o.visual = j.visual; o.aparencia = j.aparencia || null; o.modo = j.modo; o.missoes = j.missoes; o.montado = j.montado || null; o.caverna = !!j.caverna;
+        if (j.corrida) o.cr = j.corrida;
+        o.cds = Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2(Math.max(0, v - this.tempo))])); o.bf = this.bfJogador(j);
+        if (j.bot) o.bot = 1; // bot: a Cecília (só o dono conversa)
+        if (this.racaDe(j) !== RACA_PADRAO) o.raca = this.racaDe(j); // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra
+        o.guerra = j.guerra ? 1 : 0; o.prot = this.protegido(j) ? 1 : 0; // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22)
+        if (j.radarGuerraAte > this.tempo && !j.bot) o.rg = Math.ceil(j.radarGuerraAte - this.tempo);
+        return o;
+      }),
+      inimigos: this.inimigos.map((e) => {
+        const o = { id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), ry: r2(((e.ry % TAU) + TAU) % TAU), vida: e.vida, vidaMax: e.vidaMax,
+          morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
+        if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
+        if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
+        o.ef = e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null; o.bf = this.bfInimigo(e);
+        return o;
+      }),
       // veios das zonas de mineração e árvores já batidos: [id, cargas que sobram, s para voltar] (quem entra depois também vê)
       veios: [...this.veiosComuns].filter(([, v]) => v.volta > this.tempo).map(([id, v]) => [id, v.n, r2(v.volta - this.tempo)]),
       // árvores plantadas (shared/plantio.js): server/visao.js manda só as de perto, uma vez, com o tempo para ficar adulta
