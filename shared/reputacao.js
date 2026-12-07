@@ -164,7 +164,8 @@ export const Reputacao = {
     const aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
     const mot = this.motivoCorrida?.(j); if (mot) return aviso(mot);
     const r2 = (v) => Math.round(v * 100) / 100, o = pontoDoTunel(D.porta - 1.5, 0, D.T);
-    const leva = [j]; for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (b && b !== j && b.bot && !b.morto && Math.hypot(b.x - j.x, b.z - j.z) < 60) leva.push(b); }
+    const gr = this.grupoMissaoRep(j, D);
+    const leva = [j]; for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (b && b !== j && b.bot && !b.morto && Math.hypot(b.x - j.x, b.z - j.z) < 60 && (!gr || gr.includes(id))) leva.push(b); }
     for (const b of leva) {
       const x0 = b.x, z0 = b.z, x = o.x + (b === j ? 0 : (Math.random() - 0.5) * 2), z = o.z + (b === j ? 0 : (Math.random() - 0.5) * 2);
       Object.assign(b, { x, y: o.y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
@@ -210,7 +211,8 @@ export const Reputacao = {
     if (!a || a.morto) return `O líder de ${C.n} não está no mundo agora`;
     if (a.time && a.time !== j.time) return `O líder de ${C.n} está ocupado em outro time`;
     const M = this.missaoRep(j, cid, agora); if (!M) return 'Sem missão hoje';
-    if (M.tipo === 'dungeon' && j.time && !j.time.membros.includes(a.id) && j.time.membros.length + 1 > CORRIDA.grupoMax) return `A dungeon aceita no máximo ${CORRIDA.grupoMax} no time, com o líder aliado. Tire alguém do time antes de aceitar`;
+    // André 2026-12-07: a dungeon da missão tem time padrão de 4 (você, o líder aliado e o recruta mais forte de cada um; grupoMissaoRep).
+    // Antes recusava com o time cheio; agora quem sobra fica no time e espera do lado de fora
     if (M.tipo === 'dungeon' && j.time && j.time.lider !== j.id) return 'Para a Dungeon, você precisa ser o líder do time (é você quem abre o selo)';
     j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0, _viu: 1 };
     if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { j.prog.repA = null; return 'Seu time está cheio'; }
@@ -219,6 +221,7 @@ export const Reputacao = {
       j.prog.repA = null; if (a.time && a.time === j.time) { this.ajudasCla?.delete(a.id); x.sairTimeAmiga(j.id); }
       return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
     }
+    if (M.tipo === 'dungeon') this.recrutaAliadoRep(j, cid);
     j.progSujo = true;
     this.teleMissaoRep(j, C, a);
     this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
@@ -228,6 +231,31 @@ export const Reputacao = {
   // atravessar o mar, demora muito pra chegar, nunca dá certo"): ao aceitar, você, o seu time (com os seus recrutas), o líder
   // aliado e os recrutas dele que vão na caravana aparecem na frente do começo da missão. Uma missão por clã por dia: sem exploit.
   // Caçada: na beira da área dos monstros. Dungeon: na boca da gruta. Escolta: na frente do mercador dos packs.
+  // Dungeon da missão: o líder aliado traz o recruta mais forte do clã dele (o líder decide e traz os dele; regra da diplomacia)
+  recrutaAliadoRep(j, cid) {
+    const A = j.prog.repA, E = this.clasNpc?.[cid]; if (!A || !E) return;
+    let best = null;
+    for (const m of E.m || []) {
+      const x = (this.amigosIa || []).find((y) => y.AMIGA.id === m.id), b = x?.amiga;
+      if (!b || b.morto || b.corrida || b.caverna || (b.time && b.time !== j.time)) continue;
+      if (!best || (b.prog?.nivel | 0) > (best.b.prog?.nivel | 0)) best = { x, b };
+    }
+    if (!best) return;
+    if (best.b.time !== j.time && !(best.x.trocarDonoAmiga?.(j.id) && best.x.entrarTimeAmiga(best.b, j))) return; // não coube: vão os três
+    A.ra = best.b.id; j.progSujo = true;
+  },
+  // quem entra na dungeon da missão (no máximo CORRIDA.grupoMax): você, o líder aliado, o seu recruta mais forte do time e o
+  // recruta que o líder trouxe. null = j não está na missão de Dungeon desta def (a regra de sempre vale)
+  grupoMissaoRep(j, def) {
+    const A = j?.prog?.repA; if (!A || A.tipo !== 'dungeon' || (def && A.dg !== def.id)) return null;
+    const L = liderDoClaCtx(this, this.claRep(A.cid))?.amiga, ids = [j.id];
+    if (L && L.time && L.time === j.time) ids.push(L.id);
+    let meu = null;
+    for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (!b || !b.bot || b === L || id === A.ra || b.morto) continue; if (!meu || (b.prog?.nivel | 0) > (meu.prog?.nivel | 0)) meu = b; }
+    if (meu) ids.push(meu.id);
+    const ra = A.ra && this.jogadores.get(A.ra); if (ra && ra.time && ra.time === j.time && !ra.morto) ids.push(ra.id);
+    return ids.slice(0, CORRIDA.grupoMax);
+  },
   teleMissaoRep(j, C, L) {
     const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return;
     let alvo = null;
@@ -282,6 +310,7 @@ export const Reputacao = {
     const aviso = A.desistiu ? texto : ok ? `Missão cumprida: ${nome} (+${REPUTACAO.missao[A.tipo] | 0} de reputação)` : `Missão falhou: ${nome}. ${texto || 'Pode tentar outra amanhã'}`;
     this.evento({ t: 'aviso', para: j.id, texto: aviso });
     if (x?.amiga && x.amiga.time && x.amiga.time === j.time) { this.ajudasCla?.delete(x.amiga.id); x.sairTimeAmiga(j.id); }
+    if (A.ra) { const y = (this.amigosIa || []).find((o) => o.amiga?.id === A.ra); if (y?.amiga?.time && y.amiga.time === j.time) y.sairTimeAmiga(j.id); } // o recruta que o líder trouxe volta com ele
     this.evento({ t: 'aliados', para: j.id, teste: this.testeAliados(j), lista: this.aliadosInfo(j) });
   },
   // um monstro caiu (simulacao morrer): conta na caçada de quem matou ou do time dele, dentro da clareira
