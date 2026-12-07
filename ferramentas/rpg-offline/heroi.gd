@@ -35,7 +35,7 @@ func _ready() -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func agora() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return E.relogio
 
 func ocupado() -> bool:
 	return agora() < acao_ate
@@ -49,16 +49,16 @@ func tocar(nome: String, mistura := 0.2, vel := 1.0) -> void:
 	anim.speed_scale = vel
 
 # ação de uma vez (golpe, magia, rolar...). Devolve a duração usada.
-func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1) -> float:
+func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1, inicio := 0.0) -> float:
 	var a: Animation = anim.get_animation("y/" + nome)
 	if a == null:
 		return 0.0
 	if dur < 0.0:
-		dur = a.length / vel
+		dur = (a.length - inicio) / vel
 	atual = nome
 	anim.play("y/" + nome, mistura, 1.0)
 	anim.speed_scale = vel
-	anim.seek(0.0, true)
+	anim.seek(inicio, true)
 	acao_ate = agora() + dur
 	return dur
 

@@ -56,7 +56,7 @@ var tempo_lava := 0.0
 var passo_som := 0.0
 
 func agora() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return E.relogio
 
 func aplicar_graficos() -> void:
 	var g := E.graficos()
@@ -289,6 +289,7 @@ func _clima() -> void:
 	clima.position = heroi.position + Vector3(0, 3, 0)
 
 func _process(dt: float) -> void:
+	E.relogio += dt
 	var t := agora()
 	if titulo:
 		cam_yaw = sin(t * 0.12) * 0.55
@@ -488,40 +489,196 @@ func habilidade(i: int) -> void:
 		_virar(alvo.position)
 	match h.id:
 		"poderoso":
-			var dur := heroi.acao("pesado", 1.1, 1.6)
-			_agendar(t + dur * 0.5, func():
-				_golpe_cone(st.atk * 2.8, 3.4, 90.0, true, true)
-				_onda(heroi.position + _frente() * 1.6, 2.2, Color(1, 0.8, 0.4)))
+			# corte de cima: racha o chão na frente
+			var hab := _hab_anim("poder2", 0.35, 1.3)
+			_agendar(hab.em(1.2), func(): _rastro(Color(1.0, 0.8, 0.4, 1.0), PI * 0.5, 2.6))
+			_agendar(hab.em(1.33), func():
+				var c := heroi.position + _frente() * 1.8
+				_golpe_cone(st.atk * 2.8, 3.6, 70.0, true, true)
+				_impacto(c, Color(1.0, 0.75, 0.35), 2.6)
+				_parar(0.07))
 		"redemoinho":
-			var dur := heroi.acao("giro", 1.0, 1.5)
-			_agendar(t + dur * 0.35, func():
-				_golpe_area(heroi.position, 3.8, st.atk * 1.8)
-				_onda(heroi.position, 3.8, Color(0.8, 0.9, 1.0)))
-			_agendar(t + dur * 0.75, func(): _golpe_area(heroi.position, 3.8, st.atk * 1.0))
+			var hab := _hab_anim("combo_duplo", 0.85, 1.35)
+			var cores := [Color(0.8, 0.9, 1.0), Color(1.0, 0.95, 0.8), Color(0.75, 0.85, 1.0)]
+			var i_g := 0
+			for tg in [1.17, 1.8, 2.7]:
+				var cor: Color = cores[i_g]
+				var forte := i_g == 2
+				_agendar(hab.em(tg - 0.06), func():
+					_rastro(cor, 0.15, 3.4)
+					_rastro(cor, PI + 0.15, 3.4))
+				_agendar(hab.em(tg), func():
+					_golpe_area(heroi.position, 3.8, st.atk * (1.0 if not forte else 1.5))
+					_onda(heroi.position, 3.8, cor)
+					if forte:
+						_parar(0.05))
+				i_g += 1
 		"grito":
-			heroi.acao("magia_area", 1.3, 2.6)
-			buffs["grito"] = t + 12.0
-			_onda(heroi.position, 5.0, Color(1, 0.4, 0.2))
-			E.aviso("Grito de Guerra! +35% de ataque", Color(1, 0.6, 0.3))
-			E.mexeu()
+			var hab := _hab_anim("energia", 0.1, 1.15)
+			_aura(Color(1.0, 0.35, 0.15), 1.2)
+			_agendar(hab.em(0.5), func():
+				buffs["grito"] = agora() + 12.0
+				_onda(heroi.position, 6.0, Color(1, 0.4, 0.2))
+				_onda(heroi.position, 3.5, Color(1, 0.8, 0.3))
+				_tremer(0.15)
+				for m in monstros:
+					if m.vivo() and m.position.distance_to(heroi.position) < 5.0:
+						_empurrar(m, heroi.position, 2.5)
+				E.aviso("Grito de Guerra! +35% de ataque", Color(1, 0.6, 0.3))
+				E.mexeu())
+		"salto":
+			# pula até o alvo (ou 6 m à frente) e esmaga
+			var hab := _hab_anim("salto", 0.25, 1.15)
+			var ini := heroi.position
+			var fim := heroi.position + _frente() * 6.0
+			if alvo and alvo.vivo():
+				var d := alvo.position - heroi.position
+				d.y = 0
+				fim = heroi.position + d.normalized() * max(0.0, min(9.0, d.length() - alvo.raio - 0.6))
+			fim = mapa.limitar(fim, 0.35)
+			var t0 := hab.em(0.47)
+			var t1 := hab.em(1.17)
+			_agendar(t0, func():
+				invencivel_ate = max(invencivel_ate, agora() + (t1 - t0) + 0.1)
+				var tw := create_tween()
+				tw.tween_method(func(k: float):
+					var p := ini.lerp(fim, k)
+					heroi.position = Vector3(p.x, mapa.chao(p) + sin(PI * k) * 2.2, p.z), 0.0, 1.0, t1 - t0))
+			_agendar(t1, func():
+				_golpe_area(heroi.position, 4.5, st.atk * 3.2)
+				_impacto(heroi.position, Color(1.0, 0.6, 0.25), 4.5)
+				_tremer(0.25)
+				_parar(0.08))
+		"estocada":
+			var hab := _hab_anim("estocada", 0.45, 1.45)
+			var ini := heroi.position
+			var f := _frente()
+			var fim: Vector3 = mapa.limitar(ini + f * 7.0, 0.35)
+			_agendar(hab.em(0.62), func():
+				invencivel_ate = max(invencivel_ate, agora() + 0.3)
+				var tw := create_tween()
+				tw.tween_method(func(k: float):
+					var p := ini.lerp(fim, k)
+					heroi.position = Vector3(p.x, mapa.chao(p), p.z), 0.0, 1.0, 0.16).set_ease(Tween.EASE_OUT))
+			_agendar(hab.em(0.73), func():
+				_linha_luz(ini + Vector3(0, 1.1, 0), fim + Vector3(0, 1.1, 0), Color(0.6, 0.85, 1.0))
+				for m in monstros:
+					if m.vivo() and _dist_segmento(m.position, ini, fim) < 1.4 + m.raio:
+						_bater(m, st.atk * 2.5, true)
+				_tremer(0.1))
+			_agendar(hab.em(1.43), func():
+				_rastro(Color(0.7, 0.9, 1.0), -0.4, 2.8)
+				_golpe_cone(st.atk * 1.6, 3.0, 80.0, false, true))
+		"cruzado":
+			var hab := _hab_anim("cruzado", 0.3, 1.1)
+			_agendar(hab.em(0.78), func():
+				_rastro(Color(1.0, 0.9, 0.5), 0.8, 3.0)
+				_rastro(Color(1.0, 0.9, 0.5), -0.8, 3.0))
+			_agendar(hab.em(0.83), func():
+				_golpe_cone(st.atk * 2.0, 3.2, 80.0, true, true)
+				_onda_corte(st.atk * 4.0, Color(1.0, 0.85, 0.4))
+				_parar(0.06))
 		"bola":
-			var dur := heroi.acao("magia", 0.95, 2.2)
-			_agendar(t + dur * 0.45, func(): _lancar_bola((st.atk + st.magia) * 2.6, 1.0, 3.0, Color(1, 0.45, 0.15), 0.35))
+			var hab := _hab_anim("magia_frente", 0.55, 1.35)
+			_brilho_mao(Color(1, 0.5, 0.15), hab.em(1.13) - agora())
+			_agendar(hab.em(1.13), func(): _lancar_bola((st.atk + st.magia) * 2.6, 1.0, 2.4, Color(1, 0.45, 0.15), 0.42))
 			som("magia", 0.8)
 		"chuva":
-			var dur := heroi.acao("magia_area", 1.4, 2.4)
+			var hab := _hab_anim("magia_cima", 0.2, 1.15)
 			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 5.0
-			for k in 6:
-				var q := c + Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
-				_agendar(t + dur * 0.5 + k * 0.18, func():
-					_golpe_area(q, 2.2, (st.atk + st.magia) * 1.15)
-					_raio(q))
+			_aviso_chao(c, 3.0, hab.em(0.63) - agora() + 1.2, Color(0.6, 0.5, 1.0, 0.3))
+			for k in 8:
+				var q := c + Vector3(randf_range(-2.8, 2.8), 0, randf_range(-2.8, 2.8))
+				_agendar(hab.em(0.63) + k * 0.15, func():
+					_golpe_area(q, 2.0, (st.atk + st.magia) * 1.05)
+					_raio(q)
+					_tremer(0.05))
 		"cura":
-			heroi.acao("cura", 1.3, 2.0)
-			var cura: float = st.hp * 0.35
-			E.s.hp = min(st.hp, E.s.hp + cura)
-			_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(cura), Color(0.4, 1.0, 0.5), 1.2)
-			_onda(heroi.position, 2.5, Color(0.4, 1.0, 0.5))
+			var hab := _hab_anim("cura", 0.4, 1.2)
+			_aura(Color(0.4, 1.0, 0.5), 1.4)
+			_agendar(hab.em(1.0), func():
+				var cura: float = st.hp * 0.35
+				E.s.hp = min(st.hp, E.s.hp + cura)
+				_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(cura), Color(0.4, 1.0, 0.5), 1.2)
+				_onda(heroi.position, 2.8, Color(0.4, 1.0, 0.5))
+				_pilar(heroi.position, Color(0.5, 1.0, 0.6), 1.2))
+		"nova":
+			var hab := _hab_anim("magia_chao", 0.65, 1.3)
+			_brilho_mao(Color(0.6, 0.85, 1.0), hab.em(1.27) - agora())
+			_agendar(hab.em(1.27), func():
+				_espinhos(heroi.position, 5.0, Color(0.65, 0.88, 1.0))
+				_onda(heroi.position, 5.5, Color(0.6, 0.85, 1.0))
+				_tremer(0.12)
+				for m in monstros:
+					if m.vivo() and m.position.distance_to(heroi.position) < 5.0 + m.raio:
+						_bater(m, (st.atk + st.magia) * 2.2, true)
+						m.lento_ate = agora() + 4.0)
+		"lanca":
+			var hab := _hab_anim("magia", 0.35, 1.25)
+			_brilho_mao(Color(0.75, 0.5, 1.0), hab.em(0.8) - agora())
+			_agendar(hab.em(0.8), func():
+				var o := heroi.position + Vector3(0, 1.3, 0)
+				var f := _frente()
+				if alvo and alvo.vivo():
+					var d := alvo.position - heroi.position
+					d.y = 0
+					f = d.normalized()
+					_virar(alvo.position)
+				var fim := o + f * 15.0
+				_linha_luz(o, fim, Color(0.75, 0.5, 1.0), 0.35)
+				for m in monstros:
+					if m.vivo() and _dist_segmento(m.position, heroi.position, heroi.position + f * 15.0) < 1.1 + m.raio:
+						_bater(m, (st.atk + st.magia) * 3.0, true)
+				_tremer(0.08))
+		"meteoro":
+			var hab := _hab_anim("invocar", 0.5, 1.2)
+			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 7.0
+			_aviso_chao(c, 5.0, hab.em(1.4) - agora() + 0.9, Color(1.0, 0.6, 0.2, 0.3))
+			_aura(Color(1.0, 0.45, 0.15), 1.6)
+			_agendar(hab.em(1.4), func(): _meteoro(c, (st.atk + st.magia) * 5.0))
+
+# toca a animação da habilidade a partir de "ini" (pula a preparação parada) na velocidade "vel".
+# Devolve um objeto com em(t): a hora real em que o tempo t da animação acontece.
+class HabAnim:
+	var t0 := 0.0
+	var ini := 0.0
+	var vel := 1.0
+	func em(t_anim: float) -> float:
+		return t0 + max(0.0, t_anim - ini) / vel
+
+func _hab_anim(nome: String, ini: float, vel: float) -> HabAnim:
+	var h := HabAnim.new()
+	h.t0 = agora()
+	h.ini = ini
+	h.vel = vel
+	var a: Animation = heroi.anim.get_animation("y/" + nome)
+	var fim: float = a.length if a else 1.0
+	# solta o controle um pouco antes do fim (o resto mistura com a pose de luta)
+	heroi.acao(nome, (fim - ini) / vel * 0.82, vel, 0.12, ini)
+	return h
+
+func _dist_segmento(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var p2 := Vector2(p.x, p.z)
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var ab := b2 - a2
+	var k := clampf((p2 - a2).dot(ab) / max(0.0001, ab.length_squared()), 0.0, 1.0)
+	return p2.distance_to(a2 + ab * k)
+
+# trava o tempo por um instante no golpe forte (sensação de impacto)
+func _parar(dur: float) -> void:
+	Engine.time_scale = 0.08
+	get_tree().create_timer(dur, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
+	var d := m.position - de
+	d.y = 0
+	if d.length() < 0.01:
+		return
+	var alvo_p: Vector3 = mapa.limitar(m.position + d.normalized() * dist, m.raio)
+	var tw := create_tween()
+	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
+	m.atordoado_ate = agora() + 0.6
 
 func rolar() -> void:
 	if heroi.morto or ui.aberto():
@@ -801,6 +958,7 @@ func _projeteis(dt: float, _t: float) -> void:
 				if p.area > 0.0:
 					_golpe_area(p.no.position, p.area, p.dano)
 					_onda(Vector3(p.no.position.x, bateu.position.y, p.no.position.z), p.area, p.cor)
+					_explosao(Vector3(p.no.position.x, bateu.position.y + 0.8, p.no.position.z), p.cor, p.area)
 				else:
 					_bater(bateu, p.dano)
 			p.no.queue_free()
@@ -851,6 +1009,7 @@ func _matou(m: Monstro) -> void:
 	var xp := D.xp_monstro(m.nv) * k * (3.0 if m.elite else 1.0) * (25.0 if m.chefe else 1.0)
 	if lugar == "masmorra":
 		xp *= 1.5
+	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
 	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
@@ -860,6 +1019,9 @@ func _matou(m: Monstro) -> void:
 		_onda(heroi.position, 3.5, Color(1, 0.85, 0.3))
 		E.aviso("Nível %d!  +3 pontos de atributo" % E.s.nivel, Color(1, 0.85, 0.3))
 		heroi.vestir(E.s.equip)
+		for h in hud.todas_habilidades():
+			if int(h.nv) > nv_antes and int(h.nv) <= int(E.s.nivel):
+				E.aviso("Nova habilidade: %s! Equipe em Herói > Habilidades" % h.nome, Color(0.6, 0.9, 1.0))
 	# saque
 	var t_m: int = clampi(D.mundo_do_nivel(m.nv), 0, 5)
 	var sorte: float = 1.0 + st.sorte / 100.0
@@ -1309,7 +1471,7 @@ func _rastro(cor: Color, giro_z: float, alcance: float) -> void:
 	mi.scale = Vector3.ONE * alcance
 	efeitos.append({"no": mi, "vida": 0.22, "tipo": "corte", "mat": m, "giro": 0.0})
 
-func _aviso_chao(c: Vector3, r: float, dur: float) -> void:
+func _aviso_chao(c: Vector3, r: float, dur: float, cor := Color(1, 0.15, 0.1, 0.35)) -> void:
 	var mi := MeshInstance3D.new()
 	var cil := CylinderMesh.new()
 	cil.top_radius = r
@@ -1320,7 +1482,7 @@ func _aviso_chao(c: Vector3, r: float, dur: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 0.15, 0.1, 0.35)
+	m.albedo_color = cor
 	mi.material_override = m
 	add_child(mi)
 	mi.position = c + Vector3(0, 0.12, 0)
@@ -1401,11 +1563,363 @@ func _efeitos(dt: float) -> void:
 			"corte":
 				f.mat.albedo_color.a = clampf(f.vida / 0.22, 0.0, 1.0)
 				f.no.rotate_object_local(Vector3.UP, dt * 5.0)
+			"fn":
+				f.f.call(clampf(1.0 - f.vida / f.total, 0.0, 1.0))
 		if f.vida <= 0.0:
 			f.no.queue_free()
 			efeitos.remove_at(i)
 		else:
 			i += 1
+
+# ---------- efeitos das habilidades ----------
+func _mat_brilho(cor: Color, aditivo := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if aditivo:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = cor
+	return m
+
+func _efeito_fn(no: Node3D, dur: float, fn: Callable) -> void:
+	efeitos.append({"no": no, "vida": dur, "total": dur, "tipo": "fn", "f": fn})
+
+func _particulas(p: Vector3, cor: Color, n: int, vel: float, vida: float, tam: float, grav := -6.0, espalha := 80.0) -> void:
+	var pt := CPUParticles3D.new()
+	pt.one_shot = true
+	pt.amount = n
+	pt.lifetime = vida
+	pt.explosiveness = 0.95
+	pt.direction = Vector3(0, 1, 0)
+	pt.spread = espalha
+	pt.initial_velocity_min = vel * 0.5
+	pt.initial_velocity_max = vel
+	pt.gravity = Vector3(0, grav, 0)
+	pt.scale_amount_min = 0.6
+	pt.scale_amount_max = 1.2
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 1))
+	curva.add_point(Vector2(1, 0))
+	pt.scale_amount_curve = curva
+	var q := QuadMesh.new()
+	q.size = Vector2(tam, tam)
+	var m := _mat_brilho(cor)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	q.material = m
+	pt.mesh = q
+	add_child(pt)
+	pt.position = p
+	pt.emitting = true
+	efeitos.append({"no": pt, "vida": vida + 0.3, "tipo": "fixo"})
+
+# luz que pisca forte e some
+func _clarao(p: Vector3, cor: Color, alcance: float, dur := 0.35) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = cor
+	l.omni_range = alcance
+	l.light_energy = 4.0
+	add_child(l)
+	l.position = p
+	_efeito_fn(l, dur, func(k: float): l.light_energy = 4.0 * (1.0 - k))
+
+# chão rachado + poeira + clarão
+func _impacto(c: Vector3, cor: Color, r: float) -> void:
+	var chao := Vector3(c.x, mapa.chao(c), c.z)
+	_onda(chao, r, cor)
+	_onda(chao, r * 0.55, Color(1, 1, 1))
+	_particulas(chao + Vector3(0, 0.2, 0), cor, 26, 7.0, 0.6, 0.22, -14.0, 60.0)
+	_particulas(chao + Vector3(0, 0.1, 0), Color(0.55, 0.45, 0.35, 0.8), 16, 3.0, 0.9, 0.55, -2.0, 85.0)
+	_clarao(chao + Vector3(0, 1.0, 0), cor, r * 2.2)
+	# rachaduras: riscos em zigue-zague colados no chão, com brilho no meio, que somem
+	var raiz := Node3D.new()
+	add_child(raiz)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.albedo_color = Color(0.06, 0.04, 0.03, 0.9)
+	var brilho := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.9))
+	var seg_l := BoxMesh.new()
+	seg_l.size = Vector3(0.1, 0.015, 1.0)
+	var seg_b := BoxMesh.new()
+	seg_b.size = Vector3(0.035, 0.015, 1.0)
+	for k in 6:
+		var a := TAU * k / 6.0 + randf_range(-0.4, 0.4)
+		var p := Vector2(chao.x, chao.z)
+		var passo := r / 5.0
+		for n in 4:
+			a += randf_range(-0.5, 0.5)
+			var q := p + Vector2(sin(a), cos(a)) * passo
+			var meio := (p + q) * 0.5
+			var h := mapa.chao(Vector3(meio.x, 0, meio.y)) + 0.04
+			for camada in 2:
+				var mi := MeshInstance3D.new()
+				mi.mesh = seg_l if camada == 0 else seg_b
+				mi.material_override = mt if camada == 0 else brilho
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.position = Vector3(meio.x, h + camada * 0.01, meio.y)
+				mi.rotation.y = a
+				mi.scale = Vector3(1.0 - n * 0.2, 1.0, passo * 1.05)
+				raiz.add_child(mi)
+			p = q
+	_efeito_fn(raiz, 1.8, func(k: float):
+		mt.albedo_color.a = 0.9 * (1.0 - k * k)
+		brilho.albedo_color.a = 0.9 * max(0.0, 1.0 - k * 2.5))
+
+func _explosao(p: Vector3, cor: Color, r: float) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	mi.mesh = sm
+	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.8))
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = p
+	_efeito_fn(mi, 0.35, func(k: float):
+		mi.scale = Vector3.ONE * lerp(0.3, r * 0.8, sqrt(k))
+		m.albedo_color.a = 0.8 * (1.0 - k))
+	_particulas(p, cor, 30, 8.0, 0.7, 0.3, -5.0, 180.0)
+	_particulas(p, Color(0.25, 0.2, 0.18, 0.7), 12, 2.5, 1.2, 0.8, 1.5, 180.0)
+	_clarao(p, cor, r * 3.0, 0.45)
+	_tremer(0.1)
+
+# brilho em volta da heroína por "dur" segundos (sobe faíscas)
+func _aura(cor: Color, dur: float) -> void:
+	var pt := CPUParticles3D.new()
+	pt.amount = 40
+	pt.lifetime = 0.8
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	pt.emission_ring_axis = Vector3.UP
+	pt.emission_ring_radius = 0.8
+	pt.emission_ring_inner_radius = 0.5
+	pt.emission_ring_height = 0.1
+	pt.direction = Vector3(0, 1, 0)
+	pt.spread = 10.0
+	pt.initial_velocity_min = 1.5
+	pt.initial_velocity_max = 3.0
+	pt.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var m := _mat_brilho(cor)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	q.material = m
+	pt.mesh = q
+	heroi.add_child(pt)
+	pt.position = Vector3(0, 0.1, 0)
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.omni_range = 4.0
+	luz.light_energy = 1.5
+	luz.position = Vector3(0, 1.2, 0)
+	pt.add_child(luz)
+	_efeito_fn(pt, dur, func(k: float):
+		luz.light_energy = 1.5 * (1.0 - k)
+		if k > 0.7:
+			pt.emitting = false)
+
+func _pilar(c: Vector3, cor: Color, dur: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.9
+	cil.bottom_radius = 1.1
+	cil.height = 6.0
+	cil.cap_top = false
+	cil.cap_bottom = false
+	mi.mesh = cil
+	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.45))
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = c + Vector3(0, 3.0, 0)
+	_efeito_fn(mi, dur, func(k: float):
+		mi.scale = Vector3(1.0 - k * 0.6, 1.0, 1.0 - k * 0.6)
+		m.albedo_color.a = 0.45 * (1.0 - k))
+	_particulas(c + Vector3(0, 0.3, 0), cor, 24, 5.0, 1.0, 0.18, 2.0, 15.0)
+
+# mão brilhando enquanto prepara a magia
+func _brilho_mao(cor: Color, dur: float) -> void:
+	if dur <= 0.05:
+		return
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.32
+	mi.mesh = sm
+	var m := _mat_brilho(cor)
+	mi.material_override = m
+	heroi.mao.add_child(mi)
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.omni_range = 2.5
+	luz.light_energy = 1.0
+	mi.add_child(luz)
+	_efeito_fn(mi, dur, func(k: float):
+		mi.scale = Vector3.ONE * (0.4 + k * 1.2)
+		luz.light_energy = 0.5 + k * 1.5)
+
+# feixe reto de a até b
+func _linha_luz(a: Vector3, b: Vector3, cor: Color, dur := 0.25) -> void:
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	var comp := a.distance_to(b)
+	cil.top_radius = 0.18
+	cil.bottom_radius = 0.18
+	cil.height = comp
+	cil.radial_segments = 10
+	mi.mesh = cil
+	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.95))
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = (a + b) * 0.5
+	var dir := (b - a).normalized()
+	var eixo := Vector3.UP.cross(dir)
+	if eixo.length() > 0.001:
+		mi.basis = Basis(eixo.normalized(), Vector3.UP.angle_to(dir))
+	var miolo := MeshInstance3D.new()
+	var c2 := CylinderMesh.new()
+	c2.top_radius = 0.07
+	c2.bottom_radius = 0.07
+	c2.height = comp
+	c2.radial_segments = 8
+	miolo.mesh = c2
+	miolo.material_override = _mat_brilho(Color(1, 1, 1, 1))
+	mi.add_child(miolo)
+	_efeito_fn(mi, dur, func(k: float):
+		var w := 1.0 + k * 1.5
+		mi.scale = Vector3(w * (1.0 - k), 1.0, w * (1.0 - k)))
+	for k in 6:
+		_particulas(a.lerp(b, k / 5.0), cor, 6, 2.5, 0.5, 0.15, 0.0, 180.0)
+	_clarao((a + b) * 0.5, cor, comp * 0.6, 0.3)
+
+# X de luz que voa para a frente e corta quem estiver no caminho
+func _onda_corte(base: float, cor: Color) -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = heroi.position + Vector3(0, 1.1, 0)
+	raiz.rotation.y = heroi.rotation.y
+	var mats := []
+	for giro in [0.8, -0.8]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _malha_corte()
+		var m := _mat_brilho(cor)
+		m.vertex_color_use_as_albedo = true
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.basis = Basis(Vector3(0, 0, 1), giro) * Basis(Vector3(1, 0, 0), PI * 0.5)
+		mi.scale = Vector3.ONE * 1.8
+		raiz.add_child(mi)
+		mats.append(m)
+	var luz := OmniLight3D.new()
+	luz.light_color = cor
+	luz.omni_range = 4.0
+	luz.light_energy = 2.0
+	raiz.add_child(luz)
+	var ini := raiz.position
+	var f := _frente()
+	var batidos := {}
+	_efeito_fn(raiz, 0.6, func(k: float):
+		raiz.position = ini + f * 12.0 * k
+		for m in mats:
+			m.albedo_color.a = 1.0 - k * k
+		for mo in monstros:
+			if mo.vivo() and not batidos.has(mo) and Vector2(mo.position.x, mo.position.z).distance_to(Vector2(raiz.position.x, raiz.position.z)) < 1.8 + mo.raio:
+				batidos[mo] = true
+				_bater(mo, base, true))
+
+# espinhos de gelo brotando em anel
+func _espinhos(c: Vector3, r: float, cor: Color) -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = Vector3(c.x, 0, c.z)
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(cor.r, cor.g, cor.b, 0.85)
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.metallic_specular = 1.0
+	mt.roughness = 0.1
+	mt.emission_enabled = true
+	mt.emission = cor * 0.6
+	var pontas := []
+	for anel in 2:
+		var n := 10 + anel * 8
+		var rr: float = r * (0.5 if anel == 0 else 0.95)
+		for k in n:
+			var a := TAU * k / n + randf() * 0.2
+			var mi := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = randf_range(0.18, 0.32)
+			cone.height = randf_range(0.9, 1.8)
+			cone.radial_segments = 5
+			cone.rings = 1
+			mi.mesh = cone
+			mi.material_override = mt
+			var q := Vector3(c.x + cos(a) * rr, 0, c.z + sin(a) * rr)
+			mi.position = Vector3(cos(a) * rr, mapa.chao(q) - cone.height, sin(a) * rr)
+			mi.rotation = Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
+			raiz.add_child(mi)
+			pontas.append([mi, mi.position.y, cone.height, anel * 0.12])
+	_efeito_fn(raiz, 1.5, func(k: float):
+		for p in pontas:
+			var kk := clampf((k * 1.5 - float(p[3])) * 5.0, 0.0, 1.0)
+			var sai := clampf((k - 0.75) * 4.0, 0.0, 1.0)
+			(p[0] as Node3D).position.y = float(p[1]) + float(p[2]) * (kk - sai) * 1.0
+		mt.albedo_color.a = 0.85 * (1.0 - clampf((k - 0.75) * 4.0, 0.0, 1.0)))
+	_particulas(c + Vector3(0, 0.3, 0), Color(0.85, 0.95, 1.0), 36, 6.0, 0.8, 0.16, -4.0, 85.0)
+
+func _meteoro(c: Vector3, base: float) -> void:
+	var chao := Vector3(c.x, mapa.chao(c), c.z)
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	mi.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.25, 0.12, 0.08)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.4, 0.1)
+	m.emission_energy_multiplier = 2.5
+	mi.material_override = m
+	add_child(mi)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.5, 0.2)
+	luz.omni_range = 10.0
+	luz.light_energy = 3.0
+	mi.add_child(luz)
+	var rastro := CPUParticles3D.new()
+	rastro.amount = 50
+	rastro.lifetime = 0.5
+	rastro.direction = Vector3(0, 1, 0)
+	rastro.spread = 20.0
+	rastro.initial_velocity_min = 1.0
+	rastro.initial_velocity_max = 3.0
+	rastro.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(0.6, 0.6)
+	var mq := _mat_brilho(Color(1.0, 0.5, 0.15))
+	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mq.albedo_texture = Mapa._bolinha()
+	q.material = mq
+	rastro.mesh = q
+	mi.add_child(rastro)
+	var de := chao + Vector3(-6, 22, -4)
+	var caiu := [false]
+	_efeito_fn(mi, 0.9, func(k: float):
+		mi.position = de.lerp(chao + Vector3(0, 0.8, 0), k * k)
+		mi.rotate_x(0.2)
+		if k >= 0.99 and not caiu[0]:
+			caiu[0] = true
+			_golpe_area(chao, 5.0, base)
+			_impacto(chao, Color(1.0, 0.5, 0.2), 5.0)
+			_explosao(chao + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 5.0)
+			_tremer(0.35)
+			_parar(0.09))
 
 var _tremor := 0.0
 func _tremer(f: float) -> void:

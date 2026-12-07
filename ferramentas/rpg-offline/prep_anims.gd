@@ -29,6 +29,14 @@ const ANIMS := {
 	"magia_area": "mx_casting_a_magic_spell_wide_with_two_arms", "cura": "mx_casting_a_healing_spell_with_one_hand",
 	"dano": "mx_sword_and_shield_head_impact", "morte": "mx_sword_and_shield_falling_back_death",
 	"luta": "mx_sword_and_shield_sword_play_idle",
+	# habilidades novas (2026-12-07)
+	"poder2": "mx_sword_and_shield_power_slash", "combo_duplo": "mx_dual_weapon_combo_attack",
+	"energia": "mx_sword_and_shield_powering_up", "salto": "mx_sword_and_shield_jump_attack",
+	"estocada": "mx_thrust_and_slash_with_blade", "cruzado": "mx_sword_and_shield_cross_slash",
+	"atk_alto": "mx_sword_and_shield_high_attack", "combo_grande": "mx_great_sword_combo_slash",
+	"combo_2maos": "mx_two_handed_sword_combo_attack", "magia_frente": "mx_two_handed_casting_spell_fowards",
+	"magia_cima": "mx_two_handed_casting_spell_upward_pull", "magia_chao": "mx_two_handed_casting_spell_towards_ground",
+	"arremesso": "mx_conjuring_magic_and_throwing", "invocar": "mx_casting_a_ressurection_or_summon_spell",
 }
 const LOOP := ["idle", "walk", "trot", "run", "luta"]
 

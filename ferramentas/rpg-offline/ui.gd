@@ -445,6 +445,7 @@ func _j_heroi() -> void:
 		var dado: Array = E.s.coleta[c[0]]
 		c2.add_child(_rotulo("%s: nível %d  (%d%%)" % [c[1], int(dado[0]), int(100.0 * float(dado[1]) / E.xp_coleta(int(dado[0])))], 20))
 	c2.add_child(_rotulo("", 10))
+	c2.add_child(_botao("Habilidades", func(): abrir("habilidades")))
 	c2.add_child(_botao("Aparência (penteado e traje)", func(): abrir("aparencia")))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Progresso", 24, OURO))
@@ -623,6 +624,52 @@ func _j_menu() -> void:
 		jogo.heroi.visible = false
 		jogo.cam_dist = 16.0
 		abrir_titulo()))
+
+# ================= habilidades =================
+func _j_habilidades() -> void:
+	var tipo := E.arma_tipo()
+	var v := _painel("Habilidades (%s)" % ("espada" if tipo == "espada" else "cajado"), 1100, 640)
+	if not E.s.has("hab_eq"):
+		E.s["hab_eq"] = {}
+	var eq: Array = E.s.hab_eq.get(tipo, [0, 1, 2, 3]).duplicate()
+	var slot: int = int(dados.get("slot", 0))
+	v.add_child(_rotulo("Escolha o botão e depois a habilidade que vai nele. Troque a arma para ver as do outro estilo.", 18, Color(0.85, 0.8, 0.7)))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	v.add_child(linha)
+	var todas: Array = jogo.hud.todas_habilidades()
+	for k in 4:
+		var h: Dictionary = todas[clampi(int(eq[k]) if k < eq.size() else k, 0, todas.size() - 1)]
+		var b := _botao(("▶ " if k == slot else "") + "Botão %d: %s" % [k + 1, h.curto], func():
+			dados["slot"] = k
+			refazer())
+		b.custom_minimum_size = Vector2(250, 50)
+		linha.add_child(b)
+	var c := _rolagem(v)
+	for i in todas.size():
+		var h: Dictionary = todas[i]
+		var livre: bool = int(E.s.nivel) >= int(h.nv)
+		var cx := HBoxContainer.new()
+		cx.add_theme_constant_override("separation", 12)
+		c.add_child(cx)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cx.add_child(info)
+		info.add_child(_rotulo("%s  ·  nível %d  ·  %d de mana  ·  espera %ds" % [h.nome, int(h.nv), int(h.mp), int(h.cd)], 22, OURO if livre else Color(0.6, 0.6, 0.6)))
+		info.add_child(_rotulo(String(h.get("desc", "")), 17, Color(0.85, 0.8, 0.7) if livre else Color(0.5, 0.5, 0.5)))
+		var usando := eq.find(i)
+		var b := _botao(("No botão %d" % (usando + 1)) if usando >= 0 else ("Pôr no botão %d" % (slot + 1)), func():
+			while eq.size() < 4:
+				eq.append(eq.size())
+			var antes := eq.find(i)
+			if antes >= 0:
+				eq[antes] = eq[slot]
+			eq[slot] = i
+			E.s.hab_eq[tipo] = eq
+			E.salvar()
+			refazer(), livre)
+		b.custom_minimum_size = Vector2(230, 50)
+		cx.add_child(b)
 
 # ================= baú =================
 func _j_bau() -> void:

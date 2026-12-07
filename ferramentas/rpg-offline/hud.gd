@@ -26,21 +26,39 @@ var lugar_nome := ""
 var lugar_tempo := 0.0
 var fps := 0
 
+# habilidades por arma: 6 cada, 4 equipadas nos botões (Herói > Habilidades). desc aparece na janela.
 const HAB := {
 	"espada": [
-		{"id": "poderoso", "nome": "Golpe Poderoso", "curto": "Poder", "nv": 1, "cd": 6.0, "mp": 15},
-		{"id": "redemoinho", "nome": "Redemoinho", "curto": "Giro", "nv": 8, "cd": 9.0, "mp": 25},
-		{"id": "grito", "nome": "Grito de Guerra", "curto": "Grito", "nv": 15, "cd": 30.0, "mp": 20},
+		{"id": "poderoso", "nome": "Golpe Poderoso", "curto": "Poder", "nv": 1, "cd": 6.0, "mp": 15, "desc": "Corte de cima para baixo que racha o chão e atordoa."},
+		{"id": "redemoinho", "nome": "Redemoinho", "curto": "Giro", "nv": 8, "cd": 9.0, "mp": 25, "desc": "Três giros com a espada, acerta tudo em volta."},
+		{"id": "grito", "nome": "Grito de Guerra", "curto": "Grito", "nv": 15, "cd": 30.0, "mp": 20, "desc": "+35% de ataque por 12 segundos e empurra quem está perto."},
+		{"id": "salto", "nome": "Salto Esmagador", "curto": "Salto", "nv": 30, "cd": 12.0, "mp": 35, "desc": "Pula no inimigo e esmaga a área da queda."},
+		{"id": "estocada", "nome": "Estocada Relâmpago", "curto": "Estoc.", "nv": 60, "cd": 10.0, "mp": 30, "desc": "Atravessa a linha inimiga num raio e corta na volta."},
+		{"id": "cruzado", "nome": "Corte Cruzado", "curto": "Cruz", "nv": 100, "cd": 14.0, "mp": 45, "desc": "Um X de luz que voa para a frente e corta tudo no caminho."},
 	],
 	"cajado": [
-		{"id": "bola", "nome": "Bola de Fogo", "curto": "Fogo", "nv": 1, "cd": 5.0, "mp": 18},
-		{"id": "chuva", "nome": "Chuva Arcana", "curto": "Chuva", "nv": 8, "cd": 12.0, "mp": 35},
-		{"id": "cura", "nome": "Cura", "curto": "Cura", "nv": 15, "cd": 20.0, "mp": 30},
+		{"id": "bola", "nome": "Bola de Fogo", "curto": "Fogo", "nv": 1, "cd": 5.0, "mp": 18, "desc": "Bola de fogo que explode no alvo e queima em volta."},
+		{"id": "chuva", "nome": "Chuva Arcana", "curto": "Chuva", "nv": 8, "cd": 12.0, "mp": 35, "desc": "Oito raios caem sobre o alvo."},
+		{"id": "cura", "nome": "Cura", "curto": "Cura", "nv": 15, "cd": 20.0, "mp": 30, "desc": "Recupera 35% da vida."},
+		{"id": "nova", "nome": "Nova Gélida", "curto": "Gelo", "nv": 30, "cd": 14.0, "mp": 40, "desc": "Espinhos de gelo brotam em volta e deixam os inimigos lentos."},
+		{"id": "lanca", "nome": "Lança Arcana", "curto": "Lança", "nv": 60, "cd": 9.0, "mp": 35, "desc": "Feixe que atravessa todos em linha reta."},
+		{"id": "meteoro", "nome": "Meteoro", "curto": "Meteoro", "nv": 100, "cd": 22.0, "mp": 70, "desc": "Chama um meteoro do céu sobre o alvo."},
 	],
 }
+const SLOTS := 4
 
-func habilidades() -> Array:
+func todas_habilidades() -> Array:
 	return HAB[E.arma_tipo()]
+
+# as 4 dos botões, na ordem escolhida
+func habilidades() -> Array:
+	var todas: Array = HAB[E.arma_tipo()]
+	var eq: Dictionary = E.s.get("hab_eq", {})
+	var lista: Array = eq.get(E.arma_tipo(), [0, 1, 2, 3])
+	var r := []
+	for k in SLOTS:
+		r.append(todas[clampi(int(lista[k]) if k < lista.size() else k, 0, todas.size() - 1)])
+	return r
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -86,8 +104,8 @@ func _montar_botoes() -> void:
 	var base := Vector2(s.x - 125, s.y - 120)
 	botoes.append({"id": "atacar", "c": base, "r": 68.0})
 	var habs := habilidades()
-	var pos_h := [Vector2(s.x - 285, s.y - 82), Vector2(s.x - 262, s.y - 222), Vector2(s.x - 135, s.y - 282)]
-	for i in 3:
+	var pos_h := [Vector2(s.x - 285, s.y - 82), Vector2(s.x - 262, s.y - 222), Vector2(s.x - 135, s.y - 282), Vector2(s.x - 392, s.y - 180)]
+	for i in SLOTS:
 		botoes.append({"id": "hab%d" % i, "c": pos_h[i], "r": 44.0, "hab": habs[i]})
 	botoes.append({"id": "rolar", "c": Vector2(s.x - 410, s.y - 70), "r": 38.0})
 	botoes.append({"id": "pocao", "c": Vector2(s.x - 50, s.y - 330), "r": 34.0})
@@ -141,7 +159,7 @@ func _draw() -> void:
 		_txt("+%d pontos" % int(E.s.pontos), Vector2(12, 134), 17, Color(0.5, 1.0, 0.5), true)
 	if E.s.buff_xp > 0.0:
 		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
-	if Time.get_ticks_msec() / 1000.0 < jogo.buffs.get("grito", 0.0):
+	if E.relogio < jogo.buffs.get("grito", 0.0):
 		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
 	# --- missão atual ---
 	_missao()
@@ -179,10 +197,10 @@ func _draw() -> void:
 		_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# masmorra: tempo e sala
 	if jogo.lugar == "masmorra":
-		var tempo: float = Time.get_ticks_msec() / 1000.0 - jogo.masmorra_inicio
+		var tempo: float = E.relogio - jogo.masmorra_inicio
 		_txt("Tempo %d:%02d" % [int(tempo) / 60, int(tempo) % 60], Vector2(s.x - 560, 244), 17, Color(1, 0.75, 0.55), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
 	# --- botões ---
-	var agora: float = Time.get_ticks_msec() / 1000.0
+	var agora: float = E.relogio
 	for b in botoes:
 		if b.has("ret"):
 			var r: Rect2 = b.ret
@@ -235,7 +253,7 @@ func _draw() -> void:
 func _missao() -> void:
 	var m := E.missao_atual()
 	var r := Rect2(10, 146, 330, 74)
-	var brilho := clampf(1.0 - (Time.get_ticks_msec() / 1000.0 - E.missao_cumprida_em) / 2.5, 0.0, 1.0)
+	var brilho := clampf(1.0 - (E.relogio - E.missao_cumprida_em) / 2.5, 0.0, 1.0)
 	draw_style_box(_caixa(brilho > 0.0), r)
 	if brilho > 0.0:
 		draw_rect(r.grow(-3), Color(1, 0.85, 0.3, brilho * 0.25))
@@ -350,6 +368,7 @@ func _apertar(id: String) -> void:
 		"hab0": jogo.habilidade(0)
 		"hab1": jogo.habilidade(1)
 		"hab2": jogo.habilidade(2)
+		"hab3": jogo.habilidade(3)
 		"rolar": jogo.rolar()
 		"pocao": jogo.usar_pocao()
 		"acao": jogo.interagir()
@@ -423,6 +442,7 @@ func _input(ev: InputEvent) -> void:
 			KEY_1: jogo.habilidade(0)
 			KEY_2: jogo.habilidade(1)
 			KEY_3: jogo.habilidade(2)
+			KEY_4: jogo.habilidade(3)
 			KEY_SPACE: jogo.rolar()
 			KEY_Q: jogo.usar_pocao()
 			KEY_E: jogo.interagir()

@@ -328,6 +328,8 @@ static func mudar_graficos(n: int) -> void:
 	if f:
 		f.store_string(str(_graf))
 
+# relógio do jogo (segundos, anda com Engine.time_scale): golpes, esperas e animações usam o mesmo
+static var relogio := 0.0
 static var missao_cumprida_em := 0.0 # para o jogo tocar som/efeito
 
 static func lista_missoes() -> Array:
@@ -371,7 +373,7 @@ static func _cumprir(m: Dictionary) -> void:
 	aviso("Missão cumprida! +%d ouro, +%d XP" % [p.ouro, p.xp], Color(1, 0.85, 0.3))
 	s.missao = int(s.missao) + 1
 	s.missao_prog = 0
-	missao_cumprida_em = Time.get_ticks_msec() / 1000.0
+	missao_cumprida_em = relogio
 	ganhar_xp(float(p.xp))
 	missao_checar()
 	salvar()

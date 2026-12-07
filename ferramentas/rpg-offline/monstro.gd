@@ -2,6 +2,7 @@ extends Node3D
 # Um monstro (modelos Ultimate Monsters da Quaternius, CC0, com animação própria). A IA é simples e barata:
 # vaga perto do ninho, vê a Yukmei, persegue, ataca com aviso (pisca antes do golpe), volta ao ninho se ela fugir.
 const D = preload("res://dados.gd")
+const E = preload("res://estado.gd")
 
 var modelo := ""
 var nome := ""
@@ -308,4 +309,4 @@ func _process(dt: float) -> void:
 	elif corpo:
 		corpo.scale = Vector3.ONE * escala
 	if voa and corpo and vivo():
-		corpo.position.y = (0.6 if not chefe else 1.2) + sin(Time.get_ticks_msec() / 400.0 + nv) * 0.12
+		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12
