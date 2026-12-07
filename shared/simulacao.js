@@ -832,8 +832,9 @@ export class Simulacao {
     if (L < VISAO.colado) return true; // colado no alvo
     const ponta = Math.min(VISAO.ponta, L / 4); // o pé de quem solta e o do alvo não contam (em pé no tampo, encostado)
     // círculos sólidos: obstáculos do mapa (árvores da vila, veios, esteios, peças dos lotes) e os da grade (mata, ruínas,
-    // rochedos, muros e pilares da arena) ao longo da linha
-    const cand = new Set(this.obstaculos);
+    // rochedos, muros e pilares da arena) ao longo da linha. Dos obstáculos, só os das células da grade de colisão que a
+    // caixa da linha cobre (obstaculosNaCaixa): o resultado é o mesmo, sem copiar os ~3.100 a cada pergunta
+    const cand = new Set(this.obstaculosNaCaixa(Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)));
     for (let s = 0; s <= L + 6; s += 6) { const t = Math.min(1, s / L); for (const k of this.pertoNaMata(a.x + dx * t, a.z + dz * t)) cand.add(k); }
     for (const k of cand) {
       if (k.gente || k.semTopo) continue; // NPC parado e espantalho não tapam (o espantalho é alvo)
@@ -5482,9 +5483,21 @@ export class Simulacao {
     }
     this.ator = null;
   }
-  // o projétil p está dentro de algum sólido (círculo) na altura dele?
+  // os obstáculos que podem tapar ou segurar algo dentro da caixa [x0, x1] x [z0, z1]: os das células da grade de colisão
+  // que ela cobre, mais os de fora da grade (sempre). Cada obstáculo k está em toda célula a menos de k.r + 3,35 m dele
+  // (gradeColisao), e visaoLivre e projBate só param nele a menos de 0,85 k.r: quem fica de fora nunca pararia nada
+  // (2026-12-07, desempenho do servidor: cada linha de magia e cada projétil passava pelos ~3.100 obstáculos da Oracle,
+  // 490 us por linha). Caixa sem número (NaN, infinito) ou de mais de 64 células: a lista inteira, como antes
+  obstaculosNaCaixa(x0, z0, x1, z1) {
+    const T = GRADE_COL.tam, i0 = Math.floor(x0 / T), i1 = Math.floor(x1 / T), j0 = Math.floor(z0 / T), j1 = Math.floor(z1 / T);
+    if (!Number.isFinite(i0 + i1 + j0 + j1) || (i1 - i0 + 1) * (j1 - j0 + 1) > 64) return this.obstaculos; // caixa enorme: a lista já sai mais barata
+    const G = this.gradeColisao().o, l = [...(G.sempre || NADA_COL)];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = G.get(i * 10007 + j); if (c) for (const k of c) l.push(k); }
+    return l;
+  }
+  // o projétil p está dentro de algum sólido (círculo) na altura dele? (só os obstáculos da célula dele: obstaculosNaCaixa)
   projBate(p) {
-    for (const k of [...this.obstaculos, ...this.pertoNaMata(p.x, p.z)]) {
+    for (const k of [...this.obstaculosNaCaixa(p.x, p.z, p.x, p.z), ...this.pertoNaMata(p.x, p.z)]) {
       if (k.gente || k.semTopo || (k.alto != null && p.y > k.alto) || (k.base != null && p.y < k.base - 2.5)) continue;
       if (Math.hypot(p.x - k.x, p.z - k.z) >= k.r * VISAO.raio) continue;
       if (k.veio && this.veioVazio(k.veio, p.dono)) continue;

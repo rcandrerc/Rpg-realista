@@ -31,7 +31,7 @@ export const PARTES_PASSO = {
   guardar: 10, // partes guardadas em cada amostra de 10 min (as mais caras, mais as que foram culpadas de passo acima)
   // por dentro das partes: funções da Simulacao, do terreno dela e da área de interesse (server/visao.js). Nome que não existir é pulado
   dentro: {
-    sim: ['cabecaAmiga', 'protegerAmiga', 'passoSozinhoAmiga', 'cerebroAmiga', 'tentarEscalar', 'paredeAFrente', 'casaAFrente', 'passoVertical', 'moverJogador', 'colidir', 'colidirCorpos', 'maisPerto', 'inimigosDe', 'primeiroInimigo', 'inimigoPerto', 'visaoLivre'],
+    sim: ['cabecaAmiga', 'protegerAmiga', 'passoSozinhoAmiga', 'cerebroAmiga', 'tentarEscalar', 'paredeAFrente', 'casaAFrente', 'passoVertical', 'moverJogador', 'colidir', 'colidirCorpos', 'maisPerto', 'inimigosDe', 'primeiroInimigo', 'inimigoPerto', 'visaoLivre', 'projBate'],
     terreno: ['teto', 'altura', 'rochaEm'],
     visao: ['preparar', 'paraJogador'],
   },
