@@ -1057,15 +1057,15 @@ export const Transporte = {
   // ---------- mirar carrinho e mercante (André 2026-12-07: "tem que acrescentar target ao carrinho e ao mercante para a
   // gente poder mirar. Pelo menos eles miram, mas eu não consigo") ----------
   // A MESMA regra dos bots (shared/caravana.js rouboAmiga): quem pode lutar agora (j.guerra: fora da zona segura, passou da
-  // Trégua, fora da caverna) bate no carrinho PARADO da outra raça que tem pack e não está na zona segura (quem dirige é
-  // gente: a briga normal já bate nele e o carrinho apanha por ele, golpeNoCarrinho). O navio mercante segue a regra da
-  // emboscada de navio (guerra.js): da outra raça, com pack no porão, não avariado e fora da zona segura (cais é seguro).
-  // Nada muda para os bots: eles seguem com rouboAmiga. k: 'c' carrinho, 'n' navio. null = não pode
+  // Trégua, fora da caverna) bate no carrinho PARADO da outra raça fora da zona segura (quem dirige é gente: a briga normal
+  // já bate nele e o carrinho apanha por ele, golpeNoCarrinho) e no navio mercante da outra raça, não avariado, fora da zona
+  // segura (cais é seguro). Com ou sem pack (André 2026-12-07: "n precisa ter Pack veículo de outra raça fora de área segura
+  // com ou sem pack"; vale para os bots também). k: 'c' carrinho, 'n' navio. null = não pode
   veiculoAtacavel(j, dono, k) {
     if (!j || !dono || j === dono || !j.guerra || j.robo || j.morto || dono.criando || this.racaDe(j) === this.racaDe(dono)) return null;
     let q = null;
-    if (k === 'c') { const c = dono.prog?.carrinho; if (c?.chao && !c.quebrado && (c.packs || []).length) q = c.chao; }
-    else if (k === 'n') { const n = dono.prog?.navio; if (n && !n.quebrado && (n.porao || []).length) q = n.chao || (dono.veiculo === 'navio' ? centroNavio(dono) : null); }
+    if (k === 'c') { const c = dono.prog?.carrinho; if (c?.chao && !c.quebrado) q = c.chao; }
+    else if (k === 'n') { const n = dono.prog?.navio; if (n && !n.quebrado) q = n.chao || (dono.veiculo === 'navio' ? centroNavio(dono) : null); }
     return q && !this.zonaSeguraGuerra(q.x, q.z) ? q : null;
   },
   // o celular mirou um veículo (habQ com j = 'veic:c:<dono>' ou 'veic:n:<dono>'): ele vira alvo de quem mirou por

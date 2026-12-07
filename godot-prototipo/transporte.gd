@@ -2369,7 +2369,7 @@ func atualizar(carga) -> void:
 # mercante para a gente poder mirar. Pelo menos eles miram, mas eu não consigo. E o nome de quem é o proprietário") ----------
 # Placa: o nome do dono em cima do veículo, como nos heróis (main.gd barra_vida), com a barra de vida quando apanhou.
 # Cor: o meu verde; dos outros a mesma do nome dos heróis (online.gd cor_nome: minha raça azul, a outra vermelho). Some a 60 m como os nomes dos heróis.
-# Alvo: o carrinho PARADO da outra raça com pack e o mercante da outra raça com pack no porão, fora da zona segura, com
+# Alvo: o carrinho PARADO e o mercante da outra raça, com ou sem pack (André 2026-12-07), fora da zona segura, com
 # eu na zona de guerra: a MESMA regra dos bots (o servidor confere tudo de novo: shared/transporte.js veiculoAtacavel).
 # O alvo é um ponto (nó vazio filho do main.gd, como o corpo dos outros) que fica no veículo; no mercante, no costado
 # mais perto do herói (13 m de navio: a espada alcança a lateral, não o meio). Atualizado 10 vezes por segundo.
@@ -2435,7 +2435,7 @@ func _placa(v: Dictionary, _chave: String) -> void:
 
 # pode mirar agora (a mesma conta do servidor, só para o app não oferecer o que o servidor recusa)
 func _atacavel(v: Dictionary) -> bool:
-	if v.eu or v.quebrado or v.seguro or int(v.get("n_packs", 0)) <= 0 or not (m.online and m.online.ligado and m.online.eu_guerra):
+	if v.eu or v.quebrado or v.seguro or not (m.online and m.online.ligado and m.online.eu_guerra):
 		return false
 	if v.tipo == "c" and v.dirigindo: # quem dirige é gente: mira nele (o carrinho apanha por ele)
 		return false

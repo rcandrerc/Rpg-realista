@@ -1,7 +1,7 @@
 // Mirar carrinho e mercante (André 2026-12-07: "tem que acrescentar target ao carrinho e ao mercante para a gente poder
 // mirar. Pelo menos eles miram, mas eu não consigo. E o nome de quem é o proprietário"): o jogador mira o veículo pelo
 // id 'veic:c:<dono>' / 'veic:n:<dono>' e bate nele com a MESMA regra dos bots (caravana.js rouboAmiga): carrinho parado da
-// outra raça com pack, fora da zona segura; mercante da outra raça com pack no porão, fora da zona segura (cais é seguro).
+// outra raça, fora da zona segura; mercante da outra raça, fora da zona segura (cais é seguro). Com ou sem pack (André 2026-12-07).
 // Uso: node ferramentas/testes/mirar-veiculo.mjs
 import { Simulacao, MAPA_CLAREIRA, VEICULOS, TOTENS } from '../../shared/index.js';
 import { carrinhoNovo, lugarDoVeiculo, fundoAgua } from '../../shared/transporte.js';
@@ -40,7 +40,7 @@ ok(kc.quebrado && (s.packsChao || []).some((g) => g.k === 'lenha'), 'quebrou e o
 ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: id }) === null, 'quebrado não é mais alvo');
 // as regras dos bots: vazio, mesma raça, zona segura, dirigindo
 kc.quebrado = false; kc.vida = VEICULOS.carrinho.vida; kc.packs = [];
-ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: id }) === null, 'carrinho vazio: não mira (os bots também não batem)');
+ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: id })?.veicAlvo, 'carrinho vazio também é alvo (André 2026-12-07: com ou sem pack)');
 kc.packs = [pk()];
 const dc = (dario.prog.carrinho = carrinhoNovo()); dc.chao = { x: d.x - 1.5, z: d.z, ry: 0 }; dc.packs = [pk()];
 ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: 'veic:c:' + dario.id }) === null, 'carrinho da mesma raça: não mira');
@@ -65,5 +65,5 @@ ok(on?.veicAlvo && Math.hypot(on.x - d.x, on.z - d.z) < 4, `mirou o mercante; o 
 for (let i = 0; i < 60; i++) { d.cds = {}; d.trava = 0; d.chao = true; s.usarHabQ(d.id, { id: 'espada_basico', b: true, j: nid }); s.passo(0.05); }
 ok(kira.prog.navio.vida < n0, `o golpe tira vida do mercante (${n0} -> ${Math.round(kira.prog.navio.vida)})`);
 kira.prog.navio.porao = [];
-ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: nid }) === null, 'mercante com o porão vazio: não mira');
+ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: nid })?.veicAlvo, 'mercante com o porão vazio também é alvo');
 ok(s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: 'veic:x:' + kira.id }) === null && s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: 'veic:c:' }) === null, 'id quebrado: nada');
