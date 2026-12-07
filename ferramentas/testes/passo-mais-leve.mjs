@@ -31,6 +31,10 @@
 //     fim; antes cada clã que mudou gravava o estado de todos (até 12 gravações com o JSON inteiro e uma escrita no banco no
 //     mesmo passo: os passos acima de 50 ms que sobravam na Oracle). Todos mudando, um só (cada um dos 12), nada mudando,
 //     um clã dando erro no meio e pelo passo de verdade. O jogo é o mesmo (a gravação só escreve no banco).
+// 13. bot caçando no campo (amiga.js alvoSozinhoAmiga): a busca vai só até a borda de lá do campo (quem serve está a até
+//     (c.r || 12) + A.raio do centro; então a menos disso + a distância do bot ao centro + 1 m do bot), não por todos os ~540
+//     monstros (o filtro rodava em ~270 deles por busca). O mesmo alvo que a busca de antes: monstro na borda de lá (na
+//     mesma linha e de lado), um número além da borda, bot longe do campo e no centro, campo sem raio, posições sem número.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -612,4 +616,50 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     `clãs bot no banco: uma gravação no fim, com o estado do fim (todos os ${Q.antesTodos} clãs mudando: 1 gravação, antes ${Q.antesTodos}; um só mudando, cada um dos ${Q.um}; um clã dando erro no meio)`);
   ok(Q.ruins === 0 && Q.quietas >= 6, `nada mudando, nada gravado: ${Q.quietas} chamadas (e ${Q.mexeu} em que algo mexeu: grava se um clã marcou mudança, como antes)`);
   ok(Q.ruins === 0 && Q.natural === 3 && Q.natGrav >= 1, `pelo passo de verdade: ${Q.natural} minutos do clã (${Q.natGrav} com gravação), a mesma conta`);
+}
+
+// ---------- 13: a busca do bot caçando vai só até a borda de lá do campo (amiga.js alvoSozinhoAmiga) ----------
+{
+  const janelas = s.amigosIa.filter((x) => x.amiga && x !== s), A = NPC_VIDA.aventura;
+  const f64 = new Float64Array(1), u64 = new BigUint64Array(f64.buffer);
+  const vizinho = (x, k) => { f64[0] = x; u64[0] = x > 0 ? u64[0] + BigInt(k) : u64[0] - BigInt(k); return f64[0]; }; // o número k acima (k < 0: abaixo)
+  const serve = (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !e.morto && !e.criando;
+  const L13 = { n: 0, ruins: 0, achou: 0, borda: 0, alem: 0, voltas: 0, diag: 0 };
+  const conferir = (S, j, campo, rot, quer) => {
+    const a = S.alvoSozinhoAmiga(j, campo), b = sozinhoAntes(S, j, campo);
+    L13.n++; if (b) L13.achou++;
+    if (a !== b || (quer !== undefined && b !== quer)) { L13.ruins++; if (L13.ruins < 6) console.error('busca na caçada diferente', rot, j.id, a?.id, b?.id, quer === undefined ? '' : quer?.id ?? null); }
+  };
+  // longe de todos os outros monstros (posições inteiras: as contas da linha reta são exatas)
+  const X0 = Math.round(Math.max(...s.inimigos.map((o) => o.x).filter(Number.isFinite)) + 1500), Z0 = Math.round(Math.max(...s.inimigos.map((o) => o.z).filter(Number.isFinite)) + 1500);
+  for (const S of janelas) {
+    const j = S.amiga; if (!j || j.morto || !j.prog) continue;
+    const M = s.inimigos.filter(serve), k0 = (L13.voltas * 5) % Math.max(1, M.length - 3), [m0, m1, m2] = M.slice(k0, k0 + 3); // m0 antes de m1 na lista
+    if (!m2) continue;
+    L13.voltas++;
+    const guarda = [j, m0, m1, m2].map((o) => ({ o, x: o.x, z: o.z, nivel: o.nivel, sub: o.sub, cr: o.cr }));
+    j.x = X0 + 4 * L13.voltas; j.z = Z0;
+    const sub = S.naCaverna(j), longe = (o) => { o.x = j.x + 5000; o.z = j.z + 5000; }, poe = (o, x, z) => { o.x = x; o.z = z; };
+    for (const o of [m0, m1, m2]) { o.nivel = 1; o.cr = undefined; o.sub = sub ? true : undefined; longe(o); }
+    for (const [D, r] of [[60, 12], [900, 20], [0, 12], [3, 7]]) {
+      const c = { id: 'teste13', x: j.x + D, z: j.z, r }, R = (c.r || 12) + A.raio;
+      poe(m0, c.x + R, c.z); conferir(S, j, c, `borda de lá, ${D} m`, m0); L13.borda++; // a D + R dele: o mais longe que serve
+      m0.x = vizinho(c.x + R, 1); conferir(S, j, c, `um além da borda, ${D} m`, null); L13.alem++;
+      poe(m0, c.x + R, c.z); poe(m1, c.x - R, c.z); conferir(S, j, c, `as duas bordas, ${D} m`, D >= R ? m1 : undefined);
+      poe(m1, c.x, c.z + R); poe(m2, c.x + 0.6 * R, c.z - 0.8 * R); conferir(S, j, c, `de lado, ${D} m`);
+      longe(m1); longe(m2); poe(m0, c.x + R * Math.SQRT1_2, c.z + R * Math.SQRT1_2); conferir(S, j, c, `na diagonal, ${D} m`);
+      longe(m0);
+    }
+    // campo na diagonal (36, 48: a 60 m), com o monstro na borda de lá na mesma linha (a 88 m dele, com arredondamento)
+    { const c = { id: 'diag', x: j.x + 36, z: j.z + 48, r: 12 }, R = 12 + A.raio; poe(m0, c.x + 0.6 * R, c.z + 0.8 * R); conferir(S, j, c, 'diagonal, borda de lá'); if (Math.hypot(m0.x - c.x, m0.z - c.z) <= R) L13.diag++;
+      poe(m0, c.x + 0.6 * (R - 1e-9), c.z + 0.8 * (R - 1e-9)); conferir(S, j, c, 'diagonal, quase na borda', m0); longe(m0); }
+    // campo sem raio (vale 12), raio zero e sem x; o bot sem número na posição
+    poe(m0, j.x + 70 + 12 + A.raio, j.z); conferir(S, j, { id: 'sem r', x: j.x + 70, z: j.z }, 'campo sem raio', m0);
+    conferir(S, j, { id: 'r 0', x: j.x + 70, z: j.z, r: 0 }, 'campo com raio 0', m0);
+    conferir(S, j, { id: 'sem x', z: j.z }, 'campo sem x');
+    { const x = j.x; j.x = NaN; conferir(S, j, { id: 'nan', x: x + 70, z: j.z }, 'bot sem x'); j.x = x; }
+    for (const g of guarda) { g.o.x = g.x; g.o.z = g.z; for (const q of ['nivel', 'sub', 'cr']) { if (g[q] === undefined) delete g.o[q]; else g.o[q] = g[q]; } }
+  }
+  ok(L13.ruins === 0 && L13.voltas > 10 && L13.borda === 4 * L13.voltas && L13.alem === L13.borda && L13.achou > 4 * L13.voltas,
+    `bot caçando: a busca até a borda de lá do campo dá o mesmo alvo que a de antes em ${L13.n} casos de ${L13.voltas} bots (${L13.achou} achando; monstro na borda de lá a 88 m, 936 m, 28 m e 26 m dele, um número além da borda, as duas bordas, de lado, na diagonal, campo na diagonal, campo sem raio, raio 0, sem x e bot sem x)`);
 }
