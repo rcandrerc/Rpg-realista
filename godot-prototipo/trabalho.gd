@@ -825,7 +825,9 @@ func _perto_do_heroi() -> Array:
 func perto_oficina(prof: String) -> bool:
 	if m.construcao == null:
 		return false
-	var tipos := ["bigorna", "fornalha"] if prof == "fer" else ["bancada"] if prof == "alf" else []
+	# só a estação que cria (o servidor: shared/simulacao.js estacaoPerto). O forninho ao lado não vale para o ferreiro:
+	# perto só dele a aba Bigorna aparecia e o Criar não fazia nada (André 2026-12-07)
+	var tipos := ["bigorna"] if prof == "fer" else ["bancada"] if prof == "alf" else []
 	return not tipos.is_empty() and not m.construcao.publica_perto(tipos).is_empty()
 
 # botão Coletar: começa (o servidor confere e manda "coleta") ou para
