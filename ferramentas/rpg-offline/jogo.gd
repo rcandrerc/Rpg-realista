@@ -317,6 +317,11 @@ func _clima() -> void:
 	clima.position = heroi.position + Vector3(0, 3, 0)
 
 # mede os quadros por segundo nos primeiros segundos de cada lugar; se o aparelho não aguenta, baixa os gráficos sozinho
+const CICLO_DIA := 1200.0 # 20 minutos de jogo = um dia
+var _hora_t := 0.0
+func e_noite() -> bool:
+	return mapa != null and mapa.noite > 0.5
+
 var _medida := {"t": 0.0, "n": 0, "feito": false}
 func _auto_graficos(dt: float) -> void:
 	if _medida.feito or titulo or ui.aberto() or E.graficos() == 0:
@@ -342,6 +347,10 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	_hora_t -= dt
+	if _hora_t <= 0.0 and mapa:
+		_hora_t = 0.2
+		mapa.hora(fmod(float(E.s.tempo) / CICLO_DIA + 0.15, 1.0))
 	_musica_luta(t)
 	if clima and is_instance_valid(clima):
 		clima.position = heroi.position + Vector3(0, 3, 0)
@@ -1144,6 +1153,8 @@ func _matou(m: Monstro) -> void:
 	if lugar == "masmorra":
 		xp *= 1.5
 	xp *= 1.0 + nb * D.BESTIARIO_BONUS
+	if lugar == "mundo" and e_noite():
+		xp *= 1.2
 	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)

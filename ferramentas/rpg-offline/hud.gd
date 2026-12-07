@@ -413,6 +413,8 @@ func _minimapa() -> void:
 	_txt(zona, Vector2(r.position.x - 60, r.end.y + 24), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 	if mapa.tipo == "mundo":
 		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+		if jogo.e_noite():
+			_txt("Noite: +20% de XP", Vector2(r.position.x - 60, r.end.y + 66), 15, Color(0.65, 0.75, 1.0), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 
 # ================= toques =================
 func _dist_pinca() -> float:

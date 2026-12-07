@@ -257,6 +257,11 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	we.environment = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
+	if not escuro:
+		_ceu = ceu
+		_env = env
+		_sol = sol
+		_base = {"topo": m.ceu_topo, "horiz": m.ceu_horiz, "sol": m.sol, "nevoa": m.nevoa, "expo": env.tonemap_exposure}
 	sol.rotation_degrees = Vector3(-50, -40, 0)
 	sol.light_energy = 0.35 if escuro else 1.0
 	sol.light_color = m.sol
@@ -271,6 +276,51 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 		contra.light_energy = 0.2
 		contra.light_color = m.ceu_horiz
 		add_child(contra)
+
+# ================= dia e noite =================
+# k: 0..1 do ciclo (0 = manhã). Dia longo, pôr do sol, noite azulada (sempre dá para ver) e amanhecer.
+var _ceu: ProceduralSkyMaterial
+var _env: Environment
+var _sol: DirectionalLight3D
+var _base := {}
+var noite := 0.0 # 0 dia .. 1 noite cheia
+const _CREP := {"topo": Color(0.28, 0.3, 0.55), "horiz": Color(1.0, 0.55, 0.32), "sol": Color(1.0, 0.62, 0.38), "nevoa": Color(0.85, 0.58, 0.45)}
+const _NOITE := {"topo": Color(0.03, 0.05, 0.14), "horiz": Color(0.13, 0.17, 0.32), "sol": Color(0.55, 0.66, 1.0), "nevoa": Color(0.1, 0.13, 0.26)}
+func hora(k: float) -> void:
+	if _sol == null or _base.is_empty():
+		return
+	var cr := 0.0 # quanto de crepúsculo
+	var nt := 0.0 # quanto de noite
+	if k < 0.5:
+		pass
+	elif k < 0.6:
+		cr = smoothstep(0.5, 0.6, k)
+	elif k < 0.68:
+		cr = 1.0 - smoothstep(0.6, 0.68, k)
+		nt = smoothstep(0.6, 0.68, k)
+	elif k < 0.88:
+		nt = 1.0
+	elif k < 0.94:
+		nt = 1.0 - smoothstep(0.88, 0.94, k)
+		cr = smoothstep(0.88, 0.94, k) * 0.7
+	else:
+		cr = (1.0 - smoothstep(0.94, 1.0, k)) * 0.7
+	noite = nt
+	var f := func(chave: String) -> Color:
+		var c: Color = _base[chave]
+		c = c.lerp(_CREP[chave], cr * 0.85)
+		return c.lerp(_NOITE[chave], nt * 0.85)
+	_ceu.sky_top_color = f.call("topo")
+	_ceu.sky_horizon_color = f.call("horiz")
+	_ceu.ground_horizon_color = _ceu.sky_horizon_color.darkened(0.2)
+	_ceu.ground_bottom_color = _ceu.sky_top_color.darkened(0.6)
+	_sol.light_color = f.call("sol")
+	_sol.light_energy = lerpf(lerpf(1.0, 0.9, cr), 0.3, nt)
+	_sol.rotation_degrees.x = lerpf(lerpf(-50.0, -27.0, cr), -42.0, nt)
+	_env.fog_light_color = f.call("nevoa")
+	_env.ambient_light_sky_contribution = lerpf(0.55, 0.25, nt)
+	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt)
+	_env.tonemap_exposure = float(_base.expo) * lerpf(1.0, 0.95, nt)
 
 # ================= malha do chão =================
 func _malha_chao(cores: Dictionary) -> void:
