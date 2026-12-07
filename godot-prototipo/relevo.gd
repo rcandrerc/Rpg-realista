@@ -18,8 +18,15 @@ func _init(terreno, chao_mat: ShaderMaterial, grama_tex: Texture2D, buraco := Ca
 	_chao_mat0 = chao_mat
 	if not T.monte.is_empty():
 		_montanha(grama_tex)
+	var gl = Guarda.ler(GUARDA, Guarda.chave(GUARDA_VERSAO))
+	_guarda_lagos = gl if typeof(gl) == TYPE_DICTIONARY else {}
+	var novos := {}
 	for L in T.lagos:
-		_lago(L)
+		_lago(L, novos)
+	if not novos.is_empty(): # faltou algum lago na guarda (mapa mudou, primeira abertura): grava todos
+		_guarda_lagos.merge(novos, true)
+		Guarda.gravar(GUARDA, Guarda.chave(GUARDA_VERSAO), _guarda_lagos)
+	_guarda_lagos = {}
 	_juncos(terreno.m.get("juncos", []))
 	_buracos_no_chao(chao_mat)
 	_copas_ao_longe(chao_mat)
@@ -298,11 +305,27 @@ func _malha_polar(L: Dictionary, dmax: float, altura: Callable, fundura := false
 	st.generate_normals()
 	return st.commit()
 
-func _lago(L: Dictionary) -> void:
+# Guarda dos lagos (guarda_malhas.gd): o leito e a água de cada lago (_malha_polar, ~0,4 s no PC com os 5 lagos, conta
+# T.relevo ponto a ponto) prontos de uma abertura para a outra
+const Guarda = preload("res://guarda_malhas.gd")
+const GUARDA := "user://lagos.bin"
+const GUARDA_VERSAO := 1 # suba quando mudar _malha_polar ou _ponto (guarda-chao.mjs confere)
+var _guarda_lagos := {}
+func _polar(nome: String, novos: Dictionary, L: Dictionary, dmax: float, altura: Callable, fundura := false) -> ArrayMesh:
+	var a = _guarda_lagos.get(nome)
+	if typeof(a) == TYPE_ARRAY and a.size() == Mesh.ARRAY_MAX:
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return mesh
+	var m := _malha_polar(L, dmax, altura, fundura)
+	novos[nome] = m.surface_get_arrays(0)
+	return m
+
+func _lago(L: Dictionary, novos := {}) -> void:
 	# leito: a altura de verdade (relevo); depois da margem desce um tiquinho para ficar embaixo do chão plano
 	var leito := MeshInstance3D.new()
 	leito.name = "Leito_" + str(L.nome)
-	leito.mesh = _malha_polar(L, 1.08, func(x, z, d): return T.relevo(x, z) - (0.03 if d >= 1.0 else 0.0))
+	leito.mesh = _polar(leito.name, novos, L, 1.08, func(x, z, d): return T.relevo(x, z) - (0.03 if d >= 1.0 else 0.0))
 	var ml := ShaderMaterial.new()
 	ml.shader = load("res://leito.gdshader")
 	ml.set_shader_parameter("lama_tex", load("res://relevo/brown_mud_leaves_01.jpg"))
@@ -316,7 +339,7 @@ func _lago(L: Dictionary) -> void:
 	# água: plana no nível, até a margem (onde o leito sobe acima dela, some sozinha embaixo da terra)
 	var agua := MeshInstance3D.new()
 	agua.name = "Agua_" + str(L.nome)
-	agua.mesh = _malha_polar(L, 1.0, func(_x, _z, _d): return float(T.agua.nivel), true)
+	agua.mesh = _polar(agua.name, novos, L, 1.0, func(_x, _z, _d): return float(T.agua.nivel), true)
 	var ma := ShaderMaterial.new()
 	ma.shader = load("res://agua.gdshader")
 	ma.set_shader_parameter("fundo_lago", float(L.fundo))

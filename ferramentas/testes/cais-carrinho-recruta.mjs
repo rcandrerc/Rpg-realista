@@ -100,7 +100,8 @@ const nl = P(5, 14); j.prog.navio.chao = { x: nl.x, z: nl.z, ry: C.ry }; d.prog.
 const c0 = P(2, 0); Object.assign(d, { x: c0.x, z: c0.z, y: 0.6 });
 s.tempo += 3; s.ordemPackTime('andre', { de: 'carrinho', pra: 'mercante', para: d.id });
 for (let i = 0; i < 20 * 30 && d.ia.packOrdem; i++) s.passo(0.05);
-ok(!d.ia.packOrdem && /Atraque o mercante/.test(d.ia.funcaoSt?.txt || ''), `navio solto: "${d.ia.funcaoSt?.txt}"`);
+// André 2026-12-07: com o mercante solto a ordem nem começa; o aviso vai para o André (antes o recruta pegava o pack e parava)
+{ const av = avisos().filter((t) => /Atraque o mercante/.test(t)); ok(!d.ia.packOrdem && av.length, `navio solto: "${av[0]}"`); }
 ok(!j.prog.navio.porao.length, 'e não teleportou pro porão');
 
 // 7. carrinho parado perto da vaga encaixa nela
