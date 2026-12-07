@@ -870,6 +870,11 @@ export function alturaMundo(G, x, z) {
   return (h[k] * (1 - ax) + h[k + 1] * ax) * (1 - az) + (h[k + G.nx] * (1 - ax) + h[k + G.nx + 1] * ax) * az;
 }
 // qual terra (TERRAS) fica em (x, z), ou null no mar
+// (x, z) dentro da grade do mundo (fora dela o mar não acaba)
+export function dentroDaGrade(G, x, z) {
+  const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo);
+  return i >= 0 && j >= 0 && i < G.nx && j < G.nz;
+}
 export function terraEm(G, x, z) {
   const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo);
   if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) return null;

@@ -33,42 +33,74 @@ func do_servidor(ev: Dictionary) -> void:
 		m.construcao._refazer_solidos()
 
 # as árvores da mata que ficam dentro de uma base saem (o servidor também tira: shared/base.js arvoresDaBase): some o
-# desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Bases não somem, então não precisa devolver.
-var _tiradas := {}
+# desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Base que muda de lugar ou some (reset) devolve as árvores do
+# lugar velho, como o servidor (arvoresFora); antes ficavam sem desenho no app e com batida no servidor: tronco
+# invisível segurando o herói (André 2026-12-07: "coisa invisível perto da minha ilha... cheio de pontos assim")
+var _tiradas := {} # id -> {p: Vector2, mata: [batidas tiradas], o: coletável do trabalho.gd ou null}
 func _tirar_arvores() -> void:
+	var agora := {}
 	for B in bases:
 		for a in B.get("arvores", []):
-			var id := str(a[0])
-			if _tiradas.has(id):
-				continue
-			_tiradas[id] = true
-			var p := Vector2(float(a[1]), float(a[2]))
-			if m.arvores_mata.has(p):
-				var c: Dictionary = m.arvores_mata[p]
-				c.caida = true
-				if m._sumindo.has(p):
-					m._sumindo[p].no.queue_free()
-					m._sumindo.erase(p)
-				for parte in ["tronco", "copa", "longe"]:
-					if c.has(parte):
-						c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
-				if m.leve:
-					m.leve.crescer(c, 0.0)
-			if m.mov != null:
-				var k := Vector2i(floori(p.x / 6.0), floori(p.y / 6.0))
-				var l = m.mov.mata.get(k)
-				if l != null:
-					m.mov.mata[k] = l.filter(func(o): return not (is_equal_approx(float(o.x), p.x) and is_equal_approx(float(o.z), p.y)))
-			var T = m.get("trabalho")
-			if T != null and T.por_id.has(id):
-				var o = T.por_id[id]
-				T.por_id.erase(id)
-				T.coletaveis.erase(o)
-				for di in range(-1, 2):
-					for dj in range(-1, 2):
-						var gk := Vector2i(floori(p.x / 6.0) + di, floori(p.y / 6.0) + dj)
-						if T.grade.has(gk):
-							T.grade[gk].erase(o)
+			agora[str(a[0])] = Vector2(float(a[1]), float(a[2]))
+	for id in _tiradas.keys():
+		if not agora.has(id):
+			_devolver_arvore(id, _tiradas[id])
+			_tiradas.erase(id)
+	for id in agora:
+		if _tiradas.has(id):
+			continue
+		var p: Vector2 = agora[id]
+		var info := {"p": p, "mata": [], "o": null}
+		_tiradas[id] = info
+		if m.arvores_mata.has(p):
+			var c: Dictionary = m.arvores_mata[p]
+			c.caida = true
+			if m._sumindo.has(p):
+				m._sumindo[p].no.queue_free()
+				m._sumindo.erase(p)
+			for parte in ["tronco", "copa", "longe"]:
+				if c.has(parte):
+					c[parte][0].set_instance_transform(c[parte][1], Transform3D(Basis().scaled(Vector3.ZERO), c.t.origin))
+			if m.leve:
+				m.leve.crescer(c, 0.0)
+		if m.mov != null:
+			var k := Vector2i(floori(p.x / 6.0), floori(p.y / 6.0))
+			var l = m.mov.mata.get(k)
+			if l != null:
+				info.mata = l.filter(func(o): return is_equal_approx(float(o.x), p.x) and is_equal_approx(float(o.z), p.y))
+				m.mov.mata[k] = l.filter(func(o): return not (is_equal_approx(float(o.x), p.x) and is_equal_approx(float(o.z), p.y)))
+		var T = m.get("trabalho")
+		if T != null and T.por_id.has(id):
+			var o = T.por_id[id]
+			info.o = o
+			T.por_id.erase(id)
+			T.coletaveis.erase(o)
+			for di in range(-1, 2):
+				for dj in range(-1, 2):
+					var gk := Vector2i(floori(p.x / 6.0) + di, floori(p.y / 6.0) + dj)
+					if T.grade.has(gk):
+						T.grade[gk].erase(o)
+
+# a árvore volta para o lugar dela (desenho, batida e "Cortar"), como estava antes de a base chegar
+func _devolver_arvore(id: String, info: Dictionary) -> void:
+	var p: Vector2 = info.p
+	var T = m.get("trabalho")
+	var cortada: bool = T != null and T.queda != null and T.queda.caida(id) # cortada antes: o toco segue e ela volta no tempo dela
+	if m.arvores_mata.has(p) and not cortada:
+		var c: Dictionary = m.arvores_mata[p]
+		for parte in ["tronco", "copa", "longe"]:
+			if c.has(parte):
+				c[parte][0].set_instance_transform(c[parte][1], c.t)
+		if m.leve:
+			m.leve.crescer(c, 1.0)
+		c.caida = false
+	if m.mov != null and not info.mata.is_empty():
+		var k := Vector2i(floori(p.x / 6.0), floori(p.y / 6.0))
+		if not m.mov.mata.has(k):
+			m.mov.mata[k] = []
+		m.mov.mata[k].append_array(info.mata)
+	if T != null and info.o != null and not T.por_id.has(id):
+		T.registrar(info.o)
 
 # a forja da minha base (Nv 4+) serve de bigorna, como a da ferraria (o servidor confere: shared/base.js forjaBasePerto)
 func _por_forja() -> void:
