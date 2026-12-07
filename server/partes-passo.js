@@ -13,6 +13,11 @@
 // processador que o Node gastou por passo (perto de ms: o passo é conta de verdade; bem abaixo: o passo esperou, por disco
 // ou por outro programa na máquina). maquina = a máquina na janela: proc = % de um núcleo que o servidor usou, ocupada =
 // % da máquina toda ocupada (todos os programas), roubo = % que a nuvem tirou da máquina (steal), carga = loadavg de 1 min.
+// dentro (2026-12-07): por dentro das partes, onde vai o tempo do herói, da IA dos bots, dos monstros e do envio: o tempo
+// inteiro de cada conta miúda (teto das casas, parede à frente, alvo mais perto...), com o que ela chama, só em 1 de cada
+// `cadaDentro` passos. Essas se somam umas dentro das outras (a parede à frente inclui o teto): não somam o passo. Para
+// cada uma: ms = média por passo medido; n = chamadas por passo; us = microssegundos por chamada; pico = o maior num passo.
+// mundo: quantos corpos, casas e peças sólidas havia no fim do minuto (o custo dessas contas cresce com eles).
 // PARTES_PASSO=0 no ambiente desliga tudo (sem embrulho nenhum).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,10 +29,19 @@ export const PARTES_PASSO = {
   nomes: ['passoAmiga', 'passoJogador', 'passoLeve', 'leveAndouVeiculo', 'passoInimigo', 'passoCampos', 'passoCacas', 'passoProjeteis', 'passoGuerra', 'passoDuplasGuerra', 'passoTimes', 'passoArena', 'passoDuelos', 'passoTrocas', 'passoBosses', 'passoHistoria', 'passoGuilda', 'passoCaverna', 'passoCorridas', 'passoCaixa', 'passoJantares', 'passoMissoesCla', 'passoPatente', 'passoReputacao', 'cobrarCla', 'passoClasNpc', 'passoObraCasas', 'passoRecrutasSemLider', 'passoProdRecrutas', 'passoSpots', 'passoPacks', 'passoVeiculos', 'foto'],
   mostrar: 12, // partes listadas em /saude
   guardar: 10, // partes guardadas em cada amostra de 10 min (as mais caras, mais as que foram culpadas de passo acima)
+  // por dentro das partes: funções da Simulacao, do terreno dela e da área de interesse (server/visao.js). Nome que não existir é pulado
+  dentro: {
+    sim: ['cabecaAmiga', 'protegerAmiga', 'passoSozinhoAmiga', 'cerebroAmiga', 'tentarEscalar', 'paredeAFrente', 'casaAFrente', 'passoVertical', 'moverJogador', 'colidir', 'maisPerto', 'inimigosDe', 'visaoLivre'],
+    terreno: ['teto', 'altura', 'rochaEm'],
+    visao: ['preparar', 'paraJogador'],
+  },
+  cadaDentro: 5, // mede por dentro 1 passo a cada 5
+  mostrarDentro: 14, // contas por dentro listadas (as mais caras por passo)
 };
 
-const MARCA = Symbol('partesPasso');
-const janela = () => ({ passos: 0, ms: 0, cpu: 0, acima: 0, soma: Object.create(null), pico: Object.create(null), culpa: Object.create(null), n: Object.create(null), gcMs: 0, gcN: 0, gcMaior: 0 });
+const MARCA = Symbol('partesPasso'), MARCA_D = Symbol('partesPassoDentro');
+const janela = () => ({ passos: 0, ms: 0, cpu: 0, acima: 0, soma: Object.create(null), pico: Object.create(null), culpa: Object.create(null), n: Object.create(null), gcMs: 0, gcN: 0, gcMaior: 0,
+  dPassos: 0, dSoma: Object.create(null), dN: Object.create(null), dPico: Object.create(null) }); // d: por dentro (só os passos medidos por dentro)
 // a máquina toda (Linux): /proc/stat, linha "cpu" = user nice system idle iowait irq softirq steal (em tiques)
 const lerStat = () => { try { const v = fs.readFileSync('/proc/stat', 'utf8').split('\n', 1)[0].trim().split(/\s+/).slice(1, 9).map(Number); if (v.length < 8 || v.some((x) => !Number.isFinite(x))) return null; return { total: v.reduce((a, b) => a + b, 0), ocioso: v[3] + v[4], roubo: v[7] }; } catch { return null; } };
 const dois = (v) => Math.round(v * 100) / 100;
@@ -40,6 +54,8 @@ export class PartesPasso {
     this.agora = Object.create(null); this.chamadas = Object.create(null); // o passo em andamento
     this.min = janela(); this.amostra = janela(); // a janela de 1 min da /saude e a amostra de 10 min (carga-dia.js)
     this.ultimoMin = null; this.cpu0 = null;
+    this.temDentro = false; this.dMede = false; this.dConta = 0; this.dEm = Object.create(null); this.dAgora = Object.create(null); this.dN = Object.create(null); // por dentro
+    this.sim = null; // a sala medida (mundo: quantos corpos e peças)
   }
 
   novaJanela() { const J = janela(); if (this.nucleos) { J.t0 = performance.now(); J.proc0 = process.cpuUsage(); J.stat0 = lerStat(); } return J; }
@@ -59,10 +75,37 @@ export class PartesPasso {
       emb[MARCA] = true;
       sim[nome] = emb; n++;
     }
+    this.sim = sim;
     return n;
   }
 
-  comecarPasso() { if (this.ligado) { this.noPasso = true; this.cpu0 = process.cpuUsage(); } }
+  // por dentro das partes: embrulha as contas miúdas da sala (sim), do terreno dela e da área de interesse (visao). Conta o
+  // tempo inteiro de cada uma (com o que ela chama; a mesma chamada dentro dela mesma não conta de novo), só nos passos
+  // medidos por dentro (1 a cada cadaDentro). Devolve quantas embrulhou
+  instrumentarDentro(sim, visao = null, nomes = PARTES_PASSO.dentro) {
+    if (!this.ligado) return 0;
+    const n = this.embrulharDentro(sim, nomes.sim || [], '') + this.embrulharDentro(sim?.terreno, nomes.terreno || [], 'terreno.') + this.embrulharDentro(visao, nomes.visao || [], 'visao.');
+    if (n) this.temDentro = true;
+    return n;
+  }
+  embrulharDentro(obj, nomes, pre) {
+    if (!obj) return 0;
+    const P = this; let n = 0;
+    for (const nome of nomes) {
+      const f = obj[nome], rot = pre + nome;
+      if (typeof f !== 'function' || f[MARCA_D]) continue;
+      const emb = function () { // arguments, não ...a: a conta miúda é chamada centenas de vezes por passo
+        if (!P.dMede || P.dEm[rot]) return f.apply(this, arguments);
+        P.dEm[rot] = true; const t = performance.now();
+        try { return f.apply(this, arguments); } finally { P.dEm[rot] = false; P.dAgora[rot] = (P.dAgora[rot] || 0) + (performance.now() - t); P.dN[rot] = (P.dN[rot] || 0) + 1; }
+      };
+      emb[MARCA_D] = true; emb[MARCA] = f[MARCA]; // (embrulho da parte por baixo continua marcado)
+      obj[nome] = emb; n++;
+    }
+    return n;
+  }
+
+  comecarPasso() { if (this.ligado) { this.noPasso = true; this.cpu0 = process.cpuUsage(); this.dMede = this.temDentro && ++this.dConta % PARTES_PASSO.cadaDentro === 0; } }
 
   // a máquina em cada janela (só o servidor liga): o servidor, a máquina toda, o roubo da nuvem e a carga
   ligarMaquina() {
@@ -102,6 +145,15 @@ export class PartesPasso {
   fecharPasso(totalMs) {
     if (!this.noPasso) return;
     this.noPasso = false; this.dentro = false;
+    if (this.dMede) { // passo medido por dentro: cada conta miúda vai para as duas janelas
+      this.dMede = false;
+      const DA = this.dAgora, DN = this.dN;
+      for (const J of [this.min, this.amostra]) {
+        J.dPassos++;
+        for (const k in DA) { const v = DA[k]; J.dSoma[k] = (J.dSoma[k] || 0) + v; J.dN[k] = (J.dN[k] || 0) + DN[k]; if (v > (J.dPico[k] || 0)) J.dPico[k] = v; }
+      }
+      this.dAgora = Object.create(null); this.dN = Object.create(null); this.dEm = Object.create(null);
+    }
     const A = this.agora, C = this.chamadas;
     let soma = 0, maior = 'resto', maiorMs = -1;
     for (const k in A) { const v = A[k]; soma += v; if (v > maiorMs) { maiorMs = v; maior = k; } }
@@ -126,11 +178,30 @@ export class PartesPasso {
     for (const { k, ms } of escolhidas) { const n = J.n[k] || 0; partes[k] = { ms: dois(ms), pico: +(J.pico[k] || 0).toFixed(1), culpa: J.culpa[k] || 0, n: quantas(n / J.passos), cada: n ? +(J.soma[k] / n).toFixed(3) : 0 }; }
     const r = { passos: J.passos, ms: dois(J.ms / J.passos), cpu: dois(J.cpu / J.passos), acima: J.acima, partes };
     if (J.gcN) r.gc = { ms: dois(J.gcMs / J.passos), n: J.gcN, maior: +J.gcMaior.toFixed(1) };
+    if (J.dPassos) r.dentro = PartesPasso.resumirDentro(J, PARTES_PASSO.mostrarDentro);
     return r;
+  }
+  // por dentro: as `max` contas miúdas mais caras por passo medido (ms), com chamadas por passo (n), us por chamada e pico
+  static resumirDentro(J, max) {
+    const P = J.dPassos, partes = {};
+    for (const k of Object.keys(J.dSoma).sort((a, b) => J.dSoma[b] - J.dSoma[a]).slice(0, max)) {
+      const N = J.dN[k] || 0;
+      partes[k] = { ms: +(J.dSoma[k] / P).toFixed(3), n: quantas(N / P), us: N ? +((1000 * J.dSoma[k]) / N).toFixed(2) : 0, pico: +(J.dPico[k] || 0).toFixed(2) };
+    }
+    return { passos: P, partes };
   }
 
   // a cada minuto (a janela da /saude): guarda o minuto que acabou e começa outro
-  fecharMinuto() { if (!this.ligado) return null; this.ultimoMin = this.fechar1(this.min, PARTES_PASSO.mostrar); this.min = this.novaJanela(); return this.ultimoMin; }
+  fecharMinuto() { if (!this.ligado) return null; this.ultimoMin = this.fechar1(this.min, PARTES_PASSO.mostrar); if (this.ultimoMin) this.ultimoMin.mundo = this.mundo(); this.min = this.novaJanela(); return this.ultimoMin; }
+  // quantos corpos, casas e peças sólidas a sala tem agora (só conta; uma vez por minuto)
+  mundo() {
+    const S = this.sim; if (!S) return null;
+    try {
+      let bots = 0, vivos = 0; for (const j of S.jogadores?.values?.() || []) if (j.bot) bots++; for (const e of S.inimigos || []) if (!e.morto) vivos++;
+      const T = S.terreno;
+      return { jogadores: S.jogadores?.size ?? 0, bots, inimigos: S.inimigos?.length ?? 0, vivos, casas: T?.casas?.length ?? 0, doJogador: T?.doJogador?.length ?? 0, solidos: T?.solidos?.length ?? 0, obstaculos: S.obstaculos?.length ?? 0 };
+    } catch { return null; }
+  }
   fechar1(J, max) { const r = PartesPasso.resumir(J, max), m = r && this.maquina(J); if (m) r.maquina = m; return r; }
 
   // a cada amostra de 10 min (server/carga-dia.js): o resumo dela vai junto na amostra; sem passo nenhum, null

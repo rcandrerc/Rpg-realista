@@ -52,6 +52,10 @@ import { RIVAIS, RACA_PADRAO, GUERRA, RACAS, COMANDOS_TIME, BOT_MORTES } from '.
 
 const TAU = Math.PI * 2;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// o corpo o é alvo de quem procura? jog: quem procura é jogador (os alvos são monstros; senão, jogadores); sub: quem procura
+// está na caverna; cr: a corrida da dungeon dele. Só lê: inimigosDe e maisPerto usam esta mesma regra
+const ehAlvo = (S, o, jog, sub, cr) => !o.morto && !o.criando && !S.entrando(o) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+  && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
 const FALAR_JANELA = 4.8; // m: toque num botão da janela do NPC (o app fecha a janela a 4,5 m; folga da rede)
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -760,19 +764,28 @@ export class Simulacao {
   inimigosDe(c) {
     if (c.sp?.missao) { const M = this.missaoDoMob(c); if (M) return this.alvosMissao(M, c); } // Escolta do Clã: os recrutas primeiro (o líder só se segurou o monstro)
     // caverna da montanha: quem está lá dentro só enxerga quem também está (nada atravessa a rocha do teto)
-    const sub = c.tipo === 'jogador' ? this.naCaverna(c) : !!c.sub;
+    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub;
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
-    const cr = c.tipo === 'jogador' ? c.corrida || null : c.cr || null;
-    const l = (c.tipo === 'jogador' ? this.inimigos : [...this.jogadores.values()]).filter((o) => !o.morto && !o.criando && !this.entrando(o) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? this.naCaverna(o) : !!o.sub) === sub
-      && (c.tipo === 'jogador' ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
-    if (c.tipo === 'jogador' && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
-    if (c.tipo === 'jogador' && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
-    if (c.tipo === 'jogador' && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
+    const cr = jog ? c.corrida || null : c.cr || null;
+    const l = (jog ? this.inimigos : [...this.jogadores.values()]).filter((o) => ehAlvo(this, o, jog, sub, cr));
+    // (maisPerto segue estas mesmas regras sem montar a lista: mudou aqui, muda lá)
+    if (jog && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
+    if (jog && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
+    if (jog && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
     return l;
   }
+  // o primeiro de inimigosDe(c) com a menor distância abaixo de max. Sem montar a lista (2026-12-07, desempenho do
+  // servidor: cada monstro faz isto todo passo, e cada vez filtrava todos os jogadores; o jogador, os ~540 monstros):
+  // a distância vem antes da regra (que só lê), e o repetido no fim da lista nunca ganha (mesma distância)
   maisPerto(c, max = 22) {
     let melhor = null, md = max;
-    for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } }
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null;
+    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = dist(o, c); if (d < md && ehAlvo(this, o, jog, sub, cr)) { md = d; melhor = o; } }
+    if (!jog) return melhor;
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
+    if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { const d = dist(o, c); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === sub) { md = d; melhor = o; } }
     return melhor;
   }
   // ---------- linha de visão da magia (André 2026-11-21: "as skills de mágico se tiver algum objeto entre o alvo não deve

@@ -174,6 +174,7 @@ class SalaClareira extends Room {
     this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
     this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
     this.visao = new Visao((id) => this.sim.coletaveis.get(id)); // veios e árvores: só os de perto (onde está cada um); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
+    partes.instrumentarDentro(this.sim, this.visao); // e por dentro das partes (teto, parede à frente, alvo, envio...): 1 passo a cada 5, só mede
     // Vila dos Lotes: dono, peças e horta guardados no servidor; a compra confere no banco (vale entre salas)
     if (contas) {
       this.sim.carregarLotes(contas.lotes());
