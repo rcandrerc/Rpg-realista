@@ -6125,6 +6125,9 @@ export const PACK_TIME = {
   trecho: 90, // s pra chegar num trecho; não chegou, para (preso)
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
+  // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
+  atracar: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [

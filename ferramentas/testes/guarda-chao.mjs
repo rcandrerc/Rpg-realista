@@ -1,0 +1,31 @@
+// Guarda do chão e dos lagos (André 2026-12-05/07, "o carregamento inicial aumentou"): godot-prototipo/guarda_malhas.gd
+// grava em user:// as malhas prontas do chão do mundo grande (mundo_terreno.gd) e dos lagos (relevo.gd). A chave é a
+// GUARDA_VERSAO + os dados do mapa: se o DESENHO mudar sem subir a versão, o celular segue com a malha velha.
+// Este teste lembra: mudou uma função do desenho, suba a GUARDA_VERSAO daquele arquivo e ponha aqui o novo resumo.
+// Uso: node ferramentas/testes/guarda-chao.mjs
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const G = new URL('../../godot-prototipo/', import.meta.url);
+// corpo de uma func do GDScript: da linha "func nome(" até a próxima linha sem recuo
+function corpo(txt, nome) {
+  const l = txt.split('\n'), i = l.findIndex((x) => x.startsWith(`func ${nome}(`) || x.startsWith(`static func ${nome}(`));
+  if (i < 0) return null;
+  let j = i + 1; while (j < l.length && (l[j] === '' || /^\s/.test(l[j]))) j++;
+  return l.slice(i, j).join('\n').trimEnd();
+}
+// cada guarda: o arquivo da GUARDA_VERSAO e as funções (de qualquer arquivo) que fazem a malha guardada
+const GUARDAS = {
+  'mundo_terreno.gd': { funcs: [['mundo_terreno.gd', ['_pedaco', '_pedaco_longe', '_agua_longe', '_passos', '_malha', '_por_malha', '_da_guarda']]], versao: { 1: '13cdbb' } },
+  'relevo.gd': { funcs: [['relevo.gd', ['_malha_polar', '_ponto', '_polar']], ['terreno.gd', ['relevo', 'no_lago', 'altura_montanha', 'margem_lago']]], versao: { 1: '21cb08' } },
+};
+for (const [arq, A] of Object.entries(GUARDAS)) {
+  const v = Number(/const GUARDA_VERSAO := (\d+)/.exec(fs.readFileSync(new URL(arq, G), 'utf8'))?.[1]);
+  const partes = A.funcs.flatMap(([f, ns]) => { const txt = fs.readFileSync(new URL(f, G), 'utf8'); return ns.map((n) => corpo(txt, n)); });
+  ok(partes.every(Boolean), `${arq}: as funções do desenho existem`);
+  const h = crypto.createHash('sha1').update(partes.join('\n\n')).digest('hex').slice(0, 6);
+  ok(A.versao[v] === h, `${arq}: GUARDA_VERSAO ${v} confere com o desenho (resumo ${h}${A.versao[v] !== h ? `, anotado ${A.versao[v]}: mudou o desenho? suba GUARDA_VERSAO e anote ${h} aqui` : ''})`);
+}
+const gm = fs.readFileSync(new URL('guarda_malhas.gd', G), 'utf8');
+ok(/mundo_grade\.json/.test(gm) && /mundo\.json/.test(gm), 'a chave da guarda inclui os dois arquivos do mapa');
+ok(/\.tmp/.test(gm) && /rename_absolute/.test(gm), 'grava num .tmp e troca no fim (arquivo pela metade nunca vale)');
