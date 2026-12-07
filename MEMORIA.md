@@ -29,6 +29,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 07/12: mover o Baú do Clã: o servidor (server/index.js, ouvir 'desmontar') jogava fora o { bauCla: 1 } do martelo; agora passa. Move cheio, itens ficam no baú. Teste `mover-bau-cla.mjs` confere toda chave do Desmontar do app no servidor.
 - 07/12: aba Criar da bolsa longe de estação: sem fileira de botões nem a faixa com ícones das estações (remoção aprovada); perto, Bancada/Bigorna crafta ali. Bigorna só perto de bigorna (o forninho não conta mais, `perto_oficina`).
 - 06/12: barra de vigor do herói: `progresso.gd` perdia `prog.vigor.m` ao carregar (máx. voltava a 100 até o servidor mandar de novo); corrigido e HUD 3D + quadro do leve mostram atual/máx.
+- 07/12: parede invisível na costa (ponta oeste da Ilha, beira do Cais de Vael): chão visível é andável (`andavelMundo` sem exigir `terra`, sem folga de 2,2 m no colidir/andar.gd). Teste `parede-invisivel-costa.mjs` varre o mapa todo.
 ## Rotinas
 - Robô de testes: ronda diária às 9h, um relatório entre 9h e 10h, correção automática com cuidado. Não reduzir bots/recrutas (André quer 50-60 bots para medir o servidor).
 - 27/11: teste dos gêmeos (`ferramentas/robo-leve/gemeos.mjs`, Actions "Robô do modo leve" 07:17): mesmo herói pelo modo leve e pelo jogo num servidor local; cada diferença vira linha, vai junto do relatório das 9h. Só reporta: o leve é do irmão.

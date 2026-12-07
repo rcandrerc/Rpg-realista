@@ -78,7 +78,7 @@ func terra_mundo(x: float, z: float) -> bool:
 	var j := int(round((z - float(mundo_g.z0)) / float(mundo_g.passo)))
 	if i < 0 or j < 0 or i >= int(mundo_g.nx) or j >= int(mundo_g.nz):
 		return false
-	return str(mundo_g.terra)[j * int(mundo_g.nx) + i] != "0"
+	return true # parede invisível (André 2026-12-07): vale o chão que se vê, mesmo em célula marcada como mar (shared/dados.js andavelMundo)
 
 # nado no mar (André 2026-11-18: "igualzinho nos lagos"): o mar dentro da grade do mundo, a MAR_BORDA m da borda dela
 # (fora da grade o mar não acaba), mais a areia baixa da beira (até MAR_AREIA de altura, com mar a MAR_PERTO m). Mesma conta de shared/relevo.js marNadavel: o servidor confere. Só depois da terra (andar.gd)
