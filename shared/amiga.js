@@ -4583,10 +4583,15 @@ export const Amiga = {
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
     // outra terra sem barco: não alcança (a Mina da Ilha ficava "mais perto" em linha reta e a recruta de Vael ia caçar)
     const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
+    // a distância primeiro (2026-12-07, desempenho do servidor): quem não fica mais perto que o melhor já achado não muda nada,
+    // e as perguntas (carga, lugar, veio, outra terra) só leem; antes rodavam em todas as ~2.850 árvores a cada procura de
+    // lenha (até 9 ms numa chamada na Oracle). O mesmo lugar (no empate, o primeiro da lista)
     for (const no of this.coletaveis.values()) {
-      if (no.tipo !== R.no || this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
+      if (no.tipo !== R.no) continue;
+      const d = Math.hypot(no.x - j.x, no.z - j.z); if (!(d < md)) continue;
+      if (this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
       if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
-      const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
+      md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null };
     }
     return melhor;
   },

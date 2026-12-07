@@ -35,6 +35,11 @@
 //     (c.r || 12) + A.raio do centro; então a menos disso + a distância do bot ao centro + 1 m do bot), não por todos os ~540
 //     monstros (o filtro rodava em ~270 deles por busca). O mesmo alvo que a busca de antes: monstro na borda de lá (na
 //     mesma linha e de lado), um número além da borda, bot longe do campo e no centro, campo sem raio, posições sem número.
+// 14. lugar de recurso do bot (amiga.js lugarRecursoAmiga: lenha, minério, pedra, peixe): a distância primeiro, e as
+//     perguntas (carga, lugar, veio, outra terra) só para quem fica mais perto que o melhor já achado, não para as ~2.850
+//     árvores (até 9 ms numa procura de lenha na Oracle). O mesmo lugar que a conta de antes: cada bot em vários pontos do
+//     mapa, com e sem o lugar a evitar, empate (vale o primeiro da lista), árvore cortada mais perto, árvore sem número
+//     (antes e depois da mais perto na lista), outra terra com e sem barquinho, e nas ordens de verdade dos líderes.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -43,7 +48,10 @@ import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
 import { zonaFechadaEm } from '../../shared/historia.js';
-import { lugarQueMataBot } from '../../shared/regra-bot.js';
+import { lugarQueMataBot, veioPerigosoBot } from '../../shared/regra-bot.js';
+import { terraId } from '../../shared/rota.js';
+import { contar } from '../../shared/progresso.js';
+import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
 import { gradeDoMundo, aplicarChaoBases } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
@@ -662,4 +670,89 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   }
   ok(L13.ruins === 0 && L13.voltas > 10 && L13.borda === 4 * L13.voltas && L13.alem === L13.borda && L13.achou > 4 * L13.voltas,
     `bot caçando: a busca até a borda de lá do campo dá o mesmo alvo que a de antes em ${L13.n} casos de ${L13.voltas} bots (${L13.achou} achando; monstro na borda de lá a 88 m, 936 m, 28 m e 26 m dele, um número além da borda, as duas bordas, de lado, na diagonal, campo na diagonal, campo sem raio, raio 0, sem x e bot sem x)`);
+}
+
+// ---------- 14: lugar de recurso do bot com a distância primeiro (amiga.js lugarRecursoAmiga) ----------
+{
+  // lugarRecursoAmiga de antes (até 07/12): as perguntas em todos do tipo, a distância no fim
+  const lugarAntes = (S, j, R, menos = null) => {
+    let melhor = null, md = Infinity;
+    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !S.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z);
+    if (R.coleta === 'pescar') { for (const v of S.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
+    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
+    for (const no of S.coletaveis.values()) {
+      if (no.tipo !== R.no || S.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(S, j, no)) continue;
+      if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
+      const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
+    }
+    return melhor;
+  };
+  const janelas = s.amigosIa.filter((x) => x.amiga && x !== s), L14 = { n: 0, ruins: 0, achou: 0, empate: 0, cortada: 0, nan: 0, terra: 0, barco: 0, ordens: 0, tipos: new Set() };
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const conferir = (S, j, R, menos, rot, quer) => {
+    const a = S.lugarRecursoAmiga(j, R, menos), b = lugarAntes(S, j, R, menos);
+    L14.n++; if (b) L14.achou++;
+    if (!igual(a, b) || (quer !== undefined && b?.id !== quer)) { L14.ruins++; if (L14.ruins < 6) console.error('lugar de recurso diferente', rot, j.id, JSON.stringify(a), JSON.stringify(b), quer); }
+    return b;
+  };
+  const tiposR = Object.values(RECURSOS_CLA).filter((R, i, l) => R?.no && R.coleta !== 'cacar' && l.findIndex((o) => o?.no === R.no && o.coleta === R.coleta) === i);
+  const pescar = Object.values(RECURSOS_CLA).find((R) => R?.coleta === 'pescar');
+  const arvores = [...s.coletaveis.values()].filter((no) => no.tipo === 'arvore'), lenha = tiposR.find((R) => R.no === 'arvore');
+  const xs = [...s.coletaveis.values()].map((no) => no.x).filter(Number.isFinite), zs = [...s.coletaveis.values()].map((no) => no.z).filter(Number.isFinite);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  // pontos do mapa (de 80 em 80 m) em terra onde o mais perto do tipo está em outra ilha: um por tipo
+  const porTipo = {}; for (const no of s.coletaveis.values()) (porTipo[no.tipo] ||= []).push(no);
+  const ilhas = [];
+  for (let x = x0; x <= x1; x += 80) for (let z = z0; z <= z1; z += 80) {
+    const tp = terraId(x, z); if (!(tp > 0)) continue;
+    for (const R of tiposR) {
+      if (ilhas.some((I) => I.R === R)) continue;
+      let m = null, md = Infinity; for (const o of porTipo[R.no] || []) { const d = Math.hypot(o.x - x, o.z - z); if (d < md) { md = d; m = o; } }
+      const tm = m && terraId(m.x, m.z); if (tm > 0 && tm !== tp) ilhas.push({ x, z, R, m });
+    }
+  }
+  for (const S of janelas) {
+    const j = S.amiga; if (!j || j.morto || !j.prog) continue;
+    const g = { x: j.x, z: j.z, veiculo: j.veiculo, moch: j.prog.mochila };
+    // pelo mapa: onde ele está e 6 pontos sorteados (alguns na outra terra), com e sem o lugar a evitar, sem e com barquinho
+    const pontos = [[j.x, j.z], ...Array.from({ length: 6 }, () => [x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0)])];
+    for (const [x, z] of pontos) {
+      j.x = x; j.z = z;
+      for (const R of [...tiposR, ...(pescar ? [pescar] : [])]) {
+        L14.tipos.add(R.no || R.coleta);
+        const b = conferir(S, j, R, null, 'ponto ' + (R.no || R.coleta));
+        if (b) conferir(S, j, R, { x: b.x + 3, z: b.z }, 'evitando o achado ' + (R.no || R.coleta));
+      }
+    }
+    // a outra terra: dos pontos onde o mais perto do tipo é de outra ilha, sem barquinho (não vale) e com (vale)
+    for (const I of ilhas) {
+      j.x = I.x; j.z = I.z; j.veiculo = null;
+      const b = conferir(S, j, I.R, null, 'outra terra, sem barquinho ' + I.R.no); if (b?.id !== I.m.id) L14.terra++;
+      j.prog.mochila = [{ k: 'barquinho', n: 1 }, ...g.moch.slice(1)]; if (conferir(S, j, I.R, null, 'outra terra, com barquinho ' + I.R.no)?.id === I.m.id) L14.barco++; j.prog.mochila = g.moch;
+    }
+    // longe de tudo: empate de duas árvores (vale a primeira da lista), a primeira cortada (vale a outra), uma sem número
+    const [A, B] = arvores.filter((no) => S.cargas(j, no) > 0 && !no.plantada).slice(L14.n % 50, L14.n % 50 + 2);
+    if (A && B) {
+      const gA = { x: A.x, z: A.z }, gB = { x: B.x, z: B.z }, X = Math.round(x1) + 4000, Z = Math.round(z1) + 4000;
+      j.x = X + 7; j.z = Z; A.x = X; A.z = Z; B.x = X + 14; B.z = Z; // as duas a 7 m dele
+      const primeira = [...s.coletaveis.values()].find((no) => no === A || no === B);
+      if (conferir(S, j, lenha, null, 'empate', primeira.id)) L14.empate++;
+      const outra = primeira === A ? B : A, v0 = s.veiosComuns.get(primeira.id);
+      s.veiosComuns.set(primeira.id, { n: 0, volta: s.tempo + 600 }); conferir(S, j, lenha, null, 'a primeira cortada', outra.id); L14.cortada++;
+      if (v0) s.veiosComuns.set(primeira.id, v0); else s.veiosComuns.delete(primeira.id);
+      const px = primeira.x; primeira.x = NaN; conferir(S, j, lenha, null, 'árvore sem número antes da outra', outra.id);
+      primeira.x = px; outra.x = NaN; conferir(S, j, lenha, null, 'árvore sem número depois da mais perto', primeira.id); L14.nan++;
+      A.x = gA.x; A.z = gA.z; B.x = gB.x; B.z = gB.z;
+    }
+    j.x = g.x; j.z = g.z; j.veiculo = g.veiculo; j.prog.mochila = g.moch;
+  }
+  // nas ordens de verdade: cada líder repartindo as ordens (alcança cada recurso?) pergunta o lugar de cada um
+  const P = Object.getPrototypeOf(s), orig = P.lugarRecursoAmiga;
+  P.lugarRecursoAmiga = function (j, R, menos) { const a = orig.call(this, j, R, menos), b = lugarAntes(this, j, R, menos); L14.ordens++; if (!igual(a, b)) { L14.ruins++; if (L14.ruins < 6) console.error('lugar de recurso diferente nas ordens', j.id, JSON.stringify(a), JSON.stringify(b)); } return a; };
+  for (const C of CLAS_NPC) { const E = s.clasNpc?.[C.id]; if (E) E.ordensT = 0; }
+  s.passoClasNpc();
+  P.lugarRecursoAmiga = orig;
+  ok(L14.ruins === 0 && L14.empate > 10 && L14.cortada === L14.empate && L14.nan === L14.empate && L14.achou > L14.n / 2 && L14.tipos.size >= 5,
+    `lugar de recurso com a distância primeiro: o mesmo lugar que a conta de antes em ${L14.n} perguntas (${L14.achou} achando; ${[...L14.tipos].join(', ')}; empate, a primeira cortada e árvore sem número antes e depois da mais perto em ${L14.empate} bots)`);
+  ok(L14.ruins === 0 && ilhas.length >= 2 && L14.terra >= ilhas.length * 10 && L14.barco >= 10 && L14.ordens > 20, `outra terra (${ilhas.map((I) => I.R.no).join(', ')}): sem barquinho, o mais perto de outra ilha não vale em ${L14.terra} perguntas; com barquinho, vale em ${L14.barco}; nas ordens dos líderes, ${L14.ordens} perguntas iguais`);
 }
