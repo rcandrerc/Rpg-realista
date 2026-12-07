@@ -15,6 +15,7 @@ import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon } from './dungeon.js';
 import { TUNEL, CAVERNA } from './caverna.js';
 import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
 import { HABS, SKILL_MAX, NIVEL_SEM_TOMO } from './progresso.js';
+import { sozinhoNaDungeonBot } from './regra-bot.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const TAU = Math.PI * 2;
@@ -198,10 +199,14 @@ export const Corrida = {
     this.avisarProg(j);
   },
   // tira j da dungeon: para fora do selo, no túnel da dungeon dela (o mesmo "chegou" da volta para a vila)
-  sairDaDungeon(j, def) {
+  // fora: 3 m para fora da boca da gruta, já no chão de cima (bot esquecido lá dentro, regra-bot.js sozinhoNaDungeonBot: no
+  // túnel ele tentaria andar reto até o destino, para dentro da rocha, e voltaria para a dungeon)
+  sairDaDungeon(j, def, fora = false) {
     def ??= this.corridaDe(j)?.def;
     const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
-    const A = T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((porta - 4) / passo)))];
+    const A = T.amostras;
+    let a = A[Math.max(0, Math.min(A.length - 1, Math.round((porta - 4) / passo)))];
+    if (fora) { const b = A[Math.min(A.length - 1, 3)], dx = A[0].x - b.x, dz = A[0].z - b.z, n = Math.hypot(dx, dz) || 1; a = { x: A[0].x + dx / n * 3, z: A[0].z + dz / n * 3, y: A[0].y }; }
     const x0 = j.x, z0 = j.z, x = a.x + (Math.random() - 0.5) * 1.5, z = a.z + (Math.random() - 0.5) * 1.5, y = this.terreno.altura(x, z, a.y + 1);
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
@@ -218,6 +223,13 @@ export const Corrida = {
     if (porque) this.avisoCorrida(C, porque);
     for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && !j.morto) j.corrida = null; }
     this.corridas.delete(C.id);
+  },
+  // bot que ficou na dungeon sem nenhum jogador da corrida lá dentro sai pelo selo (regra única: shared/regra-bot.js
+  // sozinhoNaDungeonBot). Uma vez por segundo, com ou sem corrida aberta (a corrida dele pode já ter acabado)
+  passoBotsNaDungeon(dt) {
+    this._bdT = (this._bdT ?? 0) - dt; if (this._bdT > 0) return;
+    const P = 1 - this._bdT; this._bdT = 1;
+    for (const j of this.jogadores.values()) if (j.bot) sozinhoNaDungeonBot(this, j, P);
   },
   // uma vez por passo do servidor
   passoCorridas(dt) {

@@ -5298,6 +5298,7 @@ export class Simulacao {
     this.passoGuilda(dt); // elite e Prova da Guilda aparecem para quem chega no campo da faixa
     this.passoCaverna(dt);
     this.passoCorridas(dt); // Dungeons de Aethra (shared/corrida.js)
+    this.passoBotsNaDungeon(dt); // bot esquecido na dungeon sai pelo selo (shared/regra-bot.js sozinhoNaDungeonBot)
     this.passoProjeteis(dt);
     this.passoCampos(dt);
     const ev = this.eventos; this.eventos = [];
