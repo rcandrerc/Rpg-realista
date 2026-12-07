@@ -33,6 +33,7 @@ var mats_pisca: Array = []
 static var _MAT_BRANCO: StandardMaterial3D = _mat_branco(Color(1, 1, 1))
 static var _MAT_AVISO: StandardMaterial3D = _mat_branco(Color(1, 0.15, 0.05))
 var _overlay: StandardMaterial3D = null
+var _overlay_base: Array = []
 static func _mat_branco(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -50,10 +51,17 @@ var _aviso_ate := 0.0
 func _trocar_overlay(m: StandardMaterial3D) -> void:
 	if _overlay == m:
 		return
+	if _overlay == null:
+		# guarda o brilho próprio (chefe/elite) para devolver depois
+		_overlay_base.clear()
+		for mi in mats_pisca:
+			if is_instance_valid(mi):
+				_overlay_base.append((mi as GeometryInstance3D).material_overlay)
 	_overlay = m
-	for mi in mats_pisca:
+	for k in mats_pisca.size():
+		var mi = mats_pisca[k]
 		if is_instance_valid(mi):
-			(mi as GeometryInstance3D).material_overlay = m
+			(mi as GeometryInstance3D).material_overlay = m if m != null else (_overlay_base[k] if k < _overlay_base.size() else null)
 var escala := 1.0
 var atordoado_ate := 0.0
 var lento_ate := 0.0
@@ -307,6 +315,16 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 			o.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			o.albedo_color = Color(1, 0.3, 0.15, 0.12) if chefe else Color(0.9, 0.6, 1.0, 0.1)
 			mi.material_overlay = o
+		# bicho grande: perto da câmera fica pontilhado (a câmera não "entra" nele)
+		if alt_m > 2.0 or chefe:
+			for sf in mi.mesh.get_surface_count():
+				var mt = mi.get_active_material(sf)
+				if mt is BaseMaterial3D:
+					var c: BaseMaterial3D = mt.duplicate()
+					c.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+					c.distance_fade_min_distance = 1.0
+					c.distance_fade_max_distance = 3.2
+					mi.set_surface_override_material(sf, c)
 	if chefe:
 		var luz := OmniLight3D.new()
 		luz.light_color = Color(1, 0.4, 0.2)

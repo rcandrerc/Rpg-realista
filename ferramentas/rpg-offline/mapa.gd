@@ -479,6 +479,10 @@ func _fechar_espalhados(alcance := {}) -> void:
 					mm.instance_count = usar.size()
 					for k in usar.size():
 						mm.set_instance_transform(k, usar[k] * par[1])
+					# perto da câmera o tronco e a copa somem em pontilhado (não tampam a Yukmei)
+					var tam_real: float = (fx[0] as Mesh).get_aabb().get_longest_axis_size() * (par[1] as Transform3D).basis.get_scale().x * (usar[0] as Transform3D).basis.get_scale().x
+					if fx[1] == 0.0 and tam_real > 2.2 and int(fx[3]) != 2:
+						mm.mesh = _esmaecer(fx[0])
 					var mmi := MultiMeshInstance3D.new()
 					mmi.set_meta("nome", caminho.get_file().get_basename())
 					mmi.multimesh = mm
@@ -493,6 +497,24 @@ func _fechar_espalhados(alcance := {}) -> void:
 						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 					add_child(mmi)
 	_mm_lista.clear()
+
+var _esmaecidas := {}
+func _esmaecer(me: Mesh) -> Mesh:
+	if _esmaecidas.has(me):
+		return _esmaecidas[me]
+	var r: Mesh = me
+	if me is ArrayMesh:
+		r = me.duplicate()
+		for sf in r.get_surface_count():
+			var mt: Material = r.surface_get_material(sf)
+			if mt is BaseMaterial3D:
+				var c: BaseMaterial3D = mt.duplicate()
+				c.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				c.distance_fade_min_distance = 1.2
+				c.distance_fade_max_distance = 3.6
+				r.surface_set_material(sf, c)
+	_esmaecidas[me] = r
+	return r
 
 # versão simplificada de uma malha pesada, montada com o LOD que o Godot gerou na importação
 var _baixas := {}
