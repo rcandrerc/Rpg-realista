@@ -78,6 +78,17 @@ function alturaRampa(c, x, z) {
 }
 
 const GRADE_SOL = 8, NADA = []; // gradeSolidos
+// põe a peça em toda célula de 8 m que o círculo dela (R, o mesmo corte de alturaNa/alturaCasa) toca; sem R conhecido
+// (telhado em células) ela fica em `sempre`
+function gradear(m, sempre, r) {
+  if (r.cel || !(r.R >= 0 && r.R < Infinity) || !Number.isFinite(r.x) || !Number.isFinite(r.z)) { sempre.push(r); return; }
+  const R = r.R + 0.01;
+  for (let i = Math.floor((r.x - R) / GRADE_SOL); i <= Math.floor((r.x + R) / GRADE_SOL); i++) {
+    for (let j = Math.floor((r.z - R) / GRADE_SOL); j <= Math.floor((r.z + R) / GRADE_SOL); j++) {
+      const c = i * 10007 + j; let l = m.get(c); if (!l) m.set(c, (l = [])); l.push(r);
+    }
+  }
+}
 export class Terreno {
   constructor(mapa) {
     this.rochas = (mapa.rochas || []).map((r) => {
@@ -199,18 +210,23 @@ export class Terreno {
   // o círculo dela (R, o mesmo corte de alturaNa/alturaCasa) toca; peça sem R conhecido (telhado em células) fica em `sempre`
   gradeSolidos() {
     if (this._gSol === this.solidos && this._gSolN === this.solidos.length) return this._gradeSol;
-    const m = new Map(), sempre = [];
+    const m = new Map(), sempre = [], ordem = new Map(); // ordem: lugar de cada peça na lista (rochaEm desempata como antes)
     for (const r of this.solidos) {
-      if (r.cel || !(r.R >= 0) || !Number.isFinite(r.x) || !Number.isFinite(r.z)) { sempre.push(r); continue; }
-      const R = r.R + 0.01;
-      for (let i = Math.floor((r.x - R) / GRADE_SOL); i <= Math.floor((r.x + R) / GRADE_SOL); i++) {
-        for (let j = Math.floor((r.z - R) / GRADE_SOL); j <= Math.floor((r.z + R) / GRADE_SOL); j++) {
-          const c = i * 10007 + j; let l = m.get(c); if (!l) m.set(c, (l = [])); l.push(r);
-        }
-      }
+      if (!ordem.has(r)) ordem.set(r, ordem.size);
+      gradear(m, sempre, r);
     }
-    this._gSol = this.solidos; this._gSolN = this.solidos.length; this._gradeSol = { m, sempre };
+    this._gSol = this.solidos; this._gSolN = this.solidos.length; this._gradeSol = { m, sempre, ordem };
     return this._gradeSol;
+  }
+  // a mesma grade, só das casas (as da vila e as dos jogadores): o teto. Refeita quando uma das duas listas troca
+  gradeTeto() {
+    const C = this.casas, J = this.doJogador;
+    if (this._gTetoC === C && this._gTetoCN === C.length && this._gTetoJ === J && this._gTetoJN === J.length) return this._gradeTeto;
+    const m = new Map(), sempre = [];
+    for (const r of C) gradear(m, sempre, r);
+    for (const r of J) gradear(m, sempre, r);
+    this._gTetoC = C; this._gTetoCN = C.length; this._gTetoJ = J; this._gTetoJN = J.length; this._gradeTeto = { m, sempre };
+    return this._gradeTeto;
   }
   // altura do chão (0, ou o relevo: montanha e lagos, shared/relevo.js) ou da pedra (ou telhado) mais alto naquele ponto
   altura(x, z, y) {
@@ -228,17 +244,23 @@ export class Terreno {
     return h;
   }
   // teto: a parte de baixo da peça suspensa mais baixa acima de quem está em (x, y, z) (Infinity se céu aberto)
+  // Só as casas da célula de 8 m do ponto (gradeTeto; 2026-12-07, desempenho do servidor: antes passava pelas ~600 casas,
+  // e o herói correndo pergunta o teto 32 vezes por passo). O teto é o mesmo: casa fora da célula dava -1 (fora do raio R)
   teto(x, z, y) {
     let t = Infinity;
     const cv = dentroDosTuneis(x, z, y); if (cv) t = cv.y + cv.teto; // o teto da caverna
-    for (const r of this.casas) if (r.base > y + ACIMA && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
-    for (const r of this.doJogador) if (r.base > y + ACIMA && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
+    const G = this.gradeTeto(), lim = y + ACIMA;
+    for (const r of G.sempre) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
+    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
     return t;
   }
-  // qual rocha está mais alta naquele ponto
+  // qual rocha está mais alta naquele ponto. Só as peças da célula (gradeSolidos; 2026-12-07: a parede de casa à frente
+  // perguntava isto 56 vezes, cada uma passando pelas ~620 peças). Empate de altura: vale a primeira da lista, como antes
   rochaEm(x, z, y) {
-    let melhor = null, h = 0.05;
-    for (const r of this.solidos) { const a = this.alturaNa(r, x, z, y); if (a > h) { h = a; melhor = r; } }
+    const G = this.gradeSolidos(), O = G.ordem;
+    let melhor = null, h = 0.05, mi = Infinity;
+    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
+    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
     return melhor;
   }
   // O que tem à frente (direção ry): a maior altura até "ate" metros e a distância até a pedra passar de "acima"

@@ -76,5 +76,18 @@ export function partesDoDia(l, max = 10) {
   for (const { k, ms, s } of escolhidas) { const n = s.n / s.vezes; partes[k] = { ms: +ms.toFixed(2), pico: +s.pico.toFixed(1), culpa: s.culpa, n: n >= 1 ? +n.toFixed(1) : +n.toPrecision(2), cada: +(s.cada / s.vezes).toFixed(3) }; }
   const media = (v) => (v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null);
   const maquina = M.proc.length ? { proc: media(M.proc), ocupada: media(M.ocupada), roubo: media(M.roubo), rouboMax: M.roubo.length ? Math.max(...M.roubo) : null, carga: media(M.carga), nucleos } : null;
-  return { amostras: com.length, passos, passosAcima: acima, gcMs: +(gc / com.length).toFixed(2), cpuMs: +(cpu / com.length).toFixed(2), maquina, partes };
+  return { amostras: com.length, passos, passosAcima: acima, gcMs: +(gc / com.length).toFixed(2), cpuMs: +(cpu / com.length).toFixed(2), maquina, partes, dentro: dentroDoDia(com) };
+}
+// por dentro das partes no dia (server/partes-passo.js, dentro): média das amostras que mediram por dentro (amostra sem a
+// conta conta 0 no ms e no n), us = média das amostras que têm a conta, pico = o maior
+function dentroDoDia(com, max = 14) {
+  const D = {}; let k0 = 0;
+  for (const c of com) {
+    const d = c.partes.dentro?.partes; if (!d) continue; k0++;
+    for (const [k, v] of Object.entries(d)) { const s = (D[k] ||= { ms: 0, n: 0, us: 0, pico: 0, vezes: 0 }); s.ms += Number(v?.ms) || 0; s.n += Number(v?.n) || 0; s.us += Number(v?.us) || 0; s.pico = Math.max(s.pico, Number(v?.pico) || 0); s.vezes++; }
+  }
+  if (!k0) return null;
+  const partes = {};
+  for (const [k, s] of Object.entries(D).sort((a, b) => b[1].ms - a[1].ms).slice(0, max)) { const n = s.n / k0; partes[k] = { ms: +(s.ms / k0).toFixed(3), n: n >= 1 ? +n.toFixed(1) : +n.toPrecision(2), us: +(s.us / s.vezes).toFixed(2), pico: +s.pico.toFixed(2) }; }
+  return { amostras: k0, partes };
 }

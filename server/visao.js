@@ -39,8 +39,20 @@ const MUDA_I = ['x', 'y', 'z', 'ry', 'vida', 'morto', 'anim', 'acao', 'acaoSeq',
 // recargas, missões, mana, estamina e build são só do dono e vão só para ele (inteiro, como antes).
 const FIXO_J = ['vidaMax', 'nome', 'nivel', 'tit', 'pt', 'cn', 'roupa', 'semCapacete', 'visual', 'aparencia', 'modo', 'bot', 'raca', 'bf']; // bf: buffs e debuffs da barra de vida (simulacao.js bfJogador): só muda quando um efeito entra ou sai // bot: a Cecília (shared/amiga.js)
 const FIXO_I = ['vidaMax', 'nome', 'tipo', 'v', 'nivel', 'hc', 'esc', 'cor', 'bf', 'cr', 'bm']; // hc/esc/cor: chefe com nome da história (CHEFES_HISTORIA); cr/bm: monstro e chefe da corrida da dungeon (shared/corrida.js)
-// pedaço de JSON sem as chaves de fora: "x":1,"z":2 (null entra; undefined fica de fora, igual ao JSON.stringify)
-const pedaco = (o, ks) => { let s = ''; for (const k of ks) if (o[k] !== undefined) s += (s ? ',' : '') + JSON.stringify(k) + ':' + JSON.stringify(o[k]); return s; };
+// pedaço de JSON sem as chaves de fora: "x":1,"z":2 (null entra; undefined fica de fora, igual ao JSON.stringify).
+// ks: [chave, '"chave":'] (o texto da chave sai pronto uma vez só: chaves())
+const chaves = (ks) => ks.map((k) => [k, JSON.stringify(k) + ':']);
+const K_MUDA_J = chaves(MUDA_J), K_FIXO_J = chaves(FIXO_J), K_MUDA_I = chaves(MUDA_I), K_FIXO_I = chaves(FIXO_I);
+const pedaco = (o, ks) => { let s = ''; for (const [k, p] of ks) { const v = o[k]; if (v !== undefined) s += (s ? ',' : '') + p + JSON.stringify(v); } return s; };
+// um corpo da foto: o texto dele (id, parte que muda, parte fixa) só é montado quando um celular perto precisa
+// (paraJogador). Antes saía para os ~590 corpos do mundo a cada passo, mesmo os que nenhum celular via (2026-12-07,
+// desempenho do servidor: o envio era 6 ms de 32 por passo). É o mesmo texto: a foto não muda até o fim do envio
+class Corpo {
+  constructor(c, km, kf) { this.c = c; this.km = km; this.kf = kf; this._id = this._m = this._f = null; }
+  get id() { return (this._id ??= JSON.stringify(this.c.id)); }
+  get m() { return (this._m ??= pedaco(this.c, this.km)); }
+  get f() { return (this._f ??= pedaco(this.c, this.kf)); }
+}
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export class Visao {
@@ -67,9 +79,9 @@ export class Visao {
       pos.set(j.id, j);
       if (j.criando) { jogadores.push({ c: j, fora: true }); continue; } // no palco do criador: fora do mundo
       total++;
-      jogadores.push({ c: j, id: JSON.stringify(j.id), m: pedaco(j, MUDA_J), f: pedaco(j, FIXO_J) });
+      jogadores.push(new Corpo(j, K_MUDA_J, K_FIXO_J));
     }
-    const inimigos = foto.inimigos.map((e) => { pos.set(e.id, e); return { c: e, id: JSON.stringify(e.id), m: pedaco(e, MUDA_I), f: pedaco(e, FIXO_I) }; });
+    const inimigos = foto.inimigos.map((e) => { pos.set(e.id, e); return new Corpo(e, K_MUDA_I, K_FIXO_I); });
     const evs = [];
     for (const ev of eventos) {
       let x = ev.x, z = ev.z;
