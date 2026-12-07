@@ -79,6 +79,16 @@ func trocou_lugar() -> void:
 	else:
 		lugar_nome = "%s · Andar %d" % [D.MASMORRAS[jogo.tier], jogo.andar]
 
+var faixa_txt := ""
+var faixa_sub := ""
+var faixa_tempo := 0.0
+var faixa_cor := Color(1, 0.85, 0.3)
+func faixa(t: String, sub := "", cor := Color(1, 0.85, 0.3)) -> void:
+	faixa_txt = t
+	faixa_sub = sub
+	faixa_cor = cor
+	faixa_tempo = 3.0
+
 func flash_dano() -> void:
 	dano_flash = 0.35
 
@@ -93,6 +103,7 @@ func _process(dt: float) -> void:
 	avisos = avisos.filter(func(a): return a[2] > 0.0)
 	dano_flash = max(0.0, dano_flash - dt)
 	lugar_tempo = max(0.0, lugar_tempo - dt)
+	faixa_tempo = max(0.0, faixa_tempo - dt)
 	fps = Engine.get_frames_per_second()
 	visible = not jogo.titulo
 	_montar_botoes()
@@ -195,6 +206,17 @@ func _draw() -> void:
 	if lugar_tempo > 0.0:
 		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))
 		_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+	# faixa grande (nível novo, chefe derrotado)
+	if faixa_tempo > 0.0:
+		var af := clampf(faixa_tempo, 0.0, 1.0) * clampf((3.0 - faixa_tempo) * 4.0, 0.0, 1.0)
+		var yf := s.y * 0.2
+		draw_rect(Rect2(0, yf - 46, s.x, 92), Color(0, 0, 0, 0.45 * af))
+		draw_rect(Rect2(0, yf - 46, s.x, 2), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af))
+		draw_rect(Rect2(0, yf + 44, s.x, 2), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af))
+		var esc: float = 1.0 + max(0.0, faixa_tempo - 2.7) * 1.5
+		_txt(faixa_txt, Vector2(0, yf + 10), int(48 * esc), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		if faixa_sub != "":
+			_txt(faixa_sub, Vector2(0, yf + 36), 20, Color(1, 1, 1, af), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# masmorra: tempo e sala
 	if jogo.lugar == "masmorra":
 		var tempo: float = E.relogio - jogo.masmorra_inicio

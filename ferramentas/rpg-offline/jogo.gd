@@ -1092,7 +1092,13 @@ func _matou(m: Monstro) -> void:
 	if subiu:
 		som("nivel")
 		_onda(heroi.position, 3.5, Color(1, 0.85, 0.3))
+		_pilar(heroi.position, Color(1, 0.85, 0.35), 1.4)
+		_particulas(heroi.position + Vector3(0, 0.5, 0), Color(1, 0.9, 0.5), 40, 4.0, 1.4, 0.16, 3.0, 25.0)
 		E.aviso("Nível %d!  +3 pontos de atributo" % E.s.nivel, Color(1, 0.85, 0.3))
+		hud.faixa("NÍVEL %d" % E.s.nivel, "+3 pontos de atributo · vida e mana cheias")
+		var st2 := E.stats()
+		E.s.hp = st2.hp
+		E.s.mp = st2.mp
 		heroi.vestir(E.s.equip)
 		for h in hud.todas_habilidades():
 			if int(h.nv) > nv_antes and int(h.nv) <= int(E.s.nivel):
@@ -1131,6 +1137,7 @@ func _matou(m: Monstro) -> void:
 		E.missao_evento("chefe", tier, 1)
 		E.s.chefes[str(tier)] = int(E.s.chefes.get(str(tier), 0)) + 1
 		E.aviso("%s derrotado!" % m.nome, Color(1, 0.6, 0.2))
+		hud.faixa("%s DERROTADO" % m.nome.to_upper(), "", Color(1, 0.6, 0.25))
 	som("moedas", randf_range(0.95, 1.1))
 
 # baú antigo das ruínas: só abre sem guardião vivo perto; enche de novo em 30 min
