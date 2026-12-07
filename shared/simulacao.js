@@ -4952,7 +4952,9 @@ export class Simulacao {
     // André 2026-11-21 ("cheguei no cais pra pôr o navio e eles voltaram pra cidade"): o bot que o servidor anda pode ficar
     // onde o jogador pode (posicaoCliente): no cais, nadando no mar, de barco na água e no convés do navio; antes o
     // limitarAoMapa jogava ele para a borda do mapa mais perto (a cidade)
-    const livre = c.tipo === 'jogador' && (naCais(this.mapa, c.x, c.z) || !!c.bordo || (c.veiculo && !!noLago(c.x, c.z)) || (!c.veiculo && marNadavel(c.x, c.z)));
+    // terra do mundo grande sem a folga de 2,2 m (André 2026-12-07, parede invisível): na costa íngreme o chão acima da
+    // areia (MAR_AREIA) a menos de 2,2 m da água não era terra (folga) nem mar nadável e segurava o herói longe da beira
+    const livre = c.tipo === 'jogador' && (naCais(this.mapa, c.x, c.z) || !!this.mapa.andavelMundo?.(c.x, c.z) || !!c.bordo || (c.veiculo && !!noLago(c.x, c.z)) || (!c.veiculo && marNadavel(c.x, c.z)));
     if (!livre) { // dentro da vila, da passagem e da clareira de fora (shared/mapa.js)
       const [lx, lz] = limitarAoMapa(this.mapa, c.x, c.z, 2.2);
       // bot na faixa de areia entre o mar nadável e o chão do mapa (praia da ilha): a borda mais perto podia ser a do
