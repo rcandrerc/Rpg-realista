@@ -94,6 +94,15 @@ export function pecaDaCasa(def, c) {
   return { k, x, z, r };
 }
 const chavePeca = (p) => `${p.k}:${p.x},${p.z}`;
+// os quadrados das áreas de plantio ('i,k') já separados em números, na ordem do mapa (quadradoPlantioAmiga). O mapa só se
+// monta quando o jogo carrega (shared/plantio.js); se o tamanho mudar, separa de novo
+let QP_SEP = null;
+const quadradosPlantioSeparados = () => {
+  if (QP_SEP && QP_SEP.n === QUADRADOS_PLANTIO.size) return QP_SEP;
+  const chaves = [], i = [], k = [];
+  for (const key of QUADRADOS_PLANTIO.keys()) { const [a, b] = key.split(',').map(Number); chaves.push(key); i.push(a); k.push(b); }
+  return (QP_SEP = { n: QUADRADOS_PLANTIO.size, chaves, i, k });
+};
 export const mesmaPeca = (a, b) => a.k === b.k && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.z - b.z) < 0.01 && (a.r & 1) === (b.r & 1);
 
 // número fixo de cada NPC (do id): o atraso, o lugar na vila e o sorteio do campo saem dele, sempre iguais para o mesmo NPC
@@ -3236,12 +3245,19 @@ export const Amiga = {
   sementePlantioAmiga(j) { return NPC_VIDA.diaria.arvores.find((s) => contar(j.prog.mochila, 'semente_' + s) > 0) || null; },
   precoSementeAmiga() { const s = NPC_VIDA.diaria.arvores[0]; return precoLoja(LOJA.find((o) => o.k === 'semente_' + s), 1) || 10; },
   // um quadrado livre de área de plantio perto da casa dele (fora da névoa da história dele), ou null
+  // (2026-12-07, desempenho do servidor: cada busca fazia key.split nos ~12 mil quadrados e passava ~12 mil vezes pela janela
+  // do bot, ~5 ms; até 30 buscas por saída num passo só = picos de 150 ms. Agora os números já vêm separados, a distância vem
+  // antes (a conta sem raiz só descarta quem nunca ficaria mais perto: quem passa tem a mesma distância de antes) e o mapa
+  // dos quadrados plantados é lido uma vez. A mesma ordem: o mesmo quadrado de antes, empate inclusive)
   quadradoPlantioAmiga(j, ruins) {
-    const M = this.moradiaAmiga(j), Q = PLANTIO.quadrado; let melhor = null, md = Infinity;
-    for (const key of QUADRADOS_PLANTIO.keys()) {
-      if (this.plantioQ?.has(key) || ruins?.has(key)) continue;
-      const [i, k] = key.split(',').map(Number), x = i * Q + Q / 2, z = k * Q + Q / 2, d = Math.hypot(x - M.x, z - M.z);
-      if (d >= md || d > NPC_VIDA.diaria.raio) continue;
+    const M = this.moradiaAmiga(j), Q = PLANTIO.quadrado, RAIO = NPC_VIDA.diaria.raio, PQ = this.plantioQ, L = quadradosPlantioSeparados(); let melhor = null, md = Infinity;
+    for (let n = 0; n < L.chaves.length; n++) {
+      const i = L.i[n], k = L.k[n], x = i * Q + Q / 2, z = k * Q + Q / 2, dx = x - M.x, dz = z - M.z, lim = md < RAIO ? md : RAIO;
+      if (dx * dx + dz * dz > lim * lim * 1.000000001) continue; // longe demais (d >= md ou d > raio)
+      const key = L.chaves[n];
+      if (PQ?.has(key) || ruins?.has(key)) continue;
+      const d = Math.hypot(dx, dz);
+      if (d >= md || d > RAIO) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, x, z)) continue;
       if (this.ladoInimigoAmiga(j, x, z)) continue;
       if (lugarQueMataBot(this, j, x, z)) continue; // onde ele acabou de cair na guerra: não volta para o mesmo lugar (regra-bot.js)

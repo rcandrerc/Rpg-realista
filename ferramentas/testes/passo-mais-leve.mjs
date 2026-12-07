@@ -14,10 +14,20 @@
 //     raiz (o mesmo empurrão, na mesma ordem).
 //  7. linha de visão da magia (visaoLivre) e projétil batendo (projBate): só os obstáculos das células da grade de colisão
 //     em volta (obstaculosNaCaixa), não os ~3.100 da Oracle a cada pergunta. Conferido contra a lista inteira (a de antes).
+//  8. quadrado de plantio do bot (amiga.js quadradoPlantioAmiga): os ~12 mil quadrados já separados em números e a
+//     distância antes (a conta sem raiz); antes cada busca fazia key.split em todos, até 30 buscas por saída (picos de 150 ms).
+//  9. chão das bases (terrapleno.js chaoDasBases): com a mesma lista, a mesma grade e as edições dela ainda na grade, não
+//     refaz (refazerBases refazia o chão de todas as bases a cada mudança de base); a grade fica igual à da conta refeita.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS } from '../../shared/dados.js';
+import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla } from '../../shared/dados.js';
+import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
+import { zonaFechadaEm } from '../../shared/historia.js';
+import { lugarQueMataBot } from '../../shared/regra-bot.js';
+import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
+import { gradeDoMundo, aplicarChaoBases } from '../../shared/relevo.js';
+import { acharLugarBase } from '../../shared/base.js';
 import { dentroDosTuneis } from '../../shared/caverna.js';
 import { Visao } from '../../server/visao.js';
 
@@ -218,6 +228,74 @@ ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes 
   ok(ruinsP === 0 && bateu > 1000 && bateu < nP - 1000, `projétil batendo igual ao de antes em ${nP} pontos (${bateu} bateram)`);
   const longe = [{ x: NaN, z: 0 }, { x: 0, z: 3 }], caixaGrande = s.obstaculosNaCaixa(-500, -500, 500, 500);
   ok(s.obstaculosNaCaixa(NaN, 0, 0, 3) === s.obstaculos && s.obstaculosNaCaixa(0, 0, Infinity, 3) === s.obstaculos && caixaGrande === s.obstaculos && s.visaoLivre(...longe) === cheia(() => s.visaoLivre(...longe)), 'caixa sem número ou enorme: a lista inteira, como antes');
+}
+
+// ---------- 8: quadrado de plantio do bot contra o de antes (key.split em todos os quadrados, na ordem do mapa) ----------
+{
+  const antes = (S, j, ruins) => { // quadradoPlantioAmiga de antes (até 07/12)
+    const M = S.moradiaAmiga(j), Q = PLANTIO.quadrado; let melhor = null, md = Infinity;
+    for (const key of QUADRADOS_PLANTIO.keys()) {
+      if (S.plantioQ?.has(key) || ruins?.has(key)) continue;
+      const [i, k] = key.split(',').map(Number), x = i * Q + Q / 2, z = k * Q + Q / 2, d = Math.hypot(x - M.x, z - M.z);
+      if (d >= md || d > NPC_VIDA.diaria.raio) continue;
+      if (j.tarefas && zonaFechadaEm(j.prog, x, z)) continue;
+      if (S.ladoInimigoAmiga(j, x, z)) continue;
+      if (lugarQueMataBot(S, j, x, z)) continue;
+      if (naBaseCla(x, z)) continue;
+      md = d; melhor = { key, i, k, ...lugarNoQuadrado(i, k) };
+    }
+    return melhor;
+  };
+  const igual = (a, b) => (a === null || b === null ? a === b : a.key === b.key && Object.is(a.x, b.x) && Object.is(a.z, b.z) && a.i === b.i && a.k === b.k);
+  const Q = PLANTIO.quadrado, chaves = [...QUADRADOS_PLANTIO.keys()], janelas = s.amigosIa.filter((x) => x.amiga && x !== s);
+  const perto = (M, n) => chaves.map((q) => { const [i, k] = q.split(',').map(Number); return [q, Math.hypot(i * Q + Q / 2 - M.x, k * Q + Q / 2 - M.z)]; }).sort((a, b) => a[1] - b[1]).slice(0, n).map(([q]) => q);
+  const PQ0 = s.plantioQ; let n = 0, ruins = 0, achou = 0, empates = 0;
+  for (const [w, x] of janelas.entries()) {
+    const j = x.amiga, casa = s.moradiaAmiga(j);
+    // a casa dele e casas de mentira na quina de 4 quadrados (empate de distância: vale o primeiro do mapa, como antes)
+    const [qi, qk] = chaves[(w * 977) % chaves.length].split(',').map(Number), quina = { x: qi * Q + Q, z: qk * Q + Q };
+    for (const M of [null, quina, { x: quina.x + 0.37, z: quina.z - 1.1 }, { x: NaN, z: 3 }]) {
+      if (M) s.moradiaAmiga = () => ({ ...M }); // a janela do bot lê a da sala
+      const Mc = M || casa, viz = perto(Mc, 60);
+      for (const [r, q] of [[null, null], [new Set(viz.slice(0, 25)), null], [new Set(chaves.filter((_, k) => k % 3 === w % 3)), new Map(viz.slice(10, 40).map((c) => [c, 1]))], [new Set(), new Map(viz.map((c) => [c, 1]))]]) {
+        if (q) s.plantioQ = q;
+        for (const tarefas of [j.tarefas, true]) {
+          const t0 = j.tarefas; j.tarefas = tarefas;
+          const a = x.quadradoPlantioAmiga(j, r), b = antes(x, j, r);
+          j.tarefas = t0;
+          n++; if (!igual(a, b)) { ruins++; if (ruins < 5) console.error('quadradoPlantioAmiga diferente', j.id, M, a?.key, b?.key); }
+          if (b) achou++;
+          if (b && M === quina) empates++;
+        }
+        s.plantioQ = PQ0;
+      }
+      delete s.moradiaAmiga;
+    }
+  }
+  ok(ruins === 0 && achou > n / 2 && empates > 20, `quadrado de plantio do bot igual ao de antes em ${n} buscas (${achou} achados, ${empates} na quina de 4 quadrados), com quadrados plantados, ruins e casa sem número`);
+}
+
+// ---------- 9: chão das bases: a mesma lista não refaz e a grade fica igual à da conta refeita ----------
+{
+  const G = gradeDoMundo(), copia = () => Float64Array.from(G.h), iguais = (a, b) => a.length === b.length && a.every((v, k) => Object.is(v, b[k]));
+  const p1 = acharLugarBase(-6, 1, 'chama', []), p2 = p1 && acharLugarBase(546, 43, 'geada', [{ ...p1, k: 'a' }]);
+  const base = (k, p) => { const n0 = nivelDaBase({ k, ...p }, []); return { k, x: p.x, z: p.z, y: n0?.y ?? null, wmax: n0?.wmax ?? 0, estrada: null }; };
+  const A = base('nA', p1), B = base('nB', p2);
+  chaoDasBases([A, B]); A.estrada = caminhoDaBase(A, A.y, [B]); B.estrada = caminhoDaBase(B, B.y, [A]); // como refazerChaoBases
+  const LA = [A, B], LB = [{ ...A, x: A.x + 4 }, B]; // a mesma, e com a base A 4 m para o lado
+  const refeita = (l) => { aplicarChaoBases(null); return chaoDasBases(l); }; // a conta refeita do zero (como antes)
+  const e1 = refeita(LA), gA = copia(), e2 = chaoDasBases(LA), e3 = chaoDasBases([B, A].map((b) => ({ ...b })));
+  ok(e1.size > 100 && e2 === e1 && e3 === e1 && iguais(copia(), gA), `mesma lista (até em outra ordem e outros objetos): não refaz, a mesma grade (${e1.size} pontos do chão)`);
+  const eB = chaoDasBases(LB), gB = copia(), eA2 = chaoDasBases(LA);
+  ok(eB !== e1 && !iguais(gB, gA) && eA2 !== eB && iguais(copia(), gA) && iguais((refeita(LB), copia()), gB), 'base mudou de lugar (ou duas salas, uma depois da outra): refaz, igual à conta refeita');
+  chaoDasBases(LA); const ponta = LA.map((b) => ({ ...b, estrada: b.estrada.map((q) => [...q]) })); ponta[0].estrada[3][2] += 0.5;
+  const eP = chaoDasBases(ponta), gP = copia();
+  ok(eP !== chaoDasBases(LA) && iguais((refeita(ponta), copia()), gP), 'um ponto da estrada mudou: refaz, igual à conta refeita');
+  chaoDasBases(LA); aplicarChaoBases(new Map()); const eX = chaoDasBases(LA);
+  ok(eX !== e1 && iguais(copia(), gA), 'outra conta mexeu na grade no meio: refaz (a grade volta como a da lista)');
+  const larg0 = TERRAPLENO.larg; TERRAPLENO.larg = larg0 + 1; const eT = chaoDasBases(LA), gT = copia(); TERRAPLENO.larg = larg0;
+  ok(eT !== eX && !iguais(gT, gA) && chaoDasBases(LA) !== eT && iguais(copia(), gA), 'TERRAPLENO mudou: refaz');
+  s.refazerChaoBases(); // a grade volta para as bases da sala do teste
 }
 
 // ---------- 4: envio: o texto de cada corpo montado só quando precisa dá a mesma mensagem que montado na hora ----------
