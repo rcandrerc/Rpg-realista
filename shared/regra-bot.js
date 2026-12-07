@@ -7,7 +7,7 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -248,20 +248,28 @@ export function seguirNaDungeonBot(sim, x, j, dono, dt) {
 // de Dungeon de aliado no Coração de Cristal, a recruta Alma Ferro ficou no labirinto (y -20, debaixo da ilha) sem ninguém do
 // time lá dentro: a corrida acabou (ou o dono saiu) e o cérebro dela queria ir trabalhar lá fora, batia na parede do
 // corredor e o destrava pulava 4 m a cada 15 s, para sempre. Bot não faz dungeon sozinho (só "no papel"): bot dentro de uma
-// dungeon (grade ou túnel depois do selo) sem nenhum jogador da corrida dele lá dentro (vivo ou esperando a fogueira) por
-// `seg` s sai pelo selo (sairDaDungeon, o mesmo lugar de quem sai no fim da corrida). Vale igual para todo bot.
+// dungeon (grade ou túnel depois do selo, abaixo do chão de cima) sem nenhum jogador da corrida dele lá dentro (vivo ou
+// esperando a fogueira) sai para fora da boca da gruta: em `seg` s sem corrida aberta (ou sem jogador nela), ou em
+// CORRIDA.esvazia s se o jogador dela só está lá fora (saiu ou caiu fora e pode voltar). Vale igual para todo bot.
 export const BOT_DUNGEON_SOZINHO = { seg: 5, fundo: 3 }; // fundo: só conta abaixo do chão de cima (a boca a céu aberto é caminho)
-export function temJogadorNaCorridaBot(sim, j) {
+// a corrida do bot (a dele ou a do time) ainda aberta, e se tem jogador dela lá dentro ou só no mundo (saiu ou caiu lá fora:
+// pode voltar de graça; aí o bot espera o mesmo CORRIDA.esvazia que a corrida vazia esperaria)
+export function jogadorDaCorridaBot(sim, j) {
   const C = (j.corrida && sim.corridas?.get(j.corrida)) || sim.corridaDoTime?.(j);
-  if (!C || C.acabou) return false;
-  for (const id of C.membros) { const o = sim.jogadores.get(id); if (o && !o.bot && o.corrida === C.id && (o.morto || sim.naCaverna(o))) return true; }
-  return false;
+  if (!C || C.acabou) return '';
+  let r = '';
+  for (const id of C.membros) {
+    const o = sim.jogadores.get(id); if (!o || o.bot) continue;
+    if (o.corrida === C.id && (o.morto || sim.naCaverna(o))) return 'dentro';
+    r = 'fora';
+  }
+  return r;
 }
 export function sozinhoNaDungeonBot(sim, j, dt) {
   if (!j.bot || j.morto) { j.dgSo = 0; return false; }
-  const G = sim.dungeonEm?.(j.x, j.z, j.y || 0);
-  if (!G || relevo(j.x, j.z) - (j.y || 0) < BOT_DUNGEON_SOZINHO.fundo || temJogadorNaCorridaBot(sim, j)) { j.dgSo = 0; return false; }
-  if ((j.dgSo = (j.dgSo || 0) + (dt || 0)) < BOT_DUNGEON_SOZINHO.seg) return false;
+  const G = sim.dungeonEm?.(j.x, j.z, j.y || 0), q = G ? jogadorDaCorridaBot(sim, j) : '';
+  if (!G || relevo(j.x, j.z) - (j.y || 0) < BOT_DUNGEON_SOZINHO.fundo || q === 'dentro') { j.dgSo = 0; return false; }
+  if ((j.dgSo = (j.dgSo || 0) + (dt || 0)) < (q === 'fora' ? CORRIDA.esvazia : BOT_DUNGEON_SOZINHO.seg)) return false;
   j.dgSo = 0;
   const x = sim.amigoIaDe?.(j), x0 = j.x, z0 = j.z;
   sim.sairDaDungeon(j, G, true);

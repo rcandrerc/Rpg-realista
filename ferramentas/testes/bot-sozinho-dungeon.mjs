@@ -5,7 +5,7 @@
 // Uso: node ferramentas/testes/bot-sozinho-dungeon.mjs
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
-import { Simulacao, MAPA_CLAREIRA, DUNGEONS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, DUNGEONS, CORRIDA } from '../../shared/index.js';
 import { DUNGEONS_GRADE, noDungeon } from '../../shared/dungeon.js';
 import { BOT_DUNGEON_SOZINHO, relatorioTeleportes, zerarTeleportes } from '../../shared/regra-bot.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -36,7 +36,20 @@ por(b, 147, 690); b.corrida = C.id; b.caverna = { desde: s.tempo };
 passos(BOT_DUNGEON_SOZINHO.seg * 2);
 ok(s.naDungeon(b) && b.corrida === C.id, 'com o jogador da corrida lá dentro, o bot do time fica na dungeon');
 
-// 3) o jogador sai (vai para a superfície): o bot sai logo depois
+// 3) o jogador sai (vai para a superfície; pode voltar de graça): o bot espera o mesmo tempo de uma corrida vazia e sai
 Object.assign(j, { x: 300, z: 300, y: s.terreno.altura(300, 300) });
 passos(BOT_DUNGEON_SOZINHO.seg + 2.5);
-ok(!s.naDungeon(b) && !s.naCaverna(b), 'o jogador saiu: o bot do time sai pelo selo também');
+ok(s.naDungeon(b), `o jogador saiu há pouco: o bot espera (ele pode voltar, até ${CORRIDA.esvazia} s)`);
+passos(CORRIDA.esvazia);
+ok(!s.naDungeon(b) && !s.naCaverna(b), 'passou o tempo: o bot sai pela boca');
+passos(CORRIDA.esvazia + 2);
+ok(!s.corridas.has(C.id), 'e a corrida vazia acaba (antes o bot lá dentro a segurava aberta)');
+
+// 4) o dono saiu do jogo com a corrida aberta e o bot lá dentro (o bot segurava a corrida aberta para sempre)
+por(j, 140, 645); j.caverna = { desde: s.tempo };
+const C2 = s.abrirCorrida(j, def); C2.membros.add(b.id);
+por(b, 147, 690); b.corrida = C2.id; b.caverna = { desde: s.tempo };
+passos(2);
+s.jogadores.delete('J');
+passos(BOT_DUNGEON_SOZINHO.seg + 2.5);
+ok(!s.naDungeon(b) && !s.naCaverna(b), 'sem jogador da corrida no mundo: o bot sai pela boca em poucos segundos');
