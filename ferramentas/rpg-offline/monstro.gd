@@ -20,6 +20,7 @@ var estado := "vagar" # vagar, perseguir, atacar, morto, voltar
 var alvo_pos := Vector3.ZERO
 var vel := 2.2
 var alcance := 1.6
+var longe := false
 var distancia: Array = [] # [cor do tiro, nome] se atira de longe
 var raio := 0.6
 var tempo_ataque := 0.0

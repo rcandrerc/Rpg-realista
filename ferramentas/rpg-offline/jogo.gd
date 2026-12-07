@@ -1260,6 +1260,13 @@ func _ia(dt: float, t: float) -> void:
 			i += 1
 			continue
 		var d := Vector2(m.position.x, m.position.z).distance_to(Vector2(hp.x, hp.z))
+		# longe da câmera: some e para a animação (economiza no celular)
+		var longe: bool = d > 58.0 and not m.chefe
+		if longe != m.longe:
+			m.longe = longe
+			m.visible = not longe
+			if m.anim:
+				m.anim.active = not longe
 		var parado := t < m.atordoado_ate
 		var aggro := AGGRO * (1.8 if m.chefe else 1.0) * (1.5 if lugar == "masmorra" else 1.0)
 		if heroi.morto:
