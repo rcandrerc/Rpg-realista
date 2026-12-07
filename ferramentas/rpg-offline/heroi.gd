@@ -16,6 +16,7 @@ var arma_no: Node3D
 var arma_atual := ""
 var traje_atual := ""
 var cabelo_atual := ""
+var pecas_atuais := {}
 var morto := false
 
 func _ready() -> void:
@@ -120,6 +121,11 @@ func vestir(equip: Dictionary) -> void:
 		traje = ["curto/green", "curto/red", "vestido/purple", "casaco/black", "casaco/red", "casaco/purple"][clampi(int(peito.rar), 0, 5)]
 	if String(ap.get("traje", "auto")) != "auto":
 		traje = ap.traje
+	for enc in ["pes", "acessorio"]:
+		var idp: String = ap.get(enc, "")
+		if idp != pecas_atuais.get(enc, ""):
+			pecas_atuais[enc] = idp
+			RoupaTroca.vestir_peca(corpo, enc, idp)
 	var cab: String = ap.get("cabelo", "")
 	if cab != cabelo_atual:
 		cabelo_atual = cab

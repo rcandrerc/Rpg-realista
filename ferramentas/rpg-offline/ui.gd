@@ -513,6 +513,21 @@ func _j_aparencia() -> void:
 			b.custom_minimum_size = Vector2(220, 50)
 			g2.add_child(b)
 
+	for enc in [["pes", "Sapato", "Dela"], ["acessorio", "Acessório", "Nenhum"]]:
+		c.add_child(_rotulo("", 8))
+		c.add_child(_rotulo(enc[1], 24, OURO))
+		var g3 := GridContainer.new()
+		g3.columns = 4
+		c.add_child(g3)
+		var ops := [{"id": "", "nome": enc[2]}] + RoupaTroca.pecas().filter(func(x): return x.encaixe == enc[0])
+		for k in ops.size():
+			var o: Dictionary = ops[k]
+			var b := _botao(("● " if ap.get(enc[0], "") == o.id else "") + (String(o.nome) if k == 0 else "Modelo %d" % k), func():
+				ap[enc[0]] = o.id
+				_aplicar_visual(), true)
+			b.custom_minimum_size = Vector2(220, 50)
+			g3.add_child(b)
+
 func _aplicar_visual() -> void:
 	E.salvar()
 	jogo.heroi.vestir(E.s.equip)
