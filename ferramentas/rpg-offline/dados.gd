@@ -188,10 +188,19 @@ const CONQUISTAS := [
 	["aprimorar_20", "Obra-Prima", "aprimorar", 20, 100000, {"runa": 10}],
 	["bestiario_10", "Estudiosa", "bestiario", 10, 5000, {"essencia": 10}],
 	["bestiario_30", "Enciclopédia Viva", "bestiario", 30, 40000, {"runa": 5}],
+	["maestria_10", "Mestra", "maestria", 10, 200000, {"gema_rubi_3": 1}],
+	["maestria_50", "Grã-Mestra da Lâmina", "maestria", 50, 1000000, {"gema_rubi_5": 1}],
+	["dourados_1", "Caça ao Tesouro", "dourados", 1, 2000, {"gema_topazio_1": 1}],
+	["dourados_10", "Mão de Ouro", "dourados", 10, 20000, {"gema_topazio_3": 1}],
+	["peixes_20", "Pescadora", "peixes", 20, 1500, {"pocao_vida": 10}],
+	["peixes_200", "Rainha do Rio", "peixes", 200, 20000, {"gema_safira_3": 1}],
+	["pets_1", "Melhor Amiga", "pets", 1, 1000, {"essencia": 5}],
+	["pets_3", "Domadora", "pets", 3, 50000, {"gema_esmeralda_4": 1}],
 ]
 const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao nível %d", "chefes": "Derrote %d chefes de mundo",
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
-	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro"}
+	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
+	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {

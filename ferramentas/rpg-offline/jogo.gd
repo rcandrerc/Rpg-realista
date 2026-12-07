@@ -1176,6 +1176,7 @@ func _matou(m: Monstro) -> void:
 	if m.chefe and randf() < 0.5:
 		_saque_mat("runa", 1)
 	if m.has_meta("dourado"):
+		E.s.contas["dourados"] = int(E.s.contas.get("dourados", 0)) + 1
 		var ouro_d := int(D.ouro_monstro(m.nv) * 120.0 * (1.0 + st.ouro / 100.0))
 		E.s.ouro = int(E.s.ouro) + ouro_d
 		_saque_mat(E.gema_aleatoria(2), 1)
@@ -2754,6 +2755,7 @@ func _pescar_puxar() -> void:
 			E.aviso("Pescou: %s!" % D.ITENS[id].nome, D.ITENS[id].cor)
 			_numero(heroi.position + Vector3(0, 2.2, 0), D.ITENS[id].nome, D.ITENS[id].cor, 1.2)
 			E.missao_evento("pescar", tier, 1)
+			E.s.contas["peixes"] = int(E.s.contas.get("peixes", 0)) + 1
 		if randf() < 0.04:
 			_saque_mat("essencia", 1)
 		pesca.fase = "lanca"
