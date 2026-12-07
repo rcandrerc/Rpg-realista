@@ -342,6 +342,7 @@ func _process(dt: float) -> void:
 	_coleta(t)
 	_golpes(t)
 	_ia(dt, t)
+	_marca_alvo(dt)
 	_projeteis(dt, t)
 	_efeitos(dt)
 	_ninhos(t)
@@ -2254,3 +2255,30 @@ func _feixe_saque(p: Vector3, cor: Color, rar: int) -> void:
 			joia.position = joia.position.lerp(alvo, kk * kk)
 			joia.scale = Vector3.ONE * (1.0 - kk * 0.7))
 	_particulas(p + Vector3(0, 0.4, 0), cor, 14 + rar * 4, 3.5, 0.9, 0.14, -3.0, 70.0)
+
+
+# anel vermelho girando embaixo do alvo atual
+var _anel_alvo: MeshInstance3D
+func _marca_alvo(dt: float) -> void:
+	if _anel_alvo == null:
+		_anel_alvo = MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.9
+		tor.outer_radius = 1.0
+		tor.rings = 32
+		tor.ring_segments = 4
+		_anel_alvo.mesh = tor
+		var m := _mat_brilho(Color(0.95, 0.12, 0.08, 0.85), false)
+		_anel_alvo.material_override = m
+		_anel_alvo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_anel_alvo)
+	var ok: bool = alvo != null and is_instance_valid(alvo) and alvo.vivo() and t_em_luta()
+	_anel_alvo.visible = ok
+	if ok:
+		var r: float = alvo.raio * 1.5 + 0.3
+		_anel_alvo.scale = Vector3(r, 0.15, r)
+		_anel_alvo.position = alvo.position + Vector3(0, 0.08, 0)
+		_anel_alvo.rotate_y(dt * 2.0)
+
+func t_em_luta() -> bool:
+	return agora() < em_luta_ate
