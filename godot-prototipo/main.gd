@@ -2533,6 +2533,9 @@ func mais_perto(pos: Vector3, max_d: float, visao := false):
 	var gu = (online.alvo_guerra(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else online.alvo_guerra(pos, md)) if online and online.ligado else null
 	if gu != null:
 		melhor = gu
+	# carrinho e mercante da outra raça (André 2026-12-07, transporte.gd alvo_veic): só quando não tem monstro nem gente perto
+	if melhor == null and transporte and online and online.ligado:
+		melhor = transporte.alvo_veic(pos, max_d, func(p: Vector3): return visao_livre(pos, p)) if visao else transporte.alvo_veic(pos, max_d)
 	return melhor
 
 # hab: a skill que acertou (crítico pela Destreza e efeitos: atordoa, congela, lento, vulnerável), como Simulacao.ferir
@@ -3502,8 +3505,29 @@ func tocou_inimigo(pos: Vector2) -> void:
 		if dt < md:
 			md = dt
 			achou = e
+	# carrinho e mercante da outra raça (André 2026-12-07): tocar nele mira (vale também para a espada, como o botão Trocar alvo)
+	var veic_tocado := false
+	if transporte and on():
+		for e in transporte.alvos_veic(heroi.position, ALVO_SOLTA):
+			var pe: Vector3 = e.no.position
+			var topo: Vector3 = pe + Vector3.UP * (2.2 if str(e.tipo_v) == "c" else 4.0)
+			if camera.is_position_behind(pe) or camera.is_position_behind(topo):
+				continue
+			var a: Vector2 = camera.unproject_position(pe)
+			var b: Vector2 = camera.unproject_position(topo)
+			var largura: float = max(60.0, (a.y - b.y) * 0.8)
+			if pos.y < b.y - 24.0 or pos.y > a.y + 24.0 or abs(pos.x - lerp(a.x, b.x, 0.5)) > largura:
+				continue
+			var dt: float = pos.distance_to(a.lerp(b, 0.5))
+			if dt < md:
+				md = dt
+				achou = e
+				veic_tocado = true
 	if achou != null:
 		h.alvo_fixo = achou
+		if veic_tocado:
+			h.alvo_botao = true
+			h.pend = null
 
 # índice do monstro (o "v" do servidor) para o servidor mirar no mesmo alvo travado
 func indice_inimigo(e) -> int:
@@ -3532,6 +3556,8 @@ func trocar_alvo() -> void:
 		pks.append_array(arena_pvp.alvos(pos, ALVO_SOLTA))
 	if on():
 		pks.append_array(online.pks_perto(pos, ALVO_SOLTA))
+		if transporte: # carrinho e mercante da outra raça (transporte.gd alvos_veic), na camada de quem dá para ferir
+			pks.append_array(transporte.alvos_veic(pos, ALVO_SOLTA))
 	var c1: Array = []
 	var c2: Array = []
 	var c3: Array = []
@@ -3583,6 +3609,8 @@ func alvo_do_botao():
 	return h.alvo_fixo
 
 func e_botao(alvo) -> bool:
+	if alvo is Dictionary and alvo.get("veic", false): # carrinho ou mercante: o servidor só acha pelo id (transporte.gd)
+		return true
 	return alvo != null and h.alvo_botao and is_same(alvo, h.alvo_fixo)
 
 # o que vai no habQ com o alvo do botão: monstro pelo v, jogador ou bot pelo j; "b" = escolhido no botão
@@ -3596,6 +3624,8 @@ func msg_botao(k: String, alvo) -> Dictionary:
 func alvo_pk_ok(e) -> bool:
 	if not (e is Dictionary) or not e.get("duelo", false) or not e.has("id"):
 		return true
+	if e.get("veic", false): # carrinho ou mercante mirado: ainda da outra raça, com pack e fora da zona segura
+		return transporte != null and transporte.alvo_valido(e)
 	if online == null:
 		return false
 	var o = online.outros.get(str(e.id))
