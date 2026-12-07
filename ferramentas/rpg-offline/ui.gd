@@ -530,6 +530,19 @@ func _j_mapa() -> void:
 	info.add_child(_rotulo("Azul: portal", 18, Color(0.4, 0.75, 1.0)))
 	info.add_child(_rotulo("Laranja: masmorra", 18, Color(1, 0.45, 0.25)))
 	info.add_child(_rotulo("Vermelho: chefe do mundo", 18, Color(1, 0.3, 0.3)))
+	info.add_child(_rotulo("Dourado: estações e baús antigos", 18, OURO))
+	info.add_child(_rotulo("", 8))
+	var l_m := E.lista_missoes()
+	info.add_child(_rotulo("Missões: %d de %d cumpridas" % [mini(int(E.s.missao), l_m.size()), l_m.size()], 22, OURO))
+	for k in 4:
+		var i := int(E.s.missao) + k
+		if i >= l_m.size():
+			break
+		var mi: Dictionary = l_m[i]
+		var txt: String = ("▶ " if k == 0 else "   ") + String(mi.t)
+		if k == 0 and int(mi.qtd) > 1:
+			txt += "  (%d/%d)" % [int(E.s.missao_prog), int(mi.qtd)]
+		info.add_child(_rotulo(txt, 17 if k == 0 else 15, TEXTO if k == 0 else Color(0.75, 0.7, 0.62)))
 	if jogo.lugar == "mundo":
 		info.add_child(_rotulo("", 8))
 		info.add_child(_rotulo("Regiões", 22, OURO))

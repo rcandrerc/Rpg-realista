@@ -28,6 +28,7 @@ var efeitos: Array = [] # {no, vida, tipo}
 var cam_yaw := 0.0
 var cam_pitch := -0.32
 var cam_dist := 5.5
+var cam_corte := 1.0
 var mover := Vector2.ZERO
 var mistura := 0.0
 var alvo: Monstro = null
@@ -348,6 +349,27 @@ func _mover_camera(k: float) -> void:
 	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
 	var p := alvo_c + off
 	if lugar != "masmorra":
+		# árvore ou pedra entre a câmera e ela: chega a câmera mais perto
+		var a2 := Vector2(alvo_c.x, alvo_c.z)
+		var b2 := Vector2(p.x, p.z)
+		var seg := b2 - a2
+		var L := seg.length()
+		if L > 0.5 and not titulo:
+			var dirs := seg / L
+			var corte := L
+			for so in mapa.solidos:
+				var c: Vector2 = so[0]
+				var rel := c - a2
+				var t_ := rel.dot(dirs)
+				if t_ < 0.8 or t_ > corte:
+					continue
+				var raio_v: float = float(so[1]) * 2.4 if float(so[1]) < 1.2 else float(so[1]) + 0.5
+				if abs(rel.cross(dirs)) < raio_v:
+					corte = max(2.2, t_ - raio_v * 0.6)
+			cam_corte = lerp(cam_corte, corte / L, 0.15)
+			if corte >= L - 0.01 and cam_corte > 0.98:
+				cam_corte = 1.0
+			p = alvo_c + (p - alvo_c) * cam_corte
 		var hc := mapa.altura(p.x, p.z) + 0.6
 		if p.y < hc:
 			p.y = hc

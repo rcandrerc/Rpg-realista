@@ -1382,6 +1382,9 @@ func _sala(r: Rect2, grande: bool) -> void:
 			luz.light_energy = 1.6
 			luz.omni_range = 11.0
 			luz.position = Vector3(c.x, 3.0, c.y)
+			luz.distance_fade_enabled = true
+			luz.distance_fade_begin = 26.0
+			luz.distance_fade_length = 6.0
 			add_child(luz)
 			var fogo := _chama()
 			fogo.position = Vector3(c.x, 2.6, c.y)
