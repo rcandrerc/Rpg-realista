@@ -66,7 +66,8 @@ func _ready() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
 	var hi = m.P.dados.get("historia") if m and m.P else null
-	if hi is Dictionary and hi.get("liga", true) == false:
+	# sem nenhuma missão ligada some o ícone; com Diárias ou Guilda ligadas ele fica, só com essas abas (André 2026-12-07)
+	if hi is Dictionary and hi.get("liga", true) == false and hi.get("ligaDiarias", true) == false and hi.get("ligaGuilda", true) == false:
 		itens_vis = ITENS.filter(func(it): return it[0] != "missoes")
 	var n := itens_vis.size()
 	lugar = Control.new()
@@ -104,7 +105,7 @@ func _ready() -> void:
 		elif k == "cla": # André 2026-11-22: painel do clã (membros, cofre, semana, recrutas; menu.gd montar_cla)
 			b.pressed.connect(func(): m.menu.abrir("cla"))
 		elif k == "missoes": # a lista das missões (menu.gd montar_missoes), sozinha, sem as abas do personagem
-			b.pressed.connect(func(): m.menu.abrir("missoes"))
+			b.pressed.connect(func(): m.menu.abrir(m.menu.aba_missoes_inicial()))
 		elif k == "mochila": # André 2026-11-04: a bolsa (Mochila e Criar) sai do menu da barra de vida e ganha botão aqui
 			b.pressed.connect(func(): m.menu.abrir_bolsa())
 		else:
