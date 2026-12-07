@@ -515,6 +515,15 @@ export const Transporte = {
         : precisa == null ? { x: j.x + Math.sin(j.ry) * 1.6, z: j.z + Math.cos(j.ry) * 1.6 }
         // o navio não nasce em cima do cais (André 2026-11-28: passava por dentro dele); sem lugar livre, como antes
           : (k === 'navio' && acharPonto(j, (a, b) => fundoAgua(a, b) >= precisa && !this.cascoNoCais(a, b, num(m.ry) ? m.ry : j.ry), 6)) || acharPonto(j, (a, b) => fundoAgua(a, b) >= precisa, 6);
+      // André 2026-12-07 ("tô em cima do cais, sempre ele vai summonar no sentido de saída"): em cima do cais (ou a até
+      // ATRACA.invocar m dele) o navio já nasce atracado no lugar do cais, com a proa para o mar; nunca de bico para dentro
+      // nem cruzando o tablado. Lugar ocupado por outro navio: como antes.
+      const noCais = k === 'navio' && !p.navio?.chao && this.atracaInvocar(j);
+      if (noCais) {
+        p.navio ||= { porao: [], chao: null, vida: V.navio.vida, quebrado: false }; p.navio.chao = { x: noCais.x, z: noCais.z, ry: noCais.ry };
+        aviso('Navio atracado no cais, com a proa para a saída! Suba pela prancha ou toque nele pra zarpar.');
+        return pronto();
+      }
       if (!q) return aviso(k === 'navio' ? 'Chegue na beira de água funda pra colocar o navio' : 'Chegue na beira da água pra usar o barquinho');
       const x = q.x, z = q.z, ry = num(m.ry) ? m.ry : j.ry;
       if (Math.hypot(x - j.x, z - j.z) > 6.5) return;
@@ -562,10 +571,20 @@ export const Transporte = {
     // convés, atrás da roda do leme (anda pelo navio, pula na água ou pega o leme de novo pela janela do navio)
     if (m.acao === 'largar_leme') {
       if (j.veiculo !== 'navio') return;
+      // André 2026-12-07: perto do lugar do cais o navio não pula mais para ele: desliza até lá (o mesmo do botão Atracar) e
+      // só então larga o leme (o app manda de novo com ja = 1 no fim do deslize). suave: o app que sabe deslizar (o jogo; o
+      // painel e o modo leve seguem com o encaixe de antes)
+      if (m.suave && !m.ja) { const A = this.atracaBotao(j), q = centroNavio(j); if (A && Math.hypot(A.x - q.x, A.z - q.z) <= ATRACA.raio) return this.mandarAtracar(j, A); }
       const atr = this.pararNavio(j, true); j.veiculo = null; j.y = AGUA.nivel + V.navio.solido.conves;
       aviso(atr ? 'Navio atracado no cais! Desça pela prancha da escada do lado. Os recrutas carregam e descarregam por ela.' : 'Navio parado aqui. Ande pelo convés; pra navegar de novo, toque no navio.');
       this.evento({ t: 'veiculo', para: id, acao: 'desceu', k: 'navio', x: r2(j.x), z: r2(j.z), leme: 1 });
       return pronto();
+    }
+    // botão Atracar (André 2026-12-07): o servidor escolhe o lugar livre e o app leva o navio deslizando até ele
+    if (m.acao === 'atracar') {
+      if (j.veiculo !== 'navio') return;
+      const A = this.atracaBotao(j); if (!A) return aviso('Chegue perto do cais, do lado do guindaste, pra atracar');
+      return this.mandarAtracar(j, A);
     }
     if (m.acao === 'descer') {
       const k = j.veiculo; if (!k) return;
@@ -876,7 +895,7 @@ export const Transporte = {
     let best = null, bd = Infinity;
     for (const A of this.atracas()) {
       const d = Math.hypot(A.x - x, A.z - z); if (d > raio) continue;
-      if ([...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && this.atracas().some((B) => B.cais === A.cais && Math.hypot(o.prog.navio.chao.x - B.x, o.prog.navio.chao.z - B.z) < 3))) continue;
+      if (!this.atracaLivre(A, dono)) continue;
       const nota = giro(A) * 6 + d; // o rumo pesa mais que a distância
       if (nota < bd) { bd = nota; best = A; }
     }
@@ -891,6 +910,36 @@ export const Transporte = {
       const L = V.navio.leme || 0; j.x = r2(A.x + Math.sin(A.ry) * L); j.z = r2(A.z + Math.cos(A.ry) * L); j.ry = A.ry;
     }
     return true;
+  },
+  // botão Atracar (André 2026-12-07): no leme, o lugar livre até ATRACA.botao m do meio do navio, com o navio do lado do
+  // lugar (fora do tablado; do outro lado do cais ele dá a volta antes). Já amarrado nele: null (não precisa).
+  atracaBotao(j) {
+    if (j.veiculo !== 'navio') return null;
+    const q = centroNavio(j), A = this.atracaPerto(q.x, q.z, ATRACA.botao, j.id, q.ry); if (!A) return null;
+    const c = (this.mapa.cais || []).find((k) => k.id === A.cais); if (!c) return null;
+    if ((q.x - c.x) * Math.cos(c.ry) - (q.z - c.z) * Math.sin(c.ry) < c.w / 2 + 1) return null;
+    if (Math.hypot(A.x - q.x, A.z - q.z) < 0.3 && Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry))) < 0.05) return null;
+    return A;
+  },
+  // manda o app deslizar o navio até o lugar A: x, z, ry = o leme no lugar; ax, az = o leme no ponto de aproximação
+  // (ATRACA.aproxima m para fora do lugar, no rumo dele): de lá o navio encosta de lado no cais, sem raspar no tablado
+  mandarAtracar(j, A) {
+    const c = (this.mapa.cais || []).find((k) => k.id === A.cais), q = centroNavio(j);
+    const nx = Math.cos(c.ry), nz = -Math.sin(c.ry); // para fora do cais, do lado do guindaste
+    const vA = (A.x - c.x) * nx + (A.z - c.z) * nz, vq = (q.x - c.x) * nx + (q.z - c.z) * nz;
+    const sai = Math.max(1.2, Math.min(ATRACA.aproxima, vq - vA)); // o quanto para fora o navio chega antes de encostar
+    const L = V.navio.leme || 0, fx = Math.sin(A.ry) * L, fz = Math.cos(A.ry) * L;
+    this.evento({ t: 'veiculo', para: j.id, acao: 'atracar', x: r2(A.x + fx), z: r2(A.z + fz), ry: A.ry, ax: r2(A.x + nx * sai + fx), az: r2(A.z + nz * sai + fz), vel: ATRACA.vel });
+  },
+  // invocar o navio em cima do cais (ou a até ATRACA.invocar m dele): o lugar livre desse cais com a proa para o mar
+  atracaInvocar(j) {
+    const c = this.caisEm(j.x, j.z, ATRACA.invocar); if (!c) return null;
+    const A = atracadouro(c);
+    return this.atracaLivre(A, j.id) ? A : null;
+  },
+  // ninguém mais tem navio amarrado neste cais
+  atracaLivre(A, dono) {
+    return ![...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && this.atracas().some((B) => B.cais === A.cais && Math.hypot(o.prog.navio.chao.x - B.x, o.prog.navio.chao.z - B.z) < 3));
   },
   // carrinho parado perto da vaga de algum cais: encaixa nela
   vagaCarrinho(x, z) {
@@ -998,7 +1047,7 @@ export const Transporte = {
       if (j.criando) continue;
       const c = j.prog.carrinho, n = j.prog.navio, eu = j.veiculo;
       if (c && (c.chao || eu === 'carrinho')) { const q = c.chao || j; veic.push(['c', j.id, r2(q.x), r2(q.z), r2(q.ry), c.lv, c.packs.map((o) => o.k), c.quebrado ? 1 : 0, eu === 'carrinho' ? 1 : 0]); }
-      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0, (n.chao && this.atracado(n.chao)?.lado) || 0]); } // 9: atracado (o lado da prancha)
+      if (n && (n.chao || eu === 'navio')) { const q = n.chao || centroNavio(j); veic.push(['n', j.id, r2(q.x), r2(q.z), r2(q.ry), 1, n.porao.map((o) => o.k), 0, eu === 'navio' ? 1 : 0, (n.chao && this.atracado(n.chao)?.lado) || 0, eu === 'navio' && this.atracaBotao(j) ? 1 : 0]); } // 9: atracado (o lado da prancha); 10: no leme perto de um lugar do cais (botão Atracar)
       if (eu === 'barquinho') veic.push(['b', j.id, r2(j.x), r2(j.z), r2(j.ry), 1, [], 0, 1]);
     }
     return { packs: (this.packsChao || []).map((o) => (o.pal ? [o.g, o.k, o.x, o.z, 1] : [o.g, o.k, o.x, o.z])), veic }; // 1: em cima do palete

@@ -3100,6 +3100,9 @@ func usar(qual: String) -> void:
 	if qual == "pegar_pack":
 		transporte.pegar_pack()
 		return
+	if qual == "atracar": # no leme perto do cais: o navio vai sozinho e encosta (André 2026-12-07)
+		transporte.usar_atracar()
+		return
 	# dirigindo não dá para lutar, pular, rolar, montar nem coletar (Quimera)
 	if not mov.veiculo.is_empty() and (qual in ["basico", "cura", "dash", "rolar", "pular", "coletar", "montar", "disparada"] or qual.begins_with("hab")):
 		hud.aviso("Desça primeiro")
