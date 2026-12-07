@@ -368,6 +368,7 @@ class SalaClareira extends Room {
       if (typeof m.p === 'string' && m.p.length < 12) return this.sim.desmontar(c.sessionId, { p: m.p });
       if (m.salao) return this.sim.desmontar(c.sessionId, { salao: 1 });
       if (m.forja) return this.sim.desmontar(c.sessionId, { forja: 1 });
+      if (m.bauCla) return this.sim.desmontar(c.sessionId, { bauCla: 1 }); // o Baú do Clã da porta do salão (André 2026-12-07: "clico em desmontar e não faz nada": a chave não passava daqui)
       if (typeof m.torre === 'string' && m.torre.length < 24) return this.sim.desmontar(c.sessionId, { torre: m.torre });
       if (m.cerca && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { cerca: 1, x: Number(m.x), z: Number(m.z) });
       if (m.arco && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { arco: 1, x: Number(m.x), z: Number(m.z) });
