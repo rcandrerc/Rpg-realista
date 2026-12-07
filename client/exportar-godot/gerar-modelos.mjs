@@ -69,5 +69,8 @@ const gravar = (nome, b64) => { fs.writeFileSync(path.join(SAIDA, nome), Buffer.
 await navegador.close();
 // texturas do chão (versão pintada) e céu
 for (const n of ['forrest_ground_01', 'stony_dirt_path', 'cobblestone_floor_01']) fs.copyFileSync(path.join(PUB, 'assets/cenario/pintado', n + '.jpg'), path.join(SAIDA, n + '.jpg'));
+// chão de grama: a foto só tingida de verde, sem as manchas do pintado (André 2026-12-07, proposta B, como o RPG offline;
+// ferramentas/pintar-texturas/tingir-chao.py). O pintado continua no site.
+fs.copyFileSync(path.join(PUB, 'assets/cenario/pintado/forrest_ground_01_foto.jpg'), path.join(SAIDA, 'forrest_ground_01.jpg'));
 fs.copyFileSync(path.join(PUB, 'assets/ceu/kloofendal_48d_partly_cloudy_puresky_1k.hdr'), path.join(SAIDA, 'ceu.hdr'));
 console.log('modelos prontos em', SAIDA);
