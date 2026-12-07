@@ -21,10 +21,16 @@
 // 10. peças sólidas dos terrenos (simulacao.js refazerSolidosLotes): o chão embaixo de cada peça olha só as rochas e casas
 //     do mapa da célula de 8 m do ponto (terreno.js maiorFixa), não as ~375, e o piso procura só nas fundações do lote, não
 //     em todas as peças (~44 ms por vez na Oracle). Os obstáculos e as casas dos jogadores saem iguais aos da conta de antes.
+// 11. bot indo para o campo de caça (amiga.js passoSozinhoAmiga, fase 'ir'): procura o monstro só a menos de 10 m dele
+//     (alvoSozinhoAmiga com max), porque na ida só o de menos de 10 m importa (briga no caminho); antes a busca sem limite
+//     passava o filtro em ~400 dos ~540 monstros a cada passo de cada bot indo caçar. A mesma decisão e o mesmo alvo, no
+//     limite de 10 m (exatos, um número abaixo e um acima), empate, nível alto, fora do campo, caverna e nos passos de
+//     verdade (na caçada, a busca continua sem limite). E loteDaAmiga lê this.AMIGA.conta uma vez (no bot cada leitura
+//     passava pela janela dele): o mesmo lote.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila } from '../../shared/dados.js';
 import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
@@ -422,4 +428,121 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(ruins === 0 && acima > 5000 && Object.is(z0, -0) && Object.is(z1, -0), `chão embaixo das peças igual ao de antes em ${n} perguntas (${acima} em cima de rocha ou casa), com peça sem R, x NaN, h negativo e o sinal do zero`);
   for (const id of ['tA', 'tB', 'tC', 'tD', 'tE']) s.lotes.delete(id);
   s.refazerSolidosLotes();
+}
+
+// ---------- 11: bot indo para o campo (busca até 10 m) e loteDaAmiga contra os de antes ----------
+{
+  const A = NPC_VIDA.aventura, janelas = s.amigosIa.filter((x) => x.amiga && x !== s);
+  // a decisão da ida (passoSozinhoAmiga): monstro a menos de 10 m dele = briga com ele; senão segue para o campo
+  const briga = (a, j) => (a && Math.hypot(a.x - j.x, a.z - j.z) < 10 ? a : null);
+  const f64 = new Float64Array(1), u64 = new BigUint64Array(f64.buffer);
+  const vizinho = (x, k) => { f64[0] = x; u64[0] = x > 0 ? u64[0] + BigInt(k) : u64[0] - BigInt(k); return f64[0]; }; // o número k acima (k < 0: abaixo)
+  const serve = (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) && !e.morto && !e.criando;
+  const L11 = { n: 0, ruins: 0, ruinsN: 0, ruinsL: 0, briga: 0, dez: 0, abaixo: 0, acima: 0, empate: 0, voltas: 0, ir: 0, irBriga: 0, irLonge: 0, cacar: 0, outros: 0, lotes: 0, achouL: 0 };
+  const conferir = (S, j, campo, rot) => {
+    const a = S.alvoSozinhoAmiga(j, campo, 10), b = sozinhoAntes(S, j, campo), c = S.alvoSozinhoAmiga(j, campo);
+    L11.n++; if (briga(a, j) !== briga(b, j) || c !== b) { L11.ruins++; if (L11.ruins < 5) console.error('alvo da ida diferente', rot, j.id, a?.id, b?.id, c?.id); }
+    if (briga(b, j)) L11.briga++;
+    return b;
+  };
+  // os casos do limite, com cada bot e três monstros que servem, longe de todos os outros monstros (posição inteira: as
+  // diferenças são exatas)
+  const X0 = Math.round(Math.max(...s.inimigos.map((o) => o.x).filter(Number.isFinite)) + 700), Z0 = Math.round(Math.max(...s.inimigos.map((o) => o.z).filter(Number.isFinite)) + 700);
+  for (const S of janelas) {
+    const j = S.amiga; if (!j || j.morto || !j.prog) continue;
+    const M = s.inimigos.filter(serve), k0 = (L11.voltas * 7) % Math.max(1, M.length - 3), [m0, m1, m2] = M.slice(k0, k0 + 3); // m0 vem antes de m1 na lista
+    if (!m2) continue;
+    L11.voltas++;
+    const guarda = [j, m0, m1, m2].map((o) => ({ o, x: o.x, z: o.z, nivel: o.nivel, sub: o.sub, cr: o.cr }));
+    j.x = X0 + 3 * L11.voltas; j.z = Z0;
+    const sub = S.naCaverna(j), longe = (o) => { o.x = j.x + 3000; o.z = j.z + 3000; };
+    for (const o of [m0, m1, m2]) { o.nivel = 1; o.cr = undefined; o.sub = sub ? true : undefined; longe(o); }
+    const campo = { x: j.x + 10, z: j.z, r: 30 }, poe = (o, dx, dz) => { o.x = j.x + dx; o.z = j.z + dz; };
+    poe(m0, 6, 8); if (Math.hypot(m0.x - j.x, m0.z - j.z) === 10) L11.dez++; conferir(S, j, campo, '10 m');
+    m0.z = vizinho(j.z + 8, -1); { const d = Math.hypot(m0.x - j.x, m0.z - j.z); if (d < 10 && d > 10 - 1e-9) L11.abaixo++; } conferir(S, j, campo, 'um abaixo de 10');
+    m0.z = vizinho(j.z + 8, 1); { const d = Math.hypot(m0.x - j.x, m0.z - j.z); if (d > 10 && d < 10 + 1e-9) L11.acima++; } conferir(S, j, campo, 'um acima de 10');
+    poe(m1, 9.5, 0); poe(m0, -9.5, 0); if (conferir(S, j, campo, 'empate') === m0) L11.empate++; // a mesma distância: o primeiro da lista
+    poe(m0, 0, 9.7); poe(m1, 0, -10.2); conferir(S, j, campo, '9,7 e 10,2');
+    longe(m0); conferir(S, j, campo, 'só 10,2');
+    poe(m2, 3, 0); m2.nivel = 999; poe(m1, 0, 9.9); conferir(S, j, campo, 'nível alto'); m2.nivel = 1; longe(m2);
+    poe(m0, 2, 0); conferir(S, j, { x: j.x + 500, z: j.z, r: 12 }, 'fora do campo');
+    m0.sub = sub ? undefined : true; poe(m0, 4, 0); poe(m1, 0, 9.99); conferir(S, j, campo, 'caverna');
+    for (const g of guarda) { g.o.x = g.x; g.o.z = g.z; for (const q of ['nivel', 'sub', 'cr']) { if (g[q] === undefined) delete g.o[q]; else g.o[q] = g[q]; } }
+  }
+  // dentro do passo do bot (passoSozinhoAmiga de verdade): o que ele faz com o que achou. Na ida: briga com o monstro a
+  // menos de 10 m (cerebroAmiga com ele) ou segue para o campo (irLongeAmiga); na caçada: luta com o mais perto do campo,
+  // a qualquer distância, ou passeia esperando (irDireto). Quem decide depois (cerebroAmiga, irLongeAmiga, irDireto) e as
+  // contas de antes da busca (moral do dia, outra terra) só anotam, para o passo não mexer no mundo
+  const P0 = Object.getPrototypeOf(s), troca = { cerebroAmiga: null, irLongeAmiga: null, irDireto: null, grindAcabouAmiga: null, semBarcoAmiga: null };
+  let fez = null;
+  for (const k of Object.keys(troca)) troca[k] = P0[k];
+  P0.cerebroAmiga = function (j, de, alvo) { fez ||= ['briga', alvo]; return true; };
+  P0.irLongeAmiga = function () { fez ||= ['segue']; return false; };
+  P0.irDireto = function () { fez ||= ['passeia']; };
+  P0.grindAcabouAmiga = () => false; P0.semBarcoAmiga = () => false;
+  const L11b = { n: 0, ruins: 0, briga: 0, segue: 0, passeia: 0 };
+  for (const S of janelas) {
+    const j = S.amiga; if (!j || j.morto || !j.prog || !j.ia) continue;
+    const M = s.inimigos.filter(serve), k0 = (L11b.n * 5) % Math.max(1, M.length - 2), [m0, m1] = M.slice(k0, k0 + 2);
+    if (!m1) continue;
+    const ia = j.ia, guarda = [j, m0, m1].map((o) => ({ o, x: o.x, z: o.z, nivel: o.nivel, sub: o.sub, cr: o.cr })), g2 = { av: ia.av, viagem: ia.viagem, trava: j.trava, montado: j.montado, moch: j.prog.mochila };
+    j.x = X0 - 3 * L11b.n; j.z = Z0 + 50; j.trava = 0; j.prog.mochila = g2.moch.map(() => null);
+    const sub = S.naCaverna(j), longe = (o) => { o.x = j.x + 3000; o.z = j.z + 3000; }, poe = (o, dx, dz) => { o.x = j.x + dx; o.z = j.z + dz; };
+    for (const o of [m0, m1]) { o.nivel = 1; o.cr = undefined; o.sub = sub ? true : undefined; longe(o); }
+    const campo = { id: 'teste', x: j.x + 10, z: j.z, r: 30 };
+    const caso = (fase, rot, c = campo) => {
+      ia.av = { fase, c, coleta: null, ate: s.tempo + 400, dur: fase === 'ir' ? 400 : 0 }; ia.viagem = null; fez = null;
+      const b = sozinhoAntes(S, j, c), quer = fase === 'ir' ? (briga(b, j) ? ['briga', b] : ['segue']) : (b ? ['briga', b] : ['passeia']);
+      S.passoSozinhoAmiga(j, 0);
+      L11b.n++; L11b[quer[0]]++;
+      if (!fez || fez[0] !== quer[0] || fez[1] !== quer[1] || ia.av?.fase !== (fase === 'ir' && quer[0] === 'segue' ? 'ir' : 'cacar')) { L11b.ruins++; if (L11b.ruins < 5) console.error('passo do bot diferente', rot, j.id, fez?.[0], fez?.[1]?.id, quer[0], quer[1]?.id, ia.av?.fase); }
+    };
+    poe(m0, 6, 8); caso('ir', 'ida, 10 m exatos');
+    m0.z = vizinho(j.z + 8, -1); caso('ir', 'ida, um abaixo de 10');
+    m0.z = vizinho(j.z + 8, 1); caso('ir', 'ida, um acima de 10');
+    poe(m1, 9.5, 0); poe(m0, -9.5, 0); caso('ir', 'ida, empate');
+    longe(m1); poe(m0, 2, 0); caso('ir', 'ida, fora do campo', { id: 'longe', x: j.x + 500, z: j.z, r: 12 });
+    poe(m0, 0, 15); caso('cacar', 'caçada, a 15 m');
+    poe(m0, 0, 35); poe(m1, -3, 36); caso('cacar', 'caçada, a 35 m');
+    longe(m0); longe(m1); caso('cacar', 'caçada, campo vazio');
+    for (const g of guarda) { g.o.x = g.x; g.o.z = g.z; for (const q of ['nivel', 'sub', 'cr']) { if (g[q] === undefined) delete g.o[q]; else g.o[q] = g[q]; } }
+    ia.av = g2.av; ia.viagem = g2.viagem; j.trava = g2.trava; j.montado = g2.montado; j.prog.mochila = g2.moch;
+  }
+  Object.assign(P0, troca);
+  // nos passos de verdade: cada busca do bot comparada com a de antes, pelo que a fase usa (na ida, a decisão; senão, o alvo)
+  const P = Object.getPrototypeOf(s), orig = P.alvoSozinhoAmiga;
+  P.alvoSozinhoAmiga = function (j, c, max) {
+    const a = orig.call(this, j, c, max), b = sozinhoAntes(this, j, c), fase = j.ia?.av?.fase;
+    L11.n++;
+    if (fase === 'ir' && max !== undefined) { L11.ir++; if (briga(b, j)) L11.irBriga++; else if (b) L11.irLonge++; if (briga(a, j) !== briga(b, j)) { L11.ruinsN++; if (L11.ruinsN < 5) console.error('ida diferente', j.id, a?.id, b?.id); } }
+    else { if (fase === 'cacar') L11.cacar++; else L11.outros++; if (a !== b) { L11.ruinsN++; if (L11.ruinsN < 5) console.error('alvo diferente', fase, j.id, a?.id, b?.id); } }
+    return a;
+  };
+  // loteDaAmiga de antes (até 07/12): this.AMIGA.conta lido a cada lote
+  const loteAntes = (S) => { if (!S.AMIGA.terreno && !(NPC_CASA_BASE.ligado && S.fazTarefasDef())) return null; for (const L of S.lotes.values()) if (L.dono === S.AMIGA.conta && L.def.baseK) return L; return null; };
+  const conferirLotes = () => { for (const S of s.amigosIa) { L11.lotes++; const a = S.loteDaAmiga(), b = loteAntes(S); if (a !== b) { L11.ruinsL++; if (L11.ruinsL < 5) console.error('loteDaAmiga diferente', S.AMIGA.id, a?.def.id, b?.def.id); } if (b) L11.achouL++; } };
+  conferirLotes();
+  // aqui quase todos estão cuidando da casa e da horta: cada um sai para o campo de caça dele (como o escolher faz)
+  const irCacar = () => { for (const S of janelas) { const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'ir' || ia.av?.fase === 'cacar') continue; const c = S.campoAmiga(j); if (c) { ia.av = { fase: 'ir', c, coleta: null, ate: s.tempo + 400, dur: 400 }; ia.viagem = null; } } };
+  for (let i = 0; i < 600; i++) {
+    if (i % 150 === 0) irCacar();
+    s.passo(0.05);
+    if (i % 30 !== 15) continue;
+    if (i % 60 === 15) conferirLotes();
+    // bot indo para o campo colado num monstro de lá (de 8 a 11 m dele): no próximo passo a busca até 10 m decide a briga
+    for (const S of janelas) {
+      const j = S.amiga, av = j?.ia?.av; if (!j || j.morto || av?.fase !== 'ir' || av.coleta || !av.c) continue;
+      const e = s.inimigos.find((o) => serve(o) && !o.cr && (o.nivel || 1) <= (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) && Math.hypot(o.x - av.c.x, o.z - av.c.z) < (av.c.r || 12) + A.raio - 3);
+      if (!e) continue;
+      const ang = rnd() * 6.3, d = 8 + rnd() * 3; j.x = e.x + Math.cos(ang) * d; j.z = e.z + Math.sin(ang) * d;
+    }
+  }
+  P.alvoSozinhoAmiga = orig;
+  ok(L11.ruins === 0 && L11.dez === L11.voltas && L11.abaixo === L11.voltas && L11.acima === L11.voltas && L11.empate === L11.voltas && L11.voltas > 10 && L11.briga === 5 * L11.voltas,
+    `bot indo para o campo: a busca até 10 m dá a mesma decisão que a de antes em ${L11.voltas * 9} casos de ${L11.voltas} bots (${L11.briga} brigas; 10 m exatos, um número abaixo e um acima, empate, nível alto, fora do campo e caverna)`);
+  ok(L11b.ruins === 0 && L11b.n > 100 && L11b.briga === L11b.n / 2 && L11b.segue === 3 * L11b.n / 8 && L11b.passeia === L11b.n / 8,
+    `passo do bot no campo: o mesmo que antes em ${L11b.n} casos (${L11b.briga} brigas, ${L11b.segue} seguindo para o campo, ${L11b.passeia} passeando no campo vazio)`);
+  ok(L11.ruinsN === 0 && L11.ir > 50 && L11.cacar > 300,
+    `nos passos de verdade, a mesma decisão na ida em ${L11.ir} buscas (${L11.irBriga} brigas no caminho, ${L11.irLonge} com monstro a mais de 10 m) e o mesmo alvo em ${L11.cacar + L11.outros} buscas na caçada e fora dela`);
+  ok(L11.ruinsL === 0 && L11.achouL > 10, `loteDaAmiga igual ao de antes em ${L11.lotes} perguntas (${L11.achouL} com lote)`);
 }

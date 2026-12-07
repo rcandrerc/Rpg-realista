@@ -495,7 +495,8 @@ export const Amiga = {
     // André 2026-11-23 ("quero que todos sejam"): todo bot com lote na base do clã (líder, membros, recrutas dele e dos
     // clãs bot) constrói a casa e o baú lá, como a Cecília; o aventureiro sem clã continua sem casa (NPC_CASA_BASE)
     if (!this.AMIGA.terreno && !(NPC_CASA_BASE.ligado && this.fazTarefasDef())) return null; // aventureiro sem casa (André 2026-11-11): mora na vila do nível dele
-    for (const L of this.lotes.values()) if (L.dono === this.AMIGA.conta && L.def.baseK) return L;
+    const conta = this.AMIGA.conta; // uma vez: no bot cada this.AMIGA passa pela janela dele (amiga.js contextoDeAmigo)
+    for (const L of this.lotes.values()) if (L.dono === conta && L.def.baseK) return L;
     if (!criar) return null;
     const id = this.AMIGA.id;
     for (const B of Object.values(this.basesCla || {})) {
@@ -994,10 +995,11 @@ export const Amiga = {
     const top = lista.map((c) => [c, n0(c) * 2 + longe(c) + Math.random() * 0.9]).sort((a, b) => a[1] - b[1]);
     return top.length ? top[0][0] : null;
   },
-  // o monstro que ele ataca sozinho no campo: o mais perto dele, sem chefe nem boss, até mobAcima níveis acima
-  alvoSozinhoAmiga(j, c) {
+  // o monstro que ele ataca sozinho no campo: o mais perto dele, sem chefe nem boss, até mobAcima níveis acima.
+  // max: só os que estão a menos disso dele (indo para o campo só importa o monstro a menos de 10 m: passoSozinhoAmiga)
+  alvoSozinhoAmiga(j, c, max = Infinity) {
     const A = NPC_VIDA.aventura; // o mais perto dele entre os que servem (inimigoPerto: sem montar a lista dos ~540 monstros)
-    return this.inimigoPerto(j, j, Infinity, (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
+    return this.inimigoPerto(j, j, max, (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
       && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio));
   },
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
@@ -1121,7 +1123,10 @@ export const Amiga = {
       const fimIda = av.fase === 'ir' && av.dur ? av.ate + (A.viagemMax ?? 900) : av.ate;
       if (noite || livres < A.mochilaLivre || t >= fimIda || this.grindAcabouAmiga(j)) return voltar();
       if (av.fase === 'cacar' && dt > 0) { this.grindHojeAmiga(j); const m0 = Math.floor(j.grind.seg / 60); if (moralDoDiaLigada()) contarGrind(this, j, dt); else j.grind.seg += dt; if (Math.floor(j.grind.seg / 60) !== m0) this.guardarAmiga(); } // conta o grind sozinho (grava a cada minuto)
-      const alvo = this.alvoSozinhoAmiga(j, c);
+      // indo para o campo, só o monstro a menos de 10 m dele importa (no caminho: briga); o mais perto abaixo de 10 m é o mesmo
+      // da busca sem limite (2026-12-07, desempenho do servidor: a busca sem limite, a ~1 km do campo, passava o filtro em
+      // ~400 dos ~540 monstros a cada passo de cada bot indo caçar)
+      const alvo = this.alvoSozinhoAmiga(j, c, av.fase === 'ir' ? 10 : Infinity);
       if (av.fase === 'ir') {
         if (alvo && Math.hypot(alvo.x - j.x, alvo.z - j.z) < 10) av.fase = 'cacar'; // monstro no caminho do campo: briga
         else { if (this.irLongeAmiga(j, c.x, c.z, dt)) av.fase = 'cacar'; return; }
