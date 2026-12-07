@@ -1088,6 +1088,7 @@ func _matou(m: Monstro) -> void:
 	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
+	_orbes(m.position + Vector3(0, m.alt_m * 0.5, 0), 3 + (6 if m.chefe else (3 if m.elite else 0)))
 	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
 	E.s.ouro = int(E.s.ouro) + ouro
 	if subiu:
@@ -2355,3 +2356,32 @@ func _tiro_monstro(m: Monstro, de: Vector3, para: Vector3, cor: Color) -> void:
 			no.visible = false
 			_particulas(no.position, cor, 12, 3.0, 0.5, 0.12, -4.0, 80.0)
 			_ferir_heroi(dano))
+
+
+# bolinhas de experiência que saltam do monstro e voam até a Yukmei
+var _mat_orbe: StandardMaterial3D
+var _malha_orbe: SphereMesh
+func _orbes(de: Vector3, n: int) -> void:
+	if _mat_orbe == null:
+		_mat_orbe = _mat_brilho(Color(0.62, 0.4, 1.0, 1.0), false)
+		_malha_orbe = SphereMesh.new()
+		_malha_orbe.radius = 0.06
+		_malha_orbe.height = 0.12
+		_malha_orbe.radial_segments = 6
+		_malha_orbe.rings = 3
+	for k in n:
+		var o := MeshInstance3D.new()
+		o.mesh = _malha_orbe
+		o.material_override = _mat_orbe
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(o)
+		o.position = de
+		var salto := Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 2.5), randf_range(-1.5, 1.5))
+		var dur := randf_range(0.8, 1.1)
+		_efeito_fn(o, dur, func(kk: float):
+			var alvo_o := heroi.position + Vector3(0, 1.1, 0)
+			if kk < 0.35:
+				o.position = de + salto * (kk / 0.35) - Vector3(0, 4.0 * pow(kk, 2.0), 0)
+			else:
+				var q := (kk - 0.35) / 0.65
+				o.position = o.position.lerp(alvo_o, clampf(q * q * 0.6 + 0.08, 0.0, 1.0)))
