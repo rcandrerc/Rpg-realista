@@ -590,7 +590,7 @@ func _j_mapa() -> void:
 
 # ================= menu =================
 func _j_menu() -> void:
-	var v := _painel("Menu", 560, 520)
+	var v := _painel("Menu", 560, 600)
 	v.add_child(_botao("Salvar agora", func():
 		E.salvar()
 		E.aviso("Jogo salvo.")
@@ -599,6 +599,11 @@ func _j_menu() -> void:
 		E.s.musica_on = not E.s.get("musica_on", true)
 		if E.s.musica_on: jogo.musica.play()
 		else: jogo.musica.stop()
+		refazer()))
+	v.add_child(_botao("Gráficos: " + ["Leve (mais rápido)", "Médio", "Alto (bonito)"][E.graficos()], func():
+		E.mudar_graficos((E.graficos() + 1) % 3)
+		jogo.aplicar_graficos()
+		E.aviso("Gráficos mudados. Vale por completo ao trocar de lugar.")
 		refazer()))
 	if jogo.lugar != "vila":
 		v.add_child(_botao("Voltar para a Vila", func():

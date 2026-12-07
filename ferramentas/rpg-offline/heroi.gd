@@ -134,6 +134,24 @@ func vestir(equip: Dictionary) -> void:
 		traje_atual = traje
 		var p := traje.split("/")
 		RoupaTroca.aplicar(corpo, p[0], p[1])
+	_leve()
+
+# gráficos leve/médio: sem contorno (desenha a malha duas vezes) e cabelo sem sombra própria
+func _leve() -> void:
+	if E.graficos() >= 2:
+		return
+	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
+		var me: Mesh = mi.mesh
+		if me == null:
+			continue
+		for sf in me.get_surface_count():
+			var mt: Material = mi.get_active_material(sf)
+			if mt and mt.next_pass:
+				var cp: Material = mt.duplicate()
+				cp.next_pass = null
+				mi.set_surface_override_material(sf, cp)
+		if String(mi.name).to_lower().contains("hair") or String(mi.name).to_lower().contains("cabelo"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _brilho(n: Node, cor: Color) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):

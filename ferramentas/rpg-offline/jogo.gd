@@ -58,8 +58,24 @@ var passo_som := 0.0
 func agora() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
+func aplicar_graficos() -> void:
+	var g := E.graficos()
+	var vp := get_viewport()
+	# a tela do celular tem muito pixel: o 3D desenha menor e estica; a interface continua nítida
+	var lado: float = max(DisplayServer.window_get_size().x, 1280)
+	var alvo: float = [960.0, 1280.0, 1600.0][g]
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = clampf(alvo / lado, 0.4, 1.0)
+	vp.msaa_3d = Viewport.MSAA_2X if g >= 2 else Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][g], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW][g])
+	vp.mesh_lod_threshold = [8.0, 4.0, 1.5][g]
+	Engine.max_fps = 60 if g >= 2 else 30
+
 func _ready() -> void:
 	E.rng.randomize()
+	aplicar_graficos()
 	cam = Camera3D.new()
 	cam.fov = 58
 	cam.far = 400.0
@@ -227,7 +243,7 @@ func _clima() -> void:
 	}[tipo]
 	clima = GPUParticles3D.new()
 	mapa.add_child(clima)
-	clima.amount = cfg.n
+	clima.amount = int(cfg.n * [0.4, 0.7, 1.0][E.graficos()])
 	clima.lifetime = cfg.vida
 	clima.preprocess = cfg.vida
 	clima.visibility_aabb = AABB(Vector3(-30, -10, -30), Vector3(60, 30, 60))
@@ -375,7 +391,15 @@ func _mover_camera(k: float) -> void:
 		if L > 0.5 and not titulo:
 			var dirs := seg / L
 			var corte := L
-			for so in mapa.solidos:
+			var vistos := {}
+			var lista: Array = []
+			var passos := int(ceil(L / 4.0))
+			for kp in passos + 1:
+				for so in mapa._perto(a2 + dirs * min(L, kp * 4.0)):
+					if not vistos.has(so):
+						vistos[so] = true
+						lista.append(so)
+			for so in lista:
 				var c: Vector2 = so[0]
 				var rel := c - a2
 				var t_ := rel.dot(dirs)

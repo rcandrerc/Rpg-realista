@@ -3,6 +3,7 @@ extends Node3D
 # Sem física: o chão é uma grade de alturas (altura()), as coisas sólidas são círculos (solidos) e, na masmorra,
 # o chão andável são retângulos (salas e corredores). Tudo gerado por semente: o mesmo mundo sai sempre igual.
 const D = preload("res://dados.gd")
+const Est = preload("res://estado.gd")
 
 var tipo := "vila"
 var tier := 0
@@ -176,15 +177,44 @@ func limitar(p: Vector3, raio := 0.35) -> Vector3:
 		var borda := tam * 0.5 - 26.0
 		if q.length() > borda and tipo == "mundo":
 			q = q.normalized() * borda
-	for so in solidos:
+	for so in _perto(q):
 		var d: Vector2 = q - so[0]
 		var rr: float = so[1] + raio
 		if d.length_squared() < rr * rr:
 			q = so[0] + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * rr
 	return Vector3(q.x, p.y, q.y)
 
+# grade de colisão: cada quadrado de 8 m guarda só os sólidos que o tocam
+const CELA := 8.0
+var _grade := {}
+var _grade_n := -1
+var _vazio: Array = []
+
+func _perto(q: Vector2) -> Array:
+	if _grade_n != solidos.size():
+		if _grade_n > solidos.size() or _grade_n < 0:
+			_grade.clear()
+			_grade_n = 0
+		for i in range(_grade_n, solidos.size()):
+			var so: Array = solidos[i]
+			var c: Vector2 = so[0]
+			var r: float = float(so[1]) + 2.5
+			for gx in range(floori((c.x - r) / CELA), floori((c.x + r) / CELA) + 1):
+				for gz in range(floori((c.y - r) / CELA), floori((c.y + r) / CELA) + 1):
+					var k := Vector2i(gx, gz)
+					if not _grade.has(k):
+						_grade[k] = []
+					_grade[k].append(so)
+		_grade_n = solidos.size()
+	return _grade.get(Vector2i(floori(q.x / CELA), floori(q.y / CELA)), _vazio)
+
 func livre(q: Vector2, r: float) -> bool:
-	for so in solidos:
+	if r > 2.5:
+		for so in solidos:
+			if q.distance_to(so[0]) < so[1] + r:
+				return false
+		return true
+	for so in _perto(q):
 		if q.distance_to(so[0]) < so[1] + r:
 			return false
 	return true
@@ -211,7 +241,8 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	env.ambient_light_sky_contribution = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0 if escuro else (0.72 if float(m.get("neve", 0.0)) > 0.0 else 0.85)
-	env.glow_enabled = true
+	var g := Est.graficos()
+	env.glow_enabled = g >= 2
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 0.9
@@ -231,8 +262,8 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	sol.light_color = m.sol
 	sol.shadow_enabled = true
 	sol.shadow_blur = 1.2
-	sol.directional_shadow_max_distance = 45.0
-	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = [22.0, 32.0, 45.0][g]
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g >= 2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sol)
 	if not escuro:
 		var contra := DirectionalLight3D.new()
@@ -393,25 +424,111 @@ func espalhar(caminho: String, t: Transform3D) -> void:
 func _fechar_espalhados(alcance := {}) -> void:
 	for caminho in _mm_lista:
 		var malhas := _malhas_de(caminho)
-		var vis: float = alcance.get(caminho, 110.0)
-		var sombra: bool = vis > 60.0
+		var g := Est.graficos()
+		var vis: float = float(alcance.get(caminho, 110.0)) * [0.6, 0.8, 1.0][g]
+		var sombra: bool = vis > 60.0 and g > 0
+		# modelo pesado: perto usa a malha cheia, longe a versão simplificada (LOD da importação)
+		var perto: float = [0.0, 34.0, 50.0][g]
+		# modelo pesado: pedaços menores (a câmera e a sombra descartam melhor o que não aparece)
+		var pesado := false
+		for par in malhas:
+			if _malha_baixa(par[0]) != par[0]:
+				pesado = true
+		var grupos: Array = []
 		for ch in _mm_lista[caminho]:
-			var lista: Array = _mm_lista[caminho][ch]
+			var lista0: Array = _mm_lista[caminho][ch]
+			if not pesado:
+				grupos.append(lista0)
+				continue
+			var sub := {}
+			for tr in lista0:
+				var k := Vector2i(int(floor(tr.origin.x / 24.0)), int(floor(tr.origin.z / 24.0)))
+				if not sub.has(k):
+					sub[k] = []
+				sub[k].append(tr)
+			grupos.append_array(sub.values())
+		var miudo := false
+		for par in malhas:
+			if (par[0] as Mesh).get_aabb().get_longest_axis_size() < 2.5:
+				miudo = true
+		for lista in grupos:
 			for par in malhas:
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = par[0]
-				mm.instance_count = lista.size()
-				for k in lista.size():
-					mm.set_instance_transform(k, lista[k] * par[1])
-				var mmi := MultiMeshInstance3D.new()
-				mmi.multimesh = mm
-				mmi.visibility_range_end = vis
-				mmi.visibility_range_end_margin = 8.0
-				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(mmi)
+				var baixa: Mesh = _malha_baixa(par[0])
+				# [malha, de, até, sombra]: a sombra perto sai da malha simplificada (quase igual e bem mais leve)
+				var faixas := [[par[0], 0.0, vis, 1]]
+				if baixa != par[0]:
+					var minima: Mesh = _malha_baixa(par[0], 0.12)
+					var meio: float = perto + 26.0
+					if perto > 0.0:
+						faixas = [[par[0], 0.0, perto, 0], [baixa, 0.0, perto, 2], [baixa, perto, meio, 0], [minima, meio, vis, 0]]
+					else:
+						faixas = [[baixa, 0.0, 30.0, 1], [minima, 30.0, vis, 0]]
+				for fx in faixas:
+					var mm := MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.mesh = fx[0]
+					# miúdo e longe: metade basta (a névoa e a distância escondem)
+					var usar: Array = lista
+					if fx[1] > 0.0 and miudo:
+						usar = []
+						for k in lista.size():
+							if k % 2 == 0:
+								usar.append(lista[k])
+					if usar.is_empty():
+						continue
+					mm.instance_count = usar.size()
+					for k in usar.size():
+						mm.set_instance_transform(k, usar[k] * par[1])
+					var mmi := MultiMeshInstance3D.new()
+					mmi.set_meta("nome", caminho.get_file().get_basename())
+					mmi.multimesh = mm
+					mmi.visibility_range_begin = fx[1]
+					mmi.visibility_range_end = fx[2]
+					mmi.visibility_range_end_margin = 8.0 if fx[2] >= vis else 0.0
+					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					if sombra and fx[3] == 1:
+						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					elif sombra and fx[3] == 2:
+						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+					add_child(mmi)
 	_mm_lista.clear()
+
+# versão simplificada de uma malha pesada, montada com o LOD que o Godot gerou na importação
+var _baixas := {}
+func _malha_baixa(me: Mesh, frac := 0.35) -> Mesh:
+	var chave := [me, frac]
+	if _baixas.has(chave):
+		return _baixas[chave]
+	var r: Mesh = me
+	var total := 0
+	for sf in me.get_surface_count():
+		total += me.surface_get_array_index_len(sf) / 3
+	if total > 700 and me is ArrayMesh:
+		var nova := ArrayMesh.new()
+		for sf in me.get_surface_count():
+			var d: Dictionary = RenderingServer.mesh_get_surface(me.get_rid(), sf)
+			var arr: Array = me.surface_get_arrays(sf)
+			var cheio: int = int(d.get("index_count", 0))
+			var escolhido := PackedByteArray()
+			for l in d.get("lods", []):
+				var bytes: PackedByteArray = l.index_data
+				escolhido = bytes
+				var n := bytes.size() / (2 if int(d.vertex_count) <= 65535 else 4)
+				if n <= cheio * frac:
+					break
+			if escolhido.size() > 0 and arr[Mesh.ARRAY_INDEX] != null:
+				var largura := 2 if int(d.vertex_count) <= 65535 else 4
+				var idx := PackedInt32Array()
+				idx.resize(escolhido.size() / largura)
+				for i in idx.size():
+					idx[i] = escolhido.decode_u16(i * 2) if largura == 2 else escolhido.decode_u32(i * 4)
+				arr[Mesh.ARRAY_INDEX] = idx
+			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			nova.surface_set_material(sf, me.surface_get_material(sf))
+		r = nova
+	_baixas[chave] = r
+	return r
 
 func _tr(pos: Vector3, giro: float, esc: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * esc), pos)
@@ -1585,17 +1702,26 @@ func fechar_masmorra() -> void:
 # ================= minimapa =================
 # celular: o que é pequeno some longe (a névoa esconde) e o que é miúdo não faz sombra
 func _otimizar(alcance: float) -> void:
-	for g in find_children("*", "GeometryInstance3D", true, false):
-		if g is MultiMeshInstance3D or g is Label3D:
+	var g := Est.graficos()
+	alcance *= [0.6, 0.8, 1.0][g]
+	# luzes pontuais: somem de longe
+	for l in find_children("*", "OmniLight3D", true, false):
+		var ol := l as OmniLight3D
+		ol.shadow_enabled = false
+		ol.distance_fade_enabled = true
+		ol.distance_fade_begin = [18.0, 28.0, 45.0][g]
+		ol.distance_fade_length = 6.0
+	for no in find_children("*", "GeometryInstance3D", true, false):
+		if no is MultiMeshInstance3D or no is Label3D:
 			continue
-		var gi := g as GeometryInstance3D
+		var gi := no as GeometryInstance3D
 		if gi.visibility_range_end > 0.0:
 			continue
 		var ab: AABB = (gi as VisualInstance3D).get_aabb()
 		var t: float = (ab.size * gi.global_transform.basis.get_scale()).length()
 		if t < 30.0:
 			gi.visibility_range_end = alcance if t > 3.0 else alcance * 0.6
-		if t < 1.4:
+		if t < (1.4 if g >= 2 else 3.5):
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _gerar_minimapa() -> void:

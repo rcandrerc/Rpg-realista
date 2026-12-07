@@ -313,6 +313,21 @@ static func xp_coleta(n: int) -> float:
 
 # ================= missões =================
 static var _missoes: Array = []
+# qualidade gráfica (do aparelho, fora do save): 0 baixo, 1 médio, 2 alto
+static var _graf := -1
+static func graficos() -> int:
+	if _graf < 0:
+		_graf = 1
+		if FileAccess.file_exists("user://graficos.txt"):
+			_graf = clampi(int(FileAccess.get_file_as_string("user://graficos.txt").strip_edges()), 0, 2)
+	return _graf
+
+static func mudar_graficos(n: int) -> void:
+	_graf = clampi(n, 0, 2)
+	var f := FileAccess.open("user://graficos.txt", FileAccess.WRITE)
+	if f:
+		f.store_string(str(_graf))
+
 static var missao_cumprida_em := 0.0 # para o jogo tocar som/efeito
 
 static func lista_missoes() -> Array:
