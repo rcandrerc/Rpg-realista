@@ -52,9 +52,15 @@ import { RIVAIS, RACA_PADRAO, GUERRA, RACAS, COMANDOS_TIME, BOT_MORTES } from '.
 
 const TAU = Math.PI * 2;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// dist(a, b) só quando pode ficar abaixo de md (senão Infinity): a conta sem raiz vem antes do Math.hypot, o caro. A folga de
+// 1e-9 é muito maior que os arredondamentos (1e-16), então nunca descarta quem o Math.hypot daria abaixo de md: quem passa
+// tem a mesma distância de dist (2026-12-07, desempenho do servidor: cada monstro pergunta a de todos os jogadores, todo passo)
+const distAbaixo = (a, b, md) => { const dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz > md * md * 1.000000001 ? Infinity : Math.hypot(dx, dz); };
 // o corpo o é alvo de quem procura? jog: quem procura é jogador (os alvos são monstros; senão, jogadores); sub: quem procura
-// está na caverna; cr: a corrida da dungeon dele. Só lê: inimigosDe e maisPerto usam esta mesma regra
-const ehAlvo = (S, o, jog, sub, cr) => !o.morto && !o.criando && !S.entrando(o) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+// está na caverna; cr: a corrida da dungeon dele; T: o relógio da sala (this.tempo). Só lê: inimigosDe, maisPerto,
+// primeiroInimigo e inimigoPerto usam esta mesma regra. A entrada protegida (entrando) vem escrita aqui, sem chamar: no bot o
+// this é a janela dele (amiga.js contextoDeAmigo) e cada chamada passava por ela, uma por monstro (2026-12-07, desempenho)
+const ehAlvo = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
   && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
 const FALAR_JANELA = 4.8; // m: toque num botão da janela do NPC (o app fecha a janela a 4,5 m; folga da rede)
 const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -766,9 +772,9 @@ export class Simulacao {
     // caverna da montanha: quem está lá dentro só enxerga quem também está (nada atravessa a rocha do teto)
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub;
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
-    const cr = jog ? c.corrida || null : c.cr || null;
-    const l = (jog ? this.inimigos : [...this.jogadores.values()]).filter((o) => ehAlvo(this, o, jog, sub, cr));
-    // (maisPerto segue estas mesmas regras sem montar a lista: mudou aqui, muda lá)
+    const cr = jog ? c.corrida || null : c.cr || null, T = this.tempo, l = [];
+    for (const o of jog ? this.inimigos : this.jogadores.values()) if (ehAlvo(this, o, jog, sub, cr, T)) l.push(o);
+    // (maisPerto, primeiroInimigo e inimigoPerto seguem estas mesmas regras sem montar a lista: mudou aqui, muda lá)
     if (jog && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
     if (jog && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
     if (jog && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
@@ -780,12 +786,39 @@ export class Simulacao {
   maisPerto(c, max = 22) {
     let melhor = null, md = max;
     if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
-    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null;
-    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = dist(o, c); if (d < md && ehAlvo(this, o, jog, sub, cr)) { md = d; melhor = o; } }
+    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
     if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { const d = dist(o, c); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === sub) { md = d; melhor = o; } }
+    return melhor;
+  }
+  // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
+  // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
+  // f(o) só lê e vem antes da regra; o repetido no fim da lista nunca é o primeiro
+  primeiroInimigo(c, f) {
+    if (c.sp?.missao) return this.inimigosDe(c).find(f); // Escolta do Clã: alvosMissao
+    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    for (const o of jog ? this.inimigos : this.jogadores.values()) if (f(o) && ehAlvo(this, o, jog, sub, cr, T)) return o;
+    if (!jog) return undefined;
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto && f(o)) return o; }
+    if (c.pvp) { for (const o of this.inimigosArena(c)) if (f(o)) return o; return undefined; }
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && f(o)) return o;
+    return undefined;
+  }
+  // o primeiro de inimigosDe(c) com a menor distância até P abaixo de max, entre os que passam em f (sem f, todos): o bot que
+  // protege alguém ou caça sozinho, sem montar a lista (como maisPerto). f(o) só lê; o repetido no fim da lista nunca ganha
+  inimigoPerto(c, P, max = Infinity, f = null) {
+    let melhor = null, md = max;
+    const ve = (o) => { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } };
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) ve(o); return melhor; } // Escolta do Clã: alvosMissao
+    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    if (!jog) return melhor;
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) ve(o); }
+    if (c.pvp) { for (const o of this.inimigosArena(c)) ve(o); return melhor; }
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub) ve(o);
     return melhor;
   }
   // ---------- linha de visão da magia (André 2026-11-21: "as skills de mágico se tiver algum objeto entre o alvo não deve
@@ -854,7 +887,7 @@ export class Simulacao {
     j.entradaLugar = { x: j.x, z: j.z };
   }
   soltarEntrada(id) { const j = this.jogadores.get(id); if (j) j.entrandoAte = 0; }
-  entrando(o) { return o?.tipo === 'jogador' && o.entrandoAte > this.tempo; }
+  entrando(o) { return o?.tipo === 'jogador' && o.entrandoAte > this.tempo; } // (ehAlvo repete esta conta: mudou aqui, muda lá)
   // Sobe ou desce da montaria (teste: por enquanto todo jogador tem o lobo)
   montar(id) {
     const j = this.jogadores.get(id);
@@ -1202,12 +1235,14 @@ export class Simulacao {
   // o monstro b mora numa região que ainda está fechada para o herói j? (vale o meio do campo de caça dele)
   mobFechadoPara(b, j) {
     if (!j?.prog || b.tipo === 'jogador') return false;
+    if (b.sp?.corrida || b.corrida || j.corrida || j.caverna) return false; // dentro da gruta/dungeon a névoa de cima não vale (André 2026-12-07: na Fenda do Warrok, embaixo da B3, ninguém abaixo do Nv 50 conseguia bater nos monstros)
     const d = b.sp?.caca != null ? this.cacas[b.sp.caca]?.def : null, o = d || b.casa || b;
     return !!zonaFechadaEm(j.prog, o.x, o.z);
   }
   // (x, z) está numa zona que a névoa ainda fecha para j? Avisa (no máximo a cada 4 s) qual missão abre
   naNevoa(j, x, z) {
     if (j.pvp) return false; // na Arena PvP (dentro da névoa de propósito, shared/arena.js): a névoa não vale
+    if (j.caverna || j.corrida) return false; // dentro da gruta/dungeon (André 2026-12-07): o salão passa por baixo de zona na névoa (Fenda do Warrok sob a B3) e o herói travava no meio da corrida
     const Z = zonaFechadaEm(j.prog, x, z); if (!Z) return false;
     if (!(j.nevoaT > this.tempo)) { j.nevoaT = this.tempo + 4; this.evento({ t: 'aviso', para: j.id, texto: textoNevoa(j.prog, Z.id) }); this.evento({ t: 'nevoa', para: j.id, zona: Z.id }); }
     return true;
@@ -4966,14 +5001,23 @@ export class Simulacao {
     if (c.sub) this.prenderNaCaverna(c); // monstro da caverna fica no túnel
     else if (c.sp?.tunel) this.prenderNoTunel(c); // e o do covil das cavernas do mundo grande também
   }
+  // os corpos na ordem de todos() (jogadores, depois monstros), sem montar a lista; longe (mais que o maior m num dos eixos:
+  // o Math.hypot nunca é menor que um lado) e a conta sem raiz (distAbaixo) vêm antes: só quem pode estar a menos de m paga
+  // a raiz, e o empurrão é o mesmo (2026-12-07, desempenho do servidor: cada herói que anda passava pelos ~580 corpos com
+  // Math.hypot, 85 us por passo de cada um na Oracle)
   colidirCorpos(c) {
-    for (const o of this.todos()) {
-      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
-      if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) continue; // monstros de corridas diferentes não se esbarram
-      const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+    const M = 1.2 + Math.max(0, COMBATE_BOSS.raio - 0.35); // o maior m de todos (abaixo)
+    const um = (o) => {
+      const ex = c.x - o.x; if (ex > M || ex < -M) return;
+      const ez = c.z - o.z; if (ez > M || ez < -M) return;
+      if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
+      if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) return; // monstros de corridas diferentes não se esbarram
       const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0); // monstro com monstro: ~0,6 m de raio cada; boss de mundo é largo
-      if (d < m && d > 0) { c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
-    }
+      const d = distAbaixo(c, o, m); // Math.hypot(c.x - o.x, c.z - o.z), ou Infinity se passa de m
+      if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
+    };
+    for (const o of this.jogadores.values()) um(o);
+    for (const o of this.inimigos) um(o);
   }
   mover(c, dx, dz) {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
@@ -4995,7 +5039,7 @@ export class Simulacao {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
     // névoa (André 2026-11-11: "consegui passar"): quando o servidor recusa a posição do celular, ele mesmo anda o herói
     // pelo joystick por meio segundo; aqui também a zona fechada é parede, senão cada "corrigir" levava ele mais para dentro
-    const dentro = !!j.pvp || !!zonaFechadaEm(j.prog, j.x, j.z); // Arena PvP: a névoa não vale lá dentro
+    const dentro = !!j.pvp || !!j.caverna || !!j.corrida || !!zonaFechadaEm(j.prog, j.x, j.z); // Arena PvP: a névoa não vale lá dentro
     const vai = (x, z) => {
       if (!dentro && j.prog && zonaFechadaEm(j.prog, x, z)) { this.naNevoa(j, x, z); return false; }
       const h = T.altura(x, z, j.y); if (h > lim) return false;

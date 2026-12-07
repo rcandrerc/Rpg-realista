@@ -6,9 +6,16 @@
 //     da lista, como antes (a parede de casa à frente pergunta isso 56 vezes).
 //  3. alvo mais perto (shared/simulacao.js maisPerto): sem montar a lista de inimigosDe (a distância antes da regra).
 //  4. envio (server/visao.js): o texto de cada corpo só sai quando um celular perto dele precisa (a mesma mensagem).
+//  5. lista de inimigos (shared/simulacao.js inimigosDe): a entrada protegida sem chamar (no bot cada chamada passava pela
+//     janela dele, amiga.js contextoDeAmigo, uma por monstro); e o bot que coleta, protege ou caça sozinho procura sem
+//     montar a lista (primeiroInimigo = inimigosDe(c).find(f); inimigoPerto = o mais perto de P abaixo do máximo).
+//     Na procura pelo mais perto, a conta sem raiz vem antes do Math.hypot (distAbaixo: nunca descarta quem ficaria abaixo).
+//  6. esbarrão entre corpos (colidirCorpos): sem montar a lista de todos, e longe num eixo ou pela conta sem raiz não paga a
+//     raiz (o mesmo empurrão, na mesma ordem).
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
+import { NPC_VIDA, TIPOS_INIMIGO, COMBATE_BOSS } from '../../shared/dados.js';
 import { dentroDosTuneis } from '../../shared/caverna.js';
 import { Visao } from '../../server/visao.js';
 
@@ -74,7 +81,18 @@ T.porCasasDosJogadores([]);
 
 // ---------- 3: maisPerto contra o de antes (o primeiro de inimigosDe com a menor distância abaixo do máximo) ----------
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const pertoAntes = (c, max) => { let melhor = null, md = max; for (const o of s.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; };
+// inimigosDe de antes (até 07/12, tarde): a lista com filter e a entrada protegida chamada (S.entrando); o resto igual
+const inimigosDeAntes = (S, c) => {
+  if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
+  const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null;
+  const l = (jog ? S.inimigos : [...S.jogadores.values()]).filter((o) => !o.morto && !o.criando && !S.entrando(o) && !(o.bot && !o.time)
+    && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr));
+  if (jog && c.duelo?.luta) { const o = S.oponenteDuelo(c); if (o && !o.morto) l.push(o); }
+  if (jog && c.pvp) { for (const o of S.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; }
+  if (jog && c.guerra && !(c.semGuerraAte > S.tempo)) for (const o of S.jogadores.values()) if (S.emGuerra(c, o, true) && S.naCaverna(o) === sub && !l.includes(o)) l.push(o);
+  return l;
+};
+const pertoAntes = (c, max) => { let melhor = null, md = max; for (const o of inimigosDeAntes(s, c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; };
 s.carregarClasNpc(null);
 s.paineis.set(MUNDO_SEMPRE.id, ''); // como o server/index.js ligarMundoSempre, sem contas
 for (const ctx of s.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false);
@@ -85,16 +103,82 @@ const conferirAlvos = (rot) => {
     if (a !== b) { ruinsA++; if (ruinsA < 5) console.error(rot, c.id, max, a?.id, b?.id); }
     if (b) achou++;
   }
+  conferirListas(rot);
+  conferirEsbarrao(rot);
+};
+// 6: o esbarrão de antes (até 07/12, tarde): todos() e Math.hypot de cada um
+const colidirCorposAntes = (S, c) => {
+  for (const o of S.todos()) {
+    if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) continue;
+    if (o.cr && c.tipo !== 'jogador' && o.cr !== c.cr) continue;
+    const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+    const m = (c.tipo !== 'jogador' && o.tipo !== 'jogador' ? 1.2 : 0.7) + (c.bm || o.bm ? COMBATE_BOSS.raio - 0.35 : 0);
+    if (d < m && d > 0) { c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
+  }
+};
+const L6 = { n: 0, ruins: 0, mexeu: 0 };
+const conferirEsbarrao = (rot) => {
+  const todos = s.todos();
+  for (const c of [...s.jogadores.values(), ...s.inimigos.filter((e, k) => k % 4 === 0)]) for (let k = 0; k < 4; k++) {
+    const o = todos[(L6.n * 13 + k * 7) % todos.length], x0 = c.x, y0 = c.y, z0 = c.z;
+    if (k > 0) { c.x = o.x + (rnd() - 0.5) * 3; c.z = o.z + (rnd() - 0.5) * 3; c.y = (o.y || 0) + (rnd() - 0.5) * 2.4; } // colado em alguém (k = 0: onde está)
+    const xa = c.x, za = c.z;
+    colidirCorposAntes(s, c); const xb = c.x, zb = c.z;
+    c.x = xa; c.z = za; s.colidirCorpos(c);
+    L6.n++; if (!Object.is(c.x, xb) || !Object.is(c.z, zb)) { L6.ruins++; if (L6.ruins < 5) console.error(rot, 'colidirCorpos', c.id, c.x, xb, c.z, zb); }
+    if (xb !== xa || zb !== za) L6.mexeu++;
+    c.x = x0; c.y = y0; c.z = z0;
+  }
+};
+// 5: pela própria sala e, para o bot, pela janela dele (como o amiga.js chama)
+const L5 = { listas: 0, ruinsL: 0, buscas: 0, ruinsB: 0, primeiro: 0, perto: 0, sozinho: 0, ruinsS: 0, achouS: 0 };
+const pertoDe = (l, P, max, f) => { let alvo = null, md = Infinity; for (const e of l) { if (f && !f(e)) continue; const de = Math.hypot(e.x - P.x, e.z - P.z); if (de < max && de < md) { md = de; alvo = e; } } return alvo; }; // como protegerAmiga
+const sozinhoAntes = (S, j, c) => { // alvoSozinhoAmiga de antes
+  const A = NPC_VIDA.aventura; let melhor = null, md = Infinity;
+  for (const e of inimigosDeAntes(S, j)) {
+    if (e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) continue;
+    if ((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio) continue;
+    const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
+  }
+  return melhor;
+};
+const conferirListas = (rot) => {
+  const janela = new Map(s.amigosIa.filter((x) => x.amiga && x !== s).map((x) => [x.amiga, x]));
+  const J = [...s.jogadores.values()];
+  for (const c of [...J, ...s.inimigos.filter((e, k) => k % 3 === 0)]) for (const S of janela.has(c) ? [s, janela.get(c)] : [s]) {
+    const l = inimigosDeAntes(S, c), n = S.inimigosDe(c);
+    L5.listas++; if (l.length !== n.length || l.some((o, k) => o !== n[k])) { L5.ruinsL++; if (L5.ruinsL < 5) console.error(rot, 'inimigosDe', c.id, l.length, n.length); }
+    const fs = [(e) => !e.morto && !e.treino && e.vez === c.id && Math.hypot(e.x - c.x, e.z - c.z) < 6, (e) => !e.morto && !e.treino, (e) => (e.nivel || 1) % 3 !== 0,
+      (e) => e.tipo === 'jogador', (e) => Math.hypot(e.x - c.x, e.z - c.z) < 30, (e) => !!e.vez];
+    for (const f of fs) {
+      L5.buscas++; const a = S.primeiroInimigo(c, f), b = l.find(f);
+      if (a !== b) { L5.ruinsB++; if (L5.ruinsB < 5) console.error(rot, 'primeiroInimigo', c.id, a?.id, b?.id); }
+      if (b) L5.primeiro++;
+      const o = J[(L5.buscas * 7) % J.length], Ps = [c, o, { x: c.x + 5, z: c.z - 3 }];
+      for (const P of Ps) for (const max of [3, 9, 22, Infinity]) {
+        L5.buscas++; const pa = S.inimigoPerto(c, P, max, f), pb = pertoDe(l, P, max, f);
+        if (pa !== pb) { L5.ruinsB++; if (L5.ruinsB < 5) console.error(rot, 'inimigoPerto', c.id, max, pa?.id, pb?.id); }
+        if (pb) L5.perto++;
+      }
+    }
+    for (const max of [9, Infinity]) { L5.buscas++; if (S.inimigoPerto(c, c, max) !== pertoDe(l, c, max, null)) { L5.ruinsB++; if (L5.ruinsB < 5) console.error(rot, 'inimigoPerto sem f', c.id, max); } }
+    if (S !== s) for (const campo of [{ x: c.x, z: c.z }, { x: c.x + 20, z: c.z + 10, r: 30 }, { x: c.x - 40, z: c.z, r: 5 }]) {
+      L5.sozinho++; const a = S.alvoSozinhoAmiga(c, campo), b = sozinhoAntes(S, c, campo);
+      if (a !== b) { L5.ruinsS++; if (L5.ruinsS < 5) console.error(rot, 'alvoSozinhoAmiga', c.id, a?.id, b?.id); }
+      if (b) L5.achouS++;
+    }
+  }
 };
 for (let i = 0; i < 600; i++) {
   s.passo(0.05);
   if (i % 100 !== 99) continue;
   conferirAlvos('normal');
   // os ramos raros: guerra (raças diferentes), bots em time, monstro na caverna, monstros colados nos jogadores, duelo e Arena PvP
-  const J = [...s.jogadores.values()], antes = J.map((j) => ({ guerra: j.guerra, time: j.time, raca: j.raca, duelo: j.duelo, pvp: j.pvp, x: j.x, z: j.z }));
+  const J = [...s.jogadores.values()], antes = J.map((j) => ({ guerra: j.guerra, time: j.time, raca: j.raca, duelo: j.duelo, pvp: j.pvp, x: j.x, z: j.z, entrandoAte: j.entrandoAte }));
   J.forEach((j, k) => { j.guerra = k % 2 ? 1 : 0; if (j.bot && !j.time && k % 3 === 0) j.time = 'teste'; if (k % 4 === 0) j.raca = j.raca === 'geada' ? undefined : 'geada'; });
-  const M = s.inimigos.slice(0, 60), antesM = M.map((e) => ({ x: e.x, z: e.z, sub: e.sub }));
-  M.forEach((e, k) => { const j = J[k % J.length]; e.x = j.x + (k % 7) - 3; e.z = j.z + (k % 5) - 2; if (k % 9 === 0) e.sub = true; });
+  J.forEach((j, k) => { if (k % 5 === 1) j.entrandoAte = s.tempo + 5; else if (k % 5 === 2) j.entrandoAte = s.tempo; }); // carregando o jogo (entrando) e no limite
+  const M = s.inimigos.slice(0, 60), antesM = M.map((e) => ({ x: e.x, z: e.z, sub: e.sub, vez: e.vez, bm: e.bm, cr: e.cr }));
+  M.forEach((e, k) => { const j = J[k % J.length]; e.x = j.x + (k % 7) - 3; e.z = j.z + (k % 5) - 2; if (k % 9 === 0) e.sub = true; if (k % 2 === 0) e.vez = j.id; if (k % 11 === 0) e.bm = true; if (k % 13 === 5) e.cr = 'c' + (k % 2); });
   if (J.length >= 6) {
     const [a, b, c, d, e, f] = J, Dl = { a: a.id, b: b.id, luta: true }, Ma = { fase: 'luta', ids: [c.id, d.id, e.id, f.id] };
     a.duelo = b.duelo = Dl; c.pvp = d.pvp = { M: Ma, time: 1 }; e.pvp = f.pvp = { M: Ma, time: 2 }; e.x = c.x + 2; e.z = c.z + 1;
@@ -104,6 +188,10 @@ for (let i = 0; i < 600; i++) {
   M.forEach((e, k) => { for (const [q, v] of Object.entries(antesM[k])) { if (v === undefined) delete e[q]; else e[q] = v; } });
 }
 ok(ruinsA === 0 && achou > 1000, `alvo mais perto igual ao de antes em ${nA} perguntas (${achou} com alvo; guerra, time, caverna, duelo e arena)`);
+ok(L5.ruinsL === 0 && L5.listas > 500, `lista de inimigos igual à de antes em ${L5.listas} listas (pela sala e pela janela de cada bot)`);
+ok(L5.ruinsB === 0 && L5.primeiro > 200 && L5.perto > 2000, `primeiroInimigo e inimigoPerto iguais à lista de antes em ${L5.buscas} buscas (${L5.primeiro} primeiros e ${L5.perto} mais perto achados)`);
+ok(L5.ruinsS === 0 && L5.achouS > 50, `alvoSozinhoAmiga igual ao de antes em ${L5.sozinho} perguntas (${L5.achouS} com alvo)`);
+ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes em ${L6.n} casos (${L6.mexeu} empurrados; boss e corrida)`);
 
 // ---------- 4: envio: o texto de cada corpo montado só quando precisa dá a mesma mensagem que montado na hora ----------
 const vPreguica = new Visao((id) => s.coletaveis.get(id)), vNaHora = new Visao((id) => s.coletaveis.get(id));

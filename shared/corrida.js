@@ -36,7 +36,7 @@ export const Corrida = {
   abrirCorrida(j, def) {
     this.corridas ||= new Map();
     const D = this.gradeDungeon(def.id); if (!D) return null;
-    const ids = j.time ? j.time.membros.filter((id) => this.jogadores.get(id)) : [j.id];
+    const ids = this.grupoMissaoRep?.(j, def) || (j.time ? j.time.membros.filter((id) => this.jogadores.get(id)) : [j.id]); // missão de aliado: o time padrão de 4 (shared/reputacao.js)
     const C = { id: 'cr' + (this.nCorrida = (this.nCorrida | 0) + 1), dg: def.id, def, D, lider: j.id, membros: new Set(ids), n: Math.max(1, Math.min(CORRIDA.grupoMax, ids.length)),
       t0: this.tempo, t1: null, tFim: null, ondas: def.corrida.ondas.map((o, i) => ({ ...o, i, feita: false })), mobs: new Set(), fog: 0, dano: new Map(), chefe: null, vazia: 0, acabou: false, sairEm: null };
     this.corridas.set(C.id, C);
@@ -45,7 +45,7 @@ export const Corrida = {
   },
   // pode entrar no time? (grupo de até 4, contando os recrutas)
   motivoCorrida(j) {
-    if (j.time && j.time.membros.length > CORRIDA.grupoMax) return `Esta dungeon aceita no máximo ${CORRIDA.grupoMax} membros por time, e o seu tem ${j.time.membros.length}. Tire alguém do time para entrar (recruta conta 1 vaga)`;
+    if (j.time && j.time.membros.length > CORRIDA.grupoMax && !this.grupoMissaoRep?.(j)) return `Esta dungeon aceita no máximo ${CORRIDA.grupoMax} membros por time, e o seu tem ${j.time.membros.length}. Tire alguém do time para entrar (recruta conta 1 vaga)`;
     if (j.time && j.time.lider !== j.id) return 'Só o líder do time usa o passe. Quando ele abrir o selo, o time entra de graça';
     return '';
   },

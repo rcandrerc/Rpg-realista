@@ -987,13 +987,9 @@ export const Amiga = {
   },
   // o monstro que ele ataca sozinho no campo: o mais perto dele, sem chefe nem boss, até mobAcima níveis acima
   alvoSozinhoAmiga(j, c) {
-    const A = NPC_VIDA.aventura; let melhor = null, md = Infinity;
-    for (const e of this.inimigosDe(j)) {
-      if (e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) continue; // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
-      if ((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio) continue;
-      const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; melhor = e; }
-    }
-    return melhor;
+    const A = NPC_VIDA.aventura; // o mais perto dele entre os que servem (inimigoPerto: sem montar a lista dos ~540 monstros)
+    return this.inimigoPerto(j, j, Infinity, (e) => !(e.tipo === 'jogador' || e.treino || e.bm || e.hc || e.tipo === 'chefe' || TIPOS_INIMIGO[e.tipo]?.chefe) // a outra raça: quem decide é o cérebro de guerra (shared/guerra.js)
+      && !((e.nivel || 1) > (j.prog.nivel | 0) + A.mobAcima - (j.licoes?.acima || 0) || Math.hypot(e.x - c.x, e.z - c.z) > (c.r || 12) + A.raio));
   },
   // vai até o ponto (estrada e lobo de longe, como quando vem até o dono); true = chegou
   // dentro ou a até 6 m de fora do muro de uma base de clã murada
@@ -1214,7 +1210,7 @@ export const Amiga = {
     if (enc && !enc.pronta && contarRec(j.prog.mochila, enc.item) - enc.base >= enc.n) return voltar(); // juntou tudo
     if (foraDeHora || livres < A.mochilaLivre || t >= av.ate) return voltar(foraDeHora ? 'hora' : livres < A.mochilaLivre ? 'mochila' : 'tempo');
     if (!enc && this.vigorLivreAmiga(j) < 1) { av.semColeta = true; return voltar('vigor'); } // Livre: os 80% ficam para o clã
-    const bate = this.inimigosDe(j).find((e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6);
+    const bate = this.primeiroInimigo(j, (e) => !e.morto && !e.treino && e.vez === j.id && Math.hypot(e.x - j.x, e.z - j.z) < 6); // = inimigosDe(j).find, sem montar a lista
     if (bate) { if (j.coleta) this.pararColeta(j, null); if (j.pesca) this.pararPesca(j, null); if (!this.cerebroAmiga(j, j, bate)) this.pararAmiga(j); if (ia.cer?.faca === 'fugir') voltar('luta'); return; }
     if (j.pesca) return this.pescandoAmiga(j);
     if (j.coleta || j.fabrica) return this.pararAmiga(j);
@@ -2000,8 +1996,7 @@ export const Amiga = {
     // líder fora do jogo (André 2026-11-23: "a função que prevalece é a função que tiver marcada lá no clã"): quem protege
     // ou segue o líder espera ele onde está (se defende se atacarem); quem protege outro recruta continua protegendo
     if (!lider && fn.p === 'lider') {
-      let e0 = null, m0 = Infinity;
-      for (const e of this.inimigosDe(j)) { if (e.morto || e.treino) continue; const de = Math.hypot(e.x - j.x, e.z - j.z); if (de < CLA.protegeRaio && de < m0) { m0 = de; e0 = e; } }
+      const e0 = this.inimigoPerto(j, j, CLA.protegeRaio, (e) => !e.morto && !e.treino); // o mais perto dele no raio
       if (e0 && j.trava <= 0 && this.cerebroAmiga(j, j, e0)) return true;
       this.pararAmiga(j); return true;
     }
@@ -2009,8 +2004,7 @@ export const Amiga = {
     if (!P || P === j || P.morto) return false;
     if (j.trava > 0) { this.pararAmiga(j); return true; }
     const raio = CLA.protegeRaio, d = Math.hypot(P.x - j.x, P.z - j.z);
-    let alvo = null, md = Infinity;
-    for (const e of this.inimigosDe(j)) { if (e.morto || e.treino) continue; const de = Math.hypot(e.x - P.x, e.z - P.z); if (de < raio && de < md) { md = de; alvo = e; } }
+    const alvo = this.inimigoPerto(j, P, raio, (e) => !e.morto && !e.treino); // o mais perto de quem ele protege, no raio
     if (alvo) { j.montado = null; if (this.cerebroAmiga(j, lider || P, alvo)) return true; }
     // atrás do líder no mar ou em outra terra (escolta do Dário no time de um jogador, André 2026-12-01: "quando eu chamar
     // ele, chamar os recrutas dele"): vai de barquinho como o time, nunca nadando com o barco na mochila
