@@ -12,6 +12,8 @@
 //     Na procura pelo mais perto, a conta sem raiz vem antes do Math.hypot (distAbaixo: nunca descarta quem ficaria abaixo).
 //  6. esbarrão entre corpos (colidirCorpos): sem montar a lista de todos, e longe num eixo ou pela conta sem raiz não paga a
 //     raiz (o mesmo empurrão, na mesma ordem).
+//  7. linha de visão da magia (visaoLivre) e projétil batendo (projBate): só os obstáculos das células da grade de colisão
+//     em volta (obstaculosNaCaixa), não os ~3.100 da Oracle a cada pergunta. Conferido contra a lista inteira (a de antes).
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -192,6 +194,31 @@ ok(L5.ruinsL === 0 && L5.listas > 500, `lista de inimigos igual à de antes em $
 ok(L5.ruinsB === 0 && L5.primeiro > 200 && L5.perto > 2000, `primeiroInimigo e inimigoPerto iguais à lista de antes em ${L5.buscas} buscas (${L5.primeiro} primeiros e ${L5.perto} mais perto achados)`);
 ok(L5.ruinsS === 0 && L5.achouS > 50, `alvoSozinhoAmiga igual ao de antes em ${L5.sozinho} perguntas (${L5.achouS} com alvo)`);
 ok(L6.ruins === 0 && L6.mexeu > 1000, `esbarrão entre corpos igual ao de antes em ${L6.n} casos (${L6.mexeu} empurrados; boss e corrida)`);
+
+// ---------- 7: visaoLivre e projBate com os obstáculos da caixa x com a lista inteira (como antes) ----------
+{
+  const J = [...s.jogadores.values()], O = s.obstaculos.filter((k) => Number.isFinite(k.r) && k.r > 0);
+  const veios = O.filter((k) => k.veio).slice(0, 40), antesV = new Map(veios.map((k) => [k.veio, s.veiosComuns.get(k.veio)]));
+  veios.forEach((k, i) => { if (i % 2 === 0 && s.comum(s.coletaveis.get(k.veio) || {})) s.veiosComuns.set(k.veio, { n: 0, volta: s.tempo + 100 }); }); // metade esgotada
+  const cheia = (f) => { s.obstaculosNaCaixa = () => s.obstaculos; try { return f(); } finally { delete s.obstaculosNaCaixa; } }; // a de antes
+  let nV = 0, ruinsV = 0, tapadas = 0, nP = 0, ruinsP = 0, bateu = 0;
+  for (let i = 0; i < 6000; i++) {
+    // metade das linhas passa raspando num obstáculo; a outra metade sai de um bot para qualquer lado (5 a 25 m)
+    const k = O[(i * 7919) % O.length], ang = rnd() * 6.3, d1 = 1 + rnd() * 12, d2 = 1 + rnd() * 12, lado = (rnd() - 0.5) * 3 * k.r, quem = J[i % J.length];
+    const a = i % 2 ? { x: k.x + Math.sin(ang) * d1 + Math.cos(ang) * lado, z: k.z + Math.cos(ang) * d1 - Math.sin(ang) * lado, ...(i % 3 ? { y: rnd() * 3 } : {}) } : { x: quem.x, y: quem.y, z: quem.z };
+    const b = i % 2 ? { x: k.x - Math.sin(ang) * d2 + Math.cos(ang) * lado, z: k.z - Math.cos(ang) * d2 - Math.sin(ang) * lado, ...(i % 4 ? { y: rnd() * 3 } : {}) } : { x: a.x + Math.sin(ang) * (5 + d1 * 1.7), z: a.z + Math.cos(ang) * (5 + d1 * 1.7) };
+    const v1 = s.visaoLivre(a, b, quem), v0 = cheia(() => s.visaoLivre(a, b, quem));
+    nV++; if (v1 !== v0) { ruinsV++; if (ruinsV < 5) console.error('visaoLivre diferente', a, b); } if (!v0) tapadas++;
+    const p = { x: k.x + (rnd() - 0.5) * 2.4 * k.r, z: k.z + (rnd() - 0.5) * 2.4 * k.r, y: rnd() * 4, dono: quem };
+    const p1 = s.projBate(p), p0 = cheia(() => s.projBate(p));
+    nP++; if (p1 !== p0) { ruinsP++; if (ruinsP < 5) console.error('projBate diferente', p.x, p.z, p.y); } if (p0) bateu++;
+  }
+  for (const [id, v] of antesV) { if (v === undefined) s.veiosComuns.delete(id); else s.veiosComuns.set(id, v); }
+  ok(ruinsV === 0 && tapadas > 1000 && tapadas < nV - 1000, `linha de visão igual à de antes em ${nV} linhas (${tapadas} tapadas), com veio esgotado`);
+  ok(ruinsP === 0 && bateu > 1000 && bateu < nP - 1000, `projétil batendo igual ao de antes em ${nP} pontos (${bateu} bateram)`);
+  const longe = [{ x: NaN, z: 0 }, { x: 0, z: 3 }], caixaGrande = s.obstaculosNaCaixa(-500, -500, 500, 500);
+  ok(s.obstaculosNaCaixa(NaN, 0, 0, 3) === s.obstaculos && s.obstaculosNaCaixa(0, 0, Infinity, 3) === s.obstaculos && caixaGrande === s.obstaculos && s.visaoLivre(...longe) === cheia(() => s.visaoLivre(...longe)), 'caixa sem número ou enorme: a lista inteira, como antes');
+}
 
 // ---------- 4: envio: o texto de cada corpo montado só quando precisa dá a mesma mensagem que montado na hora ----------
 const vPreguica = new Visao((id) => s.coletaveis.get(id)), vNaHora = new Visao((id) => s.coletaveis.get(id));
