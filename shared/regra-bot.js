@@ -7,11 +7,12 @@
 //   jogador real a XP é normal. Online ou offline tanto faz.
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
-import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA } from './dados.js';
+import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA } from './dados.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
 import { noDungeon } from './dungeon.js';
+import { relevo } from './relevo.js';
 
 // o clã de qualquer bot, no formato de claDoRecruta ({ bot, C, E, conta } ou { conta do líder }): recruta do jogador, recruta
 // Geada/Dário, membro antigo e líder (André 2026-12-03: o Baú do Clã dentro da base vale igual para todos, shared/base.js)
@@ -241,6 +242,40 @@ export function seguirNaDungeonBot(sim, x, j, dono, dt) {
   x.teleRegAmiga?.(j, { x: q.x, z: q.z }, 'dungeon: alcançar o dono'); sim.teleportes = (sim.teleportes | 0) + 1;
   Object.assign(j, { x: q.x, z: q.z, y: q.c.y, vy: 0, chao: true, montado: null });
   if (ia) { ia.viagem = null; ia.destrava = { x: j.x, z: j.z, t: sim.tempo }; }
+  return true;
+}
+// SOZINHO NA DUNGEON (André 2026-12-07: "minha recruta tá embaixo da terra... andando que nem uma louca"): depois da missão
+// de Dungeon de aliado no Coração de Cristal, a recruta Alma Ferro ficou no labirinto (y -20, debaixo da ilha) sem ninguém do
+// time lá dentro: a corrida acabou (ou o dono saiu) e o cérebro dela queria ir trabalhar lá fora, batia na parede do
+// corredor e o destrava pulava 4 m a cada 15 s, para sempre. Bot não faz dungeon sozinho (só "no papel"): bot dentro de uma
+// dungeon (grade ou túnel depois do selo, abaixo do chão de cima) sem nenhum jogador da corrida dele lá dentro (vivo ou
+// esperando a fogueira) sai para fora da boca da gruta: em `seg` s sem corrida aberta (ou sem jogador nela), ou em
+// CORRIDA.esvazia s se o jogador dela só está lá fora (saiu ou caiu fora e pode voltar). Vale igual para todo bot.
+export const BOT_DUNGEON_SOZINHO = { seg: 5, fundo: 3 }; // fundo: só conta abaixo do chão de cima (a boca a céu aberto é caminho)
+// a corrida do bot (a dele ou a do time) ainda aberta, e se tem jogador dela lá dentro ou só no mundo (saiu ou caiu lá fora:
+// pode voltar de graça; aí o bot espera o mesmo CORRIDA.esvazia que a corrida vazia esperaria)
+export function jogadorDaCorridaBot(sim, j) {
+  const C = (j.corrida && sim.corridas?.get(j.corrida)) || sim.corridaDoTime?.(j);
+  if (!C || C.acabou) return '';
+  let r = '';
+  for (const id of C.membros) {
+    const o = sim.jogadores.get(id); if (!o || o.bot) continue;
+    if (o.corrida === C.id && (o.morto || sim.naCaverna(o))) return 'dentro';
+    r = 'fora';
+  }
+  return r;
+}
+export function sozinhoNaDungeonBot(sim, j, dt) {
+  if (!j.bot || j.morto) { j.dgSo = 0; return false; }
+  const G = sim.dungeonEm?.(j.x, j.z, j.y || 0), q = G ? jogadorDaCorridaBot(sim, j) : '';
+  if (!G || relevo(j.x, j.z) - (j.y || 0) < BOT_DUNGEON_SOZINHO.fundo || q === 'dentro') { j.dgSo = 0; return false; }
+  if ((j.dgSo = (j.dgSo || 0) + (dt || 0)) < (q === 'fora' ? CORRIDA.esvazia : BOT_DUNGEON_SOZINHO.seg)) return false;
+  j.dgSo = 0;
+  const x = sim.amigoIaDe?.(j), x0 = j.x, z0 = j.z;
+  sim.sairDaDungeon(j, G, true);
+  if (x?.teleRegAmiga) { const p = { x: j.x, z: j.z }; Object.assign(j, { x: x0, z: z0 }); x.teleRegAmiga(j, p, 'dungeon: saiu sozinho'); Object.assign(j, p); }
+  sim.teleportes = (sim.teleportes | 0) + 1;
+  if (j.ia) { j.ia.viagem = null; j.ia.destrava = { x: j.x, z: j.z, t: sim.tempo }; }
   return true;
 }
 export const BOT_DESTRAVA = { seg: 15, raio: 2.5, passo: 4, pulo: 5, luta: 15, degrau: 60, degrauFalhas: 20, degrauAlto: 2, semAvanco: 90, avanco: 3 }; // semAvanco/avanco: numa viagem, 90 s sem chegar 3 m mais perto do fim também é estar preso (destravaAmiga) // degrauAlto: ponto do meio da rota mais de 2 m acima dele = barranco (sobe em vez de pular o ponto)

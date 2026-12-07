@@ -45,12 +45,21 @@
 //     de cada ponto (dados.js vilaEm) olhando o maior raio antes do ângulo. Iguais às contas de antes: a vila ponto a ponto
 //     (grade, a borda de cada direção, sorteados, sem número) e as peças a cada mudança (peça tirada e posta, área de base
 //     nova, chão nivelado trocado, casa do mapa nova, a base andando de verdade), com 0 e -0.
+// 16. altura, teto e peça mais alta num ponto (terreno.js): o telhado de cada casa de jogador (sem raio, ficava em `sempre`)
+//     entra só nas células de 8 m que a caixa dele toca, não em todo ponto do mundo (com ~50 casas na Oracle, metade do custo
+//     dessas contas; o herói correndo faz ~60 delas por passo). Iguais às de antes: os telhados das casas dos bots (as bordas
+//     da caixa, um número antes e depois, as bordas das células, sorteados), telhado sem caixa conhecida e com caixa grande
+//     demais (em todas as células, na ordem de antes: teto 0 e -0), empate, casa mudando, no chão do mapa e sem número.
+// 17. as árvores batidas (a árvore volta em 24 h e o banco guarda: na Oracle, quase todas as ~2.850 na foto a cada passo):
+//     no envio (server/visao.js Veio) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
+//     cada passo). As mesmas mensagens que as de antes, passo a passo, com batidas e horas novas, árvores voltando e as
+//     bordas da lista; e os veios de cada mensagem conferidos também contra a regra do envio escrita no próprio teste.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
 import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
-import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
+import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
 import { zonaFechadaEm } from '../../shared/historia.js';
@@ -59,10 +68,10 @@ import { terraId } from '../../shared/rota.js';
 import { contar } from '../../shared/progresso.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
-import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado } from '../../shared/relevo.js';
+import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRelevo } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
-import { dentroDosTuneis } from '../../shared/caverna.js';
-import { Visao } from '../../server/visao.js';
+import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
+import { Visao, VISAO } from '../../server/visao.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 let semente = 20261207;
@@ -846,4 +855,187 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   s.lotes.delete('tF'); s.refazerSolidosLotes();
   ok(N.ruins === 0 && z0 === 0 && N.k === 13 && ['peça tirada', 'peça posta em outro lugar', 'área de base nova em cima de um terreno', 'chão nivelado 3 m acima embaixo de um terreno da base', 'casa do mapa nova embaixo de um terreno', 'base andou 4 m'].every((r) => N.mudou.includes(r)),
     `peças sólidas com o chão guardado iguais às da conta de antes em ${N.k} mudanças (o chão mudou de verdade em ${N.mudou.length}: ${N.mudou.join(', ')}), com 0 e -0 e sem número`);
+}
+
+// ---------- 16: o telhado das casas de jogador só nas células da caixa dele (terreno.js porCaixa) ----------
+{
+  // as contas de antes (até 07/12): as peças de `sempre` (o telhado de cada casa de jogador) em todo ponto, depois as da
+  // célula de 8 m. A grade guarda as duas listas como antes (sempre e m)
+  const k8 = (x, z) => Math.floor(x / 8) * 10007 + Math.floor(z / 8);
+  const alturaAntes = (x, z, y) => {
+    let h = chaoDoRelevo(x, z), topo = Infinity;
+    const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) { h = cv; const dc = dentroDosTuneis(x, z, y); if (dc) topo = dc.y + dc.teto; }
+    const G = T.gradeSolidos();
+    for (const r of G.sempre) { const a = T.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    for (const r of G.m.get(k8(x, z)) || []) { const a = T.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    if (T.tampos.size) h = Math.max(h, T.tampoEm(x, z));
+    return h;
+  };
+  const tetoAntes16 = (x, z, y) => {
+    let t = Infinity;
+    const cv = dentroDosTuneis(x, z, y); if (cv) t = cv.y + cv.teto;
+    const G = T.gradeTeto(), lim = y + ACIMA;
+    for (const r of G.sempre) if (r.base > lim && r.base < t && T.alturaCasa(r, x, z) >= 0) t = r.base;
+    for (const r of G.m.get(k8(x, z)) || []) if (r.base > lim && r.base < t && T.alturaCasa(r, x, z) >= 0) t = r.base;
+    return t;
+  };
+  const rochaAntes16 = (x, z, y) => {
+    const G = T.gradeSolidos(), O = G.ordem;
+    let melhor = null, h = 0.05, mi = Infinity;
+    for (const r of [...G.sempre, ...(G.m.get(k8(x, z)) || [])]) { const a = T.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
+    return melhor;
+  };
+  const maiorAntes = (x, z, h) => {
+    if (!(h >= 0)) { for (const r of [...T.rochas, ...T.casas]) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } return h; }
+    const G = T.gradeFixa();
+    for (const r of [...G.sempre, ...(G.m.get(k8(x, z)) || [])]) { const a = T.alturaNa(r, x, z); if (a > h) h = a; }
+    return h;
+  };
+  const L16 = { n: 0, ruins: 0, telhado: 0, sobTelhado: 0, rochaTelhado: 0, fixa: 0, neg: 0, pos: 0, grande: 0, empate: 0, resto: 0, alto: 0 };
+  let marcados = {}; // peças de mentira que contam (rochaEm devolve uma delas)
+  const ver = (x, z, y, rot) => {
+    L16.n++;
+    const a = [T.altura(x, z, y), T.teto(x, z, y), T.rochaEm(x, z, y), T.maiorFixa(x, z, 0), T.maiorFixa(x, z, 1.5), T.maiorFixa(x, z, -1)];
+    const b = [alturaAntes(x, z, y), tetoAntes16(x, z, y), rochaAntes16(x, z, y), maiorAntes(x, z, 0), maiorAntes(x, z, 1.5), maiorAntes(x, z, -1)];
+    if (!a.every((v, i) => Object.is(v, b[i]))) { L16.ruins++; if (L16.ruins < 6) console.error('terreno diferente', rot, x, z, y, a.map((v) => (v?.casa ? 'peça' : v)), b.map((v) => (v?.casa ? 'peça' : v))); }
+    const cel = T.gradeSolidos().sempre.filter((r) => r.cel);
+    if (cel.some((r) => { const v = T.alturaNa(r, x, z, y); return v >= 0 && v === b[0]; })) L16.telhado++;
+    if (b[1] < Infinity && T.gradeTeto().sempre.some((r) => r.cel && Object.is(r.base, b[1]) && T.alturaCasa(r, x, z) >= 0)) L16.sobTelhado++;
+    if (b[2]?.cel) L16.rochaTelhado++;
+    if (T.gradeFixa().sempre.some((r) => r.cel && T.alturaNa(r, x, z) === b[3] && b[3] > 0)) L16.fixa++;
+    if (Object.is(b[1], -0)) L16.neg++;
+    if (Object.is(b[1], 0)) L16.pos++;
+    if (b[2] && b[2] === marcados.grande) L16.grande++;
+    if (b[2] && b[2] === marcados.empate) L16.empate++;
+    if (b[2] && b[2] === marcados.resto) L16.resto++;
+    if (b[2] && b[2] === marcados.alto) L16.alto++;
+  };
+  // o próximo número de verdade acima (s = 1) ou abaixo (s = -1)
+  const f64 = new Float64Array(1), i64 = new BigInt64Array(f64.buffer);
+  const prox = (x, s) => { if (!Number.isFinite(x)) return x; if (x === 0) return s * Number.MIN_VALUE; f64[0] = x; i64[0] += (x > 0) === (s > 0) ? 1n : -1n; return f64[0]; };
+  // a caixa de um telhado pelos quadrados dele (a mesma de pecasCasaSolidas; serve também para quem perdeu o x0)
+  const caixa = (r) => { const xs = r.cel.map(([x]) => x), zs = r.cel.map(([, z]) => z), m = r.g + r.beiral; return [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]; };
+  const pontosTelhado = (r, rot, sorteados = 120) => {
+    const [x0, x1, z0, z1] = caixa(r);
+    const lado = (a0, a1) => {
+      const l = [a0, a1, prox(a0, -1), prox(a0, 1), prox(a1, -1), prox(a1, 1), a0 - 1e-9, a1 + 1e-9, (a0 + a1) / 2, a0 - 0.6, a1 + 0.6];
+      for (let i = Math.floor(a0 / 8) - 1; i <= Math.floor(a1 / 8) + 1; i++) l.push(8 * i, prox(8 * i, -1), prox(8 * i, 1)); // as bordas das células
+      return l;
+    };
+    const xs = lado(x0, x1), zs = lado(z0, z1), b = r.base;
+    const ys = [b - ACIMA, prox(b - ACIMA, -1), prox(b - ACIMA, 1), b - 3, b + 0.2, r.y1 + 2, 0, -1];
+    for (const x of xs) for (const z of zs) for (const y of ys) ver(x, z, y, rot);
+    for (let k = 0; k < sorteados; k++) { const x = x0 - 2 + rnd() * (x1 - x0 + 4), z = z0 - 2 + rnd() * (z1 - z0 + 4); for (const y of ys) ver(x, z, y, rot); }
+  };
+  // 1) os telhados das casas dos bots (parte 15 ergueu as casas): cada um, as bordas da caixa, um número antes e depois,
+  // as bordas das células e sorteados, em alturas em volta da base dele (o teto e o chão mudam lá)
+  const reais = T.doJogador.filter((r) => r.cel);
+  for (const r of reais) pontosTelhado(r, 'telhado de casa de bot');
+  // uma casa mudou (um quadrado de telhado tirado e posto de volta): a grade é refeita
+  const Lt = [...s.lotes.values()].find((L) => L.dono && L.pecas.filter((p) => p.k === 'telhado').length > 1);
+  if (Lt) {
+    const i = Lt.pecas.findIndex((p) => p.k === 'telhado'), p = Lt.pecas[i];
+    Lt.pecas.splice(i, 1); s.refazerSolidosLotes();
+    for (const r of T.doJogador.filter((q) => q.cel)) if (Math.abs(r.x - p.x) < 20 && Math.abs(r.z - p.z) < 20) pontosTelhado(r, 'quadrado de telhado tirado', 40);
+    Lt.pecas.splice(i, 0, p); s.refazerSolidosLotes();
+    for (const r of T.doJogador.filter((q) => q.cel)) if (Math.abs(r.x - p.x) < 20 && Math.abs(r.z - p.z) < 20) pontosTelhado(r, 'quadrado de telhado de volta', 40);
+  }
+  // pelo mundo, e sem número
+  for (let k = 0; k < 20000; k++) { const x = (rnd() - 0.5) * 3000, z = (rnd() - 0.5) * 3000; ver(x, z, [-1, 0, 2, 6][k % 4], 'sorteado'); }
+  const r0 = reais[0];
+  for (const [x, z] of [[NaN, r0.z], [r0.x, NaN], [Infinity, r0.z], [r0.x, -Infinity], [-0, -0], [0, -0], [1e300, -1e300]]) for (const y of [-1, 0, r0.base, NaN, Infinity]) ver(x, z, y, 'sem número');
+
+  // 2) telhados de mentira (pecasCasaSolidas de um terreno sem chão), longe de tudo: sem caixa conhecida (x0 sem número) e
+  // com caixa grande demais (passa de 64 células): ficam em todas as células, na ordem de antes. No mesmo lugar, um com
+  // caixa e base 0 antes de um sem caixa com base -0 (o teto é o primeiro: 0) e o contrário (-0); dois iguais (empate: o
+  // primeiro); um sem caixa sozinho numa célula sem telhado com caixa; e um sem caixa mais alto depois de um com caixa
+  const telhado = (x, z, mod = {}) => Object.assign(pecasCasaSolidas({ pecas: [{ k: 'fundacao', x, z, r: 0 }, { k: 'telhado', x, z, r: 1 }, { k: 'telhado', x: x + 2, z, r: 1 }, { k: 'telhado', x, z: z + 2, r: 0 }] }, () => 0).find((p) => p.cel), mod);
+  const X = 3601, Z = 3601;
+  const Rb1 = telhado(X, Z, { base: 0 }), Rr1 = telhado(X, Z, { base: -0, x0: NaN });
+  const Rr2 = telhado(X + 40, Z, { base: -0, x0: NaN }), Rb2 = telhado(X + 40, Z, { base: 0 });
+  const Rg = telhado(X + 80, Z); Object.assign(Rg, { x0: Rg.x0 - 300, x1: Rg.x1 + 300 });
+  const Re1 = telhado(X + 120, Z), Re2 = telhado(X + 120, Z), Rr3 = telhado(X + 160, Z, { x0: NaN });
+  const Rb3 = telhado(X + 280, Z), Rr4 = telhado(X + 280, Z, { x0: NaN, base: 5 });
+  const dj0 = T.doJogador;
+  marcados = { grande: Rg, empate: Re1, resto: Rr3, alto: Rr4 };
+  T.porCasasDosJogadores([...dj0, Rb1, Rr1, Rr2, Rb2, Rg, Re1, Re2, Rr3, Rb3, Rr4]);
+  const Gs = T.gradeSolidos();
+  ok([Rr1, Rr2, Rg, Rr3, Rr4].every((r) => Gs.resto.includes(r)) && ![Rb1, Rb2, Re1, Re2, Rb3].some((r) => Gs.resto.includes(r)) && Gs.s.get(k8(X, Z))?.indexOf(Rb1) < Gs.s.get(k8(X, Z))?.indexOf(Rr1) && Gs.s.get(k8(X + 40, Z))?.indexOf(Rr2) < Gs.s.get(k8(X + 40, Z))?.indexOf(Rb2),
+    'telhado sem caixa conhecida e com caixa grande demais: em todas as células, na ordem de antes');
+  for (const r of [Rb1, Rr2, Rg, Re1, Rr3, Rb3]) pontosTelhado(r, 'telhado de mentira', 60);
+  // as casas do mapa (o chão embaixo das peças dos terrenos: maiorFixa) também com telhado, com e sem caixa
+  const nC = T.casas.length, Rf1 = telhado(X + 200, Z), Rf2 = telhado(X + 240, Z, { x0: NaN });
+  T.casas.push(Rf1, Rf2);
+  for (const r of [Rf1, Rf2]) pontosTelhado(r, 'telhado nas casas do mapa', 60);
+  T.casas.length = nC; T.porCasasDosJogadores(dj0);
+  for (const r of reais.slice(0, 3)) pontosTelhado(r, 'de volta às casas dos bots', 20);
+  ok(L16.ruins === 0 && reais.length >= 10 && L16.telhado > 5000 && L16.sobTelhado > 5000 && L16.rochaTelhado > 5000 && L16.fixa > 500 && L16.neg > 100 && L16.pos > 100 && L16.grande > 50 && L16.empate > 50 && L16.resto > 50 && L16.alto > 50,
+    `altura, teto, peça mais alta e chão do mapa com o telhado só nas células da caixa dele iguais aos de antes em ${L16.n} pontos (${reais.length} telhados de casas de bots e 11 de mentira: as bordas da caixa, um número antes e depois, as bordas das células e sorteados; ${L16.telhado} com o telhado na altura, ${L16.sobTelhado} debaixo de telhado, ${L16.rochaTelhado} em cima dele, ${L16.fixa} no chão do mapa; sem caixa conhecida e caixa grande demais em todas as células, na ordem de antes: teto 0 em ${L16.pos} e -0 em ${L16.neg}, em cima do grande em ${L16.grande}, do sem caixa em ${L16.resto} e do sem caixa mais alto depois de um com caixa em ${L16.alto}; empate em ${L16.empate}; casa mudando; sem número)`);
+}
+
+// ---------- 17: as árvores batidas no envio (visao.js Veio): a chave e o texto de cada uma só para o celular perto ----------
+{
+  // o envio de antes: cada veio da foto com a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
+  class VisaoAntes extends Visao {
+    preparar(foto, eventos) {
+      const ctx = super.preparar(foto, eventos);
+      if (ctx.veiosL) ctx.veiosL = (foto.veios || []).flatMap((v) => { const c = this.onde(v[0]); return c ? [{ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(foto.tempo + v[2]), s: JSON.stringify(v) }] : []; });
+      return ctx;
+    }
+  }
+  // e a regra do envio escrita aqui também, por fora do server/visao.js (o envio de antes acima usa o paraJogador de
+  // agora, então um erro nele valeria para os dois): só os de perto (até VISAO.veio m), cada um de novo só quando a chave
+  // muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s
+  const memoria = new Map(); let passosM = 0;
+  const L17 = { passos: 0, fotos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, comVeios: 0, enviados: 0, maxLista: 0 };
+  const onde = (id) => s.coletaveis.get(id);
+  const vN = new Visao(onde), vA = new VisaoAntes(onde);
+  // como na Oracle: quase todas as árvores batidas nas últimas 24 h, com cargas e hora de voltar variadas; umas voltando
+  // durante o teste e umas com a hora de voltar perto do meio segundo (a chave arredonda)
+  const arv = [...s.coletaveis.values()].filter((no) => no.tipo === 'arvore');
+  const fr = [0.004, 0.005, 0.006, 0.495, 0.5, 0.505, 0.994, 0.995, 0.996, 0.25];
+  arv.forEach((no, i) => { if (i % 10 !== 9) s.veiosComuns.set(no.id, { n: i % 3, volta: Math.floor(s.tempo) + (i % 4 === 0 ? 5 + (i % 60) : 300 + (i % 86000)) + fr[i % fr.length] }); });
+  // as bordas da lista: a hora de voltar igual a agora (não entra), um pouco depois, sem número e cargas -0
+  const ex = arv.slice(-6);
+  s.veiosComuns.set(ex[0].id, { n: 1, volta: s.tempo }); s.veiosComuns.set(ex[1].id, { n: 1, volta: s.tempo + 1e-9 });
+  s.veiosComuns.set(ex[2].id, { n: 2, volta: NaN }); s.veiosComuns.set(ex[3].id, { n: -0, volta: s.tempo + 40.005 });
+  s.veiosComuns.set('nao-existe-no-mapa', { n: 1, volta: s.tempo + 50 }); // sem lugar (onde dá nada): fica fora do envio
+  // quem recebe: os heróis (bots, como se fossem celulares) e um id que não está no mundo
+  const ids = [...s.jogadores.values()].filter((j) => !j.criando).map((j) => j.id).slice(0, 16).concat(['ninguem']);
+  // metade deles perto das árvores batidas (cada um a até 60 m de uma)
+  ids.slice(0, 8).forEach((id, i) => { const j = s.jogadores.get(id), a = arv[(i * 97) % arv.length]; if (j && a) { j.x = a.x + 20; j.z = a.z - 15; } });
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 1300; i++) {
+    const ev = s.passo(0.05); L17.passos++;
+    if (i % 100 === 50) { let k = 0; for (const [id, v] of s.veiosComuns) { if (k++ % 13 === 0) { if (v.n > 0) v.n--; else v.volta += 0.5; } } } // batidas e horas novas: a chave muda
+    if (i % 250 === 125) { let k = 0; for (const id of [...s.veiosComuns.keys()]) if (k++ % 17 === 0) s.veiosComuns.delete(id); } // voltaram
+    const f = s.foto(); L17.fotos++;
+    L17.maxLista = Math.max(L17.maxLista, f.veios.length);
+    const cN = vN.preparar(f, ev), cA = vA.preparar(f, ev);
+    passosM++;
+    if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
+    const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j); for (const e of f.inimigos) posM.set(e.id, e);
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
+    for (const id of ids) {
+      const a = vN.paraJogador(cN, id), b = vA.paraJogador(cA, id); L17.msgs++;
+      let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
+      const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
+      let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
+      if (veiosA !== '[' + esperado.join(',') + ']') { L17.ruinsRegra++; if (L17.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
+      if (a !== b) { L17.ruins++; if (L17.ruins < 4) console.error('mensagem diferente no passo', i, id, a.length, b.length); continue; }
+      const m = /"veios":\[(.*?)\],"plantadas"/.exec(a); if (m && m[1]) { L17.comVeios++; L17.enviados += m[1].split('],[').length; }
+    }
+  }
+  console.warn = warn;
+  for (const id of ids) {
+    const a = vN.veiosVistos.get(id), b = vA.veiosVistos.get(id);
+    if (JSON.stringify([...(a || [])]) !== JSON.stringify([...(b || [])])) { L17.ruins++; console.error('veios vistos diferentes', id); }
+    if (JSON.stringify([...(a || [])]) !== JSON.stringify([...(memoria.get(id) || [])])) { L17.ruinsRegra++; console.error('veios vistos fora da regra', id); }
+  }
+  ok(L17.ruins === 0 && L17.fotos === 1300 && L17.msgs === 1300 * ids.length && L17.maxLista > 2000 && L17.comVeios > 500 && L17.enviados > 5000,
+    `envio com a chave e o texto de cada veio só para o de perto: as mesmas ${L17.msgs} mensagens que o envio de antes (${L17.fotos} fotos com até ${L17.maxLista} árvores batidas, ${ids.length} celulares, ${L17.comVeios} mensagens com veios, ${L17.enviados} veios enviados; com batidas novas, horas novas, voltando, a hora de voltar igual a agora, sem número, cargas -0 e a memória de 30 s e de 1 s), e a mesma memória de cada um no fim`);
+  ok(L17.ruinsRegra === 0, `os veios de cada uma das ${L17.msgs} mensagens e a memória de cada um no fim iguais aos da regra escrita no teste (só os de perto, de novo só quando a chave muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s)`);
 }

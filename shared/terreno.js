@@ -77,7 +77,7 @@ function alturaRampa(c, x, z) {
   return h;
 }
 
-const GRADE_SOL = 8, NADA = []; // gradeSolidos
+const GRADE_SOL = 8, NADA = [], CAIXA_MAX = 64; // gradeSolidos
 // põe a peça em toda célula de 8 m que o círculo dela (R, o mesmo corte de alturaNa/alturaCasa) toca; sem R conhecido
 // (telhado em células) ela fica em `sempre`
 function gradear(m, sempre, r) {
@@ -88,6 +88,24 @@ function gradear(m, sempre, r) {
       const c = i * 10007 + j; let l = m.get(c); if (!l) m.set(c, (l = [])); l.push(r);
     }
   }
+}
+// as peças de `sempre` por célula (2026-12-07, desempenho do servidor): o telhado de cada casa de jogador (cel) ficava em
+// `sempre` e era perguntado em todo ponto do mundo, a cada altura, teto e rochaEm (com ~50 casas, metade do custo delas).
+// Fora da caixa dele (x0..x1, z0..z1) alturaTelhado dá -1 antes de qualquer conta, então ele entra só nas células que a
+// caixa toca. A lista de cada célula fica na ordem de `sempre`, com quem não tem caixa conhecida (resto) em todas; e quem
+// fica de fora só dava -1, que não muda a altura (só conta >= 0), o teto (só conta >= 0) nem a rocha (só conta > 0,05)
+function porCaixa(sempre) {
+  const s = new Map(), resto = [];
+  for (const r of sempre) {
+    const ok = r.casa && r.cel && Number.isFinite(r.x0) && Number.isFinite(r.x1) && Number.isFinite(r.z0) && Number.isFinite(r.z1);
+    const i0 = ok ? Math.floor(r.x0 / GRADE_SOL) : 0, i1 = ok ? Math.floor(r.x1 / GRADE_SOL) : 0;
+    const j0 = ok ? Math.floor(r.z0 / GRADE_SOL) : 0, j1 = ok ? Math.floor(r.z1 / GRADE_SOL) : 0;
+    if (!ok || (i1 - i0 + 1) * (j1 - j0 + 1) > CAIXA_MAX) { resto.push(r); for (const l of s.values()) l.push(r); continue; }
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) { const c = i * 10007 + j; let l = s.get(c); if (!l) s.set(c, (l = resto.slice())); l.push(r); }
+    }
+  }
+  return { s, resto };
 }
 export class Terreno {
   constructor(mapa) {
@@ -215,7 +233,7 @@ export class Terreno {
       if (!ordem.has(r)) ordem.set(r, ordem.size);
       gradear(m, sempre, r);
     }
-    this._gSol = this.solidos; this._gSolN = this.solidos.length; this._gradeSol = { m, sempre, ordem };
+    this._gSol = this.solidos; this._gSolN = this.solidos.length; this._gradeSol = { m, sempre, ordem, ...porCaixa(sempre) };
     return this._gradeSol;
   }
   // a mesma grade, só das casas (as da vila e as dos jogadores): o teto. Refeita quando uma das duas listas troca
@@ -225,7 +243,7 @@ export class Terreno {
     const m = new Map(), sempre = [];
     for (const r of C) gradear(m, sempre, r);
     for (const r of J) gradear(m, sempre, r);
-    this._gTetoC = C; this._gTetoCN = C.length; this._gTetoJ = J; this._gTetoJN = J.length; this._gradeTeto = { m, sempre };
+    this._gTetoC = C; this._gTetoCN = C.length; this._gTetoJ = J; this._gTetoJN = J.length; this._gradeTeto = { m, sempre, ...porCaixa(sempre) };
     return this._gradeTeto;
   }
   // a mesma grade, só das peças fixas do mapa (rochas e casas da vila; sem as casas dos jogadores). Refeita quando uma das
@@ -236,7 +254,7 @@ export class Terreno {
     const m = new Map(), sempre = [];
     for (const r of R) gradear(m, sempre, r);
     for (const r of C) gradear(m, sempre, r);
-    this._gFixaR = R; this._gFixaRN = R.length; this._gFixaC = C; this._gFixaCN = C.length; this._gradeFixa = { m, sempre };
+    this._gFixaR = R; this._gFixaRN = R.length; this._gFixaC = C; this._gFixaCN = C.length; this._gradeFixa = { m, sempre, ...porCaixa(sempre) };
     return this._gradeFixa;
   }
   // o maior entre h e a altura das rochas e casas do mapa em (x, z): o chão embaixo das peças dos terrenos (shared/simulacao.js
@@ -250,9 +268,9 @@ export class Terreno {
       for (const r of this.casas) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
       return h;
     }
-    const G = this.gradeFixa();
-    for (const r of G.sempre) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
-    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+    const G = this.gradeFixa(), k = Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL);
+    for (const r of G.s.get(k) || G.resto) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
+    for (const r of G.m.get(k) || NADA) { const a = this.alturaNa(r, x, z); if (a > h) h = a; }
     return h;
   }
   // altura do chão (0, ou o relevo: montanha e lagos, shared/relevo.js) ou da pedra (ou telhado) mais alto naquele ponto
@@ -264,9 +282,10 @@ export class Terreno {
     const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) { h = cv; const dc = dentroDosTuneis(x, z, y); if (dc) topo = dc.y + dc.teto; } // e as cavernas do mundo grande
     // só as peças da célula de 8 m do ponto (gradeSolidos; antes passava pelas ~320 a cada pergunta: 2026-11-30, desempenho
     // dos bots). O máximo é o mesmo: peça fora da célula devolvia -1 (fora do raio R dela)
-    const G = this.gradeSolidos();
-    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
-    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
+    // (o telhado das casas de jogador só nas células da caixa dele: porCaixa)
+    const G = this.gradeSolidos(), k = Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL);
+    for (const r of G.s.get(k) || G.resto) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    for (const r of G.m.get(k) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; } // -1 = fora da peça (no lago o chão fica abaixo de -1)
     if (this.tampos.size) h = Math.max(h, this.tampoEm(x, z));
     return h;
   }
@@ -276,18 +295,18 @@ export class Terreno {
   teto(x, z, y) {
     let t = Infinity;
     const cv = dentroDosTuneis(x, z, y); if (cv) t = cv.y + cv.teto; // o teto da caverna
-    const G = this.gradeTeto(), lim = y + ACIMA;
-    for (const r of G.sempre) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
-    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
+    const G = this.gradeTeto(), lim = y + ACIMA, k = Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL);
+    for (const r of G.s.get(k) || G.resto) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
+    for (const r of G.m.get(k) || NADA) if (r.base > lim && r.base < t && this.alturaCasa(r, x, z) >= 0) t = r.base;
     return t;
   }
   // qual rocha está mais alta naquele ponto. Só as peças da célula (gradeSolidos; 2026-12-07: a parede de casa à frente
   // perguntava isto 56 vezes, cada uma passando pelas ~620 peças). Empate de altura: vale a primeira da lista, como antes
   rochaEm(x, z, y) {
-    const G = this.gradeSolidos(), O = G.ordem;
+    const G = this.gradeSolidos(), O = G.ordem, k = Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL);
     let melhor = null, h = 0.05, mi = Infinity;
-    for (const r of G.sempre) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
-    for (const r of G.m.get(Math.floor(x / GRADE_SOL) * 10007 + Math.floor(z / GRADE_SOL)) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
+    for (const r of G.s.get(k) || G.resto) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
+    for (const r of G.m.get(k) || NADA) { const a = this.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
     return melhor;
   }
   // O que tem à frente (direção ry): a maior altura até "ate" metros e a distância até a pedra passar de "acima"
