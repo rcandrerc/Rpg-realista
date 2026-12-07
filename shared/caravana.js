@@ -440,7 +440,12 @@ export const Caravana = {
       if (j.prog.pack && vaiNoCarro < cabe) { const pk = j.prog.pack; j.prog.pack = null; this.packNoChao({ ...pk, car: K.id }, j.x - Math.sin(j.ry || 0) * 0.8, j.z - Math.cos(j.ry || 0) * 0.8); j.progSujo = true; return true; }
       const cheio = vaiNoCarro + (j.prog.pack ? 1 : 0) >= Math.min(K.n, cabe + 1); // o carrinho + as costas do líder
       if (K.feitos >= K.n || cheio || (!j.prog.pack && (K.travou || 0) > 2)) {
-        if (K.missao && !K.solta && K.feitos) { this.pararAmiga(j); return true; } // missão de escolta: espera quem vai escoltar chegar a 5 m (shared/reputacao.js)
+        if (K.missao && !K.solta && K.feitos) { // missão de escolta: espera do lado do carrinho, no mercador. 2026-12-07 (simulador das
+          // missões): caído e renascido no totem, ficava esperando lá, e o jogador no mercador nunca o achava (a missão travava)
+          const v = c?.chao || vaga(A), dv = dist(v, j);
+          if (dv > 4) { if (dv > 30) this.irLongeAmiga(j, v.x, v.z, dt); else this.irDireto(j, v.x, v.z, false); return true; }
+          this.pararAmiga(j); return true;
+        } // missão de escolta: espera quem vai escoltar chegar a 5 m (shared/reputacao.js)
         if (!this.packsCaravana(K.id).length && !nas) { K.fase = K.feitos ? 'ir' : 'fim'; if (!K.feitos) K.ok = false; }
         else this.pararAmiga(j);
         return true;
