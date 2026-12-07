@@ -42,8 +42,8 @@ export const PARTES_PASSO = {
   cadaDentro: 5, // mede por dentro 1 passo a cada 5
   mostrarDentro: 14, // contas por dentro listadas (as mais caras por passo)
   // raras: funções da Simulacao medidas em toda chamada (rodam pouco; o que importa é a chamada mais longa)
-  raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca'],
-  mostrarRaras: 10, // raras listadas (as de chamada mais longa)
+  raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca', 'salvarClasNpc', 'aplicarFuncao', 'encomendaAmiga'],
+  mostrarRaras: 12, // raras listadas (as de chamada mais longa)
 };
 
 const MARCA = Symbol('partesPasso'), MARCA_D = Symbol('partesPassoDentro'), MARCA_R = Symbol('partesPassoRaras');

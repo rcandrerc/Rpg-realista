@@ -2121,7 +2121,11 @@ export const Cla = {
     if (!this.clasNpc) this.carregarClasNpc(null);
     if (!this.genteOnline()) return; // sem ninguém no mundo (nem painel do clã aberto), o líder não tem corpo
     const agora = Date.now(), R = CLAS_NPC_REGRAS;
-    for (const C of CLAS_NPC) {
+    // os clãs bot vão para o banco uma vez, no fim, se algum mudou (2026-12-07, desempenho do servidor: antes cada clã que
+    // mudou gravava o estado de TODOS, até 12 vezes no mesmo passo, cada uma com o JSON inteiro e uma escrita no banco; eram
+    // os passos acima de 50 ms que sobravam na Oracle, 1 vez por minuto). O jogo é o mesmo; o banco fica com o estado do fim
+    let salvar = false;
+    try { for (const C of CLAS_NPC) {
       const E = this.clasNpc[C.id], L = this.liderNpc(C); if (!L) continue;
       let mudou = false;
       // o líder bot comanda como um jogador (André 2026-11-22: "como se fosse um ser humano"): dá função a quem está sem,
@@ -2213,8 +2217,8 @@ export const Cla = {
           for (const o of this.jogadores.values()) if (!o.bot && this.racaDe(o) !== C.raca) this.evento({ t: 'aviso', para: o.id, texto: `${this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || 'O líder'} recrutou ${m.nome} para os ${C.n}` });
         }
       }
-      if (mudou) this.salvarClasNpc();
-    }
+      if (mudou) salvar = true;
+    } } finally { if (salvar) this.salvarClasNpc(); } // também se um clã der erro no meio (os de antes dele já mudaram)
     this.passoBasesNpc?.(); // as bases dos clãs bot (shared/base.js)
   },
   // as marcas de recomeço do bot no save novo (sem elas, amigaEntrar acharia que o recomeço não foi feito e zeraria o save)

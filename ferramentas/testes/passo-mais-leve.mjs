@@ -27,10 +27,14 @@
 //     limite de 10 m (exatos, um número abaixo e um acima), empate, nível alto, fora do campo, caverna e nos passos de
 //     verdade (na caçada, a busca continua sem limite). E loteDaAmiga lê this.AMIGA.conta uma vez (no bot cada leitura
 //     passava pela janela dele): o mesmo lote.
+// 12. clãs bot no banco (cla.js passoClasNpc, 1 vez por minuto): uma gravação no fim, se algum clã mudou, com o estado do
+//     fim; antes cada clã que mudou gravava o estado de todos (até 12 gravações com o JSON inteiro e uma escrita no banco no
+//     mesmo passo: os passos acima de 50 ms que sobravam na Oracle). Todos mudando, um só (cada um dos 12), nada mudando,
+//     um clã dando erro no meio e pelo passo de verdade. O jogo é o mesmo (a gravação só escreve no banco).
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
-import './_relogio-fixo.mjs';
+import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC } from '../../shared/dados.js';
 import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
@@ -545,4 +549,67 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(L11.ruinsN === 0 && L11.ir > 50 && L11.cacar > 300,
     `nos passos de verdade, a mesma decisão na ida em ${L11.ir} buscas (${L11.irBriga} brigas no caminho, ${L11.irLonge} com monstro a mais de 10 m) e o mesmo alvo em ${L11.cacar + L11.outros} buscas na caçada e fora dela`);
   ok(L11.ruinsL === 0 && L11.achouL > 10, `loteDaAmiga igual ao de antes em ${L11.lotes} perguntas (${L11.achouL} com lote)`);
+}
+
+// ---------- 12: os clãs bot vão para o banco uma vez por minuto, com o estado do fim (cla.js passoClasNpc) ----------
+{
+  const P = Object.getPrototypeOf(s), Q = { ruins: 0, chamadas: 0, todos: 0, antesTodos: 0, um: 0, quietas: 0, mexeu: 0, erro: 0, natural: 0, natGrav: 0 };
+  // cada gravação: o estado (JSON) e se veio do próprio passoClasNpc (o fim do minuto) ou de uma conta dentro dele (jantar,
+  // caravana, baú... essas gravam como antes)
+  let gravs = null, fimLaco = null;
+  s.aoClasNpc = (est) => {
+    const pilha = new Error().stack.split('\n'), i = pilha.findIndex((l) => l.includes('salvarClasNpc'));
+    gravs?.push({ json: JSON.stringify(est), direta: i > 0 && /\bpassoClasNpc \(.*shared\/cla\.js/.test(pilha[i + 1] || '') });
+  };
+  s.passoBasesNpc = function (...a) { fimLaco = JSON.stringify(this.clasNpc); return P.passoBasesNpc?.apply(this, a); }; // logo depois do laço dos clãs
+  let ultima = null;
+  s.passoClasNpc = function () {
+    const antes = JSON.stringify(this.clasNpc); gravs = []; fimLaco = null;
+    try { return P.passoClasNpc.call(this); } finally {
+      const g = gravs, d = g.filter((x) => x.direta); gravs = null;
+      Q.chamadas++;
+      ultima = { antes, fim: fimLaco, depois: JSON.stringify(this.clasNpc), g, d };
+    }
+  };
+  // a gravação do fim: no máximo uma por chamada, a última da chamada e com o estado do fim do laço (fim: o JSON logo antes
+  // das bases; com erro, o de quando o erro saiu)
+  const conferir = (r, rot, fim = r.fim, deve = true) => {
+    const bom = r.d.length === (deve ? 1 : 0) && (!deve || (r.g[r.g.length - 1] === r.d[0] && r.d[0].json === fim));
+    if (!bom) { Q.ruins++; if (Q.ruins < 6) console.error('clãs no banco diferente', rot, 'gravações do fim:', r.d.length, 'todas:', r.g.length, 'estado do fim igual:', r.d.map((x) => x.json === fim)); }
+    return bom;
+  };
+  const C1 = CLAS_NPC.filter((C) => s.clasNpc?.[C.id] && s.liderNpc(C)), velho = (C) => { s.clasNpc[C.id].visto = Date.now() - 700e3; }; // mais de 10 min sem visita: o clã marca que mudou
+  s.passoClasNpc(); // a primeira do mundo (o tempo fora, as funções): daqui para frente, só o que cada caso mexe
+  // todos mudando: antes, uma gravação por clã
+  for (const C of C1) velho(C);
+  s.passoClasNpc(); if (conferir(ultima, 'todos')) { Q.todos++; Q.antesTodos = C1.length; }
+  // um só mudando (cada um): a gravação sai mesmo que os clãs depois dele não mudem; e logo depois, nada mudando
+  for (const C of C1) {
+    velho(C); s.passoClasNpc(); if (conferir(ultima, 'um: ' + C.id)) Q.um++;
+    s.passoClasNpc();
+    if (ultima.antes === ultima.fim && ultima.g.length === ultima.d.length) { if (conferir(ultima, 'nada mudou: ' + C.id, ultima.fim, false)) Q.quietas++; } // nada mudou e nada de dentro gravou
+    else { Q.mexeu++; if (ultima.d.length) conferir(ultima, 'depois: ' + C.id); }
+  }
+  // um clã dando erro no meio: o que os de antes mudaram vai para o banco (antes também ia), com o estado de quando parou
+  {
+    const ultimo = C1[C1.length - 1], boom = new Error('teste: erro no clã');
+    s.missaoClaNpc = function (C, ...a) { if (C === ultimo) throw boom; return P.missaoClaNpc?.call(this, C, ...a); };
+    velho(C1[0]);
+    let pegou = null; try { s.passoClasNpc(); } catch (e) { pegou = e; }
+    delete s.missaoClaNpc;
+    if (pegou === boom && ultima.fim === null && conferir(ultima, 'erro no meio', ultima.depois)) Q.erro++;
+    else if (pegou !== boom || ultima.fim !== null) { Q.ruins++; console.error('erro no meio: o erro não saiu do passoClasNpc', pegou?.message, ultima.fim === null); }
+  }
+  // pelo passo de verdade (o minuto do clã no s.passo), com o relógio andando
+  for (let k = 0; k < 3; k++) {
+    relogio.andar(60e3); if (k === 0) velho(C1[1]);
+    s.claT = 60; const n0 = Q.chamadas; s.passo(0.05);
+    if (Q.chamadas !== n0 + 1) { Q.ruins++; console.error('o minuto do clã não rodou no passo', k); continue; }
+    Q.natural++; if (ultima.d.length) { Q.natGrav++; conferir(ultima, 'passo ' + k); } else if (ultima.antes !== ultima.fim) Q.mexeu++;
+  }
+  delete s.passoClasNpc; delete s.passoBasesNpc; s.aoClasNpc = undefined;
+  ok(Q.ruins === 0 && Q.todos === 1 && Q.antesTodos >= 10 && Q.um === C1.length && Q.erro === 1,
+    `clãs bot no banco: uma gravação no fim, com o estado do fim (todos os ${Q.antesTodos} clãs mudando: 1 gravação, antes ${Q.antesTodos}; um só mudando, cada um dos ${Q.um}; um clã dando erro no meio)`);
+  ok(Q.ruins === 0 && Q.quietas >= 6, `nada mudando, nada gravado: ${Q.quietas} chamadas (e ${Q.mexeu} em que algo mexeu: grava se um clã marcou mudança, como antes)`);
+  ok(Q.ruins === 0 && Q.natural === 3 && Q.natGrav >= 1, `pelo passo de verdade: ${Q.natural} minutos do clã (${Q.natGrav} com gravação), a mesma conta`);
 }
