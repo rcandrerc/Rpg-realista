@@ -39,7 +39,10 @@ func _ready() -> void:
 	_mat_mar.set_shader_parameter("ondas", 1.25)
 	_mat_mar.set_shader_parameter("ondas_tex", load("res://agua_ondas.png"))
 	var g: Dictionary = T.mundo_g
-	if not _da_guarda(): # abertura sem a guarda (primeira depois de mudar o mapa): monta e guarda para a próxima
+	var t_guarda := Time.get_ticks_msec()
+	var veio := _da_guarda()
+	Engine.set_meta("guarda_chao", [1 if veio else 0, Time.get_ticks_msec() - t_guarda]) # registro da entrada (lentidao.gd)
+	if not veio: # abertura sem a guarda (primeira depois de mudar o mapa): monta e guarda para a próxima
 		_gravando = true
 		for pj in range(0, int(g.nz) - 1, PEDACO):
 			for pi in range(0, int(g.nx) - 1, PEDACO):

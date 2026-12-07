@@ -18,11 +18,13 @@ func _init(terreno, chao_mat: ShaderMaterial, grama_tex: Texture2D, buraco := Ca
 	_chao_mat0 = chao_mat
 	if not T.monte.is_empty():
 		_montanha(grama_tex)
+	var t_guarda := Time.get_ticks_msec()
 	var gl = Guarda.ler(GUARDA, Guarda.chave(GUARDA_VERSAO))
 	_guarda_lagos = gl if typeof(gl) == TYPE_DICTIONARY else {}
 	var novos := {}
 	for L in T.lagos:
 		_lago(L, novos)
+	Engine.set_meta("guarda_lagos", [0 if not novos.is_empty() else 1, Time.get_ticks_msec() - t_guarda]) # registro da entrada (lentidao.gd)
 	if not novos.is_empty(): # faltou algum lago na guarda (mapa mudou, primeira abertura): grava todos
 		_guarda_lagos.merge(novos, true)
 		Guarda.gravar(GUARDA, Guarda.chave(GUARDA_VERSAO), _guarda_lagos)
