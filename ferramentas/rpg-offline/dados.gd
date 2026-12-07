@@ -141,6 +141,36 @@ const MODELO_MONSTRO := {
 const BESTIARIO_MARCOS := [25, 100, 400, 1500, 5000]
 const BESTIARIO_BONUS := 0.03
 
+# conquistas: [id, nome, tipo, alvo, ouro, {item: qtd}]
+const CONQUISTAS := [
+	["abates_100", "Caçadora", "abates", 100, 300, {"pocao_vida": 5}],
+	["abates_1000", "Exterminadora", "abates", 1000, 3000, {"essencia": 10}],
+	["abates_10000", "Lenda dos Campos", "abates", 10000, 30000, {"runa": 3}],
+	["abates_50000", "Ceifadora", "abates", 50000, 150000, {"runa": 10}],
+	["nivel_10", "Aprendiz", "nivel", 10, 200, {"pocao_mana": 5}],
+	["nivel_50", "Aventureira", "nivel", 50, 5000, {"essencia": 15}],
+	["nivel_100", "Heroína", "nivel", 100, 20000, {"runa": 3}],
+	["nivel_200", "Campeã", "nivel", 200, 80000, {"runa": 8}],
+	["nivel_300", "Lenda de Yukmei", "nivel", 300, 300000, {"runa": 20}],
+	["chefes_1", "Primeiro Colosso", "chefes", 1, 1000, {"elixir_xp": 1}],
+	["chefes_10", "Matadora de Chefes", "chefes", 10, 10000, {"elixir_xp": 3}],
+	["chefes_50", "Terror dos Chefes", "chefes", 50, 60000, {"runa": 5}],
+	["masmorra_5", "Exploradora", "masmorra", 5, 2000, {"essencia": 8}],
+	["masmorra_15", "Desbravadora", "masmorra", 15, 15000, {"runa": 2}],
+	["masmorra_30", "Senhora das Profundezas", "masmorra", 30, 60000, {"runa": 6}],
+	["coleta_25", "Mão Firme", "coleta", 25, 2000, {"elixir_xp": 1}],
+	["coleta_60", "Mestra Artesã", "coleta", 60, 20000, {"runa": 3}],
+	["coleta_99", "Grã-Mestra", "coleta", 99, 80000, {"runa": 8}],
+	["aprimorar_10", "Ferreira", "aprimorar", 10, 5000, {"essencia": 10}],
+	["aprimorar_15", "Forja Viva", "aprimorar", 15, 25000, {"runa": 4}],
+	["aprimorar_20", "Obra-Prima", "aprimorar", 20, 100000, {"runa": 10}],
+	["bestiario_10", "Estudiosa", "bestiario", 10, 5000, {"essencia": 10}],
+	["bestiario_30", "Enciclopédia Viva", "bestiario", 30, 40000, {"runa": 5}],
+]
+const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao nível %d", "chefes": "Derrote %d chefes de mundo",
+	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
+	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro"}
+
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
 	"aranha_mata": ["aranha", Color(0.35, 0.55, 0.25)], "vespa_rubra": ["vespa", Color(0.9, 0.3, 0.2)],

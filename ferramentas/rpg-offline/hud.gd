@@ -230,7 +230,7 @@ func _draw() -> void:
 	for b in botoes:
 		if b.has("ret"):
 			var r: Rect2 = b.ret
-			draw_style_box(_caixa(b.id == "heroi" and E.s.pontos > 0), r)
+			draw_style_box(_caixa(b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)), r)
 			_txt(b.texto, r.position + Vector2(0, 29), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 			continue
 		var c: Vector2 = b.c

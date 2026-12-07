@@ -407,6 +407,37 @@ func _j_mochila() -> void:
 			sel = -1
 			refazer()))
 
+# ================= conquistas =================
+func _j_conquistas() -> void:
+	var v := _painel("Conquistas (%d/%d)" % [E.s.conquistas.size(), D.CONQUISTAS.size()])
+	var c := _rolagem(v)
+	for cq in D.CONQUISTAS:
+		var feita: bool = E.s.conquistas.has(cq[0])
+		var prog := E.progresso_conquista(cq)
+		var pronta: bool = not feita and prog >= int(cq[3])
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 12)
+		c.add_child(linha)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		info.add_child(_rotulo(String(cq[1]), 22, OURO if not feita else Color(0.55, 0.8, 0.5)))
+		var premio := "%d ouro" % int(cq[4])
+		for id in cq[5]:
+			premio += ", %d %s" % [int(cq[5][id]), D.ITENS[id].nome]
+		info.add_child(_rotulo("%s  ·  %d/%d  ·  prêmio: %s" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3]), premio], 17, Color(0.85, 0.8, 0.7)))
+		if feita:
+			var r := _rotulo("Recebida", 18, Color(0.55, 0.8, 0.5))
+			r.custom_minimum_size = Vector2(180, 0)
+			linha.add_child(r)
+		else:
+			var b := _botao("Receber" if pronta else "Em andamento", func():
+				E.receber_conquista(cq)
+				jogo.som("nivel")
+				refazer(), pronta)
+			b.custom_minimum_size = Vector2(180, 50)
+			linha.add_child(b)
+
 # ================= bestiário =================
 func _j_bestiario() -> void:
 	var v := _painel("Bestiário")
@@ -514,6 +545,11 @@ func _j_heroi() -> void:
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_botao("Habilidades", func(): abrir("habilidades")))
 	c2.add_child(_botao("Bestiário", func(): abrir("bestiario")))
+	var np := E.conquistas_prontas()
+	var bc := _botao("Conquistas" + ("  (%d para receber!)" % np if np > 0 else ""), func(): abrir("conquistas"))
+	if np > 0:
+		bc.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
+	c2.add_child(bc)
 	c2.add_child(_botao("Aparência (penteado e traje)", func(): abrir("aparencia")))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Progresso", 24, OURO))

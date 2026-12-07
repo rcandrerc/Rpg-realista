@@ -20,7 +20,7 @@ static func novo() -> void:
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
 		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
-		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {},
+		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {}, "conquistas": {},
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}, "conquistas": {}}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
@@ -119,6 +119,55 @@ static func bestiario_nivel(id: String) -> int:
 		if n >= mc:
 			nv += 1
 	return nv
+
+static func progresso_conquista(c: Array) -> int:
+	match String(c[2]):
+		"abates": return int(s.abates)
+		"nivel": return int(s.nivel)
+		"chefes":
+			var n := 0
+			for k in s.chefes:
+				n += int(s.chefes[k])
+			return n
+		"masmorra":
+			var m := 0
+			for k in s.masmorras:
+				m = max(m, int(s.masmorras[k]))
+			return m
+		"coleta":
+			var m := 0
+			for k in s.coleta:
+				m = max(m, int(s.coleta[k][0]))
+			return m
+		"aprimorar":
+			var m := 0
+			for it in s.mochila + s.bau + s.equip.values():
+				if it is Dictionary and it.get("eq", false):
+					m = max(m, int(it.get("up", 0)))
+			return m
+		"bestiario":
+			var n := 0
+			for k in s.get("bestiario", {}):
+				if bestiario_nivel(k) >= 1:
+					n += 1
+			return n
+	return 0
+
+static func conquistas_prontas() -> int:
+	var n := 0
+	for c in D.CONQUISTAS:
+		if not s.conquistas.has(c[0]) and progresso_conquista(c) >= int(c[3]):
+			n += 1
+	return n
+
+static func receber_conquista(c: Array) -> void:
+	s.conquistas[c[0]] = true
+	s.ouro = int(s.ouro) + int(c[4])
+	for id in c[5]:
+		if not dar_item(id, int(c[5][id])):
+			s.bau.append({"id": id, "q": int(c[5][id])})
+	aviso("Conquista: %s! +%d ouro" % [c[1], int(c[4])], Color(1, 0.85, 0.35))
+	mexeu()
 
 static func cor_item(it: Dictionary) -> Color:
 	if it.get("eq", false):

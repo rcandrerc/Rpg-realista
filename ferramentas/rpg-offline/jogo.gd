@@ -41,6 +41,8 @@ var coletando: Dictionary = {}
 var coleta_prox := 0.0
 var golpes_pend: Array = [] # {em, fn}
 var ultimo_save := 0.0
+var conq_prontas := -1
+var _conq_olhar := 0.0
 var em_luta_ate := 0.0
 var morto_ate := 0.0
 var lugar := "vila"
@@ -353,6 +355,13 @@ func _process(dt: float) -> void:
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
 		E.salvar()
+	if t > _conq_olhar:
+		_conq_olhar = t + 3.0
+		var np := E.conquistas_prontas()
+		if conq_prontas >= 0 and np > conq_prontas:
+			E.aviso("Conquista pronta para receber! (Herói > Conquistas)", Color(1, 0.85, 0.35))
+			som("nivel", 1.4)
+		conq_prontas = np
 
 func _andar(dt: float, st: Dictionary) -> void:
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
