@@ -445,25 +445,35 @@ func atacar() -> void:
 	_escolher_alvo()
 	if alvo:
 		_virar(alvo.position)
-	var vel: float = 1.75 * (1.0 + st.vel_atk / 100.0)
+	var vel: float = 1.0 + st.vel_atk / 100.0
 	em_luta_ate = t + 6.0
 	if E.arma_tipo() == "cajado":
-		var dur := heroi.acao("magia", 1.15 / (vel / 1.75), vel * 1.05)
-		_agendar(t + dur * 0.45, func(): _lancar_bola(st.atk + st.magia, 1.0, 0.0, Color(0.5, 0.8, 1.0), 0.18))
+		# sai da preparação direto para o arremesso; a bola sai no pico do movimento da mão
+		var vm: float = 1.6 * vel
+		heroi.acao("magia", (0.8 - 0.35) / vm + 0.3, vm, 0.1, 0.35)
+		_brilho_mao(Color(0.5, 0.8, 1.0), (0.8 - 0.35) / vm)
+		_agendar(t + (0.8 - 0.35) / vm, func(): _lancar_bola(st.atk + st.magia, 1.0, 0.0, Color(0.5, 0.8, 1.0), 0.2))
 		som("magia", randf_range(1.1, 1.3))
 		return
 	if t > combo_ate:
 		combo = 0
-	var nome: String = ["atk1", "atk2", "pesado"][combo]
-	var mult: float = [1.0, 1.15, 1.7][combo]
-	var dur := heroi.acao(nome, [1.05, 1.0, 1.15][combo] / (vel / 1.75), vel * [1.0, 1.0, 1.25][combo])
+	# [animação, começo, pico do golpe (medido na mão), velocidade, multiplicador, inclinação do rastro]
+	var g: Array = [["atk1", 0.75, 1.2, 1.5, 1.0, 0.5], ["atk2", 0.5, 0.87, 1.4, 1.15, -0.45], ["atk_alto", 0.2, 0.63, 1.2, 1.7, PI * 0.42]][combo]
+	var vg: float = float(g[3]) * vel
+	var ate_pico: float = (float(g[2]) - float(g[1])) / vg
+	heroi.acao(g[0], ate_pico + 0.22, vg, 0.08, g[1])
+	var forte := combo == 2
 	combo = (combo + 1) % 3
-	combo_ate = t + dur + 0.6
+	combo_ate = t + ate_pico + 0.9
 	som("espada", randf_range(0.9, 1.1))
-	var giro_z: float = [0.5, -0.45, 0.05][(combo + 2) % 3]
-	var cor_r: Color = Color(1.0, 0.95, 0.8, 0.9) if combo != 0 else Color(1.0, 0.75, 0.35, 1.0)
-	_agendar(t + dur * 0.36, func(): _rastro(cor_r, giro_z, 2.3 if combo != 0 else 2.8))
-	_agendar(t + dur * 0.42, func(): _golpe_cone(st.atk * mult, 2.8, 75.0, combo == 0))
+	var cor_r: Color = Color(1.0, 0.95, 0.8, 0.9) if not forte else Color(1.0, 0.75, 0.35, 1.0)
+	var mult: float = g[4]
+	var giro_z: float = g[5]
+	_agendar(t + ate_pico - 0.05, func(): _rastro(cor_r, giro_z, 2.3 if not forte else 2.8))
+	_agendar(t + ate_pico, func():
+		_golpe_cone(st.atk * mult, 2.8, 75.0, forte)
+		if forte:
+			_parar(0.04))
 
 func habilidade(i: int) -> void:
 	if heroi.morto or heroi.ocupado() or ui.aberto():
@@ -1178,6 +1188,17 @@ func _ia(dt: float, t: float) -> void:
 			"vagar":
 				if d < aggro:
 					m.estado = "perseguir"
+					# chefe e elite grande rugem ao ver a Yukmei
+					if (m.chefe or m.elite) and m.nomes.has("rugir") and not m.get_meta("rugiu", false):
+						m.set_meta("rugiu", true)
+						_virar_monstro(m, hp, 1.0)
+						m.tocar_golpe("rugir", 0.9)
+						m.atordoado_ate = t + 1.8
+						m.tempo_ataque = t + 2.0
+						_agendar(t + 0.9, func():
+							if is_instance_valid(m) and m.vivo():
+								_onda(m.position, 6.0, Color(1, 0.4, 0.2))
+								_tremer(0.22))
 				elif t > m.proximo_vagar:
 					m.proximo_vagar = t + randf_range(3.0, 7.0)
 					var a := randf() * TAU
@@ -1196,9 +1217,11 @@ func _ia(dt: float, t: float) -> void:
 					if t >= m.golpe_em:
 						m.golpe_em = -1.0
 						var alc: float = m.alcance + 0.9
-						if m.chefe and m.get_meta("area", false):
-							alc = 4.2
-							_onda(m.position, 4.2, Color(1, 0.25, 0.15))
+						if m.get_meta("area", false):
+							alc = 4.2 if m.chefe else 3.0
+							_onda(m.position, alc, Color(1, 0.25, 0.15))
+							_impacto(m.position + Vector3(sin(m.rotation.y), 0, cos(m.rotation.y)) * 1.2, Color(1, 0.35, 0.2), alc * 0.8)
+							_tremer(0.18 if m.chefe else 0.1)
 						if d < alc:
 							var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * (1.5 if m.get_meta("area", false) else 1.0)
 							_ferir_heroi(dano)
@@ -1210,15 +1233,21 @@ func _ia(dt: float, t: float) -> void:
 					_virar_monstro(m, hp, dt)
 					m.tocar("idle")
 					if t >= m.tempo_ataque:
-						var arm := 0.55
+						var arm := 0.55 if not m.alt_m > 2.2 else 0.75
 						m.set_meta("area", false)
-						if m.chefe and randi() % 3 == 0:
+						var chave := "atacar"
+						if (m.chefe or m.elite) and randi() % 3 == 0:
 							arm = 1.1
 							m.set_meta("area", true)
-							_aviso_chao(m.position, 4.2, arm)
+							_aviso_chao(m.position, 4.2 if m.chefe else 3.0, arm)
+							if m.nomes.has("atacar2"):
+								chave = "atacar2"
 						m.golpe_em = t + arm
 						m.tempo_ataque = t + (2.2 if m.chefe else 1.7)
-						m.tocar_uma("atacar", 1.0)
+						if m.golpes_t.is_empty():
+							m.tocar_uma(chave, 1.0)
+						else:
+							m.tocar_golpe(chave, arm)
 						m.piscar = 0.12
 		i += 1
 	# empurra uns dos outros

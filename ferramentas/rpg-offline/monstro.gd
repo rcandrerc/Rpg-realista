@@ -37,6 +37,22 @@ var lento_ate := 0.0
 var alt_m := 1.5
 
 static var _cenas := {}
+static var _mancha: StandardMaterial3D
+
+static func _mat_mancha() -> StandardMaterial3D:
+	if _mancha:
+		return _mancha
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 31.5, y - 31.5).length() / 32.0
+			img.set_pixel(x, y, Color(0, 0, 0, clampf(1.0 - d, 0.0, 1.0) * 0.55))
+	_mancha = StandardMaterial3D.new()
+	_mancha.albedo_texture = ImageTexture.create_from_image(img)
+	_mancha.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mancha.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mancha.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return _mancha
 static var _alturas := {}
 static var _libs := {}
 
@@ -207,6 +223,7 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		# corpo grande: alcança e ocupa mais
 		raio = clampf(alt_m * 0.33, 0.5, 2.2)
 		alcance = raio + 1.0
+		golpes_t = info.get("golpe", {})
 		if info.has("giro"):
 			corpo.rotation.y = float(info.giro)
 		if info.get("kk", false):
@@ -243,8 +260,21 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 			if nomes.has(k):
 				anim.get_animation(nomes[k]).loop_mode = Animation.LOOP_LINEAR
 		tocar("idle")
+	# sombra de verdade só no gráfico alto (ou chefe/elite); no resto, uma mancha escura no chão
+	var sombra_real: bool = E.graficos() >= 2 or chefe or elite
+	if not sombra_real:
+		var mancha := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		q.orientation = PlaneMesh.FACE_Y
+		mancha.mesh = q
+		mancha.material_override = _mat_mancha()
+		mancha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mancha.scale = Vector3.ONE * raio * 2.4
+		mancha.position.y = 0.05
+		add_child(mancha)
 	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra_real else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mats_pisca.append(mi)
 		if chefe or elite:
 			var o := StandardMaterial3D.new()
@@ -268,6 +298,21 @@ func tocar(k: String, mistura := 0.15, v := 1.0) -> void:
 			return
 		anim.play(nomes[k], mistura)
 		anim.speed_scale = v
+
+# golpe com a pancada da animação caindo na hora certa: começa a animação de modo que o instante do
+# impacto (medido nos ossos, "golpe" em dados.gd) aconteça daqui a "em" segundos
+var golpes_t := {}
+func tocar_golpe(k: String, em: float) -> void:
+	if not (anim and nomes.has(k)):
+		return
+	var ti: float = float(golpes_t.get(k, em))
+	var v := 1.0
+	if ti > em * 1.6:
+		v = 1.3
+	var ini: float = max(0.0, ti - em * v)
+	anim.play(nomes[k], 0.1)
+	anim.seek(ini, true)
+	anim.speed_scale = v
 
 func tocar_uma(k: String, v := 1.0) -> void:
 	if anim and nomes.has(k):
