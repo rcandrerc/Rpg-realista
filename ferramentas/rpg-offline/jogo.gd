@@ -89,9 +89,14 @@ func _ready() -> void:
 	# título: a vila ao fundo, câmera girando devagar
 	E.novo()
 	ir_para("vila", 0, 1, false)
-	heroi.visible = false
-	cam_dist = 16.0
-	cam_pitch = -0.22
+	# título: ela em frente à fonte, câmera balançando devagar na frente dela
+	heroi.visible = true
+	heroi.vestir(E.s.equip)
+	heroi.position = Vector3(0, mapa.chao(Vector3(0, 0, 8.5)), 8.5)
+	heroi.rotation.y = 0.0
+	heroi.tocar("idle")
+	cam_dist = 4.2
+	cam_pitch = -0.08
 	ui.abrir_titulo()
 
 func som(n: String, tom := 1.0) -> void:
@@ -179,18 +184,85 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		E.s.mundo = t
 		E.salvar()
 	hud.trocou_lugar()
+	_clima()
 	_mover_camera(1.0)
 
 # ================= laço =================
 var _missao_vista := 0.0
+var clima: GPUParticles3D
+
+# partículas do ar em volta dela: pólen, folhas, areia, neve, brasas, poeira mágica
+func _clima() -> void:
+	var tipo := "polen"
+	if lugar == "masmorra":
+		tipo = "poeira"
+	elif lugar == "mundo":
+		tipo = ["polen", "folhas", "areia", "neve", "brasas", "astral"][tier]
+	var cfg: Dictionary = {
+		"polen": {"n": 50, "cor": Color(1.0, 0.95, 0.6, 0.9), "tam": 0.06, "vel": Vector3(0.2, 0.1, 0), "grav": Vector3(0, -0.02, 0), "brilho": 1.5, "vida": 8.0},
+		"folhas": {"n": 70, "cor": Color(0.55, 0.62, 0.25, 1.0), "tam": 0.14, "vel": Vector3(0.6, -0.6, 0.2), "grav": Vector3(0, -0.3, 0), "brilho": 0.0, "vida": 9.0},
+		"areia": {"n": 140, "cor": Color(0.95, 0.82, 0.55, 0.55), "tam": 0.05, "vel": Vector3(4.0, 0.1, 1.0), "grav": Vector3(0, -0.05, 0), "brilho": 0.0, "vida": 3.0},
+		"neve": {"n": 320, "cor": Color(1, 1, 1, 0.95), "tam": 0.07, "vel": Vector3(0.4, -1.3, 0.1), "grav": Vector3(0, -0.2, 0), "brilho": 0.3, "vida": 7.0},
+		"brasas": {"n": 130, "cor": Color(1.0, 0.45, 0.1, 1.0), "tam": 0.09, "vel": Vector3(0.2, 1.2, 0), "grav": Vector3(0, 0.15, 0), "brilho": 4.0, "vida": 5.0},
+		"astral": {"n": 90, "cor": Color(0.75, 0.55, 1.0, 1.0), "tam": 0.06, "vel": Vector3(0, 0.5, 0), "grav": Vector3(0, 0.05, 0), "brilho": 3.0, "vida": 6.0},
+		"poeira": {"n": 40, "cor": Color(1.0, 0.85, 0.6, 0.6), "tam": 0.04, "vel": Vector3(0.1, 0.05, 0), "grav": Vector3.ZERO, "brilho": 0.8, "vida": 8.0},
+	}[tipo]
+	clima = GPUParticles3D.new()
+	mapa.add_child(clima)
+	clima.amount = cfg.n
+	clima.lifetime = cfg.vida
+	clima.preprocess = cfg.vida
+	clima.visibility_aabb = AABB(Vector3(-30, -10, -30), Vector3(60, 30, 60))
+	clima.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(18, 6, 18)
+	var v: Vector3 = cfg.vel
+	pm.direction = v.normalized() if v.length() > 0.0 else Vector3.UP
+	pm.spread = 25.0
+	pm.initial_velocity_min = v.length() * 0.6
+	pm.initial_velocity_max = v.length() * 1.2
+	pm.gravity = cfg.grav
+	pm.turbulence_enabled = tipo in ["folhas", "polen", "astral", "brasas"]
+	pm.turbulence_noise_strength = 0.6
+	pm.angular_velocity_min = -90.0 if tipo == "folhas" else 0.0
+	pm.angular_velocity_max = 90.0 if tipo == "folhas" else 0.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.15, Color(1, 1, 1, 1))
+	fade.add_point(0.85, Color(1, 1, 1, 1))
+	var gt := GradientTexture1D.new()
+	gt.gradient = fade
+	pm.color_ramp = gt
+	pm.color = cfg.cor
+	clima.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * float(cfg.tam)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	if float(cfg.brilho) > 0.0:
+		mat.emission_enabled = true
+		mat.emission = Color(cfg.cor.r, cfg.cor.g, cfg.cor.b)
+		mat.emission_energy_multiplier = cfg.brilho
+	q.material = mat
+	clima.draw_pass_1 = q
+	clima.position = heroi.position + Vector3(0, 3, 0)
 
 func _process(dt: float) -> void:
 	var t := agora()
 	if titulo:
-		cam_yaw += dt * 0.05
+		cam_yaw = sin(t * 0.12) * 0.55
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	if clima and is_instance_valid(clima):
+		clima.position = heroi.position + Vector3(0, 3, 0)
 	if E.missao_cumprida_em > _missao_vista:
 		_missao_vista = E.missao_cumprida_em
 		som("nivel", 0.8)

@@ -239,10 +239,14 @@ func _num(k: String, v: float) -> String:
 func _j_titulo() -> void:
 	var v := VBoxContainer.new()
 	var tela := get_viewport_rect().size
-	v.position = Vector2(tela.x * 0.5 - 300, tela.y * 0.5 - 170)
+	v.position = Vector2(tela.x * 0.5 - 300, 28)
 	v.custom_minimum_size = Vector2(600, 0)
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 6)
 	raiz.add_child(v)
+	var baixo := VBoxContainer.new()
+	baixo.custom_minimum_size = Vector2(440, 0)
+	baixo.add_theme_constant_override("separation", 12)
+	raiz.add_child(baixo)
 	var t := _rotulo("Crônicas de Yukmei", 64, Color(1, 0.88, 0.55))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_constant_override("outline_size", 12)
@@ -259,7 +263,7 @@ func _j_titulo() -> void:
 			jogo.comecar(true))
 		b.custom_minimum_size = Vector2(0, 64)
 		b.add_theme_font_size_override("font_size", 28)
-		v.add_child(b)
+		baixo.add_child(b)
 	var n := _botao("Novo jogo", func():
 		if E.tem_save() and not dados.get("confirma", false):
 			dados["confirma"] = true
@@ -271,10 +275,12 @@ func _j_titulo() -> void:
 	n.add_theme_font_size_override("font_size", 28)
 	if dados.get("confirma", false):
 		n.text = "Apagar o jogo salvo e começar?"
-	v.add_child(n)
+	baixo.add_child(n)
 	var ver := _rotulo("Versão %s" % _versao(), 16, Color(1, 1, 1, 0.6))
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(ver)
+	baixo.add_child(ver)
+	var nb := 2 if E.tem_save() else 1
+	baixo.position = Vector2(tela.x * 0.5 - 220, tela.y - 40 - nb * 76 - 30)
 
 func abrir_titulo() -> void:
 	abrir("titulo")

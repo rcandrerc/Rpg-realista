@@ -63,7 +63,7 @@ void fragment() {
 	cor = mix(cor, calc, w_calc);
 	// neve nas partes planas
 	float w_neve = neve * smoothstep(0.35, 0.15, incl) * (1.0 - w_trilha * 0.6) * (1.0 - w_calc);
-	cor = mix(cor, vec3(0.93, 0.95, 1.0) * mix(0.92, 1.03, var_p), w_neve);
+	cor = mix(cor, vec3(0.8, 0.84, 0.9) * mix(0.9, 1.02, var_p), w_neve);
 	ALBEDO = cor;
 	vec3 n1 = texture(t_chao_n, uv).rgb;
 	vec3 n2 = texture(t_trilha_n, uv * 0.9).rgb;
