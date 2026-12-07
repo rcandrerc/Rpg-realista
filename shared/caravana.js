@@ -4,7 +4,7 @@
 // Nada de teleporte: tudo andando. No caminho vale a guerra de sempre (a outra raça ataca, quebra o carrinho e rouba).
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
-import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador } from './dados.js';
+import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador, naZonaInicial } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId } from './rota.js';
@@ -314,13 +314,19 @@ export const Caravana = {
     // escolta, os packs, a entrega e o caminho entre eles ficam só onde a névoa já abriu para o jogador que escolta (pj)
     const aberto = (P) => !pj || !zonaFechadaEm(pj, P.x, P.z);
     const linhaAberta = (a, b) => { for (let i = 0; i <= 12; i++) if (!aberto({ x: a.x + (b.x - a.x) * i / 12, z: a.z + (b.z - a.z) * i / 12 })) return false; return true; };
+    // André 2026-12-07 (opção C): abaixo do REPUTACAO.escolta.pvpNv a névoa do jogador já deixa a rota só do lado de cá
+    // (aberto/linhaAberta), e a caravana tem as emboscadas de monstro; dali em diante a rota que sai da área inicial passa pela
+    // zona de guerra e não tem emboscada (os Geada já são o perigo): K.pvp. Sem filtro de lado (regra-unica-bots.mjs)
+    const inicial = (a, b) => { for (let i = 0; i <= 12; i++) if (!naZonaInicial(a.x + (b.x - a.x) * i / 12, a.z + (b.z - a.z) * i / 12)) return false; return true; };
+    const pvpOk = !!pj && (pj.nivel | 0) >= (REPUTACAO.escolta.pvpNv || 0);
+    const vale = (a, b) => aberto(a) && aberto(b) && linhaAberta(a, b);
     let R = this.rotaCaravana(C, E, L, nv, cap, false, Infinity);
-    if (R && !(aberto(R.A) && aberto(R.B) && linhaAberta(R.A, R.B))) R = null;
+    if (R && !vale(R.A, R.B)) R = null;
     if (!R) { // sem material: o clã banca os packs da rota mais perto do líder (as duas pontas na terra dele)
       const ms = this.mercadoresPack().filter(aberto), t0 = terraId(L.x, L.z), terra0 = ms.filter((m) => terraId(m.x, m.z) === t0);
       const terra = terra0.length >= 2 ? terra0 : ms; // a terra do líder toda na névoa do jogador: a rota aberta mais perto dele
       const A = terra.slice().sort((a, b) => dist(a, L) - dist(b, L))[0];
-      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto && linhaAberta(A, m)).sort((a, b) => dist(a, A) - dist(b, A))[0];
+      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto && vale(A, m)).sort((a, b) => dist(a, A) - dist(b, A))[0];
       if (!A || !B) return false;
       R = { A, B, k: A.merch, n: Math.max(1, cap - 1) };
     }
@@ -334,7 +340,7 @@ export const Caravana = {
     }
     if (L.coleta) this.pararColeta(L, null); if (L.pesca) this.pararPesca(L, null);
     E.carNao = null; E.carChama = 0;
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1 };
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
     this.logCar(E, `Caravana da missão de escolta: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);

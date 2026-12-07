@@ -10,9 +10,9 @@
 // Quem decide se o bot topa é a regra única dos bots (shared/regra-bot.js, ajudaAliadaTime); aqui só a conta.
 import { territorioDe } from './base.js';
 import { noTunel, pontoDoTunel } from './caverna.js';
-import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
+import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA, VEICULOS, ITENS } from './dados.js';
 import { tirar, contar, guardar } from './progresso.js';
-import { fundoAgua, devolverBarquinho } from './transporte.js';
+import { fundoAgua, devolverBarquinho, capacidadeCarrinho } from './transporte.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
 import { noDungeon } from './dungeon.js';
 
@@ -118,6 +118,7 @@ export const Reputacao = {
       this.feitasHojeRep(j).f = {}; j.progSujo = true;
       if (!A) this.evento({ t: 'aviso', para: id, texto: 'Teste: missões de hoje liberadas de novo' });
     }
+    if (m.acao === 'consertar') { const e = this.consertarCarrinhoRep(j); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
     if (m.acao === 'desistir' && j.prog.repA) { j.prog.repA.desistiu = 1; this.fimMissaoRep(j, false, 'Você desistiu da missão'); }
     this.evento({ t: 'aliados', para: id, teste: this.testeAliados(j), lista: this.aliadosInfo(j) });
   },
@@ -195,7 +196,7 @@ export const Reputacao = {
       const ms = K ? this.mercadoresPack?.() || [] : [], PA = ms.find((n) => n.id === K?.A), PB = ms.find((n) => n.id === K?.B), r2 = (v) => Math.round(v * 10) / 10;
       const rota = L && PB ? [[r2(L.x), r2(L.z)], ...(PA && !['ir', 'entregar'].includes(K.fase) ? [[r2(PA.x), r2(PA.z)]] : []), [r2(PB.x), r2(PB.z)]] : null;
       return { tipo: A.tipo, txt: this.textoMissaoRep(A) + fase, ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: vai ? PA0.x : L?.x ?? A.x, z: vai ? PA0.z : L?.z ?? A.z, ganha: REPUTACAO.missao.escolta | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0,
-        perto: A.perto ? 1 : 0, car: c && K ? [Math.max(0, Math.round(c.quebrado ? 0 : c.vida ?? 0)), Math.round(c.vm || c.vida || 1)] : null, rota };
+        perto: A.perto ? 1 : 0, car: c && K ? [Math.max(0, Math.round(c.quebrado ? 0 : c.vida ?? 0)), Math.round(c.vm || c.vida || 1)] : null, rota, cons: c?.quebrado && c.chao && K ? [r2(c.chao.x), r2(c.chao.z)] : null }; // cons: o carrinho quebrado (botão Consertar, missao_ativa.gd)
     }
     if (A?.cid === cid) return { tipo: A.tipo, txt: this.textoMissaoRep(A), ativa: true, n: A.n | 0, meta: A.meta, sobra: Math.max(0, Math.ceil((A.ate - agora) / 1000)), x: A.x, z: A.z, ganha: REPUTACAO.missao[A.tipo] | 0, longe: A.lg ? Math.max(0, Math.ceil(REPUTACAO.longeS - (agora - A.lg) / 1000)) : 0 };
     const M = this.missaoRep(j, cid, agora); if (!M) return null;
@@ -231,6 +232,26 @@ export const Reputacao = {
   // atravessar o mar, demora muito pra chegar, nunca dá certo"): ao aceitar, você, o seu time (com os seus recrutas), o líder
   // aliado e os recrutas dele que vão na caravana aparecem na frente do começo da missão. Uma missão por clã por dia: sem exploit.
   // Caçada: na beira da área dos monstros. Dungeon: na boca da gruta. Escolta: na frente do mercador dos packs.
+  // André 2026-12-07 ("eu poder reparar o carrinho dele para dar continuidade à missão... contanto que eu tenha o recurso"):
+  // na escolta, o carrinho do líder aliado quebrou: você conserta com o seu material (o mesmo conserto do seu carrinho,
+  // VEICULOS.carrinho.consertoQuebrado), os packs que caíram do lado voltam para ele e a caravana segue
+  consertarCarrinhoRep(j) {
+    const A = j.prog.repA; if (!A || A.tipo !== 'escolta') return 'Você não está numa escolta';
+    const L = liderDoClaCtx(this, this.claRep(A.cid))?.amiga, c = L?.prog?.carrinho, K = this.clasNpc?.[A.cid]?.car;
+    if (!c || !c.quebrado || !c.chao || !K) return 'O carrinho não está quebrado';
+    if (Math.hypot(c.chao.x - j.x, c.chao.z - j.z) > 8) return 'Chegue perto do carrinho para consertar';
+    if (this.emCombateGuerra?.(j, c.chao)) return 'Em combate não dá pra consertar. Afaste os inimigos primeiro.';
+    const V = VEICULOS.carrinho, custo = V.consertoQuebrado;
+    if (Object.entries(custo).some(([k, q]) => contar(j.prog.mochila, k) < q)) return 'Pra consertar: ' + Object.entries(custo).map(([k, q]) => `${q} ${ITENS[k]?.nome || k}`).join(' + ');
+    for (const [k, q] of Object.entries(custo)) tirar(j.prog.mochila, k, q);
+    c.quebrado = false; c.vida = c.vm || V.vida;
+    // os packs que caíram quando quebrou (do lado dele) voltam para o carrinho
+    const cabe = capacidadeCarrinho(c), ch = this.packsChao || [];
+    for (let i = ch.length - 1; i >= 0 && (c.packs ||= []).length < cabe; i--) { const o = ch[i]; if (!o.fica && Math.hypot(o.x - c.chao.x, o.z - c.chao.z) < 4) { ch.splice(i, 1); const { g, x, z, fim, ...pk } = o; c.packs.push(pk); } }
+    L.progSujo = true; j.progSujo = true; this.avisarProg?.(j);
+    this.evento({ t: 'aviso', para: j.id, texto: `Carrinho de ${L.nome} consertado! A caravana segue` });
+    return '';
+  },
   // Dungeon da missão: o líder aliado traz o recruta mais forte do clã dele (o líder decide e traz os dele; regra da diplomacia)
   recrutaAliadoRep(j, cid) {
     const A = j.prog.repA, E = this.clasNpc?.[cid]; if (!A || !E) return;
@@ -402,7 +423,7 @@ export const Reputacao = {
     // as emboscadas contam de quando o carrinho pega a estrada (fase 'ir') com você junto. Antes contavam da chegada: quem
     // chegava enquanto o líder montava o carrinho levava as duas emboscadas no mesmo segundo
     if (K.fase === 'ir' && !A.ir) A.ir = Math.max(agora, A.perto);
-    if (A.ir && n < E.emboscadas.length && agora - A.ir >= E.emboscadas[n] * 1000 && d <= REPUTACAO.longe) { A.emb = n + 1; this.emboscadaRep(j, L, n + 1, E.emboscadas.length); }
+    if (A.ir && !K.pvp && n < E.emboscadas.length && agora - A.ir >= E.emboscadas[n] * 1000 && d <= REPUTACAO.longe) { A.emb = n + 1; this.emboscadaRep(j, L, n + 1, E.emboscadas.length); }
     return false; // segue a conta de longe (perto do líder)
   },
   emboscadaRep(j, L, k, total) {
