@@ -137,6 +137,9 @@ const MODELO_MONSTRO := {
 	"golem": {"arq": "GolemLava.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01377, "alt": 2.8, "tipo": "grande", "anims": "res://anims/mx_golemlava.res"},
 }
 
+# pesca: [peixe, peso]
+const PEIXES := [["peixe_lambari", 45], ["peixe_tilapia", 30], ["peixe_robalo", 15], ["peixe_garoupa", 8], ["peixe_dourado", 2]]
+
 # bestiário: marcos de abates por tipo de monstro (+3% de dano e XP contra ele em cada um)
 const BESTIARIO_MARCOS := [25, 100, 400, 1500, 5000]
 const BESTIARIO_BONUS := 0.03
@@ -257,6 +260,11 @@ const ITENS := {
 	"pocao_vida_g": {"nome": "Poção de Vida Grande", "tipo": "poc", "tier": 2, "preco": 40, "cor": Color(1.0, 0.15, 0.25), "cura": 0.6},
 	"pocao_mana": {"nome": "Poção de Mana", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.3, 0.45, 1.0), "mana": 0.5},
 	"elixir_xp": {"nome": "Elixir do Saber", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(1.0, 0.9, 0.4), "buff": "xp"},
+	"peixe_lambari": {"nome": "Lambari", "tipo": "mat", "tier": 0, "preco": 6, "cor": Color(0.75, 0.8, 0.85)},
+	"peixe_tilapia": {"nome": "Tilápia", "tipo": "mat", "tier": 0, "preco": 14, "cor": Color(0.7, 0.8, 0.7)},
+	"peixe_robalo": {"nome": "Robalo", "tipo": "mat", "tier": 1, "preco": 32, "cor": Color(0.75, 0.82, 0.9)},
+	"peixe_garoupa": {"nome": "Garoupa", "tipo": "mat", "tier": 2, "preco": 70, "cor": Color(0.85, 0.6, 0.45)},
+	"peixe_dourado": {"nome": "Dourado Lendário", "tipo": "mat", "tier": 3, "preco": 300, "cor": Color(1.0, 0.8, 0.25)},
 	"chave_0": {"nome": "Chave da Cripta de Aurora", "tipo": "chave", "tier": 0, "preco": 20, "cor": Color(0.7, 0.9, 0.5)},
 	"chave_1": {"nome": "Chave do Covil Silvestre", "tipo": "chave", "tier": 1, "preco": 50, "cor": Color(0.4, 0.75, 0.4)},
 	"chave_2": {"nome": "Chave do Templo de Brasa", "tipo": "chave", "tier": 2, "preco": 110, "cor": Color(1.0, 0.6, 0.3)},

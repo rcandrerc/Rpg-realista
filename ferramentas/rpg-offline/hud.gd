@@ -267,7 +267,7 @@ func _draw() -> void:
 				draw_circle(c, rr, Color(0.25, 0.4, 0.2, 0.85))
 				draw_arc(c, rr, 0, TAU, 48, Color(0.7, 1.0, 0.6), 3.0)
 				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 19, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
-				_txt("Usar" if jogo.interacao.tipo == "estacao" else "Pegar", c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				_txt("Usar" if jogo.interacao.tipo == "estacao" else ("Puxar" if jogo.interacao.tipo == "pesca" else "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			_:
 				if b.has("hab"):
 					var h: Dictionary = b.hab

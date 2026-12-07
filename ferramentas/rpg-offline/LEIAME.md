@@ -36,3 +36,4 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Ícones dos itens (`icones/`): os mesmos ícones pintados da mochila do jogo 3D (`godot-prototipo/icones/itens/`,
   próprios, ver a tabela de recursos do README do jogo); as variações de tier são tintas no código.
 - Ícones das habilidades e botões (`icones/hab/*.svg`): os mesmos traços do jogo 3D (`godot-prototipo/icones/*.svg`, próprios).
+- Pesca (cais do lago): sons `sons/pesca_*.ogg` e ícones dos peixes (`icones/lambari.png` etc.) são os do jogo 3D (próprios/CC0, ver README do jogo).

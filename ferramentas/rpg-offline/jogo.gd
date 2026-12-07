@@ -86,7 +86,7 @@ func _ready() -> void:
 			"esp_corte_1", "esp_corte_2", "esp_corte_3", "esp_corte_forte_1", "esp_corte_forte_2", "esp_giro_1", "esp_giro_2", "esp_esmagar",
 			"esp_estocada_1", "esp_pisao", "esp_vento_forte_1", "explosao", "q_bola_lanca_1", "q_bola_explode_1", "q_meteoro_cai_1",
 			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
-			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1"]:
+			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
@@ -176,6 +176,7 @@ func comecar(carregar: bool) -> void:
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
 	horda = {}
+	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
 	for m in monstros:
 		m.queue_free()
@@ -368,6 +369,7 @@ func _process(dt: float) -> void:
 		_masmorra(t)
 	elif lugar == "mundo":
 		_horda_tick(t)
+	_pesca_tick(t)
 	_interacao()
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
@@ -821,6 +823,9 @@ func interagir() -> void:
 	if interacao.is_empty() or heroi.morto or ui.aberto():
 		return
 	var i := interacao
+	if i.tipo == "pesca":
+		_pescar_puxar()
+		return
 	if i.tipo == "recurso":
 		_comecar_coleta(i.r)
 	elif i.tipo == "estacao":
@@ -838,11 +843,16 @@ func interagir() -> void:
 				ui.abrir("bau")
 			"tesouro":
 				_abrir_tesouro(i.e)
+			"pesca":
+				_pescar_comecar(i.e)
 			_:
 				ui.abrir(i.e.id)
 
 func _interacao() -> void:
 	interacao = {}
+	if not pesca.is_empty():
+		interacao = {"tipo": "pesca", "texto": "PUXE!" if pesca.fase == "fisgou" else "Esperando o peixe..."}
+		return
 	var p := heroi.position
 	var melhor := 3.2
 	for e in mapa.estacoes:
@@ -2596,3 +2606,128 @@ func dica_atual() -> String:
 		_pos_dica = Vector3.ZERO
 		return ""
 	return DICAS[i]
+
+
+# ---------- pesca (ponta do cais do lago) ----------
+var pesca := {}
+var _vara: Node3D
+var _boia: Node3D
+func _pescar_comecar(e: Dictionary) -> void:
+	if not pesca.is_empty():
+		return
+	var dir2: Vector2 = mapa.pontos.get("pesca_dir", Vector2(0, 1))
+	var dir := Vector3(dir2.x, 0, dir2.y)
+	heroi.position = Vector3(e.pos.x, heroi.position.y, e.pos.z)
+	heroi.rotation.y = atan2(dir.x, dir.z)
+	heroi.acao("arremesso", 0.9, 1.3)
+	som("pesca_lanca")
+	if heroi.arma_no:
+		heroi.arma_no.visible = false
+	# vara
+	_vara = Node3D.new()
+	var cano := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.012
+	cm.bottom_radius = 0.03
+	cm.height = 2.4
+	cano.mesh = cm
+	var mv := StandardMaterial3D.new()
+	mv.albedo_color = Color(0.35, 0.22, 0.12)
+	cano.material_override = mv
+	cano.position = Vector3(0, 1.1, 0)
+	_vara.add_child(cano)
+	heroi.mao.add_child(_vara)
+	_vara.rotation_degrees = Vector3(70, 0, 0)
+	# boia
+	_boia = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.18
+	sm.height = 0.36
+	(_boia as MeshInstance3D).mesh = sm
+	var mb := StandardMaterial3D.new()
+	mb.albedo_color = Color(0.95, 0.2, 0.15)
+	mb.emission_enabled = true
+	mb.emission = Color(0.6, 0.1, 0.05)
+	(_boia as MeshInstance3D).material_override = mb
+	add_child(_boia)
+	var agua := heroi.position + dir * 9.0 + Vector3(dir.z, 0, -dir.x) * 1.8
+	agua.y = mapa.nivel_agua + 0.15
+	_boia.position = agua
+	_boia.visible = false
+	var t := agora()
+	pesca = {"fase": "lanca", "ate": t + 0.8, "agua": agua}
+	coletando = {}
+	auto_luta = false
+
+func _pescar_parar() -> void:
+	pesca = {}
+	if _vara and is_instance_valid(_vara):
+		_vara.queue_free()
+	if _boia and is_instance_valid(_boia):
+		_boia.queue_free()
+	_vara = null
+	_boia = null
+	if heroi and heroi.arma_no:
+		heroi.arma_no.visible = true
+
+func _pesca_tick(t: float) -> void:
+	if pesca.is_empty():
+		return
+	# mexeu o joystick ou abriu menu: larga a pesca
+	if mover.length() > 0.3 or heroi.morto or em_luta_ate > t:
+		_pescar_parar()
+		return
+	var agua: Vector3 = pesca.agua
+	match String(pesca.fase):
+		"lanca":
+			if t >= float(pesca.ate):
+				_boia.visible = true
+				som("pesca_splash", 1.2)
+				_particulas(agua, Color(0.8, 0.9, 1.0), 10, 2.0, 0.5, 0.1, -6.0, 60.0)
+				pesca.fase = "espera"
+				pesca.ate = t + randf_range(2.5, 7.0)
+		"espera":
+			_boia.position = agua + Vector3(0, sin(t * 3.0) * 0.03, 0)
+			if t >= float(pesca.ate):
+				pesca.fase = "fisgou"
+				pesca.ate = t + 1.1
+				som("pesca_boia")
+				_particulas(agua, Color(0.8, 0.9, 1.0), 16, 3.0, 0.5, 0.12, -6.0, 50.0)
+				_numero(agua + Vector3(0, 0.8, 0), "!", Color(1, 0.9, 0.3), 2.0)
+		"fisgou":
+			_boia.position = agua + Vector3(0, -0.12 + sin(t * 25.0) * 0.05, 0)
+			if t >= float(pesca.ate):
+				E.aviso("O peixe escapou...", Color(0.8, 0.8, 0.8))
+				pesca.fase = "espera"
+				pesca.ate = t + randf_range(2.5, 6.0)
+
+func _pescar_puxar() -> void:
+	if pesca.is_empty():
+		return
+	var t := agora()
+	if pesca.fase == "fisgou":
+		var sorte: float = E.stats().sorte
+		var total := 0.0
+		for p in D.PEIXES:
+			total += float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0))
+		var r := randf() * total
+		var id: String = D.PEIXES[0][0]
+		for p in D.PEIXES:
+			r -= float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0))
+			if r <= 0.0:
+				id = p[0]
+				break
+		som("pesca_molinete")
+		heroi.acao("arremesso", 0.6, 1.6, 0.05, 0.4)
+		if E.dar_item(id, 1):
+			E.aviso("Pescou: %s!" % D.ITENS[id].nome, D.ITENS[id].cor)
+			_numero(heroi.position + Vector3(0, 2.2, 0), D.ITENS[id].nome, D.ITENS[id].cor, 1.2)
+			E.missao_evento("pescar", tier, 1)
+		if randf() < 0.04:
+			_saque_mat("essencia", 1)
+		pesca.fase = "lanca"
+		pesca.ate = t + 0.9
+		_boia.visible = false
+	elif pesca.fase == "espera":
+		E.aviso("Cedo demais! Espere a boia afundar.", Color(1, 0.6, 0.4))
+		pesca.ate = t + randf_range(2.5, 6.0)

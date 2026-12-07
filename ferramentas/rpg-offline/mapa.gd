@@ -1354,17 +1354,19 @@ func _pontos_interesse() -> void:
 		var lg: Vector2 = pontos.lago
 		var ini := Vector2.INF
 		var dir := Vector2.ZERO
-		for k in 16:
-			var d := Vector2(1, 0).rotated(k * TAU / 16.0)
+		var mais_baixo := INF
+		# a margem mais baixa (cais rente à água, não lá em cima do barranco)
+		for k in 24:
+			var d := Vector2(1, 0).rotated(k * TAU / 24.0)
 			for r in range(14, 40):
 				var q := lg + d * r
 				if mascara(m_agua, q.x, q.y) < 0.02:
-					if livre(q, 1.5) and mascara(m_estrada, q.x, q.y) < 0.1:
+					var hq := altura(q.x, q.y)
+					if livre(q, 1.5) and mascara(m_estrada, q.x, q.y) < 0.1 and hq < mais_baixo:
+						mais_baixo = hq
 						ini = q
 						dir = -d
 					break
-			if ini != Vector2.INF:
-				break
 		if ini != Vector2.INF:
 			var giro := -atan2(dir.y, dir.x)
 			var hb: float = max(altura(ini.x, ini.y), nivel_agua + 0.35)
@@ -1389,6 +1391,11 @@ func _pontos_interesse() -> void:
 						add_child(po)
 			var fim: Vector2 = ini + dir * 11.0
 			por(P + "Barrel.gltf", Vector3(fim.x, hb, fim.y), 0.3, 0.9)
+			# ponta do cais: lugar de pescar
+			var pp: Vector2 = ini + dir * 9.0 + Vector2(-dir.y, dir.x) * 0.9
+			estacao("pesca", "Pescar", Vector3(pp.x, hb, pp.y))
+			placa("Pesca", Vector3(pp.x, hb + 2.4, pp.y), Color(0.6, 0.85, 1.0))
+			pontos["pesca_dir"] = dir
 			por(P + "Crate_Wooden.gltf", Vector3(ini.x + dir.x * 3 + dir.y * 0.6, hb, ini.y + dir.y * 3 - dir.x * 0.6), giro, 0.8)
 			pontos["pontes"].append({"a": ini - dir * 0.5, "b": ini + dir * 12.0, "dir": dir, "L": 12.5, "ha": hb, "hb": hb, "arco": 0.0})
 	# acampamentos abandonados: carroça, caixotes, barris e fogueira
