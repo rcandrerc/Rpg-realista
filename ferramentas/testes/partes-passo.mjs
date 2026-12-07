@@ -77,7 +77,7 @@ async function conferir() {
   // por dentro das partes: as contas miúdas da sala, do terreno e do envio, com o tempo inteiro de cada uma (o que ela
   // chama conta nela; a mesma conta chamada dentro dela mesma não conta de novo), só 1 passo a cada cadaDentro
   const terreno = { casas: [1, 2], doJogador: [1], solidos: [1, 2, 3, 4], teto(n) { gastar(0.01); return n > 0 ? this.teto(n - 1) : 0; } };
-  const sala = { terreno, jogadores: new Map([['a', { bot: 1 }], ['b', {}]]), inimigos: [{ morto: true }, {}], obstaculos: [1, 2, 3],
+  const sala = { terreno, jogadores: new Map([['a', { bot: 1 }], ['b', {}]]), inimigos: [{ morto: true }, {}], obstaculos: [1, 2, 3], veiosComuns: new Map([['v1', {}], ['v2', {}]]),
     passoJogador() { gastar(1); this.paredeAFrente(); }, paredeAFrente() { gastar(0.2); this.terreno.teto(2); } };
   const visaoF = { preparar() { gastar(0.5); return 7; } };
   const R = new PartesPasso({ orcamentoMs: 50, nomes: ['passoJogador'] });
@@ -92,7 +92,7 @@ async function conferir() {
   ok(d['terreno.teto']?.ms === 0.03 && d['terreno.teto'].n === 1 && d['terreno.teto'].us === 30 && d['terreno.teto'].pico === 0.03, 'por dentro: o teto chamado dentro dele mesmo conta uma vez (3 voltas, 0,03 ms)');
   ok(d['visao.preparar']?.ms === 0.5 && Object.keys(d)[0] === 'visao.preparar', 'por dentro: o envio também, a mais cara primeiro');
   ok(rd.partes.passoJogador.ms === 1.23 && rd.partes.passoJogador.n === 1 && rd.partes.resto.ms === 0.5, 'por dentro não mexe nas partes (o herói continua 1,23 ms em todo passo)');
-  ok(JSON.stringify(rd.mundo) === JSON.stringify({ jogadores: 2, bots: 1, inimigos: 2, vivos: 1, casas: 2, doJogador: 1, solidos: 4, obstaculos: 3 }), `mundo no minuto: corpos, casas e peças (${JSON.stringify(rd.mundo)})`);
+  ok(JSON.stringify(rd.mundo) === JSON.stringify({ jogadores: 2, bots: 1, inimigos: 2, vivos: 1, casas: 2, doJogador: 1, solidos: 4, obstaculos: 3, veios: 2 }), `mundo no minuto: corpos, casas, peças e árvores batidas (${JSON.stringify(rd.mundo)})`);
   R.comecarPasso(); R.fecharPasso(1);
   ok(R.fecharMinuto().dentro === undefined, 'minuto sem passo medido por dentro: sem a parte de dentro');
 

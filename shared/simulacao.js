@@ -1029,7 +1029,8 @@ export class Simulacao {
     const extraQ = j.extraQ ? j.extraQ.m : 0;
     const ok = !preso && d <= j.orc + tele + extraQ + 0.05 && p.y >= baixo - 0.6 && (p.y <= chao + ORCAMENTO.altura || (!!bordo && p.y <= AGUA.nivel + VEICULOS.navio.solido.conves + 2.5)) && (dentroDoMapa(this.mapa, p.x, p.z) || naCais(this.mapa, p.x, p.z) || !!bordo || ((j.veiculo === 'barquinho' || j.veiculo === 'navio') && !!noLago(p.x, p.z)) || (!j.veiculo && marNadavel(p.x, p.z))) // barco: o mar também (FASE 3); a nado também (André 2026-11-18)
       && (j.caverna || !this.alemDoSelo(p.x, p.z, p.y)) // caverna da montanha: do selo para dentro só com o passe usado
-      && !this.naNevoa(j, p.x, p.z); // progressão (André 2026-11-10): zona ainda fechada pela névoa, fica na borda
+      && !this.naNevoa(j, p.x, p.z)
+      && !(j.caverna && dentroDeDungeon(j.x, j.z, (j.y || 0) + 0.3) && !dentroDosTuneis(p.x, p.z, p.y + 0.3) && p.y > (j.y || 0) + 3); // névoa: zona fechada, fica na borda (André 2026-11-10). Dungeon: não pula para cima atravessando a rocha (André 2026-12-07: "fui teleportado lá pra fora")
     if (!ok || (j.veiculo && !this.andouVeiculo(j, p.x, p.z, d))) { // veículo: carrinho não entra na água, barco não sai dela
       this.corrigir(j);
       j.cliente = null;
