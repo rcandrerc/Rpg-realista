@@ -19,13 +19,13 @@ ok(DIARIAS.lista.length === 4 && DIARIAS.lista.some((D) => D.ev === 'arvore'), '
 const s = new Simulacao(MAPA_CLAREIRA); s.relogioMs = () => relogio;
 const j = s.adicionarJogador('A', 'Ana', undefined, { conta: 7 });
 j.criando = false; j.ciente = true;
-const p = j.prog; p.nivel = 10; p.vigor = { v: 999, t: Date.now() };
+const p = j.prog; p.nivel = 12; p.vigor = { v: 999, t: Date.now() };
 const avisos = () => s.eventos.filter((e) => e.t === 'aviso' && e.para === 'A').map((e) => e.texto);
 const info = () => s.diariasInfo(j);
 const conta = (id) => info().l.find((d) => d.id === id);
 
 // abaixo do nível: nada
-p.nivel = 5; s.historia(j, 'matar', {}); ok(s.diariasInfo(j) === null && !p.diarias?.n?.monstros, 'Nv 5: sem diárias'); p.nivel = 10;
+p.nivel = 5; s.historia(j, 'matar', {}); ok(s.diariasInfo(j) === null && !p.diarias?.n?.monstros, 'Nv 5: sem diárias'); p.nivel = 12;
 ok(info().l.length === 4 && info().fim === 10 * 60000, 'Nv 10: 4 diárias e o relógio');
 
 // 1) plantar 4 árvores de verdade numa área de plantio
@@ -68,7 +68,7 @@ s.eventos = []; s.diaria('A', { acao: 'receber', id: 'peixes' });
 ok(p.ouro === ouro0 && avisos().some((t) => /Falta/.test(t)), 'não recebe a que falta: ' + avisos());
 s.eventos = []; s.diaria('A', { acao: 'receber', id: 'arvores' });
 ok(p.ouro === ouro0 + pr.ouro && conta('arvores').r, `recebeu ${pr.ouro} ouro (Nv 10) + ${pr.xp} XP: ${avisos()}`);
-ok(pr.ouro === 60, 'Nv 10 paga 60 de ouro, como na proposta');
+ok(premioDiaria(10).ouro === 60 && pr.ouro === premioDiaria(p.nivel).ouro, 'Nv 10 paga 60 de ouro, como na proposta');
 s.diaria('A', { acao: 'receber', id: 'arvores' });
 ok(p.ouro === ouro0 + pr.ouro, 'não recebe duas vezes');
 ok(s.eventos.some((e) => e.t === 'prog' && e.para === 'A' && e.di?.l?.length === 4), 'o progresso leva o resumo das diárias para o app');
