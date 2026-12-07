@@ -427,9 +427,11 @@ func _mover_camera(k: float) -> void:
 				var c: Vector2 = so[0]
 				var rel := c - a2
 				var t_ := rel.dot(dirs)
-				if t_ < 0.8 or t_ > corte:
+				if t_ < 0.8 or t_ > corte + 1.5:
 					continue
 				var raio_v: float = float(so[1]) * 2.4 if float(so[1]) < 1.2 else float(so[1]) + 0.5
+				# perto da câmera o tronco enche a tela mesmo de lado: folga maior
+				raio_v += 1.2 * clampf(t_ / L, 0.0, 1.0)
 				if abs(rel.cross(dirs)) < raio_v:
 					corte = max(2.2, t_ - raio_v * 0.6)
 			cam_corte = lerp(cam_corte, corte / L, 0.15)
@@ -1117,6 +1119,8 @@ func _matou(m: Monstro) -> void:
 		var it := E.gerar_equip(bases.pick_random(), m.nv, E.sortear_rar((1.5 if m.chefe else (0.6 if m.elite else 0.0)) + st.sorte / 100.0))
 		if E.dar_equip(it):
 			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			if int(it.rar) >= 2:
+				_feixe_saque(m.position + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), E.cor_item(it), int(it.rar))
 			if int(it.rar) >= 3:
 				_onda(m.position, 2.0, E.cor_item(it))
 				som("nivel", 1.5)
@@ -2197,3 +2201,49 @@ func _chefe_furia(m: Monstro, t: float) -> void:
 			luz.light_energy = 2.0
 			luz.position = Vector3(0, m.alt_m * 0.6, 0)
 			m.add_child(luz))
+
+
+# feixe de luz da cor da raridade onde caiu o equipamento; a joia voa até a Yukmei
+func _feixe_saque(p: Vector3, cor: Color, rar: int) -> void:
+	p.y = mapa.chao(p)
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.05
+	cil.bottom_radius = 0.22
+	cil.height = 6.0 + rar
+	cil.cap_top = false
+	cil.cap_bottom = false
+	cil.radial_segments = 10
+	mi.mesh = cil
+	var mt := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.6))
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = p + Vector3(0, cil.height * 0.5, 0)
+	var joia := MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	pr.size = Vector3(0.3, 0.4, 0.3)
+	joia.mesh = pr
+	var mj := StandardMaterial3D.new()
+	mj.albedo_color = cor
+	mj.emission_enabled = true
+	mj.emission = cor
+	mj.emission_energy_multiplier = 2.5
+	joia.material_override = mj
+	joia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(joia)
+	joia.position = p + Vector3(0, 0.6, 0)
+	var dur := 1.6 + rar * 0.3
+	_efeito_fn(mi, dur, func(k: float):
+		mt.albedo_color.a = 0.6 * (1.0 - k * k)
+		mi.scale = Vector3(1.0 + sin(k * 30.0) * 0.1, 1.0, 1.0 + sin(k * 30.0) * 0.1))
+	_efeito_fn(joia, dur, func(k: float):
+		joia.rotate_y(0.12)
+		if k < 0.6:
+			joia.position.y = p.y + 0.6 + sin(k * 12.0) * 0.15
+		else:
+			var kk := (k - 0.6) / 0.4
+			var alvo := heroi.position + Vector3(0, 1.0, 0)
+			joia.position = joia.position.lerp(alvo, kk * kk)
+			joia.scale = Vector3.ONE * (1.0 - kk * 0.7))
+	_particulas(p + Vector3(0, 0.4, 0), cor, 14 + rar * 4, 3.5, 0.9, 0.14, -3.0, 70.0)
