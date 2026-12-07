@@ -338,7 +338,8 @@ export function motivoPeca(L, p, j, area = null) {
 // só onde dá para ficar em pé. chao(x, z) = altura do chão sem as casas dos jogadores. Mesma conta no app (construcao.gd).
 export function pecasCasaSolidas(L, chao) {
   const g = GC / 2, l = [], peca = (x, z, hw, hd, y1, base) => ({ casa: true, x, z, cos: 1, sen: 0, hw, hd, sobe: 0, y1, base, R: Math.hypot(hw, hd) });
-  const piso = (x, z) => chao(x, z) + (L.pecas.some((o) => tipoPeca(o.k) === 'fundacao' && Math.abs(o.x - x) < g && Math.abs(o.z - z) < g) ? CASA.fundacao : 0);
+  const F = L.pecas.filter((o) => tipoPeca(o.k) === 'fundacao'); // as fundações, separadas uma vez (antes cada piso passava por todas as peças)
+  const piso = (x, z) => chao(x, z) + (F.some((o) => Math.abs(o.x - x) < g && Math.abs(o.z - z) < g) ? CASA.fundacao : 0);
   const cel = [];
   let topo = -Infinity;
   for (const p of L.pecas) {
@@ -3808,10 +3809,11 @@ export class Simulacao {
   // as peças são sólidas: os círculos de cada uma entram nos obstáculos (o herói não atravessa a bigorna)
   refazerSolidosLotes() {
     this.obstaculos = this.obstaculos.filter((k) => !k.peca);
-    const T = this.terreno, chao = (x, z) => { let h = chaoDaVila(x, z); for (const r of T.rochas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } for (const r of T.casas) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } return h; };
-    // o móvel fica no chão ou em cima da fundação: o topo dele (CONSTRUCOES.alto) parte daí
-    const piso = (L, p) => chao(p.x, p.z) + (L.pecas.some((o) => tipoPeca(o.k) === 'fundacao' && Math.abs(o.x - p.x) < CASA.grade / 2 && Math.abs(o.z - p.z) < CASA.grade / 2) ? CASA.fundacao : 0);
-    for (const L of this.lotes.values()) for (const p of L.pecas) this.obstaculos.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(L, p) : null));
+    // chão sem as casas dos jogadores: o da vila e o topo das rochas e casas do mapa (terreno.js maiorFixa: só as da célula do ponto)
+    const T = this.terreno, chao = (x, z) => T.maiorFixa(x, z, chaoDaVila(x, z));
+    // o móvel fica no chão ou em cima da fundação: o topo dele (CONSTRUCOES.alto) parte daí (só as fundações do lote, separadas uma vez)
+    const piso = (F, p) => chao(p.x, p.z) + (F.some((o) => Math.abs(o.x - p.x) < CASA.grade / 2 && Math.abs(o.z - p.z) < CASA.grade / 2) ? CASA.fundacao : 0);
+    for (const L of this.lotes.values()) { let F = null; for (const p of L.pecas) this.obstaculos.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(F ||= L.pecas.filter((o) => tipoPeca(o.k) === 'fundacao'), p) : null)); }
     this.refazerTampos();
     // casa: piso, paredes e telhado viram chão e parede de verdade (anda em cima, escala, fica em pé no telhado)
     T.porCasasDosJogadores([...[...this.lotes.values()].flatMap((L) => (L.dono ? pecasCasaSolidas(L, chao) : [])), ...(this.solidosBase || [])]); // + o salão, a torre e a paliçada das bases (shared/base.js)
