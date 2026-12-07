@@ -30,6 +30,15 @@ var nomes := {}
 var corpo: Node3D
 var piscar := 0.0
 var mats_pisca: Array = []
+var _branco := false
+static var _MAT_BRANCO: StandardMaterial3D = _mat_branco()
+static func _mat_branco() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(1, 1, 1, 0.55)
+	return m
 var escala := 1.0
 var atordoado_ate := 0.0
 var lento_ate := 0.0
@@ -348,10 +357,19 @@ func altura_cabeca() -> float:
 func _process(dt: float) -> void:
 	if piscar > 0.0:
 		piscar -= dt
-		for mi in mats_pisca:
-			(mi as GeometryInstance3D).transparency = 0.0
+		var br := clampf(piscar / 0.12, 0.0, 1.0)
+		_MAT_BRANCO.albedo_color = Color(1, 1, 1, 0.55 * br)
+		if not _branco:
+			_branco = true
+			for mi in mats_pisca:
+				(mi as GeometryInstance3D).material_overlay = _MAT_BRANCO
 		corpo.scale = Vector3.ONE * escala * (1.0 + piscar * 0.6)
 	elif corpo:
 		corpo.scale = Vector3.ONE * escala
+		if _branco:
+			_branco = false
+			for mi in mats_pisca:
+				if is_instance_valid(mi):
+					(mi as GeometryInstance3D).material_overlay = null
 	if voa and corpo and vivo():
 		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12

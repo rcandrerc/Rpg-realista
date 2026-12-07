@@ -150,7 +150,8 @@ func _leve() -> void:
 				var cp: Material = mt.duplicate()
 				cp.next_pass = null
 				mi.set_surface_override_material(sf, cp)
-		if String(mi.name).to_lower().contains("hair") or String(mi.name).to_lower().contains("cabelo"):
+		var nm := String(mi.name).to_lower()
+		if nm.contains("hair") or nm.contains("cabelo") or nm.contains("face") or nm.contains("rosto"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _brilho(n: Node, cor: Color) -> void:
