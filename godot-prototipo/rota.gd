@@ -554,6 +554,7 @@ var _planejada := PackedVector2Array() # a última rota de planejar (outra rota 
 var _alvo_livre := Vector2.INF
 var _degrau := 0.45
 var _carrinho := false # dirigindo o carrinho: até a água rasa é parede
+var _desvio_ate := 0 # usec: prazo do desvio (hoje o prazo vai em _desvio_rodar; fica para quem lia)
 var _h_ult := NAN # _livre: chão no ponto quando tem sólido perto (NAN = só o relevo) # o lugar marcado (o NPC é obstáculo, mas o fim do trecho sempre vale)
 
 # dá para passar com o centro do herói em p, com folga r até a borda do que bate. Chamada milhares de vezes por rota:
