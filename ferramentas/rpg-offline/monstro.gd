@@ -30,15 +30,30 @@ var nomes := {}
 var corpo: Node3D
 var piscar := 0.0
 var mats_pisca: Array = []
-var _branco := false
-static var _MAT_BRANCO: StandardMaterial3D = _mat_branco()
-static func _mat_branco() -> StandardMaterial3D:
+static var _MAT_BRANCO: StandardMaterial3D = _mat_branco(Color(1, 1, 1))
+static var _MAT_AVISO: StandardMaterial3D = _mat_branco(Color(1, 0.15, 0.05))
+var _overlay: StandardMaterial3D = null
+static func _mat_branco(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(1, 1, 1, 0.55)
+	m.albedo_color = Color(c.r, c.g, c.b, 0.55)
 	return m
+
+# brilho vermelho: vai bater
+func avisar(dur: float) -> void:
+	_trocar_overlay(_MAT_AVISO)
+	_aviso_ate = E.relogio + dur
+var _aviso_ate := 0.0
+
+func _trocar_overlay(m: StandardMaterial3D) -> void:
+	if _overlay == m:
+		return
+	_overlay = m
+	for mi in mats_pisca:
+		if is_instance_valid(mi):
+			(mi as GeometryInstance3D).material_overlay = m
 var escala := 1.0
 var atordoado_ate := 0.0
 var lento_ate := 0.0
@@ -357,19 +372,16 @@ func altura_cabeca() -> float:
 func _process(dt: float) -> void:
 	if piscar > 0.0:
 		piscar -= dt
-		var br := clampf(piscar / 0.12, 0.0, 1.0)
-		_MAT_BRANCO.albedo_color = Color(1, 1, 1, 0.55 * br)
-		if not _branco:
-			_branco = true
-			for mi in mats_pisca:
-				(mi as GeometryInstance3D).material_overlay = _MAT_BRANCO
+		_MAT_BRANCO.albedo_color.a = 0.55 * clampf(piscar / 0.12, 0.0, 1.0)
+		_trocar_overlay(_MAT_BRANCO)
 		corpo.scale = Vector3.ONE * escala * (1.0 + piscar * 0.6)
 	elif corpo:
 		corpo.scale = Vector3.ONE * escala
-		if _branco:
-			_branco = false
-			for mi in mats_pisca:
-				if is_instance_valid(mi):
-					(mi as GeometryInstance3D).material_overlay = null
+		if E.relogio < _aviso_ate and vivo():
+			_trocar_overlay(_MAT_AVISO)
+		else:
+			_trocar_overlay(null)
+	if _overlay == _MAT_AVISO:
+		_MAT_AVISO.albedo_color.a = 0.25 + 0.2 * sin(E.relogio * 30.0)
 	if voa and corpo and vivo():
 		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12

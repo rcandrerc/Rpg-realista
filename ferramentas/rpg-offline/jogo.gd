@@ -1314,7 +1314,7 @@ func _ia(dt: float, t: float) -> void:
 							m.tocar_uma(chave, 1.0)
 						else:
 							m.tocar_golpe(chave, arm)
-						m.piscar = 0.12
+						m.avisar(arm)
 		i += 1
 	# empurra uns dos outros
 	for a in monstros.size():
@@ -2085,6 +2085,7 @@ func _chefe_investida(m: Monstro, t: float) -> void:
 		_aviso_chao(Vector3(p.x, mapa.chao(p), p.z), 1.5, arma, cor)
 	m.atordoado_ate = t + arma + 0.7
 	m.tempo_ataque = t + arma + 1.4
+	m.avisar(arma)
 	m.tocar_golpe("rugir" if m.nomes.has("rugir") else "atacar", arma * 0.8)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "Investida!", Color(1, 0.6, 0.3), 1.0)
 	var ini := m.position
@@ -2118,6 +2119,7 @@ func _chefe_chuva(m: Monstro, t: float) -> void:
 	var arma := 1.3
 	m.atordoado_ate = t + arma + 0.4
 	m.tempo_ataque = t + arma + 1.0
+	m.avisar(arma)
 	m.tocar_golpe("atacar2" if m.nomes.has("atacar2") else "atacar", 0.6)
 	_onda(m.position, 3.0, cor)
 	_clarao(m.position + Vector3(0, 2.0, 0), cor, 8.0, 0.6)
