@@ -357,6 +357,10 @@ func _process(dt: float) -> void:
 func _andar(dt: float, st: Dictionary) -> void:
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var v := mover if mover.length() > teclado.length() else teclado
+	if v.length() >= 0.12:
+		_auto_pausa = agora() + 2.0
+	elif auto_luta and agora() > _auto_pausa and not ui.aberto():
+		v = _auto_mover()
 	if ui.aberto():
 		v = Vector2.ZERO
 	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
@@ -2385,3 +2389,78 @@ func _orbes(de: Vector3, n: int) -> void:
 			else:
 				var q := (kk - 0.35) / 0.65
 				o.position = o.position.lerp(alvo_o, clampf(q * q * 0.6 + 0.08, 0.0, 1.0)))
+
+
+# ---------- luta automática (para o grind) ----------
+var auto_luta := false
+var _auto_pausa := 0.0
+var _auto_evitar := {}
+var _auto_desvio := Vector2.ZERO
+var _auto_desvio_ate := 0.0
+var _auto_marca_t := 0.0
+var _auto_marca_p := Vector3.ZERO
+func _auto_mover() -> Vector2:
+	if heroi.morto or lugar == "vila":
+		return Vector2.ZERO
+	var hp := heroi.position
+	var m: Monstro = alvo if (alvo and is_instance_valid(alvo) and alvo.vivo() and alvo.position.distance_to(hp) < 20.0) else null
+	if m == null:
+		var md := 18.0 if lugar != "masmorra" else 40.0
+		for x in monstros:
+			if x.vivo():
+				var dd: float = x.position.distance_to(hp)
+				if dd < md:
+					md = dd
+					m = x
+	if m == null:
+		# ninguém perto: vai ao ninho mais perto que ela aguenta
+		var melhor = null
+		var mdn := 150.0
+		for n in mapa.ninhos:
+			if n.get("chefe", false) or int(n.nv) > int(E.s.nivel) + 4 or agora() < float(_auto_evitar.get(n.pos, 0.0)):
+				continue
+			var dn: float = Vector2(n.pos.x - hp.x, n.pos.z - hp.z).length()
+			if dn > 5.0 and dn < mdn:
+				mdn = dn
+				melhor = n
+		if melhor == null:
+			return Vector2.ZERO
+		# empacou (pedra, rio): desvia um pouco e esquece esse ninho por um tempo
+		var t0 := agora()
+		if t0 < _auto_desvio_ate:
+			return _auto_desvio
+		if t0 > _auto_marca_t + 2.5:
+			if hp.distance_to(_auto_marca_p) < 1.0:
+				_auto_evitar[melhor.pos] = t0 + 25.0
+				var a := randf() * TAU
+				_auto_desvio = Vector2(cos(a), sin(a))
+				_auto_desvio_ate = t0 + 1.2
+			_auto_marca_t = t0
+			_auto_marca_p = hp
+		var dir_n := Vector3(melhor.pos.x - hp.x, 0, melhor.pos.z - hp.z).normalized().rotated(Vector3.UP, -cam_yaw)
+		return Vector2(dir_n.x, dir_n.z)
+	alvo = m
+	var st := E.stats()
+	var d := Vector2(m.position.x - hp.x, m.position.z - hp.z).length()
+	var alcance := 8.0 if E.arma_tipo() == "cajado" else 1.6 + m.raio
+	if d > alcance:
+		var dir := Vector3(m.position.x - hp.x, 0, m.position.z - hp.z).normalized().rotated(Vector3.UP, -cam_yaw)
+		return Vector2(dir.x, dir.z)
+	if heroi.ocupado():
+		return Vector2.ZERO
+	var t := agora()
+	if E.s.hp < st.hp * 0.35 and t >= cooldowns.get("pocao", 0.0) and (E.qtd("pocao_vida") + E.qtd("pocao_vida_g")) > 0:
+		usar_pocao()
+		return Vector2.ZERO
+	var habs: Array = hud.habilidades()
+	for i in habs.size():
+		var h: Dictionary = habs[i]
+		if E.s.nivel < h.nv or t < cooldowns.get(h.id, 0.0) or E.s.mp < h.mp:
+			continue
+		if h.id == "cura" and E.s.hp > st.hp * 0.55:
+			continue
+		habilidade(i)
+		return Vector2.ZERO
+	_virar(m.position)
+	atacar()
+	return Vector2.ZERO
