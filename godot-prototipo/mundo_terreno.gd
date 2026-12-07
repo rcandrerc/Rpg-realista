@@ -39,14 +39,62 @@ func _ready() -> void:
 	_mat_mar.set_shader_parameter("ondas", 1.25)
 	_mat_mar.set_shader_parameter("ondas_tex", load("res://agua_ondas.png"))
 	var g: Dictionary = T.mundo_g
-	for pj in range(0, int(g.nz) - 1, PEDACO):
-		for pi in range(0, int(g.nx) - 1, PEDACO):
-			_pedaco(pi, pj)
+	if not _da_guarda(): # abertura sem a guarda (primeira depois de mudar o mapa): monta e guarda para a próxima
+		_gravando = true
+		for pj in range(0, int(g.nz) - 1, PEDACO):
+			for pi in range(0, int(g.nx) - 1, PEDACO):
+				_pedaco(pi, pj)
+		_gravando = false
+		_guardar()
 	_mar_aberto()
 	_cais()
 	_rios()
 	_pontes()
 	_minas_grandes()
+
+# ---------- Guarda do chão (guarda_malhas.gd): os pedaços do chão e do mar (_pedaco) prontos de uma abertura para a
+# outra (~0,33 s -> 0,08 s no PC). A terraplenagem das bases (refazer) continua montando na hora, por cima.
+const Guarda = preload("res://guarda_malhas.gd")
+const GUARDA := "user://chao_mundo.bin"
+const GUARDA_VERSAO := 1 # suba quando mudar _pedaco, _pedaco_longe, _agua_longe, _passos ou _malha (guarda-chao.mjs confere)
+var _gravando := false
+var _guarda: Array = [] # [nome, vs, ns, idx, cs, uvs] de cada malha montada em _pedaco
+
+func _da_guarda() -> bool:
+	var l = Guarda.ler(GUARDA, Guarda.chave(GUARDA_VERSAO))
+	if typeof(l) != TYPE_ARRAY or l.is_empty():
+		return false
+	for e in l:
+		if typeof(e) != TYPE_ARRAY or e.size() != 6:
+			return false
+	for e in l:
+		_por_malha(str(e[0]), e[1], e[2], e[3], e[4], e[5])
+	return true
+
+func _guardar() -> void:
+	if not _guarda.is_empty():
+		Guarda.gravar(GUARDA, Guarda.chave(GUARDA_VERSAO), _guarda)
+	_guarda = []
+
+func _exit_tree() -> void:
+	Guarda.esperar()
+
+# uma malha de pedaço (chão perto, chão longe ou mar), montada agora ou vinda da guarda: o nó sai igual nos dois casos
+func _por_malha(nome: String, vs: PackedVector3Array, ns: PackedVector3Array, idx: PackedInt32Array, cs: PackedColorArray, uvs: PackedVector2Array) -> void:
+	if _gravando:
+		_guarda.append([nome, vs, ns, idx, cs, uvs])
+	if nome.begins_with("ChaoLonge_"):
+		var longe := _malha(nome, vs, ns, idx, _mat_chao, false, cs)
+		longe.visibility_range_begin = PERTO
+		longe.visibility_range_begin_margin = 20.0
+		add_child(longe)
+	elif nome.begins_with("Chao_"):
+		var perto := _malha(nome, vs, ns, idx, _mat_chao, true, cs)
+		perto.visibility_range_end = PERTO
+		perto.visibility_range_end_margin = 20.0
+		add_child(perto)
+	else:
+		add_child(_malha(nome, vs, ns, idx, _mat_mar, false, PackedColorArray(), uvs))
 
 # FASE 3, Parte 7b: os cais de madeira dos portos (mundo.cais, o mesmo tablado onde o servidor deixa andar): tábuas de
 # madeira de verdade (construcao3d/medieval_wood), vigas dos lados e os esteios entrando no mar. 2 malhas por cais.
@@ -168,10 +216,7 @@ func _pedaco(i0: int, j0: int) -> void:
 				agua.append_array([a, b, d, a, d, c])
 	if idx.is_empty():
 		return
-	var perto := _malha("Chao_%d_%d" % [i0, j0], vs, ns, idx, _mat_chao, true, cs)
-	perto.visibility_range_end = PERTO
-	perto.visibility_range_end_margin = 20.0
-	add_child(perto)
+	_por_malha("Chao_%d_%d" % [i0, j0], vs, ns, idx, cs, PackedVector2Array())
 	_pedaco_longe(i0, j0, i1, j1)
 	if not agua.is_empty(): # água plana na linha d'água, só nos quadrados que têm fundo de mar
 		_agua_longe(i0, j0, i1, j1)
@@ -246,10 +291,7 @@ func _pedaco_longe(i0: int, j0: int, i1: int, j1: int) -> void:
 		var a2: int = borda[n]
 		var b2: int = borda[n + 1]
 		idx.append_array([a2, b2, base + n + 1, a2, base + n + 1, base + n, a2, base + n + 1, b2, a2, base + n, base + n + 1])
-	var longe := _malha("ChaoLonge_%d_%d" % [i0, j0], vs, ns, idx, _mat_chao, false, cs)
-	longe.visibility_range_begin = PERTO
-	longe.visibility_range_begin_margin = 20.0
-	add_child(longe)
+	_por_malha("ChaoLonge_%d_%d" % [i0, j0], vs, ns, idx, cs, PackedVector2Array())
 
 # 2026-11-09 (André: "as bordas são esquisitas"): a água do mar com a fundura de cada ponto (UV.x, em metros, negativa
 # onde o chão já saiu da água). Perto da costa vai em quadrados de 4 m, com a mesma diagonal do chão: a fundura cai a
@@ -312,7 +354,7 @@ func _agua_longe(i0: int, j0: int, i1: int, j1: int) -> void:
 					else:
 						idx.append_array([k2, k2 + 1, k2 + 2, k2 + 1, k2 + 3, k2 + 2])
 	if not idx.is_empty():
-		add_child(_malha("Mar_%d_%d" % [i0, j0], vs, ns, idx, _mat_mar, false, PackedColorArray(), uvs))
+		_por_malha("Mar_%d_%d" % [i0, j0], vs, ns, idx, PackedColorArray(), uvs)
 
 func _malha(nome: String, vs: PackedVector3Array, ns: PackedVector3Array, idx: PackedInt32Array, mat: Material, sombra: bool, cs := PackedColorArray(), uvs := PackedVector2Array()) -> MeshInstance3D:
 	var arr := []
