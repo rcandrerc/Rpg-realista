@@ -50,6 +50,10 @@
 //     dessas contas; o herói correndo faz ~60 delas por passo). Iguais às de antes: os telhados das casas dos bots (as bordas
 //     da caixa, um número antes e depois, as bordas das células, sorteados), telhado sem caixa conhecida e com caixa grande
 //     demais (em todas as células, na ordem de antes: teto 0 e -0), empate, casa mudando, no chão do mapa e sem número.
+// 17. as árvores batidas (a árvore volta em 24 h e o banco guarda: na Oracle, quase todas as ~2.850 na foto a cada passo):
+//     no envio (server/visao.js Veio) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
+//     cada passo). As mesmas mensagens que as de antes, passo a passo, com batidas e horas novas, árvores voltando e as
+//     bordas da lista; e os veios de cada mensagem conferidos também contra a regra do envio escrita no próprio teste.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -67,7 +71,7 @@ import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shar
 import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRelevo } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
-import { Visao } from '../../server/visao.js';
+import { Visao, VISAO } from '../../server/visao.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 let semente = 20261207;
@@ -967,4 +971,71 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   for (const r of reais.slice(0, 3)) pontosTelhado(r, 'de volta às casas dos bots', 20);
   ok(L16.ruins === 0 && reais.length >= 10 && L16.telhado > 5000 && L16.sobTelhado > 5000 && L16.rochaTelhado > 5000 && L16.fixa > 500 && L16.neg > 100 && L16.pos > 100 && L16.grande > 50 && L16.empate > 50 && L16.resto > 50 && L16.alto > 50,
     `altura, teto, peça mais alta e chão do mapa com o telhado só nas células da caixa dele iguais aos de antes em ${L16.n} pontos (${reais.length} telhados de casas de bots e 11 de mentira: as bordas da caixa, um número antes e depois, as bordas das células e sorteados; ${L16.telhado} com o telhado na altura, ${L16.sobTelhado} debaixo de telhado, ${L16.rochaTelhado} em cima dele, ${L16.fixa} no chão do mapa; sem caixa conhecida e caixa grande demais em todas as células, na ordem de antes: teto 0 em ${L16.pos} e -0 em ${L16.neg}, em cima do grande em ${L16.grande}, do sem caixa em ${L16.resto} e do sem caixa mais alto depois de um com caixa em ${L16.alto}; empate em ${L16.empate}; casa mudando; sem número)`);
+}
+
+// ---------- 17: as árvores batidas no envio (visao.js Veio): a chave e o texto de cada uma só para o celular perto ----------
+{
+  // o envio de antes: cada veio da foto com a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
+  class VisaoAntes extends Visao {
+    preparar(foto, eventos) {
+      const ctx = super.preparar(foto, eventos);
+      if (ctx.veiosL) ctx.veiosL = (foto.veios || []).flatMap((v) => { const c = this.onde(v[0]); return c ? [{ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(foto.tempo + v[2]), s: JSON.stringify(v) }] : []; });
+      return ctx;
+    }
+  }
+  // e a regra do envio escrita aqui também, por fora do server/visao.js (o envio de antes acima usa o paraJogador de
+  // agora, então um erro nele valeria para os dois): só os de perto (até VISAO.veio m), cada um de novo só quando a chave
+  // muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s
+  const memoria = new Map(); let passosM = 0;
+  const L17 = { passos: 0, fotos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, comVeios: 0, enviados: 0, maxLista: 0 };
+  const onde = (id) => s.coletaveis.get(id);
+  const vN = new Visao(onde), vA = new VisaoAntes(onde);
+  // como na Oracle: quase todas as árvores batidas nas últimas 24 h, com cargas e hora de voltar variadas; umas voltando
+  // durante o teste e umas com a hora de voltar perto do meio segundo (a chave arredonda)
+  const arv = [...s.coletaveis.values()].filter((no) => no.tipo === 'arvore');
+  const fr = [0.004, 0.005, 0.006, 0.495, 0.5, 0.505, 0.994, 0.995, 0.996, 0.25];
+  arv.forEach((no, i) => { if (i % 10 !== 9) s.veiosComuns.set(no.id, { n: i % 3, volta: Math.floor(s.tempo) + (i % 4 === 0 ? 5 + (i % 60) : 300 + (i % 86000)) + fr[i % fr.length] }); });
+  // as bordas da lista: a hora de voltar igual a agora (não entra), um pouco depois, sem número e cargas -0
+  const ex = arv.slice(-6);
+  s.veiosComuns.set(ex[0].id, { n: 1, volta: s.tempo }); s.veiosComuns.set(ex[1].id, { n: 1, volta: s.tempo + 1e-9 });
+  s.veiosComuns.set(ex[2].id, { n: 2, volta: NaN }); s.veiosComuns.set(ex[3].id, { n: -0, volta: s.tempo + 40.005 });
+  s.veiosComuns.set('nao-existe-no-mapa', { n: 1, volta: s.tempo + 50 }); // sem lugar (onde dá nada): fica fora do envio
+  // quem recebe: os heróis (bots, como se fossem celulares) e um id que não está no mundo
+  const ids = [...s.jogadores.values()].filter((j) => !j.criando).map((j) => j.id).slice(0, 16).concat(['ninguem']);
+  // metade deles perto das árvores batidas (cada um a até 60 m de uma)
+  ids.slice(0, 8).forEach((id, i) => { const j = s.jogadores.get(id), a = arv[(i * 97) % arv.length]; if (j && a) { j.x = a.x + 20; j.z = a.z - 15; } });
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 1300; i++) {
+    const ev = s.passo(0.05); L17.passos++;
+    if (i % 100 === 50) { let k = 0; for (const [id, v] of s.veiosComuns) { if (k++ % 13 === 0) { if (v.n > 0) v.n--; else v.volta += 0.5; } } } // batidas e horas novas: a chave muda
+    if (i % 250 === 125) { let k = 0; for (const id of [...s.veiosComuns.keys()]) if (k++ % 17 === 0) s.veiosComuns.delete(id); } // voltaram
+    const f = s.foto(); L17.fotos++;
+    L17.maxLista = Math.max(L17.maxLista, f.veios.length);
+    const cN = vN.preparar(f, ev), cA = vA.preparar(f, ev);
+    passosM++;
+    if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
+    const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j); for (const e of f.inimigos) posM.set(e.id, e);
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
+    for (const id of ids) {
+      const a = vN.paraJogador(cN, id), b = vA.paraJogador(cA, id); L17.msgs++;
+      let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
+      const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
+      let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
+      if (veiosA !== '[' + esperado.join(',') + ']') { L17.ruinsRegra++; if (L17.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
+      if (a !== b) { L17.ruins++; if (L17.ruins < 4) console.error('mensagem diferente no passo', i, id, a.length, b.length); continue; }
+      const m = /"veios":\[(.*?)\],"plantadas"/.exec(a); if (m && m[1]) { L17.comVeios++; L17.enviados += m[1].split('],[').length; }
+    }
+  }
+  console.warn = warn;
+  for (const id of ids) {
+    const a = vN.veiosVistos.get(id), b = vA.veiosVistos.get(id);
+    if (JSON.stringify([...(a || [])]) !== JSON.stringify([...(b || [])])) { L17.ruins++; console.error('veios vistos diferentes', id); }
+    if (JSON.stringify([...(a || [])]) !== JSON.stringify([...(memoria.get(id) || [])])) { L17.ruinsRegra++; console.error('veios vistos fora da regra', id); }
+  }
+  ok(L17.ruins === 0 && L17.fotos === 1300 && L17.msgs === 1300 * ids.length && L17.maxLista > 2000 && L17.comVeios > 500 && L17.enviados > 5000,
+    `envio com a chave e o texto de cada veio só para o de perto: as mesmas ${L17.msgs} mensagens que o envio de antes (${L17.fotos} fotos com até ${L17.maxLista} árvores batidas, ${ids.length} celulares, ${L17.comVeios} mensagens com veios, ${L17.enviados} veios enviados; com batidas novas, horas novas, voltando, a hora de voltar igual a agora, sem número, cargas -0 e a memória de 30 s e de 1 s), e a mesma memória de cada um no fim`);
+  ok(L17.ruinsRegra === 0, `os veios de cada uma das ${L17.msgs} mensagens e a memória de cada um no fim iguais aos da regra escrita no teste (só os de perto, de novo só quando a chave muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s)`);
 }
