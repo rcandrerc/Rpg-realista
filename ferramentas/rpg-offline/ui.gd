@@ -241,6 +241,7 @@ func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
 	_icone_grande(pai, it)
 	pai.add_child(_rotulo(E.nome_item(it), 26, r.cor))
 	pai.add_child(_rotulo("%s · %s · Nível %d · Poder %d" % [r.nome, D.NOME_SLOT[it.slot], int(it.nv), E.poder_item(it)], 18, Color(0.85, 0.8, 0.7)))
+	pai.add_child(_rotulo("Conjunto %s (vista 3, 5 e 7 peças do mesmo mundo para bônus)" % D.NOME_TIER[clampi(int(it.get("tier", 0)), 0, 5)], 16, Color(0.6, 0.85, 0.6)))
 	var st := E.stats_item(it)
 	var atual = E.s.equip.get(it.slot)
 	var st_a := E.stats_item(atual) if (atual is Dictionary and comparar and atual != it) else {}
@@ -523,6 +524,17 @@ func _ordenar(lista: Array) -> void:
 # ================= herói =================
 func _j_heroi() -> void:
 	var v := _painel("Yukmei · Nível %d" % E.s.nivel)
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 10)
+	v.add_child(barra)
+	var np := E.conquistas_prontas()
+	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Aparência", "aparencia"]]:
+		var nome_j: String = bt[1]
+		var b := _botao(bt[0], func(): abrir(nome_j))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if nome_j == "conquistas" and np > 0:
+			b.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
+		barra.add_child(b)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	h.add_theme_constant_override("separation", 30)
@@ -551,19 +563,16 @@ func _j_heroi() -> void:
 			b.custom_minimum_size = Vector2(64, 46)
 			linha.add_child(b)
 	c2.add_child(_rotulo("", 10))
+	var cj := E.conjunto()
+	c2.add_child(_rotulo("Conjunto %s (%d peças)" % [D.NOME_TIER[clampi(int(cj[0]), 0, 5)], int(cj[1])], 24, OURO))
+	for b in [[3, "+8% de vida"], [5, "+10% de ataque"], [7, "+12% de defesa e +5% de crítico"]]:
+		c2.add_child(_rotulo("%d peças: %s" % [b[0], b[1]], 18, Color(0.6, 1.0, 0.6) if int(cj[1]) >= b[0] else Color(0.6, 0.6, 0.6)))
+	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Coleta", 24, OURO))
 	for c in [["mineracao", "Mineração"], ["corte", "Corte de árvores"], ["colheita", "Colheita de ervas"]]:
 		var dado: Array = E.s.coleta[c[0]]
 		c2.add_child(_rotulo("%s: nível %d  (%d%%)" % [c[1], int(dado[0]), int(100.0 * float(dado[1]) / E.xp_coleta(int(dado[0])))], 20))
 	c2.add_child(_rotulo("", 10))
-	c2.add_child(_botao("Habilidades", func(): abrir("habilidades")))
-	c2.add_child(_botao("Bestiário", func(): abrir("bestiario")))
-	var np := E.conquistas_prontas()
-	var bc := _botao("Conquistas" + ("  (%d para receber!)" % np if np > 0 else ""), func(): abrir("conquistas"))
-	if np > 0:
-		bc.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
-	c2.add_child(bc)
-	c2.add_child(_botao("Aparência (penteado e traje)", func(): abrir("aparencia")))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Progresso", 24, OURO))
 	c2.add_child(_rotulo("Monstros derrotados: %d" % int(E.s.abates), 20))

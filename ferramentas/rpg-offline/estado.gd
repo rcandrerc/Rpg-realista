@@ -331,6 +331,20 @@ static func arma_tipo() -> String:
 static func mexeu() -> void:
 	_sujo = true
 
+# [tier, peças] do conjunto com mais peças vestidas
+static func conjunto() -> Array:
+	var conta := {}
+	for slot in s.equip:
+		var it = s.equip[slot]
+		if it is Dictionary:
+			var tr: int = int(it.get("tier", 0))
+			conta[tr] = int(conta.get(tr, 0)) + 1
+	var melhor := [0, 0]
+	for tr in conta:
+		if conta[tr] > melhor[1]:
+			melhor = [tr, conta[tr]]
+	return melhor
+
 static func stats() -> Dictionary:
 	if not _sujo and not _stats_cache.is_empty():
 		return _stats_cache
@@ -351,6 +365,15 @@ static func stats() -> Dictionary:
 				pct[k] += st[k]
 			else:
 				t[k] = t.get(k, 0.0) + st[k]
+	# conjunto: peças do mesmo mundo (Silvestre, Gélido...) somam bônus
+	var cj := conjunto()
+	if cj[1] >= 3:
+		pct.hp_p += 8.0
+	if cj[1] >= 5:
+		pct.atk_p += 10.0
+	if cj[1] >= 7:
+		pct.def_p += 12.0
+		t.crit += 5.0
 	t.atk *= 1.0 + pct.atk_p / 100.0
 	t.hp *= 1.0 + pct.hp_p / 100.0
 	t.def *= 1.0 + pct.def_p / 100.0
