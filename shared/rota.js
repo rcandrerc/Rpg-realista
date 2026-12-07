@@ -23,7 +23,7 @@ export function terraId(x, z) {
   if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) return 0;
   return G.terra[j * G.nx + i] | 0;
 }
-const noMar = (x, z) => { const G = gradeDoMundo(); return !!G && !terraEm(G, x, z); };
+const noMar = (x, z) => { const G = gradeDoMundo(); return !!G && !terraEm(G, x, z) && alturaMundo(G, x, z) <= -0.9; }; // chão que sobe na costa (morro da caverna) é terra (André 2026-12-07)
 
 // Rio só pela ponte (André 2026-12-03: "não importa onde o jogador ou o bot estiver, no AutoPath ele nunca atravessa o rio
 // pela água; mesmo longe, dá a volta, vai até a ponte e atravessa"). A água do rio é a grade "rio" do mundo (0-9, 9 no
