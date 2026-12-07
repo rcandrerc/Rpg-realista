@@ -927,7 +927,8 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 	if not m.vivo():
 		return
 	var st := E.stats()
-	var crit: bool = randf() * 100.0 < st.crit
+	var crit: bool = randf() * 100.0 < st.crit or _critico_garantido
+	_critico_garantido = false
 	var d := D.dano(_ataque_atual(base), m.def, E.s.nivel) * randf_range(0.9, 1.1)
 	if crit:
 		d *= 1.0 + st.critdano / 100.0
@@ -1022,12 +1023,23 @@ func _projeteis(dt: float, _t: float) -> void:
 		else:
 			i += 1
 
+var _esquiva_perfeita_ate := 0.0
+var _critico_garantido := false
 func _ferir_heroi(d: float, direto := false) -> void:
 	if heroi.morto:
 		return
 	var t := agora()
 	if t < invencivel_ate and not direto:
-		_numero(heroi.position + Vector3(0, 2.0, 0), "Esquivou", Color(0.7, 0.9, 1.0), 0.8)
+		# esquiva perfeita: câmera lenta curta e o próximo golpe sai crítico
+		if t > _esquiva_perfeita_ate:
+			_esquiva_perfeita_ate = t + 1.0
+			_numero(heroi.position + Vector3(0, 2.2, 0), "Esquiva perfeita!", Color(0.6, 0.95, 1.0), 1.2)
+			_critico_garantido = true
+			Engine.time_scale = 0.3
+			get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+			_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0), 16, 3.0, 0.5, 0.12, 0.0, 90.0)
+		else:
+			_numero(heroi.position + Vector3(0, 2.0, 0), "Esquivou", Color(0.7, 0.9, 1.0), 0.8)
 		return
 	E.s.hp -= d
 	em_luta_ate = t + 6.0
@@ -1278,6 +1290,8 @@ func _ia(dt: float, t: float) -> void:
 							var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * (1.5 if m.get_meta("area", false) else 1.0)
 							_ferir_heroi(dano)
 				elif parado:
+					pass
+				elif m.chefe and t >= m.tempo_ataque and d < 16.0 and _especial_chefe(m, t, d):
 					pass
 				elif d > m.alcance + 0.3:
 					_andar_monstro(m, hp, m.vel, dt, "correr", 1.1)
@@ -2018,3 +2032,166 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if not titulo:
 			E.salvar()
+
+# ---------- golpes especiais dos chefes ----------
+const COR_CHEFE := [Color(0.55, 1.0, 0.3), Color(0.35, 0.95, 0.45), Color(1.0, 0.72, 0.3), Color(0.55, 0.85, 1.0), Color(1.0, 0.4, 0.1), Color(0.75, 0.35, 1.0)]
+
+func _cor_chefe() -> Color:
+	return COR_CHEFE[clampi(tier, 0, COR_CHEFE.size() - 1)]
+
+func _dano_chefe(m: Monstro, mult: float) -> float:
+	return D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * mult
+
+# devolve true se começou um especial (aí o golpe comum espera)
+func _especial_chefe(m: Monstro, t: float, d: float) -> bool:
+	var fr: float = m.hp / m.hp_max
+	# metade da vida: chama ajudantes (uma vez)
+	if fr < 0.5 and not m.get_meta("invocou", false):
+		m.set_meta("invocou", true)
+		_chefe_invocar(m, t)
+		return true
+	# 30%: fúria (uma vez)
+	if fr < 0.3 and not m.get_meta("furia", false):
+		m.set_meta("furia", true)
+		_chefe_furia(m, t)
+		return true
+	if not m.has_meta("esp_em"):
+		m.set_meta("esp_em", t + 4.0)
+		return false
+	if t < float(m.get_meta("esp_em")):
+		return false
+	var furia: bool = m.get_meta("furia", false)
+	m.set_meta("esp_em", t + randf_range(7.0, 10.0) * (0.7 if furia else 1.0))
+	if d > 6.0 or randi() % 2 == 0:
+		_chefe_investida(m, t)
+	else:
+		_chefe_chuva(m, t)
+	return true
+
+func _chefe_investida(m: Monstro, t: float) -> void:
+	var hp := heroi.position
+	var dir := Vector3(hp.x - m.position.x, 0, hp.z - m.position.z)
+	if dir.length() < 0.5:
+		dir = Vector3(sin(m.rotation.y), 0, cos(m.rotation.y))
+	dir = dir.normalized()
+	m.rotation.y = atan2(dir.x, dir.z)
+	var dist := clampf(m.position.distance_to(hp) + 3.0, 8.0, 14.0)
+	var arma := 1.0
+	var cor := Color(1, 0.15, 0.1, 0.35)
+	# faixa de aviso no chão
+	var n := int(dist / 1.6)
+	for k in n + 1:
+		var p := m.position + dir * (1.6 * k)
+		_aviso_chao(Vector3(p.x, mapa.chao(p), p.z), 1.5, arma, cor)
+	m.atordoado_ate = t + arma + 0.7
+	m.tempo_ataque = t + arma + 1.4
+	m.tocar_golpe("rugir" if m.nomes.has("rugir") else "atacar", arma * 0.8)
+	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "Investida!", Color(1, 0.6, 0.3), 1.0)
+	var ini := m.position
+	var acertou := [false]
+	var piv := Node3D.new()
+	add_child(piv)
+	_agendar(t + arma, func():
+		if not is_instance_valid(m) or not m.vivo():
+			return
+		m.tocar("correr", 0.05, 2.0)
+		som("esp_pisao", 0.7)
+		_efeito_fn(piv, 0.55, func(k: float):
+			if not is_instance_valid(m) or not m.vivo():
+				return
+			var p := mapa.limitar(ini + dir * dist * k, m.raio)
+			m.position = Vector3(p.x, mapa.chao(p), p.z)
+			if int(k * 20.0) % 3 == 0:
+				_particulas(m.position + Vector3(0, 0.2, 0), Color(0.6, 0.5, 0.4), 4, 3.0, 0.5, 0.25, -3.0, 60.0)
+			if not acertou[0] and m.position.distance_to(heroi.position) < m.raio + 1.0:
+				acertou[0] = true
+				_ferir_heroi(_dano_chefe(m, 1.8))
+				_tremer(0.25)
+			if k >= 0.99:
+				m.casa = m.position
+				_impacto(m.position + dir * 1.0, Color(1, 0.45, 0.2), 3.0)
+				_tremer(0.15)))
+
+func _chefe_chuva(m: Monstro, t: float) -> void:
+	var cor := _cor_chefe()
+	var n := 4 + tier
+	var arma := 1.3
+	m.atordoado_ate = t + arma + 0.4
+	m.tempo_ataque = t + arma + 1.0
+	m.tocar_golpe("atacar2" if m.nomes.has("atacar2") else "atacar", 0.6)
+	_onda(m.position, 3.0, cor)
+	_clarao(m.position + Vector3(0, 2.0, 0), cor, 8.0, 0.6)
+	var nomes_chuva := ["Raízes!", "Espinhos da Mata!", "Tempestade de Areia!", "Chuva de Gelo!", "Chuva de Fogo!", "Fendas do Abismo!"]
+	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), nomes_chuva[clampi(tier, 0, 5)], cor, 1.2)
+	var alvos := []
+	var hp := heroi.position
+	alvos.append(hp)
+	for k in n - 1:
+		var a := randf() * TAU
+		var p := hp + Vector3(cos(a), 0, sin(a)) * randf_range(2.5, 7.0)
+		p = mapa.limitar(p, 0.5)
+		alvos.append(p)
+	for k in alvos.size():
+		var p: Vector3 = alvos[k]
+		p.y = mapa.chao(p)
+		var atraso := arma + k * 0.12
+		_aviso_chao(p, 2.0, atraso, Color(cor.r, cor.g * 0.5, cor.b * 0.5, 0.4))
+		_agendar(t + atraso, func():
+			if not is_instance_valid(m) or not m.vivo():
+				return
+			match tier:
+				3:
+					_espinhos(p, 1.8, cor)
+				4:
+					_explosao(p + Vector3(0, 0.8, 0), cor, 2.5)
+					_impacto(p, cor, 2.2)
+				5:
+					_pilar(p, cor, 0.8)
+					_impacto(p, cor, 2.0)
+				_:
+					_espinhos(p, 1.6, cor.darkened(0.3))
+					_impacto(p, cor, 1.8)
+			if k == 0:
+				som("esp_pisao", 0.9)
+			if Vector2(p.x, p.z).distance_to(Vector2(heroi.position.x, heroi.position.z)) < 2.1:
+				_ferir_heroi(_dano_chefe(m, 1.4)))
+
+func _chefe_invocar(m: Monstro, t: float) -> void:
+	var cor := _cor_chefe()
+	m.atordoado_ate = t + 1.6
+	m.tempo_ataque = t + 2.2
+	m.tocar_golpe("rugir" if m.nomes.has("rugir") else "atacar", 0.8)
+	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "Chamou ajuda!", cor, 1.3)
+	var lista: Array = D.MUNDOS[clampi(tier, 0, D.MUNDOS.size() - 1)].monstros
+	for k in 3:
+		var a := TAU * k / 3.0 + randf() * 0.5
+		var p := mapa.limitar(m.position + Vector3(cos(a), 0, sin(a)) * 4.0, 0.8)
+		p.y = mapa.chao(p)
+		_pilar(p, cor, 1.0)
+		_agendar(t + 0.8, func():
+			if not is_instance_valid(m) or not m.vivo():
+				return
+			var aj := _criar_monstro(lista.pick_random(), max(1, m.nv - 2), p, false, false)
+			aj.estado = "perseguir"
+			aj.casa = m.casa
+			_particulas(p + Vector3(0, 0.5, 0), cor, 20, 4.0, 0.7, 0.2, -2.0, 90.0))
+
+func _chefe_furia(m: Monstro, t: float) -> void:
+	m.atordoado_ate = t + 1.8
+	m.tempo_ataque = t + 2.2
+	m.tocar_golpe("rugir" if m.nomes.has("rugir") else "atacar", 0.9)
+	m.vel *= 1.3
+	m.atk *= 1.2
+	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "FÚRIA!", Color(1, 0.2, 0.15), 1.5)
+	E.aviso("%s entrou em fúria!" % m.nome, Color(1, 0.35, 0.25))
+	_agendar(t + 0.9, func():
+		if is_instance_valid(m) and m.vivo():
+			_onda(m.position, 7.0, Color(1, 0.2, 0.1))
+			_clarao(m.position + Vector3(0, 2.0, 0), Color(1, 0.3, 0.1), 12.0, 0.8)
+			_tremer(0.3)
+			var luz := OmniLight3D.new()
+			luz.light_color = Color(1.0, 0.25, 0.1)
+			luz.omni_range = 4.0 + m.alt_m
+			luz.light_energy = 2.0
+			luz.position = Vector3(0, m.alt_m * 0.6, 0)
+			m.add_child(luz))
