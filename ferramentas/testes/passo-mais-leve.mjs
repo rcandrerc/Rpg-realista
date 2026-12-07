@@ -45,12 +45,17 @@
 //     de cada ponto (dados.js vilaEm) olhando o maior raio antes do ângulo. Iguais às contas de antes: a vila ponto a ponto
 //     (grade, a borda de cada direção, sorteados, sem número) e as peças a cada mudança (peça tirada e posta, área de base
 //     nova, chão nivelado trocado, casa do mapa nova, a base andando de verdade), com 0 e -0.
+// 16. altura, teto e peça mais alta num ponto (terreno.js): o telhado de cada casa de jogador (sem raio, ficava em `sempre`)
+//     entra só nas células de 8 m que a caixa dele toca, não em todo ponto do mundo (com ~50 casas na Oracle, metade do custo
+//     dessas contas; o herói correndo faz ~60 delas por passo). Iguais às de antes: os telhados das casas dos bots (as bordas
+//     da caixa, um número antes e depois, as bordas das células, sorteados), telhado sem caixa conhecida e com caixa grande
+//     demais (em todas as células, na ordem de antes: teto 0 e -0), empate, casa mudando, no chão do mapa e sem número.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
 import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
-import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
+import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
 import { zonaFechadaEm } from '../../shared/historia.js';
@@ -59,9 +64,9 @@ import { terraId } from '../../shared/rota.js';
 import { contar } from '../../shared/progresso.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
-import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado } from '../../shared/relevo.js';
+import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRelevo } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
-import { dentroDosTuneis } from '../../shared/caverna.js';
+import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
 import { Visao } from '../../server/visao.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -846,4 +851,120 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   s.lotes.delete('tF'); s.refazerSolidosLotes();
   ok(N.ruins === 0 && z0 === 0 && N.k === 13 && ['peça tirada', 'peça posta em outro lugar', 'área de base nova em cima de um terreno', 'chão nivelado 3 m acima embaixo de um terreno da base', 'casa do mapa nova embaixo de um terreno', 'base andou 4 m'].every((r) => N.mudou.includes(r)),
     `peças sólidas com o chão guardado iguais às da conta de antes em ${N.k} mudanças (o chão mudou de verdade em ${N.mudou.length}: ${N.mudou.join(', ')}), com 0 e -0 e sem número`);
+}
+
+// ---------- 16: o telhado das casas de jogador só nas células da caixa dele (terreno.js porCaixa) ----------
+{
+  // as contas de antes (até 07/12): as peças de `sempre` (o telhado de cada casa de jogador) em todo ponto, depois as da
+  // célula de 8 m. A grade guarda as duas listas como antes (sempre e m)
+  const k8 = (x, z) => Math.floor(x / 8) * 10007 + Math.floor(z / 8);
+  const alturaAntes = (x, z, y) => {
+    let h = chaoDoRelevo(x, z), topo = Infinity;
+    const cv = chaoDosTuneis(x, z, y); if (cv != null && cv < h) { h = cv; const dc = dentroDosTuneis(x, z, y); if (dc) topo = dc.y + dc.teto; }
+    const G = T.gradeSolidos();
+    for (const r of G.sempre) { const a = T.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    for (const r of G.m.get(k8(x, z)) || []) { const a = T.alturaNa(r, x, z, y); if (a > h && a >= 0 && a < topo) h = a; }
+    if (T.tampos.size) h = Math.max(h, T.tampoEm(x, z));
+    return h;
+  };
+  const tetoAntes16 = (x, z, y) => {
+    let t = Infinity;
+    const cv = dentroDosTuneis(x, z, y); if (cv) t = cv.y + cv.teto;
+    const G = T.gradeTeto(), lim = y + ACIMA;
+    for (const r of G.sempre) if (r.base > lim && r.base < t && T.alturaCasa(r, x, z) >= 0) t = r.base;
+    for (const r of G.m.get(k8(x, z)) || []) if (r.base > lim && r.base < t && T.alturaCasa(r, x, z) >= 0) t = r.base;
+    return t;
+  };
+  const rochaAntes16 = (x, z, y) => {
+    const G = T.gradeSolidos(), O = G.ordem;
+    let melhor = null, h = 0.05, mi = Infinity;
+    for (const r of [...G.sempre, ...(G.m.get(k8(x, z)) || [])]) { const a = T.alturaNa(r, x, z, y); if (a > h || (a === h && melhor && O.get(r) < mi)) { h = a; melhor = r; mi = O.get(r); } }
+    return melhor;
+  };
+  const maiorAntes = (x, z, h) => {
+    if (!(h >= 0)) { for (const r of [...T.rochas, ...T.casas]) { const a = T.alturaNa(r, x, z); if (a > h) h = a; } return h; }
+    const G = T.gradeFixa();
+    for (const r of [...G.sempre, ...(G.m.get(k8(x, z)) || [])]) { const a = T.alturaNa(r, x, z); if (a > h) h = a; }
+    return h;
+  };
+  const L16 = { n: 0, ruins: 0, telhado: 0, sobTelhado: 0, rochaTelhado: 0, fixa: 0, neg: 0, pos: 0, grande: 0, empate: 0, resto: 0, alto: 0 };
+  let marcados = {}; // peças de mentira que contam (rochaEm devolve uma delas)
+  const ver = (x, z, y, rot) => {
+    L16.n++;
+    const a = [T.altura(x, z, y), T.teto(x, z, y), T.rochaEm(x, z, y), T.maiorFixa(x, z, 0), T.maiorFixa(x, z, 1.5), T.maiorFixa(x, z, -1)];
+    const b = [alturaAntes(x, z, y), tetoAntes16(x, z, y), rochaAntes16(x, z, y), maiorAntes(x, z, 0), maiorAntes(x, z, 1.5), maiorAntes(x, z, -1)];
+    if (!a.every((v, i) => Object.is(v, b[i]))) { L16.ruins++; if (L16.ruins < 6) console.error('terreno diferente', rot, x, z, y, a.map((v) => (v?.casa ? 'peça' : v)), b.map((v) => (v?.casa ? 'peça' : v))); }
+    const cel = T.gradeSolidos().sempre.filter((r) => r.cel);
+    if (cel.some((r) => { const v = T.alturaNa(r, x, z, y); return v >= 0 && v === b[0]; })) L16.telhado++;
+    if (b[1] < Infinity && T.gradeTeto().sempre.some((r) => r.cel && Object.is(r.base, b[1]) && T.alturaCasa(r, x, z) >= 0)) L16.sobTelhado++;
+    if (b[2]?.cel) L16.rochaTelhado++;
+    if (T.gradeFixa().sempre.some((r) => r.cel && T.alturaNa(r, x, z) === b[3] && b[3] > 0)) L16.fixa++;
+    if (Object.is(b[1], -0)) L16.neg++;
+    if (Object.is(b[1], 0)) L16.pos++;
+    if (b[2] && b[2] === marcados.grande) L16.grande++;
+    if (b[2] && b[2] === marcados.empate) L16.empate++;
+    if (b[2] && b[2] === marcados.resto) L16.resto++;
+    if (b[2] && b[2] === marcados.alto) L16.alto++;
+  };
+  // o próximo número de verdade acima (s = 1) ou abaixo (s = -1)
+  const f64 = new Float64Array(1), i64 = new BigInt64Array(f64.buffer);
+  const prox = (x, s) => { if (!Number.isFinite(x)) return x; if (x === 0) return s * Number.MIN_VALUE; f64[0] = x; i64[0] += (x > 0) === (s > 0) ? 1n : -1n; return f64[0]; };
+  // a caixa de um telhado pelos quadrados dele (a mesma de pecasCasaSolidas; serve também para quem perdeu o x0)
+  const caixa = (r) => { const xs = r.cel.map(([x]) => x), zs = r.cel.map(([, z]) => z), m = r.g + r.beiral; return [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Math.max(...zs) + m]; };
+  const pontosTelhado = (r, rot, sorteados = 120) => {
+    const [x0, x1, z0, z1] = caixa(r);
+    const lado = (a0, a1) => {
+      const l = [a0, a1, prox(a0, -1), prox(a0, 1), prox(a1, -1), prox(a1, 1), a0 - 1e-9, a1 + 1e-9, (a0 + a1) / 2, a0 - 0.6, a1 + 0.6];
+      for (let i = Math.floor(a0 / 8) - 1; i <= Math.floor(a1 / 8) + 1; i++) l.push(8 * i, prox(8 * i, -1), prox(8 * i, 1)); // as bordas das células
+      return l;
+    };
+    const xs = lado(x0, x1), zs = lado(z0, z1), b = r.base;
+    const ys = [b - ACIMA, prox(b - ACIMA, -1), prox(b - ACIMA, 1), b - 3, b + 0.2, r.y1 + 2, 0, -1];
+    for (const x of xs) for (const z of zs) for (const y of ys) ver(x, z, y, rot);
+    for (let k = 0; k < sorteados; k++) { const x = x0 - 2 + rnd() * (x1 - x0 + 4), z = z0 - 2 + rnd() * (z1 - z0 + 4); for (const y of ys) ver(x, z, y, rot); }
+  };
+  // 1) os telhados das casas dos bots (parte 15 ergueu as casas): cada um, as bordas da caixa, um número antes e depois,
+  // as bordas das células e sorteados, em alturas em volta da base dele (o teto e o chão mudam lá)
+  const reais = T.doJogador.filter((r) => r.cel);
+  for (const r of reais) pontosTelhado(r, 'telhado de casa de bot');
+  // uma casa mudou (um quadrado de telhado tirado e posto de volta): a grade é refeita
+  const Lt = [...s.lotes.values()].find((L) => L.dono && L.pecas.filter((p) => p.k === 'telhado').length > 1);
+  if (Lt) {
+    const i = Lt.pecas.findIndex((p) => p.k === 'telhado'), p = Lt.pecas[i];
+    Lt.pecas.splice(i, 1); s.refazerSolidosLotes();
+    for (const r of T.doJogador.filter((q) => q.cel)) if (Math.abs(r.x - p.x) < 20 && Math.abs(r.z - p.z) < 20) pontosTelhado(r, 'quadrado de telhado tirado', 40);
+    Lt.pecas.splice(i, 0, p); s.refazerSolidosLotes();
+    for (const r of T.doJogador.filter((q) => q.cel)) if (Math.abs(r.x - p.x) < 20 && Math.abs(r.z - p.z) < 20) pontosTelhado(r, 'quadrado de telhado de volta', 40);
+  }
+  // pelo mundo, e sem número
+  for (let k = 0; k < 20000; k++) { const x = (rnd() - 0.5) * 3000, z = (rnd() - 0.5) * 3000; ver(x, z, [-1, 0, 2, 6][k % 4], 'sorteado'); }
+  const r0 = reais[0];
+  for (const [x, z] of [[NaN, r0.z], [r0.x, NaN], [Infinity, r0.z], [r0.x, -Infinity], [-0, -0], [0, -0], [1e300, -1e300]]) for (const y of [-1, 0, r0.base, NaN, Infinity]) ver(x, z, y, 'sem número');
+
+  // 2) telhados de mentira (pecasCasaSolidas de um terreno sem chão), longe de tudo: sem caixa conhecida (x0 sem número) e
+  // com caixa grande demais (passa de 64 células): ficam em todas as células, na ordem de antes. No mesmo lugar, um com
+  // caixa e base 0 antes de um sem caixa com base -0 (o teto é o primeiro: 0) e o contrário (-0); dois iguais (empate: o
+  // primeiro); um sem caixa sozinho numa célula sem telhado com caixa; e um sem caixa mais alto depois de um com caixa
+  const telhado = (x, z, mod = {}) => Object.assign(pecasCasaSolidas({ pecas: [{ k: 'fundacao', x, z, r: 0 }, { k: 'telhado', x, z, r: 1 }, { k: 'telhado', x: x + 2, z, r: 1 }, { k: 'telhado', x, z: z + 2, r: 0 }] }, () => 0).find((p) => p.cel), mod);
+  const X = 3601, Z = 3601;
+  const Rb1 = telhado(X, Z, { base: 0 }), Rr1 = telhado(X, Z, { base: -0, x0: NaN });
+  const Rr2 = telhado(X + 40, Z, { base: -0, x0: NaN }), Rb2 = telhado(X + 40, Z, { base: 0 });
+  const Rg = telhado(X + 80, Z); Object.assign(Rg, { x0: Rg.x0 - 300, x1: Rg.x1 + 300 });
+  const Re1 = telhado(X + 120, Z), Re2 = telhado(X + 120, Z), Rr3 = telhado(X + 160, Z, { x0: NaN });
+  const Rb3 = telhado(X + 280, Z), Rr4 = telhado(X + 280, Z, { x0: NaN, base: 5 });
+  const dj0 = T.doJogador;
+  marcados = { grande: Rg, empate: Re1, resto: Rr3, alto: Rr4 };
+  T.porCasasDosJogadores([...dj0, Rb1, Rr1, Rr2, Rb2, Rg, Re1, Re2, Rr3, Rb3, Rr4]);
+  const Gs = T.gradeSolidos();
+  ok([Rr1, Rr2, Rg, Rr3, Rr4].every((r) => Gs.resto.includes(r)) && ![Rb1, Rb2, Re1, Re2, Rb3].some((r) => Gs.resto.includes(r)) && Gs.s.get(k8(X, Z))?.indexOf(Rb1) < Gs.s.get(k8(X, Z))?.indexOf(Rr1) && Gs.s.get(k8(X + 40, Z))?.indexOf(Rr2) < Gs.s.get(k8(X + 40, Z))?.indexOf(Rb2),
+    'telhado sem caixa conhecida e com caixa grande demais: em todas as células, na ordem de antes');
+  for (const r of [Rb1, Rr2, Rg, Re1, Rr3, Rb3]) pontosTelhado(r, 'telhado de mentira', 60);
+  // as casas do mapa (o chão embaixo das peças dos terrenos: maiorFixa) também com telhado, com e sem caixa
+  const nC = T.casas.length, Rf1 = telhado(X + 200, Z), Rf2 = telhado(X + 240, Z, { x0: NaN });
+  T.casas.push(Rf1, Rf2);
+  for (const r of [Rf1, Rf2]) pontosTelhado(r, 'telhado nas casas do mapa', 60);
+  T.casas.length = nC; T.porCasasDosJogadores(dj0);
+  for (const r of reais.slice(0, 3)) pontosTelhado(r, 'de volta às casas dos bots', 20);
+  ok(L16.ruins === 0 && reais.length >= 10 && L16.telhado > 5000 && L16.sobTelhado > 5000 && L16.rochaTelhado > 5000 && L16.fixa > 500 && L16.neg > 100 && L16.pos > 100 && L16.grande > 50 && L16.empate > 50 && L16.resto > 50 && L16.alto > 50,
+    `altura, teto, peça mais alta e chão do mapa com o telhado só nas células da caixa dele iguais aos de antes em ${L16.n} pontos (${reais.length} telhados de casas de bots e 11 de mentira: as bordas da caixa, um número antes e depois, as bordas das células e sorteados; ${L16.telhado} com o telhado na altura, ${L16.sobTelhado} debaixo de telhado, ${L16.rochaTelhado} em cima dele, ${L16.fixa} no chão do mapa; sem caixa conhecida e caixa grande demais em todas as células, na ordem de antes: teto 0 em ${L16.pos} e -0 em ${L16.neg}, em cima do grande em ${L16.grande}, do sem caixa em ${L16.resto} e do sem caixa mais alto depois de um com caixa em ${L16.alto}; empate em ${L16.empate}; casa mudando; sem número)`);
 }
