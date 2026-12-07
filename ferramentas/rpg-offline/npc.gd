@@ -143,13 +143,13 @@ func falar(agora: float) -> void:
 		_balao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_balao.font_size = 44
 		_balao.pixel_size = 0.0055
-		_balao.outline_size = 12
+		_balao.outline_size = 18
 		_balao.width = 620.0
 		_balao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_balao.modulate = Color(1, 0.96, 0.85)
 		_balao.outline_modulate = Color(0.08, 0.05, 0.03, 0.95)
 		_balao.no_depth_test = true
-		_balao.position = Vector3(0, 2.25, 0)
+		_balao.position = Vector3(0, 2.6, 0)
 		add_child(_balao)
 	_balao.text = t
 	_balao.visible = true
