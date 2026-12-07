@@ -52,5 +52,25 @@ export function resumoDia(lista, agora, horas = CARGA_DIA.mostraH) {
     minutos: l.length * CARGA_DIA.amostraMin,
     memMaxMb: max('mem'),
     comMaisBots: topo ? { t: topo.t, bots: topo.bots, jog: topo.jog, passo: topo.passo, pico: topo.pico, mem: topo.mem } : null,
+    partes: partesDoDia(l),
   };
+}
+
+// passo por parte (server/partes-passo.js, ronda 07/12) nas amostras do dia que trazem a medida: ms = a média por passo
+// (amostra sem a parte conta 0: ela ficou fora das mais caras), pico = o maior, culpa = em quantos passos acima do orçamento
+// ela foi a maior (de passosAcima), n = chamadas por passo (bots, heróis, monstros), cada = ms por chamada (média das
+// amostras). gcMs = a coleta de lixo, ms por passo. As `max` mais caras, mais as culpadas de passo acima
+export function partesDoDia(l, max = 10) {
+  const com = (l || []).filter((c) => c?.partes?.partes);
+  if (!com.length) return null;
+  const S = {}; let passos = 0, acima = 0, gc = 0;
+  for (const c of com) {
+    passos += c.partes.passos || 0; acima += c.partes.acima || 0; gc += Number(c.partes.gc?.ms) || 0;
+    for (const [k, v] of Object.entries(c.partes.partes)) { const s = (S[k] ||= { ms: 0, pico: 0, culpa: 0, n: 0, cada: 0, vezes: 0 }); s.ms += Number(v?.ms) || 0; s.pico = Math.max(s.pico, Number(v?.pico) || 0); s.culpa += v?.culpa | 0; s.n += Number(v?.n) || 0; s.cada += Number(v?.cada) || 0; s.vezes++; }
+  }
+  const lista = Object.entries(S).map(([k, s]) => ({ k, ms: s.ms / com.length, s })).sort((a, b) => b.ms - a.ms);
+  const escolhidas = [...lista.slice(0, max), ...lista.slice(max).filter((x) => x.s.culpa)];
+  const partes = {};
+  for (const { k, ms, s } of escolhidas) { const n = s.n / s.vezes; partes[k] = { ms: +ms.toFixed(2), pico: +s.pico.toFixed(1), culpa: s.culpa, n: n >= 1 ? +n.toFixed(1) : +n.toPrecision(2), cada: +(s.cada / s.vezes).toFixed(3) }; }
+  return { amostras: com.length, passos, passosAcima: acima, gcMs: +(gc / com.length).toFixed(2), partes };
 }
