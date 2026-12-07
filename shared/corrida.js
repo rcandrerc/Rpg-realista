@@ -157,10 +157,16 @@ export const Corrida = {
     return l;
   },
   // j caiu: fica na corrida (renasce na fogueira) se alguém do time ainda está de pé lá dentro
+  // André 2026-12-07 ("juntou o passe, morre, renasce lá fora... é zoado"): cada um renasce CORRIDA.vidas vezes na última
+  // fogueira acesa (ou na entrada), mesmo com o time inteiro caído; depois disso vai para o totem. Acaba quando ninguém tem mais vida
   ficaNaCorrida(j) {
     const C = this.corridaDe(j); if (!C || C.acabou) return false;
-    if (this.dentroDaCorrida(C, true).some((o) => o !== j)) return true;
-    this.fimCorrida(C, 'Todo o time caiu. A corrida acabou e o passe foi gasto');
+    const V = CORRIDA.vidas, n = ((C.mortes ||= new Map()).get(j.id) || 0) + 1; C.mortes.set(j.id, n);
+    const aviso = (texto) => { if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto }); };
+    if (n <= V) { aviso(n < V ? `Você caiu (${n} de ${V}). Renasce na fogueira` : `Você caiu (${n} de ${V}). Renasce na fogueira pela última vez`); return true; }
+    j.corrida = null;
+    if (!this.dentroDaCorrida(C).some((o) => o !== j && (C.mortes.get(o.id) || 0) <= V)) { this.fimCorrida(C, 'Todo o time gastou os renascimentos. A corrida acabou e o passe foi gasto'); return false; }
+    aviso(`Você gastou os ${V} renascimentos desta dungeon e voltou para fora. O time segue lá dentro`);
     return false;
   },
   // onde j renasce (a fogueira acesa) ou null (a corrida acabou: o renascer de sempre)

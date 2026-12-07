@@ -42,6 +42,15 @@ j.vida = 0; s.morrer(j);
 for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
 console.log('depois de cair', j.morto, j.corrida, s.naDungeon(j), j.x.toFixed(1), j.z.toFixed(1));
 ok(!j.morto && j.corrida === Cr.id && s.naDungeon(j), 'caiu com o time de pé: renasce dentro da dungeon');
+// o time inteiro caído: todos renascem lá dentro (André 2026-12-07: "a primeira morte de renascer lá fora é zoado")
+L.vida = 0; s.morrer(L); j.vida = 0; s.morrer(j);
+for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
+ok(!j.morto && !L.morto && j.corrida === Cr.id && L.corrida === Cr.id && s.naDungeon(j) && s.naDungeon(L), 'o time inteiro caiu: os dois renascem na fogueira, lá dentro');
+// a 5ª queda (4 renascimentos já gastos: 2 acima + 2 aqui) vai para fora; o líder segue lá dentro
+for (let k = 0; k < 3; k++) { j.vida = 0; s.morrer(j); for (let i = 0; i < 20 * 15; i++) s.passo(0.05); }
+ok(!j.corrida && !s.naDungeon(j) && s.corridas.has(Cr.id), `na 5ª queda renasce lá fora e a corrida segue com o líder (${Cr.mortes.get('J')} quedas)`);
+ok(s.dentroDaCorrida(Cr).includes(L), 'o líder segue na corrida');
+j.corrida = Cr.id; Object.assign(j, { x: L.x, y: L.y, z: L.z }); j.caverna = { desde: s.tempo }; Cr.mortes.set('J', 0); // volta para o teste da saída
 // corrida perdida com o herói vivo lá dentro (no salão fechado do poço): sai pelo selo, na altura do túnel (poco: 1)
 const ev = []; const ev0 = s.evento.bind(s); s.evento = (e) => { ev.push(e); return ev0(e); };
 s.fimCorrida(Cr, 'teste');
