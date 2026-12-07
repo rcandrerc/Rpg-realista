@@ -84,7 +84,7 @@ func _ready() -> void:
 			"esp_corte_1", "esp_corte_2", "esp_corte_3", "esp_corte_forte_1", "esp_corte_forte_2", "esp_giro_1", "esp_giro_2", "esp_esmagar",
 			"esp_estocada_1", "esp_pisao", "esp_vento_forte_1", "explosao", "q_bola_lanca_1", "q_bola_explode_1", "q_meteoro_cai_1",
 			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
-			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1"]:
+			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
@@ -158,6 +158,7 @@ func comecar(carregar: bool) -> void:
 
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
+	_medida = {"t": 0.0, "n": 0, "feito": false}
 	for m in monstros:
 		m.queue_free()
 	monstros.clear()
@@ -292,8 +293,26 @@ func _clima() -> void:
 	clima.draw_pass_1 = q
 	clima.position = heroi.position + Vector3(0, 3, 0)
 
+# mede os quadros por segundo nos primeiros segundos de cada lugar; se o aparelho não aguenta, baixa os gráficos sozinho
+var _medida := {"t": 0.0, "n": 0, "feito": false}
+func _auto_graficos(dt: float) -> void:
+	if _medida.feito or titulo or ui.aberto() or E.graficos() == 0:
+		return
+	_medida.t += dt / max(0.01, Engine.time_scale)
+	if _medida.t < 3.0:
+		return
+	_medida.n += 1
+	if _medida.t >= 11.0:
+		var fps: float = _medida.n / (_medida.t - 3.0)
+		_medida.feito = true
+		if fps < 22.0:
+			E.mudar_graficos(E.graficos() - 1)
+			aplicar_graficos()
+			E.aviso("Gráficos ajustados para %s para ficar mais leve (Menu > Gráficos)" % ["Leve", "Médio"][E.graficos()], Color(0.7, 0.85, 1.0))
+
 func _process(dt: float) -> void:
 	E.relogio += dt
+	_auto_graficos(dt)
 	var t := agora()
 	if titulo:
 		cam_yaw = sin(t * 0.12) * 0.55
@@ -1015,6 +1034,11 @@ func _ferir_heroi(d: float, direto := false) -> void:
 	coletando = {}
 	_numero(heroi.position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.3, 0.25), 1.0)
 	hud.flash_dano()
+	som("q_golpe_1" if sons.has("q_golpe_1") else "golpe1", randf_range(0.85, 1.0))
+	# pancada forte: ela recua (só se não está no meio de um golpe)
+	if d > E.stats().hp * 0.12 and not heroi.ocupado() and E.s.hp > d:
+		heroi.acao("dano", 0.35, 1.5, 0.05)
+		_tremer(0.12)
 	if E.s.hp <= 0.0:
 		E.s.hp = 0.0
 		heroi.morrer()
