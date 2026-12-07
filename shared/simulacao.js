@@ -15,7 +15,7 @@ export { foraDaGrade };
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -2828,6 +2828,11 @@ export class Simulacao {
     const j = this.jogadores.get(id), de = String(m?.de || ''), pra = String(m?.pra || ''), para = String(m?.para || '');
     if (!j || j.bot || !j.time) return;
     const alvos = j.time.membros.filter((k) => k !== j.id && (para === '*' || k === para)).map((k) => this.jogadores.get(k)).filter((o) => { if (!o?.bot) return false; const A = this.amigoIaDe(o)?.AMIGA; return !(A?.recruta || A?.clanpc) || this.grupoTime(o) === this.grupoTime(j); }); // recruta de outro clã não obedece (André 2026-11-27)
+    // André 2026-12-07 ("eles travam lá... vou para dentro do mercante, clico de novo, uma hora dá certo"): com o mercante
+    // solto (não atracado no cais, ou com o André no leme) os recrutas pegavam o pack no carrinho, não tinham prancha para
+    // subir, paravam com o pack nas costas e só subiam junto com o André. Agora a ordem nem começa: avisa para atracar
+    const nv = j.prog.navio;
+    if ((de === 'mercante' || pra === 'mercante') && nv && !nv.quebrado && !this.atracado?.(nv.chao)) return this.evento({ t: 'aviso', para: id, texto: PACK_TIME.atracar });
     let n = 0;
     for (const o of alvos) { const ctx = this.amigoIaDe(o); if (ctx?.ordemPackAmiga?.(id, de, pra)) n++; }
     if (!n) return this.evento({ t: 'aviso', para: id, texto: 'Ninguém do time pode fazer isso agora' });
@@ -4934,7 +4939,9 @@ export class Simulacao {
     // André 2026-11-21 ("cheguei no cais pra pôr o navio e eles voltaram pra cidade"): o bot que o servidor anda pode ficar
     // onde o jogador pode (posicaoCliente): no cais, nadando no mar, de barco na água e no convés do navio; antes o
     // limitarAoMapa jogava ele para a borda do mapa mais perto (a cidade)
-    const livre = c.tipo === 'jogador' && (naCais(this.mapa, c.x, c.z) || !!c.bordo || (c.veiculo && !!noLago(c.x, c.z)) || (!c.veiculo && marNadavel(c.x, c.z)));
+    // terra do mundo grande sem a folga de 2,2 m (André 2026-12-07, parede invisível): na costa íngreme o chão acima da
+    // areia (MAR_AREIA) a menos de 2,2 m da água não era terra (folga) nem mar nadável e segurava o herói longe da beira
+    const livre = c.tipo === 'jogador' && (naCais(this.mapa, c.x, c.z) || !!this.mapa.andavelMundo?.(c.x, c.z) || !!c.bordo || (c.veiculo && !!noLago(c.x, c.z)) || (!c.veiculo && marNadavel(c.x, c.z)));
     if (!livre) { // dentro da vila, da passagem e da clareira de fora (shared/mapa.js)
       const [lx, lz] = limitarAoMapa(this.mapa, c.x, c.z, 2.2);
       // bot na faixa de areia entre o mar nadável e o chão do mapa (praia da ilha): a borda mais perto podia ser a do

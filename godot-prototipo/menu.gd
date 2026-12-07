@@ -4002,6 +4002,8 @@ func montar_criar_quimera() -> void:
 			chips.add_child(chip_estacao(est, str(NOME_ESTACAO[est]).split(" ")[0], est == est_criar))
 	if tem_bau:
 		chips.add_child(chip_estacao("bau", "Baú", false))
+	# André 2026-12-07 ("remove, simplifica"): longe de toda estação não tem botãozinho nenhum, só a lista do que se cria ali
+	var sem_estacao: bool = ests.is_empty() and not tem_bau
 	var vt := botao("Qualquer lugar", func(): # era "Ver tudo"; agora só o que se cria longe de estação (André 2026-11-21)
 		est_criar = ""
 		atualizar(), 15, est_criar == "")
@@ -4010,7 +4012,10 @@ func montar_criar_quimera() -> void:
 	vt.expand_icon = false
 	vt.add_theme_constant_override("icon_max_width", 24)
 	chips.add_child(vt)
-	conteudo.add_child(chips)
+	if sem_estacao:
+		chips.queue_free()
+	else:
+		conteudo.add_child(chips)
 	lista_criar = VBoxContainer.new()
 	lista_criar.add_theme_constant_override("separation", 8)
 	conteudo.add_child(lista_criar)
@@ -4142,8 +4147,8 @@ func preencher_lista_criar() -> void:
 		lista_criar.add_child(corpo)
 	if not algum:
 		lista_criar.add_child(rotulo("Nada encontrado." if buscando else "Nada para criar aqui.", 14, APAGADO))
-	if est_criar == "" and not buscando: # na bolsa: o resto fica na estação; a Recipedia mostra tudo
-		lista_criar.add_child(aviso_recipedia())
+	# a faixa "O que pede bancada, bigorna, fornalha ou fogão aparece só perto dela" (com os ícones das estações) saiu:
+	# confundia, parecia dar para criar delas de longe (André 2026-12-07, remoção aprovada). aviso_recipedia() fica no código.
 
 # "O que pede bancada, bigorna, fornalha ou fogão só aparece perto dela" + botão Recipedia
 func aviso_recipedia() -> Control:

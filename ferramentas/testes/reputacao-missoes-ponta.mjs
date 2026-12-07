@@ -91,7 +91,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
     else if (i < pts.length && Math.hypot(j.x - L.x, j.z - L.z) <= 25) { const q = pts[i++], c = noDungeon(D, q.x, q.z); if (c) Object.assign(j, { x: q.x, z: q.z, y: c.y, chao: true }); }
     s.passo(0.05);
     if (!L.morto && !s.naDungeon(L)) superficie++; // pulou para fora da rocha (antes: destrava do degrau, chão de cima)
-    if (L.corrida !== Cr.id) fora++;
+    if (t > 10 && L.corrida !== Cr.id) fora++; // 2026-12-07: o selo agora abre sozinho parado na frente dele; o líder ganha a corrida no próximo quarto de segundo
   }
   ok(superficie === 0 && fora === 0, `o líder ficou no labirinto a corrida toda (fora da grade ${superficie}, fora da corrida ${fora})`);
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.dungeon, `venceu o chefe com o líder lá dentro: +${s.repCom(j, 'chama').r}`);

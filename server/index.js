@@ -18,6 +18,7 @@ import { iaEsgotada, iaVoltaEm, podeIaJogador, puxarAssunto, pensarAmiga, testar
 import { ligarAtualizacaoTrancada, proximoReinicio } from './atualizar.js';
 import { reserva, vigiarReserva } from './caddy-reserva.js'; // caminho reserva pelo IP (André 2026-11-16, sslip.io bloqueado no celular)
 import { CARGA_DIA, CARGA_DIA_MAX, juntarLeitura, fecharAmostra, resumoDia } from './carga-dia.js'; // bots x passo x memória (André 2026-11-24)
+import { PartesPasso } from './partes-passo.js'; // passo por parte (ronda 07/12): onde o tempo do passo vai
 
 const { Server, Room, ServerError } = colyseus;
 const { WebSocketTransport } = wsTransport;
@@ -33,6 +34,8 @@ const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, l
 const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rolar', 'pular', 'dash', 'montar', 'vila', 'totem', 'pack', 'veiculo', 'duelo', 'pvp', 'troca', 'criar', 'fabricar', 'construir', 'desmontar', 'plantarArvore', 'horta', 'dormir', 'leveIr', 'leveIrRecurso', 'leveColetar', 'leveHab', 'leveMover', 'levePescar', 'leveFazenda']);
 const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'chaveIa', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
 const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPingT: 0 }; // tempo de cada passo da sala (média e pico) e o medidor de engasgo, aparecem em /saude
+const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
+partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do Node e a máquina (o servidor, os outros programas, o roubo da nuvem)
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por
@@ -165,6 +168,7 @@ class SalaClareira extends Room {
     // (15 s do Colyseus). Celular fraco montando o mundo atrás da capa pode passar disso; 45 s não muda nada para quem entra rápido.
     this.setSeatReservationTime(45);
     this.sim = new Simulacao(MAPA_CLAREIRA);
+    partes.instrumentar(this.sim); // só mede o tempo de cada parte do passo (server/partes-passo.js); nada muda no jogo
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
     // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
     this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
@@ -368,6 +372,7 @@ class SalaClareira extends Room {
       if (typeof m.p === 'string' && m.p.length < 12) return this.sim.desmontar(c.sessionId, { p: m.p });
       if (m.salao) return this.sim.desmontar(c.sessionId, { salao: 1 });
       if (m.forja) return this.sim.desmontar(c.sessionId, { forja: 1 });
+      if (m.bauCla) return this.sim.desmontar(c.sessionId, { bauCla: 1 }); // o Baú do Clã da porta do salão (André 2026-12-07: "clico em desmontar e não faz nada": a chave não passava daqui)
       if (typeof m.torre === 'string' && m.torre.length < 24) return this.sim.desmontar(c.sessionId, { torre: m.torre });
       if (m.cerca && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { cerca: 1, x: Number(m.x), z: Number(m.z) });
       if (m.arco && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.z))) return this.sim.desmontar(c.sessionId, { arco: 1, x: Number(m.x), z: Number(m.z) });
@@ -502,9 +507,11 @@ class SalaClareira extends Room {
 
   tick() {
     const t0 = performance.now();
+    partes.comecarPasso();
     // um erro no passo não derruba o servidor inteiro (auditoria 2026-11-13): registra (no máximo 1 vez a cada 5 s) e segue
     try { this.tickDeVerdade(); } catch (e) { if (Date.now() - (this.erroTickT || 0) > 5000) { this.erroTickT = Date.now(); console.error('passo da sala deu erro:', e); } } finally {
       const ms = performance.now() - t0, agora = Date.now(); carga.ms = carga.ms * 0.98 + ms * 0.02; if (ms > carga.pico) carga.pico = ms;
+      partes.fecharPasso(ms);
       // segundos do jogo por segundo de verdade nos últimos ~5 s (vai junto em /lentidao)
       if (!this.relT) { this.relT = agora; this.relSim = this.sim.tempo; } else if (agora - this.relT >= 5000) { this.relogio = (this.sim.tempo - this.relSim) / ((agora - this.relT) / 1000); this.relT = agora; this.relSim = this.sim.tempo; }
       if (ms > carga.picoPing || agora - carga.picoPingT > 3000) { carga.picoPing = ms; carga.picoPingT = agora; } // janela de ~3 s para o aviso no app
@@ -513,11 +520,14 @@ class SalaClareira extends Room {
 
   tickDeVerdade() {
     const eventos = this.sim.passo(TICK);
+    const tMedidor = partes.abrir();
     medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
+    partes.fechar('medidor', tMedidor);
     const foto = this.sim.foto();
     let fotoJson = null;
     let perto = null; // área de interesse: preparada uma vez por passo, só se alguém pediu
+    const tEnvio = partes.abrir(); // o envio do mundo para cada celular (área de interesse, JSON, modo leve)
     for (const c of this.clients) {
       if (c.userData?.substituido || c.userData?.painel) continue; // já saiu do mundo (onJoin): só falta o socket fechar; o painel do clã não recebe o mundo
       if (c.userData?.leve) { try { this.enviarLeve(c, eventos); } catch (e) { console.error('modo leve: foto deu erro:', e); } continue; } // modo leve: foto pequena a cada LEVE.envio s (shared/leve.js)
@@ -532,6 +542,7 @@ class SalaClareira extends Room {
       if (c.userData?.json) c.send('mundoJ', `{"foto":${fotoJson ??= JSON.stringify(foto)},"eventos":${JSON.stringify(meus)}}`);
       else c.send('mundo', { foto, eventos: meus });
     }
+    partes.fechar('envio', tEnvio);
   }
 
   // Só entra quem tem sessão de uma conta Google (quando as contas estão ligadas)
@@ -1080,7 +1091,8 @@ setInterval(() => {
   else relogioSrv.sim = null;
   let bots = 0, jogadores = 0; for (const s of salas) { jogadores += s.clients.length; for (const j of s.sim.jogadores.values()) if (j.bot) bots++; }
   juntarLeitura(cargaAmostra, { bots, jogadores, passoMs: carga.ms, picoMs: carga.pico, memMb: Math.round(process.memoryUsage().rss / 1048576), orcamentoMs: TICK * 1000 });
-  if (cargaAmostra.n >= CARGA_DIA.amostraMin) { const a = fecharAmostra(cargaAmostra, agoraR); cargaAmostra = {}; if (a) guardarCarga(a); }
+  if (cargaAmostra.n >= CARGA_DIA.amostraMin) { const a = fecharAmostra(cargaAmostra, agoraR), p = partes.fecharAmostra(); cargaAmostra = {}; if (a) { if (p) a.partes = p; guardarCarga(a); } } // partes: o passo por parte nesses 10 min
+  partes.fecharMinuto();
   saudeAnterior = { pico: carga.pico, silencioMs: carga.silencioMs, engasgos: carga.engasgos, correcoes, relogio };
   carga.pico = 0; carga.silencioMs = 0; carga.engasgos = 0;
 }, SAUDE_JANELA).unref();
@@ -1120,7 +1132,7 @@ app.get('/saude', (_req, res) => {
   // correcoes = "corrigir" mandados (rollback), silencioMaxMs = maior tempo sem posição de um celular, engasgos = silêncios
   // de mais de 1 s; todos da última janela fechada mais a atual (1 a 2 min)
   let bots = 0; for (const s of salas) for (const j of s.sim.jogadores.values()) if (j.bot) bots++; // mundo sempre ligado (MUNDO_SEMPRE): os bots no mundo, com ou sem gente
-  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, bots, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude() }); // medidor: só quantas contas são medidas
+  res.json({ ok: true, contas: !!contas, ligadoMin: Math.round(process.uptime() / 60), salas: salas.size, jogadores, bots, tickMs: +carga.ms.toFixed(2), tickPicoMs: +Math.max(carga.pico, A.pico).toFixed(1), memMb: Math.round(process.memoryUsage().rss / 1048576), correcoes: A.correcoes + agora, silencioMaxMs: Math.max(carga.silencioMs, A.silencioMs), engasgos: A.engasgos + carga.engasgos, relogio: A.relogio, janelaS: SAUDE_JANELA / 1000, reserva: reserva.estado, medidor: medidor.saude(), partes: partes.ultimoMin }); // medidor: só quantas contas são medidas; partes: o passo por parte no último minuto fechado (server/partes-passo.js)
 });
 // Reinício com aviso na tela (André 2026-11-12): faixa "o servidor reinicia em 1 minuto" e depois a contagem grande de
 // REINICIO.contagem s (godot-prototipo/reinicio.gd). O servidor manda {t:'reinicio', s} a cada 10 s (quem entra no meio também vê)
