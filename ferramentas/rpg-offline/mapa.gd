@@ -203,7 +203,8 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY if not escuro else Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.02, 0.03)
-	env.sky = sky
+	if not escuro:
+		env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if not escuro else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.45, 0.42) if escuro else Color(0.85, 0.82, 0.78)
 	env.ambient_light_energy = 0.55 if escuro else 0.45
@@ -347,7 +348,7 @@ func _estrada(pts: Array, largura: float) -> void:
 
 # ================= decoração em massa (MultiMesh por pedaços) =================
 var _mm_lista := {} # caminho -> {pedaço -> [Transform3D]}
-const PEDACO := 48.0
+const PEDACO := 64.0
 
 func _malhas_de(caminho: String) -> Array:
 	var n: Node = cena(caminho).instantiate()
@@ -407,7 +408,7 @@ func _fechar_espalhados(alcance := {}) -> void:
 				mmi.multimesh = mm
 				mmi.visibility_range_end = vis
 				mmi.visibility_range_end_margin = 8.0
-				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(mmi)
 	_mm_lista.clear()
@@ -705,6 +706,7 @@ func montar_vila() -> void:
 		var ang := deg_to_rad(a + 22)
 		var pos := Vector3(sin(ang) * 22.0, 0, cos(ang) * 22.0)
 		_lampiao(vilas, pos)
+	_vida_na_vila()
 	# árvores e enfeites fora
 	for n in 220:
 		var q := Vector2(rng.randf_range(-66, 66), rng.randf_range(-66, 66))
@@ -721,7 +723,107 @@ func montar_vila() -> void:
 	_fechar_espalhados({"res://modelos/natureza/Grass_Common_Tall.gltf": 40.0, "res://modelos/natureza/Flower_3_Group.gltf": 40.0,
 		"res://modelos/natureza/Grass_Wispy_Short.gltf": 40.0, "res://modelos/natureza/Bush_Common_Flowers.gltf": 50.0})
 	vilas.queue_free()
+	_otimizar(85.0)
 	_gerar_minimapa()
+
+# a vila com cara de lugar vivo: bancos na fonte, feira, carroça, horta, campo de treino e bichos soltos
+func _vida_na_vila() -> void:
+	var P := "res://modelos/props/"
+	var A := "res://modelos/aldeia/"
+	# bancos em volta da fonte
+	for k in 4:
+		var ang := k * PI * 0.5 + PI * 0.25
+		var q := Vector2(sin(ang), cos(ang)) * 8.5
+		por(P + "Bench.gltf", Vector3(q.x, altura(q.x, q.y), q.y), ang + PI, 1.2)
+		solidos.append([q, 0.8])
+	# feira: barracas com caixotes e barris (lado oeste, entre a loja e a bancada)
+	var feira := [Vector2(-22, 3), Vector2(-24, 14), Vector2(-21, -17)]
+	for i in feira.size():
+		var q: Vector2 = feira[i]
+		por(P + ("Stall_Cart_Empty.gltf" if i % 2 == 1 else "Stall_Empty.gltf"), Vector3(q.x, altura(q.x, q.y), q.y), PI * 0.5, 1.1)
+		por(P + "Crate_Wooden.gltf", Vector3(q.x + 1.2, altura(q.x + 1.2, q.y + 2.0), q.y + 2.0), 0.3, 1.0)
+		por(P + "Barrel.gltf", Vector3(q.x - 0.8, altura(q.x - 0.8, q.y - 2.2), q.y - 2.2), 0.0, 1.0)
+		solidos.append([q, 1.6])
+	# carroça e caixotes na rua leste
+	por(A + "Prop_Wagon.gltf", Vector3(24, altura(24, 5), 5), 0.2, 1.3)
+	solidos.append([Vector2(24, 5), 2.2])
+	por(A + "Prop_Crate.gltf", Vector3(26.5, altura(26.5, 8), 8), 0.5, 1.0)
+	por(A + "Prop_Crate.gltf", Vector3(26.8, altura(26.8, 9.2), 9.2), 1.1, 0.8)
+	# horta cercada (sudoeste) com ervas brilhando
+	var horta := Vector2(-26, 26)
+	for k in 4:
+		var lado := Vector2(1, 0).rotated(k * PI * 0.5)
+		for j in 3:
+			var q: Vector2 = horta + lado * 5.0 + lado.rotated(PI * 0.5) * (j - 1) * 2.05
+			por(A + "Prop_WoodenFence_Single.gltf", Vector3(q.x, altura(q.x, q.y), q.y), -atan2(lado.rotated(PI * 0.5).y, lado.rotated(PI * 0.5).x), 1.0)
+			solidos.append([q, 0.7])
+	for k in 14:
+		var q := horta + Vector2(rng.randf_range(-3.5, 3.5), rng.randf_range(-3.5, 3.5))
+		por("res://modelos/natureza/Flower_3_Group.gltf", Vector3(q.x, altura(q.x, q.y), q.y), rng.randf() * TAU, 0.4)
+	# campo de treino ao lado do boneco
+	for k in 2:
+		por(P + "Dummy.gltf", Vector3(9 + k * 3.0, altura(9 + k * 3.0, 15), 15), PI, 1.2)
+	por(P + "WeaponStand.gltf", Vector3(13.5, altura(13.5, 16), 16), PI, 1.2)
+	# estandartes na rua do portal dos mundos
+	for k in 3:
+		for lado in [-1.0, 1.0]:
+			var z := -14.0 - k * 7.0
+			por(P + "Banner_1.gltf", Vector3(lado * 4.2, altura(lado * 4.2, z), z), PI * 0.5 * lado, 1.2)
+	# canteiros de flores na praça
+	for a in range(0, 360, 45):
+		var ang := deg_to_rad(a)
+		var q := Vector2(sin(ang), cos(ang)) * 25.5
+		if abs(q.x) < 6.0 or abs(q.y) < 6.0:
+			continue
+		por("res://modelos/natureza/Bush_Common_Flowers.gltf", Vector3(q.x, altura(q.x, q.y), q.y), ang, 0.9)
+	# bichos soltos (galinhas e um cachorro)
+	for i in 6:
+		var mod := "blob_chicken" if i < 5 else "blob_dog"
+		var q := Vector2(rng.randf_range(-30, -18), rng.randf_range(18, 32)) if i < 4 else Vector2(rng.randf_range(10, 20), rng.randf_range(-20, -14))
+		var b := Bicho.new()
+		add_child(b)
+		b.montar(cena("res://modelos/monstros/%s.gltf" % mod), Vector3(q.x, altura(q.x, q.y), q.y), self)
+
+class Bicho extends Node3D:
+	var mapa
+	var casa: Vector3
+	var alvo: Vector3
+	var anim: AnimationPlayer
+	var espera := 0.0
+	func montar(c: PackedScene, pos: Vector3, m) -> void:
+		mapa = m
+		casa = pos
+		position = pos
+		alvo = pos
+		var corpo: Node3D = c.instantiate()
+		add_child(corpo)
+		corpo.scale = Vector3.ONE * 0.4
+		var l := corpo.find_children("*", "AnimationPlayer", true, false)
+		if l.size() > 0:
+			anim = l[0]
+			for n in ["Idle", "Walk"]:
+				if anim.has_animation(n):
+					anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			anim.play("Idle")
+		espera = randf_range(0.5, 3.0)
+	func _process(dt: float) -> void:
+		var d := Vector3(alvo.x - position.x, 0, alvo.z - position.z)
+		if d.length() < 0.3:
+			espera -= dt
+			if anim and anim.current_animation != "Idle":
+				anim.play("Idle", 0.2)
+			if espera <= 0.0:
+				espera = randf_range(1.5, 5.0)
+				alvo = casa + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
+			return
+		var passo: Vector3 = d.normalized() * 1.1 * dt
+		var nova: Vector3 = mapa.limitar(position + passo, 0.3)
+		if nova.distance_to(position + passo) > 0.05:
+			alvo = position # bateu em algo: para
+		position = Vector3(nova.x, mapa.altura(nova.x, nova.z), nova.z)
+		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * 6.0))
+		if anim and anim.current_animation != "Walk" and anim.has_animation("Walk"):
+			anim.play("Walk", 0.2)
 
 func _predio(vilas: Node, nome: String, pos: Vector3, giro: float, raio: float) -> void:
 	var orig: Node = vilas.find_child(nome, false, false)
@@ -974,6 +1076,7 @@ func montar_mundo(t: int) -> void:
 	_ninhos()
 	_recursos()
 	_vegetacao()
+	_otimizar(90.0)
 	_gerar_minimapa()
 
 # t de 0 (acampamento) a 1 (chefe) para um ponto: pela estrada mais perto
@@ -1193,6 +1296,18 @@ func montar_masmorra(t: int, n_andar: int) -> void:
 	var m: Dictionary = dados_mundo
 	var escuro := m.duplicate()
 	ambiente(escuro, true)
+	# breu em volta: nada de vazio aparecendo pelas frestas
+	var breu := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(400, 400)
+	breu.mesh = pl
+	var mb := StandardMaterial3D.new()
+	mb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mb.albedo_color = Color(0.02, 0.015, 0.02)
+	breu.material_override = mb
+	breu.position.y = -0.08
+	breu.visibility_range_end = 0.0
+	add_child(breu)
 	var nsalas: int = 5 + mini(n_andar / 3, 3)
 	var pos := Vector2(0, 0)
 	var dir := Vector2(0, -1)
@@ -1245,6 +1360,7 @@ func montar_masmorra(t: int, n_andar: int) -> void:
 	var sai := portal(ps, Color(0.45, 0.75, 1.0), PI * 0.5)
 	sai.scale = Vector3.ONE * 0.7
 	fechar_masmorra()
+	_otimizar(48.0)
 	_gerar_minimapa()
 
 func _sala(r: Rect2, grande: bool) -> void:
@@ -1345,6 +1461,21 @@ func fechar_masmorra() -> void:
 	_fechar_espalhados({})
 
 # ================= minimapa =================
+# celular: o que é pequeno some longe (a névoa esconde) e o que é miúdo não faz sombra
+func _otimizar(alcance: float) -> void:
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		if g is MultiMeshInstance3D or g is Label3D:
+			continue
+		var gi := g as GeometryInstance3D
+		if gi.visibility_range_end > 0.0:
+			continue
+		var ab: AABB = (gi as VisualInstance3D).get_aabb()
+		var t: float = (ab.size * gi.global_transform.basis.get_scale()).length()
+		if t < 30.0:
+			gi.visibility_range_end = alcance if t > 3.0 else alcance * 0.6
+		if t < 1.4:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _gerar_minimapa() -> void:
 	var R := 256
 	var img := Image.create(R, R, false, Image.FORMAT_RGBA8)

@@ -166,7 +166,7 @@ func _draw() -> void:
 		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15))
 		_txt("%d" % m.nv, Vector2(p2.x - w * 0.5 - 22, p2.y + 8), 14, TEXTO)
 	# --- avisos ---
-	var y := 180.0
+	var y := 250.0
 	for av in avisos:
 		var al := clampf(av[2], 0.0, 1.0)
 		var c: Color = av[1]

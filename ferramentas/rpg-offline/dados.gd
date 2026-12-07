@@ -90,7 +90,7 @@ const MUNDOS := [
 		"grama": Color(0.9, 0.93, 0.97), "terra": Color(0.62, 0.66, 0.72), "pedra": Color(0.55, 0.6, 0.68),
 		"ceu_topo": Color(0.45, 0.58, 0.78), "ceu_horiz": Color(0.85, 0.9, 0.95), "nevoa": Color(0.85, 0.9, 0.96),
 		"sol": Color(0.9, 0.95, 1.0), "agua": Color(0.45, 0.65, 0.8), "arvores": ["n2/PineTree_Snow_1", "n2/PineTree_Snow_2", "n2/PineTree_Snow_3", "n2/CommonTree_Snow_1", "n2/CommonTree_Snow_2", "n2/BirchTree_Dead_1"], "corte": "n2/PineTree_Snow_2",
-		"enfeites": ["Grass_Wispy_Short", "n2/Bush_Snow_1"], "neve": 1.0,
+		"enfeites": ["Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "n2/Bush_Snow_1"], "neve": 1.0,
 		"chao": ["n2/Bush_Snow_1", "n2/Rock_Snow_3"], "pedras": ["n2/Rock_Snow_1", "n2/Rock_Snow_2", "n2/Rock_Snow_3"]},
 	{"id": "vulcao", "nome": "Terras Vulcânicas", "nv": [200, 250], "minerio": "obsidiana", "madeira": "carvao", "erva": "flor_cinza",
 		"monstros": ["big_demon", "big_bluedemon", "big_orc", "blob_orc", "flying_dragon", "flying_hywirl", "blob_greenspikyblob"],
