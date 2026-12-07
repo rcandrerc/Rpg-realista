@@ -729,6 +729,46 @@ static func _bolinha() -> Texture2D:
 func estacao(id: String, nome: String, pos: Vector3) -> void:
 	estacoes.append({"id": id, "nome": nome, "pos": pos})
 
+# ================= moradores da vila (Quaternius CC0) =================
+const Npc = preload("res://npc.gd")
+var moradores: Array = []
+func _moradores() -> void:
+	var lista := [
+		["Brunilda, a ferreira", "Superhero_Female_FullBody", "Female_Peasant", ["Hair_Buns", "Eyebrows_Female"], Color(0.42, 0.26, 0.16),
+			Vector3(15.1, 0, -6), -PI * 0.5, "martelar", [],
+			["Traga minério da mata que eu derreto em barras na hora!", "Aprimorar até +10 é tranquilo. Depois disso... reze.",
+			"Peça Rara ganha um segundo engaste. Lendária, um terceiro. Gemas valem ouro!", "Sem Pedra Rúnica não dá para reforjar, viu?"]],
+		["Otávio, o mercador", "Superhero_Male_FullBody", "Male_Peasant", ["Hair_Beard", "Hair_Buzzed", "Eyebrows_Regular"], Color(0.3, 0.2, 0.12),
+			Vector3(-14.7, 0, -6), PI * 0.5, "idle", [],
+			["Poções fresquinhas! E compro tudo o que você trouxer.", "Tenho filhotes de raptor, uma graça! Mordem, mas são uma graça.",
+			"Peixe do cais vende bem. Dourado então, nem se fala!", "Chave de masmorra eu tenho, mas a da Bancada sai mais barata."]],
+		["Selene, a alquimista", "Superhero_Female_FullBody", "Female_Ranger", ["Hair_Long", "Eyebrows_Female"], Color(0.92, 0.78, 0.5),
+			Vector3(15.4, 0, 8.7), atan2(-1.4, -0.7), "magia", [],
+			["Ervas viram poção no meu caldeirão. Elixir do Saber dobra o que você aprende!", "À noite os monstros rendem mais experiência. E são mais bonitos.",
+			"Dizem que um bicho dourado aparece nos campos. Se vir, corra atrás!"]],
+		["Tomás, guarda do portal", "Superhero_Male_FullBody", "Male_Ranger", ["Hair_SimpleParted", "Eyebrows_Regular"], Color(0.12, 0.1, 0.08),
+			Vector3(3.4, 0, -32.5), 0.0, "guarda", [],
+			["O portal leva a seis mundos. Cada um mais perigoso que o outro.", "Hordas aparecem de repente nos campos. Fique de olho no mapa.",
+			"Um chefe guarda cada mundo. Vença e o caminho se abre."]],
+		["Marta", "Superhero_Female_FullBody", "Female_Peasant", ["Hair_Long", "Eyebrows_Female"], Color(0.18, 0.12, 0.1),
+			Vector3(7, 0, 4), 0.0, "", [Vector3(7, 0, 4), Vector3(0, 0, 8.5), Vector3(-7, 0, 4), Vector3(-7, 0, -4), Vector3(0, 0, -8.5), Vector3(7, 0, -4)],
+			["Que dia bonito na vila!", "Você é a Yukmei? Ouvi falar de você!", "Meu marido foi pescar no cais e até agora nada...",
+			"O Abismo Etéreo não tem fundo, sabia? Dizem que ninguém chegou ao fim."]],
+	]
+	for c in lista:
+		var n = Npc.new()
+		add_child(n)
+		n.montar(c[1], c[2], c[3], c[4])
+		var p: Vector3 = c[5]
+		n.position = Vector3(p.x, altura(p.x, p.z), p.z)
+		n.pontos = c[8]
+		n.falas = c[9]
+		n.por_nome(c[0])
+		if c[7] != "":
+			n.no_posto(c[6], c[7])
+			solidos.append([Vector2(p.x, p.z), 0.4])
+		moradores.append(n)
+
 # placa com nome flutuando
 func placa(texto: String, pos: Vector3, cor := Color(1, 0.9, 0.6)) -> Label3D:
 	var l := Label3D.new()
@@ -877,6 +917,7 @@ func montar_vila() -> void:
 	estacao("masmorra", "Portal das Masmorras", pm)
 	placa("Portal das Masmorras", pm + Vector3(0, 5.2, 0), Color(1.0, 0.7, 0.5))
 	pontos["entrada"] = Vector3(0, 0, 6)
+	_moradores()
 	# casas e prédios em volta (anel)
 	var predios := ["aurora_casa", "aurora_sobrado", "aurora_pousada", "aurora_sobrado2", "aurora_templo", "aurora_casa",
 		"aurora_torre", "aurora_sobrado", "casa_6x6", "pedra_6x6", "aurora_casa", "sobrado_6x6", "aurora_paco", "comercio"]

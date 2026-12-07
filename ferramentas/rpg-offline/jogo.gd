@@ -385,6 +385,9 @@ func _process(dt: float) -> void:
 		_horda_tick(t)
 		_dourado_tick(t)
 	_pesca_tick(t)
+	if lugar == "vila":
+		for n in mapa.moradores:
+			n.tick(dt, t, heroi.position, func(q: Vector3) -> float: return mapa.altura(q.x, q.z))
 	_interacao()
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
