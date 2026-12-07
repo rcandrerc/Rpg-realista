@@ -35,7 +35,7 @@ const SOLTAM_ENTRADA = new Set(['habilidade', 'habQ', 'coletar', 'pescar', 'rola
 const ROBO_NAO = new Set(['troca', 'chat', 'amigo', 'time', 'amiga', 'chaveIa', 'trocarNome', 'lote', 'construir', 'desmontar', 'nivelTeste', 'skillTeste', 'verEquip', 'duelo', 'comando', 'pvp']);
 const carga = { ms: 0, pico: 0, silencioMs: 0, engasgos: 0, picoPing: 0, picoPingT: 0 }; // tempo de cada passo da sala (média e pico) e o medidor de engasgo, aparecem em /saude
 const partes = new PartesPasso({ orcamentoMs: TICK * 1000 }); // o passo por parte (server/partes-passo.js): /saude e as amostras de /saude/dia
-partes.ligarGc(); // e a coleta de lixo do Node por janela
+partes.ligarGc(); partes.ligarMaquina(); // e, por janela, a coleta de lixo do Node e a máquina (o servidor, os outros programas, o roubo da nuvem)
 const salas = new Set(); // salas abertas (para tirar da sala quem apagou a conta)
 // medidor de grind dos jogadores (André 2026-11-28: "mapeie aí o tempo que eu vou gastar de grind em cada nível"; "Quero que
 // meça Yukimei e quero que meça Luísa"): só lê, a cada segundo, o estado do herói de cada conta de gente e soma o tempo por

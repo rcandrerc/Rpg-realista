@@ -98,6 +98,15 @@ async function conferir() {
 
   performance.now = real;
 
+  // a máquina (só o servidor liga): o processador do passo, % de um núcleo do servidor, a máquina toda, o roubo da nuvem
+  const M = new PartesPasso({ orcamentoMs: 50, nomes: [] });
+  M.ligarMaquina();
+  const fimM = performance.now() + 40; M.comecarPasso(); while (performance.now() < fimM) { /* passo de 40 ms de conta */ } M.fecharPasso(40);
+  const rm = M.fecharMinuto();
+  ok(rm.cpu > 5 && rm.maquina?.proc > 0 && rm.maquina.nucleos >= 1 && Number.isFinite(rm.maquina.carga) && (rm.maquina.ocupada === undefined || (rm.maquina.ocupada >= 0 && Number.isFinite(rm.maquina.roubo))), `processador do passo (${rm.cpu} ms de 40) e a máquina (${JSON.stringify(rm.maquina)})`);
+  const S2 = new PartesPasso({ nomes: [] }); S2.comecarPasso(); S2.fecharPasso(1); const r2 = S2.fecharMinuto();
+  ok(r2?.passos === 1 && !('maquina' in r2), 'sem ligarMaquina (os testes): sem a parte da máquina');
+
   // Simulacao de verdade: o mesmo jogo com e sem a medida (cada rodada num processo, com a mesma sorte e o mesmo relógio)
   const eu = fileURLToPath(import.meta.url);
   const rodar = (modo) => new Promise((ok2) => execFile(process.execPath, [eu, modo], { encoding: 'utf8', timeout: 300e3, maxBuffer: 1 << 24 }, (e, out, err) => { if (e) console.error(err || e.message); try { ok2(JSON.parse(out.trim().split('\n').pop())); } catch { ok2(null); } }));
