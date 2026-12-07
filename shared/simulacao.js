@@ -1189,12 +1189,14 @@ export class Simulacao {
   // o monstro b mora numa região que ainda está fechada para o herói j? (vale o meio do campo de caça dele)
   mobFechadoPara(b, j) {
     if (!j?.prog || b.tipo === 'jogador') return false;
+    if (b.sp?.corrida || b.corrida || j.corrida || j.caverna) return false; // dentro da gruta/dungeon a névoa de cima não vale (André 2026-12-07: na Fenda do Warrok, embaixo da B3, ninguém abaixo do Nv 50 conseguia bater nos monstros)
     const d = b.sp?.caca != null ? this.cacas[b.sp.caca]?.def : null, o = d || b.casa || b;
     return !!zonaFechadaEm(j.prog, o.x, o.z);
   }
   // (x, z) está numa zona que a névoa ainda fecha para j? Avisa (no máximo a cada 4 s) qual missão abre
   naNevoa(j, x, z) {
     if (j.pvp) return false; // na Arena PvP (dentro da névoa de propósito, shared/arena.js): a névoa não vale
+    if (j.caverna || j.corrida) return false; // dentro da gruta/dungeon (André 2026-12-07): o salão passa por baixo de zona na névoa (Fenda do Warrok sob a B3) e o herói travava no meio da corrida
     const Z = zonaFechadaEm(j.prog, x, z); if (!Z) return false;
     if (!(j.nevoaT > this.tempo)) { j.nevoaT = this.tempo + 4; this.evento({ t: 'aviso', para: j.id, texto: textoNevoa(j.prog, Z.id) }); this.evento({ t: 'nevoa', para: j.id, zona: Z.id }); }
     return true;
@@ -4982,7 +4984,7 @@ export class Simulacao {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
     // névoa (André 2026-11-11: "consegui passar"): quando o servidor recusa a posição do celular, ele mesmo anda o herói
     // pelo joystick por meio segundo; aqui também a zona fechada é parede, senão cada "corrigir" levava ele mais para dentro
-    const dentro = !!j.pvp || !!zonaFechadaEm(j.prog, j.x, j.z); // Arena PvP: a névoa não vale lá dentro
+    const dentro = !!j.pvp || !!j.caverna || !!j.corrida || !!zonaFechadaEm(j.prog, j.x, j.z); // Arena PvP: a névoa não vale lá dentro
     const vai = (x, z) => {
       if (!dentro && j.prog && zonaFechadaEm(j.prog, x, z)) { this.naNevoa(j, x, z); return false; }
       const h = T.altura(x, z, j.y); if (h > lim) return false;

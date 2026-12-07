@@ -55,7 +55,8 @@ function rodada(sem) {
   const a = rnd() * Math.PI * 2;
   const novoJ = (sim, prog) => {
     const j = sim.adicionarJogador('R', 'Robô', undefined, { conta: 777, progresso: prog }); j.criando = false; j.ciente = true;
-    if (!prog) { j.prog.nivel = nv; delete j.prog.hist; } // a névoa de verdade do nível (o _tudo-aberto abre tudo; André 2026-12-07 ficou preso na névoa) sim.aplicarStatus(j, true); j.vidaMax *= 3; j.vida = j.vidaMax;
+    if (!prog) { j.prog.nivel = nv; if (!process.env.ABERTO) delete j.prog.hist; } // a névoa de verdade do nível (o _tudo-aberto abre tudo; André 2026-12-07 ficou preso na névoa)
+    sim.aplicarStatus(j, true); j.vidaMax *= 3; j.vida = j.vidaMax;
     for (const o of sim.amigosIa) o.amigaEntrar?.('R', false);
     return j;
   };
@@ -133,6 +134,7 @@ function rodada(sem) {
     // preso: 3 min parado sem a missão andar (o robô não consegue fazer nada)
     const k = `${Math.round(j.x)},${Math.round(j.z)},${A.n | 0},${A.perto ? 1 : 0},${A.emb | 0},${j.corrida || ''}`;
     if (k === ant) preso++; else { preso = 0; ant = k; }
+    if (preso > 20 * 180 && process.env.DEP) { /* DEP=1: onde o robô travou */ const Cr = s.corridas?.get(j.corrida); console.log('DEP', JSON.stringify({ nev: zonaFechadaEm(j.prog, j.x, j.z)?.id, nevN: (() => { const n = D.nos[plano?.[aqui]]; return n ? [zonaFechadaEm(j.prog, n.x, n.z)?.id, n.x | 0, n.z | 0] : null; })(), x: j.x, y: j.y, z: j.z, cav: !!j.caverna, cr: j.corrida, aqui, plano: plano?.length, onda: Cr?.onda, mobs: [...(Cr?.mobs || [])].filter((e) => !e.morto).map((e) => [e.tipo, Math.round(e.x), Math.round(e.y), Math.round(e.z), e.vida | 0]).slice(0, 6), L: [L.x | 0, L.y | 0, L.z | 0, L.corrida] })); }
     if (preso > 20 * 180) { furo(`travou: 3 min sem nada andar (${tipo}, ${A.perto ? 'perto' : 'indo'}, fase ${s.clasNpc[cid]?.car?.fase || '-'})`); break; }
   }
   R.min = +(t * DT / 60).toFixed(1);

@@ -11,7 +11,8 @@
 import { territorioDe } from './base.js';
 import { noTunel, pontoDoTunel } from './caverna.js';
 import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA } from './dados.js';
-import { tirar, contar } from './progresso.js';
+import { tirar, contar, guardar } from './progresso.js';
+import { fundoAgua, devolverBarquinho } from './transporte.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
 import { noDungeon } from './dungeon.js';
 
@@ -219,8 +220,51 @@ export const Reputacao = {
       return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
     }
     j.progSujo = true;
+    this.teleMissaoRep(j, C, a);
     this.evento({ t: 'aviso', para: j.id, texto: M.tipo === 'escolta' ? `Missão aceita. Você tem ${Math.round(REPUTACAO.escolta.chegar / 60)} min para chegar no líder de ${C.n}` : `Missão aceita. ${this.textoMissaoRep(M)}. Tempo: ${Math.round(M.dura / 60)} min` });
     return '';
+  },
+  // André 2026-12-07 ("teleporta todo mundo pra frente de onde vai começar a missão... os caras estão sem dinheiro, tem que
+  // atravessar o mar, demora muito pra chegar, nunca dá certo"): ao aceitar, você, o seu time (com os seus recrutas), o líder
+  // aliado e os recrutas dele que vão na caravana aparecem na frente do começo da missão. Uma missão por clã por dia: sem exploit.
+  // Caçada: na beira da área dos monstros. Dungeon: na boca da gruta. Escolta: na frente do mercador dos packs.
+  teleMissaoRep(j, C, L) {
+    const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return;
+    let alvo = null;
+    if (A.tipo === 'escolta') {
+      const K = this.clasNpc?.[A.cid]?.car, m = K && this.mercadoresPack?.().find((o) => o.id === K.A); if (!m) return;
+      for (const g of m.cais ? [Math.PI / 3, -Math.PI / 3, 0] : [Math.PI, Math.PI / 2, -Math.PI / 2, 0]) { const x = m.x + Math.sin((m.ry || 0) + g) * 6, z = m.z + Math.cos((m.ry || 0) + g) * 6; if (fundoAgua(x, z) <= 0.05) { alvo = { x, z }; break; } }
+    } else if (A.tipo === 'cacada') { // na beira da área, do lado de onde você vinha
+      const d = Math.hypot(j.x - A.x, j.z - A.z) || 1, r = (A.r || 10) + 5;
+      alvo = { x: A.x + (j.x - A.x) / d * r, z: A.z + (j.z - A.z) / d * r };
+    } else alvo = { x: A.x, z: A.z }; // dungeon: a boca da gruta (o líder leva o time ao selo lá dentro)
+    if (!alvo) return;
+    // um chão livre (sem água, sem pedra/casa, sem névoa para você) em volta do ponto
+    let P = null;
+    for (let r = 0; r <= 12 && !P; r += 3) for (let k = 0; k < (r ? 8 : 1) && !P; k++) {
+      const x = alvo.x + Math.cos(k * Math.PI / 4) * r, z = alvo.z + Math.sin(k * Math.PI / 4) * r, q = { ...j, y: this.terreno.altura(x, z) };
+      if (fundoAgua(x, z) <= 0.05 && this.livreParaHeroi(q, x, z)) P = { x, z };
+    }
+    if (!P) return;
+    const leva = [j];
+    for (const id of j.time?.membros || []) { const b = this.jogadores.get(id); if (b && b !== j && !leva.includes(b) && !b.morto && !b.corrida && !b.caverna) leva.push(b); }
+    if (L && !L.morto && !leva.includes(L)) leva.push(L);
+    if (A.tipo === 'escolta') for (const x of this.amigosIa || []) { const b = x.amiga; if (b && !b.morto && b.ia?.caravana?.C === C.id && !leva.includes(b)) leva.push(b); }
+    // o carrinho do líder parado no chão longe ficaria para trás: volta para a mochila dele (os packs ficam no chão, como na caravana)
+    const c = L?.prog?.carrinho;
+    if (A.tipo === 'escolta' && c?.chao) { (c.packs || []).forEach((pk, i) => this.packNoChao?.(pk, c.chao.x + i, c.chao.z + 0.8)); c.packs = []; c.chao = null; if (contar(L.prog.mochila, 'carrinho') < 1) guardar(L.prog.mochila, { k: 'carrinho', n: 1 }); L.progSujo = true; }
+    const r2 = (v) => Math.round(v * 100) / 100;
+    leva.forEach((b, i) => {
+      const g = i * 2.4, x = P.x + (i ? Math.cos(g) * 2.2 : 0), z = P.z + (i ? Math.sin(g) * 2.2 : 0), y = this.terreno.altura(x, z), x0 = b.x, z0 = b.z;
+      if (b.vila) b.vila = null;
+      if (b.montado) b.montado = null;
+      if (b.veiculo === 'barquinho') { devolverBarquinho(b.prog); b.veiculo = null; b.progSujo = true; } // o barco volta para a bolsa
+      Object.assign(b, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
+      if (b.bot) { this.amigoIaDe?.(b)?.teleRegAmiga?.(b, { x, z }, 'missão de aliado: todos vão ao começo'); this.teleportes = (this.teleportes | 0) + 1; if (b.ia) { b.ia.viagem = null; b.ia.av = null; } }
+      else { b.cliente = null; b.orcT = null; delete b.prog.pos; }
+      this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: sem o "Você voltou para a vila" (volta_vila.gd)
+    });
+    this.evento({ t: 'aviso', para: j.id, texto: `Todos foram levados para o começo da missão (${A.lugar || REPUTACAO[A.tipo]?.nome || 'missão'})` });
   },
   // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
   fimMissaoRep(j, ok, texto) {

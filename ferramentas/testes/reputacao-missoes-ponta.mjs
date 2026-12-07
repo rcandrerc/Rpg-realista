@@ -45,7 +45,13 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
 {
   REPUTACAO.tipos = ['cacada']; tirarDoTime();
   const j = novo('C', 50, 701); j.x = L.x + 2; j.z = L.z;
+  const x00 = j.x, z00 = j.z;
   s.aliados('C', { acao: 'aceitar', cla: 'chama' });
+  // André 2026-12-07: aceitou, todos vão para a beira da área da missão (você, o time e o líder aliado)
+  { const A = j.prog.repA, dj = Math.hypot(A.x - j.x, A.z - j.z), dl = Math.hypot(L.x - j.x, L.z - j.z);
+    ok(A && dj <= (A.r || 10) + 20 && dl < 8 && viu('C', /levados para o começo/), `teleporte da Caçada: você a ${Math.round(dj)} m do centro da área e o líder a ${Math.round(dl)} m de você`); }
+  // daqui o teste de antes (ir a pé de longe com o líder para trás): os dois voltam para onde estavam
+  Object.assign(j, { x: x00, z: z00, y: s.terreno.altura(x00, z00) }); Object.assign(L, { x: x00 - 2, z: z00, y: s.terreno.altura(x00 - 2, z00) });
   const A = j.prog.repA, longe0 = Math.hypot(A.x - j.x, A.z - j.z);
   ok(A?.tipo === 'cacada' && L.time === j.time && longe0 > 200, `aceitou a Caçada a ${Math.round(longe0)} m (${A?.lugar})`);
   let maxL = 0; andar(j, A.x, A.z, 9, () => { maxL = Math.max(maxL, Math.hypot(j.x - L.x, j.z - L.z)); });
@@ -122,6 +128,9 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   ok(s.missaoRep(j, 'chama').tipo === 'escolta', 'a Escolta aparece mesmo sem caravana na estrada');
   s.aliados('E', { acao: 'aceitar', cla: 'chama' });
   ok(j.prog.repA?.tipo === 'escolta' && L.time === j.time && E.car?.missao === 1, 'aceitou: o Dario entrou no time e a caravana saiu na hora (o clã bancou carrinho e packs)');
+  { const m = s.mercadoresPack().find((o) => o.id === E.car?.A), d = m ? Math.hypot(m.x - j.x, m.z - j.z) : 1e9;
+    ok(d < 20 && Math.hypot(L.x - j.x, L.z - j.z) < 8, `teleporte da Escolta: todos na frente do mercador dos packs (${Math.round(d)} m)`); }
+  { const x = L.x + 60, z = L.z; Object.assign(j, { x, z, y: s.terreno.altura(x, z) }); } // daqui o teste de antes: você longe do líder
   // André 2026-12-05: ele vai a pé até onde faz os packs (sem carrinho, sem gastar combustível) e espera você chegar a 5 m
   const ate0 = j.prog.repA.ate, comb0 = (L.prog.carrinho?.comb ?? 0);
   let montou = 0, saiu = 0;
@@ -147,6 +156,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   ok(viu('E', /Missão cumprida: Escolta de .*\(\+45 de reputação\)/), 'acabou com a janela de Missão concluída');
   // não chegou no líder em 10 min: falha com o motivo (janela de Missão falhou) e a caravana segue sem esperar
   E.car = null; E.carT = s.tempo + 1e6; tirarDoTime();
+  if (L.morto) Object.assign(L, { morto: false, vida: L.vidaMax }); // o Dario caiu depois da entrega (a emboscada da volta): de pé para o próximo
   const f = novo('F', 40, 707); f.x = L.x + 80; f.z = L.z; f.y = s.terreno.altura(f.x, f.z);
   s.aliados('F', { acao: 'aceitar', cla: 'chama' });
   ok(f.prog.repA?.tipo === 'escolta' && E.car?.missao === 1, 'outro aceitou a escolta');
