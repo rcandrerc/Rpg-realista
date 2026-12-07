@@ -1,6 +1,8 @@
 {
 "Clãs": "Clans",
 "Uma missão por clã por dia. Cumprir dá reputação com o clã (veja em Clãs).": "One mission per clan per day. Completing it gives reputation with the clan (see Clans).",
+"Uma missão por clã por dia. Cumprir dá reputação com o clã (veja no Clã, aba Aliados).": "One mission per clan per day. Completing it gives reputation with the clan (see Clan, Allies tab).",
+"Missões dos clãs aliados": "Allied clan missions",
 "A reputação sobe com a missão do dia e cai depois de 3 dias sem missão. Cada nível libera mais tempo do líder do clã no seu time por semana (volta na segunda).": "Reputation rises with the daily mission and drops after 3 days without a mission. Each level unlocks more time with the clan leader on your team per week (resets on Monday).",
 "%d · máximo": "%d · max",
 "%s de time": "%s of team time",
