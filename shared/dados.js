@@ -6126,8 +6126,8 @@ export const PACK_TIME = {
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
   // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
-  atracar: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eles carregarem pela prancha',
-  atracarBot: 'Atraque o mercante no cais (largue o leme perto do guindaste) pra eu carregar pela prancha',
+  atracar: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante no cais (botão Atracar perto do guindaste, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [

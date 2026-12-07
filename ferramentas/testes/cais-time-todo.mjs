@@ -51,4 +51,15 @@ if (!SOLTO) {
   const av = ev.filter((e) => e.t === 'aviso' && e.para === 'andre').map((e) => e.texto);
   ok(av.some((t) => /Atraque o mercante/.test(t)), `solto: avisa o André (${av.at(-1)})`);
   ok(j.prog.carrinho.packs.length === cap && bots.every((b) => !b.amiga.prog.pack && !b.amiga.ia.packOrdem), 'solto: ninguém pega pack do carrinho');
+  // André 2026-12-07 ("assim que eu summonar o mercante no cais ele já está atracado, não precisaria ir para o leme"): o
+  // navio usado da mochila em cima do cais já nasce atracado e a ordem dos recrutas vale na hora, sem pegar e largar o leme
+  if (!process.env.TERRA) {
+    j.prog.navio.chao = null; j.prog.mochila[0] = { k: 'navio', n: 1 };
+    const q = P(2, 0); Object.assign(j, { x: q.x, z: q.z, y: 0.6, veiculo: null });
+    s.veiculo('andre', { acao: 'colocar', k: 'navio' });
+    ok(!!s.atracado(j.prog.navio.chao), 'invocado em cima do cais: já atracado');
+    ev.length = 0;
+    const t3 = rodar('carrinho', 'mercante', () => j.prog.navio.porao.length === cap, 240);
+    ok(!ev.some((e) => e.t === 'aviso' && /Atraque o mercante/.test(e.texto)) && j.prog.navio.porao.length === cap, `invocado no cais: recrutas carregam sem pegar o leme (porão ${j.prog.navio.porao.length}/${cap} em ${t3} s)`);
+  }
 }
