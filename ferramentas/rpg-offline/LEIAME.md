@@ -35,3 +35,4 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).
 - Ícones dos itens (`icones/`): os mesmos ícones pintados da mochila do jogo 3D (`godot-prototipo/icones/itens/`,
   próprios, ver a tabela de recursos do README do jogo); as variações de tier são tintas no código.
+- Ícones das habilidades e botões (`icones/hab/*.svg`): os mesmos traços do jogo 3D (`godot-prototipo/icones/*.svg`, próprios).

@@ -685,6 +685,15 @@ func _j_habilidades() -> void:
 		var cx := HBoxContainer.new()
 		cx.add_theme_constant_override("separation", 12)
 		c.add_child(cx)
+		var ich := "res://icones/hab/%s.svg" % h.id
+		if ResourceLoader.exists(ich):
+			var tr := TextureRect.new()
+			tr.texture = load(ich)
+			tr.custom_minimum_size = Vector2(56, 56)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.modulate = (Color(1, 0.88, 0.6) if E.arma_tipo() == "espada" else Color(0.6, 0.88, 1.0)) if livre else Color(0.4, 0.4, 0.4)
+			cx.add_child(tr)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cx.add_child(info)

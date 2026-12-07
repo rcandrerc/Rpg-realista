@@ -214,10 +214,11 @@ func _draw() -> void:
 		draw_arc(c, rr, 0, TAU, 48, OURO, 2.5)
 		match b.id:
 			"atacar":
-				_txt("Atacar" if E.arma_tipo() == "espada" else "Magia", c + Vector2(-rr, 8), 22, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				_icone("atacar" if E.arma_tipo() == "espada" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() == "espada" else Color(0.65, 0.9, 1.0))
+				_txt("Atacar" if E.arma_tipo() == "espada" else "Magia", c + Vector2(-rr, rr * 0.62), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"rolar":
+				_icone("rolar", c, rr * 1.05)
 				_cooldown(c, rr, "rolar", 1.1, agora)
-				_txt("Rolar", c + Vector2(-rr, 6), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"pocao":
 				var n := E.qtd("pocao_vida") + E.qtd("pocao_vida_g")
 				draw_circle(c, rr * 0.55, Color(0.85, 0.15, 0.2, 0.85))
@@ -236,9 +237,10 @@ func _draw() -> void:
 						draw_circle(c, rr, Color(0, 0, 0, 0.6))
 						_txt("Nv %d" % h.nv, c + Vector2(-rr, 6), 16, Color(0.7, 0.7, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 					else:
+						var sem_mana: bool = E.s.mp < h.mp
+						_icone(h.id, c + Vector2(0, -5), rr * 1.05, (Color(1, 0.88, 0.6) if E.arma_tipo() == "espada" else Color(0.6, 0.88, 1.0)) * (Color(0.6, 0.6, 0.7) if sem_mana else Color(1, 1, 1)))
 						_cooldown(c, rr, h.id, h.cd, agora)
-						_txt(h.curto, c + Vector2(-rr, 4), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
-						_txt("%d" % h.mp, c + Vector2(-rr, 24), 13, Color(0.6, 0.75, 1.0), false, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+						_txt(h.curto, c + Vector2(-rr, rr * 0.72), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 	# joystick
 	if joy_ativo:
 		draw_circle(joy_centro, JOY_RAIO, Color(0, 0, 0, 0.22))
@@ -281,12 +283,23 @@ func _missao() -> void:
 	if prontas > 0:
 		_txt("%d caçada(s) pronta(s): pegue no Quadro da vila" % prontas, r.position + Vector2(10, r.size.y + 20), 15, Color(0.6, 1.0, 0.6), true)
 
+var _ic := {}
+func _icone(id: String, c: Vector2, tam: float, cor := Color(1, 0.95, 0.85)) -> void:
+	if not _ic.has(id):
+		var cam := "res://icones/hab/%s.svg" % id
+		_ic[id] = load(cam) if ResourceLoader.exists(cam) else null
+	if _ic[id] == null:
+		return
+	draw_texture_rect(_ic[id], Rect2(c - Vector2(tam, tam) * 0.5, Vector2(tam, tam)), false, cor)
+
 func _cooldown(c: Vector2, rr: float, id: String, total: float, agora: float) -> void:
 	var fim: float = jogo.cooldowns.get(id, 0.0)
 	if agora < fim:
 		var k := (fim - agora) / total
-		draw_circle(c, rr, Color(0, 0, 0, 0.35))
+		draw_circle(c, rr, Color(0, 0, 0, 0.5))
 		draw_arc(c, rr - 4, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(1, 1, 1, 0.55), 6.0)
+		if fim - agora > 0.9 and rr > 40.0:
+			_txt("%d" % ceili(fim - agora), c + Vector2(-rr, 9), 24, Color(1, 1, 1), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 
 func _caixa(destaque := false) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
