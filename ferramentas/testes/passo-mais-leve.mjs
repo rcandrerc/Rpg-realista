@@ -40,10 +40,16 @@
 //     árvores (até 9 ms numa procura de lenha na Oracle). O mesmo lugar que a conta de antes: cada bot em vários pontos do
 //     mapa, com e sem o lugar a evitar, empate (vale o primeiro da lista), árvore cortada mais perto, árvore sem número
 //     (antes e depois da mais perto na lista), outra terra com e sem barquinho, e nas ordens de verdade dos líderes.
+// 15. peças sólidas dos terrenos (simulacao.js refazerSolidosLotes, a cada peça posta ou tirada, ~20 ms na Oracle): o chão de
+//     cada ponto guardado (chaoSemCasas) enquanto o terreno, as áreas das bases e o chão nivelado delas não mudam, e a vila
+//     de cada ponto (dados.js vilaEm) olhando o maior raio antes do ângulo. Iguais às contas de antes: a vila ponto a ponto
+//     (grade, a borda de cada direção, sorteados, sem número) e as peças a cada mudança (peça tirada e posta, área de base
+//     nova, chão nivelado trocado, casa do mapa nova, a base andando de verdade), com 0 e -0.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE } from '../../shared/dados.js';
+import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
@@ -53,7 +59,7 @@ import { terraId } from '../../shared/rota.js';
 import { contar } from '../../shared/progresso.js';
 import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
-import { gradeDoMundo, aplicarChaoBases } from '../../shared/relevo.js';
+import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { dentroDosTuneis } from '../../shared/caverna.js';
 import { Visao } from '../../server/visao.js';
@@ -755,4 +761,89 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(L14.ruins === 0 && L14.empate > 10 && L14.cortada === L14.empate && L14.nan === L14.empate && L14.achou > L14.n / 2 && L14.tipos.size >= 5,
     `lugar de recurso com a distância primeiro: o mesmo lugar que a conta de antes em ${L14.n} perguntas (${L14.achou} achando; ${[...L14.tipos].join(', ')}; empate, a primeira cortada e árvore sem número antes e depois da mais perto em ${L14.empate} bots)`);
   ok(L14.ruins === 0 && ilhas.length >= 2 && L14.terra >= ilhas.length * 10 && L14.barco >= 10 && L14.ordens > 20, `outra terra (${ilhas.map((I) => I.R.no).join(', ')}): sem barquinho, o mais perto de outra ilha não vale em ${L14.terra} perguntas; com barquinho, vale em ${L14.barco}; nas ordens dos líderes, ${L14.ordens} perguntas iguais`);
+}
+
+// ---------- 15: o chão das peças guardado por ponto (simulacao.js chaoSemCasas) e a vila pelo maior raio (dados.js vilaEm) ----------
+{
+  // vilaEm e o chão da vila de antes (até 07/12): a conta do ângulo em todas as vilas
+  const vilaAntes = (x, z) => { for (const V of VILAS_TERRENO) if (Math.hypot(x - V.area.x, z - V.area.z) <= raioNaDirecao(V.area, Math.atan2(z - V.area.z, x - V.area.x))) return V; return null; };
+  const chaoVilaAntes = (x, z) => (vilaAntes(x, z)?.mundo || naBaseCla(x, z) ? Math.max(0, alturaMontanha(x, z)) : 0);
+  // a vila ponto a ponto: grade em volta de cada uma, a borda de cada direção (no raio, um número abaixo e acima), sorteados
+  // e sem número
+  const L15 = { n: 0, ruins: 0, dentro: 0, borda: 0, alem: 0 };
+  const verV = (x, z) => { L15.n++; const a = vilaEm(x, z), b = vilaAntes(x, z); if (a !== b) { L15.ruins++; if (L15.ruins < 5) console.error('vila diferente em', x, z, a?.nome, b?.nome); } if (b) L15.dentro++; return b; };
+  for (const V of VILAS_TERRENO) {
+    const A = V.area, R = (A.rx == null ? A.r : Math.max(A.rx, A.rz)) * (A.lobos?.length ? 1.6 : 1.2), menor = A.rx == null ? A.r : Math.min(A.rx, A.rz);
+    for (let x = A.x - R; x <= A.x + R; x += R / 50) for (let z = A.z - R; z <= A.z + R; z += R / 50) verV(x, z);
+    for (let k = 0; k < 3600; k++) {
+      const ang = (k / 3600) * 2 * Math.PI - Math.PI, r = raioNaDirecao(A, ang);
+      for (const f of [1, 1 - 1e-15, 1 + 1e-15, 1 - 1e-9, 1 + 1e-9]) {
+        const dx = Math.cos(ang) * r * f, dz = Math.sin(ang) * r * f;
+        if (verV(A.x + dx, A.z + dz) === V && Math.hypot(dx, dz) > menor) L15.alem++; // dentro, mais longe que o eixo menor
+        L15.borda++;
+      }
+    }
+  }
+  for (let k = 0; k < 20000; k++) verV((rnd() - 0.5) * 3000, (rnd() - 0.5) * 3000);
+  for (const [x, z] of [[NaN, 0], [0, NaN], [Infinity, 0], [-Infinity, -Infinity], [0, 0], [-0, -0], [-13.5, 88], [1e300, -1e300]]) verV(x, z);
+  ok(L15.ruins === 0 && L15.dentro > 10000 && L15.alem > 1000, `vila de cada ponto pelo maior raio igual à de antes em ${L15.n} pontos (${L15.dentro} numa vila, ${L15.alem} além do eixo menor; ${L15.borda} na borda de cada direção, no raio, um número abaixo e acima; sorteados e sem número)`);
+
+  // refazerSolidosLotes com o chão guardado contra a conta de antes (o chão refeito em cada ponto, com a vila de antes), a
+  // cada mudança do que o chão depende. A de antes roda primeiro e não mexe no guardado
+  const N = { k: 0, ruins: 0, mudou: [] }, foto = () => ({ obst: s.obstaculos, dj: T.doJogador, tampos: [...T.tampos.entries()] });
+  const mesmo = (a, b) => { // igual de verdade: números com Object.is (0 e -0, NaN), as mesmas chaves na mesma ordem
+    if (typeof a === 'number' || typeof b === 'number') return Object.is(a, b);
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && mesmo(a[k], b[k]));
+  };
+  let anterior = null;
+  const comparar = (rot) => {
+    s.chaoSemCasas = () => (x, z) => T.maiorFixa(x, z, chaoVilaAntes(x, z)); // a conta de antes, sem guardar nada
+    s.refazerSolidosLotes(); const a = foto();
+    delete s.chaoSemCasas;
+    s.refazerSolidosLotes(); const b = foto();
+    N.k++; if (!mesmo(a, b)) { N.ruins++; console.error('peças sólidas diferentes', rot); }
+    if (anterior && !mesmo(anterior, b)) N.mudou.push(rot);
+    anterior = b;
+  };
+  for (let i = 0; i < 1500 && s.amigosIa.filter((x) => x.loteDaAmiga?.()).length < 10; i++) s.passo(0.05);
+  const warn = console.warn; console.warn = () => {};
+  for (const x of s.amigosIa) if (x.loteDaAmiga?.()) s.casaFora(x, 1e7);
+  console.warn = warn;
+  // e um terreno de teste fora das bases e das vilas, no morro (o chão da vila é 0 lá; numa área de base vira o relevo)
+  let mx = null; for (let k = 0; k < 20000 && !mx; k++) { const x = (rnd() - 0.5) * 2400, z = (rnd() - 0.5) * 2400; if (alturaMontanha(x, z) > 2 && alturaMontanha(x + 6, z + 6) > 2 && !naBaseCla(x, z) && !vilaEm(x, z)) mx = [x, z]; }
+  let idp = 1; const pz = (k, x, z, r = 0) => ({ id: 'q' + idp++, k, x, z, r, lote: 'tF' });
+  const ox = 2 * Math.round(mx[0] / 2) + 1, oz = 2 * Math.round(mx[1] / 2) + 1;
+  s.lotes.set('tF', { def: { id: 'tF', nome: 'Terreno', x0: ox - 10, z0: oz - 10, x1: ox + 10, z1: oz + 10 }, dono: 'teste:f', nomeDono: '', horta: {}, prox: 999,
+    pecas: [pz('fundacao', ox, oz), pz('fundacao', ox + 2, oz), pz('parede', ox, oz - 1, 0), pz('porta', ox + 2, oz + 1, 2), pz('telhado', ox, oz, 1), pz('bancada', ox + 0.4, oz + 0.3), pz('bau', ox + 4.5, oz + 0.5), pz('cama', ox + 2, oz)] });
+  const Ls = [...s.lotes.values()].filter((L) => L.dono && L.pecas.length > 3);
+  comparar('as casas dos bots prontas');
+  comparar('de novo, sem mudar nada');
+  const Lx = Ls[0], px = Lx.pecas.pop(); comparar('peça tirada');
+  Lx.pecas.push({ ...px, id: px.id + 'b', x: px.x + 0.25 }); comparar('peça posta em outro lugar');
+  Lx.pecas.pop(); Lx.pecas.push(px); comparar('a peça de volta');
+  // área de base nova em cima de um terreno (o chão da vila vira o relevo lá) e tirada
+  const pc = s.lotes.get('tF').pecas[0];
+  AREAS_BASE.push({ x: pc.x, z: pc.z, r: 30 }); comparar('área de base nova em cima de um terreno');
+  AREAS_BASE.pop(); comparar('a área tirada');
+  // o chão nivelado das bases trocado (3 m acima embaixo das peças de um terreno da base) e de volta
+  const G = gradeDoMundo(), ch0 = chaoAplicado(), Lb = Ls.find((L) => L.def.baseK && L.pecas.length) || Ls[0], e2 = new Map(ch0 || []);
+  for (const p of Lb.pecas) { const ix = Math.floor((p.x - G.x0) / G.passo), iz = Math.floor((p.z - G.z0) / G.passo); for (const k of [iz * G.nx + ix, iz * G.nx + ix + 1, (iz + 1) * G.nx + ix, (iz + 1) * G.nx + ix + 1]) e2.set(k, G.h[k] + 3); }
+  aplicarChaoBases(e2); comparar('chão nivelado 3 m acima embaixo de um terreno da base');
+  aplicarChaoBases(ch0); comparar('o chão nivelado de volta');
+  // uma casa do mapa nova em cima de um terreno (as listas do mapa trocaram) e tirada
+  T.casas.push({ casa: true, x: pc.x, z: pc.z, cos: 1, sen: 0, hw: 6, hd: 6, sobe: 0, y1: 90, base: 0, R: Math.hypot(6, 6) }); comparar('casa do mapa nova embaixo de um terreno');
+  T.casas.pop(); comparar('a casa tirada');
+  // a base andando de verdade (avisarBases refaz as áreas, o chão nivelado e as peças) e voltando
+  const B = Object.values(s.basesCla || {}).find((b) => Ls.some((L) => L.def.baseK === b.k)) || Object.values(s.basesCla || {})[0];
+  B.x += 4; s.avisarBases(); comparar('base andou 4 m');
+  B.x -= 4; s.avisarBases(); comparar('a base voltou');
+  // o -0 e o 0 guardados cada um com o seu, e sem número
+  const ch = s.chaoSemCasas(); let z0 = 0;
+  for (const [x, z] of [[-0, pc.z], [0, pc.z], [pc.x, -0], [pc.x, 0], [-0, -0], [NaN, pc.z], [pc.x, NaN]]) for (let v = 0; v < 2; v++) if (!Object.is(ch(x, z), T.maiorFixa(x, z, chaoVilaAntes(x, z)))) { z0++; console.error('chão guardado diferente em', x, z); }
+  s.lotes.delete('tF'); s.refazerSolidosLotes();
+  ok(N.ruins === 0 && z0 === 0 && N.k === 13 && ['peça tirada', 'peça posta em outro lugar', 'área de base nova em cima de um terreno', 'chão nivelado 3 m acima embaixo de um terreno da base', 'casa do mapa nova embaixo de um terreno', 'base andou 4 m'].every((r) => N.mudou.includes(r)),
+    `peças sólidas com o chão guardado iguais às da conta de antes em ${N.k} mudanças (o chão mudou de verdade em ${N.mudou.length}: ${N.mudou.join(', ')}), com 0 e -0 e sem número`);
 }

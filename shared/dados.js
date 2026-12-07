@@ -4253,8 +4253,16 @@ for (const V of VILAS_TERRENO) for (const W of VILAS_MUNDO) {
   for (const e of W.enfeites) V.estradas.push(praca(e.x, e.z, (MODELOS_VILA[e.m].r || 0.6) + 1));
 }
 // a vila de um ponto (o meio do terreno), ou null
+// O maior raio da vila primeiro (2026-12-07, desempenho do servidor): o raio numa direção nunca passa do maior eixo da
+// elipse vezes as ondas no máximo, então quem está mais longe que isso do meio (com folga para o arredondamento) não está
+// nela, e a conta do ângulo fica só para quem está perto. A mesma vila
+const raioMaxVila = (a) => (a.rx == null ? a.r : Math.max(Math.abs(a.rx), Math.abs(a.rz)) * (a.lobos || []).reduce((m, [, amp]) => m * (1 + Math.abs(amp)), 1)) * (1 + 1e-9);
 export function vilaEm(x, z) {
-  for (const V of VILAS_TERRENO) if (Math.hypot(x - V.area.x, z - V.area.z) <= raioNaDirecao(V.area, Math.atan2(z - V.area.z, x - V.area.x))) return V;
+  for (const V of VILAS_TERRENO) {
+    const d = Math.hypot(x - V.area.x, z - V.area.z);
+    if (d > (V.raioMax ??= raioMaxVila(V.area))) continue;
+    if (d <= raioNaDirecao(V.area, Math.atan2(z - V.area.z, x - V.area.x))) return V;
+  }
   return null;
 }
 // o chão de um terreno: 0 no mapa de hoje (como sempre foi); nas vilas do mundo grande, o platô
