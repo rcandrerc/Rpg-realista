@@ -2374,7 +2374,7 @@ func atualizar(carga) -> void:
 # O alvo é um ponto (nó vazio filho do main.gd, como o corpo dos outros) que fica no veículo; no mercante, no costado
 # mais perto do herói (13 m de navio: a espada alcança a lateral, não o meio). Atualizado 10 vezes por segundo.
 var nomes_donos := {} # id do dono -> [nome, raça] (foto, carga.nomes)
-const PLACA_Y := {"c": 2.35, "n": 4.6}
+const PLACA_Y := {"c": 2.05, "n": 3.6}
 const COR_MEU := Color(0.72, 1.0, 0.7)
 const COR_ALIADO := Color(0.78, 0.9, 1.0)
 const COR_INIMIGO := Color(1.0, 0.55, 0.45)
@@ -2390,13 +2390,14 @@ func _mesma_raca(r: String) -> bool: # o app guarda "" para a Chama (online.gd e
 	var b := "" if str(m.online.eu_raca) == "chama" else str(m.online.eu_raca)
 	return a == b
 
-func _placa(v: Dictionary, chave: String) -> void:
+func _placa(v: Dictionary, _chave: String) -> void:
 	if not (v.tipo == "c" or v.tipo == "n"):
 		return
+	# FPS: a foto chega 20 vezes por segundo para cada veículo; o texto e a cor só mudam quando muda o dono, o nome ou a
+	# minha raça, e a barra só quando muda a vida
 	var d = nomes_donos.get(str(v.dono))
 	var nome: String = str(d[0]) if d is Array and d.size() > 0 else ""
-	var cor: Color = COR_MEU if v.eu else m.online.cor_nome(_raca_dono(str(v.dono))) if m.online else COR_ALIADO # a mesma cor do nome dos heróis
-	var texto: String = "" if nome == "" else (Idioma.t("Carrinho de %s") if v.tipo == "c" else Idioma.t("Mercante de %s")) % nome
+	var k: String = str(v.dono) + "|" + nome + "|" + str(m.online.eu_raca if m.online else "") + ("|eu" if v.eu else "")
 	if not is_instance_valid(v.get("placa")) or v.get("placa_no") != v.no:
 		for f in v.no.get_children(): # veio da guarda com a placa de outro dono: refaz
 			if f.has_meta("placa"):
@@ -2411,22 +2412,26 @@ func _placa(v: Dictionary, chave: String) -> void:
 			f.position.y = y
 			if f is Label3D:
 				v.placa = f
+				f.no_depth_test = v.tipo == "n" # no mercante a vela tapava o nome
 		v.placa_no = v.no
 		v.barra = barra
 		v.barra_fundo = barra.get_parent().get_child(barra.get_index() - 1)
-		v.placa_txt = "-"
-	if v.placa_txt != texto or v.get("placa_cor") != cor:
-		v.placa_txt = texto
-		v.placa_cor = cor
-		v.placa.text = texto
+		v.placa_k = ""
+		v.placa_pct = -1
+	if v.placa_k != k:
+		v.placa_k = k
+		var cor: Color = COR_MEU if v.eu else m.online.cor_nome(_raca_dono(str(v.dono))) if m.online else COR_ALIADO # a mesma cor do nome dos heróis
+		v.placa_txt = "" if nome == "" else (Idioma.t("Carrinho de %s") if v.tipo == "c" else Idioma.t("Mercante de %s")) % nome
+		v.placa.text = v.placa_txt
 		v.placa.modulate = cor
-	var pct: int = int(v.get("vida_pct", 100))
-	var ver_barra: bool = pct < 100 and not v.quebrado
-	v.barra.visible = ver_barra
-	v.barra_fundo.visible = ver_barra
-	if ver_barra:
-		v.barra.scale.x = maxf(0.001, pct / 100.0)
 		(v.barra.material_override as StandardMaterial3D).albedo_color = cor.darkened(0.15)
+		v.placa_pct = -1
+	var pct: int = int(v.get("vida_pct", 100)) if not v.quebrado else 100
+	if pct != v.placa_pct:
+		v.placa_pct = pct
+		v.barra.visible = pct < 100
+		v.barra_fundo.visible = pct < 100
+		v.barra.scale.x = maxf(0.001, pct / 100.0)
 
 # pode mirar agora (a mesma conta do servidor, só para o app não oferecer o que o servidor recusa)
 func _atacavel(v: Dictionary) -> bool:

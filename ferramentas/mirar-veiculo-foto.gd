@@ -45,20 +45,23 @@ func _initialize() -> void:
 	m.heroi.position = m.mov.posicao()
 	await esperar(60)
 	var p: Vector3 = m.heroi.position
-	var lista := [["c", "kira", p.x + 3.2, p.z + 2.0, 2.4, 2, ["lenha", "couro"], 0, 0, 0, 0, 64, 0],
-		["c", "eu", p.x - 4.0, p.z - 1.5, 0.8, 3, ["lenha"], 0, 0, 0, 0, 100, 0],
-		["c", "dario", p.x + 1.0, p.z - 6.0, 1.6, 1, ["carne"], 0, 0, 0, 0, 100, 0]]
+	var lista := [["c", "kira", p.x + 2.2, p.z - 5.0, 2.4, 2, ["lenha", "couro"], 0, 0, 0, 0, 64, 0],
+		["c", "eu", p.x - 5.5, p.z - 8.0, 0.8, 3, ["lenha"], 0, 0, 0, 0, 100, 0],
+		["c", "dario", p.x + 7.0, p.z - 11.0, 1.6, 1, ["carne"], 0, 0, 0, 0, 100, 0]]
 	for k in 80:
 		carga(lista)
 		await process_frame
 	await mirar("veic:c:kira")
+	for e in m.inimigos: # foto limpa: os monstros do campo ao lado saem de cena
+		if is_instance_valid(e.no):
+			e.no.visible = false
 	for k in 40:
 		carga(lista)
 		await process_frame
 	m.cam.colocar(m.heroi.position)
-	m.cam.yaw = PI * 0.15
-	m.cam.pitch = 0.28
-	m.cam.dist = 8.5
+	m.cam.yaw = float(OS.get_environment("YAW1")) if OS.get_environment("YAW1") != "" else PI * 0.15
+	m.cam.pitch = 0.3
+	m.cam.dist = 10.0
 	for k in 30:
 		carga(lista)
 		await process_frame
@@ -66,7 +69,7 @@ func _initialize() -> void:
 	# o golpe: número em cima do carrinho
 	m.transporte.dano({"alvo": "veic:c:kira", "n": 245, "de": "eu"}, true)
 	lista[0][11] = 54
-	for k in 8:
+	for k in 3:
 		carga(lista)
 		await process_frame
 	await foto("2-carrinho-golpe")
@@ -89,11 +92,12 @@ func _initialize() -> void:
 		carga(l2)
 		await process_frame
 	m.cam.colocar(m.heroi.position)
-	m.cam.yaw = 0.5236 + PI * 0.85
-	m.cam.pitch = 0.3
-	m.cam.dist = 10.0
-	for k in 30:
-		carga(l2)
-		await process_frame
-	await foto("3-mercante-mirado")
+	m.cam.pitch = 0.22
+	m.cam.dist = 15.0
+	for yy in [4.71]:
+		m.cam.yaw = yy
+		for k in 20:
+			carga(l2)
+			await process_frame
+		await foto("3-mercante-mirado-%d" % int(yy * 100))
 	quit()
