@@ -65,10 +65,8 @@ func _ready() -> void:
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
-	var hi = m.P.dados.get("historia") if m and m.P else null
-	# sem nenhuma missão ligada some o ícone; com Diárias ou Guilda ligadas ele fica, só com essas abas (André 2026-12-07)
-	if hi is Dictionary and hi.get("liga", true) == false and hi.get("ligaDiarias", true) == false and hi.get("ligaGuilda", true) == false:
-		itens_vis = ITENS.filter(func(it): return it[0] != "missoes")
+	# o ícone Missões fica sempre (André 2026-12-07: "não colocou o botão para missões"): a aba Aliados não tem chave para
+	# desligar, e Diárias/Guilda/História aparecem conforme historia.liga* (menu.gd _aba_missao_ligada)
 	var n := itens_vis.size()
 	lugar = Control.new()
 	lugar.mouse_filter = Control.MOUSE_FILTER_IGNORE
