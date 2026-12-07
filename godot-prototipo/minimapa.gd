@@ -822,7 +822,8 @@ func _montar_lugares() -> Array:
 		var pk = pk_costas if pk_costas is Dictionary else ref
 		if m.transporte != null and pk is Dictionary and pk.has("ox") and str(pk.get("id", "")) != str(it.id):
 			if Vector2(float(it.x) - float(pk.ox), float(it.z) - float(pk.oz)).length() >= 40.0:
-				it.nome += " · %d" % m.transporte.preco(pk, float(it.x), float(it.z))
+				# com a queda da regra F (André 2026-12-07: a lista mostrava o preço cheio; o mapa e os cartões já mostravam a queda)
+				it.nome += " · %d" % int(round(m.transporte.preco(pk, float(it.x), float(it.z)) * m.transporte.queda(str(it.npc), str(pk.get("k", "")))))
 		it.nome += ")"
 		l.append(it)
 	for it in l:

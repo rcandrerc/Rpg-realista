@@ -138,6 +138,9 @@ function fecharNumeros() {
   R.luta.estoque = { vida: pocoesNaMochila('pocao'), mana: pocoesNaMochila('pocao_mana') };
   for (const f of Object.keys(R.luta.dist)) { R.luta.dist[f] = Math.round(R.luta.dist[f] * 10) / 10; R.luta.dano[f] = Math.round(R.luta.dano[f] * 10) / 10; }
   R.avisos = Object.fromEntries(Object.entries(R.avisos).sort((a, b) => b[1] - a[1]).slice(0, 12));
+  const P = R.servidor.passo; // passo do servidor lido no /saude (ronda de 2026-12-06): média e custo por bot do turno
+  if (P?.leituras) { P.media = Math.round(P.soma / P.leituras * 10) / 10; P.msPorBot = P.somaBots ? Math.round(P.soma / P.somaBots * 100) / 100 : null; }
+  if (R.caminho) R.caminho.lugares = Object.fromEntries(Object.entries(R.caminho.lugares).sort((a, b) => b[1] - a[1]).slice(0, 10)); // preso no caminho: os 10 lugares que mais prenderam
 }
 async function mandarRelatorio() {
   if (COMBATE) { // o nível em andamento (o turno pode acabar no meio): a ronda junta com o começo do turno seguinte
@@ -164,8 +167,21 @@ async function lerSaude() {
     S.silencioMaxMs = Math.max(S.silencioMaxMs || 0, s.silencioMaxMs || 0);
     if (s.tickPicoMs > 200) problema(`Servidor engasgou: um passo levou ${Math.round(s.tickPicoMs)} ms (o normal é ~5)`);
     if (s.relogio > 0 && s.relogio < 0.9 && s.salas === R.servidor.salas) problema(`Servidor andando devagar: ${s.relogio} s de jogo por segundo`);
+    // conferência nova (ronda de 2026-12-06): com 36-37 bots o dia todo, o passo médio do servidor foi a 29,6 ms (o orçamento
+    // é 50 ms) e 953 de 1.400 min tiveram algum passo acima de 50 ms. O mago guarda o passo médio que lê a cada minuto e
+    // quantos bots estavam no mundo: dá o custo por bot de cada turno (passo ÷ bots, com a parte fixa junto). Passo médio
+    // acima de 40 ms (80% do orçamento) vira achado, no máximo um a cada 30 min. Só lê: nada muda no jogo
+    if (s.tickMs > 0) {
+      const P = (S.passo ||= { leituras: 0, soma: 0, somaBots: 0, acima25: 0, maior: 0, botsNoMaior: 0, botsMax: 0 });
+      P.leituras++; P.soma += s.tickMs; P.somaBots += s.bots || 0;
+      if (s.tickMs > 25) P.acima25++;
+      if (s.tickMs > P.maior) { P.maior = s.tickMs; P.botsNoMaior = s.bots || 0; }
+      P.botsMax = Math.max(P.botsMax, s.bots || 0);
+      if (s.tickMs > 40 && Date.now() - passoAvisoT > 30 * 60e3) { passoAvisoT = Date.now(); problema(`Servidor perto do limite: passo médio de ${Math.round(s.tickMs)} ms com ${s.bots ?? '?'} bots (o orçamento é 50 ms)`); }
+    }
   } catch (e) { R.servidor.falhasSaude = (R.servidor.falhasSaude || 0) + 1; }
 }
+let passoAvisoT = 0; // último achado de "Servidor perto do limite" (um a cada 30 min)
 
 // ---------- crachá e sessão ----------
 let sessao = null;
@@ -331,6 +347,23 @@ function andar(dt) {
   return true;
 }
 function parar() { rota = null; destino = null; }
+// conferência nova (ronda de 2026-12-07; André no mesmo dia: o caminho automático "travando em cerca o tempo todo... em
+// casas de cidade"): o robô anda pela mesma rota do botão Ir do app (planejarRota). Seguindo a rota com mais de 3 m pela
+// frente e 10 s sem sair de 1,5 m do lugar (o servidor devolve o passo: cerca, casa, parede, árvore), conta "preso no
+// caminho", com o lugar (célula de 10 m) e para onde ia. Só lê: o robô continua fazendo o que já fazia.
+const PRESO = { s: 10, m: 1.5, falta: 3 };
+let presoRef = null, presoAvisoT = 0;
+function presoNoCaminho(agora, andou) {
+  if (!andou || kite || !destino || eu.morto || d2(eu, destino) <= PRESO.falta) { presoRef = null; return; }
+  if (!presoRef || Math.hypot(eu.x - presoRef.x, eu.z - presoRef.z) > PRESO.m) { presoRef = { t: agora, x: eu.x, z: eu.z }; return; }
+  if (agora - presoRef.t < PRESO.s * 1000) return;
+  const C = (R.caminho ||= { presos: 0, lugares: {} });
+  const k = `${Math.round(eu.x / 10) * 10},${Math.round(eu.z / 10) * 10}`;
+  C.presos++; C.lugares[k] = (C.lugares[k] || 0) + 1;
+  C.ultimo = { x: Math.round(eu.x), z: Math.round(eu.z), para: { x: Math.round(destino.x), z: Math.round(destino.z) }, h: new Date(agora).toISOString().slice(11, 16) };
+  if (agora - presoAvisoT > 10 * 60e3) { presoAvisoT = agora; problema(`Preso no caminho: ${PRESO.s} s sem sair do lugar em (${C.ultimo.x}, ${C.ultimo.z}), indo para (${C.ultimo.para.x}, ${C.ultimo.para.z})`); }
+  presoRef = { t: agora, x: eu.x, z: eu.z };
+}
 
 // ---------- mensagens ----------
 function mandar(tipo, dados) { try { sala?.send(tipo, dados); } catch { /* caiu: a volta cuida */ } }
@@ -1148,6 +1181,7 @@ async function main() {
     try { if (!eu.morto) { passoPesca(agora); if (!pescaSt && !vestir(agora) && !vender(agora) && !consertar(agora) && !pontosLivres(agora) && !evoluirEquip(agora) && !reforcarEquip(agora) && !receberDiarias(agora)) { if (SO_CACAR) cacar(agora, true); else missao(agora); estado = COMBATE && descansando && campoCaca ? 'desc' : campoCaca && !cacaViagem && d2(eu, campoCaca) < 40 && (COMBATE || eu.vida > eu.vidaMax * 0.5) ? 'caca' : 'anda'; } } } catch (e) { R.erros++; problema(`Erro no robô: ${e.message}`); }
     contarEstado(estado, campoCaca ? `${campoCaca.nome} Nv ${campoCaca.nivel || 1}` : '');
     const andou = andar(dt);
+    presoNoCaminho(agora, andou);
     mandar('pos', { x: +eu.x.toFixed(3), y: +eu.y.toFixed(3), z: +eu.z.toFixed(3), ry: +eu.ry.toFixed(3), anim: andou ? 'correr' : 'parado', c: corrSeq });
     if (andou) correcoesSeguidas = Math.max(0, correcoesSeguidas - 0.02);
     if (tchauT) break;
@@ -1164,7 +1198,9 @@ function resumoNoGithub() {
   const f = process.env.GITHUB_STEP_SUMMARY; if (!f) return;
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}, correções de posição ${R.correcoes}`,
-    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
+    `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
+    ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []),
+    `- Preso no caminho (${PRESO.s} s sem sair do lugar seguindo a rota do botão Ir): ${R.caminho?.presos || 0}${R.caminho?.presos ? ` · onde: ${Object.entries(R.caminho.lugares).map(([k, n]) => `(${k}) ${n}`).join(', ')}` : ''}`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
 }
 process.on('SIGTERM', () => { tchauT = Date.now(); });
