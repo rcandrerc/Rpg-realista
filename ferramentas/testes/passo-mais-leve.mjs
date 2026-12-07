@@ -1440,7 +1440,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   // e o envio de cada uma para os dois celulares de teste (dois Visao, cada um com a sua foto)
   const conferir = (ev) => {
     let a, b;
-    if (L20.fotos++ % 2 === 0) { a = fotoAntes(s); b = s.foto(); } else { b = s.foto(); a = fotoAntes(s); }
+    // a carga da foto leva os nomes dos donos dos veículos de 40 em 40 fotos (shared/transporte.js fotoCarga, _cargaN): a
+    // segunda foto do mesmo passo conta do mesmo ponto que a primeira (no servidor sai uma foto por passo)
+    const n0 = s._cargaN;
+    if (L20.fotos++ % 2 === 0) { a = fotoAntes(s); s._cargaN = n0; b = s.foto(); } else { b = s.foto(); s._cargaN = n0; a = fotoAntes(s); }
     if (ser(a) !== ser(b) || JSON.stringify(a) !== JSON.stringify(b)) {
       L20.ruins++;
       if (L20.ruins < 4) {
