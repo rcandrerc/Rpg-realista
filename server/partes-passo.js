@@ -239,7 +239,8 @@ export class PartesPasso {
     try {
       let bots = 0, vivos = 0; for (const j of S.jogadores?.values?.() || []) if (j.bot) bots++; for (const e of S.inimigos || []) if (!e.morto) vivos++;
       const T = S.terreno;
-      return { jogadores: S.jogadores?.size ?? 0, bots, inimigos: S.inimigos?.length ?? 0, vivos, casas: T?.casas?.length ?? 0, doJogador: T?.doJogador?.length ?? 0, solidos: T?.solidos?.length ?? 0, obstaculos: S.obstaculos?.length ?? 0 };
+      return { jogadores: S.jogadores?.size ?? 0, bots, inimigos: S.inimigos?.length ?? 0, vivos, casas: T?.casas?.length ?? 0, doJogador: T?.doJogador?.length ?? 0, solidos: T?.solidos?.length ?? 0, obstaculos: S.obstaculos?.length ?? 0,
+        veios: S.veiosComuns?.size ?? 0 }; // veios e árvores batidos (a árvore volta em 24 h): o tamanho da lista que a foto e o envio passam a cada passo
     } catch { return null; }
   }
   fechar1(J, max) { const r = PartesPasso.resumir(J, max), m = r && this.maquina(J); if (m) r.maquina = m; return r; }
