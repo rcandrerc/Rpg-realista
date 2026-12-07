@@ -25,6 +25,44 @@ const o = s.alvoTravado(d, esp, { id: 'espada_basico', b: true, j: id });
 ok(o?.veicAlvo && o.dono === kira.id, 'mirou o carrinho parado da Kira (outra raça, com pack)');
 ok(s.inimigosDe(d).includes(o), 'mirado, o carrinho entra nos inimigos de quem mirou');
 ok(!s.inimigosDe(kira).some((x) => x.veicAlvo) && !s.inimigosDe(dario).some((x) => x.veicAlvo), 'os bots não ganham o carrinho como inimigo (eles seguem com rouboAmiga)');
+// as buscas sem montar a lista (shared/simulacao.js maisPerto, primeiroInimigo e inimigoPerto: cortes de desempenho de
+// 07/12) acham o carrinho mirado como o inimigosDe: o mais perto abaixo do máximo, o primeiro que passa no filtro e o mais
+// perto de um ponto. Antes, com o carrinho mirado e nenhum monstro na área, o Giro e o Pisão (alvoHab usa o maisPerto)
+// diziam "Nenhum inimigo por perto", e o Anel e o Gelo (maisPertoVisivel, com o inimigosDe) acertavam
+{
+  const dd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const perto = (P, max, f) => { let m = null, md = max; for (const x of s.inimigosDe(d)) { const q = dd(x, P); if (q < md && (!f || f(x))) { md = q; m = x; } } return m; };
+  const fs = [null, (x) => !!x.veicAlvo, (x) => !x.veicAlvo, (x) => x.tipo !== 'jogador'];
+  const x0 = d.x, z0 = d.z, ch0 = kc.chao; let n = 0, ruins = 0, veic = 0, prim = 0, jan = 0, rodadas = 0;
+  for (let k = 0; k < 240; k++) {
+    por(d, x0 + ((k % 20) - 10) * 1.3, z0 + (Math.floor(k / 20) - 6) * 1.3); // André andando pelo campo, no meio dos monstros
+    const a = k * 2.4, r = 0.4 + (k % 12) * 0.45; kc.chao = { x: d.x + Math.sin(a) * r, z: d.z + Math.cos(a) * r, ry: 0 };
+    d.alvoVeic.t = -1; d.alvoVeic.ate = s.tempo + 6; // a conta do alvo de novo (o carrinho mudou de lugar)
+    const v = s.alvoVeiculo(d); if (!v) continue;
+    rodadas++;
+    if (k % 2) { s._janelaInim = true; s._posInim = null; jan++; } // metade na janela dos bots pensando e jogadores andando (a cópia dos monstros)
+    try {
+      for (const max of [0.3, 1, 2, 3, 4, 5.1, 14, 22, 45]) {
+        n++; const a1 = s.maisPerto(d, max); if (a1 !== perto(d, max)) ruins++; if (a1 === v) veic++;
+        const P = { x: d.x + 1.5, z: d.z - 1 };
+        for (const f of fs) { n++; if (s.inimigoPerto(d, P, max, f) !== perto(P, max, f)) ruins++; }
+      }
+      for (const f of fs) { const g = f || (() => true); n++; const a3 = s.primeiroInimigo(d, g); if (a3 !== s.inimigosDe(d).find(g)) ruins++; if (a3 === v) prim++; }
+    } finally { s._janelaInim = false; s._posInim = null; }
+  }
+  ok(ruins === 0 && rodadas > 200 && veic > 100 && prim === rodadas, `mirado, o carrinho é achado pelas buscas sem lista como pelo inimigosDe: ${n} perguntas em ${rodadas} lugares (${veic} vezes o mais perto, ${prim} o primeiro com o filtro; ${jan} na janela dos bots pensando)`);
+  // o Giro e o Pisão com o carrinho mirado e nenhum monstro na área: o alvo é o carrinho (antes: "Nenhum inimigo por perto")
+  let livre = null;
+  for (let r = 6; r < 80 && !livre; r += 3) for (let a = 0; a < 6.28 && !livre; a += 0.4) {
+    const x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r;
+    if (!s.zonaSeguraGuerra(x, z) && !s.zonaSeguraGuerra(x + 2, z) && !s.inimigosDe(d).some((o) => !o.veicAlvo && dd(o, { x, z }) < 9)) livre = { x, z };
+  }
+  ok(livre, 'achou um lugar do campo sem monstro em volta');
+  por(d, livre.x, livre.z); kc.chao = { x: d.x + 2, z: d.z, ry: 0 }; d.alvoVeic.t = -1; d.alvoVeic.ate = s.tempo + 6;
+  const vg = s.alvoVeiculo(d), giro = s.habPronta(d, 'giro'), pisao = s.habPronta(d, 'pisao_sismico');
+  ok(vg && s.alvoHab(d, giro) === vg && s.alvoHab(d, pisao) === vg && s.maisPerto(d, 40) === vg, 'carrinho mirado e nenhum monstro na área: o Giro e o Pisão têm alvo (o carrinho), como o Anel e o Gelo');
+  kc.chao = ch0; por(d, x0, z0); d.alvoVeic.t = -1; d.alvoVeic.ate = s.tempo + 6;
+}
 // bater: a vida do carrinho cai e sai o número para quem bateu
 const v0 = kc.vida ?? VEICULOS.carrinho.vida; s.eventos.length = 0;
 for (let i = 0; i < 60; i++) { d.cds = {}; d.trava = 0; d.chao = true; s.usarHabQ(d.id, { id: 'espada_basico', b: true, j: id }); s.passo(0.05); }
