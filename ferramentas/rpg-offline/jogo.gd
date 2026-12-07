@@ -435,6 +435,9 @@ func atacar() -> void:
 	combo = (combo + 1) % 3
 	combo_ate = t + dur + 0.6
 	som("espada", randf_range(0.9, 1.1))
+	var giro_z: float = [0.5, -0.45, 0.05][(combo + 2) % 3]
+	var cor_r: Color = Color(1.0, 0.95, 0.8, 0.9) if combo != 0 else Color(1.0, 0.75, 0.35, 1.0)
+	_agendar(t + dur * 0.36, func(): _rastro(cor_r, giro_z, 2.3 if combo != 0 else 2.8))
 	_agendar(t + dur * 0.42, func(): _golpe_cone(st.atk * mult, 2.8, 75.0, combo == 0))
 
 func habilidade(i: int) -> void:
@@ -1193,16 +1196,13 @@ func _numero(p: Vector3, txt: String, cor: Color, esc := 1.0) -> void:
 
 func _onda(c: Vector3, r: float, cor: Color) -> void:
 	var mi := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.85
-	tor.outer_radius = 1.0
-	tor.rings = 32
-	tor.ring_segments = 4
-	mi.mesh = tor
+	mi.mesh = _malha_anel()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.albedo_color = cor
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1210,6 +1210,80 @@ func _onda(c: Vector3, r: float, cor: Color) -> void:
 	mi.position = c + Vector3(0, 0.15, 0)
 	mi.scale = Vector3(0.3, 0.3, 0.3)
 	efeitos.append({"no": mi, "vida": 0.45, "tipo": "onda", "r": r, "mat": m})
+
+static var _anel: ArrayMesh
+static var _corte: ArrayMesh
+
+# disco com borda clara e miolo transparente (onda de choque)
+static func _malha_anel() -> ArrayMesh:
+	if _anel:
+		return _anel
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 40
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var raios := [[0.55, 0.0], [0.88, 0.9], [1.0, 0.0]]
+		for k in 2:
+			var r0: float = raios[k][0]
+			var r1: float = raios[k + 1][0]
+			var c0 := Color(1, 1, 1, raios[k][1])
+			var c1 := Color(1, 1, 1, raios[k + 1][1])
+			var p00 := Vector3(cos(a0) * r0, 0, sin(a0) * r0)
+			var p01 := Vector3(cos(a1) * r0, 0, sin(a1) * r0)
+			var p10 := Vector3(cos(a0) * r1, 0, sin(a0) * r1)
+			var p11 := Vector3(cos(a1) * r1, 0, sin(a1) * r1)
+			for par in [[p00, c0], [p10, c1], [p11, c1], [p00, c0], [p11, c1], [p01, c0]]:
+				st.set_color(par[1])
+				st.add_vertex(par[0])
+	_anel = st.commit()
+	return _anel
+
+# meia-lua do golpe de espada: forte no fio, some nas pontas
+static func _malha_corte() -> ArrayMesh:
+	if _corte:
+		return _corte
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 24
+	var abre := deg_to_rad(150.0)
+	for i in n:
+		var t0 := float(i) / n
+		var t1 := float(i + 1) / n
+		var a0 := -abre * 0.5 + abre * t0
+		var a1 := -abre * 0.5 + abre * t1
+		var f0 := sin(PI * t0)
+		var f1 := sin(PI * t1)
+		var ri0 := 1.0 - 0.45 * f0
+		var ri1 := 1.0 - 0.45 * f1
+		var po0 := Vector3(sin(a0), 0, cos(a0))
+		var po1 := Vector3(sin(a1), 0, cos(a1))
+		var ca0 := Color(1, 1, 1, f0)
+		var ca1 := Color(1, 1, 1, f1)
+		var ci := Color(1, 1, 1, 0)
+		for par in [[po0, ca0], [po0 * ri0, ci], [po1 * ri1, ci], [po0, ca0], [po1 * ri1, ci], [po1, ca1]]:
+			st.set_color(par[1])
+			st.add_vertex(par[0])
+	_corte = st.commit()
+	return _corte
+
+func _rastro(cor: Color, giro_z: float, alcance: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malha_corte()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = cor
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = heroi.position + Vector3(0, 1.05, 0)
+	mi.basis = Basis(Vector3.UP, heroi.rotation.y) * Basis(Vector3(0, 0, 1), giro_z)
+	mi.scale = Vector3.ONE * alcance
+	efeitos.append({"no": mi, "vida": 0.22, "tipo": "corte", "mat": m, "giro": 0.0})
 
 func _aviso_chao(c: Vector3, r: float, dur: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -1300,6 +1374,9 @@ func _efeitos(dt: float) -> void:
 				f.mat.albedo_color.a = 0.25 + 0.25 * sin(f.vida * 20.0)
 			"some":
 				f.mat.albedo_color.a = f.vida / 0.35
+			"corte":
+				f.mat.albedo_color.a = clampf(f.vida / 0.22, 0.0, 1.0)
+				f.no.rotate_object_local(Vector3.UP, dt * 5.0)
 		if f.vida <= 0.0:
 			f.no.queue_free()
 			efeitos.remove_at(i)
