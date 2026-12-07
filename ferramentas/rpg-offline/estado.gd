@@ -20,7 +20,7 @@ static func novo() -> void:
 		"coleta": {"mineracao": [1, 0.0], "corte": [1, 0.0], "colheita": [1, 0.0]},
 		"mundo": 0, "lugar": "vila", "mundos_abertos": 1, "masmorras": {}, # tier -> melhor andar vencido
 		"chefes": {}, "abates": 0, "tempo": 0.0, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "aparencia": {"cabelo": "", "roupa": "curto", "cor_roupa": "red"},
-		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {}, "conquistas": {}, "dica": 0, "pet": "", "pets": [],
+		"barras": ["", "", ""], "buff_xp": 0.0, "bestiario": {}, "conquistas": {}, "dica": 0, "pet": "", "pets": [], "mestre": 0, "mestre_xp": 0.0, "diario": {"dia": "", "seq": 0},
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
@@ -42,7 +42,7 @@ static func carregar() -> bool:
 
 # campos que vieram em versões novas
 static func novo_campos() -> void:
-	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}, "conquistas": {}, "dica": 99, "pet": "", "pets": []}
+	var base := {"buff_xp": 0.0, "chefes": {}, "masmorras": {}, "abates": 0, "tempo": 0.0, "mundos_abertos": 1, "tesouros": {}, "missao": 0, "missao_prog": 0, "cacadas": {}, "bestiario": {}, "conquistas": {}, "dica": 99, "pet": "", "pets": [], "mestre": 0, "mestre_xp": 0.0, "diario": {"dia": "", "seq": 0}}
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
@@ -376,6 +376,10 @@ static func stats() -> Dictionary:
 	if cj[1] >= 7:
 		pct.def_p += 12.0
 		t.crit += 5.0
+	var mest: float = int(s.get("mestre", 0)) * 0.5
+	pct.atk_p += mest
+	pct.hp_p += mest
+	pct.def_p += mest
 	t.atk *= 1.0 + pct.atk_p / 100.0
 	t.hp *= 1.0 + pct.hp_p / 100.0
 	t.def *= 1.0 + pct.def_p / 100.0
@@ -391,11 +395,21 @@ static func poder() -> int:
 
 # ---------------- progressão ----------------
 static func ganhar_xp(x: float) -> bool:
-	if s.nivel >= D.NIVEL_MAX:
-		return false
 	var b: float = 1.0 + stats().xp / 100.0
 	if s.buff_xp > 0.0:
 		b += 0.5
+	if s.nivel >= D.NIVEL_MAX:
+		# maestria: depois do 300, a XP vira pontos sem fim (+0,5% de ataque, vida e defesa cada)
+		s.mestre_xp = float(s.get("mestre_xp", 0.0)) + x * b
+		var subiu_m := false
+		while float(s.mestre_xp) >= xp_mestre():
+			s.mestre_xp = float(s.mestre_xp) - xp_mestre()
+			s.mestre = int(s.get("mestre", 0)) + 1
+			subiu_m = true
+			_sujo = true
+		if subiu_m:
+			aviso("Maestria %d! +0,5%% de ataque, vida e defesa" % int(s.mestre), Color(1, 0.85, 0.3))
+		return subiu_m
 	s.xp += x * b
 	var subiu := false
 	while s.nivel < D.NIVEL_MAX and s.xp >= D.xp_proximo(s.nivel):
@@ -417,6 +431,31 @@ static func ganhar_xp(x: float) -> bool:
 			aviso("Novo mundo aberto: " + D.MUNDOS[m - 1].nome + "!", Color(1, 0.85, 0.3))
 		missao_checar()
 	return subiu
+
+static func xp_mestre() -> float:
+	return D.xp_proximo(D.NIVEL_MAX - 1) * (0.6 + 0.02 * int(s.get("mestre", 0)))
+
+# ---------------- prêmio diário (sequência de 7 dias) ----------------
+const PREMIO_DIA := [[200, {"pocao_vida": 5}], [400, {"pocao_mana": 5}], [700, {"essencia": 5}], [1000, {"pocao_vida_g": 5}],
+	[1500, {"essencia": 10}], [2500, {"runa": 1}], [5000, {"runa": 3, "elixir_xp": 1}]]
+static func diario_pronto() -> bool:
+	var d: Dictionary = s.get("diario", {"dia": "", "seq": 0})
+	return String(d.get("dia", "")) != Time.get_date_string_from_system()
+
+static func pegar_diario() -> Array:
+	var d: Dictionary = s.get("diario", {"dia": "", "seq": 0})
+	var hoje := Time.get_date_string_from_system()
+	var ontem := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	var seq := int(d.get("seq", 0))
+	seq = (seq % 7) + 1 if String(d.get("dia", "")) == ontem else 1
+	s.diario = {"dia": hoje, "seq": seq}
+	var p: Array = PREMIO_DIA[seq - 1]
+	var mult: float = 1.0 + float(s.nivel) / 20.0
+	var ouro := int(float(p[0]) * mult)
+	s.ouro = int(s.ouro) + ouro
+	for k in p[1]:
+		dar_item(k, int(p[1][k]))
+	return [seq, ouro, p[1]]
 
 static func ganhar_coleta(tipo: String, x: float) -> bool:
 	var c: Array = s.coleta[tipo]

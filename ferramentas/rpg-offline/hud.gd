@@ -164,10 +164,14 @@ func _draw() -> void:
 	_barra(Rect2(102, 42, 226, 18), E.s.hp / st.hp, Color(0.85, 0.2, 0.2))
 	_txt("%d / %d" % [int(E.s.hp), int(st.hp)], Vector2(102, 57), 15, TEXTO, false, HORIZONTAL_ALIGNMENT_CENTER, 226)
 	_barra(Rect2(102, 64, 226, 13), E.s.mp / st.mp, Color(0.25, 0.45, 0.95))
-	var kxp: float = float(E.s.xp) / D.xp_proximo(E.s.nivel) if E.s.nivel < D.NIVEL_MAX else 1.0
-	_barra(Rect2(102, 82, 226, 8), kxp, Color(0.75, 0.55, 1.0))
+	var mestre: bool = E.s.nivel >= D.NIVEL_MAX
+	var kxp: float = float(E.s.xp) / D.xp_proximo(E.s.nivel) if not mestre else float(E.s.get("mestre_xp", 0.0)) / E.xp_mestre()
+	_barra(Rect2(102, 82, 226, 8), kxp, Color(0.75, 0.55, 1.0) if not mestre else Color(1.0, 0.8, 0.3))
 	_txt("%d ouro" % int(E.s.ouro), Vector2(102, 108), 17, Color(1, 0.85, 0.35))
-	_txt("XP %.1f%%" % (kxp * 100.0), Vector2(228, 108), 15, Color(0.8, 0.7, 1.0))
+	if mestre:
+		_txt("Maestria %d" % int(E.s.get("mestre", 0)), Vector2(214, 108), 15, Color(1.0, 0.85, 0.4))
+	else:
+		_txt("XP %.1f%%" % (kxp * 100.0), Vector2(228, 108), 15, Color(0.8, 0.7, 1.0))
 	if E.s.pontos > 0:
 		_txt("+%d pontos" % int(E.s.pontos), Vector2(12, 134), 17, Color(0.5, 1.0, 0.5), true)
 	if E.s.buff_xp > 0.0:

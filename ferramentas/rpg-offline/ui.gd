@@ -417,8 +417,67 @@ func _j_descanso() -> void:
 	v.add_child(_rotulo("+%d de ouro" % int(dados.get("ouro", 0)), 26, Color(1, 0.85, 0.35)))
 	if int(dados.get("niveis", 0)) > 0:
 		v.add_child(_rotulo("Subiu %d nível(is)! Agora nível %d." % [int(dados.niveis), int(E.s.nivel)], 24, Color(0.6, 1.0, 0.6)))
-	var b := _botao("Continuar", func(): fechar())
+	var b := _botao("Continuar", func():
+		if E.diario_pronto():
+			abrir("diario")
+		else:
+			fechar())
 	b.custom_minimum_size = Vector2(0, 56)
+	v.add_child(b)
+
+# ================= prêmio diário =================
+func _j_diario() -> void:
+	var v := _painel("Prêmio do dia", 1000.0, 430.0)
+	var pego: Array = dados.get("pego", [])
+	var d: Dictionary = E.s.get("diario", {})
+	var seq_hoje: int = int(pego[0]) if not pego.is_empty() else 0
+	v.add_child(_rotulo("Entre todo dia: o prêmio cresce até o 7º dia e depois recomeça. Perder um dia volta ao 1º." if pego.is_empty()
+		else "Dia %d de 7! +%d de ouro e os itens abaixo." % [seq_hoje, int(pego[1])], 20, OURO if not pego.is_empty() else TEXTO))
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	v.add_child(linha)
+	var proximo := 1
+	if not pego.is_empty():
+		proximo = seq_hoje
+	else:
+		var ontem := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+		proximo = (int(d.get("seq", 0)) % 7) + 1 if String(d.get("dia", "")) == ontem else 1
+	for i in 7:
+		var cx := PanelContainer.new()
+		cx.custom_minimum_size = Vector2(128, 190)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.25, 0.2, 0.12, 0.95) if i + 1 == proximo else Color(0.12, 0.11, 0.1, 0.9)
+		sb.border_color = OURO if i + 1 == proximo else Color(0.4, 0.35, 0.25)
+		sb.set_border_width_all(3 if i + 1 == proximo else 1)
+		sb.set_corner_radius_all(10)
+		cx.add_theme_stylebox_override("panel", sb)
+		linha.add_child(cx)
+		var c := VBoxContainer.new()
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		cx.add_child(c)
+		var p: Array = E.PREMIO_DIA[i]
+		var rt := _rotulo("Dia %d" % (i + 1), 20, OURO if i + 1 == proximo else TEXTO)
+		rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(rt)
+		var k: String = p[1].keys()[0]
+		_icone_grande(c, k, 64)
+		var ri := _rotulo("%s x%d" % [D.ITENS[k].nome, int(p[1][k])], 15)
+		ri.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ri.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.add_child(ri)
+		var ro := _rotulo("%d ouro" % int(float(p[0]) * (1.0 + float(E.s.nivel) / 20.0)), 15, Color(1, 0.85, 0.35))
+		ro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(ro)
+		if i + 1 < proximo or (not pego.is_empty() and i + 1 == proximo):
+			cx.modulate = Color(0.6, 1.0, 0.6) if i + 1 == proximo else Color(0.6, 0.6, 0.6)
+	var b := _botao("Pegar prêmio" if pego.is_empty() else "Continuar", func():
+		if pego.is_empty():
+			var r := E.pegar_diario()
+			jogo.som("moedas")
+			abrir("diario", {"pego": r})
+		else:
+			fechar())
+	b.custom_minimum_size = Vector2(0, 60)
 	v.add_child(b)
 
 # ================= conquistas =================
@@ -578,7 +637,10 @@ func _j_heroi() -> void:
 	c2.add_child(_rotulo("Monstros derrotados: %d" % int(E.s.abates), 20))
 	var tt: int = int(E.s.tempo)
 	c2.add_child(_rotulo("Tempo de jogo: %dh %02dmin" % [tt / 3600, (tt / 60) % 60], 20))
-	c2.add_child(_rotulo("Experiência: %d / %d" % [int(E.s.xp), int(D.xp_proximo(E.s.nivel))], 20))
+	if E.s.nivel >= D.NIVEL_MAX:
+		c2.add_child(_rotulo("Maestria %d (+%.1f%% de ataque, vida e defesa) · próxima: %d / %d" % [int(E.s.get("mestre", 0)), int(E.s.get("mestre", 0)) * 0.5, int(E.s.get("mestre_xp", 0.0)), int(E.xp_mestre())], 20, Color(1.0, 0.85, 0.4)))
+	else:
+		c2.add_child(_rotulo("Experiência: %d / %d" % [int(E.s.xp), int(D.xp_proximo(E.s.nivel))], 20))
 	for t in 6:
 		var melhor: int = int(E.s.masmorras.get(str(t), 0))
 		if melhor > 0:

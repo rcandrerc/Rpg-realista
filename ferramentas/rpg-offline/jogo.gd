@@ -171,6 +171,8 @@ func comecar(carregar: bool) -> void:
 	ultimo_save = agora()
 	if not descanso.is_empty():
 		ui.abrir("descanso", descanso)
+	elif E.diario_pronto():
+		ui.abrir("diario")
 
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
