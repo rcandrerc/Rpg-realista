@@ -6,7 +6,7 @@ import { dentroDoMapa, limitarAoMapa, raioNaDirecao } from './mapa.js';
 import { HABS, ATRIBUTOS, XP_INIMIGO, NIVEL_MAX, PONTOS_POR_NIVEL, BARRAS, barraValida, xpProximo, calcularStatus, habNoNivel, progressoValido, passivasDe, usosParaSubir, SKILL_MAX, NIVEL_SEM_TOMO, guardar, guardarQueCabe, moverQtd, pilhasIguais, nomeItem, precoVenda, ehEquip, profNivel, profBonus, mercador, chanceRaridade, vigorAgora, vigorMax, gastarVigor, ganharVigor, horaDoJogo, ehNoite, camaVigorEm, contar, tirar, xpDoInimigo, liberarPaginas, devolverPaginas, danoMonstroNivel, tetoMonstroNivel, golpeHeroiNivel, reducaoContra, itemValido, penalidadeMorte, consertarTudo, consertarPecas, reforcar, reforcoOk, textoReforcoPrecisa, organizar, filtroValido, filtrado, bonusTitulo, bonusTituloProf, titulosNovos, fatorDropNivel, desgasteGolpe } from './progresso.js';
 import { CLA, LUGARES, ORCAMENTO, A, DURACAO, ARMA, BASICO, BASICO_MAGIA, CURA, curaDe, ESCALADA, PARADO_PAREDE, SUBIDA, HABILIDADES, BUILD_PADRAO, buildValida, HEROI, MOVIMENTO, MISSOES, MONTARIAS, aparenciaValida, visualValido, nomeValido, TIPOS_INIMIGO, COMBATE_INIMIGO, PERSONAGENS, PERSONAGEM_PADRAO, ITENS, LOJA, LOJA_DISTANCIA, LOJA_PVP_REGRAS, LOJA_MAX, DROPS, ROMANO, MOCHILA, MOCHILA_PAGINAS, PAGINA_PRECO, ESTAMINA, PROFISSOES, MERCADOR, COLETA, COLETA_DISTANCIA, VEIO_RAIO, TAMANHO_VEIO, RECEITAS, OFICINA, OFICINA_DISTANCIA, RARIDADE_CRIAR, RESET_BUILD, TREINO, NIVEL_INIMIGO, statusInimigo, LOTE, CONSTRUCOES, PLANTAS, HORTA, fasePlanta, VOLTA_VILA, RECEITA_ESTACAO, REGEN, VILA_LOTES, VILAS_TERRENO, vilaEm, chaoDaVila, LOTES_ANTIGOS, precoTerreno, maxPecasTerreno, PECAS_AREA_BASE, TROCA, CASA, FERRAMENTAS_FAZENDA, BAU, FORNALHA, CRIAR_OBRA, tempoCriar, AMIGOS, TIME, TIME_XP, fatorXpTime, CHAT, CAVERNA, POCAO_RECARGA, DIA, CAMA, REFORCO, VIGOR, CATALISADOR, RARIDADES, PROF_MAX, FOGAO, bauLugares, tamanhoBauCla, PESCA, NOME, TOTENS, taxaTotem, totemPerto, totemMaisPerto, naAreaSegura, TITULOS, nomeReservado, avisoNomeReservado, patenteDe, pontosGuerra } from './dados.js';
 import { TUNEL, TUNEIS, noTunel, dentroDaCaverna, dentroDosTuneis } from './caverna.js';
-import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA } from './relevo.js';
+import { noLago, relevo, AGUA, MERGULHO_MAX, LAGOS, marNadavel, gradeDoMundo, MAR_BORDA, chaoAplicado } from './relevo.js';
 // fora da grade do mundo (longe da borda dela, como o marNadavel): mar sem fim, só para o jogador (André 2026-11-28, Bento)
 const foraDaGrade = (x, z) => { const G = gradeDoMundo(); if (!G) return false; const fx = (x - G.x0) / G.passo, fz = (z - G.z0) / G.passo, b = MAR_BORDA / G.passo; return fx < b || fz < b || fx > G.nx - 1 - b || fz > G.nz - 1 - b; };
 // o ponto da grade mais perto, com 2 m de folga para dentro da beirada (bot que escapou volta para cá, André 2026-12-02)
@@ -25,6 +25,7 @@ import { AVISO_EVOLUIR } from './dados.js'; // aviso de ir à bigorna/bancada ao
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
+import { AREAS_BASE } from './dados.js'; // o chão das bases dos clãs (refazerSolidosLotes guarda o chão por ponto)
 import { Economia } from './economia.js';
 import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em volta deles (André 2026-11-13)
 import { Amiga, contextoDeAmigo } from './amiga.js'; // Cecília, a amiga que vive no servidor (André 2026-11-09)
@@ -3806,11 +3807,27 @@ export class Simulacao {
     this.lotesMudados.clear();
     return l;
   }
+  // o chão sem as casas dos jogadores num ponto (o da vila e o topo das rochas e casas do mapa), guardado por ponto (2026-12-07,
+  // desempenho do servidor: refazerSolidosLotes pergunta ~900 vezes em ~500 pontos, os mesmos de uma vez para outra, e roda a
+  // cada peça posta ou tirada). Vale enquanto o terreno, as áreas das bases (AREAS_BASE) e o chão nivelado delas (relevo.js
+  // chaoAplicado) e as rochas e casas do mapa (a grade delas, gradeFixa) são os mesmos: só disso depende o chão. O mesmo chão
+  // (o -0 separado do 0)
+  chaoSemCasas() {
+    const T = this.terreno, gf = T.gradeFixa(), ch = chaoAplicado(), G = gradeDoMundo(), ab = AREAS_BASE.map((a) => a.x + ',' + a.z + ',' + a.r).join(';');
+    let M = this._chaoSC;
+    if (!M || M.T !== T || M.gf !== gf || M.ch !== ch || M.G !== G || M.ab !== ab || M.m.size > 50000) M = this._chaoSC = { T, gf, ch, G, ab, m: new Map() };
+    const m = M.m;
+    return (x, z) => {
+      const k = (Object.is(x, -0) ? '-0' : x) + ',' + (Object.is(z, -0) ? '-0' : z);
+      let h = m.get(k); if (h === undefined) { h = T.maiorFixa(x, z, chaoDaVila(x, z)); m.set(k, h); }
+      return h;
+    };
+  }
   // as peças são sólidas: os círculos de cada uma entram nos obstáculos (o herói não atravessa a bigorna)
   refazerSolidosLotes() {
     this.obstaculos = this.obstaculos.filter((k) => !k.peca);
     // chão sem as casas dos jogadores: o da vila e o topo das rochas e casas do mapa (terreno.js maiorFixa: só as da célula do ponto)
-    const T = this.terreno, chao = (x, z) => T.maiorFixa(x, z, chaoDaVila(x, z));
+    const T = this.terreno, chao = this.chaoSemCasas();
     // o móvel fica no chão ou em cima da fundação: o topo dele (CONSTRUCOES.alto) parte daí (só as fundações do lote, separadas uma vez)
     const piso = (F, p) => chao(p.x, p.z) + (F.some((o) => Math.abs(o.x - p.x) < CASA.grade / 2 && Math.abs(o.z - p.z) < CASA.grade / 2) ? CASA.fundacao : 0);
     for (const L of this.lotes.values()) { let F = null; for (const p of L.pecas) this.obstaculos.push(...solidosPeca(p, CONSTRUCOES[p.k].alto ? piso(F ||= L.pecas.filter((o) => tipoPeca(o.k) === 'fundacao'), p) : null)); }
