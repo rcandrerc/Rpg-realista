@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (rodada 23)", [
+		"Golpes de espada, montante e adagas deixam um risco de meia-lua com textura (fios de luz) por cima do rastro.",
+		"Acerto no monstro solta uma estrelinha de impacto.",
+		"Nova Gélida: névoa gelada rente ao chão, cintilar de gelo e geada no chão que derrete.",
+		"Meteoro cai com cauda de fogo de verdade e halo quente.",
+	]],
 	["Novidades de 8 de dezembro (rodada 22)", [
 		"Efeitos das magias com textura de verdade (pacote CC0 da Kenney): a Bola de Fogo é uma chama com rastro de fogo, e a explosão solta labaredas, brasas, fumaça e deixa o chão queimado.",
 		"Raios da Chuva Arcana viraram relâmpagos que piscam, com clarão e faíscas no chão.",

@@ -3657,7 +3657,19 @@ func _rastro(cor: Color, giro_z: float, alcance: float) -> void:
 	mi.position = heroi.position + Vector3(0, 1.05, 0)
 	mi.basis = Basis(Vector3.UP, heroi.rotation.y) * Basis(Vector3(0, 0, 1), giro_z)
 	mi.scale = Vector3.ONE * alcance
+	# meia-lua de textura (risco de golpe com fios) por cima da malha lisa
+	var pl := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.1, 2.1)
+	pl.mesh = pm
+	var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.35), true)
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pl.material_override = mt
+	pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_child(pl)
+	m.albedo_color.a *= 0.6
 	efeitos.append({"no": mi, "vida": 0.22, "tipo": "corte", "mat": m, "giro": 0.0})
+	_efeito_fn(pl, 0.22, func(k: float): mt.albedo_color.a = clampf(1.2 - k * 1.2, 0.0, 1.0))
 
 func _aviso_chao(c: Vector3, r: float, dur: float, cor := Color(1, 0.15, 0.1, 0.35)) -> void:
 	var mi := MeshInstance3D.new()
@@ -3717,6 +3729,15 @@ func _raio(c: Vector3) -> void:
 
 func _faisca(p: Vector3) -> void:
 	_poeira(p, Color(1, 0.9, 0.6))
+	# estrelinha de impacto (textura) no ponto do golpe
+	var st := _sprite_fx("star_06", Color(1.0, 0.92, 0.7), 0.9)
+	add_child(st)
+	st.position = p
+	st.rotation.z = randf() * TAU
+	var ms: StandardMaterial3D = st.material_override
+	_efeito_fn(st, 0.16, func(k: float):
+		st.scale = Vector3.ONE * (0.6 + k * 0.8)
+		ms.albedo_color.a = 1.0 - k)
 
 func _poeira(p: Vector3, cor: Color) -> void:
 	var pt := CPUParticles3D.new()
@@ -4128,6 +4149,35 @@ func _espinhos(c: Vector3, r: float, cor: Color) -> void:
 			(p[0] as Node3D).position.y = float(p[1]) + float(p[2]) * (kk - sai) * 1.0
 		mt.albedo_color.a = 0.85 * (1.0 - clampf((k - 0.75) * 4.0, 0.0, 1.0)))
 	_particulas(c + Vector3(0, 0.3, 0), Color(0.85, 0.95, 1.0), 36, 6.0, 0.8, 0.16, -4.0, 85.0)
+	# névoa gelada rente ao chão e cintilar de gelo
+	var leve := E.graficos() == 0
+	var nev := _fx_part("smoke_04", Color(0.85, 0.95, 1.0, 0.55), 8 if leve else 16, 1.6, r * 0.7, r * 1.2, Vector3(0, 0.15, 0), 90.0, false)
+	nev.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	nev.emission_sphere_radius = r * 0.5
+	nev.position = c + Vector3(0, 0.3, 0)
+	add_child(nev)
+	nev.emitting = true
+	efeitos.append({"no": nev, "vida": 2.0, "tipo": "fixo"})
+	var cin := _fx_part("star_06", Color(0.8, 0.95, 1.0), 10 if leve else 22, 1.0, 0.35, 1.0, Vector3(0, 0.4, 0), 180.0)
+	cin.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	cin.emission_sphere_radius = r * 0.8
+	cin.explosiveness = 0.4
+	cin.position = c + Vector3(0, 0.8, 0)
+	add_child(cin)
+	cin.emitting = true
+	efeitos.append({"no": cin, "vida": 1.5, "tipo": "fixo"})
+	# chão congelado (geada) que derrete
+	var gd := MeshInstance3D.new()
+	var pg := PlaneMesh.new()
+	pg.size = Vector2(r * 2.4, r * 2.4)
+	gd.mesh = pg
+	var mg := _mat_fx("magic_05", Color(0.75, 0.92, 1.0, 0.8), true)
+	gd.material_override = mg
+	gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(gd)
+	gd.position = Vector3(c.x, mapa.chao(c) + 0.06, c.z)
+	gd.rotation.y = randf() * TAU
+	_efeito_fn(gd, 2.0, func(k: float): mg.albedo_color.a = 0.8 * clampf((1.0 - k) * 2.0, 0.0, 1.0))
 
 func _meteoro(c: Vector3, base: float) -> void:
 	var chao := Vector3(c.x, mapa.chao(c), c.z)
@@ -4156,14 +4206,28 @@ func _meteoro(c: Vector3, base: float) -> void:
 	rastro.initial_velocity_min = 1.0
 	rastro.initial_velocity_max = 3.0
 	rastro.gravity = Vector3.ZERO
+	# cauda de fogo de textura (cor no material: a cor por partícula sai preta em emissor contínuo rápido)
+	rastro.local_coords = false
+	rastro.lifetime = 0.6
+	rastro.amount = 40 if E.graficos() > 0 else 24
+	rastro.angle_min = -180.0
+	rastro.angle_max = 180.0
+	rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	rastro.emission_sphere_radius = 0.8
+	var cvm := Curve.new()
+	cvm.add_point(Vector2(0, 1.0))
+	cvm.add_point(Vector2(1, 0.2))
+	rastro.scale_amount_curve = cvm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.6, 0.6)
-	var mq := _mat_brilho(Color(1.0, 0.5, 0.15))
-	mq.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mq.albedo_texture = Mapa._bolinha()
+	q.size = Vector2(2.2, 2.2)
+	var mq := _mat_fx("flame_01", Color(1.0, 0.55, 0.12), false)
+	mq.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	q.material = mq
 	rastro.mesh = q
+	rastro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(rastro)
+	var aura_m := _sprite_fx("circle_05", Color(1.0, 0.6, 0.2), 3.6)
+	mi.add_child(aura_m)
 	var de := chao + Vector3(-6, 22, -4)
 	var caiu := [false]
 	_efeito_fn(mi, 0.9, func(k: float):
