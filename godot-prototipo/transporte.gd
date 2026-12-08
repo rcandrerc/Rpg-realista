@@ -2606,6 +2606,21 @@ func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 			return v
 	return {}
 
+# morreu dirigindo (André 2026-12-08: "quando eu morro na água, no barco ou no mercante, renasço dentro da terra e não
+# consigo sair"): o servidor solta o veículo na morte (shared/transporte.js morreuComCarga) sem mandar "desceu"; o app
+# seguia achando que estava no barquinho/navio e, renascido no totem em terra, o barco prendia o herói na altura da água
+# (debaixo do chão) sem poder sair dela. Na morte e ao levantar o app desce do veículo como o servidor.
+func soltar_na_morte() -> void:
+	if m.mov.veiculo.is_empty() and not m.P.dirigindo_carrinho and not m.P.dirigindo_navio:
+		return
+	m.mov.veiculo = {}
+	m.P.dirigindo_carrinho = false
+	m.P.dirigindo_navio = false
+	m.P.carrinho_no_mundo()
+	comb_local = -1.0
+	if _jan_carrinho or _jan_navio:
+		_fechar_janela()
+
 func evento(ev: Dictionary) -> void:
 	match str(ev.get("acao", "")):
 		"atracar": # o servidor escolheu o lugar: o navio desliza até lá (andar.gd _atracar_auto)

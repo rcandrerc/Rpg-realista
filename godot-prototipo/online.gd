@@ -773,9 +773,14 @@ func meu(j: Dictionary) -> void:
 			h.morto = 999.0 # espera o servidor levantar
 			m.acao = {}
 			m.montar_lobo(false, false) # o servidor também desce
+			if m.transporte:
+				m.transporte.soltar_na_morte() # e do barquinho/navio/carrinho (shared/transporte.js morreuComCarga)
 			m.heroi_anim.play("morrer", 0.1)
 	elif h.morto > 0.0:
 		h.morto = 0.0
+		if m.transporte:
+			m.transporte.soltar_na_morte() # renasce a pé (antes ficava "no barco" em terra, debaixo do chão)
+		m.mov.mergulho_dir = 0.0
 		m.mov.por_em(Vector3(float(j.x), float(j.y), float(j.z)))
 		m.heroi.position = m.mov.posicao()
 		m.cam.colocar(m.heroi.position) # pode ter renascido longe (totem de teleporte, cama)
