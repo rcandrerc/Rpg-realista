@@ -579,6 +579,7 @@ var _sup_sem_ganho_ate := 0.0
 const NOME_SUPREMO := {"espada": "Lâmina da Aurora", "montante": "Terremoto", "cajado": "Chuva de Estrelas", "adagas": "Dança das Sombras"}
 const COR_SUPREMO := {"espada": Color(1.0, 0.85, 0.35), "montante": Color(1.0, 0.5, 0.2), "cajado": Color(0.55, 0.75, 1.0), "adagas": Color(0.55, 1.0, 0.6)}
 func golpe_supremo() -> void:
+	_sacar_arma()
 	if supremo < 100.0 or heroi.morto or heroi.ocupado() or ui.aberto() or lugar == "vila":
 		return
 	supremo = 0.0
@@ -1077,6 +1078,7 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	heroi.guardar_arma(lugar == "vila" and cerco.is_empty() and t - _sacou_em > 6.0 and t >= em_luta_ate and not heroi.montado and not heroi.morto)
 	_lua_sangue_tick(dt)
 	_hora_t -= dt
 	if _hora_t <= 0.0 and mapa:
@@ -1319,7 +1321,14 @@ func _mover_camera(k: float) -> void:
 	cam.look_at(alvo_c, Vector3.UP)
 
 # ================= ações do jogador =================
+# arma nas costas na vila; qualquer golpe saca e ela fica na mão por 6 s
+var _sacou_em := -99.0
+func _sacar_arma() -> void:
+	_sacou_em = agora()
+	heroi.guardar_arma(false)
+
 func atacar() -> void:
+	_sacar_arma()
 	if heroi.morto or heroi.ocupado() or ui.aberto():
 		return
 	_apear()
@@ -1435,6 +1444,7 @@ func _sismo_onda(c: Vector3, dano: float) -> void:
 			m.atordoado_ate = max(m.atordoado_ate, agora() + 1.2)
 
 func habilidade(i: int) -> void:
+	_sacar_arma()
 	if heroi.morto or heroi.ocupado() or ui.aberto():
 		return
 	var h: Dictionary = hud.habilidades()[i]

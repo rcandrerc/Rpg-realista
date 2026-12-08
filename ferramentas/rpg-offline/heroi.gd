@@ -290,6 +290,37 @@ func montar(tipo: String) -> void:
 	tocar("idle", 0.0)
 	corpo.position.y = SELA
 
+# arma guardada nas costas (na vila): cabo para cima por cima do ombro direito
+var costas: BoneAttachment3D = null
+var arma_guardada := false
+var COSTAS_POS := Vector3(0.0, 0.05, -0.16)
+var COSTAS_ROT := Vector3(0, 0, -150)
+func guardar_arma(v: bool) -> void:
+	if v == arma_guardada or arma_no == null:
+		return
+	arma_guardada = v
+	if costas == null:
+		costas = BoneAttachment3D.new()
+		costas.bone_name = "J_Bip_C_UpperChest" if esq.find_bone("J_Bip_C_UpperChest") >= 0 else "J_Bip_C_Chest"
+		esq.add_child(costas)
+	for par in [[arma_no, mao, 0], [arma_e, mao_e, 1]]:
+		var a: Node3D = par[0]
+		if a == null:
+			continue
+		if v:
+			a.set_meta("t_mao", a.transform)
+			a.reparent(costas, false)
+			if arma_atual.begins_with("adagas"):
+				# adagas: as duas na cintura, atrás, deitadas e cruzadas
+				a.position = Vector3(0.1 if par[2] == 0 else -0.1, -0.24, -0.17)
+				a.rotation_degrees = Vector3(0, 0, 70 if par[2] == 0 else -70)
+			else:
+				a.position = COSTAS_POS
+				a.rotation_degrees = COSTAS_ROT
+		else:
+			a.reparent(par[1], false)
+			a.transform = a.get_meta("t_mao", a.transform)
+
 func mostrar_arma(v: bool) -> void:
 	if arma_no:
 		arma_no.visible = v
@@ -581,6 +612,7 @@ func vestir(equip: Dictionary) -> void:
 		chave = "%s_%d" % [arma.base, clampi(int(arma.rar), 0, 4)]
 	if chave != arma_atual:
 		arma_atual = chave
+		arma_guardada = false
 		if arma_no:
 			arma_no.queue_free()
 			arma_no = null
