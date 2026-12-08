@@ -350,6 +350,29 @@ func _celula_vazia(slot: String, tam := CEL) -> Control:
 			p.add_child(tr)
 	return p
 
+# janelinha com a Yukmei de verdade: uma câmera própria olhando a heroína no mundo
+func _vitrine(tam: Vector2, perto := false) -> Control:
+	var moldura := PanelContainer.new()
+	moldura.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.45, 0.3), Color(0.1, 0.12, 0.16, 0.9), 2))
+	var cx := SubViewportContainer.new()
+	cx.custom_minimum_size = tam
+	cx.stretch = true
+	moldura.add_child(cx)
+	var vp := SubViewport.new()
+	vp.msaa_3d = Viewport.MSAA_2X
+	cx.add_child(vp)
+	if jogo.heroi:
+		var cam := Camera3D.new()
+		cam.fov = 32.0
+		vp.add_child(cam)
+		var hr: Node3D = jogo.heroi
+		var fr := Vector3(sin(hr.rotation.y), 0, cos(hr.rotation.y))
+		var alvo := hr.global_position + Vector3(0, 1.2 if perto else 0.88, 0)
+		var pos := alvo + fr * (2.2 if perto else 3.4) + fr.cross(Vector3.UP) * 0.5 + Vector3(0, 0.15, 0)
+		cam.look_at_from_position(pos, alvo)
+		cam.current = true
+	return moldura
+
 # a Yukmei no centro (câmera própria olhando a heroína de verdade) e os 8 encaixes em volta
 func _boneca() -> Control:
 	var hb := HBoxContainer.new()
@@ -403,26 +426,7 @@ func _boneca() -> Control:
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			caixa.add_child(nm)
 			(esq if k == 0 else dir).add_child(caixa)
-	var moldura := PanelContainer.new()
-	moldura.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.45, 0.3), Color(0.1, 0.12, 0.16, 0.9), 2))
-	meio.add_child(moldura)
-	var cx := SubViewportContainer.new()
-	cx.custom_minimum_size = Vector2(230, 430)
-	cx.stretch = true
-	moldura.add_child(cx)
-	var vp := SubViewport.new()
-	vp.msaa_3d = Viewport.MSAA_2X
-	cx.add_child(vp)
-	if jogo.heroi:
-		var cam := Camera3D.new()
-		cam.fov = 32.0
-		vp.add_child(cam)
-		var hr: Node3D = jogo.heroi
-		var fr := Vector3(sin(hr.rotation.y), 0, cos(hr.rotation.y))
-		var alvo := hr.global_position + Vector3(0, 0.88, 0)
-		var pos := alvo + fr * 3.4 + fr.cross(Vector3.UP) * 0.5 + Vector3(0, 0.15, 0)
-		cam.look_at_from_position(pos, alvo)
-		cam.current = true
+	meio.add_child(_vitrine(Vector2(230, 430)))
 	var st := E.stats()
 	var pw := _rotulo("Poder %d" % E.poder(), 20, OURO)
 	pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1580,9 +1584,14 @@ func _expedicao_volta(pid: String) -> void:
 
 # ================= aparência =================
 func _j_aparencia() -> void:
-	var v := _painel("Aparência", 1000, 620)
+	var v := _painel("Aparência", 1240, 690)
 	var ap: Dictionary = E.s.aparencia
-	var c := _rolagem(v)
+	var hv := HBoxContainer.new()
+	hv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hv.add_theme_constant_override("separation", 14)
+	v.add_child(hv)
+	hv.add_child(_vitrine(Vector2(300, 560), true))
+	var c := _rolagem(hv)
 	c.add_child(_rotulo("Penteado", 24, OURO))
 	var g := GridContainer.new()
 	g.columns = 4
@@ -2712,38 +2721,59 @@ func _j_novidades() -> void:
 
 # ================= horta =================
 func _j_horta() -> void:
-	var v := _painel("Horta da Vila", 900, 600)
+	var v := _painel("Horta da Vila", 1220, 620)
 	v.add_child(_rotulo("Plante sementes de ervas: crescem no tempo real, até com o jogo fechado. Mundos novos liberam ervas novas. Colher dá ervas e experiência de colheita.", 17, Color(0.8, 0.75, 0.65)))
 	var topo := HBoxContainer.new()
 	v.add_child(topo)
 	var bt := _botao("Colher tudo", _horta_colher_tudo, _horta_alguma_pronta())
 	topo.add_child(bt)
 	var l := _rolagem(v)
+	var gh := _grade_simples(l, 3)
 	var agora := Time.get_unix_time_from_system()
 	for i in 6:
 		var d: Dictionary = E.horta_canteiro(i)
-		var linha := HBoxContainer.new()
-		l.add_child(linha)
+		var cart := PanelContainer.new()
+		cart.custom_minimum_size = Vector2(380, 0)
+		gh.add_child(cart)
+		var linha := VBoxContainer.new()
+		cart.add_child(linha)
 		if d.is_empty():
-			linha.add_child(_rotulo("Canteiro %d: vazio" % (i + 1), 21))
+			cart.add_theme_stylebox_override("panel", _moldura(Color(0.45, 0.33, 0.2), Color(0.2, 0.14, 0.09, 0.95), 2))
+			linha.add_child(_rotulo("Canteiro %d · vazio: escolha a semente" % (i + 1), 16, Color(0.85, 0.75, 0.6)))
 			var grade := HFlowContainer.new()
-			grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l.add_child(grade)
+			grade.add_theme_constant_override("h_separation", 6)
+			linha.add_child(grade)
 			for t in int(E.s.mundos_abertos):
 				var erva: String = D.ERVAS[t]
 				var preco: int = E.HORTA_SEMENTE[t]
-				var b := _botao("%s\n%d ouro · %d min" % [D.ITENS[erva].nome, preco, int(E.horta_dur(t) / 60.0)], _horta_plantar.bind(i, t), int(E.s.ouro) >= preco)
-				b.custom_minimum_size = Vector2(190, 64)
-				grade.add_child(b)
+				var cel := _celula({"id": erva, "q": 1}, _horta_plantar.bind(i, t), false, 58, "%d" % preco)
+				cel.tooltip_text = "%s · %d ouro · %d min" % [D.ITENS[erva].nome, preco, int(E.horta_dur(t) / 60.0)]
+				cel.disabled = int(E.s.ouro) < preco
+				if cel.disabled:
+					cel.modulate = Color(0.5, 0.5, 0.5)
+				grade.add_child(cel)
 		else:
 			var falta: float = float(d.ini) + float(d.dur) - agora
-			var nome_e: String = D.ITENS[d.erva].nome
-			var r := _rotulo(("Canteiro %d: %s pronta para colher!" % [i + 1, nome_e]) if falta <= 0.0 else ("Canteiro %d: %s · falta %d min" % [i + 1, nome_e, int(ceil(falta / 60.0))]), 21, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO)
-			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha.add_child(r)
-			var b := _botao("Colher", _horta_colher.bind(i), falta <= 0.0)
-			b.custom_minimum_size = Vector2(150, 50)
-			linha.add_child(b)
+			var pronta := falta <= 0.0
+			cart.add_theme_stylebox_override("panel", _moldura(Color(0.5, 1.0, 0.5) if pronta else Color(0.45, 0.6, 0.3), Color(0.12, 0.16, 0.08, 0.95), 2))
+			var hl := HBoxContainer.new()
+			linha.add_child(hl)
+			hl.add_child(_celula({"id": String(d.erva), "q": 1}, func(): pass, false, 64))
+			var vi := VBoxContainer.new()
+			vi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hl.add_child(vi)
+			vi.add_child(_rotulo(D.ITENS[d.erva].nome, 17, Color(0.6, 1.0, 0.5) if pronta else TEXTO))
+			vi.add_child(_rotulo("pronta para colher!" if pronta else "falta %d min" % int(ceil(falta / 60.0)), 14, Color(0.8, 0.75, 0.65)))
+			var pb := ProgressBar.new()
+			pb.custom_minimum_size = Vector2(160, 10)
+			pb.show_percentage = false
+			pb.max_value = float(d.dur)
+			pb.value = float(d.dur) - maxf(falta, 0.0)
+			vi.add_child(pb)
+			var b := _botao("Colher", _horta_colher.bind(i), pronta)
+			b.custom_minimum_size = Vector2(100, 50)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hl.add_child(b)
 
 func _horta_alguma_pronta() -> bool:
 	for i in 6:
