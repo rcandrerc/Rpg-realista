@@ -391,6 +391,7 @@ func _process(dt: float) -> void:
 		for n in mapa.moradores:
 			n.tick(dt, t, heroi.position, func(q: Vector3) -> float: return mapa.altura(q.x, q.z))
 	_interacao()
+	_fala_historia()
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
@@ -445,8 +446,9 @@ func _andar(dt: float, st: Dictionary) -> void:
 		heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
 		passo_som -= dt * vel
 		if passo_som <= 0.0:
-			passo_som = 1.6
-			som("passo%d" % (randi() % 4), randf_range(0.9, 1.1))
+			# cascos: batidas mais graves e mais juntas
+			passo_som = 1.6 if not heroi.montado else 1.1
+			som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
 	heroi.position = mapa.limitar(heroi.position, 0.35)
 	var h := mapa.chao(heroi.position)
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
@@ -922,6 +924,23 @@ func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
 	m.atordoado_ate = agora() + 0.6
+
+# história: quando começa uma missão com fala, o morador conta o que está acontecendo
+func _fala_historia() -> void:
+	if titulo or ui.aberto() or heroi.morto or E.relogio < E.missao_cumprida_em + 1.8:
+		return
+	if int(E.s.get("fala_vista", -1)) >= int(E.s.get("missao", 0)):
+		return
+	var m := E.missao_atual()
+	E.s["fala_vista"] = int(E.s.get("missao", 0))
+	var f: Array = m.get("fala", [])
+	if f.size() < 2:
+		return
+	if agora() < em_luta_ate:
+		E.s["fala_vista"] = int(E.s.fala_vista) - 1
+		return
+	ui.abrir("dialogo", {"quem": f[0], "texto": f[1]})
+	som("pegar", 0.8)
 
 # cavalo: sobe e desce pelo botão; desce sozinha ao lutar
 func alternar_cavalo() -> void:

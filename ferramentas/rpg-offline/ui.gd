@@ -429,6 +429,39 @@ func _j_descanso() -> void:
 	v.add_child(b)
 
 # ================= prêmio diário =================
+# fala da história (quem começa a missão nova)
+const COR_FALA := {"Tomás": Color(0.55, 0.75, 1.0), "Selene": Color(0.75, 0.6, 1.0), "Brunilda": Color(1.0, 0.6, 0.35),
+	"Otávio": Color(1.0, 0.85, 0.35), "Íris": Color(0.55, 0.95, 0.6)}
+const PAPEL_FALA := {"Tomás": "guarda da vila", "Selene": "alquimista", "Brunilda": "ferreira", "Otávio": "mercador", "Íris": "batedora"}
+func _j_dialogo() -> void:
+	var p := PanelContainer.new()
+	raiz.add_child(p)
+	var tela := get_viewport_rect().size
+	var larg: float = minf(1000.0, tela.x - 40)
+	p.position = Vector2((tela.x - larg) * 0.5, tela.y - 300)
+	p.size = Vector2(larg, 270)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var quem: String = dados.get("quem", "")
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	topo.add_child(_rotulo(quem, 30, COR_FALA.get(quem, OURO)))
+	topo.add_child(_rotulo("  " + PAPEL_FALA.get(quem, ""), 20, Color(0.75, 0.7, 0.6)))
+	var tx := _rotulo(String(dados.get("texto", "")), 23)
+	tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tx.custom_minimum_size = Vector2(larg - 40, 110)
+	v.add_child(tx)
+	var m: Dictionary = E.missao_atual()
+	var baixo := HBoxContainer.new()
+	v.add_child(baixo)
+	var mt := _rotulo("Missão: " + String(m.get("t", "")), 19, OURO)
+	mt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	baixo.add_child(mt)
+	var b := _botao("Vamos lá", fechar)
+	b.custom_minimum_size = Vector2(180, 50)
+	baixo.add_child(b)
+
 func _j_diario() -> void:
 	var v := _painel("Prêmio do dia", 1000.0, 430.0)
 	var pego: Array = dados.get("pego", [])

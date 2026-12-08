@@ -438,28 +438,60 @@ static func custo_up(item: Dictionary) -> Dictionary:
 	return {"pede": p, "ouro": int((20 + item.get("nv", 1) * 3) * (1 + n * 0.6))}
 
 # ================= missões (a história que guia o jogador pelos 6 mundos) =================
+# história: quem fala quando a missão começa (moradores da vila e Íris, a batedora)
+const HISTORIA_MUNDO := [
+	{"entrar": [], "tesouro": ["Otávio", "As ruínas dos Campos guardam baús de antes da rachadura no céu. Se achar um, o que tiver dentro é seu. Eu só compro o que você não quiser!"],
+		"chefe": ["Tomás", "O Colosso de Abóbora engoliu um caco do Véu, aquela luz roxa que caiu do céu. É por isso que os bichos enlouqueceram. Derrube ele, Yukmei."],
+		"depois": ["Selene", "Esse caco ainda pulsa... e aponta para a Floresta Sussurrante. O Véu não caiu num lugar só. Vai ser uma longa viagem."]},
+	{"entrar": ["Íris", "A Floresta Sussurrante mudou. As árvores falam à noite e os bichos andam em bando. Fique longe dos ninhos maiores até estar forte."],
+		"tesouro": ["Otávio", "Um caçador me vendeu um mapa da floresta. Tem um X perto das ruínas. Leve, de presente... por enquanto."],
+		"chefe": ["Tomás", "Warrok era o guardião da mata. O caco virou ele contra a gente. Liberte ele com a sua lâmina."],
+		"depois": ["Selene", "Dois cacos. Juntos eles esquentam, como se quisessem ir para o sul. O Deserto de Brasa é o próximo."]},
+	{"entrar": ["Íris", "No Deserto de Brasa o sol castiga e as dunas escondem coisa grande. Leve poção sobrando."],
+		"tesouro": ["Otávio", "Caravanas antigas sumiram nesse deserto cheias de ouro. Se achar alguma, lembre do velho Otávio."],
+		"chefe": ["Tomás", "O Tirano das Dunas sente o caco de longe e vai caçar você. Melhor você caçar ele primeiro."],
+		"depois": ["Brunilda", "Esses cacos dão um brilho estranho no metal. Traga minério bom que eu faço uma arma à altura do que vem pela frente."]},
+	{"entrar": ["Íris", "Os Picos de Geada congelam até a coragem. Lá em cima, um colosso de gelo guarda o quarto caco."],
+		"tesouro": ["Otávio", "Dizem que os templos dos Picos têm baús selados pelo frio. Gelo não segura uma boa picareta."],
+		"chefe": ["Tomás", "O Colosso Glacial não sente dor nem frio. Mas sente uma espada bem dada. Vá."],
+		"depois": ["Selene", "Quatro cacos. Agora consigo ler: eles formam uma chave. O Véu está se abrindo nas Terras Vulcânicas."]},
+	{"entrar": ["Íris", "As Terras Vulcânicas queimam a sola da bota. Os cultistas da brasa adoram o Véu e vão defender o caco."],
+		"tesouro": ["Otávio", "Obsidiana vale ouro na capital. E os baús dos cultistas valem mais ainda."],
+		"chefe": ["Tomás", "Brasaferro foi forjado no próprio vulcão. Brunilda diz que até ele tem um ponto fraco: o coração de magma."],
+		"depois": ["Selene", "Cinco cacos. A chave está quase completa e o céu sobre o Abismo Etéreo já não fecha. É lá que tudo termina."]},
+	{"entrar": ["Íris", "O Abismo Etéreo... não tem chão de verdade aqui. O que caiu do céu mora no fundo. Eu volto para a vila; boa sorte, Yukmei."],
+		"tesouro": ["Otávio", "Nem eu sei o que se acha no Abismo. Mas se for brilhante, eu compro!"],
+		"chefe": ["Tomás", "O Senhor do Abismo é quem rachou o céu. A vila inteira está com você. Feche o Véu de uma vez."],
+		"depois": ["Selene", "Você conseguiu! O céu está fechando. Mas o Trono do Abismo ainda ecoa lá embaixo... e o eco não tem fim. Quanto mais fundo, mais forte."]},
+]
+
 static func missoes() -> Array:
 	var r := []
-	r.append({"t": "Derrote 5 monstros nos Campos de Aurora", "tipo": "matar", "alvo": 0, "qtd": 5, "nv": 3})
-	r.append({"t": "Colete 3 ervas (botão Colher perto das flores que brilham)", "tipo": "coletar", "alvo": "colheita", "qtd": 3, "nv": 3})
-	r.append({"t": "Minere 5 minérios de cobre", "tipo": "coletar", "alvo": "mineracao", "qtd": 5, "nv": 4})
-	r.append({"t": "Forje um equipamento na Forja da vila", "tipo": "forjar", "alvo": 0, "qtd": 1, "nv": 5})
+	r.append({"t": "Derrote 5 monstros nos Campos de Aurora", "tipo": "matar", "alvo": 0, "qtd": 5, "nv": 3,
+		"fala": ["Tomás", "Então você é a Yukmei! Sou Tomás, guarda da vila. Desde que o céu rachou, os bichos dos Campos de Aurora andam agressivos. Mostre do que é capaz: derrote 5 deles."]})
+	r.append({"t": "Colete 3 ervas (botão Colher perto das flores que brilham)", "tipo": "coletar", "alvo": "colheita", "qtd": 3, "nv": 3,
+		"fala": ["Selene", "Muito bem! Eu sou Selene, a alquimista. As flores que brilham guardam um resto de luz da Aurora. Traga 3 e você aprende a fazer poções."]})
+	r.append({"t": "Minere 5 minérios de cobre", "tipo": "coletar", "alvo": "mineracao", "qtd": 5, "nv": 4,
+		"fala": ["Brunilda", "Espada boa nasce de minério bom. Sou Brunilda, a ferreira. Minere cobre nas pedras com veios e traga para a forja."]})
+	r.append({"t": "Forje um equipamento na Forja da vila", "tipo": "forjar", "alvo": 0, "qtd": 1, "nv": 5,
+		"fala": ["Brunilda", "Agora é com você: funda as barras e forje sua primeira peça. Martelo firme e paciência."]})
 	for t in MUNDOS.size():
 		var m: Dictionary = MUNDOS[t]
+		var hi: Dictionary = HISTORIA_MUNDO[t] if t < HISTORIA_MUNDO.size() else {}
 		var n0: int = m.nv[0]
 		var n1: int = m.nv[1]
 		var meio := int((n0 + n1) / 2)
 		if t > 0:
 			r.append({"t": "Viaje até %s (Portal dos Mundos)" % m.nome, "tipo": "entrar", "alvo": t, "qtd": 1, "nv": n0})
-			r.append({"t": "Derrote %d monstros em %s" % [20 + t * 10, m.nome], "tipo": "matar", "alvo": t, "qtd": 20 + t * 10, "nv": n0 + 2})
+			r.append({"t": "Derrote %d monstros em %s" % [20 + t * 10, m.nome], "tipo": "matar", "alvo": t, "qtd": 20 + t * 10, "nv": n0 + 2, "fala": hi.get("entrar", [])})
 			r.append({"t": "Forje um equipamento de nível %d ou mais" % n0, "tipo": "forjar", "alvo": n0, "qtd": 1, "nv": n0 + 3})
-		r.append({"t": "Abra um baú antigo nas ruínas de %s" % m.nome, "tipo": "tesouro", "alvo": t, "qtd": 1, "nv": n0 + 5})
+		r.append({"t": "Abra um baú antigo nas ruínas de %s" % m.nome, "tipo": "tesouro", "alvo": t, "qtd": 1, "nv": n0 + 5, "fala": hi.get("tesouro", [])})
 		r.append({"t": "Aprimore um equipamento até +%d" % [3, 5, 7, 9, 11, 13][t], "tipo": "aprimorar", "alvo": [3, 5, 7, 9, 11, 13][t], "qtd": 1, "nv": n0 + 6})
 		r.append({"t": "Derrote %d monstros elite em %s" % [3 + t, m.nome], "tipo": "elite", "alvo": t, "qtd": 3 + t, "nv": meio - 10})
 		r.append({"t": "Vença o andar %d de %s" % [t + 1, MASMORRAS[t]], "tipo": "masmorra", "alvo": t, "andar": t + 1, "qtd": 1, "nv": meio})
 		r.append({"t": "Alcance o nível %d" % (meio + 10), "tipo": "nivel", "alvo": meio + 10, "qtd": 1, "nv": meio + 10})
-		r.append({"t": "Derrote %s, o chefe de %s" % [m.nome_chefe, m.nome], "tipo": "chefe", "alvo": t, "qtd": 1, "nv": n1})
-		r.append({"t": "Vença o andar %d de %s" % [t + 4, MASMORRAS[t]], "tipo": "masmorra", "alvo": t, "andar": t + 4, "qtd": 1, "nv": n1})
+		r.append({"t": "Derrote %s, o chefe de %s" % [m.nome_chefe, m.nome], "tipo": "chefe", "alvo": t, "qtd": 1, "nv": n1, "fala": hi.get("chefe", [])})
+		r.append({"t": "Vença o andar %d de %s" % [t + 4, MASMORRAS[t]], "tipo": "masmorra", "alvo": t, "andar": t + 4, "qtd": 1, "nv": n1, "fala": hi.get("depois", [])})
 		r.append({"t": "Alcance o nível %d" % mini(n1, NIVEL_MAX), "tipo": "nivel", "alvo": mini(n1, NIVEL_MAX), "qtd": 1, "nv": n1})
 	return r
 
