@@ -241,6 +241,9 @@ static func arrays(m: Mesh, i: int) -> Array:
 			Junta.guardadas += 1
 		return (Junta._cache[k] as Array).duplicate(true)
 	if m.resource_path == "": # malha feita no jogo (roupa de um NPC só): lê direto, para não guardar uma cópia de cada
+		var r = _recente(m, i) # acabou de ser montada neste quadro (montar_superficie): as listas ainda estão aqui
+		if r != null:
+			return (r[1] as Array).duplicate(true)
 		Junta.diretas += 1
 		return m.surface_get_arrays(i)
 	var l0 := Junta.leituras
@@ -276,8 +279,12 @@ static func vertices(m: Mesh, i: int) -> PackedVector3Array:
 	var sig := [am.surface_get_format(i), am.surface_get_array_len(i)] if am else []
 	var c = e[1].get(i)
 	if c == null or c[0] != sig:
-		Junta.diretas += 1
-		c = [sig, m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]]
+		var r = _recente(m, i)
+		if r != null:
+			c = [sig, ((r[1] as Array)[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()]
+		else:
+			Junta.diretas += 1
+			c = [sig, m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]]
 		e[1][i] = c
 	else:
 		Junta.guardadas += 1
@@ -290,4 +297,119 @@ static func formas(m: Mesh, i: int) -> Array[Array]:
 	if am and am.get_blend_shape_count() == 0:
 		var vazia: Array[Array] = []
 		return vazia
+	var r = _recente(m, i) if am and am.resource_path == "" else null
+	if r != null:
+		var bs: Array[Array] = []
+		bs.assign((r[2] as Array).duplicate(true))
+		return bs
 	return am.surface_get_blend_shape_arrays(i) if am else ([] as Array[Array])
+
+# ---------- malhas que o jogo acabou de montar ----------
+# Poco do André, 2026-12-08 (jogando ao vivo): um personagem novo chegando perto travava o quadro 490-560 ms
+# (o:vestir: ar:inicio 200-275 + ar:montar_corpo 272-298). O corpo e a roupa saem em etapas, cada uma feita da malha
+# que a etapa anterior acabou de montar (armadura.gd _cintura: forma do corpo > cintura > saia curta > manga justa >
+# decote > blusa curta; a casca de cada peça sai da blusa pronta, o saiote comprido sai da casca; a junta das peças,
+# junta_pecas.gd, lê as peças recém-feitas), e cada etapa lia de volta da placa de vídeo a malha nova: dezenas de
+# leituras numa roupa nova, cada uma esperando o desenho. Agora quem monta usa montar_superficie (ou commit, no lugar
+# do SurfaceTool.commit) e deixa aqui as listas que subiram; arrays, vertices e formas pegam daqui no mesmo quadro,
+# sem perguntar nada à placa. Só até o quadro seguinte e com teto de vértices: guardar de vez dobraria a memória
+# dessas malhas (os celulares de 4 GB já estão no limite). A malha sai igual: são as mesmas listas que subiram.
+const RECENTES_MAX_VERTICES := 200000 # ~20 MB no pior caso, só até o próximo quadro
+static var _recentes := {} # instance id da malha -> [WeakRef, {superfície: [assinatura, listas, formas, vértices]}]
+static var _recentes_ordem: Array = [] # [instance id, superfície], da mais velha para a mais nova
+static var _recentes_vertices := 0
+static var _recentes_quadro := -1
+static var recentes := 0 # leituras que acharam a malha aqui, sem a placa (registro e testes)
+
+# = am.add_surface_from_arrays(tipo, arr, formas_bs, lods, flags), guardando as listas para quem ler no mesmo quadro
+static func montar_superficie(am: ArrayMesh, tipo: int, arr: Array, formas_bs: Array = [], lods: Dictionary = {}, flags := 0) -> void:
+	am.add_surface_from_arrays(tipo, arr, formas_bs, lods, flags)
+	lembrar(am, am.get_surface_count() - 1, arr, formas_bs)
+
+# = st.commit(am), guardando as listas (as mesmas do commit_to_arrays) para quem ler no mesmo quadro
+static func commit(st: SurfaceTool, am: ArrayMesh = null) -> ArrayMesh:
+	var antes := am.get_surface_count() if am else 0
+	var r := st.commit(am)
+	if r.get_surface_count() > antes:
+		lembrar(r, r.get_surface_count() - 1, st.commit_to_arrays())
+	return r
+
+# as listas que acabaram de subir na superfície i de am (cópia: as PackedArray do Godot 4 são compartilhadas)
+static func lembrar(am: ArrayMesh, i: int, arr: Array, formas_bs: Array = []) -> void:
+	if am == null or i < 0 or i >= am.get_surface_count() or arr.size() != Mesh.ARRAY_MAX or not _linha_do_jogo():
+		return
+	# só o que a placa devolveria do mesmo jeito (sem canais extras, que mudam de tipo com o formato)
+	const TIPOS := {Mesh.ARRAY_VERTEX: TYPE_PACKED_VECTOR3_ARRAY, Mesh.ARRAY_NORMAL: TYPE_PACKED_VECTOR3_ARRAY,
+		Mesh.ARRAY_TANGENT: TYPE_PACKED_FLOAT32_ARRAY, Mesh.ARRAY_COLOR: TYPE_PACKED_COLOR_ARRAY,
+		Mesh.ARRAY_TEX_UV: TYPE_PACKED_VECTOR2_ARRAY, Mesh.ARRAY_TEX_UV2: TYPE_PACKED_VECTOR2_ARRAY,
+		Mesh.ARRAY_BONES: TYPE_PACKED_INT32_ARRAY, Mesh.ARRAY_WEIGHTS: TYPE_PACKED_FLOAT32_ARRAY,
+		Mesh.ARRAY_INDEX: TYPE_PACKED_INT32_ARRAY}
+	for k in Mesh.ARRAY_MAX:
+		if arr[k] != null and typeof(arr[k]) != TIPOS.get(k, TYPE_NIL):
+			return
+	if arr[Mesh.ARRAY_VERTEX] == null or am.surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES:
+		return
+	var nv: int = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if nv > RECENTES_MAX_VERTICES:
+		return
+	_virar_quadro()
+	if _recentes.is_empty():
+		var arvore := Engine.get_main_loop() as SceneTree
+		if arvore and not arvore.process_frame.is_connected(_soltar_recentes):
+			arvore.process_frame.connect(_soltar_recentes, CONNECT_ONE_SHOT) # o quadro seguinte solta tudo
+	var id := am.get_instance_id()
+	var e = _recentes.get(id)
+	if e == null or (e[0] as WeakRef).get_ref() != am:
+		e = [weakref(am), {}]
+		_recentes[id] = e
+	var velho = e[1].get(i)
+	if velho != null:
+		_recentes_vertices -= int(velho[3])
+	var sig := [am.surface_get_format(i), am.surface_get_array_len(i), am.surface_get_array_index_len(i)]
+	var copia := arr.duplicate(true)
+	if copia[Mesh.ARRAY_INDEX] != null and (copia[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+		copia[Mesh.ARRAY_INDEX] = null # lista vazia = sem índices: a placa devolve null
+	e[1][i] = [sig, copia, formas_bs.duplicate(true), nv]
+	_recentes_ordem.append([id, i])
+	_recentes_vertices += nv
+	while _recentes_vertices > RECENTES_MAX_VERTICES and not _recentes_ordem.is_empty(): # passou do teto: solta as mais velhas
+		var o: Array = _recentes_ordem.pop_front()
+		var ev = _recentes.get(o[0])
+		if ev == null or not ev[1].has(o[1]):
+			continue
+		_recentes_vertices -= int(ev[1][o[1]][3])
+		ev[1].erase(o[1])
+		if ev[1].is_empty():
+			_recentes.erase(o[0])
+
+# [assinatura, listas, formas, vértices] da superfície i, se ela subiu neste quadro e não mudou depois
+static func _recente(m: Mesh, i: int):
+	if not _linha_do_jogo() or _recentes.is_empty(): # outra linha (junta_pecas no WorkerThreadPool) nem olha a lista
+		return null
+	_virar_quadro()
+	var e = _recentes.get(m.get_instance_id())
+	if e == null or (e[0] as WeakRef).get_ref() != m:
+		return null
+	var r = e[1].get(i)
+	var am := m as ArrayMesh
+	if r == null or am == null or i >= am.get_surface_count():
+		return null
+	if r[0] != [am.surface_get_format(i), am.surface_get_array_len(i), am.surface_get_array_index_len(i)]:
+		return null
+	recentes += 1
+	return r
+
+static func _virar_quadro() -> void:
+	var q := Engine.get_process_frames()
+	if q != _recentes_quadro:
+		_recentes_quadro = q
+		_soltar_recentes()
+
+static func _soltar_recentes() -> void:
+	_recentes.clear()
+	_recentes_ordem.clear()
+	_recentes_vertices = 0
+
+# as listas guardadas só valem para a linha principal do jogo (quem monta e lê as roupas)
+static func _linha_do_jogo() -> bool:
+	return OS.get_thread_caller_id() == OS.get_main_thread_id()
