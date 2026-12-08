@@ -90,9 +90,11 @@ func _ready() -> void:
 func aberto() -> bool:
 	return janela != ""
 
+var filtro_slot := ""  # mochila mostrando só as peças de um encaixe (toque na boneca)
 func fechar() -> void:
 	janela = ""
 	sel = -1
+	filtro_slot = ""
 	if raiz:
 		raiz.queue_free()
 		raiz = null
@@ -108,6 +110,8 @@ func abrir(nome: String, d := {}) -> void:
 		raiz.queue_free()
 	janela = nome
 	dados = d
+	if nome != "mochila":
+		filtro_slot = ""
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	raiz = Control.new()
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -480,6 +484,7 @@ func _boneca() -> Control:
 				cel = _celula(it, func():
 					sel_lista = "equip:" + slot
 					sel = 0
+					filtro_slot = slot
 					if janela == "mochila":
 						refazer()
 					else:
@@ -490,6 +495,16 @@ func _boneca() -> Control:
 						refazer(), sel_lista == "equip:" + slot and janela == "mochila", 76)
 			else:
 				cel = _celula_vazia(slot, 76)
+				# encaixe vazio: toque mostra na mochila só o que veste ali
+				cel.gui_input.connect(func(ev):
+					if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+						if jogo: jogo.som("clique")
+						filtro_slot = slot
+						sel = -1
+						if janela == "mochila":
+							refazer()
+						else:
+							abrir("mochila"))
 			caixa.add_child(cel)
 			if slot == piscar_slot and E.relogio - piscar_em < 1.5:
 				# acabou de vestir: o encaixe brilha
@@ -716,15 +731,29 @@ func _j_mochila() -> void:
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 6)
 	sc.add_child(g)
-	for i in E.MOCHILA_MAX:
-		if i < E.s.mochila.size():
-			var it: Dictionary = E.s.mochila[i]
-			g.add_child(_celula(it, func():
-				sel_lista = "mochila"
-				sel = i
-				refazer(), sel_lista == "mochila" and sel == i))
-		else:
-			g.add_child(_celula_vazia(""))
+	if filtro_slot != "":
+		var bf := _botao("Só %s  ✕" % D.NOME_SLOT[filtro_slot], func():
+			filtro_slot = ""
+			refazer())
+		bf.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
+		topo.add_child(bf)
+		topo.move_child(bf, 1)
+	var mostrados := 0
+	for i in E.s.mochila.size():
+		var it: Dictionary = E.s.mochila[i]
+		if filtro_slot != "" and not (it.get("eq", false) and E.slot_do_base(String(it.base)) == filtro_slot):
+			continue
+		mostrados += 1
+		g.add_child(_celula(it, func():
+			sel_lista = "mochila"
+			sel = i
+			refazer(), sel_lista == "mochila" and sel == i))
+	if filtro_slot != "" and mostrados == 0:
+		var nada := _rotulo("Nenhuma peça de %s na mochila." % D.NOME_SLOT[filtro_slot].to_lower(), 18, Color(0.8, 0.75, 0.65))
+		col2.add_child(nada)
+		col2.move_child(nada, 1)
+	for i in (E.MOCHILA_MAX - E.s.mochila.size()) if filtro_slot == "" else maxi(0, 24 - mostrados):
+		g.add_child(_celula_vazia(""))
 	# detalhe
 	var col3 := VBoxContainer.new()
 	col3.custom_minimum_size = Vector2(300, 0)

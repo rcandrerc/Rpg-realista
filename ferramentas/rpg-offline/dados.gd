@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (rodada 20)", [
+		"Mochila: toque num encaixe da boneca (Botas, Elmo, Arma...) e a mochila mostra só as peças daquele lugar. O ✕ volta a mostrar tudo.",
+	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",
 		"Auras em círculos de luz com a cor de cada uma; as travadas mostram o que falta para liberar.",
