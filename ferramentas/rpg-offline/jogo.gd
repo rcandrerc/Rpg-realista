@@ -248,6 +248,13 @@ func _musica_luta(t: float) -> void:
 	for m in monstros:
 		if m.chefe and m.vivo() and m.estado in ["perseguir", "atacar"] and m.position.distance_to(heroi.position) < 32.0:
 			_musica_chefe_ate = t + 6.0
+			# apresentação do chefe na primeira vez que ele parte para cima
+			if not m.has_meta("apresentado"):
+				m.set_meta("apresentado", true)
+				var sub := "Chefe da masmorra" if lugar == "masmorra" else ("Eco do chefe" if m.has_meta("eco") else "Chefe deste mundo")
+				hud.faixa(m.nome.to_upper(), "%s · Nível %d" % [sub, m.nv], Color(1.0, 0.45, 0.3))
+				_tremer(0.25)
+				som("pouso_forte", 0.6)
 			break
 	if t < _musica_chefe_ate:
 		tocar_musica("res://sons/musica_chefe.ogg")
@@ -924,6 +931,85 @@ func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
 	m.atordoado_ate = agora() + 0.6
+
+# onde fica o objetivo da missão (para o minimapa): Vector3 ou null
+var _alvo_m = null
+var _alvo_m_em := 0.0
+func alvo_missao():
+	if agora() < _alvo_m_em:
+		return _alvo_m
+	_alvo_m_em = agora() + 0.5
+	_alvo_m = _calc_alvo_missao()
+	return _alvo_m
+
+func _estacao(id: String):
+	var melhor = null
+	var md := 1e9
+	for e in mapa.estacoes:
+		if e.id == id:
+			var d: float = e.pos.distance_to(heroi.position)
+			if d < md:
+				md = d
+				melhor = e.pos
+	return melhor
+
+func _calc_alvo_missao():
+	var m := E.missao_atual()
+	if m.is_empty() or mapa == null:
+		return null
+	var tp: String = m.tipo
+	if lugar == "vila":
+		match tp:
+			"forjar", "aprimorar": return _estacao("forja")
+			"masmorra": return _estacao("masmorra") if _estacao("masmorra") != null else _estacao("portal")
+			_: return _estacao("portal")
+	if lugar != "mundo":
+		return null
+	var alvo_t: int = int(m.alvo) if m.alvo is int or m.alvo is float else tier
+	if tp in ["entrar", "matar", "elite", "chefe", "tesouro", "masmorra"] and alvo_t != tier:
+		return _estacao("portal")
+	match tp:
+		"chefe": return mapa.pontos.get("chefe")
+		"tesouro":
+			var melhor = null
+			var md := 1e9
+			for e in mapa.estacoes:
+				if e.id == "tesouro" and int(E.s.tesouros.get(e.chave, 0)) <= int(Time.get_unix_time_from_system()):
+					var d: float = e.pos.distance_to(heroi.position)
+					if d < md:
+						md = d
+						melhor = e.pos
+			return melhor
+		"masmorra": return _estacao("masmorra") if _estacao("masmorra") != null else _estacao("portal")
+		"forjar", "aprimorar": return _estacao("portal")
+		"coletar":
+			var melhor = null
+			var md := 1e9
+			for rr in mapa.recursos:
+				if rr.vivo and rr.tipo == m.alvo:
+					var d: float = rr.pos.distance_to(heroi.position)
+					if d < md:
+						md = d
+						melhor = rr.pos
+			return melhor
+		"matar", "elite":
+			var melhor = null
+			var md := 1e9
+			for mo in monstros:
+				if mo.vivo() and not mo.chefe and (tp == "matar" or mo.elite):
+					var d: float = mo.position.distance_to(heroi.position)
+					if d < md:
+						md = d
+						melhor = mo.position
+			if melhor == null and tp == "elite":
+				for n in mapa.ninhos:
+					if not n.get("chefe", false):
+						var d: float = n.pos.distance_to(heroi.position)
+						if d < md:
+							md = d
+							melhor = n.pos
+			return melhor
+	return null
 
 # história: quando começa uma missão com fala, o morador conta o que está acontecendo
 func _fala_historia() -> void:

@@ -419,6 +419,19 @@ func _minimapa() -> void:
 		draw_circle(qh, pul, Color(1, 0.15, 0.1, 0.9))
 		draw_arc(qh, pul + 3, 0, TAU, 16, Color(1, 0.9, 0.3), 2.0)
 		_txt("Horda %d" % int(jogo.horda.get("vivos", 10)), Vector2(r.position.x - 60, r.end.y + 68), 16, Color(1, 0.45, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	# objetivo da missão: losango dourado (na borda se estiver longe)
+	var am = jogo.alvo_missao()
+	if am != null:
+		var qa: Vector2 = para_tela.call(am)
+		var cen_a := r.get_center()
+		if not r.grow(-8).has_point(qa):
+			var da := (qa - cen_a)
+			var ka: float = min((r.size.x * 0.5 - 8) / max(abs(da.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(da.y), 0.01))
+			qa = cen_a + da * ka
+		var ta := 7.0 + 1.5 * sin(E.relogio * 4.0)
+		var los := PackedVector2Array([qa + Vector2(0, -ta), qa + Vector2(ta, 0), qa + Vector2(0, ta), qa + Vector2(-ta, 0)])
+		draw_colored_polygon(los, Color(1.0, 0.85, 0.25))
+		draw_polyline(los + PackedVector2Array([los[0]]), Color(0.2, 0.1, 0.0), 2.0)
 	# ela: seta
 	var c: Vector2 = para_tela.call(p)
 	var ang: float = -jogo.heroi.rotation.y + PI
