@@ -1098,6 +1098,7 @@ func _toque(pos: Vector2) -> void:
 	var w = _no_chao(lp)
 	if w != null:
 		mm._marcar(w)
+		mm.toque_livre = w # só marcar vale em qualquer ponto, mar incluído (André 2026-12-08)
 		mm.selecionado = ""
 
 # ponto do chão embaixo do dedo: anda pelo raio da câmera até passar do relevo
@@ -1776,7 +1777,7 @@ func _botoes(c: Control, tam: Vector2, lw := 0.0, tm := false) -> void:
 		var t := Idioma.frase("Ir para %s (%d m)" % [lugar, int(round(metros))]) if lugar != "" else Idioma.frase("Ir para (%d m)" % int(round(metros)))
 		var w := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40.0
 		# ao lado, "Marcar": só deixa a bandeira no mapa para ir andando (ou "Desmarcar", se este já é o lugar marcado)
-		var tm2 := "Desmarcar" if mm.e_a_marca(mm.marcado) else "Marcar"
+		var tm2 := "Desmarcar" if mm.e_a_marca(mm.alvo_marca()) else "Marcar"
 		var wm := fonte.get_string_size(Idioma.frase(tm2), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 36.0 if not tm else 0.0
 		var x0 := cz.x - (w + wm + (10.0 if wm > 0.0 else 0.0)) * 0.5
 		b_marca = Rect2()
