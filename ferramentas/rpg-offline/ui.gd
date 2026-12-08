@@ -1460,6 +1460,13 @@ func _j_cacadas() -> void:
 		info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if m.feito and not m.pego else TEXTO))
 		var p := E.premio_cacada(m)
 		info.add_child(_rotulo("%d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência%s" % [int(m.prog), int(m.qtd), int(p.xp), int(p.ouro), " + Pedra Rúnica" if p.itens.has("runa") else ""], 16, Color(0.8, 0.75, 0.65)))
+		var pb_c := ProgressBar.new()
+		pb_c.custom_minimum_size = Vector2(300, 8)
+		pb_c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		pb_c.show_percentage = false
+		pb_c.max_value = maxf(1.0, float(m.qtd))
+		pb_c.value = float(m.prog)
+		info.add_child(pb_c)
 		var b := _botao("Pego" if m.pego else "Pegar prêmio", func():
 			E.pegar_cacada(m)
 			jogo.som("moedas")
