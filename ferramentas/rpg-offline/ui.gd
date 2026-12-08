@@ -2383,6 +2383,27 @@ func _ingredientes(pede: Dictionary, ouro := 0) -> HBoxContainer:
 		hb.add_child(o)
 	return hb
 
+func _grade_simples(pai: Control, col: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = col
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	pai.add_child(g)
+	return g
+
+func _retrato_fig(tx: Texture2D, tem := true) -> Control:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(84, 84)
+	p.add_theme_stylebox_override("panel", _moldura(Color(0.6, 0.48, 0.3) if tem else Color(0.35, 0.3, 0.25), Color(0.16, 0.18, 0.2, 0.95), 2))
+	var tr := TextureRect.new()
+	tr.texture = tx
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.position = Vector2(3, 3)
+	tr.size = Vector2(78, 78)
+	p.add_child(tr)
+	return p
+
 func _cartao() -> HBoxContainer:
 	var cartao := PanelContainer.new()
 	cartao.add_theme_stylebox_override("panel", _moldura(Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
@@ -2785,14 +2806,19 @@ func _j_loja() -> void:
 				linha.add_child(b)
 		# companheiros
 		l.add_child(_rotulo("Companheiros (luta ao seu lado)", 20, OURO))
+		var gp := _grade_simples(l, 3)
 		for pt in D.PETS:
 			var id_p: String = pt[0]
 			var tem: bool = id_p in E.s.pets
-			var linha_p := HBoxContainer.new()
-			l.add_child(linha_p)
-			var rp := _rotulo("%s%s  ·  ataca com %d%% da sua força  ·  %s" % [pt[2], ("  Nv %d" % E.pet_nivel(id_p)) if tem else "", int((float(pt[4]) + (0.01 * E.pet_nivel(id_p) if tem else 0.0)) * 100), ("já é seu" if tem else "%d ouro" % int(pt[3]))], 20)
-			rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha_p.add_child(rp)
+			var cart_p := _cartao()
+			gp.add_child(cart_p.get_parent())
+			cart_p.add_child(_retrato_fig(_tex_monstro(String(pt[1])), tem))
+			var linha_p := VBoxContainer.new()
+			linha_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cart_p.add_child(linha_p)
+			linha_p.add_child(_rotulo("%s%s" % [String(pt[2]).replace("Filhote de ", ""), ("  Nv %d" % E.pet_nivel(id_p)) if tem else ""], 17, OURO))
+			linha_p.add_child(_rotulo("ataca com %d%% da sua força" % int((float(pt[4]) + (0.01 * E.pet_nivel(id_p) if tem else 0.0)) * 100), 13, Color(0.85, 0.8, 0.7)))
+			linha_p.add_child(_rotulo("já é seu" if tem else "%d ouro" % int(pt[3]), 14, Color(0.6, 1.0, 0.6) if tem else Color(1, 0.85, 0.35)))
 			var usando: bool = E.s.pet == id_p
 			var bp := _botao("Com você" if usando else ("Levar" if tem else "Comprar"), func():
 				if not tem:
@@ -2808,18 +2834,23 @@ func _j_loja() -> void:
 				bp.text = "Deixar na vila"
 			elif tem and not E.expedicao(id_p).is_empty():
 				bp.text = "Em expedição"
-			bp.custom_minimum_size = Vector2(180, 50)
+			bp.custom_minimum_size = Vector2(150, 40)
 			linha_p.add_child(bp)
 		l.add_child(_rotulo("Estábulo (botão Cavalo: anda bem mais rápido; desce ao lutar ou levar golpe)", 20, OURO))
+		var gc := _grade_simples(l, 3)
 		for cv in D.CAVALOS:
 			var id_c: String = cv[0]
 			var cavs: Array = E.s.get("cavalos", [])
 			var tem_c: bool = id_c in cavs
-			var linha_c := HBoxContainer.new()
-			l.add_child(linha_c)
-			var rc := _rotulo("%s  ·  %d%% mais rápido  ·  %s" % [cv[1], int((float(cv[4]) - 1.0) * 100), ("já é seu" if tem_c else ("%d ouro · Nv %d" % [int(cv[2]), int(cv[3])]))], 20)
-			rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha_c.add_child(rc)
+			var cart_c := _cartao()
+			gc.add_child(cart_c.get_parent())
+			cart_c.add_child(_retrato_fig(_tex_monstro("cavalo_" + id_c), tem_c))
+			var linha_c := VBoxContainer.new()
+			linha_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cart_c.add_child(linha_c)
+			linha_c.add_child(_rotulo(String(cv[1]), 17, OURO))
+			linha_c.add_child(_rotulo("%d%% mais rápido" % int((float(cv[4]) - 1.0) * 100), 13, Color(0.85, 0.8, 0.7)))
+			linha_c.add_child(_rotulo("já é seu" if tem_c else ("%d ouro · Nv %d" % [int(cv[2]), int(cv[3])]), 14, Color(0.6, 1.0, 0.6) if tem_c else Color(1, 0.85, 0.35)))
 			var usando_c: bool = E.s.get("cavalo", "") == id_c
 			var pode_c: bool = tem_c or (E.s.ouro >= int(cv[2]) and E.s.nivel >= int(cv[3]))
 			var bc := _botao("Seu cavalo" if usando_c else ("Usar" if tem_c else "Comprar"), func():
@@ -2837,28 +2868,41 @@ func _j_loja() -> void:
 					jogo.heroi.desmontar()
 					jogo.heroi.montar(id_c)
 				refazer(), pode_c and not usando_c)
-			bc.custom_minimum_size = Vector2(180, 50)
+			bc.custom_minimum_size = Vector2(150, 40)
 			linha_c.add_child(bc)
 		# troca de medalhas da arena
 		l.add_child(_rotulo("Troca de medalhas da Arena (você tem %d)" % E.qtd_total("medalha_arena"), 20, OURO))
+		var gm := _grade_simples(l, 3)
 		for tr in TROCA_ARENA:
-			var linha_m := HBoxContainer.new()
-			l.add_child(linha_m)
-			var rm := _rotulo("%s  ·  %d medalhas" % [tr[1], int(tr[2])], 20)
-			rm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha_m.add_child(rm)
+			var cart_m := _cartao()
+			gm.add_child(cart_m.get_parent())
+			if D.ITENS.has(String(tr[0])):
+				cart_m.add_child(_celula({"id": String(tr[0]), "q": 1}, func(): pass, false, 70))
+			else:
+				var fig_m: Control = _retrato_fig(load("res://icones/%s.png" % {"gema": "cristal", "epico": "reliquia_epica", "lendario": "runa_lendaria"}.get(String(tr[0]), "dourado")))
+				fig_m.custom_minimum_size = Vector2(70, 70)
+				cart_m.add_child(fig_m)
+			var linha_m := VBoxContainer.new()
+			linha_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cart_m.add_child(linha_m)
+			linha_m.add_child(_rotulo(String(tr[1]), 17, OURO))
+			linha_m.add_child(_rotulo("%d medalhas" % int(tr[2]), 14, Color(1, 0.85, 0.35)))
 			var bm := _botao("Trocar", _trocar_medalhas.bind(tr), E.qtd_total("medalha_arena") >= int(tr[2]))
-			bm.custom_minimum_size = Vector2(180, 50)
+			bm.custom_minimum_size = Vector2(150, 40)
 			linha_m.add_child(bm)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
+		var ge := _grade_simples(l, 3)
 		for base in ["espada", "montante", "cajado", "adagas", "peito", "elmo", "botas"]:
 			var preco: int = 40 + E.s.nivel * 12
-			var linha := HBoxContainer.new()
-			l.add_child(linha)
-			var r := _rotulo("%s comum (Nv %d)  ·  %d ouro" % [D.NOME_BASE[base], E.s.nivel, preco], 20)
-			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha.add_child(r)
+			var cart_e := _cartao()
+			ge.add_child(cart_e.get_parent())
+			cart_e.add_child(_celula({"eq": true, "base": base, "nv": int(E.s.nivel), "rar": 0, "nome": D.NOME_BASE[base]}, func(): pass, false, 70))
+			var linha := VBoxContainer.new()
+			linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cart_e.add_child(linha)
+			linha.add_child(_rotulo("%s comum (Nv %d)" % [D.NOME_BASE[base], E.s.nivel], 16, OURO))
+			linha.add_child(_rotulo("%d ouro" % preco, 14, Color(1, 0.85, 0.35)))
 			var b := _botao("Comprar", func():
 				if E.s.ouro < preco:
 					return
@@ -2866,7 +2910,7 @@ func _j_loja() -> void:
 					E.s.ouro = int(E.s.ouro) - preco
 					jogo.som("moedas")
 				refazer(), E.s.ouro >= preco)
-			b.custom_minimum_size = Vector2(130, 50)
+			b.custom_minimum_size = Vector2(150, 40)
 			linha.add_child(b)
 	else:
 		var topo := HBoxContainer.new()
