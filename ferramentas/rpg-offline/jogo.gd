@@ -572,6 +572,70 @@ func corrida_fim(venceu: bool, calado := false) -> void:
 	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
 	E.salvar()
 
+# ---------- rival: Kael aparece para um duelo de tempos em tempos ----------
+var rival: Monstro = null
+func _rival_tick(t: float) -> void:
+	if rival != null:
+		if not is_instance_valid(rival) or not rival.vivo():
+			rival = null
+		elif heroi.morto or Vector2(rival.position.x - heroi.position.x, rival.position.z - heroi.position.z).length() > 60.0:
+			# ela fugiu ou caiu: ele vai embora e volta mais tarde
+			_particulas(rival.position + Vector3(0, 1.0, 0), Color(0.7, 0.7, 0.9), 20, 3.0, 0.6, 0.12, -2.0, 90.0)
+			if alvo == rival:
+				alvo = null
+			monstros.erase(rival)
+			rival.queue_free()
+			rival = null
+			E.s.rival["prox"] = int(Time.get_unix_time_from_system()) + 10 * 60
+			E.aviso("Kael: “Fugiu, é? Depois a gente termina isso.”", Color(0.75, 0.75, 1.0))
+		return
+	if titulo or int(E.s.nivel) < 8 or t < em_luta_ate - 3.0:
+		return
+	if not E.s.has("rival"):
+		E.s["rival"] = {"n": 0, "prox": int(Time.get_unix_time_from_system()) + 8 * 60}
+	if int(Time.get_unix_time_from_system()) < int(E.s.rival.get("prox", 0)):
+		return
+	var a := randf() * TAU
+	var p: Vector3 = mapa.limitar(heroi.position + Vector3(cos(a), 0, sin(a)) * 16.0, 1.0)
+	if mapa.funda(p):
+		return
+	var n: int = int(E.s.rival.get("n", 0))
+	var nv := clampi(int(E.s.nivel) + 1, 1, D.NIVEL_MAX + 20)
+	var m := _criar_monstro("rival_kael", nv, p, false, true)
+	m.afixo = ""
+	m.hp_max *= 6.0 + n * 0.5
+	m.hp = m.hp_max
+	m.atk *= 1.1
+	m.vel *= 1.2
+	m.nome = "Kael, o Rival"
+	m.set_meta("rival", true)
+	m.estado = "perseguir"
+	rival = m
+	E.s.rival["prox"] = int(Time.get_unix_time_from_system()) + D.RIVAL_MIN * 60
+	var fala: String = D.RIVAL_FALAS[mini(n, D.RIVAL_FALAS.size() - 1)][0]
+	hud.faixa("DUELO: KAEL, O RIVAL", "“%s”" % fala, Color(0.7, 0.75, 1.0))
+	E.aviso("Kael: “%s”" % fala, Color(0.75, 0.75, 1.0))
+	_particulas(p + Vector3(0, 1.0, 0), Color(0.7, 0.7, 0.9), 26, 3.5, 0.7, 0.12, -2.0, 120.0)
+	som("esp_vento_forte_1", 0.9)
+
+func _rival_vencido(m: Monstro) -> void:
+	rival = null
+	var n: int = int(E.s.rival.get("n", 0))
+	E.s.rival["n"] = n + 1
+	E.s.contas["rivais"] = int(E.s.contas.get("rivais", 0)) + 1
+	var st := E.stats()
+	var ouro := int(D.ouro_monstro(m.nv) * 50.0 * (1.0 + st.ouro / 100.0))
+	E.s.ouro = int(E.s.ouro) + ouro
+	_saque_mat("runa", 1 + n / 3)
+	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+	var it := E.gerar_equip(bases.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(3, E.sortear_rar(2.0)))
+	if E.dar_equip(it):
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		_feixe_saque(m.position, E.cor_item(it), int(it.rar))
+	var fala: String = D.RIVAL_FALAS[mini(n, D.RIVAL_FALAS.size() - 1)][1]
+	hud.faixa("KAEL FOI VENCIDO!", "“%s” · %d ouro" % [fala, ouro], Color(0.7, 0.75, 1.0))
+	E.aviso("Kael: “%s”" % fala, Color(0.75, 0.75, 1.0))
+
 # ---------- Memórias de Aldren: cristais escondidos (sempre no mesmo lugar de cada mundo) ----------
 var memorias := [] # [indice, pos, nó]
 var _mem_ping := -1
@@ -917,6 +981,7 @@ func _process(dt: float) -> void:
 		_memorias_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
+		_rival_tick(t)
 		_lendario_tick(t)
 	elif lugar == "vila" and not cerco.is_empty():
 		_cerco_tick(t)
@@ -2378,6 +2443,8 @@ func _matou(m: Monstro) -> void:
 			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e))
 			_feixe_saque(m.position, E.cor_item(it_e), int(it_e.rar))
 		hud.faixa("ECO VENCIDO", "Gema, Pedra Rúnica e um equipamento", Color(0.7, 0.85, 1.0))
+	if m.has_meta("rival"):
+		_rival_vencido(m)
 	if m.has_meta("lendario"):
 		E.s.contas["lendarios"] = int(E.s.contas.get("lendarios", 0)) + 1
 		E.s.ouro = int(E.s.ouro) + int(D.ouro_monstro(m.nv) * 80.0 * (1.0 + st.ouro / 100.0))

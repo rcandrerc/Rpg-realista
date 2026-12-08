@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Rival: Kael aparece nos mundos para um duelo de vez em quando; vencer dá equipamento Épico ou melhor.",
 		"Memórias de Aldren: 5 cristais roxos escondidos em cada mundo contam o que aconteceu antes da Yukmei chegar.",
 		"Exploração: o mapa grande começa escuro e clareia por onde você passa; 25/50/75/90% dão prêmios.",
 		"Vaga-lumes à noite nos Campos, na Floresta e na vila.",
@@ -211,6 +212,8 @@ const MODELO_MONSTRO := {
 		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.75, "tipo": "medio", "arma_rar": 3, "nome_elite": "Sacerdotisa da Brasa"},
 	"cultista_abismo": {"humano": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_Buzzed", "Eyebrows_Regular"], Color(0.2, 0.15, 0.3), Color(0.45, 0.32, 0.7)],
 		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.8, "tipo": "medio", "arma_rar": 4, "nome_elite": "Arauto do Abismo"},
+	"rival_kael": {"humano": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_SimpleParted", "Eyebrows_Regular"], Color(0.85, 0.85, 0.92), Color(0.3, 0.3, 0.38)],
+		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.5}, "esc": 1.05, "alt": 1.85, "tipo": "medio", "arma_rar": 4},
 	"merc_brenna": {"humano": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Long", "Eyebrows_Female"], Color(0.55, 0.25, 0.1), Color(0.85, 0.4, 0.35)],
 		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.75, "tipo": "medio", "arma_rar": 3},
 	"merc_odo": {"humano": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_Beard", "Hair_Buzzed", "Eyebrows_Regular"], Color(0.2, 0.14, 0.1), Color(0.6, 0.58, 0.55)],
@@ -315,6 +318,17 @@ const AMIZADE := {
 }
 const AMIZADE_PONTOS := [4, 12, 25] # outro item, gosta, adora (10 pontos = 1 coração, máx. 10)
 
+# rival: Kael aparece de tempos em tempos nos mundos para um duelo. [fala ao chegar, fala ao perder]
+const RIVAL_FALAS := [
+	["Então você é a tal Yukmei? Dizem que fecha o Véu sozinha. Quero ver.", "Hm. Sorte de principiante. Isso não acaba aqui."],
+	["Treinei dia e noite desde aquela vez. Hoje você cai!", "De novo?! Como você... Tá. Da próxima eu venço."],
+	["Aldren era meu avô. Os cacos deviam ser meus, entendeu? Meus!", "...Ele teria gostado de você. Que raiva."],
+	["Não vim pelos cacos hoje. Vim saber se consigo te alcançar.", "Ainda não. Mas estou chegando perto, sente?"],
+	["Ouvi dizer que você vai ao Abismo. Antes, me mostra o que tem.", "Vai lá. E volta inteira, senão quem eu vou derrotar?"],
+	["Mais uma rodada, parceira?", "Ha! Boa luta. Até a próxima."],
+]
+const RIVAL_MIN := 25 # minutos de tempo real entre um duelo e outro
+
 # mercenários da vila: lutam do seu lado por um tempo (tempo real). [id, nome, modelo, dano (x ataque), preço (x ouro de um monstro do seu nível), golpe especial]
 const MERCENARIOS := [
 	["brenna", "Brenna, a Espadachim", "merc_brenna", 0.35, 120.0, "Corte duplo: dois golpes rápidos"],
@@ -417,6 +431,7 @@ const CONQUISTAS := [
 	["cercos_20", "Muralha de Aurora", "cercos", 20, 100000, {"gema_safira_4": 1}],
 	["tesouros_x_1", "Caçadora de Tesouros", "tesouros_x", 1, 3000, {"mapa_tesouro": 1}],
 	["tesouros_x_25", "Pá de Ouro", "tesouros_x", 25, 80000, {"runa": 5}],
+	["rival_5", "Melhor que o Kael", "rivais", 5, 25000, {"runa": 3}],
 	["memorias_10", "Leitora de Aldren", "memorias", 10, 10000, {"essencia": 5}],
 	["memorias_30", "Guardiã das Memórias", "memorias", 30, 150000, {"runa": 10}],
 	["explorar_1", "Cartógrafa", "mundos_explorados", 1, 8000, {"essencia": 5}],
@@ -431,7 +446,7 @@ const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao n�
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas", "mundos_explorados": "Explore 90%% de %d mundo(s)", "memorias": "Ache %d Memórias de Aldren"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas", "mundos_explorados": "Explore 90%% de %d mundo(s)", "memorias": "Ache %d Memórias de Aldren", "rivais": "Vença %d duelo(s) contra o Kael"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
@@ -450,6 +465,7 @@ const VARIANTE := {
 
 # nomes dos monstros (modelo -> nome no jogo)
 const NOME_MONSTRO := {
+	"rival_kael": "Kael", "merc_brenna": "Brenna", "merc_odo": "Odo",
 	"blob_greenblob": "Gosma Verde", "blob_pinkblob": "Gosma Rosada", "blob_chicken": "Galinhoca", "blob_mushnub": "Cogumelinho",
 	"big_bunny": "Coelhão Brigão", "big_frog": "Sapo Lutador", "blob_dog": "Cãozinho Bravo", "big_mushroomking": "Rei Cogumelo",
 	"blob_mushnub_evolved": "Cogumelo Ancião", "flying_goleling": "Golemzinho Alado", "flying_armabee": "Vespa Blindada",
