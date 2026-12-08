@@ -205,6 +205,10 @@ func comecar(carregar: bool) -> void:
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
+	_chuva_ate = 0.0
+	if _chuva_no and is_instance_valid(_chuva_no):
+		_chuva_no.queue_free()
+	_chuva_no = null
 	if l == "masmorra":
 		heroi.desmontar()
 	horda = {}
@@ -427,6 +431,7 @@ func _process(dt: float) -> void:
 	elif lugar == "mundo":
 		_horda_tick(t)
 		_dourado_tick(t)
+	_chuva_tick(t, dt)
 	_pesca_tick(t)
 	if not mapa.moradores.is_empty():
 		for n in mapa.moradores:
@@ -1283,6 +1288,8 @@ func _coleta(t: float) -> void:
 			"corte": id = "madeira_" + D.MADEIRAS[r.tier]
 			_: id = D.ERVAS[r.tier]
 		var q := 1 + (1 if randf() < (nv_c - D.COLETA_TIER_NV[r.tier]) * 0.02 else 0)
+		if tipo_c == "colheita" and chovendo():
+			q *= 2
 		if E.dar_item(id, q):
 			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
 			E.missao_evento("coletar", tipo_c, q)
@@ -3301,6 +3308,69 @@ func _pet_tick(dt: float, t: float) -> void:
 		else:
 			pet.tocar("idle")
 
+
+# ---------- chuva: nos Campos e na Floresta, de vez em quando o céu fecha; ervas rendem o dobro ----------
+var _chuva_prox := 0.0
+var _chuva_ate := 0.0
+var _chuva_no: GPUParticles3D
+var _trovao_t := 0.0
+func chovendo() -> bool:
+	return lugar == "mundo" and agora() < _chuva_ate
+
+func _chuva_tick(t: float, dt: float) -> void:
+	if mapa == null:
+		return
+	var alvo_c := 1.0 if chovendo() else 0.0
+	if lugar == "mundo" and tier <= 1 and t >= _chuva_prox and not chovendo() and not titulo:
+		if _chuva_prox > 0.0:
+			_chuva_ate = t + randf_range(150.0, 240.0)
+			E.aviso("Começou a chover: as ervas rendem o dobro", Color(0.6, 0.8, 1.0))
+		_chuva_prox = t + randf_range(600.0, 900.0)
+	mapa.chuva = move_toward(mapa.chuva, alvo_c, dt * 0.15)
+	if mapa.relampago > 0.0:
+		mapa.relampago = maxf(0.0, mapa.relampago - dt * 4.0)
+		mapa.hora(fmod(float(E.s.tempo) / CICLO_DIA + 0.15, 1.0))
+	# gotas: aparecem com a chuva e acompanham a câmera
+	if mapa.chuva > 0.05:
+		if _chuva_no == null or not is_instance_valid(_chuva_no):
+			_chuva_no = _criar_chuva()
+			mapa.add_child(_chuva_no)
+		_chuva_no.global_position = cam.global_position + Vector3(0, 6, 0) - cam.global_basis.z * 6.0
+		_chuva_no.amount_ratio = mapa.chuva
+		if tier == 1 and mapa.chuva > 0.8 and t > _trovao_t:
+			_trovao_t = t + randf_range(12.0, 25.0)
+			mapa.relampago = 1.0
+			_agendar(t + randf_range(0.4, 1.5), func(): som("explosao", 0.35))
+	elif _chuva_no and is_instance_valid(_chuva_no):
+		_chuva_no.queue_free()
+		_chuva_no = null
+
+func _criar_chuva() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = int([350, 700, 1200][E.graficos()])
+	p.lifetime = 1.1
+	p.visibility_aabb = AABB(Vector3(-25, -20, -25), Vector3(50, 30, 50))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(16, 2, 16)
+	pm.direction = Vector3(0.12, -1, 0.05)
+	pm.spread = 3.0
+	pm.initial_velocity_min = 16.0
+	pm.initial_velocity_max = 20.0
+	pm.gravity = Vector3(0, -6, 0)
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.04, 0.9)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.albedo_color = Color(0.82, 0.86, 0.95, 0.5)
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mt.billboard_keep_scale = true
+	q.material = mt
+	p.draw_pass_1 = q
+	return p
 
 # ---------- monstro dourado: aparece de vez em quando no mundo, foge da Yukmei e some se demorar ----------
 var _dourado_prox := 0.0

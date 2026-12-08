@@ -16,6 +16,7 @@ uniform vec4 c_terra : source_color = vec4(0.55, 0.42, 0.28, 1.0);
 uniform vec4 c_pedra : source_color = vec4(0.55, 0.55, 0.52, 1.0);
 uniform float neve = 0.0;
 uniform float brilho_lava = 0.0;
+uniform float molhado = 0.0; // chuva: chão mais escuro e brilhante
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -69,11 +70,11 @@ void fragment() {
 	vec3 c_neve = mix(vec3(0.5, 0.57, 0.72), vec3(0.8, 0.83, 0.88), det * 0.7 + var_p * 0.3);
 	c_neve *= mix(0.82, 1.0, smoothstep(0.3, 0.7, var_g));
 	cor = mix(cor, c_neve, w_neve);
-	ALBEDO = cor;
+	ALBEDO = cor * mix(1.0, 0.68, molhado * (1.0 - w_neve));
 	vec3 n1 = texture(t_chao_n, uv).rgb;
 	vec3 n2 = texture(t_trilha_n, uv * 0.9).rgb;
 	NORMAL_MAP = mix(n1, n2, w_trilha);
 	NORMAL_MAP_DEPTH = mix(0.8, 0.9, w_neve);
-	ROUGHNESS = mix(0.92, mix(0.45, 0.75, det), w_neve);
+	ROUGHNESS = mix(0.92, mix(0.45, 0.75, det), w_neve) * mix(1.0, 0.4, molhado);
 	EMISSION = vec3(1.0, 0.3, 0.05) * brilho_lava * w_beira * (0.6 + 0.4 * sin(TIME * 1.5 + wpos.x * 0.2));
 }
