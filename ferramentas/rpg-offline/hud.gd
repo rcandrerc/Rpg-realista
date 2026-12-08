@@ -340,6 +340,13 @@ func _draw() -> void:
 		_txt("Nv %d  %s%s" % [a.nv, a.nome, tag], Vector2(r.position.x, r.position.y - 4), 19, Color(1, 0.6, 0.5) if a.chefe else (Color(0.85, 0.7, 1.0) if a.elite else TEXTO), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		_barra(Rect2(r.position + Vector2(0, 2), r.size), a.hp / a.hp_max, Color(0.75, 0.15, 0.12) if not a.chefe else Color(0.95, 0.4, 0.1))
 		_txt("%d / %d" % [ceili(a.hp), ceili(a.hp_max)], r.position + Vector2(0, 19), 15, Color(1, 1, 1, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		# retrato do bicho ao lado da barra
+		var txm: Texture2D = jogo.ui._tex_monstro(String(a.modelo)) if "modelo" in a else null
+		if txm:
+			var cmr := Vector2(r.position.x - 34, r.position.y + 8)
+			draw_circle(cmr, 30, Color(0.1, 0.08, 0.06, 0.9))
+			draw_texture_rect(txm, Rect2(cmr - Vector2(27, 27), Vector2(54, 54)), false)
+			draw_arc(cmr, 30, 0, TAU, 40, Color(1, 0.6, 0.5) if a.chefe else (Color(0.85, 0.7, 1.0) if a.elite else Color(0.75, 0.6, 0.4)), 3.0)
 	# barras de vida em cima dos monstros perto
 	var cam: Camera3D = jogo.cam
 	for m in jogo.monstros:

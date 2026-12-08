@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (rodada 20)", [
 		"Mochila: toque num encaixe da boneca (Botas, Elmo, Arma...) e a mochila mostra só as peças daquele lugar. O ✕ volta a mostrar tudo.",
 		"Botão do Golpe Supremo com figurinha que acende quando enche; botão Rolar com nome.",
+		"Barra de vida do alvo com o retrato do monstro (borda vermelha no chefe, roxa no elite).",
 	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",
