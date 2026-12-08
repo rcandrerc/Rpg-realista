@@ -83,6 +83,8 @@ var mapa3d # mapa3d.gd (criado no _ready, montado na primeira vez que abre)
 var modo_3d := true # o mapa abre em 3D; o botão "Mapa 2D" troca e a escolha fica gravada
 const CFG_MAPA := "user://mapa.cfg"
 const MapaFiltro = preload("res://mapa_filtro.gd")
+const MapaDungeon = preload("res://mapa_dungeon.gd") # dentro da dungeon: a planta dela no lugar do mundo de cima (André 2026-12-08)
+var dungeon_mapa # mapa_dungeon.gd
 const ZonaInicial = preload("res://zona_inicial.gd") # borda da zona segura da área inicial (André 2026-12-02)
 var filtro = MapaFiltro.new() # o que aparece no mapa (André 2026-11-16): camadas marcadas e desmarcadas, gravado
 # Mapa do totem (André 2026-11-11): encostar num totem abre este mapa no lugar da lista de destinos. Os totens ficam
@@ -371,6 +373,8 @@ void fragment() {
 	# desenho 2D fica só de reserva, para quando o mundo grande (mundo_grade.json) não existir.
 	modo_3d = true
 	_ler_ponto() # a marca do jogador gravada (André 2026-11-21)
+	dungeon_mapa = MapaDungeon.new(self)
+	add_child(dungeon_mapa)
 
 # o minimapa.png (client/src/minimapa.js) escurece as pontas; por cima do mundo a conta volta à cor de antes
 const VINHETA_HOJE := """
@@ -416,6 +420,14 @@ func posicionar(d: Vector2, s: float) -> void:
 	mini.scale = Vector2(s, s)
 
 func _input(ev: InputEvent) -> void:
+	if aberto and dungeon_mapa != null and dungeon_mapa.aberto: # mapa da dungeon: tocar em qualquer lugar fecha
+		if ev is InputEventScreenTouch or ev is InputEventScreenDrag or ev is InputEventMouseButton:
+			if ev is InputEventScreenTouch and not ev.pressed and not ignorar.has(ev.index):
+				fechar()
+			elif ev is InputEventScreenTouch and not ev.pressed:
+				ignorar.erase(ev.index)
+			get_viewport().set_input_as_handled()
+		return
 	if aberto and _em_3d():
 		if ev is InputEventScreenTouch or ev is InputEventScreenDrag or ev is InputEventMouseButton:
 			mapa3d.entrada(ev)
@@ -1306,6 +1318,17 @@ func _espiado():
 
 func abrir() -> void:
 	var t0 := Time.get_ticks_usec()
+	if dungeon_mapa != null and not dungeon_mapa.D.is_empty(): # na dungeon: a planta dela, não o mundo de cima
+		aberto = true
+		toques = {}
+		ignorar = {}
+		layer = 14
+		m.hud.bloqueado = true
+		m.hud.soltar_tudo()
+		dungeon_mapa.abrir()
+		if m.sons:
+			m.sons.tocar("pano", -8.0)
+		return
 	_abrir()
 	# André 2026-11-28: "quando clico em ver nos recrutas, quero que apareça onde ele está, não eu": vendo o recruta, o
 	# mapa abre nele, com o ponto dele (o mesmo do "Ver no mapa"). Sem o "Ver", abre no herói como antes.
@@ -1413,6 +1436,8 @@ func trocar_modo(para_3d: bool) -> void:
 		m.sons.tocar("pano", -16.0)
 
 func fechar() -> void:
+	if dungeon_mapa != null:
+		dungeon_mapa.fechar()
 	if mapa3d != null:
 		mapa3d.fechar()
 	aberto = false
@@ -1458,6 +1483,13 @@ func _process_parte(_dt: float) -> void:
 	mini.visible = m.hud.visible and not m.hud.bloqueado or aberto
 	if mini.visible:
 		var p: Vector3 = m.centro_visao() # o herói, ou o recruta do "Ver" (o minimapa vai até ele, como a câmera)
+		var na_dg: bool = dungeon_mapa != null and dungeon_mapa.passo(_dt, p) # na dungeon: a planta dela (mapa_dungeon.gd)
+		mapa_mini.visible = not na_dg
+		marcas.visible = not na_dg
+		if na_dg:
+			zona.visible = false
+			zona_guerra = -2
+			return
 		(mapa_mini.material as ShaderMaterial).set_shader_parameter("centro", _uv(p.x, p.z))
 		(mapa_mini.material as ShaderMaterial).set_shader_parameter("alcance", Vector2.ONE * ALCANCE * 2.0 / mundo_r.size)
 		if Engine.get_process_frames() % 3 == 0: # FPS (auditoria 2026-11-11): marcas do minimapa 20 vezes por segundo
