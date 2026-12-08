@@ -826,6 +826,7 @@ func _j_menu() -> void:
 # ================= guia =================
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
+	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
 	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
 	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
@@ -850,7 +851,7 @@ func _j_guia() -> void:
 # ================= habilidades =================
 func _j_habilidades() -> void:
 	var tipo := E.arma_tipo()
-	var v := _painel("Habilidades (%s)" % ("espada" if tipo == "espada" else "cajado"), 1100, 640)
+	var v := _painel("Habilidades (%s)" % tipo, 1100, 640)
 	if not E.s.has("hab_eq"):
 		E.s["hab_eq"] = {}
 	var eq: Array = E.s.hab_eq.get(tipo, [0, 1, 2, 3]).duplicate()
@@ -881,7 +882,7 @@ func _j_habilidades() -> void:
 			tr.custom_minimum_size = Vector2(56, 56)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.modulate = (Color(1, 0.88, 0.6) if E.arma_tipo() == "espada" else Color(0.6, 0.88, 1.0)) if livre else Color(0.4, 0.4, 0.4)
+			tr.modulate = (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)) if livre else Color(0.4, 0.4, 0.4)
 			cx.add_child(tr)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1023,7 +1024,7 @@ func _forjar(v: Control) -> void:
 		var nv: Array = D.MUNDOS[t].nv
 		var nv_item: int = clampi(E.s.nivel, int(nv[0]), int(nv[1]))
 		l.add_child(_rotulo("%s (item Nv %d)" % [D.MUNDOS[t].nome, nv_item], 22, OURO))
-		for base in ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
+		for base in ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
 			var rec := D.receita_equip(t, E.slot_do_base(base))
 			var linha := HBoxContainer.new()
 			l.add_child(linha)
@@ -1255,7 +1256,7 @@ func _j_loja() -> void:
 			linha_p.add_child(bp)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
-		for base in ["espada", "cajado", "peito", "elmo", "botas"]:
+		for base in ["espada", "montante", "cajado", "peito", "elmo", "botas"]:
 			var preco: int = 40 + E.s.nivel * 12
 			var linha := HBoxContainer.new()
 			l.add_child(linha)

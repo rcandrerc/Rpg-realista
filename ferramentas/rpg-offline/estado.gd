@@ -24,6 +24,7 @@ static func novo() -> void:
 	}
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
+	dar_equip(gerar_equip("montante", 1, 0, 0))
 	equipar_da_mochila(0)
 	dar_item("pocao_vida", 10)
 	dar_item("pocao_mana", 5)
@@ -46,6 +47,15 @@ static func novo_campos() -> void:
 	for k in base:
 		if not s.has(k):
 			s[k] = base[k]
+	# montante (2026-12-07): quem já jogava ganha um para experimentar
+	if not s.has("montante_dado"):
+		s["montante_dado"] = true
+		var tem := false
+		for it in s.get("mochila", []):
+			if it is Dictionary and it.get("base", "") == "montante":
+				tem = true
+		if not tem and s.has("mochila"):
+			s.mochila.append(gerar_equip("montante", maxi(1, int(s.get("nivel", 1)) - 2), 1))
 	s.nivel = int(s.nivel)
 	s.ouro = int(s.ouro)
 	s.pontos = int(s.pontos)
@@ -67,7 +77,7 @@ static func aviso(t: String, cor := Color(1, 0.92, 0.7)) -> void:
 
 # ---------------- itens ----------------
 # concordância: "Botas Etéreas", "Espada Vulcânica", "Luvas Lendárias"
-const _GENERO := {"espada": "f", "luvas": "fp", "calca": "fp", "botas": "fp"}
+const _GENERO := {"espada": "f", "luvas": "fp", "calca": "fp", "botas": "fp"}  # montante: masculino
 const _FLEXAO := {"Etéreo": ["Etérea", "Etéreas"], "Vulcânico": ["Vulcânica", "Vulcânicas"], "Silvestre": ["Silvestre", "Silvestres"],
 	"Lendário": ["Lendária", "Lendárias"], "Ancestral": ["Ancestral", "Ancestrais"], "Sagrado": ["Sagrada", "Sagradas"]}
 static func _concordar(base: String, n: String) -> String:
@@ -89,7 +99,7 @@ static func nome_item(it: Dictionary) -> String:
 	return D.ITENS[it.id].nome if D.ITENS.has(it.id) else it.id
 
 # ícone pintado do item (mesmos do jogo 3D) e a tinta para diferenciar o tier
-const ICONE_EQUIP := {"espada": "espada", "cajado": "cajado", "elmo": "chapeu_aco", "peito": "peitoral_aco", "luvas": "couro",
+const ICONE_EQUIP := {"espada": "espada", "montante": "espada", "cajado": "cajado", "elmo": "chapeu_aco", "peito": "peitoral_aco", "luvas": "couro",
 	"calca": "calca_aco", "botas": "botas_aco", "anel": "reliquia_epica", "amuleto": "colar"}
 const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "minerio_ferro": ["minerio_ferro", Color(1, 1, 1)],
 	"minerio_prata": ["pedra", Color(0.95, 0.97, 1.1)], "minerio_ouro": ["pedra", Color(1.3, 1.1, 0.45)],
@@ -272,7 +282,7 @@ static func pode_pagar(pede: Dictionary, ouro := 0) -> bool:
 
 # ---------------- equipamento ----------------
 static func slot_do_base(base: String) -> String:
-	return "arma" if base in ["espada", "cajado"] else base
+	return "arma" if base in ["espada", "cajado", "montante"] else base
 
 static func gerar_equip(base: String, nv: int, rar: int, tier := -1) -> Dictionary:
 	if tier < 0:

@@ -67,7 +67,7 @@ func mover(m: float, em_luta: bool) -> void:
 	if morto or ocupado():
 		return
 	if m < 0.08:
-		tocar("luta" if em_luta else "idle", 0.25)
+		tocar(("gs_luta" if E.arma_tipo() == "montante" else "luta") if em_luta else "idle", 0.25)
 	elif m < 0.45:
 		tocar("walk", 0.2, lerp(0.8, 1.25, m / 0.45))
 	elif m < 0.75:
@@ -96,7 +96,10 @@ func vestir(equip: Dictionary) -> void:
 		if arma_no:
 			arma_no.queue_free()
 			arma_no = null
-		if arma is Dictionary:
+		if arma is Dictionary and arma.base == "montante":
+			arma_no = _montante(int(arma.rar))
+			mao.add_child(arma_no)
+		elif arma is Dictionary:
 			var c: Node = (load("res://modelos/armas/armas3_r%d.glb" % clampi(int(arma.rar), 0, 4)) as PackedScene).instantiate()
 			var m: Node3D = c.find_child(arma.base, true, false)
 			if m:
@@ -153,6 +156,59 @@ func _leve() -> void:
 		var nm := String(mi.name).to_lower()
 		if nm.contains("hair") or nm.contains("cabelo") or nm.contains("face") or nm.contains("rosto"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# montante: Claymore (Quaternius, CC0) com ~1,5 m, cor da lâmina pela raridade
+const MONTANTE_POS := Vector3(-0.02, 0.07, 0.02)
+const MONTANTE_ROT := Vector3(0, 180, -90)
+func _montante(rar: int) -> Node3D:
+	var raiz := Node3D.new()
+	var c: Node3D = (load("res://modelos/armas/Claymore.fbx") as PackedScene).instantiate()
+	raiz.add_child(c)
+	var ab := AABB()
+	var primeiro := true
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).get_aabb()
+		b = (c.global_transform.affine_inverse() * (mi as Node3D).global_transform) * b if mi.is_inside_tree() else (mi as Node3D).transform * b
+		ab = b if primeiro else ab.merge(b)
+		primeiro = false
+	var eixo := ab.get_longest_axis_index()
+	var comp: float = ab.size[eixo]
+	var esc: float = 1.5 / max(comp, 0.001)
+	c.scale = Vector3.ONE * esc
+	# deita a lâmina no eixo Y do suporte, com o cabo na origem (ponta mais longe do cabo)
+	var centro := ab.get_center()
+	var base := centro
+	base[eixo] = ab.position[eixo]
+	c.position = -base * esc
+	if eixo == 0:
+		raiz.set_meta("ajuste", Vector3(0, 0, 90))
+	elif eixo == 2:
+		raiz.set_meta("ajuste", Vector3(-90, 0, 0))
+	var giro: Vector3 = raiz.get_meta("ajuste", Vector3.ZERO)
+	var meio := Node3D.new()
+	raiz.remove_child(c)
+	meio.add_child(c)
+	meio.rotation_degrees = giro
+	raiz.add_child(meio)
+	# cabo um pouco abaixo da mão (0,25 m do comprimento fica para trás)
+	meio.position = Vector3(0, -0.25, 0)
+	raiz.position = MONTANTE_POS
+	raiz.rotation_degrees = MONTANTE_ROT
+	var cores := [Color(0.85, 0.85, 0.88), Color(0.7, 0.95, 0.7), Color(0.65, 0.8, 1.0), Color(0.85, 0.65, 1.0), Color(1.0, 0.8, 0.4), Color(1.0, 0.4, 0.4)]
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		for sf in (mi as MeshInstance3D).mesh.get_surface_count():
+			var mt = (mi as MeshInstance3D).get_active_material(sf)
+			if mt is BaseMaterial3D:
+				var m2: BaseMaterial3D = mt.duplicate()
+				m2.albedo_color = m2.albedo_color * cores[clampi(rar, 0, 5)]
+				m2.metallic = max(m2.metallic, 0.6)
+				m2.roughness = min(m2.roughness, 0.4)
+				if rar >= 3:
+					m2.emission_enabled = true
+					m2.emission = cores[clampi(rar, 0, 5)] * 0.35
+				(mi as MeshInstance3D).set_surface_override_material(sf, m2)
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return raiz
 
 func _brilho(n: Node, cor: Color) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):

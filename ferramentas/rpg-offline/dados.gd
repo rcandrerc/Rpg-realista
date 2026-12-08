@@ -21,6 +21,7 @@ const NOME_SLOT := {"arma": "Arma", "elmo": "Elmo", "peito": "Peitoral", "luvas"
 # estatística principal de cada encaixe: [stat, base, por nível, por nível²]
 const BASE_SLOT := {
 	"espada": [["atk", 6.0, 2.4, 0.010]],
+	"montante": [["atk", 7.5, 2.9, 0.012], ["def", 1.0, 0.25, 0.0]],
 	"cajado": [["atk", 5.5, 2.3, 0.010], ["mp", 10.0, 1.0, 0.0]],
 	"elmo": [["def", 2.0, 0.55, 0.002], ["hp", 15.0, 4.0, 0.010]],
 	"peito": [["def", 4.0, 1.0, 0.004], ["hp", 25.0, 7.0, 0.020]],
@@ -52,7 +53,7 @@ const UP_MAX := 20
 
 # nomes dos equipamentos por mundo (tier) e encaixe
 const NOME_TIER := ["de Aurora", "Silvestre", "de Brasa", "de Geada", "Vulcânico", "Etéreo"]
-const NOME_BASE := {"espada": "Espada", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
+const NOME_BASE := {"espada": "Espada", "montante": "Montante", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
 	"calca": "Grevas", "botas": "Botas", "anel": "Anel", "amuleto": "Amuleto"}
 
 # ---------------- mundos ----------------

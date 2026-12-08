@@ -36,9 +36,13 @@ const ANIMS := {
 	"atk_alto": "mx_sword_and_shield_high_attack", "combo_grande": "mx_great_sword_combo_slash",
 	"combo_2maos": "mx_two_handed_sword_combo_attack", "magia_frente": "mx_two_handed_casting_spell_fowards",
 	"magia_cima": "mx_two_handed_casting_spell_upward_pull", "magia_chao": "mx_two_handed_casting_spell_towards_ground",
+	# montante (2026-12-07)
+	"gs_luta": "mx_great_sword_idle", "gs_baixo": "mx_great_sword_low_slash", "gs_agachado": "mx_great_sword_crouching_slash",
+	"gs_cabo": "mx_great_sword_hilt_melee", "gs_chute": "mx_great_sword_side_kick", "gs_carga": "mx_great_sword_powering_up",
+	"gs_magia": "mx_spell_casting_with_a_two_handed_sword",
 	"arremesso": "mx_conjuring_magic_and_throwing", "invocar": "mx_casting_a_ressurection_or_summon_spell",
 }
-const LOOP := ["idle", "walk", "trot", "run", "luta"]
+const LOOP := ["idle", "walk", "trot", "run", "luta", "gs_luta"]
 
 func _init() -> void:
 	var h := VrmCarregar.carregar("res://yukmei.vrm")

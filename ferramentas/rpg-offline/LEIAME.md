@@ -32,6 +32,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Moradores da vila (`modelos/npc`, desde 2026-12-07): Universal Base Characters + Modular Character Outfits Fantasy
   (Quaternius, CC0; texturas reduzidas para 1024/512). Só a cabeça e as mãos do corpo base ficam (`npc.gd`);
   animações Mixamo passadas pelo `prep_npc.gd` para `anims/npc.res`.
+- Montante (`modelos/armas/Claymore.fbx`): Lowpoly Medieval Weapons (Quaternius, CC0).
 - Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
 - Sons das habilidades (`sons/esp_*`, `q_*`, `faisca_*`, `acerto_*`, `explosao`, `pouso_forte`): os mesmos do jogo 3D
   (`godot-prototipo/sons`, CC0/Pixabay), créditos em `sons/LICENCAS-jogo3d.md`.

@@ -36,6 +36,14 @@ const HAB := {
 		{"id": "estocada", "nome": "Estocada Relâmpago", "curto": "Estoc.", "nv": 60, "cd": 10.0, "mp": 30, "desc": "Atravessa a linha inimiga num raio e corta na volta."},
 		{"id": "cruzado", "nome": "Corte Cruzado", "curto": "Cruz", "nv": 100, "cd": 14.0, "mp": 45, "desc": "Um X de luz que voa para a frente e corta tudo no caminho."},
 	],
+	"montante": [
+		{"id": "sismo", "nome": "Golpe Sísmico", "curto": "Sismo", "nv": 1, "cd": 7.0, "mp": 18, "desc": "Crava o montante no chão: uma onda de choque corre para a frente e atordoa."},
+		{"id": "ciclone", "nome": "Ciclone de Aço", "curto": "Ciclone", "nv": 8, "cd": 10.0, "mp": 28, "desc": "Três golpes largos em volta, o último com o dobro de força."},
+		{"id": "furia", "nome": "Fúria do Gigante", "curto": "Fúria", "nv": 15, "cd": 35.0, "mp": 25, "desc": "+25% de ataque e metade do dano recebido por 12 segundos."},
+		{"id": "investida", "nome": "Investida", "curto": "Invest.", "nv": 30, "cd": 12.0, "mp": 30, "desc": "Avança com o cabo à frente, atropela quem estiver no caminho e atordoa."},
+		{"id": "chute", "nome": "Chute Quebra-Guarda", "curto": "Chute", "nv": 60, "cd": 9.0, "mp": 25, "desc": "Chute que arremessa o inimigo longe e deixa ele tonto."},
+		{"id": "lamina_ceu", "nome": "Lâmina do Céu", "curto": "Céu", "nv": 100, "cd": 20.0, "mp": 60, "desc": "Uma espada gigante de luz cai do céu sobre o alvo."},
+	],
 	"cajado": [
 		{"id": "bola", "nome": "Bola de Fogo", "curto": "Fogo", "nv": 1, "cd": 5.0, "mp": 18, "desc": "Bola de fogo que explode no alvo e queima em volta."},
 		{"id": "chuva", "nome": "Chuva Arcana", "curto": "Chuva", "nv": 8, "cd": 12.0, "mp": 35, "desc": "Oito raios caem sobre o alvo."},
@@ -178,6 +186,8 @@ func _draw() -> void:
 		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
 	if E.relogio < jogo.buffs.get("grito", 0.0):
 		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
+	elif E.relogio < jogo.buffs.get("furia", 0.0):
+		_txt("Fúria do Gigante", Vector2(240, 134), 16, Color(1, 0.5, 0.3))
 	# --- missão atual ---
 	_missao()
 	# --- minimapa ---
@@ -252,8 +262,8 @@ func _draw() -> void:
 		draw_arc(c, rr, 0, TAU, 48, OURO, 2.5)
 		match b.id:
 			"atacar":
-				_icone("atacar" if E.arma_tipo() == "espada" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() == "espada" else Color(0.65, 0.9, 1.0))
-				_txt("Atacar" if E.arma_tipo() == "espada" else "Magia", c + Vector2(-rr, rr * 0.62), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				_icone("atacar" if E.arma_tipo() != "cajado" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() != "cajado" else Color(0.65, 0.9, 1.0))
+				_txt("Atacar" if E.arma_tipo() != "cajado" else "Magia", c + Vector2(-rr, rr * 0.62), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"rolar":
 				_icone("rolar", c, rr * 1.05)
 				_cooldown(c, rr, "rolar", 1.1, agora)
@@ -281,7 +291,7 @@ func _draw() -> void:
 						_txt("Nv %d" % h.nv, c + Vector2(-rr, 6), 16, Color(0.7, 0.7, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 					else:
 						var sem_mana: bool = E.s.mp < h.mp
-						_icone(h.id, c + Vector2(0, -5), rr * 1.05, (Color(1, 0.88, 0.6) if E.arma_tipo() == "espada" else Color(0.6, 0.88, 1.0)) * (Color(0.6, 0.6, 0.7) if sem_mana else Color(1, 1, 1)))
+						_icone(h.id, c + Vector2(0, -5), rr * 1.05, (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)) * (Color(0.6, 0.6, 0.7) if sem_mana else Color(1, 1, 1)))
 						_cooldown(c, rr, h.id, h.cd, agora)
 						_txt(h.curto, c + Vector2(-rr, rr * 0.72), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 	# joystick
