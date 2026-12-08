@@ -4267,7 +4267,9 @@ func _passo_main(dt: float) -> void:
 	# André 2026-12-08 ("botão demais aí embaixo"): dirigindo/navegando, pular, dash, rolar, disparada e lobo não funcionam
 	# ("Desça primeiro"), então somem da fileira de baixo enquanto está no veículo
 	var a_pe: bool = mov.veiculo.is_empty()
-	hud.mostrar_botao("montar", a_pe and (montaria != null or nevoa == null or nevoa.liberado("lobo", true))) # estrito: queda de conexão não abre
+	hud.mostrar_botao("montar", montaria != null or nevoa == null or nevoa.liberado("lobo", true)) # estrito: queda de conexão não abre
+	if not a_pe:
+		hud.mostrar_botao("montar", false)
 	for bt in ["pular", "dash", "rolar", "disparada"]:
 		hud.mostrar_botao(bt, a_pe)
 	tp = _parte("m:hud", tp)
