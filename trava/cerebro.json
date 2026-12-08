@@ -2,7 +2,7 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "trava criada (André 08/12)",
+  "nota": "trava criada (André 08/12), com os nomes Gael e Lia do #1377",
   "arquivos": {
     "shared/regra-bot.js": "553f85c060fad4fca8fdcff0d7e6b713e0aad6b1d38743c54f9c0df92a1e82d0",
     "shared/amiga.js": "e3b3001385b8ce628f14b508331e18ce3ada8fce18c70d42859f40e10d14a27c",
@@ -50,7 +50,7 @@
     "KIRA": "7d2c5742f2603429159676d96745b67b2f58410bd904cd7039967ee91522a3a7",
     "RUFO": "e2a70bf8e3a2b34a3e0beb770bbfa46b60cb7929c46eb6a1b049e9cd959d12eb",
     "LIS": "684f3b58eb30839c59b1281185c9085cc6cef5338a993404b282a16701d9ece8",
-    "GAEL": "0d9b39a36e3c684f3265d74d161094d1af8efbfa851bcb71357fa3e1dde360a8",
+    "GAEL": "db0b0a0e47c303fbe07406e6cc292304c3f060dc13c58ca717002f69b2256994",
     "KAEL": "e32707fd9af91fa34224f4c2dc9eb54d3e95de8263fdb0805835ef1efe79de77",
     "VAREK": "1271612be1d29bf83ad06e293bd48dd470122e0fd35de3164f89116bb6d1e34e",
     "ULRIC": "304575ad7c8badb1f70d2ed5f6ba05d7b7df93ead360e7e0a88f6d669efb8f83",
@@ -63,7 +63,7 @@
     "CAETANO": "7747e8a408191933e5cda8f9a743cc7aab0c888b8dc57298aa12ae88d4532e1e",
     "LIDERES_NOVOS_6X6": "b7b6eeded0021f67e18714be557248ef3aa2fd0104a94d7ca5329e75b408d403",
     "RIVAIS": "dfbd6b8b909bd40606fdc440e4c9d288c4f1b57e42e02b03caeb44acb6caae6a",
-    "LIA": "13eba5d99671515f7e6dd73b701985b5ee2e084166aeb2ba830b9c22ed655a5e"
+    "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
-  "assinatura": "6Y45QA0BWKU9pDQmiQUidmElKOZUnH5oM1mpRlx05b5l5ue/5Z8nzf9m+haxAWKoWVS2TB54Shxud0e/oYBqBA=="
+  "assinatura": "qjvbCiRrzxe840vBTBJb58pu93YhOCQdo5Bzl56yDjn2ZiLjuA8nOrKkSK6IypgOrrifQts3gHHWJSt4X/C5Dw=="
 }
