@@ -71,7 +71,19 @@ func _initialize() -> void:
 		cla("chama4", "Asas da Fênix", 1, 0, 0, 100, 0, 0, {"tipo": "cacada", "txt": "Caçada: matar 20 imps na Clareira dos Imps junto com o líder", "ativa": false, "feito": "falhou", "mot": "Você se afastou demais: a missão falhou", "ganha": 30})]
 	m.menu.aliados_t = Time.get_ticks_msec()
 	m.menu.aliados_parte = "clas"
-	for k in ["aliadas", "aliados"]:
+	m.P.diarias = {"fim": 5 * 3600000 + 1200000, "ouro": 150, "xp": 420, "bonus": 100, "b": false, "l": [
+		{"id": "arvores", "txt": "Plante 4 árvores", "n": 4, "t": 4, "r": true},
+		{"id": "monstros", "txt": "Derrube 20 monstros", "n": 20, "t": 20, "r": false},
+		{"id": "peixes", "txt": "Pesque 5 peixes", "n": 2, "t": 5, "r": false},
+		{"id": "coleta", "txt": "Corte ou minere 15 vezes", "n": 0, "t": 15, "r": false}]}
+	m.P.diarias_t = Time.get_ticks_msec()
+	m.P.guilda = {"rank": "D", "pg": 140, "pgMax": 300, "prox": {"rank": "C", "nv": 45}, "perto": true, "ouro": 380, "xp": 900, "pgGanha": 25, "fim": 5 * 3600000, "ativos": 3, "v": {}, "l": [
+		{"id": "g1", "k": "caca", "txt": "Derrube 25 monstros Nv 40+", "n": 25, "t": 25, "e": "feito"},
+		{"id": "g2", "k": "pesca", "txt": "Pesque 8 peixes", "n": 3, "t": 8, "e": "ativo"},
+		{"id": "g3", "k": "pack", "txt": "Entregue 1 pack", "n": 0, "t": 1, "e": "livre"},
+		{"id": "g4", "k": "coleta", "txt": "Corte ou minere 15 vezes", "n": 15, "t": 15, "e": "recebido"}]}
+	m.P.guilda_t = Time.get_ticks_msec()
+	for k in ["diarias", "guilda", "aliadas", "aliados"]:
 		m.menu.abrir(k)
 		await esperar(20)
 		await foto("menu-" + k)

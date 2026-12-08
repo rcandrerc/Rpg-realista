@@ -128,7 +128,7 @@ export const Guilda = {
     const g = this.guildaDe(j), R = RANKS[g.r], P = RANKS[g.r + 1], pr = premioGuilda(g.r, j.prog.nivel), agora = this.agoraMs(), V = this.vantagensDe(j);
     return { rank: R.r, r: g.r, pg: g.pg, pgMax: R.pg || 0, prox: P ? { rank: P.r, nv: P.nv, ...(P.v ? { v: P.v } : {}) } : null, prova: this.podeProva(j), pv: g.pv === 1,
       perto: this.pertoDaGuilda(j), ativos: V.ativos, v: { extra: V.extra, conserto: V.conserto, ativos: V.ativos, voltar: V.voltar ? Math.max(0, (g.vt || 0) - Date.now()) : -1, troca: V.troca ? Math.max(0, V.troca - (g.tr | 0)) : -1, pack: V.pack, marca: V.marca }, fim: fimDoDia(agora) - agora, ouro: pr.ouro, xp: pr.xp, pgGanha: pr.pg, cat: !!R.cat,
-      l: g.of.map((O) => ({ id: O.id, txt: textoContrato(O), ...(O.x ? { x: 1 } : {}), n: g.at[O.id] ?? 0, t: O.n, e: g.f.includes(O.id) ? 'recebido' : O.id in g.at ? (g.at[O.id] >= O.n ? 'feito' : 'ativo') : 'livre' })) };
+      l: g.of.map((O) => ({ id: O.id, k: O.k, txt: textoContrato(O), ...(O.x ? { x: 1 } : {}), n: g.at[O.id] ?? 0, t: O.n, e: g.f.includes(O.id) ? 'recebido' : O.id in g.at ? (g.at[O.id] >= O.n ? 'feito' : 'ativo') : 'livre' })) };
   },
   // mensagem do app: { acao: 'aceitar' | 'desistir' | 'receber' | 'ir', id } | { acao: 'prova' } | { acao: 'ver' }
   guilda(id, m) {

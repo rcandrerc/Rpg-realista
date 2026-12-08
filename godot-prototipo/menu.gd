@@ -1928,6 +1928,40 @@ func linha_skill(id: String) -> Control:
 const ICONE_PROF := {"min": "pf_min", "len": "pf_len", "pes": "pf_pes", "fer": "pf_fer", "alf": "pf_alf", "mer": "pf_mer", "faz": "pf_faz", "coz": "pf_coz"}
 const COR_VIGOR := Color(0.55, 0.8, 0.42)
 
+# cartão de missão no padrão da aba Aliados (André 2026-12-07: "deixa as diárias e guildas no mesmo padrão"): ícone redondo
+# à esquerda; à direita o título, o texto, a barra (n/t, se tiver) e a fileira de botões embaixo. Volta a coluna da direita
+func cartao_missao(icone: String, titulo: String, cor_tit: Color, texto: String, cor_txt: Color, borda: Color, n := -1, t := 0, botoes: Array = []) -> VBoxContainer:
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", caixa(FUNDO2, borda, 2, 10))
+	var lin := HBoxContainer.new()
+	lin.add_theme_constant_override("separation", 10)
+	cx.add_child(lin)
+	lin.add_child(icone_redondo(icone, 46.0, Color.WHITE, borda))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lin.add_child(v)
+	v.add_child(rotulo(titulo, 16, cor_tit))
+	if texto != "":
+		v.add_child(rotulo(texto, 13, cor_txt))
+	if n >= 0:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
+		var ok := n >= t
+		var bp := barra_prog(clampf(float(n) / maxf(1.0, float(t)), 0.0, 1.0), VERDE_DIARIA if ok else LILAS, 10.0)
+		bp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(bp)
+		linha.add_child(rotulo("%d/%d" % [n, t], 13, TEXTO))
+		v.add_child(linha)
+	if not botoes.is_empty():
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		for b in botoes:
+			h.add_child(b)
+		v.add_child(h)
+	conteudo.add_child(cx)
+	return v
+
 func icone_redondo(nome: String, tam: float, cor := Color.WHITE, borda := OURO) -> Control:
 	var moldura := Panel.new()
 	moldura.custom_minimum_size = Vector2(tam, tam)
@@ -2170,6 +2204,7 @@ func montar_diarias() -> void:
 		conteudo.add_child(rotulo("Diárias abrem no Nv %d." % 8, 14, APAGADO))
 		return
 	var falta := maxf(0.0, float(D.get("fim", 0)) - float(Time.get_ticks_msec() - P_menu.diarias_t))
+	conteudo.add_child(rotulo("Tarefas do dia", 18, OURO_CLARO)) # o mesmo cabeçalho da aba Aliados (André 2026-12-07)
 	conteudo.add_child(rotulo("Novas em %d h %d min" % [int(falta / 3600000.0), int(fmod(falta, 3600000.0) / 60000.0)], 13, APAGADO))
 	var feitas := 0
 	for d in D.l:
@@ -2177,42 +2212,22 @@ func montar_diarias() -> void:
 		var recebida: bool = d.get("r", false) == true
 		if recebida:
 			feitas += 1
-		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", caixa(FUNDO2, VERDE_DIARIA if ok and not recebida else Color(0.3, 0.26, 0.2), 2 if ok and not recebida else 1, RAIO_JANELA))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		pc.add_child(h)
-		var v := VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 3)
-		h.add_child(v)
-		var nome := rotulo(str(d.txt), 16, VERDE_DIARIA if ok else TEXTO)
-		if ok:
-			nome.text = "✓ " + nome.text
-		v.add_child(nome)
-		v.add_child(rotulo("Prêmio: %d ouro · %d XP" % [int(D.get("ouro", 0)), int(D.get("xp", 0))], 12, OURO))
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 8)
-		var bp := barra_prog(clampf(float(d.n) / maxf(1.0, float(d.t)), 0.0, 1.0), VERDE_DIARIA if ok else LILAS, 10.0)
-		bp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		linha.add_child(bp)
-		linha.add_child(rotulo("%d/%d" % [int(d.n), int(d.t)], 13, TEXTO))
-		v.add_child(linha)
 		var id := str(d.id)
-		if not recebida:
-			v.add_child(botao_fixar("diaria", id))
-		var bt: Button
+		var bts := []
 		if recebida:
-			bt = botao("Recebida", func(): pass, 15)
-			bt.disabled = true
+			var br := botao("Recebida", func(): pass, 14)
+			br.disabled = true
+			bts.append(br)
 		elif ok:
-			bt = botao("Receber", func(): rede("diaria", {"acao": "receber", "id": id}), 15, true)
+			bts.append(botao("Receber", func(): rede("diaria", {"acao": "receber", "id": id}), 14, true))
 		else:
-			bt = botao("Ir", func(): rede("diaria", {"acao": "ir", "id": id}), 15)
-		bt.custom_minimum_size = Vector2(110, 44)
-		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(bt)
-		conteudo.add_child(pc)
+			bts.append(botao("Ir", func(): rede("diaria", {"acao": "ir", "id": id}), 14, true))
+		if not recebida:
+			bts.append(botao_fixar("diaria", id))
+		var borda := VERDE_DIARIA if ok and not recebida else (OURO.darkened(0.45))
+		cartao_missao({"arvores": "it_semente", "monstros": "it_espada", "peixes": "onda", "coleta": "picareta"}.get(id, "topo_missoes"),
+			("✓ " if ok else "") + str(d.txt), VERDE_DIARIA if ok else OURO_CLARO,
+			"Prêmio: %d ouro · %d XP" % [int(D.get("ouro", 0)), int(D.get("xp", 0))], OURO, borda, int(d.n), int(d.t), bts)
 	var pb := PanelContainer.new()
 	var b_ok: bool = D.get("b", false) == true
 	pb.add_theme_stylebox_override("panel", caixa(Color(0.14, 0.115, 0.08, 1), VERDE_DIARIA if b_ok else OURO, 1, RAIO_JANELA))
@@ -3464,57 +3479,35 @@ func montar_guilda() -> void:
 	conteudo.add_child(rotulo(("Pegue até %d no mural." % int(G.get("ativos", 3))) if perto else "Pegue contratos no mural do Rio Claro.", 13, VERDE_DIARIA if perto else APAGADO))
 	conteudo.add_child(rotulo("Novos em %d h %d min" % [int(falta / 3600000.0), int(fmod(falta, 3600000.0) / 60000.0)], 12, APAGADO))
 	var troca: int = int(G.v.get("troca", -1)) if G.get("v") is Dictionary else -1
+	conteudo.add_child(rotulo("Contratos de hoje", 18, OURO_CLARO)) # o mesmo padrão da aba Aliados (André 2026-12-07)
 	for c in G.l:
 		var e := str(c.get("e", "livre"))
 		var feito := e == "feito"
-		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", caixa(FUNDO2, VERDE_DIARIA if feito else (OURO if e == "ativo" else Color(0.3, 0.26, 0.2)), 2 if feito else 1, RAIO_JANELA))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		pc.add_child(h)
-		var v := VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 3)
-		h.add_child(v)
-		var nome := rotulo(str(c.txt), 16, VERDE_DIARIA if feito else (APAGADO if e == "recebido" else TEXTO))
-		if feito or e == "recebido":
-			nome.text = "✓ " + nome.text
-		v.add_child(nome)
-		if c.get("x", 0):
-			v.add_child(rotulo("Extra do rank · sem XP", 12, APAGADO))
-		if e == "ativo" or feito:
-			var linha := HBoxContainer.new()
-			linha.add_theme_constant_override("separation", 8)
-			var bpr := barra_prog(clampf(float(c.n) / maxf(1.0, float(c.t)), 0.0, 1.0), VERDE_DIARIA if feito else LILAS, 10.0)
-			bpr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			linha.add_child(bpr)
-			linha.add_child(rotulo("%d/%d" % [int(c.n), int(c.t)], 13, TEXTO))
-			v.add_child(linha)
 		var id := str(c.id)
-		if e == "ativo" or feito:
-			v.add_child(botao_fixar("guilda", id))
-		var bt: Button
+		var bts := []
 		match e:
 			"recebido":
-				bt = botao("Recebido", func(): pass, 15)
-				bt.disabled = true
+				var br := botao("Recebido", func(): pass, 14)
+				br.disabled = true
+				bts.append(br)
 			"feito":
-				bt = botao("Receber", func(): rede("guilda", {"acao": "receber", "id": id}), 15, true)
+				bts.append(botao("Receber", func(): rede("guilda", {"acao": "receber", "id": id}), 14, true))
 			"ativo":
-				bt = botao("Ir", func(): rede("guilda", {"acao": "ir", "id": id}), 15)
+				bts.append(botao("Ir", func(): rede("guilda", {"acao": "ir", "id": id}), 14, true))
 			_:
-				bt = botao("Pegar", func(): rede("guilda", {"acao": "aceitar", "id": id}), 15, perto)
-				bt.disabled = not perto
-		bt.custom_minimum_size = Vector2(110, 44)
-		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if e == "livre" and troca > 0: # vantagem A: troca um contrato livre por outro
-			var btr := botao("Trocar", func(): rede("guilda", {"acao": "trocar", "id": id}), 15)
-			btr.custom_minimum_size = Vector2(96, 44)
-			btr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(btr)
-		h.add_child(bt)
-		conteudo.add_child(pc)
-
+				var bpg := botao("Pegar", func(): rede("guilda", {"acao": "aceitar", "id": id}), 14, perto)
+				bpg.disabled = not perto
+				bts.append(bpg)
+				if troca > 0: # vantagem A: troca um contrato livre por outro
+					bts.append(botao("Trocar", func(): rede("guilda", {"acao": "trocar", "id": id}), 14))
+		if e == "ativo" or feito:
+			bts.append(botao_fixar("guilda", id))
+		var borda := VERDE_DIARIA if feito else (OURO if e == "ativo" else OURO.darkened(0.45))
+		var tit := ("✓ " if feito or e == "recebido" else "") + str(c.txt)
+		var ativo_ou_feito := e == "ativo" or feito
+		cartao_missao({"caca": "it_espada", "coleta": "picareta", "pesca": "onda", "pack": "pf_mer", "elite": "lobo"}.get(str(c.get("k", "")), "it_tomo"),
+			tit, VERDE_DIARIA if feito else (APAGADO if e == "recebido" else OURO_CLARO),
+			"Extra do rank · sem XP" if c.get("x", 0) else "", APAGADO, borda, int(c.n) if ativo_ou_feito else -1, int(c.t), bts)
 # o que cada vantagem fixa do rank faz, em poucas palavras (GUILDA.ranks[].v em shared/dados.js)
 static func textos_vantagens(v: Dictionary) -> Array:
 	var l := []
