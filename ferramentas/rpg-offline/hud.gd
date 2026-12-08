@@ -457,6 +457,21 @@ func _minimapa() -> void:
 		draw_circle(qh, pul, Color(1, 0.15, 0.1, 0.9))
 		draw_arc(qh, pul + 3, 0, TAU, 16, Color(1, 0.9, 0.3), 2.0)
 		_txt("Horda %d" % int(jogo.horda.get("vivos", 10)), Vector2(r.position.x - 60, r.end.y + 68), 16, Color(1, 0.45, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	# procurado do Quadro: alvo vermelho com mira (na borda se estiver longe)
+	var proc = jogo.procurado
+	if proc != null and is_instance_valid(proc) and proc.vivo():
+		var qp: Vector2 = para_tela.call(proc.position)
+		var cp := r.get_center()
+		if not r.grow(-8).has_point(qp):
+			var dirp := (qp - cp)
+			var kp: float = min((r.size.x * 0.5 - 8) / max(abs(dirp.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dirp.y), 0.01))
+			qp = cp + dirp * kp
+		draw_circle(qp, 6.0, Color(0.95, 0.15, 0.1, 0.95))
+		draw_arc(qp, 10.0, 0, TAU, 16, Color(1, 0.85, 0.3), 2.0)
+		draw_line(qp + Vector2(-13, 0), qp + Vector2(-8, 0), Color(1, 0.85, 0.3), 2.0)
+		draw_line(qp + Vector2(8, 0), qp + Vector2(13, 0), Color(1, 0.85, 0.3), 2.0)
+		draw_line(qp + Vector2(0, -13), qp + Vector2(0, -8), Color(1, 0.85, 0.3), 2.0)
+		draw_line(qp + Vector2(0, 8), qp + Vector2(0, 13), Color(1, 0.85, 0.3), 2.0)
 	# monstro lendário: caveira roxa pulsando (na borda se estiver longe)
 	var lend = jogo.lendario
 	if lend != null and is_instance_valid(lend) and lend.vivo():

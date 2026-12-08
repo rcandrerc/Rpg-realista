@@ -1042,6 +1042,8 @@ static func _bate(m: Dictionary, tipo: String, alvo, valor: int) -> bool:
 			return alvo == m.alvo
 		"masmorra":
 			return alvo == m.alvo and valor >= int(m.get("andar", 1))
+		"procurado":
+			return alvo == m.alvo
 	return false
 
 static func _cacada_evento(tipo: String, alvo, q: int, valor: int) -> void:
@@ -1082,6 +1084,13 @@ static func _gerar_cacadas(agora_s: int) -> Dictionary:
 		["Otávio, o mercador", ["peixe_lambari", "peixe_tilapia", "peixe_robalo", "peixe_garoupa", "peixe_garoupa", "peixe_garoupa"][t], 3 + t / 2],
 		["Selene, a alquimista", ["prato_peixe", "prato_sopa", "prato_ensopado", "prato_moqueca", "prato_banquete", "prato_banquete"][t], 2],
 	]
+	# procurado: um monstro com nome e recompensa, marcado no minimapa daquele mundo
+	var cands: Array = m.monstros.filter(func(x): return not D.MODELO_MONSTRO.get(x, {}).has("humano"))
+	if not cands.is_empty():
+		var mod: String = cands.pick_random()
+		var apelido: String = ["Presa-de-Ferro", "Olho Rubro", "Velho Cicatriz", "Sombra Faminta", "Rei do Ninho", "Garra Torta", "Pele de Pedra", "Uivo da Noite", "Dente Quebrado", "Rabo de Fogo"].pick_random()
+		var nome_p := "%s, %s" % [apelido, D.NOME_MONSTRO.get(mod, mod)]
+		lista.append({"t": "Procurado: %s (%s)" % [nome_p, m.nome], "tipo": "procurado", "alvo": t, "qtd": 1, "mod": mod, "nome": nome_p})
 	var op: Array = opcoes.pick_random()
 	if D.ITENS.has(op[1]):
 		lista.append({"t": "%s pede %d %s" % [op[0], int(op[2]), D.ITENS[op[1]].nome], "tipo": "entregar", "alvo": op[1], "qtd": int(op[2])})
@@ -1107,6 +1116,8 @@ static func entregar_encomenda(m: Dictionary) -> bool:
 static func premio_cacada(m: Dictionary) -> Dictionary:
 	var nv: int = m.nv
 	var t := D.mundo_do_nivel(nv)
+	if String(m.get("tipo", "")) == "procurado":
+		return {"xp": D.xp_proximo(nv) * 0.25, "ouro": int(D.ouro_monstro(nv) * 150.0), "itens": {"frag_%d" % t: 10, "essencia": 4, "runa": 1}}
 	return {"xp": D.xp_proximo(nv) * 0.12, "ouro": int(D.ouro_monstro(nv) * 60.0), "itens": {"frag_%d" % t: 5, "essencia": 1}}
 
 static func pegar_cacada(m: Dictionary) -> void:

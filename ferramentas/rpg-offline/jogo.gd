@@ -224,6 +224,8 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		_arena_fim()
 		arena_on = false
 	horda = {}
+	procurado = null
+	_procurado_visto = false
 	if not cerco.is_empty():
 		_cerco_fim(false)
 	_pescar_parar()
@@ -459,6 +461,7 @@ func _process(dt: float) -> void:
 	elif lugar == "masmorra":
 		_masmorra(t)
 	elif lugar == "mundo":
+		_procurado_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
@@ -1920,6 +1923,10 @@ func _matou(m: Monstro) -> void:
 	E.missao_evento("matar", tier, 1)
 	if m.elite:
 		E.missao_evento("elite", tier, 1)
+	if m.has_meta("procurado"):
+		E.missao_evento("procurado", tier, 1)
+		hud.faixa("PROCURADO ABATIDO", "%s · pegue a recompensa no Quadro da vila" % m.nome, Color(1, 0.5, 0.35))
+		som("nivel", 1.2)
 	if m.chefe and lugar == "mundo":
 		E.missao_evento("chefe", tier, 1)
 		var primeira_vez := int(E.s.chefes.get(str(tier), 0)) == 0
@@ -4068,6 +4075,46 @@ func _cerco_fim(venceu: bool) -> void:
 		hud.faixa("O CRISTAL CAIU...", "Os monstros recuaram depois de %d onda(s). O próximo cerco vem em %d horas." % [maxi(feitas, 0), CERCO_HORAS], Color(0.8, 0.5, 0.5))
 	cerco = {}
 	E.salvar()
+
+# ---------- procurado do Quadro: aparece longe, uma vez por visita ao mundo dele ----------
+var procurado = null
+var _procurado_visto := false
+func _procurado_tick(t: float) -> void:
+	if procurado != null:
+		if not is_instance_valid(procurado) or not procurado.vivo():
+			procurado = null
+		return
+	if _procurado_visto or titulo:
+		return
+	var alvo_p := {}
+	for c in E.cacadas().get("lista", []):
+		if String(c.get("tipo", "")) == "procurado" and not c.feito and int(c.alvo) == tier:
+			alvo_p = c
+	if alvo_p.is_empty():
+		_procurado_visto = true
+		return
+	var cand := []
+	for n in mapa.ninhos:
+		if n.get("chefe", false):
+			continue
+		var dn: float = Vector2(n.pos.x - heroi.position.x, n.pos.z - heroi.position.z).length()
+		if dn > 40.0 and dn < 120.0:
+			cand.append(n)
+	if cand.is_empty():
+		return
+	_procurado_visto = true
+	var ni: Dictionary = cand.pick_random()
+	var nv := clampi(maxi(int(ni.nv), int(E.s.nivel)) + 2, 1, D.NIVEL_MAX + 40)
+	var m := _criar_monstro(String(alvo_p.mod), nv, mapa.limitar(ni.pos, 1.0), false, true)
+	m.hp_max *= 5.0
+	m.hp = m.hp_max
+	m.atk *= 1.25
+	m.scale *= 1.35
+	m.raio *= 1.35
+	m.nome = String(alvo_p.nome)
+	m.set_meta("procurado", true)
+	procurado = m
+	E.aviso("O procurado %s está neste mundo! (marca vermelha no mapa)" % m.nome, Color(1, 0.4, 0.3))
 
 func _lendario_tick(t: float) -> void:
 	if lendario != null:

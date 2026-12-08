@@ -79,6 +79,7 @@ const NOVIDADES := [
 		"Relíquias dos chefes: cada chefe de mundo larga uma relíquia com poder próprio; repetidas sobem de nível (Herói > Relíquias).",
 		"Cerco da Vila (nível 15+, a cada 4 horas): toque o sino no Quadro e defenda o cristal da fonte de 5 ondas de monstros.",
 		"Auras (Herói > Aparência): faíscas coloridas em volta da Yukmei, liberadas por marcos do jogo.",
+		"Procurados no Quadro de Caçadas: um monstro com nome aparece no mundo dele, marcado com mira vermelha. Recompensa tripla.",
 	]],
 	["Novidades de 8 de dezembro (madrugada)", [
 		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
