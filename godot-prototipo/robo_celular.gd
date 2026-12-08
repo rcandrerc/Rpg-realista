@@ -79,6 +79,7 @@ var n250 := 0
 var n1000 := 0
 var amostra_t := 0.0
 var mem_max := 0.0
+var vmem_max := 0.0 # MB de memória de vídeo (o S9 de 4 GB morre por memória)
 var mem_t := 0.0
 var nos_max := 0
 var fps_min := 999.0
@@ -292,7 +293,8 @@ func _etapa_da_vez() -> void:
 func _medir(dt: float) -> void:
 	var nome: String = passeio[etapa][0] if modo == "passeio" else ("vila" if Vector2(m.heroi.position.x, m.heroi.position.z).length() < 30.0 else "fora da vila")
 	if not trechos.has(nome):
-		trechos[nome] = {"q": 0, "s": 0.0, "dts": PackedFloat32Array(), "pior": 0.0, "cham": 0, "tri": 0, "obj": 0, "proc": 0.0, "fis": 0.0}
+		trechos[nome] = {"q": 0, "s": 0.0, "dts": PackedFloat32Array(), "pior": 0.0, "cham": 0, "tri": 0, "obj": 0, "proc": 0.0, "fis": 0.0,
+			"gpu": 0.0, "gpu_max": 0.0, "cpu": 0.0, "n_placa": 0, "degraus": {}}
 	var T: Dictionary = trechos[nome]
 	var ms := dt * 1000.0
 	T.q += 1
@@ -320,6 +322,21 @@ func _medir(dt: float) -> void:
 		T.obj = max(T.obj, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)))
 		mem_max = max(mem_max, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 		nos_max = max(nos_max, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		# Gráficos (2026-12-08): ms da placa de vídeo e do processador de desenho no último quadro (o lentidao.gd liga a
+		# medida), memória de vídeo e o degrau do Auto, uma vez por segundo, para saber se o celular está preso na placa
+		# e com que qualidade ele jogou. Ler o tempo da placa espera a linha do desenho: só uma vez por segundo.
+		var rid := get_viewport().get_viewport_rid()
+		var g_ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		if g_ms > 0.0:
+			T.gpu += g_ms
+			T.gpu_max = max(T.gpu_max, g_ms)
+			T.cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+			T.n_placa += 1
+		vmem_max = max(vmem_max, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+		var gr = m.grafico if m else null
+		if gr:
+			var k := "%d" % int(gr.degrau) if gr.auto else "manual"
+			T.degraus[k] = int(T.degraus.get(k, 0)) + 1
 		if t - entrou_t > AQUECE + 5.0:
 			fps_min = min(fps_min, Engine.get_frames_per_second())
 	if int(t) % 30 == 0 and int(t - dt) % 30 != 0:
@@ -346,7 +363,9 @@ func _terminar(erro: String) -> void:
 		s += T.s
 		tr[n] = {"fps": snappedf(T.q / max(T.s, 0.001), 0.1), "p50": snappedf(_pct(T.dts, 0.5), 0.1), "p95": snappedf(_pct(T.dts, 0.95), 0.1),
 			"p99": snappedf(_pct(T.dts, 0.99), 0.1), "pior": roundi(T.pior), "proc": snappedf(T.proc / max(T.q, 1), 0.01),
-			"fis": snappedf(T.fis / max(T.q, 1), 0.01), "cham": T.cham, "tri": roundi(T.tri / 1000.0), "obj": T.obj, "seg": roundi(T.s)}
+			"fis": snappedf(T.fis / max(T.q, 1), 0.01), "cham": T.cham, "tri": roundi(T.tri / 1000.0), "obj": T.obj, "seg": roundi(T.s),
+			"gpu": snappedf(T.gpu / max(T.n_placa, 1), 0.1), "gpu_max": snappedf(T.gpu_max, 0.1), "cpu": snappedf(T.cpu / max(T.n_placa, 1), 0.1),
+			"degraus": T.degraus}
 	var cfg := ConfigFile.new()
 	cfg.load("user://config.cfg")
 	var r := {"modo": "celular de verdade", "aparelho": _aparelho(), "motor": Engine.get_version_info().string,
@@ -354,11 +373,24 @@ func _terminar(erro: String) -> void:
 		"grafico": cfg.get_value("config", "grafico", -1), "entrou_s": snappedf(entrou_t, 0.1),
 		"fps": snappedf(q / max(s, 0.001), 0.1), "fps_min": snappedf(fps_min, 1.0) if fps_min < 999.0 else null, "segundos": roundi(s), "quadros": q,
 		"travadas": {"acima100": n100, "acima250": n250, "acima1000": n1000, "piores": travadas}, "trechos": tr,
-		"mem_max": roundi(mem_max), "nos_max": nos_max, "erro": erro}
+		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro}
+	# com que qualidade terminou: nível, Auto e o degrau dele (0 = cheio), escala 3D, sombra e limite de FPS
+	var gr = m.grafico if m else null
+	if gr:
+		r["qualidade"] = {"nivel": int(gr.nivel), "auto": bool(gr.auto), "degrau": int(gr.degrau), "degraus": int(gr.degraus()),
+			"escala": snappedf(float(gr.P.get("escala", 1.0)), 0.01), "sombra": snappedf(float(gr.P.get("sombra_dist", 0.0)), 0.1) if gr.P.get("sombra", true) else 0.0,
+			"fps": int(Engine.max_fps)}
 	if modo != "passeio":
 		var hi: Dictionary = m.P.hist_info if m.P else {}
 		r["missoes"] = {"feitas": feitas, "puladas": puladas, "toques": n_toque, "agora": str(hi.get("texto", "")),
 			"nivel_de": nivel_de, "nivel_ate": int(m.P.prog.get("nivel", 0)) if m.P else null, "morto_s": roundi(morto_t)}
+	# o Android corta a linha do log em ~1.000 letras e a do fim passa disso (a lista das travadas vem antes): os números
+	# de cada trecho e a qualidade saem também numa linha curta cada, que a rodada do Test Lab lê inteira
+	for n in tr:
+		var x: Dictionary = tr[n]
+		print("CELULAR trecho ", JSON.stringify({"nome": n, "fps": x.fps, "p50": x.p50, "p95": x.p95, "gpu": x.gpu, "gpu_max": x.gpu_max,
+			"cpu": x.cpu, "proc": x.proc, "cham": x.cham, "tri": x.tri, "obj": x.obj, "seg": x.seg, "degraus": x.degraus}))
+	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "qualidade": r.get("qualidade", {})}))
 	print("CELULAR fim ", JSON.stringify(r))
 	var agora := int(Time.get_unix_time_from_system() * 1000.0)
 	var rel := {"turno": str(config().get("turno", "tl")).substr(0, 40), "tipo": "celular", "fisico": true,
