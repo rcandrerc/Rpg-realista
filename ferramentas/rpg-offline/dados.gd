@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Peça melhor caiu? Aparece um cartão com a figura da vestida → nova e o botão Vestir, sem abrir a mochila.",
 		"Habilidades: os 4 botões aparecem redondos com o desenho de cada golpe.",
 		"Uma seta no chão em volta da Yukmei aponta o objetivo da missão, com a distância em metros.",
+		"Roda da Fortuna com a figurinha de cada prêmio na fatia e os prêmios em cartões ao lado.",
 		"Monstros andam e correm no ritmo certo: a pata de cada bicho foi medida e não escorrega mais no chão.",
 		"Mapa mostra o nome de cada lugar, com a figurinha de cada estação; na vila o mapa vem mais perto.",
 		"Passada da Yukmei pela velocidade de verdade: o pé não escorrega mais no chão (andar, trote e corrida).",

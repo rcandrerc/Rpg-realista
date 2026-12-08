@@ -930,11 +930,41 @@ func _j_roda() -> void:
 	b.custom_minimum_size = Vector2(300, 70)
 	dir.add_child(b)
 	dir.add_child(res)
-	var lst := _rotulo("Prêmios: " + ", ".join(E.RODA.map(func(f): return String(f[0]))) + ".", 17, Color(0.85, 0.8, 0.7))
-	lst.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lst.custom_minimum_size = Vector2(330, 0)
-	dir.add_child(lst)
+	# prêmios em figurinhas (nada de lista escrita)
+	var gp := GridContainer.new()
+	gp.columns = 4
+	gp.add_theme_constant_override("h_separation", 6)
+	gp.add_theme_constant_override("v_separation", 6)
+	dir.add_child(gp)
+	for f in E.RODA:
+		var cx := PanelContainer.new()
+		cx.custom_minimum_size = Vector2(84, 84)
+		cx.add_theme_stylebox_override("panel", _moldura((f[1] as Color).darkened(0.1), Color(0.12, 0.11, 0.1, 0.95), 2))
+		gp.add_child(cx)
+		var cc := VBoxContainer.new()
+		cc.alignment = BoxContainer.ALIGNMENT_CENTER
+		cc.add_theme_constant_override("separation", 0)
+		cx.add_child(cc)
+		var ir := TextureRect.new()
+		var rt: Array = _roda_tex(f)
+		ir.texture = rt[0]
+		ir.modulate = rt[1]
+		ir.custom_minimum_size = Vector2(44, 44)
+		ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cc.add_child(ir)
+		var q := int(f[4])
+		var lq := _rotulo(("%d" % int(float(q) * (1.0 + float(E.s.nivel) / 10.0)) if String(f[3]) == "ouro" else "×%d" % q), 14, Color(1, 0.9, 0.6))
+		lq.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cc.add_child(lq)
 	dir.add_child(_rotulo("Giros extras por dia: %d (preço sobe a cada giro)" % E.RODA_EXTRAS, 16, Color(0.75, 0.7, 0.6)))
+
+func _roda_tex(f: Array) -> Array:
+	if String(f[3]) == "ouro":
+		return [load("res://icones/passe_forja.png"), Color(1, 1, 1)]
+	if String(f[3]) == "gema":
+		return E.icone_item("gema_esmeralda_1")
+	return E.icone_item(String(f[3]))
 
 func _roda_desenhar(c: Control) -> void:
 	var ctr := c.size * 0.5
@@ -953,12 +983,18 @@ func _roda_desenhar(c: Control) -> void:
 		c.draw_colored_polygon(pts, cor.darkened(0.15 if i % 2 else 0.0))
 		c.draw_line(ctr, ctr + Vector2(cos(a0), sin(a0)) * raio, Color(0.25, 0.15, 0.08), 3.0, true)
 		var am := a0 + passo * 0.5
-		var tp := ctr + Vector2(cos(am), sin(am)) * raio * 0.62
+		var tp := ctr + Vector2(cos(am), sin(am)) * raio * 0.58
 		var fonte := get_theme_default_font()
-		var t: String = ["Ouro", "Vida ×3", "Essência ×3", "Bolsa de Ouro", "Gema", "Mana ×3", "Elixir XP", "Runa"][i] if n == 8 else String(E.RODA[i][0])
-		c.draw_set_transform(tp, am + PI * 0.5 if sin(am) < 0 else am - PI * 0.5)
-		c.draw_string_outline(fonte, Vector2(-75, 6), t, HORIZONTAL_ALIGNMENT_CENTER, 150, 18, 4, Color(0, 0, 0, 0.8))
-		c.draw_string(fonte, Vector2(-75, 6), t, HORIZONTAL_ALIGNMENT_CENTER, 150, 18, Color(1, 1, 1))
+		var t: String = ["Ouro", "Vida ×3", "Essência ×3", "Bolsa", "Gema", "Mana ×3", "Elixir XP", "Runa"][i] if n == 8 else String(E.RODA[i][0])
+		# figurinha do prêmio em pé, com sombra redonda atrás
+		var rt: Array = _roda_tex(E.RODA[i])
+		if rt[0] != null:
+			c.draw_circle(tp, 33, Color(0, 0, 0, 0.28))
+			c.draw_texture_rect(rt[0], Rect2(tp - Vector2(30, 30), Vector2(60, 60)), false, rt[1])
+		var tl := ctr + Vector2(cos(am), sin(am)) * raio * 0.88
+		c.draw_set_transform(tl, am + PI * 0.5 if sin(am) < 0 else am - PI * 0.5)
+		c.draw_string_outline(fonte, Vector2(-60, 5), t, HORIZONTAL_ALIGNMENT_CENTER, 120, 14, 4, Color(0, 0, 0, 0.8))
+		c.draw_string(fonte, Vector2(-60, 5), t, HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(1, 1, 1))
 		c.draw_set_transform(Vector2.ZERO)
 		c.draw_circle(ctr + Vector2(cos(a0), sin(a0)) * (raio + 6), 5, Color(1, 0.95, 0.7))
 	c.draw_circle(ctr, 30, Color(0.35, 0.22, 0.12))
