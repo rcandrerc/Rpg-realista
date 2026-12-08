@@ -291,6 +291,9 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		E.s.mundo = t
 		E.salvar()
 	hud.trocou_lugar()
+	if l == "vila" and not _dica_guia_vila and not titulo:
+		_dica_guia_vila = true
+		E.aviso("Dica: no botão Mapa tem o guia da vila (loja, estábulo, mercenários... com Ir até lá)", Color(0.75, 0.9, 1.0))
 	_clima()
 	trocar_pet()
 	trocar_merc()
@@ -6032,3 +6035,17 @@ func _tex_pilar() -> Texture2D:
 			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0) * borda))
 	_pilar_tex = ImageTexture.create_from_image(img)
 	return _pilar_tex
+
+
+var _dica_guia_vila := false
+# guia da vila: põe a Yukmei de frente para o lugar, um passo antes dele (do lado da praça)
+func ir_na_vila(pos: Vector3) -> void:
+	var para_centro := Vector3(-pos.x, 0, -pos.z)
+	para_centro = para_centro.normalized() if para_centro.length() > 0.1 else Vector3.BACK
+	var alvo_p: Vector3 = mapa.limitar(pos + para_centro * 2.6, 0.35)
+	heroi.position = Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z)
+	heroi.look_at(Vector3(pos.x, heroi.position.y, pos.z), Vector3.UP, true)
+	cam_yaw = heroi.rotation.y + PI
+	_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 16, 3.0, 0.6, 0.12, 0.0, 90.0)
+	som("q_carga_arcano", 1.3)
+	ui.fechar()

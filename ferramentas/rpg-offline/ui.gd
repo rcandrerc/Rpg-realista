@@ -2089,6 +2089,8 @@ func _j_mapa() -> void:
 	if jogo.lugar == "mundo":
 		var ach: Array = jogo.memorias_achadas(jogo.tier)
 		info.add_child(_rotulo("Memórias de Aldren: %d de 5" % ach.size(), 20, Color(0.8, 0.65, 1.0)))
+	if jogo.lugar == "vila":
+		_guia_vila(info)
 	info.add_child(_rotulo("Legenda", 22, OURO))
 	_legenda(info, "voce", "Você", Color.WHITE)
 	_legenda(info, "portal", "Portal", Color(0.4, 0.75, 1.0))
@@ -3795,3 +3797,54 @@ func _j_vitoria() -> void:
 		var prox_n := mini(jogo.andar + 1, D.andar_max(jogo.tier))
 		jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[jogo.tier], prox_n], jogo.entrar_masmorra.bind(jogo.tier, prox_n)), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < D.andar_max(jogo.tier)))
 	h.add_child(_botao("Ficar aqui", fechar))
+
+
+# ================= guia da vila: onde fica cada coisa, com "Ir até lá" =================
+const GUIA_VILA := [
+	["loja", "Loja", "Poções, chaves e venda de itens", ""],
+	["loja", "Estábulo (cavalos)", "Fica dentro da Loja, no fim da lista", "estabulo"],
+	["cacadas", "Quadro de Caçadas", "Caçadas, encomendas dos moradores, Cerco da Vila", ""],
+	["cacadas", "Mercenários", "Botão no alto do Quadro de Caçadas", "mercenarios"],
+	["cacadas", "Expedições", "Botão no alto do Quadro de Caçadas", "expedicoes"],
+	["forja", "Forja", "Fundir barras, forjar, aprimorar, gemas, desmontar", ""],
+	["bancada", "Bancada", "Chaves de masmorra e kit de acampamento", ""],
+	["alquimia", "Alquimia", "Poções e comidas", ""],
+	["bau", "Baú", "Guardar itens (forja e bancada usam o que está nele)", ""],
+	["portal", "Portal dos Mundos", "Mundos, Arena dos Campeões, Desafio dos Chefes", ""],
+	["masmorra", "Portal das Masmorras", "Masmorras e andares", ""],
+	["roda", "Roda da Fortuna", "Um giro grátis por dia", ""],
+	["horta", "Horta", "Plantar e colher ervas", ""],
+]
+func _guia_vila(info: Control) -> void:
+	info.add_child(_rotulo("Onde fica cada coisa", 22, OURO))
+	var achadas := {}
+	for e in jogo.mapa.estacoes:
+		achadas[String(e.id)] = e.pos
+	for g in GUIA_VILA:
+		if not achadas.has(g[0]):
+			continue
+		var cart := _cartao()
+		info.add_child(cart.get_parent())
+		var fig := _retrato_fig(_tex_mapa(g[0]))
+		fig.custom_minimum_size = Vector2(56, 56)
+		cart.add_child(fig)
+		var tx := VBoxContainer.new()
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tx.add_theme_constant_override("separation", 0)
+		cart.add_child(tx)
+		tx.add_child(_rotulo(g[1], 17, OURO))
+		var d := _rotulo(g[2], 13, Color(0.85, 0.8, 0.7))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(220, 0)
+		tx.add_child(d)
+		var alvo_p: Vector3 = achadas[g[0]]
+		var extra: String = g[3]
+		var b := _botao("Ir até lá", func():
+			jogo.ir_na_vila(alvo_p)
+			if extra == "estabulo":
+				abrir("loja", {"rolar_estabulo": true})
+			elif extra != "":
+				abrir(extra))
+		b.custom_minimum_size = Vector2(118, 44)
+		cart.add_child(b)
+	info.add_child(_rotulo("", 8))

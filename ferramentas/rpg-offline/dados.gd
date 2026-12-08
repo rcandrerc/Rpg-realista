@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (rodada 24)", [
+		"Guia da Vila: no botão Mapa, dentro da vila, a lista \"Onde fica cada coisa\" com figurinha e botão Ir até lá (Loja, Estábulo, Quadro de Caçadas, Mercenários, Expedições, Forja, Bancada, Alquimia, Baú, portais, Roda e Horta). Estábulo, Mercenários e Expedições já abrem direto.",
+	]],
 	["Novidades de 8 de dezembro (rodada 23)", [
 		"Golpes de espada, montante e adagas deixam um risco de meia-lua com textura (fios de luz) por cima do rastro.",
 		"Acerto no monstro solta uma estrelinha de impacto.",
