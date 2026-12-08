@@ -994,6 +994,7 @@ const GUIA := [
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
+	["Andares amaldiçoados", "Do andar 3 em diante, um andar pode vir amaldiçoado: monstros Furiosos (+30% ataque), Robustos (+50% vida), Apressados (+30% velocidade) ou Hordas (mais monstros por sala). Vencer dá +40% de XP e ouro e um prêmio a mais."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
