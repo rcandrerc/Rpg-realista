@@ -220,7 +220,7 @@ static func _malha(lista: Array, com_osso: bool):
 	if tem[Mesh.ARRAY_WEIGHTS]: arr[Mesh.ARRAY_WEIGHTS] = W
 	arr[Mesh.ARRAY_INDEX] = I
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 	var mat = lista[0].mesh.surface_get_material(0)
 	if mat:
 		am.surface_set_material(0, mat)
@@ -507,7 +507,7 @@ static func _pronto(chave: String, arr: Array, binds: Array) -> void:
 		else:
 			skin.add_bind(b[1], b[2])
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	if _cache_aco.size() >= CACHE_MAX:
 		_cache_aco.clear()
 	_cache_aco[chave] = [am, skin, _material_aco(pend[2])]
@@ -597,7 +597,7 @@ static func aquecer_em(pai: Node3D, esq: Skeleton3D = null) -> void:
 	arr[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	# sem osso e com osso (a malha juntada é de pele com osso: na placa de vídeo o formato muda)
 	for com_osso in [false, true]:
 		if com_osso and esq == null:

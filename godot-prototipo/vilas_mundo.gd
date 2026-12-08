@@ -210,6 +210,8 @@ func _montar(V: Dictionary) -> void:
 			cm = _forja_pedra() # a casinha da forja do clã com a parede de pedra (André 2026-12-01: "só mudar a cor da parede")
 		elif cm.begins_with("aurora_") and (V.get("cidade") is Dictionary or V.get("pedra", false)): # a base do clã também (André 2026-12-01: pedra como as cidades)
 			cm = _cor_rio(cm) # André 2026-11-29: Pousada, Templo, Paço, torres e fonte na cor do Rio Claro (só na cidade)
+		elif cm.begins_with("aurora_"):
+			_branco(cm) # (nenhuma vila usa hoje) o branco continua branco mesmo com a cor do Rio na própria malha
 		_por(grupos, cm, c)
 		casa[cm] = true
 		if str(c.m) == "comercio_grande":
@@ -223,6 +225,8 @@ func _montar(V: Dictionary) -> void:
 		casa[lj] = true
 	for e in V.get("enfeites", []):
 		var em := _loja(str(e.m))
+		if em.begins_with("aurora_"):
+			_branco(em)
 		_por(grupos, em, e)
 		if em != str(e.m):
 			casa[em] = true # a loja do mercador é uma casinha: faz sombra
@@ -349,25 +353,59 @@ func _forja_pedra() -> String:
 		l.append([mesh, par[1]])
 	malhas["forja_pedra"] = l
 	return "forja_pedra"
+# A cor do Rio vai na própria malha do vilas.glb, sem cópia (Poco do André, 2026-12-08: a primeira chegada em Aurora
+# travou 757 ms em vilas_mundo). A cópia (Mesh.duplicate) lia cada superfície de cada peça de volta da placa de vídeo,
+# e cada leitura espera o desenho. O branco não aparece em lugar nenhum (cidade e base do clã usam a cor do Rio), mas
+# continua possível: _branco faz a cópia com os materiais de antes, e depois de algum branco aparecer numa vila a troca
+# volta a ser numa cópia, como antes. O desenho é o mesmo: a mesma malha com os mesmos materiais.
+var _brancos := {} # malha que pegou a cor do Rio na própria -> {superfície: material branco de antes}
+var _branco_em_uso := {} # modelos aurora_ que já apareceram brancos numa vila
+var _sao_rio := {} # os materiais da cor do Rio (não trocam de novo quando a malha é de dois modelos)
 func _cor_rio(nome: String) -> String:
 	var novo := nome + "_rio"
 	if malhas.has(novo) or not malhas.has(nome):
 		return novo if malhas.has(novo) else nome
+	var copia := not _branco_em_uso.is_empty() # algum branco já está numa vila: troca numa cópia, como antes
 	var l: Array = []
 	for par in malhas[nome]:
-		var mesh: Mesh = par[0].duplicate()
+		var mesh: Mesh = par[0].duplicate() if copia else par[0]
 		for i in mesh.get_surface_count():
 			var mt = mesh.surface_get_material(i)
-			if mt is StandardMaterial3D and COR_RIO.has(mt.resource_name):
+			if mt is StandardMaterial3D and COR_RIO.has(mt.resource_name) and not _sao_rio.has(mt):
 				if not _mats_rio.has(mt):
 					var n: StandardMaterial3D = mt.duplicate()
 					n.albedo_texture = load(COR_RIO[mt.resource_name])
 					n.set_meta("pintado", true)
 					_mats_rio[mt] = n
+					_sao_rio[n] = true
+				if not copia:
+					if not _brancos.has(mesh):
+						_brancos[mesh] = {}
+					_brancos[mesh][i] = mt
 				mesh.surface_set_material(i, _mats_rio[mt])
 		l.append([mesh, par[1]])
 	malhas[novo] = l
 	return novo
+
+# modelo aurora_ branco numa vila: o que já pegou a cor do Rio na própria malha sai numa cópia com os materiais de antes
+func _branco(nome: String) -> void:
+	_branco_em_uso[nome] = true
+	if not malhas.has(nome):
+		return
+	var l: Array = []
+	var mudou := false
+	for par in malhas[nome]:
+		var t = _brancos.get(par[0])
+		if t == null:
+			l.append(par)
+			continue
+		var mesh: Mesh = par[0].duplicate()
+		for i in t:
+			mesh.surface_set_material(i, t[i])
+		l.append([mesh, par[1]])
+		mudou = true
+	if mudou:
+		malhas[nome] = l
 
 # Portão de madeira rústica da cidade (André 2026-11-28: "a entrada é um painel branco, nada a ver com o ambiente... tipo
 # a entrada de madeira rústica, envelhecida"). No lugar do Portão do Mar de pedra branca, com a mesma planta (shared/
@@ -564,6 +602,7 @@ func sem_mato(x: float, z: float) -> bool:
 	return false
 
 func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
+	_montar_grade_pav(C)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pt := func(p: Vector3) -> void:
@@ -593,15 +632,22 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 		var q := Vector2(float(P.x), float(P.z)) + Vector2(sin(a), cos(a)) * (r * j / aneis)
 		return maxf(r - r * float(j) / aneis, _beira_pav(C, q, -1))
 	var meio: Vector3 = assenta.call(c, sp)
+	# cada ponto da grade da praça uma vez só (eram 4 a 6 contas iguais por ponto): g[j][i] = [ponto, beirada]
+	var g: Array = [null]
+	for j in range(1, aneis + 1):
+		var fila: Array = []
+		for i in n + 1:
+			fila.append([anel.call(j, i), bj.call(j, i)])
+		g.append(fila)
 	for i in n:
-		ptb.call(meio, r); ptb.call(anel.call(1, i + 1), bj.call(1, i + 1)); ptb.call(anel.call(1, i), bj.call(1, i))
+		ptb.call(meio, r); ptb.call(g[1][i + 1][0], g[1][i + 1][1]); ptb.call(g[1][i][0], g[1][i][1])
 		for j in range(1, aneis):
-			var a0: Vector3 = anel.call(j, i)
-			var a1: Vector3 = anel.call(j, i + 1)
-			var b1: Vector3 = anel.call(j + 1, i + 1)
-			var b0: Vector3 = anel.call(j + 1, i)
-			ptb.call(a0, bj.call(j, i)); ptb.call(a1, bj.call(j, i + 1)); ptb.call(b1, bj.call(j + 1, i + 1))
-			ptb.call(a0, bj.call(j, i)); ptb.call(b1, bj.call(j + 1, i + 1)); ptb.call(b0, bj.call(j + 1, i))
+			var a0: Array = g[j][i]
+			var a1: Array = g[j][i + 1]
+			var b1: Array = g[j + 1][i + 1]
+			var b0: Array = g[j + 1][i]
+			ptb.call(a0[0], a0[1]); ptb.call(a1[0], a1[1]); ptb.call(b1[0], b1[1])
+			ptb.call(a0[0], a0[1]); ptb.call(b1[0], b1[1]); ptb.call(b0[0], b0[1])
 	var meia := float(C.largura) / 2.0
 	var sr := float(C.sobe)
 	var faixas := maxi(2, int(ceil(meia * 2.0 / 1.5)))
@@ -670,6 +716,21 @@ func _beira_pav(C: Dictionary, p: Vector2, sem: int) -> float:
 	if sem != -1:
 		melhor = float(C.praca.r) - p.distance_to(Vector2(float(C.praca.x), float(C.praca.z)))
 	var meia := float(C.largura) / 2.0
+	if is_same(C, _grade_pav_C):
+		# só os trechos que passam a menos de meia largura (+ folga) da célula do ponto: os outros dão beirada
+		# negativa, e quem chama só usa a beirada positiva (maxf com um número >= 0 no calçamento, > 0,15 no meio-fio)
+		for e in _grade_pav.get(Vector2i(floori(p.x / GRADE_PAV), floori(p.y / GRADE_PAV)), []):
+			if e[0] == sem:
+				continue
+			var a: Vector2 = e[1]
+			var b: Vector2 = e[2]
+			var ab := b - a
+			var t := (p - a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+			var alem := maxf(-t, t - 1.0) * ab.length()
+			if alem > 1.2:
+				continue
+			melhor = maxf(melhor, meia - p.distance_to(a + ab * clampf(t, 0.0, 1.0)))
+		return melhor
 	for ri in C.ruas.size():
 		if ri == sem:
 			continue
@@ -685,6 +746,29 @@ func _beira_pav(C: Dictionary, p: Vector2, sem: int) -> float:
 				continue
 			melhor = maxf(melhor, meia - p.distance_to(a + ab * clampf(t, 0.0, 1.0)))
 	return melhor
+
+# Poco do André, 2026-12-08: chegar em Aurora travava 523-757 ms (vilas_mundo). No PC o calçamento de Aurora levava
+# 370-540 ms, 70% em _beira_pav, que olhava os 164 trechos das 9 ruas para cada ponto (3.631 pontos). A grade guarda,
+# para cada célula de 8 m, os trechos que passam a menos de meia largura dela: a conta de cada trecho é a mesma, e o
+# calçamento sai igual (com os pontos feitos uma vez só, 64-112 ms).
+const GRADE_PAV := 8.0
+var _grade_pav := {} # Vector2i -> [[rua, a, b]]
+var _grade_pav_C = null # o calçamento (C) da grade
+func _montar_grade_pav(C: Dictionary) -> void:
+	_grade_pav = {}
+	_grade_pav_C = C
+	var alcance := float(C.largura) / 2.0 + 0.05 # meia largura e uma folga contra o arredondamento
+	for ri in C.ruas.size():
+		var L: Array = C.ruas[ri]
+		for i in L.size() - 1:
+			var a := Vector2(float(L[i][0]), float(L[i][1]))
+			var b := Vector2(float(L[i + 1][0]), float(L[i + 1][1]))
+			for gz in range(floori((minf(a.y, b.y) - alcance) / GRADE_PAV), floori((maxf(a.y, b.y) + alcance) / GRADE_PAV) + 1):
+				for gx in range(floori((minf(a.x, b.x) - alcance) / GRADE_PAV), floori((maxf(a.x, b.x) + alcance) / GRADE_PAV) + 1):
+					var k := Vector2i(gx, gz)
+					if not _grade_pav.has(k):
+						_grade_pav[k] = []
+					_grade_pav[k].append([ri, a, b])
 
 # Meio-fio (André 2026-11-30: "não sei se é o que tá faltando um meio fio... tá muito feio"): uma fileira de pedras
 # irregulares, meio enterradas, na costura entre o calçamento e a terra da beirada (calcada_musgo.gdshader meio_fio),
@@ -904,16 +988,20 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
 			pts[i] = [p, ld, ponta]
 			if i > 1:
 				_sem_mato(p, TRILHA_LARG * 0.5 + 0.15)
+		var lin := func(j: int, s: float) -> Array:
+			var P2: Vector2 = pts[j][0] + pts[j][1] * s * TRILHA_LARG / 2.0
+			var v := _assenta(Vector3(P2.x, y0, P2.y), 0.03)
+			return [v, minf(TRILHA_LARG / 2.0 - absf(s) * TRILHA_LARG / 2.0, float(pts[j][2]))]
+		# cada ponto da trilha uma vez só (eram 2 a 3 contas iguais por ponto): bordas[j] = [esquerda, meio, direita]
+		var bordas: Array = []
+		for j in pts.size():
+			bordas.append([lin.call(j, -1.0), lin.call(j, 0.0), lin.call(j, 1.0)])
 		for i in pts.size() - 1:
-			var lin := func(j: int, s: float) -> Array:
-				var P2: Vector2 = pts[j][0] + pts[j][1] * s * TRILHA_LARG / 2.0
-				var v := _assenta(Vector3(P2.x, y0, P2.y), 0.03)
-				return [v, minf(TRILHA_LARG / 2.0 - absf(s) * TRILHA_LARG / 2.0, float(pts[j][2]))]
-			for s in [[-1.0, 0.0], [0.0, 1.0]]:
-				var A: Array = lin.call(i, s[0])
-				var B: Array = lin.call(i, s[1])
-				var Cc: Array = lin.call(i + 1, s[1])
-				var D: Array = lin.call(i + 1, s[0])
+			for s in [[0, 1], [1, 2]]:
+				var A: Array = bordas[i][s[0]]
+				var B: Array = bordas[i][s[1]]
+				var Cc: Array = bordas[i + 1][s[1]]
+				var D: Array = bordas[i + 1][s[0]]
 				for q in [A, Cc, B, A, D, Cc]: # ordem que deixa a face de cima virada para o céu (a de baixo fica escura)
 					st.set_normal(Vector3.UP)
 					st.set_uv2(Vector2(q[1], 0.0))
