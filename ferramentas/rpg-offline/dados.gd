@@ -165,6 +165,16 @@ static func gema_info(id: String) -> Array:
 const PETS := [["raptor", "raptor", "Filhote de Raptor", 3000, 0.15, 0.5], ["tricera", "triceratops", "Filhote de Tricerátops", 25000, 0.25, 0.45],
 	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35]]
 
+# poderes das peças Lendárias e Míticas: id -> [nome, o que faz]
+const PODERES := {
+	"eco": ["Eco", "10% de chance de o golpe bater duas vezes"],
+	"chama": ["Chama", "os golpes queimam: 25% do ataque por segundo durante 3 segundos"],
+	"geada": ["Geada", "12% de chance de congelar o inimigo por 1,5 segundo"],
+	"vida": ["Vida", "cada inimigo derrotado cura 3% da vida"],
+	"trovao": ["Trovão", "o golpe crítico solta um raio em até 2 inimigos perto"],
+	"furia": ["Fúria", "+1% de ataque a cada 10% de vida que falta"],
+}
+
 # montarias: [id, nome, preço, nível mínimo, velocidade (x a corrida)]
 const CAVALOS := [["castanho", "Cavalo Castanho", 600, 5, 1.6], ["negro", "Cavalo Negro", 8000, 40, 1.8],
 	["branco", "Cavalo Branco", 40000, 100, 2.0], ["fogo", "Corcel de Brasa", 200000, 200, 2.25]]

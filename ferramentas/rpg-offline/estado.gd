@@ -301,6 +301,8 @@ static func gerar_equip(base: String, nv: int, rar: int, tier := -1) -> Dictiona
 			v *= 1.0 + nv * 0.05
 		it.afx.append([a.stat, snappedf(v, 0.1)])
 	if rar >= 4:
+		it["poder"] = D.PODERES.keys().pick_random()
+	if rar >= 4:
 		it.nome = ["Lâmina", "Glória", "Fúria", "Aurora", "Eclipse", "Tormenta"].pick_random() + " " + it.nome if base == "espada" else it.nome + " " + ["Lendário", "Ancestral", "dos Heróis", "Sagrado"].pick_random()
 	return it
 
@@ -439,6 +441,15 @@ static func stats() -> Dictionary:
 static func poder() -> int:
 	var t := stats()
 	return int(t.atk * 3 + t.def * 2.5 + t.hp * 0.35 + t.crit * 10)
+
+# poderes lendários vestidos: id -> quantas peças têm
+static func poderes() -> Dictionary:
+	var r := {}
+	for k in s.equip:
+		var it = s.equip[k]
+		if it is Dictionary and it.has("poder"):
+			r[it.poder] = int(r.get(it.poder, 0)) + 1
+	return r
 
 # ---------------- desmontar equipamento: vira essência, fragmentos e (se for raro) pedra rúnica ----------------
 static func desmonte(it: Dictionary) -> Dictionary:

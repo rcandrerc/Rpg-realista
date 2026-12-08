@@ -1348,13 +1348,17 @@ func _escolher_alvo() -> void:
 
 func _ataque_atual(base: float) -> float:
 	var a := base
+	var pd := E.poderes()
+	if pd.has("furia"):
+		var falta := 1.0 - clampf(float(E.s.hp) / maxf(1.0, E.stats().hp), 0.0, 1.0)
+		a *= 1.0 + falta * 0.1 * int(pd.furia)
 	if agora() < buffs.get("grito", 0.0):
 		a *= 1.35
 	if agora() < buffs.get("furia", 0.0):
 		a *= 1.25
 	return a
 
-func _bater(m: Monstro, base: float, forte := false) -> void:
+func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	if not m.vivo():
 		return
 	var st := E.stats()
@@ -1380,6 +1384,42 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 		_matou(m)
 	elif m.estado == "vagar":
 		m.estado = "perseguir"
+	if com_poder:
+		_poderes_golpe(m, base, crit)
+
+# poderes das peças lendárias quando ela acerta
+func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
+	var pd := E.poderes()
+	if pd.is_empty():
+		return
+	var t := agora()
+	if pd.has("eco") and randf() < 0.1 * int(pd.eco):
+		_agendar(t + 0.15, func():
+			if is_instance_valid(m) and m.vivo():
+				_numero(m.position + Vector3(0, m.altura_cabeca() + 0.4, 0), "Eco!", Color(0.8, 0.7, 1.0), 0.9)
+				_bater(m, base, false, false))
+	if pd.has("chama") and m.vivo():
+		var q: float = E.stats().atk * 0.25 * int(pd.chama)
+		for k in 3:
+			_agendar(t + 1.0 + k, func():
+				if is_instance_valid(m) and m.vivo():
+					_particulas(m.position + Vector3(0, m.altura_cabeca() * 0.5, 0), Color(1.0, 0.5, 0.1), 6, 1.5, 0.4, 0.1, 1.0, 60.0)
+					_bater(m, q, false, false))
+	if pd.has("geada") and m.vivo() and not m.chefe and randf() < 0.12 * int(pd.geada):
+		m.atordoado_ate = maxf(m.atordoado_ate, t + 1.5)
+		_numero(m.position + Vector3(0, m.altura_cabeca() + 0.4, 0), "Congelado!", Color(0.6, 0.85, 1.0), 0.9)
+		_particulas(m.position + Vector3(0, m.altura_cabeca() * 0.5, 0), Color(0.7, 0.9, 1.0), 12, 2.0, 0.5, 0.12, 0.0, 80.0)
+	if pd.has("trovao") and crit:
+		var n := 0
+		for o in monstros:
+			if o != m and o.vivo() and o.position.distance_to(m.position) < 6.0:
+				_linha_luz(m.position + Vector3(0, 1.0, 0), o.position + Vector3(0, 1.0, 0), Color(0.7, 0.85, 1.0), 0.25)
+				_bater(o, base * 0.6, false, false)
+				n += 1
+				if n >= 2 * int(pd.trovao):
+					break
+		if n > 0:
+			som("q_raio_1", randf_range(1.0, 1.2))
 
 func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true) -> void:
 	var f := _frente()
@@ -1532,6 +1572,10 @@ func _explosao_elite(c: Vector3) -> void:
 		_ferir_heroi(E.stats().hp * 0.15)
 
 func _matou(m: Monstro) -> void:
+	var pdv := E.poderes()
+	if pdv.has("vida"):
+		var cura: float = E.stats().hp * 0.03 * int(pdv.vida)
+		E.s.hp = minf(E.stats().hp, E.s.hp + cura)
 	# companheiro aprende com cada luta
 	if pet and is_instance_valid(pet) and not _pet_dados.is_empty():
 		var pid := String(_pet_dados[0])

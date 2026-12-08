@@ -256,6 +256,9 @@ func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
 				txt += "  (%s%s)" % ["+" if dif > 0 else "", _num(k, dif)]
 				cor = Color(0.5, 1.0, 0.5) if dif > 0 else Color(1, 0.5, 0.45)
 		pai.add_child(_rotulo(txt, 19, cor))
+	if it.has("poder") and D.PODERES.has(it.poder):
+		var pw: Array = D.PODERES[it.poder]
+		pai.add_child(_rotulo("Poder %s: %s" % [pw[0], pw[1]], 18, Color(1.0, 0.65, 0.2)))
 	var gs: Array = it.get("gemas", [])
 	var ocupados := gs.filter(func(x): return String(x) != "").size()
 	pai.add_child(_rotulo("Engastes: %d/%d ocupados (Forja > Gemas)" % [ocupados, D.engastes(it)], 16, Color(0.75, 0.65, 0.95)))
@@ -989,6 +992,7 @@ const GUIA := [
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
 	["Aprimorar habilidades", "Em Herói > Habilidades, cada habilidade sobe até +10 com ouro e Essência (Pedra Rúnica a partir do +6): +12% de dano e 3% menos espera por nível."],
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
+	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
