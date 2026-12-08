@@ -2144,31 +2144,45 @@ func _j_epilogo() -> void:
 
 # ================= mercenários =================
 func _j_mercenarios() -> void:
-	var v := _painel("Mercenários", 900, 520)
+	var v := _painel("Mercenários", 900, 560)
 	v.add_child(_rotulo("Contrate alguém para lutar do seu lado por %d minutos (tempo real). Recontratar a mesma pessoa soma o tempo. O preço acompanha o seu nível." % D.MERC_MIN, 17, Color(0.85, 0.8, 0.7)))
 	var at := E.merc_ativo()
 	if not at.is_empty():
 		var falta := int(E.s.merc.ate) - int(Time.get_unix_time_from_system())
 		v.add_child(_rotulo("Com você agora: %s · faltam %d min" % [at[1], int(ceil(falta / 60.0))], 20, Color(0.7, 0.9, 1.0)))
-	var l := _rolagem(v)
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 24)
+	v.add_child(fila)
 	for x in D.MERCENARIOS:
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 14)
-		l.add_child(linha)
-		var rt := _retrato(String(x[1]).get_slice(",", 0))
-		rt.custom_minimum_size = Vector2(150, 170)
-		linha.add_child(rt)
-		var info := VBoxContainer.new()
-		info.alignment = BoxContainer.ALIGNMENT_CENTER
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(info)
-		info.add_child(_rotulo(String(x[1]), 23, OURO))
-		info.add_child(_rotulo("Golpe: %d%% do seu ataque · Especial: %s" % [int(float(x[3]) * 100), x[5]], 17, Color(0.85, 0.8, 0.7)))
 		var p := E.merc_preco(x)
 		var mesmo: bool = not at.is_empty() and at[0] == x[0]
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.95, 0.6) if mesmo else Color(0.6, 0.48, 0.3), Color(0.12, 0.1, 0.08, 0.96), 3 if mesmo else 2))
+		pc.custom_minimum_size = Vector2(380, 0)
+		fila.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		pc.add_child(cv)
+		var rt := _retrato(String(x[1]).get_slice(",", 0))
+		rt.custom_minimum_size = Vector2(360, 200)
+		cv.add_child(rt)
+		var nm := _rotulo(String(x[1]), 23, OURO)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(nm)
+		var fx := HBoxContainer.new()
+		fx.alignment = BoxContainer.ALIGNMENT_CENTER
+		fx.add_theme_constant_override("separation", 14)
+		cv.add_child(fx)
+		fx.add_child(_tile("atacar", "%d%%" % int(float(x[3]) * 100), "do seu ataque", null, Color(1, 0.75, 0.5), Vector2(120, 112)))
+		var ds := _rotulo(String(x[5]), 16, Color(0.85, 0.8, 0.7))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.custom_minimum_size = Vector2(220, 0)
+		ds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fx.add_child(ds)
 		var b := _botao(("Mais %d min" % D.MERC_MIN if mesmo else "Contratar") + " · %d ouro" % p, _contratar.bind(String(x[0])), int(E.s.ouro) >= p)
-		b.custom_minimum_size = Vector2(260, 56)
-		linha.add_child(b)
+		b.custom_minimum_size = Vector2(0, 54)
+		cv.add_child(b)
 
 func _contratar(id: String) -> void:
 	jogo.contratar_merc(id)
