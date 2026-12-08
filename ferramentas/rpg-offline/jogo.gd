@@ -4338,6 +4338,15 @@ func _auto_mover() -> Vector2:
 	if E.s.hp < st.hp * 0.35 and t >= cooldowns.get("pocao", 0.0) and (E.qtd("pocao_vida") + E.qtd("pocao_vida_g")) > 0:
 		usar_pocao()
 		return Vector2.ZERO
+	# golpe supremo cheio: solta em chefe/elite ou quando há vários por perto
+	if supremo >= 100.0 and E.s.nivel >= 5:
+		var perto := 0
+		for mm in monstros:
+			if mm.vivo() and Vector2(mm.position.x - hp.x, mm.position.z - hp.z).length() < 7.0:
+				perto += 1
+		if m.chefe or m.elite or perto >= 3:
+			golpe_supremo()
+			return Vector2.ZERO
 	var habs: Array = hud.habilidades()
 	for i in habs.size():
 		var h: Dictionary = habs[i]
