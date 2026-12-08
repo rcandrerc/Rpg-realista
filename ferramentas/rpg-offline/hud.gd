@@ -159,6 +159,14 @@ func _montar_botoes() -> void:
 		botoes.append({"id": b[0], "ret": Rect2(x, 8, 120, 48), "texto": b[1]})
 		x += 128
 
+var _ef_cache := {}
+func _tex_ef(id: String) -> Texture2D:
+	if not _ef_cache.has(id):
+		var a := "res://icones/hab/%s.svg" % id
+		var b := "res://icones/%s.png" % id
+		_ef_cache[id] = load(a) if ResourceLoader.exists(a) else (load(b) if ResourceLoader.exists(b) else null)
+	return _ef_cache[id]
+
 # figurinhas da barra do alto
 var _ic_barra_cache := {}
 func _ic_barra(id: String) -> Texture2D:
@@ -221,40 +229,47 @@ func _draw() -> void:
 		_txt("Maestria %d" % int(E.s.get("mestre", 0)), Vector2(214, 108), 15, Color(1.0, 0.85, 0.4))
 	else:
 		_txt("XP %.1f%%" % (kxp * 100.0), Vector2(228, 108), 15, Color(0.8, 0.7, 1.0))
-	# linha de efeitos ativos embaixo do quadro: [texto, cor]
+	# efeitos ativos embaixo do quadro, em figurinhas: [ícone, cor, tempo curto]
 	var ef := []
 	if E.s.pontos > 0:
-		ef.append(["+%d pontos" % int(E.s.pontos), Color(0.5, 1.0, 0.5)])
+		ef.append(["poderoso", Color(0.5, 1.0, 0.5), "+%d" % int(E.s.pontos)])
 	if E.s.buff_xp > 0.0:
-		ef.append(["Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Color(1, 0.9, 0.4)])
+		ef.append(["pocao_xp", Color(1, 0.9, 0.4), "%dm" % int(ceil(E.s.buff_xp / 60.0))])
 	var cm: Dictionary = E.s.get("comida", {})
 	if float(cm.get("resta", 0.0)) > 0.0 and D.ITENS.has(cm.get("id", "")):
-		ef.append(["%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], D.ITENS[cm.id].cor])
+		ef.append([E.icone_item(String(cm.id))[0], D.ITENS[cm.id].cor, "%dm" % int(ceil(float(cm.resta) / 60.0))])
 	if jogo.aurora_vis > 0.5:
-		ef.append(["Aurora boreal", Color(0.5, 1.0, 0.8)])
+		ef.append(["chuva", Color(0.5, 1.0, 0.8), "XP"])
 	if float(E.s.get("descansado", 0.0)) > 0.0:
-		ef.append(["Descansado %d min" % int(ceil(float(E.s.descansado) / 60.0)), Color(1, 0.8, 0.5)])
+		ef.append(["lenha", Color(1, 0.8, 0.5), "%dm" % int(ceil(float(E.s.descansado) / 60.0))])
 	var dz: Dictionary = E.s.get("desejo", {})
 	if float(dz.get("resta", 0.0)) > 0.0:
-		ef.append(["Desejo %d min" % int(ceil(float(dz.resta) / 60.0)), Color(0.85, 0.85, 1.0)])
+		ef.append(["nova", Color(0.85, 0.85, 1.0), "%dm" % int(ceil(float(dz.resta) / 60.0))])
 	var ol: Dictionary = E.s.get("oleo", {})
 	if float(ol.get("resta", 0.0)) > 0.0 and D.PODERES.has(ol.get("p", "")):
-		ef.append(["Óleo %s %d min" % [D.PODERES[ol.p][0], int(ceil(float(ol.resta) / 60.0))], Color(1, 0.75, 0.45)])
+		ef.append(["veneno", Color(1, 0.75, 0.45), "%dm" % int(ceil(float(ol.resta) / 60.0))])
 	if E.relogio < jogo.buffs.get("grito", 0.0):
-		ef.append(["Grito de Guerra", Color(1, 0.6, 0.3)])
+		ef.append(["grito", Color(1, 0.6, 0.3), "%ds" % int(ceil(jogo.buffs.grito - E.relogio))])
 	elif E.relogio < jogo.buffs.get("furia", 0.0):
-		ef.append(["Fúria do Gigante", Color(1, 0.5, 0.3)])
+		ef.append(["furia", Color(1, 0.5, 0.3), "%ds" % int(ceil(jogo.buffs.furia - E.relogio))])
 	elif E.relogio < jogo.buffs.get("veneno", 0.0):
-		ef.append(["Lâminas Envenenadas", Color(0.5, 1.0, 0.5)])
+		ef.append(["veneno", Color(0.5, 1.0, 0.5), "%ds" % int(ceil(jogo.buffs.veneno - E.relogio))])
 	elif int(jogo.buffs.get("evasao_crit", 0)) > 0:
-		ef.append(["Crítico x%d" % int(jogo.buffs.evasao_crit), Color(0.8, 0.7, 1.0)])
-	var xe := 12.0
-	var ye := 134.0
+		ef.append(["golpe_fatal", Color(0.8, 0.7, 1.0), "x%d" % int(jogo.buffs.evasao_crit)])
+	var xe := 14.0
+	var ye := 130.0
 	for e in ef:
-		var larg: float = fonte_negrito.get_string_size(String(e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0
-		if xe + larg > 425.0 and xe > 12.0:
+		var curto: String = e[2]
+		var larg: float = 30.0 + fonte_negrito.get_string_size(curto, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10.0
+		if xe + larg > 425.0 and xe > 14.0:
 			break
-		_txt(String(e[0]), Vector2(xe, ye), 16, e[1], true)
+		var cc := Vector2(xe + 13, ye)
+		draw_circle(cc, 14, Color(0.08, 0.07, 0.06, 0.85))
+		draw_arc(cc, 14, 0, TAU, 24, e[1], 2.0)
+		var tx_e: Texture2D = e[0] if e[0] is Texture2D else _tex_ef(String(e[0]))
+		if tx_e != null:
+			draw_texture_rect(tx_e, Rect2(cc - Vector2(10, 10), Vector2(20, 20)), false, e[1] if (not (e[0] is Texture2D) and ResourceLoader.exists("res://icones/hab/%s.svg" % e[0])) else Color(1, 1, 1))
+		_txt(curto, Vector2(xe + 30, ye + 6), 14, e[1], true)
 		xe += larg
 	# --- missão atual ---
 	_missao()
