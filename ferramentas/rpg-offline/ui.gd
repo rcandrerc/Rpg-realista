@@ -833,6 +833,8 @@ const GUIA := [
 	["Coleta e pesca", "Minere, corte e colha nos mundos. No cais da vila dá para pescar: espere a boia afundar e puxe."],
 	["Masmorras", "Cada andar pede uma chave do mundo (Bancada ou Loja). As masmorras vão até o andar 15; o Abismo Etéreo não tem fim."],
 	["Eventos", "Hordas aparecem no mapa de tempos em tempos. Um monstro dourado às vezes surge e foge: derrote em 45 segundos para ganhar tesouro."],
+	["Acampamento", "Todo mundo tem um acampamento na entrada: mercador viajante (loja), batedora com dicas e o Totem do Desafio, que chama um eco do chefe no seu nível a cada 8 minutos (gema, Pedra Rúnica e equipamento)."],
+	["Bandidos", "Acampamentos abandonados viraram esconderijo de bandidos, com Capitão ou Capitã. Humanos carregam o dobro de ouro."],
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
