@@ -14,12 +14,15 @@ for (const a of bairros) {
 const s = new Simulacao(MAPA_CLAREIRA);
 for (const V of mundo) {
   const achados = [];
+  // o Bairro do Noroeste de Aurora guarda a Casa do Comércio no canto da rua (André 2026-12-08: "logo entrando na cidade, à
+  // direita tem uma área gigante vazia. Transfere pra lá"): os 5 terrenos continuam cabendo, de 10 x 10
+  const L = V.id === 'aurora_no' ? 10 : 12;
   for (let z = Math.round(V.area.z - V.area.rz); z < V.area.z + V.area.rz && achados.length < 5; z++)
     for (let x = Math.round(V.area.x - V.area.rx); x < V.area.x + V.area.rx && achados.length < 5; x++) {
-      const R = { x0: x, z0: z, x1: x + 12, z1: z + 12 };
+      const R = { x0: x, z0: z, x1: x + L, z1: z + L };
       if (!motivoTerreno(R, achados)) achados.push(R);
     }
-  ok(achados.length === 5, `${V.nome}: cabem ${achados.length} terrenos de 12 x 12`);
+  ok(achados.length === 5, `${V.nome}: cabem ${achados.length} terrenos de ${L} x ${L}`);
   let alt = [Infinity, -Infinity];
   for (const R of achados) for (let x = R.x0; x <= R.x1; x += 2) for (let z = R.z0; z <= R.z1; z += 2) { const h = relevo(x, z); alt = [Math.min(alt[0], h), Math.max(alt[1], h)]; }
   ok(alt[0] > 0.5 && alt[1] - alt[0] < 0.6, `${V.nome}: terrenos no plano (de ${alt[0].toFixed(2)} a ${alt[1].toFixed(2)} m)`);
