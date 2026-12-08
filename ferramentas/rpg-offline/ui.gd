@@ -1144,50 +1144,75 @@ func _usar_titulo(id: String) -> void:
 	refazer()
 
 func _j_conquistas() -> void:
-	var v := _painel("Conquistas (%d/%d)" % [E.s.conquistas.size(), D.CONQUISTAS.size()])
+	var v := _painel("Conquistas (%d/%d)" % [E.s.conquistas.size(), D.CONQUISTAS.size()], 1220, 650)
 	v.add_child(_rotulo("Glória: cada conquista recebida dá +0,4%% de ataque, vida e defesa (agora +%s%%). Uma conquista recebida pode virar seu título." % ("%.1f" % (E.s.conquistas.size() * 0.4)).replace(".", ","), 17, Color(0.85, 0.8, 0.7)))
 	var c := _rolagem(v)
-	for cq in D.CONQUISTAS:
+	var g := _grade_simples(c, 3)
+	# prontas primeiro, depois as em andamento, por último as recebidas
+	var ordem: Array = D.CONQUISTAS.duplicate()
+	var peso := func(cq) -> int:
+		if E.s.conquistas.has(cq[0]):
+			return 2
+		return 0 if E.progresso_conquista(cq) >= int(cq[3]) else 1
+	ordem.sort_custom(func(x, y): return peso.call(x) < peso.call(y))
+	for cq in ordem:
 		var feita: bool = E.s.conquistas.has(cq[0])
 		var prog := E.progresso_conquista(cq)
 		var pronta: bool = not feita and prog >= int(cq[3])
-		var linha := _cartao()
-		c.add_child(linha.get_parent())
+		var pc := PanelContainer.new()
+		pc.custom_minimum_size = Vector2(380, 0)
+		pc.add_theme_stylebox_override("panel", _moldura(Color(0.5, 1.0, 0.5) if pronta else (OURO if feita else Color(0.42, 0.35, 0.26)), Color(0.12, 0.1, 0.08, 0.96), 3 if pronta else 2))
+		g.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		pc.add_child(cv)
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
+		cv.add_child(linha)
 		linha.add_child(_medalha(String(cq[2]), feita, pronta))
 		var info := VBoxContainer.new()
-		info.add_theme_constant_override("separation", 2)
+		info.add_theme_constant_override("separation", 0)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
-		info.add_child(_rotulo(String(cq[1]), 20, OURO if not feita else Color(0.55, 0.8, 0.5)))
-		info.add_child(_rotulo("%s  ·  %d/%d" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3])], 15, Color(0.85, 0.8, 0.7)))
+		info.add_child(_rotulo(String(cq[1]), 19, OURO if not feita else Color(0.55, 0.8, 0.5)))
+		var ds := _rotulo("%s  ·  %d/%d" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3])], 14, Color(0.85, 0.8, 0.7))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.custom_minimum_size = Vector2(280, 0)
+		info.add_child(ds)
 		var bp := ProgressBar.new()
-		bp.custom_minimum_size = Vector2(300, 8)
+		bp.custom_minimum_size = Vector2(0, 8)
 		bp.show_percentage = false
 		bp.max_value = int(cq[3])
 		bp.value = min(prog, int(cq[3]))
-		info.add_child(bp)
+		cv.add_child(bp)
 		var pr := HBoxContainer.new()
 		pr.add_theme_constant_override("separation", 4)
-		linha.add_child(pr)
-		pr.add_child(_rotulo("%d ouro" % int(cq[4]), 15, Color(1, 0.85, 0.35)))
-		pr.get_child(0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cv.add_child(pr)
+		var ou := _tile("passe_forja", "", "", null, Color(1, 0.85, 0.35), Vector2(44, 44))
+		pr.add_child(ou)
+		var lo := _rotulo("%d" % int(cq[4]), 15, Color(1, 0.85, 0.35))
+		lo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pr.add_child(lo)
 		for id in cq[5]:
 			if D.ITENS.has(id):
-				pr.add_child(_celula({"id": id, "q": int(cq[5][id])}, func(): pass, false, 52))
+				pr.add_child(_celula({"id": id, "q": int(cq[5][id])}, func(): pass, false, 44))
+		var esp := Control.new()
+		esp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pr.add_child(esp)
 		if feita:
 			var usando: bool = String(E.s.get("titulo", "")) == cq[0]
 			var r := _botao("Tirar título" if usando else "Usar título", _usar_titulo.bind("" if usando else String(cq[0])))
-			r.custom_minimum_size = Vector2(180, 50)
+			r.custom_minimum_size = Vector2(130, 44)
 			if usando:
 				r.add_theme_color_override("font_color", OURO)
-			linha.add_child(r)
-		else:
-			var b := _botao("Receber" if pronta else "Em andamento", func():
+			pr.add_child(r)
+		elif pronta:
+			var b := _botao("Receber", func():
 				E.receber_conquista(cq)
 				jogo.som("nivel")
-				refazer(), pronta)
-			b.custom_minimum_size = Vector2(180, 50)
-			linha.add_child(b)
+				refazer())
+			b.custom_minimum_size = Vector2(130, 44)
+			pr.add_child(b)
 
 # medalha da conquista: círculo com a figura do tipo (dourada se recebida, brilhando se pronta)
 const ICONE_CONQ := {"abates": "espada", "nivel": "pocao_xp", "chefes": "reliquia_epica", "coleta": "minerio_cobre", "peixes": "lambari",
