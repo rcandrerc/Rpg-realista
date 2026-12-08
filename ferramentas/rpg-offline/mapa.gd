@@ -756,6 +756,9 @@ func _moradores() -> void:
 			"O Abismo Etéreo não tem fundo, sabia? Dizem que ninguém chegou ao fim."]],
 	]
 	for c in lista:
+		_por_morador(c)
+
+func _por_morador(c: Array) -> void:
 		var n = Npc.new()
 		add_child(n)
 		n.montar(c[1], c[2], c[3], c[4])
@@ -1322,6 +1325,23 @@ func montar_mundo(t: int) -> void:
 	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x + 3, altura(acamp.x + 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
 	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x - 3, altura(acamp.x - 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
 	pontos["entrada"] = Vector3(acamp.x, 0, acamp.y - 4)
+	# mercador viajante e batedora no acampamento
+	var pl := Vector3(acamp.x - 8.5, 0, acamp.y - 3.5)
+	por("res://modelos/props/Stall_Empty.gltf", Vector3(pl.x, altura(pl.x, pl.z), pl.z), PI * 0.5, 1.0)
+	estacao("loja", "Mercador Viajante", pl)
+	solidos.append([Vector2(pl.x, pl.z), 1.0])
+	_por_morador(["Gaspar, mercador viajante", "Superhero_Male_FullBody", "Male_Peasant", ["Hair_Beard", "Hair_SimpleParted", "Eyebrows_Regular"], Color(0.5, 0.48, 0.45),
+		Vector3(pl.x - 1.6, 0, pl.z), PI * 0.5, "idle", [],
+		["Poção aqui mesmo, sem voltar à vila! Um pouquinho mais cara de alma, mas o preço é o mesmo.", "Vendo o que você achar no caminho. Peso a menos na mochila!",
+		"Cuidado com os monstros de nível alto perto do chefe."]])
+	var falas_b: Array = [["Os bichos aqui são mansos. Treine aqui antes de ir para o norte.", "O chefe dos campos fica no fim da estrada. Leve poções."],
+		["Na mata, aranhas e vespas atacam em bando. Gire a espada!", "As vespas cospem de longe. Role para desviar."],
+		["No deserto, o Tirano das Dunas manda. Ele investe em linha reta: saia do caminho!", "Os dinossauros grandes têm muita vida. Use as habilidades."],
+		["No gelo, tudo é mais forte. Gemas de defesa ajudam muito.", "Monstros de gelo deixam você lento. Não fique parada."],
+		["O vulcão é quente demais para quem não aprimorou o equipamento.", "Os golens de magma batem forte. Desvie e contra-ataque!"],
+		["O Abismo Etéreo... poucos voltam daqui. A masmorra daqui não tem fim.", "Depois do nível 300, cada batalha ainda deixa você mais forte."]]
+	_por_morador(["Íris, batedora", "Superhero_Female_FullBody", "Female_Ranger", ["Hair_Buns", "Eyebrows_Female"], Color(0.1, 0.08, 0.07),
+		Vector3(acamp.x + 3.5, 0, acamp.y + 3.0), PI, "guarda", [], falas_b[clampi(t, 0, 5)]])
 	# entrada da masmorra: arco de pedra com portal vermelho
 	var pm := Vector3(p_mas.x, altura(p_mas.x, p_mas.y), p_mas.y)
 	portal(pm, Color(1.0, 0.4, 0.2), -lado * PI * 0.5)
