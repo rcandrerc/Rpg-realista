@@ -726,13 +726,17 @@ func _j_mochila() -> void:
 
 # ================= descanso (tempo fora do jogo) =================
 func _j_descanso() -> void:
-	var v := _painel("Bem-vinda de volta!", 640.0, 330.0)
+	var v := _painel("Bem-vinda de volta!", 640.0, 340.0)
 	var fora: int = int(dados.get("fora", 0))
 	v.add_child(_rotulo("Você ficou fora %dh %02dmin. Enquanto isso, a Yukmei treinou sozinha%s:" % [fora / 60, fora % 60, " (conta no máximo 8 h)" if fora > 480 else ""], 20))
-	v.add_child(_rotulo("+%d de experiência" % int(dados.get("xp", 0)), 26, Color(0.75, 0.6, 1.0)))
-	v.add_child(_rotulo("+%d de ouro" % int(dados.get("ouro", 0)), 26, Color(1, 0.85, 0.35)))
+	var fd := HBoxContainer.new()
+	fd.alignment = BoxContainer.ALIGNMENT_CENTER
+	fd.add_theme_constant_override("separation", 14)
+	v.add_child(fd)
+	fd.add_child(_tile("pocao_xp", "+%d" % int(dados.get("xp", 0)), "experiência", null, Color(0.75, 0.6, 1.0), Vector2(170, 140)))
+	fd.add_child(_tile("passe_forja", "+%d" % int(dados.get("ouro", 0)), "ouro", null, Color(1, 0.85, 0.35), Vector2(170, 140)))
 	if int(dados.get("niveis", 0)) > 0:
-		v.add_child(_rotulo("Subiu %d nível(is)! Agora nível %d." % [int(dados.niveis), int(E.s.nivel)], 24, Color(0.6, 1.0, 0.6)))
+		fd.add_child(_tile("poderoso", "+%d nível(is)" % int(dados.niveis), "agora nível %d" % int(E.s.nivel), null, Color(0.6, 1.0, 0.6), Vector2(170, 140)))
 	var b := _botao("Continuar", func():
 		if E.diario_pronto():
 			abrir("diario")
@@ -3426,10 +3430,15 @@ func _j_masmorra() -> void:
 			grade.add_child(b)
 
 func _j_vitoria() -> void:
-	var v := _painel("Masmorra vencida! Andar %d" % int(dados.andar), 760, 560)
+	var v := _painel("Masmorra vencida! Andar %d" % int(dados.andar), 760, 470)
 	var tempo: float = dados.tempo
-	v.add_child(_rotulo("Tempo: %d:%02d" % [int(tempo) / 60, int(tempo) % 60], 22))
-	v.add_child(_rotulo("+%d experiência   +%d ouro" % [int(dados.xp), int(dados.ouro)], 22, Color(1, 0.85, 0.35)))
+	var fv := HBoxContainer.new()
+	fv.alignment = BoxContainer.ALIGNMENT_CENTER
+	fv.add_theme_constant_override("separation", 14)
+	v.add_child(fv)
+	fv.add_child(_tile("passe_vesper", "%d:%02d" % [int(tempo) / 60, int(tempo) % 60], "tempo", null, Color(0.7, 0.9, 1.0), Vector2(160, 130)))
+	fv.add_child(_tile("pocao_xp", "+%d" % int(dados.xp), "experiência", null, Color(0.75, 0.6, 1.0), Vector2(160, 130)))
+	fv.add_child(_tile("passe_forja", "+%d" % int(dados.ouro), "ouro", null, Color(1, 0.85, 0.35), Vector2(160, 130)))
 	v.add_child(_rotulo("Também ganhou essências, fragmentos e talvez pedras rúnicas.", 18, Color(0.8, 0.75, 0.65)))
 	var l := _grade(v, 9)
 	for it in dados.premios:
