@@ -81,3 +81,10 @@ ok(!s.naDungeon(j) && !j.corrida && sai?.poco === 1, `corrida perdida: o herói 
 for (let i = 0; i < 20 * 3; i++) s.passo(0.05);
 const card = s.aliadosInfo(j).find((c) => c.id === 'chama')?.missao;
 ok(card?.feito === 'falhou' && /acabou sem vitória/.test(card.mot || ''), `cartão: falhou com o motivo (${card?.mot})`);
+// André 2026-12-08 ("andando lá por baixo, tá dando sinais do mapa da parte de cima"): na caverna/dungeon o aviso de zona
+// de guerra/segura do mapa de cima não aparece; quem sai recebe o aviso de como está lá fora
+{ const H = s.adicionarJogador('H', 'Heroína', undefined, { conta: 803 }); H.criando = false; H.prog.nivel = 72; s.passo(0.05);
+  const avisos = []; const e1 = s.evento.bind(s); s.evento = (e) => { if (e.t === 'aviso' && e.para === 'H') avisos.push(e.texto); return e1(e); };
+  const n = D.nos[2]; Object.assign(H, { x: n.x, y: n.y, z: n.z }); H.caverna = { desde: s.tempo }; H.guerraAvisado = true; H.guerraAvisoT = -1e9;
+  for (let i = 0; i < 20 * 10; i++) s.passo(0.05);
+  ok(!avisos.some((t) => /Zona/.test(t)), `na dungeon sem aviso de zona do mapa de cima (${avisos.join(' | ') || 'nenhum'})`); }
