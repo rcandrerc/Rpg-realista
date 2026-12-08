@@ -413,9 +413,10 @@ func _draw() -> void:
 	if faixa_tempo > 0.0:
 		var af := clampf(faixa_tempo, 0.0, 1.0) * clampf((3.0 - faixa_tempo) * 4.0, 0.0, 1.0)
 		var yf := s.y * 0.2
-		draw_rect(Rect2(0, yf - 46, s.x, 92), Color(0, 0, 0, 0.45 * af))
-		draw_rect(Rect2(0, yf - 46, s.x, 2), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af))
-		draw_rect(Rect2(0, yf + 44, s.x, 2), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af))
+		# faixa que some nas pontas (não risca os painéis dos cantos)
+		_faixa_suave(yf - 46, 92, Color(0, 0, 0, 0.5 * af), s.x)
+		_faixa_suave(yf - 46, 2, Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), s.x)
+		_faixa_suave(yf + 44, 2, Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), s.x)
 		var esc: float = 1.0 + max(0.0, faixa_tempo - 2.7) * 1.5
 		_txt(faixa_txt, Vector2(0, yf + 10), int(48 * esc), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		if faixa_sub != "":
@@ -985,3 +986,11 @@ func _physics_process(_dt: float) -> void:
 	# atacar segurado: continua o combo
 	if jogo and not jogo.titulo and "atacar" in toques.values():
 		jogo.atacar()
+
+
+func _faixa_suave(y: float, h: float, cor: Color, w: float) -> void:
+	var xs := [w * 0.22, w * 0.34, w * 0.66, w * 0.78]
+	var cl := Color(cor.r, cor.g, cor.b, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(xs[0], y), Vector2(xs[1], y), Vector2(xs[1], y + h), Vector2(xs[0], y + h)]), PackedColorArray([cl, cor, cor, cl]))
+	draw_rect(Rect2(xs[1], y, xs[2] - xs[1], h), cor)
+	draw_polygon(PackedVector2Array([Vector2(xs[2], y), Vector2(xs[3], y), Vector2(xs[3], y + h), Vector2(xs[2], y + h)]), PackedColorArray([cor, cl, cl, cor]))

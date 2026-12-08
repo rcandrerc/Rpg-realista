@@ -1339,6 +1339,9 @@ func _mover_camera(k: float) -> void:
 var _sacou_em := -99.0
 func _sacar_arma() -> void:
 	_sacou_em = agora()
+	if heroi.arma_guardada and not heroi.montado:
+		# som de sacar a lâmina das costas
+		som("espada", 1.25)
 	heroi.guardar_arma(false)
 
 func atacar() -> void:
