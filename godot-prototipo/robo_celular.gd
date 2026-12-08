@@ -167,6 +167,8 @@ func _process(dt: float) -> void:
 			pos = Vector2(m.heroi.position.x, m.heroi.position.z)
 			print("CELULAR entrou no servidor em %.1f s" % t)
 		return
+	if _na_capa(on):
+		return
 	if modo == "passeio":
 		if banco_i < BANCO.size() and t - entrou_t >= AQUECE + dur - BANCO_S:
 			_bancada(dt)
@@ -174,9 +176,8 @@ func _process(dt: float) -> void:
 			_andar(dt)
 	else:
 		_jogar(dt)
-	if t - entrou_t < AQUECE:
-		return
-	_medir(dt)
+	if t - entrou_t >= AQUECE and t - jogo_desde >= AQUECE: # AQUECE s depois de conectar e depois de a capa sair
+		_medir(dt)
 	if t - entrou_t >= AQUECE + dur:
 		_terminar("")
 
@@ -205,6 +206,49 @@ func _andar(dt: float) -> void:
 	if prox:
 		etapa = (etapa + 1) % passeio.size()
 		etapa_t = 0.0
+
+# A capa na tela depois de conectar (2026-12-08, Galaxy A15 do Test Lab): o robô contava "entrou" na conexão, mas o
+# celular ficou ~100 s num quadro parado montando a entrada, a conexão caiu (wsl_peer "ready_state != STATE_OPEN") e o
+# jogo voltou para a tela inicial. O robô seguiu andando e medindo atrás da capa por 10 minutos (e o Auto, que não mexe
+# com a capa na tela, ficou no degrau 0). Agora, com a capa na tela, ele não anda nem mede: espera o jogo aparecer e, se
+# o botão Entrar voltou, toca de novo, como o jogador faria. Cada volta fica nos problemas e no relatório.
+var capa_desde := -1.0 # t em que a capa apareceu (-1 = o jogo está na tela)
+var capa_s := 0.0 # s com a capa na tela depois de conectar
+var capa_voltas := 0 # vezes que a tela inicial voltou (o botão Entrar apareceu de novo)
+var _capa_entrar := false # nesta capa o botão Entrar já apareceu
+var jogo_desde := -1000.0 # t em que a capa saiu da tela (os primeiros AQUECE s do jogo também ficam fora da medida)
+
+func _na_capa(on) -> bool:
+	if not (on.capa and on.capa.visible):
+		if capa_desde >= 0.0:
+			capa_s += t - capa_desde
+			print("CELULAR jogo na tela t=%.0f s (capa por %.0f s)" % [t - entrou_t, t - capa_desde])
+			capa_desde = -1.0
+			jogo_desde = t
+			if m.heroi:
+				pos = Vector2(m.heroi.position.x, m.heroi.position.z) # o servidor pode ter posto o herói em outro lugar
+		return false
+	if capa_desde < 0.0:
+		capa_desde = t
+		_capa_entrar = false
+		print("CELULAR capa na tela t=%.0f s: %s | %s" % [t - entrou_t, on.carregando.text if on.carregando and on.carregando.visible else "",
+			on.aviso_login.text if on.aviso_login else ""])
+	var botao: bool = on.b_continuar != null and on.b_continuar.is_visible_in_tree()
+	if botao and not _capa_entrar:
+		_capa_entrar = true
+		capa_voltas += 1
+		var txt := "A tela inicial voltou depois de entrar (t=%.0f s): %s" % [t - entrou_t, on.titulo.text if on.titulo else ""]
+		print("CELULAR " + txt)
+		if problemas.size() < 20:
+			problemas.append(txt)
+	if botao and t - apertou_t > 3.0:
+		apertou_t = t
+		n_toques += 1
+		print("CELULAR toque %d em Entrar (t=%.0f s depois de conectar)" % [n_toques, t - entrou_t])
+		on.b_continuar.pressed.emit()
+	if t - entrou_t >= AQUECE + dur: # o tempo acabou com a capa na tela: o relatório sai assim mesmo
+		_terminar("a capa ficou na tela" if trechos.is_empty() else "")
+	return true
 
 # ---------- bancada de gráficos (fim do passeio) ----------
 func _bancada(dt: float) -> void:
@@ -617,7 +661,8 @@ func _terminar(erro: String) -> void:
 		"grafico": cfg.get_value("config", "grafico", -1), "entrou_s": snappedf(entrou_t, 0.1),
 		"fps": snappedf(q / max(s, 0.001), 0.1), "fps_min": snappedf(fps_min, 1.0) if fps_min < 999.0 else null, "segundos": roundi(s), "quadros": q,
 		"travadas": {"acima100": n100, "acima250": n250, "acima1000": n1000, "piores": travadas}, "trechos": tr,
-		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro}
+		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro,
+		"capa": {"voltas": capa_voltas, "s": roundi(capa_s + (t - capa_desde if capa_desde >= 0.0 else 0.0))}}
 	# com que qualidade terminou: nível, Auto e o degrau dele (0 = cheio), escala 3D, sombra e limite de FPS
 	var gr = m.grafico if m else null
 	if gr:
@@ -634,7 +679,7 @@ func _terminar(erro: String) -> void:
 		var x: Dictionary = tr[n]
 		print("CELULAR trecho ", JSON.stringify({"nome": n, "fps": x.fps, "p50": x.p50, "p95": x.p95, "gpu": x.gpu, "gpu_max": x.gpu_max,
 			"cpu": x.cpu, "proc": x.proc, "cham": x.cham, "tri": x.tri, "obj": x.obj, "seg": x.seg, "degraus": x.degraus}))
-	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "qualidade": r.get("qualidade", {})}))
+	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "capa": r.capa, "qualidade": r.get("qualidade", {})}))
 	print("CELULAR fim ", JSON.stringify(r))
 	var agora := int(Time.get_unix_time_from_system() * 1000.0)
 	var rel := {"turno": str(config().get("turno", "tl")).substr(0, 40), "tipo": "celular", "fisico": true,
