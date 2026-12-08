@@ -3875,9 +3875,12 @@ export const VILAS_MUNDO = [
     cidade: {
       acende: 'f3',
       praca: { x: 200, z: 1085, r: 10 }, // Praça das Luzes (calçada branca); a estrada passa no meio dela
+      // a banca da Lume (André 2026-12-08: "uma vendinha que em vez de tá virada pra rua, tá virada pro mato"): no lugar
+      // fixo, de frente para a estrada do mar (a conta das mini vilas virava a banca para o totem, que fica na grama)
+      banca: { x: 185.4, z: 1063.6, ry: 1.4 },
       // ruas de pedra branca: em cima das estradas que já existem (do Portão do Mar à praça, para o leste até o Templo,
       // para o oeste até a Pousada) e a nova, da praça ao Paço
-      ruas: [['e_aurora', (x, z) => z >= 1009.5 && z < 1084.6 && x > 185 && x < 215], [[200.4, 1013], [205.6, 1013]], // (a rua de pedra começa antes do Portão do Mar, na frente da Casa do Comércio: era 1024,5) e o caminho da estrada até a porta da Casa do Comércio
+      ruas: [['e_aurora', (x, z) => z >= 1024.5 && z < 1084.6 && x > 185 && x < 215], [[192.13, 1048.7], [188.62, 1047.88]], // a estrada até a praça e o caminho da estrada até a porta da Casa do Comércio
         ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
         ['e_aurora_n', (x, z) => x >= 136 && x <= 201 && z > 1080 && z < 1100], [[200, 1093], [200, 1146.6]],
         [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]], // e os caminhos até a porta do Templo e da Pousada
@@ -3886,11 +3889,12 @@ export const VILAS_MUNDO = [
       pecas: [
         { n: 'portao', m: 'aurora_portao', x: 198.3, z: 1023, ry: -0.184 }, // Portão do Mar, na estrada do cais
         // Casa do Comércio de Aurora (André 2026-12-08: "uma casa do comércio em Aurora, no mesmo esquema... outros NPCs"):
-        // a mesma Casa do Comércio grande do Rio Claro (leilão, reset, alquimia e Guilda), de entrar a pé. Dentro da cidade
-        // não cabe (os corredores entre os 4 bairros dos terrenos têm 14 m), então fica logo do lado do Portão do Mar, na
-        // estrada do cais: no chão plano da cidade (3,3 m; o alicerce de pedra cobre 1,4 m no lado do mar), a porta virada
-        // para a estrada (oeste), a 2,9 m da borda dos terrenos do Bairro do Nordeste
-        { n: 'comercio', m: 'comercio_grande', x: 216, z: 1013, ry: -Math.PI / 2 },
+        // a mesma Casa do Comércio grande do Rio Claro (leilão, reset, alquimia e Guilda), de entrar a pé. Primeiro ficou
+        // fora da cidade, do lado do Portão do Mar (216, 1013); André 2026-12-08: "ficou fora da cidade, do lado esquerdo.
+        // Logo entrando na cidade, à direita tem uma área gigante vazia. Transfere pra lá": entrando pelo Portão do Mar, à
+        // direita da estrada, no canto da rua do Bairro do Noroeste (os terrenos ficam no resto do bairro: a Casa entra como
+        // praça, terreno nenhum em cima dela), a porta virada para a estrada (leste), de frente para a Rua do Mercado
+        { n: 'comercio', m: 'comercio_grande', x: 178.5, z: 1045.5, ry: 1.34 },
         { n: 'fonte', m: 'aurora_fonte', x: 204.5, z: 1079.5, ry: 0 }, // a fonte e a Chama de Aethra, no canto da praça sem estrada
         // Rua do Mercado, do lado leste da estrada do mar (a estrada encosta no bairro do noroeste)
         { n: 'padaria', m: 'sobrado_4x4', x: 203.5, z: 1034, ry: -Math.PI / 2 },
@@ -3959,7 +3963,7 @@ export const VILAS_MUNDO = [
       ],
       // lampiões dos dois lados das ruas e barris, caixotes, bancos e carroças encostados nas casas (sólidos)
       enfeites: [
-        { m: 'lampiao', x: 204.5, z: 1009.7, ry: 0 }, { m: 'lampiao', x: 204.5, z: 1016.3, ry: 0 }, // na entrada da Casa do Comércio (como no Rio Claro)
+        { m: 'lampiao', x: 189.87, z: 1044.78, ry: 1.34 }, { m: 'lampiao', x: 188.36, z: 1051.21, ry: 1.34 }, // na entrada da Casa do Comércio (como no Rio Claro)
         { m: 'lampiao', x: 197.8, z: 1038, ry: -0.255 },
         { m: 'lampiao', x: 195.4, z: 1048.1, ry: -0.213 },
         { m: 'lampiao', x: 193.4, z: 1062.5, ry: -0.023 },
@@ -4287,7 +4291,13 @@ for (const V of VILAS_TERRENO) for (const t of TOTENS.lista) if (Math.hypot(t.x 
 // e as peças das mini vilas do mundo grande (ferraria e banca do Porto, banca de Aurora...): terreno nenhum em cima delas
 for (const V of VILAS_TERRENO) for (const W of VILAS_MUNDO) {
   if (Math.hypot(W.x - V.area.x, W.z - V.area.z) > Math.max(V.area.rx, V.area.rz) + W.raio + 6) continue;
-  for (const c of W.casas) { const M = MODELOS_VILA[c.m]; V.estradas.push(praca(c.x, c.z, (M.w == null ? M.r : Math.hypot(M.w, M.d) / 2) + 1)); }
+  for (const c of W.casas) {
+    const M = MODELOS_VILA[c.m];
+    // a Casa do Comércio grande (24 x 20) de Aurora fica no canto do Bairro do Noroeste (André 2026-12-08): um círculo em
+    // volta dela comia meio bairro (não cabiam mais 5 terrenos); faixas de 3 m que cobrem só o retângulo dela + 1 m
+    if (M.entra) { for (let lz = -M.d / 2; lz <= M.d / 2 + 0.01; lz += 2) V.estradas.push({ largura: 3, pontos: [naPeca(c, -M.w / 2 - 1, lz), naPeca(c, M.w / 2 + 1, lz)] }); continue; }
+    V.estradas.push(praca(c.x, c.z, (M.w == null ? M.r : Math.hypot(M.w, M.d) / 2) + 1));
+  }
   if (W.banca) V.estradas.push(praca(W.banca.x, W.banca.z, 3));
   for (const e of W.enfeites) V.estradas.push(praca(e.x, e.z, (MODELOS_VILA[e.m].r || 0.6) + 1));
 }

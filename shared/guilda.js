@@ -247,7 +247,7 @@ export const Guilda = {
     const nv = j.prog.nivel, lo = min ?? Math.max(1, nv - GUILDA.faixa);
     let b = null, md = ate;
     for (const c of this.cacas) {
-      const D = c.def; if (D.boss || D.mundo || (D.nivel || 1) < lo || (D.nivel || 1) > nv + 3 || zonaFechadaEm(j.prog, D.x, D.z)) continue;
+      const D = c.def; if (D.boss || D.tunel || (D.nivel || 1) < lo || (D.nivel || 1) > nv + 3 || zonaFechadaEm(j.prog, D.x, D.z)) continue;
       const d = Math.hypot(D.x - j.x, D.z - j.z); if (d < md) { md = d; b = D; }
     }
     return b;

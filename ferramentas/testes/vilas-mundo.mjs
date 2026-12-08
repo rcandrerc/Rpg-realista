@@ -1,7 +1,7 @@
 // As mini vilas do mundo grande (história v2, Entrega 3; esboço aprovado pelo André 2026-11-11): casas em volta do
 // totem, sólidas (parede que se escala, telhado de andar em cima), gente e estações fora das casas, árvore nenhuma
 // dentro. Uso: node ferramentas/testes/vilas-mundo.mjs
-import { Simulacao, MAPA_CLAREIRA, VILAS_MUNDO, TOTENS, ESTACOES_PUBLICAS, Terreno } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, VILAS_MUNDO, TOTENS, ESTACOES_PUBLICAS, Terreno, motivoTerreno } from '../../shared/index.js';
 import { MODELOS_VILA, distRuas, distRet, CALCADA } from '../../shared/vilas.js';
 import { ESTRADAS_MUNDO } from '../../shared/mundo.js';
 import { npcApareceu } from '../../shared/historia.js';
@@ -98,7 +98,8 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
     ok(c.desnivel <= 2.3, `Aurora ${c.n}: alicerce cobre o desnível (${c.desnivel} m)`);
     // nada em cima dos bairros (terrenos dos jogadores): nem um canto dentro da área de nenhum
     const cs = R ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [c.x + a * M.w / 2 * Math.cos(c.ry) + b * M.d / 2 * Math.sin(c.ry), c.z - a * M.w / 2 * Math.sin(c.ry) + b * M.d / 2 * Math.cos(c.ry)]) : [[c.x, c.z]];
-    ok(bairros.every((b) => cs.every(([x, z]) => Math.hypot(x - b.area.x, z - b.area.z) > b.area.rx + (R ? 1 : M.r + 1))), `Aurora ${c.n}: fora dos bairros dos terrenos`);
+    // (a Casa do Comércio fica no canto da rua do Bairro do Noroeste, pedido do André 2026-12-08: conferida lá embaixo)
+    if (c.n !== 'comercio') ok(bairros.every((b) => cs.every(([x, z]) => Math.hypot(x - b.area.x, z - b.area.z) > b.area.rx + (R ? 1 : M.r + 1))), `Aurora ${c.n}: fora dos bairros dos terrenos`);
     if (!M.portao) ok(ESTRADAS_MUNDO.every((e) => e.curva.every(([x, z]) => dist(x, z) > 2.6)), `Aurora ${c.n}: fora da estrada`);
     ok(MAPA_CLAREIRA.mata.every((a) => dist(a.x, a.z) > 1), `Aurora ${c.n}: nenhuma árvore dentro`);
   }
@@ -165,7 +166,15 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
   ok(s.pertoDoLeiloeiro({ x: em(0, -4.6)[0], z: em(0, -4.6)[1] }), 'Aurora: o leilão abre na frente do balcão do Aurélio');
   ok(s.pertoDaGuilda({ x: N('v_valquiria').x + 1, z: N('v_valquiria').z }), 'Aurora: a Guilda abre perto da Valquíria');
   ok(MAPA_CLAREIRA.mata.every((a) => distRet({ x: K.x, z: K.z, ry: K.ry, w: 26, d: 22 }, a.x, a.z) > 0 && distRuas(V.ruas, a.x, a.z) > CALCADA.largura / 2 + 1), 'Aurora: nenhuma árvore na Casa do Comércio nem na rua dela');
-  ok(VILAS_TERRENO.filter((b) => b.bairro).every((b) => [[-12, -10], [12, -10], [12, 10], [-12, 10]].every(([a, c]) => Math.hypot(em(a, c)[0] - b.area.x, em(a, c)[1] - b.area.z) > b.area.rx + 2)), 'Aurora: a Casa do Comércio a mais de 2 m dos terrenos dos bairros');
+  // André 2026-12-08 ("ficou fora da cidade... logo entrando na cidade, à direita tem uma área gigante vazia. Transfere pra
+  // lá"): entrando pelo Portão do Mar, à direita da estrada, no canto da rua do Bairro do Noroeste; o bairro guarda a Casa
+  // como praça (terreno nenhum em cima dela) e o resto dele continua para os terrenos
+  const po = V.casas.find((c) => c.n === 'portao'), no = VILAS_TERRENO.find((b) => b.id === 'aurora_no');
+  ok(Math.hypot(K.x - no.area.x, K.z - no.area.z) < no.area.rx + 6 && K.z > po.z && K.x < po.x, 'Aurora: a Casa do Comércio logo depois do Portão do Mar, à direita de quem entra');
+  ok([[0, 0], [-10, -8], [10, -8], [-10, 8], [10, 8], [0, 10.5]].every(([a, c]) => { const [x, z] = em(a, c); return !!motivoTerreno({ x0: x - 2, z0: z - 2, x1: x + 2, z1: z + 2 }, []); }), 'Aurora: o Bairro do Noroeste não deixa terreno em cima da Casa do Comércio');
+  ok(VILAS_TERRENO.filter((b) => b.bairro && b !== no).every((b) => [[-12, -10], [12, -10], [12, 10], [-12, 10]].every(([a, c]) => Math.hypot(em(a, c)[0] - b.area.x, em(a, c)[1] - b.area.z) > b.area.rx + 2)), 'Aurora: a Casa do Comércio longe dos outros bairros');
+  const bc = V.banca, rua = ESTRADAS_MUNDO.find((e) => e.id === 'e_aurora').curva.reduce((m, p) => Math.hypot(p[0] - bc.x, p[1] - bc.z) < Math.hypot(m[0] - bc.x, m[1] - bc.z) ? p : m);
+  ok(Math.cos(Math.atan2(rua[0] - bc.x, rua[1] - bc.z) - bc.ry) > 0.9, 'Aurora: a banca da Lume de frente para a estrada (não para o mato)');
   const lamp = V.enfeites.filter((e) => e.m === 'lampiao' && Math.hypot(e.x - em(0, 11.5)[0], e.z - em(0, 11.5)[1]) < 4);
   ok(lamp.length === 2 && lamp.every((e) => Math.abs(e.y - alturaMundo(G, e.x, e.z)) < 0.1), 'Aurora: os dois lampiões da entrada no chão');
 }

@@ -50,8 +50,8 @@ float vruido(vec2 p) {
 vec3 pedra_viva(vec3 rocha, vec3 p, float incl) {
 	float mr = vruido(p.xz * 0.11 + p.y * 0.07) * 0.6 + vruido(p.xz * 0.37 - p.y * 0.21 + 3.7) * 0.4;
 	rocha *= mix(0.74, 1.16, mr);
-	float fenda = smoothstep(0.9, 0.985, 1.0 - abs(vruido(vec2(p.x + p.z, p.y * 2.3) * 0.42) * 2.0 - 1.0));
-	return rocha * (1.0 - fenda * 0.38 * smoothstep(0.3, 0.6, incl));
+	// (2026-12-08) as fendas escuras viravam rabiscos ondulados: saíram, ficam só as manchas grandes
+	return rocha;
 }
 void fragment() {
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

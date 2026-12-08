@@ -2599,6 +2599,8 @@ func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 			v.no.visible = true
 			v.vel = 0.0
 			v.erase("partes") # as caixas do carrinho são refeitas no lugar novo
+			v.erase("parado_k") # e assenta de novo no lugar novo (_assentado)
+			v.erase("movel")
 			if v.has("pontos"):
 				v.pontos = [] # o rastro do barco começa de novo onde ele aparece
 			return v
@@ -2709,6 +2711,12 @@ func _process_parte(dt: float) -> void:
 	for chave in veic:
 		var v: Dictionary = veic[chave]
 		var no: Node3D = v.no
+		# FPS (Poco do André, 08/12: parado na base Brasil, o "transporte" pesava 36 a 111 ms por segundo, com os carrinhos
+		# dos líderes parados nas bases): carrinho parado que já assentou (_assentado) não tem nada para mexer no quadro, a
+		# conta de baixo daria o mesmo. As caixas dele seguem no chão (terreno.gd moveis)
+		if v.tipo == "c" and not v.dirigindo and _assentado(v, dt):
+			moveis_novos.append(v.movel)
+			continue
 		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto
 		var pisa = null
 		if a_pe and (v.tipo == "c" or v.tipo == "n") and v.has("partes"):
@@ -2747,8 +2755,9 @@ func _process_parte(dt: float) -> void:
 		if v.tipo == "c":
 			var partes_antes: Array = v.get("partes", [])
 			v.partes = _partes(v)
+			v.movel = {"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes}
 			if not dirigindo_eu:
-				moveis_novos.append({"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes})
+				moveis_novos.append(v.movel)
 			if pisa != null:
 				_levar(partes_antes, v.partes, pisa)
 		elif v.tipo == "n": # navio sólido (André 2026-11-21): convés, amurada, mastros e a carga viram chão e parede
@@ -2768,6 +2777,8 @@ func _process_parte(dt: float) -> void:
 				if v.tipo == "b":
 					_remar(v, corpo, dt)
 				_rastro(v, no, dt)
+		if v.tipo == "c":
+			_mexeu(v, no)
 		# quem está sentado nele (o carrinho e o barquinho; no navio o herói fica de pé no leme)
 		if v.dirigindo and v.tipo != "n":
 			if dirigindo_eu:
@@ -2827,6 +2838,35 @@ func _process_parte(dt: float) -> void:
 					_perto_g = g
 		m.hud.mostrar_botao("pegar_pack", _perto_g != "")
 		_atualizar_painel()
+
+# Carrinho assentado (FPS, Poco do André 08/12): ninguém dirige, o servidor manda o mesmo lugar, quebrado ou não igual, e o
+# nó não mexeu (_mexeu) por PARADO_S segundos (as molas do quadro a quadro já pararam: a mais lenta, a velocidade das
+# rodas, é dt * 6). Aí o quadro dele não refaz nada: chão, inclinação, rodas, motor e caixas dariam o mesmo. A cada
+# PARADO_CONFERE segundos ele faz a conta inteira de novo num quadro: se o chão embaixo mudou (base, casa nova), o nó
+# mexe e ele volta a fazer a conta todo quadro até assentar de novo.
+const PARADO_S := 2.0
+const PARADO_CONFERE := 0.5
+func _assentado(v: Dictionary, dt: float) -> bool:
+	var k := Vector4(float(v.x), float(v.z), float(v.ry), 1.0 if v.quebrado else 0.0)
+	if not v.has("parado_k") or v.parado_k != k:
+		v.parado_k = k
+		v.parado_t = 0.0
+		return false
+	v.parado_t = float(v.get("parado_t", 0.0)) + dt
+	if float(v.parado_t) < PARADO_S or not v.has("movel"):
+		return false
+	# cada um num pedaço diferente do meio segundo: os carrinhos que assentaram juntos não conferem todos no mesmo quadro
+	v.confere_t = float(v.get("confere_t", randf() * PARADO_CONFERE)) - dt
+	if float(v.confere_t) > 0.0:
+		return true
+	v.confere_t = PARADO_CONFERE
+	return false
+
+func _mexeu(v: Dictionary, no: Node3D) -> void:
+	var xf: Transform3D = no.transform
+	if not v.has("parado_xf") or not (v.parado_xf as Transform3D).is_equal_approx(xf):
+		v.parado_t = 0.0
+	v.parado_xf = xf
 
 # Carrinho sólido (André 2026-11-13): as caixas de shared/transporte.js caixasCarrinho, no trator e na carreta (que gira
 # no engate). terreno.gd usa o topo delas como chão. A conta da carreta é a mesma do servidor.

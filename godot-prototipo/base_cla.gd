@@ -17,14 +17,25 @@ const VE_NOME := 60.0
 func _init(principal) -> void:
 	m = principal
 
+# Ronda 2026-12-08 (Poco do André, 24 h): montar todas as bases de novo custava ~2,9 s num quadro só. O servidor manda a
+# lista inteira a cada entrada na sala (2 vezes numa entrada nova, 1 numa volta rápida: server/index.js enviarLotes) e
+# quando qualquer base muda: 13 travadas de 2,9 a 8,0 s logo depois de entrar de novo (12 na volta do segundo plano, 1 no
+# reinício do servidor) e 1 de 3,1 s numa base que mudou. Se veio igual ao que já está montado, não há nada a refazer
+var _montou := false
 func do_servidor(ev: Dictionary) -> void:
-	bases = ev.get("lista", []) if ev.get("lista") is Array else []
-	meu = str(ev.get("meu", ""))
-	amigas = ev.get("amigas", []) if ev.get("amigas") is Array else []
-	_chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	var lista: Array = ev.get("lista", []) if ev.get("lista") is Array else []
+	var meu_novo := str(ev.get("meu", ""))
+	var amigas_novas: Array = ev.get("amigas", []) if ev.get("amigas") is Array else []
+	if _montou and meu_novo == meu and amigas_novas == amigas and lista == bases:
+		return
+	_montou = true
+	bases = lista
+	meu = meu_novo
+	amigas = amigas_novas
+	var chao_mudou := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
 	_por_solidos()
 	_por_vilas()
-	_por_enfeites()
+	_por_enfeites(chao_mudou) # só as bases que mudaram (o chão mudou: todas, as estacas e os nomes ficam no chão)
 	_por_forja()
 	_tirar_arvores()
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
@@ -164,18 +175,21 @@ func dist_bau() -> float:
 		return INF
 	return Vector2(float(B.bau.x) - m.heroi.position.x, float(B.bau.z) - m.heroi.position.z).length()
 
+# Ronda 2026-12-08: os sólidos das bases saem do terreno.gd de uma vez só, pela marca "da_base". Antes era um erase por
+# sólido, e cada erase varria a lista inteira comparando dicionário (~1.100 sólidos x ~100 das bases: 30 ms no PC a cada
+# base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
 func _por_solidos() -> void:
 	var T = m.terreno
 	if T == null:
 		return
-	for r in _sol:
-		T.solidos.erase(r)
-		T.casas.erase(r)
+	if not _sol.is_empty():
+		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
+		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
 	_sol.clear()
 	for B in bases:
 		for s in B.get("sol", []):
 			var r := {"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
-				"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R)}
+				"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true}
 			_sol.append(r)
 	T.solidos.append_array(_sol)
 	T.casas.append_array(_sol)
@@ -223,7 +237,7 @@ func sem_mato(x: float, z: float) -> bool:
 	return false
 
 var _t_salao := 0.0
-func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
+func _salao_da_base(raiz: Node3D, B: Dictionary, C, saloes: Array) -> void:
 	if C == null:
 		return
 	for p in B.get("pecas", []):
@@ -235,7 +249,7 @@ func _salao_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 		C.juntar_malhas(no)
 		no.position = Vector3(float(p.x), float(p.y), float(p.z))
 		raiz.add_child(no)
-		_saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO, "castelo": str(p.m) == "salao_castelo"})
+		saloes.append({"no": no, "ret": Rect2(float(p.x) - w / 2.0, float(p.z) - d / 2.0, w, d), "porta": no.get_node_or_null("porta_salao"), "abre": 0.0, "bx": float(p.x), "bz": float(p.z) + d / 2.0, "piso": float(p.y) + C.PISO_SALAO, "castelo": str(p.m) == "salao_castelo"})
 
 # a porta de duas folhas do salão abre sozinha quando o herói chega a 9 m da frente e fecha quando ele sai (só desenho: o servidor
 # deixa o vão livre, ninguém fica preso)
@@ -343,85 +357,130 @@ func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 			raiz.add_child(mi)
 
 # o Baú do Clã na porta do salão, as estacas nos cantos dos lotes e os nomes (clã em cima do salão, dono em cada lote)
-func _por_enfeites() -> void:
-	for n in _nos:
-		if is_instance_valid(n):
-			n.queue_free()
-	_nos.clear()
-	var antes_ret: Array = []
-	for S: Dictionary in _saloes:
-		antes_ret.append(S.ret)
-	_saloes.clear()
-	var antes_sm: Array = _sem_mato
-	_sem_mato = []
+# Ronda 2026-12-08: só a base que mudou é montada de novo. Antes, qualquer mudança (nível, recruta entrando num lote, a
+# taxa) apagava e montava o desenho de TODAS as bases: no PC 225-229 ms por mudança (agora 31-50 ms); no Poco, 3,1 s
+# numa base que mudou. A base que veio igual à que está montada fica como está (o salão até guarda a porta aberta); a que
+# mudou ou saiu sai, a nova entra, e o mato e os móveis do salão só se refazem nas áreas delas. Com o chão novo
+# (tudo = true) todas são montadas de novo, porque as estacas e os nomes ficam no chão
+var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "saloes": Array, "sem_mato": Array}
+func _por_enfeites(tudo := false) -> void:
 	var C = m.get("construcao")
+	var velhas := _montadas
+	var ficam := {}
 	for B in bases:
-		var raiz := Node3D.new()
-		raiz.name = "Base_" + str(B.k)
-		add_child(raiz)
-		_nos.append(raiz)
-		if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla"):
-			var bau: Node3D = C._copia("bau_cla") # _copia: o modelo guardado é escondido (até 2026-11-22 o baú não aparecia)
-			bau.position = Vector3(float(B.bau.x), float(B.bau.y), float(B.bau.z))
-			raiz.add_child(bau)
-		# a bigorna embaixo do telheiro da forja (Nv 4+): a forja do clã serve de bigorna (André 2026-11-22: "mostra q tenho
-		# fornalha mas n aparece")
-		if C != null and B.get("forja") is Dictionary and C._modelos.has("bigorna"):
-			var bg: Node3D = C._copia("bigorna")
-			bg.position = Vector3(float(B.forja.x), _chao(float(B.forja.x), float(B.forja.z)), float(B.forja.z))
-			raiz.add_child(bg)
-			# a fornalha no fundo do galpão (André 2026-11-23: "o fogão sumiu de novo"); a bigorna fica na frente, do lado de fora
-			if B.forja.has("fx") and C._modelos.has("fornalha"):
-				var fo: Node3D = C._copia("fornalha")
-				var piso := _chao(float(B.forja.fx), float(B.forja.fz))
-				for p in B.get("pecas", []):
-					if str(p.m) == "forja":
-						piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
-				fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
-				raiz.add_child(fo)
-		if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
-			var bc: Node3D = C._copia("bancada")
-			bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
-			raiz.add_child(bc)
-		# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
-		# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
-		if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
-			var me: Node3D = C._copia("mesa_cla")
-			me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
-			me.rotation.y = float(B.mesa.get("ry", 0.0))
-			raiz.add_child(me)
-		_muro_da_base(raiz, B, C)
-		_salao_da_base(raiz, B, C)
-		for q in B.get("pecas", []): # o chão do salão (castelo) e da forja: sem grama em cima nem colada
-			var sq := str(q.m)
-			if sq.begins_with("salao_"):
-				_sem_mato.append(Rect2(float(q.x) - float(q.w) / 2.0 - 2.2, float(q.z) - float(q.d) / 2.0 - 2.2, float(q.w) + 4.4, float(q.d) + 4.4))
-			elif sq == "forja":
-				_sem_mato.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
-		var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
-		var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
-		raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
-		for l in B.get("lotes", []):
-			var x0 := float(l[1])
-			var z0 := float(l[2])
-			var x1 := float(l[3])
-			var z1 := float(l[4])
-			for q in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]:
-				raiz.add_child(_estaca(Vector3(q.x, _chao(q.x, q.y), q.y)))
-			var dono := str(l[5]) if l.size() > 5 else ""
-			var cx := (x0 + x1) / 2.0
-			var cz := (z0 + z1) / 2.0
-			raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
+		var k := str(B.k)
+		var e = velhas.get(k)
+		if e != null and not tudo and not ficam.has(k) and is_instance_valid(e.raiz) and e.B == B:
+			ficam[k] = e
+	var antes_ret: Array = []
+	var antes_sm: Array = []
+	for k in velhas: # as bases que mudaram ou saíram: o desenho velho sai antes de o novo entrar
+		if ficam.has(k):
+			continue
+		var e: Dictionary = velhas[k]
+		if is_instance_valid(e.raiz):
+			# o nó velho fica até o fim do quadro (queue_free); com outro nome, o novo fica com "Base_<chave>" (com o nome
+			# repetido o Godot chamaria o novo de "@Node3D@N")
+			e.raiz.name = "Saindo_%d" % e.raiz.get_instance_id()
+			e.raiz.queue_free()
+		for S: Dictionary in e.saloes:
+			antes_ret.append(S.ret)
+		antes_sm.append_array(e.sem_mato)
+	var novas := {}
+	var feitas: Array = []
+	for B in bases:
+		var k := str(B.k)
+		if novas.has(k):
+			continue
+		if ficam.has(k):
+			novas[k] = ficam[k]
+			continue
+		var f := _enfeites_da_base(B, C)
+		novas[k] = f
+		feitas.append(f)
+	_montadas = novas
+	_nos.clear()
+	_saloes.clear()
+	_sem_mato = []
+	for k in _montadas:
+		var e: Dictionary = _montadas[k]
+		_nos.append(e.raiz)
+		_saloes.append_array(e.saloes)
+		_sem_mato.append_array(e.sem_mato)
 	var CO = m.get("construcao")
 	if CO != null: # os móveis dentro do salão acompanham o piso de tábuas (aparece, some ou muda de lugar com o salão)
 		for r: Rect2 in antes_ret:
 			CO.chao_mudou(r)
-		for S: Dictionary in _saloes:
-			CO.chao_mudou(S.ret)
+		for f: Dictionary in feitas:
+			for S: Dictionary in f.saloes:
+				CO.chao_mudou(S.ret)
 	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
-		for r: Rect2 in antes_sm + _sem_mato:
+		var areas: Array = antes_sm.duplicate()
+		for f: Dictionary in feitas:
+			areas.append_array(f.sem_mato)
+		for r: Rect2 in areas:
 			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 
+# o desenho de uma base: baú, forja, mesa, muro, salão, o nome do clã e os lotes (estacas e nome do dono)
+func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
+	var saloes: Array = []
+	var sem: Array = []
+	var raiz := Node3D.new()
+	raiz.name = "Base_" + str(B.k)
+	add_child(raiz)
+	if C != null and B.get("bau") is Dictionary and C._modelos.has("bau_cla"):
+		var bau: Node3D = C._copia("bau_cla") # _copia: o modelo guardado é escondido (até 2026-11-22 o baú não aparecia)
+		bau.position = Vector3(float(B.bau.x), float(B.bau.y), float(B.bau.z))
+		raiz.add_child(bau)
+	# a bigorna embaixo do telheiro da forja (Nv 4+): a forja do clã serve de bigorna (André 2026-11-22: "mostra q tenho
+	# fornalha mas n aparece")
+	if C != null and B.get("forja") is Dictionary and C._modelos.has("bigorna"):
+		var bg: Node3D = C._copia("bigorna")
+		bg.position = Vector3(float(B.forja.x), _chao(float(B.forja.x), float(B.forja.z)), float(B.forja.z))
+		raiz.add_child(bg)
+		# a fornalha no fundo do galpão (André 2026-11-23: "o fogão sumiu de novo"); a bigorna fica na frente, do lado de fora
+		if B.forja.has("fx") and C._modelos.has("fornalha"):
+			var fo: Node3D = C._copia("fornalha")
+			var piso := _chao(float(B.forja.fx), float(B.forja.fz))
+			for p in B.get("pecas", []):
+				if str(p.m) == "forja":
+					piso = float(p.y) + 0.03 # o piso de pedra do galpão (shared/base.js montarBase)
+			fo.position = Vector3(float(B.forja.fx), piso, float(B.forja.fz)) # a boca da fornalha olha para a frente (+z)
+			raiz.add_child(fo)
+	if C != null and B.get("forja") is Dictionary and B.forja.has("bx") and C._modelos.has("bancada"):
+		var bc: Node3D = C._copia("bancada")
+		bc.position = Vector3(float(B.forja.bx), _chao(float(B.forja.bx), float(B.forja.bz)), float(B.forja.bz))
+		raiz.add_child(bc)
+	# a Mesa do Clã na frente do salão (André 2026-11-25, shared/base.js montarBase); recolhida, ela é peça do lote 1
+	# (construcao.gd desenha) e aqui não vem. A comida e o jantar ficam com o jantar.gd
+	if C != null and B.get("mesa") is Dictionary and C._modelos.has("mesa_cla") and not B.mesa.has("peca"):
+		var me: Node3D = C._copia("mesa_cla")
+		me.position = Vector3(float(B.mesa.x), _chao(float(B.mesa.x), float(B.mesa.z)), float(B.mesa.z))
+		me.rotation.y = float(B.mesa.get("ry", 0.0))
+		raiz.add_child(me)
+	_muro_da_base(raiz, B, C)
+	_salao_da_base(raiz, B, C, saloes)
+	for q in B.get("pecas", []): # o chão do salão (castelo) e da forja: sem grama em cima nem colada
+		var sq := str(q.m)
+		if sq.begins_with("salao_"):
+			sem.append(Rect2(float(q.x) - float(q.w) / 2.0 - 2.2, float(q.z) - float(q.d) / 2.0 - 2.2, float(q.w) + 4.4, float(q.d) + 4.4))
+		elif sq == "forja":
+			sem.append(Rect2(float(q.x) - 4.0, float(q.z) - 4.0, 8.0, 8.0))
+	var cor := Color("8fd0ff") if str(B.get("raca", "")) == "geada" else Color("ff9a3c")
+	var hz := float(B.z) - float(B.get("centro", 14)) / 2.0 + 4.0
+	raiz.add_child(_nome("Clã %s · Nv %d" % [str(B.n), int(B.nv)], Vector3(float(B.x), _chao(float(B.x), hz) + 9.5, hz), cor, 64))
+	for l in B.get("lotes", []):
+		var x0 := float(l[1])
+		var z0 := float(l[2])
+		var x1 := float(l[3])
+		var z1 := float(l[4])
+		for q in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]:
+			raiz.add_child(_estaca(Vector3(q.x, _chao(q.x, q.y), q.y)))
+		var dono := str(l[5]) if l.size() > 5 else ""
+		var cx := (x0 + x1) / 2.0
+		var cz := (z0 + z1) / 2.0
+		raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
+	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
@@ -668,10 +727,11 @@ func _rio_em(g: Dictionary, k: int) -> bool:
 	var rio: String = g.get("rio", "")
 	return rio.length() > k and rio.unicode_at(k) > 48
 
-func _chao_das_bases() -> void:
+# true: o chão mudou (aplainou ou desfez) e o desenho das bases tem que ir para o chão novo
+func _chao_das_bases() -> bool:
 	var T = m.terreno
 	if T == null or T.mundo_g.is_empty():
-		return
+		return false
 	var lista: Array = []
 	for B in bases:
 		var c = B.get("chao")
@@ -680,7 +740,7 @@ func _chao_das_bases() -> void:
 	lista.sort_custom(func(a, b): return str(a.k) < str(b.k))
 	var sig := JSON.stringify(lista)
 	if sig == _chao_sig:
-		return
+		return false
 	_chao_sig = sig
 	var g: Dictionary = T.mundo_g
 	var h: PackedFloat32Array = g.h
@@ -737,6 +797,7 @@ func _chao_das_bases() -> void:
 	var C = m.get("construcao")
 	if C != null and tem_area and C.has_method("chao_mudou"):
 		C.chao_mudou(area) # terra arada e peças dos lotes descem ou sobem junto com o chão
+	return true
 
 func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float) -> void:
 	var R: float = TP.meio + wmax
