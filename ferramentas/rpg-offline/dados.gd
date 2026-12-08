@@ -81,6 +81,11 @@ const NOVIDADES := [
 		"Barra do alto com ícones; poção com o frasco; habilidades ainda travadas mostram o desenho com cadeado.",
 		"Efeitos ativos (elixir, comida, descanso, grito...) aparecem como figurinhas com o tempo.",
 		"Presentes aos moradores em grade (dourado = ADORA, verde = gosta). Mercenários em cartões.",
+		"Espada e cajado com as cores de verdade (antes saíam brancos). A figurinha de cada arma é a própria arma 3D da raridade.",
+		"A figurinha do peitoral mostra a roupa que a Yukmei veste com ele.",
+		"Missão mostra o retrato do monstro ou do chefe; pontos de atributo e talentos com figurinha.",
+		"Receitas como conta: ingredientes ➜ resultado. Forja em cartões. Atividades em grade.",
+		"Horta: o canteiro aparece desenhado, com as mudas crescendo e florindo quando estão prontas.",
 	]],
 	["Novidades de 8 de dezembro (manhã, parte 3)", [
 		"Mochila em grade de figurinhas: moldura com a cor da raridade, quantidade e nível no canto, seta verde nas peças melhores.",

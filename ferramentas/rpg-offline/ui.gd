@@ -2787,17 +2787,28 @@ func _forjar(v: Control) -> void:
 		var nv: Array = D.MUNDOS[t].nv
 		var nv_item: int = clampi(E.s.nivel, int(nv[0]), int(nv[1]))
 		l.add_child(_rotulo("%s (item Nv %d)" % [D.MUNDOS[t].nome, nv_item], 22, OURO))
+		var gf := _grade_simples(l, 3)
 		for base in ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
 			var rec := D.receita_equip(t, E.slot_do_base(base))
-			var linha := _cartao()
-			l.add_child(linha.get_parent())
+			var pode := E.pode_pagar(rec.pede, rec.ouro)
+			var cf := PanelContainer.new()
+			cf.custom_minimum_size = Vector2(370, 0)
+			cf.add_theme_stylebox_override("panel", _moldura(Color(0.5, 0.9, 0.5) if pode else Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
+			gf.add_child(cf)
+			var cv := VBoxContainer.new()
+			cf.add_child(cv)
+			var linha := HBoxContainer.new()
+			linha.add_theme_constant_override("separation", 8)
+			cv.add_child(linha)
 			linha.add_child(_celula({"eq": true, "base": base, "nv": nv_item, "rar": 0, "tier": t, "nome": D.nome_equip(base, t)}, func(): pass, false, 64))
 			var info := VBoxContainer.new()
+			info.alignment = BoxContainer.ALIGNMENT_CENTER
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			linha.add_child(info)
-			info.add_child(_rotulo(D.nome_equip(base, t), 19))
-			var pode := E.pode_pagar(rec.pede, rec.ouro)
-			info.add_child(_ingredientes(rec.pede, rec.ouro))
+			info.add_child(_rotulo(D.nome_equip(base, t), 18))
+			info.add_child(_rotulo("raridade sorteada", 13, Color(0.7, 0.65, 0.58)))
+			var ing_f := _ingredientes(rec.pede, rec.ouro)
+			cv.add_child(ing_f)
 			var b := _botao("Forjar", func():
 				if not E.gastar(rec.pede, rec.ouro):
 					return
@@ -2807,8 +2818,8 @@ func _forjar(v: Control) -> void:
 				E.aviso("Forjou: " + E.nome_item(it) + " (" + D.RAR[int(it.rar)].nome + ")", E.cor_item(it))
 				E.missao_evento("forjar", 0, 1, int(it.nv))
 				refazer(), pode)
-			b.custom_minimum_size = Vector2(120, 50)
-			linha.add_child(b)
+			b.custom_minimum_size = Vector2(0, 46)
+			cv.add_child(b)
 
 func _aprimorar(v: Control, reforjar: bool, gemas := false) -> void:
 	var h := HBoxContainer.new()
