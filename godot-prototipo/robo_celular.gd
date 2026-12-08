@@ -27,6 +27,16 @@ const RELATORIO := "https://163-176-80-126.sslip.io/robo/relatorio"
 const TRAVA_S := 300.0 # s na mesma etapa = travou (anota e pula)
 const PASSO_JOGO := 0.4 # s entre uma decisão e outra
 const LUTA_LONGE := 40.0 # m: monstro mais longe que isto não é procurado
+# Bancada de gráficos (André 2026-12-08, "passar para gráficos"): nos últimos BANCO_S s do passeio o robô volta para a
+# vila, para num ponto e liga um candidato a corte de cada vez, medindo a placa de vídeo em cada um (o mesmo jeito das
+# etapas do botão Teste de FPS do main.gd). O Auto espera enquanto isso. Assim a rodada mostra, no celular fraco de
+# verdade, quanto cada corte economizaria antes de propor ao André. Só no modo passeio; nada disto existe para o jogador.
+const BANCO_S := 175.0 # s no fim do passeio (andar até o ponto + 11 etapas de 12 s)
+const BANCO_PONTO := Vector2(0, 12) # na volta da vila (casas, NPCs, grama e árvores na vista)
+const BANCO_ASSENTA := 4.0 # s depois de cada troca (sombra, suavização e shaders se acertando) antes de medir
+const BANCO_MEDE := 8.0
+const BANCO := ["base", "sem sombra", "sombra curta", "resolução menor", "sem suavização", "sem grama", "sem contorno",
+	"sem personagens", "sem monstros", "sem tela", "base de novo"]
 
 static var _cfg = null # null = ainda não leu; {} = não é robô
 
@@ -102,6 +112,14 @@ var puladas := 0
 var nivel_de := -1
 var problemas: Array = []
 var morto_t := 0.0
+# bancada de gráficos
+var banco_i := -1 # -1 = indo para o ponto; BANCO.size() = acabou
+var banco_t := 0.0
+var banco_nome := "" # trecho medido agora ("" = acabou de trocar: não mede)
+var banco_auto := false # o Auto estava ligado antes (volta no fim)
+var _banco_tirados: Array = [] # [MeshInstance3D, superfície, material de antes] (contorno trocado pelo que não desenha)
+var _banco_nos: Array = [] # corpos sem o contorno da roupa e da arma (main.gd sem_contornos)
+var _banco_nada: ShaderMaterial
 
 func _init(main) -> void:
 	m = main
@@ -141,7 +159,10 @@ func _process(dt: float) -> void:
 			print("CELULAR entrou no servidor em %.1f s" % t)
 		return
 	if modo == "passeio":
-		_andar(dt)
+		if banco_i < BANCO.size() and t - entrou_t >= AQUECE + dur - BANCO_S:
+			_bancada(dt)
+		elif banco_i < 0:
+			_andar(dt)
 	else:
 		_jogar(dt)
 	if t - entrou_t < AQUECE:
@@ -175,6 +196,120 @@ func _andar(dt: float) -> void:
 	if prox:
 		etapa = (etapa + 1) % passeio.size()
 		etapa_t = 0.0
+
+# ---------- bancada de gráficos (fim do passeio) ----------
+func _bancada(dt: float) -> void:
+	banco_t += dt
+	if banco_i < 0:
+		# anda até o ponto da vila (no máximo 40 s) e para
+		pos = pos.move_toward(BANCO_PONTO, VEL * dt)
+		m.mov.por_em(Vector3(pos.x, 0, pos.y))
+		if pos.distance_to(BANCO_PONTO) > 0.5 and banco_t < 40.0:
+			return
+		var gr = m.grafico
+		banco_auto = gr != null and gr.auto
+		if banco_auto:
+			gr.auto = false # o Auto não troca de degrau no meio da medida (volta no fim)
+		_banco_trocar(0)
+		return
+	if banco_nome == "" and banco_t >= BANCO_ASSENTA:
+		banco_nome = "banco:" + str(BANCO[banco_i])
+		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, banco_nome, Engine.get_frames_per_second(), n100])
+	elif banco_nome != "" and banco_t >= BANCO_ASSENTA + BANCO_MEDE:
+		_banco_variante(str(BANCO[banco_i]), false)
+		_banco_trocar(banco_i + 1)
+
+func _banco_trocar(i: int) -> void:
+	banco_i = i
+	banco_t = 0.0
+	banco_nome = ""
+	if i >= BANCO.size():
+		if banco_auto and m.grafico:
+			m.grafico.auto = true
+		print("CELULAR t=%.0f s trecho=banco-fim fps=%.0f travadas>100ms=%d" % [t - entrou_t, Engine.get_frames_per_second(), n100])
+		return
+	print("CELULAR t=%.0f s trecho=banco-troca fps=%.0f travadas>100ms=%d" % [t - entrou_t, Engine.get_frames_per_second(), n100])
+	_banco_variante(str(BANCO[i]), true)
+
+# liga (ou desfaz) um candidato. Desfazer volta a tela do degrau de agora (grafico.gd _aplicar_tela: resolução,
+# suavização, LOD, limite de FPS e sombra) e o que a etapa escondeu.
+func _banco_variante(v: String, ligar: bool) -> void:
+	var vp := get_viewport()
+	var gr = m.grafico
+	match v:
+		"sem sombra":
+			if ligar and m.sol:
+				m.sol.shadow_enabled = false
+		"sombra curta": # dois terços do alcance da sombra (Média 15 -> 10 m, Alta 20 -> 13 m)
+			if ligar and m.sol and m.sol.shadow_enabled:
+				m.sol.directional_shadow_max_distance = m.sol.directional_shadow_max_distance * 0.66
+		"resolução menor":
+			if ligar:
+				vp.scaling_3d_scale = vp.scaling_3d_scale * 0.85
+		"sem suavização":
+			if ligar:
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+		"sem grama":
+			if m.grama:
+				m.grama.visible = not ligar
+			if m.mato:
+				m.mato.visible = not ligar
+		"sem contorno":
+			_banco_contornos(ligar)
+		"sem personagens":
+			m._esconder_gente(ligar)
+		"sem monstros":
+			if ligar:
+				m._teste_desligar("monstros")
+			else:
+				m._teste_religar()
+		"sem tela":
+			if ligar:
+				m._teste_desligar("interface")
+			else:
+				m._teste_religar()
+	if not ligar and gr:
+		gr._aplicar_tela()
+
+# contorno de desenho de todo mundo à vista: o segundo passe da roupa, da arma e dos monstros (main.gd sem_contornos) e
+# a casca do corpo (superfície "(Outline)" do VRoid), trocada por um material que não desenha nada (como o NPC de longe)
+func _banco_contornos(tirar: bool) -> void:
+	if not tirar:
+		for no in _banco_nos:
+			if is_instance_valid(no):
+				m.sem_contornos(no, false)
+		for x in _banco_tirados:
+			if is_instance_valid(x[0]) and x[0].get_surface_override_material(x[1]) == _banco_nada:
+				x[0].set_surface_override_material(x[1], x[2])
+		_banco_nos.clear()
+		_banco_tirados.clear()
+		return
+	if _banco_nada == null:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled;\nvoid vertex() { POSITION = vec4(2.0, 2.0, 2.0, 1.0); }\nvoid fragment() { ALBEDO = vec3(0.0); }\n"
+		_banco_nada = ShaderMaterial.new()
+		_banco_nada.shader = sh
+	var nos: Array = [m.heroi]
+	for n in m.npcs:
+		nos.append(n.no)
+	if m.online:
+		for o in m.online.outros.values():
+			nos.append(o.no)
+	for e in m.inimigos:
+		nos.append(e.no)
+	for no in nos:
+		if not (no is Node and is_instance_valid(no)):
+			continue
+		m.sem_contornos(no, true)
+		_banco_nos.append(no)
+		for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or mi.material_override != null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var mt := mi.get_active_material(i)
+				if mt is BaseMaterial3D and (mt as BaseMaterial3D).grow and (mt as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_FRONT:
+					_banco_tirados.append([mi, i, mi.get_surface_override_material(i)])
+					mi.set_surface_override_material(i, _banco_nada)
 
 # ---------- missões: joga como uma pessoa ----------
 func _jogar(dt: float) -> void:
@@ -292,6 +427,10 @@ func _etapa_da_vez() -> void:
 
 func _medir(dt: float) -> void:
 	var nome: String = passeio[etapa][0] if modo == "passeio" else ("vila" if Vector2(m.heroi.position.x, m.heroi.position.z).length() < 30.0 else "fora da vila")
+	if banco_i >= 0:
+		if banco_nome == "":
+			return # acabou de trocar (ou a bancada acabou): o tranco da troca não é do jogo
+		nome = banco_nome
 	if not trechos.has(nome):
 		trechos[nome] = {"q": 0, "s": 0.0, "dts": PackedFloat32Array(), "pior": 0.0, "cham": 0, "tri": 0, "obj": 0, "proc": 0.0, "fis": 0.0,
 			"gpu": 0.0, "gpu_max": 0.0, "cpu": 0.0, "n_placa": 0, "degraus": {}}
@@ -335,9 +474,9 @@ func _medir(dt: float) -> void:
 		vmem_max = max(vmem_max, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 		var gr = m.grafico if m else null
 		if gr:
-			var k := "%d" % int(gr.degrau) if gr.auto else "manual"
+			var k := "%d" % int(gr.degrau) if gr.auto or (banco_i >= 0 and banco_auto) else "manual"
 			T.degraus[k] = int(T.degraus.get(k, 0)) + 1
-		if t - entrou_t > AQUECE + 5.0:
+		if t - entrou_t > AQUECE + 5.0 and banco_i < 0:
 			fps_min = min(fps_min, Engine.get_frames_per_second())
 	if int(t) % 30 == 0 and int(t - dt) % 30 != 0:
 		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, nome, Engine.get_frames_per_second(), n100])
@@ -359,8 +498,9 @@ func _terminar(erro: String) -> void:
 	var s := 0.0
 	for n in trechos:
 		var T: Dictionary = trechos[n]
-		q += T.q
-		s += T.s
+		if not str(n).begins_with("banco:"): # a bancada liga e desliga coisas: fica fora do FPS do passeio
+			q += T.q
+			s += T.s
 		tr[n] = {"fps": snappedf(T.q / max(T.s, 0.001), 0.1), "p50": snappedf(_pct(T.dts, 0.5), 0.1), "p95": snappedf(_pct(T.dts, 0.95), 0.1),
 			"p99": snappedf(_pct(T.dts, 0.99), 0.1), "pior": roundi(T.pior), "proc": snappedf(T.proc / max(T.q, 1), 0.01),
 			"fis": snappedf(T.fis / max(T.q, 1), 0.01), "cham": T.cham, "tri": roundi(T.tri / 1000.0), "obj": T.obj, "seg": roundi(T.s),
