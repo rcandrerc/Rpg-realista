@@ -3665,7 +3665,7 @@ export const VILAS_MUNDO = [
       fixa: true, chao: 'rio_chao', largura: 6,
       praca: { x: -234, z: 85, r: 13 }, // Praça do Comércio (a estrada passa no lado oeste dela)
       ruas: [[[-221.5, 85], [-166, 85]], [[-226, 96], [-226, 99.6]]], // Rua do Mercado e a entrada da Casa do Comércio
-      banca: { x: -225, z: 78, ry: 2.513 }, // a banca da Dália
+      banca: { x: -225, z: 78, ry: -0.9098 }, // a banca da Dália: de frente para o meio da praça (André 2026-12-08: estava de costas, virada para a grama)
       pecas: [
         { n: 'comercio', m: 'comercio_grande', x: -226, z: 109, ry: Math.PI },
         { m: 'forja', x: -240, z: 69, ry: 0 },
@@ -4131,6 +4131,7 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
         const [px, pz] = naPeca(c, 0, 0), K = COMERCIO_GRANDE;
         MAPA_CLAREIRA.casasMundo.push({ x: px, z: pz, ry: c.ry, hw: 8.1, hd: 10.1, y1: c.y + 0.03, sobe: 0, piso: true });
         for (const [lx, lz, hw, hd, alto] of [...K.paredes, K.balcao]) { const [x, z] = naPeca(c, lx, lz); MAPA_CLAREIRA.casasMundo.push({ x, z, ry: c.ry, hw, hd, y1: +(c.y + alto).toFixed(2), sobe: 0 }); }
+        for (const [lx, lz, hw, hd, alto] of K.soleira) { const [x, z] = naPeca(c, lx, lz); MAPA_CLAREIRA.casasMundo.push({ x, z, ry: c.ry, hw, hd, y1: +(c.y + alto).toFixed(2), sobe: 0, piso: true }); }
         for (const [lx, lz] of K.pilares) { const [x, z] = naPeca(c, lx, lz); obst.push({ x, z, r: 0.3 }); }
         for (const [lx, lz, r] of K.moveis) { const [x, z] = naPeca(c, lx, lz); obst.push({ x, z, r, alto: +(c.y + 0.9).toFixed(2) }); }
         continue;

@@ -180,6 +180,11 @@ function casaDoComercio() {
   };
   // térreo: nave (frente com os dois arcos abertos no meio), arcos para os corredores e as paredes de fora
   lado(base, 0, 10, 0, 4, 'paap');
+  // a porta vista de dentro (André 2026-12-08: "quando você olha depois de entrar, a porta sai uma coisa"): o arco com
+  // recuo (RoundInset) tem as laterais de 1 m em folha fina, que de dentro pareciam abas soltas. Uma parede de reboco
+  // com os dois arcos fecha o recuo por dentro (vira um portal grosso, como o de fora) e dois pedaços tampam as frestas
+  for (const x of [-1, 1]) base.push(['Wall_Plaster_Door_Round', [x, 0, 9.07], PI]);
+  for (const sx of [-1, 1]) base.push(['Wall_Plaster_Straight', [sx * 2, 0, 9.5], sx * PI / 2, [0.2, 1, 1]]);
   lado(base, 0, -10, PI, 4, 'pppp');
   // arcada entre o salão e os corredores (André 2026-11-18: as portinhas de arco deixavam tudo apertado): vãos largos
   // de 4 m entre colunas de pedra, com uma viga de madeira por cima segurando o andar de cima
@@ -230,6 +235,11 @@ function casaDoComercio() {
   // chão de tábua escura no salão todo e pedra na soleira
   for (let x = -7; x <= 7; x += 2) for (let z = -9; z <= 9; z += 2) base.push(['Floor_WoodDark', [x, 0.02, z], 0]);
   for (const x of [-1, 1]) base.push(['Floor_UnevenBrick', [x, 0.03, 11], 0]);
+  // a soleira de pedra ficava solta no ar (André 2026-12-08: "tapete de pedra voando"): a casa assenta no ponto mais
+  // alto do terreno e na frente o chão fica ~0,45 m abaixo. Agora é um patamar de pedra maciço que desce até dentro da
+  // terra, com um degrau na frente (shared/vilas.js COMERCIO_GRANDE.soleira tem o mesmo chão de andar)
+  base.push(['@patamar', [0, 0, 11], 0], ['@degrau', [0, 0, 12.4], 0]);
+  for (const x of [-1, 1]) base.push(['Floor_UnevenBrick', [x, -0.2, 12.4], 0, [1, 1, 0.4]]);
   // DENTRO: o balcão do Otávio atravessa a nave no fundo (shared/vilas.js COMERCIO_GRANDE.balcao tem o mesmo tamanho)
   dentro.push(['@balcao', [0, 0, -5.5], 0, [6.4, 1.1, 0.9]]);
   dentro.push(['Coin_Pile', [-1.6, 1.12, -5.4], 0, 2.2], ['Coin_Pile_2', [1.8, 1.12, -5.5], 0.6, 2], ['Scroll_1', [0.4, 1.12, -5.4], 0.3, 1.4],

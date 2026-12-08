@@ -63,8 +63,13 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
   ok(V.enfeites.filter((e) => e.m === 'estandarte').length === 2, 'Rio Claro: os dois estandartes continuam');
   ok(V.banca && Math.hypot(V.banca.x - V.x, V.banca.z - V.z) < 13, 'Rio Claro: a banca da Dália na praça');
   // entra a pé: da praça, pela porta, até o balcão, o chão sobe no máximo um degrau
-  let y = T.altura(...em(0, 13), 50), passou = true;
-  for (let lz = 12.5; lz >= -4.6; lz -= 0.25) { const h = T.altura(...em(0, lz), y + 0.5); if (h - y > 0.45) passou = false; y = h; }
+  // (2026-12-08: pelos dois arcos, x = -1 e +1; no meio, x = 0, agora tem o pilar entre os arcos)
+  let passou = true;
+  for (const ax of [-1, 1]) {
+    let y = T.altura(...em(ax, 13), 50);
+    for (let lz = 12.5; lz >= -4.6; lz -= 0.25) { const h = T.altura(...em(ax, lz), y + 0.5); if (h - y > 0.45) passou = false; y = h; }
+  }
+  { const h = T.altura(...em(0, 9.5), 50); ok(h > K.y + 2, 'Rio Claro: o pilar entre os dois arcos da porta é sólido'); }
   ok(passou, 'Rio Claro: dá para entrar andando na Casa do Comércio');
   ok(Math.abs(T.altura(...em(0, 0), K.y + 1) - (K.y + 0.03)) < 0.05, 'Rio Claro: dentro o chão é o piso de tábua');
   ok(T.altura(...em(-6, 10), K.y + 1) > K.y + 5, 'Rio Claro: a parede da frente é sólida');
