@@ -16,7 +16,7 @@ function corpo(txt, nome) {
 }
 // cada guarda: o arquivo da GUARDA_VERSAO e as funções (de qualquer arquivo) que fazem a malha guardada
 const GUARDAS = {
-  'mundo_terreno.gd': { funcs: [['mundo_terreno.gd', ['_pedaco', '_pedaco_longe', '_agua_longe', '_passos', '_malha', '_por_malha', '_da_guarda']]], versao: { 1: '13cdbb' } },
+  'mundo_terreno.gd': { funcs: [['mundo_terreno.gd', ['_pedaco', '_pedaco_longe', '_agua_longe', '_passos', '_malha', '_por_malha', '_da_guarda']]], versao: { 1: '13cdbb', 2: 'fb11fa' } },
   'relevo.gd': { funcs: [['relevo.gd', ['_malha_polar', '_ponto', '_polar']], ['terreno.gd', ['relevo', 'no_lago', 'altura_montanha', 'margem_lago']]], versao: { 1: '21cb08' } },
 };
 for (const [arq, A] of Object.entries(GUARDAS)) {
