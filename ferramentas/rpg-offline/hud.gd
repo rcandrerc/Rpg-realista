@@ -787,35 +787,46 @@ func _minimapa() -> void:
 	_txt(zona, Vector2(r.position.x - 60, r.end.y + 24), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 	if mapa.tipo == "vila":
 		var bc: Array = E.bencao()
-		_txt("%s: %s" % [bc[1], bc[2]], Vector2(r.position.x - 260, r.end.y + 46), 15, Color(1.0, 0.85, 0.45), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 260)
+		_aviso_ic({"fartura": "passe_forja", "cacador": "pocao_xp", "minerador": "minerio_ferro", "sorte": "runa_lendaria", "masmorra": "passe_velados", "colheita": "semente", "elites": "golpe_fatal"}.get(String(bc[0]), "tomo"),
+			"%s: %s" % [bc[1], bc[2]], r.end.x, r.end.y + 46, Color(1.0, 0.85, 0.45))
 		var avisos_v := []
 		for pid in E.s.get("expedicoes", {}):
 			if E.expedicao_pronta(String(pid)):
-				avisos_v.append("Expedição voltou (Quadro)")
+				avisos_v.append(["cavalo", "Expedição voltou (Quadro)"])
 				break
 		if jogo.cerco.is_empty() and int(E.s.nivel) >= jogo.CERCO_NV and jogo.cerco_falta() == 0:
-			avisos_v.append("Cerco da Vila pronto (Quadro de Caçadas)")
+			avisos_v.append(["grito", "Cerco da Vila pronto (Quadro de Caçadas)"])
 		for i_h in 6:
 			if E.horta_pronta(i_h):
-				avisos_v.append("Horta pronta para colher")
+				avisos_v.append(["semente", "Horta pronta para colher"])
 				break
 		var y_v := 66
 		for av in avisos_v:
-			_txt(av, Vector2(r.position.x - 260, r.end.y + y_v), 15, Color(0.6, 1.0, 0.5), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 260)
+			_aviso_ic(String(av[0]), String(av[1]), r.end.x, r.end.y + y_v, Color(0.6, 1.0, 0.5))
 			y_v += 20
 	if mapa.tipo == "mundo":
 		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 		var y_ex := 66
 		if jogo.lua_sangue:
-			_txt("Lua de Sangue: XP x2, mais saque", Vector2(r.position.x - 100, r.end.y + y_ex), 15, Color(1.0, 0.4, 0.35), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 100)
+			_aviso_ic("furia", "Lua de Sangue: XP x2, mais saque", r.end.x, r.end.y + y_ex, Color(1.0, 0.4, 0.35))
 			y_ex += 20
 		if jogo.e_noite():
-			_txt("Noite: +20% de XP", Vector2(r.position.x - 60, r.end.y + y_ex), 15, Color(0.65, 0.75, 1.0), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+			_aviso_ic("passo_sombrio", "Noite: +20% de XP", r.end.x, r.end.y + y_ex, Color(0.65, 0.75, 1.0))
 			y_ex += 20
 		if jogo.chovendo():
 			var resta := int(jogo._chuva_ate - E.relogio)
 			var tx: String = String(jogo.TEMPOS[jogo.tier][1])
-			_txt("%s (%d:%02d)" % [tx.get_slice(":", 0) + ":" + tx.get_slice(":", 1), resta / 60, resta % 60], Vector2(r.position.x - 160, r.end.y + y_ex), 15, Color(0.7, 0.85, 1.0), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 160)
+			_aviso_ic("chuva", "%s (%d:%02d)" % [tx.get_slice(":", 0) + ":" + tx.get_slice(":", 1), resta / 60, resta % 60], r.end.x, r.end.y + y_ex, Color(0.7, 0.85, 1.0))
+
+# aviso do canto com figurinha à esquerda do texto (alinhado à direita)
+func _aviso_ic(ic: String, t: String, x_fim: float, y: float, cor: Color) -> void:
+	var w: float = fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	_txt(t, Vector2(x_fim - w, y), 15, cor, false)
+	var tx := _tex_ef(ic)
+	if tx:
+		var rr := Rect2(x_fim - w - 24, y - 15, 19, 19)
+		draw_circle(rr.get_center(), 12, Color(0, 0, 0, 0.45))
+		draw_texture_rect(tx, rr, false, cor.lerp(Color.WHITE, 0.4) if ic in ["furia", "passo_sombrio", "chuva", "grito", "cavalo", "golpe_fatal"] else Color.WHITE)
 
 # ================= toques =================
 func _dist_pinca() -> float:
