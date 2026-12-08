@@ -52,6 +52,8 @@ jobs:
         run: ferramentas/motor/trocado.sh && node ferramentas/testes/ultimo-login.mjs
       - name: Nome da conta na tela de entrada (servidor demorando na abertura)
         run: ferramentas/motor/conta_nome.sh
+      - name: Quadro parado atrás da capa (celular fraco, Firebase 2026-12-07)
+        run: ferramentas/motor/quadro_parado.sh
 
   # Vulkan por software no 4.7 (teste do jogo aberto não passava do primeiro quadro): primeiro um projeto vazio,
   # depois o jogo com --verbose para ver onde para. Usa a importação e os modelos guardados pelo apk.yml.
