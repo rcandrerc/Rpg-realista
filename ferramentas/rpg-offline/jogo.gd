@@ -1742,6 +1742,13 @@ func _saque_mat(id: String, q: int) -> void:
 func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_elite := false) -> Monstro:
 	var m := Monstro.new()
 	m.montar(mod, nv, eh_chefe, eh_elite)
+	if lugar == "masmorra" and mod_masmorra != "":
+		match mod_masmorra:
+			"furia": m.atk *= 1.3
+			"pedra":
+				m.hp_max *= 1.5
+				m.hp = m.hp_max
+			"pressa": m.vel *= 1.3
 	add_child(m)
 	m.position = Vector3(pos.x, mapa.chao(pos), pos.z)
 	m.casa = m.position
@@ -2035,7 +2042,7 @@ func _onda_masmorra(s: Dictionary) -> void:
 			mm.estado = "perseguir"
 			s.bichos.append(mm)
 		return
-	var n := mini(4 + andar / 3, 9)
+	var n := mini(4 + andar / 3, 9) + (3 if mod_masmorra == "horda" else 0)
 	for k in n:
 		var q := Vector3(randf_range(r.position.x + 3, r.end.x - 3), 0, randf_range(r.position.y + 3, r.end.y - 3))
 		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.12 + mini(andar, 40) * 0.01)
@@ -2051,12 +2058,13 @@ func _vitoria_masmorra() -> void:
 	if andar > melhor:
 		E.s.masmorras[key] = andar
 	var tempo := agora() - masmorra_inicio
-	var xp := D.xp_monstro(nv) * (30.0 + andar * 4.0)
+	var bonus_m := 1.4 if mod_masmorra != "" else 1.0
+	var xp := D.xp_monstro(nv) * (30.0 + andar * 4.0) * bonus_m
 	E.ganhar_xp(xp)
-	var ouro := int(D.ouro_monstro(nv) * (25 + andar * 5))
+	var ouro := int(D.ouro_monstro(nv) * (25 + andar * 5) * bonus_m)
 	E.s.ouro = int(E.s.ouro) + ouro
 	var premios := []
-	for k in mini(2 + andar / 4, 8):
+	for k in mini(2 + andar / 4, 8) + (1 if mod_masmorra != "" else 0):
 		var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), E.sortear_rar(1.0 + mini(andar, 30) * 0.25 + E.stats().sorte / 100.0))
 		if nv > D.NIVEL_MAX and randf() < 0.5:
@@ -2081,8 +2089,24 @@ func entrar_masmorra(t: int, n: int) -> void:
 		return
 	E.gastar({chave: 1})
 	ui.fechar()
+	# do andar 3 em diante o andar pode vir amaldiçoado: mais difícil, prêmio maior
+	mod_masmorra = ""
+	if n >= 3 and randf() < 0.45:
+		mod_masmorra = MODS_MASMORRA.keys().pick_random()
 	ir_para("masmorra", t, n)
 	E.aviso("%s · Andar %d" % [D.MASMORRAS[t], n], Color(1, 0.7, 0.5))
+	if mod_masmorra != "":
+		var md: Array = MODS_MASMORRA[mod_masmorra]
+		hud.faixa("ANDAR AMALDIÇOADO", "%s: %s · prêmio +40%%" % [md[0], md[1]], Color(0.85, 0.5, 1.0))
+
+# maldições de andar: id -> [nome, efeito]
+const MODS_MASMORRA := {
+	"furia": ["Furiosos", "monstros com +30% de ataque"],
+	"pedra": ["Robustos", "monstros com +50% de vida"],
+	"pressa": ["Apressados", "monstros 30% mais rápidos"],
+	"horda": ["Hordas", "ondas com mais monstros"],
+}
+var mod_masmorra := ""
 
 # ================= efeitos =================
 func _numero(p: Vector3, txt: String, cor: Color, esc := 1.0) -> void:
