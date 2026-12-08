@@ -35,12 +35,15 @@ export const PARTES_PASSO = {
   guardar: 10, // partes guardadas em cada amostra de 10 min (as mais caras, mais as que foram culpadas de passo acima)
   // por dentro das partes: funções da Simulacao, do terreno dela e da área de interesse (server/visao.js). Nome que não existir é pulado
   dentro: {
-    sim: ['cabecaAmiga', 'protegerAmiga', 'passoSozinhoAmiga', 'cerebroAmiga', 'tentarEscalar', 'paredeAFrente', 'casaAFrente', 'passoVertical', 'moverJogador', 'colidir', 'colidirCorpos', 'maisPerto', 'inimigosDe', 'primeiroInimigo', 'inimigoPerto', 'visaoLivre', 'projBate'],
+    sim: ['cabecaAmiga', 'protegerAmiga', 'passoSozinhoAmiga', 'cerebroAmiga', 'tentarEscalar', 'paredeAFrente', 'casaAFrente', 'passoVertical', 'moverJogador', 'colidir', 'colidirCorpos', 'maisPerto', 'inimigosDe', 'primeiroInimigo', 'inimigoPerto', 'visaoLivre', 'projBate',
+      // a cabeça dos bots por dentro (2026-12-07: ~1,2 ms dos ~3,4 ms da cabecaAmiga na Oracle ainda sem nome)
+      'guerraAmiga', 'ferramentaRecruta', 'passoFazendaRecruta', 'protegerVeiculoAmiga', 'caravanaAmiga', 'almaAmiga', 'passoTimeAmiga', 'passoChatAmiga', 'andarAmiga',
+      'irLongeAmiga', 'atacarAmiga', 'sentidosAmiga', 'inimigosDePerto', 'alvoSozinhoAmiga', 'barcoEscoltaAmiga', 'corpoLiderDe', 'rouboAmiga', 'usarHabQ', 'mover'],
     terreno: ['teto', 'altura', 'rochaEm'],
     visao: ['preparar', 'paraJogador'],
   },
   cadaDentro: 5, // mede por dentro 1 passo a cada 5
-  mostrarDentro: 14, // contas por dentro listadas (as mais caras por passo)
+  mostrarDentro: 30, // contas por dentro listadas (as mais caras por passo)
   // raras: funções da Simulacao medidas em toda chamada (rodam pouco; o que importa é a chamada mais longa)
   raras: ['quadradoPlantioAmiga', 'plantarSozinhoAmiga', 'longeAmiga', 'lugarRecursoAmiga', 'pontosAmiga', 'passoBasesNpc', 'avisarBases', 'refazerBases', 'refazerChaoBases', 'refazerSolidosLotes', 'arrumarPecasBase', 'loteDaAmiga', 'casaFora', 'colocarPeca', 'ordensLiderNpc', 'nascerNaCaca', 'salvarClasNpc', 'aplicarFuncao', 'encomendaAmiga'],
   mostrarRaras: 12, // raras listadas (as de chamada mais longa)
