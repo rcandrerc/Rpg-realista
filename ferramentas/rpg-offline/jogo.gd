@@ -60,6 +60,32 @@ var passo_som := 0.0
 func agora() -> float:
 	return E.relogio
 
+# resolução automática (Leve/Médio): se os quadros caem abaixo do alvo, o 3D desenha um pouco menor; volta quando sobra
+var _escala_base := 1.0
+var _escala_k := 1.0
+var _escala_t := 0.0
+var _escala_bom := 0.0
+func _resolucao_auto(dt: float) -> void:
+	if E.graficos() >= 2:
+		return
+	_escala_t += dt
+	if _escala_t < 2.0:
+		return
+	_escala_t = 0.0
+	var fps := Engine.get_frames_per_second()
+	var alvo := float(Engine.max_fps)
+	if fps < alvo * 0.85 and _escala_k > 0.66:
+		_escala_k = maxf(0.65, _escala_k * 0.9)
+		_escala_bom = 0.0
+	elif fps >= alvo * 0.97:
+		_escala_bom += 2.0
+		if _escala_bom >= 8.0 and _escala_k < 1.0:
+			_escala_k = minf(1.0, _escala_k * 1.05)
+			_escala_bom = 0.0
+	else:
+		_escala_bom = 0.0
+	get_viewport().scaling_3d_scale = _escala_base * _escala_k
+
 func aplicar_graficos() -> void:
 	var g := E.graficos()
 	var vp := get_viewport()
@@ -68,6 +94,8 @@ func aplicar_graficos() -> void:
 	var alvo: float = [960.0, 1280.0, 1600.0][g]
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = clampf(alvo / lado, 0.4, 1.0)
+	_escala_base = vp.scaling_3d_scale
+	_escala_k = 1.0
 	vp.msaa_3d = Viewport.MSAA_2X if g >= 2 else Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][g], true)
@@ -399,6 +427,7 @@ func _process(dt: float) -> void:
 			n.tick(dt, t, heroi.position, func(q: Vector3) -> float: return mapa.altura(q.x, q.z))
 	_interacao()
 	_fala_historia()
+	_resolucao_auto(dt)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
