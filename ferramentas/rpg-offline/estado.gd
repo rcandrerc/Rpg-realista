@@ -440,6 +440,23 @@ static func poder() -> int:
 	var t := stats()
 	return int(t.atk * 3 + t.def * 2.5 + t.hp * 0.35 + t.crit * 10)
 
+# ---------------- companheiros: sobem de nível lutando (até 20) ----------------
+const PET_NV_MAX := 20
+static func pet_nivel(id: String) -> int:
+	return int(s.get("pet_nv", {}).get(id, [1, 0])[0])
+
+static func pet_xp(id: String, x: int) -> void:
+	if not s.has("pet_nv"):
+		s["pet_nv"] = {}
+	var p: Array = s.pet_nv.get(id, [1, 0])
+	if int(p[0]) >= PET_NV_MAX:
+		return
+	p[1] = int(p[1]) + x
+	while int(p[0]) < PET_NV_MAX and int(p[1]) >= 25 * int(p[0]):
+		p[1] = int(p[1]) - 25 * int(p[0])
+		p[0] = int(p[0]) + 1
+	s.pet_nv[id] = p
+
 # ---------------- habilidades: aprimorar (até 10) ----------------
 const HAB_NV_MAX := 10
 static func hab_rank(id: String) -> int:

@@ -976,6 +976,7 @@ const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
 	["Aprimorar habilidades", "Em Herói > Habilidades, cada habilidade sobe até +10 com ouro e Essência (Pedra Rúnica a partir do +6): +12% de dano e 3% menos espera por nível."],
+	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
@@ -1409,7 +1410,7 @@ func _j_loja() -> void:
 			var tem: bool = id_p in E.s.pets
 			var linha_p := HBoxContainer.new()
 			l.add_child(linha_p)
-			var rp := _rotulo("%s  ·  ataca com %d%% da sua força  ·  %s" % [pt[2], int(float(pt[4]) * 100), ("já é seu" if tem else "%d ouro" % int(pt[3]))], 20)
+			var rp := _rotulo("%s%s  ·  ataca com %d%% da sua força  ·  %s" % [pt[2], ("  Nv %d" % E.pet_nivel(id_p)) if tem else "", int((float(pt[4]) + (0.01 * E.pet_nivel(id_p) if tem else 0.0)) * 100), ("já é seu" if tem else "%d ouro" % int(pt[3]))], 20)
 			rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			linha_p.add_child(rp)
 			var usando: bool = E.s.pet == id_p

@@ -1525,6 +1525,16 @@ func _explosao_elite(c: Vector3) -> void:
 		_ferir_heroi(E.stats().hp * 0.15)
 
 func _matou(m: Monstro) -> void:
+	# companheiro aprende com cada luta
+	if pet and is_instance_valid(pet) and not _pet_dados.is_empty():
+		var pid := String(_pet_dados[0])
+		var antes := E.pet_nivel(pid)
+		E.pet_xp(pid, 10 if m.chefe else (3 if m.elite else 1))
+		if E.pet_nivel(pid) > antes:
+			E.aviso("%s subiu para o nível %d! Mais forte e maior." % [_pet_dados[2], E.pet_nivel(pid)], Color(0.6, 1.0, 0.6))
+			_particulas(pet.position + Vector3(0, 0.6, 0), Color(0.6, 1.0, 0.6), 16, 2.5, 0.6, 0.1, -1.0, 90.0)
+			som("nivel", 1.6)
+			trocar_pet.call_deferred()
 	if m.afixo == "explosivo":
 		_aviso_chao(m.position, 3.2, 1.1, Color(1.0, 0.4, 0.1, 0.4))
 		_agendar(agora() + 1.1, _explosao_elite.bind(m.position))
@@ -3247,9 +3257,10 @@ func trocar_pet() -> void:
 	if _pet_dados.is_empty():
 		return
 	pet = Monstro.new()
-	pet.fator_tam = float(_pet_dados[5])
+	var pnv := E.pet_nivel(id)
+	pet.fator_tam = float(_pet_dados[5]) * (1.0 + 0.025 * pnv)
 	pet.montar(_pet_dados[1], int(E.s.nivel))
-	pet.nome = _pet_dados[2]
+	pet.nome = "%s · Nv %d" % [_pet_dados[2], pnv]
 	add_child(pet)
 	pet.position = heroi.position - _frente() * 1.5 + Vector3(1.0, 0, 0)
 	pet.position.y = mapa.chao(pet.position)
@@ -3278,7 +3289,7 @@ func _pet_tick(dt: float, t: float) -> void:
 				pet.tocar_golpe("atacar", 0.3)
 				_agendar(t + 0.3, func():
 					if is_instance_valid(m) and m.vivo() and pet and is_instance_valid(pet):
-						_bater(m, E.stats().atk * float(_pet_dados[4])))
+						_bater(m, E.stats().atk * (float(_pet_dados[4]) + 0.01 * E.pet_nivel(String(_pet_dados[0])))))
 			elif not pet.anim or not pet.anim.is_playing() or pet.anim.current_animation == pet.nomes.get("correr", ""):
 				pet.tocar("idle")
 	else:
