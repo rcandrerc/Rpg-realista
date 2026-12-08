@@ -179,7 +179,8 @@ static func gema_info(id: String) -> Array:
 
 # companheiros: [id, modelo, nome, preço, fração do ataque dela, escala]
 const PETS := [["raptor", "raptor", "Filhote de Raptor", 3000, 0.15, 0.5], ["tricera", "triceratops", "Filhote de Tricerátops", 25000, 0.25, 0.45],
-	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35]]
+	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35], ["parassauro", "parassauro", "Filhote de Parassaurolofo", 300000, 0.5, 0.3],
+	["estegossauro", "estegossauro", "Filhote de Estegossauro", 800000, 0.6, 0.35], ["apatossauro", "apatossauro", "Filhote de Apatossauro", 2000000, 0.75, 0.22]]
 
 # poderes das peças Lendárias e Míticas: id -> [nome, o que faz]
 const PODERES := {
@@ -243,6 +244,7 @@ const CONQUISTAS := [
 	["ecos_50", "Caçadora de Ecos", "ecos", 50, 100000, {"gema_ametista_4": 1}],
 	["pets_1", "Melhor Amiga", "pets", 1, 1000, {"essencia": 5}],
 	["pets_3", "Domadora", "pets", 3, 50000, {"gema_esmeralda_4": 1}],
+	["pets_6", "Mãe dos Dinos", "pets", 6, 500000, {"runa": 15}],
 	["cavalos_1", "Cavaleira", "cavalos", 1, 1000, {"essencia": 5}],
 	["cavalos_4", "Estábulo Completo", "cavalos", 4, 100000, {"gema_safira_4": 1}],
 	["pratos_10", "Boa de Garfo", "pratos", 10, 3000, {"peixe_dourado": 1}],
