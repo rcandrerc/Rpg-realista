@@ -369,7 +369,14 @@ func _boneca() -> Control:
 				cel = _celula(it, func():
 					sel_lista = "equip:" + slot
 					sel = 0
-					refazer(), sel_lista == "equip:" + slot, 76)
+					if janela == "mochila":
+						refazer()
+					else:
+						var sl := sel_lista
+						abrir("mochila")
+						sel_lista = sl
+						sel = 0
+						refazer(), sel_lista == "equip:" + slot and janela == "mochila", 76)
 			else:
 				cel = _celula_vazia(slot, 76)
 			caixa.add_child(cel)
@@ -1133,7 +1140,7 @@ func _ordenar(lista: Array) -> void:
 
 # ================= herói =================
 func _j_heroi() -> void:
-	var v := _painel("Yukmei · Nível %d" % E.s.nivel)
+	var v := _painel("Yukmei · Nível %d" % E.s.nivel, 1260, 690)
 	var barra := HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 10)
 	v.add_child(barra)
@@ -1147,14 +1154,35 @@ func _j_heroi() -> void:
 		barra.add_child(b)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	h.add_theme_constant_override("separation", 30)
+	h.add_theme_constant_override("separation", 18)
 	v.add_child(h)
+	h.add_child(_boneca())
 	var c1 := _rolagem(h)
+	c1.custom_minimum_size = Vector2(250, 0)
+	c1.size_flags_horizontal = Control.SIZE_FILL
 	var st := E.stats()
 	c1.add_child(_rotulo("Atributos", 24, OURO))
+	var ga := GridContainer.new()
+	ga.columns = 2
+	ga.add_theme_constant_override("h_separation", 6)
+	ga.add_theme_constant_override("v_separation", 6)
+	c1.add_child(ga)
+	var cores_st := {"atk": Color(1, 0.55, 0.4), "def": Color(0.55, 0.75, 1), "hp": Color(1, 0.4, 0.45), "mp": Color(0.45, 0.6, 1), "crit": Color(1, 0.85, 0.35), "critdano": Color(1, 0.7, 0.3)}
 	for k in ["atk", "def", "hp", "mp", "crit", "critdano", "vel_atk", "vel", "regen", "roubo", "xp", "ouro", "sorte"]:
-		c1.add_child(_rotulo("%s: %s" % [D.NOME_STAT[k], _num(k, st.get(k, 0.0))], 20))
-	c1.add_child(_rotulo("Dano mágico extra: %d" % int(st.magia), 20))
+		var tile := PanelContainer.new()
+		var cor_t: Color = cores_st.get(k, Color(0.85, 0.8, 0.7))
+		tile.add_theme_stylebox_override("panel", _moldura(cor_t.darkened(0.45), Color(0.12, 0.1, 0.08, 0.95), 2))
+		tile.custom_minimum_size = Vector2(118, 0)
+		ga.add_child(tile)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", -2)
+		tile.add_child(tv)
+		var nm := _rotulo(D.NOME_STAT[k], 13, Color(0.8, 0.75, 0.65))
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size = Vector2(100, 0)
+		tv.add_child(nm)
+		tv.add_child(_rotulo(_num(k, st.get(k, 0.0)), 20, cor_t))
+	c1.add_child(_rotulo("Dano mágico extra: %d" % int(st.magia), 17))
 	var c2 := _rolagem(h)
 	c2.add_child(_rotulo("Pontos para distribuir: %d" % int(E.s.pontos), 24, Color(0.5, 1.0, 0.5) if E.s.pontos > 0 else OURO))
 	for a in [["for", "Força", "+2 de ataque"], ["vit", "Vitalidade", "+15 de vida"], ["des", "Destreza", "+0,6 defesa e +0,08% crítico"], ["int", "Inteligência", "+2 dano mágico e +6 mana"]]:
