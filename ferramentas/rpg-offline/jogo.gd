@@ -2547,6 +2547,10 @@ func _matou(m: Monstro) -> void:
 		xp *= 1.2
 	if m.has_meta("sangue"):
 		xp *= 2.0
+	if m.has_meta("espectro"):
+		xp *= 1.5
+		if randf() < 0.3:
+			_saque_mat("essencia", 1)
 	if tempo_atual() == "cinzas":
 		xp *= 1.25
 	if E.bencao_hoje("cacador"):
@@ -2817,6 +2821,23 @@ func _ninhos(t: float) -> void:
 			r.hp = 3
 			r.no.visible = true
 
+# espectro: à noite alguns monstros nascem fantasmagóricos (rápidos, rendem mais e soltam essência)
+var _mat_espectro: StandardMaterial3D
+func _marcar_espectro(m: Monstro) -> void:
+	m.set_meta("espectro", true)
+	m.vel *= 1.25
+	m.nome = "Espectro de " + m.nome
+	if _mat_espectro == null:
+		_mat_espectro = StandardMaterial3D.new()
+		_mat_espectro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_espectro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_espectro.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_mat_espectro.albedo_color = Color(0.35, 0.75, 1.0, 0.45)
+	for mi in m.mats_pisca:
+		if is_instance_valid(mi) and (mi as GeometryInstance3D).material_overlay == null:
+			(mi as GeometryInstance3D).material_overlay = _mat_espectro
+			(mi as GeometryInstance3D).transparency = 0.35
+
 var _mat_sangue: StandardMaterial3D
 func _marcar_sangue(m: Monstro) -> void:
 	m.set_meta("sangue", true)
@@ -2846,6 +2867,8 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	m.ninho = n
 	if lua_sangue and not eh_chefe:
 		_marcar_sangue(m)
+	elif lugar == "mundo" and e_noite() and not eh_chefe and not elite and randf() < 0.12:
+		_marcar_espectro(m)
 	n.vivos.append(m)
 
 func _ia(dt: float, t: float) -> void:

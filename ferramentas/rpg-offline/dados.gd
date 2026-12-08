@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Espectros: à noite alguns monstros nascem fantasmagóricos e rendem mais.",
 		"Pasto na vila (noroeste) com vaca, ovelhas, porco e lhama.",
 		"Menu > Atividades do dia: tudo que é diário ou tem hora marcada numa lista só.",
 		"Arco-íris no céu quando a chuva passa de dia.",
