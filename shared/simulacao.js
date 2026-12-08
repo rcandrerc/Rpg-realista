@@ -5794,6 +5794,7 @@ export class Simulacao {
     const p = j.prog; p.abates = (p.abates | 0) + 1;
     for (const [id, t] of Object.entries(TITULOS)) if ((c.bm && t.cond.boss === c.bm) || (c.hc && t.cond.hc === c.hc)) this.ganharTitulo(j, id);
     this.conferirTitulos(j);
+    if (!j.bot && p.abates % 10 === 0) { j.progSujo = true; this.avisarProg(j); } // André 2026-12-08: o contador X / N dos títulos anda de 10 em 10
   }
   // os títulos que o progresso já merece (caça, profissão, atos da história) entram na lista. quieto: sem faixa (ao entrar)
   conferirTitulos(j, quieto = false, semAvisoHist = false) {
