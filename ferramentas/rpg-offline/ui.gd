@@ -1729,13 +1729,51 @@ func _aplicar_visual() -> void:
 	refazer()
 
 # ================= mapa =================
+const ICONE_MAPA := {"alquimia": "pocao", "bancada": "passe_caverna", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
+	"forja": "barra_ferro", "horta": "semente", "loja": "passe_forja", "masmorra": "passe_velados", "pesca": "lambari", "portal": "passe_cristal", "roda": "hab/ciclone", "tesouro": "reliquia_epica"}
+var _mapa_tx := {}
+func _tex_mapa(id: String) -> Texture2D:
+	if not _mapa_tx.has(id):
+		var n: String = ICONE_MAPA.get(id, "")
+		var arq := ("res://icones/%s.svg" % n) if n.begins_with("hab/") else ("res://icones/%s.png" % n)
+		_mapa_tx[id] = load(arq) if n != "" and ResourceLoader.exists(arq) else null
+	return _mapa_tx[id]
+
+# linha da legenda com a figurinha do mapa
+func _legenda(pai: Control, id: String, txt: String, cor: Color) -> void:
+	var hl := HBoxContainer.new()
+	hl.add_theme_constant_override("separation", 8)
+	pai.add_child(hl)
+	var tx: Texture2D = _tex_mapa(id)
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(30, 30)
+	c.draw.connect(func():
+		c.draw_circle(Vector2(15, 15), 13, Color(0.09, 0.08, 0.07, 0.9))
+		c.draw_arc(Vector2(15, 15), 13, 0, TAU, 24, cor, 2.0)
+		if tx != null:
+			c.draw_texture_rect(tx, Rect2(5, 5, 20, 20), false, cor if tx.resource_path.ends_with(".svg") else Color.WHITE)
+		else:
+			c.draw_circle(Vector2(15, 15), 7, cor))
+	hl.add_child(c)
+	hl.add_child(_rotulo(txt, 17, cor))
+
 func _j_mapa() -> void:
 	var v := _painel("Mapa · " + jogo.hud.lugar_nome, 1000, 640)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
 	var tr := TextureRect.new()
-	tr.texture = jogo.mapa.minimapa
+	# na vila tudo fica no centro: aproxima o mapa
+	var zoom_m := 1.6 if jogo.lugar == "vila" else 1.0
+	var ini_m := (1.0 - 1.0 / zoom_m) * 0.5
+	if zoom_m > 1.0:
+		var at := AtlasTexture.new()
+		at.atlas = jogo.mapa.minimapa
+		var tam_t: Vector2 = jogo.mapa.minimapa.get_size()
+		at.region = Rect2(tam_t * ini_m, tam_t / zoom_m)
+		tr.texture = at
+	else:
+		tr.texture = jogo.mapa.minimapa
 	tr.custom_minimum_size = Vector2(500, 500)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1743,8 +1781,10 @@ func _j_mapa() -> void:
 	var marca := Control.new()
 	tr.add_child(marca)
 	marca.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	marca.clip_contents = true
 	marca.draw.connect(func():
 		var m = jogo.mapa
+		var uvz := func(pw: Vector3) -> Vector2: return (m.mapa_para_uv(pw) - Vector2(ini_m, ini_m)) * zoom_m
 		var ss: Vector2 = tr.size
 		var lado: float = min(ss.x, ss.y)
 		var o := (ss - Vector2(lado, lado)) * 0.5
@@ -1759,44 +1799,52 @@ func _j_mapa() -> void:
 						var a1 := (o + Vector2(ii + 1, jj + 1) * cl).floor()
 						marca.draw_rect(Rect2(a0, a1 - a0), Color(0.06, 0.06, 0.09, 0.78))
 		for e in m.estacoes:
-			var q: Vector2 = o + m.mapa_para_uv(e.pos) * lado
-			marca.draw_circle(q, 7, Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO))
+			var q: Vector2 = o + uvz.call(e.pos) * lado
+			var cor_e: Color = Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO)
+			var tx_e: Texture2D = _tex_mapa(String(e.id))
+			if tx_e != null:
+				marca.draw_circle(q, 13, Color(0.09, 0.08, 0.07, 0.9))
+				marca.draw_arc(q, 13, 0, TAU, 24, cor_e, 2.0)
+				var svg_e: bool = tx_e.resource_path.ends_with(".svg")
+				marca.draw_texture_rect(tx_e, Rect2(q - Vector2(10, 10), Vector2(20, 20)), false, cor_e if svg_e else Color.WHITE)
+			else:
+				marca.draw_circle(q, 7, cor_e)
 			if jogo.lugar == "vila" or e.id in ["portal", "masmorra", "loja", "desafio", "corrida"]:
 				var fn_m := get_theme_default_font()
 				var nm_e := String(e.nome)
 				var lw := fn_m.get_string_size(nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-				var pt_e := q + Vector2(-lw * 0.5, 24.0 if e.id in ["roda", "bau"] else -11.0)
+				var pt_e := q + Vector2(-lw * 0.5, 30.0 if e.id in ["roda", "bau", "loja"] else -16.0)
 				marca.draw_string_outline(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.85))
 				marca.draw_string(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.8))
 		if m.pontos.has("chefe"):
-			marca.draw_circle(o + m.mapa_para_uv(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
+			marca.draw_circle(o + uvz.call(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
 		var am = jogo.alvo_missao()
 		if am != null:
-			var qa: Vector2 = o + m.mapa_para_uv(am) * lado
+			var qa: Vector2 = o + uvz.call(am) * lado
 			var los := PackedVector2Array([qa + Vector2(0, -10), qa + Vector2(10, 0), qa + Vector2(0, 10), qa + Vector2(-10, 0)])
 			marca.draw_colored_polygon(los, Color(1.0, 0.85, 0.25))
 			marca.draw_polyline(los + PackedVector2Array([los[0]]), Color(0.2, 0.1, 0.0), 2.0)
 		# alvos especiais do momento
 		if jogo.procurado != null and is_instance_valid(jogo.procurado) and jogo.procurado.vivo():
-			var qp: Vector2 = o + m.mapa_para_uv(jogo.procurado.position) * lado
+			var qp: Vector2 = o + uvz.call(jogo.procurado.position) * lado
 			marca.draw_circle(qp, 7, Color(0.95, 0.15, 0.1))
 			marca.draw_arc(qp, 12, 0, TAU, 20, Color(1, 0.85, 0.3), 2.5)
 		if jogo.lendario != null and is_instance_valid(jogo.lendario) and jogo.lendario.vivo():
-			var ql: Vector2 = o + m.mapa_para_uv(jogo.lendario.position) * lado
+			var ql: Vector2 = o + uvz.call(jogo.lendario.position) * lado
 			marca.draw_circle(ql, 9, Color(0.75, 0.35, 1.0))
 			marca.draw_arc(ql, 12, 0, TAU, 20, Color.WHITE, 2.0)
 		var tx = jogo.tesouro_x_pos()
 		if tx != null:
-			var qx: Vector2 = o + m.mapa_para_uv(tx) * lado
+			var qx: Vector2 = o + uvz.call(tx) * lado
 			marca.draw_line(qx + Vector2(-9, -9), qx + Vector2(9, 9), Color(0.15, 0.05, 0.0), 7.0)
 			marca.draw_line(qx + Vector2(-9, 9), qx + Vector2(9, -9), Color(0.15, 0.05, 0.0), 7.0)
 			marca.draw_line(qx + Vector2(-8, -8), qx + Vector2(8, 8), Color(0.95, 0.2, 0.1), 4.0)
 			marca.draw_line(qx + Vector2(-8, 8), qx + Vector2(8, -8), Color(0.95, 0.2, 0.1), 4.0)
 		if not jogo.horda.is_empty():
-			var qh: Vector2 = o + m.mapa_para_uv(jogo.horda.pos) * lado
+			var qh: Vector2 = o + uvz.call(jogo.horda.pos) * lado
 			marca.draw_circle(qh, 9, Color(1, 0.15, 0.1))
 			marca.draw_arc(qh, 12, 0, TAU, 20, Color(1, 0.9, 0.3), 2.0)
-		var p: Vector2 = o + m.mapa_para_uv(jogo.heroi.position) * lado
+		var p: Vector2 = o + uvz.call(jogo.heroi.position) * lado
 		marca.draw_circle(p, 8, Color.WHITE)
 		marca.draw_arc(p, 8, 0, TAU, 16, Color.BLACK, 2.0))
 	var info := _rolagem(h)
@@ -1812,12 +1860,14 @@ func _j_mapa() -> void:
 		var ach: Array = jogo.memorias_achadas(jogo.tier)
 		info.add_child(_rotulo("Memórias de Aldren: %d de 5" % ach.size(), 20, Color(0.8, 0.65, 1.0)))
 	info.add_child(_rotulo("Legenda", 22, OURO))
-	info.add_child(_rotulo("Branco: você", 18))
-	info.add_child(_rotulo("Azul: portal", 18, Color(0.4, 0.75, 1.0)))
-	info.add_child(_rotulo("Laranja: masmorra", 18, Color(1, 0.45, 0.25)))
-	info.add_child(_rotulo("Vermelho: chefe do mundo", 18, Color(1, 0.3, 0.3)))
-	info.add_child(_rotulo("Dourado: estações e baús antigos", 18, OURO))
-	info.add_child(_rotulo("Losango: objetivo da missão", 18, Color(1.0, 0.85, 0.25)))
+	_legenda(info, "voce", "Você", Color.WHITE)
+	_legenda(info, "portal", "Portal", Color(0.4, 0.75, 1.0))
+	if jogo.lugar == "vila":
+		_legenda(info, "masmorra", "Portal das masmorras", Color(1, 0.45, 0.25))
+	else:
+		_legenda(info, "chefe", "Chefe do mundo", Color(1, 0.3, 0.3))
+		_legenda(info, "tesouro", "Baú antigo", OURO)
+	_legenda(info, "missao", "Objetivo da missão (losango)", Color(1.0, 0.85, 0.25))
 	if jogo.procurado != null and is_instance_valid(jogo.procurado) and jogo.procurado.vivo():
 		info.add_child(_rotulo("Mira vermelha: procurado (%s)" % jogo.procurado.nome, 18, Color(1, 0.45, 0.35)))
 	if jogo.tesouro_x_pos() != null:
