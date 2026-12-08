@@ -1144,7 +1144,7 @@ func _j_conquistas() -> void:
 
 # medalha da conquista: círculo com a figura do tipo (dourada se recebida, brilhando se pronta)
 const ICONE_CONQ := {"abates": "espada", "nivel": "pocao_xp", "chefes": "reliquia_epica", "coleta": "minerio_cobre", "peixes": "lambari",
-	"pratos": "ensopado", "ouro": "dourado", "aprimorar": "barra_ferro", "masmorra": "passe_caverna", "pets": "semente", "cavalos": "couro",
+	"pratos": "ensopado", "ouro": "passe_forja", "aprimorar": "barra_ferro", "masmorra": "passe_caverna", "pets": "semente", "cavalos": "couro",
 	"bestiario": "tomo", "dourados": "dourado", "lendarios": "runa_lendaria", "colheitas": "semente", "arena": "espada", "memorias": "cristal",
 	"tesouros_x": "tomo", "giros_roda": "dourado", "corridas": "passe_rio", "presentes": "colar", "rivais": "espada", "esquivas": "passe_vesper",
 	"luas_sangue": "alma_geada", "mundos_explorados": "passe_cristal", "cercos": "chapeu_aco", "expedicoes": "passe_forja", "ecos": "fragmento",
@@ -1295,6 +1295,13 @@ func _j_heroi() -> void:
 		var nome_j: String = bt[1]
 		var b := _botao(bt[0], func(): abrir(nome_j))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ic_b: String = {"habilidades": "res://icones/hab/furia.svg", "bestiario": "res://icones/tomo.png", "conquistas": "res://icones/reliquia_epica.png",
+			"talentos": "res://icones/hab/poderoso.svg", "reliquias": "res://icones/runa_lendaria.png", "aparencia": "res://icones/colar.png", "estatisticas": "res://icones/pocao_xp.png"}.get(nome_j, "")
+		if ic_b != "" and ResourceLoader.exists(ic_b):
+			b.icon = load(ic_b)
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 30)
+			b.custom_minimum_size.y = 56
 		if nome_j == "conquistas" and np > 0:
 			b.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
 		barra.add_child(b)
@@ -1864,8 +1871,7 @@ func _j_mapa() -> void:
 
 # ================= estatísticas =================
 func _j_estatisticas() -> void:
-	var v := _painel("Estatísticas da Yukmei", 900, 620)
-	var l := _rolagem(v)
+	var v := _painel("Estatísticas da Yukmei", 940, 640)
 	var c: Dictionary = E.s.get("contas", {})
 	var tempo := int(E.s.get("tempo", 0.0))
 	var chefes := 0
@@ -1898,13 +1904,11 @@ func _j_estatisticas() -> void:
 		["Armadilhas evitadas", str(int(c.get("armadilhas", 0)))],
 		["Quedas", str(int(c.get("mortes", 0)))],
 	]
-	for ln in linhas:
-		var h := HBoxContainer.new()
-		l.add_child(h)
-		var a := _rotulo(ln[0], 21, Color(0.85, 0.8, 0.7))
-		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(a)
-		h.add_child(_rotulo(ln[1], 21, OURO))
+	var ic_est := ["passe_vesper", "pocao_xp", "furia", "espada", "reliquia_epica", "passe_caverna", "laminas", "golpe_fatal", "chapeu_aco", "meteoro", "passe_forja", "tomo", "runa_lendaria", "dourado", "fragmento", "lambari", "ensopado", "botas_aco", "alma_geada"]
+	var g := _grade(v, 5)
+	for i in linhas.size():
+		var ln: Array = linhas[i]
+		g.add_child(_tile(ic_est[i] if i < ic_est.size() else "dourado", String(ln[1]), String(ln[0]), null, OURO, Vector2(166, 146)))
 
 # ================= atividades: tudo que tem hora ou é diário, num lugar só =================
 func _hm(seg: int) -> String:
@@ -2003,48 +2007,52 @@ func _cacada_resta() -> int:
 
 # ================= menu =================
 func _j_menu() -> void:
-	var v := _painel("Menu", 560, 690)
-	v.add_child(_botao("Atividades do dia", func(): abrir("atividades")))
-	v.add_child(_botao("Salvar agora", func():
+	var v := _painel("Menu", 960, 640)
+	var g := _grade_simples(v, 5)
+	g.add_child(_tile("tomo", "Atividades do dia", "", func(): abrir("atividades")))
+	g.add_child(_tile("passe_forja", "Salvar agora", "", func():
 		E.salvar()
 		E.aviso("Jogo salvo.")
 		fechar()))
-	v.add_child(_botao("Música: " + ("ligada" if E.s.get("musica_on", true) else "desligada"), func():
+	var mus: bool = E.s.get("musica_on", true)
+	g.add_child(_tile("danca", "Música", "ligada" if mus else "desligada", func():
 		E.s.musica_on = not E.s.get("musica_on", true)
 		if E.s.musica_on: jogo.musica.play()
 		else: jogo.musica.stop()
-		refazer()))
-	v.add_child(_botao("Efeitos sonoros: " + ("ligados" if E.s.get("sons_on", true) else "desligados"), func():
+		refazer(), OURO if mus else Color(0.55, 0.5, 0.45), Vector2(168, 150), not mus))
+	var sons: bool = E.s.get("sons_on", true)
+	g.add_child(_tile("grito", "Efeitos sonoros", "ligados" if sons else "desligados", func():
 		E.s.sons_on = not E.s.get("sons_on", true)
-		refazer()))
-	v.add_child(_botao("Gráficos: " + ["Leve (mais rápido)", "Médio", "Alto (bonito)"][E.graficos()], func():
+		refazer(), OURO if sons else Color(0.55, 0.5, 0.45), Vector2(168, 150), not sons))
+	g.add_child(_tile("magia", "Gráficos", ["Leve (rápido)", "Médio", "Alto (bonito)"][E.graficos()], func():
 		E.mudar_graficos((E.graficos() + 1) % 3)
 		jogo.aplicar_graficos()
 		E.aviso("Gráficos mudados. Vale por completo ao trocar de lugar.")
 		refazer()))
 	if jogo.lugar != "vila":
-		v.add_child(_botao("Voltar para a Vila", func():
+		g.add_child(_tile("passe_rio", "Voltar para a Vila", "", func():
 			fechar()
 			jogo.ir_com_cortina("vila", 0)))
-	v.add_child(_botao("Modo foto (esconde a tela)", func():
+	g.add_child(_tile("cristal", "Modo foto", "esconde a tela", func():
 		fechar()
 		jogo.modo_foto(true)))
-	v.add_child(_botao("Guia do jogo", func(): abrir("guia")))
-	v.add_child(_botao("Novidades", func(): abrir("novidades")))
-	v.add_child(_botao("Créditos", func():
-		dados["cred"] = true
+	g.add_child(_tile("tomo", "Guia do jogo", "", func(): abrir("guia")))
+	g.add_child(_tile("runa_lendaria", "Novidades", "", func(): abrir("novidades")))
+	g.add_child(_tile("pocao_xp", "Estatísticas", "", func(): abrir("estatisticas")))
+	g.add_child(_tile("colar", "Créditos", "", func():
+		dados["cred"] = not dados.get("cred", false)
 		refazer()))
-	if dados.get("cred", false):
-		var c := _rolagem(v)
-		c.add_child(_rotulo("Yukmei: VRoid Studio (André). Feras: Mixamo (Adobe) e Golem de Magma (André). Bichos, dinossauros, moradores, natureza e objetos: Quaternius (CC0). Masmorra e minérios: KayKit (CC0). Texturas: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay e kiluaboy (CC0). Animações: Mixamo. Fonte: Alegreya Sans (OFL).", 17, Color(0.85, 0.8, 0.7)))
-	v.add_child(_botao("Sair para o título", func():
+	g.add_child(_tile("evasao", "Sair para o título", "", func():
 		E.salvar()
 		fechar()
 		jogo.titulo = true
 		jogo.ir_para("vila", 0, 1)
 		jogo.heroi.visible = false
 		jogo.cam_dist = 16.0
-		abrir_titulo()))
+		abrir_titulo(), Color(0.85, 0.5, 0.4)))
+	if dados.get("cred", false):
+		var c := _rolagem(v)
+		c.add_child(_rotulo("Yukmei: VRoid Studio (André). Feras: Mixamo (Adobe) e Golem de Magma (André). Bichos, dinossauros, moradores, natureza e objetos: Quaternius (CC0). Masmorra e minérios: KayKit (CC0). Texturas: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay e kiluaboy (CC0). Animações: Mixamo. Fonte: Alegreya Sans (OFL).", 17, Color(0.85, 0.8, 0.7)))
 
 # ================= epílogo: depois do último chefe =================
 func _j_epilogo() -> void:
@@ -2224,14 +2232,58 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
+const ICONE_GUIA := {"Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
+	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
+	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
+	"Rival": "estocada", "Memórias de Aldren": "cristal", "Exploração": "passe_cristal", "Corrida das Argolas": "cavalo", "Amizade": "colar", "Recursos ricos": "minerio_ferro",
+	"Óleos de arma": "veneno", "Esquiva perfeita": "rolar", "Procurados": "chapeu_aco", "Auras": "magia", "Cerco da Vila": "sismo", "Relíquias": "reliquia_epica",
+	"Títulos e glória": "runa_lendaria", "Desafio dos Chefes": "golpe_fatal", "Talentos": "poderoso", "Fusão": "fragmento", "Expedições": "passe_vesper",
+	"Bênção do dia": "cura", "Horta": "semente", "Domínio de arma": "lamina_ceu", "Arena dos Campeões": "redemoinho", "Andares amaldiçoados": "passe_velados",
+	"Viagem rápida": "passe_rio", "Cavalo": "cavalo", "Subir de nível": "pocao_xp", "Equipamento": "peitoral_aco", "Forja": "barra_ferro", "Gemas": "cristal",
+	"Tempo dos mundos": "chuva", "Coleta e pesca": "lambari", "Cozinha": "ensopado", "Masmorras": "passe_caverna", "Eventos": "nova", "Acampamento": "lenha",
+	"Bandidos": "chute", "Fim de jogo": "reliquia_epica", "Todo dia": "pocao"}
 func _j_guia() -> void:
-	var v := _painel("Guia do jogo", 1000, 620)
-	var l := _rolagem(v)
-	for g in GUIA:
-		l.add_child(_rotulo(g[0], 22, OURO))
-		var r := _rotulo(g[1], 18, Color(0.9, 0.86, 0.78))
-		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_child(r)
+	var v := _painel("Guia do jogo", 1220, 650)
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	var esq := VBoxContainer.new()
+	esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(esq)
+	var g := _grade(esq, 6)
+	var sel: int = clampi(int(dados.get("g", 0)), 0, GUIA.size() - 1)
+	for i in GUIA.size():
+		var t: String = GUIA[i][0]
+		if t == "epico":
+			continue
+		var idx := i
+		g.add_child(_tile(String(ICONE_GUIA.get(t, "tomo")), t, "", func():
+			dados["g"] = idx
+			refazer(), Color(0.55, 1, 0.55) if i == sel else Color(0.75, 0.62, 0.4), Vector2(116, 108)))
+	var dir := PanelContainer.new()
+	dir.custom_minimum_size = Vector2(400, 0)
+	dir.add_theme_stylebox_override("panel", _moldura(OURO, Color(0.1, 0.09, 0.08, 0.97), 2))
+	h.add_child(dir)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 12)
+	dir.add_child(dv)
+	var tl: String = GUIA[sel][0]
+	var ic := _tile(String(ICONE_GUIA.get(tl, "tomo")), "", "", null, OURO, Vector2(110, 96))
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	dv.add_child(ic)
+	var tt := _rotulo(tl, 28, OURO)
+	tt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dv.add_child(tt)
+	var r := _rotulo(String(GUIA[sel][1]), 19, Color(0.92, 0.88, 0.8))
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.custom_minimum_size = Vector2(370, 0)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(r)
+	dv.add_child(sc)
 
 # ================= habilidades =================
 func _j_habilidades() -> void:
@@ -2526,6 +2578,59 @@ func _ingredientes(pede: Dictionary, ouro := 0) -> HBoxContainer:
 		o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(o)
 	return hb
+
+# figurinha grande: ícone + nome (+ texto pequeno). Sem fn vira só um quadro.
+func _tile(icone: String, titulo: String, sub := "", fn = null, cor := Color(1, 0.82, 0.35), tam := Vector2(168, 150), cinza := false) -> Control:
+	var b: Control
+	if fn is Callable:
+		var bt := Button.new()
+		bt.pressed.connect(func():
+			if jogo: jogo.som("clique")
+			fn.call())
+		for st in ["normal", "hover", "pressed", "focus"]:
+			bt.add_theme_stylebox_override(st, _moldura(cor.lerp(Color.WHITE, 0.3) if st == "pressed" else cor, Color(0.14, 0.12, 0.1, 0.96) if st != "hover" else Color(0.2, 0.17, 0.12, 0.98), 2))
+		b = bt
+	else:
+		b = Panel.new()
+		b.add_theme_stylebox_override("panel", _moldura(cor, Color(0.13, 0.115, 0.1, 0.95), 2))
+	b.custom_minimum_size = tam
+	b.clip_contents = true
+	var arq := icone if icone.begins_with("res://") else ("res://icones/hab/%s.svg" % icone if ResourceLoader.exists("res://icones/hab/%s.svg" % icone) else "res://icones/%s.png" % icone)
+	var ti := minf(tam.y * 0.46, 72.0)
+	if ResourceLoader.exists(arq):
+		var tr := TextureRect.new()
+		tr.texture = load(arq)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2((tam.x - ti) / 2.0, 10)
+		tr.size = Vector2(ti, ti)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if cinza:
+			tr.modulate = Color(0.45, 0.45, 0.45, 0.85)
+		b.add_child(tr)
+	var l := Label.new()
+	l.text = titulo
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 18 if titulo.length() < 18 else 16)
+	l.add_theme_color_override("font_color", cor if not cinza else Color(0.6, 0.58, 0.55))
+	l.position = Vector2(6, ti + 14)
+	l.size = Vector2(tam.x - 12, 40)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(l)
+	if sub != "":
+		var sl := Label.new()
+		sl.text = sub
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sl.add_theme_font_size_override("font_size", 15 if sub.length() < 20 else 14)
+		sl.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
+		sl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		sl.position = Vector2(4, tam.y - 44)
+		sl.size = Vector2(tam.x - 8, 40)
+		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(sl)
+	return b
 
 func _grade_simples(pai: Control, col: int) -> GridContainer:
 	var g := GridContainer.new()
