@@ -60,6 +60,9 @@ const MONSTROS := [
 		"raio": 0.4, "alcance": 1.8, "vel_andar": 1.4, "vel_correr": 4.0, "cor_olho": Color("ff3a2a"), "brilho_forca": 1.6},
 	{"nome": "Dragão humanoide", "arquivo": "res://dragao.glb", "pos": Vector3(7, 0.12, -14), "vida_max": 1800.0, "dano": Vector2(80, 130),
 		"raio": 0.7, "alcance": 2.5, "vel_andar": 1.2, "vel_correr": 3.4, "cor_olho": Color("ffb030"), "brilho_forca": 1.8},
+	# André 2026-12-08 22:31: "joga mais esse na praça" (monstro de pedra com cauda, do tamanho do dragão)
+	{"nome": "Monstro de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(0, 0.12, -22), "vida_max": 2200.0, "dano": Vector2(90, 140),
+		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5},
 ]
 const HEROI_VIDA := 1500.0
 var monstros := []

@@ -40,3 +40,5 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   4 golpes, morre e volta em 9 s). Visual do jogo (`monstro.gdshader`, contorno, olhos acesos).
 - O herói ganhou vida (1500) para apanhar deles; caída volta no centro da praça. Golpe e magia vão no monstro vivo
   mais perto (até 20 m), senão no espantalho.
+- 2026-12-08: demônio reduzido para 1,75 m (tamanho de humano, pedido do André); `pedra.glb` = Monstro de Pedra (Tripo,
+  cauda, 2,6 m), terceiro mob, atrás da fonte. Original nas fontes em `tripo/monstro-de-pedra/`.
