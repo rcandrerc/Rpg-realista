@@ -2059,6 +2059,32 @@ func montar_titulos() -> void:
 		for id in ids:
 			conteudo.add_child(card_titulo(id, todos[id], id in tem, id == uso))
 
+# progresso de um título de contagem (abates, vitórias na arena): "Conquistado" se já tem, senão "3.120 / 5.000"
+func progresso_titulo(T: Dictionary, ganho: bool) -> String:
+	var c: Dictionary = T.get("cond", {})
+	var alvo := 0
+	var atual := 0
+	if c.has("abates"):
+		alvo = int(c.abates)
+		atual = int(P_menu.prog.get("abates", 0))
+	elif c.has("pvpV"):
+		alvo = int(c.pvpV)
+		var pv = P_menu.prog.get("pvp")
+		atual = int(pv.get("v", 0)) if pv is Dictionary else 0
+	if alvo <= 0:
+		return ""
+	if ganho:
+		return "Conquistado"
+	return "Progresso: %s / %s" % [_milhar(mini(atual, alvo)), _milhar(alvo)]
+
+func _milhar(n: int) -> String:
+	var s := str(n)
+	var r := ""
+	while s.length() > 3:
+		r = "." + s.substr(s.length() - 3) + r
+		s = s.substr(0, s.length() - 3)
+	return s + r
+
 func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Control:
 	var r: int = clampi(int(T.get("r", 0)), 0, 4)
 	var cor: Color = Titulos.COR[r] if ganho else Color(0.45, 0.42, 0.38)
@@ -2078,6 +2104,9 @@ func card_titulo(id: String, T: Dictionary, ganho: bool, em_uso: bool) -> Contro
 	txt.add_child(nome)
 	var raridade: String = str(P_menu.dados.raridades[r].nome) if r < P_menu.dados.raridades.size() else ""
 	var dsc := rotulo("%s · %s" % [str(T.como), str(T.txt)] if str(T.txt) != "" else str(T.como), 12, TEXTO if ganho else APAGADO) # patente: sem bônus
+	var prog_t := progresso_titulo(T, ganho) # André 2026-12-08: "X / 5.000" na descrição; o que já tem fica marcado como conquistado
+	if prog_t != "":
+		dsc.text += "\n" + prog_t
 	dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt.add_child(dsc)
 	if raridade != "":
