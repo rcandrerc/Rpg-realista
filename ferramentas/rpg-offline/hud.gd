@@ -263,10 +263,10 @@ func _draw() -> void:
 	# nome do lugar ao entrar
 	if lugar_tempo > 0.0:
 		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))
-		_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_txt(lugar_nome, Vector2(0, s.y * 0.3 + (70.0 if faixa_tempo > 0.0 else 0.0)), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# dicas do começo
 	var dica: String = jogo.dica_atual()
-	if dica != "" and not jogo.ui.aberto() and jogo.interacao.is_empty():
+	if dica != "" and not jogo.ui.aberto() and jogo.interacao.is_empty() and faixa_tempo <= 0.0 and lugar_tempo <= 0.0:
 		var larg: float = fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40
 		var rd := Rect2(s.x * 0.5 - larg * 0.5, 118, larg, 44)
 		var sb := _caixa(true)
