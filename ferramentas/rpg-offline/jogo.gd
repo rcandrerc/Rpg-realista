@@ -223,6 +223,8 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		_arena_fim()
 		arena_on = false
 	horda = {}
+	if not cerco.is_empty():
+		_cerco_fim(false)
 	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
 	_dourado_prox = agora() + randf_range(100.0, 200.0)
@@ -459,6 +461,8 @@ func _process(dt: float) -> void:
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
+	elif lugar == "vila" and not cerco.is_empty():
+		_cerco_tick(t)
 	_chuva_tick(t, dt)
 	if lugar == "vila" and t > _horta_prox:
 		_horta_prox = t + 4.0
@@ -2108,6 +2112,11 @@ func _ia(dt: float, t: float) -> void:
 			_ia_dourado(m, t, d, dt, hp, parado)
 			i += 1
 			continue
+		# cerco: se a Yukmei não está perto, vai atrás do cristal da fonte
+		if m.has_meta("cerco") and not parado and m.golpe_em <= 0.0 and (d > 8.0 or heroi.morto):
+			_ia_cerco(m, t, dt)
+			i += 1
+			continue
 		var aggro := AGGRO * (1.8 if m.chefe else 1.0) * (1.5 if lugar == "masmorra" else 1.0)
 		if heroi.morto:
 			m.estado = "voltar"
@@ -3451,7 +3460,7 @@ var _auto_desvio_ate := 0.0
 var _auto_marca_t := 0.0
 var _auto_marca_p := Vector3.ZERO
 func _auto_mover() -> Vector2:
-	if heroi.morto or lugar == "vila":
+	if heroi.morto or (lugar == "vila" and cerco.is_empty()):
 		return Vector2.ZERO
 	var hp := heroi.position
 	var m: Monstro = alvo if (alvo and is_instance_valid(alvo) and alvo.vivo() and alvo.position.distance_to(hp) < 20.0) else null
@@ -3936,6 +3945,129 @@ var _dourado_prox := 0.0
 var _lendario_prox := 0.0
 var lendario: Monstro = null
 const LENDARIO_DUR := 300.0
+# ---------- cerco da vila: ondas de monstros atacam o cristal da fonte ----------
+var cerco := {}
+const CERCO_ONDAS := 5
+const CERCO_HORAS := 4
+const CERCO_NV := 15
+const CERCO_ENTRADAS := [Vector3(0, 0, 56), Vector3(-52, 0, 0), Vector3(58, 0, 0), Vector3(0, 0, -46)]
+const CRISTAL := Vector3(0, 0, 0)
+
+func cerco_falta() -> int:
+	return maxi(0, int(E.s.get("cerco_prox", 0)) - int(Time.get_unix_time_from_system()))
+
+func comecar_cerco() -> void:
+	if lugar != "vila" or not cerco.is_empty() or int(E.s.nivel) < CERCO_NV or cerco_falta() > 0:
+		return
+	ui.fechar()
+	E.s["cerco_prox"] = int(Time.get_unix_time_from_system()) + CERCO_HORAS * 3600
+	cerco = {"onda": 0, "prox": agora() + 5.0, "cristal": 100.0, "bichos": [], "ouro": 0}
+	hud.faixa("CERCO DA VILA!", "Monstros vêm pelas estradas. Proteja o cristal da fonte por %d ondas." % CERCO_ONDAS, Color(1, 0.4, 0.3))
+	som("esp_pisao", 0.6)
+	_tremer(0.25)
+	E.salvar()
+
+func _cerco_tick(t: float) -> void:
+	if cerco.is_empty():
+		return
+	if float(cerco.cristal) <= 0.0:
+		_cerco_fim(false)
+		return
+	var vivos := 0
+	for m in cerco.bichos:
+		if is_instance_valid(m) and m.vivo():
+			vivos += 1
+	if vivos > 0:
+		cerco.prox = t + 4.0
+		return
+	if t < float(cerco.prox):
+		return
+	var nv := int(E.s.nivel)
+	if int(cerco.onda) > 0:
+		var ouro := int(D.ouro_monstro(nv) * 12.0 * int(cerco.onda))
+		E.s.ouro = int(E.s.ouro) + ouro
+		cerco.ouro = int(cerco.ouro) + ouro
+		E.dar_item("essencia", 2 * int(cerco.onda))
+		E.aviso("Onda %d repelida! +%d ouro" % [int(cerco.onda), ouro], Color(1, 0.85, 0.4))
+	if int(cerco.onda) >= CERCO_ONDAS:
+		_cerco_fim(true)
+		return
+	cerco.onda = int(cerco.onda) + 1
+	var onda: int = cerco.onda
+	var tier := mini(D.mundo_do_nivel(nv), int(E.s.mundos_abertos) - 1)
+	var lista: Array = D.MUNDOS[tier].monstros
+	var portas := CERCO_ENTRADAS.duplicate()
+	portas.shuffle()
+	portas = portas.slice(0, 1 + mini(onda / 2, 2))
+	cerco.bichos = []
+	var n := 3 + onda * 2
+	for k in n:
+		var pt: Vector3 = portas[k % portas.size()]
+		var q := mapa.limitar(pt + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), 1.0)
+		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.05 + onda * 0.03)
+		_marcar_cerco(mm)
+	if onda == CERCO_ONDAS:
+		var pt2: Vector3 = portas[0]
+		var cap := _criar_monstro(lista.pick_random(), nv + 2, mapa.limitar(pt2, 1.0), false, true)
+		cap.hp_max *= 4.0
+		cap.hp = cap.hp_max
+		cap.scale *= 1.3
+		cap.raio *= 1.3
+		cap.nome = "Capitão do Cerco"
+		_marcar_cerco(cap)
+	E.aviso("Onda %d de %d: eles vêm pelas estradas!" % [onda, CERCO_ONDAS], Color(1, 0.5, 0.35))
+	som("esp_pisao", 0.8)
+
+func _marcar_cerco(mm: Monstro) -> void:
+	mm.set_meta("cerco", true)
+	mm.casa = CRISTAL
+	mm.estado = "perseguir"
+	cerco.bichos.append(mm)
+	_onda(mm.position, 1.2, Color(1.0, 0.45, 0.3))
+
+func _ia_cerco(m: Monstro, t: float, dt: float) -> void:
+	var dc := Vector2(m.position.x - CRISTAL.x, m.position.z - CRISTAL.z).length()
+	if dc > 5.2 + m.raio:
+		_andar_monstro(m, CRISTAL, m.vel, dt, "correr", 1.1)
+		return
+	_virar_monstro(m, CRISTAL, dt)
+	if t >= m.tempo_ataque:
+		m.tempo_ataque = t + 2.2
+		if m.golpes_t.is_empty():
+			m.tocar_uma("atacar", 1.0)
+		else:
+			m.tocar_golpe("atacar", 0.55)
+		var antes := float(cerco.cristal)
+		cerco.cristal = maxf(0.0, antes - (3.5 if m.elite else 1.2))
+		_particulas(CRISTAL + Vector3(0, 4.0, 0), Color(0.6, 0.85, 1.0), 8, 3.0, 0.5, 0.1, -3.0, 120.0)
+		if int(antes) / 25 != int(float(cerco.cristal)) / 25:
+			E.aviso("O cristal está sendo atacado! (%d%%)" % int(float(cerco.cristal)), Color(1, 0.45, 0.35))
+			som("esp_pisao", 1.3)
+
+func _cerco_fim(venceu: bool) -> void:
+	if cerco.is_empty():
+		return
+	for m in cerco.bichos:
+		if is_instance_valid(m) and m.vivo():
+			m.estado = "morto"
+			m.visible = false
+			m.morto_em = agora() - 10.0
+	var feitas := int(cerco.onda) - (0 if venceu else 1)
+	if venceu:
+		var nv := mini(int(E.s.nivel), D.NIVEL_MAX)
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), nv, maxi(3, E.sortear_rar(2.0)))
+		if E.dar_equip(it):
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		E.dar_item("runa", 2 + D.mundo_do_nivel(nv))
+		E.s.contas["cercos"] = int(E.s.contas.get("cercos", 0)) + 1
+		hud.faixa("A VILA ESTÁ SALVA!", "Os moradores agradecem · equipamento Épico+, runas e %d ouro" % int(cerco.ouro), Color(1, 0.85, 0.35))
+		som("nivel")
+	elif lugar == "vila":
+		hud.faixa("O CRISTAL CAIU...", "Os monstros recuaram depois de %d onda(s). O próximo cerco vem em %d horas." % [maxi(feitas, 0), CERCO_HORAS], Color(0.8, 0.5, 0.5))
+	cerco = {}
+	E.salvar()
+
 func _lendario_tick(t: float) -> void:
 	if lendario != null:
 		if not is_instance_valid(lendario) or not lendario.vivo():

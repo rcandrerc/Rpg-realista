@@ -800,6 +800,19 @@ func _j_cacadas() -> void:
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo_c.add_child(rc)
 	topo_c.add_child(_botao("Expedições", func(): abrir("expedicoes")))
+	# cerco da vila
+	var lc := HBoxContainer.new()
+	v.add_child(lc)
+	var ic := VBoxContainer.new()
+	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lc.add_child(ic)
+	var falta_c: int = jogo.cerco_falta()
+	var nv_ok: bool = int(E.s.nivel) >= jogo.CERCO_NV
+	ic.add_child(_rotulo("Cerco da Vila", 21, Color(1, 0.55, 0.4) if nv_ok and falta_c == 0 else Color(0.65, 0.55, 0.5)))
+	ic.add_child(_rotulo(("%d ondas de monstros vêm pelas estradas atrás do cristal da fonte. Prêmio: ouro por onda, equipamento Épico+ e runas." % jogo.CERCO_ONDAS) if nv_ok else "Abre no nível %d" % jogo.CERCO_NV, 16, Color(0.8, 0.75, 0.65)))
+	var bc := _botao("Tocar o sino" if falta_c == 0 else "Volta em %dh %02dmin" % [falta_c / 3600, (falta_c / 60) % 60], jogo.comecar_cerco, nv_ok and falta_c == 0 and jogo.lugar == "vila" and jogo.cerco.is_empty())
+	bc.custom_minimum_size = Vector2(200, 50)
+	lc.add_child(bc)
 	for m in c.lista:
 		var linha := HBoxContainer.new()
 		v.add_child(linha)
@@ -1232,6 +1245,7 @@ const GUIA := [
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
 	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
+	["Cerco da Vila", "A partir do nível 15, de 4 em 4 horas (tempo real), toque o sino no Quadro de Caçadas: 5 ondas de monstros entram pelas estradas e atacam o cristal da fonte. Se o cristal cair, acabou. Vença as 5 para ganhar equipamento Épico ou melhor e runas."],
 	["Relíquias", "Cada chefe de mundo guarda uma relíquia com um poder próprio (vida, ataque, crítico, defesa, experiência e ouro, recarga). A primeira vitória sobre o chefe sempre dá a dele; depois a chance é pequena e a repetida sobe de nível. Equipe em Herói > Relíquias: 1 vaga, 2 a partir do nível 150."],
 	["Títulos e glória", "Em Herói > Conquistas, cada conquista recebida soma +0,4% de ataque, vida e defesa. Toque em Usar título numa conquista recebida para exibir o nome dela sobre a cabeça da Yukmei."],
 	["Desafio dos Chefes", "No Portal dos Mundos (nível 30+), uma vez por dia: enfrente os chefes de todos os mundos que você abriu, um atrás do outro, no seu nível. Vencer todos dá equipamento Lendário, medalhas e runas."],

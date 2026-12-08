@@ -270,6 +270,12 @@ func _draw() -> void:
 		_txt(faixa_txt, Vector2(0, yf + 10), int(48 * esc), Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 		if faixa_sub != "":
 			_txt(faixa_sub, Vector2(0, yf + 36), 20, Color(1, 1, 1, af), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+	# cerco da vila: vida do cristal
+	if jogo.lugar == "vila" and not jogo.cerco.is_empty():
+		var kc: float = float(jogo.cerco.cristal) / 100.0
+		_txt("Cerco da Vila · Onda %d de %d" % [maxi(1, int(jogo.cerco.onda)), jogo.CERCO_ONDAS], Vector2(s.x - 560, 290), 17, Color(1, 0.55, 0.4), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
+		_txt("Cristal", Vector2(s.x - 250, 316), 15, Color(0.7, 0.9, 1.0), true)
+		_barra(Rect2(s.x - 190, 304, 180, 14), kc, Color(0.45, 0.8, 1.0) if kc > 0.35 else Color(1, 0.35, 0.3))
 	# masmorra: tempo e sala
 	if jogo.lugar == "masmorra":
 		var tempo: float = E.relogio - jogo.masmorra_inicio
@@ -496,6 +502,8 @@ func _minimapa() -> void:
 			if E.expedicao_pronta(String(pid)):
 				avisos_v.append("Expedição voltou (Quadro)")
 				break
+		if jogo.cerco.is_empty() and int(E.s.nivel) >= jogo.CERCO_NV and jogo.cerco_falta() == 0:
+			avisos_v.append("Cerco da Vila pronto (Quadro de Caçadas)")
 		for i_h in 6:
 			if E.horta_pronta(i_h):
 				avisos_v.append("Horta pronta para colher")
