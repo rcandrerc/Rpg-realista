@@ -938,6 +938,7 @@ func montar_vila() -> void:
 	estacao("masmorra", "Portal das Masmorras", pm)
 	placa("Portal das Masmorras", pm + Vector3(0, 5.2, 0), Color(1.0, 0.7, 0.5))
 	pontos["entrada"] = Vector3(0, 0, 6)
+	_roda_fortuna(Vector3(-8.0, 0, -14.0))
 	_moradores()
 	# casas e prédios em volta (anel)
 	var predios := ["aurora_casa", "aurora_sobrado", "aurora_pousada", "aurora_sobrado2", "aurora_templo", "aurora_casa",
@@ -981,6 +982,85 @@ func montar_vila() -> void:
 
 # ================= horta da vila: 6 canteiros de ervas que crescem no tempo real =================
 const HORTA_C := Vector2(-42, 13)
+# Roda da Fortuna: roda de madeira com fatias coloridas que gira devagar
+var roda_3d: Node3D
+func _roda_fortuna(p: Vector3) -> void:
+	p.y = altura(p.x, p.z)
+	var base := Node3D.new()
+	add_child(base)
+	base.position = p
+	base.rotation.y = PI * 0.5 + 0.5
+	base.scale = Vector3.ONE * 0.75
+	var madeira := StandardMaterial3D.new()
+	madeira.albedo_color = Color(0.42, 0.27, 0.15)
+	madeira.roughness = 0.85
+	for lado in [-0.45, 0.45]:
+		var poste := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.18, 2.6, 0.18)
+		poste.mesh = bm
+		poste.material_override = madeira
+		poste.position = Vector3(lado, 1.3, 0)
+		base.add_child(poste)
+	var pe := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(1.4, 0.2, 1.2)
+	pe.mesh = pm
+	pe.material_override = madeira
+	pe.position.y = 0.1
+	base.add_child(pe)
+	roda_3d = Node3D.new()
+	roda_3d.position = Vector3(0, 2.4, 0)
+	base.add_child(roda_3d)
+	var n: int = Est.RODA.size()
+	for i in n:
+		var fatia := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.62
+		cm.height = 1.25
+		cm.radial_segments = 3
+		cm.rings = 1
+		fatia.mesh = cm
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Est.RODA[i][1]
+		mt.roughness = 0.5
+		mt.metallic = 0.2
+		fatia.material_override = mt
+		var giro := Node3D.new()
+		giro.rotation.x = TAU * i / n
+		roda_3d.add_child(giro)
+		giro.add_child(fatia)
+		fatia.position = Vector3(0, 0.62, 0)
+		fatia.rotation.z = PI
+		fatia.scale = Vector3(0.12, 1.0, 1.0)
+	var aro := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.22
+	tm.outer_radius = 1.36
+	aro.mesh = tm
+	var ouro := StandardMaterial3D.new()
+	ouro.albedo_color = Color(0.86, 0.68, 0.3)
+	ouro.metallic = 0.8
+	ouro.roughness = 0.3
+	aro.material_override = ouro
+	aro.rotation.z = PI * 0.5
+	roda_3d.add_child(aro)
+	var eixo := MeshInstance3D.new()
+	var em := CylinderMesh.new()
+	em.top_radius = 0.16
+	em.bottom_radius = 0.16
+	em.height = 1.0
+	eixo.mesh = em
+	eixo.material_override = ouro
+	eixo.rotation.z = PI * 0.5
+	roda_3d.add_child(eixo)
+	var tw := roda_3d.create_tween().set_loops()
+	tw.tween_property(roda_3d, "rotation:x", TAU, 18.0).from(0.0)
+	solidos.append([Vector2(p.x, p.z), 0.8])
+	estacao("roda", "Roda da Fortuna", p)
+	placa("Roda da Fortuna", p + Vector3(0, 3.5, 0), Color(1.0, 0.8, 0.45))
+
 const PASTO_C := Vector2(-40, -36)
 const PASTO_RET := Rect2(-48, -44, 16, 16)
 const HORTA_RET := Rect2(-48.5, 8.5, 13.0, 9.0)

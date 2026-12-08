@@ -563,6 +563,90 @@ func _j_memoria() -> void:
 		v.add_child(_rotulo(String(dados.extra), 20, OURO))
 	v.add_child(_rotulo("As memórias já lidas ficam no Mapa deste mundo.", 17, Color(0.75, 0.7, 0.6)))
 
+# ================= Roda da Fortuna =================
+var _roda_ang := 0.0
+var _roda_girando := false
+func _j_roda() -> void:
+	var v := _painel("Roda da Fortuna", 900, 640)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 24)
+	v.add_child(hb)
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(470, 470)
+	hb.add_child(c)
+	c.draw.connect(_roda_desenhar.bind(c))
+	var dir := VBoxContainer.new()
+	dir.add_theme_constant_override("separation", 12)
+	dir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(dir)
+	var preco := E.roda_preco()
+	var info := "Um giro grátis por dia." if preco == 0 else ("Giros de hoje acabaram. Volte amanhã!" if preco < 0 else "Próximo giro: %d ouro" % preco)
+	dir.add_child(_rotulo(info, 22, OURO))
+	var res := _rotulo(String(dados.get("res", "")), 24, Color(0.6, 1.0, 0.6))
+	res.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	res.custom_minimum_size = Vector2(330, 60)
+	var b := _botao("Girar!" if preco == 0 else ("Girar (%d ouro)" % preco if preco > 0 else "Volte amanhã"), func():
+		if _roda_girando:
+			return
+		var r := E.girar_roda()
+		if r.is_empty():
+			return
+		_roda_girando = true
+		jogo.som("clique")
+		var n: int = E.RODA.size()
+		var passo := TAU / n
+		# a seta fica em cima: a fatia i precisa parar centrada em -PI/2
+		var alvo := -PI * 0.5 - (float(r[0]) + 0.5) * passo + randf_range(-0.35, 0.35) * passo
+		var atual := fposmod(_roda_ang, TAU)
+		var fim := _roda_ang - atual + TAU * 5.0 + fposmod(alvo, TAU)
+		var tw := create_tween()
+		tw.tween_method(func(a): _roda_ang = a; if is_instance_valid(c): c.queue_redraw(), _roda_ang, fim, 3.2).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func():
+			_roda_girando = false
+			jogo.som("bau")
+			if janela == "roda":
+				abrir("roda", {"res": "Você ganhou: " + String(r[1])})), preco >= 0 and int(E.s.ouro) >= preco)
+	b.custom_minimum_size = Vector2(300, 70)
+	dir.add_child(b)
+	dir.add_child(res)
+	var lst := _rotulo("Prêmios: " + ", ".join(E.RODA.map(func(f): return String(f[0]))) + ".", 17, Color(0.85, 0.8, 0.7))
+	lst.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lst.custom_minimum_size = Vector2(330, 0)
+	dir.add_child(lst)
+	dir.add_child(_rotulo("Giros extras por dia: %d (preço sobe a cada giro)" % E.RODA_EXTRAS, 16, Color(0.75, 0.7, 0.6)))
+
+func _roda_desenhar(c: Control) -> void:
+	var ctr := c.size * 0.5
+	var raio: float = minf(c.size.x, c.size.y) * 0.5 - 14.0
+	var n: int = E.RODA.size()
+	var passo := TAU / n
+	c.draw_circle(ctr, raio + 12, Color(0.35, 0.22, 0.12))
+	c.draw_circle(ctr, raio + 6, Color(0.86, 0.72, 0.42))
+	for i in n:
+		var a0 := _roda_ang + i * passo
+		var pts := PackedVector2Array([ctr])
+		for k in 17:
+			var a := a0 + passo * k / 16.0
+			pts.append(ctr + Vector2(cos(a), sin(a)) * raio)
+		var cor: Color = E.RODA[i][1]
+		c.draw_colored_polygon(pts, cor.darkened(0.15 if i % 2 else 0.0))
+		c.draw_line(ctr, ctr + Vector2(cos(a0), sin(a0)) * raio, Color(0.25, 0.15, 0.08), 3.0, true)
+		var am := a0 + passo * 0.5
+		var tp := ctr + Vector2(cos(am), sin(am)) * raio * 0.62
+		var fonte := get_theme_default_font()
+		var t: String = ["Ouro", "Vida ×3", "Essência ×3", "Bolsa de Ouro", "Gema", "Mana ×3", "Elixir XP", "Runa"][i] if n == 8 else String(E.RODA[i][0])
+		c.draw_set_transform(tp, am + PI * 0.5 if sin(am) < 0 else am - PI * 0.5)
+		c.draw_string_outline(fonte, Vector2(-75, 6), t, HORIZONTAL_ALIGNMENT_CENTER, 150, 18, 4, Color(0, 0, 0, 0.8))
+		c.draw_string(fonte, Vector2(-75, 6), t, HORIZONTAL_ALIGNMENT_CENTER, 150, 18, Color(1, 1, 1))
+		c.draw_set_transform(Vector2.ZERO)
+		c.draw_circle(ctr + Vector2(cos(a0), sin(a0)) * (raio + 6), 5, Color(1, 0.95, 0.7))
+	c.draw_circle(ctr, 30, Color(0.35, 0.22, 0.12))
+	c.draw_circle(ctr, 22, Color(0.86, 0.72, 0.42))
+	# seta em cima
+	var s := ctr + Vector2(0, -raio - 4)
+	c.draw_colored_polygon(PackedVector2Array([s + Vector2(-18, -26), s + Vector2(18, -26), s + Vector2(0, 14)]), Color(0.9, 0.15, 0.15))
+	c.draw_polyline(PackedVector2Array([s + Vector2(-18, -26), s + Vector2(18, -26), s + Vector2(0, 14), s + Vector2(-18, -26)]), Color(0.3, 0.05, 0.05), 3.0, true)
+
 # ================= amizade com um morador =================
 func _j_morador() -> void:
 	var quem: String = dados.get("quem", "")
@@ -1413,6 +1497,8 @@ func _j_atividades() -> void:
 			prontos += 1
 		elif not E.horta_canteiro(i).is_empty():
 			ocupados += 1
+	var rdp := E.roda_preco()
+	linhas.append(["Roda da Fortuna", "giro grátis disponível (praça da vila)" if rdp == 0 else ("giros de hoje acabaram" if rdp < 0 else "giro grátis já usado · extra por %d ouro" % rdp), rdp == 0, null])
 	linhas.append(["Horta da vila", "%d pronto(s) para colher · %d crescendo · %d vazio(s)" % [prontos, ocupados, 6 - prontos - ocupados], prontos > 0, null])
 	var ex_p := 0
 	var ex_f := 0
@@ -1634,6 +1720,7 @@ const GUIA := [
 	["Mercenários", "No Quadro de Caçadas, botão Mercenários: contrate Brenna (espadachim, corte duplo) ou Odo (veterano, grito que aumenta o seu ataque) para lutar do seu lado por 30 minutos. Eles seguem você por todos os lugares e somam com o companheiro."],
 	["Golpe do companheiro", "A cada 9 segundos de luta o companheiro usa o golpe especial dele: Raptor morde 3 vezes, Tricerátops dá uma investida que atordoa, T-Rex ruge e atordoa quem estiver perto, Parassaurolofo cura você, Estegossauro gira a cauda em área e Apatossauro dá um pisão que acerta todo mundo em volta."],
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
+	["Roda da Fortuna", "Fica na praça da vila. Um giro grátis por dia; depois, até 5 giros extras pagos com ouro (o preço sobe a cada giro). Prêmios: ouro, poções, essência, gemas, elixir de experiência e pedra rúnica."],
 	["Espectros", "À noite, alguns monstros nascem como espectros: brilham azulados e meio transparentes, correm mais, dão 50% mais experiência e às vezes soltam Essência Arcana."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
 	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],

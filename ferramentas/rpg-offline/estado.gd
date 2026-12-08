@@ -200,7 +200,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue", "presentes", "corridas", "mundos_explorados", "memorias", "rivais": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue", "presentes", "corridas", "mundos_explorados", "memorias", "rivais", "giros_roda": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):
@@ -933,6 +933,61 @@ static func gema_aleatoria(nv := 1) -> String:
 
 static func xp_mestre() -> float:
 	return D.xp_proximo(D.NIVEL_MAX - 1) * (0.6 + 0.02 * int(s.get("mestre", 0)))
+
+# ---------------- Roda da Fortuna (vila): 1 giro grátis por dia, os outros custam ouro ----------------
+# [nome curto, cor, peso, tipo, valor]
+const RODA := [["Ouro", Color(0.95, 0.75, 0.25), 22, "ouro", 150], ["3 Poções de Vida", Color(0.85, 0.25, 0.25), 18, "pocao_vida", 3],
+	["3 Essências", Color(0.55, 0.45, 0.95), 14, "essencia", 3], ["Bolsa de Ouro", Color(1.0, 0.88, 0.35), 10, "ouro", 600],
+	["Gema", Color(0.3, 0.8, 0.6), 10, "gema", 1], ["3 Poções de Mana", Color(0.25, 0.45, 0.95), 14, "pocao_mana", 3],
+	["Elixir de Experiência", Color(0.75, 0.95, 0.4), 6, "elixir_xp", 1], ["Pedra Rúnica", Color(0.95, 0.45, 0.85), 6, "runa", 1]]
+const RODA_EXTRAS := 5
+static func roda_hoje() -> Dictionary:
+	var r: Dictionary = s.get("roda", {})
+	if String(r.get("dia", "")) != Time.get_date_string_from_system():
+		r = {"dia": Time.get_date_string_from_system(), "giros": 0}
+		s["roda"] = r
+	return r
+
+static func roda_preco() -> int:
+	var g := int(roda_hoje().get("giros", 0))
+	if g == 0:
+		return 0
+	if g > RODA_EXTRAS:
+		return -1
+	return int(100.0 * (1.0 + float(s.nivel) / 10.0) * g)
+
+# sorteia, cobra e entrega; devolve [índice, texto do prêmio] ou [] se não pode
+static func girar_roda() -> Array:
+	var preco := roda_preco()
+	if preco < 0 or int(s.ouro) < preco:
+		return []
+	s.ouro = int(s.ouro) - preco
+	var r := roda_hoje()
+	r.giros = int(r.giros) + 1
+	var total := 0
+	for f in RODA:
+		total += int(f[2])
+	var x := randi() % total
+	var i := 0
+	while x >= int(RODA[i][2]):
+		x -= int(RODA[i][2])
+		i += 1
+	var f: Array = RODA[i]
+	var txt := String(f[0])
+	match String(f[3]):
+		"ouro":
+			var o := int(float(f[4]) * (1.0 + float(s.nivel) / 10.0))
+			s.ouro = int(s.ouro) + o
+			txt = "%s: +%d ouro" % [f[0], o]
+		"gema":
+			var g := gema_aleatoria(clampi(1 + int(s.nivel) / 60, 1, 4))
+			dar_item(g, 1)
+			txt = "Gema: " + nome_item({"id": g})
+		_:
+			dar_item(String(f[3]), int(f[4]))
+	s.contas["giros_roda"] = int(s.contas.get("giros_roda", 0)) + 1
+	mexeu()
+	return [i, txt]
 
 # ---------------- prêmio diário (sequência de 7 dias) ----------------
 const PREMIO_DIA := [[200, {"pocao_vida": 5}], [400, {"pocao_mana": 5}], [700, {"essencia": 5}], [1000, {"pocao_vida_g": 5}],
