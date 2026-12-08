@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { CLA, PERSONAGENS, visualValido, buildValida, aparenciaValida, progressoValido, equipInicial, RECOMECO, AMIGA, CLAS_NPC, AMIGOS_VIRTUAIS, RIVAIS } from '@rpg/shared';
+import { CLA, PERSONAGENS, visualValido, buildValida, aparenciaValida, progressoValido, equipInicial, RECOMECO, AMIGA, CLAS_NPC, AMIGOS_VIRTUAIS, RIVAIS, nomeUnico, nomesFixosBots, marcarNome, chaveNome, nomeSimples } from '@rpg/shared';
 
 const DIA = 24 * 3600 * 1000;
 const VALIDADE_SESSAO = 60 * DIA;
@@ -137,6 +137,7 @@ export class Contas {
     try { this.devolverDispensados(); } catch (e) { console.error('Devolver dispensado: falhou', e.message); }
 
     try { this.corrigirRecruta(); } catch (e) { console.error('Corrigir recruta: falhou', e.message); }
+    try { this.nomeUnicoRecrutas(); } catch (e) { console.error('Nome único dos recrutas: falhou', e.message); }
     try { this.devolverRecrutasNpc(); } catch (e) { console.error('Devolver recrutas dos clãs bot: falhou', e.message); }
     try { this.resetarPersonagem(); } catch (e) { console.error('Reset da filha: falhou', e.message); }
     try { this.zerarMissoesRep(); this.zerarMissoesRep('zerar_missoes_rep_2026_12_05b'); } catch (e) { console.error('Zerar missões de reputação: falhou', e.message); } // b: André 2026-12-05 "resetar as missões para eu fazer de novo... deixar meus pontos"
@@ -532,6 +533,56 @@ export class Contas {
     this.gravarMundo(CHAVE, { t: Date.now(), feitos });
     console.log(`Corrigir recruta: ${feitos.length ? feitos.join(', ') : 'ninguém'}`);
     return feitos.length;
+  }
+  // Nome único (André 2026-12-08: "um nome só... se algum nome estiver igual, refazer... nos próximos nunca repetir"). Uma vez
+  // só, ao subir (antes de o mundo carregar os clãs bot): todo recruta, de clã de jogador ou de clã bot, com nome composto
+  // ("Otto Escudo", "Alma Ferro") ou repetido ganha UM nome que ninguém usa, do mesmo sexo. id, nível, mochila e o resto ficam.
+  // Quem já tem um nome só e único fica com ele (o 1º a aparecer fica; o repetido depois troca).
+  nomeUnicoRecrutas(CHAVE = 'nome_unico_recrutas_2026_12_08') {
+    if (this.lerMundo(CHAVE)) return 0;
+    const usados = nomesFixosBots(), feitos = [];
+    const contas = this.db.prepare('SELECT id, nome, progresso FROM contas').all().map((c) => { let prog = null; try { prog = JSON.parse(c.progresso || 'null'); } catch { /* estragado */ } return { c, prog }; });
+    for (const { c } of contas) marcarNome(usados, c.nome); // os heróis dos jogadores
+    const npc = this.lerMundo('clas_npc');
+    // todos os recrutas, na ordem: clãs bot e depois os clãs dos jogadores (membros e dispensados que ainda podem voltar)
+    const todos = [];
+    for (const [cid, E] of Object.entries(npc && typeof npc === 'object' ? npc : {})) for (const m of Array.isArray(E?.m) ? E.m : []) if (m && typeof m === 'object') todos.push({ m, onde: `clã bot ${cid}` });
+    for (const x of contas) {
+      const cla = x.prog?.cla; if (!cla) continue;
+      for (const m of Array.isArray(cla.m) ? cla.m : []) if (m && typeof m === 'object') todos.push({ m, onde: `conta ${x.c.id}`, x, cla });
+      for (const d of Array.isArray(cla.disp) ? cla.disp : []) if (d?.r && typeof d.r === 'object') todos.push({ m: d.r, onde: `conta ${x.c.id} (dispensado)`, x });
+    }
+    const trocar = [];
+    for (const t of todos) { // 1ª volta: quem já está certo segura o nome
+      if (nomeSimples(t.m.nome) && !usados.has(chaveNome(t.m.nome))) marcarNome(usados, t.m.nome); else trocar.push(t);
+    }
+    const mudaram = new Set();
+    let mudouNpc = false;
+    for (const t of trocar) {
+      const de = t.m.nome, para = nomeUnico(t.m.g, Math.random, usados);
+      t.m.nome = para; feitos.push(`${de} -> ${para} (${t.onde})`);
+      if (t.cla) (t.cla.log ||= []).push({ t: Date.now(), txt: `${de} agora se chama ${para}`, v: 0 });
+      if (t.x) mudaram.add(t.x); else mudouNpc = true;
+    }
+    for (const x of mudaram) this.q.progresso.run(JSON.stringify(progressoValido(x.prog)), x.c.id);
+    if (mudouNpc) this.gravarMundo('clas_npc', npc);
+    this.gravarMundo(CHAVE, { t: Date.now(), feitos });
+    console.log(`Nome único dos recrutas: ${feitos.length ? feitos.join(', ') : 'ninguém'}`);
+    return feitos.length;
+  }
+  // os nomes em uso nas contas (heróis e recrutas de todos os clãs de jogador, online ou não), para o recruta novo nunca
+  // repetir (sim.nomesContas, shared/cla.js nomesEmUso). Lê o banco no máximo a cada 30 s (contratar é raro).
+  nomesEmUso() {
+    if (this._nomes && Date.now() - this._nomes.t < 30e3) return this._nomes.l;
+    const l = [];
+    for (const c of this.db.prepare('SELECT nome, progresso FROM contas').all()) {
+      l.push(c.nome);
+      let cla = null; try { cla = JSON.parse(c.progresso || 'null')?.cla; } catch { /* estragado */ }
+      for (const m of Array.isArray(cla?.m) ? cla.m : []) l.push(m?.nome);
+      for (const d of Array.isArray(cla?.disp) ? cla.disp : []) l.push(d?.r?.nome);
+    }
+    this._nomes = { t: Date.now(), l };
+    return l;
   }
   copiar() {
     try {
