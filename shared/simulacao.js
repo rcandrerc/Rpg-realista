@@ -5938,14 +5938,21 @@ export class Simulacao {
   }
 
   // ---------- o que vai para a tela ----------
-  foto() {
+  // preguica (o passo do servidor, server/index.js): os monstros não saem na hora. foto.inimigos vira a lista inteira só
+  // quando alguém lê (o JSON dos apps antigos e do site) e foto.inimigosLeves (fora das chaves: o JSON não vê) deixa a área
+  // de interesse (server/visao.js) pegar o lugar de cada um e montar só os de perto de algum celular. A mesma lista: o
+  // fotoInimigo só lê o monstro e o relógio, e nada mexe neles entre a foto e o fim do envio (2026-12-08, desempenho do
+  // servidor: os ~540 monstros eram ~0,6 ms por passo na Oracle, e o celular só vê os de até 92 m). Sem preguica (testes e
+  // ferramentas), a lista sai na hora, como antes
+  foto(preguica = false) {
     const roupa = (eq) => ['cabeca', 'corpo', 'pernas', 'pes', 'capa'].map((l) => (eq?.[l] ? eq[l].k + eq[l].r : '')).filter(Boolean).join(',');
     this._bfMs = Date.now(); // bfJogador: o relógio da comida, uma vez por foto
+    const E = this.inimigos, fi = (e) => this.fotoInimigo(e);
     // cada corpo sai direto num objeto só (2026-12-07, desempenho do servidor: a foto sai a cada passo para os ~580 corpos, e
     // cada "...corpo(c)" e "...(cond ? {...} : {})" montava objetos de passagem; na Oracle a foto era ~1,9 ms de ~14 por passo).
     // O mesmo texto: as mesmas chaves na mesma ordem (a que só entra numa condição entra no mesmo lugar; a que troca de valor,
     // roupa e esc, fica no lugar da primeira vez), as mesmas contas e as funções chamadas na mesma ordem
-    return {
+    const f = {
       tempo: r2(this.tempo),
       jogadores: [...this.jogadores.values()].map((j) => {
         const o = { id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(((j.ry % TAU) + TAU) % TAU), vida: Math.round(j.vida), vidaMax: j.vidaMax,
@@ -5969,14 +5976,7 @@ export class Simulacao {
         if (j.radarGuerraAte > this.tempo && !j.bot) o.rg = Math.ceil(j.radarGuerraAte - this.tempo);
         return o;
       }),
-      inimigos: this.inimigos.map((e) => {
-        const o = { id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), ry: r2(((e.ry % TAU) + TAU) % TAU), vida: e.vida, vidaMax: e.vidaMax,
-          morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
-        if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
-        if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
-        o.ef = e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null; o.bf = this.bfInimigo(e);
-        return o;
-      }),
+      inimigos: preguica ? null : E.map(fi), // com preguica: logo abaixo
       // veios das zonas de mineração e árvores já batidos: [id, cargas que sobram, s para voltar] (quem entra depois também vê)
       veios: [...this.veiosComuns].filter(([, v]) => v.volta > this.tempo).map(([id, v]) => [id, v.n, r2(v.volta - this.tempo)]),
       // árvores plantadas (shared/plantio.js): server/visao.js manda só as de perto, uma vez, com o tempo para ficar adulta
@@ -5986,7 +5986,33 @@ export class Simulacao {
       // FASE 1: packs no chão [g, tipo, x, z] e veículos ['c'|'n'|'b', dono, x, z, ry, nv, packs, quebrado, dirigindo]
       carga: this.fotoCarga(),
     };
+    if (preguica) { // a chave inimigos fica no mesmo lugar (redefinir não muda a ordem das chaves)
+      let ini = null;
+      Object.defineProperty(f, 'inimigos', { get: () => (ini ??= E.map(fi)), enumerable: true, configurable: true });
+      Object.defineProperty(f, 'inimigosLeves', { value: new InimigosDaFoto(this, E) });
+    }
+    return f;
   }
+  // um monstro na foto (o que o app recebe dele)
+  fotoInimigo(e) {
+    const o = { id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), ry: r2(((e.ry % TAU) + TAU) % TAU), vida: e.vida, vidaMax: e.vidaMax,
+      morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
+    if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
+    if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
+    o.ef = e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null; o.bf = this.bfInimigo(e);
+    return o;
+  }
+}
+// os monstros de uma foto com preguica (Simulacao.foto): E é a lista dos monstros na hora da foto. lugares() dá o x e o z
+// de cada um como na foto (r2); foto(i) monta o monstro i (fotoInimigo) na hora em que um celular perto precisa
+class InimigosDaFoto {
+  constructor(sim, E) { this.sim = sim; this.E = E; }
+  lugares() {
+    const E = this.E, n = E.length, X = new Float64Array(n), Z = new Float64Array(n);
+    for (let i = 0; i < n; i++) { X[i] = r2(E[i].x); Z[i] = r2(E[i].z); }
+    return { X, Z };
+  }
+  foto(i) { return this.sim.fotoInimigo(this.E[i]); }
 }
 // packs e transportes (FASE 1): as funções de shared/transporte.js entram na Simulacao
 Object.assign(Simulacao.prototype, Transporte);

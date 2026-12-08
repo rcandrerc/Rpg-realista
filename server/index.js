@@ -526,7 +526,7 @@ class SalaClareira extends Room {
     medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     partes.fechar('medidor', tMedidor);
-    const foto = this.sim.foto();
+    const foto = this.sim.foto(true); // os monstros só montados para quem precisa (Simulacao.foto: preguica; o mesmo envio)
     let fotoJson = null;
     let perto = null; // área de interesse: preparada uma vez por passo, só se alguém pediu
     const tEnvio = partes.abrir(); // o envio do mundo para cada celular (área de interesse, JSON, modo leve)
