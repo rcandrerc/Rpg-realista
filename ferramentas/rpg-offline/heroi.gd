@@ -344,6 +344,8 @@ func reviver() -> void:
 	tocar("idle", 0.0)
 
 # ---------------- visual do equipamento ----------------
+const PECA_BOTAS := ["base_m_shoes", "d_shoes", "e_shoes", "d_escuro_shoes", "f_shoes", "g_shoes"]
+const PECA_AMULETO := ["fumiriya_accessory", "base_m_accessory", "d_accessory", "base_f_accessory", "shino_accessory", "shino_accessory"]
 func vestir(equip: Dictionary) -> void:
 	var arma = equip.get("arma")
 	var chave := ""
@@ -394,7 +396,13 @@ func vestir(equip: Dictionary) -> void:
 	if String(ap.get("traje", "auto")) != "auto":
 		traje = ap.traje
 	for enc in ["pes", "acessorio"]:
-		var idp: String = ap.get(enc, "")
+		var idp: String = ap.get(enc, "auto")
+		if idp == "auto":
+			# pelo equipamento: botas viram sapato, amuleto vira o laço/gravata do pescoço (muda com a raridade)
+			var peca = equip.get("botas" if enc == "pes" else "amuleto")
+			idp = ""
+			if peca is Dictionary:
+				idp = (PECA_BOTAS if enc == "pes" else PECA_AMULETO)[clampi(int(peca.rar), 0, 5)]
 		if idp != pecas_atuais.get(enc, ""):
 			pecas_atuais[enc] = idp
 			RoupaTroca.vestir_peca(corpo, enc, idp)

@@ -1881,10 +1881,16 @@ func _j_aparencia() -> void:
 		c.add_child(_rotulo("", 6))
 		var g4: GridContainer = secao.call(enc[1])
 		var ops := [{"id": "", "nome": enc[2]}] + RoupaTroca.pecas().filter(func(x): return x.encaixe == enc[0])
+		var eq_p = E.s.equip.get("botas" if enc[0] == "pes" else "amuleto")
+		var id_auto := ""
+		if eq_p is Dictionary:
+			id_auto = (jogo.heroi.PECA_BOTAS if enc[0] == "pes" else jogo.heroi.PECA_AMULETO)[clampi(int(eq_p.rar), 0, 5)]
+		fig.call(g4, "res://icones/aparencia/%s_%s.png" % [enc[0], id_auto if id_auto != "" else "dela"] if (id_auto != "" or enc[0] == "pes") else "",
+			"Pelas botas" if enc[0] == "pes" else "Pelo amuleto", ap.get(enc[0], "auto") == "auto", ir.call(enc[0], "auto"), OURO, "muda com a raridade")
 		for k in ops.size():
 			var o: Dictionary = ops[k]
 			var arq := "res://icones/aparencia/%s_%s.png" % [enc[0], o.id if o.id != "" else "dela"]
-			fig.call(g4, arq, String(o.nome) if k == 0 else "Modelo %d" % k, ap.get(enc[0], "") == o.id, ir.call(enc[0], String(o.id)))
+			fig.call(g4, arq, String(o.nome) if k == 0 else "Modelo %d" % k, ap.get(enc[0], "auto") == o.id, ir.call(enc[0], String(o.id)))
 
 func _aplicar_visual() -> void:
 	E.salvar()
