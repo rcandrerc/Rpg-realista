@@ -423,6 +423,18 @@ const NOMES_BUFF = { dano: 'de dano', defesa: 'de defesa', critico: 'de crítico
 const textoBuff = (B) => Object.entries(B.b).map(([k, v]) => `+${Math.round(v * 100)}% ${NOMES_BUFF[k] || k}`).join(' e ');
 
 const GRADE_COL = { tam: 8, folga: 3 }, NADA_COL = []; // Simulacao.gradeColisao
+// um Map que conta as mudanças (set, delete e clear) em `mudou`; o resto é o Map de sempre. Quem guarda o que leu dele de
+// um passo para o outro sabe quando ler de novo: os coletáveis (this.coletaveis) e o lugar de cada veio batido no envio
+// (server/visao.js lugaresVeios; 2026-12-08, desempenho do servidor)
+export class MapaContado extends Map {
+  constructor(entradas) {
+    super(); Object.defineProperty(this, 'mudou', { value: 0, writable: true }); // fora das chaves do objeto (Object.keys, JSON)
+    if (entradas) for (const [k, v] of entradas) super.set(k, v);
+  }
+  set(k, v) { this.mudou++; return super.set(k, v); }
+  delete(k) { this.mudou++; return super.delete(k); }
+  clear() { this.mudou++; return super.clear(); }
+}
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -445,8 +457,9 @@ export class Simulacao {
     // pedras: o herói usa a altura de verdade (pode subir); os inimigos só contornam um círculo
     this.terreno = new Terreno(mapa);
     const vila = mapa.vila || { casas: [], arvores: [] };
-    // onde se coleta (Parte 3): veios do Minerador (v0, v1...) e as árvores do Lenhador (a0, a1...)
-    this.coletaveis = new Map([
+    // onde se coleta (Parte 3): veios do Minerador (v0, v1...) e as árvores do Lenhador (a0, a1...). MapaContado: o envio
+    // (server/visao.js) guarda o lugar de cada veio batido enquanto nada aqui muda
+    this.coletaveis = new MapaContado([
       ...(mapa.veios || []).map((v, i) => ['v' + i, { id: 'v' + i, tipo: v.tipo, x: v.x, z: v.z, r: VEIO_RAIO * (TAMANHO_VEIO[v.tipo] ?? 1), ...(v.mina ? { mina: v.mina } : {}), ...(v.y != null ? { y: v.y } : {}) }]),
       ...vila.arvores.map((a, i) => ['a' + i, { id: 'a' + i, tipo: 'arvore', x: a.x, z: a.z, r: 0.32 * a.s }]),
       // todas as árvores da mata também dão lenha (pedido do André 2026-11-03): m0, m1...

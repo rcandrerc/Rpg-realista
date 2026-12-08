@@ -51,7 +51,7 @@
 //     da caixa, um número antes e depois, as bordas das células, sorteados), telhado sem caixa conhecida e com caixa grande
 //     demais (em todas as células, na ordem de antes: teto 0 e -0), empate, casa mudando, no chão do mapa e sem número.
 // 17. as árvores batidas (a árvore volta em 24 h e o banco guarda: na Oracle, quase todas as ~2.850 na foto a cada passo):
-//     no envio (server/visao.js Veio) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
+//     no envio (server/visao.js VeiosDaFoto) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
 //     cada passo). As mesmas mensagens que as de antes, passo a passo, com batidas e horas novas, árvores voltando e as
 //     bordas da lista; e os veios de cada mensagem conferidos também contra a regra do envio escrita no próprio teste.
 // 18. o monstro procura o jogador mais perto numa cópia compacta das posições (simulacao.js posJogadores), feita no laço
@@ -82,6 +82,13 @@
 //     com os bots acima do Nv 30 caçando no campo deles e a outra raça passando no meio, e em casos montados: as bordas de 3,
 //     3,2 e 12 m (exatas, um número abaixo e acima), área de perigo de boss longe (e vencida, e sem ele dentro), golpe
 //     preparado, aliado apanhando, bando no alvo longe, a outra raça empatada com o monstro mais perto e posições sem número.
+// 23. o lugar de cada árvore batida no envio (server/visao.js lugaresVeios): guardado de um passo para o outro enquanto o Map
+//     dos coletáveis não muda (simulacao.js MapaContado conta set, delete e clear); antes, o onde() de cada uma das ~1.700 a
+//     cada passo e um objeto por veio (~3/4 do preparo do envio na Oracle). As mesmas mensagens que o envio sem guardar e os
+//     veios de cada mensagem iguais aos da regra escrita no teste (o lugar perguntado a cada passo), com o Map mudando de todo
+//     jeito: coletável tirado e devolvido, o mesmo id em outro lugar, árvore plantada e tirada de verdade (plantio.js), batida
+//     nova no fim e no meio da lista, batidos apagados e voltando, o Map trocado por outro com a mesma conta, por um Map sem
+//     conta e esvaziado por uns passos; e o MapaContado igual a um Map (ordem, tamanho, chaves do objeto, texto).
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -1004,11 +1011,15 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 
 // ---------- 17: as árvores batidas no envio (visao.js Veio): a chave e o texto de cada uma só para o celular perto ----------
 {
-  // o envio de antes: cada veio da foto com a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
+  // o envio de antes: cada veio da foto com o lugar (onde) e a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
   class VisaoAntes extends Visao {
     preparar(foto, eventos) {
       const ctx = super.preparar(foto, eventos);
-      if (ctx.veiosL) ctx.veiosL = (foto.veios || []).flatMap((v) => { const c = this.onde(v[0]); return c ? [{ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(foto.tempo + v[2]), s: JSON.stringify(v) }] : []; });
+      if (ctx.veiosL) {
+        const F = foto.veios || [], n = F.length, x = new Float64Array(n), z = new Float64Array(n), tem = new Uint8Array(n), ks = [], ss = [];
+        F.forEach((v, i) => { const c = this.onde(v[0]); if (c) { x[i] = c.x; z[i] = c.z; tem[i] = 1; } ks[i] = v[1] + '@' + Math.round(foto.tempo + v[2]); ss[i] = JSON.stringify(v); });
+        ctx.veiosL = { F, x, z, tem, k: (i) => ks[i], s: (i) => ss[i] };
+      }
       return ctx;
     }
   }
@@ -1794,4 +1805,93 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     `sentidos direto na janela iguais aos de antes em ${L22.diretos} casos montados (área de perigo ${L22.areaD}, ${L22.longeD} com o boss a mais de 30 m; golpe preparado ${L22.prepD}; aliado apanhando ${L22.bateD}; bando no alvo ${L22.agrupD}; colado ${L22.pertoD}; nas bordas de 3, 3,2 e 12 m e sem número)`);
   ok(L22.ruinsG === 0 && L22.guerraD > 6000 && L22.pertoG > 150 && L22.empateG > 50,
     `busca com a outra raça pela distância primeiro igual à de antes em ${L22.guerraD} buscas na guerra (${L22.pertoG} acharam a outra raça; ${L22.empateG} empatadas com o monstro mais perto, que fica; sem número) e fora da janela também`);
+}
+
+// ---------- 23: o lugar de cada árvore batida guardado no envio (visao.js lugaresVeios) enquanto os coletáveis não mudam ----------
+{
+  // o MapaContado é um Map: a mesma ordem, o mesmo tamanho, nada nas chaves do objeto nem no texto; conta set, delete e clear
+  const MC = s.coletaveis.constructor, mc = new MC([['b', 1], ['a', 2], ['b', 3]]), mp = new Map([['b', 1], ['a', 2], ['b', 3]]);
+  const igualMap = () => JSON.stringify([...mc]) === JSON.stringify([...mp]) && mc.size === mp.size && mc instanceof Map && Object.keys(mc).length === 0 && JSON.stringify(mc) === '{}';
+  let okMC = mc.mudou === 0 && igualMap();
+  mc.set('c', 4); mp.set('c', 4); okMC &&= mc.mudou === 1 && igualMap();
+  mc.delete('b'); mp.delete('b'); mc.delete('nada'); okMC &&= mc.mudou === 3 && igualMap() && mc.get('a') === 2 && !mc.has('b');
+  mc.clear(); mp.clear(); okMC &&= mc.mudou === 4 && igualMap() && s.coletaveis instanceof MC && typeof s.coletaveis.mudou === 'number';
+  ok(okMC, 'MapaContado: a mesma ordem, tamanho, get e has de um Map, nada nas chaves do objeto nem no texto, e conta cada set, delete e clear (o construtor não conta)');
+
+  const onde = (id) => s.coletaveis.get(id);
+  let nOnde = 0;
+  const vG = new Visao((id) => { nOnde++; return onde(id); }, () => s.coletaveis), vS = new Visao(onde); // guardando e sem guardar (onde a cada passo)
+  const L23 = { passos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, comVeios: 0, enviados: 0, reusos: 0, perguntas: 0, maxLista: 0, mudancas: {} };
+  const conta = (k) => { L23.mudancas[k] = (L23.mudancas[k] || 0) + 1; };
+  const todos = [...s.coletaveis.values()];
+  // batidos como na Oracle: quase todos os coletáveis, com cargas e horas de voltar variadas (uns voltando durante o teste)
+  todos.forEach((no, i) => { if (i % 3 !== 2) s.veiosComuns.set(no.id, { n: i % 3, volta: Math.floor(s.tempo) + (i % 5 === 0 ? 3 + (i % 90) : 300 + (i % 86000)) + 0.25 }); });
+  s.veiosComuns.set('nao-existe-no-mapa', { n: 1, volta: s.tempo + 500 }); // sem lugar: fica fora
+  const ids = [...s.jogadores.values()].filter((j) => !j.criando).map((j) => j.id).slice(0, 12).concat(['ninguem']);
+  const H = ids.slice(0, 4).map((id) => s.jogadores.get(id)).filter(Boolean);
+  const memoria = new Map(); let passosM = 0;
+  const especie = 'betula', longe = []; let plantadas = [];
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 1600; i++) {
+    const ev = s.passo(0.05); L23.passos++;
+    // os heróis andando em cima das árvores batidas (cada 40 passos num lugar novo)
+    if (i % 40 === 0) for (const j of H) { const a = todos[Math.floor(rnd() * todos.length)]; j.x = a.x + (rnd() - 0.5) * 60; j.z = a.z + (rnd() - 0.5) * 60; }
+    if (i % 7 === 3) { const v = [...s.veiosComuns.keys()][Math.floor(rnd() * s.veiosComuns.size)], no = s.coletaveis.get(v); if (no) { s.coletaveis.delete(v); longe.push([v, no]); conta('tirado'); } } // base em cima
+    if (i % 11 === 5 && longe.length) { const [v, no] = longe.shift(); s.coletaveis.set(v, no); conta('devolvido'); }
+    if (i % 13 === 6) { const v = [...s.veiosComuns.keys()][Math.floor(rnd() * s.veiosComuns.size)], no = s.coletaveis.get(v); if (no) { s.coletaveis.set(v, { ...no, x: no.x + 30 * (rnd() - 0.5), z: no.z + 30 * (rnd() - 0.5) }); conta('outroLugar'); } }
+    if (i % 17 === 8) { const no = todos[Math.floor(rnd() * todos.length)]; s.veiosComuns.set(no.id, { n: Math.floor(rnd() * 3), volta: s.tempo + 1 + rnd() * 200 }); conta('batida'); } // no fim, ou no meio se já estava
+    if (i % 97 === 9) { let k = 0; for (const id of [...s.veiosComuns.keys()]) if (k++ % 50 === 0) s.veiosComuns.delete(id); conta('apagados'); }
+    if (i % 29 === 10) { for (let k = 0; k < 5; k++) { const v = s.veiosComuns.get(todos[Math.floor(rnd() * todos.length)].id); if (v) v.volta = s.tempo - 1; } conta('voltaram'); }
+    if (i % 31 === 12 && H[0]) { // árvore plantada de verdade (plantio.js) perto de um herói, batida; e uma tirada
+      const P = { id: 'p23-' + i, s: especie, x: Math.round((H[0].x + 3) * 100) / 100, z: Math.round((H[0].z + 3) * 100) / 100, ry: 0, sc: 1, dono: 'teste', nome: 'Teste', quando: s.agoraMs() };
+      s.botarPlantada(P); s.veiosComuns.set(P.id, { n: 1, volta: s.tempo + 100 }); plantadas.push(P.id); conta('plantada');
+      if (plantadas.length > 3) { s.tirarPlantada(plantadas.shift()); conta('plantadaTirada'); }
+    }
+    if (i % 37 === 14) { s.coletaveis.delete('nada-' + i); conta('deleteVazio'); }
+    if (i === 500) { s.coletaveis = new MC(s.coletaveis); conta('MapNovo'); }
+    if (i === 700 && H[0]) { // outro Map com a mesma conta e um batido longe de todos os heróis no lado do primeiro, com a chave nova: só o Map trocado avisa
+      const velho = s.coletaveis, novo = new MC(velho), v = [...s.veiosComuns.keys()].find((k) => velho.get(k) && H.every((j) => Math.hypot(velho.get(k).x - j.x, velho.get(k).z - j.z) > 300));
+      if (v) { const no = velho.get(v), vc = s.veiosComuns.get(v); novo.set(v, { ...no, x: H[0].x + 5, z: H[0].z + 5 }); vc.n = 7; vc.volta = Math.max(vc.volta, s.tempo + 100); }
+      let g = 0; while (novo.mudou < velho.mudou && g++ < 1e7) novo.delete('nada-' + g);
+      if (v && novo.mudou === velho.mudou) { s.coletaveis = novo; conta('MapMesmaConta'); }
+    }
+    if (i === 900) { s.coletaveis = new Map(s.coletaveis); conta('MapSemConta'); } // sem conta: pergunta sempre
+    if (i === 1000) { s.coletaveis = new MC(s.coletaveis); conta('MapaContadoDeVolta'); }
+    if (i === 1200) { s.coletaveis.clear(); conta('vazio'); } // vazio por 3 passos (sem set no meio)
+    if (i === 1203) { for (const no of todos) s.coletaveis.set(no.id, no); conta('cheio'); }
+    const f = s.foto(); L23.maxLista = Math.max(L23.maxLista, f.veios.length);
+    nOnde = 0;
+    const cG = vG.preparar(f, ev), cS = vS.preparar(f, ev);
+    L23.perguntas += nOnde; L23.reusos += f.veios.length - nOnde;
+    // a regra escrita aqui: o lugar perguntado a cada passo, só os de perto, de novo só quando a chave muda, a memória limpa de
+    // 30 em 30 s e quem voltou (ou ficou sem lugar) esquecido de 1 em 1 s
+    passosM++;
+    if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
+    const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j);
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
+    for (const id of ids) {
+      const a = vG.paraJogador(cG, id), b = vS.paraJogador(cS, id); L23.msgs++;
+      let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
+      const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
+      let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
+      if (veiosA !== '[' + esperado.join(',') + ']') { L23.ruinsRegra++; if (L23.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
+      if (a !== b) { L23.ruins++; if (L23.ruins < 4) console.error('mensagem guardando diferente da sem guardar no passo', i, id, a.length, b.length); continue; }
+      const m = /"veios":\[(.*?)\],"plantadas"/.exec(a); if (m && m[1]) { L23.comVeios++; L23.enviados += m[1].split('],[').length; }
+    }
+  }
+  console.warn = warn;
+  for (const id of ids) {
+    const a = JSON.stringify([...(vG.veiosVistos.get(id) || [])]);
+    if (a !== JSON.stringify([...(vS.veiosVistos.get(id) || [])])) { L23.ruins++; console.error('memória guardando diferente', id); }
+    if (a !== JSON.stringify([...(memoria.get(id) || [])])) { L23.ruinsRegra++; console.error('memória fora da regra', id); }
+  }
+  for (const id of plantadas) s.tirarPlantada(id);
+  if (!(s.coletaveis instanceof MC)) s.coletaveis = new MC(s.coletaveis);
+  const M = L23.mudancas;
+  ok(L23.ruins === 0 && L23.ruinsRegra === 0 && L23.msgs === 1600 * ids.length && L23.comVeios > 500 && L23.enviados > 3000 && L23.reusos > L23.perguntas && L23.maxLista > 1500
+    && M.tirado > 100 && M.devolvido > 80 && M.outroLugar > 80 && M.plantada > 40 && M.plantadaTirada > 30 && M.MapMesmaConta === 1 && M.vazio === 1,
+    `lugar de cada árvore batida guardado entre os passos: as mesmas ${L23.msgs} mensagens que o envio sem guardar e os veios de cada uma iguais aos da regra (o lugar perguntado a cada passo; ${L23.comVeios} mensagens com veios, ${L23.enviados} veios enviados, até ${L23.maxLista} na lista; ${L23.reusos} lugares guardados e ${L23.perguntas} perguntados), com ${M.tirado} tirados do mapa e ${M.devolvido} devolvidos, ${M.outroLugar} no mesmo id em outro lugar, ${M.plantada} plantadas e ${M.plantadaTirada} tiradas, batidas novas no fim e no meio, apagados e voltando, o Map trocado (com a mesma conta e sem conta) e vazio por 3 passos`);
 }
