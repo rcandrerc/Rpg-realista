@@ -2228,21 +2228,69 @@ func _texto_pede(pede: Dictionary, ouro: int) -> String:
 		p.append("%d ouro" % ouro)
 	return ", ".join(p)
 
+# ingredientes em figurinhas: ícone pequeno com "tem/precisa" (verde se dá, vermelho se falta)
+func _ingredientes(pede: Dictionary, ouro := 0) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	for k in pede:
+		var tem := E.qtd_total(k)
+		var precisa := int(pede[k])
+		var cx := Panel.new()
+		cx.custom_minimum_size = Vector2(50, 50)
+		cx.tooltip_text = "%s: tem %d, precisa %d" % [D.ITENS[k].nome if D.ITENS.has(k) else k, tem, precisa]
+		var ok := tem >= precisa
+		cx.add_theme_stylebox_override("panel", _moldura(Color(0.35, 0.6, 0.35) if ok else Color(0.7, 0.3, 0.25), Color(0.1, 0.08, 0.07, 0.95), 2))
+		var ic: Array = E.icone_item({"id": k, "q": 1})
+		if ic[0] != null:
+			var tr := TextureRect.new()
+			tr.texture = ic[0]
+			tr.modulate = ic[1]
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.position = Vector2(5, 3)
+			tr.size = Vector2(40, 34)
+			cx.add_child(tr)
+		var q := Label.new()
+		q.text = "%d/%d" % [mini(tem, 999), precisa]
+		q.add_theme_font_size_override("font_size", 12)
+		q.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if ok else Color(1, 0.55, 0.5))
+		q.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		q.add_theme_constant_override("outline_size", 4)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.position = Vector2(0, 33)
+		q.size = Vector2(50, 16)
+		cx.add_child(q)
+		hb.add_child(cx)
+	if ouro > 0:
+		var o := _rotulo("%d ouro" % ouro, 16, Color(1, 0.85, 0.35) if int(E.s.ouro) >= ouro else Color(1, 0.55, 0.5))
+		o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(o)
+	return hb
+
+func _cartao() -> HBoxContainer:
+	var cartao := PanelContainer.new()
+	cartao.add_theme_stylebox_override("panel", _moldura(Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
+	var hc := HBoxContainer.new()
+	hc.add_theme_constant_override("separation", 10)
+	cartao.add_child(hc)
+	return hc
+
 func _receitas(v: Control, est: String) -> void:
 	v.add_child(_rotulo("Os materiais podem estar na mochila ou no baú.", 17, Color(0.8, 0.75, 0.65)))
 	var l := _rolagem(v)
 	for r in D.receitas():
 		if r.est != est:
 			continue
-		var linha := HBoxContainer.new()
-		l.add_child(linha)
+		var linha := _cartao()
+		l.add_child(linha.get_parent())
 		var it: Dictionary = D.ITENS[r.faz]
+		linha.add_child(_celula({"id": r.faz, "q": int(r.q)}, func(): pass, false, 64))
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
-		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)], 21, it.cor))
+		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)] + ("" if E.s.nivel >= r.nv else "   (precisa Nv %d)" % r.nv), 19, it.cor if E.s.nivel >= r.nv else Color(0.9, 0.55, 0.5)))
 		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv
-		info.add_child(_rotulo(_texto_pede(r.pede, r.ouro) + ("" if E.s.nivel >= r.nv else "  · precisa Nv %d" % r.nv), 16, Color(0.8, 0.75, 0.65) if pode else Color(0.9, 0.55, 0.5)))
+		info.add_child(_ingredientes(r.pede, r.ouro))
 		for n in [1, 10]:
 			var b := _botao("Fazer" if n == 1 else "x10", func():
 				var feitos := 0
@@ -2267,14 +2315,15 @@ func _forjar(v: Control) -> void:
 		l.add_child(_rotulo("%s (item Nv %d)" % [D.MUNDOS[t].nome, nv_item], 22, OURO))
 		for base in ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
 			var rec := D.receita_equip(t, E.slot_do_base(base))
-			var linha := HBoxContainer.new()
-			l.add_child(linha)
+			var linha := _cartao()
+			l.add_child(linha.get_parent())
+			linha.add_child(_celula({"eq": true, "base": base, "nv": nv_item, "rar": 0, "tier": t, "nome": D.nome_equip(base, t)}, func(): pass, false, 64))
 			var info := VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			linha.add_child(info)
-			info.add_child(_rotulo(D.nome_equip(base, t), 20))
+			info.add_child(_rotulo(D.nome_equip(base, t), 19))
 			var pode := E.pode_pagar(rec.pede, rec.ouro)
-			info.add_child(_rotulo(_texto_pede(rec.pede, rec.ouro), 16, Color(0.8, 0.75, 0.65) if pode else Color(0.9, 0.55, 0.5)))
+			info.add_child(_ingredientes(rec.pede, rec.ouro))
 			var b := _botao("Forjar", func():
 				if not E.gastar(rec.pede, rec.ouro):
 					return
