@@ -650,6 +650,7 @@ func vestir(equip: Dictionary) -> void:
 				if int(arma.rar) >= 5:
 					_brilho(m, Color(1, 0.3, 0.3))
 			c.queue_free()
+	_brilho_aprimorado(int(arma.get("up", 0)) if arma is Dictionary else 0)
 	var ap: Dictionary = E.s.get("aparencia", {})
 	var el = equip.get("elmo")
 	por_tiara(int(el.rar) if el is Dictionary else -1)
@@ -836,3 +837,75 @@ func ponta_arma() -> Vector3:
 	if arma_no:
 		return arma_no.global_transform * Vector3(0, 0.8, 0)
 	return global_position + Vector3(0, 1.2, 0)
+
+
+# arma aprimorada solta faíscas: +10 azul, +15 roxo, +20 dourado (o rastro fica no ar quando ela golpeia)
+var _faiscas: CPUParticles3D
+var _faiscas_chave := ""
+const COR_APRIMORADO := [Color(0.45, 0.75, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.78, 0.3)]
+func _brilho_aprimorado(up: int) -> void:
+	var faixa := -1
+	if up >= 20: faixa = 2
+	elif up >= 15: faixa = 1
+	elif up >= 10: faixa = 0
+	var chave := "%s|%d" % [arma_atual, faixa]
+	if chave == _faiscas_chave and (faixa < 0 or is_instance_valid(_faiscas)):
+		return
+	_faiscas_chave = chave
+	if is_instance_valid(_faiscas):
+		_faiscas.queue_free()
+	_faiscas = null
+	if faixa < 0 or arma_no == null or not arma_no.is_inside_tree():
+		return
+	# caixa da lâmina no espaço da arma
+	var inv := arma_no.global_transform.affine_inverse()
+	var cx := AABB()
+	var primeiro := true
+	for mi in arma_no.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		cx = bb if primeiro else cx.merge(bb)
+		primeiro = false
+	if primeiro:
+		return
+	var f := CPUParticles3D.new()
+	f.local_coords = false
+	f.amount = [24, 36, 50][faixa]
+	f.lifetime = 0.7
+	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	f.emission_box_extents = cx.size * 0.5
+	f.position = cx.get_center()
+	f.direction = Vector3.UP
+	f.spread = 180.0
+	f.initial_velocity_min = 0.02
+	f.initial_velocity_max = 0.12
+	f.gravity = Vector3(0, 0.25, 0)
+	f.scale_amount_min = 0.5
+	f.scale_amount_max = 1.0
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 1))
+	curva.add_point(Vector2(1, 0))
+	f.scale_amount_curve = curva
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = COR_APRIMORADO[faixa].lightened(0.15)
+	# faísca redonda: miolo claro, borda da cor, some nas pontas
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	gr.add_point(0.35, Color(1, 1, 1, 0.9))
+	var tx := GradientTexture2D.new()
+	tx.gradient = gr
+	tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 0.5)
+	tx.fill_to = Vector2(1.0, 0.5)
+	tx.width = 32
+	tx.height = 32
+	m.albedo_texture = tx
+	q.material = m
+	f.mesh = q
+	arma_no.add_child(f)
+	_faiscas = f

@@ -73,6 +73,8 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 8 de dezembro (rodada 21)", [
 		"Na vila a arma fica guardada nas costas (as adagas na cintura). Ao golpear ela saca na hora, e volta às costas depois de uns segundos.",
+		"A cavalo a arma também vai para as costas (antes sumia).",
+		"Arma aprimorada solta faíscas: +10 azuis, +15 roxas, +20 douradas. No golpe elas ficam no ar como rastro.",
 	]],
 	["Novidades de 8 de dezembro (rodada 20)", [
 		"Mochila: toque num encaixe da boneca (Botas, Elmo, Arma...) e a mochila mostra só as peças daquele lugar. O ✕ volta a mostrar tudo.",
