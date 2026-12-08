@@ -1680,22 +1680,49 @@ func _faixa_passo(f: Faixa, dt: float, linha, perfil: Array, forca: float) -> vo
 		f.im.clear_surfaces()
 		return
 	f.vazia = false
-	f.im.clear_surfaces()
-	f.im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var im := f.im
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := f.pts.size()
+	var V := f.V
+	# FPS (08/12, perfil do combate online: ~0,75 ms por quadro no PC com o rastro da espada cheio): a cor e o ponto de
+	# cada vértice só dependem de (ponto do rastro, posição na largura), então são contados uma vez por ponto, e os 6
+	# vértices de cada quadradinho saem na mesma ordem de antes, com os mesmos valores (antes era uma lista nova por
+	# quadradinho e a conta da cor refeita em cada vértice)
+	var cores := []
+	var linhas := []
+	for i in n:
+		var p: Dictionary = f.pts[i]
+		linhas.append(p.l)
+		var cs := []
+		if f.toon: # r = de dentro (0) para o fio (1); g = idade (0 nova, 1 sumindo); a = força
+			var idade: float = clamp(max(p.t / f.vida, float(i) / f.N), 0.0, 1.0)
+			for j in V:
+				cs.append(Color(float(j) / (V - 1), idade, 0.0, min(1.0, forca * 1.8)))
+		else:
+			for j in V:
+				var a: float = max(0.0, 1.0 - p.t / f.vida) * (1.0 - float(i) / f.N) * forca * perfil[j]
+				cs.append(Color(1, 1, 1, a))
+		cores.append(cs)
 	for i in n - 1:
-		for j in f.V - 1:
-			var q := [[i, j], [i, j + 1], [i + 1, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]
-			for e in q:
-				var p: Dictionary = f.pts[e[0]]
-				if f.toon: # r = de dentro (0) para o fio (1); g = idade (0 nova, 1 sumindo); a = força
-					var idade: float = clamp(max(p.t / f.vida, float(e[0]) / f.N), 0.0, 1.0)
-					f.im.surface_set_color(Color(float(e[1]) / (f.V - 1), idade, 0.0, min(1.0, forca * 1.8)))
-				else:
-					var a: float = max(0.0, 1.0 - p.t / f.vida) * (1.0 - float(e[0]) / f.N) * forca * perfil[e[1]]
-					f.im.surface_set_color(Color(1, 1, 1, a))
-				f.im.surface_add_vertex(p.l[e[1]])
-	f.im.surface_end()
+		var l0: Array = linhas[i]
+		var l1: Array = linhas[i + 1]
+		var c0: Array = cores[i]
+		var c1: Array = cores[i + 1]
+		for j in V - 1: # [i, j], [i, j + 1], [i + 1, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]
+			im.surface_set_color(c0[j])
+			im.surface_add_vertex(l0[j])
+			im.surface_set_color(c0[j + 1])
+			im.surface_add_vertex(l0[j + 1])
+			im.surface_set_color(c1[j])
+			im.surface_add_vertex(l1[j])
+			im.surface_set_color(c0[j + 1])
+			im.surface_add_vertex(l0[j + 1])
+			im.surface_set_color(c1[j + 1])
+			im.surface_add_vertex(l1[j + 1])
+			im.surface_set_color(c1[j])
+			im.surface_add_vertex(l1[j])
+	im.surface_end()
 
 func trilhos(corpo: Node3D) -> Dictionary:
 	if not rastros.has(corpo):
