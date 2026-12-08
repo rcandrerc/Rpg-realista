@@ -1336,11 +1336,27 @@ func rolar() -> void:
 		heroi.rotation.y = atan2(dir.x, dir.z)
 	heroi.acao("roll", 0.55, 2.5)
 	invencivel_ate = t + 0.45
+	# esquiva perfeita: rolar no instante em que um golpe ia acertar
+	for m in monstros:
+		if m.vivo() and m.golpe_em > t and m.golpe_em - t < 0.4 and m.position.distance_to(heroi.position) < m.alcance + 2.2:
+			_esquiva_perfeita()
+			break
 	var tw := create_tween()
 	var ini := heroi.position
 	tw.tween_method(func(k: float):
 		var p := mapa.limitar(ini + dir * 4.2 * k, 0.35)
 		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
+
+func _esquiva_perfeita() -> void:
+	buffs["evasao_crit"] = maxi(int(buffs.get("evasao_crit", 0)), 2)
+	invencivel_ate = agora() + 0.8
+	E.s.contas["esquivas"] = int(E.s.contas.get("esquivas", 0)) + 1
+	Engine.time_scale = 0.35
+	get_tree().create_timer(0.45, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 18, 3.0, 0.5, 0.12, 0.0, 180.0)
+	_onda(heroi.position, 2.2, Color(0.6, 0.85, 1.0))
+	_numero(heroi.position + Vector3(0, 2.2, 0), "Esquiva perfeita!", Color(0.65, 0.9, 1.0), 1.1)
+	som("esp_corte_forte_1", 1.4)
 
 func usar_pocao() -> void:
 	var t := agora()

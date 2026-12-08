@@ -80,6 +80,8 @@ const NOVIDADES := [
 		"Cerco da Vila (nível 15+, a cada 4 horas): toque o sino no Quadro e defenda o cristal da fonte de 5 ondas de monstros.",
 		"Auras (Herói > Aparência): faíscas coloridas em volta da Yukmei, liberadas por marcos do jogo.",
 		"Procurados no Quadro de Caçadas: um monstro com nome aparece no mundo dele, marcado com mira vermelha. Recompensa tripla.",
+		"Esquiva perfeita: role bem na hora do golpe do monstro para desacelerar o tempo e garantir 2 críticos.",
+		"Tela de viagem com dicas ao trocar de lugar.",
 	]],
 	["Novidades de 8 de dezembro (madrugada)", [
 		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
@@ -328,6 +330,7 @@ const CONQUISTAS := [
 	["arena_10", "Gladiadora", "arena", 10, 5000, {"medalha_arena": 10}],
 	["arena_30", "Campeã da Arena", "arena", 30, 60000, {"gema_rubi_4": 1}],
 	["arena_60", "Invicta", "arena", 60, 300000, {"runa": 10}],
+	["esquivas_50", "Dança das Lâminas", "esquivas", 50, 10000, {"gema_topazio_3": 1}],
 	["cercos_1", "Guardiã da Fonte", "cercos", 1, 5000, {"runa": 2}],
 	["cercos_20", "Muralha de Aurora", "cercos", 20, 100000, {"gema_safira_4": 1}],
 	["desafios_1", "Desafiante dos Reis", "desafios_chefes", 1, 10000, {"medalha_arena": 10}],
@@ -337,7 +340,7 @@ const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao n�
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
