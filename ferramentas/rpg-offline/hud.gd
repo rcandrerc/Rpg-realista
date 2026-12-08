@@ -318,6 +318,8 @@ func _draw() -> void:
 			draw_texture_rect(tx_e, Rect2(cc - Vector2(10, 10), Vector2(20, 20)), false, e[1] if (not (e[0] is Texture2D) and ResourceLoader.exists("res://icones/hab/%s.svg" % e[0])) else Color(1, 1, 1))
 		_txt(curto, Vector2(xe + 30, ye + 6), 14, e[1], true)
 		xe += larg
+	# --- seta no chão apontando o objetivo da missão ---
+	_seta_missao()
 	# --- missão atual ---
 	_missao()
 	# --- minimapa ---
@@ -522,6 +524,35 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.1, 0, 0, 0.45))
 		_txt("Você caiu", Vector2(0, s.y * 0.45), 56, Color(1, 0.5, 0.45), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	_txt("%d FPS" % fps, Vector2(s.x - 70, s.y - 8), 13, Color(1, 1, 1, 0.5))
+
+func _seta_missao() -> void:
+	var am = jogo.alvo_missao()
+	if am == null or jogo.heroi == null or jogo.heroi.morto or jogo.agora() < jogo.em_luta_ate:
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var hp: Vector3 = jogo.heroi.global_position
+	var rel: Vector3 = am - hp
+	rel.y = 0.0
+	var dist := rel.length()
+	if dist < 9.0:
+		return
+	var bx := cam.global_basis.x
+	bx.y = 0.0
+	var bf := -cam.global_basis.z
+	bf.y = 0.0
+	var d2 := Vector2(rel.dot(bx.normalized()), -rel.dot(bf.normalized())).normalized()
+	if cam.is_position_behind(hp):
+		return
+	var c := cam.unproject_position(hp + Vector3(0, 0.05, 0))
+	var pul := 0.5 + 0.5 * sin(E.relogio * 4.0)
+	var ponta := c + d2 * (84.0 + pul * 6.0)
+	var lado := d2.orthogonal()
+	var tri := PackedVector2Array([ponta + d2 * 22.0, ponta + lado * 14.0, ponta - lado * 14.0])
+	draw_colored_polygon(tri, Color(1.0, 0.85, 0.25, 0.75 + 0.25 * pul))
+	draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.25, 0.12, 0.0, 0.9), 2.0)
+	_txt("%d m" % int(dist), ponta - d2 * 22.0 + Vector2(-30, 6), 14, Color(1.0, 0.9, 0.5), true, HORIZONTAL_ALIGNMENT_CENTER, 60)
 
 func _missao() -> void:
 	var m := E.missao_atual()
