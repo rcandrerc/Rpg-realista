@@ -150,8 +150,10 @@ void fragment() {
 	// praia: faixa de terra/areia que entra na grama em ondas; rente à água (e embaixo dela) a areia molhada escurece
 	float ka = 1.0 - smoothstep(praia - 0.35, praia + 0.25, mundo.y + (ruido - 0.5) * 0.6);
 	if (ka > 0.001) {
-		vec3 areia = texture(areia_tex, w / 3.0).rgb * tom_areia * (0.92 + 0.16 * ruido2);
-		areia = mix(areia, vec3(dot(areia, vec3(0.333))) * vec3(1.12, 1.02, 0.86), 0.35); // menos alaranjada (prainha)
+		// (revisão do mapa 2026-12-08) a areia_tex é a mesma terra marrom das estradas: a praia e o pátio dos portos
+		// pareciam estrada de terra. Agora só o desenho (brilho) da foto entra, meio apagado, numa cor de areia clara.
+		float la = dot(texture(areia_tex, w / 3.0).rgb, vec3(0.333)) / 0.074;
+		vec3 areia = vec3(0.29, 0.225, 0.135) * mix(1.0, la, 0.65) * (0.92 + 0.16 * ruido2);
 		// (2026-11-09, André: sem a faixa escura molhada rente à água, parecia borda de piscina; só embaixo d'água escurece)
 		c = mix(c, areia, ka * (1.0 - pr * 0.7));
 	}
@@ -161,7 +163,7 @@ void fragment() {
 	// (leveza 2026-11-10) longe da estrada a terra nem é lida (a borda comida chega a no máximo +0,35)
 	if (est + (ruido2 - 0.5) * 0.4 + 0.15 > 0.3) {
 		float ke = smoothstep(0.3, 0.75, est + (ruido2 - 0.5) * 0.4 + (brilho_linear(texture(terra_tex, w / 0.9).rgb).g - 0.4) * 0.25);
-		c = mix(c, texture(terra_tex, w / 3.2).rgb * 0.82, ke);
+		c = mix(c, texture(terra_tex, w / 3.2).rgb * 0.82, ke * (1.0 - 0.4 * ka)); // na praia a areia cobre um pouco a estrada
 	}
 	// leito e barranco do rio (Parte 4b): seixo e cascalho molhado, mais escuro no fundo
 	c = mix(c, cascalho * mix(0.85, 0.55, smoothstep(0.6, 1.0, rio)), kr);
