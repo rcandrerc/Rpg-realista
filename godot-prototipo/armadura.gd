@@ -529,7 +529,7 @@ static func _saia_curta(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			V[i] = Vector3(d.x, maxf(p.y, barra), d.y + 0.01)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -607,7 +607,7 @@ static func _uv_tronco(orig: ArrayMesh) -> ArrayMesh:
 			u2[i] = Vector2(absf(V[i].x) + (0.0 if V[i].z > 0.0 else 10.0), V[i].y)
 		arr[Mesh.ARRAY_TEX_UV2] = u2
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
 
@@ -644,7 +644,7 @@ static func _blusa_curta(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			V[i] = Vector3(0.0, yt + 0.03, 0.0)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1013,7 +1013,7 @@ static func _sem_contorno_tronco(raiz: Node3D, esq: Skeleton3D) -> void:
 							V[i] = p - N[i] * 0.012
 					arr[Mesh.ARRAY_VERTEX] = _FA(V)
 				var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-				am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, Malhas.formas(orig, sfc), {}, flags)
+				Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, Malhas.formas(orig, sfc), {}, flags)
 				am.surface_set_material(sfc, orig.surface_get_material(sfc))
 				am.surface_set_name(sfc, orig.surface_get_name(sfc))
 			am.set_meta("sem_contorno", true)
@@ -1062,7 +1062,7 @@ static func _forma_corpo(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			if b.size() > Mesh.ARRAY_VERTEX and b[Mesh.ARRAY_VERTEX] is PackedVector3Array and am.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED:
 				b[Mesh.ARRAY_VERTEX] = mexe.call(b[Mesh.ARRAY_VERTEX])
 			bs[j] = b
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, bs, {}, orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, bs, {}, orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1100,7 +1100,7 @@ static func _atletico(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			if b.size() > Mesh.ARRAY_VERTEX and b[Mesh.ARRAY_VERTEX] is PackedVector3Array and am.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED:
 				b[Mesh.ARRAY_VERTEX] = mexe.call(b[Mesh.ARRAY_VERTEX])
 			bs[j] = b
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, bs, {}, orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, bs, {}, orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1151,7 +1151,7 @@ static func _encolher_axila(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			V[i] = Vector3(d.x, p.y, d.y)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1180,7 +1180,7 @@ static func _sem_pele_sob_roupao2(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 					J.append_array([I[t], I[t + 1], I[t + 2]])
 			arr[Mesh.ARRAY_INDEX] = J
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, Malhas.formas(orig, sfc), {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, Malhas.formas(orig, sfc), {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1293,7 +1293,7 @@ static func _afinar_tronco(orig: ArrayMesh, R: Ref, corpo: Mesh) -> ArrayMesh:
 			V[i] = n
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -1348,7 +1348,7 @@ static func _apertar_cintura(orig: ArrayMesh, R: Ref, mais := 1.0, corpo: Mesh =
 			V = _fechar_saia(V, R, -0.012)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -2276,7 +2276,7 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	arr[Mesh.ARRAY_WEIGHTS] = We
 	arr[Mesh.ARRAY_INDEX] = I
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
 static func _centro(pos: PackedVector3Array, tris: PackedInt32Array, a: int) -> Vector3:
@@ -2395,7 +2395,7 @@ static func _malha_cinto(tops: Mesh, R: Ref, desce := 0.0, alt := 0.042, afasta 
 				st.set_uv(Vector2(float(i) / NA, (v.y - y0) / 0.03))
 				st.set_uv2(Vector2(0.05, -1.0)) # longe da borda: sem friso nem lâminas
 				st.add_vertex(v)
-	var anel := st.commit()
+	var anel := Malhas.commit(st)
 	# fivela: placa retangular na frente (4 x 3,4 cm), um pouco saltada
 	var rf: float = raio[0] + 0.009
 	var fz := cz + rf
@@ -2409,7 +2409,7 @@ static func _malha_cinto(tops: Mesh, R: Ref, desce := 0.0, alt := 0.042, afasta 
 	for i in P.size():
 		P[i] += Vector3(0, (y0 + y1) * 0.5, fz)
 	arr[Mesh.ARRAY_VERTEX] = P
-	fv.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(fv, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return [anel, fv]
 
 static func _montar_ombreira(esq: Skeleton3D, no: Node3D, lado: float, mat: String, r: int) -> void:
@@ -2491,7 +2491,7 @@ static func _malha_ombreira(lado: float) -> ArrayMesh:
 					st.add_vertex(q[o][0])
 		k += 1
 	st.generate_normals()
-	return st.commit()
+	return Malhas.commit(st)
 
 # v10 (André 2026-11-04): a blusa abre no mesmo V do peitoral, 1,5 cm mais estreito (fica uma faixa do tecido
 # escuro fazendo a borda do decote). A pele do VRoid por baixo da blusa é só um rascunho (quase sem vértices), então
@@ -2523,7 +2523,7 @@ static func _decote(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 			u2[i] = Vector2(x, V[i].y)
 		arr[Mesh.ARRAY_TEX_UV2] = u2
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -2603,7 +2603,7 @@ static func _manga_justa(orig: ArrayMesh, R: Ref, corpo: Mesh, folga: float) -> 
 			V[i] = Vector3(n.x * (sx if sx != 0.0 else 1.0), n.y, n.z)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -2655,7 +2655,7 @@ static func _sem_capuz(orig: ArrayMesh, R: Ref) -> ArrayMesh:
 					V[i] = Vector3(0.0, m.y, m.z - 0.08) # some para dentro do peito
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -2677,7 +2677,7 @@ static func _alongar(orig: ArrayMesh, R: Ref, fator: float) -> ArrayMesh:
 			V[i] = Vector3(p.x * k, y, p.z * k)
 		arr[Mesh.ARRAY_VERTEX] = _FA(V)
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
@@ -2822,7 +2822,7 @@ static func _malha_tabardo(corpo: MeshInstance3D, raiz: Node3D, R: Ref) -> Array
 	arr[Mesh.ARRAY_WEIGHTS] = We
 	arr[Mesh.ARRAY_INDEX] = I
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
 # ---------- roupão (v5, masculino) ----------
@@ -2988,7 +2988,7 @@ static func _malha_roupao_saia(corpo: MeshInstance3D, raiz: Node3D, R: Ref, curt
 	arr[Mesh.ARRAY_WEIGHTS] = We
 	arr[Mesh.ARRAY_INDEX] = I
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
 # cordão amarrado em volta da gola alta do roupão (André 2026-11-23, rodada 5: o capuz entra por dentro do roupão e a
@@ -3050,7 +3050,7 @@ static func _montar_laco_gola(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int)
 					for k in [a0, a0 + 1, c0, a0 + 1, c0 + 1, c0]:
 						st.add_vertex(pts[k])
 			st.generate_normals()
-			var m := st.commit()
+			var m := Malhas.commit(st)
 			# nó na frente e duas pontas curtas caindo sobre o peito
 			var frente := Vector3(c.x, y - 0.004, c.y + ra.y + 0.004)
 			_malhas[chave] = [m, frente]
@@ -3246,7 +3246,7 @@ static func _malha_cinto_quadril(corpo: Mesh, R: Ref) -> Array:
 				st.set_normal(Vector3(v.x, 0.0, v.z - cz).normalized())
 				st.set_uv2(Vector2(0.05, -1.0))
 				st.add_vertex(v)
-	var anel := st.commit()
+	var anel := Malhas.commit(st)
 	# bolsa de couro no lado baixo (esquerda do personagem, um pouco para a frente)
 	var ab := -PI * 0.42
 	var db := Vector2(sin(ab), cos(ab))
@@ -3259,7 +3259,7 @@ static func _malha_cinto_quadril(corpo: Mesh, R: Ref) -> Array:
 	var st2 := SurfaceTool.new()
 	st2.append_from(bolsa, 0, Transform3D.IDENTITY)
 	st2.append_from(tampa, 0, Transform3D.IDENTITY)
-	var bolsas := st2.commit()
+	var bolsas := Malhas.commit(st2)
 	# fivela de ouro na frente, no meio da descida
 	var af := PI * 0.12
 	var dfv := Vector2(sin(af), cos(af))
@@ -3285,7 +3285,7 @@ static func _caixa(tam: Vector3, t: Transform3D) -> ArrayMesh:
 	arr[Mesh.ARRAY_NORMAL] = N
 	arr[Mesh.ARRAY_TEX_UV2] = U2
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
 # ---------- capa ----------
@@ -3386,7 +3386,7 @@ static func _malha_gola(R: Ref) -> ArrayMesh:
 			for v in [a, c, d2, a, b, c]:
 				st.add_vertex(v)
 	st.generate_normals()
-	return st.commit()
+	return Malhas.commit(st)
 
 static func _material_gola(r: int) -> Material:
 	var chave := "gola:%d" % r
@@ -3541,7 +3541,7 @@ static func _malha_capa(src: MeshInstance3D, esq: Skeleton3D, osso: int) -> Arra
 		u2.append(Vector2(p.z, p.y))
 	arr[Mesh.ARRAY_TEX_UV2] = u2
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
 
 # ---------- materiais ----------
@@ -3927,7 +3927,7 @@ static func _malha_elmo(h: Cabeca) -> ArrayMesh:
 		st.set_uv2(U2[q])
 		st.add_vertex(V[q])
 	st.generate_normals()
-	return st.commit()
+	return Malhas.commit(st)
 
 # ---------- capuz (v5) ----------
 # Capuz de pano do roupão de mago: folgado em volta da cabeça, abre o rosto (da testa ao queixo), desce pela nuca e
@@ -4138,7 +4138,7 @@ static func _malha_capuz(h: Cabeca, ombro := 0.17, y_pesc := -9.0, pesc := Vecto
 	for k in I:
 		st.add_index(k)
 	st.generate_normals()
-	return st.commit()
+	return Malhas.commit(st)
 
 # Com capacete o cabelo de cima é apertado para dentro do casco (técnica comum em jogo: "cabelo de capacete").
 # A franja abaixo da testa, o cabelo que cai pelos lados e o rabo de cavalo continuam como estão.
@@ -4272,7 +4272,7 @@ static func _cabelo_apertado(orig: Mesh, h: Cabeca, cabeca := -1) -> ArrayMesh:
 			arr[Mesh.ARRAY_BONES] = B
 			arr[Mesh.ARRAY_WEIGHTS] = W
 		var flags: int = orig.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		am.add_surface_from_arrays(orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
+		Malhas.montar_superficie(am, orig.surface_get_primitive_type(sfc), arr, [], {}, flags)
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 	return am
