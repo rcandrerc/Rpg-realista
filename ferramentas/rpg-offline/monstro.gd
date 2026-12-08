@@ -263,7 +263,7 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		escala *= 1.25
 		mult_hp *= 2.5
 		mult_atk *= 1.3
-		nome = "Elite " + nome
+		nome = String(info.get("nome_elite", "Elite " + nome))
 	if chefe:
 		escala *= 2.0
 		mult_hp *= 14.0

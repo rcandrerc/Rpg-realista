@@ -1552,6 +1552,15 @@ func _ninhos() -> void:
 		var nv := mini(nivel_em(q) + 4, int(dados_mundo.nv[1]))
 		var mod: String = lista[clampi(int(progresso(q) * (lista.size() - 1)) + 1, 0, lista.size() - 1)]
 		ninhos.append({"pos": pb + Vector3(3, 0, 3), "nv": nv, "qtd": 3, "raio": 6.0, "modelo": mod, "guarda": true})
+	# acampamentos abandonados viraram esconderijo de bandidos (nos mundos que têm bandidos)
+	var humanos := lista.filter(func(x): return x in ["bandido", "saqueadora"])
+	if not humanos.is_empty():
+		var g := 0
+		for q in pontos.get("acampamentos", []):
+			var nv := mini(nivel_em(q) + 3, int(dados_mundo.nv[1]))
+			ninhos.append({"pos": Vector3(q.x, altura(q.x, q.y), q.y) + Vector3(0, 0, 3), "nv": nv, "qtd": 4, "raio": 6.0,
+				"modelo": humanos[g % humanos.size()], "guarda": true})
+			g += 1
 	var pc: Vector3 = pontos.chefe
 	ninhos.append({"pos": pc, "nv": int(dados_mundo.nv[1]), "qtd": 1, "raio": 4.0, "modelo": dados_mundo.chefe, "chefe": true})
 
