@@ -469,17 +469,39 @@ func _missao() -> void:
 	if m.is_empty():
 		_txt("Todas cumpridas! Rumo ao nível 300.", r.position + Vector2(10, 48), 16, TEXTO)
 		return
+	# figurinha do tipo de missão
+	var ic_m: String = {"matar": "atacar", "chefe": "golpe_fatal", "elite": "furia", "coletar": "semente", "entrar": "passe_cristal", "forjar": "barra_ferro",
+		"aprimorar": "poderoso", "nivel": "pocao_xp", "masmorra": "passe_caverna", "tesouro": "reliquia_epica", "pescar": "lambari", "procurado": "chapeu_aco"}.get(String(m.get("tipo", "")), "")
+	var tx_m: Texture2D = _tex_ef(ic_m) if ic_m != "" else null
+	var retrato_m := false
+	if String(m.get("tipo", "")) in ["matar", "chefe", "elite"] and int(m.get("alvo", -1)) >= 0 and int(m.alvo) < D.MUNDOS.size():
+		var mu: Dictionary = D.MUNDOS[int(m.alvo)]
+		var idm: String = String(mu.chefe) if m.tipo == "chefe" else String(mu.monstros[0])
+		var tr_m: Texture2D = _tex_ef("monstros/" + idm)
+		if tr_m != null:
+			tx_m = tr_m
+			retrato_m = true
+	var x0 := 10.0
+	if tx_m != null:
+		var cm := r.position + Vector2(26, 50)
+		draw_circle(cm, 17, Color(0.08, 0.07, 0.06, 0.9))
+		draw_arc(cm, 17, 0, TAU, 24, OURO, 1.5)
+		if retrato_m:
+			draw_texture_rect(tx_m, Rect2(cm - Vector2(16, 16), Vector2(32, 32)), false)
+		else:
+			draw_texture_rect(tx_m, Rect2(cm - Vector2(12, 12), Vector2(24, 24)), false, OURO if ResourceLoader.exists("res://icones/hab/%s.svg" % ic_m) else Color.WHITE)
+		x0 = 50.0
 	# quebra o texto em até 2 linhas
 	var palavras: PackedStringArray = String(m.t).split(" ")
 	var linhas := [""]
 	for w in palavras:
 		var tenta: String = (linhas[-1] + " " + w).strip_edges()
-		if fonte.get_string_size(tenta, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > r.size.x - 20 and linhas.size() < 2:
+		if fonte.get_string_size(tenta, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > r.size.x - x0 - 10 and linhas.size() < 2:
 			linhas.append(w)
 		else:
 			linhas[-1] = tenta
 	for i in linhas.size():
-		_txt(linhas[i], r.position + Vector2(10, 43 + i * 18), 15, TEXTO)
+		_txt(linhas[i], r.position + Vector2(x0, 43 + i * 18), 15, TEXTO)
 	if int(m.qtd) > 1:
 		_txt("%d / %d" % [int(E.s.missao_prog), int(m.qtd)], r.position + Vector2(0, 22), 16, Color(0.6, 1.0, 0.6), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 10)
 	var prontas := 0
