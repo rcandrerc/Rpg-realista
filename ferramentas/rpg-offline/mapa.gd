@@ -519,7 +519,12 @@ func _fechar_espalhados(alcance := {}) -> void:
 					mm.mesh = fx[0]
 					# miúdo e longe: metade basta (a névoa e a distância escondem)
 					var usar: Array = lista
-					if fx[1] > 0.0 and miudo:
+					# árvore longe que não simplificou bem (ainda pesada): uma sim, uma não (a névoa disfarça)
+					var tris_fx := 0
+					for sf in (fx[0] as Mesh).get_surface_count():
+						tris_fx += (fx[0] as Mesh).surface_get_array_index_len(sf) / 3
+					var ralear: bool = fx[1] > perto and fx[1] > 0.0 and tris_fx > 600
+					if (fx[1] > 0.0 and miudo) or ralear:
 						usar = []
 						for k in lista.size():
 							if k % 2 == 0:
