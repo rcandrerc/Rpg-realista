@@ -165,8 +165,18 @@ func _barra(r: Rect2, k: float, cor: Color, fundo := Color(0, 0, 0, 0.55)) -> vo
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y * 0.4)), Color(1, 1, 1, 0.15))
 	draw_rect(r, Color(0, 0, 0, 0.6), false, 1.5)
 
+var modo_foto := false
+func _ret_foto_sair() -> Rect2:
+	return Rect2(size.x - 170, 14, 156, 52)
+
 func _draw() -> void:
 	if jogo == null or jogo.titulo:
+		return
+	if modo_foto:
+		var rf := _ret_foto_sair()
+		draw_rect(rf, Color(0, 0, 0, 0.35))
+		draw_rect(rf, Color(1, 1, 1, 0.5), false, 2.0)
+		_txt("Sair da foto", Vector2(rf.position.x, rf.position.y + 34), 19, Color(1, 1, 1, 0.85), false, HORIZONTAL_ALIGNMENT_CENTER, rf.size.x)
 		return
 	var st := E.stats()
 	var s := size
@@ -589,6 +599,8 @@ func _dist_pinca() -> float:
 	return (v[0] as Vector2).distance_to(v[1])
 
 func _botao_em(p: Vector2) -> String:
+	if modo_foto:
+		return "foto_sair" if _ret_foto_sair().has_point(p) else ""
 	for b in botoes:
 		if b.has("ret"):
 			if (b.ret as Rect2).has_point(p):
@@ -599,6 +611,7 @@ func _botao_em(p: Vector2) -> String:
 
 func _apertar(id: String) -> void:
 	match id:
+		"foto_sair": jogo.modo_foto(false)
 		"atacar": jogo.atacar()
 		"hab0": jogo.habilidade(0)
 		"hab1": jogo.habilidade(1)
@@ -666,11 +679,11 @@ func _input(ev: InputEvent) -> void:
 			if cam_dedos.size() >= 2:
 				var dd := _dist_pinca()
 				if pinca > 0.0 and dd > 0.0:
-					jogo.cam_dist = clampf(jogo.cam_dist * pinca / dd, 2.5, 14.0)
+					jogo.cam_dist = clampf(jogo.cam_dist * pinca / dd, 1.5 if modo_foto else 2.5, 22.0 if modo_foto else 14.0)
 				pinca = dd
 			else:
 				jogo.cam_yaw -= ev.relative.x * 0.006
-				jogo.cam_pitch = clampf(jogo.cam_pitch - ev.relative.y * 0.004, -1.2, 0.15)
+				jogo.cam_pitch = clampf(jogo.cam_pitch - ev.relative.y * 0.004, -1.2, 0.5 if modo_foto else 0.15)
 	elif ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
 			jogo.cam_dist = max(2.5, jogo.cam_dist * 0.9)

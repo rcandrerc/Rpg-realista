@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Modo foto no Menu: esconde a tela para tirar print do mundo.",
 		"Lua de Sangue: algumas noites a lua fica vermelha; monstros mais fortes dão o dobro de experiência.",
 		"Diário do Explorador: cai de monstros e baús antigos; leia num mundo e cave o tesouro do X vermelho (às vezes com guardiões).",
 		"Mercenários (Quadro de Caçadas): contrate Brenna ou Odo para lutar do seu lado por 30 minutos.",

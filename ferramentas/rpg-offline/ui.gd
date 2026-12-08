@@ -1242,6 +1242,9 @@ func _j_menu() -> void:
 		v.add_child(_botao("Voltar para a Vila", func():
 			fechar()
 			jogo.ir_com_cortina("vila", 0)))
+	v.add_child(_botao("Modo foto (esconde a tela)", func():
+		fechar()
+		jogo.modo_foto(true)))
 	v.add_child(_botao("Guia do jogo", func(): abrir("guia")))
 	v.add_child(_botao("Novidades", func(): abrir("novidades")))
 	v.add_child(_botao("Créditos", func():
@@ -1382,6 +1385,7 @@ const GUIA := [
 	["Golpe do companheiro", "A cada 9 segundos de luta o companheiro usa o golpe especial dele: Raptor morde 3 vezes, Tricerátops dá uma investida que atordoa, T-Rex ruge e atordoa quem estiver perto, Parassaurolofo cura você, Estegossauro gira a cauda em área e Apatossauro dá um pisão que acerta todo mundo em volta."],
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
+	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],
 	["Recursos ricos", "Andando pelos mundos, de vez em quando um veio de minério, uma árvore ou um canteiro começa a brilhar (estrela dourada no minimapa). Ele rende o triplo e às vezes essência, mas some em 4 minutos."],
 	["Óleos de arma", "Na Alquimia (nível 20+) faça óleos com ervas e essência. Use pela mochila: por 10 minutos a arma ganha um poder lendário (Chama, Eco, Trovão ou Geada), somando com o poder que a arma já tiver."],
 	["Esquiva perfeita", "Role (botão de rolar) bem na hora em que um monstro vai acertar: o tempo desacelera e os próximos 2 golpes são críticos garantidos."],

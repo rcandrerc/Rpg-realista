@@ -395,6 +395,24 @@ var _hora_t := 0.0
 func e_noite() -> bool:
 	return mapa != null and mapa.noite > 0.5
 
+# ---------- modo foto: só o mundo na tela ----------
+var _foto_dist := 0.0
+func modo_foto(on: bool) -> void:
+	if hud.modo_foto == on:
+		return
+	hud.modo_foto = on
+	if on:
+		_foto_dist = cam_dist
+	else:
+		cam_dist = clampf(_foto_dist if _foto_dist > 0.0 else cam_dist, 2.5, 14.0)
+		cam_pitch = clampf(cam_pitch, -1.2, 0.15)
+	if heroi._titulo and is_instance_valid(heroi._titulo):
+		heroi._titulo.visible = not on and heroi._titulo.text != ""
+	if mapa:
+		for l in mapa.find_children("*", "Label3D", true, false):
+			l.visible = not on
+	hud.queue_redraw()
+
 # ---------- Lua de Sangue: algumas noites os monstros ficam mais fortes e rendem o dobro ----------
 var lua_sangue := false
 var _noite_antes := false
