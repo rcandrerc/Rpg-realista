@@ -23,7 +23,12 @@ const DIST_MIN := 2.6 # m: mais perto que isso parecia primeira pessoa
 const DIST_MAX := 12.0 # m: zoom mais longe (pinça com dois dedos)
 # faixa do zoom de pinça (André 2026-11-03: estava grande demais; longe pesa no celular). A câmera começa em 5,2 m
 const ZOOM_PERTO := 3.6 # m: o mais perto que a pinça chega (parede e árvore ainda puxam até DIST_MIN)
-const ZOOM_LONGE := 8.0 # m: o mais longe que a pinça chega
+const ZOOM_LONGE := 10.0 # m: o mais longe que a pinça e o atalho do zoom chegam
+# André 2026-12-08 ("acho o zoom out muito perto ainda; na hora da batalha às vezes está me atrapalhando, mas não quero
+# prejudicar"): era 8 m, aprovou 10 m. Medido no PC (Alta, campo dos golens e campo aberto): +2 a 4% de triângulos e +1%
+# de chamadas de desenho, menos de 1 FPS no Poco. A sombra e a "vista do alto" (relevo.gd) continuam contando a partir de
+# ZOOM_ANTIGO: afastar não encurta a sombra à frente do herói nem liga as copas de longe (~1,3 milhão de triângulos)
+const ZOOM_ANTIGO := 8.0
 # pilotando o navio (André 2026-11-21: "a câmera na distância máx ainda está muito próxima"): a pinça e o atalho vão
 # até NAVIO_LONGE. Desceu do leme: a câmera volta sozinha para o limite de sempre
 const NAVIO_LONGE := 24.0
@@ -360,23 +365,36 @@ func atualizar(dt: float, giro: Vector2) -> void:
 		fov_alvo = FOV_BASE + FOV_DASH
 	_fov = lerp(_fov, fov_alvo, min(1.0, dt * (9.0 if fov_alvo > _fov else 3.0)))
 	cam.fov = lerpf(_fov, ISO_FOV, s_iso) - soco
-	# relevo.gd: a altura que a visão do alto ganhou não conta como "vista do alto da montanha" (névoa, copas de longe)
-	var sobe_iso: float = maxf(0.0, (cam.position.y - foco_base.y) - sin(0.35) * minf(dist_cam, ZOOM_LONGE)) if s_iso > 0.0 else 0.0
+	# relevo.gd: a altura que a visão do alto ganhou não conta como "vista do alto da montanha" (névoa, copas de longe).
+	# Nem a que o zoom a pé ganha passando de ZOOM_ANTIGO: olhando bem de cima, a 10 m a câmera passava dos 9 m do chão
+	# e ligava as copas de longe. O navio tem a câmera dele (NAVIO_LONGE), que continua como era.
+	var sobe_iso := 0.0
+	if s_iso > 0.0:
+		sobe_iso = maxf(0.0, (cam.position.y - foco_base.y) - sin(0.35) * minf(dist_cam, ZOOM_ANTIGO))
+	elif not _no_leme():
+		sobe_iso = maxf(0.0, sin(pitch_v) * clampf(dist_cam - ZOOM_ANTIGO, 0.0, ZOOM_LONGE - ZOOM_ANTIGO))
 	if absf(float(cam.get_meta("sobe_iso", 0.0)) - sobe_iso) > 0.01:
 		cam.set_meta("sobe_iso", sobe_iso)
 	_sombra_alto(s_iso)
 	soco = move_toward(soco, 0.0, dt * max(4.0, soco * 3.0))
 
-# do alto a câmera fica longe do herói: a sombra (que conta a partir da câmera) ganha ISO_SOMBRA m para cobrir a tela
+# do alto a câmera fica longe do herói: a sombra (que conta a partir da câmera) ganha ISO_SOMBRA m para cobrir a tela.
+# O zoom a pé passando de ZOOM_ANTIGO (André 2026-12-08, 8 -> 10 m) ganha os metros a mais, para a sombra continuar
+# acabando no mesmo lugar à frente do herói. Conta a distância escolhida (dist), não a da câmera encostando em árvore, e
+# em passos de 0,5 m: a sombra não fica tremendo enquanto anda
 func _sombra_alto(s_iso: float) -> void:
 	if m.sol == null or not m.sol.shadow_enabled:
 		return
 	var base: float = 20.0
 	if m.grafico != null and m.grafico.P != null:
 		base = float(m.grafico.P.sombra_dist)
-	var quer: float = base + ISO_SOMBRA * s_iso
-	if s_iso <= 0.0 and _sombra_iso < 0.0:
-		return # nunca entrou no modo do alto: não mexe (grafico.gd manda)
+	var zoom_extra := 0.0
+	if not _no_leme():
+		zoom_extra = snappedf(clampf(dist - ZOOM_ANTIGO, 0.0, ZOOM_LONGE - ZOOM_ANTIGO), 0.5) * (1.0 - s_iso)
+	var quer: float = base + ISO_SOMBRA * s_iso + zoom_extra
+	var mexe: bool = s_iso > 0.0 or zoom_extra > 0.0
+	if not mexe and _sombra_iso < 0.0:
+		return # nunca saiu do normal (nem do alto nem com o zoom passando de 8 m): não mexe (grafico.gd manda)
 	if absf(m.sol.directional_shadow_max_distance - quer) > 0.05:
 		m.sol.directional_shadow_max_distance = quer
-	_sombra_iso = quer if s_iso > 0.0 else -1.0
+	_sombra_iso = quer if mexe else -1.0

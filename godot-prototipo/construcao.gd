@@ -5218,8 +5218,9 @@ func pedir_nome_bau() -> void:
 # nome flutuando em cima de cada baú com nome. visibility_range: o motor esconde de longe sozinho, sem conta por quadro.
 # A distância é contada da CÂMERA, não do herói (André 2026-11-29: "hora os nomes somem, horas aparecem"): com 8 m, o
 # zoom longe (câmera até 8 m atrás e acima, camera_heroi.gd ZOOM_LONGE) escondia o nome mesmo com o herói colado no baú.
-# 20 m = zoom mais longe + herói a uns 10 m do baú
-const NOME_BAU_LONGE := 20.0
+# 20 m = zoom mais longe + herói a uns 10 m do baú. 2026-12-08: o zoom mais longe passou de 8 para 10 m (camera_heroi.gd
+# ZOOM_LONGE), então 22 m: o nome continua aparecendo com o herói à mesma distância do baú
+const NOME_BAU_LONGE := 22.0
 func _rotulos_bau(L) -> void:
 	var bn: Dictionary = L.get("bn", {})
 	for p in L.pecas:
