@@ -1012,6 +1012,7 @@ func _j_menu() -> void:
 			fechar()
 			jogo.ir_para("vila", 0)))
 	v.add_child(_botao("Guia do jogo", func(): abrir("guia")))
+	v.add_child(_botao("Novidades", func(): abrir("novidades")))
 	v.add_child(_botao("Créditos", func():
 		dados["cred"] = true
 		refazer()))
@@ -1500,6 +1501,20 @@ func _transformar_arma(i: int, nova: String) -> void:
 	E.aviso("Agora é: " + E.nome_item(it), E.cor_item(it))
 	E.salvar()
 	refazer()
+
+# ================= novidades da versão =================
+func _j_novidades() -> void:
+	E.s["novidades"] = String(D.NOVIDADES[0][0])
+	var v := _painel("Novidades", 900, 600)
+	var l := _rolagem(v)
+	for bloco in D.NOVIDADES:
+		l.add_child(_rotulo(String(bloco[0]), 24, OURO))
+		for txt in bloco[1]:
+			l.add_child(_rotulo("•  " + String(txt), 19))
+		l.add_child(_rotulo("", 8))
+	var b := _botao("Jogar", fechar)
+	b.custom_minimum_size = Vector2(220, 56)
+	v.add_child(b)
 
 # ================= horta =================
 func _j_horta() -> void:

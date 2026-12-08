@@ -199,6 +199,8 @@ func comecar(carregar: bool) -> void:
 	ultimo_save = agora()
 	if not descanso.is_empty():
 		ui.abrir("descanso", descanso)
+	elif String(E.s.get("novidades", "")) != String(D.NOVIDADES[0][0]) and int(E.s.nivel) > 1:
+		ui.abrir("novidades")
 	elif E.diario_pronto():
 		ui.abrir("diario")
 

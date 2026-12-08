@@ -69,6 +69,21 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 	["masmorra", "Dia das Masmorras", "+30% de prêmio nas masmorras"], ["colheita", "Dia da Colheita", "colheita e corte em dobro"],
 	["elites", "Dia dos Elites", "elites aparecem o dobro e dão +50% de experiência"]]
 
+# novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
+const NOVIDADES := [
+	["Novidades de 8 de dezembro (noite)", [
+		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
+		"Bênção do dia: cada dia da semana tem um bônus (ouro, experiência, mineração, sorte, masmorras, colheita, elites).",
+		"3 companheiros novos na loja: Parassaurolofo, Estegossauro e Apatossauro.",
+		"Transformar arma: na mochila, troque o tipo de uma arma mantendo raridade, aprimoramento e gemas.",
+	]],
+	["Novidades de 8 de dezembro", [
+		"Adagas: a 4ª arma, uma em cada mão, combo rápido e 6 habilidades (veneno, evasão, golpe fatal...).",
+		"Arena dos Campeões no Portal dos Mundos: ondas sem fim e medalhas para trocar na loja.",
+		"Domínio de arma, horta da vila, encomendas dos moradores e a câmera que mostra o chefe.",
+	]],
+]
+
 const NOME_BASE := {"espada": "Espada", "montante": "Montante", "adagas": "Adagas", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
 	"calca": "Grevas", "botas": "Botas", "anel": "Anel", "amuleto": "Amuleto"}
 
