@@ -4264,7 +4264,12 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 	# lobo: o botão só aparece depois da missão que amansa o lobo (André 2026-11-11: "tira o botão de montaria enquanto
 	# não tiver liberado"). Montado continua aparecendo, para poder descer.
-	hud.mostrar_botao("montar", montaria != null or nevoa == null or nevoa.liberado("lobo", true)) # estrito: queda de conexão não abre
+	# André 2026-12-08 ("botão demais aí embaixo"): dirigindo/navegando, pular, dash, rolar, disparada e lobo não funcionam
+	# ("Desça primeiro"), então somem da fileira de baixo enquanto está no veículo
+	var a_pe: bool = mov.veiculo.is_empty()
+	hud.mostrar_botao("montar", a_pe and (montaria != null or nevoa == null or nevoa.liberado("lobo", true))) # estrito: queda de conexão não abre
+	for bt in ["pular", "dash", "rolar", "disparada"]:
+		hud.mostrar_botao(bt, a_pe)
 	tp = _parte("m:hud", tp)
 	if P.mudou:
 		P.mudou = false
@@ -4305,6 +4310,7 @@ func alternar_trava() -> void:
 	_trava_forca = f
 	_trava_veic = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
 	hud.travar()
+	hud.aviso("Direção travada: toque no joystick para soltar")
 
 func passo_trava() -> void:
 	var veic: String = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
@@ -4314,8 +4320,6 @@ func passo_trava() -> void:
 		else:
 			var w := Vector3(sin(_trava_ang), 0.0, cos(_trava_ang)).rotated(Vector3.UP, -cam.yaw)
 			hud.mover = Vector2(w.x, w.z) * _trava_forca
-	# o cadeado só aparece andando, de veículo ou já travado
-	hud.mostrar_botao("travar", h.morto <= 0.0 and (hud.trava or veic != "" or mov.velocidade() > 0.6 or hud.mover.length() >= 0.15))
 
 func atualizar_heroi(dt: float) -> void:
 	passo_trava()

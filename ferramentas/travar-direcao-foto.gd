@@ -1,5 +1,6 @@
 extends SceneTree
-# Fotos do cadeado "Travar direção" (André 2026-12-08): andando, toca no cadeado, solta o joystick e o herói segue reto.
+# Fotos do cadeado "Travar direção" no joystick e da fileira de ações embaixo do herói (André 2026-12-08).
+# Andando, o cadeado aparece em cima do joystick; arrastar o dedo até ele trava; soltar o dedo segue reto; tocar destrava.
 # Uso: FOTO_SAIDA=/pasta xvfb-run -a godot --render-thread safe --path godot-prototipo --rendering-driver opengl3 -s ../ferramentas/travar-direcao-foto.gd
 var m
 var saida := OS.get_environment("FOTO_SAIDA") if OS.get_environment("FOTO_SAIDA") != "" else "/tmp"
@@ -9,6 +10,17 @@ func esperar(k: int) -> void:
 func foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(saida + "/" + nome + ".png")
+func toque(i: int, p: Vector2, apertou: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = i
+	ev.pressed = apertou
+	ev.position = p
+	m.hud._input(ev)
+func arrasta(i: int, p: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = i
+	ev.position = p
+	m.hud._input(ev)
 func _initialize() -> void:
 	DisplayServer.window_set_size(Vector2i(1280, 576))
 	root.size = Vector2i(1280, 576)
@@ -19,7 +31,6 @@ func _initialize() -> void:
 		m.online.esconder_login()
 	if m.get("dia") != null:
 		m.dia.ajustar(10.0)
-	# estrada aberta (a mesma da foto de mirar veículo), sem monstros na cena
 	var h := Vector3(210.0, 0, 140.0)
 	m.mov.por_em(Vector3(h.x, m.chao_em(h.x, h.z), h.z), true)
 	m.heroi.position = m.mov.posicao()
@@ -29,43 +40,41 @@ func _initialize() -> void:
 	for e in m.inimigos:
 		if is_instance_valid(e.no):
 			e.no.visible = false
-	await foto("0-parado")
-	print("parado, botao oculto=", m.hud.botao("travar").oculto)
-	# segura o joystick para a frente (como o dedo do André)
-	m.hud._toques[0] = "joy"
-	m.hud._joy_centro = Vector2(220, 430)
-	m.hud._joy_dedo = Vector2(220, 380)
-	m.hud.mover = Vector2(0, -1)
-	await esperar(40)
-	await foto("1-andando-cadeado-aparece")
-	print("andando, botao oculto=", m.hud.botao("travar").oculto)
-	m.usar("travar")
-	# solta o joystick
-	m.hud._toques.erase(0)
-	m.hud._trava_dedo = -1
+	# dedo no joystick, andando para a frente: o cadeado aparece em cima
+	var c := Vector2(220, 440)
+	toque(0, c, true)
+	for k in 6:
+		arrasta(0, c + Vector2(0, -15 * (k + 1)))
+		await esperar(2)
+	await esperar(30)
+	await foto("1-andando-cadeado-em-cima")
+	# arrasta até o cadeado
+	for k in 8:
+		arrasta(0, c + Vector2(0, -90 - 9 * (k + 1)))
+		await esperar(1)
+	print("arrastou ate o cadeado: travado=", m.hud.trava)
+	toque(0, c + Vector2(0, -162), false)
 	var p0: Vector3 = m.mov.posicao()
 	await esperar(90)
+	print("soltou o dedo: travado=", m.hud.trava, " andou=", m.mov.posicao().distance_to(p0))
 	await foto("2-travado-sem-dedo")
-	print("travado=", m.hud.trava, " andou=", m.mov.posicao().distance_to(p0))
-	# gira a câmera: o caminho não entorta
-	m.cam.yaw += 1.0
-	var r0: float = m.mov.ry
-	await esperar(60)
-	print("girou camera: ry antes=", r0, " depois=", m.mov.ry)
-	await foto("3-camera-girada-segue-reto")
-	# toca no joystick: destrava na hora
-	var ev := InputEventScreenTouch.new()
-	ev.index = 1
-	ev.pressed = true
-	ev.position = Vector2(200, 420)
-	m.hud._input(ev)
-	print("tocou joystick, travado=", m.hud.trava, " mover=", m.hud.mover)
-	ev = InputEventScreenTouch.new()
-	ev.index = 1
-	ev.pressed = false
-	ev.position = Vector2(200, 420)
-	m.hud._input(ev)
-	await esperar(40)
-	print("parou vel=", m.mov.velocidade())
-	await foto("4-destravado")
+	toque(1, Vector2(200, 420), true)
+	toque(1, Vector2(200, 420), false)
+	print("tocou joystick: travado=", m.hud.trava)
+	await esperar(30)
+	# botões de ação de perto (como perto de NPC, veio e baú): fileira embaixo do herói
+	var forca := Mostra.new()
+	forca.hud = m.hud
+	forca.process_priority = 1000 # depois do main.gd, que esconde o que não está perto de verdade
+	root.add_child(forca)
+	await esperar(10)
+	await foto("3-acoes-embaixo-do-heroi")
 	quit()
+
+class Mostra extends Node:
+	var hud
+	func _process(_d: float) -> void:
+		for a in ["falar", "coletar", "bau"]:
+			hud.mostrar_botao(a, true)
+		hud._arrumar_acoes()
+		hud._combate.queue_redraw()
