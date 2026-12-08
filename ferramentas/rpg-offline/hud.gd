@@ -481,6 +481,19 @@ func _minimapa() -> void:
 	if mapa.tipo == "vila":
 		var bc: Array = E.bencao()
 		_txt("%s: %s" % [bc[1], bc[2]], Vector2(r.position.x - 260, r.end.y + 46), 15, Color(1.0, 0.85, 0.45), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 260)
+		var avisos_v := []
+		for pid in E.s.get("expedicoes", {}):
+			if E.expedicao_pronta(String(pid)):
+				avisos_v.append("Expedição voltou (Quadro)")
+				break
+		for i_h in 6:
+			if E.horta_pronta(i_h):
+				avisos_v.append("Horta pronta para colher")
+				break
+		var y_v := 66
+		for av in avisos_v:
+			_txt(av, Vector2(r.position.x - 260, r.end.y + y_v), 15, Color(0.6, 1.0, 0.5), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 260)
+			y_v += 20
 	if mapa.tipo == "mundo":
 		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 		var y_ex := 66
