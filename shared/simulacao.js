@@ -777,12 +777,33 @@ export class Simulacao {
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
     const cr = jog ? c.corrida || null : c.cr || null, T = this.tempo, l = [];
     for (const o of jog ? this.inimigos : this.jogadores.values()) if (ehAlvo(this, o, jog, sub, cr, T)) l.push(o);
-    // (maisPerto, primeiroInimigo e inimigoPerto seguem estas mesmas regras sem montar a lista: mudou aqui, muda lá)
-    if (jog && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
-    if (jog && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
-    if (jog && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
-    if (jog && c.alvoVeic) { const v = this.alvoVeiculo(c); if (v) l.push(v); } // o carrinho ou mercante que ele mirou (só dele; shared/transporte.js travarVeiculo)
+    // (maisPerto, primeiroInimigo, inimigoPerto e inimigosDePerto seguem estas mesmas regras sem montar a lista toda: mudou aqui, muda lá)
+    return jog ? this.inimigosDeFim(c, l, sub) : l;
+  }
+  // o fim da lista do jogador c (depois dos monstros de l): o do duelo, o outro time da arena, a outra raça na guerra e o
+  // veículo mirado. sub: c está na caverna (naCaverna). Devolve l
+  inimigosDeFim(c, l, sub) {
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
+    if (c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (o.guerra && this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura (o.guerra antes: o emGuerra pede os dois)
+    if (c.alvoVeic) { const v = this.alvoVeiculo(c); if (v) l.push(v); } // o carrinho ou mercante que ele mirou (só dele; shared/transporte.js travarVeiculo)
     return l;
+  }
+  // inimigosDe(c) sem os monstros que não contam para quem pergunta, na mesma ordem: só ficam os monstros a menos de ra2 (ao
+  // quadrado) de A ou de rb2 de B (B pode faltar) e os com área de perigo marcada (o.perigo: o boss, lancarSkillBoss); o
+  // resto da lista (duelo, arena, guerra, veículo) vem inteiro. Só enquanto os bots pensam (2026-12-07, desempenho do
+  // servidor: os sentidos do bot montavam a lista dos ~530 monstros a cada pensamento e olhavam um por um, ~150 us na
+  // Oracle). Fora da janela dos bots, a lista inteira
+  inimigosDePerto(c, A, ra2, B, rb2) {
+    if (!this._janelaInim || c.tipo !== 'jogador' || c.sp?.missao) return this.inimigosDe(c);
+    const sub = this.naCaverna(c), cr = c.corrida || null, T = this.tempo, l = [];
+    const Q = this.posInimigos(), L = Q.l, xz = Q.xz, pg = Q.pg, ax = A.x, az = A.z, bx = B ? B.x : NaN, bz = B ? B.z : NaN;
+    for (let i = 0, k = 0, n = L.length; i < n; i++, k += 2) {
+      const x = xz[k], z = xz[k + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
+      if (!(dx * dx + dz * dz < ra2) && !(ex * ex + ez * ez < rb2) && !pg[i]) continue; // sem B: NaN, nunca abaixo
+      const o = L[i]; if (ehAlvo(this, o, true, sub, cr, T)) l.push(o);
+    }
+    return this.inimigosDeFim(c, l, sub);
   }
   // o primeiro de inimigosDe(c) com a menor distância abaixo de max. Sem montar a lista (2026-12-07, desempenho do
   // servidor: cada monstro faz isto todo passo, e cada vez filtrava todos os jogadores; o jogador, os ~540 monstros):
@@ -841,9 +862,9 @@ export class Simulacao {
   posInimigos() {
     let Q = this._posInim; const L = this.inimigos;
     if (!Q || Q.L !== L || Q.l.length !== L.length) {
-      const l = L.slice(), xz = new Float64Array(l.length * 2);
-      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
-      Q = this._posInim = { L, l, xz };
+      const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
+      for (let i = 0; i < l.length; i++) { const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) pg[i] = 1; }
+      Q = this._posInim = { L, l, xz, pg };
     }
     return Q;
   }
@@ -862,26 +883,30 @@ export class Simulacao {
     return undefined;
   }
   // o primeiro de inimigosDe(c) com a menor distância até P abaixo de max, entre os que passam em f (sem f, todos): o bot que
-  // protege alguém ou caça sozinho, sem montar a lista (como maisPerto). f(o) só lê; o repetido no fim da lista nunca ganha
+  // protege alguém ou caça sozinho, sem montar a lista (como maisPerto). f(o) só lê; o repetido no fim da lista nunca ganha.
+  // Na guerra, a distância vem antes da regra (emGuerra e naCaverna, que no bot passam pela janela dele), e o naCaverna(c) só
+  // sai quando alguém chega perto (2026-12-07, desempenho do servidor: os bots acima do Nv 30 caçando no campo deles olhavam
+  // todos os jogadores pela regra a cada busca, ~43 us por busca na Oracle)
   inimigoPerto(c, P, max = Infinity, f = null) {
     let melhor = null, md = max;
-    const ve = (o) => { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } };
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) ve(o); return melhor; } // Escolta do Clã: alvosMissao
-    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    const jog = c.tipo === 'jogador', cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    let sub = jog ? undefined : !!c.sub; // jog: naCaverna(c) só quando precisa (na primeira comparação)
     if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
-      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, px = P.x, pz = P.z;
-      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, px = P.x, pz = P.z, n = l.length;
+      let lim = md * md * 1.000000001;
+      for (let i = 0, k = 0; i < n; i++, k += 2) {
         const dx = xz[k] - px, dz = xz[k + 1] - pz; // distAbaixo(o, P, md) com o x e o z de o lidos da cópia
-        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        if (dx * dx + dz * dz > lim) continue;
         const d = Math.hypot(dx, dz), o = l[i];
-        if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+        if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub ??= this.naCaverna(c), cr, T)) { md = d; melhor = o; lim = md * md * 1.000000001; }
       }
-    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, jog ? (sub ??= this.naCaverna(c)) : sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
-    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) ve(o); }
-    if (c.pvp) { for (const o of this.inimigosArena(c)) ve(o); return melhor; }
-    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub) ve(o);
-    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) ve(o); } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } }
+    if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; }
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { if (!o.guerra) continue; const d = distAbaixo(o, P, md); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === (sub ??= this.naCaverna(c)) && (!f || f(o))) { md = d; melhor = o; } } // Chama x Geada: a outra raça (o.guerra antes: o emGuerra pede os dois)
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return melhor;
   }
   // ---------- linha de visão da magia (André 2026-11-21: "as skills de mágico se tiver algum objeto entre o alvo não deve
