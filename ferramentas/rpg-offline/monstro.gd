@@ -14,6 +14,7 @@ var atk := 1.0
 var def := 0.0
 var chefe := false
 var elite := false
+var afixo := "" # elite: veloz, vampiro, explosivo, gelido, blindado
 var voa := false
 var ninho: Dictionary = {}
 var casa := Vector3.ZERO
@@ -264,6 +265,11 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		mult_hp *= 2.5
 		mult_atk *= 1.3
 		nome = String(info.get("nome_elite", "Elite " + nome))
+		# cada elite ganha um poder
+		afixo = ["veloz", "vampiro", "explosivo", "gelido", "blindado"].pick_random()
+		nome += " · " + {"veloz": "Veloz", "vampiro": "Vampírico", "explosivo": "Explosivo", "gelido": "Gélido", "blindado": "Blindado"}[afixo]
+		if afixo == "veloz":
+			vel *= 1.4
 	if chefe:
 		escala *= 2.0
 		mult_hp *= 14.0

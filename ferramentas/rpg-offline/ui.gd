@@ -934,6 +934,7 @@ func _j_menu() -> void:
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
+	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],

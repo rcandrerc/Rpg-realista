@@ -470,6 +470,8 @@ func _andar(dt: float, st: Dictionary) -> void:
 		else:
 			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
 		vel *= 1.0 + st.vel
+		if agora() < buffs.get("lenta", 0.0):
+			vel *= 0.55
 		if heroi.montado:
 			var cv: Array = D.cavalo_info(E.s.get("cavalo", "castanho"))
 			vel *= float(cv[4]) if cv.size() > 4 else 1.6
@@ -1353,6 +1355,8 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 	if crit:
 		d *= 1.0 + st.critdano / 100.0
 	d = max(1.0, d)
+	if m.afixo == "blindado" and m.hp > m.hp_max * 0.5:
+		d *= 0.6
 	if st.roubo > 0.0:
 		E.s.hp = min(st.hp, E.s.hp + d * st.roubo / 100.0)
 	som("acerto_forte_1" if crit or forte else ("acerto_%d" % (1 + randi() % 2)), randf_range(0.9, 1.15))
@@ -1494,7 +1498,31 @@ func _renascer() -> void:
 	else:
 		ir_para(lugar, tier)
 
+# poderes dos elites quando acertam ela
+func _afixo_acertou(m: Monstro, dano: float) -> void:
+	match m.afixo:
+		"vampiro":
+			m.hp = minf(m.hp_max, m.hp + dano * 0.4)
+			_numero(m.position + Vector3(0, m.altura_cabeca(), 0), "+%d" % int(dano * 0.4), Color(0.9, 0.2, 0.3), 0.9)
+		"gelido":
+			buffs["lenta"] = agora() + 2.5
+			_numero(heroi.position + Vector3(0, 2.3, 0), "Congelada!", Color(0.6, 0.85, 1.0), 0.9)
+			_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.7, 0.9, 1.0), 10, 2.0, 0.5, 0.1, 0.0, 60.0)
+
+# elite explosivo: ao morrer, marca o chão e explode
+func _explosao_elite(c: Vector3) -> void:
+	if lugar == "vila":
+		return
+	_impacto(c, Color(1.0, 0.5, 0.15), 3.2)
+	_tremer(0.2)
+	som("explosao", 0.9)
+	if Vector2(heroi.position.x - c.x, heroi.position.z - c.z).length() < 3.2:
+		_ferir_heroi(E.stats().hp * 0.15)
+
 func _matou(m: Monstro) -> void:
+	if m.afixo == "explosivo":
+		_aviso_chao(m.position, 3.2, 1.1, Color(1.0, 0.4, 0.1, 0.4))
+		_agendar(agora() + 1.1, _explosao_elite.bind(m.position))
 	var st := E.stats()
 	E.s.abates = int(E.s.abates) + 1
 	var nb_antes := E.bestiario_nivel(m.modelo)
@@ -1772,6 +1800,7 @@ func _ia(dt: float, t: float) -> void:
 						if d < alc:
 							var dano := D.dano(m.atk, E.stats().def, m.nv) * randf_range(0.9, 1.1) * (1.5 if m.get_meta("area", false) else 1.0)
 							_ferir_heroi(dano)
+							_afixo_acertou(m, dano)
 				elif parado:
 					pass
 				elif m.chefe and t >= m.tempo_ataque and d < 16.0 and _especial_chefe(m, t, d):
@@ -1794,7 +1823,7 @@ func _ia(dt: float, t: float) -> void:
 							if m.nomes.has("atacar2"):
 								chave = "atacar2"
 						m.golpe_em = t + arm
-						m.tempo_ataque = t + (2.2 if m.chefe else 1.7)
+						m.tempo_ataque = t + (2.2 if m.chefe else (1.7 if m.afixo != "veloz" else 1.15))
 						if m.golpes_t.is_empty():
 							m.tocar_uma(chave, 1.0)
 						else:
@@ -2868,7 +2897,9 @@ func _tiro_monstro(m: Monstro, de: Vector3, para: Vector3, cor: Color) -> void:
 			feito[0] = true
 			no.visible = false
 			_particulas(no.position, cor, 12, 3.0, 0.5, 0.12, -4.0, 80.0)
-			_ferir_heroi(dano))
+			_ferir_heroi(dano)
+			if is_instance_valid(m):
+				_afixo_acertou(m, dano))
 
 
 # bolinhas de experiência que saltam do monstro e voam até a Yukmei
