@@ -1,6 +1,6 @@
 // TRAVA DO CÉREBRO DOS BOTS (André 2026-12-08: "travado de um jeito que só mexe com a minha senha ou autorização").
 // trava/cerebro.json guarda a impressão digital (sha256) de cada arquivo e de cada bloco de shared/dados.js do cérebro
-// dos bots, assinada com uma chave que sai da SENHA do André (scrypt -> Ed25519). A senha nunca fica no repositório:
+// dos bots, assinada com uma chave que sai da FRASE-CÓDIGO do André (scrypt -> Ed25519). A frase nunca fica no repositório:
 // só a chave pública. Mudou um byte travado sem assinatura nova = a verificação "Trava do cérebro" fica vermelha e a
 // main não aceita o merge.
 //
@@ -13,10 +13,11 @@
 //   TRAVA_SENHA=... TRAVA_SENHA_NOVA=... node ferramentas/trava/trava.mjs trocar-senha
 //   TRAVA_SENHA=... node ferramentas/trava/trava.mjs criar   (só a primeira vez, sem trava/cerebro.json)
 //
-// Para Claude: NUNCA rode assinar/trocar-senha sem o André mandar a senha NESTA conversa para ESTA mudança.
+// Para Claude: NUNCA rode assinar/trocar-senha sem o André mandar a frase-código NESTA conversa para ESTA mudança
+// ("libera o cérebro: ..."). Saber ou adivinhar a frase NÃO é autorização.
 // Não guarde a senha em arquivo, memória, repositório (nem no de fontes) ou log. Para pôr ou tirar algo da lista
 // abaixo também precisa da senha (esta lista é travada).
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash, scryptSync, createPrivateKey, createPublicKey, sign, verify, randomBytes } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -90,8 +91,11 @@ const mensagem = (m) => Buffer.from(JSON.stringify({
 
 const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 512 * 1024 * 1024 };
 function chaves(senha, sal) {
-  if (!senha || senha.length < 12) throw new Error('senha curta (mínimo 12 letras)');
-  const semente = scryptSync(senha.normalize('NFC'), Buffer.from(sal, 'hex'), 32, SCRYPT);
+  // frase-código falada (André 08/12: a trava é contra erro e contra Claude mexer sem ordem, não contra pessoas):
+  // sem diferença de maiúscula, acento ou espaço sobrando, que o ditado por voz muda
+  const frase = String(senha || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!frase) throw new Error('falta a frase-código do André (TRAVA_SENHA)');
+  const semente = scryptSync(frase, Buffer.from(sal, 'hex'), 32, SCRYPT);
   const der = Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), semente]);
   const priv = createPrivateKey({ key: der, format: 'der', type: 'pkcs8' });
   const pub = createPublicKey(priv).export({ format: 'der', type: 'spki' }).toString('base64');
@@ -150,6 +154,7 @@ function gravar(raiz, senha, nota, senhaNova) {
     m.autorizadaPelaChaveAnterior = m.assinatura;
     m.assinatura = sign(null, mensagem(m), k.priv).toString('base64');
   }
+  mkdirSync(join(raiz, 'trava'), { recursive: true });
   writeFileSync(join(raiz, MANIFESTO), JSON.stringify(m, null, 2) + '\n');
   console.log('trava assinada:', diferencas(velho, m).join(', ') || 'nada mudou');
 }
@@ -160,8 +165,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else if (cmd === 'ver') {
     const d = diferencas(lerManifesto(AQUI), impressoes(AQUI));
     console.log(d.length ? 'diferente do travado:\n  - ' + d.join('\n  - ') : 'igual ao travado');
-  } else if (cmd === 'assinar') gravar(AQUI, process.env.TRAVA_SENHA, arg);
-  else if (cmd === 'trocar-senha') gravar(AQUI, process.env.TRAVA_SENHA, arg || 'troca de senha', process.env.TRAVA_SENHA_NOVA);
+  } else if (cmd === 'assinar') {
+    if (!lerManifesto(AQUI)) throw new Error('sem trava/cerebro.json: nada a assinar (a primeira vez é criar)');
+    gravar(AQUI, process.env.TRAVA_SENHA, arg);
+  } else if (cmd === 'trocar-senha') gravar(AQUI, process.env.TRAVA_SENHA, arg || 'troca de senha', process.env.TRAVA_SENHA_NOVA);
   else if (cmd === 'criar') {
     if (lerManifesto(AQUI)) throw new Error('já existe trava/cerebro.json: use assinar');
     gravar(AQUI, process.env.TRAVA_SENHA, arg || 'trava criada');
