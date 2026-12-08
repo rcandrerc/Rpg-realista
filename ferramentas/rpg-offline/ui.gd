@@ -679,7 +679,7 @@ func _j_heroi() -> void:
 	barra.add_theme_constant_override("separation", 10)
 	v.add_child(barra)
 	var np := E.conquistas_prontas()
-	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Aparência", "aparencia"]]:
+	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Aparência", "aparencia"], ["Estatísticas", "estatisticas"]]:
 		var nome_j: String = bt[1]
 		var b := _botao(bt[0], func(): abrir(nome_j))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -889,6 +889,47 @@ func _j_mapa() -> void:
 		for z in jogo.mapa.zonas:
 			info.add_child(_rotulo("%s  (Nv %d-%d)" % [z[2], int(lerp(float(nv[0]), float(nv[1]), z[0])), int(lerp(float(nv[0]), float(nv[1]), z[1]))], 18))
 		info.add_child(_rotulo("O nível dos monstros sobe do acampamento (sul) até a arena do chefe (norte).", 17, Color(0.8, 0.75, 0.65)))
+
+# ================= estatísticas =================
+func _j_estatisticas() -> void:
+	var v := _painel("Estatísticas da Yukmei", 900, 620)
+	var l := _rolagem(v)
+	var c: Dictionary = E.s.get("contas", {})
+	var tempo := int(E.s.get("tempo", 0.0))
+	var chefes := 0
+	for k in E.s.chefes:
+		chefes += int(E.s.chefes[k])
+	var melhor_m := 0
+	var melhor_t := 0
+	for k in E.s.masmorras:
+		if int(E.s.masmorras[k]) > melhor_m:
+			melhor_m = int(E.s.masmorras[k])
+			melhor_t = int(k)
+	var linhas := [
+		["Tempo de jogo", "%dh %02dmin" % [tempo / 3600, (tempo / 60) % 60]],
+		["Nível", ("%d · Maestria %d" % [int(E.s.nivel), int(E.s.get("mestre", 0))]) if int(E.s.nivel) >= D.NIVEL_MAX else str(int(E.s.nivel))],
+		["Poder", str(E.poder())],
+		["Monstros derrotados", str(int(E.s.abates))],
+		["Chefes derrotados", str(chefes)],
+		["Melhor masmorra", ("andar %d da %s" % [melhor_m, D.MASMORRAS[melhor_t]]) if melhor_m > 0 else "nenhuma ainda"],
+		["Maior golpe", str(int(c.get("maior_dano", 0)))],
+		["Ouro dos monstros", str(int(c.get("ouro_monstros", 0)))],
+		["Missões cumpridas", "%d de %d" % [mini(int(E.s.missao), E.lista_missoes().size()), E.lista_missoes().size()]],
+		["Conquistas", "%d de %d" % [E.s.conquistas.size(), D.CONQUISTAS.size()]],
+		["Monstros dourados", str(int(c.get("dourados", 0)))],
+		["Ecos vencidos", str(int(c.get("ecos", 0)))],
+		["Peixes pescados", str(int(c.get("peixes", 0)))],
+		["Pratos comidos", str(int(c.get("pratos", 0)))],
+		["Armadilhas evitadas", str(int(c.get("armadilhas", 0)))],
+		["Quedas", str(int(c.get("mortes", 0)))],
+	]
+	for ln in linhas:
+		var h := HBoxContainer.new()
+		l.add_child(h)
+		var a := _rotulo(ln[0], 21, Color(0.85, 0.8, 0.7))
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(a)
+		h.add_child(_rotulo(ln[1], 21, OURO))
 
 # ================= menu =================
 func _j_menu() -> void:

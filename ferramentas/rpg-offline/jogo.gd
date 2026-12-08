@@ -1359,6 +1359,8 @@ func _bater(m: Monstro, base: float, forte := false) -> void:
 	d = max(1.0, d)
 	if m.afixo == "blindado" and m.hp > m.hp_max * 0.5:
 		d *= 0.6
+	if d > float(E.s.contas.get("maior_dano", 0)):
+		E.s.contas["maior_dano"] = int(d)
 	if st.roubo > 0.0:
 		E.s.hp = min(st.hp, E.s.hp + d * st.roubo / 100.0)
 	som("acerto_forte_1" if crit or forte else ("acerto_%d" % (1 + randi() % 2)), randf_range(0.9, 1.15))
@@ -1485,6 +1487,7 @@ func _ferir_heroi(d: float, direto := false) -> void:
 	if E.s.hp <= 0.0:
 		E.s.hp = 0.0
 		heroi.morrer()
+		E.s.contas["mortes"] = int(E.s.contas.get("mortes", 0)) + 1
 		morto_ate = t + 3.5
 		E.aviso("Você caiu! Voltando...", Color(1, 0.35, 0.3))
 
@@ -1555,6 +1558,7 @@ func _matou(m: Monstro) -> void:
 	if D.MODELO_MONSTRO.get(m.modelo, {}).has("humano"):
 		ouro *= 2
 	E.s.ouro = int(E.s.ouro) + ouro
+	E.s.contas["ouro_monstros"] = int(E.s.contas.get("ouro_monstros", 0)) + ouro
 	if subiu:
 		som("nivel")
 		_onda(heroi.position, 3.5, Color(1, 0.85, 0.3))
