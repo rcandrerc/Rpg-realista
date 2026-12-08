@@ -63,12 +63,17 @@ void fragment() {
 	cor = mix(cor, calc, w_calc);
 	// neve nas partes planas
 	float w_neve = neve * smoothstep(0.35, 0.15, incl) * (1.0 - w_trilha * 0.6) * (1.0 - w_calc);
-	cor = mix(cor, vec3(0.8, 0.84, 0.9) * mix(0.9, 1.02, var_p), w_neve);
+	// neve com relevo: a textura do chão vira montinhos e sulcos, manchas grandes azuladas (sombra de vento)
+	float lum = dot(chao, vec3(0.299, 0.587, 0.114));
+	float det = clamp((lum - 0.22) * 2.2 + 0.5, 0.0, 1.0);
+	vec3 c_neve = mix(vec3(0.5, 0.57, 0.72), vec3(0.8, 0.83, 0.88), det * 0.7 + var_p * 0.3);
+	c_neve *= mix(0.82, 1.0, smoothstep(0.3, 0.7, var_g));
+	cor = mix(cor, c_neve, w_neve);
 	ALBEDO = cor;
 	vec3 n1 = texture(t_chao_n, uv).rgb;
 	vec3 n2 = texture(t_trilha_n, uv * 0.9).rgb;
 	NORMAL_MAP = mix(n1, n2, w_trilha);
-	NORMAL_MAP_DEPTH = mix(0.8, 0.4, w_neve);
-	ROUGHNESS = mix(0.92, 0.6, w_neve);
+	NORMAL_MAP_DEPTH = mix(0.8, 0.9, w_neve);
+	ROUGHNESS = mix(0.92, mix(0.45, 0.75, det), w_neve);
 	EMISSION = vec3(1.0, 0.3, 0.05) * brilho_lava * w_beira * (0.6 + 0.4 * sin(TIME * 1.5 + wpos.x * 0.2));
 }
