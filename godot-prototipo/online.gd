@@ -1780,14 +1780,12 @@ func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
 			var vel: Vector3 = ((b0[1] as Vector3) - (a0[1] as Vector3)) / dtb
 			if vel.length() < 15.0:
 				var pe: Vector3 = (b0[1] as Vector3) + vel * (t - b0[0])
-				no.position = no.position.lerp(pe, min(1.0, dt * 20.0))
-				no.rotation.y = lerp_angle(no.rotation.y, b0[2], min(1.0, dt * 15.0))
+				_pos_giro(no, no.position.lerp(pe, min(1.0, dt * 20.0)), lerp_angle(no.rotation.y, b0[2], min(1.0, dt * 15.0)))
 				return
 	if buf.size() < 2 or t >= buf[buf.size() - 1][0] or t < buf[0][0]:
 		# sem duas fotos em volta (começo, ou o servidor atrasou): desliza até a última
 		var k: float = min(1.0, dt * 10.0)
-		no.position = no.position.lerp(o.alvo, k)
-		no.rotation.y = lerp_angle(no.rotation.y, o.get("ry", no.rotation.y), k)
+		_pos_giro(no, no.position.lerp(o.alvo, k), lerp_angle(no.rotation.y, o.get("ry", no.rotation.y), k))
 		return
 	var i := buf.size() - 2
 	while i > 0 and buf[i][0] > t:
@@ -1796,11 +1794,20 @@ func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
 	var b: Array = buf[i + 1]
 	var u: float = clamp((t - a[0]) / max(0.001, b[0] - a[0]), 0.0, 1.0)
 	var p: Vector3 = (a[1] as Vector3).lerp(b[1], u)
-	if p.distance_to(no.position) > 6.0: # teleporte ou renascer: vai direto
+	var np: Vector3 = p if p.distance_to(no.position) > 6.0 else no.position.lerp(p, min(1.0, dt * 25.0)) # longe: teleporte ou renascer, vai direto
+	_pos_giro(no, np, lerp_angle(no.rotation.y, lerp_angle(a[2], b[2], u), min(1.0, dt * 15.0)))
+
+# FPS (08/12, medido sem tela e sem o sono que o Godot põe em cada quadro: recolocar 27 corpos parados com o mesmo
+# valor custava ~180 µs por quadro no PC, porque o aviso de "mexeu" desce por todas as malhas do corpo): só mexe no nó
+# quando a posição ou o giro mudam de verdade. Parado (o caso comum na clareira) não avisa nada. O ângulo fica
+# guardado no nó como número de 32 bits: comparado assim, igual = o mesmo giro de antes
+func _pos_giro(no: Node3D, p: Vector3, ry: float) -> void:
+	if no.position != p:
 		no.position = p
-	else:
-		no.position = no.position.lerp(p, min(1.0, dt * 25.0))
-	no.rotation.y = lerp_angle(no.rotation.y, lerp_angle(a[2], b[2], u), min(1.0, dt * 15.0))
+	var r: Vector3 = no.rotation
+	if r.y != Vector3(0.0, ry, 0.0).y:
+		r.y = ry
+		no.rotation = r
 
 # ---------- muitos personagens na tela (André 2026-11-11: os 20 aventureiros travavam a vila) ----------
 # Cada corpo VRoid perto custava sombra, contorno, cabelo com mola e animação cheia, e era montado do zero toda vez que
