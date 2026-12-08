@@ -73,7 +73,8 @@ export function montarDungeon(def0) {
     const teto = i === 0 ? 5 : Math.min(11, 4.5 + n.r * 0.55);
     return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: n.r, teto, tipo: n.tipo };
   });
-  const arestas = def.arestas.map((e) => ({ ...e, larg: e.larg ?? (e.ramo || e.laco ? 5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: 6 }));
+  // def.largCorr / def.tetoCorr (Coração de Cristal v3, 2026-12-08): corredores mais largos e altos que o padrão (6,5-8 m e 6 m)
+  const arestas = def.arestas.map((e) => ({ ...e, larg: e.larg ?? (e.ramo || e.laco ? 5 : def.largCorr ? def.largCorr + hash(e.a, e.b, 3) * 1.5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: e.teto ?? def.tetoCorr ?? 6 }));
   // caixa da grade
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const n of nos) { x0 = Math.min(x0, n.x - n.r * 1.25 - 2); x1 = Math.max(x1, n.x + n.r * 1.25 + 2); z0 = Math.min(z0, n.z - n.r * 1.25 - 2); z1 = Math.max(z1, n.z + n.r * 1.25 + 2); }

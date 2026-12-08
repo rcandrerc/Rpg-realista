@@ -39,6 +39,14 @@ const LUZ_R := 10.0 # alcance da luz embutida da tocha (m)
 const LAVA_R := 12.0
 const BALDE := 8.0 # m: grade das fontes de luz (busca rápida)
 const LAVA_DG := {"forja": 2, "vesper": 1} # fontes de lava por salão nessas dungeons
+# Coração de Cristal v3 (André 2026-12-08: "iluminada, a iluminação não tá suficiente em alguns lugares"): tochas mais
+# perto (passo), mais tochas em volta dos salões (sala: m de parede por tocha, sala_max), cristais azuis acesos nas
+# paredes (cristais por salão + um entre cada 2 tochas na galeria; a luz azul vai no lugar da lava, canal B, sem os fios
+# de lava), uma formação grande de cristal na câmara do chefe e uma luz mínima na rocha toda (min): nenhum canto preto
+const LUZ_DG := {"cristal": {"passo": 5.5, "sala": 8.0, "sala_max": 10, "cristais": 3, "min": 0.34}}
+var _cfg: Dictionary = {}
+var _passo := TOCHA_PASSO
+var _cristal := false # fontes do tipo 1 são cristais (não lava)
 var _tochas: Array = [] # {p (chama), w (pé da parede, Vector2), dentro (Vector3)}
 var _lavas: Array = [] # {p (chão junto da parede), w, dentro}
 var _baldes := {} # Vector2i -> [[tipo 0 tocha / 1 lava, índice]]
@@ -53,6 +61,9 @@ func _init(main, terreno, d: Dictionary) -> void:
 	_ruido.seed = 9127
 	_ruido.frequency = 0.45
 	_ruido.fractal_octaves = 2
+	_cfg = LUZ_DG.get(str(d.id), {})
+	_passo = float(_cfg.get("passo", TOCHA_PASSO))
+	_cristal = int(_cfg.get("cristais", 0)) > 0
 
 func _ready() -> void:
 	mat = ShaderMaterial.new()
@@ -60,6 +71,12 @@ func _ready() -> void:
 	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
 	mat.set_shader_parameter("chao_tex", load("res://relevo/brown_mud_leaves_01.jpg"))
 	mat.set_shader_parameter("luz_embutida", true)
+	if _cristal:
+		mat.set_shader_parameter("cor_lava", Color(0.35, 0.8, 1.0))
+		mat.set_shader_parameter("forca_lava", 1.0)
+		mat.set_shader_parameter("fios_lava", false)
+		mat.set_shader_parameter("poca_escura", 0.4)
+	mat.set_shader_parameter("luz_min", float(_cfg.get("min", 0.0)))
 
 func _process(dt: float) -> void:
 	if m.heroi == null:
@@ -167,7 +184,9 @@ func _criar_luzes() -> void:
 		_extras.append(raiz)
 	_tochas_e_lava()
 	# cachos de cristal aceso nas beiradas dos salões (como na caverna antiga): brilham sozinhos, sem luz a mais
-	_cristais_salas()
+	# (no Coração de Cristal os cristais são fontes de luz de verdade: _tochas_e_lava)
+	if not _cristal:
+		_cristais_salas()
 	_poco()
 	# uma tocha (luz quente) no alto de cada salão
 	for n in D.nos:
@@ -505,14 +524,14 @@ func _achar_fontes() -> void:
 	_lava_cel.fill(0.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(D.id)) + 7
-	var nlava: int = int(LAVA_DG.get(str(D.id), 0))
+	var nlava: int = int(LAVA_DG.get(str(D.id), int(_cfg.get("cristais", 0))))
 	# salões: tochas em volta, na parede; nas dungeons de lava, as fontes entre elas
 	for n in D.nos:
 		var tp := str(n.get("tipo", ""))
 		if tp == "rampa" or float(n.r) < 4.0:
 			continue
 		var c := Vector2(float(n.x), float(n.z))
-		var q := clampi(int(TAU * float(n.r) / 10.0), 3, 7)
+		var q := clampi(int(TAU * float(n.r) / float(_cfg.get("sala", 10.0))), 3, int(_cfg.get("sala_max", 7)))
 		var a0 := rng.randf() * TAU
 		var alcance := float(n.r) * 1.8 + 4.0
 		for k in q:
@@ -526,6 +545,20 @@ func _achar_fontes() -> void:
 		for k in nl:
 			var an := a0 + TAU * (float(k) * float(q) / float(maxi(nl, 1)) + 0.5) / float(q)
 			_por_fonte(1, c, Vector2(cos(an), sin(an)), alcance)
+		# Coração de Cristal: um lustre de cristal pendurado no teto do meio de cada salão (o meio dos salões grandes
+		# ficava só com a luz mínima, longe das tochas da parede)
+		if _cristal and tp != "boca" and float(n.r) >= 10.0:
+			_lustre(n, c)
+		# o Coração: uma formação grande de cristal na parede do fundo da câmara do chefe (do lado oposto à entrada)
+		if _cristal and tp == "chefe":
+			var dir := Vector2(1, 0)
+			for e in D.arestas:
+				var o = D.nos[int(e.a)] if int(e.b) == int(n.i) else (D.nos[int(e.b)] if int(e.a) == int(n.i) else null)
+				if o != null:
+					dir = (c - Vector2(float(o.x), float(o.z))).normalized()
+			var antes := _lavas.size()
+			if _por_fonte(1, c, dir, alcance) and _lavas.size() > antes:
+				_lavas[antes]["grande"] = true
 	# corredores: uma a cada TOCHA_PASSO m, alternando os lados (o trecho que ficava preto)
 	for e in D.arestas:
 		var a = D.nos[int(e.a)]
@@ -537,14 +570,37 @@ func _achar_fontes() -> void:
 			continue
 		var u := (pb - pa) / L
 		var nrm := Vector2(-u.y, u.x)
-		var s: float = float(a.r) * 0.8 + TOCHA_PASSO * 0.5
+		var s: float = float(a.r) * 0.8 + _passo * 0.5
 		var lado := 1.0 if rng.randf() < 0.5 else -1.0
 		while s < L - float(b.r) * 0.8:
 			# não deu (degrau, rocha no meio): tenta o outro lado e um pouco para a frente
 			if not _por_fonte(0, pa + u * s, nrm * lado, 12.0) and not _por_fonte(0, pa + u * s, -nrm * lado, 12.0):
 				_por_fonte(0, pa + u * (s + 2.0), nrm * lado, 12.0)
-			s += TOCHA_PASSO
+			# Coração de Cristal: um cristal aceso do outro lado, entre esta tocha e a próxima (uma vez sim, uma não)
+			if _cristal and int(s / _passo) % 2 == 0 and s + _passo * 0.5 < L - float(b.r) * 0.8:
+				_por_fonte(1, pa + u * (s + _passo * 0.5), -nrm * lado, 12.0)
+			s += _passo
 			lado = -lado
+
+# lustre (Coração de Cristal): luz azul do alto do meio do salão até a parede, gravada em todos os baldes que ela alcança
+func _lustre(n, c: Vector2) -> void:
+	var cl := _cel_de(c)
+	var v := _ch(cl.x, cl.y)
+	if v == ROCHA:
+		return
+	var y := v / 100.0
+	var topo := _te(cl.x, cl.y)
+	var R := float(n.r) * 1.3 + 6.0
+	var F := {"w": c, "dentro": Vector3.ZERO, "p": Vector3(c.x, minf(topo - 1.6, y + 6.0), c.y), "r": R, "teto": topo}
+	_lavas.append(F)
+	var b0 := _balde_de(c - Vector2(R, R))
+	var b1 := _balde_de(c + Vector2(R, R))
+	for bx in range(b0.x, b1.x + 1):
+		for bz in range(b0.y, b1.y + 1):
+			var bk := Vector2i(bx, bz)
+			if not _baldes.has(bk):
+				_baldes[bk] = []
+			_baldes[bk].append([1, _lavas.size() - 1])
 
 # anda de c na direção dir até a parede (rocha); degrau ou abismo no caminho = ali não é parede, desiste
 func _por_fonte(tipo: int, c: Vector2, dir: Vector2, maxd: float) -> bool:
@@ -573,7 +629,7 @@ func _por_fonte(tipo: int, c: Vector2, dir: Vector2, maxd: float) -> bool:
 	var teto := _te(cl.x, cl.y)
 	if teto - y < 3.2:
 		return false
-	if _perto(ult, 5.0 if tipo == 0 else 6.0, tipo):
+	if _perto(ult, (4.0 if _cristal else 5.0) if tipo == 0 else 6.0, tipo):
 		return true # já tem uma ali perto: conta como posta
 	var dentro := Vector3(-dir.x, 0, -dir.y)
 	# a parede estufa para dentro da rocha no meio (_pw): a tocha vai junto, senão fica solta na frente da pedra
@@ -629,7 +685,7 @@ func _luz_cel_ij(i: int, j: int) -> Vector2:
 			for dz in [-1, 0, 1]:
 				for f in _baldes.get(bk + Vector2i(dx, dz), []):
 					var F: Dictionary = _tochas[f[1]] if f[0] == 0 else _lavas[f[1]]
-					var R := LUZ_R if f[0] == 0 else LAVA_R
+					var R: float = LUZ_R if f[0] == 0 else float(F.get("r", LAVA_R))
 					var d := pe.distance_to(F.p)
 					if d >= R or not _ve(w, F.w):
 						continue
@@ -714,14 +770,84 @@ func _tochas_e_lava() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 			_extras.append(mi)
+	if _cristal:
+		_cristais_acesos()
 	# lava: o desenho é da própria rocha (caverna.gdshader); aqui só a luz de verdade, para o herói ficar laranja perto
+	# (no Coração de Cristal, a luz azul do cristal)
 	for F in _lavas:
 		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.38, 0.1)
-		l.light_energy = 1.6
-		l.omni_range = 10.0
+		l.light_color = Color(0.4, 0.82, 1.0) if _cristal else Color(1.0, 0.38, 0.1)
+		l.light_energy = (2.2 if F.get("grande", false) or F.has("teto") else 1.3) if _cristal else 1.6
+		l.omni_range = (float(F.r) if F.has("teto") else 16.0 if F.get("grande", false) else 9.0) if _cristal else 10.0
 		l.shadow_enabled = false
 		l.position = F.p + F.dentro * 1.5 + Vector3(0, 1.0, 0)
 		l.visible = false
 		add_child(l)
 		_luzes.append({"no": l, "p": l.position})
+
+# os cristais do Coração (fontes do tipo 1 quando _cristal): um cacho de 4-6 pontas encostado na parede em cada fonte,
+# todos num MultiMesh só (1 chamada de desenho); a formação do chefe é 2,6x maior
+func _cristais_acesos() -> void:
+	if _lavas.is_empty():
+		return
+	if _mat_cristal == null:
+		_mat_cristal = StandardMaterial3D.new()
+		_mat_cristal.albedo_color = Color(0.1, 0.45, 0.6)
+		_mat_cristal.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		_mat_cristal.emission_enabled = true
+		_mat_cristal.emission = Color("5ee6ff")
+		_mat_cristal.emission_energy_multiplier = 1.5
+		_mat_cristal.roughness = 0.25
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = 0.2
+	cm.height = 1.0
+	cm.radial_segments = 6
+	cm.rings = 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4711
+	var lista: Array = []
+	for F in _lavas:
+		if F.has("teto"): # lustre: pontas penduradas do teto, viradas para baixo
+			var tp: float = float(F.teto)
+			var nl := rng.randi_range(6, 9)
+			for i in nl:
+				var alto := rng.randf_range(1.2, 2.6) if i < 3 else rng.randf_range(0.6, 1.3)
+				var a2 := TAU * float(i) / float(nl) + rng.randf() * 0.5
+				var lado := Vector3(cos(a2), 0, sin(a2)) * (0.0 if i == 0 else rng.randf_range(0.3, 0.9))
+				var eixo := (Vector3.DOWN * 2.0 + lado).normalized()
+				var ex := eixo.cross(Vector3.FORWARD).normalized()
+				var ez := ex.cross(eixo)
+				var g := alto * 0.9
+				lista.append(Transform3D(Basis(ex * g, eixo * alto, ez * g), Vector3(F.w.x, tp + 0.3, F.w.y) + lado + eixo * alto * 0.45))
+			continue
+		var esc := 2.6 if F.get("grande", false) else 1.0
+		var dn: Vector3 = F.dentro
+		var w: Vector2 = F.w
+		var h: Dictionary = T.no_dungeon(w.x, w.y)
+		var y: float = float(h.get("y", F.p.y - 1.0))
+		var pe := Vector3(w.x, y, w.y) - dn * 0.15 # bem no pé da parede
+		var pontas := rng.randi_range(4, 6)
+		for i in pontas:
+			var alto := (rng.randf_range(1.5, 2.3) if i < 2 else rng.randf_range(0.6, 1.2)) * esc
+			var a2 := TAU * float(i) / float(pontas) + rng.randf() * 0.6
+			var lado := Vector3(cos(a2), 0, sin(a2)) * (0.0 if i == 0 else 0.22 * esc)
+			# inclina para fora da parede (para o salão) e um pouco para o lado
+			var eixo := (Vector3.UP * 1.6 + dn * rng.randf_range(0.3, 0.9) + lado.normalized() * 0.35).normalized()
+			var ex := eixo.cross(Vector3.FORWARD if absf(eixo.z) < 0.9 else Vector3.RIGHT).normalized()
+			var ez := ex.cross(eixo)
+			var grossura := alto * rng.randf_range(0.8, 1.1)
+			var bs := Basis(ex * grossura, eixo * alto, ez * grossura)
+			lista.append(Transform3D(bs, pe + lado + eixo * alto * 0.45))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cm
+	mm.instance_count = lista.size()
+	for k in lista.size():
+		mm.set_instance_transform(k, lista[k])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = _mat_cristal
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_extras.append(mi)
