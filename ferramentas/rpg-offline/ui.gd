@@ -980,17 +980,16 @@ func _j_morador() -> void:
 	var l := _rolagem(v)
 	if itens.is_empty():
 		l.add_child(_rotulo("A mochila não tem nada para dar.", 18, Color(0.8, 0.75, 0.65)))
-	for x in itens.slice(0, 12):
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 10)
-		l.add_child(linha)
-		_icone_grande(linha, {"id": x[1]}, 40)
-		var r := _rotulo("%s (x%d)%s" % [D.ITENS[x[1]].nome, E.qtd_total(x[1]), ["", " · gosta", " · ADORA"][x[0]]], 19, [TEXTO, Color(0.6, 1.0, 0.6), OURO][x[0]])
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(r)
-		var bt := _botao("Dar", _dar_presente.bind(quem, String(x[1])))
-		bt.custom_minimum_size = Vector2(110, 44)
-		linha.add_child(bt)
+	l.add_child(_rotulo("Toque no presente para dar. Verde: gosta · Dourado: ADORA.", 16, Color(0.8, 0.75, 0.65)))
+	var gp := _grade_simples(l, 7)
+	for x in itens.slice(0, 21):
+		var cel := _celula({"id": x[1], "q": E.qtd_total(x[1])}, _dar_presente.bind(quem, String(x[1])), x[0] > 0, 78, ["", "gosta", "ADORA"][x[0]], [TEXTO, Color(0.6, 1.0, 0.6), OURO][x[0]])
+		cel.tooltip_text = D.ITENS[x[1]].nome
+		if x[0] == 2:
+			cel.add_theme_stylebox_override("normal", _moldura(OURO, Color(0.28, 0.22, 0.08, 0.95), 3))
+		elif x[0] == 1:
+			cel.add_theme_stylebox_override("normal", _moldura(Color(0.5, 0.95, 0.5), Color(0.12, 0.2, 0.1, 0.95), 2))
+		gp.add_child(cel)
 
 func _num_c(x: float) -> String:
 	return str(int(x)) if is_equal_approx(x, roundf(x)) else "%.1f" % x
