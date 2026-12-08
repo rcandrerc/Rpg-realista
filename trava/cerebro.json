@@ -2,7 +2,7 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "trava criada (André 08/12), com os nomes Gael e Lia do #1377",
+  "nota": "08/12: verificação por pull_request (André liberou no chat 11:35)",
   "arquivos": {
     "shared/regra-bot.js": "553f85c060fad4fca8fdcff0d7e6b713e0aad6b1d38743c54f9c0df92a1e82d0",
     "shared/amiga.js": "e3b3001385b8ce628f14b508331e18ce3ada8fce18c70d42859f40e10d14a27c",
@@ -13,7 +13,7 @@
     "ferramentas/testes/regra-unica-bots.mjs": "2851c9859c3cdad8ed97008a6123696d4e813ff2ce38a1236fa494b4690a2b90",
     "ferramentas/testes/trava-cerebro-unico.mjs": "a74c1b9840185c586a44584d81cd75b7f18a0b920af04930a2a10a7a6c0da8ec",
     "ferramentas/trava/trava.mjs": "60ea488cc46b3d442bfe4551a0df95dfbf0080e07d25c17492c48a98d3a99f35",
-    ".github/workflows/trava-cerebro.yml": "3145b8577823dbb2583447b5ca70558f35362aa246cc1615a80b62f2388551fe"
+    ".github/workflows/trava-cerebro.yml": "863274cf6e0b71c0db7e8aeef8d7e33a0ffc22bcc828864bf0e1bf0199d1ce48"
   },
   "dados": {
     "AMIGA": "8288a50e025e9a74b101f77cfa6d49328735f296fdd30f6d83d25348b3463ab2",
@@ -65,5 +65,5 @@
     "RIVAIS": "dfbd6b8b909bd40606fdc440e4c9d288c4f1b57e42e02b03caeb44acb6caae6a",
     "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
-  "assinatura": "qjvbCiRrzxe840vBTBJb58pu93YhOCQdo5Bzl56yDjn2ZiLjuA8nOrKkSK6IypgOrrifQts3gHHWJSt4X/C5Dw=="
+  "assinatura": "Olae47j9mFgN8MCJTTxdMtxF/l0eJteWLpDDzV7lxXR7p4LPi8Mr5aIDdSFXe9sMP6TIkoGj8QAR91ImEIRmAA=="
 }
