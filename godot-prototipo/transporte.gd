@@ -2,6 +2,7 @@ extends Node
 const ZonaInicial = preload("res://zona_inicial.gd") # rota segura do pack (preco)
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
 const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
+const Malhas = preload("res://malhas.gd") # juntar malhas sem ler da placa (o jogo não espera o desenho)
 # FASE 1 (André 2026-11-08/09): packs e transportes, cópia do Quimera. Quem decide é o servidor (shared/transporte.js);
 # aqui ficam os modelos (pack nas costas, packs no chão, carrinho, barquinho e navio), o botão do veículo, o painel do
 # pack e do carrinho (como o #packc do Quimera), a janela do mercador e o jeito de dirigir (andar.gd passo_veiculo).
@@ -457,24 +458,26 @@ func modelo_carrinho(nv: int) -> Node3D:
 	_sombra(g)
 	return g
 
-# junta as malhas filhas de mesmo material numa só (menos chamadas de desenho no celular)
+# junta as malhas filhas de mesmo material numa só (menos chamadas de desenho no celular). Ronda 2026-12-08: pela
+# malhas.gd Junta (os mesmos vértices do SurfaceTool), que lê cada formato de peça da placa uma vez só por abertura do
+# jogo; o SurfaceTool.append_from lia de volta cada peça, e cada leitura faz o jogo esperar o desenho
 func _juntar(pai: Node3D) -> void:
 	var por_mt := {}
 	for c in pai.get_children():
 		if c is MeshInstance3D and c.visible and c.get_child_count() == 0:
 			var mt: Material = c.material_override
 			if not por_mt.has(mt):
-				var st := SurfaceTool.new()
-				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				por_mt[mt] = st
-			(por_mt[mt] as SurfaceTool).append_from(c.mesh, 0, c.transform)
+				var j = Malhas.Junta.new()
+				j.normais_pela_base = true # as normais como o SurfaceTool fazia (o rolo de corda do navio é esticado)
+				por_mt[mt] = j
+			por_mt[mt].append_from(c.mesh, 0, c.transform)
 	for c in pai.get_children():
 		if c is MeshInstance3D and c.get_child_count() == 0:
 			pai.remove_child(c)
 			c.free()
 	for mt in por_mt:
 		var mi := MeshInstance3D.new()
-		mi.mesh = (por_mt[mt] as SurfaceTool).commit()
+		mi.mesh = por_mt[mt].commit()
 		mi.material_override = mt
 		pai.add_child(mi)
 
@@ -2331,7 +2334,7 @@ func atualizar(carga) -> void:
 				_guardar_veic(v)
 			v = _tirar_veic(tipo, nv)
 			if v.is_empty():
-				var no: Node3D = modelo_carrinho(nv) if tipo == "c" else modelo_barquinho() if tipo == "b" else modelo_navio()
+				var no: Node3D = veiculo_no(tipo, nv)
 				m.add_child(no)
 				v = {"no": no, "tipo": tipo, "nv": nv}
 			v.dono = dono
@@ -2580,7 +2583,7 @@ func aquecer_em(p: Vector3, lado: Vector3) -> Array:
 		nv = maxi(1, int(c.get("lv", 1)))
 	var i := 0
 	for par in [["c", nv], ["b", 1], ["n", 1]]:
-		var no: Node3D = modelo_carrinho(par[1]) if par[0] == "c" else modelo_barquinho() if par[0] == "b" else modelo_navio()
+		var no: Node3D = veiculo_no(par[0], par[1]) # o molde de cada um fica pronto aqui, atrás da capa
 		m.add_child(no)
 		no.global_position = p + lado * (float(i) - 1.0) * 4.0
 		l.append({"no": no, "tipo": par[0], "nv": par[1]})
@@ -2590,6 +2593,47 @@ func aquecer_em(p: Vector3, lado: Vector3) -> Array:
 func guardar_aquecidos(l: Array) -> void:
 	for v in l:
 		_guardar_veic(v)
+
+# Ronda 2026-12-08 (Poco do André, 08:45 às 10:21): a foto traz os veículos de todo mundo, em qualquer lugar do mapa, e cada
+# carrinho ou navio novo era montado peça por peça (~110 nós, ~90 malhas) num quadro só: 284-319 ms (rx:carga). Agora
+# o primeiro de cada tipo e nível vira o molde (fica fora do mundo) e os outros saem cópia dele: nós novos com as mesmas
+# malhas e materiais (no PC, 2-4 ms a cópia contra 6-52 ms montando). A lista das rodas (meta "rodas") aponta para as
+# rodas do molde: a cópia ganha a dela, achada pelos mesmos índices dos filhos.
+var _moldes := {} # "tipo:nv" -> [molde (Node3D fora da árvore), caminhos das rodas (índices dos filhos)]
+func veiculo_no(tipo: String, nv: int) -> Node3D:
+	var k := "%s:%d" % [tipo, nv]
+	var e = _moldes.get(k)
+	if e == null or not is_instance_valid(e[0]):
+		var molde: Node3D = modelo_carrinho(nv) if tipo == "c" else modelo_barquinho() if tipo == "b" else modelo_navio()
+		var cam: Array = []
+		for piv in molde.get_meta("rodas", []):
+			cam.append(_indices_ate(molde, piv))
+		e = [molde, cam]
+		_moldes[k] = e
+	var no: Node3D = (e[0] as Node3D).duplicate()
+	if not (e[1] as Array).is_empty():
+		var rodas: Array = []
+		for c: PackedInt32Array in e[1]:
+			var n: Node = no
+			for i in c:
+				n = n.get_child(i)
+			rodas.append(n)
+		no.set_meta("rodas", rodas)
+	return no
+
+func _indices_ate(raiz: Node, n: Node) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	while n != raiz:
+		l.insert(0, n.get_index())
+		n = n.get_parent()
+	return l
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: # os moldes ficam fora da árvore: saem junto com o transporte
+		for k in _moldes:
+			if is_instance_valid(_moldes[k][0]):
+				(_moldes[k][0] as Node).free()
+		_moldes.clear()
 
 func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 	var l: Array = _veic_guardados.get("%s:%d" % [tipo, nv], [])

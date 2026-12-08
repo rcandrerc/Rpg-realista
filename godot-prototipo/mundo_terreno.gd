@@ -778,7 +778,7 @@ func _barquinhos(no: Node3D, c: Dictionary) -> void:
 	var d: float = c.d
 	var nivel: float = T.agua.nivel
 	for b in [[d / 2.0 - 5.6, 0.06], [d / 2.0 - 2.3, -0.08]]:
-		var bq: Node3D = j.transporte.modelo_barquinho()
+		var bq: Node3D = j.transporte.veiculo_no("b", 1) # cópia do molde (transporte.gd veiculo_no): não monta peça por peça
 		bq.position = Vector3(-float(c.w) / 2.0 - 0.95, nivel, float(b[0]))
 		bq.rotation.y = float(b[1])
 		no.add_child(bq)
