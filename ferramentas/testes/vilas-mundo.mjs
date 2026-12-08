@@ -8,6 +8,7 @@ import { npcApareceu } from '../../shared/historia.js';
 import { VILAS_TERRENO, HISTORIA } from '../../shared/dados.js';
 import { alturaMundo } from '../../shared/mundo.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
+import { readFileSync } from 'node:fs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const G = gradeDoMundo(), T = new Terreno(MAPA_CLAREIRA), s = new Simulacao(MAPA_CLAREIRA);
 const dentro = (c, x, z, f = 0) => { const M = MODELOS_VILA[c.m], dx = x - c.x, dz = z - c.z, cs = Math.cos(c.ry), sn = Math.sin(c.ry);
@@ -172,6 +173,12 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
   const po = V.casas.find((c) => c.n === 'portao'), no = VILAS_TERRENO.find((b) => b.id === 'aurora_no');
   ok(Math.hypot(K.x - no.area.x, K.z - no.area.z) < no.area.rx + 6 && K.z > po.z && K.x < po.x, 'Aurora: a Casa do Comércio logo depois do Portão do Mar, à direita de quem entra');
   ok([[0, 0], [-10, -8], [10, -8], [-10, 8], [10, 8], [0, 10.5]].every(([a, c]) => { const [x, z] = em(a, c); return !!motivoTerreno({ x0: x - 2, z0: z - 2, x1: x + 2, z1: z + 2 }, []); }), 'Aurora: o Bairro do Noroeste não deixa terreno em cima da Casa do Comércio');
+  // as faixas que tiram o lote da Casa não são rua (2026-12-08: viravam estrada do "Ir" atravessando a parede e o herói
+  // parava a 7 m do Aurélio); o rota.gd e o mapa pulam o bloqueio
+  { const no = VILAS_TERRENO.find((V) => V.id === 'aurora_no'), ruas = no.estradas.filter((e) => !e.bloqueio);
+    ok(no.estradas.some((e) => e.bloqueio) && ruas.every((e) => e.pontos.every(([x, z]) => distRet({ x: K.x, z: K.z, ry: K.ry, w: 24, d: 20 }, x, z) > 1)), 'Aurora: nenhuma rua do bairro passa por dentro da Casa do Comércio');
+    const gd = readFileSync(new URL('../../godot-prototipo/rota.gd', import.meta.url), 'utf8'), mj = readFileSync(new URL('../../client/exportar-godot/mundo.mjs', import.meta.url), 'utf8');
+    ok(/if e\.get\("bloqueio", false\)/.test(gd) && mj.includes('e.bloqueio ? { bloqueio: true }'), 'Aurora: o "Ir" (rota.gd) não anda pelas faixas de bloqueio'); }
   ok(VILAS_TERRENO.filter((b) => b.bairro && b !== no).every((b) => [[-12, -10], [12, -10], [12, 10], [-12, 10]].every(([a, c]) => Math.hypot(em(a, c)[0] - b.area.x, em(a, c)[1] - b.area.z) > b.area.rx + 2)), 'Aurora: a Casa do Comércio longe dos outros bairros');
   const bc = V.banca, rua = ESTRADAS_MUNDO.find((e) => e.id === 'e_aurora').curva.reduce((m, p) => Math.hypot(p[0] - bc.x, p[1] - bc.z) < Math.hypot(m[0] - bc.x, m[1] - bc.z) ? p : m);
   ok(Math.cos(Math.atan2(rua[0] - bc.x, rua[1] - bc.z) - bc.ry) > 0.9, 'Aurora: a banca da Lume de frente para a estrada (não para o mato)');
