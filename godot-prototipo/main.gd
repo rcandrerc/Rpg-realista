@@ -3089,6 +3089,9 @@ func usar(qual: String) -> void:
 		return
 	if h.morto > 0.0:
 		return
+	if qual == "travar": # cadeado (André 2026-12-08): anda ou navega sozinho em linha reta; o joystick destrava
+		alternar_trava()
+		return
 	if boss_mundo.preso() and (qual in ["basico", "cura", "dash", "rolar", "pular", "montar", "disparada", "coletar"] or qual.begins_with("hab")):
 		return # atordoado por skill de boss: só poção
 	if qual in ["pocao", "pocao_mana"]: # botões de poção da HUD (2026-11-07): não param coleta, volta nem golpe
@@ -4281,7 +4284,41 @@ func _passo_main(dt: float) -> void:
 	atualizar_teste(dt)
 	_parte("m:teste", tp)
 
+# ---------- Travar direção (André 2026-12-08) ----------
+# "um cadeadinho que eu travasse em linha reta; se eu mexesse o joystick, destravava". A direção fica presa no MUNDO
+# (girar a câmera não entorta o caminho): a pé, de lobo, de carrinho, barquinho ou navio. Destrava: joystick (hud.gd),
+# cadeado de novo, morte, menu, subir ou descer do veículo, atracar sozinho.
+var _trava_ang := 0.0 # ângulo no mundo, como mov.ry (frente = sin, cos)
+var _trava_forca := 1.0
+var _trava_veic := "" # veículo de quando travou ("" = a pé)
+func alternar_trava() -> void:
+	if hud.trava:
+		hud.destravar()
+		return
+	var a: float = mov.ry
+	var f := 1.0
+	if hud.mover.length() >= 0.15: # segurando o joystick: trava para onde ele aponta, com a mesma força
+		var d := direcao_joystick()
+		a = atan2(d.x, d.z)
+		f = clampf(hud.mover.length(), 0.5, 1.0)
+	_trava_ang = a
+	_trava_forca = f
+	_trava_veic = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
+	hud.travar()
+
+func passo_trava() -> void:
+	var veic: String = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
+	if hud.trava:
+		if h.morto > 0.0 or hud.bloqueado or veic != _trava_veic or mov.veiculo.has("auto"):
+			hud.destravar()
+		else:
+			var w := Vector3(sin(_trava_ang), 0.0, cos(_trava_ang)).rotated(Vector3.UP, -cam.yaw)
+			hud.mover = Vector2(w.x, w.z) * _trava_forca
+	# o cadeado só aparece andando, de veículo ou já travado
+	hud.mostrar_botao("travar", h.morto <= 0.0 and (hud.trava or veic != "" or mov.velocidade() > 0.6 or hud.mover.length() >= 0.15))
+
 func atualizar_heroi(dt: float) -> void:
+	passo_trava()
 	if cinematica and cinematica.ativa and h.morto <= 0.0: # cena da história: o herói fica parado (cinematica.gd)
 		cinematica.heroi(dt)
 		return

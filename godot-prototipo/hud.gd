@@ -101,6 +101,14 @@ var _avisos_tinha := false
 var _combate: Control # joystick e botões, desenhados por cima de _tela (some com fade)
 var _joy_ctl: Control # o joystick (filho de _combate, desenhado atrás dos botões)
 var _joy_tinha := false
+# Travar direção (André 2026-12-08: "um cadeadinho que eu travasse em linha reta; se eu mexesse o joystick, destravava"):
+# travado, o main.gd põe em `mover` a direção guardada todo quadro (anda ou navega sozinho em linha reta). Um toque
+# novo no joystick, ou o dedo que já segurava arrastar mais de TRAVA_SOLTA px, destrava na hora. Soltar não destrava.
+var trava := false
+var _trava_dedo := -1 # dedo que segurava o joystick quando travou (soltar ele não destrava)
+var _trava_ponto := Vector2.ZERO
+const TRAVA_SOLTA := 28.0
+signal destravou
 
 func levou_dano() -> void:
 	_dano_t = 0.35
@@ -189,6 +197,30 @@ func _ready() -> void:
 	# continua o de sempre (o monstro mais perto até morrer); tocando escolhe pelas 4 camadas (main.gd trocar_alvo).
 	# No fim da lista, como os outros botões novos (os índices de cima são usados em mostrar_build).
 	_botao("trocar_alvo", Vector2(272, 332), 26, "trocar_alvo", COR_TROCA)
+	# Travar direção (André 2026-12-08): cadeado na fileira de baixo, logo depois do lobo, colado na área do joystick.
+	# Só aparece andando, dirigindo/navegando ou travado (main.gd passo_trava). No fim da lista, como os outros novos.
+	_botao("travar", Vector2(749, 61), 29, "cadeado", COR_FUNDO)
+	botoes[-1].oculto = true
+
+# liga a trava: guarda qual dedo segurava o joystick (ele pode soltar à vontade; arrastar ou tocar de novo destrava)
+func travar() -> void:
+	trava = true
+	_trava_dedo = -1
+	for i in _toques:
+		if _toques[i] == "joy":
+			_trava_dedo = i
+			_trava_ponto = _joy_dedo
+	ligar_botao("travar", true)
+
+func destravar() -> void:
+	if not trava:
+		return
+	trava = false
+	_trava_dedo = -1
+	if not _toques.values().has("joy"):
+		mover = Vector2.ZERO
+	ligar_botao("travar", false)
+	destravou.emit()
 
 func _botao(acao: String, canto: Vector2, raio: float, icone: String, cor: Color) -> void:
 	botoes.append({"acao": acao, "canto": canto, "raio": raio, "raio0": raio, "d": Vector2.ZERO, "s": 1.0, "icone": icone, "cor": cor, "cd": 0.0, "cd_max": 1.0, "apertado": false, "travado": false, "oculto": false,
@@ -381,6 +413,7 @@ func _input(ev: InputEvent) -> void:
 			# lado esquerdo é sempre do joystick: a pinça do zoom só começa com os dois dedos no meio livre da tela
 			# (antes um dedo na câmera fazia o toque no joystick virar pinça e o herói não andava)
 			if ev.position.x < _tela.size.x * 0.42:
+				destravar() # tocou no joystick: a trava solta na hora
 				_toques[ev.index] = "joy"
 				_joy_centro = ev.position
 				_joy_dedo = ev.position
@@ -403,7 +436,10 @@ func _input(ev: InputEvent) -> void:
 			if ini != null and (o == "joy" or o == "cam") and Time.get_ticks_msec() - int(ini[1]) < 350 and ev.position.distance_to(ini[0]) < 22.0:
 				tocou.emit(ev.position)
 			if o == "joy":
-				mover = Vector2.ZERO
+				if ev.index == _trava_dedo:
+					_trava_dedo = -1 # o dedo que segurava quando travou saiu: segue travado
+				elif not trava:
+					mover = Vector2.ZERO
 			elif o != null and o != "cam" and o != "morto" and not segurando(o): # outro dedo ainda no mesmo botão: continua apertado
 				for b in botoes:
 					if b.acao == o:
@@ -416,6 +452,10 @@ func _input(ev: InputEvent) -> void:
 				construcao.arrasto(ev.position, 1)
 		elif o == "joy":
 			_joy_dedo = ev.position
+			if trava and ev.index == _trava_dedo:
+				if _joy_dedo.distance_to(_trava_ponto) < TRAVA_SOLTA:
+					return # dedo parado em cima do joystick: segue travado
+				destravar()
 			var d: Vector2 = (_joy_dedo - _joy_centro) / (JOY_RAIO * joy_s)
 			mover = d.limit_length(1.0)
 			if d.length() > 1.4: # o joystick vem atrás do dedo
@@ -487,6 +527,7 @@ func soltar_tudo() -> void:
 	_inicio.clear()
 	_cam_dedos.clear()
 	_pinca = 0.0
+	destravar() # menu abriu, app saiu da tela: para de andar sozinho
 	mover = Vector2.ZERO
 	for b in botoes:
 		b.apertado = false
