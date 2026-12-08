@@ -266,7 +266,9 @@ func _draw() -> void:
 	if jogo.lugar == "masmorra":
 		var tempo: float = E.relogio - jogo.masmorra_inicio
 		_txt("Tempo %d:%02d" % [int(tempo) / 60, int(tempo) % 60], Vector2(s.x - 560, 244), 17, Color(1, 0.75, 0.55), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
-		if jogo.arena_on and not jogo.arena.is_empty():
+		if jogo.arena_on and not jogo.arena.is_empty() and String(jogo.arena.get("modo", "")) == "chefes":
+			_txt("Desafio dos Chefes · %d de %d" % [mini(int(jogo.arena.onda), int(E.s.mundos_abertos)), int(E.s.mundos_abertos)], Vector2(s.x - 560, 266), 16, Color(1, 0.5, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
+		elif jogo.arena_on and not jogo.arena.is_empty():
 			_txt("Arena · Onda %d · recorde %d" % [int(jogo.arena.onda), int(E.s.get("arena_melhor", 0))], Vector2(s.x - 560, 266), 16, Color(1, 0.8, 0.4), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
 		elif jogo.mod_masmorra != "":
 			var md: Array = jogo.MODS_MASMORRA[jogo.mod_masmorra]

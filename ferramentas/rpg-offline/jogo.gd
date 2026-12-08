@@ -254,7 +254,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		if com_musica: tocar_musica(musica_lugar)
 	elif arena_on:
 		mapa.montar_arena(t)
-		arena = {"onda": 0, "prox": agora() + 4.0, "bichos": [], "medalhas": 0, "ouro": 0}
+		arena = {"onda": 0, "prox": agora() + 4.0, "bichos": [], "medalhas": 0, "ouro": 0, "modo": _arena_modo}
 		musica_lugar = "res://sons/musica_masmorra.ogg"
 		if com_musica: tocar_musica(musica_lugar)
 	else:
@@ -2339,7 +2339,48 @@ func entrar_arena() -> void:
 	arena_on = true
 	mod_masmorra = ""
 	ir_para("masmorra", int(E.s.mundos_abertos) - 1, 1)
-	hud.faixa("ARENA DOS CAMPEÕES", "Aguente quantas ondas conseguir · recorde: onda %d" % int(E.s.get("arena_melhor", 0)), Color(1, 0.75, 0.35))
+	if _arena_modo != "chefes":
+		hud.faixa("ARENA DOS CAMPEÕES", "Aguente quantas ondas conseguir · recorde: onda %d" % int(E.s.get("arena_melhor", 0)), Color(1, 0.75, 0.35))
+
+# Desafio dos Chefes: os chefes dos mundos abertos, um atrás do outro, no nível dela; uma vez por dia
+var _arena_modo := "ondas"
+func entrar_desafio_chefes() -> void:
+	if int(E.s.nivel) < 30:
+		E.aviso("O Desafio dos Chefes abre no nível 30", Color(1, 0.6, 0.4))
+		return
+	if String(E.s.get("chefes_dia", "")) == Time.get_date_string_from_system():
+		E.aviso("Você já enfrentou o desafio hoje. Volte amanhã!", Color(1, 0.6, 0.4))
+		return
+	E.s["chefes_dia"] = Time.get_date_string_from_system()
+	_arena_modo = "chefes"
+	entrar_arena()
+	_arena_modo = "ondas"
+	hud.faixa("DESAFIO DOS CHEFES", "Os chefes de %d mundo(s), um atrás do outro" % int(E.s.mundos_abertos), Color(1, 0.45, 0.3))
+
+func _arena_chefe(t: float) -> void:
+	var k: int = int(arena.onda) - 1
+	if k >= int(E.s.mundos_abertos):
+		# venceu todos
+		var nv := int(E.s.nivel)
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(4, E.sortear_rar(3.0)))
+		if E.dar_equip(it):
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			_feixe_saque(heroi.position, E.cor_item(it), int(it.rar))
+		E.dar_item("medalha_arena", 10 + 5 * int(E.s.mundos_abertos))
+		E.dar_item("runa", 2 + int(E.s.mundos_abertos))
+		E.s.contas["desafios_chefes"] = int(E.s.contas.get("desafios_chefes", 0)) + 1
+		hud.faixa("DESAFIO VENCIDO!", "Equipamento Lendário, medalhas e runas", Color(1, 0.8, 0.3))
+		som("nivel")
+		arena.prox = 1e12
+		return
+	var b := _criar_monstro(D.MUNDOS[k].chefe, int(E.s.nivel) + 1, Vector3(0, 0, -8), true)
+	b.nome = D.MUNDOS[k].nome_chefe
+	b.hp_max *= 0.5
+	b.hp = b.hp_max
+	b.estado = "perseguir"
+	arena.bichos = [b]
+	E.aviso("Chefe %d de %d: %s" % [k + 1, int(E.s.mundos_abertos), b.nome], Color(1, 0.5, 0.35))
 
 func _arena_nv() -> int:
 	return mini(int(E.s.nivel) + int(arena.onda) / 2, D.NIVEL_MAX + 60)
@@ -2355,6 +2396,13 @@ func _arena_tick(t: float) -> void:
 		arena.prox = t + 3.0
 		return
 	if t < float(arena.prox):
+		return
+	if String(arena.get("modo", "ondas")) == "chefes":
+		if int(arena.onda) > 0:
+			E.dar_item("medalha_arena", 3)
+			E.s.ouro = int(E.s.ouro) + int(D.ouro_monstro(int(E.s.nivel)) * 30.0)
+		arena.onda = int(arena.onda) + 1
+		_arena_chefe(t)
 		return
 	# onda vencida: prêmio
 	if int(arena.onda) > 0:
@@ -2405,6 +2453,11 @@ func _arena_fim() -> void:
 	if not arena_on or arena.is_empty():
 		return
 	var feitas := maxi(0, int(arena.onda) - 1)
+	if String(arena.get("modo", "")) == "chefes":
+		E.aviso("Desafio dos Chefes: %d chefe%s derrotado%s" % [mini(feitas, int(E.s.mundos_abertos)), "s" if feitas != 1 else "", "s" if feitas != 1 else ""], Color(1, 0.6, 0.4))
+		arena = {}
+		E.salvar()
+		return
 	E.aviso("Arena: %d onda%s vencida%s · %d medalhas · %d ouro" % [feitas, "s" if feitas != 1 else "", "s" if feitas != 1 else "", int(arena.medalhas), int(arena.ouro)], Color(1, 0.8, 0.4))
 	arena = {}
 	E.salvar()

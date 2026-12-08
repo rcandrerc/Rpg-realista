@@ -1137,6 +1137,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Desafio dos Chefes", "No Portal dos Mundos (nível 30+), uma vez por dia: enfrente os chefes de todos os mundos que você abriu, um atrás do outro, no seu nível. Vencer todos dá equipamento Lendário, medalhas e runas."],
 	["Talentos", "Herói > Talentos: 1 ponto a cada 5 níveis (e 1 a cada 2 de maestria). Três árvores: Ataque, Defesa e Utilidade, 5 talentos cada, até 5 pontos por talento. Dá para refazer pagando ouro."],
 	["Fusão", "Na Forja, aba Fusão: 3 peças da mesma raridade viram 1 da raridade seguinte (até Mítico), no maior nível das três. As gemas voltam."],
 	["Expedições", "No Quadro de Caçadas da vila, botão Expedições: mande um companheiro explorar um mundo por 30 minutos, 2 horas ou 8 horas (tempo real, até com o jogo fechado). Ele volta com materiais, ouro e, nas longas, runas e gemas."],
@@ -1928,6 +1929,18 @@ func _j_portal() -> void:
 	var ba := _botao("Lutar", jogo.entrar_arena, abre)
 	ba.custom_minimum_size = Vector2(140, 56)
 	la.add_child(ba)
+	var lc := HBoxContainer.new()
+	l.add_child(lc)
+	var ic := VBoxContainer.new()
+	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lc.add_child(ic)
+	var feito_hoje: bool = String(E.s.get("chefes_dia", "")) == Time.get_date_string_from_system()
+	var abre_c: bool = int(E.s.nivel) >= 30 and not feito_hoje
+	ic.add_child(_rotulo("Desafio dos Chefes", 24, Color(1, 0.5, 0.35) if abre_c else Color(0.6, 0.55, 0.5)))
+	ic.add_child(_rotulo("Os chefes dos mundos abertos, um atrás do outro, no seu nível. Uma vez por dia: equipamento Lendário, medalhas e runas." if int(E.s.nivel) >= 30 else "Abre no nível 30", 17, Color(0.8, 0.75, 0.65)))
+	var bc := _botao("Feito hoje" if feito_hoje else "Desafiar", jogo.entrar_desafio_chefes, abre_c)
+	bc.custom_minimum_size = Vector2(140, 56)
+	lc.add_child(bc)
 
 func _j_masmorra() -> void:
 	var v := _painel("Portal das Masmorras")

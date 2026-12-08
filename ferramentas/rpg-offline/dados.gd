@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (madrugada)", [
 		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
 		"Masmorra: do andar 2 em diante, uma sala limpa às vezes deixa um baú de tesouro.",
+		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
 	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
