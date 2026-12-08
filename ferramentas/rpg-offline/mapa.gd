@@ -1776,6 +1776,47 @@ func montar_masmorra(t: int, n_andar: int) -> void:
 	_otimizar(48.0)
 	_gerar_minimapa()
 
+# Arena dos Campeões: uma sala grande só, com o portal de saída
+func montar_arena(t: int) -> void:
+	tipo = "masmorra"
+	tier = t
+	andar = 1
+	dados_mundo = D.MUNDOS[t]
+	rng.seed = 9100 + t
+	tem_agua = false
+	tam = 400.0
+	N = 2
+	_grades()
+	ambiente(dados_mundo.duplicate(), true)
+	var breu := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(400, 400)
+	breu.mesh = pl
+	var mb := StandardMaterial3D.new()
+	mb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mb.albedo_color = Color(0.02, 0.015, 0.02)
+	breu.material_override = mb
+	breu.position.y = -0.08
+	add_child(breu)
+	var r := Rect2(Vector2(-16, -16), Vector2(32, 32))
+	caixas.append(r)
+	salas.append({"rect": r, "ondas": 0, "chefe": false, "limpa": true, "porta": null})
+	_sala(r, true)
+	# pilares no meio para dar onde se esconder
+	for k in 4:
+		var a := PI * 0.25 + k * PI * 0.5
+		var c := Vector2(cos(a), sin(a)) * 7.5
+		por("res://modelos/masmorra/pillar.gltf", Vector3(c.x, 0, c.y), 0.0, 1.0)
+		solidos.append([c, 0.6])
+	pontos["entrada"] = Vector3(0, 0, 10)
+	var ps := Vector3(r.position.x + 3.0, 0, 12.0)
+	estacao("portal", "Sair da arena", ps)
+	var sai := portal(ps, Color(0.45, 0.75, 1.0), PI * 0.5)
+	sai.scale = Vector3.ONE * 0.7
+	fechar_masmorra()
+	_otimizar(48.0)
+	_gerar_minimapa()
+
 func _sala(r: Rect2, grande: bool) -> void:
 	var piso := "floor_tile_large" if rng.randf() < 0.6 else "floor_tile_large_rocks"
 	for x in range(int(r.position.x) + 2, int(r.end.x), 4):

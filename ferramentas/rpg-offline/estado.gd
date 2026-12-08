@@ -106,7 +106,7 @@ const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "mineri
 	"minerio_obsidiana": ["carvao", Color(0.85, 0.7, 1.1)], "minerio_cristal": ["cristal", Color(1, 1, 1)],
 	"barra_cobre": ["barra_cobre", Color(1, 1, 1)], "barra_ferro": ["barra_ferro", Color(1, 1, 1)], "barra_prata": ["barra_aco", Color(1, 1, 1)],
 	"barra_ouro": ["barra_cobre", Color(1.25, 1.1, 0.45)], "barra_obsidiana": ["barra_ferro", Color(0.85, 0.6, 1.1)], "barra_cristal": ["barra_aco", Color(0.9, 0.75, 1.3)],
-	"essencia": ["alma_geada", Color(1, 1, 1)], "runa": ["runa_lendaria", Color(1, 1, 1)],
+	"essencia": ["alma_geada", Color(1, 1, 1)], "medalha_arena": ["fragmento", Color(1.4, 1.1, 0.4)], "runa": ["runa_lendaria", Color(1, 1, 1)],
 	"pocao_vida": ["pocao", Color(1, 1, 1)], "pocao_vida_g": ["pocao", Color(1.15, 0.9, 0.9)], "pocao_mana": ["pocao_mana", Color(1, 1, 1)], "elixir_xp": ["pocao_xp", Color(1, 1, 1)],
 	"peixe_lambari": ["lambari", Color(1, 1, 1)], "peixe_tilapia": ["tilapia", Color(1, 1, 1)], "peixe_robalo": ["robalo", Color(1, 1, 1)],
 	"prato_peixe": ["peixe_assado", Color(1, 1, 1)], "prato_sopa": ["sopa_legumes", Color(1, 1, 1)], "prato_ensopado": ["ensopado", Color(1, 1, 1)],
@@ -180,6 +180,7 @@ static func progresso_conquista(c: Array) -> int:
 		"maestria": return int(s.get("mestre", 0))
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
+		"arena": return int(s.get("arena_melhor", 0))
 		"peixes", "dourados", "ecos", "pratos", "armadilhas": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0

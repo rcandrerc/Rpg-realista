@@ -994,6 +994,7 @@ const GUIA := [
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
+	["Arena dos Campeões", "No Portal dos Mundos da vila (nível 10+). Ondas sem fim no seu nível, um campeão a cada 5 ondas. Cada onda dá ouro e medalhas; troque as medalhas na loja por runas, gemas e baús de equipamento Épico ou Lendário. Saia pelo portal ou ao cair: o que ganhou fica."],
 	["Andares amaldiçoados", "Do andar 3 em diante, um andar pode vir amaldiçoado: monstros Furiosos (+30% ataque), Robustos (+50% vida), Apressados (+30% velocidade) ou Hordas (mais monstros por sala). Vencer dá +40% de XP e ouro e um prêmio a mais."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
@@ -1435,6 +1436,33 @@ func _engastar(det: Control, it: Dictionary) -> void:
 # ================= loja =================
 const LOJA := [["pocao_vida", 25], ["pocao_mana", 25], ["pocao_vida_g", 120], ["chave_0", 90], ["essencia", 60], ["elixir_xp", 400]]
 
+# [id, nome, medalhas]
+const TROCA_ARENA := [["elixir_xp", "Elixir de Experiência", 6], ["runa", "Pedra Rúnica", 8], ["gema", "Gema polida aleatória", 15],
+	["epico", "Baú do Campeão (equipamento Épico do seu nível)", 30], ["lendario", "Baú Lendário (equipamento Lendário do seu nível)", 90]]
+
+func _trocar_medalhas(tr: Array) -> void:
+	var custo := int(tr[2])
+	if E.qtd_total("medalha_arena") < custo:
+		return
+	var ok := true
+	match String(tr[0]):
+		"gema":
+			ok = E.dar_item(E.gema_aleatoria(3), 1)
+		"epico", "lendario":
+			var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+			var it := E.gerar_equip(bases.pick_random(), mini(int(E.s.nivel), D.NIVEL_MAX), 3 if tr[0] == "epico" else 4)
+			ok = E.dar_equip(it)
+			if ok:
+				E.aviso("Ganhou: " + String(it.get("nome", "equipamento")), D.RAR[int(it.rar)].cor)
+		_:
+			ok = E.dar_item(String(tr[0]), 1)
+	if not ok:
+		E.aviso("Mochila cheia", Color(1, 0.5, 0.4))
+		return
+	E.gastar({"medalha_arena": custo})
+	jogo.som("moedas")
+	refazer()
+
 func _j_loja() -> void:
 	if aba == "" or not aba in ["comprar", "vender"]:
 		aba = "comprar"
@@ -1513,6 +1541,17 @@ func _j_loja() -> void:
 				refazer(), pode_c and not usando_c)
 			bc.custom_minimum_size = Vector2(180, 50)
 			linha_c.add_child(bc)
+		# troca de medalhas da arena
+		l.add_child(_rotulo("Troca de medalhas da Arena (você tem %d)" % E.qtd_total("medalha_arena"), 20, OURO))
+		for tr in TROCA_ARENA:
+			var linha_m := HBoxContainer.new()
+			l.add_child(linha_m)
+			var rm := _rotulo("%s  ·  %d medalhas" % [tr[1], int(tr[2])], 20)
+			rm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha_m.add_child(rm)
+			var bm := _botao("Trocar", _trocar_medalhas.bind(tr), E.qtd_total("medalha_arena") >= int(tr[2]))
+			bm.custom_minimum_size = Vector2(180, 50)
+			linha_m.add_child(bm)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
 		for base in ["espada", "montante", "cajado", "peito", "elmo", "botas"]:
@@ -1595,6 +1634,18 @@ func _j_portal() -> void:
 			jogo.ir_para("mundo", t), aberto)
 		b.custom_minimum_size = Vector2(140, 56)
 		linha.add_child(b)
+	# Arena dos Campeões
+	var la := HBoxContainer.new()
+	l.add_child(la)
+	var ia := VBoxContainer.new()
+	ia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	la.add_child(ia)
+	var abre: bool = int(E.s.nivel) >= jogo.ARENA_NV
+	ia.add_child(_rotulo("Arena dos Campeões", 24, Color(1, 0.75, 0.35) if abre else Color(0.6, 0.55, 0.5)))
+	ia.add_child(_rotulo(("Ondas sem fim no seu nível; campeão a cada 5 ondas. Ganhe medalhas e troque na loja. Recorde: onda %d" % int(E.s.get("arena_melhor", 0))) if abre else "Abre no nível %d" % jogo.ARENA_NV, 17, Color(0.8, 0.75, 0.65)))
+	var ba := _botao("Lutar", jogo.entrar_arena, abre)
+	ba.custom_minimum_size = Vector2(140, 56)
+	la.add_child(ba)
 
 func _j_masmorra() -> void:
 	var v := _painel("Portal das Masmorras")

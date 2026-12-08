@@ -211,6 +211,9 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_chuva_no = null
 	if l == "masmorra":
 		heroi.desmontar()
+	else:
+		_arena_fim()
+		arena_on = false
 	horda = {}
 	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
@@ -243,6 +246,11 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		mapa.montar_mundo(t)
 		E.missao_evento("entrar", t, 1)
 		musica_lugar = "res://sons/musica_mundo.ogg"
+		if com_musica: tocar_musica(musica_lugar)
+	elif arena_on:
+		mapa.montar_arena(t)
+		arena = {"onda": 0, "prox": agora() + 4.0, "bichos": [], "medalhas": 0, "ouro": 0}
+		musica_lugar = "res://sons/musica_masmorra.ogg"
 		if com_musica: tocar_musica(musica_lugar)
 	else:
 		mapa.montar_masmorra(t, n_andar)
@@ -426,7 +434,9 @@ func _process(dt: float) -> void:
 	_projeteis(dt, t)
 	_efeitos(dt)
 	_ninhos(t)
-	if lugar == "masmorra":
+	if lugar == "masmorra" and arena_on:
+		_arena_tick(t)
+	elif lugar == "masmorra":
 		_masmorra(t)
 	elif lugar == "mundo":
 		_horda_tick(t)
@@ -1545,6 +1555,8 @@ func _renascer() -> void:
 	# perde um pouco da experiência do nível
 	E.s.xp = max(0.0, float(E.s.xp) - D.xp_proximo(E.s.nivel) * 0.05)
 	heroi.reviver()
+	if lugar == "masmorra" and arena_on:
+		_arena_fim()
 	if lugar == "masmorra":
 		ir_para("vila", 0)
 	else:
@@ -2081,6 +2093,89 @@ func _vitoria_masmorra() -> void:
 	E.salvar()
 	ui.abrir("vitoria", {"tempo": tempo, "xp": xp, "ouro": ouro, "premios": premios, "andar": andar})
 
+# ---------- Arena dos Campeões: ondas sem fim no nível dela; a cada 5 ondas um campeão ----------
+var arena_on := false
+var arena := {}
+const ARENA_NV := 10
+
+func entrar_arena() -> void:
+	if int(E.s.nivel) < ARENA_NV:
+		E.aviso("A arena abre no nível %d" % ARENA_NV, Color(1, 0.6, 0.4))
+		return
+	ui.fechar()
+	arena_on = true
+	mod_masmorra = ""
+	ir_para("masmorra", int(E.s.mundos_abertos) - 1, 1)
+	hud.faixa("ARENA DOS CAMPEÕES", "Aguente quantas ondas conseguir · recorde: onda %d" % int(E.s.get("arena_melhor", 0)), Color(1, 0.75, 0.35))
+
+func _arena_nv() -> int:
+	return mini(int(E.s.nivel) + int(arena.onda) / 2, D.NIVEL_MAX + 60)
+
+func _arena_tick(t: float) -> void:
+	if arena.is_empty() or heroi.morto:
+		return
+	var vivos := 0
+	for m in arena.bichos:
+		if is_instance_valid(m) and m.vivo():
+			vivos += 1
+	if vivos > 0:
+		arena.prox = t + 3.0
+		return
+	if t < float(arena.prox):
+		return
+	# onda vencida: prêmio
+	if int(arena.onda) > 0:
+		_arena_premio()
+	arena.onda = int(arena.onda) + 1
+	var onda: int = arena.onda
+	var nv := _arena_nv()
+	var lista: Array = D.MUNDOS[tier].monstros
+	arena.bichos = []
+	var campeao := onda % 5 == 0
+	var titulo := "Onda %d" % onda
+	if campeao:
+		titulo = "Onda %d · Campeão!" % onda
+		var b := _criar_monstro(D.MUNDOS[tier].chefe, nv + 1, Vector3(0, 0, -8), true)
+		b.nome = "Campeão da Arena"
+		b.hp_max *= 0.6
+		b.hp = b.hp_max
+		b.estado = "perseguir"
+		arena.bichos.append(b)
+	var n := mini(3 + onda / 2, 10) - (2 if campeao else 0)
+	for k in n:
+		var a := randf() * TAU
+		var q := Vector3(cos(a), 0, sin(a)) * randf_range(9.0, 13.0)
+		var mm := _criar_monstro(lista.pick_random(), nv + randi_range(-1, 1), q, false, randf() < 0.08 + mini(onda, 40) * 0.01)
+		mm.estado = "perseguir"
+		arena.bichos.append(mm)
+		_onda(mm.position, 1.2, Color(1.0, 0.7, 0.3))
+	E.aviso(titulo, Color(1, 0.75, 0.35))
+	som("esp_pisao", 0.8)
+
+func _arena_premio() -> void:
+	var onda: int = arena.onda
+	var nv := _arena_nv()
+	var med := 1 + (4 if onda % 5 == 0 else 0) + onda / 10
+	var ouro := int(D.ouro_monstro(nv) * (4 + onda))
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.dar_item("medalha_arena", med)
+	if onda % 5 == 0:
+		E.dar_item("essencia", 2 + onda / 5)
+	arena.medalhas = int(arena.medalhas) + med
+	arena.ouro = int(arena.ouro) + ouro
+	if onda > int(E.s.get("arena_melhor", 0)):
+		E.s["arena_melhor"] = onda
+	_numero(heroi.position + Vector3(0, 2.4, 0), "+%d medalha%s" % [med, "s" if med > 1 else ""], Color(1, 0.8, 0.35), 1.2)
+	som("moedas")
+
+func _arena_fim() -> void:
+	if not arena_on or arena.is_empty():
+		return
+	var feitas := maxi(0, int(arena.onda) - 1)
+	E.aviso("Arena: %d onda%s vencida%s · %d medalhas · %d ouro" % [feitas, "s" if feitas != 1 else "", "s" if feitas != 1 else "", int(arena.medalhas), int(arena.ouro)], Color(1, 0.8, 0.4))
+	arena = {}
+	E.salvar()
+
 func entrar_masmorra(t: int, n: int) -> void:
 	var chave := "chave_%d" % t
 	if E.qtd_total(chave) <= 0:
@@ -2089,6 +2184,7 @@ func entrar_masmorra(t: int, n: int) -> void:
 		return
 	E.gastar({chave: 1})
 	ui.fechar()
+	arena_on = false
 	# do andar 3 em diante o andar pode vir amaldiçoado: mais difícil, prêmio maior
 	mod_masmorra = ""
 	if n >= 3 and randf() < 0.45:

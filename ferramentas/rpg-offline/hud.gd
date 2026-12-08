@@ -84,6 +84,8 @@ func trocou_lugar() -> void:
 		lugar_nome = "Vila de Aurora"
 	elif jogo.lugar == "mundo":
 		lugar_nome = D.MUNDOS[jogo.tier].nome
+	elif jogo.arena_on:
+		lugar_nome = "Arena dos Campeões"
 	else:
 		lugar_nome = "%s · Andar %d" % [D.MASMORRAS[jogo.tier], jogo.andar]
 
@@ -252,7 +254,9 @@ func _draw() -> void:
 	if jogo.lugar == "masmorra":
 		var tempo: float = E.relogio - jogo.masmorra_inicio
 		_txt("Tempo %d:%02d" % [int(tempo) / 60, int(tempo) % 60], Vector2(s.x - 560, 244), 17, Color(1, 0.75, 0.55), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
-		if jogo.mod_masmorra != "":
+		if jogo.arena_on and not jogo.arena.is_empty():
+			_txt("Arena · Onda %d · recorde %d" % [int(jogo.arena.onda), int(E.s.get("arena_melhor", 0))], Vector2(s.x - 560, 266), 16, Color(1, 0.8, 0.4), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
+		elif jogo.mod_masmorra != "":
 			var md: Array = jogo.MODS_MASMORRA[jogo.mod_masmorra]
 			_txt("Amaldiçoado: " + md[0], Vector2(s.x - 560, 266), 16, Color(0.85, 0.55, 1.0), true, HORIZONTAL_ALIGNMENT_RIGHT, 550)
 	# --- botões ---

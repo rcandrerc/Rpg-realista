@@ -232,12 +232,15 @@ const CONQUISTAS := [
 	["pratos_10", "Boa de Garfo", "pratos", 10, 3000, {"peixe_dourado": 1}],
 	["pratos_100", "Chef da Vila", "pratos", 100, 40000, {"gema_esmeralda_3": 1}],
 	["armadilhas_50", "Pés Ligeiros", "armadilhas", 50, 8000, {"runa": 1}],
+	["arena_10", "Gladiadora", "arena", 10, 5000, {"medalha_arena": 10}],
+	["arena_30", "Campeã da Arena", "arena", 30, 60000, {"gema_rubi_4": 1}],
+	["arena_60", "Invicta", "arena", 60, 300000, {"runa": 10}],
 ]
 const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao nível %d", "chefes": "Derrote %d chefes de mundo",
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
@@ -345,6 +348,7 @@ const ITENS := {
 	"frag_4": {"nome": "Fragmento Vulcânico", "tipo": "mat", "tier": 4, "preco": 70, "cor": Color(1.0, 0.35, 0.15)},
 	"frag_5": {"nome": "Fragmento Etéreo", "tipo": "mat", "tier": 5, "preco": 120, "cor": Color(0.75, 0.55, 1.0)},
 	"essencia": {"nome": "Essência Arcana", "tipo": "mat", "tier": 0, "preco": 15, "cor": Color(0.5, 0.85, 1.0)},
+	"medalha_arena": {"nome": "Medalha da Arena", "tipo": "mat", "tier": 2, "preco": 25, "cor": Color(1.0, 0.8, 0.35)},
 	"runa": {"nome": "Pedra Rúnica", "tipo": "mat", "tier": 2, "preco": 200, "cor": Color(1.0, 0.75, 0.3)},
 	"pocao_vida": {"nome": "Poção de Vida", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.95, 0.25, 0.3), "cura": 0.35},
 	"pocao_vida_g": {"nome": "Poção de Vida Grande", "tipo": "poc", "tier": 2, "preco": 40, "cor": Color(1.0, 0.15, 0.25), "cura": 0.6},
