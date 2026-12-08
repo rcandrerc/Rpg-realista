@@ -120,6 +120,14 @@ func _andar() -> void:
 		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): v.x += 1.0
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): v.y -= 1.0
 		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN): v.y += 1.0
+	if hud.get("trava") == true: # direção travada (cadeado): apertar uma tecla de andar de novo destrava; soltar não
+		if v != Vector2.ZERO and not _teclas_movendo:
+			hud.destravar()
+		elif v == Vector2.ZERO:
+			_teclas_movendo = false
+			return
+		else:
+			return
 	if v != Vector2.ZERO:
 		v = v.normalized()
 		if Input.is_physical_key_pressed(KEY_ALT):
