@@ -154,10 +154,20 @@ func _montar_botoes() -> void:
 	if jogo.morador_perto != null:
 		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - 110), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
 	# barra do alto (menus)
-	var x := s.x * 0.5 - 230
+	var x := s.x * 0.5 - 254
 	for b in [["mochila", "Mochila"], ["heroi", "Herói"], ["mapa", "Mapa"], ["menu", "Menu"]]:
-		botoes.append({"id": b[0], "ret": Rect2(x, 10, 106, 44), "texto": b[1]})
-		x += 116
+		botoes.append({"id": b[0], "ret": Rect2(x, 8, 120, 48), "texto": b[1]})
+		x += 128
+
+# figurinhas da barra do alto
+var _ic_barra_cache := {}
+func _ic_barra(id: String) -> Texture2D:
+	if _ic_barra_cache.has(id):
+		return _ic_barra_cache[id]
+	var arq: String = {"mochila": "res://icones/semente.png", "heroi": "res://icones/chapeu_aco.png", "mapa": "res://icones/passe_vesper.png", "menu": "res://icones/tomo.png", "pocao": "res://icones/pocao.png"}.get(id, "")
+	var t: Texture2D = load(arq) if arq != "" and ResourceLoader.exists(arq) else null
+	_ic_barra_cache[id] = t
+	return t
 
 func _rect_mini() -> Rect2:
 	return Rect2(size.x - 196, 10, 186, 186)
@@ -347,6 +357,11 @@ func _draw() -> void:
 		if b.has("ret"):
 			var r: Rect2 = b.ret
 			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0))), r)
+			var tx_bar: Texture2D = _ic_barra(String(b.id))
+			if tx_bar != null:
+				draw_texture_rect(tx_bar, Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10)), false)
+				_txt(b.texto, r.position + Vector2(r.size.y - 6, r.size.y * 0.5 + 7), 19, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - r.size.y + 4)
+				continue
 			_txt(b.texto, r.position + Vector2(0, r.size.y * 0.5 + 7), 20 if b.id != "pedido" else 24, TEXTO if b.id != "pedido" else Color(0.95, 0.92, 1.0), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 			continue
 		var c: Vector2 = b.c
@@ -363,9 +378,14 @@ func _draw() -> void:
 				_cooldown(c, rr, "rolar", 1.1, agora)
 			"pocao":
 				var n := E.qtd("pocao_vida") + E.qtd("pocao_vida_g")
-				draw_circle(c, rr * 0.55, Color(0.85, 0.15, 0.2, 0.85))
+				var tp: Texture2D = _ic_barra("pocao")
+				if tp != null:
+					draw_texture_rect(tp, Rect2(c - Vector2(rr, rr) * 0.72, Vector2(rr, rr) * 1.44), false, Color(1, 1, 1) if n > 0 else Color(0.4, 0.4, 0.4))
+				else:
+					draw_circle(c, rr * 0.55, Color(0.85, 0.15, 0.2, 0.85))
 				_cooldown(c, rr, "pocao", 2.5, agora)
-				_txt(str(n), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				draw_circle(c + Vector2(rr * 0.62, rr * 0.55), 13, Color(0.1, 0.08, 0.06, 0.9))
+				_txt(str(n), c + Vector2(rr * 0.62 - 20, rr * 0.55 + 6), 16, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 40)
 			"auto":
 				if jogo.auto_luta:
 					draw_circle(c, rr, Color(0.2, 0.45, 0.6, 0.9))
@@ -401,7 +421,12 @@ func _draw() -> void:
 					var travado: bool = E.s.nivel < h.nv
 					if travado:
 						draw_circle(c, rr, Color(0, 0, 0, 0.6))
-						_txt("Nv %d" % h.nv, c + Vector2(-rr, 6), 16, Color(0.7, 0.7, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+						_icone(h.id, c + Vector2(0, -6), rr * 0.95, Color(0.42, 0.4, 0.38, 0.75))
+						# cadeado
+						var cd := c + Vector2(rr * 0.5, -rr * 0.55)
+						draw_arc(cd + Vector2(0, -5), 6.5, PI, TAU, 12, Color(0.85, 0.75, 0.5), 2.5)
+						draw_rect(Rect2(cd + Vector2(-8, -5), Vector2(16, 12)), Color(0.85, 0.75, 0.5))
+						_txt("Nv %d" % h.nv, c + Vector2(-rr, rr * 0.72), 14, Color(0.85, 0.8, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 					else:
 						var sem_mana: bool = E.s.mp < h.mp
 						_icone(h.id, c + Vector2(0, -5), rr * 1.05, (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)) * (Color(0.6, 0.6, 0.7) if sem_mana else Color(1, 1, 1)))
