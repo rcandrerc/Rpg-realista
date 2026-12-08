@@ -785,7 +785,7 @@ func _j_mapa() -> void:
 
 # ================= menu =================
 func _j_menu() -> void:
-	var v := _painel("Menu", 560, 600)
+	var v := _painel("Menu", 560, 690)
 	v.add_child(_botao("Salvar agora", func():
 		E.salvar()
 		E.aviso("Jogo salvo.")
@@ -794,6 +794,9 @@ func _j_menu() -> void:
 		E.s.musica_on = not E.s.get("musica_on", true)
 		if E.s.musica_on: jogo.musica.play()
 		else: jogo.musica.stop()
+		refazer()))
+	v.add_child(_botao("Efeitos sonoros: " + ("ligados" if E.s.get("sons_on", true) else "desligados"), func():
+		E.s.sons_on = not E.s.get("sons_on", true)
 		refazer()))
 	v.add_child(_botao("Gráficos: " + ["Leve (mais rápido)", "Médio", "Alto (bonito)"][E.graficos()], func():
 		E.mudar_graficos((E.graficos() + 1) % 3)
@@ -804,6 +807,7 @@ func _j_menu() -> void:
 		v.add_child(_botao("Voltar para a Vila", func():
 			fechar()
 			jogo.ir_para("vila", 0)))
+	v.add_child(_botao("Guia do jogo", func(): abrir("guia")))
 	v.add_child(_botao("Créditos", func():
 		dados["cred"] = true
 		refazer()))
@@ -818,6 +822,28 @@ func _j_menu() -> void:
 		jogo.heroi.visible = false
 		jogo.cam_dist = 16.0
 		abrir_titulo()))
+
+# ================= guia =================
+const GUIA := [
+	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
+	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
+	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
+	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
+	["Gemas", "Rubi (ataque), Esmeralda (vida), Safira (defesa), Topázio (crítico) e Ametista (sorte). Saem da mineração, de chefes e de masmorras. 3 iguais viram 1 do nível seguinte."],
+	["Coleta e pesca", "Minere, corte e colha nos mundos. No cais da vila dá para pescar: espere a boia afundar e puxe."],
+	["Masmorras", "Cada andar pede uma chave do mundo (Bancada ou Loja). As masmorras vão até o andar 15; o Abismo Etéreo não tem fim."],
+	["Eventos", "Hordas aparecem no mapa de tempos em tempos. Um monstro dourado às vezes surge e foge: derrote em 45 segundos para ganhar tesouro."],
+	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
+	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
+]
+func _j_guia() -> void:
+	var v := _painel("Guia do jogo", 1000, 620)
+	var l := _rolagem(v)
+	for g in GUIA:
+		l.add_child(_rotulo(g[0], 22, OURO))
+		var r := _rotulo(g[1], 18, Color(0.9, 0.86, 0.78))
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_child(r)
 
 # ================= habilidades =================
 func _j_habilidades() -> void:

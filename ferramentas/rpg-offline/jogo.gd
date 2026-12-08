@@ -123,7 +123,7 @@ func _ready() -> void:
 	ui.abrir_titulo()
 
 func som(n: String, tom := 1.0) -> void:
-	if sons.has(n):
+	if sons.has(n) and E.s.get("sons_on", true):
 		var p: AudioStreamPlayer = sons[n]
 		p.pitch_scale = tom
 		p.play()
