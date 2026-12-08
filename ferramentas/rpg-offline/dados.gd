@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (madrugada)", [
+		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
+	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
 		"Bênção do dia: cada dia da semana tem um bônus (ouro, experiência, mineração, sorte, masmorras, colheita, elites).",
@@ -85,6 +88,20 @@ const NOVIDADES := [
 		"Domínio de arma, horta da vila, encomendas dos moradores e a câmera que mostra o chefe.",
 	]],
 ]
+
+# talentos: árvore -> [[id, nome, stat, valor por ponto, texto]] ; 5 pontos cada
+const TALENTO_MAX := 5
+const TALENTOS := {
+	"Ataque": [["afiada", "Lâmina Afiada", "atk_p", 3.0, "+3% de ataque"], ["aguia", "Olho de Águia", "crit", 1.5, "+1,5% de chance crítica"],
+		["brutal", "Golpe Brutal", "critdano", 8.0, "+8% de dano crítico"], ["ritmo", "Ritmo de Luta", "vel_atk", 3.0, "+3% de velocidade de ataque"],
+		["sangue", "Sede de Sangue", "roubo", 0.6, "+0,6% de roubo de vida"]],
+	"Defesa": [["ferro", "Pele de Ferro", "def_p", 4.0, "+4% de defesa"], ["vigor", "Vigor", "hp_p", 4.0, "+4% de vida"],
+		["regen", "Regeneração", "regen_p", 15.0, "+15% de regeneração"], ["mente", "Mente Clara", "mp_p", 6.0, "+6% de mana"],
+		["guarda", "Guarda Alta", "reduz", 2.0, "-2% de dano recebido"]],
+	"Utilidade": [["estudo", "Estudiosa", "xp", 4.0, "+4% de experiência"], ["mao_leve", "Mão Leve", "ouro", 5.0, "+5% de ouro"],
+		["sortuda", "Sortuda", "sorte", 4.0, "+4 de chance de item"], ["pes", "Pés Ligeiros", "vel", 0.02, "+2% de velocidade"],
+		["foco", "Concentração", "recarga", 3.0, "-3% de recarga das habilidades"]],
+}
 
 const NOME_BASE := {"espada": "Espada", "montante": "Montante", "adagas": "Adagas", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
 	"calca": "Grevas", "botas": "Botas", "anel": "Anel", "amuleto": "Amuleto"}

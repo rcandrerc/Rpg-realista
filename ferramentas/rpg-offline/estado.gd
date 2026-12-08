@@ -443,6 +443,24 @@ static func stats() -> Dictionary:
 					"montante": pct.hp_p += 4.0
 					"cajado": t.magia += 8.0 + n * 0.3
 					"adagas": t.critdano += 12.0
+	# talentos
+	var tal: Dictionary = s.get("talentos", {})
+	var mp_p := 0.0
+	var regen_p := 0.0
+	for arv in D.TALENTOS:
+		for tl in D.TALENTOS[arv]:
+			var rk: int = int(tal.get(tl[0], 0))
+			if rk <= 0:
+				continue
+			var val: float = float(tl[3]) * rk
+			match String(tl[2]):
+				"atk_p", "hp_p", "def_p": pct[tl[2]] += val
+				"mp_p": mp_p += val
+				"regen_p": regen_p += val
+				"reduz", "recarga": t[tl[2]] = t.get(tl[2], 0.0) + val
+				_: t[tl[2]] = t.get(tl[2], 0.0) + val
+	t.mp *= 1.0 + mp_p / 100.0
+	t.regen *= 1.0 + regen_p / 100.0
 	var mest: float = int(s.get("mestre", 0)) * 0.5
 	pct.atk_p += mest
 	pct.hp_p += mest
@@ -594,7 +612,31 @@ static func hab_rank(id: String) -> int:
 	return int(s.get("hab_nv", {}).get(id, 0))
 
 static func hab_cd(h: Dictionary) -> float:
-	return float(h.cd) * (1.0 - 0.03 * hab_rank(h.id))
+	return float(h.cd) * (1.0 - 0.03 * hab_rank(h.id)) * (1.0 - float(stats().get("recarga", 0.0)) / 100.0)
+
+# ---------------- talentos: 1 ponto a cada 5 níveis e 1 a cada 2 de maestria ----------------
+static func talento_pontos() -> int:
+	return int(s.nivel) / 5 + int(s.get("mestre", 0)) / 2
+
+static func talento_gastos() -> int:
+	var n := 0
+	for k in s.get("talentos", {}):
+		n += int(s.talentos[k])
+	return n
+
+static func talento_subir(id: String) -> bool:
+	if talento_gastos() >= talento_pontos():
+		return false
+	if not s.has("talentos"):
+		s["talentos"] = {}
+	if int(s.talentos.get(id, 0)) >= D.TALENTO_MAX:
+		return false
+	s.talentos[id] = int(s.talentos.get(id, 0)) + 1
+	mexeu()
+	return true
+
+static func talento_reset_custo() -> int:
+	return 500 + int(s.nivel) * 100
 
 static func hab_mult(id: String) -> float:
 	return 1.0 + 0.12 * hab_rank(id)

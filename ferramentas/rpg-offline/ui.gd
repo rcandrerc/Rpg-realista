@@ -705,7 +705,7 @@ func _j_heroi() -> void:
 	barra.add_theme_constant_override("separation", 10)
 	v.add_child(barra)
 	var np := E.conquistas_prontas()
-	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Aparência", "aparencia"], ["Estatísticas", "estatisticas"]]:
+	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Talentos" + (" (%d!)" % (E.talento_pontos() - E.talento_gastos()) if E.talento_pontos() > E.talento_gastos() else ""), "talentos"], ["Aparência", "aparencia"], ["Estatísticas", "estatisticas"]]:
 		var nome_j: String = bt[1]
 		var b := _botao(bt[0], func(): abrir(nome_j))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -818,6 +818,47 @@ func _j_cacadas() -> void:
 func _entregar(m: Dictionary) -> void:
 	if E.entregar_encomenda(m):
 		jogo.som("moedas")
+	refazer()
+
+# ================= talentos =================
+func _j_talentos() -> void:
+	var livres := E.talento_pontos() - E.talento_gastos()
+	var v := _painel("Talentos", 1100, 640)
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	var rt := _rotulo("Pontos livres: %d  (1 a cada 5 níveis e 1 a cada 2 de maestria; até %d por talento)" % [livres, D.TALENTO_MAX], 19, Color(0.5, 1.0, 0.5) if livres > 0 else OURO)
+	rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(rt)
+	var custo := E.talento_reset_custo()
+	topo.add_child(_botao("Refazer (%d ouro)" % custo, _talentos_reset, E.talento_gastos() > 0 and int(E.s.ouro) >= custo))
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 16)
+	v.add_child(h)
+	var tal: Dictionary = E.s.get("talentos", {})
+	for arv in D.TALENTOS:
+		var col := _rolagem(h)
+		col.add_child(_rotulo(arv, 24, OURO))
+		for tl in D.TALENTOS[arv]:
+			var rk: int = int(tal.get(tl[0], 0))
+			col.add_child(_rotulo("%s  %d/%d" % [tl[1], rk, D.TALENTO_MAX], 20, Color(0.6, 1.0, 0.6) if rk > 0 else TEXTO))
+			col.add_child(_rotulo("%s por ponto" % tl[4], 15, Color(0.8, 0.75, 0.65)))
+			var b := _botao("+1", _talento_mais.bind(String(tl[0])), livres > 0 and rk < D.TALENTO_MAX)
+			b.custom_minimum_size = Vector2(80, 40)
+			col.add_child(b)
+
+func _talento_mais(id: String) -> void:
+	if E.talento_subir(id):
+		jogo.som("clique")
+	refazer()
+
+func _talentos_reset() -> void:
+	var c := E.talento_reset_custo()
+	if int(E.s.ouro) < c:
+		return
+	E.s.ouro = int(E.s.ouro) - c
+	E.s["talentos"] = {}
+	E.mexeu()
 	refazer()
 
 # ================= expedições =================
@@ -1096,6 +1137,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Talentos", "Herói > Talentos: 1 ponto a cada 5 níveis (e 1 a cada 2 de maestria). Três árvores: Ataque, Defesa e Utilidade, 5 talentos cada, até 5 pontos por talento. Dá para refazer pagando ouro."],
 	["Fusão", "Na Forja, aba Fusão: 3 peças da mesma raridade viram 1 da raridade seguinte (até Mítico), no maior nível das três. As gemas voltam."],
 	["Expedições", "No Quadro de Caçadas da vila, botão Expedições: mande um companheiro explorar um mundo por 30 minutos, 2 horas ou 8 horas (tempo real, até com o jogo fechado). Ele volta com materiais, ouro e, nas longas, runas e gemas."],
 	["Bênção do dia", "Cada dia da semana traz um bônus, mostrado embaixo do mapa na vila: domingo ouro, segunda experiência, terça mineração, quarta sorte, quinta masmorras, sexta colheita e corte, sábado elites."],

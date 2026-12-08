@@ -1691,6 +1691,7 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		return
 	if t < buffs.get("furia", 0.0):
 		d *= 0.5
+	d *= 1.0 - float(E.stats().get("reduz", 0.0)) / 100.0
 	E.s.hp -= d
 	em_luta_ate = t + 6.0
 	if heroi.montado:
