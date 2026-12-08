@@ -2996,6 +2996,36 @@ func _j_novidades() -> void:
 	v.add_child(b)
 
 # ================= horta =================
+# desenho do canteiro: terra com sulcos e as mudas crescendo (k = 0..1)
+func _canteiro_fig(k: float, cor: Color, vazio: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(360, 92)
+	c.draw.connect(func():
+		var w: float = c.size.x
+		c.draw_rect(Rect2(0, 18, w, 70), Color(0.32, 0.2, 0.12))
+		for r in 3:
+			var y := 34.0 + r * 20.0
+			c.draw_rect(Rect2(8, y, w - 16, 9), Color(0.22, 0.13, 0.07))
+			c.draw_line(Vector2(8, y), Vector2(w - 8, y), Color(0.45, 0.3, 0.18), 1.5)
+		if vazio:
+			return
+		for r in 3:
+			for q in 7:
+				var x := 26.0 + q * (w - 52.0) / 6.0 + (8.0 if r % 2 == 1 else 0.0)
+				var base := Vector2(x, 40.0 + r * 20.0)
+				var hgt: float = 4.0 + 22.0 * k
+				var verde := Color(0.3, 0.65, 0.22).lerp(Color(0.45, 0.85, 0.3), k)
+				c.draw_line(base, base + Vector2(0, -hgt), verde, 2.0)
+				if k > 0.2:
+					var fol: float = 3.0 + 6.0 * k
+					c.draw_colored_polygon(PackedVector2Array([base + Vector2(0, -hgt * 0.45), base + Vector2(-fol, -hgt * 0.65), base + Vector2(0, -hgt * 0.6)]), verde)
+					c.draw_colored_polygon(PackedVector2Array([base + Vector2(0, -hgt * 0.65), base + Vector2(fol, -hgt * 0.85), base + Vector2(0, -hgt * 0.8)]), verde)
+				if k >= 1.0:
+					c.draw_circle(base + Vector2(0, -hgt - 2), 4.0, cor)
+					c.draw_circle(base + Vector2(0, -hgt - 2), 1.6, Color(1, 0.95, 0.7))
+	)
+	return c
+
 func _j_horta() -> void:
 	var v := _painel("Horta da Vila", 1220, 620)
 	v.add_child(_rotulo("Plante sementes de ervas: crescem no tempo real, até com o jogo fechado. Mundos novos liberam ervas novas. Colher dá ervas e experiência de colheita.", 17, Color(0.8, 0.75, 0.65)))
@@ -3016,6 +3046,7 @@ func _j_horta() -> void:
 		if d.is_empty():
 			cart.add_theme_stylebox_override("panel", _moldura(Color(0.45, 0.33, 0.2), Color(0.2, 0.14, 0.09, 0.95), 2))
 			linha.add_child(_rotulo("Canteiro %d · vazio: escolha a semente" % (i + 1), 16, Color(0.85, 0.75, 0.6)))
+			linha.add_child(_canteiro_fig(0.0, Color.WHITE, true))
 			var grade := HFlowContainer.new()
 			grade.add_theme_constant_override("h_separation", 6)
 			linha.add_child(grade)
@@ -3032,6 +3063,7 @@ func _j_horta() -> void:
 			var falta: float = float(d.ini) + float(d.dur) - agora
 			var pronta := falta <= 0.0
 			cart.add_theme_stylebox_override("panel", _moldura(Color(0.5, 1.0, 0.5) if pronta else Color(0.45, 0.6, 0.3), Color(0.12, 0.16, 0.08, 0.95), 2))
+			linha.add_child(_canteiro_fig(clampf(1.0 - falta / maxf(1.0, float(d.dur)), 0.0, 1.0), D.ITENS[d.erva].cor, false))
 			var hl := HBoxContainer.new()
 			linha.add_child(hl)
 			hl.add_child(_celula({"id": String(d.erva), "q": 1}, func(): pass, false, 64))
