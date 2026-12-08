@@ -1573,14 +1573,22 @@ func _j_cacadas() -> void:
 			var pode: bool = not m.pego and tem >= int(m.qtd)
 			info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if pode else TEXTO))
 			var pe := E.premio_cacada(m)
-			info.add_child(_rotulo("Encomenda · você tem %d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência" % [mini(tem, int(m.qtd)), int(m.qtd), int(pe.xp * 1.5), int(pe.ouro * 1.5)], 16, Color(0.8, 0.75, 0.65)))
+			var le := HBoxContainer.new()
+			le.add_theme_constant_override("separation", 14)
+			info.add_child(le)
+			le.add_child(_rotulo("Você tem %d / %d" % [mini(tem, int(m.qtd)), int(m.qtd)], 16, Color(0.8, 0.75, 0.65)))
+			le.add_child(_chips_premio(pe.xp * 1.5, int(pe.ouro * 1.5), pe.itens))
 			var be := _botao("Entregue" if m.pego else "Entregar", _entregar.bind(m), pode)
 			be.custom_minimum_size = Vector2(190, 54)
 			linha.add_child(be)
 			continue
 		info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if m.feito and not m.pego else TEXTO))
 		var p := E.premio_cacada(m)
-		info.add_child(_rotulo("%d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência%s" % [int(m.prog), int(m.qtd), int(p.xp), int(p.ouro), " + Pedra Rúnica" if p.itens.has("runa") else ""], 16, Color(0.8, 0.75, 0.65)))
+		var lp := HBoxContainer.new()
+		lp.add_theme_constant_override("separation", 14)
+		info.add_child(lp)
+		lp.add_child(_rotulo("%d / %d" % [int(m.prog), int(m.qtd)], 16, Color(0.8, 0.75, 0.65)))
+		lp.add_child(_chips_premio(p.xp, int(p.ouro), p.itens))
 		var pb_c := ProgressBar.new()
 		pb_c.custom_minimum_size = Vector2(300, 8)
 		pb_c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -1594,6 +1602,28 @@ func _j_cacadas() -> void:
 			refazer(), m.feito and not m.pego)
 		b.custom_minimum_size = Vector2(190, 54)
 		linha.add_child(b)
+
+# prêmio em figurinhas pequenas: experiência, ouro e cada item com a quantidade
+func _chips_premio(xp: float, ouro: int, itens: Dictionary) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var lista := [[load("res://icones/pocao_xp.png"), Color(1, 1, 1), "%d XP" % int(xp)], [load("res://icones/passe_forja.png"), Color(1, 1, 1), str(ouro)]]
+	for id in itens:
+		var ic: Array = E.icone_item(String(id))
+		lista.append([ic[0], ic[1], "×%d" % int(itens[id])])
+	for c in lista:
+		if c[0] == null:
+			continue
+		var tr := TextureRect.new()
+		tr.texture = c[0]
+		tr.modulate = c[1]
+		tr.custom_minimum_size = Vector2(26, 26)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h.add_child(tr)
+		var l := _rotulo(String(c[2]), 16, Color(1, 0.9, 0.6))
+		h.add_child(l)
+	return h
 
 # figura do pedido: o monstro (caçar/procurado), o item (encomenda), a chave (masmorra) ou o recurso
 func _fig_cacada(m: Dictionary) -> Control:
