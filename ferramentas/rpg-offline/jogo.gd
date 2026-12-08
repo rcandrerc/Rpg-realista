@@ -442,6 +442,9 @@ func _process(dt: float) -> void:
 		_horda_tick(t)
 		_dourado_tick(t)
 	_chuva_tick(t, dt)
+	if lugar == "vila" and t > _horta_prox:
+		_horta_prox = t + 4.0
+		mapa.horta_atualizar()
 	_pesca_tick(t)
 	if not mapa.moradores.is_empty():
 		for n in mapa.moradores:
@@ -2104,6 +2107,7 @@ func _vitoria_masmorra() -> void:
 	ui.abrir("vitoria", {"tempo": tempo, "xp": xp, "ouro": ouro, "premios": premios, "andar": andar})
 
 # ---------- Arena dos Campeões: ondas sem fim no nível dela; a cada 5 ondas um campeão ----------
+var _horta_prox := 0.0
 var arena_on := false
 var arena := {}
 const ARENA_NV := 10

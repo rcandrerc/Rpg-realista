@@ -941,6 +941,7 @@ func _j_estatisticas() -> void:
 		["Monstros derrotados", str(int(E.s.abates))],
 		["Chefes derrotados", str(chefes)],
 		["Melhor masmorra", ("andar %d da %s" % [melhor_m, D.MASMORRAS[melhor_t]]) if melhor_m > 0 else "nenhuma ainda"],
+		["Recorde da arena", ("onda %d" % int(E.s.get("arena_melhor", 0))) if int(E.s.get("arena_melhor", 0)) > 0 else "ainda não lutou"],
 		["Maior golpe", str(int(c.get("maior_dano", 0)))],
 		["Ouro dos monstros", str(int(c.get("ouro_monstros", 0)))],
 		["Missões cumpridas", "%d de %d" % [mini(int(E.s.missao), E.lista_missoes().size()), E.lista_missoes().size()]],
@@ -1008,6 +1009,7 @@ const GUIA := [
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
+	["Horta", "A oeste da praça da vila. Plante sementes de ervas nos 6 canteiros: elas crescem no tempo real, mesmo com o jogo fechado. Cada mundo aberto libera uma erva nova. Colher dá ervas para poções e pratos e experiência de colheita."],
 	["Domínio de arma", "Cada tipo de arma (espada, montante, cajado) sobe de nível com os monstros que você derrota usando ela, até o 50. Cada nível dá +1% de ataque com essa arma; nos níveis 10, 25 e 50 ganha um bônus próprio. Veja em Herói."],
 	["Arena dos Campeões", "No Portal dos Mundos da vila (nível 10+). Ondas sem fim no seu nível, um campeão a cada 5 ondas. Cada onda dá ouro e medalhas; troque as medalhas na loja por runas, gemas e baús de equipamento Épico ou Lendário. Saia pelo portal ou ao cair: o que ganhou fica."],
 	["Andares amaldiçoados", "Do andar 3 em diante, um andar pode vir amaldiçoado: monstros Furiosos (+30% ataque), Robustos (+50% vida), Apressados (+30% velocidade) ou Hordas (mais monstros por sala). Vencer dá +40% de XP e ouro e um prêmio a mais."],
@@ -1450,6 +1452,75 @@ func _engastar(det: Control, it: Dictionary) -> void:
 
 # ================= loja =================
 const LOJA := [["pocao_vida", 25], ["pocao_mana", 25], ["pocao_vida_g", 120], ["chave_0", 90], ["essencia", 60], ["elixir_xp", 400]]
+
+# ================= horta =================
+func _j_horta() -> void:
+	var v := _painel("Horta da Vila", 900, 600)
+	v.add_child(_rotulo("Plante sementes de ervas: crescem no tempo real, até com o jogo fechado. Mundos novos liberam ervas novas. Colher dá ervas e experiência de colheita.", 17, Color(0.8, 0.75, 0.65)))
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	var bt := _botao("Colher tudo", _horta_colher_tudo, _horta_alguma_pronta())
+	topo.add_child(bt)
+	var l := _rolagem(v)
+	var agora := Time.get_unix_time_from_system()
+	for i in 6:
+		var d: Dictionary = E.horta_canteiro(i)
+		var linha := HBoxContainer.new()
+		l.add_child(linha)
+		if d.is_empty():
+			linha.add_child(_rotulo("Canteiro %d: vazio" % (i + 1), 21))
+			var grade := HFlowContainer.new()
+			grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.add_child(grade)
+			for t in int(E.s.mundos_abertos):
+				var erva: String = D.ERVAS[t]
+				var preco: int = E.HORTA_SEMENTE[t]
+				var b := _botao("%s\n%d ouro · %d min" % [D.ITENS[erva].nome, preco, int(E.horta_dur(t) / 60.0)], _horta_plantar.bind(i, t), int(E.s.ouro) >= preco)
+				b.custom_minimum_size = Vector2(190, 64)
+				grade.add_child(b)
+		else:
+			var falta: float = float(d.ini) + float(d.dur) - agora
+			var nome_e: String = D.ITENS[d.erva].nome
+			var r := _rotulo(("Canteiro %d: %s pronta para colher!" % [i + 1, nome_e]) if falta <= 0.0 else ("Canteiro %d: %s · falta %d min" % [i + 1, nome_e, int(ceil(falta / 60.0))]), 21, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO)
+			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha.add_child(r)
+			var b := _botao("Colher", _horta_colher.bind(i), falta <= 0.0)
+			b.custom_minimum_size = Vector2(150, 50)
+			linha.add_child(b)
+
+func _horta_alguma_pronta() -> bool:
+	for i in 6:
+		if E.horta_pronta(i):
+			return true
+	return false
+
+func _horta_plantar(i: int, t: int) -> void:
+	if E.horta_plantar(i, t):
+		jogo.som("clique")
+		jogo.mapa.horta_atualizar()
+		E.salvar()
+	refazer()
+
+func _horta_colher(i: int) -> void:
+	var r := E.horta_colher(i)
+	if r.is_empty():
+		E.aviso("Mochila cheia", Color(1, 0.5, 0.4))
+	else:
+		E.aviso("+%d %s" % [int(r[1]), D.ITENS[r[0]].nome], D.ITENS[r[0]].cor)
+		jogo.som("bau")
+		jogo.mapa.horta_atualizar()
+		E.salvar()
+	refazer()
+
+func _horta_colher_tudo() -> void:
+	for i in 6:
+		if E.horta_pronta(i):
+			var r := E.horta_colher(i)
+			if not r.is_empty():
+				E.aviso("+%d %s" % [int(r[1]), D.ITENS[r[0]].nome], D.ITENS[r[0]].cor)
+	jogo.mapa.horta_atualizar()
+	E.salvar()
+	refazer()
 
 # [id, nome, medalhas]
 const TROCA_ARENA := [["elixir_xp", "Elixir de Experiência", 6], ["runa", "Pedra Rúnica", 8], ["gema", "Gema polida aleatória", 15],

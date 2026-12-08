@@ -956,16 +956,17 @@ func montar_vila() -> void:
 		_lampiao(vilas, pos)
 	_vida_na_vila()
 	_quadro(Vector3(8, 0, -14))
+	_horta()
 	# árvores e enfeites fora
 	for n in 220:
 		var q := Vector2(rng.randf_range(-66, 66), rng.randf_range(-66, 66))
-		if q.length() < 46.0 or mascara(m_agua, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.1:
+		if q.length() < 46.0 or mascara(m_agua, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.1 or HORTA_RET.grow(3.0).has_point(q):
 			continue
 		var arv: String = ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1"][n % 4]
 		espalhar("res://modelos/natureza/%s.gltf" % arv, _tr(Vector3(q.x, altura(q.x, q.y) - 0.1, q.y), rng.randf() * TAU, rng.randf_range(0.9, 1.4)))
 	for n in 700:
 		var q := Vector2(rng.randf_range(-68, 68), rng.randf_range(-68, 68))
-		if mascara(m_praca, q.x, q.y) > 0.05 or mascara(m_agua, q.x, q.y) > 0.3:
+		if mascara(m_praca, q.x, q.y) > 0.05 or mascara(m_agua, q.x, q.y) > 0.3 or HORTA_RET.has_point(q):
 			continue
 		var e: String = ["Grass_Common_Tall", "Flower_3_Group", "Grass_Wispy_Short", "Bush_Common_Flowers"][n % 4]
 		espalhar("res://modelos/natureza/%s.gltf" % e, _tr(Vector3(q.x, altura(q.x, q.y), q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.0)))
@@ -974,6 +975,117 @@ func montar_vila() -> void:
 	vilas.queue_free()
 	_otimizar(85.0)
 	_gerar_minimapa()
+
+# ================= horta da vila: 6 canteiros de ervas que crescem no tempo real =================
+const HORTA_C := Vector2(-42, 13)
+const HORTA_RET := Rect2(-48.5, 8.5, 13.0, 9.0)
+const HORTA_N := 6
+var horta_slots: Array = []
+var horta_placa: Label3D
+const HORTA_MODELO := {"erva_vida": "Plant_1", "erva_mana": "Fern_1", "flor_deserto": "Flower_3_Group", "lirio_gelo": "Flower_3_Group",
+	"flor_cinza": "Mushroom_Common", "flor_astral": "Bush_Common_Flowers"}
+func _horta() -> void:
+	var raiz := Node3D.new()
+	add_child(raiz)
+	var terra := StandardMaterial3D.new()
+	terra.albedo_color = Color(0.27, 0.18, 0.11)
+	terra.roughness = 1.0
+	var borda := StandardMaterial3D.new()
+	borda.albedo_color = Color(0.45, 0.31, 0.18)
+	borda.roughness = 0.9
+	horta_slots.clear()
+	for i in HORTA_N:
+		var c := HORTA_C + Vector2((i % 3 - 1) * 3.4, (i / 3 - 0.5) * 3.0)
+		var y := altura(c.x, c.y)
+		var cant := Node3D.new()
+		raiz.add_child(cant)
+		cant.position = Vector3(c.x, y, c.y)
+		# moldura de tábuas e terra fofa
+		var caixa := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.8, 0.3, 2.2)
+		caixa.mesh = bm
+		caixa.material_override = borda
+		caixa.position.y = 0.05
+		cant.add_child(caixa)
+		var solo := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(2.5, 0.06, 1.9)
+		solo.mesh = sm
+		solo.material_override = terra
+		solo.position.y = 0.21
+		cant.add_child(solo)
+		# sulcos
+		for k in 3:
+			var sulco := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = Vector3(2.4, 0.05, 0.22)
+			sulco.mesh = sb
+			sulco.material_override = terra
+			sulco.position = Vector3(0, 0.25, (k - 1) * 0.6)
+			cant.add_child(sulco)
+		var vaga := Node3D.new()
+		vaga.position.y = 0.24
+		cant.add_child(vaga)
+		horta_slots.append(vaga)
+	# cerquinha
+	var cerca := "res://modelos/aldeia/Prop_WoodenFence_Single.gltf"
+	if ResourceLoader.exists(cerca):
+		for k in 5:
+			var x := HORTA_RET.position.x + 1.3 + k * 2.6
+			por(cerca, Vector3(x, altura(x, HORTA_RET.position.y), HORTA_RET.position.y), 0.0, 0.8)
+			por(cerca, Vector3(x, altura(x, HORTA_RET.end.y), HORTA_RET.end.y), 0.0, 0.8)
+	estacao("horta", "Horta", Vector3(HORTA_C.x, 0, HORTA_C.y + 3.6))
+	horta_placa = placa("Horta", Vector3(HORTA_C.x, altura(HORTA_C.x, HORTA_C.y) + 2.6, HORTA_C.y))
+	horta_atualizar()
+
+# redesenha as plantas conforme o tempo (chamado de tempos em tempos pela vila)
+func horta_atualizar() -> void:
+	if horta_slots.is_empty():
+		return
+	var agora := Time.get_unix_time_from_system()
+	var prontas := 0
+	for i in HORTA_N:
+		var vaga: Node3D = horta_slots[i]
+		var d: Dictionary = Est.horta_canteiro(i)
+		var chave := ""
+		var fr := 0.0
+		if not d.is_empty():
+			fr = clampf((agora - float(d.ini)) / float(d.dur), 0.0, 1.0)
+			chave = "%s_%d" % [d.erva, int(fr * 4.0)]
+			if fr >= 1.0:
+				prontas += 1
+		if vaga.get_meta("chave", "") == chave:
+			continue
+		vaga.set_meta("chave", chave)
+		for c in vaga.get_children():
+			c.queue_free()
+		if chave == "":
+			continue
+		var modelo := "res://modelos/natureza/%s.gltf" % HORTA_MODELO.get(d.erva, "Plant_1")
+		var esc := lerpf(0.2, 0.75, fr) * (0.55 if d.erva in ["flor_cinza"] else 1.0)
+		for k in 6:
+			var p := Vector3((k % 3 - 1) * 0.75, 0, (k / 3 - 0.5) * 0.9)
+			var n := por(modelo, p, k * 1.7, esc, vaga)
+			if d.erva == "lirio_gelo":
+				_tingir(n, Color(0.7, 0.85, 1.2))
+			elif d.erva == "flor_astral":
+				_tingir(n, Color(1.0, 0.75, 1.3))
+	if horta_placa:
+		horta_placa.text = "Horta" if prontas == 0 else "Horta · %d pronta%s!" % [prontas, "s" if prontas > 1 else ""]
+		horta_placa.modulate = Color(1, 0.9, 0.6) if prontas == 0 else Color(0.6, 1.0, 0.5)
+
+func _tingir(n: Node, cor: Color) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var me: Mesh = mi.mesh
+		if me == null:
+			continue
+		for sf in me.get_surface_count():
+			var mt := mi.get_active_material(sf) as BaseMaterial3D
+			if mt:
+				var cp: BaseMaterial3D = mt.duplicate()
+				cp.albedo_color = cp.albedo_color * cor
+				mi.set_surface_override_material(sf, cp)
 
 # quadro de caçadas: dois postes, tábua e papéis pregados
 func _quadro(pos: Vector3) -> void:

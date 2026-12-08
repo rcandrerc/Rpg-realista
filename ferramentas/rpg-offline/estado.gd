@@ -181,7 +181,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):
@@ -646,6 +646,47 @@ static func ganhar_coleta(tipo: String, x: float) -> bool:
 		c[0] = int(c[0]) + 1
 		subiu = true
 	return subiu
+
+# ================= horta da vila =================
+# canteiro: {erva, ini (hora real), dur (s)}; cresce mesmo com o jogo fechado
+const HORTA_SEMENTE := [20, 60, 150, 400, 900, 2000]
+static func horta_canteiro(i: int) -> Dictionary:
+	var h: Array = s.get("horta", [])
+	if i < h.size() and h[i] is Dictionary:
+		return h[i]
+	return {}
+
+static func horta_dur(tier: int) -> float:
+	return 60.0 * (12.0 + tier * 6.0)
+
+static func horta_plantar(i: int, tier: int) -> bool:
+	var preco: int = HORTA_SEMENTE[tier]
+	if int(s.ouro) < preco or not horta_canteiro(i).is_empty():
+		return false
+	if not s.has("horta"):
+		s["horta"] = []
+	while s.horta.size() < 6:
+		s.horta.append({})
+	s.ouro = int(s.ouro) - preco
+	s.horta[i] = {"erva": D.ERVAS[tier], "ini": Time.get_unix_time_from_system(), "dur": horta_dur(tier)}
+	return true
+
+static func horta_pronta(i: int) -> bool:
+	var d := horta_canteiro(i)
+	return not d.is_empty() and Time.get_unix_time_from_system() >= float(d.ini) + float(d.dur)
+
+# devolve [erva, quantidade] ou [] se não estava pronta
+static func horta_colher(i: int) -> Array:
+	if not horta_pronta(i):
+		return []
+	var d := horta_canteiro(i)
+	var q := 5 + int(s.coleta["colheita"][0]) / 8
+	if not dar_item(String(d.erva), q):
+		return []
+	s.horta[i] = {}
+	ganhar_coleta("colheita", 15.0 * (1 + D.ERVAS.find(d.erva)))
+	s["contas"]["colheitas"] = int(s.get("contas", {}).get("colheitas", 0)) + 1
+	return [d.erva, q]
 
 static func xp_coleta(n: int) -> float:
 	return 20.0 + 8.0 * n + 0.6 * n * n
