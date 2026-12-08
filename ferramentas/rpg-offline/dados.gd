@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
 		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
 		"Sequência de abates: derrubar um monstro atrás do outro dá até +50% de experiência.",
+		"Saque automático (Loja): vende ou desmonta sozinho as peças Comuns/Incomuns que caem, nunca uma melhor que a sua.",
 	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",

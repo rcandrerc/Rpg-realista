@@ -1150,6 +1150,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
 	["Títulos e glória", "Em Herói > Conquistas, cada conquista recebida soma +0,4% de ataque, vida e defesa. Toque em Usar título numa conquista recebida para exibir o nome dela sobre a cabeça da Yukmei."],
 	["Desafio dos Chefes", "No Portal dos Mundos (nível 30+), uma vez por dia: enfrente os chefes de todos os mundos que você abriu, um atrás do outro, no seu nível. Vencer todos dá equipamento Lendário, medalhas e runas."],
@@ -1880,6 +1881,14 @@ func _j_loja() -> void:
 		topo.add_child(_botao("Vender peixes", func():
 			_vender_filtro(func(it): return String(it.get("id", "")).begins_with("peixe_"))
 			refazer()))
+		var fs := clampi(int(E.s.get("filtro_saque", 0)), 0, E.FILTRO_SAQUE.size() - 1)
+		var bf := _botao("Saque automático: " + String(E.FILTRO_SAQUE[fs][0]), func():
+			E.s["filtro_saque"] = (fs + 1) % E.FILTRO_SAQUE.size()
+			jogo.som("clique")
+			refazer())
+		if fs > 0:
+			bf.add_theme_color_override("font_color", OURO)
+		v.add_child(bf)
 		var l := _rolagem(v)
 		for i in E.s.mochila.size():
 			var it: Dictionary = E.s.mochila[i]
@@ -1890,7 +1899,7 @@ func _j_loja() -> void:
 
 func _preco(it: Dictionary) -> int:
 	if it.get("eq", false):
-		return int((5 + int(it.nv) * 2.5) * (1.0 + int(it.rar) * 0.8) * (1.0 + int(it.get("up", 0)) * 0.2))
+		return E.preco_equip(it)
 	return int(D.ITENS[it.id].preco) * int(it.q)
 
 func _vender(it: Dictionary) -> void:

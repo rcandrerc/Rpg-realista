@@ -1901,6 +1901,10 @@ func _matou(m: Monstro) -> void:
 	for _k in n_eq:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), m.nv, E.sortear_rar((1.5 if m.chefe else (0.6 if m.elite else 0.0)) + st.sorte / 100.0))
+		var filtrou := E.filtrar_saque(it)
+		if filtrou != "":
+			E.aviso("%s → %s" % [E.nome_item(it), filtrou], Color(0.75, 0.7, 0.6))
+			continue
 		if E.dar_equip(it):
 			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
 			if int(it.rar) >= 2:

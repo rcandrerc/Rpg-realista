@@ -258,6 +258,33 @@ static func dar_item(id: String, q: int) -> bool:
 	s.mochila.append({"id": id, "q": q})
 	return true
 
+# ---------------- saque automático: o que fazer com peça fraca que cai dos monstros ----------------
+const FILTRO_SAQUE := [["Guardar tudo", "", -1], ["Vender Comuns", "vender", 0], ["Vender Comuns e Incomuns", "vender", 1],
+	["Desmontar Comuns", "desmontar", 0], ["Desmontar Comuns e Incomuns", "desmontar", 1]]
+
+static func preco_equip(it: Dictionary) -> int:
+	return int((5 + int(it.nv) * 2.5) * (1.0 + int(it.rar) * 0.8) * (1.0 + int(it.get("up", 0)) * 0.2))
+
+# devolve o texto do que fez, ou "" se a peça deve ir para a mochila
+static func filtrar_saque(it: Dictionary) -> String:
+	var f: Array = FILTRO_SAQUE[clampi(int(s.get("filtro_saque", 0)), 0, FILTRO_SAQUE.size() - 1)]
+	if String(f[1]) == "" or int(it.rar) > int(f[2]):
+		return ""
+	# nunca joga fora peça melhor que a vestida
+	var atual = s.equip.get(it.slot)
+	if not (atual is Dictionary) or poder_item(it) > poder_item(atual):
+		return ""
+	if String(f[1]) == "vender":
+		var p := preco_equip(it)
+		s.ouro = int(s.ouro) + p
+		return "+%d ouro" % p
+	var r := desmonte(it)
+	var partes := []
+	for k in r:
+		dar_item(k, int(r[k]))
+		partes.append("%d %s" % [int(r[k]), D.ITENS[k].nome if D.ITENS.has(k) else k])
+	return ", ".join(partes)
+
 static func dar_equip(it: Dictionary) -> bool:
 	if s.mochila.size() >= MOCHILA_MAX:
 		aviso("Mochila cheia! O item ficou no chão.", Color(1, 0.4, 0.3))
