@@ -33,7 +33,10 @@ for (const V of VILAS_MUNDO) {
   for (const n of MAPA_CLAREIRA.npcs.filter((o) => o.vila === V.id)) {
     const naCidade = V.cidade && V.casas.some((c) => c.n && Math.hypot(n.x - c.x, n.z - c.z) < 12);
     ok(V.casas.every((c) => MODELOS_VILA[c.m].aberta || MODELOS_VILA[c.m].entra || MODELOS_VILA[c.m].w == null || !dentro(c, n.x, n.z, 0.3)) && (Math.hypot(n.x - V.x, n.z - V.z) < V.raio + 3 || naCidade), `${V.id}: ${n.nome} fora das casas e na vila`);
-    ok(Math.abs(T.altura(n.x, n.z, 50) - alturaMundo(G, n.x, n.z)) < 0.6, `${V.id}: ${n.nome} no chão (não em cima de nada)`);
+    // dentro da Casa do Comércio grande o chão é o piso de tábua (em Aurora o alicerce sobe até 1,4 m do lado do mar)
+    const casa = V.casas.find((c) => MODELOS_VILA[c.m].entra && dentro(c, n.x, n.z, 0));
+    if (casa) ok(Math.abs(T.altura(n.x, n.z, casa.y + 1) - (casa.y + 0.03)) < 0.1, `${V.id}: ${n.nome} no piso da Casa do Comércio`);
+    else ok(Math.abs(T.altura(n.x, n.z, 50) - alturaMundo(G, n.x, n.z)) < 0.6, `${V.id}: ${n.nome} no chão (não em cima de nada)`);
   }
   for (const E of ESTACOES_PUBLICAS.filter((e) => e.vila === V.id)) ok(V.casas.every((c) => MODELOS_VILA[c.m].aberta || !dentro(c, E.x, E.z, 0.5)), `${V.id}: ${E.nome} fora das casas`);
 }
@@ -83,7 +86,7 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
 // Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca nos corredores entre os bairros
 {
   const V = VILAS_MUNDO.find((v) => v.id === 'aurora'), P = V.casas.filter((c) => c.n), peca = (n) => P.find((c) => c.n === n);
-  ok(P.length === 20 && ['portao', 'fonte', 'padaria', 'velas', 'tecidos', 'cristais', 'comida', 'avo', 'kael', 'pousada', 'templo', 'paco', 'torre_no', 'torre_ne', 'torre_so', 'torre_se'].every(peca), 'Aurora viva: as 20 peças do esboço no lugar');
+  ok(P.length === 21 && ['comercio', 'portao', 'fonte', 'padaria', 'velas', 'tecidos', 'cristais', 'comida', 'avo', 'kael', 'pousada', 'templo', 'paco', 'torre_no', 'torre_ne', 'torre_so', 'torre_se'].every(peca), 'Aurora viva: as 20 peças do esboço e a Casa do Comércio no lugar');
   const bairros = VILAS_TERRENO.filter((b) => b.bairro);
   for (const c of P) {
     const M = MODELOS_VILA[c.m], R = M.w == null ? null : { x: c.x, z: c.z, ry: c.ry, w: M.w, d: M.d }, dist = (x, z) => R ? distRet(R, x, z) : Math.max(0, Math.hypot(x - c.x, z - c.z) - M.r);
@@ -116,4 +119,44 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
   ok(Math.hypot(k.x - peca('kael').x, k.z - peca('kael').z) < 6, 'Aurora: o Kael na porta da casa dele');
   const e2 = HISTORIA.find((M) => M.id === 'e2').etapas[0].pos, avo = peca('avo');
   ok(Math.hypot(e2[0] - avo.x, e2[1] - avo.z) < 6, 'Aurora: a missão da casa da avó leva à casa dela');
+}
+// Casa do Comércio de Aurora (André 2026-12-08: "no mesmo esquema... outros NPCs... com mais capricho"): a mesma Casa do
+// Rio Claro, ao lado do Portão do Mar; tudo no chão, porta virada para a estrada, nada atravessando
+{
+  const V = VILAS_MUNDO.find((v) => v.id === 'aurora'), K = V.casas.find((c) => c.n === 'comercio');
+  const em = (lx, lz) => [K.x + lx * Math.cos(K.ry) + lz * Math.sin(K.ry), K.z - lx * Math.sin(K.ry) + lz * Math.cos(K.ry)];
+  ok(K && K.m === 'comercio_grande', 'Aurora: a Casa do Comércio grande está na cidade');
+  // a porta olha para a estrada do cais e a rua de pedra chega nela
+  const [px, pz] = em(0, 13);
+  ok(ESTRADAS_MUNDO.find((e) => e.id === 'e_aurora').curva.some(([x, z]) => Math.hypot(x - px, z - pz) < 4.5), 'Aurora: a porta da Casa do Comércio dá para a estrada');
+  ok(distRuas(V.ruas, ...em(0, 10.8)) < 1, 'Aurora: a rua de pedra vai até a porta');
+  // entra a pé: da estrada, pela porta, até o balcão, o chão sobe no máximo um degrau
+  let y = T.altura(...em(0, 16), 50), passou = true;
+  for (let lz = 15.5; lz >= -4.6; lz -= 0.25) { const h = T.altura(...em(0, lz), y + 0.5); if (h - y > 0.45) passou = false; y = h; }
+  ok(passou, 'Aurora: dá para entrar andando na Casa do Comércio');
+  ok(Math.abs(T.altura(...em(0, 0), K.y + 1) - (K.y + 0.03)) < 0.05, 'Aurora: dentro o chão é o piso de tábua');
+  ok(Math.abs(alturaMundo(G, ...em(0, 11)) - K.y) < 0.15, 'Aurora: a soleira no nível da rua (sem degrau nem buraco na porta)');
+  ok(T.altura(...em(-6, 10), K.y + 1) > K.y + 5 && T.altura(...em(0, -10), K.y + 1) > K.y + 5, 'Aurora: as paredes são sólidas');
+  ok(T.altura(...em(0, -5.5), K.y + 1) > K.y + 1, 'Aurora: o balcão é sólido');
+  ok(T.altura(...em(10, 8), 50) > K.y + 8.5 && T.altura(...em(-10, 8), 50) > K.y + 8.5, 'Aurora: as torres são sólidas');
+  // o alicerce chega no chão em toda a volta (nada flutuando)
+  let baixo = Infinity; for (let a = -12; a <= 12; a += 1) for (let b = -10; b <= 10; b += 1) baixo = Math.min(baixo, alturaMundo(G, ...em(a, b)));
+  ok(K.y - baixo < 2.3, `Aurora: o alicerce da Casa do Comércio chega no chão (${(K.y - baixo).toFixed(2)} m)`);
+  // a gente nova nos mesmos lugares e com as mesmas funções da do Rio Claro
+  const N = (id) => MAPA_CLAREIRA.npcs.find((n) => n.id === id), lc = (n) => { const dx = n.x - K.x, dz = n.z - K.z; return [dx * Math.cos(K.ry) - dz * Math.sin(K.ry), dx * Math.sin(K.ry) + dz * Math.cos(K.ry)]; };
+  const par = [['v_aurelio', 'v_otavio', 'leilao'], ['v_caetano', 'v_iara', 'resetar'], ['v_selene', 'alquimista', 'alquimia'], ['v_valquiria', 'v_brenda', 'guilda'], ['v_mural_guilda_aurora', 'v_mural_guilda', 'mural']];
+  for (const [a, b, f] of par) {
+    const n = N(a), o = N(b), R = VILAS_MUNDO.find((v) => v.id === 'rio_claro').casas.find((c) => c.n === 'comercio');
+    const lo = [(o.x - R.x) * Math.cos(R.ry) - (o.z - R.z) * Math.sin(R.ry), (o.x - R.x) * Math.sin(R.ry) + (o.z - R.z) * Math.cos(R.ry)];
+    ok(n?.vila === 'aurora' && n.funcao === f && !n.depois && Math.hypot(lc(n)[0] - lo[0], lc(n)[1] - lo[1]) < 0.05 && (f === 'mural' || n.nome !== o.nome), `Aurora: ${n?.nome} no lugar de ${o.nome.split(',')[0]} (${f})`);
+    ok(Math.abs(((n.ry - K.ry) - (o.ry - R.ry) + 9 * Math.PI) % (2 * Math.PI) - Math.PI) < 0.01, `Aurora: ${n.nome.split(',')[0]} virado para o mesmo lado que no Rio Claro`);
+  }
+  ok(Math.hypot(...em(0, -4.6).map((v, i) => v - [N('v_aurelio').x, N('v_aurelio').z][i])) < 4, 'Aurora: do lado de cá do balcão dá para falar com o Aurélio');
+  // as funções valem perto deles (o servidor decide pela função, e a síntese pela alquimista mais perto)
+  ok(s.pertoDoLeiloeiro({ x: em(0, -4.6)[0], z: em(0, -4.6)[1] }), 'Aurora: o leilão abre na frente do balcão do Aurélio');
+  ok(s.pertoDaGuilda({ x: N('v_valquiria').x + 1, z: N('v_valquiria').z }), 'Aurora: a Guilda abre perto da Valquíria');
+  ok(MAPA_CLAREIRA.mata.every((a) => distRet({ x: K.x, z: K.z, ry: K.ry, w: 26, d: 22 }, a.x, a.z) > 0 && distRuas(V.ruas, a.x, a.z) > CALCADA.largura / 2 + 1), 'Aurora: nenhuma árvore na Casa do Comércio nem na rua dela');
+  ok(VILAS_TERRENO.filter((b) => b.bairro).every((b) => [[-12, -10], [12, -10], [12, 10], [-12, 10]].every(([a, c]) => Math.hypot(em(a, c)[0] - b.area.x, em(a, c)[1] - b.area.z) > b.area.rx + 2)), 'Aurora: a Casa do Comércio a mais de 2 m dos terrenos dos bairros');
+  const lamp = V.enfeites.filter((e) => e.m === 'lampiao' && Math.hypot(e.x - em(0, 11.5)[0], e.z - em(0, 11.5)[1]) < 4);
+  ok(lamp.length === 2 && lamp.every((e) => Math.abs(e.y - alturaMundo(G, e.x, e.z)) < 0.1), 'Aurora: os dois lampiões da entrada no chão');
 }

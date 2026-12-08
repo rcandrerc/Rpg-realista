@@ -3877,13 +3877,20 @@ export const VILAS_MUNDO = [
       praca: { x: 200, z: 1085, r: 10 }, // Praça das Luzes (calçada branca); a estrada passa no meio dela
       // ruas de pedra branca: em cima das estradas que já existem (do Portão do Mar à praça, para o leste até o Templo,
       // para o oeste até a Pousada) e a nova, da praça ao Paço
-      ruas: [['e_aurora', (x, z) => z >= 1024.5 && z < 1084.6 && x > 185 && x < 215], ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
+      ruas: [['e_aurora', (x, z) => z >= 1009.5 && z < 1084.6 && x > 185 && x < 215], [[200.4, 1013], [205.6, 1013]], // (a rua de pedra começa antes do Portão do Mar, na frente da Casa do Comércio: era 1024,5) e o caminho da estrada até a porta da Casa do Comércio
+        ['e_aurora', (x, z) => z > 1084.6 && z < 1105 && x > 199 && x <= 258],
         ['e_aurora_n', (x, z) => x >= 136 && x <= 201 && z > 1080 && z < 1100], [[200, 1093], [200, 1146.6]],
         [[254, 1097.4], [255.8, 1088.6]], [[130.6, 1094.2], [129.4, 1086.8]], // e os caminhos até a porta do Templo e da Pousada
         // as estradas de entrada viram rua no bairro novo (André 2026-11-29): a do oeste até x 100 e a do leste até x 300
         ['e_aurora_n', (x, z) => x >= 100 && x < 137], ['e_aurora', (x, z) => x >= 257 && x <= 300 && z > 1090]],
       pecas: [
         { n: 'portao', m: 'aurora_portao', x: 198.3, z: 1023, ry: -0.184 }, // Portão do Mar, na estrada do cais
+        // Casa do Comércio de Aurora (André 2026-12-08: "uma casa do comércio em Aurora, no mesmo esquema... outros NPCs"):
+        // a mesma Casa do Comércio grande do Rio Claro (leilão, reset, alquimia e Guilda), de entrar a pé. Dentro da cidade
+        // não cabe (os corredores entre os 4 bairros dos terrenos têm 14 m), então fica logo do lado do Portão do Mar, na
+        // estrada do cais: no chão plano da cidade (3,3 m; o alicerce de pedra cobre 1,4 m no lado do mar), a porta virada
+        // para a estrada (oeste), a 2,9 m da borda dos terrenos do Bairro do Nordeste
+        { n: 'comercio', m: 'comercio_grande', x: 216, z: 1013, ry: -Math.PI / 2 },
         { n: 'fonte', m: 'aurora_fonte', x: 204.5, z: 1079.5, ry: 0 }, // a fonte e a Chama de Aethra, no canto da praça sem estrada
         // Rua do Mercado, do lado leste da estrada do mar (a estrada encosta no bairro do noroeste)
         { n: 'padaria', m: 'sobrado_4x4', x: 203.5, z: 1034, ry: -Math.PI / 2 },
@@ -3952,6 +3959,7 @@ export const VILAS_MUNDO = [
       ],
       // lampiões dos dois lados das ruas e barris, caixotes, bancos e carroças encostados nas casas (sólidos)
       enfeites: [
+        { m: 'lampiao', x: 204.5, z: 1009.7, ry: 0 }, { m: 'lampiao', x: 204.5, z: 1016.3, ry: 0 }, // na entrada da Casa do Comércio (como no Rio Claro)
         { m: 'lampiao', x: 197.8, z: 1038, ry: -0.255 },
         { m: 'lampiao', x: 195.4, z: 1048.1, ry: -0.213 },
         { m: 'lampiao', x: 193.4, z: 1062.5, ry: -0.023 },
@@ -4047,6 +4055,31 @@ export const VILAS_MUNDO = [
         tinta: { cabelo: 0x6a4a2a, roupa: 0x4a7aa0, calca: 0x3a3a48 }, veste: { tunica: 0x4a7aa0 }, funcao: 'dica', acoes: [], falas: [
           'Você é a Estrela! A minha avó disse. Ela lembra de tudo agora!',
           'Quando eu crescer vou ter uma espada igual a sua.'] },
+      // Casa do Comércio de Aurora (André 2026-12-08: "que tenha tudo que tem na casa do comércio... mas vão ser outros
+      // NPCs"): os mesmos lugares da do Rio Claro (o leiloeiro atrás do balcão, o instrutor e a alquimista nos corredores,
+      // a mestra da guilda e o mural no corredor da frente), gente nova. O leilão é um só para o mundo todo (o mesmo do
+      // Otávio); a Guilda é a mesma (rank, contratos e o "Voltar à Guilda", que leva ao mural do Rio Claro). Sempre
+      // abertos (não esperam o fim da história, como o resto de Aurora viva)
+      { id: 'v_aurelio', nome: 'Aurélio, o leiloeiro', visual: 'fumiriya', onde: 'peca:comercio:0:-7:0', escala: 1.0, roupa: ROUPA_OFICIO, veste: { tunica: 0x2a3e6a, faixa: 0xc8ccd8 },
+        tinta: { cabelo: 0x8a8a94, roupa: 0x2a3e6a, calca: 0x2a2a34 }, funcao: 'leilao', acoes: ['leilao'], falas: [
+          'O leilão daqui e o do Rio Claro são o mesmo livro. O que se vende lá, se compra aqui.',
+          'Ponha à venda, escolha o preço e o prazo. Quando vender, o ouro espera por você no meu balcão.',
+          'Navio no cais, mercadoria no balcão. Aurora voltou a negociar.'] },
+      { id: 'v_caetano', nome: 'Mestre Caetano, o instrutor', visual: 'cabelo_m', onde: 'peca:comercio:-6.4:-4:1.5708', escala: 1.04, roupa: 'peitoral3,calca3,botas3,capa3', arma: 'espada', friso: true,
+        tinta: { cabelo: 0x2a2620, roupa: 0x2e4a6a, calca: 0x2a2a30 }, funcao: 'resetar', acoes: ['resetar'], falas: [
+          'Errou a mão nos atributos? Eu devolvo os pontos. As skills ficam, porque sobem usando.',
+          'A Iara, do Rio Claro, aprendeu comigo. Ou fui eu que aprendi com ela. Já nem lembro.'] },
+      { id: 'v_selene', nome: 'Selene, a alquimista', visual: 'vivi', onde: 'peca:comercio:6.4:-4:-1.5708', escala: 0.98, roupa: 'peitoral0,botas0,capa2',
+        veste: { tunica: 0x2a4a5a, saia: 0x2a4a5a, ate: 'canela', faixa: 0x9ad0f0, avental: 0x3a3a44 }, tinta: { cabelo: 0xd8dce8, roupa: 0x2a4a5a, calca: 0x2a2e38 },
+        funcao: 'alquimia', acoes: ['alquimia'], falas: [
+          'Dez selos fracos viram um forte, se o ouro ajudar. A Mirela ensina igual, mas o meu caldeirão é de cristal.',
+          'Até o Mítico eu chego. Mas o Mítico quase sempre desanda, até aqui em Aurora.',
+          'Runa com runa, selo com selo. Misturar os dois só dá fumaça azul.'] },
+      { id: 'v_valquiria', nome: 'Valquíria, mestra da guilda', visual: 'shino', onde: 'peca:comercio:-6.4:3.4:1.5708', escala: 1.02, roupa: 'peitoral2,calca2,botas2,capa2', arma: 'espada',
+        tinta: { cabelo: 0x1a1a22, roupa: 0x3a4a5a, calca: 0x2a2a30 }, funcao: 'guilda', acoes: ['guilda'], falas: [
+          'Os mesmos contratos do mural do Rio Claro. A Guilda é uma só.', 'Do F ao SS. Em Aurora só chega quem já subiu.', 'Subir de rank pede pontos, nível e a Prova.'] },
+      { id: 'v_mural_guilda_aurora', nome: 'Mural de contratos', cargo: 'Guilda dos Aventureiros', funcao: 'mural', objeto: true, onde: 'peca:comercio:-7.4:5:1.5708',
+        acoes: [], falas: ['Contratos do dia. Pegue até 3.'] },
     ] },
   { id: 'vila_veu', nome: 'Vila do Véu', nivel: 80, totem: 'posto_leste', jeito: 'Forjas de brasa e pedra escura em volta do Posto do Leste',
     itens: ['forja', 'pedra_6x6', 'pedra_4x6', 'pedra_4x6'], banca: true,
@@ -7578,6 +7611,29 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
         t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
         break busca;
       }
+    }
+  }
+}
+
+// Casa do Comércio de Aurora (André 2026-12-08): os bosquezinhos da cidade (NATIVAS_CIDADES) entram depois da conta das
+// cidades lá de cima, então as árvores que caíam na Casa (com 3,5 m de folga: a copa não encosta na parede), na rua de pedra ou nos lampiões vão para o
+// lado mais perto que estiver livre (não somem: guardam o número n, o id m<n> é o mesmo)
+{
+  const G = gradeDoMundo(), V = VILAS_MUNDO.find((v) => v.id === 'aurora'), K = V.casas.find((c) => c.n === 'comercio');
+  const M = MODELOS_VILA[K.m];
+  const ocupado = (x, z) => distRet({ x: K.x, z: K.z, ry: K.ry, w: M.w + 7, d: M.d + 7 }, x, z) === 0
+    || V.casas.some((c) => c !== K && MODELOS_VILA[c.m].w != null && distRet({ x: c.x, z: c.z, ry: c.ry, w: MODELOS_VILA[c.m].w + 3, d: MODELOS_VILA[c.m].d + 3 }, x, z) === 0)
+    || V.enfeites.some((e) => Math.hypot(x - e.x, z - e.z) < (MODELOS_VILA[e.m].r || 0.5) + 1.2)
+    || distRuas(V.ruas, x, z) < CALCADA.largura / 2 + 1.5 || !terraEm(G, x, z) || alturaMundo(G, x, z) < 0.5
+    || VILAS_TERRENO.some((b) => b.bairro && Math.hypot(x - b.area.x, z - b.area.z) < b.area.rx + 1);
+  for (const t of MAPA_CLAREIRA.mata) {
+    if (Math.abs(t.x - K.x) > 20 || Math.abs(t.z - K.z) > 20 || !ocupado(t.x, t.z)) continue;
+    busca: for (let r = 2; r <= 40; r += 1.5) for (let a = 0; a < 12; a++) {
+      const x = t.x + Math.sin(a * Math.PI / 6) * r, z = t.z + Math.cos(a * Math.PI / 6) * r;
+      if (ocupado(x, z) || MAPA_CLAREIRA.mata.some((o) => o !== t && Math.hypot(o.x - x, o.z - z) < 2.5)
+        || ESTRADAS_MUNDO.some((e) => e.curva.some(([a2, b2]) => Math.abs(a2 - x) < 5 && Math.abs(b2 - z) < 5 && Math.hypot(a2 - x, b2 - z) < 4))) continue;
+      t.x = +x.toFixed(2); t.z = +z.toFixed(2); t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+      break busca;
     }
   }
 }
