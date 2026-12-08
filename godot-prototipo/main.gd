@@ -646,7 +646,9 @@ func montar_chao() -> void:
 		p.size = Vector2(cx1 - cx0, cz1 - cz0)
 		chao.position = Vector3((cx0 + cx1) * 0.5, 0, (cz0 + cz1) * 0.5)
 		terreno.ligar_mascara(m) # o chão plano só onde a grade do mundo é o mapa de hoje (nada de quadrado)
+		_passo("chao_plano")
 		add_child(MundoTerreno.new(terreno))
+		_passo("chao_mundo") # registro da entrada: as partes do "chao" (Poco 08/12: 3,8 s no total) aparecem separadas
 	chao.material_override = m
 	chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(chao)
@@ -656,6 +658,7 @@ func montar_chao() -> void:
 	relevo = Relevo.new(terreno, m, load("res://modelos/forrest_ground_01.jpg"), caverna.buraco_na_montanha)
 	add_child(relevo)
 	add_child(caverna)
+	_passo("chao_relevo")
 	# Parte 8 (2026-11-09): as cavernas do mundo grande, o mesmo desenho (montam só com o herói perto)
 	for cm in terreno.tuneis_mundo:
 		var cw = Caverna.new(self, terreno, cm)
@@ -664,10 +667,13 @@ func montar_chao() -> void:
 	# Dungeons de grade (André 2026-12-03): o labirinto largo de cada uma (dungeon.gd, monta só com o herói perto)
 	for dg in terreno.dungeons:
 		add_child(preload("res://dungeon.gd").new(self, terreno, dg))
+	_passo("chao_cavernas")
 	dia = preload("res://dia_noite.gd").new(self) # dia e noite (André 2026-11-07): depois do ambiente e da caverna
 	add_child(dia)
 	add_child(Submerso.new(self)) # câmera dentro do lago: tom azul, neblina e luz da superfície (André 2026-11-07)
+	_passo("chao_dia")
 	relevo.copas_simples(arvores_mata, _malhas_mata) # do alto: as árvores além de 80 m viram copas simples
+	_passo("chao_copas")
 	mato = Mato.new(self) # capim alto e samambaia de verdade em volta do herói (André 2026-11-10)
 	add_child(mato)
 	add_child(preload("res://pedras_encosta.gd").new(self)) # pedras soltas nas encostas (revisão do mapa, 2026-12-08)

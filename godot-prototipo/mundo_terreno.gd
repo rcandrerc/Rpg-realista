@@ -46,20 +46,186 @@ func _ready() -> void:
 		_gravando = true
 		for pj in range(0, int(g.nz) - 1, PEDACO):
 			for pi in range(0, int(g.nx) - 1, PEDACO):
-				_pedaco(pi, pj)
+				_pedaco(pi, pj, false)
 		_gravando = false
 		_guardar()
 	_mar_aberto()
 	_cais()
+	_olhar(true) # o chão que já aparece na primeira tela (o resto da margem vem aos poucos, um pedaço por quadro)
 	_rios()
 	_pontes()
 	_minas_grandes()
+
+# ---------- Só o que está perto (André 2026-12-08: "carrega só o que o jogador vê, com uma margem para ir carregando
+# antes de ele chegar"). Do mundo inteiro ficam montados só o chão de longe (grade de 16 m, ~1/10 dos vértices) e o
+# mar; o chão de perto (grade de 4 m, o que se vê até PERTO m) nasce para os pedaços a menos de CRIA m da câmera e sai
+# passando de SOLTA m. A imagem é a mesma: o pedaço de perto só aparece até PERTO + 20 m (visibility_range), bem dentro
+# de CRIA, e o de longe continua igual. Andando, um pedaço por quadro, o mais perto primeiro; o que já devia estar na
+# tela (teleporte, totem, entrada) monta na hora. A conta dos vértices roda numa linha de fundo (nada de tranco andando);
+# no quadro só entra a malha pronta. O servidor e as contas de chão (terreno.gd) não mudam: aqui é só o desenho.
+const CRIA := PERTO + 170.0 # m do centro do pedaço até a câmera: o pedaço de perto nasce
+const SOLTA := CRIA + 90.0 # m: sai da cena
+const JA := PERTO + 20.0 + 10.0 # m: já devia estar na tela (aparece até PERTO + 20 m do centro): monta na hora
+const OLHAR_CADA := 0.2 # s entre uma conferência e outra
+const SALTO := 25.0 # m num quadro só: foi teleporte, confere na hora
+var _ult_cam = null
+var _centros := {} # Vector2i -> centro da caixa (_centro)
+var _perto := {} # Vector2i(i0, j0) -> o MeshInstance3D do chão de perto, ou null (pedaço sem chão de perto)
+var _fila: Array = [] # pedaços a pedir, o mais perto primeiro
+var _pedidos := {} # Vector2i -> [id da tarefa (-1 já esperada), [resultado], versão]: contando numa linha de fundo
+var _orfas: Array = [] # tarefas de pedaços que saíram antes de acabar a conta
+var _ver := {} # Vector2i -> versão (sobe quando o pedaço sai ou o chão muda): resultado de versão velha não vale
+const PEDIDOS_MAX := 3 # contas de pedaço ao mesmo tempo nas linhas de fundo
+const MONTA_QUADRO := 1 # pedaços de perto que entram na cena por quadro (a malha pronta: ~0,3 ms cada)
+var _olhar_t := 0.0
+var n_perto_feitos := 0 # quantos pedaços de perto já nasceram (testes e registro)
+
+func _camera_pos():
+	var vp := get_viewport()
+	var c := vp.get_camera_3d() if vp != null else null
+	return c.global_position if c != null else null
+
+# o centro da caixa da malha de perto do pedaço: é dele que o motor mede a distância da câmera para o
+# visibility_range (renderer_scene_cull.cpp, transformed_aabb.get_center()), então é a mesma conta para nascer e sumir
+func _centro(k: Vector2i) -> Vector3:
+	if _centros.has(k):
+		return _centros[k]
+	var g: Dictionary = T.mundo_g
+	var nx: int = g.nx
+	var i1 := mini(k.x + PEDACO, nx - 1)
+	var j1 := mini(k.y + PEDACO, int(g.nz) - 1)
+	var h: PackedFloat32Array = g.h
+	var y0 := INF
+	var y1 := -INF
+	for j in range(k.y, j1 + 1):
+		for i in range(k.x, i1 + 1):
+			var y: float = h[j * nx + i]
+			y = y if absf(y) > 0.08 else y - 0.06 # a mesma altura do vértice (_arrays_perto)
+			y0 = minf(y0, y)
+			y1 = maxf(y1, y)
+	var c := Vector3(float(g.x0) + (k.x + i1) * 0.5 * float(g.passo), (y0 + y1) * 0.5, float(g.z0) + (k.y + j1) * 0.5 * float(g.passo))
+	_centros[k] = c
+	return c
+
+func _process(dt: float) -> void:
+	if T == null or T.mundo_g.is_empty():
+		return
+	_colher(MONTA_QUADRO)
+	_pedir_fila()
+	_olhar_t -= dt
+	var cp = _camera_pos()
+	if cp != null and (_ult_cam == null or (cp as Vector3).distance_to(_ult_cam) > SALTO):
+		_olhar_t = 0.0 # teleporte (totem, volta à vila, entrada): confere já, neste quadro
+	_ult_cam = cp
+	if _olhar_t <= 0.0:
+		_olhar_t = OLHAR_CADA
+		_olhar(false)
+
+# confere o que precisa nascer ou sair em volta da câmera
+func _olhar(_tudo: bool) -> void:
+	var cp = _camera_pos()
+	if cp == null:
+		return
+	var g: Dictionary = T.mundo_g
+	var fila: Array = []
+	var agora: Array = []
+	for pj in range(0, int(g.nz) - 1, PEDACO):
+		for pi in range(0, int(g.nx) - 1, PEDACO):
+			var k := Vector2i(pi, pj)
+			var d: float = (cp as Vector3).distance_to(_centro(k))
+			if _perto.has(k):
+				if d > SOLTA:
+					_soltar_perto(k)
+			elif d < JA:
+				agora.append(k) # já devia estar na tela
+			elif d < CRIA and not _pedidos.has(k):
+				fila.append([d, k])
+	fila.sort_custom(func(x, y): return x[0] < y[0])
+	_fila = fila.map(func(e): return e[1])
+	if not agora.is_empty():
+		_ja(agora)
+
+# os que já deviam estar na tela: todos de uma vez, em paralelo, e espera (entrada, teleporte, totem)
+func _ja(lista: Array) -> void:
+	for k in lista:
+		if not _pedidos.has(k):
+			_pedir_perto(k)
+	for k in lista:
+		var p = _pedidos.get(k)
+		if p != null:
+			WorkerThreadPool.wait_for_task_completion(p[0])
+			p[0] = -1
+	_colher(1 << 30, lista)
+
+# um pedaço de perto pedido a uma linha de fundo (só a conta dos vértices; a malha nasce aqui, em _colher)
+func _pedir_perto(k: Vector2i) -> void:
+	var r := [null]
+	var g := _retrato(T.mundo_g)
+	var id := WorkerThreadPool.add_task(func(): r[0] = _arrays_perto(g, k.x, k.y), false, "chao perto")
+	_pedidos[k] = [id, r, int(_ver.get(k, 0))]
+
+func _pedir_fila() -> void:
+	for i in range(_orfas.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_orfas[i]):
+			WorkerThreadPool.wait_for_task_completion(_orfas[i])
+			_orfas.remove_at(i)
+	while not _fila.is_empty() and _pedidos.size() < PEDIDOS_MAX:
+		var k: Vector2i = _fila.pop_front()
+		if not _perto.has(k) and not _pedidos.has(k):
+			_pedir_perto(k)
+
+# põe na cena os pedaços já contados (até n por quadro); so: só esses
+func _colher(n: int, so: Array = []) -> void:
+	var feitos := 0
+	var cp = _camera_pos()
+	for k in _pedidos.keys():
+		if feitos >= n:
+			return
+		if not so.is_empty() and not so.has(k):
+			continue
+		var p: Array = _pedidos[k]
+		if p[0] >= 0:
+			if not WorkerThreadPool.is_task_completed(p[0]):
+				continue
+			WorkerThreadPool.wait_for_task_completion(p[0])
+		_pedidos.erase(k)
+		if int(p[2]) != int(_ver.get(k, 0)) or _perto.has(k):
+			continue # saiu ou o chão mudou enquanto contava: o resultado não vale
+		if cp != null and (cp as Vector3).distance_to(_centro(k)) > SOLTA:
+			continue # a câmera foi para longe (teleporte) enquanto contava
+		var r: Array = p[1][0] if p[1][0] is Array else []
+		_perto[k] = null
+		if not r.is_empty():
+			_por_malha("Chao_%d_%d" % [k.x, k.y], r[0], r[1], r[2], r[3], PackedVector2Array())
+		feitos += 1
+
+func _soltar_perto(k: Vector2i) -> void:
+	_ver[k] = int(_ver.get(k, 0)) + 1 # um pedido que ainda está contando não vale mais
+	if _pedidos.has(k):
+		if _pedidos[k][0] >= 0:
+			_orfas.append(_pedidos[k][0]) # termina sozinha; a tarefa é esperada depois (WorkerThreadPool pede)
+		_pedidos.erase(k)
+	var n = _perto.get(k)
+	_perto.erase(k)
+	if n != null and is_instance_valid(n):
+		remove_child(n)
+		n.queue_free()
+
+func _exit_tree_perto() -> void:
+	for id in _orfas:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_orfas.clear()
+	for k in _pedidos:
+		if _pedidos[k][0] >= 0:
+			WorkerThreadPool.wait_for_task_completion(_pedidos[k][0])
+	_pedidos.clear()
 
 # ---------- Guarda do chão (guarda_malhas.gd): os pedaços do chão e do mar (_pedaco) prontos de uma abertura para a
 # outra (~0,33 s -> 0,08 s no PC). A terraplenagem das bases (refazer) continua montando na hora, por cima.
 const Guarda = preload("res://guarda_malhas.gd")
 const GUARDA := "user://chao_mundo.bin"
-const GUARDA_VERSAO := 1 # suba quando mudar _pedaco, _pedaco_longe, _agua_longe, _passos ou _malha (guarda-chao.mjs confere)
+const GUARDA_VERSAO := 2 # suba quando mudar _pedaco, _pedaco_longe, _agua_longe, _passos ou _malha (guarda-chao.mjs confere)
+# 2: a guarda leva só o chão de longe e o mar; o chão de perto nasce perto da câmera (_olhar)
 var _gravando := false
 var _guarda: Array = [] # [nome, vs, ns, idx, cs, uvs] de cada malha montada em _pedaco
 
@@ -80,6 +246,7 @@ func _guardar() -> void:
 	_guarda = []
 
 func _exit_tree() -> void:
+	_exit_tree_perto()
 	Guarda.esperar()
 
 # uma malha de pedaço (chão perto, chão longe ou mar), montada agora ou vinda da guarda: o nó sai igual nos dois casos
@@ -96,6 +263,8 @@ func _por_malha(nome: String, vs: PackedVector3Array, ns: PackedVector3Array, id
 		perto.visibility_range_end = PERTO
 		perto.visibility_range_end_margin = 20.0
 		add_child(perto)
+		_perto[Vector2i(int(nome.get_slice("_", 1)), int(nome.get_slice("_", 2)))] = perto
+		n_perto_feitos += 1
 	else:
 		add_child(_malha(nome, vs, ns, idx, _mat_mar, false, PackedColorArray(), uvs))
 
@@ -113,6 +282,8 @@ func _cais() -> void:
 	esteio.radial_segments = 8
 	esteio.material = mat
 	if OS.get_environment("CAIS_VELHO") == "": # o cais do mercante (André 2026-11-28); CAIS_VELHO=1 só para comparar na foto
+		# continuam todos na entrada (André 2026-12-08: o que foi carregado de propósito para não travar fica): cada cais
+		# leva ~30 ms no PC para montar, um tranco se nascesse no meio do caminho
 		for c in lista:
 			_cais_porto(c)
 		return
@@ -174,13 +345,43 @@ func _mar_aberto() -> void:
 	mi.visibility_range_end = 0.0
 	add_child(mi)
 
-func _pedaco(i0: int, j0: int) -> void:
+# perto: o chão de 4 m (só perto da câmera); longe: o chão de 16 m e o mar (o mundo inteiro, na guarda)
+func _pedaco(i0: int, j0: int, perto := true, longe := true) -> void:
 	var g: Dictionary = T.mundo_g
+	var r := _arrays_perto(_retrato(g), i0, j0)
+	if r.is_empty():
+		return
+	var i1 := mini(i0 + PEDACO, int(g.nx) - 1)
+	var j1 := mini(j0 + PEDACO, int(g.nz) - 1)
+	var agua: PackedInt32Array = r[4]
+	if perto:
+		var gravando := _gravando
+		_gravando = false # o chão de perto não vai para a guarda
+		_por_malha("Chao_%d_%d" % [i0, j0], r[0], r[1], r[2], r[3], PackedVector2Array())
+		_gravando = gravando
+	if not longe:
+		return
+	_pedaco_longe(i0, j0, i1, j1)
+	if not agua.is_empty(): # água plana na linha d'água, só nos quadrados que têm fundo de mar
+		_agua_longe(i0, j0, i1, j1)
+
+# o que _arrays_perto lê da grade (os arrays empacotados são cópia na escrita: a terraplenagem das bases, que troca
+# g.h no meio do jogo, não mexe no retrato que uma linha de fundo está lendo)
+static func _retrato(g: Dictionary) -> Dictionary:
+	return {"x0": float(g.x0), "z0": float(g.z0), "passo": float(g.passo), "nx": int(g.nx), "nz": int(g.nz), "h": g.h,
+		"estrada": str(g.estrada), "rio": str(g.get("rio", ""))}
+
+# os vértices do chão de perto de um pedaço: [vs, ns, idx, cs, agua], ou [] sem chão (o mapa de hoje inteiro).
+# Só conta (nada de nó nem de placa): roda também numa linha de fundo (_pedir_perto)
+static func _arrays_perto(g: Dictionary, i0: int, j0: int) -> Array:
 	var nx: int = g.nx
+	var nz: int = g.nz
 	var h: PackedFloat32Array = g.h
 	var passo: float = g.passo
+	var x0: float = g.x0
+	var z0: float = g.z0
 	var i1 := mini(i0 + PEDACO, nx - 1)
-	var j1 := mini(j0 + PEDACO, int(g.nz) - 1)
+	var j1 := mini(j0 + PEDACO, nz - 1)
 	var w := i1 - i0 + 1
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
@@ -188,14 +389,14 @@ func _pedaco(i0: int, j0: int) -> void:
 	var idx := PackedInt32Array()
 	var agua := PackedInt32Array()
 	var est: String = g.estrada
-	var rio: String = g.get("rio", "")
+	var rio: String = g.rio
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var y: float = h[j * nx + i]
 			# perto de 0 (a emenda com o mapa de hoje) fica um tiquinho embaixo do chão plano: sem briga de desenho
-			vs.append(Vector3(float(g.x0) + i * passo, y if absf(y) > 0.08 else y - 0.06, float(g.z0) + j * passo))
+			vs.append(Vector3(x0 + i * passo, y if absf(y) > 0.08 else y - 0.06, z0 + j * passo))
 			var hx: float = h[j * nx + mini(nx - 1, i + 1)] - h[j * nx + maxi(0, i - 1)]
-			var hz: float = h[mini(int(g.nz) - 1, j + 1) * nx + i] - h[maxi(0, j - 1) * nx + i]
+			var hz: float = h[mini(nz - 1, j + 1) * nx + i] - h[maxi(0, j - 1) * nx + i]
 			ns.append(Vector3(-hx, 2.0 * passo, -hz).normalized())
 			cs.append(Color(float(est.unicode_at(j * nx + i) - 48) / 9.0 if est.length() > j * nx + i else 0.0,
 				float(rio.unicode_at(j * nx + i) - 48) / 9.0 if rio.length() > j * nx + i else 0.0, 0)) # g = leito do rio
@@ -218,11 +419,8 @@ func _pedaco(i0: int, j0: int) -> void:
 			if minf(minf(ha, hb), minf(hc, hd)) < 0.0:
 				agua.append_array([a, b, d, a, d, c])
 	if idx.is_empty():
-		return
-	_por_malha("Chao_%d_%d" % [i0, j0], vs, ns, idx, cs, PackedVector2Array())
-	_pedaco_longe(i0, j0, i1, j1)
-	if not agua.is_empty(): # água plana na linha d'água, só nos quadrados que têm fundo de mar
-		_agua_longe(i0, j0, i1, j1)
+		return []
+	return [vs, ns, idx, cs, agua]
 
 # os índices da grade de PASSO_LONGE em PASSO_LONGE de a até b (o último é sempre b)
 func _passos(a: int, b: int) -> Array:
@@ -544,13 +742,18 @@ func refazer(mexidos: Dictionary) -> void:
 					if ii % PEDACO == 0 and ii > 0:
 						ped[Vector2i(pi - PEDACO, pj - PEDACO)] = true
 	for p in ped:
-		for nome in ["Chao_%d_%d", "ChaoLonge_%d_%d", "Mar_%d_%d"]:
+		var tinha_perto: bool = _perto.get(p) != null
+		_centros.erase(p) # a altura mudou
+		_soltar_perto(p)
+		for nome in ["ChaoLonge_%d_%d", "Mar_%d_%d"]:
 			var n := get_node_or_null(nome % [p.x, p.y])
 			if n != null:
 				remove_child(n)
 				n.queue_free()
 		if p.x < nx - 1 and p.y < nz - 1:
-			_pedaco(p.x, p.y)
+			_pedaco(p.x, p.y, false, true)
+			if tinha_perto:
+				_ja([p]) # o de perto que estava na tela volta já com o chão novo; os outros nascem quando chegar perto
 
 
 # ---------- Cais do mercante (André 2026-11-28, referência que ele fez: "caprichar mais nesse cais, vai receber
