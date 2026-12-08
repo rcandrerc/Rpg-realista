@@ -58,6 +58,12 @@ for (let i = 0; i < PRM.mercado.livres + 2; i++) { j.prog.pack = { k: 'lenha', o
 s.eventos = []; j.prog.pack = { k: 'lenha', ox: joca.x, oz: joca.z, mo: 'm_lenha' }; const o1 = j.prog.ouro; s.pack('P', { acao: 'entregar', npc: 'm_couro', de: 'costas' });
 ok(j.prog.ouro - o1 < precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, pedrao, j.prog.prof?.mer) && avisos().some((t) => /mercado cheio/.test(t)), 'mercado cheio paga menos: ' + (j.prog.ouro - o1)); // com os pontos de Mercador de agora (2026-12-03: o Bráulio paga mais e o Mercador sobe mais)
 ok(mK(j.prog, 'm_lenha', 'pedra') < 1 && mK(j.prog, 'm_couro', 'metal') === mK(j.prog, 'm_pedra', 'lenha'), 'a queda vale em qualquer mercador e pack (trocar de mercador não zera)');
+// teto (André 2026-12-08): pack entregue no fundo não soma mais; parou de fazer, o preço sobe já nas primeiras 2 h
+{ const { mercadoConta: mC } = await import('../../shared/transporte.js'), q = { pkD: {} }, t0 = 1e12, T = PRM.mercado.teto;
+  for (let i = 0; i < T + 30; i++) mC(q, 'm_couro', 'lenha', t0);
+  ok(q.pkD['*'][0] === T && mK(q, 'x', 'y', t0) === PRM.mercado.minimo, `60+ packs: contador para no teto ${T}, preço no fundo`);
+  ok(mK(q, 'x', 'y', t0 + PRM.mercado.volta * 1000) > PRM.mercado.minimo, '2 h sem pack: o preço já subiu');
+  ok(mK({ pkD: { '*': [80, t0] } }, 'x', 'y', t0 + PRM.mercado.volta * 1000) > PRM.mercado.minimo, 'conta velha acima do teto também sobe em 2 h'); }
 // rota segura (André 2026-12-03): Joca (Clareira) -> Pedrão (Juncal), os dois na área inicial: 300 fixo e entra na Regra F
 // como qualquer pack (André 2026-12-03, depois: "quero regra F nos packs da safe sim")
 { const seg = npc('m_pedra'), n0 = j.prog.pkD['*'][0], k0 = mK(j.prog, 'm_pedra', 'lenha'), e3 = Math.max(1, Math.round(precoPack({ k: 'lenha', ox: joca.x, oz: joca.z }, seg, j.prog.prof?.mer) * k0)); ir(seg.x + 1, seg.z);

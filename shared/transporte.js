@@ -95,7 +95,9 @@ export function precoPack(pack, para, pts = 0, titulo = 0) { // titulo: bônus '
 // packs que a pessoa entregou, em qualquer mercador (antes era por mercador e tipo, e trocar de mercador zerava a queda); só
 // começa a cair depois de mais packs (livres), mas demora mais para recuperar (volta). Vale igual para jogador e bot.
 const MERCADO_CHAVE = '*';
-const mercadoN = (p, chave, agora) => { const e = p.pkD?.[chave]; if (!e) return 0; const s = e[0] - Math.max(0, agora - e[1]) / (PR.mercado.volta * 1000); return s > 0 ? s : 0; };
+// teto (André 2026-12-08, "não fiz pack nenhum há 10 h e continua -80%"): o pack entregue já no fundo somava sem fim e cada
+// um deixava mais 2 h preso no -80% sem nada mudar na tela; agora o contador para no teto e o preço sobe assim que a pessoa para
+const mercadoN = (p, chave, agora) => { const e = p.pkD?.[chave]; if (!e) return 0; const s = Math.min(PR.mercado.teto || Infinity, e[0]) - Math.max(0, agora - e[1]) / (PR.mercado.volta * 1000); return s > 0 ? s : 0; };
 export const mercadoK = (p, npc, k, agora = Date.now()) => Math.max(PR.mercado.minimo, 1 - PR.mercado.cai * Math.max(0, mercadoN(p, MERCADO_CHAVE, agora) - PR.mercado.livres));
 // a Regra F na entrega (pk, n: o pack e o mercador que recebe). André 2026-12-03 ("quero regra F nos packs da safe sim"):
 // o pack da rota segura também conta e também cai (antes ficava de fora)
@@ -104,7 +106,7 @@ export const mercadoContaPack = (p, n, pk, agora = Date.now()) => mercadoConta(p
 export function mercadoConta(p, npc, k, agora = Date.now()) {
   const D = p.pkD ||= {};
   for (const q of Object.keys(D)) if (mercadoN(p, q, agora) <= 0) delete D[q];
-  D[MERCADO_CHAVE] = [mercadoN(p, MERCADO_CHAVE, agora) + 1, agora];
+  D[MERCADO_CHAVE] = [Math.min(PR.mercado.teto || Infinity, mercadoN(p, MERCADO_CHAVE, agora) + 1), agora];
 }
 // valida o que vem da conta (progressoValido chama)
 export function packValido(o) {

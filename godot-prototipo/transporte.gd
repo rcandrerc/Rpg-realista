@@ -1493,7 +1493,8 @@ func queda(npc_id: String, k: String) -> float:
 	if M.is_empty() or not (e is Array) or e.size() < 2:
 		return 1.0
 	var agora := Time.get_unix_time_from_system() * 1000.0
-	var nn := maxf(0.0, float(e[0]) - maxf(0.0, agora - float(e[1])) / (float(M.volta) * 1000.0))
+	var topo := float(e[0]) if not M.has("teto") else minf(float(e[0]), float(M.teto)) # teto (André 2026-12-08), como no servidor
+	var nn := maxf(0.0, topo - maxf(0.0, agora - float(e[1])) / (float(M.volta) * 1000.0))
 	return maxf(float(M.minimo), 1.0 - float(M.cai) * maxf(0.0, nn - float(M.livres)))
 
 # os mercadores que compram o pack feito aqui: [{nome, valor (já com a queda), queda (0..1 que caiu)}], do que paga mais

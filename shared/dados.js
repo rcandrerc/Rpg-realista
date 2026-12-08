@@ -2471,7 +2471,7 @@ export const PACK_REGRAS = {
     ligada: true, curto: 400, ilha: 480, aurora: 880,
     tabela: { SS: 300, SC: 1500, SI: 2500, SA: 5000, CC: 2500, CI: 3500, CA: 6000, II: 2500, IA: 5000, AA: 5000 },
   },
-  mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200 }, // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
+  mercado: { livres: 12, cai: 0.04, minimo: 0.2, volta: 7200, teto: 32 }, // teto (André 2026-12-08): o contador não passa do fundo (12 + 0,8/0,04 = 32) // regra F (André 2026-12-02): era livres 4, cai 0.03, minimo 0.5, volta 360 e por mercador
   mercador: { material: 0.15, preco: 0.25 },
   navio: 1.5, navioMin: 30,
   // nas costas: velocidade x0,5 da corrida (5,4 -> 2,7 m/s), sem corrida e sem montaria. André 2026-11-18: "dá uma nerfada

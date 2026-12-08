@@ -5530,7 +5530,8 @@
    "livres": 12,
    "cai": 0.04,
    "minimo": 0.2,
-   "volta": 7200
+   "volta": 7200,
+   "teto": 32
   },
   "mercador": {
    "material": 0.15,
