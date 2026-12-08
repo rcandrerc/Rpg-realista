@@ -461,6 +461,15 @@ func _boneca() -> Control:
 	var ms = _item_sel()
 	if sel_lista == "mochila" and ms is Dictionary and ms.get("eq", false):
 		slot_alvo = E.slot_do_base(String(ms.base))
+	# provador: a peça escolhida aparece na Yukmei antes de vestir (arma, peitoral, botas e amuleto se veem nela)
+	var provando := slot_alvo in ["arma", "peito", "botas", "amuleto"]
+	if jogo and jogo.heroi and not jogo.titulo:
+		if provando:
+			var prov: Dictionary = E.s.equip.duplicate()
+			prov[slot_alvo] = ms
+			jogo.heroi.vestir(prov)
+		else:
+			jogo.heroi.vestir(E.s.equip)
 	for k in 2:
 		for slot in lados[k]:
 			var caixa := VBoxContainer.new()
@@ -502,7 +511,22 @@ func _boneca() -> Control:
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			caixa.add_child(nm)
 			(esq if k == 0 else dir).add_child(caixa)
-	meio.add_child(_vitrine(Vector2(230, 430)))
+	var vit := _vitrine(Vector2(230, 430))
+	meio.add_child(vit)
+	if provando:
+		var tag := Label.new()
+		tag.text = "Provando"
+		tag.add_theme_font_size_override("font_size", 17)
+		tag.add_theme_color_override("font_color", Color(0.1, 0.25, 0.1))
+		var sbp := StyleBoxFlat.new()
+		sbp.bg_color = Color(0.55, 1.0, 0.55, 0.92)
+		sbp.set_corner_radius_all(8)
+		sbp.content_margin_left = 10
+		sbp.content_margin_right = 10
+		tag.add_theme_stylebox_override("normal", sbp)
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		vit.add_child(tag)
 	var st := E.stats()
 	var pw := _rotulo("Poder %d" % E.poder(), 20, OURO)
 	pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

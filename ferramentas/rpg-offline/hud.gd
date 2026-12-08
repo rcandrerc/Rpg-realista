@@ -554,7 +554,8 @@ func _seta_missao() -> void:
 		return
 	var c := cam.unproject_position(hp + Vector3(0, 0.05, 0))
 	var pul := 0.5 + 0.5 * sin(E.relogio * 4.0)
-	var ponta := c + d2 * (84.0 + pul * 6.0)
+	# anel achatado no chão (perspectiva): para a frente fica nas pernas, não cobre o corpo dela
+	var ponta := c + Vector2(d2.x * (110.0 + pul * 6.0), d2.y * (50.0 + pul * 4.0))
 	var lado := d2.orthogonal()
 	var tri := PackedVector2Array([ponta + d2 * 22.0, ponta + lado * 14.0, ponta - lado * 14.0])
 	draw_colored_polygon(tri, Color(1.0, 0.85, 0.25, 0.75 + 0.25 * pul))
