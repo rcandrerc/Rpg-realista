@@ -54,13 +54,52 @@ func ligar_mascara(mat: ShaderMaterial) -> bool:
 	mat.set_shader_parameter("com_mascara", 1.0)
 	return true
 
+# FPS (Poco do André, 08/12): a altura do chão é perguntada dezenas de vezes por quadro (a sonda de parede correndo
+# pede 31 pontos) e cada leitura mundo_g.x0, monte.passo, L.R... é uma busca no dicionário. O tamanho das grades do
+# mundo e da montanha e a caixa dos lagos ficam copiados aqui em variáveis com tipo (mundo_g, monte e lagos só são
+# montados no _init): os mesmos números e a mesma conta, sem as buscas. As alturas (h) não: a base do clã aplaina o
+# chão trocando o mundo_g.h (base_cla.gd _chao_das_bases), então elas são lidas do dicionário a cada vez
+var _mg := false # tem grade do mundo (= not mundo_g.is_empty())
+var _mg_x0 := 0.0
+var _mg_z0 := 0.0
+var _mg_passo := 1.0
+var _mg_nx := 0
+var _mg_nz := 0
+var _mt := false # tem grade da montanha (= not monte.is_empty())
+var _mt_x0 := 0.0
+var _mt_z0 := 0.0
+var _mt_passo := 1.0
+var _mt_n := 0
+var _lg_cx := PackedFloat64Array() # x, z, R de cada lago (a caixa do no_lago), na ordem de lagos
+var _tem_relevo := false # lagos, montanha ou mundo (a altura soma o relevo)
+func _ler_grades() -> void:
+	_mg = not mundo_g.is_empty()
+	if _mg:
+		_mg_x0 = mundo_g.x0
+		_mg_z0 = mundo_g.z0
+		_mg_passo = mundo_g.passo
+		_mg_nx = mundo_g.nx
+		_mg_nz = mundo_g.nz
+	_mt = not monte.is_empty()
+	if _mt:
+		_mt_x0 = monte.x0
+		_mt_z0 = monte.z0
+		_mt_passo = monte.passo
+		_mt_n = monte.n
+	_lg_cx = PackedFloat64Array()
+	for L in lagos:
+		_lg_cx.append(L.x)
+		_lg_cx.append(L.z)
+		_lg_cx.append(L.R)
+	_tem_relevo = not lagos.is_empty() or not monte.is_empty() or not mundo_g.is_empty()
+
 func altura_mundo(x: float, z: float) -> float:
-	if mundo_g.is_empty():
+	if not _mg:
 		return 0.0
-	var fx: float = (x - mundo_g.x0) / mundo_g.passo
-	var fz: float = (z - mundo_g.z0) / mundo_g.passo
-	var nx: int = mundo_g.nx
-	if fx < 0.0 or fz < 0.0 or fx >= nx - 1 or fz >= int(mundo_g.nz) - 1:
+	var fx: float = (x - _mg_x0) / _mg_passo
+	var fz: float = (z - _mg_z0) / _mg_passo
+	var nx: int = _mg_nx
+	if fx < 0.0 or fz < 0.0 or fx >= nx - 1 or fz >= _mg_nz - 1:
 		return -7.0
 	var ix := int(fx)
 	var iz := int(fz)
@@ -222,6 +261,7 @@ func _init(mundo: Dictionary) -> void:
 		solidos.append(r)
 		if r.casa:
 			casas.append(r)
+	_ler_grades()
 
 func altura_casa(c: Dictionary, x: float, z: float) -> float:
 	if c.has("cel"):
@@ -396,30 +436,50 @@ static func _suave(a: float, b: float, t: float) -> float:
 
 # {lago, fundo, d} ou vazio fora da água
 func no_lago(x: float, z: float) -> Dictionary:
-	for L in lagos:
-		if absf(x - L.x) > L.R or absf(z - L.z) > L.R:
-			continue
-		var d := margem_lago(L, x, z)
-		if d >= 1.0:
-			continue
-		var f: float = L.fundo
-		var p: float = f * (0.12 * _suave(1.0, 0.85, d) + 0.88 * _suave(0.85, 0.35, d)) if f > 1.5 else f * _suave(1.0, 0.55, d) * (0.55 + 0.45 * _suave(0.55, 0.1, d))
-		return {"lago": L, "fundo": p, "d": d}
-	if not mundo_g.is_empty(): # o mar (FASE 3)
+	if _lago_em(x, z):
+		return {"lago": _ag_L, "fundo": _ag_fundo, "d": _ag_d}
+	if _mg: # o mar (FASE 3)
 		var hm := altura_mundo(x, z)
 		if hm < 0.0:
 			return {"lago": MAR, "fundo": -hm, "d": 0.5}
 	return {}
 
+# o lago em (x, z), a mesma conta do no_lago sem montar o dicionário (FPS, 08/12): true e o lago, o fundo e o d em _ag_*
+var _ag_L: Dictionary = {}
+var _ag_fundo := 0.0
+var _ag_d := 0.0
+func _lago_em(x: float, z: float) -> bool:
+	if _lg_cx.size() != lagos.size() * 3:
+		_ler_grades()
+	for i in lagos.size():
+		var k := i * 3
+		if absf(x - _lg_cx[k]) > _lg_cx[k + 2] or absf(z - _lg_cx[k + 1]) > _lg_cx[k + 2]:
+			continue
+		var L: Dictionary = lagos[i]
+		var d := margem_lago(L, x, z)
+		if d >= 1.0:
+			continue
+		var f: float = L.fundo
+		var p: float = f * (0.12 * _suave(1.0, 0.85, d) + 0.88 * _suave(0.85, 0.35, d)) if f > 1.5 else f * _suave(1.0, 0.55, d) * (0.55 + 0.45 * _suave(0.55, 0.1, d))
+		_ag_L = L
+		_ag_fundo = p
+		_ag_d = d
+		return true
+	return false
+
+# na água de um lago ou do mar? (= not no_lago(x, z).is_empty(), sem montar o dicionário)
+func na_agua(x: float, z: float) -> bool:
+	return _lago_em(x, z) or (_mg and altura_mundo(x, z) < 0.0)
+
 func altura_montanha(x: float, z: float) -> float:
 	return maxf(0.0, altura_mundo(x, z)) + _so_montanha(x, z)
 
 func _so_montanha(x: float, z: float) -> float:
-	if monte.is_empty():
+	if not _mt:
 		return 0.0
-	var fx: float = (x - monte.x0) / monte.passo
-	var fz: float = (z - monte.z0) / monte.passo
-	var n: int = monte.n
+	var fx: float = (x - _mt_x0) / _mt_passo
+	var fz: float = (z - _mt_z0) / _mt_passo
+	var n: int = _mt_n
 	if fx < 0.0 or fz < 0.0 or fx >= n - 1 or fz >= n - 1:
 		return 0.0
 	var ix := int(fx)
@@ -436,16 +496,22 @@ func relevo(x: float, z: float) -> float:
 	return altura_montanha(x, z) - (float(L.fundo) if not L.is_empty() else 0.0)
 
 # onde os pés ficam: igual ao relevo, menos na água funda (boia com a água no peito)
+# (FPS, 08/12: a altura do mundo sai uma vez só, para a montanha e para o mar, e o lago vem do _lago_em sem dicionário)
 func chao_relevo(x: float, z: float) -> float:
-	var mt := altura_montanha(x, z)
-	var L := no_lago(x, z)
-	if L.is_empty():
+	var hm := altura_mundo(x, z)
+	var mt := maxf(0.0, hm) + _so_montanha(x, z) # (= altura_montanha)
+	var f: float # o fundo da água (no_lago)
+	if _lago_em(x, z):
+		f = _ag_fundo
+	elif _mg and hm < 0.0: # o mar
+		f = -hm
+	else:
 		return mt
-	return maxf(mt - float(L.fundo), minf(mt, float(agua.nivel)) - float(agua.peito))
+	return maxf(mt - f, minf(mt, float(agua.nivel)) - float(agua.peito))
 
 # quanto da água cobre quem está em (x, y, z) (0 = seco)
 func agua_no_corpo(x: float, z: float, y: float) -> float:
-	if (lagos.is_empty() and mundo_g.is_empty()) or no_lago(x, z).is_empty():
+	if (lagos.is_empty() and mundo_g.is_empty()) or not na_agua(x, z):
 		return 0.0
 	if y < float(agua.nivel) and not dentro_caverna(x, z, y + 0.3).is_empty():
 		return 0.0 # dungeon debaixo do mar (Coração de Cristal, 2026-12-03): lá embaixo é rocha seca, não água
@@ -474,6 +540,8 @@ func _refazer_grade_sol() -> void:
 	_casas_n = casas.size()
 	_sol_grade = {}
 	_casas_grade = {}
+	_sol_pre = {}
+	_casas_pre = {}
 	for i in solidos.size():
 		solidos[i]._i = i # número do sólido, para quem junta de várias casas não repetir (main.gd distancia_livre)
 	for par in [[solidos, _sol_grade], [casas, _casas_grade]]:
@@ -498,10 +566,40 @@ func casas_em(x: float, z: float) -> Array:
 		_refazer_grade_sol()
 	return _casas_grade.get(Vector2i(floori(x / SOL_G), floori(z / SOL_G)), _NADA)
 
+# FPS (Poco do André, 08/12): na vila cada ponto tem ~8 peças na casa de 4 m e a altura chamava altura_na de todas
+# (uma chamada e várias buscas no dicionário por peça), mesmo das que nem chegam no ponto. Agora cada casa da grade
+# guarda, na primeira consulta, os números das peças dela (na mesma ordem) e a altura (e o teto) pula, antes de chamar,
+# a peça que daria -1 de qualquer jeito, com a mesma conta de altura_na/altura_casa: a base acima de y + ACIMA, o ponto
+# fora do círculo (R) e, na peça de casa, fora da caixa girada (cos, sen, hw, hd). O telhado construído (cel) não tem
+# círculo nem essa caixa na conta dele (altura_telhado olha x0..x1): R², hw e hd = INF, nunca é pulado por isso; a pedra
+# não tem a caixa (hw = hd = INF). As peças não mudam depois de entrar na lista (quem mexe troca a peça e chama
+# solidos_mudaram(), que apaga isto): o resultado é o mesmo.
+const PRE := 8 # números por peça: x, z, R², base, cos, sen, hw, hd
+var _sol_pre := {} # casa da grade -> PackedFloat64Array (PRE por peça de _sol_grade[casa])
+var _casas_pre := {} # o mesmo para _casas_grade (teto)
+static func _pre_pecas(l: Array) -> PackedFloat64Array:
+	var p := PackedFloat64Array()
+	p.resize(l.size() * PRE)
+	for i in l.size():
+		var r: Dictionary = l[i]
+		var k := i * PRE
+		var R = r.get("R")
+		var cel: bool = r.casa and r.has("cel")
+		var caixa: bool = r.casa and not cel and R != null and r.has("cos") and r.has("sen") and r.has("hw") and r.has("hd")
+		p[k] = r.x
+		p[k + 1] = r.z
+		p[k + 2] = INF if R == null or cel else float(R) * float(R)
+		p[k + 3] = r.base
+		p[k + 4] = float(r.cos) if caixa else 0.0
+		p[k + 5] = float(r.sen) if caixa else 0.0
+		p[k + 6] = float(r.hw) if caixa else INF
+		p[k + 7] = float(r.hd) if caixa else INF
+	return p
+
 var n_altura := 0 # chamadas da altura desde o começo (resumo de cada minuto, lentidao.gd: quantas por quadro)
 func altura(x: float, z: float, y := INF) -> float:
 	n_altura += 1
-	var h := chao_relevo(x, z) if (not lagos.is_empty() or not monte.is_empty() or not mundo_g.is_empty()) else 0.0
+	var h := chao_relevo(x, z) if _tem_relevo else 0.0
 	# caverna da montanha: dentro do túnel e abaixo do teto dele, o chão é o da caverna
 	var cv := chao_caverna(x, z, y)
 	var topo := INF # fase 2 das dungeons (2026-12-03): lá embaixo, casa ou pedra em cima da rocha não vira chão
@@ -510,10 +608,32 @@ func altura(x: float, z: float, y := INF) -> float:
 		var dc := dentro_caverna(x, z, y)
 		if not dc.is_empty():
 			topo = float(dc.y) + float(dc.teto)
-	for r in solidos_em(x, z):
-		var a := altura_na(r, x, z, y)
-		if a > h and a >= 0.0 and a < topo: # -1 = fora da peça (no lago o chão fica abaixo de -1)
-			h = a
+	if _sol_sujo or solidos.size() != _sol_n or casas.size() != _casas_n:
+		_refazer_grade_sol()
+	var c := Vector2i(floori(x / SOL_G), floori(z / SOL_G)) # (= solidos_em)
+	var l: Array = _sol_grade.get(c, _NADA)
+	if not l.is_empty():
+		var pv = _sol_pre.get(c)
+		if pv == null:
+			pv = _pre_pecas(l)
+			_sol_pre[c] = pv
+		var pre: PackedFloat64Array = pv
+		var yb := y + ACIMA
+		for i in l.size():
+			var k := i * PRE
+			if pre[k + 3] > yb: # (altura_na: base acima, -1)
+				continue
+			var dx := x - pre[k]
+			var dz := z - pre[k + 1]
+			if dx * dx + dz * dz > pre[k + 2]: # (altura_na/altura_casa: fora do círculo, -1)
+				continue
+			var lx := dx * pre[k + 4] - dz * pre[k + 5]
+			var lz := dx * pre[k + 5] + dz * pre[k + 4]
+			if absf(lx) > pre[k + 6] or absf(lz) > pre[k + 7]: # (altura_casa: fora da caixa, -1)
+				continue
+			var a := altura_na(l[i], x, z, y)
+			if a > h and a >= 0.0 and a < topo: # -1 = fora da peça (no lago o chão fica abaixo de -1)
+				h = a
 	if not tampos.is_empty():
 		h = maxf(h, tampo_em(x, z))
 	if not moveis.is_empty():
@@ -596,7 +716,7 @@ func por_tampos(l: Array, minimo: float, maximo: float) -> void:
 
 func tampo_em(x: float, z: float) -> float:
 	var h := -INF
-	for t in tampos.get(Vector2i(floori(x / 6.0), floori(z / 6.0)), []):
+	for t in tampos.get(Vector2i(floori(x / 6.0), floori(z / 6.0)), _NADA): # (_NADA: sem montar um [] novo a cada chamada)
 		var dx: float = x - t.x
 		var dz: float = z - t.z
 		if t.alto > h and dx * dx + dz * dz <= t.r * t.r:
@@ -606,12 +726,37 @@ func tampo_em(x: float, z: float) -> float:
 # a parte de baixo da peça suspensa mais baixa acima de quem está ali (INF se céu aberto)
 func teto(x: float, z: float, y: float) -> float:
 	var t := INF
-	var cv := dentro_caverna(x, z, y)
-	if not cv.is_empty():
-		t = float(cv.y) + float(cv.teto) # o teto da caverna
-	for r in casas_em(x, z):
-		if r.base > y + ACIMA and r.base < t and altura_casa(r, x, z) >= 0.0:
-			t = r.base
+	if not _longe_de_caverna(x, z, y):
+		var cv := _dentro_caverna_l(_cav_tl, _cav_dl, x, z, y) # (= dentro_caverna)
+		if not cv.is_empty():
+			t = float(cv.y) + float(cv.teto) # o teto da caverna
+	if _sol_sujo or solidos.size() != _sol_n or casas.size() != _casas_n:
+		_refazer_grade_sol()
+	var c := Vector2i(floori(x / SOL_G), floori(z / SOL_G)) # (= casas_em)
+	var l: Array = _casas_grade.get(c, _NADA)
+	if l.is_empty():
+		return t
+	var pv = _casas_pre.get(c)
+	if pv == null:
+		pv = _pre_pecas(l)
+		_casas_pre[c] = pv
+	var pre: PackedFloat64Array = pv
+	var yb := y + ACIMA
+	for i in l.size():
+		var k := i * PRE
+		var b := pre[k + 3]
+		if not (b > yb and b < t): # (r.base > y + ACIMA and r.base < t)
+			continue
+		var dx := x - pre[k]
+		var dz := z - pre[k + 1]
+		if dx * dx + dz * dz > pre[k + 2]: # (altura_casa: fora do círculo, -1)
+			continue
+		var lx := dx * pre[k + 4] - dz * pre[k + 5]
+		var lz := dx * pre[k + 5] + dz * pre[k + 4]
+		if absf(lx) > pre[k + 6] or absf(lz) > pre[k + 7]: # (altura_casa: fora da caixa, -1)
+			continue
+		if altura_casa(l[i], x, z) >= 0.0:
+			t = b
 	return t
 
 func rocha_em(x: float, z: float, y: float):
@@ -703,6 +848,10 @@ func no_tunel(x: float, z: float, extra := 0.0) -> Dictionary:
 	var l = _tun_ix.get(floori(x / TUNEL_G) * 10007 + floori(z / TUNEL_G))
 	if l == null:
 		return {}
+	return _no_tunel_l(l, x, z, extra)
+
+# o resto do no_tunel, com a lista do índice já pega (l = os túneis da casa do ponto)
+func _no_tunel_l(l: Array, x: float, z: float, extra: float) -> Dictionary:
 	for i in l:
 		if i < 0:
 			var c := _no_tunel_em(tunel, tunel_grade, tunel_caixa, x, z, extra)
@@ -774,25 +923,56 @@ func caverna_na_caixa(r: Rect2) -> bool:
 			return true
 	return false
 
+# nenhuma caverna nem dungeon responde em (x, z) para quem está na altura y? Com a casa do ponto vazia nos dois índices
+# (os mesmos do no_tunel e do no_dungeon), os dois dariam vazio. FPS (08/12): a altura e o teto perguntavam os dois (e
+# montavam dois {} vazios) em todo ponto, e quase nunca tem caverna ali. A dungeon só vale abaixo do teto dela
+# (y < topo - 0,2 no chao_caverna e no dentro_caverna): em cima dela, na superfície (y >= o teto mais alto das dungeons
+# naquela casa - 0,2, _topo_da_casa), ela também não responde e nem é olhada. As listas dos índices nessa casa ficam em
+# _cav_tl e _cav_dl (vazia quando ela não responde), para quem continua a conta não buscar de novo
+var _cav_tl = null # os túneis da casa de 4 m do último _longe_de_caverna (null = nenhum)
+var _cav_dl: Array = _NADA # as dungeons da casa de DG_G m dele
+func _longe_de_caverna(x: float, z: float, y: float) -> bool:
+	if _tun_ix_n != tuneis_mundo.size() or _tun_ix_m != tunel.size():
+		_indice_tuneis()
+	_cav_tl = _tun_ix.get(floori(x / TUNEL_G) * 10007 + floori(z / TUNEL_G))
+	_cav_dl = _NADA
+	if not dungeons.is_empty():
+		if _dg_ix_n != dungeons.size():
+			_indice_dungeons()
+		var c := Vector2i(floori(x / DG_G), floori(z / DG_G))
+		var l: Array = _dg_ix.get(c, _NADA)
+		if not l.is_empty() and not (y >= _topo_da_casa(c, l) - 0.2):
+			_cav_dl = l
+	return _cav_tl == null and _cav_dl.is_empty()
+
 func chao_caverna(x: float, z: float, y := INF) -> float:
-	var c := no_tunel(x, z)
+	if _longe_de_caverna(x, z, y):
+		return NAN # (no_tunel e no_dungeon vazios)
+	var dl: Array = _cav_dl
+	var c: Dictionary = _no_tunel_l(_cav_tl, x, z, 0.0) if _cav_tl != null else {} # (= no_tunel)
 	var h := NAN
 	if not c.is_empty() and y < float(c.y) + float(c.teto) - 0.2:
 		h = float(c.y)
 	# dungeons de grade (shared/dungeon.js, André 2026-12-03): o chão delas vale para quem está abaixo do teto
 	if y < INF and not dungeons.is_empty():
-		var d := no_dungeon(x, z)
+		var d := _no_dungeon_l(dl, x, z) # (= no_dungeon)
 		if not d.is_empty() and y < float(d.topo) - 0.2 and (is_nan(h) or float(d.y) < h):
 			h = float(d.y)
 	return h
 
 # dentro da caverna (no túnel e abaixo do teto): o trecho, ou vazio. Na dungeon de grade: {id "", s grande, y, teto, dg}
 func dentro_caverna(x: float, z: float, y: float) -> Dictionary:
-	var c := no_tunel(x, z)
+	if _longe_de_caverna(x, z, y):
+		return {} # (no_tunel e no_dungeon vazios)
+	return _dentro_caverna_l(_cav_tl, _cav_dl, x, z, y)
+
+# o resto do dentro_caverna, com as listas dos índices já pegas (_longe_de_caverna)
+func _dentro_caverna_l(tl, dl: Array, x: float, z: float, y: float) -> Dictionary:
+	var c: Dictionary = _no_tunel_l(tl, x, z, 0.0) if tl != null else {} # (= no_tunel)
 	if not c.is_empty() and y < float(c.y) + float(c.teto) - 0.2:
 		return c
 	if not dungeons.is_empty():
-		var d := no_dungeon(x, z)
+		var d := _no_dungeon_l(dl, x, z) # (= no_dungeon)
 		if not d.is_empty() and y < float(d.topo) - 0.2:
 			return {"id": "", "s": 1e6, "y": d.y, "teto": d.teto, "dg": d.dg}
 	return {}
@@ -836,6 +1016,7 @@ var _dg_ix_n := -1
 func _indice_dungeons() -> void:
 	_dg_ix_n = dungeons.size()
 	_dg_ix = {}
+	_dg_topo = {}
 	for D in dungeons:
 		var r: Rect2 = D.caixa
 		for i in range(floori(r.position.x / DG_G), floori(r.end.x / DG_G) + 1):
@@ -845,11 +1026,55 @@ func _indice_dungeons() -> void:
 					_dg_ix[c] = []
 				_dg_ix[c].append(D)
 
+# o teto mais alto (m) que o no_dungeon pode dar num ponto da casa c (FPS 08/12, _longe_de_caverna): o maior teto[k] / 100
+# entre os pontos da grade que um ponto da casa alcança (o round do no_dungeon, com 1 de folga para cada lado). Na rocha o
+# teto é DG_ROCHA, bem abaixo de tudo. Medido só quando a casa é perguntada pela primeira vez, no máximo _dg_topo_lim
+# casas por quadro (uns 4 mil números cada): casa ainda não medida dá INF, e a dungeon segue valendo (a conta de antes)
+var _dg_topo := {} # casa de DG_G m -> o teto mais alto (m) das dungeons dela, das casas já medidas
+var _dg_topo_lim := 2
+var _dg_topo_q := -1
+var _dg_topo_feitas := 0
+func _topo_da_casa(c: Vector2i, l: Array) -> float:
+	var tm = _dg_topo.get(c)
+	if tm != null:
+		return tm
+	var q := Engine.get_process_frames()
+	if q != _dg_topo_q:
+		_dg_topo_q = q
+		_dg_topo_feitas = 0
+	if _dg_topo_feitas >= _dg_topo_lim:
+		return INF
+	_dg_topo_feitas += 1
+	var t := -INF
+	for D in l:
+		var ps: float = D.passo
+		var nx: int = D.nx
+		var i0 := maxi(0, floori((c.x * DG_G - float(D.x0)) / ps) - 1)
+		var i1 := mini(nx - 1, ceili(((c.x + 1) * DG_G - float(D.x0)) / ps) + 1)
+		var j0 := maxi(0, floori((c.y * DG_G - float(D.z0)) / ps) - 1)
+		var j1 := mini(int(D.nz) - 1, ceili(((c.y + 1) * DG_G - float(D.z0)) / ps) + 1)
+		if i0 > i1 or j0 > j1:
+			continue
+		var tp: PackedInt32Array = D.teto
+		var mx := DG_ROCHA
+		for j in range(j0, j1 + 1):
+			var k := j * nx
+			for i in range(k + i0, k + i1 + 1):
+				if tp[i] > mx:
+					mx = tp[i]
+		t = maxf(t, mx / 100.0)
+	_dg_topo[c] = t
+	return t
+
 # chão e teto em (x, z): {y, teto (altura acima do chão), topo (y do teto), dg (id)}, ou vazio na rocha (= noDungeon)
 func no_dungeon(x: float, z: float) -> Dictionary:
 	if _dg_ix_n != dungeons.size():
 		_indice_dungeons()
-	for D in _dg_ix.get(Vector2i(floori(x / DG_G), floori(z / DG_G)), _NADA):
+	return _no_dungeon_l(_dg_ix.get(Vector2i(floori(x / DG_G), floori(z / DG_G)), _NADA), x, z)
+
+# o resto do no_dungeon, com a lista do índice já pega (l = as dungeons da casa do ponto)
+func _no_dungeon_l(l: Array, x: float, z: float) -> Dictionary:
+	for D in l:
 		if not (D.caixa as Rect2).has_point(Vector2(x, z)):
 			continue
 		var nx: int = D.nx
