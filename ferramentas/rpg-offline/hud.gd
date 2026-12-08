@@ -217,6 +217,8 @@ func _draw() -> void:
 	var cm: Dictionary = E.s.get("comida", {})
 	if float(cm.get("resta", 0.0)) > 0.0 and D.ITENS.has(cm.get("id", "")):
 		ef.append(["%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], D.ITENS[cm.id].cor])
+	if float(E.s.get("descansado", 0.0)) > 0.0:
+		ef.append(["Descansado %d min" % int(ceil(float(E.s.descansado) / 60.0)), Color(1, 0.8, 0.5)])
 	var dz: Dictionary = E.s.get("desejo", {})
 	if float(dz.get("resta", 0.0)) > 0.0:
 		ef.append(["Desejo %d min" % int(ceil(float(dz.resta) / 60.0)), Color(0.85, 0.85, 1.0)])

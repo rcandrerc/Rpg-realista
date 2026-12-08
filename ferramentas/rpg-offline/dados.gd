@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Kit de Acampamento (Bancada): monte uma fogueira no mundo para recuperar vida e mana e ganhar o bônus Descansado (+10% de experiência por 10 min).",
 		"Roda da Fortuna na vila (perto da Loja): um giro grátis por dia e até 5 extras com ouro.",
 		"Espectros: à noite alguns monstros nascem fantasmagóricos e rendem mais.",
 		"Pasto na vila (noroeste) com vaca, ovelhas, porco e lhama.",
@@ -573,6 +574,7 @@ const ITENS := {
 	"prato_ensopado": {"nome": "Ensopado de Robalo", "tipo": "poc", "tier": 1, "preco": 80, "cor": Color(0.95, 0.65, 0.4), "comida": {"atk_p": 10.0, "def_p": 10.0}},
 	"prato_moqueca": {"nome": "Moqueca de Garoupa", "tipo": "poc", "tier": 2, "preco": 180, "cor": Color(1.0, 0.5, 0.3), "comida": {"atk_p": 15.0, "hp_p": 15.0}},
 	"prato_banquete": {"nome": "Banquete Dourado", "tipo": "poc", "tier": 3, "preco": 900, "cor": Color(1.0, 0.85, 0.3), "comida": {"atk_p": 20.0, "hp_p": 20.0, "def_p": 20.0, "xp": 20.0}},
+	"kit_acampar": {"nome": "Kit de Acampamento", "tipo": "poc", "tier": 0, "preco": 30, "cor": Color(1.0, 0.65, 0.3), "acampar": true},
 	"mapa_tesouro": {"nome": "Diário do Explorador", "tipo": "poc", "tier": 0, "preco": 120, "cor": Color(0.95, 0.75, 0.4), "mapa_x": true},
 	"oleo_chama": {"nome": "Óleo Flamejante", "tipo": "poc", "tier": 0, "preco": 60, "cor": Color(1.0, 0.5, 0.2), "oleo": "chama"},
 	"oleo_eco": {"nome": "Óleo do Eco", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(0.7, 0.85, 1.0), "oleo": "eco"},
@@ -608,6 +610,7 @@ static func receitas() -> Array:
 		r.append({"est": "forja", "faz": "barra_" + m, "q": 1, "pede": {"minerio_" + m: 3}, "ouro": 2 + t * 6, "nv": 1})
 	for t in 6:
 		r.append({"est": "bancada", "faz": "chave_%d" % t, "q": 1, "pede": {"frag_%d" % t: 8, "madeira_" + MADEIRAS[t]: 4}, "ouro": 20 + t * 40, "nv": MUNDOS[t].nv[0]})
+	r.append({"est": "bancada", "faz": "kit_acampar", "q": 1, "pede": {"madeira_carvalho": 6, "erva_vida": 2}, "ouro": 20, "nv": 5})
 	r.append({"est": "alquimia", "faz": "pocao_vida", "q": 3, "pede": {"erva_vida": 2}, "ouro": 2, "nv": 1})
 	r.append({"est": "alquimia", "faz": "pocao_mana", "q": 3, "pede": {"erva_mana": 2}, "ouro": 4, "nv": 1})
 	r.append({"est": "alquimia", "faz": "pocao_vida_g", "q": 3, "pede": {"flor_deserto": 2, "erva_vida": 2}, "ouro": 15, "nv": 100})

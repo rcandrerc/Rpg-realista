@@ -295,6 +295,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	trocar_pet()
 	trocar_merc()
 	_memorias_montar()
+	_acamp_apagar()
 	_mover_camera(1.0)
 
 # ================= laço =================
@@ -1113,6 +1114,11 @@ func _process(dt: float) -> void:
 			E.aviso("O desejo da estrela se cumpriu e acabou", Color(0.85, 0.8, 0.7))
 	_estrela_tick(t)
 	_arco_tick(t)
+	_acamp_tick(dt)
+	if float(E.s.get("descansado", 0.0)) > 0.0:
+		E.s.descansado = float(E.s.descansado) - dt
+		if float(E.s.descansado) <= 0.0:
+			E.aviso("O bônus Descansado acabou", Color(0.85, 0.8, 0.7))
 	var st := E.stats()
 	if heroi.morto:
 		if t > morto_ate:
@@ -2056,6 +2062,8 @@ func usar_item(id: String) -> void:
 	var it: Dictionary = D.ITENS[id]
 	if it.has("mapa_x") and not _ler_diario():
 		return
+	if it.has("acampar") and not _acampar():
+		return
 	if not E.gastar({id: 1}):
 		return
 	var st := E.stats()
@@ -2078,6 +2086,105 @@ func usar_item(id: String) -> void:
 		E.s.buff_xp = float(E.s.buff_xp) + 1800.0
 		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))
 	som("pegar", 1.4)
+
+# ================= acampamento: fogueira montada no mundo =================
+const ACAMP_DUR := 120.0
+var acamp := {}
+func _acampar() -> bool:
+	if lugar != "mundo":
+		E.aviso("Só dá para acampar nos mundos, longe da vila e das masmorras", Color(1, 0.6, 0.5))
+		return false
+	if not acamp.is_empty():
+		E.aviso("Já tem uma fogueira acesa por perto", Color(1, 0.6, 0.5))
+		return false
+	for m in monstros:
+		if is_instance_valid(m) and not m.morto and m.position.distance_to(heroi.position) < 10.0:
+			E.aviso("Monstros perto demais para acampar", Color(1, 0.6, 0.5))
+			return false
+	var fr := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+	var p := heroi.position + fr * 1.8
+	p.y = mapa.altura(p.x, p.z)
+	var no := Node3D.new()
+	add_child(no)
+	no.position = p
+	var casca := StandardMaterial3D.new()
+	casca.albedo_color = Color(0.36, 0.23, 0.13)
+	casca.roughness = 0.9
+	for k in 5:
+		var tora := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.07
+		cm.bottom_radius = 0.09
+		cm.height = 1.0
+		tora.mesh = cm
+		tora.material_override = casca
+		var piv := Node3D.new()
+		piv.rotation.y = TAU * k / 5.0
+		no.add_child(piv)
+		tora.position = Vector3(0.24, 0.36, 0)
+		tora.rotation.z = 0.55
+		piv.add_child(tora)
+	var pedra := StandardMaterial3D.new()
+	pedra.albedo_color = Color(0.45, 0.43, 0.4)
+	pedra.roughness = 1.0
+	for k in 9:
+		var pd := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.14
+		sm.height = 0.18
+		sm.radial_segments = 8
+		sm.rings = 4
+		pd.mesh = sm
+		pd.material_override = pedra
+		var a := TAU * k / 9.0
+		pd.position = Vector3(cos(a) * 0.62, 0.05, sin(a) * 0.62)
+		pd.scale = Vector3(1.0 + 0.3 * sin(k * 2.1), 1.0, 1.0)
+		no.add_child(pd)
+	var fogo: GPUParticles3D = mapa._chama()
+	fogo.position = Vector3(0, 0.3, 0)
+	fogo.scale = Vector3.ONE * 2.6
+	fogo.amount = 28
+	no.add_child(fogo)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.6, 0.3)
+	luz.light_energy = 2.4
+	luz.omni_range = 10.0
+	luz.position = Vector3(0, 1.0, 0)
+	no.add_child(luz)
+	acamp = {"no": no, "luz": luz, "resta": ACAMP_DUR, "perto": 0.0, "deu": false}
+	E.aviso("Fogueira acesa! Fique perto para descansar.", Color(1, 0.75, 0.4))
+	som("pegar", 0.8)
+	return true
+
+func _acamp_apagar() -> void:
+	if not acamp.is_empty() and is_instance_valid(acamp.no):
+		acamp.no.queue_free()
+	acamp = {}
+
+func _acamp_tick(dt: float) -> void:
+	if acamp.is_empty():
+		return
+	acamp.resta = float(acamp.resta) - dt
+	if is_instance_valid(acamp.luz):
+		acamp.luz.light_energy = 2.2 + sin(E.relogio * 11.0) * 0.2 + sin(E.relogio * 5.3) * 0.15
+	if float(acamp.resta) <= 0.0:
+		E.aviso("A fogueira se apagou", Color(0.85, 0.8, 0.7))
+		_acamp_apagar()
+		return
+	if heroi.morto:
+		return
+	var d: float = heroi.position.distance_to(acamp.no.position)
+	if d < 4.0:
+		var st := E.stats()
+		E.s.hp = minf(st.hp, float(E.s.hp) + st.hp * 0.04 * dt)
+		E.s.mp = minf(st.mp, float(E.s.mp) + st.mp * 0.05 * dt)
+		acamp.perto = float(acamp.perto) + dt
+		if float(acamp.perto) >= 5.0 and not acamp.deu:
+			acamp.deu = true
+			E.s["descansado"] = 600.0
+			E.s.contas["acampamentos"] = int(E.s.contas.get("acampamentos", 0)) + 1
+			E.aviso("Descansado: +10% de experiência por 10 min", Color(1, 0.85, 0.5))
+			_particulas(heroi.position + Vector3(0, 1.0, 0), Color(1, 0.8, 0.4), 18, 2.0, 0.6, 0.1, -1.0, 90.0)
 
 var morador_perto = null
 func falar_morador() -> void:
@@ -2547,6 +2654,8 @@ func _matou(m: Monstro) -> void:
 		xp *= 1.2
 	if m.has_meta("sangue"):
 		xp *= 2.0
+	if float(E.s.get("descansado", 0.0)) > 0.0:
+		xp *= 1.1
 	if m.has_meta("espectro"):
 		xp *= 1.5
 		if randf() < 0.3:
