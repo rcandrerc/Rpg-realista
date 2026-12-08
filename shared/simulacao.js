@@ -5446,7 +5446,7 @@ export class Simulacao {
     if (j.pesca) this.passoPesca(j, dt);
     if (j.fabrica && this.tempo >= j.fabrica.fim) this.passoFabrica(j);
     // totem (André 2026-11-10): passou perto, descobre; na área segura a vida volta mais rápido
-    const seguro = !j.morto && !j.criando && naAreaSegura(j.x, j.z);
+    const seguro = !j.morto && !j.criando && !j.caverna && naAreaSegura(j.x, j.z); // na gruta/dungeon o totem lá de cima não vale (2026-12-08)
     if (seguro) { const t = totemPerto(j.x, j.z, TOTENS.toque); if (t) this.tocarTotem(j, t); }
     if (!j.morto && j.vida < j.vidaMax) j.vida = Math.min(j.vidaMax, j.vida + j.st.regenVida * (luta ? REGEN.vidaCombate : 1) * (seguro ? TOTENS.regen : 1) * dt);
     if (j.escudo && j.escudo.ate <= this.tempo) j.escudo = null;
@@ -5551,8 +5551,10 @@ export class Simulacao {
     const t = TIPOS_INIMIGO[b.tipo];
     const lento = b.lento && b.lento.ate > this.tempo ? 1 - b.lento.k : 1;
     let alvo = this.maisPerto(b, b.bm ? b.arena.r * 2 : b.sp?.missao ? 45 : 14); // Escolta do Clã: a emboscada vem de longe para cima dos recrutas
-    if (alvo && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
-    if (alvo && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
+    // monstro da dungeon (b.cr) não olha o mundo de cima (André 2026-12-08: "os bichinhos estão me olhando sem atacar"):
+    // o salão debaixo de um totem ou de uma região fechada no mapa de cima deixava o monstro parado
+    if (alvo && !b.cr && naAreaSegura(alvo.x, alvo.z)) alvo = null; // totem (André 2026-11-10): lá dentro monstro não persegue; volta para casa
+    if (alvo && !b.cr && this.mobFechadoPara(b, alvo)) alvo = null; // região fechada para esse herói (André 2026-11-11): não sai atrás dele
     if (alvo && alvo.cenaAte > this.tempo) alvo = null; // vendo uma cena da história (cena()): o monstro deixa ele em paz
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
@@ -5591,7 +5593,7 @@ export class Simulacao {
             return;
           }
           if (dist(alvo, b) >= (b.bm ? COMBATE_BOSS.alcance + 0.6 : 2.4) || Math.abs(alvo.y - b.y) >= (b.bm ? 2.5 : 1.3)) return;
-          if (naAreaSegura(alvo.x, alvo.z)) return; // entrou na área do totem bem na hora do golpe
+          if (!b.cr && naAreaSegura(alvo.x, alvo.z)) return; // entrou na área do totem bem na hora do golpe
           this.ferir(alvo, (b.dano ?? t.dano) * (b.furia ? COMBATE_BOSS.furiaDano : 1), b);
         });
         if (Math.random() < 0.5) { b.vez = null; b.folgaAte = this.tempo + b.trava + CI.folga; } // passa a vez para quem está rodeando
@@ -5768,7 +5770,7 @@ export class Simulacao {
       if (f.ate <= this.tempo || f.b.morto) { this.camposBoss.splice(i, 1); continue; }
       if (f.t > 0) continue;
       f.t = 1;
-      for (const j of this.inimigosDe(f.b)) if (Math.hypot(j.x - f.x, j.z - f.z) < f.r && !naAreaSegura(j.x, j.z)) this.efeitoNoHeroi(j, f.sk.ef, f.b);
+      for (const j of this.inimigosDe(f.b)) if (Math.hypot(j.x - f.x, j.z - f.z) < f.r && !(!j.caverna && naAreaSegura(j.x, j.z))) this.efeitoNoHeroi(j, f.sk.ef, f.b);
     }
     this._bossT = (this._bossT ?? 0) - dt; if (this._bossT > 0) return;
     this._bossT = 1;
@@ -5923,7 +5925,7 @@ export class Simulacao {
   golpeBoss(b, j, sk, dano) {
     if (j.morto || j.tipo !== 'jogador') return;
     if (j.defesa >= 1 || j.arrancada) { this.evento({ t: 'esquiva', id: j.id, de: b.id }); return; } // rolou ou deu dash na hora: escapou
-    if (naAreaSegura(j.x, j.z)) return;
+    if (!j.caverna && naAreaSegura(j.x, j.z)) return;
     if (sk.dano > 0) this.ferir(j, dano * sk.dano, b);
     if (!j.morto) this.efeitoNoHeroi(j, sk.ef, b);
   }
@@ -5950,7 +5952,7 @@ export class Simulacao {
   }
   // um tique de sangramento, veneno ou queimadura: tira direto da vida (a defesa já valeu no golpe que causou)
   feridaDot(j, d) {
-    if (j.morto || naAreaSegura(j.x, j.z) || this.entrando(j)) return;
+    if (j.morto || (!j.caverna && naAreaSegura(j.x, j.z)) || this.entrando(j)) return;
     j.vida = Math.max(0, j.vida - d.n); j.combateAte = this.tempo + ESTAMINA.combate;
     if (j.bot && d.de && d.de.tipo !== 'jogador') j.golpeDe = golpeDe(d.de);
     this.evento({ t: 'dano', alvo: j.id, n: d.n, dot: d.k });

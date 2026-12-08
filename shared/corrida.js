@@ -10,7 +10,7 @@
 // - o chefe caiu: janela de DPS (1º ao 4º) e o baú de cada um (só ícones no app): sempre 1 peça Rara, poções, chance de Tomo,
 //   catalisadores e a relíquia em camadas (no máximo 1 por vitória, a mais alta que sair; pity só na mais alta). A 1ª vitória
 //   em cada dungeon garante a relíquia de baixo. Depois de CORRIDA.sair s todos voltam para fora do selo.
-import { CORRIDA, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
+import { CORRIDA, DUNGEONS, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
 import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon, pertoDaDungeon } from './dungeon.js';
 import { TUNEL, CAVERNA } from './caverna.js';
 import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
@@ -229,6 +229,25 @@ export const Corrida = {
   // tira j da dungeon: para fora do selo, no túnel da dungeon dela (o mesmo "chegou" da volta para a vila)
   // fora: 3 m para fora da boca da gruta, já no chão de cima (bot esquecido lá dentro, regra-bot.js sozinhoNaDungeonBot: no
   // túnel ele tentaria andar reto até o destino, para dentro da rocha, e voltaria para a dungeon)
+  // botão "Sair da dungeon" do app (André 2026-12-08: "tô aqui na sala preso, sem botão de sair da dungeon"): vivo, dentro
+  // da dungeon e fora de luta, sai pelo selo. Depois do chefe leva junto os bots do time que estão lá dentro (sem outro
+  // jogador lá); no meio da corrida sai só ele e a corrida segue para quem ficou (o passe já foi gasto)
+  sairDungeonPedido(id) {
+    const j = this.jogadores.get(id); if (!j || j.morto || j.criando || !j.caverna) return false;
+    const aviso = (texto) => { this.evento({ t: 'aviso', para: id, texto }); return false; };
+    if (!this.naDungeon(j)) return aviso('Você não está dentro de uma dungeon');
+    if ((j.combateAte || 0) > this.tempo) return aviso('Em luta! Saia da dungeon quando a luta acabar');
+    const C = this.corridaDe(j);
+    // sem corrida (acabou, ou nunca teve): a dungeon de onde ele está, para sair pelo túnel certo e não pelo da Montanha
+    const def = C?.def || DUNGEONS.find((d) => DUNGEONS_GRADE.some((D) => D.id === d.id && pertoDaDungeon(j.x, j.z, (j.y || 0) + 0.3) && noDungeon(D, j.x, j.z)));
+    this.sairDaDungeon(j, def);
+    if (C) {
+      const dentro = this.dentroDaCorrida(C);
+      if (!dentro.some((o) => !o.bot)) for (const b of dentro) if (b.bot && !b.morto) this.sairDaDungeon(b, def); // o time vem junto
+      this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dungeon' : 'Você saiu da dungeon. A corrida segue para quem ficou lá dentro' });
+    }
+    return true;
+  },
   sairDaDungeon(j, def, fora = false) {
     def ??= this.corridaDe(j)?.def;
     const T = def?.T || TUNEL, porta = def?.porta ?? CAVERNA.porta, passo = T.def?.passo || CAVERNA.passo;
@@ -294,6 +313,21 @@ export const Corrida = {
             this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
           }
           break;
+        }
+      }
+      // o time inteiro desce (André 2026-12-08: "estão no time, só que não entraram... tem alguém batendo lá em cima"): quem
+      // do time ficou para trás (na gruta, na boca do poço ou do lado de fora dela) e não é jogador desce para o salão 1
+      // quando um jogador do time já está lá embaixo. Vale igual para todo bot do time (recruta, líder aliado, qualquer um)
+      if (Pc && vivos.some((j) => !j.bot && Math.hypot(j.x - Pc.desce.x, j.z - Pc.desce.z) > 25)) {
+        const o = Pc.chega, B = C.D.nos[0];
+        for (const id of C.membros) {
+          const b = this.jogadores.get(id); if (!b?.bot || b.morto || (b.pocoT || 0) > this.tempo) continue;
+          const emCima = Math.hypot(b.x - B.x, b.z - B.z) < 40 && !(b.corrida === C.id && Math.hypot(b.x - B.x, b.z - B.z) > B.r * 2);
+          if (!emCima && !(b.caverna && !this.naDungeon(b))) continue;
+          const bx = b.x, bz = b.z, ox = o.x + (Math.random() - 0.5) * 2, oz = o.z + (Math.random() - 0.5) * 2;
+          Object.assign(b, { x: ox, y: o.y, z: oz, vy: 0, chao: true, acao: null, montado: null, pocoT: this.tempo + 3 });
+          b.corrida = C.id; b.caverna ||= { desde: this.tempo };
+          this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
         }
       }
       for (const w of C.ondas) { // reforço da onda grande: quando sobram poucos, vêm mais CORRIDA.reforco

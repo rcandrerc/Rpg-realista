@@ -2839,26 +2839,30 @@ export const DUNGEON_RIO = dungeonDoMundo({
 // (1, 5, 10 e a antecâmara 14) são calmos: quem cai renasce em paz. Planta conferida por ferramentas/testes/coracao-cristal.mjs
 // (sem degrau, sem buraco, teto alto, rocha por cima, tudo ligado). Luz: dungeon.gd LUZ_DG.cristal (tochas a cada 5,5 m,
 // cristais acesos nas paredes, luz mínima em todo canto)
+// Debaixo da ILHA, não do mar (André 2026-12-08: "os bots só me seguem, mas não me ajudam" nas primeiras salas): os bots
+// olham a terra e a água do mundo de cima (terraId, fundoAgua) e, com o dono "no mar", só nadavam atrás dele sem lutar.
+// O poço leva para longe da boca (a boca fica na costa): todo salão e galeria ficam debaixo da terra da ilha (teste
+// coracao-cristal.mjs)
 export const DUNGEON_CRISTAL = dungeonDoMundo({
   id: 'cristal', nome: 'Coração de Cristal', semente: 41, poco: true, mar: true,
-  base: -30, largCorr: 9, tetoCorr: 7,
+  base: -18, largCorr: 9, tetoCorr: 7,
   nos: [
     { x: 0, y: 2, r: 4, h: 0, tipo: 'boca' },
-    { x: -27, y: -23, r: 12, h: 0, tipo: 'sala' }, // 1 salão do poço (chegada, fogueira)
-    { x: -70, y: -17, r: 13, h: -1.5, tipo: 'sala' },
-    { x: -114, y: -30, r: 13, h: -3, tipo: 'sala' },
-    { x: -124, y: -76, r: 15, h: -3.5, tipo: 'sala' },
-    { x: -82, y: -100, r: 12, h: -5, tipo: 'sala' }, // 5 fogueira
-    { x: -40, y: -74, r: 14, h: -6.5, tipo: 'sala' },
-    { x: -2, y: -105, r: 13, h: -7, tipo: 'sala' },
-    { x: 42, y: -114, r: 16, h: -8.5, tipo: 'sala' }, // 8 o salão grande (elite)
-    { x: 88, y: -100, r: 12, h: -9, tipo: 'sala' },
-    { x: 129, y: -79, r: 14, h: -10.5, tipo: 'sala' }, // 10 fogueira
-    { x: 138, y: -35, r: 13, h: -11, tipo: 'sala' },
-    { x: 110, y: 1, r: 14, h: -12.5, tipo: 'sala' },
-    { x: 67, y: 7, r: 12, h: -13, tipo: 'sala' }, // 13 elite
-    { x: 28, y: -15, r: 12, h: -14, tipo: 'sala' }, // 14 antecâmara (fogueira)
-    { x: 46, y: -62, r: 18, h: -16, tipo: 'chefe' }, // 15 o Coração
+    { x: 230, y: 150, r: 12, h: 0, tipo: 'sala' }, // 1 salão do poço (chegada, fogueira)
+    { x: 239.1, y: 107.5, r: 13, h: -1.5, tipo: 'sala' },
+    { x: 266.3, y: 70.6, r: 13, h: -3, tipo: 'sala' },
+    { x: 313, y: 77, r: 15, h: -3.5, tipo: 'sala' },
+    { x: 321.2, y: 124.7, r: 12, h: -5, tipo: 'sala' }, // 5 fogueira
+    { x: 282.4, y: 155.2, r: 14, h: -6.5, tipo: 'sala' },
+    { x: 298.5, y: 201.5, r: 13, h: -7, tipo: 'sala' },
+    { x: 291.9, y: 246, r: 16, h: -8.5, tipo: 'sala' }, // 8 o salão grande (elite)
+    { x: 263, y: 284.4, r: 12, h: -9, tipo: 'sala' },
+    { x: 229.3, y: 315.7, r: 14, h: -10.5, tipo: 'sala' }, // 10 fogueira
+    { x: 184.8, y: 309.2, r: 13, h: -11, tipo: 'sala' },
+    { x: 160.6, y: 270.5, r: 14, h: -12.5, tipo: 'sala' },
+    { x: 169.7, y: 228.1, r: 12, h: -13, tipo: 'sala' }, // 13 elite
+    { x: 203.7, y: 198.9, r: 12, h: -14, tipo: 'sala' }, // 14 antecâmara (fogueira)
+    { x: 241.7, y: 231.9, r: 18, h: -16, tipo: 'chefe' }, // 15 o Coração
   ],
   arestas: [
     { a: 1, b: 2 }, { a: 2, b: 3 }, { a: 3, b: 4 }, { a: 4, b: 5 }, { a: 5, b: 6 }, { a: 6, b: 7 }, { a: 7, b: 8 },

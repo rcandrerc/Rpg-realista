@@ -32,7 +32,7 @@ const embaixo = time().filter((b) => s.naDungeon(b) && Math.hypot(b.x - P.chega.
 ok(Math.hypot(j.x - P.chega.x, j.z - P.chega.z) < 3 && embaixo.length === time().length, `o poço levou o herói e o time (${embaixo.length} de ${time().length})`);
 j.vida = j.vidaMax = 1e9; for (const b of time()) b.vida = b.vidaMax = 1e9;
 // anda pelo app: do salão 1 ao Coração pelo meio das galerias, 0,45 m por pacote, 10 pacotes por segundo
-let recusas = 0, saiu = 0, pior = 0, voando = 0, longe = 0;
+let recusas = 0, saiu = 0, pior = 0, voando = 0, longe = 0, lutaram = 0; const calados = [];
 const caminho = []; for (let k = 1; k < D.nos.length; k++) caminho.push(D.nos[k]);
 let x = j.x, z = j.z;
 for (const n of caminho) {
@@ -45,10 +45,17 @@ for (const n of caminho) {
     s.passo(0.05); s.passo(0.05);
     const d = Math.hypot(j.x - x, j.z - z); pior = Math.max(pior, d); if (d > 1.5) recusas++;
     if (!s.naDungeon(j) || !j.caverna) saiu++;
-    for (const e of [...C.mobs]) if (!e.morto && e !== C.chefe) s.ferir(e, 1e9, j); // abre caminho
   }
-  // os bots do time: dentro e no chão (nada de voar) — confere ao chegar em cada salão
-  for (let i = 0; i < 20 * 4; i++) { s.passo(0.05); for (const e of [...C.mobs]) if (!e.morto && e !== C.chefe) s.ferir(e, 1e9, j); }
+  // os bots do time lutam (André 2026-12-08: "os bots só me seguem, mas não me ajudam"): na sala com onda, dano dos bots
+  const onda = C.ondas.find((w) => w.no === n.i && !w.chefe);
+  if (onda) {
+    const antes = time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0);
+    for (let i = 0; i < 20 * 20; i++) s.passo(0.05);
+    const depois = time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0);
+    if (depois > antes) lutaram++; else calados.push(n.i);
+    for (const e of [...C.mobs]) if (!e.morto && e !== C.chefe) s.ferir(e, 1e9, j); // o resto (o teste não espera a onda toda)
+  }
+  for (let i = 0; i < 20 * 4; i++) s.passo(0.05);
   for (const b of time()) { if (b.morto) continue; const q = noDungeon(D, b.x, b.z); if (!q || !s.naDungeon(b)) longe++; else if (Math.abs((b.y || 0) - q.y) > 1.2) voando++; }
 }
 ok(recusas === 0 && pior < 1.5, `andou do poço ao Coração sem nenhum passo recusado (maior correção ${pior.toFixed(2)} m)`);
@@ -58,3 +65,8 @@ ok(longe === 0, `os bots do time seguem dentro da dungeon (${longe} fora)`);
 const perto = time().filter((b) => !b.morto && Math.hypot(b.x - j.x, b.z - j.z) < 30).length;
 ok(perto === time().filter((b) => !b.morto).length, `o time chegou junto no Coração (${perto} perto)`);
 ok(!!C.chefe, 'o Titã acordou');
+ok(!calados.length, `os bots do time lutam em toda sala com onda (${lutaram} salas; parados em ${calados.join(', ') || 'nenhuma'})`);
+// quem do time ficou lá em cima (na boca) desce sozinho quando o jogador já está lá embaixo
+{ const b = time()[0], B = D.nos[0]; Object.assign(b, { x: B.x + 1, z: B.z, y: B.y, corrida: null }); b.pocoT = 0;
+  for (let i = 0; i < 20 * 2; i++) s.passo(0.05);
+  ok(s.naDungeon(b) && Math.hypot(b.x - B.x, b.z - B.z) > 60 && b.corrida === C.id, `o bot que ficou na boca desceu o poço (${Math.hypot(b.x - P.chega.x, b.z - P.chega.z).toFixed(1)} m da chegada)`); }

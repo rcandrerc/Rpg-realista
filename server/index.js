@@ -423,6 +423,7 @@ class SalaClareira extends Room {
     // Cecília (shared/amiga.js): só o dono recebe resposta; os outros não conversam com ela
     this.ouvir('amiga', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 12) (this.sim.amigoIaDe(typeof m.id === 'string' ? m.id : '') || this.sim).conversaAmiga(c.sessionId, { acao: m.acao, op: typeof m.op === 'string' ? m.op.slice(0, 20) : undefined, menu: typeof m.menu === 'string' ? m.menu.slice(0, 20) : undefined }); }); // op/menu: conversa por opções (André 2026-11-19) // m.id: qual amigo (Cecília ou Dario); sem id, a Cecília // m opcional: { npc, conversa } (menu do NPC no app)
     this.ouvir('montar', (c) => this.sim.montar(c.sessionId));
+    this.ouvir('sair_dg', (c) => this.sim.sairDungeonPedido(c.sessionId)); // botão Sair da dungeon (shared/corrida.js)
     this.ouvir('vila', (c) => this.sim.voltarVila(c.sessionId)); // botão da casinha: canaliza e volta para a vila (recarga de 10 min)
     this.ouvir('totem', (c, m) => { if (m && typeof m.para === 'string' && m.para.length < 24) this.sim.irTotem(c.sessionId, m.para); }); // totem de teleporte: vai para outro já descoberto (paga a taxa)
     // posição que o celular decidiu (o servidor confere velocidade, altura e limite do mapa: Simulacao.posicaoCliente)
