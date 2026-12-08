@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
+import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -214,17 +214,52 @@ export function semanaCla(c) {
   const fator = 1 + Math.max(0, c.m.length - CLA.extra.de) * CLA.extra.por; // igual à cobrança (cada um arredondado)
   return c.m.reduce((s, m) => s + Math.round(semanaDe(tierDe(m.tier), m.nv) * fator), 0);
 }
-// recruta sorteado (rnd: () => 0..1)
-export function sortearRecruta(rnd, T, nvLider, agora) {
+// ---------- Nome único (André 2026-12-08: "um nome só. Igual meu, Ney, Joana, Rodrigo... nos próximos nunca repetir") ----------
+// O nome do recruta é UM nome da lista CLA.nomes e nunca repete o de outro bot (fixos, líderes, aventureiros, NPCs das vilas,
+// recrutas de qualquer clã) nem o herói de um jogador. A comparação ignora acento e maiúscula e olha também o 1º nome de quem
+// tem nome composto ("Caio Rocha" já ocupa "Caio"). Vale igual para o Recrutador do jogador, o líder bot e o clã que nasce pronto.
+export const chaveNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export function marcarNome(usados, nome) {
+  const k = chaveNome(nome); if (!k || !usados) return usados;
+  usados.add(k); const p = k.split(/[ ,'-]/)[0]; if (p && p !== k) usados.add(p);
+  return usados;
+}
+// um nome só, simples (letras, 3 a 16, sem espaço nem hífen)
+export const nomeSimples = (n) => typeof n === 'string' && /^\p{L}{3,16}$/u.test(n.normalize('NFC').trim());
+// os nomes que já são de alguém fixo no jogo (bots com nome próprio e os NPCs das vilas)
+export function nomesFixosBots() {
+  const u = new Set();
+  for (const d of [...AMIGOS_VIRTUAIS, ...RIVAIS, LIA]) marcarNome(u, d?.nome);
+  for (const v of VILAS_MUNDO) for (const n of v.npcs || []) for (const w of String(n?.nome || '').split(/[ ,]+/)) if (/^\p{Lu}/u.test(w)) marcarNome(u, w);
+  return u;
+}
+const SIL = { i: ['Ba', 'Da', 'Ga', 'La', 'Ma', 'Na', 'Ra', 'Sa', 'Ta', 'Va', 'Be', 'Le', 'Re', 'Te', 'Bi', 'Li', 'Ni', 'Ri', 'Lo', 'Ro', 'Du', 'Lu'],
+  m: ['ri', 'li', 'ne', 'ra', 'lo', 'ma', 'de', 'si', 'ta', 'vi', 'na', 'ro'], f: { f: 'a', m: 'o' } };
+// sorteia um nome que ninguém usa e já o marca em usados (Set de chaveNome). Sem usados: só sorteia da lista.
+export function nomeUnico(g, rnd = Math.random, usados = null) {
+  g = g === 'm' ? 'm' : 'f';
+  const livres = usados ? CLA.nomes[g].filter((n) => !usados.has(chaveNome(n))) : CLA.nomes[g];
+  let nome = livres.length ? sorteia(livres, rnd) : null;
+  for (let i = 0; !nome && i < 500; i++) { // a lista acabou: inventa um nome curto (2 ou 3 sílabas) que ninguém usa
+    let s = sorteia(SIL.i, rnd); for (let k = rnd() < 0.5 ? 0 : 1; k > 0; k--) s += sorteia(SIL.m, rnd);
+    s += sorteia(SIL.m, rnd).slice(0, 1) + SIL.f[g];
+    if (!usados?.has(chaveNome(s))) nome = s;
+  }
+  nome ||= sorteia(CLA.nomes[g], rnd);
+  marcarNome(usados, nome);
+  return nome;
+}
+// recruta sorteado (rnd: () => 0..1); usados: os nomes já em uso (nomesEmUso), para o nome nunca repetir
+export function sortearRecruta(rnd, T, nvLider, agora, usados = null) {
   const g = rnd() < 0.5 ? 'f' : 'm', C = CLA.cores, nv = nivelTier(T, nvLider);
   let id = 'rc'; for (let i = 0; i < 10; i++) id += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(rnd() * 36)];
-  return { id, nome: `${sorteia(CLA.nomes[g], rnd)} ${sorteia(CLA.sobrenomes, rnd)}`, g, tier: T.id,
+  return { id, nome: nomeUnico(g, rnd, usados), g, tier: T.id,
     ap: { cabelo: sorteia(C.cabelo, rnd), olhos: sorteia(C.olhos, rnd), pele: sorteia(C.pele, rnd), roupa: sorteia(C.roupa, rnd), calca: sorteia(C.calca, rnd),
       altura: +(CLA.altura[0] + rnd() * (CLA.altura[1] - CLA.altura[0])).toFixed(2), penteado: sorteia(CLA.penteados[g], rnd) },
     jeito: sorteia(CLA.jeitos, rnd), gosto: sorteia(CLA.gostos, rnd), nv0: nv, nv, desde: agora };
 }
 // o recruta com a ficha (FICHA_RECRUTA): o sorteio de antes e, por cima, coragem, cuidado e gosto pelo cajado
-export function sortearComFicha(rnd, T, nvLider, agora) { const r = sortearRecruta(rnd, T, nvLider, agora); r.lu = sortearLuta(rnd, r.jeito); return r; }
+export function sortearComFicha(rnd, T, nvLider, agora, usados = null) { const r = sortearRecruta(rnd, T, nvLider, agora, usados); r.lu = sortearLuta(rnd, r.jeito); return r; }
 // o que o app mostra de um candidato
 // ---------- a regra única de recrutar (André 2026-11-24: "os bots seguem a mesma lógica do jogador comum... quando eu mudar
 // um, muda para todos"): o jogador (Recrutador) e o líder bot (passoClasNpc) passam por aqui ----------
@@ -237,10 +272,26 @@ export function regraRecrutar(nvCla, ocupadas, T) {
   return null;
 }
 // os candidatos que o Recrutador mostra (FICHA_RECRUTA.candidatos), no nível do tier pelo nível do líder
-export function candidatosRecrutar(T, nvLider, agora, rnd = Math.random) { return Array.from({ length: FICHA_RECRUTA.candidatos }, () => sortearComFicha(rnd, T, nvLider, agora)); }
+export function candidatosRecrutar(T, nvLider, agora, rnd = Math.random, usados = null) { return Array.from({ length: FICHA_RECRUTA.candidatos }, () => sortearComFicha(rnd, T, nvLider, agora, usados)); }
 const candidatoInfo = (r, T) => ({ nome: r.nome, g: r.g, nv: r.nv, preco: precoTier(T, r.nv), sem: semanaDe(T, r.nv), ap: r.ap, ficha: fichaInfo(r.lu, r.jeito, r.gosto, r.g) });
 
 export const Cla = {
+  // os nomes em uso agora (nome único, André 2026-12-08): fixos, bots no mundo, recrutas dos clãs bot, heróis e recrutas dos
+  // jogadores online (e os candidatos que o Recrutador está mostrando) e, no servidor, os de todas as contas (nomesContas)
+  nomesEmUso() {
+    const u = nomesFixosBots();
+    for (const x of this.amigosIa || []) marcarNome(u, x?.AMIGA?.nome);
+    for (const E of Object.values(this.clasNpc || {})) for (const m of E?.m || []) marcarNome(u, m?.nome);
+    for (const j of this.jogadores?.values?.() || []) {
+      if (!j.bot) marcarNome(u, j.nome);
+      const c = j.prog?.cla;
+      for (const m of c?.m || []) marcarNome(u, m?.nome);
+      for (const d of c?.disp || []) marcarNome(u, d?.r?.nome);
+      for (const r of j.candidatosCla?.l || []) marcarNome(u, r?.nome);
+    }
+    try { for (const n of this.nomesContas?.() || []) marcarNome(u, n); } catch { /* sem banco: fica o que tem */ }
+    return u;
+  },
   temCla(j) { return !!j && !j.bot && !!j.conta && !!j.prog?.cla; },
   pertoRecrutador(j) { return (this.mapa.npcs || []).some((n) => n.funcao === 'recrutador' && Math.hypot(n.x - j.x, n.z - j.z) < CLA.perto); },
   logCla(c, txt, v = 0) { c.log.push({ t: Date.now(), txt, v }); if (c.log.length > CLA.log) c.log.splice(0, c.log.length - CLA.log); },
@@ -320,13 +371,13 @@ export const Cla = {
       if (!this.pertoRecrutador(j)) return aviso('Fale com o Recrutador (Clareira ou Juncal)');
       { const nao = regraRecrutar(c.nv, c.m.length, T); if (nao) return aviso(nao); }
       if (m.acao === 'candidatos') {
-        const l = candidatosRecrutar(T, j.prog.nivel, agora);
+        const l = candidatosRecrutar(T, j.prog.nivel, agora, Math.random, this.nomesEmUso());
         j.candidatosCla = { tier: T.id, l, ate: agora + FICHA_RECRUTA.validade };
         return this.evento({ t: 'claCandidatos', para: id, tier: T.id, nome: T.nome, l: l.map((r) => candidatoInfo(r, T)) });
       }
       const esc = Number.isInteger(m.esc) ? m.esc : -1, K = j.candidatosCla;
       if (esc >= 0 && !(K && K.tier === T.id && K.ate >= agora && K.l[esc])) return aviso('Os candidatos já foram embora. Peça de novo ao Recrutador');
-      const r = esc >= 0 ? K.l[esc] : sortearComFicha(Math.random, T, j.prog.nivel, agora), preco = precoTier(T, r.nv);
+      const r = esc >= 0 ? K.l[esc] : sortearComFicha(Math.random, T, j.prog.nivel, agora, this.nomesEmUso()), preco = precoTier(T, r.nv);
       if ((j.prog.ouro | 0) < preco) return aviso(`Falta ouro: ${T.nome} custa ${preco}`);
       j.prog.ouro -= preco; j.candidatosCla = null;
       c.m.push(r);
@@ -1982,8 +2033,9 @@ export const Cla = {
     // clã que nasce pronto (Presas do Inverno: Nv 4 com 4 recrutas, André 2026-11-30) é como clã antigo: fica com o que tinha
     // (André 2026-12-03: "quem já tá do jeito que tá, fica"); o limite novo (vagasCla) vale para as contratações seguintes
     const n = Math.min(I.recrutas | 0, Math.max(vagasClaNpc(C, E.nv, E), E.nv - fixosNpc(C, E).length));
+    const usados = this.nomesEmUso();
     for (let i = 0; E.m.length < n && i < n * 3; i++) {
-      const m = sortearComFicha(rnd, T, 1, agora), nv = I.nivel[0] + Math.floor(rnd() * (I.nivel[1] - I.nivel[0] + 1));
+      const m = sortearComFicha(rnd, T, 1, agora, usados), nv = I.nivel[0] + Math.floor(rnd() * (I.nivel[1] - I.nivel[0] + 1));
       if (E.m.some((o) => o.id === m.id)) continue;
       m.nv0 = m.nv = nv; if (I.r) m.r = I.r;
       m.fn = this.funcaoBotCla(E.m.length, false);
@@ -2209,7 +2261,7 @@ export const Cla = {
         const T = [...CLA.tiers].reverse().find((T) => !regraRecrutar(E.nv, ocupadas, T) && precoTier(T, nivelTier(T, nv)) <= livre);
         if (T) {
           // o líder bot também vê FICHA_RECRUTA.candidatos e escolhe pelo jeito dele (escolhaLider); outro líder: sorteio
-          const l = candidatosRecrutar(T, nv, agora), q = FICHA_RECRUTA.escolhaLider[C.lider];
+          const l = candidatosRecrutar(T, nv, agora, Math.random, this.nomesEmUso()), q = FICHA_RECRUTA.escolhaLider[C.lider];
           const m = q ? l.reduce((b, r) => (r.lu[q] > b.lu[q] ? r : b)) : l[Math.floor(Math.random() * l.length)];
           m.fn = this.funcaoBotCla(E.m.length, temLote); // o líder já diz o que ele vai fazer
           L.prog.ouro -= precoTier(T, m.nv); E.m.push(m);

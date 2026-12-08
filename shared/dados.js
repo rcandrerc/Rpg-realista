@@ -4925,9 +4925,21 @@ export const CLA = {
   recursos: ['minerio_ferro', 'minerio_cobre', 'cristal', 'pedra', 'lenha', 'peixe'],
   // sorteio do recruta: nome, cara e jeito
   nomes: {
-    f: ['Ana', 'Bruna', 'Clara', 'Dalva', 'Elisa', 'Flora', 'Greta', 'Hilda', 'Irene', 'Jade', 'Luna', 'Marta', 'Nina', 'Olga', 'Paula', 'Rita', 'Selma', 'Tânia', 'Vera', 'Zélia', 'Alma', 'Cora', 'Íris', 'Maia'],
-    m: ['Abel', 'Bento', 'Caio', 'Davi', 'Elias', 'Fábio', 'Gil', 'Hugo', 'Ivo', 'Joel', 'Lauro', 'Mauro', 'Nilo', 'Otto', 'Pedro', 'Raul', 'Saulo', 'Tito', 'Vítor', 'Zeca', 'Artur', 'Ciro', 'Enzo', 'Igor'],
+    // André 2026-12-08: "um nome só. Igual meu, Ney, Joana, Rodrigo": recruta tem UM nome, simples, e nunca repete o de outro
+    // bot ou jogador (nomeUnico em shared/cla.js). Sem sobrenome; a lista cresceu para não faltar nome. 'Alma' saiu (lia como
+    // apelido, "Alma Penada"). Acabando a lista, nomeUnico inventa um nome curto que ninguém usa.
+    f: ['Ana', 'Bruna', 'Clara', 'Dalva', 'Elisa', 'Flora', 'Greta', 'Hilda', 'Irene', 'Jade', 'Luna', 'Marta', 'Nina', 'Olga', 'Paula', 'Rita', 'Selma', 'Tânia', 'Vera', 'Zélia', 'Cora', 'Íris', 'Maia',
+      'Joana', 'Beatriz', 'Camila', 'Daniela', 'Fernanda', 'Gabriela', 'Juliana', 'Larissa', 'Mariana', 'Patrícia', 'Sandra', 'Simone', 'Sofia', 'Valéria', 'Vitória',
+      'Adriana', 'Alice', 'Amanda', 'Bianca', 'Carla', 'Cíntia', 'Débora', 'Eva', 'Fabiana', 'Gisele', 'Heloísa', 'Ingrid', 'Janaína', 'Jéssica', 'Kátia', 'Laura',
+      'Lívia', 'Lorena', 'Lúcia', 'Márcia', 'Marina', 'Natália', 'Neide', 'Odete', 'Priscila', 'Raquel', 'Regina', 'Rosana', 'Sabrina', 'Silvia', 'Tereza', 'Úrsula',
+      'Vanessa', 'Yara', 'Zilda', 'Bárbara', 'Cássia', 'Denise', 'Estela', 'Fátima', 'Glória', 'Isabel', 'Lara', 'Míriam', 'Noemi', 'Pietra', 'Rebeca', 'Telma'],
+    m: ['Abel', 'Bento', 'Caio', 'Davi', 'Elias', 'Fábio', 'Gil', 'Hugo', 'Ivo', 'Joel', 'Lauro', 'Mauro', 'Nilo', 'Otto', 'Pedro', 'Raul', 'Saulo', 'Tito', 'Vítor', 'Zeca', 'Artur', 'Ciro', 'Enzo', 'Igor',
+      'Ney', 'Rodrigo', 'Bruno', 'Carlos', 'Diego', 'Eduardo', 'Felipe', 'Gustavo', 'Henrique', 'Júlio', 'Lucas', 'Marcos', 'Nelson', 'Paulo', 'Ricardo',
+      'Sérgio', 'Tiago', 'Wagner', 'Alexandre', 'Antônio', 'Benedito', 'César', 'Cláudio', 'Danilo', 'Edson', 'Emanuel', 'Fernando', 'Flávio', 'Gilberto', 'Heitor',
+      'Hélio', 'Jorge', 'José', 'Juca', 'Leonardo', 'Luís', 'Manoel', 'Mário', 'Matheus', 'Murilo', 'Nicolas', 'Orlando', 'Osvaldo', 'Rafael', 'Reinaldo', 'Roberto',
+      'Rogério', 'Samuel', 'Silvio', 'Tomás', 'Valter', 'Vicente', 'Wilson', 'Yuri', 'Amauri', 'Cristiano', 'Douglas', 'Gabriel', 'Jair', 'Otávio'],
   },
+  // sobrenomes: não entram mais no nome do recruta (André 2026-12-08, um nome só); a lista fica guardada (nada some)
   sobrenomes: ['Brasa', 'Pedra', 'Vento', 'Lobo', 'Ferro', 'Corvo', 'Rocha', 'Orvalho', 'Espinho', 'Trovão', 'Cinza', 'Raposa', 'Falcão', 'Bravo', 'Serra', 'Neve', 'Fogo', 'Escudo', 'Lança', 'Machado'],
   jeitos: ['disciplinado e leal, fala pouco e cumpre ordem', 'brincalhão, conta piada até no meio da luta', 'ambicioso, quer subir de posto no clã', 'medroso mas esforçado, treina escondido', 'rabugento, reclama de tudo mas nunca falha', 'curioso, pergunta de tudo sobre o mundo', 'orgulhoso, se acha o melhor soldado do clã', 'calmo e gentil, cuida dos feridos', 'competitivo, quer ganhar de todo mundo no treino', 'saudoso da vila natal, vive contando histórias de casa'],
   gostos: ['cacar', 'cacar', 'minerar', 'lenha', 'pescar'],
@@ -5829,7 +5841,8 @@ export const LIS = rivalGeada(AMIGA, 'lis', 'Lis', 'a estrategista da Geada', {
 // aventureiro pronto (linha 'gael' em AV: cara, jeito, rotina e cérebro dele) virou o quarto da Geada, igual ao Rufo
 // por dentro (mesmo código de bot: cajado, barco, história, diárias, encomenda, packs, guerra).
 const avGael = linhaAv('gael');
-export const GAEL = rivalGeada(DARIO, 'gael', 'Gael Lobo', 'o caçador da Geada', {
+export const GAEL = rivalGeada(DARIO, 'gael', 'Gael', // André 2026-12-08: um nome só (era 'Gael Lobo')
+   'o caçador da Geada', {
   genero: 'm', visual: 'cabelo_m', nivelInicial: 44,
   persona: 'o caçador da Geada: frio, eficiente e competitivo, fala pouco, não gosta de perder drop nem briga',
   aparencia: { cabelo: avGael[4], olhos: avGael[5], pele: avGael[6], roupa: avGael[7], calca: avGael[8], altura: avGael[9], penteado: avGael[3] },
@@ -5921,7 +5934,8 @@ DARIO.guerra = { coragem: 0.7, honra: 0.85, paciencia: 0.5 };
 // conversa, botão Seguir, convite de time e o jeito de guerra (25 m etc. vêm do código de guerra, que vale para todos).
 const avLia = linhaAv('lia');
 export const LIA = mesclarAmigo(AMIGA, {
-  id: 'lia', nome: 'Lia Brasa', conta: 'a:lia', papel: 'a guerreira da Chama', genero: 'f', visual: 'ruiva', nivelInicial: 40, // fora da Trégua, perto do Dario (a Geada entrou no 42 a 45)
+  id: 'lia', nome: 'Lia', conta: 'a:lia', // André 2026-12-08: um nome só (era 'Lia Brasa')
+  papel: 'a guerreira da Chama', genero: 'f', visual: 'ruiva', nivelInicial: 40, // fora da Trégua, perto do Dario (a Geada entrou no 42 a 45)
   persona: 'uma guerreira de anime num RPG medieval de fantasia: impulsiva e risonha, a primeira a pular na briga, caça sem parar e defende a Chama',
   aparencia: { cabelo: avLia[4], olhos: avLia[5], pele: avLia[6], roupa: avLia[7], calca: avLia[8], altura: avLia[9], penteado: avLia[3] },
   guerra: { coragem: 0.9, honra: 0.6, paciencia: 0.2 },
