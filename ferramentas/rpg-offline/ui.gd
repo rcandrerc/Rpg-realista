@@ -822,6 +822,7 @@ func _j_cacadas() -> void:
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo_c.add_child(rc)
 	topo_c.add_child(_botao("Expedições", func(): abrir("expedicoes")))
+	topo_c.add_child(_botao("Mercenários", func(): abrir("mercenarios")))
 	# cerco da vila
 	var lc := HBoxContainer.new()
 	v.add_child(lc)
@@ -1287,6 +1288,34 @@ func _j_epilogo() -> void:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
 
+# ================= mercenários =================
+func _j_mercenarios() -> void:
+	var v := _painel("Mercenários", 900, 520)
+	v.add_child(_rotulo("Contrate alguém para lutar do seu lado por %d minutos (tempo real). Recontratar a mesma pessoa soma o tempo. O preço acompanha o seu nível." % D.MERC_MIN, 17, Color(0.85, 0.8, 0.7)))
+	var at := E.merc_ativo()
+	if not at.is_empty():
+		var falta := int(E.s.merc.ate) - int(Time.get_unix_time_from_system())
+		v.add_child(_rotulo("Com você agora: %s · faltam %d min" % [at[1], int(ceil(falta / 60.0))], 20, Color(0.7, 0.9, 1.0)))
+	var l := _rolagem(v)
+	for x in D.MERCENARIOS:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 14)
+		l.add_child(linha)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		info.add_child(_rotulo(String(x[1]), 23, OURO))
+		info.add_child(_rotulo("Golpe: %d%% do seu ataque · Especial: %s" % [int(float(x[3]) * 100), x[5]], 17, Color(0.85, 0.8, 0.7)))
+		var p := E.merc_preco(x)
+		var mesmo: bool = not at.is_empty() and at[0] == x[0]
+		var b := _botao(("Mais %d min" % D.MERC_MIN if mesmo else "Contratar") + " · %d ouro" % p, _contratar.bind(String(x[0])), int(E.s.ouro) >= p)
+		b.custom_minimum_size = Vector2(260, 56)
+		linha.add_child(b)
+
+func _contratar(id: String) -> void:
+	jogo.contratar_merc(id)
+	refazer()
+
 # ================= relíquias =================
 func _j_reliquias() -> void:
 	var v := _painel("Relíquias dos Chefes", 1000, 620)
@@ -1339,6 +1368,7 @@ const GUIA := [
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
 	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
+	["Mercenários", "No Quadro de Caçadas, botão Mercenários: contrate Brenna (espadachim, corte duplo) ou Odo (veterano, grito que aumenta o seu ataque) para lutar do seu lado por 30 minutos. Eles seguem você por todos os lugares e somam com o companheiro."],
 	["Golpe do companheiro", "A cada 9 segundos de luta o companheiro usa o golpe especial dele: Raptor morde 3 vezes, Tricerátops dá uma investida que atordoa, T-Rex ruge e atordoa quem estiver perto, Parassaurolofo cura você, Estegossauro gira a cauda em área e Apatossauro dá um pisão que acerta todo mundo em volta."],
 	["Recursos ricos", "Andando pelos mundos, de vez em quando um veio de minério, uma árvore ou um canteiro começa a brilhar (estrela dourada no minimapa). Ele rende o triplo e às vezes essência, mas some em 4 minutos."],
 	["Óleos de arma", "Na Alquimia (nível 20+) faça óleos com ervas e essência. Use pela mochila: por 10 minutos a arma ganha um poder lendário (Chama, Eco, Trovão ou Geada), somando com o poder que a arma já tiver."],

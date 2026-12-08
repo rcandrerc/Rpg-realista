@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Mercenários (Quadro de Caçadas): contrate Brenna ou Odo para lutar do seu lado por 30 minutos.",
 		"Cada companheiro ganhou um golpe especial (mordidas, investida, rugido, cura, cauda, pisão).",
 		"Recursos ricos: um veio, árvore ou canteiro brilhante aparece de vez em quando (estrela no minimapa) e rende o triplo.",
 		"Óleos de arma na Alquimia (nível 20+): por 10 minutos a arma ganha um poder lendário (chama, eco, trovão ou geada), somando ao que ela já tem.",
@@ -202,6 +203,10 @@ const MODELO_MONSTRO := {
 		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.75, "tipo": "medio", "arma_rar": 3, "nome_elite": "Sacerdotisa da Brasa"},
 	"cultista_abismo": {"humano": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_Buzzed", "Eyebrows_Regular"], Color(0.2, 0.15, 0.3), Color(0.45, 0.32, 0.7)],
 		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.8, "tipo": "medio", "arma_rar": 4, "nome_elite": "Arauto do Abismo"},
+	"merc_brenna": {"humano": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Long", "Eyebrows_Female"], Color(0.55, 0.25, 0.1), Color(0.45, 0.6, 0.85)],
+		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.0, "alt": 1.75, "tipo": "medio", "arma_rar": 3},
+	"merc_odo": {"humano": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_Beard", "Hair_Buzzed", "Eyebrows_Regular"], Color(0.2, 0.14, 0.1), Color(0.85, 0.75, 0.55)],
+		"anims": "res://anims/bandido.res", "golpe": {"atacar": 0.55}, "esc": 1.05, "alt": 1.85, "tipo": "medio", "arma_rar": 4},
 	"raptor": {"arq": "Velociraptor.fbx", "golpe": {"atacar": 0.3}, "esc": 0.3, "alt": 1.8, "tipo": "medio"},
 	"triceratops": {"arq": "Triceratops.fbx", "golpe": {"atacar": 0.4}, "esc": 0.2006, "alt": 2.0, "tipo": "grande"},
 	"estegossauro": {"arq": "Stegosaurus.fbx", "golpe": {"atacar": 0.67}, "esc": 0.2335, "alt": 2.4, "tipo": "grande"},
@@ -247,6 +252,13 @@ const PODERES := {
 	"trovao": ["Trovão", "o golpe crítico solta um raio em até 2 inimigos perto"],
 	"furia": ["Fúria", "+1% de ataque a cada 10% de vida que falta"],
 }
+
+# mercenários da vila: lutam do seu lado por um tempo (tempo real). [id, nome, modelo, dano (x ataque), preço (x ouro de um monstro do seu nível), golpe especial]
+const MERCENARIOS := [
+	["brenna", "Brenna, a Espadachim", "merc_brenna", 0.35, 120.0, "Corte duplo: dois golpes rápidos"],
+	["odo", "Odo, o Veterano", "merc_odo", 0.3, 100.0, "Grito de batalha: +35% de ataque para você por 8 s"],
+]
+const MERC_MIN := 30
 
 # relíquias: cada chefe de mundo pode largar a sua (a 1ª vitória sempre dá). Repetida sobe de nível até RELIQUIA_MAX.
 # [id, nome, modelo do chefe, atributo, valor por nível, ícone, tinta, texto (%s = valor)]

@@ -292,6 +292,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	hud.trocou_lugar()
 	_clima()
 	trocar_pet()
+	trocar_merc()
 	_mover_camera(1.0)
 
 # ================= laço =================
@@ -458,6 +459,7 @@ func _process(dt: float) -> void:
 	_golpes(t)
 	_ia(dt, t)
 	_pet_tick(dt, t)
+	_merc_tick(dt, t)
 	_marca_alvo(dt)
 	_projeteis(dt, t)
 	_efeitos(dt)
@@ -3845,6 +3847,95 @@ func _pescar_puxar() -> void:
 var pet: Monstro = null
 var _pet_dados: Array = []
 var _pet_bate := 0.0
+# ---------- mercenário contratado na vila: luta ao lado dela enquanto durar o contrato ----------
+var merc: Monstro = null
+var _merc_dados := []
+var _merc_bate := 0.0
+var _merc_esp := 0.0
+func trocar_merc() -> void:
+	if merc and is_instance_valid(merc):
+		merc.queue_free()
+	merc = null
+	_merc_dados = E.merc_ativo()
+	if _merc_dados.is_empty() or titulo:
+		return
+	merc = Monstro.new()
+	merc.montar(String(_merc_dados[2]), int(E.s.nivel))
+	merc.nome = String(_merc_dados[1])
+	add_child(merc)
+	merc.position = heroi.position - _frente() * 1.5 - Vector3(1.2, 0, 0)
+	merc.position.y = mapa.chao(merc.position)
+	merc.casa = merc.position
+
+func _merc_tick(dt: float, t: float) -> void:
+	if merc == null or not is_instance_valid(merc):
+		return
+	if E.merc_ativo().is_empty():
+		E.aviso("O contrato de %s acabou. Ela volta para a vila." % merc.nome if String(_merc_dados[0]) == "brenna" else "O contrato de %s acabou. Ele volta para a vila." % merc.nome, Color(0.85, 0.8, 0.7))
+		_particulas(merc.position + Vector3(0, 1.0, 0), Color(1, 1, 1), 12, 2.0, 0.5, 0.1, -2.0, 90.0)
+		merc.queue_free()
+		merc = null
+		return
+	var hp := heroi.position
+	if merc.position.distance_to(hp) > 25.0:
+		merc.position = hp - _frente() * 1.5 - Vector3(1.2, 0, 0)
+		merc.position.y = mapa.chao(merc.position)
+		return
+	var m: Monstro = alvo if (alvo and is_instance_valid(alvo) and alvo.vivo() and t < em_luta_ate and alvo.position.distance_to(hp) < 14.0) else null
+	if m:
+		var d := Vector2(m.position.x - merc.position.x, m.position.z - merc.position.z).length()
+		if d > m.raio + merc.raio + 0.7:
+			_andar_monstro(merc, m.position, 6.0, dt, "correr", 1.1)
+		else:
+			_virar_monstro(merc, m.position, dt)
+			var base: float = E.stats().atk * float(_merc_dados[3])
+			if t >= _merc_esp:
+				_merc_esp = t + 10.0
+				_numero(merc.position + Vector3(0, 2.2, 0), String(_merc_dados[5]).split(":")[0], Color(0.75, 0.85, 1.0), 0.9)
+				merc.tocar_golpe("atacar", 0.55)
+				if String(_merc_dados[0]) == "brenna":
+					for k in 2:
+						_agendar(t + 0.4 + k * 0.3, func():
+							if is_instance_valid(m) and m.vivo(): _bater(m, base * 1.3, false, false))
+				else:
+					buffs["grito"] = maxf(float(buffs.get("grito", 0.0)), t + 8.0)
+					_onda(merc.position, 4.0, Color(1, 0.6, 0.3))
+				_merc_bate = t + 1.4
+			elif t >= _merc_bate:
+				_merc_bate = t + 1.25
+				merc.tocar_golpe("atacar", 0.55)
+				_agendar(t + 0.45, func():
+					if is_instance_valid(m) and m.vivo() and merc and is_instance_valid(merc):
+						_bater(m, base, false, false))
+			elif not merc.anim or not merc.anim.is_playing() or merc.anim.current_animation == merc.nomes.get("correr", ""):
+				merc.tocar("idle")
+	else:
+		var lugar_m := hp - _frente() * 1.6 - Vector3(_frente().z, 0, -_frente().x) * 1.3
+		if merc.position.distance_to(lugar_m) > 1.2:
+			var corre := merc.position.distance_to(lugar_m) > 4.0
+			_andar_monstro(merc, lugar_m, 6.5 if corre else 3.0, dt, "correr" if corre else "andar", 1.1 if corre else 1.0)
+		else:
+			merc.tocar("idle")
+
+func contratar_merc(id: String) -> void:
+	for x in D.MERCENARIOS:
+		if x[0] != id:
+			continue
+		var p := E.merc_preco(x)
+		if int(E.s.ouro) < p:
+			E.aviso("Ouro insuficiente", Color(1, 0.4, 0.3))
+			return
+		E.s.ouro = int(E.s.ouro) - p
+		var agora_s := int(Time.get_unix_time_from_system())
+		var m: Dictionary = E.s.get("merc", {})
+		# recontratar o mesmo soma o tempo
+		var base_t: int = int(m.get("ate", 0)) if m.get("id", "") == id and int(m.get("ate", 0)) > agora_s else agora_s
+		E.s["merc"] = {"id": id, "ate": base_t + D.MERC_MIN * 60}
+		E.salvar()
+		som("moedas")
+		trocar_merc()
+		E.aviso("%s vai lutar com você por mais %d minutos." % [x[1], D.MERC_MIN], Color(0.7, 0.9, 1.0))
+
 func trocar_pet() -> void:
 	if pet and is_instance_valid(pet):
 		pet.queue_free()

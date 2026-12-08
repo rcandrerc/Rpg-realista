@@ -271,6 +271,19 @@ static func aura_cor():
 			return a[2]
 	return null
 
+# mercenário contratado: [dados do mercenário] ou [] se o contrato acabou
+static func merc_ativo() -> Array:
+	var m: Dictionary = s.get("merc", {})
+	if m.is_empty() or int(m.get("ate", 0)) <= int(Time.get_unix_time_from_system()):
+		return []
+	for x in D.MERCENARIOS:
+		if x[0] == m.get("id", ""):
+			return x
+	return []
+
+static func merc_preco(x: Array) -> int:
+	return int(D.ouro_monstro(int(s.nivel)) * float(x[4]))
+
 static func titulo_nome() -> String:
 	var id := String(s.get("titulo", ""))
 	for c in D.CONQUISTAS:
