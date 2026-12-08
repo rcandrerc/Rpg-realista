@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Golpe Supremo: a barra redonda enche lutando; cheia, solta um golpe gigante da sua arma.",
 		"Estrela cadente: em noites limpas, toque em Fazer um pedido a tempo e ganhe um bônus de 10 minutos.",
 		"Rival: Kael aparece nos mundos para um duelo de vez em quando; vencer dá equipamento Épico ou melhor.",
 		"Memórias de Aldren: 5 cristais roxos escondidos em cada mundo contam o que aconteceu antes da Yukmei chegar.",

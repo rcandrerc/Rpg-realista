@@ -572,6 +572,80 @@ func corrida_fim(venceu: bool, calado := false) -> void:
 	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
 	E.salvar()
 
+# ---------- Golpe Supremo: barra que enche lutando; cheia, solta um golpe enorme em área ----------
+var supremo := 0.0
+var _sup_sem_ganho_ate := 0.0
+const NOME_SUPREMO := {"espada": "Lâmina da Aurora", "montante": "Terremoto", "cajado": "Chuva de Estrelas", "adagas": "Dança das Sombras"}
+const COR_SUPREMO := {"espada": Color(1.0, 0.85, 0.35), "montante": Color(1.0, 0.5, 0.2), "cajado": Color(0.55, 0.75, 1.0), "adagas": Color(0.55, 1.0, 0.6)}
+func golpe_supremo() -> void:
+	if supremo < 100.0 or heroi.morto or heroi.ocupado() or ui.aberto() or lugar == "vila":
+		return
+	supremo = 0.0
+	_sup_sem_ganho_ate = agora() + 3.0
+	_apear()
+	var tipo := E.arma_tipo()
+	var cor: Color = COR_SUPREMO.get(tipo, Color(1, 0.85, 0.35))
+	var st := E.stats()
+	E.s.contas["supremos"] = int(E.s.contas.get("supremos", 0)) + 1
+	hud.faixa(String(NOME_SUPREMO.get(tipo, "Golpe Supremo")).to_upper(), "Golpe Supremo", cor)
+	invencivel_ate = maxf(invencivel_ate, agora() + 2.0)
+	Engine.time_scale = 0.4
+	get_tree().create_timer(0.5, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	_particulas(heroi.position + Vector3(0, 1.0, 0), cor, 40, 4.0, 0.8, 0.14, 2.0, 180.0)
+	_clarao(heroi.position + Vector3(0, 1.5, 0), cor, 10.0, 0.6)
+	som("q_carga_arcano", 0.7)
+	if tipo == "cajado":
+		var hab := _hab_anim("magia_cima", 0.2, 1.15)
+		var t0 := hab.em(0.5)
+		for k in 7:
+			_agendar(t0 + k * 0.16, func():
+				var a := randf() * TAU
+				var c := heroi.position + Vector3(cos(a), 0, sin(a)) * (randf_range(1.5, 7.0) if k > 0 else 0.0)
+				if k == 0 and alvo and is_instance_valid(alvo) and alvo.vivo():
+					c = alvo.position
+				c.y = mapa.chao(c)
+				# estrela caindo do céu até o ponto
+				var est := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 0.35
+				sm.height = 0.7
+				est.mesh = sm
+				est.material_override = _mat_brilho(Color(0.8, 0.9, 1.0))
+				est.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(est)
+				est.position = c + Vector3(3.0, 16.0, 1.0)
+				var tw := create_tween()
+				tw.tween_property(est, "position", c + Vector3(0, 0.3, 0), 0.24)
+				tw.tween_callback(func():
+					est.queue_free()
+					_impacto(c, cor, 3.5)
+					_clarao(c + Vector3(0, 1.0, 0), cor, 6.0, 0.25)
+					_golpe_area(c, 3.5, st.atk * 4.0)
+					som("q_meteoro_impacto_1", randf_range(0.85, 1.1))
+					_tremer(0.15)))
+	else:
+		var hab := _hab_anim("salto", 0.25, 1.15)
+		var t0 := hab.em(0.47)
+		var t1 := hab.em(1.17)
+		var p0 := heroi.position
+		_agendar(t0, func():
+			som("q_salto_1", 0.8)
+			var tw := create_tween()
+			tw.tween_method(func(k: float):
+				heroi.position = Vector3(p0.x, mapa.chao(p0) + sin(PI * k) * 3.0, p0.z), 0.0, 1.0, t1 - t0))
+		_agendar(t1, func():
+			heroi.position = Vector3(p0.x, mapa.chao(p0), p0.z)
+			for k in 3:
+				_agendar(agora() + k * 0.12, func():
+					_impacto(heroi.position, cor, 3.0 + k * 3.0)
+					_onda(heroi.position, 3.0 + k * 3.0, cor))
+			_golpe_area(heroi.position, 9.0, st.atk * (14.0 if tipo == "montante" else (12.0 if tipo == "espada" else 10.0)))
+			_clarao(heroi.position + Vector3(0, 1.0, 0), cor, 14.0, 0.5)
+			som("esp_pisao", 0.7)
+			som("pouso_forte", 0.8)
+			_tremer(0.45)
+			_parar(0.12))
+
 # ---------- estrela cadente: à noite, risca o céu; toque em Fazer um pedido a tempo ----------
 var estrela := {}
 var _estrela_prox := 90.0
@@ -2219,6 +2293,8 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	_faisca(m.position + Vector3(0, m.altura_cabeca() * 0.55, 0))
 	if forte and not m.chefe:
 		m.atordoado_ate = agora() + 0.8
+	if lugar != "vila" and agora() > _sup_sem_ganho_ate:
+		supremo = minf(100.0, supremo + (3.0 if crit else 1.5))
 	em_luta_ate = agora() + 6.0
 	if m.apanhar(d, agora()):
 		_matou(m)
@@ -2364,6 +2440,7 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		d *= 0.5
 	d *= 1.0 - float(E.stats().get("reduz", 0.0)) / 100.0
 	E.s.hp -= d
+	supremo = minf(100.0, supremo + 3.0)
 	em_luta_ate = t + 6.0
 	if heroi.montado:
 		_apear()

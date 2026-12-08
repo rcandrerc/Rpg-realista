@@ -142,6 +142,8 @@ func _montar_botoes() -> void:
 		botoes.append({"id": "auto", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
 		if E.s.get("cavalo", "") != "" and jogo.lugar != "masmorra":
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
+	if jogo.lugar != "vila" and E.s.nivel >= 5:
+		botoes.append({"id": "supremo", "c": Vector2(s.x - 400, s.y - 300), "r": 40.0})
 	if not jogo.interacao.is_empty():
 		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
 	if not jogo.estrela.is_empty():
@@ -357,6 +359,15 @@ func _draw() -> void:
 					draw_circle(c, rr, Color(0.45, 0.32, 0.15, 0.9))
 				_icone("cavalo", c + Vector2(0, -6), rr * 0.9, Color(1, 0.9, 0.7))
 				_txt("Descer" if jogo.heroi.montado else "Cavalo", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"supremo":
+				var cor_s: Color = jogo.COR_SUPREMO.get(E.arma_tipo(), Color(1, 0.85, 0.35))
+				var cheio: bool = jogo.supremo >= 100.0
+				draw_arc(c, rr - 4, -PI * 0.5, -PI * 0.5 + TAU * jogo.supremo / 100.0, 40, cor_s, 6.0)
+				if cheio:
+					var pul := 0.5 + 0.5 * sin(agora * 6.0)
+					draw_circle(c, rr - 8, Color(cor_s.r, cor_s.g, cor_s.b, 0.25 + 0.25 * pul))
+					draw_arc(c, rr + 4 + pul * 4.0, 0, TAU, 40, Color(cor_s.r, cor_s.g, cor_s.b, 0.8), 3.0)
+				_txt("SUPREMO" if cheio else "%d%%" % int(jogo.supremo), c + Vector2(-rr * 1.5, 7), 15 if cheio else 17, cor_s if cheio else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 3)
 			"falar":
 				draw_circle(c, rr, Color(0.45, 0.22, 0.3, 0.85))
 				draw_arc(c, rr, 0, TAU, 40, Color(1.0, 0.6, 0.7), 3.0)
@@ -651,6 +662,7 @@ func _apertar(id: String) -> void:
 			E.aviso("Luta automática " + ("ligada: ela caça sozinha (mexa o joystick para assumir)" if jogo.auto_luta else "desligada"), Color(0.7, 0.9, 1.0))
 		"acao": jogo.interagir()
 		"falar": jogo.falar_morador()
+		"supremo": jogo.golpe_supremo()
 		"pedido": jogo.fazer_pedido()
 		"cavalo": jogo.alternar_cavalo()
 		"mochila": jogo.ui.abrir("mochila")
@@ -726,6 +738,7 @@ func _input(ev: InputEvent) -> void:
 			KEY_4: jogo.habilidade(3)
 			KEY_SPACE: jogo.rolar()
 			KEY_Q: jogo.usar_pocao()
+			KEY_R: jogo.golpe_supremo()
 			KEY_E: jogo.interagir()
 			KEY_I: jogo.ui.abrir("mochila")
 
