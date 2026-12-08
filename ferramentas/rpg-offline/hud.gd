@@ -453,7 +453,8 @@ func _draw() -> void:
 				_icone("atacar" if E.arma_tipo() != "cajado" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() != "cajado" else Color(0.65, 0.9, 1.0))
 				_txt("Atacar" if E.arma_tipo() != "cajado" else "Magia", c + Vector2(-rr, rr * 0.62), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"rolar":
-				_icone("rolar", c, rr * 1.05)
+				_icone("rolar", c + Vector2(0, -6), rr * 0.95)
+				_txt("Rolar", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 				_cooldown(c, rr, "rolar", 1.1, agora)
 			"pocao":
 				var n := E.qtd("pocao_vida") + E.qtd("pocao_vida_g")
@@ -483,7 +484,9 @@ func _draw() -> void:
 					var pul := 0.5 + 0.5 * sin(agora * 6.0)
 					draw_circle(c, rr - 8, Color(cor_s.r, cor_s.g, cor_s.b, 0.25 + 0.25 * pul))
 					draw_arc(c, rr + 4 + pul * 4.0, 0, TAU, 40, Color(cor_s.r, cor_s.g, cor_s.b, 0.8), 3.0)
-				_txt("SUPREMO" if cheio else "%d%%" % int(jogo.supremo), c + Vector2(-rr * 1.5, 7), 15 if cheio else 17, cor_s if cheio else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 3)
+				# figurinha do Golpe Supremo: apagada enchendo, acesa quando cheio
+				_icone("meteoro", c + Vector2(0, -7), rr * 0.95, cor_s if cheio else Color(0.75, 0.72, 0.65, 0.55))
+				_txt("SUPREMO" if cheio else "%d%%" % int(jogo.supremo), c + Vector2(-rr * 1.5, rr * 0.72), 13 if cheio else 15, cor_s if cheio else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 3)
 			"falar":
 				draw_circle(c, rr, Color(0.45, 0.22, 0.3, 0.85))
 				draw_arc(c, rr, 0, TAU, 40, Color(1.0, 0.6, 0.7), 3.0)
