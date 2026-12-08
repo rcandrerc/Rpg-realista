@@ -29,6 +29,10 @@ public class TesteLoop extends Activity {
 		Intent jogo = new Intent();
 		jogo.setClassName(getPackageName(), "com.godot.game.GodotApp");
 		jogo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+		// Gráficos (André 2026-12-08, "passar para gráficos"): só no robô do Test Lab, o motor escreve no log do Android, a
+		// cada segundo, quanto cada etapa do desenho levou na placa de vídeo ("GPU PROFILE": sombras, opacos, céu...).
+		// O GodotActivity lê os parâmetros da linha de comando deste extra; o jogador nunca passa por aqui.
+		jogo.putExtra("command_line_params", new String[] {"--profile-gpu"});
 		startActivity(jogo);
 	}
 }
