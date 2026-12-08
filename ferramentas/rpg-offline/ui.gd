@@ -1060,7 +1060,7 @@ func _j_conquistas() -> void:
 
 # ================= bestiário =================
 func _j_bestiario() -> void:
-	var v := _painel("Bestiário")
+	var v := _painel("Bestiário", 1200, 680)
 	v.add_child(_rotulo("Cada marco de monstros derrotados dá +3% de dano e de experiência contra aquele tipo. Marcos: 25, 100, 400, 1500 e 5000.", 18, Color(0.85, 0.8, 0.7)))
 	var c := _rolagem(v)
 	for t in D.MUNDOS.size():
@@ -1069,8 +1069,9 @@ func _j_bestiario() -> void:
 		var lista: Array = mu.monstros.duplicate()
 		lista.append(mu.chefe)
 		var grade := GridContainer.new()
-		grade.columns = 2
-		grade.add_theme_constant_override("h_separation", 30)
+		grade.columns = 6
+		grade.add_theme_constant_override("h_separation", 8)
+		grade.add_theme_constant_override("v_separation", 8)
 		c.add_child(grade)
 		for id in lista:
 			var n: int = int(E.s.bestiario.get(id, 0))
@@ -1080,17 +1081,46 @@ func _j_bestiario() -> void:
 				if n < mc:
 					prox = mc
 					break
+			var eh_chefe: bool = id == mu.chefe
+			var cartao := PanelContainer.new()
+			cartao.custom_minimum_size = Vector2(170, 0)
+			var cor_b := Color(1, 0.6, 0.3) if eh_chefe else Color(0.45, 0.36, 0.25)
+			cartao.add_theme_stylebox_override("panel", _moldura(cor_b if n > 0 else Color(0.25, 0.22, 0.2), Color(0.1, 0.09, 0.08, 0.95), 2))
+			grade.add_child(cartao)
+			var cv := VBoxContainer.new()
+			cv.add_theme_constant_override("separation", 0)
+			cartao.add_child(cv)
+			var fig := TextureRect.new()
+			fig.texture = _tex_monstro(id)
+			fig.custom_minimum_size = Vector2(150, 110)
+			fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			if n == 0:
+				fig.modulate = Color(0, 0, 0, 0.75)
+			cv.add_child(fig)
 			var nome: String = D.NOME_MONSTRO.get(id, id) if n > 0 else "???"
-			var txt := "%s  ·  %d derrotados" % [nome, n]
-			if nv > 0:
-				txt += "  ·  +%d%%" % int(nv * D.BESTIARIO_BONUS * 100)
+			var rn := _rotulo(("Chefe: " if eh_chefe and n > 0 else "") + nome, 15, (Color(1, 0.65, 0.35) if eh_chefe else TEXTO) if n > 0 else Color(0.5, 0.5, 0.5))
+			rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			rn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			rn.custom_minimum_size = Vector2(150, 0)
+			cv.add_child(rn)
+			var ri := _rotulo("%d derrotados" % n + ("  ·  +%d%%" % int(nv * D.BESTIARIO_BONUS * 100) if nv > 0 else ""), 13, Color(0.8, 0.75, 0.65))
+			ri.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(ri)
 			if prox > 0 and n > 0:
-				txt += "  (próximo: %d)" % prox
-			var r := _rotulo(txt, 19, TEXTO if n > 0 else Color(0.5, 0.5, 0.5))
-			r.custom_minimum_size = Vector2(500, 0)
-			if id == mu.chefe and n > 0:
-				r.add_theme_color_override("font_color", Color(1, 0.65, 0.35))
-			grade.add_child(r)
+				var bp := ProgressBar.new()
+				bp.custom_minimum_size = Vector2(140, 8)
+				bp.show_percentage = false
+				bp.max_value = prox
+				bp.value = n
+				cv.add_child(bp)
+
+var _cache_tex_m := {}
+func _tex_monstro(id: String) -> Texture2D:
+	if not _cache_tex_m.has(id):
+		var cam := "res://icones/monstros/%s.png" % id
+		_cache_tex_m[id] = load(cam) if ResourceLoader.exists(cam) else null
+	return _cache_tex_m[id]
 
 func _descricao(id: String) -> String:
 	var d: Dictionary = D.ITENS[id]
