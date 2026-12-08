@@ -95,6 +95,10 @@ function gerar(nome) {
   } else if (nome === '@coluna') { // coluna de pedra da arcada da Casa do Comércio (2026-11-18): base, fuste e capitel, 3 m
     const bloco = (x, y0, y1) => caixa((m, ...v) => add(m, ...v.map(([q, t]) => [[q[0] * x, y0 + q[1] * (y1 - y0), q[2] * x], t])), '@pedra');
     bloco(0.62, 0, 0.35); bloco(0.46, 0.35, 2.62); bloco(0.62, 2.62, 2.8);
+  } else if (nome === '@patamar' || nome === '@degrau') { // patamar e degrau de pedra da porta da Casa do Comércio (2026-12-08):
+    // bloco maciço que desce para dentro da terra; a textura é a do kit em metros (2 m por volta), sem esticar
+    const [y0, y1, d] = nome === '@patamar' ? [-0.9, 0.02, 1] : [-1.1, -0.21, 0.4], w = 2;
+    caixa((m, ...v) => add(m, ...v.map(([q]) => [q[0] * 2 * w, y0 + q[1] * (y1 - y0), q[2] * 2 * d])), '@pedra');
   } else if (nome === '@viga') { // viga de madeira (caixa 1 x 1 x 1; a escala dá o tamanho)
     caixa(add, '@madeira');
   } else if (nome === '@quadro') { // quadro de contratos da Guilda, preso na parede acima da cabeça: 2,2 x 1,3 m e os papéis

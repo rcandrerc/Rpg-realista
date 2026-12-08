@@ -41,7 +41,11 @@ export const BALCOES_L = [[-5.2, -5.95, 6.5, 6.1, -1], [5.2, -5.95, -1.0, -1.4, 
 export const BALCAO_EMENDA = { z: -5.5, x0: 3.2, x1: 5.6 };
 export const COMERCIO_GRANDE = {
   paredes: [[0, -10, 8, 0.2, 6.1], [-8, 0, 0.2, 10, 6.1], [8, 0, 0.2, 10, 6.1], [-6, 10, 2, 0.2, 6.1], [6, 10, 2, 0.2, 6.1], [-3, 10, 1, 0.2, 6.1], [3, 10, 1, 0.2, 6.1],
-    [-10, 8, 2, 2, 9.1], [10, 8, 2, 2, 9.1]],
+    [-10, 8, 2, 2, 9.1], [10, 8, 2, 2, 9.1],
+    // 2026-12-08: o pilar entre os dois arcos da entrada e as pontas da parede de dentro da porta (pecas.mjs)
+    [0, 9.5, 0.35, 0.6, 3.1], [-1.9, 9.25, 0.12, 0.35, 3.1], [1.9, 9.25, 0.12, 0.35, 3.1]],
+  // 2026-12-08: o patamar de pedra da porta e o degrau da frente (chão de andar): x, z, meia largura, meia fundura, altura
+  soleira: [[0, 11, 2, 1, 0.03], [0, 12.4, 2, 0.4, -0.2]],
   balcao: [0, -5.5, 3.25, 0.5, 1.15],
   // 2026-11-18: arcada de vãos largos (colunas a cada 4 m, ferramentas/vilas/pecas.mjs ARCADA) no lugar das portinhas
   pilares: [-10, -6, -2, 2, 6].flatMap((z) => [[-4, z], [4, z]]),
@@ -234,12 +238,26 @@ export function arrumarCidade(C, amb) {
   const enfeites = [], baixo = (R) => +Math.min(...cantos(R, 0).map(([x, z]) => chao(x, z))).toFixed(2);
   for (const E of C.enfeites || []) {
     const M = MODELOS_VILA[E.m], R = { x: E.x, z: E.z, ry: E.ry, w: 2 * (M.r || 0.5), d: 2 * (M.r || 0.5) };
+    if (E.m === 'carroca_carga') { // carroça comprida (rodas em z -2,4, cavalo em z 0,1): rodas no chão, inclinada até o cavalo
+      enfeites.push({ m: E.m, x: E.x, z: E.z, ry: +E.ry.toFixed(4), ...assentaCarroca(E, chao) }); postos.push(R); continue;
+    }
     enfeites.push({ m: E.m, ...(E.n ? { n: E.n } : {}), x: E.x, z: E.z, ry: +E.ry.toFixed(4), y: baixo(R) });
     postos.push(R);
   }
   let banca = null;
   if (C.banca) { const R = { x: C.banca.x, z: C.banca.z, ry: C.banca.ry, w: 2.2, d: 3.4 }; banca = { x: R.x, z: R.z, ry: +R.ry.toFixed(4), y: baixo(R) }; postos.push(R); }
   return { pecas, ruas, praca, pisos, postos, enfeites, banca };
+}
+// A carroça de carga (2,2 m de largura e ~6 m de comprimento) assentava no quadradinho do meio pelo ponto mais baixo:
+// no morro o cavalo e os varais entravam na terra (André 2026-12-08: "carroça entrando dentro da terra"). Agora as duas
+// rodas ficam no chão (a mais alta) e a carroça inclina (inc, giro no eixo x dela, + = frente para cima) até o chão do
+// cavalo; y é a altura do ponto do cavalo (vilas_mundo.gd gira em volta dele, e o cavalo fica de pé ali).
+export const RODAS_CARROCA = [[-0.9, -2.4], [0.9, -2.4]];
+export function assentaCarroca(E, chao) {
+  const roda = Math.max(...RODAS_CARROCA.map(([lx, lz]) => chao(...naPeca(E, lx, lz))));
+  const cav = chao(...naPeca(E, ...CAVALO_CARROCA)), dz = CAVALO_CARROCA[1] - RODAS_CARROCA[0][1];
+  const inc = Math.max(-0.25, Math.min(0.25, Math.atan2(cav - roda, dz)));
+  return { y: +(roda + Math.sin(inc) * dz).toFixed(2), inc: +inc.toFixed(3) };
 }
 // distância do ponto às ruas da cidade (para tirar as árvores de cima)
 export function distRuas(ruas, x, z) {

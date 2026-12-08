@@ -869,7 +869,10 @@ func _loja(nome: String) -> String:
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):
 		grupos[nome] = []
-	grupos[nome].append(Transform3D(Basis(Vector3.UP, float(p.ry)).scaled(Vector3.ONE * float(p.get("esc", 1.0))), Vector3(float(p.x), float(p.y), float(p.z))))
+	var b := Basis(Vector3.UP, float(p.ry))
+	if p.has("inc"): # carroça no morro (shared/vilas.js assentaCarroca): inclina no eixo x dela, + = frente para cima
+		b = b * Basis(Vector3.RIGHT, -float(p.inc))
+	grupos[nome].append(Transform3D(b.scaled(Vector3.ONE * float(p.get("esc", 1.0))), Vector3(float(p.x), float(p.y), float(p.z))))
 
 # halos (um por lanterna, virado para a câmera) e manchas de luz no chão (uma por lampião): somem de dia
 func _luz_lampioes(no: Node3D, ts: Array) -> void:
