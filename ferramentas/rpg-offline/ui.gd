@@ -1469,13 +1469,26 @@ func _j_talentos() -> void:
 	for arv in D.TALENTOS:
 		var col := _rolagem(h)
 		col.add_child(_rotulo(arv, 24, OURO))
+		var cor_arv: Color = {0: Color(1, 0.5, 0.35), 1: Color(0.45, 0.7, 1), 2: Color(0.7, 1, 0.5)}.get(D.TALENTOS.keys().find(arv), OURO)
 		for tl in D.TALENTOS[arv]:
 			var rk: int = int(tal.get(tl[0], 0))
-			col.add_child(_rotulo("%s  %d/%d" % [tl[1], rk, D.TALENTO_MAX], 20, Color(0.6, 1.0, 0.6) if rk > 0 else TEXTO))
-			col.add_child(_rotulo("%s por ponto" % tl[4], 15, Color(0.8, 0.75, 0.65)))
+			var cart_t := PanelContainer.new()
+			cart_t.add_theme_stylebox_override("panel", _moldura(cor_arv if rk > 0 else Color(0.35, 0.3, 0.25), Color(0.12, 0.1, 0.08, 0.95).lerp(cor_arv, 0.08 if rk > 0 else 0.0), 2))
+			col.add_child(cart_t)
+			var ct := HBoxContainer.new()
+			cart_t.add_child(ct)
+			var cv_t := VBoxContainer.new()
+			cv_t.add_theme_constant_override("separation", 0)
+			cv_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ct.add_child(cv_t)
+			cv_t.add_child(_rotulo(String(tl[1]), 18, cor_arv if rk > 0 else TEXTO))
+			cv_t.add_child(_rotulo("%s por ponto" % tl[4], 13, Color(0.8, 0.75, 0.65)))
+			var pips := "".join(range(D.TALENTO_MAX).map(func(i): return "●" if i < rk else "○"))
+			cv_t.add_child(_rotulo(pips, 15, cor_arv if rk > 0 else Color(0.5, 0.45, 0.4)))
 			var b := _botao("+1", _talento_mais.bind(String(tl[0])), livres > 0 and rk < D.TALENTO_MAX)
-			b.custom_minimum_size = Vector2(80, 40)
-			col.add_child(b)
+			b.custom_minimum_size = Vector2(60, 50)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ct.add_child(b)
 
 func _talento_mais(id: String) -> void:
 	if E.talento_subir(id):
@@ -1506,26 +1519,46 @@ func _j_expedicoes() -> void:
 		if not pid in pets:
 			continue
 		var e := E.expedicao(pid)
-		var linha := HBoxContainer.new()
-		l.add_child(linha)
-		var info := _rotulo("%s · Nv %d" % [pt[2], E.pet_nivel(pid)], 21, OURO)
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cart := _cartao()
+		l.add_child(cart.get_parent())
+		cart.add_child(_retrato_fig(_tex_monstro(String(pt[1]))))
+		var linha := VBoxContainer.new()
+		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cart.add_child(linha)
+		var info := _rotulo("%s · Nv %d" % [pt[2], E.pet_nivel(pid)], 20, OURO)
 		linha.add_child(info)
 		if e.is_empty():
-			var grade := HFlowContainer.new()
-			l.add_child(grade)
+			var grade := HBoxContainer.new()
+			grade.add_theme_constant_override("separation", 8)
+			linha.add_child(grade)
 			var t_max: int = int(E.s.mundos_abertos) - 1
+			grade.add_child(_foto_lugar("mundo_%d" % t_max, Vector2(110, 62)))
 			for k in E.EXPEDICAO_DUR.size():
 				var b := _botao("%s\n%s" % [D.MUNDOS[t_max].nome, E.EXPEDICAO_DUR[k][0]], _expedicao_ir.bind(pid, t_max, k))
-				b.custom_minimum_size = Vector2(220, 64)
+				b.custom_minimum_size = Vector2(200, 62)
+				b.add_theme_font_size_override("font_size", 17)
 				grade.add_child(b)
 		else:
 			var falta: float = float(e.ini) + float(e.dur) - agora
 			var txt := "explorando %s · volta em %dh %02dmin" % [D.MUNDOS[int(e.tier)].nome, int(falta) / 3600, (int(falta) / 60) % 60] if falta > 0.0 else "voltou da expedição!"
-			linha.add_child(_rotulo(txt, 19, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO))
+			var hx := HBoxContainer.new()
+			hx.add_theme_constant_override("separation", 8)
+			linha.add_child(hx)
+			hx.add_child(_foto_lugar("mundo_%d" % int(e.tier), Vector2(110, 62)))
+			var tx_e := _rotulo(txt, 18, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO)
+			tx_e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hx.add_child(tx_e)
+			if falta > 0.0:
+				var pb := ProgressBar.new()
+				pb.custom_minimum_size = Vector2(200, 10)
+				pb.show_percentage = false
+				pb.max_value = float(e.dur)
+				pb.value = float(e.dur) - falta
+				pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				hx.add_child(pb)
 			var b := _botao("Pegar prêmio", _expedicao_volta.bind(pid), falta <= 0.0)
-			b.custom_minimum_size = Vector2(180, 50)
-			linha.add_child(b)
+			b.custom_minimum_size = Vector2(170, 50)
+			hx.add_child(b)
 
 func _expedicao_ir(pid: String, t: int, k: int) -> void:
 	if E.expedicao_enviar(pid, t, k):
