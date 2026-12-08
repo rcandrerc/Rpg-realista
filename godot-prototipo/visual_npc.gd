@@ -117,7 +117,7 @@ static func _sem_capuz(raiz: Node3D, tops: MeshInstance3D) -> void:
 			if not (fora.has(I[t]) or fora.has(I[t + 1]) or fora.has(I[t + 2])):
 				J.append_array([I[t], I[t + 1], I[t + 2]])
 		arr[Mesh.ARRAY_INDEX] = J
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 		am.surface_set_material(sfc, orig.surface_get_material(sfc))
 	_sem_capuz_cache[chave] = am
@@ -453,7 +453,7 @@ static func _colar_no_corpo(raiz: Node3D, tops: MeshInstance3D) -> void:
 		if nbt > 0:
 			arr[Mesh.ARRAY_BONES] = B
 			arr[Mesh.ARRAY_WEIGHTS] = W
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, orig.surface_get_format(sfc) & ~Mesh.ARRAY_FORMAT_VERTEX & 0)
+		Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, orig.surface_get_format(sfc) & ~Mesh.ARRAY_FORMAT_VERTEX & 0)
 		am.surface_set_name(sfc, orig.surface_get_name(sfc))
 		am.surface_set_material(sfc, orig.surface_get_material(sfc)) # o herói usa o material da malha (não há override)
 	_coladas[chave] = am
