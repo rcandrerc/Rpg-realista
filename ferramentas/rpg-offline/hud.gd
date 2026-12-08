@@ -44,6 +44,14 @@ const HAB := {
 		{"id": "chute", "nome": "Chute Quebra-Guarda", "curto": "Chute", "nv": 60, "cd": 9.0, "mp": 25, "desc": "Chute que arremessa o inimigo longe e deixa ele tonto."},
 		{"id": "lamina_ceu", "nome": "Lâmina do Céu", "curto": "Céu", "nv": 100, "cd": 20.0, "mp": 60, "desc": "Uma espada gigante de luz cai do céu sobre o alvo."},
 	],
+	"adagas": [
+		{"id": "passo_sombrio", "nome": "Passo Sombrio", "curto": "Sombra", "nv": 1, "cd": 7.0, "mp": 15, "desc": "Some numa fumaça, aparece nas costas do alvo e corta com crítico garantido."},
+		{"id": "laminas", "nome": "Leque de Lâminas", "curto": "Leque", "nv": 8, "cd": 9.0, "mp": 22, "desc": "Arremessa cinco adagas de luz em leque à frente."},
+		{"id": "veneno", "nome": "Lâminas Envenenadas", "curto": "Veneno", "nv": 15, "cd": 25.0, "mp": 20, "desc": "Por 12 segundos cada golpe envenena: o alvo perde vida por 3 segundos."},
+		{"id": "danca", "nome": "Dança das Lâminas", "curto": "Dança", "nv": 30, "cd": 12.0, "mp": 30, "desc": "Seis cortes girando que acertam tudo em volta."},
+		{"id": "evasao", "nome": "Evasão", "curto": "Evasão", "nv": 60, "cd": 14.0, "mp": 20, "desc": "Rola para trás sem levar dano; os próximos 3 golpes são críticos."},
+		{"id": "golpe_fatal", "nome": "Golpe Fatal", "curto": "Fatal", "nv": 100, "cd": 18.0, "mp": 50, "desc": "Golpe enorme num alvo; se ele tiver menos de 35% de vida, o dano é 10 vezes o ataque."},
+	],
 	"cajado": [
 		{"id": "bola", "nome": "Bola de Fogo", "curto": "Fogo", "nv": 1, "cd": 5.0, "mp": 18, "desc": "Bola de fogo que explode no alvo e queima em volta."},
 		{"id": "chuva", "nome": "Chuva Arcana", "curto": "Chuva", "nv": 8, "cd": 12.0, "mp": 35, "desc": "Oito raios caem sobre o alvo."},
@@ -195,6 +203,10 @@ func _draw() -> void:
 		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
 	elif E.relogio < jogo.buffs.get("furia", 0.0):
 		_txt("Fúria do Gigante", Vector2(240, 134), 16, Color(1, 0.5, 0.3))
+	elif E.relogio < jogo.buffs.get("veneno", 0.0):
+		_txt("Lâminas Envenenadas", Vector2(240, 134), 16, Color(0.5, 1.0, 0.5))
+	elif int(jogo.buffs.get("evasao_crit", 0)) > 0:
+		_txt("Crítico x%d" % int(jogo.buffs.evasao_crit), Vector2(240, 134), 16, Color(0.8, 0.7, 1.0))
 	# --- missão atual ---
 	_missao()
 	# --- minimapa ---

@@ -735,7 +735,7 @@ func _j_heroi() -> void:
 		c2.add_child(_rotulo("%d peças: %s" % [b[0], b[1]], 18, Color(0.6, 1.0, 0.6) if int(cj[1]) >= b[0] else Color(0.6, 0.6, 0.6)))
 	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Domínio de arma (sobe derrotando monstros)", 24, OURO))
-	for base_d in ["espada", "montante", "cajado"]:
+	for base_d in ["espada", "montante", "cajado", "adagas"]:
 		var dn := E.dominio_nivel(base_d)
 		var dxp: float = float(E.s.get("dominio", {}).get(base_d, [0, 0.0])[1])
 		var txt_d := "%s: nível %d / %d  ·  +%d%% de ataque" % [D.NOME_BASE[base_d], dn, E.DOMINIO_MAX, dn]
@@ -1019,13 +1019,13 @@ func _j_menu() -> void:
 # ================= guia =================
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
-	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
+	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam), Adagas (duas lâminas, muito rápidas, crítico e veneno) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
 	["Aprimorar habilidades", "Em Herói > Habilidades, cada habilidade sobe até +10 com ouro e Essência (Pedra Rúnica a partir do +6): +12% de dano e 3% menos espera por nível."],
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Horta", "A oeste da praça da vila. Plante sementes de ervas nos 6 canteiros: elas crescem no tempo real, mesmo com o jogo fechado. Cada mundo aberto libera uma erva nova. Colher dá ervas para poções e pratos e experiência de colheita."],
-	["Domínio de arma", "Cada tipo de arma (espada, montante, cajado) sobe de nível com os monstros que você derrota usando ela, até o 50. Cada nível dá +1% de ataque com essa arma; nos níveis 10, 25 e 50 ganha um bônus próprio. Veja em Herói."],
+	["Domínio de arma", "Cada tipo de arma (espada, montante, adagas, cajado) sobe de nível com os monstros que você derrota usando ela, até o 50. Cada nível dá +1% de ataque com essa arma; nos níveis 10, 25 e 50 ganha um bônus próprio. Veja em Herói."],
 	["Arena dos Campeões", "No Portal dos Mundos da vila (nível 10+). Ondas sem fim no seu nível, um campeão a cada 5 ondas. Cada onda dá ouro e medalhas; troque as medalhas na loja por runas, gemas e baús de equipamento Épico ou Lendário. Saia pelo portal ou ao cair: o que ganhou fica."],
 	["Andares amaldiçoados", "Do andar 3 em diante, um andar pode vir amaldiçoado: monstros Furiosos (+30% ataque), Robustos (+50% vida), Apressados (+30% velocidade) ou Hordas (mais monstros por sala). Vencer dá +40% de XP e ouro e um prêmio a mais."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
@@ -1287,14 +1287,14 @@ func _forjar(v: Control) -> void:
 		var nv: Array = D.MUNDOS[t].nv
 		var nv_item: int = clampi(E.s.nivel, int(nv[0]), int(nv[1]))
 		l.add_child(_rotulo("%s (item Nv %d)" % [D.MUNDOS[t].nome, nv_item], 22, OURO))
-		for base in ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
+		for base in ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]:
 			var rec := D.receita_equip(t, E.slot_do_base(base))
 			var linha := HBoxContainer.new()
 			l.add_child(linha)
 			var info := VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			linha.add_child(info)
-			info.add_child(_rotulo("%s %s" % [D.NOME_BASE[base], D.NOME_TIER[t]], 20))
+			info.add_child(_rotulo(D.nome_equip(base, t), 20))
 			var pode := E.pode_pagar(rec.pede, rec.ouro)
 			info.add_child(_rotulo(_texto_pede(rec.pede, rec.ouro), 16, Color(0.8, 0.75, 0.65) if pode else Color(0.9, 0.55, 0.5)))
 			var b := _botao("Forjar", func():
@@ -1550,7 +1550,7 @@ func _trocar_medalhas(tr: Array) -> void:
 		"gema":
 			ok = E.dar_item(E.gema_aleatoria(3), 1)
 		"epico", "lendario":
-			var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+			var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 			var it := E.gerar_equip(bases.pick_random(), mini(int(E.s.nivel), D.NIVEL_MAX), 3 if tr[0] == "epico" else 4)
 			ok = E.dar_equip(it)
 			if ok:
@@ -1655,7 +1655,7 @@ func _j_loja() -> void:
 			linha_m.add_child(bm)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
-		for base in ["espada", "montante", "cajado", "peito", "elmo", "botas"]:
+		for base in ["espada", "montante", "cajado", "adagas", "peito", "elmo", "botas"]:
 			var preco: int = 40 + E.s.nivel * 12
 			var linha := HBoxContainer.new()
 			l.add_child(linha)

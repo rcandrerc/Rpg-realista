@@ -23,6 +23,7 @@ const BASE_SLOT := {
 	"espada": [["atk", 6.0, 2.4, 0.010]],
 	"montante": [["atk", 7.5, 2.9, 0.012], ["def", 1.0, 0.25, 0.0]],
 	"cajado": [["atk", 5.5, 2.3, 0.010], ["mp", 10.0, 1.0, 0.0]],
+	"adagas": [["atk", 5.4, 2.2, 0.009], ["crit", 4.0, 0.0, 0.0]],
 	"elmo": [["def", 2.0, 0.55, 0.002], ["hp", 15.0, 4.0, 0.010]],
 	"peito": [["def", 4.0, 1.0, 0.004], ["hp", 25.0, 7.0, 0.020]],
 	"luvas": [["def", 1.5, 0.4, 0.001], ["atk", 1.0, 0.35, 0.002]],
@@ -53,7 +54,16 @@ const UP_MAX := 20
 
 # nomes dos equipamentos por mundo (tier) e encaixe
 const NOME_TIER := ["de Aurora", "Silvestre", "de Brasa", "de Geada", "Vulcânico", "Etéreo"]
-const NOME_BASE := {"espada": "Espada", "montante": "Montante", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
+# nome do tier concordando com a peça: [fem. sing., masc. plural, fem. plural] por tier (o masc. sing. é NOME_TIER)
+const NOME_TIER_FORMAS := [["de Aurora", "de Aurora", "de Aurora"], ["Silvestre", "Silvestres", "Silvestres"], ["de Brasa", "de Brasa", "de Brasa"],
+	["de Geada", "de Geada", "de Geada"], ["Vulcânica", "Vulcânicos", "Vulcânicas"], ["Etérea", "Etéreos", "Etéreas"]]
+const GENERO_BASE := {"espada": 0, "adagas": 2, "luvas": 2, "calca": 2, "botas": 2}
+static func nome_equip(base: String, tier: int) -> String:
+	var t := clampi(tier, 0, 5)
+	var g: int = GENERO_BASE.get(base, -1)
+	return "%s %s" % [NOME_BASE[base], NOME_TIER[t] if g < 0 else NOME_TIER_FORMAS[t][g]]
+
+const NOME_BASE := {"espada": "Espada", "montante": "Montante", "adagas": "Adagas", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
 	"calca": "Grevas", "botas": "Botas", "anel": "Anel", "amuleto": "Amuleto"}
 
 # ---------------- mundos ----------------

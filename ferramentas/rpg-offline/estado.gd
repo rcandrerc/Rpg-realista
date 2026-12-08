@@ -25,6 +25,7 @@ static func novo() -> void:
 	dar_equip(gerar_equip("espada", 1, 0, 0))
 	dar_equip(gerar_equip("cajado", 1, 0, 0))
 	dar_equip(gerar_equip("montante", 1, 0, 0))
+	dar_equip(gerar_equip("adagas", 1, 0, 0))
 	equipar_da_mochila(0)
 	dar_item("pocao_vida", 10)
 	dar_item("pocao_mana", 5)
@@ -56,6 +57,10 @@ static func novo_campos() -> void:
 				tem = true
 		if not tem and s.has("mochila"):
 			s.mochila.append(gerar_equip("montante", maxi(1, int(s.get("nivel", 1)) - 2), 1))
+	# adagas (2026-12-08): quem já jogava ganha um par
+	if not s.get("adagas_dado", false) and s.has("mochila"):
+		s["adagas_dado"] = true
+		s.mochila.append(gerar_equip("adagas", maxi(1, int(s.get("nivel", 1)) - 2), 1))
 	s.nivel = int(s.nivel)
 	s.ouro = int(s.ouro)
 	s.pontos = int(s.pontos)
@@ -99,7 +104,7 @@ static func nome_item(it: Dictionary) -> String:
 	return D.ITENS[it.id].nome if D.ITENS.has(it.id) else it.id
 
 # ícone pintado do item (mesmos do jogo 3D) e a tinta para diferenciar o tier
-const ICONE_EQUIP := {"espada": "espada", "montante": "espada", "cajado": "cajado", "elmo": "chapeu_aco", "peito": "peitoral_aco", "luvas": "couro",
+const ICONE_EQUIP := {"espada": "espada", "montante": "espada", "adagas": "espada", "cajado": "cajado", "elmo": "chapeu_aco", "peito": "peitoral_aco", "luvas": "couro",
 	"calca": "calca_aco", "botas": "botas_aco", "anel": "reliquia_epica", "amuleto": "colar"}
 const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "minerio_ferro": ["minerio_ferro", Color(1, 1, 1)],
 	"minerio_prata": ["pedra", Color(0.95, 0.97, 1.1)], "minerio_ouro": ["pedra", Color(1.3, 1.1, 0.45)],
@@ -286,13 +291,13 @@ static func pode_pagar(pede: Dictionary, ouro := 0) -> bool:
 
 # ---------------- equipamento ----------------
 static func slot_do_base(base: String) -> String:
-	return "arma" if base in ["espada", "cajado", "montante"] else base
+	return "arma" if base in ["espada", "cajado", "montante", "adagas"] else base
 
 static func gerar_equip(base: String, nv: int, rar: int, tier := -1) -> Dictionary:
 	if tier < 0:
 		tier = D.mundo_do_nivel(nv)
 	var it := {"eq": true, "base": base, "slot": slot_do_base(base), "nv": nv, "rar": rar, "up": 0, "tier": tier,
-		"nome": "%s %s" % [D.NOME_BASE[base], D.NOME_TIER[clampi(tier, 0, 5)]], "afx": []}
+		"nome": D.nome_equip(base, tier), "afx": []}
 	var pool := D.AFIXOS.duplicate()
 	pool.shuffle()
 	for i in min(int(D.RAR[rar].afixos), pool.size()):
@@ -437,6 +442,7 @@ static func stats() -> Dictionary:
 					"espada": t.crit += 3.0
 					"montante": pct.hp_p += 4.0
 					"cajado": t.magia += 8.0 + n * 0.3
+					"adagas": t.critdano += 12.0
 	var mest: float = int(s.get("mestre", 0)) * 0.5
 	pct.atk_p += mest
 	pct.hp_p += mest
@@ -453,7 +459,7 @@ static func stats() -> Dictionary:
 # ---------------- domínio de arma: cada tipo de arma sobe com os monstros que derrota ----------------
 const DOMINIO_MAX := 50
 const DOMINIO_MARCOS := [10, 25, 50]
-const DOMINIO_BONUS := {"espada": "+3% de chance crítica", "montante": "+4% de vida", "cajado": "+poder mágico"}
+const DOMINIO_BONUS := {"espada": "+3% de chance crítica", "montante": "+4% de vida", "cajado": "+poder mágico", "adagas": "+12% de dano crítico"}
 static func dominio_nivel(base: String) -> int:
 	return int(s.get("dominio", {}).get(base, [0, 0.0])[0])
 

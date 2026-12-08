@@ -13,6 +13,10 @@ var anim: AnimationPlayer
 var atual := ""
 var acao_ate := 0.0
 var mao: BoneAttachment3D
+var mao_e: BoneAttachment3D
+var arma_e: Node3D
+const ADAGA_POS_E := Vector3(0.02, 0.07, 0.02)
+const ADAGA_ROT_E := Vector3(0, 180, 90)
 var arma_no: Node3D
 var arma_atual := ""
 var traje_atual := ""
@@ -41,6 +45,9 @@ func _ready() -> void:
 	mao = BoneAttachment3D.new()
 	mao.bone_name = humano.get("rightHand", "J_Bip_R_Hand")
 	esq.add_child(mao)
+	mao_e = BoneAttachment3D.new()
+	mao_e.bone_name = humano.get("leftHand", "J_Bip_L_Hand")
+	esq.add_child(mao_e)
 	for m in corpo.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -138,12 +145,17 @@ func montar(tipo: String) -> void:
 		esq.add_child(_pose)
 		_pose.preparar(esq, corpo.get_meta("humano", {}))
 	_pose.active = true
-	if arma_no:
-		arma_no.visible = false
+	mostrar_arma(false)
 	acao_ate = 0.0
 	atual = ""
 	tocar("idle", 0.0)
 	corpo.position.y = SELA
+
+func mostrar_arma(v: bool) -> void:
+	if arma_no:
+		arma_no.visible = v
+	if arma_e:
+		arma_e.visible = v
 
 func desmontar() -> void:
 	if not montado:
@@ -153,8 +165,7 @@ func desmontar() -> void:
 		cavalo.visible = false
 	if _pose:
 		_pose.active = false
-	if arma_no:
-		arma_no.visible = true
+	mostrar_arma(true)
 	corpo.position = Vector3.ZERO
 	corpo.rotation = Vector3.ZERO
 	atual = ""
@@ -203,7 +214,17 @@ func vestir(equip: Dictionary) -> void:
 		if arma_no:
 			arma_no.queue_free()
 			arma_no = null
-		if arma is Dictionary and arma.base == "montante":
+		if arma_e:
+			arma_e.queue_free()
+			arma_e = null
+		if arma is Dictionary and arma.base == "adagas":
+			arma_no = _montante(int(arma.rar), "res://modelos/armas/Dagger.fbx", 0.5)
+			mao.add_child(arma_no)
+			arma_e = _montante(int(arma.rar), "res://modelos/armas/Dagger.fbx", 0.5)
+			arma_e.position = ADAGA_POS_E
+			arma_e.rotation_degrees = ADAGA_ROT_E
+			mao_e.add_child(arma_e)
+		elif arma is Dictionary and arma.base == "montante":
 			arma_no = _montante(int(arma.rar))
 			mao.add_child(arma_no)
 		elif arma is Dictionary:
@@ -267,9 +288,9 @@ func _leve() -> void:
 # montante: Claymore (Quaternius, CC0) com ~1,5 m, cor da lâmina pela raridade
 const MONTANTE_POS := Vector3(-0.02, 0.07, 0.02)
 const MONTANTE_ROT := Vector3(0, 180, -90)
-func _montante(rar: int) -> Node3D:
+func _montante(rar: int, arquivo := "res://modelos/armas/Claymore.fbx", tam := 1.5) -> Node3D:
 	var raiz := Node3D.new()
-	var c: Node3D = (load("res://modelos/armas/Claymore.fbx") as PackedScene).instantiate()
+	var c: Node3D = (load(arquivo) as PackedScene).instantiate()
 	raiz.add_child(c)
 	var ab := AABB()
 	var primeiro := true
@@ -280,7 +301,7 @@ func _montante(rar: int) -> Node3D:
 		primeiro = false
 	var eixo := ab.get_longest_axis_index()
 	var comp: float = ab.size[eixo]
-	var esc: float = 1.5 / max(comp, 0.001)
+	var esc: float = tam / max(comp, 0.001)
 	c.scale = Vector3.ONE * esc
 	# deita a lâmina no eixo Y do suporte, com o cabo na origem (ponta mais longe do cabo)
 	var centro := ab.get_center()

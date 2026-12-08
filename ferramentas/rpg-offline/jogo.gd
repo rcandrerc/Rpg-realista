@@ -635,6 +635,9 @@ func atacar() -> void:
 	if E.arma_tipo() == "montante":
 		_atacar_montante(st, vel, t)
 		return
+	if E.arma_tipo() == "adagas":
+		_atacar_adagas(st, vel, t)
+		return
 	# [animação, começo, pico do golpe (medido na mão), velocidade, multiplicador, inclinação do rastro]
 	var g: Array = [["atk1", 0.75, 1.2, 1.5, 1.0, 0.5], ["atk2", 0.5, 0.87, 1.4, 1.15, -0.45], ["atk_alto", 0.2, 0.63, 1.2, 1.7, PI * 0.42]][combo]
 	var vg: float = float(g[3]) * vel
@@ -680,6 +683,39 @@ func _atacar_montante(st: Dictionary, vel: float, t: float) -> void:
 			_parar(0.07)
 		else:
 			_parar(0.03))
+
+# adagas: quatro cortes rápidos alternando as mãos, o quarto é uma estocada que fura
+func _atacar_adagas(st: Dictionary, vel: float, t: float) -> void:
+	# [animação, começo, pico, velocidade, multiplicador, inclinação do rastro]
+	var g: Array = [["atk1", 0.75, 1.2, 2.0, 0.7, 0.5], ["atk2", 0.5, 0.87, 1.95, 0.75, -0.45],
+		["cruzado", 0.3, 0.62, 1.7, 0.8, 0.9], ["estocada", 0.45, 0.73, 1.5, 1.5, 0.0]][combo % 4]
+	var vg: float = float(g[3]) * vel
+	var ate_pico: float = (float(g[2]) - float(g[1])) / vg
+	heroi.acao(g[0], ate_pico + 0.16, vg, 0.06, g[1])
+	var forte := combo % 4 == 3
+	combo = (combo + 1) % 4
+	combo_ate = t + ate_pico + 0.8
+	som("esp_estocada_1" if forte else "esp_corte_%d" % (1 + randi() % 3), randf_range(1.1, 1.25))
+	var cor_r := Color(0.75, 1.0, 0.8, 0.85) if agora() < buffs.get("veneno", 0.0) else Color(0.9, 0.85, 1.0, 0.85)
+	var mult: float = g[4]
+	var giro_z: float = g[5]
+	_agendar(t + ate_pico - 0.04, func(): _rastro(cor_r, giro_z, 2.0 if not forte else 2.6))
+	_agendar(t + ate_pico, func():
+		_golpe_cone(st.atk * mult, 2.4 if not forte else 3.0, 60.0 if not forte else 30.0, forte)
+		if forte:
+			_parar(0.03))
+
+# veneno das adagas: três mordidas de 25% do ataque
+func _envenenar(m: Monstro) -> void:
+	if not m.vivo() or agora() < float(m.get_meta("veneno_ate", 0.0)):
+		return
+	m.set_meta("veneno_ate", agora() + 3.0)
+	var q: float = E.stats().atk * 0.25
+	for k in 3:
+		_agendar(agora() + 1.0 + k, func():
+			if is_instance_valid(m) and m.vivo():
+				_particulas(m.position + Vector3(0, m.altura_cabeca() * 0.5, 0), Color(0.4, 1.0, 0.3), 6, 1.2, 0.5, 0.1, 1.5, 60.0)
+				_bater(m, q, false, false))
 
 func _sismo_onda(c: Vector3, dano: float) -> void:
 	_impacto(c, Color(1.0, 0.65, 0.3), 1.9)
@@ -815,6 +851,93 @@ func habilidade(i: int) -> void:
 				_onda_corte(st.atk * 4.0, Color(1.0, 0.85, 0.4))
 				som("esp_vento_forte_1")
 				_parar(0.06))
+		"passo_sombrio":
+			# some numa fumaça e aparece nas costas do alvo com um corte crítico
+			var m_ps: Monstro = alvo if (alvo and alvo.vivo() and alvo.position.distance_to(heroi.position) < 12.0) else null
+			var hab := _hab_anim("cruzado", 0.3, 1.5)
+			_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.45, 0.2, 0.7), 22, 2.5, 0.6, 0.18, 0.5, 120.0)
+			som("q_salto_1", 1.3)
+			if m_ps:
+				var atras := m_ps.position - heroi.position
+				atras.y = 0
+				var p_ps: Vector3 = mapa.limitar(m_ps.position + atras.normalized() * (m_ps.raio + 0.9), 0.35)
+				heroi.position = Vector3(p_ps.x, mapa.chao(p_ps), p_ps.z)
+				_virar(m_ps.position)
+				_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.45, 0.2, 0.7), 22, 2.5, 0.6, 0.18, 0.5, 120.0)
+			invencivel_ate = maxf(invencivel_ate, t + 0.5)
+			_agendar(hab.em(0.6), func():
+				_rastro(Color(0.75, 0.5, 1.0, 1.0), 0.9, 2.6)
+				_rastro(Color(0.75, 0.5, 1.0, 1.0), -0.9, 2.6))
+			_agendar(hab.em(0.66), func():
+				_critico_garantido = true
+				_golpe_cone(st.atk * 2.6, 2.8, 70.0, true, false)
+				som("esp_corte_forte_2", 1.15)
+				_parar(0.06))
+		"laminas":
+			# leque de cinco adagas de luz para a frente
+			var hab := _hab_anim("arremesso", 0.35, 1.5)
+			_agendar(hab.em(0.75), func():
+				var f := _frente()
+				var ori := heroi.position + Vector3(0, 1.2, 0)
+				for k in 5:
+					var dir_l := f.rotated(Vector3.UP, deg_to_rad(-30.0 + k * 15.0))
+					_linha_luz(ori, ori + dir_l * 9.0, Color(0.8, 0.85, 1.0), 0.3)
+				_golpe_cone(st.atk * 1.7, 9.0, 36.0, false, true)
+				som("esp_vento_forte_1", 1.3))
+		"veneno":
+			var hab := _hab_anim("energia", 0.1, 1.3)
+			_aura(Color(0.3, 1.0, 0.35), 1.0)
+			som("q_carga_fogo", 1.2)
+			_agendar(hab.em(0.5), func():
+				buffs["veneno"] = agora() + 12.0
+				_onda(heroi.position, 3.0, Color(0.4, 1.0, 0.4))
+				E.aviso("Lâminas Envenenadas! Cada golpe envenena", Color(0.5, 1.0, 0.5)))
+		"danca":
+			# seis cortes girando, acerta tudo em volta
+			var hab := _hab_anim("combo_duplo", 0.85, 1.7)
+			for k in 6:
+				var tg: float = 1.0 + k * 0.32
+				var cor_d := Color(0.85, 0.8, 1.0) if k % 2 == 0 else Color(0.7, 1.0, 0.85)
+				_agendar(hab.em(tg - 0.04), func():
+					_rastro(cor_d, 0.2 + k * 0.5, 2.8)
+					som("esp_giro_%d" % (1 + k % 2), randf_range(1.1, 1.25)))
+				_agendar(hab.em(tg), func():
+					_golpe_area(heroi.position, 3.0, st.atk * 0.75)
+					if k == 5:
+						_onda(heroi.position, 3.0, cor_d)
+						_parar(0.04))
+		"evasao":
+			# rola para trás sem levar dano e os próximos 3 golpes são críticos
+			var f_e := _frente()
+			var ini_e := heroi.position
+			var fim_e: Vector3 = mapa.limitar(ini_e - f_e * 4.5, 0.35)
+			heroi.acao("roll", 0.55, 2.5)
+			invencivel_ate = maxf(invencivel_ate, t + 1.0)
+			buffs["evasao_crit"] = 3
+			var tw_e := create_tween()
+			tw_e.tween_method(func(k: float):
+				var p := ini_e.lerp(fim_e, k)
+				heroi.position = Vector3(p.x, mapa.chao(p), p.z), 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
+			_particulas(ini_e + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.7), 14, 2.0, 0.5, 0.15, 0.0, 100.0)
+			E.aviso("Evasão! Próximos 3 golpes críticos", Color(0.8, 0.7, 1.0))
+		"golpe_fatal":
+			# golpe único enorme; contra alvo com menos de 35% de vida é quase sempre mortal
+			var hab := _hab_anim("atk_alto", 0.2, 1.0)
+			var m_gf: Monstro = alvo if (alvo and alvo.vivo()) else null
+			_aura(Color(0.8, 0.15, 0.25), 0.8)
+			_agendar(hab.em(0.55), func():
+				_rastro(Color(1.0, 0.25, 0.3, 1.0), PI * 0.42, 3.0))
+			_agendar(hab.em(0.63), func():
+				var mult_f := 4.0
+				if m_gf and is_instance_valid(m_gf) and m_gf.vivo() and m_gf.hp < m_gf.hp_max * 0.35:
+					mult_f = 10.0
+					_numero(m_gf.position + Vector3(0, m_gf.altura_cabeca() + 0.6, 0), "Execução!", Color(1.0, 0.3, 0.3), 1.3)
+				_critico_garantido = true
+				_golpe_cone(st.atk * mult_f, 3.0, 45.0, true, false)
+				_impacto(heroi.position + _frente() * 1.6, Color(1.0, 0.25, 0.3), 2.0)
+				som("esp_esmagar", 1.1)
+				_tremer(0.2)
+				_parar(0.09))
 		"sismo":
 			var hab := _hab_anim("pesado", 0.35, 1.1)
 			_agendar(hab.em(0.7), func(): _rastro(Color(1.0, 0.7, 0.3), PI * 0.5, 3.4))
@@ -1401,7 +1524,7 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	if not m.vivo():
 		return
 	var st := E.stats()
-	var crit: bool = randf() * 100.0 < st.crit or _critico_garantido
+	var crit: bool = randf() * 100.0 < st.crit or _critico_garantido or int(buffs.get("evasao_crit", 0)) > 0
 	_critico_garantido = false
 	var d := D.dano(_ataque_atual(base), m.def, E.s.nivel) * randf_range(0.9, 1.1) * (1.0 + E.bestiario_nivel(m.modelo) * D.BESTIARIO_BONUS)
 	if crit:
@@ -1425,6 +1548,10 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 		m.estado = "perseguir"
 	if com_poder:
 		_poderes_golpe(m, base, crit)
+		if agora() < buffs.get("veneno", 0.0):
+			_envenenar(m)
+		if int(buffs.get("evasao_crit", 0)) > 0 and not crit:
+			buffs["evasao_crit"] = int(buffs.evasao_crit) - 1
 
 # poderes das peças lendárias quando ela acerta
 func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
@@ -1702,7 +1829,7 @@ func _matou(m: Monstro) -> void:
 		E.s.contas["ecos"] = int(E.s.contas.get("ecos", 0)) + 1
 		_saque_mat(E.gema_aleatoria(1 + mini(m.nv / 80, 3)), 1)
 		_saque_mat("runa", 1 + m.nv / 100)
-		var bases_e := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases_e := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it_e := E.gerar_equip(bases_e.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(2.5)))
 		if E.dar_equip(it_e):
 			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e))
@@ -1714,7 +1841,7 @@ func _matou(m: Monstro) -> void:
 		E.s.ouro = int(E.s.ouro) + ouro_d
 		_saque_mat(E.gema_aleatoria(2), 1)
 		_saque_mat("essencia", 5)
-		var bases_d := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases_d := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it_d := E.gerar_equip(bases_d.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(3, E.sortear_rar(2.0)))
 		if E.dar_equip(it_d):
 			E.aviso("Pegou: " + E.nome_item(it_d), E.cor_item(it_d))
@@ -1730,7 +1857,7 @@ func _matou(m: Monstro) -> void:
 	elif randf() < chance_eq:
 		n_eq = 1
 	for _k in n_eq:
-		var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), m.nv, E.sortear_rar((1.5 if m.chefe else (0.6 if m.elite else 0.0)) + st.sorte / 100.0))
 		if E.dar_equip(it):
 			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
@@ -1779,7 +1906,7 @@ func _abrir_tesouro(e: Dictionary) -> void:
 	if randf() < 0.3:
 		_saque_mat("chave_%d" % tier, 1)
 	if randf() < 0.6:
-		var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + st.sorte / 100.0))
 		if E.dar_equip(it):
 			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
@@ -2116,7 +2243,7 @@ func _vitoria_masmorra() -> void:
 	E.s.ouro = int(E.s.ouro) + ouro
 	var premios := []
 	for k in mini(2 + andar / 4, 8) + (1 if mod_masmorra != "" else 0):
-		var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), E.sortear_rar(1.0 + mini(andar, 30) * 0.25 + E.stats().sorte / 100.0))
 		if nv > D.NIVEL_MAX and randf() < 0.5:
 			it.up = mini(int(it.get("up", 0)) + (nv - D.NIVEL_MAX) / 30, 20)
@@ -3278,7 +3405,7 @@ func _horda_tick(t: float) -> void:
 		E.s.ouro = int(E.s.ouro) + ouro
 		_saque_mat("essencia", 3)
 		_saque_mat("frag_%d" % clampi(tier, 0, 5), 4)
-		var bases := ["espada", "montante", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + E.stats().sorte / 100.0))
 		if E.dar_equip(it):
 			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
@@ -3339,8 +3466,7 @@ func _pescar_comecar(e: Dictionary) -> void:
 	heroi.rotation.y = atan2(dir.x, dir.z)
 	heroi.acao("arremesso", 0.9, 1.3)
 	som("pesca_lanca")
-	if heroi.arma_no:
-		heroi.arma_no.visible = false
+	heroi.mostrar_arma(false)
 	# vara
 	_vara = Node3D.new()
 	var cano := MeshInstance3D.new()
@@ -3385,8 +3511,8 @@ func _pescar_parar() -> void:
 		_boia.queue_free()
 	_vara = null
 	_boia = null
-	if heroi and heroi.arma_no:
-		heroi.arma_no.visible = true
+	if heroi:
+		heroi.mostrar_arma(true)
 
 func _pesca_tick(t: float) -> void:
 	if pesca.is_empty():
