@@ -71,10 +71,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
-	["Novidades de 9 de dezembro (madrugada)", [
-		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
-		"Masmorra: do andar 2 em diante, uma sala limpa às vezes deixa um baú de tesouro.",
-		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
+	["Novidades de 8 de dezembro (manhã)", [
 		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
 		"Sequência de abates: derrubar um monstro atrás do outro dá até +50% de experiência.",
 		"Saque automático (Loja): vende ou desmonta sozinho as peças Comuns/Incomuns que caem, nunca uma melhor que a sua.",
@@ -82,7 +79,12 @@ const NOVIDADES := [
 		"Relíquias dos chefes: cada chefe de mundo larga uma relíquia com poder próprio; repetidas sobem de nível (Herói > Relíquias).",
 		"Cerco da Vila (nível 15+, a cada 4 horas): toque o sino no Quadro e defenda o cristal da fonte de 5 ondas de monstros.",
 	]],
-	["Novidades de 8 de dezembro (noite)", [
+	["Novidades de 8 de dezembro (madrugada)", [
+		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
+		"Masmorra: do andar 2 em diante, uma sala limpa às vezes deixa um baú de tesouro.",
+		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
+	]],
+	["Novidades de 7 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
 		"Bênção do dia: cada dia da semana tem um bônus (ouro, experiência, mineração, sorte, masmorras, colheita, elites).",
 		"3 companheiros novos na loja: Parassaurolofo, Estegossauro e Apatossauro.",
@@ -90,7 +92,7 @@ const NOVIDADES := [
 		"Fusão na Forja: 3 peças da mesma raridade viram 1 da raridade seguinte, até Mítico.",
 		"Expedições: no Quadro de Caçadas, mande um companheiro explorar por 30 min, 2 h ou 8 h (até com o jogo fechado).",
 	]],
-	["Novidades de 8 de dezembro", [
+	["Novidades de 7 de dezembro", [
 		"Adagas: a 4ª arma, uma em cada mão, combo rápido e 6 habilidades (veneno, evasão, golpe fatal...).",
 		"Arena dos Campeões no Portal dos Mundos: ondas sem fim e medalhas para trocar na loja.",
 		"Domínio de arma, horta da vila, encomendas dos moradores e a câmera que mostra o chefe.",
