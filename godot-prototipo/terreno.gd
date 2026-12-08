@@ -498,7 +498,9 @@ func casas_em(x: float, z: float) -> Array:
 		_refazer_grade_sol()
 	return _casas_grade.get(Vector2i(floori(x / SOL_G), floori(z / SOL_G)), _NADA)
 
+var n_altura := 0 # chamadas da altura desde o começo (resumo de cada minuto, lentidao.gd: quantas por quadro)
 func altura(x: float, z: float, y := INF) -> float:
+	n_altura += 1
 	var h := chao_relevo(x, z) if (not lagos.is_empty() or not monte.is_empty() or not mundo_g.is_empty()) else 0.0
 	# caverna da montanha: dentro do túnel e abaixo do teto dele, o chão é o da caverna
 	var cv := chao_caverna(x, z, y)
@@ -522,10 +524,37 @@ func altura(x: float, z: float, y := INF) -> float:
 # transporte.gd põe aqui, a cada quadro, as caixas de cada carrinho perto (menos o que eu dirijo). O topo delas vira chão:
 # o andar.gd não deixa entrar (degrau alto), pula ou escala e fica em cima. Cada um: {x, z, r2, partes: [{c, s, x, z, y,
 # caixas}]} (c/s = cosseno e seno do giro da peça, x/z/y = onde ela está; caixas como shared/transporte.js caixasCarrinho).
+# FPS (Poco do André, 08/12): a lista tem os carrinhos e navios do mundo inteiro (os dos bots também) e cada consulta
+# da altura passava por todos. Com mais de MOV_DIRETO deles, uma grade de MOV_G m (refeita quando o transporte.gd troca
+# a lista, uma vez por quadro) guarda cada um nas casas que o círculo dele (r2) toca; a consulta só olha os da casa do
+# ponto. Fora do círculo ele não conta mesmo e o maior topo não depende da ordem: a resposta é a mesma.
 var moveis: Array = []
-func movel_em(x: float, z: float) -> float:
-	var h := -INF
+const MOV_G := 16.0
+const MOV_DIRETO := 4
+var _mov_lista: Array = [] # a lista de onde a grade saiu
+var _mov_n := -1
+var _mov_grade := {}
+func _grade_moveis() -> void:
+	_mov_lista = moveis
+	_mov_n = moveis.size()
+	_mov_grade = {}
 	for mv in moveis:
+		var r: float = sqrt(float(mv.r2)) + 0.01
+		for i in range(floori((float(mv.x) - r) / MOV_G), floori((float(mv.x) + r) / MOV_G) + 1):
+			for j in range(floori((float(mv.z) - r) / MOV_G), floori((float(mv.z) + r) / MOV_G) + 1):
+				var c := Vector2i(i, j)
+				if not _mov_grade.has(c):
+					_mov_grade[c] = []
+				_mov_grade[c].append(mv)
+
+func movel_em(x: float, z: float) -> float:
+	var l: Array = moveis
+	if moveis.size() > MOV_DIRETO:
+		if not is_same(_mov_lista, moveis) or _mov_n != moveis.size():
+			_grade_moveis()
+		l = _mov_grade.get(Vector2i(floori(x / MOV_G), floori(z / MOV_G)), _NADA)
+	var h := -INF
+	for mv in l:
 		var ddx: float = x - mv.x
 		var ddz: float = z - mv.z
 		if ddx * ddx + ddz * ddz > mv.r2:
@@ -643,18 +672,49 @@ func _montar_grade(tunel: Array, folga: float) -> Dictionary:
 				tunel_grade[key].append(k)
 	return {"grade": tunel_grade, "caixa": Rect2(x0, z0, x1 - x0, z1 - z0)}
 
+# FPS (Poco do André, 08/12: "o meu FPS não passa de 30"): a altura do chão (dezenas de vezes por quadro: herói, câmera,
+# carrinhos, monstros, efeitos) passava, em TODA chamada, pelas 6 cavernas e (com y) pelas 6 dungeons, mesmo longe de
+# todas: ~40% do custo dela. Agora um índice diz quem pode responder em cada lugar: casa de 4 m (a mesma chave das grades
+# dos túneis) -> os túneis que têm aquela casa; casa de DG_G m -> as dungeons cuja caixa toca nela. Quem fica de fora
+# daria vazio de qualquer jeito (casa fora da grade dele ou ponto fora da caixa) e a ordem é a mesma: a resposta não muda.
+var _tun_ix := {} # chave da casa de 4 m (i * 10007 + j) -> índices dos túneis, em ordem (-1 = o da montanha, 0.. = tuneis_mundo)
+var _tun_ix_n := -1 # tamanhos de tuneis_mundo e do túnel da montanha quando o índice foi feito (mudou: refaz)
+var _tun_ix_m := -1
+func _indice_tuneis() -> void:
+	_tun_ix_n = tuneis_mundo.size()
+	_tun_ix_m = tunel.size()
+	_tun_ix = {}
+	if not tunel.is_empty():
+		for key in tunel_grade:
+			_tun_ix[key] = [-1]
+	for i in tuneis_mundo.size():
+		if (tuneis_mundo[i].A as Array).is_empty():
+			continue
+		for key in tuneis_mundo[i].grade:
+			if not _tun_ix.has(key):
+				_tun_ix[key] = []
+			_tun_ix[key].append(i)
+
 # onde (x, z) cai em alguma caverna: {s, y, l, teto, d, id} ou vazio fora (extra = metros além da beira andável).
 # id "" = a dungeon (Caverna da Montanha, com o selo); senão, a caverna do mundo grande
 func no_tunel(x: float, z: float, extra := 0.0) -> Dictionary:
-	var c := _no_tunel_em(tunel, tunel_grade, tunel_caixa, x, z, extra)
-	if not c.is_empty():
-		c.id = ""
-		return c
-	for t in tuneis_mundo:
-		c = _no_tunel_em(t.A, t.grade, t.caixa, x, z, extra)
-		if not c.is_empty():
-			c.id = t.id
-			return c
+	if _tun_ix_n != tuneis_mundo.size() or _tun_ix_m != tunel.size():
+		_indice_tuneis()
+	var l = _tun_ix.get(floori(x / TUNEL_G) * 10007 + floori(z / TUNEL_G))
+	if l == null:
+		return {}
+	for i in l:
+		if i < 0:
+			var c := _no_tunel_em(tunel, tunel_grade, tunel_caixa, x, z, extra)
+			if not c.is_empty():
+				c.id = ""
+				return c
+		else:
+			var t: Dictionary = tuneis_mundo[i]
+			var c := _no_tunel_em(t.A, t.grade, t.caixa, x, z, extra)
+			if not c.is_empty():
+				c.id = t.id
+				return c
 	return {}
 
 func _no_tunel_em(tunel: Array, tunel_grade: Dictionary, tunel_caixa: Rect2, x: float, z: float, extra: float) -> Dictionary:
@@ -769,9 +829,27 @@ func _carregar_dungeons() -> void:
 		if dl.tunel != "":
 			selos[dl.tunel] = dl
 
+# o índice das dungeons (FPS, 08/12: ver _indice_tuneis): casa de DG_G m -> as dungeons cuja caixa toca nela, em ordem
+const DG_G := 32.0
+var _dg_ix := {}
+var _dg_ix_n := -1
+func _indice_dungeons() -> void:
+	_dg_ix_n = dungeons.size()
+	_dg_ix = {}
+	for D in dungeons:
+		var r: Rect2 = D.caixa
+		for i in range(floori(r.position.x / DG_G), floori(r.end.x / DG_G) + 1):
+			for j in range(floori(r.position.y / DG_G), floori(r.end.y / DG_G) + 1):
+				var c := Vector2i(i, j)
+				if not _dg_ix.has(c):
+					_dg_ix[c] = []
+				_dg_ix[c].append(D)
+
 # chão e teto em (x, z): {y, teto (altura acima do chão), topo (y do teto), dg (id)}, ou vazio na rocha (= noDungeon)
 func no_dungeon(x: float, z: float) -> Dictionary:
-	for D in dungeons:
+	if _dg_ix_n != dungeons.size():
+		_indice_dungeons()
+	for D in _dg_ix.get(Vector2i(floori(x / DG_G), floori(z / DG_G)), _NADA):
 		if not (D.caixa as Rect2).has_point(Vector2(x, z)):
 			continue
 		var nx: int = D.nx

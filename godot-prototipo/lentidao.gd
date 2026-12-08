@@ -389,9 +389,11 @@ var _lenta_s := 0.0
 var _r_q50 := 0
 var _r_q70 := 0
 var _r_lenta := 0.0
+var _r_alt0 := 0
 func _r_zerar(agora: int) -> void:
 	_r_t0 = agora
 	_r_quadros = 0
+	_r_alt0 = int(m.terreno.n_altura) if m.terreno else 0
 	_r_q50 = 0
 	_r_q70 = 0
 	_r_lenta = 0.0
@@ -411,12 +413,18 @@ func _resumo(real: float) -> void:
 	}
 	if _r_quadros > 0:
 		e.proc_med = snappedf(_r_proc_soma / _r_quadros, 0.1)
+		if m.terreno: # FPS 08/12: consultas da altura do chão por quadro (herói, câmera, carrinhos, efeitos)
+			e.alt = roundi(float(int(m.terreno.n_altura) - _r_alt0) / _r_quadros)
 		var ks: Array = _r_partes.keys()
 		ks.sort_custom(func(a, b): return _r_partes[a] > _r_partes[b])
 		var pt := {}
 		for k in ks.slice(0, 10):
 			pt[str(k).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 		e.partes = pt
+	if m.transporte: # FPS 08/12: veículos no mundo que o app mexe (os dos bots também) e quantos andando com alguém
+		var vc: Vector2i = m.transporte.contagem()
+		e.veic = vc.x
+		e.veic_dir = vc.y
 	e.cham = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	e.tri = roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
 	e.obj = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)

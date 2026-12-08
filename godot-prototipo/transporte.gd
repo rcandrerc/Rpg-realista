@@ -2750,8 +2750,20 @@ func tem_combustivel() -> bool:
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
-	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
-		Engine.get_meta("lentidao").ev("transporte", t0_parte)
+	if Engine.has_meta("lentidao"):
+		var L = Engine.get_meta("lentidao")
+		var us := Time.get_ticks_usec() - t0_parte
+		L.soma("transporte", us) # média por quadro no resumo de cada minuto (FPS 08/12: a parte que mais pesava)
+		if us >= 1000: # quadro lento (lentidao.gd)
+			L.ev("transporte", t0_parte)
+
+# quantos veículos o app mexe e quantos estão sendo dirigidos (resumo de cada minuto, lentidao.gd)
+func contagem() -> Vector2i:
+	var n := 0
+	for chave in veic:
+		if veic[chave].dirigindo:
+			n += 1
+	return Vector2i(veic.size(), n)
 
 func _process_parte(dt: float) -> void:
 	if m.heroi == null or V.is_empty():
@@ -2776,15 +2788,17 @@ func _process_parte(dt: float) -> void:
 		if v.tipo == "c" and not v.dirigindo and _assentado(v, dt):
 			moveis_novos.append(v.movel)
 			continue
-		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto
+		var d2: float = Vector2(no.position.x - hp.x, no.position.z - hp.z).length_squared() # longe do herói (VEIC_LONGE)
+		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto. Só confere
+		# até PISA_PERTO m (FPS 08/12): as caixas de qualquer veículo ficam a menos de 10 m do meio dele
 		var pisa = null
-		if a_pe and (v.tipo == "c" or v.tipo == "n") and v.has("partes"):
+		if a_pe and (v.tipo == "c" or v.tipo == "n") and v.has("partes") and d2 < PISA_PERTO * PISA_PERTO:
 			for pt in v.partes:
 				if absf(m.mov.y - Terreno.topo_parte(pt, m.mov.x, m.mov.z)) < 0.08:
 					pisa = pt.qual
 		var alvo := Vector3(v.x, 0, v.z)
 		var ry: float = v.ry
-		var dirigindo_eu: bool = v.eu and v.dirigindo and meu_k == {"c": "carrinho", "b": "barquinho", "n": "navio"}[v.tipo]
+		var dirigindo_eu: bool = v.eu and v.dirigindo and meu_k == _K_VEIC[v.tipo]
 		if dirigindo_eu:
 			alvo = Vector3(m.mov.x, 0, m.mov.z)
 			ry = m.mov.ry
@@ -2795,7 +2809,8 @@ func _process_parte(dt: float) -> void:
 			if v.tipo == "n": # o piloto está no leme, atrás do meio do navio (shared/transporte.js centroNavio)
 				alvo -= Vector3(sin(ry), 0, cos(ry)) * float(V.navio.get("leme", NAV_LEME.z - 0.55))
 		var agua: bool = v.tipo != "c"
-		alvo.y = float(m.terreno.agua.nivel) - (0.25 if v.tipo == "n" else 0.0) if agua else m.terreno.altura(alvo.x, alvo.z)
+		var longe: bool = not dirigindo_eu and d2 > VEIC_LONGE * VEIC_LONGE
+		alvo.y = float(m.terreno.agua.nivel) - (0.25 if v.tipo == "n" else 0.0) if agua else _chao_veic(v, alvo.x, alvo.z, longe)
 		if v.tipo == "c": # tira a altura que o _inclinar_carrinho somou no quadro passado (a conta segue do chão do meio)
 			no.position.y -= float(v.get("incl_dy", 0.0))
 			v.incl_dy = 0.0
@@ -2804,7 +2819,7 @@ func _process_parte(dt: float) -> void:
 		no.position = alvo if dirigindo_eu or no.position.distance_to(alvo) > 6.0 else no.position.lerp(alvo, minf(1.0, dt * 12.0))
 		no.rotation.y = lerp_angle(no.rotation.y, ry, minf(1.0, dt * 12.0))
 		if v.tipo == "c":
-			_inclinar_carrinho(v, no, dt)
+			_inclinar_carrinho(v, no, dt, longe)
 		# velocidade e giro de verdade (servem para o meu e para o dos outros: rodas, volante e remada)
 		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dt, 0.001)
 		if vel > 12.0:
@@ -2829,8 +2844,8 @@ func _process_parte(dt: float) -> void:
 		var corpo: Node3D = no.get_node_or_null("corpo")
 		if corpo:
 			if v.tipo == "c":
-				_motor(v, no, corpo, dt)
-				_rodas_volante(v, no, corpo, dt)
+				_motor(v, no, corpo, dt, d2)
+				_rodas_volante(v, no, corpo, dt, longe)
 			else: # balança na água
 				_boiar(v, corpo, dt)
 				if v.tipo == "b":
@@ -3128,16 +3143,46 @@ const CARRO_EIXO_F := 1.0 # z do eixo da frente (rodas pequenas)
 const CARRO_EIXO_T := -0.36 # z do eixo de trás (rodas grandes)
 const CARRO_BITOLA := 0.56 # meia distância entre as rodas (esquerda/direita)
 const CARRO_INCL_MAX := 0.5 # rad (~29°): mais que isso nem estrada de montanha tem
+# FPS (Poco do André, 08/12: "o meu FPS não passa de 30"): os carrinhos dos bots andando longe custavam quase o mesmo
+# que o do lado (~0,3 ms cada por quadro no PC: 7 consultas do chão, inclinação, carreta, motor e fumaça). Longe do herói
+# (mais de VEIC_LONGE m), onde centímetros não aparecem: o chão embaixo dele, a inclinação e a da carreta só são pedidos de
+# novo depois de andar VEIC_PASSO m ou virar VEIC_GIRO rad (no meio valem os últimos, e a mola de sempre suaviza); sem o
+# som do motor (já não se ouvia além de 32 m, o max_distance dele), o tremor (1 cm) e o giro das rodas e do volante (a
+# roda tem uns 5 pixels lá); a fumaça só até FUMACA_LONGE m (lá a baforada tem 2 a 3 pixels). A carreta segue virando e
+# deitando todo quadro. Perto do herói, tudo como antes.
+const VEIC_LONGE := 60.0
+const PISA_PERTO := 30.0
+const _K_VEIC := {"c": "carrinho", "b": "barquinho", "n": "navio"}
+const VEIC_PASSO := 0.4
+const VEIC_GIRO := 0.1
+const SOM_PERTO := 50.0 # o som do motor nasce a menos disso e some além de VEIC_LONGE (sem liga-desliga na divisa)
+const FUMACA_LONGE := 100.0
+
+# chão embaixo do meio do carrinho (longe: o último, até andar VEIC_PASSO m)
+func _chao_veic(v: Dictionary, x: float, z: float, longe: bool) -> float:
+	var p := Vector2(x, z)
+	if longe and v.has("chao_p") and (v.chao_p as Vector2).distance_squared_to(p) < VEIC_PASSO * VEIC_PASSO:
+		return float(v.chao_y)
+	var h: float = m.terreno.altura(x, z)
+	v.chao_p = p
+	v.chao_y = h
+	return h
+
 func _chao_xz(no: Node3D, lx: float, lz: float) -> float:
 	var s := sin(no.rotation.y)
 	var c := cos(no.rotation.y)
 	return m.terreno.altura(no.position.x + lx * c + lz * s, no.position.z - lx * s + lz * c)
 
-func _inclinar_carrinho(v: Dictionary, no: Node3D, dt: float) -> void:
+func _inclinar_carrinho(v: Dictionary, no: Node3D, dt: float, longe := false) -> void:
 	var chave := Vector3(no.position.x, no.rotation.y, no.position.z)
+	var lim := 0.0004
+	if longe: # longe do herói (FPS 08/12): a conta de novo só depois de andar VEIC_PASSO m ou virar VEIC_GIRO rad
+		chave.y *= VEIC_PASSO / VEIC_GIRO
+		lim = VEIC_PASSO * VEIC_PASSO
 	var alvo: Vector3 = v.get("incl_alvo", Vector3.ZERO) # x = frente (rad), y = altura, z = lado (rad)
-	if not v.has("incl_chave") or (v.incl_chave as Vector3).distance_squared_to(chave) > 0.0004:
+	if not v.has("incl_chave") or v.get("incl_longe", false) != longe or (v.incl_chave as Vector3).distance_squared_to(chave) > lim:
 		v.incl_chave = chave
+		v.incl_longe = longe
 		var hf: float = (_chao_xz(no, -CARRO_BITOLA, CARRO_EIXO_F) + _chao_xz(no, CARRO_BITOLA, CARRO_EIXO_F)) * 0.5
 		var hte: float = _chao_xz(no, -CARRO_BITOLA, CARRO_EIXO_T)
 		var htd: float = _chao_xz(no, CARRO_BITOLA, CARRO_EIXO_T)
@@ -3160,14 +3205,24 @@ func _inclinar_carrinho(v: Dictionary, no: Node3D, dt: float) -> void:
 	v.incl_dy = atual.y
 
 # a carreta deita sozinha pelo chão embaixo do eixo dela (presa no engate do trator, que já deitou)
-func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: float) -> void:
+func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: float, longe := false) -> void:
 	var L: float = float(no.get_meta("carreta_eixo", 1.0))
 	var H: Vector3 = no.global_transform * CARRO_ENGATE
 	var eixo: Vector3 = v.get("eixo", H)
 	var a: float = no.rotation.y + rel
 	var lx := Vector3(cos(a), 0, -sin(a)) * 0.76
-	var hl: float = m.terreno.altura(eixo.x - lx.x, eixo.z - lx.z)
-	var hr: float = m.terreno.altura(eixo.x + lx.x, eixo.z + lx.z)
+	var hl: float
+	var hr: float
+	var ck := Vector3(eixo.x, a * (VEIC_PASSO / VEIC_GIRO), eixo.z)
+	if longe and v.has("car_ck") and (v.car_ck as Vector3).distance_squared_to(ck) < VEIC_PASSO * VEIC_PASSO:
+		hl = float(v.car_hl) # longe do herói (FPS 08/12): o chão de quando o eixo andou VEIC_PASSO m
+		hr = float(v.car_hr)
+	else:
+		hl = m.terreno.altura(eixo.x - lx.x, eixo.z - lx.z)
+		hr = m.terreno.altura(eixo.x + lx.x, eixo.z + lx.z)
+		v.car_ck = ck
+		v.car_hl = hl
+		v.car_hr = hr
 	var hA: float = (hl + hr) * 0.5
 	# eixo da carreta: 0,07 abaixo e L atrás do engate; a roda (raio 0,45) encosta no chão
 	var sobe: float = clampf((hA + 0.45 - H.y + 0.07) / maxf(L, 0.1), -0.9, 0.9)
@@ -3189,12 +3244,16 @@ func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: f
 # (o dos outros jogadores também se ouve, mais baixo longe). Sons: ferramentas/sons/motor.py.
 const MOTOR_BATIDAS := 8.5 # batidas por segundo na marcha lenta (o mesmo do som)
 var _motor_laco: AudioStream
-func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void:
+func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> void:
 	var ligado: bool = v.dirigindo and not v.quebrado
 	var anda: float = absf(float(m.mov.veiculo.get("v", 0.0))) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
 	var rapido: float = clampf(anda / float(V.carrinho.vel), 0.0, 1.0)
 	var som: AudioStreamPlayer3D = v.get("som")
-	if ligado and som == null:
+	if not ligado:
+		v.erase("ligou_t")
+	elif not v.has("ligou_t"):
+		v.ligou_t = m.tempo # quando o motor pegou (o som que nasce depois, chegando perto, já vem na marcha lenta)
+	if ligado and som == null and d2 < SOM_PERTO * SOM_PERTO:
 		if _motor_laco == null and ResourceLoader.exists("res://sons/motor_lento.ogg"):
 			_motor_laco = (load("res://sons/motor_lento.ogg") as AudioStream).duplicate()
 			if "loop" in _motor_laco:
@@ -3206,11 +3265,17 @@ func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void:
 		no.add_child(som)
 		v.som = som
 		v.liga_t = 0.0
-		if ResourceLoader.exists("res://sons/motor_partida.ogg"):
+		if m.tempo - float(v.ligou_t) > 0.5 and _motor_laco: # ligou longe e chegou perto: sem a partida de novo
+			v.liga_t = 3.0
+			som.stream = _motor_laco
+			som.volume_db = -6.0 + rapido * 3.0 + m.sons.volume_geral
+			som.pitch_scale = 1.0 + rapido * 0.55
+			som.play()
+		elif ResourceLoader.exists("res://sons/motor_partida.ogg"):
 			som.stream = load("res://sons/motor_partida.ogg")
 			som.volume_db = -4.0 + m.sons.volume_geral
 			som.play()
-	elif not ligado and som != null:
+	elif som != null and (not ligado or d2 > VEIC_LONGE * VEIC_LONGE): # desligou, ou foi para longe (FPS 08/12)
 		var tw := create_tween()
 		tw.tween_property(som, "volume_db", som.volume_db - 30.0, 0.35)
 		tw.tween_callback(som.queue_free)
@@ -3240,25 +3305,37 @@ func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void:
 			var p: Vector3 = cano.global_position
 			m.fx.part(m.fx.FUMA, p.x, p.y, p.z, randf_range(-0.15, 0.15), randf_range(0.6, 1.0), randf_range(-0.15, 0.15),
 				randf_range(0.8, 1.3), 0.12, 0.45 + partida * 0.3, "8a857e", "4a4642", 0.45, 0.4, 1.2)
-	if som == null:
-		corpo.position.y = 0.0
-		corpo.rotation.z = 0.18 if v.quebrado else 0.0
-		corpo.rotation.x = -0.08 if v.quebrado else 0.0
+	elif ligado and d2 < FUMACA_LONGE * FUMACA_LONGE: # longe (sem som nem tremor, FPS 08/12): só a baforada, no ritmo do motor
+		var f: float = MOTOR_BATIDAS * (1.0 + rapido * 0.55)
+		v.fuma_t = float(v.get("fuma_t", 0.0)) - dt
+		var cano: Node3D = corpo.get_node_or_null("cano")
+		if cano and float(v.fuma_t) <= 0.0 and m.fx and m.fx.has_method("part"):
+			v.fuma_t = 2.0 / f
+			var p: Vector3 = cano.global_position
+			m.fx.part(m.fx.FUMA, p.x, p.y, p.z, randf_range(-0.15, 0.15), randf_range(0.6, 1.0), randf_range(-0.15, 0.15),
+				randf_range(0.8, 1.3), 0.12, 0.45, "8a857e", "4a4642", 0.45, 0.4, 1.2)
+	if som == null: # parado (ou longe): sem tremor. Só escreve o que mudou (cada escrita refaz a posição das peças todas)
+		var r := Vector3(-0.08, 0.0, 0.18) if v.quebrado else Vector3.ZERO # Vector3: como o nó guarda (float de 32 bits)
+		if corpo.position.y != 0.0 or corpo.rotation.x != r.x or corpo.rotation.z != r.z:
+			corpo.position.y = 0.0
+			corpo.rotation.z = r.z
+			corpo.rotation.x = r.x
 
 # rodas girando pelo chão andado, as da frente e o volante virando com a curva
-func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void:
+func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, longe := false) -> void:
 	var anda: float = float(m.mov.veiculo.get("v", 0.0)) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
 	var vira: float = clampf(float(v.get("giro", 0.0)) / 2.4, -1.0, 1.0) # 2,4 rad/s = volante todo virado
 	v.volante = lerpf(float(v.get("volante", 0.0)), vira, minf(1.0, dt * 8.0))
-	for piv in no.get_meta("rodas", []):
-		if piv.get_meta("frente", false):
-			piv.rotation.y = float(v.volante) * 0.45
-		var r: Node3D = piv.get_node_or_null("roda")
-		if r:
-			r.rotation.x += anda * dt / float(r.get_meta("r", 0.42))
-	var aro: Node3D = corpo.get_node_or_null("volante/aro")
-	if aro:
-		aro.rotation.y = -float(v.volante) * 1.6
+	if not longe: # longe do herói (FPS 08/12): a roda tem uns 5 pixels, o giro dela e o volante não aparecem
+		for piv in no.get_meta("rodas", []):
+			if piv.get_meta("frente", false):
+				piv.rotation.y = float(v.volante) * 0.45
+			var r: Node3D = piv.get_node_or_null("roda")
+			if r:
+				r.rotation.x += anda * dt / float(r.get_meta("r", 0.42))
+		var aro: Node3D = corpo.get_node_or_null("volante/aro")
+		if aro:
+			aro.rotation.y = -float(v.volante) * 1.6
 	# carreta articulada: o eixo dela é puxado pelo engate (como reboque de verdade), então ela fecha a curva por dentro
 	var car: Node3D = no.get_node_or_null("carreta")
 	if car:
@@ -3274,7 +3351,7 @@ func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float) -> void
 		var rel: float = clampf(angle_difference(no.rotation.y, atan2(d.x, d.z)), -1.3, 1.3)
 		car.rotation.y = rel
 		v.eixo = H - Vector3(sin(no.rotation.y + rel), 0, cos(no.rotation.y + rel)) * L
-		_inclinar_carreta(v, no, car, rel, dt)
+		_inclinar_carreta(v, no, car, rel, dt, longe)
 
 # barco na água (2026-11-09, André: "parece que o barco tá voando"): sobe e desce devagar com a ondinha (duas ondas
 # misturadas, não um vaivém de relógio), a proa sobe um pouco com a velocidade e dá um tranco a cada remada, e o
