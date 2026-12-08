@@ -2116,7 +2116,11 @@ func _passo(dt: float) -> void:
 			var v_e: float = Vector2(e.no.position.x - antes_e.x, e.no.position.z - antes_e.z).length() / max(dt_pos, 0.001)
 			e.vel_m = lerp(float(e.get("vel_m", 0.0)), min(v_e, 12.0), min(1.0, dt_pos * 6.0))
 			if e.estado != "morto":
-				var ref: Array = PASSO_MONSTRO.get(str(e.get("tipo", "")), [float(D.COMBATE.chegar), float(D.COMBATE.perseguir)])
+				# FPS (08/12): a lista de reserva (bicho sem medida) só é montada quando falta; antes era montada para todo
+				# monstro em todo quadro, mesmo quando o tipo estava em PASSO_MONSTRO
+				var ref = PASSO_MONSTRO.get(str(e.get("tipo", "")))
+				if ref == null:
+					ref = [float(D.COMBATE.chegar), float(D.COMBATE.perseguir)]
 				_passo_no_ritmo(e.anim, e.vel_m, ref[0], ref[1])
 			e.uma_vez = max(0.0, e.get("uma_vez", 0.0) - dt)
 			if e.get("prep_fim", -1.0) > 0.0 and m.tempo >= e.prep_fim: # fim do preparo: o golpe sai rápido

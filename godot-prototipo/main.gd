@@ -5057,7 +5057,16 @@ func empilhar_nomes() -> void:
 		if e.barra != null and e.estado != "morto" and not e.get("longe", false): # os de outras clareiras nem aparecem
 			lista.append(e)
 	if camera:
-		lista.sort_custom(func(a, b): return a.no.global_position.distance_to(camera.global_position) < b.no.global_position.distance_to(camera.global_position))
+		# FPS (08/12, perfil do combate online: nomes empilhados ~0,15 ms por quadro no PC): a distância de cada um até a
+		# câmera é contada uma vez (antes, duas vezes em cada comparação). As comparações dão as mesmas respostas, então a
+		# ordem sai a mesma
+		var cp: Vector3 = camera.global_position
+		var pares := []
+		for e in lista:
+			pares.append([e.no.global_position.distance_to(cp), e])
+		pares.sort_custom(func(a, b): return a[0] < b[0])
+		for i in pares.size():
+			lista[i] = pares[i][1]
 	var feitos := []
 	for e in lista:
 		var nome: Label3D = e.barra.get_parent().get_child(e.barra.get_index() - 2)
@@ -5069,13 +5078,23 @@ func empilhar_nomes() -> void:
 			feitos.append(e)
 		# nome, fundo e barra sobem juntos (4 px entre nome e barra continuam iguais)
 		var y_pilha: float = float(e.get("alto", 1.95)) + k * NOME_PASSO_M # alto: o lobo é mais baixo
-		nome.position.y = y_pilha
-		e.barra.position.y = y_pilha
-		e.barra.get_parent().get_child(e.barra.get_index() - 1).position.y = y_pilha
+		# FPS: só mexe em quem mudou de altura (antes os 3 eram recolocados em todo quadro, cada um avisando o desenho).
+		# y32 = como a altura fica guardada no nó (número de 32 bits): igual a ela = o mesmo lugar de antes
+		var y32: float = Vector3(0.0, y_pilha, 0.0).y
+		if nome.position.y != y32:
+			nome.position.y = y_pilha
+		if e.barra.position.y != y32:
+			e.barra.position.y = y_pilha
+		var fundo: Node3D = e.barra.get_parent().get_child(e.barra.get_index() - 1)
+		if fundo.position.y != y32:
+			fundo.position.y = y_pilha
 		var c = combate._corpos.get(e.no)
 		var firme_on: bool = c != null and c.firme_txt != null and is_instance_valid(c.firme_txt) and c.firme_txt.visible
-		nome.modulate.a = 0.0 if firme_on else 1.0
-		nome.outline_modulate.a = nome.modulate.a
+		var na: float = 0.0 if firme_on else 1.0
+		if nome.modulate.a != na:
+			nome.modulate.a = na
+		if nome.outline_modulate.a != nome.modulate.a:
+			nome.outline_modulate.a = nome.modulate.a
 		if firme_on:
 			c.firme_txt.offset.y = nome.offset.y * 14.0 / 22.0
 			c.firme_txt.position.y = nome.position.y

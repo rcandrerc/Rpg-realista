@@ -445,6 +445,7 @@ func _lote(n: int, aditivo: bool) -> Lote:
 	L.no.sorting_offset = 1.0 if aditivo else 0.0
 	add_child(L.no)
 	L.buf.resize(n * 16)
+	L.buf.fill(0.0) # os zeros da rotação ficam para sempre (_lote_passo não escreve mais neles)
 	return L
 
 func part(L: Lote, x: float, y: float, z: float, vx: float, vy: float, vz: float, vida: float, t0: float, t1: float, c0, c1, a: float, sobe := 0.0, arrasto := 0.0) -> void:
@@ -493,9 +494,21 @@ func _lote_passo(L: Lote, dt: float) -> void:
 		var y := P[o + 1] + vy * dt
 		var z := P[o + 2] + vz * dt
 		var d := vivo * S
+		# FPS (08/12, perfil do combate online: este laço era ~0,25 ms por quadro no PC): ao juntar a lista, copia só os 12
+		# números que não mudam (os 7 primeiros são escritos logo abaixo); antes era um laço pelos 19
 		if d != o:
-			for j in S:
-				P[d + j] = P[o + j]
+			P[d + 7] = vida
+			P[d + 8] = P[o + 8]
+			P[d + 9] = P[o + 9]
+			P[d + 10] = P[o + 10]
+			P[d + 11] = P[o + 11]
+			P[d + 12] = P[o + 12]
+			P[d + 13] = P[o + 13]
+			P[d + 14] = P[o + 14]
+			P[d + 15] = P[o + 15]
+			P[d + 16] = P[o + 16]
+			P[d + 17] = P[o + 17]
+			P[d + 18] = P[o + 18]
 		P[d] = x
 		P[d + 1] = y
 		P[d + 2] = z
@@ -507,16 +520,11 @@ func _lote_passo(L: Lote, dt: float) -> void:
 		var f := u / 0.15 if u < 0.15 else 1.0 - (u - 0.15) / 0.85
 		var s := P[d + 8] + (P[d + 9] - P[d + 8]) * u
 		var b := vivo * 16
+		# b+1, b+2, b+4, b+6, b+8 e b+9 (fora da diagonal) são sempre 0: zerados ao criar o lote (_lote) e nunca escritos
 		buf[b] = s
-		buf[b + 1] = 0.0
-		buf[b + 2] = 0.0
 		buf[b + 3] = x
-		buf[b + 4] = 0.0
 		buf[b + 5] = s
-		buf[b + 6] = 0.0
 		buf[b + 7] = y
-		buf[b + 8] = 0.0
-		buf[b + 9] = 0.0
 		buf[b + 10] = s
 		buf[b + 11] = z
 		buf[b + 12] = P[d + 10] + (P[d + 13] - P[d + 10]) * u

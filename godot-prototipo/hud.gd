@@ -247,34 +247,45 @@ func _botao(acao: String, canto: Vector2, raio: float, icone: String, cor: Color
 	botoes.append({"acao": acao, "canto": canto, "raio": raio, "raio0": raio, "d": Vector2.ZERO, "s": 1.0, "icone": icone, "cor": cor, "cd": 0.0, "cd_max": 1.0, "apertado": false, "travado": false, "oculto": false,
 		"pronto_t": 0.0, "nega_t": 0.0, "sem_mana": false, "borda": null})
 
+# FPS (08/12, perfil do combate online: mostrar_botao, recarga, sem_mana e botao() passam várias vezes por quadro, e
+# cada chamada comparava o nome com todos os botões): índice nome -> botões com esse nome, na mesma ordem de botoes.
+# Botão só entra por _botao e o nome dele não muda depois, então o índice é refeito só quando entra botão novo.
+var _por_acao := {}
+var _por_acao_n := -1
+const _NENHUM := []
+func _com_acao(acao: String) -> Array:
+	if _por_acao_n != botoes.size():
+		_por_acao = {}
+		for b in botoes:
+			if not _por_acao.has(b.acao):
+				_por_acao[b.acao] = []
+			_por_acao[b.acao].append(b)
+		_por_acao_n = botoes.size()
+	return _por_acao.get(acao, _NENHUM)
+
 # apertou e não pôde (sem mana, recarga): o botão treme um instante
 func negar(acao: String) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.nega_t = 0.25
+	for b in _com_acao(acao):
+		b.nega_t = 0.25
 
 # sem mana para a skill: o botão fica apagado com um véu azul
 func sem_mana(acao: String, v: bool) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.sem_mana = v
+	for b in _com_acao(acao):
+		b.sem_mana = v
 
 # borda do botão na cor do elemento da skill (fogo, gelo, arcano, lâmina); null = a dourada de sempre
 func borda(acao: String, cor) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.borda = cor
+	for b in _com_acao(acao):
+		b.borda = cor
 
 # botão que liga e desliga (disparada): aceso enquanto ligado
 func ligar_botao(acao: String, v: bool) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.ligado = v
+	for b in _com_acao(acao):
+		b.ligado = v
 
 func mostrar_botao(acao: String, v: bool) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.oculto = not v
+	for b in _com_acao(acao):
+		b.oculto = not v
 
 func icone(nome_ico: String) -> Texture2D:
 	if nome_ico == "":
@@ -284,9 +295,8 @@ func icone(nome_ico: String) -> Texture2D:
 	return _icones[nome_ico]
 
 func icone_botao(acao: String, ic: String) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			b.icone = ic
+	for b in _com_acao(acao):
+		b.icone = ic
 
 func mostrar_build(icones_modo: Array, modo_atual: String, travados: Array = []) -> void:
 	modo = modo_atual
@@ -296,12 +306,11 @@ func mostrar_build(icones_modo: Array, modo_atual: String, travados: Array = [])
 	botoes[7].icone = "basico" if modo == "Espada" else "magia"
 
 func recarga(acao: String, falta: float, total: float) -> void:
-	for b in botoes:
-		if b.acao == acao:
-			if b.cd > 0.0 and falta <= 0.0 and total > 1.5: # voltou a ficar pronta: brilho que abre
-				b.pronto_t = 0.45
-			b.cd = falta
-			b.cd_max = max(total, 0.01)
+	for b in _com_acao(acao):
+		if b.cd > 0.0 and falta <= 0.0 and total > 1.5: # voltou a ficar pronta: brilho que abre
+			b.pronto_t = 0.45
+		b.cd = falta
+		b.cd_max = max(total, 0.01)
 
 # comando rápido do time que um colega mandou (André 2026-11-19): em destaque no meio da tela, para ver no meio da briga
 func comando(de: String, t: String) -> void:
@@ -369,9 +378,8 @@ func painel_rect() -> Rect2:
 	return Rect2(PAINEL.position + painel_d, PAINEL.size * painel_s)
 
 func botao(acao: String) -> Dictionary:
-	for b in botoes:
-		if b.acao == acao:
-			return b
+	for b in _com_acao(acao):
+		return b
 	return {}
 
 # muda lugar e tamanho de um botão (modo de edição)
