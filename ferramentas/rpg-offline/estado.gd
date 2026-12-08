@@ -200,7 +200,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue", "presentes": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):
@@ -284,6 +284,45 @@ static func merc_ativo() -> Array:
 
 static func merc_preco(x: Array) -> int:
 	return int(D.ouro_monstro(int(s.nivel)) * float(x[4]))
+
+# ---------------- amizade ----------------
+static func coracoes(quem: String) -> int:
+	return mini(10, int(s.get("amizade", {}).get(quem, 0)) / 10)
+
+static func amizade_bonus(quem: String) -> float:
+	var c := coracoes(quem)
+	var b: float = float(D.AMIZADE[quem].bonus[1])
+	return b if c >= 10 else (b * 0.5 if c >= 5 else 0.0)
+
+static func presente_hoje(quem: String) -> bool:
+	return String(s.get("amizade_dia", {}).get(quem, "")) == Time.get_date_string_from_system()
+
+# 0 = outro, 1 = gosta, 2 = adora
+static func gosto(quem: String, id: String) -> int:
+	var a: Dictionary = D.AMIZADE[quem]
+	for p in a.ama:
+		if id.begins_with(p):
+			return 2
+	for p in a.gosta:
+		if id.begins_with(p):
+			return 1
+	return 0
+
+# dá o presente; devolve [gosto, subiu de coração?]
+static func dar_presente(quem: String, id: String) -> Array:
+	if presente_hoje(quem) or not gastar({id: 1}):
+		return []
+	var g := gosto(quem, id)
+	var antes := coracoes(quem)
+	if not s.has("amizade"):
+		s["amizade"] = {}
+	if not s.has("amizade_dia"):
+		s["amizade_dia"] = {}
+	s.amizade[quem] = mini(100, int(s.amizade.get(quem, 0)) + int(D.AMIZADE_PONTOS[g]))
+	s.amizade_dia[quem] = Time.get_date_string_from_system()
+	s.contas["presentes"] = int(s.contas.get("presentes", 0)) + 1
+	mexeu()
+	return [g, coracoes(quem) > antes]
 
 static func titulo_nome() -> String:
 	var id := String(s.get("titulo", ""))
@@ -623,6 +662,16 @@ static func stats() -> Dictionary:
 				t.xp += rv
 				t.ouro += rv
 			_: t[rq[3]] = t.get(rq[3], 0.0) + rv
+	# amizade com os moradores
+	for quem in D.AMIZADE:
+		var ab: float = amizade_bonus(quem)
+		if ab <= 0.0:
+			continue
+		var kb: String = D.AMIZADE[quem].bonus[0]
+		if kb in ["hp_p", "atk_p", "def_p"]:
+			pct[kb] += ab
+		else:
+			t[kb] = t.get(kb, 0.0) + ab
 	# glória: cada conquista recebida dá +0,4% de ataque, vida e defesa
 	var gloria: float = s.get("conquistas", {}).size() * 0.4
 	pct.atk_p += gloria

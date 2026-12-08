@@ -471,8 +471,8 @@ func _j_descanso() -> void:
 # ================= prêmio diário =================
 # fala da história (quem começa a missão nova)
 const COR_FALA := {"Tomás": Color(0.55, 0.75, 1.0), "Selene": Color(0.75, 0.6, 1.0), "Brunilda": Color(1.0, 0.6, 0.35),
-	"Otávio": Color(1.0, 0.85, 0.35), "Íris": Color(0.55, 0.95, 0.6)}
-const PAPEL_FALA := {"Tomás": "guarda da vila", "Selene": "alquimista", "Brunilda": "ferreira", "Otávio": "mercador", "Íris": "batedora"}
+	"Otávio": Color(1.0, 0.85, 0.35), "Íris": Color(0.55, 0.95, 0.6), "Marta": Color(1.0, 0.65, 0.75)}
+const PAPEL_FALA := {"Tomás": "guarda da vila", "Selene": "alquimista", "Brunilda": "ferreira", "Otávio": "mercador", "Íris": "batedora", "Marta": "moradora"}
 # rosto de quem fala: o próprio morador, de perto, numa janelinha 3D
 const APARENCIA_FALA := {
 	"Brunilda": ["Superhero_Female_FullBody", "Female_Peasant", ["Hair_Buns", "Eyebrows_Female"], Color(0.42, 0.26, 0.16)],
@@ -480,6 +480,7 @@ const APARENCIA_FALA := {
 	"Selene": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Long", "Eyebrows_Female"], Color(0.92, 0.78, 0.5)],
 	"Tomás": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_SimpleParted", "Eyebrows_Regular"], Color(0.12, 0.1, 0.08)],
 	"Íris": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Buns", "Eyebrows_Female"], Color(0.1, 0.08, 0.07)],
+	"Marta": ["Superhero_Female_FullBody", "Female_Peasant", ["Hair_Long", "Eyebrows_Female"], Color(0.18, 0.12, 0.1)],
 }
 func _retrato(quem: String) -> Control:
 	var caixa := SubViewportContainer.new()
@@ -547,6 +548,120 @@ func _j_dialogo() -> void:
 	var b := _botao("Vamos lá", fechar)
 	b.custom_minimum_size = Vector2(180, 50)
 	baixo.add_child(b)
+
+# ================= amizade com um morador =================
+func _j_morador() -> void:
+	var quem: String = dados.get("quem", "")
+	var a: Dictionary = D.AMIZADE.get(quem, {})
+	if a.is_empty():
+		return
+	var p := PanelContainer.new()
+	raiz.add_child(p)
+	var tela := get_viewport_rect().size
+	var larg: float = minf(1040.0, tela.x - 40)
+	var alt: float = minf(470.0, tela.y - 30)
+	p.position = Vector2((tela.x - larg) * 0.5, tela.y - alt - 12)
+	p.size = Vector2(larg, alt)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	p.add_child(hb)
+	var esq := VBoxContainer.new()
+	hb.add_child(esq)
+	esq.add_child(_retrato(quem))
+	var c := E.coracoes(quem)
+	esq.add_child(_coracoes(c))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(v)
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	var nm := _rotulo(quem, 30, COR_FALA.get(quem, OURO))
+	topo.add_child(nm)
+	var pp := _rotulo("  " + PAPEL_FALA.get(quem, "") + " · amizade %d/10" % c, 20, Color(0.75, 0.7, 0.6))
+	pp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(pp)
+	topo.add_child(_botao("Fechar", fechar))
+	var fala: String = dados.get("fala", "")
+	if fala == "":
+		fala = String(a.oi[(int(E.s.get("amizade", {}).get(quem, 0)) + Time.get_date_dict_from_system().day) % a.oi.size()])
+	var tx := _rotulo("“%s”" % fala, 22)
+	tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tx.custom_minimum_size = Vector2(larg - 260, 0)
+	v.add_child(tx)
+	var b: float = float(a.bonus[1])
+	v.add_child(_rotulo("Amizade dá: +%s%% %s com 5 corações, +%s%% com 10. Agora: +%s%%" % [_num_c(b * 0.5), a.nome_bonus, _num_c(b), _num_c(E.amizade_bonus(quem))], 17, Color(0.6, 1.0, 0.6)))
+	if E.presente_hoje(quem):
+		v.add_child(_rotulo("Já ganhou um presente seu hoje. Volte amanhã!", 19, Color(0.85, 0.8, 0.7)))
+		return
+	if c >= 10:
+		v.add_child(_rotulo("Amizade máxima! Ainda dá para presentear por carinho.", 18, OURO))
+	v.add_child(_rotulo("Dar um presente (um por dia):", 19, OURO))
+	var itens := []
+	var vistos := {}
+	for it in E.s.mochila:
+		var id: String = it.get("id", "")
+		if id == "" or it.get("eq", false) or vistos.has(id) or not D.ITENS.has(id):
+			continue
+		vistos[id] = true
+		itens.append([E.gosto(quem, id), id])
+	itens.sort_custom(func(x, y): return x[0] > y[0])
+	var l := _rolagem(v)
+	if itens.is_empty():
+		l.add_child(_rotulo("A mochila não tem nada para dar.", 18, Color(0.8, 0.75, 0.65)))
+	for x in itens.slice(0, 12):
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 10)
+		l.add_child(linha)
+		_icone_grande(linha, {"id": x[1]}, 40)
+		var r := _rotulo("%s (x%d)%s" % [D.ITENS[x[1]].nome, E.qtd_total(x[1]), ["", " · gosta", " · ADORA"][x[0]]], 19, [TEXTO, Color(0.6, 1.0, 0.6), OURO][x[0]])
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(r)
+		var bt := _botao("Dar", _dar_presente.bind(quem, String(x[1])))
+		bt.custom_minimum_size = Vector2(110, 44)
+		linha.add_child(bt)
+
+func _num_c(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else "%.1f" % x
+
+func _coracoes(c: int) -> Control:
+	var d := Control.new()
+	d.custom_minimum_size = Vector2(190, 44)
+	d.draw.connect(func():
+		for k in 10:
+			var cx := 10.0 + (k % 5) * 36.0 + 8.0
+			var cy := 6.0 + (k / 5) * 20.0
+			var cheio := k < c
+			var cor := Color(1.0, 0.35, 0.45) if cheio else Color(0.35, 0.3, 0.3)
+			var pts := PackedVector2Array()
+			for i in 24:
+				var ang := TAU * i / 24.0
+				var hx := 16.0 * pow(sin(ang), 3)
+				var hy := -(13.0 * cos(ang) - 5.0 * cos(2 * ang) - 2.0 * cos(3 * ang) - cos(4 * ang))
+				pts.append(Vector2(cx + hx * 0.5 + 8.0, cy + hy * 0.5 + 8.0))
+			d.draw_colored_polygon(pts, cor)
+			d.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.1, 0.05, 0.05), 1.2))
+	return d
+
+func _dar_presente(quem: String, id: String) -> void:
+	var r := E.dar_presente(quem, id)
+	if r.is_empty():
+		return
+	var a: Dictionary = D.AMIZADE[quem]
+	var fala: String = a.adorou if r[0] == 2 else (a.obrigada if r[0] == 1 else "Obrigada pela lembrança!" if quem in ["Brunilda", "Selene", "Marta"] else "Obrigado pela lembrança!")
+	jogo.som("bau" if r[0] == 2 else "pegar", 1.2)
+	if r[1]:
+		var c := E.coracoes(quem)
+		var ouro := int(D.ouro_monstro(int(E.s.nivel)) * 20.0 * c)
+		E.s.ouro = int(E.s.ouro) + ouro
+		E.dar_item("essencia", 1 + c / 3)
+		if c == 5 or c == 10:
+			E.dar_item("runa", 1 if c == 5 else 3)
+		E.aviso("%s: amizade %d/10! Presente de volta: %d ouro e essência%s" % [quem, c, ouro, " e pedra rúnica" if c == 5 or c == 10 else ""], Color(1, 0.55, 0.65))
+		if c == 5 or c == 10:
+			jogo.hud.faixa("AMIZADE COM %s" % quem.to_upper(), "%d corações · +%s%% %s" % [c, _num_c(E.amizade_bonus(quem)), a.nome_bonus], Color(1, 0.55, 0.65))
+	E.salvar()
+	abrir("morador", {"quem": quem, "fala": fala})
 
 func _j_diario() -> void:
 	var v := _painel("Prêmio do dia", 1000.0, 430.0)
@@ -1386,6 +1501,7 @@ const GUIA := [
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
 	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],
+	["Amizade", "Na vila, chegue perto de Brunilda, Otávio, Selene, Tomás ou Marta e toque em Falar. Dê um presente por dia a cada um: o que a pessoa gosta vale mais, e o que ela ADORA vale muito mais. Cada coração novo traz um presente de volta; com 5 corações vem metade de um bônus permanente e com 10, o bônus inteiro (defesa, ouro, experiência, ataque ou vida)."],
 	["Recursos ricos", "Andando pelos mundos, de vez em quando um veio de minério, uma árvore ou um canteiro começa a brilhar (estrela dourada no minimapa). Ele rende o triplo e às vezes essência, mas some em 4 minutos."],
 	["Óleos de arma", "Na Alquimia (nível 20+) faça óleos com ervas e essência. Use pela mochila: por 10 minutos a arma ganha um poder lendário (Chama, Eco, Trovão ou Geada), somando com o poder que a arma já tiver."],
 	["Esquiva perfeita", "Role (botão de rolar) bem na hora em que um monstro vai acertar: o tempo desacelera e os próximos 2 golpes são críticos garantidos."],

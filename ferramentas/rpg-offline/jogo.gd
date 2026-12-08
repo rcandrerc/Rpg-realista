@@ -1447,6 +1447,15 @@ func usar_item(id: String) -> void:
 		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))
 	som("pegar", 1.4)
 
+var morador_perto = null
+func falar_morador() -> void:
+	if morador_perto == null or heroi.morto or ui.aberto():
+		return
+	som("clique")
+	_apear()
+	_virar(morador_perto.position)
+	ui.abrir("morador", {"quem": String(morador_perto.nome).get_slice(",", 0)})
+
 func interagir() -> void:
 	if interacao.is_empty() or heroi.morto or ui.aberto():
 		return
@@ -1494,6 +1503,15 @@ func _interacao() -> void:
 		if d < lim and d < melhor + 1.0:
 			melhor = d
 			interacao = {"tipo": "estacao", "e": e, "texto": e.nome}
+	# morador por perto: botão Falar próprio (alguns ficam atrás da loja/forja)
+	morador_perto = null
+	if lugar == "vila":
+		var md := 3.6
+		for n in mapa.moradores:
+			var dn := Vector2(p.x, p.z).distance_to(Vector2(n.position.x, n.position.z))
+			if dn < md and D.AMIZADE.has(String(n.nome).get_slice(",", 0)):
+				md = dn
+				morador_perto = n
 	if interacao.is_empty():
 		for r in mapa.recursos:
 			if not r.vivo:

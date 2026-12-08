@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Amizade com os moradores: toque em Falar na vila e dê um presente por dia; corações dão bônus permanentes.",
 		"Modo foto no Menu: esconde a tela para tirar print do mundo.",
 		"Lua de Sangue: algumas noites a lua fica vermelha; monstros mais fortes dão o dobro de experiência.",
 		"Diário do Explorador: cai de monstros e baús antigos; leia num mundo e cave o tesouro do X vermelho (às vezes com guardiões).",
@@ -256,6 +257,26 @@ const PODERES := {
 	"furia": ["Fúria", "+1% de ataque a cada 10% de vida que falta"],
 }
 
+# amizade com os moradores: um presente por dia cada. [prefixos que gosta], [prefixos que adora], bônus (metade com 5 corações, inteiro com 10)
+const AMIZADE := {
+	"Brunilda": {"gosta": ["barra_", "minerio_"], "ama": ["gema_", "runa"], "bonus": ["def_p", 6.0], "nome_bonus": "de defesa",
+		"oi": ["Ah, você! Trouxe algo pra forja?", "O fogo tá bom hoje. Quer conversar um pouco?", "Minha martelada favorita é a última. Sabe por quê? Porque acabou!"],
+		"obrigada": "Nossa, que beleza! Vou guardar com carinho.", "adorou": "Isso é... perfeito! Você entende de metal, hein?"},
+	"Otávio": {"gosta": ["peixe_"], "ama": ["peixe_dourado", "peixe_garoupa"], "bonus": ["ouro", 10.0], "nome_bonus": "de ouro",
+		"oi": ["Minha cliente favorita! Não conta pros outros.", "Os negócios vão bem. Graças a você, em boa parte!", "Já pensou em abrir uma banca? Eu seria seu sócio."],
+		"obrigada": "Ora, ora! Isso vende bem. Obrigado!", "adorou": "Um desses?! Você é demais! Vou contar pra vila inteira."},
+	"Selene": {"gosta": ["erva_", "flor_", "lirio_"], "ama": ["essencia", "elixir_xp"], "bonus": ["xp", 5.0], "nome_bonus": "de experiência",
+		"oi": ["As estrelas falaram de você ontem à noite.", "O caldeirão borbulha mais feliz quando você aparece.", "Sabia que a flor astral só abre com chuva de estrelas?"],
+		"obrigada": "Que gentileza! Vai direto pro caldeirão.", "adorou": "Essência pura... você leu meus pensamentos?"},
+	"Tomás": {"gosta": ["prato_", "pocao_"], "ama": ["prato_banquete", "prato_moqueca"], "bonus": ["atk_p", 4.0], "nome_bonus": "de ataque",
+		"oi": ["Tudo calmo no portal. Graças a você, aliás.", "Um dia ainda vou ver os seis mundos. Me conta como é lá?", "Guarda também sente fome, sabia?"],
+		"obrigada": "Obrigado! Turno longo hoje, isso ajuda.", "adorou": "Um banquete?! Vou comer tudo antes do capitão ver."},
+	"Marta": {"gosta": ["prato_", "erva_", "flor_", "madeira_"], "ama": ["peixe_dourado", "prato_banquete"], "bonus": ["hp_p", 6.0], "nome_bonus": "de vida",
+		"oi": ["Yukmei! Vem cá, tenho fofoca nova!", "Meu marido ainda não pescou nada. Nem um lambari!", "Você comeu direito hoje? Está magrinha."],
+		"obrigada": "Ai, que amor! Obrigada, querida.", "adorou": "Um dourado?! Vou mostrar pro meu marido como se pesca!"},
+}
+const AMIZADE_PONTOS := [4, 12, 25] # outro item, gosta, adora (10 pontos = 1 coração, máx. 10)
+
 # mercenários da vila: lutam do seu lado por um tempo (tempo real). [id, nome, modelo, dano (x ataque), preço (x ouro de um monstro do seu nível), golpe especial]
 const MERCENARIOS := [
 	["brenna", "Brenna, a Espadachim", "merc_brenna", 0.35, 120.0, "Corte duplo: dois golpes rápidos"],
@@ -358,6 +379,7 @@ const CONQUISTAS := [
 	["cercos_20", "Muralha de Aurora", "cercos", 20, 100000, {"gema_safira_4": 1}],
 	["tesouros_x_1", "Caçadora de Tesouros", "tesouros_x", 1, 3000, {"mapa_tesouro": 1}],
 	["tesouros_x_25", "Pá de Ouro", "tesouros_x", 25, 80000, {"runa": 5}],
+	["presentes_30", "Amiga da Vila", "presentes", 30, 20000, {"runa": 2}],
 	["luas_sangue_10", "Filha da Lua Vermelha", "luas_sangue", 10, 30000, {"runa": 3}],
 	["desafios_1", "Desafiante dos Reis", "desafios_chefes", 1, 10000, {"medalha_arena": 10}],
 	["desafios_10", "Regicida", "desafios_chefes", 10, 120000, {"gema_ametista_4": 1}],
@@ -366,7 +388,7 @@ const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao n�
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {

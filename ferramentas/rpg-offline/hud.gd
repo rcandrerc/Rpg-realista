@@ -144,6 +144,8 @@ func _montar_botoes() -> void:
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
 	if not jogo.interacao.is_empty():
 		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
+	if jogo.morador_perto != null:
+		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - 110), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
 	# barra do alto (menus)
 	var x := s.x * 0.5 - 230
 	for b in [["mochila", "Mochila"], ["heroi", "Herói"], ["mapa", "Mapa"], ["menu", "Menu"]]:
@@ -345,11 +347,16 @@ func _draw() -> void:
 					draw_circle(c, rr, Color(0.45, 0.32, 0.15, 0.9))
 				_icone("cavalo", c + Vector2(0, -6), rr * 0.9, Color(1, 0.9, 0.7))
 				_txt("Descer" if jogo.heroi.montado else "Cavalo", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"falar":
+				draw_circle(c, rr, Color(0.45, 0.22, 0.3, 0.85))
+				draw_arc(c, rr, 0, TAU, 40, Color(1.0, 0.6, 0.7), 3.0)
+				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
+				_txt("Falar", c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"acao":
 				draw_circle(c, rr, Color(0.25, 0.4, 0.2, 0.85))
 				draw_arc(c, rr, 0, TAU, 48, Color(0.7, 1.0, 0.6), 3.0)
 				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 19, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
-				_txt("Usar" if jogo.interacao.tipo == "estacao" else ("Puxar" if jogo.interacao.tipo == "pesca" else "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			_:
 				if b.has("hab"):
 					var h: Dictionary = b.hab
@@ -624,6 +631,7 @@ func _apertar(id: String) -> void:
 			if jogo.auto_luta: jogo._apear()
 			E.aviso("Luta automática " + ("ligada: ela caça sozinha (mexa o joystick para assumir)" if jogo.auto_luta else "desligada"), Color(0.7, 0.9, 1.0))
 		"acao": jogo.interagir()
+		"falar": jogo.falar_morador()
 		"cavalo": jogo.alternar_cavalo()
 		"mochila": jogo.ui.abrir("mochila")
 		"heroi": jogo.ui.abrir("heroi")
