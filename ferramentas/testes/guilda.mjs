@@ -83,7 +83,7 @@ for (let t = 0; t < 40 && !s.inimigos.some((e) => e.hc === 'gp:' + j.conta); t++
 const prova = s.inimigos.find((e) => e.hc === 'gp:' + j.conta);
 ok(!!prova && prova.nome === 'Prova do rank E' && prova.esc > 1, `apareceu: ${prova?.nome}`);
 // campos do mundo grande (Aurora etc., nível alto) também valem: antes só os 12 primeiros (até Nv 30) faziam o elite aparecer
-{ const alto = s.campoDaFaixa({ prog: { nivel: 76 }, x: 0, z: 0 }, null, Infinity); ok(!!alto && alto.nivel >= 70, `há campo na faixa do Nv 76 (${alto?.id} Nv ${alto?.nivel})`); }
+{ const n0 = p.nivel; p.nivel = 76; const alto = s.campoDaFaixa(j, null, Infinity); p.nivel = n0; ok(!!alto && alto.nivel >= 70, `há campo na faixa do Nv 76 (${alto?.id} Nv ${alto?.nivel})`); }
 // vencer a Prova sobe o rank
 s.eventos = [];
 s.historia(j, 'matar', { hc: 'gp:' + j.conta, nivel: prova.nivel });
