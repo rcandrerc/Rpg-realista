@@ -57,7 +57,7 @@ var versao := "?" # do versao.txt (o pacote baixado traz o dele)
 const MonstroTripo = preload("res://monstro_tripo.gd")
 const MONSTROS := [
 	{"nome": "Demônio", "arquivo": "res://demonio.glb", "pos": Vector3(-7, 0.12, -14), "vida_max": 1200.0, "dano": Vector2(55, 95),
-		"raio": 0.45, "alcance": 2.0, "vel_andar": 1.4, "vel_correr": 4.0, "cor_olho": Color("ff3a2a"), "brilho_forca": 1.6},
+		"raio": 0.4, "alcance": 1.8, "vel_andar": 1.4, "vel_correr": 4.0, "cor_olho": Color("ff3a2a"), "brilho_forca": 1.6},
 	{"nome": "Dragão humanoide", "arquivo": "res://dragao.glb", "pos": Vector3(7, 0.12, -14), "vida_max": 1800.0, "dano": Vector2(80, 130),
 		"raio": 0.7, "alcance": 2.5, "vel_andar": 1.2, "vel_correr": 3.4, "cor_olho": Color("ffb030"), "brilho_forca": 1.8},
 ]
