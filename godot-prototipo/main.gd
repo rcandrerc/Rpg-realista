@@ -5501,6 +5501,10 @@ func passo_treino(e: Dictionary) -> void:
 var _zona_atual := ""
 func avisar_zona() -> void:
 	var z := ""
+	# na caverna ou dungeon (André 2026-12-08): é outro mundo, os avisos do mapa de cima não aparecem
+	if not terreno.dentro_caverna(heroi.position.x, heroi.position.z, heroi.position.y + 0.3).is_empty():
+		_zona_atual = ""
+		return
 	for c in mundo.get("caca", []):
 		if Vector2(heroi.position.x - float(c.x), heroi.position.z - float(c.z)).length() < float(c.r):
 			z = "Zona de caça: " + str(c.nome)
