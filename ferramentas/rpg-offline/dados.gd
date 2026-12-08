@@ -80,6 +80,7 @@ const NOVIDADES := [
 		"Elmo aparece como uma tiara de metal na testa, com a joia na cor da raridade (prata até Raro, ouro do Épico para cima). Não esconde o rosto nem o cabelo.",
 		"Figurinha de cada peça (elmo, luvas, calça, botas, amuleto) agora é como ela aparece na Yukmei, igual já era na arma e no peitoral.",
 		"Anel aparece no dedo da mão esquerda, com a pedra na cor da raridade. Agora as 8 peças aparecem nela.",
+		"Provador chega perto: provando um elmo a câmera mostra a cabeça, botas mostra os pés, luvas mostra as mãos.",
 	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",

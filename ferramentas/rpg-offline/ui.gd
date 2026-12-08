@@ -414,7 +414,7 @@ func _celula_vazia(slot: String, tam := CEL) -> Control:
 	return p
 
 # janelinha com a Yukmei de verdade: uma câmera própria olhando a heroína no mundo
-func _vitrine(tam: Vector2, perto := false) -> Control:
+func _vitrine(tam: Vector2, perto := false, foco := "") -> Control:
 	var moldura := PanelContainer.new()
 	moldura.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.45, 0.3), Color(0.1, 0.12, 0.16, 0.9), 2))
 	var cx := SubViewportContainer.new()
@@ -431,7 +431,13 @@ func _vitrine(tam: Vector2, perto := false) -> Control:
 		var hr: Node3D = jogo.heroi
 		var fr := Vector3(sin(hr.rotation.y), 0, cos(hr.rotation.y))
 		var alvo := hr.global_position + Vector3(0, 1.2 if perto else 0.88, 0)
-		var pos := alvo + fr * (2.2 if perto else 3.4) + fr.cross(Vector3.UP) * 0.5 + Vector3(0, 0.15, 0)
+		var dist := 2.2 if perto else 3.4
+		# provando uma peça: a câmera chega perto de onde ela veste
+		var fc: Array = {"elmo": [1.45, 1.0], "amuleto": [1.25, 1.1], "luvas": [0.88, 2.1], "anel": [0.88, 2.1], "calca": [0.5, 1.9], "botas": [0.2, 1.3]}.get(foco, [])
+		if not fc.is_empty():
+			alvo = hr.global_position + Vector3(0, fc[0], 0)
+			dist = fc[1]
+		var pos := alvo + fr * dist + fr.cross(Vector3.UP) * (0.5 * dist / 3.4) + Vector3(0, 0.15 * dist / 3.4, 0)
 		cam.look_at_from_position(pos, alvo)
 		cam.current = true
 	return moldura
@@ -526,7 +532,7 @@ func _boneca() -> Control:
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			caixa.add_child(nm)
 			(esq if k == 0 else dir).add_child(caixa)
-	var vit := _vitrine(Vector2(230, 430))
+	var vit := _vitrine(Vector2(230, 430), false, slot_alvo if provando else "")
 	meio.add_child(vit)
 	if provando:
 		var tag := Label.new()
