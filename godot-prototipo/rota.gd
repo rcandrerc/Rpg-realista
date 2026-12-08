@@ -833,7 +833,9 @@ func _desvio_rodar(st: Dictionary, ate: int) -> bool:
 	var k0 := 0
 	while k0 < pts.size() - 1:
 		var k1: int = k0 + 1
-		while k1 + 1 < pts.size() and _reto_livre(pts[k0], pts[k1 + 1], r * 0.9):
+		# puxar o fio custa (cada tentativa confere a linha toda): passou do prazo, segue pelos quadrados mesmo (FPS: no Poco
+		# 462 ms num toque, 2026-12-08)
+		while k1 + 1 < pts.size() and Time.get_ticks_usec() < ate and _reto_livre(pts[k0], pts[k1 + 1], r * 0.9):
 			k1 += 1
 		# pontos a cada ~1 m: com a mira curta o herói segue a linha (não corta o canto)
 		var A: Vector2 = pts[k0]
@@ -863,7 +865,9 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		_justo.resize(r.size())
 		return r
 	var t0 := Time.get_ticks_usec()
-	var ate := t0 + int(150000 / lento) # 0,15 s no máximo para a rota toda; o que não deu fica pendente e termina andando (_pendentes_rodar)
+	# 0,1 s para a rota toda (era 0,15; 2026-12-08: no Poco o toque passava de 0,4 s); o que não deu fica pendente e
+	# termina andando (_pendentes_rodar)
+	var ate := t0 + int(100000 / lento)
 	var out := PackedVector2Array()
 	var justo := PackedByteArray()
 	var pend: Array = []
@@ -899,7 +903,7 @@ func _contornar(r: PackedVector2Array) -> PackedVector2Array:
 		a = b
 	# vai e volta (a rota chega na ponta da rua de uma casa e volta): corta o bico se o atalho está livre
 	var mexeu := true
-	while mexeu and out.size() >= 3 and Time.get_ticks_usec() - t0 < 200000:
+	while mexeu and out.size() >= 3 and Time.get_ticks_usec() < ate + int(20000 / lento):
 		mexeu = false
 		var k := 1
 		while k < out.size() - 1:
