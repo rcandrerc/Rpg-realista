@@ -200,7 +200,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue", "presentes", "corridas": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes", "cercos", "esquivas", "tesouros_x", "luas_sangue", "presentes", "corridas", "mundos_explorados": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):

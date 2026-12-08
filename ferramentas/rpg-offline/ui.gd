@@ -1207,6 +1207,16 @@ func _j_mapa() -> void:
 		var ss: Vector2 = tr.size
 		var lado: float = min(ss.x, ss.y)
 		var o := (ss - Vector2(lado, lado)) * 0.5
+		# névoa: partes do mundo que ela ainda não visitou
+		if jogo.lugar == "mundo":
+			var st_e: String = jogo.explorado()
+			var cl: float = lado / jogo.EXP_N
+			for jj in jogo.EXP_N:
+				for ii in jogo.EXP_N:
+					if st_e[jj * jogo.EXP_N + ii] != "1":
+						var a0 := (o + Vector2(ii, jj) * cl).floor()
+						var a1 := (o + Vector2(ii + 1, jj + 1) * cl).floor()
+						marca.draw_rect(Rect2(a0, a1 - a0), Color(0.06, 0.06, 0.09, 0.78))
 		for e in m.estacoes:
 			var q: Vector2 = o + m.mapa_para_uv(e.pos) * lado
 			marca.draw_circle(q, 7, Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO))
@@ -1242,6 +1252,14 @@ func _j_mapa() -> void:
 		marca.draw_circle(p, 8, Color.WHITE)
 		marca.draw_arc(p, 8, 0, TAU, 16, Color.BLACK, 2.0))
 	var info := _rolagem(h)
+	if jogo.lugar == "mundo":
+		var pe: int = jogo.explorado_pct()
+		var prox := -1
+		for mk in jogo.EXP_MARCOS:
+			if pe < mk:
+				prox = mk
+				break
+		info.add_child(_rotulo("Explorado: %d%%" % pe + ("  (prêmio em %d%%)" % prox if prox > 0 else "  · completo!"), 20, Color(0.6, 0.9, 1.0)))
 	info.add_child(_rotulo("Legenda", 22, OURO))
 	info.add_child(_rotulo("Branco: você", 18))
 	info.add_child(_rotulo("Azul: portal", 18, Color(0.4, 0.75, 1.0)))
@@ -1507,6 +1525,7 @@ const GUIA := [
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
 	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],
+	["Exploração", "O mapa grande de cada mundo começa escuro e vai clareando por onde a Yukmei passa. Com 25%, 50%, 75% e 90% explorado você ganha ouro e essência (e pedra rúnica nos dois últimos). O total aparece no Mapa."],
 	["Corrida das Argolas", "No acampamento de cada mundo há uma bandeira de largada. Toque em Usar e passe pelas argolas douradas da estrada (a próxima aparece no minimapa). Cada argola dá mais tempo; a última é roxa. Vale a pé ou a cavalo. A primeira vitória do dia em cada mundo dá medalhas da arena e essência, e o recorde fica guardado."],
 	["Amizade", "Na vila, chegue perto de Brunilda, Otávio, Selene, Tomás ou Marta e toque em Falar. Dê um presente por dia a cada um: o que a pessoa gosta vale mais, e o que ela ADORA vale muito mais. Cada coração novo traz um presente de volta; com 5 corações vem metade de um bônus permanente e com 10, o bônus inteiro (defesa, ouro, experiência, ataque ou vida)."],
 	["Recursos ricos", "Andando pelos mundos, de vez em quando um veio de minério, uma árvore ou um canteiro começa a brilhar (estrela dourada no minimapa). Ele rende o triplo e às vezes essência, mas some em 4 minutos."],

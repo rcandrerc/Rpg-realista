@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Exploração: o mapa grande começa escuro e clareia por onde você passa; 25/50/75/90% dão prêmios.",
 		"Vaga-lumes à noite nos Campos, na Floresta e na vila.",
 		"Corrida das Argolas: bandeira no acampamento de cada mundo; passe pelas argolas da estrada antes do tempo acabar.",
 		"Amizade com os moradores: toque em Falar na vila e dê um presente por dia; corações dão bônus permanentes.",
@@ -381,6 +382,8 @@ const CONQUISTAS := [
 	["cercos_20", "Muralha de Aurora", "cercos", 20, 100000, {"gema_safira_4": 1}],
 	["tesouros_x_1", "Caçadora de Tesouros", "tesouros_x", 1, 3000, {"mapa_tesouro": 1}],
 	["tesouros_x_25", "Pá de Ouro", "tesouros_x", 25, 80000, {"runa": 5}],
+	["explorar_1", "Cartógrafa", "mundos_explorados", 1, 8000, {"essencia": 5}],
+	["explorar_6", "Mapa Completo", "mundos_explorados", 6, 120000, {"runa": 8}],
 	["corridas_10", "Pés de Vento", "corridas", 10, 15000, {"medalha_arena": 10}],
 	["presentes_30", "Amiga da Vila", "presentes", 30, 20000, {"runa": 2}],
 	["luas_sangue_10", "Filha da Lua Vermelha", "luas_sangue", 10, 30000, {"runa": 3}],
@@ -391,7 +394,7 @@ const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao n�
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas", "mundos_explorados": "Explore 90%% de %d mundo(s)"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {

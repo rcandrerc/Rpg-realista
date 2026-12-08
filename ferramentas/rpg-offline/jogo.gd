@@ -571,6 +571,89 @@ func corrida_fim(venceu: bool, calado := false) -> void:
 	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
 	E.salvar()
 
+# ---------- exploração: o mapa grande começa escuro e clareia por onde ela passa ----------
+const EXP_N := 32
+const EXP_RAIO := 22.0
+const EXP_MARCOS := [25, 50, 75, 90]
+var _exp_t := 0.0
+var _exp_validas := {} # tier -> PackedByteArray (1 = dá para andar)
+func exp_validas() -> PackedByteArray:
+	if _exp_validas.has(tier):
+		return _exp_validas[tier]
+	var v := PackedByteArray()
+	v.resize(EXP_N * EXP_N)
+	var cel: float = mapa.tam / EXP_N
+	var borda: float = mapa.tam * 0.5 - 28.0
+	for j in EXP_N:
+		for i in EXP_N:
+			var c := Vector3(-mapa.tam * 0.5 + (i + 0.5) * cel, 0, -mapa.tam * 0.5 + (j + 0.5) * cel)
+			v[j * EXP_N + i] = 1 if (Vector2(c.x, c.z).length() < borda and not mapa.funda(c)) else 0
+	_exp_validas[tier] = v
+	return v
+
+func explorado() -> String:
+	var ex: Dictionary = E.s.get("explorado", {})
+	var st: String = ex.get(str(tier), "")
+	if st.length() != EXP_N * EXP_N:
+		st = "0".repeat(EXP_N * EXP_N)
+	return st
+
+func explorado_pct() -> int:
+	var st := explorado()
+	var v := exp_validas()
+	var tot := 0
+	var vis := 0
+	for k in v.size():
+		if v[k] == 1:
+			tot += 1
+			if st[k] == "1":
+				vis += 1
+	return int(100.0 * vis / maxf(1.0, tot))
+
+func _explorar_tick(t: float) -> void:
+	if t < _exp_t or titulo:
+		return
+	_exp_t = t + 0.5
+	var st := explorado()
+	var cel: float = mapa.tam / EXP_N
+	var hp := heroi.position
+	var ci := int((hp.x + mapa.tam * 0.5) / cel)
+	var cj := int((hp.z + mapa.tam * 0.5) / cel)
+	var r := int(ceil(EXP_RAIO / cel))
+	var mudou := false
+	for j in range(maxi(0, cj - r), mini(EXP_N, cj + r + 1)):
+		for i in range(maxi(0, ci - r), mini(EXP_N, ci + r + 1)):
+			var k := j * EXP_N + i
+			if st[k] == "1":
+				continue
+			var c := Vector2(-mapa.tam * 0.5 + (i + 0.5) * cel, -mapa.tam * 0.5 + (j + 0.5) * cel)
+			if c.distance_to(Vector2(hp.x, hp.z)) <= EXP_RAIO + cel * 0.5:
+				st[k] = "1"
+				mudou = true
+	if not mudou:
+		return
+	if not E.s.has("explorado"):
+		E.s["explorado"] = {}
+	E.s.explorado[str(tier)] = st
+	var pct := explorado_pct()
+	if not E.s.has("exp_marco"):
+		E.s["exp_marco"] = {}
+	var dado: int = int(E.s.exp_marco.get(str(tier), 0))
+	for mk in EXP_MARCOS:
+		if pct >= mk and dado < mk:
+			dado = mk
+			E.s.exp_marco[str(tier)] = mk
+			var nv_m: int = int(D.MUNDOS[tier].nv[0]) + 5
+			var ouro := int(D.ouro_monstro(nv_m) * (30.0 + mk))
+			E.s.ouro = int(E.s.ouro) + ouro
+			E.dar_item("essencia", 1 + mk / 25)
+			if mk >= 75:
+				E.dar_item("runa", 1 if mk == 75 else 2)
+			if mk == 90:
+				E.s.contas["mundos_explorados"] = int(E.s.contas.get("mundos_explorados", 0)) + 1
+			hud.faixa("EXPLORAÇÃO %d%%" % mk, "%s · %d ouro e essência%s" % [D.MUNDOS[tier].nome, ouro, " e pedra rúnica" if mk >= 75 else ""], Color(0.6, 0.9, 1.0))
+			som("nivel", 1.3)
+
 # ---------- modo foto: só o mundo na tela ----------
 var _foto_dist := 0.0
 func modo_foto(on: bool) -> void:
@@ -694,6 +777,7 @@ func _process(dt: float) -> void:
 		_rico_tick(t)
 		_tesouro_x_tick(t)
 		_corrida_tick(t)
+		_explorar_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
