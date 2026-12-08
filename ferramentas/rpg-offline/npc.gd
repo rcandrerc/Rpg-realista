@@ -28,7 +28,7 @@ func no_posto(rot: float, l: String) -> void:
 	lida = l
 
 # monta o corpo (cabeça do corpo base + roupa + cabelo) num esqueleto só; usado pelos moradores e pelos bandidos
-static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1)) -> Node3D:
+static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1), tinta_roupa := Color(1, 1, 1)) -> Node3D:
 	var base: Node3D = (load(PASTA + corpo + ".gltf") as PackedScene).instantiate()
 	var sk_: Skeleton3D = base.find_children("*", "Skeleton3D", true, false)[0]
 	for mi in sk_.find_children("*", "MeshInstance3D", true, false):
@@ -46,6 +46,13 @@ static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cab
 			sk_.add_child(mi)
 			mi.skeleton = NodePath("..")
 			mi.skin = skin
+			if extra == roupa and tinta_roupa != Color(1, 1, 1):
+				for sf in mi.mesh.get_surface_count():
+					var mt = mi.get_active_material(sf)
+					if mt is BaseMaterial3D and not String(mt.resource_name).contains("Regular"):
+						var c2: BaseMaterial3D = mt.duplicate()
+						c2.albedo_color = tinta_roupa
+						mi.set_surface_override_material(sf, c2)
 			if String(extra).begins_with("Hair") or String(extra).begins_with("Eyebrows"):
 				var m = mi.get_active_material(0)
 				if m is BaseMaterial3D:

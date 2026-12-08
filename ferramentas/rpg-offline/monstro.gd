@@ -281,7 +281,7 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 	if info.has("humano"):
 		# bandido: corpo humano dos moradores (Quaternius) com espada na mão
 		var hu: Array = info.humano
-		corpo = Npc.corpo_humano(hu[0], hu[1], hu[2], hu[3])
+		corpo = Npc.corpo_humano(hu[0], hu[1], hu[2], hu[3], hu[4] if hu.size() > 4 else Color(1, 1, 1))
 		add_child(corpo)
 		_espada_na_mao(int(info.get("arma_rar", 0)))
 	else:

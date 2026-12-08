@@ -1553,7 +1553,7 @@ func _ninhos() -> void:
 		var mod: String = lista[clampi(int(progresso(q) * (lista.size() - 1)) + 1, 0, lista.size() - 1)]
 		ninhos.append({"pos": pb + Vector3(3, 0, 3), "nv": nv, "qtd": 3, "raio": 6.0, "modelo": mod, "guarda": true})
 	# acampamentos abandonados viraram esconderijo de bandidos (nos mundos que têm bandidos)
-	var humanos := lista.filter(func(x): return x in ["bandido", "saqueadora"])
+	var humanos := lista.filter(func(x): return x in ["bandido", "saqueadora", "cultista_brasa", "cultista_abismo"])
 	if not humanos.is_empty():
 		var g := 0
 		for q in pontos.get("acampamentos", []):
