@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_disabled, cull_disabled;
+render_mode diffuse_burley, specular_disabled, cull_disabled;
 // Leito do lago (relevo.gd): lama com folhas pintada (brown_mud_leaves_01 da Poly Haven, CC0) que escurece com a
 // fundura. 2026-11-06 (beira natural): rente à margem o leito é a mesma terra molhada da beira do chão plano
 // (chao.gdshader), que vai virando lama conforme afunda; sem emenda de cor na linha da margem.

@@ -51,18 +51,70 @@
 //     da caixa, um número antes e depois, as bordas das células, sorteados), telhado sem caixa conhecida e com caixa grande
 //     demais (em todas as células, na ordem de antes: teto 0 e -0), empate, casa mudando, no chão do mapa e sem número.
 // 17. as árvores batidas (a árvore volta em 24 h e o banco guarda: na Oracle, quase todas as ~2.850 na foto a cada passo):
-//     no envio (server/visao.js Veio) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
+//     no envio (server/visao.js VeiosDaFoto) a chave e o texto de cada uma só saem para o celular perto dela (antes, de todas a
 //     cada passo). As mesmas mensagens que as de antes, passo a passo, com batidas e horas novas, árvores voltando e as
 //     bordas da lista; e os veios de cada mensagem conferidos também contra a regra do envio escrita no próprio teste.
+// 18. o monstro procura o jogador mais perto numa cópia compacta das posições (simulacao.js posJogadores), feita no laço
+//     dos monstros, onde nenhum jogador anda (antes, cada um dos ~540 monstros lia os ~44 corpos espalhados na memória:
+//     ~1,8 ms por passo na Oracle). Cada pergunta conferida na hora contra o caminho de antes e a lista inteira, e a cópia
+//     contra os jogadores de agora; com empates exatos, a borda do máximo, bosses e chefes (de mentira e de verdade) que
+//     empurram um jogador e mudam a ordem do Map no meio do laço, e perguntas diretas com x e z sem número, infinitos e -0.
+// 19. os bots e os heróis procuram monstro numa cópia compacta das posições dos monstros (simulacao.js posInimigos), usada
+//     só enquanto os bots pensam e os jogadores andam, quando nenhum monstro anda (antes, cada busca do bot que caça ou
+//     protege e cada esbarrão do herói que anda liam os ~540 monstros espalhados na memória: ~1,8 ms por passo na Oracle).
+//     Cada busca e cada esbarrão conferidos na hora contra o caminho de antes e a lista inteira, e a cópia contra a lista de
+//     agora; com monstro saindo da lista nessa hora (como o chefe que foge e a dungeon que acaba), nascendo no lugar de outro,
+//     morrendo e a lista trocada; empates, a borda do máximo, bandos colados e x e z sem número, infinitos e -0.
+// 20. a foto do mundo (simulacao.js foto, a cada passo para os ~580 corpos; ~1,9 ms por passo na Oracle): cada corpo sai
+//     direto num objeto só, sem o "...corpo(c)" e os "...(cond ? {...} : {})" de passagem. Conferida contra a foto de antes
+//     (o código de antes, aqui no teste) passo a passo e com cada campo que só entra numa condição ligado e desligado: as
+//     mesmas chaves na mesma ordem (a roupa fixa e o esc trocam o valor no lugar da primeira vez), os mesmos valores (até o
+//     -0, o NaN e o undefined) e o mesmo texto do envio.
+// 21. o esbarrão de quem anda nos monstros (simulacao.js colidirCorpos, na janela da parte 19): o x e o z de quem anda numa
+//     variável, lidos de novo depois de cada empurrão (ler c.x a cada um dos ~540 monstros custava metade do laço). Conferido
+//     contra o esbarrão fora da janela e o de antes (todos() e Math.hypot) com um boss de mundo (o maior empurrão) jogando o
+//     herói para perto de um monstro que estava fora da caixa do começo: só quem lê de novo acha esse monstro.
+// 22. os sentidos do bot (amiga.js sentidosAmiga, a cada pensamento de cada bot, 4 por segundo) só com os monstros que podem
+//     contar (simulacao.js inimigosDePerto, na janela da parte 19): a menos de 3 m dele, do raio de ajudar o aliado ou do golpe
+//     preparado, do bando em volta do alvo, ou com área de perigo marcada; na ordem de inimigosDe. Antes, a lista inteira dos
+//     ~530 a cada pensamento. E a busca do mais perto na guerra (inimigoPerto) olha a distância antes da regra (emGuerra e
+//     naCaverna, que no bot passam pela janela dele). Conferidos contra o código de antes (aqui no teste) nos passos de verdade,
+//     com os bots acima do Nv 30 caçando no campo deles e a outra raça passando no meio, e em casos montados: as bordas de 3,
+//     3,2 e 12 m (exatas, um número abaixo e acima), área de perigo de boss longe (e vencida, e sem ele dentro), golpe
+//     preparado, aliado apanhando, bando no alvo longe, a outra raça empatada com o monstro mais perto e posições sem número.
+// 23. o lugar de cada árvore batida no envio (server/visao.js lugaresVeios): guardado de um passo para o outro enquanto o Map
+//     dos coletáveis não muda (simulacao.js MapaContado conta set, delete e clear); antes, o onde() de cada uma das ~1.700 a
+//     cada passo e um objeto por veio (~3/4 do preparo do envio na Oracle). As mesmas mensagens que o envio sem guardar e os
+//     veios de cada mensagem iguais aos da regra escrita no teste (o lugar perguntado a cada passo), com o Map mudando de todo
+//     jeito: coletável tirado e devolvido, o mesmo id em outro lugar, árvore plantada e tirada de verdade (plantio.js), batida
+//     nova no fim e no meio da lista, batidos apagados e voltando, o Map trocado por outro com a mesma conta, por um Map sem
+//     conta e esvaziado por uns passos; e o MapaContado igual a um Map (ordem, tamanho, chaves do objeto, texto).
+// 24. os monstros da foto do passo do servidor (simulacao.js foto(true), server/visao.js MonstrosDaFoto): só os de perto de
+//     algum celular são montados (fotoInimigo); a lista inteira (foto.inimigos) só quando alguém lê (o JSON dos apps antigos
+//     e do site). As mesmas mensagens que a foto de antes (o monstro montado pelo código de antes, aqui no teste), a regra
+//     por fora, exata (quem não ia entra a até 80 m, quem ia continua até 92 m, corrida só para quem está nela; com o mesmo
+//     id vale o último monstro da lista, e o monstro antes do herói) e a foto inteira igual lida depois do envio,
+//     com o modo leve rodando entre a foto e o envio, campos mexidos de propósito, ids repetidos (perto e longe: vale o
+//     último da lista), "Ver" o recruta e um monstro na borda dos 80 m (dentro pelo lugar da foto, arredondado, e fora pelo
+//     lugar de verdade: vai, como antes).
+// 25. o tiro (simulacao.js passoProjeteis): em quem ele bate sem montar a lista de inimigosDe do dono a cada passo
+//     (acertosTiro; antes, ~110 us por tiro a cada passo, ~1 ms por passo na Oracle). O x e o z de todos os corpos numa cópia
+//     (lugaresTiro, lida de novo depois de cada golpe) e só quem está a menos da largura do tiro conta; o que não atravessa
+//     pega o primeiro da lista (a regra só para quem está perto: o monstro, depois a outra raça na guerra), e o que
+//     atravessa, duelo, arena, veículo mirado e tiro de monstro vão pela volta de antes. Dois mundos lado a lado (o tiro de
+//     agora e a volta de antes, aqui no teste) iguais passo a passo, cada chamada contra a previsão de antes, e casos
+//     montados: a borda da largura (exata, um número abaixo, a de sempre), a ordem da lista, quem já levou, quem não conta,
+//     a altura, sem número, a guerra (a outra raça, protegido, voltando da queda, o mesmo corpo nas duas listas),
+//     atravessa, duelo, arena, tiro de monstro e o carrinho mirado.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS, HABILIDADES, VISAO as VISAO_MAGIA } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado } from '../../shared/plantio.js';
-import { zonaFechadaEm } from '../../shared/historia.js';
+import { zonaFechadaEm, SEM_NEVOA } from '../../shared/historia.js';
 import { lugarQueMataBot, veioPerigosoBot } from '../../shared/regra-bot.js';
 import { terraId } from '../../shared/rota.js';
 import { contar } from '../../shared/progresso.js';
@@ -70,8 +122,9 @@ import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
 import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRelevo } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
-import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
+import { dentroDosTuneis, chaoDosTuneis, TUNEL } from '../../shared/caverna.js';
 import { Visao, VISAO } from '../../server/visao.js';
+import { limites } from '../../shared/cerebro.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 let semente = 20261207;
@@ -347,9 +400,10 @@ for (let i = 0; i < 300; i++) {
   const eventos = s.passo(0.05), foto = s.foto(), ids = [...s.jogadores.keys()];
   const cel = [ids[0], ids[3 % ids.length], ids[(Math.floor(i / 40) * 5) % ids.length], 'ninguem'];
   const c1 = vPreguica.preparar(foto, eventos), c2 = vNaHora.preparar(foto, eventos);
-  for (const o of [...c2.jogadores, ...c2.inimigos]) if (!o.fora) void (o.id + o.m + o.f); // como antes: todos os corpos na hora
+  for (const o of [...c2.jogadores, ...c2.mob.E.map((_, k) => c2.mob.corpo(k))]) if (!o.fora) void (o.id + o.m + o.f); // como antes: todos os corpos na hora
   for (const id of cel) { msgs++; if (vPreguica.paraJogador(c1, id) !== vNaHora.paraJogador(c2, id)) ruinsV++; }
-  for (const o of [...c1.jogadores, ...c1.inimigos]) if (!o.fora) { corpos++; if (o._m !== null) montados++; }
+  for (const o of c1.jogadores) if (!o.fora) { corpos++; if (o._m !== null) montados++; }
+  corpos += c1.mob.E.length; for (const o of c1.mob.cs) if (o && o._m !== null) montados++; // monstro: o corpo só existe se alguém precisou (parte 24)
 }
 ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o texto montado só quando precisa`);
 ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
@@ -975,11 +1029,15 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
 
 // ---------- 17: as árvores batidas no envio (visao.js Veio): a chave e o texto de cada uma só para o celular perto ----------
 {
-  // o envio de antes: cada veio da foto com a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
+  // o envio de antes: cada veio da foto com o lugar (onde) e a chave e o texto prontos a cada passo (o resto do envio é o mesmo)
   class VisaoAntes extends Visao {
     preparar(foto, eventos) {
       const ctx = super.preparar(foto, eventos);
-      if (ctx.veiosL) ctx.veiosL = (foto.veios || []).flatMap((v) => { const c = this.onde(v[0]); return c ? [{ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(foto.tempo + v[2]), s: JSON.stringify(v) }] : []; });
+      if (ctx.veiosL) {
+        const F = foto.veios || [], n = F.length, x = new Float64Array(n), z = new Float64Array(n), tem = new Uint8Array(n), ks = [], ss = [];
+        F.forEach((v, i) => { const c = this.onde(v[0]); if (c) { x[i] = c.x; z[i] = c.z; tem[i] = 1; } ks[i] = v[1] + '@' + Math.round(foto.tempo + v[2]); ss[i] = JSON.stringify(v); });
+        ctx.veiosL = { F, x, z, tem, k: (i) => ks[i], s: (i) => ss[i] };
+      }
       return ctx;
     }
   }
@@ -1038,4 +1096,1213 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(L17.ruins === 0 && L17.fotos === 1300 && L17.msgs === 1300 * ids.length && L17.maxLista > 2000 && L17.comVeios > 500 && L17.enviados > 5000,
     `envio com a chave e o texto de cada veio só para o de perto: as mesmas ${L17.msgs} mensagens que o envio de antes (${L17.fotos} fotos com até ${L17.maxLista} árvores batidas, ${ids.length} celulares, ${L17.comVeios} mensagens com veios, ${L17.enviados} veios enviados; com batidas novas, horas novas, voltando, a hora de voltar igual a agora, sem número, cargas -0 e a memória de 30 s e de 1 s), e a mesma memória de cada um no fim`);
   ok(L17.ruinsRegra === 0, `os veios de cada uma das ${L17.msgs} mensagens e a memória de cada um no fim iguais aos da regra escrita no teste (só os de perto, de novo só quando a chave muda, a memória limpa de 30 em 30 s e quem voltou esquecido de 1 em 1 s)`);
+}
+
+// ---------- 18: o monstro procura o jogador mais perto na cópia compacta das posições (simulacao.js posJogadores) ----------
+{
+  const maisPertoP = Object.getPrototypeOf(s).maisPerto;
+  const L18 = { passos: 0, perguntas: 0, janela: 0, ruins: 0, ruinsAntes: 0, achou: 0, velha: 0, copias: 0, empates: 0, empateA: 0, empateB: 0, especiais: 0, mexidos: 0, borda: 0, bordaAchou: 0, diretas: 0, ruinsD: 0, achouD: 0 };
+  // quatro jogadores de verdade (os bots fora de time não são alvo de monstro): dois para o empate, um que o boss de mentira
+  // leva para perto do próximo monstro e um na borda do máximo (14 m)
+  const H = ['h18a', 'h18b', 'h18c', 'h18d'].map((id, k) => { s.adicionarJogador(id, 'Teste ' + k, undefined, { conta: 1800 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  // no laço dos monstros cada pergunta de monstro comum é conferida na hora contra o caminho de antes (o Map dos jogadores
+  // com distAbaixo: this._janelaPos desligado) e contra a lista inteira (pertoAntes); e a cópia contra os jogadores de agora
+  // (a mesma ordem e o mesmo x e z: nenhum jogador andou, entrou ou saiu desde que ela foi feita)
+  let copia = null, empate = null;
+  s.maisPerto = function (c, max = 22) {
+    const jan = this._janelaPos, r = maisPertoP.call(this, c, max);
+    if (c.tipo === 'jogador') return r;
+    L18.perguntas++;
+    if (!jan) return r;
+    L18.janela++;
+    this._janelaPos = false; const b = maisPertoP.call(this, c, max); this._janelaPos = jan;
+    if (r !== b) { L18.ruins++; if (L18.ruins < 4) console.error('maisPerto diferente do caminho de antes no passo', L18.passos, c.id, r?.id, b?.id); }
+    if (r !== pertoAntes(c, max)) { L18.ruinsAntes++; if (L18.ruinsAntes < 4) console.error('maisPerto diferente da lista inteira no passo', L18.passos, c.id); }
+    if (r) L18.achou++;
+    const P = this._posJog, J = [...this.jogadores.values()];
+    if (P !== copia) { L18.copias++; copia = P; }
+    if (!P || P.l.length !== J.length || J.some((o, i) => P.l[i] !== o || !Object.is(P.xz[2 * i], Number(o.x)) || !Object.is(P.xz[2 * i + 1], Number(o.z)))) L18.velha++;
+    if (empate && c === empate.m) { L18.empates++; if (r === empate.a) L18.empateA++; else if (r === empate.b) L18.empateB++; }
+    return r;
+  };
+  // antes do laço dos monstros (passoTimes é o último antes dele): os jogadores de teste colados em monstros comuns, um
+  // empate exato (a mesma distância dos dois lados: o primeiro do Map ganha) e um na borda do máximo (14 m: não vale)
+  const comum = (e) => !e.morto && !e.bm && !e.hcSk && !e.treino && !e.sub && !e.cr && !e.sp?.missao && !(e.parado > s.tempo) && !(e.trava > 0);
+  const passoTimesP = Object.getPrototypeOf(s).passoTimes, passoCacasP = Object.getPrototypeOf(s).passoCacas;
+  let falsos = [];
+  s.passoTimes = function (dt) {
+    const r = passoTimesP.call(this, dt);
+    const M = this.inimigos.filter(comum); if (M.length < 8) return r;
+    for (const h of H) { h.vida = h.vidaMax; h.entrandoAte = 0; }
+    const m = M[(L18.passos * 7) % M.length], [a, b] = L18.passos % 2 ? [H[1], H[0]] : [H[0], H[1]];
+    m.x = Math.round(m.x) + 0.5; m.z = Math.round(m.z) + 0.5; // somas exatas: os dois a exatamente a mesma distância
+    a.x = m.x + 3.25; a.z = m.z + 1.5; b.x = m.x - 3.25; b.z = m.z - 1.5; a.y = b.y = m.y;
+    const ordem = [...this.jogadores.values()];
+    empate = { m, a: ordem.indexOf(a) < ordem.indexOf(b) ? a : b, b: ordem.indexOf(a) < ordem.indexOf(b) ? b : a };
+    const m2 = M[(L18.passos * 11 + 3) % M.length]; m2.x = Math.round(m2.x) + 0.5; H[3].x = m2.x + 14; H[3].z = m2.z; H[3].y = m2.y; // a 14 m exatos
+    const m3 = M[(L18.passos * 13 + 5) % M.length]; H[2].x = m3.x + (rnd() - 0.5) * 20; H[2].z = m3.z + (rnd() - 0.5) * 20; H[2].y = m3.y;
+    // de 3 em 3 passos, dois monstros viram boss de mundo e chefe da história de mentira: no passo deles o jogador c vai
+    // para perto do próximo monstro comum da lista e o Map muda de ordem (como um empurrão ou puxão de verdade)
+    if (L18.passos % 3 === 0) {
+      const i1 = this.inimigos.indexOf(M[(L18.passos * 17 + 1) % M.length]), i2 = this.inimigos.indexOf(M[(L18.passos * 19 + 2) % M.length]);
+      for (const [i, q] of [[i1, 'bm'], [i2, 'hcSk']]) {
+        const e = this.inimigos[i]; if (!e || e.bm || e.hcSk) continue;
+        falsos.push({ e, q, antes: { arena: e.arena, skillCd: e.skillCd, faseI: e.faseI, furia: e.furia } });
+        if (q === 'bm') { e.bm = 'teste18'; e.arena = { x: e.x, z: e.z, r: 10 }; } else e.hcSk = true;
+        e.skillCd = 99; e.faseI = 0;
+      }
+    }
+    return r;
+  };
+  const mexer = (S, b) => { // o "golpe" de todo boss e chefe (os de mentira e os de verdade): o jogador c vai para 1 m do próximo
+    // monstro comum e o Map muda de ordem
+    L18.especiais++;
+    const i = S.inimigos.indexOf(b), prox = S.inimigos.slice(i + 1).find(comum);
+    if (prox) { H[2].x = prox.x + 1; H[2].z = prox.z; H[2].y = prox.y; L18.mexidos++; }
+    const o = S.jogadores.get(H[0].id); S.jogadores.delete(H[0].id); S.jogadores.set(H[0].id, o);
+    return true;
+  };
+  s.passoBoss = function (b) { return mexer(this, b); };
+  s.passoChefeSkills = function (b) { return mexer(this, b); };
+  s.passoCacas = function (dt) { // logo depois do laço: os bosses de mentira voltam a ser monstros comuns
+    for (const { e, q, antes } of falsos) { delete e[q]; for (const [k, v] of Object.entries(antes)) { if (v === undefined) delete e[k]; else e[k] = v; } }
+    falsos = [];
+    return passoCacasP.call(this, dt);
+  };
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 600; i++) { s.passo(0.05); L18.passos++; }
+  console.warn = warn;
+  delete s.passoTimes; delete s.passoCacas; delete s.passoBoss; delete s.passoChefeSkills;
+  // perguntas feitas direto com a janela ligada, nas bordas: x e z sem número, infinitos, -0, longe demais para o quadrado
+  // (1e200), empates e máximos 0, -1, sem número e infinito (cada uma com a cópia nova, como no começo do laço)
+  const J0 = [...s.jogadores.values()], antes = J0.map((j) => ({ x: j.x, z: j.z, y: j.y }));
+  const M0 = s.inimigos.filter(comum).slice(0, 40), antesM = M0.map((e) => ({ x: e.x, z: e.z }));
+  const xs = [NaN, Infinity, -Infinity, -0, 0, 1e200, -1e200, 1e-300, 5e-324];
+  for (let k = 0; k < 400; k++) {
+    J0.forEach((j, q) => { const m = M0[(k + q) % M0.length]; j.x = m.x + (q % 5 === 0 ? xs[(k + q) % xs.length] : (rnd() - 0.5) * 30); j.z = m.z + (q % 7 === 0 ? xs[(k * 3 + q) % xs.length] : (rnd() - 0.5) * 30); });
+    if (k % 4 === 0) { const m = M0[k % M0.length]; m.x = Math.round(m.x) + 0.5; m.z = Math.round(m.z) + 0.5; H[0].x = m.x + 2; H[0].z = m.z; H[1].x = m.x - 2; H[1].z = m.z; H[2].x = m.x; H[2].z = m.z + 2; } // empate de três
+    if (k % 9 === 0) { const m = M0[(k + 1) % M0.length]; m.x = xs[k % xs.length]; }
+    for (const m of M0) for (const max of [0, -1, NaN, 3, 14, 22, 45, 5000, Infinity]) {
+      s._posJog = null; s._janelaPos = true; const r = maisPertoP.call(s, m, max); s._janelaPos = false;
+      const b = maisPertoP.call(s, m, max); L18.diretas++;
+      if (r !== b || r !== pertoAntes(m, max)) { L18.ruinsD++; if (L18.ruinsD < 4) console.error('maisPerto direto diferente', k, m.id, max, r?.id, b?.id); }
+      if (r) L18.achouD++;
+    }
+    M0.forEach((e, q) => { e.x = antesM[q].x; e.z = antesM[q].z; });
+  }
+  // a borda do máximo: Math.hypot abaixo de md com dx² + dz² acima de md² (a folga de 1e-9 do distAbaixo existe por eles),
+  // com o monstro em (0, 0) para o dx e o dz saírem exatos
+  const f64 = new Float64Array(1), i64 = new BigInt64Array(f64.buffer), ulp = (x, n) => { f64[0] = x; i64[0] += BigInt(n); return f64[0]; };
+  const mb = M0[0], mbx = mb.x, mbz = mb.z; mb.x = 0; mb.z = 0;
+  for (const md of [3, 14, 20, 22, 45]) for (let k = 0; k < 2000; k++) {
+    const t = 0.05 + k * 1.4 / 2000, dx = md * Math.cos(t), dz0 = md * Math.sin(t);
+    for (let u = -3; u <= 3; u++) {
+      const dz = ulp(dz0, u); if (!(Math.hypot(dx, dz) < md && dx * dx + dz * dz > md * md)) continue;
+      L18.borda++;
+      for (const h of H) { h.x = 9e6; h.z = 9e6; }
+      H[3].x = dx; H[3].z = dz;
+      s._posJog = null; s._janelaPos = true; const r = maisPertoP.call(s, mb, md); s._janelaPos = false;
+      const b = maisPertoP.call(s, mb, md);
+      if (r !== b || r !== pertoAntes(mb, md)) { L18.ruinsD++; if (L18.ruinsD < 4) console.error('maisPerto na borda diferente', md, dx, dz, r?.id, b?.id); }
+      if (r === H[3]) L18.bordaAchou++;
+    }
+  }
+  mb.x = mbx; mb.z = mbz;
+  s._posJog = null;
+  J0.forEach((j, q) => { j.x = antes[q].x; j.z = antes[q].z; j.y = antes[q].y; });
+  delete s.maisPerto;
+  ok(L18.ruins === 0 && L18.ruinsAntes === 0 && L18.velha === 0 && L18.passos === 600 && L18.janela > 100000 && L18.achou > 1000 && L18.copias > 600 && L18.especiais > 200 && L18.mexidos > 200,
+    `monstro procurando o jogador mais perto na cópia das posições igual ao caminho de antes e à lista inteira em ${L18.janela} perguntas no laço dos monstros (${L18.achou} com alvo; ${L18.copias} cópias, sempre iguais aos jogadores de agora; ${L18.especiais} passos de boss ou chefe empurrando um jogador e mudando a ordem do Map no meio do laço)`);
+  ok(L18.empates > 300 && L18.empateB === 0 && L18.empateA > 100, `empate exato: vale o primeiro do Map (${L18.empateA} de ${L18.empates} perguntas com o empate deram o primeiro; nenhuma o segundo)`);
+  ok(L18.ruinsD === 0 && L18.diretas > 100000 && L18.achouD > 10000 && L18.borda > 60 && L18.bordaAchou === L18.borda,
+    `perguntas diretas com a cópia iguais às de antes em ${L18.diretas} casos (${L18.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, empates e máximos 0, -1, sem número e infinito) e em ${L18.borda} pontos da borda do máximo (Math.hypot abaixo, dx² + dz² acima: todos achados)`);
+}
+// ---------- 19: os bots e os heróis procuram monstro na cópia compacta das posições dos monstros (simulacao.js posInimigos) ----------
+{
+  const Pr = Object.getPrototypeOf(s), inimigoPertoP = Pr.inimigoPerto, maisPertoP = Pr.maisPerto, colidirCorposP = Pr.colidirCorpos;
+  const passoJantaresP = Pr.passoJantares, passoTrocasP = Pr.passoTrocas, passoJogadorP = Pr.passoJogador;
+  const L19 = { passos: 0, perto: 0, pertoJ: 0, ruinsP: 0, achouP: 0, mais: 0, maisJ: 0, ruinsM: 0, achouM: 0, esbarra: 0, ruinsE: 0, mexeuE: 0, fora: 0,
+    copias: 0, velha: 0, movidos: 0, aberta: 0, tirados: 0, nascidos: 0, trocadas: 0, mortos: 0, fugiu: 0, depoisMexer: 0, erro: 0,
+    diretas: 0, ruinsD: 0, achouD: 0, empates: 0, empateA: 0, empateB: 0, esbarraD: 0, mexeuD: 0, borda: 0, bordaAchou: 0 };
+  // quatro heróis de teste andando no meio dos monstros (o esbarrão), e os bots indo caçar (a busca do bot que caça ou protege)
+  const H = ['h19a', 'h19b', 'h19c', 'h19d'].map((id, k) => { s.adicionarJogador(id, 'Teste ' + k, undefined, { conta: 1900 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  SEM_NEVOA.add(H[1].prog); // o herói que mata e faz fugir bate em monstro de qualquer região (a névoa não protege)
+  const comum = (e) => !e.morto && !e.criando && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao;
+  let copia = null;
+  const conferirCopia = (S) => { // a cópia igual à lista de agora: os mesmos monstros, na mesma ordem, com o mesmo x e z
+    const Q = S._posInim, L = S.inimigos;
+    if (Q !== copia) { L19.copias++; copia = Q; }
+    if (!Q || Q.l.length !== L.length || L.some((o, i) => Q.l[i] !== o || !Object.is(Q.xz[2 * i], Number(o.x)) || !Object.is(Q.xz[2 * i + 1], Number(o.z)))) L19.velha++;
+  };
+  // cada busca de jogador na janela (bots pensando e jogadores andando) conferida na hora contra o caminho de antes (a lista
+  // dos monstros, this._janelaInim desligado) e contra a lista inteira de antes (inimigosDeAntes); fora da janela, só contada
+  s.inimigoPerto = function (c, P, max = Infinity, f = null) {
+    const jan = this._janelaInim, r = inimigoPertoP.call(this, c, P, max, f);
+    if (c.tipo !== 'jogador') return r;
+    L19.perto++;
+    if (!jan) { L19.fora++; return r; }
+    L19.pertoJ++;
+    this._janelaInim = false; const b = inimigoPertoP.call(this, c, P, max, f); this._janelaInim = jan;
+    const o = pertoDe(inimigosDeAntes(this, c), P, max, f);
+    if (r !== b || r !== o) { L19.ruinsP++; if (L19.ruinsP < 4) console.error('inimigoPerto diferente do de antes no passo', L19.passos, c.id, r?.id, b?.id, o?.id); }
+    if (r) L19.achouP++;
+    conferirCopia(this);
+    return r;
+  };
+  s.maisPerto = function (c, max = 22) {
+    const jan = this._janelaInim, r = maisPertoP.call(this, c, max);
+    if (c.tipo !== 'jogador') return r;
+    L19.mais++;
+    if (!jan) { L19.fora++; return r; }
+    L19.maisJ++;
+    this._janelaInim = false; const b = maisPertoP.call(this, c, max); this._janelaInim = jan;
+    if (r !== b || r !== pertoAntes(c, max)) { L19.ruinsM++; if (L19.ruinsM < 4) console.error('maisPerto de jogador diferente do de antes no passo', L19.passos, c.id, r?.id, b?.id); }
+    if (r) L19.achouM++;
+    conferirCopia(this);
+    return r;
+  };
+  s.colidirCorpos = function (c) {
+    const jan = this._janelaInim;
+    if (c.tipo !== 'jogador' || !jan) { if (c.tipo === 'jogador') L19.fora++; return colidirCorposP.call(this, c); }
+    L19.esbarra++;
+    const x0 = c.x, z0 = c.z;
+    colidirCorposP.call(this, c); const xa = c.x, za = c.z;
+    c.x = x0; c.z = z0; this._janelaInim = false; colidirCorposP.call(this, c); this._janelaInim = jan; const xb = c.x, zb = c.z;
+    c.x = x0; c.z = z0; colidirCorposAntes(this, c); const xc = c.x, zc = c.z;
+    c.x = xa; c.z = za;
+    if (!Object.is(xa, xb) || !Object.is(za, zb) || !Object.is(xa, xc) || !Object.is(za, zc)) { L19.ruinsE++; if (L19.ruinsE < 4) console.error('colidirCorpos diferente do de antes no passo', L19.passos, c.id, xa, xb, xc, za, zb, zc); }
+    if (xa !== x0 || za !== z0) L19.mexeuE++;
+    conferirCopia(this);
+  };
+  // o que o teste faz na janela, no passo do herói h19b (no meio da ordem do Map: os heróis depois dele ainda andam e esbarram
+  // com a cópia; ela já existe, feita pelas buscas de antes): tira um monstro da lista (como o chefe que foge e a corrida da
+  // dungeon que acaba), tira um e faz nascer outro (o mesmo tamanho: só a criarInimigo avisa), troca a lista por outra com
+  // dois monstros trocados de lugar, mata um monstro perto dos heróis (a morte de verdade) e faz um monstro fugir como o Kael
+  // (fugirChefe de verdade: sai da lista na hora). Depois da janela, o que foi tirado ou trocado volta
+  let desfazer = null;
+  const mexerNaJanela = (S) => {
+    const tipo = L19.passos % 6, M = S.inimigos.filter(comum);
+    if (M.length < 20) return;
+    S.posInimigos(); // a cópia já feita antes da mudança
+    if (tipo === 0 || tipo === 1) {
+      const e = M[(L19.passos * 7) % M.length], i = S.inimigos.indexOf(e);
+      S.inimigos.splice(i, 1); L19.tirados++;
+      let novo = null;
+      if (tipo === 1) { novo = S.criarInimigo({ ...e.sp, v: e.v }); novo.x = H[2].x + 0.6; novo.z = H[2].z + 0.3; novo.y = H[2].y; L19.nascidos++; } // nasce colado no próximo herói
+      desfazer = () => { if (novo) { const k = S.inimigos.indexOf(novo); if (k >= 0) S.inimigos.splice(k, 1); } S.inimigos.splice(Math.min(i, S.inimigos.length), 0, e); };
+    } else if (tipo === 2) {
+      const L = S.inimigos, L2 = L.slice(), a = L2.indexOf(M[(L19.passos * 3) % M.length]), b = L2.indexOf(M[(L19.passos * 5 + 1) % M.length]);
+      [L2[a], L2[b]] = [L2[b], L2[a]]; S.inimigos = L2; L19.trocadas++;
+      desfazer = () => { S.inimigos = L; };
+    } else if (tipo === 3) {
+      const e = M.reduce((m, o) => (Math.hypot(o.x - H[2].x, o.z - H[2].z) < Math.hypot(m.x - H[2].x, m.z - H[2].z) ? o : m));
+      S.ferir(e, 1e9, H[1]); if (e.morto) L19.mortos++;
+    } else if (tipo === 4) {
+      const e = M[(L19.passos * 11) % M.length];
+      e.hc = 'kael'; S.ferir(e, 1e9, H[1]);
+      if (S.inimigos.indexOf(e) < 0) L19.fugiu++; else delete e.hc;
+    }
+    L19.depoisMexer++;
+  };
+  // antes da janela: os heróis vivos, de frente para um monstro comum e andando até ele (de 50 em 50 passos, levados para o
+  // meio de um bando); os bots à toa vão caçar e quem está indo aparece de 8 a 11 m de um monstro do campo (como a parte 11)
+  let foto = null;
+  const janelas19 = s.amigosIa.filter((x) => x.amiga && x !== s), A19 = NPC_VIDA.aventura;
+  s.passoJantares = function (dt) {
+    const r = passoJantaresP.call(this, dt);
+    const M = this.inimigos.filter(comum);
+    H.forEach((h, k) => {
+      h.vida = h.vidaMax; h.entrandoAte = 0;
+      if (h.morto || !M.length) return;
+      if (L19.passos % 50 === k) { const m = M[(L19.passos * 13 + k * 101) % M.length]; h.x = m.x + (k % 2 ? 2.5 : -2.5); h.z = m.z + (k > 1 ? 1.5 : -1.5); h.y = m.y; }
+      const m = M.reduce((a, o) => (Math.hypot(o.x - h.x, o.z - h.z) < Math.hypot(a.x - h.x, a.z - h.z) ? o : a)), d = Math.hypot(m.x - h.x, m.z - h.z) || 1;
+      h.entrada = { mx: (m.x - h.x) / d, mz: (m.z - h.z) / d, correr: k % 2 === 0 };
+    });
+    if (L19.passos % 100 === 0) for (const S of janelas19) {
+      const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'ir' || ia.av?.fase === 'cacar') continue;
+      const c = S.campoAmiga(j); if (c) { ia.av = { fase: 'ir', c, coleta: null, ate: this.tempo + 400, dur: 400 }; ia.viagem = null; }
+    }
+    if (L19.passos % 25 === 0) for (const S of janelas19) {
+      const j = S.amiga, av = j?.ia?.av; if (!j || j.morto || av?.fase !== 'ir' || av.coleta || !av.c) continue;
+      const e = M.find((o) => (o.nivel || 1) <= (j.prog.nivel | 0) + A19.mobAcima - (j.licoes?.acima || 0) && Math.hypot(o.x - av.c.x, o.z - av.c.z) < (av.c.r || 12) + A19.raio - 3);
+      if (!e) continue;
+      const ang = rnd() * 6.3, d = 8 + rnd() * 3; j.x = e.x + Math.cos(ang) * d; j.z = e.z + Math.sin(ang) * d;
+    }
+    foto = this.inimigos.map((e) => [e, e.x, e.z]); // a janela começa agora: nenhum monstro pode andar até ela fechar
+    return r;
+  };
+  s.passoJogador = function (j, dt) {
+    if (j === H[1] && this._janelaInim) mexerNaJanela(this);
+    return passoJogadorP.call(this, j, dt);
+  };
+  s.passoTrocas = function () { // a janela acabou de fechar: nenhum monstro andou, a cópia foi jogada fora e o que o teste mexeu volta
+    if (foto) for (const [e, x, z] of foto) if (!Object.is(e.x, x) || !Object.is(e.z, z)) L19.movidos++;
+    foto = null;
+    if (this._janelaInim || this._posInim) L19.aberta++;
+    if (desfazer) { desfazer(); desfazer = null; }
+    return passoTrocasP.call(this);
+  };
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 600; i++) { s.passo(0.05); L19.passos++; }
+  // a janela fecha mesmo com erro no meio (try/finally): um passoJogador que quebra uma vez
+  s.passoJogador = function (j, dt) { if (j === H[2] && this._janelaInim) { this.posInimigos(); throw new Error('teste 19'); } return passoJogadorP.call(this, j, dt); };
+  try { s.passo(0.05); } catch (e) { if (e.message === 'teste 19') L19.erro++; }
+  if (s._janelaInim || s._posInim) L19.aberta++;
+  console.warn = warn;
+  delete s.passoJantares; delete s.passoJogador; delete s.passoTrocas;
+  // perguntas diretas com a janela ligada (o mundo parado): heróis e bots em volta dos monstros e em pontos com x e z sem
+  // número, infinitos, -0 e 1e200; máximos 0, -1, sem número e infinito; filtros; empate de dois monstros; monstro sem número;
+  // e o esbarrão com bandos de três monstros colados (a ordem dos empurrões conta), na mesma altura e não
+  const J0 = [...s.jogadores.values()].filter((j) => !j.morto), M0 = s.inimigos.filter(comum).slice(0, 80);
+  const antesJ = J0.map((j) => ({ x: j.x, y: j.y, z: j.z })), antesM = s.inimigos.map((e) => [e, e.x, e.y, e.z]);
+  const xs = [NaN, Infinity, -Infinity, -0, 0, 1e200, -1e200, 1e-300, 5e-324];
+  const fs = [null, (e) => !e.morto && !e.treino, (e) => (e.nivel || 1) % 3 !== 0, (e) => e.x > -1e9];
+  const naJanela = (fn) => { s._janelaInim = true; try { return fn(); } finally { s._janelaInim = false; } };
+  const voltarM = () => { for (const [e, x, y, z] of antesM) { e.x = x; e.y = y; e.z = z; } };
+  for (let k = 0; k < 200; k++) {
+    const c = J0[k % J0.length], m = M0[k % M0.length], o2 = J0[(k + 1) % J0.length];
+    c.x = m.x + (k % 5 === 0 ? xs[k % xs.length] : (rnd() - 0.5) * 30); c.z = m.z + (k % 7 === 0 ? xs[(k * 3) % xs.length] : (rnd() - 0.5) * 30); c.y = m.y;
+    let ea = null, eb = null;
+    if (k % 3 === 0) { // empate exato: dois monstros à mesma distância de c (somas exatas), longe do resto; vale o primeiro da lista
+      c.x = 9e5 + k * 100 + 0.5; c.z = 9e5 + 0.5;
+      ea = M0[(k + 1) % M0.length]; eb = M0[(k + 2) % M0.length];
+      ea.x = c.x + 3.25; ea.z = c.z + 1.5; eb.x = c.x - 3.25; eb.z = c.z - 1.5; ea.y = eb.y = c.y;
+    }
+    if (k % 9 === 0) M0[(k + 3) % M0.length].x = xs[k % xs.length]; // monstro sem número, infinito, -0...
+    s._posInim = null; // o teste mexeu nos monstros: a cópia é feita de novo (no jogo, ninguém mexe nessa hora)
+    const l = inimigosDeAntes(s, c), Ps = [c, o2, { x: c.x + 5, z: c.z - 3 }, { x: xs[k % xs.length], z: c.z }];
+    for (const f of fs) for (const max of [0, -1, NaN, 3, 9, 14, 22, 45, 5000, Infinity]) for (const P of Ps) {
+      const r = naJanela(() => inimigoPertoP.call(s, c, P, max, f)), b = inimigoPertoP.call(s, c, P, max, f), o = pertoDe(l, P, max, f);
+      L19.diretas++; if (r !== b || r !== o) { L19.ruinsD++; if (L19.ruinsD < 4) console.error('inimigoPerto direto diferente', k, c.id, max, r?.id, b?.id, o?.id); }
+      if (r) L19.achouD++;
+      if (ea && P === c && !f && max === 22 && (r === ea || r === eb)) { L19.empates++; const pa = s.inimigos.indexOf(ea) < s.inimigos.indexOf(eb) ? ea : eb; if (r === pa) L19.empateA++; else L19.empateB++; }
+    }
+    for (const max of [0, -1, NaN, 3, 14, 22, 45, 5000, Infinity]) {
+      const r = naJanela(() => maisPertoP.call(s, c, max)), b = maisPertoP.call(s, c, max), o = pertoAntes(c, max);
+      L19.diretas++; if (r !== b || r !== o) { L19.ruinsD++; if (L19.ruinsD < 4) console.error('maisPerto direto diferente', k, c.id, max, r?.id, b?.id); }
+      if (r) L19.achouD++;
+    }
+    // o esbarrão: c no meio de um bando de três monstros colados (a menos de 1 m dele), às vezes um degrau acima
+    const B = [M0[(k + 4) % M0.length], M0[(k + 5) % M0.length], M0[(k + 6) % M0.length]], cx = Number.isFinite(c.x) ? c.x : m.x, cz = Number.isFinite(c.z) ? c.z : m.z;
+    B.forEach((e, q) => { e.x = cx + (rnd() - 0.5) * 1.6; e.z = cz + (rnd() - 0.5) * 1.6; e.y = c.y + (q === 2 && k % 2 ? 1.2 : (rnd() - 0.5) * 0.4); });
+    s._posInim = null;
+    for (const [dx, dz] of [[0, 0], [0.3, -0.2], [(rnd() - 0.5) * 3, (rnd() - 0.5) * 3], [xs[k % xs.length], 0]]) {
+      const x0 = cx + dx, z0 = cz + dz;
+      c.x = x0; c.z = z0; naJanela(() => colidirCorposP.call(s, c)); const xa = c.x, za = c.z;
+      c.x = x0; c.z = z0; colidirCorposP.call(s, c); const xb = c.x, zb = c.z;
+      c.x = x0; c.z = z0; colidirCorposAntes(s, c); const xc = c.x, zc = c.z;
+      L19.esbarraD++; if (!Object.is(xa, xb) || !Object.is(za, zb) || !Object.is(xa, xc) || !Object.is(za, zc)) { L19.ruinsD++; if (L19.ruinsD < 4) console.error('colidirCorpos direto diferente', k, c.id, xa, xb, xc, za, zb, zc); }
+      if (xa !== x0 || za !== z0) L19.mexeuD++;
+    }
+    voltarM(); c.x = antesJ[k % J0.length].x; c.y = antesJ[k % J0.length].y; c.z = antesJ[k % J0.length].z;
+  }
+  // a borda do máximo: Math.hypot abaixo de md com dx² + dz² acima de md² (a folga de 1e-9 do distAbaixo existe por eles),
+  // com o monstro em (0, 0) e todos os outros longe, para o dx e o dz saírem exatos
+  const f64 = new Float64Array(1), i64 = new BigInt64Array(f64.buffer), ulp = (x, n) => { f64[0] = x; i64[0] += BigInt(n); return f64[0]; };
+  const mb = M0[0], hb = H[3];
+  for (const e of s.inimigos) { e.x = 9e6; e.z = 9e6; }
+  mb.x = 0; mb.z = 0; mb.y = 0; hb.y = 0;
+  s._posInim = null;
+  for (const md of [3, 14, 20, 22, 45]) for (let k = 0; k < 2000; k++) {
+    const t = 0.05 + k * 1.4 / 2000, dx = md * Math.cos(t), dz0 = md * Math.sin(t);
+    for (let u = -3; u <= 3; u++) {
+      const dz = ulp(dz0, u); if (!(Math.hypot(dx, dz) < md && dx * dx + dz * dz > md * md)) continue;
+      L19.borda++;
+      hb.x = dx; hb.z = dz;
+      const r1 = naJanela(() => inimigoPertoP.call(s, hb, hb, md)), b1 = inimigoPertoP.call(s, hb, hb, md);
+      const r2 = naJanela(() => maisPertoP.call(s, hb, md)), b2 = maisPertoP.call(s, hb, md);
+      if (r1 !== b1 || r2 !== b2 || r1 !== pertoDe(inimigosDeAntes(s, hb), hb, md, null) || r2 !== pertoAntes(hb, md)) { L19.ruinsD++; if (L19.ruinsD < 4) console.error('na borda diferente', md, dx, dz, r1?.id, b1?.id, r2?.id, b2?.id); }
+      if (r1 === mb && r2 === mb) L19.bordaAchou++;
+    }
+  }
+  voltarM(); s._posInim = null;
+  J0.forEach((j, q) => { j.x = antesJ[q].x; j.y = antesJ[q].y; j.z = antesJ[q].z; });
+  delete s.inimigoPerto; delete s.maisPerto; delete s.colidirCorpos;
+  ok(L19.ruinsP === 0 && L19.ruinsM === 0 && L19.ruinsE === 0 && L19.velha === 0 && L19.passos === 600 && L19.pertoJ > 1000 && L19.achouP > 300 && L19.esbarra > 1500 && L19.mexeuE > 300 && L19.copias > 600,
+    `bots e heróis procurando monstro na cópia das posições iguais ao caminho de antes e à lista inteira na janela: ${L19.pertoJ} buscas do bot (${L19.achouP} com alvo), ${L19.maisJ} do mais perto (${L19.achouM} com alvo) e ${L19.esbarra} esbarrões (${L19.mexeuE} empurrados); ${L19.copias} cópias, sempre iguais à lista de agora`);
+  ok(L19.movidos === 0 && L19.aberta === 0 && L19.erro === 1,
+    `na janela nenhum monstro andou (${L19.passos} passos, com os bots caçando e os heróis no meio dos bandos), e ela fecha e joga a cópia fora no fim, mesmo com erro no meio; fora dela (${L19.fora} buscas e esbarrões) vale o caminho de antes`);
+  ok(L19.tirados > 150 && L19.nascidos > 80 && L19.trocadas > 80 && L19.mortos > 50 && L19.fugiu > 50 && L19.depoisMexer > 400,
+    `monstro saindo da lista na janela (${L19.tirados}, como o chefe que foge e a corrida que acaba; ${L19.fugiu} fugas de verdade como o Kael), nascendo no lugar de outro (${L19.nascidos}, o mesmo tamanho), a lista trocada (${L19.trocadas}) e monstros mortos (${L19.mortos}): a cópia refeita e as buscas iguais às de antes`);
+  ok(L19.ruinsD === 0 && L19.diretas > 30000 && L19.achouD > 3000 && L19.esbarraD === 800 && L19.mexeuD > 300 && L19.empates > 30 && L19.empateB === 0 && L19.borda > 60 && L19.bordaAchou === L19.borda,
+    `perguntas diretas com a cópia iguais às de antes em ${L19.diretas} buscas (${L19.achouD} com alvo; x e z sem número, infinitos, -0, 1e200, máximos 0, -1, sem número e infinito, filtros), ${L19.esbarraD} esbarrões em bandos (${L19.mexeuD} empurrados), ${L19.empates} empates (vale o primeiro da lista) e ${L19.borda} pontos da borda do máximo (todos achados)`);
+}
+
+// ---------- 20: a foto do mundo sem objetos de passagem (simulacao.js foto) contra a foto de antes ----------
+{
+  const r2a = (n) => Math.round(n * 100) / 100, TAUa = Math.PI * 2;
+  const fotoAntes = (S) => { // a foto de antes (shared/simulacao.js foto até 07/12, o S é a Simulacao)
+    const roupa = (eq) => ['cabeca', 'corpo', 'pernas', 'pes', 'capa'].map((l) => (eq?.[l] ? eq[l].k + eq[l].r : '')).filter(Boolean).join(',');
+    const corpo = (c) => ({ id: c.id, x: r2a(c.x), y: r2a(c.y), z: r2a(c.z), ry: r2a(((c.ry % TAUa) + TAUa) % TAUa), vida: c.vida, vidaMax: c.vidaMax,
+      morto: c.morto, anim: c.anim, acao: c.acao, acaoSeq: c.acaoSeq, nome: c.nome });
+    S._bfMs = Date.now(); // bfJogador: o relógio da comida, uma vez por foto
+    return {
+      tempo: r2a(S.tempo),
+      jogadores: [...S.jogadores.values()].map((j) => ({ ...corpo(j), vida: Math.round(j.vida), criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
+        roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
+        ...(j.roupaFixa ? { roupa: roupa(j.roupaFixa) } : {}), // a Cecília: aparência fixa do look B (as peças de verdade são outras)
+        semCapacete: !!j.prog.semCapacete,
+        ...(j.espia && S.jogadores.get(j.espia) ? { espia: j.espia } : {}), // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
+        tit: j.prog.tit?.uso || null, // título em uso (aparece em cima da cabeça para todos)
+        cn: S.nomeClaFoto(j), // nome do clã em cima da cabeça (André 2026-11-26)
+        pt: j.prog.gu?.m === S.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0, // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
+        ...(j.prog.guilda?.r >= 7 && S.vantagensDe(j).marca ? { gss: 1 } : {}), // vantagem SS da Guilda: "SS" no nome para todos
+        pack: j.prog.pack?.k || null, veiculo: j.veiculo || null, ...((bd) => (bd ? { bd } : {}))(j.bordo ? S.fotoBordo(j) : null), // bd: o lugar no navio (fotoBordo) // pack nas costas e veículo (os outros veem) // capacete escondido pelo dono: os outros também não veem
+        escudo: j.escudo && j.escudo.ate > S.tempo ? j.escudo.n : 0, build: j.build, visual: j.visual, aparencia: j.aparencia || null, modo: j.modo, missoes: j.missoes, montado: j.montado || null, caverna: !!j.caverna, ...(j.corrida ? { cr: j.corrida } : {}),
+        cds: Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2a(Math.max(0, v - S.tempo))])), bf: S.bfJogador(j), ...(j.bot ? { bot: 1 } : {}),
+        ...(S.racaDe(j) !== RACA_PADRAO ? { raca: S.racaDe(j) } : {}), guerra: j.guerra ? 1 : 0, prot: S.protegido(j) ? 1 : 0, ...(j.radarGuerraAte > S.tempo && !j.bot ? { rg: Math.ceil(j.radarGuerraAte - S.tempo) } : {}) })), // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22) // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra // bot: a Cecília (só o dono conversa)
+      inimigos: S.inimigos.map((e) => ({ ...corpo(e), tipo: e.tipo, v: e.v, nivel: e.nivel, ...(e.hc ? { hc: e.hc, esc: e.esc, cor: e.cor } : {}), ...(e.cr ? { cr: e.cr, ...(e.bm ? { esc: e.esc, bm: e.bm } : {}) } : {}), ef: e.parado > S.tempo ? e.ef : e.lento?.ate > S.tempo ? 'lento' : null, bf: S.bfInimigo(e) })),
+      // veios das zonas de mineração e árvores já batidos: [id, cargas que sobram, s para voltar] (quem entra depois também vê)
+      veios: [...S.veiosComuns].filter(([, v]) => v.volta > S.tempo).map(([id, v]) => [id, v.n, r2a(v.volta - S.tempo)]),
+      // árvores plantadas (shared/plantio.js): server/visao.js manda só as de perto, uma vez, com o tempo para ficar adulta
+      plantadas: S.fotoPlantadas(), agoraMs: S.agoraMs(),
+      // spots de pesca que estão na água agora: [id, tipo (comum/raro/epico), x, z]
+      spots: S.spots.filter((v) => v.ativo).map((v) => [v.id, v.tipo, r2a(v.x), r2a(v.z)]),
+      // FASE 1: packs no chão [g, tipo, x, z] e veículos ['c'|'n'|'b', dono, x, z, ry, nv, packs, quebrado, dirigindo]
+      carga: S.fotoCarga(),
+    };
+  };
+  // valor a valor, com a ordem das chaves, o undefined (a chave existe), o -0 e o NaN (o JSON perde esses)
+  const ser = (v) => {
+    if (v === undefined) return 'u';
+    if (typeof v === 'number') return Object.is(v, -0) ? '-0' : String(v);
+    if (v === null || typeof v !== 'object') return typeof v + ':' + JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(ser).join(',') + ']';
+    return '{' + Object.keys(v).map((k) => JSON.stringify(k) + ':' + ser(v[k])).join(',') + '}';
+  };
+  const L20 = { fotos: 0, corposJ: 0, corposI: 0, ruins: 0, textos: 0, ruinsTexto: 0, passos: 0, mexidas: 0, r: {} };
+  const conta = (k) => { L20.r[k] = (L20.r[k] || 0) + 1; };
+  const onde = (id) => s.coletaveis.get(id), va = new Visao(onde), vb = new Visao(onde);
+  const V = ['h20a', 'h20b'].map((id, k) => { s.adicionarJogador(id, 'Foto ' + k, undefined, { conta: 2000 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  // a foto de antes e a de agora, uma depois da outra (a ordem troca a cada foto: bfJogador e nomeClaFoto guardam coisa no corpo),
+  // e o envio de cada uma para os dois celulares de teste (dois Visao, cada um com a sua foto)
+  const conferir = (ev) => {
+    let a, b;
+    // a carga da foto leva os nomes dos donos dos veículos de 40 em 40 fotos (shared/transporte.js fotoCarga, _cargaN): a
+    // segunda foto do mesmo passo conta do mesmo ponto que a primeira (no servidor sai uma foto por passo)
+    const n0 = s._cargaN;
+    if (L20.fotos++ % 2 === 0) { a = fotoAntes(s); s._cargaN = n0; b = s.foto(); } else { b = s.foto(); s._cargaN = n0; a = fotoAntes(s); }
+    if (ser(a) !== ser(b) || JSON.stringify(a) !== JSON.stringify(b)) {
+      L20.ruins++;
+      if (L20.ruins < 4) {
+        const q = ['jogadores', 'inimigos'].flatMap((k) => a[k].map((o, i) => [k, i, ser(o), ser(b[k][i])])).find(([, , x, y]) => x !== y);
+        console.error('foto diferente da de antes', L20.fotos, q ? q[0] + ' ' + q[1] + '\n antes ' + q[2].slice(0, 900) + '\n agora ' + q[3].slice(0, 900) : '(fora dos corpos)');
+      }
+    }
+    L20.corposJ += b.jogadores.length; L20.corposI += b.inimigos.length;
+    for (const o of b.jogadores) { for (const k of ['espia', 'gss', 'bd', 'cr', 'bot', 'raca', 'rg']) if (k in o) conta(k); if (s.jogadores.get(o.id)?.roupaFixa) conta('roupaFixa'); if (o.bf.length) conta('bfJ'); }
+    for (const o of b.inimigos) { if ('hc' in o) conta('ihc'); if ('cr' in o) conta('icr'); if ('bm' in o) conta('ibm'); if ('hc' in o && 'bm' in o) conta('iesc2'); if (o.ef !== null) conta('ef'); if (o.bf.length) conta('bfI'); }
+    const pa = va.preparar(a, ev), pb = vb.preparar(b, ev);
+    for (const j of V) { L20.textos++; if (va.paraJogador(pa, j.id) !== vb.paraJogador(pb, j.id)) { L20.ruinsTexto++; if (L20.ruinsTexto < 3) console.error('envio diferente', j.id, L20.fotos); } }
+  };
+  // 1) passo a passo, com os dois heróis de teste no meio dos monstros
+  const warn20 = console.warn; console.warn = () => {};
+  for (let i = 0; i < 400; i++) {
+    if (i % 50 === 0) { const vivos = s.inimigos.filter((e) => !e.morto); V.forEach((j) => { const m = vivos[Math.floor(rnd() * vivos.length)]; if (m) { j.x = m.x + (rnd() - 0.5) * 10; j.z = m.z + (rnd() - 0.5) * 10; j.y = m.y; } }); }
+    for (const j of V) if (!j.morto) j.vida = j.vidaMax;
+    const ev = s.passo(0.05); L20.passos++;
+    conferir(ev);
+  }
+  console.warn = warn20;
+  // 2) cada campo que só entra numa condição ligado e desligado (e valores estranhos), em monstros e jogadores sorteados; tudo
+  // volta como estava antes do próximo passo (o jogo não anda com eles mexidos)
+  const APAGA = Symbol('apaga'), guardado = [];
+  const por = (o, k, v) => { guardado.push([o, k, Object.prototype.hasOwnProperty.call(o, k), o[k]]); if (v === APAGA) delete o[k]; else o[k] = v; };
+  const voltar = () => { for (let i = guardado.length - 1; i >= 0; i--) { const [o, k, tinha, v] = guardado[i]; if (tinha) o[k] = v; else delete o[k]; } guardado.length = 0; };
+  const um = (l) => l[Math.floor(rnd() * l.length)];
+  const t = () => s.tempo, agora = () => Date.now();
+  const VI = {
+    hc: () => um([APAGA, 'kael', '', 0, 'vesper']), esc: () => um([APAGA, 1.35, 0, undefined]), cor: () => um([APAGA, '#a33', null]),
+    cr: () => um([APAGA, 'c7', { id: 'c7' }, 0]), bm: () => um([APAGA, 'bm3', 1, '']), parado: () => um([APAGA, t() + 1, t() - 1]),
+    ef: () => um([APAGA, 'congelado', 'atordoa', undefined]), lento: () => um([APAGA, { ate: t() + 2, k: 0.4 }, { ate: t() - 1, k: 0.3 }, null]),
+    vuln: () => um([APAGA, { ate: t() + 3, k: 0.25 }]),
+  };
+  const vals = (o, k, l) => { if (rnd() < 0.15) por(o, k, um(l)); };
+  const outro = () => um([...s.jogadores.keys()]);
+  const VJ = {
+    roupaFixa: () => um([APAGA, { cabeca: { k: 'elmo', r: 2 }, capa: { k: 'capa', r: 1 } }, {}, { corpo: { k: 0, r: 0 }, pes: { k: 'bota', r: 3 } }]),
+    espia: () => um([APAGA, outro(), 'ninguem']), bordo: () => um([APAGA, { dono: V[0].id, lx: 1.234, lz: -2.345 }, { dono: 'ninguem', lx: 0, lz: 0 }, { dono: null }]),
+    corrida: () => um([APAGA, 'c1', { id: 'c2' }]), bot: () => um([APAGA, true, 1, 0]), raca: () => um([APAGA, 'geada', 'chama', '']),
+    radarGuerraAte: () => um([APAGA, t() + 5.3, t() - 1]), escudo: () => um([APAGA, { ate: t() + 1, n: 50 }, { ate: t() - 1, n: 9 }]),
+    cds: () => um([{}, { bola: t() + 2.345, 7: t() + 1, z: t() - 3, 1: t() + 0.001 }]), veiculo: () => um([APAGA, 'carrinho', 'navio']),
+    montado: () => um([APAGA, 'lobo']), caverna: () => um([APAGA, true]), coleta: () => um([APAGA, { no: 'arv1' }, { no: null }, { no: '' }, { no: 0 }]), criando: () => um([APAGA, true]),
+    guerra: () => um([APAGA, true]), protGuerraAte: () => um([APAGA, t() + 3]), presoAte: () => um([APAGA, t() + 2]), presoEf: () => um([APAGA, 'congela']),
+    lentoH: () => um([APAGA, { ate: t() + 2, k: 0.3 }]), dots: () => um([APAGA, [{ k: 'veneno', ate: t() + 2 }, { k: 'veneno', ate: t() + 3 }, { k: 'fogo', ate: t() - 1 }]]),
+    mesa: () => um([APAGA, 1, -1]), aparencia: () => um([APAGA, null, { cabelo: 2 }]),
+  };
+  const VP = { // no prog
+    guilda: () => um([APAGA, { r: 7 }, { r: 6 }, { r: 9 }]), tit: () => um([APAGA, { uso: 'heroi' }, { uso: '' }]), gu: () => um([APAGA, { m: s.guerraMes?.m, a: 120, p: 5 }, { m: 'outro', a: 3 }]),
+    pack: () => um([APAGA, { k: 'pk1' }]), semCapacete: () => um([APAGA, true]), buff: () => um([APAGA, { k: 'carne_assada', ate: agora() + 5000 }, { k: 'carne_assada', ate: agora() - 5 }]),
+    banq: () => um([APAGA, { ate: agora() + 9000 }]), xp2: () => um([APAGA, { ate: agora() + 9000 }]),
+  };
+  const estranho = [-0, NaN, 1e21, -0.004, 12.345678, Infinity];
+  s.vantagensDe = (j) => ({ marca: j.id.length % 2 }); // a vantagem SS da Guilda (as missões estão desligadas no jogo): só nas fotos daqui
+  for (let k = 0; k < 300; k++) {
+    for (let q = 0; q < 40; q++) {
+      const e = um(s.inimigos);
+      for (const [c, f] of Object.entries(VI)) if (rnd() < 0.3) por(e, c, f());
+      if (k % 10 === 0) { por(e, 'hc', 'kael'); por(e, 'esc', 1.2); por(e, 'cr', 'c9'); por(e, 'bm', 'bm9'); } // hc, cr e bm juntos: o esc troca de valor no lugar
+      vals(e, 'x', estranho); vals(e, 'ry', [-0, -7.5, 100, NaN]); vals(e, 'z', estranho); vals(e, 'vida', [12.5, NaN, -0]); vals(e, 'nome', [undefined, '']);
+    }
+    if (k % 3 === 0) por(V[0].prog, 'navio', { chao: { x: V[0].x + 3, z: V[0].z, ry: 0.3 }, porao: [] }); // o navio parado de quem leva o outro a bordo (fotoBordo)
+    for (let q = 0; q < 6; q++) {
+      const j = q < 2 ? V[q] : um([...s.jogadores.values()]);
+      for (const [c, f] of Object.entries(VJ)) if (rnd() < 0.3) por(j, c, f());
+      for (const [c, f] of Object.entries(VP)) if (rnd() < 0.3) por(j.prog, c, f());
+      vals(j, 'x', estranho); vals(j, 'ry', [-0, 31.4, NaN]); vals(j, 'vida', [12.5, NaN, -0.4]); vals(j, 'mana', [3.5, -0]); vals(j, 'sta', [7.49]);
+    }
+    L20.mexidas++;
+    conferir([]);
+    voltar();
+  }
+  delete s.vantagensDe;
+  ok(L20.ruins === 0 && L20.ruinsTexto === 0 && L20.passos === 400 && L20.fotos === 700 && L20.corposI > 300000 && L20.textos === 1400,
+    `a foto sem objetos de passagem igual à de antes em ${L20.fotos} fotos (${L20.passos} passos e ${L20.mexidas} com campos mexidos; ${L20.corposJ} jogadores e ${L20.corposI} monstros): as mesmas chaves na mesma ordem e os mesmos valores (com -0, NaN e undefined), e o mesmo envio para os celulares (${L20.textos} mensagens)`);
+  const R = L20.r, faltou = ['espia', 'gss', 'bd', 'cr', 'bot', 'raca', 'rg', 'roupaFixa', 'bfJ', 'ihc', 'icr', 'ibm', 'iesc2', 'ef', 'bfI'].filter((k) => !(R[k] > 40));
+  ok(faltou.length === 0, `cada campo que só entra numa condição apareceu (mais de 40 vezes cada): ${JSON.stringify(R)}${faltou.length ? ' FALTOU ' + faltou.join(',') : ''}`);
+}
+
+// ---------- 21: o esbarrão de quem anda com o x e o z numa variável (simulacao.js colidirCorpos, na janela) ----------
+{
+  // um boss de mundo (o maior empurrão: 1,75 m) com o herói quase no centro dele e monstros depois dele na lista: o boss joga o
+  // herói para perto de um monstro que estava fora da caixa de M no começo. Só acha esse monstro quem lê o x e o z do herói de
+  // novo depois de cada empurrão; o "parado" daqui (a caixa sempre com o x e o z do começo) conta quantas vezes o teste passa por isso
+  const TAUb = Math.PI * 2, M = 1.2 + Math.max(0, COMBATE_BOSS.raio - 0.35), mB = 0.7 + COMBATE_BOSS.raio - 0.35;
+  const L21 = { n: 0, ruins: 0, mexeu: 0, parado: 0, semBoss: 0 };
+  s.adicionarJogador('h21', 'Esbarra', undefined, { conta: 2100 }); const c = s.jogadores.get('h21'); c.entrandoAte = 0;
+  const c0 = { x: c.x, y: c.y, z: c.z };
+  const guardaM = s.inimigos.map((e) => [e, e.x, e.y, e.z, Object.prototype.hasOwnProperty.call(e, 'bm'), e.bm]);
+  const livres = s.inimigos.filter((e) => !e.morto && !e.criando && !e.bm && !e.cr);
+  const umAntes = (o) => { // o esbarrão de um corpo, como no colidirCorposAntes
+    if (o === c || o.morto || o.criando || Math.abs((o.y || 0) - (c.y || 0)) > 1) return;
+    const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+    const m = 0.7 + (o.bm ? COMBATE_BOSS.raio - 0.35 : 0);
+    if (d < m && d > 0) { c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
+  };
+  const parado = () => { // a caixa de M dos monstros sempre com o x e o z do começo (o que daria sem ler de novo)
+    for (const o of s.jogadores.values()) umAntes(o);
+    const cx = c.x, cz = c.z;
+    for (const o of s.inimigos) { const ex = cx - o.x, ez = cz - o.z; if (ex > M || ex < -M || ez > M || ez < -M) continue; umAntes(o); }
+  };
+  for (let k = 0; k < 800; k++) {
+    const g = []; while (g.length < 7) { const e = livres[Math.floor(rnd() * livres.length)]; if (!g.includes(e)) g.push(e); }
+    g.sort((a, b) => s.inimigos.indexOf(a) - s.inimigos.indexOf(b)); // o primeiro (o boss) vem antes dos outros na lista
+    const bx = 7e5 + (k % 40) * 50, bz = 7e5 + Math.floor(k / 40) * 50, y = (k % 11) * 0.37, comBoss = k % 4 !== 3;
+    if (comBoss) g[0].bm = 'bm-teste'; else L21.semBoss++;
+    // o herói quase no centro do primeiro, perto de um dos eixos (o monstro de fora da caixa fica fora num eixo só)
+    const th = (k % 4) * (TAUb / 4) + (rnd() - 0.5) * 0.4, eps = 0.003 + rnd() * 0.06, m1 = comBoss ? mB : 0.7;
+    g[0].x = bx; g[0].z = bz; g[0].y = y;
+    c.x = bx + eps * Math.cos(th); c.z = bz + eps * Math.sin(th); c.y = y;
+    const nx = bx + m1 * Math.cos(th), nz = bz + m1 * Math.sin(th); // onde o primeiro empurrão deixa o herói
+    g.slice(1).forEach((e, q) => {
+      if (q < 2) { const r = 0.4 + rnd() * 0.29, ph = th + (rnd() - 0.5) * 1.0; e.x = nx + r * Math.cos(ph); e.z = nz + r * Math.sin(ph); } // encosta no herói depois do empurrão
+      else { e.x = bx + (rnd() - 0.5) * 6; e.z = bz + (rnd() - 0.5) * 6; } // em volta
+      e.y = y + (q === 3 && k % 5 === 0 ? 1.3 : (rnd() - 0.5) * 0.4);
+    });
+    const x0 = c.x, z0 = c.z;
+    s._posInim = null; s._janelaInim = true;
+    try { s.colidirCorpos(c); } finally { s._janelaInim = false; s._posInim = null; }
+    const xa = c.x, za = c.z;
+    c.x = x0; c.z = z0; s.colidirCorpos(c); const xb = c.x, zb = c.z;
+    c.x = x0; c.z = z0; colidirCorposAntes(s, c); const xc = c.x, zc = c.z;
+    c.x = x0; c.z = z0; parado(); const xp = c.x, zp = c.z;
+    L21.n++;
+    if (!Object.is(xa, xb) || !Object.is(za, zb) || !Object.is(xa, xc) || !Object.is(za, zc)) { L21.ruins++; if (L21.ruins < 4) console.error('colidirCorpos na janela diferente do de antes', k, xa, xb, xc, za, zb, zc); }
+    if (xc !== x0 || zc !== z0) L21.mexeu++;
+    if (!Object.is(xp, xc) || !Object.is(zp, zc)) L21.parado++;
+    if (comBoss) delete g[0].bm;
+  }
+  for (const [e, x, y, z, tinha, bm] of guardaM) { e.x = x; e.y = y; e.z = z; if (tinha) e.bm = bm; else delete e.bm; }
+  c.x = c0.x; c.y = c0.y; c.z = c0.z;
+  ok(L21.ruins === 0 && L21.n === 800 && L21.mexeu > 700 && L21.parado > 200,
+    `esbarrão na janela com o x e o z de quem anda numa variável igual ao de antes em ${L21.n} casos (${L21.mexeu} empurrados, ${L21.n - L21.semBoss} com boss de mundo); em ${L21.parado} o empurrão levou o herói até um monstro de fora da caixa do começo (só quem lê o x e o z de novo acha)`);
+}
+
+// ---------- 22: os sentidos do bot só com os monstros que contam (simulacao.js inimigosDePerto) e a guerra pela distância (inimigoPerto) ----------
+{
+  // o código de antes (a main de 07/12, 413843e: inimigosDe, inimigoPerto e amiga.js sentidosAmiga), aqui no teste
+  const ehAlvoV = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+    && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
+  const inimigosDeV = (S, c) => {
+    if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
+    const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub;
+    const cr = jog ? c.corrida || null : c.cr || null, T = S.tempo, l = [];
+    for (const o of jog ? S.inimigos : S.jogadores.values()) if (ehAlvoV(S, o, jog, sub, cr, T)) l.push(o);
+    if (jog && c.duelo?.luta) { const o = S.oponenteDuelo(c); if (o && !o.morto) l.push(o); }
+    if (jog && c.pvp) { for (const o of S.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; }
+    if (jog && c.guerra && !(c.semGuerraAte > S.tempo)) for (const o of S.jogadores.values()) if (S.emGuerra(c, o, true) && S.naCaverna(o) === sub && !l.includes(o)) l.push(o);
+    if (jog && c.alvoVeic) { const v = S.alvoVeiculo(c); if (v) l.push(v); }
+    return l;
+  };
+  // inimigoPerto de antes: o primeiro da lista com a menor distância até P abaixo de max, entre os que passam em f
+  const pertoV = (S, c, P, max = Infinity, f = null) => { let melhor = null, md = max; for (const o of inimigosDeV(S, c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; };
+  const sentidosV = (S, j, dono, alvo) => { // amiga.js sentidosAmiga de antes, com a lista inteira
+    const C = CEREBRO, R = S.AMIGA.time, J = S.AMIGA.justa, ia = j.ia, t = S.tempo;
+    const jeito = C.jeitos[S.AMIGA.id] || S.AMIGA.luta || C.jeitos.padrao;
+    const Li = j.licoes || {};
+    const q = limites(jeito, { pocao: Math.min(0.95, (S.regraAmiga('pocao') ?? R.pocao) + (Li.pocao || 0)), curaDono: S.regraAmiga('curaDono') ?? J.curaDono, curaVida: J.curaVida, fugir: Math.min(0.9, R.fugir + (Li.fugir || 0)) });
+    q.limRecuar = Math.min(0.95, q.limRecuar + (Li.recuar || 0));
+    q.vida = j.vida / j.vidaMax; q.mana = j.mana / (j.manaMax || 1);
+    q.temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
+    q.pocaoPronta = (ia.pocaoT || 0) <= t && (j.pocaoAte?.pocao || 0) <= t;
+    q.curaPronta = S.habOkAmiga(j, 'cura_floresta') && !(j.trava > 0);
+    const inimigos = inimigosDeV(S, j);
+    const aliados = (j.time?.membros || [dono.id]).filter((k) => k !== j.id).map((k) => S.jogadores.get(k)).filter((o) => o && !o.morto);
+    const aj2 = R.ajudar * R.ajudar, pp2 = C.preparoPerto * C.preparoPerto, ag2 = C.agrupados * C.agrupados;
+    const batendo = aliados.map(() => null);
+    let prep, area = null, pertoDeMim = 0, agrupados = 0;
+    for (const e of inimigos) {
+      const dx = e.x - j.x, dz = e.z - j.z, d2 = dx * dx + dz * dz;
+      if (!e.treino) {
+        if (d2 < 9) pertoDeMim++;
+        if (alvo) { const ax = e.x - alvo.x, az = e.z - alvo.z; if (ax * ax + az * az < ag2) agrupados++; }
+        if (d2 < aj2) for (let k = 0; k < aliados.length; k++) if (!batendo[k] && e.vez === aliados[k].id) batendo[k] = e;
+      }
+      if (!prep && e.preparoAte > t && e.vez === j.id && d2 < pp2) prep = e;
+      if (!area && e.perigo?.ate > t) { const F = e.perigo.formas.find((F) => S.dentroDaForma(F, j)); if (F) area = { F, bx: e.x, bz: e.z }; }
+    }
+    let mal = null, bate = null, bateEm = null;
+    for (let k = 0; k < aliados.length; k++) {
+      const o = aliados[k], e = batendo[k];
+      if (!mal || o.vida / o.vidaMax < mal.vida / mal.vidaMax) mal = o;
+      if (e && (!bateEm || o.vida / o.vidaMax < bateEm.vida / bateEm.vidaMax)) { bate = e; bateEm = o; }
+    }
+    q.aliadoVida = mal ? mal.vida / mal.vidaMax : 1; q.aliadoPerto = !!mal && Math.hypot(mal.x - j.x, mal.z - j.z) < R.ajudar;
+    q.aliadoApanhando = !!bate; q.apanhandoVida = bateEm ? bateEm.vida / bateEm.vidaMax : 1;
+    q.preparando = !!prep; q.preparoChefe = !!prep && !!(prep.tipo === 'chefe' || TIPOS_INIMIGO[prep.tipo]?.chefe || prep.hc || prep.bm);
+    if (!area) for (const f of S.camposBoss || []) if (Math.hypot(f.x - j.x, f.z - j.z) <= f.r + 0.3) { area = { F: { f: 'c', x: f.x, z: f.z, r: f.r } }; break; }
+    q.naAreaDePerigo = !!area;
+    q.alvoChefe = !!alvo && !!(alvo.tipo === 'chefe' || TIPOS_INIMIGO[alvo.tipo]?.chefe || alvo.hc || alvo.bm);
+    q.alvoAcima = alvo ? (alvo.nivel || alvo.prog?.nivel || 1) - (j.prog.nivel | 0) : 0;
+    q.arma = j.modo === 'Magia' ? 'Magia' : 'Espada';
+    q.temAlvo = !!alvo; q.distAlvo = alvo ? Math.hypot(alvo.x - j.x, alvo.z - j.z) : 99;
+    q.pertoDeMim = pertoDeMim; q.agrupados = agrupados;
+    return { s: q, jeito, mal, bate, prep, area };
+  };
+  // valor a valor (com a ordem das chaves, -0, NaN e undefined); o bate, o mal, o prep e a forma da área pela identidade
+  const ser22 = (v) => {
+    if (v === undefined) return 'u';
+    if (typeof v === 'number') return Object.is(v, -0) ? '-0' : String(v);
+    if (v === null || typeof v !== 'object') return typeof v + ':' + JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(ser22).join(',') + ']';
+    return '{' + Object.keys(v).map((k) => JSON.stringify(k) + ':' + ser22(v[k])).join(',') + '}';
+  };
+  const igual = (a, b) => a.jeito === b.jeito && a.mal === b.mal && a.bate === b.bate && a.prep === b.prep && ser22(a.s) === ser22(b.s)
+    && ser22(a.area) === ser22(b.area) && (!a.area || a.area.bx === undefined || a.area.F === b.area.F);
+  const C22 = CEREBRO, ag2 = C22.agrupados * C22.agrupados, pp2 = C22.preparoPerto * C22.preparoPerto;
+  const L22 = { sent: 0, sentJ: 0, ruinsS: 0, area: 0, prep: 0, bate: 0, agrup: 0, perto: 0, sub: 0, ruinsSub: 0, lista: 0, ruinsL: 0, guerraL: 0,
+    perto2: 0, pertoJ: 0, ruinsP: 0, guerraP: 0, passos: 0, diretos: 0, ruinsD: 0, areaD: 0, prepD: 0, bateD: 0, agrupD: 0, pertoD: 0, longeD: 0,
+    guerraD: 0, ruinsG: 0, empateG: 0, pertoG: 0, foraD: 0 };
+  const Pr = Object.getPrototypeOf(s), sentidosP = Pr.sentidosAmiga, inimigoPertoP = Pr.inimigoPerto, inimigosDeP = Pr.inimigosDe, inimigosDePertoP = Pr.inimigosDePerto;
+  const janelas = s.amigosIa.filter((x) => x.amiga && !x.amiga.morto);
+  // a lista curta é a lista de antes sem os monstros que não contam: na mesma ordem e com todos os que contam
+  const subseq = (S, j, alvo, R) => {
+    const aj2 = R.ajudar * R.ajudar, l = inimigosDePertoP.call(S, j, j, Math.max(9, aj2 || 0, pp2 || 0), alvo || null, ag2), v = inimigosDeV(S, j), t = S.tempo;
+    let i = 0; for (const o of v) if (i < l.length && l[i] === o) i++;
+    else { const dx = o.x - j.x, dz = o.z - j.z, d2 = dx * dx + dz * dz; if (d2 < 9 || d2 < aj2 || d2 < pp2 || (alvo && (o.x - alvo.x) ** 2 + (o.z - alvo.z) ** 2 < ag2) || o.perigo?.ate > t) return false; }
+    return i === l.length;
+  };
+  s.sentidosAmiga = function (j, dono, alvo) { // cada pensamento de verdade: o de agora, o de agora fora da janela e o de antes
+    const jan = this._janelaInim, r = sentidosP.call(this, j, dono, alvo);
+    this._janelaInim = false; const b = sentidosP.call(this, j, dono, alvo); this._janelaInim = jan;
+    const o = sentidosV(this, j, dono, alvo);
+    L22.sent++; if (jan) L22.sentJ++;
+    if (!igual(r, o) || !igual(b, o)) { L22.ruinsS++; if (L22.ruinsS < 4) console.error('sentidos do bot diferentes dos de antes no passo', L22.passos, j.id, ser22(r.s).slice(0, 300), '\n', ser22(o.s).slice(0, 300)); }
+    if (o.area) L22.area++; if (o.prep) L22.prep++; if (o.bate) L22.bate++; if (o.s.agrupados) L22.agrup++; if (o.s.pertoDeMim) L22.perto++;
+    if (jan) { L22.sub++; if (!subseq(this, j, alvo, this.AMIGA.time)) { L22.ruinsSub++; if (L22.ruinsSub < 4) console.error('lista curta fora da ordem ou sem um que conta', L22.passos, j.id); } }
+    return r;
+  };
+  s.inimigoPerto = function (c, P, max = Infinity, f = null) {
+    const jan = this._janelaInim, r = inimigoPertoP.call(this, c, P, max, f);
+    if (c.tipo !== 'jogador') return r;
+    L22.perto2++; if (jan) L22.pertoJ++;
+    const o = pertoV(this, c, P, max, f);
+    if (r !== o) { L22.ruinsP++; if (L22.ruinsP < 4) console.error('inimigoPerto diferente do de antes no passo', L22.passos, c.id, r?.id, o?.id); }
+    if (o?.tipo === 'jogador') L22.guerraP++;
+    return r;
+  };
+  s.inimigosDe = function (c) {
+    const r = inimigosDeP.call(this, c), o = inimigosDeV(this, c);
+    L22.lista++; if (r.length !== o.length || r.some((x, i) => x !== o[i])) { L22.ruinsL++; if (L22.ruinsL < 4) console.error('inimigosDe diferente do de antes no passo', L22.passos, c.id, r.length, o.length); }
+    if (c.tipo === 'jogador' && r.some((x) => x.tipo === 'jogador')) L22.guerraL++;
+    return r;
+  };
+  // 1) passo a passo: os bots acima do Nv 30 (na guerra fora da zona segura), caçando no campo deles desde o começo, dois
+  // perto de um boss de mundo vivo e um herói da outra raça passando no meio deles
+  const nv0 = janelas.map((S) => S.amiga.prog.nivel);
+  janelas.forEach((S) => { S.amiga.prog.nivel = 31 + Math.floor(rnd() * 40); });
+  s.adicionarJogador('h22', 'Outra raça', undefined, { conta: 2200 }); const h22 = s.jogadores.get('h22'); h22.entrandoAte = 0; h22.prog.nivel = 50;
+  const racas = new Set(janelas.map((S) => s.racaDe(S.amiga)));
+  h22.prog.raca = [...Object.keys(RACAS)].find((r) => racas.has(r) && r !== RACA_PADRAO) || RACA_PADRAO;
+  const noCampo = () => { for (const S of janelas) { const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'cacar') continue; const c = S.campoAmiga(j); if (!c) continue; j.x = c.x + (rnd() - 0.5) * 6; j.z = c.z + (rnd() - 0.5) * 6; j.y = s.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: s.tempo + 400, dur: 400 }; ia.viagem = null; } };
+  const warn22 = console.warn; console.warn = () => {};
+  for (let i = 0; i < 500; i++) {
+    if (i % 100 === 0) {
+      noCampo();
+      const bv = s.inimigos.filter((e) => !e.morto && e.bm);
+      if (bv.length) for (const S of janelas.slice((i / 100) * 2 % janelas.length, (i / 100) * 2 % janelas.length + 2)) { const j = S.amiga; if (!j || j.morto) continue; const b = bv[Math.floor(rnd() * bv.length)]; j.x = b.x + (rnd() - 0.5) * 10; j.z = b.z + (rnd() - 0.5) * 10; j.y = b.y; }
+    }
+    if (i % 20 === 0) { const S = janelas[Math.floor(rnd() * janelas.length)], j = S.amiga; if (j && !j.morto) { h22.x = j.x + (rnd() - 0.5) * 20; h22.z = j.z + (rnd() - 0.5) * 20; h22.y = j.y; } }
+    h22.vida = h22.vidaMax;
+    s.passo(0.05); L22.passos++;
+  }
+  console.warn = warn22;
+  // 2) sentidos e busca direto na janela, longe de tudo (6e5): o bot, o dono (o aliado), um monstro de cada jeito em volta
+  // (a 3, 3,2 e 12 m exatos e um número abaixo e acima, batendo no dono, preparando o golpe nele, de treino, morto, de outra
+  // corrida, sem número, infinito, -0), bando em volta do alvo longe dele, um boss longe com a área de perigo em cima dele (e
+  // vencida, e sem ele dentro) e a outra raça na guerra (mais perto, longe, empatada com o monstro mais perto e sem número)
+  const APAGA = Symbol('apaga'), guardado = [];
+  const por = (o, k, v) => { guardado.push([o, k, Object.prototype.hasOwnProperty.call(o, k), o[k]]); if (v === APAGA) delete o[k]; else o[k] = v; };
+  const voltar = () => { for (let i = guardado.length - 1; i >= 0; i--) { const [o, k, tinha, v] = guardado[i]; if (tinha) o[k] = v; else delete o[k]; } guardado.length = 0; };
+  const livres = s.inimigos.filter((e) => !e.morto && !e.criando && !e.bm && !e.hc && !e.hcSk && !e.cr && !e.sub && !e.treino && !e.sp?.missao);
+  const ws = janelas.filter((S) => !S.amiga.morto && !S.amiga.time);
+  s.adicionarJogador('h22d', 'Dono', undefined, { conta: 2201 }); const dono = s.jogadores.get('h22d'); dono.entrandoAte = 0;
+  const um = (l) => l[Math.floor(rnd() * l.length)];
+  const raios = [0.5, 2.9, 3, 3.0000000001, 3.1, 3.2, 3.2000000001, 5, 11.99, 12, 12.000000001, 14, 25, 60];
+  const fs = [null, (e) => !e.morto && !e.treino, (e) => e.tipo !== 'jogador']; // o último deixa a outra raça de fora (o filtro vale na guerra também)
+  for (let k = 0; k < 1500; k++) {
+    const S = ws[k % ws.length], j = S.amiga, t = s.tempo, X0 = 6e5 + (k % 40) * 300, Z0 = 6e5 + Math.floor(k / 40) * 300;
+    por(j, 'x', X0); por(j, 'z', Z0); por(j, 'y', 0); por(j, 'guerra', k % 3 === 0); por(j, 'semGuerraAte', APAGA);
+    por(dono, 'x', X0 + (rnd() - 0.5) * 16); por(dono, 'z', Z0 + (rnd() - 0.5) * 16); por(dono, 'y', 0); por(dono, 'morto', k % 13 === 0); por(dono, 'vida', 1 + Math.floor(rnd() * dono.vidaMax));
+    const g = []; while (g.length < 12) { const e = um(livres); if (!g.includes(e)) g.push(e); }
+    g.forEach((e, q) => {
+      const r = um(raios), eixo = rnd() < 0.4, th = eixo ? (Math.floor(rnd() * 4) * Math.PI) / 2 : rnd() * Math.PI * 2;
+      por(e, 'x', eixo ? X0 + Math.round(Math.cos(th)) * r : X0 + Math.cos(th) * r); por(e, 'z', eixo ? Z0 + Math.round(Math.sin(th)) * r : Z0 + Math.sin(th) * r); por(e, 'y', 0);
+      const u = rnd();
+      if (u < 0.2) por(e, 'vez', dono.id); else if (u < 0.4) { por(e, 'vez', j.id); por(e, 'preparoAte', t + (rnd() < 0.8 ? 1 : -1)); } else if (u < 0.45) por(e, 'vez', 'ninguem');
+      if (rnd() < 0.06) por(e, 'treino', true);
+      if (rnd() < 0.05) por(e, 'morto', true);
+      if (rnd() < 0.04) por(e, 'cr', 'c-teste');
+      if (q === 11 && k % 5 === 0) por(e, 'x', um([NaN, Infinity, -Infinity, -0, 1e200]));
+    });
+    // o alvo: nenhum, um dos monstros, ou um monstro longe (30 m) com um bando colado nele
+    let alvo = null; const ua = k % 4;
+    if (ua === 1) alvo = g[0];
+    else if (ua >= 2) { alvo = g[1]; por(alvo, 'x', X0 + 30); por(alvo, 'z', Z0 - 7); for (const e of g.slice(2, 5)) { por(e, 'x', alvo.x + (rnd() - 0.5) * 7); por(e, 'z', alvo.z + (rnd() - 0.5) * 7); } }
+    // o boss: longe (40 a 120 m), com a área de perigo em cima dele (ou vencida, ou sem ele dentro)
+    if (k % 2 === 0) {
+      const b = g[5], ub = rnd(); por(b, 'bm', 'bm-teste'); por(b, 'x', X0 + 40 + rnd() * 80); por(b, 'z', Z0 - 40);
+      por(b, 'perigo', { formas: [{ f: 'c', x: ub < 0.75 ? X0 + 0.5 : X0 + 50, z: Z0, r: 3 }], ate: ub < 0.6 || ub >= 0.75 ? t + 2 : t - 1 });
+    }
+    // a outra raça na guerra: mais perto, longe, empatada com o monstro mais perto do bot e sem número
+    if (j.guerra) {
+      const P0 = g.filter((e) => Number.isFinite(e.x) && !e.morto && !e.treino && !e.cr).sort((a, b) => dist(a, j) - dist(b, j))[0];
+      const uh = k % 12;
+      por(h22, 'guerra', true); por(h22, 'morto', false); por(h22, 'protGuerraAte', APAGA); por(h22, 'y', 0);
+      if (uh < 3 && P0) { const d0 = dist(P0, j); por(h22, 'x', j.x - (P0.x - j.x)); por(h22, 'z', j.z - (P0.z - j.z)); L22.empateG += Object.is(dist(h22, j), d0) ? 1 : 0; } // o mesmo dx e dz do outro lado: a mesma distância
+      else if (uh < 6) { por(h22, 'x', j.x + 1); por(h22, 'z', j.z + 0.5); }
+      else if (uh < 9) { por(h22, 'x', j.x + 90); por(h22, 'z', j.z); }
+      else { por(h22, 'x', NaN); por(h22, 'z', j.z); }
+    }
+    s._posInim = null; s._janelaInim = true;
+    let r, rs = [];
+    try {
+      r = sentidosP.call(S, j, dono, alvo);
+      for (const f of fs) for (const max of [3, 10, 12, 45, Infinity]) rs.push(inimigoPertoP.call(S, j, j, max, f));
+    } finally { s._janelaInim = false; s._posInim = null; }
+    const b = sentidosP.call(S, j, dono, alvo), o = sentidosV(S, j, dono, alvo);
+    L22.diretos++;
+    if (!igual(r, o) || !igual(b, o)) { L22.ruinsD++; if (L22.ruinsD < 4) console.error('sentidos direto diferentes dos de antes', k, ser22(r.s).slice(0, 400), '\n', ser22(o.s).slice(0, 400), r.area, o.area); }
+    if (o.area) L22.areaD++; if (o.prep) L22.prepD++; if (o.bate) L22.bateD++; if (o.s.agrupados) L22.agrupD++; if (o.s.pertoDeMim) L22.pertoD++;
+    if (o.area?.bx !== undefined && Math.hypot(o.area.bx - j.x, o.area.bz - j.z) > 30) L22.longeD++;
+    let q = 0; for (const f of fs) for (const max of [3, 10, 12, 45, Infinity]) {
+      const v = pertoV(S, j, j, max, f), rq = rs[q++]; if (j.guerra) L22.guerraD++;
+      if (rq !== v) { L22.ruinsG++; if (L22.ruinsG < 4) console.error('inimigoPerto direto diferente do de antes', k, max, rq?.id, v?.id); }
+      if (v === h22) L22.pertoG++;
+      const fora = inimigoPertoP.call(S, j, j, max, f); if (fora !== v) { L22.ruinsG++; L22.foraD++; }
+    }
+    voltar();
+  }
+  delete s.sentidosAmiga; delete s.inimigoPerto; delete s.inimigosDe;
+  janelas.forEach((S, q) => { S.amiga.prog.nivel = nv0[q]; });
+  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 600 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
+    `sentidos do bot com a lista curta (só os monstros que contam) iguais aos de antes em ${L22.sent} pensamentos de verdade (${L22.sentJ} na janela; com bando no alvo ${L22.agrup}, monstro colado ${L22.perto}, área de perigo ${L22.area}, golpe preparado ${L22.prep}, aliado apanhando ${L22.bate}), e a lista curta sempre na ordem de antes e com todos os que contam`);
+  ok(L22.ruinsP === 0 && L22.ruinsL === 0 && L22.pertoJ > 1000 && L22.guerraL > 50 && L22.lista > 500,
+    `busca de monstro (${L22.perto2}, ${L22.pertoJ} na janela; ${L22.guerraP} acharam a outra raça) e lista de inimigos (${L22.lista}; ${L22.guerraL} com a outra raça na guerra) iguais às de antes nos passos de verdade, com os bots acima do Nv 30 caçando`);
+  ok(L22.ruinsD === 0 && L22.diretos === 1500 && L22.areaD > 200 && L22.longeD > 200 && L22.prepD > 300 && L22.bateD > 300 && L22.agrupD > 300 && L22.pertoD > 300,
+    `sentidos direto na janela iguais aos de antes em ${L22.diretos} casos montados (área de perigo ${L22.areaD}, ${L22.longeD} com o boss a mais de 30 m; golpe preparado ${L22.prepD}; aliado apanhando ${L22.bateD}; bando no alvo ${L22.agrupD}; colado ${L22.pertoD}; nas bordas de 3, 3,2 e 12 m e sem número)`);
+  ok(L22.ruinsG === 0 && L22.guerraD > 6000 && L22.pertoG > 150 && L22.empateG > 50,
+    `busca com a outra raça pela distância primeiro igual à de antes em ${L22.guerraD} buscas na guerra (${L22.pertoG} acharam a outra raça; ${L22.empateG} empatadas com o monstro mais perto, que fica; sem número) e fora da janela também`);
+}
+
+// ---------- 23: o lugar de cada árvore batida guardado no envio (visao.js lugaresVeios) enquanto os coletáveis não mudam ----------
+{
+  // o MapaContado é um Map: a mesma ordem, o mesmo tamanho, nada nas chaves do objeto nem no texto; conta set, delete e clear
+  const MC = s.coletaveis.constructor, mc = new MC([['b', 1], ['a', 2], ['b', 3]]), mp = new Map([['b', 1], ['a', 2], ['b', 3]]);
+  const igualMap = () => JSON.stringify([...mc]) === JSON.stringify([...mp]) && mc.size === mp.size && mc instanceof Map && Object.keys(mc).length === 0 && JSON.stringify(mc) === '{}';
+  let okMC = mc.mudou === 0 && igualMap();
+  mc.set('c', 4); mp.set('c', 4); okMC &&= mc.mudou === 1 && igualMap();
+  mc.delete('b'); mp.delete('b'); mc.delete('nada'); okMC &&= mc.mudou === 3 && igualMap() && mc.get('a') === 2 && !mc.has('b');
+  mc.clear(); mp.clear(); okMC &&= mc.mudou === 4 && igualMap() && s.coletaveis instanceof MC && typeof s.coletaveis.mudou === 'number';
+  ok(okMC, 'MapaContado: a mesma ordem, tamanho, get e has de um Map, nada nas chaves do objeto nem no texto, e conta cada set, delete e clear (o construtor não conta)');
+
+  const onde = (id) => s.coletaveis.get(id);
+  let nOnde = 0;
+  const vG = new Visao((id) => { nOnde++; return onde(id); }, () => s.coletaveis), vS = new Visao(onde); // guardando e sem guardar (onde a cada passo)
+  const L23 = { passos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, comVeios: 0, enviados: 0, reusos: 0, perguntas: 0, maxLista: 0, mudancas: {} };
+  const conta = (k) => { L23.mudancas[k] = (L23.mudancas[k] || 0) + 1; };
+  const todos = [...s.coletaveis.values()];
+  // batidos como na Oracle: quase todos os coletáveis, com cargas e horas de voltar variadas (uns voltando durante o teste)
+  todos.forEach((no, i) => { if (i % 3 !== 2) s.veiosComuns.set(no.id, { n: i % 3, volta: Math.floor(s.tempo) + (i % 5 === 0 ? 3 + (i % 90) : 300 + (i % 86000)) + 0.25 }); });
+  s.veiosComuns.set('nao-existe-no-mapa', { n: 1, volta: s.tempo + 500 }); // sem lugar: fica fora
+  const ids = [...s.jogadores.values()].filter((j) => !j.criando).map((j) => j.id).slice(0, 12).concat(['ninguem']);
+  const H = ids.slice(0, 4).map((id) => s.jogadores.get(id)).filter(Boolean);
+  const memoria = new Map(); let passosM = 0;
+  const especie = 'betula', longe = []; let plantadas = [];
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 1600; i++) {
+    const ev = s.passo(0.05); L23.passos++;
+    // os heróis andando em cima das árvores batidas (cada 40 passos num lugar novo)
+    if (i % 40 === 0) for (const j of H) { const a = todos[Math.floor(rnd() * todos.length)]; j.x = a.x + (rnd() - 0.5) * 60; j.z = a.z + (rnd() - 0.5) * 60; }
+    if (i % 7 === 3) { const v = [...s.veiosComuns.keys()][Math.floor(rnd() * s.veiosComuns.size)], no = s.coletaveis.get(v); if (no) { s.coletaveis.delete(v); longe.push([v, no]); conta('tirado'); } } // base em cima
+    if (i % 11 === 5 && longe.length) { const [v, no] = longe.shift(); s.coletaveis.set(v, no); conta('devolvido'); }
+    if (i % 13 === 6) { const v = [...s.veiosComuns.keys()][Math.floor(rnd() * s.veiosComuns.size)], no = s.coletaveis.get(v); if (no) { s.coletaveis.set(v, { ...no, x: no.x + 30 * (rnd() - 0.5), z: no.z + 30 * (rnd() - 0.5) }); conta('outroLugar'); } }
+    if (i % 17 === 8) { const no = todos[Math.floor(rnd() * todos.length)]; s.veiosComuns.set(no.id, { n: Math.floor(rnd() * 3), volta: s.tempo + 1 + rnd() * 200 }); conta('batida'); } // no fim, ou no meio se já estava
+    if (i % 97 === 9) { let k = 0; for (const id of [...s.veiosComuns.keys()]) if (k++ % 50 === 0) s.veiosComuns.delete(id); conta('apagados'); }
+    if (i % 29 === 10) { for (let k = 0; k < 5; k++) { const v = s.veiosComuns.get(todos[Math.floor(rnd() * todos.length)].id); if (v) v.volta = s.tempo - 1; } conta('voltaram'); }
+    if (i % 31 === 12 && H[0]) { // árvore plantada de verdade (plantio.js) perto de um herói, batida; e uma tirada
+      const P = { id: 'p23-' + i, s: especie, x: Math.round((H[0].x + 3) * 100) / 100, z: Math.round((H[0].z + 3) * 100) / 100, ry: 0, sc: 1, dono: 'teste', nome: 'Teste', quando: s.agoraMs() };
+      s.botarPlantada(P); s.veiosComuns.set(P.id, { n: 1, volta: s.tempo + 100 }); plantadas.push(P.id); conta('plantada');
+      if (plantadas.length > 3) { s.tirarPlantada(plantadas.shift()); conta('plantadaTirada'); }
+    }
+    if (i % 37 === 14) { s.coletaveis.delete('nada-' + i); conta('deleteVazio'); }
+    if (i === 500) { s.coletaveis = new MC(s.coletaveis); conta('MapNovo'); }
+    if (i === 700 && H[0]) { // outro Map com a mesma conta e um batido longe de todos os heróis no lado do primeiro, com a chave nova: só o Map trocado avisa
+      const velho = s.coletaveis, novo = new MC(velho), v = [...s.veiosComuns.keys()].find((k) => velho.get(k) && H.every((j) => Math.hypot(velho.get(k).x - j.x, velho.get(k).z - j.z) > 300));
+      if (v) { const no = velho.get(v), vc = s.veiosComuns.get(v); novo.set(v, { ...no, x: H[0].x + 5, z: H[0].z + 5 }); vc.n = 7; vc.volta = Math.max(vc.volta, s.tempo + 100); }
+      let g = 0; while (novo.mudou < velho.mudou && g++ < 1e7) novo.delete('nada-' + g);
+      if (v && novo.mudou === velho.mudou) { s.coletaveis = novo; conta('MapMesmaConta'); }
+    }
+    if (i === 900) { s.coletaveis = new Map(s.coletaveis); conta('MapSemConta'); } // sem conta: pergunta sempre
+    if (i === 1000) { s.coletaveis = new MC(s.coletaveis); conta('MapaContadoDeVolta'); }
+    if (i === 1200) { s.coletaveis.clear(); conta('vazio'); } // vazio por 3 passos (sem set no meio)
+    if (i === 1203) { for (const no of todos) s.coletaveis.set(no.id, no); conta('cheio'); }
+    const f = s.foto(); L23.maxLista = Math.max(L23.maxLista, f.veios.length);
+    nOnde = 0;
+    const cG = vG.preparar(f, ev), cS = vS.preparar(f, ev);
+    L23.perguntas += nOnde; L23.reusos += f.veios.length - nOnde;
+    // a regra escrita aqui: o lugar perguntado a cada passo, só os de perto, de novo só quando a chave muda, a memória limpa de
+    // 30 em 30 s e quem voltou (ou ficou sem lugar) esquecido de 1 em 1 s
+    passosM++;
+    if (passosM % 600 === 0) for (const mem of memoria.values()) mem.clear();
+    const posM = new Map(); for (const j of f.jogadores) posM.set(j.id, j);
+    const lv = []; for (const v of f.veios) { const c = onde(v[0]); if (c) lv.push({ id: v[0], x: c.x, z: c.z, k: v[1] + '@' + Math.round(f.tempo + v[2]), s: JSON.stringify(v) }); }
+    const idsM = passosM % 20 === 0 ? new Set(lv.map((v) => v.id)) : null;
+    for (const id of ids) {
+      const a = vG.paraJogador(cG, id), b = vS.paraJogador(cS, id); L23.msgs++;
+      let mem = memoria.get(id); if (!mem) memoria.set(id, (mem = new Map()));
+      const eu = posM.get(id), esp = eu?.espia ? posM.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0, esperado = [];
+      for (const v of lv) if ((v.x - px) ** 2 + (v.z - pz) ** 2 <= VISAO.veio ** 2 && mem.get(v.id) !== v.k) { mem.set(v.id, v.k); esperado.push(v.s); }
+      if (idsM) for (const k of [...mem.keys()]) if (!idsM.has(k)) mem.delete(k);
+      let veiosA = null; try { veiosA = JSON.stringify(JSON.parse(a).foto.veios); } catch { /* mensagem quebrada: conta como fora da regra */ }
+      if (veiosA !== '[' + esperado.join(',') + ']') { L23.ruinsRegra++; if (L23.ruinsRegra < 4) console.error('veios fora da regra no passo', i, id); }
+      if (a !== b) { L23.ruins++; if (L23.ruins < 4) console.error('mensagem guardando diferente da sem guardar no passo', i, id, a.length, b.length); continue; }
+      const m = /"veios":\[(.*?)\],"plantadas"/.exec(a); if (m && m[1]) { L23.comVeios++; L23.enviados += m[1].split('],[').length; }
+    }
+  }
+  console.warn = warn;
+  for (const id of ids) {
+    const a = JSON.stringify([...(vG.veiosVistos.get(id) || [])]);
+    if (a !== JSON.stringify([...(vS.veiosVistos.get(id) || [])])) { L23.ruins++; console.error('memória guardando diferente', id); }
+    if (a !== JSON.stringify([...(memoria.get(id) || [])])) { L23.ruinsRegra++; console.error('memória fora da regra', id); }
+  }
+  for (const id of plantadas) s.tirarPlantada(id);
+  if (!(s.coletaveis instanceof MC)) s.coletaveis = new MC(s.coletaveis);
+  const M = L23.mudancas;
+  ok(L23.ruins === 0 && L23.ruinsRegra === 0 && L23.msgs === 1600 * ids.length && L23.comVeios > 500 && L23.enviados > 3000 && L23.reusos > L23.perguntas && L23.maxLista > 1500
+    && M.tirado > 100 && M.devolvido > 80 && M.outroLugar > 80 && M.plantada > 40 && M.plantadaTirada > 30 && M.MapMesmaConta === 1 && M.vazio === 1,
+    `lugar de cada árvore batida guardado entre os passos: as mesmas ${L23.msgs} mensagens que o envio sem guardar e os veios de cada uma iguais aos da regra (o lugar perguntado a cada passo; ${L23.comVeios} mensagens com veios, ${L23.enviados} veios enviados, até ${L23.maxLista} na lista; ${L23.reusos} lugares guardados e ${L23.perguntas} perguntados), com ${M.tirado} tirados do mapa e ${M.devolvido} devolvidos, ${M.outroLugar} no mesmo id em outro lugar, ${M.plantada} plantadas e ${M.plantadaTirada} tiradas, batidas novas no fim e no meio, apagados e voltando, o Map trocado (com a mesma conta e sem conta) e vazio por 3 passos`);
+}
+
+// ---------- 24: os monstros da foto montados só para quem precisa (simulacao.js foto com preguica, visao.js MonstrosDaFoto) ----------
+{
+  const r2a = (n) => Math.round(n * 100) / 100, TAUa = Math.PI * 2;
+  // o monstro na foto de antes (shared/simulacao.js foto até 08/12), escrito aqui
+  const fotoInimigoAntes = (e) => {
+    const o = { id: e.id, x: r2a(e.x), y: r2a(e.y), z: r2a(e.z), ry: r2a(((e.ry % TAUa) + TAUa) % TAUa), vida: e.vida, vidaMax: e.vidaMax,
+      morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
+    if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
+    if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
+    o.ef = e.parado > s.tempo ? e.ef : e.lento?.ate > s.tempo ? 'lento' : null; o.bf = s.bfInimigo(e);
+    return o;
+  };
+  const onde = (id) => s.coletaveis.get(id);
+  const vP = new Visao(onde, () => s.coletaveis), vH = new Visao(onde, () => s.coletaveis); // a foto com preguica e a de antes (a lista foto.inimigos montada na hora)
+  const H = ['h24a', 'h24b', 'h24c', 'h24d', 'h24e', 'h24f', 'h24g'].map((id, k) => { s.adicionarJogador(id, 'Monstros ' + k, undefined, { conta: 2400 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  const bots24 = s.amigosIa.map((x) => x.amiga).filter((b) => b && !b.morto).slice(0, 3);
+  const ids = [...H.map((j) => j.id), ...bots24.map((b) => b.id), 'ninguem'];
+  const comum = (e) => !e.morto && !e.criando && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao;
+  const chaves = 'tempo,jogadores,inimigos,veios,plantadas,agoraMs,spots,carga';
+  { const f0 = s.foto(); if (Object.keys(f0).join() !== chaves || !Array.isArray(Object.getOwnPropertyDescriptor(f0, 'inimigos').value) || 'inimigosLeves' in f0) ok(false, 'a foto sem preguica (testes e ferramentas) fica como antes: a lista na hora'); }
+  const L24 = { passos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, regra: 0, ruinsFoto: 0, ruinsChaves: 0, ruinsLonge: 0, ruinsHeroiLonge: 0, ruinsSumidos: 0, fotos: 0, comMob: 0, mobsEnviados: 0, montados: 0, total: 0, leve: 0, leveErro: 0, mexidos: {} };
+  const foiAntes = new Map(); let mexidoAntes = true; // os monstros que foram para cada um no passo anterior (a regra exata)
+  const conta = (k) => { L24.mexidos[k] = (L24.mexidos[k] || 0) + 1; };
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 500; i++) {
+    const vivos = s.inimigos.filter(comum);
+    if (i % 60 === 0) { // os heróis no meio dos monstros (e perto de um boss), um longe de tudo
+      const bosses = s.inimigos.filter((e) => !e.morto && (e.bm || e.hcSk));
+      H.forEach((j, k) => {
+        if (j.morto) return;
+        if (k < 5 && vivos.length) { const m = vivos[Math.floor(rnd() * vivos.length)]; j.x = m.x + (rnd() - 0.5) * 8; j.z = m.z + (rnd() - 0.5) * 8; j.y = m.y; }
+        else if (k === 5 && bosses.length) { const b = bosses[Math.floor(rnd() * bosses.length)]; j.x = b.x + (rnd() - 0.5) * 6; j.z = b.z + (rnd() - 0.5) * 6; j.y = b.y; }
+        else { j.x = 1150; j.z = -1150; }
+      });
+    }
+    H.forEach((j, k) => { // anda até o monstro comum mais perto (entra e sai do raio de quem vê)
+      if (j.morto) return;
+      j.vida = j.vidaMax; j.entrandoAte = 0;
+      if (!vivos.length) return;
+      const m = vivos.reduce((a, o) => (Math.hypot(o.x - j.x, o.z - j.z) < Math.hypot(a.x - j.x, a.z - j.z) ? o : a)), d = Math.hypot(m.x - j.x, m.z - j.z) || 1;
+      j.entrada = d < 40 ? { mx: (m.x - j.x) / d, mz: (m.z - j.z) / d, correr: k % 2 === 0 } : { mx: 0, mz: 0, correr: false };
+    });
+    const ev = (s.passo(0.05) || []).slice();
+    L24.passos++;
+    // campos mexidos depois do passo (desfeitos antes do próximo): chefe com nome, corrida e boss da corrida, parado, lento,
+    // vulnerável, giro estranho, x sem número, -0, morto; o herói numa corrida, ids repetidos e "Ver" o recruta
+    const desfaz = [], trocados = new Set(), mexe = (o, k, v) => { if (k === 'id') trocados.add(o); const tinha = Object.prototype.hasOwnProperty.call(o, k), velho = o[k]; o[k] = v; desfaz.push(() => { if (tinha) o[k] = velho; else delete o[k]; }); };
+    let idMexido = false;
+    if (i % 3 !== 2) {
+      const perto = s.inimigos.filter((e) => H.slice(0, 4).some((j) => Math.hypot(e.x - j.x, e.z - j.z) < 95));
+      for (const e of perto) {
+        const r = rnd();
+        if (r < 0.06) { mexe(e, 'hc', 'chefe' + (i % 3)); mexe(e, 'esc', 1 + (i % 4) / 10); mexe(e, 'cor', 0xff00ff); conta('hc'); }
+        else if (r < 0.12) { mexe(e, 'cr', rnd() < 0.5 ? 'corrida1' : 'corrida2'); if (rnd() < 0.5) { mexe(e, 'bm', 1); mexe(e, 'esc', 2); conta('bm'); } conta('cr'); }
+        else if (r < 0.16) { mexe(e, 'parado', s.tempo + (rnd() < 0.5 ? 5 : -5)); mexe(e, 'ef', rnd() < 0.5 ? 'congelado' : 'atordoa'); conta('parado'); }
+        else if (r < 0.2) { mexe(e, 'lento', { ate: s.tempo + (rnd() < 0.7 ? 3 : -3), k: 0.5 }); conta('lento'); }
+        else if (r < 0.23) { mexe(e, 'vuln', { ate: s.tempo + 4, k: 0.2 }); conta('vuln'); }
+        else if (r < 0.25) { mexe(e, 'ry', rnd() < 0.5 ? -7.5 : 100.25); conta('ry'); }
+        else if (r < 0.255) { mexe(e, 'x', NaN); conta('semNumero'); }
+        else if (r < 0.26) { mexe(e, 'z', -0); conta('menosZero'); }
+        else if (r < 0.27) { mexe(e, 'morto', true); conta('morto'); }
+      }
+      if (i % 7 === 0) { mexe(H[2], 'corrida', 'corrida1'); conta('heroiCorrida'); } // o herói 2 numa corrida: só os monstros dela
+      if (i % 11 === 0 && perto.length > 2) { mexe(perto[1], 'id', perto[0].id); conta('idRepetido'); idMexido = true; } // dois monstros com o mesmo id (vale o último)
+      if (i % 13 === 0 && perto.length) { mexe(perto[perto.length - 1], 'id', H[3].id); conta('idDeHeroi'); idMexido = true; } // um monstro com o id do herói 3 (o monstro ganha)
+      if (i % 5 === 0 && bots24.length) { mexe(H[1], 'espia', bots24[i % bots24.length].id); conta('espia'); } // "Ver" um recruta: em volta dele
+      if (i % 17 === 0 && perto.length) { mexe(H[4], 'espia', perto[0].id); conta('espiaMonstro'); idMexido = true; }
+    }
+    // na borda: um monstro a 80 m do herói 6 pelo lugar da foto (r2) e a 80,004 m pelo lugar de verdade: vai (vale o da foto)
+    let bordaId = null, bordaMob = null;
+    if (i % 9 === 4 && !H[6].morto) { const vv = s.inimigos.filter((e) => comum(e) && !trocados.has(e)); if (vv.length) { const mb = vv[(i * 5) % vv.length]; mexe(mb, 'x', 1000.496); mexe(mb, 'z', -1150.25); mexe(H[6], 'x', 1080.5); mexe(H[6], 'z', -1150.25); bordaId = mb.id; bordaMob = mb; conta('borda'); } }
+    // o mesmo id num monstro perto do herói 0 e num longe de todos: vale o último da lista (como no Map de antes), para o
+    // evento com esse id (vai para o herói 0 só se o último é o de perto) e para o herói 5 "vendo" esse id
+    let longe = null, heroiLonge = false;
+    const solto = (e) => !e.morto && !trocados.has(e) && Number.isFinite(e.x) && Number.isFinite(e.z), longeDeTodos = (e) => H.every((j) => Math.hypot(e.x - j.x, e.z - j.z) > 200);
+    if (i % 11 === 5) {
+      const a = s.inimigos.find((e) => solto(e) && Math.hypot(e.x - H[0].x, e.z - H[0].z) < 20), b = s.inimigos.find((e) => solto(e) && longeDeTodos(e));
+      if (a && b) { const ia = s.inimigos.indexOf(a), ib = s.inimigos.indexOf(b), [p, q] = ia < ib ? [a, b] : [b, a]; mexe(q, 'id', p.id); mexe(H[5], 'espia', p.id); ev.push({ t: 'dano', alvo: p.id, n: 7777 }); longe = { id: p.id, perto: q === a }; conta('idLonge'); idMexido = true; }
+    }
+    // um monstro longe de todos com o id do herói 3: o herói 3 vê em volta do monstro e o evento com o id dele acontece no
+    // monstro (antes, no mesmo Map, o monstro ganhava): vai para o herói 3
+    if (i % 13 === 6 && !H[3].morto) { const b = s.inimigos.find((e) => comum(e) && solto(e) && longeDeTodos(e)); if (b) { mexe(b, 'id', H[3].id); ev.push({ t: 'nivel', id: H[3].id, n: 7778 }); heroiLonge = true; conta('idDeHeroiLonge'); idMexido = true; } }
+    // dois monstros que o herói 0 via somem da lista por um passo (voltam depois do envio): a limpeza do celular dele tira só
+    // os dois da lista do que ele já viu (Visao.vendo), e quem foi agora continua nela (no passo seguinte vai só o que mudou)
+    let sumidos = null;
+    if (i % 23 === 7 && !idMexido && !mexidoAntes) {
+      const viu0 = foiAntes.get(H[0].id), l = viu0 ? s.inimigos.filter((e) => viu0.has(e.id) && !trocados.has(e) && e !== bordaMob).slice(0, 2) : [];
+      if (l.length === 2) { sumidos = l.map((e) => [e, s.inimigos.indexOf(e)]); for (const [e] of sumidos) s.inimigos.splice(s.inimigos.indexOf(e), 1); conta('sumidos'); }
+    }
+    const pm = s.inimigos[(i * 7) % Math.max(1, s.inimigos.length)]; // eventos sem lugar: com o id de um monstro, de um herói e de ninguém
+    if (pm) ev.push({ t: 'dano', alvo: pm.id, n: 3 });
+    ev.push({ t: 'esquiva', id: H[i % H.length].id }, { t: 'nivel', id: 'ninguem' + i });
+    // uma foto só (fotoCarga manda os nomes uma vez: duas fotos no mesmo passo não são iguais): a de antes é a mesma com os
+    // monstros montados agora pelo código de antes, sem ler o foto.inimigos da nova (getOwnPropertyDescriptors não chama o get)
+    const fL = s.foto(true), D = Object.getOwnPropertyDescriptors(fL), fE = {};
+    for (const k of Object.keys(fL)) fE[k] = k === 'inimigos' ? s.inimigos.map(fotoInimigoAntes) : D[k].value;
+    if (typeof D.inimigos.get !== 'function' || !D.inimigosLeves || D.inimigosLeves.enumerable || Object.keys(fL).join() !== chaves) L24.ruinsChaves++;
+    // o modo leve entre a foto e o envio (server/index.js enviarLeve, quando um celular do leve vem antes na lista)
+    const jl = H[i % 5];
+    try { for (const e of ev) { s.leveEvento(e); s.fxLeve(jl, e); } s.fotoLeve(jl); s.mochilaLeve(jl); s.packLeve(jl); s.leveReceitas(jl); s.leveMissoes(jl); s.claLeve(jl); s.fazendaLeve(jl); s.cenaLeve(jl); if (i % 50 === 0) s.leveMapa(jl); L24.leve++; } catch (err) { L24.leveErro++; if (L24.leveErro < 3) console.error('modo leve deu erro', err.message); }
+    const cP = vP.preparar(fL, ev), cH = vH.preparar(fE, ev);
+    const posJ = new Map(fE.jogadores.map((o) => [o.id, o]));
+    for (const id of ids) {
+      const a = vP.paraJogador(cP, id), b = vH.paraJogador(cH, id); L24.msgs++;
+      if (a !== b) { L24.ruins++; if (L24.ruins < 4) console.error('envio com preguiça diferente do de antes no passo', i, id, a.length, b.length); continue; }
+      const msg = JSON.parse(a), foram = new Set(msg.foto.inimigos.map((o) => o.id)), antes = foiAntes.get(id);
+      foiAntes.set(id, foram);
+      if (bordaId !== null && id === H[6].id && foram.has(bordaId)) conta('bordaFoi');
+      if (longe && id === H[0].id && msg.eventos.some((o) => o.t === 'dano' && o.alvo === longe.id && o.n === 7777) !== longe.perto) L24.ruinsLonge++;
+      if (heroiLonge && id === H[3].id && (!foram.has(H[3].id) || !msg.eventos.some((o) => o.t === 'nivel' && o.id === H[3].id && o.n === 7778))) L24.ruinsHeroiLonge++;
+      if (sumidos && id === H[0].id) { const viu = vP.vendo.get(id); if (!viu || [...foram].some((k) => !viu.has(k)) || sumidos.some(([e]) => viu.has(e.id))) L24.ruinsSumidos++; else conta('sumidosOk'); }
+      // a regra por fora, exata (sem ids mexidos neste passo nem no anterior): quem foi no passo anterior continua indo até
+      // 92 m, quem não foi entra a até 80 m (pelo lugar da foto), e monstro de corrida só para quem está nela
+      if (idMexido || mexidoAntes || !antes) continue;
+      const eu = posJ.get(id), esp = eu?.espia ? posJ.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0;
+      const meuCr = (esp || eu)?.cr || null;
+      L24.regra++;
+      for (const e of s.inimigos) {
+        const d2 = (r2a(e.x) - px) ** 2 + (r2a(e.z) - pz) ** 2, outraCorrida = e.cr && e.cr !== meuCr, foi = foram.has(e.id), r = antes.has(e.id) ? VISAO.inimigoSai : VISAO.inimigoEntra;
+        if (foi !== (!outraCorrida && d2 <= r * r)) { L24.ruinsRegra++; if (L24.ruinsRegra < 4) console.error('monstro fora da regra no passo', i, id, e.id, foi, antes.has(e.id), Math.sqrt(d2)); }
+      }
+      if (foram.size) { L24.comMob++; L24.mobsEnviados += foram.size; }
+    }
+    mexidoAntes = idMexido;
+    L24.montados += cP.mob.cs.filter(Boolean).length; L24.total += cP.mob.E.length;
+    if (i % 10 === 0) { // a foto inteira (o JSON dos apps antigos e do site), lida só agora, depois do envio
+      L24.fotos++;
+      if (JSON.stringify(fL) !== JSON.stringify(fE)) { L24.ruinsFoto++; if (L24.ruinsFoto < 3) console.error('foto inteira diferente no passo', i); }
+    }
+    if (sumidos) for (const [e, k] of sumidos.sort((a, b) => a[1] - b[1])) s.inimigos.splice(k, 0, e); // voltam no mesmo lugar da lista
+    for (let k = desfaz.length - 1; k >= 0; k--) desfaz[k]();
+  }
+  console.warn = warn;
+  const M = L24.mexidos;
+  ok(L24.ruins === 0 && L24.ruinsRegra === 0 && L24.ruinsFoto === 0 && L24.ruinsChaves === 0 && L24.ruinsLonge === 0 && L24.ruinsHeroiLonge === 0 && L24.ruinsSumidos === 0 && L24.leveErro === 0 && L24.msgs === 500 * ids.length && L24.regra > 2000
+    && L24.comMob > 1500 && L24.mobsEnviados > 20000 && L24.montados < L24.total / 2 && L24.fotos === 50 && M.hc > 100 && M.cr > 100 && M.bm > 40 && M.parado > 60 && M.lento > 60
+    && M.vuln > 40 && M.semNumero > 3 && M.morto > 5 && M.heroiCorrida > 40 && M.idRepetido > 10 && M.idDeHeroi > 10 && M.espia > 60 && M.espiaMonstro > 5 && M.idLonge > 20 && M.idDeHeroiLonge > 20 && M.borda > 40 && M.bordaFoi === M.borda && M.sumidos > 10 && M.sumidosOk === M.sumidos,
+    `monstros da foto montados só para quem precisa: as mesmas ${L24.msgs} mensagens que a foto de antes (${L24.comMob} com monstros, ${L24.mobsEnviados} monstros enviados; ${L24.montados} de ${L24.total} montados), a regra por fora em ${L24.regra} (quem não ia entra a até 80 m, até na borda pelo lugar da foto, quem ia continua até 92 m, corrida só para quem está nela; o mesmo id: o último monstro da lista, e o monstro antes do herói), a foto inteira igual em ${L24.fotos} (lida depois do envio, com o modo leve rodando no meio) e as mesmas chaves; com ${JSON.stringify(M)}`);
+}
+
+// ---------- 25: o tiro sem montar a lista (simulacao.js acertosTiro, lugaresTiro) contra a volta de antes ----------
+{
+  const r2b = (n) => Math.round(n * 100) / 100;
+  // o passoProjeteis de antes (a main de 08/12, 1c80cf4), aqui no teste: a cada passo, cada tiro passava pela lista inteira
+  // de inimigosDe do dono. A lista é a regra de hoje (this.inimigosDe): se ela mudar e o tiro não, este teste pega
+  function passoProjeteisV(dt) {
+    for (let i = this.projeteis.length - 1; i >= 0; i--) {
+      const p = this.projeteis[i], v = p.h.proj.vel;
+      this.ator = p.dono;
+      p.vida -= dt; p.x += p.dx * v * dt; p.y += p.dy * v * dt; p.z += p.dz * v * dt;
+      let fim = p.vida <= 0 || p.y < this.terreno.altura(p.x, p.z, p.y);
+      if (!fim && this.mata.size) for (const k of this.pertoNaMata(p.x, p.z)) {
+        if (k.arena && p.y < k.alto && Math.hypot(p.x - k.x, p.z - k.z) < k.r + 0.1) { fim = true; break; }
+      }
+      if (!fim && this.projBate(p)) fim = true;
+      for (const o of this.inimigosDe(p.dono)) {
+        if (p.acertou.has(o)) continue;
+        const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+        if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+          p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+          if (!p.h.proj.atravessa) { fim = true; break; }
+        }
+      }
+      if (!fim) continue;
+      const ex = p.h.proj.explosao;
+      if (ex) for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO_MAGIA.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h);
+      this.evento({ t: 'projFim', id: p.id, x: r2b(p.x), y: r2b(p.y), z: r2b(p.z), explosao: ex || 0, cor: p.h.proj.cor, estilo: p.h.proj.estilo });
+      this.projeteis.splice(i, 1);
+    }
+    this.ator = null;
+  }
+  // o primeiro que a volta de antes pega (antes do primeiro golpe nada muda): a previsão de cada chamada do tiro novo
+  const pega25 = (p, o) => { const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1; return Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3; };
+  const primeiroV = (S, p) => { for (const o of S.inimigosDe(p.dono)) if (!p.acertou.has(o) && pega25(p, o)) return o; return null; };
+  // os lugares (lugaresTiro) iguais aos de agora: a mesma lista de monstros, os mesmos jogadores na ordem, os mesmos x e z
+  const lugaresDeAgora = (S, Q) => {
+    const J = [...S.jogadores.values()];
+    if (Q.I !== S.inimigos || Q.n !== S.inimigos.length || Q.J.length !== J.length || Q.xz.length !== 2 * (Q.n + J.length)) return false;
+    for (let j = 0; j < J.length; j++) if (Q.J[j] !== J[j]) return false;
+    for (let i = 0; i < Q.n; i++) { const o = S.inimigos[i]; if (!Object.is(Q.xz[2 * i], +o.x) || !Object.is(Q.xz[2 * i + 1], +o.z)) return false; }
+    for (let j = 0; j < J.length; j++) { const o = J[j], k = 2 * (Q.n + j); if (!Object.is(Q.xz[k], +o.x) || !Object.is(Q.xz[k + 1], +o.z)) return false; }
+    return true;
+  };
+  // dois mundos iguais (a mesma sorte e o mesmo relógio, cada um o seu): N com o tiro de agora, V com a volta de antes
+  const P = Simulacao.prototype;
+  const C25 = { chamadas: 0, previstos: 0, ruinsPrevisto: 0, ruinsQ: 0, monstro: 0, guerra: 0, nada: 0, lista: 0, porque: {}, lugares: 0, lugaresDeNovo: 0, ultimo: null };
+  const instrumentar = (S) => { // só olha (não muda nada): confere cada chamada do tiro novo contra a previsão de antes
+    let noPasso = 0, listaAgora = 0;
+    S.passoProjeteis = function (dt) { noPasso = 0; return P.passoProjeteis.call(this, dt); };
+    S.lugaresTiro = function () { C25.lugares++; if (++noPasso > 1) C25.lugaresDeNovo++; return P.lugaresTiro.call(this); };
+    S.acertosTiroLista = function (p) { listaAgora++; return P.acertosTiroLista.call(this, p); };
+    S.acertosTiro = function (p, Q) {
+      C25.chamadas++;
+      if (!lugaresDeAgora(this, Q)) C25.ruinsQ++;
+      const c = p.dono, prever = c != null && !c.alvoVeic; // o veículo mirado: alvoVeiculo mexe (fica para os dois mundos)
+      const prev = prever ? primeiroV(this, p) : undefined, feridos = [];
+      const porque = c?.tipo !== 'jogador' ? 'monstroAtira' : c.alvoVeic ? 'veiculo' : p.h.proj.atravessa ? 'atravessa' : c.duelo?.luta ? 'duelo' : c.pvp ? 'arena' : 'outro'; // antes (o alvoVeiculo pode largar o veículo)
+      const f0 = Object.getOwnPropertyDescriptor(this, 'ferir'), ferir0 = this.ferir;
+      this.ferir = function (o, ...a) { feridos.push(o); return ferir0.call(this, o, ...a); };
+      listaAgora = 0;
+      let r; try { r = P.acertosTiro.call(this, p, Q); } finally { if (f0) Object.defineProperty(this, 'ferir', f0); else delete this.ferir; }
+      if (prever) {
+        C25.previstos++;
+        if ((feridos[0] ?? null) !== prev || (!p.h.proj.atravessa && r !== (prev ? 1 : 0)) || r !== feridos.length) { C25.ruinsPrevisto++; if (C25.ruinsPrevisto < 4) console.error('tiro diferente da volta de antes', p.h.id, prev?.id, feridos.map((o) => o.id), r); }
+      }
+      if (listaAgora) { C25.lista++; C25.porque[porque] = (C25.porque[porque] || 0) + 1; }
+      else if (!r) C25.nada++;
+      else if (feridos[0].tipo === 'jogador') C25.guerra++;
+      else C25.monstro++;
+      C25.ultimo = { r, feridos, lista: listaAgora };
+      return r;
+    };
+  };
+  const sorte = (k) => () => { k = (k + 0x6d2b79f5) >>> 0; let t = k; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const R0 = Math.random, D0 = Date.now, t0 = D0();
+  const com = (W, f) => { Math.random = W.rnd; Date.now = () => Math.floor(W.t); return f(W.S); };
+  const mundo25 = (velho) => {
+    const W = { rnd: sorte(2512), t: t0 };
+    com(W, () => { const S = new Simulacao(MAPA_CLAREIRA); S.carregarClasNpc(null); S.paineis.set(MUNDO_SEMPRE.id, ''); for (const ctx of S.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false); W.S = S; });
+    const S = W.S; if (velho) S.passoProjeteis = passoProjeteisV; else instrumentar(S);
+    let sem = 2525; W.lcg = () => ((sem = (sem * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const janelas = S.amigosIa.filter((x) => x.amiga); // os bots Nv 31-70 no campo de caça deles (como na Oracle: a guerra ligada)
+    for (const Q of janelas) { const j = Q.amiga; if (j?.prog) j.prog.nivel = 31 + Math.floor(W.lcg() * 40); }
+    for (const Q of janelas) { const j = Q.amiga, ia = j?.ia; if (!j || !ia) continue; const c = Q.campoAmiga(j); if (!c) continue; j.x = c.x + (W.lcg() - 0.5) * 6; j.z = c.z + (W.lcg() - 0.5) * 6; j.y = S.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: S.tempo + 400, dur: 400 }; ia.viagem = null; }
+    W.H = com(W, () => [0, 1, 2, 3, 4, 5].map((k) => { S.adicionarJogador('t25' + k, 'Tiro ' + k, undefined, { conta: 2500 + k }); const j = S.jogadores.get('t25' + k); j.entrandoAte = 0; j.prog.nivel = 50; return j; }));
+    for (let i = 0; i < 60; i++) { com(W, (S) => S.passo(0.05)); W.t += 50; }
+    return W;
+  };
+  const perto25 = (S, j, f) => { let m = null, md = Infinity; for (const e of S.inimigos) { if (!f(e)) continue; const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; m = e; } } return m; };
+  // o que cada mundo faz antes do passo (igual nos dois): os heróis no meio dos monstros, um duelo, um herói perto da outra
+  // raça, bola e leque (explosão), lança e corte (atravessam), tiro de monstro e veículo mirado
+  const agir = (W, i) => com(W, (S) => {
+    const H = W.H;
+    if (i % 150 === 0) {
+      const vivos = S.inimigos.filter((e) => !e.morto && !e.bm && !e.sub);
+      for (const j of H) { const m = vivos[Math.floor(W.lcg() * vivos.length)]; if (m) { j.x = m.x + 3 + W.lcg() * 3; j.z = m.z + W.lcg(); j.y = m.y || 0; } j.vida = j.vidaMax; j.morto = false; }
+      const bot = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto && b.guerra && S.racaDe(b) !== S.racaDe(H[5]));
+      if (bot) { H[5].x = bot.x + 4; H[5].z = bot.z; H[5].y = bot.y || 0; }
+      const D = { a: H[0].id, b: H[1].id, x: H[0].x + 1, z: H[0].z, inicio: S.tempo, luta: true }; H[1].x = H[0].x + 2; H[1].z = H[0].z; H[0].duelo = H[1].duelo = D; (S.duelos ||= new Set()).add(D);
+    }
+    for (let k = 0; k < H.length; k++) {
+      const j = H[k]; if (j.morto || (i + k) % (3 + k) !== 0) continue;
+      const alvo = perto25(S, j, (e) => !e.morto); if (alvo) j.ry = Math.atan2(alvo.x - j.x, alvo.z - j.z);
+      const h = [HABILIDADES.bola, HABILIDADES.lanca, HABILIDADES.corte, null, HABILIDADES.bola, HABILIDADES.lanca][k];
+      const rival = k === 5 && j.guerra ? [...S.jogadores.values()].find((o) => !o.morto && S.emGuerra(j, o, true) && Math.hypot(o.x - j.x, o.z - j.z) < 15) : null;
+      if (rival) { j.ry = Math.atan2(rival.x - j.x, rival.z - j.z); S.lancar(j, HABILIDADES.bola, rival); } // na guerra: na outra raça
+      else if (k === 1 && j.duelo) S.lancar(j, HABILIDADES.bola, H[0]);
+      else if (h) S.lancar(j, h, k === 2 ? null : alvo);
+      else S.efeitoHabilidade(j, HABILIDADES.rajada);
+    }
+    if (i % 40 === 7) { const m = perto25(S, H[2], (e) => !e.morto && !e.bm); if (m) { m.ry = Math.atan2(H[2].x - m.x, H[2].z - m.z); S.lancar(m, HABILIDADES.bola, H[2]); } }
+    if (i % 50 === 9) { const b = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto); if (b) S.travarVeiculo(H[5], 'veic:c:' + b.id); }
+  });
+  const estado25 = (S, ev) => {
+    const e = [];
+    for (const o of S.jogadores.values()) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
+    for (const o of S.inimigos) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
+    for (const p of S.projeteis) e.push(p.id, p.x, p.y, p.z, p.vida, [...p.acertou].map((o) => o.id).join());
+    return JSON.stringify(ev) + '|' + JSON.stringify(e);
+  };
+  const warn = console.warn; console.warn = () => {};
+  const WN = mundo25(false), WV = mundo25(true);
+  let ruins25 = 0, tiros25 = 0, iguaisAntes = estado25(WN.S, []) === estado25(WV.S, []);
+  for (let i = 0; i < 900; i++) {
+    agir(WN, i); agir(WV, i);
+    tiros25 += WN.S.projeteis.length;
+    const en = com(WN, (S) => S.passo(0.05)); WN.t += 50;
+    const ev = com(WV, (S) => S.passo(0.05)); WV.t += 50;
+    if (estado25(WN.S, en) !== estado25(WV.S, ev)) { ruins25++; if (ruins25 < 3) console.error('o mundo do tiro novo saiu diferente do de antes no passo', i); }
+  }
+  const C = { ...C25, porque: { ...C25.porque } }; delete C.ultimo;
+  console.warn = warn;
+  ok(iguaisAntes && ruins25 === 0 && C25.ruinsPrevisto === 0 && C25.ruinsQ === 0 && tiros25 > 2500 && C25.monstro > 250 && C25.guerra > 5 && C25.nada > 2000 && C25.porque.atravessa > 100
+    && C25.porque.duelo > 10 && C25.porque.monstroAtira > 10 && !C25.porque.outro && C25.lugaresDeNovo > 50,
+    `o tiro sem montar a lista: os dois mundos (o tiro de agora e a volta de antes) iguais em 900 passos (${tiros25} tiros-passo; eventos, corpos, vida e tiros), cada chamada igual à previsão de antes (${C25.previstos}) e os lugares sempre os de agora; com ${JSON.stringify(C)}`);
+
+  // casos montados, no mundo do tiro novo (cada chamada conferida pela previsão de antes e pelo esperado)
+  const S = WN.S, H = WN.H, c = H[0], X = 3000, Z = 0; // longe de tudo; no z perto do 0, os números exatos (0,6 é 0,6)
+  com(WN, () => {
+    const livres = S.inimigos.filter((e) => !e.morto && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao && !e.criando).slice(0, 4);
+    const outra = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto && S.racaDe(b) !== S.racaDe(c) && !b.robo);
+    const mesma = H[3];
+    const todos = [...livres, ...H, outra];
+    const guarda = todos.map((o) => [o, { ...o }]);
+    for (const o of todos) { o.x = X + 50; o.z = Z + 50; o.y = 0; o.vida = o.vidaMax = 1e7; o.morto = false; o.duelo = null; o.pvp = null; o.guerra = false; o.semGuerraAte = 0; o.alvoVeic = null; o.protGuerraAte = 0; }
+    const [A, B, M3] = livres;
+    const hL = (L, extra = {}) => ({ id: 'teste25', dmg: 3, proj: { vel: 10, largura: L, ...extra } });
+    const atira = (dono, h, x, z, y = 1, ja = []) => { const p = { id: 'p25', x, y, z, dx: 0, dy: 0, dz: 0, h, dono, vida: 1, acertou: new Set(ja) }; S.acertosTiro(p, S.lugaresTiro()); return C25.ultimo; };
+    const casos = [];
+    const caso = (nome, u, quem, lista = null) => { const okc = u.feridos.length === quem.length && u.feridos.every((o, k) => o === quem[k]) && (lista == null || !!u.lista === lista); casos.push([nome, okc]); if (!okc) console.error('caso do tiro:', nome, u.feridos.map((o) => o.id), u.lista); };
+    const poe = (o, x, z, y = 0) => { o.x = x; o.z = z; o.y = y; };
+    const longe = () => { for (const o of todos) poe(o, X + 50, Z + 50); };
+    const vizinho = (v, d) => { const b = new Float64Array([v]), u = new BigInt64Array(b.buffer); u[0] += BigInt(d); return b[0]; }; // o número logo acima (d = 1) ou abaixo (-1), para v > 0
+    // a borda da largura: exato não pega (Math.hypot igual), um número abaixo pega; na diagonal, o que o Math.hypot disser
+    longe(); poe(A, X + 0.75, Z); caso('borda exata não pega', atira(c, hL(0.75), X, Z), []);
+    longe(); poe(A, vizinho(X + 0.75, -1), Z); caso('um número abaixo da borda pega', atira(c, hL(0.75), X, Z), [A], false);
+    longe(); poe(A, X, Z - 0.6); caso('borda no z (largura de sempre, 0,6)', atira(c, hL(0), X, Z), []);
+    longe(); poe(A, X, -vizinho(0.6, -1)); caso('um número dentro da borda no z pega', atira(c, hL(0), X, Z), [A], false);
+    longe(); poe(A, X + 0.75 / Math.SQRT2, Z + 0.75 / Math.SQRT2); atira(c, hL(0.75), X, Z); casos.push(['diagonal na borda: a previsão decide', true]);
+    // a ordem da lista (não a distância), quem já levou e quem não conta
+    longe(); poe(A, X + 0.5, Z); poe(B, X + 0.1, Z); caso('o primeiro da lista, não o mais perto', atira(c, hL(0.8), X, Z), [A], false);
+    caso('quem já levou fica de fora', atira(c, hL(0.8), X, Z, 1, [A]), [B], false);
+    A.morto = true; caso('morto não conta', atira(c, hL(0.8), X, Z), [B]); A.morto = false;
+    A.criando = true; caso('nascendo não conta', atira(c, hL(0.8), X, Z), [B]); A.criando = false;
+    A.cr = 'outra'; caso('monstro de outra corrida não conta', atira(c, hL(0.8), X, Z), [B]); A.cr = undefined;
+    A.sub = true; caso('monstro da caverna não conta para quem está fora', atira(c, hL(0.8), X, Z), [B]); A.sub = undefined;
+    // a altura: no limite não pega; monstro grande (bmEsc) pega mais alto
+    longe(); poe(A, X + 0.1, Z, 0); caso('alto demais não pega', atira(c, hL(0.8), X, Z, 2.1), []);
+    A.bmEsc = 2; caso('monstro grande pega mais alto', atira(c, hL(0.8), X, Z, 2.1), [A]); delete A.bmEsc;
+    caso('baixo demais não pega', atira(c, hL(0.8), X, Z, -0.3), []);
+    longe(); poe(A, X + 0.1, Z, 30); caso('monstro no alto (o y longe do z) pega', atira(c, hL(0.8), X, Z, 30.5), [A], false);
+    // sem número: o monstro sem x fica de fora (a volta decide), o de antes dele na lista também
+    longe(); A.x = NaN; A.z = Z; poe(B, X + 0.2, Z); caso('x sem número não pega, o próximo sim', atira(c, hL(0.8), X, Z), [B]);
+    A.x = Infinity; caso('x infinito não pega', atira(c, hL(0.8), X, Z), [B]); poe(A, X + 50, Z + 50);
+    // guerra: a outra raça pega (sem montar a lista), a mesma raça não, o dono nunca; protegido e sem guerra não
+    longe(); c.guerra = true; outra.guerra = true; mesma.guerra = true;
+    poe(outra, X + 0.3, Z); poe(mesma, X + 0.1, Z); poe(c, X - 0.1, Z);
+    caso('guerra: a outra raça pega', atira(c, hL(0.8), X, Z), [outra], false);
+    poe(A, X + 0.5, Z); caso('guerra: o monstro vem antes na lista', atira(c, hL(0.8), X, Z), [A], false); poe(A, X + 50, Z + 50);
+    c.semGuerraAte = S.tempo + 5; caso('guerra: voltando da queda não pega', atira(c, hL(0.8), X, Z), []); c.semGuerraAte = 0;
+    outra.protGuerraAte = S.tempo + 5; caso('guerra: o protegido não pega', atira(c, hL(0.8), X, Z), []); outra.protGuerraAte = 0;
+    outra.guerra = false; caso('guerra: quem não está na guerra não pega', atira(c, hL(0.8), X, Z), []); outra.guerra = true;
+    caso('guerra: quem já levou fica de fora', atira(c, hL(0.8), X, Z, 1, [outra]), [], false);
+    poe(outra, X + 0.75, Z); caso('guerra: borda exata não pega', atira(c, hL(0.75), X, Z), [], false);
+    poe(outra, vizinho(X + 0.75, -1), Z); caso('guerra: um número abaixo da borda pega', atira(c, hL(0.75), X, Z), [outra], false);
+    poe(outra, X + 0.3, Z, 30); caso('guerra: no alto (o y longe do z) pega', atira(c, hL(0.8), X, Z, 30.5), [outra], false); poe(outra, X + 0.3, Z);
+    // a guerra na caverna: de fora não pega quem está lá dentro (naCaverna dos dois); os dois lá dentro, a previsão decide
+    const fundo = TUNEL.amostras[Math.floor(TUNEL.amostras.length / 2)]; // o meio do túnel da montanha
+    if (fundo) {
+      poe(outra, fundo.x, fundo.z, fundo.y || 0); poe(c, X, Z); const dentro = S.naCaverna(outra);
+      casos.push(['guerra na caverna: os dois em guerra ali (o caso testa só a caverna)', S.emGuerra(c, outra, true)]);
+      caso('guerra: de fora não pega quem está na caverna', atira(c, hL(0.8), fundo.x + 0.1, fundo.z, (fundo.y || 0) + 1), dentro ? [] : ['fora da caverna?']);
+      poe(c, fundo.x - 0.1, fundo.z, fundo.y || 0); atira(c, hL(0.8), fundo.x + 0.1, fundo.z, (fundo.y || 0) + 1); casos.push(['guerra: os dois na caverna, a previsão decide', S.naCaverna(c)]);
+    } else casos.push(['guerra na caverna: sem túnel no mapa', false]);
+    poe(outra, X + 0.3, Z); poe(c, X - 0.1, Z);
+    // o mesmo corpo nas duas listas (o !l.includes do fim): pela volta de antes
+    S.inimigos.push(outra); caso('jogador também na lista dos monstros', atira(c, hL(0.8), X, Z), [outra]); S.inimigos.pop();
+    // atravessa: pega todos, na ordem da lista (pela volta de antes)
+    poe(A, X + 0.2, Z); poe(B, X - 0.4, Z);
+    caso('atravessa: todos, na ordem da lista', atira(c, hL(0.8, { atravessa: true }), X, Z), [A, B, outra], true);
+    caso('atravessa sem ninguém perto', atira(c, hL(0.8, { atravessa: true }), X + 20, Z), [], false);
+    longe(); c.guerra = false; outra.guerra = false; mesma.guerra = false;
+    // duelo e arena (pela volta de antes)
+    const D = { a: c.id, b: mesma.id, x: X, z: Z, inicio: S.tempo, luta: true }; c.duelo = mesma.duelo = D;
+    poe(c, X - 0.1, Z); poe(mesma, X + 0.3, Z); caso('duelo: o outro pega', atira(c, hL(0.8), X, Z), [mesma], true);
+    c.duelo = mesma.duelo = null;
+    const Mp = { fase: 'luta', ids: [c.id, mesma.id, H[4].id], placar: { sol: 0, lua: 0 }, stats: {} };
+    c.pvp = { M: Mp, time: 'sol' }; mesma.pvp = { M: Mp, time: 'lua' }; H[4].pvp = { M: Mp, time: 'sol' }; poe(H[4], X + 0.1, Z);
+    caso('arena: o outro time pega, o meu não', atira(c, hL(0.8), X, Z), [mesma], true);
+    c.pvp = mesma.pvp = H[4].pvp = null; longe();
+    // monstro atirando (a lista dele são os jogadores) e veículo mirado: pela volta de antes
+    poe(M3, X, Z); poe(c, X + 0.2, Z); caso('tiro de monstro', atira(M3, hL(0.8), X, Z), [c], true);
+    c.alvoVeic = { id: 'veic:c:ninguem', t: -1, ate: S.tempo + 5, o: { tipo: 'veiculo', veicAlvo: true, id: 'veic:c:ninguem', k: 'c', dono: 'ninguem', x: 0, y: 0, z: 0, morto: false } };
+    poe(A, X + 0.2, Z); atira(c, hL(0.8), X, Z); caso('veículo mirado (que não dá mais): pela volta de antes', C25.ultimo, [A], true); c.alvoVeic = null; longe();
+    // o carrinho da outra raça mirado de verdade (na guerra): só a lista inteira tem ele
+    const carro0 = outra.prog.carrinho; c.guerra = true; outra.guerra = true; outra.prog.carrinho = { chao: { x: X + 0.2, z: Z }, quebrado: false };
+    S.travarVeiculo(c, 'veic:c:' + outra.id); const veic = c.alvoVeic?.o;
+    caso('o carrinho mirado pega', atira(c, hL(0.8), X, Z, (veic?.y ?? 0) + 0.5), veic ? [veic] : ['sem veículo'], true); // na altura do carrinho (o chão de lá)
+    outra.prog.carrinho = carro0; c.alvoVeic = null; c.guerra = false; outra.guerra = false;
+    // o golpe mexe em alguém (hoje nenhum golpe empurra na hora; se um dia empurrar): o tiro seguinte lê os lugares de novo.
+    // Dois tiros no mesmo passo (o último da lista sai primeiro); o golpe em A joga B para perto do segundo tiro
+    const empurraB = (pB) => { S.ferir = function (o, ...a) { const r = P.ferir.call(this, o, ...a); if (o === A) poe(B, pB, Z); return r; }; };
+    const doisTiros = (h1, vida1, xA) => {
+      longe(); poe(A, xA, Z); poe(B, X + 40, Z); empurraB(X + 20.1);
+      const p1 = { id: 'p25a', x: X, y: 1, z: Z, dx: 0, dy: 0, dz: 0, h: h1, dono: c, vida: vida1, acertou: new Set() }, p2 = { ...p1, id: 'p25b', x: X + 20, h: hL(0.8), vida: 1, acertou: new Set() };
+      S.projeteis.push(p2, p1);
+      try { S.passoProjeteis(0); } finally { delete S.ferir; S.projeteis = S.projeteis.filter((q) => q !== p1 && q !== p2); }
+      return [...p1.acertou, ...p2.acertou];
+    };
+    { const f = doisTiros(hL(0.8), 1, X + 0.1); caso('o golpe mexe em alguém: o próximo tiro lê os lugares de novo', { feridos: f, lista: 0 }, [A, B]); }
+    { const f = doisTiros(hL(0.8, { explosao: 2 }), 0, X + 1.5); caso('a explosão mexe em alguém: o próximo tiro lê os lugares de novo', { feridos: f, lista: 0 }, [B]); }
+    // a lista dos monstros muda entre dois tiros sem golpe (hoje nada faz isso no meio do passo; se um dia fizer): outra lista
+    // do mesmo tamanho ou um monstro a mais na mesma, e o tiro seguinte lê os lugares de novo. M3 fora da lista, perto do segundo
+    const listaMuda = (muda) => {
+      longe(); const I0 = S.inimigos, i3 = I0.indexOf(M3); I0.splice(i3, 1); poe(M3, X + 20.1, Z);
+      const p1 = { id: 'p25c', x: X, y: 1, z: Z, dx: 0, dy: 0, dz: 0, h: hL(0.8), dono: c, vida: 1, acertou: new Set() }, p2 = { ...p1, id: 'p25d', x: X + 20, acertou: new Set() };
+      S.projeteis.push(p2, p1);
+      S.projBate = function (p) { if (p === p2) muda(); return P.projBate.call(this, p); };
+      try { S.passoProjeteis(0); } finally {
+        delete S.projBate; S.projeteis = S.projeteis.filter((q) => q !== p1 && q !== p2);
+        S.inimigos = I0; const k3 = I0.indexOf(M3); if (k3 >= 0) I0.splice(k3, 1); I0.splice(i3, 0, M3);
+      }
+      return [...p1.acertou, ...p2.acertou];
+    };
+    { const f = listaMuda(() => { S.inimigos = S.inimigos.map((o) => (o === A ? M3 : o)); }); caso('outra lista de monstros (do mesmo tamanho) entre dois tiros: lida de novo', { feridos: f, lista: 0 }, [M3]); }
+    { const f = listaMuda(() => { S.inimigos.push(M3); }); caso('um monstro a mais na lista entre dois tiros: lido de novo', { feridos: f, lista: 0 }, [M3]); }
+    for (const [o, g] of guarda) { for (const k of Object.keys(o)) if (!(k in g)) delete o[k]; Object.assign(o, g); }
+    const ruins = casos.filter((q) => !q[1]).map((q) => q[0]);
+    ok(ruins.length === 0 && C25.ruinsPrevisto === 0 && C25.ruinsQ === 0 && casos.length > 30, `o tiro sem montar a lista, casos montados (${casos.length}, cada um também pela previsão de antes): ${ruins.length ? 'falharam ' + ruins.join('; ') : casos.map((q) => q[0]).join('; ')}`);
+  });
+  Math.random = R0; Date.now = D0;
 }

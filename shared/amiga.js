@@ -2282,13 +2282,15 @@ export const Amiga = {
     s.temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
     s.pocaoPronta = (ia.pocaoT || 0) <= t && (j.pocaoAte?.pocao || 0) <= t;
     s.curaPronta = this.habOkAmiga(j, 'cura_floresta') && !(j.trava > 0); // Cura da Floresta (a do jogador, libera no Nv 6)
-    const inimigos = this.inimigosDe(j);
+    const aj2 = R.ajudar * R.ajudar, pp2 = C.preparoPerto * C.preparoPerto, ag2 = C.agrupados * C.agrupados;
+    // só os monstros que podem contar abaixo (a menos de 3 m, de ajudar ou de preparoPerto dela; de agrupados do alvo; ou com
+    // área de perigo), na ordem de inimigosDe (2026-12-07, desempenho do servidor: antes a lista dos ~530 a cada pensamento)
+    const inimigos = this.inimigosDePerto(j, j, Math.max(9, aj2 || 0, pp2 || 0), alvo || null, ag2);
     // aliados do time (o dono e os outros amigos): o mais machucado e quem está apanhando
     const aliados = (j.time?.membros || [dono.id]).filter((k) => k !== j.id).map((k) => this.jogadores.get(k)).filter((o) => o && !o.morto);
     // Uma volta só pelos monstros, com a distância ao quadrado (sem Math.hypot). Antes era uma volta por aliado e mais três,
     // e todo campo novo do mapa encarecia a decisão de todos os bots (405 monstros em 25/11, 537 em 29/11; o cerebro.mjs
     // passou de 0,2 ms no GitHub). Pega os mesmos monstros de antes: o 1º da lista que serve, e as mesmas contas.
-    const aj2 = R.ajudar * R.ajudar, pp2 = C.preparoPerto * C.preparoPerto, ag2 = C.agrupados * C.agrupados;
     const batendo = aliados.map(() => null); // o 1º monstro batendo em cada aliado, perto dela
     let prep, area = null, pertoDeMim = 0, agrupados = 0; // prep fica undefined sem monstro, como o find de antes
     for (const e of inimigos) {

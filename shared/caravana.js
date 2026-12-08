@@ -492,7 +492,7 @@ export const Caravana = {
   },
   // ---------- roubo pelo mundo (André 2026-12-01: sem emboscada, "a aleatoriedade do mundo eles caçarem uns aos outros") ----------
   // bot de guerra sem briga (shared/guerra.js guerraAmiga): pack da outra raça no chão a até GUERRA.agro m (fora da zona
-  // segura) = pega e foge para casa (levarRoubadoAmiga); carrinho parado da outra raça com pack = bate até quebrar (os packs
+  // segura) = pega e foge para casa (levarRoubadoAmiga); carrinho parado da outra raça (com ou sem pack, André 2026-12-07) = bate até quebrar (os packs
   // caem e ele pega). Quem dirige é gente: a briga normal já bate nele e o carrinho apanha por ele. true = cuidou do passo
   rouboAmiga(j, dt) {
     if (!j.guerra || j.prog.pack || j.ia.caravana || j.time) return false;
@@ -506,7 +506,7 @@ export const Caravana = {
     }
     let alvo = null, ad = W.agro;
     for (const o of this.jogadores.values()) {
-      const c = o.prog?.carrinho; if (o === j || !c?.chao || c.quebrado || !(c.packs || []).length || this.racaDe(o) === raca) continue;
+      const c = o.prog?.carrinho; if (o === j || !c?.chao || c.quebrado || this.racaDe(o) === raca) continue; // com ou sem pack (André 2026-12-07)
       const d = dist(c.chao, j); if (d < ad && !this.zonaSeguraGuerra(c.chao.x, c.chao.z)) { ad = d; alvo = o; }
     }
     if (!alvo) return false;

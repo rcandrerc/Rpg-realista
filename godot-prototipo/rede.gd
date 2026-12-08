@@ -106,7 +106,10 @@ func voltou_agora() -> bool:
 
 # voltou para o app (o site abre o jogo depois do login): busca a sessão na hora
 func _notification(o: int) -> void:
+	if o == NOTIFICATION_APPLICATION_PAUSED:
+		_no_fundo = true # no fundo o quadro para de propósito: a linha de guarda não segura a conexão (o servidor derruba como antes)
 	if o == NOTIFICATION_APPLICATION_RESUMED:
+		_no_fundo = false
 		voltou_ms = Time.get_ticks_msec()
 	if o == NOTIFICATION_APPLICATION_FOCUS_IN or o == NOTIFICATION_APPLICATION_RESUMED:
 		_espera_vinculo = 0.0
@@ -425,6 +428,7 @@ func _abrir_ws(token: String) -> void:
 	var url := base.replace("https://", "wss://").replace("http://", "ws://") + "/" + str(_volta.processo) + "/" + str(_volta.sala) + "?sessionId=" + meu_id
 	if token != "":
 		url += "&reconnectionToken=" + token.uri_encode()
+	_parar_linha_ws() # a guarda da conexão de antes (se ainda houver) para antes de o ws mudar
 	ws = WebSocketPeer.new()
 	ws.inbound_buffer_size = 1 << 20
 	ws.outbound_buffer_size = 1 << 18
@@ -439,13 +443,31 @@ func _abrir_ws(token: String) -> void:
 # mas a conexão com ela (TLS + WebSocket) levava mais 13 a 20 s. O robô entra na mesma sala em 2 s: no celular a conexão
 # só andava um passo por quadro (ws.poll no _process), e atrás da capa os quadros são pesados. Igual ao HTTP
 # (pedir: use_threads), uma linha própria cuida da conexão até ela abrir (ou falhar); depois volta tudo para o quadro.
+# Firebase 2026-12-07 (Galaxy A15 e S9: o 1º e o 2º toque em Entrar davam "O servidor não respondeu"; só o 3º entrava):
+# na primeira abertura esses celulares davam UM quadro de 25 a 45 s logo depois do toque (o jogo montando tudo atrás
+# da capa). Com o quadro parado ninguém mexia no WebSocket: o servidor manda um ping a cada 5 s e derruba quem fica ~20 s
+# sem responder, e a conexão caía no meio da entrada. Agora, depois de abrir, a mesma linha fica de GUARDA: quando o
+# quadro não mexe no WebSocket há GUARDA_MS, ela mexe por ele (só o poll: responde o ping e guarda o que chegou para o
+# quadro ler depois). O quadro e a linha nunca mexem no WebSocket ao mesmo tempo (_trava_ws; a linha só tenta, nunca
+# espera). Num quadro normal a linha não faz nada, e com o app no fundo (pausado) também não: lá a conexão cai como
+# sempre caiu e o jogo volta em silêncio. (A vaga guardada pela sala também subiu para 120 s, server/index.js.)
 var _linha_ws: Thread = null
 var _linha_ws_parar := false
+var _linha_abrindo := false # a linha ainda está abrindo o WebSocket: o quadro não mexe nele
+var _marcar_ws := false # registro da entrada: marca "ws" quando a linha acabar de abrir
+const GUARDA_MS := 1500
+var _trava_ws := Mutex.new()
+var _ws_mexido_ms := 0 # o último quadro que mexeu no WebSocket
+var _no_fundo := false # app pausado (Android: saiu da tela)
+var guardas := 0 # vezes que a linha mexeu no WebSocket pelo quadro parado (registro da entrada: "guarda")
+var _guardas_anotadas := 0
 func _ligar_linha_ws(peer: WebSocketPeer) -> void:
 	_parar_linha_ws()
 	if OS.has_feature("web"):
 		return
 	_linha_ws_parar = false
+	_linha_abrindo = true
+	_marcar_ws = true
 	_linha_ws = Thread.new()
 	_linha_ws.start(_conectar_na_linha.bind(peer))
 
@@ -454,14 +476,32 @@ func _conectar_na_linha(peer: WebSocketPeer) -> void:
 	while not _linha_ws_parar and Time.get_ticks_msec() < fim:
 		peer.poll()
 		if peer.get_ready_state() != WebSocketPeer.STATE_CONNECTING:
-			return
+			break
 		OS.delay_msec(4)
+	_ws_mexido_ms = Time.get_ticks_msec()
+	_linha_abrindo = false # daqui em diante o quadro cuida; a linha só guarda
+	var avisou_ms := -100000
+	while not _linha_ws_parar:
+		OS.delay_msec(100)
+		if _no_fundo or Time.get_ticks_msec() - _ws_mexido_ms < GUARDA_MS or not _trava_ws.try_lock():
+			continue
+		var dela := ws == peer and peer.get_ready_state() == WebSocketPeer.STATE_OPEN
+		if dela:
+			peer.poll()
+			guardas += 1
+		_trava_ws.unlock()
+		if not dela: # o jogo largou esta conexão (ou ela fechou): o quadro trata
+			return
+		if Time.get_ticks_msec() - avisou_ms > 5000:
+			avisou_ms = Time.get_ticks_msec()
+			print("rede: quadro parado há %.1f s; a linha de guarda respondeu o servidor" % ((Time.get_ticks_msec() - _ws_mexido_ms) / 1000.0))
 
 func _parar_linha_ws() -> void:
 	if _linha_ws != null:
 		_linha_ws_parar = true
 		_linha_ws.wait_to_finish()
 		_linha_ws = null
+	_linha_abrindo = false
 
 func _exit_tree() -> void:
 	_parar_linha_ws()
@@ -474,14 +514,25 @@ func enviar(tipo: String, dados = null) -> void:
 	b.append_array(MP.codificar(tipo))
 	if dados != null:
 		b.append_array(MP.codificar(dados))
-	ws.send(b)
-	# André 2026-11-11 (ping 200 a 1000): o WebSocket do Godot só põe na rede o que foi enviado no próximo poll(), que
-	# era no quadro seguinte. A 30 FPS cada mensagem (posição, golpe, ping) esperava até mais um quadro inteiro.
-	# Agora sai na hora.
-	ws.poll()
+	_mandar(b)
+
+# André 2026-11-11 (ping 200 a 1000): o WebSocket do Godot só põe na rede o que foi enviado no próximo poll(), que
+# era no quadro seguinte. A 30 FPS cada mensagem (posição, golpe, ping) esperava até mais um quadro inteiro.
+# Agora sai na hora. Com a linha de guarda parada (_trava_ws).
+func _mandar(b: PackedByteArray) -> void:
+	_trava_ws.lock()
+	if ws != null:
+		_ws_mexido_ms = Time.get_ticks_msec()
+		ws.send(b)
+		ws.poll()
+	_trava_ws.unlock()
 
 var ms := 0.0 # tempo gasto aqui por quadro (média), aparece no Teste
 var _fila_mundo: Array = [] # fotos do mundo que chegaram neste quadro
+# Ronda 2026-12-08: a "rede" chegava a 4 a 8 s num quadro sem dizer em quê. Agora vão para o registro de lentidão, com
+# nome, o JSON das fotos (rx:json), as fotos atrasadas do meio (rx:meio), a entrada na sala (rx:entrou) e cada outra
+# mensagem que passa de 1 ms (msg:<tipo>)
+var _json_us := 0
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
@@ -507,17 +558,31 @@ func _passo(dt: float) -> void:
 			_buscar_vinculo()
 	if ws == null:
 		return
-	if _linha_ws != null: # a linha da conexão ainda está abrindo o WebSocket: o quadro não mexe nele
-		if _linha_ws.is_alive():
-			return
-		_linha_ws.wait_to_finish()
-		_linha_ws = null
+	if _linha_abrindo: # a linha da conexão ainda está abrindo o WebSocket: o quadro não mexe nele
+		return
+	if _marcar_ws:
+		_marcar_ws = false
 		if Engine.has_meta("lentidao"):
 			Engine.get_meta("lentidao").marcar("ws") # o WebSocket abriu (registro da entrada)
+	if guardas != _guardas_anotadas:
+		_guardas_anotadas = guardas
+		if Engine.has_meta("lentidao"):
+			Engine.get_meta("lentidao").anotar("guarda", guardas) # a linha de guarda respondeu o servidor (quadro parado)
+	# o quadro lê tudo de uma vez com a linha de guarda parada (_trava_ws) e trata depois, já sem a trava
+	_trava_ws.lock()
+	_ws_mexido_ms = Time.get_ticks_msec()
 	ws.poll()
 	var st := ws.get_ready_state()
-	if conectado and st == WebSocketPeer.STATE_OPEN and ws.get_available_packet_count() == 0 and ult_pacote_ms > 0 and Time.get_ticks_msec() - ult_pacote_ms > SILENCIO_MAX_MS:
-		ws = null # não espera o fechamento educado de um socket morto
+	var silencio := conectado and st == WebSocketPeer.STATE_OPEN and ws.get_available_packet_count() == 0 and ult_pacote_ms > 0 and Time.get_ticks_msec() - ult_pacote_ms > SILENCIO_MAX_MS
+	var codigo_fim := ws.get_close_code() if st == WebSocketPeer.STATE_CLOSED else 0
+	var pacotes: Array[PackedByteArray] = []
+	if silencio or st == WebSocketPeer.STATE_CLOSED:
+		ws = null # não espera o fechamento educado de um socket morto (a guarda larga ele também)
+	else:
+		while ws.get_available_packet_count() > 0:
+			pacotes.append(ws.get_packet())
+	_trava_ws.unlock()
+	if silencio:
 		conectado = false
 		if not _volta.is_empty():
 			_volta.caiu_ms = Time.get_ticks_msec()
@@ -525,14 +590,12 @@ func _passo(dt: float) -> void:
 		caiu.emit("silencio")
 		return
 	if st == WebSocketPeer.STATE_CLOSED:
-		var codigo_fim := ws.get_close_code()
 		var motivo := "fechou %d" % codigo_fim
 		# André 2026-11-13: a conta entrou em outro aparelho (4001) ou o servidor recusou a volta automática porque ela já
 		# está jogando em outro (erro "outro_aparelho"). Este aparelho sai e não tenta voltar sozinho (online.gd "trocado")
 		if codigo_fim == 4001 or _trocado:
 			motivo = "trocado"
 			_trocado = false
-		ws = null
 		# volta automática recusada antes de entrar (4002: o Godot nem sempre lê o erro que vem junto com o fechamento)
 		if codigo_fim == 4002 and _entrando_auto and not conectado:
 			_entrando_auto = false
@@ -549,17 +612,25 @@ func _passo(dt: float) -> void:
 			estado.emit("Caiu a conexão")
 		caiu.emit(motivo)
 		return
-	while ws.get_available_packet_count() > 0:
+	_json_us = 0
+	for p in pacotes:
+		if ws == null: # a sala mandou sair (LEAVE_ROOM): o resto não vale mais
+			break
 		ult_pacote_ms = Time.get_ticks_msec()
-		_receber(ws.get_packet())
+		_receber(p)
+	if _json_us >= 1000 and Engine.has_meta("lentidao"): # abrir o JSON das fotos deste quadro, somado
+		Engine.get_meta("lentidao").ev("rx:json", Time.get_ticks_usec() - _json_us)
 	# André 2026-11-12: depois de um engasgo da internet chegam dezenas de fotos atrasadas juntas. Antes cada uma era
 	# aplicada inteira no mesmo quadro (o jogo travava na volta). Agora só a mais nova é aplicada inteira; as do meio só
 	# completam o que se sabe de cada corpo e entregam os eventos (online.gd "mundo_meio")
 	if not _fila_mundo.is_empty():
 		var fila := _fila_mundo
 		_fila_mundo = []
+		var t_meio := Time.get_ticks_usec()
 		for k in fila.size() - 1:
 			mensagem.emit("mundo_meio", fila[k])
+		if Time.get_ticks_usec() - t_meio >= 1000 and Engine.has_meta("lentidao"): # as fotos atrasadas do meio, somadas
+			Engine.get_meta("lentidao").ev("rx:meio", t_meio)
 		mensagem.emit("mundo", fila[fila.size() - 1])
 	if conectado:
 		_ping_t -= dt
@@ -591,12 +662,15 @@ func _receber(p: PackedByteArray) -> void:
 			if not _volta.is_empty() and n > 0 and p.size() >= 2 + n:
 				_volta.token = p.slice(2, 2 + n).get_string_from_utf8() # o servidor troca o token a cada entrada
 				_volta.caiu_ms = 0
-			ws.send(PackedByteArray([JOIN_ROOM]))
+			_mandar(PackedByteArray([JOIN_ROOM]))
 			ult_pacote_ms = Time.get_ticks_msec() # o silêncio conta a partir de agora
 			conectado = true
 			_entrando_auto = false
 			estado.emit("Online")
+			var t_entrou := Time.get_ticks_usec()
 			entrou.emit(meu_id, conta)
+			if Time.get_ticks_usec() - t_entrou >= 1000 and Engine.has_meta("lentidao"):
+				Engine.get_meta("lentidao").ev("rx:entrou", t_entrou)
 		ERROR:
 			var cod = MP.ler(b)
 			var txt = MP.ler(b) if b.get_position() < p.size() else ""
@@ -615,7 +689,9 @@ func _receber(p: PackedByteArray) -> void:
 			var tipo = MP.ler(b)
 			var dados = MP.ler(b) if b.get_position() < p.size() else null
 			if str(tipo) == "mundoJ" and dados is String: # o mundo em JSON (mais rápido de ler aqui)
+				var t_json := Time.get_ticks_usec()
 				var d = JSON.parse_string(dados)
+				_json_us += Time.get_ticks_usec() - t_json
 				if d is Dictionary:
 					_fila_mundo.append(d) # vai no fim do quadro (_passo): só a foto mais nova é aplicada inteira
 				return
@@ -625,4 +701,7 @@ func _receber(p: PackedByteArray) -> void:
 			if str(tipo) == "carga" and dados is Dictionary:
 				servidor_pico = float(dados.get("pico", -1))
 				return
+			var t_msg := Time.get_ticks_usec()
 			mensagem.emit(tipo, dados)
+			if Time.get_ticks_usec() - t_msg >= 1000 and Engine.has_meta("lentidao"): # cada mensagem pesada com o nome dela
+				Engine.get_meta("lentidao").ev("msg:" + str(tipo), t_msg)

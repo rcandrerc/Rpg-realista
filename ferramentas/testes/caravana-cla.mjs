@@ -81,4 +81,8 @@ else {
   L.x = 9999; L.z = 9999; r.ia.rouboT = 0;
   let bateu = 0; for (let i = 0; i < 20 * 120 && !Lc.quebrado; i++) { if (chama.rouboAmiga(r, 0.05)) bateu++; s.tempo += 0.05; r.trava = 0; }
   ok(Lc.quebrado || Lc.vida < VEICULOS.carrinho.vida, `o bot Chama bateu no carrinho parado da Geada (vida ${Math.round(Lc.vida)}, quebrado ${!!Lc.quebrado})`);
+  // vazio também (André 2026-12-07: "com ou sem pack"), a mesma regra do jogador (transporte.js veiculoAtacavel)
+  Lc.packs = []; Lc.quebrado = false; Lc.vida = VEICULOS.carrinho.vida; r.ia.rouboT = 0; r.prog.pack = null; (s.packsChao ||= []).length = 0;
+  for (let i = 0; i < 20 * 30 && Lc.vida >= VEICULOS.carrinho.vida; i++) { chama.rouboAmiga(r, 0.05); s.tempo += 0.05; r.trava = 0; }
+  ok(Lc.vida < VEICULOS.carrinho.vida, `o bot Chama bate também no carrinho vazio da Geada (vida ${Math.round(Lc.vida)})`);
 }

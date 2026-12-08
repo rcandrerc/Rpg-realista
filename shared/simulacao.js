@@ -423,6 +423,18 @@ const NOMES_BUFF = { dano: 'de dano', defesa: 'de defesa', critico: 'de crítico
 const textoBuff = (B) => Object.entries(B.b).map(([k, v]) => `+${Math.round(v * 100)}% ${NOMES_BUFF[k] || k}`).join(' e ');
 
 const GRADE_COL = { tam: 8, folga: 3 }, NADA_COL = []; // Simulacao.gradeColisao
+// um Map que conta as mudanças (set, delete e clear) em `mudou`; o resto é o Map de sempre. Quem guarda o que leu dele de
+// um passo para o outro sabe quando ler de novo: os coletáveis (this.coletaveis) e o lugar de cada veio batido no envio
+// (server/visao.js lugaresVeios; 2026-12-08, desempenho do servidor)
+export class MapaContado extends Map {
+  constructor(entradas) {
+    super(); Object.defineProperty(this, 'mudou', { value: 0, writable: true }); // fora das chaves do objeto (Object.keys, JSON)
+    if (entradas) for (const [k, v] of entradas) super.set(k, v);
+  }
+  set(k, v) { this.mudou++; return super.set(k, v); }
+  delete(k) { this.mudou++; return super.delete(k); }
+  clear() { this.mudou++; return super.clear(); }
+}
 export class Simulacao {
   constructor(mapa) {
     this.mapa = mapa;
@@ -445,8 +457,9 @@ export class Simulacao {
     // pedras: o herói usa a altura de verdade (pode subir); os inimigos só contornam um círculo
     this.terreno = new Terreno(mapa);
     const vila = mapa.vila || { casas: [], arvores: [] };
-    // onde se coleta (Parte 3): veios do Minerador (v0, v1...) e as árvores do Lenhador (a0, a1...)
-    this.coletaveis = new Map([
+    // onde se coleta (Parte 3): veios do Minerador (v0, v1...) e as árvores do Lenhador (a0, a1...). MapaContado: o envio
+    // (server/visao.js) guarda o lugar de cada veio batido enquanto nada aqui muda
+    this.coletaveis = new MapaContado([
       ...(mapa.veios || []).map((v, i) => ['v' + i, { id: 'v' + i, tipo: v.tipo, x: v.x, z: v.z, r: VEIO_RAIO * (TAMANHO_VEIO[v.tipo] ?? 1), ...(v.mina ? { mina: v.mina } : {}), ...(v.y != null ? { y: v.y } : {}) }]),
       ...vila.arvores.map((a, i) => ['a' + i, { id: 'a' + i, tipo: 'arvore', x: a.x, z: a.z, r: 0.32 * a.s }]),
       // todas as árvores da mata também dão lenha (pedido do André 2026-11-03): m0, m1...
@@ -766,6 +779,7 @@ export class Simulacao {
     else if (!sp.caverna && !t.treino) e.y = Math.max(0, relevo(e.x, e.z)); // no chão do mundo grande (0 no mapa de hoje)
     if (t.treino) { e.treino = true; e.ry = sp.ry || 0; e.anim = 'Idle'; } // espantalho: fica plantado onde está
     this.inimigos.push(e);
+    this._posInim = null; // a cópia das posições dos monstros (posInimigos) não tem este
     return e;
   }
   todos() { return [...this.jogadores.values(), ...this.inimigos]; }
@@ -776,11 +790,34 @@ export class Simulacao {
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
     const cr = jog ? c.corrida || null : c.cr || null, T = this.tempo, l = [];
     for (const o of jog ? this.inimigos : this.jogadores.values()) if (ehAlvo(this, o, jog, sub, cr, T)) l.push(o);
-    // (maisPerto, primeiroInimigo e inimigoPerto seguem estas mesmas regras sem montar a lista: mudou aqui, muda lá)
-    if (jog && c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
-    if (jog && c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
-    if (jog && c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura
+    // (maisPerto, primeiroInimigo, inimigoPerto e inimigosDePerto seguem estas mesmas regras sem montar a lista toda: mudou aqui, muda lá;
+    // e o tiro (acertosTiro) olha só os monstros e jogadores perto dele: alvo de outro tipo, só como o veículo mirado, que leva à lista inteira)
+    return jog ? this.inimigosDeFim(c, l, sub) : l;
+  }
+  // o fim da lista do jogador c (depois dos monstros de l): o do duelo, o outro time da arena, a outra raça na guerra e o
+  // veículo mirado. sub: c está na caverna (naCaverna). Devolve l
+  inimigosDeFim(c, l, sub) {
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) l.push(o); } // duelo (shared/duelo.js): o outro vira alvo
+    if (c.pvp) { for (const o of this.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; } // Arena PvP (shared/arena.js): só o outro time; a guerra de fora não vale lá
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (o.guerra && this.emGuerra(c, o, true) && this.naCaverna(o) === sub && !l.includes(o)) l.push(o); // Chama x Geada (shared/guerra.js): a outra raça fora da zona segura (o.guerra antes: o emGuerra pede os dois)
+    if (c.alvoVeic) { const v = this.alvoVeiculo(c); if (v) l.push(v); } // o carrinho ou mercante que ele mirou (só dele; shared/transporte.js travarVeiculo)
     return l;
+  }
+  // inimigosDe(c) sem os monstros que não contam para quem pergunta, na mesma ordem: só ficam os monstros a menos de ra2 (ao
+  // quadrado) de A ou de rb2 de B (B pode faltar) e os com área de perigo marcada (o.perigo: o boss, lancarSkillBoss); o
+  // resto da lista (duelo, arena, guerra, veículo) vem inteiro. Só enquanto os bots pensam (2026-12-07, desempenho do
+  // servidor: os sentidos do bot montavam a lista dos ~530 monstros a cada pensamento e olhavam um por um, ~150 us na
+  // Oracle). Fora da janela dos bots, a lista inteira
+  inimigosDePerto(c, A, ra2, B, rb2) {
+    if (!this._janelaInim || c.tipo !== 'jogador' || c.sp?.missao) return this.inimigosDe(c);
+    const sub = this.naCaverna(c), cr = c.corrida || null, T = this.tempo, l = [];
+    const Q = this.posInimigos(), L = Q.l, xz = Q.xz, pg = Q.pg, ax = A.x, az = A.z, bx = B ? B.x : NaN, bz = B ? B.z : NaN;
+    for (let i = 0, k = 0, n = L.length; i < n; i++, k += 2) {
+      const x = xz[k], z = xz[k + 1], dx = x - ax, dz = z - az, ex = x - bx, ez = z - bz; // o x e o z de cada monstro lidos da cópia (posInimigos)
+      if (!(dx * dx + dz * dz < ra2) && !(ex * ex + ez * ez < rb2) && !pg[i]) continue; // sem B: NaN, nunca abaixo
+      const o = L[i]; if (ehAlvo(this, o, true, sub, cr, T)) l.push(o);
+    }
+    return this.inimigosDeFim(c, l, sub);
   }
   // o primeiro de inimigosDe(c) com a menor distância abaixo de max. Sem montar a lista (2026-12-07, desempenho do
   // servidor: cada monstro faz isto todo passo, e cada vez filtrava todos os jogadores; o jogador, os ~540 monstros):
@@ -789,12 +826,61 @@ export class Simulacao {
     let melhor = null, md = max;
     if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
     const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
-    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    if (!jog && this._janelaPos) { // no laço dos monstros comuns (passo): os jogadores da cópia compacta, na mesma ordem (posJogadores)
+      const P = this.posJogadores(), l = P.l, xz = P.xz, cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+      }
+      return melhor;
+    }
+    if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const dx = xz[k] - cx, dz = xz[k + 1] - cz; // distAbaixo(o, c, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > md * md * 1.000000001) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; }
+      }
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, c, md); if (d < md && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } }
     if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } return melhor; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { const d = dist(o, c); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === sub) { md = d; melhor = o; } }
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) { const d = dist(o, c); if (d < md) { md = d; melhor = o; } } } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return melhor;
+  }
+  // os jogadores na ordem do Map e o x e o z deles lado a lado num Float64Array, uma cópia feita quando falta (2026-12-07,
+  // desempenho do servidor: cada um dos ~540 monstros procurava o jogador mais perto lendo os ~44 corpos espalhados na memória,
+  // ~1,8 ms por passo na Oracle; a cópia cabe em poucas linhas do cache). Só vale enquanto nenhum jogador anda, entra ou sai:
+  // o passo joga a cópia fora antes do laço dos monstros e depois de cada boss ou chefe, e o maisPerto só lê dela no laço
+  // (this._janelaPos)
+  posJogadores() {
+    let P = this._posJog;
+    if (!P) {
+      const l = [...this.jogadores.values()], xz = new Float64Array(l.length * 2);
+      for (let i = 0; i < l.length; i++) { xz[2 * i] = l[i].x; xz[2 * i + 1] = l[i].z; }
+      P = this._posJog = { l, xz };
+    }
+    return P;
+  }
+  // os monstros na ordem da lista e o x e o z deles lado a lado num Float64Array, uma cópia feita quando falta (2026-12-07,
+  // desempenho do servidor: cada bot que protege alguém ou caça e cada herói que anda e esbarra nos corpos lia os ~540
+  // monstros espalhados na memória, ~65 us por busca na Oracle). Só vale enquanto nenhum monstro anda: o passo usa a cópia
+  // só enquanto os bots pensam e os jogadores andam (this._janelaInim), e nessa hora nenhum monstro anda (cada um anda no
+  // passo dele, no laço dos monstros; o golpe e o empurrão de quem bate saem depois, num timer ou no dash do começo do passo).
+  // Quem sai da lista na hora (o chefe que foge, a corrida da dungeon que acaba) muda o tamanho dela, e quem nasce passa por
+  // criarInimigo: nos dois casos a cópia é refeita
+  posInimigos() {
+    let Q = this._posInim; const L = this.inimigos;
+    if (!Q || Q.L !== L || Q.l.length !== L.length) {
+      const l = L.slice(), xz = new Float64Array(l.length * 2), pg = new Uint8Array(l.length); // pg: com área de perigo (inimigosDePerto)
+      for (let i = 0; i < l.length; i++) { const o = l[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; if (o.perigo) pg[i] = 1; }
+      Q = this._posInim = { L, l, xz, pg };
+    }
+    return Q;
   }
   // o primeiro de inimigosDe(c) que passa em f: o mesmo que inimigosDe(c).find(f), sem montar a lista (2026-12-07, desempenho
   // do servidor: o bot coletando pergunta "quem está me batendo?" todo passo, e cada lista passava pelos ~540 monstros).
@@ -807,20 +893,34 @@ export class Simulacao {
     if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto && f(o)) return o; }
     if (c.pvp) { for (const o of this.inimigosArena(c)) if (f(o)) return o; return undefined; }
     if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub && f(o)) return o;
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o && f(o)) return o; } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return undefined;
   }
   // o primeiro de inimigosDe(c) com a menor distância até P abaixo de max, entre os que passam em f (sem f, todos): o bot que
-  // protege alguém ou caça sozinho, sem montar a lista (como maisPerto). f(o) só lê; o repetido no fim da lista nunca ganha
+  // protege alguém ou caça sozinho, sem montar a lista (como maisPerto). f(o) só lê; o repetido no fim da lista nunca ganha.
+  // Na guerra, a distância vem antes da regra (emGuerra e naCaverna, que no bot passam pela janela dele), e o naCaverna(c) só
+  // sai quando alguém chega perto (2026-12-07, desempenho do servidor: os bots acima do Nv 30 caçando no campo deles olhavam
+  // todos os jogadores pela regra a cada busca, ~43 us por busca na Oracle)
   inimigoPerto(c, P, max = Infinity, f = null) {
     let melhor = null, md = max;
-    const ve = (o) => { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } };
-    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) ve(o); return melhor; } // Escolta do Clã: alvosMissao
-    const jog = c.tipo === 'jogador', sub = jog ? this.naCaverna(c) : !!c.sub, cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
-    for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub, cr, T)) { md = d; melhor = o; } }
+    if (c.sp?.missao) { for (const o of this.inimigosDe(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; } // Escolta do Clã: alvosMissao
+    const jog = c.tipo === 'jogador', cr = jog ? c.corrida || null : c.cr || null, T = this.tempo;
+    let sub = jog ? undefined : !!c.sub; // jog: naCaverna(c) só quando precisa (na primeira comparação)
+    if (jog && this._janelaInim) { // bots pensando e jogadores andando (passo): os monstros da cópia compacta, na mesma ordem (posInimigos)
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz, px = P.x, pz = P.z, n = l.length;
+      let lim = md * md * 1.000000001;
+      for (let i = 0, k = 0; i < n; i++, k += 2) {
+        const dx = xz[k] - px, dz = xz[k + 1] - pz; // distAbaixo(o, P, md) com o x e o z de o lidos da cópia
+        if (dx * dx + dz * dz > lim) continue;
+        const d = Math.hypot(dx, dz), o = l[i];
+        if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, sub ??= this.naCaverna(c), cr, T)) { md = d; melhor = o; lim = md * md * 1.000000001; }
+      }
+    } else for (const o of jog ? this.inimigos : this.jogadores.values()) { const d = distAbaixo(o, P, md); if (d < md && (!f || f(o)) && ehAlvo(this, o, jog, jog ? (sub ??= this.naCaverna(c)) : sub, cr, T)) { md = d; melhor = o; } }
     if (!jog) return melhor;
-    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) ve(o); }
-    if (c.pvp) { for (const o of this.inimigosArena(c)) ve(o); return melhor; }
-    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) if (this.emGuerra(c, o, true) && this.naCaverna(o) === sub) ve(o);
+    if (c.duelo?.luta) { const o = this.oponenteDuelo(c); if (o && !o.morto) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } }
+    if (c.pvp) { for (const o of this.inimigosArena(c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; }
+    if (c.guerra && !(c.semGuerraAte > this.tempo)) for (const o of this.jogadores.values()) { if (!o.guerra) continue; const d = distAbaixo(o, P, md); if (d < md && this.emGuerra(c, o, true) && this.naCaverna(o) === (sub ??= this.naCaverna(c)) && (!f || f(o))) { md = d; melhor = o; } } // Chama x Geada: a outra raça (o.guerra antes: o emGuerra pede os dois)
+    if (c.alvoVeic) { const o = this.alvoVeiculo(c); if (o) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } } // o carrinho ou mercante mirado, por último como no inimigosDe (shared/transporte.js alvoVeiculo)
     return melhor;
   }
   // ---------- linha de visão da magia (André 2026-11-21: "as skills de mágico se tiver algum objeto entre o alvo não deve
@@ -1744,7 +1844,7 @@ export class Simulacao {
   resetarBuild(id) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, ou com a Mestra Iara, no Rio Claro');
+    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, com a Mestra Iara, no Rio Claro, ou com o Mestre Caetano, em Aurora');
     const p = j.prog, gastos = Object.values(p.atr).reduce((s, v) => s + v - 3, 0), custo = this.custoReset(j);
     if (gastos <= 0) return aviso('Você ainda não gastou nenhum ponto.');
     if (p.ouro < custo) return aviso(`Falta ouro: custa ${custo}`);
@@ -1806,7 +1906,8 @@ export class Simulacao {
     const botao = m.b === true, espada = ['basicoEspada', 'corte', 'esmagar', 'investida'].includes(h.tipo);
     if (!['basicoMagia', 'bola', 'cadeia', 'meteoro'].includes(h.tipo) && !(botao && espada)) return null;
     let o = null;
-    if (botao && typeof m.j === 'string' && m.j) o = this.inimigosDe(j).find((x) => x.tipo === 'jogador' && x.id === m.j) || null;
+    if (botao && typeof m.j === 'string' && m.j.startsWith('veic:')) o = this.travarVeiculo(j, m.j); // carrinho ou mercante mirado (shared/transporte.js, André 2026-12-07)
+    else if (botao && typeof m.j === 'string' && m.j) o = this.inimigosDe(j).find((x) => x.tipo === 'jogador' && x.id === m.j) || null;
     else if (Number.isInteger(m.v) && m.v >= 0) o = this.inimigos.find((e) => e.v === m.v && !e.morto);
     if (!o || o.morto || Math.abs((o.y || 0) - (j.y || 0)) > 3) return null;
     if (espada) return dist(o, j) < (h.tipo === 'basicoEspada' ? h.alcance + 1.5 : h.tipo === 'investida' ? h.alcance + 1.5 : h.lunge.r + 1) ? o : null;
@@ -1874,7 +1975,7 @@ export class Simulacao {
   // golpe do Quimera: dano (com crítico) e o inimigo voa para longe do ponto p
   bater(j, o, n, h, p = j) {
     this.ferir(o, n, j, h);
-    if (o.morto || !h.empurra || o.tipo === 'chefe' || TIPOS_INIMIGO[o.tipo]?.chefe || o.bm || o.firmeAte > this.tempo) return;
+    if (o.morto || o.veicAlvo || !h.empurra || o.tipo === 'chefe' || TIPOS_INIMIGO[o.tipo]?.chefe || o.bm || o.firmeAte > this.tempo) return;
     const d = Math.hypot(o.x - p.x, o.z - p.z) || 1, t = 0.22;
     o.dash = { vx: (o.x - p.x) / d * h.empurra / t, vz: (o.z - p.z) / d * h.empurra / t, t };
   }
@@ -4026,7 +4127,8 @@ export class Simulacao {
   // Cada tentativa pode falhar (sintese.falha[r]). true = saiu pelo menos 1.
   sintetizar(j, m, aviso) {
     const S = CATALISADOR.sintese, p = j.prog, k = typeof m.k === 'string' ? m.k : '', D = ITENS[k];
-    const npc = (this.mapa.npcs || []).find((n) => n.id === S.npc);
+    // a Mirela (S.npc) ou outra alquimista (a Selene, na Casa do Comércio de Aurora, 2026-12-08): a mais perto
+    let npc = null; for (const n of this.mapa.npcs || []) if ((n.id === S.npc || n.funcao === 'alquimia') && (!npc || dist(n, j) < dist(npc, j))) npc = n;
     if (!npc || dist(npc, j) > S.perto) { aviso('Quem sintetiza catalisador é a alquimista da vila'); return false; }
     if (!D || !D.catalisador) return false;
     const r = D.cr, C = S.custo[r];
@@ -4684,7 +4786,7 @@ export class Simulacao {
       this.ferir(o, h.dmg, c, h);
       if (h.impacto) this.evento({ t: 'impacto', x: r2(o.x), z: r2(o.z), ry: r2(c.ry), fx: h.chave });
       const emp = h.empurra || 1.2;
-      if (h.area && d > 0 && !o.treino) { o.x += (o.x - c.x) / d * emp; o.z += (o.z - c.z) / d * emp; this.colidir(o); }
+      if (h.area && d > 0 && !o.treino && !o.veicAlvo) { o.x += (o.x - c.x) / d * emp; o.z += (o.z - c.z) / d * emp; this.colidir(o); }
     }
     if (h.area && c.tipo === 'jogador') this.evento({ t: 'explosao', x: r2(c.x), z: r2(c.z), r: h.area, fx: h.chave });
   }
@@ -4709,6 +4811,7 @@ export class Simulacao {
   // h: a habilidade que acertou (skills do Quimera trazem crítico e efeitos: atordoa, congela, lento, vulnerável)
   ferir(alvo, n, de, h = null) {
     if (alvo.morto || alvo.arrancada || alvo.criando || alvo.voando) return; // voando: boss no ar (skill 'voo' ou 'sumir')
+    if (alvo.veicAlvo) return this.ferirVeiculo(alvo, n, de, h); // carrinho ou mercante mirado: dano no veículo (shared/transporte.js)
     if (alvo.tipo === 'jogador' && alvo.cenaAte > this.tempo) return; // vendo uma cena da história (cena())
     if (this.entrando(alvo)) return; // ainda carregando o jogo (ENTRADA_SEGURA)
     // Arena PvP (André 2026-11-21, shared/arena.js): dentro da partida só os dois times se acertam (nada de guerra nem
@@ -5038,7 +5141,17 @@ export class Simulacao {
       if (d < m && d > 0) { const dx = c.x - o.x, dz = c.z - o.z; c.x = o.x + dx / d * m; c.z = o.z + dz / d * m; }
     };
     for (const o of this.jogadores.values()) um(o);
-    for (const o of this.inimigos) um(o);
+    if (this._janelaInim && c.tipo === 'jogador') { // bots pensando e jogadores andando (passo): o longe dos monstros lido da cópia compacta (posInimigos)
+      // o x e o z de quem anda numa variável (ler c.x a cada monstro custava metade do laço: cada corpo de jogador tem o seu
+      // formato), lidos de novo depois de cada esbarrão (só o um() empurra), como se lesse c.x a cada volta
+      const Q = this.posInimigos(), l = Q.l, xz = Q.xz;
+      let cx = c.x, cz = c.z;
+      for (let i = 0, k = 0; i < l.length; i++, k += 2) {
+        const ex = cx - xz[k]; if (ex > M || ex < -M) continue;
+        const ez = cz - xz[k + 1]; if (ez > M || ez < -M) continue;
+        um(l[i]); cx = c.x; cz = c.z;
+      }
+    } else for (const o of this.inimigos) um(o);
   }
   mover(c, dx, dz) {
     if (c.tipo === 'jogador') return this.moverJogador(c, dx, dz); if (c.treino) return; c.x += dx; c.z += dz; this.colidir(c);
@@ -5279,19 +5392,34 @@ export class Simulacao {
     this.passoGuerra(); this.passoDuplasGuerra(); // Chama x Geada (shared/guerra.js): quem pode lutar agora e as falas de quem avistou alguém
     if ((this.claT = (this.claT || 0) + dt) >= 60) { this.claT = 0; for (const j of [...this.jogadores.values()]) if (this.temCla(j)) this.cobrarCla(j); this.passoClasNpc(); this.passoObraCasas?.(60); this.passoRecrutasSemLider?.(); this.passoProdRecrutas?.(); } // a semana do clã (shared/cla.js)
     this.passoJantares(dt); // jantar do clã (shared/jantar.js)
-    for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
-    for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
-      if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
-      const x0 = j.x, z0 = j.z;
-      try { this.passoLeve(j, dt); } catch (e) { j.leveRota = null; console.error('modo leve: passo deu erro:', e); }
-      this.passoJogador(j, dt);
-      if (j.veiculo) try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('modo leve: carrinho deu erro:', e); }
-    }
+    // enquanto os bots pensam e os jogadores andam nenhum monstro anda (cada um anda no passo dele, no laço dos monstros mais
+    // abaixo): quem procura monstro perto ou esbarra neles lê o x e o z de uma cópia compacta (posInimigos), feita uma vez
+    this._posInim = null; this._janelaInim = true;
+    try {
+      for (const ctx of this.amigosIa) ctx.passoAmiga(dt); // Cecília e Dario decidem o que fazer (como jogadores sem celular)
+      for (const j of this.jogadores.values()) { // modo leve: o servidor anda o herói (shared/leve.js); no carrinho, gasta combustível e não entra na água
+        if (!j.leve) { const x0 = j.x, z0 = j.z; this.passoJogador(j, dt); if (j.bot && j.veiculo === 'carrinho') try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('caravana: carrinho deu erro:', e); } continue; } // líder bot dirigindo (caravana): gasta combustível e não entra na água
+        const x0 = j.x, z0 = j.z;
+        try { this.passoLeve(j, dt); } catch (e) { j.leveRota = null; console.error('modo leve: passo deu erro:', e); }
+        this.passoJogador(j, dt);
+        if (j.veiculo) try { this.leveAndouVeiculo(j, x0, z0); } catch (e) { console.error('modo leve: carrinho deu erro:', e); }
+      }
+    } finally { this._janelaInim = false; this._posInim = null; }
     this.passoTrocas();
     this.passoDuelos(); // duelo (André 2026-11-17)
     this.passoArena(dt); // Arena PvP 3x3 Geada x Chama (André 2026-11-21)
     this.passoTimes(dt);
-    for (const e of this.inimigos) this.passoInimigo(e, dt);
+    // o monstro comum procura o jogador mais perto na cópia das posições (posJogadores): no passo dele nenhum jogador anda (ele
+    // só mexe nele mesmo, e o golpe acerta depois, num timer do próximo passo). O boss de mundo e o chefe da história empurram
+    // e puxam: com eles a cópia não vale e é refeita depois
+    this._posJog = null;
+    for (const e of this.inimigos) {
+      const comum = !e.bm && !e.hcSk;
+      this._janelaPos = comum;
+      try { this.passoInimigo(e, dt); } finally { this._janelaPos = false; }
+      if (!comum) this._posJog = null;
+    }
+    this._posJog = null;
     this.passoCacas(dt);
     this.passoCaixa(dt); // livro-caixa da economia (André 2026-11-16)
     this.passoBosses(dt); // bosses de mundo (André 2026-11-11)
@@ -5476,6 +5604,7 @@ export class Simulacao {
     } else b.anim = A.swordIdle;
   }
   passoProjeteis(dt) {
+    let Q = null; // o x e o z de todos os corpos (lugaresTiro): lidos quando o primeiro tiro procura, e de novo depois de cada golpe
     for (let i = this.projeteis.length - 1; i >= 0; i--) {
       const p = this.projeteis[i], v = p.h.proj.vel;
       this.ator = p.dono;
@@ -5488,21 +5617,93 @@ export class Simulacao {
       // e no mundo todo (André 2026-11-21: "isso não pode no mundo todo"): ruína, rochedo, árvore, veio, esteio, peça
       // construída; pedra do chão, casa e relevo já param acima (altura do terreno)
       if (!fim && this.projBate(p)) fim = true;
-      for (const o of this.inimigosDe(p.dono)) {
-        if (p.acertou.has(o)) continue;
-        const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
-        if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
-          p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
-          if (!p.h.proj.atravessa) { fim = true; break; }
-        }
-      }
+      // em quem o tiro bate (acertosTiro, com os lugares de todos os corpos em Q); o que não atravessa para no primeiro
+      if (!Q || Q.I !== this.inimigos || Q.n !== this.inimigos.length) Q = this.lugaresTiro();
+      if (this.acertosTiro(p, Q)) { Q = null; if (!p.h.proj.atravessa) fim = true; } // o golpe pode mexer nos corpos (a queda na guerra, a fuga do chefe, quem nasce ou sai da lista): lugares lidos de novo
       if (!fim) continue;
       const ex = p.h.proj.explosao;
-      if (ex) for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h);
+      if (ex) { for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h); Q = null; }
       this.evento({ t: 'projFim', id: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), explosao: ex || 0, cor: p.h.proj.cor, estilo: p.h.proj.estilo });
       this.projeteis.splice(i, 1);
     }
     this.ator = null;
+  }
+  // o x e o z de todos os corpos que podem estar na lista de alvos de um jogador (inimigosDe sem o veículo mirado), lado a
+  // lado num Float64Array: os n monstros de I (this.inimigos), na ordem, e depois os jogadores. Vale até alguém mexer num
+  // corpo: o passoProjeteis lê de novo depois de cada golpe (no resto do tiro nada mexe em corpo)
+  lugaresTiro() {
+    const I = this.inimigos, n = I.length, J = [...this.jogadores.values()], xz = new Float64Array((n + J.length) * 2);
+    for (let i = 0; i < n; i++) { const o = I[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; }
+    for (let j = 0, k = 2 * n; j < J.length; j++) { const o = J[j]; xz[k++] = o.x; xz[k++] = o.z; }
+    return { I, n, J, xz };
+  }
+  // quantos o tiro p pega agora (o golpe sai aqui): o mesmo que a volta de antes (acertosTiroLista), sem montar a lista
+  // de inimigosDe quando dá (2026-12-08, desempenho do servidor: cada tiro montava a lista dos ~540 monstros e passava por
+  // ela a cada passo, ~110 us por tiro, e quase nunca tem alguém a menos de 0,6 m dele). Q: os lugares (lugaresTiro).
+  // Só pega quem está a menos da largura do tiro: a conta sem raiz com a folga do distAbaixo nunca descarta quem o
+  // Math.hypot daria abaixo (sem número: fica, e o teste de sempre decide). Antes do primeiro golpe nada muda (a lista do
+  // jogador sem veículo mirado e fora da Escolta do Clã só lê), então o que não atravessa pega o primeiro da lista que ele
+  // pega: o primeiro monstro perto que conta para o dono (ehAlvo), na ordem; sem monstro, o primeiro do fim da lista (a
+  // outra raça na guerra; duelo e arena pela volta de antes, quando outro jogador está perto). O que atravessa pega todos
+  // da lista do começo (um golpe pode mudar quem conta): com alguém perto, a volta de antes
+  acertosTiro(p, Q) {
+    const c = p.dono;
+    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e Escolta do Clã: a lista inteira
+    const L = p.h.proj.largura || 0.6, lim = L * L * 1.000000001, px = p.x, pz = p.z, xz = Q.xz, n = Q.n, I = Q.I;
+    if (p.h.proj.atravessa) {
+      for (let k = 0; k < xz.length; k += 2) { const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p); }
+      return 0;
+    }
+    const cr = c.corrida || null, T = this.tempo; let sub; // sub: naCaverna(c), só quando um monstro está perto
+    for (let i = 0, k = 0; i < n; i++, k += 2) {
+      const dx = xz[k] - px, dz = xz[k + 1] - pz;
+      if (dx * dx + dz * dz > lim) continue;
+      const o = I[i];
+      if (p.acertou.has(o) || !ehAlvo(this, o, true, sub ??= this.naCaverna(c), cr, T)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+        return 1;
+      }
+    }
+    // nenhum monstro: o fim da lista (inimigosDeFim), só com jogadores (os lugares depois dos monstros, na ordem do Map)
+    const J = Q.J, duelo = !!c.duelo?.luta;
+    if (duelo || c.pvp) { // duelo e arena (raros): com outro jogador perto, a volta de antes (o dono nunca está no fim da própria lista na arena; o tiro sai colado nele)
+      for (let j = 0, k = 2 * n; k < xz.length; j++, k += 2) {
+        if (J[j] === c && !duelo) continue;
+        const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p);
+      }
+      return 0;
+    }
+    if (!c.guerra || c.semGuerraAte > T) return 0;
+    // guerra: o primeiro da outra raça (a regra de inimigosDeFim) que o tiro pega. O !l.includes de lá só tira o repetido,
+    // e o repetido não muda quem é o primeiro (a mesma conta, antes do golpe)
+    for (let j = 0, k = 2 * n; k < xz.length; j++, k += 2) {
+      const dx = xz[k] - px, dz = xz[k + 1] - pz;
+      if (dx * dx + dz * dz > lim) continue;
+      const o = J[j];
+      if (!(o.guerra && this.emGuerra(c, o, true) && this.naCaverna(o) === (sub ??= this.naCaverna(c)))) continue;
+      if (p.acertou.has(o)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+        return 1;
+      }
+    }
+    return 0;
+  }
+  // a volta de antes: na ordem de inimigosDe(dono), quem o tiro p pega leva o golpe; o que não atravessa para no primeiro
+  acertosTiroLista(p) {
+    let n = 0;
+    for (const o of this.inimigosDe(p.dono)) {
+      if (p.acertou.has(o)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h); n++;
+        if (!p.h.proj.atravessa) break;
+      }
+    }
+    return n;
   }
   // os obstáculos que podem tapar ou segurar algo dentro da caixa [x0, x1] x [z0, z1]: os das células da grade de colisão
   // que ela cobre, mais os de fora da grade (sempre). Cada obstáculo k está em toda célula a menos de k.r + 3,35 m dele
@@ -5593,6 +5794,7 @@ export class Simulacao {
     const p = j.prog; p.abates = (p.abates | 0) + 1;
     for (const [id, t] of Object.entries(TITULOS)) if ((c.bm && t.cond.boss === c.bm) || (c.hc && t.cond.hc === c.hc)) this.ganharTitulo(j, id);
     this.conferirTitulos(j);
+    if (!j.bot && p.abates % 10 === 0) { j.progSujo = true; this.avisarProg(j); } // André 2026-12-08: o contador X / N dos títulos anda de 10 em 10
   }
   // os títulos que o progresso já merece (caça, profissão, atos da história) entram na lista. quieto: sem faixa (ao entrar)
   conferirTitulos(j, quieto = false, semAvisoHist = false) {
@@ -5812,27 +6014,45 @@ export class Simulacao {
   }
 
   // ---------- o que vai para a tela ----------
-  foto() {
+  // preguica (o passo do servidor, server/index.js): os monstros não saem na hora. foto.inimigos vira a lista inteira só
+  // quando alguém lê (o JSON dos apps antigos e do site) e foto.inimigosLeves (fora das chaves: o JSON não vê) deixa a área
+  // de interesse (server/visao.js) pegar o lugar de cada um e montar só os de perto de algum celular. A mesma lista: o
+  // fotoInimigo só lê o monstro e o relógio, e nada mexe neles entre a foto e o fim do envio (2026-12-08, desempenho do
+  // servidor: os ~540 monstros eram ~0,6 ms por passo na Oracle, e o celular só vê os de até 92 m). Sem preguica (testes e
+  // ferramentas), a lista sai na hora, como antes
+  foto(preguica = false) {
     const roupa = (eq) => ['cabeca', 'corpo', 'pernas', 'pes', 'capa'].map((l) => (eq?.[l] ? eq[l].k + eq[l].r : '')).filter(Boolean).join(',');
-    const corpo = (c) => ({ id: c.id, x: r2(c.x), y: r2(c.y), z: r2(c.z), ry: r2(((c.ry % TAU) + TAU) % TAU), vida: c.vida, vidaMax: c.vidaMax,
-      morto: c.morto, anim: c.anim, acao: c.acao, acaoSeq: c.acaoSeq, nome: c.nome });
     this._bfMs = Date.now(); // bfJogador: o relógio da comida, uma vez por foto
-    return {
+    const E = this.inimigos, fi = (e) => this.fotoInimigo(e);
+    // cada corpo sai direto num objeto só (2026-12-07, desempenho do servidor: a foto sai a cada passo para os ~580 corpos, e
+    // cada "...corpo(c)" e "...(cond ? {...} : {})" montava objetos de passagem; na Oracle a foto era ~1,9 ms de ~14 por passo).
+    // O mesmo texto: as mesmas chaves na mesma ordem (a que só entra numa condição entra no mesmo lugar; a que troca de valor,
+    // roupa e esc, fica no lugar da primeira vez), as mesmas contas e as funções chamadas na mesma ordem
+    const f = {
       tempo: r2(this.tempo),
-      jogadores: [...this.jogadores.values()].map((j) => ({ ...corpo(j), vida: Math.round(j.vida), criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
-        roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
-        ...(j.roupaFixa ? { roupa: roupa(j.roupaFixa) } : {}), // a Cecília: aparência fixa do look B (as peças de verdade são outras)
-        semCapacete: !!j.prog.semCapacete,
-        ...(j.espia && this.jogadores.get(j.espia) ? { espia: j.espia } : {}), // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
-        tit: j.prog.tit?.uso || null, // título em uso (aparece em cima da cabeça para todos)
-        cn: this.nomeClaFoto(j), // nome do clã em cima da cabeça (André 2026-11-26)
-        pt: j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0, // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
-        ...(j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca ? { gss: 1 } : {}), // vantagem SS da Guilda: "SS" no nome para todos
-        pack: j.prog.pack?.k || null, veiculo: j.veiculo || null, ...((bd) => (bd ? { bd } : {}))(j.bordo ? this.fotoBordo(j) : null), // bd: o lugar no navio (fotoBordo) // pack nas costas e veículo (os outros veem) // capacete escondido pelo dono: os outros também não veem
-        escudo: j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0, build: j.build, visual: j.visual, aparencia: j.aparencia || null, modo: j.modo, missoes: j.missoes, montado: j.montado || null, caverna: !!j.caverna, ...(j.corrida ? { cr: j.corrida } : {}),
-        cds: Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2(Math.max(0, v - this.tempo))])), bf: this.bfJogador(j), ...(j.bot ? { bot: 1 } : {}),
-        ...(this.racaDe(j) !== RACA_PADRAO ? { raca: this.racaDe(j) } : {}), guerra: j.guerra ? 1 : 0, prot: this.protegido(j) ? 1 : 0, ...(j.radarGuerraAte > this.tempo && !j.bot ? { rg: Math.ceil(j.radarGuerraAte - this.tempo) } : {}) })), // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22) // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra // bot: a Cecília (só o dono conversa)
-      inimigos: this.inimigos.map((e) => ({ ...corpo(e), tipo: e.tipo, v: e.v, nivel: e.nivel, ...(e.hc ? { hc: e.hc, esc: e.esc, cor: e.cor } : {}), ...(e.cr ? { cr: e.cr, ...(e.bm ? { esc: e.esc, bm: e.bm } : {}) } : {}), ef: e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null, bf: this.bfInimigo(e) })),
+      jogadores: [...this.jogadores.values()].map((j) => {
+        const o = { id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(((j.ry % TAU) + TAU) % TAU), vida: Math.round(j.vida), vidaMax: j.vidaMax,
+          morto: j.morto, anim: j.anim, acao: j.acao, acaoSeq: j.acaoSeq, nome: j.nome, criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
+          roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
+          semCapacete: !!j.prog.semCapacete }; // capacete escondido pelo dono: os outros também não veem
+        if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
+        if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
+        o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)
+        o.cn = this.nomeClaFoto(j); // nome do clã em cima da cabeça (André 2026-11-26)
+        o.pt = j.prog.gu?.m === this.guerraMes?.m ? patenteDe(pontosGuerra(j.prog.gu)).i : 0; // Patente de Guerra do mês (escudo em cima da cabeça; 0 = Recruta)
+        if (j.prog.guilda?.r >= 7 && this.vantagensDe(j).marca) o.gss = 1; // vantagem SS da Guilda: "SS" no nome para todos
+        o.pack = j.prog.pack?.k || null; o.veiculo = j.veiculo || null; // pack nas costas e veículo (os outros veem)
+        const bd = j.bordo ? this.fotoBordo(j) : null; if (bd) o.bd = bd; // bd: o lugar no navio (fotoBordo)
+        o.escudo = j.escudo && j.escudo.ate > this.tempo ? j.escudo.n : 0; o.build = j.build; o.visual = j.visual; o.aparencia = j.aparencia || null; o.modo = j.modo; o.missoes = j.missoes; o.montado = j.montado || null; o.caverna = !!j.caverna;
+        if (j.corrida) o.cr = j.corrida;
+        o.cds = Object.fromEntries(Object.entries(j.cds).map(([k, v]) => [k, r2(Math.max(0, v - this.tempo))])); o.bf = this.bfJogador(j);
+        if (j.bot) o.bot = 1; // bot: a Cecília (só o dono conversa)
+        if (this.racaDe(j) !== RACA_PADRAO) o.raca = this.racaDe(j); // Chama x Geada: a raça (só quem não é da Chama) e se está na zona de guerra
+        o.guerra = j.guerra ? 1 : 0; o.prot = this.protegido(j) ? 1 : 0; // guerra/prot sempre (0 ou 1): a foto por área de interesse só manda o que mudou, e o app mira na outra raça por eles (André 2026-11-22)
+        if (j.radarGuerraAte > this.tempo && !j.bot) o.rg = Math.ceil(j.radarGuerraAte - this.tempo);
+        return o;
+      }),
+      inimigos: preguica ? null : E.map(fi), // com preguica: logo abaixo
       // veios das zonas de mineração e árvores já batidos: [id, cargas que sobram, s para voltar] (quem entra depois também vê)
       veios: [...this.veiosComuns].filter(([, v]) => v.volta > this.tempo).map(([id, v]) => [id, v.n, r2(v.volta - this.tempo)]),
       // árvores plantadas (shared/plantio.js): server/visao.js manda só as de perto, uma vez, com o tempo para ficar adulta
@@ -5842,7 +6062,33 @@ export class Simulacao {
       // FASE 1: packs no chão [g, tipo, x, z] e veículos ['c'|'n'|'b', dono, x, z, ry, nv, packs, quebrado, dirigindo]
       carga: this.fotoCarga(),
     };
+    if (preguica) { // a chave inimigos fica no mesmo lugar (redefinir não muda a ordem das chaves)
+      let ini = null;
+      Object.defineProperty(f, 'inimigos', { get: () => (ini ??= E.map(fi)), enumerable: true, configurable: true });
+      Object.defineProperty(f, 'inimigosLeves', { value: new InimigosDaFoto(this, E) });
+    }
+    return f;
   }
+  // um monstro na foto (o que o app recebe dele)
+  fotoInimigo(e) {
+    const o = { id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), ry: r2(((e.ry % TAU) + TAU) % TAU), vida: e.vida, vidaMax: e.vidaMax,
+      morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
+    if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
+    if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
+    o.ef = e.parado > this.tempo ? e.ef : e.lento?.ate > this.tempo ? 'lento' : null; o.bf = this.bfInimigo(e);
+    return o;
+  }
+}
+// os monstros de uma foto com preguica (Simulacao.foto): E é a lista dos monstros na hora da foto. lugares() dá o x e o z
+// de cada um como na foto (r2); foto(i) monta o monstro i (fotoInimigo) na hora em que um celular perto precisa
+class InimigosDaFoto {
+  constructor(sim, E) { this.sim = sim; this.E = E; }
+  lugares() {
+    const E = this.E, n = E.length, X = new Float64Array(n), Z = new Float64Array(n);
+    for (let i = 0; i < n; i++) { X[i] = r2(E[i].x); Z[i] = r2(E[i].z); }
+    return { X, Z };
+  }
+  foto(i) { return this.sim.fotoInimigo(this.E[i]); }
 }
 // packs e transportes (FASE 1): as funções de shared/transporte.js entram na Simulacao
 Object.assign(Simulacao.prototype, Transporte);

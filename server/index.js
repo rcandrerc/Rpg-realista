@@ -166,14 +166,17 @@ class SalaClareira extends Room {
     Object.setPrototypeOf(this.onMessageHandlers, null);
     // 2026-11-16 (ronda dos robôs): o robô 2 com placa lenta caiu na primeira entrada com "seat reservation expired"
     // (15 s do Colyseus). Celular fraco montando o mundo atrás da capa pode passar disso; 45 s não muda nada para quem entra rápido.
-    this.setSeatReservationTime(45);
+    // Firebase 2026-12-07: no Galaxy A15 e no S9 o 2º toque em Entrar caía com 45 a 47 s. Um quadro de 44 s logo depois do
+    // toque segurava a resposta da sala (ela chega numa linha à parte, mas só é lida no quadro seguinte) e a conexão abria
+    // com a vaga já vencida. 120 s: a vaga é só um lugar guardado na sala, não põe nada no mundo.
+    this.setSeatReservationTime(120);
     this.sim = new Simulacao(MAPA_CLAREIRA);
     partes.instrumentar(this.sim); // só mede o tempo de cada parte do passo (server/partes-passo.js); nada muda no jogo
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)
     // medidor (André 2026-12-03, materiais dos passes das dungeons): o que cada jogador de gente coletou e criou, e as corridas
     this.sim.aoHistoria = (j, ev, d) => medidor.historia(j, ev, d);
     this.sim.aoCorrida = (j, c) => medidor.corrida(j, c);
-    this.visao = new Visao((id) => this.sim.coletaveis.get(id)); // veios e árvores: só os de perto (onde está cada um); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
+    this.visao = new Visao((id) => this.sim.coletaveis.get(id), () => this.sim.coletaveis); // veios e árvores: só os de perto (onde está cada um; o lugar guardado enquanto os coletáveis não mudam); cada app Godot novo recebe só o que está perto do herói dele (server/visao.js)
     partes.instrumentarDentro(this.sim, this.visao); // e por dentro das partes (teto, parede à frente, alvo, envio...): 1 passo a cada 5, só mede
     partes.instrumentarRaras(this.sim); // e as contas raras que podem segurar um passo inteiro (bot procurando onde plantar, bases...): toda chamada, só mede
     // Vila dos Lotes: dono, peças e horta guardados no servidor; a compra confere no banco (vale entre salas)
@@ -208,6 +211,7 @@ class SalaClareira extends Room {
     if (contas && salas.size === 1) this.npcsForaDoMundo(true); // primeira sala aberta: os aventureiros fora do mundo evoluem pelo tempo vazio
     if (contas) { this.sim.carregarBosses(contas.lerMundo('bosses')); this.sim.aoBosses = (est) => contas.gravarMundo('bosses', est); }
     if (contas) { this.sim.carregarGuerraMes(contas.lerMundo('guerra_mes')); this.sim.aoGuerraMes = (est) => contas.gravarMundo('guerra_mes', est); } // Patente de Guerra: o placar do mês (shared/patente.js)
+    if (contas) this.sim.nomesContas = () => contas.nomesEmUso(); // nome único dos recrutas (André 2026-12-08): heróis e recrutas de todas as contas
     if (contas) { this.sim.aoClasNpc = (est) => contas.gravarMundo('clas_npc', est); this.sim.carregarClasNpc(contas.lerMundo('clas_npc')); } // clãs bot: os recrutas do Gael (shared/cla.js)
     // bases dos clãs (André 2026-11-22, shared/base.js): todas as salas no mesmo registro; terreno novo só na base
     if (contas) { this.sim.carregarBases(contas.lerMundo('bases_cla')); this.sim.aoBases = (est) => contas.gravarMundo('bases_cla', est); this.sim.soBaseCla = true;
@@ -526,7 +530,7 @@ class SalaClareira extends Room {
     medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     partes.fechar('medidor', tMedidor);
-    const foto = this.sim.foto();
+    const foto = this.sim.foto(true); // os monstros só montados para quem precisa (Simulacao.foto: preguica; o mesmo envio)
     let fotoJson = null;
     let perto = null; // área de interesse: preparada uma vez por passo, só se alguém pediu
     const tEnvio = partes.abrir(); // o envio do mundo para cada celular (área de interesse, JSON, modo leve)

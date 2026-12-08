@@ -73,6 +73,8 @@ func _do_alvo() -> Dictionary:
 		return {}
 	if not e.has("no") or not is_instance_valid(e.no) or not e.no.visible or str(e.get("estado", "")) == "morto":
 		return {}
+	if e.get("veic", false): # carrinho ou mercante mirado (transporte.gd quadro): "Carrinho de Fulano" e a vida em %
+		return m.transporte.quadro(e) if m.transporte else {}
 	if e.get("duelo", false): # o outro do duelo (duelo.gd alvo): números do servidor (online.gd)
 		var o = m.online.outros.get(str(e.get("id", ""))) if m.online else null
 		if o == null:

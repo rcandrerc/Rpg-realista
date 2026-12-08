@@ -2,6 +2,7 @@ extends Node
 const ZonaInicial = preload("res://zona_inicial.gd") # rota segura do pack (preco)
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
 const Triplanar = preload("res://triplanar.gd") # material triplanar que compila na PowerVR (Moto G54): 1 varying só
+const Malhas = preload("res://malhas.gd") # juntar malhas sem ler da placa (o jogo não espera o desenho)
 # FASE 1 (André 2026-11-08/09): packs e transportes, cópia do Quimera. Quem decide é o servidor (shared/transporte.js);
 # aqui ficam os modelos (pack nas costas, packs no chão, carrinho, barquinho e navio), o botão do veículo, o painel do
 # pack e do carrinho (como o #packc do Quimera), a janela do mercador e o jeito de dirigir (andar.gd passo_veiculo).
@@ -457,24 +458,26 @@ func modelo_carrinho(nv: int) -> Node3D:
 	_sombra(g)
 	return g
 
-# junta as malhas filhas de mesmo material numa só (menos chamadas de desenho no celular)
+# junta as malhas filhas de mesmo material numa só (menos chamadas de desenho no celular). Ronda 2026-12-08: pela
+# malhas.gd Junta (os mesmos vértices do SurfaceTool), que lê cada formato de peça da placa uma vez só por abertura do
+# jogo; o SurfaceTool.append_from lia de volta cada peça, e cada leitura faz o jogo esperar o desenho
 func _juntar(pai: Node3D) -> void:
 	var por_mt := {}
 	for c in pai.get_children():
 		if c is MeshInstance3D and c.visible and c.get_child_count() == 0:
 			var mt: Material = c.material_override
 			if not por_mt.has(mt):
-				var st := SurfaceTool.new()
-				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				por_mt[mt] = st
-			(por_mt[mt] as SurfaceTool).append_from(c.mesh, 0, c.transform)
+				var j = Malhas.Junta.new()
+				j.normais_pela_base = true # as normais como o SurfaceTool fazia (o rolo de corda do navio é esticado)
+				por_mt[mt] = j
+			por_mt[mt].append_from(c.mesh, 0, c.transform)
 	for c in pai.get_children():
 		if c is MeshInstance3D and c.get_child_count() == 0:
 			pai.remove_child(c)
 			c.free()
 	for mt in por_mt:
 		var mi := MeshInstance3D.new()
-		mi.mesh = (por_mt[mt] as SurfaceTool).commit()
+		mi.mesh = por_mt[mt].commit()
 		mi.material_override = mt
 		pai.add_child(mi)
 
@@ -2315,6 +2318,9 @@ func atualizar(carga) -> void:
 			chao[g].no.queue_free()
 			chao.erase(g)
 	var vv := {}
+	if carga.has("nomes") and carga.nomes is Dictionary: # nome e raça dos donos (de tempos em tempos; o app guarda)
+		for k in carga.nomes:
+			nomes_donos[str(k)] = carga.nomes[k]
 	var eu := str(m.online.meu_id) if m.online and "meu_id" in m.online else ""
 	for e in carga.get("veic", []):
 		var tipo := str(e[0])
@@ -2328,7 +2334,7 @@ func atualizar(carga) -> void:
 				_guardar_veic(v)
 			v = _tirar_veic(tipo, nv)
 			if v.is_empty():
-				var no: Node3D = modelo_carrinho(nv) if tipo == "c" else modelo_barquinho() if tipo == "b" else modelo_navio()
+				var no: Node3D = veiculo_no(tipo, nv)
 				m.add_child(no)
 				v = {"no": no, "tipo": tipo, "nv": nv}
 			v.dono = dono
@@ -2339,6 +2345,10 @@ func atualizar(carga) -> void:
 		v.dirigindo = int(e[8]) == 1
 		v.quebrado = int(e[7]) == 1
 		v.eu = dono == eu
+		v.vida_pct = int(e[11]) if (e as Array).size() > 11 else 100 # % de vida (servidor, shared/transporte.js fotoCarga)
+		v.seguro = (e as Array).size() > 12 and int(e[12]) == 1 # na zona segura: ninguém mira
+		v.n_packs = (e[6] as Array).size()
+		_placa(v, chave)
 		if tipo == "c":
 			_por_packs(v.no, e[6], 2, Vector2(0.62, 0.55), 0.6)
 		elif tipo == "n":
@@ -2358,12 +2368,198 @@ func atualizar(carga) -> void:
 			_guardar_veic(veic[k])
 			veic.erase(k)
 
+# ---------- placa e alvo do carrinho e do mercante (André 2026-12-07: "tem que acrescentar target ao carrinho e ao
+# mercante para a gente poder mirar. Pelo menos eles miram, mas eu não consigo. E o nome de quem é o proprietário") ----------
+# Placa: o nome do dono em cima do veículo, como nos heróis (main.gd barra_vida), com a barra de vida quando apanhou.
+# Cor: o meu verde; dos outros a mesma do nome dos heróis (online.gd cor_nome: minha raça azul, a outra vermelho). Some a 60 m como os nomes dos heróis.
+# Alvo: o carrinho PARADO e o mercante da outra raça, com ou sem pack (André 2026-12-07), fora da zona segura, com
+# eu na zona de guerra: a MESMA regra dos bots (o servidor confere tudo de novo: shared/transporte.js veiculoAtacavel).
+# O alvo é um ponto (nó vazio filho do main.gd, como o corpo dos outros) que fica no veículo; no mercante, no costado
+# mais perto do herói (13 m de navio: a espada alcança a lateral, não o meio). Atualizado 10 vezes por segundo.
+var nomes_donos := {} # id do dono -> [nome, raça] (foto, carga.nomes)
+const PLACA_Y := {"c": 2.05, "n": 3.6}
+const COR_MEU := Color(0.72, 1.0, 0.7)
+const COR_ALIADO := Color(0.78, 0.9, 1.0)
+const COR_INIMIGO := Color(1.0, 0.55, 0.45)
+func _raca_dono(dono: String) -> String:
+	var d = nomes_donos.get(dono)
+	if d is Array and d.size() > 1:
+		return str(d[1])
+	var o = m.online.outros.get(dono) if m.online else null
+	return str(o.get("raca", "")) if o is Dictionary else ""
+
+func _mesma_raca(r: String) -> bool: # o app guarda "" para a Chama (online.gd eu_raca)
+	var a := "" if r == "chama" else r
+	var b := "" if str(m.online.eu_raca) == "chama" else str(m.online.eu_raca)
+	return a == b
+
+func _placa(v: Dictionary, _chave: String) -> void:
+	if not (v.tipo == "c" or v.tipo == "n"):
+		return
+	# FPS: a foto chega 20 vezes por segundo para cada veículo; o texto e a cor só mudam quando muda o dono, o nome ou a
+	# minha raça, e a barra só quando muda a vida
+	var d = nomes_donos.get(str(v.dono))
+	var nome: String = str(d[0]) if d is Array and d.size() > 0 else ""
+	var k: String = str(v.dono) + "|" + nome + "|" + str(m.online.eu_raca if m.online else "") + ("|eu" if v.eu else "")
+	if not is_instance_valid(v.get("placa")) or v.get("placa_no") != v.no:
+		for f in v.no.get_children(): # veio da guarda com a placa de outro dono: refaz
+			if f.has_meta("placa"):
+				f.queue_free()
+		var antes: int = v.no.get_child_count()
+		var barra: MeshInstance3D = m.barra_vida(v.no, "", COR_INIMIGO)
+		m.nome_legivel(v.no)
+		var y: float = PLACA_Y[v.tipo]
+		for i in range(antes, v.no.get_child_count()):
+			var f: Node3D = v.no.get_child(i)
+			f.set_meta("placa", true)
+			f.position.y = y
+			if f is Label3D:
+				v.placa = f
+				f.no_depth_test = v.tipo == "n" # no mercante a vela tapava o nome
+		v.placa_no = v.no
+		v.barra = barra
+		v.barra_fundo = barra.get_parent().get_child(barra.get_index() - 1)
+		v.placa_k = ""
+		v.placa_pct = -1
+	if v.placa_k != k:
+		v.placa_k = k
+		var cor: Color = COR_MEU if v.eu else m.online.cor_nome(_raca_dono(str(v.dono))) if m.online else COR_ALIADO # a mesma cor do nome dos heróis
+		v.placa_txt = "" if nome == "" else (Idioma.t("Carrinho de %s") if v.tipo == "c" else Idioma.t("Mercante de %s")) % nome
+		v.placa.text = v.placa_txt
+		v.placa.modulate = cor
+		(v.barra.material_override as StandardMaterial3D).albedo_color = cor.darkened(0.15)
+		v.placa_pct = -1
+	var pct: int = int(v.get("vida_pct", 100)) if not v.quebrado else 100
+	if pct != v.placa_pct:
+		v.placa_pct = pct
+		v.barra.visible = pct < 100
+		v.barra_fundo.visible = pct < 100
+		v.barra.scale.x = maxf(0.001, pct / 100.0)
+
+# pode mirar agora (a mesma conta do servidor, só para o app não oferecer o que o servidor recusa)
+func _atacavel(v: Dictionary) -> bool:
+	if v.eu or v.quebrado or v.seguro or not (m.online and m.online.ligado and m.online.eu_guerra):
+		return false
+	if v.tipo == "c" and v.dirigindo: # quem dirige é gente: mira nele (o carrinho apanha por ele)
+		return false
+	if not (v.tipo == "c" or v.tipo == "n") or not v.no.visible:
+		return false
+	var dono := str(v.dono)
+	if not nomes_donos.has(dono) and not m.online.outros.has(dono): # ainda não sei a raça do dono
+		return false
+	return not _mesma_raca(_raca_dono(dono))
+
+func _alvo_de(v: Dictionary) -> Dictionary:
+	if not v.has("alvo"):
+		var p := Node3D.new()
+		p.name = "alvo_veic"
+		p.scale = Vector3.ONE * (2.4 if v.tipo == "c" else 1.4) # a marca no chão (combate.gd marcar) em volta do carrinho
+		m.add_child(p)
+		var id := "veic:%s:%s" % [str(v.tipo), str(v.dono)]
+		v.alvo = {"no": p, "estado": "vivo", "duelo": true, "veic": true, "id": id, "tipo_v": str(v.tipo), "dono": str(v.dono)}
+	return v.alvo
+
+func _soltar_alvo(v: Dictionary) -> void:
+	if v.has("alvo"):
+		v.alvo.estado = "morto"
+		if is_instance_valid(v.alvo.no):
+			v.alvo.no.queue_free()
+		v.erase("alvo")
+
+var _alvo_t := 0.0
+# 10 vezes por segundo: os alvos de veículo seguem o veículo (e o costado mais perto do herói)
+func _passo_alvos(dt: float) -> void:
+	_alvo_t -= dt
+	if _alvo_t > 0.0:
+		return
+	_alvo_t = 0.1
+	var hp: Vector3 = m.heroi.position
+	for chave in veic:
+		var v: Dictionary = veic[chave]
+		if not _atacavel(v):
+			if v.has("alvo"):
+				v.alvo.estado = "morto"
+				v.alvo.no.visible = false
+			continue
+		var a := _alvo_de(v)
+		a.estado = "vivo"
+		a.no.visible = true
+		var c: Vector3 = v.no.global_position
+		if v.tipo == "n": # costado mais perto (shared/transporte.js pontoCasco; mesmas medidas do convés: _nav_largura)
+			var s := sin(float(v.ry))
+			var co := cos(float(v.ry))
+			var dx: float = hp.x - c.x
+			var dz: float = hp.z - c.z
+			var lz: float = clampf(dx * s + dz * co, -NAV_L + 0.1, NAV_L - 0.6)
+			var w: float = _nav_largura(lz, NAV_CONVES) + 0.28
+			var lx: float = clampf(dx * co - dz * s, -w, w)
+			a.no.position = Vector3(c.x + lx * co + lz * s, clampf(hp.y, c.y, c.y + NAV_CONVES + 1.0), c.z - lx * s + lz * co)
+		else:
+			a.no.position = Vector3(c.x, c.y, c.z)
+
+# o alvo de veículo mais perto (main.gd mais_perto: só quando não tem monstro nem gente)
+func alvo_veic(pos: Vector3, max_d: float, filtro := Callable()):
+	var melhor = null
+	var md := max_d
+	for chave in veic:
+		var v: Dictionary = veic[chave]
+		if not v.has("alvo") or str(v.alvo.estado) == "morto":
+			continue
+		var d: float = v.alvo.no.position.distance_to(pos)
+		if d < md and (not filtro.is_valid() or filtro.call(v.alvo.no.position)):
+			md = d
+			melhor = v.alvo
+	return melhor
+
+# todos os alvos de veículo até max_d (botão Trocar alvo e o toque na tela)
+func alvos_veic(pos: Vector3, max_d: float) -> Array:
+	var l: Array = []
+	for chave in veic:
+		var v: Dictionary = veic[chave]
+		if v.has("alvo") and str(v.alvo.estado) != "morto" and v.alvo.no.position.distance_to(pos) <= max_d:
+			l.append(v.alvo)
+	return l
+
+func _veic_do_alvo(e) -> Dictionary:
+	if not (e is Dictionary) or not e.get("veic", false):
+		return {}
+	var v: Dictionary = veic.get(str(e.tipo_v) + ":" + str(e.dono), {})
+	return v if v.get("alvo") == e else {}
+
+# main.gd alvo_pk_ok: o veículo mirado ainda vale
+func alvo_valido(e) -> bool:
+	var v := _veic_do_alvo(e)
+	return not v.is_empty() and str(e.estado) != "morto" and _atacavel(v)
+
+# alvo_quadro.gd: o quadro do alvo à esquerda (nome do dono e vida em %)
+func quadro(e) -> Dictionary:
+	var v := _veic_do_alvo(e)
+	if v.is_empty() or str(e.estado) == "morto":
+		return {}
+	return {"nome": str(v.get("placa_txt", "")) if str(v.get("placa_txt", "")) not in ["", "-"] else Idioma.frase("Carrinho de carga" if v.tipo == "c" else "Navio mercante"),
+		"nivel": 0, "vida": float(v.get("vida_pct", 100)), "max": 100.0, "cor": COR_INIMIGO}
+
+# o servidor confirmou um golpe no veículo (evento "dano" com alvo "veic:..."): o número sai em cima dele
+func dano(ev: Dictionary, meu: bool) -> void:
+	var a := str(ev.alvo).split(":", true, 2)
+	if a.size() < 3:
+		return
+	var v: Dictionary = veic.get(a[1] + ":" + a[2], {})
+	if v.is_empty():
+		return
+	var p: Vector3 = v.alvo.no.position if v.has("alvo") else v.no.global_position
+	var crit: bool = ev.get("crit", false) == true
+	m.fx.numero(p + Vector3(0, 1.0, 0), ev.n, Color(1, 0.72, 0.25) if crit else Color(1, 0.95, 0.6), crit)
+	if meu:
+		m.trabalho.combate()
+
 # Veículos guardados (André 2026-11-15, travadas): montar carrinho, barco ou navio é feito peça por peça aqui no jogo e
 # levava ~240 ms num quadro no Poco X7 toda vez que um aparecia (rx:carga). Quem sai da visão fica escondido e o
 # próximo do mesmo tipo e nível usa o mesmo, como os corpos dos jogadores (online.gd _soltar_corpo).
 const VEIC_GUARDADOS := 2
 var _veic_guardados := {} # "tipo:nv" -> [v]
 func _guardar_veic(v: Dictionary) -> void:
+	_soltar_alvo(v) # o alvo de mirar era do dono de antes
 	if not is_instance_valid(v.get("no")):
 		return
 	var k := "%s:%d" % [str(v.tipo), int(v.nv)]
@@ -2387,7 +2583,7 @@ func aquecer_em(p: Vector3, lado: Vector3) -> Array:
 		nv = maxi(1, int(c.get("lv", 1)))
 	var i := 0
 	for par in [["c", nv], ["b", 1], ["n", 1]]:
-		var no: Node3D = modelo_carrinho(par[1]) if par[0] == "c" else modelo_barquinho() if par[0] == "b" else modelo_navio()
+		var no: Node3D = veiculo_no(par[0], par[1]) # o molde de cada um fica pronto aqui, atrás da capa
 		m.add_child(no)
 		no.global_position = p + lado * (float(i) - 1.0) * 4.0
 		l.append({"no": no, "tipo": par[0], "nv": par[1]})
@@ -2398,6 +2594,47 @@ func guardar_aquecidos(l: Array) -> void:
 	for v in l:
 		_guardar_veic(v)
 
+# Ronda 2026-12-08 (Poco do André, 08:45 às 10:21): a foto traz os veículos de todo mundo, em qualquer lugar do mapa, e cada
+# carrinho ou navio novo era montado peça por peça (~110 nós, ~90 malhas) num quadro só: 284-319 ms (rx:carga). Agora
+# o primeiro de cada tipo e nível vira o molde (fica fora do mundo) e os outros saem cópia dele: nós novos com as mesmas
+# malhas e materiais (no PC, 2-4 ms a cópia contra 6-52 ms montando). A lista das rodas (meta "rodas") aponta para as
+# rodas do molde: a cópia ganha a dela, achada pelos mesmos índices dos filhos.
+var _moldes := {} # "tipo:nv" -> [molde (Node3D fora da árvore), caminhos das rodas (índices dos filhos)]
+func veiculo_no(tipo: String, nv: int) -> Node3D:
+	var k := "%s:%d" % [tipo, nv]
+	var e = _moldes.get(k)
+	if e == null or not is_instance_valid(e[0]):
+		var molde: Node3D = modelo_carrinho(nv) if tipo == "c" else modelo_barquinho() if tipo == "b" else modelo_navio()
+		var cam: Array = []
+		for piv in molde.get_meta("rodas", []):
+			cam.append(_indices_ate(molde, piv))
+		e = [molde, cam]
+		_moldes[k] = e
+	var no: Node3D = (e[0] as Node3D).duplicate()
+	if not (e[1] as Array).is_empty():
+		var rodas: Array = []
+		for c: PackedInt32Array in e[1]:
+			var n: Node = no
+			for i in c:
+				n = n.get_child(i)
+			rodas.append(n)
+		no.set_meta("rodas", rodas)
+	return no
+
+func _indices_ate(raiz: Node, n: Node) -> PackedInt32Array:
+	var l := PackedInt32Array()
+	while n != raiz:
+		l.insert(0, n.get_index())
+		n = n.get_parent()
+	return l
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: # os moldes ficam fora da árvore: saem junto com o transporte
+		for k in _moldes:
+			if is_instance_valid(_moldes[k][0]):
+				(_moldes[k][0] as Node).free()
+		_moldes.clear()
+
 func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 	var l: Array = _veic_guardados.get("%s:%d" % [tipo, nv], [])
 	while not l.is_empty():
@@ -2406,6 +2643,8 @@ func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 			v.no.visible = true
 			v.vel = 0.0
 			v.erase("partes") # as caixas do carrinho são refeitas no lugar novo
+			v.erase("parado_k") # e assenta de novo no lugar novo (_assentado)
+			v.erase("movel")
 			if v.has("pontos"):
 				v.pontos = [] # o rastro do barco começa de novo onde ele aparece
 			return v
@@ -2502,6 +2741,7 @@ func _process(dt: float) -> void:
 func _process_parte(dt: float) -> void:
 	if m.heroi == null or V.is_empty():
 		return
+	_passo_alvos(dt)
 	# meu veículo segue o herói (o servidor manda a posição dele 20 vezes por segundo; a minha eu já sei)
 	var hp: Vector3 = m.heroi.position
 	var meu_k: String = m.mov.veiculo.get("k", "")
@@ -2515,6 +2755,12 @@ func _process_parte(dt: float) -> void:
 	for chave in veic:
 		var v: Dictionary = veic[chave]
 		var no: Node3D = v.no
+		# FPS (Poco do André, 08/12: parado na base Brasil, o "transporte" pesava 36 a 111 ms por segundo, com os carrinhos
+		# dos líderes parados nas bases): carrinho parado que já assentou (_assentado) não tem nada para mexer no quadro, a
+		# conta de baixo daria o mesmo. As caixas dele seguem no chão (terreno.gd moveis)
+		if v.tipo == "c" and not v.dirigindo and _assentado(v, dt):
+			moveis_novos.append(v.movel)
+			continue
 		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto
 		var pisa = null
 		if a_pe and (v.tipo == "c" or v.tipo == "n") and v.has("partes"):
@@ -2553,8 +2799,9 @@ func _process_parte(dt: float) -> void:
 		if v.tipo == "c":
 			var partes_antes: Array = v.get("partes", [])
 			v.partes = _partes(v)
+			v.movel = {"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes}
 			if not dirigindo_eu:
-				moveis_novos.append({"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes})
+				moveis_novos.append(v.movel)
 			if pisa != null:
 				_levar(partes_antes, v.partes, pisa)
 		elif v.tipo == "n": # navio sólido (André 2026-11-21): convés, amurada, mastros e a carga viram chão e parede
@@ -2574,6 +2821,8 @@ func _process_parte(dt: float) -> void:
 				if v.tipo == "b":
 					_remar(v, corpo, dt)
 				_rastro(v, no, dt)
+		if v.tipo == "c":
+			_mexeu(v, no)
 		# quem está sentado nele (o carrinho e o barquinho; no navio o herói fica de pé no leme)
 		if v.dirigindo and v.tipo != "n":
 			if dirigindo_eu:
@@ -2633,6 +2882,35 @@ func _process_parte(dt: float) -> void:
 					_perto_g = g
 		m.hud.mostrar_botao("pegar_pack", _perto_g != "")
 		_atualizar_painel()
+
+# Carrinho assentado (FPS, Poco do André 08/12): ninguém dirige, o servidor manda o mesmo lugar, quebrado ou não igual, e o
+# nó não mexeu (_mexeu) por PARADO_S segundos (as molas do quadro a quadro já pararam: a mais lenta, a velocidade das
+# rodas, é dt * 6). Aí o quadro dele não refaz nada: chão, inclinação, rodas, motor e caixas dariam o mesmo. A cada
+# PARADO_CONFERE segundos ele faz a conta inteira de novo num quadro: se o chão embaixo mudou (base, casa nova), o nó
+# mexe e ele volta a fazer a conta todo quadro até assentar de novo.
+const PARADO_S := 2.0
+const PARADO_CONFERE := 0.5
+func _assentado(v: Dictionary, dt: float) -> bool:
+	var k := Vector4(float(v.x), float(v.z), float(v.ry), 1.0 if v.quebrado else 0.0)
+	if not v.has("parado_k") or v.parado_k != k:
+		v.parado_k = k
+		v.parado_t = 0.0
+		return false
+	v.parado_t = float(v.get("parado_t", 0.0)) + dt
+	if float(v.parado_t) < PARADO_S or not v.has("movel"):
+		return false
+	# cada um num pedaço diferente do meio segundo: os carrinhos que assentaram juntos não conferem todos no mesmo quadro
+	v.confere_t = float(v.get("confere_t", randf() * PARADO_CONFERE)) - dt
+	if float(v.confere_t) > 0.0:
+		return true
+	v.confere_t = PARADO_CONFERE
+	return false
+
+func _mexeu(v: Dictionary, no: Node3D) -> void:
+	var xf: Transform3D = no.transform
+	if not v.has("parado_xf") or not (v.parado_xf as Transform3D).is_equal_approx(xf):
+		v.parado_t = 0.0
+	v.parado_xf = xf
 
 # Carrinho sólido (André 2026-11-13): as caixas de shared/transporte.js caixasCarrinho, no trator e na carreta (que gira
 # no engate). terreno.gd usa o topo delas como chão. A conta da carreta é a mesma do servidor.

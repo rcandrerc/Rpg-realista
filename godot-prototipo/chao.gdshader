@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_disabled;
+render_mode diffuse_burley, specular_disabled;
 // Chão da vila como no site: grama pintada, e a máscara da vila mistura trilhas de terra e a praça de pedra
 uniform sampler2D grama_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D terra_tex : source_color, filter_linear_mipmap, repeat_enable;

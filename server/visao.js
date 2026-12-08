@@ -53,24 +53,49 @@ class Corpo {
   get m() { return (this._m ??= pedaco(this.c, this.km)); }
   get f() { return (this._f ??= pedaco(this.c, this.kf)); }
 }
-// um veio ou árvore batida da foto: a chave (cargas@hora de voltar) e o texto dele só saem quando um celular perto precisa
-// (paraJogador). Antes saíam para todos a cada passo (2026-12-07, desempenho do servidor: a árvore volta em 24 h e o banco
-// guarda, então na Oracle quase todas as ~2.850 estão na lista; ~1 ms por passo só nisso). A mesma chave e o mesmo texto:
-// a foto não muda até o fim do envio
-class Veio {
-  constructor(v, c, tempo) { this.v = v; this.id = v[0]; this.x = c.x; this.z = c.z; this.t = tempo; this._k = this._s = null; }
-  get k() { return (this._k ??= this.v[1] + '@' + Math.round(this.t + this.v[2])); }
-  get s() { return (this._s ??= JSON.stringify(this.v)); }
+// os veios e árvores batidos da foto (F = foto.veios) com o lugar de cada um lado a lado, na mesma ordem (x, z; tem: onde()
+// achou o lugar, Visao.lugaresVeios). A chave do veio i (cargas@hora de voltar) e o texto dele só saem quando um celular perto
+// precisa (paraJogador), uma vez por passo. Antes saíam para todos a cada passo (2026-12-07, desempenho do servidor: a árvore
+// volta em 24 h e o banco guarda, então na Oracle quase todas as ~2.850 estão na lista; ~1 ms por passo só nisso). A mesma
+// chave e o mesmo texto: a foto não muda até o fim do envio
+class VeiosDaFoto {
+  constructor(F, tempo, x, z, tem) { this.F = F; this.t = tempo; this.x = x; this.z = z; this.tem = tem; this.ks = []; this.ss = []; }
+  k(i) { return (this.ks[i] ??= this.F[i][1] + '@' + Math.round(this.t + this.F[i][2])); }
+  s(i) { return (this.ss[i] ??= JSON.stringify(this.F[i])); }
+}
+// os monstros da foto: o lugar (X, Z) de todos e o corpo (Corpo) só de quem algum celular vê. A foto do passo do servidor
+// (Simulacao.foto com preguica) traz inimigosLeves: E são os monstros da simulação e cada um só é montado (fotoInimigo)
+// quando um celular perto precisa (2026-12-08, desempenho do servidor: a foto montava os ~540 monstros a cada passo, ~0,6 ms
+// na Oracle, e o celular só vê os de até 92 m). Foto sem isso (testes, foto montada à mão): E é a lista foto.inimigos e o
+// lugar é o x e o z de cada um, como antes. O mesmo monstro: a foto não muda até o fim do envio
+class MonstrosDaFoto {
+  constructor(foto) {
+    const L = foto.inimigosLeves;
+    if (L) { this.L = L; this.E = L.E; const { X, Z } = L.lugares(); this.X = X; this.Z = Z; }
+    else { this.L = null; this.E = foto.inimigos; this.X = this.E.map((o) => o.x); this.Z = this.E.map((o) => o.z); }
+    this.cs = []; this.idx = null;
+  }
+  corpo(i) { return (this.cs[i] ??= new Corpo(this.L ? this.L.foto(i) : this.E[i], K_MUDA_I, K_FIXO_I)); }
+  // o monstro com esse id (o último da lista, como no Map de antes, em que o último ganhava), ou -1
+  achar(id) {
+    if (!this.idx) { const E = this.E, m = (this.idx = new Map()); for (let i = 0; i < E.length; i++) m.set(E[i].id, i); }
+    const i = this.idx.get(id);
+    return i === undefined ? -1 : i;
+  }
 }
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export class Visao {
   // onde(id) -> {x, z} do veio ou da árvore (Simulacao.coletaveis). Sem ele, a lista inteira vai para todos (como antes).
-  constructor(onde = null) {
+  // coletaveis() -> o Map em que o onde() procura (o MapaContado da Simulacao): com ele, o lugar de cada veio batido fica
+  // guardado de um passo para o outro enquanto o Map não muda (lugaresVeios)
+  constructor(onde = null, coletaveis = null) {
     this.vendo = new Map(); // sessionId -> Map(id do corpo -> { m: parte que muda, f: parte fixa }) do que ele já recebeu
     this.plantasVistas = new Map(); // sessionId -> Set(ids das árvores plantadas que ele já recebeu)
     this.veiosVistos = new Map(); // sessionId -> Map(id do veio -> chave "cargas@hora de voltar") do que ele já recebeu
     this.onde = onde;
+    this.coletaveis = coletaveis;
+    this.lugares = null; // o lugar de cada veio da foto anterior: { M, mudou, ids, x, z, tem } (lugaresVeios)
     this.passos = 0;
   }
 
@@ -81,7 +106,7 @@ export class Visao {
     this.passos++;
     // de 30 em 30 s os veios de perto vão de novo (seguro barato: o app ignora o que já sabia; cobre um app que refez a mata)
     if (this.passos % 600 === 0) for (const vv of this.veiosVistos.values()) vv.clear();
-    const pos = new Map(); // id -> {x, z} (para achar onde aconteceu o evento que só diz "id" ou "alvo")
+    const pos = new Map(); // id -> jogador da foto (para achar onde aconteceu o evento que só diz "id" ou "alvo")
     const jogadores = [];
     let total = 0;
     for (const j of foto.jogadores) {
@@ -90,13 +115,16 @@ export class Visao {
       total++;
       jogadores.push(new Corpo(j, K_MUDA_J, K_FIXO_J));
     }
-    const inimigos = foto.inimigos.map((e) => { pos.set(e.id, e); return new Corpo(e, K_MUDA_I, K_FIXO_I); });
+    // monstros: o lugar de todos, o corpo só de quem um celular vê (MonstrosDaFoto). Com o mesmo id, o monstro ganha do
+    // jogador (antes os dois iam no mesmo Map, o monstro depois)
+    const mob = new MonstrosDaFoto(foto);
+    const lugar = (id) => { const i = mob.achar(id); return i >= 0 ? mob.corpo(i).c : pos.get(id); };
     const evs = [];
     for (const ev of eventos) {
       let x = ev.x, z = ev.z;
       if (typeof x !== 'number' || typeof z !== 'number') {
-        const o = pos.get(ev.id ?? ev.alvo);
-        if (o) { x = o.x; z = o.z; } else { x = z = null; } // sem lugar (nível, veio...): vai para todos
+        const q = ev.id ?? ev.alvo, i = mob.achar(q), o = i >= 0 ? null : pos.get(q);
+        if (i >= 0) { x = mob.X[i]; z = mob.Z[i]; } else if (o) { x = o.x; z = o.z; } else { x = z = null; } // sem lugar (nível, veio...): vai para todos
       }
       evs.push({ para: ev.para, x, z, s: JSON.stringify(ev) });
     }
@@ -107,26 +135,45 @@ export class Visao {
     // spots de pesca e carga (packs no chão, carrinhos e navios: FASE 1) vão iguais para todos
     // veios: com onde(), cada um leva o lugar e a chave (muda quando outro bate ou quando a hora de voltar muda)
     let veios = null, veiosL = null;
-    if (this.onde) {
-      veiosL = [];
-      for (const v of foto.veios || []) {
-        const c = this.onde(v[0]);
-        if (c) veiosL.push(new Veio(v, c, foto.tempo));
-      }
-    } else veios = JSON.stringify(foto.veios || []);
-    // de 1 em 1 s: quem voltou sai da memória de cada jogador (ids que ainda estão caídos)
-    const veiosIds = veiosL && this.passos % 20 === 0 ? new Set(veiosL.map((v) => v.id)) : null;
+    if (this.onde) veiosL = this.lugaresVeios(foto.veios || [], foto.tempo);
+    else veios = JSON.stringify(foto.veios || []);
+    // de 1 em 1 s: quem voltou sai da memória de cada jogador (ids que ainda estão caídos, com lugar)
+    let veiosIds = null;
+    if (veiosL && this.passos % 20 === 0) { veiosIds = new Set(); const { F, tem } = veiosL; for (let i = 0; i < F.length; i++) if (tem[i]) veiosIds.add(F[i][0]); }
     // árvores plantadas (shared/plantio.js): cada uma vai uma vez para quem chega perto; a que some vai como [id]
     const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? new Set(plantas.map((p) => p.id)) : null;
-    return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, pos, jogadores, inimigos, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
+    return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, lugar, jogadores, mob, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
+  }
+
+  // o lugar (x, z) de cada veio da foto F, na ordem dela (VeiosDaFoto). Com coletaveis(), o lugar lido no passo anterior vale
+  // de novo enquanto aquele Map não muda (o mesmo Map e o mesmo mudou): os coletáveis nunca mudam de lugar (árvore, veio,
+  // pedra solta e árvore plantada só entram e saem do Map), então o onde() daria o mesmo. A foto.veios sai na ordem do
+  // veiosComuns (um Map: quem entra vai para o fim, quem volta some do meio), então quase todo veio está na mesma posição
+  // da lista anterior ou até 3 adiante. O resto (veio novo, Map mudou, sem coletaveis) pergunta onde(id) como antes
+  // (2026-12-08, desempenho do servidor: o onde() de cada um dos ~1.700 veios batidos a cada passo, mais um objeto por
+  // veio, eram ~3/4 do preparar, ~0,9 ms por passo na Oracle)
+  lugaresVeios(F, tempo) {
+    const n = F.length, x = new Float64Array(n), z = new Float64Array(n), tem = new Uint8Array(n), ids = new Array(n);
+    const M = this.coletaveis ? this.coletaveis() : null, mud = M ? M.mudou : undefined, A = this.lugares;
+    const vale = !!A && !!M && A.M === M && typeof mud === 'number' && A.mudou === mud, pn = vale ? A.ids.length : 0;
+    for (let i = 0, j = 0; i < n; i++) {
+      const id = F[i][0]; ids[i] = id;
+      let a = -1;
+      for (let d = j, fim = Math.min(pn, j + 4); d < fim; d++) if (A.ids[d] === id) { a = d; break; } // o mesmo veio na lista anterior
+      if (a >= 0) { x[i] = A.x[a]; z[i] = A.z[a]; tem[i] = A.tem[a]; j = a + 1; continue; }
+      const c = this.onde(id);
+      if (c) { x[i] = c.x; z[i] = c.z; tem[i] = 1; }
+    }
+    this.lugares = M && typeof mud === 'number' ? { M, mudou: mud, ids, x, z, tem } : null;
+    return new VeiosDaFoto(F, tempo, x, z, tem);
   }
 
   // a mensagem "mundoJ" de um jogador: só o que está perto do herói dele, e de cada corpo só o que mudou
   paraJogador(ctx, id) {
-    const eu = ctx.pos.get(id);
+    const eu = ctx.lugar(id);
     let viu = this.vendo.get(id);
     if (!viu) this.vendo.set(id, (viu = new Map()));
-    const esp = eu?.espia ? ctx.pos.get(eu.espia) : null; // "Ver" o recruta: em volta dele (shared/cla.js espiar)
+    const esp = eu?.espia ? ctx.lugar(eu.espia) : null; // "Ver" o recruta: em volta dele (shared/cla.js espiar)
     const px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0;
     const meia = VISAO.meiaVelocidade ** 2 / (ctx.total > VISAO.maxJogadores * 2 ? 4 : 1), // muita gente: meia velocidade já a partir de 20 m
       impar = this.passos & 1;
@@ -166,14 +213,17 @@ export class Visao {
     for (const [, o, d2] of perto) js.push(corpo(o, d2));
     const is = [];
     const meuCr = (esp || eu)?.cr || null; // Dungeons de Aethra (shared/corrida.js): monstro de corrida só vai para o time dela
-    for (const o of ctx.inimigos) {
-      if (o.c.cr && o.c.cr !== meuCr) { viu.delete(o.c.id); continue; }
-      const d2 = dentro(o, VISAO.inimigoEntra, VISAO.inimigoSai);
-      if (d2 >= 0) is.push(corpo(o, d2)); else viu.delete(o.c.id); // longe: some no celular
+    const { E, X, Z } = ctx.mob, rE = VISAO.inimigoEntra, rS = VISAO.inimigoSai;
+    for (let i = 0, n = E.length; i < n; i++) { // o mesmo dentro() dos jogadores, pelo lugar guardado (o corpo só do de perto)
+      const e = E[i], idm = e.id, cr = e.cr;
+      if (cr && cr !== meuCr) { viu.delete(idm); continue; }
+      const d2 = (X[i] - px) ** 2 + (Z[i] - pz) ** 2, r = viu.has(idm) ? rS : rE;
+      if (d2 <= r * r) is.push(corpo(ctx.mob.corpo(i), d2)); else viu.delete(idm); // longe: some no celular
     }
     // quem sumiu do servidor (monstro que acabou de virar fumaça, jogador que saiu) sai da lista também
     if (viu.size > is.length + js.length) {
-      const tem = new Set([...ctx.jogadores, ...ctx.inimigos].map((o) => o.c.id));
+      const tem = new Set(ctx.jogadores.map((o) => o.c.id));
+      for (let i = 0; i < E.length; i++) tem.add(E[i].id);
       for (const k of viu.keys()) if (!tem.has(k)) viu.delete(k);
     }
     const r2ev = VISAO.evento * VISAO.evento;
@@ -186,10 +236,12 @@ export class Visao {
     if (ctx.veiosL) { // só os de perto que ele ainda não recebeu assim
       let vv = this.veiosVistos.get(id);
       if (!vv) this.veiosVistos.set(id, (vv = new Map()));
-      const r2v = VISAO.veio * VISAO.veio, vs = [];
-      for (const v of ctx.veiosL) {
-        if ((v.x - px) ** 2 + (v.z - pz) ** 2 > r2v || vv.get(v.id) === v.k) continue; // longe primeiro: a chave só sai para o de perto
-        vv.set(v.id, v.k); vs.push(v.s);
+      const r2v = VISAO.veio * VISAO.veio, vs = [], L = ctx.veiosL, { F, x, z, tem } = L;
+      for (let i = 0, n = F.length; i < n; i++) {
+        if (!tem[i] || (x[i] - px) ** 2 + (z[i] - pz) ** 2 > r2v) continue; // longe primeiro: a chave só sai para o de perto
+        const id = F[i][0], k = L.k(i);
+        if (vv.get(id) === k) continue;
+        vv.set(id, k); vs.push(L.s(i));
       }
       if (ctx.veiosIds) for (const k of vv.keys()) if (!ctx.veiosIds.has(k)) vv.delete(k); // voltou: esquece (o app já fez voltar sozinho)
       veios = '[' + vs.join(',') + ']';

@@ -128,6 +128,13 @@ func _entrada_retomada(e: Dictionary) -> void:
 		e.aq = m.aquecer.tempos.duplicate()
 	# APK com o serviço do fundo (plugin FundoJogo): 1 = tem, 0 = APK antigo
 	e.fundo = 1 if Engine.has_singleton("FundoJogo") else 0
+	# guarda do chão e dos lagos (guarda_malhas.gd), junto das partes: <k>_ok 1 = veio pronta / 0 = montou agora, <k> = ms
+	if e.get("partes") is Dictionary:
+		for k in ["guarda_chao", "guarda_lagos"]:
+			if Engine.has_meta(k):
+				var g: Array = Engine.get_meta(k)
+				e.partes[k + "_ok"] = int(g[0])
+				e.partes[k] = int(g[1])
 
 # Menus e conversas (André 2026-11-13: "quando abro os menus tem um lag grande, tipo um delay"; "quando vou comprar
 # semente na Rosa ou falar com o Aldo sempre tem um lag alto"; a conversa vai com aba "npc:<id>"): cada abertura anota quanto

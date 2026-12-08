@@ -663,6 +663,7 @@ func montar_chao() -> void:
 	relevo.copas_simples(arvores_mata, _malhas_mata) # do alto: as árvores além de 80 m viram copas simples
 	mato = Mato.new(self) # capim alto e samambaia de verdade em volta do herói (André 2026-11-10)
 	add_child(mato)
+	add_child(preload("res://pedras_encosta.gd").new(self)) # pedras soltas nas encostas (revisão do mapa, 2026-12-08)
 	leve = preload("res://visual_leve.gd").new(self) # depois da mata, do chão e do mato (acha tudo que já existe)
 	add_child(leve)
 
@@ -729,6 +730,10 @@ func pintar(raiz: Node, personagem: bool, ruivo := false) -> void:
 					n.grow_amount = 0.006
 					n.albedo_color = Color(0.12, 0.08, 0.08)
 					n.albedo_texture = null
+					# sem recorte: a cópia herdava o "recorte" (alpha scissor) do VRoid, mas sem textura o alfa é sempre 1 e nada
+					# era cortado. O recorte custava um descarte por pixel na cor e na sombra e tirava da placa o teste de
+					# profundidade antecipado (Mali, PowerVR). A imagem é a mesma (gráficos 2026-12-08, corte invisível).
+					n.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 				elif personagem:
 					if "SKIN" in nome_mat:
 						n.albedo_color = Color(1.0, 0.9, 0.84) # pele com um pouco de cor (o MToon do site sombreia em rosado)
@@ -2533,6 +2538,9 @@ func mais_perto(pos: Vector3, max_d: float, visao := false):
 	var gu = (online.alvo_guerra(pos, md, func(p: Vector3): return visao_livre(pos, p)) if visao else online.alvo_guerra(pos, md)) if online and online.ligado else null
 	if gu != null:
 		melhor = gu
+	# carrinho e mercante da outra raça (André 2026-12-07, transporte.gd alvo_veic): só quando não tem monstro nem gente perto
+	if melhor == null and transporte and online and online.ligado:
+		melhor = transporte.alvo_veic(pos, max_d, func(p: Vector3): return visao_livre(pos, p)) if visao else transporte.alvo_veic(pos, max_d)
 	return melhor
 
 # hab: a skill que acertou (crítico pela Destreza e efeitos: atordoa, congela, lento, vulnerável), como Simulacao.ferir
@@ -3082,6 +3090,9 @@ func usar(qual: String) -> void:
 		return
 	if h.morto > 0.0:
 		return
+	if qual == "travar": # cadeado (André 2026-12-08): anda ou navega sozinho em linha reta; o joystick destrava
+		alternar_trava()
+		return
 	if boss_mundo.preso() and (qual in ["basico", "cura", "dash", "rolar", "pular", "montar", "disparada", "coletar"] or qual.begins_with("hab")):
 		return # atordoado por skill de boss: só poção
 	if qual in ["pocao", "pocao_mana"]: # botões de poção da HUD (2026-11-07): não param coleta, volta nem golpe
@@ -3502,8 +3513,29 @@ func tocou_inimigo(pos: Vector2) -> void:
 		if dt < md:
 			md = dt
 			achou = e
+	# carrinho e mercante da outra raça (André 2026-12-07): tocar nele mira (vale também para a espada, como o botão Trocar alvo)
+	var veic_tocado := false
+	if transporte and on():
+		for e in transporte.alvos_veic(heroi.position, ALVO_SOLTA):
+			var pe: Vector3 = e.no.position
+			var topo: Vector3 = pe + Vector3.UP * (2.2 if str(e.tipo_v) == "c" else 4.0)
+			if camera.is_position_behind(pe) or camera.is_position_behind(topo):
+				continue
+			var a: Vector2 = camera.unproject_position(pe)
+			var b: Vector2 = camera.unproject_position(topo)
+			var largura: float = max(60.0, (a.y - b.y) * 0.8)
+			if pos.y < b.y - 24.0 or pos.y > a.y + 24.0 or abs(pos.x - lerp(a.x, b.x, 0.5)) > largura:
+				continue
+			var dt: float = pos.distance_to(a.lerp(b, 0.5))
+			if dt < md:
+				md = dt
+				achou = e
+				veic_tocado = true
 	if achou != null:
 		h.alvo_fixo = achou
+		if veic_tocado:
+			h.alvo_botao = true
+			h.pend = null
 
 # índice do monstro (o "v" do servidor) para o servidor mirar no mesmo alvo travado
 func indice_inimigo(e) -> int:
@@ -3532,6 +3564,8 @@ func trocar_alvo() -> void:
 		pks.append_array(arena_pvp.alvos(pos, ALVO_SOLTA))
 	if on():
 		pks.append_array(online.pks_perto(pos, ALVO_SOLTA))
+		if transporte: # carrinho e mercante da outra raça (transporte.gd alvos_veic), na camada de quem dá para ferir
+			pks.append_array(transporte.alvos_veic(pos, ALVO_SOLTA))
 	var c1: Array = []
 	var c2: Array = []
 	var c3: Array = []
@@ -3583,6 +3617,8 @@ func alvo_do_botao():
 	return h.alvo_fixo
 
 func e_botao(alvo) -> bool:
+	if alvo is Dictionary and alvo.get("veic", false): # carrinho ou mercante: o servidor só acha pelo id (transporte.gd)
+		return true
 	return alvo != null and h.alvo_botao and is_same(alvo, h.alvo_fixo)
 
 # o que vai no habQ com o alvo do botão: monstro pelo v, jogador ou bot pelo j; "b" = escolhido no botão
@@ -3596,6 +3632,8 @@ func msg_botao(k: String, alvo) -> Dictionary:
 func alvo_pk_ok(e) -> bool:
 	if not (e is Dictionary) or not e.get("duelo", false) or not e.has("id"):
 		return true
+	if e.get("veic", false): # carrinho ou mercante mirado: ainda da outra raça, com pack e fora da zona segura
+		return transporte != null and transporte.alvo_valido(e)
 	if online == null:
 		return false
 	var o = online.outros.get(str(e.id))
@@ -4227,7 +4265,14 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 	# lobo: o botão só aparece depois da missão que amansa o lobo (André 2026-11-11: "tira o botão de montaria enquanto
 	# não tiver liberado"). Montado continua aparecendo, para poder descer.
+	# André 2026-12-08 ("botão demais aí embaixo"): dirigindo/navegando, pular, dash, rolar, disparada e lobo não funcionam
+	# ("Desça primeiro"), então somem da fileira de baixo enquanto está no veículo
+	var a_pe: bool = mov.veiculo.is_empty()
 	hud.mostrar_botao("montar", montaria != null or nevoa == null or nevoa.liberado("lobo", true)) # estrito: queda de conexão não abre
+	if not a_pe:
+		hud.mostrar_botao("montar", false)
+	for bt in ["pular", "dash", "rolar", "disparada"]:
+		hud.mostrar_botao(bt, a_pe)
 	tp = _parte("m:hud", tp)
 	if P.mudou:
 		P.mudou = false
@@ -4247,7 +4292,40 @@ func _passo_main(dt: float) -> void:
 	atualizar_teste(dt)
 	_parte("m:teste", tp)
 
+# ---------- Travar direção (André 2026-12-08) ----------
+# "um cadeadinho que eu travasse em linha reta; se eu mexesse o joystick, destravava". A direção fica presa no MUNDO
+# (girar a câmera não entorta o caminho): a pé, de lobo, de carrinho, barquinho ou navio. Destrava: joystick (hud.gd),
+# cadeado de novo, morte, menu, subir ou descer do veículo, atracar sozinho.
+var _trava_ang := 0.0 # ângulo no mundo, como mov.ry (frente = sin, cos)
+var _trava_forca := 1.0
+var _trava_veic := "" # veículo de quando travou ("" = a pé)
+func alternar_trava() -> void:
+	if hud.trava:
+		hud.destravar()
+		return
+	var a: float = mov.ry
+	var f := 1.0
+	if hud.mover.length() >= 0.15: # segurando o joystick: trava para onde ele aponta, com a mesma força
+		var d := direcao_joystick()
+		a = atan2(d.x, d.z)
+		f = clampf(hud.mover.length(), 0.5, 1.0)
+	_trava_ang = a
+	_trava_forca = f
+	_trava_veic = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
+	hud.travar()
+	hud.aviso("Direção travada: toque no joystick para soltar")
+
+func passo_trava() -> void:
+	var veic: String = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
+	if hud.trava:
+		if h.morto > 0.0 or hud.bloqueado or veic != _trava_veic or mov.veiculo.has("auto"):
+			hud.destravar()
+		else:
+			var w := Vector3(sin(_trava_ang), 0.0, cos(_trava_ang)).rotated(Vector3.UP, -cam.yaw)
+			hud.mover = Vector2(w.x, w.z) * _trava_forca
+
 func atualizar_heroi(dt: float) -> void:
+	passo_trava()
 	if cinematica and cinematica.ativa and h.morto <= 0.0: # cena da história: o herói fica parado (cinematica.gd)
 		cinematica.heroi(dt)
 		return

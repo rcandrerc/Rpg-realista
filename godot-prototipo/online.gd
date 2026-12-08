@@ -548,8 +548,10 @@ func ao_receber(tipo, dados) -> void:
 	if str(tipo) == "mundo_meio" and dados is Dictionary: # foto atrasada que chegou junto com outras (rede.gd): a mais nova vem depois
 		if dados.has("foto"):
 			_foto_meio(dados.foto)
-		for ev in dados.get("eventos", []):
+		var t_ev := Time.get_ticks_usec()
+		for ev in dados.get("eventos", []): # o aviso pesado vai para o registro com o nome dele, como na foto mais nova
 			evento(ev)
+			t_ev = _marca("ev:" + str(ev.get("t", "?")) if ev is Dictionary else "ev:?", t_ev)
 		return
 	if str(tipo) != "mundo" or not (dados is Dictionary):
 		return
@@ -1360,6 +1362,10 @@ func evento(ev: Dictionary) -> void:
 					fx.escudo_fim(no)
 			return
 		"dano":
+			if str(ev.get("alvo", "")).begins_with("veic:"): # golpe no carrinho ou mercante mirado (transporte.gd dano)
+				if m.transporte:
+					m.transporte.dano(ev, meu)
+				return
 			var quem = corpos.get(str(ev.get("de", ""))) # monstro que bateu: em combate por 5 s
 			var eq = _inimigo_do_no(quem) if quem else null
 			if eq != null:

@@ -24009,8 +24009,8 @@
   },
   "liga": false,
   "abertaAte": 30,
-  "ligaDiarias": false,
-  "ligaGuilda": false,
+  "ligaDiarias": true,
+  "ligaGuilda": true,
   "ligaEscolta": false,
   "cenas": {
    "acordar": {

@@ -27,7 +27,7 @@ func _ready() -> void:
 	_mat_chao = ShaderMaterial.new()
 	_mat_chao.shader = load("res://terreno_mundo.gdshader")
 	_mat_chao.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
-	_mat_chao.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
+	_mat_chao.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02_foto.jpg")) # pedra de foto nas encostas (André 2026-12-08, tingir-pedra.py)
 	_mat_chao.set_shader_parameter("areia_tex", load("res://modelos/stony_dirt_path.jpg"))
 	_mat_chao.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg")) # estradas (a mesma terra das trilhas de hoje)
 	T.ligar_mascara(_mat_chao) # estradas com a borda macia dos dois lados (máscara de 1 m)
@@ -39,7 +39,10 @@ func _ready() -> void:
 	_mat_mar.set_shader_parameter("ondas", 1.25)
 	_mat_mar.set_shader_parameter("ondas_tex", load("res://agua_ondas.png"))
 	var g: Dictionary = T.mundo_g
-	if not _da_guarda(): # abertura sem a guarda (primeira depois de mudar o mapa): monta e guarda para a próxima
+	var t_guarda := Time.get_ticks_msec()
+	var veio := _da_guarda()
+	Engine.set_meta("guarda_chao", [1 if veio else 0, Time.get_ticks_msec() - t_guarda]) # registro da entrada (lentidao.gd)
+	if not veio: # abertura sem a guarda (primeira depois de mudar o mapa): monta e guarda para a próxima
 		_gravando = true
 		for pj in range(0, int(g.nz) - 1, PEDACO):
 			for pi in range(0, int(g.nx) - 1, PEDACO):
@@ -401,6 +404,7 @@ const LARG_AGUA := 8.0
 func _rios() -> void:
 	var mat_rio := ShaderMaterial.new()
 	mat_rio.shader = load("res://rio.gdshader")
+	mat_rio.set_shader_parameter("ondas_tex", load("res://agua_ondas.png")) # as mesmas ondinhas do mar (2026-12-08)
 	var mat_cai := ShaderMaterial.new()
 	mat_cai.shader = load("res://cachoeira.gdshader")
 	for R in T.mundo_g.get("rios", []):
@@ -774,7 +778,7 @@ func _barquinhos(no: Node3D, c: Dictionary) -> void:
 	var d: float = c.d
 	var nivel: float = T.agua.nivel
 	for b in [[d / 2.0 - 5.6, 0.06], [d / 2.0 - 2.3, -0.08]]:
-		var bq: Node3D = j.transporte.modelo_barquinho()
+		var bq: Node3D = j.transporte.veiculo_no("b", 1) # cópia do molde (transporte.gd veiculo_no): não monta peça por peça
 		bq.position = Vector3(-float(c.w) / 2.0 - 0.95, nivel, float(b[0]))
 		bq.rotation.y = float(b[1])
 		no.add_child(bq)

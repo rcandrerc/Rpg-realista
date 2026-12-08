@@ -47,7 +47,14 @@ export const Reputacao = {
   // o multiplicador de pontos do clã cid agora (pelo nível do clã)
   multCla(cid) { return multRep(this.clasNpc?.[cid]?.nv || 1); },
   // a ficha de j com cid, já com a queda e a semana em dia
-  repCom(j, cid, agora = Date.now()) { return quedaRep(fichaRep(j.prog, cid, agora), agora); },
+  // André 2026-12-07 ("perdi meu Conhecido em poucos minutos de time"): o clã aliado subiu de nível e os mínimos subiram junto
+  // (multCla), então o mesmo ponto caía de nível. Agora os pontos acompanham o multiplicador (R.m): subir o clã não tira nível
+  repCom(j, cid, agora = Date.now()) {
+    const R = quedaRep(fichaRep(j.prog, cid, agora), agora), m = this.multCla(cid), m0 = R.m || 1;
+    if (m !== m0) { R.r = Math.min(Math.round(REPUTACAO.max * m), Math.round((R.r || 0) * m / m0)); R.m = m; j.progSujo = true; }
+    else if (!R.m) R.m = m;
+    return R;
+  },
   // ganha reputação com o clã cid (missão do dia). Só sobe: perder é só com o tempo
   ganharRep(j, cid, n, agora = Date.now()) {
     if (!j?.prog || !this.claRep(cid) || !(n > 0)) return null;
