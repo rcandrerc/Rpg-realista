@@ -3868,6 +3868,56 @@ func trocar_pet() -> void:
 	pet.position.y = mapa.chao(pet.position)
 	pet.casa = pet.position
 
+# golpe especial de cada companheiro (a cada 9 s de luta)
+var _pet_especial := 0.0
+const PET_ESPECIAL := {"raptor": "Mordidas Velozes", "tricera": "Investida", "trex": "Rugido", "parassauro": "Canto Curativo",
+	"estegossauro": "Cauda de Espinhos", "apatossauro": "Pisão Colossal"}
+func _pet_golpe_especial(m: Monstro, t: float) -> void:
+	var pid := String(_pet_dados[0])
+	var base: float = E.stats().atk * (float(_pet_dados[4]) + 0.01 * E.pet_nivel(pid))
+	pet.tocar_golpe("atacar", 0.3)
+	_numero(pet.position + Vector3(0, pet.alt_m + 0.4, 0), PET_ESPECIAL.get(pid, "Especial"), Color(0.6, 1.0, 0.6), 0.9)
+	match pid:
+		"raptor":
+			for k in 3:
+				_agendar(t + 0.2 + k * 0.22, func():
+					if is_instance_valid(m) and m.vivo(): _bater(m, base * 0.7, false, false))
+		"tricera":
+			_agendar(t + 0.3, func():
+				if is_instance_valid(m) and m.vivo():
+					_bater(m, base * 1.8, true, false)
+					if not m.chefe:
+						_empurrar(m, pet.position, 3.0)
+						m.atordoado_ate = agora() + 1.2)
+		"trex":
+			_onda(pet.position, 6.0, Color(1, 0.6, 0.3))
+			_tremer(0.15)
+			for x in monstros:
+				if x.vivo() and x.position.distance_to(pet.position) < 6.0 and not x.chefe:
+					x.atordoado_ate = t + 1.5
+			_bater(m, base * 1.2, false, false)
+		"parassauro":
+			var cura: float = E.stats().hp * 0.08
+			E.s.hp = minf(E.stats().hp, E.s.hp + cura)
+			_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(cura), Color(0.4, 1.0, 0.5), 1.0)
+			_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.5, 1.0, 0.6), 14, 2.0, 0.6, 0.1, -1.0, 90.0)
+		"estegossauro":
+			_onda(pet.position, 4.0, Color(0.7, 1.0, 0.5))
+			for x in monstros:
+				if x.vivo() and x.position.distance_to(pet.position) < 4.0:
+					_bater(x, base * 1.5, false, false)
+		"apatossauro":
+			_agendar(t + 0.35, func():
+				if pet == null or not is_instance_valid(pet):
+					return
+				_impacto(pet.position, Color(0.9, 0.75, 0.5), 5.0)
+				_tremer(0.25)
+				for x in monstros:
+					if x.vivo() and x.position.distance_to(pet.position) < 5.0:
+						_bater(x, base * 2.0, true, false))
+		_:
+			_bater(m, base * 1.5, false, false)
+
 func _pet_tick(dt: float, t: float) -> void:
 	if pet == null or not is_instance_valid(pet):
 		return
@@ -3886,7 +3936,10 @@ func _pet_tick(dt: float, t: float) -> void:
 			_andar_monstro(pet, m.position, 6.5, dt, "correr", 1.3)
 		else:
 			_virar_monstro(pet, m.position, dt)
-			if t >= _pet_bate:
+			if t >= _pet_especial:
+				_pet_especial = t + 9.0
+				_pet_golpe_especial(m, t)
+			elif t >= _pet_bate:
 				_pet_bate = t + 1.1
 				pet.tocar_golpe("atacar", 0.3)
 				_agendar(t + 0.3, func():
