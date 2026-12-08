@@ -1917,7 +1917,13 @@ func _matou(m: Monstro) -> void:
 		E.missao_evento("elite", tier, 1)
 	if m.chefe and lugar == "mundo":
 		E.missao_evento("chefe", tier, 1)
+		var primeira_vez := int(E.s.chefes.get(str(tier), 0)) == 0
 		E.s.chefes[str(tier)] = int(E.s.chefes.get(str(tier), 0)) + 1
+		var rl := E.reliquia_sorte(m.modelo, primeira_vez)
+		if not rl.is_empty():
+			var rq: Array = rl[0]
+			_agendar(agora() + 2.5, hud.faixa.bind("RELÍQUIA: %s" % String(rq[1]).to_upper(), ("Nível %d · " % int(rl[1])) + (String(rq[7]) % str(float(rq[4]) * int(rl[1])).trim_suffix(".0")) + " · Herói > Relíquias", Color(0.85, 0.6, 1.0)))
+			_feixe_saque(m.position, Color(0.85, 0.6, 1.0), 4)
 		E.aviso("%s derrotado!" % m.nome, Color(1, 0.6, 0.2))
 		hud.faixa("%s DERROTADO" % m.nome.to_upper(), "", Color(1, 0.6, 0.25))
 		# o último chefe: a história fecha (uma vez só)

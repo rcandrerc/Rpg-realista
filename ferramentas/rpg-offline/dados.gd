@@ -79,6 +79,7 @@ const NOVIDADES := [
 		"Sequência de abates: derrubar um monstro atrás do outro dá até +50% de experiência.",
 		"Saque automático (Loja): vende ou desmonta sozinho as peças Comuns/Incomuns que caem, nunca uma melhor que a sua.",
 		"A história agora tem final: derrote o chefe do Abismo Etéreo para ver o epílogo e o resumo da sua jornada.",
+		"Relíquias dos chefes: cada chefe de mundo larga uma relíquia com poder próprio; repetidas sobem de nível (Herói > Relíquias).",
 	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
@@ -231,6 +232,19 @@ const PODERES := {
 	"trovao": ["Trovão", "o golpe crítico solta um raio em até 2 inimigos perto"],
 	"furia": ["Fúria", "+1% de ataque a cada 10% de vida que falta"],
 }
+
+# relíquias: cada chefe de mundo pode largar a sua (a 1ª vitória sempre dá). Repetida sobe de nível até RELIQUIA_MAX.
+# [id, nome, modelo do chefe, atributo, valor por nível, ícone, tinta, texto (%s = valor)]
+const RELIQUIA_MAX := 5
+const RELIQUIA_CHANCE := 0.12
+const RELIQUIAS := [
+	["semente", "Semente do Colosso", "abobora", "hp_p", 6.0, "semente", Color(1.3, 0.8, 0.35), "+%s%% de vida máxima"],
+	["garra", "Garra do Guardião", "warrok", "atk_p", 4.0, "fragmento", Color(0.6, 1.2, 0.55), "+%s%% de ataque"],
+	["dente", "Dente do Tirano", "trex", "critdano", 8.0, "cristal", Color(1.3, 1.2, 0.85), "+%s%% de dano crítico"],
+	["nucleo", "Núcleo Glacial", "golem_gelo", "reduz", 3.0, "alma_geada", Color(1, 1, 1), "-%s%% de dano recebido"],
+	["coracao", "Coração de Magma", "golem", "xp_ouro", 5.0, "cristal", Color(1.5, 0.55, 0.3), "+%s%% de experiência e ouro"],
+	["veu", "Fragmento do Véu", "warrok_abismo", "recarga", 3.0, "reliquia_epica", Color(0.9, 0.6, 1.4), "-%s%% de recarga das habilidades"],
+]
 
 # montarias: [id, nome, preço, nível mínimo, velocidade (x a corrida)]
 const CAVALOS := [["castanho", "Cavalo Castanho", 600, 5, 1.6], ["negro", "Cavalo Negro", 8000, 40, 1.8],

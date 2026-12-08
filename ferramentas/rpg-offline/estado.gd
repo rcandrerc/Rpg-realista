@@ -61,6 +61,18 @@ static func novo_campos() -> void:
 	if not s.get("adagas_dado", false) and s.has("mochila"):
 		s["adagas_dado"] = true
 		s.mochila.append(gerar_equip("adagas", maxi(1, int(s.get("nivel", 1)) - 2), 1))
+	# relíquias (2026-12-08): quem já venceu chefes ganha a relíquia de cada um
+	if not s.get("reliq_dado", false) and s.has("chefes"):
+		s["reliq_dado"] = true
+		var rq_t := {}
+		for i in D.MUNDOS.size():
+			if int(s.chefes.get(str(i), 0)) > 0:
+				for r in D.RELIQUIAS:
+					if r[2] == D.MUNDOS[i].chefe:
+						rq_t[r[0]] = 1
+		if not rq_t.is_empty():
+			s["reliquias"] = rq_t
+			s["reliq_eq"] = [rq_t.keys()[0]]
 	s.nivel = int(s.nivel)
 	s.ouro = int(s.ouro)
 	s.pontos = int(s.pontos)
@@ -201,6 +213,47 @@ static func conquistas_prontas() -> int:
 		if not s.conquistas.has(c[0]) and progresso_conquista(c) >= int(c[3]):
 			n += 1
 	return n
+
+# ---------------- relíquias dos chefes ----------------
+static func reliquia(id: String) -> Array:
+	for r in D.RELIQUIAS:
+		if r[0] == id:
+			return r
+	return []
+
+static func reliquia_slots() -> int:
+	return 1 + (1 if int(s.nivel) >= 150 else 0)
+
+# chefe de mundo derrotado: talvez largue a relíquia dele. Devolve [relíquia, nível novo] ou []
+static func reliquia_sorte(modelo: String, primeira: bool) -> Array:
+	for r in D.RELIQUIAS:
+		if r[2] != modelo:
+			continue
+		var tem: Dictionary = s.get("reliquias", {})
+		var nv := int(tem.get(r[0], 0))
+		if nv >= D.RELIQUIA_MAX or not (primeira or randf() < D.RELIQUIA_CHANCE):
+			return []
+		tem[r[0]] = nv + 1
+		s["reliquias"] = tem
+		# a primeira relíquia já entra equipada
+		var eq: Array = s.get("reliq_eq", [])
+		if nv == 0 and eq.size() < reliquia_slots():
+			eq.append(r[0])
+			s["reliq_eq"] = eq
+		mexeu()
+		return [r, nv + 1]
+	return []
+
+static func reliquia_trocar(id: String) -> void:
+	var eq: Array = s.get("reliq_eq", [])
+	if id in eq:
+		eq.erase(id)
+	elif eq.size() < reliquia_slots():
+		eq.append(id)
+	else:
+		eq[eq.size() - 1] = id
+	s["reliq_eq"] = eq
+	mexeu()
 
 static func titulo_nome() -> String:
 	var id := String(s.get("titulo", ""))
@@ -495,6 +548,19 @@ static func stats() -> Dictionary:
 				_: t[tl[2]] = t.get(tl[2], 0.0) + val
 	t.mp *= 1.0 + mp_p / 100.0
 	t.regen *= 1.0 + regen_p / 100.0
+	# relíquias equipadas
+	for rid in s.get("reliq_eq", []):
+		var rq := reliquia(String(rid))
+		var rn := int(s.get("reliquias", {}).get(String(rid), 0))
+		if rq.is_empty() or rn <= 0:
+			continue
+		var rv: float = float(rq[4]) * rn
+		match String(rq[3]):
+			"hp_p", "atk_p", "def_p": pct[rq[3]] += rv
+			"xp_ouro":
+				t.xp += rv
+				t.ouro += rv
+			_: t[rq[3]] = t.get(rq[3], 0.0) + rv
 	# glória: cada conquista recebida dá +0,4% de ataque, vida e defesa
 	var gloria: float = s.get("conquistas", {}).size() * 0.4
 	pct.atk_p += gloria

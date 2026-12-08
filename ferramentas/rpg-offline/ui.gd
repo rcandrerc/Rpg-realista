@@ -716,7 +716,7 @@ func _j_heroi() -> void:
 	barra.add_theme_constant_override("separation", 10)
 	v.add_child(barra)
 	var np := E.conquistas_prontas()
-	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Talentos" + (" (%d!)" % (E.talento_pontos() - E.talento_gastos()) if E.talento_pontos() > E.talento_gastos() else ""), "talentos"], ["Aparência", "aparencia"], ["Estatísticas", "estatisticas"]]:
+	for bt in [["Habilidades", "habilidades"], ["Bestiário", "bestiario"], ["Conquistas" + (" (%d!)" % np if np > 0 else ""), "conquistas"], ["Talentos" + (" (%d!)" % (E.talento_pontos() - E.talento_gastos()) if E.talento_pontos() > E.talento_gastos() else ""), "talentos"], ["Relíquias", "reliquias"], ["Aparência", "aparencia"], ["Estatísticas", "estatisticas"]]:
 		var nome_j: String = bt[1]
 		var b := _botao(bt[0], func(): abrir(nome_j))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1180,6 +1180,47 @@ func _j_epilogo() -> void:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
 
+# ================= relíquias =================
+func _j_reliquias() -> void:
+	var v := _painel("Relíquias dos Chefes", 1000, 620)
+	var eq: Array = E.s.get("reliq_eq", [])
+	v.add_child(_rotulo("Cada chefe de mundo guarda uma relíquia: a primeira vitória sempre dá, depois %d%% de chance. Repetida sobe de nível (até %d). Equipe %d agora%s." % [int(D.RELIQUIA_CHANCE * 100), D.RELIQUIA_MAX, E.reliquia_slots(), "" if E.reliquia_slots() > 1 else "; a 2ª vaga abre no nível 150"], 17, Color(0.85, 0.8, 0.7)))
+	var l := _rolagem(v)
+	for r in D.RELIQUIAS:
+		var nv := int(E.s.get("reliquias", {}).get(r[0], 0))
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 14)
+		l.add_child(linha)
+		var tr := TextureRect.new()
+		tr.texture = load("res://icones/%s.png" % String(r[5]))
+		tr.modulate = Color(r[6]) if nv > 0 else Color(0.25, 0.25, 0.25)
+		tr.custom_minimum_size = Vector2(64, 64)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		linha.add_child(tr)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		var chefe_nome := ""
+		for mu in D.MUNDOS:
+			if mu.chefe == r[2]:
+				chefe_nome = mu.nome_chefe
+		info.add_child(_rotulo(String(r[1]) + ("  ·  Nível %d/%d" % [nv, D.RELIQUIA_MAX] if nv > 0 else ""), 22, Color(0.85, 0.6, 1.0) if nv > 0 else Color(0.55, 0.5, 0.5)))
+		var val := float(r[4]) * maxi(nv, 1)
+		info.add_child(_rotulo((String(r[7]) % ("%.0f" % val)) + ("  ·  " if true else "") + ("de: " + chefe_nome), 17, Color(0.85, 0.8, 0.7) if nv > 0 else Color(0.5, 0.48, 0.45)))
+		if nv > 0:
+			var usando: bool = r[0] in eq
+			var b := _botao("Tirar" if usando else "Equipar", _reliquia_trocar.bind(String(r[0])))
+			b.custom_minimum_size = Vector2(160, 50)
+			if usando:
+				b.add_theme_color_override("font_color", OURO)
+			linha.add_child(b)
+
+func _reliquia_trocar(id: String) -> void:
+	E.reliquia_trocar(id)
+	jogo.som("clique")
+	refazer()
+
 # ================= guia =================
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
@@ -1191,6 +1232,7 @@ const GUIA := [
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
 	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
+	["Relíquias", "Cada chefe de mundo guarda uma relíquia com um poder próprio (vida, ataque, crítico, defesa, experiência e ouro, recarga). A primeira vitória sobre o chefe sempre dá a dele; depois a chance é pequena e a repetida sobe de nível. Equipe em Herói > Relíquias: 1 vaga, 2 a partir do nível 150."],
 	["Títulos e glória", "Em Herói > Conquistas, cada conquista recebida soma +0,4% de ataque, vida e defesa. Toque em Usar título numa conquista recebida para exibir o nome dela sobre a cabeça da Yukmei."],
 	["Desafio dos Chefes", "No Portal dos Mundos (nível 30+), uma vez por dia: enfrente os chefes de todos os mundos que você abriu, um atrás do outro, no seu nível. Vencer todos dá equipamento Lendário, medalhas e runas."],
 	["Talentos", "Herói > Talentos: 1 ponto a cada 5 níveis (e 1 a cada 2 de maestria). Três árvores: Ataque, Defesa e Utilidade, 5 talentos cada, até 5 pontos por talento. Dá para refazer pagando ouro."],
