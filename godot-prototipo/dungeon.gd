@@ -68,7 +68,9 @@ func _init(main, terreno, d: Dictionary) -> void:
 func _ready() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://caverna.gdshader")
-	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
+	# Coração de Cristal (André 2026-12-08: "a textura de pedra que a gente usou para fazer os externos"): a pedra de foto
+	# das encostas (pedra A, tingir-pedra.py); as outras dungeons seguem com a pintada
+	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02_foto.jpg" if _cristal else "res://relevo/rocky_terrain_02.jpg"))
 	mat.set_shader_parameter("chao_tex", load("res://relevo/brown_mud_leaves_01.jpg"))
 	mat.set_shader_parameter("luz_embutida", true)
 	if _cristal:
@@ -76,6 +78,8 @@ func _ready() -> void:
 		mat.set_shader_parameter("forca_lava", 1.0)
 		mat.set_shader_parameter("fios_lava", false)
 		mat.set_shader_parameter("poca_escura", 0.4)
+		mat.set_shader_parameter("forca_camada", 0.25)
+		mat.set_shader_parameter("relevo", 1.8)
 	mat.set_shader_parameter("luz_min", float(_cfg.get("min", 0.0)))
 
 func _process(dt: float) -> void:
