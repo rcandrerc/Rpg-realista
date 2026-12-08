@@ -21,6 +21,9 @@ const MIXAMO_UE := {
 }
 const ANIMS := {"idle": "parada", "walk": "andar", "espreguicar": "parada_esticar_bracos", "martelar": "mx_great_sword_downward_slash",
 	"magia": "mx_casting_a_healing_spell_with_one_hand", "guarda": "mx_sword_and_shield_idle"}
+const BANDIDO := {"idle": "mx_sword_and_shield_idle", "andar": "andar", "correr": "corrida", "atk1": "mx_sword_and_shield_high_attack",
+	"atk3": "mx_sword_and_shield_slash_combo", "dano": "mx_sword_and_shield_head_impact", "morrer": "mx_sword_and_shield_falling_back_death",
+	"rugir": "mx_sword_and_shield_powering_up"}
 const LOOP := ["idle", "walk", "martelar", "magia", "guarda"]
 
 func _init() -> void:
@@ -44,4 +47,17 @@ func _init() -> void:
 		print(chave, " ", a.length, " trilhas ", a.get_track_count())
 		cena.free()
 	print(ResourceSaver.save(lib, "res://anims/npc.res", ResourceSaver.FLAG_COMPRESS))
+	# bandidos: mesmos corpos, animações de luta com espada (nomes que o monstro.gd procura)
+	var lib2 := AnimationLibrary.new()
+	for chave in BANDIDO:
+		var cena: Node = (load("res://anims_src/%s.fbx" % BANDIDO[chave]) as PackedScene).instantiate()
+		var sk: Skeleton3D = cena.find_children("*", "Skeleton3D", true, false)[0]
+		var ap: AnimationPlayer = cena.find_children("*", "AnimationPlayer", true, false)[0]
+		rt.src = sk
+		var a: Animation = rt.converter(ap.get_animation(ap.get_animation_list()[0]), caminho, true)
+		a.loop_mode = Animation.LOOP_LINEAR if chave in ["idle", "andar", "correr"] else Animation.LOOP_NONE
+		lib2.add_animation(chave, a)
+		print("bandido ", chave, " ", a.length)
+		cena.free()
+	print(ResourceSaver.save(lib2, "res://anims/bandido.res", ResourceSaver.FLAG_COMPRESS))
 	quit()

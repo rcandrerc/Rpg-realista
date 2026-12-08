@@ -3,6 +3,7 @@ extends Node3D
 # vaga perto do ninho, vê a Yukmei, persegue, ataca com aviso (pisca antes do golpe), volta ao ninho se ela fugir.
 const D = preload("res://dados.gd")
 const E = preload("res://estado.gd")
+const Npc = preload("res://npc.gd")
 
 var modelo := ""
 var nome := ""
@@ -169,6 +170,30 @@ func _kaykit(info: Dictionary) -> void:
 		ba.add_child(arma)
 
 # feras Mixamo: biblioteca já convertida (prep_monstros.gd)
+static var _espadas := {}
+func _espada_na_mao(rar: int) -> void:
+	var sk: Skeleton3D = corpo.find_children("*", "Skeleton3D", true, false)[0]
+	var mao := BoneAttachment3D.new()
+	mao.bone_name = "hand_r"
+	sk.add_child(mao)
+	var arq := "res://modelos/armas/armas3_r%d.glb" % clampi(rar, 0, 4)
+	if not _espadas.has(arq):
+		_espadas[arq] = load(arq)
+	var c: Node = (_espadas[arq] as PackedScene).instantiate()
+	var m: Node3D = c.find_child("espada", true, false)
+	if m:
+		m.get_parent().remove_child(m)
+		m.owner = null
+		var suporte := Node3D.new()
+		suporte.add_child(m)
+		m.transform = Transform3D.IDENTITY
+		mao.add_child(suporte)
+		suporte.position = ESPADA_POS
+		suporte.rotation_degrees = ESPADA_ROT
+	c.queue_free()
+const ESPADA_POS := Vector3(0.0, 0.08, 0.03)
+const ESPADA_ROT := Vector3(0, 0, -90)
+
 func _lib_extra(caminho: String) -> void:
 	if not _libs.has(caminho):
 		_libs[caminho] = load(caminho)
@@ -252,11 +277,18 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 	def = D.def_monstro(nv)
 	var caminho := "res://modelos/monstros/%s.gltf" % mod
 	if not info.is_empty():
-		caminho = "res://modelos/monstros2/" + String(info.arq)
-	if not _cenas.has(caminho):
-		_cenas[caminho] = load(caminho)
-	corpo = _cenas[caminho].instantiate()
-	add_child(corpo)
+		caminho = "res://modelos/monstros2/" + String(info.get("arq", ""))
+	if info.has("humano"):
+		# bandido: corpo humano dos moradores (Quaternius) com espada na mão
+		var hu: Array = info.humano
+		corpo = Npc.corpo_humano(hu[0], hu[1], hu[2], hu[3])
+		add_child(corpo)
+		_espada_na_mao(int(info.get("arma_rar", 0)))
+	else:
+		if not _cenas.has(caminho):
+			_cenas[caminho] = load(caminho)
+		corpo = _cenas[caminho].instantiate()
+		add_child(corpo)
 	if not info.is_empty():
 		# normaliza pela altura medida do modelo (cada pacote vem numa escala)
 		if info.has("esc"):

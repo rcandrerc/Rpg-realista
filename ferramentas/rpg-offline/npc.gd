@@ -27,22 +27,23 @@ func no_posto(rot: float, l: String) -> void:
 	rotation.y = rot
 	lida = l
 
-func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1)) -> Node3D:
+# monta o corpo (cabeça do corpo base + roupa + cabelo) num esqueleto só; usado pelos moradores e pelos bandidos
+static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1)) -> Node3D:
 	var base: Node3D = (load(PASTA + corpo + ".gltf") as PackedScene).instantiate()
-	add_child(base)
-	sk = base.find_children("*", "Skeleton3D", true, false)[0]
-	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+	var sk_: Skeleton3D = base.find_children("*", "Skeleton3D", true, false)[0]
+	for mi in sk_.find_children("*", "MeshInstance3D", true, false):
 		if String(mi.name).begins_with("Superhero") or String(mi.name).begins_with("SuperHero"):
 			mi.mesh = _corpo_cortado(corpo, mi)
 		elif String(mi.name) == "Eyebrows":
-			mi.queue_free()
+			mi.get_parent().remove_child(mi)
+			mi.free()
 	for extra in [roupa] + cabelos:
 		var r: Node3D = (load(PASTA + extra + ".gltf") as PackedScene).instantiate()
 		for mi in r.find_children("*", "MeshInstance3D", true, false):
 			var skin = mi.skin
 			mi.get_parent().remove_child(mi)
 			mi.owner = null
-			sk.add_child(mi)
+			sk_.add_child(mi)
 			mi.skeleton = NodePath("..")
 			mi.skin = skin
 			if String(extra).begins_with("Hair") or String(extra).begins_with("Eyebrows"):
@@ -52,8 +53,15 @@ func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(
 					c.albedo_color = tinta_cabelo
 					mi.material_override = c
 		r.free()
-	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+	for mi in sk_.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Est.graficos() >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return base
+
+func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1)) -> Node3D:
+	var base := corpo_humano(corpo, roupa, cabelos, tinta_cabelo)
+	add_child(base)
+	sk = base.find_children("*", "Skeleton3D", true, false)[0]
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
 		mi.visibility_range_end = [26.0, 34.0, 45.0][Est.graficos()]
 		mi.visibility_range_end_margin = 2.0
 	anim = base.find_children("*", "AnimationPlayer", true, false)[0] if base.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
