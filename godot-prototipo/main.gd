@@ -729,6 +729,10 @@ func pintar(raiz: Node, personagem: bool, ruivo := false) -> void:
 					n.grow_amount = 0.006
 					n.albedo_color = Color(0.12, 0.08, 0.08)
 					n.albedo_texture = null
+					# sem recorte: a cópia herdava o "recorte" (alpha scissor) do VRoid, mas sem textura o alfa é sempre 1 e nada
+					# era cortado. O recorte custava um descarte por pixel na cor e na sombra e tirava da placa o teste de
+					# profundidade antecipado (Mali, PowerVR). A imagem é a mesma (gráficos 2026-12-08, corte invisível).
+					n.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 				elif personagem:
 					if "SKIN" in nome_mat:
 						n.albedo_color = Color(1.0, 0.9, 0.84) # pele com um pouco de cor (o MToon do site sombreia em rosado)
