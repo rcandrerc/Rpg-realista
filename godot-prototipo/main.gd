@@ -333,6 +333,13 @@ func _ready() -> void:
 	t_ready0 = Time.get_ticks_msec()
 	# preparo da placa guardado mesmo quando o Android mata o app no fundo (retomada.gd)
 	preload("res://retomada.gd").ajustar()
+	# e nunca estragado pela gravação torta do motor: olha o arquivo de tempos em tempos e corta a sobra (retomada.gd)
+	var olhar_pso := Timer.new()
+	olhar_pso.wait_time = preload("res://retomada.gd").PSO_OLHAR_S
+	olhar_pso.autostart = true
+	olhar_pso.process_mode = Node.PROCESS_MODE_ALWAYS
+	olhar_pso.timeout.connect(func(): preload("res://retomada.gd").pso_olhar())
+	add_child(olhar_pso)
 	Idioma.iniciar() # Português ou English (idioma.gd): antes de montar qualquer texto
 	get_tree().quit_on_go_back = false # o Voltar do Android fecha a janela de cima (voltar_android)
 	# Godot 4.7 (André 2026-11-12, "o app não abre"): mais linhas de fundo (grafico.gd ajustar_linhas), gravado para a
@@ -4066,6 +4073,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		voltar_android()
 		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		preload("res://retomada.gd").pso_olhar(true) # o Android pode matar no fundo: arquivo de pipelines certo já
 	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE) and P != null:
 		P.guardar_agora()
 		if volta:
