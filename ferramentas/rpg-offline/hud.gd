@@ -144,6 +144,8 @@ func _montar_botoes() -> void:
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
 	if not jogo.interacao.is_empty():
 		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
+	if not jogo.estrela.is_empty():
+		botoes.append({"id": "pedido", "ret": Rect2(s.x * 0.5 - 130, s.y * 0.3, 260, 60), "texto": "Fazer um pedido!"})
 	if jogo.morador_perto != null:
 		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - 110), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
 	# barra do alto (menus)
@@ -213,6 +215,9 @@ func _draw() -> void:
 	var cm: Dictionary = E.s.get("comida", {})
 	if float(cm.get("resta", 0.0)) > 0.0 and D.ITENS.has(cm.get("id", "")):
 		ef.append(["%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], D.ITENS[cm.id].cor])
+	var dz: Dictionary = E.s.get("desejo", {})
+	if float(dz.get("resta", 0.0)) > 0.0:
+		ef.append(["Desejo %d min" % int(ceil(float(dz.resta) / 60.0)), Color(0.85, 0.85, 1.0)])
 	var ol: Dictionary = E.s.get("oleo", {})
 	if float(ol.get("resta", 0.0)) > 0.0 and D.PODERES.has(ol.get("p", "")):
 		ef.append(["Óleo %s %d min" % [D.PODERES[ol.p][0], int(ceil(float(ol.resta) / 60.0))], Color(1, 0.75, 0.45)])
@@ -322,8 +327,8 @@ func _draw() -> void:
 	for b in botoes:
 		if b.has("ret"):
 			var r: Rect2 = b.ret
-			draw_style_box(_caixa(b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)), r)
-			_txt(b.texto, r.position + Vector2(0, 29), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0))), r)
+			_txt(b.texto, r.position + Vector2(0, r.size.y * 0.5 + 7), 20 if b.id != "pedido" else 24, TEXTO if b.id != "pedido" else Color(0.95, 0.92, 1.0), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 			continue
 		var c: Vector2 = b.c
 		var rr: float = b.r
@@ -646,6 +651,7 @@ func _apertar(id: String) -> void:
 			E.aviso("Luta automática " + ("ligada: ela caça sozinha (mexa o joystick para assumir)" if jogo.auto_luta else "desligada"), Color(0.7, 0.9, 1.0))
 		"acao": jogo.interagir()
 		"falar": jogo.falar_morador()
+		"pedido": jogo.fazer_pedido()
 		"cavalo": jogo.alternar_cavalo()
 		"mochila": jogo.ui.abrir("mochila")
 		"heroi": jogo.ui.abrir("heroi")

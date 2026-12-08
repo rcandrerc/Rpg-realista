@@ -572,6 +572,89 @@ func corrida_fim(venceu: bool, calado := false) -> void:
 	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
 	E.salvar()
 
+# ---------- estrela cadente: à noite, risca o céu; toque em Fazer um pedido a tempo ----------
+var estrela := {}
+var _estrela_prox := 90.0
+const DESEJOS := [["xp", 30.0, "+30% de experiência"], ["ouro", 30.0, "+30% de ouro"], ["sorte", 40.0, "+40 de sorte (saque melhor)"]]
+func _estrela_tick(t: float) -> void:
+	if not estrela.is_empty():
+		var k: float = (t - float(estrela.ini)) / 2.6
+		var no = estrela.no
+		if is_instance_valid(no):
+			if k <= 1.0:
+				no.global_position = (estrela.a as Vector3).lerp(estrela.b, k)
+				no.visible = true
+			else:
+				no.visible = false
+		if t > float(estrela.ate):
+			if is_instance_valid(no):
+				no.queue_free()
+			estrela = {}
+		return
+	if titulo or lugar == "masmorra" or mapa == null or mapa.noite < 0.8 or t < _estrela_prox or ui.aberto():
+		return
+	_estrela_prox = t + randf_range(150.0, 300.0)
+	var fr := -cam.global_basis.z
+	fr.y = 0.0
+	fr = fr.normalized()
+	var di := Vector3(fr.z, 0, -fr.x)
+	var lado := 1.0 if randf() < 0.5 else -1.0
+	var c := cam.global_position + fr * 140.0
+	var a := c + di * 90.0 * lado + Vector3(0, 75, 0)
+	var b := c - di * 70.0 * lado + Vector3(0, 45, 0)
+	var no := Node3D.new()
+	add_child(no)
+	no.global_position = a
+	var cab := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2.2, 2.2)
+	var m := _mat_brilho(Color(1.0, 0.95, 0.8))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	m.no_depth_test = true
+	q.material = m
+	cab.mesh = q
+	cab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(cab)
+	var rastro := CPUParticles3D.new()
+	rastro.amount = 90
+	rastro.lifetime = 0.7
+	rastro.local_coords = false
+	rastro.direction = Vector3.ZERO
+	rastro.spread = 0.0
+	rastro.initial_velocity_min = 0.0
+	rastro.initial_velocity_max = 0.0
+	rastro.gravity = Vector3.ZERO
+	rastro.scale_amount_min = 1.0
+	rastro.scale_amount_max = 1.0
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 1))
+	curva.add_point(Vector2(1, 0))
+	rastro.scale_amount_curve = curva
+	var q2 := QuadMesh.new()
+	q2.size = Vector2(1.4, 1.4)
+	var m2 := _mat_brilho(Color(0.9, 0.85, 1.0, 0.8))
+	m2.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m2.albedo_texture = Mapa._bolinha()
+	m2.no_depth_test = true
+	q2.material = m2
+	rastro.mesh = q2
+	no.add_child(rastro)
+	estrela = {"no": no, "a": a, "b": b, "ini": t, "ate": t + 6.0}
+	som("q_carga_arcano", 1.8)
+
+func fazer_pedido() -> void:
+	if estrela.is_empty():
+		return
+	estrela.ate = 0.0
+	var d: Array = DESEJOS.pick_random()
+	E.s["desejo"] = {"tipo": d[0], "val": d[1], "nome": d[2], "resta": 600.0}
+	E.mexeu()
+	E.s.contas["desejos"] = int(E.s.contas.get("desejos", 0)) + 1
+	hud.faixa("DESEJO FEITO!", "%s por 10 minutos" % d[2], Color(0.85, 0.85, 1.0))
+	som("q_cura", 1.4)
+	_particulas(heroi.position + Vector3(0, 1.2, 0), Color(0.85, 0.85, 1.0), 24, 2.5, 0.8, 0.1, -1.0, 120.0)
+
 # ---------- rival: Kael aparece para um duelo de tempos em tempos ----------
 var rival: Monstro = null
 func _rival_tick(t: float) -> void:
@@ -948,6 +1031,13 @@ func _process(dt: float) -> void:
 		if float(cm.resta) <= 0.0:
 			E.mexeu()
 			E.aviso("O efeito do prato acabou", Color(0.85, 0.8, 0.7))
+	var dz: Dictionary = E.s.get("desejo", {})
+	if float(dz.get("resta", 0.0)) > 0.0:
+		dz.resta = float(dz.resta) - dt
+		if float(dz.resta) <= 0.0:
+			E.mexeu()
+			E.aviso("O desejo da estrela se cumpriu e acabou", Color(0.85, 0.8, 0.7))
+	_estrela_tick(t)
 	var st := E.stats()
 	if heroi.morto:
 		if t > morto_ate:

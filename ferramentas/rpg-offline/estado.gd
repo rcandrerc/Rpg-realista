@@ -619,6 +619,10 @@ static func stats() -> Dictionary:
 				pct[k] += float(cb[k])
 			else:
 				t[k] = t.get(k, 0.0) + float(cb[k])
+	# desejo da estrela cadente
+	var dz: Dictionary = s.get("desejo", {})
+	if float(dz.get("resta", 0.0)) > 0.0:
+		t[String(dz.tipo)] = t.get(String(dz.tipo), 0.0) + float(dz.val)
 	# domínio da arma em uso: +1% de ataque por nível e um bônus próprio nos níveis 10, 25 e 50
 	var arma_eq = s.equip.get("arma")
 	if arma_eq is Dictionary:
