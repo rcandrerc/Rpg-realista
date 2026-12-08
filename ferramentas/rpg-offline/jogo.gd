@@ -1391,7 +1391,7 @@ func interagir() -> void:
 				if lugar == "vila":
 					ui.abrir("portal")
 				else:
-					ir_para("vila", 0)
+					ir_com_cortina("vila", 0)
 			"masmorra":
 				ui.abrir("masmorra", {"tier": tier if lugar == "mundo" else -1})
 			"bau":
@@ -2377,6 +2377,64 @@ func _vitoria_masmorra() -> void:
 	_onda(heroi.position, 5.0, Color(1, 0.85, 0.3))
 	E.salvar()
 	ui.abrir("vitoria", {"tempo": tempo, "xp": xp, "ouro": ouro, "premios": premios, "andar": andar})
+
+# ---------- cortina de viagem: tela escura com o destino e uma dica enquanto o lugar é montado ----------
+var _cortina: CanvasLayer
+var _cortina_fundo: ColorRect
+var _cortina_txt: Label
+var _cortina_dica: Label
+const DICAS_VIAGEM := ["Segure o botão Atacar para continuar o combo sem soltar.", "Monstros elite (nome dourado) dão o triplo de experiência.",
+	"A sequência de abates dá até +50% de experiência: não pare de lutar!", "Peças do mesmo mundo formam conjunto: 3, 5 e 7 peças dão bônus.",
+	"Relíquias dos chefes ficam em Herói > Relíquias.", "O Cerco da Vila volta a cada 4 horas: toque o sino no Quadro de Caçadas.",
+	"A horta e as expedições correm até com o jogo fechado.", "Cada dia da semana tem uma bênção diferente: veja na vila.",
+	"Desmontar peças dá essência e fragmentos para aprimorar.", "O Desafio dos Chefes renova todo dia no Portal dos Mundos.",
+	"Talentos: 1 ponto a cada 5 níveis, em Herói > Talentos.", "Cozinhe pratos na Alquimia: dão bônus por vários minutos."]
+
+func _montar_cortina() -> void:
+	_cortina = CanvasLayer.new()
+	_cortina.layer = 50
+	add_child(_cortina)
+	_cortina_fundo = ColorRect.new()
+	_cortina_fundo.color = Color(0.04, 0.03, 0.03, 1.0)
+	_cortina_fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cortina_fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_cortina.add_child(_cortina_fundo)
+	_cortina_fundo.theme = ui.theme
+	_cortina_txt = Label.new()
+	_cortina_txt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cortina_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cortina_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cortina_txt.add_theme_font_size_override("font_size", 44)
+	_cortina_txt.add_theme_color_override("font_color", Color(1, 0.88, 0.6))
+	_cortina_fundo.add_child(_cortina_txt)
+	_cortina_dica = Label.new()
+	_cortina_dica.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cortina_dica.offset_top = -90
+	_cortina_dica.offset_bottom = -40
+	_cortina_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cortina_dica.add_theme_font_size_override("font_size", 20)
+	_cortina_dica.add_theme_color_override("font_color", Color(0.8, 0.75, 0.68))
+	_cortina_fundo.add_child(_cortina_dica)
+
+# mostra a cortina, espera ela aparecer na tela, roda fn (que monta o lugar) e some devagar
+func com_cortina(texto: String, fn: Callable) -> void:
+	if _cortina == null:
+		_montar_cortina()
+	_cortina.visible = true
+	_cortina_fundo.modulate.a = 1.0
+	_cortina_txt.text = texto
+	_cortina_dica.text = "Dica: " + DICAS_VIAGEM.pick_random()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	fn.call()
+	await get_tree().process_frame
+	var tw := create_tween()
+	tw.tween_property(_cortina_fundo, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func(): _cortina.visible = false)
+
+func ir_com_cortina(l: String, t: int, n := 1) -> void:
+	var nome: String = "Vila de Aurora" if l == "vila" else (D.MUNDOS[t].nome if l == "mundo" else D.MASMORRAS[t])
+	com_cortina(nome, ir_para.bind(l, t, n))
 
 # ---------- Arena dos Campeões: ondas sem fim no nível dela; a cada 5 ondas um campeão ----------
 var _horta_prox := 0.0

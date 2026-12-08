@@ -1158,7 +1158,7 @@ func _j_menu() -> void:
 	if jogo.lugar != "vila":
 		v.add_child(_botao("Voltar para a Vila", func():
 			fechar()
-			jogo.ir_para("vila", 0)))
+			jogo.ir_com_cortina("vila", 0)))
 	v.add_child(_botao("Guia do jogo", func(): abrir("guia")))
 	v.add_child(_botao("Novidades", func(): abrir("novidades")))
 	v.add_child(_botao("Créditos", func():
@@ -2057,7 +2057,7 @@ func _j_portal() -> void:
 		info.add_child(_rotulo(("Chefe: %s · Minério: %s · Masmorra: %s" % [m.nome_chefe, D.ITENS["minerio_" + m.minerio].nome, D.MASMORRAS[t]]) if aberto else "Abre no nível %d" % int(m.nv[0]), 17, Color(0.8, 0.75, 0.65)))
 		var b := _botao("Viajar", func():
 			fechar()
-			jogo.ir_para("mundo", t), aberto)
+			jogo.ir_com_cortina("mundo", t), aberto)
 		b.custom_minimum_size = Vector2(140, 56)
 		linha.add_child(b)
 	# Arena dos Campeões
@@ -2069,7 +2069,9 @@ func _j_portal() -> void:
 	var abre: bool = int(E.s.nivel) >= jogo.ARENA_NV
 	ia.add_child(_rotulo("Arena dos Campeões", 24, Color(1, 0.75, 0.35) if abre else Color(0.6, 0.55, 0.5)))
 	ia.add_child(_rotulo(("Ondas sem fim no seu nível; campeão a cada 5 ondas. Ganhe medalhas e troque na loja. Recorde: onda %d" % int(E.s.get("arena_melhor", 0))) if abre else "Abre no nível %d" % jogo.ARENA_NV, 17, Color(0.8, 0.75, 0.65)))
-	var ba := _botao("Lutar", jogo.entrar_arena, abre)
+	var ba := _botao("Lutar", func():
+		fechar()
+		jogo.com_cortina("Arena dos Campeões", jogo.entrar_arena), abre)
 	ba.custom_minimum_size = Vector2(140, 56)
 	la.add_child(ba)
 	var lc := HBoxContainer.new()
@@ -2081,7 +2083,9 @@ func _j_portal() -> void:
 	var abre_c: bool = int(E.s.nivel) >= 30 and not feito_hoje
 	ic.add_child(_rotulo("Desafio dos Chefes", 24, Color(1, 0.5, 0.35) if abre_c else Color(0.6, 0.55, 0.5)))
 	ic.add_child(_rotulo("Os chefes dos mundos abertos, um atrás do outro, no seu nível. Uma vez por dia: equipamento Lendário, medalhas e runas." if int(E.s.nivel) >= 30 else "Abre no nível 30", 17, Color(0.8, 0.75, 0.65)))
-	var bc := _botao("Feito hoje" if feito_hoje else "Desafiar", jogo.entrar_desafio_chefes, abre_c)
+	var bc := _botao("Feito hoje" if feito_hoje else "Desafiar", func():
+		fechar()
+		jogo.com_cortina("Desafio dos Chefes", jogo.entrar_desafio_chefes), abre_c)
 	bc.custom_minimum_size = Vector2(140, 56)
 	lc.add_child(bc)
 
@@ -2106,7 +2110,9 @@ func _j_masmorra() -> void:
 			l.add_child(_rotulo("Abismo sem fim: cada andar fica mais forte, sem limite de nível.", 17, Color(0.75, 0.6, 1.0)))
 		for n in lista_n:
 			var nv: int = D.nivel_masmorra(t, n)
-			var b := _botao("Andar %d\nNv %d" % [n, nv], func(): jogo.entrar_masmorra(t, n), E.qtd_total(chave) > 0)
+			var b := _botao("Andar %d\nNv %d" % [n, nv], func():
+				fechar()
+				jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[t], n], jogo.entrar_masmorra.bind(t, n)), E.qtd_total(chave) > 0)
 			b.custom_minimum_size = Vector2(130, 70)
 			grade.add_child(b)
 
@@ -2123,7 +2129,9 @@ func _j_vitoria() -> void:
 	v.add_child(h)
 	h.add_child(_botao("Sair para a Vila", func():
 		fechar()
-		jogo.ir_para("vila", 0)))
+		jogo.ir_com_cortina("vila", 0)))
 	h.add_child(_botao("Próximo andar", func():
-		jogo.entrar_masmorra(jogo.tier, mini(jogo.andar + 1, D.andar_max(jogo.tier))), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < D.andar_max(jogo.tier)))
+		fechar()
+		var prox_n := mini(jogo.andar + 1, D.andar_max(jogo.tier))
+		jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[jogo.tier], prox_n], jogo.entrar_masmorra.bind(jogo.tier, prox_n)), E.qtd_total("chave_%d" % jogo.tier) > 0 and jogo.andar < D.andar_max(jogo.tier)))
 	h.add_child(_botao("Ficar aqui", fechar))
