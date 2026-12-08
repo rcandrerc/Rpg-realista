@@ -219,6 +219,8 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
 	_dourado_prox = agora() + randf_range(100.0, 200.0)
+	_lendario_prox = agora() + randf_range(420.0, 720.0)
+	lendario = null
 	for m in monstros:
 		m.queue_free()
 	monstros.clear()
@@ -449,6 +451,7 @@ func _process(dt: float) -> void:
 	elif lugar == "mundo":
 		_horda_tick(t)
 		_dourado_tick(t)
+		_lendario_tick(t)
 	_chuva_tick(t, dt)
 	if lugar == "vila" and t > _horta_prox:
 		_horta_prox = t + 4.0
@@ -1843,6 +1846,18 @@ func _matou(m: Monstro) -> void:
 			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e))
 			_feixe_saque(m.position, E.cor_item(it_e), int(it_e.rar))
 		hud.faixa("ECO VENCIDO", "Gema, Pedra Rúnica e um equipamento", Color(0.7, 0.85, 1.0))
+	if m.has_meta("lendario"):
+		E.s.contas["lendarios"] = int(E.s.contas.get("lendarios", 0)) + 1
+		E.s.ouro = int(E.s.ouro) + int(D.ouro_monstro(m.nv) * 80.0 * (1.0 + st.ouro / 100.0))
+		_saque_mat("runa", 3)
+		_saque_mat(E.gema_aleatoria(3), 1)
+		_saque_mat("essencia", 8)
+		var bases_l := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it_l := E.gerar_equip(bases_l.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(4, E.sortear_rar(3.0)))
+		if E.dar_equip(it_l):
+			E.aviso("Pegou: " + E.nome_item(it_l), E.cor_item(it_l))
+			_feixe_saque(m.position, E.cor_item(it_l), int(it_l.rar))
+		hud.faixa("LENDÁRIO DERROTADO!", "Equipamento Lendário, runas e gema", Color(0.85, 0.5, 1.0))
 	if m.has_meta("dourado"):
 		E.s.contas["dourados"] = int(E.s.contas.get("dourados", 0)) + 1
 		var ouro_d := int(D.ouro_monstro(m.nv) * 120.0 * (1.0 + st.ouro / 100.0))
@@ -3784,6 +3799,51 @@ func _criar_chuva(tipo: String) -> GPUParticles3D:
 
 # ---------- monstro dourado: aparece de vez em quando no mundo, foge da Yukmei e some se demorar ----------
 var _dourado_prox := 0.0
+
+# ---------- monstro lendário: aparece longe, marcado no mapa, some em 5 minutos; prêmio grande ----------
+var _lendario_prox := 0.0
+var lendario: Monstro = null
+const LENDARIO_DUR := 300.0
+func _lendario_tick(t: float) -> void:
+	if lendario != null:
+		if not is_instance_valid(lendario) or not lendario.vivo():
+			lendario = null
+		elif t > float(lendario.get_meta("lendario")) and lendario.estado == "vagar":
+			_particulas(lendario.position + Vector3(0, 1.0, 0), Color(0.8, 0.4, 1.0), 40, 4.0, 0.8, 0.2, -2.0, 90.0)
+			lendario.estado = "morto"
+			lendario.visible = false
+			lendario.morto_em = t - 10.0
+			lendario = null
+			E.aviso("O monstro lendário sumiu na névoa...", Color(0.8, 0.6, 1.0))
+		return
+	if titulo or t < _lendario_prox:
+		return
+	_lendario_prox = t + randf_range(720.0, 1080.0)
+	# ninho longe dela que ela aguenta
+	var cand := []
+	for n in mapa.ninhos:
+		if n.get("chefe", false) or int(n.nv) > int(E.s.nivel) + 5:
+			continue
+		var dn: float = Vector2(n.pos.x - heroi.position.x, n.pos.z - heroi.position.z).length()
+		if dn > 35.0 and dn < 110.0:
+			cand.append(n)
+	if cand.is_empty():
+		_lendario_prox = t + 60.0
+		return
+	var ni: Dictionary = cand.pick_random()
+	var p: Vector3 = mapa.limitar(ni.pos, 1.0)
+	var m := _criar_monstro(String(ni.modelo), clampi(int(ni.nv) + 3, 1, D.NIVEL_MAX + 40), p, false, true)
+	m.hp_max *= 6.0
+	m.hp = m.hp_max
+	m.atk *= 1.3
+	m.scale *= 1.45
+	m.raio *= 1.45
+	m.nome = "Lendário: " + m.nome.replace("Elite ", "")
+	m.set_meta("lendario", t + LENDARIO_DUR)
+	m.lendar()
+	lendario = m
+	hud.faixa("UM MONSTRO LENDÁRIO APARECEU!", "Marcado de roxo no mapa · some em 5 minutos · prêmio Lendário garantido", Color(0.85, 0.5, 1.0))
+	som("esp_pisao", 0.6)
 func _dourado_tick(t: float) -> void:
 	if titulo or lugar != "mundo" or t < _dourado_prox:
 		return

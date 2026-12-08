@@ -58,6 +58,17 @@ func dourar() -> void:
 			(mi as GeometryInstance3D).material_overlay = o
 	nome = nome + " Dourado"
 
+# brilho roxo do monstro lendário
+func lendar() -> void:
+	var o := StandardMaterial3D.new()
+	o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	o.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	o.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	o.albedo_color = Color(0.6, 0.25, 1.0, 0.3)
+	for mi in mats_pisca:
+		if is_instance_valid(mi):
+			(mi as GeometryInstance3D).material_overlay = o
+
 # brilho vermelho: vai bater
 func avisar(dur: float) -> void:
 	_trocar_overlay(_MAT_AVISO)

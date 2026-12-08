@@ -441,6 +441,21 @@ func _minimapa() -> void:
 		draw_circle(qh, pul, Color(1, 0.15, 0.1, 0.9))
 		draw_arc(qh, pul + 3, 0, TAU, 16, Color(1, 0.9, 0.3), 2.0)
 		_txt("Horda %d" % int(jogo.horda.get("vivos", 10)), Vector2(r.position.x - 60, r.end.y + 68), 16, Color(1, 0.45, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	# monstro lendário: caveira roxa pulsando (na borda se estiver longe)
+	var lend = jogo.lendario
+	if lend != null and is_instance_valid(lend) and lend.vivo():
+		var ql: Vector2 = para_tela.call(lend.position)
+		var cl := r.get_center()
+		if not r.grow(-8).has_point(ql):
+			var dirl := (ql - cl)
+			var kl: float = min((r.size.x * 0.5 - 8) / max(abs(dirl.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dirl.y), 0.01))
+			ql = cl + dirl * kl
+		var pl := 6.0 + 2.5 * sin(E.relogio * 5.0)
+		draw_circle(ql, pl, Color(0.75, 0.35, 1.0, 0.95))
+		draw_arc(ql, pl + 3, 0, TAU, 16, Color(1, 1, 1, 0.9), 2.0)
+		var rl := int(float(lend.get_meta("lendario")) - E.relogio)
+		if rl > 0:
+			_txt("Lendário %d:%02d" % [rl / 60, rl % 60], Vector2(r.position.x - 60, r.end.y + 88), 16, Color(0.85, 0.6, 1.0), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 	# objetivo da missão: losango dourado (na borda se estiver longe)
 	var am = jogo.alvo_missao()
 	if am != null:
