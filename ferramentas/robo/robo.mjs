@@ -1150,7 +1150,9 @@ async function cair(code) {
       const s = Math.round((Date.now() - t0) / 1000);
       // o servidor se atualiza sozinho depois de cada merge (e derruba todo mundo): ligado há poucos minutos = reinício
       if (!reinicio) { try { reinicio = (await (await fetch(`${SERVIDOR.replace(/^ws/, 'http')}/saude`, { signal: AbortSignal.timeout(8000) })).json()).ligadoMin <= 3; } catch { /* sem saúde: conta como queda */ } }
-      if (reinicio) { R.reinicios++; log(`reinício do servidor: voltou em ${s} s`); }
+      // conferência nova (ronda de 2026-12-08): a hora de cada reinício e quanto o robô ficou fora (o jogador fica igual),
+      // para casar com os merges do dia e ver se a volta está demorando. Os 20 últimos, em R.reinicioHoras
+      if (reinicio) { R.reinicios++; (R.reinicioHoras ||= []).push({ h: quando, s }); if (R.reinicioHoras.length > 20) R.reinicioHoras.shift(); log(`reinício do servidor: voltou em ${s} s`); }
       else { R.quedas++; problema(`Caiu da sala (código ${code}) às ${quando} UTC`); if (s > 30) problema(`Levou ${s} s para voltar depois de cair`); }
       break;
     } catch (e) {
@@ -1197,7 +1199,7 @@ async function main() {
 function resumoNoGithub() {
   const f = process.env.GITHUB_STEP_SUMMARY; if (!f) return;
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
-    `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}, correções de posição ${R.correcoes}`,
+    `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}${R.reinicioHoras?.length ? ` (${R.reinicioHoras.map((r) => `${r.h} UTC, fora ${r.s} s`).join('; ')})` : ''}, correções de posição ${R.correcoes}`,
     `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
     ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []),
     `- Preso no caminho (${PRESO.s} s sem sair do lugar seguindo a rota do botão Ir): ${R.caminho?.presos || 0}${R.caminho?.presos ? ` · onde: ${Object.entries(R.caminho.lugares).map(([k, n]) => `(${k}) ${n}`).join(', ')}` : ''}`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
