@@ -537,8 +537,14 @@ func _minimapa() -> void:
 		var q: Vector2 = para_tela.call(e.pos)
 		if r.has_point(q):
 			var cor := Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO)
-			draw_circle(q, 5, cor)
-			draw_arc(q, 5, 0, TAU, 12, Color(0, 0, 0), 1.5)
+			var tx_m: Texture2D = jogo.ui._tex_mapa(String(e.id)) if jogo.ui else null
+			if tx_m != null:
+				draw_circle(q, 9, Color(0.08, 0.07, 0.06, 0.9))
+				draw_arc(q, 9, 0, TAU, 16, cor, 1.5)
+				draw_texture_rect(tx_m, Rect2(q - Vector2(7, 7), Vector2(14, 14)), false, cor if tx_m.resource_path.ends_with(".svg") else Color.WHITE)
+			else:
+				draw_circle(q, 5, cor)
+				draw_arc(q, 5, 0, TAU, 12, Color(0, 0, 0), 1.5)
 	if mapa.pontos.has("chefe") and mapa.tipo == "mundo":
 		var q: Vector2 = para_tela.call(mapa.pontos.chefe)
 		if r.has_point(q):
