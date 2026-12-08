@@ -463,6 +463,38 @@ static func equipar_da_mochila(i: int) -> void:
 	s.equip[slot] = it
 	_sujo = true
 
+# peça da mochila é melhor que a vestida? (arma: só do mesmo tipo, para não trocar o estilo sem querer)
+static func melhor_que_vestida(it: Dictionary) -> bool:
+	if not it.get("eq", false):
+		return false
+	var atual = s.equip.get(it.slot)
+	if not (atual is Dictionary):
+		return true
+	if it.slot == "arma" and String(it.base) != String(atual.base):
+		return false
+	return poder_item(it) > poder_item(atual)
+
+# veste o que houver de melhor na mochila; devolve quantas peças trocou
+static func vestir_melhores() -> int:
+	var trocas := 0
+	var mudou := true
+	while mudou:
+		mudou = false
+		var melhor_i := -1
+		var melhor_p := -1
+		for i in s.mochila.size():
+			var it = s.mochila[i]
+			if it is Dictionary and melhor_que_vestida(it):
+				var p := poder_item(it) - (poder_item(s.equip[it.slot]) if s.equip.get(it.slot) is Dictionary else 0)
+				if p > melhor_p:
+					melhor_p = p
+					melhor_i = i
+		if melhor_i >= 0:
+			equipar_da_mochila(melhor_i)
+			trocas += 1
+			mudou = true
+	return trocas
+
 static func desequipar(slot: String) -> void:
 	if not s.equip.has(slot):
 		return

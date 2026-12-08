@@ -196,7 +196,7 @@ func _texto_item(it: Dictionary) -> String:
 	return "%s  x%d" % [E.nome_item(it), int(it.q)]
 
 func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) -> Button:
-	var b := _botao(_texto_item(it), fn)
+	var b := _botao(("» " if it.get("eq", false) and E.s.mochila.has(it) and E.melhor_que_vestida(it) else "") + _texto_item(it), fn)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var cor_t := _cor_rar(it)
 	if cor_t.get_luminance() < 0.45:
@@ -362,6 +362,19 @@ func _j_mochila() -> void:
 	var tl := _rotulo("Itens", 22, OURO)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo.add_child(tl)
+	var n_melhor := 0
+	for x in E.s.mochila:
+		if x is Dictionary and E.melhor_que_vestida(x):
+			n_melhor += 1
+	var bvm := _botao("Vestir melhores" + (" (%d)" % n_melhor if n_melhor > 0 else ""), func():
+		var n := E.vestir_melhores()
+		jogo.heroi.vestir(E.s.equip)
+		E.aviso("Vestiu %d peça%s melhor%s" % [n, "" if n == 1 else "s", "" if n == 1 else "es"], Color(0.6, 1.0, 0.6))
+		sel = -1
+		refazer(), n_melhor > 0)
+	if n_melhor > 0:
+		bvm.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
+	topo.add_child(bvm)
 	topo.add_child(_botao("Ordenar", func():
 		_ordenar(E.s.mochila)
 		sel = -1

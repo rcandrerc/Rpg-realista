@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Mochila: peças melhores que as vestidas aparecem com » e o botão Vestir melhores troca tudo de uma vez (a arma só pelo mesmo tipo).",
 	]],
 	["Novidades de 8 de dezembro (manhã)", [
 		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
