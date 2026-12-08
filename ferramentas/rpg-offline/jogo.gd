@@ -294,6 +294,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_clima()
 	trocar_pet()
 	trocar_merc()
+	_memorias_montar()
 	_mover_camera(1.0)
 
 # ================= laço =================
@@ -571,6 +572,141 @@ func corrida_fim(venceu: bool, calado := false) -> void:
 	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
 	E.salvar()
 
+# ---------- Memórias de Aldren: cristais escondidos (sempre no mesmo lugar de cada mundo) ----------
+var memorias := [] # [indice, pos, nó]
+var _mem_ping := -1
+func memorias_achadas(t_m: int) -> Array:
+	return E.s.get("memorias", {}).get(str(t_m), [])
+
+func _memorias_montar() -> void:
+	memorias = []
+	_mem_ping = -1
+	if lugar != "mundo" or titulo:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7771 + tier * 131
+	var pts := []
+	var borda: float = mapa.tam * 0.5 - 40.0
+	var ent: Vector3 = mapa.pontos.get("entrada", Vector3.ZERO)
+	var tent := 0
+	while pts.size() < 5 and tent < 400:
+		tent += 1
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * borda
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		if mapa.funda(p) or Vector2(p.x - ent.x, p.z - ent.z).length() < 35.0:
+			continue
+		var perto := false
+		for q in pts:
+			if Vector2(p.x - q.x, p.z - q.z).length() < 45.0:
+				perto = true
+				break
+		if perto:
+			continue
+		p = mapa.limitar(p, 1.0)
+		p.y = mapa.chao(p)
+		pts.append(p)
+	var achadas := memorias_achadas(tier)
+	for k in pts.size():
+		if achadas.has(k):
+			continue
+		memorias.append([k, pts[k], _cristal_memoria(pts[k])])
+
+func _cristal_memoria(p: Vector3) -> Node3D:
+	var no := Node3D.new()
+	no.position = p
+	mapa.add_child(no)
+	var cr := MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	pr.size = Vector3(0.35, 0.7, 0.35)
+	cr.mesh = pr
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(0.7, 0.5, 1.0, 0.85)
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.emission_enabled = true
+	mt.emission = Color(0.6, 0.35, 1.0)
+	mt.emission_energy_multiplier = 2.0
+	mt.metallic = 0.3
+	mt.roughness = 0.2
+	cr.material_override = mt
+	cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cr.position.y = 1.1
+	cr.name = "cristal"
+	no.add_child(cr)
+	var cr2 := MeshInstance3D.new()
+	cr2.mesh = pr
+	cr2.material_override = mt
+	cr2.position.y = -0.35
+	cr2.rotation.z = PI
+	cr2.scale = Vector3(1, 0.5, 1)
+	cr.add_child(cr2)
+	var brilho := CPUParticles3D.new()
+	brilho.amount = 10
+	brilho.lifetime = 2.0
+	brilho.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	brilho.emission_sphere_radius = 0.6
+	brilho.direction = Vector3(0, 1, 0)
+	brilho.spread = 20.0
+	brilho.initial_velocity_min = 0.2
+	brilho.initial_velocity_max = 0.6
+	brilho.gravity = Vector3.ZERO
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.12)
+	var m := _mat_brilho(Color(0.75, 0.55, 1.0))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	q.material = m
+	brilho.mesh = q
+	brilho.position.y = 1.0
+	no.add_child(brilho)
+	return no
+
+func _memorias_tick(t: float) -> void:
+	if memorias.is_empty():
+		return
+	var hp := heroi.position
+	for k in range(memorias.size() - 1, -1, -1):
+		var mm: Array = memorias[k]
+		var no = mm[2]
+		var p: Vector3 = mm[1]
+		var d := Vector2(p.x - hp.x, p.z - hp.z).length()
+		if is_instance_valid(no):
+			var cr = no.get_node_or_null("cristal")
+			if cr:
+				cr.rotation.y = t * 1.2
+				cr.position.y = 1.1 + sin(t * 2.0 + k) * 0.12
+		if d < 18.0 and _mem_ping != int(mm[0]):
+			_mem_ping = int(mm[0])
+			som("q_carga_arcano", 1.4)
+			E.aviso("Algo brilha por perto...", Color(0.75, 0.6, 1.0))
+		if d < 2.0 and not heroi.morto:
+			_pegar_memoria(mm)
+			memorias.remove_at(k)
+
+func _pegar_memoria(mm: Array) -> void:
+	var idx: int = int(mm[0])
+	if is_instance_valid(mm[2]):
+		_particulas(mm[1] + Vector3(0, 1.1, 0), Color(0.75, 0.55, 1.0), 30, 3.0, 0.9, 0.12, -1.0, 120.0)
+		mm[2].queue_free()
+	if not E.s.has("memorias"):
+		E.s["memorias"] = {}
+	var lst: Array = E.s.memorias.get(str(tier), [])
+	if not lst.has(idx):
+		lst.append(idx)
+	E.s.memorias[str(tier)] = lst
+	E.s.contas["memorias"] = int(E.s.contas.get("memorias", 0)) + 1
+	E.dar_item("essencia", 1)
+	var n := lst.size()
+	var extra := ""
+	if n >= 5:
+		var ouro := int(D.ouro_monstro(int(D.MUNDOS[tier].nv[1])) * 60.0)
+		E.s.ouro = int(E.s.ouro) + ouro
+		E.dar_item("runa", 2)
+		extra = "Todas as memórias deste mundo! +%d ouro e 2 pedras rúnicas." % ouro
+	som("q_cura", 1.2)
+	E.salvar()
+	ui.abrir("memoria", {"texto": String(D.MEMORIAS[tier][idx]), "n": n, "extra": extra})
+
 # ---------- exploração: o mapa grande começa escuro e clareia por onde ela passa ----------
 const EXP_N := 32
 const EXP_RAIO := 22.0
@@ -778,6 +914,7 @@ func _process(dt: float) -> void:
 		_tesouro_x_tick(t)
 		_corrida_tick(t)
 		_explorar_tick(t)
+		_memorias_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)

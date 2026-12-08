@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Memórias de Aldren: 5 cristais roxos escondidos em cada mundo contam o que aconteceu antes da Yukmei chegar.",
 		"Exploração: o mapa grande começa escuro e clareia por onde você passa; 25/50/75/90% dão prêmios.",
 		"Vaga-lumes à noite nos Campos, na Floresta e na vila.",
 		"Corrida das Argolas: bandeira no acampamento de cada mundo; passe pelas argolas da estrada antes do tempo acabar.",
@@ -260,6 +261,40 @@ const PODERES := {
 	"furia": ["Fúria", "+1% de ataque a cada 10% de vida que falta"],
 }
 
+# Memórias de Aldren: 5 cristais escondidos em cada mundo, com o diário do último vigia do céu
+const MEMORIAS := [
+	["Diário de Aldren, dia 1: o céu sobre os Campos rachou como vidro. Uma luz roxa caiu, e depois veio o silêncio.",
+	"Dia 3: as abóboras crescem do tamanho de casas. O fazendeiro Juca jura que uma delas piscou para ele.",
+	"Dia 7: chamei a luz de Véu. Ela não queima: ela muda. O que ela toca passa a querer mais.",
+	"Dia 9: um caco caiu no campo de abóboras. Na manhã seguinte o campo tinha sumido... e algo enorme se mexia no lugar.",
+	"Dia 12: vou para a floresta. Se alguém ler isto, diga à vila de Aurora que o Véu tem fundo. E que algo mora lá."],
+	["Dia 15: as árvores sussurram meu nome. Não respondo. Uma vez respondi e passei a noite andando em círculos.",
+	"Dia 18: Warrok, o guardião, me deixou passar. Ele ainda era bom, mas os olhos já tinham um brilho roxo.",
+	"Dia 20: os vaga-lumes daqui fogem da luz do Véu. Eu sigo os vaga-lumes.",
+	"Dia 22: achei ruínas mais velhas que a vila. As pedras contam de outra rachadura no céu, há mil anos.",
+	"Dia 25: o caco da floresta puxa para o sul, para o calor. Levo pouca água. Erro meu."],
+	["Dia 30: as dunas andam à noite. De verdade: acordei a cem passos de onde dormi.",
+	"Dia 33: uma caravana inteira enterrada, com ouro e tudo. Ninguém volta para buscar o que o deserto engole.",
+	"Dia 35: um rugido sacudiu a areia. O Tirano das Dunas caça pelo cheiro do Véu. Escondi meu caco no cantil.",
+	"Dia 38: os escorpiões andam em roda em volta de onde o caco caiu. Parece um ritual.",
+	"Dia 41: o vento do deserto sopra para os picos gelados. Os cacos chamam uns pelos outros."],
+	["Dia 47: aqui em cima o frio é tanto que as palavras congelam antes de sair. Escrevo rápido.",
+	"Dia 50: um templo selado pelo gelo. Lá dentro, estátuas de vigias como eu, todas olhando para o céu.",
+	"Dia 53: o Colosso Glacial não dorme. Ele guarda o caco como um avô guarda o neto.",
+	"Dia 55: perdi dois dedos para o frio. Ainda seguro a pena. Ainda consigo contar o que vi.",
+	"Dia 58: daqui de cima vejo a fumaça dos vulcões. Os cultistas acenderam fogueiras em forma de olho."],
+	["Dia 64: os cultistas da Brasa me acolheram. Acham que o Véu é um deus. Eu acho que é uma ferida.",
+	"Dia 67: forjaram um gigante de ferro e magma, o Brasaferro, e puseram um caco no peito dele, como coração.",
+	"Dia 70: fugi do templo à noite e levei o mapa deles. O Véu se abre de verdade no Abismo Etéreo.",
+	"Dia 73: a lava aqui corre para cima quando o céu pisca. Nada mais obedece às regras.",
+	"Dia 76: deixo meu último caco escondido aqui. Se alguém juntar todos, que seja alguém de coração bom."],
+	["Dia ?: não há dias no Abismo. A luz vem de baixo. Estou caindo devagar há horas, ou anos.",
+	"O Senhor do Abismo falou comigo. Disse que o céu sempre foi uma tampa, e que ele só queria sair.",
+	"Vi a vila de Aurora daqui, pequena como uma moeda. Vi uma moça de cabelo branco chegando, com uma espada.",
+	"Se você é ela: o Véu fecha quando quem o abriu cai. Mas o eco fica. O eco sempre fica.",
+	"Último registro de Aldren: obrigado por ler até aqui, Yukmei. Agora eu posso descansar."],
+]
+
 # amizade com os moradores: um presente por dia cada. [prefixos que gosta], [prefixos que adora], bônus (metade com 5 corações, inteiro com 10)
 const AMIZADE := {
 	"Brunilda": {"gosta": ["barra_", "minerio_"], "ama": ["gema_", "runa"], "bonus": ["def_p", 6.0], "nome_bonus": "de defesa",
@@ -382,6 +417,8 @@ const CONQUISTAS := [
 	["cercos_20", "Muralha de Aurora", "cercos", 20, 100000, {"gema_safira_4": 1}],
 	["tesouros_x_1", "Caçadora de Tesouros", "tesouros_x", 1, 3000, {"mapa_tesouro": 1}],
 	["tesouros_x_25", "Pá de Ouro", "tesouros_x", 25, 80000, {"runa": 5}],
+	["memorias_10", "Leitora de Aldren", "memorias", 10, 10000, {"essencia": 5}],
+	["memorias_30", "Guardiã das Memórias", "memorias", 30, 150000, {"runa": 10}],
 	["explorar_1", "Cartógrafa", "mundos_explorados", 1, 8000, {"essencia": 5}],
 	["explorar_6", "Mapa Completo", "mundos_explorados", 6, 120000, {"runa": 8}],
 	["corridas_10", "Pés de Vento", "corridas", 10, 15000, {"medalha_arena": 10}],
@@ -394,7 +431,7 @@ const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao n�
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas", "mundos_explorados": "Explore 90%% de %d mundo(s)"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)", "cercos": "Defenda a vila em %d cerco(s)", "esquivas": "Faça %d esquivas perfeitas", "tesouros_x": "Desenterre %d tesouro(s) do Diário do Explorador", "luas_sangue": "Sobreviva a %d Luas de Sangue", "presentes": "Dê %d presentes aos moradores", "corridas": "Complete %d Corridas das Argolas", "mundos_explorados": "Explore 90%% de %d mundo(s)", "memorias": "Ache %d Memórias de Aldren"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {

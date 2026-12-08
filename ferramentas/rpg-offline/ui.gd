@@ -551,6 +551,18 @@ func _j_dialogo() -> void:
 	b.custom_minimum_size = Vector2(180, 50)
 	baixo.add_child(b)
 
+# ================= memória de Aldren (texto achado no mundo) =================
+func _j_memoria() -> void:
+	var v := _painel("Memória de Aldren · %d de 5" % int(dados.get("n", 1)), 860, 360)
+	var tx := _rotulo("“%s”" % String(dados.get("texto", "")), 24, Color(0.9, 0.85, 1.0))
+	tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tx.custom_minimum_size = Vector2(800, 0)
+	v.add_child(tx)
+	v.add_child(_rotulo("+1 Essência Arcana", 18, Color(0.6, 1.0, 0.6)))
+	if String(dados.get("extra", "")) != "":
+		v.add_child(_rotulo(String(dados.extra), 20, OURO))
+	v.add_child(_rotulo("As memórias já lidas ficam no Mapa deste mundo.", 17, Color(0.75, 0.7, 0.6)))
+
 # ================= amizade com um morador =================
 func _j_morador() -> void:
 	var quem: String = dados.get("quem", "")
@@ -1260,6 +1272,9 @@ func _j_mapa() -> void:
 				prox = mk
 				break
 		info.add_child(_rotulo("Explorado: %d%%" % pe + ("  (prêmio em %d%%)" % prox if prox > 0 else "  · completo!"), 20, Color(0.6, 0.9, 1.0)))
+	if jogo.lugar == "mundo":
+		var ach: Array = jogo.memorias_achadas(jogo.tier)
+		info.add_child(_rotulo("Memórias de Aldren: %d de 5" % ach.size(), 20, Color(0.8, 0.65, 1.0)))
 	info.add_child(_rotulo("Legenda", 22, OURO))
 	info.add_child(_rotulo("Branco: você", 18))
 	info.add_child(_rotulo("Azul: portal", 18, Color(0.4, 0.75, 1.0)))
@@ -1271,6 +1286,15 @@ func _j_mapa() -> void:
 		info.add_child(_rotulo("Mira vermelha: procurado (%s)" % jogo.procurado.nome, 18, Color(1, 0.45, 0.35)))
 	if jogo.tesouro_x_pos() != null:
 		info.add_child(_rotulo("X vermelho: tesouro do Diário do Explorador", 18, Color(1, 0.5, 0.35)))
+	if jogo.lugar == "mundo" and not jogo.memorias_achadas(jogo.tier).is_empty():
+		info.add_child(_rotulo("Memórias lidas", 22, Color(0.8, 0.65, 1.0)))
+		var ach2: Array = jogo.memorias_achadas(jogo.tier).duplicate()
+		ach2.sort()
+		for im in ach2:
+			var tm := _rotulo("• " + String(D.MEMORIAS[jogo.tier][int(im)]), 16, Color(0.85, 0.8, 0.95))
+			tm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tm.custom_minimum_size = Vector2(420, 0)
+			info.add_child(tm)
 	if jogo.lendario != null and is_instance_valid(jogo.lendario) and jogo.lendario.vivo():
 		info.add_child(_rotulo("Roxo: monstro lendário", 18, Color(0.8, 0.55, 1.0)))
 	if not jogo.horda.is_empty():
@@ -1525,6 +1549,7 @@ const GUIA := [
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
 	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],
+	["Memórias de Aldren", "Cada mundo esconde 5 cristais roxos com o diário de Aldren, o último vigia do céu, que viu o Véu rachar. Quando um está perto, você ouve um som e aparece um aviso. Cada memória dá essência; achar as 5 de um mundo dá ouro e pedras rúnicas. As já lidas ficam no Mapa."],
 	["Exploração", "O mapa grande de cada mundo começa escuro e vai clareando por onde a Yukmei passa. Com 25%, 50%, 75% e 90% explorado você ganha ouro e essência (e pedra rúnica nos dois últimos). O total aparece no Mapa."],
 	["Corrida das Argolas", "No acampamento de cada mundo há uma bandeira de largada. Toque em Usar e passe pelas argolas douradas da estrada (a próxima aparece no minimapa). Cada argola dá mais tempo; a última é roxa. Vale a pé ou a cavalo. A primeira vitória do dia em cada mundo dá medalhas da arena e essência, e o recorde fica guardado."],
 	["Amizade", "Na vila, chegue perto de Brunilda, Otávio, Selene, Tomás ou Marta e toque em Falar. Dê um presente por dia a cada um: o que a pessoa gosta vale mais, e o que ela ADORA vale muito mais. Cada coração novo traz um presente de volta; com 5 corações vem metade de um bônus permanente e com 10, o bônus inteiro (defesa, ouro, experiência, ataque ou vida)."],
