@@ -71,6 +71,15 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (manhã, parte 3)", [
+		"Mochila em grade de figurinhas: moldura com a cor da raridade, quantidade e nível no canto, seta verde nas peças melhores.",
+		"A Yukmei aparece no meio da mochila com os 8 encaixes em volta; ao tocar numa peça, o lugar onde ela veste acende em verde.",
+		"Rolada corrigida: o corpo rola junto com o deslocamento, sem ir longe e voltar num estalo.",
+		"Baú, Loja, Forja, receitas, Bestiário, Quadro de Caçadas, Conquistas, Portal, Masmorras, Expedições e Talentos trocaram lista por figuras.",
+		"Bestiário com retrato de cada monstro (silhueta dos que você ainda não derrotou).",
+		"Portal dos Mundos e Masmorras com foto de cada lugar e o chefe no canto.",
+		"Avisos de saque com a figurinha do item.",
+	]],
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
