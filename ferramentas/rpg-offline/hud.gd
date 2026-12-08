@@ -116,7 +116,8 @@ func _process(dt: float) -> void:
 		E.sugestoes.clear()
 	while not E.avisos.is_empty():
 		var a = E.avisos.pop_front()
-		avisos.append([a[0], a[1], 4.0, a[2] if a.size() > 2 else null])
+		var it_a = a[2] if a.size() > 2 else null
+		avisos.append([a[0], a[1], 4.0, it_a, _ic_aviso(String(a[0])) if it_a == null else ""])
 		if avisos.size() > 6:
 			avisos.pop_front()
 	for a in avisos:
@@ -371,7 +372,14 @@ func _draw() -> void:
 		var c: Color = av[1]
 		c.a = al
 		var x_t := 14.0
-		if av.size() > 3 and av[3] != null:
+		if av[3] == null and String(av[4]) != "":
+			var tx_a := _tex_ef(String(av[4]))
+			if tx_a:
+				draw_rect(Rect2(14, y - 25, 32, 32), Color(0, 0, 0, 0.45 * al))
+				draw_rect(Rect2(14, y - 25, 32, 32), Color(c.r, c.g, c.b, 0.8 * al), false, 1.5)
+				draw_texture_rect(tx_a, Rect2(16, y - 23, 28, 28), false, Color(1, 1, 1, al) if ResourceLoader.exists("res://icones/%s.png" % av[4]) else Color(c.r, c.g, c.b, al))
+				x_t = 52.0
+		elif av.size() > 3 and av[3] != null:
 			var ic: Array = E.icone_item(av[3])
 			if ic[0] != null:
 				var ci: Color = ic[1]
@@ -817,6 +825,20 @@ func _minimapa() -> void:
 			var resta := int(jogo._chuva_ate - E.relogio)
 			var tx: String = String(jogo.TEMPOS[jogo.tier][1])
 			_aviso_ic("chuva", "%s (%d:%02d)" % [tx.get_slice(":", 0) + ":" + tx.get_slice(":", 1), resta / 60, resta % 60], r.end.x, r.end.y + y_ex, Color(0.7, 0.85, 1.0))
+
+# figurinha dos avisos sem item, pelo assunto
+const _IC_AVISO := [["Conquista", "reliquia_epica"], ["Missão", "tomo"], ["Maestria", "golpe_fatal"], ["Nível", "pocao_xp"], ["nível", "pocao_xp"],
+	["Lua de Sangue", "furia"], ["Chefe", "golpe_fatal"], ["chefe", "golpe_fatal"], ["Elite", "golpe_fatal"], ["Relíquia", "reliquia_epica"],
+	["Título", "reliquia_epica"], ["Expedição", "cavalo"], ["Horta", "semente"], ["colheu", "semente"], ["Pesca", "lambari"], ["peixe", "lambari"],
+	["Cerco", "grito"], ["onda", "grito"], ["Onda", "grito"], ["Baú", "couro"], ["baú", "couro"], ["Amizade", "ensopado"], ["presente", "ensopado"],
+	["Encomenda", "tomo"], ["Caçada", "tomo"], ["Procurado", "golpe_fatal"], ["Arena", "golpe_fatal"], ["Masmorra", "passe_velados"], ["andar", "passe_velados"],
+	["Estrela", "nova"], ["poção", "pocao"], ["Poção", "pocao"], ["Vida", "cura"], ["vida", "cura"], ["ouro", "passe_forja"], ["Ouro", "passe_forja"],
+	["XP", "pocao_xp"], ["experiência", "pocao_xp"], ["Talento", "furia"], ["habilidade", "laminas"], ["Habilidade", "laminas"], ["Esquiva", "evasao"], ["esquiva", "evasao"]]
+func _ic_aviso(t: String) -> String:
+	for par in _IC_AVISO:
+		if t.contains(par[0]):
+			return par[1]
+	return ""
 
 # aviso do canto com figurinha à esquerda do texto (alinhado à direita)
 func _aviso_ic(ic: String, t: String, x_fim: float, y: float, cor: Color) -> void:

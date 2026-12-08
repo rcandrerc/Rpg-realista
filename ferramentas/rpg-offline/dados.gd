@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"O rosto no quadro do alto fica certo mesmo com ela correndo ou de lado.",
 		"Provador: toque numa arma, peitoral, botas ou amuleto da mochila e a Yukmei aparece já usando a peça, antes de vestir.",
 		"Avisos do canto (bênção do dia, Lua de Sangue, noite, chuva, horta, cerco, expedição) com figurinha.",
+		"Mensagens que aparecem na tela (missão cumprida, conquista, nível, ouro...) também ganharam figurinha.",
 	]],
 	["Novidades de 8 de dezembro (rodada 18)", [
 		"Peça melhor caiu? Aparece um cartão com a figura da vestida → nova e o botão Vestir, sem abrir a mochila.",
