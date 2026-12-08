@@ -769,16 +769,26 @@ func _j_heroi() -> void:
 
 # ================= quadro de caçadas =================
 func _j_cacadas() -> void:
-	var v := _painel("Quadro de Caçadas", 1000, 560)
+	var v := _painel("Quadro de Caçadas", 1000, 640)
 	var c: Dictionary = E.cacadas()
 	var falta: int = int(c.gerado) + E.CACADA_HORAS * 3600 - int(Time.get_unix_time_from_system())
-	v.add_child(_rotulo("Três pedidos dos moradores. Novos pedidos em %dh %02dmin." % [falta / 3600, (falta / 60) % 60], 18, Color(0.8, 0.75, 0.65)))
+	v.add_child(_rotulo("Pedidos e encomendas dos moradores. Novos em %dh %02dmin." % [falta / 3600, (falta / 60) % 60], 18, Color(0.8, 0.75, 0.65)))
 	for m in c.lista:
 		var linha := HBoxContainer.new()
 		v.add_child(linha)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
+		if String(m.get("tipo", "")) == "entregar":
+			var tem: int = E.qtd_total(String(m.alvo))
+			var pode: bool = not m.pego and tem >= int(m.qtd)
+			info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if pode else TEXTO))
+			var pe := E.premio_cacada(m)
+			info.add_child(_rotulo("Encomenda · você tem %d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência" % [mini(tem, int(m.qtd)), int(m.qtd), int(pe.xp * 1.5), int(pe.ouro * 1.5)], 16, Color(0.8, 0.75, 0.65)))
+			var be := _botao("Entregue" if m.pego else "Entregar", _entregar.bind(m), pode)
+			be.custom_minimum_size = Vector2(190, 54)
+			linha.add_child(be)
+			continue
 		info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if m.feito and not m.pego else TEXTO))
 		var p := E.premio_cacada(m)
 		info.add_child(_rotulo("%d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência" % [int(m.prog), int(m.qtd), int(p.xp), int(p.ouro)], 16, Color(0.8, 0.75, 0.65)))
@@ -788,6 +798,11 @@ func _j_cacadas() -> void:
 			refazer(), m.feito and not m.pego)
 		b.custom_minimum_size = Vector2(190, 54)
 		linha.add_child(b)
+
+func _entregar(m: Dictionary) -> void:
+	if E.entregar_encomenda(m):
+		jogo.som("moedas")
+	refazer()
 
 # ================= aparência =================
 func _j_aparencia() -> void:

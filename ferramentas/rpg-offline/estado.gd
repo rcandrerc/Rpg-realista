@@ -817,12 +817,34 @@ static func _gerar_cacadas(agora_s: int) -> Dictionary:
 		{"t": "Derrote %d monstros elite em %s" % [2 + t / 2, m.nome], "tipo": "elite", "alvo": t, "qtd": 2 + t / 2} if randf() < 0.5
 			else {"t": "Vença um andar de %s" % D.MASMORRAS[t], "tipo": "masmorra", "alvo": t, "andar": 1, "qtd": 1},
 	]
+	# encomenda de um morador: coisa que ela mesma produz (horta, fundição, cozinha, pesca)
+	var opcoes := [
+		["Selene, a alquimista", D.ERVAS[t], 8 + t * 2],
+		["Brunilda, a ferreira", "barra_" + D.MINERIOS[t], 5 + t],
+		["Otávio, o mercador", ["peixe_lambari", "peixe_tilapia", "peixe_robalo", "peixe_garoupa", "peixe_garoupa", "peixe_garoupa"][t], 3 + t / 2],
+		["Selene, a alquimista", ["prato_peixe", "prato_sopa", "prato_ensopado", "prato_moqueca", "prato_banquete", "prato_banquete"][t], 2],
+	]
+	var op: Array = opcoes.pick_random()
+	if D.ITENS.has(op[1]):
+		lista.append({"t": "%s pede %d %s" % [op[0], int(op[2]), D.ITENS[op[1]].nome], "tipo": "entregar", "alvo": op[1], "qtd": int(op[2])})
 	for x in lista:
 		x["prog"] = 0
 		x["feito"] = false
 		x["pego"] = false
 		x["nv"] = nv
 	return {"gerado": agora_s, "lista": lista}
+
+# encomenda: entrega os itens e pega o prêmio (vale 1,5 caçada)
+static func entregar_encomenda(m: Dictionary) -> bool:
+	if m.pego or qtd_total(String(m.alvo)) < int(m.qtd):
+		return false
+	gastar({String(m.alvo): int(m.qtd)})
+	m.feito = true
+	pegar_cacada(m)
+	var p := premio_cacada(m)
+	s.ouro = int(s.ouro) + int(p.ouro) / 2
+	ganhar_xp(float(p.xp) * 0.5)
+	return true
 
 static func premio_cacada(m: Dictionary) -> Dictionary:
 	var nv: int = m.nv
