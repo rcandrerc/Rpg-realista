@@ -376,6 +376,7 @@ func vestir(equip: Dictionary) -> void:
 				arma_no = Node3D.new()
 				arma_no.add_child(m)
 				m.transform = Transform3D.IDENTITY
+				pintar_arma(m)
 				mao.add_child(arma_no)
 				# cabo na palma, lâmina para a frente do punho
 				arma_no.position = Vector3(-0.02, 0.07, 0.02)
@@ -477,6 +478,67 @@ func _montante(rar: int, arquivo := "res://modelos/armas/Claymore.fbx", tam := 1
 				(mi as MeshInstance3D).set_surface_override_material(sf, m2)
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return raiz
+
+# cores dos materiais das armas (os mesmos valores do jogo 3D, equip2.gd): modo, cor, cor2, brilho, metal, aspereza, força do brilho
+const MAT_ARMA := {"ferro": [1, "8e8a84", "202020", "000000", 0.85, 0.55, 1.0],
+	"ferro_fio": [1, "c8c6c0", "303030", "000000", 0.9, 0.35, 1.0],
+	"couro_escuro": [0, "3e2a1c", "000000", "000000", 0.0, 0.8, 1.0],
+	"madeira": [0, "6a4a30", "000000", "000000", 0.0, 0.8, 1.0],
+	"pedra": [0, "6e6e72", "000000", "000000", 0.0, 0.8, 1.0],
+	"aco": [1, "8c939e", "4a5a70", "000000", 0.95, 0.3, 1.0],
+	"aco_fio": [1, "eef2f8", "606a78", "000000", 1.0, 0.18, 1.0],
+	"aco_escuro": [1, "5a6170", "202838", "000000", 0.9, 0.4, 1.0],
+	"pano": [2, "1f4e9c", "000000", "000000", 0.0, 0.9, 1.0],
+	"gema_azul": [3, "1a5ad0", "b0e0ff", "3a9aff", 0.0, 0.1, 2.2],
+	"aco_azul": [1, "283352", "6a4aa8", "000000", 0.95, 0.28, 1.0],
+	"ouro": [1, "e0b04a", "7a4a10", "000000", 1.0, 0.25, 1.0],
+	"runa": [7, "7a2ad0", "000000", "c070ff", 0.0, 0.4, 2.4],
+	"gema_roxa": [3, "7a2ad0", "e0b0ff", "b04aff", 0.0, 0.1, 2.2],
+	"brasa_linha": [7, "ff6a10", "000000", "ff6010", 0.0, 0.4, 3.5],
+	"obsidiana": [4, "24201e", "6a2a10", "ff5a10", 0.7, 0.35, 3.0],
+	"bronze": [1, "b0703a", "5a2a10", "000000", 1.0, 0.3, 1.0],
+	"brasa": [3, "ff6a10", "ffd060", "ff4a00", 0.0, 0.2, 4.0],
+	"luz_brasa": [7, "ffd060", "000000", "ffc040", 0.0, 0.4, 3.5],
+	"cristal": [6, "1a5a8a", "6ae8ff", "ffffff", 0.0, 0.05, 1.6],
+	"cristal_fio": [6, "2a7aaa", "b0f4ff", "ffffff", 0.0, 0.05, 2.2],
+	"luz_branca": [7, "ffffff", "000000", "d8fbff", 0.0, 0.4, 2.2],
+	"perola": [5, "e8ecf4", "7ad8ff", "000000", 0.6, 0.22, 1.2],
+	"ouro_claro": [1, "f4dc9a", "a08040", "000000", 1.0, 0.2, 1.0]}
+static var _mat_arma := {}
+static func pintar_arma(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		var me: Mesh = (mi as MeshInstance3D).mesh
+		for sf in me.get_surface_count():
+			var mt: Material = me.surface_get_material(sf)
+			var nm: String = mt.resource_name if mt else ""
+			if not MAT_ARMA.has(nm):
+				continue
+			if not _mat_arma.has(nm):
+				var d: Array = MAT_ARMA[nm]
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(String(d[1]))
+				m.metallic = minf(float(d[4]), 0.45) # metal cheio fica preto sem reflexo do céu (celular)
+				m.roughness = float(d[5])
+				m.metallic_specular = 0.6
+				if int(d[0]) in [4, 6]:
+					# obsidiana e cristal: o brilho é só um toque da segunda cor
+					m.emission_enabled = true
+					m.emission = Color(String(d[2]))
+					m.emission_energy_multiplier = 0.45
+				elif String(d[3]) != "000000":
+					m.emission_enabled = true
+					m.emission = Color(String(d[3]))
+					m.emission_energy_multiplier = float(d[6]) * 0.6
+				elif int(d[0]) in [3, 6]:
+					m.emission_enabled = true
+					m.emission = Color(String(d[2]))
+					m.emission_energy_multiplier = 0.35
+				if int(d[0]) == 1 and Color(String(d[2])).v > 0.05:
+					m.rim_enabled = true
+					m.rim = 0.4
+					m.rim_tint = 0.6
+				_mat_arma[nm] = m
+			(mi as MeshInstance3D).set_surface_override_material(sf, _mat_arma[nm])
 
 func _brilho(n: Node, cor: Color) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):

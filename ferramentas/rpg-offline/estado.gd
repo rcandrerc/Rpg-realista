@@ -140,6 +140,13 @@ static func icone_item(it) -> Array:
 	var tinta := Color(1, 1, 1)
 	if it is Dictionary and it.get("eq", false):
 		nome = ICONE_EQUIP.get(it.get("base", ""), "")
+		# armas: a figurinha é a própria arma 3D daquela raridade (gerada por _run_icarma.gd)
+		if String(it.get("base", "")) in ["espada", "montante", "adagas", "cajado"]:
+			var arq := "res://icones/armas/%s_%d.png" % [it.base, clampi(int(it.get("rar", 0)), 0, 5)]
+			if not _icones.has(arq):
+				_icones[arq] = load(arq) if ResourceLoader.exists(arq) else null
+			if _icones[arq] != null:
+				return [_icones[arq], tinta]
 	else:
 		var id: String = it.get("id", "") if it is Dictionary else str(it)
 		if ICONE_ITEM.has(id):
