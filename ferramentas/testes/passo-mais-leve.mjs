@@ -89,6 +89,14 @@
 //     jeito: coletável tirado e devolvido, o mesmo id em outro lugar, árvore plantada e tirada de verdade (plantio.js), batida
 //     nova no fim e no meio da lista, batidos apagados e voltando, o Map trocado por outro com a mesma conta, por um Map sem
 //     conta e esvaziado por uns passos; e o MapaContado igual a um Map (ordem, tamanho, chaves do objeto, texto).
+// 24. os monstros da foto do passo do servidor (simulacao.js foto(true), server/visao.js MonstrosDaFoto): só os de perto de
+//     algum celular são montados (fotoInimigo); a lista inteira (foto.inimigos) só quando alguém lê (o JSON dos apps antigos
+//     e do site). As mesmas mensagens que a foto de antes (o monstro montado pelo código de antes, aqui no teste), a regra
+//     por fora, exata (quem não ia entra a até 80 m, quem ia continua até 92 m, corrida só para quem está nela; com o mesmo
+//     id vale o último monstro da lista, e o monstro antes do herói) e a foto inteira igual lida depois do envio,
+//     com o modo leve rodando entre a foto e o envio, campos mexidos de propósito, ids repetidos (perto e longe: vale o
+//     último da lista), "Ver" o recruta e um monstro na borda dos 80 m (dentro pelo lugar da foto, arredondado, e fora pelo
+//     lugar de verdade: vai, como antes).
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
@@ -383,9 +391,10 @@ for (let i = 0; i < 300; i++) {
   const eventos = s.passo(0.05), foto = s.foto(), ids = [...s.jogadores.keys()];
   const cel = [ids[0], ids[3 % ids.length], ids[(Math.floor(i / 40) * 5) % ids.length], 'ninguem'];
   const c1 = vPreguica.preparar(foto, eventos), c2 = vNaHora.preparar(foto, eventos);
-  for (const o of [...c2.jogadores, ...c2.inimigos]) if (!o.fora) void (o.id + o.m + o.f); // como antes: todos os corpos na hora
+  for (const o of [...c2.jogadores, ...c2.mob.E.map((_, k) => c2.mob.corpo(k))]) if (!o.fora) void (o.id + o.m + o.f); // como antes: todos os corpos na hora
   for (const id of cel) { msgs++; if (vPreguica.paraJogador(c1, id) !== vNaHora.paraJogador(c2, id)) ruinsV++; }
-  for (const o of [...c1.jogadores, ...c1.inimigos]) if (!o.fora) { corpos++; if (o._m !== null) montados++; }
+  for (const o of c1.jogadores) if (!o.fora) { corpos++; if (o._m !== null) montados++; }
+  corpos += c1.mob.E.length; for (const o of c1.mob.cs) if (o && o._m !== null) montados++; // monstro: o corpo só existe se alguém precisou (parte 24)
 }
 ok(ruinsV === 0 && msgs === 1200, `envio: as ${msgs} mensagens iguais com o texto montado só quando precisa`);
 ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celular é montado (${montados} de ${corpos})`);
@@ -1894,4 +1903,144 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   ok(L23.ruins === 0 && L23.ruinsRegra === 0 && L23.msgs === 1600 * ids.length && L23.comVeios > 500 && L23.enviados > 3000 && L23.reusos > L23.perguntas && L23.maxLista > 1500
     && M.tirado > 100 && M.devolvido > 80 && M.outroLugar > 80 && M.plantada > 40 && M.plantadaTirada > 30 && M.MapMesmaConta === 1 && M.vazio === 1,
     `lugar de cada árvore batida guardado entre os passos: as mesmas ${L23.msgs} mensagens que o envio sem guardar e os veios de cada uma iguais aos da regra (o lugar perguntado a cada passo; ${L23.comVeios} mensagens com veios, ${L23.enviados} veios enviados, até ${L23.maxLista} na lista; ${L23.reusos} lugares guardados e ${L23.perguntas} perguntados), com ${M.tirado} tirados do mapa e ${M.devolvido} devolvidos, ${M.outroLugar} no mesmo id em outro lugar, ${M.plantada} plantadas e ${M.plantadaTirada} tiradas, batidas novas no fim e no meio, apagados e voltando, o Map trocado (com a mesma conta e sem conta) e vazio por 3 passos`);
+}
+
+// ---------- 24: os monstros da foto montados só para quem precisa (simulacao.js foto com preguica, visao.js MonstrosDaFoto) ----------
+{
+  const r2a = (n) => Math.round(n * 100) / 100, TAUa = Math.PI * 2;
+  // o monstro na foto de antes (shared/simulacao.js foto até 08/12), escrito aqui
+  const fotoInimigoAntes = (e) => {
+    const o = { id: e.id, x: r2a(e.x), y: r2a(e.y), z: r2a(e.z), ry: r2a(((e.ry % TAUa) + TAUa) % TAUa), vida: e.vida, vidaMax: e.vidaMax,
+      morto: e.morto, anim: e.anim, acao: e.acao, acaoSeq: e.acaoSeq, nome: e.nome, tipo: e.tipo, v: e.v, nivel: e.nivel };
+    if (e.hc) { o.hc = e.hc; o.esc = e.esc; o.cor = e.cor; }
+    if (e.cr) { o.cr = e.cr; if (e.bm) { o.esc = e.esc; o.bm = e.bm; } }
+    o.ef = e.parado > s.tempo ? e.ef : e.lento?.ate > s.tempo ? 'lento' : null; o.bf = s.bfInimigo(e);
+    return o;
+  };
+  const onde = (id) => s.coletaveis.get(id);
+  const vP = new Visao(onde, () => s.coletaveis), vH = new Visao(onde, () => s.coletaveis); // a foto com preguica e a de antes (a lista foto.inimigos montada na hora)
+  const H = ['h24a', 'h24b', 'h24c', 'h24d', 'h24e', 'h24f', 'h24g'].map((id, k) => { s.adicionarJogador(id, 'Monstros ' + k, undefined, { conta: 2400 + k }); const j = s.jogadores.get(id); j.entrandoAte = 0; return j; });
+  const bots24 = s.amigosIa.map((x) => x.amiga).filter((b) => b && !b.morto).slice(0, 3);
+  const ids = [...H.map((j) => j.id), ...bots24.map((b) => b.id), 'ninguem'];
+  const comum = (e) => !e.morto && !e.criando && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao;
+  const chaves = 'tempo,jogadores,inimigos,veios,plantadas,agoraMs,spots,carga';
+  { const f0 = s.foto(); if (Object.keys(f0).join() !== chaves || !Array.isArray(Object.getOwnPropertyDescriptor(f0, 'inimigos').value) || 'inimigosLeves' in f0) ok(false, 'a foto sem preguica (testes e ferramentas) fica como antes: a lista na hora'); }
+  const L24 = { passos: 0, msgs: 0, ruins: 0, ruinsRegra: 0, regra: 0, ruinsFoto: 0, ruinsChaves: 0, ruinsLonge: 0, ruinsHeroiLonge: 0, ruinsSumidos: 0, fotos: 0, comMob: 0, mobsEnviados: 0, montados: 0, total: 0, leve: 0, leveErro: 0, mexidos: {} };
+  const foiAntes = new Map(); let mexidoAntes = true; // os monstros que foram para cada um no passo anterior (a regra exata)
+  const conta = (k) => { L24.mexidos[k] = (L24.mexidos[k] || 0) + 1; };
+  const warn = console.warn; console.warn = () => {};
+  for (let i = 0; i < 500; i++) {
+    const vivos = s.inimigos.filter(comum);
+    if (i % 60 === 0) { // os heróis no meio dos monstros (e perto de um boss), um longe de tudo
+      const bosses = s.inimigos.filter((e) => !e.morto && (e.bm || e.hcSk));
+      H.forEach((j, k) => {
+        if (j.morto) return;
+        if (k < 5 && vivos.length) { const m = vivos[Math.floor(rnd() * vivos.length)]; j.x = m.x + (rnd() - 0.5) * 8; j.z = m.z + (rnd() - 0.5) * 8; j.y = m.y; }
+        else if (k === 5 && bosses.length) { const b = bosses[Math.floor(rnd() * bosses.length)]; j.x = b.x + (rnd() - 0.5) * 6; j.z = b.z + (rnd() - 0.5) * 6; j.y = b.y; }
+        else { j.x = 1150; j.z = -1150; }
+      });
+    }
+    H.forEach((j, k) => { // anda até o monstro comum mais perto (entra e sai do raio de quem vê)
+      if (j.morto) return;
+      j.vida = j.vidaMax; j.entrandoAte = 0;
+      if (!vivos.length) return;
+      const m = vivos.reduce((a, o) => (Math.hypot(o.x - j.x, o.z - j.z) < Math.hypot(a.x - j.x, a.z - j.z) ? o : a)), d = Math.hypot(m.x - j.x, m.z - j.z) || 1;
+      j.entrada = d < 40 ? { mx: (m.x - j.x) / d, mz: (m.z - j.z) / d, correr: k % 2 === 0 } : { mx: 0, mz: 0, correr: false };
+    });
+    const ev = (s.passo(0.05) || []).slice();
+    L24.passos++;
+    // campos mexidos depois do passo (desfeitos antes do próximo): chefe com nome, corrida e boss da corrida, parado, lento,
+    // vulnerável, giro estranho, x sem número, -0, morto; o herói numa corrida, ids repetidos e "Ver" o recruta
+    const desfaz = [], trocados = new Set(), mexe = (o, k, v) => { if (k === 'id') trocados.add(o); const tinha = Object.prototype.hasOwnProperty.call(o, k), velho = o[k]; o[k] = v; desfaz.push(() => { if (tinha) o[k] = velho; else delete o[k]; }); };
+    let idMexido = false;
+    if (i % 3 !== 2) {
+      const perto = s.inimigos.filter((e) => H.slice(0, 4).some((j) => Math.hypot(e.x - j.x, e.z - j.z) < 95));
+      for (const e of perto) {
+        const r = rnd();
+        if (r < 0.06) { mexe(e, 'hc', 'chefe' + (i % 3)); mexe(e, 'esc', 1 + (i % 4) / 10); mexe(e, 'cor', 0xff00ff); conta('hc'); }
+        else if (r < 0.12) { mexe(e, 'cr', rnd() < 0.5 ? 'corrida1' : 'corrida2'); if (rnd() < 0.5) { mexe(e, 'bm', 1); mexe(e, 'esc', 2); conta('bm'); } conta('cr'); }
+        else if (r < 0.16) { mexe(e, 'parado', s.tempo + (rnd() < 0.5 ? 5 : -5)); mexe(e, 'ef', rnd() < 0.5 ? 'congelado' : 'atordoa'); conta('parado'); }
+        else if (r < 0.2) { mexe(e, 'lento', { ate: s.tempo + (rnd() < 0.7 ? 3 : -3), k: 0.5 }); conta('lento'); }
+        else if (r < 0.23) { mexe(e, 'vuln', { ate: s.tempo + 4, k: 0.2 }); conta('vuln'); }
+        else if (r < 0.25) { mexe(e, 'ry', rnd() < 0.5 ? -7.5 : 100.25); conta('ry'); }
+        else if (r < 0.255) { mexe(e, 'x', NaN); conta('semNumero'); }
+        else if (r < 0.26) { mexe(e, 'z', -0); conta('menosZero'); }
+        else if (r < 0.27) { mexe(e, 'morto', true); conta('morto'); }
+      }
+      if (i % 7 === 0) { mexe(H[2], 'corrida', 'corrida1'); conta('heroiCorrida'); } // o herói 2 numa corrida: só os monstros dela
+      if (i % 11 === 0 && perto.length > 2) { mexe(perto[1], 'id', perto[0].id); conta('idRepetido'); idMexido = true; } // dois monstros com o mesmo id (vale o último)
+      if (i % 13 === 0 && perto.length) { mexe(perto[perto.length - 1], 'id', H[3].id); conta('idDeHeroi'); idMexido = true; } // um monstro com o id do herói 3 (o monstro ganha)
+      if (i % 5 === 0 && bots24.length) { mexe(H[1], 'espia', bots24[i % bots24.length].id); conta('espia'); } // "Ver" um recruta: em volta dele
+      if (i % 17 === 0 && perto.length) { mexe(H[4], 'espia', perto[0].id); conta('espiaMonstro'); idMexido = true; }
+    }
+    // na borda: um monstro a 80 m do herói 6 pelo lugar da foto (r2) e a 80,004 m pelo lugar de verdade: vai (vale o da foto)
+    let bordaId = null, bordaMob = null;
+    if (i % 9 === 4 && !H[6].morto) { const vv = s.inimigos.filter((e) => comum(e) && !trocados.has(e)); if (vv.length) { const mb = vv[(i * 5) % vv.length]; mexe(mb, 'x', 1000.496); mexe(mb, 'z', -1150.25); mexe(H[6], 'x', 1080.5); mexe(H[6], 'z', -1150.25); bordaId = mb.id; bordaMob = mb; conta('borda'); } }
+    // o mesmo id num monstro perto do herói 0 e num longe de todos: vale o último da lista (como no Map de antes), para o
+    // evento com esse id (vai para o herói 0 só se o último é o de perto) e para o herói 5 "vendo" esse id
+    let longe = null, heroiLonge = false;
+    const solto = (e) => !e.morto && !trocados.has(e) && Number.isFinite(e.x) && Number.isFinite(e.z), longeDeTodos = (e) => H.every((j) => Math.hypot(e.x - j.x, e.z - j.z) > 200);
+    if (i % 11 === 5) {
+      const a = s.inimigos.find((e) => solto(e) && Math.hypot(e.x - H[0].x, e.z - H[0].z) < 20), b = s.inimigos.find((e) => solto(e) && longeDeTodos(e));
+      if (a && b) { const ia = s.inimigos.indexOf(a), ib = s.inimigos.indexOf(b), [p, q] = ia < ib ? [a, b] : [b, a]; mexe(q, 'id', p.id); mexe(H[5], 'espia', p.id); ev.push({ t: 'dano', alvo: p.id, n: 7777 }); longe = { id: p.id, perto: q === a }; conta('idLonge'); idMexido = true; }
+    }
+    // um monstro longe de todos com o id do herói 3: o herói 3 vê em volta do monstro e o evento com o id dele acontece no
+    // monstro (antes, no mesmo Map, o monstro ganhava): vai para o herói 3
+    if (i % 13 === 6 && !H[3].morto) { const b = s.inimigos.find((e) => comum(e) && solto(e) && longeDeTodos(e)); if (b) { mexe(b, 'id', H[3].id); ev.push({ t: 'nivel', id: H[3].id, n: 7778 }); heroiLonge = true; conta('idDeHeroiLonge'); idMexido = true; } }
+    // dois monstros que o herói 0 via somem da lista por um passo (voltam depois do envio): a limpeza do celular dele tira só
+    // os dois da lista do que ele já viu (Visao.vendo), e quem foi agora continua nela (no passo seguinte vai só o que mudou)
+    let sumidos = null;
+    if (i % 23 === 7 && !idMexido && !mexidoAntes) {
+      const viu0 = foiAntes.get(H[0].id), l = viu0 ? s.inimigos.filter((e) => viu0.has(e.id) && !trocados.has(e) && e !== bordaMob).slice(0, 2) : [];
+      if (l.length === 2) { sumidos = l.map((e) => [e, s.inimigos.indexOf(e)]); for (const [e] of sumidos) s.inimigos.splice(s.inimigos.indexOf(e), 1); conta('sumidos'); }
+    }
+    const pm = s.inimigos[(i * 7) % Math.max(1, s.inimigos.length)]; // eventos sem lugar: com o id de um monstro, de um herói e de ninguém
+    if (pm) ev.push({ t: 'dano', alvo: pm.id, n: 3 });
+    ev.push({ t: 'esquiva', id: H[i % H.length].id }, { t: 'nivel', id: 'ninguem' + i });
+    // uma foto só (fotoCarga manda os nomes uma vez: duas fotos no mesmo passo não são iguais): a de antes é a mesma com os
+    // monstros montados agora pelo código de antes, sem ler o foto.inimigos da nova (getOwnPropertyDescriptors não chama o get)
+    const fL = s.foto(true), D = Object.getOwnPropertyDescriptors(fL), fE = {};
+    for (const k of Object.keys(fL)) fE[k] = k === 'inimigos' ? s.inimigos.map(fotoInimigoAntes) : D[k].value;
+    if (typeof D.inimigos.get !== 'function' || !D.inimigosLeves || D.inimigosLeves.enumerable || Object.keys(fL).join() !== chaves) L24.ruinsChaves++;
+    // o modo leve entre a foto e o envio (server/index.js enviarLeve, quando um celular do leve vem antes na lista)
+    const jl = H[i % 5];
+    try { for (const e of ev) { s.leveEvento(e); s.fxLeve(jl, e); } s.fotoLeve(jl); s.mochilaLeve(jl); s.packLeve(jl); s.leveReceitas(jl); s.leveMissoes(jl); s.claLeve(jl); s.fazendaLeve(jl); s.cenaLeve(jl); if (i % 50 === 0) s.leveMapa(jl); L24.leve++; } catch (err) { L24.leveErro++; if (L24.leveErro < 3) console.error('modo leve deu erro', err.message); }
+    const cP = vP.preparar(fL, ev), cH = vH.preparar(fE, ev);
+    const posJ = new Map(fE.jogadores.map((o) => [o.id, o]));
+    for (const id of ids) {
+      const a = vP.paraJogador(cP, id), b = vH.paraJogador(cH, id); L24.msgs++;
+      if (a !== b) { L24.ruins++; if (L24.ruins < 4) console.error('envio com preguiça diferente do de antes no passo', i, id, a.length, b.length); continue; }
+      const msg = JSON.parse(a), foram = new Set(msg.foto.inimigos.map((o) => o.id)), antes = foiAntes.get(id);
+      foiAntes.set(id, foram);
+      if (bordaId !== null && id === H[6].id && foram.has(bordaId)) conta('bordaFoi');
+      if (longe && id === H[0].id && msg.eventos.some((o) => o.t === 'dano' && o.alvo === longe.id && o.n === 7777) !== longe.perto) L24.ruinsLonge++;
+      if (heroiLonge && id === H[3].id && (!foram.has(H[3].id) || !msg.eventos.some((o) => o.t === 'nivel' && o.id === H[3].id && o.n === 7778))) L24.ruinsHeroiLonge++;
+      if (sumidos && id === H[0].id) { const viu = vP.vendo.get(id); if (!viu || [...foram].some((k) => !viu.has(k)) || sumidos.some(([e]) => viu.has(e.id))) L24.ruinsSumidos++; else conta('sumidosOk'); }
+      // a regra por fora, exata (sem ids mexidos neste passo nem no anterior): quem foi no passo anterior continua indo até
+      // 92 m, quem não foi entra a até 80 m (pelo lugar da foto), e monstro de corrida só para quem está nela
+      if (idMexido || mexidoAntes || !antes) continue;
+      const eu = posJ.get(id), esp = eu?.espia ? posJ.get(eu.espia) : null, px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0;
+      const meuCr = (esp || eu)?.cr || null;
+      L24.regra++;
+      for (const e of s.inimigos) {
+        const d2 = (r2a(e.x) - px) ** 2 + (r2a(e.z) - pz) ** 2, outraCorrida = e.cr && e.cr !== meuCr, foi = foram.has(e.id), r = antes.has(e.id) ? VISAO.inimigoSai : VISAO.inimigoEntra;
+        if (foi !== (!outraCorrida && d2 <= r * r)) { L24.ruinsRegra++; if (L24.ruinsRegra < 4) console.error('monstro fora da regra no passo', i, id, e.id, foi, antes.has(e.id), Math.sqrt(d2)); }
+      }
+      if (foram.size) { L24.comMob++; L24.mobsEnviados += foram.size; }
+    }
+    mexidoAntes = idMexido;
+    L24.montados += cP.mob.cs.filter(Boolean).length; L24.total += cP.mob.E.length;
+    if (i % 10 === 0) { // a foto inteira (o JSON dos apps antigos e do site), lida só agora, depois do envio
+      L24.fotos++;
+      if (JSON.stringify(fL) !== JSON.stringify(fE)) { L24.ruinsFoto++; if (L24.ruinsFoto < 3) console.error('foto inteira diferente no passo', i); }
+    }
+    if (sumidos) for (const [e, k] of sumidos.sort((a, b) => a[1] - b[1])) s.inimigos.splice(k, 0, e); // voltam no mesmo lugar da lista
+    for (let k = desfaz.length - 1; k >= 0; k--) desfaz[k]();
+  }
+  console.warn = warn;
+  const M = L24.mexidos;
+  ok(L24.ruins === 0 && L24.ruinsRegra === 0 && L24.ruinsFoto === 0 && L24.ruinsChaves === 0 && L24.ruinsLonge === 0 && L24.ruinsHeroiLonge === 0 && L24.ruinsSumidos === 0 && L24.leveErro === 0 && L24.msgs === 500 * ids.length && L24.regra > 2000
+    && L24.comMob > 1500 && L24.mobsEnviados > 20000 && L24.montados < L24.total / 2 && L24.fotos === 50 && M.hc > 100 && M.cr > 100 && M.bm > 40 && M.parado > 60 && M.lento > 60
+    && M.vuln > 40 && M.semNumero > 3 && M.morto > 5 && M.heroiCorrida > 40 && M.idRepetido > 10 && M.idDeHeroi > 10 && M.espia > 60 && M.espiaMonstro > 5 && M.idLonge > 20 && M.idDeHeroiLonge > 20 && M.borda > 40 && M.bordaFoi === M.borda && M.sumidos > 10 && M.sumidosOk === M.sumidos,
+    `monstros da foto montados só para quem precisa: as mesmas ${L24.msgs} mensagens que a foto de antes (${L24.comMob} com monstros, ${L24.mobsEnviados} monstros enviados; ${L24.montados} de ${L24.total} montados), a regra por fora em ${L24.regra} (quem não ia entra a até 80 m, até na borda pelo lugar da foto, quem ia continua até 92 m, corrida só para quem está nela; o mesmo id: o último monstro da lista, e o monstro antes do herói), a foto inteira igual em ${L24.fotos} (lida depois do envio, com o modo leve rodando no meio) e as mesmas chaves; com ${JSON.stringify(M)}`);
 }

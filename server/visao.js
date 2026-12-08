@@ -63,6 +63,26 @@ class VeiosDaFoto {
   k(i) { return (this.ks[i] ??= this.F[i][1] + '@' + Math.round(this.t + this.F[i][2])); }
   s(i) { return (this.ss[i] ??= JSON.stringify(this.F[i])); }
 }
+// os monstros da foto: o lugar (X, Z) de todos e o corpo (Corpo) só de quem algum celular vê. A foto do passo do servidor
+// (Simulacao.foto com preguica) traz inimigosLeves: E são os monstros da simulação e cada um só é montado (fotoInimigo)
+// quando um celular perto precisa (2026-12-08, desempenho do servidor: a foto montava os ~540 monstros a cada passo, ~0,6 ms
+// na Oracle, e o celular só vê os de até 92 m). Foto sem isso (testes, foto montada à mão): E é a lista foto.inimigos e o
+// lugar é o x e o z de cada um, como antes. O mesmo monstro: a foto não muda até o fim do envio
+class MonstrosDaFoto {
+  constructor(foto) {
+    const L = foto.inimigosLeves;
+    if (L) { this.L = L; this.E = L.E; const { X, Z } = L.lugares(); this.X = X; this.Z = Z; }
+    else { this.L = null; this.E = foto.inimigos; this.X = this.E.map((o) => o.x); this.Z = this.E.map((o) => o.z); }
+    this.cs = []; this.idx = null;
+  }
+  corpo(i) { return (this.cs[i] ??= new Corpo(this.L ? this.L.foto(i) : this.E[i], K_MUDA_I, K_FIXO_I)); }
+  // o monstro com esse id (o último da lista, como no Map de antes, em que o último ganhava), ou -1
+  achar(id) {
+    if (!this.idx) { const E = this.E, m = (this.idx = new Map()); for (let i = 0; i < E.length; i++) m.set(E[i].id, i); }
+    const i = this.idx.get(id);
+    return i === undefined ? -1 : i;
+  }
+}
 const r1 = (n) => Math.round(n * 10) / 10;
 
 export class Visao {
@@ -86,7 +106,7 @@ export class Visao {
     this.passos++;
     // de 30 em 30 s os veios de perto vão de novo (seguro barato: o app ignora o que já sabia; cobre um app que refez a mata)
     if (this.passos % 600 === 0) for (const vv of this.veiosVistos.values()) vv.clear();
-    const pos = new Map(); // id -> {x, z} (para achar onde aconteceu o evento que só diz "id" ou "alvo")
+    const pos = new Map(); // id -> jogador da foto (para achar onde aconteceu o evento que só diz "id" ou "alvo")
     const jogadores = [];
     let total = 0;
     for (const j of foto.jogadores) {
@@ -95,13 +115,16 @@ export class Visao {
       total++;
       jogadores.push(new Corpo(j, K_MUDA_J, K_FIXO_J));
     }
-    const inimigos = foto.inimigos.map((e) => { pos.set(e.id, e); return new Corpo(e, K_MUDA_I, K_FIXO_I); });
+    // monstros: o lugar de todos, o corpo só de quem um celular vê (MonstrosDaFoto). Com o mesmo id, o monstro ganha do
+    // jogador (antes os dois iam no mesmo Map, o monstro depois)
+    const mob = new MonstrosDaFoto(foto);
+    const lugar = (id) => { const i = mob.achar(id); return i >= 0 ? mob.corpo(i).c : pos.get(id); };
     const evs = [];
     for (const ev of eventos) {
       let x = ev.x, z = ev.z;
       if (typeof x !== 'number' || typeof z !== 'number') {
-        const o = pos.get(ev.id ?? ev.alvo);
-        if (o) { x = o.x; z = o.z; } else { x = z = null; } // sem lugar (nível, veio...): vai para todos
+        const q = ev.id ?? ev.alvo, i = mob.achar(q), o = i >= 0 ? null : pos.get(q);
+        if (i >= 0) { x = mob.X[i]; z = mob.Z[i]; } else if (o) { x = o.x; z = o.z; } else { x = z = null; } // sem lugar (nível, veio...): vai para todos
       }
       evs.push({ para: ev.para, x, z, s: JSON.stringify(ev) });
     }
@@ -119,7 +142,7 @@ export class Visao {
     if (veiosL && this.passos % 20 === 0) { veiosIds = new Set(); const { F, tem } = veiosL; for (let i = 0; i < F.length; i++) if (tem[i]) veiosIds.add(F[i][0]); }
     // árvores plantadas (shared/plantio.js): cada uma vai uma vez para quem chega perto; a que some vai como [id]
     const plantas = foto.plantadas || [], plantasIds = this.passos % 20 === 0 ? new Set(plantas.map((p) => p.id)) : null;
-    return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, pos, jogadores, inimigos, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
+    return { plantas, plantasIds, agoraMs: foto.agoraMs || Date.now(), veiosIds, foto, lugar, jogadores, mob, evs, total, mapa, veios, veiosL, spots: JSON.stringify(foto.spots || []), carga: JSON.stringify(foto.carga || { packs: [], veic: [] }) };
   }
 
   // o lugar (x, z) de cada veio da foto F, na ordem dela (VeiosDaFoto). Com coletaveis(), o lugar lido no passo anterior vale
@@ -147,10 +170,10 @@ export class Visao {
 
   // a mensagem "mundoJ" de um jogador: só o que está perto do herói dele, e de cada corpo só o que mudou
   paraJogador(ctx, id) {
-    const eu = ctx.pos.get(id);
+    const eu = ctx.lugar(id);
     let viu = this.vendo.get(id);
     if (!viu) this.vendo.set(id, (viu = new Map()));
-    const esp = eu?.espia ? ctx.pos.get(eu.espia) : null; // "Ver" o recruta: em volta dele (shared/cla.js espiar)
+    const esp = eu?.espia ? ctx.lugar(eu.espia) : null; // "Ver" o recruta: em volta dele (shared/cla.js espiar)
     const px = esp ? esp.x : eu ? eu.x : 0, pz = esp ? esp.z : eu ? eu.z : 0;
     const meia = VISAO.meiaVelocidade ** 2 / (ctx.total > VISAO.maxJogadores * 2 ? 4 : 1), // muita gente: meia velocidade já a partir de 20 m
       impar = this.passos & 1;
@@ -190,14 +213,17 @@ export class Visao {
     for (const [, o, d2] of perto) js.push(corpo(o, d2));
     const is = [];
     const meuCr = (esp || eu)?.cr || null; // Dungeons de Aethra (shared/corrida.js): monstro de corrida só vai para o time dela
-    for (const o of ctx.inimigos) {
-      if (o.c.cr && o.c.cr !== meuCr) { viu.delete(o.c.id); continue; }
-      const d2 = dentro(o, VISAO.inimigoEntra, VISAO.inimigoSai);
-      if (d2 >= 0) is.push(corpo(o, d2)); else viu.delete(o.c.id); // longe: some no celular
+    const { E, X, Z } = ctx.mob, rE = VISAO.inimigoEntra, rS = VISAO.inimigoSai;
+    for (let i = 0, n = E.length; i < n; i++) { // o mesmo dentro() dos jogadores, pelo lugar guardado (o corpo só do de perto)
+      const e = E[i], idm = e.id, cr = e.cr;
+      if (cr && cr !== meuCr) { viu.delete(idm); continue; }
+      const d2 = (X[i] - px) ** 2 + (Z[i] - pz) ** 2, r = viu.has(idm) ? rS : rE;
+      if (d2 <= r * r) is.push(corpo(ctx.mob.corpo(i), d2)); else viu.delete(idm); // longe: some no celular
     }
     // quem sumiu do servidor (monstro que acabou de virar fumaça, jogador que saiu) sai da lista também
     if (viu.size > is.length + js.length) {
-      const tem = new Set([...ctx.jogadores, ...ctx.inimigos].map((o) => o.c.id));
+      const tem = new Set(ctx.jogadores.map((o) => o.c.id));
+      for (let i = 0; i < E.length; i++) tem.add(E[i].id);
       for (const k of viu.keys()) if (!tem.has(k)) viu.delete(k);
     }
     const r2ev = VISAO.evento * VISAO.evento;
