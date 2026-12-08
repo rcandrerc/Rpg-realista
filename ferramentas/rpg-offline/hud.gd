@@ -159,6 +159,14 @@ func _montar_botoes() -> void:
 		botoes.append({"id": b[0], "ret": Rect2(x, 8, 120, 48), "texto": b[1]})
 		x += 128
 
+var _balao: StyleBoxFlat
+func _balao_sb() -> StyleBoxFlat:
+	if _balao == null:
+		_balao = StyleBoxFlat.new()
+		_balao.bg_color = Color(1, 0.95, 0.9)
+		_balao.set_corner_radius_all(12)
+	return _balao
+
 var _ef_cache := {}
 func _tex_ef(id: String) -> Texture2D:
 	if not _ef_cache.has(id):
@@ -424,12 +432,30 @@ func _draw() -> void:
 				draw_circle(c, rr, Color(0.45, 0.22, 0.3, 0.85))
 				draw_arc(c, rr, 0, TAU, 40, Color(1.0, 0.6, 0.7), 3.0)
 				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
-				_txt("Falar", c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				# balão de fala
+				var bc := c + Vector2(0, -rr * 0.22)
+				draw_style_box(_balao_sb(), Rect2(bc - Vector2(rr * 0.5, rr * 0.32), Vector2(rr, rr * 0.6)))
+				draw_colored_polygon(PackedVector2Array([bc + Vector2(-rr * 0.2, rr * 0.26), bc + Vector2(-rr * 0.34, rr * 0.5), bc + Vector2(-rr * 0.02, rr * 0.26)]), Color(1, 0.95, 0.9))
+				for k in 3:
+					draw_circle(bc + Vector2((k - 1) * rr * 0.26, 0), rr * 0.07, Color(0.45, 0.22, 0.3))
+				_txt("Falar", c + Vector2(-rr, rr * 0.7), 16, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"acao":
 				draw_circle(c, rr, Color(0.25, 0.4, 0.2, 0.85))
 				draw_arc(c, rr, 0, TAU, 48, Color(0.7, 1.0, 0.6), 3.0)
 				_txt(b.texto, c + Vector2(-rr * 2, rr + 22), 19, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 4)
-				_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				# figurinha do que vai fazer
+				var it_a: Dictionary = jogo.interacao
+				var tx_a: Texture2D = null
+				match String(it_a.get("tipo", "")):
+					"pesca": tx_a = _tex_ef("lambari")
+					"recurso": tx_a = _tex_ef({"mineracao": "minerio_ferro", "corte": "lenha", "colheita": "semente"}.get(String(it_a.r.tipo), "semente"))
+					"estacao": tx_a = jogo.ui._tex_mapa(String(it_a.e.id)) if jogo.ui else null
+				if tx_a != null:
+					var svg_a: bool = tx_a.resource_path.ends_with(".svg")
+					draw_texture_rect(tx_a, Rect2(c + Vector2(-rr * 0.42, -rr * 0.62), Vector2(rr * 0.84, rr * 0.84)), false, OURO if svg_a else Color.WHITE)
+					_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, rr * 0.62), 16, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				else:
+					_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			_:
 				if b.has("hab"):
 					var h: Dictionary = b.hab
