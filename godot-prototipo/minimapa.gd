@@ -73,6 +73,7 @@ const Z_MAX := 7.0
 const LARGURA_LISTA := 300.0
 var aberto := false
 var fonte: Font
+var toque_livre = null # Vector2 do toque no chão do mapa 3D SEM ajuste (mar incluído): só o "Marcar" usa; o "Ir" continua pela rota
 var marcado = null # Vector2 (metros) do lugar tocado no mapa completo, ou null
 var previa := PackedVector2Array() # rota pela estrada até o lugar marcado (rota.planejar)
 var botao_ir := Rect2() # onde está o botão "Ir para" na tela (para o toque)
@@ -129,15 +130,20 @@ func _gravar_ponto() -> void:
 func e_a_marca(p) -> bool:
 	return ponto != null and p != null and (p as Vector2).distance_to(ponto) < 3.0
 
+# onde o "Marcar" põe a bandeira: o toque exato (mesmo no mar) ou o lugar escolhido
+func alvo_marca():
+	return toque_livre if toque_livre != null else marcado
+
 # botão "Marcar" / "Desmarcar" do lugar tocado
 func marcar_ponto() -> void:
-	if marcado == null:
+	var alvo = alvo_marca()
+	if alvo == null:
 		return
-	if e_a_marca(marcado):
+	if e_a_marca(alvo):
 		tirar_ponto()
 		return
-	ponto = marcado
-	ponto_nome = _clareira_em(marcado)
+	ponto = alvo
+	ponto_nome = _clareira_em(alvo) if toque_livre == null else ""
 	_gravar_ponto()
 	if m.sons:
 		m.sons.tocar("pano", -12.0)
@@ -603,6 +609,7 @@ func _toque_lista(pos: Vector2) -> bool:
 	return true # espaço vazio da lista: não fecha
 
 func _marcar(w: Vector2) -> void:
+	toque_livre = null
 	previa = m.rota.planejar(w) if m.rota else PackedVector2Array([w])
 	marcado = previa[previa.size() - 1] if previa.size() > 0 else w
 	marcas_mapa.queue_redraw()
