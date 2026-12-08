@@ -10,6 +10,11 @@ extends Node3D
 # Desempenho (Poco, 30 fps): só monta quando o herói está perto da dungeon, em pedaços de PEDACO células, um pedaço
 # por vez (até ~3 ms por quadro), só os pedaços perto do herói; longe, desmonta. Luz: tochas nos salões, só as mais
 # perto acesas. O escuro de dentro é da caverna.gd (dentro_caverna devolve a dungeon como "além do selo").
+# Tochas nas paredes e lava (André 2026-12-07: "tá muito escuro... alguns trechos não consigo enxergar nada"): uma tocha
+# a cada ~8 m nos corredores, alternando os lados, e em volta de cada salão; na Forja Afundada e no Santuário de Vesper,
+# lava escorrendo na parede dos salões. A luz delas na rocha é EMBUTIDA nos vértices (cor da malha: G tocha, B lava,
+# com a rocha no meio tapando), então não custa luz de verdade; só as LUZES_MAX mais perto acendem OmniLight (para o
+# herói e os monstros). Cabos e chamas num MultiMesh cada (2 chamadas de desenho para todas as tochas).
 
 const PEDACO := 24 # células por lado de cada pedaço (12 m)
 var PERTO := 70.0 # m: pedaço mais perto que isso do herói é montado
@@ -28,6 +33,17 @@ var _luzes: Array = [] # {no, p}
 var _extras: Array = [] # fogueiras (saem junto com as luzes)
 var _t := 0.0
 var ativa := false
+const TOCHA_PASSO := 8.0 # m entre tochas no corredor
+const TOCHA_ALT := 2.1 # m do chão até a chama
+const LUZ_R := 10.0 # alcance da luz embutida da tocha (m)
+const LAVA_R := 12.0
+const BALDE := 8.0 # m: grade das fontes de luz (busca rápida)
+const LAVA_DG := {"forja": 2, "vesper": 1} # fontes de lava por salão nessas dungeons
+var _tochas: Array = [] # {p (chama), w (pé da parede, Vector2), dentro (Vector3)}
+var _lavas: Array = [] # {p (chão junto da parede), w, dentro}
+var _baldes := {} # Vector2i -> [[tipo 0 tocha / 1 lava, índice]]
+var _luz_cel := PackedFloat32Array() # luz embutida a cada 2x2 células (1 m; -1 = ainda não calculada)
+var _lava_cel := PackedFloat32Array()
 
 func _init(main, terreno, d: Dictionary) -> void:
 	m = main
@@ -43,6 +59,7 @@ func _ready() -> void:
 	mat.shader = load("res://caverna.gdshader")
 	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
 	mat.set_shader_parameter("chao_tex", load("res://relevo/brown_mud_leaves_01.jpg"))
+	mat.set_shader_parameter("luz_embutida", true)
 
 func _process(dt: float) -> void:
 	if m.heroi == null:
@@ -58,12 +75,14 @@ func _process(dt: float) -> void:
 			if not ativa:
 				_desmontar()
 			else:
+				if _luz_cel.is_empty():
+					_achar_fontes() # só na 1ª chegada perto (~10 ms no PC), não na abertura do jogo
 				_criar_luzes()
 		if ativa:
 			_escolher(hp)
 			for l in _luzes:
 				l.no.visible = false
-			var ord := _luzes.duplicate()
+			var ord := _luzes.filter(func(l): return l.p.distance_squared_to(hp) < 1600.0) # só as a menos de 40 m entram na conta
 			ord.sort_custom(func(a, b): return a.p.distance_squared_to(hp) < b.p.distance_squared_to(hp))
 			for k in mini(LUZES_MAX, ord.size()):
 				ord[k].no.visible = ord[k].p.distance_to(hp) < 40.0
@@ -146,6 +165,7 @@ func _criar_luzes() -> void:
 		add_child(lf)
 		_luzes.append({"no": lf, "p": lf.position})
 		_extras.append(raiz)
+	_tochas_e_lava()
 	# cachos de cristal aceso nas beiradas dos salões (como na caverna antiga): brilham sozinhos, sem luz a mais
 	_cristais_salas()
 	_poco()
@@ -361,6 +381,9 @@ func _quadrado(st: SurfaceTool, i: int, j: int) -> int:
 		alto = maxf(alto, p[1])
 		baixo = minf(baixo, p[1])
 	var pedra := 1.0 if alto - baixo < 0.6 else 0.0 # face muito inclinada = paredão de pedra
+	var lzp := []
+	for p in poly:
+		lzp.append(_luz_p(p))
 	for t in range(1, poly.size() - 1):
 		var ch := []
 		var te := []
@@ -368,8 +391,11 @@ func _quadrado(st: SurfaceTool, i: int, j: int) -> int:
 			var w := _pos(p[0].x, p[0].y)
 			ch.append(Vector3(w.x, p[1], w.y))
 			te.append(Vector3(w.x, p[2] + _ondula(w, 0.6), w.y))
-		_tri(st, ch[0], ch[1], ch[2], Vector3.UP, Color(pedra, 0, 0))
-		_tri(st, te[0], te[1], te[2], Vector3.DOWN, Color(0, 0, 0))
+		var l0: Vector2 = lzp[0]
+		var l1: Vector2 = lzp[t]
+		var l2: Vector2 = lzp[t + 1]
+		_tri3(st, ch[0], ch[1], ch[2], Vector3.UP, Color(pedra, l0.x, l0.y), Color(pedra, l1.x, l1.y), Color(pedra, l2.x, l2.y))
+		_tri3(st, te[0], te[1], te[2], Vector3.DOWN, Color(0, l0.x * 0.7, l0.y * 0.8), Color(0, l1.x * 0.7, l1.y * 0.8), Color(0, l2.x * 0.7, l2.y * 0.8))
 		n += 2
 	# parede: entre os 2 pontos de borda (casos com 4 bordas: pares na ordem)
 	var b := 0
@@ -377,6 +403,21 @@ func _quadrado(st: SurfaceTool, i: int, j: int) -> int:
 		n += _parede(st, borda[b], borda[b + 1], poly)
 		b += 2
 	return n
+
+# o mesmo, com uma cor por vértice (a luz embutida)
+func _tri3(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, quer: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+	st.set_color(ca)
+	st.add_vertex(a)
+	if (c - a).cross(b - a).dot(quer) < 0.0:
+		st.set_color(cc)
+		st.add_vertex(c)
+		st.set_color(cb)
+		st.add_vertex(b)
+	else:
+		st.set_color(cb)
+		st.add_vertex(b)
+		st.set_color(cc)
+		st.add_vertex(c)
 
 # triângulo virado para o lado "quer" (no Godot a face da frente tem (c-a)x(b-a) apontando para quem olha)
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, quer: Vector3, cor: Color) -> void:
@@ -416,6 +457,8 @@ func _parede(st: SurfaceTool, a: Array, b: Array, poly: Array) -> int:
 		b = tt
 	var linhas := 5
 	var n := 0
+	var la := _luz_p(a)
+	var lb := _luz_p(b)
 	for r in linhas:
 		var u0 := float(r) / linhas
 		var u1 := float(r + 1) / linhas
@@ -424,8 +467,13 @@ func _parede(st: SurfaceTool, a: Array, b: Array, poly: Array) -> int:
 		var pa1 := _pw(wa, nrm, a, u1)
 		var pb1 := _pw(wb, nrm, b, u1)
 		var dentro := Vector3(-nrm.x, 0, -nrm.y)
-		_tri(st, pa0, pb0, pb1, dentro, Color(0, 0, 0))
-		_tri(st, pa0, pb1, pa1, dentro, Color(0, 0, 0))
+		# a luz da tocha é mais forte na altura dela e cai para o teto; a lava fica igual (escorre do teto ao chão)
+		var fa0 := Color(0, la.x * _alt_luz(u0), la.y)
+		var fb0 := Color(0, lb.x * _alt_luz(u0), lb.y)
+		var fa1 := Color(0, la.x * _alt_luz(u1), la.y)
+		var fb1 := Color(0, lb.x * _alt_luz(u1), lb.y)
+		_tri3(st, pa0, pb0, pb1, dentro, fa0, fb0, fb1)
+		_tri3(st, pa0, pb1, pa1, dentro, fa0, fb1, fa1)
 		n += 2
 	return n
 
@@ -439,3 +487,241 @@ func _pw(w: Vector2, _nrm: Vector2, p: Array, u: float) -> Vector3:
 	var bar := sin(u * PI) * (0.6 + _ruido.get_noise_3d(w.x * 1.3, y * 1.3, w.y * 1.3) * 0.5)
 	var q := w + (p[3] as Vector2) * bar
 	return Vector3(q.x, y, q.y)
+
+# ---- tochas e lava (André 2026-12-07: "tá muito escuro... colocar umas tochas na parede ou lava escorrendo") ----
+# _achar_fontes: só a conta (onde fica cada tocha e cada fonte de lava), uma vez; serve para a luz embutida nos
+# vértices (_luz_p) e para o desenho (_tochas_e_lava, quando o herói chega perto).
+func _cel_de(w: Vector2) -> Vector2i:
+	return Vector2i(roundi((w.x - float(D.x0)) / float(D.passo)), roundi((w.y - float(D.z0)) / float(D.passo)))
+
+func _balde_de(w: Vector2) -> Vector2i:
+	return Vector2i(floori(w.x / BALDE), floori(w.y / BALDE))
+
+func _achar_fontes() -> void:
+	_nxm = (int(D.nx) + 1) / 2
+	_luz_cel.resize(_nxm * ((int(D.nz) + 1) / 2))
+	_luz_cel.fill(-1.0)
+	_lava_cel.resize(_luz_cel.size())
+	_lava_cel.fill(0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(D.id)) + 7
+	var nlava: int = int(LAVA_DG.get(str(D.id), 0))
+	# salões: tochas em volta, na parede; nas dungeons de lava, as fontes entre elas
+	for n in D.nos:
+		var tp := str(n.get("tipo", ""))
+		if tp == "rampa" or float(n.r) < 4.0:
+			continue
+		var c := Vector2(float(n.x), float(n.z))
+		var q := clampi(int(TAU * float(n.r) / 10.0), 3, 7)
+		var a0 := rng.randf() * TAU
+		var alcance := float(n.r) * 1.8 + 4.0
+		for k in q:
+			var an := a0 + TAU * float(k) / float(q)
+			_por_fonte(0, c, Vector2(cos(an), sin(an)), alcance)
+		var nl := nlava
+		if tp == "chefe" and nlava > 0:
+			nl += 1
+		if tp == "boca":
+			nl = 0
+		for k in nl:
+			var an := a0 + TAU * (float(k) * float(q) / float(maxi(nl, 1)) + 0.5) / float(q)
+			_por_fonte(1, c, Vector2(cos(an), sin(an)), alcance)
+	# corredores: uma a cada TOCHA_PASSO m, alternando os lados (o trecho que ficava preto)
+	for e in D.arestas:
+		var a = D.nos[int(e.a)]
+		var b = D.nos[int(e.b)]
+		var pa := Vector2(float(a.x), float(a.z))
+		var pb := Vector2(float(b.x), float(b.z))
+		var L := pa.distance_to(pb)
+		if L < 1.0:
+			continue
+		var u := (pb - pa) / L
+		var nrm := Vector2(-u.y, u.x)
+		var s: float = float(a.r) * 0.8 + TOCHA_PASSO * 0.5
+		var lado := 1.0 if rng.randf() < 0.5 else -1.0
+		while s < L - float(b.r) * 0.8:
+			# não deu (degrau, rocha no meio): tenta o outro lado e um pouco para a frente
+			if not _por_fonte(0, pa + u * s, nrm * lado, 12.0) and not _por_fonte(0, pa + u * s, -nrm * lado, 12.0):
+				_por_fonte(0, pa + u * (s + 2.0), nrm * lado, 12.0)
+			s += TOCHA_PASSO
+			lado = -lado
+
+# anda de c na direção dir até a parede (rocha); degrau ou abismo no caminho = ali não é parede, desiste
+func _por_fonte(tipo: int, c: Vector2, dir: Vector2, maxd: float) -> bool:
+	var v := _ch(_cel_de(c).x, _cel_de(c).y)
+	if v == ROCHA:
+		return false
+	var y0 := v / 100.0
+	var ult := c
+	var k := 0.0
+	var achou := false
+	while k < maxd:
+		k += 0.25
+		var q := c + dir * k
+		var ce := _cel_de(q)
+		var vv := _ch(ce.x, ce.y)
+		if vv == ROCHA:
+			achou = true
+			break
+		if absf(vv / 100.0 - y0) > 2.6: # degrau torto (até 2 m) passa; paredão de escalar e abismo não
+			return false
+		ult = q
+	if not achou:
+		return false
+	var cl := _cel_de(ult)
+	var y := _ch(cl.x, cl.y) / 100.0
+	var teto := _te(cl.x, cl.y)
+	if teto - y < 3.2:
+		return false
+	if _perto(ult, 5.0 if tipo == 0 else 6.0, tipo):
+		return true # já tem uma ali perto: conta como posta
+	var dentro := Vector3(-dir.x, 0, -dir.y)
+	# a parede estufa para dentro da rocha no meio (_pw): a tocha vai junto, senão fica solta na frente da pedra
+	var u := TOCHA_ALT / (teto - y)
+	var bar := sin(u * PI) * (0.6 + _ruido.get_noise_3d(ult.x * 1.3, (y + TOCHA_ALT) * 1.3, ult.y * 1.3) * 0.5)
+	var borda := ult + dir * (0.25 + maxf(bar, 0.0) * 0.8)
+	var F := {"w": ult, "dentro": dentro}
+	if tipo == 0:
+		F.base = Vector3(borda.x, y + TOCHA_ALT - 0.4, borda.y)
+		F.p = F.base + dentro * 0.42 + Vector3(0, 0.62, 0)
+		_tochas.append(F)
+	else:
+		F.p = Vector3(ult.x, y + 1.0, ult.y)
+		_lavas.append(F)
+	var bk := _balde_de(ult)
+	if not _baldes.has(bk):
+		_baldes[bk] = []
+	_baldes[bk].append([tipo, (_tochas.size() if tipo == 0 else _lavas.size()) - 1])
+	return true
+
+func _perto(w: Vector2, r: float, tipo: int) -> bool:
+	var bk := _balde_de(w)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for f in _baldes.get(bk + Vector2i(dx, dz), []):
+				if f[0] == tipo and (_tochas[f[1]] if tipo == 0 else _lavas[f[1]]).w.distance_to(w) < r:
+					return true
+	return false
+
+# luz embutida de um ponto do contorno (_quadrado): x = tocha, y = lava. Ponto de borda (4 itens) usa a célula andável
+var _nxm := 0
+func _luz_p(p: Array) -> Vector2:
+	var g: Vector2 = p[0]
+	if p.size() >= 4:
+		g -= (p[3] as Vector2) * 0.5
+	return _luz_cel_ij(roundi(g.x), roundi(g.y))
+
+func _luz_cel_ij(i: int, j: int) -> Vector2:
+	if i < 0 or j < 0 or i >= int(D.nx) or j >= int(D.nz) or _luz_cel.is_empty():
+		return Vector2.ZERO
+	# a luz muda devagar: a conta vale para o quadrado de 1 m (2x2 células), 4x menos conta ao montar
+	var idx := (j >> 1) * _nxm + (i >> 1)
+	if _luz_cel[idx] >= 0.0:
+		return Vector2(_luz_cel[idx], _lava_cel[idx])
+	var lt := 0.0
+	var lv := 0.0
+	var v := _ch(i, j)
+	if v != ROCHA:
+		var w := _pos(i, j)
+		var pe := Vector3(w.x, v / 100.0 + 1.0, w.y)
+		var bk := _balde_de(w)
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for f in _baldes.get(bk + Vector2i(dx, dz), []):
+					var F: Dictionary = _tochas[f[1]] if f[0] == 0 else _lavas[f[1]]
+					var R := LUZ_R if f[0] == 0 else LAVA_R
+					var d := pe.distance_to(F.p)
+					if d >= R or not _ve(w, F.w):
+						continue
+					if f[0] == 0:
+						var k := 1.0 - d / R
+						var perto := maxf(0.0, 1.0 - d / 3.0) # o clarão em volta da chama, na parede
+						lt += k * k + perto * perto * 0.6
+					else:
+						lv = maxf(lv, 1.0 - d / R)
+	_luz_cel[idx] = minf(lt, 1.0)
+	_lava_cel[idx] = lv
+	return Vector2(_luz_cel[idx], lv)
+
+# rocha no meio do caminho (na grade, a cada 0,75 m) tapa a luz: não vaza de um corredor para o do lado
+func _ve(a: Vector2, b: Vector2) -> bool:
+	var d := a.distance_to(b)
+	var n := int(d / 0.75)
+	for k in range(1, n):
+		var t := float(k) / float(n)
+		if t * d < 0.7 or (1.0 - t) * d < 0.7:
+			continue
+		var q := a.lerp(b, t)
+		var ce := _cel_de(q)
+		if _ch(ce.x, ce.y) == ROCHA:
+			return false
+	return true
+
+# a luz da tocha na parede: cheia na altura da chama, menos lá em cima
+func _alt_luz(u: float) -> float:
+	return lerpf(1.0, 0.45, clampf((u - 0.35) / 0.65, 0.0, 1.0))
+
+var _mat_cabo: StandardMaterial3D
+var _mat_fogo: ShaderMaterial
+func _tochas_e_lava() -> void:
+	if not _tochas.is_empty():
+		if _mat_cabo == null:
+			_mat_cabo = StandardMaterial3D.new()
+			_mat_cabo.albedo_color = Color(0.3, 0.2, 0.13)
+			_mat_cabo.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			_mat_cabo.roughness = 0.9
+			_mat_cabo.emission_enabled = true # a ponta do cabo é iluminada pela própria chama
+			_mat_cabo.emission = Color(0.35, 0.16, 0.05)
+			_mat_fogo = ShaderMaterial.new()
+			_mat_fogo.shader = load("res://tocha_dungeon.gdshader")
+		var cab := CylinderMesh.new()
+		cab.top_radius = 0.08
+		cab.bottom_radius = 0.04
+		cab.height = 0.8
+		cab.radial_segments = 6
+		cab.rings = 1
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cab
+		mm.instance_count = _tochas.size()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.55, 0.85)
+		var mf := MultiMesh.new()
+		mf.transform_format = MultiMesh.TRANSFORM_3D
+		mf.mesh = q
+		mf.instance_count = _tochas.size()
+		for k in _tochas.size():
+			var F: Dictionary = _tochas[k]
+			var dn: Vector3 = F.dentro
+			var ey := (Vector3.UP + dn * 0.55).normalized()
+			var ex := ey.cross(dn).normalized()
+			var ez := ex.cross(ey)
+			mm.set_instance_transform(k, Transform3D(Basis(ex, ey, ez), F.base + dn * 0.2 + Vector3(0, 0.2, 0)))
+			mf.set_instance_transform(k, Transform3D(Basis(), F.p))
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.6, 0.28)
+			l.light_energy = 1.8
+			l.omni_range = 9.0
+			l.shadow_enabled = false
+			l.position = F.p + dn * 1.0
+			l.visible = false
+			add_child(l)
+			_luzes.append({"no": l, "p": l.position})
+		for par in [[mm, _mat_cabo], [mf, _mat_fogo]]:
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = par[0]
+			mi.material_override = par[1]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_extras.append(mi)
+	# lava: o desenho é da própria rocha (caverna.gdshader); aqui só a luz de verdade, para o herói ficar laranja perto
+	for F in _lavas:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.38, 0.1)
+		l.light_energy = 1.6
+		l.omni_range = 10.0
+		l.shadow_enabled = false
+		l.position = F.p + F.dentro * 1.5 + Vector3(0, 1.0, 0)
+		l.visible = false
+		add_child(l)
+		_luzes.append({"no": l, "p": l.position})
