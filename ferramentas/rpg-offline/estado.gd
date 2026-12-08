@@ -255,6 +255,21 @@ static func reliquia_trocar(id: String) -> void:
 	s["reliq_eq"] = eq
 	mexeu()
 
+static func aura_liberada(a: Array) -> bool:
+	match String(a[3]):
+		"nivel": return int(s.nivel) >= int(a[4])
+		"conquistas": return s.conquistas.size() >= int(a[4])
+		"arena": return int(s.get("arena_melhor", 0)) >= int(a[4])
+		"epilogo": return bool(s.get("epilogo", false))
+	return false
+
+static func aura_cor():
+	var id := String(s.get("aparencia", {}).get("aura", ""))
+	for a in D.AURAS:
+		if a[0] == id and aura_liberada(a):
+			return a[2]
+	return null
+
 static func titulo_nome() -> String:
 	var id := String(s.get("titulo", ""))
 	for c in D.CONQUISTAS:

@@ -196,6 +196,7 @@ func comecar(carregar: bool) -> void:
 		E.s.mp = st.mp
 	heroi.vestir(E.s.equip)
 	heroi.por_titulo(E.titulo_nome())
+	heroi.por_aura(E.aura_cor())
 	var l: String = E.s.get("lugar", "vila")
 	if l == "mundo":
 		ir_para("mundo", int(E.s.mundo), 1)

@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"A história agora tem final: derrote o chefe do Abismo Etéreo para ver o epílogo e o resumo da sua jornada.",
 		"Relíquias dos chefes: cada chefe de mundo larga uma relíquia com poder próprio; repetidas sobem de nível (Herói > Relíquias).",
 		"Cerco da Vila (nível 15+, a cada 4 horas): toque o sino no Quadro e defenda o cristal da fonte de 5 ondas de monstros.",
+		"Auras (Herói > Aparência): faíscas coloridas em volta da Yukmei, liberadas por marcos do jogo.",
 	]],
 	["Novidades de 8 de dezembro (madrugada)", [
 		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
@@ -247,6 +248,17 @@ const RELIQUIAS := [
 	["nucleo", "Núcleo Glacial", "golem_gelo", "reduz", 3.0, "alma_geada", Color(1, 1, 1), "-%s%% de dano recebido"],
 	["coracao", "Coração de Magma", "golem", "xp_ouro", 5.0, "cristal", Color(1.5, 0.55, 0.3), "+%s%% de experiência e ouro"],
 	["veu", "Fragmento do Véu", "warrok_abismo", "recarga", 3.0, "reliquia_epica", Color(0.9, 0.6, 1.4), "-%s%% de recarga das habilidades"],
+]
+
+# auras: brilho em volta da Yukmei, liberado por marcos. [id, nome, cor, requisito, valor, texto do requisito]
+const AURAS := [
+	["brasa", "Aura de Brasa", Color(1.0, 0.45, 0.15), "nivel", 100, "Nível 100"],
+	["mata", "Aura da Mata", Color(0.45, 1.0, 0.4), "conquistas", 15, "15 conquistas"],
+	["geada", "Aura Glacial", Color(0.55, 0.85, 1.0), "nivel", 150, "Nível 150"],
+	["campea", "Aura da Campeã", Color(1.0, 0.3, 0.3), "arena", 30, "Arena onda 30"],
+	["ouro", "Aura Dourada", Color(1.0, 0.82, 0.3), "nivel", 200, "Nível 200"],
+	["veu", "Aura do Véu", Color(0.75, 0.45, 1.0), "epilogo", 1, "Feche o Véu"],
+	["estelar", "Aura Estelar", Color(0.9, 0.95, 1.0), "nivel", 300, "Nível 300"],
 ]
 
 # montarias: [id, nome, preço, nível mínimo, velocidade (x a corrida)]

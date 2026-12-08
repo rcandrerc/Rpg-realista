@@ -973,6 +973,27 @@ func _j_aparencia() -> void:
 			b.custom_minimum_size = Vector2(220, 50)
 			g2.add_child(b)
 
+	c.add_child(_rotulo("", 8))
+	c.add_child(_rotulo("Aura", 24, OURO))
+	var ga := GridContainer.new()
+	ga.columns = 4
+	c.add_child(ga)
+	var b_sem := _botao(("● " if ap.get("aura", "") == "" else "") + "Nenhuma", func():
+		ap["aura"] = ""
+		_aplicar_visual(), true)
+	b_sem.custom_minimum_size = Vector2(220, 50)
+	ga.add_child(b_sem)
+	for au in D.AURAS:
+		var lib: bool = E.aura_liberada(au)
+		var aid: String = au[0]
+		var ba := _botao((("● " if ap.get("aura", "") == aid else "") + String(au[1])) if lib else "%s: %s" % [String(au[1]).replace("Aura ", "").replace("da ", "").replace("de ", "").replace("do ", ""), String(au[5])], func():
+			ap["aura"] = aid
+			_aplicar_visual(), lib)
+		ba.custom_minimum_size = Vector2(220, 50)
+		if lib:
+			ba.add_theme_color_override("font_color", Color(au[2]).lightened(0.3))
+		ga.add_child(ba)
+
 	for enc in [["pes", "Sapato", "Dela"], ["acessorio", "Acessório", "Nenhum"]]:
 		c.add_child(_rotulo("", 8))
 		c.add_child(_rotulo(enc[1], 24, OURO))
@@ -991,6 +1012,7 @@ func _j_aparencia() -> void:
 func _aplicar_visual() -> void:
 	E.salvar()
 	jogo.heroi.vestir(E.s.equip)
+	jogo.heroi.por_aura(E.aura_cor())
 	refazer()
 
 # ================= mapa =================
@@ -1245,6 +1267,7 @@ const GUIA := [
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
 	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
+	["Auras", "Em Herói > Aparência, escolha uma aura: faíscas coloridas em volta da Yukmei. Cada uma é liberada por um marco (nível 100, 150, 200 e 300, 15 conquistas, onda 30 na Arena, fechar o Véu)."],
 	["Cerco da Vila", "A partir do nível 15, de 4 em 4 horas (tempo real), toque o sino no Quadro de Caçadas: 5 ondas de monstros entram pelas estradas e atacam o cristal da fonte. Se o cristal cair, acabou. Vença as 5 para ganhar equipamento Épico ou melhor e runas."],
 	["Relíquias", "Cada chefe de mundo guarda uma relíquia com um poder próprio (vida, ataque, crítico, defesa, experiência e ouro, recarga). A primeira vitória sobre o chefe sempre dá a dele; depois a chance é pequena e a repetida sobe de nível. Equipe em Herói > Relíquias: 1 vaga, 2 a partir do nível 150."],
 	["Títulos e glória", "Em Herói > Conquistas, cada conquista recebida soma +0,4% de ataque, vida e defesa. Toque em Usar título numa conquista recebida para exibir o nome dela sobre a cabeça da Yukmei."],

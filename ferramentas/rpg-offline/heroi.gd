@@ -33,6 +33,61 @@ var _passo := 0.0
 const CAV_ESC := 0.27
 const SELA := 0.45 # quanto o corpo sobe na sela
 
+var _aura: CPUParticles3D
+# aura escolhida na Aparência: faíscas que sobem em volta dela (deixam rastro quando corre)
+func por_aura(cor) -> void:
+	if cor == null:
+		if _aura:
+			_aura.queue_free()
+			_aura = null
+		return
+	if _aura == null:
+		_aura = CPUParticles3D.new()
+		_aura.amount = 40
+		_aura.lifetime = 1.4
+		_aura.local_coords = false
+		_aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_aura.emission_sphere_radius = 0.45
+		_aura.direction = Vector3(0, 1, 0)
+		_aura.spread = 25.0
+		_aura.initial_velocity_min = 0.3
+		_aura.initial_velocity_max = 0.8
+		_aura.gravity = Vector3(0, 0.6, 0)
+		_aura.scale_amount_min = 0.5
+		_aura.scale_amount_max = 1.0
+		var curva := Curve.new()
+		curva.add_point(Vector2(0, 0.2))
+		curva.add_point(Vector2(0.25, 1))
+		curva.add_point(Vector2(1, 0))
+		_aura.scale_amount_curve = curva
+		var q := QuadMesh.new()
+		q.size = Vector2(0.15, 0.15)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = preload("res://mapa.gd")._bolinha()
+		q.material = m
+		_aura.mesh = q
+		_aura.position = Vector3(0, 0.8, 0)
+		add_child(_aura)
+		# brilho redondo no chão, embaixo dela
+		var chao := MeshInstance3D.new()
+		var pq := PlaneMesh.new()
+		pq.size = Vector2(1.9, 1.9)
+		var mc := m.duplicate() as StandardMaterial3D
+		mc.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		pq.material = mc
+		chao.mesh = pq
+		chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chao.position = Vector3(0, -0.76, 0)
+		chao.name = "chao"
+		_aura.add_child(chao)
+	(_aura.mesh.material as StandardMaterial3D).albedo_color = Color(cor) * Color(1.8, 1.8, 1.8, 1.0)
+	var ch := _aura.get_node("chao") as MeshInstance3D
+	(ch.mesh.material as StandardMaterial3D).albedo_color = Color(Color(cor).r, Color(cor).g, Color(cor).b, 0.55)
+
 var _titulo: Label3D
 # título escolhido nas conquistas, flutuando sobre a cabeça
 func por_titulo(t: String) -> void:
