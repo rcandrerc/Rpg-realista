@@ -783,7 +783,12 @@ func _j_cacadas() -> void:
 	var v := _painel("Quadro de Caçadas", 1000, 640)
 	var c: Dictionary = E.cacadas()
 	var falta: int = int(c.gerado) + E.CACADA_HORAS * 3600 - int(Time.get_unix_time_from_system())
-	v.add_child(_rotulo("Pedidos e encomendas dos moradores. Novos em %dh %02dmin." % [falta / 3600, (falta / 60) % 60], 18, Color(0.8, 0.75, 0.65)))
+	var topo_c := HBoxContainer.new()
+	v.add_child(topo_c)
+	var rc := _rotulo("Pedidos e encomendas dos moradores. Novos em %dh %02dmin." % [falta / 3600, (falta / 60) % 60], 18, Color(0.8, 0.75, 0.65))
+	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo_c.add_child(rc)
+	topo_c.add_child(_botao("Expedições", func(): abrir("expedicoes")))
 	for m in c.lista:
 		var linha := HBoxContainer.new()
 		v.add_child(linha)
@@ -813,6 +818,60 @@ func _j_cacadas() -> void:
 func _entregar(m: Dictionary) -> void:
 	if E.entregar_encomenda(m):
 		jogo.som("moedas")
+	refazer()
+
+# ================= expedições =================
+func _j_expedicoes() -> void:
+	var v := _painel("Expedições dos companheiros", 1000, 640)
+	v.add_child(_rotulo("Mande um companheiro explorar um mundo: ele volta com materiais, ouro e, nas mais longas, runas e gemas. O tempo corre até com o jogo fechado.", 17, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	var pets: Array = E.s.get("pets", [])
+	if pets.is_empty():
+		l.add_child(_rotulo("Você ainda não tem companheiro. Compre um na loja da vila.", 20))
+		return
+	var agora := Time.get_unix_time_from_system()
+	for pt in D.PETS:
+		var pid: String = pt[0]
+		if not pid in pets:
+			continue
+		var e := E.expedicao(pid)
+		var linha := HBoxContainer.new()
+		l.add_child(linha)
+		var info := _rotulo("%s · Nv %d" % [pt[2], E.pet_nivel(pid)], 21, OURO)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		if e.is_empty():
+			var grade := HFlowContainer.new()
+			l.add_child(grade)
+			var t_max: int = int(E.s.mundos_abertos) - 1
+			for k in E.EXPEDICAO_DUR.size():
+				var b := _botao("%s\n%s" % [D.MUNDOS[t_max].nome, E.EXPEDICAO_DUR[k][0]], _expedicao_ir.bind(pid, t_max, k))
+				b.custom_minimum_size = Vector2(220, 64)
+				grade.add_child(b)
+		else:
+			var falta: float = float(e.ini) + float(e.dur) - agora
+			var txt := "explorando %s · volta em %dh %02dmin" % [D.MUNDOS[int(e.tier)].nome, int(falta) / 3600, (int(falta) / 60) % 60] if falta > 0.0 else "voltou da expedição!"
+			linha.add_child(_rotulo(txt, 19, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO))
+			var b := _botao("Pegar prêmio", _expedicao_volta.bind(pid), falta <= 0.0)
+			b.custom_minimum_size = Vector2(180, 50)
+			linha.add_child(b)
+
+func _expedicao_ir(pid: String, t: int, k: int) -> void:
+	if E.expedicao_enviar(pid, t, k):
+		# o que está seguindo ela vai junto: fica sem companheiro até ele voltar
+		if E.s.get("pet", "") == pid:
+			E.s["pet"] = ""
+			jogo.trocar_pet()
+		jogo.som("clique")
+		E.salvar()
+	refazer()
+
+func _expedicao_volta(pid: String) -> void:
+	var r := E.expedicao_trazer(pid)
+	if not r.is_empty():
+		jogo.som("bau")
+		E.aviso("Expedição: +%d ouro e materiais" % int(r.get("ouro", 0)), Color(1, 0.85, 0.4))
+		E.salvar()
 	refazer()
 
 # ================= aparência =================
@@ -1037,6 +1096,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Expedições", "No Quadro de Caçadas da vila, botão Expedições: mande um companheiro explorar um mundo por 30 minutos, 2 horas ou 8 horas (tempo real, até com o jogo fechado). Ele volta com materiais, ouro e, nas longas, runas e gemas."],
 	["Bênção do dia", "Cada dia da semana traz um bônus, mostrado embaixo do mapa na vila: domingo ouro, segunda experiência, terça mineração, quarta sorte, quinta masmorras, sexta colheita e corte, sábado elites."],
 	["Horta", "A oeste da praça da vila. Plante sementes de ervas nos 6 canteiros: elas crescem no tempo real, mesmo com o jogo fechado. Cada mundo aberto libera uma erva nova. Colher dá ervas para poções e pratos e experiência de colheita."],
 	["Domínio de arma", "Cada tipo de arma (espada, montante, adagas, cajado) sobe de nível com os monstros que você derrota usando ela, até o 50. Cada nível dá +1% de ataque com essa arma; nos níveis 10, 25 e 50 ganha um bônus próprio. Veja em Herói."],
@@ -1656,9 +1716,11 @@ func _j_loja() -> void:
 					jogo.som("moedas")
 				E.s.pet = "" if usando else id_p
 				jogo.trocar_pet()
-				refazer(), tem or E.s.ouro >= int(pt[3]))
+				refazer(), (tem and E.expedicao(id_p).is_empty()) or (not tem and E.s.ouro >= int(pt[3])))
 			if usando:
 				bp.text = "Deixar na vila"
+			elif tem and not E.expedicao(id_p).is_empty():
+				bp.text = "Em expedição"
 			bp.custom_minimum_size = Vector2(180, 50)
 			linha_p.add_child(bp)
 		l.add_child(_rotulo("Estábulo (botão Cavalo: anda bem mais rápido; desce ao lutar ou levar golpe)", 20, OURO))

@@ -186,7 +186,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):
@@ -662,6 +662,47 @@ static func ganhar_coleta(tipo: String, x: float) -> bool:
 		c[0] = int(c[0]) + 1
 		subiu = true
 	return subiu
+
+# ================= expedições dos companheiros (tempo real) =================
+# [nome, segundos, multiplicador do prêmio]
+const EXPEDICAO_DUR := [["30 minutos", 1800, 1.0], ["2 horas", 7200, 3.5], ["8 horas", 28800, 12.0]]
+static func expedicao(pid: String) -> Dictionary:
+	return s.get("expedicoes", {}).get(pid, {})
+
+static func expedicao_enviar(pid: String, tier: int, k: int) -> bool:
+	if not expedicao(pid).is_empty() or not pid in s.get("pets", []):
+		return false
+	if not s.has("expedicoes"):
+		s["expedicoes"] = {}
+	s.expedicoes[pid] = {"ini": Time.get_unix_time_from_system(), "dur": float(EXPEDICAO_DUR[k][1]), "k": k, "tier": tier}
+	return true
+
+static func expedicao_pronta(pid: String) -> bool:
+	var e := expedicao(pid)
+	return not e.is_empty() and Time.get_unix_time_from_system() >= float(e.ini) + float(e.dur)
+
+# devolve {id: qtd, "ouro": n} do prêmio, ou {} se não estava pronta
+static func expedicao_trazer(pid: String) -> Dictionary:
+	if not expedicao_pronta(pid):
+		return {}
+	var e := expedicao(pid)
+	var t: int = int(e.tier)
+	var m: float = float(EXPEDICAO_DUR[int(e.k)][2]) * (1.0 + 0.02 * pet_nivel(pid))
+	var nv: int = int(D.MUNDOS[t].nv[0]) + 10
+	var r := {("frag_%d" % t): int(8 * m), "essencia": int(2 * m), ("minerio_" + D.MINERIOS[t]): int(4 * m), ("madeira_" + D.MADEIRAS[t]): int(3 * m)}
+	if int(e.k) >= 1:
+		r["runa"] = maxi(1, int(m / 3.0))
+		r[gema_aleatoria(clampi(1 + t / 2 + int(e.k), 1, 4))] = 1
+	var ouro := int(D.ouro_monstro(nv) * 40.0 * m)
+	for id in r:
+		if D.ITENS.has(id):
+			dar_item(id, int(r[id]))
+	s.ouro = int(s.ouro) + ouro
+	r["ouro"] = ouro
+	pet_xp(pid, int(5 * m))
+	s.expedicoes.erase(pid)
+	s["contas"]["expedicoes"] = int(s.get("contas", {}).get("expedicoes", 0)) + 1
+	return r
 
 # ================= horta da vila =================
 # canteiro: {erva, ini (hora real), dur (s)}; cresce mesmo com o jogo fechado
