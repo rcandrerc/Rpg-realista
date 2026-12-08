@@ -1833,70 +1833,58 @@ func _j_aparencia() -> void:
 	v.add_child(hv)
 	hv.add_child(_vitrine(Vector2(300, 560), true))
 	var c := _rolagem(hv)
-	c.add_child(_rotulo("Penteado", 24, OURO))
-	var g := GridContainer.new()
-	g.columns = 4
-	c.add_child(g)
+	# tudo em figurinhas tiradas da própria Yukmei (icones/aparencia, roteiro icap)
+	var secao := func(titulo: String) -> GridContainer:
+		c.add_child(_rotulo(titulo, 24, OURO))
+		var g := GridContainer.new()
+		g.columns = 6
+		g.add_theme_constant_override("h_separation", 8)
+		g.add_theme_constant_override("v_separation", 8)
+		c.add_child(g)
+		return g
+	var fig := func(g: GridContainer, arq: String, nome: String, ativo: bool, fn: Callable, cor := Color(0.55, 0.45, 0.3), sub := "", livre := true) -> void:
+		var t := _tile(arq if ResourceLoader.exists(arq) else "", nome, sub, fn if livre else null, Color(0.45, 1.0, 0.5) if ativo else cor, Vector2(136, 172), not livre, 100.0 if (arq.contains("/aparencia/") or arq.contains("/trajes/")) and not arq.ends_with("aura.png") else 0.0)
+		if arq.ends_with("aura.png"):
+			for tr in t.get_children():
+				if tr is TextureRect:
+					tr.modulate = cor if livre else Color(0.4, 0.4, 0.4, 0.8)
+		if ativo:
+			var ok := Label.new()
+			ok.text = "✓"
+			ok.add_theme_font_size_override("font_size", 22)
+			ok.add_theme_color_override("font_color", Color(0.45, 1.0, 0.5))
+			ok.position = Vector2(110, 0)
+			t.add_child(ok)
+		g.add_child(t)
+	var ir := func(chave: String, valor: String) -> Callable:
+		return func():
+			ap[chave] = valor
+			_aplicar_visual()
+	var g1: GridContainer = secao.call("Penteado")
 	for id in [""] + CabeloTroca.IDS:
-		var nome: String = CabeloTroca.NOMES.get(id, id)
-		var b := _botao(("● " if ap.get("cabelo", "") == id else "") + nome, func():
-			ap["cabelo"] = id
-			_aplicar_visual(), true)
-		b.custom_minimum_size = Vector2(220, 50)
-		g.add_child(b)
-	c.add_child(_rotulo("", 8))
-	c.add_child(_rotulo("Traje", 24, OURO))
-	var auto := _botao(("● " if ap.get("traje", "auto") == "auto" else "") + "Pela armadura do peito (muda com a raridade)", func():
-		ap["traje"] = "auto"
-		_aplicar_visual(), true)
-	c.add_child(auto)
-	var g2 := GridContainer.new()
-	g2.columns = 4
-	c.add_child(g2)
+		fig.call(g1, "res://icones/aparencia/cabelo_%s.png" % (id if id != "" else "dela"), String(CabeloTroca.NOMES.get(id, id)), ap.get("cabelo", "") == id, ir.call("cabelo", id))
+	c.add_child(_rotulo("", 6))
+	var g2: GridContainer = secao.call("Traje")
+	var peito = E.s.equip.get("peito")
+	fig.call(g2, "res://icones/trajes/peito_%d.png" % (clampi(int(peito.rar), 0, 5) if peito is Dictionary else 1), "Pela armadura", ap.get("traje", "auto") == "auto", ir.call("traje", "auto"), OURO, "muda com a raridade")
 	for forma in RoupaTroca.FORMAS:
 		for cor in RoupaTroca.CORES:
 			var chave: String = forma + "/" + cor
-			var b := _botao(("● " if ap.get("traje", "auto") == chave else "") + "%s %s" % [RoupaTroca.NOMES_FORMA[forma], RoupaTroca.NOMES_COR[cor].to_lower()], func():
-				ap["traje"] = chave
-				_aplicar_visual(), true)
-			b.custom_minimum_size = Vector2(220, 50)
-			g2.add_child(b)
-
-	c.add_child(_rotulo("", 8))
-	c.add_child(_rotulo("Aura", 24, OURO))
-	var ga := GridContainer.new()
-	ga.columns = 4
-	c.add_child(ga)
-	var b_sem := _botao(("● " if ap.get("aura", "") == "" else "") + "Nenhuma", func():
-		ap["aura"] = ""
-		_aplicar_visual(), true)
-	b_sem.custom_minimum_size = Vector2(220, 50)
-	ga.add_child(b_sem)
+			fig.call(g2, "res://icones/aparencia/traje_%s_%s.png" % [forma, cor], RoupaTroca.NOMES_FORMA[forma], ap.get("traje", "auto") == chave, ir.call("traje", chave), Color(0.55, 0.45, 0.3), String(RoupaTroca.NOMES_COR[cor]).to_lower())
+	c.add_child(_rotulo("", 6))
+	var g3: GridContainer = secao.call("Aura")
+	fig.call(g3, "", "Nenhuma", ap.get("aura", "") == "", ir.call("aura", ""))
 	for au in D.AURAS:
 		var lib: bool = E.aura_liberada(au)
-		var aid: String = au[0]
-		var ba := _botao((("● " if ap.get("aura", "") == aid else "") + String(au[1])) if lib else "%s: %s" % [String(au[1]).replace("Aura ", "").replace("da ", "").replace("de ", "").replace("do ", ""), String(au[5])], func():
-			ap["aura"] = aid
-			_aplicar_visual(), lib)
-		ba.custom_minimum_size = Vector2(220, 50)
-		if lib:
-			ba.add_theme_color_override("font_color", Color(au[2]).lightened(0.3))
-		ga.add_child(ba)
-
+		fig.call(g3, "res://icones/aparencia/aura.png", String(au[1]).replace("Aura ", "").replace("da ", "").replace("de ", "").replace("do ", "").capitalize(), ap.get("aura", "") == String(au[0]), ir.call("aura", String(au[0])), Color(au[2]), "" if lib else String(au[5]), lib)
 	for enc in [["pes", "Sapato", "Dela"], ["acessorio", "Acessório", "Nenhum"]]:
-		c.add_child(_rotulo("", 8))
-		c.add_child(_rotulo(enc[1], 24, OURO))
-		var g3 := GridContainer.new()
-		g3.columns = 4
-		c.add_child(g3)
+		c.add_child(_rotulo("", 6))
+		var g4: GridContainer = secao.call(enc[1])
 		var ops := [{"id": "", "nome": enc[2]}] + RoupaTroca.pecas().filter(func(x): return x.encaixe == enc[0])
 		for k in ops.size():
 			var o: Dictionary = ops[k]
-			var b := _botao(("● " if ap.get(enc[0], "") == o.id else "") + (String(o.nome) if k == 0 else "Modelo %d" % k), func():
-				ap[enc[0]] = o.id
-				_aplicar_visual(), true)
-			b.custom_minimum_size = Vector2(220, 50)
-			g3.add_child(b)
+			var arq := "res://icones/aparencia/%s_%s.png" % [enc[0], o.id if o.id != "" else "dela"]
+			fig.call(g4, arq, String(o.nome) if k == 0 else "Modelo %d" % k, ap.get(enc[0], "") == o.id, ir.call(enc[0], String(o.id)))
 
 func _aplicar_visual() -> void:
 	E.salvar()
@@ -2862,7 +2850,7 @@ func _ingredientes(pede: Dictionary, ouro := 0) -> HBoxContainer:
 	return hb
 
 # figurinha grande: ícone + nome (+ texto pequeno). Sem fn vira só um quadro.
-func _tile(icone: String, titulo: String, sub := "", fn = null, cor := Color(1, 0.82, 0.35), tam := Vector2(168, 150), cinza := false) -> Control:
+func _tile(icone: String, titulo: String, sub := "", fn = null, cor := Color(1, 0.82, 0.35), tam := Vector2(168, 150), cinza := false, ic_fixo := 0.0) -> Control:
 	var b: Control
 	if fn is Callable:
 		var bt := Button.new()
@@ -2879,6 +2867,8 @@ func _tile(icone: String, titulo: String, sub := "", fn = null, cor := Color(1, 
 	b.clip_contents = true
 	var arq := icone if icone.begins_with("res://") else ("res://icones/hab/%s.svg" % icone if ResourceLoader.exists("res://icones/hab/%s.svg" % icone) else "res://icones/%s.png" % icone)
 	var ti := minf(tam.y * 0.46, 72.0) if titulo != "" else tam.y * 0.66
+	if ic_fixo > 0.0:
+		ti = ic_fixo
 	if ResourceLoader.exists(arq):
 		var tr := TextureRect.new()
 		tr.texture = load(arq)
