@@ -218,6 +218,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	if _chuva_no and is_instance_valid(_chuva_no):
 		_chuva_no.queue_free()
 	_chuva_no = null
+	corrida_fim(false, true)
 	if l == "masmorra":
 		heroi.desmontar()
 	else:
@@ -395,6 +396,130 @@ var _hora_t := 0.0
 func e_noite() -> bool:
 	return mapa != null and mapa.noite > 0.5
 
+# ---------- Corrida das Argolas: passe pelas argolas da estrada antes do tempo acabar ----------
+var corrida := {}
+const CORRIDA_ARGOLAS := 9
+const CORRIDA_INICIO := 12.0
+const CORRIDA_POR := 5.0
+func corrida_comecar() -> void:
+	if not corrida.is_empty():
+		E.aviso("A corrida já está valendo! Siga as argolas.", Color(1, 0.8, 0.4))
+		return
+	var pts: Array = mapa.estrada_pts
+	if pts.size() < 10:
+		return
+	var argolas := []
+	var nos := []
+	# a estrada sai do acampamento: argolas a cada trecho, até perto da metade (zona mais tranquila)
+	var fim := int(pts.size() * 0.45)
+	for k in CORRIDA_ARGOLAS:
+		var idx := int(lerpf(pts.size() * 0.06, fim, float(k) / (CORRIDA_ARGOLAS - 1)))
+		var q: Vector2 = pts[idx]
+		var q2: Vector2 = pts[mini(idx + 1, pts.size() - 1)]
+		var desv := (k % 3 - 1) * 1.2
+		var dirv := (q2 - q).normalized()
+		var lat := Vector2(-dirv.y, dirv.x) * desv
+		var p := Vector3(q.x + lat.x, 0, q.y + lat.y)
+		p.y = mapa.chao(p)
+		argolas.append(p)
+		nos.append(_argola(p, atan2(dirv.x, dirv.y), k == CORRIDA_ARGOLAS - 1))
+	var t := agora()
+	corrida = {"argolas": argolas, "nos": nos, "i": 0, "ini": t, "ate": t + CORRIDA_INICIO}
+	_corrida_destacar()
+	hud.faixa("CORRIDA DAS ARGOLAS!", "Passe pelas %d argolas da estrada · cada uma dá +%d s" % [CORRIDA_ARGOLAS, int(CORRIDA_POR)], Color(1, 0.85, 0.4))
+	som("q_salto_1", 1.2)
+
+func _argola(p: Vector3, ang: float, ultima: bool) -> Node3D:
+	var no := Node3D.new()
+	no.position = p + Vector3(0, 2.3, 0)
+	no.rotation.y = ang
+	mapa.add_child(no)
+	var tor := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.85
+	tm.outer_radius = 2.1
+	tm.rings = 28
+	tm.ring_segments = 8
+	tor.mesh = tm
+	tor.rotation.x = PI * 0.5
+	tor.material_override = _mat_brilho(Color(0.75, 0.3, 1.0, 0.9) if ultima else Color(1.0, 0.75, 0.15, 0.9), false)
+	tor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tor.name = "aro"
+	no.add_child(tor)
+	no.visible = false
+	return no
+
+func _corrida_destacar() -> void:
+	var i: int = corrida.i
+	for k in corrida.nos.size():
+		var no = corrida.nos[k]
+		if not is_instance_valid(no):
+			continue
+		no.visible = k >= i and k <= i + 1
+		no.scale = Vector3.ONE * (1.0 if k == i else 0.6)
+
+func _corrida_tick(t: float) -> void:
+	if corrida.is_empty():
+		return
+	var i: int = corrida.i
+	var p: Vector3 = corrida.argolas[i]
+	var no = corrida.nos[i]
+	if is_instance_valid(no):
+		var aro = no.get_node_or_null("aro")
+		if aro:
+			aro.scale = Vector3.ONE * (1.0 + 0.06 * sin(t * 8.0))
+	var hp := heroi.position
+	if Vector2(hp.x - p.x, hp.z - p.z).length() < 3.0 and absf(hp.y - p.y) < 4.5:
+		_particulas(p + Vector3(0, 2.3, 0), Color(1, 0.85, 0.35), 24, 4.0, 0.6, 0.12, -2.0, 120.0)
+		som("pegar", 1.0 + i * 0.06)
+		if is_instance_valid(no):
+			no.queue_free()
+		corrida.i = i + 1
+		if corrida.i >= corrida.argolas.size():
+			corrida_fim(true)
+			return
+		corrida.ate = float(corrida.ate) + CORRIDA_POR
+		_numero(hp + Vector3(0, 2.4, 0), "+%d s" % int(CORRIDA_POR), Color(1, 0.9, 0.5), 1.0)
+		_corrida_destacar()
+	elif t > float(corrida.ate):
+		corrida_fim(false)
+
+func corrida_fim(venceu: bool, calado := false) -> void:
+	if corrida.is_empty():
+		return
+	for no in corrida.nos:
+		if is_instance_valid(no):
+			no.queue_free()
+	var tempo_c := agora() - float(corrida.ini)
+	corrida = {}
+	if calado:
+		return
+	if not venceu:
+		hud.faixa("TEMPO ESGOTADO", "Fale com a bandeira da largada para tentar de novo", Color(1, 0.5, 0.4))
+		som("erro")
+		return
+	E.s.contas["corridas"] = int(E.s.contas.get("corridas", 0)) + 1
+	if not E.s.has("corrida_rec"):
+		E.s["corrida_rec"] = {}
+	var rec: float = float(E.s.corrida_rec.get(str(tier), 0.0))
+	var novo := rec <= 0.0 or tempo_c < rec
+	if novo:
+		E.s.corrida_rec[str(tier)] = tempo_c
+	var ouro := int(D.ouro_monstro(int(E.s.nivel)) * 40.0)
+	E.s.ouro = int(E.s.ouro) + ouro
+	var extra := ""
+	var hoje := Time.get_date_string_from_system()
+	if not E.s.has("corrida_dia"):
+		E.s["corrida_dia"] = {}
+	if String(E.s.corrida_dia.get(str(tier), "")) != hoje:
+		E.s.corrida_dia[str(tier)] = hoje
+		E.dar_item("medalha_arena", 3)
+		E.dar_item("essencia", 2)
+		extra = " · 3 medalhas e 2 essências (1ª do dia)"
+	som("nivel", 1.1)
+	hud.faixa("CORRIDA COMPLETA! %.1f s" % tempo_c, ("NOVO RECORDE! " if novo else "Recorde: %.1f s · " % rec) + "%d ouro%s" % [ouro, extra], Color(1, 0.85, 0.4))
+	E.salvar()
+
 # ---------- modo foto: só o mundo na tela ----------
 var _foto_dist := 0.0
 func modo_foto(on: bool) -> void:
@@ -513,6 +638,7 @@ func _process(dt: float) -> void:
 		_procurado_tick(t)
 		_rico_tick(t)
 		_tesouro_x_tick(t)
+		_corrida_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
@@ -1485,6 +1611,8 @@ func interagir() -> void:
 				_pescar_comecar(i.e)
 			"desafio":
 				_desafio(i.e)
+			"corrida":
+				corrida_comecar()
 			"bau_masmorra":
 				_abrir_bau_masmorra(i.e)
 			_:

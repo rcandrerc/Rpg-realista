@@ -1463,6 +1463,13 @@ func montar_mundo(t: int) -> void:
 	solidos.append([Vector2(pt.x, pt.z), 0.7])
 	estacao("desafio", "Totem do Desafio", pt)
 	placa("Totem do Desafio", pt + Vector3(0, 4.2, 0), Color(0.7, 0.85, 1.0))
+	# largada da Corrida das Argolas
+	var pr := Vector3(acamp.x + 11.0, 0, acamp.y + 1.0)
+	pr.y = altura(pr.x, pr.z)
+	por("res://modelos/props/Banner_1_Cloth.gltf", pr, PI, 1.3)
+	solidos.append([Vector2(pr.x, pr.z), 0.5])
+	estacao("corrida", "Corrida das Argolas", pr)
+	placa("Corrida das Argolas", pr + Vector3(0, 3.6, 0), Color(1.0, 0.85, 0.45))
 	# mercador viajante e batedora no acampamento
 	var pl := Vector3(acamp.x - 8.5, 0, acamp.y - 3.5)
 	por("res://modelos/props/Stall_Empty.gltf", Vector3(pl.x, altura(pl.x, pl.z), pl.z), PI * 0.5, 1.0)
