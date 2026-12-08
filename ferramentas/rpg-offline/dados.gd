@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Masmorra: do andar 2 em diante, uma sala limpa às vezes deixa um baú de tesouro.",
 		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
 		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
+		"Sequência de abates: derrubar um monstro atrás do outro dá até +50% de experiência.",
 	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",

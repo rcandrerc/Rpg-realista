@@ -34,6 +34,10 @@ var mistura := 0.0
 var alvo: Monstro = null
 var combo := 0
 var combo_ate := 0.0
+# sequência de abates: derrubar um atrás do outro (até 6 s entre eles) dá +1% de XP por abate, até +50%
+var abate_seq := 0
+var abate_seq_ate := 0.0
+const ABATE_SEQ_JANELA := 6.0
 var cooldowns := {} # nome -> hora em que libera
 var buffs := {} # nome -> hora em que acaba
 var invencivel_ate := 0.0
@@ -1803,6 +1807,15 @@ func _matou(m: Monstro) -> void:
 		xp *= 1.25
 	if E.bencao_hoje("cacador"):
 		xp *= 1.25
+	var t_seq := agora()
+	abate_seq = abate_seq + 1 if t_seq < abate_seq_ate else 1
+	abate_seq_ate = t_seq + ABATE_SEQ_JANELA
+	if abate_seq > int(E.s.get("seq_melhor", 0)):
+		E.s["seq_melhor"] = abate_seq
+	if abate_seq in [10, 25, 50, 100]:
+		som("nivel", 1.5)
+		E.aviso("Sequência de %d abates!" % abate_seq, Color(1, 0.55, 0.25))
+	xp *= 1.0 + mini(abate_seq, 50) / 100.0
 	if m.elite and E.bencao_hoje("elites"):
 		xp *= 1.5
 	var nv_antes := int(E.s.nivel)

@@ -231,6 +231,14 @@ func _draw() -> void:
 		var w := 70.0 if not m.chefe else 120.0
 		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15))
 		_txt("%d" % m.nv, Vector2(p2.x - w * 0.5 - 22, p2.y + 8), 14, TEXTO)
+	# --- sequência de abates ---
+	var falta_seq: float = jogo.abate_seq_ate - jogo.agora()
+	if jogo.abate_seq >= 3 and falta_seq > 0.0:
+		var k_seq := clampf(falta_seq / jogo.ABATE_SEQ_JANELA, 0.0, 1.0)
+		var c_seq := Color(1, 0.55 + 0.3 * k_seq, 0.25, clampf(falta_seq * 2.0, 0.0, 1.0))
+		var pulso := 1.0 + 0.15 * maxf(0.0, 1.0 - (jogo.ABATE_SEQ_JANELA - falta_seq) * 3.0)
+		_txt("Sequência ×%d  ·  +%d%% XP" % [jogo.abate_seq, mini(jogo.abate_seq, 50)], Vector2(0, 86), int(24 * pulso), c_seq, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		_barra(Rect2(s.x * 0.5 - 110, 94, 220, 5), k_seq, c_seq)
 	# --- avisos ---
 	var y := 272.0
 	for av in avisos:

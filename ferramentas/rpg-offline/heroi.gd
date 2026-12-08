@@ -44,7 +44,7 @@ func por_titulo(t: String) -> void:
 		_titulo.outline_size = 10
 		_titulo.modulate = Color(1.0, 0.85, 0.4)
 		_titulo.outline_modulate = Color(0.12, 0.06, 0.02, 0.9)
-		_titulo.position = Vector3(0, 1.74, 0)
+		_titulo.position = Vector3(0, 1.62, 0)
 		_titulo.no_depth_test = false
 		add_child(_titulo)
 	_titulo.text = "« %s »" % t if t != "" else ""
