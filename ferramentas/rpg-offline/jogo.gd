@@ -1390,6 +1390,8 @@ func interagir() -> void:
 				_pescar_comecar(i.e)
 			"desafio":
 				_desafio(i.e)
+			"bau_masmorra":
+				_abrir_bau_masmorra(i.e)
 			_:
 				ui.abrir(i.e.id)
 
@@ -1903,6 +1905,41 @@ func _matou(m: Monstro) -> void:
 	som("moedas", randf_range(0.95, 1.1))
 
 # baú antigo das ruínas: só abre sem guardião vivo perto; enche de novo em 30 min
+# baú que aparece numa sala limpa da masmorra (andar 2+)
+func _bau_masmorra(s: Dictionary) -> void:
+	var c: Vector2 = (s.rect as Rect2).get_center()
+	var p := Vector3(c.x, 0, c.y)
+	var no := mapa.por("res://modelos/props/Chest_Wood.gltf", p, randf() * TAU, 1.6)
+	_onda(p, 2.0, Color(1, 0.85, 0.3))
+	_particulas(p + Vector3(0, 0.6, 0), Color(1, 0.85, 0.3), 20, 2.5, 0.7, 0.12, -2.0, 90.0)
+	mapa.estacoes.append({"id": "bau_masmorra", "nome": "Abrir baú", "pos": p, "no": no})
+	E.aviso("Um baú de tesouro apareceu na sala!", Color(1, 0.85, 0.35))
+
+func _abrir_bau_masmorra(e: Dictionary) -> void:
+	mapa.estacoes.erase(e)
+	if e.has("no") and is_instance_valid(e.no):
+		var tw := create_tween()
+		tw.tween_property(e.no, "scale", Vector3.ONE * 0.01, 0.4)
+		tw.tween_callback(e.no.queue_free)
+	som("bau")
+	_onda(e.pos, 2.5, Color(1, 0.8, 0.3))
+	var st := E.stats()
+	var nv := _nivel_masmorra()
+	var ouro := int(D.ouro_monstro(nv) * randf_range(20.0, 35.0) * (1.0 + st.ouro / 100.0))
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.aviso("+%d ouro" % ouro, Color(1, 0.85, 0.3))
+	_saque_mat("essencia", 2 + andar / 5)
+	_saque_mat("frag_%d" % tier, 4 + andar / 3)
+	if randf() < 0.35:
+		_saque_mat("runa", 1)
+	if randf() < 0.3:
+		_saque_mat(E.gema_aleatoria(clampi(1 + andar / 8, 1, 4)), 1)
+	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+	var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(1.5 + st.sorte / 100.0)))
+	if E.dar_equip(it):
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		_feixe_saque(e.pos, E.cor_item(it), int(it.rar))
+
 func _abrir_tesouro(e: Dictionary) -> void:
 	for n in mapa.ninhos:
 		if n.get("guarda", false) and n.pos.distance_to(e.pos) < 10.0:
@@ -2182,6 +2219,9 @@ func _masmorra(t: float) -> void:
 					else:
 						E.aviso("Sala limpa! A porta abriu.", Color(0.7, 1.0, 0.6))
 						som("bau")
+						# às vezes a sala deixa um baú de tesouro
+						if andar >= 2 and randf() < 0.3:
+							_bau_masmorra(s)
 
 # armadilhas de espinhos (do andar 2 em diante): o chão marca de vermelho e um segundo depois os espinhos sobem.
 # Pegam ela e também os monstros.
