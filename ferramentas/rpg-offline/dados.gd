@@ -74,7 +74,13 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (rodada 18)", [
 		"Peça melhor caiu? Aparece um cartão com a figura da vestida → nova e o botão Vestir, sem abrir a mochila.",
 		"Habilidades: os 4 botões aparecem redondos com o desenho de cada golpe.",
-		"Mapa mostra o nome de cada lugar.",
+		"Mapa mostra o nome de cada lugar, com a figurinha de cada estação; na vila o mapa vem mais perto.",
+		"Passada da Yukmei pela velocidade de verdade: o pé não escorrega mais no chão (andar, trote e corrida).",
+		"Cavalo também: as patas acompanham a velocidade.",
+		"Menu, Estatísticas e Guia viraram figurinhas (o Guia mostra o assunto ao lado ao tocar).",
+		"Barra do alto com ícones; poção com o frasco; habilidades ainda travadas mostram o desenho com cadeado.",
+		"Efeitos ativos (elixir, comida, descanso, grito...) aparecem como figurinhas com o tempo.",
+		"Presentes aos moradores em grade (dourado = ADORA, verde = gosta). Mercenários em cartões.",
 	]],
 	["Novidades de 8 de dezembro (manhã, parte 3)", [
 		"Mochila em grade de figurinhas: moldura com a cor da raridade, quantidade e nível no canto, seta verde nas peças melhores.",
