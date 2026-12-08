@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Ao cair, um anel conta os segundos até voltar e diz para onde ela volta.",
 		"Luvas aparecem nas mãos da Yukmei, com a cor da raridade (dá para provar na mochila).",
 		"Elmo aparece como uma tiara de metal na testa, com a joia na cor da raridade (prata até Raro, ouro do Épico para cima). Não esconde o rosto nem o cabelo.",
+		"Figurinha de cada peça (elmo, luvas, calça, botas, amuleto) agora é como ela aparece na Yukmei, igual já era na arma e no peitoral.",
 	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",

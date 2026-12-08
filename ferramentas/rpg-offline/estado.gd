@@ -135,6 +135,10 @@ const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "mineri
 	"chave_0": ["passe_rio", Color(1, 1, 1)], "chave_1": ["passe_cristal", Color(1, 1, 1)], "chave_2": ["passe_forja", Color(1, 1, 1)],
 	"chave_3": ["passe_caverna", Color(1, 1, 1)], "chave_4": ["passe_velados", Color(1, 1, 1)], "chave_5": ["passe_vesper", Color(1, 1, 1)]}
 static var _icones := {}
+# mesmas listas de heroi.gd (PECA_BOTAS/CALCA/AMULETO): peça vestida pela raridade
+const VISUAL_BOTAS := ["base_m_shoes", "d_shoes", "e_shoes", "d_escuro_shoes", "f_shoes", "g_shoes"]
+const VISUAL_CALCA := ["base_m_bottoms", "base_m_bottoms", "amostra_m_bottoms", "amostra_m_bottoms", "fumiriya_bottoms", "fumiriya_bottoms"]
+const VISUAL_AMULETO := ["fumiriya_accessory", "base_m_accessory", "d_accessory", "base_f_accessory", "shino_accessory", "shino_accessory"]
 static func icone_item(it) -> Array:
 	var nome := ""
 	var tinta := Color(1, 1, 1)
@@ -147,6 +151,15 @@ static func icone_item(it) -> Array:
 		elif String(it.get("base", "")) == "peito":
 			# peitoral: a figurinha é a própria roupa que a Yukmei veste nessa raridade (roteiro icpeito)
 			arq = "res://icones/trajes/peito_%d.png" % clampi(int(it.get("rar", 0)), 0, 5)
+		else:
+			# demais peças: a figurinha é como ela aparece na Yukmei (sapato, calça, laço, luva, tiara)
+			var r6 := clampi(int(it.get("rar", 0)), 0, 5)
+			match String(it.get("base", "")):
+				"botas": arq = "res://icones/aparencia/pes_%s.png" % VISUAL_BOTAS[r6]
+				"calca": arq = "res://icones/aparencia/baixo_%s.png" % VISUAL_CALCA[r6]
+				"amuleto": arq = "res://icones/aparencia/acessorio_%s.png" % VISUAL_AMULETO[r6]
+				"luvas": arq = "res://icones/equip_visual/luvas_%d.png" % r6
+				"elmo": arq = "res://icones/equip_visual/elmo_%d.png" % r6
 		if arq != "":
 			if not _icones.has(arq):
 				_icones[arq] = load(arq) if ResourceLoader.exists(arq) else null

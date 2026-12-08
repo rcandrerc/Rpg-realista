@@ -424,8 +424,11 @@ func por_luvas(rar: int) -> void:
 	_luvas_mi.visible = rar >= 0
 	if rar >= 0:
 		var cor: Color = COR_LUVAS[clampi(rar, 0, 5)]
-		_luvas_mat.set_shader_parameter("_Color", cor)
-		_luvas_mat.set_shader_parameter("_ShadeColor", cor.darkened(0.35))
+		# o modo gráfico leve troca o material por uma cópia sem contorno: pinta os dois
+		for mt in [_luvas_mat, _luvas_mi.get_surface_override_material(0)]:
+			if mt is ShaderMaterial:
+				mt.set_shader_parameter("_Color", cor)
+				mt.set_shader_parameter("_ShadeColor", cor.darkened(0.35))
 
 func _criar_luvas() -> void:
 	var pele: MeshInstance3D = null
@@ -522,9 +525,9 @@ func _criar_luvas() -> void:
 	_luvas_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # ---------------- visual do equipamento ----------------
-const PECA_BOTAS := ["base_m_shoes", "d_shoes", "e_shoes", "d_escuro_shoes", "f_shoes", "g_shoes"]
-const PECA_CALCA := ["base_m_bottoms", "base_m_bottoms", "amostra_m_bottoms", "amostra_m_bottoms", "fumiriya_bottoms", "fumiriya_bottoms"]
-const PECA_AMULETO := ["fumiriya_accessory", "base_m_accessory", "d_accessory", "base_f_accessory", "shino_accessory", "shino_accessory"]
+const PECA_BOTAS := E.VISUAL_BOTAS
+const PECA_CALCA := E.VISUAL_CALCA
+const PECA_AMULETO := E.VISUAL_AMULETO
 func vestir(equip: Dictionary) -> void:
 	var arma = equip.get("arma")
 	var chave := ""
