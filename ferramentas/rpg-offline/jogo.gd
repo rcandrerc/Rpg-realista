@@ -863,6 +863,8 @@ func interagir() -> void:
 				_abrir_tesouro(i.e)
 			"pesca":
 				_pescar_comecar(i.e)
+			"desafio":
+				_desafio(i.e)
 			_:
 				ui.abrir(i.e.id)
 
@@ -1163,6 +1165,9 @@ func _matou(m: Monstro) -> void:
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
 	_orbes(m.position + Vector3(0, m.alt_m * 0.5, 0), 3 + (6 if m.chefe else (3 if m.elite else 0)))
 	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
+	# humano carrega bolsa: o dobro de ouro
+	if D.MODELO_MONSTRO.get(m.modelo, {}).has("humano"):
+		ouro *= 2
 	E.s.ouro = int(E.s.ouro) + ouro
 	if subiu:
 		som("nivel")
@@ -1189,6 +1194,16 @@ func _matou(m: Monstro) -> void:
 		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
 	if m.chefe and randf() < 0.5:
 		_saque_mat("runa", 1)
+	if m.has_meta("eco"):
+		E.s.contas["ecos"] = int(E.s.contas.get("ecos", 0)) + 1
+		_saque_mat(E.gema_aleatoria(1 + mini(m.nv / 80, 3)), 1)
+		_saque_mat("runa", 1 + m.nv / 100)
+		var bases_e := ["espada", "cajado", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+		var it_e := E.gerar_equip(bases_e.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(2.5)))
+		if E.dar_equip(it_e):
+			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e))
+			_feixe_saque(m.position, E.cor_item(it_e), int(it_e.rar))
+		hud.faixa("ECO VENCIDO", "Gema, Pedra Rúnica e um equipamento", Color(0.7, 0.85, 1.0))
 	if m.has_meta("dourado"):
 		E.s.contas["dourados"] = int(E.s.contas.get("dourados", 0)) + 1
 		var ouro_d := int(D.ouro_monstro(m.nv) * 120.0 * (1.0 + st.ouro / 100.0))
@@ -2886,3 +2901,31 @@ func _ia_dourado(m: Monstro, t: float, d: float, dt: float, hp: Vector3, parado:
 		_andar_monstro(m, m.position + fuga * 5.0, VEL_CORRER * 0.8, dt, "correr", 1.4)
 	else:
 		m.tocar("idle")
+
+
+# ---------- Totem do Desafio (acampamento): chama um eco do chefe do mundo no nível dela, a cada 8 minutos ----------
+func _desafio(e: Dictionary) -> void:
+	var t := agora()
+	var pronto: float = float(E.s.get("desafio_em", {}).get(str(tier), 0.0))
+	var falta: float = pronto - float(E.s.tempo)
+	if falta > 0.0:
+		E.aviso("O totem ainda descansa: %d:%02d" % [int(falta) / 60, int(falta) % 60], Color(0.8, 0.75, 0.65))
+		return
+	for m in monstros:
+		if m.has_meta("eco") and m.vivo():
+			E.aviso("O eco ainda está lutando!", Color(1, 0.5, 0.4))
+			return
+	if not E.s.has("desafio_em"):
+		E.s["desafio_em"] = {}
+	E.s.desafio_em[str(tier)] = float(E.s.tempo) + 480.0
+	var nv: int = clampi(int(E.s.nivel) + 3, 1, D.NIVEL_MAX + 50)
+	var p: Vector3 = e.pos + Vector3(0, 0, -7)
+	var m := _criar_monstro(D.MUNDOS[tier].chefe, nv, mapa.limitar(p, 1.5), true, false)
+	m.hp_max *= 0.6
+	m.hp = m.hp_max
+	m.nome = "Eco de " + D.MUNDOS[tier].nome_chefe
+	m.set_meta("eco", true)
+	_onda(p, 6.0, Color(0.6, 0.8, 1.0))
+	_particulas(p + Vector3(0, 1.5, 0), Color(0.6, 0.8, 1.0), 40, 5.0, 0.8, 0.15, -2.0, 120.0)
+	hud.faixa("DESAFIO!", "%s apareceu (nível %d)" % [m.nome, nv], Color(0.7, 0.85, 1.0))
+	som("esp_pisao", 0.8)

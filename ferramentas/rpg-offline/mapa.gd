@@ -1330,6 +1330,14 @@ func montar_mundo(t: int) -> void:
 	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x + 3, altura(acamp.x + 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
 	por("res://modelos/props/Banner_1.gltf", Vector3(acamp.x - 3, altura(acamp.x - 3, acamp.y + 9), acamp.y + 9), 0.0, 1.3)
 	pontos["entrada"] = Vector3(acamp.x, 0, acamp.y - 4)
+	# Totem do Desafio: chama um eco do chefe do mundo
+	var pt := Vector3(acamp.x + 9.0, 0, acamp.y - 8.0)
+	pt.y = altura(pt.x, pt.z)
+	por("res://modelos/masmorra/pillar_decorated.gltf", pt, 0.0, 1.2)
+	fogueira(pt + Vector3(1.4, 0, 1.4))
+	solidos.append([Vector2(pt.x, pt.z), 0.7])
+	estacao("desafio", "Totem do Desafio", pt)
+	placa("Totem do Desafio", pt + Vector3(0, 4.2, 0), Color(0.7, 0.85, 1.0))
 	# mercador viajante e batedora no acampamento
 	var pl := Vector3(acamp.x - 8.5, 0, acamp.y - 3.5)
 	por("res://modelos/props/Stall_Empty.gltf", Vector3(pl.x, altura(pl.x, pl.z), pl.z), PI * 0.5, 1.0)
