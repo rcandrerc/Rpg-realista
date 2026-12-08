@@ -89,8 +89,8 @@ static func salvar() -> void:
 static func tem_save() -> bool:
 	return FileAccess.file_exists(ARQ)
 
-static func aviso(t: String, cor := Color(1, 0.92, 0.7)) -> void:
-	avisos.append([t, cor])
+static func aviso(t: String, cor := Color(1, 0.92, 0.7), it = null) -> void:
+	avisos.append([t, cor, it])
 
 # ---------------- itens ----------------
 # concordância: "Botas Etéreas", "Espada Vulcânica", "Luvas Lendárias"

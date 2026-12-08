@@ -113,7 +113,7 @@ func flash_dano() -> void:
 func _process(dt: float) -> void:
 	while not E.avisos.is_empty():
 		var a = E.avisos.pop_front()
-		avisos.append([a[0], a[1], 4.0])
+		avisos.append([a[0], a[1], 4.0, a[2] if a.size() > 2 else null])
 		if avisos.size() > 6:
 			avisos.pop_front()
 	for a in avisos:
@@ -286,8 +286,18 @@ func _draw() -> void:
 		var al := clampf(av[2], 0.0, 1.0)
 		var c: Color = av[1]
 		c.a = al
-		_txt(av[0], Vector2(14, y), 19, c, true)
-		y += 26.0
+		var x_t := 14.0
+		if av.size() > 3 and av[3] != null:
+			var ic: Array = E.icone_item(av[3])
+			if ic[0] != null:
+				var ci: Color = ic[1]
+				ci.a = al
+				draw_rect(Rect2(14, y - 25, 32, 32), Color(0, 0, 0, 0.45 * al))
+				draw_rect(Rect2(14, y - 25, 32, 32), Color(c.r, c.g, c.b, 0.8 * al), false, 1.5)
+				draw_texture_rect(ic[0], Rect2(16, y - 23, 28, 28), false, ci)
+				x_t = 52.0
+		_txt(av[0], Vector2(x_t, y), 19, c, true)
+		y += 34.0 if x_t > 14.0 else 26.0
 	# nome do lugar ao entrar
 	if lugar_tempo > 0.0:
 		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))

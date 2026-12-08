@@ -788,7 +788,7 @@ func _rival_vencido(m: Monstro) -> void:
 	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 	var it := E.gerar_equip(bases.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(3, E.sortear_rar(2.0)))
 	if E.dar_equip(it):
-		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 		_feixe_saque(m.position, E.cor_item(it), int(it.rar))
 	var fala: String = D.RIVAL_FALAS[mini(n, D.RIVAL_FALAS.size() - 1)][1]
 	hud.faixa("KAEL FOI VENCIDO!", "“%s” · %d ouro" % [fala, ouro], Color(0.7, 0.75, 1.0))
@@ -2725,7 +2725,7 @@ func _matou(m: Monstro) -> void:
 		var bases_e := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it_e := E.gerar_equip(bases_e.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(2.5)))
 		if E.dar_equip(it_e):
-			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e))
+			E.aviso("Pegou: " + E.nome_item(it_e), E.cor_item(it_e), it_e)
 			_feixe_saque(m.position, E.cor_item(it_e), int(it_e.rar))
 		hud.faixa("ECO VENCIDO", "Gema, Pedra Rúnica e um equipamento", Color(0.7, 0.85, 1.0))
 	if m.has_meta("rival"):
@@ -2739,7 +2739,7 @@ func _matou(m: Monstro) -> void:
 		var bases_l := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it_l := E.gerar_equip(bases_l.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(4, E.sortear_rar(3.0)))
 		if E.dar_equip(it_l):
-			E.aviso("Pegou: " + E.nome_item(it_l), E.cor_item(it_l))
+			E.aviso("Pegou: " + E.nome_item(it_l), E.cor_item(it_l), it_l)
 			_feixe_saque(m.position, E.cor_item(it_l), int(it_l.rar))
 		hud.faixa("LENDÁRIO DERROTADO!", "Equipamento Lendário, runas e gema", Color(0.85, 0.5, 1.0))
 	if m.has_meta("dourado"):
@@ -2751,7 +2751,7 @@ func _matou(m: Monstro) -> void:
 		var bases_d := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it_d := E.gerar_equip(bases_d.pick_random(), mini(m.nv, D.NIVEL_MAX), maxi(3, E.sortear_rar(2.0)))
 		if E.dar_equip(it_d):
-			E.aviso("Pegou: " + E.nome_item(it_d), E.cor_item(it_d))
+			E.aviso("Pegou: " + E.nome_item(it_d), E.cor_item(it_d), it_d)
 			_feixe_saque(m.position, E.cor_item(it_d), int(it_d.rar))
 		hud.faixa("TESOURO!", "+%d ouro, uma gema e um equipamento raro" % ouro_d, Color(1, 0.85, 0.3))
 		_orbes(m.position, 16)
@@ -2771,7 +2771,7 @@ func _matou(m: Monstro) -> void:
 			E.aviso("%s → %s" % [E.nome_item(it), filtrou], Color(0.75, 0.7, 0.6))
 			continue
 		if E.dar_equip(it):
-			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 			if int(it.rar) >= 2:
 				_feixe_saque(m.position + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), E.cor_item(it), int(it.rar))
 			if int(it.rar) >= 3:
@@ -2842,7 +2842,7 @@ func _abrir_bau_masmorra(e: Dictionary) -> void:
 	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 	var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(1.5 + st.sorte / 100.0)))
 	if E.dar_equip(it):
-		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 		_feixe_saque(e.pos, E.cor_item(it), int(it.rar))
 
 func _abrir_tesouro(e: Dictionary) -> void:
@@ -2879,12 +2879,12 @@ func _abrir_tesouro(e: Dictionary) -> void:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + st.sorte / 100.0))
 		if E.dar_equip(it):
-			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 	E.salvar()
 
 func _saque_mat(id: String, q: int) -> void:
 	if E.dar_item(id, q):
-		E.aviso("+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor)
+		E.aviso("+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, {"id": id, "q": q})
 
 # ================= monstros =================
 func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_elite := false) -> Monstro:
@@ -3373,7 +3373,7 @@ func _arena_chefe(t: float) -> void:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(4, E.sortear_rar(3.0)))
 		if E.dar_equip(it):
-			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 			_feixe_saque(heroi.position, E.cor_item(it), int(it.rar))
 		E.dar_item("medalha_arena", 10 + 5 * int(E.s.mundos_abertos))
 		E.dar_item("runa", 2 + int(E.s.mundos_abertos))
@@ -4544,7 +4544,7 @@ func _horda_tick(t: float) -> void:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + E.stats().sorte / 100.0))
 		if E.dar_equip(it):
-			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 			_feixe_saque(heroi.position + _frente() * 1.5, E.cor_item(it), int(it.rar))
 		hud.faixa("HORDA VENCIDA", "+%d ouro, essências, fragmentos e um equipamento" % ouro, Color(0.6, 1.0, 0.5))
 		som("nivel")
@@ -5294,7 +5294,7 @@ func _cerco_fim(venceu: bool) -> void:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, maxi(3, E.sortear_rar(2.0)))
 		if E.dar_equip(it):
-			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+			E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 		E.dar_item("runa", 2 + D.mundo_do_nivel(nv))
 		E.s.contas["cercos"] = int(E.s.contas.get("cercos", 0)) + 1
 		hud.faixa("A VILA ESTÁ SALVA!", "Os moradores agradecem · equipamento Épico+, runas e %d ouro" % int(cerco.ouro), Color(1, 0.85, 0.35))
@@ -5510,7 +5510,7 @@ func _tesouro_x_cavar(p: Vector3) -> void:
 	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 	var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(1.5 + st.sorte / 100.0)))
 	if E.dar_equip(it):
-		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it), it)
 		_feixe_saque(pc, E.cor_item(it), int(it.rar))
 	hud.faixa("TESOURO DESENTERRADO!", "%d ouro, gema, pedra rúnica e %s" % [ouro, E.nome_item(it)], Color(1, 0.8, 0.4))
 	E.salvar()
