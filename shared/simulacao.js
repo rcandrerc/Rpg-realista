@@ -790,7 +790,8 @@ export class Simulacao {
     // corrida da dungeon (shared/corrida.js): cada time só enxerga os monstros da corrida dele (e eles só enxergam o time)
     const cr = jog ? c.corrida || null : c.cr || null, T = this.tempo, l = [];
     for (const o of jog ? this.inimigos : this.jogadores.values()) if (ehAlvo(this, o, jog, sub, cr, T)) l.push(o);
-    // (maisPerto, primeiroInimigo, inimigoPerto e inimigosDePerto seguem estas mesmas regras sem montar a lista toda: mudou aqui, muda lá)
+    // (maisPerto, primeiroInimigo, inimigoPerto e inimigosDePerto seguem estas mesmas regras sem montar a lista toda: mudou aqui, muda lá;
+    // e o tiro (acertosTiro) olha só os monstros e jogadores perto dele: alvo de outro tipo, só como o veículo mirado, que leva à lista inteira)
     return jog ? this.inimigosDeFim(c, l, sub) : l;
   }
   // o fim da lista do jogador c (depois dos monstros de l): o do duelo, o outro time da arena, a outra raça na guerra e o
@@ -5602,6 +5603,7 @@ export class Simulacao {
     } else b.anim = A.swordIdle;
   }
   passoProjeteis(dt) {
+    let Q = null; // o x e o z de todos os corpos (lugaresTiro): lidos quando o primeiro tiro procura, e de novo depois de cada golpe
     for (let i = this.projeteis.length - 1; i >= 0; i--) {
       const p = this.projeteis[i], v = p.h.proj.vel;
       this.ator = p.dono;
@@ -5614,21 +5616,93 @@ export class Simulacao {
       // e no mundo todo (André 2026-11-21: "isso não pode no mundo todo"): ruína, rochedo, árvore, veio, esteio, peça
       // construída; pedra do chão, casa e relevo já param acima (altura do terreno)
       if (!fim && this.projBate(p)) fim = true;
-      for (const o of this.inimigosDe(p.dono)) {
-        if (p.acertou.has(o)) continue;
-        const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
-        if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
-          p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
-          if (!p.h.proj.atravessa) { fim = true; break; }
-        }
-      }
+      // em quem o tiro bate (acertosTiro, com os lugares de todos os corpos em Q); o que não atravessa para no primeiro
+      if (!Q || Q.I !== this.inimigos || Q.n !== this.inimigos.length) Q = this.lugaresTiro();
+      if (this.acertosTiro(p, Q)) { Q = null; if (!p.h.proj.atravessa) fim = true; } // o golpe pode mexer nos corpos (a queda na guerra, a fuga do chefe, quem nasce ou sai da lista): lugares lidos de novo
       if (!fim) continue;
       const ex = p.h.proj.explosao;
-      if (ex) for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h);
+      if (ex) { for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h); Q = null; }
       this.evento({ t: 'projFim', id: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), explosao: ex || 0, cor: p.h.proj.cor, estilo: p.h.proj.estilo });
       this.projeteis.splice(i, 1);
     }
     this.ator = null;
+  }
+  // o x e o z de todos os corpos que podem estar na lista de alvos de um jogador (inimigosDe sem o veículo mirado), lado a
+  // lado num Float64Array: os n monstros de I (this.inimigos), na ordem, e depois os jogadores. Vale até alguém mexer num
+  // corpo: o passoProjeteis lê de novo depois de cada golpe (no resto do tiro nada mexe em corpo)
+  lugaresTiro() {
+    const I = this.inimigos, n = I.length, J = [...this.jogadores.values()], xz = new Float64Array((n + J.length) * 2);
+    for (let i = 0; i < n; i++) { const o = I[i]; xz[2 * i] = o.x; xz[2 * i + 1] = o.z; }
+    for (let j = 0, k = 2 * n; j < J.length; j++) { const o = J[j]; xz[k++] = o.x; xz[k++] = o.z; }
+    return { I, n, J, xz };
+  }
+  // quantos o tiro p pega agora (o golpe sai aqui): o mesmo que a volta de antes (acertosTiroLista), sem montar a lista
+  // de inimigosDe quando dá (2026-12-08, desempenho do servidor: cada tiro montava a lista dos ~540 monstros e passava por
+  // ela a cada passo, ~110 us por tiro, e quase nunca tem alguém a menos de 0,6 m dele). Q: os lugares (lugaresTiro).
+  // Só pega quem está a menos da largura do tiro: a conta sem raiz com a folga do distAbaixo nunca descarta quem o
+  // Math.hypot daria abaixo (sem número: fica, e o teste de sempre decide). Antes do primeiro golpe nada muda (a lista do
+  // jogador sem veículo mirado e fora da Escolta do Clã só lê), então o que não atravessa pega o primeiro da lista que ele
+  // pega: o primeiro monstro perto que conta para o dono (ehAlvo), na ordem; sem monstro, o primeiro do fim da lista (a
+  // outra raça na guerra; duelo e arena pela volta de antes, quando outro jogador está perto). O que atravessa pega todos
+  // da lista do começo (um golpe pode mudar quem conta): com alguém perto, a volta de antes
+  acertosTiro(p, Q) {
+    const c = p.dono;
+    if (c?.tipo !== 'jogador' || c.alvoVeic || c.sp?.missao) return this.acertosTiroLista(p); // monstro atirando, veículo mirado (alvoVeiculo mexe) e Escolta do Clã: a lista inteira
+    const L = p.h.proj.largura || 0.6, lim = L * L * 1.000000001, px = p.x, pz = p.z, xz = Q.xz, n = Q.n, I = Q.I;
+    if (p.h.proj.atravessa) {
+      for (let k = 0; k < xz.length; k += 2) { const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p); }
+      return 0;
+    }
+    const cr = c.corrida || null, T = this.tempo; let sub; // sub: naCaverna(c), só quando um monstro está perto
+    for (let i = 0, k = 0; i < n; i++, k += 2) {
+      const dx = xz[k] - px, dz = xz[k + 1] - pz;
+      if (dx * dx + dz * dz > lim) continue;
+      const o = I[i];
+      if (p.acertou.has(o) || !ehAlvo(this, o, true, sub ??= this.naCaverna(c), cr, T)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+        return 1;
+      }
+    }
+    // nenhum monstro: o fim da lista (inimigosDeFim), só com jogadores (os lugares depois dos monstros, na ordem do Map)
+    const J = Q.J, duelo = !!c.duelo?.luta;
+    if (duelo || c.pvp) { // duelo e arena (raros): com outro jogador perto, a volta de antes (o dono nunca está no fim da própria lista na arena; o tiro sai colado nele)
+      for (let j = 0, k = 2 * n; k < xz.length; j++, k += 2) {
+        if (J[j] === c && !duelo) continue;
+        const dx = xz[k] - px, dz = xz[k + 1] - pz; if (!(dx * dx + dz * dz > lim)) return this.acertosTiroLista(p);
+      }
+      return 0;
+    }
+    if (!c.guerra || c.semGuerraAte > T) return 0;
+    // guerra: o primeiro da outra raça (a regra de inimigosDeFim) que o tiro pega. O !l.includes de lá só tira o repetido,
+    // e o repetido não muda quem é o primeiro (a mesma conta, antes do golpe)
+    for (let j = 0, k = 2 * n; k < xz.length; j++, k += 2) {
+      const dx = xz[k] - px, dz = xz[k + 1] - pz;
+      if (dx * dx + dz * dz > lim) continue;
+      const o = J[j];
+      if (!(o.guerra && this.emGuerra(c, o, true) && this.naCaverna(o) === (sub ??= this.naCaverna(c)))) continue;
+      if (p.acertou.has(o)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+        return 1;
+      }
+    }
+    return 0;
+  }
+  // a volta de antes: na ordem de inimigosDe(dono), quem o tiro p pega leva o golpe; o que não atravessa para no primeiro
+  acertosTiroLista(p) {
+    let n = 0;
+    for (const o of this.inimigosDe(p.dono)) {
+      if (p.acertou.has(o)) continue;
+      const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+      if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+        p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h); n++;
+        if (!p.h.proj.atravessa) break;
+      }
+    }
+    return n;
   }
   // os obstáculos que podem tapar ou segurar algo dentro da caixa [x0, x1] x [z0, z1]: os das células da grade de colisão
   // que ela cobre, mais os de fora da grade (sempre). Cada obstáculo k está em toda célula a menos de k.r + 3,35 m dele

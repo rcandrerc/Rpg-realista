@@ -97,10 +97,19 @@
 //     com o modo leve rodando entre a foto e o envio, campos mexidos de propósito, ids repetidos (perto e longe: vale o
 //     último da lista), "Ver" o recruta e um monstro na borda dos 80 m (dentro pelo lugar da foto, arredondado, e fora pelo
 //     lugar de verdade: vai, como antes).
+// 25. o tiro (simulacao.js passoProjeteis): em quem ele bate sem montar a lista de inimigosDe do dono a cada passo
+//     (acertosTiro; antes, ~110 us por tiro a cada passo, ~1 ms por passo na Oracle). O x e o z de todos os corpos numa cópia
+//     (lugaresTiro, lida de novo depois de cada golpe) e só quem está a menos da largura do tiro conta; o que não atravessa
+//     pega o primeiro da lista (a regra só para quem está perto: o monstro, depois a outra raça na guerra), e o que
+//     atravessa, duelo, arena, veículo mirado e tiro de monstro vão pela volta de antes. Dois mundos lado a lado (o tiro de
+//     agora e a volta de antes, aqui no teste) iguais passo a passo, cada chamada contra a previsão de antes, e casos
+//     montados: a borda da largura (exata, um número abaixo, a de sempre), a ordem da lista, quem já levou, quem não conta,
+//     a altura, sem número, a guerra (a outra raça, protegido, voltando da queda, o mesmo corpo nas duas listas),
+//     atravessa, duelo, arena, tiro de monstro e o carrinho mirado.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS, HABILIDADES, VISAO as VISAO_MAGIA } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
@@ -113,7 +122,7 @@ import { RECURSOS_CLA } from '../../shared/cla.js';
 import { chaoDasBases, nivelDaBase, caminhoDaBase, TERRAPLENO } from '../../shared/terrapleno.js';
 import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRelevo } from '../../shared/relevo.js';
 import { acharLugarBase } from '../../shared/base.js';
-import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
+import { dentroDosTuneis, chaoDosTuneis, TUNEL } from '../../shared/caverna.js';
 import { Visao, VISAO } from '../../server/visao.js';
 import { limites } from '../../shared/cerebro.js';
 
@@ -2043,4 +2052,257 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     && L24.comMob > 1500 && L24.mobsEnviados > 20000 && L24.montados < L24.total / 2 && L24.fotos === 50 && M.hc > 100 && M.cr > 100 && M.bm > 40 && M.parado > 60 && M.lento > 60
     && M.vuln > 40 && M.semNumero > 3 && M.morto > 5 && M.heroiCorrida > 40 && M.idRepetido > 10 && M.idDeHeroi > 10 && M.espia > 60 && M.espiaMonstro > 5 && M.idLonge > 20 && M.idDeHeroiLonge > 20 && M.borda > 40 && M.bordaFoi === M.borda && M.sumidos > 10 && M.sumidosOk === M.sumidos,
     `monstros da foto montados só para quem precisa: as mesmas ${L24.msgs} mensagens que a foto de antes (${L24.comMob} com monstros, ${L24.mobsEnviados} monstros enviados; ${L24.montados} de ${L24.total} montados), a regra por fora em ${L24.regra} (quem não ia entra a até 80 m, até na borda pelo lugar da foto, quem ia continua até 92 m, corrida só para quem está nela; o mesmo id: o último monstro da lista, e o monstro antes do herói), a foto inteira igual em ${L24.fotos} (lida depois do envio, com o modo leve rodando no meio) e as mesmas chaves; com ${JSON.stringify(M)}`);
+}
+
+// ---------- 25: o tiro sem montar a lista (simulacao.js acertosTiro, lugaresTiro) contra a volta de antes ----------
+{
+  const r2b = (n) => Math.round(n * 100) / 100;
+  // o passoProjeteis de antes (a main de 08/12, 1c80cf4), aqui no teste: a cada passo, cada tiro passava pela lista inteira
+  // de inimigosDe do dono. A lista é a regra de hoje (this.inimigosDe): se ela mudar e o tiro não, este teste pega
+  function passoProjeteisV(dt) {
+    for (let i = this.projeteis.length - 1; i >= 0; i--) {
+      const p = this.projeteis[i], v = p.h.proj.vel;
+      this.ator = p.dono;
+      p.vida -= dt; p.x += p.dx * v * dt; p.y += p.dy * v * dt; p.z += p.dz * v * dt;
+      let fim = p.vida <= 0 || p.y < this.terreno.altura(p.x, p.z, p.y);
+      if (!fim && this.mata.size) for (const k of this.pertoNaMata(p.x, p.z)) {
+        if (k.arena && p.y < k.alto && Math.hypot(p.x - k.x, p.z - k.z) < k.r + 0.1) { fim = true; break; }
+      }
+      if (!fim && this.projBate(p)) fim = true;
+      for (const o of this.inimigosDe(p.dono)) {
+        if (p.acertou.has(o)) continue;
+        const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1;
+        if (Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3) {
+          p.acertou.add(o); this.ferir(o, p.h.dmg, p.dono, p.h);
+          if (!p.h.proj.atravessa) { fim = true; break; }
+        }
+      }
+      if (!fim) continue;
+      const ex = p.h.proj.explosao;
+      if (ex) for (const o of this.inimigosDe(p.dono)) if (!p.acertou.has(o) && Math.hypot(o.x - p.x, o.z - p.z) < ex && this.visaoLivre({ x: p.x, y: p.y - VISAO_MAGIA.peito, z: p.z }, o, p.dono)) this.ferir(o, p.h.dmg * (p.h.q ? 1 : 0.6), p.dono, p.h);
+      this.evento({ t: 'projFim', id: p.id, x: r2b(p.x), y: r2b(p.y), z: r2b(p.z), explosao: ex || 0, cor: p.h.proj.cor, estilo: p.h.proj.estilo });
+      this.projeteis.splice(i, 1);
+    }
+    this.ator = null;
+  }
+  // o primeiro que a volta de antes pega (antes do primeiro golpe nada muda): a previsão de cada chamada do tiro novo
+  const pega25 = (p, o) => { const esc = o.bmEsc || TIPOS_INIMIGO[o.tipo]?.escala || 1; return Math.hypot(o.x - p.x, o.z - p.z) < (p.h.proj.largura || 0.6) && p.y - (o.y || 0) < 2.1 * esc && p.y > (o.y || 0) - 0.3; };
+  const primeiroV = (S, p) => { for (const o of S.inimigosDe(p.dono)) if (!p.acertou.has(o) && pega25(p, o)) return o; return null; };
+  // os lugares (lugaresTiro) iguais aos de agora: a mesma lista de monstros, os mesmos jogadores na ordem, os mesmos x e z
+  const lugaresDeAgora = (S, Q) => {
+    const J = [...S.jogadores.values()];
+    if (Q.I !== S.inimigos || Q.n !== S.inimigos.length || Q.J.length !== J.length || Q.xz.length !== 2 * (Q.n + J.length)) return false;
+    for (let j = 0; j < J.length; j++) if (Q.J[j] !== J[j]) return false;
+    for (let i = 0; i < Q.n; i++) { const o = S.inimigos[i]; if (!Object.is(Q.xz[2 * i], +o.x) || !Object.is(Q.xz[2 * i + 1], +o.z)) return false; }
+    for (let j = 0; j < J.length; j++) { const o = J[j], k = 2 * (Q.n + j); if (!Object.is(Q.xz[k], +o.x) || !Object.is(Q.xz[k + 1], +o.z)) return false; }
+    return true;
+  };
+  // dois mundos iguais (a mesma sorte e o mesmo relógio, cada um o seu): N com o tiro de agora, V com a volta de antes
+  const P = Simulacao.prototype;
+  const C25 = { chamadas: 0, previstos: 0, ruinsPrevisto: 0, ruinsQ: 0, monstro: 0, guerra: 0, nada: 0, lista: 0, porque: {}, lugares: 0, lugaresDeNovo: 0, ultimo: null };
+  const instrumentar = (S) => { // só olha (não muda nada): confere cada chamada do tiro novo contra a previsão de antes
+    let noPasso = 0, listaAgora = 0;
+    S.passoProjeteis = function (dt) { noPasso = 0; return P.passoProjeteis.call(this, dt); };
+    S.lugaresTiro = function () { C25.lugares++; if (++noPasso > 1) C25.lugaresDeNovo++; return P.lugaresTiro.call(this); };
+    S.acertosTiroLista = function (p) { listaAgora++; return P.acertosTiroLista.call(this, p); };
+    S.acertosTiro = function (p, Q) {
+      C25.chamadas++;
+      if (!lugaresDeAgora(this, Q)) C25.ruinsQ++;
+      const c = p.dono, prever = c != null && !c.alvoVeic; // o veículo mirado: alvoVeiculo mexe (fica para os dois mundos)
+      const prev = prever ? primeiroV(this, p) : undefined, feridos = [];
+      const porque = c?.tipo !== 'jogador' ? 'monstroAtira' : c.alvoVeic ? 'veiculo' : p.h.proj.atravessa ? 'atravessa' : c.duelo?.luta ? 'duelo' : c.pvp ? 'arena' : 'outro'; // antes (o alvoVeiculo pode largar o veículo)
+      const f0 = Object.getOwnPropertyDescriptor(this, 'ferir'), ferir0 = this.ferir;
+      this.ferir = function (o, ...a) { feridos.push(o); return ferir0.call(this, o, ...a); };
+      listaAgora = 0;
+      let r; try { r = P.acertosTiro.call(this, p, Q); } finally { if (f0) Object.defineProperty(this, 'ferir', f0); else delete this.ferir; }
+      if (prever) {
+        C25.previstos++;
+        if ((feridos[0] ?? null) !== prev || (!p.h.proj.atravessa && r !== (prev ? 1 : 0)) || r !== feridos.length) { C25.ruinsPrevisto++; if (C25.ruinsPrevisto < 4) console.error('tiro diferente da volta de antes', p.h.id, prev?.id, feridos.map((o) => o.id), r); }
+      }
+      if (listaAgora) { C25.lista++; C25.porque[porque] = (C25.porque[porque] || 0) + 1; }
+      else if (!r) C25.nada++;
+      else if (feridos[0].tipo === 'jogador') C25.guerra++;
+      else C25.monstro++;
+      C25.ultimo = { r, feridos, lista: listaAgora };
+      return r;
+    };
+  };
+  const sorte = (k) => () => { k = (k + 0x6d2b79f5) >>> 0; let t = k; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const R0 = Math.random, D0 = Date.now, t0 = D0();
+  const com = (W, f) => { Math.random = W.rnd; Date.now = () => Math.floor(W.t); return f(W.S); };
+  const mundo25 = (velho) => {
+    const W = { rnd: sorte(2512), t: t0 };
+    com(W, () => { const S = new Simulacao(MAPA_CLAREIRA); S.carregarClasNpc(null); S.paineis.set(MUNDO_SEMPRE.id, ''); for (const ctx of S.amigosIa) ctx.amigaEntrar(MUNDO_SEMPRE.id, false); W.S = S; });
+    const S = W.S; if (velho) S.passoProjeteis = passoProjeteisV; else instrumentar(S);
+    let sem = 2525; W.lcg = () => ((sem = (sem * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const janelas = S.amigosIa.filter((x) => x.amiga); // os bots Nv 31-70 no campo de caça deles (como na Oracle: a guerra ligada)
+    for (const Q of janelas) { const j = Q.amiga; if (j?.prog) j.prog.nivel = 31 + Math.floor(W.lcg() * 40); }
+    for (const Q of janelas) { const j = Q.amiga, ia = j?.ia; if (!j || !ia) continue; const c = Q.campoAmiga(j); if (!c) continue; j.x = c.x + (W.lcg() - 0.5) * 6; j.z = c.z + (W.lcg() - 0.5) * 6; j.y = S.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: S.tempo + 400, dur: 400 }; ia.viagem = null; }
+    W.H = com(W, () => [0, 1, 2, 3, 4, 5].map((k) => { S.adicionarJogador('t25' + k, 'Tiro ' + k, undefined, { conta: 2500 + k }); const j = S.jogadores.get('t25' + k); j.entrandoAte = 0; j.prog.nivel = 50; return j; }));
+    for (let i = 0; i < 60; i++) { com(W, (S) => S.passo(0.05)); W.t += 50; }
+    return W;
+  };
+  const perto25 = (S, j, f) => { let m = null, md = Infinity; for (const e of S.inimigos) { if (!f(e)) continue; const d = Math.hypot(e.x - j.x, e.z - j.z); if (d < md) { md = d; m = e; } } return m; };
+  // o que cada mundo faz antes do passo (igual nos dois): os heróis no meio dos monstros, um duelo, um herói perto da outra
+  // raça, bola e leque (explosão), lança e corte (atravessam), tiro de monstro e veículo mirado
+  const agir = (W, i) => com(W, (S) => {
+    const H = W.H;
+    if (i % 150 === 0) {
+      const vivos = S.inimigos.filter((e) => !e.morto && !e.bm && !e.sub);
+      for (const j of H) { const m = vivos[Math.floor(W.lcg() * vivos.length)]; if (m) { j.x = m.x + 3 + W.lcg() * 3; j.z = m.z + W.lcg(); j.y = m.y || 0; } j.vida = j.vidaMax; j.morto = false; }
+      const bot = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto && b.guerra && S.racaDe(b) !== S.racaDe(H[5]));
+      if (bot) { H[5].x = bot.x + 4; H[5].z = bot.z; H[5].y = bot.y || 0; }
+      const D = { a: H[0].id, b: H[1].id, x: H[0].x + 1, z: H[0].z, inicio: S.tempo, luta: true }; H[1].x = H[0].x + 2; H[1].z = H[0].z; H[0].duelo = H[1].duelo = D; (S.duelos ||= new Set()).add(D);
+    }
+    for (let k = 0; k < H.length; k++) {
+      const j = H[k]; if (j.morto || (i + k) % (3 + k) !== 0) continue;
+      const alvo = perto25(S, j, (e) => !e.morto); if (alvo) j.ry = Math.atan2(alvo.x - j.x, alvo.z - j.z);
+      const h = [HABILIDADES.bola, HABILIDADES.lanca, HABILIDADES.corte, null, HABILIDADES.bola, HABILIDADES.lanca][k];
+      const rival = k === 5 && j.guerra ? [...S.jogadores.values()].find((o) => !o.morto && S.emGuerra(j, o, true) && Math.hypot(o.x - j.x, o.z - j.z) < 15) : null;
+      if (rival) { j.ry = Math.atan2(rival.x - j.x, rival.z - j.z); S.lancar(j, HABILIDADES.bola, rival); } // na guerra: na outra raça
+      else if (k === 1 && j.duelo) S.lancar(j, HABILIDADES.bola, H[0]);
+      else if (h) S.lancar(j, h, k === 2 ? null : alvo);
+      else S.efeitoHabilidade(j, HABILIDADES.rajada);
+    }
+    if (i % 40 === 7) { const m = perto25(S, H[2], (e) => !e.morto && !e.bm); if (m) { m.ry = Math.atan2(H[2].x - m.x, H[2].z - m.z); S.lancar(m, HABILIDADES.bola, H[2]); } }
+    if (i % 50 === 9) { const b = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto); if (b) S.travarVeiculo(H[5], 'veic:c:' + b.id); }
+  });
+  const estado25 = (S, ev) => {
+    const e = [];
+    for (const o of S.jogadores.values()) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
+    for (const o of S.inimigos) e.push(o.id, o.x, o.y, o.z, o.vida, o.morto ? 1 : 0, o.anim);
+    for (const p of S.projeteis) e.push(p.id, p.x, p.y, p.z, p.vida, [...p.acertou].map((o) => o.id).join());
+    return JSON.stringify(ev) + '|' + JSON.stringify(e);
+  };
+  const warn = console.warn; console.warn = () => {};
+  const WN = mundo25(false), WV = mundo25(true);
+  let ruins25 = 0, tiros25 = 0, iguaisAntes = estado25(WN.S, []) === estado25(WV.S, []);
+  for (let i = 0; i < 900; i++) {
+    agir(WN, i); agir(WV, i);
+    tiros25 += WN.S.projeteis.length;
+    const en = com(WN, (S) => S.passo(0.05)); WN.t += 50;
+    const ev = com(WV, (S) => S.passo(0.05)); WV.t += 50;
+    if (estado25(WN.S, en) !== estado25(WV.S, ev)) { ruins25++; if (ruins25 < 3) console.error('o mundo do tiro novo saiu diferente do de antes no passo', i); }
+  }
+  const C = { ...C25, porque: { ...C25.porque } }; delete C.ultimo;
+  console.warn = warn;
+  ok(iguaisAntes && ruins25 === 0 && C25.ruinsPrevisto === 0 && C25.ruinsQ === 0 && tiros25 > 2500 && C25.monstro > 250 && C25.guerra > 5 && C25.nada > 2000 && C25.porque.atravessa > 100
+    && C25.porque.duelo > 10 && C25.porque.monstroAtira > 10 && !C25.porque.outro && C25.lugaresDeNovo > 50,
+    `o tiro sem montar a lista: os dois mundos (o tiro de agora e a volta de antes) iguais em 900 passos (${tiros25} tiros-passo; eventos, corpos, vida e tiros), cada chamada igual à previsão de antes (${C25.previstos}) e os lugares sempre os de agora; com ${JSON.stringify(C)}`);
+
+  // casos montados, no mundo do tiro novo (cada chamada conferida pela previsão de antes e pelo esperado)
+  const S = WN.S, H = WN.H, c = H[0], X = 3000, Z = 0; // longe de tudo; no z perto do 0, os números exatos (0,6 é 0,6)
+  com(WN, () => {
+    const livres = S.inimigos.filter((e) => !e.morto && !e.bm && !e.hcSk && !e.hc && !e.treino && !e.sub && !e.cr && !e.sp?.missao && !e.criando).slice(0, 4);
+    const outra = S.amigosIa.map((x) => x.amiga).find((b) => b && !b.morto && S.racaDe(b) !== S.racaDe(c) && !b.robo);
+    const mesma = H[3];
+    const todos = [...livres, ...H, outra];
+    const guarda = todos.map((o) => [o, { ...o }]);
+    for (const o of todos) { o.x = X + 50; o.z = Z + 50; o.y = 0; o.vida = o.vidaMax = 1e7; o.morto = false; o.duelo = null; o.pvp = null; o.guerra = false; o.semGuerraAte = 0; o.alvoVeic = null; o.protGuerraAte = 0; }
+    const [A, B, M3] = livres;
+    const hL = (L, extra = {}) => ({ id: 'teste25', dmg: 3, proj: { vel: 10, largura: L, ...extra } });
+    const atira = (dono, h, x, z, y = 1, ja = []) => { const p = { id: 'p25', x, y, z, dx: 0, dy: 0, dz: 0, h, dono, vida: 1, acertou: new Set(ja) }; S.acertosTiro(p, S.lugaresTiro()); return C25.ultimo; };
+    const casos = [];
+    const caso = (nome, u, quem, lista = null) => { const okc = u.feridos.length === quem.length && u.feridos.every((o, k) => o === quem[k]) && (lista == null || !!u.lista === lista); casos.push([nome, okc]); if (!okc) console.error('caso do tiro:', nome, u.feridos.map((o) => o.id), u.lista); };
+    const poe = (o, x, z, y = 0) => { o.x = x; o.z = z; o.y = y; };
+    const longe = () => { for (const o of todos) poe(o, X + 50, Z + 50); };
+    const vizinho = (v, d) => { const b = new Float64Array([v]), u = new BigInt64Array(b.buffer); u[0] += BigInt(d); return b[0]; }; // o número logo acima (d = 1) ou abaixo (-1), para v > 0
+    // a borda da largura: exato não pega (Math.hypot igual), um número abaixo pega; na diagonal, o que o Math.hypot disser
+    longe(); poe(A, X + 0.75, Z); caso('borda exata não pega', atira(c, hL(0.75), X, Z), []);
+    longe(); poe(A, vizinho(X + 0.75, -1), Z); caso('um número abaixo da borda pega', atira(c, hL(0.75), X, Z), [A], false);
+    longe(); poe(A, X, Z - 0.6); caso('borda no z (largura de sempre, 0,6)', atira(c, hL(0), X, Z), []);
+    longe(); poe(A, X, -vizinho(0.6, -1)); caso('um número dentro da borda no z pega', atira(c, hL(0), X, Z), [A], false);
+    longe(); poe(A, X + 0.75 / Math.SQRT2, Z + 0.75 / Math.SQRT2); atira(c, hL(0.75), X, Z); casos.push(['diagonal na borda: a previsão decide', true]);
+    // a ordem da lista (não a distância), quem já levou e quem não conta
+    longe(); poe(A, X + 0.5, Z); poe(B, X + 0.1, Z); caso('o primeiro da lista, não o mais perto', atira(c, hL(0.8), X, Z), [A], false);
+    caso('quem já levou fica de fora', atira(c, hL(0.8), X, Z, 1, [A]), [B], false);
+    A.morto = true; caso('morto não conta', atira(c, hL(0.8), X, Z), [B]); A.morto = false;
+    A.criando = true; caso('nascendo não conta', atira(c, hL(0.8), X, Z), [B]); A.criando = false;
+    A.cr = 'outra'; caso('monstro de outra corrida não conta', atira(c, hL(0.8), X, Z), [B]); A.cr = undefined;
+    A.sub = true; caso('monstro da caverna não conta para quem está fora', atira(c, hL(0.8), X, Z), [B]); A.sub = undefined;
+    // a altura: no limite não pega; monstro grande (bmEsc) pega mais alto
+    longe(); poe(A, X + 0.1, Z, 0); caso('alto demais não pega', atira(c, hL(0.8), X, Z, 2.1), []);
+    A.bmEsc = 2; caso('monstro grande pega mais alto', atira(c, hL(0.8), X, Z, 2.1), [A]); delete A.bmEsc;
+    caso('baixo demais não pega', atira(c, hL(0.8), X, Z, -0.3), []);
+    longe(); poe(A, X + 0.1, Z, 30); caso('monstro no alto (o y longe do z) pega', atira(c, hL(0.8), X, Z, 30.5), [A], false);
+    // sem número: o monstro sem x fica de fora (a volta decide), o de antes dele na lista também
+    longe(); A.x = NaN; A.z = Z; poe(B, X + 0.2, Z); caso('x sem número não pega, o próximo sim', atira(c, hL(0.8), X, Z), [B]);
+    A.x = Infinity; caso('x infinito não pega', atira(c, hL(0.8), X, Z), [B]); poe(A, X + 50, Z + 50);
+    // guerra: a outra raça pega (sem montar a lista), a mesma raça não, o dono nunca; protegido e sem guerra não
+    longe(); c.guerra = true; outra.guerra = true; mesma.guerra = true;
+    poe(outra, X + 0.3, Z); poe(mesma, X + 0.1, Z); poe(c, X - 0.1, Z);
+    caso('guerra: a outra raça pega', atira(c, hL(0.8), X, Z), [outra], false);
+    poe(A, X + 0.5, Z); caso('guerra: o monstro vem antes na lista', atira(c, hL(0.8), X, Z), [A], false); poe(A, X + 50, Z + 50);
+    c.semGuerraAte = S.tempo + 5; caso('guerra: voltando da queda não pega', atira(c, hL(0.8), X, Z), []); c.semGuerraAte = 0;
+    outra.protGuerraAte = S.tempo + 5; caso('guerra: o protegido não pega', atira(c, hL(0.8), X, Z), []); outra.protGuerraAte = 0;
+    outra.guerra = false; caso('guerra: quem não está na guerra não pega', atira(c, hL(0.8), X, Z), []); outra.guerra = true;
+    caso('guerra: quem já levou fica de fora', atira(c, hL(0.8), X, Z, 1, [outra]), [], false);
+    poe(outra, X + 0.75, Z); caso('guerra: borda exata não pega', atira(c, hL(0.75), X, Z), [], false);
+    poe(outra, vizinho(X + 0.75, -1), Z); caso('guerra: um número abaixo da borda pega', atira(c, hL(0.75), X, Z), [outra], false);
+    poe(outra, X + 0.3, Z, 30); caso('guerra: no alto (o y longe do z) pega', atira(c, hL(0.8), X, Z, 30.5), [outra], false); poe(outra, X + 0.3, Z);
+    // a guerra na caverna: de fora não pega quem está lá dentro (naCaverna dos dois); os dois lá dentro, a previsão decide
+    const fundo = TUNEL.amostras[Math.floor(TUNEL.amostras.length / 2)]; // o meio do túnel da montanha
+    if (fundo) {
+      poe(outra, fundo.x, fundo.z, fundo.y || 0); poe(c, X, Z); const dentro = S.naCaverna(outra);
+      casos.push(['guerra na caverna: os dois em guerra ali (o caso testa só a caverna)', S.emGuerra(c, outra, true)]);
+      caso('guerra: de fora não pega quem está na caverna', atira(c, hL(0.8), fundo.x + 0.1, fundo.z, (fundo.y || 0) + 1), dentro ? [] : ['fora da caverna?']);
+      poe(c, fundo.x - 0.1, fundo.z, fundo.y || 0); atira(c, hL(0.8), fundo.x + 0.1, fundo.z, (fundo.y || 0) + 1); casos.push(['guerra: os dois na caverna, a previsão decide', S.naCaverna(c)]);
+    } else casos.push(['guerra na caverna: sem túnel no mapa', false]);
+    poe(outra, X + 0.3, Z); poe(c, X - 0.1, Z);
+    // o mesmo corpo nas duas listas (o !l.includes do fim): pela volta de antes
+    S.inimigos.push(outra); caso('jogador também na lista dos monstros', atira(c, hL(0.8), X, Z), [outra]); S.inimigos.pop();
+    // atravessa: pega todos, na ordem da lista (pela volta de antes)
+    poe(A, X + 0.2, Z); poe(B, X - 0.4, Z);
+    caso('atravessa: todos, na ordem da lista', atira(c, hL(0.8, { atravessa: true }), X, Z), [A, B, outra], true);
+    caso('atravessa sem ninguém perto', atira(c, hL(0.8, { atravessa: true }), X + 20, Z), [], false);
+    longe(); c.guerra = false; outra.guerra = false; mesma.guerra = false;
+    // duelo e arena (pela volta de antes)
+    const D = { a: c.id, b: mesma.id, x: X, z: Z, inicio: S.tempo, luta: true }; c.duelo = mesma.duelo = D;
+    poe(c, X - 0.1, Z); poe(mesma, X + 0.3, Z); caso('duelo: o outro pega', atira(c, hL(0.8), X, Z), [mesma], true);
+    c.duelo = mesma.duelo = null;
+    const Mp = { fase: 'luta', ids: [c.id, mesma.id, H[4].id], placar: { sol: 0, lua: 0 }, stats: {} };
+    c.pvp = { M: Mp, time: 'sol' }; mesma.pvp = { M: Mp, time: 'lua' }; H[4].pvp = { M: Mp, time: 'sol' }; poe(H[4], X + 0.1, Z);
+    caso('arena: o outro time pega, o meu não', atira(c, hL(0.8), X, Z), [mesma], true);
+    c.pvp = mesma.pvp = H[4].pvp = null; longe();
+    // monstro atirando (a lista dele são os jogadores) e veículo mirado: pela volta de antes
+    poe(M3, X, Z); poe(c, X + 0.2, Z); caso('tiro de monstro', atira(M3, hL(0.8), X, Z), [c], true);
+    c.alvoVeic = { id: 'veic:c:ninguem', t: -1, ate: S.tempo + 5, o: { tipo: 'veiculo', veicAlvo: true, id: 'veic:c:ninguem', k: 'c', dono: 'ninguem', x: 0, y: 0, z: 0, morto: false } };
+    poe(A, X + 0.2, Z); atira(c, hL(0.8), X, Z); caso('veículo mirado (que não dá mais): pela volta de antes', C25.ultimo, [A], true); c.alvoVeic = null; longe();
+    // o carrinho da outra raça mirado de verdade (na guerra): só a lista inteira tem ele
+    const carro0 = outra.prog.carrinho; c.guerra = true; outra.guerra = true; outra.prog.carrinho = { chao: { x: X + 0.2, z: Z }, quebrado: false };
+    S.travarVeiculo(c, 'veic:c:' + outra.id); const veic = c.alvoVeic?.o;
+    caso('o carrinho mirado pega', atira(c, hL(0.8), X, Z, (veic?.y ?? 0) + 0.5), veic ? [veic] : ['sem veículo'], true); // na altura do carrinho (o chão de lá)
+    outra.prog.carrinho = carro0; c.alvoVeic = null; c.guerra = false; outra.guerra = false;
+    // o golpe mexe em alguém (hoje nenhum golpe empurra na hora; se um dia empurrar): o tiro seguinte lê os lugares de novo.
+    // Dois tiros no mesmo passo (o último da lista sai primeiro); o golpe em A joga B para perto do segundo tiro
+    const empurraB = (pB) => { S.ferir = function (o, ...a) { const r = P.ferir.call(this, o, ...a); if (o === A) poe(B, pB, Z); return r; }; };
+    const doisTiros = (h1, vida1, xA) => {
+      longe(); poe(A, xA, Z); poe(B, X + 40, Z); empurraB(X + 20.1);
+      const p1 = { id: 'p25a', x: X, y: 1, z: Z, dx: 0, dy: 0, dz: 0, h: h1, dono: c, vida: vida1, acertou: new Set() }, p2 = { ...p1, id: 'p25b', x: X + 20, h: hL(0.8), vida: 1, acertou: new Set() };
+      S.projeteis.push(p2, p1);
+      try { S.passoProjeteis(0); } finally { delete S.ferir; S.projeteis = S.projeteis.filter((q) => q !== p1 && q !== p2); }
+      return [...p1.acertou, ...p2.acertou];
+    };
+    { const f = doisTiros(hL(0.8), 1, X + 0.1); caso('o golpe mexe em alguém: o próximo tiro lê os lugares de novo', { feridos: f, lista: 0 }, [A, B]); }
+    { const f = doisTiros(hL(0.8, { explosao: 2 }), 0, X + 1.5); caso('a explosão mexe em alguém: o próximo tiro lê os lugares de novo', { feridos: f, lista: 0 }, [B]); }
+    // a lista dos monstros muda entre dois tiros sem golpe (hoje nada faz isso no meio do passo; se um dia fizer): outra lista
+    // do mesmo tamanho ou um monstro a mais na mesma, e o tiro seguinte lê os lugares de novo. M3 fora da lista, perto do segundo
+    const listaMuda = (muda) => {
+      longe(); const I0 = S.inimigos, i3 = I0.indexOf(M3); I0.splice(i3, 1); poe(M3, X + 20.1, Z);
+      const p1 = { id: 'p25c', x: X, y: 1, z: Z, dx: 0, dy: 0, dz: 0, h: hL(0.8), dono: c, vida: 1, acertou: new Set() }, p2 = { ...p1, id: 'p25d', x: X + 20, acertou: new Set() };
+      S.projeteis.push(p2, p1);
+      S.projBate = function (p) { if (p === p2) muda(); return P.projBate.call(this, p); };
+      try { S.passoProjeteis(0); } finally {
+        delete S.projBate; S.projeteis = S.projeteis.filter((q) => q !== p1 && q !== p2);
+        S.inimigos = I0; const k3 = I0.indexOf(M3); if (k3 >= 0) I0.splice(k3, 1); I0.splice(i3, 0, M3);
+      }
+      return [...p1.acertou, ...p2.acertou];
+    };
+    { const f = listaMuda(() => { S.inimigos = S.inimigos.map((o) => (o === A ? M3 : o)); }); caso('outra lista de monstros (do mesmo tamanho) entre dois tiros: lida de novo', { feridos: f, lista: 0 }, [M3]); }
+    { const f = listaMuda(() => { S.inimigos.push(M3); }); caso('um monstro a mais na lista entre dois tiros: lido de novo', { feridos: f, lista: 0 }, [M3]); }
+    for (const [o, g] of guarda) { for (const k of Object.keys(o)) if (!(k in g)) delete o[k]; Object.assign(o, g); }
+    const ruins = casos.filter((q) => !q[1]).map((q) => q[0]);
+    ok(ruins.length === 0 && C25.ruinsPrevisto === 0 && C25.ruinsQ === 0 && casos.length > 30, `o tiro sem montar a lista, casos montados (${casos.length}, cada um também pela previsão de antes): ${ruins.length ? 'falharam ' + ruins.join('; ') : casos.map((q) => q[0]).join('; ')}`);
+  });
+  Math.random = R0; Date.now = D0;
 }
