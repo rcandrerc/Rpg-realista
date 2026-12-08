@@ -1433,14 +1433,30 @@ func _j_heroi() -> void:
 		var tile := PanelContainer.new()
 		var cor_t: Color = cores_st.get(k, Color(0.85, 0.8, 0.7))
 		tile.add_theme_stylebox_override("panel", _moldura(cor_t.darkened(0.45), Color(0.12, 0.1, 0.08, 0.95), 2))
-		tile.custom_minimum_size = Vector2(118, 0)
+		tile.custom_minimum_size = Vector2(130, 0)
 		ga.add_child(tile)
+		var th := HBoxContainer.new()
+		th.add_theme_constant_override("separation", 4)
+		tile.add_child(th)
+		var arq_st: String = {"atk": "res://icones/hab/atacar.svg", "def": "res://icones/chapeu_aco.png", "hp": "res://icones/pocao.png", "mp": "res://icones/pocao_mana.png",
+			"crit": "res://icones/hab/golpe_fatal.svg", "critdano": "res://icones/hab/furia.svg", "vel_atk": "res://icones/hab/laminas.svg", "vel": "res://icones/botas_aco.png",
+			"regen": "res://icones/hab/cura.svg", "roubo": "res://icones/hab/veneno.svg", "xp": "res://icones/pocao_xp.png", "ouro": "res://icones/passe_forja.png", "sorte": "res://icones/runa_lendaria.png"}.get(k, "")
+		if ResourceLoader.exists(arq_st):
+			var ist := TextureRect.new()
+			ist.texture = load(arq_st)
+			ist.custom_minimum_size = Vector2(30, 30)
+			ist.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ist.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ist.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if arq_st.ends_with(".svg"):
+				ist.modulate = cor_t
+			th.add_child(ist)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", -2)
-		tile.add_child(tv)
+		th.add_child(tv)
 		var nm := _rotulo(D.NOME_STAT[k], 13, Color(0.8, 0.75, 0.65))
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.custom_minimum_size = Vector2(100, 0)
+		nm.custom_minimum_size = Vector2(80, 0)
 		tv.add_child(nm)
 		tv.add_child(_rotulo(_num(k, st.get(k, 0.0)), 20, cor_t))
 	c1.add_child(_rotulo("Dano mágico extra: %d" % int(st.magia), 17))
