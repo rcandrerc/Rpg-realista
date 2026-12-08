@@ -1815,6 +1815,7 @@ func _masmorra(t: float) -> void:
 	# sala ativa: quando todos morrem, próxima onda ou limpa
 	for s in mapa.salas:
 		if s.get("ativa", false) and not s.limpa:
+			_armadilhas(s, t)
 			var vivos := 0
 			for m in s.get("bichos", []):
 				if is_instance_valid(m) and m.vivo():
@@ -1830,6 +1831,44 @@ func _masmorra(t: float) -> void:
 					else:
 						E.aviso("Sala limpa! A porta abriu.", Color(0.7, 1.0, 0.6))
 						som("bau")
+
+# armadilhas de espinhos (do andar 2 em diante): o chão marca de vermelho e um segundo depois os espinhos sobem.
+# Pegam ela e também os monstros.
+func _armadilhas(s: Dictionary, t: float) -> void:
+	if andar < 2 or heroi.morto:
+		return
+	if t < float(s.get("armadilha_em", 0.0)):
+		return
+	var primeira := not s.has("armadilha_em")
+	s.armadilha_em = t + randf_range(3.0, 4.5) - mini(andar, 20) * 0.06
+	if primeira:
+		s.armadilha_em = t + 2.5
+		if not _armadilha_avisou:
+			_armadilha_avisou = true
+			E.aviso("Cuidado: o chão vermelho solta espinhos!", Color(1, 0.5, 0.4))
+		return
+	var r: Rect2 = s.rect
+	var n := 2 + mini(andar / 4, 3)
+	for k in n:
+		var c := Vector3(randf_range(r.position.x + 2, r.end.x - 2), 0, randf_range(r.position.y + 2, r.end.y - 2))
+		if k == 0:
+			# uma sempre perto dela, para obrigar a se mexer
+			c = heroi.position + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
+		c.y = mapa.chao(c)
+		_aviso_chao(c, 1.8, 1.0)
+		_agendar(t + 1.0, _espinho_sobe.bind(c))
+
+var _armadilha_avisou := false
+func _espinho_sobe(c: Vector3) -> void:
+	if lugar != "masmorra":
+		return
+	_espinhos(c, 1.6, Color(0.8, 0.75, 0.7))
+	som("esp_pisao", randf_range(0.9, 1.1))
+	if Vector2(heroi.position.x - c.x, heroi.position.z - c.z).length() < 1.8:
+		_ferir_heroi(E.stats().hp * 0.09)
+	for m in monstros:
+		if m.vivo() and not m.chefe and Vector2(m.position.x - c.x, m.position.z - c.z).length() < 1.8 + m.raio:
+			_bater(m, E.stats().atk * 1.2)
 
 func _nivel_masmorra() -> int:
 	return D.nivel_masmorra(tier, andar)
