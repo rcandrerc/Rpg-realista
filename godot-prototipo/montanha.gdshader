@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_disabled, cull_disabled;
+render_mode diffuse_burley, specular_disabled, cull_disabled;
 // Montanha (relevo.gd), em faixas como montanha de verdade (direção de arte 2026-11-05):
 // - embaixo: a grama pintada do chão (emenda sem costura no pé), mais seca subindo;
 // - meio: rocha com cascalho (talus) nas encostas médias, mais claro e miúdo, juntando no pé dos paredões;
@@ -34,6 +34,8 @@ void vertex() {
 vec3 tri(vec3 p, vec3 b, float esc) {
 	return texture(pedra_tex, p.zy / esc).rgb * b.x + texture(pedra_tex, p.xz / esc).rgb * b.y + texture(pedra_tex, p.xy / esc).rgb * b.z;
 }
+// Revisão do mapa (André 2026-12-08: "as encostas do outro jogo têm o sol batendo nas curvas da pedra"): luz macia
+// (diffuse_burley, como o RPG offline) no lugar do toon, que pintava a encosta inteira de uma cor só (sem volume).
 void fragment() {
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (boca_on > 0.5) {

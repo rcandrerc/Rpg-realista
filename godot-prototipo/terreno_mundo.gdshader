@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_disabled;
+render_mode diffuse_burley, specular_disabled;
 // Chão do mundo grande (FASE 3, mundo_terreno.gd): os continentes e a ilha em volta do mapa de hoje. Mesmas faixas da
 // montanha (grama pintada no plano, cascalho nas encostas médias, rocha nos paredões) e uma praia de areia na beira do
 // mar, com a areia molhada mais escura rente à água.
@@ -76,6 +76,8 @@ vec3 tri(vec3 p, vec3 b, float esc) {
 	if (b.z > 0.02) { c += texture(pedra_tex, p.xy / esc).rgb * b.z; s += b.z; }
 	return c / s;
 }
+// Revisão do mapa (André 2026-12-08: "as encostas do outro jogo têm o sol batendo nas curvas da pedra"): luz macia
+// (diffuse_burley, como o RPG offline) no lugar do toon, que pintava a encosta inteira de uma cor só (sem volume).
 void fragment() {
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float estrada = COLOR.r;
