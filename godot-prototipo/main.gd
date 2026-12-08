@@ -2515,6 +2515,7 @@ func inimigo_em(pos: Vector3, raio: float):
 # mapa. Perto do herói e dentro de LONGE_INIMIGO, a lista dos monstros a até 70 m (inimigos_perto, refeita a cada 4
 # quadros em lod_inimigos) dá o mesmo resultado.
 var _perto_quadro := -100
+var _perto_hp := Vector3(1e9, 0, 1e9) # centro da visão quando a lista perto foi refeita (lod_inimigos)
 func _lista_perto(pos: Vector3, max_d: float) -> Array:
 	if max_d < LONGE_INIMIGO - 2.0 and Engine.get_process_frames() - _perto_quadro <= 8 and heroi and pos.distance_squared_to(heroi.position) < 1.0:
 		return inimigos_perto
@@ -4908,8 +4909,13 @@ func lod_inimigos() -> void:
 	tl = _parte("li:anim_monstros", tl)
 	# FPS (auditoria 2026-11-11): a lista dos monstros perto é refeita a cada 4 quadros (são centenas no mapa; um
 	# monstro que chega a LONGE_INIMIGO entra na lista no máximo 3 quadros depois)
-	if Engine.get_process_frames() % 4 != 0 and not inimigos_perto.is_empty():
+	# FPS (Poco do André, 08/12): com a lista vazia (na vila ou na base, nenhum monstro a 70 m) ela era refeita TODO
+	# quadro, passando pelos ~650 do mapa (~1 ms por quadro no celular, o grosso do m:lod_inimigos). Agora a cada 4
+	# quadros mesmo vazia; se o centro da visão pulou de lugar (mais de 10 m desde a última vez: teleporte, renascer,
+	# olhar um recruta) refaz na hora, como antes.
+	if Engine.get_process_frames() % 4 != 0 and hp.distance_squared_to(_perto_hp) < 100.0:
 		return
+	_perto_hp = hp
 	inimigos_perto.clear()
 	_perto_quadro = Engine.get_process_frames()
 	for e in inimigos:
