@@ -1696,6 +1696,13 @@ func _j_mapa() -> void:
 		for e in m.estacoes:
 			var q: Vector2 = o + m.mapa_para_uv(e.pos) * lado
 			marca.draw_circle(q, 7, Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO))
+			if jogo.lugar == "vila" or e.id in ["portal", "masmorra", "loja", "desafio", "corrida"]:
+				var fn_m := get_theme_default_font()
+				var nm_e := String(e.nome)
+				var lw := fn_m.get_string_size(nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				var pt_e := q + Vector2(-lw * 0.5, 24.0 if e.id in ["roda", "bau"] else -11.0)
+				marca.draw_string_outline(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.85))
+				marca.draw_string(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.8))
 		if m.pontos.has("chefe"):
 			marca.draw_circle(o + m.mapa_para_uv(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
 		var am = jogo.alvo_missao()
