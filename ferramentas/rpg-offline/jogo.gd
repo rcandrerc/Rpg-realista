@@ -433,6 +433,7 @@ func _process(dt: float) -> void:
 			n.tick(dt, t, heroi.position, func(q: Vector3) -> float: return mapa.altura(q.x, q.z))
 	_interacao()
 	_fala_historia()
+	_viagem_tick(t)
 	_resolucao_auto(dt)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
@@ -966,6 +967,46 @@ func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
 	m.atordoado_ate = agora() + 0.6
+
+# viagem rápida no mundo: pontos (estações e arena do chefe) ficam liberados quando ela passa perto
+const VIAGEM_IDS := {"portal": "Acampamento", "masmorra": "Entrada da masmorra", "tesouro": "Ruínas", "desafio": "Totem do Desafio"}
+var _viagem_t := 0.0
+func pontos_viagem() -> Array:
+	var r := []
+	if lugar != "mundo" or mapa == null:
+		return r
+	var vistos: Dictionary = E.s.get("viagem", {})
+	var i := 0
+	for e in mapa.estacoes:
+		if VIAGEM_IDS.has(e.id):
+			var chave := "%d_%s_%d" % [tier, e.id, i]
+			r.append({"chave": chave, "nome": VIAGEM_IDS[e.id] if e.id != "tesouro" else "Ruínas (%s)" % mapa.zona_em(Vector2(e.pos.x, e.pos.z)), "pos": e.pos, "visto": vistos.has(chave) or e.id == "portal"})
+		i += 1
+	if mapa.pontos.has("chefe"):
+		var ch := "%d_chefe" % tier
+		r.append({"chave": ch, "nome": "Arena do chefe", "pos": mapa.pontos.chefe + Vector3(0, 0, 14), "visto": vistos.has(ch)})
+	return r
+
+func _viagem_tick(t: float) -> void:
+	if t < _viagem_t or lugar != "mundo":
+		return
+	_viagem_t = t + 1.0
+	for p in pontos_viagem():
+		if not p.visto and Vector2(p.pos.x - heroi.position.x, p.pos.z - heroi.position.z).length() < 16.0:
+			if not E.s.has("viagem"):
+				E.s["viagem"] = {}
+			E.s.viagem[p.chave] = true
+			E.aviso("Ponto de viagem liberado: %s (Mapa)" % p.nome, Color(0.6, 0.85, 1.0))
+
+func viajar(pos: Vector3) -> void:
+	if agora() < em_luta_ate:
+		E.aviso("Não dá para viajar no meio da luta", Color(1, 0.6, 0.4))
+		return
+	var alvo_p: Vector3 = mapa.limitar(pos + Vector3(0, 0, 3.0), 0.35)
+	heroi.position = Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z)
+	_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 20, 3.0, 0.6, 0.12, 0.0, 90.0)
+	som("q_carga_arcano", 1.3)
+	ui.fechar()
 
 # onde fica o objetivo da missão (para o minimapa): Vector3 ou null
 var _alvo_m = null

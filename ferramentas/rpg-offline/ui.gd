@@ -839,6 +839,12 @@ func _j_mapa() -> void:
 			marca.draw_circle(q, 7, Color(0.4, 0.75, 1.0) if e.id == "portal" else (Color(1, 0.45, 0.25) if e.id == "masmorra" else OURO))
 		if m.pontos.has("chefe"):
 			marca.draw_circle(o + m.mapa_para_uv(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
+		var am = jogo.alvo_missao()
+		if am != null:
+			var qa: Vector2 = o + m.mapa_para_uv(am) * lado
+			var los := PackedVector2Array([qa + Vector2(0, -10), qa + Vector2(10, 0), qa + Vector2(0, 10), qa + Vector2(-10, 0)])
+			marca.draw_colored_polygon(los, Color(1.0, 0.85, 0.25))
+			marca.draw_polyline(los + PackedVector2Array([los[0]]), Color(0.2, 0.1, 0.0), 2.0)
 		var p: Vector2 = o + m.mapa_para_uv(jogo.heroi.position) * lado
 		marca.draw_circle(p, 8, Color.WHITE)
 		marca.draw_arc(p, 8, 0, TAU, 16, Color.BLACK, 2.0))
@@ -849,6 +855,21 @@ func _j_mapa() -> void:
 	info.add_child(_rotulo("Laranja: masmorra", 18, Color(1, 0.45, 0.25)))
 	info.add_child(_rotulo("Vermelho: chefe do mundo", 18, Color(1, 0.3, 0.3)))
 	info.add_child(_rotulo("Dourado: estações e baús antigos", 18, OURO))
+	info.add_child(_rotulo("Losango: objetivo da missão", 18, Color(1.0, 0.85, 0.25)))
+	var pv: Array = jogo.pontos_viagem()
+	if not pv.is_empty():
+		info.add_child(_rotulo("", 8))
+		info.add_child(_rotulo("Viagem rápida", 22, OURO))
+		for ponto in pv:
+			var lv := HBoxContainer.new()
+			info.add_child(lv)
+			var rv := _rotulo(ponto.nome if ponto.visto else "??? (passe perto para liberar)", 18, TEXTO if ponto.visto else Color(0.6, 0.55, 0.5))
+			rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lv.add_child(rv)
+			if ponto.visto:
+				var bv := _botao("Ir", jogo.viajar.bind(ponto.pos))
+				bv.custom_minimum_size = Vector2(80, 42)
+				lv.add_child(bv)
 	info.add_child(_rotulo("", 8))
 	var l_m := E.lista_missoes()
 	info.add_child(_rotulo("Missões: %d de %d cumpridas" % [mini(int(E.s.missao), l_m.size()), l_m.size()], 22, OURO))
@@ -913,6 +934,7 @@ func _j_menu() -> void:
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
+	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
 	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
