@@ -206,6 +206,7 @@ func comecar(carregar: bool) -> void:
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
 	_chuva_ate = 0.0
+	cam_foco = {}
 	if _chuva_no and is_instance_valid(_chuva_no):
 		_chuva_no.queue_free()
 	_chuva_no = null
@@ -282,6 +283,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 var _missao_vista := 0.0
 var musica_lugar := ""
 var _musica_chefe_ate := 0.0
+var cam_foco := {}
 
 # música de chefe enquanto ele está brigando perto dela
 func _musica_luta(t: float) -> void:
@@ -294,6 +296,12 @@ func _musica_luta(t: float) -> void:
 				var sub := "Chefe da masmorra" if lugar == "masmorra" else ("Eco do chefe" if m.has_meta("eco") else "Chefe deste mundo")
 				hud.faixa(m.nome.to_upper(), "%s · Nível %d" % [sub, m.nv], Color(1.0, 0.45, 0.3))
 				_tremer(0.25)
+				# a câmera mostra o chefe por um instante (ela fica protegida enquanto isso)
+				cam_foco = {"m": m, "ate": t + 1.8}
+				invencivel_ate = maxf(invencivel_ate, t + 1.8)
+				m.atordoado_ate = maxf(m.atordoado_ate, t + 1.6)
+				if m.nomes.has("rugir"):
+					m.tocar_golpe("rugir", 0.2)
 				som("pouso_forte", 0.6)
 			break
 	if t < _musica_chefe_ate:
@@ -579,6 +587,24 @@ func _mover_camera(k: float) -> void:
 				break
 			ult = q
 		p = ult
+	if not cam_foco.is_empty():
+		var fm = cam_foco.m
+		if agora() > float(cam_foco.ate) or not is_instance_valid(fm) or not fm.vivo():
+			cam_foco = {}
+		else:
+			var cab: Vector3 = fm.position + Vector3(0, fm.altura_cabeca() * 0.7, 0)
+			var dirc := Vector3(heroi.position.x - fm.position.x, 0, heroi.position.z - fm.position.z)
+			dirc = dirc.normalized() if dirc.length() > 0.1 else Vector3.BACK
+			# por cima do ombro dela, olhando para o chefe
+			var lado := dirc.cross(Vector3.UP) * 1.1
+			var pc: Vector3 = heroi.position + Vector3(0, 2.3, 0) + dirc * 3.2 + lado
+			if lugar == "masmorra":
+				pc.y = minf(pc.y, 7.0)
+			else:
+				pc.y = maxf(pc.y, mapa.altura(pc.x, pc.z) + 0.8)
+			cam.position = cam.position.lerp(pc, 0.12)
+			cam.look_at(cab, Vector3.UP)
+			return
 	cam.position = cam.position.lerp(p, k)
 	cam.look_at(alvo_c, Vector3.UP)
 
