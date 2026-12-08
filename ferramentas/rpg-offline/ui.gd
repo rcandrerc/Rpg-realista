@@ -1141,6 +1141,45 @@ func _j_menu() -> void:
 		jogo.cam_dist = 16.0
 		abrir_titulo()))
 
+# ================= epílogo: depois do último chefe =================
+func _j_epilogo() -> void:
+	var v := _painel("O Véu se fecha", 980, 640)
+	var l := _rolagem(v)
+	for par in [
+		"O Senhor do Abismo cai, e com ele o último caco do Véu se apaga. Lá no alto, a rachadura que dividia o céu começa a costurar a si mesma, devagar, como uma ferida que finalmente pode sarar.",
+		"Na Vila de Aurora, Tomás larga a lança e ri pela primeira vez em meses. Selene guarda os seis cacos num baú de ferro. Brunilda já fala em forjar uma lâmina com eles. Otávio quer vender os ingressos para a história.",
+		"Mas o Trono do Abismo ainda ecoa. Os monstros que o Véu despertou não somem de uma hora para outra, e cada eco lá embaixo é mais forte que o anterior. A jornada de Yukmei não acabou: agora ela é escolha dela.",
+	]:
+		var r := _rotulo(par, 20, Color(0.95, 0.9, 0.82))
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_child(r)
+		l.add_child(_rotulo("", 6))
+	l.add_child(_rotulo("Sua jornada", 26, OURO))
+	var tempo := int(E.s.get("tempo", 0.0))
+	var masm := 0
+	for k in E.s.get("masmorras", {}):
+		masm = maxi(masm, int(E.s.masmorras[k]))
+	for linha in [
+		"Tempo de jogo: %d h %02d min" % [tempo / 3600, (tempo / 60) % 60],
+		"Nível %d  ·  Poder %d" % [int(E.s.nivel), E.poder()],
+		"Monstros derrotados: %d" % int(E.s.abates),
+		"Conquistas: %d de %d" % [E.s.conquistas.size(), D.CONQUISTAS.size()],
+		"Andar mais fundo numa masmorra: %d" % masm,
+	]:
+		l.add_child(_rotulo("•  " + linha, 19))
+	l.add_child(_rotulo("", 6))
+	l.add_child(_rotulo("Daqui em diante", 26, OURO))
+	for linha in ["Suba até o nível 300 e depois a Maestria, sem fim.", "Desça nos Ecos do Totem do Desafio, cada vez mais fundo.", "Arena dos Campeões, Desafio dos Chefes, monstros lendários e masmorras amaldiçoadas esperam por você."]:
+		l.add_child(_rotulo("•  " + linha, 19))
+	l.add_child(_rotulo("", 6))
+	var cr := _rotulo("Crônicas de Yukmei, uma aventura do André. Yukmei: VRoid Studio. Modelos: Quaternius e KayKit (CC0), Mixamo. Texturas: Poly Haven. Sons: Kenney. Músicas: Pixabay e kiluaboy.", 16, Color(0.7, 0.65, 0.58))
+	cr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_child(cr)
+	var b := _botao("Continuar a jornada", fechar)
+	b.custom_minimum_size = Vector2(320, 56)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(b)
+
 # ================= guia =================
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],

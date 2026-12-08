@@ -1920,7 +1920,19 @@ func _matou(m: Monstro) -> void:
 		E.s.chefes[str(tier)] = int(E.s.chefes.get(str(tier), 0)) + 1
 		E.aviso("%s derrotado!" % m.nome, Color(1, 0.6, 0.2))
 		hud.faixa("%s DERROTADO" % m.nome.to_upper(), "", Color(1, 0.6, 0.25))
+		# o último chefe: a história fecha (uma vez só)
+		if tier == D.MUNDOS.size() - 1 and not E.s.get("epilogo", false):
+			E.s["epilogo"] = true
+			E.salvar()
+			_agendar(agora() + 4.0, _abrir_epilogo)
 	som("moedas", randf_range(0.95, 1.1))
+
+func _abrir_epilogo() -> void:
+	if heroi.morto:
+		_agendar(agora() + 3.0, _abrir_epilogo)
+		return
+	som("nivel", 0.8)
+	ui.abrir("epilogo")
 
 # baú antigo das ruínas: só abre sem guardião vivo perto; enche de novo em 30 min
 # baú que aparece numa sala limpa da masmorra (andar 2+)
