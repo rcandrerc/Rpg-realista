@@ -2183,18 +2183,43 @@ func _j_habilidades() -> void:
 	var todas: Array = jogo.hud.todas_habilidades()
 	for k in 4:
 		var h: Dictionary = todas[clampi(int(eq[k]) if k < eq.size() else k, 0, todas.size() - 1)]
-		var b := _botao(("▶ " if k == slot else "") + "Botão %d: %s" % [k + 1, h.curto], func():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(84, 84)
+		b.focus_mode = Control.FOCUS_NONE
+		var sbr := StyleBoxFlat.new()
+		sbr.set_corner_radius_all(42)
+		sbr.bg_color = Color(0.16, 0.12, 0.09, 0.95)
+		sbr.border_color = Color(1, 0.9, 0.55) if k == slot else Color(0.6, 0.48, 0.3)
+		sbr.set_border_width_all(4 if k == slot else 2)
+		for st_n in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st_n, sbr)
+		var ich_s := "res://icones/hab/%s.svg" % h.id
+		if ResourceLoader.exists(ich_s):
+			var ti := TextureRect.new()
+			ti.texture = load(ich_s)
+			ti.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ti.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ti.position = Vector2(18, 16)
+			ti.size = Vector2(48, 48)
+			ti.modulate = Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)
+			ti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ti)
+		b.pressed.connect(func():
 			dados["slot"] = k
 			refazer())
-		b.custom_minimum_size = Vector2(250, 50)
-		linha.add_child(b)
+		var cb := VBoxContainer.new()
+		cb.add_theme_constant_override("separation", 0)
+		cb.add_child(b)
+		var lb := _rotulo("Botão %d" % (k + 1), 14, OURO if k == slot else Color(0.75, 0.7, 0.6))
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cb.add_child(lb)
+		linha.add_child(cb)
 	var c := _rolagem(v)
 	for i in todas.size():
 		var h: Dictionary = todas[i]
 		var livre: bool = int(E.s.nivel) >= int(h.nv)
-		var cx := HBoxContainer.new()
-		cx.add_theme_constant_override("separation", 12)
-		c.add_child(cx)
+		var cx := _cartao()
+		c.add_child(cx.get_parent())
 		var ich := "res://icones/hab/%s.svg" % h.id
 		if ResourceLoader.exists(ich):
 			var tr := TextureRect.new()
