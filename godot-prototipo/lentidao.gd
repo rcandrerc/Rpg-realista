@@ -135,6 +135,11 @@ func _entrada_retomada(e: Dictionary) -> void:
 				var g: Array = Engine.get_meta(k)
 				e.partes[k + "_ok"] = int(g[0])
 				e.partes[k] = int(g[1])
+		# arquivo de pipelines (retomada.gd): como estava ao abrir (psoa: 1 certo, 2 sobra = gravação torta do motor e a placa
+		# montou tudo de novo, 3 curto, 4 outro formato, 0 nenhum) e sobras cortadas nesta abertura (psoc) e desde sempre (psoct)
+		e.partes.psoa = int(R.PSO_CODIGO.get(R.pso_abertura, 0))
+		e.partes.psoc = R.pso_consertos
+		e.partes.psoct = R.pso_total()
 
 # Menus e conversas (André 2026-11-13: "quando abro os menus tem um lag grande, tipo um delay"; "quando vou comprar
 # semente na Rosa ou falar com o Aldo sempre tem um lag alto"; a conversa vai com aba "npc:<id>"): cada abertura anota quanto
