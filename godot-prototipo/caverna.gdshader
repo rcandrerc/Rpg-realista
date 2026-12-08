@@ -20,6 +20,12 @@ uniform vec3 cor_tocha : source_color = vec3(1.0, 0.74, 0.5);
 uniform vec3 cor_lava : source_color = vec3(1.0, 0.32, 0.06);
 uniform float forca_tocha = 1.15;
 uniform float forca_lava = 1.2;
+// Coração de Cristal v3 (2026-12-08): o canal B é a luz azul dos cristais (sem os fios de lava) e luz_min acende um
+// pouco a rocha toda (nenhum canto preto)
+uniform bool fios_lava = true;
+uniform float luz_min = 0.0;
+uniform float poca_escura = 1.0; // 0,4 no Coração: poça preta no escuro parecia buraco
+uniform vec3 cor_min : source_color = vec3(0.62, 0.72, 0.9);
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
 // com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment;
 // a normal no mundo (xyz) e o piso (w) vão juntos.
@@ -71,12 +77,12 @@ void fragment() {
 	// poças: escuras, lisas e com reflexo forte (só no chão)
 	float poca = smoothstep(0.62, 0.68, texture(pedra_tex, mundo.xz / 9.0 + 0.31).r) * pk;
 	float molhado = max(poca, smoothstep(0.55, 0.62, texture(pedra_tex, mundo.xz / 9.0 + 0.31).r) * pk * 0.5);
-	c = mix(c, c * 0.35 + vec3(0.02, 0.03, 0.04), poca);
+	c = mix(c, c * 0.35 + vec3(0.02, 0.03, 0.04), poca * poca_escura);
 	c *= 1.0 - 0.25 * molhado;
 	vec3 em = vec3(0.0);
 	if (luz_embutida) {
-		em = c * (cor_tocha * COLOR.g * forca_tocha + cor_lava * COLOR.b * forca_lava);
-		float fonte = smoothstep(0.84, 0.95, COLOR.b) * (1.0 - smoothstep(0.45, 0.75, abs(n.y)));
+		em = c * (cor_tocha * COLOR.g * forca_tocha + cor_lava * COLOR.b * forca_lava + cor_min * luz_min);
+		float fonte = fios_lava ? smoothstep(0.84, 0.95, COLOR.b) * (1.0 - smoothstep(0.45, 0.75, abs(n.y))) : 0.0;
 		if (fonte > 0.0) {
 			// fios verticais tortos que pulsam descendo; entre eles, rocha queimada
 			float u = abs(n.x) > abs(n.z) ? mundo.z : mundo.x; // ao longo da parede (sem multiplicar a posição pela normal, que treme)
