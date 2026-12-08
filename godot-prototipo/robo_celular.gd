@@ -140,6 +140,8 @@ func _init(main) -> void:
 func _process(dt: float) -> void:
 	if acabou:
 		return
+	_quadro_longo()
+	_entrada_registro()
 	t += dt
 	if entrou_t < 0.0 and t > ESPERA_MAX:
 		print("CELULAR FALHOU: não entrou no servidor em %d s (%s)" % [ESPERA_MAX, ultimo_estado])
@@ -249,6 +251,55 @@ func _na_capa(on) -> bool:
 	if t - entrou_t >= AQUECE + dur: # o tempo acabou com a capa na tela: o relatório sai assim mesmo
 		_terminar("a capa ficou na tela" if trechos.is_empty() else "")
 	return true
+
+# Quadros longos (2026-12-08, Galaxy A15 do Test Lab, celular sem nada guardado): ~68 s do fim do preparo até o primeiro
+# quadro do robô, ~16 s no toque em Entrar, ~45 s até o corpo da conta montar e mais ~100 s parado logo depois. O
+# registro do jogo não diz em quê. O tempo de cada quadro vem do relógio de verdade (o dt do _process é cortado nos
+# quadros longos e o t do robô quase não anda). Quadro de QUADRO_LONGO_MS ou mais sai no registro na hora, com o que
+# estava acontecendo: capa, aquecimento atrás dela (fase, corpos na fila), monstros e NPCs na fila de nascer, quantos
+# pipelines a placa montou desde o quadro longo anterior e os nós na cena. Os maiores vão no relatório.
+const QUADRO_LONGO_MS := 1000
+const LONGOS_MAX := 10
+var _q_us := 0
+var _pip_ant := 0
+var longos: Array = [] # {ms, t, onde}, do maior para o menor
+var n_longos := 0
+var _entrada_impressa := false
+
+func _quadro_longo() -> void:
+	var agora := Time.get_ticks_usec()
+	var ms := int((agora - _q_us) / 1000) if _q_us > 0 else 0
+	_q_us = agora
+	if ms < QUADRO_LONGO_MS:
+		return
+	n_longos += 1
+	var on = m.online
+	var aq = m.aquecer
+	var L = m.lentidao
+	var pip: int = L.pipelines_total() if L else -1 # só aqui: a leitura espera a linha do desenho
+	var fase := "parado"
+	if aq and aq.rodando:
+		fase = "fase %d, cobre %s, corpos %d" % [aq._fase, aq.cobre, aq._fila_corpos.size()]
+	elif aq and aq.feito:
+		fase = "feito"
+	var onde := "capa=%s cobrindo=%s aquecer=%s criar=%d pip=%d (+%d) nos=%d" % [on != null and on.capa != null and on.capa.visible,
+		on != null and on._cobrindo, fase, m._a_criar.size(), pip, pip - _pip_ant, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))]
+	_pip_ant = pip
+	print("CELULAR quadro longo %d ms (t=%.1f s): %s" % [ms, t, onde])
+	longos.append({"ms": ms, "t": snappedf(t, 0.1), "onde": onde})
+	longos.sort_custom(func(a, b): return a.ms > b.ms)
+	if longos.size() > LONGOS_MAX:
+		longos.resize(LONGOS_MAX)
+
+# A linha da entrada que o jogo manda para o servidor (lentidao.gd, tipo "entrada"), também no registro do celular: ms
+# desde que o app abriu em cada passo (toque, conectado, foto, fila, aquecer, capa), as partes do aquecimento
+# (aquecer.gd tempos: mostrar = montar tudo na frente da câmera, tela = os quadros com tudo na tela) e os pipelines.
+func _entrada_registro() -> void:
+	var L = m.lentidao
+	if _entrada_impressa or L == null or not L._entrada_mandada:
+		return
+	_entrada_impressa = true
+	print("CELULAR entrada %s aq=%s pip=%d" % [JSON.stringify(L._entrada), JSON.stringify(m.aquecer.tempos if m.aquecer else {}), L.pipelines_total()])
 
 # ---------- bancada de gráficos (fim do passeio) ----------
 func _bancada(dt: float) -> void:
@@ -662,7 +713,8 @@ func _terminar(erro: String) -> void:
 		"fps": snappedf(q / max(s, 0.001), 0.1), "fps_min": snappedf(fps_min, 1.0) if fps_min < 999.0 else null, "segundos": roundi(s), "quadros": q,
 		"travadas": {"acima100": n100, "acima250": n250, "acima1000": n1000, "piores": travadas}, "trechos": tr,
 		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro,
-		"capa": {"voltas": capa_voltas, "s": roundi(capa_s + (t - capa_desde if capa_desde >= 0.0 else 0.0))}}
+		"capa": {"voltas": capa_voltas, "s": roundi(capa_s + (t - capa_desde if capa_desde >= 0.0 else 0.0))},
+		"longos": {"n": n_longos, "piores": longos}}
 	# com que qualidade terminou: nível, Auto e o degrau dele (0 = cheio), escala 3D, sombra e limite de FPS
 	var gr = m.grafico if m else null
 	if gr:
@@ -680,6 +732,8 @@ func _terminar(erro: String) -> void:
 		print("CELULAR trecho ", JSON.stringify({"nome": n, "fps": x.fps, "p50": x.p50, "p95": x.p95, "gpu": x.gpu, "gpu_max": x.gpu_max,
 			"cpu": x.cpu, "proc": x.proc, "cham": x.cham, "tri": x.tri, "obj": x.obj, "seg": x.seg, "degraus": x.degraus}))
 	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "capa": r.capa, "qualidade": r.get("qualidade", {})}))
+	for x in longos:
+		print("CELULAR longo ", JSON.stringify(x))
 	print("CELULAR fim ", JSON.stringify(r))
 	var agora := int(Time.get_unix_time_from_system() * 1000.0)
 	var rel := {"turno": str(config().get("turno", "tl")).substr(0, 40), "tipo": "celular", "fisico": true,
