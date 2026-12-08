@@ -47,6 +47,13 @@ void fragment() {
 	// tufos: manchas de grama que entram na terra perto da borda
 	float tufo = smoothstep(0.55, 0.8, ruido(wl * 2.2 + 3.3) * 0.6 + ruido(wl * 7.0 + 1.1) * 0.4) * (1.0 - smoothstep(0.2, 0.9, d / largura));
 	a *= 1.0 - tufo * 0.85;
+	// praça de terra das mini vilas (vilas_mundo.gd _praca_terra; revisão do mapa 2026-12-08): no meio de uma terra larga,
+	// manchas de grama rala que sobrou (a grama do terreno aparece) e a terra mais clara onde se pisa mais
+	if (so_terra > 0.5 && beira > 1.2) {
+		float ralo = smoothstep(0.6, 0.82, ruido(wl * 0.42 + 1.7) * 0.7 + ruido(wl * 2.6 + 5.1) * 0.3) * smoothstep(1.2, 2.6, beira);
+		a *= 1.0 - ralo * 0.75;
+		terra *= mix(1.0, 1.12, smoothstep(0.4, 0.7, ruido(wl * 0.25 + 8.8)));
+	}
 	if (a < 0.02) discard;
 	vec3 verde = grama_pisada * mix(0.8, 1.15, ruido(wl * 3.1 + 6.6));
 	vec3 cor = mix(verde, terra, smoothstep(0.15, 0.85, d / largura));
