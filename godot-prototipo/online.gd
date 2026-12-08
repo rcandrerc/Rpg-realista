@@ -1869,6 +1869,8 @@ func _detalhe_outros(dt: float) -> void:
 		# muito longe (ou além dos VISIVEIS_MAX mais perto): o corpo some e para de animar; o ponto continua no minimapa
 		var some_l: float = some_longe - (5.0 if o.get("sumiu", false) else 0.0)
 		var sumiu: bool = d2 > some_l * some_l or k >= vis_max
+		if not sumiu and m.mundo_dg != null and m.mundo_dg.esconder_fora(o.no.position): # herói na dungeon, este lá em cima
+			sumiu = true
 		if sumiu != o.get("sumiu", false):
 			o.sumiu = sumiu
 			o.no.visible = not sumiu
