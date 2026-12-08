@@ -132,6 +132,8 @@ func derrubar(o: Dictionary, dir, animar: bool) -> void:
 			var orig: int = f.mapa[j]
 			var base = _mat_corte if orig < 0 else (p.mats[orig] if p.has("mats") else p.mat)
 			var ms = _mat_queda(base, null if orig < 0 else p.get("cor"), mats)
+			if ms == null and orig >= 0: # o da própria malha (o corte pode ter vindo de outra cópia igual, _forma)
+				ms = (p.mesh as Mesh).surface_get_material(orig)
 			if ms != null:
 				mi.set_surface_override_material(j, ms)
 		piv.add_child(mi)
@@ -346,6 +348,8 @@ func _toco(o: Dictionary, partes: Array = []) -> Node3D:
 			var orig: int = f.mapa[j]
 			if orig >= 0:
 				var mt = p.mats[orig] if p.has("mats") else p.mat
+				if mt == null: # o da própria malha (o corte pode ter vindo de outra cópia igual, _forma)
+					mt = (p.mesh as Mesh).surface_get_material(orig)
 				if mt != null:
 					mi.set_surface_override_material(j, mt)
 		raiz.add_child(mi)
@@ -422,12 +426,34 @@ func _fatia(p: Dictionary, cima: bool) -> Dictionary:
 	var cache: Dictionary = _fatias_cima if cima else _fatias_baixo
 	if cache.has(mesh):
 		return cache[mesh]
+	var forma = _forma(mesh)
+	if forma != null and cache.has(forma): # outra cópia da mesma malha já foi cortada: mesmo resultado
+		cache[mesh] = cache[forma]
+		return cache[mesh]
 	var t0 := Time.get_ticks_usec()
 	var r := _cortar(mesh, cima)
 	cache[mesh] = r
+	if forma != null:
+		cache[forma] = r
 	if m.get("lentidao"):
 		m.lentidao.ev("toco_malha", t0)
 	return r
+
+# Chegar perto de árvores cortadas travava (registros do Poco do André, 2026-12-08: toco_malha 290-490 ms num quadro,
+# junto do rx:veios_pesca): cada uma das 87 árvores da vila tem a sua própria cópia da malha (o vila.glb repete o
+# tronco), e o corte de cada cópia lia a malha da placa de vídeo (no celular, uma espera pela placa a cada leitura).
+# As 87 são cópias de só 3 troncos, os mesmos da mata (conferido no PC: das 96 malhas que viram toco, 9 formas, e
+# nenhuma com a mesma forma e conteúdo diferente). A forma sai do que o jogo já sabe sem ler a placa: a caixa, e o
+# tipo, o número de vértices e de índices, o formato e se tem material de cada superfície. O resultado é o mesmo do
+# corte da própria cópia (a cor de cada árvore vem do material dela, posto por cima em cada toco).
+func _forma(mesh: Mesh):
+	if not (mesh is ArrayMesh):
+		return null
+	var am := mesh as ArrayMesh
+	var k := [am.get_aabb(), am.get_blend_shape_count()]
+	for s in am.get_surface_count():
+		k.append([am.surface_get_primitive_type(s), am.surface_get_array_len(s), am.surface_get_array_index_len(s), am.surface_get_format(s), am.surface_get_material(s) != null])
+	return k
 
 func _cortar(mesh: Mesh, cima: bool) -> Dictionary:
 	var am := ArrayMesh.new()
