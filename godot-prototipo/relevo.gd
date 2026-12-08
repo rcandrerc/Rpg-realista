@@ -250,7 +250,7 @@ func _montanha(grama_tex: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://montanha.gdshader")
 	mat.set_shader_parameter("grama_tex", grama_tex)
-	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
+	mat.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02_foto.jpg")) # pedra de foto nas encostas (André 2026-12-08, tingir-pedra.py)
 	mat.set_shader_parameter("alto", alto)
 	# trilhas de terra (a máscara do chão plano) também sobem a encosta: a trilha da caverna chega até a boca
 	if _chao_mat0 != null and _chao_mat0.get_shader_parameter("mascara") != null:
