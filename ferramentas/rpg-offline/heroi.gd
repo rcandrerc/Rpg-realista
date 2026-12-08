@@ -343,6 +343,119 @@ func reviver() -> void:
 	atual = ""
 	tocar("idle", 0.0)
 
+# ---------------- luvas: casca fina sobre as mãos (os triângulos presos aos ossos da mão, um pouco para fora) ----------------
+const COR_LUVAS := [Color(0.42, 0.3, 0.2), Color(0.25, 0.4, 0.22), Color(0.22, 0.3, 0.5), Color(0.38, 0.22, 0.48), Color(0.62, 0.48, 0.18), Color(0.55, 0.12, 0.12)]
+var luvas_atual := -2
+var _luvas_mi: MeshInstance3D = null
+var _luvas_mat: ShaderMaterial = null
+func por_luvas(rar: int) -> void:
+	if rar == luvas_atual:
+		return
+	luvas_atual = rar
+	if _luvas_mi == null and rar >= 0:
+		_criar_luvas()
+	if _luvas_mi == null:
+		return
+	_luvas_mi.visible = rar >= 0
+	if rar >= 0:
+		var cor: Color = COR_LUVAS[clampi(rar, 0, 5)]
+		_luvas_mat.set_shader_parameter("_Color", cor)
+		_luvas_mat.set_shader_parameter("_ShadeColor", cor.darkened(0.35))
+
+func _criar_luvas() -> void:
+	var pele: MeshInstance3D = null
+	var sf_p := -1
+	var mat_p: ShaderMaterial = null
+	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
+		var me: Mesh = (mi as MeshInstance3D).mesh
+		if me == null or (mi as MeshInstance3D).skin == null or mi.has_meta("traje") or mi.has_meta("penteado"):
+			continue
+		for sf in me.get_surface_count():
+			var mt = me.surface_get_material(sf)
+			if mt is ShaderMaterial and "Body" in String(mt.resource_name) and "SKIN" in String(mt.resource_name):
+				pele = mi
+				sf_p = sf
+				mat_p = mt
+	if pele == null:
+		return
+	var sk: Skin = pele.skin
+	var mao := {}
+	for b in sk.get_bind_count():
+		var nb := String(sk.get_bind_name(b))
+		if nb == "" and sk.get_bind_bone(b) >= 0:
+			nb = esq.get_bone_name(sk.get_bind_bone(b))
+		for k in ["Hand", "Thumb", "Index", "Middle", "Ring", "Little"]:
+			if k in nb:
+				mao[b] = true
+	var arr: Array = (pele.mesh as ArrayMesh).surface_get_arrays(sf_p)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var ossos = arr[Mesh.ARRAY_BONES]
+	var pesos = arr[Mesh.ARRAY_WEIGHTS]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var nv := vs.size()
+	var por: int = 0 if nv == 0 else (int(ossos.size()) / nv)
+	var e_mao := PackedByteArray()
+	e_mao.resize(nv)
+	for v in nv:
+		var w := 0.0
+		for j in por:
+			if mao.has(int(ossos[v * por + j])):
+				w += float(pesos[v * por + j])
+		e_mao[v] = 1 if w >= 0.5 else 0
+	# novo índice só com os vértices da mão
+	var mapa := {}
+	var nvs := PackedVector3Array()
+	var nns := PackedVector3Array()
+	var nuv := PackedVector2Array()
+	var nos: Variant = PackedInt32Array() if ossos is PackedInt32Array else PackedFloat32Array()
+	var npe := PackedFloat32Array()
+	var nidx := PackedInt32Array()
+	for t in idx.size() / 3:
+		var tri := [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]
+		if not (e_mao[tri[0]] and e_mao[tri[1]] and e_mao[tri[2]]):
+			continue
+		for v in tri:
+			if not mapa.has(v):
+				mapa[v] = nvs.size()
+				nvs.append(vs[v] + ns[v] * 0.0025)
+				nns.append(ns[v])
+				nuv.append(uv[v])
+				for j in por:
+					nos.append(ossos[v * por + j])
+					npe.append(pesos[v * por + j])
+			nidx.append(mapa[v])
+	if nidx.is_empty():
+		return
+	var na := []
+	na.resize(Mesh.ARRAY_MAX)
+	na[Mesh.ARRAY_VERTEX] = nvs
+	na[Mesh.ARRAY_NORMAL] = nns
+	na[Mesh.ARRAY_TEX_UV] = nuv
+	na[Mesh.ARRAY_BONES] = nos
+	na[Mesh.ARRAY_WEIGHTS] = npe
+	na[Mesh.ARRAY_INDEX] = nidx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, na, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if por == 8 else 0)
+	_luvas_mat = mat_p.duplicate()
+	var branca := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	branca.fill(Color(1, 1, 1))
+	var tb := ImageTexture.create_from_image(branca)
+	_luvas_mat.set_shader_parameter("_MainTex", tb)
+	_luvas_mat.set_shader_parameter("_ShadeTexture", tb)
+	if _luvas_mat.next_pass is ShaderMaterial:
+		_luvas_mat.next_pass = _luvas_mat.next_pass.duplicate()
+	am.surface_set_material(0, _luvas_mat)
+	_luvas_mi = MeshInstance3D.new()
+	_luvas_mi.name = "Luvas"
+	_luvas_mi.mesh = am
+	_luvas_mi.skin = sk
+	pele.get_parent().add_child(_luvas_mi)
+	_luvas_mi.transform = pele.transform
+	_luvas_mi.skeleton = _luvas_mi.get_path_to(pele.get_node(pele.skeleton))
+	_luvas_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 # ---------------- visual do equipamento ----------------
 const PECA_BOTAS := ["base_m_shoes", "d_shoes", "e_shoes", "d_escuro_shoes", "f_shoes", "g_shoes"]
 const PECA_CALCA := ["base_m_bottoms", "base_m_bottoms", "amostra_m_bottoms", "amostra_m_bottoms", "fumiriya_bottoms", "fumiriya_bottoms"]
@@ -390,6 +503,8 @@ func vestir(equip: Dictionary) -> void:
 					_brilho(m, Color(1, 0.3, 0.3))
 			c.queue_free()
 	var ap: Dictionary = E.s.get("aparencia", {})
+	var lv = equip.get("luvas")
+	por_luvas(int(lv.rar) if lv is Dictionary else -1)
 	var peito = equip.get("peito")
 	var traje := "curto/red"
 	if peito is Dictionary:

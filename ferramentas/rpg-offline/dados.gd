@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Botão do Golpe Supremo com figurinha que acende quando enche; botão Rolar com nome.",
 		"Barra de vida do alvo com o retrato do monstro (borda vermelha no chefe, roxa no elite).",
 		"Ao cair, um anel conta os segundos até voltar e diz para onde ela volta.",
+		"Luvas aparecem nas mãos da Yukmei, com a cor da raridade (dá para provar na mochila).",
 	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",
