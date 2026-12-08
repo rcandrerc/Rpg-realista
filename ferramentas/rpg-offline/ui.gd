@@ -827,6 +827,7 @@ func _j_menu() -> void:
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
+	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
 	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
 	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
@@ -1254,6 +1255,35 @@ func _j_loja() -> void:
 				bp.text = "Deixar na vila"
 			bp.custom_minimum_size = Vector2(180, 50)
 			linha_p.add_child(bp)
+		l.add_child(_rotulo("Estábulo (botão Cavalo: anda bem mais rápido; desce ao lutar ou levar golpe)", 20, OURO))
+		for cv in D.CAVALOS:
+			var id_c: String = cv[0]
+			var cavs: Array = E.s.get("cavalos", [])
+			var tem_c: bool = id_c in cavs
+			var linha_c := HBoxContainer.new()
+			l.add_child(linha_c)
+			var rc := _rotulo("%s  ·  %d%% mais rápido  ·  %s" % [cv[1], int((float(cv[4]) - 1.0) * 100), ("já é seu" if tem_c else ("%d ouro · Nv %d" % [int(cv[2]), int(cv[3])]))], 20)
+			rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha_c.add_child(rc)
+			var usando_c: bool = E.s.get("cavalo", "") == id_c
+			var pode_c: bool = tem_c or (E.s.ouro >= int(cv[2]) and E.s.nivel >= int(cv[3]))
+			var bc := _botao("Seu cavalo" if usando_c else ("Usar" if tem_c else "Comprar"), func():
+				if not tem_c:
+					if E.s.ouro < int(cv[2]) or E.s.nivel < int(cv[3]):
+						return
+					E.s.ouro = int(E.s.ouro) - int(cv[2])
+					if not E.s.has("cavalos"):
+						E.s["cavalos"] = []
+					E.s.cavalos.append(id_c)
+					jogo.som("moedas")
+					E.aviso("%s comprado! Toque no botão Cavalo para montar." % cv[1], Color(1, 0.85, 0.4))
+				E.s["cavalo"] = id_c
+				if jogo.heroi.montado:
+					jogo.heroi.desmontar()
+					jogo.heroi.montar(id_c)
+				refazer(), pode_c and not usando_c)
+			bc.custom_minimum_size = Vector2(180, 50)
+			linha_c.add_child(bc)
 		# equipamentos simples para começar
 		l.add_child(_rotulo("Equipamento comum do seu nível", 20, OURO))
 		for base in ["espada", "montante", "cajado", "peito", "elmo", "botas"]:

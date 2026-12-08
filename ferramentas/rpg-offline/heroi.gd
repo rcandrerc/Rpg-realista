@@ -5,6 +5,7 @@ const VrmCarregar = preload("res://vrm_carregar.gd")
 const RoupaTroca = preload("res://roupa_troca.gd")
 const CabeloTroca = preload("res://cabelo_troca.gd")
 const E = preload("res://estado.gd")
+const PoseMontada = preload("res://pose_montada.gd")
 
 var corpo: Node3D
 var esq: Skeleton3D
@@ -18,6 +19,15 @@ var traje_atual := ""
 var cabelo_atual := ""
 var pecas_atuais := {}
 var morto := false
+# montaria
+var cavalo: Node3D
+var cav_anim: AnimationPlayer
+var cav_atual := ""
+var montado := false
+var _pose: SkeletonModifier3D
+var _passo := 0.0
+const CAV_ESC := 0.27
+const SELA := 0.45 # quanto o corpo sobe na sela
 
 func _ready() -> void:
 	corpo = VrmCarregar.carregar("res://yukmei.vrm")
@@ -64,6 +74,9 @@ func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1, inicio := 0.0) 
 
 # locomoção pelo quanto anda (0 parado .. 1 correndo)
 func mover(m: float, em_luta: bool) -> void:
+	if montado:
+		_cavalgar(m)
+		return
 	if morto or ocupado():
 		return
 	if m < 0.08:
@@ -75,7 +88,101 @@ func mover(m: float, em_luta: bool) -> void:
 	else:
 		tocar("run", 0.2, lerp(0.95, 1.15, (m - 0.75) / 0.25))
 
+# ---------------- montaria (Horse, Quaternius CC0) ----------------
+# cores: [corpo, crina]
+const CAVALOS := {
+	"castanho": [Color(0.41, 0.27, 0.21), Color(0.13, 0.13, 0.13)],
+	"negro": [Color(0.09, 0.08, 0.08), Color(0.03, 0.03, 0.03)],
+	"branco": [Color(0.86, 0.84, 0.8), Color(0.6, 0.58, 0.55)],
+	"fogo": [Color(0.55, 0.16, 0.08), Color(1.0, 0.45, 0.1)],
+}
+
+func montar(tipo: String) -> void:
+	if montado:
+		return
+	if cavalo == null or String(cavalo.get_meta("tipo", "")) != tipo:
+		if cavalo:
+			cavalo.queue_free()
+		cavalo = Node3D.new()
+		cavalo.set_meta("tipo", tipo)
+		var c: Node3D = (load("res://modelos/montaria/Horse.fbx") as PackedScene).instantiate()
+		c.scale = Vector3.ONE * CAV_ESC
+		cavalo.add_child(c)
+		var cores: Array = CAVALOS.get(tipo, CAVALOS.castanho)
+		for mi in c.find_children("*", "MeshInstance3D", true, false):
+			var me: Mesh = (mi as MeshInstance3D).mesh
+			for sf in me.get_surface_count():
+				var mt = me.surface_get_material(sf)
+				if mt is StandardMaterial3D:
+					var cp: StandardMaterial3D = mt.duplicate()
+					var escuro: bool = (mt as StandardMaterial3D).albedo_color.r < 0.2
+					cp.albedo_color = cores[1] if escuro else cores[0]
+					cp.roughness = 0.75
+					if tipo == "fogo" and escuro:
+						cp.emission_enabled = true
+						cp.emission = Color(1.0, 0.4, 0.05)
+						cp.emission_energy_multiplier = 1.6
+					mi.set_surface_override_material(sf, cp)
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		cav_anim = c.find_children("*", "AnimationPlayer", true, false)[0]
+		for a in ["Armature|Idle", "Armature|Walk", "Armature|Run", "Armature|WalkSlow"]:
+			var an := cav_anim.get_animation(a)
+			if an:
+				an.loop_mode = Animation.LOOP_LINEAR
+		add_child(cavalo)
+	cavalo.visible = true
+	montado = true
+	cav_atual = ""
+	if _pose == null:
+		_pose = PoseMontada.new()
+		esq.add_child(_pose)
+		_pose.preparar(esq, corpo.get_meta("humano", {}))
+	_pose.active = true
+	if arma_no:
+		arma_no.visible = false
+	acao_ate = 0.0
+	atual = ""
+	tocar("idle", 0.0)
+	corpo.position.y = SELA
+
+func desmontar() -> void:
+	if not montado:
+		return
+	montado = false
+	if cavalo:
+		cavalo.visible = false
+	if _pose:
+		_pose.active = false
+	if arma_no:
+		arma_no.visible = true
+	corpo.position = Vector3.ZERO
+	corpo.rotation = Vector3.ZERO
+	atual = ""
+	tocar("idle", 0.1)
+
+func _cavalgar(m: float) -> void:
+	var a := "Armature|Idle"
+	var v := 1.0
+	if m >= 0.08 and m < 0.5:
+		a = "Armature|Walk"
+		v = lerp(0.9, 1.6, m / 0.5)
+	elif m >= 0.5:
+		a = "Armature|Run"
+		v = lerp(0.85, 1.1, (m - 0.5) / 0.5)
+	if cav_atual != a:
+		cav_atual = a
+		cav_anim.play(a, 0.25)
+	cav_anim.speed_scale = v
+	tocar("idle", 0.2)
+	# o corpo acompanha o passo do cavalo
+	var ciclo: float = cav_anim.current_animation_length / maxf(0.01, v)
+	_passo = fmod(_passo + get_process_delta_time() / maxf(0.1, ciclo), 1.0)
+	var amp := 0.0 if a == "Armature|Idle" else (0.025 if a == "Armature|Walk" else 0.07)
+	corpo.position.y = SELA + absf(sin(_passo * TAU * 2.0)) * amp
+	corpo.rotation.x = sin(_passo * TAU * 2.0) * amp * 0.6
+
 func morrer() -> void:
+	desmontar()
 	morto = true
 	acao("morte", 999.0)
 

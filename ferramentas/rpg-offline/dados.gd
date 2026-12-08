@@ -165,6 +165,16 @@ static func gema_info(id: String) -> Array:
 const PETS := [["raptor", "raptor", "Filhote de Raptor", 3000, 0.15, 0.5], ["tricera", "triceratops", "Filhote de Tricerátops", 25000, 0.25, 0.45],
 	["trex", "trex", "Filhote de T-Rex", 120000, 0.4, 0.35]]
 
+# montarias: [id, nome, preço, nível mínimo, velocidade (x a corrida)]
+const CAVALOS := [["castanho", "Cavalo Castanho", 600, 5, 1.6], ["negro", "Cavalo Negro", 8000, 40, 1.8],
+	["branco", "Cavalo Branco", 40000, 100, 2.0], ["fogo", "Corcel de Brasa", 200000, 200, 2.25]]
+
+static func cavalo_info(id: String) -> Array:
+	for c in CAVALOS:
+		if c[0] == id:
+			return c
+	return []
+
 # pesca: [peixe, peso]
 const PEIXES := [["peixe_lambari", 45], ["peixe_tilapia", 30], ["peixe_robalo", 15], ["peixe_garoupa", 8], ["peixe_dourado", 2]]
 

@@ -177,6 +177,8 @@ func comecar(carregar: bool) -> void:
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
+	if l == "masmorra":
+		heroi.desmontar()
 	horda = {}
 	_pescar_parar()
 	_horda_prox = agora() + randf_range(150.0, 240.0)
@@ -424,6 +426,9 @@ func _andar(dt: float, st: Dictionary) -> void:
 		else:
 			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
 		vel *= 1.0 + st.vel
+		if heroi.montado:
+			var cv: Array = D.cavalo_info(E.s.get("cavalo", "castanho"))
+			vel *= float(cv[4]) if cv.size() > 4 else 1.6
 		if mapa.na_agua(heroi.position):
 			vel *= 0.55
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
@@ -516,6 +521,7 @@ func _mover_camera(k: float) -> void:
 func atacar() -> void:
 	if heroi.morto or heroi.ocupado() or ui.aberto():
 		return
+	_apear()
 	coletando = {}
 	var st := E.stats()
 	var t := agora()
@@ -607,6 +613,7 @@ func habilidade(i: int) -> void:
 		return
 	E.s.mp -= h.mp
 	cooldowns[h.id] = t + h.cd
+	_apear()
 	coletando = {}
 	var st := E.stats()
 	em_luta_ate = t + 6.0
@@ -916,9 +923,37 @@ func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
 	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
 	m.atordoado_ate = agora() + 0.6
 
+# cavalo: sobe e desce pelo botão; desce sozinha ao lutar
+func alternar_cavalo() -> void:
+	if heroi.morto or ui.aberto():
+		return
+	if heroi.montado:
+		_apear()
+		return
+	var tipo: String = E.s.get("cavalo", "")
+	if tipo == "":
+		E.aviso("Compre um cavalo no estábulo da loja da vila", Color(1, 0.8, 0.5))
+		return
+	if lugar == "masmorra":
+		E.aviso("Cavalo não entra na masmorra", Color(1, 0.6, 0.4))
+		return
+	if agora() < em_luta_ate - 3.0:
+		E.aviso("Saia da luta antes de montar", Color(1, 0.6, 0.4))
+		return
+	auto_luta = false
+	heroi.montar(tipo)
+	som("pouso_forte", 1.4)
+	_poeira(heroi.position, Color(0.7, 0.6, 0.45))
+
+func _apear() -> void:
+	if heroi.montado:
+		heroi.desmontar()
+		_poeira(heroi.position, Color(0.7, 0.6, 0.45))
+
 func rolar() -> void:
 	if heroi.morto or ui.aberto():
 		return
+	_apear()
 	var t := agora()
 	if t < cooldowns.get("rolar", 0.0):
 		return
@@ -967,6 +1002,7 @@ func usar_item(id: String) -> void:
 func interagir() -> void:
 	if interacao.is_empty() or heroi.morto or ui.aberto():
 		return
+	_apear()
 	var i := interacao
 	if i.tipo == "pesca":
 		_pescar_puxar()
@@ -1243,6 +1279,9 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		d *= 0.5
 	E.s.hp -= d
 	em_luta_ate = t + 6.0
+	if heroi.montado:
+		_apear()
+		E.aviso("Derrubada do cavalo!", Color(1, 0.6, 0.4))
 	coletando = {}
 	_numero(heroi.position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.3, 0.25), 1.0)
 	hud.flash_dano()

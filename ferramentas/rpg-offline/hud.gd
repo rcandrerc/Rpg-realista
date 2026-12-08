@@ -130,6 +130,8 @@ func _montar_botoes() -> void:
 	botoes.append({"id": "pocao", "c": Vector2(s.x - 50, s.y - 330), "r": 34.0})
 	if jogo.lugar != "vila":
 		botoes.append({"id": "auto", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
+		if E.s.get("cavalo", "") != "" and jogo.lugar != "masmorra":
+			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
 	if not jogo.interacao.is_empty():
 		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
 	# barra do alto (menus)
@@ -277,6 +279,11 @@ func _draw() -> void:
 					draw_circle(c, rr, Color(0.2, 0.45, 0.6, 0.9))
 					draw_arc(c, rr + 3, E.relogio * 3.0, E.relogio * 3.0 + PI * 1.4, 24, Color(0.6, 0.9, 1.0), 3.0)
 				_txt("AUTO", c + Vector2(-rr, 6), 15, Color(0.75, 0.95, 1.0) if jogo.auto_luta else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"cavalo":
+				if jogo.heroi.montado:
+					draw_circle(c, rr, Color(0.45, 0.32, 0.15, 0.9))
+				_icone("cavalo", c + Vector2(0, -6), rr * 0.9, Color(1, 0.9, 0.7))
+				_txt("Descer" if jogo.heroi.montado else "Cavalo", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"acao":
 				draw_circle(c, rr, Color(0.25, 0.4, 0.2, 0.85))
 				draw_arc(c, rr, 0, TAU, 48, Color(0.7, 1.0, 0.6), 3.0)
@@ -453,8 +460,10 @@ func _apertar(id: String) -> void:
 		"pocao": jogo.usar_pocao()
 		"auto":
 			jogo.auto_luta = not jogo.auto_luta
+			if jogo.auto_luta: jogo._apear()
 			E.aviso("Luta automática " + ("ligada: ela caça sozinha (mexa o joystick para assumir)" if jogo.auto_luta else "desligada"), Color(0.7, 0.9, 1.0))
 		"acao": jogo.interagir()
+		"cavalo": jogo.alternar_cavalo()
 		"mochila": jogo.ui.abrir("mochila")
 		"heroi": jogo.ui.abrir("heroi")
 		"mapa": jogo.ui.abrir("mapa")
