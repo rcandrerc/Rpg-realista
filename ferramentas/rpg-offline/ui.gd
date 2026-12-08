@@ -2967,26 +2967,47 @@ func _vender_filtro(f: Callable) -> void:
 
 # ================= portais =================
 func _j_portal() -> void:
-	var v := _painel("Portal dos Mundos")
+	var v := _painel("Portal dos Mundos", 1240, 690)
 	var l := _rolagem(v)
+	var gm := _grade_simples(l, 3)
 	for t in 6:
 		var m: Dictionary = D.MUNDOS[t]
 		var aberto: bool = t < int(E.s.mundos_abertos)
-		var linha := HBoxContainer.new()
-		l.add_child(linha)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(info)
-		info.add_child(_rotulo("%s  (Nv %d-%d)" % [m.nome, int(m.nv[0]), int(m.nv[1])], 24, OURO if aberto else Color(0.6, 0.55, 0.5)))
-		info.add_child(_rotulo(("Chefe: %s · Minério: %s · Masmorra: %s" % [m.nome_chefe, D.ITENS["minerio_" + m.minerio].nome, D.MASMORRAS[t]]) if aberto else "Abre no nível %d" % int(m.nv[0]), 17, Color(0.8, 0.75, 0.65)))
+		var cartao := PanelContainer.new()
+		cartao.add_theme_stylebox_override("panel", _moldura(Color(0.75, 0.6, 0.35) if aberto else Color(0.3, 0.27, 0.24), Color(0.1, 0.09, 0.08, 0.95), 2))
+		gm.add_child(cartao)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		cartao.add_child(cv)
+		var foto := _foto_lugar("mundo_%d" % t, Vector2(372, 150), aberto)
+		cv.add_child(foto)
+		# chefe no canto da foto
+		var ch := TextureRect.new()
+		ch.texture = _tex_monstro(String(m.chefe))
+		ch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ch.position = Vector2(372 - 84, 150 - 84)
+		ch.size = Vector2(80, 80)
+		if not aberto:
+			ch.modulate = Color(0, 0, 0, 0.7)
+		foto.add_child(ch)
+		var nm := _rotulo(String(m.nome), 20, OURO if aberto else Color(0.6, 0.55, 0.5))
+		cv.add_child(nm)
+		var hb := HBoxContainer.new()
+		cv.add_child(hb)
+		var inf := _rotulo(("Nv %d-%d · Chefe: %s" % [int(m.nv[0]), int(m.nv[1]), m.nome_chefe]) if aberto else "Abre no nível %d" % int(m.nv[0]), 14, Color(0.8, 0.75, 0.65))
+		inf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hb.add_child(inf)
 		var b := _botao("Viajar", func():
 			fechar()
 			jogo.ir_com_cortina("mundo", t), aberto)
-		b.custom_minimum_size = Vector2(140, 56)
-		linha.add_child(b)
+		b.custom_minimum_size = Vector2(110, 44)
+		hb.add_child(b)
 	# Arena dos Campeões
-	var la := HBoxContainer.new()
-	l.add_child(la)
+	var la := _cartao()
+	l.add_child(la.get_parent())
+	la.add_child(_foto_lugar("arena", Vector2(180, 100), int(E.s.nivel) >= jogo.ARENA_NV))
 	var ia := VBoxContainer.new()
 	ia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	la.add_child(ia)
@@ -2998,8 +3019,11 @@ func _j_portal() -> void:
 		jogo.com_cortina("Arena dos Campeões", jogo.entrar_arena), abre)
 	ba.custom_minimum_size = Vector2(140, 56)
 	la.add_child(ba)
-	var lc := HBoxContainer.new()
-	l.add_child(lc)
+	var lc := _cartao()
+	l.add_child(lc.get_parent())
+	var fch := _retrato_fig(_tex_monstro(String(D.MUNDOS[mini(int(E.s.mundos_abertos), 6) - 1].chefe)), int(E.s.nivel) >= 30)
+	fch.custom_minimum_size = Vector2(100, 100)
+	lc.add_child(fch)
 	var ic := VBoxContainer.new()
 	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lc.add_child(ic)
@@ -3013,6 +3037,22 @@ func _j_portal() -> void:
 	bc.custom_minimum_size = Vector2(140, 56)
 	lc.add_child(bc)
 
+func _foto_lugar(nome: String, tam: Vector2, aberto := true) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = tam
+	c.clip_contents = true
+	var arq := "res://icones/mundos/%s.jpg" % nome
+	if ResourceLoader.exists(arq):
+		var tr := TextureRect.new()
+		tr.texture = load(arq)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if not aberto:
+			tr.modulate = Color(0.3, 0.3, 0.33)
+		c.add_child(tr)
+	return c
+
 func _j_masmorra() -> void:
 	var v := _painel("Portal das Masmorras")
 	v.add_child(_rotulo("Cada andar gasta 1 chave do mundo (Bancada ou Loja). Vença o guardião para liberar o próximo andar. Prêmios maiores a cada andar.", 17, Color(0.8, 0.75, 0.65)))
@@ -3023,9 +3063,21 @@ func _j_masmorra() -> void:
 			continue
 		var melhor: int = int(E.s.masmorras.get(str(t), 0))
 		var chave := "chave_%d" % t
-		l.add_child(_rotulo("%s · chaves: %d · melhor andar: %d" % [D.MASMORRAS[t], E.qtd_total(chave), melhor], 22, OURO))
+		var cab := _cartao()
+		l.add_child(cab.get_parent())
+		cab.add_child(_foto_lugar("masmorra_%d" % t, Vector2(200, 112)))
+		var ci := VBoxContainer.new()
+		ci.custom_minimum_size = Vector2(220, 0)
+		cab.add_child(ci)
+		ci.add_child(_rotulo(D.MASMORRAS[t], 22, OURO))
+		ci.add_child(_rotulo("Melhor andar: %d" % melhor, 16, Color(0.8, 0.75, 0.65)))
+		var hk := HBoxContainer.new()
+		ci.add_child(hk)
+		hk.add_child(_celula({"id": chave, "q": E.qtd_total(chave)}, func(): pass, false, 52))
+		hk.add_child(_rotulo("  chaves", 15, Color(0.8, 0.75, 0.65)))
 		var grade := HFlowContainer.new()
-		l.add_child(grade)
+		grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cab.add_child(grade)
 		var ultimo: int = mini(melhor + 1, D.andar_max(t))
 		var primeiro: int = max(1, ultimo - 9)
 		var lista_n: Array = [] if primeiro == 1 else [1]
@@ -3037,7 +3089,7 @@ func _j_masmorra() -> void:
 			var b := _botao("Andar %d\nNv %d" % [n, nv], func():
 				fechar()
 				jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[t], n], jogo.entrar_masmorra.bind(t, n)), E.qtd_total(chave) > 0)
-			b.custom_minimum_size = Vector2(130, 70)
+			b.custom_minimum_size = Vector2(110, 62)
 			grade.add_child(b)
 
 func _j_vitoria() -> void:
