@@ -112,6 +112,7 @@ func _ready() -> void:
 	anim = AnimationPlayer.new()
 	corpo.add_child(anim)
 	anim.add_animation_library("y", load("res://anims/yukmei.res"))
+	_rolamento_no_lugar()
 	tocar("idle")
 	var humano: Dictionary = corpo.get_meta("humano", {})
 	mao = BoneAttachment3D.new()
@@ -136,6 +137,57 @@ func tocar(nome: String, mistura := 0.2, vel := 1.0) -> void:
 	atual = nome
 	anim.play("y/" + nome, mistura, 1.0)
 	anim.speed_scale = vel
+
+# a rolada do Mixamo anda 5 m sozinha (o quadril vai para a frente); o jogo também move a heroína,
+# aí ela ia longe e voltava num estalo. Tira o avanço da animação e guarda a curva para o jogo seguir.
+const ROLA_VEL := 2.0
+const ROLA_DUR := 0.66
+var rola_curva := PackedFloat32Array()
+var rola_tempos := PackedFloat32Array()
+func _rolamento_no_lugar() -> void:
+	var a: Animation = anim.get_animation("y/roll")
+	if a == null:
+		return
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_POSITION_3D:
+			continue
+		var n := a.track_get_key_count(t)
+		if n < 2:
+			continue
+		var p0: Vector3 = a.track_get_key_value(t, 0)
+		var pn: Vector3 = a.track_get_key_value(t, n - 1)
+		var total := pn.z - p0.z
+		if a.has_meta("no_lugar"):
+			total = float(a.get_meta("total"))
+		rola_curva.clear()
+		rola_tempos.clear()
+		for i in n:
+			var p: Vector3 = a.track_get_key_value(t, i)
+			if a.has_meta("no_lugar"):
+				rola_curva.append(float(a.get_meta("curva")[i]))
+			else:
+				rola_curva.append(clampf((p.z - p0.z) / maxf(0.001, total), 0.0, 1.0))
+				a.track_set_key_value(t, i, Vector3(p0.x, p.y, p0.z))
+			rola_tempos.append(a.track_get_key_time(t, i))
+		a.set_meta("no_lugar", true)
+		a.set_meta("total", total)
+		a.set_meta("curva", rola_curva)
+		break
+
+# quanto da rolada já andou (0..1) depois de k (0..1) do tempo dela
+func rola_frac(k: float) -> float:
+	if rola_curva.is_empty():
+		return ease(k, 0.5)
+	return _curva_em(k * ROLA_DUR * ROLA_VEL) / maxf(0.01, _curva_em(ROLA_DUR * ROLA_VEL))
+
+func _curva_em(s: float) -> float:
+	var i := rola_tempos.bsearch(s)
+	if i <= 0:
+		return rola_curva[0]
+	if i >= rola_tempos.size():
+		return rola_curva[rola_curva.size() - 1]
+	var u := (s - rola_tempos[i - 1]) / maxf(0.0001, rola_tempos[i] - rola_tempos[i - 1])
+	return lerpf(rola_curva[i - 1], rola_curva[i], u)
 
 # ação de uma vez (golpe, magia, rolar...). Devolve a duração usada.
 func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1, inicio := 0.0) -> float:

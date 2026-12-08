@@ -1619,13 +1619,14 @@ func habilidade(i: int) -> void:
 			var f_e := _frente()
 			var ini_e := heroi.position
 			var fim_e: Vector3 = mapa.limitar(ini_e - f_e * 4.5, 0.35)
-			heroi.acao("roll", 0.55, 2.5)
+			heroi.rotation.y = atan2(-f_e.x, -f_e.z)
+			heroi.acao("roll", heroi.ROLA_DUR, heroi.ROLA_VEL)
 			invencivel_ate = maxf(invencivel_ate, t + 1.0)
 			buffs["evasao_crit"] = 3
 			var tw_e := create_tween()
 			tw_e.tween_method(func(k: float):
-				var p := ini_e.lerp(fim_e, k)
-				heroi.position = Vector3(p.x, mapa.chao(p), p.z), 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
+				var p := ini_e.lerp(fim_e, heroi.rola_frac(k))
+				heroi.position = Vector3(p.x, mapa.chao(p), p.z), 0.0, 1.0, heroi.ROLA_DUR)
 			_particulas(ini_e + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.7), 14, 2.0, 0.5, 0.15, 0.0, 100.0)
 			E.aviso("Evasão! Próximos 3 golpes críticos", Color(0.8, 0.7, 1.0))
 		"golpe_fatal":
@@ -2024,8 +2025,8 @@ func rolar() -> void:
 	if v.length() > 0.2:
 		dir = Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
 		heroi.rotation.y = atan2(dir.x, dir.z)
-	heroi.acao("roll", 0.55, 2.5)
-	invencivel_ate = t + 0.45
+	heroi.acao("roll", heroi.ROLA_DUR, heroi.ROLA_VEL)
+	invencivel_ate = t + 0.5
 	# esquiva perfeita: rolar no instante em que um golpe ia acertar
 	for m in monstros:
 		if m.vivo() and m.golpe_em > t and m.golpe_em - t < 0.4 and m.position.distance_to(heroi.position) < m.alcance + 2.2:
@@ -2034,8 +2035,8 @@ func rolar() -> void:
 	var tw := create_tween()
 	var ini := heroi.position
 	tw.tween_method(func(k: float):
-		var p := mapa.limitar(ini + dir * 4.2 * k, 0.35)
-		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, 0.45).set_ease(Tween.EASE_OUT)
+		var p := mapa.limitar(ini + dir * 4.4 * heroi.rola_frac(k), 0.35)
+		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, heroi.ROLA_DUR)
 
 func _esquiva_perfeita() -> void:
 	buffs["evasao_crit"] = maxi(int(buffs.get("evasao_crit", 0)), 2)
