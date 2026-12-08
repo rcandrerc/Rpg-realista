@@ -557,6 +557,33 @@ func _medir(dt: float) -> void:
 			fps_min = min(fps_min, Engine.get_frames_per_second())
 	if int(t) % 30 == 0 and int(t - dt) % 30 != 0:
 		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, nome, Engine.get_frames_per_second(), n100])
+		print("CELULAR auto t=%.0f s %s" % [t - entrou_t, JSON.stringify(_auto_por_dentro())])
+
+# O Auto por dentro (2026-12-08: no Galaxy A15 do Test Lab ele ficou no degrau 0 os 10 minutos a 15-20 FPS, e a conta
+# dele, testada com esses números, desce até o degrau 4): o que segura cada janela de AUTO_S (grafico.gd _process) e o
+# que decidir() quer com os números de agora. Só lê; o _motivo que decidir() escreve volta como estava.
+func _auto_por_dentro() -> Dictionary:
+	var gr = m.grafico if m else null
+	if gr == null:
+		return {}
+	var on = m.online
+	var L = m.lentidao
+	var term := int(L.term) if L else -1
+	var folga := float(L.folga) if L else -1.0
+	var bat := float(L.bat) if L else -1.0
+	var t_bom: float = gr._tempo - gr._tranco_t
+	var fps: float = (gr._quadros - gr._tranco_n) / t_bom if t_bom > 1.0 else -1.0
+	var motivo: String = gr._motivo
+	var quer: int = gr.decidir(gr.degrau, -1.0, term, folga, bat, fps)
+	var quer_motivo: String = gr._motivo
+	gr._motivo = motivo
+	return {"auto": gr.auto, "degrau": gr.degrau, "degraus": gr.degraus(), "hz": gr.hz, "hz_agora": gr.ler_hz(), "limite": int(gr.P.get("fps", 0)),
+		"max_fps": Engine.max_fps, "janelas": gr._janelas, "t_auto": snappedf(gr._t_auto, 0.1), "fps_janela": snappedf(fps, 0.1),
+		"trancos": gr._tranco_n, "quer": quer, "quer_motivo": quer_motivo, "motivo": motivo, "sem_40": gr._sem_40,
+		"desceu_s": snappedf(Time.get_ticks_msec() / 1000.0 - gr._desceu_em, 1.0), "etapa": m.etapa, "heroi": m.heroi != null,
+		"cobrindo": bool(on._cobrindo) if on else null, "capa": bool(on.capa.visible) if on and on.capa else null,
+		"aquecer": bool(m.aquecer.cobre) if m.aquecer else null, "term": term, "folga": folga, "bat": bat,
+		"processa": gr.is_processing(), "na_arvore": gr.is_inside_tree(), "pausado": get_tree().paused, "escala_tempo": Engine.time_scale}
 
 static func _pct(a: PackedFloat32Array, q: float) -> float:
 	if a.is_empty():
@@ -596,7 +623,7 @@ func _terminar(erro: String) -> void:
 	if gr:
 		r["qualidade"] = {"nivel": int(gr.nivel), "auto": bool(gr.auto), "degrau": int(gr.degrau), "degraus": int(gr.degraus()),
 			"escala": snappedf(float(gr.P.get("escala", 1.0)), 0.01), "sombra": snappedf(float(gr.P.get("sombra_dist", 0.0)), 0.1) if gr.P.get("sombra", true) else 0.0,
-			"fps": int(Engine.max_fps)}
+			"fps": int(Engine.max_fps), "por_dentro": _auto_por_dentro()}
 	if modo != "passeio":
 		var hi: Dictionary = m.P.hist_info if m.P else {}
 		r["missoes"] = {"feitas": feitas, "puladas": puladas, "toques": n_toque, "agora": str(hi.get("texto", "")),
