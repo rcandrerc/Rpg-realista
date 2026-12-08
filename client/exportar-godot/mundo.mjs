@@ -27,7 +27,7 @@ function lugaresDeBase() {
 }
 import { gerarMascaraMundo } from './mascara_mundo.mjs';
 import { RAIZ } from '@rpg/shared';
-import { montarMundo, MUNDO, TERRAS, LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, PONTES_MUNDO } from '../../shared/mundo.js';
+import { montarMundo, MUNDO, TERRAS, LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, PONTES_MUNDO, CAVERNAS_MUNDO } from '../../shared/mundo.js';
 
 const sim = new Simulacao(MAPA_CLAREIRA), T = sim.terreno;
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
@@ -166,7 +166,7 @@ fs.writeFileSync(new URL('../../godot-prototipo/relevo/longe.png', import.meta.u
     // Parte 4b: o leito dos rios (0-9) e cada rio com o nível da água ponto a ponto e a cachoeira
     rio: Array.from(G.rio).join(''), rios: RIOS_MUNDO.map((r) => ({ id: r.id, nome: r.nome, curva: r.curva, cachoeira: r.cachoeira })), pontes: PONTES_MUNDO }));
   console.log('mundo_grade.json:', G.nx, 'x', G.nz);
-  const mk = gerarMascaraMundo(G, ESTRADAS_MUNDO, MAPA_CLAREIRA);
+  const mk = gerarMascaraMundo(G, ESTRADAS_MUNDO, MAPA_CLAREIRA, CAVERNAS_MUNDO);
   fs.writeFileSync(new URL('../../godot-prototipo/relevo/mundo_mascara.png', import.meta.url), mk.png);
   console.log('mundo_mascara.png:', mk.w + 1, 'x', mk.h + 1);
 }

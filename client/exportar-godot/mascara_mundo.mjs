@@ -9,7 +9,7 @@
 import { dentroDoMapa } from '../../shared/mapa.js';
 import { png } from './longe.mjs';
 
-export function gerarMascaraMundo(G, estradas, M) {
+export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
   const hoje = { areas: M.areas, corredores: M.corredores, raio: M.raio };
   const W = Math.round((G.nx - 1) * G.passo) + 1, H = Math.round((G.nz - 1) * G.passo) + 1;
   const R = new Float32Array(W * H), Gc = new Float32Array(W * H), B = new Float32Array(W * H);
@@ -54,6 +54,19 @@ export function gerarMascaraMundo(G, estradas, M) {
         const cx = a * p[0] + b * kx + d * alvo.x, cz = a * p[1] + b * kz + d * alvo.z;
         pintar(cx, cz, ((E.larg || 4) * (1 - t) + Math.max(1.6, alvo.larg) * t) / 2);
       }
+    }
+  }
+  // 2026-12-08 (revisão do mapa): a trilha de cada caverna do mundo parava no meio da frente plana, ~9 m antes da boca
+  // (grama até a rocha, sem chão batido de quem entra e sai). Continua a terra da ponta da trilha até 1,5 m para dentro
+  // da boca, alargando até a largura dela. Só a pintura do chão.
+  for (const D of cavernas) {
+    const E = estradas.find((e) => e.id === 't_' + D.id), b = D.boca, dir = D.dir;
+    if (!E || !b || !dir) continue;
+    const c = E.curva, p = [c[0], c[c.length - 1]].sort((u, v) => Math.hypot(u[0] - b[0], u[1] - b[1]) - Math.hypot(v[0] - b[0], v[1] - b[1]))[0];
+    const fx = b[0] + dir[0] * 1.5, fz = b[1] + dir[1] * 1.5, d = Math.hypot(fx - p[0], fz - p[1]), n = Math.ceil(d * 2);
+    for (let s = 0; s <= n; s++) {
+      const t = s / n;
+      pintar(p[0] + (fx - p[0]) * t, p[1] + (fz - p[1]) * t, ((E.larg || 2.6) * (1 - t) + 2.8 * t) / 2);
     }
   }
   const linhas = Buffer.alloc(H * (W * 4 + 1));
