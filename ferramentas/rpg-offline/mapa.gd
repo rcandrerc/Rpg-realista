@@ -18,6 +18,7 @@ var nivel_agua := -0.7
 var tem_agua := true
 var lava := false
 var solidos: Array = [] # [Vector2 centro, raio]
+var oclusores: Array = [] # masmorra: [nó, Vector2 centro, raio] que somem quando ficam entre a câmera e ela
 var caixas: Array = [] # Rect2 andáveis (masmorra)
 var pontos := {}
 var ninhos: Array = [] # {pos, nv, qtd, raio, chefe?}
@@ -2084,7 +2085,7 @@ func montar_arena(t: int) -> void:
 	for k in 4:
 		var a := PI * 0.25 + k * PI * 0.5
 		var c := Vector2(cos(a), sin(a)) * 7.5
-		por("res://modelos/masmorra/pillar.gltf", Vector3(c.x, 0, c.y), 0.0, 1.0)
+		oclusores.append([por("res://modelos/masmorra/pillar.gltf", Vector3(c.x, 0, c.y), 0.0, 1.0), c, 0.7])
 		solidos.append([c, 0.6])
 	pontos["entrada"] = Vector3(0, 0, 10)
 	var ps := Vector3(r.position.x + 3.0, 0, 12.0)
@@ -2127,7 +2128,7 @@ func _sala(r: Rect2, grande: bool) -> void:
 		if q.distance_to(r.get_center()) < 4.0:
 			continue
 		var e: String = ["barrel_large", "crates_stacked", "rubble_large"][k % 3]
-		por("res://modelos/masmorra/%s.gltf" % e, Vector3(q.x, 0, q.y), rng.randf() * TAU, 1.0)
+		oclusores.append([por("res://modelos/masmorra/%s.gltf" % e, Vector3(q.x, 0, q.y), rng.randf() * TAU, 1.0), q, 1.1])
 		solidos.append([q, 0.8])
 	if grande:
 		por("res://modelos/masmorra/chest_gold.gltf", Vector3(r.get_center().x, 0, r.position.y + 2.5), 0.0, 1.3)

@@ -1299,6 +1299,20 @@ func _mover_camera(k: float) -> void:
 				break
 			ult = q
 		p = ult
+		# pilar, barril ou caixote entre a câmera e ela some (volta quando sai da frente)
+		var a2m := Vector2(alvo_c.x, alvo_c.z)
+		var segm := Vector2(p.x, p.z) - a2m
+		var Lm := segm.length()
+		for oc in mapa.oclusores:
+			var no: Node3D = oc[0]
+			if not is_instance_valid(no):
+				continue
+			var esconde := false
+			if Lm > 0.5:
+				var relm: Vector2 = (oc[1] as Vector2) - a2m
+				var tm := relm.dot(segm / Lm)
+				esconde = tm > 0.6 and tm < Lm + 1.0 and absf(relm.cross(segm / Lm)) < float(oc[2]) + 0.35
+			no.visible = not esconde
 	if not cam_foco.is_empty():
 		var fm = cam_foco.m
 		if agora() > float(cam_foco.ate) or not is_instance_valid(fm) or not fm.vivo():
