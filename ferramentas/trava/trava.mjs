@@ -53,13 +53,15 @@ export const DADOS = [
 // funções de bot dentro de arquivos que também têm coisa de jogador (André 08/12: "alguma brecha?"): cada método
 // do objeto (2 espaços + nome(...) {) cujo nome termina assim é travado um por um; função NOVA com esse nome também
 // precisa de liberação. O resto do arquivo segue livre.
-const NOME_BOT = /(Amiga|Bot|Bots|LiderNpc|Recruta|Recrutas|Clanpc|SemLider|LiderMissaoRep)$|^(passoBotsNaDungeon|corpoLiderDe|lugarRecrutaAoEntrar|pertoRecrutador)$/;
+const NOME_BOT = /(Amiga|Bot|Bots|LiderNpc|Recruta|Recrutas|Clanpc|SemLider|LiderMissaoRep)$|^(passoBotsNaDungeon|corpoLiderDe|lugarRecrutaAoEntrar)$/;
 export const FUNCOES = {
   'shared/cla.js': NOME_BOT, 'shared/guerra.js': NOME_BOT, 'shared/caravana.js': NOME_BOT,
   'shared/jantar.js': NOME_BOT, 'shared/time-clas.js': NOME_BOT, 'shared/reputacao.js': NOME_BOT,
   'shared/missao-cla.js': NOME_BOT, 'shared/corrida.js': NOME_BOT, 'shared/transporte.js': NOME_BOT,
   'shared/base.js': NOME_BOT, 'server/index.js': NOME_BOT,
 };
+// ficam LIVRES (André 08/12: "o que é do jogador tem que estar livre"): telas e ações do jogador sobre o clã
+const DO_JOGADOR = new Set(['verClasBot', 'claInfoBot', 'elogiarRecruta', 'pocaoMoralRecruta', 'pertoRecrutador', 'tirarRecruta']);
 const METODO = /^  (?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/;
 const chaves_ = (l) => (l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '').match(/\{/g) || []).length
   - (l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '').match(/\}/g) || []).length;
@@ -69,7 +71,7 @@ export function metodos(texto, padrao) {
   const achados = {};
   for (let i = 0; i < L.length; i++) {
     const m = METODO.exec(L[i]);
-    if (!m || !padrao.test(m[1])) continue;
+    if (!m || !padrao.test(m[1]) || DO_JOGADOR.has(m[1])) continue;
     let f = i;
     if (chaves_(L[i]) > 0) { f = i + 1; while (f < L.length && !/^  \}/.test(L[f]) && !METODO.test(L[f])) f++; if (METODO.test(L[f] || '')) f--; }
     (achados[m[1]] ||= []).push(L.slice(i, f + 1).join('\n'));
