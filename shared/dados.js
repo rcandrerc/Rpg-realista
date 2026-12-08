@@ -4286,8 +4286,11 @@ export const VILAS_TERRENO = [
     id: `aurora_${s}`, nome: `Aurora, ${nome}`, nivel: 100, mundo: true, bairro: true,
     area: { x: AURORA.x + dx * 34, z: AURORA.z + dz * 34, rx: 24, rz: 24 }, estradas: [curvaRua('e_aurora')], max: 5 })),
 ];
+// bloqueio: só tira o lote dali; não é rua (o "Ir" do rota.gd e o mapa pulam). Sem isso as faixas da Casa do Comércio
+// de Aurora viravam estradas atravessando as paredes e o herói parava a 7 m do Aurélio (2026-12-08)
+const bloqueio = (e) => { e.bloqueio = true; return e; };
 // a pedra do totem (TOTENS) entra como praça: terreno nenhum em cima dela
-for (const V of VILAS_TERRENO) for (const t of TOTENS.lista) if (Math.hypot(t.x - V.area.x, t.z - V.area.z) < Math.max(V.area.rx, V.area.rz) + 6) V.estradas.push(praca(t.x, t.z, 3));
+for (const V of VILAS_TERRENO) for (const t of TOTENS.lista) if (Math.hypot(t.x - V.area.x, t.z - V.area.z) < Math.max(V.area.rx, V.area.rz) + 6) V.estradas.push(bloqueio(praca(t.x, t.z, 3)));
 // e as peças das mini vilas do mundo grande (ferraria e banca do Porto, banca de Aurora...): terreno nenhum em cima delas
 for (const V of VILAS_TERRENO) for (const W of VILAS_MUNDO) {
   if (Math.hypot(W.x - V.area.x, W.z - V.area.z) > Math.max(V.area.rx, V.area.rz) + W.raio + 6) continue;
@@ -4295,11 +4298,11 @@ for (const V of VILAS_TERRENO) for (const W of VILAS_MUNDO) {
     const M = MODELOS_VILA[c.m];
     // a Casa do Comércio grande (24 x 20) de Aurora fica no canto do Bairro do Noroeste (André 2026-12-08): um círculo em
     // volta dela comia meio bairro (não cabiam mais 5 terrenos); faixas de 3 m que cobrem só o retângulo dela + 1 m
-    if (M.entra) { for (let lz = -M.d / 2; lz <= M.d / 2 + 0.01; lz += 2) V.estradas.push({ largura: 3, pontos: [naPeca(c, -M.w / 2 - 1, lz), naPeca(c, M.w / 2 + 1, lz)] }); continue; }
-    V.estradas.push(praca(c.x, c.z, (M.w == null ? M.r : Math.hypot(M.w, M.d) / 2) + 1));
+    if (M.entra) { for (let lz = -M.d / 2; lz <= M.d / 2 + 0.01; lz += 2) V.estradas.push(bloqueio({ largura: 3, pontos: [naPeca(c, -M.w / 2 - 1, lz), naPeca(c, M.w / 2 + 1, lz)] })); continue; }
+    V.estradas.push(bloqueio(praca(c.x, c.z, (M.w == null ? M.r : Math.hypot(M.w, M.d) / 2) + 1)));
   }
-  if (W.banca) V.estradas.push(praca(W.banca.x, W.banca.z, 3));
-  for (const e of W.enfeites) V.estradas.push(praca(e.x, e.z, (MODELOS_VILA[e.m].r || 0.6) + 1));
+  if (W.banca) V.estradas.push(bloqueio(praca(W.banca.x, W.banca.z, 3)));
+  for (const e of W.enfeites) V.estradas.push(bloqueio(praca(e.x, e.z, (MODELOS_VILA[e.m].r || 0.6) + 1)));
 }
 // a vila de um ponto (o meio do terreno), ou null
 // O maior raio da vila primeiro (2026-12-07, desempenho do servidor): o raio numa direção nunca passa do maior eixo da

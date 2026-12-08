@@ -136,7 +136,7 @@ const mundo = {
   cais: MAPA_CLAREIRA.cais || [], // FASE 3, Parte 7b: cais de madeira dos portos (andar.gd anda por cima; mundo_terreno.gd desenha)
   // FASE 3, Parte 7b: todas as vilas de terreno (a primeira é a de cima), com as estradas que o terreno não pode pegar
   vilasTerreno: VILAS_TERRENO.map((V) => ({ id: V.id, nome: V.nome, x: V.area.x, z: V.area.z, area: V.area, max: V.max, mundo: !!V.mundo, bairro: !!V.bairro,
-    estradas: V.estradas.map((e) => ({ largura: e.largura, pontos: e.pontos.map((p) => [r4(p[0]), r4(p[1])]) })) })),
+    estradas: V.estradas.map((e) => ({ largura: e.largura, pontos: e.pontos.map((p) => [r4(p[0]), r4(p[1])]), ...(e.bloqueio ? { bloqueio: true } : {}) })) })),
 };
 fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.url), JSON.stringify(mundo));
 // Dungeons de grade (André 2026-12-03, shared/dungeon.js): chão e teto em centímetros (Int16), gzip + base64.
