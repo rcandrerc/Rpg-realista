@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"Barra de vida do alvo com o retrato do monstro (borda vermelha no chefe, roxa no elite).",
 		"Ao cair, um anel conta os segundos até voltar e diz para onde ela volta.",
 		"Luvas aparecem nas mãos da Yukmei, com a cor da raridade (dá para provar na mochila).",
+		"Elmo aparece como uma tiara de metal na testa, com a joia na cor da raridade (prata até Raro, ouro do Épico para cima). Não esconde o rosto nem o cabelo.",
 	]],
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",

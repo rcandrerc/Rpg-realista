@@ -14,6 +14,12 @@ var atual := ""
 var acao_ate := 0.0
 var mao: BoneAttachment3D
 var mao_e: BoneAttachment3D
+var cabeca: BoneAttachment3D
+var tiara_no: Node3D = null
+var tiara_atual := -2
+var TIARA_ALT := 0.115
+var TIARA_FRENTE := 0.0
+var TIARA_R := 0.112
 var arma_e: Node3D
 const ADAGA_POS_E := Vector3(0.02, 0.07, 0.02)
 const ADAGA_ROT_E := Vector3(0, 180, 90)
@@ -121,6 +127,9 @@ func _ready() -> void:
 	mao_e = BoneAttachment3D.new()
 	mao_e.bone_name = humano.get("leftHand", "J_Bip_L_Hand")
 	esq.add_child(mao_e)
+	cabeca = BoneAttachment3D.new()
+	cabeca.bone_name = humano.get("head", "J_Bip_C_Head")
+	esq.add_child(cabeca)
 	for m in corpo.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -343,6 +352,62 @@ func reviver() -> void:
 	atual = ""
 	tocar("idle", 0.0)
 
+# ---------------- elmo: tiara de metal na testa (não esconde o rosto nem o cabelo), joia pela raridade ----------------
+const COR_JOIA := [Color(0.75, 0.75, 0.8), Color(0.3, 0.9, 0.4), Color(0.3, 0.55, 1.0), Color(0.75, 0.35, 1.0), Color(1.0, 0.7, 0.2), Color(1.0, 0.25, 0.25)]
+func por_tiara(rar: int) -> void:
+	if rar == tiara_atual:
+		return
+	tiara_atual = rar
+	if tiara_no:
+		tiara_no.queue_free()
+		tiara_no = null
+	if rar < 0 or cabeca == null:
+		return
+	tiara_no = Node3D.new()
+	cabeca.add_child(tiara_no)
+	tiara_no.position = Vector3(0, TIARA_ALT, TIARA_FRENTE)
+	tiara_no.rotation_degrees = Vector3(-12, 0, 0)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.85, 0.75, 0.45) if rar >= 3 else Color(0.78, 0.8, 0.85)
+	metal.metallic = 0.3
+	metal.roughness = 0.35
+	metal.rim_enabled = true
+	metal.rim = 0.4
+	var aro := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = TIARA_R - 0.006
+	tm.outer_radius = TIARA_R
+	tm.rings = 32
+	tm.ring_segments = 8
+	aro.mesh = tm
+	aro.material_override = metal
+	aro.scale = Vector3(1.0, 1.0, 1.12)
+	tiara_no.add_child(aro)
+	# ponta em V na frente com a joia
+	var ponta := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.04, 0.036, 0.008)
+	ponta.mesh = pm
+	ponta.material_override = metal
+	ponta.position = Vector3(0, 0.014, TIARA_R * 1.12 - 0.001)
+	tiara_no.add_child(ponta)
+	var joia := MeshInstance3D.new()
+	var jm := SphereMesh.new()
+	jm.radius = 0.008
+	jm.height = 0.016
+	jm.radial_segments = 12
+	jm.rings = 6
+	joia.mesh = jm
+	var mj := StandardMaterial3D.new()
+	mj.albedo_color = COR_JOIA[clampi(rar, 0, 5)]
+	mj.emission_enabled = true
+	mj.emission = COR_JOIA[clampi(rar, 0, 5)]
+	mj.emission_energy_multiplier = 0.6 + 0.2 * rar
+	mj.roughness = 0.15
+	joia.material_override = mj
+	joia.position = Vector3(0, 0.012, TIARA_R * 1.12 + 0.005)
+	tiara_no.add_child(joia)
+
 # ---------------- luvas: casca fina sobre as mãos (os triângulos presos aos ossos da mão, um pouco para fora) ----------------
 const COR_LUVAS := [Color(0.42, 0.3, 0.2), Color(0.25, 0.4, 0.22), Color(0.22, 0.3, 0.5), Color(0.38, 0.22, 0.48), Color(0.62, 0.48, 0.18), Color(0.55, 0.12, 0.12)]
 var luvas_atual := -2
@@ -503,6 +568,8 @@ func vestir(equip: Dictionary) -> void:
 					_brilho(m, Color(1, 0.3, 0.3))
 			c.queue_free()
 	var ap: Dictionary = E.s.get("aparencia", {})
+	var el = equip.get("elmo")
+	por_tiara(int(el.rar) if el is Dictionary else -1)
 	var lv = equip.get("luvas")
 	por_luvas(int(lv.rar) if lv is Dictionary else -1)
 	var peito = equip.get("peito")
