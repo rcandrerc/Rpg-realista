@@ -5,6 +5,7 @@
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, CLAS_NPC, DUNGEONS } from '../../shared/index.js';
+import { dentroDeDungeon } from '../../shared/dungeon.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA); s.carregarClasNpc(null);
 const j = s.adicionarJogador('J', 'Herói', undefined, { conta: 802 }); j.criando = false; j.ciente = true; j.prog.nivel = 72;
@@ -47,6 +48,21 @@ ok(!j.morto && j.corrida === Cr.id && s.naDungeon(j), 'caiu com o time de pé: r
 { const y0 = j.y, x0 = j.x, z0 = j.z, cima = s.terreno.altura(x0 + 0.3, z0);
   j.cliente = null; j.orcT = null; s.posicaoCliente('J', { x: x0 + 0.3, y: cima, z: z0, ry: 0 });
   ok(s.naDungeon(j) && Math.abs(j.y - y0) < 1, `renasceu na fogueira: a posição lá em cima (y ${cima.toFixed(1)}) não vale, fica lá dentro (y ${j.y.toFixed(1)})`); }
+// André 2026-12-08 ("não morri: andei, bati numa parede e caí lá fora"; log do celular: correção de 47,8 m na parede leste
+// da sala do nó 13): o servidor aceitava um passo dentro da célula de rocha, o chão dele ali é o alto do morro e o herói
+// subia para a superfície, perdia a entrada e a correção levava o app junto. Agora a parede segura no servidor também
+{ const n = D.nos[13]; let x = n.x, ch = null;
+  for (let k = 0; k < 80; k++) { if (!dentroDeDungeon(x + 0.5, n.z, n.y + 0.3)) break; x += 0.5; } // a beira da sala, andando para o leste
+  const yc = s.terreno.altura(x, n.z, n.y);
+  Object.assign(j, { x, y: yc, z: n.z, chao: true, vy: 0 }); j.caverna = { desde: s.tempo }; j.corrida = Cr.id; j.cliente = null; j.orcT = null;
+  s.passo(0.05);
+  const y0 = j.y; let aceitou = 0;
+  for (const dx of [0.2, 0.4, 0.6, 0.9, 1.4]) { s.tempo += 0.3; if (s.posicaoCliente('J', { x: x + dx, y: y0, z: n.z, ry: 1.57, c: j.corrSeq || 0 })) aceitou++; for (let i = 0; i < 6; i++) s.passo(0.05); ch = j.y; }
+  ok(!!j.caverna && j.corrida === Cr.id && s.naDungeon(j) && Math.abs(ch - y0) < 1, `andou contra a parede: segue lá dentro (y ${y0.toFixed(1)} -> ${ch.toFixed(1)}, ${aceitou} passos aceitos)`);
+  // subindo pela rocha aos poucos (menos de 3 m por pacote) também não passa
+  for (let k = 1; k <= 20; k++) { s.tempo += 0.2; s.posicaoCliente('J', { x: x + 0.8, y: y0 + k * 0.8, z: n.z, ry: 1.57, c: j.corrSeq || 0 }); s.passo(0.05); }
+  for (let i = 0; i < 20; i++) s.passo(0.05);
+  ok(!!j.caverna && s.naDungeon(j) && j.y < y0 + 3, `subindo dentro da rocha: segue lá dentro (y ${j.y.toFixed(1)})`); }
 // o time inteiro caído: todos renascem lá dentro (André 2026-12-07: "a primeira morte de renascer lá fora é zoado")
 L.vida = 0; s.morrer(L); j.vida = 0; s.morrer(j);
 for (let i = 0; i < 20 * 15; i++) s.passo(0.05);

@@ -11,7 +11,7 @@
 //   catalisadores e a relíquia em camadas (no máximo 1 por vitória, a mais alta que sair; pity só na mais alta). A 1ª vitória
 //   em cada dungeon garante a relíquia de baixo. Depois de CORRIDA.sair s todos voltam para fora do selo.
 import { CORRIDA, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
-import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon } from './dungeon.js';
+import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon, pertoDaDungeon } from './dungeon.js';
 import { TUNEL, CAVERNA } from './caverna.js';
 import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
 import { HABS, SKILL_MAX, NIVEL_SEM_TOMO } from './progresso.js';
@@ -26,7 +26,7 @@ export const Corrida = {
   gradeDungeon(id) { return DUNGEONS_GRADE.find((D) => D.id === id) || null; },
   corridaDe(j) { return j?.corrida ? this.corridas?.get(j.corrida) || null : null; },
   // dentro da grade de alguma dungeon (abaixo do teto)?
-  naDungeon(c) { return !!dentroDeDungeon(c.x, c.z, (c.y || 0) + 0.3); },
+  naDungeon(c) { return !!pertoDaDungeon(c.x, c.z, (c.y || 0) + 0.3); }, // encostado na parede ainda está lá dentro
   // a corrida ativa do time de j em que ele pode entrar sem passe (ele estava no time quando o líder abriu)
   corridaDoTime(j) {
     if (!this.corridas) return null;
