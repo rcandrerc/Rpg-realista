@@ -1342,11 +1342,21 @@ func _j_heroi() -> void:
 	var c2 := _rolagem(h)
 	c2.add_child(_rotulo("Pontos para distribuir: %d" % int(E.s.pontos), 24, Color(0.5, 1.0, 0.5) if E.s.pontos > 0 else OURO))
 	for a in [["for", "Força", "+2 de ataque"], ["vit", "Vitalidade", "+15 de vida"], ["des", "Destreza", "+0,6 defesa e +0,08% crítico"], ["int", "Inteligência", "+2 dano mágico e +6 mana"]]:
-		var linha := HBoxContainer.new()
-		c2.add_child(linha)
-		var l := _rotulo("%s: %d  (%s)" % [a[1], int(E.s.attr[a[0]]), a[2]], 20)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(l)
+		var linha := _cartao()
+		c2.add_child(linha.get_parent())
+		var ic_a: String = {"for": "atacar", "vit": "cura", "des": "evasao", "int": "magia"}[a[0]]
+		var cor_a: Color = {"for": Color(1, 0.55, 0.45), "vit": Color(0.5, 1.0, 0.55), "des": Color(0.6, 0.85, 1.0), "int": Color(0.8, 0.6, 1.0)}[a[0]]
+		var fig_a := _tile(ic_a, str(int(E.s.attr[a[0]])), "", null, cor_a, Vector2(70, 70))
+		linha.add_child(fig_a)
+		var ca := VBoxContainer.new()
+		ca.alignment = BoxContainer.ALIGNMENT_CENTER
+		ca.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(ca)
+		ca.add_child(_rotulo(String(a[1]), 20, cor_a))
+		var dsc := _rotulo(String(a[2]) + " por ponto", 15, Color(0.8, 0.76, 0.68))
+		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dsc.custom_minimum_size = Vector2(150, 0)
+		ca.add_child(dsc)
 		for n in [1, 10]:
 			var b := _botao("+%d" % n, func():
 				var q: int = min(n, int(E.s.pontos))
@@ -1355,6 +1365,7 @@ func _j_heroi() -> void:
 				E.mexeu()
 				refazer(), E.s.pontos > 0)
 			b.custom_minimum_size = Vector2(64, 46)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			linha.add_child(b)
 	var la := HBoxContainer.new()
 	c2.add_child(la)
