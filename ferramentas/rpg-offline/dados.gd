@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Óleos de arma na Alquimia (nível 20+): por 10 minutos a arma ganha um poder lendário (chama, eco, trovão ou geada), somando ao que ela já tem.",
 		"Mochila: peças melhores que as vestidas aparecem com » e o botão Vestir melhores troca tudo de uma vez (a arma só pelo mesmo tipo).",
 	]],
 	["Novidades de 8 de dezembro (manhã)", [
@@ -463,6 +464,10 @@ const ITENS := {
 	"prato_ensopado": {"nome": "Ensopado de Robalo", "tipo": "poc", "tier": 1, "preco": 80, "cor": Color(0.95, 0.65, 0.4), "comida": {"atk_p": 10.0, "def_p": 10.0}},
 	"prato_moqueca": {"nome": "Moqueca de Garoupa", "tipo": "poc", "tier": 2, "preco": 180, "cor": Color(1.0, 0.5, 0.3), "comida": {"atk_p": 15.0, "hp_p": 15.0}},
 	"prato_banquete": {"nome": "Banquete Dourado", "tipo": "poc", "tier": 3, "preco": 900, "cor": Color(1.0, 0.85, 0.3), "comida": {"atk_p": 20.0, "hp_p": 20.0, "def_p": 20.0, "xp": 20.0}},
+	"oleo_chama": {"nome": "Óleo Flamejante", "tipo": "poc", "tier": 0, "preco": 60, "cor": Color(1.0, 0.5, 0.2), "oleo": "chama"},
+	"oleo_eco": {"nome": "Óleo do Eco", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(0.7, 0.85, 1.0), "oleo": "eco"},
+	"oleo_trovao": {"nome": "Óleo do Trovão", "tipo": "poc", "tier": 2, "preco": 250, "cor": Color(1.0, 0.95, 0.4), "oleo": "trovao"},
+	"oleo_geada": {"nome": "Óleo Gélido", "tipo": "poc", "tier": 3, "preco": 400, "cor": Color(0.5, 0.85, 1.0), "oleo": "geada"},
 	"elixir_xp": {"nome": "Elixir do Saber", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(1.0, 0.9, 0.4), "buff": "xp"},
 	"peixe_lambari": {"nome": "Lambari", "tipo": "mat", "tier": 0, "preco": 6, "cor": Color(0.75, 0.8, 0.85)},
 	"peixe_tilapia": {"nome": "Tilápia", "tipo": "mat", "tier": 0, "preco": 14, "cor": Color(0.7, 0.8, 0.7)},
@@ -502,6 +507,10 @@ static func receitas() -> Array:
 	r.append({"est": "alquimia", "faz": "prato_ensopado", "q": 1, "pede": {"peixe_robalo": 2, "erva_mana": 2}, "ouro": 30, "nv": 50})
 	r.append({"est": "alquimia", "faz": "prato_moqueca", "q": 1, "pede": {"peixe_garoupa": 2, "flor_deserto": 2}, "ouro": 80, "nv": 100})
 	r.append({"est": "alquimia", "faz": "prato_banquete", "q": 1, "pede": {"peixe_dourado": 1, "lirio_gelo": 2, "essencia": 2}, "ouro": 300, "nv": 150})
+	r.append({"est": "alquimia", "faz": "oleo_chama", "q": 1, "pede": {"erva_vida": 3, "essencia": 2}, "ouro": 40, "nv": 20})
+	r.append({"est": "alquimia", "faz": "oleo_eco", "q": 1, "pede": {"erva_mana": 3, "essencia": 3}, "ouro": 120, "nv": 50})
+	r.append({"est": "alquimia", "faz": "oleo_trovao", "q": 1, "pede": {"flor_deserto": 3, "essencia": 4}, "ouro": 300, "nv": 100})
+	r.append({"est": "alquimia", "faz": "oleo_geada", "q": 1, "pede": {"lirio_gelo": 3, "essencia": 5}, "ouro": 600, "nv": 150})
 	r.append({"est": "alquimia", "faz": "elixir_xp", "q": 1, "pede": {"lirio_gelo": 2, "essencia": 3}, "ouro": 60, "nv": 50})
 	r.append({"est": "alquimia", "faz": "essencia", "q": 1, "pede": {"frag_0": 4}, "ouro": 5, "nv": 1})
 	r.append({"est": "alquimia", "faz": "runa", "q": 1, "pede": {"essencia": 10, "barra_prata": 2}, "ouro": 150, "nv": 100})

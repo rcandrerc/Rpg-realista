@@ -192,21 +192,34 @@ func _draw() -> void:
 		_txt("Maestria %d" % int(E.s.get("mestre", 0)), Vector2(214, 108), 15, Color(1.0, 0.85, 0.4))
 	else:
 		_txt("XP %.1f%%" % (kxp * 100.0), Vector2(228, 108), 15, Color(0.8, 0.7, 1.0))
+	# linha de efeitos ativos embaixo do quadro: [texto, cor]
+	var ef := []
 	if E.s.pontos > 0:
-		_txt("+%d pontos" % int(E.s.pontos), Vector2(12, 134), 17, Color(0.5, 1.0, 0.5), true)
+		ef.append(["+%d pontos" % int(E.s.pontos), Color(0.5, 1.0, 0.5)])
 	if E.s.buff_xp > 0.0:
-		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
+		ef.append(["Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Color(1, 0.9, 0.4)])
 	var cm: Dictionary = E.s.get("comida", {})
 	if float(cm.get("resta", 0.0)) > 0.0 and D.ITENS.has(cm.get("id", "")):
-		_txt("%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], Vector2(130 if E.s.buff_xp <= 0.0 else 250, 134), 16, D.ITENS[cm.id].cor)
+		ef.append(["%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], D.ITENS[cm.id].cor])
+	var ol: Dictionary = E.s.get("oleo", {})
+	if float(ol.get("resta", 0.0)) > 0.0 and D.PODERES.has(ol.get("p", "")):
+		ef.append(["Óleo %s %d min" % [D.PODERES[ol.p][0], int(ceil(float(ol.resta) / 60.0))], Color(1, 0.75, 0.45)])
 	if E.relogio < jogo.buffs.get("grito", 0.0):
-		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
+		ef.append(["Grito de Guerra", Color(1, 0.6, 0.3)])
 	elif E.relogio < jogo.buffs.get("furia", 0.0):
-		_txt("Fúria do Gigante", Vector2(240, 134), 16, Color(1, 0.5, 0.3))
+		ef.append(["Fúria do Gigante", Color(1, 0.5, 0.3)])
 	elif E.relogio < jogo.buffs.get("veneno", 0.0):
-		_txt("Lâminas Envenenadas", Vector2(240, 134), 16, Color(0.5, 1.0, 0.5))
+		ef.append(["Lâminas Envenenadas", Color(0.5, 1.0, 0.5)])
 	elif int(jogo.buffs.get("evasao_crit", 0)) > 0:
-		_txt("Crítico x%d" % int(jogo.buffs.evasao_crit), Vector2(240, 134), 16, Color(0.8, 0.7, 1.0))
+		ef.append(["Crítico x%d" % int(jogo.buffs.evasao_crit), Color(0.8, 0.7, 1.0)])
+	var xe := 12.0
+	var ye := 134.0
+	for e in ef:
+		var larg: float = fonte_negrito.get_string_size(String(e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0
+		if xe + larg > 425.0 and xe > 12.0:
+			break
+		_txt(String(e[0]), Vector2(xe, ye), 16, e[1], true)
+		xe += larg
 	# --- missão atual ---
 	_missao()
 	# --- minimapa ---

@@ -431,6 +431,11 @@ func _process(dt: float) -> void:
 		_onda(heroi.position, 3.0, Color(1, 0.85, 0.3))
 	if E.s.buff_xp > 0.0:
 		E.s.buff_xp = max(0.0, float(E.s.buff_xp) - dt)
+	var ol: Dictionary = E.s.get("oleo", {})
+	if float(ol.get("resta", 0.0)) > 0.0:
+		ol.resta = float(ol.resta) - dt
+		if float(ol.resta) <= 0.0:
+			E.aviso("O óleo da arma secou", Color(0.85, 0.8, 0.7))
 	var cm: Dictionary = E.s.get("comida", {})
 	if float(cm.get("resta", 0.0)) > 0.0:
 		cm.resta = float(cm.resta) - dt
@@ -1385,6 +1390,10 @@ func usar_item(id: String) -> void:
 		E.s.contas["pratos"] = int(E.s.contas.get("pratos", 0)) + 1
 		E.mexeu()
 		E.aviso("%s: bônus por 15 min" % it.nome, it.cor)
+	if it.has("oleo"):
+		E.s["oleo"] = {"p": String(it.oleo), "resta": 600.0}
+		E.aviso("%s: a arma ganha o poder %s por 10 min" % [it.nome, D.PODERES[it.oleo][0]], it.cor)
+		_particulas(heroi.position + Vector3(0, 1.0, 0), it.cor, 16, 2.0, 0.6, 0.1, -1.0, 90.0)
 	if it.get("buff", "") == "xp":
 		E.s.buff_xp = float(E.s.buff_xp) + 1800.0
 		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))

@@ -692,6 +692,7 @@ func _descricao(id: String) -> String:
 				for k in d.comida:
 					p.append("+%d%% de %s" % [int(d.comida[k]), {"atk_p": "ataque", "hp_p": "vida", "def_p": "defesa", "xp": "experiência", "regen": "regeneração"}.get(k, k)] if k != "regen" else "+%d de regeneração" % int(d.comida[k]))
 				return "Prato: %s por 15 minutos. Só vale um prato por vez." % ", ".join(p)
+			if d.has("oleo"): return "Óleo de arma: por 10 minutos a arma ganha o poder %s (%s). Só vale um óleo por vez." % [D.PODERES[d.oleo][0], D.PODERES[d.oleo][1]]
 			return "+50% de experiência por 30 minutos."
 		"chave":
 			return "Abre um andar da %s (Portal das Masmorras)." % D.MASMORRAS[d.tier]
@@ -1338,6 +1339,7 @@ const GUIA := [
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
 	["Saque automático", "Na Loja (aba de vender), o botão Saque automático escolhe o que fazer com peças Comuns ou Incomuns que caem dos monstros: guardar, vender na hora ou desmontar em essência e fragmentos. Peça melhor que a que você veste sempre vai para a mochila."],
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
+	["Óleos de arma", "Na Alquimia (nível 20+) faça óleos com ervas e essência. Use pela mochila: por 10 minutos a arma ganha um poder lendário (Chama, Eco, Trovão ou Geada), somando com o poder que a arma já tiver."],
 	["Esquiva perfeita", "Role (botão de rolar) bem na hora em que um monstro vai acertar: o tempo desacelera e os próximos 2 golpes são críticos garantidos."],
 	["Procurados", "Todo Quadro de Caçadas novo traz um procurado: um monstro com nome, bem mais forte, que aparece longe quando você entra no mundo dele (mira vermelha no minimapa). A recompensa é o triplo de uma caçada, com pedra rúnica."],
 	["Auras", "Em Herói > Aparência, escolha uma aura: faíscas coloridas em volta da Yukmei. Cada uma é liberada por um marco (nível 100, 150, 200 e 300, 15 conquistas, onda 30 na Arena, fechar o Véu)."],
