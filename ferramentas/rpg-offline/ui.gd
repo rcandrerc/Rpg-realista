@@ -5,6 +5,7 @@ const D = preload("res://dados.gd")
 const CabeloTroca = preload("res://cabelo_troca.gd")
 const RoupaTroca = preload("res://roupa_troca.gd")
 const E = preload("res://estado.gd")
+const Npc = preload("res://npc.gd")
 
 const OURO := Color(0.86, 0.72, 0.42)
 const TEXTO := Color(1, 0.94, 0.8)
@@ -433,6 +434,47 @@ func _j_descanso() -> void:
 const COR_FALA := {"Tomás": Color(0.55, 0.75, 1.0), "Selene": Color(0.75, 0.6, 1.0), "Brunilda": Color(1.0, 0.6, 0.35),
 	"Otávio": Color(1.0, 0.85, 0.35), "Íris": Color(0.55, 0.95, 0.6)}
 const PAPEL_FALA := {"Tomás": "guarda da vila", "Selene": "alquimista", "Brunilda": "ferreira", "Otávio": "mercador", "Íris": "batedora"}
+# rosto de quem fala: o próprio morador, de perto, numa janelinha 3D
+const APARENCIA_FALA := {
+	"Brunilda": ["Superhero_Female_FullBody", "Female_Peasant", ["Hair_Buns", "Eyebrows_Female"], Color(0.42, 0.26, 0.16)],
+	"Otávio": ["Superhero_Male_FullBody", "Male_Peasant", ["Hair_Beard", "Hair_Buzzed", "Eyebrows_Regular"], Color(0.3, 0.2, 0.12)],
+	"Selene": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Long", "Eyebrows_Female"], Color(0.92, 0.78, 0.5)],
+	"Tomás": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_SimpleParted", "Eyebrows_Regular"], Color(0.12, 0.1, 0.08)],
+	"Íris": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Buns", "Eyebrows_Female"], Color(0.1, 0.08, 0.07)],
+}
+func _retrato(quem: String) -> Control:
+	var caixa := SubViewportContainer.new()
+	caixa.custom_minimum_size = Vector2(190, 210)
+	caixa.stretch = true
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	caixa.add_child(vp)
+	var ap: Array = APARENCIA_FALA.get(quem, [])
+	if ap.is_empty():
+		return caixa
+	var n = Npc.new()
+	vp.add_child(n)
+	n.montar(ap[0], ap[1], ap[2], ap[3])
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	vp.add_child(cam)
+	cam.position = Vector3(0.25, 1.62, 1.35)
+	cam.look_at_from_position(cam.position, Vector3(0, 1.5, 0))
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-30, 35, 0)
+	luz.light_energy = 1.2
+	vp.add_child(luz)
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.background_mode = Environment.BG_CLEAR_COLOR
+	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.environment.ambient_light_color = Color(0.75, 0.7, 0.65)
+	amb.environment.ambient_light_energy = 0.7
+	vp.add_child(amb)
+	return caixa
+
 func _j_dialogo() -> void:
 	var p := PanelContainer.new()
 	raiz.add_child(p)
@@ -440,17 +482,22 @@ func _j_dialogo() -> void:
 	var larg: float = minf(1000.0, tela.x - 40)
 	p.position = Vector2((tela.x - larg) * 0.5, tela.y - 300)
 	p.size = Vector2(larg, 270)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	p.add_child(hb)
+	var quem: String = dados.get("quem", "")
+	hb.add_child(_retrato(quem))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
-	var quem: String = dados.get("quem", "")
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(v)
 	var topo := HBoxContainer.new()
 	v.add_child(topo)
 	topo.add_child(_rotulo(quem, 30, COR_FALA.get(quem, OURO)))
 	topo.add_child(_rotulo("  " + PAPEL_FALA.get(quem, ""), 20, Color(0.75, 0.7, 0.6)))
 	var tx := _rotulo(String(dados.get("texto", "")), 23)
 	tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tx.custom_minimum_size = Vector2(larg - 40, 110)
+	tx.custom_minimum_size = Vector2(larg - 250, 110)
 	v.add_child(tx)
 	var m: Dictionary = E.missao_atual()
 	var baixo := HBoxContainer.new()
