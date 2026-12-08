@@ -548,6 +548,13 @@ func _draw() -> void:
 	if jogo.heroi.morto:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.1, 0, 0, 0.45))
 		_txt("Você caiu", Vector2(0, s.y * 0.45), 56, Color(1, 0.5, 0.45), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		# contagem até voltar, num anel que vai enchendo
+		var falta_m: float = maxf(0.0, jogo.morto_ate - jogo.agora())
+		var cr := Vector2(s.x * 0.5, s.y * 0.45 + 70)
+		draw_circle(cr, 30, Color(0, 0, 0, 0.5))
+		draw_arc(cr, 30, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - falta_m / 3.5), 40, Color(1, 0.6, 0.5), 5.0)
+		_txt("%d" % ceili(falta_m), cr + Vector2(-30, 9), 26, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 60)
+		_txt("Voltando" + (" para a vila" if jogo.lugar == "masmorra" else " à entrada") + " · perde 5% da experiência do nível", Vector2(0, s.y * 0.45 + 130), 18, Color(1, 0.85, 0.8), true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	_txt("%d FPS" % fps, Vector2(s.x - 70, s.y - 8), 13, Color(1, 1, 1, 0.5))
 
 func _seta_missao() -> void:
@@ -841,7 +848,7 @@ const _IC_AVISO := [["Conquista", "reliquia_epica"], ["Missão", "tomo"], ["Maes
 	["Lua de Sangue", "furia"], ["Chefe", "golpe_fatal"], ["chefe", "golpe_fatal"], ["Elite", "golpe_fatal"], ["Relíquia", "reliquia_epica"],
 	["Título", "reliquia_epica"], ["Expedição", "cavalo"], ["Horta", "semente"], ["colheu", "semente"], ["Pesca", "lambari"], ["peixe", "lambari"],
 	["Cerco", "grito"], ["onda", "grito"], ["Onda", "grito"], ["Baú", "couro"], ["baú", "couro"], ["Amizade", "ensopado"], ["presente", "ensopado"],
-	["Encomenda", "tomo"], ["Caçada", "tomo"], ["Procurado", "golpe_fatal"], ["Arena", "golpe_fatal"], ["Masmorra", "passe_velados"], ["andar", "passe_velados"],
+	["Encomenda", "tomo"], ["Caçada", "tomo"], ["Procurado", "golpe_fatal"], ["procurado", "golpe_fatal"], ["viagem", "passe_cristal"], ["caiu", "golpe_fatal"], ["Arena", "golpe_fatal"], ["Masmorra", "passe_velados"], ["andar", "passe_velados"],
 	["Estrela", "nova"], ["poção", "pocao"], ["Poção", "pocao"], ["Vida", "cura"], ["vida", "cura"], ["ouro", "passe_forja"], ["Ouro", "passe_forja"],
 	["XP", "pocao_xp"], ["experiência", "pocao_xp"], ["Talento", "furia"], ["habilidade", "laminas"], ["Habilidade", "laminas"], ["Esquiva", "evasao"], ["esquiva", "evasao"]]
 func _ic_aviso(t: String) -> String:
