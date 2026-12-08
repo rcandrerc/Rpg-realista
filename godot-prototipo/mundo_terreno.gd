@@ -50,11 +50,24 @@ func _ready() -> void:
 		_gravando = false
 		_guardar()
 	_mar_aberto()
+	var t_obras := Time.get_ticks_msec()
+	_obras_lidas = _ler_obras()
+	_gravando_obras = _obras_lidas == null and OS.get_environment("CAIS_VELHO") == ""
 	_cais()
+	t_obras -= Time.get_ticks_msec()
 	_olhar(true) # o chão que já aparece na primeira tela (o resto da margem vem aos poucos, um pedaço por quadro)
 	_rios()
 	_pontes()
+	t_obras += Time.get_ticks_msec()
 	_minas_grandes()
+	if _gravando_obras: # (o cais velho, CAIS_VELHO só da foto, não vai para a guarda)
+		_guardar_obras()
+	_gravando_obras = false
+	if not Engine.has_meta("obras_teste"): # (obras_guarda.gd compara as listas dos dois jeitos)
+		_arrays_obra = {}
+	Engine.set_meta("guarda_obras", [0 if _obras_lidas == null else 1, Time.get_ticks_msec() - t_obras])
+	_obras_lidas = null
+	_obras_feitas = []
 
 # ---------- Só o que está perto (André 2026-12-08: "carrega só o que o jogador vê, com uma margem para ir carregando
 # antes de ele chegar"). Do mundo inteiro ficam montados só o chão de longe (grade de 16 m, ~1/10 dos vértices) e o
@@ -245,6 +258,99 @@ func _guardar() -> void:
 		Guarda.gravar(GUARDA, Guarda.chave(GUARDA_VERSAO), _guarda)
 	_guarda = []
 
+# ---------- Guarda das obras (Parte 3 do mundo por pedaços, André 2026-12-08): os cais com o armazém e as minas
+# abandonadas saem de centenas de caixas e cilindros juntados um a um (~0,15 s no PC, mais de 1 s no celular, toda
+# abertura). A conta só depende do mapa (mundo.json e a grade) e do desenho (OBRAS_VERSAO, guarda-chao.mjs cobra):
+# na primeira abertura monta como sempre e grava as malhas prontas; nas outras só lê. O mesmo nó, as mesmas malhas e os
+# mesmos materiais. Os barquinhos (o molde vem do transporte.gd) e a altura do armazém (casas e sólidos) continuam na hora.
+const OBRAS := "user://obras_mundo.bin"
+const OBRAS_VERSAO := 1 # suba quando mudar o desenho dos cais, do armazém ou das minas (guarda-chao.mjs confere)
+var _obras_lidas = null # o que veio da guarda (Array) ou null: monta agora
+var _obras_feitas: Array = [] # [grupo, índice do cais, nó] montados agora (vão para a guarda)
+
+var _gravando_obras := false
+var _arrays_obra := {} # MeshInstance3D -> as listas da malha (o que vai para a guarda, sem ler de volta da placa)
+
+func _obra(no: Node3D, grupo: String, ic: int) -> void:
+	if _gravando_obras:
+		_obras_feitas.append([grupo, ic, no])
+
+# o mesmo que st.commit() (SurfaceTool::commit = commit_to_arrays + add_surface_from_arrays + o material), guardando
+# as listas: da guarda a malha sai pela mesma conta, igual bit a bit
+func _malha_obra(mi: MeshInstance3D, st: SurfaceTool, mat: Material) -> ArrayMesh:
+	var a := st.commit_to_arrays()
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	if mat != null:
+		am.surface_set_material(0, mat)
+	if _gravando_obras:
+		_arrays_obra[mi] = a
+	return am
+
+func _ler_obras():
+	if OS.get_environment("OBRAS_SEM_GUARDA") != "" or OS.get_environment("CAIS_VELHO") != "":
+		return null
+	var l = Guarda.ler(OBRAS, Guarda.chave(OBRAS_VERSAO))
+	if typeof(l) != TYPE_ARRAY:
+		return null
+	for e in l:
+		if typeof(e) != TYPE_ARRAY or e.size() != 5 or typeof(e[4]) != TYPE_ARRAY:
+			return null
+		for ms in e[4]:
+			if typeof(ms) != TYPE_ARRAY or ms.size() != 4 or typeof(ms[0]) != TYPE_ARRAY:
+				return null
+	return l
+
+func _guardar_obras() -> void:
+	var inv := {}
+	for k in _mats_cais:
+		inv[_mats_cais[k]] = k
+	var l: Array = []
+	for o in _obras_feitas:
+		var no: Node3D = o[2]
+		var malhas: Array = []
+		for mi in no.get_children():
+			if not (mi is MeshInstance3D) or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+				return # algo fora do jeito de sempre: não guarda (monta de novo na próxima)
+			var mat = "#terra" if mi.material_override != null else inv.get(mi.mesh.surface_get_material(0), "")
+			if mat == "":
+				return
+			if not _arrays_obra.has(mi):
+				return
+			malhas.append([_arrays_obra[mi], mat, mi.visibility_range_end, int(mi.cast_shadow)])
+		l.append([o[0], int(o[1]), str(no.name), no.transform, malhas])
+	Guarda.gravar(OBRAS, Guarda.chave(OBRAS_VERSAO), l)
+
+# monta as obras de um grupo com as malhas da guarda (na mesma ordem em que nasceriam)
+func _por_obras(grupo: String) -> void:
+	var lista: Array = T.m.get("cais", [])
+	for e in _obras_lidas:
+		if e[0] == "cais" and grupo == "cais" or e[0] == "armazem" and grupo == "cais" or e[0] == grupo and grupo == "mina":
+			var no := Node3D.new()
+			no.name = "armazem" if e[0] == "armazem" else str(e[2])
+			no.transform = e[3]
+			var ic := int(e[1])
+			if e[0] == "armazem" and ic >= 0 and ic < lista.size() and lista[ic].has("loja"):
+				var L: Dictionary = lista[ic].loja
+				no.position.y = T.altura(float(L.x), float(L.z)) # casas e sólidos: na hora, como antes
+			add_child(no)
+			for ms in e[4]:
+				var am := ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ms[0])
+				var mi := MeshInstance3D.new()
+				if Engine.has_meta("obras_teste"):
+					_arrays_obra[mi] = ms[0]
+				if ms[1] == "#terra":
+					mi.material_override = _mat_terra()
+				else:
+					am.surface_set_material(0, _mat_cais(str(ms[1])))
+				mi.mesh = am
+				mi.visibility_range_end = float(ms[2])
+				mi.cast_shadow = int(ms[3]) as GeometryInstance3D.ShadowCastingSetting
+				no.add_child(mi)
+			if e[0] == "cais" and ic >= 0 and ic < lista.size():
+				_barquinhos.call_deferred(no, lista[ic])
+
 func _exit_tree() -> void:
 	_exit_tree_perto()
 	Guarda.esperar()
@@ -284,8 +390,11 @@ func _cais() -> void:
 	if OS.get_environment("CAIS_VELHO") == "": # o cais do mercante (André 2026-11-28); CAIS_VELHO=1 só para comparar na foto
 		# continuam todos na entrada (André 2026-12-08: o que foi carregado de propósito para não travar fica): cada cais
 		# leva ~30 ms no PC para montar, um tranco se nascesse no meio do caminho
-		for c in lista:
-			_cais_porto(c)
+		if _obras_lidas != null:
+			_por_obras("cais")
+			return
+		for i in lista.size():
+			_cais_porto(lista[i], i)
 		return
 	for c in lista:
 		var no := Node3D.new()
@@ -826,9 +935,8 @@ func _cil_c(k: String, r: float, h: float, pos: Vector3, b := Basis(), seg := 10
 func _fechar(no: Node3D, alcance: float) -> void:
 	for k in _sts:
 		var st: SurfaceTool = _sts[k]
-		st.set_material(_mat_cais(k))
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = _malha_obra(mi, st, _mat_cais(k)) # (= st.commit() com o material)
 		mi.visibility_range_end = alcance
 		if k == "corda" or k == "chama":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -882,12 +990,13 @@ func _tocha(pos: Vector3) -> void:
 	fogo.rings = 1
 	_peca("chama", fogo, Transform3D(Basis(), pos + Vector3(0, 1.97, 0)))
 
-func _cais_porto(c: Dictionary) -> void:
+func _cais_porto(c: Dictionary, ic := -1) -> void:
 	var no := Node3D.new()
 	no.name = str(c.id)
 	no.position = Vector3(float(c.x), 0.0, float(c.z))
 	no.rotation.y = float(c.ry)
 	add_child(no)
+	_obra(no, "cais", ic)
 	var w: float = c.w
 	var d: float = c.d
 	var y1: float = c.y1
@@ -966,7 +1075,7 @@ func _cais_porto(c: Dictionary) -> void:
 	_fechar(no, 220.0)
 	_barquinhos.call_deferred(no, c) # o transporte.gd (modelo do barquinho) pode nascer depois
 	if c.has("loja"):
-		_armazem(c.loja)
+		_armazem(c.loja, ic)
 
 # o ponto (no espaço do cais) cai em terra firme?
 func _em_terra(no: Node3D, p: Vector3) -> bool:
@@ -989,13 +1098,14 @@ func _barquinhos(no: Node3D, c: Dictionary) -> void:
 	_fechar(no, 120.0)
 
 # o armazém aberto do mercador: a origem é o lugar dele (atrás do balcão), olhando para o cais (+z)
-func _armazem(L: Dictionary) -> void:
+func _armazem(L: Dictionary, ic := -1) -> void:
 	var no := Node3D.new()
 	no.name = "armazem"
 	var y0: float = T.altura(float(L.x), float(L.z))
 	no.position = Vector3(float(L.x), y0, float(L.z))
 	no.rotation.y = float(L.ry)
 	add_child(no)
+	_obra(no, "armazem", ic)
 	var fr := 1.45 # frente (aberta)
 	var fu := -3.05 # fundo
 	var lx := 3.0 # meia largura
@@ -1075,6 +1185,9 @@ func _armazem(L: Dictionary) -> void:
 # picareta largada. As medidas batem com MINA_ABANDONADA (colisão no servidor): x de lado, z a partir da borda (raio r)
 # na direção da entrada. Tudo junto por material (poucas malhas por mina, celular).
 func _minas_grandes() -> void:
+	if _obras_lidas != null:
+		_por_obras("mina")
+		return
 	for mn in T.m.get("mina", []):
 		if not mn.get("grande", false) or mn.get("boca") == null:
 			continue
@@ -1087,6 +1200,7 @@ func _minas_grandes() -> void:
 		if espelho: # a da ilha (André 2026-12-05: "muito parecida... só muda um pouquinho"): o conjunto virado de lado
 			no.scale = Vector3(-1.0, 1.0, 1.0)
 		add_child(no)
+		_obra(no, "mina", -1)
 		_mina_abandonada(no, float(mn.r), "min_cristal" if str(mn.tipo) == "cristal" else "min_ferro", espelho)
 
 # chão (y local) no ponto (x, z a partir da borda) do conjunto
@@ -1199,6 +1313,15 @@ func _lanterna(pos: Vector3) -> void:
 		_bx("ferro", Vector3(0.025, 0.3, 0.025), pos + q + Vector3(0.0, 0.18, 0.0))
 	_cil_c("chama", 0.07, 0.2, pos + Vector3(0.0, 0.16, 0.0), Basis(), 6, 0.05)
 
+func _mat_terra() -> StandardMaterial3D:
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = load("res://modelos/stony_dirt_path.jpg")
+	mt.albedo_color = Color(0.78, 0.7, 0.62)
+	mt.vertex_color_use_as_albedo = true
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	mt.roughness = 1.0
+	return mt
+
 # o chão pisado de terra e cascalho na frente da entrada (some aos poucos na grama, borda macia)
 func _chao_terra(no: Node3D, r: float) -> void:
 	var st := SurfaceTool.new()
@@ -1229,15 +1352,9 @@ func _chao_terra(no: Node3D, r: float) -> void:
 			st.add_index(a + nx + 2)
 			st.add_index(a + nx + 1)
 	st.generate_normals()
-	var mt := StandardMaterial3D.new()
-	mt.albedo_texture = load("res://modelos/stony_dirt_path.jpg")
-	mt.albedo_color = Color(0.78, 0.7, 0.62)
-	mt.vertex_color_use_as_albedo = true
-	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	mt.roughness = 1.0
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = mt
+	mi.mesh = _malha_obra(mi, st, null)
+	mi.material_override = _mat_terra()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 200.0
 	no.add_child(mi)
