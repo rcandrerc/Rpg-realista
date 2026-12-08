@@ -124,9 +124,11 @@ rodada('3 (queda + sair no meio + voltar)', 813, (R, st) => {
   j.vida = 0; s.morrer(j); seg(s, 15);
   ok(!j.morto && j.corrida === C.id && s.naDungeon(j), '3: caiu e renasceu lá dentro, na fogueira');
   j.vida = j.vidaMax;
-  j.combateAte = s.tempo + 5; s.sairDungeonPedido('J'); seg(s, 0.5);
-  ok(s.naDungeon(j) && j.corrida === C.id, '3: em luta o botão não tira (avisa para sair quando a luta acabar)');
-  seg(s, 6); s.sairDungeonPedido('J'); seg(s, 1);
+  // em luta: monstro vivo do lado (a mesma regra do app para mostrar o botão)
+  const e = s.inimigos.find((x) => !x.morto); const guard = { x: e.x, y: e.y, z: e.z };
+  Object.assign(e, { x: j.x + 3, y: j.y, z: j.z }); s.sairDungeonPedido('J');
+  ok(s.naDungeon(j) && j.corrida === C.id, '3: com monstro vivo do lado o botão não tira (avisa para sair quando a luta acabar)');
+  Object.assign(e, guard); seg(s, 1); s.sairDungeonPedido('J'); seg(s, 1);
   ok(fora(s, j), '3: fora de luta o botão tirou o herói no meio da corrida');
   seg(s, 5);
   ok(s.corridas.has(C.id), '3: a corrida segue aberta (ele pode voltar)');

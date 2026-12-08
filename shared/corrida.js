@@ -236,7 +236,9 @@ export const Corrida = {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando || !j.caverna) return false;
     const aviso = (texto) => { this.evento({ t: 'aviso', para: id, texto }); return false; };
     if (!this.naDungeon(j)) return aviso('Você não está dentro de uma dungeon');
-    if ((j.combateAte || 0) > this.tempo) return aviso('Em luta! Saia da dungeon quando a luta acabar');
+    // em luta = monstro vivo a até CORRIDA.sairLivre m, na mesma altura (o app esconde o botão com a mesma regra: main.gd monstro_perto)
+    const L = CORRIDA.sairLivre ?? 10;
+    if (this.inimigos.some((e) => !e.morto && Math.abs((e.y || 0) - (j.y || 0)) < 4 && Math.hypot(e.x - j.x, e.z - j.z) < L)) return aviso('Em luta! Saia da dungeon quando a luta acabar');
     const C = this.corridaDe(j);
     // sem corrida (acabou, ou nunca teve): a dungeon de onde ele está, para sair pelo túnel certo e não pelo da Montanha
     const def = C?.def || DUNGEONS.find((d) => DUNGEONS_GRADE.some((D) => D.id === d.id && pertoDaDungeon(j.x, j.z, (j.y || 0) + 0.3) && noDungeon(D, j.x, j.z)));

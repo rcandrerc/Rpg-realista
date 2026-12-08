@@ -3320,6 +3320,16 @@ func _tentar(qual: String) -> bool:
 func barra_atual() -> Array:
 	return P.prog.barras[P.barra_de(h.modo)]
 
+# algum monstro vivo a até r m do herói, na mesma altura (botão Sair da dungeon: a mesma regra do servidor,
+# shared/corrida.js sairDungeonPedido; antes o app olhava "em combate" e o servidor outra coisa, e o botão aparecia sem sair)
+const SAIR_DG_LIVRE := 10.0
+func monstro_perto(r: float) -> bool:
+	for e in inimigos_perto:
+		if vivo(e) and is_instance_valid(e.no) and absf(e.no.position.y - heroi.position.y) < 4.0 \
+				and Vector2(e.no.position.x - heroi.position.x, e.no.position.z - heroi.position.z).length() < r:
+			return true
+	return false
+
 func vivo(e) -> bool:
 	return e is Dictionary and e.estado != "morto"
 
@@ -4280,7 +4290,7 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 		# Sair da dungeon (André 2026-12-08: "tô aqui na sala preso, sem botão de sair da dungeon"): dentro de uma dungeon
 		# de grade, vivo e fora de luta, o botão leva para fora do selo (o servidor confere: shared/corrida.js sairDungeonPedido)
-		hud.mostrar_botao("sair_dg", h.morto <= 0.0 and mov.selo_aberto and not hud.em_combate \
+		hud.mostrar_botao("sair_dg", h.morto <= 0.0 and mov.selo_aberto and not monstro_perto(SAIR_DG_LIVRE) \
 			and mov.na_dungeon(heroi.position.x, heroi.position.z, heroi.position.y))
 	# lobo: o botão só aparece depois da missão que amansa o lobo (André 2026-11-11: "tira o botão de montaria enquanto
 	# não tiver liberado"). Montado continua aparecendo, para poder descer.
