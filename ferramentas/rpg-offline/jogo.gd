@@ -471,6 +471,7 @@ func _process(dt: float) -> void:
 	elif lugar == "mundo":
 		_procurado_tick(t)
 		_rico_tick(t)
+		_tesouro_x_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
@@ -1380,6 +1381,8 @@ func usar_pocao() -> void:
 
 func usar_item(id: String) -> void:
 	var it: Dictionary = D.ITENS[id]
+	if it.has("mapa_x") and not _ler_diario():
+		return
 	if not E.gastar({id: 1}):
 		return
 	var st := E.stats()
@@ -1896,6 +1899,8 @@ func _matou(m: Monstro) -> void:
 		_saque_mat("essencia", 1 + (3 if m.chefe else 0))
 	if randf() < 0.04:
 		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
+	if randf() < (0.25 if m.chefe else (0.05 if m.elite else 0.004)) * sorte:
+		_saque_mat("mapa_tesouro", 1)
 	if m.chefe and randf() < 0.5:
 		_saque_mat("runa", 1)
 	if m.has_meta("eco"):
@@ -2051,6 +2056,8 @@ func _abrir_tesouro(e: Dictionary) -> void:
 		_saque_mat("runa", 1)
 	if randf() < 0.3:
 		_saque_mat("chave_%d" % tier, 1)
+	if randf() < 0.25:
+		_saque_mat("mapa_tesouro", 1)
 	if randf() < 0.6:
 		var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
 		var it := E.gerar_equip(bases.pick_random(), nv, E.sortear_rar(1.0 + st.sorte / 100.0))
@@ -4350,6 +4357,177 @@ func _procurado_tick(t: float) -> void:
 	m.set_meta("procurado", true)
 	procurado = m
 	E.aviso("O procurado %s está neste mundo! (marca vermelha no mapa)" % m.nome, Color(1, 0.4, 0.3))
+
+# ---------- Diário do Explorador: marca um X num mundo; chegando lá ela cava um baú ----------
+var _tx_guardas := []
+var _tx_cavando := false
+func tesouro_x_pos():
+	var x: Dictionary = E.s.get("tesouro_x", {})
+	if x.is_empty() or lugar != "mundo" or int(x.get("mundo", -1)) != tier:
+		return null
+	return Vector3(float(x.pos[0]), 0.0, float(x.pos[1]))
+
+# devolve false se não deu para ler (aí o diário não é gasto)
+func _ler_diario() -> bool:
+	if lugar != "mundo":
+		E.aviso("Leia o Diário do Explorador em um dos mundos.", Color(1, 0.6, 0.4))
+		som("erro")
+		return false
+	if tesouro_x_pos() != null:
+		E.aviso("Você já tem um X marcado neste mundo. Cave esse primeiro!", Color(1, 0.6, 0.4))
+		som("erro")
+		return false
+	var cand := []
+	for n in mapa.ninhos:
+		if n.get("chefe", false):
+			continue
+		var dn: float = Vector2(n.pos.x - heroi.position.x, n.pos.z - heroi.position.z).length()
+		if dn > 45.0 and dn < 150.0:
+			cand.append(n)
+	if cand.is_empty():
+		for n in mapa.ninhos:
+			if not n.get("chefe", false):
+				cand.append(n)
+	if cand.is_empty():
+		return false
+	var ni: Dictionary = cand.pick_random()
+	var p: Vector3 = mapa.limitar(ni.pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), 1.0)
+	E.s["tesouro_x"] = {"mundo": tier, "pos": [p.x, p.z]}
+	_tx_guardas = []
+	E.aviso("O diário fala de um tesouro enterrado. Um X vermelho apareceu no mapa!", Color(1, 0.75, 0.4))
+	return true
+
+var _tx_no: Node3D = null
+func _tesouro_x_tick(t: float) -> void:
+	var p = tesouro_x_pos()
+	if p == null or (_tx_no and is_instance_valid(_tx_no) and _tx_no.get_parent() != mapa):
+		if _tx_no and is_instance_valid(_tx_no):
+			_tx_no.queue_free()
+		_tx_no = null
+	if p == null:
+		return
+	if _tx_no == null or not is_instance_valid(_tx_no):
+		_tx_no = _marca_tesouro(Vector3(p.x, mapa.chao(p), p.z))
+	if _tx_cavando or heroi.morto:
+		return
+	var vivos := 0
+	for g in _tx_guardas:
+		if is_instance_valid(g) and g.vivo():
+			vivos += 1
+	if vivos > 0:
+		return
+	if Vector2(p.x - heroi.position.x, p.z - heroi.position.z).length() > 2.6 or heroi.ocupado() or t < em_luta_ate:
+		return
+	_tx_cavando = true
+	_virar(Vector3(p.x, heroi.position.y, p.z))
+	var dur := heroi.acao("minerar", 1.15, 1.15)
+	_particulas(Vector3(p.x, mapa.chao(p) + 0.2, p.z), Color(0.45, 0.32, 0.2), 14, 2.5, 0.7, 0.12, -8.0, 60.0)
+	_agendar(t + dur, func(): _tesouro_x_cavar(p))
+
+# monte de terra com um X e um brilho dourado subindo
+func _marca_tesouro(pc: Vector3) -> Node3D:
+	var no := Node3D.new()
+	no.position = pc
+	mapa.add_child(no)
+	var monte := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.7
+	sm.height = 0.5
+	sm.radial_segments = 12
+	sm.rings = 6
+	monte.mesh = sm
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(0.36, 0.25, 0.15)
+	mt.roughness = 1.0
+	monte.material_override = mt
+	monte.position.y = 0.05
+	no.add_child(monte)
+	for k in 2:
+		var tr := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.9, 0.04, 0.14)
+		tr.mesh = bx
+		tr.material_override = _mat_brilho(Color(0.9, 0.15, 0.08))
+		tr.position.y = 0.31
+		tr.rotation.y = PI * 0.25 + k * PI * 0.5
+		no.add_child(tr)
+	var brilho := CPUParticles3D.new()
+	brilho.amount = 14
+	brilho.lifetime = 1.8
+	brilho.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	brilho.emission_sphere_radius = 0.5
+	brilho.direction = Vector3(0, 1, 0)
+	brilho.spread = 15.0
+	brilho.initial_velocity_min = 0.8
+	brilho.initial_velocity_max = 1.6
+	brilho.gravity = Vector3(0, 0.3, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.16, 0.16)
+	var m := _mat_brilho(Color(1.0, 0.8, 0.3))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	q.material = m
+	brilho.mesh = q
+	brilho.position.y = 0.4
+	no.add_child(brilho)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.8, 0.4)
+	luz.omni_range = 4.0
+	luz.light_energy = 1.2
+	luz.position.y = 1.0
+	no.add_child(luz)
+	return no
+
+func _tesouro_x_cavar(p: Vector3) -> void:
+	_tx_cavando = false
+	if tesouro_x_pos() == null:
+		return
+	var pc := Vector3(p.x, mapa.chao(p), p.z)
+	var nv := mapa.nivel_em(Vector2(p.x, p.z)) + 3
+	# primeira cavada: às vezes guardiões saem da terra
+	if _tx_guardas.is_empty() and randf() < 0.4:
+		var mods := []
+		for n in mapa.ninhos:
+			if not n.get("chefe", false) and not mods.has(n.get("modelo", "")) and n.get("modelo", "") != "":
+				mods.append(n.modelo)
+		if not mods.is_empty():
+			var mod: String = mods.pick_random()
+			for k in 3:
+				var ang := TAU * k / 3.0
+				var g := _criar_monstro(mod, nv, mapa.limitar(pc + Vector3(cos(ang), 0, sin(ang)) * 3.5, 1.0), false, k == 0)
+				g.set_meta("guarda_x", true)
+				_tx_guardas.append(g)
+			_particulas(pc + Vector3(0, 0.3, 0), Color(0.45, 0.32, 0.2), 30, 4.0, 0.9, 0.15, -9.0, 90.0)
+			_tremer(0.25)
+			E.aviso("Guardiões saíram da terra! Derrote-os e cave de novo.", Color(1, 0.45, 0.35))
+			som("erro")
+			return
+	E.s.erase("tesouro_x")
+	_tx_guardas = []
+	if _tx_no and is_instance_valid(_tx_no):
+		_tx_no.queue_free()
+	_tx_no = null
+	E.s.contas["tesouros_x"] = int(E.s.contas.get("tesouros_x", 0)) + 1
+	som("bau")
+	_onda(pc, 3.0, Color(1, 0.8, 0.3))
+	_clarao(pc + Vector3(0, 1.0, 0), Color(1, 0.85, 0.4), 8.0, 0.6)
+	_particulas(pc + Vector3(0, 0.5, 0), Color(1, 0.85, 0.3), 30, 4.0, 1.0, 0.12, -6.0, 60.0)
+	var st := E.stats()
+	var ouro := int(D.ouro_monstro(nv) * randf_range(60.0, 90.0) * (1.0 + st.ouro / 100.0))
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.aviso("+%d ouro" % ouro, Color(1, 0.85, 0.3))
+	_saque_mat(E.gema_aleatoria(1 + mini(nv / 80, 3)), 1)
+	_saque_mat("runa", 1 + (1 if randf() < 0.3 else 0))
+	_saque_mat("essencia", 2 + randi() % 3)
+	if randf() < 0.25:
+		_saque_mat("chave_%d" % tier, 1)
+	var bases := ["espada", "montante", "cajado", "adagas", "elmo", "peito", "luvas", "calca", "botas", "anel", "amuleto"]
+	var it := E.gerar_equip(bases.pick_random(), mini(nv, D.NIVEL_MAX), maxi(2, E.sortear_rar(1.5 + st.sorte / 100.0)))
+	if E.dar_equip(it):
+		E.aviso("Pegou: " + E.nome_item(it), E.cor_item(it))
+		_feixe_saque(pc, E.cor_item(it), int(it.rar))
+	hud.faixa("TESOURO DESENTERRADO!", "%d ouro, gema, pedra rúnica e %s" % [ouro, E.nome_item(it)], Color(1, 0.8, 0.4))
+	E.salvar()
 
 # ---------- recurso rico: de tempos em tempos um veio/árvore/canteiro brilha e rende o triplo ----------
 var rico := {}

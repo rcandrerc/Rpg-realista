@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Diário do Explorador: cai de monstros e baús antigos; leia num mundo e cave o tesouro do X vermelho (às vezes com guardiões).",
 		"Mercenários (Quadro de Caçadas): contrate Brenna ou Odo para lutar do seu lado por 30 minutos.",
 		"Cada companheiro ganhou um golpe especial (mordidas, investida, rugido, cura, cauda, pisão).",
 		"Recursos ricos: um veio, árvore ou canteiro brilhante aparece de vez em quando (estrela no minimapa) e rende o triplo.",
@@ -478,6 +479,7 @@ const ITENS := {
 	"prato_ensopado": {"nome": "Ensopado de Robalo", "tipo": "poc", "tier": 1, "preco": 80, "cor": Color(0.95, 0.65, 0.4), "comida": {"atk_p": 10.0, "def_p": 10.0}},
 	"prato_moqueca": {"nome": "Moqueca de Garoupa", "tipo": "poc", "tier": 2, "preco": 180, "cor": Color(1.0, 0.5, 0.3), "comida": {"atk_p": 15.0, "hp_p": 15.0}},
 	"prato_banquete": {"nome": "Banquete Dourado", "tipo": "poc", "tier": 3, "preco": 900, "cor": Color(1.0, 0.85, 0.3), "comida": {"atk_p": 20.0, "hp_p": 20.0, "def_p": 20.0, "xp": 20.0}},
+	"mapa_tesouro": {"nome": "Diário do Explorador", "tipo": "poc", "tier": 0, "preco": 120, "cor": Color(0.95, 0.75, 0.4), "mapa_x": true},
 	"oleo_chama": {"nome": "Óleo Flamejante", "tipo": "poc", "tier": 0, "preco": 60, "cor": Color(1.0, 0.5, 0.2), "oleo": "chama"},
 	"oleo_eco": {"nome": "Óleo do Eco", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(0.7, 0.85, 1.0), "oleo": "eco"},
 	"oleo_trovao": {"nome": "Óleo do Trovão", "tipo": "poc", "tier": 2, "preco": 250, "cor": Color(1.0, 0.95, 0.4), "oleo": "trovao"},

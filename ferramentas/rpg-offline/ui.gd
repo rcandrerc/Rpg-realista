@@ -692,6 +692,7 @@ func _descricao(id: String) -> String:
 				for k in d.comida:
 					p.append("+%d%% de %s" % [int(d.comida[k]), {"atk_p": "ataque", "hp_p": "vida", "def_p": "defesa", "xp": "experiência", "regen": "regeneração"}.get(k, k)] if k != "regen" else "+%d de regeneração" % int(d.comida[k]))
 				return "Prato: %s por 15 minutos. Só vale um prato por vez." % ", ".join(p)
+			if d.has("mapa_x"): return "Leia num dos mundos: ele marca um X onde há um tesouro enterrado (no mapa e no minimapa). Chegue lá e a Yukmei cava sozinha. Às vezes há guardiões."
 			if d.has("oleo"): return "Óleo de arma: por 10 minutos a arma ganha o poder %s (%s). Só vale um óleo por vez." % [D.PODERES[d.oleo][0], D.PODERES[d.oleo][1]]
 			return "+50% de experiência por 30 minutos."
 		"chave":
@@ -1109,6 +1110,13 @@ func _j_mapa() -> void:
 			var ql: Vector2 = o + m.mapa_para_uv(jogo.lendario.position) * lado
 			marca.draw_circle(ql, 9, Color(0.75, 0.35, 1.0))
 			marca.draw_arc(ql, 12, 0, TAU, 20, Color.WHITE, 2.0)
+		var tx = jogo.tesouro_x_pos()
+		if tx != null:
+			var qx: Vector2 = o + m.mapa_para_uv(tx) * lado
+			marca.draw_line(qx + Vector2(-9, -9), qx + Vector2(9, 9), Color(0.15, 0.05, 0.0), 7.0)
+			marca.draw_line(qx + Vector2(-9, 9), qx + Vector2(9, -9), Color(0.15, 0.05, 0.0), 7.0)
+			marca.draw_line(qx + Vector2(-8, -8), qx + Vector2(8, 8), Color(0.95, 0.2, 0.1), 4.0)
+			marca.draw_line(qx + Vector2(-8, 8), qx + Vector2(8, -8), Color(0.95, 0.2, 0.1), 4.0)
 		if not jogo.horda.is_empty():
 			var qh: Vector2 = o + m.mapa_para_uv(jogo.horda.pos) * lado
 			marca.draw_circle(qh, 9, Color(1, 0.15, 0.1))
@@ -1126,6 +1134,8 @@ func _j_mapa() -> void:
 	info.add_child(_rotulo("Losango: objetivo da missão", 18, Color(1.0, 0.85, 0.25)))
 	if jogo.procurado != null and is_instance_valid(jogo.procurado) and jogo.procurado.vivo():
 		info.add_child(_rotulo("Mira vermelha: procurado (%s)" % jogo.procurado.nome, 18, Color(1, 0.45, 0.35)))
+	if jogo.tesouro_x_pos() != null:
+		info.add_child(_rotulo("X vermelho: tesouro do Diário do Explorador", 18, Color(1, 0.5, 0.35)))
 	if jogo.lendario != null and is_instance_valid(jogo.lendario) and jogo.lendario.vivo():
 		info.add_child(_rotulo("Roxo: monstro lendário", 18, Color(0.8, 0.55, 1.0)))
 	if not jogo.horda.is_empty():
@@ -1370,6 +1380,7 @@ const GUIA := [
 	["Sequência de abates", "Derrube monstros um atrás do outro, com até 6 segundos entre eles: cada abate da sequência soma +1% de experiência, até +50%. O contador aparece no alto da tela."],
 	["Mercenários", "No Quadro de Caçadas, botão Mercenários: contrate Brenna (espadachim, corte duplo) ou Odo (veterano, grito que aumenta o seu ataque) para lutar do seu lado por 30 minutos. Eles seguem você por todos os lugares e somam com o companheiro."],
 	["Golpe do companheiro", "A cada 9 segundos de luta o companheiro usa o golpe especial dele: Raptor morde 3 vezes, Tricerátops dá uma investida que atordoa, T-Rex ruge e atordoa quem estiver perto, Parassaurolofo cura você, Estegossauro gira a cauda em área e Apatossauro dá um pisão que acerta todo mundo em volta."],
+	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Recursos ricos", "Andando pelos mundos, de vez em quando um veio de minério, uma árvore ou um canteiro começa a brilhar (estrela dourada no minimapa). Ele rende o triplo e às vezes essência, mas some em 4 minutos."],
 	["Óleos de arma", "Na Alquimia (nível 20+) faça óleos com ervas e essência. Use pela mochila: por 10 minutos a arma ganha um poder lendário (Chama, Eco, Trovão ou Geada), somando com o poder que a arma já tiver."],
 	["Esquiva perfeita", "Role (botão de rolar) bem na hora em que um monstro vai acertar: o tempo desacelera e os próximos 2 golpes são críticos garantidos."],

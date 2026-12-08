@@ -484,6 +484,19 @@ func _minimapa() -> void:
 			est.append(qr + Vector2(cos(ang), sin(ang)) * (8.0 if ke % 2 == 0 else 3.5))
 		draw_colored_polygon(est, Color(1, 0.85, 0.3))
 		draw_polyline(est + PackedVector2Array([est[0]]), Color(0.3, 0.15, 0.0), 1.5)
+	# tesouro do Diário do Explorador: X vermelho
+	var tesx = jogo.tesouro_x_pos()
+	if tesx != null:
+		var qx: Vector2 = para_tela.call(tesx)
+		var cx := r.get_center()
+		if not r.grow(-8).has_point(qx):
+			var dirx := (qx - cx)
+			var kx: float = min((r.size.x * 0.5 - 8) / max(abs(dirx.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dirx.y), 0.01))
+			qx = cx + dirx * kx
+		draw_line(qx + Vector2(-7, -7), qx + Vector2(7, 7), Color(0.15, 0.05, 0.0), 5.0)
+		draw_line(qx + Vector2(-7, 7), qx + Vector2(7, -7), Color(0.15, 0.05, 0.0), 5.0)
+		draw_line(qx + Vector2(-6, -6), qx + Vector2(6, 6), Color(1, 0.25, 0.12), 3.0)
+		draw_line(qx + Vector2(-6, 6), qx + Vector2(6, -6), Color(1, 0.25, 0.12), 3.0)
 	# procurado do Quadro: alvo vermelho com mira (na borda se estiver longe)
 	var proc = jogo.procurado
 	if proc != null and is_instance_valid(proc) and proc.vivo():
