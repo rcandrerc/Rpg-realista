@@ -256,9 +256,10 @@ func sugerir_vestir(it: Dictionary) -> void:
 	var bv := _botao("Vestir", func():
 		var i: int = E.s.mochila.find(it)
 		if i >= 0:
+			var slot_v := E.slot_do_base(String(it.base))
 			E.equipar_da_mochila(i)
 			jogo.heroi.vestir(E.s.equip)
-			jogo.som("pegar", 1.2)
+			_festa_vestir(slot_v)
 			E.aviso("Vestiu: " + E.nome_item(it), E.cor_item(it), it)
 		if is_instance_valid(p):
 			p.queue_free())
@@ -431,6 +432,16 @@ func _vitrine(tam: Vector2, perto := false) -> Control:
 		cam.current = true
 	return moldura
 
+# ao vestir: o encaixe pisca e a Yukmei faz uma pose (fora de luta)
+var piscar_slot := ""
+var piscar_em := -99.0
+func _festa_vestir(slot: String) -> void:
+	piscar_slot = slot
+	piscar_em = E.relogio
+	jogo.som("pegar", 1.2)
+	if jogo.agora() >= jogo.em_luta_ate and not jogo.heroi.montado and not jogo.heroi.ocupado():
+		jogo.heroi.acao("energia", 1.1, 1.6)
+
 # a Yukmei no centro (câmera própria olhando a heroína de verdade) e os 8 encaixes em volta
 func _boneca() -> Control:
 	var hb := HBoxContainer.new()
@@ -471,6 +482,13 @@ func _boneca() -> Control:
 			else:
 				cel = _celula_vazia(slot, 76)
 			caixa.add_child(cel)
+			if slot == piscar_slot and E.relogio - piscar_em < 1.5:
+				# acabou de vestir: o encaixe brilha
+				cel.modulate = Color(1.8, 1.8, 1.4)
+				var tw_p := cel.create_tween()
+				tw_p.tween_property(cel, "modulate", Color(1, 1, 1), 0.9).set_trans(Tween.TRANS_SINE)
+				tw_p.parallel().tween_property(cel, "scale", Vector2.ONE, 0.5).from(Vector2(1.15, 1.15))
+				cel.pivot_offset = Vector2(38, 38)
 			if slot == slot_alvo:
 				var verde := _moldura(Color(0.4, 1.0, 0.45), Color(0.1, 0.25, 0.12, 0.95), 4)
 				if cel is Button:
@@ -672,8 +690,10 @@ func _j_mochila() -> void:
 		_detalhe_equip(det, it, sel_lista == "mochila")
 		if sel_lista == "mochila":
 			col3.add_child(_botao("Equipar", func():
+				var slot_v := E.slot_do_base(String(it.base))
 				E.equipar_da_mochila(sel)
 				jogo.heroi.vestir(E.s.equip)
+				_festa_vestir(slot_v)
 				sel = -1
 				refazer()))
 			var dm := E.desmonte(it)
