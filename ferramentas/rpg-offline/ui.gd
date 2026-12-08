@@ -2249,44 +2249,67 @@ func _contratar(id: String) -> void:
 
 # ================= relíquias =================
 func _j_reliquias() -> void:
-	var v := _painel("Relíquias dos Chefes", 1000, 620)
+	var v := _painel("Relíquias dos Chefes", 1100, 640)
 	var eq: Array = E.s.get("reliq_eq", [])
 	v.add_child(_rotulo("Cada chefe de mundo guarda uma relíquia: a primeira vitória sempre dá, depois %d%% de chance. Repetida sobe de nível (até %d). Equipe %d agora%s." % [int(D.RELIQUIA_CHANCE * 100), D.RELIQUIA_MAX, E.reliquia_slots(), "" if E.reliquia_slots() > 1 else "; a 2ª vaga abre no nível 150"], 17, Color(0.85, 0.8, 0.7)))
 	var l := _rolagem(v)
+	var g := _grade_simples(l, 3)
 	for r in D.RELIQUIAS:
 		var nv := int(E.s.get("reliquias", {}).get(r[0], 0))
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 14)
-		l.add_child(linha)
+		var usando: bool = r[0] in eq
+		var pc := PanelContainer.new()
+		pc.custom_minimum_size = Vector2(340, 0)
+		pc.add_theme_stylebox_override("panel", _moldura(OURO if usando else (Color(0.75, 0.5, 1.0) if nv > 0 else Color(0.35, 0.3, 0.28)), Color(0.12, 0.1, 0.12, 0.96), 3 if usando else 2))
+		g.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		pc.add_child(cv)
+		var topo := HBoxContainer.new()
+		topo.alignment = BoxContainer.ALIGNMENT_CENTER
+		topo.add_theme_constant_override("separation", 12)
+		cv.add_child(topo)
 		var tr := TextureRect.new()
 		tr.texture = load("res://icones/%s.png" % String(r[5]))
 		tr.modulate = Color(r[6]) if nv > 0 else Color(0.25, 0.25, 0.25)
-		tr.custom_minimum_size = Vector2(64, 64)
+		tr.custom_minimum_size = Vector2(96, 96)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		linha.add_child(tr)
+		topo.add_child(tr)
 		var fr: Control = _retrato_fig(_tex_monstro(String(r[2])), nv > 0)
-		fr.custom_minimum_size = Vector2(64, 64)
+		fr.custom_minimum_size = Vector2(84, 84)
+		fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nv == 0:
 			(fr.get_child(0) as TextureRect).modulate = Color(0, 0, 0, 0.7)
-		linha.add_child(fr)
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(info)
+		topo.add_child(fr)
 		var chefe_nome := ""
 		for mu in D.MUNDOS:
 			if mu.chefe == r[2]:
 				chefe_nome = mu.nome_chefe
-		info.add_child(_rotulo(String(r[1]) + ("  ·  Nível %d/%d" % [nv, D.RELIQUIA_MAX] if nv > 0 else ""), 22, Color(0.85, 0.6, 1.0) if nv > 0 else Color(0.55, 0.5, 0.5)))
-		var val := float(r[4]) * maxi(nv, 1)
-		info.add_child(_rotulo((String(r[7]) % ("%.0f" % val)) + ("  ·  " if true else "") + ("de: " + chefe_nome), 17, Color(0.85, 0.8, 0.7) if nv > 0 else Color(0.5, 0.48, 0.45)))
+		var nm := _rotulo(String(r[1]), 21, Color(0.85, 0.6, 1.0) if nv > 0 else Color(0.55, 0.5, 0.5))
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(nm)
 		if nv > 0:
-			var usando: bool = r[0] in eq
+			var pips := _rotulo("".join(range(D.RELIQUIA_MAX).map(func(i): return "●" if i < nv else "○")), 16, Color(0.85, 0.6, 1.0))
+			pips.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(pips)
+		var val := float(r[4]) * maxi(nv, 1)
+		var ef := _rotulo(String(r[7]) % ("%.0f" % val), 16, Color(0.85, 0.8, 0.7) if nv > 0 else Color(0.5, 0.48, 0.45))
+		ef.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ef.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(ef)
+		var de := _rotulo("de: " + chefe_nome, 14, Color(0.7, 0.65, 0.6))
+		de.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(de)
+		if nv > 0:
 			var b := _botao("Tirar" if usando else "Equipar", _reliquia_trocar.bind(String(r[0])))
-			b.custom_minimum_size = Vector2(160, 50)
+			b.custom_minimum_size = Vector2(0, 48)
 			if usando:
 				b.add_theme_color_override("font_color", OURO)
-			linha.add_child(b)
+			cv.add_child(b)
+		else:
+			var tr2 := _rotulo("Vença o chefe para ganhar", 14, Color(0.55, 0.5, 0.48))
+			tr2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(tr2)
 
 func _reliquia_trocar(id: String) -> void:
 	E.reliquia_trocar(id)
