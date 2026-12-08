@@ -78,6 +78,23 @@ vec3 tri(vec3 p, vec3 b, float esc) {
 }
 // Revisão do mapa (André 2026-12-08: "as encostas do outro jogo têm o sol batendo nas curvas da pedra"): luz macia
 // (diffuse_burley, como o RPG offline) no lugar do toon, que pintava a encosta inteira de uma cor só (sem volume).
+// ruído de valor (sem textura): manchas e fendas da rocha
+float vruido(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
+	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+// manchas grandes claras e escuras e fendas escuras no paredão (de longe a foto da pedra é quase lisa: cara de reboco)
+vec3 pedra_viva(vec3 rocha, vec3 p, float incl) {
+	float mr = vruido(p.xz * 0.11 + p.y * 0.07) * 0.6 + vruido(p.xz * 0.37 - p.y * 0.21 + 3.7) * 0.4;
+	rocha *= mix(0.74, 1.16, mr);
+	float fenda = smoothstep(0.9, 0.985, 1.0 - abs(vruido(vec2(p.x + p.z, p.y * 2.3) * 0.42) * 2.0 - 1.0));
+	return rocha * (1.0 - fenda * 0.38 * smoothstep(0.3, 0.6, incl));
+}
 void fragment() {
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float estrada = COLOR.r;
@@ -117,6 +134,11 @@ void fragment() {
 		cascalho = mix(base, det, 0.6) * vec3(1.12, 1.1, 1.04) * (0.85 + 0.3 * ruido2);
 		rocha = mix(pedra, cascalho, talus * smoothstep(0.35, 0.55, ruido2 + 0.2));
 		rocha *= mix(1.0, 0.78, smoothstep(0.45, 0.78, incl));
+		// (revisão do mapa 2026-12-08: de longe a pedra virava um cinza liso, cara de reboco) camadas de rocha onduladas no
+		// paredão, manchas grandes claras e escuras e um tom ora frio, ora quente: pedra de verdade, sem leitura a mais
+		float camada = 0.84 + 0.16 * smoothstep(0.3, 0.7, sin(mundo.y * 1.7 + sin(mundo.x * 0.08 + mundo.z * 0.06) * 3.0) * 0.5 + 0.5);
+		rocha = pedra_viva(rocha * mix(1.0, camada, smoothstep(0.3, 0.6, incl)), mundo, incl);
+		rocha *= mix(vec3(0.97, 0.99, 1.02), vec3(1.06, 1.0, 0.9), smoothstep(0.3, 0.7, ruido2));
 	}
 	vec3 g = mix(grama, grama * vec3(1.08, 1.0, 0.78), smoothstep(0.35, 0.8, hk));
 	// 2026-11-09 (André: "como na estradinha: a grama vai ficando mais clarinha e a faixa em volta cor de terra, uma
