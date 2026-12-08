@@ -750,9 +750,17 @@ func _j_heroi() -> void:
 				refazer(), E.s.pontos > 0)
 			b.custom_minimum_size = Vector2(64, 46)
 			linha.add_child(b)
+	var la := HBoxContainer.new()
+	c2.add_child(la)
+	la.add_child(_botao("Distribuir pela arma", _pontos_auto, E.s.pontos > 0))
+	var gasto := 0
+	for k in E.s.attr:
+		gasto += int(E.s.attr[k])
+	var custo_r := 200 + int(E.s.nivel) * 50
+	la.add_child(_botao("Refazer (%d ouro)" % custo_r, _pontos_refazer.bind(custo_r), gasto > 0 and int(E.s.ouro) >= custo_r))
 	c2.add_child(_rotulo("", 10))
 	var cj := E.conjunto()
-	c2.add_child(_rotulo("Conjunto %s (%d peças)" % [D.NOME_TIER[clampi(int(cj[0]), 0, 5)], int(cj[1])], 24, OURO))
+	c2.add_child(_rotulo("Conjunto %s (%d peça%s)" % [D.NOME_TIER[clampi(int(cj[0]), 0, 5)], int(cj[1]), "" if int(cj[1]) == 1 else "s"], 24, OURO))
 	for b in [[3, "+8% de vida"], [5, "+10% de ataque"], [7, "+12% de defesa e +5% de crítico"]]:
 		c2.add_child(_rotulo("%d peças: %s" % [b[0], b[1]], 18, Color(0.6, 1.0, 0.6) if int(cj[1]) >= b[0] else Color(0.6, 0.6, 0.6)))
 	c2.add_child(_rotulo("", 10))
@@ -842,6 +850,37 @@ func _j_cacadas() -> void:
 func _entregar(m: Dictionary) -> void:
 	if E.entregar_encomenda(m):
 		jogo.som("moedas")
+	refazer()
+
+# pontos de atributo: reparte pelo estilo da arma vestida (lâmina: força; cajado: inteligência)
+func _pontos_auto() -> void:
+	var p := int(E.s.pontos)
+	if p <= 0:
+		return
+	var principal := "int" if E.arma_tipo() == "cajado" else "for"
+	var parte := {principal: 0.5, "vit": 0.3, "des": 0.2}
+	var dados_p := 0
+	for k in parte:
+		var q := int(floor(p * float(parte[k])))
+		E.s.attr[k] = int(E.s.attr[k]) + q
+		dados_p += q
+	E.s.attr[principal] = int(E.s.attr[principal]) + (p - dados_p)
+	E.s.pontos = 0
+	E.mexeu()
+	jogo.som("nivel", 1.4)
+	refazer()
+
+func _pontos_refazer(custo: int) -> void:
+	if int(E.s.ouro) < custo:
+		return
+	var total := 0
+	for k in E.s.attr:
+		total += int(E.s.attr[k])
+		E.s.attr[k] = 0
+	E.s.ouro = int(E.s.ouro) - custo
+	E.s.pontos = int(E.s.pontos) + total
+	E.mexeu()
+	jogo.som("moedas")
 	refazer()
 
 # ================= talentos =================

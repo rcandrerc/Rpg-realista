@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (manhã, parte 2)", [
+		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
+		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+	]],
 	["Novidades de 8 de dezembro (manhã)", [
 		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
 		"Sequência de abates: derrubar um monstro atrás do outro dá até +50% de experiência.",
