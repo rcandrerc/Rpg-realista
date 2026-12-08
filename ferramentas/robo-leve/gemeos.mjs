@@ -517,16 +517,37 @@ const passos = [
   ['lobo', lobo],
   ['barquinho', barquinho],
 ];
-// diferença só vale se repetir: o teste que deu diferença roda de novo; fica a 2ª tentativa (e a nota da 1ª)
+// diferença só vale se repetir: o teste que deu diferença roda de novo.
+// Ronda de 2026-12-08: a 2ª tentativa vinha com o mundo mexido pela 1ª (o bicho do golpe básico já morto: 10 golpes no leve
+// x 0 no jogo; o recall ainda na espera) e era ela que ficava no relatório. Agora: igual na 2ª = fica a 2ª ("não se
+// repetiu"); diferente de novo = ficam os valores da 1ª (o mundo como o teste espera) e só conta o campo que deu diferença
+// nas DUAS tentativas (o que só a 1ª teve vai para `ignora`, com a nota)
+const chaveDif = (a) => `${a.teste}|${a.campo}`;
 for (const [k, fn] of passos) {
   if (!vale(k)) continue;
+  let primeira = null, difPrimeira = [];
   for (let tent = 1; tent <= 2; tent++) {
     const ini = resultados.length;
     try { await fn(); } catch (e) { anotar(`(erro no robô: ${k})`, { erro: e.message, A: {}, B: {} }); }
     const novos = resultados.slice(ini), dif = comparar(novos);
-    if (!dif.length || tent === 2 || ['entrada', 'toque', 'viagem', 'caca'].includes(k)) { if (tent === 2) for (const r of novos) r.nota = `${r.nota ? r.nota + '; ' : ''}repetido (a 1ª tentativa deu diferença)`; break; }
-    log(`diferença em ${k}: repete para confirmar`);
-    resultados.splice(ini);
+    if (tent === 1 && dif.length && !['entrada', 'toque', 'viagem', 'caca'].includes(k)) {
+      log(`diferença em ${k}: repete para confirmar`);
+      primeira = novos; difPrimeira = dif;
+      resultados.splice(ini);
+      continue;
+    }
+    if (tent === 2 && !dif.length) for (const r of novos) r.nota = `${r.nota ? r.nota + '; ' : ''}repetido: a diferença da 1ª tentativa não se repetiu`;
+    else if (tent === 2) {
+      const repetiu = new Set(dif.map(chaveDif));
+      resultados.splice(ini, novos.length, ...primeira);
+      for (const r of primeira) {
+        const soNa1 = [...new Set(difPrimeira.filter((a) => a.teste === r.nome && !repetiu.has(chaveDif(a))).map((a) => a.campo))];
+        if (soNa1.length) r.ignora = [...(r.ignora || []), ...soNa1];
+        const de2 = dif.filter((a) => a.teste === r.nome).map((a) => `${a.campo} ${a.A ?? '-'} x ${a.B ?? '-'}`).join(', ');
+        r.nota = `${r.nota ? r.nota + '; ' : ''}repetido: valores da 1ª tentativa${soNa1.length ? `; não se repetiu: ${soNa1.join(', ')}` : ''}${de2 ? `; na 2ª: ${de2}` : ''}`;
+      }
+    }
+    break;
   }
 }
 clearInterval(laçoB);
