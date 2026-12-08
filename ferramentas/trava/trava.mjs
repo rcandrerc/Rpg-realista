@@ -49,18 +49,49 @@ export const DADOS = [
   'RENATA', 'ROMULO', 'MOANA', 'CAETANO', 'LIDERES_NOVOS_6X6', 'RIVAIS', 'LIA',
 ];
 
+// funções de bot dentro de arquivos que também têm coisa de jogador (André 08/12: "alguma brecha?"): cada método
+// do objeto (2 espaços + nome(...) {) cujo nome termina assim é travado um por um; função NOVA com esse nome também
+// precisa de liberação. O resto do arquivo segue livre.
+const NOME_BOT = /(Amiga|Bot|Bots|LiderNpc|Recruta|Recrutas|Clanpc|SemLider|LiderMissaoRep)$|^(passoBotsNaDungeon|corpoLiderDe|lugarRecrutaAoEntrar)$/;
+// blocos de dados.js que entraram depois (08/12): ficam no grupo "funcoes", que tem assinatura própria
+export const DADOS_EXTRA = ['PACK_TIME', 'JANTAR']; // ordem de pack do time e jantar do clã
+export const FUNCOES = {
+  'shared/cla.js': NOME_BOT, 'shared/guerra.js': NOME_BOT, 'shared/caravana.js': NOME_BOT,
+  'shared/jantar.js': NOME_BOT, 'shared/time-clas.js': NOME_BOT, 'shared/reputacao.js': NOME_BOT,
+  'shared/missao-cla.js': NOME_BOT, 'shared/corrida.js': NOME_BOT, 'shared/transporte.js': NOME_BOT,
+  'shared/base.js': NOME_BOT, 'server/index.js': NOME_BOT,
+};
+// ficam LIVRES (André 08/12: "o que é do jogador tem que estar livre"): telas e ações do jogador sobre o clã
+const DO_JOGADOR = new Set(['verClasBot', 'claInfoBot', 'elogiarRecruta', 'pocaoMoralRecruta', 'pertoRecrutador', 'tirarRecruta']);
+const METODO = /^  (?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/;
+const chaves_ = (l) => (l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '').match(/\{/g) || []).length
+  - (l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '').match(/\}/g) || []).length;
+// texto de cada método do nome pedido: da linha que o abre até a linha "  }" (ou a mesma linha, se fecha nela)
+export function metodos(texto, padrao) {
+  const L = texto.replace(/\r\n/g, '\n').split('\n');
+  const achados = {};
+  for (let i = 0; i < L.length; i++) {
+    const m = METODO.exec(L[i]);
+    if (!m || !padrao.test(m[1]) || DO_JOGADOR.has(m[1])) continue;
+    let f = i;
+    if (chaves_(L[i]) > 0) { f = i + 1; while (f < L.length && !/^  \}/.test(L[f]) && !METODO.test(L[f])) f++; if (METODO.test(L[f] || '')) f--; }
+    (achados[m[1]] ||= []).push(L.slice(i, f + 1).join('\n'));
+  }
+  return achados;
+}
+
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const INICIO = /^(?:export\s+)?(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/;
 const TOPO = /^(?:export\s|const\s|let\s|function\s|class\s|import\s)/;
 
 // texto do bloco NOME em dados.js: da linha que o declara até antes da próxima declaração do topo
 // (comentários e linhas vazias do fim ficam com o bloco seguinte)
-export function blocosDados(texto) {
+export function blocosDados(texto, nomes = DADOS) {
   const L = texto.replace(/\r\n/g, '\n').split('\n');
   const achados = {};
   for (let i = 0; i < L.length; i++) {
     const m = INICIO.exec(L[i]);
-    if (!m || !DADOS.includes(m[1])) continue;
+    if (!m || !nomes.includes(m[1])) continue;
     let f = i + 1;
     while (f < L.length && !TOPO.test(L[f])) f++;
     let u = f - 1;
@@ -77,9 +108,16 @@ export function impressoes(raiz) {
     arquivos[f] = existsSync(p) ? sha(readFileSync(p, 'utf8').replace(/\r\n/g, '\n')) : 'FALTA';
   }
   const pd = join(raiz, 'shared/dados.js');
-  const b = existsSync(pd) ? blocosDados(readFileSync(pd, 'utf8')) : {};
+  const b = existsSync(pd) ? blocosDados(readFileSync(pd, 'utf8'), [...DADOS, ...DADOS_EXTRA]) : {};
   for (const k of DADOS) dados[k] = !b[k] ? 'FALTA' : b[k].length > 1 ? 'REPETIDO' : sha(b[k][0]);
-  return { arquivos, dados };
+  const funcoes = {};
+  for (const k of DADOS_EXTRA) funcoes[`shared/dados.js > ${k}`] = !b[k] ? 'FALTA' : b[k].length > 1 ? 'REPETIDO' : sha(b[k][0]);
+  for (const [f, padrao] of Object.entries(FUNCOES)) {
+    const p = join(raiz, f);
+    const ms = existsSync(p) ? metodos(readFileSync(p, 'utf8'), padrao) : {};
+    for (const [k, v] of Object.entries(ms)) funcoes[`${f} > ${k}`] = sha(v.join('\n\n'));
+  }
+  return { arquivos, dados, funcoes };
 }
 
 // o que a assinatura cobre (ordem fixa)
@@ -87,6 +125,12 @@ const mensagem = (m) => Buffer.from(JSON.stringify({
   versao: m.versao, chavePublica: m.chavePublica, sal: m.sal, nota: m.nota || '',
   arquivos: Object.keys(m.arquivos).sort().map((k) => [k, m.arquivos[k]]),
   dados: Object.keys(m.dados).sort().map((k) => [k, m.dados[k]]),
+}));
+// funções de bot (08/12): assinatura própria por cima da principal (a principal fica no formato antigo, que a trava
+// da main antes do #1387 sabe ler)
+const mensagemF = (m) => Buffer.from(JSON.stringify({
+  base: createHash('sha256').update(mensagem(m)).digest('hex'),
+  funcoes: Object.keys(m.funcoes || {}).sort().map((k) => [k, m.funcoes[k]]),
 }));
 
 const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 512 * 1024 * 1024 };
@@ -107,13 +151,16 @@ const lerManifesto = (raiz) => {
   return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null;
 };
 const assinado = (m, chavePublica) => {
-  try { return verify(null, mensagem(m), pubKey(chavePublica), Buffer.from(m.assinatura || '', 'base64')); } catch { return false; }
+  try {
+    return verify(null, mensagem(m), pubKey(chavePublica), Buffer.from(m.assinatura || '', 'base64'))
+      && (!m.funcoes || verify(null, mensagemF(m), pubKey(m.chavePublica), Buffer.from(m.assinaturaFuncoes || '', 'base64')));
+  } catch { return false; }
 };
 function diferencas(m, agora) {
   const d = [];
-  for (const g of ['arquivos', 'dados']) {
+  for (const g of ['arquivos', 'dados', 'funcoes']) {
     const nomes = new Set([...Object.keys(m?.[g] || {}), ...Object.keys(agora[g])]);
-    for (const k of nomes) if ((m?.[g] || {})[k] !== agora[g][k]) d.push(`${g === 'dados' ? 'shared/dados.js > ' : ''}${k}`);
+    for (const k of nomes) if ((m?.[g] || {})[k] !== (agora[g] || {})[k]) d.push(`${g === 'dados' ? 'shared/dados.js > ' : ''}${k}`);
   }
   return d;
 }
@@ -138,7 +185,7 @@ function conferir(pasta, referencia = AQUI) {
     console.error('Desfaça essas mudanças (traga da main) ou peça ao André a senha para liberar.');
     erro = 1;
   }
-  if (!erro) console.log(`ok: cérebro dos bots intacto (${ARQUIVOS.length} arquivos, ${DADOS.length} blocos de dados.js)${m.nota ? ' · última liberação: ' + m.nota : ''}`);
+  if (!erro) console.log(`ok: cérebro dos bots intacto (${ARQUIVOS.length} arquivos, ${DADOS.length + DADOS_EXTRA.length} blocos de dados.js, ${Object.keys(m.funcoes || {}).length - DADOS_EXTRA.length} funções de bot)${m.nota ? ' · última liberação: ' + m.nota : ''}`);
   return erro;
 }
 
@@ -155,6 +202,7 @@ function gravar(raiz, senha, nota, senhaNova) {
     m.assinatura = sign(null, mensagem(m), k.priv).toString('base64');
   }
   mkdirSync(join(raiz, 'trava'), { recursive: true });
+  m.assinaturaFuncoes = sign(null, mensagemF(m), k.priv).toString('base64');
   writeFileSync(join(raiz, MANIFESTO), JSON.stringify(m, null, 2) + '\n');
   console.log('trava assinada:', diferencas(velho, m).join(', ') || 'nada mudou');
 }
