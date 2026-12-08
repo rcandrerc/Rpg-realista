@@ -74,7 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (rodada 19)", [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",
 		"Auras em círculos de luz com a cor de cada uma; as travadas mostram o que falta para liberar.",
-		"Botas e amuleto aparecem na Yukmei: as botas viram o sapato e o amuleto vira o laço do pescoço, mudando com a raridade (dá para escolher outro na Aparência).",
+		"Botas, calça e amuleto aparecem na Yukmei: as botas viram o sapato, a calça aparece por baixo do traje e o amuleto vira o laço do pescoço, mudando com a raridade (dá para escolher outro na Aparência).",
 		"O rosto no quadro do alto fica certo mesmo com ela correndo ou de lado.",
 		"Provador: toque numa arma, peitoral, botas ou amuleto da mochila e a Yukmei aparece já usando a peça, antes de vestir.",
 		"Avisos do canto (bênção do dia, Lua de Sangue, noite, chuva, horta, cerco, expedição) com figurinha.",

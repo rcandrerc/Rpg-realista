@@ -462,7 +462,7 @@ func _boneca() -> Control:
 	if sel_lista == "mochila" and ms is Dictionary and ms.get("eq", false):
 		slot_alvo = E.slot_do_base(String(ms.base))
 	# provador: a peça escolhida aparece na Yukmei antes de vestir (arma, peitoral, botas e amuleto se veem nela)
-	var provando := slot_alvo in ["arma", "peito", "botas", "amuleto"]
+	var provando := slot_alvo in ["arma", "peito", "botas", "amuleto", "calca"]
 	if jogo and jogo.heroi and not jogo.titulo:
 		if provando:
 			var prov: Dictionary = E.s.equip.duplicate()
@@ -1901,16 +1901,17 @@ func _j_aparencia() -> void:
 	for au in D.AURAS:
 		var lib: bool = E.aura_liberada(au)
 		fig.call(g3, "res://icones/aparencia/aura.png", String(au[1]).replace("Aura ", "").replace("da ", "").replace("de ", "").replace("do ", "").capitalize(), ap.get("aura", "") == String(au[0]), ir.call("aura", String(au[0])), Color(au[2]), "" if lib else String(au[5]), lib)
-	for enc in [["pes", "Sapato", "Dela"], ["acessorio", "Acessório", "Nenhum"]]:
+	for enc in [["baixo", "Calça", "Nenhuma"], ["pes", "Sapato", "Dela"], ["acessorio", "Acessório", "Nenhum"]]:
 		c.add_child(_rotulo("", 6))
 		var g4: GridContainer = secao.call(enc[1])
-		var ops := [{"id": "", "nome": enc[2]}] + RoupaTroca.pecas().filter(func(x): return x.encaixe == enc[0])
-		var eq_p = E.s.equip.get("botas" if enc[0] == "pes" else "amuleto")
+		# calça: só as compridas (as saias somem por baixo do vestido)
+		var ops := [{"id": "", "nome": enc[2]}] + RoupaTroca.pecas().filter(func(x): return x.encaixe == enc[0] and (enc[0] != "baixo" or x.id in jogo.heroi.PECA_CALCA))
+		var eq_p = E.s.equip.get({"pes": "botas", "acessorio": "amuleto", "baixo": "calca"}[enc[0]])
 		var id_auto := ""
 		if eq_p is Dictionary:
-			id_auto = (jogo.heroi.PECA_BOTAS if enc[0] == "pes" else jogo.heroi.PECA_AMULETO)[clampi(int(eq_p.rar), 0, 5)]
+			id_auto = {"pes": jogo.heroi.PECA_BOTAS, "acessorio": jogo.heroi.PECA_AMULETO, "baixo": jogo.heroi.PECA_CALCA}[enc[0]][clampi(int(eq_p.rar), 0, 5)]
 		fig.call(g4, "res://icones/aparencia/%s_%s.png" % [enc[0], id_auto if id_auto != "" else "dela"] if (id_auto != "" or enc[0] == "pes") else "",
-			"Pelas botas" if enc[0] == "pes" else "Pelo amuleto", ap.get(enc[0], "auto") == "auto", ir.call(enc[0], "auto"), OURO, "muda com a raridade")
+			{"pes": "Pelas botas", "acessorio": "Pelo amuleto", "baixo": "Pela calça"}[enc[0]], ap.get(enc[0], "auto") == "auto", ir.call(enc[0], "auto"), OURO, "muda com a raridade")
 		for k in ops.size():
 			var o: Dictionary = ops[k]
 			var arq := "res://icones/aparencia/%s_%s.png" % [enc[0], o.id if o.id != "" else "dela"]

@@ -345,6 +345,7 @@ func reviver() -> void:
 
 # ---------------- visual do equipamento ----------------
 const PECA_BOTAS := ["base_m_shoes", "d_shoes", "e_shoes", "d_escuro_shoes", "f_shoes", "g_shoes"]
+const PECA_CALCA := ["base_m_bottoms", "base_m_bottoms", "amostra_m_bottoms", "amostra_m_bottoms", "fumiriya_bottoms", "fumiriya_bottoms"]
 const PECA_AMULETO := ["fumiriya_accessory", "base_m_accessory", "d_accessory", "base_f_accessory", "shino_accessory", "shino_accessory"]
 func vestir(equip: Dictionary) -> void:
 	var arma = equip.get("arma")
@@ -395,14 +396,15 @@ func vestir(equip: Dictionary) -> void:
 		traje = ["curto/green", "curto/red", "vestido/purple", "casaco/black", "casaco/red", "casaco/purple"][clampi(int(peito.rar), 0, 5)]
 	if String(ap.get("traje", "auto")) != "auto":
 		traje = ap.traje
-	for enc in ["pes", "acessorio"]:
+	for enc in ["pes", "acessorio", "baixo"]:
 		var idp: String = ap.get(enc, "auto")
 		if idp == "auto":
-			# pelo equipamento: botas viram sapato, amuleto vira o laço/gravata do pescoço (muda com a raridade)
-			var peca = equip.get("botas" if enc == "pes" else "amuleto")
+			# pelo equipamento: botas viram sapato, amuleto vira o laço/gravata do pescoço, calça vira calça (muda com a raridade)
+			var slot_v: String = {"pes": "botas", "acessorio": "amuleto", "baixo": "calca"}[enc]
+			var peca = equip.get(slot_v)
 			idp = ""
 			if peca is Dictionary:
-				idp = (PECA_BOTAS if enc == "pes" else PECA_AMULETO)[clampi(int(peca.rar), 0, 5)]
+				idp = {"pes": PECA_BOTAS, "acessorio": PECA_AMULETO, "baixo": PECA_CALCA}[enc][clampi(int(peca.rar), 0, 5)]
 		if idp != pecas_atuais.get(enc, ""):
 			pecas_atuais[enc] = idp
 			RoupaTroca.vestir_peca(corpo, enc, idp)
