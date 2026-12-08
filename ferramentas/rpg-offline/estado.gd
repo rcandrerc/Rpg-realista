@@ -64,14 +64,14 @@ static func novo_campos() -> void:
 	# relíquias (2026-12-08): quem já venceu chefes ganha a relíquia de cada um
 	if not s.get("reliq_dado", false) and s.has("chefes"):
 		s["reliq_dado"] = true
-		var rq_t := {}
+		var rq_t: Dictionary = s.get("reliquias", {})
 		for i in D.MUNDOS.size():
 			if int(s.chefes.get(str(i), 0)) > 0:
 				for r in D.RELIQUIAS:
-					if r[2] == D.MUNDOS[i].chefe:
+					if r[2] == D.MUNDOS[i].chefe and int(rq_t.get(r[0], 0)) <= 0:
 						rq_t[r[0]] = 1
-		if not rq_t.is_empty():
-			s["reliquias"] = rq_t
+		s["reliquias"] = rq_t
+		if not rq_t.is_empty() and s.get("reliq_eq", []).is_empty():
 			s["reliq_eq"] = [rq_t.keys()[0]]
 	s.nivel = int(s.nivel)
 	s.ouro = int(s.ouro)
