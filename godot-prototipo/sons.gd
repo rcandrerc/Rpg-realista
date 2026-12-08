@@ -11,6 +11,7 @@ var _sons := {} # nome -> [AudioStream, ...]
 var _vozes: Array[AudioStreamPlayer] = []
 var _i := 0
 var ouvinte: Node3D # o herói
+var terreno # terreno.gd: na caverna ou dungeon só se ouve o que acontece lá dentro (e vice-versa)
 var volume_geral := 0.0 # dB
 
 func _ready() -> void:
@@ -51,6 +52,10 @@ func tocar_voz(nome: String, vol := 0.0, tom := 0.08, pos = null, tom_base := 1.
 		var d: float = (pos as Vector3).distance_to(ouvinte.global_position)
 		if d > LONGE:
 			return null
+		# caverna/dungeon (André 2026-12-08): lá embaixo não se ouve a luta e os monstros do mundo de cima, nem lá em cima
+		# o que acontece embaixo
+		if terreno != null and _embaixo(pos) != _embaixo(ouvinte.global_position):
+			return null
 		vol -= d * 0.6 # cai uns 6 dB a cada 10 m
 	var p := _vozes[_i]
 	_i = (_i + 1) % _vozes.size()
@@ -59,6 +64,9 @@ func tocar_voz(nome: String, vol := 0.0, tom := 0.08, pos = null, tom_base := 1.
 	p.pitch_scale = tom_base * randf_range(1.0 - tom, 1.0 + tom)
 	p.play()
 	return p
+
+func _embaixo(p: Vector3) -> bool:
+	return not terreno.dentro_caverna(p.x, p.z, p.y + 0.3).is_empty()
 
 # para a voz devolvida por tocar_voz, com uma descida rápida (sem estalo); só se ela ainda toca aquele som
 func parar(p: AudioStreamPlayer, som: AudioStream = null) -> void:
