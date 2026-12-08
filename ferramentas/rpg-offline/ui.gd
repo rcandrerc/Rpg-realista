@@ -984,7 +984,7 @@ const GUIA := [
 	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
 	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
 	["Gemas", "Rubi (ataque), Esmeralda (vida), Safira (defesa), Topázio (crítico) e Ametista (sorte). Saem da mineração, de chefes e de masmorras. 3 iguais viram 1 do nível seguinte."],
-	["Chuva", "Nos Campos de Aurora e na Floresta Sussurrante às vezes chove (na Floresta, com trovões). Na chuva, as ervas rendem o dobro."],
+	["Tempo dos mundos", "Cada mundo tem seu tempo, que vem de vez em quando por alguns minutos: chuva nos Campos e na Floresta (ervas em dobro), tempestade de areia no Deserto (mineração em dobro), nevasca nos Picos (corte em dobro), chuva de cinzas no Vulcão (+25% de experiência) e aurora astral no Abismo (gemas 3x)."],
 	["Coleta e pesca", "Minere, corte e colha nos mundos. No cais da vila dá para pescar: espere a boia afundar e puxe."],
 	["Cozinha", "Na Alquimia e cozinha, peixes e ervas viram pratos: ataque, vida, defesa ou experiência a mais por 15 minutos. Um prato por vez."],
 	["Masmorras", "Cada andar pede uma chave do mundo (Bancada ou Loja). As masmorras vão até o andar 15; o Abismo Etéreo não tem fim."],

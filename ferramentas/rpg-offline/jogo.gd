@@ -1288,7 +1288,7 @@ func _coleta(t: float) -> void:
 			"corte": id = "madeira_" + D.MADEIRAS[r.tier]
 			_: id = D.ERVAS[r.tier]
 		var q := 1 + (1 if randf() < (nv_c - D.COLETA_TIER_NV[r.tier]) * 0.02 else 0)
-		if tipo_c == "colheita" and chovendo():
+		if {"colheita": "chuva", "mineracao": "areia", "corte": "nevasca"}.get(tipo_c, "-") == tempo_atual():
 			q *= 2
 		if E.dar_item(id, q):
 			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
@@ -1296,7 +1296,7 @@ func _coleta(t: float) -> void:
 		if randf() < 0.04:
 			E.dar_item("essencia", 1)
 			E.aviso("Achou uma Essência Arcana!", Color(0.5, 0.85, 1.0))
-		if tipo_c == "mineracao" and randf() < 0.025 + r.tier * 0.005:
+		if tipo_c == "mineracao" and randf() < (0.025 + r.tier * 0.005) * (3.0 if tempo_atual() == "astral" else 1.0):
 			var gm := E.gema_aleatoria(1 + (1 if randf() < 0.15 * r.tier else 0))
 			if E.dar_item(gm, 1):
 				E.aviso("Achou uma gema: %s!" % D.ITENS[gm].nome, D.ITENS[gm].cor)
@@ -1566,6 +1566,8 @@ func _matou(m: Monstro) -> void:
 	xp *= 1.0 + nb * D.BESTIARIO_BONUS
 	if lugar == "mundo" and e_noite():
 		xp *= 1.2
+	if tempo_atual() == "cinzas":
+		xp *= 1.25
 	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
@@ -3309,7 +3311,16 @@ func _pet_tick(dt: float, t: float) -> void:
 			pet.tocar("idle")
 
 
-# ---------- chuva: nos Campos e na Floresta, de vez em quando o céu fecha; ervas rendem o dobro ----------
+# ---------- tempo de cada mundo: de vez em quando o céu muda e algo rende mais ----------
+# [nome, aviso, cor do céu/névoa, partícula, quanto escurece]
+const TEMPOS := [
+	["chuva", "Começou a chover: as ervas rendem o dobro", Color(0.42, 0.45, 0.5), "chuva", 1.0],
+	["chuva", "Tempestade na floresta: as ervas rendem o dobro", Color(0.36, 0.4, 0.44), "chuva", 1.0],
+	["areia", "Tempestade de areia: a mineração rende o dobro", Color(0.78, 0.6, 0.38), "areia", 0.6],
+	["nevasca", "Nevasca: o corte de árvores rende o dobro", Color(0.78, 0.82, 0.9), "neve", 0.5],
+	["cinzas", "Chuva de cinzas: +25% de experiência", Color(0.35, 0.25, 0.22), "cinzas", 0.8],
+	["astral", "Aurora astral: gemas aparecem 3 vezes mais", Color(0.55, 0.4, 0.85), "astral", 0.3],
+]
 var _chuva_prox := 0.0
 var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
@@ -3317,26 +3328,34 @@ var _trovao_t := 0.0
 func chovendo() -> bool:
 	return lugar == "mundo" and agora() < _chuva_ate
 
+# qual tempo está valendo agora ("" se nenhum)
+func tempo_atual() -> String:
+	return String(TEMPOS[tier][0]) if chovendo() else ""
+
 func _chuva_tick(t: float, dt: float) -> void:
 	if mapa == null:
 		return
 	var alvo_c := 1.0 if chovendo() else 0.0
-	if lugar == "mundo" and tier <= 1 and t >= _chuva_prox and not chovendo() and not titulo:
+	if lugar == "mundo" and t >= _chuva_prox and not chovendo() and not titulo:
 		if _chuva_prox > 0.0:
 			_chuva_ate = t + randf_range(150.0, 240.0)
-			E.aviso("Começou a chover: as ervas rendem o dobro", Color(0.6, 0.8, 1.0))
+			E.aviso(String(TEMPOS[tier][1]), Color(0.6, 0.8, 1.0))
+			hud.faixa(String(TEMPOS[tier][1]).get_slice(":", 0).to_upper(), String(TEMPOS[tier][1]).get_slice(": ", 1), Color(0.7, 0.85, 1.0))
 		_chuva_prox = t + randf_range(600.0, 900.0)
-	mapa.chuva = move_toward(mapa.chuva, alvo_c, dt * 0.15)
+	var cfg: Array = TEMPOS[tier] if lugar == "mundo" else TEMPOS[0]
+	mapa.cor_tempo = cfg[2]
+	mapa.molha = cfg[3] == "chuva"
+	mapa.chuva = move_toward(mapa.chuva, alvo_c * float(cfg[4]), dt * 0.15)
 	if mapa.relampago > 0.0:
 		mapa.relampago = maxf(0.0, mapa.relampago - dt * 4.0)
 		mapa.hora(fmod(float(E.s.tempo) / CICLO_DIA + 0.15, 1.0))
-	# gotas: aparecem com a chuva e acompanham a câmera
-	if mapa.chuva > 0.05:
+	# partículas: aparecem com o tempo e acompanham a câmera
+	if chovendo() or mapa.chuva > 0.05:
 		if _chuva_no == null or not is_instance_valid(_chuva_no):
-			_chuva_no = _criar_chuva()
+			_chuva_no = _criar_chuva(String(cfg[3]))
 			mapa.add_child(_chuva_no)
 		_chuva_no.global_position = cam.global_position + Vector3(0, 6, 0) - cam.global_basis.z * 6.0
-		_chuva_no.amount_ratio = mapa.chuva
+		_chuva_no.amount_ratio = clampf(mapa.chuva / maxf(0.01, float(cfg[4])), 0.0, 1.0)
 		if tier == 1 and mapa.chuva > 0.8 and t > _trovao_t:
 			_trovao_t = t + randf_range(12.0, 25.0)
 			mapa.relampago = 1.0
@@ -3345,28 +3364,81 @@ func _chuva_tick(t: float, dt: float) -> void:
 		_chuva_no.queue_free()
 		_chuva_no = null
 
-func _criar_chuva() -> GPUParticles3D:
+func _criar_chuva(tipo: String) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = int([350, 700, 1200][E.graficos()])
-	p.lifetime = 1.1
-	p.visibility_aabb = AABB(Vector3(-25, -20, -25), Vector3(50, 30, 50))
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var q_g: float = [0.35, 0.65, 1.0][E.graficos()]
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(16, 2, 16)
-	pm.direction = Vector3(0.12, -1, 0.05)
-	pm.spread = 3.0
-	pm.initial_velocity_min = 16.0
-	pm.initial_velocity_max = 20.0
-	pm.gravity = Vector3(0, -6, 0)
-	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.04, 0.9)
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mt.albedo_color = Color(0.82, 0.86, 0.95, 0.5)
-	mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	match tipo:
+		"chuva":
+			p.amount = int(1200 * q_g)
+			p.lifetime = 1.1
+			pm.direction = Vector3(0.12, -1, 0.05)
+			pm.spread = 3.0
+			pm.initial_velocity_min = 16.0
+			pm.initial_velocity_max = 20.0
+			pm.gravity = Vector3(0, -6, 0)
+			q.size = Vector2(0.04, 0.9)
+			mt.albedo_color = Color(0.82, 0.86, 0.95, 0.5)
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		"areia":
+			p.amount = int(900 * q_g)
+			p.lifetime = 1.6
+			pm.emission_box_extents = Vector3(16, 5, 16)
+			pm.direction = Vector3(1, -0.05, 0.3)
+			pm.spread = 8.0
+			pm.initial_velocity_min = 12.0
+			pm.initial_velocity_max = 18.0
+			pm.gravity = Vector3.ZERO
+			q.size = Vector2(0.35, 0.06)
+			mt.albedo_color = Color(0.9, 0.72, 0.45, 0.45)
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		"neve":
+			p.amount = int(1100 * q_g)
+			p.lifetime = 2.2
+			pm.direction = Vector3(0.6, -1, 0.2)
+			pm.spread = 15.0
+			pm.initial_velocity_min = 6.0
+			pm.initial_velocity_max = 9.0
+			pm.gravity = Vector3(0, -1, 0)
+			q.size = Vector2(0.08, 0.08)
+			mt.albedo_color = Color(1, 1, 1, 0.9)
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		"cinzas":
+			p.amount = int(700 * q_g)
+			p.lifetime = 3.0
+			pm.direction = Vector3(0.2, -1, 0.1)
+			pm.spread = 25.0
+			pm.initial_velocity_min = 2.0
+			pm.initial_velocity_max = 3.5
+			pm.gravity = Vector3(0, -0.6, 0)
+			pm.turbulence_enabled = true
+			q.size = Vector2(0.09, 0.09)
+			mt.albedo_color = Color(0.25, 0.22, 0.2, 0.85)
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_:
+			p.amount = int(500 * q_g)
+			p.lifetime = 3.0
+			pm.direction = Vector3(0, 1, 0)
+			pm.spread = 30.0
+			pm.initial_velocity_min = 0.5
+			pm.initial_velocity_max = 1.5
+			pm.gravity = Vector3(0, 0.2, 0)
+			pm.turbulence_enabled = true
+			q.size = Vector2(0.07, 0.07)
+			mt.albedo_color = Color(0.75, 0.6, 1.0, 1.0)
+			mt.emission_enabled = true
+			mt.emission = Color(0.7, 0.5, 1.0)
+			mt.emission_energy_multiplier = 3.0
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	p.visibility_aabb = AABB(Vector3(-25, -20, -25), Vector3(50, 30, 50))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.process_material = pm
 	mt.billboard_keep_scale = true
 	q.material = mt
 	p.draw_pass_1 = q
