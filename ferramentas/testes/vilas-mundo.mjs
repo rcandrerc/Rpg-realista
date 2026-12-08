@@ -136,8 +136,12 @@ ok(!dentro(C, bicho.x, bicho.z, 0.2), 'monstro é empurrado para fora da casa');
   ok(ESTRADAS_MUNDO.find((e) => e.id === 'e_aurora').curva.some(([x, z]) => Math.hypot(x - px, z - pz) < 4.5), 'Aurora: a porta da Casa do Comércio dá para a estrada');
   ok(distRuas(V.ruas, ...em(0, 10.8)) < 1, 'Aurora: a rua de pedra vai até a porta');
   // entra a pé: da estrada, pela porta, até o balcão, o chão sobe no máximo um degrau
-  let y = T.altura(...em(0, 16), 50), passou = true;
-  for (let lz = 15.5; lz >= -4.6; lz -= 0.25) { const h = T.altura(...em(0, lz), y + 0.5); if (h - y > 0.45) passou = false; y = h; }
+  // (pelos dois arcos, x = -1 e +1: no meio fica o pilar entre eles, #1355)
+  let passou = true;
+  for (const ax of [-1, 1]) {
+    let y = T.altura(...em(ax, 16), 50);
+    for (let lz = 15.5; lz >= -4.6; lz -= 0.25) { const h = T.altura(...em(ax, lz), y + 0.5); if (h - y > 0.45) passou = false; y = h; }
+  }
   ok(passou, 'Aurora: dá para entrar andando na Casa do Comércio');
   ok(Math.abs(T.altura(...em(0, 0), K.y + 1) - (K.y + 0.03)) < 0.05, 'Aurora: dentro o chão é o piso de tábua');
   ok(Math.abs(alturaMundo(G, ...em(0, 11)) - K.y) < 0.15, 'Aurora: a soleira no nível da rua (sem degrau nem buraco na porta)');
