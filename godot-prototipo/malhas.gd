@@ -34,6 +34,11 @@ class Junta:
 	var tem_uv := false
 	var tem_uv2 := false
 	var _st: SurfaceTool = null # o que tiver listas que a Junta não junta (ossos, extras): vai pelo caminho antigo
+	# true: a normal gira e estica pela base da peça, como o SurfaceTool.append_from do Godot 4.7 faz de verdade (testado
+	# 2026-12-08: base x normal, diferença 0,0001; inversa transposta, 0,3 numa peça esticada só num eixo). Só muda algo
+	# em peça esticada diferente nos eixos (o rolo de corda do navio). Quem troca o SurfaceTool pela Junta e quer o
+	# mesmo desenho liga isto (transporte.gd _juntar); o padrão (false) fica o de sempre
+	var normais_pela_base := false
 
 	# listas da superfície i e a transformação extra que ela precisa (a caixa guardada tem tamanho 1)
 	static func listas(m: Mesh, i: int) -> Array:
@@ -115,7 +120,7 @@ class Junta:
 			_encher_n(base)
 		if tem_n:
 			if pn != null:
-				n.append_array(Transform3D(tt.basis.inverse().transposed(), Vector3.ZERO) * (pn as PackedVector3Array))
+				n.append_array(Transform3D(tt.basis if normais_pela_base else tt.basis.inverse().transposed(), Vector3.ZERO) * (pn as PackedVector3Array))
 			else:
 				_encher_n(q)
 		# tangentes (x, y, z, w)
