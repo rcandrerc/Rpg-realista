@@ -24,6 +24,7 @@ uniform float forca_lava = 1.2;
 // pouco a rocha toda (nenhum canto preto)
 uniform bool fios_lava = true;
 uniform float luz_min = 0.0;
+uniform float forca_camada = 1.0; // faixas de sedimento (0,25 na pedra de foto do Coração: na foto lisa viravam listras)
 uniform float poca_escura = 1.0; // 0,4 no Coração: poça preta no escuro parecia buraco
 uniform vec3 cor_min : source_color = vec3(0.62, 0.72, 0.9);
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
@@ -59,7 +60,7 @@ void fragment() {
 	vec3 det = tri(mundo, b, 0.3);
 	vec3 rocha = base * (0.72 + 0.56 * lum(det)) * tom;
 	float camada = 0.82 + 0.18 * smoothstep(0.3, 0.7, sin(mundo.y * 2.4 + sin(mundo.x * 0.21 + mundo.z * 0.17) * 2.2) * 0.5 + 0.5);
-	rocha *= camada;
+	rocha *= mix(1.0, camada, forca_camada);
 	// musgo escuro e manchas de umidade escorrendo (mais embaixo das paredes)
 	float mancha = texture(pedra_tex, mundo.xz / 7.0 + mundo.y * 0.05).g;
 	rocha = mix(rocha, rocha * vec3(0.7, 0.78, 0.7), smoothstep(0.55, 0.75, mancha) * 0.6);
