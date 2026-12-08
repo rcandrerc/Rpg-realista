@@ -440,6 +440,41 @@ static func poder() -> int:
 	var t := stats()
 	return int(t.atk * 3 + t.def * 2.5 + t.hp * 0.35 + t.crit * 10)
 
+# ---------------- habilidades: aprimorar (até 10) ----------------
+const HAB_NV_MAX := 10
+static func hab_rank(id: String) -> int:
+	return int(s.get("hab_nv", {}).get(id, 0))
+
+static func hab_cd(h: Dictionary) -> float:
+	return float(h.cd) * (1.0 - 0.03 * hab_rank(h.id))
+
+static func hab_mult(id: String) -> float:
+	return 1.0 + 0.12 * hab_rank(id)
+
+# custo do próximo nível: [ouro, essência, pedra rúnica, nível pedido]
+static func hab_custo(h: Dictionary) -> Array:
+	var n := hab_rank(h.id)
+	var ouro := int(150.0 * pow(n + 1, 2.0) * (1.0 + float(h.nv) / 25.0))
+	return [ouro, 2 + n * 2, 1 if n >= 5 else 0, mini(int(h.nv) + n * 12, D.NIVEL_MAX)]
+
+static func hab_aprimorar(h: Dictionary) -> bool:
+	var n := hab_rank(h.id)
+	if n >= HAB_NV_MAX:
+		return false
+	var c := hab_custo(h)
+	if int(s.nivel) < int(c[3]):
+		return false
+	var pede := {"essencia": int(c[1])}
+	if int(c[2]) > 0:
+		pede["runa"] = int(c[2])
+	if not gastar(pede, int(c[0])):
+		return false
+	if not s.has("hab_nv"):
+		s["hab_nv"] = {}
+	s.hab_nv[h.id] = n + 1
+	salvar()
+	return true
+
 # ---------------- progressão ----------------
 static func ganhar_xp(x: float) -> bool:
 	var b: float = 1.0 + stats().xp / 100.0

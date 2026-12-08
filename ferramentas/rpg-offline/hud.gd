@@ -302,7 +302,7 @@ func _draw() -> void:
 					else:
 						var sem_mana: bool = E.s.mp < h.mp
 						_icone(h.id, c + Vector2(0, -5), rr * 1.05, (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)) * (Color(0.6, 0.6, 0.7) if sem_mana else Color(1, 1, 1)))
-						_cooldown(c, rr, h.id, h.cd, agora)
+						_cooldown(c, rr, h.id, E.hab_cd(h), agora)
 						_txt(h.curto, c + Vector2(-rr, rr * 0.72), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 	# joystick
 	if joy_ativo:

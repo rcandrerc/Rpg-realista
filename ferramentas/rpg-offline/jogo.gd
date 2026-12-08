@@ -659,10 +659,12 @@ func habilidade(i: int) -> void:
 		som("erro")
 		return
 	E.s.mp -= h.mp
-	cooldowns[h.id] = t + h.cd
+	cooldowns[h.id] = t + E.hab_cd(h)
 	_apear()
 	coletando = {}
-	var st := E.stats()
+	# habilidade aprimorada bate mais forte
+	var st := E.stats().duplicate()
+	st.atk *= E.hab_mult(h.id)
 	em_luta_ate = t + 6.0
 	_escolher_alvo()
 	if alvo and h.id != "cura" and h.id != "grito":

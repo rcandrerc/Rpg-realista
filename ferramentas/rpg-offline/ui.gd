@@ -934,6 +934,7 @@ func _j_menu() -> void:
 const GUIA := [
 	["Lutar", "Toque em Atacar perto de um monstro. Habilidades ficam nos botões redondos; Rolar desvia. Desviar bem na hora do golpe garante um crítico. O botão AUTO caça sozinho."],
 	["Armas", "A arma muda o estilo: Espada (rápida), Montante (espada de duas mãos, lenta e larga, golpes que atordoam) e Cajado (magia de longe). Cada arma tem 6 habilidades; escolha 4 em Herói > Habilidades."],
+	["Aprimorar habilidades", "Em Herói > Habilidades, cada habilidade sobe até +10 com ouro e Essência (Pedra Rúnica a partir do +6): +12% de dano e 3% menos espera por nível."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
@@ -998,8 +999,28 @@ func _j_habilidades() -> void:
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cx.add_child(info)
-		info.add_child(_rotulo("%s  ·  nível %d  ·  %d de mana  ·  espera %ds" % [h.nome, int(h.nv), int(h.mp), int(h.cd)], 22, OURO if livre else Color(0.6, 0.6, 0.6)))
+		var rk := E.hab_rank(h.id)
+		info.add_child(_rotulo("%s%s  ·  nível %d  ·  %d de mana  ·  espera %.1fs" % [h.nome, ("  +%d" % rk) if rk > 0 else "", int(h.nv), int(h.mp), E.hab_cd(h)], 22, OURO if livre else Color(0.6, 0.6, 0.6)))
 		info.add_child(_rotulo(String(h.get("desc", "")), 17, Color(0.85, 0.8, 0.7) if livre else Color(0.5, 0.5, 0.5)))
+		if livre:
+			var lr := HBoxContainer.new()
+			info.add_child(lr)
+			if rk >= E.HAB_NV_MAX:
+				lr.add_child(_rotulo("Aprimorada ao máximo: +%d%% de dano, %d%% menos espera" % [rk * 12, rk * 3], 16, Color(0.6, 1.0, 0.6)))
+			else:
+				var cu := E.hab_custo(h)
+				var pode_a: bool = int(E.s.nivel) >= int(cu[3]) and int(E.s.ouro) >= int(cu[0]) and E.qtd_total("essencia") >= int(cu[1]) and E.qtd_total("runa") >= int(cu[2])
+				var txt_c := "Para +%d (+%d%% de dano): %d ouro, %d Essência%s%s" % [rk + 1, (rk + 1) * 12, int(cu[0]), int(cu[1]), (", %d Pedra Rúnica" % int(cu[2])) if int(cu[2]) > 0 else "", ("  · precisa Nv %d" % int(cu[3])) if int(E.s.nivel) < int(cu[3]) else ""]
+				var rc := _rotulo(txt_c, 16, Color(0.8, 0.75, 0.65) if pode_a else Color(0.9, 0.55, 0.5))
+				rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lr.add_child(rc)
+				var ba := _botao("Aprimorar", func():
+					if E.hab_aprimorar(h):
+						jogo.som("forja", 1.2)
+						E.aviso("%s agora +%d (+12%% de dano, 3%% menos espera)" % [h.nome, E.hab_rank(h.id)], Color(1, 0.85, 0.4))
+					refazer(), pode_a)
+				ba.custom_minimum_size = Vector2(150, 42)
+				lr.add_child(ba)
 		var usando := eq.find(i)
 		var b := _botao(("No botão %d" % (usando + 1)) if usando >= 0 else ("Pôr no botão %d" % (slot + 1)), func():
 			while eq.size() < 4:
