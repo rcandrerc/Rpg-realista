@@ -64,6 +64,8 @@ func _montar() -> void:
 		linhas = linhas.duplicate()
 		for vt in vts:
 			for e in vt.get("estradas", []):
+				if e.get("bloqueio", false): # só tira lote (praça de peça, faixas da Casa do Comércio): não é rua
+					continue
 				linhas.append({"pontos": e.get("pontos", [])})
 	# ruas de calçada das cidades do mundo grande (Rio Claro, Aurora; mundo.vilasMundo[].cidade.ruas, pontos [x, z, y]):
 	# o "Ir" até a banca do Rio Claro vai pela rua do mercado, não pelo meio das bancas (André 2026-11-17)
@@ -935,6 +937,7 @@ var _pend_plan: Array = [] # trechos que a última rota de planejar deixou para 
 var _pend: Array = [] # os da rota de agora (caminho), em ordem; o herói espera no começo de um que ainda não acabou
 var _retentou := 0 # travou: refaz o desvio dali (no máximo 2 vezes por ponto da rota)
 var _retentou_i := -1
+var _retentou_p := Vector2.INF # onde o herói estava na última volta: a rota que o desvio refaz muda o i, o lugar não
 var lento := 1.0 # só nos testes: finge um celular N vezes mais lento (os prazos ficam N vezes menores)
 const PEND_QUADRO := 4000 # usec por quadro para terminar os desvios pendentes (andando)
 const PEND_ESPERA := 20000 # usec por quadro com o herói parado esperando o desvio
@@ -1053,6 +1056,7 @@ func ir(r: PackedVector2Array, aviso := "Indo pela estrada", olha_ := OLHA, viag
 		_pend = _pend_plan.duplicate()
 	_retentou = 0
 	_retentou_i = -1
+	_retentou_p = Vector2.INF
 	i = 0
 	ativo = true
 	_t = 0.0
@@ -1151,9 +1155,12 @@ func _process_parte(dt: float) -> void:
 # travou (cerca, casa, quina que a rota não viu): antes de desistir, faz o desvio dali até o próximo ponto a 4 m ou mais
 # (no máximo 2 vezes no mesmo ponto da rota). Se dali dá reto, o que bate a rota não enxerga: desiste como antes
 func _retentar(p: Vector2) -> bool:
-	if _retentou_i != i:
-		_retentou_i = i
+	# 2026-12-08 (Selene, Casa do Comércio de Aurora): cada volta enfiava o desvio na rota e o i mudava, zerando a conta;
+	# o herói ficava parado para sempre a 1,9 m dela. Agora só zera se ele também saiu do lugar
+	if _retentou_i != i and p.distance_to(_retentou_p) > 1.0:
 		_retentou = 0
+	_retentou_i = i
+	_retentou_p = p
 	if _retentou >= 2 or caminho.is_empty():
 		return false
 	_retentou += 1
@@ -1206,6 +1213,18 @@ func _pode_montar() -> bool:
 		return false
 	return m.tempo >= m._guarda_ate # acabou de golpear: espera a guarda baixar
 
+# Fim da viagem por um desvio apertado (2026-12-08, Casa do Comércio de Aurora: de lobo o herói ficava rodando na porta,
+# sem chegar a 1,1 m do ponto do desvio, e a Selene nunca chegava): a até A_PE_FIM m (em linha reta) do lugar e com ponto
+# de desvio pela frente, desce do lobo e termina a pé, como quem chega numa loja
+const A_PE_FIM := 20.0
+func _fim_apertado() -> bool:
+	if caminho.is_empty() or _justo.size() != caminho.size() or _heroi().distance_to(caminho[caminho.size() - 1]) > A_PE_FIM:
+		return false
+	for j in range(i, caminho.size()):
+		if _justo[j] == 1:
+			return true
+	return false
+
 # a cada quadro da viagem: água à frente desce do lobo (ele entra a pé e nada); seco de novo, sobe
 func _montaria(dt: float) -> void:
 	_confere_agua -= dt
@@ -1218,6 +1237,9 @@ func _montaria(dt: float) -> void:
 		if agua:
 			m.montar_lobo(false)
 			m.hud.aviso("Água no caminho: atravessando a nado")
+		elif _fim_apertado():
+			m.montar_lobo(false) # o resto é a pé (a_pe: não sobe de novo até o fim)
+			a_pe = true
 		return
 	if a_pe or agua or m._nadando:
 		_seco = 0.0

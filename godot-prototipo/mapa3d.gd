@@ -668,7 +668,7 @@ void fragment() {
 	for vt in m.mundo.get("vilasTerreno", []):
 		for e in vt.get("estradas", []):
 			var pts: Array = e.get("pontos", [])
-			if pts.size() < 2:
+			if pts.size() < 2 or e.get("bloqueio", false): # bloqueio de lote não é rua
 				continue
 			var chave := "%s|%s|%d" % [str(pts[0]), str(pts[pts.size() - 1]), pts.size()] # Aurora repete a estrada grande em cada bairro
 			if vistas.has(chave):
