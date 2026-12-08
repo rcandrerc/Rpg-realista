@@ -2554,13 +2554,32 @@ func _j_loja() -> void:
 	_abas(v, [["comprar", "Comprar"], ["vender", "Vender"]], aba)
 	if aba == "comprar":
 		var l := _rolagem(v)
+		var gl := GridContainer.new()
+		gl.columns = 3
+		gl.add_theme_constant_override("h_separation", 10)
+		gl.add_theme_constant_override("v_separation", 10)
+		l.add_child(gl)
 		for par in LOJA:
 			var it: Dictionary = D.ITENS[par[0]]
+			var cartao := PanelContainer.new()
+			cartao.add_theme_stylebox_override("panel", _moldura(Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
+			cartao.custom_minimum_size = Vector2(330, 0)
+			gl.add_child(cartao)
+			var hc := HBoxContainer.new()
+			hc.add_theme_constant_override("separation", 8)
+			cartao.add_child(hc)
+			hc.add_child(_celula({"id": par[0], "q": 1}, func(): pass, false, 70))
+			var vc := VBoxContainer.new()
+			vc.add_theme_constant_override("separation", 2)
+			vc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hc.add_child(vc)
+			var r := _rotulo(it.nome, 18, it.cor)
+			r.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			r.custom_minimum_size = Vector2(150, 0)
+			vc.add_child(r)
+			vc.add_child(_rotulo("%d ouro" % par[1], 16, Color(1, 0.85, 0.35)))
 			var linha := HBoxContainer.new()
-			l.add_child(linha)
-			var r := _rotulo("%s  ·  %d ouro" % [it.nome, par[1]], 21, it.cor)
-			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			linha.add_child(r)
+			vc.add_child(linha)
 			for n in [1, 10]:
 				var b := _botao("x%d" % n, func():
 					if E.s.ouro < par[1] * n:
@@ -2569,7 +2588,7 @@ func _j_loja() -> void:
 						E.s.ouro = int(E.s.ouro) - par[1] * n
 						jogo.som("moedas")
 					refazer(), E.s.ouro >= par[1] * n)
-				b.custom_minimum_size = Vector2(90, 50)
+				b.custom_minimum_size = Vector2(80, 40)
 				linha.add_child(b)
 		# companheiros
 		l.add_child(_rotulo("Companheiros (luta ao seu lado)", 20, OURO))
