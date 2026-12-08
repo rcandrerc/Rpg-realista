@@ -123,14 +123,23 @@ func _pol(Z: Dictionary) -> PackedVector2Array:
 	return _pols[id]
 
 # a zona ainda na névoa em (x, z), ou {}
+# FPS (08/12, medido no jogo sem tela: ~11 µs por pergunta no PC, e correndo o andar.gd pergunta umas 12 vezes por
+# quadro no celular): cada zona fechada buscava o polígono e a caixa dela pelo id (dois textos novos e duas buscas no
+# dicionário por zona). Agora a caixa e o polígono de cada zona fechada ficam em listas junto da lista das fechadas, na
+# mesma ordem; a conta de cada uma é a mesma do na_zona (caixa, depois o polígono) e a resposta é a mesma
 func fechada_em(x: float, z: float) -> Dictionary:
 	if H.is_empty():
 		return {}
 	if m.arena_pvp and m.arena_pvp.livre_em(x, z): # na Arena PvP a névoa não vale (arena_pvp.gd, shared/arena.js)
 		return {}
-	for Z in _zonas_fechadas():
-		if na_zona(Z, x, z):
-			return Z
+	var l := _zonas_fechadas()
+	var p := Vector2(x, z)
+	for i in l.size():
+		var pol: PackedVector2Array = _fech_pol[i]
+		if pol.size() < 3 or not (_fech_cx[i] as Rect2).has_point(p): # (= na_zona)
+			continue
+		if Geometry2D.is_point_in_polygon(p, pol):
+			return l[i]
 	return {}
 
 # FPS (Poco do André, 08/12): andando, o andar.gd pergunta fechado() umas 13 vezes por quadro, e cada pergunta passava
@@ -139,6 +148,8 @@ func fechada_em(x: float, z: float) -> Dictionary:
 # com essa chave guardada, a pergunta passa só pelas fechadas, na mesma ordem de H.zonas (a mesma resposta de antes)
 var _fech_chave: Array = []
 var _fech: Array = [] # zonas ainda na névoa (sem selo), na ordem de H.zonas
+var _fech_pol: Array = [] # o polígono de cada zona de _fech (_pol), na mesma ordem
+var _fech_cx: Array = [] # a caixa de cada uma (_caixas), na mesma ordem
 func _zonas_fechadas() -> Array:
 	var h = m.P.prog.get("hist")
 	var d: bool = h is Dictionary
@@ -148,9 +159,13 @@ func _zonas_fechadas() -> Array:
 	if ch != _fech_chave:
 		_fech_chave = ch
 		_fech = []
+		_fech_pol = []
+		_fech_cx = []
 		for Z in H.get("zonas", []):
 			if not Z.get("selo", false) and not liberado(str(Z.id)):
 				_fech.append(Z)
+				_fech_pol.append(_pol(Z)) # (o polígono e a caixa de cada id são montados uma vez e não mudam)
+				_fech_cx.append(_caixas[str(Z.id)])
 	return _fech
 
 func fechado(x: float, z: float) -> bool:

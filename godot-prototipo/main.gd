@@ -5146,10 +5146,15 @@ func distancia_livre(de: Vector3, dir: Vector3, ate: float, sem_minerio := false
 	var t := 0.35
 	# FPS (varredura 2026-11-12): a conta da caverna só quando a linha passa perto de alguma (era ~4 us por passo)
 	var com_caverna: bool = terreno.caverna_na_caixa(Rect2(a2, Vector2.ZERO).expand(b2).grow(1.0))
+	# FPS (08/12): o relevo de toda a caixa da linha (terreno.gd relevo_max_caixa) abaixo do ponto mais baixo dela menos
+	# 0,25 m: nenhum ponto bate no chão nem na encosta, e a altura (~2 µs) e a caverna (que só baixa o chão) nem são
+	# pedidas. Os sólidos de perto (chao) e as pedras e árvores (perto) continuam conferidos em cada ponto, como antes
+	var y_baixo: float = minf(de.y + dir.y * t, de.y + dir.y * maxf(ate, t)) - 0.25 - terreno.FOLGA_CAIXA
+	var sem_relevo: bool = terreno.relevo_max_caixa(minf(a2.x, b2.x) - 0.01, minf(a2.y, b2.y) - 0.01, maxf(a2.x, b2.x) + 0.01, maxf(a2.y, b2.y) + 0.01) <= y_baixo
 	while t <= ate:
 		var p := de + dir * t
-		var h: float = terreno.altura_montanha(p.x, p.z) # a encosta da montanha também segura a câmera (lago: fica acima da água)
-		var cv: float = terreno.chao_caverna(p.x, p.z, p.y + 0.45) if com_caverna else NAN # dentro da caverna: o chão dela (o teto e as paredes seguram)
+		var h: float = -INF if sem_relevo else terreno.altura_montanha(p.x, p.z) # a encosta da montanha também segura a câmera (lago: fica acima da água)
+		var cv: float = terreno.chao_caverna(p.x, p.z, p.y + 0.45) if com_caverna and not sem_relevo else NAN # dentro da caverna: o chão dela (o teto e as paredes seguram)
 		if not is_nan(cv) and cv < h:
 			h = cv
 		for r in chao:
