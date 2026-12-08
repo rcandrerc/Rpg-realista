@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Masmorra e arena: barril, caixote, entulho ou pilar que fica entre a câmera e a Yukmei some até sair da frente.",
 		"Anel com figurinha própria: o anel de verdade da raridade (prata até Raro, ouro do Épico para cima, pedra da cor da raridade).",
 		"Desafio dos Chefes mostra o nome certo ao entrar (antes aparecia Arena dos Campeões).",
+		"Monstro derrotado vira uma fumaça de alma subindo antes de sumir.",
 	]],
 	["Novidades de 8 de dezembro (rodada 20)", [
 		"Mochila: toque num encaixe da boneca (Botas, Elmo, Arma...) e a mochila mostra só as peças daquele lugar. O ✕ volta a mostrar tudo.",
