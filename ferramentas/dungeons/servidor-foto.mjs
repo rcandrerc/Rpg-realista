@@ -23,6 +23,9 @@ Simulacao.prototype.adicionarJogador = function (...a) {
 const pos = Simulacao.prototype.posicaoCliente;
 Simulacao.prototype.posicaoCliente = function (id, p) {
   const j = this.jogadores.get(id);
+  // logo depois de o servidor levar o herói (poço, corda, selo, botão Sair: evento 'vila'), a posição velha do app que
+  // ainda vem a caminho não vale (o servidor de verdade recusa o pulo pelo orçamento); senão o herói voltava lá para dentro
+  if (j?.fotoDg && (j.levadoT ?? -9) > this.tempo - 2 && Math.hypot(p.x - j.x, p.z - j.z) > 25) return false;
   if (j?.fotoDg && p && Number.isFinite(p.x) && !j.morto) { j.x = p.x; j.y = p.y; j.z = p.z; j.ry = p.ry || 0; j.vivoT = this.tempo; return true; }
   return pos.call(this, id, p);
 };
@@ -44,5 +47,10 @@ Simulacao.prototype.passoCorridas = function (dt) {
       if (!e.morto && this.tempo - e.nasceuT > espera && this.tempo >= (e.golpeT || 0)) { e.golpeT = this.tempo + 0.8; this.ferir(e, Math.ceil(e.vidaMax * 0.2), j); }
     }
   }
+};
+const evento = Simulacao.prototype.evento;
+Simulacao.prototype.evento = function (e) {
+  if (e?.t === 'vila' && e.fase === 'chegou') { const j = this.jogadores.get(e.id); if (j?.fotoDg) j.levadoT = this.tempo; }
+  return evento.call(this, e);
 };
 await import('../../server/index.js');

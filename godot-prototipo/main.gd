@@ -216,6 +216,7 @@ var inimigos: Array = []
 # só esta lista em vez de passar pelos 400.
 var inimigos_perto: Array = []
 var npcs: Array = []
+var mundo_dg # mundo_dungeon.gd: com o herói dentro de uma dungeon, o mundo de cima some da tela (André 2026-12-08)
 var extras: Array = []
 
 var cam # camera_heroi.gd: segue com mola, vai para as costas correndo, treme no golpe
@@ -549,6 +550,8 @@ func _ready() -> void:
 	add_child(volta)
 	totem = Totem.new(self)
 	add_child(totem)
+	mundo_dg = preload("res://mundo_dungeon.gd").new(self) # dungeon = outro mundo: lá dentro o mundo de cima some (André 2026-12-08)
+	add_child(mundo_dg)
 	nevoa = Nevoa.new(self)
 	add_child(nevoa)
 	if mov:
@@ -4875,6 +4878,8 @@ func lod_inimigos() -> void:
 		var dn: float = n.no.position.distance_squared_to(hp)
 		var longe_n: bool = dn > (npc_longe + 5.0) * (npc_longe + 5.0) if n.get("longe", false) else dn > npc_longe * npc_longe
 		if npc_max > 0 and not longe_n and not _npcs_deixados.has(n.no):
+			longe_n = true
+		if mundo_dg != null and mundo_dg.ativo: # dentro da dungeon: NPC nenhum (são todos lá de cima)
 			longe_n = true
 		# personagens mais leves (2026-11-23, registros do Poco X7: li:npcs 16 a 37 ms no pior quadro do minuto, entrando
 		# na vila): no máximo NPC_MOSTRAR_QUADRO NPCs aparecem ou somem por quadro (mostrar liga sombra, malhas e animação
