@@ -60,3 +60,8 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0
           grep -E "^(CHAO_PERTO|FALTA|SOBROU|MALHA)" /tmp/chao.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/chao.log; exit 1; }
+      - name: Cenário só perto da câmera (sem peça faltando andando nem no teleporte)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/cenario_perto.gd > /tmp/cen.log 2>&1 && ok=1 || ok=0
+          grep -E "^(CENARIO_PERTO|FALTA|SOBROU)" /tmp/cen.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/cen.log; exit 1; }

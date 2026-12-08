@@ -50,31 +50,151 @@ func _ready() -> void:
 			if not grupos.has(k):
 				grupos[k] = []
 			grupos[k].append(p)
-	var malhas := {} # nome -> [[Mesh, Transform3D do nó dentro do modelo], ...]
-	for nome in nomes:
-		malhas[nome] = _malhas(nome)
-		bases[nome] = _base(malhas[nome])
+	_nomes = nomes
+	_grupos = grupos
+	for nome in nomes: # os modelos todos já na entrada (material e malha prontos): no caminho nasce só a cópia
+		_malhas_de[nome] = _malhas(nome)
+		bases[nome] = _base(_malhas_de[nome])
 	for k in grupos:
-		var nome: String = nomes[k.z]
-		var itens: Array = grupos[k]
-		for par in malhas[nome]:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = par[0]
-			mm.instance_count = itens.size()
-			for j in itens.size():
-				mm.set_instance_transform(j, _lugar(itens[j], bases[nome]) * par[1])
-			var g := MultiMeshInstance3D.new()
-			g.multimesh = mm
-			var grande: bool = nome in GRANDES
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande and not nome in SEM_SOMBRA else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			g.visibility_range_end = LONGE.get(nome, 85.0 if grande else 40.0)
-			g.visibility_range_end_margin = 6.0
-			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			add_child(g)
-			n_grupos += 1
-		n_instancias += itens.size()
+		var c := Vector2i(k.x, k.y)
+		if not _celulas.has(c):
+			_celulas[c] = []
+		_celulas[c].append(k)
 	_manchas(C.get("marcos", []))
+	_olhar()
+
+# ---------- Só perto (André 2026-12-08: "carrega só o que o jogador vê, com uma margem"). Cada quadrado de PEDACO m
+# só ganha as suas peças quando a câmera chega a CRIA m do meio dele, e as perde passando de SOLTA m. O que se vê vai
+# até 126 m (árvore morta 120 + 6), contado pelo motor do meio das peças, que fica dentro do quadrado: a mais de
+# VE_MAX + meia diagonal do quadrado nada dele aparece. Andando, os quadrados nascem pela fila dentro de ORCAMENTO_US
+# por quadro, o mais perto primeiro; o que já devia estar na tela (entrada, teleporte) nasce na hora. Os modelos e os
+# sólidos (colisão, andar.gd) continuam como antes: muda só quando a cópia de cada peça entra na cena.
+const VE_MAX := 126.0
+const JA := VE_MAX + PEDACO * 0.7072 + 6.0 # ~177 m: já devia estar na tela
+const CRIA := JA + 90.0
+const SOLTA := CRIA + 60.0
+const ORCAMENTO_US := 2000
+const OLHAR_CADA := 0.25
+const SALTO := 25.0
+var _nomes: Array = []
+var _grupos := {} # Vector3i(pedaço x, pedaço z, modelo) -> [itens]
+var _malhas_de := {} # nome -> [[Mesh, Transform3D], ...]
+var _celulas := {} # Vector2i(pedaço) -> [Vector3i]
+var _montadas := {} # Vector2i -> [nós]
+var _fila: Array = []
+var _olhar_t := 0.0
+var _ult = null
+var n_celulas_feitas := 0
+
+func _cam():
+	var c := get_viewport().get_camera_3d() if get_viewport() else null
+	return c.global_position if c != null else null
+
+func _meio(c: Vector2i) -> Vector2:
+	return Vector2((c.x + 0.5) * PEDACO, (c.y + 0.5) * PEDACO)
+
+func _process(dt: float) -> void:
+	var cp = _cam()
+	if cp == null:
+		return
+	_olhar_t -= dt
+	if _ult == null or (cp as Vector3).distance_to(_ult) > SALTO:
+		_olhar_t = 0.0 # teleporte: confere já
+	_ult = cp
+	if _olhar_t <= 0.0:
+		_olhar_t = OLHAR_CADA
+		_olhar()
+	# andando: peça por peça dentro do orçamento (um quadrado cheio de samambaias passava de 8 ms no PC de uma vez)
+	var t0 := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - t0 < ORCAMENTO_US:
+		if _obra.is_empty():
+			if _fila.is_empty():
+				return
+			var c: Vector2i = _fila.pop_front()
+			if _montadas.has(c):
+				continue
+			_obra = {"c": c, "ks": (_celulas[c] as Array).duplicate(), "nos": [], "j": 0, "ts": []}
+		_passo_obra()
+
+func _olhar() -> void:
+	var cp = _cam()
+	if cp == null:
+		return
+	var p := Vector2(cp.x, cp.z)
+	var fila: Array = []
+	for c in _celulas:
+		var d := p.distance_to(_meio(c))
+		if _montadas.has(c):
+			if d > SOLTA:
+				_soltar(c)
+		elif d < JA:
+			_montar(c) # já devia estar na tela: inteiro, agora
+		elif d < CRIA:
+			fila.append([d, c])
+	if not _obra.is_empty() and p.distance_to(_meio(_obra.c)) > SOLTA:
+		for g in _obra.nos: # a câmera foi embora no meio da obra
+			remove_child(g)
+			g.queue_free()
+		_obra = {}
+	fila.sort_custom(func(x, y): return x[0] < y[0])
+	_fila = fila.map(func(e): return e[1])
+
+func _soltar(c: Vector2i) -> void:
+	for g in _montadas[c]:
+		if is_instance_valid(g):
+			remove_child(g)
+			g.queue_free()
+	_montadas.erase(c)
+
+# o quadrado inteiro de uma vez (continua a obra dele, se já tinha começado)
+func _montar(c: Vector2i) -> void:
+	if _montadas.has(c):
+		return
+	if _obra.is_empty() or _obra.c != c:
+		var guarda := _obra
+		_obra = {"c": c, "ks": (_celulas[c] as Array).duplicate(), "nos": [], "j": 0, "ts": []}
+		while not _obra.is_empty():
+			_passo_obra()
+		_obra = guarda
+		return
+	while not _obra.is_empty():
+		_passo_obra()
+
+# um passo da obra: o lugar de uma peça; fechou o grupo (quadrado x modelo), nascem as cópias; fechou o quadrado, pronto
+var _obra := {}
+func _passo_obra() -> void:
+	var k: Vector3i = _obra.ks[0]
+	var nome: String = _nomes[k.z]
+	var itens: Array = _grupos[k]
+	if int(_obra.j) < itens.size():
+		_obra.ts.append(_lugar(itens[_obra.j], bases[nome]))
+		_obra.j += 1
+		return
+	for par in _malhas_de[nome]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = par[0]
+		mm.instance_count = itens.size()
+		for j in itens.size():
+			mm.set_instance_transform(j, _obra.ts[j] * par[1])
+		var g := MultiMeshInstance3D.new()
+		g.multimesh = mm
+		var grande: bool = nome in GRANDES
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande and not nome in SEM_SOMBRA else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = LONGE.get(nome, 85.0 if grande else 40.0)
+		g.visibility_range_end_margin = 6.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(g)
+		_obra.nos.append(g)
+		n_grupos += 1
+	n_instancias += itens.size()
+	_obra.ks.pop_front()
+	_obra.j = 0
+	_obra.ts = []
+	if _obra.ks.is_empty():
+		_montadas[_obra.c] = _obra.nos
+		n_celulas_feitas += 1
+		_obra = {}
 
 # mancha de terra e musgo no pé de cada marco (um disco no chão, um pouco mais largo que o marco)
 func _manchas(marcos: Array) -> void:
