@@ -1112,6 +1112,7 @@ func _process(dt: float) -> void:
 			E.mexeu()
 			E.aviso("O desejo da estrela se cumpriu e acabou", Color(0.85, 0.8, 0.7))
 	_estrela_tick(t)
+	_arco_tick(t)
 	var st := E.stats()
 	if heroi.morto:
 		if t > morto_ate:
@@ -4798,6 +4799,60 @@ var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
 func chovendo() -> bool:
 	return lugar == "mundo" and agora() < _chuva_ate
+
+# arco-íris: quando a chuva de verdade (água) passa de dia, aparece no céu por um minuto
+var arco: MeshInstance3D
+var _arco_ate := 0.0
+var _chovia := false
+func _arco_tick(t: float) -> void:
+	var ch := chovendo()
+	if _chovia and not ch and lugar == "mundo" and mapa.molha and mapa.noite < 0.2:
+		_mostrar_arco(t)
+	_chovia = ch
+	if arco and is_instance_valid(arco):
+		var vis := clampf(minf((_arco_ate - t) / 8.0, (t - (_arco_ate - 70.0)) / 6.0), 0.0, 1.0)
+		(arco.material_override as StandardMaterial3D).albedo_color.a = 0.32 * vis * (1.0 - mapa.chuva)
+		if t > _arco_ate:
+			arco.queue_free()
+			arco = null
+
+func _mostrar_arco(t: float) -> void:
+	if arco and is_instance_valid(arco):
+		arco.queue_free()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.74, 0.78, 0.81, 0.84, 0.87, 0.9, 0.93, 0.97, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(0.6, 0.2, 0.9, 0), Color(0.55, 0.25, 0.95, 0.8), Color(0.3, 0.4, 1.0, 0.9),
+		Color(0.3, 0.85, 0.5, 0.9), Color(1.0, 0.95, 0.3, 0.9), Color(1.0, 0.6, 0.2, 0.9), Color(1.0, 0.25, 0.2, 0.8), Color(1, 0.2, 0.2, 0), Color(1, 1, 1, 0)])
+	var tx := GradientTexture2D.new()
+	tx.gradient = g
+	tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 1.0)
+	tx.fill_to = Vector2(0.5, 0.0)
+	tx.width = 256
+	tx.height = 128
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = tx
+	m.albedo_color = Color(1, 1, 1, 0.0)
+	m.disable_fog = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	arco = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(420, 210)
+	arco.mesh = q
+	arco.material_override = m
+	arco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(arco)
+	# do lado oposto ao sol, longe, com a base no horizonte
+	var fr := -cam.global_basis.z
+	fr.y = 0.0
+	fr = fr.normalized()
+	arco.global_position = heroi.position + fr * 330.0 + Vector3(0, 60.0, 0)
+	arco.look_at(heroi.position + Vector3(0, 60.0, 0), Vector3.UP)
+	_arco_ate = t + 70.0
+	E.aviso("A chuva passou. Olhe o arco-íris!", Color(0.8, 0.9, 1.0))
 
 # qual tempo está valendo agora ("" se nenhum)
 func tempo_atual() -> String:
