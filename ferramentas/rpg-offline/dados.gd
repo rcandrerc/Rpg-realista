@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Recursos ricos: um veio, árvore ou canteiro brilhante aparece de vez em quando (estrela no minimapa) e rende o triplo.",
 		"Óleos de arma na Alquimia (nível 20+): por 10 minutos a arma ganha um poder lendário (chama, eco, trovão ou geada), somando ao que ela já tem.",
 		"Mochila: peças melhores que as vestidas aparecem com » e o botão Vestir melhores troca tudo de uma vez (a arma só pelo mesmo tipo).",
 	]],

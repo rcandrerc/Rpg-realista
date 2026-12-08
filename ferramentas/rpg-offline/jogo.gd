@@ -226,6 +226,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	horda = {}
 	procurado = null
 	_procurado_visto = false
+	rico = {}
 	if not cerco.is_empty():
 		_cerco_fim(false)
 	_pescar_parar()
@@ -467,6 +468,7 @@ func _process(dt: float) -> void:
 		_masmorra(t)
 	elif lugar == "mundo":
 		_procurado_tick(t)
+		_rico_tick(t)
 		_horda_tick(t)
 		_dourado_tick(t)
 		_lendario_tick(t)
@@ -1499,6 +1501,10 @@ func _coleta(t: float) -> void:
 			q *= 2
 		if (tipo_c == "mineracao" and E.bencao_hoje("minerador")) or (tipo_c != "mineracao" and E.bencao_hoje("colheita")):
 			q *= 2
+		if r.get("rico", false):
+			q *= 3
+			if randf() < 0.25:
+				E.dar_item("essencia", 1)
 		if E.dar_item(id, q):
 			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
 			E.missao_evento("coletar", tipo_c, q)
@@ -1517,6 +1523,8 @@ func _coleta(t: float) -> void:
 			r.vivo = false
 			r.volta = agora() + 75.0
 			r.no.visible = false
+			if r.get("rico", false):
+				_rico_fim(r)
 			coletando = {})
 
 # ================= combate =================
@@ -4198,6 +4206,69 @@ func _procurado_tick(t: float) -> void:
 	m.set_meta("procurado", true)
 	procurado = m
 	E.aviso("O procurado %s está neste mundo! (marca vermelha no mapa)" % m.nome, Color(1, 0.4, 0.3))
+
+# ---------- recurso rico: de tempos em tempos um veio/árvore/canteiro brilha e rende o triplo ----------
+var rico := {}
+var _rico_prox := 120.0
+const NOME_RICO := {"mineracao": "Um veio rico apareceu", "corte": "Uma árvore anciã apareceu", "colheita": "Flores raras apareceram"}
+func _rico_tick(t: float) -> void:
+	if not rico.is_empty():
+		if not rico.vivo or t > float(rico.get("rico_ate", 0.0)):
+			_rico_fim(rico)
+		return
+	if titulo or t < _rico_prox:
+		return
+	_rico_prox = t + randf_range(240.0, 420.0)
+	var cand := []
+	for r in mapa.recursos:
+		if not r.vivo or int(E.s.coleta[r.tipo][0]) < D.COLETA_TIER_NV[r.tier]:
+			continue
+		var d: float = Vector2(r.pos.x - heroi.position.x, r.pos.z - heroi.position.z).length()
+		if d > 20.0 and d < 90.0:
+			cand.append(r)
+	if cand.is_empty():
+		return
+	var r: Dictionary = cand.pick_random()
+	r["rico"] = true
+	r["rico_ate"] = t + 240.0
+	r.hp = 8
+	var brilho := CPUParticles3D.new()
+	brilho.amount = 20
+	brilho.lifetime = 1.6
+	brilho.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	brilho.emission_sphere_radius = 0.9
+	brilho.direction = Vector3(0, 1, 0)
+	brilho.spread = 30.0
+	brilho.initial_velocity_min = 0.4
+	brilho.initial_velocity_max = 1.0
+	brilho.gravity = Vector3(0, 0.5, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.18, 0.18)
+	var m := _mat_brilho(Color(1.0, 0.85, 0.35))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Mapa._bolinha()
+	q.material = m
+	brilho.mesh = q
+	brilho.position = Vector3(r.pos.x, mapa.chao(r.pos) + 1.0, r.pos.z)
+	brilho.name = "brilho_rico"
+	mapa.add_child(brilho)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.85, 0.4)
+	luz.omni_range = 6.0
+	luz.light_energy = 1.6
+	brilho.add_child(luz)
+	r["brilho"] = brilho
+	rico = r
+	E.aviso("%s por perto: rende o triplo! (estrela dourada no mapa)" % NOME_RICO.get(r.tipo, "Um recurso rico apareceu"), Color(1, 0.85, 0.35))
+
+func _rico_fim(r: Dictionary) -> void:
+	r.erase("rico")
+	if r.has("brilho") and is_instance_valid(r.brilho):
+		r.brilho.queue_free()
+	r.erase("brilho")
+	if r.hp > 3:
+		r.hp = 3
+	rico = {}
 
 func _lendario_tick(t: float) -> void:
 	if lendario != null:

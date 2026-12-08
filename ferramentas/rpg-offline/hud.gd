@@ -470,6 +470,20 @@ func _minimapa() -> void:
 		draw_circle(qh, pul, Color(1, 0.15, 0.1, 0.9))
 		draw_arc(qh, pul + 3, 0, TAU, 16, Color(1, 0.9, 0.3), 2.0)
 		_txt("Horda %d" % int(jogo.horda.get("vivos", 10)), Vector2(r.position.x - 60, r.end.y + 68), 16, Color(1, 0.45, 0.35), true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	# recurso rico: estrela dourada
+	if not jogo.rico.is_empty() and jogo.rico.vivo:
+		var qr: Vector2 = para_tela.call(jogo.rico.pos)
+		var cr := r.get_center()
+		if not r.grow(-8).has_point(qr):
+			var dirr := (qr - cr)
+			var kr: float = min((r.size.x * 0.5 - 8) / max(abs(dirr.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dirr.y), 0.01))
+			qr = cr + dirr * kr
+		var est := PackedVector2Array()
+		for ke in 10:
+			var ang := -PI * 0.5 + ke * PI / 5.0
+			est.append(qr + Vector2(cos(ang), sin(ang)) * (8.0 if ke % 2 == 0 else 3.5))
+		draw_colored_polygon(est, Color(1, 0.85, 0.3))
+		draw_polyline(est + PackedVector2Array([est[0]]), Color(0.3, 0.15, 0.0), 1.5)
 	# procurado do Quadro: alvo vermelho com mira (na borda se estiver longe)
 	var proc = jogo.procurado
 	if proc != null and is_instance_valid(proc) and proc.vivo():
