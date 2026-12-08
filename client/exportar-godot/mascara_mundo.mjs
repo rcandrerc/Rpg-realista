@@ -64,9 +64,11 @@ export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
     if (!E || !b || !dir) continue;
     const c = E.curva, p = [c[0], c[c.length - 1]].sort((u, v) => Math.hypot(u[0] - b[0], u[1] - b[1]) - Math.hypot(v[0] - b[0], v[1] - b[1]))[0];
     const fx = b[0] + dir[0] * 1.5, fz = b[1] + dir[1] * 1.5, d = Math.hypot(fx - p[0], fz - p[1]), n = Math.ceil(d * 2);
+    // curva (Bézier) que chega reta na boca, vinda de frente: sem o "V" onde a trilha chegava de lado (Gruta da Ilha)
+    const kx = b[0] - dir[0] * d * 0.6, kz = b[1] - dir[1] * d * 0.6;
     for (let s = 0; s <= n; s++) {
-      const t = s / n;
-      pintar(p[0] + (fx - p[0]) * t, p[1] + (fz - p[1]) * t, ((E.larg || 2.6) * (1 - t) + 2.8 * t) / 2);
+      const t = s / n, a = (1 - t) * (1 - t), m = 2 * (1 - t) * t, q = t * t;
+      pintar(a * p[0] + m * kx + q * fx, a * p[1] + m * kz + q * fz, ((E.larg || 2.6) * (1 - t) + 2.8 * t) / 2);
     }
   }
   const linhas = Buffer.alloc(H * (W * 4 + 1));
