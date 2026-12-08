@@ -159,6 +159,33 @@ func _montar_botoes() -> void:
 		botoes.append({"id": b[0], "ret": Rect2(x, 8, 120, 48), "texto": b[1]})
 		x += 128
 
+var _ret_vp: SubViewport
+var _ret_cam: Camera3D
+var _ret_t := -99.0
+func _retrato_tex() -> Texture2D:
+	var h = jogo.heroi
+	if h == null or h.esq == null:
+		return null
+	if _ret_vp == null:
+		_ret_vp = SubViewport.new()
+		_ret_vp.size = Vector2i(128, 128)
+		_ret_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(_ret_vp)
+		_ret_cam = Camera3D.new()
+		_ret_cam.fov = 30.0
+		_ret_vp.add_child(_ret_cam)
+		_ret_cam.current = true
+	if E.relogio - _ret_t > 4.0 or E.relogio < _ret_t:
+		_ret_t = E.relogio
+		var bi: int = h.esq.find_bone("J_Bip_C_Head")
+		if bi < 0:
+			return null
+		var cab: Vector3 = h.esq.global_transform * h.esq.get_bone_global_pose(bi).origin + Vector3(0, 0.035, 0)
+		var fr := Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
+		_ret_cam.look_at_from_position(cab + fr * 0.56 + fr.cross(Vector3.UP) * 0.12 + Vector3(0, 0.03, 0), cab)
+		_ret_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return _ret_vp.get_texture()
+
 var _balao: StyleBoxFlat
 func _balao_sb() -> StyleBoxFlat:
 	if _balao == null:
@@ -221,9 +248,21 @@ func _draw() -> void:
 	var q := Rect2(10, 10, 330, 104)
 	draw_style_box(_caixa(), q)
 	draw_circle(Vector2(56, 58), 36, Color(0.18, 0.12, 0.1))
+	# rosto da Yukmei de verdade (câmera própria, foto nova a cada poucos segundos)
+	var tx_r: Texture2D = _retrato_tex()
+	if tx_r != null:
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for k in 32:
+			var a := TAU * k / 32.0
+			pts.append(Vector2(56, 58) + Vector2(cos(a), sin(a)) * 34.0)
+			uvs.append(Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 0.5)
+		draw_colored_polygon(pts, Color.WHITE, uvs, tx_r)
 	draw_arc(Vector2(56, 58), 36, 0, TAU, 40, OURO, 3.0)
-	_txt("Nv", Vector2(44, 46), 16, OURO)
-	_txt(str(E.s.nivel), Vector2(26, 76), 28, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 60)
+	# selo do nível
+	draw_circle(Vector2(80, 88), 17, Color(0.12, 0.08, 0.06))
+	draw_arc(Vector2(80, 88), 17, 0, TAU, 28, OURO, 2.0)
+	_txt(str(E.s.nivel), Vector2(56, 95), 18 if int(E.s.nivel) < 100 else 15, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 48)
 	_txt("Yukmei", Vector2(102, 34), 20, TEXTO, true)
 	_txt("Poder %d" % E.poder(), Vector2(190, 34), 16, OURO)
 	_barra(Rect2(102, 42, 226, 18), E.s.hp / st.hp, Color(0.85, 0.2, 0.2))
