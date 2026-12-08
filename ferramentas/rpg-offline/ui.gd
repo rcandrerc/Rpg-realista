@@ -2047,26 +2047,15 @@ func _j_atividades() -> void:
 	for k in 6:
 		mem_t += jogo.memorias_achadas(k).size()
 	linhas.append(["Memórias de Aldren", "%d de 30 achadas" % mem_t, false, null])
-	var fig_at := {"Prêmio do dia": "dourado", "Quadro de Caçadas": "tomo", "Desafio dos Chefes": "reliquia_epica", "Cerco da Vila": "chapeu_aco",
+	var fig_at := {"Prêmio do dia": "passe_forja", "Quadro de Caçadas": "tomo", "Desafio dos Chefes": "reliquia_epica", "Cerco da Vila": "chapeu_aco",
 		"Horta da vila": "semente", "Expedições": "passe_forja", "Presentes aos moradores": "colar", "Corrida das Argolas": "passe_rio",
-		"Rival Kael": "espada", "Mercenário": "peitoral_aco", "Memórias de Aldren": "cristal", "Roda da Fortuna": "dourado"}
+		"Rival Kael": "espada", "Mercenário": "peitoral_aco", "Memórias de Aldren": "cristal", "Roda da Fortuna": "ciclone"}
+	var g_at := _grade_simples(l, 4)
 	for ln in linhas:
-		var h := _cartao()
-		l.add_child(h.get_parent())
 		var pronto: bool = ln[2]
-		var md: Control = _medalha("", pronto, pronto)
-		var arq := "res://icones/%s.png" % String(fig_at.get(String(ln[0]), "dourado"))
-		if ResourceLoader.exists(arq) and md.get_child_count() > 0:
-			(md.get_child(0) as TextureRect).texture = load(arq)
-			(md.get_child(0) as TextureRect).modulate = Color(1, 1, 1) if pronto else Color(0.55, 0.55, 0.55)
-		h.add_child(md)
-		var nm := _rotulo(String(ln[0]), 21, OURO if ln[2] else TEXTO)
-		nm.custom_minimum_size = Vector2(290, 0)
-		h.add_child(nm)
-		var sit := _rotulo(String(ln[1]), 18, Color(0.85, 0.8, 0.7))
-		sit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(sit)
+		var fig := String(fig_at.get(String(ln[0]), "passe_forja"))
+		var tl := _tile(fig, String(ln[0]), String(ln[1]), null, Color(0.55, 1.0, 0.55) if pronto else Color(0.72, 0.62, 0.45), Vector2(240, 158), not pronto)
+		g_at.add_child(tl)
 	l.add_child(_rotulo("Verde: tem algo para fazer ou pegar agora.", 16, Color(0.6, 0.85, 0.6)))
 
 func _cacada_resta() -> int:
