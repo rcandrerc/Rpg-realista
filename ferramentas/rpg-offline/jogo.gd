@@ -1115,6 +1115,7 @@ func _process(dt: float) -> void:
 	_estrela_tick(t)
 	_arco_tick(t)
 	_acamp_tick(dt)
+	_aurora_tick(dt)
 	if float(E.s.get("descansado", 0.0)) > 0.0:
 		E.s.descansado = float(E.s.descansado) - dt
 		if float(E.s.descansado) <= 0.0:
@@ -2656,6 +2657,8 @@ func _matou(m: Monstro) -> void:
 		xp *= 2.0
 	if float(E.s.get("descansado", 0.0)) > 0.0:
 		xp *= 1.1
+	if aurora_vis > 0.5:
+		xp *= 1.15
 	if m.has_meta("espectro"):
 		xp *= 1.5
 		if randf() < 0.3:
@@ -4947,6 +4950,74 @@ func _arco_tick(t: float) -> void:
 		if t > _arco_ate:
 			arco.queue_free()
 			arco = null
+
+# ================= aurora boreal nos Picos de Geada (noite) =================
+var aurora: MeshInstance3D
+var aurora_vis := 0.0
+const AURORA_SH := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+uniform float forca = 0.0;
+float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+float ruido(float x) { float i = floor(x); float f = fract(x); return mix(h(i), h(i + 1.0), smoothstep(0.0, 1.0, f)); }
+void fragment() {
+	float x = UV.x * 60.0;
+	float onda = sin(x * 0.7 + TIME * 0.35 + sin(x * 0.23 + TIME * 0.2) * 2.5) * 0.5 + 0.5;
+	float raios = ruido(x * 3.0 + TIME * 0.6) * 0.6 + ruido(x * 9.0 - TIME * 0.9) * 0.4;
+	float base = smoothstep(0.0, 0.12, UV.y) * (1.0 - smoothstep(0.25, 1.0, UV.y));
+	float a = base * (0.35 + 0.65 * onda) * (0.4 + 0.8 * raios);
+	vec3 cor = mix(vec3(0.15, 1.0, 0.55), vec3(0.6, 0.25, 1.0), smoothstep(0.3, 0.95, UV.y));
+	cor = mix(cor, vec3(0.2, 0.8, 1.0), 0.3 * sin(UV.x * 20.0 + TIME * 0.15) * 0.5 + 0.15);
+	ALBEDO = cor * a * forca * 0.95;
+}
+"""
+func _aurora_tick(dt: float) -> void:
+	var quer := 1.0 if (lugar == "mundo" and tier == 3 and mapa != null and mapa.noite > 0.55 and not chovendo()) else 0.0
+	aurora_vis = move_toward(aurora_vis, quer, dt / 6.0)
+	if aurora_vis <= 0.0:
+		if aurora and is_instance_valid(aurora):
+			aurora.queue_free()
+			aurora = null
+		return
+	if aurora == null or not is_instance_valid(aurora):
+		_criar_aurora()
+		if quer > 0.0:
+			E.aviso("Uma aurora boreal dança no céu: +15% de experiência enquanto durar", Color(0.5, 1.0, 0.8))
+	aurora.global_position = Vector3(heroi.position.x, 0.0, heroi.position.z)
+	(aurora.material_override as ShaderMaterial).set_shader_parameter("forca", aurora_vis)
+
+func _criar_aurora() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 96
+	var pts := []
+	for i in n + 1:
+		var u := float(i) / n
+		var a := lerpf(-1.2, 1.2, u) - PI * 0.5
+		var r := 300.0 + sin(u * 9.0) * 40.0 + sin(u * 23.0) * 12.0
+		pts.append(Vector2(cos(a), sin(a)) * r)
+	for i in n:
+		var u0 := float(i) / n
+		var u1 := float(i + 1) / n
+		var p0: Vector2 = pts[i]
+		var p1: Vector2 = pts[i + 1]
+		var b0 := Vector3(p0.x, 85.0, p0.y)
+		var b1 := Vector3(p1.x, 85.0, p1.y)
+		var t0 := Vector3(p0.x * 0.92, 210.0, p0.y * 0.92)
+		var t1 := Vector3(p1.x * 0.92, 210.0, p1.y * 0.92)
+		for v in [[b0, Vector2(u0, 0)], [b1, Vector2(u1, 0)], [t1, Vector2(u1, 1)], [b0, Vector2(u0, 0)], [t1, Vector2(u1, 1)], [t0, Vector2(u0, 1)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	aurora = MeshInstance3D.new()
+	aurora.mesh = st.commit()
+	var sh := Shader.new()
+	sh.code = AURORA_SH
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	aurora.material_override = m
+	aurora.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aurora.extra_cull_margin = 400.0
+	add_child(aurora)
 
 func _mostrar_arco(t: float) -> void:
 	if arco and is_instance_valid(arco):

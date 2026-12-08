@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Aurora boreal nas noites dos Picos de Geada (+15% de experiência).",
 		"Kit de Acampamento (Bancada): monte uma fogueira no mundo para recuperar vida e mana e ganhar o bônus Descansado (+10% de experiência por 10 min).",
 		"Roda da Fortuna na vila (perto da Loja): um giro grátis por dia e até 5 extras com ouro.",
 		"Espectros: à noite alguns monstros nascem fantasmagóricos e rendem mais.",
