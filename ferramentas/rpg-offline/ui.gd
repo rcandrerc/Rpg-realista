@@ -734,6 +734,20 @@ func _j_heroi() -> void:
 	for b in [[3, "+8% de vida"], [5, "+10% de ataque"], [7, "+12% de defesa e +5% de crítico"]]:
 		c2.add_child(_rotulo("%d peças: %s" % [b[0], b[1]], 18, Color(0.6, 1.0, 0.6) if int(cj[1]) >= b[0] else Color(0.6, 0.6, 0.6)))
 	c2.add_child(_rotulo("", 10))
+	c2.add_child(_rotulo("Domínio de arma (sobe derrotando monstros)", 24, OURO))
+	for base_d in ["espada", "montante", "cajado"]:
+		var dn := E.dominio_nivel(base_d)
+		var dxp: float = float(E.s.get("dominio", {}).get(base_d, [0, 0.0])[1])
+		var txt_d := "%s: nível %d / %d  ·  +%d%% de ataque" % [D.NOME_BASE[base_d], dn, E.DOMINIO_MAX, dn]
+		if dn < E.DOMINIO_MAX:
+			txt_d += "  (%d%%)" % int(100.0 * dxp / E.dominio_xp_prox(dn))
+		c2.add_child(_rotulo(txt_d, 20))
+		var marcos_d := 0
+		for mc in E.DOMINIO_MARCOS:
+			if dn >= int(mc):
+				marcos_d += 1
+		c2.add_child(_rotulo("  Níveis 10, 25 e 50: %s cada (%d de 3)" % [E.DOMINIO_BONUS[base_d], marcos_d], 16, Color(0.6, 1.0, 0.6) if marcos_d > 0 else Color(0.6, 0.6, 0.6)))
+	c2.add_child(_rotulo("", 10))
 	c2.add_child(_rotulo("Coleta", 24, OURO))
 	for c in [["mineracao", "Mineração"], ["corte", "Corte de árvores"], ["colheita", "Colheita de ervas"]]:
 		var dado: Array = E.s.coleta[c[0]]
@@ -994,6 +1008,7 @@ const GUIA := [
 	["Companheiros", "Os filhotes da loja lutam ao seu lado e sobem até o nível 20 com as lutas: cada nível dá +1% da sua força e deixa o bicho maior."],
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
+	["Domínio de arma", "Cada tipo de arma (espada, montante, cajado) sobe de nível com os monstros que você derrota usando ela, até o 50. Cada nível dá +1% de ataque com essa arma; nos níveis 10, 25 e 50 ganha um bônus próprio. Veja em Herói."],
 	["Arena dos Campeões", "No Portal dos Mundos da vila (nível 10+). Ondas sem fim no seu nível, um campeão a cada 5 ondas. Cada onda dá ouro e medalhas; troque as medalhas na loja por runas, gemas e baús de equipamento Épico ou Lendário. Saia pelo portal ou ao cair: o que ganhou fica."],
 	["Andares amaldiçoados", "Do andar 3 em diante, um andar pode vir amaldiçoado: monstros Furiosos (+30% ataque), Robustos (+50% vida), Apressados (+30% velocidade) ou Hordas (mais monstros por sala). Vencer dá +40% de XP e ouro e um prêmio a mais."],
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],

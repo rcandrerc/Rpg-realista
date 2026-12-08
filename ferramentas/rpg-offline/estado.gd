@@ -426,6 +426,17 @@ static func stats() -> Dictionary:
 				pct[k] += float(cb[k])
 			else:
 				t[k] = t.get(k, 0.0) + float(cb[k])
+	# domínio da arma em uso: +1% de ataque por nível e um bônus próprio nos níveis 10, 25 e 50
+	var arma_eq = s.equip.get("arma")
+	if arma_eq is Dictionary:
+		var dn := dominio_nivel(String(arma_eq.base))
+		pct.atk_p += dn
+		for marco in DOMINIO_MARCOS:
+			if dn >= int(marco):
+				match String(arma_eq.base):
+					"espada": t.crit += 3.0
+					"montante": pct.hp_p += 4.0
+					"cajado": t.magia += 8.0 + n * 0.3
 	var mest: float = int(s.get("mestre", 0)) * 0.5
 	pct.atk_p += mest
 	pct.hp_p += mest
@@ -438,6 +449,34 @@ static func stats() -> Dictionary:
 	_stats_cache = t
 	_sujo = false
 	return t
+
+# ---------------- domínio de arma: cada tipo de arma sobe com os monstros que derrota ----------------
+const DOMINIO_MAX := 50
+const DOMINIO_MARCOS := [10, 25, 50]
+const DOMINIO_BONUS := {"espada": "+3% de chance crítica", "montante": "+4% de vida", "cajado": "+poder mágico"}
+static func dominio_nivel(base: String) -> int:
+	return int(s.get("dominio", {}).get(base, [0, 0.0])[0])
+
+static func dominio_xp_prox(nv: int) -> float:
+	return 15.0 + nv * nv * 1.2
+
+# devolve true se subiu de nível
+static func dominio_ganhar(base: String, q: float) -> bool:
+	if not s.has("dominio"):
+		s["dominio"] = {}
+	var d: Array = s.dominio.get(base, [0, 0.0])
+	if int(d[0]) >= DOMINIO_MAX:
+		return false
+	d[1] = float(d[1]) + q
+	var subiu := false
+	while int(d[0]) < DOMINIO_MAX and float(d[1]) >= dominio_xp_prox(int(d[0])):
+		d[1] = float(d[1]) - dominio_xp_prox(int(d[0]))
+		d[0] = int(d[0]) + 1
+		subiu = true
+	s.dominio[base] = d
+	if subiu:
+		_sujo = true
+	return subiu
 
 static func poder() -> int:
 	var t := stats()

@@ -1588,6 +1588,16 @@ func _matou(m: Monstro) -> void:
 	if pdv.has("vida"):
 		var cura: float = E.stats().hp * 0.03 * int(pdv.vida)
 		E.s.hp = minf(E.stats().hp, E.s.hp + cura)
+	# domínio da arma usada
+	var arma_m = E.s.equip.get("arma")
+	if arma_m is Dictionary:
+		var base_m := String(arma_m.base)
+		if E.dominio_ganhar(base_m, 10.0 if m.chefe else (3.0 if m.elite else 1.0)):
+			var dn := E.dominio_nivel(base_m)
+			var extra := ""
+			if dn in E.DOMINIO_MARCOS:
+				extra = " · " + String(E.DOMINIO_BONUS.get(base_m, ""))
+			hud.faixa("DOMÍNIO %d" % dn, "%s: +%d%% de ataque%s" % [D.NOME_BASE[base_m], dn, extra], Color(1.0, 0.7, 0.35))
 	# companheiro aprende com cada luta
 	if pet and is_instance_valid(pet) and not _pet_dados.is_empty():
 		var pid := String(_pet_dados[0])
