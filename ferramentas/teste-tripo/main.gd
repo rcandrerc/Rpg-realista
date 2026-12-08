@@ -53,6 +53,21 @@ var _sela_ant := INF
 
 var versao := "?" # do versao.txt (o pacote baixado traz o dele)
 
+# mobs do Tripo (André 2026-12-08: demônio e dragão humanoide na pracinha "pra eu lutar contra lá")
+const MonstroTripo = preload("res://monstro_tripo.gd")
+const MONSTROS := [
+	{"nome": "Demônio", "arquivo": "res://demonio.glb", "pos": Vector3(-7, 0.12, -14), "vida_max": 1200.0, "dano": Vector2(55, 95),
+		"raio": 0.45, "alcance": 2.0, "vel_andar": 1.4, "vel_correr": 4.0, "cor_olho": Color("ff3a2a"), "brilho_forca": 1.6},
+	{"nome": "Dragão humanoide", "arquivo": "res://dragao.glb", "pos": Vector3(7, 0.12, -14), "vida_max": 1800.0, "dano": Vector2(80, 130),
+		"raio": 0.7, "alcance": 2.5, "vel_andar": 1.2, "vel_correr": 3.4, "cor_olho": Color("ffb030"), "brilho_forca": 1.8},
+]
+const HEROI_VIDA := 1500.0
+var monstros := []
+var heroi_vida := HEROI_VIDA
+var heroi_apanhou := -99.0 # quando levou o último golpe (regenera fora de combate)
+var caida_ate := 0.0 # caída: volta no centro da praça
+var alvo_atual: Node3D
+
 func _ready() -> void:
 	if FileAccess.file_exists("res://versao.txt"):
 		versao = FileAccess.get_file_as_string("res://versao.txt").strip_edges()
@@ -61,6 +76,7 @@ func _ready() -> void:
 	_espantalho()
 	_heroi()
 	_lobo()
+	_monstros()
 	_camera()
 	_interface()
 
@@ -612,6 +628,20 @@ func _desenhar() -> void:
 		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.12))
 		hud.draw_circle(joy_centro, 96, Color(1, 1, 1, 0.25), false, 2.0)
 		hud.draw_circle(joy_centro + mover * JOY_RAIO, 40, Color(1, 1, 1, 0.55))
+	if not monstros.is_empty(): # vida do herói (os mobs do Tripo batem de verdade)
+		var rv := Rect2(Vector2(20, 50), Vector2(320, 22))
+		hud.draw_rect(rv, Color(0.08, 0.05, 0.04, 0.85))
+		hud.draw_rect(Rect2(rv.position, Vector2(rv.size.x * heroi_vida / HEROI_VIDA, rv.size.y)), Color(0.78, 0.18, 0.14))
+		hud.draw_rect(rv, COR_BORDA, false, 2.0)
+		var tv := "%d / %d" % [roundi(heroi_vida), roundi(HEROI_VIDA)]
+		hud.draw_string_outline(ThemeDB.fallback_font, rv.position + Vector2(8, 17), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color.BLACK)
+		hud.draw_string(ThemeDB.fallback_font, rv.position + Vector2(8, 17), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		if heroi_vida <= 0.0:
+			var fc := ThemeDB.fallback_font
+			var tc := "Você caiu"
+			var wc := fc.get_string_size(tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x
+			hud.draw_string_outline(fc, Vector2((hud.size.x - wc) * 0.5, hud.size.y * 0.4), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, 10, Color.BLACK)
+			hud.draw_string(fc, Vector2((hud.size.x - wc) * 0.5, hud.size.y * 0.4), tc, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color(1, 0.35, 0.3))
 	for b in botoes:
 		var c := _centro(b)
 		var r: float = b.raio * (0.94 if b.apertado else 1.0)
@@ -745,8 +775,10 @@ func _golpe() -> void:
 	var dur := _duracao("slash", 1.5)
 	_acao("slash", dur)
 	acao_ate = Time.get_ticks_msec() / 1000.0 + dur
-	if heroi.global_position.distance_to(espantalho.global_position) < 2.2:
-		get_tree().create_timer(dur * 0.45).timeout.connect(_acertar)
+	var alvo := alvo_atual
+	var perto: float = 2.2 + (float(alvo.raio) if alvo != espantalho else 0.0)
+	if heroi.global_position.distance_to(alvo.global_position) < perto:
+		get_tree().create_timer(dur * 0.45).timeout.connect(_acertar.bind(alvo))
 
 func _magia() -> void:
 	if montado:
@@ -759,7 +791,8 @@ func _magia() -> void:
 	acao_ate = Time.get_ticks_msec() / 1000.0 + dur
 	get_tree().create_timer(dur * 0.5).timeout.connect(_bola_de_fogo)
 func _virar_para_espantalho() -> void:
-	var d := espantalho.global_position - heroi.global_position
+	alvo_atual = _alvo()
+	var d := alvo_atual.global_position - heroi.global_position
 	d.y = 0
 	if d.length() > 0.1:
 		heroi.rotation.y = atan2(d.x, d.z)
@@ -783,28 +816,114 @@ func _bola_de_fogo() -> void:
 	bola.add_child(luz)
 	add_child(bola)
 	var ini := heroi.global_position + Vector3(0, 1.3, 0) + heroi.global_transform.basis.z * 0.5
-	var fim := espantalho.global_position + Vector3(0, 1.3, 0)
+	var alvo := alvo_atual
+	var fim: Vector3 = alvo.centro() if alvo != espantalho else espantalho.global_position + Vector3(0, 1.3, 0)
 	bola.global_position = ini
 	var tw := create_tween()
 	tw.tween_property(bola, "global_position", fim, ini.distance_to(fim) / 12.0)
-	tw.tween_callback(func(): bola.queue_free(); _acertar())
+	tw.tween_callback(func(): bola.queue_free(); _acertar(alvo))
 
-func _acertar() -> void:
+func _acertar(alvo: Node3D = null) -> void:
+	if alvo == null:
+		alvo = espantalho
+	var qto := randi_range(80, 160)
+	if alvo != espantalho:
+		if not alvo.vivo():
+			return
+		alvo.levar(qto)
+		_numero(str(qto), alvo.global_position + Vector3(randf_range(-0.3, 0.3), alvo.alto + 0.1, 0), Color(1, 0.9, 0.3))
+		return
 	balanco = 1.0
+	_numero(str(qto), espantalho.global_position + Vector3(randf_range(-0.3, 0.3), 2.2, 0), Color(1, 0.9, 0.3))
+
+func _numero(txt: String, onde: Vector3, cor: Color) -> void:
 	var t := Label3D.new()
-	t.text = str(randi_range(80, 160))
+	t.text = txt
 	t.font_size = 96
-	t.modulate = Color(1, 0.9, 0.3)
+	t.modulate = cor
 	t.outline_size = 18
 	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	t.no_depth_test = true
 	add_child(t)
-	t.global_position = espantalho.global_position + Vector3(randf_range(-0.3, 0.3), 2.2, 0)
+	t.global_position = onde
 	var tw := create_tween()
 	tw.set_parallel()
 	tw.tween_property(t, "global_position:y", t.global_position.y + 1.0, 0.8)
 	tw.tween_property(t, "modulate:a", 0.0, 0.8)
 	tw.chain().tween_callback(t.queue_free)
+
+# ---------------- mobs do Tripo ----------------
+func _monstros() -> void:
+	for cfg in MONSTROS:
+		if not ResourceLoader.exists(cfg.arquivo):
+			continue
+		var m := MonstroTripo.new()
+		add_child(m)
+		var c: Dictionary = cfg.duplicate()
+		var pos: Vector3 = c.pos
+		c.erase("pos")
+		m.preparar(c, pos, self)
+		m.rotation.y = PI * 0.0 + atan2(-pos.x, -pos.z)
+		monstros.append(m)
+
+# golpe e magia vão no monstro vivo mais perto (até 20 m); sem nenhum, no espantalho
+func _alvo() -> Node3D:
+	var melhor: Node3D = espantalho
+	var md := 20.0
+	for m in monstros:
+		if m.vivo():
+			var d: float = heroi.global_position.distance_to(m.global_position)
+			if d < md:
+				md = d
+				melhor = m
+	return melhor
+
+func heroi_apanha(qto: float, _quem) -> void:
+	if heroi_vida <= 0.0:
+		return
+	heroi_vida = max(0.0, heroi_vida - qto)
+	heroi_apanhou = Time.get_ticks_msec() / 1000.0
+	_numero(str(roundi(qto)), corpo().global_position + Vector3(randf_range(-0.3, 0.3), 2.0, 0), Color(1, 0.3, 0.25))
+	if heroi_vida <= 0.0:
+		caida_ate = heroi_apanhou + 3.0
+		if montado:
+			_montar(false)
+		heroi.rotation.x = -PI * 0.5 # caída de costas
+		heroi.position.y = 0.35
+
+func _mobs(dt: float, agora: float) -> void:
+	if heroi_vida <= 0.0 and agora >= caida_ate: # volta no centro da praça, vida cheia
+		heroi_vida = HEROI_VIDA
+		heroi.rotation.x = 0.0
+		heroi.global_position = Vector3(0, 0.12, 0)
+	elif heroi_vida > 0.0 and agora - heroi_apanhou > 5.0:
+		heroi_vida = min(HEROI_VIDA, heroi_vida + HEROI_VIDA * 0.04 * dt)
+	var c := corpo()
+	var hp := c.global_position
+	for m in monstros:
+		m.passo(dt, hp, heroi_vida > 0.0)
+		if not m.vivo():
+			continue
+		# um não entra no outro nem no herói
+		for o in monstros:
+			if o != m and o.vivo():
+				var d: Vector3 = m.global_position - o.global_position
+				d.y = 0
+				var r: float = m.raio + o.raio
+				if d.length() < r and d.length() > 0.001:
+					m.global_position += d.normalized() * (r - d.length()) * 0.5
+		var pm := Vector2(m.global_position.x, m.global_position.z) # fonte, colunas e espantalho valem para eles também
+		for so in solidos:
+			var ds: Vector2 = pm - so[0]
+			if ds.length() < so[1] + m.raio:
+				pm = so[0] + (ds.normalized() if ds.length() > 0.001 else Vector2(1, 0)) * (so[1] + m.raio)
+		m.global_position.x = pm.x
+		m.global_position.z = pm.y
+		var dh: Vector3 = hp - m.global_position
+		dh.y = 0
+		var rr: float = m.raio + (0.6 if montado else 0.3)
+		if dh.length() < rr and dh.length() > 0.001:
+			c.global_position += dh.normalized() * (rr - dh.length())
 
 func _process(dt: float) -> void:
 	fps_label.text = "%d FPS · versão %s" % [Engine.get_frames_per_second(), versao]
@@ -812,7 +931,8 @@ func _process(dt: float) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var v := mover if mover.length() > teclado.length() else teclado
-	var parada := agora < acao_ate
+	_mobs(dt, agora)
+	var parada := agora < acao_ate or heroi_vida <= 0.0
 	# mistura suave: metade do joystick = andar, fim = correr (como no jogo)
 	var alvo_m: float = 0.0 if (parada or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
 	mistura = move_toward(mistura, alvo_m, dt * 2.5)

@@ -29,3 +29,14 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 - APK novo só quando muda o motor ou o próprio `boot.gd`. Conteúdo novo: não use `class_name` novo (use preload).
 - O APK que o André instala tem a chave oficial (fontes `chaves/android`): sem os secrets no repositório, o workflow
   publica `teste-tripo-base.apk` e o Claude assina de novo (apksigner) e sobe como `teste-tripo.apk`.
+
+## Demônio e dragão humanoide (mobs, 2026-12-08)
+
+- `demonio.glb` e `dragao.glb`: malhas do Tripo que o André mandou (sem esqueleto, pose T, com cauda) montadas no
+  esqueleto mixamorig do Pumpkinhulk (eixos iguais) + uma cauda de 5 ossos, pesos por calor no Blender, e as animações
+  de monstro do jogo (`golpes.json.gz`: parada, alerta, andar, corrida, apanhar, morrer, golpe1-3, rugir) passadas
+  pelo delta no mundo. Scripts e originais nas fontes em `tripo/demonio/` e `tripo/dragao-humanoide/`.
+- `monstro_tripo.gd`: mob simples (vaga, vê o herói a 14 m, corre, golpeia com acerto em 45% do golpe, apanha a cada
+  4 golpes, morre e volta em 9 s). Visual do jogo (`monstro.gdshader`, contorno, olhos acesos).
+- O herói ganhou vida (1500) para apanhar deles; caída volta no centro da praça. Golpe e magia vão no monstro vivo
+  mais perto (até 20 m), senão no espantalho.
