@@ -1377,9 +1377,96 @@ func _j_estatisticas() -> void:
 		h.add_child(a)
 		h.add_child(_rotulo(ln[1], 21, OURO))
 
+# ================= atividades: tudo que tem hora ou é diário, num lugar só =================
+func _hm(seg: int) -> String:
+	seg = maxi(0, seg)
+	if seg >= 3600:
+		return "%dh%02d" % [seg / 3600, (seg % 3600) / 60]
+	return "%d min" % maxi(1, int(ceil(seg / 60.0)))
+
+func _j_atividades() -> void:
+	var v := _painel("Atividades", 1000, 640)
+	var bz := E.bencao()
+	v.add_child(_rotulo("Hoje: %s (%s)" % [bz[1], bz[2]], 20, OURO))
+	var l := _rolagem(v)
+	var agora_s := int(Time.get_unix_time_from_system())
+	var hoje := Time.get_date_string_from_system()
+	var nv := int(E.s.nivel)
+	var linhas := []
+	# [nome, situação, pronto?, ação]
+	linhas.append(["Prêmio do dia", "pronto para pegar (abre ao entrar no jogo)" if E.diario_pronto() else "já pego hoje", E.diario_pronto(), null])
+	var cl: Array = E.cacadas().get("lista", [])
+	var feitas := cl.filter(func(c): return c.feito).size()
+	var pegas := cl.filter(func(c): return c.get("pego", false)).size()
+	var novas := _cacada_resta()
+	linhas.append(["Quadro de Caçadas", "%d de %d feitas · %d prêmio(s) para pegar · quadro novo em %s" % [feitas, cl.size(), feitas - pegas, _hm(novas)], feitas > pegas, null])
+	if nv >= 30:
+		var feito_c: bool = String(E.s.get("chefes_dia", "")) == hoje
+		linhas.append(["Desafio dos Chefes", "feito hoje" if feito_c else "disponível (Portal)", not feito_c, null])
+	if nv >= jogo.CERCO_NV:
+		var fc: int = jogo.cerco_falta()
+		linhas.append(["Cerco da Vila", "pronto (sino no Quadro)" if fc <= 0 else "pronto em " + _hm(fc), fc <= 0, null])
+	var prontos := 0
+	var ocupados := 0
+	for i in 6:
+		if E.horta_pronta(i):
+			prontos += 1
+		elif not E.horta_canteiro(i).is_empty():
+			ocupados += 1
+	linhas.append(["Horta da vila", "%d pronto(s) para colher · %d crescendo · %d vazio(s)" % [prontos, ocupados, 6 - prontos - ocupados], prontos > 0, null])
+	var ex_p := 0
+	var ex_f := 0
+	for pid in E.s.get("pets", []):
+		if E.expedicao_pronta(String(pid)):
+			ex_p += 1
+		elif not E.expedicao(String(pid)).is_empty():
+			ex_f += 1
+	if not E.s.get("pets", []).is_empty():
+		linhas.append(["Expedições", "%d voltaram · %d fora" % [ex_p, ex_f], ex_p > 0, null])
+	var dados_p := 0
+	for quem in D.AMIZADE:
+		if E.presente_hoje(quem):
+			dados_p += 1
+	linhas.append(["Presentes aos moradores", "%d de %d hoje" % [dados_p, D.AMIZADE.size()], dados_p < D.AMIZADE.size(), null])
+	var cd: Dictionary = E.s.get("corrida_dia", {})
+	var cor_f := 0
+	var abertos := int(E.s.get("mundos_abertos", 1))
+	for k in abertos:
+		if String(cd.get(str(k), "")) == hoje:
+			cor_f += 1
+	linhas.append(["Corrida das Argolas", "prêmio do dia pego em %d de %d mundo(s)" % [cor_f, abertos], cor_f < abertos, null])
+	if nv >= 8:
+		var rp := int(E.s.get("rival", {}).get("prox", 0)) - agora_s
+		linhas.append(["Rival Kael", "pode aparecer a qualquer momento nos mundos" if rp <= 0 else "volta em " + _hm(rp), rp <= 0, null])
+	var mc := E.merc_ativo()
+	linhas.append(["Mercenário", ("%s com você · faltam %s" % [mc[1], _hm(int(E.s.merc.ate) - agora_s)]) if not mc.is_empty() else "ninguém contratado (Quadro de Caçadas)", false, null])
+	var mem_t := 0
+	for k in 6:
+		mem_t += jogo.memorias_achadas(k).size()
+	linhas.append(["Memórias de Aldren", "%d de 30 achadas" % mem_t, false, null])
+	for ln in linhas:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		l.add_child(h)
+		var bola := _rotulo("●", 20, Color(0.5, 1.0, 0.5) if ln[2] else Color(0.45, 0.42, 0.38))
+		h.add_child(bola)
+		var nm := _rotulo(String(ln[0]), 21, OURO if ln[2] else TEXTO)
+		nm.custom_minimum_size = Vector2(290, 0)
+		h.add_child(nm)
+		var sit := _rotulo(String(ln[1]), 18, Color(0.85, 0.8, 0.7))
+		sit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(sit)
+	l.add_child(_rotulo("Verde: tem algo para fazer ou pegar agora.", 16, Color(0.6, 0.85, 0.6)))
+
+func _cacada_resta() -> int:
+	var c: Dictionary = E.cacadas()
+	return int(c.get("gerado", 0)) + E.CACADA_HORAS * 3600 - int(Time.get_unix_time_from_system())
+
 # ================= menu =================
 func _j_menu() -> void:
 	var v := _painel("Menu", 560, 690)
+	v.add_child(_botao("Atividades do dia", func(): abrir("atividades")))
 	v.add_child(_botao("Salvar agora", func():
 		E.salvar()
 		E.aviso("Jogo salvo.")
@@ -1549,6 +1636,7 @@ const GUIA := [
 	["Diário do Explorador", "Cai de monstros (mais de chefes e elites) e de baús antigos. Leia num mundo: aparece um X vermelho no mapa e no minimapa. Chegando lá a Yukmei cava um baú com ouro, gema, pedra rúnica e um equipamento bom. Às vezes guardiões saem da terra: derrote-os e cave de novo."],
 	["Lua de Sangue", "Do nível 10 em diante, algumas noites a lua fica vermelha. Os monstros que nascem nessa noite brilham em vermelho: batem 25% mais forte e têm 30% mais vida, mas dão o dobro de experiência, 50% mais ouro e mais essência. Acaba quando amanhece."],
 	["Modo foto", "Menu > Modo foto esconde botões e barras. Arraste para girar a câmera, faça pinça para aproximar (vai mais perto e mais longe que o normal) e use o joystick para andar. Tire o print do celular e toque em Sair da foto."],
+	["Atividades", "Menu > Atividades do dia mostra tudo que é diário ou tem hora marcada: prêmio do dia, caçadas, desafio dos chefes, cerco, horta, expedições, presentes, corrida, rival, mercenário e memórias. Verde quer dizer que dá para fazer ou pegar agora."],
 	["Golpe Supremo", "Do nível 5 em diante, o botão redondo acima das habilidades enche enquanto você bate e apanha. Cheio, ele brilha: toque para soltar o golpe supremo da sua arma (Lâmina da Aurora na espada, Terremoto no montante, Chuva de Estrelas no cajado, Dança das Sombras nas adagas). Acerta tudo em volta com muita força e deixa você intocável por um instante."],
 	["Estrela cadente", "Em noites limpas, às vezes uma estrela cadente risca o céu e aparece o botão Fazer um pedido por alguns segundos. Toque a tempo e ganhe por 10 minutos um desejo: mais experiência, mais ouro ou mais sorte."],
 	["Rival", "Do nível 8 em diante, Kael aparece nos mundos de tempos em tempos (uns 25 minutos) para um duelo. Ele tem o seu nível, bem mais vida e fica mais forte a cada derrota. Vencer dá ouro, pedra rúnica e um equipamento Épico ou melhor. Se você fugir para longe ou cair, ele volta mais tarde."],

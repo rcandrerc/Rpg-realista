@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Menu > Atividades do dia: tudo que é diário ou tem hora marcada numa lista só.",
 		"Arco-íris no céu quando a chuva passa de dia.",
 		"Golpe Supremo: a barra redonda enche lutando; cheia, solta um golpe gigante da sua arma.",
 		"Estrela cadente: em noites limpas, toque em Fazer um pedido a tempo e ganhe um bônus de 10 minutos.",
