@@ -36,6 +36,10 @@ var b_area: Button # liga/desliga a seleção de área na fazenda
 var m # main.gd
 var D: Dictionary # m.P.dados
 var lotes := {} # id -> {def: {id, x0, z0, x1, z1}, dono (nome ou null), pecas: [{id, k, x, z, r, no}], horta: {"i,j": {c, g, w, u, no, fase, molhada}}, raiz}
+# FPS (Poco do André, 08/12): muda sempre que a lista de peças de algum terreno muda (L.pecas é trocada por outra lista em
+# do_servidor_lote, nunca mexida no lugar) ou um terreno entra ou sai: os índices das peças (_pecas_do_tipo, _bordas_em)
+# se refazem na próxima consulta
+var _ver_pecas := 0
 var meu := "" # id do meu terreno ("" = não tenho)
 var relogio := 0.0 # ms do servidor menos ms deste celular (a horta cresce igual nos dois)
 var _modelos := {} # k -> Node3D modelo (escondido) para duplicar
@@ -1001,6 +1005,7 @@ func _lote_novo(id: String, ret: Array) -> Dictionary:
 	L.raiz.name = "Terreno_" + id
 	add_child(L.raiz)
 	lotes[id] = L
+	_ver_pecas += 1
 	return L
 
 func _lote_fora(id: String) -> void:
@@ -1009,6 +1014,7 @@ func _lote_fora(id: String) -> void:
 		return
 	L.raiz.queue_free()
 	lotes.erase(id)
+	_ver_pecas += 1
 	_refazer_solidos()
 	_refazer_pisos()
 	_achar_portas()
@@ -1026,6 +1032,7 @@ func do_servidor_lotes(ev: Dictionary) -> void:
 	for d in ev.get("lista", []):
 		do_servidor_lote(d)
 	_em_lista = false
+	_fogo_fornalhas()
 	if _pede.has("portas"):
 		_achar_portas()
 	if _pede.has("grama"):
@@ -1110,6 +1117,7 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	for k in novas:
 		ficam.append(novas[k])
 	L.pecas = ficam
+	_ver_pecas += 1
 	var mudou_pecas: bool = mudou_forma or saiu_peca or not novas.is_empty()
 	if mudou_pecas:
 		_refazer_pisos_de(id) # antes de pôr as peças: o que fica em cima da fundação usa a altura do piso (só este terreno)
@@ -1129,7 +1137,8 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	for p in L.pecas:
 		if p.k == "fornalha":
 			p["fim"] = float(fogos.get(p.id, 0.0)) if fogos is Dictionary else 0.0
-	_fogo_fornalhas()
+	if not _em_lista: # na lista inteira (do_servidor_lotes) acende uma vez só, no fim (o mesmo resultado)
+		_fogo_fornalhas()
 	if mudou_pecas:
 		_marca_paletes(L)
 		_refazer_telhado(L)
@@ -1292,11 +1301,35 @@ func _chao(x: float, z: float) -> float:
 # piso num ponto: o chão, ou o topo da fundação que estiver ali
 func _piso(x: float, z: float) -> float:
 	var g := grade() / 2.0
+	# FPS (Poco do André, 08/12): as fundações de todos os terrenos numa grade (_fundacoes_em): só as das casas em volta
+	# do ponto são conferidas. Antes era uma passada por todas as peças do mundo a cada chamada: todo quadro com o herói
+	# dentro de casa, e para cada móvel em _refazer_solidos (cada peça que um bot põe). Mesma conta, mesma resposta.
+	var F := _fundacoes_em()
+	var e := g + 0.001 # folga do arredondamento: a casa de qualquer fundação que passa no teste entra na busca
+	for i in range(floori((x - e) / FUND_G), floori((x + e) / FUND_G) + 1):
+		for j in range(floori((z - e) / FUND_G), floori((z + e) / FUND_G) + 1):
+			for p in F.get(Vector2i(i, j), _NADA_T):
+				if absf(p.x - x) < g and absf(p.z - z) < g:
+					return _chao(x, z) + float(D.casa.fundacao)
+	return _chao(x, z)
+
+const FUND_G := 2.0 # m: casa da grade das fundações
+var _fund := {} # Vector2i(floori(x / FUND_G), floori(z / FUND_G)) -> [fundações com o meio nessa casa]
+var _fund_ver := -1
+func _fundacoes_em() -> Dictionary:
+	if _fund_ver == _ver_pecas:
+		return _fund
+	_fund_ver = _ver_pecas
+	_fund = {}
 	for id in lotes:
 		for p in lotes[id].pecas:
-			if tipo_peca(p.k) == "fundacao" and absf(p.x - x) < g and absf(p.z - z) < g:
-				return _chao(x, z) + float(D.casa.fundacao)
-	return _chao(x, z)
+			if tipo_peca(p.k) != "fundacao":
+				continue
+			var k := Vector2i(floori(float(p.x) / FUND_G), floori(float(p.z) / FUND_G))
+			if not _fund.has(k):
+				_fund[k] = []
+			_fund[k].append(p)
+	return _fund
 
 # altura onde a peça fica: a fundação no chão; parede/porta/janela no piso mais alto dos dois lados; móvel no piso
 func _y_peca(p: Dictionary) -> float:
@@ -1735,8 +1768,8 @@ func _galpoes_visiveis(hp: Vector3, dt: float) -> void:
 		var L: Dictionary = lotes[id]
 		if dist_ret(L.def, hp.x, hp.z) > TERRENO_PERTO:
 			continue
-		for p in L.pecas:
-			if str(p.k) != "galpao" or not p.has("no") or not is_instance_valid(p.no):
+		for p in _grupos(L).k.get("galpao", _NADA_T):
+			if not p.has("no") or not is_instance_valid(p.no):
 				continue
 			var tel = p.no.get_node_or_null("telhado_galpao")
 			if tel == null:
@@ -1746,6 +1779,26 @@ func _galpoes_visiveis(hp: Vector3, dt: float) -> void:
 			var hd: float = float(D.construcoes.galpao.w if gir == 1 else D.construcoes.galpao.d) / 2.0
 			var dentro_g: bool = absf(hp.x - float(p.x)) < hw and absf(hp.z - float(p.z)) < hd
 			tel.visible = not dentro_g
+
+# FPS (Poco do André, 08/12): as peças do terreno separadas pelo tipo (tipo_peca: borda, fundacao, movel...) e pelo k,
+# guardadas até a lista de peças trocar (do_servidor_lote sempre põe uma lista nova). Os telhados, as paredes e os galpões
+# perto do herói passavam por todas as peças de cada terreno todo quadro, perguntando o tipo de cada uma.
+func _grupos(L: Dictionary) -> Dictionary:
+	var gr = L.get("_grupos")
+	if gr != null and is_same(gr.de, L.pecas):
+		return gr
+	gr = {"de": L.pecas, "tipo": {}, "k": {}}
+	for p in L.pecas:
+		var t := tipo_peca(p.k)
+		if not gr.tipo.has(t):
+			gr.tipo[t] = []
+		gr.tipo[t].append(p)
+		var k := str(p.k)
+		if not gr.k.has(k):
+			gr.k[k] = []
+		gr.k[k].append(p)
+	L._grupos = gr
+	return gr
 
 func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 	var g := grade() / 2.0
@@ -1780,8 +1833,8 @@ func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 	if not dentro:
 		var topo := float(D.get("casa", {}).get("parede", 3.1)) - 0.3
 		for id in perto:
-			for p in lotes[id].pecas:
-				if tipo_peca(p.k) == "fundacao" and absf(hp.x - p.x) < g and absf(hp.z - p.z) < g and hp.y < _piso(p.x, p.z) + topo:
+			for p in _grupos(lotes[id]).tipo.get("fundacao", _NADA_T):
+				if absf(hp.x - p.x) < g and absf(hp.z - p.z) < g and hp.y < _piso(p.x, p.z) + topo:
 					dentro = true
 					break
 			if dentro:
@@ -1806,8 +1859,8 @@ func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 		if not eh_perto and L.get("quieto", false):
 			continue
 		var quieto := not eh_perto
-		for p in L.pecas:
-			if tipo_peca(p.k) != "borda" or not p.get("no") or not is_instance_valid(p.no):
+		for p in _grupos(L).tipo.get("borda", _NADA_T):
+			if not p.get("no") or not is_instance_valid(p.no):
 				continue
 			var corta := false
 			if eh_perto and dir != Vector2.ZERO and absf(p.x - hp.x) < comp + g + 1.0 and absf(p.z - hp.z) < comp + g + 1.0:
@@ -1831,10 +1884,15 @@ func _moveis_dentro(hp: Vector3) -> void:
 	for id in lotes:
 		var L: Dictionary = lotes[id]
 		var mostra: bool = dist_ret(L.def, hp.x, hp.z) < MOVEIS_PERTO or ((ativo or comprando) and id == meu)
-		var chave := [mostra, L.get("telhado_chave", ""), L.pecas.size()]
-		if L.get("_moveis_chave") == chave:
+		# a mesma chave de antes (mostra, telhado, quantas peças), sem montar uma lista nova por terreno todo quadro (FPS 08/12)
+		var tc: String = L.get("telhado_chave", "")
+		var np: int = L.pecas.size()
+		if L.has("_moveis_chave") and L._moveis_m == mostra and L._moveis_n == np and L._moveis_tc == tc:
 			continue
-		L._moveis_chave = chave
+		L._moveis_chave = true
+		L._moveis_m = mostra
+		L._moveis_n = np
+		L._moveis_tc = tc
 		var cel := {}
 		for c in L.get("telhado_celulas", []):
 			cel[c] = true
@@ -1897,7 +1955,12 @@ func _mexer_portas(hp: Vector3, dt: float) -> void:
 			continue
 		var c: Vector3 = f.get_parent().global_position
 		var perto := Vector2(c.x - hp.x, c.z - hp.z).length() < 1.6
-		f.rotation.y = move_toward(f.rotation.y, -1.75 if perto else 0.0, dt * 4.0)
+		# FPS (Poco do André, 08/12): parada (aberta ou fechada), a folha não recebe o mesmo giro de novo; cada escrita
+		# refazia a posição dela no desenho, todo quadro, para as portas de todos os terrenos do mundo
+		var y0: float = f.rotation.y
+		var y1 := move_toward(y0, -1.75 if perto else 0.0, dt * 4.0)
+		if y1 != y0:
+			f.rotation.y = y1
 
 # ---------- horta: terra arada, molhada e a planta em cada fase ----------
 func agora_ms() -> float:
@@ -1908,16 +1971,14 @@ func agora_ms() -> float:
 var _fogo_t := 0.0
 func _fogo_fornalhas() -> void:
 	var agora := agora_ms()
-	for id in lotes:
-		for p in lotes[id].pecas:
-			if p.k != "fornalha":
-				continue
-			var no = p.get("no")
-			if no == null or not is_instance_valid(no):
-				continue
-			var f = no.get_node_or_null("chama")
-			if f != null:
-				f.visible = float(p.get("fim", 0.0)) > agora
+	for e in _pecas_do_tipo("fornalha"): # FPS 08/12: só as fornalhas, não todas as peças do mundo
+		var p: Dictionary = e[1]
+		var no = p.get("no")
+		if no == null or not is_instance_valid(no):
+			continue
+		var f = no.get_node_or_null("chama")
+		if f != null:
+			f.visible = float(p.get("fim", 0.0)) > agora
 
 func _crescida(h: Dictionary) -> float:
 	if h.c == "" or not D.plantas.has(h.c):
@@ -2074,12 +2135,17 @@ static func _tempo_txt(horas: float) -> String:
 	return "%dh %02dmin" % [mn / 60, mn % 60] if mn % 60 else "%dh" % (mn / 60)
 
 func _info_planta(h: Dictionary, perto: bool) -> void:
+	# FPS 08/12: a placa só existe no canteiro que já mostrou uma (tem_info); longe, nos outros não há o que esconder
+	# (a conferência de 2 s passava por todos os canteiros do mundo procurando a placa pelo nome)
+	if not perto and not h.get("tem_info", false):
+		return
 	var info: Node3D = h.no.get_node_or_null("info")
 	if not perto or h.c == "" or not D.plantas.has(h.c):
 		if info:
 			info.visible = false
 		return
 	if info == null:
+		h.tem_info = true
 		info = Node3D.new()
 		info.name = "info"
 		var fundo := MeshInstance3D.new()
@@ -2972,11 +3038,17 @@ func estacao_perto(tipos: Array) -> bool:
 	var hp: Vector3 = m.heroi.position
 	if not publica_perto(tipos).is_empty(): # bigorna, forninho e bancada públicos da vila (2026-11-11)
 		return true
-	for id in lotes:
-		for p in lotes[id].pecas:
-			if p.k == "fogao" and id != meu: # fogão (2026-11-07): só o do meu terreno, como no servidor
+	# FPS 08/12: só as peças dos tipos pedidos (_pecas_do_tipo), não todas as do mundo; a resposta (sim/não) é a mesma
+	var vistos := {}
+	for k in tipos:
+		if vistos.has(str(k)):
+			continue
+		vistos[str(k)] = true
+		for e in _pecas_do_tipo(str(k)):
+			var p: Dictionary = e[1]
+			if p.k == "fogao" and e[0] != meu: # fogão (2026-11-07): só o do meu terreno, como no servidor
 				continue
-			if p.k in tipos and Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
+			if Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
 				return true
 	return false
 
@@ -2984,12 +3056,12 @@ func _fornalha_de_outro_perto() -> bool:
 	if m.heroi == null:
 		return false
 	var hp: Vector3 = m.heroi.position
-	for id in lotes:
-		if id == meu:
+	for e in _pecas_do_tipo("fornalha"): # FPS 08/12: só as fornalhas, não todas as peças do mundo
+		if e[0] == meu:
 			continue
-		for p in lotes[id].pecas:
-			if p.k == "fornalha" and Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
-				return true
+		var p: Dictionary = e[1]
+		if Vector2(p.x - hp.x, p.z - hp.z).length() < float(D.lote.estacaoDist) + 0.3 and sem_parede(Vector2(hp.x, hp.z), Vector2(p.x, p.z)):
+			return true
 	return false
 
 # a receita dá para criar aqui? (oficina do NPC ou a estação certa: shared/dados.js RECEITA_ESTACAO)
@@ -3213,14 +3285,24 @@ func _process_parte(dt: float) -> void:
 	_t_horta -= dt
 	if _t_horta <= 0.0:
 		_t_horta = 2.0
+		# FPS (Poco do André, 08/12): esta passada olha os canteiros de todos os terrenos do mundo (as hortas dos bots das 14
+		# bases: ~3 ms no PC a cada 2 s). A hora sai uma vez por passada; o canteiro a mais de 60 m no chão (só x e z, com
+		# folga) também está a mais de 60 m com a altura, então não entra na fila nem tem placa perto, sem a conta inteira;
+		# e _info_planta só é chamada para mostrar ou esconder uma placa que existe (sem placa e longe, ela não faz nada)
+		var lim_mf := agora_ms() - 2000.0
 		for id in lotes:
-			for c in lotes[id].horta:
-				var h: Dictionary = lotes[id].horta[c]
-				var d2: float = h.no.position.distance_squared_to(hp)
-				if d2 < 3600.0:
-					_enfileirar_canteiro(h)
-				_info_planta(h, _placa_perto(d2))
-				if h.get("mf", 0.0) > agora_ms() - 2000.0:
+			for h: Dictionary in lotes[id].horta.values():
+				var dx: float = float(h.i) + 0.5 - hp.x
+				var dz: float = float(h.j) + 0.5 - hp.z
+				if dx * dx + dz * dz > 3604.0:
+					if h.get("tem_info", false):
+						_info_planta(h, false)
+				else:
+					var d2: float = h.no.position.distance_squared_to(hp)
+					if d2 < 3600.0:
+						_enfileirar_canteiro(h)
+					_info_planta(h, _placa_perto(d2))
+				if h.get("mf", 0.0) > lim_mf:
 					_t_horta = 0.5 # planta da missão crescendo: a barrinha e os segundos andam de meio em meio segundo
 
 func _carregar_recolhidas() -> void:
@@ -5257,16 +5339,63 @@ func _circulos_peca(p) -> Array:
 	return l
 
 # parede, janela ou batente de porta entre os dois pontos? (mesma conta do servidor: shared/simulacao.js semParede)
+# FPS (Poco do André, 08/12): a conta passava por todas as peças de todos os terrenos do mundo (as casas dos bots das 14
+# bases: ~7 ms no PC por chamada) e é feita a cada 0,15 s perto do baú, da fornalha ou da bancada, e várias vezes no
+# toque de ir até a estação. Agora os círculos das bordas ficam numa grade (_bordas_em) e só os das casas que o segmento
+# toca são conferidos, com a mesma conta. Um círculo que bloqueia encosta no segmento, então a caixa dele (centro ± 0,9 r,
+# com folga) cruza a caixa do segmento e os dois caem numa mesma casa: a resposta é a mesma.
 func sem_parede(a: Vector2, b: Vector2) -> bool:
+	var g := _bordas_em()
+	var c0 := Vector2i(floori((minf(a.x, b.x) - BORDA_FOLGA) / BORDA_G), floori((minf(a.y, b.y) - BORDA_FOLGA) / BORDA_G))
+	var c1 := Vector2i(floori((maxf(a.x, b.x) + BORDA_FOLGA) / BORDA_G), floori((maxf(a.y, b.y) + BORDA_FOLGA) / BORDA_G))
+	for i in range(c0.x, c1.x + 1):
+		for j in range(c0.y, c1.y + 1):
+			for o: Vector3 in g.get(Vector2i(i, j), _NADA_B):
+				var c := Vector2(o.x, o.y)
+				if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < o.z * 0.9:
+					return false
+	return true
+
+const BORDA_G := 4.0 # m: casa da grade dos círculos das bordas
+const BORDA_FOLGA := 0.05 # m a mais em volta da caixa do segmento (arredondamento: Vector2 é float de 32 bits)
+const _NADA_B: Array = []
+var _bordas := {} # Vector2i -> [Vector3(x, z, r) dos círculos das bordas que encostam na casa]
+var _bordas_ver := -1
+func _bordas_em() -> Dictionary:
+	if _bordas_ver == _ver_pecas:
+		return _bordas
+	_bordas_ver = _ver_pecas
+	_bordas = {}
 	for id in lotes:
 		for p in lotes[id].pecas:
 			if tipo_peca(p.k) != "borda":
 				continue
 			for o: Vector3 in _circulos_peca(p):
-				var c := Vector2(o.x, o.y)
-				if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < o.z * 0.9:
-					return false
-	return true
+				var r: float = o.z * 0.9 + BORDA_FOLGA
+				for i in range(floori((o.x - r) / BORDA_G), floori((o.x + r) / BORDA_G) + 1):
+					for j in range(floori((o.y - r) / BORDA_G), floori((o.y + r) / BORDA_G) + 1):
+						var k := Vector2i(i, j)
+						if not _bordas.has(k):
+							_bordas[k] = []
+						_bordas[k].append(o)
+	return _bordas
+
+# as peças de um tipo (k) de todos os terrenos: [[id do terreno, peça], ...] (FPS 08/12: as consultas das estações passavam
+# por todas as peças do mundo; a lista se refaz quando alguma peça muda, _ver_pecas)
+const _NADA_T: Array = []
+var _por_tipo := {}
+var _por_tipo_ver := -1
+func _pecas_do_tipo(k: String) -> Array:
+	if _por_tipo_ver != _ver_pecas:
+		_por_tipo_ver = _ver_pecas
+		_por_tipo = {}
+		for id in lotes:
+			for p in lotes[id].pecas:
+				var pk := str(p.k)
+				if not _por_tipo.has(pk):
+					_por_tipo[pk] = []
+				_por_tipo[pk].append([id, p])
+	return _por_tipo.get(k, _NADA_T)
 
 # distância do ponto até a borda da peça (o círculo sólido mais perto)
 func _dist_peca(p, q: Vector2) -> float:
