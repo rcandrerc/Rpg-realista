@@ -144,8 +144,12 @@ func _montar_botoes() -> void:
 	botoes.append({"id": "pocao", "c": Vector2(s.x - 50, s.y - 330), "r": 34.0})
 	if jogo.lugar != "vila":
 		botoes.append({"id": "auto", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
-		if E.s.get("cavalo", "") != "" and jogo.lugar != "masmorra":
+		# sem cavalo ainda: o botão aparece apagado e leva ao Estábulo da Loja
+		if jogo.lugar != "masmorra" and (E.s.get("cavalo", "") != "" or int(E.s.nivel) >= 3):
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
+	elif E.s.get("cavalo", "") == "" and int(E.s.nivel) >= 3:
+		# na vila, sem cavalo: o botão leva direto ao Estábulo
+		botoes.append({"id": "cavalo", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
 	if jogo.lugar != "vila" and E.s.nivel >= 5:
 		botoes.append({"id": "supremo", "c": Vector2(s.x - 400, s.y - 300), "r": 40.0})
 	if not jogo.interacao.is_empty():
@@ -480,6 +484,10 @@ func _draw() -> void:
 					draw_arc(c, rr + 3, E.relogio * 3.0, E.relogio * 3.0 + PI * 1.4, 24, Color(0.6, 0.9, 1.0), 3.0)
 				_txt("AUTO", c + Vector2(-rr, 6), 15, Color(0.75, 0.95, 1.0) if jogo.auto_luta else TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			"cavalo":
+				if E.s.get("cavalo", "") == "":
+					_icone("cavalo", c + Vector2(0, -6), rr * 0.9, Color(1, 0.9, 0.7, 0.45))
+					_txt("Cavalo", c + Vector2(-rr, rr * 0.7), 13, Color(TEXTO.r, TEXTO.g, TEXTO.b, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+					continue
 				if jogo.heroi.montado:
 					draw_circle(c, rr, Color(0.45, 0.32, 0.15, 0.9))
 				_icone("cavalo", c + Vector2(0, -6), rr * 0.9, Color(1, 0.9, 0.7))
@@ -904,7 +912,13 @@ func _apertar(id: String) -> void:
 		"falar": jogo.falar_morador()
 		"supremo": jogo.golpe_supremo()
 		"pedido": jogo.fazer_pedido()
-		"cavalo": jogo.alternar_cavalo()
+		"cavalo":
+			if E.s.get("cavalo", "") == "":
+				if jogo.lugar == "vila":
+					jogo.ui.abrir("loja", {"rolar_estabulo": true})
+				E.aviso("Cavalo: compre no Estábulo da Loja da vila (Cavalo Castanho, 600 de ouro, nível 5)", Color(1, 0.85, 0.5))
+			else:
+				jogo.alternar_cavalo()
 		"mochila": jogo.ui.abrir("mochila")
 		"heroi": jogo.ui.abrir("heroi")
 		"mapa": jogo.ui.abrir("mapa")

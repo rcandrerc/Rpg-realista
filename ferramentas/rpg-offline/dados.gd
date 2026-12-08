@@ -81,6 +81,7 @@ const NOVIDADES := [
 		"Monstro derrotado vira uma fumaça de alma subindo antes de sumir.",
 		"Som de sacar a arma quando ela tira a lâmina das costas.",
 		"Faixa grande (chefe, nível novo) some nas pontas e não risca mais os painéis dos cantos.",
+		"Botão Cavalo aparece já no nível 3, mesmo sem cavalo: na vila ele abre a Loja direto no Estábulo (Cavalo Castanho, 600 de ouro, nível 5).",
 	]],
 	["Novidades de 8 de dezembro (rodada 20)", [
 		"Mochila: toque num encaixe da boneca (Botas, Elmo, Arma...) e a mochila mostra só as peças daquele lugar. O ✕ volta a mostrar tudo.",

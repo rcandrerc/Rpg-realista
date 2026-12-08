@@ -3497,7 +3497,15 @@ func _j_loja() -> void:
 				bp.text = "Em expedição"
 			bp.custom_minimum_size = Vector2(150, 40)
 			linha_p.add_child(bp)
-		l.add_child(_rotulo("Estábulo (botão Cavalo: anda bem mais rápido; desce ao lutar ou levar golpe)", 20, OURO))
+		var rot_est := _rotulo("Estábulo (botão Cavalo: anda bem mais rápido; desce ao lutar ou levar golpe)", 20, OURO)
+		l.add_child(rot_est)
+		if dados.get("rolar_estabulo", false):
+			# veio do botão Cavalo: rola até o Estábulo
+			dados.erase("rolar_estabulo")
+			var sc_e: ScrollContainer = l.get_parent()
+			get_tree().create_timer(0.08).timeout.connect(func():
+				if is_instance_valid(sc_e) and is_instance_valid(rot_est):
+					sc_e.scroll_vertical = int(rot_est.position.y) - 10)
 		var gc := _grade_simples(l, 3)
 		for cv in D.CAVALOS:
 			var id_c: String = cv[0]
