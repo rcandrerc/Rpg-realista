@@ -203,21 +203,27 @@ func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1, inicio := 0.0) 
 	acao_ate = agora() + dur
 	return dur
 
-# locomoção pelo quanto anda (0 parado .. 1 correndo)
-func mover(m: float, em_luta: bool) -> void:
+# locomoção pela velocidade de verdade (m/s): a passada acompanha o chão, sem o pé escorregar.
+# Velocidade natural de cada animação (medida no pé de apoio, com a animação a 1x):
+const PASSO_ANDAR := 1.02
+const PASSO_TROTE := 1.47
+const PASSO_CORRER := 3.89
+func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 	if montado:
 		_cavalgar(m)
 		return
 	if morto or ocupado():
 		return
-	if m < 0.08:
+	if vel < 0.0:
+		vel = m * 5.2
+	if m < 0.08 or vel < 0.12:
 		tocar(("gs_luta" if E.arma_tipo() == "montante" else "luta") if em_luta else "idle", 0.25)
-	elif m < 0.45:
-		tocar("walk", 0.2, lerp(0.8, 1.25, m / 0.45))
-	elif m < 0.75:
-		tocar("trot", 0.2, 1.0)
+	elif vel < 1.7:
+		tocar("walk", 0.2, clampf(vel / PASSO_ANDAR, 0.55, 1.7))
+	elif vel < 2.5:
+		tocar("trot", 0.2, clampf(vel / PASSO_TROTE, 0.9, 1.75))
 	else:
-		tocar("run", 0.2, lerp(0.95, 1.15, (m - 0.75) / 0.25))
+		tocar("run", 0.2, clampf(vel / PASSO_CORRER, 0.72, 1.8))
 
 # ---------------- montaria (Horse, Quaternius CC0) ----------------
 # cores: [corpo, crina]

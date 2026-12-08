@@ -1192,25 +1192,27 @@ func _andar(dt: float, st: Dictionary) -> void:
 		v = Vector2.ZERO
 	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
 	mistura = move_toward(mistura, alvo_m, dt * 3.0)
-	heroi.mover(mistura, agora() < em_luta_ate)
+	var vel: float
+	if mistura <= 0.45:
+		vel = lerp(0.0, VEL_ANDAR, mistura / 0.45)
+	elif mistura <= 0.75:
+		vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.45) / 0.3)
+	else:
+		vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
+	vel *= 1.0 + st.vel
+	if agora() < buffs.get("lenta", 0.0):
+		vel *= 0.55
+	var vel_pe := vel
+	if heroi.montado:
+		var cv: Array = D.cavalo_info(E.s.get("cavalo", "castanho"))
+		vel *= float(cv[4]) if cv.size() > 4 else 1.6
+	if mapa.na_agua(heroi.position):
+		vel *= 0.55
+		vel_pe *= 0.55
+	heroi.mover(mistura, agora() < em_luta_ate, vel_pe if (v.length() >= 0.12 and not heroi.ocupado()) else 0.0)
 	if v.length() >= 0.12 and not heroi.ocupado():
 		if not coletando.is_empty():
 			coletando = {}
-		var vel: float
-		if mistura <= 0.45:
-			vel = lerp(0.0, VEL_ANDAR, mistura / 0.45)
-		elif mistura <= 0.75:
-			vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.45) / 0.3)
-		else:
-			vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
-		vel *= 1.0 + st.vel
-		if agora() < buffs.get("lenta", 0.0):
-			vel *= 0.55
-		if heroi.montado:
-			var cv: Array = D.cavalo_info(E.s.get("cavalo", "castanho"))
-			vel *= float(cv[4]) if cv.size() > 4 else 1.6
-		if mapa.na_agua(heroi.position):
-			vel *= 0.55
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
 		var passo_h := dir * vel * dt
 		if mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
