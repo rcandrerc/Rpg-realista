@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Aparência toda em figurinhas: cada penteado, traje, sapato e acessório aparece como foto da própria Yukmei usando a peça.",
 		"Auras em círculos de luz com a cor de cada uma; as travadas mostram o que falta para liberar.",
 		"Botas e amuleto aparecem na Yukmei: as botas viram o sapato e o amuleto vira o laço do pescoço, mudando com a raridade (dá para escolher outro na Aparência).",
+		"O rosto no quadro do alto fica certo mesmo com ela correndo ou de lado.",
 	]],
 	["Novidades de 8 de dezembro (rodada 18)", [
 		"Peça melhor caiu? Aparece um cartão com a figura da vestida → nova e o botão Vestir, sem abrir a mochila.",

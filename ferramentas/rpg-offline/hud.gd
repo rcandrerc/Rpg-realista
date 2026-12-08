@@ -173,6 +173,9 @@ func _retrato_tex() -> Texture2D:
 		add_child(_ret_vp)
 		_ret_cam = Camera3D.new()
 		_ret_cam.fov = 30.0
+		# só enxerga 3 m: a foto do rosto (a cada 4 s) não redesenha o mundo nem as sombras dele
+		_ret_cam.near = 0.05
+		_ret_cam.far = 3.0
 		_ret_vp.add_child(_ret_cam)
 		_ret_cam.current = true
 	if E.relogio - _ret_t > 4.0 or E.relogio < _ret_t:
@@ -180,8 +183,12 @@ func _retrato_tex() -> Texture2D:
 		var bi: int = h.esq.find_bone("J_Bip_C_Head")
 		if bi < 0:
 			return null
-		var cab: Vector3 = h.esq.global_transform * h.esq.get_bone_global_pose(bi).origin + Vector3(0, 0.035, 0)
-		var fr := Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
+		var pose: Transform3D = h.esq.global_transform * h.esq.get_bone_global_pose(bi)
+		var cab: Vector3 = pose.origin + Vector3(0, 0.035, 0)
+		# frente do rosto = eixo Z do osso da cabeça (vale correndo, virando ou de lado)
+		var fr := pose.basis.z
+		fr.y = 0.0
+		fr = fr.normalized() if fr.length() > 0.2 else Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
 		_ret_cam.look_at_from_position(cab + fr * 0.56 + fr.cross(Vector3.UP) * 0.12 + Vector3(0, 0.03, 0), cab)
 		_ret_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return _ret_vp.get_texture()
