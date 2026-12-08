@@ -2504,29 +2504,38 @@ func _golpe_area(c: Vector3, r: float, base: float) -> void:
 			_bater(m, base, true)
 
 func _lancar_bola(base: float, _k: float, area: float, cor: Color, tam_b: float) -> void:
-	var no := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = tam_b
-	sm.height = tam_b * 2.0
-	no.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = cor
-	mat.emission_enabled = true
-	mat.emission = cor
-	mat.emission_energy_multiplier = 3.0
-	no.material_override = mat
+	# bola de magia: labaredas de textura nascendo em volta dela (como ela anda, viram o rastro) e um miolo quente
+	var no := Node3D.new()
+	add_child(no)
+	var miolo := _sprite_fx("circle_05", cor.lerp(Color(1, 1, 0.85), 0.6), tam_b * 3.0)
+	no.add_child(miolo)
+	var rastro := _fx_part("flame_01" if area > 0.0 else "magic_02", cor, 28 if E.graficos() > 0 else 16, 0.38, tam_b * 3.2, 0.5, Vector3(0, 1.5, 0), 180.0, true)
+	rastro.one_shot = false
+	rastro.explosiveness = 0.0
+	if area > 0.0:
+		# fogo em voo: cor fixa no material (a cor por partícula escurecia as que ainda iam nascer); some pelo tamanho
+		var mm: StandardMaterial3D = (rastro.mesh as QuadMesh).material
+		mm.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+		mm.vertex_color_use_as_albedo = false
+		mm.albedo_color = Color(1.0, 0.55, 0.12) if cor.r > cor.b else cor
+	rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	rastro.emission_sphere_radius = tam_b * 0.5
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1.0))
+	cv.add_point(Vector2(1, 0.25))
+	rastro.scale_amount_curve = cv
+	no.add_child(rastro)
+	rastro.emitting = true
 	var luz := OmniLight3D.new()
 	luz.light_color = cor
 	luz.omni_range = 3.0
 	luz.light_energy = 1.5
 	no.add_child(luz)
-	add_child(no)
 	no.position = heroi.position + Vector3(0, 1.3, 0) + _frente() * 0.6
 	var dir := _frente()
 	if alvo and alvo.vivo():
 		dir = (alvo.position + Vector3(0, alvo.altura_cabeca() * 0.5, 0) - no.position).normalized()
-	projeteis.append({"no": no, "vel": dir * 16.0, "dano": base, "area": area, "vida": 1.2, "alvo": alvo, "cor": cor})
+	projeteis.append({"no": no, "vel": dir * 16.0, "dano": base, "area": area, "vida": 1.2, "alvo": alvo, "cor": cor, "rastro": rastro})
 
 func _projeteis(dt: float, _t: float) -> void:
 	var i := 0
@@ -2552,6 +2561,15 @@ func _projeteis(dt: float, _t: float) -> void:
 				else:
 					_bater(bateu, p.dano)
 					som("faisca_acerto", randf_range(0.95, 1.1))
+			# o rastro fica no ar e some sozinho
+			var rs = p.get("rastro")
+			if rs and is_instance_valid(rs):
+				var gp: Vector3 = rs.global_position
+				rs.get_parent().remove_child(rs)
+				add_child(rs)
+				rs.global_position = gp
+				rs.emitting = false
+				efeitos.append({"no": rs, "vida": 0.7, "tipo": "fixo"})
 			p.no.queue_free()
 			projeteis.remove_at(i)
 		else:
@@ -3552,19 +3570,18 @@ func _numero(p: Vector3, txt: String, cor: Color, esc := 1.0) -> void:
 	efeitos.append({"no": l, "vida": 0.9, "tipo": "num", "v": Vector3(0, 1.6, 0)})
 
 func _onda(c: Vector3, r: float, cor: Color) -> void:
+	# onda de choque: anel de textura (borda esfumada) deitado no chão
 	var mi := MeshInstance3D.new()
-	mi.mesh = _malha_anel()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(2.2, 2.2)
+	mi.mesh = pl
+	var m := _mat_fx("light_02", cor.lerp(Color.WHITE, 0.15), true)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = cor
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	mi.position = c + Vector3(0, 0.15, 0)
+	mi.rotation.y = randf() * TAU
 	mi.scale = Vector3(0.3, 0.3, 0.3)
 	efeitos.append({"no": mi, "vida": 0.45, "tipo": "onda", "r": r, "mat": m})
 
@@ -3660,22 +3677,42 @@ func _aviso_chao(c: Vector3, r: float, dur: float, cor := Color(1, 0.15, 0.1, 0.
 	efeitos.append({"no": mi, "vida": dur, "tipo": "aviso", "mat": m})
 
 func _raio(c: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var cil := CylinderMesh.new()
-	cil.top_radius = 0.15
-	cil.bottom_radius = 0.4
-	cil.height = 9.0
-	mi.mesh = cil
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(0.6, 0.5, 1.0, 0.9)
-	mi.material_override = m
-	add_child(mi)
-	mi.position = c + Vector3(0, 4.5, 0)
-	efeitos.append({"no": mi, "vida": 0.35, "tipo": "some", "mat": m})
-	_onda(c, 2.2, Color(0.6, 0.5, 1.0))
+	# relâmpago: faixas com textura de raio (cruzadas, viradas para a câmera pela cruz), clarão e faíscas no chão
+	var cor := Color(0.7, 0.65, 1.0)
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = c
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.6, 9.0)
+		mi.mesh = q
+		var m := _mat_fx("spark_06", Color(0.92, 0.9, 1.0) if k == 0 else cor, k != 0)
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(randf_range(-0.15, 0.15), 4.5, randf_range(-0.15, 0.15))
+		mi.scale = Vector3(1.0 if k == 0 else 0.7, 1.0, 1.0) * (1.0 if randf() < 0.5 else -1.0)
+		raiz.add_child(mi)
+		var atraso := 0.05 * k
+		_efeito_fn(mi, 0.4, func(t: float):
+			# pisca duas vezes e some
+			var vis := t > atraso and (t < 0.3 or (t > 0.45 and t < 0.6))
+			m.albedo_color.a = (1.0 - t) if vis else 0.0)
+	efeitos.append({"no": raiz, "vida": 0.45, "tipo": "fixo"})
+	var cl := _sprite_fx("circle_05", cor, 3.0)
+	add_child(cl)
+	cl.position = c + Vector3(0, 0.4, 0)
+	var mcl: StandardMaterial3D = cl.material_override
+	_efeito_fn(cl, 0.3, func(k: float): mcl.albedo_color.a = 1.0 - k)
+	var fa := _fx_part("spark_01", cor, 8 if E.graficos() == 0 else 14, 0.35, 0.7, 5.0, Vector3(0, -8.0, 0), 75.0)
+	fa.position = c + Vector3(0, 0.2, 0)
+	add_child(fa)
+	fa.emitting = true
+	efeitos.append({"no": fa, "vida": 0.6, "tipo": "fixo"})
+	_onda(c, 2.2, cor)
+	_marca_queimado(c, 1.2)
 	som("q_raio_%d" % (1 + randi() % 2), randf_range(0.9, 1.1))
 
 func _faisca(p: Vector3) -> void:
@@ -3840,26 +3877,31 @@ func _impacto(c: Vector3, cor: Color, r: float) -> void:
 		brilho.albedo_color.a = 0.9 * max(0.0, 1.0 - k * 2.5))
 
 func _explosao(p: Vector3, cor: Color, r: float) -> void:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
-	mi.mesh = sm
-	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.8))
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	mi.position = p
-	_efeito_fn(mi, 0.35, func(k: float):
-		mi.scale = Vector3.ONE * lerp(0.3, r * 0.8, sqrt(k))
-		m.albedo_color.a = 0.8 * (1.0 - k))
-	_particulas(p, cor, 30, 8.0, 0.7, 0.3, -5.0, 180.0)
-	_particulas(p, Color(0.25, 0.2, 0.18, 0.7), 12, 2.5, 1.2, 0.8, 1.5, 180.0)
-	som("q_bola_explode_1", randf_range(0.9, 1.1))
-	_clarao(p, cor, r * 3.0, 0.45)
-	_tremer(0.1)
+	# bola de fogo que estoura: clarão, labaredas, faíscas e fumaça (texturas)
+	var cl := _sprite_fx("circle_05", cor.lerp(Color(1, 0.9, 0.6), 0.3), r * 1.3)
+	add_child(cl)
+	cl.position = p
+	var mcl: StandardMaterial3D = cl.material_override
+	_efeito_fn(cl, 0.3, func(k: float):
+		cl.scale = Vector3.ONE * lerp(0.5, 1.3, k)
+		mcl.albedo_color.a = 1.0 - k)
+	var leve := E.graficos() == 0
+	var fogo := _fx_part("flame_01", cor, 14 if leve else 26, 0.6, r * 0.75, r * 2.8, Vector3(0, 2.5, 0), 180.0, false, _rampa_fogo(cor))
+	fogo.position = p
+	add_child(fogo)
+	fogo.emitting = true
+	efeitos.append({"no": fogo, "vida": 0.9, "tipo": "fixo"})
+	var fa := _fx_part("flare_01", cor.lerp(Color(1, 0.95, 0.7), 0.4), 14 if leve else 26, 0.5, 0.35, r * 4.0, Vector3(0, -6.0, 0), 180.0)
+	fa.position = p
+	add_child(fa)
+	fa.emitting = true
+	efeitos.append({"no": fa, "vida": 0.8, "tipo": "fixo"})
+	var fu := _fx_part("smoke_04", Color(0.22, 0.19, 0.17, 0.75), 6 if leve else 10, 1.4, r * 1.1, r * 0.9, Vector3(0, 1.2, 0), 180.0, false)
+	fu.position = p
+	add_child(fu)
+	fu.emitting = true
+	efeitos.append({"no": fu, "vida": 1.8, "tipo": "fixo"})
+	_marca_queimado(p, r)
 
 # brilho em volta da heroína por "dur" segundos (sobe faíscas)
 func _aura(cor: Color, dur: float) -> void:
@@ -3906,38 +3948,79 @@ func _pilar(c: Vector3, cor: Color, dur: float) -> void:
 	cil.cap_bottom = false
 	mi.mesh = cil
 	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.45))
+	# coluna de luz: some em cima e embaixo, com riscos de energia subindo (textura)
+	m.albedo_texture = _tex_pilar()
+	m.uv1_scale = Vector3(3.0, 1.0, 1.0)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	mi.position = c + Vector3(0, 3.0, 0)
 	_efeito_fn(mi, dur, func(k: float):
 		mi.scale = Vector3(1.0 - k * 0.6, 1.0, 1.0 - k * 0.6)
+		m.uv1_offset.y = k * 1.5
+		mi.rotation.y = k * 2.0
 		m.albedo_color.a = 0.45 * (1.0 - k))
 	_particulas(c + Vector3(0, 0.3, 0), cor, 24, 5.0, 1.0, 0.18, 2.0, 15.0)
+	var sobe := _fx_part("magic_05", cor, 10 if E.graficos() == 0 else 18, 1.0, 0.7, 4.0, Vector3(0, 1.0, 0), 12.0)
+	sobe.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	sobe.emission_ring_axis = Vector3.UP
+	sobe.emission_ring_radius = 1.0
+	sobe.emission_ring_inner_radius = 0.6
+	sobe.emission_ring_height = 0.1
+	sobe.explosiveness = 0.3
+	sobe.position = c + Vector3(0, 0.2, 0)
+	add_child(sobe)
+	sobe.emitting = true
+	efeitos.append({"no": sobe, "vida": 1.5, "tipo": "fixo"})
 
 # mão brilhando enquanto prepara a magia
 func _brilho_mao(cor: Color, dur: float) -> void:
 	if dur <= 0.05:
 		return
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.16
-	sm.height = 0.32
-	mi.mesh = sm
-	var m := _mat_brilho(cor)
-	mi.material_override = m
+	# energia juntando na mão: brilho de textura, faíscas girando em volta e luz
+	var mi := _sprite_fx("circle_05", cor.lerp(Color.WHITE, 0.3), 0.8)
 	heroi.mao.add_child(mi)
+	var estr := _sprite_fx("star_06", cor.lerp(Color.WHITE, 0.5), 0.7)
+	mi.add_child(estr)
+	var gira := _fx_part("magic_02", cor, 14, 0.5, 0.22, 0.0, Vector3.ZERO, 0.0)
+	gira.one_shot = false
+	gira.explosiveness = 0.0
+	gira.local_coords = true
+	gira.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	gira.emission_sphere_radius = 0.45
+	gira.radial_accel_min = -3.0
+	gira.radial_accel_max = -2.0
+	gira.tangential_accel_min = 4.0
+	gira.tangential_accel_max = 6.0
+	mi.add_child(gira)
+	gira.emitting = true
 	var luz := OmniLight3D.new()
 	luz.light_color = cor
 	luz.omni_range = 2.5
 	luz.light_energy = 1.0
 	mi.add_child(luz)
+	var me: StandardMaterial3D = estr.material_override
 	_efeito_fn(mi, dur, func(k: float):
-		mi.scale = Vector3.ONE * (0.4 + k * 1.2)
+		mi.scale = Vector3.ONE * (0.4 + k * 1.0)
+		estr.rotation.z = k * 4.0
+		me.albedo_color.a = 0.3 + 0.7 * k
 		luz.light_energy = 0.5 + k * 1.5)
 
 # feixe reto de a até b
 func _linha_luz(a: Vector3, b: Vector3, cor: Color, dur := 0.25) -> void:
+	var boca := _sprite_fx("star_06", cor.lerp(Color.WHITE, 0.4), 1.6)
+	add_child(boca)
+	boca.position = a
+	var mb: StandardMaterial3D = boca.material_override
+	_efeito_fn(boca, dur + 0.1, func(k: float): mb.albedo_color.a = 1.0 - k)
+	var comp_l := a.distance_to(b)
+	var ao_longo := _fx_part("spark_01", cor, int(clampf(comp_l * 1.2, 4, 20)) if E.graficos() > 0 else 6, 0.4, 0.8, 1.5, Vector3.ZERO, 180.0)
+	ao_longo.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ao_longo.emission_box_extents = Vector3(0.2, 0.2, comp_l * 0.5)
+	add_child(ao_longo)
+	ao_longo.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+	ao_longo.emitting = true
+	efeitos.append({"no": ao_longo, "vida": 0.6, "tipo": "fixo"})
 	var mi := MeshInstance3D.new()
 	var cil := CylinderMesh.new()
 	var comp := a.distance_to(b)
@@ -5724,3 +5807,137 @@ func _desafio(e: Dictionary) -> void:
 	_particulas(p + Vector3(0, 1.5, 0), Color(0.6, 0.8, 1.0), 40, 5.0, 0.8, 0.15, -2.0, 120.0)
 	hud.faixa("DESAFIO!", "%s apareceu (nível %d)" % [m.nome, nv], Color(0.7, 0.85, 1.0))
 	som("esp_pisao", 0.8)
+
+
+# ---------- texturas de efeito (Kenney Particle Pack, CC0) ----------
+static var _fx_tex := {}
+func _tex_fx(n: String) -> Texture2D:
+	if not _fx_tex.has(n):
+		_fx_tex[n] = load("res://texturas/fx/%s.png" % n)
+	return _fx_tex[n]
+
+func _mat_fx(n: String, cor: Color, aditivo := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if aditivo:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _tex_fx(n)
+	m.albedo_color = cor
+	m.disable_receive_shadows = true
+	return m
+
+# um sprite virado para a câmera
+func _sprite_fx(n: String, cor: Color, tam: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(tam, tam)
+	mi.mesh = q
+	var m := _mat_fx(n, cor)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+# partículas com textura: nascem claras, passam pela cor e somem (cada uma girada de um jeito)
+func _fx_part(n: String, cor: Color, qtd: int, vida: float, tam: float, vel: float, grav: Vector3, espalha: float, aditivo := true, rampa: Gradient = null) -> CPUParticles3D:
+	var pt := CPUParticles3D.new()
+	pt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pt.one_shot = true
+	pt.amount = maxi(1, qtd)
+	pt.lifetime = vida
+	pt.explosiveness = 0.9
+	pt.local_coords = false
+	pt.direction = Vector3.UP
+	pt.spread = espalha
+	pt.initial_velocity_min = vel * 0.35
+	pt.initial_velocity_max = vel
+	pt.gravity = grav
+	pt.damping_min = vel * 0.6
+	pt.damping_max = vel * 1.2
+	pt.angle_min = -180.0
+	pt.angle_max = 180.0
+	pt.angular_velocity_min = -90.0
+	pt.angular_velocity_max = 90.0
+	pt.scale_amount_min = 0.6
+	pt.scale_amount_max = 1.1
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.55))
+	curva.add_point(Vector2(0.25, 1.0))
+	curva.add_point(Vector2(1, 0.75 if not aditivo else 0.3))
+	pt.scale_amount_curve = curva
+	var g := Gradient.new()
+	var cc := Color(cor.r, cor.g, cor.b, cor.a)
+	g.set_color(0, cc.lerp(Color(1, 1, 0.9, cc.a), 0.6) if aditivo else cc)
+	g.set_color(1, Color(cc.r, cc.g, cc.b, 0.0))
+	g.add_point(0.35, cc)
+	pt.color_ramp = rampa if rampa else g
+	var q := QuadMesh.new()
+	q.size = Vector2(tam, tam)
+	var m := _mat_fx(n, Color.WHITE, aditivo)
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	pt.mesh = q
+	return pt
+
+# mancha de queimado no chão que some devagar
+func _marca_queimado(c: Vector3, r: float) -> void:
+	if lugar == "vila":
+		return
+	var mi := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(r * 1.6, r * 1.6)
+	mi.mesh = pl
+	var m := _mat_fx("scorch_02", Color(0.05, 0.04, 0.03, 0.7), false)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var y := mapa.chao(c) if lugar != "masmorra" else 0.0
+	mi.position = Vector3(c.x, y + 0.05, c.z)
+	mi.rotation.y = randf() * TAU
+	_efeito_fn(mi, 4.0, func(k: float): m.albedo_color.a = 0.7 * clampf((1.0 - k) * 2.0, 0.0, 1.0))
+
+
+# cores do fogo de verdade: miolo amarelo-claro, laranja, vermelho escuro, some (para magia de outra cor usa a cor dela)
+func _rampa_fogo(cor: Color) -> Gradient:
+	var g := Gradient.new()
+	if cor.r > cor.b:
+		g.set_color(0, Color(1.0, 0.97, 0.75, 1.0))
+		g.set_color(1, Color(0.45, 0.2, 0.1, 0.0))
+		g.add_point(0.25, Color(1.0, 0.75, 0.25, 0.95))
+		g.add_point(0.55, Color(1.0, 0.42, 0.1, 0.75))
+		g.add_point(0.8, Color(0.75, 0.25, 0.08, 0.35))
+	else:
+		g.set_color(0, cor.lerp(Color.WHITE, 0.75))
+		g.set_color(1, Color(cor.r, cor.g, cor.b, 0.0))
+		g.add_point(0.4, Color(cor.r, cor.g, cor.b, 0.85))
+	return g
+
+static var _pilar_tex: Texture2D
+func _tex_pilar() -> Texture2D:
+	if _pilar_tex:
+		return _pilar_tex
+	# riscos verticais claros que somem nas pontas da coluna
+	var W := 64
+	var H := 128
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var riscos := []
+	for k in 9:
+		riscos.append([rng.randf() * W, rng.randf_range(1.0, 3.5), rng.randf_range(0.4, 1.0), rng.randf(), rng.randf_range(0.3, 0.8)])
+	for y in H:
+		var v := float(y) / H
+		var borda := clampf(minf(v, 1.0 - v) * 4.0, 0.0, 1.0)
+		for x in W:
+			var a := 0.25
+			for r in riscos:
+				var dx: float = absf(x - float(r[0]))
+				dx = minf(dx, W - dx)
+				var vv: float = fposmod(v - float(r[3]), 1.0)
+				if vv < float(r[4]):
+					a += float(r[2]) * clampf(1.0 - dx / float(r[1]), 0.0, 1.0) * sin(PI * vv / float(r[4]))
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0) * borda))
+	_pilar_tex = ImageTexture.create_from_image(img)
+	return _pilar_tex

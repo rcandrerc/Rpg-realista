@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (rodada 22)", [
+		"Efeitos das magias com textura de verdade (pacote CC0 da Kenney): a Bola de Fogo é uma chama com rastro de fogo, e a explosão solta labaredas, brasas, fumaça e deixa o chão queimado.",
+		"Raios da Chuva Arcana viraram relâmpagos que piscam, com clarão e faíscas no chão.",
+		"Onda de choque é um anel esfumado no chão; coluna de luz (Cura e outras) tem riscos de energia subindo; Lança Arcana solta clarão e faíscas ao longo do feixe; a mão junta energia girando antes da magia.",
+	]],
 	["Novidades de 8 de dezembro (rodada 21)", [
 		"Na vila a arma fica guardada nas costas (as adagas na cintura). Ao golpear ela saca na hora, e volta às costas depois de uns segundos.",
 		"A cavalo a arma também vai para as costas (antes sumia).",
