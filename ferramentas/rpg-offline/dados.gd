@@ -86,6 +86,8 @@ const NOVIDADES := [
 		"Missão mostra o retrato do monstro ou do chefe; pontos de atributo e talentos com figurinha.",
 		"Receitas como conta: ingredientes ➜ resultado. Forja em cartões. Atividades em grade.",
 		"Horta: o canteiro aparece desenhado, com as mudas crescendo e florindo quando estão prontas.",
+		"Mochila: ao tocar numa peça aparece a vestida ➜ a nova lado a lado, com o ganho de poder. Ao vestir, o encaixe pisca e a Yukmei faz uma pose.",
+		"Botões de ação com figurinha (peixe para Puxar, minério/lenha/erva para Pegar, a estação para Usar, balão para Falar).",
 	]],
 	["Novidades de 8 de dezembro (manhã, parte 3)", [
 		"Mochila em grade de figurinhas: moldura com a cor da raridade, quantidade e nível no canto, seta verde nas peças melhores.",

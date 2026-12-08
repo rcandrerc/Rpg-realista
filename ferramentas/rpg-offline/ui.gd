@@ -538,7 +538,31 @@ func _icone_grande(pai: Control, it, tam := 96) -> void:
 
 func _detalhe_equip(pai: Control, it: Dictionary, comparar := true) -> void:
 	var r: Dictionary = D.RAR[int(it.rar)]
-	_icone_grande(pai, it)
+	var vestida = E.s.equip.get(it.slot)
+	if comparar and vestida is Dictionary and vestida != it:
+		# vestida ➜ nova, lado a lado
+		var cmp := HBoxContainer.new()
+		cmp.add_theme_constant_override("separation", 8)
+		pai.add_child(cmp)
+		var cv1 := VBoxContainer.new()
+		cmp.add_child(cv1)
+		cv1.add_child(_celula(vestida, func(): pass, false, 80))
+		var lv := _rotulo("vestida", 13, Color(0.75, 0.7, 0.6))
+		lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv1.add_child(lv)
+		var dp := E.poder_item(it) - E.poder_item(vestida)
+		var seta := _rotulo("➜\n%s%d" % ["+" if dp >= 0 else "", dp], 22, Color(0.5, 1.0, 0.5) if dp >= 0 else Color(1, 0.5, 0.45))
+		seta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cmp.add_child(seta)
+		var cv2 := VBoxContainer.new()
+		cmp.add_child(cv2)
+		cv2.add_child(_celula(it, func(): pass, dp > 0, 80))
+		var ln := _rotulo("esta", 13, Color(0.75, 0.7, 0.6))
+		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv2.add_child(ln)
+	else:
+		_icone_grande(pai, it)
 	pai.add_child(_rotulo(E.nome_item(it), 26, r.cor))
 	pai.add_child(_rotulo("%s · %s · Nível %d · Poder %d" % [r.nome, D.NOME_SLOT[it.slot], int(it.nv), E.poder_item(it)], 18, Color(0.85, 0.8, 0.7)))
 	pai.add_child(_rotulo("Conjunto %s (vista 3, 5 e 7 peças do mesmo mundo para bônus)" % D.NOME_TIER[clampi(int(it.get("tier", 0)), 0, 5)], 16, Color(0.6, 0.85, 0.6)))

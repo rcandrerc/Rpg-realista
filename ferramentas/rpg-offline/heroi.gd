@@ -516,8 +516,8 @@ static func pintar_arma(n: Node) -> void:
 			if not _mat_arma.has(nm):
 				var d: Array = MAT_ARMA[nm]
 				var m := StandardMaterial3D.new()
-				m.albedo_color = Color(String(d[1]))
-				m.metallic = minf(float(d[4]), 0.45) # metal cheio fica preto sem reflexo do céu (celular)
+				m.albedo_color = Color(String(d[1])).lightened(0.12 if int(d[0]) == 1 else 0.0)
+				m.metallic = minf(float(d[4]), 0.3) # metal cheio fica preto sem reflexo do céu (celular)
 				m.roughness = float(d[5])
 				m.metallic_specular = 0.6
 				if int(d[0]) in [4, 6]:
