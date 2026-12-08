@@ -127,7 +127,7 @@ jobs:
               # gráficos (2026-12-08): números de cada trecho e a qualidade em linhas curtas (a do fim passa do limite do log)
               echo "Trechos e qualidade:"
               grep -a -E "CELULAR (trecho|qualidade) " "$d/logcat.txt" | sed 's/.*CELULAR //' | cut -c1-400 | sed 's/^/    /'
-              # o motor com --profile-gpu (só o robô: TesteLoop.java) escreve a cada segundo o tempo de cada etapa na placa
+              # o motor com --gpu-profile (só o robô: TesteLoop.java) escreve a cada segundo o tempo de cada etapa na placa
               echo "Placa de vídeo por etapa do desenho (média por segundo):"
               node ferramentas/robo/perfil-placa.mjs "$d/logcat.txt" | sed 's/^/    /'
               gcloud storage cat "$log" | grep -a "CELULAR fim" | sed 's/.*CELULAR fim //' | jq -r '"FPS \(.fps) (mínimo \(.fps_min)), travadas >100 ms: \(.travadas.acima100), placa \(.placa), \(.aparelho) \(.erro)" + (if .missoes then "\nMissões: \(.missoes.feitas) feitas, \(.missoes.puladas) travaram, nível \(.missoes.nivel_de) → \(.missoes.nivel_ate), agora: \(.missoes.agora)" else "" end)' 2>/dev/null || echo "o robô não terminou"

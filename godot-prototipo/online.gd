@@ -548,8 +548,10 @@ func ao_receber(tipo, dados) -> void:
 	if str(tipo) == "mundo_meio" and dados is Dictionary: # foto atrasada que chegou junto com outras (rede.gd): a mais nova vem depois
 		if dados.has("foto"):
 			_foto_meio(dados.foto)
-		for ev in dados.get("eventos", []):
+		var t_ev := Time.get_ticks_usec()
+		for ev in dados.get("eventos", []): # o aviso pesado vai para o registro com o nome dele, como na foto mais nova
 			evento(ev)
+			t_ev = _marca("ev:" + str(ev.get("t", "?")) if ev is Dictionary else "ev:?", t_ev)
 		return
 	if str(tipo) != "mundo" or not (dados is Dictionary):
 		return

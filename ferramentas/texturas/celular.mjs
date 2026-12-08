@@ -38,7 +38,7 @@ const PASTAS = ['cenario3d/', 'construcao3d/', 'vilas3d/', 'treino3d/', 'ferrame
 // arquivos soltos do mundo
 // (mato_capim.png fica como era, sem perda e sem mipmap: é pequena e o shader do mato depende do recorte fino)
 const SOLTOS = new Set([
-  'relevo/brown_mud_leaves_01.jpg', 'relevo/rocky_terrain_02.jpg',
+  'relevo/brown_mud_leaves_01.jpg', 'relevo/rocky_terrain_02.jpg', 'relevo/rocky_terrain_02_foto.jpg',
   'modelos/forrest_ground_01.jpg', 'modelos/stony_dirt_path.jpg', 'modelos/cobblestone_floor_01.jpg',
 ]);
 // modelos/<nome>_N.(png|jpg) tirados do .glb: a vila e os monstros (corpos VRoid ficam para o PR 2)

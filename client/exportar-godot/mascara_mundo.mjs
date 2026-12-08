@@ -9,7 +9,7 @@
 import { dentroDoMapa } from '../../shared/mapa.js';
 import { png } from './longe.mjs';
 
-export function gerarMascaraMundo(G, estradas, M) {
+export function gerarMascaraMundo(G, estradas, M, cavernas = []) {
   const hoje = { areas: M.areas, corredores: M.corredores, raio: M.raio };
   const W = Math.round((G.nx - 1) * G.passo) + 1, H = Math.round((G.nz - 1) * G.passo) + 1;
   const R = new Float32Array(W * H), Gc = new Float32Array(W * H), B = new Float32Array(W * H);
@@ -29,15 +29,46 @@ export function gerarMascaraMundo(G, estradas, M) {
     Gc[pz * W + px] = dentroDoMapa(hoje, x, z, 2) ? 1 : dentroDoMapa(hoje, x, z, 0) ? 0.66 : dentroDoMapa(hoje, x, z, -2) ? 0.33 : 0;
   }
   // R: cada estrada (4 m) e trilha (2,6 m) pela curva, com 1,6 m de borda macia dos dois lados
+  const pintar = (cx, cz, meia) => {
+    const borda = 1.6, alc = meia + borda, ci = cx - G.x0, cj = cz - G.z0;
+    for (let pz = Math.max(0, Math.floor(cj - alc)); pz <= Math.min(H - 1, Math.ceil(cj + alc)); pz++)
+      for (let px = Math.max(0, Math.floor(ci - alc)); px <= Math.min(W - 1, Math.ceil(ci + alc)); px++) {
+        const d = Math.hypot(px - ci, pz - cj), t = Math.min(1, Math.max(0, (d - meia + borda * 0.5) / borda)), v = 1 - t * t * (3 - 2 * t);
+        const k = pz * W + px; if (v > R[k]) R[k] = v;
+      }
+  };
+  for (const E of estradas) for (const [cx, cz] of E.curva) pintar(cx, cz, (E.larg || 4) / 2);
+  // 2026-12-08 (revisão do mapa): estrada do mundo que termina dentro do mapa de hoje a poucos metros de uma trilha dele
+  // (e_leste parava na grama, 13 m antes da trilha): uma ponta de terra curva, afinando da largura da estrada até a da
+  // trilha, liga as duas. Só a pintura do chão: a altura e o andar não mudam (o trecho já é andável).
   for (const E of estradas) {
-    const meia = (E.larg || 4) / 2, borda = 1.6, alc = meia + borda;
-    for (const [cx, cz] of E.curva) {
-      const ci = cx - G.x0, cj = cz - G.z0;
-      for (let pz = Math.max(0, Math.floor(cj - alc)); pz <= Math.min(H - 1, Math.ceil(cj + alc)); pz++)
-        for (let px = Math.max(0, Math.floor(ci - alc)); px <= Math.min(W - 1, Math.ceil(ci + alc)); px++) {
-          const d = Math.hypot(px - ci, pz - cj), t = Math.min(1, Math.max(0, (d - meia + borda * 0.5) / borda)), v = 1 - t * t * (3 - 2 * t);
-          const k = pz * W + px; if (v > R[k]) R[k] = v;
-        }
+    const c = E.curva; if (!c || c.length < 2) continue;
+    for (const [p, q] of [[c[c.length - 1], c[c.length - 2]], [c[0], c[1]]]) {
+      const alvo = trilhaPerto(M, p[0], p[1]);
+      if (!alvo || alvo.d < 2.5 || alvo.d > 20) continue;
+      if (!dentroDoMapa(hoje, (p[0] + alvo.x) / 2, (p[1] + alvo.z) / 2, 0)) continue;
+      const tl = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, kx = p[0] + (p[0] - q[0]) / tl * alvo.d * 0.5, kz = p[1] + (p[1] - q[1]) / tl * alvo.d * 0.5;
+      const n = Math.ceil(alvo.d * 2);
+      for (let s = 0; s <= n; s++) {
+        const t = s / n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, d = t * t;
+        const cx = a * p[0] + b * kx + d * alvo.x, cz = a * p[1] + b * kz + d * alvo.z;
+        pintar(cx, cz, ((E.larg || 4) * (1 - t) + Math.max(1.6, alvo.larg) * t) / 2);
+      }
+    }
+  }
+  // 2026-12-08 (revisão do mapa): a trilha de cada caverna do mundo parava no meio da frente plana, ~9 m antes da boca
+  // (grama até a rocha, sem chão batido de quem entra e sai). Continua a terra da ponta da trilha até 1,5 m para dentro
+  // da boca, alargando até a largura dela. Só a pintura do chão.
+  for (const D of cavernas) {
+    const E = estradas.find((e) => e.id === 't_' + D.id), b = D.boca, dir = D.dir;
+    if (!E || !b || !dir) continue;
+    const c = E.curva, p = [c[0], c[c.length - 1]].sort((u, v) => Math.hypot(u[0] - b[0], u[1] - b[1]) - Math.hypot(v[0] - b[0], v[1] - b[1]))[0];
+    const fx = b[0] + dir[0] * 1.5, fz = b[1] + dir[1] * 1.5, d = Math.hypot(fx - p[0], fz - p[1]), n = Math.ceil(d * 2);
+    // curva (Bézier) que chega reta na boca, vinda de frente: sem o "V" onde a trilha chegava de lado (Gruta da Ilha)
+    const kx = b[0] - dir[0] * d * 0.6, kz = b[1] - dir[1] * d * 0.6;
+    for (let s = 0; s <= n; s++) {
+      const t = s / n, a = (1 - t) * (1 - t), m = 2 * (1 - t) * t, q = t * t;
+      pintar(a * p[0] + m * kx + q * fx, a * p[1] + m * kz + q * fz, ((E.larg || 2.6) * (1 - t) + 2.8 * t) / 2);
     }
   }
   const linhas = Buffer.alloc(H * (W * 4 + 1));
@@ -46,4 +77,19 @@ export function gerarMascaraMundo(G, estradas, M) {
     for (let i = 0; i < W; i++) { const o = j * (W * 4 + 1) + 1 + i * 4, k = j * W + i; linhas[o] = Math.round(R[k] * 255); linhas[o + 1] = Math.round(Gc[k] * 255); linhas[o + 2] = Math.round(B[k] * 255); linhas[o + 3] = 255; }
   }
   return { png: png(W, H, linhas), x0: G.x0, z0: G.z0, w: W - 1, h: H - 1 };
+}
+
+// ponto mais perto (x, z) das trilhas do mapa de hoje (MAPA_CLAREIRA.vila.caminhos), com a largura dela
+function trilhaPerto(M, x, z) {
+  let r = null;
+  for (const c of M.vila?.caminhos || []) {
+    const P = c.pontos;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+      if (!r || d < r.d) r = { d, x: px, z: pz, larg: c.largura };
+    }
+  }
+  return r;
 }

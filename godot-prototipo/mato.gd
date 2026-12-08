@@ -441,6 +441,8 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 		return NAN
 	if _encosta_em_solido(x, z, base): # 2026-11-11 (André: "as gramas novas se sobressaindo no chão das casas")
 		return NAN
+	if m.vilas_mundo != null and m.vilas_mundo.sem_mato(x, z): # praça e trilhas de terra das mini vilas
+		return NAN
 	if _no_lote(x, z) or m.no_totem(x, z): # terreno com obra e pedra do totem de teleporte
 		return NAN
 	return h

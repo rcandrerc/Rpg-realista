@@ -28,6 +28,11 @@ const MODELOS_LONGE := ["aurora_torre", "aurora_paco", "aurora_templo", "aurora_
 var mats_aurora := {} # nome do material (Vidro_Aurora, Cristal_Aurora, Agua_Aurora) -> [StandardMaterial3D]
 var aceso := -1 # -1 ainda não olhou, 0 apagada, 1 acesa
 var vilas: Array = []
+# chão de terra das mini vilas (praça, trilhas): o mato alto (mato.gd) não nasce ali. [Vector2 centro, raio²]
+var _sm_grade := {} # Vector2i (quadrado de 8 m) -> [[Vector2 centro, raio²], ...]
+var _sm_feitas := {} # id da vila já registrada (montar de novo não repete)
+var _sm_liga := false
+var _sem_mato_caixa := Rect2()
 var montadas := {} # id da vila -> Node3D
 var malhas := {} # nome do modelo -> [[Mesh, Transform3D], ...]
 var _pedido := false
@@ -250,8 +255,23 @@ func _montar(V: Dictionary) -> void:
 		_luz_lampioes(no, lampioes)
 	for t in salao_ts:
 		saloes.append({"no": no, "t": t, "cima": cima})
+	_sm_liga = not _sm_feitas.has(str(V.id))
+	_sm_feitas[str(V.id)] = true
+	_sem_mato_caixa = Rect2()
+	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
+	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
+	for e in V.get("enfeites", []):
+		var rm: float = SEM_MATO_MOVEL.get(str(e.m), 0.0)
+		if rm > 0.0:
+			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
 	if V.get("cidade") is Dictionary:
 		_calcada(no, V.cidade, V)
+	elif not V.get("casas", []).is_empty():
+		_praca_terra(no, V)
+	_sm_liga = false
+	if m.get("mato") != null and _sem_mato_caixa.has_area(): # o capim que já tinha nascido ali sai
+		m.mato.refazer_area(_sem_mato_caixa.position.x, _sem_mato_caixa.position.y, _sem_mato_caixa.end.x, _sem_mato_caixa.end.y)
+	_sem_mato_caixa = Rect2()
 
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
 func _telhado_salao() -> void:
@@ -471,7 +491,79 @@ func _portao_madeira() -> ArrayMesh:
 # CALCADA de shared/vilas.js: o servidor tem o piso de andar na mesma altura). André 2026-11-28 ("chão liso de branco
 # não combinou com a grama... muito artificial"): pedra velha com musgo, a beirada vira terra com a borda torta
 # (calcada_musgo.gdshader) e trilhas de terra ligam a porta de cada casa à rua ou à praça (_trilhas).
-func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
+# Praça de terra batida das mini vilas (revisão do mapa, André 2026-12-08: "vilas, caminhos... parece gambiarra"): antes
+# o totem, as casas e a banca ficavam soltos no meio da grama, sem chão de vila nenhum. Agora a praça em volta do totem é
+# de terra pisada (a mesma da trilha das cidades, sumindo macia na grama), cada porta ganha a trilha até ela e uma trilha
+# liga a praça à estrada mais perto. Só o desenho do chão (nada sólido, nada no servidor), uma malha por vila.
+func _praca_terra(no: Node3D, V: Dictionary) -> void:
+	var pc := Vector2(float(V.x), float(V.z))
+	# a praça vai até perto da casa mais perto (sem entrar nela), entre 4,5 e 9 m
+	var r := 9.0
+	for c in V.get("casas", []):
+		var mm: Dictionary = {"w": 4.0, "d": 4.0}
+		var pp = PORTAS.get(str(c.m))
+		if pp != null:
+			mm = {"w": 4.0, "d": float(pp[1]) * 2.0}
+		var raio_casa := maxf(float(mm.w), float(mm.d)) * 0.5
+		r = minf(r, pc.distance_to(Vector2(float(c.x), float(c.z))) - raio_casa - 1.2)
+	r = clampf(r, 4.5, 9.0)
+	var C := {"praca": {"x": pc.x, "z": pc.y, "y": -1000.0, "r": r}, "ruas": [], "largura": 2.4, "sobe": 0.03, "sobePraca": 0.03}
+	# a trilha até a estrada mais perto (até 45 m da beira da praça)
+	var T = m.terreno
+	if T != null and T.mundo_g.has("estradas"):
+		var melhor := 45.0 + r
+		var alvo := Vector2.ZERO
+		for E in T.mundo_g.estradas:
+			for q in E.get("curva", []):
+				var d := pc.distance_to(Vector2(float(q[0]), float(q[1])))
+				if d < melhor:
+					melhor = d
+					alvo = Vector2(float(q[0]), float(q[1]))
+		if melhor > r + 1.5 and melhor < 45.0 + r:
+			var ida := (alvo - pc).normalized()
+			var ini := pc + ida * (r - 0.5)
+			var lado := Vector2(-ida.y, ida.x) * sin(pc.x * 0.3 + pc.y * 0.17) * minf(3.0, melhor * 0.12)
+			var meio := ini.lerp(alvo, 0.5) + lado
+			var L: Array = []
+			for i in 9:
+				var t := float(i) / 8.0
+				var p := ini.lerp(meio, t).lerp(meio.lerp(alvo, t), t)
+				L.append([p.x, p.y, -1000.0])
+			C.ruas = [L]
+	_sem_mato(pc, r - 0.2)
+	for L in C.ruas:
+		for q in L:
+			_sem_mato(Vector2(float(q[0]), float(q[1])), 1.6)
+	_calcada(no, C, V, true)
+
+const SM_CEL := 8.0
+const SEM_MATO_MOVEL := {"banco": 1.3, "mesa": 1.9, "fogueira": 1.4, "bigorna_enfeite": 1.0}
+func _sem_mato(c: Vector2, r: float) -> void:
+	if not _sm_liga:
+		return
+	for j in range(floori((c.y - r) / SM_CEL), floori((c.y + r) / SM_CEL) + 1):
+		for i in range(floori((c.x - r) / SM_CEL), floori((c.x + r) / SM_CEL) + 1):
+			var k := Vector2i(i, j)
+			if not _sm_grade.has(k):
+				_sm_grade[k] = []
+			_sm_grade[k].append([c, r * r])
+	var cx := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+	_sem_mato_caixa = cx if not _sem_mato_caixa.has_area() else _sem_mato_caixa.merge(cx)
+
+# (x, z) no chão de terra de uma vila (praça de terra, trilha até a porta): mato.gd não põe capim ali
+func sem_mato(x: float, z: float) -> bool:
+	var l = _sm_grade.get(Vector2i(floori(x / SM_CEL), floori(z / SM_CEL)))
+	if l == null:
+		return false
+	for a in l:
+		var c: Vector2 = a[0]
+		var dx := x - c.x
+		var dz := z - c.y
+		if dx * dx + dz * dz < float(a[1]):
+			return true
+	return false
+
+func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pt := func(p: Vector3) -> void:
@@ -563,11 +655,13 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary) -> void:
 				ptb.call(A[0], A[1]); ptb.call(Cc[0], Cc[1]); ptb.call(D[0], D[1])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _mat_calcada(false)
+	mi.material_override = _mat_calcada(terra)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
-	_meio_fio(no, C, _trilhas(no, C, V))
+	var bocas := _trilhas(no, C, V)
+	if not terra: # praça de terra (mini vila) não tem meio-fio de pedra
+		_meio_fio(no, C, bocas)
 
 # distância (m) de p até a beirada do calçamento (positiva dentro), olhando a praça e as ruas menos a de índice `sem`
 # (-1 = a praça). Junta as peças: onde uma rua entra na praça ou noutra rua, a beirada de uma não vira terra no meio da outra.
@@ -808,6 +902,8 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
 			var p: Vector2 = cru[i]
 			var ponta := minf(float(i) / nseg * comp + 0.5, 99.0) # na porta começa estreita
 			pts[i] = [p, ld, ponta]
+			if i > 1:
+				_sem_mato(p, TRILHA_LARG * 0.5 + 0.15)
 		for i in pts.size() - 1:
 			var lin := func(j: int, s: float) -> Array:
 				var P2: Vector2 = pts[j][0] + pts[j][1] * s * TRILHA_LARG / 2.0
@@ -869,7 +965,10 @@ func _loja(nome: String) -> String:
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):
 		grupos[nome] = []
-	grupos[nome].append(Transform3D(Basis(Vector3.UP, float(p.ry)).scaled(Vector3.ONE * float(p.get("esc", 1.0))), Vector3(float(p.x), float(p.y), float(p.z))))
+	var b := Basis(Vector3.UP, float(p.ry))
+	if p.has("inc"): # carroça no morro (shared/vilas.js assentaCarroca): inclina no eixo x dela, + = frente para cima
+		b = b * Basis(Vector3.RIGHT, -float(p.inc))
+	grupos[nome].append(Transform3D(b.scaled(Vector3.ONE * float(p.get("esc", 1.0))), Vector3(float(p.x), float(p.y), float(p.z))))
 
 # halos (um por lanterna, virado para a câmera) e manchas de luz no chão (uma por lampião): somem de dia
 func _luz_lampioes(no: Node3D, ts: Array) -> void:

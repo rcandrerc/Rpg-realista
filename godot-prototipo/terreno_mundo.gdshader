@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_disabled;
+render_mode diffuse_burley, specular_disabled;
 // Chão do mundo grande (FASE 3, mundo_terreno.gd): os continentes e a ilha em volta do mapa de hoje. Mesmas faixas da
 // montanha (grama pintada no plano, cascalho nas encostas médias, rocha nos paredões) e uma praia de areia na beira do
 // mar, com a areia molhada mais escura rente à água.
@@ -76,6 +76,26 @@ vec3 tri(vec3 p, vec3 b, float esc) {
 	if (b.z > 0.02) { c += texture(pedra_tex, p.xy / esc).rgb * b.z; s += b.z; }
 	return c / s;
 }
+// Revisão do mapa (André 2026-12-08: "as encostas do outro jogo têm o sol batendo nas curvas da pedra"): luz macia
+// (diffuse_burley, como o RPG offline) no lugar do toon, que pintava a encosta inteira de uma cor só (sem volume).
+// ruído de valor (sem textura): manchas e fendas da rocha
+float vruido(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+	float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+	float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
+	float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+// manchas grandes claras e escuras e fendas escuras no paredão (de longe a foto da pedra é quase lisa: cara de reboco)
+vec3 pedra_viva(vec3 rocha, vec3 p, float incl) {
+	float mr = vruido(p.xz * 0.11 + p.y * 0.07) * 0.6 + vruido(p.xz * 0.37 - p.y * 0.21 + 3.7) * 0.4;
+	rocha *= mix(0.74, 1.16, mr);
+	// (2026-12-08, André achou o rio esquisito) as fendas escuras e as camadas viravam rabiscos ondulados nos barrancos
+	// dos rios e nas encostas: saíram; ficam só as manchas grandes
+	return rocha;
+}
 void fragment() {
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float estrada = COLOR.r;
@@ -115,6 +135,10 @@ void fragment() {
 		cascalho = mix(base, det, 0.6) * vec3(1.12, 1.1, 1.04) * (0.85 + 0.3 * ruido2);
 		rocha = mix(pedra, cascalho, talus * smoothstep(0.35, 0.55, ruido2 + 0.2));
 		rocha *= mix(1.0, 0.78, smoothstep(0.45, 0.78, incl));
+		// (revisão do mapa 2026-12-08: de longe a pedra virava um cinza liso, cara de reboco) camadas de rocha onduladas no
+		// paredão, manchas grandes claras e escuras e um tom ora frio, ora quente: pedra de verdade, sem leitura a mais
+		rocha = pedra_viva(rocha, mundo, incl);
+		rocha *= mix(vec3(0.97, 0.99, 1.02), vec3(1.06, 1.0, 0.9), smoothstep(0.3, 0.7, ruido2));
 	}
 	vec3 g = mix(grama, grama * vec3(1.08, 1.0, 0.78), smoothstep(0.35, 0.8, hk));
 	// 2026-11-09 (André: "como na estradinha: a grama vai ficando mais clarinha e a faixa em volta cor de terra, uma
@@ -126,8 +150,10 @@ void fragment() {
 	// praia: faixa de terra/areia que entra na grama em ondas; rente à água (e embaixo dela) a areia molhada escurece
 	float ka = 1.0 - smoothstep(praia - 0.35, praia + 0.25, mundo.y + (ruido - 0.5) * 0.6);
 	if (ka > 0.001) {
-		vec3 areia = texture(areia_tex, w / 3.0).rgb * tom_areia * (0.92 + 0.16 * ruido2);
-		areia = mix(areia, vec3(dot(areia, vec3(0.333))) * vec3(1.12, 1.02, 0.86), 0.35); // menos alaranjada (prainha)
+		// (revisão do mapa 2026-12-08) a areia_tex é a mesma terra marrom das estradas: a praia e o pátio dos portos
+		// pareciam estrada de terra. Agora só o desenho (brilho) da foto entra, meio apagado, numa cor de areia clara.
+		float la = dot(texture(areia_tex, w / 3.0).rgb, vec3(0.333)) / 0.074;
+		vec3 areia = vec3(0.29, 0.225, 0.135) * mix(1.0, la, 0.65) * (0.92 + 0.16 * ruido2);
 		// (2026-11-09, André: sem a faixa escura molhada rente à água, parecia borda de piscina; só embaixo d'água escurece)
 		c = mix(c, areia, ka * (1.0 - pr * 0.7));
 	}
@@ -137,7 +163,7 @@ void fragment() {
 	// (leveza 2026-11-10) longe da estrada a terra nem é lida (a borda comida chega a no máximo +0,35)
 	if (est + (ruido2 - 0.5) * 0.4 + 0.15 > 0.3) {
 		float ke = smoothstep(0.3, 0.75, est + (ruido2 - 0.5) * 0.4 + (brilho_linear(texture(terra_tex, w / 0.9).rgb).g - 0.4) * 0.25);
-		c = mix(c, texture(terra_tex, w / 3.2).rgb * 0.82, ke);
+		c = mix(c, texture(terra_tex, w / 3.2).rgb * 0.82, ke * (1.0 - 0.4 * ka)); // na praia a areia cobre um pouco a estrada
 	}
 	// leito e barranco do rio (Parte 4b): seixo e cascalho molhado, mais escuro no fundo
 	c = mix(c, cascalho * mix(0.85, 0.55, smoothstep(0.6, 1.0, rio)), kr);

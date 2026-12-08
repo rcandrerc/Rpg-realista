@@ -27,7 +27,7 @@ func _ready() -> void:
 	_mat_chao = ShaderMaterial.new()
 	_mat_chao.shader = load("res://terreno_mundo.gdshader")
 	_mat_chao.set_shader_parameter("grama_tex", load("res://modelos/forrest_ground_01.jpg"))
-	_mat_chao.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02.jpg"))
+	_mat_chao.set_shader_parameter("pedra_tex", load("res://relevo/rocky_terrain_02_foto.jpg")) # pedra de foto nas encostas (André 2026-12-08, tingir-pedra.py)
 	_mat_chao.set_shader_parameter("areia_tex", load("res://modelos/stony_dirt_path.jpg"))
 	_mat_chao.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg")) # estradas (a mesma terra das trilhas de hoje)
 	T.ligar_mascara(_mat_chao) # estradas com a borda macia dos dois lados (máscara de 1 m)
@@ -404,6 +404,7 @@ const LARG_AGUA := 8.0
 func _rios() -> void:
 	var mat_rio := ShaderMaterial.new()
 	mat_rio.shader = load("res://rio.gdshader")
+	mat_rio.set_shader_parameter("ondas_tex", load("res://agua_ondas.png")) # as mesmas ondinhas do mar (2026-12-08)
 	var mat_cai := ShaderMaterial.new()
 	mat_cai.shader = load("res://cachoeira.gdshader")
 	for R in T.mundo_g.get("rios", []):

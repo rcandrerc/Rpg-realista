@@ -1844,7 +1844,7 @@ export class Simulacao {
   resetarBuild(id) {
     const j = this.jogadores.get(id); if (!j || j.morto || j.criando) return;
     const aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
-    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, ou com a Mestra Iara, no Rio Claro');
+    if (!(this.mapa.npcs || []).some((n) => n.funcao === 'resetar' && dist(n, j) < 4.5)) return aviso('Fale com o Mestre Ivo, na Clareira, com a Mestra Iara, no Rio Claro, ou com o Mestre Caetano, em Aurora');
     const p = j.prog, gastos = Object.values(p.atr).reduce((s, v) => s + v - 3, 0), custo = this.custoReset(j);
     if (gastos <= 0) return aviso('Você ainda não gastou nenhum ponto.');
     if (p.ouro < custo) return aviso(`Falta ouro: custa ${custo}`);
@@ -4127,7 +4127,8 @@ export class Simulacao {
   // Cada tentativa pode falhar (sintese.falha[r]). true = saiu pelo menos 1.
   sintetizar(j, m, aviso) {
     const S = CATALISADOR.sintese, p = j.prog, k = typeof m.k === 'string' ? m.k : '', D = ITENS[k];
-    const npc = (this.mapa.npcs || []).find((n) => n.id === S.npc);
+    // a Mirela (S.npc) ou outra alquimista (a Selene, na Casa do Comércio de Aurora, 2026-12-08): a mais perto
+    let npc = null; for (const n of this.mapa.npcs || []) if ((n.id === S.npc || n.funcao === 'alquimia') && (!npc || dist(n, j) < dist(npc, j))) npc = n;
     if (!npc || dist(npc, j) > S.perto) { aviso('Quem sintetiza catalisador é a alquimista da vila'); return false; }
     if (!D || !D.catalisador) return false;
     const r = D.cr, C = S.custo[r];
@@ -5793,6 +5794,7 @@ export class Simulacao {
     const p = j.prog; p.abates = (p.abates | 0) + 1;
     for (const [id, t] of Object.entries(TITULOS)) if ((c.bm && t.cond.boss === c.bm) || (c.hc && t.cond.hc === c.hc)) this.ganharTitulo(j, id);
     this.conferirTitulos(j);
+    if (!j.bot && p.abates % 10 === 0) { j.progSujo = true; this.avisarProg(j); } // André 2026-12-08: o contador X / N dos títulos anda de 10 em 10
   }
   // os títulos que o progresso já merece (caça, profissão, atos da história) entram na lista. quieto: sem faixa (ao entrar)
   conferirTitulos(j, quieto = false, semAvisoHist = false) {

@@ -32,7 +32,9 @@ public class TesteLoop extends Activity {
 		// Gráficos (André 2026-12-08, "passar para gráficos"): só no robô do Test Lab, o motor escreve no log do Android, a
 		// cada segundo, quanto cada etapa do desenho levou na placa de vídeo ("GPU PROFILE": sombras, opacos, céu...).
 		// O GodotActivity lê os parâmetros da linha de comando deste extra; o jogador nunca passa por aqui.
-		jogo.putExtra("command_line_params", new String[] {"--profile-gpu"});
+		// O nome é --gpu-profile (godot --help): o primeiro AAR mandava --profile-gpu, o motor ignorava e o log do Firebase
+		// de 08/12 saiu sem nenhum "GPU PROFILE".
+		jogo.putExtra("command_line_params", new String[] {"--gpu-profile"});
 		startActivity(jogo);
 	}
 }

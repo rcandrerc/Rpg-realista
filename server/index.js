@@ -166,7 +166,10 @@ class SalaClareira extends Room {
     Object.setPrototypeOf(this.onMessageHandlers, null);
     // 2026-11-16 (ronda dos robôs): o robô 2 com placa lenta caiu na primeira entrada com "seat reservation expired"
     // (15 s do Colyseus). Celular fraco montando o mundo atrás da capa pode passar disso; 45 s não muda nada para quem entra rápido.
-    this.setSeatReservationTime(45);
+    // Firebase 2026-12-07: no Galaxy A15 e no S9 o 2º toque em Entrar caía com 45 a 47 s. Um quadro de 44 s logo depois do
+    // toque segurava a resposta da sala (ela chega numa linha à parte, mas só é lida no quadro seguinte) e a conexão abria
+    // com a vaga já vencida. 120 s: a vaga é só um lugar guardado na sala, não põe nada no mundo.
+    this.setSeatReservationTime(120);
     this.sim = new Simulacao(MAPA_CLAREIRA);
     partes.instrumentar(this.sim); // só mede o tempo de cada parte do passo (server/partes-passo.js); nada muda no jogo
     this.sim.aoCaixa = (l) => { lancarCaixa(livroCaixa, l); caixaSujo = true; medidor.caixa(l); }; // livro-caixa: todas as salas no mesmo livro (e os abates e reforços no medidor)

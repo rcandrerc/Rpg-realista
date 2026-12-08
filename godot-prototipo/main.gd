@@ -663,6 +663,7 @@ func montar_chao() -> void:
 	relevo.copas_simples(arvores_mata, _malhas_mata) # do alto: as árvores além de 80 m viram copas simples
 	mato = Mato.new(self) # capim alto e samambaia de verdade em volta do herói (André 2026-11-10)
 	add_child(mato)
+	add_child(preload("res://pedras_encosta.gd").new(self)) # pedras soltas nas encostas (revisão do mapa, 2026-12-08)
 	leve = preload("res://visual_leve.gd").new(self) # depois da mata, do chão e do mato (acha tudo que já existe)
 	add_child(leve)
 
