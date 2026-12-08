@@ -179,7 +179,8 @@ static func progresso_conquista(c: Array) -> int:
 			return m
 		"maestria": return int(s.get("mestre", 0))
 		"pets": return s.get("pets", []).size()
-		"peixes", "dourados", "ecos": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"cavalos": return s.get("cavalos", []).size()
+		"peixes", "dourados", "ecos", "pratos", "armadilhas": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):

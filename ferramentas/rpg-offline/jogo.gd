@@ -1136,6 +1136,7 @@ func usar_item(id: String) -> void:
 		E.s.mp = min(st.mp, E.s.mp + st.mp * it.mana)
 	if it.has("comida"):
 		E.s["comida"] = {"id": id, "resta": 900.0}
+		E.s.contas["pratos"] = int(E.s.contas.get("pratos", 0)) + 1
 		E.mexeu()
 		E.aviso("%s: bônus por 15 min" % it.nome, it.cor)
 	if it.get("buff", "") == "xp":
@@ -1856,16 +1857,18 @@ func _armadilhas(s: Dictionary, t: float) -> void:
 			c = heroi.position + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 		c.y = mapa.chao(c)
 		_aviso_chao(c, 1.8, 1.0)
-		_agendar(t + 1.0, _espinho_sobe.bind(c))
+		_agendar(t + 1.0, _espinho_sobe.bind(c, k == 0))
 
 var _armadilha_avisou := false
-func _espinho_sobe(c: Vector3) -> void:
+func _espinho_sobe(c: Vector3, nela := false) -> void:
 	if lugar != "masmorra":
 		return
 	_espinhos(c, 1.6, Color(0.8, 0.75, 0.7))
 	som("esp_pisao", randf_range(0.9, 1.1))
 	if Vector2(heroi.position.x - c.x, heroi.position.z - c.z).length() < 1.8:
 		_ferir_heroi(E.stats().hp * 0.09)
+	elif nela:
+		E.s.contas["armadilhas"] = int(E.s.contas.get("armadilhas", 0)) + 1
 	for m in monstros:
 		if m.vivo() and not m.chefe and Vector2(m.position.x - c.x, m.position.z - c.z).length() < 1.8 + m.raio:
 			_bater(m, E.stats().atk * 1.2)

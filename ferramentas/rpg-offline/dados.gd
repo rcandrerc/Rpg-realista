@@ -217,11 +217,17 @@ const CONQUISTAS := [
 	["ecos_50", "Caçadora de Ecos", "ecos", 50, 100000, {"gema_ametista_4": 1}],
 	["pets_1", "Melhor Amiga", "pets", 1, 1000, {"essencia": 5}],
 	["pets_3", "Domadora", "pets", 3, 50000, {"gema_esmeralda_4": 1}],
+	["cavalos_1", "Cavaleira", "cavalos", 1, 1000, {"essencia": 5}],
+	["cavalos_4", "Estábulo Completo", "cavalos", 4, 100000, {"gema_safira_4": 1}],
+	["pratos_10", "Boa de Garfo", "pratos", 10, 3000, {"peixe_dourado": 1}],
+	["pratos_100", "Chef da Vila", "pratos", 100, 40000, {"gema_esmeralda_3": 1}],
+	["armadilhas_50", "Pés Ligeiros", "armadilhas", 50, 8000, {"runa": 1}],
 ]
 const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao nível %d", "chefes": "Derrote %d chefes de mundo",
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
-	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio"}
+	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {
