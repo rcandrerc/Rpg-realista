@@ -10,6 +10,7 @@ static var s := {}
 static var _stats_cache := {}
 static var _sujo := true
 static var avisos: Array = [] # mensagens para o HUD mostrar
+static var sugestoes: Array = []  # peças melhores que a vestida, para o cartão "Vestir agora?"
 static var rng := RandomNumberGenerator.new()
 
 static func novo() -> void:
@@ -412,6 +413,8 @@ static func dar_equip(it: Dictionary) -> bool:
 		aviso("Mochila cheia! O item ficou no chão.", Color(1, 0.4, 0.3))
 		return false
 	s.mochila.append(it)
+	if melhor_que_vestida(it):
+		sugestoes.append(it)
 	return true
 
 # tira dos materiais: primeiro mochila, depois baú

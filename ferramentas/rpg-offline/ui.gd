@@ -102,6 +102,8 @@ func fechar() -> void:
 		E.salvar()
 
 func abrir(nome: String, d := {}) -> void:
+	if _sug and is_instance_valid(_sug):
+		_sug.queue_free()
 	if raiz:
 		raiz.queue_free()
 	janela = nome
@@ -222,6 +224,62 @@ func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) 
 		b.add_theme_stylebox_override("normal", sb)
 	pai.add_child(b)
 	return b
+
+# ---------- cartão "Vestir agora?" quando cai uma peça melhor que a vestida ----------
+var _sug: Control
+func sugerir_vestir(it: Dictionary) -> void:
+	if not E.s.mochila.has(it) or not E.melhor_que_vestida(it):
+		return
+	if _sug and is_instance_valid(_sug):
+		_sug.queue_free()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _moldura(Color(0.45, 1.0, 0.5), Color(0.1, 0.12, 0.08, 0.93), 3))
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(p)
+	_sug = p
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	p.add_child(hb)
+	var atual = E.s.equip.get(it.slot)
+	if atual is Dictionary:
+		hb.add_child(_celula(atual, func(): pass, false, 58))
+		var seta := _rotulo("→", 26, Color(0.5, 1.0, 0.5))
+		seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(seta)
+	hb.add_child(_celula(it, func(): pass, true, 58))
+	var vi := VBoxContainer.new()
+	vi.add_theme_constant_override("separation", 0)
+	hb.add_child(vi)
+	vi.add_child(_rotulo(E.nome_item(it), 16, E.cor_item(it).lightened(0.3)))
+	var ganho := E.poder_item(it) - (E.poder_item(atual) if atual is Dictionary else 0)
+	vi.add_child(_rotulo("Melhor que a vestida: +%d de poder" % ganho, 14, Color(0.6, 1.0, 0.6)))
+	var bv := _botao("Vestir", func():
+		var i: int = E.s.mochila.find(it)
+		if i >= 0:
+			E.equipar_da_mochila(i)
+			jogo.heroi.vestir(E.s.equip)
+			jogo.som("pegar", 1.2)
+			E.aviso("Vestiu: " + E.nome_item(it), E.cor_item(it), it)
+		if is_instance_valid(p):
+			p.queue_free())
+	bv.custom_minimum_size = Vector2(110, 50)
+	bv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(bv)
+	var bx := _botao("×", func():
+		if is_instance_valid(p):
+			p.queue_free())
+	bx.custom_minimum_size = Vector2(46, 46)
+	bx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(bx)
+	await get_tree().process_frame
+	if not is_instance_valid(p):
+		return
+	var tela := get_viewport_rect().size
+	p.position = Vector2((tela.x - p.size.x) * 0.5 - 60.0, tela.y - p.size.y - 120.0)
+	var tw := p.create_tween()
+	tw.tween_interval(9.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
 
 # ---------- figurinhas: célula de item (ícone, moldura da raridade, quantidade) ----------
 const CEL := 72

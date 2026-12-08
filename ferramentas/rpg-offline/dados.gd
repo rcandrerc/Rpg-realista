@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 8 de dezembro (rodada 18)", [
+		"Peça melhor caiu? Aparece um cartão com a figura da vestida → nova e o botão Vestir, sem abrir a mochila.",
+		"Habilidades: os 4 botões aparecem redondos com o desenho de cada golpe.",
+		"Mapa mostra o nome de cada lugar.",
+	]],
 	["Novidades de 8 de dezembro (manhã, parte 3)", [
 		"Mochila em grade de figurinhas: moldura com a cor da raridade, quantidade e nível no canto, seta verde nas peças melhores.",
 		"A Yukmei aparece no meio da mochila com os 8 encaixes em volta; ao tocar numa peça, o lugar onde ela veste acende em verde.",

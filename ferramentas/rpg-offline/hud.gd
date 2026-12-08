@@ -111,6 +111,9 @@ func flash_dano() -> void:
 	dano_flash = 0.35
 
 func _process(dt: float) -> void:
+	if not E.sugestoes.is_empty() and not jogo.ui.aberto() and not jogo.titulo:
+		jogo.ui.sugerir_vestir(E.sugestoes.pop_back())
+		E.sugestoes.clear()
 	while not E.avisos.is_empty():
 		var a = E.avisos.pop_front()
 		avisos.append([a[0], a[1], 4.0, a[2] if a.size() > 2 else null])
