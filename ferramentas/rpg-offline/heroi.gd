@@ -284,7 +284,9 @@ func montar(tipo: String) -> void:
 		esq.add_child(_pose)
 		_pose.preparar(esq, corpo.get_meta("humano", {}))
 	_pose.active = true
-	mostrar_arma(false)
+	# a cavalo a arma vai para as costas (aparece, mas não atrapalha as rédeas)
+	guardar_arma(true)
+	mostrar_arma(true)
 	acao_ate = 0.0
 	atual = ""
 	tocar("idle", 0.0)

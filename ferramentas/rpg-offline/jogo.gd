@@ -1078,7 +1078,7 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
-	heroi.guardar_arma(lugar == "vila" and cerco.is_empty() and t - _sacou_em > 6.0 and t >= em_luta_ate and not heroi.montado and not heroi.morto)
+	heroi.guardar_arma(heroi.montado or (lugar == "vila" and cerco.is_empty() and t - _sacou_em > 6.0 and t >= em_luta_ate and not heroi.morto))
 	_lua_sangue_tick(dt)
 	_hora_t -= dt
 	if _hora_t <= 0.0 and mapa:
