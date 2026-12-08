@@ -408,6 +408,52 @@ func por_tiara(rar: int) -> void:
 	joia.position = Vector3(0, 0.012, TIARA_R * 1.12 + 0.005)
 	tiara_no.add_child(joia)
 
+# ---------------- anel: aro no dedo anelar esquerdo, pedra na cor da raridade ----------------
+var anel_no: BoneAttachment3D = null
+var anel_atual := -2
+func por_anel(rar: int) -> void:
+	if rar == anel_atual:
+		return
+	anel_atual = rar
+	if anel_no:
+		anel_no.queue_free()
+		anel_no = null
+	if rar < 0 or esq.find_bone("J_Bip_L_Ring1") < 0:
+		return
+	anel_no = BoneAttachment3D.new()
+	anel_no.bone_name = "J_Bip_L_Ring1"
+	esq.add_child(anel_no)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.9, 0.78, 0.4) if rar >= 3 else Color(0.82, 0.84, 0.9)
+	metal.metallic = 0.3
+	metal.roughness = 0.3
+	var aro := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.0085
+	tm.outer_radius = 0.0115
+	tm.rings = 16
+	tm.ring_segments = 6
+	aro.mesh = tm
+	aro.material_override = metal
+	aro.rotation_degrees = Vector3(0, 0, 90)
+	aro.position = Vector3(0.016, 0, 0)
+	anel_no.add_child(aro)
+	var pedra := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.0045
+	sm.height = 0.009
+	sm.radial_segments = 8
+	sm.rings = 4
+	pedra.mesh = sm
+	var mp := StandardMaterial3D.new()
+	mp.albedo_color = COR_JOIA[clampi(rar, 0, 5)]
+	mp.emission_enabled = true
+	mp.emission = COR_JOIA[clampi(rar, 0, 5)]
+	mp.emission_energy_multiplier = 0.8 + 0.2 * rar
+	pedra.material_override = mp
+	pedra.position = Vector3(0.016, 0.012, 0)
+	anel_no.add_child(pedra)
+
 # ---------------- luvas: casca fina sobre as mãos (os triângulos presos aos ossos da mão, um pouco para fora) ----------------
 const COR_LUVAS := [Color(0.42, 0.3, 0.2), Color(0.25, 0.4, 0.22), Color(0.22, 0.3, 0.5), Color(0.38, 0.22, 0.48), Color(0.62, 0.48, 0.18), Color(0.55, 0.12, 0.12)]
 var luvas_atual := -2
@@ -573,6 +619,8 @@ func vestir(equip: Dictionary) -> void:
 	var ap: Dictionary = E.s.get("aparencia", {})
 	var el = equip.get("elmo")
 	por_tiara(int(el.rar) if el is Dictionary else -1)
+	var an = equip.get("anel")
+	por_anel(int(an.rar) if an is Dictionary else -1)
 	var lv = equip.get("luvas")
 	por_luvas(int(lv.rar) if lv is Dictionary else -1)
 	var peito = equip.get("peito")

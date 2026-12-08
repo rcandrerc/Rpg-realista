@@ -466,7 +466,7 @@ func _boneca() -> Control:
 	if sel_lista == "mochila" and ms is Dictionary and ms.get("eq", false):
 		slot_alvo = E.slot_do_base(String(ms.base))
 	# provador: a peça escolhida aparece na Yukmei antes de vestir (arma, peitoral, botas e amuleto se veem nela)
-	var provando := slot_alvo in ["arma", "peito", "botas", "amuleto", "calca", "luvas", "elmo"]
+	var provando := slot_alvo != ""
 	if jogo and jogo.heroi and not jogo.titulo:
 		if provando:
 			var prov: Dictionary = E.s.equip.duplicate()
@@ -2519,7 +2519,7 @@ const GUIA := [
 	["Viagem rápida", "No mundo, o acampamento, o Totem, a entrada da masmorra, as ruínas e a arena do chefe viram pontos de viagem quando você passa perto. Abra o Mapa e toque em Ir."],
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
-	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto. Todas as peças aparecem na Yukmei (o elmo vira uma tiara de metal; o anel não aparece). Na mochila, toque numa peça para provar antes de vestir, ou toque num encaixe da boneca para ver só as peças daquele lugar."],
+	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto. Todas as 8 peças aparecem na Yukmei (o elmo vira uma tiara de metal e o anel fica no dedo da mão esquerda). Na mochila, toque numa peça para provar antes de vestir, ou toque num encaixe da boneca para ver só as peças daquele lugar."],
 	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica, engastar gemas e desmontar o que não serve (vira Essência e fragmentos)."],
 	["Gemas", "Rubi (ataque), Esmeralda (vida), Safira (defesa), Topázio (crítico) e Ametista (sorte). Saem da mineração, de chefes e de masmorras. 3 iguais viram 1 do nível seguinte."],
 	["Tempo dos mundos", "Cada mundo tem seu tempo, que vem de vez em quando por alguns minutos: chuva nos Campos e na Floresta (ervas em dobro), tempestade de areia no Deserto (mineração em dobro), nevasca nos Picos (corte em dobro), chuva de cinzas no Vulcão (+25% de experiência) e aurora astral no Abismo (gemas 3x)."],
