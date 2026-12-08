@@ -2502,46 +2502,76 @@ func _j_habilidades() -> void:
 		cb.add_child(lb)
 		linha.add_child(cb)
 	var c := _rolagem(v)
+	var gh := _grade_simples(c, 3)
 	for i in todas.size():
 		var h: Dictionary = todas[i]
 		var livre: bool = int(E.s.nivel) >= int(h.nv)
-		var cx := _cartao()
-		c.add_child(cx.get_parent())
-		var ich := "res://icones/hab/%s.svg" % h.id
-		if ResourceLoader.exists(ich):
-			var tr := TextureRect.new()
-			tr.texture = load(ich)
-			tr.custom_minimum_size = Vector2(56, 56)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.modulate = (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0)) if livre else Color(0.4, 0.4, 0.4)
-			cx.add_child(tr)
+		var usando := eq.find(i)
+		var cor_h: Color = (Color(1, 0.88, 0.6) if E.arma_tipo() != "cajado" else Color(0.6, 0.88, 1.0))
+		var pc := PanelContainer.new()
+		pc.custom_minimum_size = Vector2(345, 0)
+		pc.add_theme_stylebox_override("panel", _moldura(OURO if usando >= 0 else (Color(0.5, 0.42, 0.3) if livre else Color(0.3, 0.28, 0.26)), Color(0.12, 0.1, 0.08, 0.96), 3 if usando >= 0 else 2))
+		gh.add_child(pc)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		pc.add_child(cv)
+		var topo := HBoxContainer.new()
+		topo.add_theme_constant_override("separation", 8)
+		cv.add_child(topo)
+		# ícone redondo, como no botão da tela
+		var ic := Control.new()
+		ic.custom_minimum_size = Vector2(70, 70)
+		var tx_h: Texture2D = load("res://icones/hab/%s.svg" % h.id) if ResourceLoader.exists("res://icones/hab/%s.svg" % h.id) else null
+		ic.draw.connect(func():
+			ic.draw_circle(Vector2(35, 35), 33, Color(0.16, 0.12, 0.09))
+			ic.draw_arc(Vector2(35, 35), 33, 0, TAU, 40, OURO if livre else Color(0.4, 0.38, 0.35), 2.5)
+			if tx_h:
+				ic.draw_texture_rect(tx_h, Rect2(12, 12, 46, 46), false, cor_h if livre else Color(0.4, 0.4, 0.4))
+			if not livre:
+				ic.draw_rect(Rect2(46, 6, 16, 12), Color(0.85, 0.75, 0.5))
+				ic.draw_arc(Vector2(54, 6), 6, PI, TAU, 12, Color(0.85, 0.75, 0.5), 2.5)
+			if usando >= 0:
+				ic.draw_circle(Vector2(60, 60), 11, OURO)
+				ic.draw_string(get_theme_default_font(), Vector2(49, 66), str(usando + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 16, Color(0.15, 0.1, 0.05)))
+		topo.add_child(ic)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cx.add_child(info)
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		topo.add_child(info)
 		var rk := E.hab_rank(h.id)
-		info.add_child(_rotulo("%s%s  ·  nível %d  ·  %d de mana  ·  espera %.1fs" % [h.nome, ("  +%d" % rk) if rk > 0 else "", int(h.nv), int(h.mp), E.hab_cd(h)], 22, OURO if livre else Color(0.6, 0.6, 0.6)))
-		info.add_child(_rotulo(String(h.get("desc", "")), 17, Color(0.85, 0.8, 0.7) if livre else Color(0.5, 0.5, 0.5)))
+		info.add_child(_rotulo("%s%s" % [h.nome, ("  +%d" % rk) if rk > 0 else ""], 20, OURO if livre else Color(0.6, 0.6, 0.6)))
+		info.add_child(_rotulo(("Nv %d · %d mana · espera %.1fs" % [int(h.nv), int(h.mp), E.hab_cd(h)]) if livre else "abre no nível %d" % int(h.nv), 14, Color(0.8, 0.75, 0.65)))
+		var ds := _rotulo(String(h.get("desc", "")), 15, Color(0.85, 0.8, 0.7) if livre else Color(0.5, 0.5, 0.5))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.custom_minimum_size = Vector2(320, 0)
+		cv.add_child(ds)
 		if livre:
-			var lr := HBoxContainer.new()
-			info.add_child(lr)
 			if rk >= E.HAB_NV_MAX:
-				lr.add_child(_rotulo("Aprimorada ao máximo: +%d%% de dano, %d%% menos espera" % [rk * 12, rk * 3], 16, Color(0.6, 1.0, 0.6)))
+				cv.add_child(_rotulo("Aprimorada ao máximo: +%d%% de dano, %d%% menos espera" % [rk * 12, rk * 3], 14, Color(0.6, 1.0, 0.6)))
 			else:
 				var cu := E.hab_custo(h)
 				var pode_a: bool = int(E.s.nivel) >= int(cu[3]) and int(E.s.ouro) >= int(cu[0]) and E.qtd_total("essencia") >= int(cu[1]) and E.qtd_total("runa") >= int(cu[2])
-				var txt_c := "Para +%d (+%d%% de dano): %d ouro, %d Essência%s%s" % [rk + 1, (rk + 1) * 12, int(cu[0]), int(cu[1]), (", %d Pedra Rúnica" % int(cu[2])) if int(cu[2]) > 0 else "", ("  · precisa Nv %d" % int(cu[3])) if int(E.s.nivel) < int(cu[3]) else ""]
-				var rc := _rotulo(txt_c, 16, Color(0.8, 0.75, 0.65) if pode_a else Color(0.9, 0.55, 0.5))
-				rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lr.add_child(rc)
-				var ba := _botao("Aprimorar", func():
+				var lr := HBoxContainer.new()
+				lr.add_theme_constant_override("separation", 6)
+				cv.add_child(lr)
+				var pede := {"essencia": int(cu[1])}
+				if int(cu[2]) > 0:
+					pede["runa"] = int(cu[2])
+				lr.add_child(_ingredientes(pede, int(cu[0])))
+				var esp := Control.new()
+				esp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lr.add_child(esp)
+				var ba := _botao("+%d" % (rk + 1), func():
 					if E.hab_aprimorar(h):
 						jogo.som("forja", 1.2)
 						E.aviso("%s agora +%d (+12%% de dano, 3%% menos espera)" % [h.nome, E.hab_rank(h.id)], Color(1, 0.85, 0.4))
 					refazer(), pode_a)
-				ba.custom_minimum_size = Vector2(150, 42)
+				ba.tooltip_text = "Aprimorar: +12% de dano e 3% menos espera por nível"
+				ba.custom_minimum_size = Vector2(70, 46)
+				ba.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				lr.add_child(ba)
-		var usando := eq.find(i)
+				if int(E.s.nivel) < int(cu[3]):
+					cv.add_child(_rotulo("o próximo nível precisa Nv %d" % int(cu[3]), 13, Color(0.9, 0.55, 0.5)))
 		var b := _botao(("No botão %d" % (usando + 1)) if usando >= 0 else ("Pôr no botão %d" % (slot + 1)), func():
 			while eq.size() < 4:
 				eq.append(eq.size())
@@ -2552,8 +2582,8 @@ func _j_habilidades() -> void:
 			E.s.hab_eq[tipo] = eq
 			E.salvar()
 			refazer(), livre)
-		b.custom_minimum_size = Vector2(230, 50)
-		cx.add_child(b)
+		b.custom_minimum_size = Vector2(0, 46)
+		cv.add_child(b)
 
 # ================= baú =================
 func _j_bau() -> void:
