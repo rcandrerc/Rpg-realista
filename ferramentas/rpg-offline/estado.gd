@@ -141,8 +141,13 @@ static func icone_item(it) -> Array:
 	if it is Dictionary and it.get("eq", false):
 		nome = ICONE_EQUIP.get(it.get("base", ""), "")
 		# armas: a figurinha é a própria arma 3D daquela raridade (gerada por _run_icarma.gd)
+		var arq := ""
 		if String(it.get("base", "")) in ["espada", "montante", "adagas", "cajado"]:
-			var arq := "res://icones/armas/%s_%d.png" % [it.base, clampi(int(it.get("rar", 0)), 0, 5)]
+			arq = "res://icones/armas/%s_%d.png" % [it.base, clampi(int(it.get("rar", 0)), 0, 5)]
+		elif String(it.get("base", "")) == "peito":
+			# peitoral: a figurinha é a própria roupa que a Yukmei veste nessa raridade (roteiro icpeito)
+			arq = "res://icones/trajes/peito_%d.png" % clampi(int(it.get("rar", 0)), 0, 5)
+		if arq != "":
 			if not _icones.has(arq):
 				_icones[arq] = load(arq) if ResourceLoader.exists(arq) else null
 			if _icones[arq] != null:
