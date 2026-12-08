@@ -289,7 +289,7 @@ func _j_titulo() -> void:
 	t.add_theme_constant_override("outline_size", 12)
 	t.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.03))
 	v.add_child(t)
-	var st := _rotulo("Seis mundos · Masmorras · Nível 300", 24, TEXTO)
+	var st := _rotulo("Seis mundos · Quatro armas · Nível 300", 24, TEXTO)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.add_theme_constant_override("outline_size", 8)
 	st.add_theme_color_override("font_outline_color", Color(0, 0, 0))
@@ -402,6 +402,17 @@ func _j_mochila() -> void:
 					E.aviso("Desmontado: +%d Essência" % int(r.get("essencia", 0)), Color(0.5, 0.85, 1.0))
 				sel = -1
 				refazer()))
+			if E.slot_do_base(String(it.base)) == "arma":
+				var custo_t := _custo_transformar(it)
+				var gt := HFlowContainer.new()
+				col3.add_child(_rotulo("Transformar arma (%d ouro, %d Pedra Rúnica):" % [custo_t, 1 + int(it.rar) / 2], 15, Color(0.8, 0.75, 0.65)))
+				col3.add_child(gt)
+				for nb in ["espada", "montante", "adagas", "cajado"]:
+					if nb == String(it.base):
+						continue
+					var bt := _botao(D.NOME_BASE[nb], _transformar_arma.bind(sel, nb), int(E.s.ouro) >= custo_t and E.qtd_total("runa") >= 1 + int(it.rar) / 2)
+					bt.custom_minimum_size = Vector2(100, 44)
+					gt.add_child(bt)
 			col3.add_child(_botao("Jogar fora", func():
 				E.s.mochila.remove_at(sel)
 				sel = -1
@@ -1469,6 +1480,26 @@ func _engastar(det: Control, it: Dictionary) -> void:
 
 # ================= loja =================
 const LOJA := [["pocao_vida", 25], ["pocao_mana", 25], ["pocao_vida_g", 120], ["chave_0", 90], ["essencia", 60], ["elixir_xp", 400]]
+
+# transformar arma: mesma peça (raridade, aprimoramento, afixos, gemas) em outro tipo de arma
+func _custo_transformar(it: Dictionary) -> int:
+	return 200 + int(it.nv) * 30 * (1 + int(it.rar))
+
+func _transformar_arma(i: int, nova: String) -> void:
+	if i < 0 or i >= E.s.mochila.size():
+		return
+	var it: Dictionary = E.s.mochila[i]
+	var custo := _custo_transformar(it)
+	var runas := 1 + int(it.rar) / 2
+	if int(E.s.ouro) < custo or not E.gastar({"runa": runas}):
+		return
+	E.s.ouro = int(E.s.ouro) - custo
+	it.base = nova
+	it.nome = D.nome_equip(nova, int(it.get("tier", 0)))
+	jogo.som("forja", 1.1)
+	E.aviso("Agora é: " + E.nome_item(it), E.cor_item(it))
+	E.salvar()
+	refazer()
 
 # ================= horta =================
 func _j_horta() -> void:
