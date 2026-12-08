@@ -225,7 +225,20 @@ func _moldura(cor: Color, fundo: Color, borda := 3) -> StyleBoxFlat:
 	sb.shadow_size = 2
 	return sb
 
-func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL) -> Button:
+func _grade(pai: Control, colunas := 6) -> GridContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pai.add_child(sc)
+	var g := GridContainer.new()
+	g.columns = colunas
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	sc.add_child(g)
+	return g
+
+func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL, etiqueta := "", cor_et := Color(1, 0.85, 0.35)) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(tam, tam)
 	b.focus_mode = Control.FOCUS_NONE
@@ -289,6 +302,18 @@ func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL) -> But
 		q.position = Vector2(2, tam - 24)
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(q)
+	if etiqueta != "":
+		var et := Label.new()
+		et.text = etiqueta
+		et.add_theme_font_size_override("font_size", 13)
+		et.add_theme_color_override("font_color", cor_et)
+		et.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		et.add_theme_constant_override("outline_size", 5)
+		et.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		et.size = Vector2(tam - 8, 18)
+		et.position = Vector2(2, 1)
+		et.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(et)
 	b.pressed.connect(func():
 		jogo.som("clique")
 		fn.call())
@@ -2050,17 +2075,20 @@ func _j_bau() -> void:
 			topo.add_child(_botao("Ordenar", func():
 				_ordenar(E.s.bau)
 				refazer()))
-		var l := _rolagem(col)
+		var l := _grade(col, 6)
 		var lista: Array = E.s.mochila if lado == "mochila" else E.s.bau
 		for i in lista.size():
 			var it: Dictionary = lista[i]
-			_linha_item(l, it, func():
+			_celula_em(l, it, func():
 				if lado == "mochila":
 					_mover(it, E.s.mochila, E.s.bau, E.BAU_MAX)
 				else:
 					_mover(it, E.s.bau, E.s.mochila, E.MOCHILA_MAX)
 				jogo.som("pegar")
 				refazer())
+
+func _celula_em(pai: Control, it: Dictionary, fn: Callable) -> void:
+	pai.add_child(_celula(it, fn))
 
 func _mover(it: Dictionary, de: Array, para: Array, maximo: int) -> void:
 	if not it.get("eq", false):
@@ -2139,7 +2167,8 @@ func _desmontar_aba(v: Control) -> void:
 				jogo.som("forja", 1.3)
 				E.aviso("%d peças desmontadas: +%d Essência e fragmentos" % [n, ess], Color(0.5, 0.85, 1.0))
 			refazer()))
-	var l := _rolagem(v)
+	v.add_child(_rotulo("Toque numa peça para desmontar (o número azul é a Essência que ela dá).", 17, Color(0.8, 0.75, 0.65)))
+	var l := _grade(v, 12)
 	for i in E.s.mochila.size():
 		var it: Dictionary = E.s.mochila[i]
 		if not it.get("eq", false):
@@ -2148,11 +2177,12 @@ func _desmontar_aba(v: Control) -> void:
 		var partes := []
 		for k in dm:
 			partes.append("%d %s" % [int(dm[k]), D.ITENS[k].nome if D.ITENS.has(k) else k])
-		var b := _linha_item(l, it, func():
+		var b := _celula(it, func():
 			E.desmontar(i)
 			jogo.som("forja", 1.3)
-			refazer())
-		b.text += "   ->  " + ", ".join(partes)
+			refazer(), false, CEL, "+%d" % int(dm.get("essencia", 0)), Color(0.5, 0.85, 1.0))
+		b.tooltip_text = _texto_item(it) + "  ->  " + ", ".join(partes)
+		l.add_child(b)
 
 func _j_bancada() -> void:
 	var v := _painel("Bancada · chaves de masmorra")
@@ -2238,7 +2268,7 @@ func _aprimorar(v: Control, reforjar: bool, gemas := false) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(col)
 	col.add_child(_rotulo("Escolha um equipamento", 20, OURO))
-	var l := _rolagem(col)
+	var l := _grade(col, 7)
 	var lista := []
 	for slot in D.SLOTS:
 		if E.s.equip.get(slot) is Dictionary:
@@ -2250,11 +2280,10 @@ func _aprimorar(v: Control, reforjar: bool, gemas := false) -> void:
 	for par in lista:
 		var marca: String = par[0]
 		var it: Dictionary = par[1]
-		var b := _linha_item(l, it, func():
+		var b := _celula(it, func():
 			dados["sel_up"] = marca
-			refazer(), dados.get("sel_up", "") == marca)
-		if marca.begins_with("equip:"):
-			b.text = "[equipado] " + b.text
+			refazer(), dados.get("sel_up", "") == marca, CEL, "vestida" if marca.begins_with("equip:") else "", Color(0.6, 1.0, 0.6))
+		l.add_child(b)
 		if dados.get("sel_up", "") == marca:
 			escolhido = it
 	var det := VBoxContainer.new()
@@ -2647,13 +2676,13 @@ func _j_loja() -> void:
 		if fs > 0:
 			bf.add_theme_color_override("font_color", OURO)
 		v.add_child(bf)
-		var l := _rolagem(v)
+		v.add_child(_rotulo("Toque num item para vender (o preço aparece em dourado).", 17, Color(0.8, 0.75, 0.65)))
+		var l := _grade(v, 13)
 		for i in E.s.mochila.size():
 			var it: Dictionary = E.s.mochila[i]
-			var b := _linha_item(l, it, func():
+			l.add_child(_celula(it, func():
 				_vender(it)
-				refazer())
-			b.text += "   ->  %d ouro" % _preco(it)
+				refazer(), false, CEL, "%d" % _preco(it)))
 
 func _preco(it: Dictionary) -> int:
 	if it.get("eq", false):
@@ -2761,9 +2790,9 @@ func _j_vitoria() -> void:
 	v.add_child(_rotulo("Tempo: %d:%02d" % [int(tempo) / 60, int(tempo) % 60], 22))
 	v.add_child(_rotulo("+%d experiência   +%d ouro" % [int(dados.xp), int(dados.ouro)], 22, Color(1, 0.85, 0.35)))
 	v.add_child(_rotulo("Também ganhou essências, fragmentos e talvez pedras rúnicas.", 18, Color(0.8, 0.75, 0.65)))
-	var l := _rolagem(v)
+	var l := _grade(v, 9)
 	for it in dados.premios:
-		_linha_item(l, it, func(): pass)
+		l.add_child(_celula(it, func(): pass))
 	var h := HBoxContainer.new()
 	v.add_child(h)
 	h.add_child(_botao("Sair para a Vila", func():
