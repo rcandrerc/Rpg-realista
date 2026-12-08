@@ -12,7 +12,7 @@
     "server/ia-amiga.js": "2d5eda3d82ab818e6b61dc502c35586cba200939f2c5a6f4f224d93ffb94151c",
     "ferramentas/testes/regra-unica-bots.mjs": "2851c9859c3cdad8ed97008a6123696d4e813ff2ce38a1236fa494b4690a2b90",
     "ferramentas/testes/trava-cerebro-unico.mjs": "a74c1b9840185c586a44584d81cd75b7f18a0b920af04930a2a10a7a6c0da8ec",
-    "ferramentas/trava/trava.mjs": "9914ff1652e2501d7cda611fd66fa5bfb63cc12dadc1c186837ba5a2ece9c475",
+    "ferramentas/trava/trava.mjs": "a72318c438f3739221befbacee9ed040ff2eb619c0744ec1c35b486a8235d7a2",
     ".github/workflows/trava-cerebro.yml": "863274cf6e0b71c0db7e8aeef8d7e33a0ffc22bcc828864bf0e1bf0199d1ce48"
   },
   "dados": {
@@ -63,11 +63,11 @@
     "CAETANO": "7747e8a408191933e5cda8f9a743cc7aab0c888b8dc57298aa12ae88d4532e1e",
     "LIDERES_NOVOS_6X6": "b7b6eeded0021f67e18714be557248ef3aa2fd0104a94d7ca5329e75b408d403",
     "RIVAIS": "dfbd6b8b909bd40606fdc440e4c9d288c4f1b57e42e02b03caeb44acb6caae6a",
-    "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1",
-    "PACK_TIME": "d080d672ce1920d999c0a5d1593a1776e354b0167aa0b71a64b4d3b8fee0228c",
-    "JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1"
+    "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
   "funcoes": {
+    "shared/dados.js > PACK_TIME": "d080d672ce1920d999c0a5d1593a1776e354b0167aa0b71a64b4d3b8fee0228c",
+    "shared/dados.js > JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1",
     "shared/cla.js > fzRecruta": "b3dd163fc4e1ff78d3d9d281dfd23024f3fde7716bd0b416828271ad0b32e1a5",
     "shared/cla.js > fazendoRecruta": "4f3e4fe9bb775a9cfa7cacaef5408a2fca5050fb4fb0e321386bbec23b68e67c",
     "shared/cla.js > claDoRecruta": "6693b4897cbc04cfcfcfc517a158c5af5301468072ec63edad02b3bc18dff30c",
@@ -127,5 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "o3w/HG4SiUkJbhWIq7yyzFupg/6l4qn/lTMQH4TZuLAh1poDv6qGqWBZ6QPQlN7I+dHJt12cjzM8ibTzsNL8CA=="
+  "assinatura": "545leZinJcTRIho30f0sh9SEivFZmfLYnFG2g5OcTbIRIgDkkySZdc8fC3E6Ih0i440nHchxu12/SjaCyxi4Aw==",
+  "assinaturaFuncoes": "oThS6ux1scRnKG+LjA6+D/1wzC7l9qx0s7HCUcTwP0MSibmV56fURcUOsrVj/MxVktqFBqkVKMtrGeWXd+g9Cw=="
 }
