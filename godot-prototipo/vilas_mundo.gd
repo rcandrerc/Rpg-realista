@@ -258,6 +258,12 @@ func _montar(V: Dictionary) -> void:
 	_sm_liga = not _sm_feitas.has(str(V.id))
 	_sm_feitas[str(V.id)] = true
 	_sem_mato_caixa = Rect2()
+	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
+	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
+	for e in V.get("enfeites", []):
+		var rm: float = SEM_MATO_MOVEL.get(str(e.m), 0.0)
+		if rm > 0.0:
+			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
 	if V.get("cidade") is Dictionary:
 		_calcada(no, V.cidade, V)
 	elif not V.get("casas", []).is_empty():
@@ -531,6 +537,7 @@ func _praca_terra(no: Node3D, V: Dictionary) -> void:
 	_calcada(no, C, V, true)
 
 const SM_CEL := 8.0
+const SEM_MATO_MOVEL := {"banco": 1.3, "mesa": 1.9, "fogueira": 1.4, "bigorna_enfeite": 1.0}
 func _sem_mato(c: Vector2, r: float) -> void:
 	if not _sm_liga:
 		return
