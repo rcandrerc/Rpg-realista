@@ -570,6 +570,9 @@ func _minimapa() -> void:
 	if mapa.tipo == "mundo":
 		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 		var y_ex := 66
+		if jogo.lua_sangue:
+			_txt("Lua de Sangue: XP x2, mais saque", Vector2(r.position.x - 100, r.end.y + y_ex), 15, Color(1.0, 0.4, 0.35), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 100)
+			y_ex += 20
 		if jogo.e_noite():
 			_txt("Noite: +20% de XP", Vector2(r.position.x - 60, r.end.y + y_ex), 15, Color(0.65, 0.75, 1.0), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 			y_ex += 20

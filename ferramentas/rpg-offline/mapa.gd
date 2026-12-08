@@ -284,6 +284,8 @@ var _env: Environment
 var _sol: DirectionalLight3D
 var _base := {}
 var noite := 0.0 # 0 dia .. 1 noite cheia
+var sangue := 0.0 # 0..1: lua de sangue (céu e névoa avermelhados à noite)
+const _SANGUE := {"topo": Color(0.12, 0.02, 0.04), "horiz": Color(0.42, 0.07, 0.06), "sol": Color(0.9, 0.45, 0.45), "nevoa": Color(0.22, 0.05, 0.06)}
 var chuva := 0.0 # 0 seco .. 1 chuva forte (céu fechado, mais névoa, sol fraco)
 var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
@@ -314,7 +316,8 @@ func hora(k: float) -> void:
 	var f := func(chave: String) -> Color:
 		var c: Color = _base[chave]
 		c = c.lerp(_CREP[chave], cr * 0.85)
-		return c.lerp(_NOITE[chave], nt * 0.85)
+		c = c.lerp(_NOITE[chave], nt * 0.85)
+		return c.lerp(_SANGUE[chave], nt * sangue * (0.35 if chave == "sol" else 0.65))
 	var cinza := cor_tempo
 	_ceu.sky_top_color = f.call("topo").lerp(cinza * 0.8, chuva * 0.75)
 	_ceu.sky_horizon_color = f.call("horiz").lerp(cinza, chuva * 0.7)
@@ -328,7 +331,7 @@ func hora(k: float) -> void:
 	if mat_chao:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
 	_env.ambient_light_sky_contribution = lerpf(0.55, 0.25, nt)
-	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt)
+	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt).lerp(Color(0.55, 0.32, 0.36), nt * sangue * 0.6)
 	_env.tonemap_exposure = float(_base.expo) * lerpf(1.0, 0.95, nt)
 
 # ================= malha do chão =================

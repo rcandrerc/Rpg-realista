@@ -395,6 +395,28 @@ var _hora_t := 0.0
 func e_noite() -> bool:
 	return mapa != null and mapa.noite > 0.5
 
+# ---------- Lua de Sangue: algumas noites os monstros ficam mais fortes e rendem o dobro ----------
+var lua_sangue := false
+var _noite_antes := false
+const LUA_SANGUE_CHANCE := 0.3
+func _lua_sangue_tick(dt: float) -> void:
+	if mapa == null:
+		return
+	var noite_ag := lugar == "mundo" and e_noite()
+	if noite_ag and not _noite_antes and int(E.s.nivel) >= 10 and not titulo:
+		lua_sangue = randf() < LUA_SANGUE_CHANCE
+		if lua_sangue:
+			E.s.contas["luas_sangue"] = int(E.s.contas.get("luas_sangue", 0)) + 1
+			hud.faixa("LUA DE SANGUE", "Monstros mais fortes · experiência em dobro e mais saque", Color(1.0, 0.3, 0.25))
+			E.aviso("A lua ficou vermelha... os monstros estão furiosos esta noite.", Color(1, 0.35, 0.3))
+			som("q_carga_fogo", 0.6)
+	if not noite_ag:
+		if lua_sangue and _noite_antes:
+			E.aviso("A Lua de Sangue passou. O dia chega.", Color(1, 0.8, 0.6))
+		lua_sangue = false
+	_noite_antes = noite_ag
+	mapa.sangue = move_toward(mapa.sangue, 1.0 if lua_sangue else 0.0, dt * 0.3)
+
 var _medida := {"t": 0.0, "n": 0, "feito": false}
 func _auto_graficos(dt: float) -> void:
 	if _medida.feito or titulo or ui.aberto() or E.graficos() == 0:
@@ -420,6 +442,7 @@ func _process(dt: float) -> void:
 		_mover_camera(1.0)
 		return
 	E.s.tempo = float(E.s.tempo) + dt
+	_lua_sangue_tick(dt)
 	_hora_t -= dt
 	if _hora_t <= 0.0 and mapa:
 		_hora_t = 0.2
@@ -1849,6 +1872,8 @@ func _matou(m: Monstro) -> void:
 	xp *= 1.0 + nb * D.BESTIARIO_BONUS
 	if lugar == "mundo" and e_noite():
 		xp *= 1.2
+	if m.has_meta("sangue"):
+		xp *= 2.0
 	if tempo_atual() == "cinzas":
 		xp *= 1.25
 	if E.bencao_hoje("cacador"):
@@ -1868,7 +1893,7 @@ func _matou(m: Monstro) -> void:
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
 	_orbes(m.position + Vector3(0, m.alt_m * 0.5, 0), 3 + (6 if m.chefe else (3 if m.elite else 0)))
-	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
+	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)) * (1.5 if m.has_meta("sangue") else 1.0))
 	if E.bencao_hoje("fartura"):
 		ouro = int(ouro * 1.5)
 	# humano carrega bolsa: o dobro de ouro
@@ -1895,7 +1920,7 @@ func _matou(m: Monstro) -> void:
 	var sorte: float = 1.0 + st.sorte / 100.0
 	if randf() < 0.35 * sorte or m.chefe or m.elite:
 		_saque_mat("frag_%d" % t_m, 1 + (randi() % 3 if m.chefe else 0) + (2 if m.chefe else 0))
-	if randf() < 0.07 * sorte or m.chefe:
+	if randf() < 0.07 * sorte * (2.0 if m.has_meta("sangue") else 1.0) or m.chefe:
 		_saque_mat("essencia", 1 + (3 if m.chefe else 0))
 	if randf() < 0.04:
 		_saque_mat("pocao_vida" if t_m < 2 else "pocao_vida_g", 1)
@@ -2117,6 +2142,19 @@ func _ninhos(t: float) -> void:
 			r.hp = 3
 			r.no.visible = true
 
+func _marcar_sangue(m: Monstro) -> void:
+	m.set_meta("sangue", true)
+	m.atk *= 1.25
+	m.hp_max *= 1.3
+	m.hp = m.hp_max
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.15, 0.1)
+	luz.omni_range = 1.2 + m.alt_m * 0.8
+	luz.light_energy = 0.6
+	luz.shadow_enabled = false
+	luz.position = Vector3(0, m.alt_m * 0.5, 0)
+	m.add_child(luz)
+
 func _nascer_no_ninho(n: Dictionary) -> void:
 	var a := randf() * TAU
 	var p: Vector3 = n.pos + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, n.raio * 0.7)
@@ -2127,6 +2165,8 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	var nv: int = n.nv + randi_range(-1, 1)
 	var m := _criar_monstro(mods, clampi(nv, 1, D.NIVEL_MAX), p, eh_chefe, elite)
 	m.ninho = n
+	if lua_sangue and not eh_chefe:
+		_marcar_sangue(m)
 	n.vivos.append(m)
 
 func _ia(dt: float, t: float) -> void:
