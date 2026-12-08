@@ -529,6 +529,10 @@ func _mandar(b: PackedByteArray) -> void:
 
 var ms := 0.0 # tempo gasto aqui por quadro (média), aparece no Teste
 var _fila_mundo: Array = [] # fotos do mundo que chegaram neste quadro
+# Ronda 2026-12-08: a "rede" chegava a 4 a 8 s num quadro sem dizer em quê. Agora vão para o registro de lentidão, com
+# nome, o JSON das fotos (rx:json), as fotos atrasadas do meio (rx:meio), a entrada na sala (rx:entrou) e cada outra
+# mensagem que passa de 1 ms (msg:<tipo>)
+var _json_us := 0
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
@@ -608,19 +612,25 @@ func _passo(dt: float) -> void:
 			estado.emit("Caiu a conexão")
 		caiu.emit(motivo)
 		return
+	_json_us = 0
 	for p in pacotes:
 		if ws == null: # a sala mandou sair (LEAVE_ROOM): o resto não vale mais
 			break
 		ult_pacote_ms = Time.get_ticks_msec()
 		_receber(p)
+	if _json_us >= 1000 and Engine.has_meta("lentidao"): # abrir o JSON das fotos deste quadro, somado
+		Engine.get_meta("lentidao").ev("rx:json", Time.get_ticks_usec() - _json_us)
 	# André 2026-11-12: depois de um engasgo da internet chegam dezenas de fotos atrasadas juntas. Antes cada uma era
 	# aplicada inteira no mesmo quadro (o jogo travava na volta). Agora só a mais nova é aplicada inteira; as do meio só
 	# completam o que se sabe de cada corpo e entregam os eventos (online.gd "mundo_meio")
 	if not _fila_mundo.is_empty():
 		var fila := _fila_mundo
 		_fila_mundo = []
+		var t_meio := Time.get_ticks_usec()
 		for k in fila.size() - 1:
 			mensagem.emit("mundo_meio", fila[k])
+		if Time.get_ticks_usec() - t_meio >= 1000 and Engine.has_meta("lentidao"): # as fotos atrasadas do meio, somadas
+			Engine.get_meta("lentidao").ev("rx:meio", t_meio)
 		mensagem.emit("mundo", fila[fila.size() - 1])
 	if conectado:
 		_ping_t -= dt
@@ -657,7 +667,10 @@ func _receber(p: PackedByteArray) -> void:
 			conectado = true
 			_entrando_auto = false
 			estado.emit("Online")
+			var t_entrou := Time.get_ticks_usec()
 			entrou.emit(meu_id, conta)
+			if Time.get_ticks_usec() - t_entrou >= 1000 and Engine.has_meta("lentidao"):
+				Engine.get_meta("lentidao").ev("rx:entrou", t_entrou)
 		ERROR:
 			var cod = MP.ler(b)
 			var txt = MP.ler(b) if b.get_position() < p.size() else ""
@@ -676,7 +689,9 @@ func _receber(p: PackedByteArray) -> void:
 			var tipo = MP.ler(b)
 			var dados = MP.ler(b) if b.get_position() < p.size() else null
 			if str(tipo) == "mundoJ" and dados is String: # o mundo em JSON (mais rápido de ler aqui)
+				var t_json := Time.get_ticks_usec()
 				var d = JSON.parse_string(dados)
+				_json_us += Time.get_ticks_usec() - t_json
 				if d is Dictionary:
 					_fila_mundo.append(d) # vai no fim do quadro (_passo): só a foto mais nova é aplicada inteira
 				return
@@ -686,4 +701,7 @@ func _receber(p: PackedByteArray) -> void:
 			if str(tipo) == "carga" and dados is Dictionary:
 				servidor_pico = float(dados.get("pico", -1))
 				return
+			var t_msg := Time.get_ticks_usec()
 			mensagem.emit(tipo, dados)
+			if Time.get_ticks_usec() - t_msg >= 1000 and Engine.has_meta("lentidao"): # cada mensagem pesada com o nome dela
+				Engine.get_meta("lentidao").ev("msg:" + str(tipo), t_msg)

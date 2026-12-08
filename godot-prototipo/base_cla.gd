@@ -17,10 +17,21 @@ const VE_NOME := 60.0
 func _init(principal) -> void:
 	m = principal
 
+# Ronda 2026-12-08 (Poco do André, 24 h): montar todas as bases de novo custava ~2,9 s num quadro só. O servidor manda a
+# lista inteira a cada entrada na sala (2 vezes numa entrada nova, 1 numa volta rápida: server/index.js enviarLotes) e
+# quando qualquer base muda: 13 travadas de 2,9 a 8,0 s logo depois de entrar de novo (12 na volta do segundo plano, 1 no
+# reinício do servidor) e 1 de 3,1 s numa base que mudou. Se veio igual ao que já está montado, não há nada a refazer
+var _montou := false
 func do_servidor(ev: Dictionary) -> void:
-	bases = ev.get("lista", []) if ev.get("lista") is Array else []
-	meu = str(ev.get("meu", ""))
-	amigas = ev.get("amigas", []) if ev.get("amigas") is Array else []
+	var lista: Array = ev.get("lista", []) if ev.get("lista") is Array else []
+	var meu_novo := str(ev.get("meu", ""))
+	var amigas_novas: Array = ev.get("amigas", []) if ev.get("amigas") is Array else []
+	if _montou and meu_novo == meu and amigas_novas == amigas and lista == bases:
+		return
+	_montou = true
+	bases = lista
+	meu = meu_novo
+	amigas = amigas_novas
 	_chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
 	_por_solidos()
 	_por_vilas()
