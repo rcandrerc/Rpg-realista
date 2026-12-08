@@ -31,12 +31,17 @@ const LUTA_LONGE := 40.0 # m: monstro mais longe que isto não é procurado
 # vila, para num ponto e liga um candidato a corte de cada vez, medindo a placa de vídeo em cada um (o mesmo jeito das
 # etapas do botão Teste de FPS do main.gd). O Auto espera enquanto isso. Assim a rodada mostra, no celular fraco de
 # verdade, quanto cada corte economizaria antes de propor ao André. Só no modo passeio; nada disto existe para o jogador.
-const BANCO_S := 175.0 # s no fim do passeio (andar até o ponto + 11 etapas de 12 s)
+const BANCO_S := 205.0 # s no fim do passeio (andar até o ponto, até 40 s, + 10 etapas de 12 s + o mato remontando)
 const BANCO_PONTO := Vector2(0, 12) # na volta da vila (casas, NPCs, grama e árvores na vista)
 const BANCO_ASSENTA := 4.0 # s depois de cada troca (sombra, suavização e shaders se acertando) antes de medir
 const BANCO_MEDE := 8.0
-const BANCO := ["base", "sem sombra", "sombra curta", "resolução menor", "sem suavização", "sem grama", "sem contorno",
-	"sem personagens", "sem monstros", "sem tela", "base de novo"]
+const BANCO_MATO_MAX := 20.0 # s a mais esperando o mato ficar pronto (grama metade e a volta dela)
+# 08/12 (A15): sombra curta, sem suavização e sem monstros não ganharam nada; saíram. Entraram a grama pela metade (o
+# meio-termo do corte de grama para o André) e a tela numa camada só: esconder a tela inteira tirou 12 ms da placa do
+# A15, e no Godot cada CanvasLayer com algo desenhado é uma passada inteira na tela cheia (a placa lê e grava a tela
+# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Juntar as camadas mede quanto disso é passada.
+const BANCO := ["base", "sem sombra", "resolução menor", "sem grama", "grama metade", "sem contorno", "sem personagens",
+	"sem tela", "tela numa camada", "base de novo"]
 
 static var _cfg = null # null = ainda não leu; {} = não é robô
 
@@ -114,12 +119,16 @@ var problemas: Array = []
 var morto_t := 0.0
 # bancada de gráficos
 var banco_i := -1 # -1 = indo para o ponto; BANCO.size() = acabou
+var banco_mede_de := 0.0 # banco_t em que a medida do trecho começou (depois de assentar e do mato pronto)
 var banco_t := 0.0
 var banco_nome := "" # trecho medido agora ("" = acabou de trocar: não mede)
 var banco_auto := false # o Auto estava ligado antes (volta no fim)
 var _banco_tirados: Array = [] # [MeshInstance3D, superfície, material de antes] (contorno trocado pelo que não desenha)
 var _banco_nos: Array = [] # corpos sem o contorno da roupa e da arma (main.gd sem_contornos)
 var _banco_nada: ShaderMaterial
+var _banco_grama_p = null # o P do mato.gd antes da grama pela metade
+var _banco_tela := RID() # a camada única da bancada (RenderingServer)
+var _banco_movidos: Array = [] # [CanvasItem, camada de antes (RID)]
 
 func _init(main) -> void:
 	m = main
@@ -131,6 +140,8 @@ func _init(main) -> void:
 func _process(dt: float) -> void:
 	if acabou:
 		return
+	_quadro_longo()
+	_entrada_registro()
 	t += dt
 	if entrou_t < 0.0 and t > ESPERA_MAX:
 		print("CELULAR FALHOU: não entrou no servidor em %d s (%s)" % [ESPERA_MAX, ultimo_estado])
@@ -158,6 +169,8 @@ func _process(dt: float) -> void:
 			pos = Vector2(m.heroi.position.x, m.heroi.position.z)
 			print("CELULAR entrou no servidor em %.1f s" % t)
 		return
+	if _na_capa(on):
+		return
 	if modo == "passeio":
 		if banco_i < BANCO.size() and t - entrou_t >= AQUECE + dur - BANCO_S:
 			_bancada(dt)
@@ -165,9 +178,8 @@ func _process(dt: float) -> void:
 			_andar(dt)
 	else:
 		_jogar(dt)
-	if t - entrou_t < AQUECE:
-		return
-	_medir(dt)
+	if t - entrou_t >= AQUECE and t - jogo_desde >= AQUECE: # AQUECE s depois de conectar e depois de a capa sair
+		_medir(dt)
 	if t - entrou_t >= AQUECE + dur:
 		_terminar("")
 
@@ -197,6 +209,98 @@ func _andar(dt: float) -> void:
 		etapa = (etapa + 1) % passeio.size()
 		etapa_t = 0.0
 
+# A capa na tela depois de conectar (2026-12-08, Galaxy A15 do Test Lab): o robô contava "entrou" na conexão, mas o
+# celular ficou ~100 s num quadro parado montando a entrada, a conexão caiu (wsl_peer "ready_state != STATE_OPEN") e o
+# jogo voltou para a tela inicial. O robô seguiu andando e medindo atrás da capa por 10 minutos (e o Auto, que não mexe
+# com a capa na tela, ficou no degrau 0). Agora, com a capa na tela, ele não anda nem mede: espera o jogo aparecer e, se
+# o botão Entrar voltou, toca de novo, como o jogador faria. Cada volta fica nos problemas e no relatório.
+var capa_desde := -1.0 # t em que a capa apareceu (-1 = o jogo está na tela)
+var capa_s := 0.0 # s com a capa na tela depois de conectar
+var capa_voltas := 0 # vezes que a tela inicial voltou (o botão Entrar apareceu de novo)
+var _capa_entrar := false # nesta capa o botão Entrar já apareceu
+var jogo_desde := -1000.0 # t em que a capa saiu da tela (os primeiros AQUECE s do jogo também ficam fora da medida)
+
+func _na_capa(on) -> bool:
+	if not (on.capa and on.capa.visible):
+		if capa_desde >= 0.0:
+			capa_s += t - capa_desde
+			print("CELULAR jogo na tela t=%.0f s (capa por %.0f s)" % [t - entrou_t, t - capa_desde])
+			capa_desde = -1.0
+			jogo_desde = t
+			if m.heroi:
+				pos = Vector2(m.heroi.position.x, m.heroi.position.z) # o servidor pode ter posto o herói em outro lugar
+		return false
+	if capa_desde < 0.0:
+		capa_desde = t
+		_capa_entrar = false
+		print("CELULAR capa na tela t=%.0f s: %s | %s" % [t - entrou_t, on.carregando.text if on.carregando and on.carregando.visible else "",
+			on.aviso_login.text if on.aviso_login else ""])
+	var botao: bool = on.b_continuar != null and on.b_continuar.is_visible_in_tree()
+	if botao and not _capa_entrar:
+		_capa_entrar = true
+		capa_voltas += 1
+		var txt := "A tela inicial voltou depois de entrar (t=%.0f s): %s" % [t - entrou_t, on.titulo.text if on.titulo else ""]
+		print("CELULAR " + txt)
+		if problemas.size() < 20:
+			problemas.append(txt)
+	if botao and t - apertou_t > 3.0:
+		apertou_t = t
+		n_toques += 1
+		print("CELULAR toque %d em Entrar (t=%.0f s depois de conectar)" % [n_toques, t - entrou_t])
+		on.b_continuar.pressed.emit()
+	if t - entrou_t >= AQUECE + dur: # o tempo acabou com a capa na tela: o relatório sai assim mesmo
+		_terminar("a capa ficou na tela" if trechos.is_empty() else "")
+	return true
+
+# Quadros longos (2026-12-08, Galaxy A15 do Test Lab, celular sem nada guardado): ~68 s do fim do preparo até o primeiro
+# quadro do robô, ~16 s no toque em Entrar, ~45 s até o corpo da conta montar e mais ~100 s parado logo depois. O
+# registro do jogo não diz em quê. O tempo de cada quadro vem do relógio de verdade (o dt do _process é cortado nos
+# quadros longos e o t do robô quase não anda). Quadro de QUADRO_LONGO_MS ou mais sai no registro na hora, com o que
+# estava acontecendo: capa, aquecimento atrás dela (fase, corpos na fila), monstros e NPCs na fila de nascer, quantos
+# pipelines a placa montou desde o quadro longo anterior e os nós na cena. Os maiores vão no relatório.
+const QUADRO_LONGO_MS := 1000
+const LONGOS_MAX := 10
+var _q_us := 0
+var _pip_ant := 0
+var longos: Array = [] # {ms, t, onde}, do maior para o menor
+var n_longos := 0
+var _entrada_impressa := false
+
+func _quadro_longo() -> void:
+	var agora := Time.get_ticks_usec()
+	var ms := int((agora - _q_us) / 1000) if _q_us > 0 else 0
+	_q_us = agora
+	if ms < QUADRO_LONGO_MS:
+		return
+	n_longos += 1
+	var on = m.online
+	var aq = m.aquecer
+	var L = m.lentidao
+	var pip: int = L.pipelines_total() if L else -1 # só aqui: a leitura espera a linha do desenho
+	var fase := "parado"
+	if aq and aq.rodando:
+		fase = "fase %d, cobre %s, corpos %d" % [aq._fase, aq.cobre, aq._fila_corpos.size()]
+	elif aq and aq.feito:
+		fase = "feito"
+	var onde := "capa=%s cobrindo=%s aquecer=%s criar=%d pip=%d (+%d) nos=%d" % [on != null and on.capa != null and on.capa.visible,
+		on != null and on._cobrindo, fase, m._a_criar.size(), pip, pip - _pip_ant, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))]
+	_pip_ant = pip
+	print("CELULAR quadro longo %d ms (t=%.1f s): %s" % [ms, t, onde])
+	longos.append({"ms": ms, "t": snappedf(t, 0.1), "onde": onde})
+	longos.sort_custom(func(a, b): return a.ms > b.ms)
+	if longos.size() > LONGOS_MAX:
+		longos.resize(LONGOS_MAX)
+
+# A linha da entrada que o jogo manda para o servidor (lentidao.gd, tipo "entrada"), também no registro do celular: ms
+# desde que o app abriu em cada passo (toque, conectado, foto, fila, aquecer, capa), as partes do aquecimento
+# (aquecer.gd tempos: mostrar = montar tudo na frente da câmera, tela = os quadros com tudo na tela) e os pipelines.
+func _entrada_registro() -> void:
+	var L = m.lentidao
+	if _entrada_impressa or L == null or not L._entrada_mandada:
+		return
+	_entrada_impressa = true
+	print("CELULAR entrada %s aq=%s pip=%d" % [JSON.stringify(L._entrada), JSON.stringify(m.aquecer.tempos if m.aquecer else {}), L.pipelines_total()])
+
 # ---------- bancada de gráficos (fim do passeio) ----------
 func _bancada(dt: float) -> void:
 	banco_t += dt
@@ -212,10 +316,18 @@ func _bancada(dt: float) -> void:
 			gr.auto = false # o Auto não troca de degrau no meio da medida (volta no fim)
 		_banco_trocar(0)
 		return
-	if banco_nome == "" and banco_t >= BANCO_ASSENTA:
+	# o mato sorteado de novo (grama metade e a volta dela): só mede com ele pronto. Com a conta normal (1,3 ms por
+	# quadro) a nuvem levou 383 quadros, mais de 25 s a 15 FPS; enquanto espera (nada é medido), o robô dá ao mato até
+	# 15 ms a mais de conta por quadro, para ele acabar em poucos segundos.
+	if banco_nome == "" and _mato_montando():
+		var t0 := Time.get_ticks_usec()
+		while Time.get_ticks_usec() - t0 < 15000 and _mato_montando():
+			m.mato._trabalhar()
+	if banco_nome == "" and banco_t >= BANCO_ASSENTA and (not _mato_montando() or banco_t >= BANCO_ASSENTA + BANCO_MATO_MAX):
 		banco_nome = "banco:" + str(BANCO[banco_i])
+		banco_mede_de = banco_t
 		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, banco_nome, Engine.get_frames_per_second(), n100])
-	elif banco_nome != "" and banco_t >= BANCO_ASSENTA + BANCO_MEDE:
+	elif banco_nome != "" and banco_t >= banco_mede_de + BANCO_MEDE:
 		_banco_variante(str(BANCO[banco_i]), false)
 		_banco_trocar(banco_i + 1)
 
@@ -268,8 +380,68 @@ func _banco_variante(v: String, ligar: bool) -> void:
 				m._teste_desligar("interface")
 			else:
 				m._teste_religar()
+		"grama metade": # metade das touceiras do mato.gd (perto, samambaia e a camada de longe), sorteadas de novo
+			if m.mato:
+				if ligar:
+					_banco_grama_p = m.mato.P
+					var p: Dictionary = m.mato.P.duplicate()
+					for k in ["dens", "sam", "dens_l"]:
+						p[k] = float(p[k]) * 0.5
+					m.mato.P = p
+				elif _banco_grama_p != null:
+					m.mato.P = _banco_grama_p
+					_banco_grama_p = null
+				m.mato._limpar()
+		"tela numa camada":
+			_banco_uma_camada(ligar)
 	if not ligar and gr:
 		gr._aplicar_tela()
+
+# mato.gd ainda sorteando quadrados (fila ou um em andamento, perto ou longe)
+func _mato_montando() -> bool:
+	var mt = m.mato
+	if mt == null:
+		return false
+	for L in 2:
+		if not mt._fila[L].is_empty() or not mt._fazendo[L].is_empty():
+			return true
+	return false
+
+# Só na bancada: o desenho de todas as CanvasLayer visíveis da tela do jogo passa para uma camada só do RenderingServer
+# (os nós ficam onde estão: toque, esconder e mostrar seguem iguais). A ordem é a mesma do Godot entre camadas (layer,
+# depois a posição entre os irmãos e por fim o RID, renderer_viewport.h CanvasKey). Desfazer devolve cada desenho para a
+# camada dele.
+func _banco_uma_camada(ligar: bool) -> void:
+	var vp := get_viewport()
+	if not ligar:
+		for x in _banco_movidos:
+			if is_instance_valid(x[0]):
+				RenderingServer.canvas_item_set_parent(x[0].get_canvas_item(), x[1])
+				RenderingServer.canvas_item_set_draw_index(x[0].get_canvas_item(), x[0].get_index())
+		_banco_movidos.clear()
+		if _banco_tela.is_valid():
+			RenderingServer.viewport_remove_canvas(vp.get_viewport_rid(), _banco_tela)
+			RenderingServer.free_rid(_banco_tela)
+			_banco_tela = RID()
+		return
+	var camadas: Array = []
+	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if c.get_viewport() == vp and c.visible and c.transform == Transform2D.IDENTITY and not c.follow_viewport_enabled:
+			camadas.append([c.layer, c.get_index(), c.get_canvas().get_id(), c])
+	camadas.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
+	_banco_tela = RenderingServer.canvas_create()
+	RenderingServer.viewport_attach_canvas(vp.get_viewport_rid(), _banco_tela)
+	RenderingServer.viewport_set_canvas_stacking(vp.get_viewport_rid(), _banco_tela, camadas[0][0] if not camadas.is_empty() else 1, 0)
+	var n := 0
+	for k in camadas:
+		var c: CanvasLayer = k[3]
+		for f in c.get_children():
+			if f is CanvasItem:
+				RenderingServer.canvas_item_set_parent(f.get_canvas_item(), _banco_tela)
+				RenderingServer.canvas_item_set_draw_index(f.get_canvas_item(), n)
+				_banco_movidos.append([f, c.get_canvas()])
+				n += 1
+	print("CELULAR tela numa camada: %d camadas, %d desenhos movidos" % [camadas.size(), n])
 
 # contorno de desenho de todo mundo à vista: o segundo passe da roupa, da arma e dos monstros (main.gd sem_contornos) e
 # a casca do corpo (superfície "(Outline)" do VRoid), trocada por um material que não desenha nada (como o NPC de longe)
@@ -480,6 +652,33 @@ func _medir(dt: float) -> void:
 			fps_min = min(fps_min, Engine.get_frames_per_second())
 	if int(t) % 30 == 0 and int(t - dt) % 30 != 0:
 		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, nome, Engine.get_frames_per_second(), n100])
+		print("CELULAR auto t=%.0f s %s" % [t - entrou_t, JSON.stringify(_auto_por_dentro())])
+
+# O Auto por dentro (2026-12-08: no Galaxy A15 do Test Lab ele ficou no degrau 0 os 10 minutos a 15-20 FPS, e a conta
+# dele, testada com esses números, desce até o degrau 4): o que segura cada janela de AUTO_S (grafico.gd _process) e o
+# que decidir() quer com os números de agora. Só lê; o _motivo que decidir() escreve volta como estava.
+func _auto_por_dentro() -> Dictionary:
+	var gr = m.grafico if m else null
+	if gr == null:
+		return {}
+	var on = m.online
+	var L = m.lentidao
+	var term := int(L.term) if L else -1
+	var folga := float(L.folga) if L else -1.0
+	var bat := float(L.bat) if L else -1.0
+	var t_bom: float = gr._tempo - gr._tranco_t
+	var fps: float = (gr._quadros - gr._tranco_n) / t_bom if t_bom > 1.0 else -1.0
+	var motivo: String = gr._motivo
+	var quer: int = gr.decidir(gr.degrau, -1.0, term, folga, bat, fps)
+	var quer_motivo: String = gr._motivo
+	gr._motivo = motivo
+	return {"auto": gr.auto, "degrau": gr.degrau, "degraus": gr.degraus(), "hz": gr.hz, "hz_agora": gr.ler_hz(), "limite": int(gr.P.get("fps", 0)),
+		"max_fps": Engine.max_fps, "janelas": gr._janelas, "t_auto": snappedf(gr._t_auto, 0.1), "fps_janela": snappedf(fps, 0.1),
+		"trancos": gr._tranco_n, "quer": quer, "quer_motivo": quer_motivo, "motivo": motivo, "sem_40": gr._sem_40,
+		"desceu_s": snappedf(Time.get_ticks_msec() / 1000.0 - gr._desceu_em, 1.0), "etapa": m.etapa, "heroi": m.heroi != null,
+		"cobrindo": bool(on._cobrindo) if on else null, "capa": bool(on.capa.visible) if on and on.capa else null,
+		"aquecer": bool(m.aquecer.cobre) if m.aquecer else null, "term": term, "folga": folga, "bat": bat,
+		"processa": gr.is_processing(), "na_arvore": gr.is_inside_tree(), "pausado": get_tree().paused, "escala_tempo": Engine.time_scale}
 
 static func _pct(a: PackedFloat32Array, q: float) -> float:
 	if a.is_empty():
@@ -513,13 +712,15 @@ func _terminar(erro: String) -> void:
 		"grafico": cfg.get_value("config", "grafico", -1), "entrou_s": snappedf(entrou_t, 0.1),
 		"fps": snappedf(q / max(s, 0.001), 0.1), "fps_min": snappedf(fps_min, 1.0) if fps_min < 999.0 else null, "segundos": roundi(s), "quadros": q,
 		"travadas": {"acima100": n100, "acima250": n250, "acima1000": n1000, "piores": travadas}, "trechos": tr,
-		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro}
+		"mem_max": roundi(mem_max), "nos_max": nos_max, "vmem_max": roundi(vmem_max), "erro": erro,
+		"capa": {"voltas": capa_voltas, "s": roundi(capa_s + (t - capa_desde if capa_desde >= 0.0 else 0.0))},
+		"longos": {"n": n_longos, "piores": longos}}
 	# com que qualidade terminou: nível, Auto e o degrau dele (0 = cheio), escala 3D, sombra e limite de FPS
 	var gr = m.grafico if m else null
 	if gr:
 		r["qualidade"] = {"nivel": int(gr.nivel), "auto": bool(gr.auto), "degrau": int(gr.degrau), "degraus": int(gr.degraus()),
 			"escala": snappedf(float(gr.P.get("escala", 1.0)), 0.01), "sombra": snappedf(float(gr.P.get("sombra_dist", 0.0)), 0.1) if gr.P.get("sombra", true) else 0.0,
-			"fps": int(Engine.max_fps)}
+			"fps": int(Engine.max_fps), "por_dentro": _auto_por_dentro()}
 	if modo != "passeio":
 		var hi: Dictionary = m.P.hist_info if m.P else {}
 		r["missoes"] = {"feitas": feitas, "puladas": puladas, "toques": n_toque, "agora": str(hi.get("texto", "")),
@@ -530,7 +731,9 @@ func _terminar(erro: String) -> void:
 		var x: Dictionary = tr[n]
 		print("CELULAR trecho ", JSON.stringify({"nome": n, "fps": x.fps, "p50": x.p50, "p95": x.p95, "gpu": x.gpu, "gpu_max": x.gpu_max,
 			"cpu": x.cpu, "proc": x.proc, "cham": x.cham, "tri": x.tri, "obj": x.obj, "seg": x.seg, "degraus": x.degraus}))
-	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "qualidade": r.get("qualidade", {})}))
+	print("CELULAR qualidade ", JSON.stringify({"fps": r.fps, "placa": r.placa, "vmem_max": r.vmem_max, "mem_max": r.mem_max, "capa": r.capa, "qualidade": r.get("qualidade", {})}))
+	for x in longos:
+		print("CELULAR longo ", JSON.stringify(x))
 	print("CELULAR fim ", JSON.stringify(r))
 	var agora := int(Time.get_unix_time_from_system() * 1000.0)
 	var rel := {"turno": str(config().get("turno", "tl")).substr(0, 40), "tipo": "celular", "fisico": true,

@@ -1,5 +1,5 @@
 // Gráficos (André 2026-12-08, "passar para gráficos"): resumo do "GPU PROFILE" do motor no logcat de um celular de
-// verdade. Só o robô do Firebase Test Lab abre o jogo com --profile-gpu (plugin fundo, TesteLoop.java); com ele o
+// verdade. Só o robô do Firebase Test Lab abre o jogo com --gpu-profile (plugin fundo, TesteLoop.java); com ele o
 // Godot escreve no log, a cada segundo, quanto cada etapa do desenho levou na placa de vídeo (média dos quadros
 // daquele segundo): sombras, opacos, transparentes, céu... Aqui sai a média por trecho do passeio do robô (vila,
 // estrada, caça), para saber onde a placa gasta em cada celular antes de mexer no visual.
