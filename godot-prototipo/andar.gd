@@ -377,7 +377,7 @@ func _vai(nx: float, nz: float) -> bool:
 		no_relevo = true
 		return false
 	# névoa encantada (zona que a missão principal ainda não abriu): para na borda, sem "corrigir" do servidor
-	if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z):
+	if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z) and T.dentro_caverna(x, z, y + 0.3).is_empty(): # na caverna a névoa de cima não vale (o servidor também)
 		nevoa.bateu(nx, nz) # "Conclua a missão X para desbloquear" (André 2026-11-11)
 		no_relevo = true # névoa não é parede de escalar (André 2026-11-11: o herói subia nela "andando esquisito" e entrava)
 		return false
@@ -585,9 +585,37 @@ var _sonda_parede := true
 func passo(dt: float, mx: float, mz: float, correr: bool, livre: bool, vel_k := 1.0) -> void:
 	var n: int = max(1, ceili(dt / SUBPASSO - 0.001))
 	for i in n:
+		var x0 := x
+		var y0 := y
+		var z0 := z
+		var na_dg := na_dungeon(x0, z0, y0)
 		_sonda_parede = i == n - 1
 		_passo(dt / n, mx, mz, correr, livre, vel_k)
+		# dungeon (André 2026-12-08: "caí num buraco estranho e fui teleportado pra fora"): nada (escalada, empurrão,
+		# arrancada) leva o herói para dentro da rocha dela. Lá o chão é o alto do morro e ele aparecia lá em cima
+		if na_dg and rocha_da_dungeon(x, z):
+			x = x0
+			z = z0
+			if y > y0 + 0.5:
+				y = y0
+			bloqueado = true
 	_sonda_parede = true
+
+# dentro de uma dungeon de grade (abaixo do teto dela)
+func na_dungeon(px: float, pz: float, py: float) -> bool:
+	if T.dungeons.is_empty():
+		return false
+	var d: Dictionary = T.no_dungeon(px, pz)
+	return not d.is_empty() and py + 0.3 < float(d.topo) - 0.2
+
+# rocha de uma dungeon: dentro da caixa dela, fora da grade aberta e fora dos túneis das grutas
+func rocha_da_dungeon(px: float, pz: float) -> bool:
+	if not T.no_dungeon(px, pz).is_empty() or not T.no_tunel(px, pz).is_empty():
+		return false
+	for D in T.dungeons:
+		if (D.caixa as Rect2).has_point(Vector2(px, pz)):
+			return true
+	return false
 
 func _passo(dt: float, mx: float, mz: float, correr: bool, livre: bool, vel_k := 1.0) -> void:
 	if esc != null:
@@ -1120,7 +1148,7 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 		var nx := x + sin(ry) * d
 		var nz := z + cos(ry) * d
 		var L: Dictionary = T.no_lago(nx, nz)
-		if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z): # de barco também não entra na névoa
+		if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z) and T.dentro_caverna(x, z, y + 0.3).is_empty(): # de barco também não entra na névoa (na caverna a de cima não vale)
 			nevoa.bateu(nx, nz)
 			L = {}
 		var pode: bool = not L.is_empty() and float(L.fundo) >= fundo_min
@@ -1131,7 +1159,7 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 				nx = x + sin(ry) * d
 				nz = z + cos(ry) * d
 				L = T.no_lago(nx, nz)
-				if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z):
+				if nevoa and nevoa.fechado(nx, nz) and not nevoa.fechado(x, z) and T.dentro_caverna(x, z, y + 0.3).is_empty(): # na caverna a névoa de cima não vale (o servidor também)
 					L = {}
 			var depois := _navio_em_terra(nx, nz, ry)
 			pode = not L.is_empty() and (depois == 0 or depois < antes)
