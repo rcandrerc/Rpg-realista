@@ -1940,11 +1940,19 @@ func _apagar(no: Node3D, some: bool, dt: float) -> void:
 			q.transparency = k
 
 # portas: a folha abre quando o herói chega perto e fecha quando ele sai
+# FPS (Poco do André, 08/12: 3 a 4,6 ms a cada terreno que muda; os clãs bot constroem o tempo todo): antes passava por
+# todas as peças de todos os terrenos (~2 mil, como_peca em cada uma). Agora só pelas peças dos tipos que são porta, do
+# índice por tipo (_pecas_do_tipo, refeito quando alguma peça muda). As mesmas folhas; a ordem da lista não importa
+# (_mexer_portas mexe em cada folha sozinha)
 func _achar_portas() -> void:
 	_portas.clear()
-	for id in lotes:
-		for p in lotes[id].pecas:
-			if como_peca(p.k) == "porta" and p.get("no") and is_instance_valid(p.no):
+	_pecas_do_tipo("") # (refaz o índice se alguma peça mudou)
+	for k in _por_tipo:
+		if como_peca(k) != "porta":
+			continue
+		for e in _por_tipo[k]:
+			var p: Dictionary = e[1]
+			if p.get("no") and is_instance_valid(p.no):
 				var f = p.no.find_child("folha", true, false)
 				if f:
 					_portas.append(f)
@@ -2306,26 +2314,16 @@ var _grama_ret := {} # MultiMeshInstance3D -> retângulo no chão (x, z)
 # 2026-11-05 (André: "o chão continua com grama"): cada pedaço de grama (24 m) pega vários terrenos. A conta refazia o
 # pedaço a partir da grama original olhando só o terreno que chegou, e devolvia a grama embaixo das casas dos vizinhos
 # (o último terreno a chegar ganhava). Agora a conta olha todos os terrenos de uma vez, sempre que um deles muda.
+# FPS (Poco do André, 08/12: 9 a 11 ms a cada terreno que muda; no PC, com 85 terrenos, 9 ms): a grama de folhinhas
+# (montar_grama) saiu do jogo (André 2026-11-10) e as listas da grama ficaram vazias, mas a conta ainda montava o
+# retângulo de todas as peças de todos os terrenos para ela. Agora as caixas, os canteiros e as peças só são montados
+# quando há um pedaço de grama para conferir (_tapas_grama). E as samambaias: a lista dos terrenos cheios é guardada;
+# igual à da última vez, cada samambaia já está como devia (só esta conta mexe nelas) e nada é refeito. Mudou, só a
+# que troca de estado (_tapa) é escrita de novo. O que fica tapado e o que fica à vista é o mesmo de antes
+var _cheios_antes = null # a lista de retângulos dos terrenos cheios na última passada (null = nunca passou)
 func _grama_sob_horta(_L = null) -> void:
 	if m.get("grama_pedacos") == null:
 		return
-	var caixas: Array = []
-	var celulas := {}
-	# nada de grama furando a fundação, o piso ou os móveis; o retângulo de cada peça (menos o telhado, que fica no
-	# alto) tapa a grama embaixo, com uma folga de 15 cm
-	var tampas: Array = []
-	for id in lotes:
-		var L: Dictionary = lotes[id]
-		var l: Dictionary = L.def
-		caixas.append(Rect2(float(l.x0) - 1.0, float(l.z0) - 1.0, float(l.x1) - float(l.x0) + 2.0, float(l.z1) - float(l.z0) + 2.0))
-		var ra := _ret_area(L.get("area"))
-		if not ra.is_empty(): # horta na área comum da base do clã
-			caixas.append(Rect2(float(ra.x0) - 1.0, float(ra.z0) - 1.0, float(ra.x1) - float(ra.x0) + 2.0, float(ra.z1) - float(ra.z0) + 2.0))
-		for c in L.horta:
-			celulas[Vector2i(L.horta[c].i, L.horta[c].j)] = true
-		for p in L.pecas:
-			if tipo_peca(p.k) != "telhado" and D.construcoes.has(p.k):
-				tampas.append(ret_peca(p.k, p.x, p.z, p.r).grow(0.15))
 	# samambaias do vila.glb nas Terras (main.gd fetos_terras, André 2026-11-13: "ainda tem planta sobressaindo na
 	# terra arada"): a que encosta num terreno com obra ou horta some; o terreno saiu ou ficou vazio, ela volta
 	var cheios: Array = []
@@ -2334,14 +2332,23 @@ func _grama_sob_horta(_L = null) -> void:
 		if not (L.pecas.is_empty() and L.horta.is_empty()):
 			var l: Dictionary = L.def
 			cheios.append(Rect2(float(l.x0), float(l.z0), float(l.x1) - float(l.x0), float(l.z1) - float(l.z0)))
-	for f in m.get("fetos_terras") if m.get("fetos_terras") != null else []:
-		var tapa := false
-		for R in cheios:
-			if R.intersects(f.r):
-				tapa = true
-				break
-		(f.mm as MultiMesh).set_instance_transform(f.i, Transform3D(Basis().scaled(Vector3.ZERO), f.t.origin) if tapa else f.t)
+	var fetos: Array = m.get("fetos_terras") if m.get("fetos_terras") != null else []
+	if _cheios_antes == null or cheios != _cheios_antes or (not fetos.is_empty() and not fetos[0].has("_tapa")):
+		_cheios_antes = cheios
+		for f in fetos:
+			var tapa := false
+			for R in cheios:
+				if R.intersects(f.r):
+					tapa = true
+					break
+			if f.get("_tapa") != tapa: # (sem _tapa: nunca escrita aqui; escreve)
+				f["_tapa"] = tapa
+				(f.mm as MultiMesh).set_instance_transform(f.i, Transform3D(Basis().scaled(Vector3.ZERO), f.t.origin) if tapa else f.t)
 	# a grama da vila e a das clareiras da mata (os lotes ficam perto da mata: era a que ainda furava o piso)
+	var caixas: Array = []
+	var celulas := {}
+	var tampas: Array = []
+	var montou := false
 	for g in m.grama_pedacos + m.get("grama_mata") if m.get("grama_mata") != null else m.grama_pedacos:
 		if not is_instance_valid(g) or g.multimesh == null:
 			continue
@@ -2349,6 +2356,9 @@ func _grama_sob_horta(_L = null) -> void:
 		var n := mm.instance_count
 		if n == 0:
 			continue
+		if not montou:
+			montou = true
+			_tapas_grama(caixas, celulas, tampas)
 		# o retângulo e o buffer de antes são lidos da placa uma vez por pedaço (get_aabb e buffer fazem o jogo esperar o
 		# desenho) e ficam guardados; o retângulo de antes vale sempre (a grama tapada encolhe, mas o lugar é o mesmo)
 		var rb: Rect2
@@ -2403,6 +2413,23 @@ func _grama_sob_horta(_L = null) -> void:
 			mm.buffer = buf
 		if not mexeu:
 			_grama_original.erase(g)
+
+# as caixas dos terrenos (e da área da base), os canteiros e o retângulo de cada peça que tapa a grama do _grama_sob_horta
+func _tapas_grama(caixas: Array, celulas: Dictionary, tampas: Array) -> void:
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		var l: Dictionary = L.def
+		caixas.append(Rect2(float(l.x0) - 1.0, float(l.z0) - 1.0, float(l.x1) - float(l.x0) + 2.0, float(l.z1) - float(l.z0) + 2.0))
+		var ra := _ret_area(L.get("area"))
+		if not ra.is_empty(): # horta na área comum da base do clã
+			caixas.append(Rect2(float(ra.x0) - 1.0, float(ra.z0) - 1.0, float(ra.x1) - float(ra.x0) + 2.0, float(ra.z1) - float(ra.z0) + 2.0))
+		for c in L.horta:
+			celulas[Vector2i(L.horta[c].i, L.horta[c].j)] = true
+		# nada de grama furando a fundação, o piso ou os móveis; o retângulo de cada peça (menos o telhado, que fica no
+		# alto) tapa a grama embaixo, com uma folga de 15 cm
+		for p in L.pecas:
+			if tipo_peca(p.k) != "telhado" and D.construcoes.has(p.k):
+				tampas.append(ret_peca(p.k, p.x, p.z, p.r).grow(0.15))
 
 var _mats_terra := {}
 func _mat_terra(molhada: bool) -> StandardMaterial3D:

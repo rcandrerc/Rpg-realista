@@ -128,10 +128,30 @@ func fechada_em(x: float, z: float) -> Dictionary:
 		return {}
 	if m.arena_pvp and m.arena_pvp.livre_em(x, z): # na Arena PvP a névoa não vale (arena_pvp.gd, shared/arena.js)
 		return {}
-	for Z in H.get("zonas", []):
-		if not Z.get("selo", false) and not liberado(str(Z.id)) and na_zona(Z, x, z):
+	for Z in _zonas_fechadas():
+		if na_zona(Z, x, z):
 			return Z
 	return {}
+
+# FPS (Poco do André, 08/12): andando, o andar.gd pergunta fechado() umas 13 vezes por quadro, e cada pergunta passava
+# pelas 14 zonas conferindo a missão de cada uma (liberado: progresso, nível, ~20 contas por zona, ~170 por quadro).
+# Quais zonas ainda estão fechadas só muda quando muda o que o liberado() olha (conexão, progresso da história e nível):
+# com essa chave guardada, a pergunta passa só pelas fechadas, na mesma ordem de H.zonas (a mesma resposta de antes)
+var _fech_chave: Array = []
+var _fech: Array = [] # zonas ainda na névoa (sem selo), na ordem de H.zonas
+func _zonas_fechadas() -> Array:
+	var h = m.P.prog.get("hist")
+	var d: bool = h is Dictionary
+	var ligado: bool = m.online and m.online.ligado # (o mesmo teste do hist())
+	var ch: Array = [ligado, d, h.get("p") if d else null, h.get("ac") if d else null, h.get("e") if d else null,
+		m.P.prog.get("nivel", 1)]
+	if ch != _fech_chave:
+		_fech_chave = ch
+		_fech = []
+		for Z in H.get("zonas", []):
+			if not Z.get("selo", false) and not liberado(str(Z.id)):
+				_fech.append(Z)
+	return _fech
 
 func fechado(x: float, z: float) -> bool:
 	return not fechada_em(x, z).is_empty()
