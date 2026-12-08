@@ -6,6 +6,7 @@ const RoupaTroca = preload("res://roupa_troca.gd")
 const CabeloTroca = preload("res://cabelo_troca.gd")
 const E = preload("res://estado.gd")
 const PoseMontada = preload("res://pose_montada.gd")
+const Punho = preload("res://punho.gd")
 
 var corpo: Node3D
 var esq: Skeleton3D
@@ -35,6 +36,7 @@ var cav_anim: AnimationPlayer
 var cav_atual := ""
 var montado := false
 var _pose: SkeletonModifier3D
+var _punho: SkeletonModifier3D
 var _passo := 0.0
 const CAV_ESC := 0.27
 const SELA := 0.45 # quanto o corpo sobe na sela
@@ -130,6 +132,10 @@ func _ready() -> void:
 	cabeca = BoneAttachment3D.new()
 	cabeca.bone_name = humano.get("head", "J_Bip_C_Head")
 	esq.add_child(cabeca)
+	# dedos fechados em volta do cabo da arma
+	_punho = Punho.new()
+	esq.add_child(_punho)
+	_punho.preparar(esq)
 	for m in corpo.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -218,6 +224,7 @@ const PASSO_ANDAR := 1.02
 const PASSO_TROTE := 1.47
 const PASSO_CORRER := 3.89
 func mover(m: float, em_luta: bool, vel := -1.0) -> void:
+	_process_punho()
 	if montado:
 		_cavalgar(m, vel)
 		return
@@ -650,6 +657,8 @@ func vestir(equip: Dictionary) -> void:
 				if int(arma.rar) >= 5:
 					_brilho(m, Color(1, 0.3, 0.3))
 			c.queue_free()
+		if arma is Dictionary and arma_no:
+			_empunhar(arma_no, String(arma.base))
 	_brilho_aprimorado(int(arma.get("up", 0)) if arma is Dictionary else 0)
 	var ap: Dictionary = E.s.get("aparencia", {})
 	var el = equip.get("elmo")
@@ -909,3 +918,25 @@ func _brilho_aprimorado(up: int) -> void:
 	f.mesh = q
 	arma_no.add_child(f)
 	_faiscas = f
+
+
+# empunhadura: o cabo atravessa o punho fechado (de lado a lado da mão, não ao longo dos dedos)
+# e a lâmina sai do lado do polegar. Medido no espaço do osso da mão direita da Yukmei:
+# dedos para -X, palma para -Y, indicador em +Z.
+const PEGA_PONTO := Vector3(-0.05, -0.028, -0.004) # meio do punho fechado
+const PEGA_CABO := {"espada": 0.09, "montante": 0.09, "cajado": 0.2, "adagas": 0.16} # do encaixe antigo até o meio do cabo
+var pega_giro := {"espada": 90.0, "montante": 90.0, "cajado": 0.0, "adagas": 90.0} # giro da lâmina em volta do próprio eixo
+func _empunhar(a: Node3D, base: String) -> void:
+	var p := a.position + Vector3(float(PEGA_CABO.get(base, 0.08)), 0, 0)
+	var giro := Basis(Vector3.RIGHT, deg_to_rad(float(pega_giro.get(base, 0.0))))
+	var t := Transform3D(Basis(Vector3.UP, PI * 0.5) * giro, PEGA_PONTO) * Transform3D(Basis(), -p) * a.transform
+	a.transform = t
+
+
+# fecha a mão que segura arma (a esquerda só com as adagas)
+func _process_punho() -> void:
+	if _punho == null:
+		return
+	var na_mao := arma_no != null and arma_no.visible and not arma_guardada
+	_punho.direita = na_mao
+	_punho.esquerda = na_mao and arma_e != null

@@ -37,6 +37,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Cavalos (`modelos/montaria/Horse.fbx`): LowPoly Animated Animals (Quaternius, CC0); pose de montaria em `pose_montada.gd`.
 - Pasto da vila (`modelos/animais/`: vaca, ovelha, porco, lhama): LowPoly Animated Animals (Quaternius, CC0).
 - Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
+- Texturas dos efeitos das magias (texturas/fx): Kenney Particle Pack (CC0), do repositório New-Game-Anime-fontes (pacotes_cc0/kenney_particle-pack).
 - Sons das habilidades (`sons/esp_*`, `q_*`, `faisca_*`, `acerto_*`, `explosao`, `pouso_forte`): os mesmos do jogo 3D
   (`godot-prototipo/sons`, CC0/Pixabay), créditos em `sons/LICENCAS-jogo3d.md`.
 - Animações: Mixamo. Fonte: Alegreya Sans (OFL). Arma: espada e cajado do jogo (`equip2/armas3_r*.glb`).

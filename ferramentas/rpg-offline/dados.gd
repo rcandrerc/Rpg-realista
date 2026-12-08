@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Efeitos das magias com textura de verdade (pacote CC0 da Kenney): a Bola de Fogo é uma chama com rastro de fogo, e a explosão solta labaredas, brasas, fumaça e deixa o chão queimado.",
 		"Raios da Chuva Arcana viraram relâmpagos que piscam, com clarão e faíscas no chão.",
 		"Onda de choque é um anel esfumado no chão; coluna de luz (Cura e outras) tem riscos de energia subindo; Lança Arcana solta clarão e faíscas ao longo do feixe; a mão junta energia girando antes da magia.",
+		"Armas encaixadas de verdade na mão: o cabo atravessa o punho fechado (antes ficava ao longo dos dedos, por cima da mão) e os dedos fecham em volta dele. Vale para espada, montante, cajado e as duas adagas.",
 	]],
 	["Novidades de 8 de dezembro (rodada 21)", [
 		"Na vila a arma fica guardada nas costas (as adagas na cintura). Ao golpear ela saca na hora, e volta às costas depois de uns segundos.",
