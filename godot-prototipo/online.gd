@@ -776,7 +776,10 @@ func meu(j: Dictionary) -> void:
 			m.heroi_anim.play("morrer", 0.1)
 	elif h.morto > 0.0:
 		h.morto = 0.0
-		m.mov.por_em(Vector3(float(j.x), float(j.y), float(j.z)))
+		# renasceu na fogueira da dungeon (shared/corrida.js, André 2026-12-08: "saí do lado de fora da dungeon"): debaixo
+		# da terra vale a altura que o servidor mandou; sem ela o chão era o da superfície, lá em cima da rocha
+		var rp := Vector3(float(j.x), float(j.y), float(j.z))
+		m.mov.por_em(rp, not m.terreno.dentro_caverna(rp.x, rp.z, rp.y + 0.3).is_empty())
 		m.heroi.position = m.mov.posicao()
 		m.cam.colocar(m.heroi.position) # pode ter renascido longe (totem de teleporte, cama)
 		m.heroi_anim.play("parada", 0.2)
