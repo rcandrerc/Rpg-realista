@@ -1302,9 +1302,11 @@ func _j_cacadas() -> void:
 	var bc := _botao("Tocar o sino" if falta_c == 0 else "Volta em %dh %02dmin" % [falta_c / 3600, (falta_c / 60) % 60], jogo.comecar_cerco, nv_ok and falta_c == 0 and jogo.lugar == "vila" and jogo.cerco.is_empty())
 	bc.custom_minimum_size = Vector2(200, 50)
 	lc.add_child(bc)
+	var lc_l := _rolagem(v)
 	for m in c.lista:
-		var linha := HBoxContainer.new()
-		v.add_child(linha)
+		var linha := _cartao()
+		lc_l.add_child(linha.get_parent())
+		linha.add_child(_fig_cacada(m))
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
@@ -1327,6 +1329,36 @@ func _j_cacadas() -> void:
 			refazer(), m.feito and not m.pego)
 		b.custom_minimum_size = Vector2(190, 54)
 		linha.add_child(b)
+
+# figura do pedido: o monstro (caçar/procurado), o item (encomenda), a chave (masmorra) ou o recurso
+func _fig_cacada(m: Dictionary) -> Control:
+	var tipo := String(m.get("tipo", ""))
+	if tipo == "entregar":
+		return _celula({"id": String(m.alvo), "q": int(m.qtd)}, func(): pass, false, 64)
+	if tipo == "masmorra":
+		return _celula({"id": "chave_%d" % int(m.alvo), "q": 1}, func(): pass, false, 64)
+	if tipo == "coletar":
+		var t := clampi(int(E.s.mundo), 0, D.MUNDOS.size() - 1)
+		var rid := "minerio_" + String(D.MINERIOS[t]) if String(m.alvo) == "mineracao" else ("madeira_" + String(D.MADEIRAS[t]) if String(m.alvo) == "lenhador" else String(D.MUNDOS[t].erva))
+		if D.ITENS.has(rid):
+			return _celula({"id": rid, "q": 1}, func(): pass, false, 64)
+	var id_m := ""
+	if tipo == "procurado":
+		id_m = String(m.get("mod", ""))
+	elif tipo in ["matar", "elite"]:
+		var mu: Dictionary = D.MUNDOS[clampi(int(m.alvo), 0, D.MUNDOS.size() - 1)]
+		id_m = String(mu.monstros[0]) if tipo == "matar" else String(mu.monstros[mu.monstros.size() - 1])
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(64, 64)
+	p.add_theme_stylebox_override("panel", _moldura(Color(1, 0.35, 0.3) if tipo == "procurado" else Color(0.55, 0.42, 0.3), Color(0.13, 0.1, 0.08, 0.95), 2))
+	var tr := TextureRect.new()
+	tr.texture = _tex_monstro(id_m)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.position = Vector2(3, 3)
+	tr.size = Vector2(58, 58)
+	p.add_child(tr)
+	return p
 
 func _entregar(m: Dictionary) -> void:
 	if E.entregar_encomenda(m):
