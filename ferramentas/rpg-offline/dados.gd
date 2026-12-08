@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Bênção do dia: cada dia da semana tem um bônus (ouro, experiência, mineração, sorte, masmorras, colheita, elites).",
 		"3 companheiros novos na loja: Parassaurolofo, Estegossauro e Apatossauro.",
 		"Transformar arma: na mochila, troque o tipo de uma arma mantendo raridade, aprimoramento e gemas.",
+		"Fusão na Forja: 3 peças da mesma raridade viram 1 da raridade seguinte, até Mítico.",
 		"Expedições: no Quadro de Caçadas, mande um companheiro explorar por 30 min, 2 h ou 8 h (até com o jogo fechado).",
 	]],
 	["Novidades de 8 de dezembro", [

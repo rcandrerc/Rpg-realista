@@ -532,6 +532,45 @@ static func desmontar(i: int) -> Dictionary:
 	mexeu()
 	return r
 
+# ---------------- fusão: 3 peças da mesma raridade viram 1 da raridade acima (as gemas voltam) ----------------
+static func fusao_custo(rar: int) -> int:
+	return [300, 1500, 6000, 25000, 100000][clampi(rar, 0, 4)]
+
+# índices (na mochila) das 3 peças mais fracas daquela raridade
+static func fusao_pecas(rar: int) -> Array:
+	var lista := []
+	for i in s.mochila.size():
+		var it = s.mochila[i]
+		if it is Dictionary and it.get("eq", false) and int(it.rar) == rar:
+			lista.append(i)
+	lista.sort_custom(func(a, b): return int(s.mochila[a].nv) < int(s.mochila[b].nv))
+	return lista.slice(0, 3) if lista.size() >= 3 else []
+
+static func fundir_pecas(rar: int) -> Dictionary:
+	var idx := fusao_pecas(rar)
+	if idx.is_empty() or rar >= D.RAR.size() - 1 or int(s.ouro) < fusao_custo(rar):
+		return {}
+	var nv := 1
+	var tier := 0
+	var bases := []
+	for i in idx:
+		var it: Dictionary = s.mochila[i]
+		nv = maxi(nv, int(it.nv))
+		tier = maxi(tier, int(it.get("tier", 0)))
+		bases.append(String(it.base))
+		for g in it.get("gemas", []):
+			if String(g) != "":
+				dar_item(String(g), 1)
+	idx.sort()
+	idx.reverse()
+	for i in idx:
+		s.mochila.remove_at(i)
+	s.ouro = int(s.ouro) - fusao_custo(rar)
+	var novo := gerar_equip(bases.pick_random(), nv, rar + 1, tier)
+	dar_equip(novo)
+	mexeu()
+	return novo
+
 # ---------------- companheiros: sobem de nível lutando (até 20) ----------------
 const PET_NV_MAX := 20
 static func pet_nivel(id: String) -> int:

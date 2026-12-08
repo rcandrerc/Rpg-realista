@@ -1096,6 +1096,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Fusão", "Na Forja, aba Fusão: 3 peças da mesma raridade viram 1 da raridade seguinte (até Mítico), no maior nível das três. As gemas voltam."],
 	["Expedições", "No Quadro de Caçadas da vila, botão Expedições: mande um companheiro explorar um mundo por 30 minutos, 2 horas ou 8 horas (tempo real, até com o jogo fechado). Ele volta com materiais, ouro e, nas longas, runas e gemas."],
 	["Bênção do dia", "Cada dia da semana traz um bônus, mostrado embaixo do mapa na vila: domingo ouro, segunda experiência, terça mineração, quarta sorte, quinta masmorras, sexta colheita e corte, sábado elites."],
 	["Horta", "A oeste da praça da vila. Plante sementes de ervas nos 6 canteiros: elas crescem no tempo real, mesmo com o jogo fechado. Cada mundo aberto libera uma erva nova. Colher dá ervas para poções e pratos e experiência de colheita."],
@@ -1259,10 +1260,10 @@ func _mover(it: Dictionary, de: Array, para: Array, maximo: int) -> void:
 
 # ================= forja =================
 func _j_forja() -> void:
-	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar", "gemas", "desmontar"]:
+	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar", "gemas", "desmontar", "fusao"]:
 		aba = "fundir"
 	var v := _painel("Forja")
-	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"], ["gemas", "Gemas"], ["desmontar", "Desmontar"]], aba)
+	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"], ["gemas", "Gemas"], ["desmontar", "Desmontar"], ["fusao", "Fusão"]], aba)
 	match aba:
 		"fundir": _receitas(v, "forja")
 		"forjar": _forjar(v)
@@ -1270,6 +1271,34 @@ func _j_forja() -> void:
 		"reforjar": _aprimorar(v, true)
 		"gemas": _aprimorar(v, false, true)
 		"desmontar": _desmontar_aba(v)
+		"fusao": _fusao_aba(v)
+
+# fusão: 3 peças iguais em raridade viram 1 da raridade seguinte
+func _fusao_aba(v: Control) -> void:
+	v.add_child(_rotulo("Junte 3 peças da mesma raridade (as mais fracas da mochila) e ganhe 1 da raridade seguinte, no maior nível das três. As gemas voltam para a mochila.", 17, Color(0.8, 0.75, 0.65)))
+	var l := _rolagem(v)
+	for rar in D.RAR.size() - 1:
+		var idx := E.fusao_pecas(rar)
+		var qtd := 0
+		for it in E.s.mochila:
+			if it is Dictionary and it.get("eq", false) and int(it.rar) == rar:
+				qtd += 1
+		var linha := HBoxContainer.new()
+		l.add_child(linha)
+		var r := _rotulo("3 %s → 1 %s   ·   você tem %d   ·   %d ouro" % [D.RAR[rar].nome, D.RAR[rar + 1].nome, qtd, E.fusao_custo(rar)], 21, D.RAR[rar + 1].cor)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(r)
+		var b := _botao("Fundir", _fundir.bind(rar), not idx.is_empty() and int(E.s.ouro) >= E.fusao_custo(rar))
+		b.custom_minimum_size = Vector2(160, 52)
+		linha.add_child(b)
+
+func _fundir(rar: int) -> void:
+	var it := E.fundir_pecas(rar)
+	if not it.is_empty():
+		jogo.som("forja", 0.9)
+		E.aviso("Fusão: " + E.nome_item(it), E.cor_item(it))
+		E.salvar()
+	refazer()
 
 # desmontar: equipamento da mochila vira Essência, fragmentos e Pedra Rúnica (as gemas voltam)
 func _desmontar_aba(v: Control) -> void:
