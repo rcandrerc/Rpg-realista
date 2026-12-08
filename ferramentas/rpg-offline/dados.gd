@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 8 de dezembro (manhã, parte 2)", [
 		"Mapa grande mostra o procurado, o monstro lendário e a horda.",
 		"Herói: botão Distribuir pela arma (pontos de atributo) e Refazer pontos pagando ouro.",
+		"Vaga-lumes à noite nos Campos, na Floresta e na vila.",
 		"Corrida das Argolas: bandeira no acampamento de cada mundo; passe pelas argolas da estrada antes do tempo acabar.",
 		"Amizade com os moradores: toque em Falar na vila e dê um presente por dia; corações dão bônus permanentes.",
 		"Modo foto no Menu: esconde a tela para tirar print do mundo.",

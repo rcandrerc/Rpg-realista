@@ -389,6 +389,57 @@ func _clima() -> void:
 	q.material = mat
 	clima.draw_pass_1 = q
 	clima.position = heroi.position + Vector3(0, 3, 0)
+	_criar_vagalumes()
+
+# vaga-lumes: à noite, nos campos, na floresta e na vila
+var vagalumes: GPUParticles3D
+func _criar_vagalumes() -> void:
+	vagalumes = null
+	if not (lugar == "vila" or (lugar == "mundo" and tier <= 1)):
+		return
+	vagalumes = GPUParticles3D.new()
+	mapa.add_child(vagalumes)
+	vagalumes.amount = int(64 * [0.4, 0.7, 1.0][E.graficos()])
+	vagalumes.lifetime = 6.0
+	vagalumes.preprocess = 6.0
+	vagalumes.visibility_aabb = AABB(Vector3(-25, -5, -25), Vector3(50, 15, 50))
+	vagalumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(16, 1.2, 16)
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.4
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.2
+	pm.turbulence_noise_scale = 3.0
+	var pisca := Gradient.new()
+	pisca.set_color(0, Color(1, 1, 1, 0))
+	pisca.set_color(1, Color(1, 1, 1, 0))
+	pisca.add_point(0.2, Color(1, 1, 1, 1))
+	pisca.add_point(0.35, Color(1, 1, 1, 0.2))
+	pisca.add_point(0.5, Color(1, 1, 1, 1))
+	pisca.add_point(0.8, Color(1, 1, 1, 0.9))
+	var gt := GradientTexture1D.new()
+	gt.gradient = pisca
+	pm.color_ramp = gt
+	pm.color = Color(0.85, 1.0, 0.35)
+	vagalumes.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.17
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = Mapa._bolinha()
+	q.material = mat
+	vagalumes.draw_pass_1 = q
+	vagalumes.amount_ratio = 0.0
+	vagalumes.position = heroi.position + Vector3(0, 1.4, 0)
 
 # mede os quadros por segundo nos primeiros segundos de cada lugar; se o aparelho não aguenta, baixa os gráficos sozinho
 const CICLO_DIA := 1200.0 # 20 minutos de jogo = um dia
@@ -593,6 +644,10 @@ func _process(dt: float) -> void:
 	_musica_luta(t)
 	if clima and is_instance_valid(clima):
 		clima.position = heroi.position + Vector3(0, 3, 0)
+	if vagalumes and is_instance_valid(vagalumes):
+		vagalumes.position = heroi.position + Vector3(0, 1.4, 0)
+		vagalumes.amount_ratio = clampf((mapa.noite - 0.3) / 0.6, 0.0, 1.0) * (1.0 - mapa.chuva)
+		vagalumes.visible = vagalumes.amount_ratio > 0.01
 	if E.missao_cumprida_em > _missao_vista:
 		_missao_vista = E.missao_cumprida_em
 		som("nivel", 0.8)
