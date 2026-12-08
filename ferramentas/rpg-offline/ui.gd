@@ -387,6 +387,18 @@ func _j_mochila() -> void:
 				jogo.heroi.vestir(E.s.equip)
 				sel = -1
 				refazer()))
+			var dm := E.desmonte(it)
+			var partes := []
+			for k in dm:
+				partes.append("%d %s" % [int(dm[k]), D.ITENS[k].nome if D.ITENS.has(k) else k])
+			col3.add_child(_rotulo("Desmontar dá: " + ", ".join(partes), 15, Color(0.8, 0.75, 0.65)))
+			col3.add_child(_botao("Desmontar", func():
+				var r := E.desmontar(sel)
+				if not r.is_empty():
+					jogo.som("forja", 1.3)
+					E.aviso("Desmontado: +%d Essência" % int(r.get("essencia", 0)), Color(0.5, 0.85, 1.0))
+				sel = -1
+				refazer()))
 			col3.add_child(_botao("Jogar fora", func():
 				E.s.mochila.remove_at(sel)
 				sel = -1
@@ -982,7 +994,7 @@ const GUIA := [
 	["Cavalo", "Compre um cavalo no estábulo da loja da vila e toque no botão Cavalo. Montada ela anda bem mais rápido; ao atacar, usar habilidade ou levar golpe, desce sozinha."],
 	["Subir de nível", "Monstros, masmorras, caçadas do quadro e missões dão experiência. À noite, os monstros do mundo dão +20%. Cada nível dá 3 pontos de atributo (Herói)."],
 	["Equipamento", "8 peças. Raridade: Comum, Incomum, Raro, Épico, Lendário e Mítico. Vista 3, 5 ou 7 peças do mesmo mundo para bônus de conjunto."],
-	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
+	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica, engastar gemas e desmontar o que não serve (vira Essência e fragmentos)."],
 	["Gemas", "Rubi (ataque), Esmeralda (vida), Safira (defesa), Topázio (crítico) e Ametista (sorte). Saem da mineração, de chefes e de masmorras. 3 iguais viram 1 do nível seguinte."],
 	["Tempo dos mundos", "Cada mundo tem seu tempo, que vem de vez em quando por alguns minutos: chuva nos Campos e na Floresta (ervas em dobro), tempestade de areia no Deserto (mineração em dobro), nevasca nos Picos (corte em dobro), chuva de cinzas no Vulcão (+25% de experiência) e aurora astral no Abismo (gemas 3x)."],
 	["Coleta e pesca", "Minere, corte e colha nos mundos. No cais da vila dá para pescar: espere a boia afundar e puxe."],
@@ -1135,16 +1147,54 @@ func _mover(it: Dictionary, de: Array, para: Array, maximo: int) -> void:
 
 # ================= forja =================
 func _j_forja() -> void:
-	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar", "gemas"]:
+	if aba == "" or not aba in ["fundir", "forjar", "aprimorar", "reforjar", "gemas", "desmontar"]:
 		aba = "fundir"
 	var v := _painel("Forja")
-	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"], ["gemas", "Gemas"]], aba)
+	_abas(v, [["fundir", "Fundir"], ["forjar", "Forjar"], ["aprimorar", "Aprimorar"], ["reforjar", "Reforjar"], ["gemas", "Gemas"], ["desmontar", "Desmontar"]], aba)
 	match aba:
 		"fundir": _receitas(v, "forja")
 		"forjar": _forjar(v)
 		"aprimorar": _aprimorar(v, false)
 		"reforjar": _aprimorar(v, true)
 		"gemas": _aprimorar(v, false, true)
+		"desmontar": _desmontar_aba(v)
+
+# desmontar: equipamento da mochila vira Essência, fragmentos e Pedra Rúnica (as gemas voltam)
+func _desmontar_aba(v: Control) -> void:
+	v.add_child(_rotulo("Equipamento que não serve mais vira material para aprimorar. As gemas engastadas voltam para a mochila.", 17, Color(0.8, 0.75, 0.65)))
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 10)
+	v.add_child(topo)
+	for lim in [[0, "Desmontar todos Comuns"], [1, "Comuns e Incomuns"], [2, "Até Raros"]]:
+		var mx: int = lim[0]
+		topo.add_child(_botao(lim[1], func():
+			var n := 0
+			var ess := 0
+			var i: int = E.s.mochila.size() - 1
+			while i >= 0:
+				var it_d: Dictionary = E.s.mochila[i]
+				if it_d.get("eq", false) and int(it_d.rar) <= mx:
+					ess += int(E.desmontar(i).get("essencia", 0))
+					n += 1
+				i -= 1
+			if n > 0:
+				jogo.som("forja", 1.3)
+				E.aviso("%d peças desmontadas: +%d Essência e fragmentos" % [n, ess], Color(0.5, 0.85, 1.0))
+			refazer()))
+	var l := _rolagem(v)
+	for i in E.s.mochila.size():
+		var it: Dictionary = E.s.mochila[i]
+		if not it.get("eq", false):
+			continue
+		var dm := E.desmonte(it)
+		var partes := []
+		for k in dm:
+			partes.append("%d %s" % [int(dm[k]), D.ITENS[k].nome if D.ITENS.has(k) else k])
+		var b := _linha_item(l, it, func():
+			E.desmontar(i)
+			jogo.som("forja", 1.3)
+			refazer())
+		b.text += "   ->  " + ", ".join(partes)
 
 func _j_bancada() -> void:
 	var v := _painel("Bancada · chaves de masmorra")

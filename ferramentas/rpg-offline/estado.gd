@@ -440,6 +440,31 @@ static func poder() -> int:
 	var t := stats()
 	return int(t.atk * 3 + t.def * 2.5 + t.hp * 0.35 + t.crit * 10)
 
+# ---------------- desmontar equipamento: vira essência, fragmentos e (se for raro) pedra rúnica ----------------
+static func desmonte(it: Dictionary) -> Dictionary:
+	var rar := int(it.get("rar", 0))
+	var t := clampi(int(it.get("tier", 0)), 0, 5)
+	var r := {"essencia": 1 + rar + int(it.get("up", 0)) / 3, ("frag_%d" % t): 2 + rar * 2}
+	if rar >= 4:
+		r["runa"] = rar - 3
+	for g in it.get("gemas", []):
+		if String(g) != "":
+			r[String(g)] = int(r.get(String(g), 0)) + 1
+	return r
+
+static func desmontar(i: int) -> Dictionary:
+	if i < 0 or i >= s.mochila.size():
+		return {}
+	var it: Dictionary = s.mochila[i]
+	if not it.get("eq", false):
+		return {}
+	var r := desmonte(it)
+	s.mochila.remove_at(i)
+	for k in r:
+		dar_item(k, int(r[k]))
+	mexeu()
+	return r
+
 # ---------------- companheiros: sobem de nível lutando (até 20) ----------------
 const PET_NV_MAX := 20
 static func pet_nivel(id: String) -> int:
