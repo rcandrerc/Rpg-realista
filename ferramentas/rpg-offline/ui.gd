@@ -2748,13 +2748,23 @@ func _receitas(v: Control, est: String) -> void:
 		var linha := _cartao()
 		l.add_child(linha.get_parent())
 		var it: Dictionary = D.ITENS[r.faz]
-		linha.add_child(_celula({"id": r.faz, "q": int(r.q)}, func(): pass, false, 64))
+		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv
+		# conta em figurinhas: ingredientes ➜ resultado
+		var ing := _ingredientes(r.pede, r.ouro)
+		ing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ing.custom_minimum_size.x = 250
+		linha.add_child(ing)
+		var seta := _rotulo("➜", 34, Color(0.6, 1.0, 0.6) if pode else Color(0.5, 0.45, 0.4))
+		seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(seta)
+		linha.add_child(_celula({"id": r.faz, "q": int(r.q)}, func(): pass, pode, 64))
 		var info := VBoxContainer.new()
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
-		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)] + ("" if E.s.nivel >= r.nv else "   (precisa Nv %d)" % r.nv), 19, it.cor if E.s.nivel >= r.nv else Color(0.9, 0.55, 0.5)))
-		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv
-		info.add_child(_ingredientes(r.pede, r.ouro))
+		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)], 19, it.cor))
+		if E.s.nivel < r.nv:
+			info.add_child(_rotulo("precisa Nv %d" % r.nv, 16, Color(0.9, 0.55, 0.5)))
 		for n in [1, 10]:
 			var b := _botao("Fazer" if n == 1 else "x10", func():
 				var feitos := 0
