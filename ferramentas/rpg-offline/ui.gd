@@ -1901,12 +1901,19 @@ func _j_atividades() -> void:
 	for k in 6:
 		mem_t += jogo.memorias_achadas(k).size()
 	linhas.append(["Memórias de Aldren", "%d de 30 achadas" % mem_t, false, null])
+	var fig_at := {"Prêmio do dia": "dourado", "Quadro de Caçadas": "tomo", "Desafio dos Chefes": "reliquia_epica", "Cerco da Vila": "chapeu_aco",
+		"Horta da vila": "semente", "Expedições": "passe_forja", "Presentes aos moradores": "colar", "Corrida das Argolas": "passe_rio",
+		"Rival Kael": "espada", "Mercenário": "peitoral_aco", "Memórias de Aldren": "cristal", "Roda da Fortuna": "dourado"}
 	for ln in linhas:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 12)
-		l.add_child(h)
-		var bola := _rotulo("●", 20, Color(0.5, 1.0, 0.5) if ln[2] else Color(0.45, 0.42, 0.38))
-		h.add_child(bola)
+		var h := _cartao()
+		l.add_child(h.get_parent())
+		var pronto: bool = ln[2]
+		var md: Control = _medalha("", pronto, pronto)
+		var arq := "res://icones/%s.png" % String(fig_at.get(String(ln[0]), "dourado"))
+		if ResourceLoader.exists(arq) and md.get_child_count() > 0:
+			(md.get_child(0) as TextureRect).texture = load(arq)
+			(md.get_child(0) as TextureRect).modulate = Color(1, 1, 1) if pronto else Color(0.55, 0.55, 0.55)
+		h.add_child(md)
 		var nm := _rotulo(String(ln[0]), 21, OURO if ln[2] else TEXTO)
 		nm.custom_minimum_size = Vector2(290, 0)
 		h.add_child(nm)
@@ -2054,6 +2061,11 @@ func _j_reliquias() -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		linha.add_child(tr)
+		var fr: Control = _retrato_fig(_tex_monstro(String(r[2])), nv > 0)
+		fr.custom_minimum_size = Vector2(64, 64)
+		if nv == 0:
+			(fr.get_child(0) as TextureRect).modulate = Color(0, 0, 0, 0.7)
+		linha.add_child(fr)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
