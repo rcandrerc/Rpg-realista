@@ -74,10 +74,18 @@
 //     variável, lidos de novo depois de cada empurrão (ler c.x a cada um dos ~540 monstros custava metade do laço). Conferido
 //     contra o esbarrão fora da janela e o de antes (todos() e Math.hypot) com um boss de mundo (o maior empurrão) jogando o
 //     herói para perto de um monstro que estava fora da caixa do começo: só quem lê de novo acha esse monstro.
+// 22. os sentidos do bot (amiga.js sentidosAmiga, a cada pensamento de cada bot, 4 por segundo) só com os monstros que podem
+//     contar (simulacao.js inimigosDePerto, na janela da parte 19): a menos de 3 m dele, do raio de ajudar o aliado ou do golpe
+//     preparado, do bando em volta do alvo, ou com área de perigo marcada; na ordem de inimigosDe. Antes, a lista inteira dos
+//     ~530 a cada pensamento. E a busca do mais perto na guerra (inimigoPerto) olha a distância antes da regra (emGuerra e
+//     naCaverna, que no bot passam pela janela dele). Conferidos contra o código de antes (aqui no teste) nos passos de verdade,
+//     com os bots acima do Nv 30 caçando no campo deles e a outra raça passando no meio, e em casos montados: as bordas de 3,
+//     3,2 e 12 m (exatas, um número abaixo e acima), área de perigo de boss longe (e vencida, e sem ele dentro), golpe
+//     preparado, aliado apanhando, bando no alvo longe, a outra raça empatada com o monstro mais perto e posições sem número.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
-import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS } from '../../shared/dados.js';
+import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS } from '../../shared/dados.js';
 import { raioNaDirecao } from '../../shared/mapa.js';
 import { solidosPeca, ladosDaBorda, pecasCasaSolidas } from '../../shared/simulacao.js';
 import { rampasTelhado } from '../../shared/terreno.js';
@@ -92,6 +100,7 @@ import { gradeDoMundo, aplicarChaoBases, alturaMontanha, chaoAplicado, chaoDoRel
 import { acharLugarBase } from '../../shared/base.js';
 import { dentroDosTuneis, chaoDosTuneis } from '../../shared/caverna.js';
 import { Visao, VISAO } from '../../server/visao.js';
+import { limites } from '../../shared/cerebro.js';
 
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 let semente = 20261207;
@@ -1578,4 +1587,211 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   c.x = c0.x; c.y = c0.y; c.z = c0.z;
   ok(L21.ruins === 0 && L21.n === 800 && L21.mexeu > 700 && L21.parado > 200,
     `esbarrão na janela com o x e o z de quem anda numa variável igual ao de antes em ${L21.n} casos (${L21.mexeu} empurrados, ${L21.n - L21.semBoss} com boss de mundo); em ${L21.parado} o empurrão levou o herói até um monstro de fora da caixa do começo (só quem lê o x e o z de novo acha)`);
+}
+
+// ---------- 22: os sentidos do bot só com os monstros que contam (simulacao.js inimigosDePerto) e a guerra pela distância (inimigoPerto) ----------
+{
+  // o código de antes (a main de 07/12, 413843e: inimigosDe, inimigoPerto e amiga.js sentidosAmiga), aqui no teste
+  const ehAlvoV = (S, o, jog, sub, cr, T) => !o.morto && !o.criando && !(o.tipo === 'jogador' && o.entrandoAte > T) && !(o.bot && !o.time) && (o.tipo === 'jogador' ? S.naCaverna(o) : !!o.sub) === sub
+    && (jog ? !o.cr || o.cr === cr : !cr || o.corrida === cr);
+  const inimigosDeV = (S, c) => {
+    if (c.sp?.missao) { const M = S.missaoDoMob(c); if (M) return S.alvosMissao(M, c); }
+    const jog = c.tipo === 'jogador', sub = jog ? S.naCaverna(c) : !!c.sub;
+    const cr = jog ? c.corrida || null : c.cr || null, T = S.tempo, l = [];
+    for (const o of jog ? S.inimigos : S.jogadores.values()) if (ehAlvoV(S, o, jog, sub, cr, T)) l.push(o);
+    if (jog && c.duelo?.luta) { const o = S.oponenteDuelo(c); if (o && !o.morto) l.push(o); }
+    if (jog && c.pvp) { for (const o of S.inimigosArena(c)) if (!l.includes(o)) l.push(o); return l; }
+    if (jog && c.guerra && !(c.semGuerraAte > S.tempo)) for (const o of S.jogadores.values()) if (S.emGuerra(c, o, true) && S.naCaverna(o) === sub && !l.includes(o)) l.push(o);
+    if (jog && c.alvoVeic) { const v = S.alvoVeiculo(c); if (v) l.push(v); }
+    return l;
+  };
+  // inimigoPerto de antes: o primeiro da lista com a menor distância até P abaixo de max, entre os que passam em f
+  const pertoV = (S, c, P, max = Infinity, f = null) => { let melhor = null, md = max; for (const o of inimigosDeV(S, c)) { const d = dist(o, P); if (d < md && (!f || f(o))) { md = d; melhor = o; } } return melhor; };
+  const sentidosV = (S, j, dono, alvo) => { // amiga.js sentidosAmiga de antes, com a lista inteira
+    const C = CEREBRO, R = S.AMIGA.time, J = S.AMIGA.justa, ia = j.ia, t = S.tempo;
+    const jeito = C.jeitos[S.AMIGA.id] || S.AMIGA.luta || C.jeitos.padrao;
+    const Li = j.licoes || {};
+    const q = limites(jeito, { pocao: Math.min(0.95, (S.regraAmiga('pocao') ?? R.pocao) + (Li.pocao || 0)), curaDono: S.regraAmiga('curaDono') ?? J.curaDono, curaVida: J.curaVida, fugir: Math.min(0.9, R.fugir + (Li.fugir || 0)) });
+    q.limRecuar = Math.min(0.95, q.limRecuar + (Li.recuar || 0));
+    q.vida = j.vida / j.vidaMax; q.mana = j.mana / (j.manaMax || 1);
+    q.temPocao = j.prog.mochila.some((o) => o?.k === 'pocao');
+    q.pocaoPronta = (ia.pocaoT || 0) <= t && (j.pocaoAte?.pocao || 0) <= t;
+    q.curaPronta = S.habOkAmiga(j, 'cura_floresta') && !(j.trava > 0);
+    const inimigos = inimigosDeV(S, j);
+    const aliados = (j.time?.membros || [dono.id]).filter((k) => k !== j.id).map((k) => S.jogadores.get(k)).filter((o) => o && !o.morto);
+    const aj2 = R.ajudar * R.ajudar, pp2 = C.preparoPerto * C.preparoPerto, ag2 = C.agrupados * C.agrupados;
+    const batendo = aliados.map(() => null);
+    let prep, area = null, pertoDeMim = 0, agrupados = 0;
+    for (const e of inimigos) {
+      const dx = e.x - j.x, dz = e.z - j.z, d2 = dx * dx + dz * dz;
+      if (!e.treino) {
+        if (d2 < 9) pertoDeMim++;
+        if (alvo) { const ax = e.x - alvo.x, az = e.z - alvo.z; if (ax * ax + az * az < ag2) agrupados++; }
+        if (d2 < aj2) for (let k = 0; k < aliados.length; k++) if (!batendo[k] && e.vez === aliados[k].id) batendo[k] = e;
+      }
+      if (!prep && e.preparoAte > t && e.vez === j.id && d2 < pp2) prep = e;
+      if (!area && e.perigo?.ate > t) { const F = e.perigo.formas.find((F) => S.dentroDaForma(F, j)); if (F) area = { F, bx: e.x, bz: e.z }; }
+    }
+    let mal = null, bate = null, bateEm = null;
+    for (let k = 0; k < aliados.length; k++) {
+      const o = aliados[k], e = batendo[k];
+      if (!mal || o.vida / o.vidaMax < mal.vida / mal.vidaMax) mal = o;
+      if (e && (!bateEm || o.vida / o.vidaMax < bateEm.vida / bateEm.vidaMax)) { bate = e; bateEm = o; }
+    }
+    q.aliadoVida = mal ? mal.vida / mal.vidaMax : 1; q.aliadoPerto = !!mal && Math.hypot(mal.x - j.x, mal.z - j.z) < R.ajudar;
+    q.aliadoApanhando = !!bate; q.apanhandoVida = bateEm ? bateEm.vida / bateEm.vidaMax : 1;
+    q.preparando = !!prep; q.preparoChefe = !!prep && !!(prep.tipo === 'chefe' || TIPOS_INIMIGO[prep.tipo]?.chefe || prep.hc || prep.bm);
+    if (!area) for (const f of S.camposBoss || []) if (Math.hypot(f.x - j.x, f.z - j.z) <= f.r + 0.3) { area = { F: { f: 'c', x: f.x, z: f.z, r: f.r } }; break; }
+    q.naAreaDePerigo = !!area;
+    q.alvoChefe = !!alvo && !!(alvo.tipo === 'chefe' || TIPOS_INIMIGO[alvo.tipo]?.chefe || alvo.hc || alvo.bm);
+    q.alvoAcima = alvo ? (alvo.nivel || alvo.prog?.nivel || 1) - (j.prog.nivel | 0) : 0;
+    q.arma = j.modo === 'Magia' ? 'Magia' : 'Espada';
+    q.temAlvo = !!alvo; q.distAlvo = alvo ? Math.hypot(alvo.x - j.x, alvo.z - j.z) : 99;
+    q.pertoDeMim = pertoDeMim; q.agrupados = agrupados;
+    return { s: q, jeito, mal, bate, prep, area };
+  };
+  // valor a valor (com a ordem das chaves, -0, NaN e undefined); o bate, o mal, o prep e a forma da área pela identidade
+  const ser22 = (v) => {
+    if (v === undefined) return 'u';
+    if (typeof v === 'number') return Object.is(v, -0) ? '-0' : String(v);
+    if (v === null || typeof v !== 'object') return typeof v + ':' + JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(ser22).join(',') + ']';
+    return '{' + Object.keys(v).map((k) => JSON.stringify(k) + ':' + ser22(v[k])).join(',') + '}';
+  };
+  const igual = (a, b) => a.jeito === b.jeito && a.mal === b.mal && a.bate === b.bate && a.prep === b.prep && ser22(a.s) === ser22(b.s)
+    && ser22(a.area) === ser22(b.area) && (!a.area || a.area.bx === undefined || a.area.F === b.area.F);
+  const C22 = CEREBRO, ag2 = C22.agrupados * C22.agrupados, pp2 = C22.preparoPerto * C22.preparoPerto;
+  const L22 = { sent: 0, sentJ: 0, ruinsS: 0, area: 0, prep: 0, bate: 0, agrup: 0, perto: 0, sub: 0, ruinsSub: 0, lista: 0, ruinsL: 0, guerraL: 0,
+    perto2: 0, pertoJ: 0, ruinsP: 0, guerraP: 0, passos: 0, diretos: 0, ruinsD: 0, areaD: 0, prepD: 0, bateD: 0, agrupD: 0, pertoD: 0, longeD: 0,
+    guerraD: 0, ruinsG: 0, empateG: 0, pertoG: 0, foraD: 0 };
+  const Pr = Object.getPrototypeOf(s), sentidosP = Pr.sentidosAmiga, inimigoPertoP = Pr.inimigoPerto, inimigosDeP = Pr.inimigosDe, inimigosDePertoP = Pr.inimigosDePerto;
+  const janelas = s.amigosIa.filter((x) => x.amiga && !x.amiga.morto);
+  // a lista curta é a lista de antes sem os monstros que não contam: na mesma ordem e com todos os que contam
+  const subseq = (S, j, alvo, R) => {
+    const aj2 = R.ajudar * R.ajudar, l = inimigosDePertoP.call(S, j, j, Math.max(9, aj2 || 0, pp2 || 0), alvo || null, ag2), v = inimigosDeV(S, j), t = S.tempo;
+    let i = 0; for (const o of v) if (i < l.length && l[i] === o) i++;
+    else { const dx = o.x - j.x, dz = o.z - j.z, d2 = dx * dx + dz * dz; if (d2 < 9 || d2 < aj2 || d2 < pp2 || (alvo && (o.x - alvo.x) ** 2 + (o.z - alvo.z) ** 2 < ag2) || o.perigo?.ate > t) return false; }
+    return i === l.length;
+  };
+  s.sentidosAmiga = function (j, dono, alvo) { // cada pensamento de verdade: o de agora, o de agora fora da janela e o de antes
+    const jan = this._janelaInim, r = sentidosP.call(this, j, dono, alvo);
+    this._janelaInim = false; const b = sentidosP.call(this, j, dono, alvo); this._janelaInim = jan;
+    const o = sentidosV(this, j, dono, alvo);
+    L22.sent++; if (jan) L22.sentJ++;
+    if (!igual(r, o) || !igual(b, o)) { L22.ruinsS++; if (L22.ruinsS < 4) console.error('sentidos do bot diferentes dos de antes no passo', L22.passos, j.id, ser22(r.s).slice(0, 300), '\n', ser22(o.s).slice(0, 300)); }
+    if (o.area) L22.area++; if (o.prep) L22.prep++; if (o.bate) L22.bate++; if (o.s.agrupados) L22.agrup++; if (o.s.pertoDeMim) L22.perto++;
+    if (jan) { L22.sub++; if (!subseq(this, j, alvo, this.AMIGA.time)) { L22.ruinsSub++; if (L22.ruinsSub < 4) console.error('lista curta fora da ordem ou sem um que conta', L22.passos, j.id); } }
+    return r;
+  };
+  s.inimigoPerto = function (c, P, max = Infinity, f = null) {
+    const jan = this._janelaInim, r = inimigoPertoP.call(this, c, P, max, f);
+    if (c.tipo !== 'jogador') return r;
+    L22.perto2++; if (jan) L22.pertoJ++;
+    const o = pertoV(this, c, P, max, f);
+    if (r !== o) { L22.ruinsP++; if (L22.ruinsP < 4) console.error('inimigoPerto diferente do de antes no passo', L22.passos, c.id, r?.id, o?.id); }
+    if (o?.tipo === 'jogador') L22.guerraP++;
+    return r;
+  };
+  s.inimigosDe = function (c) {
+    const r = inimigosDeP.call(this, c), o = inimigosDeV(this, c);
+    L22.lista++; if (r.length !== o.length || r.some((x, i) => x !== o[i])) { L22.ruinsL++; if (L22.ruinsL < 4) console.error('inimigosDe diferente do de antes no passo', L22.passos, c.id, r.length, o.length); }
+    if (c.tipo === 'jogador' && r.some((x) => x.tipo === 'jogador')) L22.guerraL++;
+    return r;
+  };
+  // 1) passo a passo: os bots acima do Nv 30 (na guerra fora da zona segura), caçando no campo deles desde o começo, dois
+  // perto de um boss de mundo vivo e um herói da outra raça passando no meio deles
+  const nv0 = janelas.map((S) => S.amiga.prog.nivel);
+  janelas.forEach((S) => { S.amiga.prog.nivel = 31 + Math.floor(rnd() * 40); });
+  s.adicionarJogador('h22', 'Outra raça', undefined, { conta: 2200 }); const h22 = s.jogadores.get('h22'); h22.entrandoAte = 0; h22.prog.nivel = 50;
+  const racas = new Set(janelas.map((S) => s.racaDe(S.amiga)));
+  h22.prog.raca = [...Object.keys(RACAS)].find((r) => racas.has(r) && r !== RACA_PADRAO) || RACA_PADRAO;
+  const noCampo = () => { for (const S of janelas) { const j = S.amiga, ia = j?.ia; if (!j || j.morto || !ia || ia.av?.fase === 'cacar') continue; const c = S.campoAmiga(j); if (!c) continue; j.x = c.x + (rnd() - 0.5) * 6; j.z = c.z + (rnd() - 0.5) * 6; j.y = s.terreno.altura(j.x, j.z, 999); ia.av = { fase: 'cacar', c, coleta: null, ate: s.tempo + 400, dur: 400 }; ia.viagem = null; } };
+  const warn22 = console.warn; console.warn = () => {};
+  for (let i = 0; i < 500; i++) {
+    if (i % 100 === 0) {
+      noCampo();
+      const bv = s.inimigos.filter((e) => !e.morto && e.bm);
+      if (bv.length) for (const S of janelas.slice((i / 100) * 2 % janelas.length, (i / 100) * 2 % janelas.length + 2)) { const j = S.amiga; if (!j || j.morto) continue; const b = bv[Math.floor(rnd() * bv.length)]; j.x = b.x + (rnd() - 0.5) * 10; j.z = b.z + (rnd() - 0.5) * 10; j.y = b.y; }
+    }
+    if (i % 20 === 0) { const S = janelas[Math.floor(rnd() * janelas.length)], j = S.amiga; if (j && !j.morto) { h22.x = j.x + (rnd() - 0.5) * 20; h22.z = j.z + (rnd() - 0.5) * 20; h22.y = j.y; } }
+    h22.vida = h22.vidaMax;
+    s.passo(0.05); L22.passos++;
+  }
+  console.warn = warn22;
+  // 2) sentidos e busca direto na janela, longe de tudo (6e5): o bot, o dono (o aliado), um monstro de cada jeito em volta
+  // (a 3, 3,2 e 12 m exatos e um número abaixo e acima, batendo no dono, preparando o golpe nele, de treino, morto, de outra
+  // corrida, sem número, infinito, -0), bando em volta do alvo longe dele, um boss longe com a área de perigo em cima dele (e
+  // vencida, e sem ele dentro) e a outra raça na guerra (mais perto, longe, empatada com o monstro mais perto e sem número)
+  const APAGA = Symbol('apaga'), guardado = [];
+  const por = (o, k, v) => { guardado.push([o, k, Object.prototype.hasOwnProperty.call(o, k), o[k]]); if (v === APAGA) delete o[k]; else o[k] = v; };
+  const voltar = () => { for (let i = guardado.length - 1; i >= 0; i--) { const [o, k, tinha, v] = guardado[i]; if (tinha) o[k] = v; else delete o[k]; } guardado.length = 0; };
+  const livres = s.inimigos.filter((e) => !e.morto && !e.criando && !e.bm && !e.hc && !e.hcSk && !e.cr && !e.sub && !e.treino && !e.sp?.missao);
+  const ws = janelas.filter((S) => !S.amiga.morto && !S.amiga.time);
+  s.adicionarJogador('h22d', 'Dono', undefined, { conta: 2201 }); const dono = s.jogadores.get('h22d'); dono.entrandoAte = 0;
+  const um = (l) => l[Math.floor(rnd() * l.length)];
+  const raios = [0.5, 2.9, 3, 3.0000000001, 3.1, 3.2, 3.2000000001, 5, 11.99, 12, 12.000000001, 14, 25, 60];
+  const fs = [null, (e) => !e.morto && !e.treino, (e) => e.tipo !== 'jogador']; // o último deixa a outra raça de fora (o filtro vale na guerra também)
+  for (let k = 0; k < 1500; k++) {
+    const S = ws[k % ws.length], j = S.amiga, t = s.tempo, X0 = 6e5 + (k % 40) * 300, Z0 = 6e5 + Math.floor(k / 40) * 300;
+    por(j, 'x', X0); por(j, 'z', Z0); por(j, 'y', 0); por(j, 'guerra', k % 3 === 0); por(j, 'semGuerraAte', APAGA);
+    por(dono, 'x', X0 + (rnd() - 0.5) * 16); por(dono, 'z', Z0 + (rnd() - 0.5) * 16); por(dono, 'y', 0); por(dono, 'morto', k % 13 === 0); por(dono, 'vida', 1 + Math.floor(rnd() * dono.vidaMax));
+    const g = []; while (g.length < 12) { const e = um(livres); if (!g.includes(e)) g.push(e); }
+    g.forEach((e, q) => {
+      const r = um(raios), eixo = rnd() < 0.4, th = eixo ? (Math.floor(rnd() * 4) * Math.PI) / 2 : rnd() * Math.PI * 2;
+      por(e, 'x', eixo ? X0 + Math.round(Math.cos(th)) * r : X0 + Math.cos(th) * r); por(e, 'z', eixo ? Z0 + Math.round(Math.sin(th)) * r : Z0 + Math.sin(th) * r); por(e, 'y', 0);
+      const u = rnd();
+      if (u < 0.2) por(e, 'vez', dono.id); else if (u < 0.4) { por(e, 'vez', j.id); por(e, 'preparoAte', t + (rnd() < 0.8 ? 1 : -1)); } else if (u < 0.45) por(e, 'vez', 'ninguem');
+      if (rnd() < 0.06) por(e, 'treino', true);
+      if (rnd() < 0.05) por(e, 'morto', true);
+      if (rnd() < 0.04) por(e, 'cr', 'c-teste');
+      if (q === 11 && k % 5 === 0) por(e, 'x', um([NaN, Infinity, -Infinity, -0, 1e200]));
+    });
+    // o alvo: nenhum, um dos monstros, ou um monstro longe (30 m) com um bando colado nele
+    let alvo = null; const ua = k % 4;
+    if (ua === 1) alvo = g[0];
+    else if (ua >= 2) { alvo = g[1]; por(alvo, 'x', X0 + 30); por(alvo, 'z', Z0 - 7); for (const e of g.slice(2, 5)) { por(e, 'x', alvo.x + (rnd() - 0.5) * 7); por(e, 'z', alvo.z + (rnd() - 0.5) * 7); } }
+    // o boss: longe (40 a 120 m), com a área de perigo em cima dele (ou vencida, ou sem ele dentro)
+    if (k % 2 === 0) {
+      const b = g[5], ub = rnd(); por(b, 'bm', 'bm-teste'); por(b, 'x', X0 + 40 + rnd() * 80); por(b, 'z', Z0 - 40);
+      por(b, 'perigo', { formas: [{ f: 'c', x: ub < 0.75 ? X0 + 0.5 : X0 + 50, z: Z0, r: 3 }], ate: ub < 0.6 || ub >= 0.75 ? t + 2 : t - 1 });
+    }
+    // a outra raça na guerra: mais perto, longe, empatada com o monstro mais perto do bot e sem número
+    if (j.guerra) {
+      const P0 = g.filter((e) => Number.isFinite(e.x) && !e.morto && !e.treino && !e.cr).sort((a, b) => dist(a, j) - dist(b, j))[0];
+      const uh = k % 12;
+      por(h22, 'guerra', true); por(h22, 'morto', false); por(h22, 'protGuerraAte', APAGA); por(h22, 'y', 0);
+      if (uh < 3 && P0) { const d0 = dist(P0, j); por(h22, 'x', j.x - (P0.x - j.x)); por(h22, 'z', j.z - (P0.z - j.z)); L22.empateG += Object.is(dist(h22, j), d0) ? 1 : 0; } // o mesmo dx e dz do outro lado: a mesma distância
+      else if (uh < 6) { por(h22, 'x', j.x + 1); por(h22, 'z', j.z + 0.5); }
+      else if (uh < 9) { por(h22, 'x', j.x + 90); por(h22, 'z', j.z); }
+      else { por(h22, 'x', NaN); por(h22, 'z', j.z); }
+    }
+    s._posInim = null; s._janelaInim = true;
+    let r, rs = [];
+    try {
+      r = sentidosP.call(S, j, dono, alvo);
+      for (const f of fs) for (const max of [3, 10, 12, 45, Infinity]) rs.push(inimigoPertoP.call(S, j, j, max, f));
+    } finally { s._janelaInim = false; s._posInim = null; }
+    const b = sentidosP.call(S, j, dono, alvo), o = sentidosV(S, j, dono, alvo);
+    L22.diretos++;
+    if (!igual(r, o) || !igual(b, o)) { L22.ruinsD++; if (L22.ruinsD < 4) console.error('sentidos direto diferentes dos de antes', k, ser22(r.s).slice(0, 400), '\n', ser22(o.s).slice(0, 400), r.area, o.area); }
+    if (o.area) L22.areaD++; if (o.prep) L22.prepD++; if (o.bate) L22.bateD++; if (o.s.agrupados) L22.agrupD++; if (o.s.pertoDeMim) L22.pertoD++;
+    if (o.area?.bx !== undefined && Math.hypot(o.area.bx - j.x, o.area.bz - j.z) > 30) L22.longeD++;
+    let q = 0; for (const f of fs) for (const max of [3, 10, 12, 45, Infinity]) {
+      const v = pertoV(S, j, j, max, f), rq = rs[q++]; if (j.guerra) L22.guerraD++;
+      if (rq !== v) { L22.ruinsG++; if (L22.ruinsG < 4) console.error('inimigoPerto direto diferente do de antes', k, max, rq?.id, v?.id); }
+      if (v === h22) L22.pertoG++;
+      const fora = inimigoPertoP.call(S, j, j, max, f); if (fora !== v) { L22.ruinsG++; L22.foraD++; }
+    }
+    voltar();
+  }
+  delete s.sentidosAmiga; delete s.inimigoPerto; delete s.inimigosDe;
+  janelas.forEach((S, q) => { S.amiga.prog.nivel = nv0[q]; });
+  ok(L22.ruinsS === 0 && L22.ruinsSub === 0 && L22.passos === 500 && L22.sentJ > 600 && L22.sub === L22.sentJ && L22.agrup > 300 && L22.perto > 100,
+    `sentidos do bot com a lista curta (só os monstros que contam) iguais aos de antes em ${L22.sent} pensamentos de verdade (${L22.sentJ} na janela; com bando no alvo ${L22.agrup}, monstro colado ${L22.perto}, área de perigo ${L22.area}, golpe preparado ${L22.prep}, aliado apanhando ${L22.bate}), e a lista curta sempre na ordem de antes e com todos os que contam`);
+  ok(L22.ruinsP === 0 && L22.ruinsL === 0 && L22.pertoJ > 1000 && L22.guerraL > 50 && L22.lista > 500,
+    `busca de monstro (${L22.perto2}, ${L22.pertoJ} na janela; ${L22.guerraP} acharam a outra raça) e lista de inimigos (${L22.lista}; ${L22.guerraL} com a outra raça na guerra) iguais às de antes nos passos de verdade, com os bots acima do Nv 30 caçando`);
+  ok(L22.ruinsD === 0 && L22.diretos === 1500 && L22.areaD > 200 && L22.longeD > 200 && L22.prepD > 300 && L22.bateD > 300 && L22.agrupD > 300 && L22.pertoD > 300,
+    `sentidos direto na janela iguais aos de antes em ${L22.diretos} casos montados (área de perigo ${L22.areaD}, ${L22.longeD} com o boss a mais de 30 m; golpe preparado ${L22.prepD}; aliado apanhando ${L22.bateD}; bando no alvo ${L22.agrupD}; colado ${L22.pertoD}; nas bordas de 3, 3,2 e 12 m e sem número)`);
+  ok(L22.ruinsG === 0 && L22.guerraD > 6000 && L22.pertoG > 150 && L22.empateG > 50,
+    `busca com a outra raça pela distância primeiro igual à de antes em ${L22.guerraD} buscas na guerra (${L22.pertoG} acharam a outra raça; ${L22.empateG} empatadas com o monstro mais perto, que fica; sem número) e fora da janela também`);
 }
