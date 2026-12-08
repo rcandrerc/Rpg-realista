@@ -31,12 +31,17 @@ const LUTA_LONGE := 40.0 # m: monstro mais longe que isto não é procurado
 # vila, para num ponto e liga um candidato a corte de cada vez, medindo a placa de vídeo em cada um (o mesmo jeito das
 # etapas do botão Teste de FPS do main.gd). O Auto espera enquanto isso. Assim a rodada mostra, no celular fraco de
 # verdade, quanto cada corte economizaria antes de propor ao André. Só no modo passeio; nada disto existe para o jogador.
-const BANCO_S := 175.0 # s no fim do passeio (andar até o ponto + 11 etapas de 12 s)
+const BANCO_S := 205.0 # s no fim do passeio (andar até o ponto, até 40 s, + 10 etapas de 12 s + o mato remontando)
 const BANCO_PONTO := Vector2(0, 12) # na volta da vila (casas, NPCs, grama e árvores na vista)
 const BANCO_ASSENTA := 4.0 # s depois de cada troca (sombra, suavização e shaders se acertando) antes de medir
 const BANCO_MEDE := 8.0
-const BANCO := ["base", "sem sombra", "sombra curta", "resolução menor", "sem suavização", "sem grama", "sem contorno",
-	"sem personagens", "sem monstros", "sem tela", "base de novo"]
+const BANCO_MATO_MAX := 20.0 # s a mais esperando o mato ficar pronto (grama metade e a volta dela)
+# 08/12 (A15): sombra curta, sem suavização e sem monstros não ganharam nada; saíram. Entraram a grama pela metade (o
+# meio-termo do corte de grama para o André) e a tela numa camada só: esconder a tela inteira tirou 12 ms da placa do
+# A15, e no Godot cada CanvasLayer com algo desenhado é uma passada inteira na tela cheia (a placa lê e grava a tela
+# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Juntar as camadas mede quanto disso é passada.
+const BANCO := ["base", "sem sombra", "resolução menor", "sem grama", "grama metade", "sem contorno", "sem personagens",
+	"sem tela", "tela numa camada", "base de novo"]
 
 static var _cfg = null # null = ainda não leu; {} = não é robô
 
@@ -114,12 +119,16 @@ var problemas: Array = []
 var morto_t := 0.0
 # bancada de gráficos
 var banco_i := -1 # -1 = indo para o ponto; BANCO.size() = acabou
+var banco_mede_de := 0.0 # banco_t em que a medida do trecho começou (depois de assentar e do mato pronto)
 var banco_t := 0.0
 var banco_nome := "" # trecho medido agora ("" = acabou de trocar: não mede)
 var banco_auto := false # o Auto estava ligado antes (volta no fim)
 var _banco_tirados: Array = [] # [MeshInstance3D, superfície, material de antes] (contorno trocado pelo que não desenha)
 var _banco_nos: Array = [] # corpos sem o contorno da roupa e da arma (main.gd sem_contornos)
 var _banco_nada: ShaderMaterial
+var _banco_grama_p = null # o P do mato.gd antes da grama pela metade
+var _banco_tela := RID() # a camada única da bancada (RenderingServer)
+var _banco_movidos: Array = [] # [CanvasItem, camada de antes (RID)]
 
 func _init(main) -> void:
 	m = main
@@ -212,10 +221,18 @@ func _bancada(dt: float) -> void:
 			gr.auto = false # o Auto não troca de degrau no meio da medida (volta no fim)
 		_banco_trocar(0)
 		return
-	if banco_nome == "" and banco_t >= BANCO_ASSENTA:
+	# o mato sorteado de novo (grama metade e a volta dela): só mede com ele pronto. Com a conta normal (1,3 ms por
+	# quadro) a nuvem levou 383 quadros, mais de 25 s a 15 FPS; enquanto espera (nada é medido), o robô dá ao mato até
+	# 15 ms a mais de conta por quadro, para ele acabar em poucos segundos.
+	if banco_nome == "" and _mato_montando():
+		var t0 := Time.get_ticks_usec()
+		while Time.get_ticks_usec() - t0 < 15000 and _mato_montando():
+			m.mato._trabalhar()
+	if banco_nome == "" and banco_t >= BANCO_ASSENTA and (not _mato_montando() or banco_t >= BANCO_ASSENTA + BANCO_MATO_MAX):
 		banco_nome = "banco:" + str(BANCO[banco_i])
+		banco_mede_de = banco_t
 		print("CELULAR t=%.0f s trecho=%s fps=%.0f travadas>100ms=%d" % [t - entrou_t, banco_nome, Engine.get_frames_per_second(), n100])
-	elif banco_nome != "" and banco_t >= BANCO_ASSENTA + BANCO_MEDE:
+	elif banco_nome != "" and banco_t >= banco_mede_de + BANCO_MEDE:
 		_banco_variante(str(BANCO[banco_i]), false)
 		_banco_trocar(banco_i + 1)
 
@@ -268,8 +285,68 @@ func _banco_variante(v: String, ligar: bool) -> void:
 				m._teste_desligar("interface")
 			else:
 				m._teste_religar()
+		"grama metade": # metade das touceiras do mato.gd (perto, samambaia e a camada de longe), sorteadas de novo
+			if m.mato:
+				if ligar:
+					_banco_grama_p = m.mato.P
+					var p: Dictionary = m.mato.P.duplicate()
+					for k in ["dens", "sam", "dens_l"]:
+						p[k] = float(p[k]) * 0.5
+					m.mato.P = p
+				elif _banco_grama_p != null:
+					m.mato.P = _banco_grama_p
+					_banco_grama_p = null
+				m.mato._limpar()
+		"tela numa camada":
+			_banco_uma_camada(ligar)
 	if not ligar and gr:
 		gr._aplicar_tela()
+
+# mato.gd ainda sorteando quadrados (fila ou um em andamento, perto ou longe)
+func _mato_montando() -> bool:
+	var mt = m.mato
+	if mt == null:
+		return false
+	for L in 2:
+		if not mt._fila[L].is_empty() or not mt._fazendo[L].is_empty():
+			return true
+	return false
+
+# Só na bancada: o desenho de todas as CanvasLayer visíveis da tela do jogo passa para uma camada só do RenderingServer
+# (os nós ficam onde estão: toque, esconder e mostrar seguem iguais). A ordem é a mesma do Godot entre camadas (layer,
+# depois a posição entre os irmãos e por fim o RID, renderer_viewport.h CanvasKey). Desfazer devolve cada desenho para a
+# camada dele.
+func _banco_uma_camada(ligar: bool) -> void:
+	var vp := get_viewport()
+	if not ligar:
+		for x in _banco_movidos:
+			if is_instance_valid(x[0]):
+				RenderingServer.canvas_item_set_parent(x[0].get_canvas_item(), x[1])
+				RenderingServer.canvas_item_set_draw_index(x[0].get_canvas_item(), x[0].get_index())
+		_banco_movidos.clear()
+		if _banco_tela.is_valid():
+			RenderingServer.viewport_remove_canvas(vp.get_viewport_rid(), _banco_tela)
+			RenderingServer.free_rid(_banco_tela)
+			_banco_tela = RID()
+		return
+	var camadas: Array = []
+	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if c.get_viewport() == vp and c.visible and c.transform == Transform2D.IDENTITY and not c.follow_viewport_enabled:
+			camadas.append([c.layer, c.get_index(), c.get_canvas().get_id(), c])
+	camadas.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
+	_banco_tela = RenderingServer.canvas_create()
+	RenderingServer.viewport_attach_canvas(vp.get_viewport_rid(), _banco_tela)
+	RenderingServer.viewport_set_canvas_stacking(vp.get_viewport_rid(), _banco_tela, camadas[0][0] if not camadas.is_empty() else 1, 0)
+	var n := 0
+	for k in camadas:
+		var c: CanvasLayer = k[3]
+		for f in c.get_children():
+			if f is CanvasItem:
+				RenderingServer.canvas_item_set_parent(f.get_canvas_item(), _banco_tela)
+				RenderingServer.canvas_item_set_draw_index(f.get_canvas_item(), n)
+				_banco_movidos.append([f, c.get_canvas()])
+				n += 1
+	print("CELULAR tela numa camada: %d camadas, %d desenhos movidos" % [camadas.size(), n])
 
 # contorno de desenho de todo mundo à vista: o segundo passe da roupa, da arma e dos monstros (main.gd sem_contornos) e
 # a casca do corpo (superfície "(Outline)" do VRoid), trocada por um material que não desenha nada (como o NPC de longe)
