@@ -315,6 +315,41 @@ func _montar_barra() -> void:
 	_barra.visible = false
 	m.hud.add_child(_barra)
 
+# Primeira pescaria de cada abertura (registros do Poco do André, 2026-12-08: quadros de 1 a 1,8 s sem marca no 1º
+# lançamento, com 7 a 14 pipelines novos; no PC com Vulkan, 1º lançamento 2,8 s e o 2º normal): a vara (madeira com
+# verniz), a linha (fita sem luz, meio transparente, dos dois lados) e a boia só eram montadas na placa quando
+# apareciam. Atrás da capa (aquecer.gd), elas aparecem uma vez na frente da câmera, do jeito que são desenhadas na
+# pescaria (haste e linha refeitas pelas mesmas funções), e somem quando o aquecimento acaba.
+var _aquecendo := false
+func aquecer_em(p: Vector3, frente: Vector3) -> void:
+	if st != "" or vara.get_parent() != m:
+		return
+	var dir := frente.cross(Vector3.UP).normalized()
+	var pe := p + Vector3(0, 0.8, 0) + dir * 0.6
+	var cabo := (Vector3.UP + frente * 0.6).normalized()
+	vara.global_transform = Transform3D(Basis(dir, cabo, dir.cross(cabo)).orthonormalized(), pe)
+	var fim := p + frente * 2.5 + Vector3(0, 0.3, 0)
+	boia.global_position = fim
+	vara.visible = true
+	boia.visible = true
+	linha.visible = true
+	var pts := _desenhar_haste(pe, cabo, (frente - cabo * cabo.dot(frente)).normalized(), dir)
+	_desenhar_linha(pts, fim, p.y, dir, false)
+	_aquecendo = true
+	# a água borbulhando do spot (bolhas e a roda, também só montadas quando o primeiro spot chegava a SPOT_VE)
+	if _bolhas_aquecer == null:
+		_bolhas_aquecer = _bolhas({"tipo": "", "x": p.x - dir.x * 1.5, "z": p.z - dir.z * 1.5})
+		_bolhas_aquecer.position.y = p.y + 0.3
+var _bolhas_aquecer: Node3D
+
+func aquecer_fim() -> void:
+	if _aquecendo and st == "" and vara.get_parent() == m:
+		_esconder()
+	_aquecendo = false
+	if _bolhas_aquecer != null:
+		_bolhas_aquecer.queue_free()
+		_bolhas_aquecer = null
+
 func _esconder() -> void:
 	vara.visible = false
 	boia.visible = false

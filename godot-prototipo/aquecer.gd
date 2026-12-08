@@ -128,6 +128,8 @@ func _process_parte(dt: float) -> void:
 				if m.transporte != null and not _veics.is_empty():
 					m.transporte.guardar_aquecidos(_veics) # escondidos, esperando o primeiro que aparecer no jogo
 				_veics.clear()
+				if m.pesca != null and m.pesca.has_method("aquecer_fim"):
+					m.pesca.aquecer_fim()
 				m.combate.aviso_area_fim()
 		2:
 			if _t >= SUMIDO:
@@ -178,6 +180,8 @@ func _mostrar_tudo() -> void:
 	m._mancha(_corpo, true) # sombra de mancha do NPC longe (main.gd npc_simples)
 	if m.has_method("aquecer_mata"):
 		m.aquecer_mata(_corpo) # árvore da mata que apaga na frente da câmera (cópia com alfa)
+	if m.pesca != null and m.pesca.has_method("aquecer_em"):
+		m.pesca.aquecer_em(p, frente) # vara, linha, boia e as bolhas do spot (1º lançamento travava 1 a 1,8 s no Poco; pesca.gd)
 	# skills de espada e de cajado (o círculo/carga e a explosão de cada uma), golpe comum e números de dano
 	for k in ["relampago", "giro", "salto", "esmagar", "pisao", "investida", "bola", "explosao", "meteoros", "cura", "raio", "magia", "gelo", "escudo", "vortice"]:
 		fx.conjura(_corpo, k, 0.4, maos)
