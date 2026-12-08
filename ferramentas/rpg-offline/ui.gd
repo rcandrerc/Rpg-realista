@@ -853,7 +853,7 @@ func _j_cacadas() -> void:
 			continue
 		info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if m.feito and not m.pego else TEXTO))
 		var p := E.premio_cacada(m)
-		info.add_child(_rotulo("%d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência" % [int(m.prog), int(m.qtd), int(p.xp), int(p.ouro)], 16, Color(0.8, 0.75, 0.65)))
+		info.add_child(_rotulo("%d / %d   ·   Prêmio: %d XP, %d ouro, fragmentos e essência%s" % [int(m.prog), int(m.qtd), int(p.xp), int(p.ouro), " + Pedra Rúnica" if p.itens.has("runa") else ""], 16, Color(0.8, 0.75, 0.65)))
 		var b := _botao("Pego" if m.pego else "Pegar prêmio", func():
 			E.pegar_cacada(m)
 			jogo.som("moedas")
