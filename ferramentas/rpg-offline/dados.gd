@@ -63,6 +63,12 @@ static func nome_equip(base: String, tier: int) -> String:
 	var g: int = GENERO_BASE.get(base, -1)
 	return "%s %s" % [NOME_BASE[base], NOME_TIER[t] if g < 0 else NOME_TIER_FORMAS[t][g]]
 
+# bênção do dia (dia da semana, 0 = domingo): [id, nome, efeito]
+const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"], ["cacador", "Dia do Caçador", "+25% de experiência"],
+	["minerador", "Dia do Minerador", "mineração em dobro"], ["sorte", "Dia da Sorte", "+30 de chance de item"],
+	["masmorra", "Dia das Masmorras", "+30% de prêmio nas masmorras"], ["colheita", "Dia da Colheita", "colheita e corte em dobro"],
+	["elites", "Dia dos Elites", "elites aparecem o dobro e dão +50% de experiência"]]
+
 const NOME_BASE := {"espada": "Espada", "montante": "Montante", "adagas": "Adagas", "cajado": "Cajado", "elmo": "Elmo", "peito": "Peitoral", "luvas": "Luvas",
 	"calca": "Grevas", "botas": "Botas", "anel": "Anel", "amuleto": "Amuleto"}
 

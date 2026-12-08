@@ -463,6 +463,9 @@ func _minimapa() -> void:
 	# zona e nível
 	var zona: String = mapa.zona_em(Vector2(p.x, p.z))
 	_txt(zona, Vector2(r.position.x - 60, r.end.y + 24), 18, TEXTO, true, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
+	if mapa.tipo == "vila":
+		var bc: Array = E.bencao()
+		_txt("%s: %s" % [bc[1], bc[2]], Vector2(r.position.x - 260, r.end.y + 46), 15, Color(1.0, 0.85, 0.45), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 260)
 	if mapa.tipo == "mundo":
 		_txt("Monstros nível %d" % mapa.nivel_em(Vector2(p.x, p.z)), Vector2(r.position.x - 60, r.end.y + 46), 16, Color(1, 0.7, 0.55), false, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x + 60)
 		var y_ex := 66

@@ -1452,6 +1452,8 @@ func _coleta(t: float) -> void:
 		var q := 1 + (1 if randf() < (nv_c - D.COLETA_TIER_NV[r.tier]) * 0.02 else 0)
 		if {"colheita": "chuva", "mineracao": "areia", "corte": "nevasca"}.get(tipo_c, "-") == tempo_atual():
 			q *= 2
+		if (tipo_c == "mineracao" and E.bencao_hoje("minerador")) or (tipo_c != "mineracao" and E.bencao_hoje("colheita")):
+			q *= 2
 		if E.dar_item(id, q):
 			_numero(r.pos + Vector3(0, 2.0, 0), "+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, 0.8)
 			E.missao_evento("coletar", tipo_c, q)
@@ -1790,11 +1792,17 @@ func _matou(m: Monstro) -> void:
 		xp *= 1.2
 	if tempo_atual() == "cinzas":
 		xp *= 1.25
+	if E.bencao_hoje("cacador"):
+		xp *= 1.25
+	if m.elite and E.bencao_hoje("elites"):
+		xp *= 1.5
 	var nv_antes := int(E.s.nivel)
 	var subiu := E.ganhar_xp(xp)
 	_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "+%d XP" % int(xp), Color(0.7, 0.55, 1.0), 0.8)
 	_orbes(m.position + Vector3(0, m.alt_m * 0.5, 0), 3 + (6 if m.chefe else (3 if m.elite else 0)))
 	var ouro := int(D.ouro_monstro(m.nv) * randf_range(0.8, 1.3) * (1.0 + st.ouro / 100.0) * (10.0 if m.chefe else (2.5 if m.elite else 1.0)))
+	if E.bencao_hoje("fartura"):
+		ouro = int(ouro * 1.5)
 	# humano carrega bolsa: o dobro de ouro
 	if D.MODELO_MONSTRO.get(m.modelo, {}).has("humano"):
 		ouro *= 2
@@ -1970,7 +1978,7 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	p = mapa.limitar(p, 0.8)
 	var eh_chefe: bool = n.get("chefe", false)
 	var mods: String = n.modelo
-	var elite := not eh_chefe and randf() < (0.45 if n.get("guarda", false) else 0.06)
+	var elite := not eh_chefe and randf() < (0.45 if n.get("guarda", false) else (0.12 if E.bencao_hoje("elites") else 0.06))
 	var nv: int = n.nv + randi_range(-1, 1)
 	var m := _criar_monstro(mods, clampi(nv, 1, D.NIVEL_MAX), p, eh_chefe, elite)
 	m.ninho = n
@@ -2236,7 +2244,7 @@ func _vitoria_masmorra() -> void:
 	if andar > melhor:
 		E.s.masmorras[key] = andar
 	var tempo := agora() - masmorra_inicio
-	var bonus_m := 1.4 if mod_masmorra != "" else 1.0
+	var bonus_m := (1.4 if mod_masmorra != "" else 1.0) * (1.3 if E.bencao_hoje("masmorra") else 1.0)
 	var xp := D.xp_monstro(nv) * (30.0 + andar * 4.0) * bonus_m
 	E.ganhar_xp(xp)
 	var ouro := int(D.ouro_monstro(nv) * (25 + andar * 5) * bonus_m)

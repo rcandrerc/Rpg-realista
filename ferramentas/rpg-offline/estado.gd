@@ -450,6 +450,8 @@ static func stats() -> Dictionary:
 	t.atk *= 1.0 + pct.atk_p / 100.0
 	t.hp *= 1.0 + pct.hp_p / 100.0
 	t.def *= 1.0 + pct.def_p / 100.0
+	if bencao_hoje("sorte"):
+		t.sorte += 30.0
 	t.crit = min(t.crit, 75.0)
 	t.vel = min(t.vel, 0.6)
 	_stats_cache = t
@@ -483,6 +485,14 @@ static func dominio_ganhar(base: String, q: float) -> bool:
 	if subiu:
 		_sujo = true
 	return subiu
+
+# bênção do dia: muda a cada dia da semana
+static func bencao() -> Array:
+	var wd: int = int(Time.get_datetime_dict_from_system().get("weekday", 0))
+	return D.BENCAOS[clampi(wd, 0, 6)]
+
+static func bencao_hoje(id: String) -> bool:
+	return String(bencao()[0]) == id
 
 static func poder() -> int:
 	var t := stats()
