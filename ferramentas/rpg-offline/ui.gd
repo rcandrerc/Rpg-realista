@@ -3712,10 +3712,20 @@ func _j_masmorra() -> void:
 			l.add_child(_rotulo("Abismo sem fim: cada andar fica mais forte, sem limite de nível.", 17, Color(0.75, 0.6, 1.0)))
 		for n in lista_n:
 			var nv: int = D.nivel_masmorra(t, n)
-			var b := _botao("Andar %d\nNv %d" % [n, nv], func():
+			# andar em figurinha: porta da masmorra; vencido com ✓ verde, o novo em dourado
+			var tem_ch: bool = E.qtd_total(chave) > 0
+			var vencido: bool = n <= melhor
+			var b := _tile("passe_velados", "Andar %d" % n, "Nv %d" % nv, (func():
 				fechar()
-				jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[t], n], jogo.entrar_masmorra.bind(t, n)), E.qtd_total(chave) > 0)
-			b.custom_minimum_size = Vector2(110, 62)
+				jogo.com_cortina("%s · Andar %d" % [D.MASMORRAS[t], n], jogo.entrar_masmorra.bind(t, n))) if tem_ch else null,
+				Color(0.45, 1.0, 0.5) if vencido else OURO, Vector2(112, 124), not tem_ch)
+			if vencido:
+				var ok := Label.new()
+				ok.text = "✓"
+				ok.add_theme_font_size_override("font_size", 20)
+				ok.add_theme_color_override("font_color", Color(0.45, 1.0, 0.5))
+				ok.position = Vector2(88, 0)
+				b.add_child(ok)
 			grade.add_child(b)
 
 func _j_vitoria() -> void:
