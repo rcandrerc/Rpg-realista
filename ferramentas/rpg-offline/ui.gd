@@ -213,6 +213,183 @@ func _linha_item(pai: Control, it: Dictionary, fn: Callable, destaque := false) 
 	pai.add_child(b)
 	return b
 
+# ---------- figurinhas: célula de item (ícone, moldura da raridade, quantidade) ----------
+const CEL := 72
+func _moldura(cor: Color, fundo: Color, borda := 3) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fundo
+	sb.border_color = cor
+	sb.set_border_width_all(borda)
+	sb.set_corner_radius_all(8)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 2
+	return sb
+
+func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(tam, tam)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = _texto_item(it)
+	var cor := _cor_rar(it)
+	if not it.get("eq", false):
+		cor = Color(0.55, 0.48, 0.38)
+	var fundo := Color(0.13, 0.1, 0.08, 0.95).lerp(cor, 0.16)
+	var sb := _moldura(Color(1, 1, 0.75) if destaque else cor, fundo, 4 if destaque else 2)
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", _moldura(cor.lightened(0.3), fundo.lightened(0.06), 3))
+	b.add_theme_stylebox_override("pressed", _moldura(Color(1, 1, 0.75), fundo.lightened(0.1), 4))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var ic: Array = E.icone_item(it)
+	if ic[0] != null:
+		var tr := TextureRect.new()
+		tr.texture = ic[0]
+		tr.modulate = ic[1]
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 7
+		tr.offset_top = 7
+		tr.offset_right = -7
+		tr.offset_bottom = -7
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tr)
+	var canto := ""
+	if it.get("eq", false):
+		canto = "+%d" % int(it.get("up", 0)) if int(it.get("up", 0)) > 0 else ""
+		var nv := Label.new()
+		nv.text = "%d" % int(it.nv)
+		nv.add_theme_font_size_override("font_size", 14)
+		nv.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		nv.add_theme_constant_override("outline_size", 5)
+		nv.add_theme_color_override("font_color", Color(0.9, 0.88, 0.8))
+		nv.position = Vector2(5, tam - 22)
+		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(nv)
+		if E.s.mochila.has(it) and E.melhor_que_vestida(it):
+			var up := Label.new()
+			up.text = "▲"
+			up.add_theme_font_size_override("font_size", 18)
+			up.add_theme_color_override("font_color", Color(0.4, 1.0, 0.4))
+			up.add_theme_color_override("font_outline_color", Color(0, 0.15, 0))
+			up.add_theme_constant_override("outline_size", 5)
+			up.position = Vector2(5, 1)
+			up.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(up)
+	else:
+		canto = "%d" % int(it.get("q", 1)) if int(it.get("q", 1)) > 1 else ""
+	if canto != "":
+		var q := Label.new()
+		q.text = canto
+		q.add_theme_font_size_override("font_size", 16)
+		q.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		q.add_theme_constant_override("outline_size", 5)
+		q.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		q.size = Vector2(tam - 8, 20)
+		q.position = Vector2(2, tam - 24)
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(q)
+	b.pressed.connect(func():
+		jogo.som("clique")
+		fn.call())
+	return b
+
+func _celula_vazia(slot: String, tam := CEL) -> Control:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(tam, tam)
+	p.add_theme_stylebox_override("panel", _moldura(Color(0.35, 0.3, 0.24, 0.8), Color(0.08, 0.06, 0.05, 0.7), 2))
+	if slot != "":
+		var base: String = {"arma": "espada", "elmo": "elmo", "peito": "peito", "luvas": "luvas", "calca": "calca", "botas": "botas", "anel": "anel", "amuleto": "amuleto"}.get(slot, "")
+		var ic: Array = E.icone_item({"eq": true, "base": base})
+		if ic[0] != null:
+			var tr := TextureRect.new()
+			tr.texture = ic[0]
+			tr.modulate = Color(0.5, 0.45, 0.4, 0.35)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			tr.offset_left = 10
+			tr.offset_top = 10
+			tr.offset_right = -10
+			tr.offset_bottom = -10
+			p.add_child(tr)
+	return p
+
+# a Yukmei no centro (câmera própria olhando a heroína de verdade) e os 8 encaixes em volta
+func _boneca() -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	var lados := [["elmo", "amuleto", "peito", "luvas"], ["arma", "anel", "calca", "botas"]]
+	var esq := VBoxContainer.new()
+	var dir := VBoxContainer.new()
+	for col in [esq, dir]:
+		col.add_theme_constant_override("separation", 8)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(esq)
+	var meio := VBoxContainer.new()
+	hb.add_child(meio)
+	hb.add_child(dir)
+	# peça escolhida na mochila: acende o encaixe onde ela veste
+	var slot_alvo := ""
+	var ms = _item_sel()
+	if sel_lista == "mochila" and ms is Dictionary and ms.get("eq", false):
+		slot_alvo = E.slot_do_base(String(ms.base))
+	for k in 2:
+		for slot in lados[k]:
+			var caixa := VBoxContainer.new()
+			caixa.add_theme_constant_override("separation", 0)
+			var it = E.s.equip.get(slot)
+			var cel: Control
+			if it is Dictionary:
+				cel = _celula(it, func():
+					sel_lista = "equip:" + slot
+					sel = 0
+					refazer(), sel_lista == "equip:" + slot, 76)
+			else:
+				cel = _celula_vazia(slot, 76)
+			caixa.add_child(cel)
+			if slot == slot_alvo:
+				var verde := _moldura(Color(0.4, 1.0, 0.45), Color(0.1, 0.25, 0.12, 0.95), 4)
+				if cel is Button:
+					cel.add_theme_stylebox_override("normal", verde)
+				else:
+					cel.add_theme_stylebox_override("panel", verde)
+				var tw := cel.create_tween().set_loops()
+				tw.tween_property(cel, "modulate", Color(1.3, 1.5, 1.3), 0.5)
+				tw.tween_property(cel, "modulate", Color(1, 1, 1), 0.5)
+			var nm := _rotulo("veste aqui" if slot == slot_alvo else D.NOME_SLOT[slot], 13, Color(0.5, 1.0, 0.5) if slot == slot_alvo else Color(0.75, 0.7, 0.6))
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caixa.add_child(nm)
+			(esq if k == 0 else dir).add_child(caixa)
+	var moldura := PanelContainer.new()
+	moldura.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.45, 0.3), Color(0.1, 0.12, 0.16, 0.9), 2))
+	meio.add_child(moldura)
+	var cx := SubViewportContainer.new()
+	cx.custom_minimum_size = Vector2(230, 430)
+	cx.stretch = true
+	moldura.add_child(cx)
+	var vp := SubViewport.new()
+	vp.msaa_3d = Viewport.MSAA_2X
+	cx.add_child(vp)
+	if jogo.heroi:
+		var cam := Camera3D.new()
+		cam.fov = 32.0
+		vp.add_child(cam)
+		var hr: Node3D = jogo.heroi
+		var fr := Vector3(sin(hr.rotation.y), 0, cos(hr.rotation.y))
+		var alvo := hr.global_position + Vector3(0, 0.88, 0)
+		var pos := alvo + fr * 3.4 + fr.cross(Vector3.UP) * 0.5 + Vector3(0, 0.15, 0)
+		cam.look_at_from_position(pos, alvo)
+		cam.current = true
+	var st := E.stats()
+	var pw := _rotulo("Poder %d" % E.poder(), 20, OURO)
+	pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meio.add_child(pw)
+	var sl := _rotulo("Ataque %d · Defesa %d · Vida %d" % [int(st.atk), int(st.def), int(st.hp)], 14, Color(0.85, 0.8, 0.7))
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meio.add_child(sl)
+	return hb
+
 func _por_icone(b: Button, it, tam: int) -> void:
 	var ic: Array = E.icone_item(it)
 	if ic[0] == null:
@@ -327,33 +504,14 @@ func _versao() -> String:
 
 # ================= mochila =================
 func _j_mochila() -> void:
-	var v := _painel("Mochila (%d/%d)" % [E.s.mochila.size(), E.MOCHILA_MAX])
+	var v := _painel("Mochila (%d/%d)" % [E.s.mochila.size(), E.MOCHILA_MAX], 1260, 690)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	h.add_theme_constant_override("separation", 14)
+	h.add_theme_constant_override("separation", 12)
 	v.add_child(h)
-	# equipado
-	var col1 := VBoxContainer.new()
-	col1.custom_minimum_size = Vector2(300, 0)
-	h.add_child(col1)
-	col1.add_child(_rotulo("Equipado", 22, OURO))
-	var le := _rolagem(col1)
-	for slot in D.SLOTS:
-		var it = E.s.equip.get(slot)
-		if it is Dictionary:
-			_linha_item(le, it, func():
-				sel_lista = "equip:" + slot
-				sel = 0
-				refazer(), sel_lista == "equip:" + slot)
-		else:
-			var b := _botao("%s: vazio" % D.NOME_SLOT[slot], func(): pass)
-			b.add_theme_color_override("font_color", Color(0.6, 0.55, 0.5))
-			_por_icone(b, {"eq": true, "base": {"arma": "espada", "cabeca": "elmo", "elmo": "elmo", "peito": "peito", "luvas": "luvas", "calca": "calca", "botas": "botas", "anel": "anel", "amuleto": "amuleto"}.get(slot, "")}, 38)
-			for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
-				b.add_theme_color_override(k, Color(0.3, 0.3, 0.3, 0.6))
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			le.add_child(b)
-	# mochila
+	# boneca: a Yukmei de verdade no meio e os encaixes em volta, onde cada peça veste
+	h.add_child(_boneca())
+	# mochila em grade
 	var col2 := VBoxContainer.new()
 	col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(col2)
@@ -379,16 +537,27 @@ func _j_mochila() -> void:
 		_ordenar(E.s.mochila)
 		sel = -1
 		refazer()))
-	var lm := _rolagem(col2)
-	for i in E.s.mochila.size():
-		var it: Dictionary = E.s.mochila[i]
-		_linha_item(lm, it, func():
-			sel_lista = "mochila"
-			sel = i
-			refazer(), sel_lista == "mochila" and sel == i)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col2.add_child(sc)
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	sc.add_child(g)
+	for i in E.MOCHILA_MAX:
+		if i < E.s.mochila.size():
+			var it: Dictionary = E.s.mochila[i]
+			g.add_child(_celula(it, func():
+				sel_lista = "mochila"
+				sel = i
+				refazer(), sel_lista == "mochila" and sel == i))
+		else:
+			g.add_child(_celula_vazia(""))
 	# detalhe
 	var col3 := VBoxContainer.new()
-	col3.custom_minimum_size = Vector2(330, 0)
+	col3.custom_minimum_size = Vector2(300, 0)
 	h.add_child(col3)
 	var det := _rolagem(col3)
 	var it = _item_sel()
