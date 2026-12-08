@@ -48,6 +48,16 @@ func _ready() -> void:
 	tema.set_stylebox("hover", "Button", sb_h)
 	tema.set_stylebox("pressed", "Button", sb_p)
 	tema.set_stylebox("disabled", "Button", sb_d)
+	var pb_f := StyleBoxFlat.new()
+	pb_f.bg_color = Color(0.95, 0.72, 0.3)
+	pb_f.set_corner_radius_all(4)
+	var pb_b := StyleBoxFlat.new()
+	pb_b.bg_color = Color(0.08, 0.07, 0.06, 0.9)
+	pb_b.border_color = Color(0.35, 0.3, 0.24)
+	pb_b.set_border_width_all(1)
+	pb_b.set_corner_radius_all(4)
+	tema.set_stylebox("fill", "ProgressBar", pb_f)
+	tema.set_stylebox("background", "ProgressBar", pb_b)
 	tema.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	tema.set_color("font_color", "Button", TEXTO)
 	tema.set_color("font_hover_color", "Button", Color(1, 1, 0.9))
@@ -1032,17 +1042,29 @@ func _j_conquistas() -> void:
 		var feita: bool = E.s.conquistas.has(cq[0])
 		var prog := E.progresso_conquista(cq)
 		var pronta: bool = not feita and prog >= int(cq[3])
-		var linha := HBoxContainer.new()
-		linha.add_theme_constant_override("separation", 12)
-		c.add_child(linha)
+		var linha := _cartao()
+		c.add_child(linha.get_parent())
+		linha.add_child(_medalha(String(cq[2]), feita, pronta))
 		var info := VBoxContainer.new()
+		info.add_theme_constant_override("separation", 2)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
-		info.add_child(_rotulo(String(cq[1]), 22, OURO if not feita else Color(0.55, 0.8, 0.5)))
-		var premio := "%d ouro" % int(cq[4])
+		info.add_child(_rotulo(String(cq[1]), 20, OURO if not feita else Color(0.55, 0.8, 0.5)))
+		info.add_child(_rotulo("%s  ·  %d/%d" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3])], 15, Color(0.85, 0.8, 0.7)))
+		var bp := ProgressBar.new()
+		bp.custom_minimum_size = Vector2(300, 8)
+		bp.show_percentage = false
+		bp.max_value = int(cq[3])
+		bp.value = min(prog, int(cq[3]))
+		info.add_child(bp)
+		var pr := HBoxContainer.new()
+		pr.add_theme_constant_override("separation", 4)
+		linha.add_child(pr)
+		pr.add_child(_rotulo("%d ouro" % int(cq[4]), 15, Color(1, 0.85, 0.35)))
+		pr.get_child(0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for id in cq[5]:
-			premio += ", %d %s" % [int(cq[5][id]), D.ITENS[id].nome]
-		info.add_child(_rotulo("%s  ·  %d/%d  ·  prêmio: %s" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3]), premio], 17, Color(0.85, 0.8, 0.7)))
+			if D.ITENS.has(id):
+				pr.add_child(_celula({"id": id, "q": int(cq[5][id])}, func(): pass, false, 52))
 		if feita:
 			var usando: bool = String(E.s.get("titulo", "")) == cq[0]
 			var r := _botao("Tirar título" if usando else "Usar título", _usar_titulo.bind("" if usando else String(cq[0])))
@@ -1057,6 +1079,38 @@ func _j_conquistas() -> void:
 				refazer(), pronta)
 			b.custom_minimum_size = Vector2(180, 50)
 			linha.add_child(b)
+
+# medalha da conquista: círculo com a figura do tipo (dourada se recebida, brilhando se pronta)
+const ICONE_CONQ := {"abates": "espada", "nivel": "pocao_xp", "chefes": "reliquia_epica", "coleta": "minerio_cobre", "peixes": "lambari",
+	"pratos": "ensopado", "ouro": "dourado", "aprimorar": "barra_ferro", "masmorra": "passe_caverna", "pets": "semente", "cavalos": "couro",
+	"bestiario": "tomo", "dourados": "dourado", "lendarios": "runa_lendaria", "colheitas": "semente", "arena": "espada", "memorias": "cristal",
+	"tesouros_x": "tomo", "giros_roda": "dourado", "corridas": "passe_rio", "presentes": "colar", "rivais": "espada", "esquivas": "passe_vesper",
+	"luas_sangue": "alma_geada", "mundos_explorados": "passe_cristal", "cercos": "chapeu_aco", "expedicoes": "passe_forja", "ecos": "fragmento",
+	"armadilhas": "botas_aco", "desafios_chefes": "reliquia_epica"}
+func _medalha(tipo: String, feita: bool, pronta: bool) -> Control:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(64, 64)
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(32)
+	sb.bg_color = Color(0.35, 0.27, 0.1) if feita else (Color(0.2, 0.3, 0.15) if pronta else Color(0.14, 0.12, 0.11))
+	sb.border_color = Color(1, 0.82, 0.35) if feita else (Color(0.5, 1, 0.5) if pronta else Color(0.35, 0.32, 0.3))
+	sb.set_border_width_all(3)
+	p.add_theme_stylebox_override("panel", sb)
+	var arq := "res://icones/%s.png" % String(ICONE_CONQ.get(tipo, "dourado"))
+	if ResourceLoader.exists(arq):
+		var tr := TextureRect.new()
+		tr.texture = load(arq)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(12, 12)
+		tr.size = Vector2(40, 40)
+		tr.modulate = Color(1, 1, 1) if (feita or pronta) else Color(0.4, 0.4, 0.4, 0.8)
+		p.add_child(tr)
+	if pronta:
+		var tw := p.create_tween().set_loops()
+		tw.tween_property(p, "modulate", Color(1.4, 1.4, 1.2), 0.6)
+		tw.tween_property(p, "modulate", Color(1, 1, 1), 0.6)
+	return p
 
 # ================= bestiário =================
 func _j_bestiario() -> void:
