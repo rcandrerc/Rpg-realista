@@ -963,7 +963,7 @@ func montar_vila() -> void:
 	# árvores e enfeites fora
 	for n in 220:
 		var q := Vector2(rng.randf_range(-66, 66), rng.randf_range(-66, 66))
-		if q.length() < 46.0 or mascara(m_agua, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.1 or HORTA_RET.grow(3.0).has_point(q):
+		if q.length() < 46.0 or mascara(m_agua, q.x, q.y) > 0.1 or mascara(m_praca, q.x, q.y) > 0.1 or HORTA_RET.grow(3.0).has_point(q) or PASTO_RET.grow(3.0).has_point(q):
 			continue
 		var arv: String = ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1"][n % 4]
 		espalhar("res://modelos/natureza/%s.gltf" % arv, _tr(Vector3(q.x, altura(q.x, q.y) - 0.1, q.y), rng.randf() * TAU, rng.randf_range(0.9, 1.4)))
@@ -981,6 +981,8 @@ func montar_vila() -> void:
 
 # ================= horta da vila: 6 canteiros de ervas que crescem no tempo real =================
 const HORTA_C := Vector2(-42, 13)
+const PASTO_C := Vector2(-40, -36)
+const PASTO_RET := Rect2(-48, -44, 16, 16)
 const HORTA_RET := Rect2(-48.5, 8.5, 13.0, 9.0)
 const HORTA_N := 6
 var horta_slots: Array = []
@@ -1187,6 +1189,25 @@ func _vida_na_vila() -> void:
 		if abs(q.x) < 6.0 or abs(q.y) < 6.0:
 			continue
 		por("res://modelos/natureza/Bush_Common_Flowers.gltf", Vector3(q.x, altura(q.x, q.y), q.y), ang, 0.9)
+	# pasto cercado com vaca, ovelhas, porco e lhama (Quaternius, CC0)
+	var pasto := PASTO_C
+	for k in 4:
+		var lado := Vector2(1, 0).rotated(k * PI * 0.5)
+		for j in 4:
+			if k == 0 and j == 1:
+				continue # porteira aberta
+			var q: Vector2 = pasto + lado * 7.0 + lado.rotated(PI * 0.5) * (j - 1.5) * 3.4
+			por(A + "Prop_WoodenFence_Single.gltf", Vector3(q.x, altura(q.x, q.y), q.y), -atan2(lado.rotated(PI * 0.5).y, lado.rotated(PI * 0.5).x), 1.6)
+			solidos.append([q, 0.7])
+	por(P + "Barrel.gltf", Vector3(pasto.x - 5.5, altura(pasto.x - 5.5, pasto.y - 5.5), pasto.y - 5.5), 0.0, 1.0)
+	for n in 10:
+		var q := pasto + Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6))
+		por("res://modelos/natureza/Grass_Common_Tall.gltf", Vector3(q.x, altura(q.x, q.y), q.y), rng.randf() * TAU, 0.8)
+	for bi in [["Cow", 0.27], ["Sheep", 0.22], ["Sheep", 0.22], ["Pig", 0.22], ["Llama", 0.26]]:
+		var q := pasto + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4))
+		var an := Animal.new()
+		add_child(an)
+		an.montar(cena("res://modelos/animais/%s.fbx" % bi[0]), float(bi[1]), Vector3(q.x, altura(q.x, q.y), q.y), self, bi[0] == "Cow")
 	# bichos soltos (galinhas e um cachorro)
 	for i in 6:
 		var mod := "blob_chicken" if i < 5 else "blob_dog"
@@ -1194,6 +1215,61 @@ func _vida_na_vila() -> void:
 		var b := Bicho.new()
 		add_child(b)
 		b.montar(cena("res://modelos/monstros/%s.gltf" % mod), Vector3(q.x, altura(q.x, q.y), q.y), self)
+
+# animal do pasto: fica pastando, vira de lado e às vezes anda (a vaca) ou dá um pulinho (os outros)
+class Animal extends Node3D:
+	var mapa
+	var casa: Vector3
+	var alvo: Vector3
+	var anim: AnimationPlayer
+	var espera := 0.0
+	var anda := false
+	func montar(c: PackedScene, esc: float, pos: Vector3, m, pode_andar: bool) -> void:
+		mapa = m
+		casa = pos
+		position = pos
+		alvo = pos
+		anda = pode_andar
+		rotation.y = randf() * TAU
+		var corpo: Node3D = c.instantiate()
+		add_child(corpo)
+		corpo.scale = Vector3.ONE * esc
+		var l := corpo.find_children("*", "AnimationPlayer", true, false)
+		if l.size() > 0:
+			anim = l[0]
+			for n in ["Armature|Idle", "Armature|WalkSlow"]:
+				if anim.has_animation(n):
+					anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			anim.play("Armature|Idle")
+			anim.seek(randf() * 2.0)
+		espera = randf_range(2.0, 6.0)
+	func _process(dt: float) -> void:
+		if anim:
+			anim.active = visible
+		var d := Vector3(alvo.x - position.x, 0, alvo.z - position.z)
+		if d.length() < 0.25:
+			espera -= dt
+			if anim and anim.current_animation not in ["Armature|Idle", "Armature|Jump"]:
+				anim.play("Armature|Idle", 0.3)
+			elif anim and anim.current_animation == "Armature|Jump" and not anim.is_playing():
+				anim.play("Armature|Idle", 0.2)
+			if espera <= 0.0:
+				espera = randf_range(4.0, 10.0)
+				alvo = casa + Vector3(randf_range(-3.5, 3.5), 0, randf_range(-3.5, 3.5))
+				if not anda:
+					alvo = position + (alvo - position).limit_length(1.2)
+					if anim and anim.has_animation("Armature|Jump"):
+						anim.play("Armature|Jump", 0.15)
+			return
+		var vel := 0.7 if anda else 1.6
+		var passo: Vector3 = d.normalized() * vel * dt
+		var nova: Vector3 = mapa.limitar(position + passo, 0.4)
+		if nova.distance_to(position + passo) > 0.05:
+			alvo = position
+		position = Vector3(nova.x, mapa.altura(nova.x, nova.z), nova.z)
+		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * 4.0))
+		if anda and anim and anim.current_animation != "Armature|WalkSlow" and anim.has_animation("Armature|WalkSlow"):
+			anim.play("Armature|WalkSlow", 0.3)
 
 class Bicho extends Node3D:
 	var mapa
