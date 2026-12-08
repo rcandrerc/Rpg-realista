@@ -2178,18 +2178,22 @@ func _ninhos(t: float) -> void:
 			r.hp = 3
 			r.no.visible = true
 
+var _mat_sangue: StandardMaterial3D
 func _marcar_sangue(m: Monstro) -> void:
 	m.set_meta("sangue", true)
 	m.atk *= 1.25
 	m.hp_max *= 1.3
 	m.hp = m.hp_max
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.15, 0.1)
-	luz.omni_range = 1.2 + m.alt_m * 0.8
-	luz.light_energy = 0.6
-	luz.shadow_enabled = false
-	luz.position = Vector3(0, m.alt_m * 0.5, 0)
-	m.add_child(luz)
+	# brilho vermelho por cima da pele (sem luz extra: leve no celular)
+	if _mat_sangue == null:
+		_mat_sangue = StandardMaterial3D.new()
+		_mat_sangue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_sangue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_sangue.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_mat_sangue.albedo_color = Color(1.0, 0.12, 0.08, 0.22)
+	for mi in m.mats_pisca:
+		if is_instance_valid(mi) and (mi as GeometryInstance3D).material_overlay == null:
+			(mi as GeometryInstance3D).material_overlay = _mat_sangue
 
 func _nascer_no_ninho(n: Dictionary) -> void:
 	var a := randf() * TAU
