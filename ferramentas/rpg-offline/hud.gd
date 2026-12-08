@@ -147,8 +147,8 @@ func _montar_botoes() -> void:
 		# sem cavalo ainda: o botão aparece apagado e leva ao Estábulo da Loja
 		if jogo.lugar != "masmorra" and (E.s.get("cavalo", "") != "" or int(E.s.nivel) >= 3):
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
-	elif E.s.get("cavalo", "") == "" and int(E.s.nivel) >= 3:
-		# na vila, sem cavalo: o botão leva direto ao Estábulo
+	elif E.s.get("cavalo", "") != "" or int(E.s.nivel) >= 3:
+		# na vila também: com cavalo monta; sem cavalo leva direto ao Estábulo
 		botoes.append({"id": "cavalo", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
 	if jogo.lugar != "vila" and E.s.nivel >= 5:
 		botoes.append({"id": "supremo", "c": Vector2(s.x - 400, s.y - 300), "r": 40.0})
