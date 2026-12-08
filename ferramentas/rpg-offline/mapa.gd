@@ -478,7 +478,7 @@ func _fechar_espalhados(alcance := {}) -> void:
 		var vis: float = float(alcance.get(caminho, 110.0)) * [0.6, 0.8, 1.0][g]
 		var sombra: bool = vis > 60.0 and g > 0
 		# modelo pesado: perto usa a malha cheia, longe a versão simplificada (LOD da importação)
-		var perto: float = [0.0, 34.0, 50.0][g]
+		var perto: float = [0.0, 24.0, 50.0][g]
 		# modelo pesado: pedaços menores (a câmera e a sombra descartam melhor o que não aparece)
 		var pesado := false
 		for par in malhas:
@@ -1651,6 +1651,9 @@ func _vegetacao() -> void:
 		if mascara(m_estrada, q.x, q.y) > 0.3 or mascara(m_agua, q.x, q.y) > 0.2 or mascara(m_praca, q.x, q.y) > 0.4:
 			continue
 		var e: String = enf[rng.randi() % enf.size()]
+		# moita é pesada (mais de mil triângulos): menos delas que capim e flor
+		if e.begins_with("Bush") and rng.randf() < 0.55:
+			continue
 		espalhar(nat(e), _tr(Vector3(q.x, altura(q.x, q.y) - 0.05, q.y), rng.randf() * TAU, rng.randf_range(0.6, 1.1)))
 	# vitórias-régias nos lagos
 	if tier < 2:
@@ -1664,7 +1667,9 @@ func _vegetacao() -> void:
 	for e in enf + chao_enf:
 		al[nat(e)] = 42.0
 	for a in arvs + m.get("beira", []):
-		al[nat(a)] = 120.0
+		# moita que também é enfeite do chão (milhares delas) fica com o alcance curto
+		if not al.has(nat(a)):
+			al[nat(a)] = 120.0
 	_fechar_espalhados(al)
 
 # ================= MASMORRA =================

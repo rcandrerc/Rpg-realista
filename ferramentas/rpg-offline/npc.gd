@@ -61,6 +61,8 @@ static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cab
 					mi.material_override = c
 		r.free()
 	for mi in sk_.find_children("*", "MeshInstance3D", true, false):
+		# malhas de 13 a 27 mil triângulos: puxa para o LOD mais simples (quase não muda de perto)
+		mi.lod_bias = 0.25
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Est.graficos() >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return base
 
@@ -69,7 +71,10 @@ func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(
 	add_child(base)
 	sk = base.find_children("*", "Skeleton3D", true, false)[0]
 	for mi in sk.find_children("*", "MeshInstance3D", true, false):
-		mi.visibility_range_end = [26.0, 34.0, 45.0][Est.graficos()]
+		# morador parado não precisa de sombra no Leve/Médio (economiza no celular)
+		if Est.graficos() < 2:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = [22.0, 28.0, 45.0][Est.graficos()]
 		mi.visibility_range_end_margin = 2.0
 	anim = base.find_children("*", "AnimationPlayer", true, false)[0] if base.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
 	if anim == null:
