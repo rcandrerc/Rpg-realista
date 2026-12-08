@@ -2512,12 +2512,14 @@ func _lancar_bola(base: float, _k: float, area: float, cor: Color, tam_b: float)
 	var rastro := _fx_part("flame_01" if area > 0.0 else "magic_02", cor, 28 if E.graficos() > 0 else 16, 0.38, tam_b * 3.2, 0.5, Vector3(0, 1.5, 0), 180.0, true)
 	rastro.one_shot = false
 	rastro.explosiveness = 0.0
+	# em voo: cor fixa no material (a cor por partícula escurecia as que ainda iam nascer); some pelo tamanho
+	var mm: StandardMaterial3D = (rastro.mesh as QuadMesh).material
+	mm.vertex_color_use_as_albedo = false
 	if area > 0.0:
-		# fogo em voo: cor fixa no material (a cor por partícula escurecia as que ainda iam nascer); some pelo tamanho
-		var mm: StandardMaterial3D = (rastro.mesh as QuadMesh).material
 		mm.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-		mm.vertex_color_use_as_albedo = false
 		mm.albedo_color = Color(1.0, 0.55, 0.12) if cor.r > cor.b else cor
+	else:
+		mm.albedo_color = cor
 	rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	rastro.emission_sphere_radius = tam_b * 0.5
 	var cv := Curve.new()
@@ -4093,6 +4095,16 @@ func _onda_corte(base: float, cor: Color) -> void:
 		mi.scale = Vector3.ONE * 1.8
 		raiz.add_child(mi)
 		mats.append(m)
+		var pl := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(2.1, 2.1)
+		pl.mesh = pm
+		var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.3), true)
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pl.material_override = mt
+		pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(pl)
+		mats.append(mt)
 	var luz := OmniLight3D.new()
 	luz.light_color = cor
 	luz.omni_range = 4.0
@@ -4540,7 +4552,22 @@ func _tiro_monstro(m: Monstro, de: Vector3, para: Vector3, cor: Color) -> void:
 	halo.mesh = sh
 	halo.material_override = _mat_brilho(Color(cor.r, cor.g, cor.b, 0.35))
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.visible = false
 	no.add_child(halo)
+	# brilho e rastro de textura (cor fixa no material: em emissor contínuo a cor por partícula sai preta)
+	no.add_child(_sprite_fx("circle_05", cor.lerp(Color.WHITE, 0.2), 1.1))
+	var rt := _fx_part("magic_02", cor, 18 if E.graficos() > 0 else 10, 0.35, 0.6, 0.3, Vector3.ZERO, 180.0)
+	rt.one_shot = false
+	rt.explosiveness = 0.0
+	rt.color_ramp = null
+	(rt.mesh as QuadMesh).material.vertex_color_use_as_albedo = false
+	(rt.mesh as QuadMesh).material.albedo_color = cor
+	var cvr := Curve.new()
+	cvr.add_point(Vector2(0, 1.0))
+	cvr.add_point(Vector2(1, 0.0))
+	rt.scale_amount_curve = cvr
+	no.add_child(rt)
+	rt.emitting = true
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(no)
 	no.position = de

@@ -76,6 +76,8 @@ const NOVIDADES := [
 		"Acerto no monstro solta uma estrelinha de impacto.",
 		"Nova Gélida: névoa gelada rente ao chão, cintilar de gelo e geada no chão que derrete.",
 		"Meteoro cai com cauda de fogo de verdade e halo quente.",
+		"Tiro dos monstros que atiram de longe virou brilho com rastro de energia (antes era uma bola lisa).",
+		"Onda do golpe especial da espada (o X de luz) ganhou o risco de textura.",
 	]],
 	["Novidades de 8 de dezembro (rodada 22)", [
 		"Efeitos das magias com textura de verdade (pacote CC0 da Kenney): a Bola de Fogo é uma chama com rastro de fogo, e a explosão solta labaredas, brasas, fumaça e deixa o chão queimado.",
