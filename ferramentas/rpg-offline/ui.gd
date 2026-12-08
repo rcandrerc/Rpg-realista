@@ -1046,6 +1046,19 @@ func _j_mapa() -> void:
 			var los := PackedVector2Array([qa + Vector2(0, -10), qa + Vector2(10, 0), qa + Vector2(0, 10), qa + Vector2(-10, 0)])
 			marca.draw_colored_polygon(los, Color(1.0, 0.85, 0.25))
 			marca.draw_polyline(los + PackedVector2Array([los[0]]), Color(0.2, 0.1, 0.0), 2.0)
+		# alvos especiais do momento
+		if jogo.procurado != null and is_instance_valid(jogo.procurado) and jogo.procurado.vivo():
+			var qp: Vector2 = o + m.mapa_para_uv(jogo.procurado.position) * lado
+			marca.draw_circle(qp, 7, Color(0.95, 0.15, 0.1))
+			marca.draw_arc(qp, 12, 0, TAU, 20, Color(1, 0.85, 0.3), 2.5)
+		if jogo.lendario != null and is_instance_valid(jogo.lendario) and jogo.lendario.vivo():
+			var ql: Vector2 = o + m.mapa_para_uv(jogo.lendario.position) * lado
+			marca.draw_circle(ql, 9, Color(0.75, 0.35, 1.0))
+			marca.draw_arc(ql, 12, 0, TAU, 20, Color.WHITE, 2.0)
+		if not jogo.horda.is_empty():
+			var qh: Vector2 = o + m.mapa_para_uv(jogo.horda.pos) * lado
+			marca.draw_circle(qh, 9, Color(1, 0.15, 0.1))
+			marca.draw_arc(qh, 12, 0, TAU, 20, Color(1, 0.9, 0.3), 2.0)
 		var p: Vector2 = o + m.mapa_para_uv(jogo.heroi.position) * lado
 		marca.draw_circle(p, 8, Color.WHITE)
 		marca.draw_arc(p, 8, 0, TAU, 16, Color.BLACK, 2.0))
@@ -1057,6 +1070,12 @@ func _j_mapa() -> void:
 	info.add_child(_rotulo("Vermelho: chefe do mundo", 18, Color(1, 0.3, 0.3)))
 	info.add_child(_rotulo("Dourado: estações e baús antigos", 18, OURO))
 	info.add_child(_rotulo("Losango: objetivo da missão", 18, Color(1.0, 0.85, 0.25)))
+	if jogo.procurado != null and is_instance_valid(jogo.procurado) and jogo.procurado.vivo():
+		info.add_child(_rotulo("Mira vermelha: procurado (%s)" % jogo.procurado.nome, 18, Color(1, 0.45, 0.35)))
+	if jogo.lendario != null and is_instance_valid(jogo.lendario) and jogo.lendario.vivo():
+		info.add_child(_rotulo("Roxo: monstro lendário", 18, Color(0.8, 0.55, 1.0)))
+	if not jogo.horda.is_empty():
+		info.add_child(_rotulo("Vermelho com aro: horda atacando", 18, Color(1, 0.4, 0.3)))
 	var pv: Array = jogo.pontos_viagem()
 	if not pv.is_empty():
 		info.add_child(_rotulo("", 8))
