@@ -93,7 +93,7 @@ func trocou_lugar() -> void:
 	elif jogo.lugar == "mundo":
 		lugar_nome = D.MUNDOS[jogo.tier].nome
 	elif jogo.arena_on:
-		lugar_nome = "Arena dos Campeões"
+		lugar_nome = "Desafio dos Chefes" if String(jogo.arena.get("modo", "")) == "chefes" else "Arena dos Campeões"
 	else:
 		lugar_nome = "%s · Andar %d" % [D.MASMORRAS[jogo.tier], jogo.andar]
 

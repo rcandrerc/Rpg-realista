@@ -160,6 +160,7 @@ static func icone_item(it) -> Array:
 				"amuleto": arq = "res://icones/aparencia/acessorio_%s.png" % VISUAL_AMULETO[r6]
 				"luvas": arq = "res://icones/equip_visual/luvas_%d.png" % r6
 				"elmo": arq = "res://icones/equip_visual/elmo_%d.png" % r6
+				"anel": arq = "res://icones/equip_visual/anel_%d.png" % r6
 		if arq != "":
 			if not _icones.has(arq):
 				_icones[arq] = load(arq) if ResourceLoader.exists(arq) else null
