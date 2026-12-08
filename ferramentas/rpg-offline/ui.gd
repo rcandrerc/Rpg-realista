@@ -1560,6 +1560,10 @@ func _j_talentos() -> void:
 			col.add_child(cart_t)
 			var ct := HBoxContainer.new()
 			cart_t.add_child(ct)
+			var ic_t: String = {"afiada": "laminas", "aguia": "estocada", "brutal": "golpe_fatal", "ritmo": "redemoinho", "sangue": "furia", "ferro": "chapeu_aco",
+				"vigor": "cura", "regen": "pocao", "mente": "pocao_mana", "guarda": "peitoral_aco", "estudo": "tomo", "mao_leve": "passe_forja", "sortuda": "runa_lendaria",
+				"pes": "botas_aco", "foco": "nova", "concentracao": "nova"}.get(String(tl[0]), "poderoso")
+			ct.add_child(_tile(ic_t, "", "", null, cor_arv if rk > 0 else Color(0.45, 0.4, 0.35), Vector2(58, 58), rk == 0))
 			var cv_t := VBoxContainer.new()
 			cv_t.add_theme_constant_override("separation", 0)
 			cv_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2674,13 +2678,13 @@ func _tile(icone: String, titulo: String, sub := "", fn = null, cor := Color(1, 
 	b.custom_minimum_size = tam
 	b.clip_contents = true
 	var arq := icone if icone.begins_with("res://") else ("res://icones/hab/%s.svg" % icone if ResourceLoader.exists("res://icones/hab/%s.svg" % icone) else "res://icones/%s.png" % icone)
-	var ti := minf(tam.y * 0.46, 72.0)
+	var ti := minf(tam.y * 0.46, 72.0) if titulo != "" else tam.y * 0.66
 	if ResourceLoader.exists(arq):
 		var tr := TextureRect.new()
 		tr.texture = load(arq)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.position = Vector2((tam.x - ti) / 2.0, 10)
+		tr.position = Vector2((tam.x - ti) / 2.0, 10 if titulo != "" else (tam.y - ti) / 2.0)
 		tr.size = Vector2(ti, ti)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if cinza:
