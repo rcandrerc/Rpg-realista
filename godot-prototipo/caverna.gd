@@ -1007,9 +1007,11 @@ func _luz_de_dentro(hp: Vector3, dt: float) -> void:
 		_nevoa0 = fora.nevoa
 	# v2 (direção de arte): lá dentro a luz de fundo é azul-escura 1a2030 (brilho mínimo ~0,08), para as laterais não
 	# virarem preto puro no celular
-	_env.ambient_light_color = _amb_cor0.lerp(Color("1a2030"), escuro)
+	# Coração de Cristal v3 (André 2026-12-08: "a iluminação não tá suficiente"): fundo azul-cristal mais claro
+	var cristal: bool = str(dg_sel.get("id", "")) == "cristal"
+	_env.ambient_light_color = _amb_cor0.lerp(Color("2a3c5a") if cristal else Color("1a2030"), escuro)
 	_env.ambient_light_sky_contribution = lerpf(_amb_ceu0, 0.0, escuro)
-	_env.ambient_light_energy = lerpf(_amb0, 1.6, escuro)
+	_env.ambient_light_energy = lerpf(_amb0, 2.4 if cristal else 1.6, escuro)
 	m.sol.light_energy = lerpf(_sol0, 0.12, escuro)
 	_env.fog_light_color = _nevoa0.lerp(Color(0.05, 0.05, 0.07), escuro)
 	if escuro == 0.0:
