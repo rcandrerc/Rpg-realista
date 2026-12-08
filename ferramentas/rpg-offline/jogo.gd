@@ -1209,7 +1209,7 @@ func _andar(dt: float, st: Dictionary) -> void:
 	if mapa.na_agua(heroi.position):
 		vel *= 0.55
 		vel_pe *= 0.55
-	heroi.mover(mistura, agora() < em_luta_ate, vel_pe if (v.length() >= 0.12 and not heroi.ocupado()) else 0.0)
+	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if (v.length() >= 0.12 and not heroi.ocupado()) else 0.0)
 	if v.length() >= 0.12 and not heroi.ocupado():
 		if not coletando.is_empty():
 			coletando = {}

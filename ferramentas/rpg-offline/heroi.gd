@@ -210,7 +210,7 @@ const PASSO_TROTE := 1.47
 const PASSO_CORRER := 3.89
 func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 	if montado:
-		_cavalgar(m)
+		_cavalgar(m, vel)
 		return
 	if morto or ocupado():
 		return
@@ -301,10 +301,20 @@ func desmontar() -> void:
 	atual = ""
 	tocar("idle", 0.1)
 
-func _cavalgar(m: float) -> void:
+# velocidade natural das patas do cavalo (casco de apoio medido com a animação a 1x)
+const CASCO_PASSO := 1.0
+const CASCO_GALOPE := 3.9
+func _cavalgar(m: float, vel := -1.0) -> void:
 	var a := "Armature|Idle"
 	var v := 1.0
-	if m >= 0.08 and m < 0.5:
+	if vel >= 0.0:
+		if vel >= 0.12 and vel < 2.3:
+			a = "Armature|Walk"
+			v = clampf(vel / CASCO_PASSO, 0.6, 2.0)
+		elif vel >= 2.3:
+			a = "Armature|Run"
+			v = clampf(vel / CASCO_GALOPE, 0.75, 2.3)
+	elif m >= 0.08 and m < 0.5:
 		a = "Armature|Walk"
 		v = lerp(0.9, 1.6, m / 0.5)
 	elif m >= 0.5:
