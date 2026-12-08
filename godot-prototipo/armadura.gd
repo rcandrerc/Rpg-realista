@@ -1529,9 +1529,34 @@ static func vento(raiz: Node3D, vel: float, dt: float) -> void:
 		no.set_meta(q[0] + "_v", v)
 		mi.set_instance_shader_parameter(q[0], x)
 
+# o primeiro Skeleton3D do corpo (a ordem do find_children: cada nó antes dos filhos dele, os filhos em ordem).
+# FPS (08/12, perfil online): a capa ao vento (vento, todo quadro, do herói e dos outros jogadores) procurava em todos os
+# ~170 nós do corpo a cada chamada (~50 µs no PC). Agora o achado fica guardado no corpo (meta) e só é conferido: se
+# nenhum nó que vem antes dele na busca (os de cima no caminho e os irmãos de antes, com tudo dentro) é esqueleto, ele
+# continua sendo o primeiro, a mesma resposta; senão (ou se saiu do corpo) procura de novo.
 static func _esqueleto(raiz: Node) -> Skeleton3D:
+	var e = raiz.get_meta("_esq") if raiz.has_meta("_esq") else null
+	if e != null and is_instance_valid(e) and _ainda_primeiro(raiz, e):
+		return e
 	var l := raiz.find_children("*", "Skeleton3D", true, false)
-	return l[0] if l.size() > 0 else null
+	var r: Skeleton3D = l[0] if l.size() > 0 else null
+	raiz.set_meta("_esq", r)
+	return r
+
+static func _ainda_primeiro(raiz: Node, e: Node) -> bool:
+	var no: Node = e
+	while no != raiz:
+		var pai := no.get_parent()
+		if pai == null:
+			return false # não está mais dentro do corpo
+		if pai != raiz and pai is Skeleton3D:
+			return false
+		for k in no.get_index(true):
+			var c := pai.get_child(k, true)
+			if c is Skeleton3D or not c.find_children("*", "Skeleton3D", true, false).is_empty():
+				return false
+		no = pai
+	return true
 
 static func _fonte(raiz: Node3D, trecho: String) -> MeshInstance3D:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):

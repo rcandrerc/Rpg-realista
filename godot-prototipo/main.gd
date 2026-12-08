@@ -273,6 +273,12 @@ var _respira := 0.0 # fase da respiração
 var _resp_peso := 0.0 # respiração só aparece parado (entra e sai aos poucos)
 var _acel := 0.0 # aceleração no chão (m/s², suavizada): + arrancando, - freando
 var _flash := {} # Node3D do inimigo -> {mat, t}
+# FPS (08/12): o _flash_passo olhava TODOS os inimigos que já piscaram na sessão (a lista só crescia: cada monstro novo
+# que o herói acerta entra e não sai, com o material dele). Agora o quadro anda só nos que estão piscando (t > 0, mesma
+# conta), e quem já foi apagado do jogo sai da lista quando ela dobra de tamanho (nunca mais seria usado: piscar()
+# ignora nó apagado)
+var _flash_vivos := {} # os de _flash com t > 0
+var _flash_poda := 64
 
 # teste de desempenho
 var etapas := []
@@ -3017,19 +3023,29 @@ func piscar(no: Node3D) -> void:
 			if not (mi.mesh is QuadMesh): # o corpo, não a barra de vida
 				malhas.append(mi)
 		f = {"mat": mat, "t": 0.0, "malhas": malhas}
+		if _flash.size() >= _flash_poda:
+			for k in _flash.keys():
+				if not is_instance_valid(k):
+					_flash.erase(k)
+			_flash_poda = maxi(64, _flash.size() * 2)
 		_flash[no] = f
 	f.t = FLASH_DUR
+	_flash_vivos[no] = f
 	for mi in f.malhas:
 		mi.material_overlay = f.mat
 
 func _flash_passo(dt: float) -> void:
-	for no in _flash.keys():
-		var f: Dictionary = _flash[no]
+	if _flash_vivos.is_empty():
+		return
+	for no in _flash_vivos.keys():
+		var f: Dictionary = _flash_vivos[no]
 		if f.t <= 0.0:
+			_flash_vivos.erase(no)
 			continue
 		f.t -= dt
 		f.mat.albedo_color.a = clamp(f.t / FLASH_DUR, 0.0, 1.0) * FLASH_MAX
 		if f.t <= 0.0:
+			_flash_vivos.erase(no)
 			for mi in f.malhas:
 				if is_instance_valid(mi): # congelado: volta para o gelo, não limpa
 					mi.material_overlay = mi.get_meta("overlay_base") if mi.has_meta("overlay_base") else null
@@ -5542,16 +5558,67 @@ func avisar_zona() -> void:
 	if not terreno.dentro_caverna(heroi.position.x, heroi.position.z, heroi.position.y + 0.3).is_empty():
 		_zona_atual = ""
 		return
-	for c in mundo.get("caca", []):
-		if Vector2(heroi.position.x - float(c.x), heroi.position.z - float(c.z)).length() < float(c.r):
-			z = "Zona de caça: " + str(c.nome)
-	for c in mundo.get("mina", []):
-		if Vector2(heroi.position.x - float(c.x), heroi.position.z - float(c.z)).length() < float(c.r) + 1.0:
-			z = "Mineração: " + str(c.nome)
+	z = _zona_em(heroi.position.x, heroi.position.z)
 	if z != _zona_atual:
 		_zona_atual = z
 		if z != "":
 			hud.aviso(z)
+
+# o aviso de zona em (x, z): vale a última zona de caça (mundo.caca) que contém o ponto e, por cima, a última mina
+# (mundo.mina, com 1 m a mais). FPS (08/12, perfil online: ~0,13 ms por quadro no PC, umas 3x isso no celular): eram
+# as 157 zonas olhadas todo quadro, cada uma lendo o dicionário. Agora uma grade de ZONA_G m guarda, por casa, as zonas
+# cuja caixa (com folga) encosta nela, em ordem, e só essas fazem a MESMA conta: Vector2(x - cx, z - cz).length() < r.
+# Fora da caixa a conta daria falso (a folga cobre o arredondamento do Vector2 em float32), então a resposta é igual.
+const ZONA_G := 64.0
+const ZONA_FOLGA := 0.05
+var _zn_fonte: Array = [] # [mundo.caca, mundo.mina] de onde a grade saiu (lista trocada: monta de novo)
+var _zn_grade := {} # Vector2i -> PackedInt32Array (índices nas listas abaixo, em ordem)
+var _zn_x := PackedFloat64Array()
+var _zn_z := PackedFloat64Array()
+var _zn_r := PackedFloat64Array()
+var _zn_texto := PackedStringArray()
+func _zona_em(x: float, z: float) -> String:
+	var cc = mundo.get("caca")
+	var mn = mundo.get("mina")
+	if _zn_fonte.size() != 2 or not is_same(cc, _zn_fonte[0]) or not is_same(mn, _zn_fonte[1]):
+		_zonas_montar(cc, mn)
+	var l = _zn_grade.get(Vector2i(floori(x / ZONA_G), floori(z / ZONA_G)))
+	if l == null:
+		return ""
+	var r := ""
+	for i in (l as PackedInt32Array):
+		if Vector2(x - _zn_x[i], z - _zn_z[i]).length() < _zn_r[i]:
+			r = _zn_texto[i]
+	return r
+
+func _zonas_montar(cc, mn) -> void:
+	_zn_fonte = [cc, mn]
+	_zn_x = PackedFloat64Array()
+	_zn_z = PackedFloat64Array()
+	_zn_r = PackedFloat64Array()
+	_zn_texto = PackedStringArray()
+	for c in (cc if cc is Array else []):
+		_zn_x.append(float(c.x))
+		_zn_z.append(float(c.z))
+		_zn_r.append(float(c.r))
+		_zn_texto.append("Zona de caça: " + str(c.nome))
+	for c in (mn if mn is Array else []):
+		_zn_x.append(float(c.x))
+		_zn_z.append(float(c.z))
+		_zn_r.append(float(c.r) + 1.0)
+		_zn_texto.append("Mineração: " + str(c.nome))
+	var g := {}
+	for i in _zn_x.size():
+		var f: float = _zn_r[i] + ZONA_FOLGA
+		for cj in range(floori((_zn_z[i] - f) / ZONA_G), floori((_zn_z[i] + f) / ZONA_G) + 1):
+			for ci in range(floori((_zn_x[i] - f) / ZONA_G), floori((_zn_x[i] + f) / ZONA_G) + 1):
+				var k := Vector2i(ci, cj)
+				if not g.has(k):
+					g[k] = []
+				g[k].append(i)
+	for k in g:
+		g[k] = PackedInt32Array(g[k])
+	_zn_grade = g
 
 var _ativos: Array = [] # monstros perto do herói (os de outras clareiras ficam parados, sem pensar)
 func atualizar_inimigos(dt: float) -> void:
