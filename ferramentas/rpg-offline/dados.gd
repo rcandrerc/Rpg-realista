@@ -333,6 +333,11 @@ const ITENS := {
 	"pocao_vida": {"nome": "Poção de Vida", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.95, 0.25, 0.3), "cura": 0.35},
 	"pocao_vida_g": {"nome": "Poção de Vida Grande", "tipo": "poc", "tier": 2, "preco": 40, "cor": Color(1.0, 0.15, 0.25), "cura": 0.6},
 	"pocao_mana": {"nome": "Poção de Mana", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.3, 0.45, 1.0), "mana": 0.5},
+	"prato_peixe": {"nome": "Peixe Assado", "tipo": "poc", "tier": 0, "preco": 20, "cor": Color(1.0, 0.75, 0.45), "comida": {"atk_p": 8.0}},
+	"prato_sopa": {"nome": "Sopa de Ervas", "tipo": "poc", "tier": 0, "preco": 25, "cor": Color(0.6, 0.95, 0.5), "comida": {"hp_p": 10.0, "regen": 3.0}},
+	"prato_ensopado": {"nome": "Ensopado de Robalo", "tipo": "poc", "tier": 1, "preco": 80, "cor": Color(0.95, 0.65, 0.4), "comida": {"atk_p": 10.0, "def_p": 10.0}},
+	"prato_moqueca": {"nome": "Moqueca de Garoupa", "tipo": "poc", "tier": 2, "preco": 180, "cor": Color(1.0, 0.5, 0.3), "comida": {"atk_p": 15.0, "hp_p": 15.0}},
+	"prato_banquete": {"nome": "Banquete Dourado", "tipo": "poc", "tier": 3, "preco": 900, "cor": Color(1.0, 0.85, 0.3), "comida": {"atk_p": 20.0, "hp_p": 20.0, "def_p": 20.0, "xp": 20.0}},
 	"elixir_xp": {"nome": "Elixir do Saber", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(1.0, 0.9, 0.4), "buff": "xp"},
 	"peixe_lambari": {"nome": "Lambari", "tipo": "mat", "tier": 0, "preco": 6, "cor": Color(0.75, 0.8, 0.85)},
 	"peixe_tilapia": {"nome": "Tilápia", "tipo": "mat", "tier": 0, "preco": 14, "cor": Color(0.7, 0.8, 0.7)},
@@ -366,6 +371,12 @@ static func receitas() -> Array:
 	r.append({"est": "alquimia", "faz": "pocao_vida", "q": 3, "pede": {"erva_vida": 2}, "ouro": 2, "nv": 1})
 	r.append({"est": "alquimia", "faz": "pocao_mana", "q": 3, "pede": {"erva_mana": 2}, "ouro": 4, "nv": 1})
 	r.append({"est": "alquimia", "faz": "pocao_vida_g", "q": 3, "pede": {"flor_deserto": 2, "erva_vida": 2}, "ouro": 15, "nv": 100})
+	# cozinha: pratos dão bônus por 15 minutos (um prato por vez)
+	r.append({"est": "alquimia", "faz": "prato_peixe", "q": 1, "pede": {"peixe_lambari": 2, "madeira_carvalho": 1}, "ouro": 5, "nv": 1})
+	r.append({"est": "alquimia", "faz": "prato_sopa", "q": 1, "pede": {"peixe_tilapia": 1, "erva_vida": 2}, "ouro": 8, "nv": 5})
+	r.append({"est": "alquimia", "faz": "prato_ensopado", "q": 1, "pede": {"peixe_robalo": 2, "erva_mana": 2}, "ouro": 30, "nv": 50})
+	r.append({"est": "alquimia", "faz": "prato_moqueca", "q": 1, "pede": {"peixe_garoupa": 2, "flor_deserto": 2}, "ouro": 80, "nv": 100})
+	r.append({"est": "alquimia", "faz": "prato_banquete", "q": 1, "pede": {"peixe_dourado": 1, "lirio_gelo": 2, "essencia": 2}, "ouro": 300, "nv": 150})
 	r.append({"est": "alquimia", "faz": "elixir_xp", "q": 1, "pede": {"lirio_gelo": 2, "essencia": 3}, "ouro": 60, "nv": 50})
 	r.append({"est": "alquimia", "faz": "essencia", "q": 1, "pede": {"frag_0": 4}, "ouro": 5, "nv": 1})
 	r.append({"est": "alquimia", "faz": "runa", "q": 1, "pede": {"essencia": 10, "barra_prata": 2}, "ouro": 150, "nv": 100})

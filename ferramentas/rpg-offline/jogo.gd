@@ -397,6 +397,12 @@ func _process(dt: float) -> void:
 		_onda(heroi.position, 3.0, Color(1, 0.85, 0.3))
 	if E.s.buff_xp > 0.0:
 		E.s.buff_xp = max(0.0, float(E.s.buff_xp) - dt)
+	var cm: Dictionary = E.s.get("comida", {})
+	if float(cm.get("resta", 0.0)) > 0.0:
+		cm.resta = float(cm.resta) - dt
+		if float(cm.resta) <= 0.0:
+			E.mexeu()
+			E.aviso("O efeito do prato acabou", Color(0.85, 0.8, 0.7))
 	var st := E.stats()
 	if heroi.morto:
 		if t > morto_ate:
@@ -1128,6 +1134,10 @@ func usar_item(id: String) -> void:
 		_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(c), Color(0.4, 1.0, 0.5), 1.1)
 	if it.has("mana"):
 		E.s.mp = min(st.mp, E.s.mp + st.mp * it.mana)
+	if it.has("comida"):
+		E.s["comida"] = {"id": id, "resta": 900.0}
+		E.mexeu()
+		E.aviso("%s: bônus por 15 min" % it.nome, it.cor)
 	if it.get("buff", "") == "xp":
 		E.s.buff_xp = float(E.s.buff_xp) + 1800.0
 		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))

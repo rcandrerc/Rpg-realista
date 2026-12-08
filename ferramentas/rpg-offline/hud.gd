@@ -186,6 +186,9 @@ func _draw() -> void:
 		_txt("+%d pontos" % int(E.s.pontos), Vector2(12, 134), 17, Color(0.5, 1.0, 0.5), true)
 	if E.s.buff_xp > 0.0:
 		_txt("Elixir %d min" % int(ceil(E.s.buff_xp / 60.0)), Vector2(130, 134), 16, Color(1, 0.9, 0.4))
+	var cm: Dictionary = E.s.get("comida", {})
+	if float(cm.get("resta", 0.0)) > 0.0 and D.ITENS.has(cm.get("id", "")):
+		_txt("%s %d min" % [D.ITENS[cm.id].nome, int(ceil(float(cm.resta) / 60.0))], Vector2(130 if E.s.buff_xp <= 0.0 else 250, 134), 16, D.ITENS[cm.id].cor)
 	if E.relogio < jogo.buffs.get("grito", 0.0):
 		_txt("Grito de Guerra", Vector2(240, 134), 16, Color(1, 0.6, 0.3))
 	elif E.relogio < jogo.buffs.get("furia", 0.0):

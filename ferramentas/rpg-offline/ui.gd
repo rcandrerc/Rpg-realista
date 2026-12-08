@@ -590,6 +590,11 @@ func _descricao(id: String) -> String:
 		"poc":
 			if d.has("cura"): return "Recupera %d%% da vida." % int(d.cura * 100)
 			if d.has("mana"): return "Recupera %d%% da mana." % int(d.mana * 100)
+			if d.has("comida"):
+				var p := []
+				for k in d.comida:
+					p.append("+%d%% de %s" % [int(d.comida[k]), {"atk_p": "ataque", "hp_p": "vida", "def_p": "defesa", "xp": "experiência", "regen": "regeneração"}.get(k, k)] if k != "regen" else "+%d de regeneração" % int(d.comida[k]))
+				return "Prato: %s por 15 minutos. Só vale um prato por vez." % ", ".join(p)
 			return "+50% de experiência por 30 minutos."
 		"chave":
 			return "Abre um andar da %s (Portal das Masmorras)." % D.MASMORRAS[d.tier]
@@ -599,6 +604,7 @@ func _descricao(id: String) -> String:
 	if id.begins_with("frag"): return "Cai dos monstros deste mundo. Forja equipamentos e chaves de masmorra."
 	if id == "essencia": return "Aprimora equipamentos na Forja."
 	if id == "runa": return "Para aprimorar acima de +10 e reforjar atributos."
+	if id.begins_with("peixe"): return "Pesque no cais da vila. Vira prato na Alquimia e cozinha, ou vende na loja."
 	return "Ingrediente de alquimia."
 
 func _item_sel():
@@ -866,6 +872,7 @@ const GUIA := [
 	["Forja", "Fundir minério em barras, forjar peças, aprimorar até +20, reforjar atributos com Pedra Rúnica e engastar gemas."],
 	["Gemas", "Rubi (ataque), Esmeralda (vida), Safira (defesa), Topázio (crítico) e Ametista (sorte). Saem da mineração, de chefes e de masmorras. 3 iguais viram 1 do nível seguinte."],
 	["Coleta e pesca", "Minere, corte e colha nos mundos. No cais da vila dá para pescar: espere a boia afundar e puxe."],
+	["Cozinha", "Na Alquimia e cozinha, peixes e ervas viram pratos: ataque, vida, defesa ou experiência a mais por 15 minutos. Um prato por vez."],
 	["Masmorras", "Cada andar pede uma chave do mundo (Bancada ou Loja). As masmorras vão até o andar 15; o Abismo Etéreo não tem fim."],
 	["Eventos", "Hordas aparecem no mapa de tempos em tempos. Um monstro dourado às vezes surge e foge: derrote em 45 segundos para ganhar tesouro."],
 	["Acampamento", "Todo mundo tem um acampamento na entrada: mercador viajante (loja), batedora com dicas e o Totem do Desafio, que chama um eco do chefe no seu nível a cada 8 minutos (gema, Pedra Rúnica e equipamento)."],
@@ -1010,7 +1017,7 @@ func _j_bancada() -> void:
 	_receitas(v, "bancada")
 
 func _j_alquimia() -> void:
-	var v := _painel("Alquimia")
+	var v := _painel("Alquimia e cozinha")
 	_receitas(v, "alquimia")
 
 func _texto_pede(pede: Dictionary, ouro: int) -> String:
