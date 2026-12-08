@@ -3126,14 +3126,15 @@ func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: Strin
 	if d.length() < 0.5:
 		m.tocar("idle")
 		return true
-	var passo_m: Vector3 = d.normalized() * vel * (0.5 if agora() < m.lento_ate else 1.0) * dt
+	var vel_ef := vel * (0.5 if agora() < m.lento_ate else 1.0)
+	var passo_m: Vector3 = d.normalized() * vel_ef * dt
 	if mapa.funda(m.position + passo_m) and not mapa.funda(m.position):
 		passo_m = Vector3.ZERO
 	var nova := mapa.limitar(m.position + passo_m, m.raio * 0.8)
 	nova.y = lerp(m.position.y, mapa.chao(nova), min(1.0, dt * 10.0))
 	m.position = nova
 	_virar_monstro(m, p, dt)
-	m.tocar(anim_n, 0.2, anim_v)
+	m.tocar(anim_n, 0.2, m.ritmo_passo(anim_n, vel_ef, anim_v) if not m.voa else anim_v)
 	return false
 
 # ================= masmorra =================

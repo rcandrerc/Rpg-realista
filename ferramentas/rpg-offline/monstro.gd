@@ -404,6 +404,16 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		luz.position.y = 2.5
 		add_child(luz)
 
+# velocidade natural da pata em cada animação (m/s com escala 1), medida no modelo por _run_monvel.gd.
+# Ritmo da animação = velocidade real / (passo * escala): pata não escorrega nem patina.
+const PASSO_PATA := {"abobora": {"andar": 137.7, "correr": 272.458}, "abobora_brasa": {"andar": 137.7, "correr": 272.458}, "apatossauro": {"andar": 1.426, "correr": 11.474}, "aranha": {"andar": 3.131, "correr": 3.131}, "aranha_abismo": {"andar": 3.131, "correr": 3.131}, "aranha_brasa": {"andar": 3.131, "correr": 3.131}, "aranha_gelo": {"andar": 3.131, "correr": 3.131}, "aranha_mata": {"andar": 3.131, "correr": 3.131}, "bandido": {"andar": 1.397, "correr": 4.909}, "cobra": {"andar": 3.29, "correr": 3.29}, "cobra_areia": {"andar": 3.29, "correr": 3.29}, "cultista_abismo": {"andar": 1.397, "correr": 4.909}, "cultista_brasa": {"andar": 1.356, "correr": 4.794}, "estegossauro": {"andar": 1.448, "correr": 15.674}, "estegossauro_brasa": {"andar": 1.448, "correr": 15.674}, "golem": {"andar": 138.53, "correr": 276.638}, "golem_abismo": {"andar": 138.53, "correr": 276.638}, "golem_gelo": {"andar": 138.53, "correr": 276.638}, "maw": {"andar": 140.345, "correr": 269.559}, "maw_abismo": {"andar": 140.345, "correr": 269.559}, "maw_brasa": {"andar": 140.345, "correr": 269.559}, "maw_gelo": {"andar": 140.345, "correr": 269.559}, "parassauro": {"andar": 5.253, "correr": 14.198}, "raptor": {"correr": 13.938}, "raptor_abismo": {"correr": 13.938}, "raptor_cinza": {"correr": 13.938}, "raptor_gelo": {"correr": 13.938}, "rato": {"andar": 1.805}, "rato_duna": {"andar": 1.805}, "rato_gelo": {"andar": 1.805}, "sapo": {"andar": 0.859, "correr": 0.859}, "saqueadora": {"andar": 1.356, "correr": 4.794}, "trex": {"andar": 12.781, "correr": 26.993}, "trex_abismo": {"andar": 12.781, "correr": 26.993}, "trex_brasa": {"andar": 12.781, "correr": 26.993}, "triceratops": {"andar": 2.927, "correr": 15.53}, "vibora": {"andar": 3.29, "correr": 3.29}, "warrok": {"andar": 130.109, "correr": 260.033}, "warrok_abismo": {"andar": 130.109, "correr": 260.033}, "warrok_gelo": {"andar": 130.109, "correr": 260.033}}
+
+func ritmo_passo(k: String, vel_real: float, padrao: float) -> float:
+	var pp: Dictionary = PASSO_PATA.get(modelo, {})
+	if not pp.has(k) or escala <= 0.0:
+		return padrao
+	return clampf(vel_real / (float(pp[k]) * escala), 0.45, 2.6)
+
 func tocar(k: String, mistura := 0.15, v := 1.0) -> void:
 	if anim and nomes.has(k):
 		if anim.current_animation == nomes[k] and anim.is_playing():
