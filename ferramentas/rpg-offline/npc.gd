@@ -66,8 +66,8 @@ static func corpo_humano(corpo: String, roupa: String, cabelos: Array, tinta_cab
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Est.graficos() >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return base
 
-func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1)) -> Node3D:
-	var base := corpo_humano(corpo, roupa, cabelos, tinta_cabelo)
+func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(1, 1, 1), tinta_roupa := Color(1, 1, 1)) -> Node3D:
+	var base := corpo_humano(corpo, roupa, cabelos, tinta_cabelo, tinta_roupa)
 	add_child(base)
 	sk = base.find_children("*", "Skeleton3D", true, false)[0]
 	for mi in sk.find_children("*", "MeshInstance3D", true, false):

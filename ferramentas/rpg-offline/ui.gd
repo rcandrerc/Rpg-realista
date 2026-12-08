@@ -481,6 +481,8 @@ const APARENCIA_FALA := {
 	"Tomás": ["Superhero_Male_FullBody", "Male_Ranger", ["Hair_SimpleParted", "Eyebrows_Regular"], Color(0.12, 0.1, 0.08)],
 	"Íris": ["Superhero_Female_FullBody", "Female_Ranger", ["Hair_Buns", "Eyebrows_Female"], Color(0.1, 0.08, 0.07)],
 	"Marta": ["Superhero_Female_FullBody", "Female_Peasant", ["Hair_Long", "Eyebrows_Female"], Color(0.18, 0.12, 0.1)],
+	"Brenna": D.MODELO_MONSTRO.merc_brenna.humano,
+	"Odo": D.MODELO_MONSTRO.merc_odo.humano,
 }
 func _retrato(quem: String) -> Control:
 	var caixa := SubViewportContainer.new()
@@ -496,7 +498,7 @@ func _retrato(quem: String) -> Control:
 		return caixa
 	var n = Npc.new()
 	vp.add_child(n)
-	n.montar(ap[0], ap[1], ap[2], ap[3])
+	n.montar(ap[0], ap[1], ap[2], ap[3], ap[4] if ap.size() > 4 else Color(1, 1, 1))
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	vp.add_child(cam)
@@ -1429,7 +1431,11 @@ func _j_mercenarios() -> void:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 14)
 		l.add_child(linha)
+		var rt := _retrato(String(x[1]).get_slice(",", 0))
+		rt.custom_minimum_size = Vector2(150, 170)
+		linha.add_child(rt)
 		var info := VBoxContainer.new()
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
 		info.add_child(_rotulo(String(x[1]), 23, OURO))
