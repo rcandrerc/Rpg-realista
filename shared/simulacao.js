@@ -41,7 +41,7 @@ import { TimeClas } from './time-clas.js'; // time entre líderes de clã (Andr�
 import { MissaoCla } from './missao-cla.js'; // Missão do Clã em grupo (André 2026-11-23)
 import { Corrida } from './corrida.js'; // Dungeons de Aethra: a corrida do time (André 2026-12-03)
 import { CORRIDA, DUNGEON_MONTANHA, DUNGEONS } from './dados.js';
-import { dentroDeDungeon, noDungeon } from './dungeon.js';
+import { dentroDeDungeon, noDungeon, pertoDaDungeon } from './dungeon.js';
 import { Guilda } from './guilda.js'; // Guilda dos Aventureiros (André 2026-11-18)
 import { Duelo } from './duelo.js'; // duelo entre jogadores e com a Cecília/Dario (André 2026-11-17)
 import { Guerra } from './guerra.js'; // Chama x Geada (André 2026-11-18)
@@ -1130,7 +1130,11 @@ export class Simulacao {
     const ok = !preso && d <= j.orc + tele + extraQ + 0.05 && p.y >= baixo - 0.6 && (p.y <= chao + ORCAMENTO.altura || (!!bordo && p.y <= AGUA.nivel + VEICULOS.navio.solido.conves + 2.5)) && (dentroDoMapa(this.mapa, p.x, p.z) || naCais(this.mapa, p.x, p.z) || !!bordo || ((j.veiculo === 'barquinho' || j.veiculo === 'navio') && !!noLago(p.x, p.z)) || (!j.veiculo && marNadavel(p.x, p.z))) // barco: o mar também (FASE 3); a nado também (André 2026-11-18)
       && (j.caverna || !this.alemDoSelo(p.x, p.z, p.y)) // caverna da montanha: do selo para dentro só com o passe usado
       && !this.naNevoa(j, p.x, p.z)
-      && !(j.caverna && dentroDeDungeon(j.x, j.z, (j.y || 0) + 0.3) && !dentroDosTuneis(p.x, p.z, p.y + 0.3) && p.y > (j.y || 0) + 3); // névoa: zona fechada, fica na borda (André 2026-11-10). Dungeon: não pula para cima atravessando a rocha (André 2026-12-07: "fui teleportado lá pra fora")
+      && !(j.caverna && dentroDeDungeon(j.x, j.z, (j.y || 0) + 0.3) && !dentroDosTuneis(p.x, p.z, p.y + 0.3) && p.y > (j.y || 0) + 3)
+      // dungeon: de dentro dela não vai para dentro da rocha (André 2026-12-08: "andei, bati numa parede e caí lá fora").
+      // Antes passava um passo dentro da parede (ou subindo menos de 3 m por pacote): na célula de rocha o chão do servidor
+      // é o alto do morro, ele punha o herói lá em cima, tirava a entrada e a correção levava o app junto
+      && !(j.caverna && pertoDaDungeon(j.x, j.z, (j.y || 0) + 0.3) && !dentroDosTuneis(p.x, p.z, p.y + 0.3)); // névoa: zona fechada, fica na borda (André 2026-11-10). Dungeon: não pula para cima atravessando a rocha (André 2026-12-07: "fui teleportado lá pra fora")
     if (!ok || (j.veiculo && !this.andouVeiculo(j, p.x, p.z, d))) { // veículo: carrinho não entra na água, barco não sai dela
       this.corrigir(j);
       j.cliente = null;
@@ -2157,7 +2161,7 @@ export class Simulacao {
   // pedacinho das grutas do mundo depois do selo (o resto da gruta é caminho aberto, como sempre)
   naCaverna(c) {
     const y = (c.y || 0) + 0.3;
-    if (dentroDaCaverna(TUNEL, c.x, c.z, y) || dentroDeDungeon(c.x, c.z, y)) return true;
+    if (dentroDaCaverna(TUNEL, c.x, c.z, y) || pertoDaDungeon(c.x, c.z, y)) return true; // encostado na parede ainda está lá dentro (André 2026-12-08)
     for (let i = 1; i < DUNGEONS.length; i++) { const G = DUNGEONS[i], q = dentroDaCaverna(G.T, c.x, c.z, y); if (q && q.s > G.porta) return true; }
     return false;
   }

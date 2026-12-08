@@ -168,6 +168,17 @@ export function dentroDeDungeon(x, z, y) {
   return null;
 }
 
+// na dungeon com uma folga de f m em volta (André 2026-12-08: "andei, bati numa parede e caí lá fora"): encostado na
+// parede, o corpo fica uns centímetros dentro da célula de rocha (grade de 0,5 m). Sem a folga o servidor achava que ele
+// tinha saído da caverna, tirava a entrada e a próxima correção punha o herói em cima do morro
+const FOLGA_OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]];
+export function pertoDaDungeon(x, z, y, f = 0.6) {
+  for (const D of DUNGEONS_GRADE) for (const [ox, oz] of FOLGA_OFF) {
+    const c = noDungeon(D, x + ox * f, z + oz * f); if (c && y < c.topo - 0.2) return c; // como dentroDeDungeon
+  }
+  return null;
+}
+
 // o que o app precisa (o exportador comprime as grades): client/exportar-godot/mundo.mjs grava dados/dungeons.json
 export function dungeonParaApp(D) {
   return { id: D.id, nome: D.nome, x0: D.x0, z0: D.z0, nx: D.nx, nz: D.nz, passo: D.passo, chao: D.chao, teto: D.teto,
