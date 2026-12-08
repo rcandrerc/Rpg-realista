@@ -16,7 +16,24 @@ const boa = (t) => {
     || (typeof HTMLCanvasElement !== 'undefined' && i instanceof HTMLCanvasElement) || (typeof ImageBitmap !== 'undefined' && i instanceof ImageBitmap);
   return ok ? t : null;
 };
-function materialSimples(m) {
+// textura sem nenhum pixel transparente (alfa 255 em tudo)? Uma leitura por imagem.
+const opacas = new Map();
+function texturaOpaca(t) {
+  const i = t?.image; if (!i) return false;
+  if (opacas.has(i)) return opacas.get(i);
+  let ok = false;
+  try {
+    const w = i.naturalWidth || i.width, h = i.naturalHeight || i.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data;
+    ok = w > 0 && h > 0;
+    for (let k = 3; ok && k < d.length; k += 4) if (d[k] < 255) ok = false;
+  } catch { ok = false; }
+  opacas.set(i, ok);
+  return ok;
+}
+function materialSimples(m, personagem = false) {
   const n = new THREE.MeshStandardMaterial({ name: m.name });
   const u = m.uniforms || {};
   n.map = boa(m.map || u.map?.value);
@@ -24,11 +41,18 @@ function materialSimples(m) {
   if (m.color) n.color.copy(m.color); else if (u.litFactor) n.color.copy(u.litFactor.value);
   n.roughness = m.roughness ?? 0.9; n.metalness = m.metalness ?? 0;
   n.transparent = !!m.transparent; n.alphaTest = m.alphaTest || 0; n.side = m.side ?? THREE.FrontSide;
+  // personagem (gráficos 2026-12-08, corte invisível): o VRoid marca "recorte" (MASK) até em textura sem nenhum pixel
+  // transparente (cabelo da frente de todos os corpos, sapato, boca, branco do olho). No Godot o recorte custa um
+  // descarte por pixel na cor e na sombra e tira da placa o teste de profundidade antecipado (Mali, PowerVR); com a
+  // textura toda opaca nada era cortado, então sai o recorte e a imagem fica a mesma. A vila fica como está (folhagem
+  // tem recorte de verdade, e o pintar() do Godot usa o recorte para achar as copas).
+  if (personagem && !n.transparent && n.alphaTest > 0 && texturaOpaca(n.map)) n.alphaTest = 0;
   if (m.emissive) n.emissive.copy(m.emissive);
   return n;
 }
-function simplificar(raiz) {
-  raiz.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(materialSimples) : materialSimples(o.material); });
+function simplificar(raiz, personagem = false) {
+  const f = (m) => materialSimples(m, personagem);
+  raiz.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); });
 }
 
 async function principal() {
@@ -143,7 +167,7 @@ async function principal() {
     rig.forEach((r) => cena.remove(r));
     // tira as bolinhas de colisão e helpers do VRM
     cena.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
-    simplificar(cena);
+    simplificar(cena, true);
     const pai = cena.parent; pai?.remove(cena);
     const grupo = new THREE.Group(); grupo.name = id; grupo.add(cena);
     saida[id] = b64(await exportar(grupo, clipes));
