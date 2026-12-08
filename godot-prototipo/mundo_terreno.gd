@@ -404,6 +404,7 @@ const LARG_AGUA := 8.0
 func _rios() -> void:
 	var mat_rio := ShaderMaterial.new()
 	mat_rio.shader = load("res://rio.gdshader")
+	mat_rio.set_shader_parameter("ondas_tex", load("res://agua_ondas.png")) # as mesmas ondinhas do mar (2026-12-08)
 	var mat_cai := ShaderMaterial.new()
 	mat_cai.shader = load("res://cachoeira.gdshader")
 	for R in T.mundo_g.get("rios", []):
