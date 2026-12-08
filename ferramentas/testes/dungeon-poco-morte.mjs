@@ -42,6 +42,11 @@ j.vida = 0; s.morrer(j);
 for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
 console.log('depois de cair', j.morto, j.corrida, s.naDungeon(j), j.x.toFixed(1), j.z.toFixed(1));
 ok(!j.morto && j.corrida === Cr.id && s.naDungeon(j), 'caiu com o time de pé: renasce dentro da dungeon');
+// André 2026-12-08 ("bati numa parede e saí do lado de fora"): o app punha o herói que renasceu na fogueira no chão lá de
+// cima (online.gd sem a altura). Mesmo se o app mandar a superfície, o servidor não deixa ele sair pela rocha
+{ const y0 = j.y, x0 = j.x, z0 = j.z, cima = s.terreno.altura(x0 + 0.3, z0);
+  j.cliente = null; j.orcT = null; s.posicaoCliente('J', { x: x0 + 0.3, y: cima, z: z0, ry: 0 });
+  ok(s.naDungeon(j) && Math.abs(j.y - y0) < 1, `renasceu na fogueira: a posição lá em cima (y ${cima.toFixed(1)}) não vale, fica lá dentro (y ${j.y.toFixed(1)})`); }
 // o time inteiro caído: todos renascem lá dentro (André 2026-12-07: "a primeira morte de renascer lá fora é zoado")
 L.vida = 0; s.morrer(L); j.vida = 0; s.morrer(j);
 for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
