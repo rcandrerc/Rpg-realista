@@ -441,6 +441,7 @@ func _ready() -> void:
 	sons = Sons.new()
 	add_child(sons)
 	sons.ouvinte = heroi
+	sons.terreno = terreno
 	musica = Musica.new()
 	add_child(musica)
 	hud = Hud.new()
