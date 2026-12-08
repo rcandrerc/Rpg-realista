@@ -186,7 +186,7 @@ static func progresso_conquista(c: Array) -> int:
 		"pets": return s.get("pets", []).size()
 		"cavalos": return s.get("cavalos", []).size()
 		"arena": return int(s.get("arena_melhor", 0))
-		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes": return int(s.get("contas", {}).get(String(c[2]), 0))
+		"peixes", "dourados", "ecos", "pratos", "armadilhas", "colheitas", "lendarios", "expedicoes", "desafios_chefes": return int(s.get("contas", {}).get(String(c[2]), 0))
 		"bestiario":
 			var n := 0
 			for k in s.get("bestiario", {}):
@@ -201,6 +201,13 @@ static func conquistas_prontas() -> int:
 		if not s.conquistas.has(c[0]) and progresso_conquista(c) >= int(c[3]):
 			n += 1
 	return n
+
+static func titulo_nome() -> String:
+	var id := String(s.get("titulo", ""))
+	for c in D.CONQUISTAS:
+		if c[0] == id and s.conquistas.has(id):
+			return String(c[1])
+	return ""
 
 static func receber_conquista(c: Array) -> void:
 	s.conquistas[c[0]] = true
@@ -461,6 +468,11 @@ static func stats() -> Dictionary:
 				_: t[tl[2]] = t.get(tl[2], 0.0) + val
 	t.mp *= 1.0 + mp_p / 100.0
 	t.regen *= 1.0 + regen_p / 100.0
+	# glória: cada conquista recebida dá +0,4% de ataque, vida e defesa
+	var gloria: float = s.get("conquistas", {}).size() * 0.4
+	pct.atk_p += gloria
+	pct.hp_p += gloria
+	pct.def_p += gloria
 	var mest: float = int(s.get("mestre", 0)) * 0.5
 	pct.atk_p += mest
 	pct.hp_p += mest

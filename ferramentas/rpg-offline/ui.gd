@@ -590,8 +590,16 @@ func _j_diario() -> void:
 	v.add_child(b)
 
 # ================= conquistas =================
+func _usar_titulo(id: String) -> void:
+	E.s["titulo"] = id
+	jogo.heroi.por_titulo(E.titulo_nome())
+	E.mexeu()
+	jogo.som("clique")
+	refazer()
+
 func _j_conquistas() -> void:
 	var v := _painel("Conquistas (%d/%d)" % [E.s.conquistas.size(), D.CONQUISTAS.size()])
+	v.add_child(_rotulo("Glória: cada conquista recebida dá +0,4%% de ataque, vida e defesa (agora +%s%%). Uma conquista recebida pode virar seu título." % ("%.1f" % (E.s.conquistas.size() * 0.4)).replace(".", ","), 17, Color(0.85, 0.8, 0.7)))
 	var c := _rolagem(v)
 	for cq in D.CONQUISTAS:
 		var feita: bool = E.s.conquistas.has(cq[0])
@@ -609,8 +617,11 @@ func _j_conquistas() -> void:
 			premio += ", %d %s" % [int(cq[5][id]), D.ITENS[id].nome]
 		info.add_child(_rotulo("%s  ·  %d/%d  ·  prêmio: %s" % [D.NOME_TIPO_CONQ[cq[2]] % int(cq[3]), min(prog, int(cq[3])), int(cq[3]), premio], 17, Color(0.85, 0.8, 0.7)))
 		if feita:
-			var r := _rotulo("Recebida", 18, Color(0.55, 0.8, 0.5))
-			r.custom_minimum_size = Vector2(180, 0)
+			var usando: bool = String(E.s.get("titulo", "")) == cq[0]
+			var r := _botao("Tirar título" if usando else "Usar título", _usar_titulo.bind("" if usando else String(cq[0])))
+			r.custom_minimum_size = Vector2(180, 50)
+			if usando:
+				r.add_theme_color_override("font_color", OURO)
 			linha.add_child(r)
 		else:
 			var b := _botao("Receber" if pronta else "Em andamento", func():
@@ -1137,6 +1148,7 @@ const GUIA := [
 	["Lendários", "Peças Lendárias e Míticas trazem um poder: Eco (golpe duplo), Chama (queima), Geada (congela), Vida (cura ao derrotar), Trovão (raio no crítico) ou Fúria (mais força com menos vida). Duas peças com o mesmo poder somam."],
 	["Elites", "Monstros elite têm um poder: Veloz (anda e bate mais rápido), Vampírico (cura ao acertar), Explosivo (explode ao morrer: saia do círculo), Gélido (deixa você lenta) ou Blindado (resiste até a metade da vida)."],
 	["Monstro lendário", "De tempos em tempos um monstro lendário aparece num mundo, marcado de roxo no minimapa. Ele é bem mais forte e some em 5 minutos se ninguém mexer com ele. Derrotar garante equipamento Lendário, runas e gema."],
+	["Títulos e glória", "Em Herói > Conquistas, cada conquista recebida soma +0,4% de ataque, vida e defesa. Toque em Usar título numa conquista recebida para exibir o nome dela sobre a cabeça da Yukmei."],
 	["Desafio dos Chefes", "No Portal dos Mundos (nível 30+), uma vez por dia: enfrente os chefes de todos os mundos que você abriu, um atrás do outro, no seu nível. Vencer todos dá equipamento Lendário, medalhas e runas."],
 	["Talentos", "Herói > Talentos: 1 ponto a cada 5 níveis (e 1 a cada 2 de maestria). Três árvores: Ataque, Defesa e Utilidade, 5 talentos cada, até 5 pontos por talento. Dá para refazer pagando ouro."],
 	["Fusão", "Na Forja, aba Fusão: 3 peças da mesma raridade viram 1 da raridade seguinte (até Mítico), no maior nível das três. As gemas voltam."],

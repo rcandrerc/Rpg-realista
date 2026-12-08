@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Talentos: em Herói > Talentos, 1 ponto a cada 5 níveis para gastar em três árvores (Ataque, Defesa e Utilidade).",
 		"Masmorra: do andar 2 em diante, uma sala limpa às vezes deixa um baú de tesouro.",
 		"Desafio dos Chefes (Portal dos Mundos, nível 30+): os chefes de todos os mundos abertos em sequência, uma vez por dia.",
+		"Títulos e glória: cada conquista recebida dá força; use o nome dela como título sobre a cabeça.",
 	]],
 	["Novidades de 8 de dezembro (noite)", [
 		"Monstro lendário: aparece de tempos em tempos num mundo, marcado de roxo no minimapa. Some em 5 minutos; prêmio Lendário garantido.",
@@ -294,12 +295,14 @@ const CONQUISTAS := [
 	["arena_10", "Gladiadora", "arena", 10, 5000, {"medalha_arena": 10}],
 	["arena_30", "Campeã da Arena", "arena", 30, 60000, {"gema_rubi_4": 1}],
 	["arena_60", "Invicta", "arena", 60, 300000, {"runa": 10}],
+	["desafios_1", "Desafiante dos Reis", "desafios_chefes", 1, 10000, {"medalha_arena": 10}],
+	["desafios_10", "Regicida", "desafios_chefes", 10, 120000, {"gema_ametista_4": 1}],
 ]
 const NOME_TIPO_CONQ := {"abates": "Derrote %d monstros", "nivel": "Chegue ao nível %d", "chefes": "Derrote %d chefes de mundo",
 	"masmorra": "Vença o andar %d de uma masmorra", "coleta": "Leve uma coleta ao nível %d", "aprimorar": "Aprimore um equipamento a +%d",
 	"bestiario": "Chegue ao 1º marco do bestiário em %d tipos de monstro", "maestria": "Chegue à maestria %d (depois do nível 300)",
 	"dourados": "Derrote %d monstro(s) dourado(s)", "peixes": "Pesque %d peixes", "pets": "Tenha %d companheiro(s)", "ecos": "Vença %d eco(s) no Totem do Desafio",
-	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros"}
+	"cavalos": "Tenha %d cavalo(s)", "pratos": "Coma %d pratos da cozinha", "armadilhas": "Escape de %d armadilhas de espinhos", "arena": "Chegue à onda %d na Arena dos Campeões", "colheitas": "Colha %d canteiros na horta da vila", "lendarios": "Derrote %d monstro(s) lendário(s)", "expedicoes": "Complete %d expedições de companheiros", "desafios_chefes": "Vença o Desafio dos Chefes %d vez(es)"}
 
 # variações: id -> [modelo base, tinta]
 const VARIANTE := {

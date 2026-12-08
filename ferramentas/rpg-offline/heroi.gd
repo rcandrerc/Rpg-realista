@@ -33,6 +33,23 @@ var _passo := 0.0
 const CAV_ESC := 0.27
 const SELA := 0.45 # quanto o corpo sobe na sela
 
+var _titulo: Label3D
+# título escolhido nas conquistas, flutuando sobre a cabeça
+func por_titulo(t: String) -> void:
+	if _titulo == null:
+		_titulo = Label3D.new()
+		_titulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_titulo.font_size = 34
+		_titulo.pixel_size = 0.005
+		_titulo.outline_size = 10
+		_titulo.modulate = Color(1.0, 0.85, 0.4)
+		_titulo.outline_modulate = Color(0.12, 0.06, 0.02, 0.9)
+		_titulo.position = Vector3(0, 1.74, 0)
+		_titulo.no_depth_test = false
+		add_child(_titulo)
+	_titulo.text = "« %s »" % t if t != "" else ""
+	_titulo.visible = t != ""
+
 func _ready() -> void:
 	corpo = VrmCarregar.carregar("res://yukmei.vrm")
 	add_child(corpo)
