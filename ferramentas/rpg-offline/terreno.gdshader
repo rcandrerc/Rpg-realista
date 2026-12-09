@@ -27,6 +27,10 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+float h21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
 vec3 tinta(vec3 t, vec3 c, float forca) {
 	float l = dot(t, vec3(0.299, 0.587, 0.114));
 	return mix(t, vec3(l) * c * 1.7, forca);
@@ -74,11 +78,30 @@ void fragment() {
 	// sombra de nuvem: manchas enormes e macias que andam com o vento
 	float nv = texture(t_ruido, wpos.xz * 0.009 + TIME * vec2(0.011, 0.007)).r;
 	nv = smoothstep(0.5, 0.66, nv) * nuvens;
-	ALBEDO = cor * mix(1.0, 0.68, molhado * (1.0 - w_neve)) * (1.0 - nv * 0.32);
+	// poças na chuva: nas partes planas, manchas escuras que espelham o céu, com anéis dos pingos
+	float poca = 0.0;
+	if (molhado > 0.01) {
+		float rp = texture(t_ruido, wpos.xz * 0.045 + vec2(0.61, 0.13)).r;
+		poca = smoothstep(0.61, 0.65, rp + var_p * 0.06) * smoothstep(0.08, 0.02, incl) * (1.0 - w_neve) * (1.0 - w_calc * 0.6) * molhado;
+	}
+	ALBEDO = cor * mix(1.0, 0.68, molhado * (1.0 - w_neve)) * (1.0 - nv * 0.32) * mix(1.0, 0.42, poca);
 	vec3 n1 = texture(t_chao_n, uv).rgb;
 	vec3 n2 = texture(t_trilha_n, uv * 0.9).rgb;
-	NORMAL_MAP = mix(n1, n2, w_trilha);
+	vec3 nm = mix(n1, n2, w_trilha);
+	if (poca > 0.01) {
+		vec2 gq = wpos.xz * 1.6;
+		vec2 cel = floor(gq);
+		vec2 fq = fract(gq) - 0.5 - (vec2(h21(cel + 1.3), h21(cel + 2.7)) - 0.5) * 0.5;
+		float ph = fract(TIME * 0.8 + h21(cel));
+		float d = length(fq);
+		float anel = exp(-pow((d - ph * 0.45) * 28.0, 2.0)) * (1.0 - ph);
+		vec2 dn = d > 0.001 ? fq / d : vec2(0.0);
+		vec3 n_agua = vec3(0.5 + dn.x * anel * 0.45, 0.5 + dn.y * anel * 0.45, 1.0);
+		nm = mix(nm, n_agua, poca);
+	}
+	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = mix(0.8, 0.9, w_neve);
-	ROUGHNESS = mix(0.92, mix(0.45, 0.75, det), w_neve) * mix(1.0, 0.4, molhado);
+	ROUGHNESS = mix(mix(0.92, mix(0.45, 0.75, det), w_neve) * mix(1.0, 0.4, molhado), 0.03, poca);
+	SPECULAR = mix(0.5, 0.9, poca);
 	EMISSION = vec3(1.0, 0.3, 0.05) * brilho_lava * w_beira * (0.6 + 0.4 * sin(TIME * 1.5 + wpos.x * 0.2));
 }
