@@ -1240,6 +1240,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_peixes(t)
 	_marcas_prontas(t)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
@@ -5446,6 +5447,99 @@ func _bandos(t: float) -> void:
 	if tier == 4 or tier == 4 or mapa.noite > 0.55 or mapa.chuva > 0.4:
 		return
 	_soltar_bando()
+
+# ================= peixes pulando nos rios e lagos (Quaternius Lowpoly Animated Fish, CC0) =================
+var _peixe_t := 8.0
+static var _cenas_peixe: Array = []
+func _peixes(t: float) -> void:
+	if t < _peixe_t or titulo:
+		return
+	_peixe_t = t + randf_range(5.0, 12.0)
+	if lugar == "masmorra" or not mapa.tem_agua or mapa.lava:
+		return
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	for i in 14:
+		var q := heroi.position + fw.rotated(Vector3.UP, randf_range(-0.9, 0.9)) * randf_range(6.0, 30.0)
+		if mapa.altura(q.x, q.z) < mapa.nivel_agua - 0.6:
+			_pular_peixe(q)
+			return
+
+func _pular_peixe(q: Vector3) -> void:
+	if _cenas_peixe.is_empty():
+		for n in ["Fish1", "Fish2"]:
+			_cenas_peixe.append(load("res://modelos/peixes/%s.fbx" % n))
+	var no := Node3D.new()
+	mapa.add_child(no)
+	var corpo: Node3D = (_cenas_peixe.pick_random() as PackedScene).instantiate()
+	no.add_child(corpo)
+	# acha o comprimento e o eixo do peixe uma vez e deixa com ~45 cm, nariz para -Z
+	var caixa := AABB()
+	var primeiro := true
+	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (corpo.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		caixa = bb if primeiro else caixa.merge(bb)
+		primeiro = false
+	var eixo := 0
+	if caixa.size.z >= caixa.size.x and caixa.size.z >= caixa.size.y:
+		eixo = 2
+	elif caixa.size.y >= caixa.size.x:
+		eixo = 1
+	var comp: float = max(caixa.size[eixo], 0.0001)
+	corpo.scale = Vector3.ONE * (randf_range(0.5, 0.7) / comp)
+	# os peixes da Quaternius vêm com o nariz para +Z: vira para -Z (look_at)
+	if eixo == 2:
+		corpo.rotation.y = PI
+	elif eixo == 0:
+		corpo.rotation.y = PI * 0.5
+	else:
+		corpo.rotation.x = -PI * 0.5
+	var ap: AnimationPlayer = null
+	for a in corpo.find_children("*", "AnimationPlayer", true, false):
+		ap = a
+	if ap and ap.get_animation_list().size() > 0:
+		var nome: String = ap.get_animation_list()[0]
+		ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+		ap.play(nome, -1, 2.5)
+	for mi in corpo.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dir := Vector3(1, 0, 0).rotated(Vector3.UP, randf() * TAU)
+	var L := randf_range(1.3, 2.4)
+	var H := randf_range(0.55, 1.05)
+	var y0 := mapa.nivel_agua - 0.35
+	var ini := Vector3(q.x, y0, q.z)
+	no.position = ini
+	no.look_at(ini + dir, Vector3.UP)
+	var base_rot := no.rotation
+	_respingo_peixe(ini)
+	var tw: Tween = no.create_tween()
+	tw.tween_method(func(u: float):
+		if not is_instance_valid(no):
+			return
+		no.position = ini + dir * L * u + Vector3(0, 4.0 * H * u * (1.0 - u) + 0.7 * u * (1.0 - u), 0)
+		no.rotation = base_rot
+		no.rotate_object_local(Vector3.RIGHT, atan2(4.0 * H * (1.0 - 2.0 * u), L)), 0.0, 1.0, randf_range(0.75, 0.95))
+	tw.tween_callback(func(): _respingo_peixe(ini + dir * L))
+	tw.tween_callback(no.queue_free)
+
+func _respingo_peixe(c: Vector3) -> void:
+	var a := Vector3(c.x, mapa.nivel_agua + 0.05, c.z)
+	var r := _fx_part("circle_05", Color(0.85, 0.95, 1.0, 0.85), 6 if E.graficos() == 0 else 12, 0.5, 0.13, 3.0, Vector3(0, -9.0, 0), 30.0)
+	r.position = a
+	add_child(r)
+	r.emitting = true
+	efeitos.append({"no": r, "vida": 0.7, "tipo": "fixo"})
+	_onda(a - Vector3(0, 0.12, 0), 0.8, Color(0.8, 0.92, 1.0))
+	if E.s.get("sons_on", true) and sons.has("pesca_splash"):
+		var sp := AudioStreamPlayer3D.new()
+		sp.stream = (sons["pesca_splash"] as AudioStreamPlayer).stream
+		sp.unit_size = 6.0
+		sp.max_distance = 40.0
+		sp.pitch_scale = randf_range(1.1, 1.4)
+		sp.volume_db = -4.0
+		add_child(sp)
+		sp.global_position = a
+		sp.play()
+		sp.finished.connect(sp.queue_free)
 
 # morcegos assustados passam voando por cima da Yukmei na masmorra
 static var _mat_morcego: ShaderMaterial

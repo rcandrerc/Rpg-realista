@@ -29,6 +29,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   vila: Medieval Village MegaKit (Quaternius, CC0, já montados em `vilas.glb` do jogo). Masmorra e pepitas: KayKit (CC0).
   Cactos, palmeiras, pinheiros nevados, tocos e troncos: 150 LowPoly Nature Models (Quaternius, CC0, `modelos/natureza2`).
   Pontes, cercas e carroça: Medieval Village MegaKit (Quaternius, CC0, `modelos/aldeia`).
+  Peixes que pulam nos rios: Lowpoly Animated Fish (Quaternius, CC0, `modelos/peixes`, do New-Game-Anime-fontes).
 - Moradores da vila (`modelos/npc`, desde 2026-12-07): Universal Base Characters + Modular Character Outfits Fantasy
   (Quaternius, CC0; texturas reduzidas para 1024/512). Só a cabeça e as mãos do corpo base ficam (`npc.gd`);
   animações Mixamo passadas pelo `prep_npc.gd` para `anims/npc.res`.
