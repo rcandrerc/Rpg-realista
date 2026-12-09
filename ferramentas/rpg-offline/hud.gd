@@ -755,11 +755,14 @@ func _minimapa() -> void:
 		if m.vivo():
 			var q: Vector2 = para_tela.call(m.position)
 			if r.has_point(q):
+				# contorno escuro: o ponto não some na foto do mapa (folhas vermelhas, flores)
+				draw_circle(q, (3.0 if not m.chefe else 5.0) + 1.3, Color(0.05, 0.02, 0.02, 0.85))
 				draw_circle(q, 3.0 if not m.chefe else 5.0, Color(1, 0.25, 0.2))
 	for rr in mapa.recursos:
 		if rr.vivo:
 			var q: Vector2 = para_tela.call(rr.pos)
 			if r.has_point(q):
+				draw_circle(q, 3.6, Color(0.05, 0.04, 0.02, 0.7))
 				draw_circle(q, 2.5, Color(0.95, 0.85, 0.3) if rr.tipo == "mineracao" else (Color(0.6, 1.0, 0.5) if rr.tipo == "colheita" else Color(0.6, 0.4, 0.25)))
 	# horda: ponto vermelho pulsando (na borda se estiver longe)
 	if not jogo.horda.is_empty():
