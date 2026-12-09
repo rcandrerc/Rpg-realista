@@ -129,8 +129,15 @@ a.amigosDe = { [j.conta]: 1 };
   const ca = t.slice(t.indexOf('func cartao_acoes'), t.indexOf('func seguir_bt'));
   ok(/if not bot or achou in m\.online\.amiga_ids/.test(t) && /cartao_acoes\(achou, nome, dist > perto\(\), bot\)/.test(t), 'o mesmo cartão para outro jogador e para a Cecília');
   ok(['"Pedir troca"', '"Tirar do time"', '"Chamar pro time"', '"Mensagem"', '"Adicionar amigo"', 'seguir_bt(achou, bot)', 'duelo_bt(achou)', '"Equipamento"'].every((b) => ca.includes(b)), 'cartão: troca, time, mensagem, seguir, duelo e equipamento');
-  ok(/if not bot:[\s\S]{0,120}m\.seguir\.comecar\(id, nome_de\(id\), false\)/.test(t) && /avisa_servidor/.test(sg), 'seguir outro jogador: só o app segue (sem avisar o servidor)');
+  ok(/m\.seguir\.comecar\(id, nome_de\(id\), false\)/.test(t) && /avisa_servidor/.test(sg), 'seguir outro jogador: só o app segue (sem avisar o servidor)');
   ok(/"seguir":/.test(on) && /m\.seguir\.comecar/.test(on) && /amiga_segue\[aid\] = true/.test(on), 'app: evento "seguir" começa a seguir');
-  ok(/m\.rota\.ir\(m\.rota\.planejar\(mira\)/.test(sg) && /hud\.mover\.length\(\) > 0\.15/.test(sg) && /"naoSegue"/.test(sg), 'seguir.gd: vai pela rota, joystick para e avisa o servidor');
+  ok(/m\.rota\.planejar\(mira\)/.test(sg) && /m\.rota\.ir\(r,/.test(sg) && /hud\.mover\.length\(\) > 0\.15/.test(sg) && /"naoSegue"/.test(sg), 'seguir.gd: vai pela rota, joystick para e avisa o servidor');
+  // André 2026-12-09: qualquer jogador ou bot, de perto ou de longe; câmera não solta; joystick, apanhar ou combate soltam
+  const sb = t.slice(t.indexOf('func seguir_bt'), t.indexOf('func duelo_bt'));
+  ok(!/bot and not m\.online\.amiga_segue/.test(sb) && /amiga_segue\.get\(id, false\)/.test(sb), 'Seguir para todo bot (a Cecília ainda pede ao servidor)');
+  ok(/else: # de longe também segue/.test(t) && /bts_bot: Array = \(\[\] if dist > perto\(\) else ver\) \+ seguir_bt\(achou, bot\)/.test(t), 'Seguir de longe e para bot sem amizade');
+  ok(/func combate\(\)[\s\S]{0,80}parar\(true, "Em combate"\)/.test(sg) && /m\.seguir\.combate\(\)/.test(gd('trabalho.gd')), 'bater ou apanhar solta o Seguir');
+  ok(/set_process\(false\) # só liga enquanto segue/.test(sg), 'seguir.gd desligado quando não segue (custo zero)');
+  ok(/seguir\.direto/.test(mn) && /"barquinho" or veic == "navio"/.test(sg), 'de barquinho/navio segue reto pela água');
   ok(/Seguir = preload\("res:\/\/seguir\.gd"\)/.test(mn) && /seguir = Seguir\.new\(self\)/.test(mn), 'main.gd cria o seguir');
 }
