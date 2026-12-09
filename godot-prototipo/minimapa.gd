@@ -36,6 +36,11 @@ var mapa_hoje: TextureRect # o desenho de hoje no mapa completo, no quadrado del
 var mini: Control
 var mapa_mini: TextureRect
 var marcas: Control
+# FPS (parte 17, 09/12): a moldura, o "N" e o relógio eram refeitos junto com as marcas (20 vezes por segundo, ~0,18 ms
+# no PC cada vez) e só mudam quando o relógio anda (de 10 em 10 min do jogo). Ficam num Control filho de `marcas`
+# (desenhado logo depois delas, a mesma ordem de antes), refeito no mesmo quadro de antes só quando o relógio muda.
+var moldura: Control
+var _relogio_sinal = null
 var zona: Control # Chama x Geada (André 2026-11-22): bandeirinhas cruzadas na zona segura, espadas cruzadas na zona de guerra
 var zona_guerra := -1 # o que está desenhado agora: -1 escondido, 0 seguro, 1 guerra
 var grande: Control
@@ -292,6 +297,11 @@ void fragment() {
 	marcas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marcas.draw.connect(_desenhar_mini)
 	mini.add_child(marcas)
+	moldura = Control.new()
+	moldura.set_anchors_preset(Control.PRESET_FULL_RECT)
+	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.draw.connect(_desenhar_moldura)
+	marcas.add_child(moldura)
 	zona = Control.new()
 	zona.size = Vector2(34, 34)
 	zona.position = Vector2(RAIO, RAIO) + Vector2(-1, 1).normalized() * RAIO - Vector2(17, 17) # na moldura, embaixo à esquerda
@@ -1502,6 +1512,10 @@ func _process_parte(_dt: float) -> void:
 		_param(sm_mini, &"alcance", Vector2.ONE * ALCANCE * 2.0 / mundo_r.size)
 		if Engine.get_process_frames() % 3 == 0: # FPS (auditoria 2026-11-11): marcas do minimapa 20 vezes por segundo
 			marcas.queue_redraw()
+			var sr := _sinal_relogio()
+			if sr != _relogio_sinal: # parte 17: a moldura e o relógio só quando o relógio muda (no mesmo quadro de antes)
+				_relogio_sinal = sr
+				moldura.queue_redraw()
 		var on = m.online
 		var g := (1 if on.eu_guerra else 0) if on != null and on.ligado else -1
 		if g != zona_guerra:
@@ -1615,20 +1629,20 @@ func _desenhar_mini() -> void:
 	# borda da zona segura da área inicial (André 2026-12-02): só o pedaço dentro do círculo
 	ZonaInicial.desenhar(c, func(x: float, z: float):
 		var q: Vector2 = meio + Vector2(x - p.x, z - p.z) * k
-		return q if q.distance_to(meio) < RAIO - 4.0 else null, Rect2(Vector2.ZERO, tam), 2.0, 5.0)
+		return q if q.distance_to(meio) < RAIO - 4.0 else null, Rect2(Vector2.ZERO, tam), 2.0, 5.0, _zona_perto(p))
 	# clareiras, veio de cobre e outros jogadores que estão dentro do círculo
-	for cc in m.mundo.get("caca", []):
+	for cc in _perto_de("caca", m.mundo.get("caca", []), p):
 		var q: Vector2 = meio + Vector2(float(cc.x) - p.x, float(cc.z) - p.z) * k
 		if q.distance_to(meio) < RAIO - 10.0:
 			_marca_clareira(c, q, cc, 8.0, true)
-	for mn in m.mundo.get("mina", []):
+	for mn in _perto_de("mina", m.mundo.get("mina", []), p):
 		var q: Vector2 = meio + Vector2(float(mn.x) - p.x, float(mn.z) - p.z) * k
 		if mn.get("grande", false) and q.distance_to(meio) < RAIO - 10.0:
 			_marca_mina_grande(c, q, 8.0, COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b")))
 		elif q.distance_to(meio) < RAIO - 8.0:
 			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -6), q + Vector2(5, 0), q + Vector2(0, 6), q + Vector2(-5, 0)]), COR_MINA.get(str(mn.get("tipo", "")), Color("d9822b")))
 	if m.totem:
-		for t in m.totem.T.lista:
+		for t in _perto_de("totem", m.totem.T.lista, p):
 			var q: Vector2 = meio + Vector2(float(t.x) - p.x, float(t.z) - p.z) * k
 			if q.distance_to(meio) < RAIO - 8.0:
 				_marca_totem(c, q, 6.0, m.totem.descoberto(str(t.id)))
@@ -1644,7 +1658,7 @@ func _desenhar_mini() -> void:
 		elif dq.length() < RAIO - 4.0:
 			c.draw_circle(meio + dq, 4.0, Color(0.05, 0.05, 0.1, 0.8))
 			c.draw_circle(meio + dq, 3.0, Color("6fb6ff"))
-	icones.desenhar_mini(c, meio, p, k, RAIO) # NPCs: o símbolo da função (ferreiro, alquimista, mercador de pack...)
+	icones.desenhar_mini(c, meio, p, k, RAIO, _perto_de("npc", icones.lista(), p)) # NPCs: o símbolo da função (ferreiro, alquimista, mercador de pack...)
 	var casa := _minha_casa()
 	if not casa.is_empty(): # o meu terreno: a casinha, na beirada quando está longe (aponta o caminho de casa)
 		var dc: Vector2 = Vector2(casa.x - p.x, casa.z - p.z) * k
@@ -1723,14 +1737,67 @@ func _desenhar_mini() -> void:
 		_texto(c, meio + Vector2(0, -16), m.espiar.nome, 12, cor_r.lightened(0.35), true, 3)
 	else:
 		_seta(c, meio, _frente_heroi(), 9.0, COR_OURO)
-	# moldura e o norte
+	# a moldura, o norte e o relógio vêm logo depois, no Control `moldura` (parte 17, _desenhar_moldura)
+	# a missão da vez saiu daqui (André 2026-11-11): fica à esquerda, embaixo do time, com "Ir para" (missao_ativa.gd)
+
+# parte 17: moldura e o norte e o relógio (antes no fim do _desenhar_mini; o Control fica por cima das marcas)
+func _desenhar_moldura() -> void:
+	var c := moldura
+	var meio: Vector2 = marcas.size * 0.5
 	c.draw_arc(meio, RAIO + 1.0, 0, TAU, 72, Color(0.05, 0.04, 0.03, 0.9), 5.0, true)
 	c.draw_arc(meio, RAIO - 1.0, 0, TAU, 72, Color("c9a35a"), 2.0, true)
 	var n := meio + Vector2(0, -RAIO)
 	c.draw_circle(n, 9.0, Color(0.05, 0.04, 0.03, 0.9))
 	_texto(c, n + Vector2(0, -1), "N", 13, COR_OURO)
 	_relogio(c, meio + Vector2(0, RAIO + 2.0))
-	# a missão da vez saiu daqui (André 2026-11-11): fica à esquerda, embaixo do time, com "Ir para" (missao_ativa.gd)
+
+# o que o relógio mostra (e a língua do "N"): mudou, a moldura redesenha
+func _sinal_relogio() -> Array:
+	if m.get("dia") == null or m.dia.env == null:
+		return [Idioma.atual]
+	return [m.dia.texto_hora(), m.dia.eh_noite(), Idioma.atual]
+
+# FPS (parte 17, 09/12): clareiras (58), minas (99), totens, NPCs (72) e os 329 pontos da borda da zona segura eram
+# olhados inteiros a cada redesenho (20 vezes por segundo), mas só aparece o que está a ALCANCE m do herói. Guarda, por
+# lista e na mesma ordem, os itens a ALCANCE + PERTO_MARGEM m de um centro; refaz quando o herói se afasta PERTO_MARGEM m
+# do centro ou a lista muda (outra lista ou outro tamanho). Quem ficou de fora está a mais de ALCANCE + 1 m do herói: a
+# conta de sempre (a distância no círculo, logo depois) daria "não desenha" para ele. Desenho igual, ponto por ponto.
+const PERTO_MARGEM := 24.0
+var _perto := {} # nome -> [lista, tamanho, centro, os de perto]
+func _perto_de(nome: String, lista: Array, p: Vector3) -> Array:
+	var centro := Vector2(p.x, p.z)
+	var c: Array = _perto.get(nome, [])
+	if c.is_empty() or not is_same(c[0], lista) or int(c[1]) != lista.size() or (c[2] as Vector2).distance_to(centro) > PERTO_MARGEM:
+		var lim := ALCANCE + PERTO_MARGEM + 1.0
+		var r: Array = []
+		for it in lista:
+			if absf(float(it.x) - centro.x) <= lim and absf(float(it.z) - centro.y) <= lim:
+				r.append(it)
+		c = [lista, lista.size(), centro, r]
+		_perto[nome] = c
+	return c[3]
+
+# a borda da zona segura perto (mesma conta): um trecho longe vira um ponto QUEBRA (a linha corta ali, como antes, quando
+# os pontos longe davam null um atrás do outro)
+const QUEBRA := Vector2(-1.0e9, -1.0e9)
+var _zona_pts := PackedVector2Array()
+var _zona_centro := Vector2(INF, INF)
+func _zona_perto(p: Vector3) -> PackedVector2Array:
+	var centro := Vector2(p.x, p.z)
+	if not (_zona_centro.distance_to(centro) <= PERTO_MARGEM):
+		_zona_centro = centro
+		var lim := ALCANCE + PERTO_MARGEM + 1.0
+		var r := PackedVector2Array()
+		var quebrou := false
+		for w in ZonaInicial.borda():
+			if absf(w.x - centro.x) <= lim and absf(w.y - centro.y) <= lim:
+				r.append(w)
+				quebrou = false
+			elif not quebrou:
+				r.append(QUEBRA)
+				quebrou = true
+		_zona_pts = r
+	return _zona_pts
 
 # ---------- progressão (André 2026-11-10, nevoa.gd) ----------
 const COR_NEVOA := Color(0.78, 0.74, 0.92, 0.55)
@@ -1772,10 +1839,15 @@ func _nome_npc(id: String) -> String:
 	return id
 
 # a névoa no minimapa: as regiões fechadas (André 2026-11-11), cortadas no círculo do minimapa
+var _nevoa_borda := PackedVector2Array()
+var _nevoa_borda_meio := Vector2(INF, INF)
 func _nevoa_mini(c: Control, meio: Vector2, p: Vector3, k: float) -> void:
 	if m.nevoa == null:
 		return
-	var borda := _circulo(meio, RAIO - 2.0, 48)
+	if meio != _nevoa_borda_meio: # parte 17: o mesmo círculo de sempre, refeito só quando o minimapa muda de tamanho
+		_nevoa_borda_meio = meio
+		_nevoa_borda = _circulo(meio, RAIO - 2.0, 48)
+	var borda := _nevoa_borda
 	var r_mundo := RAIO / k # o que cabe no minimapa, em metros
 	var vista := Rect2(p.x - r_mundo, p.z - r_mundo, r_mundo * 2.0, r_mundo * 2.0)
 	var tr := Transform2D(0.0, Vector2(k, k), 0.0, meio - Vector2(p.x, p.z) * k) # mundo -> tela, sem conta ponto a ponto
@@ -1901,9 +1973,10 @@ func _outros() -> Array:
 	var l: Array = []
 	if m.online and m.online.get("ligado") and m.online.get("outros") is Dictionary:
 		var eu_raca: String = str(m.online.get("eu_raca"))
+		var amigas := _ids_amigas() # parte 17: lida uma vez (antes, uma vez por jogador; a lista é a mesma no quadro)
 		for id in m.online.outros:
 			var o = m.online.outros[id]
-			if str(id) in _ids_amigas(): # Cecília e Dario: só no time, com o símbolo de time (_time)
+			if str(id) in amigas: # Cecília e Dario: só no time, com o símbolo de time (_time)
 				continue
 			if o is Dictionary and o.has("no") and is_instance_valid(o.no):
 				l.append({"x": o.no.position.x, "z": o.no.position.z, "inimigo": str(o.get("raca", "")) != eu_raca})
@@ -1914,7 +1987,7 @@ func _outros() -> Array:
 		var radar := _rastreio()
 		if lista is Array:
 			for p in lista:
-				if p is Array and p.size() >= 3 and str(p[0]) != meu and not m.online.outros.has(str(p[0])) and not str(p[0]) in _ids_amigas():
+				if p is Array and p.size() >= 3 and str(p[0]) != meu and not m.online.outros.has(str(p[0])) and not str(p[0]) in amigas:
 					var ini: bool = (str(p[3]) if p.size() >= 4 else "") != eu_raca
 					if ini and not radar:
 						continue

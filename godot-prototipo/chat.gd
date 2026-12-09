@@ -294,9 +294,13 @@ func _atualizar_botao(dt: float) -> void:
 			abrir("", true)
 			return
 	_dica_t = max(0.0, _dica_t - dt)
-	botao.k = clamp(_segura_t / SEGURAR, 0.0, 1.0)
-	botao.dica = _dica_t
-	botao.queue_redraw()
+	# FPS (parte 17, 09/12): era redesenhado todo quadro (círculo, aro, ícone) sem mudar nada; agora só quando o anel da
+	# segurada (k) ou a dica mudam. Mostrar o botão (visible) e mudar o tamanho já redesenham sozinhos (Godot).
+	var k: float = clamp(_segura_t / SEGURAR, 0.0, 1.0)
+	if k != botao.k or _dica_t != botao.dica:
+		botao.k = k
+		botao.dica = _dica_t
+		botao.queue_redraw()
 
 # ---------- escrevendo: barra embaixo (sobe com o teclado) e as mensagens da aba logo acima ----------
 func _montar_escrever() -> void:
