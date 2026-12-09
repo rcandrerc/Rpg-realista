@@ -285,6 +285,8 @@ func ligar_botao(acao: String, v: bool) -> void:
 
 func mostrar_botao(acao: String, v: bool) -> void:
 	for b in _com_acao(acao):
+		if b.oculto == v: # vai trocar: a fileira das ações de perto confere de novo (_arrumar_acoes)
+			_acoes_trocas += 1
 		b.oculto = not v
 
 func icone(nome_ico: String) -> Texture2D:
@@ -341,7 +343,20 @@ const ACOES_PASSO := 74.0 # px entre um botão e outro
 var acoes_embaixo := true
 var _acoes_pos := {} # acao -> ponto na fileira (refeito quando muda quem aparece)
 var _acoes_sinal := []
+# FPS (09/12, perfil do combate online: ~34 µs por quadro no PC só para ver que a fileira continuava igual): o que a
+# fileira usa é quem está à mostra entre os botões de ACOES_PERTO e o tamanho da tela. "oculto" só troca em
+# mostrar_botao (que conta as trocas) e quando um botão novo nasce escondido (botoes cresce junto); botão só entra no fim
+# da lista e nunca sai. Sem troca, sem botão novo e com a tela do mesmo tamanho, a conta daria o mesmo sinal de antes
+var _acoes_trocas := 0
+var _acoes_trocas_vistas := -1
+var _acoes_n := -1
+var _acoes_tam := Vector2(-1.0, -1.0)
 func _arrumar_acoes() -> void:
+	if _acoes_trocas == _acoes_trocas_vistas and botoes.size() == _acoes_n and _tela.size == _acoes_tam:
+		return
+	_acoes_trocas_vistas = _acoes_trocas
+	_acoes_n = botoes.size()
+	_acoes_tam = _tela.size
 	var vis := []
 	for a in ACOES_PERTO:
 		var b := botao(a)

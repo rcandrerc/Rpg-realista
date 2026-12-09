@@ -1524,14 +1524,24 @@ func abrir_aparencia() -> void:
 		hud.aviso("Aparência salva"), visual)
 
 # corpo que existe no jogo (lista do criador e modelo exportado); senão a Ruiva
+# FPS (09/12, perfil do combate online: a conferência do arquivo custava ~20 µs no PC para cada outro jogador em cada
+# foto, 20 por segundo): o modelo que existe fica anotado. Arquivo do jogo não some com o jogo aberto (um pacote novo só
+# acrescenta ou troca arquivos), então "existe" continua valendo; o que não existe é conferido de novo, como antes
+var _modelo_existe := {}
 func corpo_valido(v) -> String:
 	var l: Array = P.dados.criador.get("corpos", ["ruiva"])
 	var s := str(v)
-	if s in l and ResourceLoader.exists("res://modelos/%s.glb" % s):
+	if s in l and (_modelo_existe.has(s) or _modelo_existe_agora(s)):
 		return s
 	# corpo que saiu do criador (André 2026-11-07: só um homem e uma mulher): o do criador do mesmo sexo
 	var antigo = P.dados.criador.get("corposAntigos", {}).get(s, "ruiva")
 	return antigo if str(antigo) in l else "ruiva"
+
+func _modelo_existe_agora(s: String) -> bool:
+	if ResourceLoader.exists("res://modelos/%s.glb" % s):
+		_modelo_existe[s] = true
+		return true
+	return false
 
 # onde a espada e o cajado ficam presos no corpo do herói (cada corpo tem a mão num jeito)
 func lugar_armas(id := "") -> Dictionary:

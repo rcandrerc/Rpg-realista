@@ -575,7 +575,18 @@ func evento(ev: Dictionary) -> void:
 				_fim()
 
 # ---------- spots (vêm em toda foto do servidor: [id, tipo, x, z]) ----------
+# FPS (09/12, perfil do combate online: a lista de todos os spots do mapa vem igual em quase toda foto, 20 por segundo, e
+# passar por ela custava ~50 µs no PC a cada foto): se a foto trouxe a mesma lista da anterior (mesmos valores e tipos,
+# conferida de uma vez) e a anterior deixou um spot por id, esta passada não mudaria nada: cada spot já está onde a
+# lista pede e nenhum sobra. Só atualizar_spots mexe em "spots"
+var _spots_antes = null # cópia da lista da passada anterior (null: a próxima passa inteira)
 func atualizar_spots(lista: Array) -> void:
+	if _spots_antes is Array and lista == _spots_antes:
+		return
+	_atualizar_spots(lista)
+	_spots_antes = lista.duplicate(true) if spots.size() == lista.size() else null
+
+func _atualizar_spots(lista: Array) -> void:
 	var vistos := {}
 	for s in lista:
 		var id := str(s[0])
