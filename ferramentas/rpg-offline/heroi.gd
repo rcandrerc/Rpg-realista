@@ -234,6 +234,8 @@ func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 	if vel < 0.0:
 		vel = m * 5.2
 	if m < 0.08 or vel < 0.12:
+		if _parada_longa(em_luta):
+			return
 		tocar(("gs_luta" if E.arma_tipo() == "montante" else "luta") if em_luta else "idle", 0.25)
 	elif vel < 1.7:
 		tocar("walk", 0.2, clampf(vel / PASSO_ANDAR, 0.55, 1.7))
@@ -241,6 +243,26 @@ func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 		tocar("trot", 0.2, clampf(vel / PASSO_TROTE, 0.9, 1.75))
 	else:
 		tocar("run", 0.2, clampf(vel / PASSO_CORRER, 0.72, 1.8))
+	if m >= 0.08 and vel >= 0.12:
+		_parada_desde = -1.0
+
+# parada um tempo fora da luta, ela se espreguiça (de vez em quando, sem prender: mexeu o joystick, ela anda)
+var _parada_desde := -1.0
+var _proxima_espreguicada := 14.0
+func _parada_longa(em_luta: bool) -> bool:
+	if em_luta:
+		_parada_desde = -1.0
+		return false
+	if _parada_desde < 0.0:
+		_parada_desde = agora()
+	if atual == "espreguicar" and anim.is_playing():
+		return true
+	if agora() - _parada_desde > _proxima_espreguicada and anim.has_animation("y/espreguicar"):
+		_parada_desde = agora()
+		_proxima_espreguicada = randf_range(18.0, 30.0)
+		tocar("espreguicar", 0.4)
+		return true
+	return false
 
 # ---------------- montaria (Horse, Quaternius CC0) ----------------
 # cores: [corpo, crina]

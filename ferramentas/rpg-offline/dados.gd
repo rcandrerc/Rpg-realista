@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Golpes que batem no chão (Golpe Poderoso, Salto, Sismo e outros) agora levantam lascas de pedra que voam, quicam e afundam.",
 		"No galope a câmera abre um pouco a lente, dando sensação de velocidade.",
 		"Quadro de Caçadas virou um quadro de cartazes: figura grande do monstro ou item, barra de progresso, prêmio e botão em cada cartaz (procurado com borda vermelha, pronto com borda verde).",
+		"Parada um tempo fora da luta, a Yukmei se espreguiça de vez em quando (mexeu o joystick, ela anda na hora).",
 	]],
 	["Novidades de 9 de dezembro (rodada 25)", [
 		"Na luta a câmera gira sozinha para ficar atrás da Yukmei olhando o alvo. Se você arrastar a câmera, ela respeita por uns segundos. Dá para desligar em Menu > Câmera no alvo.",

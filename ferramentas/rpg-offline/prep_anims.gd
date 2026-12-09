@@ -22,7 +22,7 @@ const MIXAMO_VRM := {
 	"RightHandPinky1": "rightLittleProximal", "RightHandPinky2": "rightLittleIntermediate", "RightHandPinky3": "rightLittleDistal",
 }
 const ANIMS := {
-	"idle": "parada", "walk": "andar", "trot": "trote", "run": "corrida", "roll": "rolamento",
+	"idle": "parada", "walk": "andar", "trot": "trote", "run": "corrida", "roll": "rolamento", "espreguicar": "parada_esticar_bracos",
 	"atk1": "mx_inward_slashing_with_a_sword_standing_st", "atk2": "mx_outward_slashing_with_a_sword_standing_s",
 	"atk3": "mx_sword_and_shield_slash_combo", "pesado": "mx_great_sword_power_slash", "giro": "mx_great_sword_spin_kick",
 	"minerar": "mx_great_sword_downward_slash", "magia": "mx_one_handed_casting_spell_fowards",
