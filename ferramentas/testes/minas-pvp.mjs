@@ -105,3 +105,22 @@ for (const [nome, x, z] of [['Clareira', -6, 1], ['Juncal', 546, 43]]) for (cons
   ok(cristais() === a1, 'golem morto na zona PvP: também sem cristal (André 2026-12-04: cristal só das minas)');
   Math.random = sorte;
 }
+// 8. ferro de Vael todo vazio (André 2026-12-09: base nova em Vael, "eles estão dizendo que não encontraram lugar com ferro
+//    que eles possam ir, como se estivessem presos no continente"... "eles vão no ponto mais próximo, independente do
+//    continente"): o veio com carga mais perto em qualquer terra, com ou sem barquinho (sai no caminho, prepararBarcoAmiga)
+{
+  const G = gradeDoMundo(), r = s.adicionarJogador('F', 'Rita', undefined, { conta: 5 });
+  r.criando = false; r.ciente = true; r.prog.nivel = 80; r.ia ||= {};
+  Object.assign(r, { x: -419, z: 156 }); // onde os recrutas do André estavam (09/12)
+  for (const no of nos) s.veiosComuns.delete(no.id);
+  const vael = nos.filter((n) => n.tipo === 'ferro' && terraEm(G, n.x, n.z)?.id === 'vael');
+  const c0 = s.lugarRecursoAmiga(r, RECURSOS_CLA.ferro);
+  ok(c0 && terraEm(G, c0.x, c0.z)?.id === 'vael', `ferro de Vael mais perto: minera em Vael (${s.coletaveis.get(c0?.id)?.mina})`);
+  for (const no of vael) s.veiosComuns.set(no.id, { n: 0, volta: s.tempo + 3600 });
+  const c1 = s.lugarRecursoAmiga(r, RECURSOS_CLA.ferro), t1 = c1 && terraEm(G, c1.x, c1.z)?.id;
+  ok(c1 && t1 !== 'vael', `Vael sem ferro e sem barquinho: vai à mina mais perto em outra terra (${s.coletaveis.get(c1?.id)?.mina}, ${t1})`);
+  // a caminho: sem barquinho, junta o material (ou pega no Baú) antes de ir, não fica parada nem nada
+  r.ia.av = { fase: 'ir', c: c1, coleta: 'minerar', noTipo: 'ferro', ate: s.tempo + 900 };
+  ok(s.semBarcoAmiga(r, c1), 'o lugar fica em outra terra: precisa do barquinho');
+  for (const no of nos) s.veiosComuns.delete(no.id);
+}

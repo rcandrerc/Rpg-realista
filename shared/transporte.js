@@ -224,7 +224,7 @@ export function guardarVeiculo(p, k) {
   if (p.vcad) { delete p.vcad[k]; if (!Object.keys(p.vcad).length) delete p.vcad; }
   return true;
 }
-export function devolverBarquinho(p) { if (!guardarVeiculo(p, 'barquinho')) p.barcoFora = 1; }
+export function devolverBarquinho(p) { if (guardarVeiculo(p, 'barquinho')) delete p.barcoFora; else p.barcoFora = 1; } // voltou: a marca de fora (bot gravado remando, amiga.js guardarAmiga) sai junto
 // o ponto mais perto do herói (anéis de 0,5 m, 24 direções, a da frente primeiro) que passa em ok(x, z)
 export function acharPonto(j, ok, raio) {
   for (let r = 0.5; r <= raio + 0.01; r += 0.5) for (let i = 0; i < 24; i++) {
