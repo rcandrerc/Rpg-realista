@@ -1736,6 +1736,7 @@ func habilidade(i: int) -> void:
 				var forte := i_g == 2
 				_agendar(hab.em(tg - 0.06), func():
 					som("esp_giro_%d" % (1 + randi() % 2), randf_range(0.95, 1.1))
+					_giro_chao(cor, 3.8, 0.6)
 					_rastro(cor, 0.15, 3.4)
 					_rastro(cor, PI + 0.15, 3.4))
 				_agendar(hab.em(tg), func():
@@ -1860,6 +1861,7 @@ func habilidade(i: int) -> void:
 		"danca":
 			# seis cortes girando, acerta tudo em volta
 			var hab := _hab_anim("combo_duplo", 0.85, 1.7)
+			_agendar(hab.em(0.9), func(): _giro_chao(Color(0.8, 0.85, 1.0), 3.0, 2.2))
 			for k in 6:
 				var tg: float = 1.0 + k * 0.32
 				var cor_d := Color(0.85, 0.8, 1.0) if k % 2 == 0 else Color(0.7, 1.0, 0.85)
@@ -1922,6 +1924,7 @@ func habilidade(i: int) -> void:
 				var cor: Color = Color(1.0, 0.85, 0.6) if not forte else Color(1.0, 0.55, 0.25)
 				_agendar(hab.em(tg - 0.06), func():
 					som("esp_giro_%d" % (1 + randi() % 2), randf_range(0.8, 0.9))
+					_giro_chao(cor, 4.2, 0.7)
 					_rastro(cor, 0.1, 3.8)
 					_rastro(cor, PI + 0.1, 3.8))
 				_agendar(hab.em(tg), func():
@@ -4023,7 +4026,8 @@ func _rastro(cor: Color, giro_z: float, alcance: float) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(2.1, 2.1)
 	pl.mesh = pm
-	var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.35), true)
+	# mistura normal: o aditivo sumia no chão claro de dia
+	var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.5), false)
 	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pl.material_override = mt
 	pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -4031,6 +4035,25 @@ func _rastro(cor: Color, giro_z: float, alcance: float) -> void:
 	m.albedo_color.a *= 0.6
 	efeitos.append({"no": mi, "vida": 0.22, "tipo": "corte", "mat": m, "giro": 0.0})
 	_efeito_fn(pl, 0.22, func(k: float): mt.albedo_color.a = clampf(1.2 - k * 1.2, 0.0, 1.0))
+
+# redemoinho de vento no chão em volta dela (giros): espiral que roda e some
+func _giro_chao(cor: Color, r: float, dur: float) -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(r * 2.2, r * 2.2)
+	mi.mesh = pm
+	var mt := _mat_fx("twirl_02", Color(cor.lerp(Color.WHITE, 0.4), 0.0), false)
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.position = Vector3(heroi.position.x, mapa.chao(heroi.position) + 0.12, heroi.position.z)
+	var gira := randf() * TAU
+	_efeito_fn(mi, dur, func(k: float):
+		mi.position = Vector3(heroi.position.x, mapa.chao(heroi.position) + 0.12, heroi.position.z)
+		mi.rotation.y = gira - k * dur * 9.0
+		mi.scale = Vector3.ONE * lerpf(0.7, 1.1, k)
+		mt.albedo_color.a = 0.85 * minf(k * 6.0, 1.0) * (1.0 - k * k))
 
 func _aviso_chao(c: Vector3, r: float, dur: float, cor := Color(1, 0.15, 0.1, 0.35)) -> void:
 	var mi := MeshInstance3D.new()
