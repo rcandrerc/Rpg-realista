@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "Volta das 5 quedas (OK do André 09/12 10:35 e 10:36): casinha grátis até o Baú do Clã primeiro; sem ela, o totem mais perto fora da área de risco",
+  "nota": "André 09/12 11:23-11:28: volta das 5 quedas simplificada (casinha primeiro, senão o totem de casa da raça)",
   "arquivos": {
-    "shared/regra-bot.js": "e0495bec4c2632cc6d8b1a81723ff86249277f458f9a42c6d5d1ffccb5165531",
-    "shared/amiga.js": "2308268a81acbd2951fd38533c79274f29ceac436e4e7c77c4fe0469350a5ed2",
+    "shared/regra-bot.js": "bfc23ce181b0c1e222c3e73bf22807e49c6cc94da4c46f243e4fd0b9a41a5329",
+    "shared/amiga.js": "2d9d2b4ae322ecc5e4731d6002a414de837ea602add760d2941960de065b1c1c",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "63e95jEDSfhsxporCgFFlXm6OtBt8fJSO0M8XcglG+7/dWAdD1aNqLYyw8IryknuJIK0Mvtck4uMotBqORbLCQ==",
-  "assinaturaFuncoes": "OSjByU/+YEVUORghlcQXVPDMbvsFsMeWjkj1Oa9V+6CoUvtRkCy7Ox98UZf6KLgRT0/J8LuI6BRSBGuVXs2yBw=="
+  "assinatura": "w1tRzZkwEeSo4Eh9JqS6iDqyRjaBUnbM0nEsMLcZMHvm8K2z6llNCfa8XkH+X8y1a+dzaOtP2Kcuv8qrov0iDw==",
+  "assinaturaFuncoes": "2M2p+Su7rGBUKVnU63Ndw9C1OyoWakWg8eHUGHep8+g+s2KKBFx6Hn4W7PAzLF6s3A/HeFiDHLyeSeHNqKBFDw=="
 }

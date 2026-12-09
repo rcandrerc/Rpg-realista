@@ -52,7 +52,7 @@ while (!T.desistiu?.length && quedas < 8) { cair(T, D, SAIDA.x, SAIDA.z); quedas
 const R0 = T.desistiu?.[0];
 ok(R0 && d(R0, SAIDA) < 2, `depois de ${quedas} quedas a volta para casa disparou e ele desistiu da região da saída (${R0 ? R0.x + ',' + R0.z : 'nada'})`);
 ok(R0 && Math.abs(R0.ate - (relogio + DESISTE_REGIAO.dura)) < 5000, `por ${DESISTE_REGIAO.dura / 60000} min (até ${R0 && new Date(R0.ate).toISOString().slice(11, 19)})`);
-ok(!!T.ia.voltaBase || d(T, { x: 546, z: 43 }) < 30, 'e a volta começa (casinha até o Baú do Clã ou o totem mais perto fora da região, bot-volta-casinha.mjs)');
+ok(!!T.ia.voltaBase || d(T, { x: 546, z: 43 }) < 30, 'e a volta começa (casinha até o Baú do Clã ou o totem de casa da raça, bot-volta-casinha.mjs)');
 ok(s.npcSalvos?.get('thorvald')?.desistiu?.length === 1, 'já foi para o save do bot');
 
 // 2. campo de caça: nenhum dentro do círculo

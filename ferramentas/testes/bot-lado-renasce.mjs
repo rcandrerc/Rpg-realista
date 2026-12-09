@@ -1,9 +1,9 @@
 // Bots: grind pelo lado da raça e volta para casa depois de 5 quedas seguidas (André 2026-12-01)
 // 1) até o Nv 30: a Geada só caça nos campos da Geada (raca 'geada'); a Chama nunca neles. Acima: pelo nível, qualquer lado.
 // 2) morreu: renasce no totem mais perto de onde caiu (a Clareira também, sem regra de raça).
-// 3) 5 quedas seguidas: ao levantar, sem casinha (este bot não tem clã com base), anda até a pedra, paga a taxa e canaliza até
-//    o totem mais perto fora da área de risco que ele conhece (aqui só o da casa da raça, o Juncal; a Clareira fica dentro).
-//    Com clã, a casinha vem antes (André 2026-12-09, ferramentas/testes/bot-volta-casinha.mjs).
+// 3) 5 quedas seguidas: ao levantar, sem casinha (este bot não tem clã com base), anda até a pedra, paga a taxa (50, igual à
+//    Clareira) e canaliza até o totem de casa da raça (Geada: Juncal). Com clã, a casinha vem antes (André 2026-12-09,
+//    ferramentas/testes/bot-volta-casinha.mjs).
 // Uso: node ferramentas/testes/bot-lado-renasce.mjs
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { NPCS_NO_MUNDO, TOTENS, taxaTotem, BOT_MORTES, HEROI, GUERRA } from '../../shared/dados.js'; NPCS_NO_MUNDO.aventureiros = null;
@@ -34,7 +34,7 @@ cair(CL.x + 20, CL.z + 10);
 ok(!b.morto && Math.hypot(b.x - CL.x, b.z - CL.z) < 6, `Geada caiu na Clareira e renasceu no totem da Clareira (${Math.round(Math.hypot(b.x - CL.x, b.z - CL.z))} m)`);
 ok(!b.ia.voltaBase, '1 queda: nada de voltar para casa');
 for (let k = 2; k <= BOT_MORTES.seguidas; k++) cair(CL.x + 20, CL.z + 10);
-ok(b.ia.voltaBase?.para === 'juncos' || Math.hypot(b.x - JU.x, b.z - JU.z) < TOTENS.toque, `${BOT_MORTES.seguidas} quedas seguidas: sem casinha, vai ao totem mais perto fora da área de risco (o Juncal)`);
+ok(b.ia.voltaBase?.para === 'juncos' || Math.hypot(b.x - JU.x, b.z - JU.z) < TOTENS.toque, `${BOT_MORTES.seguidas} quedas seguidas: sem casinha, vai ao totem de casa da raça (o Juncal)`);
 const ouro0 = b.prog.ouro; let pulo = null;
 for (let i = 0; i < 20 * 60 && !pulo; i++) { const x0 = b.x, z0 = b.z; s.passo(0.05); if (b.morto) break; if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = { x0, z0 }; }
 ok(pulo && Math.hypot(pulo.x0 - CL.x, pulo.z0 - CL.z) < TOTENS.usar + 0.5, 'teleportou de perto da pedra da Clareira');

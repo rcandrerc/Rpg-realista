@@ -4985,7 +4985,7 @@ export class Simulacao {
         const n = T ? this.ladoDoTotem(T) : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
         if (c.bot && (c.mortesSeg?.n >= BOT_MORTES.seguidas || (BOT_MORTES.rapidas && c.mortesSeg?.r >= BOT_MORTES.rapidas)) && !timeJuntoDeJogador(this, c) && c.ia) { // 5 seguidas: volta
           c.mortesSeg.n = 0; c.mortesSeg.r = 0;
-          // para onde (André 2026-12-09): a casinha até o Baú do Clã; sem ela, o totem mais perto fora da área de risco (amiga.js voltaBaseAmiga)
+          // para onde (André 2026-12-09): a casinha até o Baú do Clã; sem ela, o totem de casa da raça (amiga.js voltaBaseAmiga)
           c.ia.voltaBase = { de: T?.id || null, t: this.tempo };
           desistirRegiaoBot(this, c, c.x, c.z); // e desiste da região onde caiu (André 2026-12-09: "na quinta morte ele desistiria e iria fazer outra coisa")
         }
