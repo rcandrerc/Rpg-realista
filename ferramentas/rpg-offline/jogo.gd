@@ -3435,6 +3435,33 @@ func _virar_monstro(m: Monstro, p: Vector3, dt: float) -> void:
 	if d.length() > 0.05:
 		m.rotation.y = lerp_angle(m.rotation.y, atan2(d.x, d.z), min(1.0, dt * 8.0))
 
+# bicho grande faz o chão tremer: baque a cada passo, chefe sacode a tela de perto
+func _passo_pesado(m: Monstro, andou: float) -> void:
+	if m.voa or m.alt_m < 2.3 or m.longe:
+		return
+	var acum: float = float(m.get_meta("passo_d", 0.0)) + andou
+	var passo: float = clampf(m.alt_m * 0.6, 1.4, 4.0)
+	if acum < passo:
+		m.set_meta("passo_d", acum)
+		return
+	m.set_meta("passo_d", 0.0)
+	var dist := m.position.distance_to(heroi.position)
+	if dist > 26.0:
+		return
+	if E.s.get("sons_on", true) and sons.has("pouso_forte"):
+		var sp := AudioStreamPlayer3D.new()
+		sp.stream = (sons["pouso_forte"] as AudioStreamPlayer).stream
+		sp.unit_size = 4.0 + m.alt_m
+		sp.max_distance = 30.0
+		sp.pitch_scale = clampf(0.75 - m.alt_m * 0.05, 0.42, 0.7) * randf_range(0.93, 1.07)
+		sp.volume_db = -9.0 + minf(m.alt_m, 6.0)
+		add_child(sp)
+		sp.global_position = m.position
+		sp.play()
+		sp.finished.connect(sp.queue_free)
+	if (m.chefe or m.alt_m > 4.0) and dist < 12.0:
+		_tremer(0.12 * (1.0 - dist / 12.0) * clampf(m.alt_m / 4.0, 0.6, 1.5))
+
 # anda até p; devolve true quando chegou
 func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: String, anim_v: float) -> bool:
 	var d := Vector3(p.x - m.position.x, 0, p.z - m.position.z)
@@ -3448,6 +3475,7 @@ func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: Strin
 	var nova := mapa.limitar(m.position + passo_m, m.raio * 0.8)
 	nova.y = lerp(m.position.y, mapa.chao(nova), min(1.0, dt * 10.0))
 	m.position = nova
+	_passo_pesado(m, passo_m.length())
 	_virar_monstro(m, p, dt)
 	m.tocar(anim_n, 0.2, m.ritmo_passo(anim_n, vel_ef, anim_v) if not m.voa else anim_v)
 	return false

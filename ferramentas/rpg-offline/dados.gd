@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Neblina da madrugada: antes do sol nascer, uma névoa branca assenta nos vales dos Campos e das florestas e vai sumindo com a manhã.",
 		"Monstro derrotado agora afunda no chão enquanto a alma sobe, em vez de encolher feito brinquedo.",
 		"Borboletas coloridas voam em volta da Yukmei de dia nos Campos, nas florestas e na vila.",
+		"Monstros grandes agora pisam pesado: cada passo faz um baque surdo, e chefes perto da Yukmei fazem a tela tremer.",
 	]],
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",
