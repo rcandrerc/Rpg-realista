@@ -1148,6 +1148,7 @@ func montar_vila() -> void:
 		var ang := deg_to_rad(a + 22)
 		var pos := Vector3(sin(ang) * 22.0, 0, cos(ang) * 22.0)
 		_lampiao(vilas, pos)
+	_bandeirolas()
 	_vida_na_vila()
 	_quadro(Vector3(8, 0, -14))
 	_horta()
@@ -1660,6 +1661,71 @@ func _lampiao(vilas: Node, pos: Vector3) -> void:
 	luz.distance_fade_begin = 45.0
 	n.add_child(luz)
 	solidos.append([Vector2(pos.x, pos.z), 0.3])
+
+# cordões de bandeirinhas coloridas de lampião a lampião em volta da praça
+func _bandeirolas() -> void:
+	var cores := [Color(0.85, 0.18, 0.15), Color(0.95, 0.75, 0.15), Color(0.2, 0.45, 0.85), Color(0.25, 0.65, 0.3), Color(0.95, 0.92, 0.85)]
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var cs := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var ci := 0
+	for k in 8:
+		var a1 := deg_to_rad(k * 45 + 22)
+		var a2 := deg_to_rad((k + 1) * 45 + 22)
+		var p1 := Vector3(sin(a1) * 22.0, 0, cos(a1) * 22.0)
+		var p2 := Vector3(sin(a2) * 22.0, 0, cos(a2) * 22.0)
+		p1.y = altura(p1.x, p1.z) + 3.35
+		p2.y = altura(p2.x, p2.z) + 3.35
+		var dir := (p2 - p1).normalized()
+		var nrm := dir.cross(Vector3.UP).normalized()
+		var L := p1.distance_to(p2)
+		var corda := func(t: float) -> Vector3:
+			return p1.lerp(p2, t) - Vector3(0, 0.6 * 4.0 * t * (1.0 - t), 0)
+		# corda: fita fina escura
+		var passos := 24
+		for i in passos:
+			var a: Vector3 = corda.call(float(i) / passos)
+			var b: Vector3 = corda.call(float(i + 1) / passos)
+			var e := Vector3(0, 0.025, 0)
+			for v in [a + e, b + e, b - e, a + e, b - e, a - e]:
+				vs.append(v)
+				ns.append(nrm)
+				cs.append(Color(0.25, 0.18, 0.12))
+				uvs.append(Vector2.ZERO)
+		# bandeirinhas
+		var n := int(L / 0.62)
+		for i in n:
+			var t0 := (i + 0.12) / n
+			var t1 := (i + 0.88) / n
+			var a: Vector3 = corda.call(t0)
+			var b: Vector3 = corda.call(t1)
+			var ponta := (a + b) * 0.5 - Vector3(0, 0.42, 0)
+			var c: Color = cores[ci % cores.size()]
+			ci += 1
+			for v in [a, b, ponta]:
+				vs.append(v)
+				ns.append(nrm)
+				cs.append(c)
+			uvs.append(Vector2(0, 0))
+			uvs.append(Vector2(0, 0))
+			uvs.append(Vector2(1, 0))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://bandeirola.gdshader")
+	am.surface_set_material(0, mt)
+	var mi := MeshInstance3D.new()
+	mi.name = "bandeirolas"
+	mi.mesh = am
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 # ponte de madeira em arco, de margem a margem (a -> b), com corrimão e esteios
 func _ponte(a: Vector2, b: Vector2) -> void:

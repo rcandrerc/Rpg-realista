@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Nas Terras Vulcânicas, de vez em quando a terra treme: o chão ronca, a tela sacode e pedras e poeira pulam do chão.",
 		"Na chuva forte, poças se formam nas partes planas, espelham o céu e os pingos fazem anéis na água.",
 		"No Abismo Etéreo, ilhas de pedra com árvores tortas flutuam no céu, subindo e descendo devagar.",
+		"A praça da Vila de Aurora ganhou cordões de bandeirinhas coloridas de lampião a lampião, balançando no vento.",
 	]],
 	["Novidades de 9 de dezembro (rodada 36)", [
 		"Nas Terras Vulcânicas, bolhas incham na lava e estouram soltando faíscas e fumaça, com um blup grave.",
