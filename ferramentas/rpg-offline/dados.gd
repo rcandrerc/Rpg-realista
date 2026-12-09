@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 30)", [
 		"Grito de Guerra e Fúria agora soltam labaredas de energia em volta da Yukmei, no lugar das bolinhas.",
+		"Sons novos: vestir uma arma faz o som da lâmina saindo da bainha, roupa faz som de pano e joia de fivela; Mochila, Herói, Mapa e Menu abrem e fecham com som de folhear.",
 	]],
 	["Novidades de 9 de dezembro (rodada 29)", [
 		"O Cerco da Vila no Quadro de Caçadas virou uma faixa com a figura do cristal; quando o sino está pronto ela fica avermelhada.",

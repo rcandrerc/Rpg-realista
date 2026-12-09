@@ -118,7 +118,8 @@ func _ready() -> void:
 			"esp_corte_1", "esp_corte_2", "esp_corte_3", "esp_corte_forte_1", "esp_corte_forte_2", "esp_giro_1", "esp_giro_2", "esp_esmagar",
 			"esp_estocada_1", "esp_pisao", "esp_vento_forte_1", "explosao", "q_bola_lanca_1", "q_bola_explode_1", "q_meteoro_cai_1",
 			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
-			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash"]:
+			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash",
+			"arma_sacar", "pano", "cinto", "livro", "livro_fecha"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0

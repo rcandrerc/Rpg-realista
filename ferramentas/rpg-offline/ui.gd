@@ -91,7 +91,12 @@ func aberto() -> bool:
 	return janela != ""
 
 var filtro_slot := ""  # mochila mostrando só as peças de um encaixe (toque na boneca)
+# telas que abrem como um livro/caderno (som de folhear, Kenney RPG Audio CC0)
+const LIVRO := ["mochila", "heroi", "mapa", "menu", "diario", "cacadas", "bestiario", "conquistas", "talentos", "habilidades", "guia", "atividades", "estatisticas"]
+
 func fechar() -> void:
+	if janela in LIVRO and jogo:
+		jogo.som("livro_fecha", 1.1)
 	janela = ""
 	sel = -1
 	filtro_slot = ""
@@ -108,6 +113,8 @@ func abrir(nome: String, d := {}) -> void:
 		_sug.queue_free()
 	if raiz:
 		raiz.queue_free()
+	if nome in LIVRO and janela != nome and jogo:
+		jogo.som("livro", randf_range(0.95, 1.1))
 	janela = nome
 	dados = d
 	if nome != "mochila":
@@ -453,7 +460,9 @@ var piscar_em := -99.0
 func _festa_vestir(slot: String) -> void:
 	piscar_slot = slot
 	piscar_em = E.relogio
-	jogo.som("pegar", 1.2)
+	# som de vestir (Kenney RPG Audio, CC0): lâmina saindo da bainha, pano, ou fivela nas joias
+	var sv: String = {"arma": "arma_sacar", "anel": "cinto", "amuleto": "cinto", "elmo": "cinto"}.get(slot, "pano")
+	jogo.som(sv, randf_range(0.95, 1.08))
 	if jogo.agora() >= jogo.em_luta_ate and not jogo.heroi.montado and not jogo.heroi.ocupado():
 		jogo.heroi.acao("energia", 1.1, 1.6)
 
