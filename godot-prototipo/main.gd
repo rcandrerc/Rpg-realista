@@ -38,6 +38,7 @@ const VidaNpc = preload("res://vida_npc.gd") # NPCs das vilas vivos: ferreiro na
 var vida_npc
 const Criador = preload("res://criador.gd")
 const Titulos = preload("res://titulos.gd") # títulos com bônus em cima da cabeça (André 2026-11-12)
+const TelaUnica = preload("res://tela_unica.gd") # a tela toda desenhada numa camada só (gráficos, 2026-12-08)
 const Trabalho = preload("res://trabalho.gd")
 const NadoCrawl = preload("res://nado_crawl.gd") # braçada de crawl por cima do nado do Mixamo (André 2026-11-15)
 const Pesca = preload("res://pesca.gd")
@@ -204,6 +205,7 @@ var retrato_heroi # retrato_heroi.gd: rosto do herói no painel
 var vibracao := true # Configurações: vibrar no golpe e no dano
 var criador # criador.gd: criador de personagem (conta nova e botão Aparência do menu)
 var titulos # titulos.gd: nome, nível e título em uso em cima da cabeça
+var tela_unica # tela_unica.gd: as CanvasLayer da tela desenhadas numa camada só do RenderingServer (mesma imagem)
 var aparencia := {} # cores, altura e rosto do herói (a base é sempre a Ruiva)
 var visual := "ruiva" # corpo do herói (criador: a Ruiva e o cabelo_m, CRIADOR.corpos)
 const ARQUIVO_APARENCIA := "user://aparencia.cfg" # última aparência (para jogar sem internet)
@@ -591,6 +593,9 @@ func _ready() -> void:
 	_passo("fim")
 	grafico.aplicar() # resolução, sombra, névoa e alcance do nível escolhido (Alta = como sempre foi)
 	_passo("grafico")
+	# por último: junta o desenho das camadas da tela que já existem; as que nascem depois entram sozinhas
+	tela_unica = TelaUnica.new()
+	add_child(tela_unica)
 
 # ---------- cenário ----------
 func montar_ambiente() -> void:
