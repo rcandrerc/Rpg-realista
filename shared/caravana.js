@@ -5,7 +5,7 @@
 // Estas funções entram na Simulacao (Object.assign em simulacao.js); as que terminam em "Amiga" rodam no contexto do bot
 // (contextoDeAmigo: this.AMIGA e this.amiga são dele). Estado da caravana em E.car (clasNpc[id]); memória das rotas em E.rotas.
 import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador, naZonaInicial } from './dados.js';
-import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
+import { zonaPack, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
 import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
@@ -295,6 +295,7 @@ export const Caravana = {
       membros: grupo.map((x) => x.AMIGA.id) };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
+    this.contaRota(E, R.A.id + '>' + R.B.id, { ini: 1 });
     this.logCar(E, `Caravana: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);
     return true;
   },
@@ -360,6 +361,7 @@ export const Caravana = {
     E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
+    this.contaRota(E, R.A.id + '>' + R.B.id, { ini: 1 });
     this.logCar(E, `Caravana da missão de escolta: ${PACKS[R.k].nome} de ${R.A.nome.split(',')[0]} para ${R.B.nome.split(',')[0]} (${R.n})`);
     return true;
   },
@@ -367,6 +369,8 @@ export const Caravana = {
     const K = E.car; if (!K) return;
     this.fimCaravanaRep?.(C, K, ok); // missão do dia de clã aliado: Escolta (shared/reputacao.js)
     const chave = K.A + '>' + K.B, R = ((E.rotas ||= {})[chave] ||= { r: [] });
+    const c0 = L?.prog.carrinho, perdeu = !K.empacou && K.feitos > 0 && !(ok && K.entregues >= K.feitos);
+    this.contaRota(E, chave, { feitos: K.feitos, ent: K.entregues, ouro: K.ouro, seg: Math.max(0, this.tempo - (K.t0 || this.tempo)), emp: K.empacou ? 1 : 0, rou: perdeu ? 1 : 0, qb: c0?.quebrado ? 1 : 0, mortes: L?.morto ? 1 : 0 });
     if (K.empacou) R.quente = Date.now() + CARAVANA.quenteH * 3600e3; // o carrinho empacou no caminho: evita essa rota por um tempo (antes tentava a mesma de novo)
     else if (K.feitos > 0) { // só conta a viagem que levou pack (sem pack feito não houve risco)
       R.r.push(ok && K.entregues >= K.feitos ? 1 : 0); if (R.r.length > CARAVANA.lembra) R.r.shift();
@@ -387,6 +391,25 @@ export const Caravana = {
     }
     this.logCar(E, K.empacou ? `Caravana empacou no caminho (${K.entregues}/${K.feitos} entregues)` : ok ? `Caravana voltou: ${K.entregues} pack(s), +${K.ouro} de ouro no cofre` : `Caravana perdida (${K.entregues}/${K.feitos} entregues)`, K.ouro || 0);
     this.salvarClasNpc?.();
+  },
+  // André 2026-12-09 (opção 1, só medir): contador por rota (E.rs[A>B]) de viagens, packs, roubos, empacadas, carrinho quebrado, mortes
+  // do líder, ouro e tempo; sai no diagnóstico (retratoClasNpc) com a zona das pontas (S/C/I/A). Não muda nenhuma decisão do bot
+  contaRota(E, chave, o) {
+    const R = ((E.rs ||= {})[chave] ||= { ini: 0, feitos: 0, ent: 0, rou: 0, emp: 0, qb: 0, mortes: 0, ouro: 0, seg: 0 });
+    for (const [k, v] of Object.entries(o)) R[k] = (R[k] || 0) + (v || 0);
+  },
+  // diagnóstico do "sem combustível": o que o líder tem para os galões e quantos metros a rota que ele escolheria pede
+  combDiagNpc(C, E) {
+    try {
+      const L = this.liderNpc?.(C), p = L?.prog; if (!p) return null;
+      const b = E.bau || [], mo = p.mochila || [], R0 = this.rotaCaravana(C, E, L, p.nivel | 0, 3, false, this.alcanceCarroNpc(E, L));
+      return { galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
+        pede: R0 ? Math.round((Math.hypot(L.x - R0.A.x, L.z - R0.A.z) + Math.hypot(R0.A.x - R0.B.x, R0.A.z - R0.B.z)) * 1.4) : null, rota: R0 ? R0.A.id + '>' + R0.B.id : null, terra: terraId(L.x, L.z) };
+    } catch { return null; }
+  },
+  statsRotasNpc(E) {
+    const ms = this.mercadoresPack(), z = (id) => { const m = ms.find((n) => n.id === id); return m ? zonaPack(m.x, m.z) : '?'; };
+    return Object.entries(E.rs || {}).map(([chave, R]) => { const [a, b] = chave.split('>'); return { rota: chave, zona: z(a) + z(b), ...R, ouro: Math.round(R.ouro), seg: Math.round(R.seg) }; });
   },
   logCar(E, txt, v = 0) { if (Array.isArray(E.log)) this.logCla(E, txt, v); },
   // caravana da missão de Escolta (shared/reputacao.js): o clã banca cada pack na hora de fazer. André 2026-12-06 ("cheguei
