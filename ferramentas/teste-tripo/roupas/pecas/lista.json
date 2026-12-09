@@ -1,0 +1,167 @@
+[
+ {
+  "encaixe": "cima",
+  "id": "d_tops",
+  "nome": "Blusa (Sample D)"
+ },
+ {
+  "encaixe": "acessorio",
+  "id": "d_accessory",
+  "nome": "Acessório (Sample D)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "d_bottoms",
+  "nome": "Saia/calça (Sample D)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "d_shoes",
+  "nome": "Sapato (Sample D)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "d_escuro_tops",
+  "nome": "Blusa (Sample D escuro)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "d_escuro_shoes",
+  "nome": "Sapato (Sample D escuro)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "e_onepiece",
+  "nome": "Vestido (Sample E)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "e_shoes",
+  "nome": "Sapato (Sample E)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "f_onepiece",
+  "nome": "Vestido (Sample F)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "f_shoes",
+  "nome": "Sapato (Sample F)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "g_onepiece",
+  "nome": "Vestido (Sample G)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "g_shoes",
+  "nome": "Sapato (Sample G)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "base_f_tops",
+  "nome": "Blusa (Base moça)"
+ },
+ {
+  "encaixe": "acessorio",
+  "id": "base_f_accessory",
+  "nome": "Acessório (Base moça)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "base_f_bottoms",
+  "nome": "Saia/calça (Base moça)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "base_f_shoes",
+  "nome": "Sapato (Base moça)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "base_m_tops",
+  "nome": "Blusa (Base rapaz)"
+ },
+ {
+  "encaixe": "acessorio",
+  "id": "base_m_accessory",
+  "nome": "Acessório (Base rapaz)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "base_m_bottoms",
+  "nome": "Saia/calça (Base rapaz)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "base_m_shoes",
+  "nome": "Sapato (Base rapaz)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "amostra_f_tops",
+  "nome": "Blusa (Amostra moça)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "amostra_f_shoes",
+  "nome": "Sapato (Amostra moça)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "amostra_m_tops",
+  "nome": "Blusa (Amostra rapaz)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "amostra_m_bottoms",
+  "nome": "Saia/calça (Amostra rapaz)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "amostra_m_shoes",
+  "nome": "Sapato (Amostra rapaz)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "fumiriya_tops",
+  "nome": "Blusa (Fumiriya)"
+ },
+ {
+  "encaixe": "acessorio",
+  "id": "fumiriya_accessory",
+  "nome": "Acessório (Fumiriya)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "fumiriya_bottoms",
+  "nome": "Saia/calça (Fumiriya)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "fumiriya_shoes",
+  "nome": "Sapato (Fumiriya)"
+ },
+ {
+  "encaixe": "cima",
+  "id": "shino_tops",
+  "nome": "Blusa (Shino)"
+ },
+ {
+  "encaixe": "acessorio",
+  "id": "shino_accessory",
+  "nome": "Acessório (Shino)"
+ },
+ {
+  "encaixe": "baixo",
+  "id": "shino_bottoms",
+  "nome": "Saia/calça (Shino)"
+ },
+ {
+  "encaixe": "pes",
+  "id": "shino_shoes",
+  "nome": "Sapato (Shino)"
+ }
+]

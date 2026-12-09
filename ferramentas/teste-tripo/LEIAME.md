@@ -42,3 +42,68 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   mais perto (até 20 m), senão no espantalho.
 - 2026-12-08: demônio reduzido para 1,75 m (tamanho de humano, pedido do André); `pedra.glb` = Monstro de Pedra (Tripo,
   cauda, 2,6 m), terceiro mob, atrás da fonte. Original nas fontes em `tripo/monstro-de-pedra/`.
+
+## Corrida com patas reais (2026-12-05)
+
+- André: "as patas estão horríveis, parece que estão quebradas". `lobo_patas.gd` (SkeletonModifier3D) faz o passo na
+  hora, pata por pata: no apoio a pata fica parada no chão (não desliza), no ar dobra e volta; IK de duas juntas com o
+  joelho de trás para a frente e o cotovelo para trás (nada dobra ao contrário); passo, trote e galope rotatório pela
+  velocidade; coluna encolhe e estica, escápula acompanha a pata da frente, cabeça firme.
+- As pernas deste lobo são curtas para o corpo: o caminho da pata no chão é limitado ao que a perna alcança e, passando
+  disso, o ritmo sobe (galope a 9 m/s ≈ 3,6 passadas/s, como cão de corrida).
+- É o primeiro jeito do botão "Corrida"; os A-D do lobo do jogo continuam no botão para comparar.
+
+## Elfa guerreira (André, 2026-12-04)
+
+- `elfa.glb`: elfa guerreira que o André fez no Tripo. Veio sem esqueleto (69 pedaços); ganhou esqueleto Mixamo
+  (65 ossos `mixamorig`) e pesos com `elfa_rig_blender.py` (bpy do Blender 5.3). Abre primeiro no app.
+- Ela usa só as animações do jogo (pasta `anims/`, passadas pelo `retarget.gd`); não tem as do Tripo.
+- Botão "Personagem" no alto troca entre a elfa e a moça no mesmo lugar.
+
+## Yukmei, personagem do VRoid Studio (André, 2026-12-06)
+
+- `yukmei.vrm`: VRM 1.0 que o André fez no VRoid Studio (PC), de roupa de baixo de propósito, cabelo claro para tingir
+  no jogo. Vai cru no pacote (`include_filter` `*.vrm`) e abre primeiro no botão "Personagem" (Yukmei, elfa, moça).
+- Só integração técnica, nada repintado: `vrm_carregar.gd` lê o .vrm na hora com o GLTFDocument do Godot; materiais
+  MToon (o sombreado do VRoid) pelo `vrm/mtoon_import.gd` e `addons/Godot-MToon-Shader/` (cópias do godot-vrm, MIT,
+  sem class_name porque o boot só conhece as classes do APK); molas do cabelo e do busto no SpringBoneSimulator3D com
+  os números e colisores do próprio VRM (VRMC_springBone).
+- Cada material do VRoid fica separado (rosto, olhos, pele, roupa, sapato, cabelo): base para trocar roupa por
+  material e tingir o cabelo quando vier a versão vestida.
+- Animações do jogo (`anims/`) pelo `retarget.gd`, agora com `mapa` (osso do Mixamo -> osso humano do VRM, tabela
+  `MIXAMO_VRM` no main.gd). Ela fica com a altura do VRoid (não estica para 1,72 m).
+- O app abre a pé; o lobo continua no botão "Montar no lobo".
+- Cabelo mais calmo (André: "molas meio descontroladas"): os números do VRM antes não valiam (por junta o Godot volta
+  ao padrão; agora é um valor por cadeia). O VRoid exportou o cabelo sem peso (gravidade 0) e ele voava reto correndo:
+  no app o cabelo ganha peso 1, firmeza x2,5 e freio x1,6 (`vrm_carregar.gd`, constantes no topo). Prender as molas ao
+  quadril foi testado e piorou (chicoteia ao virar).
+
+## Aparência da Yukmei (2026-12-06)
+
+- André: "pode remover os outros personagens, deixa só a Yukmei". Elfa e moça saíram (`elfa.glb`, `moca.glb` no
+  histórico do git; `elfa_rig_blender.py` fica). O botão no alto virou "Aparência".
+- `aparencia_painel.gd`: menu como o do jogo: penteado, cor do cabelo, olhos, pele (cores e conta de tinta do
+  jogo, `tingir_cor` em `addons/Godot-MToon-Shader/mtoon_common.gdshaderinc`) e altura. Guarda em `user://aparencia.json`.
+- `cabelo_troca.gd` + `cabelos/<id>/`: os cabelos de moça do jogo (vivi, vita, victoria, shino, shibu, shibu_sombrio)
+  com as molas originais do VRM (no jogo o .glb "baked" perdeu as molas). Encaixe pelo rosto (uma escala só, meia
+  volta do VRM 0.x). Gerar de novo: `godot --headless --path ferramentas/teste-tripo -s prep_cabelos.gd`.
+- Traje (2026-12-06): `roupa_troca.gd` + `roupas/<forma>/` (gerados por `prep_roupas.gd`). Moldes de roupa dos
+  modelos VRoid CC0 (opengameart "VRoid Studio CC0 models": casaco = AvatarSample_D_Darkness, vestido =
+  HairSample_Female, curto = AvatarSample_E). Texturas `roupas/textura_*.png` = "Elegant dress with transparent
+  sleeves" (The_Gambling_Jester, Booth 3002254), reduzidas para 1024. A roupa é presa osso a osso no corpo dela e
+  empurrada para fora da pele dela (`_por_fora`). Só na pracinha.
+- Elfa 2 (2026-12-06): Tripo do André, careca e menor (1,62 m). O .glb do Tripo vem com EXT_meshopt_compression
+  (o bpy não abre): `node desmesh_tripo.mjs ENTRADA.glb SAIDA.glb` descomprime com o decodificador do three.js; depois
+  `python elfa2_rig_blender.py -- SAIDA.glb moca.glb elfa2.blend` (moca.glb do histórico do git) dá o esqueleto Mixamo.
+  Ela olhava para +X no Tripo: o script gira (rotation_mode XYZ, senão o giro é ignorado).
+- Corpo no menu Aparência: Yukmei ou Elfa. Na elfa os penteados são o da Yukmei + os 6 do jogo, encaixados pelo alto
+  e pela profundidade da cabeça (`_cabeca_medida`, x0,8). Traje só na Yukmei.
+- Tela da Aparência: ao abrir o menu, só a personagem em fundo liso; um dedo gira 360, pinça dá zoom, dois dedos
+  movem o ponto olhado. "Voltar à praça" ou Fechar sai.
+- Encaixe na elfa (2026-12-06): a franja sobe até a sobrancelha dela (até 3 cm) e todo ponto do cabelo que entra na
+  cabeça/pescoço sai pela normal da pele (6 mm de folga), em `cabelo_troca.gd` (`_ponta_franja`, `_por_fora`).
+- Peças de roupa (2026-12-06): `prep_pecas.gd` tira cada peça (Tops, Bottoms, Onepiece, Shoes, Accessory) dos 11
+  VRoid CC0 para roupas/pecas/<id>/ + lista.json, e grava os gabaritos para pintar em project-files/vroid-gratis/gabaritos.
+  No menu: Parte de cima, Parte de baixo, Sapato, Acessório (só na Yukmei). Recorte: transparente na textura some.
+  Ossos novos de cada peça entram com o encaixe na frente do nome (duas saias não brigam). Sapato novo esconde o dela.
+- Cabelo na elfa justo: por direção a partir do centro da cabeça mede a folga do cabelo e puxa até 6 mm da pele.
