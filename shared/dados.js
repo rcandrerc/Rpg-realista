@@ -5201,7 +5201,7 @@ export const REPUTACAO = {
   tipos: ['cacada', 'dungeon', 'escolta'],
   // André 2026-12-05: aceitou, você tem chegar s (10 min) para alcançar o líder (ele vai a pé fazer os packs); a junto m dele o
   // carrinho sai e começam estrada s (50 min) para entregar
-  escolta: { dura: 600, chegar: 600, junto: 5, estrada: 3000, nome: 'Escolta', emboscadas: [45, 150], n: 4, longe: 14, pvpNv: 42 }, // pvpNv (André 2026-12-07, opção C): abaixo dele a névoa deixa a rota do lado da Chama, com as emboscadas; dele em diante (o Nv em que a terra da Geada perto de Aurora, B3, abre) a rota pode ir ao PvP e aí não tem emboscada // s depois de chegar na caravana; monstros por emboscada, a quantos m
+  escolta: { dura: 600, chegar: 600, junto: 5, estrada: 3000, nome: 'Escolta', pvpNv: 42 }, // pvpNv (André 2026-12-07, opção C): abaixo dele a névoa deixa a rota do lado da Chama; dele em diante (o Nv em que a terra da Geada perto de Aurora, B3, abre) a rota pode ir ao PvP. Emboscadas de monstro removidas (André 2026-12-09, remoção aprovada): zona segura = missão garantida; no PvP o risco é a guerra
   cacada: { n: 20, dura: 1200, nome: 'Caçada' },
   dungeon: { dura: 2400, nome: 'Dungeon' }, // o líder dá o passe; falhou ou desistiu, o passe volta (se não foi usado)
   longe: 40, longeS: 60, morteS: 180,

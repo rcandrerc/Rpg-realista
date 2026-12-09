@@ -1,5 +1,5 @@
 // Escolta de clã aliado (André 2026-12-07): opção C (abaixo do REPUTACAO.escolta.pvpNv a névoa do jogador já deixa a rota do
-// lado de cá e a caravana tem as emboscadas; dali em diante a rota que sai da área inicial passa pela zona de guerra e não tem
+// lado de cá; dali em diante a rota que sai da área inicial passa pela zona de guerra; emboscada de monstro removida em 2026-12-09, sem
 // emboscada) e o conserto do carrinho quebrado do líder com o material do jogador (os packs caídos voltam e a caravana segue).
 // Uso: node ferramentas/testes/escolta-pvp-conserto.mjs
 import './_relogio-fixo.mjs';
@@ -20,11 +20,11 @@ ok(!inicial(nm('m_pedra'), nm('m_metal')), 'a rota Pedrão > Malaquias sai da á
 for (const nv of [20, 40, REPUTACAO.escolta.pvpNv - 1]) {
   E.car = null; L.ia.caravana = null;
   const pj = { nivel: nv }; s.caravanaMissaoNpc(C, E, L, s.amigosIa, pj); const K = E.car, A = nm(K?.A), B = nm(K?.B);
-  ok(K && !zonaFechadaEm(pj, A.x, A.z) && !zonaFechadaEm(pj, B.x, B.z) && !K.pvp, `Nv ${nv}: rota onde a névoa já abriu (${A?.nome.split(',')[0]} > ${B?.nome.split(',')[0]}), com emboscadas`);
+  ok(K && !zonaFechadaEm(pj, A.x, A.z) && !zonaFechadaEm(pj, B.x, B.z) && !K.pvp, `Nv ${nv}: rota onde a névoa já abriu (${A?.nome.split(',')[0]} > ${B?.nome.split(',')[0]})`);
 }
 E.car = null; L.ia.caravana = null;
 s.caravanaMissaoNpc(C, E, L, s.amigosIa, { nivel: 60 });
-ok(E.car?.A === 'm_pedra' && E.car.pvp === 1, 'Nv 60: segue a rota do clã pela zona de guerra, sem emboscadas (pvp)');
+ok(E.car?.A === 'm_pedra' && E.car.pvp === 1, 'Nv 60: segue a rota do clã pela zona de guerra (pvp)');
 // conserto: o carrinho do líder quebrou no caminho, com 2 packs caídos do lado
 const j = s.adicionarJogador('J', 'Herói', undefined, { conta: 802 }); j.criando = false; j.ciente = true; j.prog.nivel = 60;
 const c = L.prog.carrinho || (L.prog.carrinho = { lv: 1, vida: 0, packs: [], comb: 0 });
