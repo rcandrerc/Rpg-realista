@@ -4054,7 +4054,9 @@ func _raio(c: Vector3) -> void:
 func _faisca(p: Vector3) -> void:
 	_poeira(p, Color(1, 0.9, 0.6))
 	# estrelinha de impacto (textura) no ponto do golpe
-	var st := _sprite_fx("star_06", Color(1.0, 0.92, 0.7), 0.9)
+	var st := _sprite_fx("star_06", Color(1.0, 0.95, 0.8), 0.9)
+	# mistura em vez de somar: no chão claro e de dia a estrela aditiva sumia
+	(st.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	add_child(st)
 	st.position = p
 	st.rotation.z = randf() * TAU
