@@ -2483,6 +2483,14 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 		if not m.chefe:
 			_empurrar(m, heroi.position, 2.0 if forte or crit else 1.2)
 		_matou(m)
+	elif not m.chefe and m.alt_m < 2.6 and m.golpe_em < 0.0:
+		# cada golpe sacode o monstro um tiquinho para trás (sem atordoar)
+		var dd := Vector3(m.position.x - heroi.position.x, 0, m.position.z - heroi.position.z)
+		if dd.length() > 0.05:
+			var ini_m := m.position
+			var fim_m: Vector3 = mapa.limitar(ini_m + dd.normalized() * (0.3 if forte or crit else 0.14), m.raio)
+			fim_m.y = ini_m.y
+			create_tween().tween_property(m, "position", fim_m, 0.08).set_ease(Tween.EASE_OUT)
 	if m.vivo() and m.estado == "vagar":
 		m.estado = "perseguir"
 	if com_poder:
