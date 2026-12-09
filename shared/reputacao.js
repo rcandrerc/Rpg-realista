@@ -12,7 +12,7 @@ import { territorioDe } from './base.js';
 import { noTunel, pontoDoTunel } from './caverna.js';
 import { CONTA_TESTE, REPUTACAO, CLAS_NPC, CACA, TIPOS_INIMIGO, DUNGEONS, CORRIDA, VEICULOS, ITENS } from './dados.js';
 import { tirar, contar, guardar } from './progresso.js';
-import { fundoAgua, devolverBarquinho, capacidadeCarrinho } from './transporte.js';
+import { fundoAgua, devolverBarquinho, capacidadeCarrinho, custoPack } from './transporte.js';
 import { liderDoClaCtx, diaBrasilia } from './regra-bot.js';
 import { noDungeon } from './dungeon.js';
 
@@ -230,6 +230,7 @@ export const Reputacao = {
       j.prog.repA = null; if (a.time && a.time === j.time) { this.ajudasCla?.delete(a.id); x.sairTimeAmiga(j.id); }
       return `${C.n} não conseguiu montar a caravana agora. Tente de novo daqui a pouco`;
     }
+    if (M.tipo !== 'escolta') this.largarCaravanaRep(C, a); // Caçada/Dungeon: ele larga a caravana de pack do clã antes de ir
     if (M.tipo === 'dungeon') this.recrutaAliadoRep(j, cid);
     j.progSujo = true;
     this.teleMissaoRep(j, C, a);
@@ -325,6 +326,25 @@ export const Reputacao = {
       this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: sem o "Você voltou para a vila" (volta_vila.gd)
     });
     this.evento({ t: 'aviso', para: j.id, texto: `Todos foram levados para o começo da missão (${A.lugar || REPUTACAO[A.tipo]?.nome || 'missão'})` });
+  },
+  // André 2026-12-09 ("quando eu chamei o clã pra fazer dungeon na missão, ele tava fazendo pack... saiu da caverna da missão
+  // de carrinho"): na Caçada e na Dungeon o líder aliado larga a caravana de pack do clã (como na Escolta: "eles param o que
+  // estão fazendo"). Antes o teleporte da missão levava ele ainda dirigindo o carrinho e a caravana seguia mandando nele. Desce
+  // do carrinho (que volta para a mochila), os packs já feitos (carrinho, costas, chão e recrutas) voltam a ser material no
+  // Baú do Clã (nada se perde) e a caravana acaba sem contar a rota como perigosa. Vale igual para todo líder de clã
+  largarCaravanaRep(C, L) {
+    const E = this.clasNpc?.[C.id], K = E?.car, c = L.prog?.carrinho;
+    if (L.veiculo === 'carrinho') { if (c) c.chao = { x: L.x, z: L.z, ry: L.ry || 0 }; L.veiculo = null; L.progSujo = true; }
+    if (!K || !E) return;
+    const packs = [], mer = L.prog?.prof?.mer;
+    if (c?.packs?.length) { packs.push(...c.packs); c.packs = []; }
+    if (L.prog.pack) { packs.push(L.prog.pack); L.prog.pack = null; }
+    for (const x of this.amigosIa || []) { const b = x.amiga; if (b?.ia?.caravana?.C === C.id && b.prog?.pack) { packs.push(b.prog.pack); b.prog.pack = null; if (b.ia) b.ia.packDe = null; b.progSujo = true; } }
+    for (const o of this.packsCaravana?.(K.id) || []) { packs.push(o); this.packsChao.splice(this.packsChao.indexOf(o), 1); }
+    for (const pk of packs) for (const [k, q] of Object.entries(custoPack(pk.k, mer) || {})) guardar((E.bau ||= []), { k, n: q });
+    K.feitos = 0; K.empacou = false; // a rota não conta como roubada nem empacada (fimCaravanaNpc)
+    this.fimCaravanaNpc?.(C, E, L, false);
+    this.logCar?.(E, `Caravana desfeita: o líder foi para uma missão de aliado (${packs.length} pack(s) voltaram ao baú)`);
   },
   // acabou (ok = cumpriu): marca o dia, dá a reputação e o líder sai do time
   fimMissaoRep(j, ok, texto) {
