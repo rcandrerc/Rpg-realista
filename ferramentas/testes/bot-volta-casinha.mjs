@@ -90,7 +90,8 @@ ok(d(T, JU) < d4 - 60, `andou para o Juncal (${Math.round(d4)} -> ${Math.round(d
 T.ia.voltaBase = null; T.ia.viagem = null;
 
 // 5. renasceu longe da área de risco (o totem da Vila do Véu fica a 238 m de onde caiu): volta para casa do mesmo jeito
-const LONGE = { x: 420, z: 1150 }, V5 = tot('posto_leste');
+const LONGE = { x: 420, z: 1150 };
+const V5 = tot('posto_leste');
 T.prog.vilaAte = Date.now() + 600e3; T.prog.ouro = 5000;
 ateVoltar(T, LONGE.x, LONGE.z);
 ok(d(T, V5) < 8 && d(V5, LONGE) > DESISTE_REGIAO.raio, `renasceu na Vila do Véu, ${Math.round(d(V5, LONGE))} m de onde caiu`);
