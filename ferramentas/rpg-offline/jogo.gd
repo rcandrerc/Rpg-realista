@@ -1350,6 +1350,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_redemoinhos(t)
 	_goteiras(t)
 	_estrelas_tick()
 	_marola_parada(t)
@@ -5752,6 +5753,49 @@ func _goteiras(t: float) -> void:
 			sp.play()
 			sp.finished.connect(sp.queue_free)
 		gota.queue_free())
+
+# redemoinho de areia andando pelo Deserto de dia (coluna de poeira girando)
+var _redem_t := 20.0
+func _redemoinhos(t: float) -> void:
+	if t < _redem_t or lugar != "mundo" or tier != 2 or titulo:
+		return
+	_redem_t = t + randf_range(18.0, 35.0)
+	if mapa.noite > 0.5 or mapa.chuva > 0.3:
+		return
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw + randf_range(-0.7, 0.7))
+	var ini := heroi.position + fw * randf_range(12.0, 22.0)
+	var dir := Vector3(1, 0, 0).rotated(Vector3.UP, randf() * TAU)
+	var pt := _fx_part("smoke_04", Color(0.6, 0.45, 0.3, 0.75), [20, 30, 42][E.graficos()], 2.6, 1.4, 2.6, Vector3(0, 1.2, 0), 12.0, false)
+	pt.one_shot = false
+	pt.explosiveness = 0.0
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	pt.emission_ring_axis = Vector3.UP
+	pt.emission_ring_radius = 0.7
+	pt.emission_ring_inner_radius = 0.3
+	pt.emission_ring_height = 0.2
+	pt.damping_min = 0.2
+	pt.damping_max = 0.5
+	pt.angular_velocity_min = 180.0
+	pt.angular_velocity_max = 360.0
+	pt.tangential_accel_min = 0.0
+	pt.tangential_accel_max = 0.0
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.4))
+	curva.add_point(Vector2(1, 1.6))
+	pt.scale_amount_curve = curva
+	mapa.add_child(pt)
+	pt.global_position = Vector3(ini.x, mapa.altura(ini.x, ini.z), ini.z)
+	pt.emitting = true
+	var dur := randf_range(10.0, 16.0)
+	var tw: Tween = pt.create_tween()
+	tw.tween_method(func(u: float):
+		if not is_instance_valid(pt):
+			return
+		var q := ini + dir * u * dur * 2.2 + Vector3(sin(u * 9.0), 0, cos(u * 7.0)) * 1.5
+		pt.global_position = Vector3(q.x, mapa.altura(q.x, q.z), q.z), 0.0, 1.0, dur)
+	tw.tween_callback(func(): pt.emitting = false)
+	tw.tween_interval(3.0)
+	tw.tween_callback(pt.queue_free)
 
 # ================= bandos de pássaros cruzando o céu =================
 var _bando_t := 20.0
