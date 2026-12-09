@@ -34,6 +34,9 @@ var _proc := 0.0 # ms: o maior tempo de conta do jogo (scripts e física) num qu
 var _p_vis = null
 var _p_mov = null
 var _mandadas := 0
+# rede medida (André 2026-12-09, picos de ping): bytes da rede (rede.gd) no começo do segundo e o segundo que mais chegou
+var _rx0 := 0
+var _tx0 := 0
 
 func _init(principal) -> void:
 	m = principal
@@ -390,8 +393,17 @@ var _r_q50 := 0
 var _r_q70 := 0
 var _r_lenta := 0.0
 var _r_alt0 := 0
+var _r_rx0 := 0
+var _r_tx0 := 0
+var _r_rx_max := 0
 func _r_zerar(agora: int) -> void:
 	_r_t0 = agora
+	var rd = _rede()
+	_r_rx0 = int(rd.rx_bytes) if rd else 0
+	_r_tx0 = int(rd.tx_bytes) if rd else 0
+	_r_rx_max = 0
+	if rd:
+		rd.voltas_ping.clear() # só as voltas deste minuto
 	_r_quadros = 0
 	_r_alt0 = int(m.terreno.n_altura) if m.terreno else 0
 	_r_q50 = 0
@@ -402,6 +414,42 @@ func _r_zerar(agora: int) -> void:
 	_r_proc_soma = 0.0
 	_r_partes.clear()
 	_r_lentas = lentas
+
+# Rede do minuto (André 2026-12-09: "vários picos de 700 a 800 de ping, coisa que não acontece normal"): o ping de
+# todo minuto, não só dos segundos ruins (mediana, pior e quantas voltas chegaram; uma a cada 2 s), o pior atraso a
+# mais na subida (celular -> servidor, medido pelo servidor) e na descida (o resto da volta, tirando a subida e a volta
+# mais rápida da conexão), e quanto o jogo baixou e mandou (KB/s na média, KB no segundo que mais baixou).
+func _rede_resumo(e: Dictionary, real: float) -> void:
+	var rd = _rede()
+	if rd == null:
+		return
+	var seg: float = maxf(real, 0.001)
+	e.rx = snappedf((int(rd.rx_bytes) - _r_rx0) / 1024.0 / seg, 0.1)
+	e.tx = snappedf((int(rd.tx_bytes) - _r_tx0) / 1024.0 / seg, 0.1)
+	e.rx_max = snappedf(_r_rx_max / 1024.0, 0.1)
+	var vs: Array = rd.voltas_ping
+	if vs.is_empty():
+		return
+	var ps: Array = []
+	var sub_max := -1
+	var des_max := -1
+	var base: int = int(rd.ping_min)
+	for v in vs:
+		var volta: int = int(v[0])
+		ps.append(volta)
+		var sub: int = int(v[1])
+		if sub >= 0:
+			sub_max = maxi(sub_max, sub)
+			if base >= 0:
+				des_max = maxi(des_max, maxi(0, volta - sub - base))
+	ps.sort()
+	e.ping_med = ps[ps.size() / 2]
+	e.ping_max = ps[ps.size() - 1]
+	e.ping_n = ps.size()
+	if sub_max >= 0:
+		e.sub_max = sub_max
+	if des_max >= 0:
+		e.des_max = des_max
 
 func _resumo(real: float) -> void:
 	var g = m.grafico
@@ -421,6 +469,7 @@ func _resumo(real: float) -> void:
 		for k in ks.slice(0, 10):
 			pt[str(k).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 		e.partes = pt
+	_rede_resumo(e, real)
 	if m.transporte: # FPS 08/12: veículos no mundo que o app mexe (os dos bots também) e quantos andando com alguém
 		var vc: Vector2i = m.transporte.contagem()
 		e.veic = vc.x
@@ -476,6 +525,14 @@ func _zerar(agora: int) -> void:
 	_qev_pior_ms = 0.0
 	_nos0 = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_res0 = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var rd = _rede()
+	_rx0 = int(rd.rx_bytes) if rd else 0
+	_tx0 = int(rd.tx_bytes) if rd else 0
+
+# a conexão com o servidor (rede.gd), se já existe
+func _rede():
+	var on = m.online if m else null
+	return on.rede if on != null and on.rede != null else null
 
 func _process(dt: float) -> void:
 	if not _entrada_mandada:
@@ -543,6 +600,9 @@ func _process(dt: float) -> void:
 	var real: float = (agora - _t0) / 1000000.0
 	if real < JANELA:
 		return
+	var rd_s = _rede()
+	if rd_s:
+		_r_rx_max = maxi(_r_rx_max, int(rd_s.rx_bytes) - _rx0)
 	var relogio: float = _jogo / real
 	var lento_lobo: bool = _pedido > 3.0 and _andou_lobo < _pedido * 0.75
 	# o congelamento do golpe e a câmera lenta de propósito (Engine.time_scale < 1) atrasam o relógio do jogo sem ser
@@ -597,6 +657,10 @@ func _anotar(real: float, relogio: float) -> void:
 	_comum(e)
 	e.dnos = e.nos - _nos0
 	e.dres = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)) - _res0
+	var rd = _rede()
+	if rd: # KB que chegaram e saíram neste segundo (rede medida, 2026-12-09)
+		e.rx = snappedf((int(rd.rx_bytes) - _rx0) / 1024.0, 0.1)
+		e.tx = snappedf((int(rd.tx_bytes) - _tx0) / 1024.0, 0.1)
 	lista.append(e)
 	while lista.size() > GUARDA:
 		lista.pop_front()
