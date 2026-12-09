@@ -3574,9 +3574,11 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50,
 export const TOTEM_BOT = { ganho: 150, folga: 3, espera: 45, olhaOutra: 5, bolso: 0.1 };
 // Bot que morre em sequência (André 2026-12-01: "se ele morrer 5 vezes seguidas, depois que ele sair do totem que ele renasceu,
 // ele mesmo vai pagar para se teleportar para... a base do clã dele": Chama = Vila da Clareira, Geada = Juncal). Cada bot
-// renasce no totem mais perto de onde caiu (simulacao.js morrer). seguidas: quedas que disparam a volta; janela: s máximos
-// entre uma queda e a próxima para contar como seguida; base: o totem de casa de cada raça; dura: s até desistir da volta
-// (sem ouro para a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
+// renasce no totem mais perto de onde caiu (simulacao.js morrer). Para onde vai (André 2026-12-09, regra-bot.js
+// totemDaVoltaBot): a casinha até o Baú do Clã, de graça; sem ela, o totem mais perto fora da área de risco (pagando a taxa
+// de lá). seguidas: quedas que disparam a volta; janela: s máximos entre uma queda e a próxima para contar como seguida;
+// base: o totem de casa de cada raça (todo bot o conhece; a Geada nunca vai de totem para a Clareira); dura: s até desistir
+// da volta (sem ouro para a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
 // rapida/rapidas (2026-12-03, servidor: o Varek morreu 5 vezes em 40 s renascendo no totem da Vila da Maré com a Chama
 // esperando do lado): morrer até `rapida` s depois de renascer, `rapidas` vezes seguidas, já manda para a base da raça
 export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200, rapida: 30, rapidas: 2 };
