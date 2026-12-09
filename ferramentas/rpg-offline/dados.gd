@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",
+		"De dia, bandos de pássaros cruzam o céu dos mundos em formação, batendo asa e planando.",
 	]],
 	["Novidades de 9 de dezembro (rodada 31)", [
 		"As folhas das árvores, o capim e as flores agora balançam no vento, e o capim abre caminho quando a Yukmei passa; na chuva o vento sopra mais forte (Gráficos Médio e Alto).",

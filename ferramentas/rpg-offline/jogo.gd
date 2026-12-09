@@ -1239,6 +1239,7 @@ func _process(dt: float) -> void:
 	_camera_no_alvo(dt, t)
 	_fov_velocidade(dt)
 	_ambiente(dt)
+	_bandos(t)
 	_marcas_prontas(t)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
@@ -5429,6 +5430,64 @@ var _chuva_prox := 0.0
 var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
+
+# ================= bandos de pássaros cruzando o céu =================
+var _bando_t := 20.0
+static var _malha_passaro: ArrayMesh
+static var _mat_passaro: ShaderMaterial
+func _bandos(t: float) -> void:
+	if t < _bando_t or titulo:
+		return
+	_bando_t = t + randf_range(40.0, 90.0)
+	if lugar == "masmorra" or tier == 4 or mapa.noite > 0.55 or mapa.chuva > 0.4:
+		return
+	_soltar_bando()
+
+func _soltar_bando(ja_perto := false) -> void:
+	if _malha_passaro == null:
+		# asa com cotovelo: corpo -> cotovelo -> ponta puxada para trás
+		var v := PackedVector3Array()
+		for sx in [-1.0, 1.0]:
+			var b1 := Vector3(0, 0, -0.22)
+			var b2 := Vector3(0, 0, 0.22)
+			var e1 := Vector3(0.5 * sx, 0, -0.12)
+			var e2 := Vector3(0.5 * sx, 0, 0.12)
+			var pt := Vector3(1.0 * sx, 0, 0.28)
+			v.append_array([b1, e1, b2, b2, e1, e2, e1, pt, e2])
+		v.append_array([Vector3(-0.07, 0, 0.2), Vector3(0.07, 0, 0.2), Vector3(0, 0, 0.5)])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		_malha_passaro = ArrayMesh.new()
+		_malha_passaro.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_mat_passaro = ShaderMaterial.new()
+		_mat_passaro.shader = load("res://passaro.gdshader")
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	var dir := fw.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
+	dir = dir.rotated(Vector3.UP, randf_range(-0.45, 0.45))
+	var d := randf_range(30.0, 55.0)
+	var centro := heroi.position + fw * d
+	centro.y = heroi.position.y + 3.0 + d * tan(deg_to_rad(randf_range(6.0, 10.0)))
+	var bando := Node3D.new()
+	mapa.add_child(bando)
+	bando.position = centro - dir * (10.0 if ja_perto else 75.0)
+	bando.look_at(bando.position + dir, Vector3.UP)
+	var n := randi_range(4, 9)
+	var esc := randf_range(1.6, 2.2)
+	for i in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _malha_passaro
+		mi.material_override = _mat_passaro
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var k := float((i + 1) / 2)
+		var lado := -1.0 if i % 2 == 1 else 1.0
+		mi.position = Vector3(lado * k * 2.2 + randf_range(-0.4, 0.4), randf_range(-0.5, 0.5), k * 2.4 + randf_range(-0.4, 0.4))
+		mi.scale = Vector3.ONE * esc * randf_range(0.9, 1.1)
+		mi.set_instance_shader_parameter("fase", randf() * TAU)
+		bando.add_child(mi)
+	var tw: Tween = bando.create_tween()
+	tw.tween_property(bando, "position", centro + dir * 75.0, 150.0 / randf_range(8.0, 11.0))
+	tw.tween_callback(bando.queue_free)
 var _trovao_p: AudioStreamPlayer
 
 # trovão de verdade (wuxiascrub, CC0): estouro e ronco que vai sumindo
