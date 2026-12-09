@@ -375,6 +375,10 @@ func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL, etique
 		q.position = Vector2(2, tam - 24)
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(q)
+	# peça que acabou de chegar: "NOVO" no canto até ela ser tocada
+	if etiqueta == "" and it.get("novo", false) and E.s.mochila.has(it):
+		etiqueta = "NOVO"
+		cor_et = Color(1, 0.9, 0.3)
 	if etiqueta != "":
 		var et := Label.new()
 		et.text = etiqueta
@@ -389,6 +393,7 @@ func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL, etique
 		b.add_child(et)
 	b.pressed.connect(func():
 		jogo.som("clique")
+		it.erase("novo")
 		fn.call())
 	return b
 

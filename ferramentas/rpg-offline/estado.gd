@@ -438,6 +438,7 @@ static func dar_equip(it: Dictionary) -> bool:
 	if s.mochila.size() >= MOCHILA_MAX:
 		aviso("Mochila cheia! O item ficou no chão.", Color(1, 0.4, 0.3))
 		return false
+	it["novo"] = true
 	s.mochila.append(it)
 	if melhor_que_vestida(it):
 		sugestoes.append(it)
