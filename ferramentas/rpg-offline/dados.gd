@@ -72,7 +72,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 31)", [
-		"As folhas das árvores, o capim e as flores agora balançam no vento (Gráficos Médio e Alto).",
+		"As folhas das árvores, o capim e as flores agora balançam no vento, e o capim abre caminho quando a Yukmei passa (Gráficos Médio e Alto).",
 		"A cavalo, os cascos batem na madeira quando passam por pontes e pelo cais.",
 	]],
 	["Novidades de 9 de dezembro (rodada 30)", [

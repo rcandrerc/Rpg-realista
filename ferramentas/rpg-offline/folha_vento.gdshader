@@ -1,7 +1,7 @@
 shader_type spatial;
 // Folhas, capim e flores balançando no vento. Faz o mesmo que o material original da folha
 // (textura, cor por vértice, recorte e o pontilhado que some perto da câmera) e só soma o balanço.
-render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx, world_vertex_coords;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool usa_tex = true;
@@ -13,13 +13,23 @@ uniform float forca = 1.0;
 uniform bool esmaecer = false;
 uniform float esm_min = 1.2;
 uniform float esm_max = 3.6;
+// capim e flores abrem caminho quando a Yukmei passa
+uniform vec3 heroi = vec3(0.0, -1000.0, 0.0);
+uniform float empurra = 0.0;
 
 void vertex() {
-	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float h = max(VERTEX.y, 0.0);
-	float s = sin(TIME * 1.5 + wp.x * 0.31 + wp.z * 0.23) + 0.45 * sin(TIME * 3.1 + wp.x * 0.9 + wp.z * 0.7);
-	VERTEX.x += s * forca * h * 0.022;
-	VERTEX.z += s * forca * h * 0.015;
+	// VERTEX já vem no mundo (world_vertex_coords); altura medida da base da planta
+	float h = max(VERTEX.y - MODEL_MATRIX[3].y, 0.0);
+	float s = sin(TIME * 1.5 + VERTEX.x * 0.31 + VERTEX.z * 0.23) + 0.45 * sin(TIME * 3.1 + VERTEX.x * 0.9 + VERTEX.z * 0.7);
+	VERTEX.x += s * forca * h * 0.012;
+	VERTEX.z += s * forca * h * 0.008;
+	if (empurra > 0.0) {
+		vec2 dd = VERTEX.xz - heroi.xz;
+		float d = length(dd);
+		float k = (1.0 - smoothstep(0.25, 1.1, d)) * min(h, 0.9) * empurra * step(abs(VERTEX.y - heroi.y), 2.0);
+		VERTEX.xz += (dd / max(d, 0.001)) * k * 0.55;
+		VERTEX.y -= k * 0.25;
+	}
 }
 
 void fragment() {

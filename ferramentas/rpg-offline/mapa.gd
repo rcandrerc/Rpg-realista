@@ -628,6 +628,13 @@ func _fechar_espalhados(alcance := {}) -> void:
 # fica igual ao original (textura, recorte, sombra), só que mexendo. Galho e tronco ficam parados.
 const FOLHA := ["Leaves", "Leaf", "Grass", "Flowers", "Green", "Folha", "Foliage", "Bush"]
 static var _vento_mats := {}
+
+# capim abre caminho: a posição da Yukmei vai para os materiais de capim (poucos) a cada quadro
+static func heroi_no_capim(p: Vector3) -> void:
+	for k in _vento_mats:
+		var sm = _vento_mats[k]
+		if sm and float(k[1]) > 2.0:
+			sm.set_shader_parameter("heroi", p)
 var _vento_malhas := {}
 func _com_vento(me: Mesh, forca: float) -> Mesh:
 	var chave := [me, forca]
@@ -668,6 +675,7 @@ static func _mat_vento(mt: BaseMaterial3D, forca: float) -> Material:
 	sm.set_shader_parameter("usa_recorte", mt.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
 	sm.set_shader_parameter("recorte", mt.alpha_scissor_threshold)
 	sm.set_shader_parameter("forca", forca)
+	sm.set_shader_parameter("empurra", 1.0 if forca > 2.0 else 0.0)
 	sm.set_shader_parameter("esmaecer", mt.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED)
 	sm.set_shader_parameter("esm_min", mt.distance_fade_min_distance)
 	sm.set_shader_parameter("esm_max", mt.distance_fade_max_distance)
