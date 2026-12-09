@@ -1,8 +1,8 @@
-// A volta depois das 5 quedas (André 2026-12-09): "o certo deveria ser recall ou o totem mais próximo que não seja esse...
-// para ser mais barato e para ele não perder muito o que está fazendo. Mas se ele tiver o recall, ele usa" e "fora da área
-// de risco. Perfeito". Antes o bot pagava o totem até a vila da raça (Geada: Juncal 450; Chama: Clareira 50) a cada volta.
-// Agora: casinha pronta = de graça até o Baú do Clã; sem ela, o totem mais perto dele fora da área de risco (as regiões de
-// que desistiu), pagando a taxa de lá; o totem onde renasceu já fora da área = fica ali sem pagar; sem ouro = vai andando.
+// A volta depois das 5 quedas (André 2026-12-09): "Mas se ele tiver o recall, ele usa"; e depois, sobre o totem mais perto
+// fora da área de risco (#1433, que saía mais caro): "Não, simplifica. Vamos voltar", com o Juncal (ponto de partida da Geada)
+// custando 50 como a Clareira (ponto de partida da Chama), para todos. Agora: renasceu no totem de casa = já está em casa;
+// casinha pronta = de graça até o Baú do Clã; sem ela, o totem de casa da raça (Geada: Juncal; Chama: Clareira), pagando 50;
+// sem ouro = vai andando para casa.
 // Caso real: o Thorvald (Geada Nv 81) morrendo na saída leste de Aurora (285, 1100), a 100 m do totem de Aurora.
 // Uso: node ferramentas/testes/bot-volta-casinha.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, HEROI } from '../../shared/index.js';
@@ -54,61 +54,73 @@ ok(!T.ia.voltaBase && d(T, BAU) < 10, `chegou no Baú do Clã e voltou à vida n
 ok(T.prog.ouro === ouro1, `não pagou nada (ouro ${ouro1} -> ${T.prog.ouro})`);
 ok((T.prog.vilaAte || 0) > Date.now() + (VOLTA_VILA.cd - 30) * 1000, 'a casinha entra na recarga de 10 min, como a do jogador');
 
-// 2. casinha em recarga: o totem mais perto fora da área de risco (o de Aurora fica a 100 m da saída, dentro)
+// 2. casinha em recarga: o totem de casa da raça (Geada: Juncal), pagando 50 como a Clareira
 T.prog.ouro = 5000;
 const n2 = ateVoltar(T, SAIDA.x, SAIDA.z);
 ok(T.ia.voltaBase && d(T, tot('aurora')) < 8, `${n2} quedas de novo, com a casinha em recarga`);
 const ouro2 = T.prog.ouro;
 rodar(T, 1, () => !!T.ia.voltaBase?.para);
-const U = tot('ultimo_pouso');
-ok(T.ia.voltaBase?.para === 'ultimo_pouso', `vai ao Último Pouso (${Math.round(d(U, SAIDA))} m da saída, fora dos ${DESISTE_REGIAO.raio} m; ${Math.round(d(U, tot('aurora')))} m do totem de Aurora), não ao Juncal (${T.ia.voltaBase?.para})`);
+const JU = tot('juncos');
+ok(T.ia.voltaBase?.para === 'juncos', `vai ao Juncal, o totem de casa da Geada (${T.ia.voltaBase?.para})`);
 rodar(T, 20, () => !T.ia.voltaBase);
-ok(!T.ia.voltaBase && d(T, U) < TOTENS.toque, `teleportou e chegou no Último Pouso (${Math.round(d(T, U))} m)`);
-ok(ouro2 - T.prog.ouro === taxaTotem(U), `pagou a taxa de lá do próprio bolso (${ouro2 - T.prog.ouro})`);
+ok(!T.ia.voltaBase && d(T, JU) < TOTENS.toque, `teleportou e chegou no Juncal (${Math.round(d(T, JU))} m)`);
+ok(taxaTotem(JU) === 50 && taxaTotem(JU) === taxaTotem(tot('clareira')), `o Juncal custa o mesmo que a Clareira (${taxaTotem(JU)})`);
+ok(ouro2 - T.prog.ouro === 50, `pagou 50 do próprio bolso (${ouro2 - T.prog.ouro}; antes eram 450)`);
 
-// 3. a casinha começou e foi cancelada (levou dano): vai pelo totem
+// 3. a casinha começou e foi cancelada (levou dano): vai pelo totem de casa
 T.prog.vilaAte = 0; T.prog.ouro = 5000;
 ateVoltar(T, SAIDA.x, SAIDA.z);
 rodar(T, 2, () => !!T.vila);
 ok(!!T.vila?.para, 'começou a casinha');
 s.cancelarVila(T);
 rodar(T, 1, () => !!T.ia.voltaBase?.para);
-ok(T.ia.voltaBase?.semCasa && T.ia.voltaBase.para === 'ultimo_pouso', `cancelada: vai pelo totem (${T.ia.voltaBase?.para})`);
+ok(T.ia.voltaBase?.semCasa && T.ia.voltaBase.para === 'juncos', `cancelada: vai pelo totem de casa (${T.ia.voltaBase?.para})`);
 T.ia.voltaBase = null;
 
-// 4. sem ouro para a taxa: vai andando até esse totem
+// 4. sem ouro para a taxa: vai andando para casa (de Aurora ao Juncal são ~1.100 m, com barquinho no mar; perto do totem de
+// Aurora ele às vezes enrosca uns 25 s antes de sair, por isso 80 s de olho)
 T.prog.vilaAte = Date.now() + 600e3; T.prog.ouro = 5;
 ateVoltar(T, SAIDA.x, SAIDA.z);
-const d4 = d(T, U), trilha = [];
+const d4 = d(T, JU), trilha = [];
 let canalizou = false;
-for (let k = 0; k < 8 && T.ia.voltaBase; k++) { rodar(T, 5, () => { canalizou ||= !!T.vila; return !T.ia.voltaBase; }); trilha.push(Math.round(d(T, U))); }
-console.log('  distância ao Último Pouso a cada 5 s:', Math.round(d4), '->', trilha.join(' -> '));
-ok(!canalizou && (!T.ia.voltaBase || (T.ia.voltaBase.para === 'ultimo_pouso' && T.ia.voltaBase.andar)), 'sem ouro: vai andando (nem tenta o totem)');
-ok(d(T, U) < d4 - 30, `andou para o Último Pouso (${Math.round(d4)} -> ${Math.round(d(T, U))} m)`);
+for (let k = 0; k < 16 && T.ia.voltaBase; k++) { rodar(T, 5, () => { canalizou ||= !!T.vila; return !T.ia.voltaBase; }); trilha.push(Math.round(d(T, JU))); }
+console.log('  distância ao Juncal a cada 5 s:', Math.round(d4), '->', trilha.join(' -> '));
+ok(!canalizou && (!T.ia.voltaBase || (T.ia.voltaBase.para === 'juncos' && T.ia.voltaBase.andar)), 'sem ouro: vai andando (nem tenta o totem)');
+ok(d(T, JU) < d4 - 60, `andou para o Juncal (${Math.round(d4)} -> ${Math.round(d(T, JU))} m)`);
 T.ia.voltaBase = null; T.ia.viagem = null;
 
-// 5. o totem onde renasceu já fica fora da área de risco: fica ali, sem pagar
-const LONGE = { x: 420, z: 1150 }; // o totem mais perto é o da Vila do Véu, a 238 m
-T.prog.ouro = 5000;
+// 5. renasceu longe da área de risco (o totem da Vila do Véu fica a 238 m de onde caiu): volta para casa do mesmo jeito
+const LONGE = { x: 420, z: 1150 };
+const V5 = tot('posto_leste');
+T.prog.vilaAte = Date.now() + 600e3; T.prog.ouro = 5000;
 ateVoltar(T, LONGE.x, LONGE.z);
-const V5 = tot('posto_leste'), ouro5 = T.prog.ouro;
 ok(d(T, V5) < 8 && d(V5, LONGE) > DESISTE_REGIAO.raio, `renasceu na Vila do Véu, ${Math.round(d(V5, LONGE))} m de onde caiu`);
-rodar(T, 2, () => !T.ia.voltaBase);
-ok(!T.ia.voltaBase && d(T, V5) < 12 && T.prog.ouro === ouro5, 'fica lá (vida normal, a região continua desistida) e não paga nada');
+rodar(T, 1, () => !!T.ia.voltaBase?.para);
+ok(T.ia.voltaBase?.para === 'juncos', `e vai para o Juncal (regra única, sem "totem mais perto"): ${T.ia.voltaBase?.para}`);
+T.ia.voltaBase = null; T.ia.viagem = null;
 
-// 6. renasceu do lado do Baú do Clã: já está em casa
+// 6. renasceu no totem de casa da raça (caiu perto do Juncal): já está em casa; não gasta a casinha nem paga
+const PERTO_JU = { x: JU.x + 30, z: JU.z + 30 };
+T.prog.vilaAte = 0; T.prog.ouro = 5000;
+ateVoltar(T, PERTO_JU.x, PERTO_JU.z);
+const ouro6 = T.prog.ouro;
+ok(d(T, JU) < 8, `renasceu no Juncal (${Math.round(d(T, JU))} m)`);
+rodar(T, 2, () => !T.ia.voltaBase);
+ok(!T.ia.voltaBase && !T.vila && !T.prog.vilaAte && T.prog.ouro === ouro6 && d(T, JU) < 12, 'já em casa: não usa a casinha, não paga e volta à vida normal');
+
+// 7. renasceu do lado do Baú do Clã: já está em casa
 T.prog.vilaAte = 0; T.x = BAU.x + 30; T.z = BAU.z; T.y = s.terreno.altura(T.x, T.z);
 T.desistiu = [{ x: Math.round(T.x), z: Math.round(T.z), ate: Date.now() + 60e3 }]; T.ia.voltaBase = { de: null, t: s.tempo };
 rodar(T, 1, () => !T.ia.voltaBase);
 ok(!T.ia.voltaBase && !T.vila && d(T, BAU) < 40 && !T.prog.vilaAte, `a ${CLA.recall.min} m do baú ou menos: não gasta a casinha`);
 
-// 7. a mesma regra para todo bot (totemDaVoltaBot): a Geada nunca vai de totem para a Clareira; a Chama vai
+// 8. a mesma regra para todo bot (totemDaVoltaBot): cada um vai ao totem de casa da raça, não ao mais perto
 const PS = tot('pouso_serra'), morte = { x: PS.x, z: PS.z - 20 };
 const comoBot = (j) => { Object.assign(j, { x: PS.x + 3, z: PS.z }); j.prog.totens = ['clareira', 'rio_claro', 'pouso_serra', 'juncos']; j.desistiu = [{ ...morte, ate: Date.now() + 60e3 }]; return totemDaVoltaBot(ctxDe(j), j)?.id; };
 const g = s.amigosIa.find((x) => x.amiga && x.amiga !== T && s.racaDe(x.amiga) === 'geada')?.amiga;
 const c = s.amigosIa.find((x) => x.amiga && x.amiga !== D && s.racaDe(x.amiga) === 'chama')?.amiga;
-ok(g && comoBot(g) === 'rio_claro', `Geada caindo no Pouso da Serra: vai ao Rio Claro, nunca à Clareira (${g && comoBot(g)})`);
-ok(c && comoBot(c) === 'clareira', `Chama no mesmo lugar: vai à Clareira, a mais perto (${c && comoBot(c)})`);
+ok(g && comoBot(g) === 'juncos', `Geada caindo no Pouso da Serra: vai ao Juncal (${g && comoBot(g)})`);
+ok(c && comoBot(c) === 'clareira', `Chama no mesmo lugar: vai à Clareira (${c && comoBot(c)})`);
 // e o membro do clã (recruta ou fixo) vai ao mesmo Baú do Clã que o líder
 const r = s.amigosIa.find((x) => x.amiga && !CLAS_NPC.some((K) => K.lider === x.AMIGA.id) && s.claDoRecruta?.(x)?.C);
 if (r) {

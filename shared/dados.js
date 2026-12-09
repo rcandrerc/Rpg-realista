@@ -3547,13 +3547,16 @@ for (const n of MERCADORES_MUNDO) {
 // taxaMin) de ouro, depois de `canal` s parado (andar ou levar dano cancela). Pack nas costas e carrinho não vão (igual
 // ao Voltar para a vila: o comércio continua pela estrada). Em volta (`seguro` m) é área segura: monstro não persegue
 // nem bate em quem está lá dentro, e a vida volta `regen` vezes mais rápido. O botão Voltar para a vila não muda.
+// partida: o ponto de partida de cada raça (Clareira da Chama, Juncal da Geada) custa sempre a taxa mínima (André
+// 2026-12-09: "o Juncal é o ponto de partida da Geada, tem que custar a mesma coisa da Clareira, que é o ponto de partida
+// da Chama, não pode ser diferente"; vale para todos, jogador e bot). Antes o Juncal custava 450 (10 x nível 45)
 export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50, seguro: 15, regen: 2, raio: 1.75, lista: [
-  { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1 },
+  { id: 'clareira', nome: 'Vila da Clareira', nivel: 1, faixa: 'Nv 1-30', x: -6, z: 1, partida: true },
   // história v2, Entrega 3 (André 2026-11-11: "um totem em cada vila"; totem perto de uma vila nova muda para dentro
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
   { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
-  { id: 'juncos', nome: 'Juncal', nivel: 45, faixa: 'Nv 42-48', x: 546, z: 43 },
+  { id: 'juncos', nome: 'Juncal', nivel: 45, faixa: 'Nv 42-48', x: 546, z: 43, partida: true },
   { id: 'porto_vael', nome: 'Porto de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
   { id: 'ilha', nome: 'Vila da Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
@@ -3575,14 +3578,14 @@ export const TOTEM_BOT = { ganho: 150, folga: 3, espera: 45, olhaOutra: 5, bolso
 // Bot que morre em sequência (André 2026-12-01: "se ele morrer 5 vezes seguidas, depois que ele sair do totem que ele renasceu,
 // ele mesmo vai pagar para se teleportar para... a base do clã dele": Chama = Vila da Clareira, Geada = Juncal). Cada bot
 // renasce no totem mais perto de onde caiu (simulacao.js morrer). Para onde vai (André 2026-12-09, regra-bot.js
-// totemDaVoltaBot): a casinha até o Baú do Clã, de graça; sem ela, o totem mais perto fora da área de risco (pagando a taxa
-// de lá). seguidas: quedas que disparam a volta; janela: s máximos entre uma queda e a próxima para contar como seguida;
-// base: o totem de casa de cada raça (todo bot o conhece; a Geada nunca vai de totem para a Clareira); dura: s até desistir
-// da volta (sem ouro para a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
+// totemDaVoltaBot): a casinha até o Baú do Clã, de graça; sem ela, o totem de casa da raça (`base`), que custa 50 para as
+// duas raças (TOTENS, partida). seguidas: quedas que disparam a volta; janela: s máximos entre uma queda e a próxima para
+// contar como seguida; base: o totem de casa de cada raça (todo bot o conhece); dura: s até desistir da volta (sem ouro para
+// a taxa, ele vai andando até lá). Bot no time de alguém não volta (fica com o dono).
 // rapida/rapidas (2026-12-03, servidor: o Varek morreu 5 vezes em 40 s renascendo no totem da Vila da Maré com a Chama
 // esperando do lado): morrer até `rapida` s depois de renascer, `rapidas` vezes seguidas, já manda para a base da raça
 export const BOT_MORTES = { seguidas: 5, janela: 600, base: { chama: 'clareira', geada: 'juncos' }, dura: 1200, rapida: 30, rapidas: 2 };
-export const taxaTotem = (t) => Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1));
+export const taxaTotem = (t) => (t?.partida ? TOTENS.taxaMin : Math.max(TOTENS.taxaMin, TOTENS.taxaNivel * (t?.nivel || 1)));
 // o totem a até r m de (x, z), ou null
 export const totemPerto = (x, z, r = TOTENS.usar) => TOTENS.lista.find((t) => Math.hypot(t.x - x, t.z - z) < r) || null;
 // o totem mais próximo de (x, z) (André 2026-11-24: ao morrer renasce no totem mais perto de onde caiu, não no último tocado)

@@ -33,8 +33,11 @@ func dados(id: String) -> Dictionary:
 			return t
 	return {}
 
-# ouro para ir até o totem t (o mesmo de taxaTotem no servidor)
+# ouro para ir até o totem t (o mesmo de taxaTotem no servidor); o ponto de partida de cada raça (partida: Clareira e
+# Juncal) custa sempre a taxa mínima (André 2026-12-09)
 func taxa(t: Dictionary) -> int:
+	if t.get("partida", false):
+		return int(T.taxaMin)
 	return int(max(float(T.taxaMin), float(T.taxaNivel) * float(t.get("nivel", 1))))
 
 func descobertos() -> Array:

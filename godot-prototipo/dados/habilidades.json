@@ -3490,7 +3490,8 @@
     "nivel": 1,
     "faixa": "Nv 1-30",
     "x": -6,
-    "z": 1
+    "z": 1,
+    "partida": true
    },
    {
     "id": "rio_claro",
@@ -3506,7 +3507,8 @@
     "nivel": 45,
     "faixa": "Nv 42-48",
     "x": 546,
-    "z": 43
+    "z": 43,
+    "partida": true
    },
    {
     "id": "porto_vael",

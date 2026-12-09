@@ -4,8 +4,8 @@
   "sal": "a22e6c3bc61d4a09923ec30731025912",
   "nota": "09/12 André: bot busca recurso em qualquer continente + barquinho do clã na ida + barquinho não some ao sair remando",
   "arquivos": {
-    "shared/regra-bot.js": "e0495bec4c2632cc6d8b1a81723ff86249277f458f9a42c6d5d1ffccb5165531",
-    "shared/amiga.js": "e73938b54fe34b7cc5a93663bd9cf0004eca2d95781f883ebd14573c068f82c9",
+    "shared/regra-bot.js": "bfc23ce181b0c1e222c3e73bf22807e49c6cc94da4c46f243e4fd0b9a41a5329",
+    "shared/amiga.js": "433a7372e51dd82fb52f63bcdd325018b51db5c02450acd8875df020b46db384",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "4evRWvFbGa4S3AjjE3AODPyeS3jEJAo2VZX9K08++2EEt6cLEL1oh0UsZjxFUagH0k0/RXLTrxx48r2QzGneAg==",
-  "assinaturaFuncoes": "3lGyovQ8wvnNhMGMOwpRfHzGAQmd2T3UCyK3b1gKQGewE2bKCBXeyHo5/9qvlz+AkBjsM4vdUJpfCA7VkDIQAQ=="
+  "assinatura": "cGmRP5NLFbu3LZpqzKwo4XDmMWKqBubFZ/gghoFFWGGidULaZhReoe53AgvjfAqyHXCoIYGpg4VrbhjfVM9bBw==",
+  "assinaturaFuncoes": "1+iuz6bSohhxrnqN7yjzIaR83H3k+h1KNsVdjgecKL8Z9E9dj1uVN5BTl+O15g+Q3Wix0RszoYJEAQhNqd2PBQ=="
 }

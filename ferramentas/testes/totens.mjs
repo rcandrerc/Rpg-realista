@@ -11,6 +11,9 @@ const correr = (seg) => { const ev = []; for (let t = 0; t < seg / 0.05; t++) ev
 const avisos = (ev) => ev.filter((e) => e.t === 'aviso' && e.para === 'A').map((e) => e.texto).join(' | ');
 ok(TOTENS.lista.length === 9, '9 totens (Entrega 3: Pouso da Serra e Último Pouso)');
 ok(taxaTotem(T('clareira')) === 50 && taxaTotem(T('rio_claro')) === 350 && taxaTotem(T('aurora')) === 1000, 'taxas da proposta');
+// pontos de partida (André 2026-12-09): o Juncal (Geada) custa o mesmo que a Clareira (Chama), para todos
+ok(taxaTotem(T('juncos')) === 50 && taxaTotem(T('juncos')) === taxaTotem(T('clareira')), `Juncal custa o mesmo que a Clareira (${taxaTotem(T('juncos'))})`);
+ok(TOTENS.lista.filter((t) => t.partida).map((t) => t.id).join() === 'clareira,juncos', 'só a Clareira e o Juncal são pontos de partida');
 // todos em terra firme, fora dos campos de caça e sem árvore em cima
 for (const t of TOTENS.lista) {
   ok(MAPA_CLAREIRA.mata.every((a) => Math.hypot(a.x - t.x, a.z - t.z) > TOTENS.raio + 1), `${t.id}: nenhuma árvore em cima`);
@@ -40,6 +43,12 @@ ok(ev.some((e) => e.t === 'vila' && e.fase === 'chegou' && e.totem === 'rio_clar
 Object.assign(j, { x: R.x + 3, z: R.z });
 s.irTotem('A', 'clareira'); correr(1); j.x += 2; ev = correr(TOTENS.canal);
 ok(Math.hypot(j.x - R.x, j.z - R.z) < 6 && j.prog.ouro === 650, 'andou: cancelou sem cobrar | ' + avisos(ev));
+// jogador indo ao Juncal paga 50, como na Clareira (André 2026-12-09); depois volta para o Rio Claro
+Object.assign(j, { x: R.x + 3, z: R.z, y: s.terreno.altura(R.x + 3, R.z) }); j.prog.totens.push('juncos');
+s.irTotem('A', 'juncos'); ev = correr(TOTENS.canal + 0.3);
+const JU = T('juncos');
+ok(Math.hypot(j.x - JU.x, j.z - JU.z) < 5 && j.prog.ouro === 600, `chegou no Juncal pagando 50: ${j.prog.ouro} | ` + avisos(ev));
+j.prog.ouro = 650;
 // área segura: monstro do lado não bate
 const b = s.inimigos.find((e) => !e.morto);
 Object.assign(j, { x: R.x + 3, z: R.z, y: s.terreno.altura(R.x + 2, R.z), vida: j.vidaMax });
