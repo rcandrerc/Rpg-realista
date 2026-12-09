@@ -514,6 +514,10 @@ export const Amiga = {
   // guarda o progresso dela dentro do terreno (vai para o banco em lotesParaSalvar)
   guardarAmiga() {
     const j = this.amiga; if (!j) return;
+    // remando: o barquinho está fora da mochila (tirarVeiculo). Gravado assim, quem saía do mundo no barco (o líder deslogou,
+    // o servidor reiniciou no merge) voltava SEM o barquinho (André 2026-12-09: "eles tinham um barquinho sim"). Marca que ele
+    // está fora (prog.barcoFora, o mesmo do jogador com a mochila cheia): volta para a mochila quando ele estiver fora do barco
+    if (j.veiculo === 'barquinho' && contar(j.prog.mochila, 'barquinho') < 1) j.prog.barcoFora = 1;
     const amizades = { ...(j.amizades || {}) }; if (j.donoConta) amizades[j.donoConta] = j.amizade | 0;
     const dados = { t: Date.now(), prog: j.prog, amizade: j.amizade | 0, amizades, amizadeDia: j.amizadeDia || {}, amigosDe: j.amigosDe || {}, grind: j.grind || null, missaoDia: j.missaoDia || null, evolucao: j.evolucao || [], ...(this.fazTarefasDef() ? { histReal: 1 } : {}), ...(j.amizadeAntiga != null ? { antiga: j.amizadeAntiga } : {}), guerra: j.guerraMem || {}, leilao: j.leilaoBot || null, ...(j.desistiu?.length ? { desistiu: regioesValidasBot(j.desistiu) } : {}), memorias: j.memorias || {}, fatos: j.fatos || {}, semIa: j.semIa || {}, conversas: this.conversasParaSalvarAmiga(j), registro: j.registro || {}, regras: j.regras || {}, dicas: j.dicas || [], licoes: j.licoes || {}, gostos: j.gostos || {}, pedido: j.pedido || null, justa: 1, ...(j.zerado ? { zerado: 1 } : {}), ...(this.AMIGA.recomeco ? { recomeco: this.AMIGA.recomeco } : {}), ...(this.AMIGA.recomecoJogo ? { recomecoJogo: this.AMIGA.recomecoJogo } : {}), ...(j.amigaAntesJogo ? { antesJogo: j.amigaAntesJogo } : {}), ...(j.amigaAntes ? { antes: j.amigaAntes } : {}) };
     (this.npcSalvos ||= new Map()).set(this.AMIGA.id, dados); (this.npcsMudados ||= new Set()).add(this.AMIGA.id); // tabela mundo do banco (todos, desde 2026-11-22)
@@ -1119,7 +1123,7 @@ export const Amiga = {
     // recurso em outra terra (lugarRecursoAmiga, André 2026-12-09: "todos eles têm barquinho, é obrigatório ter barquinho"):
     // o barquinho do clã vem pronto, igual para todo bot. Antes ele ia caçar couro para fazer um e, com a volta à ordem a cada
     // minuto, ficava parado no campo sem nunca juntar. Caçada em outra terra segue como antes (junta lenha e couro)
-    if (av.fase === 'ir' && !av.barcoK && av.c && av.coleta && this.semBarcoAmiga(j, av.c) && guardar(j.prog.mochila, { k: 'barquinho', n: 1 })) { j.progSujo = true; this.avisarProg?.(j); }
+    if (av.fase === 'ir' && !av.barcoK && av.c && av.coleta && this.semBarcoAmiga(j, av.c)) { if (j.prog.barcoFora === 1) devolverBarquinho(j.prog); else guardar(j.prog.mochila, { k: 'barquinho', n: 1 }); j.progSujo = true; this.avisarProg?.(j); } // o dele que ficou fora (barcoFora) volta antes de vir um do clã
     if (av.fase === 'ir' && !av.barcoK && av.c && this.semBarcoAmiga(j, av.c) && this.prepararBarcoAmiga(j, av, voltar)) return;
     if (av.coleta && (av.fase === 'ir' || av.fase === 'cacar')) return this.coletaSozinhoAmiga(j, av, noite, livres, voltar, dt);
     if (av.fase === 'ir' || av.fase === 'cacar') {
