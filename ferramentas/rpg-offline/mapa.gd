@@ -703,26 +703,40 @@ func _chama() -> GPUParticles3D:
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3(0, 1, 0)
 	pm.spread = 12.0
-	pm.initial_velocity_min = 0.6
-	pm.initial_velocity_max = 1.2
+	pm.initial_velocity_min = 0.35
+	pm.initial_velocity_max = 0.8
 	pm.gravity = Vector3(0, 0.6, 0)
-	pm.scale_min = 0.5
-	pm.scale_max = 1.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.1
+	pm.angle_min = -180.0
+	pm.angle_max = 180.0
+	pm.angular_velocity_min = -60.0
+	pm.angular_velocity_max = 60.0
+	var cs := Curve.new()
+	cs.add_point(Vector2(0, 0.6))
+	cs.add_point(Vector2(0.3, 1.0))
+	cs.add_point(Vector2(1, 0.2))
+	var ct := CurveTexture.new()
+	ct.curve = cs
+	pm.scale_curve = ct
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 0.8, 0.3, 1))
-	g.set_color(1, Color(1, 0.2, 0.05, 0))
+	g.set_color(0, Color(1, 0.85, 0.45, 1))
+	g.set_color(1, Color(0.9, 0.15, 0.03, 0))
+	g.add_point(0.4, Color(1, 0.5, 0.12, 0.9))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	pm.color_ramp = gt
 	pt.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.22)
+	# chama com textura de fogo de verdade (Kenney Particle Pack, CC0), girando
+	q.size = Vector2(0.42, 0.42)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.vertex_color_use_as_albedo = true
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = _bolinha()
+	m.billboard_keep_scale = true
+	m.albedo_texture = load("res://texturas/fx/flame_01.png")
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	q.material = m
 	pt.draw_pass_1 = q
