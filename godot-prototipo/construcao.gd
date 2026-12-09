@@ -1008,6 +1008,12 @@ func _lote_novo(id: String, ret: Array) -> Dictionary:
 	_ver_pecas += 1
 	return L
 
+# FPS parte 27 (09/12; teste com 79 terrenos: 270 a 400 ms no PC por terreno que sai, e a base do clã que muda de lugar
+# tira e põe de volta cada terreno dela, até 5): o terreno que saiu refazia na hora os pisos de TODOS os terrenos
+# (172 a 262 ms) e a batida das peças de todos (55 a 90 ms). O piso de um terreno só olha as peças dele, o chão e as
+# fundações em volta (_piso): agora só os terrenos com peça perto de uma fundação do que saiu são refeitos (os outros
+# dariam o mesmo), e a batida e as portas vão para a fila (_pede: no fim da lista ou um por quadro, junto com as do
+# terreno que volta no lugar novo), como as de um terreno que mudou. A grama continua na hora (é leve).
 func _lote_fora(id: String) -> void:
 	var L = lotes.get(id)
 	if L == null:
@@ -1015,10 +1021,59 @@ func _lote_fora(id: String) -> void:
 	L.raiz.queue_free()
 	lotes.erase(id)
 	_ver_pecas += 1
-	_refazer_solidos()
-	_refazer_pisos()
-	_achar_portas()
+	_sem_pisos_perto(_caixa_fundacoes(L.pecas))
+	_refazer_pisos_de("-") # os pisos dele saem das listas agora; os dos vizinhos, refeitos
+	_pede.solidos = true
+	_pede.portas = true
 	_grama_sob_horta() # a grama volta onde o terreno saiu
+
+# FPS parte 27: a caixa [x0, z0, x1, z1] dos meios das fundações da lista de peças ([] = nenhuma fundação)
+func _caixa_fundacoes(pecas: Array) -> Array:
+	var c: Array = []
+	for p in pecas:
+		if tipo_peca(p.k) != "fundacao":
+			continue
+		var x: float = p.x
+		var z: float = p.z
+		if c.is_empty():
+			c = [x, z, x, z]
+		else:
+			c[0] = minf(c[0], x)
+			c[1] = minf(c[1], z)
+			c[2] = maxf(c[2], x)
+			c[3] = maxf(c[3], z)
+	return c
+
+# os terrenos com alguma peça a menos de duas meias grades de uma fundação da caixa refazem os pisos (_pisos_l sai):
+# a parede olha o piso dos dois lados dela, o telhado o do quadrado dele (_piso), e esse piso conta a fundação de
+# qualquer terreno. Mais longe, a fundação não muda nada no terreno. (_caixa: a caixa das peças, guardada por terreno)
+func _sem_pisos_perto(caixa: Array) -> void:
+	if caixa.is_empty():
+		return
+	var e := grade() + 0.01
+	var x0: float = caixa[0] - e
+	var z0: float = caixa[1] - e
+	var x1: float = caixa[2] + e
+	var z1: float = caixa[3] + e
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		if not L.has("_pisos_l") or L.pecas.is_empty():
+			continue
+		if not L.has("_caixa"):
+			var c := [INF, INF, -INF, -INF]
+			for p in L.pecas:
+				c[0] = minf(c[0], p.x)
+				c[1] = minf(c[1], p.z)
+				c[2] = maxf(c[2], p.x)
+				c[3] = maxf(c[3], p.z)
+			L._caixa = c
+		var cl: Array = L._caixa
+		if cl[2] <= x0 or cl[0] >= x1 or cl[3] <= z0 or cl[1] >= z1:
+			continue
+		for p in L.pecas:
+			if p.x > x0 and p.x < x1 and p.z > z0 and p.z < z1:
+				L.erase("_pisos_l")
+				break
 
 # ---------- o que vem do servidor ----------
 # Conselho 2026-11-14 (registros do celular: "lotes" custava 115 a 262 ms logo depois da capa): cada terreno da lista
@@ -1116,6 +1171,7 @@ func do_servidor_lote(ev: Dictionary) -> void:
 				p.no.queue_free()
 	for k in novas:
 		ficam.append(novas[k])
+	var pecas_antes: Array = L.pecas
 	L.pecas = ficam
 	var mudou_pecas: bool = mudou_forma or saiu_peca or not novas.is_empty()
 	# FPS parte 26 (09/12, Poco: os 19 avisos de lote que chegam junto de cada mudança de base custavam 623 a 1050 ms):
@@ -1124,6 +1180,11 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	# continuam valendo. Antes cada aviso fazia a conta de novo por todas as peças do mundo (~3 mil no teste: 3 a 7 ms no PC).
 	if mudou_pecas:
 		_ver_pecas += 1
+		L.erase("_caixa")
+		# FPS parte 27: os terrenos com peça perto de uma fundação dele (a de antes e a de agora) também refazem os pisos,
+		# para o terreno que sai (_lote_fora) poder refazer só os vizinhos dele (os outros ficam sempre certos)
+		_sem_pisos_perto(_caixa_fundacoes(pecas_antes))
+		_sem_pisos_perto(_caixa_fundacoes(ficam))
 		_refazer_pisos_de(id) # antes de pôr as peças: o que fica em cima da fundação usa a altura do piso (só este terreno)
 	for k in novas:
 		var p: Dictionary = novas[k]
@@ -1220,6 +1281,7 @@ func colheu(ev: Dictionary) -> void:
 # os círculos sólidos de cada peça vão para o andar do herói (mesma conta do servidor: solidosPeca)
 # Com CONSTRUCOES.alto o círculo ganha o topo (2026-11-05): dá para pular e ficar em cima da bancada, baú, bigorna...
 func _refazer_solidos() -> void:
+	_pede.erase("solidos") # (FPS parte 27: o pedido que estava na fila sai com esta mesma conta, com tudo o que mudou até agora)
 	var l: Array = []
 	for id in lotes:
 		for p in lotes[id].pecas:
@@ -1361,31 +1423,49 @@ func _refazer_pisos() -> void:
 # FPS (09/12, parte 12): os pisos novos são contados antes de os velhos saírem da lista. O chão embaixo das peças
 # (_chao) pula os pisos das obras, então a conta dá o mesmo, e a grade de todos os sólidos do mundo não é refeita
 # para a lista do meio, sem pisos (era uma vez por aviso de lote, mais outra logo depois para pôr as peças novas).
+# FPS parte 27 (09/12): com a grade dos sólidos toda certa e os pisos no fim das listas, ela não é mais refeita do zero
+# (26 a 46 ms no PC com 79 terrenos, a cada peça que um bot põe): o terreno.gd troca só os pisos que saíram e os que
+# entraram, nas casas da grade que eles tocam (terreno.obras_trocadas; a mesma grade da conta do zero).
 func _refazer_pisos_de(so_id: String) -> void:
+	var T = m.terreno
+	var novos: Array = [] # os pisos refeitos agora (dicionários novos)
 	for id in lotes:
 		var L: Dictionary = lotes[id]
 		if so_id == "" or id == so_id or not L.has("_pisos_l"):
 			L._pisos_l = _pisos_do_lote(L)
-	var certa: bool = m.terreno.grade_certa_fora_obra() # antes de mexer na lista
-	_tirar_pisos(m.terreno.solidos)
-	_tirar_pisos(m.terreno.casas)
-	_pisos.clear()
+			novos.append_array(L._pisos_l)
+	var certa: bool = T.grade_certa_fora_obra() # antes de mexer na lista
+	var toda: bool = T.grade_toda_certa()
+	var fim_s := _tirar_pisos(T.solidos)
+	var fim_c := _tirar_pisos(T.casas)
+	var antes: Array = _pisos # os que estão na grade
+	_pisos = []
 	for id in lotes:
 		_pisos.append_array(lotes[id]._pisos_l)
-	m.terreno.solidos.append_array(_pisos)
-	m.terreno.casas.append_array(_pisos) # teto: dentro de casa a cabeça bate no telhado e na verga da porta
-	m.terreno.pisos_de_obra_mudaram(certa) # a grade de 4 m dos sólidos (terreno.gd) se refaz (o chão das peças não espera por ela)
+	T.solidos.append_array(_pisos)
+	T.casas.append_array(_pisos) # teto: dentro de casa a cabeça bate no telhado e na verga da porta
+	if toda and fim_s and fim_c:
+		T.obras_trocadas(antes, novos, _pisos)
+	else:
+		T.pisos_de_obra_mudaram(certa) # a grade de 4 m dos sólidos (terreno.gd) se refaz (o chão das peças não espera por ela)
 
-# tira da lista (no lugar, sem trocar o Array que o terreno.gd guarda) tudo o que é piso de obra
-static func _tirar_pisos(l: Array) -> void:
+# tira da lista (no lugar, sem trocar o Array que o terreno.gd guarda) tudo o que é piso de obra. true = eles estavam
+# todos no fim da lista (nenhum outro sólido depois de um piso)
+static func _tirar_pisos(l: Array) -> bool:
 	var k := 0
+	var fim := true
+	var viu := false
 	for i in l.size():
 		var r = l[i]
 		if r is Dictionary and r.get("_piso", false):
+			viu = true
 			continue
+		if viu:
+			fim = false
 		l[k] = r
 		k += 1
 	l.resize(k)
+	return fim
 
 func _pisos_do_lote(L: Dictionary) -> Array:
 	var lista: Array = []

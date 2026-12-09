@@ -151,11 +151,26 @@ func _por_forja() -> void:
 				"nome": "Bancada do clã", "npc": "", "publica": true})
 
 # a base em (x, z): a área dela (o chão de lá é o relevo, como nas vilas do mundo grande)
+# FPS parte 27 (09/12; teste com 31 bases e 79 terrenos: 30 µs por chamada, metade da conta do chão embaixo de cada peça
+# construída, construcao._chao): o tamanho da base (D_base, que monta um dicionário novo) era pedido de novo para cada
+# base da lista, e o lugar de cada uma lido do dicionário dela. Agora o tamanho sai uma vez por chamada e os lugares ficam
+# numa lista de números, refeita quando chega outra lista de bases (do_servidor troca a lista inteira). Mesma resposta.
+var _bases_ref = null # a lista de bases de _bases_xz
+var _bases_xz := PackedFloat64Array() # x e z de cada base, na ordem da lista
 func base_em(x: float, z: float) -> Dictionary:
-	for B in bases:
-		var r := float(D_base().pegada) + 2.0
-		if absf(float(B.x) - x) < r and absf(float(B.z) - z) < r:
-			return B
+	var n := bases.size()
+	if not is_same(bases, _bases_ref) or _bases_xz.size() != n * 2:
+		_bases_ref = bases
+		_bases_xz.resize(n * 2)
+		for i in n:
+			_bases_xz[i * 2] = float(bases[i].x)
+			_bases_xz[i * 2 + 1] = float(bases[i].z)
+	if n == 0:
+		return {}
+	var r := float(D_base().pegada) + 2.0
+	for i in n:
+		if absf(_bases_xz[i * 2] - x) < r and absf(_bases_xz[i * 2 + 1] - z) < r:
+			return bases[i]
 	return {}
 
 func D_base() -> Dictionary:
@@ -259,8 +274,9 @@ var _saloes: Array = [] # {"no": Node3D, "ret": Rect2}
 var _sem_mato: Array = []
 # a altura do piso de tábuas do salão onde (x, z) está dentro dele (a mesma do desenho: construcao.gd PISO_SALAO); 0 = fora de qualquer salão
 func piso_em(x: float, z: float) -> float:
+	var p := Vector2(x, z) # (FPS parte 27: um ponto só por chamada, não um por salão)
 	for S: Dictionary in _saloes:
-		if S.ret.has_point(Vector2(x, z)):
+		if S.ret.has_point(p):
 			return float(S.piso)
 	return 0.0
 func sem_mato(x: float, z: float) -> bool:
