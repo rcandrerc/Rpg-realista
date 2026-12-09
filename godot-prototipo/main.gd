@@ -1280,6 +1280,24 @@ func montar_mata(vila: Node3D) -> void:
 			arvores_mata[pos] = info
 
 # ---------- personagens ----------
+# FPS (2026-12-09, parte 24): o importador do glTF cria um BoneAttachment3D para cada nó solto preso num osso do corpo
+# (as pontas "_end" das cadeias, os "Node", "Node2"... dos braços e do peito, pontas do cabelo e da saia): uns 38 por
+# corpo VRoid, cada um só com Node3D vazios embaixo. Todo quadro cada um seguia o osso (sinal skeleton_updated do
+# esqueleto) sem nada para mostrar: na vila de início, 531 deles custavam ~0,19 ms por quadro no PC (a fila do fim do
+# quadro). Saem antes de o corpo entrar na cena; o gancho que tem qualquer outra coisa embaixo (malha, luz, script)
+# fica como era. Nenhum código procura esses nós (as armas, capas e peças usam ganchos próprios).
+static func sem_ganchos_vazios(no: Node) -> void:
+	for ba in no.find_children("*", "BoneAttachment3D", true, false):
+		if ba.get_script() == null and _so_nos_vazios(ba):
+			ba.get_parent().remove_child(ba)
+			ba.free()
+
+static func _so_nos_vazios(n: Node) -> bool:
+	for c in n.get_children():
+		if c.get_class() != "Node3D" or c.get_script() != null or not _so_nos_vazios(c):
+			return false
+	return true
+
 func modelo(id: String) -> Node3D:
 	if not cache.has(id):
 		var t0 := Time.get_ticks_usec()
@@ -1287,6 +1305,7 @@ func modelo(id: String) -> Node3D:
 		if lentidao:
 			lentidao.ev("glb:" + id, t0) # a primeira vez que o modelo sai do disco
 	var no: Node3D = cache[id].instantiate()
+	sem_ganchos_vazios(no)
 	add_child(no)
 	var anim: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
 	for nome in anim.get_animation_list():
