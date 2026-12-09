@@ -315,8 +315,8 @@ export const Caravana = {
     const aberto = (P) => !pj || !zonaFechadaEm(pj, P.x, P.z);
     const linhaAberta = (a, b) => { for (let i = 0; i <= 12; i++) if (!aberto({ x: a.x + (b.x - a.x) * i / 12, z: a.z + (b.z - a.z) * i / 12 })) return false; return true; };
     // André 2026-12-07 (opção C): abaixo do REPUTACAO.escolta.pvpNv a névoa do jogador já deixa a rota só do lado de cá
-    // (aberto/linhaAberta), e a caravana tem as emboscadas de monstro; dali em diante a rota que sai da área inicial passa pela
-    // zona de guerra e não tem emboscada (os Geada já são o perigo): K.pvp. Sem filtro de lado (regra-unica-bots.mjs)
+    // (aberto/linhaAberta); dali em diante a rota que sai da área inicial passa pela zona de guerra (os Geada são o perigo): K.pvp.
+    // Sem emboscada de monstro em nenhuma (André 2026-12-09, remoção aprovada). Sem filtro de lado (regra-unica-bots.mjs)
     const inicial = (a, b) => { for (let i = 0; i <= 12; i++) if (!naZonaInicial(a.x + (b.x - a.x) * i / 12, a.z + (b.z - a.z) * i / 12)) return false; return true; };
     const pvpOk = !!pj && (pj.nivel | 0) >= (REPUTACAO.escolta.pvpNv || 0);
     // André 2026-12-09 ("o bot tá tentando atravessar o oceano de carrinho"): o carrinho só anda por terra. As duas pontas na

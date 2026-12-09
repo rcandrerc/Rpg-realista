@@ -117,7 +117,7 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
 }
 
 // 4) Escolta (André 2026-12-05, opção A): aceitou, o líder entra no seu time e sai já com a caravana, mesmo com o clã do
-// jeito do reset (Nv 1, sem recruta, sem carrinho, baú vazio: o clã banca); você acompanha, duas emboscadas separadas, cumpre
+// jeito do reset (Nv 1, sem recruta, sem carrinho, baú vazio: o clã banca); você acompanha, sem emboscada de monstro (removida 2026-12-09), cumpre
 {
   REPUTACAO.tipos = ['escolta']; tirarDoTime();
   for (const C of [...s.corridas.values()]) { for (const id of C.membros) { const x = s.jogadores.get(id); if (x?.caverna) s.sairDaDungeon(x, C.def); } s.fimCorrida(C); } // o Dario saiu da dungeon da parte 3
@@ -146,10 +146,10 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   const emb = [];
   for (let t = 0; t < 20 * 3700 && j.prog.repA; t++) {
     const d = Math.hypot(L.x - j.x, L.z - j.z); if (d > 6) { const k = Math.min(d - 6, 8 * 0.05) / d; j.x += (L.x - j.x) * k; j.z += (L.z - j.z) * k; j.y = s.terreno.altura(j.x, j.z, 60); }
-    const n = j.prog.repA?.emb | 0; if (n > emb.length) emb.push(s.tempo);
+    if (s.inimigos.some((e) => e.sp?.missao === 'rep:E') && !emb.length) emb.push(s.tempo);
     s.passo(0.05);
   }
-  ok(emb.length === 2 && emb[1] - emb[0] >= 60, `duas emboscadas separadas (${emb.map((t) => Math.round(t)).join(' s, ')} s)`);
+  ok(emb.length === 0 && !viu('E', /Emboscada/), 'sem emboscada de monstro na escolta (André 2026-12-09, remoção aprovada)');
   ok(!j.prog.repA && j.prog.repM.f.chama === 'ok' && s.repCom(j, 'chama').r === REPUTACAO.missao.escolta, `a caravana chegou com você junto: +${s.repCom(j, 'chama').r}`);
   ok(!L.time, 'acabou: o Dario sai do seu time');
   ok(!s.inimigos.some((e) => e.sp?.missao === 'rep:E'), 'nenhum monstro da emboscada ficou no mundo');

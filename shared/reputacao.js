@@ -431,22 +431,11 @@ export const Reputacao = {
       }
       return true; // indo até ele: só o relógio de 10 min
     }
-    const E = REPUTACAO.escolta, n = A.emb | 0;
-    // as emboscadas contam de quando o carrinho pega a estrada (fase 'ir') com você junto. Antes contavam da chegada: quem
-    // chegava enquanto o líder montava o carrinho levava as duas emboscadas no mesmo segundo
+    // André 2026-12-09 (remoção aprovada: "remove horda de monstros permanente da escolta; se for no pé, sorte, missão
+    // garantida; se for no PvP, a pessoa corre o grande risco de não completar"): a escolta não tem mais emboscada de monstro em
+    // lugar nenhum. O perigo é só a guerra de verdade (Geada e jogadores que batem no carrinho na zona de PvP)
     if (K.fase === 'ir' && !A.ir) A.ir = Math.max(agora, A.perto);
-    if (A.ir && !K.pvp && n < E.emboscadas.length && agora - A.ir >= E.emboscadas[n] * 1000 && d <= REPUTACAO.longe) { A.emb = n + 1; this.emboscadaRep(j, L, n + 1, E.emboscadas.length); }
     return false; // segue a conta de longe (perto do líder)
-  },
-  emboscadaRep(j, L, k, total) {
-    const E = REPUTACAO.escolta, nv = L.prog?.nivel | 0 || 1;
-    const c = CACA.reduce((a, b) => (Math.abs((b.nivel || 1) - nv) < Math.abs((a.nivel || 1) - nv) ? b : a));
-    const rumo = Math.random() * Math.PI * 2;
-    for (let i = 0; i < E.n; i++) {
-      const a = rumo + (i - (E.n - 1) / 2) * 0.5, x = L.x + Math.sin(a) * E.longe, z = L.z + Math.cos(a) * E.longe;
-      this.criarInimigo?.({ tipo: c.bicho, nivel: nv, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, missao: 'rep:' + j.id, v: this.vagaMissao?.() ?? -1 });
-    }
-    this.evento({ t: 'aviso', para: j.id, texto: `Emboscada ${k} de ${total}! Defenda o carrinho` });
   },
   // a cada 1 s: tempo da missão, longe do lugar (aviso e contagem) e a morte (dá morteS s para voltar)
   passoMissaoRep(agora = Date.now()) {
