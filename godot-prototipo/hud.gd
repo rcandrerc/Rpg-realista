@@ -604,7 +604,8 @@ func soltar_tudo() -> void:
 	_inicio.clear()
 	_cam_dedos.clear()
 	_pinca = 0.0
-	destravar() # menu abriu, app saiu da tela: para de andar sozinho
+	if not (minimapa and minimapa.aberto): # André 2026-12-09: abrir e fechar o mapa mantém o cadeado (main.gd passo_trava pausa)
+		destravar() # menu abriu, app saiu da tela: para de andar sozinho
 	mover = Vector2.ZERO
 	for b in botoes:
 		b.apertado = false

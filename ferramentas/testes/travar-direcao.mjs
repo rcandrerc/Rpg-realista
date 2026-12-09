@@ -19,5 +19,8 @@ ok(/if ev\.index == _trava_dedo:\n\t+_trava_dedo = -1[^\n]*\n\t+elif not trava:\
 ok(/if qual == "travar":[^\n]*\n\t+alternar_trava\(\)/.test(main), 'apertar o cadeado liga e desliga');
 ok(/func atualizar_heroi\(dt: float\) -> void:\n\tpasso_trava\(\)/.test(main), 'trava aplicada todo quadro antes de andar');
 ok(/Vector3\(sin\(_trava_ang\), 0\.0, cos\(_trava_ang\)\)\.rotated\(Vector3\.UP, -cam\.yaw\)/.test(main), 'direção presa no mundo, não na câmera');
-ok(/h\.morto > 0\.0 or hud\.bloqueado or veic != _trava_veic or mov\.veiculo\.has\("auto"\)/.test(main), 'destrava ao morrer, abrir menu, subir/descer do veículo e atracar');
+ok(/elif h\.morto > 0\.0 or hud\.bloqueado or veic != _trava_veic or mov\.veiculo\.has\("auto"\)/.test(main), 'destrava ao morrer, abrir menu, subir/descer do veículo e atracar');
 ok(/hud\.destravar\(\)/.test(pc), 'no PC, apertar tecla de andar destrava');
+// André 2026-12-09: abrir e fechar o mapa mantém o cadeado (pausa enquanto aberto, volta a andar ao fechar)
+ok(/if not \(minimapa and minimapa\.aberto\):[^\n]*\n\t+destravar\(\) # menu abriu/.test(hud), 'abrir o mapa não solta o cadeado (soltar_tudo)');
+ok(/if hud\.bloqueado and minimapa\.aberto and h\.morto <= 0\.0 and veic == _trava_veic:[^\n]*\n\t+hud\.mover = Vector2\.ZERO/.test(main), 'mapa aberto: cadeado fica, o herói pausa');
