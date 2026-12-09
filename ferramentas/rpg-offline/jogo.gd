@@ -5429,6 +5429,19 @@ var _chuva_prox := 0.0
 var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
+var _trovao_p: AudioStreamPlayer
+
+# trovão de verdade (wuxiascrub, CC0): estouro e ronco que vai sumindo
+func _trovejar() -> void:
+	if not E.s.get("sons_on", true):
+		return
+	if _trovao_p == null:
+		_trovao_p = AudioStreamPlayer.new()
+		_trovao_p.stream = load("res://sons/amb_trovao.ogg")
+		add_child(_trovao_p)
+	_trovao_p.pitch_scale = randf_range(0.82, 1.08)
+	_trovao_p.volume_db = randf_range(-6.0, -1.0)
+	_trovao_p.play(randf_range(0.0, 1.2))
 func chovendo() -> bool:
 	return lugar == "mundo" and agora() < _chuva_ate
 
@@ -5585,7 +5598,7 @@ func _chuva_tick(t: float, dt: float) -> void:
 		if tier == 1 and mapa.chuva > 0.8 and t > _trovao_t:
 			_trovao_t = t + randf_range(12.0, 25.0)
 			mapa.relampago = 1.0
-			_agendar(t + randf_range(0.4, 1.5), func(): som("explosao", 0.35))
+			_agendar(t + randf_range(0.4, 1.5), _trovejar)
 	elif _chuva_no and is_instance_valid(_chuva_no):
 		_chuva_no.queue_free()
 		_chuva_no = null

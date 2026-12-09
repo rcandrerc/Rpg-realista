@@ -24,3 +24,8 @@ amb_chuva.ogg (barulho de chuva quando chove)
   "Rain (loopable)", autor Ylmir — arquivo 1.ogg do "Rain OGG.zip", convertido para mono
   https://opengameart.org/content/rain-loopable  — Licença: CC0
   (original no New-Game-Anime-fontes, sons/opengameart/ylmir-chuva)
+
+amb_trovao.ogg (trovão nas tempestades)
+  "Rain (long) + thunder", autor wuxiascrub — trecho do trovão (a partir de 20,8 s), em mono
+  https://opengameart.org/content/rain-long-thunder  — Licença: CC0
+  (original no New-Game-Anime-fontes, sons/opengameart/wuxiascrub-trovao)
