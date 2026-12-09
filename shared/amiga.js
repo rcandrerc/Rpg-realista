@@ -1116,6 +1116,10 @@ export const Amiga = {
     // barquinho antes da outra terra (André 2026-11-26: "se ele não tiver os itens para fazer o barquinho, ele vai e coleta
     // os itens... e depois vai para a ilha. Enquanto não tiver o barquinho, não vai mais para a ilha nadando")
     if (av.barcoK && (av.fase === 'ir' || av.fase === 'cacar') && this.barcoJuntouAmiga(j, av)) return;
+    // recurso em outra terra (lugarRecursoAmiga, André 2026-12-09: "todos eles têm barquinho, é obrigatório ter barquinho"):
+    // o barquinho do clã vem pronto, igual para todo bot. Antes ele ia caçar couro para fazer um e, com a volta à ordem a cada
+    // minuto, ficava parado no campo sem nunca juntar. Caçada em outra terra segue como antes (junta lenha e couro)
+    if (av.fase === 'ir' && !av.barcoK && av.c && av.coleta && this.semBarcoAmiga(j, av.c) && guardar(j.prog.mochila, { k: 'barquinho', n: 1 })) { j.progSujo = true; this.avisarProg?.(j); }
     if (av.fase === 'ir' && !av.barcoK && av.c && this.semBarcoAmiga(j, av.c) && this.prepararBarcoAmiga(j, av, voltar)) return;
     if (av.coleta && (av.fase === 'ir' || av.fase === 'cacar')) return this.coletaSozinhoAmiga(j, av, noite, livres, voltar, dt);
     if (av.fase === 'ir' || av.fase === 'cacar') {
