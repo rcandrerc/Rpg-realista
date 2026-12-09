@@ -3589,6 +3589,10 @@ func _andar_monstro(m: Monstro, p: Vector3, vel: float, dt: float, anim_n: Strin
 	var nova := mapa.limitar(m.position + passo_m, m.raio * 0.8)
 	nova.y = lerp(m.position.y, mapa.chao(nova), min(1.0, dt * 10.0))
 	m.position = nova
+	if m.deitado and not m.longe:
+		var fw_m := Vector3(sin(m.rotation.y), 0, cos(m.rotation.y))
+		var meio := clampf(m.raio * 1.1, 0.4, 2.5)
+		m.rampa(atan2(mapa.chao(nova + fw_m * meio) - mapa.chao(nova - fw_m * meio), meio * 2.0), dt)
 	_passo_pesado(m, passo_m.length())
 	_virar_monstro(m, p, dt)
 	m.tocar(anim_n, 0.2, m.ritmo_passo(anim_n, vel_ef, anim_v) if not m.voa else anim_v)

@@ -341,6 +341,8 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 	corpo.scale = Vector3.ONE * escala
 	if voa:
 		corpo.position.y = 0.6 if not chefe else 1.2
+	deitado = not voa and String(info.get("arq", "")).get_basename() in DEITADOS
+	_base_corpo = corpo.transform.basis
 	if anim == null:
 		anim = corpo.find_children("*", "AnimationPlayer", true, false)[0] if corpo.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
 	if anim:
@@ -549,3 +551,16 @@ static func _tex_estrela() -> Texture2D:
 	im.generate_mipmaps()
 	_estrela_tex = ImageTexture.create_from_image(im)
 	return _estrela_tex
+
+# bicho de corpo deitado (quatro patas, dinossauro, cobra) acompanha o morro: empina na subida
+const DEITADOS := ["Rat", "Spider", "Snake", "Snake_angry", "Frog", "Velociraptor", "Triceratops", "Stegosaurus", "Parasaurolophus", "Apatosaurus", "Trex"]
+var deitado := false
+var _rampa := 0.0
+var _base_corpo := Basis.IDENTITY
+func rampa(ang: float, dt: float) -> void:
+	if not deitado or corpo == null:
+		return
+	_rampa = lerpf(_rampa, clampf(ang, -0.35, 0.35), minf(1.0, dt * 6.0))
+	var esc := corpo.scale
+	corpo.transform.basis = Basis(Vector3.RIGHT, -_rampa) * _base_corpo.orthonormalized()
+	corpo.scale = esc
