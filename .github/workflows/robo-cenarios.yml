@@ -41,13 +41,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts # nada roda na instalação: a cópia do mundo vem depois
       - name: Personagem dos robôs de ontem
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -u
-          id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=robos-cenario&per_page=1" | jq -r '.artifacts[0].id // empty') || true
+          # só de uma rodada deste workflow na main que deu certo (artefato de outro ramo não entra)
+          run=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/robo-cenarios.yml/runs?branch=main&status=success&per_page=1" | jq -r '.workflow_runs[0].id // empty') || true
+          id=""
+          [ -n "${run:-}" ] && id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=robos-cenario" | jq -r '.artifacts[0] | select(.expired == false) | .id // empty') || true
           if [ -n "${id:-}" ]; then
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o robos.zip && unzip -o -q robos.zip -d ontem && echo "personagem de ontem: artefato $id" || echo "sem o personagem de ontem"
           else echo "primeira rodada: robôs começam do zero"; fi

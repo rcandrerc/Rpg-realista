@@ -81,7 +81,10 @@ try {
     c.exec("UPDATE contas SET email = NULL, google = CASE WHEN google LIKE 'robo:%' THEN google ELSE 'copia:' || id END");
     c.exec("DELETE FROM mundo WHERE chave = 'push'"); // avisos no celular: chave do servidor e os endereços dos aparelhos
     // conversas dos jogadores com a Cecília e o Dário (e o que eles lembram delas): o jogo segue igual sem isso
-    c.exec("UPDATE mundo SET valor = json_remove(valor, '$.conversas', '$.conversasSalvas', '$.ia', '$.memorias', '$.fatos', '$.registro') WHERE chave LIKE 'npc:%' AND json_valid(valor)");
+    // (antes/antesJogo: o save antigo inteiro, com as conversas de antes; regras/gostos/semIa: o que cada jogador disse a eles)
+    const campos = ['conversas', 'conversasSalvas', 'ia', 'memorias', 'fatos', 'registro', 'regras', 'gostos', 'semIa', 'antes', 'antesJogo'];
+    c.exec("UPDATE mundo SET valor = json_remove(valor, " + campos.map((k) => "'$." + k + "'").join(', ') + ") WHERE chave LIKE 'npc:%' AND json_valid(valor)");
+    if (c.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lotes'").get()) c.exec("UPDATE lotes SET dados = json_remove(dados, " + campos.map((k) => "'$.amiga." + k + "'").join(', ') + ") WHERE json_valid(dados) AND json_type(dados, '$.amiga') = 'object'");
   }
   c.exec('VACUUM'); c.close();
   const aberto = fs.readFileSync(tmp); fs.rmSync(tmp, { force: true });

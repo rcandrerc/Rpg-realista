@@ -7,11 +7,17 @@
 //    dungeon) e os erros que o servidor escreveu. É assim que o relatório diz se quem travou foi o robô ou um bot.
 // Uso: DADOS=... PORT=2567 ROBO_TESTE=x CENARIO_CONTAS=5,6 node ferramentas/robo-cenarios/servidor-copia.mjs
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Simulacao } from '../../shared/simulacao.js';
 import { HISTORIA, TOTENS, LUGARES, ITENS } from '../../shared/dados.js';
 import { itemValido, guardarQueCabe, PONTOS_POR_NIVEL } from '../../shared/progresso.js';
 
-if (!process.env.DADOS || !process.env.ROBO_TESTE) { console.error('servidor-copia: faltou DADOS ou ROBO_TESTE (nunca rode isto na Oracle)'); process.exit(2); }
+// trava contra rodar no servidor de verdade: só na máquina do GitHub (ou com CENARIO_LOCAL=1 no PC de quem testa) e só numa
+// pasta que o abrir-copia.mjs marcou como cópia de teste
+if (!process.env.DADOS || !process.env.ROBO_TESTE || !(process.env.GITHUB_ACTIONS === 'true' || process.env.CENARIO_LOCAL === '1') || !fs.existsSync(path.join(process.env.DADOS, 'copia-de-teste'))) {
+  console.error('servidor-copia: só roda numa cópia de teste (DADOS com o arquivo copia-de-teste, ROBO_TESTE, no GitHub Actions ou CENARIO_LOCAL=1). Nunca na Oracle.'); process.exit(2);
+}
 const CONTAS = new Set(String(process.env.CENARIO_CONTAS || '').split(',').filter(Boolean).map((n) => 'c' + Number(n)));
 
 // ---------- erros do servidor (vão para o relatório) ----------
@@ -95,7 +101,8 @@ export function estado(sim, perto = null) {
       o.mochila = (j.prog?.mochila || []).reduce((n, it) => n + (it ? it.n || 1 : 0), 0); o.vigor = Math.round(j.prog?.vigor?.v ?? -1); o.moral = j.moral ?? j.prog?.moral ?? null;
     }
   }
-  const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto } : null, vivos: [...C.mobs].filter((e) => !e.morto).length }));
+  const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
+    dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
   return { tempo: r1(sim.tempo), jogadores: jog, corridas };
 }
 

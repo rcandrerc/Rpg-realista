@@ -52,7 +52,7 @@ try {
     const passo = { passo: c.passo, log: c.log };
     try {
       if (nome === 'cla') ctx.cla = await comTempo(cenarioCla(robo, passo, { conta: S.robos.a.conta, nomeCla: 'Robos de Teste' }), 60 * 60e3, nome);
-      else if (nome === 'dungeons') ctx.dg = await comTempo(cenarioDungeons(robo, passo, { conta: S.robos.a.conta, fim: FIM }), 200 * 60e3, nome);
+      else if (nome === 'dungeons') ctx.dg = await comTempo(cenarioDungeons(robo, passo, { conta: S.robos.a.conta, fim: FIM, so: process.env.CENARIO_DUNGEONS ? process.env.CENARIO_DUNGEONS.split(',') : null }), 200 * 60e3, nome);
     } catch (e) { c.passo(`o cenário parou: ${e.message}`, false, { culpa: 'robô', motivo: String(e.stack || '').split('\n').slice(0, 3).join(' | ') }); }
     c.fim();
     if (robo.caiu) { c.passo('o robô caiu da sala', false, { culpa: 'servidor', motivo: `código ${robo.caiu}` }); break; }

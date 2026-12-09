@@ -34,5 +34,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.mkdirSync(pasta, { recursive: true, mode: 0o700 });
   fs.writeFileSync(path.join(pasta, 'contas.db'), banco, { mode: 0o600 });
   fs.writeFileSync(path.join(pasta, 'quando.txt'), quando + '\n');
+  fs.writeFileSync(path.join(pasta, 'copia-de-teste'), 'cópia do mundo para os robôs de cenário (servidor-copia.mjs só liga com este arquivo)\n');
   console.log(`cópia do mundo de ${quando} aberta (${(banco.length / 1048576).toFixed(1)} MB)`);
 }

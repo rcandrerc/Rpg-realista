@@ -3,9 +3,10 @@
 // Cada cenário (cenarios/*.mjs) usa os passos daqui: ir até, lutar, mandar e esperar a resposta do servidor.
 // O "olho" (servidor-copia.mjs, só no servidor de teste) diz o que os bots estavam fazendo quando algo travou.
 import { Client } from 'colyseus.js';
-import { MAPA_CLAREIRA, HEROI, MONTARIAS, CURA, POCAO_RECARGA } from '../../shared/index.js';
+import { MAPA_CLAREIRA, HEROI, MONTARIAS, CURA, POCAO_RECARGA, HABS } from '../../shared/index.js';
 import { Simulacao } from '../../shared/simulacao.js';
 import { planejarRota } from '../../shared/rota.js';
+import { noDungeon } from '../../shared/dungeon.js';
 import { liberado } from '../../shared/historia.js';
 import { lugarPocao } from '../robo/robo-escolhas.mjs';
 
@@ -13,6 +14,30 @@ const geo = new Simulacao(MAPA_CLAREIRA); // só a geometria (o chão): quem man
 export const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const TICK = 50;
+
+// caminho pelas células da grade da dungeon (BFS, degrau até 0,6 m), como quem anda lá dentro (a mesma conta do teste
+// ferramentas/testes/dungeon-andar.mjs). Sem caminho: reto
+export function rotaGrade(D, xa, za, xb, zb) {
+  const P = D.passo, ci = (x) => Math.round((x - D.x0) / P), cj = (z) => Math.round((z - D.z0) / P), id = (i, k) => k * D.nx + i;
+  const yc = (i, k) => { const c = noDungeon(D, D.x0 + i * P, D.z0 + k * P); return c ? c.y : null; };
+  const a = id(ci(xa), cj(za)), b = id(ci(xb), cj(zb)), pai = new Map([[a, -1]]), fila = [a];
+  for (let h = 0; h < fila.length && !pai.has(b); h++) {
+    const u = fila[h], i = u % D.nx, k = (u / D.nx) | 0, yu = yc(i, k) ?? 1e9;
+    for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const v = id(i + di, k + dk); if (pai.has(v)) continue;
+      const yv = yc(i + di, k + dk); if (yv == null || (yu < 1e8 && Math.abs(yv - yu) > 0.6)) continue;
+      if (di && dk && (yc(i + di, k) == null || yc(i, k + dk) == null)) continue; // diagonal não corta quina de rocha
+      pai.set(v, u); fila.push(v);
+    }
+    if (fila.length > 400000) break;
+  }
+  if (!pai.has(b)) return [{ x: xb, z: zb }];
+  const c = []; for (let u = b; u !== -1; u = pai.get(u)) c.unshift({ x: D.x0 + (u % D.nx) * P, z: D.z0 + ((u / D.nx) | 0) * P });
+  // só as quinas (menos mensagens, o mesmo caminho)
+  const out = []; for (let i = 0; i < c.length; i++) { if (i === 0 || i === c.length - 1) { out.push(c[i]); continue; } const a1 = c[i - 1], b1 = c[i + 1]; if (Math.abs((c[i].x - a1.x) * (b1.z - c[i].z) - (c[i].z - a1.z) * (b1.x - c[i].x)) > 1e-6) out.push(c[i]); }
+  out.push({ x: xb, z: zb });
+  return out.slice(1);
+}
 
 export class Robo {
   constructor({ servidor, olho, sessao, nome, log }) {
@@ -53,7 +78,7 @@ export class Robo {
         const morreu = !this.eu.morto && j.morto;
         Object.assign(this.eu, { vida: j.vida ?? this.eu.vida, vidaMax: j.vidaMax ?? this.eu.vidaMax, mana: j.mana ?? this.eu.mana, manaMax: j.manaMax ?? this.eu.manaMax, morto: !!j.morto, montado: j.montado || null });
         if (!this.eu.pronto || j.morto) { if (Number.isFinite(j.x)) { this.eu.x = j.x; this.eu.y = j.y; this.eu.z = j.z; this.eu.pronto = true; } }
-        if (morreu) { this.mortes = (this.mortes | 0) + 1; this.rota = null; this.log('morreu'); }
+        if (morreu) { this.mortes = (this.mortes | 0) + 1; this.rota = null; const perto = [...this.inimigos.values()].filter((e) => !e.morto && d2(this.eu, e) < 8); this.log('morreu', 'com', perto.length, 'monstros perto:', perto.slice(0, 4).map((e) => `${e.nome || e.tipo} Nv ${e.nivel} ${e.vida}/${e.vidaMax}`).join(', ')); }
         continue;
       }
       vistos.add(j.id); const a = this.outros.get(j.id); this.outros.set(j.id, a ? Object.assign(a, j) : { ...j });
@@ -67,9 +92,9 @@ export class Robo {
   lerEvento(e) {
     if (e.para && e.para !== this.sala?.sessionId) return;
     if (e.t === 'prog') { this.prog = e.prog; this.hi = e.hi || null; if (e.cl !== undefined) this.cl = e.cl; }
-    else if (e.t === 'corrigir') { this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.corrSeq = e.c; this.correcoes = (this.correcoes | 0) + 1; }
+    else if (e.t === 'corrigir') { if (process.env.CENARIO_DEPURA && (this.correcoes | 0) % 20 === 0) this.log('corrigido para', e.x, e.y, e.z, 'eu', this.eu.x.toFixed(1), this.eu.y.toFixed(1), this.eu.z.toFixed(1)); this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.corrSeq = e.c; this.correcoes = (this.correcoes | 0) + 1; }
     else if (e.t === 'vila' && e.id === this.sala?.sessionId && e.fase === 'chegou') { this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.rota = null; this.destino = null; }
-    else if (e.t === 'aviso') { this.avisos.push({ t: Date.now(), texto: String(e.texto || '') }); if (this.avisos.length > 200) this.avisos.shift(); }
+    else if (e.t === 'aviso') { this.avisos.push({ t: Date.now(), texto: String(e.texto || '') }); if (this.avisos.length > 200) this.avisos.shift(); if (process.env.CENARIO_DEPURA) this.log('aviso:', e.texto); }
     if (e.t !== 'prog') { this.eventos.push({ ...e, _t: Date.now() }); if (this.eventos.length > 400) this.eventos.shift(); }
     for (const w of [...this.esperas]) if (w.ev && w.ev(e)) { this.esperas.splice(this.esperas.indexOf(w), 1); w.ok(e); }
   }
@@ -93,6 +118,7 @@ export class Robo {
   velocidade() { return (this.eu.montado ? MONTARIAS[this.eu.montado]?.correr || HEROI.correr : HEROI.correr) * 0.9; }
   rumo(x, z, perto = 1.5, { reto = false } = {}) {
     this.destino = { x, z, perto };
+    if (this.dungeon) { this.rota = rotaGrade(this.dungeon, this.eu.x, this.eu.z, x, z); return; }
     const r = reto ? null : planejarRota(MAPA_CLAREIRA, this.eu, this.destino);
     this.rota = r?.pontos ? [...r.pontos] : [{ x, z }];
     if (r && r.metros > 45 && !this.eu.montado && this.prog && liberado(this.prog, 'lobo') && !this.semMontar) this.mandar('montar');
@@ -123,7 +149,10 @@ export class Robo {
         this.eu.ry = Math.atan2(p.x - this.eu.x, p.z - this.eu.z);
         this.eu.x += (p.x - this.eu.x) / d * resta; this.eu.z += (p.z - this.eu.z) / d * resta; resta = 0; andou = true;
       }
-      if (!this.naDungeon) this.eu.y = geo.terreno.altura(this.eu.x, this.eu.z, this.eu.y + 0.6);
+      // a altura: na dungeon, o chão da grade; no túnel, o ponto da trilha (y); fora, o terreno
+      if (this.dungeon) { const c = noDungeon(this.dungeon, this.eu.x, this.eu.z); if (c) this.eu.y = c.y; }
+      else if (this.rota?.[0]?.y != null) this.eu.y = this.rota[0].y;
+      else if (!this.trilhaY) this.eu.y = geo.terreno.altura(this.eu.x, this.eu.z, this.eu.y + 0.6);
     }
     if (this.paradoAte && Date.now() > this.paradoAte) this.paradoAte = 0;
     this.mandar('pos', { x: +this.eu.x.toFixed(3), y: +this.eu.y.toFixed(3), z: +this.eu.z.toFixed(3), ry: +this.eu.ry.toFixed(3), anim: andou ? 'correr' : 'parado', c: this.corrSeq });
@@ -136,20 +165,38 @@ export class Robo {
     const e = this.lutando, agora = Date.now(); if (!e || this.eu.morto) return;
     if (this.eu.vida < this.eu.vidaMax * 0.4 && this.eu.mana >= CURA.mana && agora - this.curaT > CURA.cd * 1000) { this.curaT = agora; this.mandar('habilidade', 9); return; }
     if (this.eu.vida < this.eu.vidaMax * 0.35 && agora - this.pocaoT > POCAO_RECARGA * 1000 + 500) { const i = lugarPocao(this.prog?.mochila, 'pocao'); if (i >= 0) { this.pocaoT = agora; this.mandar('item', { acao: 'usar', i }); return; } }
+    const arma = this.arma || 'espada', barra = this.prog?.barras?.[arma];
+    if (barra && agora - (this.skillT || 0) > 1500) { // as skills da barra da arma, como o robô de sempre
+      const l = barra.filter((k) => k && (HABS[k]?.libera || 0) <= (this.prog.nivel || 1) && !(this.eu.mana < (HABS[k]?.mana || 0)) && !HABS[k]?.dash);
+      if (l.length) { this.skillT = agora; this.eu.ry = Math.atan2(e.x - this.eu.x, e.z - this.eu.z); this.mandar('habQ', l[Math.floor(Math.random() * l.length)]); return; }
+    }
     if (agora - this.golpeT > 450) { this.golpeT = agora; this.eu.ry = Math.atan2(e.x - this.eu.x, e.z - this.eu.z); this.mandar('habQ', this.arma === 'cajado' ? 'cajado_basico' : 'espada_basico'); }
   }
   // luta até não ter monstro vivo a menos de raio m (ou até ms); devolve quantos caíram
+  // monstro que o robô vê e o servidor diz que não dá para bater (parede, outro andar, fora da grade): fica de fora e
+  // vai para o relatório com o lugar (pode ser bug do mapa: monstro preso na rocha)
   async limpar(raio = 20, ms = 120000, filtro = null) {
     const t0 = Date.now(); let n = 0;
+    this.ignorar ||= new Set(); this.foraDeAlcance ||= [];
+    const recusas = /^(Nenhum inimigo por perto|Longe demais|Sem visão do alvo)/;
     for (;;) {
       if (this.eu.morto) { this.lutando = null; return { ok: false, n, motivo: 'morreu lutando' }; }
-      const e = this.alvoPerto(raio, filtro);
+      const e = this.alvoPerto(raio, (o) => !this.ignorar.has(o.id) && (!filtro || filtro(o)));
       if (!e) { this.lutando = null; return { ok: true, n }; }
       if (Date.now() - t0 > ms) { this.lutando = null; return { ok: false, n, motivo: `${Math.round(ms / 1000)} s lutando e ainda tem monstro (${e.nome || e.tipo} vida ${e.vida}/${e.vidaMax})` }; }
       if (d2(this.eu, e) > 1.8) { this.lutando = null; this.rumo(e.x, e.z, 1.4, { reto: this.naDungeon }); await dormir(200); continue; }
-      this.parar(); this.lutando = e; const id = e.id;
+      this.parar(); this.lutando = e; const id = e.id, ta = Date.now();
       await this.esperar(() => !this.inimigos.get(id) || this.inimigos.get(id).morto || d2(this.eu, this.inimigos.get(id)) > 2.4 || this.eu.morto, 3000);
-      if (!this.inimigos.get(id) || this.inimigos.get(id).morto) n++;
+      if (!this.inimigos.get(id) || this.inimigos.get(id).morto) { n++; continue; }
+      const nao = this.avisos.filter((a) => a.t >= ta && recusas.test(a.texto)).length;
+      if (nao >= 4) {
+        (this.recusasDe ||= new Map()).set(id, (this.recusasDe.get(id) || 0) + 1);
+        if (this.recusasDe.get(id) >= 3) {
+          this.ignorar.add(id); this.lutando = null;
+          const o = { nome: e.nome || e.tipo, nv: e.nivel, x: Math.round(e.x), y: Math.round((e.y ?? 0) * 10) / 10, z: Math.round(e.z), euY: Math.round(this.eu.y * 10) / 10, aviso: this.avisos[this.avisos.length - 1]?.texto };
+          this.foraDeAlcance.push(o); this.log('monstro que não dá para bater:', JSON.stringify(o));
+        }
+      }
     }
   }
 }

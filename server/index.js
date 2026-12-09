@@ -1476,7 +1476,7 @@ app.post('/teste/copia-mundo', express.json({ limit: '8kb' }), async (req, res) 
   if (!vale) return res.status(401).json({ erro: 'só o workflow dos robôs de cenário' });
   if (!contas) return res.status(503).json({ erro: 'sem contas' });
   let pub = '';
-  try { const k = crypto.createPublicKey(String(req.body?.pub || '')); if (k.asymmetricKeyType !== 'rsa' || k.asymmetricKeyDetails.modulusLength < 3072) throw new Error('fraca'); pub = k.export({ type: 'spki', format: 'pem' }); } catch { return res.status(400).json({ erro: 'chave pública RSA (3072+) inválida' }); }
+  try { const k = crypto.createPublicKey(String(req.body?.pub || '')); if (k.asymmetricKeyType !== 'rsa' || k.asymmetricKeyDetails.modulusLength < 3072 || k.asymmetricKeyDetails.publicExponent !== 65537n) throw new Error('fraca'); pub = k.export({ type: 'spki', format: 'pem' }); } catch { return res.status(400).json({ erro: 'chave pública RSA (3072+) inválida' }); }
   if (Date.now() - mundoTesteT < 3600e3) return res.status(429).json({ erro: 'uma por hora' });
   mundoTesteT = Date.now();
   try {
