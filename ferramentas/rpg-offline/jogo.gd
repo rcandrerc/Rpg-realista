@@ -1321,6 +1321,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_vento_cabelo(t)
 	_peixes(t)
 	_marcas_prontas(t)
 	_mover_camera(min(1.0, dt * 8.0))
@@ -5544,6 +5545,32 @@ var _chuva_prox := 0.0
 var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
+
+# ================= vento no cabelo e na roupa (molas do VRM) =================
+# rajada suave que vem e vai; mais forte na chuva, na neve e no alto; a cavalo/correndo o cabelo voa para trás
+var _molas: Array = []
+var _molas_ult := Vector3.ZERO
+func _vento_cabelo(t: float) -> void:
+	if _molas.is_empty() or not is_instance_valid(_molas[0]):
+		_molas = heroi.find_children("*", "SpringBoneSimulator3D", true, false)
+		if _molas.is_empty():
+			return
+	var vel := (heroi.position - _molas_ult) / maxf(get_process_delta_time(), 0.001)
+	_molas_ult = heroi.position
+	vel.y = 0.0
+	if vel.length() > 30.0:
+		vel = Vector3.ZERO
+	var f := Vector3.ZERO
+	if lugar != "masmorra":
+		var base := 0.12 + mapa.chuva * 0.35 + (0.25 if tier in [3, 4] else 0.0)
+		var rajada := 0.5 + 0.5 * sin(t * 0.7) * sin(t * 1.9 + 1.3)
+		var dir := Vector3(cos(t * 0.05), 0, sin(t * 0.05) * 0.6 + 0.4).normalized()
+		f = dir * base * (0.4 + rajada)
+	f += -vel * 0.045
+	f = f.limit_length(1.1)
+	for sim in _molas:
+		if is_instance_valid(sim):
+			(sim as SpringBoneSimulator3D).external_force = f
 
 # ================= bandos de pássaros cruzando o céu =================
 var _bando_t := 20.0
