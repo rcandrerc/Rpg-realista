@@ -717,6 +717,11 @@ func _minimapa() -> void:
 				draw_circle(q, 9, Color(0.08, 0.07, 0.06, 0.9))
 				draw_arc(q, 9, 0, TAU, 16, cor, 1.5)
 				draw_texture_rect(tx_m, Rect2(q - Vector2(7, 7), Vector2(14, 14)), false, cor if tx_m.resource_path.ends_with(".svg") else Color.WHITE)
+				# coisa pronta ali (o "!" da vila): anel dourado pulsando
+				var mk = jogo._marcas.get(String(e.id))
+				if mk != null and is_instance_valid(mk) and mk.visible:
+					var pz := 0.5 + 0.5 * sin(jogo.agora() * 5.0)
+					draw_arc(q, 12 + 3 * pz, 0, TAU, 20, Color(1, 0.82, 0.2, 0.5 + 0.5 * pz), 2.5)
 			else:
 				draw_circle(q, 5, cor)
 				draw_arc(q, 5, 0, TAU, 12, Color(0, 0, 0), 1.5)
