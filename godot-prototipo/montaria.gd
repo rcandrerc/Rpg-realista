@@ -12,12 +12,13 @@ const Cavalgar = preload("res://cavalgar.gd")
 # Lobo vermelho (André 2026-12-09: "a ideia é jogar ele pra lá"): o lobo de lava do Tripo virou a montaria. Arquivo
 # pronto em montarias3d/ (ferramentas/lobo-vermelho/assar_lobo.gd: parada respirando, andar e corrida com a silhueta
 # do lobo do jogo), 1,35 m de altura como o cinza. Os números do cavaleiro (sela, mãos, pés) são os da pracinha do
-# teste do Tripo, em metros; os do lobo cinza continuam como eram (lobo_cinza, de reserva).
-const DADOS := {"lobo": {"modelo": "res://montarias3d/lobo_vermelho.glb", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.0, "glb": 0.568 / 1.35,
+# teste do Tripo, em metros. André 2026-12-09 03:21: volta o lobo cinza ("lobo") como montaria; o vermelho fica
+# guardado (lobo_vermelho), com patas aprovadas, até o corpo dele ficar bom no galope.
+const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.9, "glb": 1.9 * 0.82, "sela": 0.3, "flanco": 0.19},
+	"lobo_vermelho": {"modelo": "res://montarias3d/lobo_vermelho.glb", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.0, "glb": 0.568 / 1.35,
 		"sela": 0.7, "flanco": 0.16, "sela_alt": 0.352, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
 		"ossos": {"coluna": "tripo__Spine_0", "peito": "tripo__Spine_2", "cabeca": "tripo__Head_1", "quadril": "tripo__Spine_0"},
 		"cauda": ["tripo__Tail_0", "tripo__Tail_1", "tripo__Tail_2", "tripo__Tail_3", "tripo__Tail_4"], "passo": "vermelho", "brilho": true},
-	"lobo_cinza": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.9, "glb": 1.9 * 0.82, "sela": 0.3, "flanco": 0.19},
 }
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
