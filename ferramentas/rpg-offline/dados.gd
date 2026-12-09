@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 31)", [
+		"A cavalo, os cascos batem na madeira quando passam por pontes e pelo cais.",
+	]],
 	["Novidades de 9 de dezembro (rodada 30)", [
 		"Mapa e minimapa agora mostram uma foto de cima do lugar de verdade (casas, rio, árvores, estradas) no lugar do desenho. Sai um pouco depois de chegar, em Gráficos Médio e Alto.",
 		"Rios e lagos: espuma branca mexendo na beira, água mais clara no raso e mais escura no fundo. Na chuva, os pingos abrem rodinhas na água. A lava esfria em crosta escura na beira.",

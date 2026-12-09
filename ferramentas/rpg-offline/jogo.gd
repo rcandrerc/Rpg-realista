@@ -1298,9 +1298,12 @@ func _andar(dt: float, st: Dictionary) -> void:
 		if passo_som <= 0.0:
 			# cascos: batidas mais graves e mais juntas
 			passo_som = 1.6 if not heroi.montado else 1.1
-			var pis := _piso() if not heroi.montado else ""
+			var pis := _piso()
+			if heroi.montado and pis != "madeira":
+				pis = ""
 			if pis != "":
-				som("passo_%s%d" % [pis, randi() % 3], randf_range(0.92, 1.08))
+				# cascos na ponte e no cais: madeira mais grave
+				som("passo_%s%d" % [pis, randi() % 3], randf_range(0.92, 1.08) if not heroi.montado else randf_range(0.62, 0.7))
 			else:
 				som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
 			_marca_passo(vel)
