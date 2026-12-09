@@ -6424,7 +6424,7 @@ func _marcas_prontas(t: float) -> void:
 			var id: String = e.id
 			if not pronto.has(id):
 				continue
-			var l: Label3D = _marcas.get(id)
+			var l = _marcas.get(id)
 			if l == null or not is_instance_valid(l):
 				if not pronto[id]:
 					continue
@@ -6444,6 +6444,6 @@ func _marcas_prontas(t: float) -> void:
 				_marcas[id] = l
 			l.visible = pronto[id]
 	for id in _marcas:
-		var l: Label3D = _marcas[id]
+		var l = _marcas[id]
 		if is_instance_valid(l) and l.visible:
 			l.position.y = float(l.get_meta("y0")) + 0.18 * sin(t * 3.0)
