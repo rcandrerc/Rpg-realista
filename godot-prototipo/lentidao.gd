@@ -42,6 +42,15 @@ func _init(principal) -> void:
 	m = principal
 	Engine.set_meta("lentidao", self) # os scripts marcam o quadro lento por aqui (sem preload: os testes soltos não têm este arquivo)
 
+# FPS parte 22 (ronda de 09/12): no Poco, 2 quadros de 7,7 e 16 s sem nada do jogo pesando dentro e sem foto no meio
+# viraram os maiores do dia: o app parado pelo Android (tela apagada ou outro app na frente), não travada. O quadro que
+# atravessa a pausa sai marcado (pausa: 1) para a ronda separar. O Android avisa a pausa antes de parar o laço
+var _pausou_us := 0 # quando o Android pausou o app pela última vez
+var _pausa_janela := false # algum quadro desta janela de 1 s atravessou uma pausa
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_pausou_us = Time.get_ticks_usec()
+
 func _exit_tree() -> void:
 	if _gravando >= 0: # gravação na linha de fundo ainda rodando: espera acabar
 		WorkerThreadPool.wait_for_task_completion(_gravando)
@@ -544,9 +553,23 @@ func _resumo(real: float) -> void:
 		var ks: Array = _r_partes.keys()
 		ks.sort_custom(func(a, b): return _r_partes[a] > _r_partes[b])
 		var pt := {}
-		for k in ks.slice(0, 10):
-			pt[str(k).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
+		# FPS (09/12, parte 21): os outros nós com script (mato, construção, HUD, efeitos, minimapa, cavernas...) somam com
+		# "n:" na frente e vão à parte, em nos_pt (os 10 maiores, µs por quadro) e pt_nos (todos): sg_nos - pt_tot - pt_nos
+		# = as animações e o que ainda não tem nome. As partes de antes seguem iguais em "partes".
+		var np := {}
+		var tot_n := 0
+		for k in ks:
+			var nome := str(k)
+			if nome.begins_with("n:"):
+				tot_n += int(_r_partes[k])
+				if np.size() < 10:
+					np[nome.substr(2).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
+			elif pt.size() < 10:
+				pt[nome.left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 		e.partes = pt
+		if not np.is_empty():
+			e.nos_pt = np
+			e.pt_nos = roundi(float(tot_n) / _r_quadros)
 		var tot := 0 # os scripts medidos por parte, sem contar duas vezes os pedaços de dentro (h:, li:, f:)
 		for k in _r_partes:
 			if str(k).begins_with("m:") or k in ["transporte", "rede", "online"]:
@@ -609,6 +632,7 @@ func _zerar(agora: int) -> void:
 	_ev = {}
 	_qev_pior = {}
 	_qev_pior_ms = 0.0
+	_pausa_janela = false
 	_nos0 = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	_res0 = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	var rd = _rede()
@@ -627,6 +651,8 @@ func _process(dt: float) -> void:
 		_seguir_menu()
 	var agora := Time.get_ticks_usec()
 	var q: float = (agora - _ult) / 1000000.0 if _ult > 0 else 0.0
+	if _pausou_us > _ult and _ult > 0:
+		_pausa_janela = true
 	_ult = agora
 	if q * 1000.0 >= QUADRO_LENTO and q * 1000.0 > _qev_pior_ms:
 		_qev_pior_ms = q * 1000.0
@@ -732,6 +758,8 @@ func _anotar(real: float, relogio: float) -> void:
 		e.ev = _ev_top(_ev)
 	if not _ev0.is_empty():
 		e.ev0 = _ev_top(_ev0)
+	if _pausa_janela:
+		e.pausa = 1
 	if _qev_pior_ms > 0.0:
 		e.qms = roundi(_qev_pior_ms)
 		var ks := _qev_pior.keys()

@@ -295,8 +295,12 @@ func pendente() -> bool:
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
-	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
-		Engine.get_meta("lentidao").ev("nevoa", t0_parte)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:nevoa", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("nevoa", t0_parte)
 
 # Paredes aos poucos (2026-11-14, registro do quadro lento: logo depois de entrar, a névoa levou 141 ms num quadro no
 # PC montando a parede de todas as regiões fechadas de uma vez). Cada região entra numa fila e a parede sai igual,

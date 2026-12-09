@@ -214,8 +214,12 @@ var ms := 0.0 # tempo do mato por quadro (média), aparece no Teste (André 2026
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
-	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
-		Engine.get_meta("lentidao").ev("mato", t0_parte)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:mato", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("mato", t0_parte)
 
 func _process_parte(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -414,11 +418,8 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 		if m.peso_vila(x, z) > 0.2 or m.fora_do_plano(x, z):
 			return NAN
 		# chão de floresta: bem mais ralo que o campo
-		for o in _matas:
-			var dx: float = x - float(o.x)
-			var dz: float = z - float(o.z)
-			if dx * dx + dz * dz < float(o.rx) * float(o.rx) and sorte > 0.3:
-				return NAN
+		if sorte > 0.3 and _na_mata(x, z):
+			return NAN
 	else:
 		var hm: float = T.altura_mundo(x, z)
 		if hm < 1.7: # areia da praia e beira do mar (terreno_mundo.gdshader praia)
@@ -450,6 +451,47 @@ func _chao_de_grama(x: float, z: float, sorte: float) -> float:
 	if _no_lote(x, z) or m.no_totem(x, z): # terreno com obra e pedra do totem de teleporte
 		return NAN
 	return h
+
+# FPS (09/12, parte 20): cada touceira sorteada passava pelas 181 matas do mapa inteiro (~41 µs no PC, 80% da conta da
+# touceira; andando, o capim novo chegava a 2 ms por quadro). Agora cada mata fica numa grade de MATA_G m, nas casas
+# que o quadrado em volta do círculo dela toca (com 1 m de folga), e a conta só olha as da casa do ponto, com os mesmos
+# números (x, z e rx² da mata). Fora do círculo a mata não conta e a resposta não depende da ordem (o ponto em qualquer
+# mata, com sorte > 0,3, fica sem mato): a mesma de antes.
+const MATA_G := 32.0
+var _matas_grade := {} # casa da grade -> PackedFloat64Array [x, z, rx², ...] das matas que tocam a casa
+var _matas_grade_n := -1 # quantas matas havia quando a grade foi feita
+func _na_mata(x: float, z: float) -> bool:
+	if _matas_grade_n != _matas.size():
+		_grade_matas()
+	var l = _matas_grade.get(Vector2i(floori(x / MATA_G), floori(z / MATA_G)))
+	if l == null:
+		return false
+	var p: PackedFloat64Array = l
+	for k in range(0, p.size(), 3):
+		var dx := x - p[k]
+		var dz := z - p[k + 1]
+		if dx * dx + dz * dz < p[k + 2]:
+			return true
+	return false
+
+func _grade_matas() -> void:
+	_matas_grade = {}
+	_matas_grade_n = _matas.size()
+	for o in _matas:
+		var ox := float(o.x)
+		var oz := float(o.z)
+		var rx := float(o.rx)
+		var r := absf(rx) + 1.0
+		for i in range(floori((ox - r) / MATA_G), floori((ox + r) / MATA_G) + 1):
+			for j in range(floori((oz - r) / MATA_G), floori((oz + r) / MATA_G) + 1):
+				var c := Vector2i(i, j)
+				if not _matas_grade.has(c):
+					_matas_grade[c] = PackedFloat64Array()
+				var p: PackedFloat64Array = _matas_grade[c]
+				p.append(ox)
+				p.append(oz)
+				p.append(rx * rx)
+				_matas_grade[c] = p
 
 # a touceira tem ~0,5 m de raio: com o pé fora da casa (ou pedra, móvel, piso) as folhas entravam pelo chão de dentro.
 # Agora o mato só nasce a mais de FOLGA_SOLIDO de qualquer peça que vira chão (olha em 8 pontos em volta).

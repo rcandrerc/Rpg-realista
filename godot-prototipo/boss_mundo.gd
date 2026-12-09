@@ -282,8 +282,12 @@ func _golpe(f: Dictionary, cor: Color, k: String) -> void:
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
-	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
-		Engine.get_meta("lentidao").ev("boss_mundo", t0_parte)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:boss_mundo", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("boss_mundo", t0_parte)
 
 func _process_parte(dt: float) -> void:
 	for i in range(avisos.size() - 1, -1, -1):

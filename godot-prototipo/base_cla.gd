@@ -637,6 +637,16 @@ func _cor_prev() -> void:
 	_prev_mat.albedo_color = Color(0.25, 1.0, 0.4, 0.85) if certo and _ver_ok else (Color(1.0, 0.3, 0.25, 0.85) if certo else Color(1.0, 0.9, 0.5, 0.7))
 
 func _process(dt: float) -> void:
+	var t0_parte := Time.get_ticks_usec()
+	_process_parte(dt)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:base_cla", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("base_cla", t0_parte)
+
+func _process_parte(dt: float) -> void:
 	_portas_saloes(dt)
 	_telhado_saloes(dt)
 	if not posicionando:

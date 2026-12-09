@@ -83,6 +83,16 @@ func _ready() -> void:
 	mat.set_shader_parameter("luz_min", float(_cfg.get("min", 0.0)))
 
 func _process(dt: float) -> void:
+	var t0_parte := Time.get_ticks_usec()
+	_process_parte(dt)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:dungeon", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("dungeon", t0_parte)
+
+func _process_parte(dt: float) -> void:
 	if m.heroi == null:
 		return
 	var hp: Vector3 = m.heroi.position

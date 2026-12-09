@@ -253,6 +253,14 @@ func _ao_fim() -> void:
 static func _mistura(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
 	return a.interpolate_with(b, f)
 
+# FPS (09/12, parte 19): no PC a 30 quadros por segundo o pano do herói custava ~1 ms por quadro (2 passos de ~0,5 ms),
+# no Poco deve passar de 2 ms. A conta é a mesma, número por número, na mesma ordem; só sai o que se repetia: o
+# comprimento de cada liga vezes a escala fica guardado enquanto a escala não muda, cada ponto é lido uma vez, o meio
+# empurrão da liga é feito uma vez para os dois pontos, e as linhas de baixo (peso 0 na forma de descanso) não fazem o
+# lerp que não mudava nada. A colisão está em _colidir.
+var _lce := PackedFloat64Array() # comprimento de cada liga x escala (a mesma conta: float do _lc vezes esc)
+var _lce_esc := NAN
+
 func _passo(M: Transform3D, esc: float) -> void:
 	_t += PASSO
 	# velocidade do corpo (meio da borda de cima), suavizada em ~0,3 s: liga o tremular devagar
@@ -274,20 +282,23 @@ func _passo(M: Transform3D, esc: float) -> void:
 	_alvo = alvo
 	_M_passo = M
 	_M_passo_inv = M.affine_inverse()
+	var tremor := _trem > 0.01
 	# velocidade do peito: o "vento" é o ar parado batendo no pano que anda junto com o corpo
 	for j in LINHAS:
 		for i in COLS:
 			var k := j * COLS + i
+			var pk := _p[k]
 			if j == 0:
-				_q[k] = _p[k]
+				_q[k] = pk
 				_p[k] = alvo[k]
 				continue
-			var v := (_p[k] - _q[k]) / PASSO
+			var dpq := pk - _q[k]
+			var v := dpq / PASSO
 			# normal da face (aproximada pela grade): o ar empurra só de frente para a face
 			var iu := mini(i + 1, COLS - 1)
 			var iv := maxi(i - 1, 0)
 			var du := _p[j * COLS + iu] - _p[j * COLS + iv]
-			var dv := _p[k] - _p[(j - 1) * COLS + i]
+			var dv := pk - _p[(j - 1) * COLS + i]
 			var nn := du.cross(dv)
 			var a := GRAVIDADE
 			if nn.length_squared() > 1e-8:
@@ -296,33 +307,44 @@ func _passo(M: Transform3D, esc: float) -> void:
 			# pano tremulando com a velocidade do CORPO (suavizada), crescendo e sumindo aos poucos. Antes dependia da
 			# velocidade de cada ponto passar de 1 m/s: ligava e desligava sozinho (André 2026-11-04: "treme
 			# rapidamente e depois para do nada", "vento do nada")
-			if _trem > 0.01:
+			if tremor:
 				var t := float(j) / (LINHAS - 1)
 				a += nn * (sin(_t * 7.0 + i * 0.9 - j * 1.4) + 0.5 * sin(_t * 4.3 - i * 0.6 + j * 0.8)) * _trem * 2.2 * t
-			var novo := _p[k] + (_p[k] - _q[k]) * amort + a * h2
-			_q[k] = _p[k]
-			_p[k] = novo
+			_q[k] = pk
+			_p[k] = pk + dpq * amort + a * h2
 	# ligas do pano (comprimento no mundo = da malha x escala do personagem)
 	var nl := _la.size()
+	if esc != _lce_esc or _lce.size() != _lc.size():
+		_lce_esc = esc
+		_lce.resize(_lc.size())
+		for l in _lc.size():
+			_lce[l] = _lc[l] * esc
 	for it in 3:
 		for l in nl:
 			var a := _la[l]
 			var b := _lb[l]
-			var d := _p[b] - _p[a]
+			var pa := _p[a]
+			var pb := _p[b]
+			var d := pb - pa
 			var len := d.length()
 			if len < 1e-6:
 				continue
-			var falta := (len - _lc[l] * esc) / len * _lk[l]
+			var falta := (len - _lce[l]) / len * _lk[l]
 			if a < COLS: # linha de cima presa
-				_p[b] -= d * falta
+				_p[b] = pb - d * falta
 			else:
-				_p[a] += d * (falta * 0.5)
-				_p[b] -= d * (falta * 0.5)
+				var meio := d * (falta * 0.5)
+				_p[a] = pa + meio
+				_p[b] = pb - meio
 		if it == 1:
 			_colidir()
 	# um pouco da forma de descanso perto dos ombros (o pano abraça os ombros e não vira lençol); embaixo é solto
-	for k in range(COLS, n):
-		_p[k] = _p[k].lerp(alvo[k], FORMA[k / COLS])
+	for j in range(1, LINHAS):
+		var w: float = FORMA[j]
+		if w == 0.0: # peso 0: o lerp devolvia o próprio ponto
+			continue
+		for k in range(j * COLS, mini((j + 1) * COLS, n)):
+			_p[k] = _p[k].lerp(alvo[k], w)
 	_colidir()
 
 # cápsulas no mundo, uma vez por quadro (os ossos já estão na pose final)
@@ -355,8 +377,48 @@ func _capsulas(s: Skeleton3D) -> Array:
 			caps.append([ge * e.get_bone_global_pose(c[1]).origin + Vector3(0, c[4], 0), ge * e.get_bone_global_pose(c[2]).origin + Vector3(0, c[4], 0), float(c[3]) * cresce, true])
 	return caps
 
+# as cápsulas do _caps prontas para a conta (as mesmas: a, b - a, o divisor da projeção, o raio) e uma esfera em volta
+# de cada uma com 1 cm de folga: ponto fora da esfera está longe da cápsula inteira e a conta completa diria "não
+# encosta" do mesmo jeito. Refeitas quando o _caps muda (uma vez por quadro).
+const CC_FOLGA := 0.01
+var _cc_de = null # o _caps de onde saíram
+var _cc_a := PackedVector3Array()
+var _cc_ab := PackedVector3Array()
+var _cc_den := PackedFloat64Array()
+var _cc_r := PackedFloat64Array()
+var _cc_lombo := PackedByteArray()
+var _cc_c := PackedVector3Array() # centro da esfera
+var _cc_e2 := PackedFloat64Array() # raio da esfera ao quadrado
+
+func _preparar_caps() -> void:
+	_cc_de = _caps
+	var nc := _caps.size()
+	_cc_a.resize(nc)
+	_cc_ab.resize(nc)
+	_cc_den.resize(nc)
+	_cc_r.resize(nc)
+	_cc_lombo.resize(nc)
+	_cc_c.resize(nc)
+	_cc_e2.resize(nc)
+	for i in nc:
+		var c: Array = _caps[i]
+		var a: Vector3 = c[0]
+		var ab: Vector3 = c[1] - a
+		var r: float = c[2]
+		_cc_a[i] = a
+		_cc_ab[i] = ab
+		_cc_den[i] = maxf(ab.length_squared(), 1e-6)
+		_cc_r[i] = r
+		_cc_lombo[i] = 1 if c.size() > 3 else 0
+		_cc_c[i] = a + ab * 0.5
+		var e := ab.length() * 0.5 + absf(r) + CC_FOLGA
+		_cc_e2[i] = e * e
+
 func _colidir() -> void:
-	var caps := _caps
+	if not is_same(_cc_de, _caps):
+		_preparar_caps()
+	var nc := _cc_a.size()
+	var na := _alvo.size()
 	for k in range(COLS, base.size()):
 		var p := _p[k]
 		# o ar não levanta a barra acima da linha dos ombros (antes, montada, a capa apontava para o céu)
@@ -364,20 +426,22 @@ func _colidir() -> void:
 		# ...mas nunca abaixo da própria forma de descanso: montada, com o tronco deitado, as linhas dos ombros ficam
 		# mais altas que a borda de cima; o teto as puxava para baixo e o corpo as empurrava de volta, e o pano
 		# esticava (André 2026-11-12: "toda vez que eu vou montar a capa dá uma esticada")
-		if _alvo.size() > k:
+		if na > k:
 			teto = maxf(teto, _alvo[k].y + 0.04)
 		if p.y > teto:
 			p.y = teto
-		for c in caps:
-			var a: Vector3 = c[0]
-			var ab: Vector3 = c[1] - a
-			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		for ci in nc:
+			if (p - _cc_c[ci]).length_squared() > _cc_e2[ci]:
+				continue # longe da cápsula inteira
+			var a := _cc_a[ci]
+			var ab := _cc_ab[ci]
+			var t := clampf((p - a).dot(ab) / _cc_den[ci], 0.0, 1.0)
 			var perto := a + ab * t
 			var d := p - perto
-			var r: float = c[2]
+			var r := _cc_r[ci]
 			var l2 := d.length_squared()
 			if l2 < r * r:
-				if c.size() > 3 and d.y < 0.0: # lombo do lobo: o pano sai por cima
+				if _cc_lombo[ci] == 1 and d.y < 0.0: # lombo do lobo: o pano sai por cima
 					d.y = -d.y
 				var l := sqrt(l2)
 				p = perto + (d / l * r if l > 1e-5 else Vector3.UP * r)

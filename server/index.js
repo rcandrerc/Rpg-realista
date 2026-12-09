@@ -914,7 +914,8 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 // (term 0-6, folga, bat °C) e nós na cena; dnos/dres = nós e recursos que entraram ou saíram no segundo ruim
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
 const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
-  'rx', 'tx']; // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
+  'rx', 'tx', // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
+  'pausa']; // pausa (2026-12-09, FPS parte 22): 1 = um quadro desse segundo atravessou o app parado pelo Android (não é travada)
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -928,7 +929,9 @@ const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', '
   'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
   // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
   // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
-  'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot'];
+  'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot',
+  // os outros nós com script somados (2026-12-09, FPS parte 21): mato, construção, HUD, efeitos... (os maiores em nos_pt)
+  'pt_nos'];
 // o que pesou no segundo ruim (lentidao.gd ev): {nome: [vezes, ms]}, no máximo 8 nomes curtos
 function eventosLentidao(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -1019,6 +1022,12 @@ function guardarLentidao(c, e, sala) {
       const pt = {};
       for (const [k, v] of Object.entries(e.partes).slice(0, 10)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) pt[k] = Math.round(v);
       if (Object.keys(pt).length) r.partes = pt;
+    }
+    // µs médios por quadro dos outros nós com script (2026-12-09, FPS parte 21): os 10 maiores, como as partes
+    if (e.nos_pt && typeof e.nos_pt === 'object' && !Array.isArray(e.nos_pt)) {
+      const np = {};
+      for (const [k, v] of Object.entries(e.nos_pt).slice(0, 10)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) np[k] = Math.round(v);
+      if (Object.keys(np).length) r.nos_pt = np;
     }
     aparelhoLentidao(e, r);
     resumos.push(r);

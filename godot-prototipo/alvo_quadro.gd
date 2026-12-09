@@ -96,7 +96,17 @@ func _do_alvo() -> Dictionary:
 	return {"nome": nome if nome != "" else Idioma.frase("Inimigo"), "nivel": nv, "vida": v, "max": mx,
 		"cor": m.cor_nivel(nv) if nv > 0 else Color(1, 1, 1)}
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	var t0_parte := Time.get_ticks_usec()
+	_process_parte(dt)
+	var L_parte = Engine.get_meta("lentidao", null) # quadro lento e a soma por quadro (lentidao.gd; a soma: FPS parte 21)
+	if L_parte:
+		var us_parte := Time.get_ticks_usec() - t0_parte
+		L_parte.soma("n:alvo_quadro", us_parte)
+		if us_parte >= 1000:
+			L_parte.ev("alvo_quadro", t0_parte)
+
+func _process_parte(_dt: float) -> void:
 	if tela == null:
 		return
 	var d := _dados()
