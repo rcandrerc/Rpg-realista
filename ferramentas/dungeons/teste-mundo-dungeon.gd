@@ -1,8 +1,8 @@
 extends SceneTree
-# Dungeon = outro mundo (André 2026-12-08), no app de verdade ligado no servidor de teste (servidor-foto.mjs): o herói
-# usa o passe da Coração de Cristal, anda até a boca (o mundo de cima ainda na tela), pisa no poço (o mundo de cima some:
-# chão, relevo, vila, sol), anda pelos salões, sai pelo botão Sair da dungeon (tudo volta), entra de novo, desce o poço e
-# sobe pela corda (tudo volta). Conta as chamadas de desenho antes e depois. Sai com 1 se algo falhou.
+# Dungeon = MUNDO SEPARADO (André 2026-12-09), no app de verdade ligado no servidor de teste (servidor-foto.mjs): o herói
+# usa o passe da Coração de Cristal na frente do selo e vai direto para o salão 1 atrás da tela "Entrando na dungeon..."
+# (o mundo de cima some: chão, relevo, vila, sol), anda pelos salões, sai pelo botão Sair da dungeon (tudo volta) e entra
+# de novo pelo selo. Conta as chamadas de desenho antes e depois. Sai com 1 se algo falhou.
 # Uso:
 #   ROBO_TESTE=x DADOS=/tmp/dados PORT=2567 node ferramentas/dungeons/servidor-foto.mjs &
 #   RPG_SESSAO=<sessão de POST /conta/robo {teste:x}> RPG_SERVIDOR=http://localhost:2567 xvfb-run -a godot --path godot-prototipo \
@@ -81,23 +81,29 @@ func esperar_ate(f: Callable, quadros: int) -> bool:
 		await esperar(1)
 	return f.call()
 
-func passe_e_boca(A: Array) -> void:
+var viu_tela := false
+var t_tela := 0
+
+func passe_entra(A: Array) -> void:
 	var porta := float(D.porta)
 	var sp := amostra(A, porta - 3.0)
 	var sv := amostra(A, porta + 1.0)
 	por(sp, sv)
 	await esperar(30)
+	viu_tela = false
+	var t0 := Time.get_ticks_msec()
 	m.rede("item", {"acao": "usar_passe"})
-	await esperar_ate(func(): return m.mov.selo_aberto, 300)
-	ok(m.mov.selo_aberto, "o selo abriu")
-	await andar(sp, amostra(A, float(A[A.size() - 1].s)))
-	await andar(m.heroi.position, no_pos(0))
-	await esperar(30)
-
-func descer() -> void:
-	var dp := Vector3(float(D.poco.desce.x), float(D.poco.desce.y), float(D.poco.desce.z))
-	await andar(m.heroi.position, dp, 3.0)
-	await esperar_ate(func(): return m.heroi.position.distance_to(Vector3(float(D.poco.chega.x), float(D.poco.chega.y), float(D.poco.chega.z))) < 6.0, 300)
+	for i in 600:
+		await esperar(1)
+		if m.mundo_dg._texto.visible:
+			viu_tela = true
+		if m.mundo_dg._fase == 0 and m.mundo_dg.ativo:
+			break
+	t_tela = Time.get_ticks_msec() - t0
+	var hp: Vector3 = m.heroi.position
+	var s1 := no_pos(1)
+	ok(m.mov.na_dungeon(hp.x, hp.z, hp.y) and Vector2(hp.x - s1.x, hp.z - s1.z).length() < float(D.nos[1].r) + 3.0, "o selo levou o herói direto para o salão 1")
+	ok(viu_tela, "a tela 'Entrando na dungeon...' apareceu (%d ms do passe até a tela clarear)" % t_tela)
 
 func _initialize() -> void:
 	root.size = Vector2i(640, 360)
@@ -125,16 +131,17 @@ func _initialize() -> void:
 		if str(t.id) == str(D.tunel):
 			A = t.A
 	await esperar(60)
-	# 1) fora: o mundo de cima na tela
-	await passe_e_boca(A)
-	ok(not m.mundo_dg.ativo and mundo_aparece(), "na boca do poço o mundo de cima continua (o túnel aparece)")
+	# 1) fora, na frente do selo: o mundo de cima na tela
+	por(amostra(A, float(D.porta) - 3.0), amostra(A, float(D.porta) + 1.0))
+	await esperar(60)
+	ok(not m.mundo_dg.ativo and mundo_aparece(), "na frente do selo o mundo de cima está na tela")
 	var d_cima := await desenhos()
-	await foto("1-boca")
-	# 2) desce o poço: outro mundo
-	await descer()
-	ok(await esperar_ate(mundo_sumiu, 120), "desceu o poço: chão, relevo, vila e sol sumiram")
+	await foto("1-selo")
+	# 2) usa o passe: outro mundo, já no salão 1
+	await passe_entra(A)
+	ok(mundo_sumiu(), "entrou: chão, relevo, vila e sol sumiram")
 	var d_baixo := await desenhos()
-	print("chamadas de desenho: na boca %d, no salão 1 %d" % [d_cima, d_baixo])
+	print("chamadas de desenho: no selo %d, no salão 1 %d" % [d_cima, d_baixo])
 	await foto("2-salao1")
 	# anda pelos salões: continua no outro mundo; quem está lá em cima some
 	await andar(m.heroi.position, no_pos(2))
@@ -175,14 +182,10 @@ func _initialize() -> void:
 	ok(await esperar_ate(func(): return not m.mundo_dg.ativo and mundo_aparece() and not m.mov.na_dungeon(m.heroi.position.x, m.heroi.position.z, m.heroi.position.y), 300), "o botão tirou o herói e o mundo de cima voltou")
 	ok(not m.mov.selo_aberto, "fora do selo (a entrada fechou)")
 	await foto("4-saiu")
-	# 4) entra de novo (de graça, a corrida segue), desce e sobe pela corda
+	# 4) entra de novo pelo selo (de graça, a corrida segue): direto para dentro outra vez
 	await esperar(60)
-	await passe_e_boca(A)
-	await descer()
-	ok(await esperar_ate(mundo_sumiu, 120), "entrou de novo: outro mundo")
-	var corda := Vector3(float(D.poco.sobe.x), float(D.poco.sobe.y), float(D.poco.sobe.z))
-	await andar(m.heroi.position, corda, 2.0)
-	ok(await esperar_ate(func(): return not m.mundo_dg.ativo and mundo_aparece(), 300), "subiu pela corda: o mundo de cima voltou")
-	await foto("5-corda")
+	await passe_entra(A)
+	ok(mundo_sumiu(), "entrou de novo: outro mundo")
+	await foto("5-de-novo")
 	print("FALHAS ", falhas)
 	quit(1 if falhas > 0 else 0)

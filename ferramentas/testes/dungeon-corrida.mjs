@@ -27,7 +27,9 @@ passe(a);
 s.item('A', { acao: 'usar_passe' });
 const C = s.corridaDe(a);
 ok(!!a.caverna && !!C && C.n === 2 && !a.prog.mochila.some((o) => o?.k === 'passe_caverna'), 'o líder gastou o passe e abriu a corrida do time (2 no time)');
-s.item('B', { acao: 'usar_passe' });
+// mundo separado (André 2026-12-09): o time inteiro aparece no salão 1, sem descer andando
+const noSalao1 = (j) => s.naDungeon(j) && Math.hypot(j.x - D.nos[1].x, j.z - D.nos[1].z) < D.nos[1].r;
+ok(noSalao1(a) && noSalao1(b), 'o líder abriu o selo: ele e o do time aparecem no salão 1');
 ok(!!b.caverna && b.corrida === C.id && b.prog.mochila.some((o) => o?.k === 'passe_caverna'), 'o do time entrou de graça (o passe dele ficou)');
 ok(s.alemDoSelo(D.nos[3].x, D.nos[3].z, D.nos[3].y + 1) && s.naCaverna({ x: D.nos[3].x, z: D.nos[3].z, y: D.nos[3].y }), 'a dungeon conta como além do selo e caverna');
 
@@ -40,11 +42,10 @@ x.time = null;
 
 // 3) onda 1 nasce quando o time chega no salão 1 e fica na grade
 const antes = s.inimigos.length;
-no(a, 0); no(b, 0, 1.5);
-for (let t = 0; t < 10; t++) s.passo(0.05);
-ok(C.mobs.size === 0, 'na boca nada nasce');
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 10; t++) s.passo(0.05);
+ok(C.mobs.size === 0, 'logo na chegada nada nasce (uns segundos de calma: a tela de entrada)');
+for (let t = 0; t < 20 * (CORRIDA.calma ?? 6); t++) s.passo(0.05);
 const onda1 = [...C.mobs];
 const q1 = DUNGEON_MONTANHA.corrida.ondas[0].m.reduce((t, [, q]) => t + Math.max(1, Math.round(q * CORRIDA.mult[1])), 0); // D1 v2: a onda 1 vem dos dados
 ok(onda1.length === q1 && onda1.every((e) => e.cr === C.id && e.v >= s.vCorrida && e.v < s.vCorrida + CORRIDA.vagas), `onda 1: ${onda1.length} monstros da corrida com v próprio`);

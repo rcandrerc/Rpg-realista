@@ -6,7 +6,7 @@
 // Uso: node ferramentas/testes/dungeon-andar.mjs [id...]   (sem id: forja, velados e montanha)
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
-import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS, CORRIDA } from '../../shared/index.js';
 import { noDungeon } from '../../shared/dungeon.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +28,7 @@ for (const x of s.recrutasNoMundo(j)) { x.amiga.x = j.x + 1; x.amiga.z = j.z; s.
 seg(s, 20);
 REPUTACAO.tipos = ['dungeon']; s.aceitarMissaoRep(j, 'chama'); const A = j.prog.repA;
 const def = DUNGEONS.find((o) => o.id === ID); A.dg = ID; A.lugar = def.nome;
-seg(s, 15); s.levarAoSeloMissaoRep(j, def, A); seg(s, 2); s.item?.('J', { acao: 'usar_passe' });
+seg(s, 15); s.levarAoSeloMissaoRep(j, def, A);
 const D = s.gradeDungeon(ID);
 const C = s.corridas?.get(j.corrida);
 if (!C) { console.error('FALHOU', ID, 'sem corrida'); process.exit(1); }
@@ -53,8 +53,8 @@ function rota(xa, za, xb, zb) {
   const c = []; for (let u = b; u !== -1; u = pai.get(u)) c.unshift([D.x0 + (u % D.nx) * P, D.z0 + ((u / D.nx) | 0) * P]);
   return c.filter((_, i) => i % 1 === 0);
 }
-// começa na boca (dentro do selo)
-const c0 = s.pontoNoSalao(D, D.nos[0], 0, 0.3); for (const a of [j, ...time()]) Object.assign(a, { x: c0.x + (a === j ? 0 : 1), y: c0.y, z: c0.z }); seg(s, 5);
+// mundo separado (André 2026-12-09): o selo já levou o time inteiro ao salão 1; espera a calma da chegada
+seg(s, (CORRIDA.calma ?? 6) + 1);
 let recusas = 0, x = j.x, z = j.z; const parados = [], mobsParados = [], sumiram = new Set(), longe = [];
 for (const k of cam) {
   const n = D.nos[k];

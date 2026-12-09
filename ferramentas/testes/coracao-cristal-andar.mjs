@@ -18,18 +18,15 @@ if (A.dg !== 'cristal') { A.dg = 'cristal'; A.lugar = def.nome; }
 for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
 s.levarAoSeloMissaoRep(j, def, A);
 for (let i = 0; i < 20 * 2; i++) s.passo(0.05);
-s.item?.('J', { acao: 'usar_passe' });
 const D = s.gradeDungeon('cristal');
-const c0 = s.pontoNoSalao(D, D.nos[0], 0, 0.3); Object.assign(j, { x: c0.x, y: c0.y, z: c0.z });
 for (let i = 0; i < 20 * 20; i++) s.passo(0.05);
 const C = s.corridas?.get(j.corrida);
 ok(!!C, 'a corrida abriu');
 const time = () => [...C.membros].map((id) => s.jogadores.get(id)).filter((b) => b && b !== j);
-// todos descem o poço (o herói pisa; quem está perto vai junto)
-const P = D.poco; Object.assign(j, { x: P.desce.x, y: P.desce.y, z: P.desce.z });
-for (let i = 0; i < 20 * 3; i++) s.passo(0.05);
-const embaixo = time().filter((b) => s.naDungeon(b) && Math.hypot(b.x - P.chega.x, b.z - P.chega.z) < 15);
-ok(Math.hypot(j.x - P.chega.x, j.z - P.chega.z) < 3 && embaixo.length === time().length, `o poço levou o herói e o time (${embaixo.length} de ${time().length})`);
+// mundo separado: o selo já pôs o herói e o time dentro do salão 1
+const S1 = D.nos[1];
+const dentro = time().filter((b) => s.naDungeon(b) && Math.hypot(b.x - S1.x, b.z - S1.z) < S1.r + 3);
+ok(s.naDungeon(j) && Math.hypot(j.x - S1.x, j.z - S1.z) < S1.r + 3 && dentro.length === time().length, `o selo levou o herói e o time ao salão 1 (${dentro.length} de ${time().length})`);
 j.vida = j.vidaMax = 1e9; for (const b of time()) b.vida = b.vidaMax = 1e9;
 // anda pelo app: do salão 1 ao Coração pelo meio das galerias, 0,45 m por pacote, 10 pacotes por segundo
 let recusas = 0, saiu = 0, pior = 0, voando = 0, longe = 0, lutaram = 0; const calados = [];
@@ -66,7 +63,7 @@ const perto = time().filter((b) => !b.morto && Math.hypot(b.x - j.x, b.z - j.z) 
 ok(perto === time().filter((b) => !b.morto).length, `o time chegou junto no Coração (${perto} perto)`);
 ok(!!C.chefe, 'o Titã acordou');
 ok(!calados.length, `os bots do time lutam em toda sala com onda (${lutaram} salas; parados em ${calados.join(', ') || 'nenhuma'})`);
-// quem do time ficou lá em cima (na boca) desce sozinho quando o jogador já está lá embaixo
-{ const b = time()[0], B = D.nos[0]; Object.assign(b, { x: B.x + 1, z: B.z, y: B.y, corrida: null }); b.pocoT = 0;
+// mundo separado: um bot do time jogado lá fora (em cima do selo) volta sozinho para dentro
+{ const b = time()[0], B = D.nos[0]; Object.assign(b, { x: B.x + 1, z: B.z, y: B.y });
   for (let i = 0; i < 20 * 2; i++) s.passo(0.05);
-  ok(s.naDungeon(b) && Math.hypot(b.x - B.x, b.z - B.z) > 60 && b.corrida === C.id, `o bot que ficou na boca desceu o poço (${Math.hypot(b.x - P.chega.x, b.z - P.chega.z).toFixed(1)} m da chegada)`); }
+  ok(s.naDungeon(b) && b.corrida === C.id, `o bot jogado para fora voltou para dentro da dungeon (${Math.hypot(b.x - B.x, b.z - B.z).toFixed(1)} m do selo)`); }

@@ -122,6 +122,10 @@ func _process_parte(dt: float) -> void:
 		while not _fila.is_empty() and Time.get_ticks_usec() - t0 < 3000:
 			_montar(_fila.pop_front())
 
+# a tela de entrada (mundo_dungeon.gd) espera isto: o labirinto perto do herói já montado
+func pronto() -> bool:
+	return ativa and _fila.is_empty() and not _pedacos.is_empty()
+
 func _escolher(hp: Vector3) -> void:
 	var ps: float = float(D.passo) * PEDACO
 	var ni := int(ceil(float(D.nx) / PEDACO))

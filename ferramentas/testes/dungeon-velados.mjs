@@ -34,9 +34,10 @@ ok(G.passe.usa.fragmento === 40 && G.passe.usa.selo_partido === 3 && G.passe.usa
     for (let k = 0; k <= n; k++) if (!noDungeon(D, A.x + (B.x - A.x) * k / n, A.z + (B.z - A.z) * k / n)) buraco++;
   }
   // os becos sem saída saíram (André 2026-12-09: "todas as dungeons iguais", como a Coração; DUNGEONS semParkour)
-  ok(buraco === 0 && D.nos.every((q) => q.tipo === 'fora' || noDungeon(D, q.x, q.z)), 'chão em todos os salões e corredores');
-  const A = D.nos[0], B = D.nos[D.arestas[0].b], d = Math.hypot(B.x - A.x, B.z - A.z);
-  ok(Math.atan2(Math.abs(B.y - A.y), d) * 180 / Math.PI <= 26, 'a descida da boca é rampa andável (zigue-zague)');
+  ok(buraco === 0 && D.nos.every((q) => q.r <= 0 || noDungeon(D, q.x, q.z)), 'chão em todos os salões e corredores');
+  // mundo separado (André 2026-12-09): a boca não é cavada; nada liga a dungeon ao túnel da gruta
+  const f = T.amostras[T.amostras.length - 1];
+  ok(!noDungeon(D, D.nos[0].x, D.nos[0].z) && !noDungeon(D, f.x, f.z) && D.arestas.every((e) => e.a !== 0 && e.b !== 0), 'sem boca nem descida: a dungeon é fechada na rocha');
 }
 
 const s = new Simulacao(MAPA_CLAREIRA);
@@ -65,10 +66,9 @@ dar(a, 'fragmento', 40); dar(a, 'selo_partido', 3); dar(a, 'barra_aco', 6);
 av = avisos(() => s.item('A', { acao: 'usar_passe' }));
 const C = s.corridaDe(a);
 ok(!!a.caverna && C?.def === G && qt(a, 'fragmento') === 0 && qt(a, 'selo_partido') === 0 && qt(a, 'barra_aco') === 0, 'o selo consumiu o material e abriu a corrida da Toca: ' + av);
-s.item('B', { acao: 'usar_passe' });
-ok(!!b.caverna && b.corrida === C.id, 'o do time entrou de graça');
+ok(!!b.caverna && b.corrida === C.id && s.naDungeon(a) && s.naDungeon(b), 'o selo levou o time inteiro para dentro (o do time de graça)');
 for (let t = 0; t < 40; t++) s.passo(0.05);
-ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'parado na frente do selo aberto, a entrada continua valendo');
+ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'lá dentro, a entrada continua valendo');
 // 6) com o passe pronto ele é gasto (e o material fica)
 {
   const s2 = new Simulacao(MAPA_CLAREIRA), c = s2.adicionarJogador('C', 'Caio', null, { conta: 9 }); c.prog.nivel = 46;
@@ -77,12 +77,11 @@ ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'parado na frente do selo a
   ok(!!c.caverna && qt(c, 'passe_velados') === 0 && qt(c, 'fragmento') === 40, 'com o Passe da Toca, gasta o passe e não o material');
 }
 
-// 7) ondas: nada na boca; a 1ª nasce no salão 1, no chão da grade
-no(a, 0); no(b, 0, 1.5);
-for (let t = 0; t < 10; t++) s.passo(0.05);
-ok(C.mobs.size === 0, 'na boca nada nasce');
+// 7) ondas: calma na chegada; a 1ª nasce no salão 1, no chão da grade
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 10; t++) s.passo(0.05);
+ok(C.mobs.size === 0, 'logo na chegada nada nasce');
+for (let t = 0; t < 20 * (CORRIDA.calma ?? 6); t++) s.passo(0.05);
 const onda1 = [...C.mobs];
 ok(onda1.length > 0 && onda1.every((e) => G.corrida.ondas[0].m.some(([t]) => t === e.tipo) && e.cr === C.id && Math.abs(noDungeon(D, e.x, e.z).y - e.y) < 0.05), `onda 1: ${onda1.length} lobos e maws da corrida no chão da Toca`);
 for (const e of onda1) s.ferir(e, 1e7, a);

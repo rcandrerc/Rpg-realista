@@ -59,11 +59,8 @@ ok(D.arestas.every((e) => e.larg >= 9), `galerias largas (menor ${Math.min(...D.
   }
   ok(pior >= 6, `rocha por cima (pior ${pior.toFixed(1)} m)`);
 }
-// poço: a chegada e a corda no chão do salão 1
-{
-  const P = D.poco, c = noDungeon(D, P.chega.x, P.chega.z), s = noDungeon(D, P.sobe.x, P.sobe.z);
-  ok(c && s && Math.abs(c.y - D.nos[1].y) < 0.6 && Math.abs(s.y - D.nos[1].y) < 0.8, 'o poço chega no salão 1 e a corda fica no chão dele');
-}
+// mundo separado (André 2026-12-09): sem poço e sem boca; o selo leva o time ao salão 1
+ok(D.poco === null && !noDungeon(D, D.nos[0].x, D.nos[0].z) && D.arestas.every((e) => e.a !== 0 && e.b !== 0), 'sem poço nem boca: a dungeon é fechada na rocha');
 // ondas e fogueiras
 {
   const comOnda = new Set(cr.ondas.map((w) => w.no));
