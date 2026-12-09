@@ -1,0 +1,18 @@
+// Carrinho da escolta quebrado no PvP do lado do mercador de entrega (André 2026-12-09: "o que mais dá problema são os
+// carrinhos quebrados... a missão fica parada e não avisa nada"). Achado no simulador (semente 502): os packs caíam, o líder
+// via o carrinho vazio e fechava a caravana como entregue sem pack nenhum; a missão falhava com "a caravana chegou, mas você
+// não estava junto" com o jogador ali consertando. Agora espera o conserto e, consertado, descarrega e cumpre.
+// Roda o simulador das missões nessa rodada e em mais 4 com o carrinho quebrando (em qualquer fase, até 3 vezes): toda
+// rodada tem de acabar com aviso e fim (cumpriu, ou falhou com o motivo), nunca parada calada.
+// Uso: node ferramentas/testes/escolta-quebra-na-entrega.mjs
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const sim = fileURLToPath(new URL('../simular-missoes/rodar.mjs', import.meta.url));
+const rodar = (n, sem) => execFileSync(process.execPath, [sim, String(n), String(sem), 'escolta'], { env: { ...process.env, PVP: '1', MAL: 'quebra' }, encoding: 'utf8', maxBuffer: 1 << 26 });
+const a = rodar(1, 502), l = a.split('\n').find((x) => /sem=502/.test(x)) || '';
+ok(/quebrou 1x em entregar/.test(l), 'o carrinho quebrou do lado do mercador de entrega (semente 502)');
+ok(/-> cumpriu/.test(l) && /consertou/.test(l), `consertado, descarregou e cumpriu (${l.split('->')[1]?.trim().slice(0, 60)})`);
+const b = rodar(4, 503);
+ok(/FIM 4 rodadas, 0 com furo/.test(b), 'mais 4 rodadas com o carrinho quebrando: nenhuma parada calada nem sem aviso');
+for (const x of b.split('\n').filter((y) => /sem=/.test(y))) console.log('   ', x.replace(/\s+caravana\s*$/, '').slice(0, 160));
