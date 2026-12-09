@@ -259,6 +259,7 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	env.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new()
 	we.environment = env
+	env_atual = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
 	if not escuro:
@@ -284,6 +285,7 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 # ================= dia e noite =================
 # k: 0..1 do ciclo (0 = manhã). Dia longo, pôr do sol, noite azulada (sempre dá para ver) e amanhecer.
 var _ceu: ProceduralSkyMaterial
+var env_atual: Environment = null
 var _env: Environment
 var _sol: DirectionalLight3D
 var _base := {}

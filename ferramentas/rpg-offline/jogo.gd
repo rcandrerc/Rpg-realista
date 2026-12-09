@@ -155,6 +155,20 @@ func _ready() -> void:
 	cam_pitch = -0.08
 	ui.abrir_titulo()
 
+# ao cair, o mundo perde a cor e escurece um pouco; volta ao renascer
+var _cinza := 0.0
+func _cinza_morte(dt: float) -> void:
+	var alvo_c := 1.0 if heroi.morto else 0.0
+	if is_equal_approx(_cinza, alvo_c):
+		return
+	_cinza = move_toward(_cinza, alvo_c, dt * (1.6 if heroi.morto else 2.5))
+	var en = mapa.get("env_atual")
+	if en is Environment:
+		en.adjustment_saturation = lerp(1.15, 0.12, _cinza)
+		en.adjustment_brightness = lerp(1.0, 0.72, _cinza)
+	if _cinza == 0.0 and hud:
+		hud._ret_t = -99.0  # retrato do canto volta a ter cor na hora
+
 func som(n: String, tom := 1.0) -> void:
 	if sons.has(n) and E.s.get("sons_on", true):
 		var p: AudioStreamPlayer = sons[n]
@@ -1162,6 +1176,7 @@ func _process(dt: float) -> void:
 		if float(E.s.descansado) <= 0.0:
 			E.aviso("O bônus Descansado acabou", Color(0.85, 0.8, 0.7))
 	var st := E.stats()
+	_cinza_morte(dt)
 	if heroi.morto:
 		if t > morto_ate:
 			_renascer()
