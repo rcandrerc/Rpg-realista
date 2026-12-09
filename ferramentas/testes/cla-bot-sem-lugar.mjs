@@ -43,7 +43,7 @@ ok(!s.faltaCarroNpc(C, E, L).tecido, 'com 10 tecidos: não pede mais');
   const { mercadoConta, mercadoK } = await import('../../shared/transporte.js');
   L.prog.carrinho = { lv: 1, comb: 0 }; L.prog.pkD = {};
   const k1 = s.packAlvoNpc(L);
-  ok(['metal', 'couro'].includes(k1), `Geada: escolhe entre os packs do lado dela (${k1})`);
+  ok(['metal', 'couro', 'carne', 'cobre'].includes(k1), `Geada: escolhe entre os packs do lado dela (${k1})`);
   const ms = s.mercadoresPack().filter((m) => m.raca === 'geada');
   for (let i = 0; i < 40; i++) for (const m of ms) mercadoConta(L.prog, m.id, k1); // o preço do pack dele cai até o mínimo
   // regra F (André 2026-12-02): a queda é de todos os packs juntos; o líder segue no que paga mais por trabalho

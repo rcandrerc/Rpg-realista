@@ -144,6 +144,9 @@ if (L2) {
   j5.criando = false; j5.x = -24; j5.z = 111; j5.prog.ouro = 5000;
   s.comprarLote('E', { x0: -28, z0: 107, x1: -20, z1: 115 }); ev();
   const L5 = s.loteDe(j5), p5 = j5.prog;
+  // 2026-12-09 (packs iguais Chama x Geada): o Abel faz Carne Defumada e a c3 está desligada; para testar o legume que vem
+  // pela receita (milho do pão de milho), o Abel volta a fazer o Doce de Abóbora só neste trecho
+  const abel = s.mapa.npcs.find((o) => o.id === 'm_abobora'), merch0 = abel.merch; abel.merch = 'abobora';
   if (L5) {
     p5.mochila.fill(null); p5.mochila[0] = { k: 'enxada', n: 1 }; p5.mochila[1] = { k: 'semente_milho', n: 6 };
     p5.hist = { v: 2, p: idx('c3'), ac: true, e: etapasDe(M('c3')).findIndex((E) => E.ev === 'pack'), n: 0, m: 0, hz: { m: 'c3', u: { abobora: 4, milho: 4, rabanete: 6 } } };
@@ -154,6 +157,7 @@ if (L2) {
     // 2 packs refeitos: 4 pães de milho = 8 milhos = 4 pés (colheita mínima 2); o 5º e o 6º crescem normal
     ok(prontas === 4, `refazendo os packs: o milho dos pães cresce pela missão, só o que falta (${prontas}/6)`);
   } else ok(false, 'quinto lote');
+  abel.merch = merch0;
 }
 
 // André 2026-11-17 (print, versão 2497): dez pés de milho em 0% e 45% e a etapa esperando "milho crescendo": o que o
