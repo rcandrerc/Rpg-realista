@@ -3115,12 +3115,33 @@ func preco_terreno(R: Dictionary) -> int:
 	return int((float(R.x1) - float(R.x0)) * (float(R.z1) - float(R.z0))) * int(D.lote.precoBloco)
 
 # FASE 3: a vila de terrenos de um ponto ({} fora de todas); a mesma conta do servidor (shared/dados.js vilaEm)
+# FPS (09/12, parte 23; perfil no PC: ~20 µs por quadro, a conta do ângulo em cada vila): o raio de uma vila em qualquer
+# direção nunca passa do teto dela (Andar: o maior de rx e rz vezes as ondas, com folga); mais longe que o teto, nem faz a
+# conta do ângulo. A mesma resposta de antes
+var _tetos_vilas := PackedFloat64Array()
+var _vilas_ref = null
 func vila_em(x: float, z: float) -> Dictionary:
-	for V in vilas:
+	if not is_same(vilas, _vilas_ref) or _tetos_vilas.size() != vilas.size():
+		_vilas_ref = vilas
+		_tetos_vilas.resize(vilas.size())
+		for i in vilas.size():
+			_tetos_vilas[i] = _teto_area(vilas[i].area)
+	for i in vilas.size():
+		var V: Dictionary = vilas[i]
 		var A: Dictionary = V.area
-		if Vector2(x - float(A.x), z - float(A.z)).length() <= Andar.raio_na_direcao(A, atan2(z - float(A.z), x - float(A.x))):
+		var d := Vector2(x - float(A.x), z - float(A.z)).length()
+		if d > _tetos_vilas[i]:
+			continue
+		if d <= Andar.raio_na_direcao(A, atan2(z - float(A.z), x - float(A.x))):
 			return V
 	return {}
+
+static func _teto_area(A: Dictionary) -> float:
+	var t: float = float(A.get("r", 0.0)) if not A.has("rx") else maxf(float(A.rx), float(A.rz))
+	if A.has("rx"):
+		for l in A.get("lobos", []):
+			t *= 1.0 + absf(float(l[1]))
+	return t * 1.001 + 0.05
 
 func dentro_das_terras(x: float, z: float, folga := 0.0, V := {}) -> bool:
 	var A: Dictionary = (V if not V.is_empty() else terras).get("area", {})
