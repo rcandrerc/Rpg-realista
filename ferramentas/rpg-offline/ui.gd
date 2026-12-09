@@ -1619,48 +1619,69 @@ func _j_cacadas() -> void:
 	var bc := _botao("Tocar o sino" if falta_c == 0 else "Volta em %dh %02dmin" % [falta_c / 3600, (falta_c / 60) % 60], jogo.comecar_cerco, nv_ok and falta_c == 0 and jogo.lugar == "vila" and jogo.cerco.is_empty())
 	bc.custom_minimum_size = Vector2(200, 50)
 	lc.add_child(bc)
+	# cartazes de caçada pregados no quadro: figura grande, pedido, progresso, prêmio e botão
 	var lc_l := _rolagem(v)
+	var gr := _grade_simples(lc_l, 3)
 	for m in c.lista:
-		var linha := _cartao()
-		lc_l.add_child(linha.get_parent())
-		linha.add_child(_fig_cacada(m))
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(info)
-		if String(m.get("tipo", "")) == "entregar":
-			var tem: int = E.qtd_total(String(m.alvo))
-			var pode: bool = not m.pego and tem >= int(m.qtd)
-			info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if pode else TEXTO))
-			var pe := E.premio_cacada(m)
-			var le := HBoxContainer.new()
-			le.add_theme_constant_override("separation", 14)
-			info.add_child(le)
-			le.add_child(_rotulo("Você tem %d / %d" % [mini(tem, int(m.qtd)), int(m.qtd)], 16, Color(0.8, 0.75, 0.65)))
-			le.add_child(_chips_premio(pe.xp * 1.5, int(pe.ouro * 1.5), pe.itens))
-			var be := _botao("Entregue" if m.pego else "Entregar", _entregar.bind(m), pode)
-			be.custom_minimum_size = Vector2(190, 54)
-			linha.add_child(be)
-			continue
-		info.add_child(_rotulo(String(m.t), 21, Color(0.6, 1.0, 0.6) if m.feito and not m.pego else TEXTO))
-		var p := E.premio_cacada(m)
-		var lp := HBoxContainer.new()
-		lp.add_theme_constant_override("separation", 14)
-		info.add_child(lp)
-		lp.add_child(_rotulo("%d / %d" % [int(m.prog), int(m.qtd)], 16, Color(0.8, 0.75, 0.65)))
-		lp.add_child(_chips_premio(p.xp, int(p.ouro), p.itens))
-		var pb_c := ProgressBar.new()
-		pb_c.custom_minimum_size = Vector2(300, 8)
-		pb_c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		pb_c.show_percentage = false
-		pb_c.max_value = maxf(1.0, float(m.qtd))
-		pb_c.value = float(m.prog)
-		info.add_child(pb_c)
-		var b := _botao("Pego" if m.pego else "Pegar prêmio", func():
+		gr.add_child(_cartaz_cacada(m))
+
+func _cartaz_cacada(m: Dictionary) -> Control:
+	var entregar := String(m.get("tipo", "")) == "entregar"
+	var procurado := String(m.get("tipo", "")) == "procurado"
+	var tem: int = E.qtd_total(String(m.alvo)) if entregar else 0
+	var pronto: bool = (not m.pego and tem >= int(m.qtd)) if entregar else (m.feito and not m.pego)
+	var cartaz := PanelContainer.new()
+	cartaz.custom_minimum_size = Vector2(306, 0)
+	var borda := Color(1, 0.35, 0.3) if procurado else (Color(0.5, 0.9, 0.5) if pronto else Color(0.55, 0.43, 0.28))
+	cartaz.add_theme_stylebox_override("panel", _moldura(borda, Color(0.2, 0.15, 0.1, 0.96) if not m.pego else Color(0.12, 0.11, 0.1, 0.9), 2 if not pronto else 3))
+	if m.pego:
+		cartaz.modulate = Color(1, 1, 1, 0.55)
+	var vc := VBoxContainer.new()
+	vc.add_theme_constant_override("separation", 6)
+	cartaz.add_child(vc)
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 8)
+	vc.add_child(topo)
+	var fig := _fig_cacada(m, 84)
+	fig.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	topo.add_child(fig)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(tv)
+	if procurado:
+		tv.add_child(_rotulo("PROCURADO", 15, Color(1, 0.45, 0.35)))
+	var tl := _rotulo(String(m.t), 17, Color(0.6, 1.0, 0.6) if pronto else TEXTO)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size.x = 190
+	tv.add_child(tl)
+	# progresso
+	var qtd := maxf(1.0, float(m.qtd))
+	var feito_n: float = float(mini(tem, int(m.qtd))) if entregar else float(m.prog)
+	var lp := HBoxContainer.new()
+	vc.add_child(lp)
+	var pb_c := ProgressBar.new()
+	pb_c.custom_minimum_size = Vector2(0, 10)
+	pb_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb_c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pb_c.show_percentage = false
+	pb_c.max_value = qtd
+	pb_c.value = feito_n
+	lp.add_child(pb_c)
+	lp.add_child(_rotulo("%d/%d" % [int(feito_n), int(m.qtd)], 15, Color(0.85, 0.8, 0.7)))
+	# prêmio
+	var p := E.premio_cacada(m)
+	vc.add_child(_chips_premio(p.xp * (1.5 if entregar else 1.0), int(p.ouro * (1.5 if entregar else 1.0)), p.itens))
+	var b: Button
+	if entregar:
+		b = _botao("Entregue" if m.pego else "Entregar", _entregar.bind(m), pronto)
+	else:
+		b = _botao("Pego" if m.pego else "Pegar prêmio", func():
 			E.pegar_cacada(m)
 			jogo.som("moedas")
-			refazer(), m.feito and not m.pego)
-		b.custom_minimum_size = Vector2(190, 54)
-		linha.add_child(b)
+			refazer(), pronto)
+	b.custom_minimum_size = Vector2(0, 48)
+	vc.add_child(b)
+	return cartaz
 
 # prêmio em figurinhas pequenas: experiência, ouro e cada item com a quantidade
 func _chips_premio(xp: float, ouro: int, itens: Dictionary) -> Control:
@@ -1685,17 +1706,17 @@ func _chips_premio(xp: float, ouro: int, itens: Dictionary) -> Control:
 	return h
 
 # figura do pedido: o monstro (caçar/procurado), o item (encomenda), a chave (masmorra) ou o recurso
-func _fig_cacada(m: Dictionary) -> Control:
+func _fig_cacada(m: Dictionary, tam := 64) -> Control:
 	var tipo := String(m.get("tipo", ""))
 	if tipo == "entregar":
-		return _celula({"id": String(m.alvo), "q": int(m.qtd)}, func(): pass, false, 64)
+		return _celula({"id": String(m.alvo), "q": int(m.qtd)}, func(): pass, false, tam)
 	if tipo == "masmorra":
-		return _celula({"id": "chave_%d" % int(m.alvo), "q": 1}, func(): pass, false, 64)
+		return _celula({"id": "chave_%d" % int(m.alvo), "q": 1}, func(): pass, false, tam)
 	if tipo == "coletar":
 		var t := clampi(int(E.s.mundo), 0, D.MUNDOS.size() - 1)
 		var rid := "minerio_" + String(D.MINERIOS[t]) if String(m.alvo) == "mineracao" else ("madeira_" + String(D.MADEIRAS[t]) if String(m.alvo) == "lenhador" else String(D.MUNDOS[t].erva))
 		if D.ITENS.has(rid):
-			return _celula({"id": rid, "q": 1}, func(): pass, false, 64)
+			return _celula({"id": rid, "q": 1}, func(): pass, false, tam)
 	var id_m := ""
 	if tipo == "procurado":
 		id_m = String(m.get("mod", ""))
@@ -1703,14 +1724,14 @@ func _fig_cacada(m: Dictionary) -> Control:
 		var mu: Dictionary = D.MUNDOS[clampi(int(m.alvo), 0, D.MUNDOS.size() - 1)]
 		id_m = String(mu.monstros[0]) if tipo == "matar" else String(mu.monstros[mu.monstros.size() - 1])
 	var p := Panel.new()
-	p.custom_minimum_size = Vector2(64, 64)
+	p.custom_minimum_size = Vector2(tam, tam)
 	p.add_theme_stylebox_override("panel", _moldura(Color(1, 0.35, 0.3) if tipo == "procurado" else Color(0.55, 0.42, 0.3), Color(0.13, 0.1, 0.08, 0.95), 2))
 	var tr := TextureRect.new()
 	tr.texture = _tex_monstro(id_m)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.position = Vector2(3, 3)
-	tr.size = Vector2(58, 58)
+	tr.size = Vector2(tam - 6, tam - 6)
 	p.add_child(tr)
 	return p
 
