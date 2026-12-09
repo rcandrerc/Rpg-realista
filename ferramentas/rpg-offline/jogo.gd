@@ -1796,6 +1796,18 @@ func habilidade(i: int) -> void:
 				d.y = 0
 				fim = heroi.position + d.normalized() * max(0.0, min(9.0, d.length() - alvo.raio - 0.6))
 			fim = mapa.limitar(fim, 0.35)
+			if mapa.funda(fim):
+				# não cai dentro do rio: pousa na última beira seca do caminho
+				var dsal := Vector3(fim.x - ini.x, 0, fim.z - ini.z)
+				var achou := ini
+				var k_s := 1.0
+				while k_s > 0.0:
+					var q_s: Vector3 = mapa.limitar(ini + dsal * k_s, 0.35)
+					if not mapa.funda(q_s):
+						achou = q_s
+						break
+					k_s -= 0.1
+				fim = achou
 			var t0 := hab.em(0.47)
 			var t1 := hab.em(1.17)
 			_agendar(t0, func():
@@ -1853,6 +1865,14 @@ func habilidade(i: int) -> void:
 				var atras := m_ps.position - heroi.position
 				atras.y = 0
 				var p_ps: Vector3 = mapa.limitar(m_ps.position + atras.normalized() * (m_ps.raio + 0.9), 0.35)
+				if mapa.funda(p_ps):
+					# atrás do alvo é rio: aparece do lado dele
+					var lado := Vector3(-atras.z, 0, atras.x).normalized() * (m_ps.raio + 0.9)
+					for q_ps in [m_ps.position + lado, m_ps.position - lado, m_ps.position - atras.normalized() * (m_ps.raio + 0.9)]:
+						var q_l: Vector3 = mapa.limitar(q_ps, 0.35)
+						if not mapa.funda(q_l):
+							p_ps = q_l
+							break
 				heroi.position = Vector3(p_ps.x, mapa.chao(p_ps), p_ps.z)
 				_virar(m_ps.position)
 				_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.45, 0.2, 0.7), 22, 2.5, 0.6, 0.18, 0.5, 120.0)
@@ -1910,7 +1930,7 @@ func habilidade(i: int) -> void:
 			# rola para trás sem levar dano e os próximos 3 golpes são críticos
 			var f_e := _frente()
 			var ini_e := heroi.position
-			var fim_e: Vector3 = mapa.limitar(ini_e - f_e * 4.5, 0.35)
+			var fim_e: Vector3 = _trajeto_livre(ini_e, -f_e, 4.5)
 			heroi.rotation.y = atan2(-f_e.x, -f_e.z)
 			heroi.acao("roll", heroi.ROLA_DUR, heroi.ROLA_VEL)
 			invencivel_ate = maxf(invencivel_ate, t + 1.0)
@@ -2339,8 +2359,11 @@ func rolar() -> void:
 			break
 	var tw := create_tween()
 	var ini := heroi.position
+	# rola até a primeira pedra/árvore/água funda (antes passava por dentro de pedra fina)
+	var fim_r := _trajeto_livre(ini, dir, 4.4)
+	var livre := Vector2(ini.x, ini.z).distance_to(Vector2(fim_r.x, fim_r.z))
 	tw.tween_method(func(k: float):
-		var p := mapa.limitar(ini + dir * 4.4 * heroi.rola_frac(k), 0.35)
+		var p := mapa.limitar(ini + dir * minf(4.4 * heroi.rola_frac(k), livre), 0.35)
 		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, heroi.ROLA_DUR)
 
 func _esquiva_perfeita() -> void:
@@ -2829,7 +2852,7 @@ func _trajeto_livre(ini: Vector3, f: Vector3, dist: float) -> Vector3:
 	while d <= dist + 0.001:
 		var p := ini + f * d
 		var q := mapa.limitar(p, 0.35)
-		if Vector2(q.x - p.x, q.z - p.z).length() > 0.05 or mapa.funda(q):
+		if Vector2(q.x - p.x, q.z - p.z).length() > 0.12 or mapa.funda(q):
 			break
 		ok = q
 		d += 0.3
