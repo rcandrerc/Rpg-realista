@@ -225,6 +225,7 @@ const PASSO_TROTE := 1.47
 const PASSO_CORRER := 3.89
 func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 	_process_punho()
+	_rosto(get_process_delta_time())
 	if montado:
 		_cavalgar(m, vel)
 		return
@@ -940,3 +941,69 @@ func _process_punho() -> void:
 	var na_mao := arma_no != null and arma_no.visible and not arma_guardada
 	_punho.direita = na_mao
 	_punho.esquerda = na_mao and arma_e != null
+
+
+# ---------- rosto: piscar e expressões (blend shapes do VRoid) ----------
+const EXPRESSOES := {
+	"raiva": {"Fcl_ALL_Angry": 0.75},
+	"dor": {"Fcl_ALL_Sorrow": 0.55, "Fcl_EYE_Close": 0.55, "Fcl_MTH_A": 0.3},
+	"alegria": {"Fcl_ALL_Joy": 0.85},
+	"surpresa": {"Fcl_ALL_Surprised": 0.8},
+	"concentrada": {"Fcl_BRW_Angry": 0.5, "Fcl_EYE_Angry": 0.3, "Fcl_MTH_Small": 0.4},
+}
+var _face: MeshInstance3D
+var _bs := {}
+var _bs_val := {}
+var _expr := ""
+var _expr_ate := 0.0
+var _piscar_em := 2.0
+var _piscar_fim := 0.0
+func expressao(nome: String, dur: float) -> void:
+	if morto and nome != "dor":
+		return
+	# dor e surpresa passam na frente; raiva não apaga alegria
+	if _expr == "alegria" and E.relogio < _expr_ate and nome == "raiva":
+		return
+	_expr = nome
+	_expr_ate = E.relogio + dur
+
+func _rosto(dt: float) -> void:
+	if _face == null:
+		if corpo == null:
+			return
+		var fs := corpo.find_children("Face", "MeshInstance3D", true, false)
+		if fs.is_empty():
+			return
+		_face = fs[0]
+		var me: Mesh = _face.mesh
+		if me is ArrayMesh:
+			for i in (me as ArrayMesh).get_blend_shape_count():
+				_bs[String((me as ArrayMesh).get_blend_shape_name(i))] = i
+	var t := E.relogio
+	var alvo := {}
+	if morto:
+		alvo = {"Fcl_EYE_Close": 1.0, "Fcl_ALL_Sorrow": 0.4}
+	elif _expr != "" and t < _expr_ate:
+		alvo = EXPRESSOES.get(_expr, {}).duplicate()
+	# piscar (só com os olhos abertos)
+	if t >= _piscar_em:
+		_piscar_fim = t + 0.13
+		_piscar_em = t + randf_range(2.2, 5.0)
+	if t < _piscar_fim and not alvo.has("Fcl_EYE_Close") and not alvo.has("Fcl_ALL_Joy"):
+		alvo["Fcl_EYE_Close"] = 1.0
+	var vel := minf(1.0, dt * 14.0)
+	var nomes := {}
+	for k in _bs_val:
+		nomes[k] = true
+	for k in alvo:
+		nomes[k] = true
+	for k in nomes:
+		if not _bs.has(k):
+			continue
+		var v: float = lerpf(float(_bs_val.get(k, 0.0)), float(alvo.get(k, 0.0)), 1.0 if k == "Fcl_EYE_Close" and not morto else vel)
+		if v < 0.005 and not alvo.has(k):
+			_bs_val.erase(k)
+			v = 0.0
+		else:
+			_bs_val[k] = v
+		_face.set_blend_shape_value(_bs[k], v)

@@ -1350,6 +1350,7 @@ func _sacar_arma() -> void:
 
 func atacar() -> void:
 	_sacar_arma()
+	heroi.expressao("raiva", 1.4)
 	if heroi.morto or heroi.ocupado() or ui.aberto():
 		return
 	_apear()
@@ -1466,6 +1467,7 @@ func _sismo_onda(c: Vector3, dano: float) -> void:
 
 func habilidade(i: int) -> void:
 	_sacar_arma()
+	heroi.expressao("concentrada" if E.arma_tipo() == "cajado" else "raiva", 1.6)
 	if heroi.morto or heroi.ocupado() or ui.aberto():
 		return
 	var h: Dictionary = hud.habilidades()[i]
@@ -2592,6 +2594,7 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		if t > _esquiva_perfeita_ate:
 			_esquiva_perfeita_ate = t + 1.0
 			_numero(heroi.position + Vector3(0, 2.2, 0), "Esquiva perfeita!", Color(0.6, 0.95, 1.0), 1.2)
+			heroi.expressao("surpresa", 0.8)
 			_critico_garantido = true
 			Engine.time_scale = 0.3
 			get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
@@ -2610,6 +2613,7 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		E.aviso("Derrubada do cavalo!", Color(1, 0.6, 0.4))
 	coletando = {}
 	_numero(heroi.position + Vector3(0, 2.1, 0), str(int(d)), Color(1, 0.3, 0.25), 1.0)
+	heroi.expressao("dor", 0.5)
 	hud.flash_dano()
 	som("q_golpe_1" if sons.has("q_golpe_1") else "golpe1", randf_range(0.85, 1.0))
 	# pancada forte: ela recua (só se não está no meio de um golpe)
@@ -2751,6 +2755,7 @@ func _matou(m: Monstro) -> void:
 		_particulas(heroi.position + Vector3(0, 0.5, 0), Color(1, 0.9, 0.5), 40, 4.0, 1.4, 0.16, 3.0, 25.0)
 		E.aviso("Nível %d!  +3 pontos de atributo" % E.s.nivel, Color(1, 0.85, 0.3))
 		hud.faixa("NÍVEL %d" % E.s.nivel, "+3 pontos de atributo · vida e mana cheias")
+		heroi.expressao("alegria", 2.5)
 		var st2 := E.stats()
 		E.s.hp = st2.hp
 		E.s.mp = st2.mp
