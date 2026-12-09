@@ -8,7 +8,6 @@
 // TRAVA (ferramentas/testes/regra-unica-bots.mjs, roda em todo PR): falha se aparecer regra nova separando um tipo de bot
 // do outro fora deste arquivo. Regra de bot nova entra AQUI, valendo para todos.
 import { CARAVANA, MORAL, FERRAMENTAS_FAZENDA, LEILAO_BOT, CLA, CLAS_NPC, MINA, CORRIDA, TOTENS, BOT_MORTES } from './dados.js';
-import { zonaFechadaEm } from './historia.js';
 import { territorioDe } from './base.js';
 import { contar } from './progresso.js';
 import { custoPack, capacidadeCarrinho } from './transporte.js';
@@ -178,35 +177,26 @@ export function regiaoDesistidaBot(ctx, j, x, z) {
   return L.some((q) => q.ate > t && Math.hypot(q.x - x, q.z - z) < R);
 }
 
-// ---------- A VOLTA DEPOIS DAS QUEDAS: CASINHA PRIMEIRO (André 2026-12-09) ----------
+// ---------- A VOLTA DEPOIS DAS QUEDAS: CASINHA PRIMEIRO, SENÃO O TOTEM DE CASA (André 2026-12-09) ----------
 // Antes, a volta das 5 quedas (BOT_MORTES) pagava o totem até a vila da raça (Geada: Juncal, 450 de ouro; Chama: Clareira, 50),
-// do ouro da bolsa dele, a cada volta, e nunca usava a casinha. André 2026-12-09: "o certo deveria ser recall ou o totem
-// mais próximo que não seja esse... para ser mais barato e para ele não perder muito o que está fazendo. Mas se ele tiver o
-// recall, ele usa" e "fora da área de risco. Perfeito". Agora (amiga.js voltaBaseAmiga):
-// 1. casinha pronta (a mesma do jogador, VOLTA_VILA: 8 s parado, recarga de 10 min): vai de graça até o Baú do Clã
+// do ouro da bolsa dele, a cada volta, e nunca usava a casinha. André 2026-12-09: "Mas se ele tiver o recall, ele usa"; e,
+// depois de ver que o totem mais perto fora da área de risco (#1433) saía mais caro (Último Pouso 950, Vila da Maré 600):
+// "Não, simplifica. Vamos voltar", com o Juncal (ponto de partida da Geada) custando 50 como a Clareira (dados.js TOTENS,
+// partida). Agora (amiga.js voltaBaseAmiga):
+// 1. renasceu no totem de casa da raça: já está em casa, nada a fazer;
+// 2. casinha pronta (a mesma do jogador, VOLTA_VILA: 8 s parado, recarga de 10 min): vai de graça até o Baú do Clã
 //    (recallRecruta); perto dele (menos de CLA.recall.min m) já está em casa;
-// 2. sem casinha (em recarga, sem clã ou sem baú no mapa): vai ao totem mais perto dele fora da área de risco (as regiões de
-//    que desistiu, DESISTE_REGIAO), pagando a taxa de lá como um jogador; se o totem onde renasceu já fica fora, fica ali sem
-//    pagar nada. Sem ouro para a taxa: vai andando até esse totem.
+// 3. sem casinha (em recarga, sem clã ou sem baú no mapa): o totem de casa da raça (BOT_MORTES.base: Geada no Juncal, Chama
+//    na Clareira), pagando 50 como um jogador; sem ouro, vai andando até lá. De casa segue a vida normal (barco ou outro totem).
 // o lugar da casinha deste bot (o Baú do Clã), ou null. ctx = o contexto do bot
 export function casaDaVoltaBot(ctx) {
   const K = claDoBot(ctx, ctx);
   return K ? ctx.lugarBauCla?.(K) || null : null;
 }
-// o totem da volta sem casinha: o mais perto dele entre os que ele conhece (e o da casa da raça, que todo bot conhece), fora da
-// névoa e fora de toda região de que desistiu; a Geada nunca vai para a Clareira (a mesma regra de planoTotemAmiga).
-// null = ele já está fora da área de risco (fica onde renasceu) ou não há totem nenhum
+// o totem da volta sem casinha: o de casa da raça dele (BOT_MORTES.base), ou null
 export function totemDaVoltaBot(ctx, j) {
-  if (!regiaoDesistidaBot(ctx, j, j.x, j.z)) return null;
-  const raca = ctx.racaDe?.(j), proibido = raca === 'geada' ? BOT_MORTES.base.chama : null;
-  const conhece = new Set([...(j.prog?.totens || []), BOT_MORTES.base[raca]]);
-  let D = null, dD = Infinity;
-  for (const t of TOTENS.lista) {
-    if (!conhece.has(t.id) || t.id === proibido || zonaFechadaEm(j.prog, t.x, t.z) || regiaoDesistidaBot(ctx, j, t.x, t.z)) continue;
-    const d = Math.hypot(t.x - j.x, t.z - j.z);
-    if (d < dD) { D = t; dD = d; }
-  }
-  return D;
+  const id = BOT_MORTES.base[ctx.racaDe?.(j)];
+  return (id && TOTENS.lista.find((t) => t.id === id)) || null;
 }
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do

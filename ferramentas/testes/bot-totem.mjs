@@ -56,11 +56,12 @@ const montar = (totens) => {
   for (let i = 0; i < 20 * 60; i++) { dia(); ir(); b.prog.ouro = 10; const x0 = b.x, z0 = b.z, tp = ctx.teleportes | 0; s.passo(0.05); if ((ctx.teleportes | 0) > tp) continue; if (b.morto) { b.morto = false; b.vida = b.vidaMax; } if (b.ia.viagem?.totem) plano = true; if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = true; }
   ok(!plano && !pulo, `sem ouro para a taxa: vai pela estrada (plano ${plano}, pulo ${pulo})`);
 }
-// 4) a taxa passa de 10% do ouro dele (TOTEM_BOT.bolso, 2026-12-02): estrada, mesmo tendo o ouro
+// 4) a taxa passa de 10% do ouro dele (TOTEM_BOT.bolso, 2026-12-02): estrada, mesmo tendo o ouro. O Juncal custa 50 desde
+// 2026-12-09 (ponto de partida da Geada, igual à Clareira): com 300 de ouro, 10% são 30
 {
   const { s, b, dia, ir, ctx } = montar(['clareira', 'juncos']);
-  b.prog.ouro = 3000; b.ia.viagem = null; ir();
+  b.prog.ouro = 300; b.ia.viagem = null; ir();
   let pulo = false, plano = false;
-  for (let i = 0; i < 20 * 60; i++) { dia(); ir(); b.prog.ouro = 3000; const x0 = b.x, z0 = b.z, tp = ctx.teleportes | 0; s.passo(0.05); if ((ctx.teleportes | 0) > tp) continue; if (b.morto) { b.morto = false; b.vida = b.vidaMax; } if (b.ia.viagem?.totem) plano = true; if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = true; }
+  for (let i = 0; i < 20 * 60; i++) { dia(); ir(); b.prog.ouro = 300; const x0 = b.x, z0 = b.z, tp = ctx.teleportes | 0; s.passo(0.05); if ((ctx.teleportes | 0) > tp) continue; if (b.morto) { b.morto = false; b.vida = b.vidaMax; } if (b.ia.viagem?.totem) plano = true; if (Math.hypot(b.x - x0, b.z - z0) > 20) pulo = true; }
   ok(!plano && !pulo, `taxa acima de 10% do ouro dele: vai pela estrada (plano ${plano}, pulo ${pulo})`);
 }
