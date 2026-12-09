@@ -73,6 +73,8 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 29)", [
 		"O Cerco da Vila no Quadro de Caçadas virou uma faixa com a figura do cristal; quando o sino está pronto ela fica avermelhada.",
+		"Conquista pronta agora aparece numa faixa grande no meio da tela, além do aviso.",
+		"A câmera pode olhar um pouco mais para cima (arraste para baixo) para ver o céu.",
 	]],
 	["Novidades de 9 de dezembro (rodada 28)", [
 		"O céu ganhou nuvens: brancas de dia, azuladas à noite e cinzentas na chuva (arraste a câmera para baixo para olhar mais para o céu).",
