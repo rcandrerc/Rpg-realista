@@ -1303,6 +1303,7 @@ func _process(dt: float) -> void:
 		NPC_S.alvo_olhar = _alvo_olhar
 	_alvo_olhar.global_position = heroi.global_position + Vector3(0, 1.4 * heroi.scale.y, 0)
 	_yukmei_olha(dt)
+	_comentarios(t, st)
 	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
 	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
 		mapa.tirar_foto_cima([512, 768, 1024][E.graficos()])
@@ -5835,6 +5836,7 @@ func _tremor_vulcao(t: float) -> void:
 		tp.tween_interval(0.3)
 	if heroi.has_method("expressao"):
 		heroi.expressao("surpresa", 1.6)
+	dizer(["A terra está tremendo!", "Opa! O vulcão acordou?"].pick_random(), true)
 	var br := _fx_part("spark_04", Color(1.0, 0.42, 0.05, 1.0), [16, 26, 36][E.graficos()], 2.4, 0.22, 5.0, Vector3(0, -1.5, 0), 35.0, false)
 	mapa.add_child(br)
 	var cb := heroi.position + fw * 5.0
@@ -5906,6 +5908,81 @@ func _rolica(t: float) -> void:
 		o.position = p
 		giro = tt * vel / (0.4 * esc)
 		o.basis = Basis(eixo, giro).scaled(Vector3.ONE * esc))
+
+# a Yukmei comenta o que acontece em volta: balãozinho em cima da cabeça
+const FALAS_LUGAR := {
+	"vila": ["Que bom estar em casa.", "A vila está animada hoje."],
+	0: ["Que dia bonito para caçar!", "Os Campos de Aurora... ar fresquinho."],
+	1: ["Essa floresta é cheia de sons.", "Cuidado onde piso..."],
+	2: ["Que calor! A areia queima.", "Água... preciso de água."],
+	3: ["Brr! Que frio!", "Devia ter trazido um casaco."],
+	4: ["O chão está fervendo!", "Cheiro de enxofre... argh."],
+	5: ["Que lugar estranho... e lindo.", "Sinto o Véu bem perto daqui."],
+}
+var _balao_y: Label3D
+var _balao_y_ate := 0.0
+var _fala_y_prox := 0.0
+var _fala_lugar := ""
+var _choveu_falou := false
+var _noite_falou := false
+var _vida_falou := false
+func dizer(txt: String, forcar := false) -> void:
+	var t := agora()
+	if not forcar and t < _fala_y_prox:
+		return
+	_fala_y_prox = t + 25.0
+	if _balao_y == null or not is_instance_valid(_balao_y):
+		_balao_y = Label3D.new()
+		_balao_y.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_balao_y.font_size = 44
+		_balao_y.pixel_size = 0.0055
+		_balao_y.outline_size = 18
+		_balao_y.width = 620.0
+		_balao_y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_balao_y.modulate = Color(1, 0.9, 0.95)
+		_balao_y.outline_modulate = Color(0.25, 0.04, 0.1, 0.95)
+		_balao_y.no_depth_test = true
+		if hud and hud.fonte_negrito:
+			_balao_y.font = hud.fonte_negrito
+		add_child(_balao_y)
+	_balao_y.text = txt
+	_balao_y.visible = true
+	_balao_y_ate = t + 4.0
+
+func _comentarios(t: float, st: Dictionary) -> void:
+	if _balao_y and is_instance_valid(_balao_y) and _balao_y.visible:
+		_balao_y.global_position = heroi.global_position + Vector3(0, 2.15 * heroi.scale.y, 0)
+		var resta := _balao_y_ate - t
+		_balao_y.modulate.a = clampf(resta / 0.5, 0.0, 1.0)
+		_balao_y.outline_modulate.a = _balao_y.modulate.a * 0.95
+		if resta <= 0.0:
+			_balao_y.visible = false
+	if titulo or heroi.morto or lugar == "masmorra" or not cerco.is_empty():
+		return
+	var aqui := "vila" if lugar == "vila" else "%s%d" % [lugar, tier]
+	if aqui != _fala_lugar and t - _chegou_em > 6.5:
+		_fala_lugar = aqui
+		_choveu_falou = false
+		_noite_falou = false
+		var lista: Array = FALAS_LUGAR.get("vila" if lugar == "vila" else tier, [])
+		if not lista.is_empty() and randf() < 0.7:
+			dizer(lista.pick_random(), true)
+		return
+	if lugar != "mundo":
+		return
+	if chovendo() and not _choveu_falou and mapa.molha:
+		_choveu_falou = true
+		dizer(["Começou a chover!", "Vou ficar encharcada..."].pick_random())
+	if mapa.noite > 0.7 and not _noite_falou:
+		_noite_falou = true
+		dizer(["Já escureceu... de noite rende mais experiência.", "Olha as estrelas!"].pick_random())
+	var hp_frac: float = float(E.s.hp) / maxf(1.0, float(st.hp))
+	if hp_frac < 0.25 and not _vida_falou and t < em_luta_ate:
+		_vida_falou = true
+		heroi.expressao("dor", 1.5)
+		dizer(["Ai! Preciso me curar!", "Essa doeu..."].pick_random(), true)
+	elif hp_frac > 0.6:
+		_vida_falou = false
 
 # redemoinho de areia andando pelo Deserto de dia (coluna de poeira girando)
 var _redem_t := 20.0
