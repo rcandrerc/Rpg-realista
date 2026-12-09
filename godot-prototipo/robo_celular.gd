@@ -39,9 +39,10 @@ const BANCO_MATO_MAX := 20.0 # s a mais esperando o mato ficar pronto (grama met
 # 08/12 (A15): sombra curta, sem suavização e sem monstros não ganharam nada; saíram. Entraram a grama pela metade (o
 # meio-termo do corte de grama para o André) e a tela numa camada só: esconder a tela inteira tirou 12 ms da placa do
 # A15, e no Godot cada CanvasLayer com algo desenhado é uma passada inteira na tela cheia (a placa lê e grava a tela
-# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Juntar as camadas mede quanto disso é passada.
+# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Desde o tela_unica.gd o jogo já desenha a tela numa
+# camada só: a etapa "tela em camadas" volta cada camada para a sua, para medir quanto o corte ganha.
 const BANCO := ["base", "sem sombra", "resolução menor", "sem grama", "grama metade", "sem contorno", "sem personagens",
-	"sem tela", "tela numa camada", "base de novo"]
+	"sem tela", "tela em camadas", "base de novo"]
 
 static var _cfg = null # null = ainda não leu; {} = não é robô
 
@@ -127,8 +128,6 @@ var _banco_tirados: Array = [] # [MeshInstance3D, superfície, material de antes
 var _banco_nos: Array = [] # corpos sem o contorno da roupa e da arma (main.gd sem_contornos)
 var _banco_nada: ShaderMaterial
 var _banco_grama_p = null # o P do mato.gd antes da grama pela metade
-var _banco_tela := RID() # a camada única da bancada (RenderingServer)
-var _banco_movidos: Array = [] # [CanvasItem, camada de antes (RID)]
 
 func _init(main) -> void:
 	m = main
@@ -392,8 +391,9 @@ func _banco_variante(v: String, ligar: bool) -> void:
 					m.mato.P = _banco_grama_p
 					_banco_grama_p = null
 				m.mato._limpar()
-		"tela numa camada":
-			_banco_uma_camada(ligar)
+		"tela em camadas": # cada CanvasLayer na sua camada, como antes do tela_unica.gd
+			if m.tela_unica:
+				m.tela_unica.ligar(not ligar)
 	if not ligar and gr:
 		gr._aplicar_tela()
 
@@ -406,42 +406,6 @@ func _mato_montando() -> bool:
 		if not mt._fila[L].is_empty() or not mt._fazendo[L].is_empty():
 			return true
 	return false
-
-# Só na bancada: o desenho de todas as CanvasLayer visíveis da tela do jogo passa para uma camada só do RenderingServer
-# (os nós ficam onde estão: toque, esconder e mostrar seguem iguais). A ordem é a mesma do Godot entre camadas (layer,
-# depois a posição entre os irmãos e por fim o RID, renderer_viewport.h CanvasKey). Desfazer devolve cada desenho para a
-# camada dele.
-func _banco_uma_camada(ligar: bool) -> void:
-	var vp := get_viewport()
-	if not ligar:
-		for x in _banco_movidos:
-			if is_instance_valid(x[0]):
-				RenderingServer.canvas_item_set_parent(x[0].get_canvas_item(), x[1])
-				RenderingServer.canvas_item_set_draw_index(x[0].get_canvas_item(), x[0].get_index())
-		_banco_movidos.clear()
-		if _banco_tela.is_valid():
-			RenderingServer.viewport_remove_canvas(vp.get_viewport_rid(), _banco_tela)
-			RenderingServer.free_rid(_banco_tela)
-			_banco_tela = RID()
-		return
-	var camadas: Array = []
-	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if c.get_viewport() == vp and c.visible and c.transform == Transform2D.IDENTITY and not c.follow_viewport_enabled:
-			camadas.append([c.layer, c.get_index(), c.get_canvas().get_id(), c])
-	camadas.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
-	_banco_tela = RenderingServer.canvas_create()
-	RenderingServer.viewport_attach_canvas(vp.get_viewport_rid(), _banco_tela)
-	RenderingServer.viewport_set_canvas_stacking(vp.get_viewport_rid(), _banco_tela, camadas[0][0] if not camadas.is_empty() else 1, 0)
-	var n := 0
-	for k in camadas:
-		var c: CanvasLayer = k[3]
-		for f in c.get_children():
-			if f is CanvasItem:
-				RenderingServer.canvas_item_set_parent(f.get_canvas_item(), _banco_tela)
-				RenderingServer.canvas_item_set_draw_index(f.get_canvas_item(), n)
-				_banco_movidos.append([f, c.get_canvas()])
-				n += 1
-	print("CELULAR tela numa camada: %d camadas, %d desenhos movidos" % [camadas.size(), n])
 
 # contorno de desenho de todo mundo à vista: o segundo passe da roupa, da arma e dos monstros (main.gd sem_contornos) e
 # a casca do corpo (superfície "(Outline)" do VRoid), trocada por um material que não desenha nada (como o NPC de longe)
