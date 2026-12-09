@@ -527,8 +527,8 @@ func _input(ev: InputEvent) -> void:
 			# lado esquerdo é sempre do joystick: a pinça do zoom só começa com os dois dedos no meio livre da tela
 			# (antes um dedo na câmera fazia o toque no joystick virar pinça e o herói não andava)
 			if ev.position.x < _tela.size.x * 0.42:
-				destravar() # tocou no joystick: a trava solta na hora
 				_trava_seg = 0.0
+				destravar() # tocou no joystick: a trava solta na hora
 				_toques[ev.index] = "joy"
 				_joy_centro = ev.position
 				_joy_dedo = ev.position
