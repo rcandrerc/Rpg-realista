@@ -1838,52 +1838,63 @@ func _j_expedicoes() -> void:
 	if pets.is_empty():
 		l.add_child(_rotulo("Você ainda não tem companheiro. Compre um na loja da vila.", 20))
 		return
+	# um cartão por companheiro: retrato grande, foto do mundo e os três tempos (ou a volta)
 	var agora := Time.get_unix_time_from_system()
+	var gr := _grade_simples(l, 2)
 	for pt in D.PETS:
 		var pid: String = pt[0]
 		if not pid in pets:
 			continue
 		var e := E.expedicao(pid)
-		var cart := _cartao()
-		l.add_child(cart.get_parent())
-		cart.add_child(_retrato_fig(_tex_monstro(String(pt[1]))))
-		var linha := VBoxContainer.new()
-		linha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cart.add_child(linha)
-		var info := _rotulo("%s · Nv %d" % [pt[2], E.pet_nivel(pid)], 20, OURO)
-		linha.add_child(info)
+		var cartao := PanelContainer.new()
+		cartao.custom_minimum_size = Vector2(470, 0)
+		cartao.add_theme_stylebox_override("panel", _moldura(Color(0.55, 0.43, 0.28), Color(0.18, 0.14, 0.1, 0.96), 2))
+		gr.add_child(cartao)
+		var vc := VBoxContainer.new()
+		vc.add_theme_constant_override("separation", 8)
+		cartao.add_child(vc)
+		var topo := HBoxContainer.new()
+		topo.add_theme_constant_override("separation", 10)
+		vc.add_child(topo)
+		topo.add_child(_retrato_fig(_tex_monstro(String(pt[1]))))
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		topo.add_child(tv)
+		tv.add_child(_rotulo(String(pt[2]), 21, OURO))
+		tv.add_child(_rotulo("Nível %d" % E.pet_nivel(pid), 16, Color(0.8, 0.75, 0.65)))
+		var t_m: int = int(E.s.mundos_abertos) - 1 if e.is_empty() else int(e.tier)
+		var foto := _foto_lugar("mundo_%d" % t_m, Vector2(450, 120))
+		var nome_m := _rotulo(String(D.MUNDOS[t_m].nome), 20, Color(1, 0.95, 0.85))
+		nome_m.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		nome_m.add_theme_constant_override("outline_size", 6)
+		nome_m.position = Vector2(10, 84)
+		foto.add_child(nome_m)
+		vc.add_child(foto)
 		if e.is_empty():
+			tv.add_child(_rotulo("descansando na vila", 16, Color(0.6, 0.9, 0.6)))
 			var grade := HBoxContainer.new()
 			grade.add_theme_constant_override("separation", 8)
-			linha.add_child(grade)
-			var t_max: int = int(E.s.mundos_abertos) - 1
-			grade.add_child(_foto_lugar("mundo_%d" % t_max, Vector2(110, 62)))
+			vc.add_child(grade)
 			for k in E.EXPEDICAO_DUR.size():
-				var b := _botao("%s\n%s" % [D.MUNDOS[t_max].nome, E.EXPEDICAO_DUR[k][0]], _expedicao_ir.bind(pid, t_max, k))
-				b.custom_minimum_size = Vector2(200, 62)
-				b.add_theme_font_size_override("font_size", 17)
+				var b := _botao(String(E.EXPEDICAO_DUR[k][0]), _expedicao_ir.bind(pid, t_m, k))
+				b.custom_minimum_size = Vector2(0, 54)
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.add_theme_font_size_override("font_size", 18)
 				grade.add_child(b)
 		else:
 			var falta: float = float(e.ini) + float(e.dur) - agora
-			var txt := "explorando %s · volta em %dh %02dmin" % [D.MUNDOS[int(e.tier)].nome, int(falta) / 3600, (int(falta) / 60) % 60] if falta > 0.0 else "voltou da expedição!"
-			var hx := HBoxContainer.new()
-			hx.add_theme_constant_override("separation", 8)
-			linha.add_child(hx)
-			hx.add_child(_foto_lugar("mundo_%d" % int(e.tier), Vector2(110, 62)))
-			var tx_e := _rotulo(txt, 18, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO)
-			tx_e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			hx.add_child(tx_e)
+			tv.add_child(_rotulo(("explorando · volta em %dh %02dmin" % [int(falta) / 3600, (int(falta) / 60) % 60]) if falta > 0.0 else "voltou da expedição!", 16, Color(0.6, 1.0, 0.5) if falta <= 0.0 else TEXTO))
 			if falta > 0.0:
 				var pb := ProgressBar.new()
-				pb.custom_minimum_size = Vector2(200, 10)
+				pb.custom_minimum_size = Vector2(0, 10)
 				pb.show_percentage = false
 				pb.max_value = float(e.dur)
 				pb.value = float(e.dur) - falta
-				pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				hx.add_child(pb)
+				vc.add_child(pb)
 			var b := _botao("Pegar prêmio", _expedicao_volta.bind(pid), falta <= 0.0)
-			b.custom_minimum_size = Vector2(170, 50)
-			hx.add_child(b)
+			b.custom_minimum_size = Vector2(0, 54)
+			vc.add_child(b)
 
 func _expedicao_ir(pid: String, t: int, k: int) -> void:
 	if E.expedicao_enviar(pid, t, k):

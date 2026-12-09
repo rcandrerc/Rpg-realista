@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Quadro de Caçadas virou um quadro de cartazes: figura grande do monstro ou item, barra de progresso, prêmio e botão em cada cartaz (procurado com borda vermelha, pronto com borda verde).",
 		"Parada um tempo fora da luta, a Yukmei se espreguiça de vez em quando (mexeu o joystick, ela anda na hora).",
 		"Escolha o alvo tocando no monstro na tela (até 20 m): o anel, o quadro do alvo e a câmera passam para ele.",
+		"Expedições em cartões: retrato do companheiro, foto do mundo e os três tempos em botões grandes.",
 	]],
 	["Novidades de 9 de dezembro (rodada 25)", [
 		"Na luta a câmera gira sozinha para ficar atrás da Yukmei olhando o alvo. Se você arrastar a câmera, ela respeita por uns segundos. Dá para desligar em Menu > Câmera no alvo.",
