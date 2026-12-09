@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 52: qualidade)", [
+		"Investida dos chefes para antes de pedra, árvore ou rio (antes atravessava tudo e podia parar dentro da água).",
+		"Monstro arremessado por golpe não voa mais através de pedra nem cai no rio.",
+		"Monstro que nasce ou é chamado perto do rio aparece na beira seca, não dentro da água funda.",
+	]],
 	["Novidades de 9 de dezembro (rodada 51: qualidade)", [
 		"Rolada e Evasão param na pedra, árvore ou água funda. Antes ela passava por dentro de pedra fina rolando.",
 		"Salto Esmagador não pousa mais dentro do rio: cai na última beira seca do caminho.",

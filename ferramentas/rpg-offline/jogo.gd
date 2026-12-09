@@ -2168,7 +2168,7 @@ func _empurrar(m: Monstro, de: Vector3, dist: float) -> void:
 	d.y = 0
 	if d.length() < 0.01:
 		return
-	var alvo_p: Vector3 = mapa.limitar(m.position + d.normalized() * dist, m.raio)
+	var alvo_p: Vector3 = _trajeto_livre(m.position, d.normalized(), dist, m.raio) # não voa através de pedra nem cai no rio
 	var tw := create_tween()
 	tw.tween_property(m, "position", Vector3(alvo_p.x, mapa.chao(alvo_p), alvo_p.z), 0.25).set_ease(Tween.EASE_OUT)
 	m.atordoado_ate = agora() + 0.6
@@ -2846,12 +2846,12 @@ func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos 
 
 # avanço em linha (estocada, investida): para antes da primeira pedra, árvore, parede ou água funda
 # (antes só a chegada era conferida e ela atravessava o que tivesse no meio)
-func _trajeto_livre(ini: Vector3, f: Vector3, dist: float) -> Vector3:
-	var ok := mapa.limitar(ini, 0.35)
+func _trajeto_livre(ini: Vector3, f: Vector3, dist: float, raio := 0.35) -> Vector3:
+	var ok := mapa.limitar(ini, raio)
 	var d := 0.3
 	while d <= dist + 0.001:
 		var p := ini + f * d
-		var q := mapa.limitar(p, 0.35)
+		var q := mapa.limitar(p, raio)
 		if Vector2(q.x - p.x, q.z - p.z).length() > 0.12 or mapa.funda(q):
 			break
 		ok = q
@@ -3329,6 +3329,16 @@ func _saque_mat(id: String, q: int) -> void:
 		E.aviso("+%d %s" % [q, D.ITENS[id].nome], D.ITENS[id].cor, {"id": id, "q": q})
 
 # ================= monstros =================
+# ponto seco mais perto (monstro chamado/nascido perto do rio não brota dentro da água funda)
+func _seco(p: Vector3, raio := 0.8) -> Vector3:
+	for r in [1.5, 3.0, 4.5, 6.0, 8.0, 11.0]:
+		for k in 8:
+			var a := TAU * k / 8.0
+			var q: Vector3 = mapa.limitar(p + Vector3(cos(a), 0, sin(a)) * r, raio)
+			if not mapa.funda(q):
+				return q
+	return p
+
 func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_elite := false) -> Monstro:
 	var m := Monstro.new()
 	m.montar(mod, nv, eh_chefe, eh_elite)
@@ -3340,6 +3350,8 @@ func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_el
 				m.hp = m.hp_max
 			"pressa": m.vel *= 1.3
 	add_child(m)
+	if mapa.funda(pos) and not m.voa:
+		pos = _seco(pos, m.raio)
 	m.position = Vector3(pos.x, mapa.chao(pos), pos.z)
 	m.casa = m.position
 	m.rotation.y = randf() * TAU
@@ -4979,6 +4991,9 @@ func _chefe_investida(m: Monstro, t: float) -> void:
 	dir = dir.normalized()
 	m.rotation.y = atan2(dir.x, dir.z)
 	var dist := clampf(m.position.distance_to(hp) + 3.0, 8.0, 14.0)
+	# para antes de pedra, árvore ou água funda (antes atravessava tudo e podia parar dentro do rio)
+	var fim_c := _trajeto_livre(m.position, dir, dist, m.raio)
+	dist = maxf(1.0, Vector2(fim_c.x - m.position.x, fim_c.z - m.position.z).length())
 	var arma := 1.0
 	var cor := Color(1, 0.15, 0.1, 0.35)
 	# faixa de aviso no chão
