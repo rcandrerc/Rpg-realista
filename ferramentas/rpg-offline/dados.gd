@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 42: qualidade)", [
+		"Cavalo não atravessa mais árvore, pedra e casa com a cabeça ou a garupa (antes só o meio dele batia).",
+		"Dança das Lâminas com cores fortes e faíscas em cada corte (o lilás clarinho sumia no gramado).",
+	]],
 	["Novidades de 9 de dezembro (rodada 41: qualidade)", [
 		"Cavalo no morro: empina na subida e abaixa o focinho na descida, e a Yukmei acompanha na sela (antes ficava reto, com as patas entrando no chão).",
 		"Bichos de quatro patas, cobras e dinossauros também acompanham o morro ao andar.",

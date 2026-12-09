@@ -1873,12 +1873,18 @@ func habilidade(i: int) -> void:
 		"danca":
 			# seis cortes girando, acerta tudo em volta
 			var hab := _hab_anim("combo_duplo", 0.85, 1.7)
-			_agendar(hab.em(0.9), func(): _giro_chao(Color(0.8, 0.85, 1.0), 3.0, 2.2))
+			_agendar(hab.em(0.9), func(): _giro_chao(Color(0.6, 0.45, 1.0), 3.0, 2.2))
 			for k in 6:
 				var tg: float = 1.0 + k * 0.32
-				var cor_d := Color(0.85, 0.8, 1.0) if k % 2 == 0 else Color(0.7, 1.0, 0.85)
+				# cores fortes: o lilás e o verde clarinhos sumiam no gramado
+				var cor_d := Color(0.62, 0.4, 1.0) if k % 2 == 0 else Color(0.25, 0.9, 0.65)
 				_agendar(hab.em(tg - 0.04), func():
-					_rastro(cor_d, 0.2 + k * 0.5, 2.8)
+					_rastro(cor_d, 0.2 + k * 0.5, 3.2)
+					var fd := _fx_part("spark_04", cor_d, 8, 0.3, 0.2, 5.0, Vector3(0, -4.0, 0), 160.0, false)
+					fd.position = heroi.position + _frente().rotated(Vector3.UP, k * 1.1) * 1.4 + Vector3(0, 1.0, 0)
+					add_child(fd)
+					fd.emitting = true
+					efeitos.append({"no": fd, "vida": 0.45, "tipo": "fixo"})
 					som("esp_giro_%d" % (1 + k % 2), randf_range(1.1, 1.25)))
 				_agendar(hab.em(tg), func():
 					_golpe_area(heroi.position, 3.0, st.atk * 0.75)
