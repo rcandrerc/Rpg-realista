@@ -5995,6 +5995,7 @@ const ESTRELAS_SH := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 uniform float forca = 0.0;
+uniform float sangue = 0.0;
 varying vec3 dirv;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() { dirv = VERTEX; }
@@ -6011,7 +6012,18 @@ void fragment() {
 	float brilho = smoothstep(tam, 0.0, length(f - c)) * tem;
 	float pisca = 0.6 + 0.4 * sin(TIME * (1.5 + hh * 4.0) + hh * 40.0);
 	vec3 cor = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.92, 0.75), h2(cel + 9.9));
-	ALBEDO = cor * brilho * pisca * acima * forca * 1.6;
+	// lua cheia com manchas e halo (vermelha na Lua de Sangue)
+	vec3 ld = normalize(vec3(0.55, 0.3, -0.72));
+	float ang = acos(clamp(dot(d, ld), -1.0, 1.0));
+	float disco = smoothstep(0.052, 0.046, ang);
+	vec3 lx = normalize(cross(ld, vec3(0.0, 1.0, 0.0)));
+	vec3 ly = cross(lx, ld);
+	vec2 luv = vec2(dot(d, lx), dot(d, ly)) / 0.05;
+	float manchas = 0.82 + 0.18 * sin(luv.x * 5.0 + 1.3) * sin(luv.y * 4.0 - 0.7) - 0.12 * smoothstep(0.35, 0.1, length(luv - vec2(0.25, 0.15)));
+	float halo = exp(-ang * 22.0) * 0.35;
+	vec3 c_lua = mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.28, 0.18), sangue);
+	vec3 lua = c_lua * (disco * manchas * 1.3 + halo);
+	ALBEDO = (cor * brilho * pisca * acima * (1.0 - disco) + lua) * forca * 1.6;
 }
 """
 func _estrelas_tick() -> void:
@@ -6043,6 +6055,7 @@ func _estrelas_tick() -> void:
 	estrelas.visible = true
 	estrelas.global_position = cam.global_position
 	(estrelas.material_override as ShaderMaterial).set_shader_parameter("forca", quer)
+	(estrelas.material_override as ShaderMaterial).set_shader_parameter("sangue", mapa.sangue)
 
 # ================= aurora boreal nos Picos de Geada (noite) =================
 var aurora: MeshInstance3D

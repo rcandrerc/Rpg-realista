@@ -76,7 +76,7 @@ const NOVIDADES := [
 		"Golpe crítico agora tem estrela dourada, faíscas e um tranco rápido no tempo, para sentir o impacto.",
 		"Parada dentro d'água, a Yukmei solta marolas em volta das pernas.",
 		"À noite, grilos cantam nos Campos, nas florestas e na vila.",
-		"O céu da noite agora tem estrelas piscando (somem na chuva e na neblina).",
+		"O céu da noite agora tem estrelas piscando e lua cheia (vermelha na Lua de Sangue); somem na chuva e na neblina.",
 	]],
 	["Novidades de 9 de dezembro (rodada 34)", [
 		"A Yukmei vira a cabeça para olhar o monstro que ela enfrenta, e também bichos e moradores que chegam perto.",
