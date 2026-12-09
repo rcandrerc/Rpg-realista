@@ -1523,33 +1523,8 @@ func _mover_camera(k: float) -> void:
 	else:
 		p.y = min(p.y, 7.5)
 		# câmera não atravessa a parede da masmorra: chega perto até ficar dentro das salas
-		var n := 12
-		var ult := alvo_c
-		for i in range(1, n + 1):
-			var q := alvo_c.lerp(p, float(i) / n)
-			var dentro := false
-			for c in mapa.caixas:
-				if (c as Rect2).grow(0.6).has_point(Vector2(q.x, q.z)):
-					dentro = true
-					break
-			if not dentro:
-				break
-			ult = q
-		p = ult
-		# pilar, barril ou caixote entre a câmera e ela some (volta quando sai da frente)
-		var a2m := Vector2(alvo_c.x, alvo_c.z)
-		var segm := Vector2(p.x, p.z) - a2m
-		var Lm := segm.length()
-		for oc in mapa.oclusores:
-			var no: Node3D = oc[0]
-			if not is_instance_valid(no):
-				continue
-			var esconde := false
-			if Lm > 0.5:
-				var relm: Vector2 = (oc[1] as Vector2) - a2m
-				var tm := relm.dot(segm / Lm)
-				esconde = tm > 0.6 and tm < Lm + 1.0 and absf(relm.cross(segm / Lm)) < float(oc[2]) + 0.35
-			no.visible = not esconde
+		p = _cam_nas_salas(alvo_c, p)
+		_esconder_oclusores(alvo_c, p)
 	if not cam_foco.is_empty():
 		var fm = cam_foco.m
 		if agora() > float(cam_foco.ate) or not is_instance_valid(fm) or not fm.vivo():
@@ -1563,6 +1538,9 @@ func _mover_camera(k: float) -> void:
 			var pc: Vector3 = heroi.position + Vector3(0, 2.3, 0) + dirc * 3.2 + lado
 			if lugar == "masmorra":
 				pc.y = minf(pc.y, 7.0)
+				# por cima do ombro também não pode atravessar a parede
+				pc = _cam_nas_salas(heroi.position + Vector3(0, 1.35, 0), pc)
+				_esconder_oclusores(heroi.position + Vector3(0, 1.35, 0), pc)
 			else:
 				pc.y = maxf(pc.y, mapa.altura(pc.x, pc.z) + 0.8)
 			cam.position = cam.position.lerp(pc, 0.12)
@@ -1570,6 +1548,38 @@ func _mover_camera(k: float) -> void:
 			return
 	cam.position = cam.position.lerp(p, k)
 	cam.look_at(alvo_c, Vector3.UP)
+
+# pilar, barril ou caixote entre a câmera e ela some (volta quando sai da frente)
+func _esconder_oclusores(alvo_c: Vector3, p: Vector3) -> void:
+	var a2m := Vector2(alvo_c.x, alvo_c.z)
+	var segm := Vector2(p.x, p.z) - a2m
+	var Lm := segm.length()
+	for oc in mapa.oclusores:
+		var no: Node3D = oc[0]
+		if not is_instance_valid(no):
+			continue
+		var esconde := false
+		if Lm > 0.5:
+			var relm: Vector2 = (oc[1] as Vector2) - a2m
+			var tm := relm.dot(segm / Lm)
+			esconde = tm > 0.6 and tm < Lm + 1.0 and absf(relm.cross(segm / Lm)) < float(oc[2]) + 0.35
+		no.visible = not esconde
+
+# masmorra: do alvo até a câmera, para no último ponto ainda dentro das salas
+func _cam_nas_salas(alvo_c: Vector3, p: Vector3) -> Vector3:
+	var n := 12
+	var ult := alvo_c
+	for i in range(1, n + 1):
+		var q := alvo_c.lerp(p, float(i) / n)
+		var dentro := false
+		for c in mapa.caixas:
+			if (c as Rect2).grow(0.6).has_point(Vector2(q.x, q.z)):
+				dentro = true
+				break
+		if not dentro:
+			break
+		ult = q
+	return ult
 
 # ================= ações do jogador =================
 # arma nas costas na vila; qualquer golpe saca e ela fica na mão por 6 s

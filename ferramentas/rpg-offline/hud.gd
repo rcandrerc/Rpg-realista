@@ -229,6 +229,25 @@ func _rect_mini() -> Rect2:
 	return Rect2(size.x - 196, 10, 186, 186)
 
 # ================= desenho =================
+# quebra o texto em até duas linhas que caibam na largura (a segunda corta com reticências)
+func _quebrar(t: String, larg: float, tam: int) -> PackedStringArray:
+	var f := fonte_negrito if fonte_negrito else fonte
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x <= larg:
+		return PackedStringArray([t])
+	var pal := t.split(" ")
+	var a := ""
+	var k := 0
+	while k < pal.size():
+		var tenta := (a + " " + pal[k]).strip_edges()
+		if a != "" and f.get_string_size(tenta, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg:
+			break
+		a = tenta
+		k += 1
+	var b := " ".join(pal.slice(k))
+	while b.length() > 1 and f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg:
+		b = b.substr(0, b.length() - 2).strip_edges() + "…"
+	return PackedStringArray([a, b]) if b != "" else PackedStringArray([a])
+
 func _txt(t: String, p: Vector2, tam := 20, cor := TEXTO, negrito := false, alinha := HORIZONTAL_ALIGNMENT_LEFT, largura := -1.0) -> void:
 	var f := fonte_negrito if negrito else fonte
 	draw_string_outline(f, p, t, alinha, largura, tam, 6, Color(0, 0, 0, 0.75))
@@ -432,12 +451,20 @@ func _draw() -> void:
 				draw_rect(Rect2(14, y - 25, 32, 32), Color(c.r, c.g, c.b, 0.8 * al), false, 1.5)
 				draw_texture_rect(ic[0], Rect2(16, y - 23, 28, 28), false, ci)
 				x_t = 52.0
-		_txt(av[0], Vector2(x_t, y), 19, c, true)
-		y += 34.0 if x_t > 14.0 else 26.0
+		# aviso comprido quebra em duas linhas (não invade o nome do lugar no meio da tela)
+		var linhas_av := _quebrar(String(av[0]), s.x * 0.33 - x_t, 19)
+		for li in linhas_av.size():
+			_txt(linhas_av[li], Vector2(x_t, y + li * 22.0), 19, c, true)
+		y += (34.0 if x_t > 14.0 else 26.0) + (linhas_av.size() - 1) * 22.0
 	# nome do lugar ao entrar
 	if lugar_tempo > 0.0:
 		var c := Color(1, 0.9, 0.65, clampf(lugar_tempo, 0.0, 1.0))
-		_txt(lugar_nome, Vector2(0, s.y * 0.3 + (70.0 if faixa_tempo > 0.0 else 0.0)), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		if faixa_tempo > 0.0:
+			# com a faixa grande na tela o nome do lugar fica menor, logo abaixo dela
+			var yf_l: float = s.y * 0.2 + (34.0 if is_instance_valid(jogo.alvo) else 0.0)
+			_txt(lugar_nome, Vector2(0, yf_l + 84.0), 30, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
+		else:
+			_txt(lugar_nome, Vector2(0, s.y * 0.3), 44, c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# dicas do começo
 	var dica: String = jogo.dica_atual()
 	if dica != "" and not jogo.ui.aberto() and jogo.interacao.is_empty() and faixa_tempo <= 0.0 and lugar_tempo <= 0.0:
