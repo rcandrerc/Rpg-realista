@@ -1918,7 +1918,45 @@ func montar_mundo(t: int) -> void:
 	_recursos()
 	_vegetacao()
 	_otimizar(90.0)
+	if m.id == "abismo":
+		_ilhas_flutuantes()
 	_gerar_minimapa()
+
+# Abismo Etéreo: ilhas de pedra flutuando no céu (a região "Ilhas Flutuantes"), subindo e descendo devagar
+func _ilhas_flutuantes() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5150
+	var rochas := ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
+	for k in 14:
+		var a := k * TAU / 14.0 + r.randf_range(-0.15, 0.15)
+		var d := r.randf_range(60.0, 165.0) if k % 3 != 0 else r.randf_range(25.0, 60.0)
+		var q := Vector2(cos(a) * d, sin(a) * d)
+		var base := maxf(altura(q.x, q.y), nivel_agua)
+		var ilha := Node3D.new()
+		add_child(ilha)
+		ilha.position = Vector3(q.x, base + r.randf_range(28.0, 50.0) + (12.0 if d < 60.0 else 0.0), q.y)
+		ilha.rotation.y = r.randf() * TAU
+		var e := r.randf_range(5.0, 8.5) * (0.75 if d < 60.0 else 1.0)
+		# ponta de baixo: rocha de cabeça para baixo e esticada
+		var baixo := por(nat(rochas[k % 3]), Vector3.ZERO, 0.0, 1.0, ilha)
+		baixo.rotation = Vector3(PI, r.randf() * TAU, 0)
+		baixo.scale = Vector3(e * 1.6, e * 2.4, e * 1.6)
+		# tampo: rocha achatada por cima
+		var cima := por(nat(rochas[(k + 1) % 3]), Vector3(0, -0.3 * e, 0), r.randf() * TAU, 1.0, ilha)
+		cima.scale = Vector3(e * 2.0, e * 0.5, e * 2.0)
+		# árvore torta em cima de algumas
+		if k % 2 == 0:
+			var arv := por(nat(["TwistedTree_1", "TwistedTree_3"][k % 4 / 2]), Vector3(r.randf_range(-0.6, 0.6) * e, 0.35 * e, r.randf_range(-0.6, 0.6) * e), r.randf() * TAU, e * 0.55, ilha)
+			arv.scale = Vector3.ONE * e * 0.55
+		for n in ilha.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# sobe e desce
+		var amp := r.randf_range(0.8, 1.8)
+		var per := r.randf_range(5.0, 9.0)
+		var tw := ilha.create_tween().set_loops()
+		tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(ilha, "position:y", ilha.position.y + amp, per)
+		tw.tween_property(ilha, "position:y", ilha.position.y, per)
 
 # t de 0 (acampamento) a 1 (chefe) para um ponto: pela estrada mais perto
 func progresso(q: Vector2) -> float:
