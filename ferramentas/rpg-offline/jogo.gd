@@ -1181,7 +1181,7 @@ func _process(dt: float) -> void:
 	_cinza_morte(dt)
 	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
 	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
-		mapa.tirar_foto_cima(1024)
+		mapa.tirar_foto_cima([512, 768, 1024][E.graficos()])
 	if heroi.morto:
 		if t > morto_ate:
 			_renascer()

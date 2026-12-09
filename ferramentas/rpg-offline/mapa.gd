@@ -608,6 +608,10 @@ func _fechar_espalhados(alcance := {}) -> void:
 					mmi.visibility_range_end = fx[2]
 					mmi.visibility_range_end_margin = 8.0 if fx[2] >= vis else 0.0
 					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+					# foto de cima do Mapa: uma faixa só (a do meio, simplificada e sem ralear) e nada de capim miúdo
+					var fx_foto: Array = faixas[2] if faixas.size() == 4 else faixas[-1]
+					if miudo or fx != fx_foto:
+						mmi.set_meta("foto_fora", true)
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					if sombra and fx[3] == 1:
 						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -2444,7 +2448,7 @@ func tirar_foto_cima(px: int) -> void:
 			if gi.visible:
 				guardados.append([gi, -1.0])
 				gi.visible = false
-		elif gi.visibility_range_end > 0.0:
+		elif gi.visibility_range_end > 0.0 and not gi.has_meta("foto_fora"):
 			guardados.append([gi, gi.visibility_range_end])
 			gi.visibility_range_end = 0.0
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
