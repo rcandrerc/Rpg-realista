@@ -1,0 +1,123 @@
+// Servidor de TESTE dos robôs de cenário (nunca na Oracle): o servidor de sempre (server/index.js da main), ligado na
+// cópia do mundo de hoje (DADOS=pasta com o contas.db de /teste/copia-mundo), com duas coisas a mais, só aqui:
+// 1. ATALHO de teste para as contas dos robôs (CENARIO_CONTAS): o cenário põe o nível, o ouro, o equipamento, os itens
+//    (passes de dungeon), a história toda feita e o nível do clã de que precisa. Vem pela mensagem missaoTeste do app
+//    ({ acao: { atalho: {...} } }); outra conta segue com a missaoTeste de sempre.
+// 2. OLHO no servidor (127.0.0.1, porta PORT+1, só a máquina do teste): o estado de cada bot (fase, alvo, ordem, time,
+//    dungeon) e os erros que o servidor escreveu. É assim que o relatório diz se quem travou foi o robô ou um bot.
+// Uso: DADOS=... PORT=2567 ROBO_TESTE=x CENARIO_CONTAS=5,6 node ferramentas/robo-cenarios/servidor-copia.mjs
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Simulacao } from '../../shared/simulacao.js';
+import { HISTORIA, TOTENS, LUGARES, ITENS } from '../../shared/dados.js';
+import { itemValido, guardarQueCabe, PONTOS_POR_NIVEL } from '../../shared/progresso.js';
+
+// trava contra rodar no servidor de verdade: só na máquina do GitHub (ou com CENARIO_LOCAL=1 no PC de quem testa) e só numa
+// pasta que o abrir-copia.mjs marcou como cópia de teste
+if (!process.env.DADOS || !process.env.ROBO_TESTE || !(process.env.GITHUB_ACTIONS === 'true' || process.env.CENARIO_LOCAL === '1') || !fs.existsSync(path.join(process.env.DADOS, 'copia-de-teste'))) {
+  console.error('servidor-copia: só roda numa cópia de teste (DADOS com o arquivo copia-de-teste, ROBO_TESTE, no GitHub Actions ou CENARIO_LOCAL=1). Nunca na Oracle.'); process.exit(2);
+}
+const CONTAS = new Set(String(process.env.CENARIO_CONTAS || '').split(',').filter(Boolean).map((n) => 'c' + Number(n)));
+
+// ---------- erros do servidor (vão para o relatório) ----------
+const ERROS = [];
+const erroOrig = console.error.bind(console);
+console.error = (...a) => {
+  erroOrig(...a);
+  const txt = a.map((x) => (x instanceof Error ? `${x.message}\n${String(x.stack || '').split('\n').slice(1, 4).join('\n')}` : String(x))).join(' ').slice(0, 600);
+  ERROS.push({ t: Date.now(), txt }); if (ERROS.length > 300) ERROS.shift();
+};
+
+// ---------- atalho de teste ----------
+// a peça de cada lugar (pernas: a Calça, a última da lista, é a melhor)
+const pecaDe = (l) => Object.keys(ITENS).filter((x) => ITENS[x].lugar === l).pop() || null;
+export function atalho(sim, j, a) {
+  const p = j.prog, feito = [];
+  if (Number.isInteger(a.nivel) && a.nivel > (p.nivel | 0)) { p.pontos = (p.pontos | 0) + PONTOS_POR_NIVEL * (a.nivel - p.nivel); p.nivel = a.nivel; p.xp = 0; feito.push(`Nv ${a.nivel}`); }
+  if (Number.isFinite(a.ouro) && a.ouro > (p.ouro | 0)) { p.ouro = Math.floor(a.ouro); feito.push(`${p.ouro} de ouro`); }
+  if (Number.isInteger(a.raridade)) { // o equipamento todo nessa raridade (e reforço), sem baixar o que já é melhor
+    for (const l of LUGARES) {
+      const k = pecaDe(l); if (!k) continue;
+      const atual = p.equip[l], v = itemValido({ k, r: a.raridade, ...(a.reforco ? { e: a.reforco } : {}) }) || itemValido({ k, r: a.raridade });
+      if (v && (!atual || (atual.r | 0) * 100 + (atual.e | 0) < v.r * 100 + (v.e | 0))) p.equip[l] = v;
+    }
+    feito.push(`equipamento ${'CREÉLM'[a.raridade]}${a.reforco ? `+${a.reforco}` : ''}`);
+  }
+  for (const it of Array.isArray(a.itens) ? a.itens : []) { const n = guardarQueCabe(p.mochila, { k: it.k, n: it.n || 1 }); feito.push(`${n}x ${it.k}`); }
+  if (a.historia && p.hist) { p.hist = { ...p.hist, p: HISTORIA.length, u: HISTORIA[HISTORIA.length - 1].id }; delete p.hist.ac; feito.push('história feita'); }
+  if (a.totens) { p.totens = TOTENS.lista.map((t) => t.id); feito.push('totens'); }
+  if (Number.isInteger(a.claNv) && p.cla && a.claNv > (p.cla.nv | 0)) { p.cla.nv = a.claNv; feito.push(`clã Nv ${a.claNv}`); sim.baseDoClaMudou?.(j); }
+  if (Number.isInteger(a.claCofre) && p.cla && a.claCofre > (p.cla.cofre | 0)) { p.cla.cofre = a.claCofre; feito.push(`cofre ${a.claCofre}`); }
+  if (Number.isInteger(a.recrutasNivel) && p.cla) { // os recrutas DO ROBÔ no nível do cenário (nunca recruta de outro clã)
+    for (const r of p.cla.m || []) if ((r.nv | 0) < a.recrutasNivel) r.nv = a.recrutasNivel;
+    for (const x of sim.recrutasNoMundo(j)) {
+      const b = x.amiga; if (!b?.prog || (b.prog.nivel | 0) >= a.recrutasNivel) continue;
+      b.prog.pontos = (b.prog.pontos | 0) + PONTOS_POR_NIVEL * (a.recrutasNivel - b.prog.nivel); b.prog.nivel = a.recrutasNivel; b.prog.xp = 0;
+      if (Number.isInteger(a.raridade)) for (const l of LUGARES) { const k = pecaDe(l); const v = k && itemValido({ k, r: a.raridade }); if (v && (!b.prog.equip[l] || (b.prog.equip[l].r | 0) < v.r)) b.prog.equip[l] = v; }
+      sim.aplicarStatus(b, true); b.progSujo = true;
+    }
+    feito.push(`recrutas Nv ${a.recrutasNivel}`);
+  }
+  if (a.curar) { j.vida = j.vidaMax; j.mana = j.manaMax; }
+  sim.aplicarStatus(j, true);
+  sim.avisarProg(j);
+  sim.evento({ t: 'atalho', para: j.id, feito });
+}
+const mtOrig = Simulacao.prototype.missaoTeste;
+Simulacao.prototype.missaoTeste = function (id, acao) {
+  const j = this.jogadores.get(id);
+  if (j && !j.bot && CONTAS.has(j.conta) && acao && typeof acao === 'object' && acao.atalho && typeof acao.atalho === 'object') return atalho(this, j, acao.atalho);
+  return mtOrig.call(this, id, acao);
+};
+
+// ---------- olho: guarda a sala (a Simulacao do passo) ----------
+const SIMS = new Set();
+const passoOrig = Simulacao.prototype.passo;
+Simulacao.prototype.passo = function (dt) { SIMS.add(this); return passoOrig.call(this, dt); };
+
+const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : v);
+function prim(o, max = 18) { // só o que é número, texto curto ou booleano (o estado da cabeça do bot sem as rotas)
+  const out = {}; let n = 0;
+  for (const [k, v] of Object.entries(o || {})) {
+    if (n >= max) break;
+    if (typeof v === 'number') { out[k] = r1(v); n++; } else if (typeof v === 'boolean') { out[k] = v; n++; } else if (typeof v === 'string' && v.length < 60) { out[k] = v; n++; } else if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.fase === 'string') { out[k] = { fase: v.fase, ...(v.tipo ? { tipo: String(v.tipo) } : {}) }; n++; }
+  }
+  return out;
+}
+export function estado(sim, perto = null) {
+  const ctx = new Map((sim.amigosIa || []).map((x) => [x.amiga?.id, x]));
+  const lideres = new Map(); for (const j of sim.jogadores.values()) if (!j.bot && j.prog?.cla) lideres.set(j.conta, j);
+  const jog = [];
+  for (const j of sim.jogadores.values()) {
+    if (perto && Math.hypot(j.x - perto.x, j.z - perto.z) > perto.r) continue;
+    const x = ctx.get(j.id), A = x?.AMIGA;
+    jog.push({ id: j.id, nome: j.nome, bot: !!j.bot, conta: j.conta, x: r1(j.x), y: r1(j.y), z: r1(j.z), morto: !!j.morto, vida: Math.round(j.vida || 0), vidaMax: Math.round(j.vidaMax || 0), nv: j.prog?.nivel | 0,
+      time: j.time ? { lider: j.time.lider, n: j.time.membros.length } : null, corrida: j.corrida || null, caverna: !!j.caverna, montado: j.montado || null, veiculo: j.veiculo?.k || j.dirigindo || null,
+      ...(A ? { recruta: !!A.recruta, lider: A.lider || null, clanpc: !!A.clanpc, ia: prim(j.ia) } : {}) });
+    if (A?.recruta && lideres.has(A.lider)) { // recruta de jogador: a ordem e o contador dela (o que o menu do clã mostra)
+      const r = lideres.get(A.lider).prog.cla.m?.find((o) => o.id === A.id), o = jog[jog.length - 1];
+      if (r) { o.fn = r.fn || null; o.oc = r.oc ? { k: r.oc.k, n: r.oc.n | 0, x: r.oc.x | 0, xp: r.oc.xp | 0 } : null; }
+      o.mochila = (j.prog?.mochila || []).reduce((n, it) => n + (it ? it.n || 1 : 0), 0); o.vigor = Math.round(j.prog?.vigor?.v ?? -1); o.moral = j.moral ?? j.prog?.moral ?? null;
+    }
+  }
+  const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
+    dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
+  return { tempo: r1(sim.tempo), jogadores: jog, corridas };
+}
+
+const PORTA_OLHO = Number(process.env.PORT || 2567) + 1;
+http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const sim = [...SIMS][0];
+  res.setHeader('Content-Type', 'application/json');
+  if (u.pathname === '/erros') return res.end(JSON.stringify(ERROS.filter((e) => e.t >= Number(u.searchParams.get('desde') || 0))));
+  if (!sim) return res.end(JSON.stringify({ tempo: null, jogadores: [], corridas: [] }));
+  if (u.pathname === '/estado') {
+    const x = Number(u.searchParams.get('x')), z = Number(u.searchParams.get('z')), r = Number(u.searchParams.get('r'));
+    return res.end(JSON.stringify(estado(sim, Number.isFinite(x) && Number.isFinite(z) && r > 0 ? { x, z, r } : null)));
+  }
+  res.statusCode = 404; res.end('{}');
+}).listen(PORTA_OLHO, '127.0.0.1');
+
+await import('../../server/index.js');
