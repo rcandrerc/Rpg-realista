@@ -1863,6 +1863,7 @@ func habilidade(i: int) -> void:
 			_agendar(hab.em(0.66), func():
 				_critico_garantido = true
 				_golpe_cone(st.atk * 2.6, 2.8, 70.0, true, false)
+				_critico_garantido = false # errou o corte: o crítico não sobra para o próximo golpe
 				som("esp_corte_forte_2", 1.15)
 				_parar(0.06))
 		"laminas":
@@ -1932,17 +1933,14 @@ func habilidade(i: int) -> void:
 		"golpe_fatal":
 			# golpe único enorme; contra alvo com menos de 35% de vida é quase sempre mortal
 			var hab := _hab_anim("atk_alto", 0.2, 1.0)
-			var m_gf: Monstro = alvo if (alvo and alvo.vivo()) else null
 			_aura(Color(0.8, 0.15, 0.25), 0.8)
 			_agendar(hab.em(0.55), func():
 				_rastro(Color(1.0, 0.25, 0.3, 1.0), PI * 0.42, 3.0))
 			_agendar(hab.em(0.63), func():
-				var mult_f := 4.0
-				if m_gf and is_instance_valid(m_gf) and m_gf.vivo() and m_gf.hp < m_gf.hp_max * 0.35:
-					mult_f = 10.0
-					_numero(m_gf.position + Vector3(0, m_gf.altura_cabeca() + 0.6, 0), "Execução!", Color(1.0, 0.3, 0.3), 1.3)
+				# execução vale para cada um que o corte pega abaixo de 35% (antes valia para todos se o alvo estivesse fraco)
 				_critico_garantido = true
-				_golpe_cone(st.atk * mult_f, 3.0, 45.0, true, false)
+				_golpe_cone(st.atk * 4.0, 3.0, 45.0, true, false, 0.35, 2.5)
+				_critico_garantido = false
 				_impacto(heroi.position + _frente() * 1.6, Color(1.0, 0.25, 0.3), 2.0)
 				som("esp_esmagar", 1.1)
 				_tremer(0.2)
@@ -2798,7 +2796,7 @@ func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
 		if n > 0:
 			som("q_raio_1", randf_range(1.0, 1.2))
 
-func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true) -> void:
+func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true, exec_frac := 0.0, exec_mult := 1.0) -> void:
 	var f := _frente()
 	var acertou := false
 	for m in monstros:
@@ -2811,7 +2809,11 @@ func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos 
 			continue
 		if dist > 0.4 and rad_to_deg(f.angle_to(d.normalized())) > ang:
 			continue
-		_bater(m, base, forte)
+		if m.hp < m.hp_max * exec_frac:
+			_numero(m.position + Vector3(0, m.altura_cabeca() + 0.6, 0), "Execução!", Color(1.0, 0.3, 0.3), 1.3)
+			_bater(m, base * exec_mult, forte)
+		else:
+			_bater(m, base, forte)
 		acertou = true
 	if acertou:
 		_tremer(0.06 if not forte else 0.12)
@@ -3587,7 +3589,7 @@ func _ia(dt: float, t: float) -> void:
 							if m.nomes.has("atacar2"):
 								chave = "atacar2"
 						m.golpe_em = t + arm
-						m.tempo_ataque = t + (2.2 if m.chefe else (1.7 if m.afixo != "veloz" else 1.15))
+						m.tempo_ataque = t + (2.2 if m.chefe else (1.7 if m.afixo != "veloz" else 1.15)) * (1.4 if t < m.lento_ate else 1.0)
 						if m.golpes_t.is_empty():
 							m.tocar_uma(chave, 1.0)
 						else:

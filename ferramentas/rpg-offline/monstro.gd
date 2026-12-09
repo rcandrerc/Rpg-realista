@@ -36,6 +36,15 @@ var piscar := 0.0
 var mats_pisca: Array = []
 static var _MAT_BRANCO: StandardMaterial3D = _mat_branco(Color(1, 1, 1))
 static var _MAT_AVISO: StandardMaterial3D = _mat_branco(Color(1, 0.15, 0.05))
+# congelado (Nova Gélida) e envenenado (adagas): tinta por cima, em mistura para aparecer de dia
+static var _MAT_GELO: StandardMaterial3D = _mat_tinta(Color(0.55, 0.85, 1.0, 0.42))
+static var _MAT_VENENO: StandardMaterial3D = _mat_tinta(Color(0.35, 0.95, 0.25, 0.32))
+static func _mat_tinta(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = c
+	return m
 var _overlay: StandardMaterial3D = null
 var _overlay_base: Array = []
 static func _mat_branco(c: Color) -> StandardMaterial3D:
@@ -496,8 +505,14 @@ func _process(dt: float) -> void:
 		corpo.scale = Vector3.ONE * escala
 		if E.relogio < _aviso_ate and vivo():
 			_trocar_overlay(_MAT_AVISO)
+		elif E.relogio < lento_ate and vivo():
+			_trocar_overlay(_MAT_GELO)
+		elif E.relogio < float(get_meta("veneno_ate", 0.0)) and vivo():
+			_trocar_overlay(_MAT_VENENO)
 		else:
 			_trocar_overlay(null)
+	if _overlay == _MAT_VENENO:
+		_MAT_VENENO.albedo_color.a = 0.22 + 0.12 * sin(E.relogio * 8.0)
 	if _overlay == _MAT_AVISO:
 		_MAT_AVISO.albedo_color.a = 0.16 + 0.12 * sin(E.relogio * 30.0)
 	if voa and corpo and vivo():

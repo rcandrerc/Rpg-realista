@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 49: qualidade)", [
+		"Monstro congelado pela Nova Gélida fica azul-gelo e ataca mais devagar; monstro envenenado pelas adagas fica verde enquanto o veneno age.",
+		"Golpe Fatal: a execução (10 vezes o ataque) vale para cada monstro abaixo de 35% de vida que o corte pegar. Antes valia para todos quando o alvo estava fraco, e o aviso aparecia mesmo errando.",
+		"Passo Sombrio e Golpe Fatal que erram não deixam mais o crítico garantido sobrando para o golpe seguinte.",
+	]],
 	["Novidades de 9 de dezembro (rodada 48: qualidade)", [
 		"A onda de choque no chão (chutes, pisões, golpes em área), o pilar de luz e as faíscas dos feixes aparecem de dia (antes sumiam no chão claro).",
 	]],
