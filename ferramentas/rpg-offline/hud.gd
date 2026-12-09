@@ -449,7 +449,8 @@ func _draw() -> void:
 	# faixa grande (nível novo, chefe derrotado)
 	if faixa_tempo > 0.0:
 		var af := clampf(faixa_tempo, 0.0, 1.0) * clampf((3.0 - faixa_tempo) * 4.0, 0.0, 1.0)
-		var yf := s.y * 0.2
+		# desce um pouco quando a barra do alvo está no topo (não cobre a vida do monstro)
+		var yf: float = s.y * 0.2 + (34.0 if is_instance_valid(jogo.alvo) else 0.0)
 		# faixa que some nas pontas (não risca os painéis dos cantos)
 		_faixa_suave(yf - 46, 92, Color(0, 0, 0, 0.5 * af), s.x)
 		_faixa_suave(yf - 46, 2, Color(faixa_cor.r, faixa_cor.g, faixa_cor.b, af), s.x)
