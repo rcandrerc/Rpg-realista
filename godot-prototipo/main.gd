@@ -4383,7 +4383,9 @@ func alternar_trava() -> void:
 func passo_trava() -> void:
 	var veic: String = str(mov.veiculo.get("k", "")) if not mov.veiculo.is_empty() else ""
 	if hud.trava:
-		if h.morto > 0.0 or hud.bloqueado or veic != _trava_veic or mov.veiculo.has("auto"):
+		if hud.bloqueado and minimapa.aberto and h.morto <= 0.0 and veic == _trava_veic: # mapa aberto (André 2026-12-09): pausa e volta a andar ao fechar
+			hud.mover = Vector2.ZERO
+		elif h.morto > 0.0 or hud.bloqueado or veic != _trava_veic or mov.veiculo.has("auto"):
 			hud.destravar()
 		else:
 			var w := Vector3(sin(_trava_ang), 0.0, cos(_trava_ang)).rotated(Vector3.UP, -cam.yaw)
