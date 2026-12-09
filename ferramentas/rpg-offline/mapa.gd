@@ -229,6 +229,9 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 	ceu.ground_bottom_color = m.ceu_topo.darkened(0.6)
 	ceu.sun_angle_max = 25.0
 	ceu.sky_curve = 0.12
+	# nuvens: ruído gerado uma vez (sem imagem nova), no céu inteiro
+	ceu.sky_cover = _tex_nuvens()
+	ceu.sky_cover_modulate = Color(1, 1, 1, 0.85)
 	var sky := Sky.new()
 	sky.sky_material = ceu
 	var env := Environment.new()
@@ -320,6 +323,8 @@ func hora(k: float) -> void:
 		c = c.lerp(_NOITE[chave], nt * 0.85)
 		return c.lerp(_SANGUE[chave], nt * sangue * (0.35 if chave == "sol" else 0.65))
 	var cinza := cor_tempo
+	_ceu.sky_cover_modulate = Color(1, 1, 1).lerp(Color(0.3, 0.33, 0.45), nt).lerp(cinza * 0.9, chuva * 0.7)
+	_ceu.sky_cover_modulate.a = lerpf(0.85, 0.5, nt) + chuva * 0.15
 	_ceu.sky_top_color = f.call("topo").lerp(cinza * 0.8, chuva * 0.75)
 	_ceu.sky_horizon_color = f.call("horiz").lerp(cinza, chuva * 0.7)
 	_ceu.ground_horizon_color = _ceu.sky_horizon_color.darkened(0.2)
@@ -741,6 +746,29 @@ func _chama() -> GPUParticles3D:
 	q.material = m
 	pt.draw_pass_1 = q
 	return pt
+
+static var _nuv: NoiseTexture2D
+static func _tex_nuvens() -> Texture2D:
+	if _nuv:
+		return _nuv
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.006
+	nz.fractal_octaves = 5
+	nz.fractal_gain = 0.55
+	nz.seed = 7
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.set_color(1, Color(1, 1, 1, 1))
+	g.set_offset(0, 0.52)
+	g.set_offset(1, 0.82)
+	_nuv = NoiseTexture2D.new()
+	_nuv.width = 1024
+	_nuv.height = 512
+	_nuv.seamless = true
+	_nuv.noise = nz
+	_nuv.color_ramp = g
+	return _nuv
 
 static var _bol: Texture2D
 static func _bolinha() -> Texture2D:
