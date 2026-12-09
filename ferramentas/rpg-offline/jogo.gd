@@ -1362,6 +1362,7 @@ func _process(dt: float) -> void:
 	_rajadas_neve(t)
 	_goteiras(t)
 	_tremor_vulcao(t)
+	_rolica(t)
 	_estrelas_tick()
 	_marola_parada(t)
 	_vento_cabelo(t)
@@ -5842,6 +5843,69 @@ func _tremor_vulcao(t: float) -> void:
 	var tw2: Tween = br.create_tween()
 	tw2.tween_interval(3.0)
 	tw2.tween_callback(br.queue_free)
+
+# bola de mato seco rolando pelo Deserto com o vento, quicando nas dunas
+var _rolica_t := 12.0
+var _malha_rolica: ArrayMesh
+func _rolica(t: float) -> void:
+	if t < _rolica_t or lugar != "mundo" or tier != 2 or titulo:
+		return
+	_rolica_t = t + randf_range(16.0, 32.0)
+	if mapa.chuva > 0.3:
+		return
+	if _malha_rolica == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var r := RandomNumberGenerator.new()
+		r.seed = 77
+		for k in 64:
+			# galhinho fino: caixa comprida torta dentro de uma bola
+			var c := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized() * r.randf_range(0.1, 0.38)
+			var d := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized()
+			var L := r.randf_range(0.25, 0.5)
+			var u := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized() * 0.02
+			var w := d.cross(u).normalized() * 0.02
+			var a := c - d * L * 0.5
+			var b := c + d * L * 0.5
+			var cor := Color(0.55, 0.42, 0.26).lerp(Color(0.38, 0.28, 0.16), r.randf())
+			var cantos := [[u, w], [w, -u], [-u, -w], [-w, u]]
+			for cc in cantos:
+				var p1: Vector3 = a + cc[0]
+				var p2: Vector3 = a + cc[1]
+				var p3: Vector3 = b + cc[1]
+				var p4: Vector3 = b + cc[0]
+				var n: Vector3 = (cc[0] + cc[1]).normalized()
+				for v in [p1, p2, p3, p1, p3, p4]:
+					st.set_color(cor)
+					st.set_normal(n)
+					st.add_vertex(v)
+		_malha_rolica = st.commit()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.95
+		_malha_rolica.surface_set_material(0, m)
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	var lado := Vector3(-fw.z, 0, fw.x) * (1.0 if randf() < 0.5 else -1.0)
+	var ini := heroi.position + fw * randf_range(3.5, 7.0) - lado * 13.0
+	var vel := randf_range(4.0, 6.5)
+	var dur := 28.0 / vel
+	var o := MeshInstance3D.new()
+	o.mesh = _malha_rolica
+	var esc := randf_range(1.2, 1.7)
+	o.scale = Vector3.ONE * esc
+	add_child(o)
+	var eixo := lado.cross(Vector3.UP).normalized() * -1.0
+	var giro := 0.0
+	var curva_l := Vector3(fw.x, 0, fw.z) * randf_range(-0.12, 0.12)
+	_efeito_fn(o, dur, func(kk: float):
+		var tt := kk * dur
+		var p: Vector3 = ini + (lado + curva_l) * vel * tt
+		var quique := absf(sin(tt * 3.4)) * 0.55 * (0.6 + 0.4 * sin(tt * 1.3))
+		p.y = mapa.altura(p.x, p.z) + 0.4 * esc + quique
+		o.position = p
+		giro = tt * vel / (0.4 * esc)
+		o.basis = Basis(eixo, giro).scaled(Vector3.ONE * esc))
 
 # redemoinho de areia andando pelo Deserto de dia (coluna de poeira girando)
 var _redem_t := 20.0

@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"No Abismo Etéreo, ilhas de pedra com árvores tortas flutuam no céu, subindo e descendo devagar.",
 		"A praça da Vila de Aurora ganhou cordões de bandeirinhas coloridas de lampião a lampião, balançando no vento.",
 		"A fonte da praça agora jorra: quatro jatos d'água saem do obelisco e respingam na bacia.",
+		"No Deserto, bolas de mato seco passam rolando e quicando com o vento.",
 	]],
 	["Novidades de 9 de dezembro (rodada 36)", [
 		"Nas Terras Vulcânicas, bolhas incham na lava e estouram soltando faíscas e fumaça, com um blup grave.",
