@@ -1350,6 +1350,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_goteiras(t)
 	_estrelas_tick()
 	_marola_parada(t)
 	_vento_cabelo(t)
@@ -5701,6 +5702,56 @@ func _marola_parada(t: float) -> void:
 	var p := heroi.position
 	if mapa.na_agua(p):
 		_onda(Vector3(p.x, mapa.nivel_agua - 0.1, p.z), 0.7, Color(0.8, 0.92, 1.0))
+
+# goteiras na masmorra: gota cai do escuro, respinga no chão com um "plic"
+var _goteira_t := 3.0
+static var _mat_gota: StandardMaterial3D
+func _goteiras(t: float) -> void:
+	if t < _goteira_t or lugar != "masmorra" or titulo:
+		return
+	_goteira_t = t + randf_range(1.2, 3.5)
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw + randf_range(-0.8, 0.8))
+	var q: Vector3 = mapa.limitar(heroi.position + fw * randf_range(2.5, 9.0), 0.4)
+	q.y = mapa.chao(q)
+	if _mat_gota == null:
+		_mat_gota = StandardMaterial3D.new()
+		_mat_gota.albedo_color = Color(0.75, 0.85, 1.0, 0.8)
+		_mat_gota.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_gota.emission_enabled = true
+		_mat_gota.emission = Color(0.35, 0.45, 0.6)
+		_mat_gota.metallic_specular = 1.0
+		_mat_gota.roughness = 0.05
+	var gota := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.035
+	sm.height = 0.16
+	sm.radial_segments = 6
+	sm.rings = 3
+	gota.mesh = sm
+	gota.material_override = _mat_gota
+	gota.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mapa.add_child(gota)
+	gota.position = q + Vector3(0, 4.2, 0)
+	var tw: Tween = gota.create_tween()
+	tw.tween_property(gota, "position", q + Vector3(0, 0.04, 0), 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func():
+		var r := _fx_part("circle_05", Color(0.8, 0.9, 1.0, 0.75), 5, 0.35, 0.06, 1.4, Vector3(0, -9.0, 0), 35.0, false)
+		r.position = q + Vector3(0, 0.05, 0)
+		add_child(r)
+		r.emitting = true
+		efeitos.append({"no": r, "vida": 0.5, "tipo": "fixo"})
+		if E.s.get("sons_on", true) and sons.has("pesca_boia"):
+			var sp := AudioStreamPlayer3D.new()
+			sp.stream = (sons["pesca_boia"] as AudioStreamPlayer).stream
+			sp.unit_size = 3.0
+			sp.max_distance = 18.0
+			sp.volume_db = -8.0
+			sp.pitch_scale = randf_range(1.8, 2.4)
+			add_child(sp)
+			sp.global_position = q
+			sp.play()
+			sp.finished.connect(sp.queue_free)
+		gota.queue_free())
 
 # ================= bandos de pássaros cruzando o céu =================
 var _bando_t := 20.0
