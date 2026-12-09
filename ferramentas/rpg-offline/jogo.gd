@@ -1321,6 +1321,7 @@ func _process(dt: float) -> void:
 	_coleta(t)
 	_golpes(t)
 	_ia(dt, t)
+	_separar_monstros(dt)
 	_pet_tick(dt, t)
 	_merc_tick(dt, t)
 	_marca_alvo(dt)
@@ -3423,6 +3424,41 @@ func _aura_afixo(m: Monstro) -> void:
 	pt.position = Vector3(0, m.alt_m * 0.5, 0)
 	m.add_child(pt)
 	pt.emitting = true
+
+# monstros não se amontoam um dentro do outro nem dentro dela: cada par perto demais se afasta um pouco
+func _separar_monstros(dt: float) -> void:
+	var hp := heroi.position
+	var perto: Array = []
+	for m in monstros:
+		if is_instance_valid(m) and m.vivo() and not m.longe and not m.voa and m.visible:
+			if Vector2(m.position.x - hp.x, m.position.z - hp.z).length_squared() < 900.0:
+				perto.append(m)
+	var k := minf(1.0, dt * 8.0)
+	for a_i in perto.size():
+		var a: Monstro = perto[a_i]
+		var empurra := Vector2.ZERO
+		for b_i in perto.size():
+			if b_i == a_i:
+				continue
+			var b: Monstro = perto[b_i]
+			var d := Vector2(a.position.x - b.position.x, a.position.z - b.position.z)
+			var minimo: float = (a.raio + b.raio) * 0.8
+			var dl := d.length()
+			if dl < minimo:
+				var dir := d / dl if dl > 0.01 else Vector2(cos(a_i * 2.4), sin(a_i * 2.4))
+				# o grande empurra o pequeno mais do que é empurrado
+				empurra += dir * (minimo - dl) * (b.raio / (a.raio + b.raio))
+		# e não entra nela (o chefe grande pode encostar mais)
+		if not heroi.morto:
+			var dh := Vector2(a.position.x - hp.x, a.position.z - hp.z)
+			var min_h: float = a.raio * 0.8 + 0.3
+			var dhl := dh.length()
+			if dhl < min_h and dhl > 0.01:
+				empurra += dh / dhl * (min_h - dhl)
+		if empurra != Vector2.ZERO:
+			var nova: Vector3 = mapa.limitar(a.position + Vector3(empurra.x, 0, empurra.y) * k, a.raio * 0.8)
+			a.position.x = nova.x
+			a.position.z = nova.z
 
 func _ia(dt: float, t: float) -> void:
 	var hp := heroi.position

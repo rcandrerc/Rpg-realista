@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 45: qualidade)", [
 		"Vila: as bandeirolas da praça somem em pontilhado quando a câmera passa por elas (antes uma bandeirinha gigante tampava a tela).",
+		"Monstros não se amontoam mais um dentro do outro nem dentro da Yukmei: os que chegam juntos se espalham em volta dela.",
 	]],
 	["Novidades de 9 de dezembro (rodada 44: qualidade)", [
 		"Textos não se atropelam mais: com a faixa grande (chefe, conquista, nível) o nome do lugar fica menor logo abaixo dela, e aviso comprido à esquerda quebra em duas linhas em vez de invadir o meio da tela.",
