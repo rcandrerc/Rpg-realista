@@ -514,6 +514,10 @@ export const Amiga = {
   // guarda o progresso dela dentro do terreno (vai para o banco em lotesParaSalvar)
   guardarAmiga() {
     const j = this.amiga; if (!j) return;
+    // remando: o barquinho está fora da mochila (tirarVeiculo). Gravado assim, quem saía do mundo no barco (o líder deslogou,
+    // o servidor reiniciou no merge) voltava SEM o barquinho (André 2026-12-09: "eles tinham um barquinho sim"). Marca que ele
+    // está fora (prog.barcoFora, o mesmo do jogador com a mochila cheia): volta para a mochila quando ele estiver fora do barco
+    if (j.veiculo === 'barquinho' && contar(j.prog.mochila, 'barquinho') < 1) j.prog.barcoFora = 1;
     const amizades = { ...(j.amizades || {}) }; if (j.donoConta) amizades[j.donoConta] = j.amizade | 0;
     const dados = { t: Date.now(), prog: j.prog, amizade: j.amizade | 0, amizades, amizadeDia: j.amizadeDia || {}, amigosDe: j.amigosDe || {}, grind: j.grind || null, missaoDia: j.missaoDia || null, evolucao: j.evolucao || [], ...(this.fazTarefasDef() ? { histReal: 1 } : {}), ...(j.amizadeAntiga != null ? { antiga: j.amizadeAntiga } : {}), guerra: j.guerraMem || {}, leilao: j.leilaoBot || null, ...(j.desistiu?.length ? { desistiu: regioesValidasBot(j.desistiu) } : {}), memorias: j.memorias || {}, fatos: j.fatos || {}, semIa: j.semIa || {}, conversas: this.conversasParaSalvarAmiga(j), registro: j.registro || {}, regras: j.regras || {}, dicas: j.dicas || [], licoes: j.licoes || {}, gostos: j.gostos || {}, pedido: j.pedido || null, justa: 1, ...(j.zerado ? { zerado: 1 } : {}), ...(this.AMIGA.recomeco ? { recomeco: this.AMIGA.recomeco } : {}), ...(this.AMIGA.recomecoJogo ? { recomecoJogo: this.AMIGA.recomecoJogo } : {}), ...(j.amigaAntesJogo ? { antesJogo: j.amigaAntesJogo } : {}), ...(j.amigaAntes ? { antes: j.amigaAntes } : {}) };
     (this.npcSalvos ||= new Map()).set(this.AMIGA.id, dados); (this.npcsMudados ||= new Set()).add(this.AMIGA.id); // tabela mundo do banco (todos, desde 2026-11-22)
@@ -1116,6 +1120,10 @@ export const Amiga = {
     // barquinho antes da outra terra (André 2026-11-26: "se ele não tiver os itens para fazer o barquinho, ele vai e coleta
     // os itens... e depois vai para a ilha. Enquanto não tiver o barquinho, não vai mais para a ilha nadando")
     if (av.barcoK && (av.fase === 'ir' || av.fase === 'cacar') && this.barcoJuntouAmiga(j, av)) return;
+    // recurso em outra terra (lugarRecursoAmiga, André 2026-12-09: "todos eles têm barquinho, é obrigatório ter barquinho"):
+    // o barquinho do clã vem pronto, igual para todo bot. Antes ele ia caçar couro para fazer um e, com a volta à ordem a cada
+    // minuto, ficava parado no campo sem nunca juntar. Caçada em outra terra segue como antes (junta lenha e couro)
+    if (av.fase === 'ir' && !av.barcoK && av.c && av.coleta && this.semBarcoAmiga(j, av.c)) { if (j.prog.barcoFora === 1) devolverBarquinho(j.prog); else guardar(j.prog.mochila, { k: 'barquinho', n: 1 }); j.progSujo = true; this.avisarProg?.(j); } // o dele que ficou fora (barcoFora) volta antes de vir um do clã
     if (av.fase === 'ir' && !av.barcoK && av.c && this.semBarcoAmiga(j, av.c) && this.prepararBarcoAmiga(j, av, voltar)) return;
     if (av.coleta && (av.fase === 'ir' || av.fase === 'cacar')) return this.coletaSozinhoAmiga(j, av, noite, livres, voltar, dt);
     if (av.fase === 'ir' || av.fase === 'cacar') {
@@ -4601,8 +4609,10 @@ export const Amiga = {
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
-    // outra terra sem barco: não alcança (a Mina da Ilha ficava "mais perto" em linha reta e a recruta de Vael ia caçar)
-    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
+    // Qualquer terra (André 2026-12-09: "eles vão no ponto mais próximo, independente do continente. Pode ser na ilha, pode
+    // ser em Aurora... é obrigatório ter barquinho"). Antes (#1280) a outra terra sem barquinho na mochila era pulada: com a
+    // base em Vael e os 16 veios de ferro de lá vazios (voltam em 1 h), os recrutas diziam "não achei lugar com ferro que eu
+    // consiga ir". Sem barquinho, ele sai no caminho (prepararBarcoAmiga: Baú do Clã, ou junta lenha e couro e faz)
     // a distância primeiro (2026-12-07, desempenho do servidor): quem não fica mais perto que o melhor já achado não muda nada,
     // e as perguntas (carga, lugar, veio, outra terra) só leem; antes rodavam em todas as ~2.850 árvores a cada procura de
     // lenha (até 9 ms numa chamada na Oracle). O mesmo lugar (no empate, o primeiro da lista)
@@ -4610,7 +4620,6 @@ export const Amiga = {
       if (no.tipo !== R.no) continue;
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (!(d < md)) continue;
       if (this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
-      if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
       md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null };
     }
     return melhor;

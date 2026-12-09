@@ -125,3 +125,4 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 09/12: Escolta de aliado conclui na 1ª entrega do líder aliado no mercador (`passoEscoltaRep`); antes esperava a caravana inteira + passo de 1 min do clã. Teste `escolta-fim-na-hora.mjs`.
 - 09/12: Escolta nunca pelo mar: packs e entrega na mesma terra com caminho por terra (`caravanaMissaoNpc` porTerra); antes ia Maré (Ilha) -> Dona Marta. Teste `escolta-sem-mar.mjs`.
 - 09/12 (remoção aprovada): Escolta de aliado SEM emboscada de monstro em qualquer zona (zona segura = garantida; PvP = risco da guerra). Escolta do Clã (recrutas ao totem) segue com as dela.
+- 09/12: bot (todos) busca recurso no ponto com carga mais perto em QUALQUER continente/ilha (André); sem barquinho faz no caminho (`lugarRecursoAmiga`). Antes pulava outra terra sem barquinho e, com o ferro de Vael vazio, recruta dizia 'não achei lugar'. Teste minas-pvp parte 8.

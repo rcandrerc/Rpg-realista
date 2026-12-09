@@ -9,7 +9,7 @@
 //   morteGuerra (só desgaste, sem perder XP; fala de quem matou e de quem caiu; quem matou poupa por GUERRA.poupa s).
 // - guerraAmiga: o cérebro de guerra dos NPCs com jeito de guerra (AMIGA.guerra: Kira, Rufo, Lis e o Dario).
 // - falaGuerra: as falas por peças (FALAS_GUERRA), com memória de cada pessoa e sem repetir as últimas.
-import { GUERRA, RACAS, RACA_PADRAO, TOTENS, ZONA_INICIAL, naZonaInicial, FALAS_GUERRA, CHAT, ASSUNTOS_GUERRA, DUPLAS_GUERRA, PACKS, PACK_REGRAS, VEICULOS } from './dados.js';
+import { GUERRA, RACAS, RACA_PADRAO, TOTENS, ZONA_INICIAL, naZonaInicial, naBaseSegura, FALAS_GUERRA, CHAT, ASSUNTOS_GUERRA, DUPLAS_GUERRA, PACKS, PACK_REGRAS, VEICULOS } from './dados.js';
 import { packValido, precoPack, centroNavio, lugarDoVeiculo, acharPonto, fundoAgua } from './transporte.js';
 import { AGUA } from './relevo.js';
 // as falas de guerra do bot: o recruta de clã bot usa as de quem ele imita (falas: 'kira'); os outros, as do próprio id.
@@ -32,6 +32,9 @@ export const Guerra = {
     // área inicial (André 2026-12-02): entre o Rio Claro e o Rio dos Juncos, da cordilheira até a costa (dados.js
     // ZONA_INICIAL). Vale igual para jogador e todo bot: ninguém ataca nem é atacado ali; o rio e o mar são combate
     if (naZonaInicial(x, z)) return true;
+    // base de clã (André 2026-12-09: "dentro da base não pode atacar"): o centro e os lotes abertos de toda base, de jogador
+    // e de bot, com a lenha em dia (dados.js naBaseSegura, a mesma área que já segurava os monstros); base fria não protege
+    if (naBaseSegura(x, z)) return true;
     for (const t of TOTENS.lista) if (Math.abs(t.x - x) < W.totem && Math.abs(t.z - z) < W.totem && Math.hypot(t.x - x, t.z - z) < W.totem) return true;
     if (j?.conta) for (const L of this.lotes?.values?.() || []) { const d = L.def; if (L.dono === j.conta && d && x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1) return true; }
     // mercador de pack e cais de embarque (André 2026-11-21): ponto de carga e descarga é seguro; saiu dali, é combate

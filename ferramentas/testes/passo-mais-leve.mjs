@@ -748,10 +748,9 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
     let melhor = null, md = Infinity;
     const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !S.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z);
     if (R.coleta === 'pescar') { for (const v of S.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
-    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
+    // qualquer terra, com ou sem barquinho (André 2026-12-09: "o ponto mais próximo, independente do continente")
     for (const no of S.coletaveis.values()) {
       if (no.tipo !== R.no || S.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(S, j, no)) continue;
-      if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (d < md) { md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null }; }
     }
     return melhor;
@@ -793,10 +792,10 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
         if (b) conferir(S, j, R, { x: b.x + 3, z: b.z }, 'evitando o achado ' + (R.no || R.coleta));
       }
     }
-    // a outra terra: dos pontos onde o mais perto do tipo é de outra ilha, sem barquinho (não vale) e com (vale)
+    // a outra terra: dos pontos onde o mais perto do tipo é de outra ilha, sem e com barquinho (vale nos dois, André 2026-12-09)
     for (const I of ilhas) {
       j.x = I.x; j.z = I.z; j.veiculo = null;
-      const b = conferir(S, j, I.R, null, 'outra terra, sem barquinho ' + I.R.no); if (b?.id !== I.m.id) L14.terra++;
+      const b = conferir(S, j, I.R, null, 'outra terra, sem barquinho ' + I.R.no); if (b?.id === I.m.id) L14.terra++;
       j.prog.mochila = [{ k: 'barquinho', n: 1 }, ...g.moch.slice(1)]; if (conferir(S, j, I.R, null, 'outra terra, com barquinho ' + I.R.no)?.id === I.m.id) L14.barco++; j.prog.mochila = g.moch;
     }
     // longe de tudo: empate de duas árvores (vale a primeira da lista), a primeira cortada (vale a outra), uma sem número
@@ -823,7 +822,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   P.lugarRecursoAmiga = orig;
   ok(L14.ruins === 0 && L14.empate > 10 && L14.cortada === L14.empate && L14.nan === L14.empate && L14.achou > L14.n / 2 && L14.tipos.size >= 5,
     `lugar de recurso com a distância primeiro: o mesmo lugar que a conta de antes em ${L14.n} perguntas (${L14.achou} achando; ${[...L14.tipos].join(', ')}; empate, a primeira cortada e árvore sem número antes e depois da mais perto em ${L14.empate} bots)`);
-  ok(L14.ruins === 0 && ilhas.length >= 2 && L14.terra >= ilhas.length * 10 && L14.barco >= 10 && L14.ordens > 20, `outra terra (${ilhas.map((I) => I.R.no).join(', ')}): sem barquinho, o mais perto de outra ilha não vale em ${L14.terra} perguntas; com barquinho, vale em ${L14.barco}; nas ordens dos líderes, ${L14.ordens} perguntas iguais`);
+  ok(L14.ruins === 0 && ilhas.length >= 2 && L14.terra >= ilhas.length * 10 && L14.barco >= 10 && L14.ordens > 20, `outra terra (${ilhas.map((I) => I.R.no).join(', ')}): sem barquinho, o mais perto de outra ilha vale em ${L14.terra} perguntas; com barquinho, vale em ${L14.barco}; nas ordens dos líderes, ${L14.ordens} perguntas iguais`);
 }
 
 // ---------- 15: o chão das peças guardado por ponto (simulacao.js chaoSemCasas) e a vila pelo maior raio (dados.js vilaEm) ----------
