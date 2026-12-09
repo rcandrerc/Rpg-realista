@@ -234,8 +234,26 @@ func _txt(t: String, p: Vector2, tam := 20, cor := TEXTO, negrito := false, alin
 	draw_string_outline(f, p, t, alinha, largura, tam, 6, Color(0, 0, 0, 0.75))
 	draw_string(f, p, t, alinha, largura, tam, cor)
 
-func _barra(r: Rect2, k: float, cor: Color, fundo := Color(0, 0, 0, 0.55)) -> void:
+# fração "atrasada" da vida do monstro (segura um instante e escorre)
+func _vida_atraso(m: Node, k: float) -> float:
+	var a: float = maxf(k, float(m.get_meta("hp_atr", k)))
+	var ate: float = float(m.get_meta("hp_atr_ate", 0.0))
+	var agora: float = jogo.agora()
+	if a > k:
+		if ate <= 0.0:
+			m.set_meta("hp_atr_ate", agora + 0.35)
+		elif agora >= ate:
+			a = maxf(k, a - get_process_delta_time() * 0.8)
+	if a <= k:
+		m.set_meta("hp_atr_ate", 0.0)
+	m.set_meta("hp_atr", a)
+	return a
+
+func _barra(r: Rect2, k: float, cor: Color, fundo := Color(0, 0, 0, 0.55), atraso := -1.0) -> void:
 	draw_rect(r, fundo)
+	# vida que acabou de sair: faixa clara que escorre até a vida de verdade
+	if atraso > k:
+		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(atraso, 0.0, 1.0), r.size.y)), Color(1, 0.93, 0.75, 0.85))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y)), cor)
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(k, 0.0, 1.0), r.size.y * 0.4)), Color(1, 1, 1, 0.15))
 	draw_rect(r, Color(0, 0, 0, 0.6), false, 1.5)
@@ -357,7 +375,7 @@ func _draw() -> void:
 		var r := Rect2(s.x * 0.5 - 170, 86, 340, 22)
 		var tag := "  · CHEFE" if a.chefe else ""
 		_txt("Nv %d  %s%s" % [a.nv, a.nome, tag], Vector2(r.position.x, r.position.y - 4), 19, Color(1, 0.6, 0.5) if a.chefe else (Color(0.85, 0.7, 1.0) if a.elite else TEXTO), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		_barra(Rect2(r.position + Vector2(0, 2), r.size), a.hp / a.hp_max, Color(0.75, 0.15, 0.12) if not a.chefe else Color(0.95, 0.4, 0.1))
+		_barra(Rect2(r.position + Vector2(0, 2), r.size), a.hp / a.hp_max, Color(0.75, 0.15, 0.12) if not a.chefe else Color(0.95, 0.4, 0.1), Color(0, 0, 0, 0.55), _vida_atraso(a, a.hp / a.hp_max))
 		_txt("%d / %d" % [ceili(a.hp), ceili(a.hp_max)], r.position + Vector2(0, 19), 15, Color(1, 1, 1, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		# retrato do bicho ao lado da barra
 		var txm: Texture2D = jogo.ui._tex_monstro(String(a.modelo)) if "modelo" in a else null
@@ -376,7 +394,7 @@ func _draw() -> void:
 			continue
 		var p2 := cam.unproject_position(p3)
 		var w := 70.0 if not m.chefe else 120.0
-		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15))
+		_barra(Rect2(p2.x - w * 0.5, p2.y, w, 7), m.hp / m.hp_max, Color(0.9, 0.2, 0.15), Color(0, 0, 0, 0.55), _vida_atraso(m, m.hp / m.hp_max) if m != a else float(m.get_meta("hp_atr", 0.0)))
 		_txt("%d" % m.nv, Vector2(p2.x - w * 0.5 - 22, p2.y + 8), 14, TEXTO)
 	# --- sequência de abates ---
 	var falta_seq: float = jogo.abate_seq_ate - jogo.agora()
