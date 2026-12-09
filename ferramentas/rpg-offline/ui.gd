@@ -2859,20 +2859,53 @@ func _j_forja() -> void:
 func _fusao_aba(v: Control) -> void:
 	v.add_child(_rotulo("Junte 3 peças da mesma raridade (as mais fracas da mochila) e ganhe 1 da raridade seguinte, no maior nível das três. As gemas voltam para a mochila.", 17, Color(0.8, 0.75, 0.65)))
 	var l := _rolagem(v)
+	# cartões: as 3 peças que vão entrar (as mais fracas daquela raridade) ➜ a peça nova
+	var gf := _grade_simples(l, 2)
 	for rar in D.RAR.size() - 1:
 		var idx := E.fusao_pecas(rar)
 		var qtd := 0
 		for it in E.s.mochila:
 			if it is Dictionary and it.get("eq", false) and int(it.rar) == rar:
 				qtd += 1
+		var pode: bool = not idx.is_empty() and int(E.s.ouro) >= E.fusao_custo(rar)
+		var cf := PanelContainer.new()
+		cf.custom_minimum_size = Vector2(560, 0)
+		cf.add_theme_stylebox_override("panel", _moldura(Color(0.5, 0.9, 0.5) if pode else Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
+		gf.add_child(cf)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		cf.add_child(cv)
+		cv.add_child(_rotulo("3 %s ➜ 1 %s" % [D.RAR[rar].nome, D.RAR[rar + 1].nome], 19, D.RAR[rar + 1].cor))
 		var linha := HBoxContainer.new()
-		l.add_child(linha)
-		var r := _rotulo("3 %s → 1 %s   ·   você tem %d   ·   %d ouro" % [D.RAR[rar].nome, D.RAR[rar + 1].nome, qtd, E.fusao_custo(rar)], 21, D.RAR[rar + 1].cor)
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(r)
-		var b := _botao("Fundir", _fundir.bind(rar), not idx.is_empty() and int(E.s.ouro) >= E.fusao_custo(rar))
-		b.custom_minimum_size = Vector2(160, 52)
-		linha.add_child(b)
+		linha.add_theme_constant_override("separation", 6)
+		cv.add_child(linha)
+		for k in 3:
+			if k < idx.size():
+				linha.add_child(_celula(E.s.mochila[idx[k]], func(): pass, false, 60))
+			else:
+				linha.add_child(_celula_vazia("", 60))
+		var seta := _rotulo("➜", 30, Color(0.6, 1.0, 0.6) if pode else Color(0.5, 0.45, 0.4))
+		seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(seta)
+		var nova := Panel.new()
+		nova.custom_minimum_size = Vector2(60, 60)
+		nova.add_theme_stylebox_override("panel", _moldura(D.RAR[rar + 1].cor, Color(0.08, 0.06, 0.05, 0.9), 3))
+		var q := _rotulo("?", 30, D.RAR[rar + 1].cor)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		nova.add_child(q)
+		nova.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(nova)
+		var info := VBoxContainer.new()
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(info)
+		info.add_child(_rotulo("você tem %d" % qtd, 15, Color(0.8, 0.75, 0.65)))
+		info.add_child(_rotulo("%d ouro" % E.fusao_custo(rar), 16, OURO))
+		var b := _botao("Fundir", _fundir.bind(rar), pode)
+		b.custom_minimum_size = Vector2(0, 46)
+		cv.add_child(b)
 
 func _fundir(rar: int) -> void:
 	var it := E.fundir_pecas(rar)
