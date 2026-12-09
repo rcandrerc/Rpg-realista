@@ -122,6 +122,10 @@ func _process_parte(dt: float) -> void:
 		while not _fila.is_empty() and Time.get_ticks_usec() - t0 < 3000:
 			_montar(_fila.pop_front())
 
+# a tela de entrada (mundo_dungeon.gd) espera isto: o labirinto perto do herói já montado
+func pronto() -> bool:
+	return ativa and _fila.is_empty() and not _pedacos.is_empty()
+
 func _escolher(hp: Vector3) -> void:
 	var ps: float = float(D.passo) * PEDACO
 	var ni := int(ceil(float(D.nx) / PEDACO))
@@ -156,8 +160,33 @@ func _desmontar() -> void:
 		x.queue_free()
 	_extras.clear()
 
+# o baú da sala do chefe (André 2026-12-09: "um baú lá no final da última sala, você clica e pega os drops"). Mesmo ponto
+# do servidor (shared/corrida.js bauDaCorrida): meio raio para +z do centro da sala do chefe, virado para o centro
+func bau_pos() -> Vector3:
+	var n = D.nos[int(D.get("chefe", D.nos.size() - 1))]
+	var h: Dictionary = T.no_dungeon(float(n.x), float(n.z) + float(n.r) * 0.55)
+	if h.is_empty():
+		h = T.no_dungeon(float(n.x), float(n.z))
+		return Vector3(float(n.x), float(h.get("y", n.y)), float(n.z))
+	return Vector3(float(n.x), float(h.y), float(n.z) + float(n.r) * 0.55)
+
+func _bau() -> void:
+	if not D.has("chefe"):
+		return
+	var cena = load("res://construcao3d/Chest_Wood.gltf")
+	if cena == null:
+		return
+	var b: Node3D = cena.instantiate()
+	b.position = bau_pos()
+	b.rotation.y = PI # a frente para o centro da sala (-z)
+	b.scale = Vector3.ONE * 1.8
+	m.pintar(b, false) # o mesmo jeito do baú da casa
+	add_child(b)
+	_extras.append(b)
+
 func _criar_luzes() -> void:
 	# fogueira da corrida (shared/corrida.js): quem cai volta nela. A do cenário (fogueira.glb) com a chama que mexe
+	_bau()
 	for f in D.get("fogueiras", []):
 		var n = D.nos[int(f)]
 		var h: Dictionary = T.no_dungeon(float(n.x) + 1.5, float(n.z))

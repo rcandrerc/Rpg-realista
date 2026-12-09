@@ -1,15 +1,16 @@
 extends CanvasLayer
 # Fim da corrida da dungeon (André 2026-12-03, "Dungeons de Aethra"):
 # - janela GRANDE do DPS no meio da tela: ranking do 1º ao 4º (rosto, barra de dano, DPS e total; recruta conta) e o
-#   tempo da corrida. Fecha com um toque (ou sozinha depois de RANK_DUR s);
+#   tempo da corrida. Fecha só com um toque (André 2026-12-09: "você fecha quando você quer");
 # - janelinha do baú do lado esquerdo: só os ÍCONES do que caiu, com a quantidade (regra do André: nada de lista de texto).
+#   Aparece quando ele abre o baú da sala do chefe (dungeon.gd _bau, botão Abrir) e também fecha só com um toque.
 # O servidor manda 'dg_ranking' e 'dg_bau' (shared/corrida.js); online.gd chama ranking() e bau().
 const Idioma = preload("res://idioma.gd")
 const Menu = preload("res://menu.gd")
 const Progresso = preload("res://progresso.gd")
 
-const RANK_DUR := 25.0
-const BAU_DUR := 12.0
+const RANK_DUR := 1.0e9 # não fecha sozinha
+const BAU_DUR := 1.0e9 # não fecha sozinha; conta só depois que a janela do DPS fecha (André 2026-12-09: "não vi baú")
 const FUNDO := Color(0.03, 0.05, 0.09, 0.9)
 const BORDA := Color(1.0, 0.78, 0.36, 0.9)
 const OURO := Color(1.0, 0.82, 0.36)
@@ -48,13 +49,21 @@ func bau(ev: Dictionary) -> void:
 	_bau = ev.get("itens", [])
 	_ouro = int(ev.get("ouro", 0))
 	_bau_t = 0.0
+	_tela.mouse_filter = Control.MOUSE_FILTER_STOP # fecha com um toque
 	set_process(true)
 
 func _toque(e: InputEvent) -> void:
-	if _rank.is_empty() or _rank_t < 0.6:
+	if not ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		return
-	if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
-		_rank_t = RANK_DUR - 0.3
+	if not _rank.is_empty():
+		if _rank_t >= 0.6:
+			_rank = {}
+	elif (not _bau.is_empty() or _ouro > 0) and _bau_t >= 0.6:
+		_bau = []
+		_ouro = 0
+	if _rank.is_empty() and _bau.is_empty() and _ouro == 0:
+		_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tela.queue_redraw()
 
 func _process(dt: float) -> void:
 	if not _rank.is_empty():
@@ -62,7 +71,7 @@ func _process(dt: float) -> void:
 		if _rank_t >= RANK_DUR:
 			_rank = {}
 			_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not _bau.is_empty() or _ouro > 0:
+	if (not _bau.is_empty() or _ouro > 0) and _rank.is_empty():
 		_bau_t += dt
 		if _bau_t >= BAU_DUR:
 			_bau = []

@@ -11,14 +11,14 @@ const j = s.adicionarJogador('J', 'Herói', undefined, { conta: 801 }); j.criand
 for (const x of s.amigosIa) x.amigaEntrar?.('J', false);
 for (let i = 0; i < 20 * 20; i++) s.passo(0.05);
 const C = CLAS_NPC.find((K) => K.id === 'chama'), L = s.amigosIa.find((y) => y.AMIGA.id === C.lider).amiga;
-// o time cheio de bots que não são do clã aliado (cada um com um nível)
+// o time cheio com os seus recrutas (cada um com um nível)
 const chama = new Set(CLAS_NPC.flatMap((K) => [K.lider, ...(s.clasNpc[K.id]?.m || []).map((m) => m.id)]));
 let n = 0;
-for (const x of s.amigosIa) { if (n >= 3 || chama.has(x.AMIGA.id) || !x.amiga || x.amiga.morto || x.amiga.time) continue; if (x.trocarDonoAmiga?.('J') && x.entrarTimeAmiga(x.amiga, j)) { x.amiga.prog.nivel = 10 + n * 10; n++; } }
+for (const x of s.amigosIa) { if (n >= 3 || chama.has(x.AMIGA.id) || !x.amiga || x.amiga.morto || x.amiga.time) continue; if (x.trocarDonoAmiga?.('J') && x.entrarTimeAmiga(x.amiga, j)) { x.amiga.prog.nivel = 10 + n * 10; Object.assign(x.AMIGA, { recruta: true, clanpc: false, lider: j.conta }); n++; } } // os SEUS recrutas (André 2026-12-09: bot de outro clã sai do time ao aceitar; missao-aliado-ocupado.mjs)
 ok(j.time && j.time.membros.length >= 4, `time com ${j.time?.membros.length} (você + ${n} bots)`);
 // o clã aliado com dois recrutas (depois do reset os clãs começam só com o líder): o mais forte é o que vem
 const livres = s.amigosIa.filter((x) => !chama.has(x.AMIGA.id) && x.amiga && !x.amiga.morto && !x.amiga.time).slice(0, 2);
-livres.forEach((x, i) => { s.clasNpc.chama.m.push({ id: x.AMIGA.id }); x.amiga.prog.nivel = 30 + i * 20; });
+livres.forEach((x, i) => { s.clasNpc.chama.m.push({ id: x.AMIGA.id }); x.AMIGA.clanpc = 'chama'; x.amiga.prog.nivel = 30 + i * 20; }); // clanpc: são do clã (grupo do Dário no time)
 const forteAliado = livres[1]?.amiga;
 REPUTACAO.tipos = ['dungeon'];
 const err = s.aceitarMissaoRep(j, 'chama');

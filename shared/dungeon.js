@@ -68,8 +68,14 @@ export function rampaDaBoca(def, grau = 25) {
   return def;
 }
 
-export function montarDungeon(def0) {
-  const def = def0.rampaAuto ? rampaDaBoca(def0) : def0;
+// MUNDO SEPARADO (André 2026-12-09: "Mundo separado... entrou ali, entra, nem que tenha tela de carregamento curta, entra no
+// mundo como se fosse num mapa novo... todas iguais, só muda o nível dos boss e dos mobs"): toda dungeon é montada do mesmo
+// jeito. A boca (nó 0) e a descida até o salão 1 não existem mais: a dungeon é um lugar fechado na rocha, sem nada que a
+// ligue ao mundo de cima. O líder usa o passe no selo e o time inteiro aparece no salão 1 (shared/corrida.js
+// entrarNaDungeon); sai pelo botão Sair, no fim da corrida ou gastando os renascimentos. Um caminho só: sem obstáculo de
+// parkour (degrau, paredão, abismo, queda viram rampa suave) e sem beco (ramo/laço); poço e rampa da boca saíram
+// (remoção aprovada pelo André na mesma mensagem). O número dos nós não muda (ondas e fogueiras apontam para eles)
+export function montarDungeon(def) {
   const O = def.origem, fx = O.dx, fz = O.dz, lx = -fz, lz = fx; // frente e lado (esquerda) no mundo
   const W = (px, py) => [O.x + fx * py + lx * px, O.z + fz * py + lz * px];
   const nos = def.nos.map((n, i) => {
@@ -77,16 +83,15 @@ export function montarDungeon(def0) {
     // o primeiro nó é a boca: fica no chão do túnel; os outros, na base do labirinto + a altura deles
     const y = i === 0 ? O.y : O.y + def.base + n.h;
     const teto = i === 0 ? 5 : Math.min(11, 4.5 + n.r * 0.55);
-    if (def.semParkour && n.tipo === 'beco') return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: 0, teto, tipo: 'fora' }; // beco que saiu (semBeco): fica na rocha, o número dos outros nós não muda
+    if (i === 0) return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: 0, teto, tipo: 'selo' }; // a boca: só o lugar do selo (na rocha, não é cavada)
+    if (n.tipo === 'beco' || n.tipo === 'rampa') return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: 0, teto, tipo: 'fora' }; // beco/rampa que saiu: fica na rocha
     return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: n.r, teto, tipo: n.tipo };
   });
   // def.largCorr / def.tetoCorr (Coração de Cristal v3, 2026-12-08): corredores mais largos e altos que o padrão (6,5-8 m e 6 m)
-  // def.semParkour (André 2026-12-09, Forja: "tem um buraco e foi uma doidera; teve gente que sumiu"): os obstáculos de
-  // parkour (degrau, paredão, abismo, queda) viram rampa suave; as salas e as ondas ficam iguais. André 2026-12-09 ("todas
-  // as dungeons iguais", como a Coração: um caminho só): os becos sem saída (ramo/laço, vazios: sem onda nem baú) saem. Na
-  // Forja o corredor do beco 32-33 cruzava a rampa da boca 6 m mais embaixo e abria uma vala no meio dela (o buraco)
-  const semBeco = (e) => !(def.semParkour && (e.ramo || e.laco));
-  const arestas = def.arestas.filter(semBeco).map((e) => ({ ...e, obs: def.semParkour && e.obs !== 'ram' ? undefined : e.obs, larg: e.larg ?? (e.ramo || e.laco ? 5 : def.largCorr ? def.largCorr + hash(e.a, e.b, 3) * 1.5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: e.teto ?? def.tetoCorr ?? 6 }));
+  // sem parkour e sem beco (André 2026-12-09, Forja: "tem um buraco e foi uma doidera"; o corredor do beco 32-33 cruzava a
+  // rampa da boca 6 m mais embaixo e abria uma vala no meio dela)
+  const caminho = (e) => !e.ramo && !e.laco && nos[e.a].r > 0 && nos[e.b].r > 0; // sem beco e sem a descida da boca
+  const arestas = def.arestas.filter(caminho).map((e) => ({ ...e, obs: undefined, larg: e.larg ?? (e.ramo || e.laco ? 5 : def.largCorr ? def.largCorr + hash(e.a, e.b, 3) * 1.5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: e.teto ?? def.tetoCorr ?? 6 }));
   // caixa da grade
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const n of nos) { x0 = Math.min(x0, n.x - n.r * 1.25 - 2); x1 = Math.max(x1, n.x + n.r * 1.25 + 2); z0 = Math.min(z0, n.z - n.r * 1.25 - 2); z1 = Math.max(z1, n.z + n.r * 1.25 + 2); }
@@ -101,7 +106,7 @@ export function montarDungeon(def0) {
   };
   // salões: círculo torto (raio muda com o ângulo), chão com calombos leves, teto em cúpula
   for (const n of nos) {
-    if (n.tipo === 'fora') continue; // beco sem saída que saiu: fica na rocha (semBeco)
+    if (n.r <= 0) continue; // a boca e os becos que saíram: ficam na rocha
     const R = n.r * 1.25;
     for (let j = Math.max(0, Math.floor((n.z - R - z0) / PASSO)); j <= Math.min(nz - 1, Math.ceil((n.z + R - z0) / PASSO)); j++)
       for (let i = Math.max(0, Math.floor((n.x - R - x0) / PASSO)); i <= Math.min(nx - 1, Math.ceil((n.x + R - x0) / PASSO)); i++) {
@@ -145,15 +150,7 @@ export function montarDungeon(def0) {
   // poço (D4, André 2026-12-03: a ilha é pequena demais para rampa): a boca e o salão 1 não se ligam por corredor; no
   // fundo da boca um poço desce (o servidor leva o time) e na beira do salão 1 a corda sobe. desce/sobe = onde pisar,
   // chega/volta = onde aparece (longe do outro ponto, para não voltar na hora)
-  let poco = null;
-  if (def.poco) {
-    const B = nos[0], N = nos[1], fr = [O.dx, O.dz];
-    const ch = (x, z) => { const i = Math.round((x - x0) / PASSO), j = Math.round((z - z0) / PASSO); const v = chao[j * nx + i]; return v === ROCHA ? null : v / 100; };
-    const p = (x, z, y0) => ({ x: +x.toFixed(2), z: +z.toFixed(2), y: +(ch(x, z) ?? y0).toFixed(2) });
-    const ang = Math.atan2(B.z - N.z, B.x - N.x); // a corda fica no lado do salão virado para a boca
-    poco = { desce: p(B.x + fr[0] * B.r * 0.45, B.z + fr[1] * B.r * 0.45, B.y), volta: p(B.x - fr[0] * B.r * 0.35, B.z - fr[1] * B.r * 0.35, B.y),
-      sobe: p(N.x + Math.cos(ang) * N.r * 0.6, N.z + Math.sin(ang) * N.r * 0.6, N.y), chega: p(N.x, N.z, N.y), r: 1.6 };
-  }
+  const poco = null; // o poço da Coração saiu (mundo separado: todo mundo entra pelo selo, direto no salão 1)
   return { id: def.id, nome: def.nome, nos, arestas, x0, z0, nx, nz, passo: PASSO, chao, teto, caixa: [x0, z0, x0 + (nx - 1) * PASSO, z0 + (nz - 1) * PASSO], fogueiras: def.corrida?.fogueiras || [], poco };
 }
 
@@ -217,7 +214,7 @@ export function rotaNaDungeon(D, de, ate) {
   if (pai[b] === -2) return null;
   const cel2 = []; for (let u = b; u !== -1; u = pai[u]) cel2.push(u); cel2.reverse();
   const xz = (u) => ({ x: D.x0 + (u % nx) * P, z: D.z0 + ((u / nx) | 0) * P });
-  const reta = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (P * 0.5)); let y0 = null; for (let s = 0; s <= n; s++) { const u = cel(p.x + (q.x - p.x) * s / n, p.z + (q.z - p.z) * s / n); if (u < 0) return false; if (y0 != null && Math.abs(ch[u] - y0) > DEGRAU_ROTA) return false; y0 = ch[u]; } return true; };
+  const reta = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (P * 0.25)); let y0 = null; for (let s = 0; s <= n; s++) { const u = cel(p.x + (q.x - p.x) * s / n, p.z + (q.z - p.z) * s / n); if (u < 0) return false; if (y0 != null && Math.abs(ch[u] - y0) > DEGRAU_ROTA) return false; y0 = ch[u]; } return true; };
   const pontos = []; let q = { x: de.x, z: de.z }, ult = null;
   for (const u of cel2) { const p = xz(u); if (ult && !reta(q, p)) { pontos.push(ult); q = ult; } ult = p; }
   pontos.push({ x: ate.x, z: ate.z });
