@@ -4108,8 +4108,11 @@ func _aura(cor: Color, dur: float) -> void:
 	cv_a.add_point(Vector2(1, 0.1))
 	pt.scale_amount_curve = cv_a
 	var q := QuadMesh.new()
-	q.size = Vector2(0.42, 0.55)
-	var m := _mat_brilho(cor)
+	q.size = Vector2(0.75, 0.75)
+	pt.scale_amount_min = 0.6
+	pt.scale_amount_max = 1.2
+	# mistura normal (aditiva some no chão claro de dia)
+	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.9), false)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_texture = _tex_fx("flame_05")
 	q.material = m
