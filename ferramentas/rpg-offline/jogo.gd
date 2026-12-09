@@ -2785,6 +2785,7 @@ func _matou(m: Monstro) -> void:
 	if D.MODELO_MONSTRO.get(m.modelo, {}).has("humano"):
 		ouro *= 2
 	E.s.ouro = int(E.s.ouro) + ouro
+	_moedas_voam(m.position + Vector3(0, m.alt_m * 0.4, 0), clampi(2 + int(log(float(ouro) + 1.0) / log(4.0)), 3, 12 if m.chefe else 7))
 	E.s.contas["ouro_monstros"] = int(E.s.contas.get("ouro_monstros", 0)) + ouro
 	if subiu:
 		som("nivel")
@@ -4670,6 +4671,57 @@ func _orbes(de: Vector3, n: int) -> void:
 				var q := (kk - 0.35) / 0.65
 				o.position = o.position.lerp(alvo_o, clampf(q * q * 0.6 + 0.08, 0.0, 1.0)))
 
+
+# moedas de ouro: saltam do monstro girando, quicam no chão e correm até a bolsa dela
+var _mat_moeda: StandardMaterial3D
+var _malha_moeda: CylinderMesh
+func _moedas_voam(de: Vector3, n: int) -> void:
+	if _mat_moeda == null:
+		_mat_moeda = StandardMaterial3D.new()
+		_mat_moeda.albedo_color = Color(1.0, 0.78, 0.25)
+		_mat_moeda.metallic = 1.0
+		_mat_moeda.roughness = 0.28
+		_mat_moeda.emission_enabled = true
+		_mat_moeda.emission = Color(1.0, 0.7, 0.2)
+		_mat_moeda.emission_energy_multiplier = 0.7
+		_malha_moeda = CylinderMesh.new()
+		_malha_moeda.top_radius = 0.075
+		_malha_moeda.bottom_radius = 0.075
+		_malha_moeda.height = 0.018
+		_malha_moeda.radial_segments = 12
+		_malha_moeda.rings = 1
+	if E.graficos() == 0:
+		n = mini(n, 3)
+	for k in n:
+		var o := MeshInstance3D.new()
+		o.mesh = _malha_moeda
+		o.material_override = _mat_moeda
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(o)
+		o.position = de
+		var ang := randf() * TAU
+		var lado := Vector3(cos(ang), 0, sin(ang)) * randf_range(0.6, 1.6)
+		var sobe := randf_range(2.2, 3.4)
+		var giro := Vector3(randf_range(8, 14), randf_range(-4, 4), randf_range(-3, 3))
+		var dur := randf_range(1.2, 1.5) + k * 0.04
+		var chao_y := mapa.chao(de + lado) if lugar != "masmorra" else de.y - 0.1
+		_efeito_fn(o, dur, func(kk: float):
+			var t := kk * dur
+			o.rotation = giro * t
+			if t < 0.55:
+				# arco: sobe e cai no chão
+				var q := t / 0.55
+				o.position = de + lado * q + Vector3(0, sobe * q - (sobe + de.y - chao_y + 0.05) * q * q, 0)
+			elif t < 0.75:
+				# quiquinho
+				var q2 := (t - 0.55) / 0.2
+				var pz := de + lado
+				o.position = Vector3(pz.x, chao_y + 0.05 + 0.35 * sin(q2 * PI), pz.z)
+			else:
+				var alvo_o := heroi.position + Vector3(0, 0.95, 0)
+				var q3 := (t - 0.75) / maxf(0.01, dur - 0.75)
+				o.position = o.position.lerp(alvo_o, clampf(q3 * q3 * 0.7 + 0.1, 0.0, 1.0))
+				o.scale = Vector3.ONE * (1.0 - 0.5 * q3))
 
 # ---------- luta automática (para o grind) ----------
 var auto_luta := false

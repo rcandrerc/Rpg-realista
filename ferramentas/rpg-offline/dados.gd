@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 26)", [
+		"Moedas de ouro saltam do monstro derrotado, quicam no chão e correm até a Yukmei.",
+	]],
 	["Novidades de 9 de dezembro (rodada 25)", [
 		"Na luta a câmera gira sozinha para ficar atrás da Yukmei olhando o alvo. Se você arrastar a câmera, ela respeita por uns segundos. Dá para desligar em Menu > Câmera no alvo.",
 		"A Yukmei ganhou expressões: pisca sozinha, fecha a cara ao atacar, faz careta quando apanha, arregala os olhos na esquiva perfeita, sorri ao subir de nível e fica concentrada ao soltar magia.",
