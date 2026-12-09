@@ -194,6 +194,8 @@ func _criar_luzes() -> void:
 	_poco()
 	# uma tocha (luz quente) no alto de cada salão
 	for n in D.nos:
+		if float(n.r) <= 0.0:
+			continue # beco que saiu (tipo "fora"): é rocha
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.68, 0.38)
 		l.light_energy = 3.0

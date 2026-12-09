@@ -7,6 +7,7 @@
 import { VILA_LOTES, VILAS_MUNDO } from './dados.js';
 import { ESTRADAS_MUNDO, PONTES_MUNDO, terraEm, alturaMundo } from './mundo.js';
 import { gradeDoMundo, noLago, LAGOS } from './relevo.js';
+import { pertoDaDungeon, rotaNaDungeon } from './dungeon.js';
 
 const LAGOS_IDS = new Set(LAGOS.map((L) => L.id));
 const PASSO = 2, JUNTA = 3.2, CRUZA = 1.6, EMENDA = 30, CELULA = 8;
@@ -252,6 +253,11 @@ function desviaCasas(mapa, de, pontos) {
 // Rota de (de) até (ate) pela estrada: { pontos: [{x, z}...], metros } (o último ponto é o destino) ou
 // { bloqueio: 'terra' | 'mar' } quando só de barco ou navio (outro continente, ou o caminho cruza o mar)
 export function planejarRota(mapa, de, ate) {
+  // os dois na mesma dungeon (lá embaixo): pelo chão dela, não pelas estradas de cima (shared/dungeon.js rotaNaDungeon)
+  if (de.y != null && ate.y != null) {
+    const a = pertoDaDungeon(de.x, de.z, de.y + 0.3), b = a && pertoDaDungeon(ate.x, ate.z, ate.y + 0.3);
+    if (a && b && a.D === b.D) { const r = rotaNaDungeon(a.D, de, ate); if (r) return r; }
+  }
   const td = terraId(de.x, de.z), ta = terraId(ate.x, ate.z);
   if (td > 0 && ta > 0 && td !== ta) return { bloqueio: 'terra' };
   const fim = { x: ate.x, z: ate.z };

@@ -43,4 +43,18 @@ for (const barco of [true, false]) {
   for (let i = 0; i < 20 * 120; i++) { s.passo(0.05); for (const a of [recruta, solto]) if (!a.morto && foraDaGrade(a.x, a.z)) fora++; }
   ok(fora === 0, `2 min de jogo na beirada: nenhum passo fora da grade (${fora})`);
 }
+// 5) dentro de uma dungeon que passa da beirada lá embaixo (André 2026-12-09, Forja Afundada sala 8: "teve gente que
+// sumiu"): o recruta fica na dungeon, não vai parar no mar 80 m acima
+{
+  const D = s.gradeDungeon('forja'), n = D.nos.find((o) => foraDaGrade(o.x, o.z));
+  ok(!!n, 'a Forja tem sala além da beirada do mundo (o caso do bug)');
+  if (n) {
+    const c = s.pontoNoSalao(D, n, 0, 0.3);
+    Object.assign(solto, { x: c.x, y: c.y, z: c.z, vy: 0, chao: true, veiculo: null, morto: false, caverna: 'forja' });
+    for (let i = 0; i < 20 * 3; i++) s.passo(0.05); // 3 s (bot SOZINHO na dungeon sai dela aos 5 s, #1332: não é o caso aqui)
+    ok(s.naDungeon(solto) && Math.abs(solto.y - c.y) < 3, `bot na sala além da beirada: continua na dungeon (y ${solto.y.toFixed(1)}, chão ${c.y.toFixed(1)})`);
+    const x0 = solto.x; s.moverJogador(solto, 0.3, 0);
+    ok(s.naDungeon(solto) && solto.x !== x0, `anda lá dentro sem ser jogado para cima (x ${x0.toFixed(1)} -> ${solto.x.toFixed(1)})`);
+  }
+}
 console.warn = avisos;
