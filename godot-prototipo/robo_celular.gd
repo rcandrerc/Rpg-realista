@@ -39,9 +39,10 @@ const BANCO_MATO_MAX := 20.0 # s a mais esperando o mato ficar pronto (grama met
 # 08/12 (A15): sombra curta, sem suavização e sem monstros não ganharam nada; saíram. Entraram a grama pela metade (o
 # meio-termo do corte de grama para o André) e a tela numa camada só: esconder a tela inteira tirou 12 ms da placa do
 # A15, e no Godot cada CanvasLayer com algo desenhado é uma passada inteira na tela cheia (a placa lê e grava a tela
-# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Juntar as camadas mede quanto disso é passada.
+# toda de novo, renderer_canvas_render_rd.cpp _render_batch_items). Desde o tela_unica.gd o jogo já desenha a tela numa
+# camada só: a etapa "tela em camadas" volta cada camada para a sua, para medir quanto o corte ganha.
 const BANCO := ["base", "sem sombra", "resolução menor", "sem grama", "grama metade", "sem contorno", "sem personagens",
-	"sem tela", "tela numa camada", "base de novo"]
+	"sem tela", "tela em camadas", "base de novo"]
 
 static var _cfg = null # null = ainda não leu; {} = não é robô
 
@@ -392,7 +393,10 @@ func _banco_variante(v: String, ligar: bool) -> void:
 					m.mato.P = _banco_grama_p
 					_banco_grama_p = null
 				m.mato._limpar()
-		"tela numa camada":
+		"tela em camadas": # cada CanvasLayer na sua camada, como antes do tela_unica.gd
+			if m.tela_unica:
+				m.tela_unica.ligar(not ligar)
+		"tela numa camada": # a junção feita só pela bancada (para medir num jogo com o tela_unica.gd desligado)
 			_banco_uma_camada(ligar)
 	if not ligar and gr:
 		gr._aplicar_tela()

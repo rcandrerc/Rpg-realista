@@ -38,6 +38,7 @@ const VidaNpc = preload("res://vida_npc.gd") # NPCs das vilas vivos: ferreiro na
 var vida_npc
 const Criador = preload("res://criador.gd")
 const Titulos = preload("res://titulos.gd") # títulos com bônus em cima da cabeça (André 2026-11-12)
+const TelaUnica = preload("res://tela_unica.gd") # a tela toda desenhada numa camada só (gráficos, 2026-12-08)
 const Trabalho = preload("res://trabalho.gd")
 const NadoCrawl = preload("res://nado_crawl.gd") # braçada de crawl por cima do nado do Mixamo (André 2026-11-15)
 const Pesca = preload("res://pesca.gd")
@@ -204,6 +205,7 @@ var retrato_heroi # retrato_heroi.gd: rosto do herói no painel
 var vibracao := true # Configurações: vibrar no golpe e no dano
 var criador # criador.gd: criador de personagem (conta nova e botão Aparência do menu)
 var titulos # titulos.gd: nome, nível e título em uso em cima da cabeça
+var tela_unica # tela_unica.gd: as CanvasLayer da tela desenhadas numa camada só do RenderingServer (mesma imagem)
 var aparencia := {} # cores, altura e rosto do herói (a base é sempre a Ruiva)
 var visual := "ruiva" # corpo do herói (criador: a Ruiva e o cabelo_m, CRIADOR.corpos)
 const ARQUIVO_APARENCIA := "user://aparencia.cfg" # última aparência (para jogar sem internet)
@@ -591,6 +593,9 @@ func _ready() -> void:
 	_passo("fim")
 	grafico.aplicar() # resolução, sombra, névoa e alcance do nível escolhido (Alta = como sempre foi)
 	_passo("grafico")
+	# por último: junta o desenho das camadas da tela que já existem; as que nascem depois entram sozinhas
+	tela_unica = TelaUnica.new()
+	add_child(tela_unica)
 
 # ---------- cenário ----------
 func montar_ambiente() -> void:
@@ -4932,9 +4937,15 @@ func lod_inimigos() -> void:
 	var npc_max: int = NPC_MAX_MINIMO[clampi(cps, 0, 2)]
 	if npc_max > 0 and (Engine.get_process_frames() % NPC_LISTA_Q == 0 or _npcs_deixados.is_empty()):
 		_npcs_deixados = _npcs_mais_perto(hp, npc_max, npc_longe)
+	# FPS (09/12, parte 13; robô na vila: li:npc_simples ~0,33 ms por quadro): as duas folgas abaixo (some a 50 m e
+	# volta a 45 m; perde o detalhe a 12 m e volta a 10 m) estavam trocadas desde 11/11: o NPC escondido voltava já
+	# abaixo de 50 m e o que estava na tela sumia acima de 45 m (o simples voltava a ter detalhe abaixo de 12 m e o
+	# detalhado perdia acima de 10 m). Na faixa entre as duas (10 a 12 m, 45 a 50 m) o NPC trocava em TODO quadro:
+	# sombra e contorno piscando e ~0,5 ms por troca no PC. Agora fica como o comentário de NPC_DETALHE_SAI sempre
+	# disse (e o André aprovou em 11/11): perto, só perde o detalhe acima de 12 m; longe, só volta abaixo de 10 m.
 	for n in npcs:
 		var dn: float = n.no.position.distance_squared_to(hp)
-		var longe_n: bool = dn > (npc_longe + 5.0) * (npc_longe + 5.0) if n.get("longe", false) else dn > npc_longe * npc_longe
+		var longe_n: bool = dn > npc_longe * npc_longe if n.get("longe", false) else dn > (npc_longe + 5.0) * (npc_longe + 5.0)
 		if npc_max > 0 and not longe_n and not _npcs_deixados.has(n.no):
 			longe_n = true
 		if mundo_dg != null and mundo_dg.ativo: # dentro da dungeon: NPC nenhum (são todos lá de cima)
@@ -4951,7 +4962,7 @@ func lod_inimigos() -> void:
 			n.no.process_mode = Node.PROCESS_MODE_DISABLED if longe_n else Node.PROCESS_MODE_INHERIT
 			tl = _parte("li:npc_mostrar", tl)
 		# André 2026-11-07 (escolheu "as duas" no FPS da vila): NPC a mais de 15 m fica sem sombra e sem contorno
-		var meio_n: bool = dn > npc_det_sai * npc_det_sai if n.get("simples", false) else dn > npc_det * npc_det
+		var meio_n: bool = dn > npc_det * npc_det if n.get("simples", false) else dn > npc_det_sai * npc_det_sai
 		# registros do celular 2026-11-16: entrando na cidade de lobo, vários NPCs passavam de 15 m no mesmo quadro e a
 		# troca (sombra, contorno, animação) somava 300-370 ms num segundo (li:npc_simples). No máximo
 		# NPC_TROCAS_QUADRO por quadro; os outros trocam nos quadros seguintes (alguns centésimos de segundo depois)
@@ -4983,7 +4994,7 @@ func lod_inimigos() -> void:
 						n.esq_p.advance(n.anim_acc)
 					n.anim_acc = 0.0
 		# (registros 2026-11-16, li:npcs 345 ms num segundo entrando na cidade): um NPC por quadro
-		if not longe_n and dn <= npc_longe * npc_longe and not n.has("lod_pedido") and trocas_detalhe < NPC_TROCAS_QUADRO + 1: # (longe de verdade, só esperando a vez de sumir: sem LOD) # roupa e cabelo montados no jogo ganham LOD (lod_malha.gd)
+		if not longe_n and dn <= (npc_longe + 5.0) * (npc_longe + 5.0) and not n.has("lod_pedido") and trocas_detalhe < NPC_TROCAS_QUADRO + 1: # (longe de verdade, só esperando a vez de sumir: sem LOD; some acima de npc_longe + 5, parte 13) # roupa e cabelo montados no jogo ganham LOD (lod_malha.gd)
 			trocas_detalhe = NPC_TROCAS_QUADRO + 1
 			n.lod_pedido = true
 			tl = _parte("li:npcs", tl)

@@ -9,8 +9,30 @@ uniform float noite = 0.0;
 // PowerVR (Moto G54, ronda de 2026-12-05): no máximo 1 varying por shader (o Godot mobile já usa 15 dos 16 do aparelho;
 // com 2 o shader não compila e a malha some). O ponto no mundo sai do VERTEX no fragment.
 varying float forca;
+// FPS (parte 15, 2026-12-09): a fita é montada aqui (transporte.gd _montar_fita, a mesma conta que era feita lá a cada
+// quadro). Cada ponto chega com o lugar (VERTEX), o lado (UV.x), quando nasceu (UV.y, em segundos na conta de cabeca[0].w),
+// a velocidade (COLOR.a) e a frente do barco ali (CUSTOM0.xy, que não vira varying); COLOR.r = 1 é a ponta, colada na
+// popa de agora.
+// cabeca (a cada quadro, numa chamada só): [0] a popa agora (xyz) e o relógio agora (w); [1] a frente agora (x, z) e a
+// velocidade agora (em 8 bits como a COLOR)
+uniform mat4 cabeca;
+uniform vec2 largura = vec2(0.32, 2.6); // meia largura na popa e o quanto o V abre no máximo (navio: 1,1 e 6)
 void vertex() {
-	forca = COLOR.a;
+	float s = UV.x * 2.0 - 1.0; // -1 na borda esquerda, 1 na direita
+	vec4 c0 = cabeca[0];
+	vec4 c1 = cabeca[1];
+	if (COLOR.r > 0.5) {
+		VERTEX = c0.xyz + vec3(c1.y, 0.0, -c1.x) * s * largura.x;
+		UV.y = 0.0;
+		forca = c1.z;
+	} else {
+		float idade = (c0.w - UV.y) / 4.5; // RASTRO_VIDA
+		// o V abre com a distância da popa (~20° de cada lado) e a fita alarga com a idade
+		float hw = largura.x + min(distance(c0.xyz, VERTEX) * 0.36, largura.y) + idade * 0.4;
+		VERTEX += vec3(CUSTOM0.y, 0.0, -CUSTOM0.x) * s * hw;
+		UV.y = idade;
+		forca = COLOR.a;
+	}
 }
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float ruido(vec2 p) {

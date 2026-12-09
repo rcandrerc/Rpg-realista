@@ -119,9 +119,10 @@ func _r(q: Vector2, s: float, meio: Vector2, tam: Vector2, ang: float) -> Packed
 	return r
 
 # minimapa redondo: os NPCs dentro do círculo (meio, p = herói, k = px por metro, raio em px)
-func desenhar_mini(c: CanvasItem, meio: Vector2, p: Vector3, k: float, raio: float) -> void:
+# perto: a lista já sem os NPCs longe do herói (minimapa.gd _perto_de, parte 17; os longe nunca entravam no círculo)
+func desenhar_mini(c: CanvasItem, meio: Vector2, p: Vector3, k: float, raio: float, perto = null) -> void:
 	var feitos: Array = []
-	for n in lista():
+	for n in (lista() if perto == null else perto):
 		var q: Vector2 = meio + Vector2(n.x - p.x, n.z - p.z) * k
 		if q.distance_to(meio) > raio - 9.0:
 			continue

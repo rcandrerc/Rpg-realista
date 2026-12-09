@@ -2767,6 +2767,7 @@ func contagem() -> Vector2i:
 
 func _process_parte(dt: float) -> void:
 	_fitas_fora.clear() # as fitas escondidas no quadro passado já foram conferidas antes do desenho (ou não teve desenho)
+	_veic_fora.clear() # os veículos também (_fora_alcance)
 	if m.heroi == null or V.is_empty():
 		return
 	_passo_alvos(dt)
@@ -2787,8 +2788,13 @@ func _process_parte(dt: float) -> void:
 		# dos líderes parados nas bases): carrinho parado que já assentou (_assentado) não tem nada para mexer no quadro, a
 		# conta de baixo daria o mesmo. As caixas dele seguem no chão (terreno.gd moveis)
 		if v.tipo == "c" and not v.dirigindo and _assentado(v, dt):
-			moveis_novos.append(v.movel)
-			continue
+			if v.has("movel"):
+				moveis_novos.append(v.movel)
+				continue
+			if _fora_alcance(v, no.position):
+				_veic_fora.append(v)
+				continue
+			# assentou além do alcance da câmera (_fora_alcance) e a câmera chegou: a conta inteira já neste quadro
 		var d2: float = Vector2(no.position.x - hp.x, no.position.z - hp.z).length_squared() # longe do herói (VEIC_LONGE)
 		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto. Só confere
 		# até PISA_PERTO m (FPS 08/12): as caixas de qualquer veículo ficam a menos de 10 m do meio dele
@@ -2819,7 +2825,13 @@ func _process_parte(dt: float) -> void:
 		var ry_antes := no.rotation.y
 		no.position = alvo if dirigindo_eu or no.position.distance_to(alvo) > 6.0 else no.position.lerp(alvo, minf(1.0, dt * 12.0))
 		no.rotation.y = lerp_angle(no.rotation.y, ry, minf(1.0, dt * 12.0))
-		if v.tipo == "c":
+		var fora: bool = longe and _fora_alcance(v, no.position, 0.0 if v.get("fora", false) else VEIC_FOLGA)
+		if fora != bool(v.get("fora", false)):
+			v.fora = fora
+			_mostrar_corpo(no, not fora)
+		if fora:
+			_veic_fora.append(v)
+		elif v.tipo == "c":
 			_inclinar_carrinho(v, no, dt, longe)
 		# velocidade e giro de verdade (servem para o meu e para o dos outros: rodas, volante e remada)
 		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dt, 0.001)
@@ -2827,7 +2839,9 @@ func _process_parte(dt: float) -> void:
 			vel = 0.0 # pulou para a posição nova (chegou agora): não é velocidade
 		v.vel = lerpf(float(v.get("vel", 0.0)), vel, minf(1.0, dt * 6.0))
 		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, no.rotation.y) / maxf(dt, 0.001), -3.0, 3.0), minf(1.0, dt * 6.0))
-		if v.tipo == "c":
+		if fora:
+			_longe_da_camera(v, no, dt, d2)
+		elif v.tipo == "c":
 			var partes_antes: Array = v.get("partes", [])
 			v.partes = _partes(v)
 			v.movel = {"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes}
@@ -2842,7 +2856,7 @@ func _process_parte(dt: float) -> void:
 				moveis_novos.append({"x": no.position.x, "z": no.position.z, "r2": 49.0, "partes": v.partes})
 			if pisa != null:
 				_levar(partes_n, v.partes, pisa)
-		var corpo: Node3D = no.get_node_or_null("corpo")
+		var corpo: Node3D = null if fora else no.get_node_or_null("corpo")
 		if corpo:
 			if v.tipo == "c":
 				_motor(v, no, corpo, dt, d2)
@@ -2862,6 +2876,10 @@ func _process_parte(dt: float) -> void:
 			elif m.online and m.online.outros.has(v.dono):
 				sentados[str(v.dono)] = v
 	m.terreno.moveis = moveis_novos
+	_mandar_recados()
+	if not _veic_fora.is_empty() and not _rever_ligado:
+		_rever_ligado = true
+		RenderingServer.frame_pre_draw.connect(_rever_fitas)
 	_no_conves(dt)
 	if meu_k == "":
 		_escada_navio()
@@ -2928,7 +2946,7 @@ func _assentado(v: Dictionary, dt: float) -> bool:
 		v.parado_t = 0.0
 		return false
 	v.parado_t = float(v.get("parado_t", 0.0)) + dt
-	if float(v.parado_t) < PARADO_S or not v.has("movel"):
+	if float(v.parado_t) < PARADO_S or not (v.has("movel") or v.get("fora", false)):
 		return false
 	# cada um num pedaço diferente do meio segundo: os carrinhos que assentaram juntos não conferem todos no mesmo quadro
 	v.confere_t = float(v.get("confere_t", randf() * PARADO_CONFERE)) - dt
@@ -2942,6 +2960,41 @@ func _mexeu(v: Dictionary, no: Node3D) -> void:
 	if not v.has("parado_xf") or not (v.parado_xf as Transform3D).is_equal_approx(xf):
 		v.parado_t = 0.0
 	v.parado_xf = xf
+
+# FPS (parte 14, Poco do André 09/12: o "transporte" era o maior pedaço dos scripts no celular, 2 a 3,4 ms por quadro com
+# 15 a 25 veículos dos bots pelo mapa): o veículo além de tudo o que a câmera pode mostrar (_alcance_camera, o mesmo das
+# fitas do rastro, mais o raio dele inteiro, VEIC_RAIO) não faz a inclinação, as rodas, o volante, a carreta, o motor, o
+# balanço e a remada (ninguém vê) nem as caixas sólidas (o herói não chega lá); o corpo, as rodas e a carreta ficam
+# escondidos (o Godot deixa de mandar a posição das ~90 malhas dele para o desenho a cada quadro; lá elas não apareciam
+# mesmo). O nó segue a foto do servidor como sempre (posição, giro, chão, velocidade), o carrinho parado assenta do mesmo
+# jeito e o rastro dos barcos segue anotando a fita. Logo antes do desenho (_rever_fitas) os escondidos são conferidos de
+# novo com a câmera como ela vai ser desenhada (o relevo acerta o alcance depois daqui): o que ela alcança aparece já.
+# Quando ele volta ao alcance, a conta inteira volta no mesmo quadro (a inclinação e a carreta acertam como quando um
+# veículo chega).
+const VEIC_RAIO := {"c": 10.0, "b": 5.0, "n": 25.0} # m do nó até a ponta mais longe (carreta, remo, mastro, gurupés)
+const VEIC_FOLGA := 10.0 # some só VEIC_FOLGA m além da divisa e aparece na divisa: na beirada não fica piscando
+var _veic_fora: Array = [] # os escondidos neste quadro (conferidos de novo antes do desenho)
+func _fora_alcance(v: Dictionary, p: Vector3, folga := 0.0) -> bool:
+	_alcance_camera()
+	return _cam_lim >= 0.0 and _cam_pos.distance_to(p) - float(VEIC_RAIO.get(v.tipo, 25.0)) - folga > _cam_lim
+
+func _mostrar_corpo(no: Node3D, sim: bool) -> void:
+	for nome in ["corpo", "rodas", "carreta", "espuma_casco"]:
+		var n: Node3D = no.get_node_or_null(nome)
+		if n:
+			n.visible = sim
+
+func _longe_da_camera(v: Dictionary, no: Node3D, dt: float, d2: float) -> void:
+	v.erase("partes") # sem caixas (voltam no quadro em que ele volta ao alcance)
+	v.erase("movel")
+	if v.tipo != "c":
+		_rastro(v, no, dt)
+	elif v.has("som"): # o som do motor (só nasce perto) some como sempre
+		var corpo: Node3D = no.get_node_or_null("corpo")
+		if corpo:
+			_motor(v, no, corpo, dt, d2)
+	else:
+		_ligou(v)
 
 # Carrinho sólido (André 2026-11-13): as caixas de shared/transporte.js caixasCarrinho, no trator e na carreta (que gira
 # no engate). terreno.gd usa o topo delas como chão. A conta da carreta é a mesma do servidor.
@@ -3246,14 +3299,10 @@ func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: f
 const MOTOR_BATIDAS := 8.5 # batidas por segundo na marcha lenta (o mesmo do som)
 var _motor_laco: AudioStream
 func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> void:
-	var ligado: bool = v.dirigindo and not v.quebrado
+	var ligado: bool = _ligou(v)
 	var anda: float = absf(float(m.mov.veiculo.get("v", 0.0))) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
 	var rapido: float = clampf(anda / float(V.carrinho.vel), 0.0, 1.0)
 	var som: AudioStreamPlayer3D = v.get("som")
-	if not ligado:
-		v.erase("ligou_t")
-	elif not v.has("ligou_t"):
-		v.ligou_t = m.tempo # quando o motor pegou (o som que nasce depois, chegando perto, já vem na marcha lenta)
 	if ligado and som == null and d2 < SOM_PERTO * SOM_PERTO:
 		if _motor_laco == null and ResourceLoader.exists("res://sons/motor_lento.ogg"):
 			_motor_laco = (load("res://sons/motor_lento.ogg") as AudioStream).duplicate()
@@ -3322,6 +3371,16 @@ func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> v
 			corpo.rotation.z = r.z
 			corpo.rotation.x = r.x
 
+# ligado = alguém dirige e não quebrou; anota quando o motor pegou (o som que nasce depois, chegando perto, já vem na
+# marcha lenta). Também longe da câmera (_longe_da_camera)
+func _ligou(v: Dictionary) -> bool:
+	var ligado: bool = v.dirigindo and not v.quebrado
+	if not ligado:
+		v.erase("ligou_t")
+	elif not v.has("ligou_t"):
+		v.ligou_t = m.tempo
+	return ligado
+
 # rodas girando pelo chão andado, as da frente e o volante virando com a curva
 func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, longe := false) -> void:
 	var anda: float = float(m.mov.veiculo.get("v", 0.0)) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
@@ -3376,8 +3435,8 @@ func _boiar(v: Dictionary, corpo: Node3D, dt: float) -> void:
 # uma fita colada na água pelo caminho que a popa fez (pontos a cada ~0,3 m, vivem RASTRO_VIDA s), que abre em V
 # como esteira de verdade (~20° de cada lado) com espuma nas bordas e a água mexida no meio sumindo. Mais a espuma
 # da proa e em volta do casco na linha d'água (agua_fx.gdshader modo 2), mais forte com a velocidade.
-const RASTRO_VIDA := 4.5
-var _mt_rastro: ShaderMaterial
+const RASTRO_VIDA := 4.5 # (rastro_barco.gdshader faz a conta com o mesmo número)
+var _mt_rastro: ShaderMaterial # o molde: cada fita leva uma cópia (a popa e o relógio de cada uma, _montar_fita)
 # FPS (Poco do André 08/12: o "transporte" era o maior pedaço dos scripts, ~2,2 ms por quadro com 12 a 20 veículos; com
 # 15 de teste no PC o rastro era 43% dele, ~80 µs por barco a cada quadro): quando nenhum ponto da fita alcança o que a
 # câmera pode mostrar (_fora_da_camera) ela nem é montada: fica escondida e os pontos seguem sendo anotados, para voltar
@@ -3395,13 +3454,16 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 		fita = MeshInstance3D.new()
 		fita.name = "rastro"
 		fita.top_level = true
-		fita.mesh = ImmediateMesh.new()
-		fita.material_override = _mt_rastro
+		fita.mesh = ArrayMesh.new()
+		var mt: ShaderMaterial = _mt_rastro.duplicate()
+		mt.set_shader_parameter(&"largura", Vector2(1.1, 6.0) if nav else Vector2(0.32, 2.6)) # _larga_fita
+		fita.material_override = mt
 		fita.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fita.extra_cull_margin = 60.0
 		no.add_child(fita)
 		v.fita = fita
 		v.pontos = []
+		v.erase("fita_ass") # malha nova, vazia
 		# espuma em volta do casco
 		var col := MeshInstance3D.new()
 		col.name = "espuma_casco"
@@ -3427,10 +3489,10 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 	var alfa: float = 0.12 + rapido * 0.4
 	if not v.has("esp_alfa") or float(v.esp_alfa) != alfa:
 		v.esp_alfa = alfa
-		(v.espuma_casco as ShaderMaterial).set_shader_parameter("alfa", alfa)
+		_recados.append_array([v.espuma_casco, &"alfa", alfa])
 	if not v.has("esp_forca"):
 		v.esp_forca = true
-		(v.espuma_casco as ShaderMaterial).set_shader_parameter("forca", 1.0)
+		_recados.append_array([v.espuma_casco, &"forca", 1.0])
 	var agora: float = m.tempo
 	var frente := Vector3(sin(no.rotation.y), 0, cos(no.rotation.y))
 	var popa: Vector3 = no.global_position - frente * ((NAV_L if nav else BARCO_L) * 0.92)
@@ -3457,48 +3519,109 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 func _larga_fita(nav: bool) -> float:
 	return (1.1 + 6.0 if nav else 0.32 + 2.6) + 0.4 + 0.05
 
-# a tira de antes, da ponta (colada na popa) para o fim, dois vértices por ponto (um de cada lado)
+# a tira de antes, da ponta (colada na popa) para o fim, dois vértices por ponto (um de cada lado).
+# FPS (parte 15, Poco do André 09/12: com 15 veículos de teste no PC a fita à vista era ~45% do transporte, ~90 µs por
+# barco a cada quadro, refeita vértice a vértice): a malha leva só o que cada ponto anotou (lugar, frente, quando
+# nasceu e a velocidade) e é refeita só quando os pontos mudam (um novo a cada 0,3 m do barco ou 0,6 m do navio, ~1 a
+# cada 4 quadros a 30 por segundo, e o mais velho que sai). A cada quadro vão para a placa só a popa, a frente, a
+# velocidade e o relógio de agora (cabeca, numa chamada só) e ela faz a conta de antes (rastro_barco.gdshader): a idade, o V
+# que abre com a distância da popa, a meia largura e a ponta colada na popa. Mesma fita.
 func _montar_fita(v: Dictionary, cabeca: Array, pts: Array) -> void:
 	var fita: MeshInstance3D = v.fita
 	fita.visible = true
-	var nav: bool = v.tipo == "n"
-	var popa: Vector3 = cabeca[0]
-	var agora: float = cabeca[2]
 	var rapido: float = cabeca[3]
-	var im: ImmediateMesh = fita.mesh
-	im.clear_surfaces()
-	if pts.size() < 2 and rapido < 0.05:
+	var am: ArrayMesh = fita.mesh
+	if pts.is_empty() or (pts.size() < 2 and rapido < 0.05): # sem fita (só com a ponta também não desenhava nada)
+		if v.has("fita_ass"):
+			v.erase("fita_ass")
+			am.clear_surfaces()
 		return
-	# a ponta da fita fica sempre colada na popa (o último ponto pode estar até 0,3 m para trás)
-	var lista: Array = pts.duplicate()
-	lista.append(cabeca)
-	var w0: float = 1.1 if nav else 0.32 # meia largura na popa
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in range(lista.size() - 1, -1, -1):
-		var p: Array = lista[i]
-		var idade: float = (agora - float(p[2])) / RASTRO_VIDA
+	var agora: float = cabeca[2]
+	var t0: float = pts[0][2]
+	var t1: float = pts[pts.size() - 1][2]
+	var ass = v.get("fita_ass")
+	if ass == null or not is_same(ass[0], pts) or ass[1] != pts.size() or ass[2] != t0 or ass[3] != t1:
+		_refazer_fita(am, pts, agora)
+		v.fita_ass = [pts, pts.size(), t0, t1, agora]
+	var popa: Vector3 = cabeca[0]
+	var f: Vector3 = cabeca[1]
+	_recados.append_array([fita.material_override, &"cabeca", Projection(Vector4(popa.x, popa.y, popa.z, agora - float(v.fita_ass[4])), Vector4(f.x, f.z, _cor8(rapido), 0.0), Vector4.ZERO, Vector4.ZERO)])
+
+# Os recados do rastro para a placa (as malhas refeitas, os números de cada fita e a espuma do casco) vão todos juntos,
+# depois do laço dos veículos (e no fim do _rever_fitas), ainda antes do desenho deste quadro: o desenho roda noutra
+# linha e cada recado avulso a acordava (~11 µs no PC); em sequência, os outros saem quase de graça.
+var _malhas_novas: Array = [] # ArrayMesh, arrays, ArrayMesh, arrays...
+var _recados: Array = [] # material, nome, valor, material, nome, valor...
+func _mandar_recados() -> void:
+	for i in range(0, _malhas_novas.size(), 2):
+		var am: ArrayMesh = _malhas_novas[i]
+		am.clear_surfaces()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, _malhas_novas[i + 1], [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_malhas_novas.clear()
+	for i in range(0, _recados.size(), 3):
+		(_recados[i] as ShaderMaterial).set_shader_parameter(_recados[i + 1], _recados[i + 2])
+	_recados.clear()
+
+# a malha da fita: a ponta (dois vértices marcados com COLOR.r = 1, que a placa cola na popa) e os pontos do mais novo
+# para o mais velho, dois vértices por ponto (UV.x: o lado), com o lugar (VERTEX), quando nasceu (UV.y, em segundos
+# desde "base", o relógio na montagem), a velocidade (COLOR.a) e a frente do barco ali (CUSTOM0)
+func _refazer_fita(am: ArrayMesh, pts: Array, base: float) -> void:
+	var n: int = 2 * pts.size() + 2
+	var vs := PackedVector3Array()
+	vs.resize(n)
+	var uv := PackedVector2Array()
+	uv.resize(n)
+	var cs := PackedColorArray()
+	cs.resize(n)
+	var fr := PackedFloat32Array()
+	fr.resize(2 * n)
+	var ponta: Vector3 = pts[pts.size() - 1][0]
+	vs[0] = ponta
+	vs[1] = ponta
+	uv[0] = Vector2(0.0, 0.0)
+	uv[1] = Vector2(1.0, 0.0)
+	cs[0] = Color(1, 1, 1, 1)
+	cs[1] = Color(1, 1, 1, 1)
+	var j := 2
+	for i in range(pts.size() - 1, -1, -1):
+		var p: Array = pts[i]
 		var f: Vector3 = p[1]
-		var lado := Vector3(f.z, 0, -f.x)
-		var longe: float = (popa as Vector3).distance_to(p[0]) # o V abre com a distância andada (~20° de cada lado)
-		var hw: float = w0 + minf(longe * 0.36, (6.0 if nav else 2.6)) + idade * 0.4
-		var forca: float = float(p[3])
-		im.surface_set_color(Color(1, 1, 1, forca))
-		im.surface_set_uv(Vector2(0.0, idade))
-		im.surface_add_vertex((p[0] as Vector3) - lado * hw)
-		im.surface_set_color(Color(1, 1, 1, forca))
-		im.surface_set_uv(Vector2(1.0, idade))
-		im.surface_add_vertex((p[0] as Vector3) + lado * hw)
-	im.surface_end()
+		var nasceu: float = float(p[2]) - base
+		var c := Color(0, 1, 1, float(p[3]))
+		vs[j] = p[0]
+		vs[j + 1] = p[0]
+		uv[j] = Vector2(0.0, nasceu)
+		uv[j + 1] = Vector2(1.0, nasceu)
+		cs[j] = c
+		cs[j + 1] = c
+		fr[2 * j] = f.x
+		fr[2 * j + 1] = f.z
+		fr[2 * j + 2] = f.x
+		fr[2 * j + 3] = f.z
+		j += 2
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_CUSTOM0] = fr
+	_malhas_novas.append_array([am, arr]) # vai para a placa junto com os números (_mandar_recados)
+
+# a velocidade como a COLOR da malha chega na placa (8 bits, cortada para baixo): a ponta usa a mesma de antes
+static func _cor8(x: float) -> float:
+	return floorf(clampf(Color(0, 0, 0, x).a * 255.0, 0.0, 255.0)) / 255.0
 
 # as fitas escondidas neste quadro, conferidas de novo logo antes do desenho (RenderingServer.frame_pre_draw) com a
 # câmera como ela vai ser desenhada: a que entrou no alcance é montada ali mesmo, com a ponta e os pontos deste quadro
 var _fitas_fora: Array = []
 var _rever_ligado := false
 func _rever_fitas() -> void:
-	if _fitas_fora.is_empty():
+	if _fitas_fora.is_empty() and _veic_fora.is_empty():
 		return
 	var lista: Array = _fitas_fora
 	_fitas_fora = []
+	var veics: Array = _veic_fora
+	_veic_fora = []
 	if not is_inside_tree():
 		return
 	_cam_quadro = -1 # a câmera e o alcance como vão ser desenhados
@@ -3510,6 +3633,14 @@ func _rever_fitas() -> void:
 		var pts: Array = v.fita_fora[1]
 		if not _fora_da_camera(cabeca[0], pts, _larga_fita(v.tipo == "n")):
 			_montar_fita(v, cabeca, pts)
+	_mandar_recados()
+	# os veículos escondidos neste quadro (_fora_alcance) que a câmera alcança agora aparecem já (a conta inteira volta
+	# no próximo quadro)
+	for v in veics:
+		var no = v.get("no")
+		if v.get("fora", false) and is_instance_valid(no) and no is Node3D and not _fora_alcance(v, (no as Node3D).position):
+			v.fora = false
+			_mostrar_corpo(no, true)
 
 # Até onde a câmera pode mostrar alguma coisa (FPS, rastro dos barcos): um ponto a mais de far × K da câmera não cai
 # dentro do que ela vê, para nenhum lado que ela olhe (K = 1 / cosseno do meio da diagonal do campo de visão: o canto

@@ -444,7 +444,8 @@ class SalaClareira extends Room {
     this.ouvir('lentidao', (c, e) => guardarLentidao(c, e, this));
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
     // e o pior passo do servidor nos últimos ~3 s (app Godot: aviso "Servidor lento" no lugar do ping; André 2026-11-12)
-    this.ouvir('ping', (c, t) => { if (Number.isFinite(t)) { c.send('pong', t); if (c.userData?.json) c.send('carga', { pico: Math.round(carga.picoPing) }); } });
+    // e o atraso a mais na subida desse ping (medirSubida, 2026-12-09): o app junta com a volta e separa subida de descida
+    this.ouvir('ping', (c, t) => { if (Number.isFinite(t)) { c.send('pong', t); const sub = medirSubida(c, t); if (c.userData?.json) c.send('carga', { pico: Math.round(carga.picoPing), sub }); } });
     this.ouvir('visual', (c, v) => this.sim.trocarVisual(c.sessionId, String(v))); // só vale no criador
     // "Pronto" no criador: nome, corpo e aparência ficam gravados na conta e o criador não abre mais
     this.ouvir('pronto', (c, p) => {
@@ -912,7 +913,8 @@ const LENTIDAO_ARQ = path.resolve(process.env.DADOS || 'dados', 'lentidao.jsonl'
 // min..nos (2026-11-14): minutos de jogo, memória (MB), ms da placa/processador no último quadro, calor do Android
 // (term 0-6, folga, bat °C) e nós na cena; dnos/dres = nós e recursos que entraram ou saíram no segundo ruim
 const COMUM_CAMPOS = ['min', 'mem', 'vmem', 'livre', 'gpu', 'cpu', 'term', 'folga', 'bat', 'nos', 'auto', 'alto', 'hz'];
-const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta'];
+const LENTIDAO_CAMPOS = ['quando', 'fps', 'pior', 'relogio', 'escala', 'pedido', 'andou', 'andou_lobo', 'mov', 'bloq', 'corr', 'corr_m', 'foto_ms', 'ping', 'x', 'z', 'grafico', 'limite', 'paralelo', 'proc', 'cham', 'tri', 'obj', 'rumo', 'pip', ...COMUM_CAMPOS, 'dnos', 'dres', 'qms', 'q70', 'lenta',
+  'rx', 'tx']; // rx/tx (2026-12-09): KB que o app recebeu e mandou no segundo ruim
 const lentidoes = [];
 let lentidaoLinhas = 0; // linhas no arquivo desde a última reescrita (passou de 2x o máximo: reescreve só as últimas)
 try { for (const l of fs.readFileSync(LENTIDAO_ARQ, 'utf8').trim().split('\n').slice(-LENTIDAO_MAX)) if (l) lentidoes.push(JSON.parse(l)); } catch { /* ainda não tem */ }
@@ -920,7 +922,13 @@ const ENTRADA_CAMPOS = ['ini', 'pronto', 'escolha', 'toque', 'conectado', 'foto'
   'pso0', 'pso1', 'pip', 'vtex', 'vbuf', 'fundo', 'ws']; // toques/voltas/sala: ronda 2026-11-16 (Entrar que falha no 1º toque); pso/pip/vtex/vbuf: voltar do fundo (2026-11-17, retomada.gd)
 const MENU_CAMPOS = ['abrir', 'quadro', 'quadro2', 'itens', 'limite', 'grafico', 'pip', 'espera'];
 const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', 'x', 'z', 'grafico', 'limite', 'cham', 'tri', 'obj', 'proc_med',
-  'alt', 'veic', 'veic_dir', ...COMUM_CAMPOS]; // alt/veic/veic_dir (FPS 08/12): altura do chão por quadro, veículos no mundo e andando
+  'alt', 'veic', 'veic_dir', ...COMUM_CAMPOS, // alt/veic/veic_dir (FPS 08/12): altura do chão por quadro, veículos no mundo e andando
+  // rede do minuto (2026-12-09, picos de ping): KB/s recebidos e mandados, KB no segundo que mais chegou, ping (mediana,
+  // pior, voltas) e o pior atraso a mais na subida e na descida (lentidao.gd _rede_resumo)
+  'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
+  // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
+  // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
+  'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot'];
 // o que pesou no segundo ruim (lentidao.gd ev): {nome: [vezes, ms]}, no máximo 8 nomes curtos
 function eventosLentidao(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -957,6 +965,17 @@ function aparelhoLentidao(e, r) {
     if (Object.keys(p).length) r.pele = p;
   }
   return r;
+}
+// Subida (André 2026-12-09: "vários picos de 700 a 800 de ping, coisa que não acontece normal"): o número do ping é o
+// relógio do app; agora - ele = a diferença entre os dois relógios + o tempo da subida (celular -> servidor). O menor da
+// conexão é a subida mais rápida; o que passa dele é atraso a mais na subida. A base sobe 0,1 ms por segundo (o relógio
+// do celular pode andar um tiquinho mais devagar) e volta a descer na próxima subida rápida. Conexão nova, base nova.
+function medirSubida(c, t) {
+  const agora = Date.now(), u = (c.userData ||= {}), d = agora - t;
+  if (u.subBase != null) u.subBase += (agora - u.subT) * 1e-4;
+  u.subT = agora;
+  if (!(u.subBase <= d)) u.subBase = d;
+  return (u.subUlt = Math.round(d - u.subBase));
 }
 function guardarLentidao(c, e, sala) {
   if (!e || typeof e !== 'object') return;
@@ -1017,7 +1036,7 @@ function guardarLentidao(c, e, sala) {
     if (typeof e.versao === 'string' && e.versao.length < 16) r.versao = e.versao;
     return guardarLinha(aparelhoLentidao(e, r));
   }
-  const r = { servidor: Date.now(), tickPico: Math.round(carga.picoPing), posGap: c.userData?.gapJan ?? null, relogioSrv: sala?.relogio != null ? +sala.relogio.toFixed(3) : null };
+  const r = { servidor: Date.now(), tickPico: Math.round(carga.picoPing), posGap: c.userData?.gapJan ?? null, subida: c.userData?.subUlt ?? null, relogioSrv: sala?.relogio != null ? +sala.relogio.toFixed(3) : null };
   for (const k of LENTIDAO_CAMPOS) if (Number.isFinite(e[k])) r[k] = e[k];
   r.montado = e.montado === true;
   for (const k of ['ev', 'ev0']) {

@@ -1488,6 +1488,9 @@ export const DEVOLVER_FORNALHA = { v: null, itens: { barra_ferro: 80, lenha: 200
 // Castelo e forja de volta (André 2026-12-01, foi dormir: "põe o castelo de volta... e a fornalha também... do jeito que tava antes"):
 // só a conta dele, uma vez por marca `v`. Se o salão ou a forja da base estiverem na mochila, voltam para o lugar onde estavam
 // (salaoP/forjaP continuam guardados) e o item sai da mochila. Os móveis nunca saíram do lugar, então ficam dentro do castelo de novo.
+// Mudar a base de graça e sem espera (André 2026-12-09: "reseta pra eu poder mover minha base e free só hoje"): só a conta dele (j.testador),
+// só até `ate` (fim do dia 09/12 em Brasília). Não gasta a mudança grátis nem o cofre; depois do prazo tudo volta ao normal.
+export const MUDAR_BASE_LIVRE = { ate: Date.UTC(2026, 11, 10, 2, 59, 59) };
 export const RESTAURAR_BASE = { v: null }; // desligada (André 2026-12-03: entrega única não volta depois de reset)
 // presentes únicos da conta de teste (Pó de rastreio, André 2026-11-22): desligados pelo mesmo motivo (André 2026-12-03)
 export const PRESENTE_TESTE = { rastreio: false };

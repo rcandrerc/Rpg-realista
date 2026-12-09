@@ -33,6 +33,24 @@ var _inicio := {} # índice do dedo -> [posição, hora] (joystick e câmera): t
 var _joy_centro := Vector2.ZERO
 var _joy_dedo := Vector2.ZERO
 var _tela: Control
+# FPS (parte 17, 09/12): o painel do herói em camadas, na mesma ordem de desenho de antes: _tela_fundo (borda vermelha
+# do dano, fundo do painel e retrato), _selos (5 camadas: halo do nível, medalhão do nível, número do nível + halo do
+# combate, medalhão do combate com as espadas, aro de dentro do combate), a própria _tela (nome, barras e XP),
+# _tela_buffs (ícones dos buffs) e _tela_topo (patente e as barras de concentrar). Em luta os selos pulsam e o painel
+# inteiro era refeito a cada quadro (~0,6 ms no PC; no Poco mais de 1 ms). Agora, nos mesmos quadros em que o painel
+# inteiro era refeito (a regra de antes, _sinal_tela), o que pulsa é refeito e cada outra camada só se o que ela mostra
+# mudou desde o último desenho dela (o sinal dela, com os valores exatos: o desenho seria igual). Mesma tela, quadro a
+# quadro; e cada camada é refeita a cada 32 quadros, por garantia.
+var _tela_fundo: Control
+var _selos: Array = []
+var _selo_sinal: Array = [null, null] # o que os medalhões parados mostram: [nível], [alfa do selo de combate]
+var _tela_buffs: Control
+var _tela_topo: Control
+var _sinal_fundo := []
+var _fundo_anim := false # o último desenho da camada de baixo tinha a borda vermelha animando: refaz mais uma vez
+var _sinal_c1 := []
+var _sinal_buffs := []
+var _sinal_topo := []
 var _painel: Control
 var vida := 1.0
 var mana := 1.0
@@ -144,6 +162,27 @@ func _ready() -> void:
 	_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tela.draw.connect(_desenhar)
 	add_child(_tela)
+	# as duas camadas de baixo (show_behind_parent: desenhadas antes da _tela, na ordem em que entram; os botões depois)
+	_tela_fundo = Control.new()
+	for i in 5:
+		_selos.append(Control.new())
+	for cam in [_tela_fundo] + _selos:
+		cam.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cam.show_behind_parent = true
+		_tela.add_child(cam)
+	_tela_fundo.draw.connect(_desenhar_fundo)
+	for i in 5:
+		_selos[i].draw.connect(_desenhar_selo.bind(i))
+	# e as duas de cima (desenhadas depois da _tela, antes dos botões, que entram depois)
+	_tela_buffs = Control.new()
+	_tela_topo = Control.new()
+	for cam in [_tela_buffs, _tela_topo]:
+		cam.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tela.add_child(cam)
+	_tela_buffs.draw.connect(_desenhar_buffs)
+	_tela_topo.draw.connect(_desenhar_topo)
 	_avisos_camada = CanvasLayer.new()
 	_avisos_camada.layer = 30
 	add_child(_avisos_camada)
@@ -715,16 +754,55 @@ func _process_parte(dt: float) -> void:
 	if tem_aviso or _avisos_tinha: # anima enquanto há aviso (e uma vez mais ao acabar, para sumir)
 		_avisos.queue_redraw()
 	_avisos_tinha = tem_aviso
-	var anim_tela: bool = editando or _dano_t > 0 or (vida < 0.3 and vida > 0.0) or _combate_a > 0.0 or canal >= 0.0
+	var anim_fundo: bool = editando or _dano_t > 0 or (vida < 0.3 and vida > 0.0)
+	var anim_tela: bool = anim_fundo or editando or canal >= 0.0 or _combate_a > 0.0
 	# FPS (varredura 2026-11-12): as barras entram no sinal arredondadas a 1/512 (menos de 1 pixel da barra: a vida e a
 	# mana enchendo devagar redesenhavam o painel todo quadro sem mudar nada na tela). Se só as barras mudaram, o painel
 	# redesenha em quadro par (30 vezes por segundo, como o brilho do selo que já era 15).
+	var bl: Array = buffs.do_heroi() if buffs else []
+	var corre := false # algum buff com tempo correndo: o anel encolhe a cada quadro em que o painel era refeito
+	for it in bl:
+		if float(it.falta) > 0.0:
+			corre = true
+			break
 	var st := [snappedf(vida, BARRA_Q), snappedf(mana, BARRA_Q), snappedf(estamina, BARRA_Q), snappedf(vigor, BARRA_Q), snappedf(xp, BARRA_Q),
 		texto_vida, texto_mana, texto_vigor, nivel, nome, modo, escudo, sem_folego, canal_vila, canal_vila_txt, painel_d, painel_s, retrato, _tela.size,
-		buffs.assinatura(buffs.do_heroi()) if buffs else ""] # buffs e debuffs do herói (buffs.gd): ícone entra ou sai na hora
-	if anim_tela or q % 4 == 0 or (st != _sinal_tela and (q % 2 == 0 or _sinal_tela.size() != st.size() or st.slice(5) != _sinal_tela.slice(5))):
+		buffs.assinatura(bl) if buffs else ""] # buffs e debuffs do herói (buffs.gd): ícone entra ou sai na hora
+	var velho: bool = anim_tela or q % 4 == 0 or _muda_tela(st, _sinal_tela, q) # a regra de antes (o painel inteiro)
+	if velho:
 		_sinal_tela = st
-		_tela.queue_redraw()
+		# o que pulsa (halo do nível; número do nível e halo do combate; aro de dentro do combate) em todo quadro da regra
+		# de antes; os medalhões parados só quando o que eles mostram muda (o nível; o selo de combate entrando e saindo)
+		_selos[0].queue_redraw()
+		_selos[2].queue_redraw()
+		_selos[4].queue_redraw()
+		var s1 := [nivel, painel_d, painel_s]
+		if s1 != _selo_sinal[0]:
+			_selo_sinal[0] = s1
+			_selos[1].queue_redraw()
+		var s2 := [_combate_a, painel_d, painel_s]
+		if s2 != _selo_sinal[1]:
+			_selo_sinal[1] = s2
+			_selos[3].queue_redraw()
+		# as outras camadas: só se o que cada uma desenha mudou desde o último desenho dela (tudo o que ela lê)
+		var garantia := q % 32 == 0
+		var sf := [painel_d, painel_s, retrato, nome, _tela.size] # borda vermelha (anima), fundo, retrato (ou a letra)
+		if garantia or anim_fundo or _fundo_anim or sf != _sinal_fundo:
+			_sinal_fundo = sf
+			_fundo_anim = anim_fundo
+			_tela_fundo.queue_redraw()
+		var sc := [nome, vida, texto_vida, escudo, mana, texto_mana, sem_folego, estamina, vigor, texto_vigor, xp, painel_d, painel_s]
+		if garantia or editando or sc != _sinal_c1: # nome, barras (valor exato) e textos, XP com 2 casas
+			_sinal_c1 = sc
+			_tela.queue_redraw()
+		var sb := [st[st.size() - 1], editando, painel_d, painel_s] # os ícones; com tempo correndo, o anel anda todo quadro
+		if garantia or corre or sb != _sinal_buffs:
+			_sinal_buffs = sb
+			_tela_buffs.queue_redraw()
+		var so := [_sinal_patente(), editando, painel_d, painel_s, canal, canal_vila, canal_vila_txt, _tela.size, Idioma.atual]
+		if garantia or so != _sinal_topo: # patente e as barras de concentrar
+			_sinal_topo = so
+			_tela_topo.queue_redraw()
 	var joy: bool = _toques.values().has("joy") or trava
 	if joy or _joy_tinha: # o joystick redesenha sozinho (e uma vez mais ao soltar, para sumir)
 		_joy_ctl.queue_redraw()
@@ -752,6 +830,17 @@ func _process_parte(dt: float) -> void:
 		if sc != _sinal_comb or (anim_comb and (q % 2 == 0 or editando)):
 			_sinal_comb = sc
 			_combate.queue_redraw()
+
+# o sinal mudou de um jeito que aparece agora: barras (arredondadas) só em quadro par; o resto na hora
+func _muda_tela(st: Array, ant: Array, q: int) -> bool:
+	return st != ant and (q % 2 == 0 or ant.size() != st.size() or st.slice(5) != ant.slice(5))
+
+# o que a patente mostra: o mesmo que _desenhar_topo passa para Patente.desenhar (degrau, anel e a raça, que dá a cor)
+func _sinal_patente():
+	if not (m and m.P):
+		return null
+	var pt := Patente.do_prog(m.P.prog, m.P.agora_ms())
+	return [int(pt.i), float(pt.pct), str(m.online.eu_raca) if m.online else ""]
 
 # joystick e botões (num Control próprio, para sumir com fade quando a janela de um NPC abre)
 func _desenhar_combate() -> void:
@@ -871,23 +960,36 @@ func _borda_dano() -> void:
 		var w: float = larg / faixas
 		var c := Color(0.75, 0.02, 0.02, a * k * k)
 		var o: float = w * i
-		_tela.draw_rect(Rect2(o, o, t.x - o * 2.0, w), c)
-		_tela.draw_rect(Rect2(o, t.y - o - w, t.x - o * 2.0, w), c)
-		_tela.draw_rect(Rect2(o, o + w, w, t.y - (o + w) * 2.0), c)
-		_tela.draw_rect(Rect2(t.x - o - w, o + w, w, t.y - (o + w) * 2.0), c)
+		_tela_fundo.draw_rect(Rect2(o, o, t.x - o * 2.0, w), c)
+		_tela_fundo.draw_rect(Rect2(o, t.y - o - w, t.x - o * 2.0, w), c)
+		_tela_fundo.draw_rect(Rect2(o, o + w, w, t.y - (o + w) * 2.0), c)
+		_tela_fundo.draw_rect(Rect2(t.x - o - w, o + w, w, t.y - (o + w) * 2.0), c)
+
+# parte 17: camada de baixo (borda vermelha, fundo do painel e retrato)
+func _desenhar_fundo() -> void:
+	_borda_dano()
+	# painel do herói (lugar e tamanho do modo de edição: desenha em coordenadas próprias com escala)
+	_tela_fundo.draw_set_transform(PAINEL.position + painel_d, 0.0, Vector2(painel_s, painel_s))
+	var p0 := Vector2.ZERO
+	_tela_fundo.draw_rect(Rect2(p0, PAINEL.size), Color(0.08, 0.07, 0.06, 0.74))
+	_tela_fundo.draw_rect(Rect2(p0, PAINEL.size), Color(0.62, 0.48, 0.26, 0.55), false, 1.5)
+	_retrato_heroi(p0 + Vector2(42, 42), 32.0)
+
+# parte 17: as camadas dos selos, por cima do retrato e embaixo do nome e das barras (i = qual pedaço, na ordem de antes)
+func _desenhar_selo(i: int) -> void:
+	var ci: Control = _selos[i]
+	ci.draw_set_transform(PAINEL.position + painel_d, 0.0, Vector2(painel_s, painel_s))
+	var p0 := Vector2.ZERO
+	if i <= 2:
+		_selo_nivel(ci, p0 + Vector2(68, 70), i)
+	if i >= 2 and _combate_a > 0.0:
+		_selo_combate(ci, p0 + Vector2(24, 70), _combate_a, i - 2) # 4 px dentro da borda do painel, com o halo
 
 func _desenhar() -> void:
-	_borda_dano()
 	var f := ThemeDB.fallback_font
 	# painel do herói (lugar e tamanho do modo de edição: desenha em coordenadas próprias com escala)
 	_tela.draw_set_transform(PAINEL.position + painel_d, 0.0, Vector2(painel_s, painel_s))
 	var p0 := Vector2.ZERO
-	_tela.draw_rect(Rect2(p0, PAINEL.size), Color(0.08, 0.07, 0.06, 0.74))
-	_tela.draw_rect(Rect2(p0, PAINEL.size), Color(0.62, 0.48, 0.26, 0.55), false, 1.5)
-	_retrato_heroi(p0 + Vector2(42, 42), 32.0)
-	_selo_nivel(p0 + Vector2(68, 70))
-	if _combate_a > 0.0:
-		_selo_combate(p0 + Vector2(24, 70), _combate_a) # 4 px dentro da borda do painel, com o halo
 	_tela.draw_string(f, p0 + Vector2(92, 24), nome.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.75, 0.4))
 	_barra(p0 + Vector2(92, 31), Vector2(225, 17), vida, Color(0.8, 0.22, 0.2), texto_vida)
 	if escudo: # Escudo Arcano ligado: moldura dourada na vida
@@ -907,39 +1009,48 @@ func _desenhar() -> void:
 		_tela.draw_string_outline(fv, p0 + Vector2(113 + 204 - wv - 2, 87.5), texto_vigor, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color(0, 0, 0, 0.8))
 		_tela.draw_string(fv, p0 + Vector2(113 + 204 - wv - 2, 87.5), texto_vigor, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
 	_barra_xp(p0 + Vector2(92, 91), Vector2(225, 11))
-	# buffs e debuffs do herói (André 2026-11-25, buffs.gd): fileira de ícones logo à direita da barra de vida; tocar = dica
+
+# parte 17: buffs e debuffs do herói (André 2026-11-25, buffs.gd): fileira de ícones logo à direita da barra de vida;
+# tocar = dica. Camada própria, por cima das barras (o anel do tempo anda sem refazer o resto do painel)
+func _desenhar_buffs() -> void:
 	if buffs:
+		_tela_buffs.draw_set_transform(PAINEL.position + painel_d, 0.0, Vector2(painel_s, painel_s))
 		var bl: Array = buffs.do_heroi() if not editando else []
 		if bl.is_empty():
 			buffs.limpar("heroi")
 		else:
 			var bp := Vector2(PAINEL.size.x + 6.0, 29.0)
-			buffs.desenhar(_tela, "heroi", bl, bp, 24.0, PAINEL.position + painel_d + bp * painel_s, painel_s, 8)
+			buffs.desenhar(_tela_buffs, "heroi", bl, bp, 24.0, PAINEL.position + painel_d + bp * painel_s, painel_s, 8)
+
+# parte 17: camada de cima (patente e as barras de concentrar), por cima dos buffs, como antes
+func _desenhar_topo() -> void:
+	var f := ThemeDB.fallback_font
+	_tela_topo.draw_set_transform(PAINEL.position + painel_d, 0.0, Vector2(painel_s, painel_s))
 	# Patente de Guerra (André 2026-11-26, patente.gd): escudo com o anel de 0 a 100% até a próxima, embaixo dos buffs
 	_patente_rect = Rect2()
 	if m and m.P and not editando:
 		var pt := Patente.do_prog(m.P.prog, m.P.agora_ms())
 		var pc := Vector2(PAINEL.size.x + 26.0, 80.0)
-		Patente.desenhar(_tela, pc, 19.0, str(m.online.eu_raca) if m.online else "", int(pt.i), float(pt.pct))
+		Patente.desenhar(_tela_topo, pc, 19.0, str(m.online.eu_raca) if m.online else "", int(pt.i), float(pt.pct))
 		_patente_rect = Rect2(PAINEL.position + painel_d + (pc - Vector2(24, 24)) * painel_s, Vector2(48, 48) * painel_s)
-	_tela.draw_set_transform(Vector2.ZERO)
+	_tela_topo.draw_set_transform(Vector2.ZERO)
 	if canal >= 0.0 and canal_vila: # Voltar para a vila: barra própria no meio da tela, acima dos botões (direção de arte)
 		var tam := Vector2(280, 10)
 		var pc := Vector2((_tela.size.x - tam.x) * 0.5, _tela.size.y * 0.3) # acima da cabeça (nos pés ela some no brilho do círculo)
-		_tela.draw_rect(Rect2(pc - Vector2(4, 24), tam + Vector2(8, 28)), Color(0.03, 0.025, 0.02, 0.6)) # fundo escuro: lê contra qualquer luz
-		_tela.draw_rect(Rect2(pc, tam), Color(0.05, 0.04, 0.03, 0.7))
-		_tela.draw_rect(Rect2(pc, Vector2(tam.x * clamp(canal, 0.0, 1.0), tam.y)), Color(1.0, 0.78, 0.38))
-		_tela.draw_rect(Rect2(pc - Vector2(1, 1), tam + Vector2(2, 2)), Color(0.925, 0.81, 0.55, 0.9), false, 1.0)
+		_tela_topo.draw_rect(Rect2(pc - Vector2(4, 24), tam + Vector2(8, 28)), Color(0.03, 0.025, 0.02, 0.6)) # fundo escuro: lê contra qualquer luz
+		_tela_topo.draw_rect(Rect2(pc, tam), Color(0.05, 0.04, 0.03, 0.7))
+		_tela_topo.draw_rect(Rect2(pc, Vector2(tam.x * clamp(canal, 0.0, 1.0), tam.y)), Color(1.0, 0.78, 0.38))
+		_tela_topo.draw_rect(Rect2(pc - Vector2(1, 1), tam + Vector2(2, 2)), Color(0.925, 0.81, 0.55, 0.9), false, 1.0)
 		var tv := Idioma.frase(canal_vila_txt)
 		var wv := f.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		_tela.draw_string_outline(f, Vector2((_tela.size.x - wv) * 0.5, pc.y - 6), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.6))
-		_tela.draw_string(f, Vector2((_tela.size.x - wv) * 0.5, pc.y - 6), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.9, 0.68))
+		_tela_topo.draw_string_outline(f, Vector2((_tela.size.x - wv) * 0.5, pc.y - 6), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.6))
+		_tela_topo.draw_string(f, Vector2((_tela.size.x - wv) * 0.5, pc.y - 6), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.9, 0.68))
 	elif canal >= 0.0: # concentrando a magia
 		var tam := Vector2(240, 10)
 		var pc := Vector2((_tela.size.x - tam.x) * 0.5, _tela.size.y - 150)
-		_tela.draw_rect(Rect2(pc - Vector2(2, 2), tam + Vector2(4, 4)), Color(0, 0, 0, 0.55))
-		_tela.draw_rect(Rect2(pc, Vector2(tam.x * clamp(canal, 0.0, 1.0), tam.y)), Color(0.75, 0.55, 1.0))
-		_tela.draw_rect(Rect2(pc - Vector2(2, 2), tam + Vector2(4, 4)), COR_BORDA, false, 1.5)
+		_tela_topo.draw_rect(Rect2(pc - Vector2(2, 2), tam + Vector2(4, 4)), Color(0, 0, 0, 0.55))
+		_tela_topo.draw_rect(Rect2(pc, Vector2(tam.x * clamp(canal, 0.0, 1.0), tam.y)), Color(0.75, 0.55, 1.0))
+		_tela_topo.draw_rect(Rect2(pc - Vector2(2, 2), tam + Vector2(4, 4)), COR_BORDA, false, 1.5)
 
 # aviso e destaque (subiu de nível, comando do time): mesmo desenho de antes, na camada de cima (_avisos_camada)
 func _desenhar_avisos() -> void:
@@ -969,7 +1080,7 @@ func _desenhar_avisos() -> void:
 
 # rosto do herói no círculo do painel (André 2026-11-06: "a foto do meu avatar, e não essa letra"); sem palco, a letra
 func _retrato_heroi(c: Vector2, r: float) -> void:
-	_tela.draw_circle(c, r + 1.0, Color(0.16, 0.13, 0.1))
+	_tela_fundo.draw_circle(c, r + 1.0, Color(0.16, 0.13, 0.1))
 	if retrato:
 		var pts := PackedVector2Array()
 		var uvs := PackedVector2Array()
@@ -978,69 +1089,80 @@ func _retrato_heroi(c: Vector2, r: float) -> void:
 			var v := Vector2(cos(a), sin(a))
 			pts.append(c + v * r)
 			uvs.append(Vector2(0.5, 0.5) + v * 0.5)
-		_tela.draw_colored_polygon(pts, Color.WHITE, uvs, retrato)
-		_tela.draw_circle(c, r - 1.0, Color(0, 0, 0, 0.35), false, 3.0) # sombra por dentro da moldura
+		_tela_fundo.draw_colored_polygon(pts, Color.WHITE, uvs, retrato)
+		_tela_fundo.draw_circle(c, r - 1.0, Color(0, 0, 0, 0.35), false, 3.0) # sombra por dentro da moldura
 	else:
-		_tela.draw_circle(c, r, Color(0.85, 0.42, 0.3))
+		_tela_fundo.draw_circle(c, r, Color(0.85, 0.42, 0.3))
 		var f := ThemeDB.fallback_font
-		_tela.draw_string(f, c + Vector2(-14, 10), nome.substr(0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
-	_tela.draw_circle(c, r, Color(0.9, 0.75, 0.4), false, 3.0)
-	_tela.draw_circle(c, r + 2.5, Color(0.35, 0.24, 0.1, 0.8), false, 1.5)
+		_tela_fundo.draw_string(f, c + Vector2(-14, 10), nome.substr(0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color.WHITE)
+	_tela_fundo.draw_circle(c, r, Color(0.9, 0.75, 0.4), false, 3.0)
+	_tela_fundo.draw_circle(c, r + 2.5, Color(0.35, 0.24, 0.1, 0.8), false, 1.5)
 
 # selo de combate (André 2026-11-06: "algum símbolozinho identificando que a gente tá em combate"):
 # medalhão de ferro com duas espadas cruzadas, do lado oposto ao do nível, com brilho vermelho que pulsa devagar
-func _selo_combate(c: Vector2, a: float) -> void:
+# parte: 0 = halo (pulsa), 1 = medalhão com as espadas e o aro dourado (parado), 2 = brilho vermelho de dentro (pulsa)
+func _selo_combate(ci: CanvasItem, c: Vector2, a: float, parte: int) -> void:
 	var t: float = relogio_teste if relogio_teste >= 0.0 else Time.get_ticks_msec() / 1000.0
 	var pulso: float = 0.5 + 0.5 * sin(t * TAU / 1.4)
 	var esc: float = lerp(0.6, 1.0, ease(a, 0.4)) # entra crescendo um pouco
 	var r: float = 16.0 * esc # mesmo diâmetro do selo de nível
-	for i in 4: # halo vermelho macio, curto: fica dentro do painel (direção de arte)
-		var k := float(i) / 4.0
-		_tela.draw_circle(c, r + 1.0 + 3.0 * (1.0 - k), Color(0.95, 0.22, 0.12, (0.06 + 0.08 * pulso) * (k + 0.25) * a))
-	_tela.draw_circle(c + Vector2(0, 2), r, Color(0, 0, 0, 0.45 * a))
-	_tela.draw_circle(c, r, Color(0.2, 0.05, 0.04, a)) # fundo vinho escuro
-	_tela.draw_circle(c, r - 3.0 * esc, Color(0.42, 0.09, 0.06, a))
-	_tela.draw_circle(c + Vector2(-3, -4) * esc, 7.0 * esc, Color(1.0, 0.55, 0.4, 0.16 * a)) # reflexo em cima
-	for lado in [-1.0, 1.0]: # duas espadas em X, ponta para cima (65 a 70% do miolo)
-		_espadinha(c, lado * 0.68, 13.0 * esc, a)
-	# aro dourado igual ao do selo de nível; o brilho vermelho de dentro não passa de alfa 0,6
-	_tela.draw_circle(c, r, Color(1.0, 0.84, 0.45, a), false, 2.5)
-	_tela.draw_circle(c, r - 3.5 * esc, Color(1.0, 0.45, 0.3, (0.25 + 0.35 * pulso) * a), false, 1.0)
+	if parte == 0:
+		for i in 4: # halo vermelho macio, curto: fica dentro do painel (direção de arte)
+			var k := float(i) / 4.0
+			ci.draw_circle(c, r + 1.0 + 3.0 * (1.0 - k), Color(0.95, 0.22, 0.12, (0.06 + 0.08 * pulso) * (k + 0.25) * a))
+		return
+	if parte == 1:
+		ci.draw_circle(c + Vector2(0, 2), r, Color(0, 0, 0, 0.45 * a))
+		ci.draw_circle(c, r, Color(0.2, 0.05, 0.04, a)) # fundo vinho escuro
+		ci.draw_circle(c, r - 3.0 * esc, Color(0.42, 0.09, 0.06, a))
+		ci.draw_circle(c + Vector2(-3, -4) * esc, 7.0 * esc, Color(1.0, 0.55, 0.4, 0.16 * a)) # reflexo em cima
+		for lado in [-1.0, 1.0]: # duas espadas em X, ponta para cima (65 a 70% do miolo)
+			_espadinha(ci, c, lado * 0.68, 13.0 * esc, a)
+		# aro dourado igual ao do selo de nível; o brilho vermelho de dentro não passa de alfa 0,6
+		ci.draw_circle(c, r, Color(1.0, 0.84, 0.45, a), false, 2.5)
+		return
+	ci.draw_circle(c, r - 3.5 * esc, Color(1.0, 0.45, 0.3, (0.25 + 0.35 * pulso) * a), false, 1.0)
 
 # espada pequena (lâmina, guarda dourada, cabo e pomo), girada em `ang` a partir da vertical, centro em c
-func _espadinha(c: Vector2, ang: float, tam: float, a: float) -> void:
+func _espadinha(ci: CanvasItem, c: Vector2, ang: float, tam: float, a: float) -> void:
 	var u := Vector2(sin(ang), -cos(ang)) # para a ponta
 	var v := Vector2(-u.y, u.x)
 	var pt := func(x: float, y: float) -> Vector2: return c + u * ((y - 0.12) * tam) + v * (x * tam) # espada inteira centrada
 	var contorno := Color(0.1, 0.04, 0.02, a)
 	var lamina := PackedVector2Array([pt.call(-0.15, -0.25), pt.call(0.15, -0.25), pt.call(0.15, 0.76), pt.call(0.0, 1.0), pt.call(-0.15, 0.76)])
-	_tela.draw_colored_polygon(lamina, Color(0.847, 0.867, 0.898, a)) # d8dde5
-	_tela.draw_line(pt.call(0.0, -0.22), pt.call(0.0, 0.88), Color(0.6, 0.64, 0.7, a), 1.0) # fio do meio
-	_tela.draw_polyline(lamina + PackedVector2Array([lamina[0]]), contorno, 1.0)
-	_tela.draw_line(pt.call(-0.38, -0.28), pt.call(0.38, -0.28), contorno, 4.2) # guarda (contorno)
-	_tela.draw_line(pt.call(-0.35, -0.28), pt.call(0.35, -0.28), Color(1.0, 0.8, 0.38, a), 2.2)
-	_tela.draw_line(pt.call(0.0, -0.3), pt.call(0.0, -0.64), contorno, 4.0) # cabo de couro com contorno
-	_tela.draw_line(pt.call(0.0, -0.31), pt.call(0.0, -0.62), Color(0.45, 0.24, 0.1, a), 2.2)
-	_tela.draw_circle(pt.call(0.0, -0.73), 0.13 * tam, contorno) # pomo
-	_tela.draw_circle(pt.call(0.0, -0.73), 0.09 * tam, Color(1.0, 0.8, 0.38, a))
+	ci.draw_colored_polygon(lamina, Color(0.847, 0.867, 0.898, a)) # d8dde5
+	ci.draw_line(pt.call(0.0, -0.22), pt.call(0.0, 0.88), Color(0.6, 0.64, 0.7, a), 1.0) # fio do meio
+	ci.draw_polyline(lamina + PackedVector2Array([lamina[0]]), contorno, 1.0)
+	ci.draw_line(pt.call(-0.38, -0.28), pt.call(0.38, -0.28), contorno, 4.2) # guarda (contorno)
+	ci.draw_line(pt.call(-0.35, -0.28), pt.call(0.35, -0.28), Color(1.0, 0.8, 0.38, a), 2.2)
+	ci.draw_line(pt.call(0.0, -0.3), pt.call(0.0, -0.64), contorno, 4.0) # cabo de couro com contorno
+	ci.draw_line(pt.call(0.0, -0.31), pt.call(0.0, -0.62), Color(0.45, 0.24, 0.1, a), 2.2)
+	ci.draw_circle(pt.call(0.0, -0.73), 0.13 * tam, contorno) # pomo
+	ci.draw_circle(pt.call(0.0, -0.73), 0.09 * tam, Color(1.0, 0.8, 0.38, a))
 
 # selo do nível: medalhão dourado com brilho que respira, número grande (antes era uma bolinha quase escondida)
-func _selo_nivel(c: Vector2) -> void:
+# parte: 0 = halo (pulsa), 1 = medalhão e o contorno do número (parado), 2 = o número (a cor pulsa)
+func _selo_nivel(ci: CanvasItem, c: Vector2, parte: int) -> void:
 	var t: float = relogio_teste if relogio_teste >= 0.0 else Time.get_ticks_msec() / 1000.0
 	var pulso: float = 0.5 + 0.5 * sin(t * TAU / 2.7) # um ciclo de 2,7 s, suave, sem piscar (direção de arte)
-	for i in 5: # halo dourado macio
-		var k := float(i) / 5.0
-		_tela.draw_circle(c, 17.0 + 9.0 * (1.0 - k), Color(1.0, 0.78, 0.3, (0.05 + 0.05 * pulso) * (k + 0.2)))
-	_tela.draw_circle(c + Vector2(0, 2), 16.0, Color(0, 0, 0, 0.45))
-	_tela.draw_circle(c, 16.0, Color(0.42, 0.2, 0.08)) # fundo cobre escuro
-	_tela.draw_circle(c, 13.0, Color(0.62, 0.32, 0.1))
-	_tela.draw_circle(c + Vector2(-3, -4), 7.0, Color(1.0, 0.75, 0.4, 0.22)) # reflexo em cima
-	_tela.draw_circle(c, 16.0, Color(1.0, 0.84, 0.45), false, 2.5)
-	_tela.draw_circle(c, 12.5, Color(0.98, 0.78, 0.38, 0.55), false, 1.0)
+	if parte == 0:
+		for i in 5: # halo dourado macio
+			var k := float(i) / 5.0
+			ci.draw_circle(c, 17.0 + 9.0 * (1.0 - k), Color(1.0, 0.78, 0.3, (0.05 + 0.05 * pulso) * (k + 0.2)))
+		return
+	if parte == 1:
+		ci.draw_circle(c + Vector2(0, 2), 16.0, Color(0, 0, 0, 0.45))
+		ci.draw_circle(c, 16.0, Color(0.42, 0.2, 0.08)) # fundo cobre escuro
+		ci.draw_circle(c, 13.0, Color(0.62, 0.32, 0.1))
+		ci.draw_circle(c + Vector2(-3, -4), 7.0, Color(1.0, 0.75, 0.4, 0.22)) # reflexo em cima
+		ci.draw_circle(c, 16.0, Color(1.0, 0.84, 0.45), false, 2.5)
+		ci.draw_circle(c, 12.5, Color(0.98, 0.78, 0.38, 0.55), false, 1.0)
 	var tn := str(nivel)
 	var tam := 19 if tn.length() < 3 else 15
 	var fn: Font = fonte if fonte else ThemeDB.fallback_font
 	var sz := fn.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, tam)
 	var pos := c + Vector2(-sz.x * 0.5, sz.y * 0.32)
-	_tela.draw_string_outline(fn, pos, tn, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0.2, 0.08, 0.0, 0.9))
-	_tela.draw_string(fn, pos, tn, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1.0, 0.95, 0.75).lerp(Color(1.0, 1.0, 0.9), pulso * 0.5))
+	if parte == 1:
+		ci.draw_string_outline(fn, pos, tn, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0.2, 0.08, 0.0, 0.9))
+	else:
+		ci.draw_string(fn, pos, tn, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1.0, 0.95, 0.75).lerp(Color(1.0, 1.0, 0.9), pulso * 0.5))
