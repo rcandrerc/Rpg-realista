@@ -56,7 +56,7 @@ func passo(n: Dictionary, dn: float, dt: float) -> void:
 				v.est = "casa"
 				v.t = randf_range(2.0, 5.0)
 				_anim(v, "parada", 0.3)
-			no.rotation.y = lerp_angle(no.rotation.y, float(v.ry_casa), minf(1.0, dt * 3.0))
+			_girar_para(no, float(v.ry_casa), minf(1.0, dt * 3.0))
 			_ry0(n)
 			if not perto:
 				return
@@ -94,6 +94,16 @@ func _anim(v: Dictionary, nome: String, mistura := 0.25, vel := 1.0) -> void:
 	if an.current_animation != nome:
 		an.play(nome, mistura, vel)
 	an.speed_scale = 1.0 if nome != "andar" else an.speed_scale
+
+# FPS (08/12): o NPC parado em casa recebia o mesmo giro em todo quadro, e cada recolocação avisa todas as malhas do
+# corpo (o aviso de "mexeu", ~7 µs por corpo no PC, sem tela e sem o sono do Godot). Agora só mexe quando o ângulo
+# muda de verdade. O ângulo fica guardado no nó como número de 32 bits: comparado assim, igual = o mesmo giro de antes
+static func _girar_para(no: Node3D, ry: float, k: float) -> void:
+	var y: float = lerp_angle(no.rotation.y, ry, k)
+	var r: Vector3 = no.rotation
+	if r.y != Vector3(0.0, y, 0.0).y:
+		r.y = y
+		no.rotation = r
 
 # a conversa.gd puxa o NPC de volta para o giro de antes (ry0); com ele andando, o giro de agora é o certo
 func _ry0(n: Dictionary) -> void:
@@ -143,7 +153,7 @@ func _parado(n: Dictionary, v: Dictionary, dt: float) -> void:
 	if v.est != "casa":
 		v.est = "casa"
 		_anim(v, "parada", 0.3)
-	n.no.rotation.y = lerp_angle(n.no.rotation.y, float(v.ry_casa), minf(1.0, dt * 3.0))
+	_girar_para(n.no, float(v.ry_casa), minf(1.0, dt * 3.0))
 	_ry0(n)
 	_espreguicar(v, dt)
 

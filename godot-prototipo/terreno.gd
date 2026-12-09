@@ -785,6 +785,97 @@ func frente(x: float, z: float, ry: float, ate: float, acima, y: float) -> Dicti
 		d += 0.1
 	return {"topo": topo, "dist": dist}
 
+# FPS (08/12, medido no jogo sem tela e sem o sono do Godot): correndo, a sonda de parede do andar.gd (parede_a_frente)
+# pede teto() e altura() em 31 pontos a cada quadro (~180 µs no PC) e a linha da câmera (main.gd distancia_livre)
+# pede a altura_montanha em ~40 pontos; quase sempre em chão aberto, onde nada bate. As duas contas abaixo dizem, para
+# uma caixa inteira de uma vez, o que nenhum ponto dela pode passar; quando não dá para garantir, quem chama faz a conta
+# ponto a ponto, como antes. Mexeu na altura(), no teto(), no chao_relevo() ou na altura_montanha()? Mude aqui junto.
+
+# o maior valor que a altura_montanha (e o chao_relevo, que fica abaixo dela: ver caixa_sem_parede) pode dar num ponto da
+# caixa x0..x1, z0..z1. Cada ponto é uma média (bilinear) dos 4 cantos da casa dele na grade do mundo e na da montanha,
+# então não passa do maior canto das casas que a caixa toca; fora de uma grade ela não conta (o maxf(0, ...) do mundo e
+# o 0 da montanha)
+func relevo_max_caixa(x0: float, z0: float, x1: float, z1: float) -> float:
+	var b := 0.0
+	if _mg:
+		b = maxf(0.0, _max_cantos(mundo_g.h, _mg_nx, _mg_nz, (x0 - _mg_x0) / _mg_passo, (z0 - _mg_z0) / _mg_passo, (x1 - _mg_x0) / _mg_passo, (z1 - _mg_z0) / _mg_passo))
+	if _mt:
+		b += maxf(0.0, _max_cantos(monte.h, _mt_n, _mt_n, (x0 - _mt_x0) / _mt_passo, (z0 - _mt_z0) / _mt_passo, (x1 - _mt_x0) / _mt_passo, (z1 - _mt_z0) / _mt_passo))
+	return b
+
+# o maior canto das casas de uma grade (nx por nz pontos em h) que a caixa fx0..fx1, fz0..fz1 (em casas) toca. Um ponto
+# dentro da grade usa as casas int(fx) e int(fz) (altura_mundo, _so_montanha), que ficam entre as da beirada da caixa;
+# -INF quando a caixa inteira fica fora (lá a conta não lê a grade)
+static func _max_cantos(h: PackedFloat32Array, nx: int, nz: int, fx0: float, fz0: float, fx1: float, fz1: float) -> float:
+	if fx1 < 0.0 or fz1 < 0.0 or fx0 >= nx - 1 or fz0 >= nz - 1:
+		return -INF
+	var i0 := clampi(floori(fx0), 0, nx - 2)
+	var i1 := clampi(floori(fx1), 0, nx - 2) + 1
+	var j0 := clampi(floori(fz0), 0, nz - 2)
+	var j1 := clampi(floori(fz1), 0, nz - 2) + 1
+	var mx := -INF
+	for j in range(j0, j1 + 1):
+		var k := j * nx
+		for i in range(k + i0, k + i1 + 1):
+			if h[i] > mx:
+				mx = h[i]
+	return mx
+
+# true = em todo ponto (x, z) da caixa x0..x1, z0..z1, para quem está na altura y, o teto(x, z, y) dá INF e a
+# altura(x, z, y) fica abaixo de h_max (FOLGA_CAIXA m abaixo, por causa do arredondamento da média). false = não dá para
+# garantir. Peça por peça da altura() e do teto(): nenhuma caverna nem dungeon responde nas casas dos índices que a caixa
+# toca (a mesma conta do _longe_de_caverna; a casa de dungeon ainda não medida não é medida aqui, dá false), nenhum
+# sólido nem peça de casa nas casas de 4 m, os tampos dessas casas de 6 m e os carrinhos que alcançam a caixa abaixo do
+# limite, e o relevo pelo relevo_max_caixa. A caverna só baixa a altura e a peça de cima só vale com sólido na casa.
+const FOLGA_CAIXA := 0.001
+func caixa_sem_parede(x0: float, z0: float, x1: float, z1: float, y: float, h_max: float) -> bool:
+	var lim := h_max - FOLGA_CAIXA
+	if _tun_ix_n != tuneis_mundo.size() or _tun_ix_m != tunel.size():
+		_indice_tuneis()
+	for i in range(floori(x0 / TUNEL_G), floori(x1 / TUNEL_G) + 1):
+		for j in range(floori(z0 / TUNEL_G), floori(z1 / TUNEL_G) + 1):
+			if _tun_ix.get(i * 10007 + j) != null:
+				return false
+	if not dungeons.is_empty():
+		if _dg_ix_n != dungeons.size():
+			_indice_dungeons()
+		for i in range(floori(x0 / DG_G), floori(x1 / DG_G) + 1):
+			for j in range(floori(z0 / DG_G), floori(z1 / DG_G) + 1):
+				var c := Vector2i(i, j)
+				if _dg_ix.get(c, _NADA).is_empty():
+					continue
+				var tm = _dg_topo.get(c) # (só o já medido: medir aqui gastaria a cota do quadro)
+				if tm == null or not (y >= float(tm) - 0.2):
+					return false
+	if _sol_sujo or solidos.size() != _sol_n or casas.size() != _casas_n:
+		_refazer_grade_sol()
+	for i in range(floori(x0 / SOL_G), floori(x1 / SOL_G) + 1):
+		for j in range(floori(z0 / SOL_G), floori(z1 / SOL_G) + 1):
+			var c := Vector2i(i, j)
+			if not _sol_grade.get(c, _NADA).is_empty() or not _casas_grade.get(c, _NADA).is_empty():
+				return false
+	if not tampos.is_empty():
+		for i in range(floori(x0 / 6.0), floori(x1 / 6.0) + 1):
+			for j in range(floori(z0 / 6.0), floori(z1 / 6.0) + 1):
+				for t in tampos.get(Vector2i(i, j), _NADA):
+					if t.alto > lim:
+						return false
+	for mv in moveis:
+		var dx: float = clampf(mv.x, x0, x1) - mv.x
+		var dz: float = clampf(mv.z, z0, z1) - mv.z
+		if dx * dx + dz * dz <= float(mv.r2) + 0.01:
+			return false
+	if not _tem_relevo:
+		return 0.0 <= lim
+	# no lago e no mar o chao_relevo fica abaixo da altura_montanha: maxf(mt - fundo, minf(mt, nível) - peito), com o fundo
+	# (>= 0 quando o fundo de cada lago é >= 0) e o peito >= 0
+	if float(agua.peito) < 0.0:
+		return false
+	for L in lagos:
+		if float(L.fundo) < 0.0:
+			return false
+	return relevo_max_caixa(x0, z0, x1, z1) <= lim
+
 # ---------- Caverna da Montanha (shared/caverna.js: a mesma conta) ----------
 func _grade_tunel(folga: float) -> void:
 	var g := _montar_grade(tunel, folga)

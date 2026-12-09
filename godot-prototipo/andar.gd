@@ -804,10 +804,18 @@ func soltar() -> void:
 	anim = ""
 
 func parede_a_frente(dir: float, ate: float):
-	if T.teto(x, z, y) < INF:
-		return null
 	var fx := sin(dir)
 	var fz := cos(dir)
+	# FPS (08/12): correndo, esta sonda roda a cada quadro e pedia teto() e altura() em todos os pontos (~180 µs no PC).
+	# Antes de tudo, a caixa da linha inteira (do herói até o último ponto, com 1 cm de folga): sem caverna, sem peça,
+	# sem tampo nem carrinho alto e com o relevo abaixo do degrau (terreno.gd caixa_sem_parede), nenhum ponto tem teto
+	# nem passa do degrau, e a conta de baixo terminaria em null
+	var ex: float = x + fx * (ate + 0.0001)
+	var ez: float = z + fz * (ate + 0.0001)
+	if T.caixa_sem_parede(minf(x, ex) - 0.01, minf(z, ez) - 0.01, maxf(x, ex) + 0.01, maxf(z, ez) + 0.01, y, y + m.subida.degrau):
+		return null
+	if T.teto(x, z, y) < INF:
+		return null
 	var d := 0.1
 	while d <= ate + 0.0001:
 		if T.teto(x + fx * d, z + fz * d, y) < INF:

@@ -582,6 +582,7 @@ func _juntar(c: Dictionary, agora: Dictionary) -> Dictionary:
 	tudo.merge(c, true)
 	tudo["_mexeu"] = c.has("x") or tudo.get("_mexeu_meio", false) # andou numa foto do meio: a posição dela vale
 	tudo.erase("_mexeu_meio")
+	tudo.erase("_q") # o caminho curto (_inimigo_igual) só vale de novo depois da passada inteira (aplicar_foto)
 	_srv[id] = tudo
 	agora[id] = true
 	return tudo
@@ -607,6 +608,8 @@ func _foto_meio(f: Dictionary) -> void:
 			tudo.merge(c, true)
 			if c.has("x"):
 				tudo["_mexeu_meio"] = true
+			if c.size() > 1: # mudou alguma coisa: o caminho curto (_inimigo_igual) espera a próxima passada inteira
+				tudo.erase("_q")
 			_srv[id] = tudo
 
 const NOVOS_POR_FOTO := 1
@@ -684,9 +687,16 @@ func aplicar_foto(f: Dictionary) -> void:
 	tf = _marca("rx:jogadores", tf)
 	var com_corpo := {}
 	for e0 in f.get("inimigos", []):
+		if aoi and e0.size() == 1: # só o "id": nada mudou no servidor (monstro parado)
+			var vq := _inimigo_igual(e0, agora)
+			if vq >= 0:
+				com_corpo[vq] = true
+				continue
 		var e: Dictionary = _juntar(e0, agora) if aoi else e0
 		inimigo(e)
 		com_corpo[int(e.get("v", -1))] = true
+		if aoi:
+			e["_q"] = 0 # a próxima foto pode usar o caminho curto (os números são lidos lá, só se ele chegar parado)
 	if aoi: # quem saiu de perto (ou sumiu do servidor): esquece; se voltar, o servidor manda inteiro de novo
 		for id in _srv.keys():
 			if not agora.has(id):
@@ -702,10 +712,10 @@ func aplicar_foto(f: Dictionary) -> void:
 	if _fotos_desde_volta >= VOLTA_INTEIRA:
 		_fotos_desde_volta = 0
 	for v in vagas:
-		if v < 0 or v >= m.inimigos.size():
+		if com_corpo.has(v) or v < 0 or v >= m.inimigos.size(): # veio na foto (o caso comum): nada a fazer (FPS 08/12)
 			continue
 		var e: Dictionary = m.inimigos[v]
-		if not com_corpo.has(v) and e.estado != "morto":
+		if e.estado != "morto":
 			e.estado = "morto"
 			e.no.visible = false
 			_barra_visivel(e, false)
@@ -976,6 +986,8 @@ func outro(j: Dictionary) -> void:
 	animar(o, j)
 
 # animação de quem vem do servidor: ação de uma vez (golpe, magia, apanhar) ou o laço do movimento
+# (FPS 08/12) monstro parado que chega só com o id passa por _inimigo_igual, que repete o que esta função faria com ele:
+# mudou aqui, confira lá
 func animar(o: Dictionary, c: Dictionary) -> void:
 	var an: AnimationPlayer = o.anim
 	var acao = c.get("acao")
@@ -1032,6 +1044,8 @@ func animar(o: Dictionary, c: Dictionary) -> void:
 			o.sobe_alvo = 0.0
 	tocar(an, nome, 1.2 if nome == "nadar" else (1.15 if nome == "crawl" else (m.ritmo(animacao(nome)) if o.has("esq") else 1.0))) # outros jogadores: passo no ritmo da corrida
 
+# (FPS 08/12) monstro parado que chega só com o id passa por _inimigo_igual, que repete o que esta função faria com ele:
+# mudou aqui, confira lá
 func inimigo(c: Dictionary) -> void:
 	var v := int(c.get("v", -1))
 	if v < 0 or v >= m.inimigos.size():
@@ -1095,6 +1109,103 @@ func inimigo(c: Dictionary) -> void:
 	if not c.morto:
 		animar(e, c)
 
+# FPS (08/12, medido no jogo online lutando na clareira): a cada foto chegam ~43 monstros e ~90% vêm só com o "id"
+# (parados, nada mudou no servidor: server/visao.js). Cada um passava inteiro por _juntar e inimigo(), ~20 µs no PC
+# (~1 ms por foto no PC, uns 4 ms no celular). O caminho curto faz exatamente o que aquelas duas fariam com o mesmo
+# "tudo" (que não mudou desde a última passada inteira: _juntar e a foto do meio apagam o _q quando algo muda): usa os
+# números dele lidos uma vez só (_q, _ler_igual) e confere no monstro o estado de agora. Qualquer caso com efeito (morre, volta, congela, golpe novo, animação a trocar, missão, vaga vazia, chefe da
+# história) devolve -2 antes de mexer em qualquer coisa, e o monstro passa pelo caminho inteiro como antes.
+# Devolve a vaga (v) quando fez tudo.
+func _inimigo_igual(c0: Dictionary, agora: Dictionary) -> int:
+	var id := str(c0.get("id", ""))
+	var tudo = _srv.get(id)
+	if tudo == null:
+		return -2
+	var q = tudo.get("_q") # [v, alvo, ry, vida, tem vidaMax, vidaMax, morto, ef, acao, acaoSeq, animação, mesa, tem bf]
+	if q == null:
+		return -2
+	if q is int: # primeira vez parado depois da passada inteira: lê agora (o "tudo" não mudou desde ela)
+		q = _ler_igual(tudo)
+		if q == null:
+			tudo.erase("_q")
+			return -2
+		tudo["_q"] = q
+	var v: int = q[0]
+	if v >= m.inimigos.size():
+		return -2
+	var e: Dictionary = m.inimigos[v]
+	if e.get("missao_vaga", false) or e.get("vazio", false) or str(e.get("hc", "")) != "" or not e.has("seq") \
+			or not e.has("uma_vez") or e.has("coleta") or e.has("pesca") or e.has("modo") or e.has("esq"):
+		return -2
+	# até onde o inimigo() iria, com o estado de agora: 0 = até o fim do animar; 1 = para depois da barra
+	var ate := 0
+	if q[6]: # morto no servidor: já caído aqui (senão é a queda, caminho inteiro)
+		if e.estado != "morto" or q[7] != e.get("ef", ""):
+			return -2
+		ate = 1
+	elif e.estado == "morto": # caiu aqui pelo combate otimista: espera o servidor (passou do prazo: volta, caminho inteiro)
+		if not (e.get("morte_prev_ate", 0.0) > m.tempo):
+			return -2
+		ate = 1
+	else:
+		if q[7] != e.get("ef", ""):
+			return -2
+		if q[7] == "congelado" or q[7] == "atordoado":
+			ate = 1
+		elif q[8] and q[9] != e.seq: # golpe novo (animar toca)
+			return -2
+		elif q[8] and e.uma_vez > 0.0: # golpe ainda tocando
+			ate = 1
+		else:
+			var an = e.anim
+			if not is_instance_valid(an) or (an.current_animation != q[10] and an.has_animation(q[10])): # tocar() trocaria a animação
+				return -2
+	# o que _juntar faria
+	tudo["_mexeu"] = false
+	agora[id] = true
+	# o que inimigo() faria
+	corpos[id] = e.no
+	e.alvo = q[1]
+	if not e.get("_mexe", false):
+		e._mexe = true
+		_mexem.append(e)
+	e.ry = q[2]
+	if q[3] < float(e.get("vida", q[3])):
+		e.combate = m.tempo + 5.0
+	e.vida = q[3]
+	if e.has("boss") and q[4]:
+		e.vida_max = q[5]
+	e.vida_max_srv = q[5] if q[4] else float(e.get("vida_max_srv", 1.0))
+	if q[12]:
+		e.bf = tudo.bf
+	_barra_prevista(e)
+	if ate == 0: # o que animar() faria (sem trocar a animação)
+		e.uma_vez = 0.0
+		e.mesa_sent = q[11]
+	return v
+
+# os números do caminho curto, lidos do "tudo" do mesmo jeito que inimigo() e animar() leem (sem "tudo" completo ou com
+# chefe da história: null, sem caminho curto)
+func _ler_igual(tudo: Dictionary):
+	var v = tudo.get("v")
+	var hc = tudo.get("hc")
+	if not ((v is int or v is float) and int(v) >= 0 and (hc == null or str(hc) == "") and tudo.get("morto") is bool \
+			and _numero(tudo.get("x")) and _numero(tudo.get("y")) and _numero(tudo.get("z")) and _numero(tudo.get("ry")) \
+			and _numero(tudo.get("vida")) and (not tudo.has("vidaMax") or _numero(tudo.vidaMax)) \
+			and (not tudo.has("acaoSeq") or _numero(tudo.acaoSeq))):
+		return null
+	var ef := str(tudo.get("ef", "")) if tudo.get("ef") != null else ""
+	var nome := str(tudo.get("anim", "Idle"))
+	var mesa := nome == "kk_sentado"
+	if mesa:
+		nome = "Idle"
+	return [int(v), Vector3(float(tudo.x), float(tudo.y), float(tudo.z)), float(tudo.ry), float(tudo.vida), tudo.has("vidaMax"),
+		float(tudo.get("vidaMax", 0.0)), tudo.morto, ef, tudo.get("acao") is Dictionary, int(tudo.get("acaoSeq", 0)), animacao(nome), mesa,
+		tudo.has("bf")]
+
+static func _numero(x) -> bool:
+	return x is float or x is int
+
 # ---------- combate otimista (André 2026-11-12) ----------
 # O golpe e a skill que acertam aqui já mostram o número, baixam a barra e, se zerar, derrubam o monstro na hora.
 # Cada golpe previsto fica em e.prev até o servidor mandar o "dano" dele (confirmar_golpe) ou passar PREVISTO_DUR s.
@@ -1145,22 +1256,34 @@ func confirmar_golpe(no, n := -1.0, crit := false) -> bool:
 			return true
 	return false
 
+# (FPS 08/12: sem "prev" não monta uma lista vazia a cada chamada)
 func _soma_prev(e: Dictionary) -> float:
 	var s := 0.0
-	for p in e.get("prev", []):
-		s += float(p[1])
+	var l = e.get("prev")
+	if l != null:
+		for p in l:
+			s += float(p[1])
 	return s
 
 func _limpar_previstos(e: Dictionary) -> void:
-	var l: Array = e.get("prev", [])
+	var l = e.get("prev")
+	if l == null:
+		return
 	while not l.is_empty() and m.tempo - float(l[0][0]) > PREVISTO_DUR:
 		l.pop_front()
 
+# FPS (08/12): a barra só é reescrita quando a largura muda (a mesma largura não muda nada na tela, e cada escrita
+# avisa o nó de novo). A escala fica guardada como número de 32 bits: comparado assim, igual = a mesma barra de antes
 func _barra_prevista(e: Dictionary) -> void:
 	_limpar_previstos(e)
 	if e.barra:
 		var v: float = float(e.get("vida", 0.0)) - _soma_prev(e)
-		e.barra.scale.x = max(0.001, v / max(1.0, float(e.get("vida_max_srv", 1.0))))
+		var k: float = max(0.001, v / max(1.0, float(e.get("vida_max_srv", 1.0))))
+		var b = e.barra
+		var sc: Vector3 = b.scale
+		if sc.x != Vector3(k, 0.0, 0.0).x:
+			sc.x = k
+			b.scale = sc
 
 func _barra_visivel(e: Dictionary, v: bool) -> void:
 	if e.barra:
@@ -1780,14 +1903,12 @@ func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
 			var vel: Vector3 = ((b0[1] as Vector3) - (a0[1] as Vector3)) / dtb
 			if vel.length() < 15.0:
 				var pe: Vector3 = (b0[1] as Vector3) + vel * (t - b0[0])
-				no.position = no.position.lerp(pe, min(1.0, dt * 20.0))
-				no.rotation.y = lerp_angle(no.rotation.y, b0[2], min(1.0, dt * 15.0))
+				_pos_giro(no, no.position.lerp(pe, min(1.0, dt * 20.0)), lerp_angle(no.rotation.y, b0[2], min(1.0, dt * 15.0)))
 				return
 	if buf.size() < 2 or t >= buf[buf.size() - 1][0] or t < buf[0][0]:
 		# sem duas fotos em volta (começo, ou o servidor atrasou): desliza até a última
 		var k: float = min(1.0, dt * 10.0)
-		no.position = no.position.lerp(o.alvo, k)
-		no.rotation.y = lerp_angle(no.rotation.y, o.get("ry", no.rotation.y), k)
+		_pos_giro(no, no.position.lerp(o.alvo, k), lerp_angle(no.rotation.y, o.get("ry", no.rotation.y), k))
 		return
 	var i := buf.size() - 2
 	while i > 0 and buf[i][0] > t:
@@ -1796,11 +1917,20 @@ func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
 	var b: Array = buf[i + 1]
 	var u: float = clamp((t - a[0]) / max(0.001, b[0] - a[0]), 0.0, 1.0)
 	var p: Vector3 = (a[1] as Vector3).lerp(b[1], u)
-	if p.distance_to(no.position) > 6.0: # teleporte ou renascer: vai direto
+	var np: Vector3 = p if p.distance_to(no.position) > 6.0 else no.position.lerp(p, min(1.0, dt * 25.0)) # longe: teleporte ou renascer, vai direto
+	_pos_giro(no, np, lerp_angle(no.rotation.y, lerp_angle(a[2], b[2], u), min(1.0, dt * 15.0)))
+
+# FPS (08/12, medido sem tela e sem o sono que o Godot põe em cada quadro: recolocar 27 corpos parados com o mesmo
+# valor custava ~180 µs por quadro no PC, porque o aviso de "mexeu" desce por todas as malhas do corpo): só mexe no nó
+# quando a posição ou o giro mudam de verdade. Parado (o caso comum na clareira) não avisa nada. O ângulo fica
+# guardado no nó como número de 32 bits: comparado assim, igual = o mesmo giro de antes
+func _pos_giro(no: Node3D, p: Vector3, ry: float) -> void:
+	if no.position != p:
 		no.position = p
-	else:
-		no.position = no.position.lerp(p, min(1.0, dt * 25.0))
-	no.rotation.y = lerp_angle(no.rotation.y, lerp_angle(a[2], b[2], u), min(1.0, dt * 15.0))
+	var r: Vector3 = no.rotation
+	if r.y != Vector3(0.0, ry, 0.0).y:
+		r.y = ry
+		no.rotation = r
 
 # ---------- muitos personagens na tela (André 2026-11-11: os 20 aventureiros travavam a vila) ----------
 # Cada corpo VRoid perto custava sombra, contorno, cabelo com mola e animação cheia, e era montado do zero toda vez que
@@ -2116,7 +2246,11 @@ func _passo(dt: float) -> void:
 			var v_e: float = Vector2(e.no.position.x - antes_e.x, e.no.position.z - antes_e.z).length() / max(dt_pos, 0.001)
 			e.vel_m = lerp(float(e.get("vel_m", 0.0)), min(v_e, 12.0), min(1.0, dt_pos * 6.0))
 			if e.estado != "morto":
-				var ref: Array = PASSO_MONSTRO.get(str(e.get("tipo", "")), [float(D.COMBATE.chegar), float(D.COMBATE.perseguir)])
+				# FPS (08/12): a lista de reserva (bicho sem medida) só é montada quando falta; antes era montada para todo
+				# monstro em todo quadro, mesmo quando o tipo estava em PASSO_MONSTRO
+				var ref = PASSO_MONSTRO.get(str(e.get("tipo", "")))
+				if ref == null:
+					ref = [float(D.COMBATE.chegar), float(D.COMBATE.perseguir)]
 				_passo_no_ritmo(e.anim, e.vel_m, ref[0], ref[1])
 			e.uma_vez = max(0.0, e.get("uma_vez", 0.0) - dt)
 			if e.get("prep_fim", -1.0) > 0.0 and m.tempo >= e.prep_fim: # fim do preparo: o golpe sai rápido
