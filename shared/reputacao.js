@@ -410,6 +410,10 @@ export const Reputacao = {
     if (!K || !L) return true; // ainda não saiu: espera (o tempo da missão corre)
     if (!A.car) { A.car = K.id; this.evento({ t: 'aviso', para: j.id, texto: (() => { const PA = this.mercadoresPack?.().find((n) => n.id === K.A); return PA ? `A caravana de ${C.n} saiu! O líder vai fazer os packs no mercador ${PA.nome.split(',')[0]} e espera você lá` : `A caravana de ${C.n} saiu! Vá até o líder`; })() }); }
     if (A.car !== K.id) return true;
+    // André 2026-12-09 ("depois da escolta do pack demora 2 a 3 minutos até a missão finalizar, sem avisar nada"): o primeiro
+    // pack entregue no mercador já cumpre (a mesma regra de fimCaravanaRep: você chegou no líder e K.entregues > 0). Antes
+    // esperava a caravana do clã inteira acabar (descarregar todos os packs, um por vez) e o passo do clã bot, 1 vez por minuto
+    if (A.perto && (K.entregues | 0) > 0 && (K.fase === 'entregar' || (K.fase === 'fim' && K.ok !== false))) { this.fimCaravanaRep(C, K, true); return true; }
     if (A.perto) K.solta = 1;
     // André 2026-12-06 ("o líder... rodando no mapa que nem uma louca. E eu tô tentando seguir"): antes de você chegar, o
     // ponto da missão é o mercador onde ele faz os packs (parado), não o líder andando até lá (montado, mais rápido que você)
