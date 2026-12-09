@@ -524,6 +524,13 @@ func _criar_borboletas() -> void:
 	gr.add_point(0.3, Color(1.0, 0.9, 0.25))
 	gr.add_point(0.55, Color(0.98, 0.97, 0.92))
 	gr.add_point(0.8, Color(0.95, 0.45, 0.75))
+	if lugar == "mundo" and tier == 5:
+		# Abismo Etéreo: borboletas astrais que brilham (de dia e de noite)
+		gr.set_color(0, Color(0.3, 0.85, 1.0))
+		gr.set_color(1, Color(0.75, 0.4, 1.0))
+		gr.set_color(2, Color(0.55, 0.6, 1.0))
+		gr.set_color(3, Color(0.4, 1.0, 0.85))
+		gr.set_color(4, Color(0.95, 0.55, 1.0))
 	gr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	var gt := GradientTexture1D.new()
 	gt.gradient = gr
@@ -548,6 +555,7 @@ func _criar_borboletas() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://borboleta.gdshader")
+	sm.set_shader_parameter("brilho", 1.6 if (lugar == "mundo" and tier == 5) else 0.25)
 	am.surface_set_material(0, sm)
 	borboletas.draw_pass_1 = am
 	borboletas.scale = Vector3.ONE
@@ -1253,7 +1261,7 @@ func _process(dt: float) -> void:
 		vagalumes.visible = vagalumes.amount_ratio > 0.01
 	if borboletas and is_instance_valid(borboletas):
 		borboletas.position = heroi.position + Vector3(0, 0.9, 0)
-		borboletas.amount_ratio = clampf(1.0 - mapa.noite * 1.6 - mapa.neblina, 0.0, 1.0) * (1.0 - mapa.chuva)
+		borboletas.amount_ratio = (1.0 if (lugar == "mundo" and tier == 5) else clampf(1.0 - mapa.noite * 1.6 - mapa.neblina, 0.0, 1.0)) * (1.0 - mapa.chuva)
 		borboletas.visible = borboletas.amount_ratio > 0.01
 	if E.missao_cumprida_em > _missao_vista:
 		_missao_vista = E.missao_cumprida_em

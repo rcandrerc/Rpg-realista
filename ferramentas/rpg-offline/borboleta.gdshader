@@ -1,6 +1,7 @@
 shader_type spatial;
 // borboleta: duas asas que abrem e fecham (a cor vem da partícula)
 render_mode cull_disabled, shadows_disabled, diffuse_lambert, specular_disabled;
+uniform float brilho = 0.25;
 varying float asa_x;
 void vertex() {
 	float s = sign(VERTEX.x);
@@ -17,5 +18,5 @@ void fragment() {
 	c = mix(c, c * 0.25, borda * 0.8);
 	c = mix(vec3(0.05), c, smoothstep(0.02, 0.08, asa_x));
 	ALBEDO = c;
-	EMISSION = c * 0.25;
+	EMISSION = c * brilho;
 }
