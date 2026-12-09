@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 47: qualidade)", [
+		"Explosão da Bola de Fogo e afins: o clarão aparece de dia (antes sumia no chão claro) e ganhou uma estrela de impacto.",
+	]],
 	["Novidades de 9 de dezembro (rodada 46: qualidade)", [
 		"Câmera a cavalo: sobe e se afasta um pouco, então dá para ver o caminho por cima da Yukmei e do cavalo (antes o cavalo tampava o meio da tela).",
 		"Companheiro e mercenário também não andam mais dentro dela nem dos monstros.",

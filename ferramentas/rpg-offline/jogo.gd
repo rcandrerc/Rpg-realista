@@ -4476,6 +4476,17 @@ func _explosao(p: Vector3, cor: Color, r: float) -> void:
 	add_child(cl)
 	cl.position = p
 	var mcl: StandardMaterial3D = cl.material_override
+	# clarão misturado (o somado sumia no chão claro de dia)
+	mcl.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	var est := _sprite_fx("star_06", Color(1.0, 0.85, 0.5), r * 1.8)
+	(est.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	add_child(est)
+	est.position = p
+	est.rotation.z = randf() * TAU
+	var mes: StandardMaterial3D = est.material_override
+	_efeito_fn(est, 0.2, func(k: float):
+		est.scale = Vector3.ONE * lerp(0.6, 1.4, k)
+		mes.albedo_color.a = 1.0 - k)
 	_efeito_fn(cl, 0.3, func(k: float):
 		cl.scale = Vector3.ONE * lerp(0.5, 1.3, k)
 		mcl.albedo_color.a = 1.0 - k)
