@@ -71,10 +71,16 @@ export function montarDungeon(def0) {
     // o primeiro nó é a boca: fica no chão do túnel; os outros, na base do labirinto + a altura deles
     const y = i === 0 ? O.y : O.y + def.base + n.h;
     const teto = i === 0 ? 5 : Math.min(11, 4.5 + n.r * 0.55);
+    if (def.semParkour && n.tipo === 'beco') return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: 0, teto, tipo: 'fora' }; // beco que saiu (semBeco): fica na rocha, o número dos outros nós não muda
     return { i, x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(2), r: n.r, teto, tipo: n.tipo };
   });
   // def.largCorr / def.tetoCorr (Coração de Cristal v3, 2026-12-08): corredores mais largos e altos que o padrão (6,5-8 m e 6 m)
-  const arestas = def.arestas.map((e) => ({ ...e, larg: e.larg ?? (e.ramo || e.laco ? 5 : def.largCorr ? def.largCorr + hash(e.a, e.b, 3) * 1.5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: e.teto ?? def.tetoCorr ?? 6 }));
+  // def.semParkour (André 2026-12-09, Forja: "tem um buraco e foi uma doidera; teve gente que sumiu"): os obstáculos de
+  // parkour (degrau, paredão, abismo, queda) viram rampa suave; as salas e as ondas ficam iguais. André 2026-12-09 ("todas
+  // as dungeons iguais", como a Coração: um caminho só): os becos sem saída (ramo/laço, vazios: sem onda nem baú) saem. Na
+  // Forja o corredor do beco 32-33 cruzava a rampa da boca 6 m mais embaixo e abria uma vala no meio dela (o buraco)
+  const semBeco = (e) => !(def.semParkour && (e.ramo || e.laco));
+  const arestas = def.arestas.filter(semBeco).map((e) => ({ ...e, obs: def.semParkour && e.obs !== 'ram' ? undefined : e.obs, larg: e.larg ?? (e.ramo || e.laco ? 5 : def.largCorr ? def.largCorr + hash(e.a, e.b, 3) * 1.5 : 6.5 + hash(e.a, e.b, 3) * 1.5), teto: e.teto ?? def.tetoCorr ?? 6 }));
   // caixa da grade
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const n of nos) { x0 = Math.min(x0, n.x - n.r * 1.25 - 2); x1 = Math.max(x1, n.x + n.r * 1.25 + 2); z0 = Math.min(z0, n.z - n.r * 1.25 - 2); z1 = Math.max(z1, n.z + n.r * 1.25 + 2); }
@@ -89,6 +95,7 @@ export function montarDungeon(def0) {
   };
   // salões: círculo torto (raio muda com o ângulo), chão com calombos leves, teto em cúpula
   for (const n of nos) {
+    if (n.tipo === 'fora') continue; // beco sem saída que saiu: fica na rocha (semBeco)
     const R = n.r * 1.25;
     for (let j = Math.max(0, Math.floor((n.z - R - z0) / PASSO)); j <= Math.min(nz - 1, Math.ceil((n.z + R - z0) / PASSO)); j++)
       for (let i = Math.max(0, Math.floor((n.x - R - x0) / PASSO)); i <= Math.min(nx - 1, Math.ceil((n.x + R - x0) / PASSO)); i++) {
@@ -178,6 +185,38 @@ export function pertoDaDungeon(x, z, y, f = 0.6) {
     const c = noDungeon(D, x + ox * f, z + oz * f); if (c && y < c.topo - 0.2) return c; // como dentroDeDungeon
   }
   return null;
+}
+
+// caminho a pé dentro da dungeon, pelas células da grade (André 2026-12-09, Toca dos Velados: "teve gente que ficou
+// brigada sem atacar"): a rota dos bots (shared/rota.js planejarRota) era a das estradas lá de cima; lá embaixo ela mandava
+// o recruta para dentro da rocha, ele empacava na parede ao lado de um monstro e não saía mais. BFS de célula em célula
+// (degrau de até 0,6 m, longe 1 célula da parede), depois só os pontos de virada (reta livre entre eles). null = sem caminho
+const DEGRAU_ROTA = 60; // cm
+export function rotaNaDungeon(D, de, ate) {
+  const nx = D.nx, nz = D.nz, ch = D.chao, P = D.passo;
+  const cel = (x, z) => { const i = Math.round((x - D.x0) / P), k = Math.round((z - D.z0) / P); return i < 0 || k < 0 || i >= nx || k >= nz || ch[k * nx + i] === ROCHA ? -1 : k * nx + i; };
+  const livre = (u) => { const i = u % nx, k = (u / nx) | 0; return i > 0 && k > 0 && i < nx - 1 && k < nz - 1 && ch[u - 1] !== ROCHA && ch[u + 1] !== ROCHA && ch[u - nx] !== ROCHA && ch[u + nx] !== ROCHA; };
+  const a = cel(de.x, de.z), b = cel(ate.x, ate.z);
+  if (a < 0 || b < 0) return null;
+  const pai = new Int32Array(nx * nz).fill(-2); pai[a] = -1;
+  const fila = new Int32Array(nx * nz); let h = 0, t = 0; fila[t++] = a;
+  while (h < t && pai[b] === -2) {
+    const u = fila[h++], i = u % nx, yu = ch[u];
+    for (const v of [i < nx - 1 ? u + 1 : -1, i > 0 ? u - 1 : -1, u + nx < nx * nz ? u + nx : -1, u - nx]) {
+      if (v < 0 || pai[v] !== -2 || ch[v] === ROCHA || Math.abs(ch[v] - yu) > DEGRAU_ROTA) continue;
+      if (v !== b && !livre(v) && livre(u)) continue; // corredor: anda pelo meio, não raspando a parede
+      pai[v] = u; fila[t++] = v;
+    }
+  }
+  if (pai[b] === -2) return null;
+  const cel2 = []; for (let u = b; u !== -1; u = pai[u]) cel2.push(u); cel2.reverse();
+  const xz = (u) => ({ x: D.x0 + (u % nx) * P, z: D.z0 + ((u / nx) | 0) * P });
+  const reta = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / (P * 0.5)); let y0 = null; for (let s = 0; s <= n; s++) { const u = cel(p.x + (q.x - p.x) * s / n, p.z + (q.z - p.z) * s / n); if (u < 0) return false; if (y0 != null && Math.abs(ch[u] - y0) > DEGRAU_ROTA) return false; y0 = ch[u]; } return true; };
+  const pontos = []; let q = { x: de.x, z: de.z }, ult = null;
+  for (const u of cel2) { const p = xz(u); if (ult && !reta(q, p)) { pontos.push(ult); q = ult; } ult = p; }
+  pontos.push({ x: ate.x, z: ate.z });
+  let metros = 0, r = de; for (const p of pontos) { metros += Math.hypot(p.x - r.x, p.z - r.z); r = p; }
+  return { pontos, metros };
 }
 
 // o que o app precisa (o exportador comprime as grades): client/exportar-godot/mundo.mjs grava dados/dungeons.json
