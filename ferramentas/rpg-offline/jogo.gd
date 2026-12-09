@@ -429,6 +429,7 @@ func _clima() -> void:
 	clima.draw_pass_1 = q
 	clima.position = heroi.position + Vector3(0, 3, 0)
 	_criar_vagalumes()
+	_criar_borboletas()
 
 # folha caindo: elipse pontuda com nervura, desenhada uma vez (tons variam pela cor da partícula)
 var _folha_tex: ImageTexture
@@ -454,6 +455,82 @@ func _tex_folha() -> Texture2D:
 	return _folha_tex
 
 # vaga-lumes: à noite, nos campos, na floresta e na vila
+# borboletas de dia nos campos e na vila (somem à noite e na chuva)
+var borboletas: GPUParticles3D
+func _criar_borboletas() -> void:
+	borboletas = null
+	if not (lugar == "vila" or (lugar == "mundo" and tier in [0, 1, 5])):
+		return
+	borboletas = GPUParticles3D.new()
+	mapa.add_child(borboletas)
+	borboletas.amount = int(36 * [0.4, 0.7, 1.0][E.graficos()])
+	borboletas.lifetime = 9.0
+	borboletas.preprocess = 9.0
+	borboletas.visibility_aabb = AABB(Vector3(-25, -5, -25), Vector3(50, 12, 50))
+	borboletas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(10, 0.5, 10)
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 0.9
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 2.2
+	pm.turbulence_noise_scale = 2.0
+	pm.turbulence_noise_speed_random = 0.6
+	pm.particle_flag_rotate_y = true
+	pm.angle_min = 0.0
+	pm.angle_max = 360.0
+	pm.angular_velocity_min = -60.0
+	pm.angular_velocity_max = 60.0
+	var cur := Curve.new()
+	cur.add_point(Vector2(0.0, 0.0))
+	cur.add_point(Vector2(0.08, 1.0))
+	cur.add_point(Vector2(0.92, 1.0))
+	cur.add_point(Vector2(1.0, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = cur
+	pm.scale_curve = ct
+	pm.scale_min = 0.12
+	pm.scale_max = 0.16
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1.0, 0.55, 0.1))
+	gr.set_color(1, Color(0.35, 0.55, 1.0))
+	gr.add_point(0.3, Color(1.0, 0.9, 0.25))
+	gr.add_point(0.55, Color(0.98, 0.97, 0.92))
+	gr.add_point(0.8, Color(0.95, 0.45, 0.75))
+	gr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	var gt := GradientTexture1D.new()
+	gt.gradient = gr
+	pm.color_initial_ramp = gt
+	borboletas.process_material = pm
+	# asas: leque de triângulos (asa de cima maior), espelhado
+	var v := PackedVector3Array()
+	var asa := [Vector3(0.55, 0, -0.5), Vector3(0.85, 0, -0.15), Vector3(0.6, 0, 0.2), Vector3(0.3, 0, 0.5), Vector3(0.05, 0, 0.3)]
+	for sx in [-1.0, 1.0]:
+		for i in asa.size() - 1:
+			var a: Vector3 = asa[i]
+			var b: Vector3 = asa[i + 1]
+			v.append_array([Vector3(0, 0, -0.05), Vector3(a.x * sx, 0, a.z), Vector3(b.x * sx, 0, b.z)])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var nrm := PackedVector3Array()
+	nrm.resize(v.size())
+	nrm.fill(Vector3.UP)
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://borboleta.gdshader")
+	am.surface_set_material(0, sm)
+	borboletas.draw_pass_1 = am
+	borboletas.scale = Vector3.ONE
+	borboletas.position = heroi.position + Vector3(0, 0.9, 0)
+	borboletas.amount_ratio = 0.0
+
 var vagalumes: GPUParticles3D
 func _criar_vagalumes() -> void:
 	vagalumes = null
@@ -1151,6 +1228,10 @@ func _process(dt: float) -> void:
 		vagalumes.position = heroi.position + Vector3(0, 1.4, 0)
 		vagalumes.amount_ratio = clampf((mapa.noite - 0.3) / 0.6, 0.0, 1.0) * (1.0 - mapa.chuva)
 		vagalumes.visible = vagalumes.amount_ratio > 0.01
+	if borboletas and is_instance_valid(borboletas):
+		borboletas.position = heroi.position + Vector3(0, 0.9, 0)
+		borboletas.amount_ratio = clampf(1.0 - mapa.noite * 1.6 - mapa.neblina, 0.0, 1.0) * (1.0 - mapa.chuva)
+		borboletas.visible = borboletas.amount_ratio > 0.01
 	if E.missao_cumprida_em > _missao_vista:
 		_missao_vista = E.missao_cumprida_em
 		som("nivel", 0.8)

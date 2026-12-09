@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 33)", [
 		"Neblina da madrugada: antes do sol nascer, uma névoa branca assenta nos vales dos Campos e das florestas e vai sumindo com a manhã.",
 		"Monstro derrotado agora afunda no chão enquanto a alma sobe, em vez de encolher feito brinquedo.",
+		"Borboletas coloridas voam em volta da Yukmei de dia nos Campos, nas florestas e na vila.",
 	]],
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",
