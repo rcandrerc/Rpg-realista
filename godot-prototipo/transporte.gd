@@ -2767,6 +2767,7 @@ func contagem() -> Vector2i:
 
 func _process_parte(dt: float) -> void:
 	_fitas_fora.clear() # as fitas escondidas no quadro passado já foram conferidas antes do desenho (ou não teve desenho)
+	_veic_fora.clear() # os veículos também (_fora_alcance)
 	if m.heroi == null or V.is_empty():
 		return
 	_passo_alvos(dt)
@@ -2787,8 +2788,13 @@ func _process_parte(dt: float) -> void:
 		# dos líderes parados nas bases): carrinho parado que já assentou (_assentado) não tem nada para mexer no quadro, a
 		# conta de baixo daria o mesmo. As caixas dele seguem no chão (terreno.gd moveis)
 		if v.tipo == "c" and not v.dirigindo and _assentado(v, dt):
-			moveis_novos.append(v.movel)
-			continue
+			if v.has("movel"):
+				moveis_novos.append(v.movel)
+				continue
+			if _fora_alcance(v, no.position):
+				_veic_fora.append(v)
+				continue
+			# assentou além do alcance da câmera (_fora_alcance) e a câmera chegou: a conta inteira já neste quadro
 		var d2: float = Vector2(no.position.x - hp.x, no.position.z - hp.z).length_squared() # longe do herói (VEIC_LONGE)
 		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto. Só confere
 		# até PISA_PERTO m (FPS 08/12): as caixas de qualquer veículo ficam a menos de 10 m do meio dele
@@ -2819,7 +2825,13 @@ func _process_parte(dt: float) -> void:
 		var ry_antes := no.rotation.y
 		no.position = alvo if dirigindo_eu or no.position.distance_to(alvo) > 6.0 else no.position.lerp(alvo, minf(1.0, dt * 12.0))
 		no.rotation.y = lerp_angle(no.rotation.y, ry, minf(1.0, dt * 12.0))
-		if v.tipo == "c":
+		var fora: bool = longe and _fora_alcance(v, no.position, 0.0 if v.get("fora", false) else VEIC_FOLGA)
+		if fora != bool(v.get("fora", false)):
+			v.fora = fora
+			_mostrar_corpo(no, not fora)
+		if fora:
+			_veic_fora.append(v)
+		elif v.tipo == "c":
 			_inclinar_carrinho(v, no, dt, longe)
 		# velocidade e giro de verdade (servem para o meu e para o dos outros: rodas, volante e remada)
 		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dt, 0.001)
@@ -2827,7 +2839,9 @@ func _process_parte(dt: float) -> void:
 			vel = 0.0 # pulou para a posição nova (chegou agora): não é velocidade
 		v.vel = lerpf(float(v.get("vel", 0.0)), vel, minf(1.0, dt * 6.0))
 		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, no.rotation.y) / maxf(dt, 0.001), -3.0, 3.0), minf(1.0, dt * 6.0))
-		if v.tipo == "c":
+		if fora:
+			_longe_da_camera(v, no, dt, d2)
+		elif v.tipo == "c":
 			var partes_antes: Array = v.get("partes", [])
 			v.partes = _partes(v)
 			v.movel = {"x": no.position.x, "z": no.position.z, "r2": 16.0, "partes": v.partes}
@@ -2842,7 +2856,7 @@ func _process_parte(dt: float) -> void:
 				moveis_novos.append({"x": no.position.x, "z": no.position.z, "r2": 49.0, "partes": v.partes})
 			if pisa != null:
 				_levar(partes_n, v.partes, pisa)
-		var corpo: Node3D = no.get_node_or_null("corpo")
+		var corpo: Node3D = null if fora else no.get_node_or_null("corpo")
 		if corpo:
 			if v.tipo == "c":
 				_motor(v, no, corpo, dt, d2)
@@ -2862,6 +2876,9 @@ func _process_parte(dt: float) -> void:
 			elif m.online and m.online.outros.has(v.dono):
 				sentados[str(v.dono)] = v
 	m.terreno.moveis = moveis_novos
+	if not _veic_fora.is_empty() and not _rever_ligado:
+		_rever_ligado = true
+		RenderingServer.frame_pre_draw.connect(_rever_fitas)
 	_no_conves(dt)
 	if meu_k == "":
 		_escada_navio()
@@ -2928,7 +2945,7 @@ func _assentado(v: Dictionary, dt: float) -> bool:
 		v.parado_t = 0.0
 		return false
 	v.parado_t = float(v.get("parado_t", 0.0)) + dt
-	if float(v.parado_t) < PARADO_S or not v.has("movel"):
+	if float(v.parado_t) < PARADO_S or not (v.has("movel") or v.get("fora", false)):
 		return false
 	# cada um num pedaço diferente do meio segundo: os carrinhos que assentaram juntos não conferem todos no mesmo quadro
 	v.confere_t = float(v.get("confere_t", randf() * PARADO_CONFERE)) - dt
@@ -2942,6 +2959,41 @@ func _mexeu(v: Dictionary, no: Node3D) -> void:
 	if not v.has("parado_xf") or not (v.parado_xf as Transform3D).is_equal_approx(xf):
 		v.parado_t = 0.0
 	v.parado_xf = xf
+
+# FPS (parte 14, Poco do André 09/12: o "transporte" era o maior pedaço dos scripts no celular, 2 a 3,4 ms por quadro com
+# 15 a 25 veículos dos bots pelo mapa): o veículo além de tudo o que a câmera pode mostrar (_alcance_camera, o mesmo das
+# fitas do rastro, mais o raio dele inteiro, VEIC_RAIO) não faz a inclinação, as rodas, o volante, a carreta, o motor, o
+# balanço e a remada (ninguém vê) nem as caixas sólidas (o herói não chega lá); o corpo, as rodas e a carreta ficam
+# escondidos (o Godot deixa de mandar a posição das ~90 malhas dele para o desenho a cada quadro; lá elas não apareciam
+# mesmo). O nó segue a foto do servidor como sempre (posição, giro, chão, velocidade), o carrinho parado assenta do mesmo
+# jeito e o rastro dos barcos segue anotando a fita. Logo antes do desenho (_rever_fitas) os escondidos são conferidos de
+# novo com a câmera como ela vai ser desenhada (o relevo acerta o alcance depois daqui): o que ela alcança aparece já.
+# Quando ele volta ao alcance, a conta inteira volta no mesmo quadro (a inclinação e a carreta acertam como quando um
+# veículo chega).
+const VEIC_RAIO := {"c": 10.0, "b": 5.0, "n": 25.0} # m do nó até a ponta mais longe (carreta, remo, mastro, gurupés)
+const VEIC_FOLGA := 10.0 # some só VEIC_FOLGA m além da divisa e aparece na divisa: na beirada não fica piscando
+var _veic_fora: Array = [] # os escondidos neste quadro (conferidos de novo antes do desenho)
+func _fora_alcance(v: Dictionary, p: Vector3, folga := 0.0) -> bool:
+	_alcance_camera()
+	return _cam_lim >= 0.0 and _cam_pos.distance_to(p) - float(VEIC_RAIO.get(v.tipo, 25.0)) - folga > _cam_lim
+
+func _mostrar_corpo(no: Node3D, sim: bool) -> void:
+	for nome in ["corpo", "rodas", "carreta", "espuma_casco"]:
+		var n: Node3D = no.get_node_or_null(nome)
+		if n:
+			n.visible = sim
+
+func _longe_da_camera(v: Dictionary, no: Node3D, dt: float, d2: float) -> void:
+	v.erase("partes") # sem caixas (voltam no quadro em que ele volta ao alcance)
+	v.erase("movel")
+	if v.tipo != "c":
+		_rastro(v, no, dt)
+	elif v.has("som"): # o som do motor (só nasce perto) some como sempre
+		var corpo: Node3D = no.get_node_or_null("corpo")
+		if corpo:
+			_motor(v, no, corpo, dt, d2)
+	else:
+		_ligou(v)
 
 # Carrinho sólido (André 2026-11-13): as caixas de shared/transporte.js caixasCarrinho, no trator e na carreta (que gira
 # no engate). terreno.gd usa o topo delas como chão. A conta da carreta é a mesma do servidor.
@@ -3246,14 +3298,10 @@ func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: f
 const MOTOR_BATIDAS := 8.5 # batidas por segundo na marcha lenta (o mesmo do som)
 var _motor_laco: AudioStream
 func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> void:
-	var ligado: bool = v.dirigindo and not v.quebrado
+	var ligado: bool = _ligou(v)
 	var anda: float = absf(float(m.mov.veiculo.get("v", 0.0))) if v.eu and m.mov.veiculo.get("k", "") == "carrinho" else float(v.get("vel", 0.0))
 	var rapido: float = clampf(anda / float(V.carrinho.vel), 0.0, 1.0)
 	var som: AudioStreamPlayer3D = v.get("som")
-	if not ligado:
-		v.erase("ligou_t")
-	elif not v.has("ligou_t"):
-		v.ligou_t = m.tempo # quando o motor pegou (o som que nasce depois, chegando perto, já vem na marcha lenta)
 	if ligado and som == null and d2 < SOM_PERTO * SOM_PERTO:
 		if _motor_laco == null and ResourceLoader.exists("res://sons/motor_lento.ogg"):
 			_motor_laco = (load("res://sons/motor_lento.ogg") as AudioStream).duplicate()
@@ -3321,6 +3369,16 @@ func _motor(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, d2 := 0.0) -> v
 			corpo.position.y = 0.0
 			corpo.rotation.z = r.z
 			corpo.rotation.x = r.x
+
+# ligado = alguém dirige e não quebrou; anota quando o motor pegou (o som que nasce depois, chegando perto, já vem na
+# marcha lenta). Também longe da câmera (_longe_da_camera)
+func _ligou(v: Dictionary) -> bool:
+	var ligado: bool = v.dirigindo and not v.quebrado
+	if not ligado:
+		v.erase("ligou_t")
+	elif not v.has("ligou_t"):
+		v.ligou_t = m.tempo
+	return ligado
 
 # rodas girando pelo chão andado, as da frente e o volante virando com a curva
 func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, longe := false) -> void:
@@ -3495,10 +3553,12 @@ func _montar_fita(v: Dictionary, cabeca: Array, pts: Array) -> void:
 var _fitas_fora: Array = []
 var _rever_ligado := false
 func _rever_fitas() -> void:
-	if _fitas_fora.is_empty():
+	if _fitas_fora.is_empty() and _veic_fora.is_empty():
 		return
 	var lista: Array = _fitas_fora
 	_fitas_fora = []
+	var veics: Array = _veic_fora
+	_veic_fora = []
 	if not is_inside_tree():
 		return
 	_cam_quadro = -1 # a câmera e o alcance como vão ser desenhados
@@ -3510,6 +3570,13 @@ func _rever_fitas() -> void:
 		var pts: Array = v.fita_fora[1]
 		if not _fora_da_camera(cabeca[0], pts, _larga_fita(v.tipo == "n")):
 			_montar_fita(v, cabeca, pts)
+	# os veículos escondidos neste quadro (_fora_alcance) que a câmera alcança agora aparecem já (a conta inteira volta
+	# no próximo quadro)
+	for v in veics:
+		var no = v.get("no")
+		if v.get("fora", false) and is_instance_valid(no) and no is Node3D and not _fora_alcance(v, (no as Node3D).position):
+			v.fora = false
+			_mostrar_corpo(no, true)
 
 # Até onde a câmera pode mostrar alguma coisa (FPS, rastro dos barcos): um ponto a mais de far × K da câmera não cai
 # dentro do que ela vê, para nenhum lado que ela olhe (K = 1 / cosseno do meio da diagonal do campo de visão: o canto
