@@ -480,7 +480,7 @@ func _draw() -> void:
 	for b in botoes:
 		if b.has("ret"):
 			var r: Rect2 = b.ret
-			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0))), r)
+			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)) or (b.id == "mochila" and _tem_novo())), r)
 			var tx_bar: Texture2D = _ic_barra(String(b.id))
 			if tx_bar != null:
 				draw_texture_rect(tx_bar, Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10)), false)
@@ -1054,3 +1054,10 @@ func _faixa_suave(y: float, h: float, cor: Color, w: float) -> void:
 	draw_polygon(PackedVector2Array([Vector2(xs[0], y), Vector2(xs[1], y), Vector2(xs[1], y + h), Vector2(xs[0], y + h)]), PackedColorArray([cl, cor, cor, cl]))
 	draw_rect(Rect2(xs[1], y, xs[2] - xs[1], h), cor)
 	draw_polygon(PackedVector2Array([Vector2(xs[2], y), Vector2(xs[3], y), Vector2(xs[3], y + h), Vector2(xs[2], y + h)]), PackedColorArray([cor, cl, cl, cor]))
+
+# alguma peça nova na mochila? (o botão Mochila acende, como o Herói com pontos para distribuir)
+func _tem_novo() -> bool:
+	for it in E.s.mochila:
+		if it is Dictionary and it.get("novo", false):
+			return true
+	return false
