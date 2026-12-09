@@ -5439,11 +5439,55 @@ func _bandos(t: float) -> void:
 	if t < _bando_t or titulo:
 		return
 	_bando_t = t + randf_range(40.0, 90.0)
-	if lugar == "masmorra" or tier == 4 or mapa.noite > 0.55 or mapa.chuva > 0.4:
+	if lugar == "masmorra":
+		_bando_t = t + randf_range(25.0, 55.0)
+		_soltar_morcegos()
+		return
+	if tier == 4 or tier == 4 or mapa.noite > 0.55 or mapa.chuva > 0.4:
 		return
 	_soltar_bando()
 
-func _soltar_bando(ja_perto := false) -> void:
+# morcegos assustados passam voando por cima da Yukmei na masmorra
+static var _mat_morcego: ShaderMaterial
+func _soltar_morcegos() -> void:
+	if _malha_passaro == null:
+		_soltar_bando(false, true)
+	if _mat_morcego == null:
+		_mat_morcego = ShaderMaterial.new()
+		_mat_morcego.shader = load("res://passaro.gdshader")
+		_mat_morcego.set_shader_parameter("bate", 24.0)
+		_mat_morcego.set_shader_parameter("cor", Color(0.06, 0.04, 0.05))
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	var base := heroi.position + fw * randf_range(2.0, 4.5)
+	var ang := atan2(fw.z, fw.x) + PI * 0.5 * (1.0 if randf() < 0.5 else -1.0)
+	for i in randi_range(3, 6):
+		var mi := MeshInstance3D.new()
+		mi.mesh = _malha_passaro
+		mi.material_override = _mat_morcego
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.scale = Vector3.ONE * randf_range(0.5, 0.65)
+		mi.set_instance_shader_parameter("fase", randf() * TAU)
+		mapa.add_child(mi)
+		var a := ang + randf_range(-0.5, 0.5)
+		var p0 := base + Vector3(cos(a), 0, sin(a)) * 11.0 + Vector3(0, randf_range(2.5, 3.3), 0)
+		mi.position = p0
+		var tw: Tween = mi.create_tween()
+		var ant := p0
+		for k in 4:
+			var q := base + Vector3(cos(a + PI), 0, sin(a + PI)) * (11.0 * (k + 1) / 4.0 - 5.5) * 2.0
+			q += Vector3(randf_range(-1.5, 1.5), randf_range(2.4, 3.4), randf_range(-1.5, 1.5))
+			var giro := randf_range(0.95, 1.3) * (1.0 if randf() < 0.5 else -1.0)
+			tw.tween_callback(func():
+				if is_instance_valid(mi):
+					mi.look_at(q, Vector3.UP)
+					mi.rotate_object_local(Vector3.FORWARD, giro))
+			tw.tween_property(mi, "position", q, ant.distance_to(q) / randf_range(8.0, 11.0)).set_delay(0.0 if k else randf() * 0.6)
+			ant = q
+		tw.tween_callback(mi.queue_free)
+	som("pano", 1.7)
+	_agendar(E.relogio + 0.35, func(): som("pano", 1.9))
+
+func _soltar_bando(ja_perto := false, so_malha := false) -> void:
 	if _malha_passaro == null:
 		# asa com cotovelo: corpo -> cotovelo -> ponta puxada para trás
 		var v := PackedVector3Array()
@@ -5462,6 +5506,8 @@ func _soltar_bando(ja_perto := false) -> void:
 		_malha_passaro.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		_mat_passaro = ShaderMaterial.new()
 		_mat_passaro.shader = load("res://passaro.gdshader")
+	if so_malha:
+		return
 	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
 	var dir := fw.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
 	dir = dir.rotated(Vector3.UP, randf_range(-0.45, 0.45))

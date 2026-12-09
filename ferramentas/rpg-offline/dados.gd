@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",
 		"De dia, bandos de pássaros cruzam o céu dos mundos em formação, batendo asa e planando.",
+		"Nas masmorras, de vez em quando um bando de morcegos assustados passa voando rente à cabeça da Yukmei.",
 	]],
 	["Novidades de 9 de dezembro (rodada 31)", [
 		"As folhas das árvores, o capim e as flores agora balançam no vento, e o capim abre caminho quando a Yukmei passa; na chuva o vento sopra mais forte (Gráficos Médio e Alto).",
