@@ -7,7 +7,7 @@
 import { CARAVANA, PACKS, PACK_REGRAS, VEICULOS, ITENS, CACA, CLAS_NPC, FERRAMENTAS_FAZENDA, GUERRA, FORNALHA, tempoCriar, ENCOMENDA, DROPS, REPUTACAO, frenteDoMercador, naZonaInicial } from './dados.js';
 import { precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, custoPack, vigorPack, capacidadeCarrinho, packValido, fundoAgua } from './transporte.js';
 import { contar, tirar, guardar, vigorAgora, bonusTitulo } from './progresso.js';
-import { terraId } from './rota.js';
+import { terraId, planejarRota } from './rota.js';
 import { zonaFechadaEm } from './historia.js';
 import { guardaNivelClaBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js';
 // material que o líder consegue mandar buscar: coleta (ENCOMENDA.recursos), caça (DROPS[].mat) ou barra/carvão da fornalha
@@ -319,16 +319,21 @@ export const Caravana = {
     // zona de guerra e não tem emboscada (os Geada já são o perigo): K.pvp. Sem filtro de lado (regra-unica-bots.mjs)
     const inicial = (a, b) => { for (let i = 0; i <= 12; i++) if (!naZonaInicial(a.x + (b.x - a.x) * i / 12, a.z + (b.z - a.z) * i / 12)) return false; return true; };
     const pvpOk = !!pj && (pj.nivel | 0) >= (REPUTACAO.escolta.pvpNv || 0);
-    const vale = (a, b) => aberto(a) && aberto(b) && linhaAberta(a, b);
+    // André 2026-12-09 ("o bot tá tentando atravessar o oceano de carrinho"): o carrinho só anda por terra. As duas pontas na
+    // MESMA terra e com caminho por terra entre elas (planejarRota sem bloqueio de mar/outra terra). Antes, com a terra do líder
+    // sem 2 mercadores abertos (ou o líder na água), a entrega era o mercador aberto mais perto de todos: Maré (Ilha) -> Dona Marta
+    const porTerra = (a, b) => terraId(a.x, a.z) > 0 && terraId(a.x, a.z) === terraId(b.x, b.z) && !planejarRota(this.mapa, a, b).bloqueio;
+    const vale = (a, b) => aberto(a) && aberto(b) && linhaAberta(a, b) && porTerra(a, b);
     let R = this.rotaCaravana(C, E, L, nv, cap, false, Infinity);
     if (R && !vale(R.A, R.B)) R = null;
-    if (!R) { // sem material: o clã banca os packs da rota mais perto do líder (as duas pontas na terra dele)
-      const ms = this.mercadoresPack().filter(aberto), t0 = terraId(L.x, L.z), terra0 = ms.filter((m) => terraId(m.x, m.z) === t0);
-      const terra = terra0.length >= 2 ? terra0 : ms; // a terra do líder toda na névoa do jogador: a rota aberta mais perto dele
-      const A = terra.slice().sort((a, b) => dist(a, L) - dist(b, L))[0];
-      const B = A && terra.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto && vale(A, m)).sort((a, b) => dist(a, A) - dist(b, A))[0];
-      if (!A || !B) return false;
-      R = { A, B, k: A.merch, n: Math.max(1, cap - 1) };
+    if (!R) { // sem material: o clã banca os packs da rota mais perto do líder (de preferência as duas pontas na terra dele)
+      const ms = this.mercadoresPack().filter(aberto), t0 = terraId(L.x, L.z) || L.ia?.terraUlt || 0;
+      const ordem = ms.slice().sort((a, b) => (terraId(a.x, a.z) !== t0) - (terraId(b.x, b.z) !== t0) || dist(a, L) - dist(b, L));
+      for (const A of ordem) { // o mercador aberto mais perto do líder (da terra dele primeiro) que tem par por terra
+        const B = ms.filter((m) => m !== A && dist(A, m) >= PACK_REGRAS.perto && vale(A, m)).sort((a, b) => dist(a, A) - dist(b, A))[0];
+        if (B) { R = { A, B, k: A.merch, n: Math.max(1, cap - 1) }; break; }
+      }
+      if (!R) return false;
     }
     // o combustível antes (os galões gastam a lenha do baú em carvão); depois o material dos packs que faltar
     const metros = dist(R.A, R.B) * 1.4; // André 2026-12-05: até onde faz os packs ele vai a pé (sem gastar combustível)
