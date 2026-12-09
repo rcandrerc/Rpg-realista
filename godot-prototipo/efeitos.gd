@@ -2047,6 +2047,7 @@ func _passo(dt: float) -> void:
 		i -= 1
 	# projéteis
 	i = projeteis.size() - 1
+	var foto = null # FPS (09/12, parte 11): os monstros vivos do quadro, para vários tiros (main.gd foto_vivos)
 	while i >= 0:
 		var p: Dictionary = projeteis[i]
 		var m: Node3D = p.m
@@ -2080,7 +2081,9 @@ func _passo(dt: float) -> void:
 			p.luz.vida = 1.0
 		var acabou: bool = p.andou > p.alcance
 		if mundo != null:
-			var alvo = mundo.inimigo_em(o, 0.7)
+			if foto == null and i >= 1: # ainda vem tiro depois deste no quadro: uma foto só para todos
+				foto = mundo.foto_vivos()
+			var alvo = mundo.inimigo_na_foto(foto, o, 0.7) if foto != null else mundo.inimigo_em(o, 0.7)
 			# tiro de outro jogador ou bot (online.gd "proj", info.outro): só some no monstro. Antes passava por
 			# mundo.ferir como se fosse meu e o celular vibrava e entrava a música de combate com o Dario caçando a 30 m
 			# (André 2026-11-24). O dano dele quem mostra é o servidor (evento "dano").
@@ -2090,6 +2093,7 @@ func _passo(dt: float) -> void:
 				mundo.ferir(alvo, p.dmg, o, p.info.get("hab"))
 				if p.info.has("explosao"):
 					mundo.dano_area(o, p.info.explosao, p.dmg * 0.6, p.info.get("hab"))
+				foto = null # o golpe pode ter matado, empurrado ou criado monstro: o próximo tiro olha de novo
 				acabou = true
 		if not acabou and mundo != null and o.y < mundo.terreno.altura(o.x, o.z, o.y) + 0.05:
 			acabou = true # bateu na pedra ou no chão
