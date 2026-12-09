@@ -39,3 +39,10 @@ ok(!!longe, 'tem rota');
 const alc = m(longe) - 1, R2 = s.rotaCaravana(C, E, L, 60, 4, false, alc);
 ok(R2 && (m(R2) <= alc || m(R2) === m(longe)), `com combustível para ${alc} m escolhe uma que cabe (${R2?.A.id} > ${R2?.B.id}, ${m(R2)} m) ou, sem nenhuma, a melhor`);
 ok(!!curta, 'sem combustível nenhum ainda devolve a melhor (para anotar o que ela pede)');
+
+// lenha parada na reserva da base (servidor 2026-12-09): 220 de lenha, 0 de carvão. As ordens pedem lenha e a venda não leva a dos galões
+{ s.baseDoClaNpc = () => ({ nv: 4 }); const g = s.lenhaGuardaNpc(C, E);
+  E.galQuer = 10; bau({ couro: 200, lenha: Math.max(g, 1), tecido: 10 });
+  if (g > 0) { ok(s.faltaPackNpc(C, E, L).lenha > 0, `lenha na reserva da base (${g}) não conta como lenha dos galões: as ordens pedem mais`);
+    ok(s.guardaPackNpc(C, E, L).lenha >= g + lenhaGalaoBot(E), 'a venda guarda a lenha da base mais a dos galões'); }
+  else console.log('(clã sem base no teste: reserva 0)'); }
