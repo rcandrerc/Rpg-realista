@@ -14,6 +14,7 @@ var jogo
 var fonte: Font
 var fonte_negrito: Font
 var toques := {}
+var _toque_ini := {}
 var cam_dedos := {}
 var pinca := 0.0
 var joy_centro := Vector2.ZERO
@@ -951,10 +952,17 @@ func _input(ev: InputEvent) -> void:
 			else:
 				toques[ev.index] = "cam"
 				cam_dedos[ev.index] = ev.position
+				_toque_ini[ev.index] = [ev.position, jogo.agora()]
 				pinca = _dist_pinca()
 		else:
 			var o = toques.get(ev.index)
 			toques.erase(ev.index)
+			# toque rápido (sem arrastar) em cima de um monstro: vira o alvo
+			if o == "cam" and _toque_ini.has(ev.index) and cam_dedos.size() == 1:
+				var ti: Array = _toque_ini[ev.index]
+				if (ev.position - ti[0]).length() < 16.0 and jogo.agora() - float(ti[1]) < 0.35:
+					jogo.tocar_tela(ev.position)
+			_toque_ini.erase(ev.index)
 			cam_dedos.erase(ev.index)
 			pinca = _dist_pinca()
 			if o == "joy":

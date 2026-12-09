@@ -2430,7 +2430,7 @@ func _golpes(t: float) -> void:
 			i += 1
 
 func _escolher_alvo() -> void:
-	if alvo and alvo.vivo() and alvo.position.distance_to(heroi.position) < 14.0:
+	if alvo and alvo.vivo() and alvo.position.distance_to(heroi.position) < (20.0 if alvo.has_meta("tocado") else 14.0):
 		return
 	alvo = null
 	var md := 12.0 if E.arma_tipo() == "cajado" else 7.0
@@ -6249,3 +6249,30 @@ func _fov_velocidade(dt: float) -> void:
 	if cam_foco or ui.aberto():
 		extra = 0.0
 	cam.fov = lerpf(cam.fov, 58.0 + extra, clampf(dt * 4.0, 0.0, 1.0))
+
+# toque na tela em cima de um monstro: ele vira o alvo (anel, quadro do alvo e câmera no alvo seguem)
+func tocar_tela(p: Vector2) -> void:
+	if cam == null or heroi.morto:
+		return
+	var melhor: Monstro = null
+	var md := 90.0
+	for m in monstros:
+		if not m.vivo() or not m.visible:
+			continue
+		if m.position.distance_to(heroi.position) > 20.0:
+			continue
+		var c3: Vector3 = m.position + Vector3(0, m.alt_m * 0.5, 0)
+		if cam.is_position_behind(c3):
+			continue
+		var d := cam.unproject_position(c3).distance_to(p)
+		var r_tela := 50.0 + 30.0 * clampf(m.escala, 0.5, 3.0)
+		if d < minf(md, r_tela):
+			md = d
+			melhor = m
+	if melhor == null or melhor == alvo:
+		return
+	if alvo and is_instance_valid(alvo) and alvo.has_meta("tocado"):
+		alvo.remove_meta("tocado")
+	alvo = melhor
+	melhor.set_meta("tocado", true)
+	som("clique", 1.3)
