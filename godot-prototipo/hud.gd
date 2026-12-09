@@ -125,6 +125,8 @@ var _joy_tinha := false
 # André 2026-12-08 (2): "botão demais aí embaixo": o cadeado não fica na fileira; aparece em cima do joystick enquanto
 # ele é usado e trava arrastando o dedo para cima até ele (TRAVA_ALTO raios do centro). Travado, fica aceso ali.
 const TRAVA_ALTO := 1.9 # raios do joystick do centro até o cadeado
+const TRAVA_SEGURAR := 1.5 # André 2026-12-09: travava rápido sem querer; o dedo precisa ficar no cadeado por 1,5 s (anel enche)
+var _trava_seg := 0.0 # quanto tempo o dedo está no cadeado
 const TRAVA_PEGA := 1.6 # raios para cima: o dedo chegou no cadeado
 var trava := false
 var _trava_dedo := -1 # dedo que segurava o joystick quando travou (soltar ele não destrava)
@@ -229,6 +231,10 @@ func _ready() -> void:
 func _ponto_cadeado() -> Vector2:
 	return _joy_centro + Vector2(0, -JOY_RAIO * joy_s * TRAVA_ALTO)
 
+func _no_cadeado() -> bool:
+	var d: Vector2 = (_joy_dedo - _joy_centro) / (JOY_RAIO * joy_s)
+	return d.y < -0.9 * d.length() and -d.y >= TRAVA_PEGA
+
 func _desenhar_cadeado(c: CanvasItem) -> void:
 	var p := _ponto_cadeado()
 	var r := 26.0 * joy_s
@@ -239,6 +245,8 @@ func _desenhar_cadeado(c: CanvasItem) -> void:
 	if ic:
 		var t := r * 1.15
 		c.draw_texture_rect(ic, Rect2(p - Vector2(t, t) * 0.5, Vector2(t, t)), false, Color(0.1, 0.088, 0.072) if trava else Color(1, 1, 1, 0.85 if perto else 0.55))
+	if _trava_seg > 0.0 and not trava: # anel enchendo: segure o dedo no cadeado para travar
+		c.draw_arc(p, r + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(_trava_seg / TRAVA_SEGURAR, 0.0, 1.0), 40, Color(0.96, 0.78, 0.36), 4.0)
 	if not trava: # setinha entre o joystick e o cadeado: "arraste para cima"
 		var a := _joy_centro + Vector2(0, -JOY_RAIO * joy_s * 1.22)
 		c.draw_colored_polygon(PackedVector2Array([a + Vector2(-7, 4) * joy_s, a + Vector2(7, 4) * joy_s, a + Vector2(0, -5) * joy_s]), Color(1, 1, 1, 0.45))
@@ -519,6 +527,7 @@ func _input(ev: InputEvent) -> void:
 			# lado esquerdo é sempre do joystick: a pinça do zoom só começa com os dois dedos no meio livre da tela
 			# (antes um dedo na câmera fazia o toque no joystick virar pinça e o herói não andava)
 			if ev.position.x < _tela.size.x * 0.42:
+				_trava_seg = 0.0
 				destravar() # tocou no joystick: a trava solta na hora
 				_toques[ev.index] = "joy"
 				_joy_centro = ev.position
@@ -542,6 +551,7 @@ func _input(ev: InputEvent) -> void:
 			if ini != null and (o == "joy" or o == "cam") and Time.get_ticks_msec() - int(ini[1]) < 350 and ev.position.distance_to(ini[0]) < 22.0:
 				tocou.emit(ev.position)
 			if o == "joy":
+				_trava_seg = 0.0
 				if ev.index == _trava_dedo:
 					_trava_dedo = -1 # o dedo que segurava quando travou saiu: segue travado
 				elif not trava:
@@ -568,8 +578,8 @@ func _input(ev: InputEvent) -> void:
 			# dedo subiu até o cadeado (em cima do joystick): trava a direção (main.gd alternar_trava)
 			var pra_cima: bool = d.y < -0.9 * d.length()
 			if not trava and pra_cima and -d.y >= TRAVA_PEGA:
-				apertou.emit("travar")
-				return
+				return # segurando no cadeado: _process_parte conta o tempo e trava
+			_trava_seg = 0.0
 			if d.length() > (TRAVA_ALTO + 0.5 if pra_cima else 1.4): # o joystick vem atrás do dedo (para cima, só passando do cadeado)
 				_joy_centro = _joy_dedo - d.normalized() * JOY_RAIO * joy_s * 1.4
 		elif o == "cam":
@@ -662,6 +672,15 @@ func _process(dt: float) -> void:
 		Engine.get_meta("lentidao").ev("hud", t0_parte)
 
 func _process_parte(dt: float) -> void:
+	if _trava_seg >= 0.0 and not trava and _toques.values().has("joy") and _no_cadeado():
+		_trava_seg += dt
+		_joy_ctl.queue_redraw()
+		if _trava_seg >= TRAVA_SEGURAR:
+			_trava_seg = 0.0
+			apertou.emit("travar")
+	elif _trava_seg > 0.0:
+		_trava_seg = 0.0
+		_joy_ctl.queue_redraw()
 	if acoes_embaixo:
 		_arrumar_acoes()
 	if _painel_dedo >= 0:
