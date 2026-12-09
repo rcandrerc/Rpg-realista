@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -239,6 +239,7 @@ export const Amiga = {
       this.offlineAmiga(j, salvo.t); // o tempo em que ninguém estava no jogo (devagar, sem passar do jogador mais alto)
       this.aplicarStatus(j, true);
       j.amizade = salvo.amizade | 0;
+      { const dz = regioesValidasBot(salvo.desistiu); if (dz.length) j.desistiu = dz; } // a região de que desistiu depois de 5 quedas (regra-bot.js DESISTE_REGIAO): o reinício não apaga
       j.amizades = salvo.amizades && typeof salvo.amizades === 'object' ? { ...salvo.amizades } : {};
       j.donoConta = null;
       j.amizadeDia = salvo.amizadeDia && typeof salvo.amizadeDia === 'object' ? { ...salvo.amizadeDia } : {}; // conta -> [dia, quanto subiu hoje]
@@ -514,7 +515,7 @@ export const Amiga = {
   guardarAmiga() {
     const j = this.amiga; if (!j) return;
     const amizades = { ...(j.amizades || {}) }; if (j.donoConta) amizades[j.donoConta] = j.amizade | 0;
-    const dados = { t: Date.now(), prog: j.prog, amizade: j.amizade | 0, amizades, amizadeDia: j.amizadeDia || {}, amigosDe: j.amigosDe || {}, grind: j.grind || null, missaoDia: j.missaoDia || null, evolucao: j.evolucao || [], ...(this.fazTarefasDef() ? { histReal: 1 } : {}), ...(j.amizadeAntiga != null ? { antiga: j.amizadeAntiga } : {}), guerra: j.guerraMem || {}, leilao: j.leilaoBot || null, memorias: j.memorias || {}, fatos: j.fatos || {}, semIa: j.semIa || {}, conversas: this.conversasParaSalvarAmiga(j), registro: j.registro || {}, regras: j.regras || {}, dicas: j.dicas || [], licoes: j.licoes || {}, gostos: j.gostos || {}, pedido: j.pedido || null, justa: 1, ...(j.zerado ? { zerado: 1 } : {}), ...(this.AMIGA.recomeco ? { recomeco: this.AMIGA.recomeco } : {}), ...(this.AMIGA.recomecoJogo ? { recomecoJogo: this.AMIGA.recomecoJogo } : {}), ...(j.amigaAntesJogo ? { antesJogo: j.amigaAntesJogo } : {}), ...(j.amigaAntes ? { antes: j.amigaAntes } : {}) };
+    const dados = { t: Date.now(), prog: j.prog, amizade: j.amizade | 0, amizades, amizadeDia: j.amizadeDia || {}, amigosDe: j.amigosDe || {}, grind: j.grind || null, missaoDia: j.missaoDia || null, evolucao: j.evolucao || [], ...(this.fazTarefasDef() ? { histReal: 1 } : {}), ...(j.amizadeAntiga != null ? { antiga: j.amizadeAntiga } : {}), guerra: j.guerraMem || {}, leilao: j.leilaoBot || null, ...(j.desistiu?.length ? { desistiu: regioesValidasBot(j.desistiu) } : {}), memorias: j.memorias || {}, fatos: j.fatos || {}, semIa: j.semIa || {}, conversas: this.conversasParaSalvarAmiga(j), registro: j.registro || {}, regras: j.regras || {}, dicas: j.dicas || [], licoes: j.licoes || {}, gostos: j.gostos || {}, pedido: j.pedido || null, justa: 1, ...(j.zerado ? { zerado: 1 } : {}), ...(this.AMIGA.recomeco ? { recomeco: this.AMIGA.recomeco } : {}), ...(this.AMIGA.recomecoJogo ? { recomecoJogo: this.AMIGA.recomecoJogo } : {}), ...(j.amigaAntesJogo ? { antesJogo: j.amigaAntesJogo } : {}), ...(j.amigaAntes ? { antes: j.amigaAntes } : {}) };
     (this.npcSalvos ||= new Map()).set(this.AMIGA.id, dados); (this.npcsMudados ||= new Set()).add(this.AMIGA.id); // tabela mundo do banco (todos, desde 2026-11-22)
   },
   // ---------- a cabeça dela (a cada passo da simulação) ----------
@@ -974,7 +975,7 @@ export const Amiga = {
     // lado da Chama). Acima: qualquer campo do nível (o da outra raça também, até 10 acima do campo, como já era o dele)
     const evita = this.camposEvitaNpc?.(this); // o clã desistiu da revanche ali (shared/revanche.js)
     const ladoSo = n <= GUERRA.tregua, lado = (c) => (ladoSo ? (c.raca || 'chama') === raca : !c.raca || (c.nivel || 1) >= n - 10);
-    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && lado(c) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(evita && evita.has(c.id)) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z)));
+    const ok = this.cacas.map((c) => c.def).filter((c) => !c.boss && !c.tunel && lado(c) && (c.nivel || 1) <= n + A.campoAcima - (j.licoes?.acima || 0) && !(fora && fora.has(c.id)) && !(evita && evita.has(c.id)) && !regiaoDesistidaBot(this, j, c.x, c.z) && !(j.tarefas && zonaFechadaEm(j.prog, c.x, c.z))); // regiaoDesistidaBot: desistiu da região depois de 5 quedas (regra-bot.js)
     ok.sort((a, b) => (b.nivel || 1) - (a.nivel || 1) || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z));
     // a Geada caça perto de casa (os campos do leste, em volta do Juncal); sem campo do nível por lá, vale o de sempre
     // André 2026-12-01 (acima do Nv 30 grinda pelo nível): perto de casa só vale campo do nível dele (até 10 abaixo do
@@ -1203,14 +1204,14 @@ export const Amiga = {
   // menos NPC coletando por perto. { id, x, z, y } ou null
   lugarColetaAmiga(j, tipo, so = null) { // so: Set de tipos de nó (COLETA) aceitos; null = qualquer um da atividade
     const NC = NPC_VIDA.coleta, M = this.moradiaAmiga(j), cand = [];
-    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && !lugarQueMataBot(this, j, v.x, v.z) && !naBaseCla(v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
+    if (tipo === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && !this.ladoInimigoAmiga(j, v.x, v.z) && !lugarQueMataBot(this, j, v.x, v.z) && !regiaoDesistidaBot(this, j, v.x, v.z) && !naBaseCla(v.x, v.z) && Math.hypot(v.x - M.x, v.z - M.z) <= NC.raio) cand.push({ id: v.id, x: v.x, z: v.z, y: 0 }); }
     else for (const no of this.coletaveis.values()) {
       const K = COLETA[no.tipo]; if (!K || K.mao) continue;
       if (tipo === 'lenha' ? no.tipo !== 'arvore' : K.prof !== 'min') continue;
       if (so && !so.has(no.tipo)) continue;
       if (profNivel(j.prog.prof[K.prof]) < (K.nivel || 1) || this.cargas(j, no) <= 0) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, no.x, no.z)) continue; // região que a história dele ainda não abriu
-      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z) || veioPerigosoBot(this, j, no) || lugarQueMataBot(this, j, no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base); caverna acima do nível: não (regra-bot.js)
+      if (this.ladoInimigoAmiga(j, no.x, no.z) || naBaseCla(no.x, no.z) || veioPerigosoBot(this, j, no) || lugarQueMataBot(this, j, no.x, no.z) || regiaoDesistidaBot(this, j, no.x, no.z)) continue; // base de clã: nem chega perto (André 2026-12-02, bot rodando a base); caverna acima do nível: não (regra-bot.js)
       if (Math.hypot(no.x - M.x, no.z - M.z) <= NC.raio) cand.push({ id: no.id, x: no.x, z: no.z, y: no.y ?? null });
     }
     if (!cand.length) return null;
@@ -2500,7 +2501,7 @@ export const Amiga = {
     // (vila Nv 42-48, bot-totem.mjs)
     const proibido = this.racaDe?.(j) === 'geada' ? BOT_MORTES.base.chama : null;
     for (const t of vistos) {
-      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z)) continue;
+      if (t === de || t.id === proibido || terraId(t.x, t.z) !== td || (p.ouro || 0) * (B.bolso ?? 1) < taxaTotem(t) || zonaFechadaEm(p, t.x, t.z) || regiaoDesistidaBot(this, j, t.x, t.z)) continue; // regiaoDesistidaBot: não teleporta para dentro da região de que desistiu (regra-bot.js)
       if (!para || dd(t, dono) < dd(para, dono)) para = t;
     }
     if (!para) return null;
@@ -3271,7 +3272,7 @@ export const Amiga = {
       if (d >= md || d > RAIO) continue;
       if (j.tarefas && zonaFechadaEm(j.prog, x, z)) continue;
       if (this.ladoInimigoAmiga(j, x, z)) continue;
-      if (lugarQueMataBot(this, j, x, z)) continue; // onde ele acabou de cair na guerra: não volta para o mesmo lugar (regra-bot.js)
+      if (lugarQueMataBot(this, j, x, z) || regiaoDesistidaBot(this, j, x, z)) continue; // onde ele acabou de cair na guerra (ou desistiu da região): não volta para o mesmo lugar (regra-bot.js)
       // base de clã em cima da área de plantio (André 2026-12-02: Dário com a diária de plantar rodando a base do André): ali
       // ninguém planta (plantarArvore recusa) e o quadrado pode estar atrás do muro; antes ele escolhia e ia, de novo e de novo
       if (naBaseCla(x, z)) continue;
@@ -4579,7 +4580,7 @@ export const Amiga = {
   // o lugar com o recurso mais perto DELA (mesmo longe dele), fora de região que a história dela ainda não abriu
   lugarRecursoAmiga(j, R, menos = null) {
     let melhor = null, md = Infinity;
-    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z); // base de clã: alvo fora dela (André 2026-12-02)
+    const ok = (x, z) => !(menos && Math.hypot(x - menos.x, z - menos.z) < 12) && !(j.tarefas && zonaFechadaEm(j.prog, x, z)) && !this.ladoInimigoAmiga(j, x, z) && !naBaseCla(x, z) && !regiaoDesistidaBot(this, j, x, z); // base de clã: alvo fora dela (André 2026-12-02)
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
