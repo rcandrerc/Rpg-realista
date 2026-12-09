@@ -1859,7 +1859,26 @@ func _j_expedicoes() -> void:
 	var l := _rolagem(v)
 	var pets: Array = E.s.get("pets", [])
 	if pets.is_empty():
-		l.add_child(_rotulo("Você ainda não tem companheiro. Compre um na loja da vila.", 20))
+		# sem companheiro: figurinhas de quem dá para comprar e o caminho até a Loja
+		l.add_child(_rotulo("Você ainda não tem companheiro. Eles ficam na Loja da vila:", 20))
+		var hf := HBoxContainer.new()
+		hf.add_theme_constant_override("separation", 12)
+		l.add_child(hf)
+		for id_c in ["raptor", "estegossauro", "trex"]:
+			var cam_c := "res://icones/monstros/%s.png" % id_c
+			if ResourceLoader.exists(cam_c):
+				var fig := _retrato_fig(load(cam_c))
+				fig.custom_minimum_size = Vector2(120, 120)
+				hf.add_child(fig)
+		if jogo.lugar == "vila":
+			for e in jogo.mapa.estacoes:
+				if e.id == "loja":
+					var pl: Vector3 = e.pos
+					var bl := _botao("Ir até a Loja", func():
+						jogo.ir_na_vila(pl)
+						abrir("loja"))
+					bl.custom_minimum_size = Vector2(240, 52)
+					l.add_child(bl)
 		return
 	# um cartão por companheiro: retrato grande, foto do mundo e os três tempos (ou a volta)
 	var agora := Time.get_unix_time_from_system()
