@@ -1095,6 +1095,7 @@ func montar_vila() -> void:
 				mats_cristal.append(mt)
 	# centro: fonte
 	_predio(vilas, "aurora_fonte", Vector3(0, 0, 0), 0.0, 3.2)
+	_jatos_fonte(Vector3(0, altura(0, 0) - 0.05, 0))
 	# estações em volta da praça
 	_predio(vilas, "forja", Vector3(18, 0, -8), -PI * 0.5, 4.0)
 	por("res://modelos/props/Anvil.gltf", Vector3(13.5, altura(13.5, -6), -6), 0.4, 1.3)
@@ -1661,6 +1662,64 @@ func _lampiao(vilas: Node, pos: Vector3) -> void:
 	luz.distance_fade_begin = 45.0
 	n.add_child(luz)
 	solidos.append([Vector2(pos.x, pos.z), 0.3])
+
+# fonte da praça: quatro jatos d'água saindo do obelisco e caindo na bacia
+func _jatos_fonte(base: Vector3) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://texturas/fx/circle_05.png")
+	m.albedo_color = Color(0.35, 0.62, 0.95, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var q := QuadMesh.new()
+	q.size = Vector2(0.15, 0.15)
+	q.material = m
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.7))
+	curva.add_point(Vector2(0.7, 1.2))
+	curva.add_point(Vector2(1, 0.4))
+	for k in 4:
+		var a := k * TAU / 4.0 + PI * 0.25
+		var d := Vector3(cos(a), 0, sin(a))
+		var pt := CPUParticles3D.new()
+		pt.name = "jato_fonte"
+		pt.mesh = q
+		pt.amount = [36, 54, 72][Est.graficos()]
+		pt.lifetime = 0.62
+		pt.local_coords = false
+		pt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pt.direction = d + Vector3(0, 0.9, 0)
+		pt.spread = 5.0
+		pt.initial_velocity_min = 2.3
+		pt.initial_velocity_max = 2.6
+		pt.gravity = Vector3(0, -9.8, 0)
+		pt.scale_amount_min = 0.7
+		pt.scale_amount_max = 1.2
+		pt.scale_amount_curve = curva
+		pt.visibility_range_end = 45.0
+		add_child(pt)
+		pt.position = base + d * 0.42 + Vector3(0, 1.65, 0)
+		pt.emitting = true
+		# respingo onde o jato cai
+		var sp := CPUParticles3D.new()
+		sp.name = "jato_fonte"
+		sp.mesh = q
+		sp.amount = [6, 10, 14][Est.graficos()]
+		sp.lifetime = 0.35
+		sp.local_coords = false
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sp.direction = Vector3.UP
+		sp.spread = 40.0
+		sp.initial_velocity_min = 0.6
+		sp.initial_velocity_max = 1.2
+		sp.gravity = Vector3(0, -6.0, 0)
+		sp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		sp.emission_sphere_radius = 0.12
+		sp.scale_amount_curve = curva
+		sp.visibility_range_end = 35.0
+		add_child(sp)
+		sp.position = base + d * 1.25 + Vector3(0, 0.6, 0)
+		sp.emitting = true
 
 # cordões de bandeirinhas coloridas de lampião a lampião em volta da praça
 func _bandeirolas() -> void:
