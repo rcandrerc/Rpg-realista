@@ -6439,7 +6439,7 @@ func tocar_tela(p: Vector2) -> void:
 var _amb := {}
 func _ambiente(dt: float) -> void:
 	if _amb.is_empty():
-		for n in ["passaros", "vento"]:
+		for n in ["passaros", "vento", "chuva"]:
 			var st: AudioStreamOggVorbis = load("res://sons/amb_%s.ogg" % n)
 			st.loop = true
 			var p := AudioStreamPlayer.new()
@@ -6470,13 +6470,18 @@ func _ambiente(dt: float) -> void:
 	if chovendo():
 		alvo_v = maxf(alvo_v, 0.5)
 		alvo_p *= 0.3
+	# chuva de verdade (não a neve nem a areia): barulho de chuva pela força dela
+	var alvo_c := 0.0
+	if lugar != "masmorra" and mapa and mapa.molha:
+		alvo_c = clampf(mapa.chuva, 0.0, 1.0) * 0.85
 	if ui.aberto():
 		alvo_p *= 0.6
 		alvo_v *= 0.6
+		alvo_c *= 0.6
 	for n in _amb:
 		var a: Dictionary = _amb[n]
 		var p: AudioStreamPlayer = a.p
-		var alvo: float = (alvo_p if n == "passaros" else alvo_v) if ligado else 0.0
+		var alvo: float = ({"passaros": alvo_p, "vento": alvo_v, "chuva": alvo_c}[n]) if ligado else 0.0
 		a.lin = move_toward(float(a.lin), alvo, dt * 0.35)
 		if a.lin <= 0.001:
 			if p.playing:

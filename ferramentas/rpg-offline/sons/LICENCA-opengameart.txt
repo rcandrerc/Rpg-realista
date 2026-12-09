@@ -19,3 +19,8 @@ mon_morre1-4, mon_dor1-4, mon_rugido1-3, mon_inseto1-3 (voz dos monstros)
   do pacote "80 CC0 creature SFX #2", autor rubberduck
   https://opengameart.org/content/80-cc0-creture-sfx-2  — Licença: CC0
   (die_01-04, grunt_06-09, roar_04-06, bug_05-07; original no New-Game-Anime-fontes, sons/opengameart/rubberduck-criaturas, PR #35)
+
+amb_chuva.ogg (barulho de chuva quando chove)
+  "Rain (loopable)", autor Ylmir — arquivo 1.ogg do "Rain OGG.zip", convertido para mono
+  https://opengameart.org/content/rain-loopable  — Licença: CC0
+  (original no New-Game-Anime-fontes, sons/opengameart/ylmir-chuva)

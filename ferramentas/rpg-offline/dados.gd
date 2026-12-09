@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 31)", [
 		"As folhas das árvores, o capim e as flores agora balançam no vento, e o capim abre caminho quando a Yukmei passa; na chuva o vento sopra mais forte (Gráficos Médio e Alto).",
 		"Os monstros agora têm voz: gemem quando apanham, gritam ao cair e chefes e elites rugem ao ver a Yukmei. Bicho grande tem voz grave; aranha e vespa chiam.",
+		"A chuva agora tem barulho de chuva, mais alto quanto mais forte ela cai.",
 		"A cavalo, os cascos batem na madeira quando passam por pontes e pelo cais.",
 	]],
 	["Novidades de 9 de dezembro (rodada 30)", [
