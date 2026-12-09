@@ -18,12 +18,6 @@ const P := "tripo__"
 const MIRA := [
 	["Spine_0", "coluna", "peito"], ["Spine_1", "coluna", "peito"], ["Spine_2", "peito", "pescoco"],
 	["Head_0", "pescoco", "cabeca"],
-	# patas de trás: coxa, canela, jarrete (o jarrete do Tripo vai até a ponta: jarrete + pata do jogo)
-	["1_Right_Limb_0", "coxaE", "canelaE"], ["1_Right_Limb_1", "canelaE", "jarreteE"], ["1_Right_Limb_2", "jarreteE", "pataTE+"],
-	["1_Left_Limb_0", "coxaD", "canelaD"], ["1_Left_Limb_1", "canelaD", "jarreteD"], ["1_Left_Limb_2", "jarreteD", "pataTD+"],
-	# patas da frente: ombro (braço), antebraço, mão
-	["0_Right_Limb_0", "ombroE", "bracoE"], ["0_Right_Limb_1", "bracoE", "pataFE"], ["0_Right_Limb_2", "pataFE", "pataFE+"],
-	["0_Left_Limb_1", "ombroD", "bracoD"], ["0_Left_Limb_2", "bracoD", "pataFD"], ["0_Left_Limb_3", "pataFD", "pataFD+"],
 	["Tail_0", "cauda1", "cauda2"], ["Tail_1", "cauda2", "cauda3"], ["Tail_2", "cauda3", "cauda4"], ["Tail_3", "cauda4", "cauda5"],
 ]
 # ossos do Tripo que copiam o giro (no mundo) do osso do jogo: a cabeça (não tem pedaço seguinte no jogo) e o quadril
@@ -67,8 +61,11 @@ func _initialize() -> void:
 	print("k_alt ", k_alt)
 	var lib := AnimationLibrary.new()
 	var caminho := String(tap.get_animation(tap.get_animation_list()[0]).track_get_path(0)).split(":")[0]
+	# André 2026-12-09 ("a corrida está muito zoada, patas de trás envergadas, as da frente parecem quebradas"; parado
+	# ficou bom): andar (trote) e corrida (galope rotatório) feitos aqui, como lobo de verdade, em vez de copiados do
+	# cinza. A cópia (_assar) fica para comparar.
 	for nome in ["andar", "corrida"]:
-		var a := _assar(nome, caminho)
+		var a := _marcha(nome, caminho)
 		lib.add_animation(nome, a)
 	lib.add_animation("parada", _parada(caminho))
 	# tira o andar do Tripo e põe as nossas
@@ -159,6 +156,10 @@ func _filho_ponta(i: int) -> Vector3:
 
 func _pose_do_quadro() -> void:
 	_comecar_pose()
+	_pose_corpo()
+	_pernas()
+
+func _pose_corpo() -> void:
 	# quadril e cabeça: o mesmo giro no mundo que o osso do jogo fez desde o descanso
 	for g in GIRO:
 		var i := _t(g[0])
@@ -181,6 +182,199 @@ func _pose_do_quadro() -> void:
 			var alvo := q_st * d * q_st.inverse() * (T.get_bone_global_rest(c).basis.orthonormalized().get_rotation_quaternion())
 			var atual: Quaternion = (tglob[c] as Transform3D).basis.orthonormalized().get_rotation_quaternion()
 			_girar_global(c, alvo * atual.inverse())
+
+# Pernas (André 2026-12-09: "as patas de trás estão muito envergadas, as da frente quando sobem parecem quebradas"):
+# apontar osso por osso copiava dobras de uma perna de outro tamanho. Agora só o PÉ segue o do lobo cinza (onde ele
+# pisa e quando sobe, na proporção da perna), e cada perna dobra sozinha com o tamanho dela (IK de duas juntas):
+# joelho de trás para a frente, cotovelo para trás, metatarso de trás quase paralelo à coxa como no lobo de verdade, e
+# a mão da frente só enrola para trás quando sai do chão. A perna nunca encolhe abaixo de EXT_MIN do comprimento.
+const EXT_MIN := 0.72
+const EXT_MAX := 0.97
+# [osso do jogo no alto da perna, ponta da pata do jogo, ossos do Tripo: alto, meio, junta de baixo, ponta; trás?]
+const PERNAS := [
+	["coxaE", "pataTE+", ["1_Right_Limb_0", "1_Right_Limb_1", "1_Right_Limb_2", "1_Right_Limb_3"], true],
+	["coxaD", "pataTD+", ["1_Left_Limb_0", "1_Left_Limb_1", "1_Left_Limb_2", "1_Left_Limb_3"], true],
+	["ombroE", "pataFE+", ["0_Right_Limb_0", "0_Right_Limb_1", "0_Right_Limb_2", "0_Right_Limb_3"], false],
+	["ombroD", "pataFD+", ["0_Left_Limb_1", "0_Left_Limb_2", "0_Left_Limb_3", "0_Left_Limb_4"], false],
+]
+const FRENTE := Vector3(0, 0, -1) # frente do Tripo no esqueleto
+const LADO := Vector3(1, 0, 0)
+
+func _comp_perna_jogo(alto: String, ponta: String) -> float:
+	var nomes: Array = {"coxaE": ["coxaE", "canelaE", "jarreteE", "pataTE"], "coxaD": ["coxaD", "canelaD", "jarreteD", "pataTD"],
+		"ombroE": ["ombroE", "bracoE", "pataFE"], "ombroD": ["ombroD", "bracoD", "pataFD"]}[alto]
+	var c := 0.0
+	for i in range(nomes.size() - 1):
+		c += J.get_bone_global_rest(J.find_bone(nomes[i])).origin.distance_to(J.get_bone_global_rest(J.find_bone(nomes[i + 1])).origin)
+	var ult := J.get_bone_global_rest(J.find_bone(nomes[-1]))
+	c += ult.origin.distance_to(ult * pontas_jogo[nomes[-1]])
+	return c
+
+func _comp_perna_t(o: Array) -> float:
+	var c := 0.0
+	for i in range(o.size() - 1):
+		c += T.get_bone_global_rest(_t(o[i])).origin.distance_to(T.get_bone_global_rest(_t(o[i + 1])).origin)
+	return c
+
+func _ik2(a: int, b: int, c: int, alvo: Vector3, polo: Vector3) -> void:
+	var A: Vector3 = (tglob[a] as Transform3D).origin
+	var B: Vector3 = (tglob[b] as Transform3D).origin
+	var C: Vector3 = (tglob[c] as Transform3D).origin
+	var la := A.distance_to(B)
+	var lb := B.distance_to(C)
+	var v := alvo - A
+	var d := clampf(v.length(), absf(la - lb) + 0.001, (la + lb) * 0.999)
+	var dir := v.normalized()
+	var p := (polo - dir * polo.dot(dir)).normalized()
+	var ca := clampf((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+	var Bn := A + dir * la * ca + p * la * sqrt(1.0 - ca * ca)
+	_girar_global(a, Quaternion((B - A).normalized(), (Bn - A).normalized()))
+	B = (tglob[b] as Transform3D).origin
+	C = (tglob[c] as Transform3D).origin
+	_girar_global(b, Quaternion((C - B).normalized(), (A + dir * d - B).normalized()))
+
+func _pernas() -> void:
+	var chao_j := 0.0
+	for pr in PERNAS:
+		var o: Array = pr[2]
+		var tras: bool = pr[3]
+		var ia := _t(o[0])
+		var ib := _t(o[1])
+		var ic := _t(o[2])
+		var ip := _t(o[3])
+		var lt := _comp_perna_t(o)
+		var lj := _comp_perna_jogo(pr[0], pr[1])
+		# pé: onde o pé do jogo está em relação ao alto da perna, na proporção da perna
+		var vj := q_st * (_pos_j(pr[1]) - _pos_j(pr[0]))
+		var ext := clampf(vj.length() / lj, EXT_MIN, EXT_MAX)
+		var A: Vector3 = (tglob[ia] as Transform3D).origin
+		var pe := A + vj.normalized() * ext * lt
+		# quanto o pé do jogo está fora do chão (0 no chão, 1 com uns 12 cm do lobo cinza)
+		var sobe := clampf((_pos_j(pr[1]).y - 0.01) / 0.09, 0.0, 1.0)
+		var seg_rest: Vector3 = T.get_bone_global_rest(ip).origin - T.get_bone_global_rest(ic).origin
+		var seg: Vector3
+		if tras:
+			# metatarso: o do descanso, girado como a coxa do jogo girou (meio tanto) e um pouco mais deitado no ar
+			var dq: Quaternion = q_st * (_rot_j(pr[0]) * _rest_rot_j(pr[0]).inverse()) * q_st.inverse()
+			var ang := _angulo_lado(dq) * 0.6 - sobe * 0.35
+			seg = Quaternion(LADO, ang) * seg_rest
+		else:
+			# mão: no chão como no descanso; no ar enrola para trás (até ~95°)
+			seg = Quaternion(LADO, -sobe * 1.65) * seg_rest
+		var junta := pe - seg
+		_ik2(ia, ib, ic, junta, FRENTE if tras else -FRENTE)
+		var C: Vector3 = (tglob[ic] as Transform3D).origin
+		var P0: Vector3 = (tglob[ip] as Transform3D).origin
+		_girar_global(ic, Quaternion((P0 - C).normalized(), seg.normalized()))
+
+# ângulo de um giro em volta do eixo de lado (pitch), com sinal
+func _angulo_lado(q: Quaternion) -> float:
+	var f := q * FRENTE
+	return atan2(-f.y, -f.z) if false else -atan2(f.y, -f.z)
+
+# ---------------- marchas próprias ----------------
+# [duração do ciclo (s), parte do ciclo com a pata no chão, fase em que cada pata pousa, passada (meia, x perna),
+#  quanto o pé sobe (x perna), quanto a coluna dobra (rad), sobe-desce do corpo (x perna), velocidade (m/s) do desenho]
+# Galope rotatório de cão/lobo: trás E, trás D, frente D, frente E; voo esticado depois que as de trás empurram e voo
+# encolhido depois que as da frente saem. Trote: diagonais juntas.
+const MARCHAS := {
+	"corrida": {"seg": 0.36, "apoio": 0.3, "pousa": {"TE": 0.0, "TD": 0.08, "FD": 0.42, "FE": 0.5}, "meia": 0.6,
+		"sobe_t": 0.32, "sobe_f": 0.42, "coluna": 0.16, "bob": 0.05, "baixa": 0.06},
+	"andar": {"seg": 0.56, "apoio": 0.46, "pousa": {"TE": 0.0, "FD": 0.0, "TD": 0.5, "FE": 0.5}, "meia": 0.5,
+		"sobe_t": 0.2, "sobe_f": 0.26, "coluna": 0.04, "bob": 0.025, "baixa": 0.03},
+}
+const LADO_PATA := {"TE": "1_Left", "TD": "1_Right"}
+
+func _marcha(nome: String, caminho: String) -> Animation:
+	var mc: Dictionary = MARCHAS[nome]
+	var a := Animation.new()
+	a.length = mc.seg
+	a.loop_mode = Animation.LOOP_LINEAR
+	var trilhas := {}
+	for i in T.get_bone_count():
+		var tr := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(tr, caminho + ":" + T.get_bone_name(i))
+		trilhas[i] = tr
+	var tr_pos := a.add_track(Animation.TYPE_POSITION_3D)
+	a.track_set_path(tr_pos, caminho + ":" + T.get_bone_name(_t("Root")))
+	var n := int(round(a.length * 60.0))
+	var r := _t("Root")
+	var chao := T.get_bone_global_rest(_t("1_Left_Limb_3")).origin.y
+	for f in n + 1:
+		var tt: float = a.length * f / n
+		var u: float = fposmod(tt / a.length, 1.0)
+		_comecar_pose()
+		# corpo: desce um pouco e sobe-desce duas vezes por ciclo (um empurrão das de trás, outro das da frente)
+		var lt := _comp_perna_t(["1_Left_Limb_0", "1_Left_Limb_1", "1_Left_Limb_2", "1_Left_Limb_3"])
+		var bob: float = -mc.baixa * lt + mc.bob * lt * cos(TAU * 2.0 * (u - 0.3))
+		tloc[r] = Transform3D(tloc[r].basis, tloc[r].origin + Vector3(0, bob, 0))
+		_refazer()
+		# coluna: esticada ~0,36 (voo depois das de trás), encolhida ~0,86 (voo depois das da frente)
+		var flex: float = mc.coluna * cos(TAU * (u - 0.86))
+		_girar_global(_t("Spine_0"), Quaternion(LADO, flex * 0.6))
+		_girar_global(_t("Spine_1"), Quaternion(LADO, -flex * 0.3))
+		_girar_global(_t("Spine_2"), Quaternion(LADO, -flex * 0.6))
+		# cabeça firme olhando o caminho, pescoço um pouco à frente; balança de leve com a passada
+		_girar_global(_t("Head_0"), Quaternion(LADO, -0.12 + flex * 0.5 + 0.04 * sin(TAU * 2.0 * u)))
+		var c1 := _t("Head_1")
+		_girar_global(c1, Quaternion(LADO, 0.1 - flex * 0.3))
+		# rabo esticado para trás, ondulando
+		var rabo := 0.35 if nome == "corrida" else 0.2
+		for k in 4:
+			_girar_global(_t("Tail_%d" % k), Quaternion(LADO, (-rabo if k == 0 else -0.06) + 0.08 * sin(TAU * (u - 0.15 * k))))
+		# patas
+		for pr in PERNAS:
+			var o: Array = pr[2]
+			var tras: bool = pr[3]
+			var pn: String = ("T" if tras else "F") + ("E" if pr[0].ends_with("E") else "D")
+			var ia := _t(o[0])
+			var ip := _t(o[3])
+			var lp := _comp_perna_t(o)
+			var pousa: float = mc.pousa[pn]
+			var s: float = fposmod(u - pousa, 1.0)
+			var apoio: float = mc.apoio
+			var meia: float = mc.meia * lp
+			var x := 0.0
+			var y := 0.0
+			var sobe := 0.0
+			if s < apoio:
+				x = meia * (1.0 - 2.0 * s / apoio) # pousa na frente, vai para trás no chão
+			else:
+				var w := (s - apoio) / (1.0 - apoio)
+				var ws := w * w * (3.0 - 2.0 * w)
+				x = meia * (-1.0 + 2.0 * ws)
+				# as de trás sobem logo (dobram o jarrete atrás), as da frente sobem no meio e enrolam a mão
+				var pico := 0.35 if tras else 0.45
+				var forma := pow(sin(PI * clampf(w / (pico * 2.0) if w < pico else 0.5 + (w - pico) / (2.0 * (1.0 - pico)), 0.0, 1.0)), 0.9)
+				sobe = forma
+				y = (mc.sobe_t if tras else mc.sobe_f) * lp * forma
+			var base: Vector3 = T.get_bone_global_rest(ip).origin
+			var pe := Vector3(base.x, chao + y, base.z) + FRENTE * x
+			_perna_ik(o, tras, pe, sobe, x / max(meia, 0.001))
+		for i in T.get_bone_count():
+			a.rotation_track_insert_key(trilhas[i], tt, (tloc[i] as Transform3D).basis.orthonormalized().get_rotation_quaternion())
+		a.position_track_insert_key(tr_pos, tt, (tloc[r] as Transform3D).origin)
+	var h := _altura_malha()
+	var vel: float = 2.0 * mc.meia * 0.3 / (mc.apoio * mc.seg)
+	print("MARCHA ", nome, " desenhada para ~", snappedf(vel * 1.35 / h, 0.1), " m/s (lobo de 1,35 m)")
+	return a
+
+# perna até o pé: metatarso (trás) inclina com a passada e deita no ar; mão (frente) enrola para trás no ar
+func _perna_ik(o: Array, tras: bool, pe: Vector3, sobe: float, xn: float) -> void:
+	var ia := _t(o[0])
+	var ib := _t(o[1])
+	var ic := _t(o[2])
+	var ip := _t(o[3])
+	var seg_rest: Vector3 = T.get_bone_global_rest(ip).origin - T.get_bone_global_rest(ic).origin
+	var seg: Vector3
+	if tras:
+		seg = Quaternion(LADO, 0.25 * xn - sobe * 0.5) * seg_rest
+	else:
+		seg = Quaternion(LADO, 0.15 * xn - sobe * 1.5) * seg_rest
+	_ik2(ia, ib, ic, pe - seg, FRENTE if tras else -FRENTE)
+	var C: Vector3 = (tglob[ic] as Transform3D).origin
+	var P0: Vector3 = (tglob[ip] as Transform3D).origin
+	_girar_global(ic, Quaternion((P0 - C).normalized(), seg.normalized()))
 
 # altura: a pata mais baixa do Tripo na mesma altura (proporcional) da pata mais baixa do jogo; para a frente/trás,
 # o meio das costas do Tripo segue o do jogo (proporcional)

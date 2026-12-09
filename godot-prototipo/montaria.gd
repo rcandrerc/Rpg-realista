@@ -14,18 +14,16 @@ const Cavalgar = preload("res://cavalgar.gd")
 # do lobo do jogo), 1,35 m de altura como o cinza. Os números do cavaleiro (sela, mãos, pés) são os da pracinha do
 # teste do Tripo, em metros; os do lobo cinza continuam como eram (lobo_cinza, de reserva).
 const DADOS := {"lobo": {"modelo": "res://montarias3d/lobo_vermelho.glb", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.0, "glb": 0.568 / 1.35,
-		"sela": 0.0, "flanco": 0.16, "sela_alt": 0.33, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
+		"sela": 0.7, "flanco": 0.16, "sela_alt": 0.352, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
 		"ossos": {"coluna": "tripo__Spine_0", "peito": "tripo__Spine_2", "cabeca": "tripo__Head_1", "quadril": "tripo__Spine_0"},
 		"cauda": ["tripo__Tail_0", "tripo__Tail_1", "tripo__Tail_2", "tripo__Tail_3", "tripo__Tail_4"], "passo": "vermelho", "brilho": true},
 	"lobo_cinza": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.9, "glb": 1.9 * 0.82, "sela": 0.3, "flanco": 0.19},
 }
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
-# lobo vermelho: a corrida dele é a do cinza com a silhueta copiada, e a pata só não desliza a ~3 m/s (medido no
-# assar_lobo.gd); o cinza toca no máximo a 1,25x e desliza. Aqui o galope acelera até 1,5x (2,5 passadas por segundo,
-# como um cão de corrida) para a pata escorregar menos a 9 m/s.
-const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0, "max": 1.0}, "andar": {"ref": 2.4, "n": 2, "pulo": 0.018, "max": 1.25},
-	"corrida": {"ref": 6.0, "n": 1, "pulo": 0.06, "max": 1.5}}
+# lobo vermelho: trote e galope feitos para ele (assar_lobo.gd), desenhados para ~2,8 e ~7,9 m/s sem a pata deslizar
+const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 2.8, "n": 2, "pulo": 0.018},
+	"corrida": {"ref": 7.9, "n": 1, "pulo": 0.055}}
 const MOLA_K := 260.0 # quadril preso na sela por uma mola: acompanha o lombo com um pequeno atraso
 const MOLA_AMORT := 15.0
 

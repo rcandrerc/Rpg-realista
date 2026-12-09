@@ -9,8 +9,10 @@ não luta. O lobo cinza continua como bicho de caça e fica de reserva no `monta
   do cinza, quadro a quadro: corpo baixo e esticado no galope, costas que encolhem e esticam, cabeça baixa, rabo para
   trás. Parada própria, em pé, respirando. Texturas em 1K, imagens em JPEG (2 MB).
   Uso: numa pasta com `project.godot`, `jogo.glb` e `tripo.glb`: `godot --headless --path . -s assar_lobo.gd -- saida.glb`.
-- A pata no chão só não desliza a ~1 m/s andando e ~3 m/s correndo (o cinza é igual; ele toca no máximo 1,25x).
-  No jogo o galope do vermelho vai até 1,5x (`PASSO_VERMELHO`).
+- 2026-12-09, segunda versão (André: "corrida muito zoada, patas de trás envergadas, as da frente parecem quebradas";
+  a parada ficou boa): andar (trote) e corrida (galope rotatório de lobo) são feitos aqui (`_marcha`), com o caminho de
+  cada pé no chão e no ar e IK de duas juntas (joelho para a frente, cotovelo para trás, mão enrola só no ar). A cópia
+  do cinza (`_assar`) ficou para comparar. Desenhadas para ~2,8 e ~7,9 m/s sem a pata deslizar (`PASSO_VERMELHO`).
 - Rosto mais vivo: a lava e os olhos respiram parados e acendem na corrida (`_brilho` no `montaria.gd`).
 - `video_lobo.gd` e `video_montado.gd`: vídeos de lado no PC (xvfb, `--rendering-driver opengl3 --fixed-fps 30`),
   rodados dentro da pasta do teste do Tripo (o montado usa a Ruiva do `ruiva.vrm` do client e cópias do
