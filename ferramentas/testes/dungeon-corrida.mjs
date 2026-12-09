@@ -27,7 +27,9 @@ passe(a);
 s.item('A', { acao: 'usar_passe' });
 const C = s.corridaDe(a);
 ok(!!a.caverna && !!C && C.n === 2 && !a.prog.mochila.some((o) => o?.k === 'passe_caverna'), 'o líder gastou o passe e abriu a corrida do time (2 no time)');
-s.item('B', { acao: 'usar_passe' });
+// mundo separado (André 2026-12-09): o time inteiro aparece no salão 1, sem descer andando
+const noSalao1 = (j) => s.naDungeon(j) && Math.hypot(j.x - D.nos[1].x, j.z - D.nos[1].z) < D.nos[1].r;
+ok(noSalao1(a) && noSalao1(b), 'o líder abriu o selo: ele e o do time aparecem no salão 1');
 ok(!!b.caverna && b.corrida === C.id && b.prog.mochila.some((o) => o?.k === 'passe_caverna'), 'o do time entrou de graça (o passe dele ficou)');
 ok(s.alemDoSelo(D.nos[3].x, D.nos[3].z, D.nos[3].y + 1) && s.naCaverna({ x: D.nos[3].x, z: D.nos[3].z, y: D.nos[3].y }), 'a dungeon conta como além do selo e caverna');
 
@@ -40,11 +42,10 @@ x.time = null;
 
 // 3) onda 1 nasce quando o time chega no salão 1 e fica na grade
 const antes = s.inimigos.length;
-no(a, 0); no(b, 0, 1.5);
-for (let t = 0; t < 10; t++) s.passo(0.05);
-ok(C.mobs.size === 0, 'na boca nada nasce');
 no(a, 1); no(b, 1, 2);
 for (let t = 0; t < 10; t++) s.passo(0.05);
+ok(C.mobs.size === 0, 'logo na chegada nada nasce (uns segundos de calma: a tela de entrada)');
+for (let t = 0; t < 20 * (CORRIDA.calma ?? 6); t++) s.passo(0.05);
 const onda1 = [...C.mobs];
 const q1 = DUNGEON_MONTANHA.corrida.ondas[0].m.reduce((t, [, q]) => t + Math.max(1, Math.round(q * CORRIDA.mult[1])), 0); // D1 v2: a onda 1 vem dos dados
 ok(onda1.length === q1 && onda1.every((e) => e.cr === C.id && e.v >= s.vCorrida && e.v < s.vCorrida + CORRIDA.vagas), `onda 1: ${onda1.length} monstros da corrida com v próprio`);
@@ -89,6 +90,8 @@ for (let t = 0; t < 60; t++) s.passo(0.05);
 ok(!g.morto && Math.abs(noDungeon(D, g.x, g.z).y - g.y) < 0.05, 'o chefe luta no chão da dungeon');
 s.eventos = [];
 s.ferir(g, g.vida * 0.6, a); s.ferir(g, g.vida + 10, b);
+ok(!s.eventos.some((e) => e.t === 'dg_bau'), 'o baú espera fechado: nada sai antes de abrir');
+for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu
 const ev = s.eventos;
 const rk = ev.find((e) => e.t === 'dg_ranking' && e.para === 'A'), bauA = ev.find((e) => e.t === 'dg_bau' && e.para === 'A');
 ok(rk && rk.l.length === 2 && rk.l[0].dano >= rk.l[1].dano && rk.l.every((q) => q.dps >= 0), 'janela de DPS: ranking do 1º ao último, com DPS');

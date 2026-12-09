@@ -21,17 +21,15 @@ for (let i = 0; i < 20 * 15; i++) s.passo(0.05);
 s.levarAoSeloMissaoRep(j, def, A);
 for (let i = 0; i < 20 * 2; i++) s.passo(0.05);
 const r = s.item?.('J', { acao: 'usar_passe' }) ?? s.acaoItem?.(j, { acao: 'usar_passe' });
-const D = s.gradeDungeon('cristal'), n0 = D.nos[0]; const c0 = s.pontoNoSalao(D, n0, 0, 0.3); Object.assign(j, { x: c0.x, y: c0.y, z: c0.z });
-for (let i = 0; i < 20 * 20; i++) { s.passo(0.05); }
+const D = s.gradeDungeon('cristal');
+for (let i = 0; i < 20 * 2; i++) { s.passo(0.05); }
 const Cr = s.corridas?.get(j.corrida);
 ok(!!Cr, `a corrida abriu (${j.corrida})`);
 const dentro = [...(Cr?.membros || [])].map((id) => s.jogadores.get(id)).filter((b) => b && b.corrida === Cr.id);
 console.log('membros', [...(Cr?.membros || [])].map((id) => { const b = s.jogadores.get(id); return `${b?.nome}:${b?.corrida ? 'dentro' : 'fora'}:${s.naDungeon(b) ? 'dg' : '-'}`; }).join(' '));
-ok(dentro.length >= 2, `o time entrou junto (${dentro.length} na corrida)`);
-// desce o poço
-const P = D.poco; Object.assign(j, { x: P.desce.x, y: P.desce.y, z: P.desce.z });
-for (let i = 0; i < 20 * 3; i++) s.passo(0.05);
-ok(Math.hypot(j.x - P.chega.x, j.z - P.chega.z) < 3, 'o poço levou ao salão 1');
+ok(dentro.length >= 2 && dentro.every((b) => s.naDungeon(b)), `o time entrou junto (${dentro.length} na corrida, todos lá dentro)`);
+// mundo separado (André 2026-12-09): sem poço; o selo leva o time direto ao salão 1
+ok(Math.hypot(j.x - D.nos[1].x, j.z - D.nos[1].z) < D.nos[1].r, 'o selo levou ao salão 1');
 const L = s.jogadores.get([...Cr.membros].find((id) => id !== 'J'));
 const perto = () => s.inimigos.filter((e) => !e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 12).length;
 console.log('mobs perto ao chegar', perto(), 'ondas feitas', Cr.ondas.filter((w) => w.feita).map((w) => w.no).join(','), 'lider', Math.hypot(L.x - j.x, L.z - j.z).toFixed(1));

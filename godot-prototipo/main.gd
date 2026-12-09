@@ -181,6 +181,7 @@ var reforco # reforco.gd: janelinha do reforço de equipamento (igual ao Quimera
 var reinicio # reinicio.gd: faixa "o servidor vai reiniciar" e a contagem de 10 s no alto da tela (André 2026-11-12)
 var drops_painel # drops_painel.gd: despojos do boss em coluna na lateral (ícone, nome, quantidade)
 var dungeon_fim # dungeon_fim.gd: janela do DPS e o baú no fim da corrida da dungeon (André 2026-12-03)
+var dg_bau := {} # baú da dungeon esperando eu abrir ({dg, x, y, z}, evento dg_bau_pronto; shared/corrida.js bauDaCorrida)
 var festa # festa.gd: comemoração de nível, missão, liberado, reforço e evoluir (faixa, faíscas, coluna de luz, som)
 var chat # chat.gd: chat geral e de amigos (só online; o geral pode ser silenciado)
 var amigos # amigos.gd: lista de amigos (até 20) e time com barras de vida e mana (só online)
@@ -3367,6 +3368,9 @@ func _tentar(qual: String) -> bool:
 			menu.abrir()
 		"falar": # perto de um NPC: abre a janela dele (conversa.gd)
 			conversa.tocar_botao()
+		"bau_dg": # baú da sala do chefe: o servidor confere a distância e põe o drop na mochila (dg_bau mostra os ícones)
+			if on():
+				rede("bau_dg")
 		"sair_dg": # dentro da dungeon: volta para fora do selo (o servidor confere a luta e a posição)
 			if on():
 				rede("sair_dg")
@@ -4382,6 +4386,15 @@ func _passo_main(dt: float) -> void:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 		# Sair da dungeon (André 2026-12-08: "tô aqui na sala preso, sem botão de sair da dungeon"): dentro de uma dungeon
 		# de grade, vivo e fora de luta, o botão leva para fora do selo (o servidor confere: shared/corrida.js sairDungeonPedido)
+		# baú da dungeon (André 2026-12-09): perto do baú da sala do chefe, depois da vitória. Fora da dungeon esquece
+		# (o servidor já entregou o que estava nele)
+		if not dg_bau.is_empty():
+			var bp := Vector3(float(dg_bau.x), float(dg_bau.y), float(dg_bau.z))
+			if not mov.na_dungeon(heroi.position.x, heroi.position.z, heroi.position.y):
+				dg_bau = {}
+			hud.mostrar_botao("bau_dg", not dg_bau.is_empty() and h.morto <= 0.0 and Vector2(heroi.position.x - bp.x, heroi.position.z - bp.z).length() < 4.0)
+		else:
+			hud.mostrar_botao("bau_dg", false)
 		hud.mostrar_botao("sair_dg", h.morto <= 0.0 and mov.selo_aberto and not monstro_perto(SAIR_DG_LIVRE) \
 			and mov.na_dungeon(heroi.position.x, heroi.position.z, heroi.position.y))
 	# lobo: o botão só aparece depois da missão que amansa o lobo (André 2026-11-11: "tira o botão de montaria enquanto

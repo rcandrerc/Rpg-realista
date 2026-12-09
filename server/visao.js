@@ -193,9 +193,13 @@ export class Visao {
     const js = [];
     let perto = [];
     const bots = [];
+    const meuCr = (esp || eu)?.cr || null; // Dungeons de Aethra (shared/corrida.js): monstro de corrida só vai para o time dela
     for (const o of ctx.jogadores) {
       if (o.c.id === id) { js.push(JSON.stringify(o.c)); continue; } // eu: tudo (recargas, missões, mana...)
       if (o.fora) continue;
+      // mundo separado (André 2026-12-09: "entra no mundo como se fosse num mapa novo"): quem está numa corrida só vê o time
+      // dela, e quem está fora não vê ninguém lá dentro (outro time na mesma dungeon é outra cópia dela)
+      if ((o.c.cr || null) !== meuCr) { viu.delete(o.c.id); continue; }
       const bot = !!o.c.bot, d2 = bot ? dentro(o, VISAO.botEntra, VISAO.botSai) : dentro(o, VISAO.jogadorEntra, VISAO.jogadorSai);
       if (d2 >= 0) (bot ? bots : perto).push([viu.has(o.c.id) ? d2 * 0.8 : d2, o, d2]); else viu.delete(o.c.id);
     }
@@ -212,7 +216,6 @@ export class Visao {
     }
     for (const [, o, d2] of perto) js.push(corpo(o, d2));
     const is = [];
-    const meuCr = (esp || eu)?.cr || null; // Dungeons de Aethra (shared/corrida.js): monstro de corrida só vai para o time dela
     const { E, X, Z } = ctx.mob, rE = VISAO.inimigoEntra, rS = VISAO.inimigoSai;
     for (let i = 0, n = E.length; i < n; i++) { // o mesmo dentro() dos jogadores, pelo lugar guardado (o corpo só do de perto)
       const e = E[i], idm = e.id, cr = e.cr;
