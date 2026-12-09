@@ -79,6 +79,7 @@ const NOVIDADES := [
 		"Quando a Yukmei cai, o mundo perde a cor e escurece até ela voltar.",
 		"Forja (Fundir e Fusão), Alquimia e cozinha e Bancada viraram cartões em grade com figurinhas, no lugar das linhas; o que dá para fazer fica com borda verde. Na Fusão o cartão mostra as 3 peças que vão entrar.",
 		"À noite as janelas das casas da vila acendem com luz de vela e o cristal da fonte brilha azul.",
+		"Figurinhas de peças Épicas, Lendárias e Míticas ganharam borda brilhante e uma luz que passa por elas.",
 		"Expedições sem companheiro mostram as figurinhas deles e um botão que leva até a Loja.",
 		"Monstro que volta ao ninho agora brota do chão numa nuvem de poeira, em vez de aparecer do nada.",
 		"Masmorras: poeira dourada flutua no ar das salas, acesa pelas tochas (Gráficos Médio e Alto). A luz das tochas e das fogueiras agora treme como fogo de verdade.",

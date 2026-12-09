@@ -318,6 +318,16 @@ func _grade(pai: Control, colunas := 6) -> GridContainer:
 	sc.add_child(g)
 	return g
 
+var _mats_raro := {}
+func _mat_raro(rar: int) -> ShaderMaterial:
+	if not _mats_raro.has(rar):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://brilho_raro.gdshader")
+		m.set_shader_parameter("cor", D.RAR[rar].cor.lightened(0.25))
+		m.set_shader_parameter("forca", [0.0, 0.0, 0.0, 0.8, 1.0, 1.2][mini(rar, 5)])
+		_mats_raro[rar] = m
+	return _mats_raro[rar]
+
 func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL, etiqueta := "", cor_et := Color(1, 0.85, 0.35)) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(tam, tam)
@@ -346,6 +356,13 @@ func _celula(it: Dictionary, fn: Callable, destaque := false, tam := CEL, etique
 		tr.offset_bottom = -7
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(tr)
+	# peça rara (Épico para cima): borda que brilha e uma luz que passa
+	if it.get("eq", false) and int(it.get("rar", 0)) >= 3:
+		var br := ColorRect.new()
+		br.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		br.material = _mat_raro(int(it.rar))
+		b.add_child(br)
 	var canto := ""
 	if it.get("eq", false):
 		canto = "+%d" % int(it.get("up", 0)) if int(it.get("up", 0)) > 0 else ""
