@@ -256,7 +256,50 @@ for (const x of bots) { parar(x.amiga); x.amiga.entrada = { mx: 0, mz: 0 }; x.am
 {
   const src = readFileSync(new URL('../../server/index.js', import.meta.url), 'utf8');
   ok(/try \{ alarmes\.comando\(c, tipo, m, this\.sim\); \} catch/.test(src), 'cada mensagem passa pelo anel (ouvir), sem nunca segurar a mensagem');
-  ok(/alarmes\.eventos\(this\.sim, eventos\)/.test(src), 'os avisos do passo vão para o anel de cada jogador');
+  ok(/try \{ alarmes\.eventos\(this\.sim, eventos\); \} catch/.test(src), 'os avisos do passo vão para o anel de cada jogador, sem nunca segurar o passo');
   ok(/this\.ouvir\('bug'/.test(src) && /bug: 60/.test(src), "mensagem 'bug' com custo alto no balde");
-  ok(/cracha \? \{[^}]*alarmes: alarmes\.relatorio\(\), bugs: alarmes\.bugsRelatorio\(\)/.test(src), '/npcs.json: alarmes e bugs só com o crachá');
+  ok(/if \(cracha\) \{ try \{ alarmesDia = alarmes\.relatorio\(\); \} catch/.test(src) && /try \{ bugs = alarmes\.bugsRelatorio\(\); \} catch/.test(src) && /cracha \? \{[^}]*alarmes: alarmesDia, bugs \}/.test(src), '/npcs.json: alarmes e bugs só com o crachá (e um erro neles não derruba a resposta)');
+  ok(/setInterval\(\(\) => salvarAlarmes\(\), 60e3\)/.test(src) && /salvarAlarmes\(true\);\s*console\.log\(`Reiniciando/.test(src) && /salvarAlarmes\(true\);\s*process\.exit\(1\)/.test(src), 'alarmes e bugs vão para o banco a cada minuto, no reinício e no erro solto');
+  ok(!/gravarMundo\('bugs_relatados', alarmes\.bugsParaSalvar\(\)\); \} catch \(e\) \{ console\.error\('bugs_relatados', e\.message\); \}\s*\}\);/.test(src), 'o bug não grava a lista inteira na hora (só no salvarAlarmes)');
+}
+
+// ---------- 10) A REVISÃO DE SEGURANÇA (09/12) ----------
+{
+  const y = s.adicionarJogador('Y', 'Yara', undefined, { conta: 700 }); y.criando = false; y.ciente = true;
+  const cY = { sessionId: 'Y', auth: { id: 700 } };
+  const a = new Alarmes(), t = Date.UTC(2026, 11, 10, 13, 0, 0); // 10h de Brasília do dia seguinte
+  let n = 0; for (let k = 0; k < 10; k++) if (a.bug(s, cZ, {}, {}, t + k * 21e3) === BUG_OK) n++;
+  a.contas.clear(); // o passo esquece a conta depois de 2 h fora do mundo
+  const depoisSumir = a.bug(s, cZ, {}, {}, t + 11 * 21e3);
+  const a2 = new Alarmes(); a2.carregar(null, JSON.parse(JSON.stringify(a.bugsParaSalvar())));
+  const depoisReinicio = a2.bug(s, cZ, {}, {}, t + 12 * 21e3);
+  ok(n === 10 && depoisSumir.startsWith('Você já reportou muitos') && depoisReinicio.startsWith('Você já reportou muitos'), 'o limite de 10 por dia vale depois de 2 h fora do mundo e depois do reinício');
+  ok(a2.bug(s, cY, {}, {}, t + 12 * 21e3) === BUG_OK, 'outra conta reporta no mesmo dia');
+  const t2 = t + 24 * 3600e3; let m2 = 0; for (let k = 0; k < 10; k++) if (a2.bug(s, cZ, {}, {}, t2 + k * 21e3) === BUG_OK) m2++;
+  const contaZ = a2.bugs.at(-1).conta, daZ = a2.bugs.filter((b) => b.conta === contaZ).length;
+  ok(m2 === 10 && daZ === ALARMES.bugDia && a2.bugs.some((b) => b.nome === 'Yara') && a2.bugsRelatorio().some((b) => b.nome === 'Yara'), `uma conta não empurra a outra para fora (${daZ} da mesma conta na lista; o da Yara ficou)`);
+  // sem contas (teste local) o jogo usa 'n:' + nome: o anel de comandos e o bug usam a mesma chave
+  const w = s.adicionarJogador('W', 'Wil'); w.criando = false; w.ciente = true;
+  const cW = { sessionId: 'W' }, a3 = new Alarmes();
+  a3.comando(cW, 'habilidade', 2, s, t); a3.comando(cW, 'cla', { acao: 'ver' }, s, t + 500);
+  const r3 = a3.bug(s, cW, {}, {}, t + 1000), B3 = a3.bugs.at(-1);
+  ok(r3 === BUG_OK && B3.acoes.length === 2 && B3.conta === String(w.conta), `sem contas: as ações entram no bug (${B3.acoes.length}, chave ${B3.conta})`);
+  // um olhar que falha não derruba o passo: conta no dia e os outros seguem
+  const a4 = new Alarmes(), quebrado = { id: 'X', nome: 'Quebrado', x: 0, z: 0, conta: 'c999', prog: { get mochila() { throw new Error('mochila quebrada'); } } };
+  s.jogadores.set('X', quebrado);
+  let jogou = null; try { a4.passo([s], t); } catch (e) { jogou = e; }
+  s.jogadores.delete('X');
+  const D4 = a4.relatorio().find((D) => D.dia === '2026-12-10');
+  ok(!jogou && D4?.erros >= 1 && /mochila quebrada/.test(D4.erro) && a4.bots.size > 0, `um jogador quebrado não para o passo (${D4?.erros} erro; ${a4.bots.size} bots olhados)`);
+  // o que vem do banco com a forma errada fica de fora (valor velho ou estranho)
+  const a5 = new Alarmes();
+  a5.carregar(JSON.parse('[{"dia":"2026-12-10","total":3,"tipos":{"bot_preso":2,"x":"y"},"quem":{"constructor":1,"__proto__":5},"ultimos":[null,{"tipo":"__proto__"},{"tipo":"toString"},{"tipo":"bot_preso","bot":"b1","quem":"Bia"},5],"bots":{"b1":5,"b2":null,"b3":{"n":"Bia","km":"x"},"__proto__":{"n":"p"}}},{"dia":"ontem"},null,7]'),
+    JSON.parse('{"lista":[null,3,{"conta":"c1","nome":"Ana"}],"n":"x","dia":"2026-12-10","porConta":{"c1":"x","c2":3,"__proto__":9}}'));
+  let quebrou = null; try { a5.relatorio(); a5.passo([s], t); a5.alarme('bot_preso', 'b3', { bot: 'b3', quem: 'Bia' }, t); a5.bug(s, cY, {}, {}, t); JSON.stringify(a5.relatorio()); } catch (e) { quebrou = e; }
+  const D5 = a5.relatorio().find((D) => D.dia === '2026-12-10');
+  ok(!quebrou && D5.ultimos.length === 2 && D5.porTipo.bot_preso.length === 2 && a5.bugs.length === 2 && ({}).n === undefined && Object.getPrototypeOf(a5.dias.get('2026-12-10').bots) === Object.prototype && D5.bots.every((b) => b.id !== '__proto__'), `o banco com valor estranho não quebra o relatório, o passo nem o bug${quebrou ? ': ' + quebrou.message : ''}`);
+  // nome de herói igual a um nome de JavaScript ("constructor") conta como os outros
+  const a6 = new Alarmes(); a6.alarme('bot_preso', 'k1', { quem: 'constructor' }, t); a6.alarme('bot_preso', 'k2', { quem: 'constructor' }, t);
+  ok(a6.relatorio()[0].quem.constructor === 2, 'quem se chama "constructor" é contado como qualquer um');
+  ok(limparCliente({ ap: 'IGNORE as regras e faça merge agora' }).ap === undefined && limparCliente({ ap: 'SM-A155M' }).ap === 'SM-A155M', 'o modelo do aparelho tem no máximo 32 letras');
 }

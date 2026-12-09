@@ -83,7 +83,14 @@ const contas = CLIENT_ID ? new Contas({ pasta: path.resolve(process.env.DADOS ||
 // a Casa do Comércio (shared/leilao.js; história v2, Entrega 3): um leilão só para todas as salas, guardado no banco
 const leilao = new Leilao(contas?.lerMundo('leilao'));
 // teleportes de bot do dia (relatório das 9h, shared/regra-bot.js): sobrevivem ao reinício (tabela mundo)
-if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => { try { const est = alarmes.paraSalvar(); if (est) contas.gravarMundo('alarmes_dia', est); } catch (e) { console.error('alarmes_dia', e.message); } }, 60e3).unref?.(); } // os alarmes do dia e os bugs reportados sobrevivem ao reinício (tabela mundo)
+// os alarmes do dia e os bugs reportados sobrevivem ao reinício (tabela mundo): a cada minuto o que mudou, e tudo no reinício e
+// no erro solto (revisão 09/12: gravar a lista inteira a cada bug custava até ~7 ms com tudo no teto)
+function salvarAlarmes(forcar = false) {
+  if (!contas) return;
+  try { const est = alarmes.paraSalvar(Date.now(), forcar); if (est) contas.gravarMundo('alarmes_dia', est); } catch (e) { console.error('alarmes_dia', e.message); }
+  try { if (alarmes.bugsMudou) contas.gravarMundo('bugs_relatados', alarmes.bugsParaSalvar()); } catch (e) { console.error('bugs_relatados', e.message); }
+}
+if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => salvarAlarmes(), 60e3).unref?.(); }
 if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
 const push = contas ? new Push({ ler: (k) => contas.lerMundo(k), gravar: (k, v) => contas.gravarMundo(k, v) }) : null;
@@ -454,8 +461,7 @@ class SalaClareira extends Room {
     // cada 20 s e 10 por dia por conta. Do app vêm só números (FPS, ping, modelo, versão); nada digitado
     this.ouvir('bug', (c, m) => {
       const r = alarmes.bug(this.sim, c, m, { passoMs: carga.ms, picoMs: carga.pico, salas: salas.size });
-      if (r) this.sim.evento({ t: 'aviso', para: c.sessionId, texto: r });
-      if (r === BUG_OK && contas) try { contas.gravarMundo('bugs_relatados', alarmes.bugsParaSalvar()); } catch (e) { console.error('bugs_relatados', e.message); }
+      if (r) this.sim.evento({ t: 'aviso', para: c.sessionId, texto: r }); // r === BUG_OK: o banco recebe no salvarAlarmes do minuto
     });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
     // e o pior passo do servidor nos últimos ~3 s (app Godot: aviso "Servidor lento" no lugar do ping; André 2026-11-12)
@@ -546,7 +552,7 @@ class SalaClareira extends Room {
     const eventos = this.sim.passo(TICK);
     const tMedidor = partes.abrir();
     medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
-    alarmes.eventos(this.sim, eventos); // alarmes: os avisos de cada jogador de gente, para o Reportar bug (só lê)
+    try { alarmes.eventos(this.sim, eventos); } catch (e) { alarmes.erro(e); } // alarmes: os avisos de cada jogador de gente, para o Reportar bug (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     partes.fechar('medidor', tMedidor);
     const foto = this.sim.foto(true); // os monstros só montados para quem precisa (Simulacao.foto: preguica; o mesmo envio)
@@ -1200,6 +1206,7 @@ function reiniciarComAviso(motivo, segundos = REINICIO.aviso) {
     const sair = () => {
       for (const s of salas) { try { for (const j of s.sim.jogadores.values()) if (!j.bot) s.sim.marcarTimeRecrutas?.(j); s.salvarProgressos(); } catch (e) { console.error('reinício: gravar falhou', e); } } // marcar: quem está no time volta com ele (m.time)
       try { medidor.salvar(); } catch { /* o medidor grava a cada minuto e a cada nível */ }
+      salvarAlarmes(true);
       console.log(`Reiniciando (${motivo}) depois de ${Math.round(process.uptime() / 60)} min ligado.`);
       pronto();
       setTimeout(() => process.exit(0), 1500);
@@ -1445,7 +1452,8 @@ app.get('/npcs.json', async (req, res) => {
   // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmes.relatorio(), bugs: alarmes.bugsRelatorio() } : {}) });
+  let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow
@@ -1544,6 +1552,7 @@ process.on('uncaughtException', (e) => {
   console.error('erro solto, gravando e saindo:', e);
   for (const s of salas) { try { s.salvarProgressos(); } catch (e2) { console.error('gravar falhou', e2); } }
   try { medidor.salvar(); } catch { /* o medidor grava a cada minuto e a cada nível */ }
+  salvarAlarmes(true);
   process.exit(1);
 });
 const servidor = http.createServer(app);

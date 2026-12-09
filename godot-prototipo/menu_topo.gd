@@ -664,11 +664,12 @@ func montar_config() -> void:
 	_add(_botao("Créditos e direitos", func():
 		aberta = "creditos"
 		montar(), false))
-	# Reportar bug (André 2026-12-09): um toque e o servidor grava a foto do momento (hora, lugar, time, missão, as últimas
-	# ações suas e dos bots por perto; server/alarmes.js). Daqui vão só números do aparelho, nada digitado
-	_add(_botao_bug())
 	conteudo = dir
 	_qualidade_grafica()
+	# Reportar bug (André 2026-12-09): um toque e o servidor grava a foto do momento (hora, lugar, time, missão, as últimas
+	# ações suas e dos bots por perto; server/alarmes.js). Daqui vão só números do aparelho, nada digitado. Fica na coluna
+	# da direita, que tem sobra (140 de 544 px): na da esquerda a janela crescia e encolhia mais no celular (_caber)
+	_add(_botao_bug())
 	_resets_teste() # na coluna da direita: embaixo da esquerda ficava cortado no celular (André 2026-11-24, versão 3156)
 	conteudo = principal
 

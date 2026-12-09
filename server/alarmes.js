@@ -37,7 +37,7 @@ export const ALARMES = {
   maxDia: 400, porTipo: 40, relatorio: 30, relTipo: 6, dias: 2, quem: 20, // por dia: até 400 guardados (40 de cada tipo); o relatório leva os 30 últimos, os 6 últimos de cada tipo e os 20 alvos que mais apitaram
   cmds: 30, avisos: 15, trilha: 24, mudancas: 10, // anéis de cada conta (comandos, avisos, 2 min de trilha) e de cada bot (mudanças de estado)
   esqueceMin: 120, // conta ou bot fora do mundo há mais que isso sai da memória
-  bugs: 40, bugsRelatorio: 20, bugEsperaS: 20, bugDia: 10, botsPerto: 10, pertoM: 60, // Reportar bug
+  bugs: 40, bugsRelatorio: 40, bugEsperaS: 20, bugDia: 10, botsPerto: 10, pertoM: 60, // Reportar bug (a lista guarda até bugDia de cada conta: uma conta não empurra as outras para fora)
   // caça nos diários dos bots
   diario: 40, diarioAlarme: 10, juntaS: 120, // as últimas 40 linhas do diário; ouro e o mesmo item em 2 min viram uma linha só
   saltoM: 60, // mais que isso em 5 s não é andar: salto (renascer, totem, destrava)
@@ -48,6 +48,7 @@ export const ALARMES = {
   itemClaS: 90, // ferramenta ou veículo que sai do clã bot e não volta em 90 s
   ouroQueda: 300, ouroParte: 0.25, matQueda: 20, matParte: 0.5, // de uma vez: o ouro do clã cai 300 ou mais e 25% ou mais; um material, 20 ou mais e metade ou mais
   contasMin: 10, // as contas do dia dos bots vão para o banco no máximo a cada 10 min
+  botsDia: 300, // contas do dia de no máximo 300 bots
 };
 export const BUG_OK = 'Bug registrado! Obrigado, vamos olhar.';
 export const TIPOS_ALARME = {
@@ -66,7 +67,7 @@ const horaBR = (ms) => new Date(ms - BR).toISOString().slice(11, 19);
 const r1 = (v) => Math.round((+v || 0) * 10) / 10;
 const rd = (v) => Math.round(+v || 0);
 const txt = (v, n = 40) => (v == null ? '' : String(v).slice(0, n));
-const chaveDe = (j) => (j.conta != null ? String(j.conta) : 's' + j.id); // a conta ('c12'); sem contas (teste local), a sessão
+const chaveDe = (j) => (j.conta != null ? String(j.conta) : 's' + j.id); // a conta ('c12'; sem contas, no teste local, 'n:' + nome); sem conta, a sessão
 const chaveCliente = (c) => (c.auth?.id != null ? 'c' + c.auth.id : 's' + c.sessionId);
 const distXZ = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // ferramentas e veículos (barquinho, carrinho, navio, picareta, machado, vara...): não se gastam, só saem por um motivo
@@ -134,6 +135,13 @@ export class Alarmes {
     this.dias = new Map(); this.espera = new Map(); this.contas = new Map(); this.bots = new Map(); this.corr = new Map(); this.car = new Map();
     this.clas = new Map(); this.quedas = []; // contas de cada clã bot e as quedas das últimas horas (todos os bots)
     this.bugs = []; this.nBug = 0; this.mudou = false; this.bugsMudou = false; this.contasMudou = false; this.salvoT = 0;
+    this.bugDia = { dia: '', n: {} }; // bugs de hoje por conta: fica fora do registro da conta (que some em 2 h) e vai para o banco
+  }
+  // um olhar que falhou não derruba o passo (revisão 09/12): conta no dia e avisa no log no máximo uma vez por minuto
+  erro(e, agora = Date.now()) {
+    const D = this.D || this.dia(agora);
+    D.erros = (D.erros | 0) + 1; D.erro = txt(e?.stack || e?.message || e, 400); this.mudou = true;
+    if (agora - (this.erroT || 0) > 60e3) { this.erroT = agora; console.error('Alarmes: um olhar falhou:', e?.message || e); }
   }
 
   // ---------- registro ----------
@@ -159,9 +167,9 @@ export class Alarmes {
     this.espera.set(k, agora);
     const D = this.dia(agora);
     D.total++; D.tipos[tipo] = (D.tipos[tipo] | 0) + 1;
-    if (o.quem && (o.quem in D.quem || Object.keys(D.quem).length < 300)) D.quem[o.quem] = (D.quem[o.quem] | 0) + 1;
+    if (o.quem && (Object.hasOwn(D.quem, o.quem) || Object.keys(D.quem).length < 300)) D.quem[o.quem] = (D.quem[o.quem] | 0) + 1;
     if (D.ultimos.length < ALARMES.maxDia && D.tipos[tipo] <= ALARMES.porTipo) D.ultimos.push({ h: horaBR(agora), tipo, ...o }); else D.cortados++;
-    if (o.bot) { const c = D.bots[o.bot]; if (c) c.a = (c.a | 0) + 1; }
+    if (o.bot && Object.hasOwn(D.bots, o.bot)) { const c = D.bots[o.bot]; c.a = (c.a | 0) + 1; }
     this.mudou = true;
     return true;
   }
@@ -179,7 +187,7 @@ export class Alarmes {
   // cada mensagem do cliente (server/index.js ouvir): o tipo e um detalhe curto, nunca o texto
   comando(c, tipo, m, sim, agora = Date.now()) {
     if (NAO_ANOTA.has(tipo)) return;
-    const R = this.reg(chaveCliente(c));
+    const j = sim?.jogadores?.get(c.sessionId), R = this.reg(j ? chaveDe(j) : chaveCliente(c)); // a mesma chave do bug e do olharJogador
     let a = '';
     if (DETALHE.has(tipo) && m && typeof m === 'object') {
       a = limpo(m.acao) || limpo(m.k) || limpo(m.c) || limpo(m.r) || (tipo === 'habQ' ? limpo(m.id) : '');
@@ -203,14 +211,16 @@ export class Alarmes {
   passo(sims, agora = Date.now()) {
     this.D = this.dia(agora); // o dia de Brasília, uma vez por passo
     for (const sim of sims) {
-      // os corpos dos bots e o clã bot de cada um (o líder, os fixos e os recrutas da lista do clã)
-      const corpos = new Map(), doCla = new Map();
-      for (const x of sim.amigosIa || []) if (x.amiga && x.AMIGA?.id) corpos.set(x.AMIGA.id, x.amiga);
-      if (sim.clasNpc) for (const C of CLAS_NPC) { const E = sim.clasNpc[C.id]; if (E) for (const id of [C.lider, ...(C.membros || []), ...(E.m || []).map((m) => m?.id)]) if (id && !doCla.has(id)) doCla.set(id, C); }
-      for (const j of sim.jogadores.values()) if (!j.bot && j.prog && !j.criando) this.olharJogador(sim, j, agora);
-      for (const x of sim.amigosIa || []) if (x.amiga) this.olharBot(sim, x, x.amiga, agora, doCla.get(x.AMIGA?.id));
-      if (sim.corridas?.size) for (const C of sim.corridas.values()) this.olharCorrida(sim, C, agora);
-      if (sim.clasNpc) for (const C of CLAS_NPC) { const E = sim.clasNpc[C.id]; if (!E) continue; if (E.car) this.olharCaravana(sim, C, E, agora); this.olharClaBot(sim, C, E, corpos, agora); }
+      try {
+        // os corpos dos bots e o clã bot de cada um (o líder, os fixos e os recrutas da lista do clã)
+        const corpos = new Map(), doCla = new Map();
+        for (const x of sim.amigosIa || []) if (x.amiga && x.AMIGA?.id) corpos.set(x.AMIGA.id, x.amiga);
+        if (sim.clasNpc) for (const C of CLAS_NPC) { const E = sim.clasNpc[C.id]; if (E) for (const id of [C.lider, ...(C.membros || []), ...(E.m || []).map((m) => m?.id)]) if (id && !doCla.has(id)) doCla.set(id, C); }
+        for (const j of sim.jogadores.values()) if (!j.bot && j.prog && !j.criando) try { this.olharJogador(sim, j, agora); } catch (e) { this.erro(e, agora); }
+        for (const x of sim.amigosIa || []) if (x.amiga) try { this.olharBot(sim, x, x.amiga, agora, doCla.get(x.AMIGA?.id)); } catch (e) { this.erro(e, agora); }
+        if (sim.corridas?.size) for (const C of sim.corridas.values()) try { this.olharCorrida(sim, C, agora); } catch (e) { this.erro(e, agora); }
+        if (sim.clasNpc) for (const C of CLAS_NPC) { const E = sim.clasNpc[C.id]; if (!E) continue; try { if (E.car) this.olharCaravana(sim, C, E, agora); this.olharClaBot(sim, C, E, corpos, agora); } catch (e) { this.erro(e, agora); } }
+      } catch (e) { this.erro(e, agora); }
     }
     const velho = agora - ALARMES.esqueceMin * 60e3;
     for (const [k, R] of this.contas) if (R.vistoT < velho && R.cmdT < velho) this.contas.delete(k);
@@ -272,7 +282,9 @@ export class Alarmes {
     const id = x.AMIGA?.id; if (!id) return;
     const B = this.botReg(id), t = sim.tempo || 0, p = b.prog || {};
     B.vistoT = agora; B.nome ||= txt(x.AMIGA.nome || b.nome || id, 30);
-    const D = this.D || (this.D = this.dia(agora)), cd = (D.bots[id] ||= { n: B.nome, c: C ? txt(C.n, 30) : null, km: 0, oE: 0, oS: 0, iE: 0, iS: 0, q: 0, s: 0 });
+    const D = this.D || (this.D = this.dia(agora));
+    let cd = Object.hasOwn(D.bots, id) ? D.bots[id] : null;
+    if (!cd) { cd = { n: B.nome, c: C ? txt(C.n, 30) : null, km: 0, oE: 0, oS: 0, iE: 0, iS: 0, q: 0, s: 0 }; if (Object.keys(D.bots).length < ALARMES.botsDia) D.bots[id] = cd; }
     // mudanças de estado (o retrato do bug mostra as últimas de cada bot por perto)
     const est = estadoBot(b, t);
     if (est !== B.est) { B.est = est; B.mud.push([agora, est, rd(b.x), rd(b.z)]); if (B.mud.length > ALARMES.mudancas) B.mud.shift(); this.anotar(B, agora, 'estado', est); }
@@ -551,9 +563,13 @@ export class Alarmes {
     if (!j || j.bot || !j.prog) return '';
     const R = this.reg(chaveDe(j)), dia = diaBR(agora);
     if (agora - (R.bugT || 0) < ALARMES.bugEsperaS * 1000) return 'Espere um pouco para reportar de novo';
-    if (R.bugDia !== dia) { R.bugDia = dia; R.bugN = 0; }
-    if (R.bugN >= ALARMES.bugDia) return 'Você já reportou muitos bugs hoje. Obrigado!';
-    R.bugT = agora; R.bugN++;
+    if (this.bugDia.dia !== dia) this.bugDia = { dia, n: {} };
+    const hoje = Object.hasOwn(this.bugDia.n, R.chave) ? this.bugDia.n[R.chave] | 0 : 0;
+    if (hoje >= ALARMES.bugDia) return 'Você já reportou muitos bugs hoje. Obrigado!';
+    R.bugT = agora; this.bugDia.n[R.chave] = hoje + 1;
+    // a lista guarda até bugDia de cada conta: quem passa disso troca o próprio mais velho, nunca o de outra conta
+    let meus = 0; for (const b of this.bugs) if (b.conta === R.chave) meus++;
+    if (meus >= ALARMES.bugDia) this.bugs.splice(this.bugs.findIndex((b) => b.conta === R.chave), 1);
     this.bugs.push(this.retrato(sim, j, R, limparCliente(m), saude, agora));
     if (this.bugs.length > ALARMES.bugs) this.bugs.shift();
     this.bugsMudou = true;
@@ -614,26 +630,44 @@ export class Alarmes {
   // dia de cada bot (km andados, ouro e itens que entraram e saíram, quedas, saltos, alarmes), por clã
   relatorio() {
     return [...this.dias.values()].map((D) => {
-      const porTipo = {}; for (const a of D.ultimos) (porTipo[a.tipo] ||= []).push(a);
+      const porTipo = {}; for (const a of D.ultimos) if (Object.hasOwn(TIPOS_ALARME, a?.tipo)) (porTipo[a.tipo] ||= []).push(a);
       for (const k in porTipo) porTipo[k] = porTipo[k].slice(-ALARMES.relTipo);
       const bots = Object.entries(D.bots || {}).map(([id, o]) => ({ id, ...o, km: r1(o.km) })).sort((a, b) => String(a.c).localeCompare(String(b.c)) || b.km - a.km);
-      return { dia: D.dia, total: D.total, tipos: D.tipos, quem: Object.fromEntries(Object.entries(D.quem).sort((a, b) => b[1] - a[1]).slice(0, ALARMES.quem)), cortados: D.cortados | 0, porTipo, ultimos: D.ultimos.slice(-ALARMES.relatorio), bots };
+      return { dia: D.dia, total: D.total, tipos: D.tipos, quem: Object.fromEntries(Object.entries(D.quem).sort((a, b) => b[1] - a[1]).slice(0, ALARMES.quem)), cortados: D.cortados | 0, porTipo, ultimos: D.ultimos.slice(-ALARMES.relatorio), bots,
+        ...(D.erros ? { erros: D.erros, erro: D.erro } : {}) };
     });
   }
   bugsRelatorio() { return this.bugs.slice(-ALARMES.bugsRelatorio); }
   // o estado para o banco: na hora, se apitou alarme novo; as contas dos bots, no máximo a cada contasMin min
-  paraSalvar(agora = Date.now()) {
-    if (!this.mudou && !(this.contasMudou && agora - this.salvoT >= ALARMES.contasMin * 60e3)) return null;
+  paraSalvar(agora = Date.now(), forcar = false) {
+    if (!this.mudou && !(this.contasMudou && (forcar || agora - this.salvoT >= ALARMES.contasMin * 60e3))) return null;
     this.mudou = false; this.contasMudou = false; this.salvoT = agora;
     return [...this.dias.values()];
   }
-  bugsParaSalvar() { this.bugsMudou = false; return { n: this.nBug, lista: this.bugs }; }
+  bugsParaSalvar() { this.bugsMudou = false; return { n: this.nBug, lista: this.bugs, dia: this.bugDia.dia, porConta: this.bugDia.n }; }
   carregar(dias, bugs) {
-    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-    if (Array.isArray(dias)) for (const D of dias) if (D?.dia && /^\d{4}-\d\d-\d\d$/.test(D.dia) && !this.dias.has(D.dia))
-      this.dias.set(D.dia, { dia: D.dia, total: D.total | 0, tipos: obj(D.tipos), quem: obj(D.quem), ultimos: Array.isArray(D.ultimos) ? D.ultimos.slice(-ALARMES.maxDia) : [], cortados: D.cortados | 0, bots: obj(D.bots) });
+    const ehObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+    const conta = (o) => { const r = {}; if (ehObj(o)) for (const k of Object.keys(o)) if (k !== '__proto__' && Number.isFinite(o[k])) r[k] = o[k] | 0; return r; };
+    const bots = (o) => {
+      const r = {}; if (!ehObj(o)) return r;
+      for (const k of Object.keys(o).slice(0, ALARMES.botsDia)) {
+        const b = o[k]; if (k === '__proto__' || !ehObj(b)) continue;
+        const c = { n: txt(b.n, 30), c: b.c == null ? null : txt(b.c, 30) };
+        for (const f of ['km', 'oE', 'oS', 'iE', 'iS', 'q', 's']) c[f] = Number.isFinite(b[f]) ? b[f] : 0;
+        if (Number.isFinite(b.a)) c.a = b.a;
+        r[k] = c;
+      }
+      return r;
+    };
+    if (Array.isArray(dias)) for (const D of dias) if (ehObj(D) && typeof D.dia === 'string' && /^\d{4}-\d\d-\d\d$/.test(D.dia) && !this.dias.has(D.dia))
+      this.dias.set(D.dia, { dia: D.dia, total: D.total | 0, tipos: conta(D.tipos), quem: conta(D.quem), cortados: D.cortados | 0, bots: bots(D.bots),
+        ultimos: Array.isArray(D.ultimos) ? D.ultimos.filter((a) => ehObj(a) && Object.hasOwn(TIPOS_ALARME, a.tipo)).slice(-ALARMES.maxDia) : [],
+        ...(Number.isFinite(D.erros) && D.erros > 0 ? { erros: D.erros | 0, erro: txt(D.erro, 400) } : {}) });
     for (const d of [...this.dias.keys()].sort().slice(0, -ALARMES.dias)) this.dias.delete(d);
-    if (bugs && Array.isArray(bugs.lista)) { this.bugs = bugs.lista.slice(-ALARMES.bugs); this.nBug = Math.max(this.nBug, bugs.n | 0); }
+    if (ehObj(bugs) && Array.isArray(bugs.lista)) {
+      this.bugs = bugs.lista.filter(ehObj).slice(-ALARMES.bugs); this.nBug = Math.max(this.nBug, bugs.n | 0);
+      if (typeof bugs.dia === 'string' && /^\d{4}-\d\d-\d\d$/.test(bugs.dia)) this.bugDia = { dia: bugs.dia, n: conta(bugs.porConta) };
+    }
   }
 }
 
@@ -643,7 +677,7 @@ export function limparCliente(m) {
   const n = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b ? Math.round(v * 10) / 10 : null);
   const s = (v, re) => (typeof v === 'string' && re.test(v) ? v : null);
   const o = { fps: n(m.fps, 0, 1000), ping: n(m.ping, -1, 60000), x: n(m.x, -1e5, 1e5), y: n(m.y, -1e4, 1e4), z: n(m.z, -1e5, 1e5), q: n(m.q, -1, 9), au: n(m.au, -1, 30),
-    ap: s(m.ap, /^[\w .()+-]{1,40}$/), inst: s(m.inst, /^[0-9a-f]{8}$/), v: s(m.v, /^[\w.-]{1,20}$/), tela: s(m.tela, /^[a-z_]{1,20}$/) };
+    ap: s(m.ap, /^[\w .()+-]{1,32}$/), inst: s(m.inst, /^[0-9a-f]{8}$/), v: s(m.v, /^[\w.-]{1,20}$/), tela: s(m.tela, /^[a-z_]{1,20}$/) };
   for (const k of Object.keys(o)) if (o[k] == null) delete o[k];
   return o;
 }
