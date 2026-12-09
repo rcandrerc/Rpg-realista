@@ -33,7 +33,8 @@ ok(G.passe.usa.fragmento === 40 && G.passe.usa.selo_partido === 3 && G.passe.usa
     const A = D.nos[e.a], B = D.nos[e.b], n = Math.ceil(Math.hypot(B.x - A.x, B.z - A.z) / 0.5);
     for (let k = 0; k <= n; k++) if (!noDungeon(D, A.x + (B.x - A.x) * k / n, A.z + (B.z - A.z) * k / n)) buraco++;
   }
-  ok(buraco === 0 && D.nos.every((q) => noDungeon(D, q.x, q.z)), 'chão em todos os salões e corredores');
+  // os becos sem saída saíram (André 2026-12-09: "todas as dungeons iguais", como a Coração; DUNGEONS semParkour)
+  ok(buraco === 0 && D.nos.every((q) => q.tipo === 'fora' || noDungeon(D, q.x, q.z)), 'chão em todos os salões e corredores');
   const A = D.nos[0], B = D.nos[D.arestas[0].b], d = Math.hypot(B.x - A.x, B.z - A.z);
   ok(Math.atan2(Math.abs(B.y - A.y), d) * 180 / Math.PI <= 26, 'a descida da boca é rampa andável (zigue-zague)');
 }

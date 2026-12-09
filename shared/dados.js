@@ -1935,7 +1935,7 @@ export const CAVERNA_DUNGEON = {
 // D1 v2 (André 2026-12-03, depois das 6: "maior, com parkour"): mapas.py semente 11 v2 (16 salões, obstáculo a cada 2) +
 // gerar-mundo.mjs montanha (flip 1, giro -120°). A rampa da boca agora é a automática (rampaDaBoca), como nas grutas.
 export const DUNGEON_MONTANHA = {
-  id: 'montanha', nome: 'Fenda do Warrok', semente: 11, rampaAuto: true, rampaLado: true,
+  id: 'montanha', nome: 'Fenda do Warrok', semente: 11, rampaAuto: true, rampaLado: true, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -28,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2626,7 +2626,7 @@ function dungeonDoMundo(def, tunelId) {
 // D2 Toca dos Velados (Gruta da Serra do Norte, Nv 46): mapa semente 23 v2 (André 2026-12-03: maior, com parkour; 17
 // salões, 14 ondas), gerar-mundo.mjs flip 1, giro -150°
 export const DUNGEON_VELADOS = dungeonDoMundo({
-  id: 'velados', nome: 'Toca dos Velados', semente: 23,
+  id: 'velados', nome: 'Toca dos Velados', semente: 23, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -22.5,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2726,7 +2726,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
 // natural): ~760 m de caminho, escalada, degraus, buraco e pulo entre pedras a cada 2 salões, 15 ondas, 3 fogueiras.
 // Mapa: ferramentas/dungeons/mapas.py semente 37 + gerar-mundo.mjs (flip 1, giro 120°: 6 m de rocha por cima, nada no mar)
 export const DUNGEON_RIO = dungeonDoMundo({
-  id: 'rio', nome: 'Rio Subterrâneo', semente: 37,
+  id: 'rio', nome: 'Rio Subterrâneo', semente: 37, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -31,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2897,7 +2897,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
 // 4 tipos de obstáculo) e com o Cinzaréu, um dragão que dormia no calor da forja.
 // Mapa: mapas.py semente 53 (v2) + gerar-mundo.mjs (flip -1, giro 0°, 6 m de rocha)
 export const DUNGEON_FORJA = dungeonDoMundo({
-  id: 'forja', nome: 'Forja Afundada', semente: 53,
+  id: 'forja', nome: 'Forja Afundada', semente: 53, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -8.5,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -3020,7 +3020,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
 // (19 ondas, 4 fogueiras) e com o Arauto de Vesper no altar.
 // Mapa: mapas.py semente 67 (v2) + gerar-mundo.mjs (flip 1, giro -150°, 6,5 m de rocha; o giro -105° caía por cima da Forja)
 export const DUNGEON_VESPER = dungeonDoMundo({
-  id: 'vesper', nome: 'Santuário de Vesper', semente: 67,
+  id: 'vesper', nome: 'Santuário de Vesper', semente: 67, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -10,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
