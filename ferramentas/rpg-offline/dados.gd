@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 30)", [
 		"Mapa e minimapa agora mostram uma foto de cima do lugar de verdade (casas, rio, árvores, estradas) no lugar do desenho. Sai um pouco depois de chegar, em Gráficos Médio e Alto.",
+		"Rios e lagos: espuma branca mexendo na beira, água mais clara no raso e mais escura no fundo.",
 		"Grito de Guerra e Fúria agora soltam labaredas de energia em volta da Yukmei, no lugar das bolinhas.",
 		"Sons novos: vestir uma arma faz o som da lâmina saindo da bainha, roupa faz som de pano e joia de fivela; Mochila, Herói, Mapa e Menu abrem e fecham com som de folhear.",
 		"Quando a Yukmei cai, o mundo perde a cor e escurece até ela voltar.",

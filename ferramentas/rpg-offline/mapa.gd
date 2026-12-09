@@ -409,6 +409,16 @@ func _malha_chao(cores: Dictionary) -> void:
 		am.set_shader_parameter("cor", cores.get("agua", Color(0.18, 0.42, 0.55)))
 		am.set_shader_parameter("t_ruido", t_ruido)
 		am.set_shader_parameter("lava", 1.0 if lava else 0.0)
+		# fundo: quanto de água tem em cada ponto (da grade de alturas) → espuma na margem, raso claro, fundo escuro
+		var res := N + 1
+		var img_f := Image.create(res, res, false, Image.FORMAT_L8)
+		for j in res:
+			for i in res:
+				img_f.set_pixel(i, j, Color(clampf((nivel_agua - alt[idx(i, j)]) / 4.0, 0.0, 1.0), 0, 0))
+		am.set_shader_parameter("t_fundo", ImageTexture.create_from_image(img_f))
+		am.set_shader_parameter("meio", tam * 0.5)
+		am.set_shader_parameter("passo_g", passo())
+		am.set_shader_parameter("res_g", float(res))
 		ag.material_override = am
 		ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(ag)
