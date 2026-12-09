@@ -21,8 +21,8 @@ const DADOS := {"lobo": {"modelo": "res://montarias3d/lobo_vermelho.glb", "andar
 }
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
-# lobo vermelho: trote e galope feitos para ele (assar_lobo.gd), desenhados para ~2,8 e ~7,9 m/s sem a pata deslizar
-const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 2.8, "n": 2, "pulo": 0.018},
+# lobo vermelho: trote e galope feitos para ele (assar_lobo.gd), desenhados para ~2,5 e ~7,9 m/s sem a pata deslizar
+const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 2.5, "n": 2, "pulo": 0.018},
 	"corrida": {"ref": 7.9, "n": 1, "pulo": 0.055}}
 const MOLA_K := 260.0 # quadril preso na sela por uma mola: acompanha o lombo com um pequeno atraso
 const MOLA_AMORT := 15.0

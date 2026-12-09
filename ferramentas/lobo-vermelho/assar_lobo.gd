@@ -280,7 +280,7 @@ func _angulo_lado(q: Quaternion) -> float:
 const MARCHAS := {
 	"corrida": {"seg": 0.36, "apoio": 0.3, "pousa": {"TE": 0.0, "TD": 0.08, "FD": 0.42, "FE": 0.5}, "meia": 0.6,
 		"sobe_t": 0.32, "sobe_f": 0.42, "coluna": 0.16, "bob": 0.05, "baixa": 0.06},
-	"andar": {"seg": 0.56, "apoio": 0.46, "pousa": {"TE": 0.0, "FD": 0.0, "TD": 0.5, "FE": 0.5}, "meia": 0.5,
+	"andar": {"seg": 0.8, "apoio": 0.5, "pousa": {"TE": 0.0, "FD": 0.0, "TD": 0.5, "FE": 0.5}, "meia": 0.7,
 		"sobe_t": 0.2, "sobe_f": 0.26, "coluna": 0.04, "bob": 0.025, "baixa": 0.03},
 }
 const LADO_PATA := {"TE": "1_Left", "TD": "1_Right"}

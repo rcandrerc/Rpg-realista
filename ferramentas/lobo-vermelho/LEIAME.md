@@ -12,7 +12,7 @@ não luta. O lobo cinza continua como bicho de caça e fica de reserva no `monta
 - 2026-12-09, segunda versão (André: "corrida muito zoada, patas de trás envergadas, as da frente parecem quebradas";
   a parada ficou boa): andar (trote) e corrida (galope rotatório de lobo) são feitos aqui (`_marcha`), com o caminho de
   cada pé no chão e no ar e IK de duas juntas (joelho para a frente, cotovelo para trás, mão enrola só no ar). A cópia
-  do cinza (`_assar`) ficou para comparar. Desenhadas para ~2,8 e ~7,9 m/s sem a pata deslizar (`PASSO_VERMELHO`).
+  do cinza (`_assar`) ficou para comparar. Desenhadas para ~2,5 e ~7,9 m/s (trote mais lento a pedido do André) sem a pata deslizar (`PASSO_VERMELHO`).
 - Rosto mais vivo: a lava e os olhos respiram parados e acendem na corrida (`_brilho` no `montaria.gd`).
 - `video_lobo.gd` e `video_montado.gd`: vídeos de lado no PC (xvfb, `--rendering-driver opengl3 --fixed-fps 30`),
   rodados dentro da pasta do teste do Tripo (o montado usa a Ruiva do `ruiva.vrm` do client e cópias do
