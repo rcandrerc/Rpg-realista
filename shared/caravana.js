@@ -152,7 +152,10 @@ export const Caravana = {
     const r = {}, b = E.bau || [], p = L?.prog, k = this.packAlvoNpc(L); if (!CARAVANA.ligado || !p || !Number.isFinite(L.x)) return r;
     const somar = (it, q) => { const rec = CARAVANA.recurso[it] || it, f = Math.max(0, 1 - this.temMatCaravana(E, L, it) / q); if (f > 0) r[rec] = Math.max(r[rec] || 0, f); }; // baú + mochila do líder (o que ele mesmo caçou)
     for (const [it, q] of Object.entries(this.guardaPackNpc(C, E, L))) if (it !== 'carvao' && it !== 'tecido') somar(it, q);
-    somar('lenha', lenhaGalaoBot(E)); // carvão dos galões (o que a última rota pediu, regra-bot.js)
+    // carvão dos galões (o que a última rota pediu, regra-bot.js) MAIS a lenha da base: o carvão só sai da lenha acima da reserva da
+    // base (lenhaGuardaGalaoNpc); antes só contava a dos galões e, com o baú parado na reserva (servidor 2026-12-09: 9 clãs com 220 de lenha
+    // e 0 de carvão), ninguém farmava lenha e a caravana ficava em "sem combustível" para sempre
+    somar('lenha', lenhaGalaoBot(E) + (this.lenhaGuardaNpc?.(C, E) | 0));
     return r;
   },
   // o material do carrinho que falta (sem carrinho: fazer um; com ele: o próximo upgrade, VEICULOS.carrinho.melhorar) como
@@ -217,6 +220,7 @@ export const Caravana = {
     if (car.barra_cobre) max('minerio_cobre', car.barra_cobre * 3);
     if (car.barra_ferro) max('minerio_ferro', car.barra_ferro * 3);
     max('carvao', 20); max('tecido', 10);
+    max('lenha', (this.lenhaGuardaNpc?.(C, E) | 0) + lenhaGalaoBot(E)); // a lenha da base e a dos galões não vão para a venda (senão o baú nunca passa da reserva e o carvão não sai)
     return fica;
   },
   // ---------- a caravana do clã: começa, acompanha e termina (passoClasNpc) ----------
