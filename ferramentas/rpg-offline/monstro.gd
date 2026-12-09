@@ -92,6 +92,7 @@ func _trocar_overlay(m: StandardMaterial3D) -> void:
 var escala := 1.0
 var fator_tam := 1.0  # companheiro: filhote menor
 var atordoado_ate := 0.0
+var tonto_ate := 0.0 # atordoado por golpe dela (mostra estrelinhas); rugido e preparo de golpe não contam
 var lento_ate := 0.0
 
 var alt_m := 1.5
@@ -486,21 +487,14 @@ func _process(dt: float) -> void:
 		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12
 	_tonto_tick()
 
-# tonto: estrelinhas rodando em cima da cabeça enquanto está atordoado (só em atordoamento longo,
-# o tranco curto de cada golpe forte não acende)
+# tonto: estrelinhas rodando em cima da cabeça enquanto está atordoado por golpe dela (tonto_ate)
 var _tonto: Node3D
-var _tonto_on := false
 static var _mat_tonto: StandardMaterial3D
 func _tonto_tick() -> void:
-	var resta := atordoado_ate - E.relogio
+	var resta := minf(tonto_ate, atordoado_ate) - E.relogio
 	if not vivo() or resta <= 0.0:
-		_tonto_on = false
 		if _tonto and _tonto.visible:
 			_tonto.visible = false
-		return
-	if not _tonto_on and resta > 1.0:
-		_tonto_on = true
-	if not _tonto_on:
 		return
 	if _tonto == null:
 		if _mat_tonto == null:

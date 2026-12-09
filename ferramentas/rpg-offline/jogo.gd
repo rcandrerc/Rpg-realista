@@ -1687,6 +1687,7 @@ func _sismo_onda(c: Vector3, dano: float) -> void:
 		if m.vivo() and Vector2(m.position.x - c.x, m.position.z - c.z).length() < 1.9 + m.raio:
 			_bater(m, dano, true)
 			m.atordoado_ate = max(m.atordoado_ate, agora() + 1.2)
+			m.tonto_ate = m.atordoado_ate
 
 func habilidade(i: int) -> void:
 	_sacar_arma()
@@ -1973,6 +1974,7 @@ func habilidade(i: int) -> void:
 					if m.vivo() and _dist_segmento(m.position, ini, fim) < 1.5 + m.raio:
 						_bater(m, st.atk * 2.2, true)
 						m.atordoado_ate = max(m.atordoado_ate, agora() + 1.8)
+						m.tonto_ate = m.atordoado_ate
 						_empurrar(m, ini, 1.5)
 				som("esp_esmagar")
 				_tremer(0.14)
@@ -1993,7 +1995,8 @@ func habilidade(i: int) -> void:
 					if m.vivo() and Vector2(m.position.x - c.x, m.position.z - c.z).length() < 1.8 + m.raio:
 						_bater(m, st.atk * 2.0, true)
 						_empurrar(m, heroi.position, 4.5 if not m.chefe else 1.0)
-						m.atordoado_ate = max(m.atordoado_ate, agora() + (2.2 if not m.chefe else 0.8)))
+						m.atordoado_ate = max(m.atordoado_ate, agora() + (2.2 if not m.chefe else 0.8))
+						m.tonto_ate = m.atordoado_ate)
 		"lamina_ceu":
 			var hab := _hab_anim("gs_magia", 0.1, 1.0)
 			var c: Vector3 = alvo.position if alvo else heroi.position + _frente() * 6.0
@@ -2750,6 +2753,7 @@ func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
 					_bater(m, q, false, false))
 	if pd.has("geada") and m.vivo() and not m.chefe and randf() < 0.12 * int(pd.geada):
 		m.atordoado_ate = maxf(m.atordoado_ate, t + 1.5)
+		m.tonto_ate = m.atordoado_ate
 		_numero(m.position + Vector3(0, m.altura_cabeca() + 0.4, 0), "Congelado!", Color(0.6, 0.85, 1.0), 0.9)
 		_particulas(m.position + Vector3(0, m.altura_cabeca() * 0.5, 0), Color(0.7, 0.9, 1.0), 12, 2.0, 0.5, 0.12, 0.0, 80.0)
 	if pd.has("trovao") and crit:
