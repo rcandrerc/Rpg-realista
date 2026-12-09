@@ -1350,6 +1350,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_marola_parada(t)
 	_vento_cabelo(t)
 	_peixes(t)
 	_marcas_prontas(t)
@@ -5689,6 +5690,16 @@ func _vento_cabelo(t: float) -> void:
 	for sim in _molas:
 		if is_instance_valid(sim):
 			(sim as SpringBoneSimulator3D).external_force = f
+
+# parada dentro d'água: marolas saindo das pernas de tempos em tempos
+var _marola_t := 0.0
+func _marola_parada(t: float) -> void:
+	if t < _marola_t or lugar == "masmorra" or mapa == null or mapa.lava or heroi.montado:
+		return
+	_marola_t = t + 1.1
+	var p := heroi.position
+	if mapa.na_agua(p):
+		_onda(Vector3(p.x, mapa.nivel_agua - 0.1, p.z), 0.7, Color(0.8, 0.92, 1.0))
 
 # ================= bandos de pássaros cruzando o céu =================
 var _bando_t := 20.0
