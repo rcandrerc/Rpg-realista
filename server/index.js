@@ -10,6 +10,7 @@ import wsTransport from '@colyseus/ws-transport';
 import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
+import { Alarmes, ALARMES, BUG_OK } from './alarmes.js'; // alarmes "travou sem avisar" e o Reportar bug (André 2026-12-09)
 import { Visao } from './visao.js';
 import { Push } from './push.js'; // avisos no celular do painel do clã (André 2026-11-24)
 import { gerarCopia, limparSobrasCopia, chaveAssinaturaCopia, CHAVE_COPIA } from './copia-contas.js';
@@ -27,7 +28,7 @@ const PORTA = Number(process.env.PORT || 2567);
 const TICK = 1 / 20;
 // Limite de mensagens por jogador (balde que enche 90 por segundo, guarda até 150; a posição sozinha usa 20).
 // O jogo normal manda bem menos; quem passa disso tem o excesso ignorado. O que grava na conta custa mais.
-const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5 } };
+const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5, bug: 60 } };
 // O robô de testes (ferramentas/robo/robo.mjs, André 2026-11-14) joga como um jogador, mas nunca negocia, nunca compra
 // terreno, não conversa e não convida ninguém: assim não estraga a economia nem o jogo de quem joga de verdade
 // ações que tiram a entrada protegida (ENTRADA_SEGURA): quem já faz alguma coisa já está jogando
@@ -42,6 +43,11 @@ const salas = new Set(); // salas abertas (para tirar da sala quem apagou a cont
 // nível (server/medidor.js). Nada muda no jogo. Os números saem só com o crachá, no /npcs.json (jogadores).
 const medidor = new Medidor(path.resolve(process.env.DADOS || 'dados', 'medidor-jogadores.json'));
 setInterval(() => { try { medidor.passo([...salas].map((s) => s.sim)); } catch (e) { console.error('Medidor: o passo falhou', e.message); } }, 1000).unref?.();
+// alarmes do servidor (André 2026-12-09: "A1 e a 2 para agora"): missão parada, bot preso ou caído em laço, item que some,
+// corrida e caravana sem andar, e o Reportar bug das Configurações (server/alarmes.js). Só lê o mundo a cada 5 s; os números
+// saem só com o crachá, no /npcs.json (alarmes, bugs), para o relatório das 9h
+const alarmes = new Alarmes();
+setInterval(() => { try { alarmes.passo([...salas].map((s) => s.sim)); } catch (e) { console.error('Alarmes: o passo falhou', e.message); } }, ALARMES.passoS * 1000).unref?.();
 // a conta já está jogando (ligada agora) em alguma sala, por outro aparelho (outra sessão de login: cada aparelho tem a
 // sua). O próprio aparelho com um socket velho que o servidor ainda não viu cair não conta: esse sai como sempre saiu
 const contaLigadaEmOutro = (id, sessao) => [...salas].some((s) => s.clients.some((c) => c.auth?.id === id && !c.userData?.painel && c.userData?.sessao !== sessao)); // o painel do clã não é "outro aparelho"
@@ -77,6 +83,7 @@ const contas = CLIENT_ID ? new Contas({ pasta: path.resolve(process.env.DADOS ||
 // a Casa do Comércio (shared/leilao.js; história v2, Entrega 3): um leilão só para todas as salas, guardado no banco
 const leilao = new Leilao(contas?.lerMundo('leilao'));
 // teleportes de bot do dia (relatório das 9h, shared/regra-bot.js): sobrevivem ao reinício (tabela mundo)
+if (contas) { alarmes.carregar(contas.lerMundo('alarmes_dia'), contas.lerMundo('bugs_relatados')); setInterval(() => { try { const est = alarmes.paraSalvar(); if (est) contas.gravarMundo('alarmes_dia', est); } catch (e) { console.error('alarmes_dia', e.message); } }, 60e3).unref?.(); } // os alarmes do dia e os bugs reportados sobrevivem ao reinício (tabela mundo)
 if (contas) { carregarTeleportes(contas.lerMundo('teleportes_bot')); setInterval(() => { try { const est = teleportesParaSalvar(); if (est) contas.gravarMundo('teleportes_bot', est); } catch (e) { console.error('teleportes_bot', e.message); } }, 60e3).unref?.(); }
 // avisos do painel do clã no celular (Web Push): a chave nasce sozinha e fica na tabela mundo
 const push = contas ? new Push({ ler: (k) => contas.lerMundo(k), gravar: (k, v) => contas.gravarMundo(k, v) }) : null;
@@ -442,6 +449,13 @@ class SalaClareira extends Room {
     // lentidao.gd) e manda; aqui junta o que o servidor sabia na hora (pior passo dos últimos ~3 s, maior silêncio de
     // posição desse celular) e guarda para ver em /lentidao. Só números, sem nome nem conta.
     this.ouvir('lentidao', (c, e) => guardarLentidao(c, e, this));
+    // Reportar bug (Configurações > Ajustes, André 2026-12-09): a foto do momento fica no servidor (server/alarmes.js); um a
+    // cada 20 s e 10 por dia por conta. Do app vêm só números (FPS, ping, modelo, versão); nada digitado
+    this.ouvir('bug', (c, m) => {
+      const r = alarmes.bug(this.sim, c, m, { passoMs: carga.ms, picoMs: carga.pico, salas: salas.size });
+      if (r) this.sim.evento({ t: 'aviso', para: c.sessionId, texto: r });
+      if (r === BUG_OK && contas) try { contas.gravarMundo('bugs_relatados', alarmes.bugsParaSalvar()); } catch (e) { console.error('bugs_relatados', e.message); }
+    });
     // medidor de ping: devolve na hora o número que o jogo mandou (o jogo mede quanto tempo levou a volta)
     // e o pior passo do servidor nos últimos ~3 s (app Godot: aviso "Servidor lento" no lugar do ping; André 2026-11-12)
     // e o atraso a mais na subida desse ping (medirSubida, 2026-12-09): o app junta com a volta e separa subida de descida
@@ -508,6 +522,7 @@ class SalaClareira extends Room {
       if (!!c.userData.painel !== (tipo === 'painel')) return; // painel do clã só manda 'painel'; o jogo nunca manda 'painel'
       if (c.auth?.robo && ROBO_NAO.has(tipo) && !(tipo === 'time' && m?.acao === 'sozinho')) return; // robô de testes: não mexe na economia nem fala com ninguém (seguir sozinho na etapa de time pode)
       if (SOLTAM_ENTRADA.has(tipo)) this.sim.soltarEntrada(c.sessionId);
+      try { alarmes.comando(c, tipo, m, this.sim); } catch { /* o anel das últimas ações (server/alarmes.js) nunca segura a mensagem */ }
       // mensagem que dá erro não derruba a sala nem desconecta ninguém (André 2026-11-07: "Usar" na bancada desconectava)
       try { const r = fn(c, m); if (r && typeof r.catch === 'function') r.catch((e) => console.error(`mensagem ${tipo} deu erro:`, e)); } catch (e) { console.error(`mensagem ${tipo} deu erro:`, e); }
     });
@@ -530,6 +545,7 @@ class SalaClareira extends Room {
     const eventos = this.sim.passo(TICK);
     const tMedidor = partes.abrir();
     medidor.eventos(this.sim, eventos); // medidor: o que caiu dos monstros para cada jogador de gente (só lê)
+    alarmes.eventos(this.sim, eventos); // alarmes: os avisos de cada jogador de gente, para o Reportar bug (só lê)
     if (GEMEOS) guardarGemeos(this, eventos); // teste dos gêmeos (ferramentas/robo-leve): só com ROBO_TESTE, nunca na Oracle
     partes.fechar('medidor', tMedidor);
     const foto = this.sim.foto(true); // os monstros só montados para quem precisa (Simulacao.foto: preguica; o mesmo envio)
@@ -1427,7 +1443,8 @@ app.get('/npcs.json', async (req, res) => {
   let clasNpc; if (cracha) try { clasNpc = [...salas].map((s2) => s2.sim).find((s2) => s2.clasNpc)?.retratoClasNpc?.() || null; } catch (e) { clasNpc = { erro: e.message }; }
   // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes() } : {}) });
+  // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmes.relatorio(), bugs: alarmes.bugsRelatorio() } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow

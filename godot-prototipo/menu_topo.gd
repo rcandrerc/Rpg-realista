@@ -44,6 +44,7 @@ var _confirmar_apagar := false # Conta > Apagar personagem: segunda tela pedindo
 # missões desligadas (André 2026-11-27, MISSOES_LIGA em shared/dados.js, habilidades.json historia.liga): o ícone some
 var itens_vis: Array = ITENS
 var _confirmar_reset := "" # só a conta do André: "partida" ou "missoes" pedindo o segundo toque
+var _bug_ms := -100000 # o último Reportar bug (um a cada 20 s, como no servidor)
 var _apagando := false
 # configurações
 var volume := 100.0 # 0..100 (volume geral do jogo)
@@ -663,6 +664,9 @@ func montar_config() -> void:
 	_add(_botao("Créditos e direitos", func():
 		aberta = "creditos"
 		montar(), false))
+	# Reportar bug (André 2026-12-09): um toque e o servidor grava a foto do momento (hora, lugar, time, missão, as últimas
+	# ações suas e dos bots por perto; server/alarmes.js). Daqui vão só números do aparelho, nada digitado
+	_add(_botao_bug())
 	conteudo = dir
 	_qualidade_grafica()
 	_resets_teste() # na coluna da direita: embaixo da esquerda ficava cortado no celular (André 2026-11-24, versão 3156)
@@ -762,6 +766,53 @@ func _caber() -> void:
 	var k := minf(1.0, alto / maxf(1.0, caixa.size.y))
 	caixa.pivot_offset = caixa.size * 0.5
 	caixa.scale = Vector2(k, k)
+
+# o botão Reportar bug: o padrão dos botões do menu com o ícone do correio (sem ícone novo)
+func _botao_bug() -> Button:
+	var b := _botao("Reportar bug", _reportar_bug, false)
+	b.icon = Menu.icone_tex("correio")
+	b.expand_icon = false
+	b.add_theme_constant_override("icon_max_width", 24)
+	return b
+
+func _reportar_bug() -> void:
+	if not m.on():
+		m.hud.aviso("Entre no jogo online para reportar um bug")
+		return
+	var agora := Time.get_ticks_msec()
+	if agora - _bug_ms < 20000:
+		m.hud.aviso("Espere um pouco para reportar de novo")
+		return
+	_bug_ms = agora
+	m.rede("bug", _dados_bug())
+	fechar() # o aviso "Bug registrado" do servidor aparece no jogo
+
+# o que o app sabe e o servidor não: FPS, ping, aparelho, versão, gráficos e onde o herói está na tela (o servidor
+# compara com o lugar dele: herói fora do lugar é um bug também). Só números e nomes curtos (server/alarmes.js limparCliente)
+func _dados_bug() -> Dictionary:
+	var d := {"fps": Engine.get_frames_per_second()}
+	if m.online and m.online.rede and m.online.rede.ping_ms >= 0:
+		d.ping = int(m.online.rede.ping_ms)
+	if m.heroi:
+		var p: Vector3 = m.heroi.global_position
+		d.x = snappedf(p.x, 0.1)
+		d.y = snappedf(p.y, 0.1)
+		d.z = snappedf(p.z, 0.1)
+	if m.lentidao:
+		var e := {}
+		m.lentidao._aparelho(e)
+		d.ap = str(e.get("ap", ""))
+		d.inst = str(e.get("inst", ""))
+	if m.grafico:
+		d.q = int(m.grafico.nivel)
+		d.au = int(m.grafico.degrau) if m.grafico.auto else -1
+	var v := str(ProjectSettings.get_setting("aethra/atualizacao/base", ""))
+	var est := ConfigFile.new()
+	if est.load("user://atualizacao/estado.cfg") == OK and str(est.get_value("pacote", "base", "")) == v:
+		v = str(est.get_value("pacote", "versao", v))
+	if v != "":
+		d.v = v.substr(0, 20)
+	return d
 
 # Chave IA dos NPCs (André 2026-11-12): ativar a conversa com a Cecília e o Dario também aqui, sem precisar achar eles.
 # É o mesmo "Ativar conversa com IA" de Multijogador > Amigos virtuais (que continua lá): cria a chave grátis no Groq
