@@ -36,6 +36,7 @@ import { Leilao, LEILAO, TIPOS_LEILAO, anuncioParaApp } from './leilao.js'; // a
 import { LeilaoBots } from './leilao-bots.js'; // os bots no leilão (André 2026-11-21)
 import { Kit, pedidosDaEtapa, soNoMar, gMissao } from './kit.js'; // missão nunca trava por falta de item (André 2026-11-12)
 import { Plantio } from './plantio.js'; // árvores plantadas pelos jogadores (André 2026-11-16)
+import { ArvoresAdmin } from './arvores-admin.js'; // "Editar árvores": só a conta do André marca zonas (André 2026-12-09)
 import { Diarias } from './diarias.js'; // missões diárias (André 2026-11-16)
 import { Cla } from './cla.js'; // clã e recrutas (André 2026-11-22)
 import { Base, VISUAL_BASE } from './base.js'; // base do clã (André 2026-11-22)
@@ -521,6 +522,7 @@ export class Simulacao {
     this.minas = new Map((mapa.mina || []).map((z) => [z.id, z]));
     this.veiosComuns = new Map();
     this.iniciarPlantio(); // árvores plantadas pelos jogadores (shared/plantio.js)
+    this.iniciarArvAdmin(); // "Editar árvores" (shared/arvores-admin.js)
     this.packsChao = []; // packs largados no chão (shared/transporte.js)
     this.spots = this.criarSpots(); // spots de pesca (PESCA.spots): cada vaga nasce num lago, dura e volta noutro lugar
     // Vila dos Lotes (construção e fazenda): dono, peças e horta de cada lote. O servidor põe o que está salvo
@@ -1286,7 +1288,7 @@ export class Simulacao {
   // Manda para o próprio jogador o progresso e os números do herói (o menu do personagem mostra)
   avisarProg(j) {
     const st = Object.fromEntries(Object.entries(j.st).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4]));
-    this.eventos.push({ t: 'prog', para: j.id, prog: j.prog, st, xpProx: xpProximo(j.prog.nivel), agora: Date.now(), hi: j.bot ? null : this.histInfo(j), di: j.bot ? null : this.diariasInfo(j), gu: j.bot ? null : this.guildaInfo(j), cl: j.bot ? null : this.claInfo(j), ...(j.testador && CONTA_TESTE.nivel ? { teste: true } : {}), ...(j.testador && CONTA_TESTE.missoes ? { testeMissoes: true } : {}), ...(j.testador && LIDERES_CLA.reset ? { testeReset: true } : {}), ...(j.testador && CONTA_TESTE.verClas ? { verClas: true } : {}) }); // hi: a etapa da história (app)
+    this.eventos.push({ t: 'prog', para: j.id, prog: j.prog, st, xpProx: xpProximo(j.prog.nivel), agora: Date.now(), hi: j.bot ? null : this.histInfo(j), di: j.bot ? null : this.diariasInfo(j), gu: j.bot ? null : this.guildaInfo(j), cl: j.bot ? null : this.claInfo(j), ...(j.testador && CONTA_TESTE.nivel ? { teste: true } : {}), ...(j.testador && CONTA_TESTE.missoes ? { testeMissoes: true } : {}), ...(j.testador && LIDERES_CLA.reset ? { testeReset: true } : {}), ...(j.testador && CONTA_TESTE.verClas ? { verClas: true } : {}), ...(j.testador && CONTA_TESTE.arvores ? { arvAdmin: true } : {}) }); // hi: a etapa da história (app)
     j.progSujo = true;
   }
   // O servidor grava na conta quem mudou (index.js chama de tempos em tempos e quando o jogador sai)
@@ -6106,6 +6108,7 @@ Object.assign(Simulacao.prototype, Reputacao); // reputação e Favor com outros
 Object.assign(Simulacao.prototype, Patente); // Patente de Guerra (André 2026-11-26, shared/patente.js)
 Object.assign(Simulacao.prototype, Kit);
 Object.assign(Simulacao.prototype, Plantio); // árvores plantadas (André 2026-11-16)
+Object.assign(Simulacao.prototype, ArvoresAdmin); // "Editar árvores" (André 2026-12-09)
 Object.assign(Simulacao.prototype, Diarias); // missões diárias (André 2026-11-16)
 Object.assign(Simulacao.prototype, Revanche); // revanche do líder de clã bot (shared/revanche.js)
 Object.assign(Simulacao.prototype, Cla); // clã e recrutas (André 2026-11-22, shared/cla.js)

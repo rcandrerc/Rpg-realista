@@ -43,6 +43,7 @@ const Trabalho = preload("res://trabalho.gd")
 const NadoCrawl = preload("res://nado_crawl.gd") # braçada de crawl por cima do nado do Mixamo (André 2026-11-15)
 const Pesca = preload("res://pesca.gd")
 const Plantio = preload("res://plantio.gd") # árvores plantadas pelos jogadores (André 2026-11-16)
+const ArvoresAdmin = preload("res://arvores_admin.gd") # "Editar árvores", só a conta do André (2026-12-09)
 const Transporte = preload("res://transporte.gd") # FASE 1: packs e transportes do Quimera
 const Cenario = preload("res://cenario.gd") # ruínas, rochedos, troncos caídos e mato da mata (2026-11-03)
 var cenario # cenario.gd
@@ -146,6 +147,7 @@ var vila_no: Node3D # a vila (vila.glb): de onde sai a pedra dos veios
 var trabalho # trabalho.gd: estamina, veios, coleta e criação (Parte 3 do Quimera)
 var transporte # transporte.gd: packs, carrinho, barquinho e navio mercante (FASE 1, cópia do Quimera)
 var plantio # plantio.gd: árvores plantadas pelos jogadores (muda, jovem, adulta), André 2026-11-16
+var arvores_admin # arvores_admin.gd: "Editar árvores" (só a conta do André, 2026-12-09)
 var pesca # pesca.gd: pescaria igual à do Quimera (André 2026-11-08): botão Pescar, vara, boia, linha e a briga
 
 # ---------- herói ----------
@@ -582,6 +584,9 @@ func _ready() -> void:
 	cerca_base = CercaBase.new(self)
 	add_child(cerca_base)
 	hud.construcao = construcao
+	arvores_admin = ArvoresAdmin.new(self) # "Editar árvores" (só a conta do André): o dedo da direita pinta o chão
+	add_child(arvores_admin)
+	hud.arvores_admin = arvores_admin
 	hud.tocou.connect(construcao.tocou_tela) # modo construção: tocar no chão leva a mira para lá
 	editar_hud = EditarHud.new(self) # por último: lê o layout guardado e passa para todos os elementos
 	add_child(editar_hud)
@@ -2948,7 +2953,7 @@ func copas_da_mata_na_frente(dt := 0.016) -> void:
 	var tapam := {}
 	for pos in vistas:
 		var c = arvores_mata.get(pos)
-		if c == null or c.get("caida", false): # derrubada (queda_arvore.gd): ela mesma cuida da cópia e de crescer de novo
+		if c == null or c.get("caida", false) or c.get("adm", false): # derrubada (queda_arvore.gd): ela mesma cuida da cópia e de crescer de novo; adm: escondida na prévia do "Editar árvores"
 			continue
 		var s: float = c.s
 		var perto_cam: bool = Vector2(a.x, a.z).distance_to(pos) < 2.5 + 0.32 * s

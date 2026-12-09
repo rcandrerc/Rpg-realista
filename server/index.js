@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
 import wsTransport from '@colyseus/ws-transport';
-import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA } from '@rpg/shared';
+import { Simulacao, MAPA_CLAREIRA, GOOGLE_CLIENT_ID, retTerreno, LOTES_ANTIGOS, AMIGOS, CHAT, AMIGOS_VIRTUAIS, RIVAIS, npcNoMundo, xpOfflineNpc, nomeValido, MUNDO_SEMPRE, REINICIO, Leilao, LEILAO, LEILAO_BOT, TIPOS_LEILAO, anuncioParaApp, nomeItem, ehEquip, RARIDADES, estadoTomo, COR_TOMO, CAIXA, lancarCaixa, resumoCaixa, LEVE, moralAgora, TIME, relatorioTeleportes, teleportesParaSalvar, carregarTeleportes, CLA, ARVORES_ADMIN } from '@rpg/shared';
 import { Contas, verificadorGoogle, roboCel, roboCarga, ROBO, ROBO_MAGO } from './contas.js';
 import { Medidor } from './medidor.js'; // medidor de grind dos jogadores (André 2026-11-28)
 import { Visao } from './visao.js';
@@ -27,7 +27,7 @@ const PORTA = Number(process.env.PORT || 2567);
 const TICK = 1 / 20;
 // Limite de mensagens por jogador (balde que enche 90 por segundo, guarda até 150; a posição sozinha usa 20).
 // O jogo normal manda bem menos; quem passa disso tem o excesso ignorado. O que grava na conta custa mais.
-const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5 } };
+const LIMITE = { porSeg: 90, max: 150, custo: { leveIr: 60, leveIrRecurso: 60, leveMapa: 30, amiga: 3, build: 20, visual: 20, aparencia: 10, mudarAparencia: 30, mudarVisual: 30, pronto: 20, barra: 10, atributo: 5, atributos: 5, item: 5, coletar: 5, criar: 5, lote: 10, construir: 5, desmontar: 5, horta: 3, plantarArvore: 3, arvAdmin: 5, diaria: 3, troca: 3, fabricar: 5, bau: 3, forno: 3, matcla: 3, amigo: 3, time: 3, chat: 10, leilao: 5, lentidao: 5 } };
 // O robô de testes (ferramentas/robo/robo.mjs, André 2026-11-14) joga como um jogador, mas nunca negocia, nunca compra
 // terreno, não conversa e não convida ninguém: assim não estraga a economia nem o jogo de quem joga de verdade
 // ações que tiram a entrada protegida (ENTRADA_SEGURA): quem já faz alguma coisa já está jogando
@@ -225,6 +225,7 @@ class SalaClareira extends Room {
       if (!contas.lerMundo('base_mudancas_teste_v1')) { let n = 0; for (const B of Object.values(this.sim.basesCla || {})) if (B.k[0] === 'j' && B.nomeDono === 'Yukmei') { B.livres = 6; n++; } if (n) this.sim.salvarBases(); contas.gravarMundo('base_mudancas_teste_v1', { t: Date.now(), n }); console.log(`base do clã: ${n} base(s) com 6 mudanças grátis`); }
     }
     if (contas) this.sim.carregarPlantio(contas.lerMundo('plantadas')); // árvores plantadas pelos jogadores (shared/plantio.js)
+    if (contas) this.sim.carregarArvAdmin(contas.lerMundo('arvores_admin')); // "Editar árvores" (shared/arvores-admin.js)
     if (contas) this.sim.carregarPacksBase(contas.lerMundo('packs_base')); // packs guardados na terra do clã (André 2026-11-23: não somem)
     if (contas) this.sim.carregarVeios(contas.lerMundo('veios')); // árvores cortadas e veios batidos: o tempo de voltar continua depois do reinício
     // leilão: o mesmo em todas as salas; mudou, grava. Vendeu: avisa o dono, esteja em que sala estiver
@@ -401,6 +402,8 @@ class SalaClareira extends Room {
     this.ouvir('matcla', (c) => { const j = this.sim.jogadores.get(c.sessionId); if (j) this.sim.enviarMatCla(j); });
     // árvores plantadas (André 2026-11-16): semente da Rosa numa área de plantio ou no terreno (shared/plantio.js)
     this.ouvir('plantarArvore', (c, m) => { if (m && typeof m.s === 'string' && m.s.length < 16) this.sim.plantarArvore(c.sessionId, { s: m.s, x: Number(m.x), z: Number(m.z) }); });
+    // "Editar árvores" (André 2026-12-09): só a conta dele; o sim confere (shared/arvores-admin.js)
+    this.ouvir('arvAdmin', (c, m) => { if (m && (m.acao === 'ver' || m.acao === 'marcar')) this.sim.arvoreAdmin(c.sessionId, { acao: m.acao, q: m.q }); });
     this.ouvir('horta', (c, m) => { if (m && typeof m.acao === 'string' && typeof m.c === 'string' && m.c.length < 12) this.sim.horta(c.sessionId, { acao: m.acao, c: m.c, s: typeof m.s === 'string' ? m.s.slice(0, 16) : '' }); });
     this.ouvir('atributo', (c, k) => { if (typeof k === 'string') this.sim.distribuirAtributo(c.sessionId, k); });
     this.ouvir('atributos', (c, m) => this.sim.distribuirAtributos(c.sessionId, m)); // + e − no menu, aplica no Confirmar
@@ -491,6 +494,7 @@ class SalaClareira extends Room {
     for (const id of this.sim.npcsParaApagar()) contas.apagarMundo('npc:' + id); // recrutas que saíram de vez (Resetar partida)
     { const v = this.sim.veiosParaSalvar(); if (v) contas.gravarMundo('veios', v); } // árvores cortadas e veios batidos (só quando mudou)
     { const v = this.sim.plantioParaSalvar(); if (v) contas.gravarMundo('plantadas', v); } // árvores plantadas (só quando mudou)
+    { const v = this.sim.arvAdminParaSalvar(); if (v) contas.gravarMundo('arvores_admin', v); } // "Editar árvores" (só quando mudou)
     { const v = this.sim.packsBaseParaSalvar(); if (v) contas.gravarMundo('packs_base', v); } // packs na terra do clã (só quando mudou)
     salvarTimes();
   }
@@ -1351,6 +1355,8 @@ setInterval(() => {
   for (const d of dias.slice(0, Math.max(0, dias.length - CAIXA.dias))) delete livroCaixa[d];
   fs.writeFile(CAIXA_ARQ, JSON.stringify(livroCaixa), () => {});
 }, 60e3).unref();
+// marcas do "Editar árvores" (só posições de quadrados; ferramentas/arvores-admin/aplicar.mjs lê e vira PR)
+app.get('/arvores-admin.json', (_req, res) => res.json({ ate: ARVORES_ADMIN.ate, marcas: (contas && contas.lerMundo('arvores_admin')) || [] }));
 app.get('/economia.json', (_req, res) => res.json(resumoCaixa(livroCaixa)));
 app.get('/economia', (_req, res) => res.type('html').send(paginaEconomia(resumoCaixa(livroCaixa))));
 function paginaEconomia(r) {

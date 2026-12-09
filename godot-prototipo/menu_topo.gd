@@ -662,6 +662,7 @@ func montar_config() -> void:
 	conteudo = dir
 	_qualidade_grafica()
 	_resets_teste() # na coluna da direita: embaixo da esquerda ficava cortado no celular (André 2026-11-24, versão 3156)
+	_admin_arvores()
 	conteudo = principal
 
 # Só na conta do André (André 2026-11-24: "um reset da partida... e põe um reset de missões também, mas separado; coloca os
@@ -695,6 +696,16 @@ func _resets_teste() -> void:
 		_add(_botao("Resetar missões", func():
 			_confirmar_reset = "missoes"
 			montar(), false, true))
+
+# "Editar árvores" (André 2026-12-09): só na conta dele. Fecha o menu e abre o modo de pintar o chão (arvores_admin.gd).
+func _admin_arvores() -> void:
+	if m.P == null or not m.P.arv_admin or m.arvores_admin == null:
+		return
+	_texto("Admin (só na sua conta)", Menu.OURO_CLARO, 17)
+	_texto("Marque no chão onde pôr ou tirar árvores. Elas entram para todos na próxima atualização.", Menu.TEXTO, 14)
+	_add(_botao("Editar árvores", func():
+		fechar()
+		m.arvores_admin.abrir()))
 
 # abas de Configurações (André 2026-11-16): Ajustes e Conta. A escolhida fica dourada, como no Idioma.
 func _abas_config() -> void:

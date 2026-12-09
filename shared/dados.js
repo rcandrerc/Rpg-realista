@@ -1479,7 +1479,8 @@ export const COMBATE_TESTE = { base: 64, ref: 128, arma: 2.5, armadura: [0.5, 1,
 // "Skills −1/+1"/"Zerar skills" (Simulacao.skillTeste). Só a conta dele (j.testador); clã, ouro, itens, baús e recrutas ficam.
 // André 2026-12-03 ("quero jogar agora como se fosse um jogador normal, sem esses botões"; remoção aprovada): nivel e missoes
 // desligados (Teste de nível, Skills −1/+1, Zerar skills, Voltar/Zerar missões somem e o servidor recusa). O código fica.
-export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+export const CONTA_TESTE = { aliados: true, nivel: false, paginas: false, devolver: '2026-11-11', missoes: false, verClas: true, arvores: true }; // verClas: "Ver clãs" (André 2026-12-01, shared/cla.js verClasBot)
+// arvores: "Editar árvores" (André 2026-12-09, shared/arvores-admin.js): só a conta dele marca zonas de pôr e tirar árvores
 // Devolução do bug da fornalha (André 2026-11-30, PR #1073: tirar mais de 50 da fornalha virava 1): só a conta dele (Yukmei),
 // uma vez por marca `v`. Vai para a mochila; o que não couber fica guardado e entra na próxima vez que ele entrar no jogo.
 // André 2026-12-03 ("não é pra acontecer isso de novo, caso eu resete"): desligada (v null). A marca ficava no progresso e o
@@ -7513,6 +7514,7 @@ export const tituloAtivo = (id) => { const c = TITULOS[id]?.cond; return !!c && 
 // quem está começando, dos galhos soltos no chão. O sorteio sai da posição (o mesmo do mapa v6), e cada árvore guarda o
 // número de antes (n): o id m<n> continua o mesmo (o que já estava cortado e gravado no banco não muda de árvore).
 export const NATIVAS = { pertoVila: 55, umEmPerto: 40, umEmLonge: 12 };
+const NUMERO_DA_ARVORE = new WeakMap(); // árvore de antes -> n (a orelha-de-pau de uma árvore tirada pelo "Editar árvores" sai junto)
 {
   const vilas = [{ x: 0, z: 0, r: 34 }, ...VILAS_TERRENO.map((V) => ({ x: V.area.x, z: V.area.z, r: Math.max(V.area.rx, V.area.rz) }))];
   const fica = (a) => {
@@ -7523,7 +7525,7 @@ export const NATIVAS = { pertoVila: 55, umEmPerto: 40, umEmLonge: 12 };
   // Rio Claro (2026-11-16): a vila nova é maior e empurra as árvores de perto para outro lugar; o sorteio acima sai da
   // posição, então estas 18 (as que ficavam antes) seguem no mapa, só um pouco mais para fora (nada some)
   const ficamRio = new Set([6538,6595,6599,6600,6602,6737,6738,6849,6852,6893,6988,6993,7213,7214,7292,7293,7537,7738]);
-  MAPA_CLAREIRA.mata.forEach((a, n) => { if (fica(a) || ficamRio.has(n)) { nativas.push({ ...a, n }); vivas.add(a); } });
+  MAPA_CLAREIRA.mata.forEach((a, n) => { NUMERO_DA_ARVORE.set(a, n); if (fica(a) || ficamRio.has(n)) { nativas.push({ ...a, n }); vivas.add(a); } });
   NATIVAS.antes = MAPA_CLAREIRA.mata.length;
   MAPA_CLAREIRA.mata = nativas;
   // orelha-de-pau grudada em árvore que saiu ficava flutuando no ar (André 2026-11-16): sai junto com a árvore.
@@ -7617,6 +7619,31 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
       break busca;
     }
   }
+}
+
+// "Editar árvores" (André 2026-12-09: "marcava a região que eu queria e ali já ficava definido a árvore para sempre"):
+// só a conta do André pinta no jogo quadrados de 4 m de pôr (pouca, média ou muita) e de tirar árvore (shared/arvores-admin.js
+// guarda no servidor). Depois ferramentas/arvores-admin/aplicar.mjs transforma as marcas em árvores aqui (PR, opção B
+// escolhida por ele): por = "x,z,s,ry,v;..." no fim da mata (o número n continua depois de todas, então nenhum id m<n>
+// muda); tirar = números n das árvores que saem (nativas, novas, das cidades ou as próprias de pôr). ate = hora (ms) da
+// última marca já aplicada: o servidor apaga as marcas até ela ao ligar. dens = chance de árvore por quadrado.
+export const ARVORES_ADMIN = { quadrado: 4, area: 400, max: 20000, dens: { 1: 0.3, 2: 0.55, 3: 0.9 }, folga: 3.4, ate: 0,
+  por: '',
+  tirar: '' };
+{
+  const G = gradeDoMundo(), A = ARVORES_ADMIN, base = NATIVAS.antes + NATIVAS.novas + NATIVAS.cidades;
+  if (A.por) A.por.split(';').forEach((t, j) => {
+    const [x, z, s, ry, v] = t.split(',').map(Number), y = G ? alturaMundo(G, x, z) : 0;
+    MAPA_CLAREIRA.mata.push({ x, z, s, ry, v, ...(y !== 0 ? { y: +y.toFixed(2), mundo: true } : {}), n: base + j, adm: 1 });
+  });
+  A.novas = A.por ? A.por.split(';').length : 0;
+  const fora = new Set(A.tirar ? A.tirar.split(',').map(Number) : []);
+  if (fora.size) {
+    MAPA_CLAREIRA.mata = MAPA_CLAREIRA.mata.filter((t) => !fora.has(t.n));
+    const C = MAPA_CLAREIRA.cenario; // a orelha-de-pau da árvore que saiu não fica flutuando
+    C.enfeites = C.enfeites.filter((e) => !ORELHA_DA_ARVORE.has(e) || !fora.has(NUMERO_DA_ARVORE.get(ORELHA_DA_ARVORE.get(e))));
+  }
+  A.fora = fora.size;
 }
 
 // Árvores plantadas (André 2026-11-16, entrega 3; regras em shared/plantio.js). Semente só na loja da Rosa; sem regar,

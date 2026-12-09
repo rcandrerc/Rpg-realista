@@ -74,6 +74,7 @@ var menu_topo # menu_topo.gd: toque nos ícones do canto de cima não vira joyst
 var minimapa # minimapa.gd: toque no minimapa abre o mapa completo (não vira câmera)
 var construcao # construcao.gd: toque na barra do modo construção (e na janela de compra) não vira joystick nem câmera
 var troca # troca.gd: o cartão do pedido de troca não vira joystick nem câmera
+var arvores_admin # arvores_admin.gd: "Editar árvores" aberto, o dedo do lado direito pinta o chão (só a conta do André)
 var missao # missao_ativa.gd: o cartão da missão ativa (e o "Ir para") não vira joystick nem câmera
 var buffs # buffs.gd: tocar num ícone de buff/debuff abre a dica (não vira joystick nem câmera)
 const PAINEL := Rect2(18, 14, 330, 104) # tocar aqui abre o menu do personagem; segurar abre o modo de editar a interface
@@ -526,6 +527,13 @@ func _input(ev: InputEvent) -> void:
 			return
 		if ev.pressed and troca and troca.cobre(ev.position): # cartão do pedido de troca (troca.gd)
 			return
+		if ev.pressed and arvores_admin and arvores_admin.ativo: # "Editar árvores": barra e botões; do lado direito, o dedo pinta
+			if arvores_admin.cobre(ev.position):
+				return
+			if ev.position.x >= _tela.size.x * 0.42 and not ("arv" in _toques.values()):
+				_toques[ev.index] = "arv"
+				arvores_admin.arrasto(ev.position, 0)
+				return
 		if ev.pressed and missao and missao.cobre(ev.position): # cartão da missão ativa (missao_ativa.gd)
 			return
 		if ev.pressed and festa and festa.atalho(ev.position): # "+N PONTOS" da janelinha de nível: abre a aba Status (festa.gd)
@@ -585,6 +593,10 @@ func _input(ev: InputEvent) -> void:
 				if construcao:
 					construcao.arrasto(ev.position, 2)
 				return
+			if o == "arv":
+				if arvores_admin:
+					arvores_admin.arrasto(ev.position, 2)
+				return
 			var ini = _inicio.get(ev.index)
 			_inicio.erase(ev.index)
 			if ini != null and (o == "joy" or o == "cam") and Time.get_ticks_msec() - int(ini[1]) < 350 and ev.position.distance_to(ini[0]) < 22.0:
@@ -606,6 +618,9 @@ func _input(ev: InputEvent) -> void:
 		if o == "sel":
 			if construcao:
 				construcao.arrasto(ev.position, 1)
+		elif o == "arv":
+			if arvores_admin:
+				arvores_admin.arrasto(ev.position, 1)
 		elif o == "joy":
 			_joy_dedo = ev.position
 			if trava and ev.index == _trava_dedo:

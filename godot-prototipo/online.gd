@@ -1620,6 +1620,10 @@ func evento(ev: Dictionary) -> void:
 			if m.reforco:
 				m.reforco.do_servidor(ev)
 			return
+		"arvAdmin": # "Editar árvores": as marcas (só a conta do André, arvores_admin.gd)
+			if m.arvores_admin:
+				m.arvores_admin.do_servidor(ev)
+			return
 		"clasVer": # "Ver clãs": os clãs bot e os membros (só a conta do André, menu.gd clas_ver)
 			if m.menu:
 				m.menu.clas_ver(ev)

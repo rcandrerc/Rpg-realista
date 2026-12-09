@@ -3269,7 +3269,7 @@ func _process_parte(dt: float) -> void:
 	var hp: Vector3 = m.heroi.position
 	var vivo: bool = m.h.morto <= 0.0
 	var livre := ativo or comprando
-	m.hud.modo_construcao = livre
+	m.hud.modo_construcao = livre or (m.arvores_admin != null and m.arvores_admin.ativo) # "Editar árvores" também some os botões de luta
 	m.hud.arrastar_terreno = comprando or _area_ok()
 	# FASE 3: as terras de agora são a vila onde o herói está (fora da compra; comprando, ficam as mesmas)
 	if not livre and not vilas.is_empty():
