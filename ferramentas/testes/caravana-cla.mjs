@@ -64,6 +64,9 @@ ok(K.entregues === K.feitos && K.entregues > 0, `os recrutas entregaram tudo (${
 s.caravanaClaNpc(C, E, L, s.amigosIa);
 ok(!E.car && E.cofre === cofre0 + K.ouro - gastoCofre && K.ouro > 0, `ouro no cofre do clã (+${K.ouro}, sementes -${gastoCofre})`);
 ok(E.rotas?.[K.A + '>' + K.B]?.r?.at(-1) === 1, 'a rota ficou na memória como boa');
+{ const S = s.statsRotasNpc(E).find((r) => r.rota === K.A + '>' + K.B); // contador por rota (André 2026-12-09, só medir)
+  ok(S && S.ini >= 1 && S.feitos === K.feitos && S.ent === K.entregues && S.ouro === K.ouro && S.rou === 0 && S.mortes === 0 && /^[SCIA]{2}$/.test(S.zona), `contador da rota: ${JSON.stringify(S)}`);
+  const rt = s.retratoClasNpc().find((o) => o.id === C.id); ok(rt.rotasStats.length >= 1 && rt.comb && 'alcance' in rt.comb, 'o diagnóstico mostra o contador e o combustível'); }
 ok(contar(L.prog.mochila, 'carrinho') === 1, 'o carrinho voltou para a mochila do líder');
 ok(membros().every((x) => !x.amiga.ia.caravana), 'os recrutas saíram da caravana');
 
