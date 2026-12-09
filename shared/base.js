@@ -9,7 +9,7 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE } from './dados.js';
+import { BASE_NEVOA, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
@@ -452,15 +452,15 @@ export const Base = {
   moverBase(j, aviso, onde) {
     const c = j.prog.cla, B = this.baseDe(j); if (!c || !B) return aviso('O clã ainda não tem base');
     if (j.morto || j.criando) return;
-    const M = B_().mudar, dia = 86400000, n = B.mudou | 0, livre = (B.livres | 0) > 0; // livres: mudanças grátis dadas à mão (André 2026-11-23, para testes: "só dessa vez")
-    if (n > 0 && !livre && B.mudouEm && Date.now() - B.mudouEm < M.dias * dia) {
+    const M = B_().mudar, dia = 86400000, n = B.mudou | 0, livre = (B.livres | 0) > 0, hoje = this.mudarLivreHoje(j); // livres: mudanças grátis dadas à mão (André 2026-11-23, para testes: "só dessa vez")
+    if (n > 0 && !livre && !hoje && B.mudouEm && Date.now() - B.mudouEm < M.dias * dia) {
       const falta = M.dias * dia - (Date.now() - B.mudouEm), d = Math.floor(falta / dia), h = Math.ceil((falta % dia) / 3600000);
       return aviso(`A base só pode mudar de novo em ${d ? d + ' d ' : ''}${h} h`);
     }
     const { x, z } = this.lugarPedidoBase(j, onde);
     if (x === B.x && z === B.z) return;
     const motivo = this.motivoLugarBase(j, x, z, B.raca, Object.values(this.basesCla).filter((o) => o.k !== B.k)); if (motivo) return aviso(motivo);
-    const custo = n > 0 && !livre ? M.ouro : 0;
+    const custo = n > 0 && !livre && !hoje ? M.ouro : 0;
     if (custo && (c.cofre | 0) < custo) return aviso(`Mudar a base custa ${custo} de ouro do cofre do clã (tem ${c.cofre | 0})`);
     c.cofre = (c.cofre | 0) - custo;
     const dx = x - B.x, dz = z - B.z;
@@ -474,7 +474,7 @@ export const Base = {
       this.avisarLote(L);
     }
     B.x = x; B.z = z;
-    if (n > 0 && livre) B.livres = (B.livres | 0) - 1; else { B.mudou = n + 1; B.mudouEm = Date.now(); }
+    if (hoje) { /* hoje: não gasta grátis nem põe espera */ } else if (n > 0 && livre) B.livres = (B.livres | 0) - 1; else { B.mudou = n + 1; B.mudouEm = Date.now(); }
     if (!B.livres) delete B.livres;
     this.logCla(c, `Base mudou para ${x}, ${z}` + (custo ? ` (${custo} de ouro)` : ' (grátis)'), custo ? -custo : 0);
     this.refazerSolidosLotes?.();
@@ -538,7 +538,8 @@ export const Base = {
     if (mudou) this.avisarBases();
   },
   // o que o painel do Clã mostra da base (null: ainda não fundou)
-  baseInfo(j) { return this.baseInfoDe(this.baseDe(j), j.nome); },
+  baseInfo(j) { const I = this.baseInfoDe(this.baseDe(j), j.nome); if (I && this.mudarLivreHoje(j)) { I.mudar = 0; I.mudarEm = 0; } return I; },
+  mudarLivreHoje(j) { return !!j?.testador && Date.now() < MUDAR_BASE_LIVRE.ate; }, // grátis e sem espera só hoje, só a conta do André (MUDAR_BASE_LIVRE)
   // a base B no formato da aba Clã (o jogador; e o líder bot no "Ver clãs" do André, shared/cla.js claInfoBot)
   baseInfoDe(B, nomeLider) {
     if (!B) return null;
