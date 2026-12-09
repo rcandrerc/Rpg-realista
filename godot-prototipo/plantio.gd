@@ -35,11 +35,21 @@ func atualizar(lista: Array) -> void:
 # o chão mudou de altura (base do clã nivelada, base_cla.gd; André 2026-11-23: "as árvores também" voando): as árvores
 # plantadas dessa área descem ou sobem junto com o chão
 func chao_mudou(area: Rect2) -> void:
+	chao_mudou_areas([area])
+
+# várias áreas numa volta só (base_cla.gd _chao_das_bases: em volta de cada base e estrada que mudou; FPS parte 25)
+func chao_mudou_areas(areas: Array) -> void:
 	for id in arvores:
 		var no = arvores[id].get("no")
-		if no is Node3D and is_instance_valid(no) and area.has_point(Vector2(no.position.x, no.position.z)):
+		if no is Node3D and is_instance_valid(no) and _em_alguma(areas, Vector2(no.position.x, no.position.z)):
 			no.position.y = m.terreno.altura(no.position.x, no.position.z)
 			_acertar_y(arvores[id], no.position.y)
+
+static func _em_alguma(areas: Array, p: Vector2) -> bool:
+	for r: Rect2 in areas:
+		if r.has_point(p):
+			return true
+	return false
 
 # o coletável acompanha o chão: o corte só vale se a diferença de altura com o herói for menor que 1,5 m (trabalho.gd) e o
 # toco nasce na altura de o.pos (queda_arvore.gd). Sem isso a árvore da base nivelada ficava incortável e o toco flutuava.

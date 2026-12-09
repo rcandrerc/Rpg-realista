@@ -29,13 +29,23 @@ func do_servidor(ev: Dictionary) -> void:
 	if _montou and meu_novo == meu and amigas_novas == amigas and lista == bases:
 		return
 	_montou = true
+	# FPS parte 25 (2026-12-09): a base que veio igual à de antes guarda os sólidos e o pedido da vila de antes (a conta
+	# do id da vila escrevia as peças de todas as bases a cada aviso)
+	var antes := {}
+	for B in bases:
+		antes[str(B.k)] = B
 	bases = lista
 	meu = meu_novo
 	amigas = amigas_novas
-	var chao_mudou := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
-	_por_solidos()
-	_por_vilas()
-	_por_enfeites(chao_mudou) # só as bases que mudaram (o chão mudou: todas, as estacas e os nomes ficam no chão)
+	var iguais := {} # chave -> true: a base veio igual à de antes
+	for B in bases:
+		var k := str(B.k)
+		if antes.has(k) and antes[k] == B:
+			iguais[k] = true
+	var chao := _chao_das_bases() # antes de tudo: as peças e as estacas ficam no chão novo
+	_por_solidos(iguais)
+	_por_vilas(iguais)
+	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
 	_por_forja()
 	_tirar_arvores()
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
@@ -97,14 +107,20 @@ func _devolver_arvore(id: String, info: Dictionary) -> void:
 	var p: Vector2 = info.p
 	var T = m.get("trabalho")
 	var cortada: bool = T != null and T.queda != null and T.queda.caida(id) # cortada antes: o toco segue e ela volta no tempo dela
-	if m.arvores_mata.has(p) and not cortada:
+	if m.arvores_mata.has(p):
 		var c: Dictionary = m.arvores_mata[p]
-		for parte in ["tronco", "copa", "longe"]:
-			if c.has(parte):
-				c[parte][0].set_instance_transform(c[parte][1], c.t)
-		if m.leve:
-			m.leve.crescer(c, 1.0)
-		c.caida = false
+		# o chão mudou enquanto ela estava fora (a base nivelou o chão e depois saiu): ela volta na altura do chão de agora,
+		# a mesma conta de _arrumar_arvores, que pula as que estão fora (2026-12-09: voltava na altura do platô da base,
+		# boiando ou enterrada)
+		if c.has("h0"):
+			c.t.origin.y = float(c.y0) + m.terreno.altura_montanha(p.x, p.y) - float(c.h0)
+		if not cortada:
+			for parte in ["tronco", "copa", "longe"]:
+				if c.has(parte):
+					c[parte][0].set_instance_transform(c[parte][1], c.t)
+			if m.leve:
+				m.leve.crescer(c, 1.0)
+			c.caida = false
 	if m.mov != null and not info.mata.is_empty():
 		var k := Vector2i(floori(p.x / 6.0), floori(p.y / 6.0))
 		if not m.mov.mata.has(k):
@@ -178,7 +194,8 @@ func dist_bau() -> float:
 # Ronda 2026-12-08: os sólidos das bases saem do terreno.gd de uma vez só, pela marca "da_base". Antes era um erase por
 # sólido, e cada erase varria a lista inteira comparando dicionário (~1.100 sólidos x ~100 das bases: 30 ms no PC a cada
 # base que mudava). A ordem do resto fica a mesma e os das bases entram no fim, como antes
-func _por_solidos() -> void:
+var _sol_por := {} # chave da base -> os sólidos dela no terreno.gd (os mesmos enquanto a base vem igual)
+func _por_solidos(iguais := {}) -> void:
 	var T = m.terreno
 	if T == null:
 		return
@@ -186,23 +203,37 @@ func _por_solidos() -> void:
 		T.solidos.assign(T.solidos.filter(func(r): return not r.has("da_base")))
 		T.casas.assign(T.casas.filter(func(r): return not r.has("da_base")))
 	_sol.clear()
+	var por := {}
 	for B in bases:
-		for s in B.get("sol", []):
-			var r := {"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
-				"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true}
-			_sol.append(r)
+		var k := str(B.k)
+		var l = _sol_por.get(k) if iguais.has(k) else null
+		if l == null:
+			l = []
+			for s in B.get("sol", []):
+				l.append({"casa": true, "x": float(s.x), "z": float(s.z), "cos": float(s.cos), "sen": float(s.sen), "hw": float(s.hw), "hd": float(s.hd),
+					"sobe": float(s.get("sobe", 0.0)), "y1": float(s.y1), "base": float(s.get("base", 0.0)), "R": float(s.R), "da_base": true})
+		por[k] = l
+		_sol.append_array(l)
+	_sol_por = por
 	T.solidos.append_array(_sol)
 	T.casas.append_array(_sol)
 	T.solidos_mudaram()
 
 # cada base vira uma vila no vilas_mundo.gd (casas = prédios; o resto = enfeites). O id leva o lugar: a base que muda de
 # lugar (André 2026-11-22: "mudei a base e ela n foi") é outra vila, e a velha sai
-func _por_vilas() -> void:
+var _vila_por := {} # chave da base -> o pedido dela ao vilas_mundo (o mesmo enquanto a base vem igual)
+func _por_vilas(iguais := {}) -> void:
 	var V = m.get("vilas_mundo")
 	if V == null:
 		return
 	var lista: Array = []
+	var por := {}
 	for B in bases:
+		var k := str(B.k)
+		if iguais.has(k) and _vila_por.has(k):
+			por[k] = _vila_por[k]
+			lista.append(_vila_por[k])
+			continue
 		var casas: Array = []
 		var enfeites: Array = []
 		for p in B.get("pecas", []):
@@ -215,7 +246,9 @@ func _por_vilas() -> void:
 			else:
 				enfeites.append(p)
 		# o hash das peças no id: vão, muro ou torre mudou, a base é montada de novo
-		lista.append({"id": "base_%s_%d_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z), str(B.get("pecas", [])).hash() & 0xffffff], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites, "pedra": true})
+		por[k] = {"id": "base_%s_%d_%d_%d_%d" % [str(B.k), int(B.nv), int(B.x), int(B.z), str(B.get("pecas", [])).hash() & 0xffffff], "x": float(B.x), "z": float(B.z), "casas": casas, "enfeites": enfeites, "pedra": true}
+		lista.append(por[k])
+	_vila_por = por
 	V.por_bases(lista)
 
 # o salão de pedra de entrar (André 2026-12-01: "castelo gigantesco que eu não podia entrar"): paredes de pedra, vão da frente sem porta
@@ -360,17 +393,19 @@ func _muro_da_base(raiz: Node3D, B: Dictionary, C) -> void:
 # Ronda 2026-12-08: só a base que mudou é montada de novo. Antes, qualquer mudança (nível, recruta entrando num lote, a
 # taxa) apagava e montava o desenho de TODAS as bases: no PC 225-229 ms por mudança (agora 31-50 ms); no Poco, 3,1 s
 # numa base que mudou. A base que veio igual à que está montada fica como está (o salão até guarda a porta aberta); a que
-# mudou ou saiu sai, a nova entra, e o mato e os móveis do salão só se refazem nas áreas delas. Com o chão novo
-# (tudo = true) todas são montadas de novo, porque as estacas e os nomes ficam no chão
+# mudou ou saiu sai, a nova entra, e o mato e os móveis do salão só se refazem nas áreas delas. Com o chão novo, também
+# as que ficam onde a altura do chão mudou (chao.rets, de _chao_das_bases), porque as estacas e os nomes ficam no chão
+# (até a parte 25 de FPS, 2026-12-09, eram todas: ~370 ms no PC com 19 bases)
 var _montadas := {} # chave da base -> {"B": a base como veio do servidor, "raiz": Node3D, "saloes": Array, "sem_mato": Array}
-func _por_enfeites(tudo := false) -> void:
+func _por_enfeites(chao := {}) -> void:
 	var C = m.get("construcao")
+	var rets: Array = chao.get("rets", [])
 	var velhas := _montadas
 	var ficam := {}
 	for B in bases:
 		var k := str(B.k)
 		var e = velhas.get(k)
-		if e != null and not tudo and not ficam.has(k) and is_instance_valid(e.raiz) and e.B == B:
+		if e != null and not ficam.has(k) and is_instance_valid(e.raiz) and e.B == B and (rets.is_empty() or not _toca(rets, _pegada(B))):
 			ficam[k] = e
 	var antes_ret: Array = []
 	var antes_sm: Array = []
@@ -409,11 +444,12 @@ func _por_enfeites(tudo := false) -> void:
 		_sem_mato.append_array(e.sem_mato)
 	var CO = m.get("construcao")
 	if CO != null: # os móveis dentro do salão acompanham o piso de tábuas (aparece, some ou muda de lugar com o salão)
-		for r: Rect2 in antes_ret:
-			CO.chao_mudou(r)
+		var rs: Array = antes_ret.duplicate()
 		for f: Dictionary in feitas:
 			for S: Dictionary in f.saloes:
-				CO.chao_mudou(S.ret)
+				rs.append(S.ret)
+		if not rs.is_empty():
+			CO.chao_mudou_areas(rs)
 	if m.mato != null: # o mato nasce de novo onde o salão/forja saiu ou chegou
 		var areas: Array = antes_sm.duplicate()
 		for f: Dictionary in feitas:
@@ -484,6 +520,28 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
+
+# onde o desenho da base lê o chão (_chao): o centro, os lotes (estacas e nomes), a forja, a mesa e as peças
+func _pegada(B: Dictionary) -> Rect2:
+	var hc := float(B.get("centro", 14)) / 2.0
+	var r := Rect2(float(B.x) - hc, float(B.z) - hc, hc * 2.0, hc * 2.0)
+	for l in B.get("lotes", []):
+		r = r.expand(Vector2(float(l[1]), float(l[2]))).expand(Vector2(float(l[3]), float(l[4])))
+	for q in B.get("pecas", []):
+		r = r.expand(Vector2(float(q.x), float(q.z)))
+	for nome in ["bau", "forja", "mesa", "frente"]:
+		var p = B.get(nome)
+		if p is Dictionary:
+			for par in [["x", "z"], ["fx", "fz"], ["bx", "bz"]]:
+				if p.has(par[0]) and p.has(par[1]):
+					r = r.expand(Vector2(float(p[par[0]]), float(p[par[1]])))
+	return r.grow(1.0)
+
+static func _toca(rets: Array, r: Rect2) -> bool:
+	for q: Rect2 in rets:
+		if q.intersects(r):
+			return true
+	return false
 
 var _mat_estaca: StandardMaterial3D
 func _estaca(p: Vector3) -> Node3D:
@@ -698,9 +756,9 @@ func _desenhar_prev(c: Vector2) -> void:
 # mundo (terreno.gd mundo_g.h) muda igual à do servidor: o chão volta ao de antes onde a base saiu, e os pedaços do chão,
 # o mato e as árvores em volta são refeitos. A estrada é uma faixa de terra batida em cima do chão.
 const TP := {"meio": 33.0, "rampa": 0.25, "wMin": 6.0, "wMax": 90.0, "larg": 5.6, "borda": 11.0} # larg 5,6: os 4 cantos da grade embaixo da estrada ficam no perfil (o chão desenhado não cobre a estrada)
-var _chao_sig := ""
+var _chao_sig := "" # até a parte 25 do FPS: a lista inteira em texto, para pular quando nada mudou (agora: por base, em _chao_lista)
 var _orig := {} # k da grade -> altura de antes
-var _estradas: Array = [] # MeshInstance3D das estradas
+var _estradas := {} # chave da base -> MeshInstance3D da estrada dela
 var _na_estrada := {} # Vector2i(x / 2, z / 2) -> true (o mato não nasce na estrada)
 var _mat_estrada: ShaderMaterial
 var _ruas := {} # chave da base -> pontos da estrada (Vector3: x, y, z)
@@ -737,79 +795,210 @@ func _rio_em(g: Dictionary, k: int) -> bool:
 	var rio: String = g.get("rio", "")
 	return rio.length() > k and rio.unicode_at(k) > 48
 
-# true: o chão mudou (aplainou ou desfez) e o desenho das bases tem que ir para o chão novo
-func _chao_das_bases() -> bool:
+# FPS parte 25 (2026-12-09, Poco do André): mudar a base de lugar refazia o chão de TODAS as bases (a conta da grade em
+# volta de cada uma, os pedaços de chão de 128 m, as 19 estradas e o mato, as hortas e as árvores de um retângulo do
+# tamanho do mapa) e depois os enfeites de todas: 4 a 5,4 s parado no Poco (5 vezes no dia 09/12), ~0,85 s no PC com 19
+# bases. Agora só entram na conta as casas da grade que as bases que mudaram (nova, saiu, outro lugar, outro platô ou
+# outra estrada) alcançam, com o chão de antes e o de agora: nelas a conta roda inteira, com TODAS as bases que chegam lá
+# e na mesma ordem (dá o mesmo número de antes); fora delas nada muda. O mato, as árvores, as hortas e as plantas
+# acompanham em volta dessas bases e estradas; os pedaços de chão e as outras estradas só onde a altura mudou de fato; e
+# os enfeites, só das bases que mudaram ou que ficam onde a altura mudou (_por_enfeites).
+# Devolve {} quando o chão não mudou; senão {"rets": [Rect2] em volta das casas da grade cuja altura mudou de fato}
+var _chao_lista := {} # chave da base -> {k, x, z, y, wmax, e}: o chão de cada base que está na grade agora
+func _chao_das_bases() -> Dictionary:
 	var T = m.terreno
 	if T == null or T.mundo_g.is_empty():
-		return false
-	var lista: Array = []
+		return {}
+	var novos := {}
 	for B in bases:
 		var c = B.get("chao")
 		if c is Dictionary and c.get("y") != null:
-			lista.append({"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "e": c.get("estrada", [])})
-	lista.sort_custom(func(a, b): return str(a.k) < str(b.k))
-	var sig := JSON.stringify(lista)
-	if sig == _chao_sig:
-		return false
-	_chao_sig = sig
+			novos[str(B.k)] = {"k": str(B.k), "x": float(B.x), "z": float(B.z), "y": float(c.y), "wmax": float(c.get("wmax", 0.0)), "e": c.get("estrada", [])}
+	var sujas: Array = [] # o chão de antes e o de agora de cada base que mudou
+	for k in _chao_lista:
+		if not novos.has(k) or novos[k] != _chao_lista[k]:
+			sujas.append(_chao_lista[k])
+	for k in novos:
+		if not _chao_lista.has(k) or _chao_lista[k] != novos[k]:
+			sujas.append(novos[k])
+	if sujas.is_empty():
+		return {}
+	_chao_lista = novos
 	var g: Dictionary = T.mundo_g
 	var h: PackedFloat32Array = g.h
-	var mexidos := {}
-	for k in _orig: # o chão de antes volta
-		h[k] = _orig[k]
-		mexidos[k] = true
-	_orig.clear()
-	g.h = h
-	# as árvores da mata em volta guardam a altura de antes (para subir e descer junto com o chão)
+	var passo: float = g.passo
+	var ks: Array = novos.keys()
+	ks.sort() # a ordem da conta: a da chave (como o servidor, shared/terrapleno.js chaoDasBases)
+	# os pontos da estrada de cada base (os das bases que não mudaram ficam os mesmos)
+	var refazer := {} # chave -> true: a estrada desenhada de novo (ou tirada)
+	for b in sujas:
+		refazer[str(b.k)] = true
+	for k in _ruas.keys():
+		if not novos.has(k):
+			_ruas.erase(k)
+	for k in ks:
+		if refazer.has(k) or not _ruas.has(k):
+			_ruas[k] = _pontos_estrada(novos[k].e)
+	# as casas da grade que o chão de antes e o de agora dessas bases alcançam (a rampa de _aplainar e a faixa de
+	# _cortar), com uma casa de folga; caixas: em volta delas, para pular as bases e as estradas que nem chegam perto
+	var marca := PackedByteArray()
+	marca.resize(int(g.nx) * int(g.nz))
+	var dk := PackedInt32Array()
+	var caixas: Array = []
+	for b in sujas:
+		var R: float = TP.meio + float(b.wmax)
+		var q := Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)
+		_marcar(g, marca, dk, q)
+		caixas.append(q.grow(3.0 * passo))
+		var pts: Array = _pontos_estrada(b.e)
+		if pts.size() >= 2:
+			for s in range(1, pts.size()):
+				var a: Vector3 = pts[s - 1]
+				var c: Vector3 = pts[s]
+				_marcar(g, marca, dk, Rect2(minf(a.x, c.x) - TP.borda, minf(a.z, c.z) - TP.borda, absf(a.x - c.x) + 2.0 * TP.borda, absf(a.z - c.z) + 2.0 * TP.borda))
+			caixas.append(_caixa_estrada(pts, TP.borda + 3.0 * passo))
+	# nas casas marcadas o chão de antes das bases volta (a conta lê o chão sem base) e a altura de agora fica guardada
+	var velho := PackedFloat32Array()
+	velho.resize(dk.size())
+	for n in dk.size():
+		var k: int = dk[n]
+		velho[n] = h[k]
+		if _orig.has(k):
+			h[k] = _orig[k]
+	# a conta de sempre, só nas casas marcadas: a rampa de todas as bases e depois as estradas, na ordem da chave
 	var ed := {}
-	for b in lista:
-		_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax))
-	var centros: Array = lista.map(func(b): return Vector2(float(b.x), float(b.z)))
-	var caminhos: Array = []
-	_ruas.clear()
-	for b in lista:
-		var pts: Array = []
-		var e: Array = b.e
-		for i in range(0, e.size() - 2, 3):
-			pts.append(Vector3(float(e[i]), float(e[i + 2]), float(e[i + 1]))) # x, y, z
-		caminhos.append(pts)
-		_cortar(g, h, ed, pts, centros)
-		_ruas[str(b.k)] = pts
-	for k in ed:
-		_orig[k] = h[k]
-		mexidos[k] = true
-	var area := Rect2()
-	var tem_area := false
-	var nx: int = g.nx
-	for k in mexidos:
-		var p := Vector2(float(g.x0) + (int(k) % nx) * float(g.passo), float(g.z0) + (int(k) / nx) * float(g.passo))
-		if not tem_area:
-			area = Rect2(p, Vector2.ZERO)
-			tem_area = true
+	for k in ks:
+		var b: Dictionary = novos[k]
+		var R: float = TP.meio + float(b.wmax)
+		if _toca(caixas, Rect2(float(b.x) - R, float(b.z) - R, 2.0 * R, 2.0 * R)):
+			_aplainar(g, h, ed, float(b.x), float(b.z), float(b.y), float(b.wmax), marca)
+	var centros: Array = ks.map(func(k): return Vector2(float(novos[k].x), float(novos[k].z)))
+	for k in ks:
+		var pts: Array = _ruas[k]
+		if pts.size() >= 2 and _toca(caixas, _caixa_estrada(pts, TP.borda)):
+			_cortar(g, h, ed, pts, centros, marca)
+	for n in dk.size(): # _orig: o chão sem base das casas que a conta mexeu (as que saíram já voltaram)
+		var k: int = dk[n]
+		if ed.has(k):
+			_orig[k] = h[k]
 		else:
-			area = area.expand(p)
-	area = area.grow(6.0)
-	_guardar_arvores(area)
-	for k in ed:
-		h[k] = ed[k]
-	g.h = h # PackedFloat32Array é valor: volta para o dicionário
-	_arrumar_arvores(area)
+			_orig.erase(k)
+	# onde a altura ou a estrada podem ter mudado: em volta das bases e das estradas que mudaram (6 m de folga, como antes)
+	var areas := _areas_do_chao(sujas)
+	_guardar_arvores(areas) # as árvores da mata de lá guardam o chão sem base (h0) e a altura delas (y0)
+	var cels := {} # k -> true: as casas cuja altura mudou de fato
+	for n in dk.size():
+		var k: int = dk[n]
+		if ed.has(k):
+			h[k] = ed[k]
+		if h[k] != velho[n]:
+			cels[k] = true
+	g.h = h
+	_arrumar_arvores(areas)
 	var MT = m.get_node_or_null("MundoGrande")
 	if MT != null and MT.has_method("refazer"):
-		MT.refazer(mexidos)
-	if m.mato != null and tem_area:
-		m.mato.refazer_area(area.position.x, area.position.y, area.end.x, area.end.y)
+		MT.refazer(cels)
+	if m.mato != null:
+		for r: Rect2 in areas:
+			m.mato.refazer_area(r.position.x, r.position.y, r.end.x, r.end.y)
 	var PL = m.get("plantio")
-	if PL != null and tem_area and PL.has_method("chao_mudou"):
-		PL.chao_mudou(area) # árvores plantadas (jogadores e bots) acompanham o chão
-	_desenhar_estradas(caminhos)
+	if PL != null and PL.has_method("chao_mudou_areas"):
+		PL.chao_mudou_areas(areas) # árvores plantadas (jogadores e bots) acompanham o chão
+	var rets := _rets_das_casas(g, cels)
+	for k in _ruas: # a estrada que passa onde a altura mudou vai para o chão novo
+		if not refazer.has(k) and _ruas[k].size() >= 2 and _toca(rets, _caixa_estrada(_ruas[k], 4.2)):
+			refazer[k] = true
+	_desenhar_estradas(refazer)
 	_rede_rota()
 	var C = m.get("construcao")
-	if C != null and tem_area and C.has_method("chao_mudou"):
-		C.chao_mudou(area) # terra arada e peças dos lotes descem ou sobem junto com o chão
-	return true
+	if C != null and C.has_method("chao_mudou_areas"):
+		C.chao_mudou_areas(areas) # terra arada e peças dos lotes descem ou sobem junto com o chão
+	return {"rets": rets}
 
-func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float) -> void:
+static func _pontos_estrada(e: Array) -> Array:
+	var pts: Array = []
+	for i in range(0, e.size() - 2, 3):
+		pts.append(Vector3(float(e[i]), float(e[i + 2]), float(e[i + 1]))) # x, y, z
+	return pts
+
+static func _caixa_estrada(pts: Array, folga: float) -> Rect2:
+	var r := Rect2(Vector2(pts[0].x, pts[0].z), Vector2.ZERO)
+	for p: Vector3 in pts:
+		r = r.expand(Vector2(p.x, p.z))
+	return r.grow(folga)
+
+# marca as casas da grade dentro de r, com uma casa de folga em volta (as novas vão para dk)
+static func _marcar(g: Dictionary, marca: PackedByteArray, dk: PackedInt32Array, r: Rect2) -> void:
+	var passo: float = g.passo
+	var nx: int = g.nx
+	var i0 := maxi(0, floori((r.position.x - float(g.x0)) / passo) - 1)
+	var i1 := mini(nx - 1, ceili((r.end.x - float(g.x0)) / passo) + 1)
+	var j0 := maxi(0, floori((r.position.y - float(g.z0)) / passo) - 1)
+	var j1 := mini(int(g.nz) - 1, ceili((r.end.y - float(g.z0)) / passo) + 1)
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var k := j * nx + i
+			if marca[k] == 0:
+				marca[k] = 1
+				dk.append(k)
+
+# onde o chão de uma base pode mexer: a rampa e a pegada dela e a faixa da estrada, com 6 m de folga (como antes)
+func _areas_do_chao(sujas: Array) -> Array:
+	var areas: Array = []
+	var pg := float(D_base().pegada) + 2.0
+	for b in sujas:
+		var H := maxf(TP.meio + float(b.wmax), pg)
+		areas.append(Rect2(float(b.x) - H, float(b.z) - H, 2.0 * H, 2.0 * H).grow(6.0))
+		var pts: Array = _pontos_estrada(b.e)
+		for s in range(0, pts.size() - 1, 16):
+			var r := Rect2(Vector2(pts[s].x, pts[s].z), Vector2.ZERO)
+			for i in range(s + 1, mini(s + 17, pts.size())):
+				r = r.expand(Vector2(pts[i].x, pts[i].z))
+			areas.append(r.grow(TP.borda + 6.0))
+	return areas
+
+# retângulos em volta das casas da grade que mudaram de altura (um por pedaço de 128 m), com uma casa de folga: a altura
+# de um ponto usa as 4 casas em volta dele (terreno.gd altura_mundo)
+static func _rets_das_casas(g: Dictionary, cels: Dictionary) -> Array:
+	var nx: int = g.nx
+	var passo: float = g.passo
+	var por := {}
+	for k in cels:
+		var i: int = int(k) % nx
+		var j: int = int(k) / nx
+		var pk := Vector2i(i / 32, j / 32)
+		var r = por.get(pk)
+		por[pk] = Rect2i(i, j, 0, 0) if r == null else (r as Rect2i).expand(Vector2i(i, j))
+	var rets: Array = []
+	for pk in por:
+		var r: Rect2i = por[pk]
+		rets.append(Rect2(float(g.x0) + r.position.x * passo, float(g.z0) + r.position.y * passo, r.size.x * passo, r.size.y * passo).grow(passo + 0.5))
+	return rets
+
+# a altura do chão sem as bases (a de terreno.gd altura_montanha com a grade de antes: _orig onde a base mexeu)
+func _altura_orig(x: float, z: float) -> float:
+	var T = m.terreno
+	var g: Dictionary = T.mundo_g
+	var hm := -7.0
+	var fx: float = (x - float(g.x0)) / float(g.passo)
+	var fz: float = (z - float(g.z0)) / float(g.passo)
+	var nx: int = g.nx
+	if not (fx < 0.0 or fz < 0.0 or fx >= nx - 1 or fz >= int(g.nz) - 1):
+		var ix := int(fx)
+		var iz := int(fz)
+		var ax := fx - ix
+		var az := fz - iz
+		var k := iz * nx + ix
+		var h: PackedFloat32Array = g.h
+		var a: float = _orig.get(k, h[k])
+		var b: float = _orig.get(k + 1, h[k + 1])
+		var c: float = _orig.get(k + nx, h[k + nx])
+		var d: float = _orig.get(k + nx + 1, h[k + nx + 1])
+		hm = (a * (1.0 - ax) + b * ax) * (1.0 - az) + (c * (1.0 - ax) + d * ax) * az
+	return maxf(0.0, hm) + T._so_montanha(x, z)
+
+func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z: float, y: float, wmax: float, marca := PackedByteArray()) -> void:
+	var todas := marca.is_empty()
 	var R: float = TP.meio + wmax
 	var passo: float = g.passo
 	var nx: int = g.nx
@@ -820,6 +1009,8 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			var k := j * nx + i
+			if not todas and marca[k] == 0:
+				continue
 			var o: float = h[k]
 			if o < 0.1 or _rio_em(g, k): # o mar não muda; a areia da beira sobe junto (shared/terrapleno.js AREIA)
 				continue
@@ -840,9 +1031,10 @@ func _aplainar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, x: float, z
 			var s := _sv(d / W)
 			ed[k] = y + n * 0.3 * s * (1.0 - s) * 4.0 + diff * s
 
-func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array) -> void:
+func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, centros: Array, marca := PackedByteArray()) -> void:
 	if pts.size() < 2:
 		return
+	var todas := marca.is_empty()
 	var passo: float = g.passo
 	var nx: int = g.nx
 	var nz: int = g.nz
@@ -860,6 +1052,8 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 		var j1 := mini(nz - 1, floori((maxf(a.z, b.z) + TP.borda - float(g.z0)) / passo))
 		for j in range(j0, j1 + 1):
 			for i in range(i0, i1 + 1):
+				if not todas and marca[j * nx + i] == 0:
+					continue
 				var px: float = float(g.x0) + i * passo
 				var pz: float = float(g.z0) + j * passo
 				var t := clampf(((px - a.x) * vx + (pz - a.z) * vz) / L, 0.0, 1.0) if L > 0.0 else 0.0
@@ -887,18 +1081,32 @@ func _cortar(g: Dictionary, h: PackedFloat32Array, ed: Dictionary, pts: Array, c
 		ed[k] = cur + (by - 0.05 - cur) * w
 
 # árvores da mata na área: a altura delas acompanha o chão (sobe ou desce o mesmo tanto)
-func _guardar_arvores(area: Rect2) -> void:
+func _guardar_arvores(areas: Array) -> void:
+	var tudo := _juntas(areas)
 	for p in m.arvores_mata:
-		if not area.has_point(p):
+		if not tudo.has_point(p) or not _dentro(areas, p):
 			continue
 		var c: Dictionary = m.arvores_mata[p]
 		if not c.has("h0"):
-			c.h0 = m.terreno.altura_montanha(p.x, p.y)
+			c.h0 = _altura_orig(p.x, p.y)
 			c.y0 = c.t.origin.y
 
-func _arrumar_arvores(area: Rect2) -> void:
+static func _juntas(areas: Array) -> Rect2:
+	var r := Rect2()
+	for i in areas.size():
+		r = areas[i] if i == 0 else r.merge(areas[i])
+	return r
+
+static func _dentro(areas: Array, p: Vector2) -> bool:
+	for r: Rect2 in areas:
+		if r.has_point(p):
+			return true
+	return false
+
+func _arrumar_arvores(areas: Array) -> void:
+	var tudo := _juntas(areas)
 	for p in m.arvores_mata:
-		if not area.has_point(p):
+		if not tudo.has_point(p) or not _dentro(areas, p):
 			continue
 		var c: Dictionary = m.arvores_mata[p]
 		if not c.has("h0") or c.get("caida", false):
@@ -945,19 +1153,22 @@ func na_estrada(x: float, z: float, sorte := 0.5) -> bool:
 		return false
 	return _na_estrada.has(Vector2i(floori(x / 2.0), floori(z / 2.0))) and sorte < 0.92
 
-func _desenhar_estradas(caminhos: Array) -> void:
-	for n in _estradas:
-		if is_instance_valid(n):
-			n.queue_free()
-	_estradas.clear()
-	_na_estrada.clear()
+# refazer: chave -> true (a estrada que mudou, que saiu ou que passa onde a altura do chão mudou); as outras ficam
+func _desenhar_estradas(refazer: Dictionary) -> void:
+	for k in _estradas.keys():
+		if refazer.has(k) or not _ruas.has(k):
+			var n = _estradas[k]
+			if is_instance_valid(n):
+				n.queue_free()
+			_estradas.erase(k)
 	if _mat_estrada == null:
 		_mat_estrada = ShaderMaterial.new()
 		_mat_estrada.shader = load("res://estrada_base.gdshader")
 		_mat_estrada.set_shader_parameter("terra_tex", load("res://modelos/stony_dirt_path.jpg"))
 		_mat_estrada.render_priority = 1
 	var T = m.terreno
-	for pts in caminhos:
+	for kr in refazer:
+		var pts: Array = _ruas.get(kr, [])
 		if pts.size() < 2:
 			continue
 		var vs := PackedVector3Array()
@@ -983,9 +1194,6 @@ func _desenhar_estradas(caminhos: Array) -> void:
 				var gz: float = T.altura_montanha(q.x, q.y + 1.0) - T.altura_montanha(q.x, q.y - 1.0)
 				ns.append(Vector3(-gx, 2.0, -gz).normalized())
 				uvs.append(Vector2(float(c) / (COL.size() - 1), dist))
-			for r in range(-1, 2):
-				for s in range(-1, 2):
-					_na_estrada[Vector2i(floori(pts[i].x / 2.0) + r, floori(pts[i].z / 2.0) + s)] = true
 		var w: int = COL.size()
 		for i in pts.size() - 1:
 			for c in w - 1:
@@ -1006,4 +1214,14 @@ func _desenhar_estradas(caminhos: Array) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 500.0
 		add_child(mi)
-		_estradas.append(mi)
+		_estradas[kr] = mi
+	# o mato não nasce na estrada (os pontos de todas, com a casa de 2 m em volta)
+	_na_estrada.clear()
+	for k in _ruas:
+		var pts: Array = _ruas[k]
+		if pts.size() < 2:
+			continue
+		for p: Vector3 in pts:
+			for r in range(-1, 2):
+				for s in range(-1, 2):
+					_na_estrada[Vector2i(floori(p.x / 2.0) + r, floori(p.z / 2.0) + s)] = true
