@@ -1612,17 +1612,26 @@ func _j_cacadas() -> void:
 	topo_c.add_child(_botao("Expedições", func(): abrir("expedicoes")))
 	topo_c.add_child(_botao("Mercenários", func(): abrir("mercenarios")))
 	# cerco da vila
+	# faixa do cerco: figura do cristal, texto e o sino
+	var faixa_c := PanelContainer.new()
+	v.add_child(faixa_c)
 	var lc := HBoxContainer.new()
-	v.add_child(lc)
+	lc.add_theme_constant_override("separation", 12)
+	faixa_c.add_child(lc)
+	var falta_c: int = jogo.cerco_falta()
+	var pronto_c: bool = int(E.s.nivel) >= jogo.CERCO_NV and falta_c == 0
+	faixa_c.add_theme_stylebox_override("panel", _moldura(Color(1, 0.5, 0.3) if pronto_c else Color(0.45, 0.36, 0.25), Color(0.22, 0.1, 0.07, 0.95) if pronto_c else Color(0.14, 0.11, 0.08, 0.95), 3 if pronto_c else 2))
+	lc.add_child(_tile("cristal", "", "", null, Color(1, 0.55, 0.4) if pronto_c else Color(0.5, 0.45, 0.4), Vector2(64, 64), not pronto_c))
 	var ic := VBoxContainer.new()
 	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ic.alignment = BoxContainer.ALIGNMENT_CENTER
 	lc.add_child(ic)
-	var falta_c: int = jogo.cerco_falta()
 	var nv_ok: bool = int(E.s.nivel) >= jogo.CERCO_NV
 	ic.add_child(_rotulo("Cerco da Vila", 21, Color(1, 0.55, 0.4) if nv_ok and falta_c == 0 else Color(0.65, 0.55, 0.5)))
 	ic.add_child(_rotulo(("%d ondas de monstros vêm pelas estradas atrás do cristal da fonte. Prêmio: ouro por onda, equipamento Épico+ e runas." % jogo.CERCO_ONDAS) if nv_ok else "Abre no nível %d" % jogo.CERCO_NV, 16, Color(0.8, 0.75, 0.65)))
 	var bc := _botao("Tocar o sino" if falta_c == 0 else "Volta em %dh %02dmin" % [falta_c / 3600, (falta_c / 60) % 60], jogo.comecar_cerco, nv_ok and falta_c == 0 and jogo.lugar == "vila" and jogo.cerco.is_empty())
 	bc.custom_minimum_size = Vector2(200, 50)
+	bc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lc.add_child(bc)
 	# cartazes de caçada pregados no quadro: figura grande, pedido, progresso, prêmio e botão
 	var lc_l := _rolagem(v)

@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 29)", [
+		"O Cerco da Vila no Quadro de Caçadas virou uma faixa com a figura do cristal; quando o sino está pronto ela fica avermelhada.",
+	]],
 	["Novidades de 9 de dezembro (rodada 28)", [
 		"O céu ganhou nuvens: brancas de dia, azuladas à noite e cinzentas na chuva (no modo foto dá para olhar bem para cima).",
 		"Barras de vida dos monstros mostram o dano: a parte que acabou de sair fica clarinha e escorre até a vida de verdade. A barra da Yukmei também.",
