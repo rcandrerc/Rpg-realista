@@ -14,6 +14,9 @@ for (const [i, M] of HISTORIA.entries()) etapasDe(M).forEach((E, e) => {
   // (Geada) a pedido dele. Etapa da história com esses mercadores não entra na varredura.
   const geada = MAPA_CLAREIRA.npcs.filter((n) => n.raca === 'geada' && n.funcao === 'pack').map((n) => n.id);
   if ([M.npc, E.npc, String(E.alvo || '').replace('npc:', '')].some((id) => geada.includes(id))) return;
+  // André 2026-12-09 (packs iguais Chama x Geada, opção A): o Abel faz Carne Defumada e o Pedrão Cobre Bruto; etapa da
+  // história (desligada) com um pack que nenhum mercador faz mais (o Doce de Abóbora da c3) não entra na varredura
+  if ((E.ev === 'pack_fez' || E.ev === 'pack') && E.k && !MERCADORES_PACK.some((m) => !m.semPack && m.merch === E.k)) return;
   const s = new Simulacao(MAPA_CLAREIRA), j = s.adicionarJogador('A', 'Ana'), p = j.prog;
   p.nivel = M.nv; p.ouro = 1e6; p.mochila.fill(null);
   for (const k of ['machado', 'picareta', 'vara']) guardar(p.mochila, { k, n: 1 });
