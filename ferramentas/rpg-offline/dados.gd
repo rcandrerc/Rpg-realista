@@ -81,7 +81,7 @@ const NOVIDADES := [
 		"À noite as janelas das casas da vila acendem com luz de vela e o cristal da fonte brilha azul.",
 		"Expedições sem companheiro mostram as figurinhas deles e um botão que leva até a Loja.",
 		"Monstro que volta ao ninho agora brota do chão numa nuvem de poeira, em vez de aparecer do nada.",
-		"Masmorras: poeira dourada flutua no ar das salas, acesa pelas tochas (Gráficos Médio e Alto).",
+		"Masmorras: poeira dourada flutua no ar das salas, acesa pelas tochas (Gráficos Médio e Alto). A luz das tochas e das fogueiras agora treme como fogo de verdade.",
 	]],
 	["Novidades de 9 de dezembro (rodada 29)", [
 		"O Cerco da Vila no Quadro de Caçadas virou uma faixa com a figura do cristal; quando o sino está pronto ela fica avermelhada.",

@@ -299,6 +299,19 @@ var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
 var mat_agua: ShaderMaterial = null
 var mats_janela: Array = []
+var tremular: Array = [] # [luz, energia, fase]: luzes de fogo que tremem
+var _trem_t := 0.0
+
+# fogo de verdade não é luz parada: as tochas tremem um pouco (barato: poucas luzes)
+func _process(dt: float) -> void:
+	if tremular.is_empty():
+		return
+	_trem_t += dt
+	for tr in tremular:
+		var l = tr[0]
+		if is_instance_valid(l):
+			var ph: float = tr[2] + _trem_t
+			l.light_energy = float(tr[1]) * (0.86 + 0.08 * sin(ph * 9.1) + 0.06 * sin(ph * 23.7 + 1.3))
 var mats_cristal: Array = [] # cristal da fonte: brilha azul à noite
 var molha := true # só a chuva molha o chão
 var cor_tempo := Color(0.42, 0.45, 0.5) # cor do céu/névoa no tempo do mundo (chuva, areia, cinzas...)
@@ -728,6 +741,7 @@ func fogueira(pos: Vector3) -> void:
 	luz.omni_range = 8.0
 	luz.position = Vector3(0, 1.8, 0)
 	f.add_child(luz)
+	tremular.append([luz, 1.2, randf() * 10.0])
 	var fogo := _chama()
 	fogo.position = Vector3(0, 1.55, 0)
 	f.add_child(fogo)
@@ -2205,6 +2219,7 @@ func _sala(r: Rect2, grande: bool) -> void:
 			luz.distance_fade_begin = 26.0
 			luz.distance_fade_length = 6.0
 			add_child(luz)
+			tremular.append([luz, 1.6, randf() * 10.0])
 			var fogo := _chama()
 			fogo.position = Vector3(c.x, 2.6, c.y)
 			add_child(fogo)
