@@ -1266,6 +1266,11 @@ func _process(dt: float) -> void:
 	var st := E.stats()
 	_cinza_morte(dt)
 	Mapa.heroi_no_capim(heroi.position)
+	if _alvo_olhar == null:
+		_alvo_olhar = Node3D.new()
+		add_child(_alvo_olhar)
+		NPC_S.alvo_olhar = _alvo_olhar
+	_alvo_olhar.global_position = heroi.global_position + Vector3(0, 1.4 * heroi.scale.y, 0)
 	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
 	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
 		mapa.tirar_foto_cima([512, 768, 1024][E.graficos()])
@@ -5545,6 +5550,8 @@ var _chuva_prox := 0.0
 var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
+const NPC_S = preload("res://npc.gd")
+var _alvo_olhar: Node3D
 
 # ================= vento no cabelo e na roupa (molas do VRM) =================
 # rajada suave que vem e vai; mais forte na chuva, na neve e no alto; a cavalo/correndo o cabelo voa para trás

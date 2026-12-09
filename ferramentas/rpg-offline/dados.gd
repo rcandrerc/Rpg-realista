@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"Borboletas coloridas voam em volta da Yukmei de dia nos Campos, nas florestas e na vila.",
 		"Monstros grandes agora pisam pesado: cada passo faz um baque surdo, e chefes perto da Yukmei fazem a tela tremer.",
 		"O vento agora mexe no cabelo da Yukmei: rajadas leves nos campos, mais fortes na chuva e nos Picos, e a cavalo o cabelo voa para trás.",
+		"Os moradores da vila viram a cabeça e acompanham a Yukmei com o olhar quando ela passa perto.",
 	]],
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",

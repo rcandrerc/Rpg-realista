@@ -21,6 +21,9 @@ var _espera := 0.0
 var _fala_i := 0
 var _ponto_i := -1
 var sk: Skeleton3D
+var olhar: LookAtModifier3D
+const EIXO_OLHAR := SkeletonModifier3D.BONE_AXIS_PLUS_Z
+static var alvo_olhar: Node3D # posto pelo jogo na cabeça da Yukmei
 
 func no_posto(rot: float, l: String) -> void:
 	_rot_posto = rot
@@ -76,6 +79,18 @@ func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = [22.0, 28.0, 45.0][Est.graficos()]
 		mi.visibility_range_end_margin = 2.0
+	# cabeça acompanha a Yukmei quando ela passa perto
+	if sk.find_bone("Head") >= 0:
+		olhar = LookAtModifier3D.new()
+		olhar.bone_name = "Head"
+		olhar.forward_axis = EIXO_OLHAR
+		olhar.use_angle_limitation = true
+		olhar.symmetry_limitation = true
+		olhar.primary_limit_angle = deg_to_rad(140.0)
+		olhar.secondary_limit_angle = deg_to_rad(70.0)
+		olhar.duration = 0.35
+		olhar.influence = 0.0
+		sk.add_child(olhar)
 	anim = base.find_children("*", "AnimationPlayer", true, false)[0] if base.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
 	if anim == null:
 		anim = AnimationPlayer.new()
@@ -200,6 +215,12 @@ func tick(dt: float, agora: float, heroi_pos: Vector3, chao: Callable) -> void:
 		anim.active = not longe
 	if longe:
 		return
+	if olhar:
+		if olhar.target_node.is_empty() and alvo_olhar and is_instance_valid(alvo_olhar) and alvo_olhar.is_inside_tree():
+			olhar.target_node = olhar.get_path_to(alvo_olhar)
+		var frente := Vector2(sin(rotation.y), cos(rotation.y))
+		var quer := 1.0 if (d.length() < 9.0 and frente.dot(d.normalized()) > -0.2) else 0.0
+		olhar.influence = move_toward(olhar.influence, quer * 0.85, dt * 1.5)
 	if d.length() < 4.0:
 		falar(agora)
 	if d.length() < 3.0:
