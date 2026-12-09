@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -847,7 +847,7 @@ export const Amiga = {
     // ouro dela; ao levantar, o passoTimeAmiga a traz de volta até o dono pela estrada (montada).
     if (j.morto) { if (!ia.caiu) { ia.caiu = true; ia.caiuT = this.tempo; lembrarQuedaBot(this, j); this.revancheMorteNpc?.(this, j, j.quedaDe, ia.av?.c); this.evolucaoAmiga(j, 'morreu', this.textoMorteAmiga(j)); const f = this.aprenderMorteAmiga(j); if (j.time) this.falarAmiga(`${this.AMIGA.falas.caiu} ${f}`); this.pocoesAmiga(j); if (ia.encomenda && !ia.encomenda.pronta) this.fimEncomendaAmiga(j, 'luta'); } ia.fase = 'pensar'; ia.av = null; ia.viagem = null; return; }
     ia.caiu = false;
-    if (ia.voltaBase && this.voltaBaseAmiga(j, dt)) return; // morreu 5 vezes seguidas: paga o totem até a base da raça (BOT_MORTES)
+    if (ia.voltaBase && this.voltaBaseAmiga(j, dt)) return; // morreu 5 vezes seguidas: casinha até o Baú do Clã, senão o totem mais perto fora da área de risco (BOT_MORTES)
     if (j.duelo) return this.passoDueloAmiga(j); // duelando (shared/duelo.js): só luta contra quem chamou
     if (ia.esvaziar && this.esvaziarPassoRecruta?.(this, j, dt)) return; // botão Esvaziar bags: anda ao Baú do Clã, guarda o que o clã usa e vende o resto (cla.js)
     if (ia.jantar && !ia.caravana && this.jantarAmiga?.(j, dt)) return; // chamado para o jantar do clã: anda até a Mesa do Clã e senta (shared/jantar.js)
@@ -2536,15 +2536,32 @@ export const Amiga = {
   },
   // perto da pedra do totem de partida: desce do lobo, para e pede a viagem (o mesmo irTotem do jogador: canaliza
   // parado, paga a taxa). true = cuidou do passo
-  // ---------- volta para a base depois de 5 quedas seguidas (BOT_MORTES, André 2026-12-01) ----------
-  // Renasceu no totem mais perto de onde caiu: anda até a pedra, paga a taxa e canaliza até o totem de casa da raça (Chama:
-  // Clareira; Geada: Juncal), como um jogador. Sem ouro (ou o totem não deixa): vai andando para casa. true = cuidou do passo
+  // ---------- a volta depois de 5 quedas seguidas (BOT_MORTES, André 2026-12-01; casinha primeiro, André 2026-12-09) ----------
+  // Renasceu no totem mais perto de onde caiu. Com a casinha pronta, vai de graça até o Baú do Clã, como um jogador (8 s parado,
+  // recarga de 10 min). Sem ela (em recarga, sem clã ou sem baú no mapa): anda até a pedra, paga a taxa e canaliza até o totem
+  // mais perto dele fora da área de risco (regra-bot.js totemDaVoltaBot); se o totem onde renasceu já fica fora, fica ali. Sem
+  // ouro (ou o totem não deixa): vai andando até esse totem. Chegou: volta à vida normal (a região continua desistida,
+  // DESISTE_REGIAO). true = cuidou do passo
   voltaBaseAmiga(j, dt) {
-    const ia = j.ia, V = ia.voltaBase, D = TOTENS.lista.find((t) => t.id === V.para), t = this.tempo;
+    const ia = j.ia, V = ia.voltaBase, t = this.tempo;
     const fim = () => { ia.voltaBase = null; ia.viagem = null; return false; };
-    if (!D || timeJuntoDeJogador(this, j) || t - V.t > BOT_MORTES.dura) return fim();
-    if (Math.hypot(D.x - j.x, D.z - j.z) < TOTENS.toque) { ia.av = null; return fim(); } // chegou em casa: volta à vida normal
-    if (j.vila) { j.montado = null; this.pararAmiga(j); return true; } // canalizando
+    if (timeJuntoDeJogador(this, j) || t - V.t > BOT_MORTES.dura) return fim();
+    if (j.vila) { j.montado = null; this.pararAmiga(j); return true; } // canalizando (a casinha ou o totem)
+    if (V.casa) { // a casinha acabou: chegou no Baú do Clã ou foi cancelada (levou dano): aí vai pelo totem
+      if (Math.hypot(V.casa.x - j.x, V.casa.z - j.z) < 10) { ia.av = null; return fim(); }
+      V.casa = null; V.semCasa = true;
+    }
+    if (!V.para) {
+      const P = V.semCasa ? null : casaDaVoltaBot(this), dP = P ? Math.hypot(P.x - j.x, P.z - j.z) : 0;
+      if (P && dP < CLA.recall.min) { ia.av = null; return fim(); } // renasceu do lado do Baú do Clã: já está em casa
+      if (P && this.recallRecruta(this, j, P, dP)) { V.casa = { x: P.x, z: P.z + 2.5 }; return true; } // a casinha, de graça
+      const D = totemDaVoltaBot(this, j);
+      if (!D) { ia.av = null; return fim(); } // o totem onde renasceu já fica fora da área de risco: fica ali, sem pagar
+      V.para = D.id;
+    }
+    const D = TOTENS.lista.find((x) => x.id === V.para);
+    if (!D) return fim();
+    if (Math.hypot(D.x - j.x, D.z - j.z) < TOTENS.toque) { ia.av = null; return fim(); } // chegou: volta à vida normal
     if (!V.andar && V.pediu) V.andar = true; // a canalização acabou e ele não chegou (cancelou): vai andando
     if (!V.andar) {
       const de = V.de && TOTENS.lista.find((x) => x.id === V.de);

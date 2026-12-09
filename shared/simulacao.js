@@ -4961,7 +4961,7 @@ export class Simulacao {
       this.aplicarStatus(c); this.avisarProg(c);
       // André 2026-11-28: só renasce em totem de região já liberada para ele (mesmo que mais longe), senão nasceria dentro da névoa
       const totemAberto = (t) => !!t && !zonaFechadaEm(c.prog, t.x, t.z);
-      // quedas seguidas do bot (BOT_MORTES, André 2026-12-01): a 5ª em sequência manda ele de volta para a base da raça
+      // quedas seguidas do bot (BOT_MORTES, André 2026-12-01): a 5ª em sequência manda ele de volta (casinha primeiro, André 2026-12-09)
       if (c.bot) { const S = BOT_MORTES, M = (c.mortesSeg ||= { n: 0, t: -1e9 }); if (this.tempo - M.t > S.janela) M.n = 0; M.n++; M.t = this.tempo; M.r = this.tempo - (c.renasceuT ?? -1e9) < (S.rapida || 0) ? (M.r | 0) + 1 : 0; } // M.r: mortes logo depois de renascer
       const totemMorte = TOTENS.lista.filter(totemAberto).reduce((m, t) => (!m || Math.hypot(t.x - c.x, t.z - c.z) < Math.hypot(m.x - c.x, m.z - c.z) ? t : m), null); // onde caiu (André 2026-11-24)
       this.depois(HEROI.renascer, () => {
@@ -4983,10 +4983,10 @@ export class Simulacao {
         const T = totemMorte;
         const casaRaca = !T && RACAS[this.racaDe(c)]?.casa; // a Geada renasce no Juncal (Chama x Geada, André 2026-11-18)
         const n = T ? this.ladoDoTotem(T) : casaRaca ? { x: casaRaca.x + 3, z: casaRaca.z + 3 } : this.mapa.nascimento;
-        if (c.bot && (c.mortesSeg?.n >= BOT_MORTES.seguidas || (BOT_MORTES.rapidas && c.mortesSeg?.r >= BOT_MORTES.rapidas)) && !timeJuntoDeJogador(this, c) && c.ia) { // 5 seguidas: paga o totem até a base da raça
+        if (c.bot && (c.mortesSeg?.n >= BOT_MORTES.seguidas || (BOT_MORTES.rapidas && c.mortesSeg?.r >= BOT_MORTES.rapidas)) && !timeJuntoDeJogador(this, c) && c.ia) { // 5 seguidas: volta
           c.mortesSeg.n = 0; c.mortesSeg.r = 0;
-          const para = BOT_MORTES.base[this.racaDe(c)];
-          if (para && para !== T?.id) c.ia.voltaBase = { para, de: T?.id || null, t: this.tempo };
+          // para onde (André 2026-12-09): a casinha até o Baú do Clã; sem ela, o totem mais perto fora da área de risco (amiga.js voltaBaseAmiga)
+          c.ia.voltaBase = { de: T?.id || null, t: this.tempo };
           desistirRegiaoBot(this, c, c.x, c.z); // e desiste da região onde caiu (André 2026-12-09: "na quinta morte ele desistiria e iria fazer outra coisa")
         }
         c.renasceuT = this.tempo; // BOT_MORTES.rapida
