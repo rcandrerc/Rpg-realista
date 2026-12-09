@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 35)", [
+		"Na chuva, os pingos espirram no chão em volta da Yukmei e cada passo levanta água do chão encharcado.",
+	]],
 	["Novidades de 9 de dezembro (rodada 34)", [
 		"A Yukmei vira a cabeça para olhar o monstro que ela enfrenta, e também bichos e moradores que chegam perto.",
 		"As chaminés da vila soltam fumaça, que sobe devagar e vai com o vento (Gráficos Médio e Alto).",

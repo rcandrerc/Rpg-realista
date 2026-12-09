@@ -6057,6 +6057,37 @@ func _mostrar_arco(t: float) -> void:
 func tempo_atual() -> String:
 	return String(TEMPOS[tier][0]) if chovendo() else ""
 
+# pingos de chuva batendo no chão em volta dela (coroinhas que abrem e somem)
+var _pingos_no: GPUParticles3D
+func _criar_pingos() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = int(160 * [0.35, 0.65, 1.0][E.graficos()])
+	p.lifetime = 0.3
+	p.visibility_aabb = AABB(Vector3(-14, -3, -14), Vector3(28, 6, 28))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(11, 0.05, 11)
+	pm.gravity = Vector3.ZERO
+	pm.initial_velocity_min = 0.0
+	pm.initial_velocity_max = 0.0
+	var cur := Curve.new()
+	cur.add_point(Vector2(0.0, 0.15))
+	cur.add_point(Vector2(1.0, 1.0))
+	var ct := CurveTexture.new()
+	ct.curve = cur
+	pm.scale_curve = ct
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.5, 0.24)
+	# cor só no material (cor por vértice em emissor contínuo rápido sai preta)
+	var m := _mat_fx("circle_05", Color(0.88, 0.92, 1.0, 0.7), false)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	p.draw_pass_1 = q
+	p.amount_ratio = 0.0
+	return p
+
 func _chuva_tick(t: float, dt: float) -> void:
 	if mapa == null:
 		return
@@ -6081,6 +6112,13 @@ func _chuva_tick(t: float, dt: float) -> void:
 			mapa.add_child(_chuva_no)
 		_chuva_no.global_position = cam.global_position + Vector3(0, 6, 0) - cam.global_basis.z * 6.0
 		_chuva_no.amount_ratio = clampf(mapa.chuva / maxf(0.01, float(cfg[4])), 0.0, 1.0)
+		if mapa.molha and lugar != "masmorra" and E.graficos() > 0:
+			if _pingos_no == null or not is_instance_valid(_pingos_no):
+				_pingos_no = _criar_pingos()
+				mapa.add_child(_pingos_no)
+			var fr := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+			_pingos_no.global_position = heroi.position + fr * 4.0 + Vector3(0, 0.06, 0)
+			_pingos_no.amount_ratio = _chuva_no.amount_ratio
 		if tier == 1 and mapa.chuva > 0.8 and t > _trovao_t:
 			_trovao_t = t + randf_range(12.0, 25.0)
 			mapa.relampago = 1.0
@@ -6088,6 +6126,8 @@ func _chuva_tick(t: float, dt: float) -> void:
 			_agendar(t + randf_range(0.4, 1.5), _trovejar)
 	elif _chuva_no and is_instance_valid(_chuva_no):
 		_chuva_no.queue_free()
+		if _pingos_no and is_instance_valid(_pingos_no):
+			_pingos_no.queue_free()
 		_chuva_no = null
 
 func _criar_chuva(tipo: String) -> GPUParticles3D:
@@ -6880,6 +6920,13 @@ func _marca_passo(vel: float) -> void:
 		r.emitting = true
 		efeitos.append({"no": r, "vida": 0.6, "tipo": "fixo"})
 		_onda(Vector3(p.x, mapa.chao(p) - 0.1, p.z), 0.9, Color(0.8, 0.92, 1.0))
+	elif mapa.molha and mapa.chuva > 0.4 and lugar != "masmorra" and E.graficos() > 0:
+		# chão encharcado: cada passo espirra água
+		var r2 := _fx_part("circle_05", Color(0.8, 0.88, 1.0, 0.7), 5 if not heroi.montado else 8, 0.4, 0.1, 2.0, Vector3(0, -9.0, 0), 40.0)
+		r2.position = Vector3(p.x, mapa.chao(p) + 0.08, p.z)
+		add_child(r2)
+		r2.emitting = true
+		efeitos.append({"no": r2, "vida": 0.5, "tipo": "fixo"})
 	elif E.graficos() > 0 and (vel > 5.5 or heroi.montado) and lugar != "masmorra":
 		var cor_c := Color(0.62, 0.55, 0.45, 0.45) if lugar == "vila" else Color(0.55, 0.5, 0.38, 0.4)
 		var pz := _fx_part("smoke_04", cor_c, 3 if not heroi.montado else 5, 0.7, 0.5 if not heroi.montado else 0.8, 0.8, Vector3(0, 0.3, 0), 60.0, false)
