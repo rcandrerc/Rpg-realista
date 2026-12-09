@@ -415,8 +415,10 @@ class Lote:
 	var n: int
 	var mm: MultiMesh
 	var no: MultiMeshInstance3D
-	var P := PackedFloat32Array() # 19 números por partícula
+	var P := PackedFloat32Array() # 19 números por partícula; a que morreu fica marcada (tempo -1) até juntar (_lote_passo)
 	var buf := PackedFloat32Array()
+	var tam := 0 # partículas na lista depois do último passo (vivas e marcadas); as que part() põe vêm depois delas
+	var vivas := 0 # vivas entre essas
 	const S := 19
 
 var FOGO: Lote
@@ -468,47 +470,69 @@ func _cor(c) -> Color:
 
 func _lote_passo(L: Lote, dt: float) -> void:
 	var S := Lote.S
-	var total := L.P.size() / S
-	var primeiro: int = maxi(0, total - L.n) # passou do lote: as mais velhas saem (as primeiras da lista)
+	# FPS (08/12, parte 7c; perfil do combate online): antes, a cada partícula que morria, todas as que vinham depois
+	# eram copiadas uma casa para trás (12 números cada) no mesmo quadro, e quase todo quadro morre alguma das primeiras.
+	# Agora a que morre só fica marcada (tempo -1; viva tem tempo >= 0, o passo do quadro nunca é negativo) e a lista é
+	# juntada de uma vez quando as marcadas passam das vivas (e de 32). As vivas seguem na mesma ordem e com os mesmos
+	# números, e o buffer da placa sai igual: a vaga de cada uma é a contagem das vivas, como antes
+	var regs := L.P.size() / S # vivas, marcadas e novas
+	var total := L.vivas + regs - L.tam # vivas: a mesma conta de antes (a lista de antes só tinha vivas)
 	if total == 0: # sem partícula: não manda nada para a placa de vídeo
+		if regs != 0:
+			L.P = PackedFloat32Array()
+		L.tam = 0
 		if L.mm.visible_instance_count != 0:
 			L.mm.visible_instance_count = 0
 		return
+	var pular: int = maxi(0, total - L.n) # passou do lote: as mais velhas saem (as primeiras vivas da lista)
+	var juntar: bool = regs - total > maxi(32, total)
 	# solta as listas do lote antes de mexer (senão o Godot copia a lista inteira a cada quadro)
 	var P := L.P
 	L.P = PackedFloat32Array()
 	var buf := L.buf
 	L.buf = PackedFloat32Array()
 	var vivo := 0
-	for i in range(primeiro, total):
+	for i in regs:
 		var o := i * S
-		var t := P[o + 6] + dt
+		var t := P[o + 6]
+		if t < 0.0: # já morreu
+			continue
+		if pular > 0:
+			pular -= 1
+			P[o + 6] = -1.0
+			continue
+		t += dt
 		var vida := P[o + 7]
 		if t >= vida:
+			P[o + 6] = -1.0
 			continue
-		var k: float = max(0.0, 1.0 - P[o + 18] * dt)
+		# o que max(0.0, ...) fazia, sem chamar função: 0 se não for maior que 0
+		var k := 1.0 - P[o + 18] * dt
+		if not (k > 0.0):
+			k = 0.0
 		var vx := P[o + 3] * k
 		var vz := P[o + 5] * k
 		var vy := P[o + 4] * k + P[o + 17] * dt
 		var x := P[o] + vx * dt
 		var y := P[o + 1] + vy * dt
 		var z := P[o + 2] + vz * dt
-		var d := vivo * S
-		# FPS (08/12, perfil do combate online: este laço era ~0,25 ms por quadro no PC): ao juntar a lista, copia só os 12
-		# números que não mudam (os 7 primeiros são escritos logo abaixo); antes era um laço pelos 19
-		if d != o:
-			P[d + 7] = vida
-			P[d + 8] = P[o + 8]
-			P[d + 9] = P[o + 9]
-			P[d + 10] = P[o + 10]
-			P[d + 11] = P[o + 11]
-			P[d + 12] = P[o + 12]
-			P[d + 13] = P[o + 13]
-			P[d + 14] = P[o + 14]
-			P[d + 15] = P[o + 15]
-			P[d + 16] = P[o + 16]
-			P[d + 17] = P[o + 17]
-			P[d + 18] = P[o + 18]
+		var d := o
+		# ao juntar, copia só os 12 números que não mudam (os 7 primeiros são escritos logo abaixo)
+		if juntar:
+			d = vivo * S
+			if d != o:
+				P[d + 7] = vida
+				P[d + 8] = P[o + 8]
+				P[d + 9] = P[o + 9]
+				P[d + 10] = P[o + 10]
+				P[d + 11] = P[o + 11]
+				P[d + 12] = P[o + 12]
+				P[d + 13] = P[o + 13]
+				P[d + 14] = P[o + 14]
+				P[d + 15] = P[o + 15]
+				P[d + 16] = P[o + 16]
+				P[d + 17] = P[o + 17]
+				P[d + 18] = P[o + 18]
 		P[d] = x
 		P[d + 1] = y
 		P[d + 2] = z
@@ -532,7 +556,12 @@ func _lote_passo(L: Lote, dt: float) -> void:
 		buf[b + 14] = P[d + 12] + (P[d + 15] - P[d + 12]) * u
 		buf[b + 15] = P[d + 16] * f
 		vivo += 1
-	P.resize(vivo * S)
+	if juntar or vivo == 0:
+		P.resize(vivo * S)
+		L.tam = vivo
+	else:
+		L.tam = regs
+	L.vivas = vivo
 	L.P = P
 	L.buf = buf
 	L.mm.buffer = buf
@@ -1651,10 +1680,12 @@ class Faixa:
 	var V: int
 	var vida: float
 	var pts: Array = []
-	var im: ImmediateMesh
+	var im: ArrayMesh # FPS (08/12): montada de uma vez (_faixa_passo), não mais vértice por vértice (ImmediateMesh)
 	var mi: MeshInstance3D
 	var vazia := false
 	var toon := false # rastro pintado da espada (cor = posição na largura e idade, SH_FAIXA_TOON)
+	var pos := PackedVector3Array() # um ponto por (ponto do rastro, posição na largura)
+	var cor := PackedColorArray()
 
 func _faixa(n: int, v: int, cor, vida: float, toon := false) -> Faixa:
 	var f := Faixa.new()
@@ -1662,7 +1693,7 @@ func _faixa(n: int, v: int, cor, vida: float, toon := false) -> Faixa:
 	f.V = v
 	f.vida = vida
 	f.toon = toon
-	f.im = ImmediateMesh.new()
+	f.im = ArrayMesh.new()
 	f.mi = MeshInstance3D.new()
 	f.mi.mesh = f.im
 	if toon:
@@ -1688,49 +1719,59 @@ func _faixa_passo(f: Faixa, dt: float, linha, perfil: Array, forca: float) -> vo
 		f.im.clear_surfaces()
 		return
 	f.vazia = false
-	var im := f.im
-	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := f.pts.size()
 	var V := f.V
-	# FPS (08/12, perfil do combate online: ~0,75 ms por quadro no PC com o rastro da espada cheio): a cor e o ponto de
-	# cada vértice só dependem de (ponto do rastro, posição na largura), então são contados uma vez por ponto, e os 6
-	# vértices de cada quadradinho saem na mesma ordem de antes, com os mesmos valores (antes era uma lista nova por
-	# quadradinho e a conta da cor refeita em cada vértice)
-	var cores := []
-	var linhas := []
+	# FPS (08/12, perfil do combate online: o rastro da espada era o maior item do herói, ~0,15 ms por quadro no PC em
+	# média lutando): cada (ponto do rastro, posição na largura) vira UM ponto da malha, com a mesma cor de antes, e os
+	# triângulos saem de uma lista de índices guardada por tamanho (_faixa_indices), na mesma ordem dos 6 vértices de
+	# cada quadradinho de antes. A placa recebe os mesmos triângulos, com as mesmas posições e cores (antes eram 6
+	# chamadas de cor e 6 de vértice por quadradinho, uns 1.300 por quadro com o rastro cheio)
+	var pos := f.pos
+	var cor := f.cor
+	f.pos = PackedVector3Array() # solta as listas antes de escrever (senão o Godot copia a lista inteira)
+	f.cor = PackedColorArray()
+	pos.resize(n * V)
+	cor.resize(n * V)
 	for i in n:
 		var p: Dictionary = f.pts[i]
-		linhas.append(p.l)
-		var cs := []
+		var l: Array = p.l
+		var b := i * V
 		if f.toon: # r = de dentro (0) para o fio (1); g = idade (0 nova, 1 sumindo); a = força
 			var idade: float = clamp(max(p.t / f.vida, float(i) / f.N), 0.0, 1.0)
 			for j in V:
-				cs.append(Color(float(j) / (V - 1), idade, 0.0, min(1.0, forca * 1.8)))
+				pos[b + j] = l[j]
+				cor[b + j] = Color(float(j) / (V - 1), idade, 0.0, min(1.0, forca * 1.8))
 		else:
 			for j in V:
 				var a: float = max(0.0, 1.0 - p.t / f.vida) * (1.0 - float(i) / f.N) * forca * perfil[j]
-				cs.append(Color(1, 1, 1, a))
-		cores.append(cs)
-	for i in n - 1:
-		var l0: Array = linhas[i]
-		var l1: Array = linhas[i + 1]
-		var c0: Array = cores[i]
-		var c1: Array = cores[i + 1]
-		for j in V - 1: # [i, j], [i, j + 1], [i + 1, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]
-			im.surface_set_color(c0[j])
-			im.surface_add_vertex(l0[j])
-			im.surface_set_color(c0[j + 1])
-			im.surface_add_vertex(l0[j + 1])
-			im.surface_set_color(c1[j])
-			im.surface_add_vertex(l1[j])
-			im.surface_set_color(c0[j + 1])
-			im.surface_add_vertex(l0[j + 1])
-			im.surface_set_color(c1[j + 1])
-			im.surface_add_vertex(l1[j + 1])
-			im.surface_set_color(c1[j])
-			im.surface_add_vertex(l1[j])
-	im.surface_end()
+				pos[b + j] = l[j]
+				cor[b + j] = Color(1, 1, 1, a)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_COLOR] = cor
+	arr[Mesh.ARRAY_INDEX] = _faixa_indices(n, V)
+	f.im.clear_surfaces()
+	f.im.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	arr.clear()
+	f.pos = pos
+	f.cor = cor
+
+# índices dos triângulos do rastro com n pontos e V de largura: [i, j], [i, j + 1], [i + 1, j], [i, j + 1], [i + 1, j + 1],
+# [i + 1, j] de cada quadradinho, na ordem de antes (feitos uma vez por tamanho e guardados)
+var _faixa_ind := {}
+func _faixa_indices(n: int, V: int) -> PackedInt32Array:
+	var k := n * 64 + V
+	var ind = _faixa_ind.get(k)
+	if ind == null:
+		ind = PackedInt32Array()
+		for i in n - 1:
+			for j in V - 1:
+				var a := i * V + j
+				var b := a + V
+				ind.append_array(PackedInt32Array([a, a + 1, b, a + 1, b + 1, b]))
+		_faixa_ind[k] = ind
+	return ind
 
 func trilhos(corpo: Node3D) -> Dictionary:
 	if not rastros.has(corpo):

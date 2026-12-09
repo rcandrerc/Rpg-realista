@@ -5056,26 +5056,50 @@ func empilhar_nomes() -> void:
 	for e in inimigos_perto:
 		if e.barra != null and e.estado != "morto" and not e.get("longe", false): # os de outras clareiras nem aparecem
 			lista.append(e)
+	# FPS (08/12, parte 7; perfil do combate online: ordenar a lista toda pela distância até a câmera era a maior parte
+	# dos ~0,11 ms por quadro daqui no PC): a ordem só serve para contar, para cada um, os nomes VISÍVEIS que vêm antes
+	# dele (mais perto da câmera) a menos de 1,5 m. Com as distâncias todas diferentes, "vem antes na ordem" é o mesmo que
+	# "está mais perto", então a conta sai igual sem ordenar a lista. Com distância repetida (a ordem do empate é do
+	# sort) ou sem câmera, faz como antes: ordena e "vem antes" = posição na lista
+	var dist := PackedFloat64Array()
+	var por_dist := false
 	if camera:
-		# FPS (08/12, perfil do combate online: nomes empilhados ~0,15 ms por quadro no PC): a distância de cada um até a
-		# câmera é contada uma vez (antes, duas vezes em cada comparação). As comparações dão as mesmas respostas, então a
-		# ordem sai a mesma
+		# a distância de cada um até a câmera é contada uma vez (antes, duas vezes em cada comparação)
 		var cp: Vector3 = camera.global_position
-		var pares := []
-		for e in lista:
-			pares.append([e.no.global_position.distance_to(cp), e])
-		pares.sort_custom(func(a, b): return a[0] < b[0])
-		for i in pares.size():
-			lista[i] = pares[i][1]
-	var feitos := []
-	for e in lista:
-		var nome: Label3D = e.barra.get_parent().get_child(e.barra.get_index() - 2)
-		var k := 0
-		for o in feitos:
-			if Vector2(o.no.position.x - e.no.position.x, o.no.position.z - e.no.position.z).length() < 1.5:
-				k += 1
+		dist.resize(lista.size())
+		for i in lista.size():
+			dist[i] = lista[i].no.global_position.distance_to(cp)
+		var ord := dist.duplicate()
+		ord.sort()
+		por_dist = true
+		for i in range(1, ord.size()):
+			if not (ord[i - 1] < ord[i]): # repetida (ou número inválido)
+				por_dist = false
+				break
+		if not por_dist:
+			var pares := []
+			for i in lista.size():
+				pares.append([dist[i], lista[i]])
+			pares.sort_custom(func(a, b): return a[0] < b[0])
+			for i in pares.size():
+				lista[i] = pares[i][1]
+	var nomes := []
+	nomes.resize(lista.size())
+	var vis := [] # posição na lista de quem está com o nome à mostra
+	for i in lista.size():
+		var nome: Label3D = lista[i].barra.get_parent().get_child(lista[i].barra.get_index() - 2)
+		nomes[i] = nome
 		if nome.visible:
-			feitos.append(e)
+			vis.append(i)
+	for i in lista.size():
+		var e = lista[i]
+		var nome: Label3D = nomes[i]
+		var k := 0
+		for j in vis:
+			if (dist[j] < dist[i]) if por_dist else (j < i):
+				var o = lista[j]
+				if Vector2(o.no.position.x - e.no.position.x, o.no.position.z - e.no.position.z).length() < 1.5:
+					k += 1
 		# nome, fundo e barra sobem juntos (4 px entre nome e barra continuam iguais)
 		var y_pilha: float = float(e.get("alto", 1.95)) + k * NOME_PASSO_M # alto: o lobo é mais baixo
 		# FPS: só mexe em quem mudou de altura (antes os 3 eram recolocados em todo quadro, cada um avisando o desenho).
