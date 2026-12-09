@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Rios e lagos: espuma branca mexendo na beira, água mais clara no raso e mais escura no fundo. Na chuva, os pingos abrem rodinhas na água. A lava esfria em crosta escura na beira.",
 		"Grito de Guerra e Fúria agora soltam labaredas de energia em volta da Yukmei, no lugar das bolinhas.",
 		"Sons novos: vestir uma arma faz o som da lâmina saindo da bainha, roupa faz som de pano e joia de fivela; Mochila, Herói, Mapa e Menu abrem e fecham com som de folhear.",
+		"O som do passo muda com o chão: madeira no cais e nas pontes, pedra na praça e na masmorra, grama nos campos e na floresta, neve nos Picos de Geada.",
 		"Quando a Yukmei cai, o mundo perde a cor e escurece até ela voltar.",
 		"Forja (Fundir e Fusão), Alquimia e cozinha e Bancada viraram cartões em grade com figurinhas, no lugar das linhas; o que dá para fazer fica com borda verde. Na Fusão o cartão mostra as 3 peças que vão entrar.",
 		"À noite as janelas das casas da vila acendem com luz de vela e o cristal da fonte brilha azul.",

@@ -119,7 +119,9 @@ func _ready() -> void:
 			"esp_estocada_1", "esp_pisao", "esp_vento_forte_1", "explosao", "q_bola_lanca_1", "q_bola_explode_1", "q_meteoro_cai_1",
 			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
 			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash",
-			"arma_sacar", "pano", "cinto", "livro", "livro_fecha"]:
+			"arma_sacar", "pano", "cinto", "livro", "livro_fecha",
+			"passo_grama0", "passo_grama1", "passo_grama2", "passo_madeira0", "passo_madeira1", "passo_madeira2",
+			"passo_neve0", "passo_neve1", "passo_neve2", "passo_pedra0", "passo_pedra1", "passo_pedra2"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
@@ -1296,7 +1298,11 @@ func _andar(dt: float, st: Dictionary) -> void:
 		if passo_som <= 0.0:
 			# cascos: batidas mais graves e mais juntas
 			passo_som = 1.6 if not heroi.montado else 1.1
-			som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
+			var pis := _piso() if not heroi.montado else ""
+			if pis != "":
+				som("passo_%s%d" % [pis, randi() % 3], randf_range(0.92, 1.08))
+			else:
+				som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
 			_marca_passo(vel)
 	heroi.position = mapa.limitar(heroi.position, 0.35)
 	var h := mapa.chao(heroi.position)
@@ -6307,6 +6313,26 @@ func _camera_no_alvo(dt: float, t: float) -> void:
 
 
 # a cada passo: respingo na água, poeirinha quando corre ou galopa
+# chão debaixo dos pés (som do passo, Kenney Impact Sounds CC0): madeira no cais e na ponte, pedra na praça
+# e na masmorra, neve, grama; "" = terra batida (o passo antigo)
+func _piso() -> String:
+	var p := heroi.position
+	if lugar == "masmorra":
+		return "pedra"
+	if mapa.chao(p) > mapa.altura(p.x, p.z) + 0.15:
+		return "madeira"
+	if mapa.na_agua(p):
+		return ""
+	if mapa.m_praca.size() > 0 and mapa.mascara(mapa.m_praca, p.x, p.z) > 0.4:
+		return "pedra"
+	if mapa.m_estrada.size() > 0 and mapa.mascara(mapa.m_estrada, p.x, p.z) > 0.4:
+		return ""
+	if float(mapa.dados_mundo.get("neve", 0.0)) > 0.0:
+		return "neve"
+	if lugar == "vila" or tier <= 1:
+		return "grama"
+	return ""
+
 func _marca_passo(vel: float) -> void:
 	var p := heroi.position
 	if mapa.na_agua(p) and not mapa.lava:
