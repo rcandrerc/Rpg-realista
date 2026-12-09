@@ -58,6 +58,7 @@ func _ready() -> void:
 	_r_zerar(Time.get_ticks_usec())
 	# quanto do quadro foi a placa de vídeo (gpu) e quanto o processador montando o desenho (cpu): lido só nos registros
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_seg_ligar()
 
 # Linha do tempo da entrada (André 2026-11-13, "a tela de carregamento já está um pouco lenta no celular"): ms desde que
 # o app abriu até cada passo (ini = começo do main, pronto = primeiro quadro, escolha = "Entrar como…", toque = tocou em
@@ -377,6 +378,81 @@ var _r_proc := 0.0
 # processador por quadro (proc_med, ms) e quanto cada parte do main.gd gasta em média por quadro (partes, µs, as 10
 # maiores), não só o que passou de 1 ms: mostra no celular de verdade o que come o quadro.
 var _r_proc_soma := 0.0
+# Quadro inteiro por pedaço (FPS, Poco do André 09/12: no minuto de 37,6 FPS a placa levou 10 ms e as partes dos scripts
+# somaram ~6 ms; o resto dos ~26 ms do quadro não tinha nome). Cinco marcas por quadro, médias em µs por quadro no resumo:
+# sg_fis = a física (do primeiro passo dela até o começo do _process dos nós), sg_nos = o _process e o processo interno de
+# todos os nós (scripts, animações; o último nó da fila é o Ultimo daqui), sg_fila = as chamadas adiadas que o quadro
+# deixou (esqueletos dos corpos, call_deferred), sg_pos = o resto do quadro até o pedido de desenho (posições para a
+# placa, timers, tweens e a espera da linha do desenho terminar o quadro anterior), sg_fim = do pedido de desenho até o
+# quadro seguinte (o desenho, quando é na mesma linha, o limite de FPS e os toques). pt_tot = os scripts medidos por
+# parte (main.gd m:*, transporte, rede, online): sg_nos - pt_tot = animações e os outros scripts. Só leitura do relógio.
+const SEG_N := 5 # fis, nos, fila, pos, fim
+var _seg_soma := PackedInt64Array([0, 0, 0, 0, 0])
+var _seg_quadros := 0
+var _t_fis := 0 # começo da física deste quadro (0 = ainda não teve)
+var _t_nos := 0
+var _t_fila := 0
+var _t_pos := 0
+var _t_des := 0
+
+class Ultimo extends Node: # o último da fila do _process (process_priority enorme)
+	var l
+	func _process(_dt: float) -> void:
+		l._seg_nos_fim()
+
+func _seg_ligar() -> void:
+	var t := get_tree()
+	t.physics_frame.connect(_seg_fis)
+	t.process_frame.connect(_seg_nos_ini)
+	RenderingServer.frame_pre_draw.connect(_seg_desenho)
+	var u := Ultimo.new()
+	u.name = "ultimo_do_quadro"
+	u.l = self
+	u.process_priority = 1 << 30
+	u.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(u)
+
+func _seg_fis() -> void: # cada passo da física (fica a marca do primeiro do quadro)
+	if _t_fis == 0:
+		var agora := Time.get_ticks_usec()
+		_t_fis = agora
+		if _t_des > 0:
+			_seg_soma[4] += agora - _t_des
+			_t_des = 0
+
+func _seg_nos_ini() -> void:
+	var agora := Time.get_ticks_usec()
+	if _t_des > 0: # quadro sem passo da física
+		_seg_soma[4] += agora - _t_des
+		_t_des = 0
+	if _t_fis > 0:
+		_seg_soma[0] += agora - _t_fis
+		_t_fis = 0
+	_t_nos = agora
+	_seg_quadros += 1
+
+func _seg_nos_fim() -> void:
+	if _t_nos > 0:
+		var agora := Time.get_ticks_usec()
+		_seg_soma[1] += agora - _t_nos
+		_t_nos = 0
+		_t_fila = agora
+		_seg_fila_fim.call_deferred()
+
+func _seg_fila_fim() -> void:
+	if _t_fila > 0:
+		var agora := Time.get_ticks_usec()
+		_seg_soma[2] += agora - _t_fila
+		_t_fila = 0
+		_t_pos = agora
+
+func _seg_desenho() -> void:
+	if _t_pos > 0:
+		var agora := Time.get_ticks_usec()
+		_seg_soma[3] += agora - _t_pos
+		_t_pos = 0
+		_t_des = agora
+
 var _r_partes := {}
 func soma(nome: String, us: int) -> void:
 	_r_partes[nome] = _r_partes.get(nome, 0) + us
@@ -414,6 +490,8 @@ func _r_zerar(agora: int) -> void:
 	_r_proc_soma = 0.0
 	_r_partes.clear()
 	_r_lentas = lentas
+	_seg_soma = PackedInt64Array([0, 0, 0, 0, 0])
+	_seg_quadros = 0
 
 # Rede do minuto (André 2026-12-09: "vários picos de 700 a 800 de ping, coisa que não acontece normal"): o ping de
 # todo minuto, não só dos segundos ruins (mediana, pior e quantas voltas chegaram; uma a cada 2 s), o pior atraso a
@@ -469,6 +547,14 @@ func _resumo(real: float) -> void:
 		for k in ks.slice(0, 10):
 			pt[str(k).left(19)] = roundi(float(_r_partes[k]) / _r_quadros)
 		e.partes = pt
+		var tot := 0 # os scripts medidos por parte, sem contar duas vezes os pedaços de dentro (h:, li:, f:)
+		for k in _r_partes:
+			if str(k).begins_with("m:") or k in ["transporte", "rede", "online"]:
+				tot += int(_r_partes[k])
+		e.pt_tot = roundi(float(tot) / _r_quadros)
+	if _seg_quadros > 0:
+		for i in SEG_N:
+			e["sg_" + ["fis", "nos", "fila", "pos", "fim"][i]] = roundi(float(_seg_soma[i]) / _seg_quadros)
 	_rede_resumo(e, real)
 	if m.transporte: # FPS 08/12: veículos no mundo que o app mexe (os dos bots também) e quantos andando com alguém
 		var vc: Vector2i = m.transporte.contagem()

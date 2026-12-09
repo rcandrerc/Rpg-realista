@@ -546,8 +546,12 @@ var _json_us := 0
 func _process(dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(dt)
-	if Time.get_ticks_usec() - t0_parte >= 1000 and Engine.has_meta("lentidao"): # quadro lento (lentidao.gd)
-		Engine.get_meta("lentidao").ev("rede", t0_parte)
+	if Engine.has_meta("lentidao"):
+		var L = Engine.get_meta("lentidao")
+		var us := Time.get_ticks_usec() - t0_parte
+		L.soma("rede", us) # média por quadro no resumo de cada minuto (lentidao.gd: partes e pt_tot, FPS 09/12)
+		if us >= 1000: # quadro lento (lentidao.gd)
+			L.ev("rede", t0_parte)
 
 func _process_parte(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
