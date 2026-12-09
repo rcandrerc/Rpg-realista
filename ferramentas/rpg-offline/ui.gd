@@ -3063,29 +3063,37 @@ func _cartao() -> HBoxContainer:
 func _receitas(v: Control, est: String) -> void:
 	v.add_child(_rotulo("Os materiais podem estar na mochila ou no baú.", 17, Color(0.8, 0.75, 0.65)))
 	var l := _rolagem(v)
+	# cartões em grade (figurinhas, não lista): resultado grande em cima, ingredientes embaixo
+	var gf := _grade_simples(l, 3)
 	for r in D.receitas():
 		if r.est != est:
 			continue
-		var linha := _cartao()
-		l.add_child(linha.get_parent())
 		var it: Dictionary = D.ITENS[r.faz]
 		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv
-		# conta em figurinhas: ingredientes ➜ resultado
-		var ing := _ingredientes(r.pede, r.ouro)
-		ing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ing.custom_minimum_size.x = 250
-		linha.add_child(ing)
-		var seta := _rotulo("➜", 34, Color(0.6, 1.0, 0.6) if pode else Color(0.5, 0.45, 0.4))
-		seta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		linha.add_child(seta)
+		var cf := PanelContainer.new()
+		cf.custom_minimum_size = Vector2(370, 0)
+		cf.add_theme_stylebox_override("panel", _moldura(Color(0.5, 0.9, 0.5) if pode else Color(0.45, 0.36, 0.25), Color(0.12, 0.1, 0.08, 0.95), 2))
+		gf.add_child(cf)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		cf.add_child(cv)
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
+		cv.add_child(linha)
 		linha.add_child(_celula({"id": r.faz, "q": int(r.q)}, func(): pass, pode, 64))
 		var info := VBoxContainer.new()
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linha.add_child(info)
-		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)], 19, it.cor))
+		info.add_child(_rotulo("%s x%d" % [it.nome, int(r.q)], 18, it.cor))
 		if E.s.nivel < r.nv:
-			info.add_child(_rotulo("precisa Nv %d" % r.nv, 16, Color(0.9, 0.55, 0.5)))
+			info.add_child(_rotulo("precisa Nv %d" % r.nv, 15, Color(0.9, 0.55, 0.5)))
+		# conta em figurinhas: o que pede
+		var ing := _ingredientes(r.pede, r.ouro)
+		cv.add_child(ing)
+		var bts := HBoxContainer.new()
+		bts.add_theme_constant_override("separation", 6)
+		cv.add_child(bts)
 		for n in [1, 10]:
 			var b := _botao("Fazer" if n == 1 else "x10", func():
 				var feitos := 0
@@ -3098,8 +3106,9 @@ func _receitas(v: Control, est: String) -> void:
 					jogo.som("forja" if est == "forja" else "pegar")
 					E.aviso("Feito: %d x %s" % [feitos * int(r.q), it.nome], it.cor)
 				refazer(), pode)
-			b.custom_minimum_size = Vector2(110, 50)
-			linha.add_child(b)
+			b.custom_minimum_size = Vector2(0, 46)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bts.add_child(b)
 
 func _forjar(v: Control) -> void:
 	v.add_child(_rotulo("Forje equipamento do tier de um mundo aberto. O nível do item segue o seu (dentro da faixa do mundo) e a raridade é sorteada.", 17, Color(0.8, 0.75, 0.65)))
