@@ -241,8 +241,12 @@ func _passo(dt: float) -> void:
 		_mat_longe.set_shader_parameter("encolhe_ate", float(P.longe))
 		_limpar(false) # a densidade mudou: sorteia de novo
 	var hp: Vector3 = m.heroi.global_position
+	# FPS (09/12): o ponto onde o herói pisa só vai para a placa de vídeo quando muda (parado é o mesmo)
+	var pisa := Vector4(hp.x, hp.y, hp.z, 0.9)
 	for mt in [_mat, _mat_sam, _mat_longe]:
-		mt.set_shader_parameter("pisa", Vector4(hp.x, hp.y, hp.z, 0.9))
+		var pisa_ant = mt.get_shader_parameter(&"pisa")
+		if typeof(pisa_ant) != TYPE_VECTOR4 or pisa_ant != pisa:
+			mt.set_shader_parameter(&"pisa", pisa)
 	_t_sinal -= dt
 	if _t_sinal <= 0.0:
 		_t_sinal = 2.0

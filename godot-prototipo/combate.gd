@@ -103,6 +103,8 @@ func _c(no: Node3D) -> Dictionary:
 		c = {"tilt": Vector2.ZERO, "v": Vector2.ZERO, "preparo": 0.0, "preparo_dur": 0.0, "firme": 0.0,
 			"morto": -1.0, "escala": no.scale, "malhas": malhas, "volta": 0.0, "reagiu": -9.0, "arco": null, "firme_txt": null}
 		_corpos[no] = c
+	# só quem vai mexer no estado pede por aqui (reacao, preparo, firme, morreu, voltou): passo() confere tudo de novo
+	c.mexeu = true
 	return c
 
 # tranco do golpe: o corpo inclina para longe de quem bateu e volta na mola
@@ -303,6 +305,12 @@ func passo(dt: float) -> void:
 			_corpos.erase(no)
 			continue
 		var c: Dictionary = _corpos[no]
+		# FPS (09/12, perfil do combate online: ~0,1 ms por quadro no PC, quase tudo monstro parado): já estava quieto na
+		# passada anterior e ninguém mexeu no estado desde então (_c marca "mexeu"): os números da conta abaixo são os
+		# mesmos, e ela daria quieto de novo, com a mesma exceção de quem morreu e voltou a aparecer por fora
+		if c.get("quieto", false) and not c.mexeu and (c.morto < 0.0 or not no.visible):
+			continue
+		c.mexeu = false
 		# FPS (conselho de auditoria 2026-11-13): todo monstro que já apanhou fica na lista, e cada quadro mexia na rotação
 		# e nas malhas de todos. Em repouso (sem tranco, brilho, morte nem volta), depois de uma passada que já deixou tudo
 		# no lugar, pula; qualquer golpe, preparo ou morte mexe nesses números e ele volta a ser cuidado no mesmo quadro.
