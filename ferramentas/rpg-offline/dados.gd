@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 34)", [
 		"A Yukmei vira a cabeça para olhar o monstro que ela enfrenta, e também bichos e moradores que chegam perto.",
 		"As chaminés da vila soltam fumaça, que sobe devagar e vai com o vento (Gráficos Médio e Alto).",
+		"De dia, a sombra das nuvens passa devagar pelo chão dos mundos e da vila.",
 	]],
 	["Novidades de 9 de dezembro (rodada 33)", [
 		"Neblina da madrugada: antes do sol nascer, uma névoa branca assenta nos vales dos Campos e das florestas e vai sumindo com a manhã.",

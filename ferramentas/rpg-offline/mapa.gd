@@ -371,6 +371,7 @@ func hora(k: float) -> void:
 		_env.fog_light_color = _env.fog_light_color.lerp(Color(0.78, 0.8, 0.86) * lerpf(0.55, 1.0, 1.0 - nt), nb * 0.6)
 	if mat_chao:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
+		mat_chao.set_shader_parameter("nuvens", 0.0 if tipo == "masmorra" or _tirando_foto else (1.0 - nt) * (1.0 - cr * 0.5) * (1.0 - chuva * 0.8))
 	if mat_agua:
 		mat_agua.set_shader_parameter("chuva", chuva if molha else 0.0)
 	# na chuva o vento sopra mais forte nas folhas
@@ -2549,6 +2550,8 @@ func tirar_foto_cima(px: int) -> void:
 		return
 	var regiao := Rect2(0, 0, 1, 1)
 	_tirando_foto = true
+	if mat_chao:
+		mat_chao.set_shader_parameter("nuvens", 0.0)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(px, px)
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
