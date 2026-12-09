@@ -1463,6 +1463,13 @@ func _andar(dt: float, st: Dictionary) -> void:
 				som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
 			_marca_passo(vel)
 	heroi.position = mapa.limitar(heroi.position, 0.35)
+	if heroi.montado and lugar != "masmorra":
+		# o cavalo é comprido: cabeça e garupa também batem em árvore, pedra e casa
+		var fw_c := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+		for off in [0.85, -0.75]:
+			var pc: Vector3 = heroi.position + fw_c * off
+			var pc2: Vector3 = mapa.limitar(pc, 0.4)
+			heroi.position += Vector3(pc2.x - pc.x, 0, pc2.z - pc.z)
 	var h := mapa.chao(heroi.position)
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
 	# lava machuca
