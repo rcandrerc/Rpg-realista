@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 43: qualidade)", [
+		"Cobras e víboras agora tombam de lado ao morrer (não tinham animação de morte e ficavam paradas em pé até sumir).",
+	]],
 	["Novidades de 9 de dezembro (rodada 42: qualidade)", [
 		"Cavalo não atravessa mais árvore, pedra e casa com a cabeça ou a garupa (antes só o meio dele batia).",
 		"Dança das Lâminas com cores fortes e faíscas em cada corte (o lilás clarinho sumia no gramado).",

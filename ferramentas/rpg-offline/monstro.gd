@@ -459,7 +459,14 @@ func apanhar(d: float, agora: float) -> bool:
 		hp = 0.0
 		estado = "morto"
 		morto_em = agora
-		tocar_uma("morrer")
+		if nomes.has("morrer"):
+			tocar_uma("morrer")
+		elif corpo:
+			# bicho sem animação de morte (cobras): para e tomba de lado
+			if anim:
+				anim.speed_scale = 0.0
+			var tw := create_tween()
+			tw.tween_property(corpo, "rotation:z", corpo.rotation.z + PI * 0.5 * (1.0 if randf() < 0.5 else -1.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		return true
 	if estado == "vagar" or estado == "voltar":
 		estado = "perseguir"
