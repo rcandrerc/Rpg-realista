@@ -5858,6 +5858,65 @@ func _soltar_bando(ja_perto := false, so_malha := false) -> void:
 	tw.tween_callback(bando.queue_free)
 var _trovao_p: AudioStreamPlayer
 
+# raio riscando o céu longe (fita em zigue-zague virada para a câmera, com galhos), pisca e some
+func _raio_no_ceu() -> void:
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw + randf_range(-0.6, 0.6))
+	var dist := randf_range(70.0, 120.0)
+	var base := heroi.position + fw * dist
+	base.y = mapa.altura(base.x, base.z) if mapa else heroi.position.y
+	var dir_cam := (cam.global_position - base)
+	dir_cam.y = 0.0
+	var dir_lado := Vector3.UP.cross(dir_cam.normalized()).normalized()
+	var alto := randf_range(55.0, 75.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fitas := [[base + Vector3(0, alto, 0), alto, 0.75]]
+	var feitos := 0
+	while not fitas.is_empty() and feitos < 4:
+		var f0: Array = fitas.pop_front()
+		feitos += 1
+		var p: Vector3 = f0[0]
+		var comp: float = f0[1]
+		var larg: float = f0[2]
+		var n := int(comp / 4.0) + 2
+		var desvio := 0.0
+		for i in n:
+			var q := p + Vector3(0, -comp / n, 0) + dir_lado * (randf_range(-3.2, 3.2) - desvio * 0.3)
+			desvio += (q - p).dot(dir_lado)
+			var w := larg * lerpf(0.55, 0.25, float(i) / n)
+			for k in 2:
+				var ww: float = w * (5.0 if k == 0 else 1.0)
+				var a := Color(0.6, 0.7, 1.0, 0.22) if k == 0 else Color(0.95, 0.97, 1.0, 1.0)
+				var v1 := p - dir_lado * ww
+				var v2 := p + dir_lado * ww
+				var v3 := q - dir_lado * ww * 0.9
+				var v4 := q + dir_lado * ww * 0.9
+				for v in [v1, v2, v3, v2, v4, v3]:
+					st.set_color(a)
+					st.add_vertex(v)
+			if feitos == 1 and i > 1 and i < n - 2 and randf() < 0.25:
+				fitas.append([q, comp * randf_range(0.2, 0.4), larg * 0.5])
+			p = q
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_fog = true
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var tw: Tween = mi.create_tween()
+	tw.tween_interval(0.12)
+	tw.tween_callback(func(): mi.visible = false)
+	tw.tween_interval(0.07)
+	tw.tween_callback(func(): mi.visible = true)
+	tw.tween_interval(0.1)
+	tw.tween_callback(mi.queue_free)
+
 # trovão de verdade (wuxiascrub, CC0): estouro e ronco que vai sumindo
 func _trovejar() -> void:
 	if not E.s.get("sons_on", true):
@@ -6025,6 +6084,7 @@ func _chuva_tick(t: float, dt: float) -> void:
 		if tier == 1 and mapa.chuva > 0.8 and t > _trovao_t:
 			_trovao_t = t + randf_range(12.0, 25.0)
 			mapa.relampago = 1.0
+			_raio_no_ceu()
 			_agendar(t + randf_range(0.4, 1.5), _trovejar)
 	elif _chuva_no and is_instance_valid(_chuva_no):
 		_chuva_no.queue_free()
