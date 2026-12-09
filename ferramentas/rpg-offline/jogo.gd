@@ -1210,6 +1210,7 @@ func _process(dt: float) -> void:
 	_viagem_tick(t)
 	_resolucao_auto(dt)
 	_camera_no_alvo(dt, t)
+	_fov_velocidade(dt)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
@@ -6230,3 +6231,21 @@ func _marca_passo(vel: float) -> void:
 		pz.emitting = true
 		efeitos.append({"no": pz, "vida": 0.9, "tipo": "fixo"})
 
+
+# sensação de velocidade: no galope (ou correndo rápido com bônus) a lente abre um pouco
+var _fov_ult := Vector3.ZERO
+var _fov_vel := 0.0
+func _fov_velocidade(dt: float) -> void:
+	if dt <= 0.0 or cam == null:
+		return
+	var d := heroi.position - _fov_ult
+	d.y = 0
+	_fov_ult = heroi.position
+	var v := d.length() / dt
+	if v > 40.0:
+		v = 0.0 # teleporte/viagem
+	_fov_vel = lerpf(_fov_vel, v, clampf(dt * 3.0, 0.0, 1.0))
+	var extra := clampf((_fov_vel - 5.8) / 5.0, 0.0, 1.0) * 9.0
+	if cam_foco or ui.aberto():
+		extra = 0.0
+	cam.fov = lerpf(cam.fov, 58.0 + extra, clampf(dt * 4.0, 0.0, 1.0))
