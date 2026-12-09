@@ -2447,6 +2447,13 @@ export const PACKS = {
   brasa: { nome: 'Pack de Brasa Viva', custo: { cristal: 4, carvao: 6, barra_aco: 1 }, base: 220, cor: '#d0461c' },
   // o 13º (André 2026-11-28, um mercador em cada cais): o Bartolo, do Cais Sul da Ilha, salga peixe do mar e faz sal
   sal: { nome: 'Pack de Sal Marinho', custo: { pedra: 14, tilapia: 2, tecido: 2 }, base: 120, cor: '#dcd6c8' },
+  // packs iguais dos dois lados (André 2026-12-09, opção A: "do lado chamas tinha que ser alguma coisa que fosse farmado nos
+  // monstros também para ficar equivalente... no lado juncal seria cobre cru"): o Seu Abel (PvP da Chama) faz carne de
+  // monstro como o Bráulio (PvP da Geada), ~13 monstros e 0 vigor; o Mestre Pedrão (seguro do Juncal) faz cobre cru, ~18
+  // vigor como a lenha do Joca, sem o cristal que só sai no PvP. Remoção aprovada: o Abel deixa de fazer o Doce de Abóbora
+  // e o Pedrão a Pedra Lapidada; as duas receitas ficam aqui para os packs que já existem continuarem valendo na entrega.
+  carne: { nome: 'Pack de Carne Defumada', custo: { carne: 6, couro: 3 }, base: 130, cor: '#9a3a2a' },
+  cobre: { nome: 'Pack de Cobre Bruto', custo: { minerio_cobre: 12 }, base: 60, cor: '#b87333' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
 // dist: até 462 m = 0,3 + d/140 (entre 0,3 e 3,6); depois sobe devagar até 6 (3,6 + (d - 462)/500).
@@ -2575,7 +2582,7 @@ FERRAMENTAS_FAZENDA.navio = { custo: { lenha: 400, barra_ferro: 40, barra_cobre:
 // antes: o lugar de cada um antes da mudança (o sorteio das árvores do mundo usa ele, para nenhuma árvore mudar de índice)
 export const MERCADORES_PACK = [
   { id: 'm_lenha', nome: 'Seu Joca', merch: 'lenha', x: 20, z: 10, ry: -1.6, visual: 'cabelo_m', veste: { tunica: 0x6b4a2e, faixa: 0x3a2616 }, tinta: { cabelo: 0x5a3a22, roupa: 0x6b4a2e, calca: 0x3a3028 } },
-  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'pedra', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
+  { id: 'm_pedra', nome: 'Mestre Pedrão', merch: 'cobre', x: 560, z: 74, ry: 3.14, antes: [-40, -30], mundo: true, visual: 'cabelo_m', escala: 1.1, veste: { tunica: 0x8a8580, faixa: 0x4a4640 }, tinta: { cabelo: 0x3a3a3a, roupa: 0x7a756e, calca: 0x3a3630 } },
   { id: 'm_metal', nome: 'Malaquias', merch: 'metal', x: 660, z: -146, ry: 1.6, antes: [560, 74], raca: 'geada', mundo: true, visual: 'cabelo_m', veste: { tunica: 0x5a6068, faixa: 0x2a2a2a }, tinta: { cabelo: 0x2a2420, roupa: 0x5a6068, calca: 0x2f2a24 } },
   { id: 'm_horta', nome: 'Dona Sálvia', merch: 'horta', x: -404, z: -220, ry: -1.6, antes: [56, 126], mundo: true, visual: 'vivi', veste: { tunica: 0x5f8f3a, saia: 0x5f8f3a, ate: 'canela', faixa: 0xe8742a }, tinta: { cabelo: 0x6a4a2a, roupa: 0x6f9a44, calca: 0x4a3c2c } },
   { id: 'm_peixe', nome: 'Pescador Nico', merch: 'peixe', x: -14, z: 172, ry: 2.8, semPack: true, visual: 'cabelo_m', veste: { tunica: 0x3a5a7a, faixa: 0xd9d2c6 }, tinta: { cabelo: 0xd9d2c6, roupa: 0x3a5a7a, calca: 0x2f4a6a } },
@@ -3439,7 +3446,7 @@ export const MERCADORES_MUNDO = [
   // cais fica em terra, do lado da raiz do cais (caisDoPorto/beiraDoCais), olhando para ele. A Dona Marta saiu da Vila de
   // Vael para o Cais de Vael; o Bartolo é novo, no Cais Sul da Ilha (o único cais sem mercador).
   { id: 'm_conserva', nome: 'Dona Marta', merch: 'conserva', lugar: 'vila_vael', cais: 'porto_vael', dx: -6, dz: 8, ry: 2.4, visual: 'vivi', veste: { tunica: 0x8a3a2e, saia: 0x8a3a2e, ate: 'canela', faixa: 0xe0c070 }, tinta: { cabelo: 0x3a2616, roupa: 0x8a3a2e, calca: 0x4a3c2c } },
-  { id: 'm_abobora', nome: 'Seu Abel', merch: 'abobora', lugar: 'posto_oeste', dx: 3, dz: 5, ry: 3.6, visual: 'cabelo_m', veste: { tunica: 0xc0702a, faixa: 0x5a3a1a }, tinta: { cabelo: 0x6a4a2a, roupa: 0xc0702a, calca: 0x3a3028 } },
+  { id: 'm_abobora', nome: 'Seu Abel', merch: 'carne', lugar: 'posto_oeste', dx: 3, dz: 5, ry: 3.6, visual: 'cabelo_m', veste: { tunica: 0xc0702a, faixa: 0x5a3a1a }, tinta: { cabelo: 0x6a4a2a, roupa: 0xc0702a, calca: 0x3a3028 } },
   { id: 'm_perola', nome: 'Maré', merch: 'perola', lugar: 'porto_ilha_o', cais: 'porto_ilha_o', dx: 2, dz: 6, ry: -1.6, visual: 'vivi', veste: { tunica: 0x3a7a9a, saia: 0x3a7a9a, ate: 'joelho', faixa: 0xe8e4f4 }, tinta: { cabelo: 0x1a2a3a, roupa: 0x3a7a9a, calca: 0x2f4a6a } },
   { id: 'm_ervas', nome: 'Velho Sálvio', merch: 'ervas', lugar: 'porto_aurora', cais: 'porto_aurora', dx: 3, dz: 5, ry: -1.6, visual: 'cabelo_m', escala: 0.98, veste: { tunica: 0x4a7a3a, faixa: 0x2a3a1a }, tinta: { cabelo: 0xd9d2c6, roupa: 0x4a7a3a, calca: 0x3a3028 } },
   { id: 'm_obsid', nome: 'Ônix', merch: 'obsid', lugar: 'vila_aurora', dx: 10, dz: -10, ry: 0.8, visual: 'cabelo_m', escala: 1.08, veste: { tunica: 0x3a3040, faixa: 0x8a6ad0 }, tinta: { cabelo: 0x1a1a1a, roupa: 0x3a3040, calca: 0x2a2a2a } },
@@ -7075,6 +7082,8 @@ export const HISTORIA = [
       { ev: 'leilao', de: 'retirar', kit: true, txt: 'Quando vender (ou vencer o prazo), retire com o Otávio', alvo: 'npc:v_otavio' },
     ],
     pronto: 'Negócio fechado! Volte sempre: o leilão é de todos, até de quem está do outro lado do mar.', presente: { pocao: 5 } },
+  // c3 está desligada (MISSOES_LIGA, André 2026-11-27). Desde 2026-12-09 o Abel faz Pack de Carne Defumada: se as missões
+  // voltarem, a etapa pack_fez de abóbora daqui precisa virar a carne dele (ou outro mercador de doce)
   { id: 'c3', cap: 9, nv: 35, npc: 'm_abobora', nome: 'Doce para o norte', libera: [],
     pedido: 'Meu doce de abóbora vende até no norte, mas a serra está fechada e o Pedrão, lá na Clareira, paga bem. Plante, asse e faça o pack comigo. Depois leve de carrinho até ele. Tome as sementes.',
     lembra: 'Sem doce viajando, a minha conta não fecha. O Pedrão espera os packs.',
