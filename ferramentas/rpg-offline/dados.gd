@@ -73,7 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 28)", [
 		"O céu ganhou nuvens: brancas de dia, azuladas à noite e cinzentas na chuva (no modo foto dá para olhar bem para cima).",
-		"Barras de vida dos monstros mostram o dano: a parte que acabou de sair fica clarinha e escorre até a vida de verdade.",
+		"Barras de vida dos monstros mostram o dano: a parte que acabou de sair fica clarinha e escorre até a vida de verdade. A barra da Yukmei também.",
 		"Tochas e fogueiras com fogo de verdade: chama com textura girando, em vez de bolinhas.",
 		"Na vila, um \"!\" dourado pula em cima do que tem coisa pronta: Quadro de Caçadas (prêmio, encomenda para entregar, expedição que voltou, cerco pronto), Horta para colher e giro grátis na Roda. No minimapa, o ícone ganha um anel dourado pulsando.",
 	]],

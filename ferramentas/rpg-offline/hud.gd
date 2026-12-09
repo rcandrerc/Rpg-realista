@@ -310,7 +310,7 @@ func _draw() -> void:
 	_txt(str(E.s.nivel), Vector2(56, 95), 18 if int(E.s.nivel) < 100 else 15, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, 48)
 	_txt("Yukmei", Vector2(102, 34), 20, TEXTO, true)
 	_txt("Poder %d" % E.poder(), Vector2(190, 34), 16, OURO)
-	_barra(Rect2(102, 42, 226, 18), E.s.hp / st.hp, Color(0.85, 0.2, 0.2))
+	_barra(Rect2(102, 42, 226, 18), E.s.hp / st.hp, Color(0.85, 0.2, 0.2), Color(0, 0, 0, 0.55), _vida_atraso(jogo.heroi, E.s.hp / st.hp))
 	_txt("%d / %d" % [int(E.s.hp), int(st.hp)], Vector2(102, 57), 15, TEXTO, false, HORIZONTAL_ALIGNMENT_CENTER, 226)
 	_barra(Rect2(102, 64, 226, 13), E.s.mp / st.mp, Color(0.25, 0.45, 0.95))
 	var mestre: bool = E.s.nivel >= D.NIVEL_MAX
