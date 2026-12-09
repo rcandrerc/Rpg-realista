@@ -3005,6 +3005,7 @@ func _matou(m: Monstro) -> void:
 		E.aviso("Nível %d!  +3 pontos de atributo" % E.s.nivel, Color(1, 0.85, 0.3))
 		hud.faixa("NÍVEL %d" % E.s.nivel, "+3 pontos de atributo · vida e mana cheias")
 		heroi.expressao("alegria", 2.5)
+		dizer(["Estou ficando mais forte!", "Isso! Mais um nível!", "Sinto a força crescer."].pick_random(), true)
 		var st2 := E.stats()
 		E.s.hp = st2.hp
 		E.s.mp = st2.mp
@@ -3084,6 +3085,8 @@ func _matou(m: Monstro) -> void:
 			if int(it.rar) >= 3:
 				_onda(m.position, 2.0, E.cor_item(it))
 				som("nivel", 1.5)
+				heroi.expressao("alegria", 2.0)
+				dizer(["Olha só o que caiu!", "Que sorte!", "Isso vai ficar lindo em mim."].pick_random(), true)
 	E.missao_evento("matar", tier, 1)
 	if m.elite:
 		E.missao_evento("elite", tier, 1)
