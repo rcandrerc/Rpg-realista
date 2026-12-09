@@ -1223,6 +1223,8 @@ func _process(dt: float) -> void:
 		if conq_prontas >= 0 and np > conq_prontas:
 			E.aviso("Conquista pronta para receber! (Herói > Conquistas)", Color(1, 0.85, 0.35))
 			som("nivel", 1.4)
+			if not ui.aberto():
+				hud.faixa("CONQUISTA!", "Pronta para receber em Herói > Conquistas", Color(1, 0.85, 0.35))
 		conq_prontas = np
 
 func _andar(dt: float, st: Dictionary) -> void:
