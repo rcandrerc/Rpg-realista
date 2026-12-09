@@ -219,10 +219,14 @@ export const Reputacao = {
     const x = liderDoClaCtx(this, C), a = x?.amiga;
     if (!a || a.morto) return `O líder de ${C.n} não está no mundo agora`;
     if (a.time && a.time !== j.time) return `O líder de ${C.n} está ocupado em outro time`;
+    // André 2026-12-09 ("eu crio a missão de escolta, aí meu irmão cria também para o mesmo clã"): um clã faz UMA missão de
+    // cada vez. No mesmo time o líder já está lá e o 2º aceite o teleportava para outra missão no meio da primeira
+    for (const o of this.jogadores.values()) if (o !== j && !o.bot && o.prog?.repA?.cid === cid) return `${C.n} está em missão com ${o.nome}. Tente quando acabar`;
     const M = this.missaoRep(j, cid, agora); if (!M) return 'Sem missão hoje';
     // André 2026-12-07: a dungeon da missão tem time padrão de 4 (você, o líder aliado e o recruta mais forte de cada um; grupoMissaoRep).
     // Antes recusava com o time cheio; agora quem sobra fica no time e espera do lado de fora
     if (M.tipo === 'dungeon' && j.time && j.time.lider !== j.id) return 'Para a Dungeon, você precisa ser o líder do time (é você quem abre o selo)';
+    this.expulsarForaMissaoRep(j, a);
     j.prog.repA = { cid, ...M, n: 0, ate: agora + M.dura * 1000, lg: 0, mt: 0, _viu: 1 };
     if (!(a.time && a.time === j.time) && !(x.trocarDonoAmiga?.(j.id) && x.entrarTimeAmiga(a, j))) { j.prog.repA = null; return 'Seu time está cheio'; }
     // Escolta (André 2026-12-05): o líder entrou no seu time (você vê onde ele está) e sai já com a caravana
@@ -285,6 +289,27 @@ export const Reputacao = {
     if (meu) ids.push(meu.id);
     const ra = A.ra && this.jogadores.get(A.ra); if (ra && ra.time && ra.time === j.time && !ra.morto) ids.push(ra.id);
     return ids.slice(0, CORRIDA.grupoMax);
+  },
+  // André 2026-12-09 ("todo mundo que não for do clã que vai participar é expulso do time... mesmo que seja um bot... se for
+  // um jogador também, não pode ajudar"): a missão de clã aliado é só você (com os seus recrutas) e o clã aliado. Quem é de
+  // outro grupo (outro jogador, outro líder bot e os dele) sai do time ao aceitar. Se o líder do time é de fora, você sai
+  // dele levando os seus recrutas
+  gruposMissaoRep(T) {
+    const gs = new Set();
+    for (const k of T?.membros || []) { const o = this.jogadores.get(k), A = !o?.bot && o?.prog?.repA, C = A && this.claRep(A.cid); if (C) { gs.add(this.grupoTime(o)); gs.add('b:' + C.lider); } }
+    return gs.size ? gs : null;
+  },
+  expulsarForaMissaoRep(j, a) {
+    const T = j.time; if (!T) return;
+    const ok = new Set([this.grupoTime(j), this.grupoTime(a)]);
+    const fora = (k) => { const o = this.jogadores.get(k); return o && !ok.has(this.grupoTime(o)); };
+    if (T.lider !== j.id && fora(T.lider)) { this.sairDoTime(j, `${j.nome} saiu do time para uma missão de clã aliado`); return; }
+    for (const k of [...T.membros]) {
+      if (j.time !== T) break;
+      const o = this.jogadores.get(k); if (!fora(k) || o.time !== T) continue;
+      if (!o.bot) this.evento({ t: 'aviso', para: k, texto: `${j.nome} começou uma missão de clã aliado: só o clã dele e o aliado participam. Você saiu do time` });
+      this.time(T.lider, { acao: 'expulsar', com: k });
+    }
   },
   teleMissaoRep(j, C, L) {
     const A = j.prog.repA; if (!A || j.morto || j.corrida || j.caverna) return;

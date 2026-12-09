@@ -25,6 +25,7 @@ export const TimeClas = {
   // cabem mais n do grupo g no time T? '' = cabe; senão o aviso
   cabeNoTime(T, g, n = 1) {
     if (!T) return n > TIME.max ? `O time já tem ${TIME.max} pessoas` : '';
+    { const gm = this.gruposMissaoRep?.(T); if (gm && !gm.has(g)) return 'O time está numa missão de clã aliado: só o clã da missão entra'; } // André 2026-12-09 (reputacao.js)
     const gs = this.gruposDoTime(T);
     if ((gs.get(g) || 0) + n > TIME.max) return gs.size <= 1 ? `O time já tem ${TIME.max} pessoas` : `Cada clã leva até ${TIME.max} no time`;
     if (!gs.has(g) && gs.size >= TIME.clas) return `O time já tem ${TIME.clas} clãs`;
