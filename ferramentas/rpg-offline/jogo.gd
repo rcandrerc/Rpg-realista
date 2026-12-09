@@ -2146,8 +2146,10 @@ func usar_item(id: String) -> void:
 		var c: float = st.hp * it.cura
 		E.s.hp = min(st.hp, E.s.hp + c)
 		_numero(heroi.position + Vector3(0, 2.0, 0), "+%d" % int(c), Color(0.4, 1.0, 0.5), 1.1)
+		_brilho_pocao(Color(0.35, 1.0, 0.45))
 	if it.has("mana"):
 		E.s.mp = min(st.mp, E.s.mp + st.mp * it.mana)
+		_brilho_pocao(Color(0.35, 0.6, 1.0))
 	if it.has("comida"):
 		E.s["comida"] = {"id": id, "resta": 900.0}
 		E.s.contas["pratos"] = int(E.s.contas.get("pratos", 0)) + 1
@@ -6369,3 +6371,19 @@ func _ambiente(dt: float) -> void:
 		p.volume_db = linear_to_db(float(a.lin)) - 14.0
 		if n == "vento":
 			p.pitch_scale = lerpf(p.pitch_scale, tom_v, clampf(dt, 0.0, 1.0))
+
+# beber poção: brilhinhos subindo em volta dela, da cor da poção, e um anel no chão
+func _brilho_pocao(cor: Color) -> void:
+	var p := heroi.position
+	var pt := _fx_part("star_06", cor, [14, 20, 28][E.graficos()], 1.1, 0.42, 1.6, Vector3(0, 2.2, 0), 25.0, false)
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	pt.emission_ring_axis = Vector3.UP
+	pt.emission_ring_radius = 0.55
+	pt.emission_ring_inner_radius = 0.35
+	pt.emission_ring_height = 0.1
+	pt.explosiveness = 0.5
+	pt.position = p + Vector3(0, 0.2, 0)
+	add_child(pt)
+	pt.emitting = true
+	efeitos.append({"no": pt, "vida": 1.4, "tipo": "fixo"})
+	_onda(Vector3(p.x, mapa.chao(p) + 0.05, p.z) if lugar != "masmorra" else p, 1.2, cor)
