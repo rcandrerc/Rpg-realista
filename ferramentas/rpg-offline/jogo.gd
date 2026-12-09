@@ -1351,6 +1351,7 @@ func _process(dt: float) -> void:
 	_ambiente(dt)
 	_bandos(t)
 	_redemoinhos(t)
+	_rajadas_neve(t)
 	_goteiras(t)
 	_estrelas_tick()
 	_marola_parada(t)
@@ -5754,6 +5755,38 @@ func _goteiras(t: float) -> void:
 			sp.finished.connect(sp.queue_free)
 		gota.queue_free())
 
+# Picos de Geada: rajada de vento levanta a neve do chão e varre a frente da câmera, com o vento assobiando mais alto
+var _rajada_t := 12.0
+var _rajada_ate := 0.0
+func _rajadas_neve(t: float) -> void:
+	if t < _rajada_t or lugar != "mundo" or tier != 3 or titulo:
+		return
+	_rajada_t = t + randf_range(14.0, 28.0)
+	_rajada_ate = t + 4.0
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	var lado := Vector3(fw.z, 0, -fw.x) * (1.0 if randf() < 0.5 else -1.0)
+	var pt := _fx_part("smoke_04", Color(0.95, 0.97, 1.0, 0.55), [18, 30, 44][E.graficos()], 2.2, 1.6, 9.0, Vector3(0, 0.25, 0), 8.0, false)
+	pt.one_shot = false
+	pt.explosiveness = 0.0
+	pt.direction = lado + Vector3(0, 0.12, 0)
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	pt.emission_box_extents = Vector3(absf(fw.x) * 7.0 + 0.5, 0.4, absf(fw.z) * 7.0 + 0.5)
+	pt.damping_min = 0.5
+	pt.damping_max = 1.5
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.6))
+	curva.add_point(Vector2(1, 1.8))
+	pt.scale_amount_curve = curva
+	mapa.add_child(pt)
+	var c := heroi.position + fw * 5.0 - lado * 9.0
+	pt.global_position = Vector3(c.x, mapa.altura(c.x, c.z) + 0.4, c.z)
+	pt.emitting = true
+	var tw: Tween = pt.create_tween()
+	tw.tween_interval(2.6)
+	tw.tween_callback(func(): pt.emitting = false)
+	tw.tween_interval(2.4)
+	tw.tween_callback(pt.queue_free)
+
 # redemoinho de areia andando pelo Deserto de dia (coluna de poeira girando)
 var _redem_t := 20.0
 func _redemoinhos(t: float) -> void:
@@ -7277,6 +7310,9 @@ func _ambiente(dt: float) -> void:
 	else:
 		alvo_v = 0.6
 		tom_v = [1.0, 1.0, 0.92, 1.0, 0.6, 0.8][tier]
+		if tier == 3 and agora() < _rajada_ate:
+			alvo_v = 1.0
+			tom_v = 1.15
 	if chovendo():
 		alvo_v = maxf(alvo_v, 0.5)
 		alvo_p *= 0.3

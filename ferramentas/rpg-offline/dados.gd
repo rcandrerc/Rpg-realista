@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Nas Terras Vulcânicas, bolhas incham na lava e estouram soltando faíscas e fumaça, com um blup grave.",
 		"Nas masmorras, goteiras pingam do teto escuro e respingam no chão com um plic.",
 		"No Deserto, de dia, redemoinhos de areia andam pelas dunas.",
+		"Nos Picos de Geada, rajadas de vento levantam a neve do chão e o vento assobia mais alto.",
 	]],
 	["Novidades de 9 de dezembro (rodada 35)", [
 		"Na chuva, os pingos espirram no chão em volta da Yukmei e cada passo levanta água do chão encharcado.",
