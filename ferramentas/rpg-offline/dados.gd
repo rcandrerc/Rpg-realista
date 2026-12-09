@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 33)", [
+		"Neblina da madrugada: antes do sol nascer, uma névoa branca assenta nos vales dos Campos e das florestas e vai sumindo com a manhã.",
+	]],
 	["Novidades de 9 de dezembro (rodada 32)", [
 		"Tempestade nos Campos agora tem trovão de verdade: o estouro chega logo depois do relâmpago e ronca longe até sumir.",
 		"De dia, bandos de pássaros cruzam o céu dos mundos em formação, batendo asa e planando.",

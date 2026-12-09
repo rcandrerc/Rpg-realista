@@ -315,6 +315,7 @@ func _process(dt: float) -> void:
 			l.light_energy = float(tr[1]) * (0.86 + 0.08 * sin(ph * 9.1) + 0.06 * sin(ph * 23.7 + 1.3))
 var mats_cristal: Array = [] # cristal da fonte: brilha azul à noite
 var molha := true # só a chuva molha o chão
+var neblina := 0.0
 var cor_tempo := Color(0.42, 0.45, 0.5) # cor do céu/névoa no tempo do mundo (chuva, areia, cinzas...)
 const _CREP := {"topo": Color(0.28, 0.3, 0.55), "horiz": Color(1.0, 0.55, 0.32), "sol": Color(1.0, 0.62, 0.38), "nevoa": Color(0.85, 0.58, 0.45)}
 const _NOITE := {"topo": Color(0.03, 0.05, 0.14), "horiz": Color(0.13, 0.17, 0.32), "sol": Color(0.55, 0.66, 1.0), "nevoa": Color(0.1, 0.13, 0.26)}
@@ -355,6 +356,19 @@ func hora(k: float) -> void:
 	_sol.rotation_degrees.x = lerpf(lerpf(-50.0, -27.0, cr), -42.0, nt)
 	_env.fog_light_color = f.call("nevoa").lerp(cinza, chuva * 0.6)
 	_env.fog_density = 0.0035 * lerpf(1.0, 3.0, chuva)
+	# neblina da madrugada: assenta nos vales dos campos e florestas e some com o sol
+	var nb := 0.0
+	if tipo != "masmorra" and tier in [0, 1, 5]:
+		if k > 0.86:
+			nb = smoothstep(0.86, 0.95, k)
+		elif k < 0.12:
+			nb = 1.0 - smoothstep(0.03, 0.12, k)
+	neblina = nb
+	_env.fog_height = nivel_agua + 2.6
+	_env.fog_height_density = nb * 0.055
+	_env.fog_density += nb * 0.003
+	if nb > 0.0:
+		_env.fog_light_color = _env.fog_light_color.lerp(Color(0.78, 0.8, 0.86) * lerpf(0.55, 1.0, 1.0 - nt), nb * 0.6)
 	if mat_chao:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
 	if mat_agua:
