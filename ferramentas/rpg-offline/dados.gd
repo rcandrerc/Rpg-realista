@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 39: qualidade)", [
+		"Os monstros que o André fez no Tripo entraram no jogo: Demônio nas Terras Vulcânicas, Colosso de Pedra nos Picos de Geada e Dragão Guerreiro no Abismo Etéreo.",
+	]],
 	["Novidades de 9 de dezembro (rodada 38)", [
 		"No Deserto, urubus rodam alto no céu, planando em círculos.",
 		"Os cordões de bandeirinhas da praça ganharam lanterninhas de papel que acendem à noite.",
@@ -363,7 +366,7 @@ const MUNDOS := [
 		"chao": ["n2/CactusFlowers_2", "n2/Rock_2"], "pedras": ["n2/Rock_1", "n2/Rock_2", "n2/Rock_3"],
 		"beira": ["n2/PalmTree_1", "n2/PalmTree_2", "n2/PalmTree_3"]},
 	{"id": "geada", "nome": "Picos de Geada", "nv": [150, 200], "minerio": "ouro", "madeira": "abeto", "erva": "lirio_gelo",
-		"monstros": ["aranha_gelo", "rato_gelo", "raptor_gelo", "vespa_gelo", "maw_gelo", "warrok_gelo", "golem_gelo"],
+		"monstros": ["aranha_gelo", "rato_gelo", "raptor_gelo", "vespa_gelo", "maw_gelo", "monstro_pedra", "warrok_gelo", "golem_gelo"],
 		"chefe": "golem_gelo", "nome_chefe": "Colosso Glacial",
 		"grama": Color(0.9, 0.93, 0.97), "terra": Color(0.62, 0.66, 0.72), "pedra": Color(0.55, 0.6, 0.68),
 		"ceu_topo": Color(0.45, 0.58, 0.78), "ceu_horiz": Color(0.85, 0.9, 0.95), "nevoa": Color(0.85, 0.9, 0.96),
@@ -371,7 +374,7 @@ const MUNDOS := [
 		"enfeites": ["Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "Grass_Wispy_Short", "n2/Bush_Snow_1"], "neve": 1.0,
 		"chao": ["n2/Bush_Snow_1", "n2/Rock_Snow_3"], "pedras": ["n2/Rock_Snow_1", "n2/Rock_Snow_2", "n2/Rock_Snow_3"]},
 	{"id": "vulcao", "nome": "Terras Vulcânicas", "nv": [200, 250], "minerio": "obsidiana", "madeira": "carvao", "erva": "flor_cinza",
-		"monstros": ["aranha_brasa", "raptor_cinza", "estegossauro_brasa", "maw_brasa", "abobora_brasa", "cultista_brasa", "trex_brasa", "golem"],
+		"monstros": ["aranha_brasa", "raptor_cinza", "demonio", "estegossauro_brasa", "maw_brasa", "abobora_brasa", "cultista_brasa", "trex_brasa", "golem"],
 		"chefe": "golem", "nome_chefe": "Brasaferro",
 		"grama": Color(0.25, 0.2, 0.18), "terra": Color(0.35, 0.22, 0.16), "pedra": Color(0.22, 0.2, 0.2),
 		"ceu_topo": Color(0.25, 0.12, 0.1), "ceu_horiz": Color(0.7, 0.35, 0.2), "nevoa": Color(0.45, 0.25, 0.18),
@@ -379,7 +382,7 @@ const MUNDOS := [
 		"enfeites": ["Grass_Wispy_Short"], "neve": 0.0, "lava": true, "mata": 0.15,
 		"chao": ["n2/Rock_3", "n2/WoodLog"], "pedras": ["n2/Rock_1", "n2/Rock_2", "n2/Rock_3", "Rock_Medium_3"]},
 	{"id": "abismo", "nome": "Abismo Etéreo", "nv": [250, 300], "minerio": "cristal", "madeira": "eterea", "erva": "flor_astral",
-		"monstros": ["aranha_abismo", "raptor_abismo", "vespa_abismo", "maw_abismo", "cultista_abismo", "golem_abismo", "trex_abismo", "warrok_abismo"],
+		"monstros": ["aranha_abismo", "raptor_abismo", "vespa_abismo", "maw_abismo", "cultista_abismo", "dragao_h", "golem_abismo", "trex_abismo", "warrok_abismo"],
 		"chefe": "warrok_abismo", "nome_chefe": "Senhor do Abismo",
 		"grama": Color(0.3, 0.25, 0.45), "terra": Color(0.25, 0.2, 0.35), "pedra": Color(0.35, 0.32, 0.5),
 		"ceu_topo": Color(0.08, 0.05, 0.2), "ceu_horiz": Color(0.45, 0.3, 0.65), "nevoa": Color(0.35, 0.25, 0.55),
@@ -426,6 +429,10 @@ const MODELO_MONSTRO := {
 	"warrok": {"arq": "Warrok.glb", "golpe": {"atacar": 1.33, "atacar2": 0.83, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01333, "alt": 2.6, "tipo": "grande", "anims": "res://anims/mx_warrok.res"},
 	"maw": {"arq": "Maw.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01069, "alt": 2.4, "tipo": "grande", "anims": "res://anims/mx_maw.res"},
 	"abobora": {"arq": "Pumpkinhulk.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01319, "alt": 2.4, "tipo": "grande", "anims": "res://anims/mx_pumpkinhulk.res"},
+	# monstros do Tripo do André (12-08), no esqueleto Mixamo com as animações de monstro embutidas
+	"demonio": {"arq": "Demonio.glb", "golpe": {"atacar": 0.95, "atacar2": 0.45, "rugir": 1.6}, "alt": 1.75, "tipo": "medio"},
+	"dragao_h": {"arq": "DragaoHumanoide.glb", "golpe": {"atacar": 0.95, "atacar2": 0.45, "rugir": 1.6}, "alt": 2.6, "tipo": "grande"},
+	"monstro_pedra": {"arq": "MonstroPedra.glb", "golpe": {"atacar": 0.95, "atacar2": 0.45, "rugir": 1.6}, "alt": 2.6, "tipo": "grande"},
 	"golem": {"arq": "GolemLava.glb", "golpe": {"atacar": 1.33, "atacar2": 1.53, "rugir": 1.57}, "giro": 3.1416, "esc": 0.01377, "alt": 2.8, "tipo": "grande", "anims": "res://anims/mx_golemlava.res"},
 }
 
@@ -680,6 +687,7 @@ const NOME_MONSTRO := {
 	"bandido": "Bandido", "saqueadora": "Saqueadora", "cultista_brasa": "Cultista da Brasa", "cultista_abismo": "Cultista do Abismo", "sapo": "Sapo Venenoso", "raptor": "Raptor", "triceratops": "Tricerátopo", "estegossauro": "Estegossauro",
 	"parassauro": "Parassauro", "apatossauro": "Colosso das Dunas", "trex": "Tirano das Dunas", "esq_lacaio": "Esqueleto Lacaio",
 	"esq_guerreiro": "Esqueleto Guerreiro", "esq_ladino": "Esqueleto Ladino", "esq_mago": "Esqueleto Feiticeiro",
+	"demonio": "Demônio", "dragao_h": "Dragão Guerreiro", "monstro_pedra": "Colosso de Pedra",
 	"warrok": "Warrok", "maw": "Devorador", "abobora": "Colosso de Abóbora", "golem": "Golem de Magma",
 	"aranha_mata": "Aranha da Mata", "vespa_rubra": "Vespa Rubra", "rato_duna": "Rato das Dunas", "cobra_areia": "Cobra da Areia",
 	"aranha_gelo": "Aranha de Gelo", "maw_gelo": "Devorador Gélido", "golem_gelo": "Golem de Gelo", "esq_gelo": "Esqueleto Congelado",

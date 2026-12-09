@@ -31,6 +31,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   Pontes, cercas e carroça: Medieval Village MegaKit (Quaternius, CC0, `modelos/aldeia`).
   Peixes que pulam nos rios: Lowpoly Animated Fish (Quaternius, CC0, `modelos/peixes`, do New-Game-Anime-fontes).
   Moinho de vento das Colinas do Moinho: TowerWindmill do Lowpoly Farm Buildings (Quaternius, CC0, `modelos/fazenda`, do New-Game-Anime-fontes).
+  Demônio, Dragão Guerreiro e Colosso de Pedra: monstros do Tripo feitos pelo André (fontes, ramo claude/demonio-dragao-tripo, tripo/*/…-com-esqueleto.glb), no esqueleto Mixamo com as animações de monstro embutidas (`modelos/monstros2`).
 - Moradores da vila (`modelos/npc`, desde 2026-12-07): Universal Base Characters + Modular Character Outfits Fantasy
   (Quaternius, CC0; texturas reduzidas para 1024/512). Só a cabeça e as mãos do corpo base ficam (`npc.gd`);
   animações Mixamo passadas pelo `prep_npc.gd` para `anims/npc.res`.

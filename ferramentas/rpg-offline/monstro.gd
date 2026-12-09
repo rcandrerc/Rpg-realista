@@ -344,11 +344,11 @@ func montar(mod: String, nivel: int, eh_chefe := false, eh_elite := false) -> vo
 		anim = corpo.find_children("*", "AnimationPlayer", true, false)[0] if corpo.find_children("*", "AnimationPlayer", true, false).size() > 0 else null
 	if anim:
 		var lista := anim.get_animation_list()
-		for par in [["idle", ["idle", "Idle", "Flying_Idle", "Idle_A", "_Idle", "_Flying"]], ["andar", ["andar", "Walk", "Fast_Flying", "Walking_A", "_Walk", "_Flying", "_Jump"]],
-				["correr", ["correr", "Run", "Fast_Flying", "Running_A", "_Run", "_Walk", "_Flying", "_Jump"]],
-				["atacar", ["atk1", "Punch", "Bite_Front", "Headbutt", "Weapon", "Melee_1H_Attack_Slice_Diagonal", "_Attack"]],
-				["atacar2", ["atk3", "Melee_2H_Attack_Spin"]], ["rugir", ["rugir"]],
-				["dano", ["dano", "HitReact", "HitRecieve", "Hit_A"]], ["morrer", ["morrer", "Death", "Death_A", "_Death"]]]:
+		for par in [["idle", ["idle", "parada", "Idle", "Flying_Idle", "Idle_A", "_Idle", "_Flying"]], ["andar", ["andar", "Walk", "Fast_Flying", "Walking_A", "_Walk", "_Flying", "_Jump"]],
+				["correr", ["correr", "corrida", "Run", "Fast_Flying", "Running_A", "_Run", "_Walk", "_Flying", "_Jump"]],
+				["atacar", ["atk1", "golpe1", "Punch", "Bite_Front", "Headbutt", "Weapon", "Melee_1H_Attack_Slice_Diagonal", "_Attack"]],
+				["atacar2", ["atk3", "golpe2", "Melee_2H_Attack_Spin"]], ["rugir", ["rugir"]],
+				["dano", ["dano", "apanhar", "HitReact", "HitRecieve", "Hit_A"]], ["morrer", ["morrer", "Death", "Death_A", "_Death"]]]:
 			for n in par[1]:
 				var achou := ""
 				for l in lista:
