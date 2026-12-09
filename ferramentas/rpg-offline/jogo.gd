@@ -3894,6 +3894,54 @@ func _particulas(p: Vector3, cor: Color, n: int, vel: float, vida: float, tam: f
 	pt.emitting = true
 	efeitos.append({"no": pt, "vida": vida + 0.3, "tipo": "fixo"})
 
+# lascas de pedra e terra que voam do chão, quicam e afundam
+var _mat_pedra: StandardMaterial3D
+var _malha_pedra: Mesh
+func _pedras(c: Vector3, r: float) -> void:
+	if lugar == "vila" and cerco.is_empty():
+		return
+	if _mat_pedra == null:
+		_mat_pedra = StandardMaterial3D.new()
+		_mat_pedra.albedo_color = Color(0.46, 0.4, 0.34)
+		_mat_pedra.roughness = 0.95
+		var sm := SphereMesh.new()
+		sm.radius = 0.1
+		sm.height = 0.16
+		sm.radial_segments = 5
+		sm.rings = 2
+		_malha_pedra = sm
+	var n: int = [3, 6, 9][E.graficos()] + int(r)
+	for k in n:
+		var o := MeshInstance3D.new()
+		o.mesh = _malha_pedra
+		o.material_override = _mat_pedra
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(o)
+		var tam := randf_range(0.6, 1.8)
+		o.scale = Vector3(tam, tam * randf_range(0.6, 1.0), tam * randf_range(0.7, 1.2))
+		var ang := randf() * TAU
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		var ini := c + dir * randf_range(0.2, r * 0.5)
+		var vh := dir * randf_range(1.5, 3.5)
+		var vy := randf_range(3.5, 6.5)
+		var giro := Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12))
+		var dur := randf_range(1.3, 1.7)
+		var esc := o.scale
+		_efeito_fn(o, dur, func(kk: float):
+			var t := kk * dur
+			var voo := vy / 9.0 * 2.0
+			if t < voo:
+				o.position = ini + vh * t + Vector3(0, vy * t - 4.5 * t * t, 0)
+				o.rotation = giro * t
+			else:
+				# quica uma vez baixinho e afunda no chão
+				var t2 := t - voo
+				var pz := ini + vh * voo + vh * 0.25 * minf(t2, 0.3)
+				var y := mapa.chao(pz) if lugar != "masmorra" else c.y
+				var pulo := maxf(0.0, 0.6 * t2 - 4.5 * t2 * t2)
+				o.position = Vector3(pz.x, y + pulo + 0.04 - maxf(0.0, t2 - 0.5) * 0.25, pz.z)
+				o.scale = esc * clampf(1.0 - maxf(0.0, t2 - 0.6) * 1.5, 0.05, 1.0))
+
 # luz que pisca forte e some
 func _clarao(p: Vector3, cor: Color, alcance: float, dur := 0.35) -> void:
 	var l := OmniLight3D.new()
@@ -3912,6 +3960,7 @@ func _impacto(c: Vector3, cor: Color, r: float) -> void:
 	_particulas(chao + Vector3(0, 0.2, 0), cor, 26, 7.0, 0.6, 0.22, -14.0, 60.0)
 	_particulas(chao + Vector3(0, 0.1, 0), Color(0.55, 0.45, 0.35, 0.8), 16, 3.0, 0.9, 0.55, -2.0, 85.0)
 	_clarao(chao + Vector3(0, 1.0, 0), cor, r * 2.2)
+	_pedras(chao, r)
 	# rachaduras: riscos em zigue-zague colados no chão, com brilho no meio, que somem
 	var raiz := Node3D.new()
 	add_child(raiz)

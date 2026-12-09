@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 26)", [
 		"Moedas de ouro saltam do monstro derrotado, quicam no chão e correm até a Yukmei.",
+		"Golpes que batem no chão (Golpe Poderoso, Salto, Sismo e outros) agora levantam lascas de pedra que voam, quicam e afundam.",
 	]],
 	["Novidades de 9 de dezembro (rodada 25)", [
 		"Na luta a câmera gira sozinha para ficar atrás da Yukmei olhando o alvo. Se você arrastar a câmera, ela respeita por uns segundos. Dá para desligar em Menu > Câmera no alvo.",
