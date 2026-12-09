@@ -426,10 +426,12 @@ export const Reputacao = {
       // empacou): não é culpa sua, ela recomeça (passoEscoltaRep). Depois de você chegar, falha com o motivo de verdade
       if (!deu && !A.perto) { A.car = 'refazer'; j.progSujo = true; continue; }
       const L = liderDoClaCtx(this, C)?.amiga;
-      this.fimMissaoRep(j, deu, deu ? '' : ok ? 'A caravana chegou, mas você não estava junto' : L?.morto ? `O líder de ${C.n} caiu: a escolta falhou` : K.empacou ? 'O carrinho empacou no caminho: a escolta falhou' : L?.prog?.carrinho?.quebrado ? 'O carrinho foi destruído: a escolta falhou' : 'A caravana se perdeu: a escolta falhou');
+      this.fimMissaoRep(j, deu, deu ? '' : ok && A.perto ? 'Os packs caíram e nenhum chegou ao mercador: a escolta falhou' : ok ? 'A caravana chegou, mas você não estava junto' : L?.morto ? `O líder de ${C.n} caiu: a escolta falhou` : K.empacou ? 'O carrinho empacou no caminho: a escolta falhou' : L?.prog?.carrinho?.quebrado ? 'O carrinho foi destruído: a escolta falhou' : 'A caravana se perdeu: a escolta falhou');
     }
   },
   // escolta: a caravana saiu, ele chega perto e, andando, vêm as emboscadas (monstros no nível do líder, do lado do carrinho)
+  // alguém ainda está na escolta desta caravana (caravana.js: com o carrinho quebrado ela espera o conserto dele)
+  escoltaVivaRep(K) { for (const j of this.jogadores.values()) if (!j.bot && j.prog?.repA?.tipo === 'escolta' && j.prog.repA.car === K?.id) return true; return false; },
   passoEscoltaRep(j, A, agora) {
     const C = this.claRep(A.cid), K0 = this.clasNpc?.[A.cid]?.car, L = liderDoClaCtx(this, C)?.amiga;
     // a caravana da missão sumiu: o servidor reiniciou no meio (a caravana não fica salva) ou ela acabou antes de você chegar
@@ -469,6 +471,9 @@ export const Reputacao = {
     // fica parada esperando o conserto (o líder não sobe num carrinho quebrado). Antes não dizia nada e ficava assim até o
     // tempo da missão acabar (50 min). Agora avisa o que fazer e, sem conserto em REPUTACAO.escolta.conserto s, a escolta falha
     const cq = L.prog?.carrinho;
+    // quebrou do lado do mercador de entrega e o líder fechou a caravana como entregue sem pack nenhum (caiu tudo): volta a
+    // esperar o conserto e, consertado (os packs voltam ao carrinho), a descarregar (o mesmo em caravanaClaNpc, 1 vez por minuto)
+    if (K.missao && (cq?.quebrado || (cq?.packs || []).length) && K.fase === 'fim' && K.ok !== false && !(K.entregues | 0) && !L.morto) { K.fase = 'entregar'; K.ok = undefined; }
     if (K.missao && cq?.quebrado && cq.chao) {
       if (!A.qb) { A.qb = agora; this.evento({ t: 'aviso', para: j.id, texto: `O carrinho de ${C.n} quebrou! Chegue perto dele e toque em Consertar (${Object.entries(VEICULOS.carrinho.consertoQuebrado).map(([k, q]) => `${q} ${ITENS[k]?.nome || k}`).join(' + ')}). Sem conserto em ${Math.round((REPUTACAO.escolta.conserto || 120) / 60)} min, a escolta falha` }); }
       else if (agora - A.qb > (REPUTACAO.escolta.conserto || 120) * 1000) { this.fimMissaoRep(j, false, 'O carrinho do líder quebrou e não foi consertado a tempo'); const E0 = this.clasNpc?.[A.cid]; if (E0?.car === K) this.fimCaravanaNpc?.(C, E0, L, false); return true; }

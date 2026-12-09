@@ -235,7 +235,12 @@ export const Caravana = {
       // fica atrás da parede, e a caravana inteira contava como perdida): com pack no carrinho parado, descarrega a pé dali
       { const B = K.empacou && K.fase === 'fim' && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
         if (B && dist(B, L) < 25 && cq?.chao && !cq.quebrado && (cq.packs || []).length) { K.fase = 'entregar'; K.empacou = false; K.ok = undefined; K.anda = null; } }
-      const fim = K.fase === 'fim' || t > K.ate || L.morto || (L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
+      // 2026-12-09 (simulador, carrinho quebrado no PvP do lado do mercador de entrega): o líder via o carrinho vazio (os packs
+      // caíram) e fechava a caravana como "entregue" sem pack nenhum; a missão falhava com "você não estava junto", mesmo com o
+      // jogador ali consertando. Escolta da missão com o jogador ainda nela: espera o conserto (reputacao.js dá o aviso e o prazo)
+      const qbMissao = K.missao && L.prog.carrinho?.quebrado && !L.morto && this.escoltaVivaRep?.(K);
+      if (K.missao && !L.morto && (qbMissao || ((L.prog.carrinho?.packs || []).length && this.escoltaVivaRep?.(K))) && K.fase === 'fim' && K.ok !== false && !(K.entregues | 0)) { K.fase = 'entregar'; K.ok = undefined; }
+      const fim = K.fase === 'fim' || t > K.ate || L.morto || (!qbMissao && L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
       if (fim) this.fimCaravanaNpc(C, E, L, K.fase === 'fim' && K.ok !== false);
       return false; // fimCaravanaNpc já salva
     }
