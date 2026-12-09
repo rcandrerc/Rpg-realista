@@ -128,6 +128,8 @@ var _banco_tirados: Array = [] # [MeshInstance3D, superfície, material de antes
 var _banco_nos: Array = [] # corpos sem o contorno da roupa e da arma (main.gd sem_contornos)
 var _banco_nada: ShaderMaterial
 var _banco_grama_p = null # o P do mato.gd antes da grama pela metade
+var _banco_tela := RID() # a camada única da bancada (RenderingServer)
+var _banco_movidos: Array = [] # [CanvasItem, camada de antes (RID)]
 
 func _init(main) -> void:
 	m = main
@@ -394,6 +396,8 @@ func _banco_variante(v: String, ligar: bool) -> void:
 		"tela em camadas": # cada CanvasLayer na sua camada, como antes do tela_unica.gd
 			if m.tela_unica:
 				m.tela_unica.ligar(not ligar)
+		"tela numa camada": # a junção feita só pela bancada (para medir num jogo com o tela_unica.gd desligado)
+			_banco_uma_camada(ligar)
 	if not ligar and gr:
 		gr._aplicar_tela()
 
@@ -406,6 +410,42 @@ func _mato_montando() -> bool:
 		if not mt._fila[L].is_empty() or not mt._fazendo[L].is_empty():
 			return true
 	return false
+
+# Só na bancada: o desenho de todas as CanvasLayer visíveis da tela do jogo passa para uma camada só do RenderingServer
+# (os nós ficam onde estão: toque, esconder e mostrar seguem iguais). A ordem é a mesma do Godot entre camadas (layer,
+# depois a posição entre os irmãos e por fim o RID, renderer_viewport.h CanvasKey). Desfazer devolve cada desenho para a
+# camada dele.
+func _banco_uma_camada(ligar: bool) -> void:
+	var vp := get_viewport()
+	if not ligar:
+		for x in _banco_movidos:
+			if is_instance_valid(x[0]):
+				RenderingServer.canvas_item_set_parent(x[0].get_canvas_item(), x[1])
+				RenderingServer.canvas_item_set_draw_index(x[0].get_canvas_item(), x[0].get_index())
+		_banco_movidos.clear()
+		if _banco_tela.is_valid():
+			RenderingServer.viewport_remove_canvas(vp.get_viewport_rid(), _banco_tela)
+			RenderingServer.free_rid(_banco_tela)
+			_banco_tela = RID()
+		return
+	var camadas: Array = []
+	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if c.get_viewport() == vp and c.visible and c.transform == Transform2D.IDENTITY and not c.follow_viewport_enabled:
+			camadas.append([c.layer, c.get_index(), c.get_canvas().get_id(), c])
+	camadas.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
+	_banco_tela = RenderingServer.canvas_create()
+	RenderingServer.viewport_attach_canvas(vp.get_viewport_rid(), _banco_tela)
+	RenderingServer.viewport_set_canvas_stacking(vp.get_viewport_rid(), _banco_tela, camadas[0][0] if not camadas.is_empty() else 1, 0)
+	var n := 0
+	for k in camadas:
+		var c: CanvasLayer = k[3]
+		for f in c.get_children():
+			if f is CanvasItem:
+				RenderingServer.canvas_item_set_parent(f.get_canvas_item(), _banco_tela)
+				RenderingServer.canvas_item_set_draw_index(f.get_canvas_item(), n)
+				_banco_movidos.append([f, c.get_canvas()])
+				n += 1
+	print("CELULAR tela numa camada: %d camadas, %d desenhos movidos" % [camadas.size(), n])
 
 # contorno de desenho de todo mundo à vista: o segundo passe da roupa, da arma e dos monstros (main.gd sem_contornos) e
 # a casca do corpo (superfície "(Outline)" do VRoid), trocada por um material que não desenha nada (como o NPC de longe)
