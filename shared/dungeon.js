@@ -33,6 +33,8 @@ function ruido(x, z, s) {
 // Rampa da boca em zigue-zague (2026-12-03): a boca fica no chão do túnel e o labirinto lá embaixo (def.base); numa reta
 // só a descida passa de 25° (na Fenda do Warrok dava 57°). Troca a aresta 0-1 por pernas que vão e voltam de lado, com
 // nós 'rampa' de 5 m, até a inclinação caber. Só onde não esbarra em outro salão. def.nos: x = lado, y = frente.
+const RAMPA_LONGE = 20; // m
+const distSeg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)); return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t); };
 export function rampaDaBoca(def, grau = 25) {
   const iE = def.arestas.findIndex((e) => e.a === 0 && e.b === 1); if (iE < 0) return def;
   const B = def.nos[0], N = def.nos[1], tg = Math.tan((grau * Math.PI) / 180);
@@ -41,7 +43,7 @@ export function rampaDaBoca(def, grau = 25) {
   if (util(B, N) * tg >= drop) return def;
   const L = Math.hypot(N.x - B.x, N.y - B.y), ux = (N.x - B.x) / L, uy = (N.y - B.y) / L, vx = -uy, vy = ux;
   const outros = def.nos.slice(2);
-  for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10]) for (const w of [14, 18, 11, 22, 26, 30, 34]) for (const sg of [1, -1]) {
+  for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) for (const w of [14, 18, 11, 22, 26, 30, 34, 40, 46]) for (const sg of [1, -1]) {
     const pts = [B];
     for (let i = 1; i < k; i++) { const t = i / k, lado = (i % 2 ? 1 : -1) * sg * w; pts.push({ x: B.x + (N.x - B.x) * t + vx * lado, y: B.y + (N.y - B.y) * t + vy * lado, r: 5, tipo: 'rampa' }); }
     pts.push(N);
@@ -51,6 +53,10 @@ export function rampaDaBoca(def, grau = 25) {
     // atrás da boca fica o túnel: def.rampaLado (D1 v2, o salão 1 fica de lado/atrás) só barra o que passa por cima dele
     const atras = (q) => def.rampaLado ? (q.y < 3 && Math.abs(q.x) < 14) : q.y < 3;
     if (novos.some((q) => atras(q) || outros.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < o.r + q.r + 6))) continue;
+    // as pernas do zigue-zague (menos a última, que entra no salão 1) passam longe dele (André 2026-12-09, Montanha: a perna
+    // de cima corria 2 m de rocha acima do salão 1; o time, a 13 m do herói lá embaixo, andava reto até ele e empacava na
+    // parede): a mais de RAMPA_LONGE m da beira do salão, quem ficou na perna está "longe" e o time o traz (BOT_DUNGEON)
+    if (pts.slice(0, -2).some((q, i) => distSeg(N, q, pts[i + 1]) < N.r * 1.25 + RAMPA_LONGE)) continue;
     // altura: a boca no chão do túnel (y da origem), o nó 1 na base + h dele; os do meio pela parte que já desceu
     let acc = 0;
     novos.forEach((q, i) => { acc += u[i]; q.h = +(-drop * (acc / tot) - def.base).toFixed(2); q.x = +q.x.toFixed(2); q.y = +q.y.toFixed(2); });
