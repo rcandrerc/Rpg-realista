@@ -3058,6 +3058,7 @@ func _ninhos(t: float) -> void:
 			if vivos < n.qtd and t > n.volta and d > 18.0:
 				n.volta = t + (180.0 if n.get("chefe", false) else 14.0)
 				_nascer_no_ninho(n)
+				_surgir(n.vivos[-1])
 	for r in mapa.recursos:
 		if not r.vivo and t > r.volta:
 			r.vivo = true
@@ -3113,6 +3114,22 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	elif lugar == "mundo" and e_noite() and not eh_chefe and not elite and randf() < 0.12:
 		_marcar_espectro(m)
 	n.vivos.append(m)
+
+# monstro que volta ao ninho brota do chão numa nuvem de poeira (não aparece do nada)
+func _surgir(m: Monstro) -> void:
+	if not is_instance_valid(m):
+		return
+	m.scale = Vector3.ONE * 0.05
+	var tw: Tween = m.create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if E.graficos() == 0 or cam.is_position_behind(m.position) or m.position.distance_to(heroi.position) > 40.0:
+		return
+	var r: float = clampf(m.alt_m * 0.6, 0.6, 2.0)
+	var pz := _fx_part("smoke_04", Color(0.5, 0.45, 0.38, 0.6), 8, 0.9, r, r * 1.2, Vector3(0, 0.4, 0), 80.0, false)
+	pz.position = m.position + Vector3(0, 0.2, 0)
+	add_child(pz)
+	pz.emitting = true
+	efeitos.append({"no": pz, "vida": 1.2, "tipo": "fixo"})
 
 # elite: o poder aparece no corpo (vento no veloz, gotas no vampiro, brasas no explosivo, gelo no gélido, brilho de metal no blindado)
 const AURA_AFIXO := {

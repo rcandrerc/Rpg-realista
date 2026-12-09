@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Sons novos: vestir uma arma faz o som da lâmina saindo da bainha, roupa faz som de pano e joia de fivela; Mochila, Herói, Mapa e Menu abrem e fecham com som de folhear.",
 		"Quando a Yukmei cai, o mundo perde a cor e escurece até ela voltar.",
 		"Forja (Fundir e Fusão), Alquimia e cozinha e Bancada viraram cartões em grade com figurinhas, no lugar das linhas; o que dá para fazer fica com borda verde. Na Fusão o cartão mostra as 3 peças que vão entrar.",
+		"Monstro que volta ao ninho agora brota do chão numa nuvem de poeira, em vez de aparecer do nada.",
 		"Masmorras: poeira dourada flutua no ar das salas, acesa pelas tochas (Gráficos Médio e Alto).",
 	]],
 	["Novidades de 9 de dezembro (rodada 29)", [
