@@ -1739,7 +1739,11 @@ func evento(ev: Dictionary) -> void:
 			if m.dungeon_fim:
 				m.dungeon_fim.ranking(ev)
 			return
+		"dg_bau_pronto": # venceu o chefe: o baú da sala dele espera o toque em Abrir (main.gd dg_bau)
+			m.dg_bau = ev
+			return
 		"dg_bau": # o baú do chefe da dungeon: só os ícones (já está tudo na mochila)
+			m.dg_bau = {}
 			if m.dungeon_fim:
 				m.dungeon_fim.bau(ev)
 			if m.chat and m.drops_painel:

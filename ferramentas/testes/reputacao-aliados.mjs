@@ -198,8 +198,9 @@ ok(L.length >= 2 && L.every((c) => c.id.startsWith('chama')) && L.find((c) => c.
   Y1.prog.repA = { cid: 'chama', tipo: 'dungeon', dg: 'velados', lugar: D.nome, x: 0, z: 0, r: 6, meta: 1, n: 0, ate: Date.now() + 3600e3, lg: 0, mt: 0 };
   Y1.x = cv.x; Y1.z = cv.z; Y1.chao = true;
   const av = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });
-  const c1 = noTunel(D.T, Y1.x, Y1.z);
-  ok(c1 && c1.s > D.porta - 4 && s.dungeonDoSelo(Y1.x, Y1.z) === D, `no Covil: levado até o selo (s ${c1?.s.toFixed(1)}, selo ${D.porta})`);
+  // mundo separado (André 2026-12-09): levado até o selo, o passe da missão leva direto para o salão 1 da dungeon
+  const n1 = s.gradeDungeon('velados').nos[1];
+  ok(s.naDungeon(Y1) && Math.hypot(Y1.x - n1.x, Y1.z - n1.z) < n1.r + 1, `no Covil: levado até o selo e para dentro da dungeon (a ${Math.hypot(Y1.x - n1.x, Y1.z - n1.z).toFixed(1)} m do salão 1)`);
   ok(Y1.corrida && Y1.caverna && Y1.prog.repA.cr === Y1.corrida && s.corridas.get(Y1.corrida)?.dg === 'velados', `a corrida da dungeon abriu de graça (${av.join(' | ')})`);
   ok(s.corridas.get(Y1.corrida).ondas.some((w) => w.chefe), 'a corrida tem chefe no fim');
   const av2 = avisos(() => { s.repMT = 0; s.passoMissaoRep(); });

@@ -178,6 +178,8 @@ func chegar(para: Vector3, totem_id := "", guilda := false, poco := false) -> vo
 	m.fx.volta_vila_fim(m.heroi, true, de)
 	m.heroi_anim.play("parada" if m.h.modo == "Magia" else "espada_parada", 0.3)
 	if poco: # o aviso do poço vem do servidor; não é Voltar para a vila (nem recarga)
+		if m.mundo_dg != null:
+			m.mundo_dg.entrar_ja(m.heroi.position) # mundo separado: tela de entrada curta (só se o destino é uma dungeon)
 		return
 	var t: Dictionary = m.totem.dados(totem_id) if totem_id != "" else {}
 	if not t.is_empty():

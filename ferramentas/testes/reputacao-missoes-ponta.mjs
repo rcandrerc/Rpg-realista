@@ -86,10 +86,11 @@ const andar = (j, x, z, v, f) => { for (let t = 0; t < 20 * 900 && j.prog.repA; 
   // anda pelo labirinto até o chefe (5,4 m/s, espera o líder se ele ficar a mais de 25 m), matando o que aparece
   const chefe = G.corrida.ondas.find((o) => o.chefe).no, adj = new Map();
   for (const e of D.arestas) { (adj.get(e.a) || adj.set(e.a, []).get(e.a)).push(e.b); (adj.get(e.b) || adj.set(e.b, []).get(e.b)).push(e.a); }
-  const ant = new Map([[0, -1]]), fila = [0]; while (fila.length) { const u = fila.shift(); for (const v of adj.get(u) || []) if (!ant.has(v)) { ant.set(v, u); fila.push(v); } }
+  // mundo separado: o selo já pôs o time no salão 1
+  const ant = new Map([[1, -1]]), fila = [1]; while (fila.length) { const u = fila.shift(); for (const v of adj.get(u) || []) if (!ant.has(v)) { ant.set(v, u); fila.push(v); } }
   const cam = []; for (let u = chefe; u !== -1; u = ant.get(u)) cam.unshift(u);
   const pts = []; for (let i = 1; i < cam.length; i++) { const a = D.nos[cam[i - 1]], b = D.nos[cam[i]], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.27); for (let k = 1; k <= n; k++) pts.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }); }
-  const n0 = D.nos[0], c0 = noDungeon(D, n0.x, n0.z); Object.assign(j, { x: n0.x, z: n0.z, y: c0.y }); Object.assign(L, { x: n0.x + 1, z: n0.z, y: c0.y });
+  ok(s.naDungeon(j) && s.naDungeon(L), 'o selo levou o jogador e o líder para dentro');
   let i = 0, superficie = 0, fora = 0;
   for (let t = 0; t < 20 * 900 && j.prog.repA; t++) {
     const vivos = [...(s.corridas.get(Cr.id)?.mobs || [])].filter((e) => !e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 12);

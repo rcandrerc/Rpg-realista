@@ -7,12 +7,17 @@ extends Node
 # tudo volta como estava. O servidor continua simulando o mundo todo; só o desenho do app muda.
 # Genérico: vale para toda dungeon de terreno.gd dungeons (dados/dungeons.json), sem nada por dungeon.
 # A troca acontece atrás de uma cortina preta curta (CORTINA s), para não aparecer o mundo sumindo.
+# MUNDO SEPARADO (André 2026-12-09: "entra no mundo como se fosse num mapa novo, nem que tenha tela de carregamento
+# curta"): a dungeon não tem mais boca nem rampa. O selo (ou a fogueira) leva o time direto para dentro; aqui a tela de
+# entrada fica preta com "Entrando na dungeon..." até o labirinto em volta do herói estar montado (ENTRADA_MAX s no máximo).
 
 const ENTRA_S := 0.3 # s lá dentro antes de trocar (não pisca na boca)
 const SAI_S := 0.5 # s fora antes de voltar
 const LONGE_BOCA := 15.0 # m: troca só depois daqui, longe da boca (na boca ainda se vê o túnel)
 const CORTINA := 0.18 # s para escurecer e para clarear
 const TICK := 0.25
+const ENTRADA_MIN := 0.35 # s: a tela de entrada fica no mínimo isso (não pisca)
+const ENTRADA_MAX := 3.0 # s: e no máximo isso, mesmo se o labirinto ainda estiver montando
 
 var m # main.gd
 var ativo := false # o mundo de cima está escondido
@@ -24,7 +29,8 @@ var _escondidos: Array = [] # [nó, visível antes, process_mode antes, para_pro
 var _sons: Array = [] # [AudioStreamPlayer3D, pausado antes]
 var _mobs := {} # nó -> monstro (main.gd inimigos) escondido por estar fora (volta na saída)
 var _cortina: ColorRect
-var _fase := 0 # 0 parado, 1 escurecendo, 2 clareando
+var _fase := 0 # 0 parado, 1 escurecendo, 2 clareando, 3 tela de entrada (preta, esperando o labirinto)
+var _texto: Label
 var _fase_t := 0.0
 var _troca_para := false
 
@@ -42,6 +48,16 @@ func _ready() -> void:
 	_cortina.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cortina.visible = false
 	cl.add_child(_cortina)
+	_texto = Label.new()
+	_texto.text = "Entrando na dungeon..."
+	_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_texto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_texto.add_theme_font_size_override("font_size", 30)
+	_texto.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+	_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texto.visible = false
+	_cortina.add_child(_texto)
 
 # a dungeon de grade onde o ponto está (vazio fora)
 func dungeon_em(p: Vector3) -> Dictionary:
@@ -72,7 +88,7 @@ func _quer_dentro() -> Dictionary:
 	if D.is_empty():
 		return {}
 	# na boca (fim do túnel) o túnel e a luz de fora ainda aparecem: troca só longe dela (com poço, o salão 1 já é longe)
-	if D.has("nos") and not D.nos.is_empty():
+	if D.has("nos") and not D.nos.is_empty() and float(D.nos[0].get("r", 0.0)) > 0.0: # mundo separado: sem boca, já é dentro
 		var b: Dictionary = D.nos[0]
 		var lb: float = LONGE_BOCA if not ativo else LONGE_BOCA - 3.0 # não pisca no limite
 		if Vector2(hp.x - float(b.x), hp.z - float(b.z)).length() < lb:
@@ -105,6 +121,31 @@ func _process(dt: float) -> void:
 	if ativo:
 		_mobs_fora()
 
+# o selo / a fogueira / o renascer levou o herói para dentro (volta_vila.chegar com a altura do servidor): tela de
+# entrada já preta, o mundo de cima some na hora e só clareia com o labirinto em volta montado
+func entrar_ja(p: Vector3) -> void:
+	var D := dungeon_em(p)
+	if D.is_empty():
+		return
+	if ativo and str(D.get("id", "")) != str(dg.get("id", "")):
+		_mostrar()
+	dg = D
+	if not ativo:
+		_esconder()
+	_dentro_t = ENTRA_S
+	_fora_t = 0.0
+	_fase = 3
+	_fase_t = 0.0
+	_cortina.color.a = 1.0
+	_cortina.visible = true
+	_texto.visible = true
+
+func _labirinto_pronto() -> bool:
+	for n in m.get_children():
+		if n.get_script() == preload("res://dungeon.gd") and str(n.D.get("id", "")) == str(dg.get("id", "")):
+			return n.pronto()
+	return true
+
 func _comecar(entrar: bool) -> void:
 	_troca_para = entrar
 	_fase = 1
@@ -113,6 +154,12 @@ func _comecar(entrar: bool) -> void:
 
 func _cortina_passo(dt: float) -> void:
 	_fase_t += dt
+	if _fase == 3:
+		if _fase_t >= ENTRADA_MAX or (_fase_t >= ENTRADA_MIN and _labirinto_pronto()):
+			_texto.visible = false
+			_fase = 2
+			_fase_t = 0.0
+		return
 	var k := clampf(_fase_t / CORTINA, 0.0, 1.0)
 	if _fase == 1:
 		_cortina.color.a = k

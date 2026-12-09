@@ -39,10 +39,56 @@ export const Corrida = {
     const D = this.gradeDungeon(def.id); if (!D) return null;
     const ids = this.grupoMissaoRep?.(j, def) || (j.time ? j.time.membros.filter((id) => this.jogadores.get(id)) : [j.id]); // missão de aliado: o time padrão de 4 (shared/reputacao.js)
     const C = { id: 'cr' + (this.nCorrida = (this.nCorrida | 0) + 1), dg: def.id, def, D, lider: j.id, membros: new Set(ids), n: Math.max(1, Math.min(CORRIDA.grupoMax, ids.length)),
-      t0: this.tempo, t1: null, tFim: null, ondas: def.corrida.ondas.map((o, i) => ({ ...o, i, feita: false })), mobs: new Set(), fog: 0, dano: new Map(), chefe: null, vazia: 0, acabou: false, sairEm: null };
+      t0: this.tempo, t1: null, tFim: null, ondas: def.corrida.ondas.map((o, i) => ({ ...o, i, feita: false })), mobs: new Set(), fog: 1, dano: new Map(), chefe: null, vazia: 0, acabou: false, sairEm: null };
     this.corridas.set(C.id, C);
     j.corrida = C.id;
     return C;
+  },
+  // MUNDO SEPARADO (André 2026-12-09: "quando o líder, o responsável pelo time, entra na dungeon, todo mundo que tiver no
+  // time é teleportado. Quem não é teleportado é expulso do time"): o líder usou o passe no selo e o time inteiro aparece no
+  // salão 1 (jogadores e bots, onde estiverem). Quem não pode ir agora (caído, no criador, numa arena ou duelo, em outra
+  // corrida, de barco ou navio) sai do time e da corrida.
+  entrarNaDungeon(C, lider) {
+    const fica = [];
+    for (const id of [...C.membros]) {
+      const o = this.jogadores.get(id);
+      const porque = !o ? 'saiu do jogo' : o === lider ? '' : this.motivoNaoEntra(o, C);
+      if (!porque) { this.levarParaDungeon(C, o); fica.push(o); continue; }
+      C.membros.delete(id);
+      if (o) {
+        if (o.corrida === C.id) o.corrida = null;
+        if (o.time && o.time === lider.time) this.sairDoTime(o, `${o.nome} não pôde entrar na dungeon (${porque}) e saiu do time`);
+        if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `O time entrou na dungeon e você ficou de fora (${porque}): saiu do time` });
+      }
+    }
+    // quem é do time e não está no grupo da corrida (missão de aliado: o time padrão de 4) também não foi: sai do time
+    for (const id of [...(lider.time?.membros || [])]) {
+      if (C.membros.has(id)) continue;
+      const o = this.jogadores.get(id); if (!o || o.time !== lider.time) continue;
+      this.sairDoTime(o, `${o.nome} não coube no grupo da dungeon e saiu do time`);
+      if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: 'O time entrou na dungeon e você não coube no grupo: saiu do time' });
+    }
+    C.n = Math.max(1, Math.min(CORRIDA.grupoMax, fica.length));
+    return fica;
+  },
+  motivoNaoEntra(o, C) {
+    if (o.morto) return 'caído';
+    if (o.criando) return 'criando o herói';
+    if (o.pvp || o.duelo || o.arena) return 'numa luta da arena';
+    if (o.corrida && o.corrida !== C.id) return 'em outra dungeon';
+    if (o.veiculo === 'navio' || o.veiculo === 'barquinho') return 'no mar';
+    return '';
+  },
+  // leva j para dentro (salão 1, ou a fogueira acesa: quem volta à corrida do time pelo selo), atrás de uma tela curta no app
+  levarParaDungeon(C, j) {
+    const n = C.D.nos[C.fog] || C.D.nos[1], p = this.pontoNoSalao(C.D, n, 0.15, 0.55), x0 = j.x, z0 = j.z;
+    if (j.montado) j.montado = null;
+    Object.assign(j, { x: p.x, y: p.y, z: p.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
+    j.cliente = null; j.orcT = null; j._dgOk = { x: p.x, y: p.y, z: p.z };
+    j.corrida = C.id;
+    if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
+    if (j.ia) { j.ia.viagem = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
+    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(p.x), y: r2(p.y), z: r2(p.z), poco: 1, dg: C.dg }); // poco: a altura do servidor; dg: o app mostra a tela de entrada
   },
   // pode entrar no time? (grupo de até 4, contando os recrutas)
   motivoCorrida(j) {
@@ -140,6 +186,18 @@ export const Corrida = {
     if (!q || q.y > u.y + 1.3 || q.y < u.y - 1.6) { c.x = u.x; c.z = u.z; c.y = u.y; return; }
     c.y = q.y; c._dg = { x: c.x, z: c.z, y: c.y };
   },
+  prenderJogadorNaDungeon(j, C) {
+    if (this.naDungeon(j)) { if (dentroDeDungeon(j.x, j.z, (j.y || 0) + 0.3)) j._dgOk = { x: j.x, y: j.y, z: j.z }; return; } // o lugar bom: no chão (não encostado na rocha)
+    const b = j._dgOk; if (!b) return;
+    const D = C.D, cx = Math.max(D.caixa[0], Math.min(D.caixa[2], j.x)), cz = Math.max(D.caixa[1], Math.min(D.caixa[3], j.z));
+    if (Math.hypot(j.x - cx, j.z - cz) > 30) return; // foi para longe de verdade (outro caminho: totem, vila): não é a parede
+    const x0 = j.x, z0 = j.z;
+    console.warn(`dungeon: ${j.nome} fora da grade em x ${Math.round(j.x)} y ${Math.round(j.y)} z ${Math.round(j.z)} -> volta para dentro`);
+    Object.assign(j, { x: b.x, y: b.y, z: b.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null });
+    j.cliente = null; j.orcT = null;
+    if (!j.caverna) j.caverna = { desde: this.tempo };
+    this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(b.x), y: r2(b.y), z: r2(b.z), poco: 1 });
+  },
   // dano de um herói num monstro da corrida (para a janela de DPS)
   danoCorrida(alvo, de, n) {
     const C = this.corridas?.get(alvo.cr); if (!C || !de || de.tipo !== 'jogador') return;
@@ -184,13 +242,46 @@ export const Corrida = {
     for (const id of C.membros) { const j = this.jogadores.get(id); if (!j) continue; const d = Math.round(C.dano.get(id) || 0); lista.push({ id, nome: j.nome || '?', bot: j.bot ? 1 : 0, dano: d, dps: Math.round(d / dur), vis: j.visual || null, ap: j.aparencia || null }); }
     lista.sort((a, b) => b.dano - a.dano);
     const total = Math.round(C.tFim - C.t0);
+    // BAÚ DE VERDADE (André 2026-12-09: "o baú devia ser clicável... no final da última sala, você clica e aí pega os
+    // drops"): o baú fica na sala do chefe (bauDaCorrida, o app desenha no mesmo ponto: dungeon.gd); cada jogador abre o
+    // seu com o botão Abrir. Bot do time ganha o dele na hora. Quem sai sem abrir (botão Sair, fim do tempo, corrida
+    // acabou) recebe tudo do mesmo jeito: nada se perde
+    const B = this.bauDaCorrida(C);
+    C.bauFalta = new Set();
     for (const id of C.membros) {
       const j = this.jogadores.get(id); if (!j || j.corrida !== C.id) continue;
-      if (!j.bot) this.evento({ t: 'dg_ranking', para: id, nome: C.def.nome, tempo: total, l: lista.slice(0, CORRIDA.grupoMax) });
-      this.bauCorrida(C, j);
+      if (j.bot) { this.bauCorrida(C, j); continue; }
+      C.bauFalta.add(id);
+      this.evento({ t: 'dg_ranking', para: id, nome: C.def.nome, tempo: total, l: lista.slice(0, CORRIDA.grupoMax) });
+      this.evento({ t: 'dg_bau_pronto', para: id, dg: C.dg, x: r2(B.x), y: r2(B.y), z: r2(B.z) });
     }
-    this.avisoCorrida(C, `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
+    if (C.bauFalta.size) C.sairEm = this.tempo + (CORRIDA.sairBau ?? 600);
+    this.avisoCorrida(C, C.bauFalta.size ? 'Vitória! O baú está na sala do chefe' : `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
     this.vitoriaMissaoRep?.(C); // missão do dia de clã aliado: Dungeon (shared/reputacao.js)
+  },
+  // onde fica o baú: na sala do chefe, meio raio para o lado +z do centro (o chefe nasce no meio). O app faz a mesma
+  // conta (dungeon.gd _bau) com o mesmo chefe (dungeons.json chefe)
+  bauDaCorrida(C) {
+    const no = C.def.corrida.ondas.find((o) => o.chefe)?.no ?? C.D.nos.length - 1, n = C.D.nos[no];
+    const c = noDungeon(C.D, n.x, n.z + n.r * 0.55);
+    return c ? { x: n.x, z: n.z + n.r * 0.55, y: c.y } : { x: n.x, z: n.z, y: noDungeon(C.D, n.x, n.z)?.y ?? n.y };
+  },
+  // botão Abrir do baú (app: main.gd bau_dg): perto do baú, depois da vitória, uma vez por corrida
+  abrirBauDungeon(id) {
+    const j = this.jogadores.get(id); if (!j || j.morto) return false;
+    const C = this.corridaDe(j);
+    if (!C || !C.bauFalta?.has(id)) return false;
+    const B = this.bauDaCorrida(C);
+    if (Math.hypot(j.x - B.x, j.z - B.z) > (CORRIDA.bauPerto ?? 4) + 1.5) { this.evento({ t: 'aviso', para: id, texto: 'Chegue perto do baú para abrir' }); return false; }
+    this.entregarBau(C, j);
+    if (!C.bauFalta.size) C.sairEm = Math.min(C.sairEm ?? Infinity, this.tempo + CORRIDA.sair);
+    return true;
+  },
+  // dá o baú que ainda estava fechado (abriu, saiu ou a corrida acabou)
+  entregarBau(C, j) {
+    if (!C?.bauFalta?.has(j.id)) return;
+    C.bauFalta.delete(j.id);
+    this.bauCorrida(C, j);
   },
   // o baú de um herói: tudo direto na mochila; o app mostra só os ícones (dg_bau)
   bauCorrida(C, j) {
@@ -260,6 +351,7 @@ export const Corrida = {
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
+    { const C = this.corridas?.get(j.corrida); if (C) this.entregarBau(C, j); } // saiu sem abrir o baú: ganha do mesmo jeito
     j.corrida = null;
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
@@ -271,6 +363,7 @@ export const Corrida = {
     C.mobs.clear();
     if (porque) this.avisoCorrida(C, porque);
     // quem ainda está lá dentro sai pelo selo (2026-12-07: a corrida perdida deixava o herói preso no salão fechado do poço)
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j) this.entregarBau(C, j); } // baú fechado: entrega
     for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id) { if (!j.morto && this.naDungeon(j)) this.sairDaDungeon(j, C.def); j.corrida = null; } } // quem caiu renasce no totem (a corrida acabou)
     this.corridas.delete(C.id);
   },
@@ -297,41 +390,10 @@ export const Corrida = {
       if (!dentro.length) { C.vazia += P; if (C.vazia >= CORRIDA.esvazia) this.fimCorrida(C); continue; }
       C.vazia = 0;
       const vivos = dentro.filter((j) => !j.morto && this.naDungeon(j));
-      // poço (D4): pisou na boca do poço, desce para o salão 1; pisou na corda, sobe para a boca (3 s até o próximo)
-      const Pc = C.D.poco;
-      if (Pc) for (const j of vivos) {
-        if ((j.pocoT || 0) > this.tempo) continue;
-        for (const [de, para] of [['desce', 'chega'], ['sobe', 'volta']]) {
-          const q = Pc[de]; if (Math.hypot(j.x - q.x, j.z - q.z) > Pc.r || Math.abs((j.y || 0) - q.y) > 2) continue;
-          const o = Pc[para], x0 = j.x, z0 = j.z;
-          Object.assign(j, { x: o.x, y: o.y, z: o.z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null, pocoT: this.tempo + 3 });
-          j.cliente = null; j.orcT = null;
-          this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(o.x), y: r2(o.y), z: r2(o.z), poco: 1 });
-          if (!j.bot) this.evento({ t: 'aviso', para: j.id, texto: de === 'desce' ? 'Você desceu pelo poço' : 'Você subiu pela corda' });
-          // os recrutas do time que estão perto vão junto (eles não acham o poço sozinhos)
-          if (!j.bot) for (const b of vivos) if (b.bot && b !== j && Math.hypot(b.x - x0, b.z - z0) < 15 && !((b.pocoT || 0) > this.tempo)) {
-            const bx = b.x, bz = b.z, ox = o.x + (Math.random() - 0.5) * 2, oz = o.z + (Math.random() - 0.5) * 2;
-            Object.assign(b, { x: ox, y: o.y, z: oz, vy: 0, chao: true, acao: null, pocoT: this.tempo + 3 });
-            this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
-          }
-          break;
-        }
-      }
-      // o time inteiro desce (André 2026-12-08: "estão no time, só que não entraram... tem alguém batendo lá em cima"): quem
-      // do time ficou para trás (na gruta, na boca do poço ou do lado de fora dela) e não é jogador desce para o salão 1
-      // quando um jogador do time já está lá embaixo. Vale igual para todo bot do time (recruta, líder aliado, qualquer um)
-      if (Pc && vivos.some((j) => !j.bot && Math.hypot(j.x - Pc.desce.x, j.z - Pc.desce.z) > 25)) {
-        const o = Pc.chega, B = C.D.nos[0];
-        for (const id of C.membros) {
-          const b = this.jogadores.get(id); if (!b?.bot || b.morto || (b.pocoT || 0) > this.tempo) continue;
-          const emCima = Math.hypot(b.x - B.x, b.z - B.z) < 40 && !(b.corrida === C.id && Math.hypot(b.x - B.x, b.z - B.z) > B.r * 2);
-          if (!emCima && !(b.caverna && !this.naDungeon(b))) continue;
-          const bx = b.x, bz = b.z, ox = o.x + (Math.random() - 0.5) * 2, oz = o.z + (Math.random() - 0.5) * 2;
-          Object.assign(b, { x: ox, y: o.y, z: oz, vy: 0, chao: true, acao: null, montado: null, pocoT: this.tempo + 3 });
-          b.corrida = C.id; b.caverna ||= { desde: this.tempo };
-          this.evento({ t: 'vila', id: b.id, fase: 'chegou', x0: r2(bx), z0: r2(bz), x: r2(ox), y: r2(o.y), z: r2(oz), poco: 1 });
-        }
-      }
+      // preso no mundo da dungeon (André 2026-12-09: "entrei dentro da parede... apareci lá fora da montanha"): quem é da
+      // corrida e está de pé fica dentro da grade; se aparecer fora dela (atravessou a parede, caiu por um buraco), volta para
+      // o último lugar bom lá dentro. Sair é só pelo botão Sair, no fim da corrida ou gastando os renascimentos
+      for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id && !j.morto) this.prenderJogadorNaDungeon(j, C); }
       for (const w of C.ondas) { // reforço da onda grande: quando sobram poucos, vêm mais CORRIDA.reforco
         if (!w.fila?.length) continue;
         for (const e of w.vivos) if (e.morto || !this.inimigos.includes(e)) w.vivos.delete(e);
@@ -340,6 +402,7 @@ export const Corrida = {
       for (const w of C.ondas) {
         if (w.feita) continue;
         if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
+        if (w.no === 1 && this.tempo < C.t0 + (CORRIDA.calma ?? 6)) continue; // o time acabou de aparecer no salão 1: uns segundos de calma (a tela de entrada)
         const n = C.D.nos[w.no];
         if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) this.nascerOnda(C, w);
       }

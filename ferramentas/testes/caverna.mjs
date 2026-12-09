@@ -21,14 +21,15 @@ ok(ITENS.passe_caverna && ITENS.fragmento, 'itens novos: passe e fragmento');
 
 // 2) chão contínuo: andando pelo meio do túnel, de fora até o fundo, nunca tem degrau maior que um passo
 let y = T.altura(TUNEL.amostras[0].x, TUNEL.amostras[0].z, 99), pior = 0;
-// 2026-12-03 (Dungeons de Aethra): o túnel agora acaba no salão da boca da dungeon de grade; anda até 5 m dentro dele
+// 2026-12-03 (Dungeons de Aethra): o túnel acabava no salão da boca da dungeon de grade. MUNDO SEPARADO (André
+// 2026-12-09): não tem mais boca; o túnel acaba no selo e o passe leva o time direto para dentro. Anda até o fim do túnel
 const fim = TUNEL.amostras[TUNEL.amostras.length - 1];
-for (let sv = 0; sv <= TUNEL.total + 5; sv += 0.25) {
+for (let sv = 0; sv <= TUNEL.total; sv += 0.25) {
   const q = pontoDoTunel(Math.min(sv, TUNEL.total)), ex = Math.max(0, sv - TUNEL.total), p = { x: q.x + fim.dx * ex, z: q.z + fim.dz * ex };
   const h = T.altura(p.x, p.z, y + 0.3);
   pior = Math.max(pior, Math.abs(h - y)); y = h;
 }
-ok(pior < 0.2, `da trilha até o salão da boca da dungeon sem degrau (maior diferença em 25 cm: ${pior.toFixed(3)} m)`);
+ok(pior < 0.2, `da trilha até o fim do túnel sem degrau (maior diferença em 25 cm: ${pior.toFixed(3)} m)`);
 const meio = pontoDoTunel(14);
 ok(Math.abs(T.altura(meio.x, meio.z, meio.y + 0.3) - meio.y) < 0.01, 'lá dentro o chão é o da caverna');
 ok(T.altura(meio.x, meio.z) > meio.y + 8, 'quem anda por cima da montanha continua na encosta (' + T.altura(meio.x, meio.z).toFixed(1) + ' m)');
@@ -61,14 +62,15 @@ ok(s.eventos.some((e) => e.t === 'caverna' && e.aberta), 'avisa o app que o selo
 // 5) as salas do túnel antigo saíram (remoção aprovada, 2026-12-03): os monstros agora são as ondas da corrida da
 // dungeon de grade (ferramentas/testes/dungeon-corrida.mjs)
 ok(CAVERNA_DUNGEON.salas.length === 0, 'túnel sem as salas antigas');
-const semBoss = () => s.inimigos.filter((e) => !e.bm).length;
-const v0 = semBoss();
-for (let sv = CAVERNA.porta - 2; sv <= 14; sv += 1) ir(sv);
-for (let t = 0; t < 20; t++) s.passo(0.05);
-ok(semBoss() === v0, 'no túnel não nasce monstro nenhum');
+// mundo separado (André 2026-12-09): o passe leva direto para dentro da dungeon de grade
+ok(s.naDungeon(j) && !!j.corrida, 'o passe levou direto para dentro da dungeon');
 
-// 7) saiu: perde a entrada; caverna vazia: os monstros somem
-for (let sv = 14; sv >= -1; sv -= 1) { const p = pontoDoTunel(Math.max(0, sv)); j.orc = 99; s.posicaoCliente('A', { x: p.x - (sv < 0 ? 2 : 0), y: T.altura(p.x - (sv < 0 ? 2 : 0), p.z, p.y + 0.3), z: p.z, ry: 0 }); s.passo(0.05); }
-ok(!j.caverna, 'saiu da caverna: a entrada acabou');
+// 7) saiu pelo botão Sair (fora de luta): perde a entrada
+for (const e of [...(s.corridaDe(j)?.mobs || [])]) s.ferir(e, 1e12, j);
+for (let t = 0; t < 20; t++) s.passo(0.05);
+for (const e of s.inimigos) if (!e.morto && Math.hypot(e.x - j.x, e.z - j.z) < 12) s.ferir(e, 1e12, j);
+s.sairDungeonPedido('A');
+for (let t = 0; t < 4; t++) s.passo(0.05);
+ok(!j.caverna && !s.naDungeon(j), 'saiu da caverna: a entrada acabou');
 ok(!ir(CAVERNA.porta + 1.5), 'para entrar de novo precisa de outro passe');
 

@@ -2235,9 +2235,9 @@ export class Simulacao {
         } else tirar(p.mochila, pk, 1);
         const Cr = this.abrirCorrida(j, G);
         if (daMissao && Cr) this.abriuMissaoRep?.(j, Cr);
-      } else j.corrida = doTime.id;
-      j.caverna = { desde: this.tempo };
-      this.evento({ t: 'caverna', id: j.id, aberta: true });
+        if (Cr) this.entrarNaDungeon(Cr, j); // mundo separado: o time inteiro aparece no salão 1 (shared/corrida.js)
+      } else this.levarParaDungeon(doTime, j); // volta para a corrida do time: na fogueira acesa
+      if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
       aviso(doTime ? 'O selo reconhece seu time e se abre. Boa sorte lá dentro!' : 'O selo se abre. Boa sorte lá dentro!');
       this.historia(j, 'passe', { k: 'usar' });
       return true;
@@ -2255,6 +2255,10 @@ export class Simulacao {
       // gruta com dungeon (fase 2): na frente do selo dela (o pedaço do túnel antes dele) a entrada ainda vale
       const dentroJ = this.naCaverna(j) || (!j.morto && !!this.dungeonDoSelo(j.x, j.z));
       const c = j.morto ? null : noTunel(TUNEL, j.x, j.z, 1) || (dentroJ ? { s: 1e6 } : null);
+      if ((!c || !dentroJ) && j.corrida && !j.morto) { // da corrida: a dungeon é um mundo fechado, volta para dentro (shared/corrida.js)
+        const C = this.corridaDe(j);
+        if (C && !C.acabou) { this.prenderJogadorNaDungeon(j, C); if (this.naDungeon(j)) continue; }
+      }
       if (!c || !dentroJ) { // saiu pela boca (ou por cima): a entrada acabou
         j.corrida = null;
         j.caverna = null;

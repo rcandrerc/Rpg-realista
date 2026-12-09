@@ -147,7 +147,7 @@ fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.u
     const o = dungeonParaApp(D);
     // fase 2: o túnel de cada uma, o s do selo e o passe (k e o material que o selo das grutas aceita no lugar)
     const G = DUNGEONS.find((g) => g.id === D.id);
-    const sel = G ? { tunel: G.tunel === CAVERNA.id ? '' : G.tunel, porta: G.porta, passe: G.passe.k, usa: G.passe.usa, gaspar: !!G.passe.gaspar } : {};
+    const sel = G ? { tunel: G.tunel === CAVERNA.id ? '' : G.tunel, porta: G.porta, passe: G.passe.k, usa: G.passe.usa, gaspar: !!G.passe.gaspar, chefe: G.corrida.ondas.find((o) => o.chefe)?.no ?? D.nos.length - 1 } : {}; // chefe: a sala do baú (shared/corrida.js bauDaCorrida)
     return { ...o, ...sel, chao: gz(o.chao), teto: gz(o.teto), bytes: o.chao.byteLength };
   })));
 }
