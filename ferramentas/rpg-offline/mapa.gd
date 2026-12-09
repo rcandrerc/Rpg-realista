@@ -2166,6 +2166,7 @@ func _sala(r: Rect2, grande: bool) -> void:
 			var fogo := _chama()
 			fogo.position = Vector3(c.x, 2.6, c.y)
 			add_child(fogo)
+	_poeira_sala(r)
 	# enfeites
 	for k in 3:
 		var q := Vector2(rng.randf_range(r.position.x + 2, r.end.x - 2), rng.randf_range(r.position.y + 2, r.end.y - 2))
@@ -2178,6 +2179,52 @@ func _sala(r: Rect2, grande: bool) -> void:
 		por("res://modelos/masmorra/chest_gold.gltf", Vector3(r.get_center().x, 0, r.position.y + 2.5), 0.0, 1.3)
 		for k in 2:
 			por("res://modelos/masmorra/banner_patternA_red.gltf", Vector3(r.get_center().x + (k * 2 - 1) * 4.0, 0, r.position.y + 0.6), 0.0, 1.0)
+
+# poeira dourada flutuando no ar da sala, acesa pelas tochas (Kenney Particle Pack CC0)
+func _poeira_sala(r: Rect2) -> void:
+	var g := Est.graficos()
+	if g == 0:
+		return
+	var pt := GPUParticles3D.new()
+	pt.amount = [0, 24, 44][g]
+	pt.lifetime = 7.0
+	pt.preprocess = 7.0
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(r.size.x * 0.45, 1.3, r.size.y * 0.45)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.03
+	pm.initial_velocity_max = 0.12
+	pm.gravity = Vector3(0, 0.01, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.4
+	pm.turbulence_noise_scale = 2.5
+	pm.scale_min = 0.5
+	pm.scale_max = 1.2
+	var cs := Curve.new()
+	cs.add_point(Vector2(0, 0))
+	cs.add_point(Vector2(0.2, 1))
+	cs.add_point(Vector2(0.8, 1))
+	cs.add_point(Vector2(1, 0))
+	var ct := CurveTexture.new()
+	ct.curve = cs
+	pm.scale_curve = ct
+	pt.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.11, 0.11)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = load("res://texturas/fx/circle_05.png")
+	m.albedo_color = Color(1.0, 0.78, 0.45, 0.9)
+	q.material = m
+	pt.draw_pass_1 = q
+	pt.visibility_aabb = AABB(Vector3(-r.size.x * 0.5, -2, -r.size.y * 0.5), Vector3(r.size.x, 5, r.size.y))
+	pt.position = Vector3(r.get_center().x, 1.6, r.get_center().y)
+	add_child(pt)
 
 func _corredor(r: Rect2) -> void:
 	var horiz := r.size.x > r.size.y
