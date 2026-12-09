@@ -76,7 +76,9 @@ const R = {
   // represadas/rajada (ronda de 2026-12-05): depois de um soluço de rede de mais de 1 s, as fotos que ficaram na fila chegam
   // juntas (menos de 15 ms uma da outra; o servidor manda uma a cada 50 ms): é jogo velho que o celular passa de uma vez
   // quando a rede volta. represadas = quantas chegaram assim no turno; rajada = a maior leva de uma vez
-  fotos: { recebidas: 0, atrasadas: 0, pior: 0, represadas: 0, rajada: 0 },
+  // bytes/maiorB (conferência nova, ronda de 2026-12-09): o tamanho da foto do mundo, o texto que o celular lê a cada 50 ms
+  // (no Poco a "rede" já leva ~1,5 a 1,9 ms de cada quadro). bytes = soma do turno; maiorB = a maior foto. Só conta
+  fotos: { recebidas: 0, atrasadas: 0, pior: 0, represadas: 0, rajada: 0, bytes: 0, maiorB: 0 },
   // dificuldade (André 2026-11-17): quanto leva para matar, poções e curas, a menor vida e o XP ganho por minuto
   // pocoes = de vida; pocoesMana = de mana (desde 2026-11-28)
   // dist/dano/usos (André 2026-11-30: "como eles estão matando os bichos... o mago vai ter que ficar mais de longe. Como é
@@ -217,6 +219,7 @@ function lerFoto(txt) {
     else { if (rajadaN >= 20) problema(`Depois de um soluço de rede chegaram ${rajadaN} fotos velhas juntas (${(rajadaN / 20).toFixed(1)} s de jogo de uma vez)`); rajadaN = -1; }
   }
   ultimaFoto = agora; R.fotos.recebidas++;
+  R.fotos.bytes += txt.length; if (txt.length > R.fotos.maiorB) R.fotos.maiorB = txt.length;
   let m; try { m = JSON.parse(txt); } catch { R.erros++; return; }
   const F = m.foto;
   for (const j of F.jogadores || []) if (j.id === sala?.sessionId) {
@@ -353,8 +356,10 @@ function parar() { rota = null; destino = null; }
 // caminho", com o lugar (célula de 10 m) e para onde ia. Só lê: o robô continua fazendo o que já fazia.
 const PRESO = { s: 10, m: 1.5, falta: 3 };
 let presoRef = null, presoAvisoT = 0;
+// Sem foto do mundo há mais de 1 s, o servidor parou (reinício das 5h e das 14h ou de um merge: em 09/12 o único "preso"
+// do turno foi às 07:59 UTC, o minuto do reinício das 5h): o passo não volta e não é o caminho. Recomeça a contar
 function presoNoCaminho(agora, andou) {
-  if (!andou || kite || !destino || eu.morto || d2(eu, destino) <= PRESO.falta) { presoRef = null; return; }
+  if (!andou || kite || !destino || eu.morto || d2(eu, destino) <= PRESO.falta || performance.now() - ultimaFoto > 1000) { presoRef = null; return; }
   if (!presoRef || Math.hypot(eu.x - presoRef.x, eu.z - presoRef.z) > PRESO.m) { presoRef = { t: agora, x: eu.x, z: eu.z }; return; }
   if (agora - presoRef.t < PRESO.s * 1000) return;
   const C = (R.caminho ||= { presos: 0, lugares: {} });
@@ -1201,6 +1206,7 @@ function resumoNoGithub() {
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}${R.reinicioHoras?.length ? ` (${R.reinicioHoras.map((r) => `${r.h} UTC, fora ${r.s} s`).join('; ')})` : ''}, correções de posição ${R.correcoes}`,
     `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
+    ...(R.fotos.recebidas ? [`- Foto do mundo: média ${(R.fotos.bytes / R.fotos.recebidas / 1024).toFixed(1)} kB, a maior ${(R.fotos.maiorB / 1024).toFixed(1)} kB (~${Math.round(R.fotos.bytes / 1024 / (R.fotos.recebidas / 20))} kB/s a 20 fotos por segundo)`] : []),
     ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []),
     `- Preso no caminho (${PRESO.s} s sem sair do lugar seguindo a rota do botão Ir): ${R.caminho?.presos || 0}${R.caminho?.presos ? ` · onde: ${Object.entries(R.caminho.lugares).map(([k, n]) => `(${k}) ${n}`).join(', ')}` : ''}`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
