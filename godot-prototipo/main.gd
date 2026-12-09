@@ -2531,10 +2531,40 @@ func luta_com_chefe() -> bool:
 			return true
 	return false
 
+# o primeiro monstro vivo da lista (na ordem de inimigos) no ponto do tiro (efeitos.gd, projéteis)
+# FPS (09/12, parte 11; perfil do combate do mago: ~165 µs por tiro em cada quadro no PC, passando pelos ~650 da lista):
+# a posição de cada monstro vivo é lida uma vez só (eram três). As mesmas contas, com os mesmos números
 func inimigo_em(pos: Vector3, raio: float):
+	var r: float = raio + 0.35
 	for e in inimigos:
-		if e.estado != "morto" and Vector2(e.no.position.x - pos.x, e.no.position.z - pos.z).length() < raio + 0.35 and pos.y < e.no.position.y + 2.2:
-			return e
+		if e.estado != "morto":
+			var q: Vector3 = e.no.position
+			if Vector2(q.x - pos.x, q.z - pos.z).length() < r and pos.y < q.y + 2.2:
+				return e
+	return null
+
+# FPS (09/12, parte 11): com vários tiros no ar no mesmo quadro (muitos bots lutando perto), cada um passava pela lista
+# inteira. Agora o laço dos projéteis tira uma vez a "foto" dos monstros vivos (posição e lugar na lista, na ordem) e
+# cada tiro procura só nela, com a mesma conta de inimigo_em. Só vale enquanto nada mexeu nos monstros: o laço joga a
+# foto fora a cada golpe (ferir e dano_area podem matar, empurrar ou criar) e tira outra se ainda faltar tiro
+func foto_vivos() -> Array:
+	var ps := PackedVector3Array()
+	var vagas := PackedInt32Array()
+	var i := 0
+	for e in inimigos:
+		if e.estado != "morto":
+			ps.append(e.no.position)
+			vagas.append(i)
+		i += 1
+	return [ps, vagas]
+
+func inimigo_na_foto(foto: Array, pos: Vector3, raio: float):
+	var ps: PackedVector3Array = foto[0]
+	var r: float = raio + 0.35
+	for j in ps.size():
+		var q: Vector3 = ps[j]
+		if Vector2(q.x - pos.x, q.z - pos.z).length() < r and pos.y < q.y + 2.2:
+			return inimigos[(foto[1] as PackedInt32Array)[j]]
 	return null
 
 # FPS (conselho de auditoria 2026-11-13): mais_perto e luta_perto rodam todo quadro e passavam pelos ~413 monstros do
