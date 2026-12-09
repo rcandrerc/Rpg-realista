@@ -601,6 +601,9 @@ func _fechar_espalhados(alcance := {}) -> void:
 					var tam_real: float = (fx[0] as Mesh).get_aabb().get_longest_axis_size() * (par[1] as Transform3D).basis.get_scale().x * (usar[0] as Transform3D).basis.get_scale().x
 					if fx[1] == 0.0 and tam_real > 2.2 and int(fx[3]) != 2:
 						mm.mesh = _esmaecer(fx[0])
+					# folhas e capim balançam no vento (Médio e Alto)
+					if Est.graficos() > 0:
+						mm.mesh = _com_vento(mm.mesh, 3.0 if miudo else 1.0)
 					var mmi := MultiMeshInstance3D.new()
 					mmi.set_meta("nome", caminho.get_file().get_basename())
 					mmi.multimesh = mm
@@ -619,6 +622,57 @@ func _fechar_espalhados(alcance := {}) -> void:
 						mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 					add_child(mmi)
 	_mm_lista.clear()
+
+# ===== vento nas folhas =====
+# Pega o shader que o Godot gera para o material da folha, enfia um balanço no vertex() e copia os parâmetros:
+# fica igual ao original (textura, recorte, sombra), só que mexendo. Galho e tronco ficam parados.
+const FOLHA := ["Leaves", "Leaf", "Grass", "Flowers", "Green", "Folha", "Foliage", "Bush"]
+static var _vento_mats := {}
+var _vento_malhas := {}
+func _com_vento(me: Mesh, forca: float) -> Mesh:
+	var chave := [me, forca]
+	if _vento_malhas.has(chave):
+		return _vento_malhas[chave]
+	var r: Mesh = me
+	if me is ArrayMesh:
+		var mudou := false
+		var nova: ArrayMesh = me.duplicate()
+		for sf in nova.get_surface_count():
+			var mt: Material = nova.surface_get_material(sf)
+			if mt is BaseMaterial3D and _eh_folha(String(mt.resource_name)):
+				var mv := _mat_vento(mt as BaseMaterial3D, forca)
+				if mv:
+					nova.surface_set_material(sf, mv)
+					mudou = true
+		if mudou:
+			r = nova
+	_vento_malhas[chave] = r
+	return r
+
+static func _eh_folha(n: String) -> bool:
+	for f in FOLHA:
+		if n.contains(f):
+			return true
+	return false
+
+static func _mat_vento(mt: BaseMaterial3D, forca: float) -> Material:
+	var chave := [mt, forca]
+	if _vento_mats.has(chave):
+		return _vento_mats[chave]
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://folha_vento.gdshader")
+	sm.set_shader_parameter("tex", mt.albedo_texture)
+	sm.set_shader_parameter("usa_tex", mt.albedo_texture != null)
+	sm.set_shader_parameter("cor", mt.albedo_color)
+	sm.set_shader_parameter("usa_vcor", mt.vertex_color_use_as_albedo)
+	sm.set_shader_parameter("usa_recorte", mt.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
+	sm.set_shader_parameter("recorte", mt.alpha_scissor_threshold)
+	sm.set_shader_parameter("forca", forca)
+	sm.set_shader_parameter("esmaecer", mt.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED)
+	sm.set_shader_parameter("esm_min", mt.distance_fade_min_distance)
+	sm.set_shader_parameter("esm_max", mt.distance_fade_max_distance)
+	_vento_mats[chave] = sm
+	return sm
 
 var _esmaecidas := {}
 func _esmaecer(me: Mesh) -> Mesh:
