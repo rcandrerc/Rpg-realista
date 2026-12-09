@@ -3001,6 +3001,8 @@ func _criar_monstro(mod: String, nv: int, pos: Vector3, eh_chefe := false, eh_el
 	m.casa = m.position
 	m.rotation.y = randf() * TAU
 	monstros.append(m)
+	if eh_elite:
+		_aura_afixo(m)
 	return m
 
 func _ninhos(t: float) -> void:
@@ -3082,6 +3084,31 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	elif lugar == "mundo" and e_noite() and not eh_chefe and not elite and randf() < 0.12:
 		_marcar_espectro(m)
 	n.vivos.append(m)
+
+# elite: o poder aparece no corpo (vento no veloz, gotas no vampiro, brasas no explosivo, gelo no gélido, brilho de metal no blindado)
+const AURA_AFIXO := {
+	"veloz": ["trace_02", Color(0.3, 1.0, 0.55, 0.7), Vector3(0, 0.2, 0), 1.4],
+	"vampiro": ["circle_05", Color(0.75, 0.0, 0.05, 0.9), Vector3(0, -2.5, 0), 0.55],
+	"explosivo": ["flame_01", Color(1.0, 0.4, 0.05, 0.9), Vector3(0, 1.2, 0), 0.9],
+	"gelido": ["star_06", Color(0.35, 0.7, 1.0, 0.9), Vector3(0, -0.4, 0), 0.8],
+	"blindado": ["spark_01", Color(1.0, 0.8, 0.3, 0.9), Vector3.ZERO, 0.8],
+}
+func _aura_afixo(m: Monstro) -> void:
+	if not AURA_AFIXO.has(m.afixo):
+		return
+	var cfg: Array = AURA_AFIXO[m.afixo]
+	var pt := _fx_part(String(cfg[0]), cfg[1], [8, 12, 18][E.graficos()], 1.1, float(cfg[3]) * clampf(m.escala, 0.7, 1.8), 0.5, cfg[2], 180.0, false)
+	pt.one_shot = false
+	pt.explosiveness = 0.0
+	pt.local_coords = false
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	pt.emission_sphere_radius = maxf(0.4, m.alt_m * 0.35)
+	var mt: StandardMaterial3D = (pt.mesh as QuadMesh).material
+	mt.vertex_color_use_as_albedo = false
+	mt.albedo_color = cfg[1]
+	pt.position = Vector3(0, m.alt_m * 0.5, 0)
+	m.add_child(pt)
+	pt.emitting = true
 
 func _ia(dt: float, t: float) -> void:
 	var hp := heroi.position

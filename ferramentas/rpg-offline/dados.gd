@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 27)", [
 		"Som ambiente: pássaros de dia nos campos, na floresta e na vila; vento na areia, na neve e no astral; ronco grave nas terras de lava e corrente de ar na masmorra. Segue o botão Efeitos sonoros do Menu.",
+		"Elite mostra o poder no corpo: estrelinhas de gelo no Gélido, gotas de sangue no Vampírico, chamas no Explosivo, rastro de vento no Veloz e faíscas douradas no Blindado.",
 	]],
 	["Novidades de 9 de dezembro (rodada 26)", [
 		"Moedas de ouro saltam do monstro derrotado, quicam no chão e correm até a Yukmei.",
