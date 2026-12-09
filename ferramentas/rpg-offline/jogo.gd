@@ -4193,9 +4193,10 @@ func _raio(c: Vector3) -> void:
 	for k in 3:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(1.6, 9.0)
+		q.size = Vector2(2.2 if k == 0 else 1.6, 9.0)
 		mi.mesh = q
-		var m := _mat_fx("spark_06", Color(0.92, 0.9, 1.0) if k == 0 else cor, k != 0)
+		# tudo misturado: o raio somado sumia de dia; os de fora num azul-violeta forte
+		var m := _mat_fx("spark_06", Color(0.95, 0.95, 1.0) if k == 0 else Color(0.5, 0.45, 1.0), false)
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mi.material_override = m
@@ -4213,6 +4214,7 @@ func _raio(c: Vector3) -> void:
 	add_child(cl)
 	cl.position = c + Vector3(0, 0.4, 0)
 	var mcl: StandardMaterial3D = cl.material_override
+	mcl.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	_efeito_fn(cl, 0.3, func(k: float): mcl.albedo_color.a = 1.0 - k)
 	var fa := _fx_part("spark_01", cor, 8 if E.graficos() == 0 else 14, 0.35, 0.7, 5.0, Vector3(0, -8.0, 0), 75.0)
 	fa.position = c + Vector3(0, 0.2, 0)
