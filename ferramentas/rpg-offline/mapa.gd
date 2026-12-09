@@ -1729,6 +1729,7 @@ func _bandeirolas() -> void:
 	var cs := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var ci := 0
+	var lanternas: Array[Vector3] = []
 	for k in 8:
 		var a1 := deg_to_rad(k * 45 + 22)
 		var a2 := deg_to_rad((k + 1) * 45 + 22)
@@ -1752,6 +1753,9 @@ func _bandeirolas() -> void:
 				ns.append(nrm)
 				cs.append(Color(0.25, 0.18, 0.12))
 				uvs.append(Vector2.ZERO)
+		# lanterninhas de papel penduradas (acendem à noite junto com as janelas)
+		for tl in [0.3, 0.7]:
+			lanternas.append(corda.call(tl) - Vector3(0, 0.3, 0))
 		# bandeirinhas
 		var n := int(L / 0.62)
 		for i in n:
@@ -1785,6 +1789,28 @@ func _bandeirolas() -> void:
 	mi.mesh = am
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.95, 0.45, 0.2)
+	lm.roughness = 0.7
+	lm.rim_enabled = true
+	mats_janela.append(lm)
+	var esf := SphereMesh.new()
+	esf.radius = 0.15
+	esf.height = 0.34
+	esf.radial_segments = 10
+	esf.rings = 5
+	esf.material = lm
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = esf
+	mm.instance_count = lanternas.size()
+	for i in lanternas.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), lanternas[i]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "lanternas"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 # ponte de madeira em arco, de margem a margem (a -> b), com corrimão e esteios
 func _ponte(a: Vector2, b: Vector2) -> void:

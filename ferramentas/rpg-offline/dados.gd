@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 38)", [
 		"No Deserto, urubus rodam alto no céu, planando em círculos.",
+		"Os cordões de bandeirinhas da praça ganharam lanterninhas de papel que acendem à noite.",
 	]],
 	["Novidades de 9 de dezembro (rodada 37)", [
 		"Nas Terras Vulcânicas, de vez em quando a terra treme: o chão ronca, a tela sacode e pedras e poeira pulam do chão.",
