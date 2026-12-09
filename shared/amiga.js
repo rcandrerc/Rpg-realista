@@ -4583,8 +4583,10 @@ export const Amiga = {
     // só spot de lago: o do mar nasce longe da margem (de barco) e ninguém pesca dali em pé (André 2026-11-26: Farmar peixe
     // ficava indo de um spot do mar para outro, sem pescar nada)
     if (R.coleta === 'pescar') { for (const v of this.spots || []) if (v.ativo && v.lago && ok(v.x, v.z)) { const d = Math.hypot(v.x - j.x, v.z - j.z); if (d < md) { md = d; melhor = { id: v.id, x: v.x, z: v.z, y: 0 }; } } return melhor; }
-    // outra terra sem barco: não alcança (a Mina da Ilha ficava "mais perto" em linha reta e a recruta de Vael ia caçar)
-    const tj = terraId(j.x, j.z) || (j.veiculo === 'barquinho' ? 0 : j.ia?.terraUlt || 0), barco = j.veiculo === 'barquinho' || (j.prog?.mochila && contar(j.prog.mochila, 'barquinho') > 0);
+    // Qualquer terra (André 2026-12-09: "eles vão no ponto mais próximo, independente do continente. Pode ser na ilha, pode
+    // ser em Aurora... é obrigatório ter barquinho"). Antes (#1280) a outra terra sem barquinho na mochila era pulada: com a
+    // base em Vael e os 16 veios de ferro de lá vazios (voltam em 1 h), os recrutas diziam "não achei lugar com ferro que eu
+    // consiga ir". Sem barquinho, ele sai no caminho (prepararBarcoAmiga: Baú do Clã, ou junta lenha e couro e faz)
     // a distância primeiro (2026-12-07, desempenho do servidor): quem não fica mais perto que o melhor já achado não muda nada,
     // e as perguntas (carga, lugar, veio, outra terra) só leem; antes rodavam em todas as ~2.850 árvores a cada procura de
     // lenha (até 9 ms numa chamada na Oracle). O mesmo lugar (no empate, o primeiro da lista)
@@ -4592,7 +4594,6 @@ export const Amiga = {
       if (no.tipo !== R.no) continue;
       const d = Math.hypot(no.x - j.x, no.z - j.z); if (!(d < md)) continue;
       if (this.cargas(j, no) <= 0 || !ok(no.x, no.z) || veioPerigosoBot(this, j, no)) continue; // caverna acima do nível dele: não (regra-bot.js)
-      if (!barco && tj > 0) { const tn = terraId(no.x, no.z); if (tn > 0 && tn !== tj) continue; }
       md = d; melhor = { id: no.id, x: no.x, z: no.z, y: no.y ?? null };
     }
     return melhor;

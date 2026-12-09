@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "08/12: funções de bot fora do amiga.js (André liberou no chat 12:42)",
+  "nota": "09/12 André: bot vai ao recurso mais perto em qualquer continente (lugarRecursoAmiga)",
   "arquivos": {
     "shared/regra-bot.js": "553f85c060fad4fca8fdcff0d7e6b713e0aad6b1d38743c54f9c0df92a1e82d0",
-    "shared/amiga.js": "e3b3001385b8ce628f14b508331e18ce3ada8fce18c70d42859f40e10d14a27c",
+    "shared/amiga.js": "f47dca1daa88b00ebb0b24c16e1e4c8ad720a094184ea5fed51aa23669d25422",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "20547126ec9a541f78ac69238c6f38173fd1e289b291b32eed9b299b5d261cba",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "545leZinJcTRIho30f0sh9SEivFZmfLYnFG2g5OcTbIRIgDkkySZdc8fC3E6Ih0i440nHchxu12/SjaCyxi4Aw==",
-  "assinaturaFuncoes": "oThS6ux1scRnKG+LjA6+D/1wzC7l9qx0s7HCUcTwP0MSibmV56fURcUOsrVj/MxVktqFBqkVKMtrGeWXd+g9Cw=="
+  "assinatura": "DgF8CnZAsSQnxKQGxqBgdLdUDCd9+nydqzEJUum7VsqhZvQzQ/yDVX5PaShIpX79k+PHqrs3Jb+r6cRz4/2/CA==",
+  "assinaturaFuncoes": "3joknoUezkoJZ6cdf2uJ/1oEtoaWgatBsEi4PdmoZd+ZGao7Bu7sOc3rl1I394xTD1ciBFMFkrnu7JDrlqbkBg=="
 }
