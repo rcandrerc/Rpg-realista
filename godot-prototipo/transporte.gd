@@ -2766,6 +2766,7 @@ func contagem() -> Vector2i:
 	return Vector2i(veic.size(), n)
 
 func _process_parte(dt: float) -> void:
+	_fitas_fora.clear() # as fitas escondidas no quadro passado já foram conferidas antes do desenho (ou não teve desenho)
 	if m.heroi == null or V.is_empty():
 		return
 	_passo_alvos(dt)
@@ -3377,6 +3378,12 @@ func _boiar(v: Dictionary, corpo: Node3D, dt: float) -> void:
 # da proa e em volta do casco na linha d'água (agua_fx.gdshader modo 2), mais forte com a velocidade.
 const RASTRO_VIDA := 4.5
 var _mt_rastro: ShaderMaterial
+# FPS (Poco do André 08/12: o "transporte" era o maior pedaço dos scripts, ~2,2 ms por quadro com 12 a 20 veículos; com
+# 15 de teste no PC o rastro era 43% dele, ~80 µs por barco a cada quadro): quando nenhum ponto da fita alcança o que a
+# câmera pode mostrar (_fora_da_camera) ela nem é montada: fica escondida e os pontos seguem sendo anotados, para voltar
+# inteira. Logo antes do desenho (_rever_fitas) as escondidas são conferidas de novo com a câmera como ela vai ser
+# desenhada (o relevo acerta o alcance depois daqui, a câmera pode pular). A fita à vista é montada como sempre
+# (_montar_fita). A espuma do casco só recebe o número quando ele muda.
 func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 	var nav: bool = v.tipo == "n"
 	var fita: MeshInstance3D = v.get("fita")
@@ -3413,10 +3420,17 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 		col.position = Vector3(0, (0.25 if nav else 0.0) + 0.012, 0) # o navio fica 0,25 m abaixo do nível
 		no.add_child(col)
 		v.espuma_casco = mc
+		v.erase("esp_alfa") # material novo: os números vão de novo
+		v.erase("esp_forca")
 	var vel: float = float(v.get("vel", 0.0))
 	var rapido: float = clampf(vel / float(V.navio.vel if nav else V.barquinho.vel), 0.0, 1.0)
-	(v.espuma_casco as ShaderMaterial).set_shader_parameter("alfa", 0.12 + rapido * 0.4)
-	(v.espuma_casco as ShaderMaterial).set_shader_parameter("forca", 1.0)
+	var alfa: float = 0.12 + rapido * 0.4
+	if not v.has("esp_alfa") or float(v.esp_alfa) != alfa:
+		v.esp_alfa = alfa
+		(v.espuma_casco as ShaderMaterial).set_shader_parameter("alfa", alfa)
+	if not v.has("esp_forca"):
+		v.esp_forca = true
+		(v.espuma_casco as ShaderMaterial).set_shader_parameter("forca", 1.0)
 	var agora: float = m.tempo
 	var frente := Vector3(sin(no.rotation.y), 0, cos(no.rotation.y))
 	var popa: Vector3 = no.global_position - frente * ((NAV_L if nav else BARCO_L) * 0.92)
@@ -3428,13 +3442,36 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 		pts.append([popa, frente, agora, rapido])
 	while pts.size() > 0 and agora - float(pts[0][2]) > RASTRO_VIDA:
 		pts.pop_front()
+	var cabeca: Array = [popa, frente, agora, rapido]
+	if _fora_da_camera(popa, pts, _larga_fita(nav)):
+		fita.visible = false
+		v.fita_fora = [cabeca, pts]
+		_fitas_fora.append(v)
+		if not _rever_ligado:
+			_rever_ligado = true
+			RenderingServer.frame_pre_draw.connect(_rever_fitas)
+		return
+	_montar_fita(v, cabeca, pts)
+
+# a maior meia largura da fita (a de _montar_fita: meia largura na popa + o V aberto todo + idade até 1 × 0,4) e uma folga
+func _larga_fita(nav: bool) -> float:
+	return (1.1 + 6.0 if nav else 0.32 + 2.6) + 0.4 + 0.05
+
+# a tira de antes, da ponta (colada na popa) para o fim, dois vértices por ponto (um de cada lado)
+func _montar_fita(v: Dictionary, cabeca: Array, pts: Array) -> void:
+	var fita: MeshInstance3D = v.fita
+	fita.visible = true
+	var nav: bool = v.tipo == "n"
+	var popa: Vector3 = cabeca[0]
+	var agora: float = cabeca[2]
+	var rapido: float = cabeca[3]
 	var im: ImmediateMesh = fita.mesh
 	im.clear_surfaces()
 	if pts.size() < 2 and rapido < 0.05:
 		return
 	# a ponta da fita fica sempre colada na popa (o último ponto pode estar até 0,3 m para trás)
 	var lista: Array = pts.duplicate()
-	lista.append([popa, frente, agora, rapido])
+	lista.append(cabeca)
 	var w0: float = 1.1 if nav else 0.32 # meia largura na popa
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in range(lista.size() - 1, -1, -1):
@@ -3452,6 +3489,65 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 		im.surface_set_uv(Vector2(1.0, idade))
 		im.surface_add_vertex((p[0] as Vector3) + lado * hw)
 	im.surface_end()
+
+# as fitas escondidas neste quadro, conferidas de novo logo antes do desenho (RenderingServer.frame_pre_draw) com a
+# câmera como ela vai ser desenhada: a que entrou no alcance é montada ali mesmo, com a ponta e os pontos deste quadro
+var _fitas_fora: Array = []
+var _rever_ligado := false
+func _rever_fitas() -> void:
+	if _fitas_fora.is_empty():
+		return
+	var lista: Array = _fitas_fora
+	_fitas_fora = []
+	if not is_inside_tree():
+		return
+	_cam_quadro = -1 # a câmera e o alcance como vão ser desenhados
+	for v in lista:
+		var fita = v.get("fita")
+		if fita == null or not is_instance_valid(fita) or (fita as MeshInstance3D).visible or not v.has("fita_fora"):
+			continue
+		var cabeca: Array = v.fita_fora[0]
+		var pts: Array = v.fita_fora[1]
+		if not _fora_da_camera(cabeca[0], pts, _larga_fita(v.tipo == "n")):
+			_montar_fita(v, cabeca, pts)
+
+# Até onde a câmera pode mostrar alguma coisa (FPS, rastro dos barcos): um ponto a mais de far × K da câmera não cai
+# dentro do que ela vê, para nenhum lado que ela olhe (K = 1 / cosseno do meio da diagonal do campo de visão: o canto
+# mais aberto da tela no plano de longe), mais o deslocamento (h_offset/v_offset) e uma folga para os arredondamentos.
+# Uma conta por quadro.
+const CAM_FOLGA := 20.0
+var _cam_quadro := -1
+var _cam_pos := Vector3.ZERO
+var _cam_lim := -1.0 # < 0: sem câmera em perspectiva (mostra tudo)
+func _alcance_camera() -> void:
+	var q := Engine.get_process_frames()
+	if q == _cam_quadro:
+		return
+	_cam_quadro = q
+	_cam_lim = -1.0
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return
+	var tam := get_viewport().get_visible_rect().size
+	var asp: float = tam.x / maxf(1.0, tam.y)
+	var t: float = tan(deg_to_rad(cam.fov) * 0.5)
+	var tv: float = t if cam.keep_aspect == Camera3D.KEEP_HEIGHT else t / maxf(asp, 0.001)
+	var th: float = t * asp if cam.keep_aspect == Camera3D.KEEP_HEIGHT else t
+	_cam_lim = cam.far * sqrt(1.0 + tv * tv + th * th) + absf(cam.h_offset) + absf(cam.v_offset) + CAM_FOLGA
+	_cam_pos = cam.global_position
+
+# a fita inteira (todos os pontos a até r da popa, mais a meia largura) fica além do alcance da câmera?
+func _fora_da_camera(popa: Vector3, pts: Array, larga: float) -> bool:
+	_alcance_camera()
+	if _cam_lim < 0.0:
+		return false
+	var d: float = _cam_pos.distance_to(popa) - larga
+	if d <= _cam_lim:
+		return false
+	var r2 := 0.0
+	for p in pts:
+		r2 = maxf(r2, popa.distance_squared_to(p[0]))
+	return d - sqrt(r2) > _cam_lim
 
 # remada do barquinho (2026-11-09, André: "a remada não tá legal"): dois remos nos toletes, remando de frente
 # (empurrando). Uma volta (fase 0..1): pega (as pás entram na água, em pé), empurrada (as pás varrem para trás e o barco
