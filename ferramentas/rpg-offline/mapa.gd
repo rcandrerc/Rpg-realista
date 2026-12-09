@@ -298,6 +298,7 @@ var chuva := 0.0 # 0 seco .. 1 chuva forte (céu fechado, mais névoa, sol fraco
 var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
 var mat_agua: ShaderMaterial = null
+var mats_janela: Array = []
 var molha := true # só a chuva molha o chão
 var cor_tempo := Color(0.42, 0.45, 0.5) # cor do céu/névoa no tempo do mundo (chuva, areia, cinzas...)
 const _CREP := {"topo": Color(0.28, 0.3, 0.55), "horiz": Color(1.0, 0.55, 0.32), "sol": Color(1.0, 0.62, 0.38), "nevoa": Color(0.85, 0.58, 0.45)}
@@ -343,6 +344,12 @@ func hora(k: float) -> void:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
 	if mat_agua:
 		mat_agua.set_shader_parameter("chuva", chuva if molha else 0.0)
+	for mj in mats_janela:
+		var bm := mj as BaseMaterial3D
+		var acesa := clampf(nt + cr * 0.4, 0.0, 1.0)
+		bm.emission_enabled = acesa > 0.01
+		bm.emission = Color(1.0, 0.55, 0.2)
+		bm.emission_energy_multiplier = acesa * 1.6
 	_env.ambient_light_sky_contribution = lerpf(0.55, 0.25, nt)
 	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt).lerp(Color(0.55, 0.32, 0.36), nt * sangue * 0.6)
 	_env.tonemap_exposure = float(_base.expo) * lerpf(1.0, 0.95, nt)
@@ -964,6 +971,16 @@ func montar_vila() -> void:
 	var vilas: Node = cena("res://modelos/vila/vilas.glb").instantiate()
 	add_child(vilas)
 	vilas.visible = false
+	# vidros das janelas: acendem à noite (luz de vela lá dentro)
+	mats_janela = []
+	for mi in vilas.find_children("*", "MeshInstance3D", true, false):
+		var ms: Mesh = (mi as MeshInstance3D).mesh
+		if ms == null:
+			continue
+		for sf in ms.get_surface_count():
+			var mt = ms.surface_get_material(sf)
+			if mt is BaseMaterial3D and not mats_janela.has(mt) and (String(mt.resource_name).contains("WindowGlass") or String(mt.resource_name).begins_with("Vidro")):
+				mats_janela.append(mt)
 	# centro: fonte
 	_predio(vilas, "aurora_fonte", Vector3(0, 0, 0), 0.0, 3.2)
 	# estações em volta da praça
