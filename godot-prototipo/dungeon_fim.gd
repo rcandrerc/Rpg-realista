@@ -9,7 +9,7 @@ const Menu = preload("res://menu.gd")
 const Progresso = preload("res://progresso.gd")
 
 const RANK_DUR := 25.0
-const BAU_DUR := 12.0
+const BAU_DUR := 20.0 # conta só depois que a janela do DPS fecha (André 2026-12-09: "não vi baú": antes sumia atrás do ranking)
 const FUNDO := Color(0.03, 0.05, 0.09, 0.9)
 const BORDA := Color(1.0, 0.78, 0.36, 0.9)
 const OURO := Color(1.0, 0.82, 0.36)
@@ -62,7 +62,7 @@ func _process(dt: float) -> void:
 		if _rank_t >= RANK_DUR:
 			_rank = {}
 			_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not _bau.is_empty() or _ouro > 0:
+	if (not _bau.is_empty() or _ouro > 0) and _rank.is_empty():
 		_bau_t += dt
 		if _bau_t >= BAU_DUR:
 			_bau = []
