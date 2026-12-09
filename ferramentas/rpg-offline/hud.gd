@@ -977,6 +977,7 @@ func _input(ev: InputEvent) -> void:
 				pinca = dd
 			else:
 				jogo.cam_yaw -= ev.relative.x * 0.006
+				jogo.cam_mexida_em = jogo.agora()
 				jogo.cam_pitch = clampf(jogo.cam_pitch - ev.relative.y * 0.004, -1.2, 0.5 if modo_foto else 0.15)
 	elif ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:

@@ -1174,6 +1174,7 @@ func _process(dt: float) -> void:
 	_fala_historia()
 	_viagem_tick(t)
 	_resolucao_auto(dt)
+	_camera_no_alvo(dt, t)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
@@ -6049,3 +6050,19 @@ func ir_na_vila(pos: Vector3) -> void:
 	_particulas(heroi.position + Vector3(0, 1.0, 0), Color(0.6, 0.85, 1.0), 16, 3.0, 0.6, 0.12, 0.0, 90.0)
 	som("q_carga_arcano", 1.3)
 	ui.fechar()
+
+
+# em luta, a câmera gira sozinha para ficar atrás dela olhando o alvo
+# (se o jogador arrastar a câmera, respeita por uns segundos)
+var cam_mexida_em := -100.0
+func _camera_no_alvo(dt: float, t: float) -> void:
+	if not E.s.get("cam_alvo", true) or alvo == null or not is_instance_valid(alvo) or not alvo.vivo() or heroi.morto or heroi.montado:
+		return
+	if t >= em_luta_ate or t - cam_mexida_em < 2.5 or ui.aberto() or not cam_foco.is_empty():
+		return
+	var d := Vector3(alvo.position.x - heroi.position.x, 0, alvo.position.z - heroi.position.z)
+	if d.length() < 1.0 or d.length() > 25.0:
+		return
+	d = d.normalized()
+	var des := atan2(-d.x, -d.z)
+	cam_yaw = lerp_angle(cam_yaw, des, minf(1.0, dt * 2.5))

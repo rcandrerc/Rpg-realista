@@ -2295,6 +2295,10 @@ func _j_menu() -> void:
 	g.add_child(_tile("grito", "Efeitos sonoros", "ligados" if sons else "desligados", func():
 		E.s.sons_on = not E.s.get("sons_on", true)
 		refazer(), OURO if sons else Color(0.55, 0.5, 0.45), Vector2(168, 150), not sons))
+	var ca: bool = E.s.get("cam_alvo", true)
+	g.add_child(_tile("redemoinho", "Câmera no alvo", "gira sozinha na luta" if ca else "desligada", func():
+		E.s.cam_alvo = not E.s.get("cam_alvo", true)
+		refazer(), OURO if ca else Color(0.55, 0.5, 0.45), Vector2(168, 150), not ca))
 	g.add_child(_tile("magia", "Gráficos", ["Leve (rápido)", "Médio", "Alto (bonito)"][E.graficos()], func():
 		E.mudar_graficos((E.graficos() + 1) % 3)
 		jogo.aplicar_graficos()
