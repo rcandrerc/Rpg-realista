@@ -279,9 +279,9 @@ func _angulo_lado(q: Quaternion) -> float:
 # encolhido depois que as da frente saem. Trote: diagonais juntas.
 const MARCHAS := {
 	"corrida": {"seg": 0.36, "apoio": 0.3, "pousa": {"TE": 0.0, "TD": 0.08, "FD": 0.42, "FE": 0.5}, "meia": 0.6,
-		"sobe_t": 0.32, "sobe_f": 0.42, "coluna": 0.16, "bob": 0.05, "baixa": 0.06},
+		"sobe_t": 0.32, "sobe_f": 0.42, "coluna": 0.3, "bob": 0.16, "baixa": 0.08, "balanco": 0.16},
 	"andar": {"seg": 0.8, "apoio": 0.5, "pousa": {"TE": 0.0, "FD": 0.0, "TD": 0.5, "FE": 0.5}, "meia": 0.7,
-		"sobe_t": 0.2, "sobe_f": 0.26, "coluna": 0.04, "bob": 0.025, "baixa": 0.03},
+		"sobe_t": 0.2, "sobe_f": 0.26, "coluna": 0.05, "bob": 0.05, "baixa": 0.03, "balanco": 0.03},
 }
 const LADO_PATA := {"TE": "1_Left", "TD": "1_Right"}
 
@@ -304,10 +304,22 @@ func _marcha(nome: String, caminho: String) -> Animation:
 		var tt: float = a.length * f / n
 		var u: float = fposmod(tt / a.length, 1.0)
 		_comecar_pose()
-		# corpo: desce um pouco e sobe-desce duas vezes por ciclo (um empurrão das de trás, outro das da frente)
+		# corpo aos saltos (André 2026-12-09: "o corpo tem que mexer como se ele estivesse pulando, está retão"):
+		# no galope o corpo sobe no voo encolhido (~0,9, todas as patas no ar) e um pouco no voo curto (~0,4), desce no
+		# meio de cada apoio; balança como cavalinho: frente sobe quando as de trás empurram, traseiro sobe quando as da
+		# frente pousam. No trote só um sobe-desce leve, duas vezes por ciclo.
 		var lt := _comp_perna_t(["1_Left_Limb_0", "1_Left_Limb_1", "1_Left_Limb_2", "1_Left_Limb_3"])
-		var bob: float = -mc.baixa * lt + mc.bob * lt * cos(TAU * 2.0 * (u - 0.3))
-		tloc[r] = Transform3D(tloc[r].basis, tloc[r].origin + Vector3(0, bob, 0))
+		var alto: float
+		var incl: float = mc.balanco * sin(TAU * (u - 0.08))
+		if nome == "corrida":
+			alto = 0.75 * _pico(u, 0.9, 0.16) + 0.35 * _pico(u, 0.4, 0.1)
+		else:
+			alto = 0.5 + 0.5 * cos(TAU * 2.0 * (u - 0.25))
+		var meio0: Vector3 = (tglob[_t("Spine_1")] as Transform3D).origin
+		_girar_global(r, Quaternion(LADO, incl))
+		var meio1: Vector3 = (tglob[_t("Spine_1")] as Transform3D).origin
+		var sobe_corpo: float = (-mc.baixa + mc.bob * alto) * lt
+		tloc[r] = Transform3D(tloc[r].basis, tloc[r].origin + (meio0 - meio1) + Vector3(0, sobe_corpo, 0))
 		_refazer()
 		# coluna: esticada ~0,36 (voo depois das de trás), encolhida ~0,86 (voo depois das da frente)
 		var flex: float = mc.coluna * cos(TAU * (u - 0.86))
@@ -315,7 +327,7 @@ func _marcha(nome: String, caminho: String) -> Animation:
 		_girar_global(_t("Spine_1"), Quaternion(LADO, -flex * 0.3))
 		_girar_global(_t("Spine_2"), Quaternion(LADO, -flex * 0.6))
 		# cabeça firme olhando o caminho, pescoço um pouco à frente; balança de leve com a passada
-		_girar_global(_t("Head_0"), Quaternion(LADO, -0.12 + flex * 0.5 + 0.04 * sin(TAU * 2.0 * u)))
+		_girar_global(_t("Head_0"), Quaternion(LADO, -0.12 + flex * 0.5 - incl * 0.6 + 0.04 * sin(TAU * 2.0 * u)))
 		var c1 := _t("Head_1")
 		_girar_global(c1, Quaternion(LADO, 0.1 - flex * 0.3))
 		# rabo esticado para trás, ondulando
@@ -358,6 +370,11 @@ func _marcha(nome: String, caminho: String) -> Animation:
 	var vel: float = 2.0 * mc.meia * 0.3 / (mc.apoio * mc.seg)
 	print("MARCHA ", nome, " desenhada para ~", snappedf(vel * 1.35 / h, 0.1), " m/s (lobo de 1,35 m)")
 	return a
+
+# morro suave em volta de c (no ciclo, dá a volta), largura w
+func _pico(u: float, c: float, w: float) -> float:
+	var d := wrapf(u - c, -0.5, 0.5)
+	return exp(-(d * d) / (2.0 * w * w))
 
 # perna até o pé: metatarso (trás) inclina com a passada e deita no ar; mão (frente) enrola para trás no ar
 func _perna_ik(o: Array, tras: bool, pe: Vector3, sobe: float, xn: float) -> void:

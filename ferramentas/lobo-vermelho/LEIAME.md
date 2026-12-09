@@ -17,3 +17,6 @@ não luta. O lobo cinza continua como bicho de caça e fica de reserva no `monta
 - `video_lobo.gd` e `video_montado.gd`: vídeos de lado no PC (xvfb, `--rendering-driver opengl3 --fixed-fps 30`),
   rodados dentro da pasta do teste do Tripo (o montado usa a Ruiva do `ruiva.vrm` do client e cópias do
   `montaria.gd`/`cavalgar.gd`).
+- 2026-12-09 03:10, terceira versão (André: "o corpo tem que mexer como se estivesse pulando, está retão, durão, só as
+  patas pulando"): no galope o corpo sobe no voo e desce no apoio, balança como cavalinho (frente sobe quando as de trás
+  empurram, traseiro sobe quando as da frente pousam) e a coluna dobra o dobro.
