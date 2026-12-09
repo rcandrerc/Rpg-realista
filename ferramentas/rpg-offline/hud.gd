@@ -257,6 +257,20 @@ func _draw() -> void:
 	var s := size
 	if dano_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.8, 0.05, 0.02, dano_flash * 0.5))
+	# vida baixa: bordas da tela pulsando em vermelho (mais forte quanto menos vida)
+	var frac_hp := float(E.s.hp) / maxf(1.0, float(st.hp))
+	if frac_hp < 0.3 and not jogo.heroi.morto:
+		var forca := (0.3 - frac_hp) / 0.3
+		var pul := 0.5 + 0.5 * sin(jogo.agora() * (5.0 + 4.0 * forca))
+		var a := (0.18 + 0.32 * forca) * (0.6 + 0.4 * pul)
+		var cv := Color(0.75, 0.0, 0.02, a)
+		var cl := Color(0.75, 0.0, 0.02, 0.0)
+		var b := minf(s.x, s.y) * (0.14 + 0.06 * forca)
+		var cantos := [Vector2.ZERO, Vector2(s.x, 0), s, Vector2(0, s.y)]
+		var dentro := [Vector2(b, b), Vector2(s.x - b, b), Vector2(s.x - b, s.y - b), Vector2(b, s.y - b)]
+		for k in 4:
+			var k2 := (k + 1) % 4
+			draw_polygon(PackedVector2Array([cantos[k], cantos[k2], dentro[k2], dentro[k]]), PackedColorArray([cv, cv, cl, cl]))
 	# --- quadro da heroína ---
 	var q := Rect2(10, 10, 330, 104)
 	draw_style_box(_caixa(), q)

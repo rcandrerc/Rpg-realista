@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Som ambiente: pássaros de dia nos campos, na floresta e na vila; vento na areia, na neve e no astral; ronco grave nas terras de lava e corrente de ar na masmorra. Segue o botão Efeitos sonoros do Menu.",
 		"Elite mostra o poder no corpo: estrelinhas de gelo no Gélido, gotas de sangue no Vampírico, chamas no Explosivo, rastro de vento no Veloz e faíscas douradas no Blindado.",
 		"Cada golpe sacode o monstro um pouquinho para trás (mais no golpe forte e no crítico), sem atordoar. Chefes e bichos enormes não se mexem.",
+		"Vida baixa (menos de 30%): as bordas da tela pulsam em vermelho, mais forte quanto menos vida. Hora de tomar poção!",
 	]],
 	["Novidades de 9 de dezembro (rodada 26)", [
 		"Moedas de ouro saltam do monstro derrotado, quicam no chão e correm até a Yukmei.",
