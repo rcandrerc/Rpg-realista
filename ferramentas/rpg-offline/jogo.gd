@@ -1350,6 +1350,7 @@ func _process(dt: float) -> void:
 	_fov_velocidade(dt)
 	_ambiente(dt)
 	_bandos(t)
+	_estrelas_tick()
 	_marola_parada(t)
 	_vento_cabelo(t)
 	_peixes(t)
@@ -5987,6 +5988,61 @@ func _arco_tick(t: float) -> void:
 		if t > _arco_ate:
 			arco.queue_free()
 			arco = null
+
+# ================= estrelas no céu à noite (cúpula em volta da câmera, piscando) =================
+var estrelas: MeshInstance3D
+const ESTRELAS_SH := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+uniform float forca = 0.0;
+varying vec3 dirv;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() { dirv = VERTEX; }
+void fragment() {
+	vec3 d = normalize(dirv);
+	float acima = smoothstep(0.0, 0.1, d.y);
+	vec2 sc = vec2(atan(d.z, d.x) * 46.0, asin(clamp(d.y, -1.0, 1.0)) * 46.0);
+	vec2 cel = floor(sc);
+	vec2 f = fract(sc);
+	float hh = h2(cel);
+	float tem = step(0.93, hh);
+	vec2 c = vec2(h2(cel + 3.1), h2(cel + 7.7)) * 0.6 + 0.2;
+	float tam = mix(0.09, 0.2, h2(cel + 1.3));
+	float brilho = smoothstep(tam, 0.0, length(f - c)) * tem;
+	float pisca = 0.6 + 0.4 * sin(TIME * (1.5 + hh * 4.0) + hh * 40.0);
+	vec3 cor = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.92, 0.75), h2(cel + 9.9));
+	ALBEDO = cor * brilho * pisca * acima * forca * 1.6;
+}
+"""
+func _estrelas_tick() -> void:
+	var quer := 0.0
+	if mapa != null and lugar != "masmorra" and not titulo:
+		quer = clampf((mapa.noite - 0.45) / 0.45, 0.0, 1.0) * (1.0 - mapa.chuva) * (1.0 - mapa.neblina * 0.7)
+	if quer <= 0.001:
+		if estrelas and is_instance_valid(estrelas):
+			estrelas.visible = false
+		return
+	if estrelas == null or not is_instance_valid(estrelas):
+		var sm := SphereMesh.new()
+		sm.radius = 360.0
+		sm.height = 720.0
+		sm.is_hemisphere = true
+		sm.radial_segments = 32
+		sm.rings = 12
+		estrelas = MeshInstance3D.new()
+		estrelas.mesh = sm
+		var sh := Shader.new()
+		sh.code = ESTRELAS_SH
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.render_priority = -10
+		estrelas.material_override = m
+		estrelas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		estrelas.extra_cull_margin = 400.0
+		add_child(estrelas)
+	estrelas.visible = true
+	estrelas.global_position = cam.global_position
+	(estrelas.material_override as ShaderMaterial).set_shader_parameter("forca", quer)
 
 # ================= aurora boreal nos Picos de Geada (noite) =================
 var aurora: MeshInstance3D
