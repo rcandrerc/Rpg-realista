@@ -4083,11 +4083,19 @@ func _aura(cor: Color, dur: float) -> void:
 	pt.initial_velocity_min = 1.5
 	pt.initial_velocity_max = 3.0
 	pt.gravity = Vector3.ZERO
+	# labaredas de energia subindo (textura de chama, Kenney CC0), não bolinhas
+	pt.angle_min = -25.0
+	pt.angle_max = 25.0
+	var cv_a := Curve.new()
+	cv_a.add_point(Vector2(0, 0.4))
+	cv_a.add_point(Vector2(0.3, 1.0))
+	cv_a.add_point(Vector2(1, 0.1))
+	pt.scale_amount_curve = cv_a
 	var q := QuadMesh.new()
-	q.size = Vector2(0.14, 0.14)
+	q.size = Vector2(0.42, 0.55)
 	var m := _mat_brilho(cor)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = Mapa._bolinha()
+	m.albedo_texture = _tex_fx("flame_05")
 	q.material = m
 	pt.mesh = q
 	heroi.add_child(pt)
