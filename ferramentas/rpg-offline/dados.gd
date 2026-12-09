@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 27)", [
+		"Som ambiente: pássaros de dia nos campos, na floresta e na vila; vento na areia, na neve e no astral; ronco grave nas terras de lava e corrente de ar na masmorra. Segue o botão Efeitos sonoros do Menu.",
+	]],
 	["Novidades de 9 de dezembro (rodada 26)", [
 		"Moedas de ouro saltam do monstro derrotado, quicam no chão e correm até a Yukmei.",
 		"Golpes que batem no chão (Golpe Poderoso, Salto, Sismo e outros) agora levantam lascas de pedra que voam, quicam e afundam.",

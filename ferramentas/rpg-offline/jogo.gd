@@ -1211,6 +1211,7 @@ func _process(dt: float) -> void:
 	_resolucao_auto(dt)
 	_camera_no_alvo(dt, t)
 	_fov_velocidade(dt)
+	_ambiente(dt)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
@@ -6276,3 +6277,57 @@ func tocar_tela(p: Vector2) -> void:
 	alvo = melhor
 	melhor.set_meta("tocado", true)
 	som("clique", 1.3)
+
+# som ambiente: pássaros de dia nos campos, floresta e vila; vento na areia, na neve, no astral,
+# ronco grave na lava e corrente de ar na masmorra (OpenGameArt CC0, sons/amb_*)
+var _amb := {}
+func _ambiente(dt: float) -> void:
+	if _amb.is_empty():
+		for n in ["passaros", "vento"]:
+			var st: AudioStreamOggVorbis = load("res://sons/amb_%s.ogg" % n)
+			st.loop = true
+			var p := AudioStreamPlayer.new()
+			p.stream = st
+			p.volume_db = -60.0
+			add_child(p)
+			_amb[n] = {"p": p, "lin": 0.0}
+	var ligado: bool = E.s.get("sons_on", true)
+	var alvo_p := 0.0
+	var alvo_v := 0.0
+	var tom_v := 1.0
+	var noite := e_noite()
+	if lugar == "masmorra":
+		alvo_v = 0.3
+		tom_v = 0.55
+	elif lugar == "vila" or tier <= 1:
+		if noite:
+			alvo_v = 0.22
+			tom_v = 0.8
+		else:
+			alvo_p = 0.6 if lugar == "vila" else 0.75
+	elif tier == 4:
+		alvo_v = 0.45
+		tom_v = 0.6
+	else:
+		alvo_v = 0.6
+		tom_v = [1.0, 1.0, 0.92, 1.0, 0.6, 0.8][tier]
+	if chovendo():
+		alvo_v = maxf(alvo_v, 0.5)
+		alvo_p *= 0.3
+	if ui.aberto():
+		alvo_p *= 0.6
+		alvo_v *= 0.6
+	for n in _amb:
+		var a: Dictionary = _amb[n]
+		var p: AudioStreamPlayer = a.p
+		var alvo: float = (alvo_p if n == "passaros" else alvo_v) if ligado else 0.0
+		a.lin = move_toward(float(a.lin), alvo, dt * 0.35)
+		if a.lin <= 0.001:
+			if p.playing:
+				p.stop()
+			continue
+		if not p.playing:
+			p.play(randf() * 20.0)
+		p.volume_db = linear_to_db(float(a.lin)) - 14.0
+		if n == "vento":
+			p.pitch_scale = lerpf(p.pitch_scale, tom_v, clampf(dt, 0.0, 1.0))

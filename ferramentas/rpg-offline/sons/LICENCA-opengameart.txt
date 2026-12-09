@@ -4,3 +4,13 @@ through_fire_kiluaboy.ogg
   Fonte: https://opengameart.org/content/through-fire-through-sea-violin-flute-loop
   Licença: CC0 1.0 (domínio público). Uso comercial liberado, sem obrigação de crédito.
   Baixada em 2026-11-06. No jogo: godot-prototipo/musica/pelo_fogo.ogg (Rpg-realista), OGG q3.
+
+amb_passaros.ogg
+  Som ambiente: "Birds and Wind - Ambient" — autor Spring Spring (pássaros em domínio público de isaiah658, syncopika e pauliuw)
+  Fonte: https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth
+  Licença: CC0. Baixado em 2026-12-09 (original em New-Game-Anime-fontes/sons/opengameart). Mono, OGG q2.
+
+amb_vento.ogg
+  Som ambiente: wind.ogg da página "Icy Heights" — autor Écrivain
+  Fonte: https://opengameart.org/content/icy-heights
+  Licença: CC0. Baixado em 2026-12-09 (original em New-Game-Anime-fontes/sons/opengameart). Mono, OGG q2.
