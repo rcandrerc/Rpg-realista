@@ -557,6 +557,68 @@ func pisos_de_obra_mudaram(certa: bool) -> void:
 		_so_obra_n = solidos.size()
 		_so_obra_cn = casas.size()
 
+# a grade está certa para tudo, também para os pisos das obras (feita ou acertada com a lista de agora)
+func grade_toda_certa() -> bool:
+	return not (_sol_sujo or solidos.size() != _sol_n or casas.size() != _casas_n)
+
+# FPS parte 27 (09/12; teste com 79 terrenos: a grade de 4 m de todos os sólidos do mundo, refeita do zero na consulta
+# seguinte a cada peça que um bot põe, custava 26 a 46 ms no PC). construcao._refazer_pisos_de, com a grade toda certa
+# antes da troca e os pisos das obras no fim das duas listas (solidos e casas), antes e depois. antes = os pisos que
+# estavam na grade; novos = os dicionários feitos agora; pisos = todos os de agora, na ordem das listas (os que ficaram
+# são os mesmos dicionários, na mesma ordem). Só as casas da grade que um piso que saiu ou entrou toca são refeitas,
+# cada uma do jeito da grade do zero: primeiro os sólidos que não são piso de obra, na ordem da lista, e depois os pisos
+# que tocam a casa, na ordem da lista. O número de cada sólido (_i) fica o da posição dele na lista, como na grade do
+# zero (os que não são piso não mudam de lugar).
+func obras_trocadas(antes: Array, novos: Array, pisos: Array) -> void:
+	var n0 := solidos.size() - pisos.size() # onde os pisos começam na lista dos sólidos
+	var pn := pisos.size()
+	for k in pn:
+		pisos[k]._i = n0 + k
+	var velhos: Array = [] # os de antes que não estão mais na lista (o número deles não aponta para eles mesmos)
+	for r in antes:
+		var k: int = int(r.get("_i", -1)) - n0
+		if not (k >= 0 and k < pn and is_same(pisos[k], r)):
+			velhos.append(r)
+	var add := {} # casa -> pisos novos que tocam a casa
+	var mexe := {} # casa -> true (tocada por piso velho ou novo)
+	for par in [[velhos, false], [novos, true]]:
+		for r in par[0]:
+			var R: float = float(r.get("R", 0.0)) + 0.01
+			for i in range(floori((float(r.x) - R) / SOL_G), floori((float(r.x) + R) / SOL_G) + 1):
+				for j in range(floori((float(r.z) - R) / SOL_G), floori((float(r.z) + R) / SOL_G) + 1):
+					var c := Vector2i(i, j)
+					mexe[c] = true
+					if par[1]:
+						if not add.has(c):
+							add[c] = []
+						add[c].append(r)
+	for g: Dictionary in [_sol_grade, _casas_grade]:
+		for c in mexe:
+			var l: Array = []
+			var ps: Array = []
+			for r in g.get(c, _NADA):
+				if not r.get("obra", false):
+					l.append(r)
+					continue
+				var k: int = int(r.get("_i", -1)) - n0 # piso que ficou: o número novo aponta para ele mesmo na lista
+				if k >= 0 and k < pn and is_same(pisos[k], r):
+					ps.append(r)
+			ps.append_array(add.get(c, _NADA))
+			if ps.size() > 1:
+				ps.sort_custom(func(a, b): return int(a._i) < int(b._i))
+			l.append_array(ps)
+			if l.is_empty():
+				g.erase(c)
+			else:
+				g[c] = l
+	for c in mexe:
+		_sol_pre.erase(c)
+		_casas_pre.erase(c)
+	_sol_sujo = false
+	_so_obra = false
+	_sol_n = solidos.size()
+	_casas_n = casas.size()
+
 # os sólidos que podem ter chão no ponto, para quem pula os pisos das obras (construcao._chao): sem refazer a grade só
 # porque eles mudaram (os outros sólidos da casa de 4 m são os mesmos, na mesma ordem)
 func solidos_em_fora_obra(x: float, z: float) -> Array:

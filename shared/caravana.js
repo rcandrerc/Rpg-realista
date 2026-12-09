@@ -227,8 +227,14 @@ export const Caravana = {
       // nada mais para levar (roubado no caminho) ou o líder perdeu a caravana (caiu e voltou): termina já
       const resta = (L.prog.carrinho?.packs || []).length + this.packsCaravana(K.id).length + (L.prog.pack ? 1 : 0)
         + this.amigosIa.filter((x) => x.amiga?.ia?.caravana?.C === C.id && x.amiga.prog.pack).length;
-      if ((K.fase === 'ir' || K.fase === 'entregar') && !resta) { K.fase = 'fim'; K.ok = K.entregues >= K.feitos; }
+      // escolta da missão com o carrinho quebrado (os packs caíram do lado): espera o conserto do jogador (reputacao.js,
+      // REPUTACAO.escolta.conserto); antes acabava na hora e o Consertar não servia para nada (André 2026-12-09)
+      if ((K.fase === 'ir' || K.fase === 'entregar') && !resta && !(K.missao && L.prog.carrinho?.quebrado && !L.morto)) { K.fase = 'fim'; K.ok = K.entregues >= K.feitos; }
       if (!L.ia?.caravana && K.fase !== 'fim') { K.fase = 'fim'; K.ok = false; }
+      // empacou já do lado do mercador de entrega (2026-12-09, escolta em Aurora: o carrinho parava a 10 m do Ônix, a vaga dele
+      // fica atrás da parede, e a caravana inteira contava como perdida): com pack no carrinho parado, descarrega a pé dali
+      { const B = K.empacou && K.fase === 'fim' && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
+        if (B && dist(B, L) < 25 && cq?.chao && !cq.quebrado && (cq.packs || []).length) { K.fase = 'entregar'; K.empacou = false; K.ok = undefined; K.anda = null; } }
       const fim = K.fase === 'fim' || t > K.ate || L.morto || (L.prog.carrinho?.quebrado && !(L.prog.carrinho.packs || []).length && K.fase !== 'fazer' && K.fase !== 'ir' && K.fase !== 'carro');
       if (fim) this.fimCaravanaNpc(C, E, L, K.fase === 'fim' && K.ok !== false);
       return false; // fimCaravanaNpc já salva
@@ -300,8 +306,14 @@ export const Caravana = {
   // true = a caravana está na estrada (ou já estava)
   caravanaMissaoNpc(C, E, L, ctxs, pj) {
     if (!CARAVANA.ligado || !L || L.morto || !E) return false;
-    if (E.car && E.car.fase !== 'fim') return true;
-    if (L.corrida || this.naDungeon?.(L)) return false; // o líder está numa dungeon: sai de lá antes de montar a caravana
+    if (E.car && E.car.fase !== 'fim' && E.car.missao) return true;
+    if (L.corrida || this.naDungeon?.(L)) return false;
+    // André 2026-12-09 ("ficou todo mundo parado em frente ao mercador... daqui a pouco falhou"): o clã já estava numa caravana
+    // comum quando a escolta foi aceita, e a missão pegava ESSA caravana (sem esperar o jogador, sem o clã bancar, com o líder
+    // longe dirigindo para outro mercador). Agora ele larga a comum (os packs voltam a ser material no baú, reputacao.js
+    // largarCaravanaRep) e monta a da missão, como na Caçada e na Dungeon
+    if (E.car && E.car.fase !== 'fim') this.largarCaravanaRep?.(C, L);
+    if (E.car && E.car.fase !== 'fim') return false; // o líder está numa dungeon: sai de lá antes de montar a caravana
     const t = this.tempo, p = L.prog, mo = p.mochila;
     if (!this.carrinhoLiderNpc(E, L, C) && !guardar(mo, { k: 'carrinho', n: 1 })) return false; // o clã empresta o carrinho
     // André 2026-12-06 ("o carrinho já devia estar com a vida baixa... na primeira onda... se desmontou e a missão falhou"):

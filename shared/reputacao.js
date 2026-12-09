@@ -198,7 +198,7 @@ export const Reputacao = {
     if (A?.cid === cid && A.tipo === 'escolta') {
       const K = this.clasNpc?.[cid]?.car, L = liderDoClaCtx(this, this.claRep(cid))?.amiga, c = L?.prog?.carrinho;
       const PA0 = K && (this.mercadoresPack?.() || []).find((n) => n.id === K.A), vai = !A.perto && PA0 && ['carro', 'fazer'].includes(K.fase);
-      const fase = !K ? '' : !A.perto ? (vai ? ` · vá até o mercador ${PA0.nome.split(',')[0]}: o líder faz os packs lá e espera você` : ' · vá até o líder') : K.fase === 'ir' || K.fase === 'entregar' ? ' · na estrada' : ' · o líder está fazendo os packs';
+      const fase = !K ? '' : c?.quebrado && c.chao ? ` · o carrinho quebrou: chegue perto e conserte (${Math.max(0, Math.ceil((REPUTACAO.escolta.conserto || 120) - (A.qb ? (agora - A.qb) / 1000 : 0)))} s)` : !A.perto ? (vai ? ` · vá até o mercador ${PA0.nome.split(',')[0]}: o líder faz os packs lá e espera você` : ' · vá até o líder') : K.fase === 'ir' || K.fase === 'entregar' ? ' · na estrada' : ' · o líder está fazendo os packs';
       // André 2026-12-05: a vida do carrinho na tela e o trajeto no mapa (só durante a missão): líder -> onde faz os packs -> entrega
       const ms = K ? this.mercadoresPack?.() || [] : [], PA = ms.find((n) => n.id === K?.A), PB = ms.find((n) => n.id === K?.B), r2 = (v) => Math.round(v * 10) / 10;
       const rota = L && PB ? [[r2(L.x), r2(L.z)], ...(PA && !['ir', 'entregar'].includes(K.fase) ? [[r2(PA.x), r2(PA.z)]] : []), [r2(PB.x), r2(PB.z)]] : null;
@@ -440,6 +440,14 @@ export const Reputacao = {
     const PA = !A.perto && ['carro', 'fazer'].includes(K.fase) ? this.mercadoresPack?.().find((n) => n.id === K.A) : null;
     A.x = PA ? PA.x : L.x; A.z = PA ? PA.z : L.z;
     const d = Math.hypot(j.x - L.x, j.z - L.z);
+    // André 2026-12-09 ("o carrinho parece estar quebrado... tô parado aqui, não entendi"): com o carrinho quebrado a caravana
+    // fica parada esperando o conserto (o líder não sobe num carrinho quebrado). Antes não dizia nada e ficava assim até o
+    // tempo da missão acabar (50 min). Agora avisa o que fazer e, sem conserto em REPUTACAO.escolta.conserto s, a escolta falha
+    const cq = L.prog?.carrinho;
+    if (K.missao && cq?.quebrado && cq.chao) {
+      if (!A.qb) { A.qb = agora; this.evento({ t: 'aviso', para: j.id, texto: `O carrinho de ${C.n} quebrou! Chegue perto dele e toque em Consertar (${Object.entries(VEICULOS.carrinho.consertoQuebrado).map(([k, q]) => `${q} ${ITENS[k]?.nome || k}`).join(' + ')}). Sem conserto em ${Math.round((REPUTACAO.escolta.conserto || 120) / 60)} min, a escolta falha` }); }
+      else if (agora - A.qb > (REPUTACAO.escolta.conserto || 120) * 1000) { this.fimMissaoRep(j, false, 'O carrinho do líder quebrou e não foi consertado a tempo'); const E0 = this.clasNpc?.[A.cid]; if (E0?.car === K) this.fimCaravanaNpc?.(C, E0, L, false); return true; }
+    } else if (A.qb) A.qb = 0;
     // André 2026-12-05: o líder vai a pé fazer os packs; você tem 10 min (REPUTACAO.escolta.chegar) para chegar a 5 m dele.
     // Chegou: o carrinho sai (K.solta, shared/caravana.js) e começam os 50 min (escolta.estrada) para entregar
     if (!A.perto) {
