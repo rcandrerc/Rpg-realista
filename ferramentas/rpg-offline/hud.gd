@@ -723,7 +723,10 @@ func _minimapa() -> void:
 	var src := Rect2((uv.x - k * 0.5) * 256.0, (uv.y - k * 0.5) * 256.0, k * 256.0, k * 256.0)
 	if mapa.tipo == "vila":
 		src = Rect2(0, 0, 256, 256)
-	draw_texture_rect_region(mapa.minimapa, r, src)
+	# foto de cima do lugar (quando pronta) no lugar do desenho; as contas seguem em 256
+	var tx_mm: Texture2D = mapa.foto_cima if mapa.foto_cima != null else mapa.minimapa
+	var fx_mm: float = tx_mm.get_width() / 256.0
+	draw_texture_rect_region(tx_mm, r, Rect2(src.position * fx_mm, src.size * fx_mm))
 	var para_tela := func(w: Vector3) -> Vector2:
 		var u = mapa.mapa_para_uv(w) * 256.0
 		return r.position + (u - src.position) / src.size * r.size

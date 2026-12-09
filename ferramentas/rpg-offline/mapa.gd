@@ -29,6 +29,8 @@ var salas: Array = [] # masmorra: {rect, ondas, porta(Rect2 bloqueio), limpa}
 var bloqueios: Array = [] # Rect2 que não deixam passar (portas fechadas)
 var minimapa: ImageTexture
 var minimapa_img: Image
+var foto_cima: Texture2D = null # foto de cima do lugar inteiro (Mapa e minimapa), tirada uma vez por visita
+var _tirando_foto := false
 var rng := RandomNumberGenerator.new()
 var ruido := FastNoiseLite.new()
 var ruido2 := FastNoiseLite.new()
@@ -2313,6 +2315,7 @@ func _otimizar(alcance: float) -> void:
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _gerar_minimapa() -> void:
+	foto_cima = null
 	var R := 256
 	var img := Image.create(R, R, false, Image.FORMAT_RGBA8)
 	var m: Dictionary = dados_mundo
@@ -2346,6 +2349,64 @@ func _gerar_minimapa() -> void:
 				img.set_pixel(px, py, c)
 	minimapa_img = img
 	minimapa = ImageTexture.create_from_image(img)
+
+# foto de cima do lugar de verdade (câmera ortogonal), para o Mapa e o minimapa
+func tirar_foto_cima(px: int) -> void:
+	if foto_cima != null or _tirando_foto or tipo == "masmorra":
+		return
+	var regiao := Rect2(0, 0, 1, 1)
+	_tirando_foto = true
+	var vp := SubViewport.new()
+	vp.size = Vector2i(px, px)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vp.msaa_3d = Viewport.MSAA_2X
+	add_child(vp)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = regiao.size.x * tam
+	cam.near = 1.0
+	cam.far = 400.0
+	var c := regiao.get_center() * tam - Vector2(tam, tam) * 0.5
+	cam.position = Vector3(c.x, 150.0, c.y)
+	cam.rotation = Vector3(-PI * 0.5, 0, 0)
+	if _env:
+		var en: Environment = _env.duplicate()
+		en.fog_enabled = false
+		en.glow_enabled = false
+		en.tonemap_exposure = maxf(en.tonemap_exposure, 0.85)
+		# à noite o mapa sai claro do mesmo jeito (só a foto, o mundo continua escuro)
+		if _sol and _sol.light_energy < 0.7:
+			en.tonemap_exposure *= clampf(0.9 / maxf(_sol.light_energy, 0.1), 1.0, 3.0)
+			en.ambient_light_energy = maxf(en.ambient_light_energy, 0.9)
+		cam.environment = en
+	vp.add_child(cam)
+	cam.current = true
+	# de cima tudo aparece: tira o "some de longe" só durante a foto (e esconde nomes e balões)
+	var guardados := []
+	for no in find_children("*", "GeometryInstance3D", true, false):
+		var gi := no as GeometryInstance3D
+		if gi is Label3D:
+			if gi.visible:
+				guardados.append([gi, -1.0])
+				gi.visible = false
+		elif gi.visibility_range_end > 0.0:
+			guardados.append([gi, gi.visibility_range_end])
+			gi.visibility_range_end = 0.0
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	for g in guardados:
+		if is_instance_valid(g[0]):
+			if float(g[1]) < 0.0:
+				g[0].visible = true
+			else:
+				g[0].visibility_range_end = float(g[1])
+	vp.queue_free()
+	_tirando_foto = false
+	if not is_instance_valid(self) or img == null or img.is_empty():
+		return
+	img.generate_mipmaps()
+	foto_cima = ImageTexture.create_from_image(img)
 
 func mapa_para_uv(p: Vector3) -> Vector2:
 	return Vector2((p.x + tam * 0.5) / tam, (p.z + tam * 0.5) / tam)

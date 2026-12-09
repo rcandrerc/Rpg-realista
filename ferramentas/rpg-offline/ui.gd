@@ -2051,14 +2051,16 @@ func _j_mapa() -> void:
 	# na vila tudo fica no centro: aproxima o mapa
 	var zoom_m := 1.6 if jogo.lugar == "vila" else 1.0
 	var ini_m := (1.0 - 1.0 / zoom_m) * 0.5
+	# a foto de cima do lugar de verdade (quando já foi tirada); senão o desenho
+	var tx_m: Texture2D = jogo.mapa.foto_cima if jogo.mapa.foto_cima != null else jogo.mapa.minimapa
 	if zoom_m > 1.0:
 		var at := AtlasTexture.new()
-		at.atlas = jogo.mapa.minimapa
-		var tam_t: Vector2 = jogo.mapa.minimapa.get_size()
+		at.atlas = tx_m
+		var tam_t: Vector2 = tx_m.get_size()
 		at.region = Rect2(tam_t * ini_m, tam_t / zoom_m)
 		tr.texture = at
 	else:
-		tr.texture = jogo.mapa.minimapa
+		tr.texture = tx_m
 	tr.custom_minimum_size = Vector2(500, 500)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

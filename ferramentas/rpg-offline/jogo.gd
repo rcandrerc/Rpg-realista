@@ -155,6 +155,7 @@ func _ready() -> void:
 	cam_pitch = -0.08
 	ui.abrir_titulo()
 
+var _chegou_em := 0.0
 # ao cair, o mundo perde a cor e escurece um pouco; volta ao renascer
 var _cinza := 0.0
 func _cinza_morte(dt: float) -> void:
@@ -228,6 +229,7 @@ func comecar(carregar: bool) -> void:
 # ================= troca de lugar =================
 func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	_medida = {"t": 0.0, "n": 0, "feito": false}
+	_chegou_em = E.relogio
 	_chuva_ate = 0.0
 	cam_foco = {}
 	if _chuva_no and is_instance_valid(_chuva_no):
@@ -1177,6 +1179,9 @@ func _process(dt: float) -> void:
 			E.aviso("O bônus Descansado acabou", Color(0.85, 0.8, 0.7))
 	var st := E.stats()
 	_cinza_morte(dt)
+	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
+	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
+		mapa.tirar_foto_cima(1024)
 	if heroi.morto:
 		if t > morto_ate:
 			_renascer()
