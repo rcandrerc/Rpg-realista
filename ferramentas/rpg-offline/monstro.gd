@@ -484,3 +484,74 @@ func _process(dt: float) -> void:
 		_MAT_AVISO.albedo_color.a = 0.16 + 0.12 * sin(E.relogio * 30.0)
 	if voa and corpo and vivo():
 		corpo.position.y = (0.6 if not chefe else 1.2) + sin(E.relogio * 2.5 + nv) * 0.12
+	_tonto_tick()
+
+# tonto: estrelinhas rodando em cima da cabeça enquanto está atordoado (só em atordoamento longo,
+# o tranco curto de cada golpe forte não acende)
+var _tonto: Node3D
+var _tonto_on := false
+static var _mat_tonto: StandardMaterial3D
+func _tonto_tick() -> void:
+	var resta := atordoado_ate - E.relogio
+	if not vivo() or resta <= 0.0:
+		_tonto_on = false
+		if _tonto and _tonto.visible:
+			_tonto.visible = false
+		return
+	if not _tonto_on and resta > 1.0:
+		_tonto_on = true
+	if not _tonto_on:
+		return
+	if _tonto == null:
+		if _mat_tonto == null:
+			_mat_tonto = StandardMaterial3D.new()
+			_mat_tonto.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_mat_tonto.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_mat_tonto.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			_mat_tonto.albedo_texture = _tex_estrela()
+			_mat_tonto.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_mat_tonto.disable_receive_shadows = true
+		_tonto = Node3D.new()
+		add_child(_tonto)
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * 0.4
+		for k in 3:
+			var mi := MeshInstance3D.new()
+			mi.mesh = q
+			mi.material_override = _mat_tonto
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var a := TAU * k / 3.0
+			mi.position = Vector3(cos(a), 0, sin(a)) * clampf(raio * 0.7, 0.35, 0.9)
+			_tonto.add_child(mi)
+	_tonto.visible = true
+	_tonto.position = Vector3(0, altura_cabeca() - 0.1 + sin(E.relogio * 6.0) * 0.05, 0)
+	_tonto.rotation.y = E.relogio * 5.0
+
+# estrela de desenho animado (cinco pontas, amarela com contorno escuro), desenhada uma vez
+static var _estrela_tex: ImageTexture
+static func _tex_estrela() -> Texture2D:
+	if _estrela_tex:
+		return _estrela_tex
+	var n := 64
+	var pts := PackedVector2Array()
+	for k in 10:
+		var a := -PI * 0.5 + PI * k / 5.0
+		var r := 0.47 if k % 2 == 0 else 0.2
+		pts.append(Vector2(cos(a), sin(a)) * r)
+	var dentro := PackedVector2Array()
+	for k in 10:
+		var a := -PI * 0.5 + PI * k / 5.0
+		var r := 0.36 if k % 2 == 0 else 0.14
+		dentro.append(Vector2(cos(a), sin(a)) * r)
+	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var p := Vector2((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5)
+			if Geometry2D.is_point_in_polygon(p, dentro):
+				var lu := 1.0 - p.length() * 0.6
+				im.set_pixel(x, y, Color(1.0, 0.88 * lu + 0.1, 0.2, 1.0))
+			elif Geometry2D.is_point_in_polygon(p, pts):
+				im.set_pixel(x, y, Color(0.45, 0.25, 0.05, 1.0))
+	im.generate_mipmaps()
+	_estrela_tex = ImageTexture.create_from_image(im)
+	return _estrela_tex

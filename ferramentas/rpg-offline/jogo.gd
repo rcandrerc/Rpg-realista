@@ -1304,6 +1304,7 @@ func _process(dt: float) -> void:
 	_alvo_olhar.global_position = heroi.global_position + Vector3(0, 1.4 * heroi.scale.y, 0)
 	_yukmei_olha(dt)
 	_comentarios(t, st)
+	_brilho_evasao()
 	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
 	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
 		mapa.tirar_foto_cima([512, 768, 1024][E.graficos()])
@@ -1887,6 +1888,15 @@ func habilidade(i: int) -> void:
 				var p := ini_e.lerp(fim_e, heroi.rola_frac(k))
 				heroi.position = Vector3(p.x, mapa.chao(p), p.z), 0.0, 1.0, heroi.ROLA_DUR)
 			_particulas(ini_e + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.7), 14, 2.0, 0.5, 0.15, 0.0, 100.0)
+			# rastro de fumaça violeta pelo caminho da rolada (fica para trás, como um vulto)
+			for k_e in 4:
+				_agendar(agora() + heroi.ROLA_DUR * k_e / 4.0, func():
+					var fm := _fx_part("smoke_04", Color(0.55, 0.4, 0.85, 0.75), 5, 0.7, 1.1, 0.6, Vector3(0, 0.4, 0), 60.0, false)
+					fm.position = heroi.position + Vector3(0, 0.6, 0)
+					add_child(fm)
+					fm.emitting = true
+					efeitos.append({"no": fm, "vida": 0.9, "tipo": "fixo"}))
+			som("esp_vento_forte_1", 1.4)
 			E.aviso("Evasão! Próximos 3 golpes críticos", Color(0.8, 0.7, 1.0))
 		"golpe_fatal":
 			# golpe único enorme; contra alvo com menos de 35% de vida é quase sempre mortal
@@ -1975,6 +1985,10 @@ func habilidade(i: int) -> void:
 				_parar(0.06)
 				var c := heroi.position + _frente() * 1.4
 				_onda(c, 1.6, Color(1.0, 0.9, 0.7))
+				# pé acerta: estrela de impacto na altura do chute, lascas e poeira no chão
+				_estouro_critico(c + Vector3(0, 0.9, 0))
+				_pedras(c, 1.4)
+				_poeira(c + Vector3(0, 0.1, 0), Color(0.85, 0.78, 0.65))
 				for m in monstros:
 					if m.vivo() and Vector2(m.position.x - c.x, m.position.z - c.z).length() < 1.8 + m.raio:
 						_bater(m, st.atk * 2.0, true)
@@ -2644,6 +2658,25 @@ func _ataque_atual(base: float) -> float:
 		a *= 1.25
 	return a
 
+var _evasao_gasto := -10.0
+var _brilho_ev: Node3D
+# lâmina carregada: faíscas violetas na mão enquanto sobram críticos da Evasão
+func _brilho_evasao() -> void:
+	var on: bool = int(buffs.get("evasao_crit", 0)) > 0 and heroi and heroi.mao
+	if on and (_brilho_ev == null or not is_instance_valid(_brilho_ev)):
+		var pt := _fx_part("magic_02", Color(0.7, 0.45, 1.0, 1.0), 18, 0.5, 0.3, 0.6, Vector3(0, 0.6, 0), 180.0, false)
+		pt.one_shot = false
+		pt.explosiveness = 0.0
+		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		pt.emission_sphere_radius = 0.18
+		heroi.mao.add_child(pt)
+		pt.emitting = true
+		_brilho_ev = pt
+	elif not on and _brilho_ev != null:
+		if is_instance_valid(_brilho_ev):
+			_brilho_ev.queue_free()
+		_brilho_ev = null
+
 func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	if not m.vivo():
 		return
@@ -2692,7 +2725,9 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 		_poderes_golpe(m, base, crit)
 		if agora() < buffs.get("veneno", 0.0):
 			_envenenar(m)
-		if int(buffs.get("evasao_crit", 0)) > 0 and not crit:
+		# cada golpe gasta uma carga (um golpe em área que pega vários conta uma vez só)
+		if int(buffs.get("evasao_crit", 0)) > 0 and agora() - _evasao_gasto > 0.2:
+			_evasao_gasto = agora()
 			buffs["evasao_crit"] = int(buffs.evasao_crit) - 1
 
 # poderes das peças lendárias quando ela acerta

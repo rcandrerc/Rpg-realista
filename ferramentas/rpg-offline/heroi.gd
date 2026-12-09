@@ -273,6 +273,7 @@ const CAVALOS := {
 	"fogo": [Color(0.55, 0.16, 0.08), Color(1.0, 0.45, 0.1)],
 }
 
+var _pulo_montar := 1.0
 func montar(tipo: String) -> void:
 	if montado:
 		return
@@ -326,6 +327,12 @@ func montar(tipo: String) -> void:
 	atual = ""
 	tocar("idle", 0.0)
 	corpo.position.y = SELA
+	# entrada: o cavalo surge crescendo com um tranco e ela sobe de um pulo na sela
+	cavalo.scale = Vector3.ONE * 0.55
+	var tw := create_tween()
+	tw.tween_property(cavalo, "scale", Vector3.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pulo_montar = 0.0
+	create_tween().tween_property(self, "_pulo_montar", 1.0, 0.38)
 
 # arma guardada nas costas (na vila): cabo para cima por cima do ombro direito
 var costas: BoneAttachment3D = null
@@ -407,6 +414,9 @@ func _cavalgar(m: float, vel := -1.0) -> void:
 	_passo = fmod(_passo + get_process_delta_time() / maxf(0.1, ciclo), 1.0)
 	var amp := 0.0 if a == "Armature|Idle" else (0.025 if a == "Armature|Walk" else 0.07)
 	corpo.position.y = SELA + absf(sin(_passo * TAU * 2.0)) * amp
+	# pulo para a sela ao montar (sobe acima e assenta)
+	if _pulo_montar < 1.0:
+		corpo.position.y += sin(_pulo_montar * PI) * 0.55 - (1.0 - _pulo_montar) * 0.35
 	corpo.rotation.x = sin(_passo * TAU * 2.0) * amp * 0.6
 	# sem curva, a inclinação volta ao meio
 	_inclina = lerpf(_inclina, 0.0, minf(1.0, get_process_delta_time() * 2.5))

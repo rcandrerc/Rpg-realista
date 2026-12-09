@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 40: qualidade)", [
+		"Monstro atordoado mostra estrelinhas rodando em cima da cabeça (Chute, Golpe Poderoso, Terremoto e outros).",
+		"Chute Quebra-Guarda com estrela de impacto, lascas de pedra e poeira no chão.",
+		"Evasão deixa um rastro de fumaça violeta na rolada, e a lâmina brilha enquanto sobram críticos.",
+		"Corrigido: a Evasão nunca gastava as cargas, então todo golpe virava crítico para sempre.",
+		"Montar no cavalo: ele surge com um tranco e a Yukmei sobe de um pulo na sela.",
+	]],
 	["Novidades de 9 de dezembro (rodada 39: qualidade)", [
 		"Os monstros que o André fez no Tripo entraram no jogo: Demônio nas Terras Vulcânicas, Colosso de Pedra nos Picos de Geada e Dragão Guerreiro no Abismo Etéreo.",
 		"Cavalo mais natural: vira em curva (mais aberta no galope) em vez de girar no lugar, inclina para dentro da curva, tem embalo ao acelerar e frear, e o pelo ficou liso, sem facetas.",
