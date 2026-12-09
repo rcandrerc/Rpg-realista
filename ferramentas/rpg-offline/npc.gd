@@ -88,7 +88,7 @@ func montar(corpo: String, roupa: String, cabelos: Array, tinta_cabelo := Color(
 		olhar.symmetry_limitation = true
 		olhar.primary_limit_angle = deg_to_rad(140.0)
 		olhar.secondary_limit_angle = deg_to_rad(70.0)
-		olhar.duration = 0.35
+		olhar.duration = 0.0
 		olhar.influence = 0.0
 		sk.add_child(olhar)
 	anim = base.find_children("*", "AnimationPlayer", true, false)[0] if base.find_children("*", "AnimationPlayer", true, false).size() > 0 else null

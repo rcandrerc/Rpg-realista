@@ -1271,6 +1271,7 @@ func _process(dt: float) -> void:
 		add_child(_alvo_olhar)
 		NPC_S.alvo_olhar = _alvo_olhar
 	_alvo_olhar.global_position = heroi.global_position + Vector3(0, 1.4 * heroi.scale.y, 0)
+	_yukmei_olha(dt)
 	# foto de cima do lugar para o Mapa e o minimapa: um pouco depois de chegar, fora de luta
 	if E.graficos() > 0 and lugar != "masmorra" and mapa.foto_cima == null and t - _chegou_em > 2.5 and t > em_luta_ate and not ui.aberto():
 		mapa.tirar_foto_cima([512, 768, 1024][E.graficos()])
@@ -5551,6 +5552,63 @@ var _chuva_ate := 0.0
 var _chuva_no: GPUParticles3D
 var _trovao_t := 0.0
 const NPC_S = preload("res://npc.gd")
+
+# a Yukmei vira a cabeça para o monstro que ela enfrenta, ou para um bicho/morador perto
+var _olhar_y: LookAtModifier3D
+var _ponto_olhar_y: Node3D
+func _yukmei_olha(dt: float) -> void:
+	if _olhar_y == null or not is_instance_valid(_olhar_y):
+		var bone: String = heroi.cabeca.bone_name if heroi.cabeca else "J_Bip_C_Head"
+		if heroi.esq == null or heroi.esq.find_bone(bone) < 0:
+			return
+		_ponto_olhar_y = Node3D.new()
+		add_child(_ponto_olhar_y)
+		_olhar_y = LookAtModifier3D.new()
+		_olhar_y.bone_name = bone
+		_olhar_y.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
+		_olhar_y.use_angle_limitation = true
+		_olhar_y.symmetry_limitation = true
+		_olhar_y.primary_limit_angle = deg_to_rad(110.0)
+		_olhar_y.secondary_limit_angle = deg_to_rad(55.0)
+		_olhar_y.duration = 0.0
+		_olhar_y.influence = 0.0
+		heroi.esq.add_child(_olhar_y)
+		# antes das molas do cabelo, senão o cabelo fica para trás quando a cabeça vira
+		var primeiro := -1
+		for c in heroi.esq.get_children():
+			if c is SpringBoneSimulator3D:
+				primeiro = c.get_index()
+				break
+		if primeiro >= 0:
+			heroi.esq.move_child(_olhar_y, primeiro)
+		_olhar_y.target_node = _olhar_y.get_path_to(_ponto_olhar_y)
+	var quem: Node3D = null
+	if alvo and is_instance_valid(alvo) and alvo.vivo() and alvo.position.distance_to(heroi.position) < 14.0:
+		quem = alvo
+	else:
+		var melhor := 9.0
+		for m in monstros:
+			if is_instance_valid(m) and m.vivo() and m.visible:
+				var dm: float = m.position.distance_to(heroi.position)
+				if dm < melhor:
+					melhor = dm
+					quem = m
+		if quem == null:
+			for n in mapa.moradores:
+				var dn: float = n.position.distance_to(heroi.position)
+				if dn < minf(melhor, 6.0):
+					melhor = dn
+					quem = n
+	var quer := 0.0
+	if quem and not heroi.morto:
+		var alt: float = (quem as Monstro).altura_cabeca() * 0.8 if quem is Monstro else 1.55
+		_ponto_olhar_y.global_position = quem.global_position + Vector3(0, alt, 0)
+		var fr := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+		var dv := quem.global_position - heroi.global_position
+		dv.y = 0.0
+		if dv.length() > 0.6 and fr.dot(dv.normalized()) > -0.25:
+			quer = 0.8
+	_olhar_y.influence = move_toward(_olhar_y.influence, quer, dt * 2.0)
 var _alvo_olhar: Node3D
 
 # ================= vento no cabelo e na roupa (molas do VRM) =================
