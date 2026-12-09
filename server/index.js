@@ -925,7 +925,10 @@ const RESUMO_CAMPOS = ['fps', 'pior', 'proc', 'lentas', 'q50', 'q70', 'lenta', '
   'alt', 'veic', 'veic_dir', ...COMUM_CAMPOS, // alt/veic/veic_dir (FPS 08/12): altura do chão por quadro, veículos no mundo e andando
   // rede do minuto (2026-12-09, picos de ping): KB/s recebidos e mandados, KB no segundo que mais chegou, ping (mediana,
   // pior, voltas) e o pior atraso a mais na subida e na descida (lentidao.gd _rede_resumo)
-  'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max'];
+  'rx', 'tx', 'rx_max', 'ping_med', 'ping_max', 'ping_n', 'sub_max', 'des_max',
+  // o quadro inteiro por pedaço (2026-12-09, FPS do Poco): µs médios por quadro da física, do _process dos nós, das
+  // chamadas adiadas, do resto até o pedido de desenho e dali até o quadro seguinte; pt_tot = os scripts medidos por parte
+  'sg_fis', 'sg_nos', 'sg_fila', 'sg_pos', 'sg_fim', 'pt_tot'];
 // o que pesou no segundo ruim (lentidao.gd ev): {nome: [vezes, ms]}, no máximo 8 nomes curtos
 function eventosLentidao(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
