@@ -299,6 +299,7 @@ var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
 var mat_agua: ShaderMaterial = null
 var mats_janela: Array = []
+var mats_cristal: Array = [] # cristal da fonte: brilha azul à noite
 var molha := true # só a chuva molha o chão
 var cor_tempo := Color(0.42, 0.45, 0.5) # cor do céu/névoa no tempo do mundo (chuva, areia, cinzas...)
 const _CREP := {"topo": Color(0.28, 0.3, 0.55), "horiz": Color(1.0, 0.55, 0.32), "sol": Color(1.0, 0.62, 0.38), "nevoa": Color(0.85, 0.58, 0.45)}
@@ -350,6 +351,11 @@ func hora(k: float) -> void:
 		bm.emission_enabled = acesa > 0.01
 		bm.emission = Color(1.0, 0.55, 0.2)
 		bm.emission_energy_multiplier = acesa * 1.6
+	for mc in mats_cristal:
+		var bc := mc as BaseMaterial3D
+		bc.emission_enabled = true
+		bc.emission = Color(0.45, 0.8, 1.0)
+		bc.emission_energy_multiplier = 0.15 + nt * 1.4
 	_env.ambient_light_sky_contribution = lerpf(0.55, 0.25, nt)
 	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt).lerp(Color(0.55, 0.32, 0.36), nt * sangue * 0.6)
 	_env.tonemap_exposure = float(_base.expo) * lerpf(1.0, 0.95, nt)
@@ -973,6 +979,7 @@ func montar_vila() -> void:
 	vilas.visible = false
 	# vidros das janelas: acendem à noite (luz de vela lá dentro)
 	mats_janela = []
+	mats_cristal = []
 	for mi in vilas.find_children("*", "MeshInstance3D", true, false):
 		var ms: Mesh = (mi as MeshInstance3D).mesh
 		if ms == null:
@@ -981,6 +988,8 @@ func montar_vila() -> void:
 			var mt = ms.surface_get_material(sf)
 			if mt is BaseMaterial3D and not mats_janela.has(mt) and (String(mt.resource_name).contains("WindowGlass") or String(mt.resource_name).begins_with("Vidro")):
 				mats_janela.append(mt)
+			elif mt is BaseMaterial3D and String(mt.resource_name).begins_with("Cristal") and not mats_cristal.has(mt):
+				mats_cristal.append(mt)
 	# centro: fonte
 	_predio(vilas, "aurora_fonte", Vector3(0, 0, 0), 0.0, 3.2)
 	# estações em volta da praça
