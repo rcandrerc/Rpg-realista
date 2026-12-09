@@ -864,7 +864,19 @@ func outro(j: Dictionary) -> void:
 	# quadro só no Poco X7 (o:corpo ~150 + o:vestir ~130, registros de 2026-11-14)
 	var recem: bool = int(o.get("nasceu", -1)) == Engine.get_process_frames()
 	var antes: Vector3 = o.alvo
-	var ap_txt := JSON.stringify(j.get("aparencia"))
+	# FPS (09/12, perfil do combate online: ~26 µs no PC por jogador em cada foto, 20 fotos por segundo): o texto da
+	# aparência só é refeito quando ela chega como outro dicionário. Na área de interesse o "tudo" do jogador (_juntar)
+	# fica com o mesmo dicionário de foto em foto até o servidor mandar uma aparência nova (o merge troca a chave inteira
+	# e ninguém mexe dentro dela), e o mesmo dicionário dá o mesmo texto. Foto inteira (sem área de interesse): o
+	# dicionário é novo a cada foto e o texto é refeito, como antes
+	var ap_d = j.get("aparencia")
+	var ap_txt: String
+	if o.has("ap_txt_de") and is_same(o.ap_txt_de, ap_d):
+		ap_txt = o.ap_txt
+	else:
+		ap_txt = JSON.stringify(ap_d)
+		o.ap_txt_de = ap_d
+		o.ap_txt = ap_txt
 	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO: # cores, altura e rosto que o jogador escolheu no criador
 		_pesados_foto += 1
 		o.ap = ap_txt
@@ -1890,14 +1902,20 @@ func _amostra(o: Dictionary, p: Vector3, ry: float, aoi := false) -> void:
 	while o.buf.size() > 8:
 		o.buf.pop_front()
 
+# FPS (09/12, perfil do combate online: roda para cada monstro e jogador em cada quadro): o relógio é lido como em
+# _agora(), sem chamar a função; o tamanho da lista e a hora da última foto são lidos uma vez, e o giro do corpo também;
+# a lista vazia de quem ainda não tem foto não é criada de novo a cada chamada. As mesmas contas, na mesma ordem
+const _SEM_FOTO := [] # buf de quem ainda não tem foto (aqui só é lido)
 func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
-	var buf: Array = o.get("buf", [])
-	var t := _agora() - _atraso
-	if buf.size() >= 2 and t >= buf[buf.size() - 1][0] and t - buf[buf.size() - 1][0] < SEGUE_MAX:
+	var buf: Array = o.get("buf", _SEM_FOTO)
+	var t := Time.get_ticks_usec() / 1000000.0 - _atraso # _agora() - _atraso
+	var n := buf.size()
+	var tu: float = buf[n - 1][0] if n >= 2 else 0.0 # hora da última foto (só conta com duas ou mais)
+	if n >= 2 and t >= tu and t - tu < SEGUE_MAX:
 		# a próxima foto atrasou um pouco: segue andando na mesma velocidade por até SEGUE_MAX s (antes parava e depois
 		# pulava; André 2026-11-12 "os mobs começam a pipocar")
-		var a0: Array = buf[buf.size() - 2]
-		var b0: Array = buf[buf.size() - 1]
+		var a0: Array = buf[n - 2]
+		var b0: Array = buf[n - 1]
 		var dtb: float = b0[0] - a0[0]
 		if dtb > 0.02 and dtb < 0.5:
 			var vel: Vector3 = ((b0[1] as Vector3) - (a0[1] as Vector3)) / dtb
@@ -1905,12 +1923,13 @@ func _interpolar(o: Dictionary, no: Node3D, dt: float) -> void:
 				var pe: Vector3 = (b0[1] as Vector3) + vel * (t - b0[0])
 				_pos_giro(no, no.position.lerp(pe, min(1.0, dt * 20.0)), lerp_angle(no.rotation.y, b0[2], min(1.0, dt * 15.0)))
 				return
-	if buf.size() < 2 or t >= buf[buf.size() - 1][0] or t < buf[0][0]:
+	if n < 2 or t >= tu or t < buf[0][0]:
 		# sem duas fotos em volta (começo, ou o servidor atrasou): desliza até a última
 		var k: float = min(1.0, dt * 10.0)
-		_pos_giro(no, no.position.lerp(o.alvo, k), lerp_angle(no.rotation.y, o.get("ry", no.rotation.y), k))
+		var ry_no: float = no.rotation.y
+		_pos_giro(no, no.position.lerp(o.alvo, k), lerp_angle(ry_no, o.get("ry", ry_no), k))
 		return
-	var i := buf.size() - 2
+	var i := n - 2
 	while i > 0 and buf[i][0] > t:
 		i -= 1
 	var a: Array = buf[i]
@@ -2237,21 +2256,29 @@ func _passo(dt: float) -> void:
 			_passo_no_ritmo(o.anim, o.vel_m, PASSO_HUMANO[0], PASSO_HUMANO[1])
 	tp = _marca("on:outros", tp)
 	_lista_mexem()
+	# FPS (09/12, perfil do combate online: uns 8 µs por monstro em cada quadro no PC, 27 na clareira): o que não muda no
+	# laço (o divisor e o peso da velocidade) é contado uma vez antes dele, e o corpo e a posição depois de _interpolar
+	# são lidos do monstro uma vez só. As mesmas contas, com os mesmos números
+	var div_v: float = max(dt_pos, 0.001)
+	var peso_v: float = min(1.0, dt_pos * 6.0)
 	for e in _mexem:
 		if e.estado == "morto" and not e.no.visible: # escondido (longe ou vaga vazia): nada para mexer
 			continue
 		if e.has("alvo"): # morto também: o golpe final joga o corpo para trás (o servidor manda onde ele cai)
-			var antes_e: Vector3 = e.no.position
-			_interpolar(e, e.no, dt_pos)
-			var v_e: float = Vector2(e.no.position.x - antes_e.x, e.no.position.z - antes_e.z).length() / max(dt_pos, 0.001)
-			e.vel_m = lerp(float(e.get("vel_m", 0.0)), min(v_e, 12.0), min(1.0, dt_pos * 6.0))
+			var no_e = e.no
+			var antes_e: Vector3 = no_e.position
+			_interpolar(e, no_e, dt_pos)
+			var depois_e: Vector3 = no_e.position
+			var v_e: float = Vector2(depois_e.x - antes_e.x, depois_e.z - antes_e.z).length() / div_v
+			var vel_e: float = lerp(float(e.get("vel_m", 0.0)), min(v_e, 12.0), peso_v)
+			e.vel_m = vel_e
 			if e.estado != "morto":
 				# FPS (08/12): a lista de reserva (bicho sem medida) só é montada quando falta; antes era montada para todo
 				# monstro em todo quadro, mesmo quando o tipo estava em PASSO_MONSTRO
 				var ref = PASSO_MONSTRO.get(str(e.get("tipo", "")))
 				if ref == null:
 					ref = [float(D.COMBATE.chegar), float(D.COMBATE.perseguir)]
-				_passo_no_ritmo(e.anim, e.vel_m, ref[0], ref[1])
+				_passo_no_ritmo(e.anim, vel_e, ref[0], ref[1])
 			e.uma_vez = max(0.0, e.get("uma_vez", 0.0) - dt)
 			if e.get("prep_fim", -1.0) > 0.0 and m.tempo >= e.prep_fim: # fim do preparo: o golpe sai rápido
 				e.prep_fim = -1.0
