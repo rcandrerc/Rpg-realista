@@ -5725,6 +5725,16 @@ func _peixes(t: float) -> void:
 	if t < _peixe_t or titulo:
 		return
 	_peixe_t = t + randf_range(5.0, 12.0)
+	if lugar != "masmorra" and mapa.tem_agua and mapa.lava:
+		# na lava: bolhas que incham e estouram soltando faíscas
+		_peixe_t = t + randf_range(0.8, 2.2)
+		var fwl := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+		for i in 14:
+			var ql := heroi.position + fwl.rotated(Vector3.UP, randf_range(-1.0, 1.0)) * randf_range(4.0, 26.0)
+			if mapa.altura(ql.x, ql.z) < mapa.nivel_agua - 0.3:
+				_bolha_lava(ql)
+				return
+		return
 	if lugar == "masmorra" or not mapa.tem_agua or mapa.lava:
 		return
 	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
@@ -5733,6 +5743,54 @@ func _peixes(t: float) -> void:
 		if mapa.altura(q.x, q.z) < mapa.nivel_agua - 0.6:
 			_pular_peixe(q)
 			return
+
+static var _mat_bolha: StandardMaterial3D
+func _bolha_lava(q: Vector3) -> void:
+	if _mat_bolha == null:
+		_mat_bolha = StandardMaterial3D.new()
+		_mat_bolha.albedo_color = Color(0.12, 0.04, 0.02)
+		_mat_bolha.emission_enabled = true
+		_mat_bolha.emission = Color(0.9, 0.25, 0.04)
+		_mat_bolha.emission_energy_multiplier = 0.7
+		_mat_bolha.roughness = 0.35
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 12
+	sm.rings = 6
+	mi.mesh = sm
+	mi.material_override = _mat_bolha
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mapa.add_child(mi)
+	var c := Vector3(q.x, mapa.nivel_agua - 0.05, q.z)
+	mi.position = c
+	mi.scale = Vector3.ONE * 0.1
+	var r := randf_range(0.5, 1.1)
+	var tw: Tween = mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3(r, r * 0.75, r), randf_range(0.5, 0.9)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func():
+		var fa := _fx_part("spark_04", Color(1.0, 0.55, 0.15, 1.0), 8 if E.graficos() == 0 else 14, 0.7, 0.16, 4.5 * r, Vector3(0, -7.0, 0), 35.0)
+		fa.position = c + Vector3(0, 0.2, 0)
+		add_child(fa)
+		fa.emitting = true
+		efeitos.append({"no": fa, "vida": 0.9, "tipo": "fixo"})
+		var fm := _fx_part("smoke_04", Color(0.25, 0.2, 0.18, 0.5), 3, 1.6, 1.2 * r, 0.8, Vector3(0, 0.6, 0), 30.0, false)
+		fm.position = c + Vector3(0, 0.3, 0)
+		add_child(fm)
+		fm.emitting = true
+		efeitos.append({"no": fm, "vida": 1.8, "tipo": "fixo"})
+		if E.s.get("sons_on", true) and sons.has("pesca_boia"):
+			var sp := AudioStreamPlayer3D.new()
+			sp.stream = (sons["pesca_boia"] as AudioStreamPlayer).stream
+			sp.unit_size = 5.0
+			sp.max_distance = 30.0
+			sp.pitch_scale = randf_range(0.45, 0.65)
+			add_child(sp)
+			sp.global_position = c
+			sp.play()
+			sp.finished.connect(sp.queue_free)
+		mi.queue_free())
 
 func _pular_peixe(q: Vector3) -> void:
 	if _cenas_peixe.is_empty():

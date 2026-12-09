@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 36)", [
+		"Nas Terras Vulcânicas, bolhas incham na lava e estouram soltando faíscas e fumaça, com um blup grave.",
+	]],
 	["Novidades de 9 de dezembro (rodada 35)", [
 		"Na chuva, os pingos espirram no chão em volta da Yukmei e cada passo levanta água do chão encharcado.",
 		"Golpe crítico agora tem estrela dourada, faíscas e um tranco rápido no tempo, para sentir o impacto.",
