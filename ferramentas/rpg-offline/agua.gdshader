@@ -34,9 +34,12 @@ void fragment() {
 	float o = (a + b) * 0.5;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	if (lava > 0.5) {
+		// na beira a lava esfria e vira crosta escura
+		vec2 ufl = ((w.xz + meio) / passo_g + 0.5) / res_g;
+		float dl = texture(t_fundo, ufl).r * 4.0;
 		vec3 quente = mix(vec3(0.9, 0.18, 0.02), vec3(1.0, 0.75, 0.2), smoothstep(0.45, 0.75, o));
 		vec3 crosta = vec3(0.08, 0.04, 0.03);
-		float c = smoothstep(0.38, 0.32, o);
+		float c = max(smoothstep(0.38, 0.32, o), smoothstep(0.7, 0.15, dl + (o - 0.5) * 0.6));
 		ALBEDO = mix(quente, crosta, c);
 		EMISSION = quente * (1.0 - c) * 2.2;
 		ROUGHNESS = 0.8;
