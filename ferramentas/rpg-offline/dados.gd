@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 48: qualidade)", [
+		"A onda de choque no chão (chutes, pisões, golpes em área), o pilar de luz e as faíscas dos feixes aparecem de dia (antes sumiam no chão claro).",
+	]],
 	["Novidades de 9 de dezembro (rodada 47: qualidade)", [
 		"Explosão da Bola de Fogo e afins: o clarão aparece de dia (antes sumia no chão claro) e ganhou uma estrela de impacto.",
 		"Raios do cajado aparecem de dia: mais grossos e em azul-violeta forte (antes eram fios brancos quase invisíveis).",

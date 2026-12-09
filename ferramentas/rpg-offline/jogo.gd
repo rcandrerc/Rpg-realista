@@ -4051,7 +4051,8 @@ func _onda(c: Vector3, r: float, cor: Color) -> void:
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(2.2, 2.2)
 	mi.mesh = pl
-	var m := _mat_fx("light_02", cor.lerp(Color.WHITE, 0.15), true)
+	# misturado: a onda somada sumia no chão claro de dia
+	var m := _mat_fx("light_02", cor, false)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -4608,7 +4609,7 @@ func _pilar(c: Vector3, cor: Color, dur: float) -> void:
 		mi.rotation.y = k * 2.0
 		m.albedo_color.a = 0.45 * (1.0 - k))
 	_particulas(c + Vector3(0, 0.3, 0), cor, 24, 5.0, 1.0, 0.18, 2.0, 15.0)
-	var sobe := _fx_part("magic_05", cor, 10 if E.graficos() == 0 else 18, 1.0, 0.7, 4.0, Vector3(0, 1.0, 0), 12.0)
+	var sobe := _fx_part("magic_05", cor, 10 if E.graficos() == 0 else 18, 1.0, 0.7, 4.0, Vector3(0, 1.0, 0), 12.0, false)
 	sobe.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	sobe.emission_ring_axis = Vector3.UP
 	sobe.emission_ring_radius = 1.0
@@ -4661,7 +4662,7 @@ func _linha_luz(a: Vector3, b: Vector3, cor: Color, dur := 0.25) -> void:
 	var mb: StandardMaterial3D = boca.material_override
 	_efeito_fn(boca, dur + 0.1, func(k: float): mb.albedo_color.a = 1.0 - k)
 	var comp_l := a.distance_to(b)
-	var ao_longo := _fx_part("spark_01", cor, int(clampf(comp_l * 1.2, 4, 20)) if E.graficos() > 0 else 6, 0.4, 0.8, 1.5, Vector3.ZERO, 180.0)
+	var ao_longo := _fx_part("spark_01", cor, int(clampf(comp_l * 1.2, 4, 20)) if E.graficos() > 0 else 6, 0.4, 0.8, 1.5, Vector3.ZERO, 180.0, false)
 	ao_longo.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	ao_longo.emission_box_extents = Vector3(0.2, 0.2, comp_l * 0.5)
 	add_child(ao_longo)
