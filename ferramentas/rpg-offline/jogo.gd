@@ -1361,6 +1361,7 @@ func _process(dt: float) -> void:
 	_redemoinhos(t)
 	_rajadas_neve(t)
 	_goteiras(t)
+	_tremor_vulcao(t)
 	_estrelas_tick()
 	_marola_parada(t)
 	_vento_cabelo(t)
@@ -5794,6 +5795,53 @@ func _rajadas_neve(t: float) -> void:
 	tw.tween_callback(func(): pt.emitting = false)
 	tw.tween_interval(2.4)
 	tw.tween_callback(pt.queue_free)
+
+# tremor de terra nas Terras Vulcânicas: o chão ronca, a tela sacode, cai pedra e sobe brasa
+var _tremor_v_t := 40.0
+func _tremor_vulcao(t: float) -> void:
+	if t < _tremor_v_t or lugar != "mundo" or tier != 4 or titulo:
+		return
+	_tremor_v_t = t + randf_range(50.0, 90.0)
+	if E.s.get("sons_on", true):
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://sons/amb_trovao.ogg")
+		p.pitch_scale = 0.42
+		p.volume_db = -2.0
+		add_child(p)
+		p.play(1.5)
+		p.finished.connect(p.queue_free)
+	var tw := create_tween()
+	for k in 14:
+		var f := 0.05 * sin(PI * float(k) / 13.0) + 0.012
+		tw.tween_callback(func(): _tremer(f))
+		tw.tween_interval(0.16)
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw)
+	var tp := create_tween()
+	tp.tween_interval(0.25)
+	for k in 4:
+		var c := heroi.position + fw.rotated(Vector3.UP, randf_range(-1.0, 1.0)) * randf_range(2.5, 6.0)
+		c.y = mapa.altura(c.x, c.z)
+		tp.tween_callback(func():
+			_pedras(c, 3.0)
+			_poeira(c + Vector3(0, 0.1, 0), Color(0.3, 0.25, 0.22, 1.0))
+			var nv := _fx_part("smoke_04", Color(0.32, 0.27, 0.24, 0.7), [5, 8, 10][E.graficos()], 2.2, 1.4, 1.8, Vector3(0, 0.3, 0), 60.0, false)
+			mapa.add_child(nv)
+			nv.global_position = c + Vector3(0, 0.3, 0)
+			nv.emitting = true
+			var tn: Tween = nv.create_tween()
+			tn.tween_interval(2.6)
+			tn.tween_callback(nv.queue_free))
+		tp.tween_interval(0.3)
+	if heroi.has_method("expressao"):
+		heroi.expressao("surpresa", 1.6)
+	var br := _fx_part("spark_04", Color(1.0, 0.42, 0.05, 1.0), [16, 26, 36][E.graficos()], 2.4, 0.22, 5.0, Vector3(0, -1.5, 0), 35.0, false)
+	mapa.add_child(br)
+	var cb := heroi.position + fw * 5.0
+	br.global_position = Vector3(cb.x, mapa.altura(cb.x, cb.z) + 0.2, cb.z)
+	br.emitting = true
+	var tw2: Tween = br.create_tween()
+	tw2.tween_interval(3.0)
+	tw2.tween_callback(br.queue_free)
 
 # redemoinho de areia andando pelo Deserto de dia (coluna de poeira girando)
 var _redem_t := 20.0
