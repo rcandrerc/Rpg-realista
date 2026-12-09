@@ -1117,9 +1117,13 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	for k in novas:
 		ficam.append(novas[k])
 	L.pecas = ficam
-	_ver_pecas += 1
 	var mudou_pecas: bool = mudou_forma or saiu_peca or not novas.is_empty()
+	# FPS parte 26 (09/12, Poco: os 19 avisos de lote que chegam junto de cada mudança de base custavam 623 a 1050 ms):
+	# os índices das peças do mundo (_fundacoes_em, _bordas_em, _pecas_do_tipo) só dependem das peças de cada terreno.
+	# Aviso sem peça nova, sem peça que saiu e sem mudar o tamanho deixa as mesmas peças, na mesma ordem: os índices
+	# continuam valendo. Antes cada aviso fazia a conta de novo por todas as peças do mundo (~3 mil no teste: 3 a 7 ms no PC).
 	if mudou_pecas:
+		_ver_pecas += 1
 		_refazer_pisos_de(id) # antes de pôr as peças: o que fica em cima da fundação usa a altura do piso (só este terreno)
 	for k in novas:
 		var p: Dictionary = novas[k]
@@ -1138,7 +1142,7 @@ func do_servidor_lote(ev: Dictionary) -> void:
 		if p.k == "fornalha":
 			p["fim"] = float(fogos.get(p.id, 0.0)) if fogos is Dictionary else 0.0
 	if not _em_lista: # na lista inteira (do_servidor_lotes) acende uma vez só, no fim (o mesmo resultado)
-		_fogo_fornalhas()
+		_fogo_no_fim_do_quadro()
 	if mudou_pecas:
 		_marca_paletes(L)
 		_refazer_telhado(L)
@@ -1185,7 +1189,8 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	# terra emenda com os vizinhos: refaz quem mudou e quem ganhou ou perdeu vizinho
 	for c in L.horta:
 		var h: Dictionary = L.horta[c]
-		h.mask = _mask_horta(L, h)
+		if mudou_canteiros or not h.has("mask"): # a máscara só depende de quais canteiros existem (FPS parte 26)
+			h.mask = _mask_horta(L, h)
 		if h.get("mudou", false):
 			h.erase("mudou")
 			_enfileirar_canteiro(h, true)
@@ -1982,6 +1987,19 @@ func agora_ms() -> float:
 # André 2026-11-26: "eu passando de longe conseguiria perceber que ela está em funcionamento": o fogo da fornalha só fica
 # aceso até o instante (fim) que o servidor mandou; sem material, sem combustível ou pronto cheio, apaga
 var _fogo_t := 0.0
+# FPS parte 26: vários avisos de lote no mesmo quadro (o servidor manda 19 a cada mudança de base) acendiam e apagavam o
+# fogo de todas as fornalhas do mundo a cada aviso; agora uma vez só, no fim do mesmo quadro (antes de desenhar)
+var _fogo_adiado := false
+func _fogo_no_fim_do_quadro() -> void:
+	if _fogo_adiado:
+		return
+	_fogo_adiado = true
+	_fogo_adiado_agora.call_deferred()
+
+func _fogo_adiado_agora() -> void:
+	_fogo_adiado = false
+	_fogo_fornalhas()
+
 func _fogo_fornalhas() -> void:
 	var agora := agora_ms()
 	for e in _pecas_do_tipo("fornalha"): # FPS 08/12: só as fornalhas, não todas as peças do mundo
@@ -2043,18 +2061,26 @@ func _desenhar_fila_canteiros() -> void:
 # o chão mudou de altura (base do clã nivelada, base_cla.gd; André 2026-11-23: "grama sobrepondo a terra arada"): a terra
 # arada e as peças dos lotes dentro da área vão para o chão novo
 func chao_mudou(area: Rect2) -> void:
+	chao_mudou_areas([area])
+
+# várias áreas numa volta só (base_cla.gd: em volta de cada base e estrada que mudou e dos salões; FPS parte 25, 2026-12-09)
+func chao_mudou_areas(areas: Array) -> void:
 	var mexeu: Array = [] # terrenos com peça dentro da área: chão (pisos) e telhado refeitos na altura nova
 	for id in lotes:
 		var L: Dictionary = lotes[id]
-		if L.has("def") and area.intersects(Rect2(float(L.def.x0), float(L.def.z0), float(L.def.x1) - float(L.def.x0), float(L.def.z1) - float(L.def.z0)).grow(1.0)):
-			mexeu.append(L)
+		if L.has("def"):
+			var rl := Rect2(float(L.def.x0), float(L.def.z0), float(L.def.x1) - float(L.def.x0), float(L.def.z1) - float(L.def.z0)).grow(1.0)
+			for area: Rect2 in areas:
+				if area.intersects(rl):
+					mexeu.append(L)
+					break
 		for c in L.get("horta", {}):
 			var h: Dictionary = L.horta[c]
-			if h.has("no") and is_instance_valid(h.no) and area.has_point(Vector2(h.no.position.x, h.no.position.z)):
+			if h.has("no") and is_instance_valid(h.no) and _em_alguma(areas, Vector2(h.no.position.x, h.no.position.z)):
 				h.no.position.y = m.terreno.altura(h.i + 0.5, h.j + 0.5)
 				_desenhar_canteiro(h, true)
 		for p in L.get("pecas", []):
-			if p is Dictionary and p.has("no") and is_instance_valid(p.no) and area.has_point(Vector2(float(p.x), float(p.z))):
+			if p is Dictionary and p.has("no") and is_instance_valid(p.no) and _em_alguma(areas, Vector2(float(p.x), float(p.z))):
 				p.no.position.y = _y_peca(p)
 	# André 2026-11-26 ("as casas ainda estão sem telhado até hoje"): o telhado é uma malha só por terreno, feita na
 	# altura do chão de quando a peça chegou. Na base do clã o chão nivela depois (este aviso): paredes e fundação
@@ -2070,6 +2096,12 @@ func chao_mudou(area: Rect2) -> void:
 	# altura (topo = chão + alto); feita com o chão de antes do nivelamento, o herói passava por cima dela quando o
 	# chão subiu. Refaz com o chão novo.
 	_refazer_solidos()
+
+static func _em_alguma(areas: Array, p: Vector2) -> bool:
+	for r: Rect2 in areas:
+		if r.has_point(p):
+			return true
+	return false
 
 func _desenhar_canteiro(h: Dictionary, forcar := false) -> void:
 	var f := fase(_crescida(h)) if h.c != "" else -1

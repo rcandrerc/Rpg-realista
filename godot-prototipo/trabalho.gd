@@ -95,6 +95,8 @@ func em_combate() -> bool:
 
 func combate() -> void:
 	combate_ate = m.tempo + float(E.combate)
+	if m.seguir and m.seguir.alvo != "": # bateu ou apanhou: sai do Seguir (André 2026-12-09)
+		m.seguir.combate()
 
 func _seguida_k() -> float:
 	if m.tempo - seguida.t < float(E.seguidaJanela):

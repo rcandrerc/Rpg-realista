@@ -4135,6 +4135,8 @@ func direcao_joystick() -> Vector3:
 			return transporte.direcao_ida()
 		if conversa and conversa.indo != null: # tocou num NPC longe: vai até ele
 			return conversa.direcao_auto()
+		if seguir and seguir.direto: # Seguir de barquinho/navio: reto pela água (seguir.gd)
+			return seguir.direcao_auto()
 		if rota and rota.ativo: # "Ir para" do mapa: vai pela estrada
 			return rota.direcao_auto()
 		if construcao and construcao.plano and construcao.plano.andando(): # plano da fazenda: vai até o próximo canteiro
