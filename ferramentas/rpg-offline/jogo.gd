@@ -3123,6 +3123,9 @@ func _ia(dt: float, t: float) -> void:
 				if not m.has_meta("sumindo"):
 					# o corpo vira fumaça de alma subindo antes de sumir
 					m.set_meta("sumindo", true)
+					for c in m.get_children():
+						if c is CPUParticles3D:
+							c.emitting = false
 					if m.visible and m.morto_em > t - 3.0:
 						var alt_s: float = m.altura_cabeca() * 0.5
 						_particulas(m.position + Vector3(0, alt_s * 0.5, 0), Color(0.75, 0.6, 1.0, 0.7), 12 if E.graficos() == 0 else 22, 1.0, 1.2, 0.24 * clampf(alt_s, 0.7, 2.5), 1.2, 45.0)
