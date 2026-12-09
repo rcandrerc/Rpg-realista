@@ -314,7 +314,9 @@ func montar(tipo: String) -> void:
 	montado = true
 	cav_atual = ""
 	_inclina = 0.0
+	_rampa = 0.0
 	cavalo.rotation.z = 0.0
+	cavalo.rotation.x = 0.0
 	if _pose == null:
 		_pose = PoseMontada.new()
 		esq.add_child(_pose)
@@ -422,6 +424,18 @@ func _cavalgar(m: float, vel := -1.0) -> void:
 	_inclina = lerpf(_inclina, 0.0, minf(1.0, get_process_delta_time() * 2.5))
 	cavalo.rotation.z = _inclina
 	corpo.rotation.z = _inclina * 0.8
+	# morro: o cavalo empina na subida e abaixa o focinho na descida; ela vai junto na sela
+	cavalo.rotation.x = -_rampa
+	if absf(_rampa) > 0.002:
+		corpo.position = Basis(Vector3.RIGHT, -_rampa) * Vector3(0, corpo.position.y, 0)
+		corpo.rotation.x -= _rampa * 0.85
+	else:
+		corpo.position.z = 0.0
+
+# declive do chão sob o cavalo (radianos, + = subindo); suavizado
+var _rampa := 0.0
+func rampa_cavalo(ang: float) -> void:
+	_rampa = lerpf(_rampa, clampf(ang, -0.3, 0.3), minf(1.0, get_process_delta_time() * 7.0))
 
 # cavalo low poly com sombreado liso: soma as normais dos vértices na mesma posição (some o "facetado")
 static var _malha_cavalo_lisa := {}

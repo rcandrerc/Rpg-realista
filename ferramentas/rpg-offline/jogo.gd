@@ -1415,6 +1415,9 @@ func _andar(dt: float, st: Dictionary) -> void:
 		vel_pe *= 0.55
 	var embalo: bool = heroi.montado and v.length() < 0.12 and vel > 0.4 and not heroi.ocupado()
 	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if ((v.length() >= 0.12 or embalo) and not heroi.ocupado()) else 0.0)
+	if heroi.montado:
+		var fw_r := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+		heroi.rampa_cavalo(atan2(mapa.chao(heroi.position + fw_r * 0.9) - mapa.chao(heroi.position - fw_r * 0.9), 1.8))
 	if embalo:
 		# soltou o controle a galope: o cavalo ainda corre uns metros freando
 		var fr := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y)) * vel * dt

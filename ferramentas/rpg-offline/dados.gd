@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 41: qualidade)", [
+		"Cavalo no morro: empina na subida e abaixa o focinho na descida, e a Yukmei acompanha na sela (antes ficava reto, com as patas entrando no chão).",
+	]],
 	["Novidades de 9 de dezembro (rodada 40: qualidade)", [
 		"Monstro atordoado pelos golpes dela mostra estrelinhas rodando em cima da cabeça (Chute, Golpe Sísmico, Investida e o poder Geada).",
 		"Chute Quebra-Guarda com estrela de impacto, lascas de pedra e poeira no chão.",
