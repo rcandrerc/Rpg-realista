@@ -530,12 +530,43 @@ var _casas_grade := {}
 var _sol_n := -1
 var _casas_n := -1
 var _sol_sujo := true
+# FPS (09/12, parte 12; robô: tranco de 100 a 350 ms a cada minuto com os bots montando as casas): cada peça nova de
+# um terreno refaz os pisos dele (construcao._refazer_pisos_de) e a grade de TODOS os sólidos do mundo era refeita duas
+# vezes por aviso, só para achar o chão embaixo das peças (construcao._chao), que pula os pisos das obras de qualquer
+# jeito. _so_obra = desde que a grade foi feita só os pisos das obras mudaram (com a lista deste tamanho): para quem
+# pula as obras (solidos_em_fora_obra) a grade continua certa. Quem olha as obras (altura, teto...) refaz como antes.
+var _so_obra := false
+var _so_obra_n := -1
+var _so_obra_cn := -1
 
 func solidos_mudaram() -> void:
 	_sol_sujo = true
+	_so_obra = false
+
+# a grade está certa para tudo o que não é piso de obra: feita com a lista de agora, ou só os pisos das obras mudaram
+func grade_certa_fora_obra() -> bool:
+	if not (_sol_sujo or solidos.size() != _sol_n or casas.size() != _casas_n):
+		return true
+	return _so_obra and solidos.size() == _so_obra_n and casas.size() == _so_obra_cn
+
+# construcao._refazer_pisos_de: só os pisos das obras mudaram na lista (certa = a grade estava certa fora das obras antes)
+func pisos_de_obra_mudaram(certa: bool) -> void:
+	solidos_mudaram()
+	if certa:
+		_so_obra = true
+		_so_obra_n = solidos.size()
+		_so_obra_cn = casas.size()
+
+# os sólidos que podem ter chão no ponto, para quem pula os pisos das obras (construcao._chao): sem refazer a grade só
+# porque eles mudaram (os outros sólidos da casa de 4 m são os mesmos, na mesma ordem)
+func solidos_em_fora_obra(x: float, z: float) -> Array:
+	if _so_obra and solidos.size() == _so_obra_n and casas.size() == _so_obra_cn:
+		return _sol_grade.get(Vector2i(floori(x / SOL_G), floori(z / SOL_G)), _NADA)
+	return solidos_em(x, z)
 
 func _refazer_grade_sol() -> void:
 	_sol_sujo = false
+	_so_obra = false
 	_sol_n = solidos.size()
 	_casas_n = casas.size()
 	_sol_grade = {}

@@ -1309,13 +1309,24 @@ func numero(pos: Vector3, valor: float, cor := Color.WHITE, critico := false) ->
 	# das letras a cada quadro (muitos números juntos numa luta)
 	l.transparency = 1.0 if atraso > 0.0 else 0.0
 	var y0 := l.global_position.y
+	# FPS (09/12, parte 11b): numa luta grande ficam uns 12 números subindo juntos, e o passo de cada um custava ~10 µs
+	# por quadro no PC. O número é filho deste nó, que nunca sai do lugar (a posição local é a do mundo): sobe pela
+	# posição local, sem refazer a conta do pai. A escala só muda nos primeiros 0,15 s e a transparência só depois da
+	# metade: cada uma só é posta quando muda (ult = o que o número tem agora). Os mesmos números de antes em cada quadro.
+	var ult := [Vector3.ONE * escala_final * pop, l.transparency]
 	var tw := create_tween()
 	if atraso > 0.0:
 		tw.tween_interval(atraso)
 	tw.tween_method(func(t: float):
-		l.global_position.y = y0 + (1.0 - (1.0 - t) * (1.0 - t)) * 0.9 # sobe rápido e desacelera
-		l.scale = Vector3.ONE * escala_final * (1.0 + (pop - 1.0) * max(0.0, 1.0 - t / 0.15))
-		l.transparency = smoothstep(0.5, 1.0, t), 0.0, 1.0, 0.8)
+		l.position.y = y0 + (1.0 - (1.0 - t) * (1.0 - t)) * 0.9 # sobe rápido e desacelera
+		var esc: Vector3 = Vector3.ONE * escala_final * (1.0 + (pop - 1.0) * max(0.0, 1.0 - t / 0.15))
+		if esc != ult[0]:
+			ult[0] = esc
+			l.scale = esc
+		var tr: float = smoothstep(0.5, 1.0, t)
+		if tr != ult[1]:
+			ult[1] = tr
+			l.transparency = tr, 0.0, 1.0, 0.8)
 	tw.tween_callback(l.queue_free)
 
 # Texto que sobe devagar e some (ouro e itens que caíram); atraso em segundos para não encavalar

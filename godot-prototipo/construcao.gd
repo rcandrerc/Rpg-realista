@@ -1290,7 +1290,7 @@ func _chao(x: float, z: float) -> float:
 		h = maxf(0.0, m.terreno.relevo(x, z))
 	if m.base_cla != null: # dentro do salão/castelo da base: por cima do piso de tábuas (André 2026-12-01: "o palete ficou meio dentro do chão")
 		h = maxf(h, m.base_cla.piso_em(x, z))
-	for r in m.terreno.solidos_em(x, z): # só os da casa de 4 m do ponto (FPS 2026-11-07)
+	for r in m.terreno.solidos_em_fora_obra(x, z): # só os da casa de 4 m do ponto (FPS 2026-11-07); pisos de obra mudando não refazem a grade (parte 12)
 		if r.get("obra", false):
 			continue
 		var a: float = m.terreno.altura_na(r, x, z)
@@ -1353,18 +1353,23 @@ func _y_peca(p: Dictionary) -> float:
 func _refazer_pisos() -> void:
 	_refazer_pisos_de("")
 
+# FPS (09/12, parte 12): os pisos novos são contados antes de os velhos saírem da lista. O chão embaixo das peças
+# (_chao) pula os pisos das obras, então a conta dá o mesmo, e a grade de todos os sólidos do mundo não é refeita
+# para a lista do meio, sem pisos (era uma vez por aviso de lote, mais outra logo depois para pôr as peças novas).
 func _refazer_pisos_de(so_id: String) -> void:
-	_tirar_pisos(m.terreno.solidos)
-	_tirar_pisos(m.terreno.casas)
-	_pisos.clear()
 	for id in lotes:
 		var L: Dictionary = lotes[id]
 		if so_id == "" or id == so_id or not L.has("_pisos_l"):
 			L._pisos_l = _pisos_do_lote(L)
-		_pisos.append_array(L._pisos_l)
+	var certa: bool = m.terreno.grade_certa_fora_obra() # antes de mexer na lista
+	_tirar_pisos(m.terreno.solidos)
+	_tirar_pisos(m.terreno.casas)
+	_pisos.clear()
+	for id in lotes:
+		_pisos.append_array(lotes[id]._pisos_l)
 	m.terreno.solidos.append_array(_pisos)
 	m.terreno.casas.append_array(_pisos) # teto: dentro de casa a cabeça bate no telhado e na verga da porta
-	m.terreno.solidos_mudaram() # a grade de 4 m dos sólidos (terreno.gd) se refaz
+	m.terreno.pisos_de_obra_mudaram(certa) # a grade de 4 m dos sólidos (terreno.gd) se refaz (o chão das peças não espera por ela)
 
 # tira da lista (no lugar, sem trocar o Array que o terreno.gd guarda) tudo o que é piso de obra
 static func _tirar_pisos(l: Array) -> void:
