@@ -2040,6 +2040,8 @@ export const CORRIDA = {
   areaMob: 30, longeMob: 7, reforco: 2, // espaço: m² do salão para cada monstro de uma vez; m longe do time ao nascer; quantos vêm por reforço (André 2026-12-07)
   esvazia: 60, // s sem ninguém do time lá dentro: a corrida acaba
   sair: 60, // s depois do chefe: todos voltam para a boca
+  sairBau: 600, // s: com baú ainda fechado, espera até isso (André 2026-12-09: baú de verdade na sala do chefe, abre quando quiser); abriu o último, volta a contar sair
+  bauPerto: 4, // m do baú para abrir
   sairLivre: 10, // m: botão Sair da dungeon só sem monstro vivo até aqui (app: main.gd SAIR_DG_LIVRE)
   corpo: 4,
   pity: 0.01, // +1 ponto por corrida sem a relíquia mais alta da dungeon (zera quando ela sai)

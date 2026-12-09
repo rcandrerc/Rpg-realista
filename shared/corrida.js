@@ -242,13 +242,46 @@ export const Corrida = {
     for (const id of C.membros) { const j = this.jogadores.get(id); if (!j) continue; const d = Math.round(C.dano.get(id) || 0); lista.push({ id, nome: j.nome || '?', bot: j.bot ? 1 : 0, dano: d, dps: Math.round(d / dur), vis: j.visual || null, ap: j.aparencia || null }); }
     lista.sort((a, b) => b.dano - a.dano);
     const total = Math.round(C.tFim - C.t0);
+    // BAÚ DE VERDADE (André 2026-12-09: "o baú devia ser clicável... no final da última sala, você clica e aí pega os
+    // drops"): o baú fica na sala do chefe (bauDaCorrida, o app desenha no mesmo ponto: dungeon.gd); cada jogador abre o
+    // seu com o botão Abrir. Bot do time ganha o dele na hora. Quem sai sem abrir (botão Sair, fim do tempo, corrida
+    // acabou) recebe tudo do mesmo jeito: nada se perde
+    const B = this.bauDaCorrida(C);
+    C.bauFalta = new Set();
     for (const id of C.membros) {
       const j = this.jogadores.get(id); if (!j || j.corrida !== C.id) continue;
-      if (!j.bot) this.evento({ t: 'dg_ranking', para: id, nome: C.def.nome, tempo: total, l: lista.slice(0, CORRIDA.grupoMax) });
-      this.bauCorrida(C, j);
+      if (j.bot) { this.bauCorrida(C, j); continue; }
+      C.bauFalta.add(id);
+      this.evento({ t: 'dg_ranking', para: id, nome: C.def.nome, tempo: total, l: lista.slice(0, CORRIDA.grupoMax) });
+      this.evento({ t: 'dg_bau_pronto', para: id, dg: C.dg, x: r2(B.x), y: r2(B.y), z: r2(B.z) });
     }
-    this.avisoCorrida(C, `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
+    if (C.bauFalta.size) C.sairEm = this.tempo + (CORRIDA.sairBau ?? 600);
+    this.avisoCorrida(C, C.bauFalta.size ? 'Vitória! O baú está na sala do chefe' : `Vitória! Em ${Math.round(CORRIDA.sair)} s o selo leva todos para fora`);
     this.vitoriaMissaoRep?.(C); // missão do dia de clã aliado: Dungeon (shared/reputacao.js)
+  },
+  // onde fica o baú: na sala do chefe, meio raio para o lado +z do centro (o chefe nasce no meio). O app faz a mesma
+  // conta (dungeon.gd _bau) com o mesmo chefe (dungeons.json chefe)
+  bauDaCorrida(C) {
+    const no = C.def.corrida.ondas.find((o) => o.chefe)?.no ?? C.D.nos.length - 1, n = C.D.nos[no];
+    const c = noDungeon(C.D, n.x, n.z + n.r * 0.55);
+    return c ? { x: n.x, z: n.z + n.r * 0.55, y: c.y } : { x: n.x, z: n.z, y: noDungeon(C.D, n.x, n.z)?.y ?? n.y };
+  },
+  // botão Abrir do baú (app: main.gd bau_dg): perto do baú, depois da vitória, uma vez por corrida
+  abrirBauDungeon(id) {
+    const j = this.jogadores.get(id); if (!j || j.morto) return false;
+    const C = this.corridaDe(j);
+    if (!C || !C.bauFalta?.has(id)) return false;
+    const B = this.bauDaCorrida(C);
+    if (Math.hypot(j.x - B.x, j.z - B.z) > (CORRIDA.bauPerto ?? 4) + 1.5) { this.evento({ t: 'aviso', para: id, texto: 'Chegue perto do baú para abrir' }); return false; }
+    this.entregarBau(C, j);
+    if (!C.bauFalta.size) C.sairEm = Math.min(C.sairEm ?? Infinity, this.tempo + CORRIDA.sair);
+    return true;
+  },
+  // dá o baú que ainda estava fechado (abriu, saiu ou a corrida acabou)
+  entregarBau(C, j) {
+    if (!C?.bauFalta?.has(j.id)) return;
+    C.bauFalta.delete(j.id);
+    this.bauCorrida(C, j);
   },
   // o baú de um herói: tudo direto na mochila; o app mostra só os ícones (dg_bau)
   bauCorrida(C, j) {
@@ -318,6 +351,7 @@ export const Corrida = {
     Object.assign(j, { x, y, z, vy: 0, chao: true, dash: null, arrancada: null, esc: null, trava: 0, acao: null });
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
+    { const C = this.corridas?.get(j.corrida); if (C) this.entregarBau(C, j); } // saiu sem abrir o baú: ganha do mesmo jeito
     j.corrida = null;
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
@@ -329,6 +363,7 @@ export const Corrida = {
     C.mobs.clear();
     if (porque) this.avisoCorrida(C, porque);
     // quem ainda está lá dentro sai pelo selo (2026-12-07: a corrida perdida deixava o herói preso no salão fechado do poço)
+    for (const id of C.membros) { const j = this.jogadores.get(id); if (j) this.entregarBau(C, j); } // baú fechado: entrega
     for (const id of C.membros) { const j = this.jogadores.get(id); if (j && j.corrida === C.id) { if (!j.morto && this.naDungeon(j)) this.sairDaDungeon(j, C.def); j.corrida = null; } } // quem caiu renasce no totem (a corrida acabou)
     this.corridas.delete(C.id);
   },

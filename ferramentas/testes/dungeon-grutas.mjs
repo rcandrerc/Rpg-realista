@@ -87,6 +87,7 @@ for (const G of DUNGEONS.slice(1)) {
   if (!h) continue;
   s.eventos = [];
   s.ferir(h, h.vida + 10, a);
+  for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu
   ok(s.eventos.some((e) => e.t === 'dg_bau' && e.para === 'A') && a.prog.dg?.[G.id]?.v === 1, `${nome}: baú e vitória contada`);
   for (let t = 0; t < (CORRIDA.sair + 1) / 0.05; t++) s.passo(0.05);
   ok(!a.caverna && !s.alemDoSelo(a.x, a.z, a.y) && noTunel(T, a.x, a.z, 1), `${nome}: no fim volta para o túnel da gruta`);

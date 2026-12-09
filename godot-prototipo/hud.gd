@@ -265,6 +265,10 @@ func _ready() -> void:
 	# continua o de sempre (o monstro mais perto até morrer); tocando escolhe pelas 4 camadas (main.gd trocar_alvo).
 	# No fim da lista, como os outros botões novos (os índices de cima são usados em mostrar_build).
 	_botao("trocar_alvo", Vector2(272, 332), 26, "trocar_alvo", COR_TROCA)
+	# Abrir o baú da dungeon (André 2026-12-09: "tem um baú lá no final da última sala, você clica e aí pega os drops"):
+	# depois do chefe, perto do baú da sala dele (main.gd dg_bau)
+	_botao("bau_dg", Vector2(597, 160), 30, "cs_bau", COR_TROCA)
+	botoes[-1].oculto = true
 
 # cadeado em cima do joystick: apagado enquanto o dedo está no joystick (arraste até ele para travar), aceso travado
 func _ponto_cadeado() -> Vector2:
@@ -411,7 +415,7 @@ func aviso(t: String) -> void:
 # controlo a câmera; queria embaixo do personagem"): os que aparecem perto de alguma coisa (Falar, Coletar, Pescar,
 # Dirigir, Baú...) ficam numa fileira só, no meio da tela logo abaixo do herói, lado a lado na ordem de ACOES_PERTO.
 # No modo de editar a interface eles voltam ao lugar de antes (dá para mexer neles lá, como sempre).
-const ACOES_PERTO := ["falar", "coletar", "pescar", "veiculo", "pegar_pack", "atracar", "selo", "sair_dg", "bau", "bancada", "forno",
+const ACOES_PERTO := ["falar", "coletar", "pescar", "veiculo", "pegar_pack", "atracar", "selo", "bau_dg", "sair_dg", "bau", "bancada", "forno",
 	"encher", "cama", "jantar", "cerca", "construir", "lote", "estacoes"]
 const ACOES_ALTURA := 0.73 # fração da altura da tela (o herói fica perto do meio)
 const ACOES_PASSO := 74.0 # px entre um botão e outro

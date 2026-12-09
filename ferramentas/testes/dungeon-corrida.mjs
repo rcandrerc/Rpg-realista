@@ -90,6 +90,8 @@ for (let t = 0; t < 60; t++) s.passo(0.05);
 ok(!g.morto && Math.abs(noDungeon(D, g.x, g.z).y - g.y) < 0.05, 'o chefe luta no chão da dungeon');
 s.eventos = [];
 s.ferir(g, g.vida * 0.6, a); s.ferir(g, g.vida + 10, b);
+ok(!s.eventos.some((e) => e.t === 'dg_bau'), 'o baú espera fechado: nada sai antes de abrir');
+for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu
 const ev = s.eventos;
 const rk = ev.find((e) => e.t === 'dg_ranking' && e.para === 'A'), bauA = ev.find((e) => e.t === 'dg_bau' && e.para === 'A');
 ok(rk && rk.l.length === 2 && rk.l[0].dano >= rk.l[1].dano && rk.l.every((q) => q.dps >= 0), 'janela de DPS: ranking do 1º ao último, com DPS');

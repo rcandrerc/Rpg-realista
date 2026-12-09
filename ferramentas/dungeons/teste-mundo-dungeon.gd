@@ -105,6 +105,12 @@ func passe_entra(A: Array) -> void:
 	ok(m.mov.na_dungeon(hp.x, hp.z, hp.y) and Vector2(hp.x - s1.x, hp.z - s1.z).length() < float(D.nos[1].r) + 3.0, "o selo levou o herói direto para o salão 1")
 	ok(viu_tela, "a tela 'Entrando na dungeon...' apareceu (%d ms do passe até a tela clarear)" % t_tela)
 
+func _toque_em() -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.pressed = true
+	e.button_index = MOUSE_BUTTON_LEFT
+	return e
+
 func _initialize() -> void:
 	root.size = Vector2i(640, 360)
 	m = load("res://main.tscn").instantiate()
@@ -143,6 +149,40 @@ func _initialize() -> void:
 	var d_baixo := await desenhos()
 	print("chamadas de desenho: no selo %d, no salão 1 %d" % [d_cima, d_baixo])
 	await foto("2-salao1")
+	# baú de verdade na sala do chefe (André 2026-12-09): o modelo está lá; depois da vitória (dg_bau_pronto) o botão Abrir
+	# aparece só perto dele
+	var dgn = null
+	for n in m.get_children():
+		if n.get_script() == preload("res://dungeon.gd") and str(n.D.id) == "cristal":
+			dgn = n
+	var bp: Vector3 = dgn.bau_pos()
+	var tem_bau := false
+	for x in dgn._extras:
+		if is_instance_valid(x) and x.position.distance_to(bp) < 0.1:
+			tem_bau = true
+	print("baú: ", bp, " extras ", dgn._extras.size(), " ativa ", dgn.ativa, " na_dungeon ", m.mov.na_dungeon(bp.x, bp.z, bp.y + 0.3), " ", dgn._extras.map(func(x): return x.position if is_instance_valid(x) else null))
+	ok(tem_bau and m.mov.na_dungeon(bp.x, bp.z, bp.y + 0.3), "o baú está no chão da sala do chefe")
+	m.online.evento({"t": "dg_bau_pronto", "dg": "cristal", "x": bp.x, "y": bp.y, "z": bp.z})
+	var botao_bau := func() -> bool:
+		for b in m.hud.botoes:
+			if b.acao == "bau_dg":
+				return not b.oculto
+		return false
+	await esperar(20)
+	ok(not botao_bau.call(), "longe do baú o botão Abrir não aparece")
+	var volta: Vector3 = m.heroi.position
+	por(bp + Vector3(3.0, 0, 0), bp)
+	ok(await esperar_ate(botao_bau, 60), "perto do baú o botão Abrir aparece")
+	await foto("2b-bau")
+	m.online.evento({"t": "dg_bau", "ouro": 100, "itens": [{"k": "pocao", "n": 2, "r": -1}]})
+	await esperar(20)
+	ok(not botao_bau.call() and m.dungeon_fim._bau.size() == 1, "abriu: o botão some e a janelinha do baú mostra o drop")
+	await esperar(60)
+	ok(m.dungeon_fim._bau.size() == 1, "a janelinha do baú não fecha sozinha")
+	m.dungeon_fim._toque(_toque_em())
+	ok(m.dungeon_fim._bau.is_empty(), "um toque fecha a janelinha do baú")
+	por(volta)
+	await esperar(20)
 	# anda pelos salões: continua no outro mundo; quem está lá em cima some
 	await andar(m.heroi.position, no_pos(2))
 	await andar(m.heroi.position, no_pos(3))

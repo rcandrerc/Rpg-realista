@@ -83,6 +83,8 @@ export function corridasDaDungeon(ID) {
         for (const b of [j, ...time()]) if (!b.morto) b.vida = b.vidaMax; // cura para a próxima sala
       }
       seg(s, 4);
+      // quem ainda vem pela galeria (rota andando) tem mais 6 s para alcançar: o teste anda sem parar, o jogador espera
+      if (time().some((b) => !b.morto && s.naDungeon(b) && Math.hypot(b.x - j.x, b.z - j.z) > 30)) seg(s, 6);
       for (const b of time()) {
         if (!b.morto && !s.naDungeon(b)) st.sairam.add(b.nome);
         else if (!b.morto && Math.hypot(b.x - j.x, b.z - j.z) > 30) st.longe.push(`${b.nome}@${k}`);
@@ -119,8 +121,17 @@ export function corridasDaDungeon(ID) {
     const { s, j, D, C, time } = R;
     andar(R, tudo(D), st); conferirSalas('1', st, ondasNoCaminho(R));
     ok(!!C.chefe, '1: o chefe acordou');
+    const v0 = j.prog.dg?.[C.dg]?.v || 0;
     s.ferir(C.chefe, 1e12, j); seg(s, 2);
     ok(C.sairEm != null, '1: vitória contada');
+    ok(C.bauFalta?.has('J') && (j.prog.dg?.[C.dg]?.v || 0) === v0, '1: o baú espera fechado na sala do chefe');
+    ok(time().every((b) => !C.bauFalta.has(b.id)), '1: os bots do time ganharam o baú deles na hora');
+    const B = s.bauDaCorrida(C);
+    ok(!!noDungeon(D, B.x, B.z), '1: o baú fica no chão da sala do chefe');
+    Object.assign(j, { x: B.x + 1, z: B.z, y: B.y }); seg(s, 0.5);
+    ok(s.abrirBauDungeon('J') && j.prog.dg[C.dg].v === v0 + 1, '1: perto do baú, o botão Abrir pôs o drop na mochila');
+    ok(!s.abrirBauDungeon('J') && j.prog.dg[C.dg].v === v0 + 1, '1: o baú abre uma vez só');
+    ok(C.sairEm <= s.tempo + CORRIDA.sair + 0.01, `1: abriu o último baú: o selo volta a contar ${CORRIDA.sair} s`);
     seg(s, 8);
     s.sairDungeonPedido('J'); seg(s, 1);
     ok(fora(s, j), `1: o botão tirou o herói (no túnel, y ${j.y.toFixed(1)})`);
@@ -136,9 +147,15 @@ export function corridasDaDungeon(ID) {
     Object.assign(j, { x: x0 + 1, z: z0 + 1, y: cima }); seg(s, 1); // como se o corpo tivesse passado pela rocha e subido
     ok(s.naDungeon(j) && !!j.caverna && j.corrida === C.id && Math.hypot(j.x - x0, j.z - z0) < 3, `2: apareceu lá em cima (y ${cima.toFixed(1)}): voltou para dentro na hora, na mesma corrida`);
     andar(R, tudo(D), st); conferirSalas('2', st, ondasNoCaminho(R));
-    s.ferir(C.chefe, 1e12, j);
+    const v0 = j.prog.dg?.[C.dg]?.v || 0;
+    s.ferir(C.chefe, 1e12, j); seg(s, 1);
+    const nc = D.nos[C.def.corrida.ondas.find((o) => o.chefe).no]; Object.assign(j, { x: nc.x, z: nc.z, y: noDungeon(D, nc.x, nc.z)?.y ?? j.y }); // no meio da sala, longe do baú
+    ok(!s.abrirBauDungeon('J') && C.bauFalta.has('J'), '2: longe do baú o botão não abre');
     seg(s, CORRIDA.sair + 2);
-    ok(fora(s, j) && time().every((b) => botFora(s, b)) && !s.corridas.has(C.id), `2: em ${CORRIDA.sair} s o selo levou todos para fora`);
+    ok(s.corridas.has(C.id) && s.naDungeon(j), `2: com o baú fechado o selo espera mais que ${CORRIDA.sair} s`);
+    seg(s, (CORRIDA.sairBau ?? 600) - CORRIDA.sair);
+    ok(fora(s, j) && time().every((b) => botFora(s, b)) && !s.corridas.has(C.id), `2: em ${CORRIDA.sairBau} s o selo levou todos para fora`);
+    ok(j.prog.dg[C.dg].v === v0 + 1, '2: saiu sem abrir o baú: o drop veio do mesmo jeito');
   });
   // 3) queda, sair no meio, voltar de graça e terminar
   rodada('3 (queda + sair no meio + voltar)', 813, (R, st) => {
@@ -171,8 +188,10 @@ export function corridasDaDungeon(ID) {
     andar(R, tudo(D), st);
     ok(st.recusas === 0 && st.saiu === 0, '3: andou até o chefe sem passo recusado');
     ok(st.salas === ondasNoCaminho(R) && !st.mobsParados.length && !st.botsParados.length, `3: monstros e bots lutaram em todas as salas, antes e depois de voltar (${st.salas} salas; parados ${[...st.mobsParados, ...st.botsParados].join(', ') || 'nenhuma'})`);
+    const v0 = j.prog.dg?.[C.dg]?.v || 0;
     s.ferir(C.chefe, 1e12, j); seg(s, 10); s.sairDungeonPedido('J'); seg(s, 1);
     ok(fora(s, j), '3: venceu e saiu pelo botão');
+    ok(j.prog.dg[C.dg].v === v0 + 1, '3: saiu pelo botão sem abrir o baú: o drop veio do mesmo jeito');
   });
   // 4) recruta caído não entra (sai do time); corrida perdida
   rodada('4 (caído fica de fora + corrida perdida)', 814, (R, st) => {

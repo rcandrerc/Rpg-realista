@@ -1125,7 +1125,7 @@ func _carregar_dungeons() -> void:
 		var ps := float(g.passo)
 		dungeons.append({"id": str(g.id), "nome": str(g.nome), "x0": float(g.x0), "z0": float(g.z0), "nx": nx, "nz": nz, "passo": ps,
 			"chao": c, "teto": t, "nos": g.nos, "arestas": g.arestas, "fogueiras": g.get("fogueiras", []), "caixa": Rect2(float(g.x0), float(g.z0), (nx - 1) * ps, (nz - 1) * ps),
-			"poco": g.get("poco"), "tunel": str(g.get("tunel", "")), "porta": float(g.get("porta", porta)), "passe": str(g.get("passe", "passe_caverna")), "usa": g.get("usa", {}), "gaspar": g.get("gaspar", false) == true})
+			"poco": g.get("poco"), "tunel": str(g.get("tunel", "")), "porta": float(g.get("porta", porta)), "passe": str(g.get("passe", "passe_caverna")), "usa": g.get("usa", {}), "gaspar": g.get("gaspar", false) == true, "chefe": int(g.get("chefe", g.nos.size() - 1))}) # chefe: a sala do baú (dungeon.gd _bau)
 		# fase 2 (André 2026-12-03): cada gruta do mundo com dungeon tem o selo dela (s no túnel, o passe e o material)
 		var dl: Dictionary = dungeons[dungeons.size() - 1]
 		if dl.tunel != "":

@@ -95,6 +95,7 @@ const h = C.chefe;
 ok(h && h.bm === 'hrodo' && h.cr === C.id, 'o Hrodo nasceu no salão do chefe');
 s.eventos = [];
 s.ferir(h, h.vida * 0.6, a); s.ferir(h, h.vida + 10, b);
+for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu
 const bauA = s.eventos.find((e) => e.t === 'dg_bau' && e.para === 'A');
 ok(bauA && bauA.itens.length > 0 && a.prog.dg?.velados?.v === 1, 'baú da Toca e a vitória contada em prog.dg.velados');
 for (let t = 0; t < (CORRIDA.sair + 1) / 0.05; t++) s.passo(0.05);
