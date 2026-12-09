@@ -74,6 +74,7 @@ const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 25)", [
 		"Na luta a câmera gira sozinha para ficar atrás da Yukmei olhando o alvo. Se você arrastar a câmera, ela respeita por uns segundos. Dá para desligar em Menu > Câmera no alvo.",
 		"A Yukmei ganhou expressões: pisca sozinha, fecha a cara ao atacar, faz careta quando apanha, arregala os olhos na esquiva perfeita, sorri ao subir de nível e fica concentrada ao soltar magia.",
+		"Passos: respingo e anel na água; poeirinha no chão quando ela corre ou galopa.",
 	]],
 	["Novidades de 8 de dezembro (rodada 24)", [
 		"Guia da Vila: no botão Mapa, dentro da vila, a lista \"Onde fica cada coisa\" com figurinha e botão Ir até lá (Loja, Estábulo, Quadro de Caçadas, Mercenários, Expedições, Forja, Bancada, Alquimia, Baú, portais, Roda e Horta). Estábulo, Mercenários e Expedições já abrem direto.",

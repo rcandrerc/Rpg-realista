@@ -1236,6 +1236,7 @@ func _andar(dt: float, st: Dictionary) -> void:
 			# cascos: batidas mais graves e mais juntas
 			passo_som = 1.6 if not heroi.montado else 1.1
 			som("passo%d" % (randi() % 4), randf_range(0.9, 1.1) if not heroi.montado else randf_range(0.55, 0.65))
+			_marca_passo(vel)
 	heroi.position = mapa.limitar(heroi.position, 0.35)
 	var h := mapa.chao(heroi.position)
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
@@ -6071,3 +6072,22 @@ func _camera_no_alvo(dt: float, t: float) -> void:
 	d = d.normalized()
 	var des := atan2(-d.x, -d.z)
 	cam_yaw = lerp_angle(cam_yaw, des, minf(1.0, dt * 2.5))
+
+
+# a cada passo: respingo na água, poeirinha quando corre ou galopa
+func _marca_passo(vel: float) -> void:
+	var p := heroi.position
+	if mapa.na_agua(p) and not mapa.lava:
+		var r := _fx_part("circle_05", Color(0.85, 0.95, 1.0, 0.8), 6 if E.graficos() == 0 else 10, 0.45, 0.16, 2.6, Vector3(0, -9.0, 0), 35.0)
+		r.position = Vector3(p.x, mapa.chao(p) + 0.1, p.z)
+		add_child(r)
+		r.emitting = true
+		efeitos.append({"no": r, "vida": 0.6, "tipo": "fixo"})
+		_onda(Vector3(p.x, mapa.chao(p) - 0.1, p.z), 0.9, Color(0.8, 0.92, 1.0))
+	elif E.graficos() > 0 and (vel > 5.5 or heroi.montado) and lugar != "masmorra":
+		var cor_c := Color(0.62, 0.55, 0.45, 0.45) if lugar == "vila" else Color(0.55, 0.5, 0.38, 0.4)
+		var pz := _fx_part("smoke_04", cor_c, 3 if not heroi.montado else 5, 0.7, 0.5 if not heroi.montado else 0.8, 0.8, Vector3(0, 0.3, 0), 60.0, false)
+		pz.position = Vector3(p.x, mapa.chao(p) + 0.12, p.z)
+		add_child(pz)
+		pz.emitting = true
+		efeitos.append({"no": pz, "vida": 0.9, "tipo": "fixo"})
