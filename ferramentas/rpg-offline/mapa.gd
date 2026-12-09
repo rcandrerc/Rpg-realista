@@ -299,6 +299,7 @@ var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
 var mat_agua: ShaderMaterial = null
 var mats_janela: Array = []
+var _vento_chuva := 0.0
 var tremular: Array = [] # [luz, energia, fase]: luzes de fogo que tremem
 var _trem_t := 0.0
 
@@ -358,6 +359,12 @@ func hora(k: float) -> void:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
 	if mat_agua:
 		mat_agua.set_shader_parameter("chuva", chuva if molha else 0.0)
+	# na chuva o vento sopra mais forte nas folhas
+	if absf(chuva - _vento_chuva) > 0.02:
+		_vento_chuva = chuva
+		for k in _vento_mats:
+			if _vento_mats[k]:
+				_vento_mats[k].set_shader_parameter("forca", float(k[1]) * (1.0 + chuva * 1.6))
 	for mj in mats_janela:
 		var bm := mj as BaseMaterial3D
 		var acesa := clampf(nt + cr * 0.4, 0.0, 1.0)
