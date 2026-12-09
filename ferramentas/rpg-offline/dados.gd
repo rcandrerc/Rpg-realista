@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 53: qualidade)", [
+		"Cavalo: o balanço dela na sela agora acompanha as patas do cavalo (antes corria solto e desencontrava), e no galope ela se curva para a frente.",
+		"Desempenho: luta longa com as quatro armas e todas as habilidades conferida, sem efeito que fica para trás pesando o jogo.",
+	]],
 	["Novidades de 9 de dezembro (rodada 52: qualidade)", [
 		"Investida dos chefes para antes de pedra, árvore ou rio (antes atravessava tudo e podia parar dentro da água).",
 		"Monstro arremessado por golpe não voa mais através de pedra nem cai no rio.",

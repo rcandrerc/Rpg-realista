@@ -412,14 +412,17 @@ func _cavalgar(m: float, vel := -1.0) -> void:
 	cav_anim.speed_scale = v
 	tocar("idle", 0.2)
 	# o corpo acompanha o passo do cavalo
-	var ciclo: float = cav_anim.current_animation_length / maxf(0.01, v)
-	_passo = fmod(_passo + get_process_delta_time() / maxf(0.1, ciclo), 1.0)
+	# fase tirada da própria animação do cavalo: o pulo dela na sela cai junto com as patas (antes corria solto e desencontrava)
+	if cav_anim.current_animation_length > 0.01:
+		_passo = fmod(cav_anim.current_animation_position / cav_anim.current_animation_length, 1.0)
 	var amp := 0.0 if a == "Armature|Idle" else (0.025 if a == "Armature|Walk" else 0.07)
 	corpo.position.y = SELA + absf(sin(_passo * TAU * 2.0)) * amp
 	# pulo para a sela ao montar (sobe acima e assenta)
 	if _pulo_montar < 1.0:
 		corpo.position.y += sin(_pulo_montar * PI) * 0.55 - (1.0 - _pulo_montar) * 0.35
-	corpo.rotation.x = sin(_passo * TAU * 2.0) * amp * 0.6
+	# no galope ela se curva para a frente, como quem cavalga de verdade
+	_frente_gal = lerpf(_frente_gal, 0.22 if a == "Armature|Run" else (0.04 if a == "Armature|Walk" else 0.0), minf(1.0, get_process_delta_time() * 4.0))
+	corpo.rotation.x = sin(_passo * TAU * 2.0) * amp * 0.6 + _frente_gal
 	# sem curva, a inclinação volta ao meio
 	_inclina = lerpf(_inclina, 0.0, minf(1.0, get_process_delta_time() * 2.5))
 	cavalo.rotation.z = _inclina
@@ -432,6 +435,7 @@ func _cavalgar(m: float, vel := -1.0) -> void:
 	else:
 		corpo.position.z = 0.0
 
+var _frente_gal := 0.0
 # declive do chão sob o cavalo (radianos, + = subindo); suavizado
 var _rampa := 0.0
 func rampa_cavalo(ang: float) -> void:
