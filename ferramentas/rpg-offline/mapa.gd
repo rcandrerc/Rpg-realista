@@ -243,7 +243,7 @@ func ambiente(m: Dictionary, escuro := false) -> void:
 		env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if not escuro else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.45, 0.42) if escuro else Color(0.85, 0.82, 0.78)
-	env.ambient_light_energy = 0.55 if escuro else 0.45
+	env.ambient_light_energy = 0.42 if escuro else 0.45
 	env.ambient_light_sky_contribution = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.0 if escuro else (0.72 if float(m.get("neve", 0.0)) > 0.0 else 0.85)
@@ -2216,14 +2216,14 @@ func _sala(r: Rect2, grande: bool) -> void:
 		if k % 2 == 0 or grande:
 			var luz := OmniLight3D.new()
 			luz.light_color = Color(1.0, 0.6, 0.3)
-			luz.light_energy = 1.6
-			luz.omni_range = 11.0
+			luz.light_energy = 2.1
+			luz.omni_range = 12.0
 			luz.position = Vector3(c.x, 3.0, c.y)
 			luz.distance_fade_enabled = true
 			luz.distance_fade_begin = 26.0
 			luz.distance_fade_length = 6.0
 			add_child(luz)
-			tremular.append([luz, 1.6, randf() * 10.0])
+			tremular.append([luz, 2.1, randf() * 10.0])
 			var fogo := _chama()
 			fogo.position = Vector3(c.x, 2.6, c.y)
 			add_child(fogo)
