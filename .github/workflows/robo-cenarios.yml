@@ -1,0 +1,98 @@
+# Robôs de cenário (André 2026-12-09: "você vai criar um outro bot, um servidor à parte para fazer esses testes...
+# tudo igualzinho"). Numa máquina do GitHub: pega a cópia do mundo de HOJE do servidor de verdade (clãs, bases, níveis,
+# reputação, recrutas, baús), sem nada de pessoa, liga o servidor da main nela com os bots de verdade e põe os robôs de
+# cenário para jogar corridas inteiras (clã com ordens, as 6 dungeons...). Cada passo que trava entra no relatório com
+# onde, por quê e de quem é a culpa (robô, bot, servidor ou jogo). O robô mago do mundo de verdade segue como sempre.
+# Rodar agora: Actions > Robôs de cenário > Run workflow.
+name: Robôs de cenário
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # 06:17 de Brasília: o relatório fica pronto para a ronda das 9h
+  workflow_dispatch:
+    inputs:
+      cenarios:
+        description: 'Cenários, em ordem (cla, dungeons)'
+        default: 'cla,dungeons'
+      minutos:
+        description: 'Tempo máximo jogando (minutos)'
+        default: '300'
+
+permissions:
+  contents: read
+  actions: read   # baixar o personagem dos robôs da rodada de ontem (artefato robos-cenario)
+  id-token: write # o crachá OIDC que o servidor confere para entregar a cópia do mundo
+
+concurrency:
+  group: robo-cenarios
+  cancel-in-progress: false
+
+jobs:
+  jogar:
+    # Repositório PRIVADO: só numa vaga própria (variável RUNNER_CENARIOS); sem ela fica parado (não gasta a cota).
+    if: ${{ !github.event.repository.private || vars.RUNNER_CENARIOS != '' }}
+    runs-on: ${{ github.event.repository.private && (vars.RUNNER_CENARIOS || 'aethra-cenarios') || 'ubuntu-latest' }}
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Personagem dos robôs de ontem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=robos-cenario&per_page=1" | jq -r '.artifacts[0].id // empty') || true
+          if [ -n "${id:-}" ]; then
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o robos.zip && unzip -o -q robos.zip -d ontem && echo "personagem de ontem: artefato $id" || echo "sem o personagem de ontem"
+          else echo "primeira rodada: robôs começam do zero"; fi
+      - name: Cópia do mundo de hoje (cifrada só para esta máquina)
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$RUNNER_TEMP/mundo"
+          # a chave nasce e morre aqui: o servidor cifra a cópia com a pública, só esta máquina abre
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/k.pem" 2>/dev/null
+          openssl pkey -in "$RUNNER_TEMP/k.pem" -pubout -out "$RUNNER_TEMP/k.pub.pem"
+          tk=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=age-of-embers-robo" | jq -r .value)
+          echo "::add-mask::$tk"
+          jq -n --rawfile pub "$RUNNER_TEMP/k.pub.pem" '{pub: $pub}' > "$RUNNER_TEMP/pedido.json"
+          curl -sf --retry 3 --max-time 900 -X POST -H "Authorization: Bearer $tk" -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/pedido.json" https://163-176-80-126.sslip.io/teste/copia-mundo -o "$RUNNER_TEMP/copia.tar"
+          node --no-warnings ferramentas/robo-cenarios/abrir-copia.mjs "$RUNNER_TEMP/copia.tar" "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/mundo"
+          rm -f "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/copia.tar"
+          node --no-warnings ferramentas/robo-cenarios/preparar.mjs "$RUNNER_TEMP/mundo" ontem/robos.json
+      - name: Jogar os cenários
+        env:
+          CENARIOS: ${{ github.event.inputs.cenarios || 'cla,dungeons' }}
+          MINUTOS: ${{ github.event.inputs.minutos || '300' }}
+        run: |
+          mkdir -p saida
+          node --no-warnings ferramentas/robo-cenarios/rodar.mjs --dados "$RUNNER_TEMP/mundo" --cenarios "$CENARIOS" --minutos "$MINUTOS" --saida saida/relatorio-cenarios.json
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-cenarios-${{ github.run_id }}
+          path: |
+            saida/relatorio-cenarios.json
+            saida/relatorio-cenarios.md
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Guardar o personagem dos robôs (amanhã eles continuam daqui)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robos-cenario
+          path: saida/robos.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: ignore
+      - name: Apagar a cópia do mundo
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/mundo" "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/copia.tar"

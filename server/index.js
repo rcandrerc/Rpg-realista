@@ -3,6 +3,7 @@
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto'; // chave pública da cópia do mundo de teste (/teste/copia-mundo)
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import colyseus from 'colyseus';
@@ -1455,6 +1456,33 @@ app.get('/contas/copia-cifrada', async (req, res) => {
     res.set('Content-Type', 'application/x-tar').set('Cache-Control', 'no-store');
     res.sendFile(arquivo, (e) => { apagar(); if (e) { copiaT = 0; console.error('Falha ao mandar a cópia cifrada:', e.message); } });
   } catch (e) { copiaT = 0; console.error('Falha na cópia cifrada:', e.message); res.status(500).json({ erro: 'falhou' }); } // falhou: pode tentar de novo
+});
+// Cópia do MUNDO para o servidor de teste dos robôs (André 2026-12-09: "um outro bot, um servidor à parte... tudo
+// igualzinho"): o .github/workflows/robo-cenarios.yml liga, numa máquina do GitHub, uma cópia do jogo de hoje (clãs,
+// bases, níveis, reputação, recrutas, baús) e os robôs jogam corridas inteiras lá, com os bots de verdade. Só aquele
+// workflow da main (crachá OIDC, como a cópia acima), no máximo uma vez por hora. Ele manda uma chave pública RSA nova
+// a cada rodada (a privada nasce e morre na máquina dele); a cópia sai cifrada com ela e SEM nada de pessoa: e-mail,
+// conta Google, chave de IA, sessões, avisos do celular e conversas com a Cecília/Dário (server/copia-contas.js, teste).
+const MUNDO_TESTE_CAMINHO = '/.github/workflows/robo-cenarios.yml@refs/heads/main';
+let mundoTesteT = 0;
+app.post('/teste/copia-mundo', express.json({ limit: '8kb' }), async (req, res) => {
+  let vale = false;
+  try {
+    const { payload } = await jwtVerify(sessaoDe(req), chavesGithub, { issuer: 'https://token.actions.githubusercontent.com', audience: 'age-of-embers-robo' });
+    const ref = String(payload.job_workflow_ref), i = ref.indexOf('/.github/');
+    vale = String(payload.repository).toLowerCase() === ROBO_REPO && payload.ref === 'refs/heads/main' && i > 0 && ref.slice(0, i).toLowerCase() === ROBO_REPO && ref.slice(i) === MUNDO_TESTE_CAMINHO;
+  } catch { vale = false; }
+  if (!vale) return res.status(401).json({ erro: 'só o workflow dos robôs de cenário' });
+  if (!contas) return res.status(503).json({ erro: 'sem contas' });
+  let pub = '';
+  try { const k = crypto.createPublicKey(String(req.body?.pub || '')); if (k.asymmetricKeyType !== 'rsa' || k.asymmetricKeyDetails.modulusLength < 3072) throw new Error('fraca'); pub = k.export({ type: 'spki', format: 'pem' }); } catch { return res.status(400).json({ erro: 'chave pública RSA (3072+) inválida' }); }
+  if (Date.now() - mundoTesteT < 3600e3) return res.status(429).json({ erro: 'uma por hora' });
+  mundoTesteT = Date.now();
+  try {
+    const { arquivo, apagar } = await gerarCopia({ banco: path.join(contas.pasta, 'contas.db'), pastaDados: contas.pasta, chavePublica: pub, teste: true });
+    res.set('Content-Type', 'application/x-tar').set('Cache-Control', 'no-store');
+    res.sendFile(arquivo, (e) => { apagar(); if (e) { mundoTesteT = 0; console.error('Falha ao mandar a cópia do mundo de teste:', e.message); } });
+  } catch (e) { mundoTesteT = 0; console.error('Falha na cópia do mundo de teste:', e.message); res.status(500).json({ erro: 'falhou' }); }
 });
 // A pública Ed25519 que assina as cópias (o voltar-contas.sh confere com ela; fixe-a em ferramentas/servidor/).
 app.get('/contas/copia-assinatura.pub.pem', (_req, res) => {
