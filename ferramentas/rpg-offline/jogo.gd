@@ -5929,6 +5929,8 @@ var _fala_lugar := ""
 var _choveu_falou := false
 var _noite_falou := false
 var _vida_falou := false
+var _parada_pos := Vector3.ZERO
+var _parada_desde := 0.0
 func dizer(txt: String, forcar := false) -> void:
 	var t := agora()
 	if not forcar and t < _fala_y_prox:
@@ -5973,6 +5975,15 @@ func _comentarios(t: float, st: Dictionary) -> void:
 		if not lista.is_empty() and randf() < 0.7:
 			dizer(lista.pick_random(), true)
 		return
+	# parada um tempão: lembra a próxima missão (ajuda quem se perde)
+	if heroi.position.distance_to(_parada_pos) > 0.6 or t < em_luta_ate:
+		_parada_pos = heroi.position
+		_parada_desde = t
+	elif t - _parada_desde > 30.0 and not ui.aberto():
+		_parada_desde = t + 60.0
+		var mi := E.missao_atual()
+		if not mi.is_empty():
+			dizer("Próximo passo: " + String(mi.t).left(1).to_lower() + String(mi.t).substr(1), true)
 	if lugar != "mundo":
 		return
 	if chovendo() and not _choveu_falou:
