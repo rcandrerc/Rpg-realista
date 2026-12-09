@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 28)", [
 		"Tochas e fogueiras com fogo de verdade: chama com textura girando, em vez de bolinhas.",
+		"Na vila, um \"!\" dourado pula em cima do que tem coisa pronta: Quadro de Caçadas (prêmio, encomenda para entregar, expedição que voltou, cerco pronto), Horta para colher e giro grátis na Roda.",
 	]],
 	["Novidades de 9 de dezembro (rodada 27)", [
 		"Som ambiente: pássaros de dia nos campos, na floresta e na vila; vento na areia, na neve e no astral; ronco grave nas terras de lava e corrente de ar na masmorra. Segue o botão Efeitos sonoros do Menu.",

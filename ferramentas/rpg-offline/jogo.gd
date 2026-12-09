@@ -1212,6 +1212,7 @@ func _process(dt: float) -> void:
 	_camera_no_alvo(dt, t)
 	_fov_velocidade(dt)
 	_ambiente(dt)
+	_marcas_prontas(t)
 	_mover_camera(min(1.0, dt * 8.0))
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
@@ -6387,3 +6388,62 @@ func _brilho_pocao(cor: Color) -> void:
 	pt.emitting = true
 	efeitos.append({"no": pt, "vida": 1.4, "tipo": "fixo"})
 	_onda(Vector3(p.x, mapa.chao(p) + 0.05, p.z) if lugar != "masmorra" else p, 1.2, cor)
+
+# na vila, um "!" dourado pulando em cima do que tem coisa pronta: prêmio no Quadro de Caçadas
+# (caçada feita, encomenda que dá para entregar, expedição que voltou, cerco pronto), horta para colher, giro grátis na Roda
+var _marcas := {}
+var _marcas_t := 0.0
+func _marcas_prontas(t: float) -> void:
+	if lugar != "vila" or titulo:
+		return
+	if t >= _marcas_t:
+		_marcas_t = t + 1.0
+		var pronto := {}
+		var cac := false
+		for c in E.cacadas().get("lista", []):
+			if c.get("pego", false):
+				continue
+			if String(c.get("tipo", "")) == "entregar":
+				if E.qtd_total(String(c.alvo)) >= int(c.qtd):
+					cac = true
+			elif c.feito:
+				cac = true
+		for pid in E.s.get("pets", []):
+			if E.expedicao_pronta(String(pid)):
+				cac = true
+		if int(E.s.nivel) >= CERCO_NV and cerco_falta() <= 0 and cerco.is_empty():
+			cac = true
+		pronto["cacadas"] = cac
+		var hp_ok := false
+		for i in 6:
+			if E.horta_pronta(i):
+				hp_ok = true
+		pronto["horta"] = hp_ok
+		pronto["roda"] = E.roda_preco() == 0
+		for e in mapa.estacoes:
+			var id: String = e.id
+			if not pronto.has(id):
+				continue
+			var l: Label3D = _marcas.get(id)
+			if l == null or not is_instance_valid(l):
+				if not pronto[id]:
+					continue
+				l = Label3D.new()
+				l.text = "!"
+				l.font_size = 128
+				l.pixel_size = 0.008
+				l.outline_size = 24
+				l.modulate = Color(1.0, 0.82, 0.2)
+				l.outline_modulate = Color(0.25, 0.12, 0.02, 0.95)
+				l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				l.visibility_range_end = 45.0
+				var p0: Vector3 = e.pos
+				l.position = Vector3(p0.x, mapa.chao(p0) + {"cacadas": 4.1, "horta": 3.4, "roda": 4.5}.get(id, 3.6), p0.z)
+				l.set_meta("y0", l.position.y)
+				mapa.add_child(l)
+				_marcas[id] = l
+			l.visible = pronto[id]
+	for id in _marcas:
+		var l: Label3D = _marcas[id]
+		if is_instance_valid(l) and l.visible:
+			l.position.y = float(l.get_meta("y0")) + 0.18 * sin(t * 3.0)
