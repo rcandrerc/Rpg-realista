@@ -144,6 +144,38 @@ export function lugarQueMataBot(ctx, j, x, z) {
   const t = agoraBot(ctx), R = LUGAR_QUE_MATA;
   return L.some((q) => t - q.t < R.dura && Math.hypot(q.x - x, q.z - z) < R.raio);
 }
+
+// ---------- DESISTE DA REGIÃO (André 2026-12-09, opção B) ----------
+// O Thorvald (Geada Nv 81) morreu 25 vezes em 38 min (09/12, 05:57-06:35) na saída leste de Aurora, a 100 m do totem onde
+// renascia, pelos recrutas do Dário e do Leandro que trabalhavam ali. A volta para casa (BOT_MORTES) disparou no fim de
+// cada rodada de 3 ou 4 mortes, mas em casa ele voltava à vida normal e o campo do nível dele ficava ali do lado: 4 a 5
+// min depois morria de novo no mesmo lugar (7 rodadas). André 2026-12-09: "na quinta morte ele desistiria e iria fazer
+// outra coisa". Agora, quando a volta para casa dispara, todo bot também desiste da região onde caiu: por
+// DESISTE_REGIAO.dura ms, num círculo de DESISTE_REGIAO.raio m em volta do lugar da queda (o mesmo tamanho dos "campos
+// vizinhos" da revanche), ele não escolhe campo de caça (nem o do material pedido), lugar de coletar, pescar ou plantar,
+// nem viaja de totem para um totem lá dentro. Passar por dentro a caminho de outro lugar continua podendo; renascer
+// continua no totem mais perto. Até DESISTE_REGIAO.max regiões ao mesmo tempo; fica no corpo (j.desistiu) e vai no save
+// do bot (o servidor reinicia a cada merge e a desistência não pode sumir junto)
+export const DESISTE_REGIAO = { raio: 220, dura: 30 * 60e3, max: 4 };
+// as regiões que ainda valem (do corpo ou do save), sem lixo: [{ x, z, ate }]
+export function regioesValidasBot(v, t = Date.now()) {
+  return (Array.isArray(v) ? v : []).filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.z) && Number.isFinite(q.ate) && q.ate > t)
+    .slice(-DESISTE_REGIAO.max).map((q) => ({ x: q.x, z: q.z, ate: q.ate }));
+}
+// a volta para casa disparou (Simulacao, ao renascer): desiste da região em volta de (x, z), onde ele caiu
+export function desistirRegiaoBot(sim, j, x, z) {
+  if (!j?.bot || !Number.isFinite(x) || !Number.isFinite(z)) return;
+  const t = agoraBot(sim), L = (j.desistiu = regioesValidasBot(j.desistiu, t));
+  L.push({ x: Math.round(x), z: Math.round(z), ate: t + DESISTE_REGIAO.dura });
+  while (L.length > DESISTE_REGIAO.max) L.shift();
+  sim.amigosIa?.find((o) => o.amiga === j)?.guardarAmiga?.(); // já no save
+}
+// (x, z) fica numa região de que o bot desistiu, e o tempo ainda não passou
+export function regiaoDesistidaBot(ctx, j, x, z) {
+  const L = j?.desistiu; if (!L?.length) return false;
+  const t = agoraBot(ctx), R = DESISTE_REGIAO.raio;
+  return L.some((q) => q.ate > t && Math.hypot(q.x - x, q.z - z) < R);
+}
 // veio dentro de caverna (MINA.tunel): o covil da primeira sala é do nível da região. Com o ferro e o cristal só na zona PvP
 // (André 2026-12-03, dados.js MINAS_PVP) o veio de ferro da Gruta dos Juncos virou o 2º mais perto do Juncal: bot abaixo do
 // nível do covil não entra lá para minerar (morria em loop); acima vai como qualquer jogador. Vale para todo bot.

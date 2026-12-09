@@ -2,13 +2,13 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "08/12: funções de bot fora do amiga.js (André liberou no chat 12:42)",
+  "nota": "Opção B do Thorvald (OK do André 09/12 09:48 e 09:56): desiste da região de 220 m por 30 min depois de 5 quedas; a desistência do campo do clã volta do save; a encomenda de material respeita as duas",
   "arquivos": {
-    "shared/regra-bot.js": "553f85c060fad4fca8fdcff0d7e6b713e0aad6b1d38743c54f9c0df92a1e82d0",
-    "shared/amiga.js": "e3b3001385b8ce628f14b508331e18ce3ada8fce18c70d42859f40e10d14a27c",
+    "shared/regra-bot.js": "20bceb45118756026a7ea9bba3a93c52a08917b6a45fc825f5c26e50d1da08db",
+    "shared/amiga.js": "2d6ad47d57b02d4badb151088fad301638512144d82453337ec41d84ce5b7a02",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
-    "shared/revanche.js": "20547126ec9a541f78ac69238c6f38173fd1e289b291b32eed9b299b5d261cba",
+    "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
     "server/ia-amiga.js": "2d5eda3d82ab818e6b61dc502c35586cba200939f2c5a6f4f224d93ffb94151c",
     "ferramentas/testes/regra-unica-bots.mjs": "2851c9859c3cdad8ed97008a6123696d4e813ff2ce38a1236fa494b4690a2b90",
     "ferramentas/testes/trava-cerebro-unico.mjs": "a74c1b9840185c586a44584d81cd75b7f18a0b920af04930a2a10a7a6c0da8ec",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "545leZinJcTRIho30f0sh9SEivFZmfLYnFG2g5OcTbIRIgDkkySZdc8fC3E6Ih0i440nHchxu12/SjaCyxi4Aw==",
-  "assinaturaFuncoes": "oThS6ux1scRnKG+LjA6+D/1wzC7l9qx0s7HCUcTwP0MSibmV56fURcUOsrVj/MxVktqFBqkVKMtrGeWXd+g9Cw=="
+  "assinatura": "FDwZmLrWG6dUZwznLL1OPa1Ot0nvGIyOvueSUmLukzEkqXhGCanj6chNCFOSRweuddhT+l8P3WftvRTKEaKIDQ==",
+  "assinaturaFuncoes": "xxhU4mgQ8JQ0feFQ/Zmsk3rg7EVdmc0jVPRUto5UfAuBBcxlCVNu+CJgRNmUGeJzmCm9V/2cAEIk1aZGX6tQBw=="
 }
