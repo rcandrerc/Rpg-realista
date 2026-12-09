@@ -1037,6 +1037,7 @@ func recurso(tipo_r: String, t: int, pos: Vector3) -> void:
 
 # ================= VILA =================
 func montar_vila() -> void:
+	chamines = []
 	tipo = "vila"
 	tam = 140.0
 	N = 70
@@ -1580,6 +1581,53 @@ class Bicho extends Node3D:
 		if anim and anim.current_animation != "Walk" and anim.has_animation("Walk"):
 			anim.play("Walk", 0.2)
 
+# chaminé: o ponto mais alto do prédio, se for estreito (o cume do telhado é comprido e fica de fora)
+var chamines: Array = []
+static var _chamine_cache := {}
+func _chamine_local(nome: String, orig: Node3D):
+	if _chamine_cache.has(nome):
+		return _chamine_cache[nome]
+	# a chaminé é de pedra/tijolo e passa da altura do beiral; o telhado é o ponto mais alto
+	var pedra := PackedVector3Array()
+	var ymax := -1e9
+	for mi in orig.find_children("*", "MeshInstance3D", true, false):
+		var ms: Mesh = (mi as MeshInstance3D).mesh
+		if ms == null:
+			continue
+		var t: Transform3D = _transf_ate(mi as Node3D, orig)
+		for sf in ms.get_surface_count():
+			var mt = ms.surface_get_material(sf)
+			var mn := String(mt.resource_name) if mt else ""
+			var e_pedra := mn.contains("Brick") or mn.contains("Pedra") or mn.contains("Rock")
+			var arr := ms.surface_get_arrays(sf)
+			for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var w := t * v
+				ymax = maxf(ymax, w.y)
+				if e_pedra:
+					pedra.append(w)
+	var res = null
+	var bb := AABB()
+	var nq := 0
+	var topo := -1e9
+	for q in pedra:
+		if q.y > ymax - 1.4:
+			bb = AABB(q, Vector3.ZERO) if nq == 0 else bb.expand(q)
+			nq += 1
+			topo = maxf(topo, q.y)
+	if nq > 0 and bb.size.x < 1.8 and bb.size.z < 1.8:
+		res = Vector3(bb.get_center().x, topo, bb.get_center().z)
+	_chamine_cache[nome] = res
+	return res
+
+func _transf_ate(no: Node3D, raiz: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var c: Node = no
+	while c and c != raiz:
+		if c is Node3D:
+			t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
+
 func _predio(vilas: Node, nome: String, pos: Vector3, giro: float, raio: float) -> void:
 	var orig: Node = vilas.find_child(nome, false, false)
 	if orig == null:
@@ -1590,6 +1638,9 @@ func _predio(vilas: Node, nome: String, pos: Vector3, giro: float, raio: float) 
 	n.position = Vector3(pos.x, altura(pos.x, pos.z) - 0.05, pos.z)
 	n.rotation.y = giro
 	solidos.append([Vector2(pos.x, pos.z), raio])
+	var ch = _chamine_local(nome, orig as Node3D) if (nome.contains("casa") or nome.contains("sobrado") or nome.contains("forja") or nome.contains("pousada")) else null
+	if ch != null:
+		chamines.append(n.transform * (ch as Vector3))
 
 func _lampiao(vilas: Node, pos: Vector3) -> void:
 	var orig: Node = vilas.find_child("poste", false, false)

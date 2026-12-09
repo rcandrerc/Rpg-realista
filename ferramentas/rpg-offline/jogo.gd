@@ -430,6 +430,7 @@ func _clima() -> void:
 	clima.position = heroi.position + Vector3(0, 3, 0)
 	_criar_vagalumes()
 	_criar_borboletas()
+	_criar_fumacas()
 
 # folha caindo: elipse pontuda com nervura, desenhada uma vez (tons variam pela cor da partícula)
 var _folha_tex: ImageTexture
@@ -455,6 +456,28 @@ func _tex_folha() -> Texture2D:
 	return _folha_tex
 
 # vaga-lumes: à noite, nos campos, na floresta e na vila
+# fumaça saindo das chaminés da vila (sobe devagar e vai com o vento)
+func _criar_fumacas() -> void:
+	if lugar != "vila" or E.graficos() == 0:
+		return
+	for c in mapa.chamines:
+		var pt := _fx_part("smoke_04", Color(0.55, 0.53, 0.52, 0.9), 16, 6.0, 1.6, 0.6, Vector3(0.22, 0.32, 0.08), 12.0, false)
+		pt.one_shot = false
+		pt.explosiveness = 0.0
+		pt.randomness = 0.5
+		pt.damping_min = 0.05
+		pt.damping_max = 0.15
+		pt.preprocess = 6.0
+		pt.scale_amount_min = 0.7
+		pt.scale_amount_max = 1.2
+		var curva := Curve.new()
+		curva.add_point(Vector2(0, 0.35))
+		curva.add_point(Vector2(1, 1.0))
+		pt.scale_amount_curve = curva
+		mapa.add_child(pt)
+		pt.global_position = (c as Vector3) + Vector3(0, 0.25, 0)
+		pt.emitting = true
+
 # borboletas de dia nos campos e na vila (somem à noite e na chuva)
 var borboletas: GPUParticles3D
 func _criar_borboletas() -> void:
