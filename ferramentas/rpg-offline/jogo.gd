@@ -1749,7 +1749,7 @@ func habilidade(i: int) -> void:
 				som("esp_corte_forte_2"))
 			_agendar(hab.em(1.33), func():
 				var c := heroi.position + _frente() * 1.8
-				_golpe_cone(st.atk * 2.8, 3.6, 70.0, true, true)
+				_golpe_cone(st.atk * 2.8, 3.6, 70.0, true, true, 0.0, 1.0, 1.3) # descrição promete atordoar
 				_impacto(c, Color(1.0, 0.75, 0.35), 2.6)
 				som("esp_esmagar")
 				_parar(0.07))
@@ -1816,7 +1816,7 @@ func habilidade(i: int) -> void:
 			var hab := _hab_anim("estocada", 0.45, 1.45)
 			var ini := heroi.position
 			var f := _frente()
-			var fim: Vector3 = mapa.limitar(ini + f * 7.0, 0.35)
+			var fim: Vector3 = _trajeto_livre(ini, f, 7.0)
 			_agendar(hab.em(0.62), func():
 				som("esp_estocada_1")
 				invencivel_ate = max(invencivel_ate, agora() + 0.3)
@@ -1988,7 +1988,7 @@ func habilidade(i: int) -> void:
 			var hab := _hab_anim("gs_cabo", 0.15, 1.2)
 			var ini := heroi.position
 			var f := _frente()
-			var fim: Vector3 = mapa.limitar(ini + f * 6.0, 0.35)
+			var fim: Vector3 = _trajeto_livre(ini, f, 6.0)
 			_agendar(hab.em(0.3), func():
 				som("q_salto_1", 0.8)
 				invencivel_ate = max(invencivel_ate, agora() + 0.35)
@@ -2781,7 +2781,7 @@ func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
 					_bater(m, q, false, false))
 	if pd.has("geada") and m.vivo() and not m.chefe and randf() < 0.12 * int(pd.geada):
 		m.atordoado_ate = maxf(m.atordoado_ate, t + 1.5)
-		m.tonto_ate = m.atordoado_ate
+		m.lento_ate = maxf(m.lento_ate, t + 2.5) # congelado: fica azul-gelo (estrelinhas são de pancada)
 		_numero(m.position + Vector3(0, m.altura_cabeca() + 0.4, 0), "Congelado!", Color(0.6, 0.85, 1.0), 0.9)
 		_particulas(m.position + Vector3(0, m.altura_cabeca() * 0.5, 0), Color(0.7, 0.9, 1.0), 12, 2.0, 0.5, 0.12, 0.0, 80.0)
 	if pd.has("trovao") and crit:
@@ -2796,7 +2796,7 @@ func _poderes_golpe(m: Monstro, base: float, crit: bool) -> void:
 		if n > 0:
 			som("q_raio_1", randf_range(1.0, 1.2))
 
-func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true, exec_frac := 0.0, exec_mult := 1.0) -> void:
+func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos := true, exec_frac := 0.0, exec_mult := 1.0, atordoa := 0.0) -> void:
 	var f := _frente()
 	var acertou := false
 	for m in monstros:
@@ -2814,9 +2814,26 @@ func _golpe_cone(base: float, alcance: float, ang: float, forte := false, todos 
 			_bater(m, base * exec_mult, forte)
 		else:
 			_bater(m, base, forte)
+		if atordoa > 0.0 and m.vivo():
+			m.atordoado_ate = maxf(m.atordoado_ate, agora() + atordoa * (0.4 if m.chefe else 1.0))
+			m.tonto_ate = m.atordoado_ate
 		acertou = true
 	if acertou:
 		_tremer(0.06 if not forte else 0.12)
+
+# avanço em linha (estocada, investida): para antes da primeira pedra, árvore, parede ou água funda
+# (antes só a chegada era conferida e ela atravessava o que tivesse no meio)
+func _trajeto_livre(ini: Vector3, f: Vector3, dist: float) -> Vector3:
+	var ok := mapa.limitar(ini, 0.35)
+	var d := 0.3
+	while d <= dist + 0.001:
+		var p := ini + f * d
+		var q := mapa.limitar(p, 0.35)
+		if Vector2(q.x - p.x, q.z - p.z).length() > 0.05 or mapa.funda(q):
+			break
+		ok = q
+		d += 0.3
+	return ok
 
 func _golpe_area(c: Vector3, r: float, base: float) -> void:
 	for m in monstros:

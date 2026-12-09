@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 50: qualidade)", [
+		"Golpe Poderoso agora atordoa, como a descrição promete (chefe fica tonto por menos tempo).",
+		"Estocada Relâmpago e Investida param antes de pedra, árvore, parede ou água funda. Antes ela atravessava o que estivesse no meio do caminho.",
+		"Poder Geada: o monstro congelado fica azul-gelo em vez de mostrar as estrelinhas de tonto.",
+	]],
 	["Novidades de 9 de dezembro (rodada 49: qualidade)", [
 		"Monstro congelado pela Nova Gélida fica azul-gelo e ataca mais devagar; monstro envenenado pelas adagas fica verde enquanto o veneno age.",
 		"Golpe Fatal: a execução (10 vezes o ataque) vale para cada monstro abaixo de 35% de vida que o corte pegar. Antes valia para todos quando o alvo estava fraco, e o aviso aparecia mesmo errando.",
