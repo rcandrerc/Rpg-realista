@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Os cordões de bandeirinhas da praça ganharam lanterninhas de papel que acendem à noite.",
 		"A Yukmei agora comenta o que acontece: chega num mundo novo, começa a chover, anoitece, a vida fica baixa, sobe de nível, cai item raro ou a terra treme.",
 		"Nas Colinas do Moinho (Campos de Aurora) agora há moinhos de vento de pedra com as pás girando (mais rápido no temporal).",
+		"No Abismo Etéreo, fendas brilhantes rasgam o chão e soltam faíscas do Véu.",
 	]],
 	["Novidades de 9 de dezembro (rodada 37)", [
 		"Nas Terras Vulcânicas, de vez em quando a terra treme: o chão ronca, a tela sacode e pedras e poeira pulam do chão.",

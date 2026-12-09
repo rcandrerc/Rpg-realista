@@ -5962,8 +5962,10 @@ func _comentarios(t: float, st: Dictionary) -> void:
 			_balao_y.visible = false
 	if titulo or heroi.morto or lugar == "masmorra" or not cerco.is_empty():
 		return
+	if t - _chegou_em < 6.5:
+		return
 	var aqui := "vila" if lugar == "vila" else "%s%d" % [lugar, tier]
-	if aqui != _fala_lugar and t - _chegou_em > 6.5:
+	if aqui != _fala_lugar:
 		_fala_lugar = aqui
 		_choveu_falou = false
 		_noite_falou = false

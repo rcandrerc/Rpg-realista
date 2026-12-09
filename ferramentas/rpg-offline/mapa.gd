@@ -2075,6 +2075,7 @@ func montar_mundo(t: int) -> void:
 	_otimizar(90.0)
 	if m.id == "abismo":
 		_ilhas_flutuantes()
+		_fendas()
 	if m.id == "aurora":
 		_moinhos()
 	_gerar_minimapa()
@@ -2106,6 +2107,83 @@ func _moinhos() -> void:
 			break
 		if feitos >= 2:
 			break
+
+# Abismo Etéreo: fendas no chão que brilham e soltam faíscas do Véu subindo
+func _fendas() -> void:
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.vertex_color_use_as_albedo = true
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mp := StandardMaterial3D.new()
+	mp.albedo_texture = load("res://texturas/fx/star_06.png")
+	mp.albedo_color = Color(0.55, 0.95, 1.0, 0.9)
+	mp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mp.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var qp := QuadMesh.new()
+	qp.size = Vector2(0.22, 0.22)
+	qp.material = mp
+	var r := RandomNumberGenerator.new()
+	r.seed = 909
+	for k in 16:
+		var q := _ponto_livre(20.0, 3.0, 0.15)
+		if q == Vector2.INF:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var dir := Vector2(1, 0).rotated(r.randf() * TAU)
+		var L := r.randf_range(5.0, 10.0)
+		var n := 9
+		var pts: Array[Vector3] = []
+		for i in n + 1:
+			var t := float(i) / n
+			var c := q + dir * (t - 0.5) * L + dir.orthogonal() * r.randf_range(-0.45, 0.45)
+			pts.append(Vector3(c.x, altura(c.x, c.y) + 0.04, c.y))
+		for i in n:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var t0 := float(i) / n
+			var t1 := float(i + 1) / n
+			var w0 := sin(t0 * PI) * 0.35 + 0.03
+			var w1 := sin(t1 * PI) * 0.35 + 0.03
+			var o := Vector3(-dir.y, 0, dir.x)
+			# miolo claro e borda roxa escura
+			for camada in [[1.0, Color(0.3, 0.12, 0.45)], [0.45, Color(0.75, 1.0, 1.0)]]:
+				var f: float = camada[0]
+				var cor: Color = camada[1]
+				var y := Vector3(0, 0.01 if f < 1.0 else 0.0, 0)
+				for v in [a - o * w0 * f + y, a + o * w0 * f + y, b + o * w1 * f + y, a - o * w0 * f + y, b + o * w1 * f + y, b - o * w1 * f + y]:
+					st.set_color(cor)
+					st.add_vertex(v)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = mt
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 70.0
+		add_child(mi)
+		var pt := CPUParticles3D.new()
+		pt.mesh = qp
+		pt.amount = [8, 12, 18][Est.graficos()]
+		pt.lifetime = 2.6
+		pt.local_coords = false
+		pt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		pt.emission_box_extents = Vector3(L * 0.4, 0.05, 0.2)
+		pt.direction = Vector3.UP
+		pt.spread = 10.0
+		pt.initial_velocity_min = 0.5
+		pt.initial_velocity_max = 1.2
+		pt.gravity = Vector3(0, 0.2, 0)
+		var cv := Curve.new()
+		cv.add_point(Vector2(0, 0.3))
+		cv.add_point(Vector2(0.3, 1.0))
+		cv.add_point(Vector2(1, 0.0))
+		pt.scale_amount_curve = cv
+		pt.visibility_range_end = 55.0
+		add_child(pt)
+		pt.position = Vector3(q.x, altura(q.x, q.y) + 0.1, q.y)
+		pt.rotation.y = -atan2(dir.y, dir.x)
+		pt.emitting = true
 
 # Abismo Etéreo: ilhas de pedra flutuando no céu (a região "Ilhas Flutuantes"), subindo e descendo devagar
 func _ilhas_flutuantes() -> void:
