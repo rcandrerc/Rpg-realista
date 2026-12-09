@@ -340,16 +340,27 @@ async function garantirCampo() {
 // os dois com a vida abaixo do máximo (cura e poção não saem de vida cheia): espera os bichos baterem, sem revidar
 async function feridos() { lutarB(false); await garantirCampo(); await esperar(4000); /* a recarga da tentativa anterior */ await esperarAte(async () => { const q = await estado(); return q.A.vida < q.A.vidaMax * 0.95 && q.B.vida < q.B.vidaMax * 0.95; }, 25e3, 400); }
 // Cura (o botão de baixo do golpe): os dois tomam dano na luta; quanto cada um curou e se entrou em recarga
+// O golpe do monstro dá um tranco de ~1 s no herói (A.hit) e o toque nesse meio se perde: o servidor só guarda o toque
+// que chega faltando menos de 0,5 s (simulacao.js usarHabilidadeDe). Ronda de 2026-12-09: a Cura "não saía" havia 3 dias
+// porque o robô tocava uma vez só, no meio do tranco (reproduzido: o Gêmeo Jogo com trava 1,07 s na hora do toque).
+// Como o dedo, cada um toca de novo até a Cura entrar na recarga (até 6 toques, a cada 0,5 s); quantos toques foi, na nota
 async function testeCura() {
   await feridos();
   const s0 = await estado(), desde = seq;
   const naTela = await tem('.habLeve button.cura');
-  if (naTela) await clicar('.habLeve button.cura', 1500);
-  mandarB('habilidade', 9);
+  const saiu = (j, t) => Object.keys(j.cds).some((k) => /cura/.test(k) && j.cds[k] > t);
+  let toquesA = 0, toquesB = 0;
+  for (let k = 0; k < 6; k++) {
+    const q = await estado(), fezA = !naTela || saiu(q.A, q.tempo), fezB = saiu(q.B, q.tempo);
+    if (fezA && fezB) break;
+    if (!fezA) { toquesA++; await clicar('.habLeve button.cura', 400); }
+    if (!fezB) { toquesB++; mandarB('habilidade', 9); }
+    await esperar(500);
+  }
   await esperar(1500);
   const s = await estado();
-  const r = (j0, j) => ({ curou: Math.round(j.vida - j0.vida), gastouMana: Math.round(j0.mana - j.mana) > 0, recarga: Object.keys(j.cds).some((k) => /cura/.test(k) && j.cds[k] > s.tempo) });
-  anotar('Cura', { A: { botaoNaTela: naTela, ...r(s0.A, s.A) }, B: { botaoNaTela: true, ...r(s0.B, s.B) }, ignora: ['curou'], nota: `vida antes: leve ${Math.round(s0.A.vida)}/${Math.round(s0.A.vidaMax)}, jogo ${Math.round(s0.B.vida)}/${Math.round(s0.B.vidaMax)}` });
+  const r = (j0, j) => ({ curou: Math.round(j.vida - j0.vida), gastouMana: Math.round(j0.mana - j.mana) > 0, recarga: saiu(j, s.tempo) });
+  anotar('Cura', { A: { botaoNaTela: naTela, ...r(s0.A, s.A) }, B: { botaoNaTela: true, ...r(s0.B, s.B) }, ignora: ['curou'], nota: `vida antes: leve ${Math.round(s0.A.vida)}/${Math.round(s0.A.vidaMax)}, jogo ${Math.round(s0.B.vida)}/${Math.round(s0.B.vidaMax)}; toques até sair: leve ${toquesA}, jogo ${toquesB}` });
 }
 
 // tocar no monstro no mapa e no Atacar (o leve anda até ele) x andar até o monstro pelo joystick do jogo
