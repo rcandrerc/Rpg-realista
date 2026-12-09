@@ -71,6 +71,9 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 45: qualidade)", [
+		"Vila: as bandeirolas da praça somem em pontilhado quando a câmera passa por elas (antes uma bandeirinha gigante tampava a tela).",
+	]],
 	["Novidades de 9 de dezembro (rodada 44: qualidade)", [
 		"Textos não se atropelam mais: com a faixa grande (chefe, conquista, nível) o nome do lugar fica menor logo abaixo dela, e aviso comprido à esquerda quebra em duas linhas em vez de invadir o meio da tela.",
 		"Masmorra: quando a câmera mostra o chefe por cima do ombro, ela não atravessa mais a parede, e pilar ou barril na frente some.",

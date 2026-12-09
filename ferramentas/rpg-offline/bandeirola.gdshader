@@ -10,6 +10,12 @@ void vertex() {
 }
 
 void fragment() {
+	// perto da câmera some em pontilhado (a corda passa na altura da câmera e a bandeirinha tampava a tela)
+	float perto = smoothstep(1.8, 4.5, length(VERTEX));
+	float h = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+	if (h > perto) {
+		discard;
+	}
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.85;
 	BACKLIGHT = COLOR.rgb * 0.45;
