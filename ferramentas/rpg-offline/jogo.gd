@@ -370,6 +370,9 @@ func _clima() -> void:
 	pm.angular_velocity_max = 90.0 if tipo == "folhas" else 0.0
 	pm.scale_min = 0.6
 	pm.scale_max = 1.3
+	if tipo == "folhas":
+		pm.hue_variation_min = -0.06
+		pm.hue_variation_max = 0.04
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1, 1, 1, 0))
 	fade.set_color(1, Color(1, 1, 1, 0))
@@ -387,14 +390,46 @@ func _clima() -> void:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
+	# formato de verdade: folha recortada; neve, pólen e brasas redondos e macios
+	if tipo == "folhas":
+		mat.albedo_texture = _tex_folha()
+		q.size = Vector2(1.0, 0.6) * float(cfg.tam) * 1.6
+	else:
+		mat.albedo_texture = _tex_fx("circle_05")
+		q.size = Vector2.ONE * float(cfg.tam) * 2.0
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if float(cfg.brilho) > 0.0:
 		mat.emission_enabled = true
 		mat.emission = Color(cfg.cor.r, cfg.cor.g, cfg.cor.b)
 		mat.emission_energy_multiplier = cfg.brilho
+		mat.emission_texture = mat.albedo_texture
 	q.material = mat
 	clima.draw_pass_1 = q
 	clima.position = heroi.position + Vector3(0, 3, 0)
 	_criar_vagalumes()
+
+# folha caindo: elipse pontuda com nervura, desenhada uma vez (tons variam pela cor da partícula)
+var _folha_tex: ImageTexture
+func _tex_folha() -> Texture2D:
+	if _folha_tex:
+		return _folha_tex
+	var im := Image.create(64, 40, false, Image.FORMAT_RGBA8)
+	for y in 40:
+		for x in 64:
+			var u := (x - 32.0) / 30.0
+			var v := (y - 20.0) / 17.0
+			var larg := (1.0 - u * u) * (0.85 + 0.15 * u)
+			var dentro := absf(v) < larg
+			if not dentro:
+				continue
+			var borda := clampf((larg - absf(v)) * 6.0, 0.0, 1.0)
+			var tom := 0.82 + 0.18 * (1.0 - absf(v) / maxf(larg, 0.01))
+			if absf(v) < 0.06 and absf(u) < 0.95:
+				tom = 1.15
+			im.set_pixel(x, y, Color(tom, tom, tom * 0.9, borda))
+	im.generate_mipmaps()
+	_folha_tex = ImageTexture.create_from_image(im)
+	return _folha_tex
 
 # vaga-lumes: à noite, nos campos, na floresta e na vila
 var vagalumes: GPUParticles3D
