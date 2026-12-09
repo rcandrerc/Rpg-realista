@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Na chuva, os pingos espirram no chão em volta da Yukmei e cada passo levanta água do chão encharcado.",
 		"Golpe crítico agora tem estrela dourada, faíscas e um tranco rápido no tempo, para sentir o impacto.",
 		"Parada dentro d'água, a Yukmei solta marolas em volta das pernas.",
+		"À noite, grilos cantam nos Campos, nas florestas e na vila.",
 	]],
 	["Novidades de 9 de dezembro (rodada 34)", [
 		"A Yukmei vira a cabeça para olhar o monstro que ela enfrenta, e também bichos e moradores que chegam perto.",

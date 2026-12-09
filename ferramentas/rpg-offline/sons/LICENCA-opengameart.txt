@@ -29,3 +29,8 @@ amb_trovao.ogg (trovão nas tempestades)
   "Rain (long) + thunder", autor wuxiascrub — trecho do trovão (a partir de 20,8 s), em mono
   https://opengameart.org/content/rain-long-thunder  — Licença: CC0
   (original no New-Game-Anime-fontes, sons/opengameart/wuxiascrub-trovao)
+
+amb_grilos.ogg (grilos à noite)
+  "Crickets Ambient Noise (Loopable)", autor Wolfgang_ — crickets-oneloop.mp3 em mono
+  https://opengameart.org/content/crickets-ambient-noise-loopable  — Licença: CC0
+  (original no New-Game-Anime-fontes, sons/opengameart/wolfgang-grilos)

@@ -7027,7 +7027,7 @@ func tocar_tela(p: Vector2) -> void:
 var _amb := {}
 func _ambiente(dt: float) -> void:
 	if _amb.is_empty():
-		for n in ["passaros", "vento", "chuva"]:
+		for n in ["passaros", "vento", "chuva", "grilos"]:
 			var st: AudioStreamOggVorbis = load("res://sons/amb_%s.ogg" % n)
 			st.loop = true
 			var p := AudioStreamPlayer.new()
@@ -7062,14 +7062,19 @@ func _ambiente(dt: float) -> void:
 	var alvo_c := 0.0
 	if lugar != "masmorra" and mapa and mapa.molha:
 		alvo_c = clampf(mapa.chuva, 0.0, 1.0) * 0.85
+	# grilos nas noites dos campos, florestas e da vila (Wolfgang_, CC0)
+	var alvo_g := 0.0
+	if noite and lugar != "masmorra" and (lugar == "vila" or tier in [0, 1, 5]) and not chovendo():
+		alvo_g = 0.6
 	if ui.aberto():
 		alvo_p *= 0.6
 		alvo_v *= 0.6
 		alvo_c *= 0.6
+		alvo_g *= 0.6
 	for n in _amb:
 		var a: Dictionary = _amb[n]
 		var p: AudioStreamPlayer = a.p
-		var alvo: float = ({"passaros": alvo_p, "vento": alvo_v, "chuva": alvo_c}[n]) if ligado else 0.0
+		var alvo: float = ({"passaros": alvo_p, "vento": alvo_v, "chuva": alvo_c, "grilos": alvo_g}[n]) if ligado else 0.0
 		a.lin = move_toward(float(a.lin), alvo, dt * 0.35)
 		if a.lin <= 0.001:
 			if p.playing:
