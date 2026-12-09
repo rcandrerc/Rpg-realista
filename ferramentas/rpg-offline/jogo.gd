@@ -5964,6 +5964,9 @@ func _bandos(t: float) -> void:
 		return
 	if tier == 4 or tier == 4 or mapa.noite > 0.55 or mapa.chuva > 0.4:
 		return
+	if tier == 2 and lugar == "mundo" and randf() < 0.6:
+		_urubus()
+		return
 	_soltar_bando()
 
 # ================= peixes pulando nos rios e lagos (Quaternius Lowpoly Animated Fish, CC0) =================
@@ -6205,6 +6208,44 @@ func _soltar_bando(ja_perto := false, so_malha := false) -> void:
 	tw.tween_property(bando, "position", centro + dir * 75.0, 150.0 / randf_range(8.0, 11.0))
 	tw.tween_callback(bando.queue_free)
 var _trovao_p: AudioStreamPlayer
+
+# urubus rodando alto no céu do Deserto, planando quase sem bater as asas
+var _mat_urubu: ShaderMaterial
+func _urubus() -> void:
+	_soltar_bando(false, true)
+	if _mat_urubu == null:
+		_mat_urubu = ShaderMaterial.new()
+		_mat_urubu.shader = load("res://passaro.gdshader")
+		_mat_urubu.set_shader_parameter("bate", 2.2)
+		_mat_urubu.set_shader_parameter("cor", Color(0.1, 0.07, 0.06))
+	var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam_yaw + randf_range(-0.35, 0.35))
+	var d := randf_range(28.0, 42.0)
+	var c := heroi.position + fw * d
+	c.y = heroi.position.y + 12.0 + d * 0.15
+	var piv := Node3D.new()
+	mapa.add_child(piv)
+	piv.position = c
+	var n := randi_range(2, 4)
+	for i in n:
+		var braco := Node3D.new()
+		piv.add_child(braco)
+		braco.rotation.y = i * TAU / n + randf_range(-0.4, 0.4)
+		braco.position.y = randf_range(-1.5, 1.5)
+		var mi := MeshInstance3D.new()
+		mi.mesh = _malha_passaro
+		mi.material_override = _mat_urubu
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(randf_range(7.0, 11.0), 0, 0)
+		mi.rotation.z = 0.6
+		mi.scale = Vector3.ONE * randf_range(1.7, 2.1)
+		mi.set_instance_shader_parameter("fase", randf() * TAU)
+		braco.add_child(mi)
+	var vida := randf_range(40.0, 60.0)
+	var tw: Tween = piv.create_tween()
+	tw.tween_property(piv, "rotation:y", vida / 14.0 * TAU, vida)
+	var tw2: Tween = piv.create_tween()
+	tw2.tween_property(piv, "position", c + fw * 25.0 + Vector3(0, 12.0, 0), vida).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw2.tween_callback(piv.queue_free)
 
 # raio riscando o céu longe (fita em zigue-zague virada para a câmera, com galhos), pisca e some
 func _raio_no_ceu() -> void:
