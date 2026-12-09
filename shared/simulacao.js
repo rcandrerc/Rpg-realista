@@ -17,7 +17,7 @@ export { foraDaGrade };
 const foraDoMundo = (x, z, y) => foraDaGrade(x, z) && !pertoDaDungeon(x, z, (y || 0) + 0.3);
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
-import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
+import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
 import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
@@ -650,8 +650,9 @@ export class Simulacao {
   // Saiu do jogo longe da vila: entra de volta no mesmo lugar. Só a morte (ou o Voltar para a vila) leva para a praça.
   nascerOndeSaiu(j) {
     const q = j.prog.pos; if (!q) return;
+    if (this.nascerNaAgua(j, q)) return;
     const chao = this.terreno.altura(q.x, q.z, q.y + 0.3); // dentro de casa: o piso, não o telhado de cima (André 2026-11-05)
-    if (!dentroDoMapa(this.mapa, q.x, q.z) || q.y < chao - 0.6 || q.y > chao + ORCAMENTO.altura) { delete j.prog.pos; return; } // o mapa mudou: vila
+    if (!(dentroDoMapa(this.mapa, q.x, q.z) || naCais(this.mapa, q.x, q.z)) || q.y < chao - 0.6 || q.y > chao + ORCAMENTO.altura) { delete j.prog.pos; return; } // o mapa mudou: vila
     if (zonaFechadaEm(j.prog, q.x, q.z)) { delete j.prog.pos; return; } // saiu numa zona que agora está na névoa: vila
     Object.assign(j, { x: q.x, y: Math.max(q.y, chao), z: q.z, ry: q.ry, chao: q.y - chao < 0.15 });
     // saiu do jogo lá dentro da caverna (já tinha usado o passe): volta lá dentro com a entrada valendo
@@ -662,6 +663,22 @@ export class Simulacao {
       const G = this.dungeonEm(j.x, j.z, j.y);
       if (G) { const A = G.T.amostras, a = A[Math.max(0, Math.min(A.length - 1, Math.round((G.porta - 4) / (G.T.def?.passo || 1))))]; Object.assign(j, { x: a.x, z: a.z, y: this.terreno.altura(a.x, a.z, a.y + 1), chao: true }); }
     }
+  }
+  // saiu (ou o servidor reiniciou: todo merge) no mar ou no lago (André 2026-12-09: "estava com os packs nas costas, em
+  // cima do mercante, e aí reiniciou o servidor, fui parar na Vila da Clareira"). O mar fica fora da terra do mapa e o
+  // convés fica muito acima do fundo, então a conta de baixo mandava para a vila. Agora: em cima do próprio navio (que
+  // ficou estacionado ali, transporte.js progParaSalvar), volta no convés; na água sem navio (barquinho volta para a
+  // mochila), volta nadando ali. true = já pôs o herói.
+  nascerNaAgua(j, q) {
+    const nv = j.prog.navio?.chao;
+    if (nv && noConves([nv], q.x, q.z)) {
+      Object.assign(j, { x: q.x, z: q.z, y: AGUA.nivel + VEICULOS.navio.solido.conves, ry: q.ry, vy: 0, chao: true });
+      return true;
+    }
+    if (dentroDoMapa(this.mapa, q.x, q.z) || naCais(this.mapa, q.x, q.z) || !(marNadavel(q.x, q.z) || noLago(q.x, q.z))) return false;
+    if (zonaFechadaEm(j.prog, q.x, q.z)) return false;
+    Object.assign(j, { x: q.x, z: q.z, y: AGUA.nivel, ry: q.ry, vy: 0, chao: false });
+    return true;
   }
   // guarda no progresso onde o herói está (vai para a conta junto com o resto, a cada 15 s e quando ele sai)
   guardarPosicao(j) {
