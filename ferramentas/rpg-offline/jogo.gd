@@ -4386,17 +4386,45 @@ func _aura(cor: Color, dur: float) -> void:
 	cv_a.add_point(Vector2(1, 0.1))
 	pt.scale_amount_curve = cv_a
 	var q := QuadMesh.new()
-	q.size = Vector2(0.75, 0.75)
+	q.size = Vector2(0.95, 0.95)
+	pt.amount = 56
 	pt.scale_amount_min = 0.6
 	pt.scale_amount_max = 1.2
-	# mistura normal (aditiva some no chão claro de dia)
-	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.9), false)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = _tex_fx("flame_05")
+	# labareda macia (fumaça de fogo) com miolo claro que esmaece; mistura normal (aditiva some no chão claro de dia)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 0.95, 0.0))
+	g.set_color(1, Color(cor.r * 0.7, cor.g * 0.7, cor.b * 0.7, 0.0))
+	g.add_point(0.12, Color(cor.lerp(Color.WHITE, 0.55), 0.95))
+	g.add_point(0.5, Color(cor.r, cor.g, cor.b, 0.75))
+	pt.color_ramp = g
+	var m := _mat_brilho(Color.WHITE, false)
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_texture = _tex_fx("flame_01")
 	q.material = m
 	pt.mesh = q
 	heroi.add_child(pt)
 	pt.position = Vector3(0, 0.1, 0)
+	# faíscas da mesma cor subindo junto
+	var fa := CPUParticles3D.new()
+	fa.amount = 24
+	fa.lifetime = 1.0
+	fa.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fa.emission_sphere_radius = 0.7
+	fa.direction = Vector3.UP
+	fa.spread = 20.0
+	fa.initial_velocity_min = 1.0
+	fa.initial_velocity_max = 2.4
+	fa.gravity = Vector3.ZERO
+	var qf := QuadMesh.new()
+	qf.size = Vector2(0.12, 0.12)
+	var mf := _mat_brilho(Color(cor.lerp(Color.WHITE, 0.6), 1.0), false)
+	mf.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mf.albedo_texture = _tex_fx("star_06")
+	qf.material = mf
+	fa.mesh = qf
+	pt.add_child(fa)
+	fa.position = Vector3(0, 0.8, 0)
 	var luz := OmniLight3D.new()
 	luz.light_color = cor
 	luz.omni_range = 4.0
@@ -4406,7 +4434,8 @@ func _aura(cor: Color, dur: float) -> void:
 	_efeito_fn(pt, dur, func(k: float):
 		luz.light_energy = 1.5 * (1.0 - k)
 		if k > 0.7:
-			pt.emitting = false)
+			pt.emitting = false
+			fa.emitting = false)
 
 func _pilar(c: Vector3, cor: Color, dur: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -4499,7 +4528,7 @@ func _linha_luz(a: Vector3, b: Vector3, cor: Color, dur := 0.25) -> void:
 	cil.height = comp
 	cil.radial_segments = 10
 	mi.mesh = cil
-	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.95))
+	var m := _mat_brilho(Color(cor.r, cor.g, cor.b, 0.7), false)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -4534,19 +4563,20 @@ func _onda_corte(base: float, cor: Color) -> void:
 	for giro in [0.8, -0.8]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _malha_corte()
-		var m := _mat_brilho(cor)
+		# mistura normal com cor clareada: aditivo some no chão claro de dia
+		var m := _mat_brilho(cor.lerp(Color.WHITE, 0.25), false)
 		m.vertex_color_use_as_albedo = true
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.basis = Basis(Vector3(0, 0, 1), giro) * Basis(Vector3(1, 0, 0), PI * 0.5)
-		mi.scale = Vector3.ONE * 1.8
+		mi.scale = Vector3.ONE * 2.3
 		raiz.add_child(mi)
 		mats.append(m)
 		var pl := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(2.1, 2.1)
 		pl.mesh = pm
-		var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.3), true)
+		var mt := _mat_fx("slash_02", cor.lerp(Color.WHITE, 0.45), false)
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 		pl.material_override = mt
 		pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
