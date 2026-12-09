@@ -121,7 +121,9 @@ func _ready() -> void:
 			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash",
 			"arma_sacar", "pano", "cinto", "livro", "livro_fecha",
 			"passo_grama0", "passo_grama1", "passo_grama2", "passo_madeira0", "passo_madeira1", "passo_madeira2",
-			"passo_neve0", "passo_neve1", "passo_neve2", "passo_pedra0", "passo_pedra1", "passo_pedra2"]:
+			"passo_neve0", "passo_neve1", "passo_neve2", "passo_pedra0", "passo_pedra1", "passo_pedra2",
+			"mon_morre1", "mon_morre2", "mon_morre3", "mon_morre4", "mon_dor1", "mon_dor2", "mon_dor3", "mon_dor4",
+			"mon_rugido1", "mon_rugido2", "mon_rugido3", "mon_inseto1", "mon_inseto2", "mon_inseto3"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sons/%s.ogg" % n)
 		p.volume_db = -6.0 if not n.begins_with("passo") else -16.0
@@ -343,6 +345,7 @@ func _musica_luta(t: float) -> void:
 				m.atordoado_ate = maxf(m.atordoado_ate, t + 1.6)
 				if m.nomes.has("rugir"):
 					m.tocar_golpe("rugir", 0.2)
+				_voz(m, "rugido")
 				som("pouso_forte", 0.6)
 			break
 	if t < _musica_chefe_ate:
@@ -2515,11 +2518,15 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	if lugar != "vila" and agora() > _sup_sem_ganho_ate:
 		supremo = minf(100.0, supremo + (3.0 if crit else 1.5))
 	em_luta_ate = agora() + 6.0
-	if m.apanhar(d, agora()):
+	var morreu := m.apanhar(d, agora())
+	if morreu:
 		if not m.chefe:
 			_empurrar(m, heroi.position, 2.0 if forte or crit else 1.2)
+		_voz(m, "morre")
 		_matou(m)
-	elif not m.chefe and m.alt_m < 2.6 and m.golpe_em < 0.0:
+	else:
+		_voz(m, "dor", 0.35 if not (forte or crit) else 0.8)
+	if not morreu and not m.chefe and m.alt_m < 2.6 and m.golpe_em < 0.0:
 		# cada golpe sacode o monstro um tiquinho para trás (sem atordoar)
 		var dd := Vector3(m.position.x - heroi.position.x, 0, m.position.z - heroi.position.z)
 		if dd.length() > 0.05:
@@ -2745,6 +2752,32 @@ func _explosao_elite(c: Vector3) -> void:
 	som("explosao", 0.9)
 	if Vector2(heroi.position.x - c.x, heroi.position.z - c.z).length() < 3.2:
 		_ferir_heroi(E.stats().hp * 0.15)
+
+# voz dos bichos (rubberduck "80 CC0 creature SFX #2", OpenGameArt): bicho grande mais grave, inseto chia;
+# humano (bandido) não usa voz de bicho
+const INSETOS := ["aranha", "vespa", "escorpiao", "besouro", "formiga"]
+func _voz(m: Monstro, tipo: String, chance := 1.0) -> void:
+	if randf() > chance or m.position.distance_to(heroi.position) > 28.0:
+		return
+	if D.MODELO_MONSTRO.get(m.modelo, {}).has("humano"):
+		return
+	var agora_v := agora()
+	if agora_v < float(m.get_meta("voz_ate", 0.0)) and tipo != "morre":
+		return
+	m.set_meta("voz_ate", agora_v + 0.9)
+	var tom: float = clampf(1.55 - m.alt_m * 0.28, 0.55, 1.35) * randf_range(0.93, 1.07)
+	var inseto := false
+	for k in INSETOS:
+		if String(m.modelo).begins_with(k):
+			inseto = true
+	if inseto:
+		som("mon_inseto%d" % (1 + randi() % 3), tom * (0.8 if tipo == "morre" else 1.0))
+	elif tipo == "rugido":
+		som("mon_rugido%d" % (1 + randi() % 3), tom)
+	elif tipo == "morre":
+		som("mon_morre%d" % (1 + randi() % 4), tom)
+	else:
+		som("mon_dor%d" % (1 + randi() % 4), tom)
 
 func _matou(m: Monstro) -> void:
 	var pdv := E.poderes()
@@ -3230,6 +3263,7 @@ func _ia(dt: float, t: float) -> void:
 						m.set_meta("rugiu", true)
 						_virar_monstro(m, hp, 1.0)
 						m.tocar_golpe("rugir", 0.9)
+						_voz(m, "rugido")
 						m.atordoado_ate = t + 1.8
 						m.tempo_ataque = t + 2.0
 						_agendar(t + 0.9, func():

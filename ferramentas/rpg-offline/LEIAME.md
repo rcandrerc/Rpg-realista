@@ -36,7 +36,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Adagas (`modelos/armas/Dagger.fbx`): Lowpoly Medieval Weapons (Quaternius, CC0).
 - Cavalos (`modelos/montaria/Horse.fbx`): LowPoly Animated Animals (Quaternius, CC0); pose de montaria em `pose_montada.gd`.
 - Pasto da vila (`modelos/animais/`: vaca, ovelha, porco, lhama): LowPoly Animated Animals (Quaternius, CC0).
-- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Som ambiente (`sons/amb_*`): OpenGameArt CC0, "Birds and Wind - Ambient" (Spring Spring) e o vento de "Icy Heights" (Écrivain), ver `sons/LICENCA-opengameart.txt`. Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
+- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Som ambiente (`sons/amb_*`): OpenGameArt CC0, "Birds and Wind - Ambient" (Spring Spring) e o vento de "Icy Heights" (Écrivain); voz dos monstros (`sons/mon_*`): "80 CC0 creature SFX #2" (rubberduck, CC0); ver `sons/LICENCA-opengameart.txt`. Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
 - Texturas dos efeitos das magias (texturas/fx): Kenney Particle Pack (CC0), do repositório New-Game-Anime-fontes (pacotes_cc0/kenney_particle-pack).
 - Sons das habilidades (`sons/esp_*`, `q_*`, `faisca_*`, `acerto_*`, `explosao`, `pouso_forte`): os mesmos do jogo 3D
   (`godot-prototipo/sons`, CC0/Pixabay), créditos em `sons/LICENCAS-jogo3d.md`.
