@@ -3225,8 +3225,12 @@ func _ia(dt: float, t: float) -> void:
 					if m.visible and m.morto_em > t - 3.0:
 						var alt_s: float = m.altura_cabeca() * 0.5
 						_particulas(m.position + Vector3(0, alt_s * 0.5, 0), Color(0.75, 0.6, 1.0, 0.7), 12 if E.graficos() == 0 else 22, 1.0, 1.2, 0.24 * clampf(alt_s, 0.7, 2.5), 1.2, 45.0)
-				var k: float = clampf(1.0 - (t - m.morto_em - 2.2) * 2.0, 0.0, 1.0)
-				m.scale = Vector3.ONE * max(0.01, k)
+				# o corpo afunda devagar no chão (antes encolhia, parecia brinquedo)
+				var k: float = clampf(1.0 - (t - m.morto_em - 2.2) * 1.1, 0.0, 1.0)
+				if not m.has_meta("y_morto"):
+					m.set_meta("y_morto", m.position.y)
+				m.position.y = float(m.get_meta("y_morto")) - (1.0 - k) * clampf(m.altura_cabeca(), 0.6, 4.0) * 0.9
+				m.scale = Vector3.ONE * lerpf(0.55, 1.0, k)
 				if k <= 0.0:
 					if m.ninho.has("vivos"):
 						m.ninho.vivos.erase(m)
