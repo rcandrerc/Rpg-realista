@@ -1468,6 +1468,12 @@ func _arrumar_grande() -> void:
 		mapa_hoje.position = _na_janela(float(info.x0), float(info.z0))
 		mapa_hoje.size = Vector2.ONE * float(info.tam) * k
 
+# manda o parâmetro só se for outro (outro tipo ou outro valor; número inválido manda sempre, como antes)
+static func _param(mt: ShaderMaterial, nome: StringName, v) -> void:
+	var ant = mt.get_shader_parameter(nome)
+	if typeof(ant) != typeof(v) or ant != v:
+		mt.set_shader_parameter(nome, v)
+
 func _process(_dt: float) -> void:
 	var t0_parte := Time.get_ticks_usec()
 	_process_parte(_dt)
@@ -1490,8 +1496,10 @@ func _process_parte(_dt: float) -> void:
 			zona.visible = false
 			zona_guerra = -2
 			return
-		(mapa_mini.material as ShaderMaterial).set_shader_parameter("centro", _uv(p.x, p.z))
-		(mapa_mini.material as ShaderMaterial).set_shader_parameter("alcance", Vector2.ONE * ALCANCE * 2.0 / mundo_r.size)
+		# FPS (09/12): só manda para a placa de vídeo o que mudou (parado, o centro é o mesmo; o alcance quase nunca muda)
+		var sm_mini := mapa_mini.material as ShaderMaterial
+		_param(sm_mini, &"centro", _uv(p.x, p.z))
+		_param(sm_mini, &"alcance", Vector2.ONE * ALCANCE * 2.0 / mundo_r.size)
 		if Engine.get_process_frames() % 3 == 0: # FPS (auditoria 2026-11-11): marcas do minimapa 20 vezes por segundo
 			marcas.queue_redraw()
 		var on = m.online

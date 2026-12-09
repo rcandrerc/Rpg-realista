@@ -198,12 +198,16 @@ func _process_parte(dt: float) -> void:
 			_volta_t = -1.0
 	else:
 		_sat = move_toward(_sat, sat_alvo, dr * 0.9)
-	if _env:
+	# FPS (09/12, perfil do combate online): o Environment e o material mandam o valor para a placa de vídeo a cada
+	# atribuição, mesmo igual (com a vida boa são os mesmos números todo quadro). Só manda o que mudou. O Environment
+	# guarda a saturação em 32 bits: a comparação é com o número já arredondado do jeito que ele guarda; o material
+	# devolve o último valor que recebeu (de qualquer um), com o tipo
+	if _env and _env.adjustment_saturation != Vector3(_sat, 0.0, 0.0).x:
 		_env.adjustment_saturation = _sat
-	_mat.set_shader_parameter("vermelho", vermelho)
-	_mat.set_shader_parameter("escuro", escuro)
-	_mat.set_shader_parameter("pulso", _pulso * (1.0 if _morto_t < 0.0 else 0.5))
-	_mat.set_shader_parameter("flash", _flash)
+	_param(_mat, &"vermelho", vermelho)
+	_param(_mat, &"escuro", escuro)
+	_param(_mat, &"pulso", _pulso * (1.0 if _morto_t < 0.0 else 0.5))
+	_param(_mat, &"flash", _flash)
 	_veu.visible = vermelho > 0.005 or escuro > 0.005 or _flash > 0.005
 	_preto.color.a = preto
 	_preto.visible = preto > 0.003
@@ -215,6 +219,12 @@ func _process_parte(dt: float) -> void:
 	_sub.modulate.a = sub * 0.9
 	_sub.visible = sub > 0.003
 	_abafar(corte, dr)
+
+# manda o parâmetro só se for outro (outro tipo ou outro valor; número inválido manda sempre, como antes)
+static func _param(mt: ShaderMaterial, nome: StringName, v) -> void:
+	var ant = mt.get_shader_parameter(nome)
+	if typeof(ant) != typeof(v) or ant != v:
+		mt.set_shader_parameter(nome, v)
 
 func _caiu() -> void:
 	_morto_t = 0.0

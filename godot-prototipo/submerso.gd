@@ -69,7 +69,9 @@ func _process_parte(_dt: float) -> void:
 	var dentro: bool = m.terreno.agua_no_corpo(p.x, p.z, p.y) > 0.02
 	_k = 1.0 if dentro else 0.0 # a câmera cruza a superfície de uma vez: o visual troca junto
 	_vela.visible = _k > 0.0
-	_vela.material.set_shader_parameter("k", _k)
+	var k_ant = _vela.material.get_shader_parameter(&"k")
+	if typeof(k_ant) != TYPE_FLOAT or k_ant != _k: # FPS (09/12): só vai para a placa de vídeo quando muda
+		_vela.material.set_shader_parameter(&"k", _k)
 	if _k > 0.0:
 		if not _salvo:
 			_nevoa0 = _env.fog_light_color

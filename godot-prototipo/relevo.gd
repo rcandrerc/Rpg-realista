@@ -61,8 +61,15 @@ func _process_parte(_dt: float) -> void:
 	var sobe: float = float(cam.get_meta("sobe_iso", 0.0))
 	var k := clampf((cam.global_position.y - sobe - 8.0) / 22.0, 0.0, 1.0)
 	k = k * k * (3.0 - 2.0 * k)
-	env.fog_density = NEVOA * nevoa_mult * ceu_limpo * (1.0 - 0.63 * k)
-	cam.far = lerpf(400.0, LONGE_CAMERA, k) * longe_mult
+	# FPS (09/12, perfil do combate online): a névoa e o alcance da câmera iam para a placa de vídeo todo quadro, mesmo
+	# iguais (no chão k é 0 e os números não mudam). Só manda quando o número guardado (32 bits, comparado já
+	# arredondado do jeito que fica guardado) seria outro
+	var dens_nevoa: float = NEVOA * nevoa_mult * ceu_limpo * (1.0 - 0.63 * k)
+	if env.fog_density != Vector3(dens_nevoa, 0.0, 0.0).x:
+		env.fog_density = dens_nevoa
+	var longe_cam: float = lerpf(400.0, LONGE_CAMERA, k) * longe_mult
+	if cam.far != Vector3(longe_cam, 0.0, 0.0).x:
+		cam.far = longe_cam
 	# 2026-11-09: no mundo grande o chão sobe; o que conta é a câmera alta em relação ao chão embaixo dela (antes, num
 	# morro, a câmera passava de 7 m e as copas de longe apareciam em cima do herói)
 	var alto: bool = cam.global_position.y - sobe - float(T.altura_montanha(cam.global_position.x, cam.global_position.z)) > 9.0

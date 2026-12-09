@@ -65,6 +65,24 @@ var painel_s := 1.0
 var joy_s := 1.0 # tamanho do joystick (ele continua nascendo onde o dedo toca)
 var _sinal_tela := [] # o que o painel mostrou da última vez (redesenha só quando muda)
 var _sinal_comb := []
+# FPS (09/12, perfil do combate online: montar o sinal dos botões custava ~120 µs por quadro no PC, 12 valores de cada um
+# dos ~33 botões): o sinal só é montado de novo quando algo que entra nele pode ter mudado. Os campos que entram nele
+# (oculto, cor, borda, travado, sem_mana, n, icone, apertado, raio, canto, d, s) só são escritos aqui no hud.gd: cada
+# escrita que troca o valor (outro tipo ou outro valor, _troca_comb) soma _comb_trocas, e botão novo muda o tamanho de
+# botoes (cor e canto só são escritos quando o botão nasce). Sem nada disso, e com o modo de construção, a edição e o
+# tamanho da camada iguais, o sinal sairia igual ao anterior. Botão NOVO que escreva um desses campos fora daqui precisa
+# somar _comb_trocas também
+var _comb_trocas := 0
+var _comb_trocas_vistas := -1
+var _comb_n := -1
+var _comb_mc := false
+var _comb_ed := false
+var _comb_tam := Vector2(-1.0, -1.0)
+var _comb_sempre := false # o último sinal não era igual a ele mesmo (número inválido num campo): monta todo quadro, como antes
+
+func _troca_comb(antes, depois) -> void:
+	if typeof(antes) != typeof(depois) or antes != depois:
+		_comb_trocas += 1
 var editando := false # modo de edição aberto: a HUD não anda, não ataca e não abre menu
 var editor # editar_hud.gd
 const SEGURAR := 0.55 # segundos segurando o painel para abrir o modo de edição
@@ -271,11 +289,13 @@ func negar(acao: String) -> void:
 # sem mana para a skill: o botão fica apagado com um véu azul
 func sem_mana(acao: String, v: bool) -> void:
 	for b in _com_acao(acao):
+		_troca_comb(b.sem_mana, v)
 		b.sem_mana = v
 
 # borda do botão na cor do elemento da skill (fogo, gelo, arcano, lâmina); null = a dourada de sempre
 func borda(acao: String, cor) -> void:
 	for b in _com_acao(acao):
+		_troca_comb(b.borda, cor)
 		b.borda = cor
 
 # botão que liga e desliga (disparada): aceso enquanto ligado
@@ -287,6 +307,7 @@ func mostrar_botao(acao: String, v: bool) -> void:
 	for b in _com_acao(acao):
 		if b.oculto == v: # vai trocar: a fileira das ações de perto confere de novo (_arrumar_acoes)
 			_acoes_trocas += 1
+		_troca_comb(b.oculto, not v)
 		b.oculto = not v
 
 func icone(nome_ico: String) -> Texture2D:
@@ -298,14 +319,21 @@ func icone(nome_ico: String) -> Texture2D:
 
 func icone_botao(acao: String, ic: String) -> void:
 	for b in _com_acao(acao):
+		_troca_comb(b.icone, ic)
 		b.icone = ic
 
 func mostrar_build(icones_modo: Array, modo_atual: String, travados: Array = []) -> void:
 	modo = modo_atual
 	for i in 6:
-		botoes[1 + i].icone = icones_modo[i]
-		botoes[1 + i].travado = travados[i] if i < travados.size() else false
-	botoes[7].icone = "basico" if modo == "Espada" else "magia"
+		var ic = icones_modo[i]
+		_troca_comb(botoes[1 + i].icone, ic)
+		botoes[1 + i].icone = ic
+		var tv = travados[i] if i < travados.size() else false
+		_troca_comb(botoes[1 + i].travado, tv)
+		botoes[1 + i].travado = tv
+	var ic7 := "basico" if modo == "Espada" else "magia"
+	_troca_comb(botoes[7].icone, ic7)
+	botoes[7].icone = ic7
 
 func recarga(acao: String, falta: float, total: float) -> void:
 	for b in _com_acao(acao):
@@ -386,6 +414,7 @@ func _centro(b: Dictionary) -> Vector2:
 func contagem(acao: String, n: int) -> void:
 	var b := botao(acao)
 	if not b.is_empty():
+		_troca_comb(b.get("n", -1), n)
 		b.n = n
 
 # onde o painel do herói está agora (o modo de edição pode ter mudado lugar e tamanho)
@@ -402,9 +431,13 @@ func ajustar_botao(acao: String, d: Vector2, s: float) -> void:
 	var b := botao(acao)
 	if b.is_empty():
 		return
+	var r := float(b.raio0) * s
+	_troca_comb(b.d, d)
+	_troca_comb(b.s, s)
+	_troca_comb(b.raio, r)
 	b.d = d
 	b.s = s
-	b.raio = float(b.raio0) * s
+	b.raio = r
 
 # o arco das skills ainda está no lugar de sempre? (a zona morta do arco só vale assim)
 func _arco_padrao() -> bool:
@@ -474,6 +507,7 @@ func _input(ev: InputEvent) -> void:
 						achou = b
 			if achou != null:
 				_toques[ev.index] = achou.acao
+				_troca_comb(achou.apertado, true)
 				achou.apertado = true
 				apertou.emit(achou.acao)
 				return
@@ -515,6 +549,7 @@ func _input(ev: InputEvent) -> void:
 			elif o != null and o != "cam" and o != "morto" and not segurando(o): # outro dedo ainda no mesmo botão: continua apertado
 				for b in botoes:
 					if b.acao == o:
+						_troca_comb(b.apertado, false)
 						b.apertado = false
 				soltou.emit(o)
 	elif ev is InputEventScreenDrag:
@@ -608,6 +643,7 @@ func soltar_tudo() -> void:
 		destravar() # menu abriu, app saiu da tela: para de andar sozinho
 	mover = Vector2.ZERO
 	for b in botoes:
+		_troca_comb(b.apertado, false)
 		b.apertado = false
 	for o in tinha:
 		if o != "joy" and o != "cam" and o != "morto":
@@ -676,11 +712,22 @@ func _process_parte(dt: float) -> void:
 	_joy_tinha = joy
 	if _combate.visible:
 		var anim_comb: bool = editando
-		var sc := [modo_construcao, editando, _combate.size] # editando: ao fechar o modo de editar, os botões ocultos somem na hora (André 2026-11-14)
 		for b in botoes:
 			if b.cd > 0.0 or b.pronto_t > 0.0 or b.nega_t > 0.0 or b.get("ligado", false):
 				anim_comb = true
-			sc.append([b.oculto, b.cor, b.borda, b.travado, b.sem_mana, b.get("n", -1), b.icone, b.apertado, b.raio, b.canto, b.d, b.s])
+				break
+		var sc := _sinal_comb
+		if _comb_sempre or _comb_trocas != _comb_trocas_vistas or botoes.size() != _comb_n or modo_construcao != _comb_mc \
+				or editando != _comb_ed or _combate.size != _comb_tam:
+			_comb_trocas_vistas = _comb_trocas
+			_comb_n = botoes.size()
+			_comb_mc = modo_construcao
+			_comb_ed = editando
+			_comb_tam = _combate.size
+			sc = [modo_construcao, editando, _combate.size] # editando: ao fechar o modo de editar, os botões ocultos somem na hora (André 2026-11-14)
+			for b in botoes:
+				sc.append([b.oculto, b.cor, b.borda, b.travado, b.sem_mana, b.get("n", -1), b.icone, b.apertado, b.raio, b.canto, b.d, b.s])
+			_comb_sempre = not (sc == sc.duplicate(true))
 		# FPS (conselho de auditoria 2026-11-13): só a animação (recarga, brilho de pronto, tremidinha) redesenha a cada 2
 		# quadros, como as barras; mudança de estado redesenha na hora
 		if sc != _sinal_comb or (anim_comb and (q % 2 == 0 or editando)):
