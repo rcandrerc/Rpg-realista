@@ -2443,8 +2443,10 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 		supremo = minf(100.0, supremo + (3.0 if crit else 1.5))
 	em_luta_ate = agora() + 6.0
 	if m.apanhar(d, agora()):
+		if not m.chefe:
+			_empurrar(m, heroi.position, 2.0 if forte or crit else 1.2)
 		_matou(m)
-	elif m.estado == "vagar":
+	if m.vivo() and m.estado == "vagar":
 		m.estado = "perseguir"
 	if com_poder:
 		_poderes_golpe(m, base, crit)
@@ -6091,3 +6093,4 @@ func _marca_passo(vel: float) -> void:
 		add_child(pz)
 		pz.emitting = true
 		efeitos.append({"no": pz, "vida": 0.9, "tipo": "fixo"})
+
