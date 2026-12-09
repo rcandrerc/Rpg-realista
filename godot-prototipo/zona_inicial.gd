@@ -36,9 +36,10 @@ static func dentro(x: float, z: float, folga := 8.0) -> bool:
 	return false
 
 # desenha a borda: em(x, z) -> ponto na tela (ou null/fora); tela = área visível (pula o que está fora);
-# traco = px de cada risco do tracejado; larg = grossura da linha
-static func desenhar(c: CanvasItem, em: Callable, tela: Rect2, larg := 3.0, traco := 10.0) -> void:
-	var B := borda()
+# traco = px de cada risco do tracejado; larg = grossura da linha; pontos = só um pedaço da borda (minimapa, parte 17:
+# os pontos perto do herói, com um ponto longe no lugar de cada trecho cortado), null = a borda inteira
+static func desenhar(c: CanvasItem, em: Callable, tela: Rect2, larg := 3.0, traco := 10.0, pontos = null) -> void:
+	var B: PackedVector2Array = borda() if pontos == null else pontos
 	if B.size() < 2:
 		return
 	var ant = null
