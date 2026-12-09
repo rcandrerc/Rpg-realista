@@ -11,7 +11,7 @@
 // Estado na conta: prog.cla = { n: nome, c: ms (fundado), cofre: ouro, sem: ms (próxima cobrança), m: [membros],
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
-import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
@@ -20,6 +20,7 @@ import { liberado, motivoLibera } from './historia.js';
 import { LUGARES_MUNDO } from './mundo.js';
 import { lugarNoQuadrado, areaPlantio, QUADRADOS_PLANTIO } from './plantio.js'; // Fazenda > árvores (só as contas da grade)
 import { crescerPlanta } from './simulacao.js'; // só usadas em tempo de jogo (progresso.js também importa daqui)
+import { evitaSalvaNpc } from './revanche.js'; // a desistência do campo (E.evita) volta do save
 // lugares ocupados/total de uma mochila ou baú (André 2026-11-24: "40/60 lá no site")
 const lugares = (l) => [l.filter(Boolean).length, l.length];
 
@@ -1428,13 +1429,16 @@ export const Cla = {
   },
   // o campo de caça para o material pedido: os monstros dali soltam ele (DROPS.mat; o chefe da clareira não conta) e o
   // nível cabe no recruta; o mais forte que ele aguenta, senão o mais fraco que solta. null: o campo dele (qualquer um)
-  campoDoDrop(a, item) {
+  // ctx: o do bot (o clã dele pode ter desistido de um campo na revanche, E.evita); a região de que ele desistiu depois de 5
+  // quedas (regra-bot.js) também fica de fora (servidor 2026-12-09: a encomenda de material mandava de volta ao campo largado)
+  campoDoDrop(a, item, ctx = this) {
     if (!item) return null;
+    const ev = ctx?.AMIGA ? this.camposEvitaNpc?.(ctx) : null;
     const A = NPC_VIDA.aventura, teto = (a.prog.nivel | 0) + A.campoAcima - (a.licoes?.acima || 0);
     // qualquer campo, dos dois lados (André 2026-12-02, remoção aprovada: "eles podem farmar em qualquer lado... qualquer bot";
     // antes o campo de uma raça era só dela); no mesmo nível, o mais perto dele
     const dist = (c) => Math.hypot(c.x - a.x, c.z - a.z);
-    const l = this.cacas.map((x) => x.def).filter((c) => !c.boss && !c.tunel && (c.tipos || [c.bicho]).some((t) => !['chefe', 'lider'].includes(t) && DROPS[t]?.mat?.[item]));
+    const l = this.cacas.map((x) => x.def).filter((c) => !c.boss && !c.tunel && !(ev && ev.has(c.id)) && !regiaoDesistidaBot(this, a, c.x, c.z) && (c.tipos || [c.bicho]).some((t) => !['chefe', 'lider'].includes(t) && DROPS[t]?.mat?.[item]));
     if (!l.length) return null;
     l.sort((x, y) => (x.nivel || 1) - (y.nivel || 1) || dist(y) - dist(x));
     const cabe = l.filter((c) => (c.nivel || 1) <= teto);
@@ -1443,7 +1447,7 @@ export const Cla = {
   // caçar para o material: sai como o Grind e vai ao campo que solta ele
   cacarDrop(ctx, a, L, item) {
     const v = ctx.sairCacarAmiga?.(a, L);
-    if (v?.ok && a.ia.av?.fase === 'ir') { const c = this.campoDoDrop(a, item); if (c) a.ia.av.c = c; }
+    if (v?.ok && a.ia.av?.fase === 'ir') { const c = this.campoDoDrop(a, item, ctx); if (c) a.ia.av.c = c; }
     return v;
   },
   // a função do painel com o líder fora do jogo (André 2026-11-23: "aquilo ali é literalmente o que ele vai fazer quando
@@ -2021,7 +2025,7 @@ export const Cla = {
       this.clasNpc[C.id] = { nv: nvC, m: v?.m.slice(0, Math.max(vagasClaNpc(C, nvC, { fora }), Math.min(CLA.max, nvC) - fixos)) || [], cofre: Math.max(0, Math.min(1e9, +e?.cofre | 0)), fundo: Math.max(0, Math.min(1e9, +e?.fundo | 0)), ...(fora.length ? { fora } : {}), prox: Number.isFinite(+e?.prox) ? +e.prox : Date.now() + CLAS_NPC_REGRAS.primeiro * 3600e3, sem: v?.sem || Date.now() + CLA.semana,
         ...(bau ? { bau } : {}), ...(despensaValida(e?.dsp) ? { dsp: despensaValida(e.dsp) } : {}), ...(Number.isFinite(+e?.visto) && +e.visto > 0 ? { visto: +e.visto } : {}),
         ...(e?.mo && typeof e.mo === 'object' ? { mo: Object.fromEntries(Object.entries(e.mo).slice(0, 40).filter(([id]) => /^[a-z0-9_]{2,24}$/i.test(id)).map(([id, o]) => [id, moralValida(o)])) } : {}), ...(typeof e?.jd === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.jd) ? { jd: e.jd } : {}),
-        ...(e?.rotas && typeof e.rotas === 'object' ? { rotas: Object.fromEntries(Object.entries(e.rotas).slice(0, 200).filter(([k, R]) => /^[a-z0-9_]{1,24}>[a-z0-9_]{1,24}$/.test(k) && Array.isArray(R?.r)).map(([k, R]) => [k, { r: R.r.slice(-10).map((v) => (v ? 1 : 0)), ...(Number.isFinite(+R.quente) ? { quente: +R.quente } : {}) }])) } : {}) }; // memória das rotas da caravana (shared/caravana.js) // moral (MORAL)
+        ...(e?.rotas && typeof e.rotas === 'object' ? { rotas: Object.fromEntries(Object.entries(e.rotas).slice(0, 200).filter(([k, R]) => /^[a-z0-9_]{1,24}>[a-z0-9_]{1,24}$/.test(k) && Array.isArray(R?.r)).map(([k, R]) => [k, { r: R.r.slice(-10).map((v) => (v ? 1 : 0)), ...(Number.isFinite(+R.quente) ? { quente: +R.quente } : {}) }])) } : {}), ...(evitaSalvaNpc(e?.evita) ? { evita: evitaSalvaNpc(e.evita) } : {}) }; // memória das rotas da caravana (shared/caravana.js) // moral (MORAL)
     }
     // clã que nasce pronto (CLAS_NPC inicio, André 2026-11-30): sem save nenhum, já entra no Nv dele com os recrutas
     for (const C of CLAS_NPC) if (C.inicio && !est?.[C.id]) this.iniciarClaNpc(C, this.clasNpc[C.id]);

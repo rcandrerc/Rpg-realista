@@ -8,11 +8,20 @@
 //     REVANCHE.calma min no campo sem morrer -> venceu: fica grindando lá e os recrutas voltam às ordens de sempre
 //  Sem juntar todos em REVANCHE.espera min: desiste do mesmo jeito (nunca vai um de cada vez)
 import { CLAS_NPC } from './dados.js';
+import { regiaoDesistidaBot } from './regra-bot.js';
 
 // raio: morte fora de campo (renasceu e voltou, a caminho) conta para o campo mais perto até raio m; evitaRaio: desistir de
 // um campo evita também os campos até evitaRaio m dele (a mesma ilha). Servidor 2026-12-02: o Dário morreu ~20 vezes em 1 h na
 // Ilha do Meio alternando entre os dois campos de lá e morrendo no caminho, e nenhuma dessas mortes contava
 export const REVANCHE = { ligado: true, mortes: 2, janela: 3600, perto: 25, espera: 600, calma: 1200, evitaH: 3, raio: 150, evitaRaio: 220 };
+// E.evita do save (servidor 2026-12-09: o carregarClasNpc não lia e todo reinício, a cada merge, apagava a desistência; o
+// Thorvald voltou ao campo largado 50 min depois e morreu lá mais 4 vezes): { campo: até }, só o que ainda vale. E.rev e
+// E.mortesCampo contam no relógio da simulação (this.tempo), que recomeça no reinício: esses não voltam
+export function evitaSalvaNpc(v, agora = Date.now()) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = Object.fromEntries(Object.entries(v).slice(0, 60).filter(([k, ate]) => /^[a-z0-9_]{1,32}$/i.test(k) && Number.isFinite(+ate) && +ate > agora).map(([k, ate]) => [k, +ate]));
+  return Object.keys(o).length ? o : null;
+}
 
 export const Revanche = {
   // o clã bot de que este ctx é líder (null = não é líder de clã bot)
@@ -66,6 +75,9 @@ export const Revanche = {
     const K = this.claRevancheDe(ctx), R = K?.E.rev; if (!R) return null;
     const { C, E } = K, t = this.tempo, c = this.cacas?.find((o) => o.def.id === R.campo)?.def;
     if (!c) { E.rev = null; return null; }
+    // o líder desistiu da região do campo (5 quedas: voltou para casa, regra-bot.js DESISTE_REGIAO): a revanche ali acaba
+    // (sem as REVANCHE.evitaH horas do clã) e os recrutas voltam às ordens de sempre
+    if (regiaoDesistidaBot(this, j, c.x, c.z)) { E.rev = null; this.salvarClasNpc?.(); return null; }
     if (R.fase === 'juntar') {
       const vivos = this.amigosIa.filter((x) => x.amiga && !x.amiga.morto && x.AMIGA.id !== C.lider && (E.m || []).some((m) => m.id === x.AMIGA.id));
       const juntos = vivos.length > 0 && vivos.every((x) => Math.hypot(x.amiga.x - j.x, x.amiga.z - j.z) <= REVANCHE.perto);
