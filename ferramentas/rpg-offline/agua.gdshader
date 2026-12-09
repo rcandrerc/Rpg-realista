@@ -10,6 +10,21 @@ uniform sampler2D t_fundo : filter_linear, repeat_disable;
 uniform float meio = 200.0;
 uniform float passo_g = 2.5;
 uniform float res_g = 161.0;
+uniform float chuva = 0.0; // 0..1: pingos abrindo rodinhas na água
+
+// rodinhas de pingo: uma por célula, cada uma no seu tempo
+float pingos(vec2 p, float t) {
+	vec2 g = p * 1.1;
+	vec2 id = floor(g);
+	vec2 f = fract(g) - 0.5;
+	float r = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+	vec2 off = vec2(fract(r * 7.13), fract(r * 13.7)) - 0.5;
+	float d = length(f - off * 0.5);
+	float ph = fract(t * 0.9 + r);
+	// só uma parte das células pinga a cada volta (não vira um padrão de bolinhas)
+	float liga = step(0.45, fract(sin(dot(id + floor(t * 0.9 + r), vec2(39.3, 11.7))) * 24634.63));
+	return smoothstep(0.035, 0.0, abs(d - ph * 0.42)) * (1.0 - ph) * liga;
+}
 
 void fragment() {
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -39,6 +54,11 @@ void fragment() {
 		METALLIC = 0.1;
 		ALPHA = mix(mix(0.6, 0.8, smoothstep(0.0, 1.5, d)), 0.95, fres);
 		ALPHA = max(ALPHA, clamp(esp, 0.0, 1.0) * 0.9);
+		if (chuva > 0.01) {
+			float rp = max(pingos(w.xz, TIME), pingos(w.xz + vec2(0.37, 0.71), TIME + 0.5));
+			ALBEDO += vec3(0.22) * rp * chuva;
+			ROUGHNESS = mix(ROUGHNESS, 0.35, chuva * 0.5);
+		}
 		NORMAL_MAP = normalize(vec3(a - 0.5, b - 0.5, 1.6)) * 0.5 + 0.5;
 	}
 }

@@ -297,6 +297,7 @@ const _SANGUE := {"topo": Color(0.12, 0.02, 0.04), "horiz": Color(0.42, 0.07, 0.
 var chuva := 0.0 # 0 seco .. 1 chuva forte (céu fechado, mais névoa, sol fraco)
 var relampago := 0.0 # clarão que some rápido
 var mat_chao: ShaderMaterial
+var mat_agua: ShaderMaterial = null
 var molha := true # só a chuva molha o chão
 var cor_tempo := Color(0.42, 0.45, 0.5) # cor do céu/névoa no tempo do mundo (chuva, areia, cinzas...)
 const _CREP := {"topo": Color(0.28, 0.3, 0.55), "horiz": Color(1.0, 0.55, 0.32), "sol": Color(1.0, 0.62, 0.38), "nevoa": Color(0.85, 0.58, 0.45)}
@@ -340,6 +341,8 @@ func hora(k: float) -> void:
 	_env.fog_density = 0.0035 * lerpf(1.0, 3.0, chuva)
 	if mat_chao:
 		mat_chao.set_shader_parameter("molhado", chuva if molha else 0.0)
+	if mat_agua:
+		mat_agua.set_shader_parameter("chuva", chuva if molha else 0.0)
 	_env.ambient_light_sky_contribution = lerpf(0.55, 0.25, nt)
 	_env.ambient_light_color = Color(0.85, 0.82, 0.78).lerp(Color(0.45, 0.52, 0.8), nt).lerp(Color(0.55, 0.32, 0.36), nt * sangue * 0.6)
 	_env.tonemap_exposure = float(_base.expo) * lerpf(1.0, 0.95, nt)
@@ -420,6 +423,7 @@ func _malha_chao(cores: Dictionary) -> void:
 		am.set_shader_parameter("passo_g", passo())
 		am.set_shader_parameter("res_g", float(res))
 		ag.material_override = am
+		mat_agua = am
 		ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(ag)
 
