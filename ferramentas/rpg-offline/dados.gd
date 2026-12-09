@@ -75,7 +75,7 @@ const NOVIDADES := [
 		"O Cerco da Vila no Quadro de Caçadas virou uma faixa com a figura do cristal; quando o sino está pronto ela fica avermelhada.",
 	]],
 	["Novidades de 9 de dezembro (rodada 28)", [
-		"O céu ganhou nuvens: brancas de dia, azuladas à noite e cinzentas na chuva (no modo foto dá para olhar bem para cima).",
+		"O céu ganhou nuvens: brancas de dia, azuladas à noite e cinzentas na chuva (arraste a câmera para baixo para olhar mais para o céu).",
 		"Barras de vida dos monstros mostram o dano: a parte que acabou de sair fica clarinha e escorre até a vida de verdade. A barra da Yukmei também.",
 		"Mochila: peça de equipamento que acabou de chegar mostra \"NOVO\" no canto até você tocar nela, e o botão Mochila acende enquanto houver peça nova.",
 		"Tochas e fogueiras com fogo de verdade: chama com textura girando, em vez de bolinhas.",
