@@ -39,6 +39,15 @@ var _vinculo_ate := 0.0
 var _pedindo := false
 var _tempo := 0.0
 var ping_ms := -1.0
+# Rede medida (André 2026-12-09: "vários picos de 700 a 800 de ping, coisa que não acontece normal"): quanto chegou e
+# saiu (bytes, sem o envelope do WebSocket) e cada volta do ping com o atraso a mais na subida que o servidor viu (vem
+# na "carga", logo atrás do pong). lentidao.gd lê no resumo de cada minuto e zera: separa a internet lenta na subida
+# (celular -> servidor), na descida (servidor -> celular) e o volume que o jogo baixa.
+var rx_bytes := 0
+var tx_bytes := 0
+var voltas_ping: Array = [] # [ms da volta, ms a mais na subida (-1: o servidor não mandou)], no máximo 60
+var ping_min := -1 # a volta mais rápida desta conexão (a base: o que passa dela, tirando a subida, é a descida)
+var _volta_aberta := false # o último pong entrou em voltas_ping e espera a subida da "carga"
 # André 2026-11-12 (de quem é a culpa do lag?): quando chegou o último pacote do servidor e o pior passo dele nos
 # últimos segundos (mensagem "carga", junto com o pong). online.gd mostra "Internet travada" ou "Servidor lento".
 var ult_pacote_ms := 0
@@ -525,6 +534,7 @@ func _mandar(b: PackedByteArray) -> void:
 		_ws_mexido_ms = Time.get_ticks_msec()
 		ws.send(b)
 		ws.poll()
+		tx_bytes += b.size()
 	_trava_ws.unlock()
 
 var ms := 0.0 # tempo gasto aqui por quadro (média), aparece no Teste
@@ -617,6 +627,7 @@ func _passo(dt: float) -> void:
 		if ws == null: # a sala mandou sair (LEAVE_ROOM): o resto não vale mais
 			break
 		ult_pacote_ms = Time.get_ticks_msec()
+		rx_bytes += p.size()
 		_receber(p)
 	if _json_us >= 1000 and Engine.has_meta("lentidao"): # abrir o JSON das fotos deste quadro, somado
 		Engine.get_meta("lentidao").ev("rx:json", Time.get_ticks_usec() - _json_us)
@@ -664,6 +675,7 @@ func _receber(p: PackedByteArray) -> void:
 				_volta.caiu_ms = 0
 			_mandar(PackedByteArray([JOIN_ROOM]))
 			ult_pacote_ms = Time.get_ticks_msec() # o silêncio conta a partir de agora
+			ping_min = -1 # conexão nova (pode ser outra internet): a base do ping começa de novo, como a da subida no servidor
 			conectado = true
 			_entrando_auto = false
 			estado.emit("Online")
@@ -697,9 +709,18 @@ func _receber(p: PackedByteArray) -> void:
 				return
 			if str(tipo) == "pong" and dados is int:
 				ping_ms = Time.get_ticks_msec() - dados
+				if ping_min < 0 or int(ping_ms) < ping_min:
+					ping_min = int(ping_ms)
+				_volta_aberta = voltas_ping.size() < 60
+				if _volta_aberta:
+					voltas_ping.append([int(ping_ms), -1])
 				return
 			if str(tipo) == "carga" and dados is Dictionary:
 				servidor_pico = float(dados.get("pico", -1))
+				var sub = dados.get("sub")
+				if _volta_aberta and not voltas_ping.is_empty() and (sub is int or sub is float):
+					voltas_ping[voltas_ping.size() - 1][1] = int(sub)
+				_volta_aberta = false
 				return
 			var t_msg := Time.get_ticks_usec()
 			mensagem.emit(tipo, dados)
