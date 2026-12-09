@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 43: qualidade)", [
 		"Cobras e víboras agora tombam de lado ao morrer (não tinham animação de morte e ficavam paradas em pé até sumir).",
+		"Bichos sem animação de dor (ratos, aranhas, cobras, sapos, dinossauros) dão um tranco para trás quando apanham.",
 	]],
 	["Novidades de 9 de dezembro (rodada 42: qualidade)", [
 		"Cavalo não atravessa mais árvore, pedra e casa com a cabeça ou a garupa (antes só o meio dele batia).",

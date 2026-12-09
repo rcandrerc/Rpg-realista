@@ -446,6 +446,7 @@ func tocar_uma(k: String, v := 1.0) -> void:
 		anim.seek(0.0, true)
 		anim.speed_scale = v
 
+var _tw_tranco: Tween
 func vivo() -> bool:
 	return estado != "morto"
 
@@ -471,7 +472,14 @@ func apanhar(d: float, agora: float) -> bool:
 	if estado == "vagar" or estado == "voltar":
 		estado = "perseguir"
 	if not chefe and golpe_em < 0.0:
-		tocar_uma("dano", 1.4)
+		if nomes.has("dano"):
+			tocar_uma("dano", 1.4)
+		elif corpo and not voa and (_tw_tranco == null or not _tw_tranco.is_running()):
+			# bicho sem animação de dor: a cabeça dá um tranco para trás e volta
+			var rx := corpo.rotation.x
+			_tw_tranco = create_tween()
+			_tw_tranco.tween_property(corpo, "rotation:x", rx - 0.22, 0.06).set_ease(Tween.EASE_OUT)
+			_tw_tranco.tween_property(corpo, "rotation:x", rx, 0.16).set_ease(Tween.EASE_IN_OUT)
 		tempo_ataque = max(tempo_ataque, agora + 0.35)
 	return false
 
