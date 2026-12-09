@@ -157,20 +157,24 @@ func tocou_tela(pos: Vector2) -> void:
 			return
 		mostrar_cartao(nome, bts + [["Agora não", esconder_cartao]], 8.0)
 		return
-	# outro NPC que não é amigo virtual: só ver o equipamento
-	if dist > perto():
-		m.hud.aviso("Chegue mais perto de %s" % nome)
-		return
 	# Chama x Geada (André 2026-11-18: "os da outra raça ficam como se fossem monstros... clicando nele só entra em modo de
 	# combate"): sem cartão; o ataque pega ele como pega um monstro (o servidor decide em shared/guerra.js)
 	var raca_dele := str(outros[achou].get("raca", ""))
 	if raca_dele != "":
-		m.hud.aviso("%s é da %s: aqui é guerra" % [nome, str(m.P.dados.get("racas", {}).get(raca_dele, {}).get("nome", raca_dele))])
+		if dist > perto():
+			m.hud.aviso("Chegue mais perto de %s" % nome)
+		else:
+			m.hud.aviso("%s é da %s: aqui é guerra" % [nome, str(m.P.dados.get("racas", {}).get(raca_dele, {}).get("nome", raca_dele))])
 		return
-	mostrar_cartao(nome, ver + [["Agora não", esconder_cartao]], 8.0)
+	# outro bot que não é amigo virtual: de perto, ver o equipamento; de perto ou de longe, Seguir (André 2026-12-09)
+	var bts_bot: Array = ([] if dist > perto() else ver) + seguir_bt(achou, bot)
+	if bts_bot.is_empty():
+		m.hud.aviso("Chegue mais perto de %s" % nome)
+		return
+	mostrar_cartao(nome, bts_bot + [["Agora não", esconder_cartao]], 8.0)
 
 # o cartão de ações, igual para jogador e para Cecília/Dario (André 2026-11-17): Pedir troca, time, Mensagem (ou Adicionar
-# amigo), Seguir, Duelo e Equipamento. De longe, só time e mensagem (e Parar de seguir, se estiver seguindo).
+# amigo), Seguir, Duelo e Equipamento. De longe, só time, mensagem e Seguir (ou Parar de seguir, se estiver seguindo).
 func cartao_acoes(achou: String, nome: String, longe: bool, bot: bool) -> Array:
 	var bts: Array = []
 	# conversa por opções (André 2026-11-19): de perto, ou de longe se ele está no meu time
@@ -192,20 +196,21 @@ func cartao_acoes(achou: String, nome: String, longe: bool, bot: bool) -> Array:
 		bts.append(["Adicionar amigo", func(): esconder_cartao(); m.rede("amigo", {"acao": "pedir", "com": achou})])
 	if not longe:
 		bts += seguir_bt(achou, bot) + duelo_bt(achou) + [["Equipamento", pedir_equip.bind(achou)]]
-	elif m.seguir and m.seguir.segue(achou): # seguindo e longe: dá para parar pelo cartão também
+	else: # de longe também segue (André 2026-12-09: "clicar em qualquer jogador ou bot e dar follow"); seguindo, Parar
 		bts += seguir_bt(achou, bot)
 	return bts
 
-# botão "Seguir" (André 2026-11-17, seguir.gd): outro jogador ou a Cecília (o servidor manda "segue" no evento "amiga"; o
-# Dario fica sem); seguindo, vira "Parar de seguir"
+# botão "Seguir" (André 2026-11-17, seguir.gd): outro jogador ou a Cecília (o servidor manda "segue" no evento "amiga");
+# seguindo, vira "Parar de seguir". André 2026-12-09: qualquer jogador ou bot (recruta, aventureiro, líder): só o app segue,
+# como com outro jogador; a Cecília (amiga_segue) segue pedindo ao servidor como antes.
 func seguir_bt(id: String, bot := true) -> Array:
-	if m.seguir == null or (bot and not m.online.amiga_segue.get(id, false)):
+	if m.seguir == null:
 		return []
 	if m.seguir.segue(id):
 		return [["Parar de seguir", func(): esconder_cartao(); m.seguir.parar()]]
-	if not bot: # outro jogador: só o app segue (o servidor não precisa saber)
-		return [["Seguir", func(): esconder_cartao(); m.seguir.comecar(id, nome_de(id), false)]]
-	return [["Seguir", func(): esconder_cartao(); m.rede("amiga", {"acao": "seguir", "id": id})]]
+	if bot and m.online.amiga_segue.get(id, false): # Cecília: o servidor sabe (ela vai na frente)
+		return [["Seguir", func(): esconder_cartao(); m.rede("amiga", {"acao": "seguir", "id": id})]]
+	return [["Seguir", func(): esconder_cartao(); m.seguir.comecar(id, nome_de(id), false)]]
 
 # botão "Duelo" (André 2026-11-17, duelo.gd): de perto, com jogador, Cecília e Dario; some durante um duelo
 func duelo_bt(id: String) -> Array:
