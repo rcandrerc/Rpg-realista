@@ -5471,6 +5471,23 @@
    },
    "base": 120,
    "cor": "#dcd6c8"
+  },
+  "carne": {
+   "nome": "Pack de Carne Defumada",
+   "custo": {
+    "carne": 6,
+    "couro": 3
+   },
+   "base": 130,
+   "cor": "#9a3a2a"
+  },
+  "cobre": {
+   "nome": "Pack de Cobre Bruto",
+   "custo": {
+    "minerio_cobre": 12
+   },
+   "base": 60,
+   "cor": "#b87333"
   }
  },
  "packRegras": {
