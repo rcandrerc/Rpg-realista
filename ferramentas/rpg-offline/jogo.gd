@@ -1393,7 +1393,8 @@ func _andar(dt: float, st: Dictionary) -> void:
 	if ui.aberto():
 		v = Vector2.ZERO
 	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
-	mistura = move_toward(mistura, alvo_m, dt * 3.0)
+	# a cavalo tem embalo: acelera e freia mais devagar
+	mistura = move_toward(mistura, alvo_m, dt * (3.0 if not heroi.montado else (1.4 if alvo_m > mistura else 2.0)))
 	var vel: float
 	if mistura <= 0.45:
 		vel = lerp(0.0, VEL_ANDAR, mistura / 0.45)
@@ -1411,12 +1412,28 @@ func _andar(dt: float, st: Dictionary) -> void:
 	if mapa.na_agua(heroi.position):
 		vel *= 0.55
 		vel_pe *= 0.55
-	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if (v.length() >= 0.12 and not heroi.ocupado()) else 0.0)
+	var embalo: bool = heroi.montado and v.length() < 0.12 and vel > 0.4 and not heroi.ocupado()
+	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if ((v.length() >= 0.12 or embalo) and not heroi.ocupado()) else 0.0)
+	if embalo:
+		# soltou o controle a galope: o cavalo ainda corre uns metros freando
+		var fr := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y)) * vel * dt
+		if not mapa.funda(heroi.position + fr) or mapa.funda(heroi.position):
+			heroi.position += fr
+		heroi.inclinar_cavalo(0.0, vel)
 	if v.length() >= 0.12 and not heroi.ocupado():
 		if not coletando.is_empty():
 			coletando = {}
 		var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
 		var passo_h := dir * vel * dt
+		if heroi.montado:
+			# o cavalo não anda de lado: vira aos poucos (curva mais aberta no galope) e segue para onde a cabeça aponta
+			var dif := wrapf(atan2(dir.x, dir.z) - heroi.rotation.y, -PI, PI)
+			var taxa := lerpf(5.5, 2.4, clampf(vel / 12.0, 0.0, 1.0))
+			var giro := clampf(dif, -taxa * dt, taxa * dt)
+			heroi.rotation.y += giro
+			heroi.inclinar_cavalo(giro / maxf(dt, 0.001), vel)
+			var frente := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
+			passo_h = frente * vel * clampf(cos(dif), 0.25, 1.0) * dt
 		if mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
 			# beira do rio: escorrega ao longo da margem
 			if not mapa.funda(heroi.position + Vector3(passo_h.x, 0, 0)):
@@ -1426,7 +1443,8 @@ func _andar(dt: float, st: Dictionary) -> void:
 			else:
 				passo_h = Vector3.ZERO
 		heroi.position += passo_h
-		heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
+		if not heroi.montado:
+			heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
 		passo_som -= dt * vel
 		if passo_som <= 0.0:
 			# cascos: batidas mais graves e mais juntas

@@ -286,6 +286,9 @@ func montar(tipo: String) -> void:
 		cavalo.add_child(c)
 		var cores: Array = CAVALOS.get(tipo, CAVALOS.castanho)
 		for mi in c.find_children("*", "MeshInstance3D", true, false):
+			if not _malha_cavalo_lisa.has((mi as MeshInstance3D).mesh):
+				_malha_cavalo_lisa[(mi as MeshInstance3D).mesh] = _suavizar((mi as MeshInstance3D).mesh)
+			(mi as MeshInstance3D).mesh = _malha_cavalo_lisa[(mi as MeshInstance3D).mesh]
 			var me: Mesh = (mi as MeshInstance3D).mesh
 			for sf in me.get_surface_count():
 				var mt = me.surface_get_material(sf)
@@ -309,6 +312,8 @@ func montar(tipo: String) -> void:
 	cavalo.visible = true
 	montado = true
 	cav_atual = ""
+	_inclina = 0.0
+	cavalo.rotation.z = 0.0
 	if _pose == null:
 		_pose = PoseMontada.new()
 		esq.add_child(_pose)
@@ -403,6 +408,51 @@ func _cavalgar(m: float, vel := -1.0) -> void:
 	var amp := 0.0 if a == "Armature|Idle" else (0.025 if a == "Armature|Walk" else 0.07)
 	corpo.position.y = SELA + absf(sin(_passo * TAU * 2.0)) * amp
 	corpo.rotation.x = sin(_passo * TAU * 2.0) * amp * 0.6
+	# sem curva, a inclinação volta ao meio
+	_inclina = lerpf(_inclina, 0.0, minf(1.0, get_process_delta_time() * 2.5))
+	cavalo.rotation.z = _inclina
+	corpo.rotation.z = _inclina * 0.8
+
+# cavalo low poly com sombreado liso: soma as normais dos vértices na mesma posição (some o "facetado")
+static var _malha_cavalo_lisa := {}
+static func _suavizar(me: Mesh) -> Mesh:
+	if not me is ArrayMesh:
+		return me
+	var nm := ArrayMesh.new()
+	for sf in me.get_surface_count():
+		var arr: Array = me.surface_get_arrays(sf)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		if ns.size() != vs.size():
+			return me
+		var soma := {}
+		var chaves: Array[Vector3i] = []
+		chaves.resize(vs.size())
+		for i in vs.size():
+			var k := Vector3i((vs[i] * 2000.0).round())
+			chaves[i] = k
+			soma[k] = soma.get(k, Vector3.ZERO) + ns[i]
+		var novas := PackedVector3Array()
+		novas.resize(vs.size())
+		for i in vs.size():
+			var n: Vector3 = soma[chaves[i]]
+			novas[i] = n.normalized() if n.length() > 0.0001 else ns[i]
+		arr[Mesh.ARRAY_NORMAL] = novas
+		arr[Mesh.ARRAY_TANGENT] = null
+		var fl: int = me.surface_get_format(sf) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		nm.add_surface_from_arrays(me.surface_get_primitive_type(sf), arr, [], {}, fl)
+		nm.surface_set_material(sf, me.surface_get_material(sf))
+	return nm
+
+# o cavalo deita para dentro da curva (mais no galope) e volta devagar
+var _inclina := 0.0
+func inclinar_cavalo(giro_s: float, vel: float) -> void:
+	if cavalo == null:
+		return
+	var alvo := clampf(-giro_s * vel * 0.018, -0.22, 0.22)
+	_inclina = lerpf(_inclina, alvo, minf(1.0, get_process_delta_time() * 6.0))
+	cavalo.rotation.z = _inclina
+	corpo.rotation.z = _inclina * 0.8
 
 func morrer() -> void:
 	desmontar()

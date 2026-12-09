@@ -73,6 +73,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 const NOVIDADES := [
 	["Novidades de 9 de dezembro (rodada 39: qualidade)", [
 		"Os monstros que o André fez no Tripo entraram no jogo: Demônio nas Terras Vulcânicas, Colosso de Pedra nos Picos de Geada e Dragão Guerreiro no Abismo Etéreo.",
+		"Cavalo mais natural: vira em curva (mais aberta no galope) em vez de girar no lugar, inclina para dentro da curva, tem embalo ao acelerar e frear, e o pelo ficou liso, sem facetas.",
 	]],
 	["Novidades de 9 de dezembro (rodada 38)", [
 		"No Deserto, urubus rodam alto no céu, planando em círculos.",
