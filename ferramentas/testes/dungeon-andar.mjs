@@ -3,7 +3,7 @@
 // atacar". Confere, sala por sala: os bots batem em toda onda, os monstros batem no time, ninguém sai da dungeon (a sala 8 da
 // Forja passa da beirada do mundo: o voltarParaGrade punha o recruta no mar lá em cima) e ninguém fica a mais de 30 m do
 // herói (lá embaixo a rota das estradas de cima mandava o recruta para dentro da rocha: shared/rota.js -> rotaNaDungeon).
-// Uso: node ferramentas/testes/dungeon-andar.mjs [id...]   (sem id: forja e velados)
+// Uso: node ferramentas/testes/dungeon-andar.mjs [id...]   (sem id: forja, velados e montanha)
 import './_relogio-fixo.mjs';
 import './_tudo-aberto.mjs';
 import { Simulacao, MAPA_CLAREIRA, REPUTACAO, DUNGEONS } from '../../shared/index.js';
@@ -11,7 +11,7 @@ import { noDungeon } from '../../shared/dungeon.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 if (process.argv.length < 3 || process.argv.length > 3) { // cada dungeon num processo (mundo novo)
-  const ids = process.argv.length > 3 ? process.argv.slice(2) : ['forja', 'velados'];
+  const ids = process.argv.length > 3 ? process.argv.slice(2) : ['forja', 'velados', 'montanha'];
   for (const id of ids) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), id], { stdio: ['ignore', 'inherit', 'inherit'] }); if (r.status) process.exitCode = 1; }
   process.exit(process.exitCode || 0);
 }
