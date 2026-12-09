@@ -2626,6 +2626,8 @@ func _bater(m: Monstro, base: float, forte := false, com_poder := true) -> void:
 	som("acerto_forte_1" if crit or forte else ("acerto_%d" % (1 + randi() % 2)), randf_range(0.9, 1.15))
 	_numero(m.position + Vector3(0, m.altura_cabeca(), 0), str(int(d)) + ("!" if crit else ""), Color(1, 0.85, 0.2) if crit else Color(1, 1, 1), 1.4 if crit else 1.0)
 	_faisca(m.position + Vector3(0, m.altura_cabeca() * 0.55, 0))
+	if crit:
+		_estouro_critico(m.position + Vector3(0, m.altura_cabeca() * 0.55, 0))
 	if forte and not m.chefe:
 		m.atordoado_ate = agora() + 0.8
 	if lugar != "vila" and agora() > _sup_sem_ganho_ate:
@@ -4060,6 +4062,32 @@ func _faisca(p: Vector3) -> void:
 	_efeito_fn(st, 0.16, func(k: float):
 		st.scale = Vector3.ONE * (0.6 + k * 0.8)
 		ms.albedo_color.a = 1.0 - k)
+
+# golpe crítico: clarão dourado em cruz, faíscas espalhadas, tranco curtinho
+var _crit_ult := -10.0
+func _estouro_critico(p: Vector3) -> void:
+	var fl := _sprite_fx("star_06", Color(1.0, 0.86, 0.42), 2.4)
+	# por cima e sem somar (no chão claro o aditivo some)
+	var mfx: StandardMaterial3D = fl.material_override
+	mfx.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	mfx.no_depth_test = true
+	mfx.render_priority = 10
+	add_child(fl)
+	fl.position = p
+	fl.rotation.z = randf() * TAU
+	var mf: StandardMaterial3D = fl.material_override
+	_efeito_fn(fl, 0.22, func(k: float):
+		fl.scale = Vector3.ONE * (0.5 + k * 0.9)
+		mf.albedo_color.a = 1.0 - k * k)
+	var fa := _fx_part("spark_04", Color(1.0, 0.75, 0.25, 1.0), 10 if E.graficos() == 0 else 16, 0.35, 0.22, 7.0, Vector3(0, -6.0, 0), 180.0, false)
+	fa.position = p
+	add_child(fa)
+	fa.emitting = true
+	efeitos.append({"no": fa, "vida": 0.5, "tipo": "fixo"})
+	if agora() - _crit_ult > 0.35:
+		_crit_ult = agora()
+		_parar(0.045)
+		_tremer(0.05)
 
 func _poeira(p: Vector3, cor: Color) -> void:
 	var pt := CPUParticles3D.new()
