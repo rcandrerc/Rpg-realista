@@ -304,7 +304,11 @@ var tremular: Array = [] # [luz, energia, fase]: luzes de fogo que tremem
 var _trem_t := 0.0
 
 # fogo de verdade não é luz parada: as tochas tremem um pouco (barato: poucas luzes)
+var pas_moinho: Array = [] # [pás, velocidade]
 func _process(dt: float) -> void:
+	for pm in pas_moinho:
+		if is_instance_valid(pm[0]):
+			(pm[0] as Node3D).rotate_object_local(Vector3.UP, float(pm[1]) * dt * (1.0 + chuva * 1.5))
 	if tremular.is_empty():
 		return
 	_trem_t += dt
@@ -2071,7 +2075,37 @@ func montar_mundo(t: int) -> void:
 	_otimizar(90.0)
 	if m.id == "abismo":
 		_ilhas_flutuantes()
+	if m.id == "aurora":
+		_moinhos()
 	_gerar_minimapa()
+
+# Colinas do Moinho (Campos de Aurora): moinhos de vento da Quaternius (CC0) com as pás girando
+func _moinhos() -> void:
+	var feitos := 0
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	for alvo in [0.33, 0.42, 0.52]:
+		var i0 := int(alvo * (estrada_pts.size() - 1))
+		var a: Vector2 = estrada_pts[i0]
+		var b: Vector2 = estrada_pts[mini(i0 + 1, estrada_pts.size() - 1)]
+		var d := (b - a).normalized()
+		var perp := Vector2(-d.y, d.x) * (1.0 if feitos % 2 == 0 else -1.0)
+		for tent in 12:
+			var q := a + perp * r.randf_range(16.0, 26.0) + d * r.randf_range(-8.0, 8.0)
+			if mascara(m_agua, q.x, q.y) > 0.02 or mascara(m_estrada, q.x, q.y) > 0.05 or not livre(q, 4.0):
+				continue
+			var h := altura(q.x, q.y)
+			if absf(altura(q.x + 3, q.y) - h) > 1.2 or absf(altura(q.x, q.y + 3) - h) > 1.2:
+				continue
+			var n := por("res://modelos/fazenda/TowerWindmill.fbx", Vector3(q.x, h - 0.15, q.y), r.randf() * TAU, 1.35)
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				if String(mi.name).ends_with("Blades"):
+					pas_moinho.append([mi, r.randf_range(0.6, 0.9)])
+			solidos.append([q, 3.2])
+			feitos += 1
+			break
+		if feitos >= 2:
+			break
 
 # Abismo Etéreo: ilhas de pedra flutuando no céu (a região "Ilhas Flutuantes"), subindo e descendo devagar
 func _ilhas_flutuantes() -> void:
