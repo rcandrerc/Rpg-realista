@@ -144,8 +144,11 @@ void fragment() {
 class Lote:
 	var n: int
 	var mm: MultiMesh
-	var P := PackedFloat32Array()
+	var P := PackedFloat32Array() # a que morreu fica marcada (tempo -1) até juntar (_passo_lote)
 	var buf := PackedFloat32Array()
+	var tam := 0 # partículas na lista depois do último passo (vivas e marcadas); as que p() põe vêm depois delas
+	var vivas := 0 # vivas entre essas
+	var cheias := 0 # vagas do buffer que já têm os zeros e o 1 da rotação (ninguém mais escreve neles)
 	const S := 26 # números por partícula
 	const B := 20 # números por instância no buffer (12 posição + 4 cor + 4 extra)
 
@@ -224,36 +227,59 @@ func p(L: Lote, pos: Vector3, vel: Vector3, vida: float, s0: float, s1: float, c
 
 func _passo_lote(L: Lote, dt: float) -> void:
 	var S := Lote.S
-	var total := L.P.size() / S
-	var primeiro: int = maxi(0, total - L.n) # passou do lote: as mais velhas saem
+	# FPS (08/12, parte 7c; o mesmo de efeitos.gd _lote_passo): a que morre só fica marcada (tempo -1; viva tem tempo
+	# >= 0, o passo do quadro nunca é negativo) e a lista é juntada de uma vez quando as marcadas passam das vivas (e de
+	# 32), em vez de copiar os 26 números de todas as de depois a cada quadro. Os zeros e o 1 da rotação vão para cada vaga
+	# do buffer uma vez só. Mesmas vivas, na mesma ordem, e o mesmo buffer da placa
+	var regs := L.P.size() / S # vivas, marcadas e novas
+	var total := L.vivas + regs - L.tam # vivas: a mesma conta de antes (a lista de antes só tinha vivas)
 	if total == 0:
+		if regs != 0:
+			L.P = PackedFloat32Array()
+		L.tam = 0
 		if L.mm.visible_instance_count != 0:
 			L.mm.visible_instance_count = 0
 		return
+	var pular: int = maxi(0, total - L.n) # passou do lote: as mais velhas saem (as primeiras vivas da lista)
+	var juntar: bool = regs - total > maxi(32, total)
 	var P := L.P
 	L.P = PackedFloat32Array()
 	var buf := L.buf
 	L.buf = PackedFloat32Array()
+	var cheias := L.cheias
 	var vivo := 0
 	var cr := _cam_r
 	var cu := _cam_u
-	for i in range(primeiro, total):
+	for i in regs:
 		var o := i * S
-		var t := P[o + 6] + dt
+		var t := P[o + 6]
+		if t < 0.0: # já morreu
+			continue
+		if pular > 0:
+			pular -= 1
+			P[o + 6] = -1.0
+			continue
+		t += dt
 		var vida := P[o + 7]
 		if t >= vida:
+			P[o + 6] = -1.0
 			continue
-		var k: float = max(0.0, 1.0 - P[o + 18] * dt)
+		# o que max(0.0, ...) fazia, sem chamar função: 0 se não for maior que 0
+		var k := 1.0 - P[o + 18] * dt
+		if not (k > 0.0):
+			k = 0.0
 		var vx := P[o + 3] * k
 		var vy := P[o + 4] * k + P[o + 17] * dt
 		var vz := P[o + 5] * k
 		var x := P[o] + vx * dt
 		var y := P[o + 1] + vy * dt
 		var z := P[o + 2] + vz * dt
-		var d := vivo * S
-		if d != o:
-			for j in S:
-				P[d + j] = P[o + j]
+		var d := o
+		if juntar:
+			d = vivo * S
+			if d != o: # os 7 primeiros são escritos logo abaixo
+				for j in range(7, S):
+					P[d + j] = P[o + j]
 		P[d] = x
 		P[d + 1] = y
 		P[d + 2] = z
@@ -282,16 +308,18 @@ func _passo_lote(L: Lote, dt: float) -> void:
 				sx = s + vel * est
 		var b := vivo * Lote.B
 		buf[b] = sx
-		buf[b + 1] = 0.0
-		buf[b + 2] = 0.0
+		if vivo >= cheias:
+			buf[b + 1] = 0.0
+			buf[b + 2] = 0.0
+			buf[b + 4] = 0.0
+			buf[b + 6] = 0.0
+			buf[b + 8] = 0.0
+			buf[b + 9] = 0.0
+			buf[b + 10] = 1.0
+			cheias = vivo + 1
 		buf[b + 3] = x
-		buf[b + 4] = 0.0
 		buf[b + 5] = s
-		buf[b + 6] = 0.0
 		buf[b + 7] = y
-		buf[b + 8] = 0.0
-		buf[b + 9] = 0.0
-		buf[b + 10] = 1.0
 		buf[b + 11] = z
 		buf[b + 12] = P[d + 10] + (P[d + 13] - P[d + 10]) * u
 		buf[b + 13] = P[d + 11] + (P[d + 14] - P[d + 11]) * u
@@ -300,9 +328,19 @@ func _passo_lote(L: Lote, dt: float) -> void:
 		buf[b + 16] = P[d + 19]
 		buf[b + 17] = rot
 		buf[b + 18] = P[d + 25]
-		buf[b + 19] = P[d + 23] * 2.0 + min(u, 0.999)
+		# o que min(u, 0.999) fazia, sem chamar função
+		var um := u
+		if um > 0.999:
+			um = 0.999
+		buf[b + 19] = P[d + 23] * 2.0 + um
 		vivo += 1
-	P.resize(vivo * S)
+	if juntar or vivo == 0:
+		P.resize(vivo * S)
+		L.tam = vivo
+	else:
+		L.tam = regs
+	L.vivas = vivo
+	L.cheias = cheias
 	L.P = P
 	L.buf = buf
 	L.mm.buffer = buf
