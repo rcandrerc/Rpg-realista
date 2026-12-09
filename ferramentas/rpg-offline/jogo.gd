@@ -5973,9 +5973,12 @@ func _comentarios(t: float, st: Dictionary) -> void:
 		return
 	if lugar != "mundo":
 		return
-	if chovendo() and not _choveu_falou and mapa.molha:
+	if chovendo() and not _choveu_falou:
 		_choveu_falou = true
-		dizer(["Começou a chover!", "Vou ficar encharcada..."].pick_random())
+		var ft: Array = [["Começou a chover!", "Vou ficar encharcada..."], ["Que tempestade!", "Vou ficar encharcada..."],
+			["Areia nos olhos!", "Que tempestade de areia..."], ["Que nevasca!", "Não sinto meus dedos..."],
+			["Está chovendo cinza...", "Cof, cof... essa fumaça!"], ["O céu está brilhando!", "Que aurora linda..."]][clampi(tier, 0, 5)]
+		dizer(ft.pick_random())
 	if mapa.noite > 0.7 and not _noite_falou:
 		_noite_falou = true
 		dizer(["Já escureceu... de noite rende mais experiência.", "Olha as estrelas!"].pick_random())
