@@ -9,9 +9,23 @@ const Cavalgar = preload("res://cavalgar.gd")
 
 # andar/correr: m/s (o servidor confere com MONTARIAS); escala: tamanho do lobo no jogo; o lobo.glb do app já vem
 # 18% menor (o lobo de caça), por isso glb = 1,9 x 0,82. sela: entre o lombo (0) e a cernelha (1); flanco: pé no lado.
-const DADOS := {"lobo": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.9, "glb": 1.9 * 0.82, "sela": 0.3, "flanco": 0.19}}
+# Lobo vermelho (André 2026-12-09: "a ideia é jogar ele pra lá"): o lobo de lava do Tripo virou a montaria. Arquivo
+# pronto em montarias3d/ (ferramentas/lobo-vermelho/assar_lobo.gd: parada respirando, andar e corrida com a silhueta
+# do lobo do jogo), 1,35 m de altura como o cinza. Os números do cavaleiro (sela, mãos, pés) são os da pracinha do
+# teste do Tripo, em metros; os do lobo cinza continuam como eram (lobo_cinza, de reserva).
+const DADOS := {"lobo": {"modelo": "res://montarias3d/lobo_vermelho.glb", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.0, "glb": 0.568 / 1.35,
+		"sela": 0.0, "flanco": 0.16, "sela_alt": 0.33, "mao": Vector3(0.143, 0.285, -0.048), "pe": Vector3(0.38, -0.143, -0.214),
+		"ossos": {"coluna": "tripo__Spine_0", "peito": "tripo__Spine_2", "cabeca": "tripo__Head_1", "quadril": "tripo__Spine_0"},
+		"cauda": ["tripo__Tail_0", "tripo__Tail_1", "tripo__Tail_2", "tripo__Tail_3", "tripo__Tail_4"], "passo": "vermelho", "brilho": true},
+	"lobo_cinza": {"modelo": "lobo", "andar": 3.0, "trote": 6.0, "correr": 9.0, "escala": 1.9, "glb": 1.9 * 0.82, "sela": 0.3, "flanco": 0.19},
+}
 # ritmo de cada animação do lobo (m/s em que o pé não desliza) e quantas passadas cabem num ciclo
 const PASSO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0}, "andar": {"ref": 3.0, "n": 2, "pulo": 0.018}, "corrida": {"ref": 8.0, "n": 1, "pulo": 0.055}}
+# lobo vermelho: a corrida dele é a do cinza com a silhueta copiada, e a pata só não desliza a ~3 m/s (medido no
+# assar_lobo.gd); o cinza toca no máximo a 1,25x e desliza. Aqui o galope acelera até 1,5x (2,5 passadas por segundo,
+# como um cão de corrida) para a pata escorregar menos a 9 m/s.
+const PASSO_VERMELHO := {"parada": {"ref": 1.0, "n": 1, "pulo": 0.0, "max": 1.0}, "andar": {"ref": 2.4, "n": 2, "pulo": 0.018, "max": 1.25},
+	"corrida": {"ref": 6.0, "n": 1, "pulo": 0.06, "max": 1.5}}
 const MOLA_K := 260.0 # quadril preso na sela por uma mola: acompanha o lombo com um pequeno atraso
 const MOLA_AMORT := 15.0
 
@@ -33,6 +47,33 @@ var _pescoco := 0.0
 var _pulo_k := 0.0 # força do balanço da passada agora (muda aos poucos entre andar e galope)
 var _rabo # mola do rabo (Rabo, abaixo)
 var _colisores: Array = [] # cápsulas do tronco para o cabelo (só montado)
+var _passo: Dictionary = PASSO
+
+# Lobo vermelho mais vivo (André 2026-12-09: "a face parece um desenho duro"; ele só corre, não luta): a lava das
+# rachaduras e os olhos respiram devagar parado e acendem com a corrida (cada lobo com o seu material, um só).
+var _mat_brilho: StandardMaterial3D
+var _brilho_base := 1.0
+var _brilho_t := 0.0
+var _brilho_v := 0.0
+func _brilho_preparar() -> void:
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		var m0 = (mi as MeshInstance3D).get_surface_override_material(0)
+		if m0 == null:
+			m0 = (mi as MeshInstance3D).mesh.surface_get_material(0)
+		if m0 is StandardMaterial3D and m0.emission_enabled:
+			if not m0.has_meta("brilho_proprio"):
+				m0 = m0.duplicate()
+				m0.set_meta("brilho_proprio", true)
+				(mi as MeshInstance3D).set_surface_override_material(0, m0)
+			_mat_brilho = m0
+			_brilho_base = m0.emission_energy_multiplier
+			return
+
+func _brilho(dt: float, vel: float) -> void:
+	_brilho_t += dt
+	_brilho_v = lerpf(_brilho_v, clampf(vel / 9.0, 0.0, 1.0), minf(1.0, dt * 2.0))
+	var resp := 0.5 + 0.5 * sin(_brilho_t * TAU / 4.0) # o mesmo fôlego da parada (4 s)
+	_mat_brilho.emission_energy_multiplier = _brilho_base * (0.8 + 0.25 * resp + 0.7 * _brilho_v)
 
 # Montado o tronco deita e o rabo de cavalo e as mechas caíam por dentro da blusa (direção de arte 2026-11-03):
 # cápsulas no peito, nas costas e no pescoço, um pouco maiores que o corpo, empurram o cabelo para fora.
@@ -84,6 +125,16 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	if no != null:
 		no.visible = true
 		cav.add_child(no)
+	elif str(d.modelo).begins_with("res://"):
+		# arquivo pronto (lobo vermelho): sem a pintura de personagem do modelo(), que apaga o brilho da lava
+		no = (load(d.modelo) as PackedScene).instantiate()
+		cav.add_child(no)
+		var ap: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
+		for nome in ap.get_animation_list():
+			ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+		m.contorno(no, 0.012)
+		for g in no.find_children("*", "GeometryInstance3D", true, false):
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	else:
 		no = m.modelo(d.modelo)
 		no.get_parent().remove_child(no)
@@ -94,15 +145,19 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 	_assentar()
 	anim = no.find_child("AnimationPlayer", true, false)
 	esq = m.esqueleto(no)
+	var ossos: Dictionary = d.get("ossos", {})
 	for n in ["coluna", "peito", "cabeca"]:
-		_o[n] = esq.find_bone(n)
+		_o[n] = esq.find_bone(ossos.get(n, n))
+	_passo = PASSO_VERMELHO if d.get("passo", "") == "vermelho" else PASSO
+	if d.get("brilho", false):
+		_brilho_preparar()
 	var r := func(i: int) -> Vector3: return esq.get_bone_global_rest(i).origin
 	if _o.coluna >= 0 and _o.peito >= 0:
 		var c: Vector3 = r.call(_o.peito) - r.call(_o.coluna)
 		_lombo_descanso = atan2(c.y, Vector2(c.x, c.z).length())
 	_rabo = Rabo.new()
 	esq.add_child(_rabo)
-	_rabo.preparar(esq)
+	_rabo.preparar(esq, d.get("cauda", []))
 	pose = Cavalgar.new()
 	cav_esq.add_child(pose)
 	# depois do inclinar.gd e do braço da espada, antes das molas do cabelo e da saia
@@ -124,8 +179,9 @@ const LOMBO_RAIO := 0.2
 const LOMBO_DESCE := 0.15
 func _lombo_na_capa(cav_esq: Skeleton3D) -> void:
 	_cav_esq = cav_esq
-	var q := esq.find_bone("quadril")
-	var p := esq.find_bone("peito")
+	var ossos: Dictionary = d.get("ossos", {})
+	var q := esq.find_bone(ossos.get("quadril", "quadril"))
+	var p := esq.find_bone(ossos.get("peito", "peito"))
 	if q >= 0 and p >= 0:
 		cav_esq.set_meta("pano_extra", [[esq, q, p, LOMBO_RAIO, -LOMBO_DESCE]])
 
@@ -181,8 +237,10 @@ func passo(dt: float, vel: float) -> void:
 	elif vel > 0.35:
 		a = "andar"
 	tocar(a)
-	var ps: Dictionary = PASSO[a]
-	anim.speed_scale = clamp(vel / float(ps.ref), 0.6, 1.25) if a != "parada" else 1.0
+	var ps: Dictionary = _passo[a]
+	anim.speed_scale = clamp(vel / float(ps.ref), 0.6, float(ps.get("max", 1.25))) if a != "parada" else 1.0
+	if _mat_brilho:
+		_brilho(dt, vel)
 	_pulo_k = move_toward(_pulo_k, float(ps.pulo) * (clamp(vel / float(ps.ref), 0.5, 1.2) if a != "parada" else 0.0), dt * 0.15)
 	var b := no.global_basis.orthonormalized()
 	var k: float = float(d.escala)
@@ -208,7 +266,7 @@ func passo(dt: float, vel: float) -> void:
 	_tronco_v += ((alvo_t - _tronco) * 180.0 - _tronco_v * 13.0) * dts
 	_tronco += _tronco_v * dts
 	_pescoco = lerp(_pescoco, _tronco, min(1.0, dts * 9.0))
-	pose.sela = Vector3(sela.x, sy + _y, sela.z) + b.y * (0.2 * k / 1.9) # da coluna até o lombo
+	pose.sela = Vector3(sela.x, sy + _y, sela.z) + b.y * float(d.get("sela_alt", 0.2 * k / 1.9)) # da coluna até o lombo
 	pose.pulo = 0.0
 	pose.tronco = _tronco
 	pose.pescoco = _pescoco
@@ -223,8 +281,10 @@ func passo(dt: float, vel: float) -> void:
 	var nuca := _osso(_o.cabeca)
 	for i in 2:
 		var l: float = 1.0 if i == 0 else -1.0
-		pose.pegada[i] = nuca + b * (Vector3(l * 0.06, 0.12, -0.02) * k)
-		pose.pe[i] = sela + b * (Vector3(l * float(d.flanco), -0.15, -0.11) * k)
+		var mao: Vector3 = d.get("mao", Vector3(0.06, 0.12, -0.02) * k)
+		var pe: Vector3 = d.get("pe", Vector3(float(d.flanco), -0.15, -0.11) * k)
+		pose.pegada[i] = nuca + b * Vector3(l * mao.x, mao.y, mao.z)
+		pose.pe[i] = sela + b * Vector3(l * pe.x, pe.y, pe.z)
 	_rabo.passo(dt, cav.global_rotation.y)
 
 func remover() -> void:
@@ -259,9 +319,12 @@ class Rabo extends SkeletonModifier3D:
 	var vel := 0.0
 	var _ry = null
 
-	func preparar(s: Skeleton3D) -> void:
-		for i in range(1, 6):
-			var o := s.find_bone("cauda%d" % i)
+	func preparar(s: Skeleton3D, nomes: Array = []) -> void:
+		if nomes.is_empty():
+			for i in range(1, 6):
+				nomes.append("cauda%d" % i)
+		for n in nomes:
+			var o := s.find_bone(n)
 			if o >= 0:
 				ossos.append(o)
 
