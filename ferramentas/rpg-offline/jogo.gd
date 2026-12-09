@@ -1482,9 +1482,12 @@ func _andar(dt: float, st: Dictionary) -> void:
 	# poça de cura no vila: nada
 
 # ================= câmera =================
+var _cam_mont := 0.0
 func _mover_camera(k: float) -> void:
-	var alvo_c := heroi.position + Vector3(0, 1.35, 0)
-	var off := Vector3(0, 0, cam_dist).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
+	# a cavalo a câmera sobe e se afasta um pouco: enxerga o caminho por cima dela e do pescoço do cavalo
+	_cam_mont = lerpf(_cam_mont, 1.0 if heroi.montado else 0.0, minf(1.0, get_process_delta_time() * 3.0))
+	var alvo_c := heroi.position + Vector3(0, 1.35 + 0.9 * _cam_mont, 0)
+	var off := Vector3(0, 0, cam_dist + 1.3 * _cam_mont).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
 	var p := alvo_c + off
 	if lugar != "masmorra":
 		# árvore ou pedra entre a câmera e ela: chega a câmera mais perto
@@ -3433,6 +3436,10 @@ func _separar_monstros(dt: float) -> void:
 		if is_instance_valid(m) and m.vivo() and not m.longe and not m.voa and m.visible:
 			if Vector2(m.position.x - hp.x, m.position.z - hp.z).length_squared() < 900.0:
 				perto.append(m)
+	# companheiro e mercenário entram na roda (não andam dentro dela nem dos monstros)
+	for c in [pet, merc]:
+		if c != null and is_instance_valid(c) and c.vivo() and c.visible and not c.voa and not perto.has(c):
+			perto.append(c)
 	var k := minf(1.0, dt * 8.0)
 	for a_i in perto.size():
 		var a: Monstro = perto[a_i]

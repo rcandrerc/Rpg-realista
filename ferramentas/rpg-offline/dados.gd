@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 9 de dezembro (rodada 46: qualidade)", [
+		"Câmera a cavalo: sobe e se afasta um pouco, então dá para ver o caminho por cima da Yukmei e do cavalo (antes o cavalo tampava o meio da tela).",
+		"Companheiro e mercenário também não andam mais dentro dela nem dos monstros.",
+	]],
 	["Novidades de 9 de dezembro (rodada 45: qualidade)", [
 		"Vila: as bandeirolas da praça somem em pontilhado quando a câmera passa por elas (antes uma bandeirinha gigante tampava a tela).",
 		"Monstros não se amontoam mais um dentro do outro nem dentro da Yukmei: os que chegam juntos se espalham em volta dela.",
