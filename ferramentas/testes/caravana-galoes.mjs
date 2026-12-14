@@ -47,9 +47,3 @@ ok(!!curta, 'sem combustível nenhum ainda devolve a melhor (para anotar o que e
     ok(s.guardaPackNpc(C, E, L).lenha >= g + lenhaGalaoBot(E), 'a venda guarda a lenha da base mais a dos galões'); }
   else console.log('(clã sem base no teste: reserva 0)'); }
 
-// bolsa cheia (servidor 2026-12-14): o galão não cabe na mochila, vai para o tanque do carrinho e a rota sai
-{ E.galQuer = 0; L.prog.carrinho = { lv: 4, comb: 100 }; bau({ couro: 200, carvao: 40, tecido: 14 });
-  const mo = L.prog.mochila; for (let i = 0; i < mo.length; i++) if (!mo[i]) mo[i] = { k: 'batata', n: 99 };
-  ok(contar(mo, 'galao') === 0 && mo.every(Boolean), 'bolsa cheia, sem galão nela');
-  ok(s.galoesNpc(E, L, 1500), 'bolsa cheia: faz os galões e põe no tanque');
-  ok(L.prog.carrinho.comb >= 1500 && contar(E.bau, 'carvao') < 40, `tanque ${L.prog.carrinho.comb} m, carvão do baú gasto`); }

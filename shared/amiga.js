@@ -22,7 +22,7 @@ import { planejarRota, terraId, cruzaRio } from './rota.js';
 import { lugarDoVeiculo, fundoAgua, devolverBarquinho, centroNavio, bocaNavio, packValido, precoPack, mercadoK, mercadoConta, mercadoKPack, mercadoContaPack, capacidadeCarrinho } from './transporte.js';
 import { decidir, ordenarRegras, limites, escolherArma, validarRegra, juntarDica } from './cerebro.js';
 import { HISTORIA, TOTENS, TOTEM_BOT, taxaTotem, BOT_MORTES, CARAVANA, SEGUE_VEICULO, frenteDoMercador } from './dados.js';
-import { BOT_COMPRA_POCAO, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
+import { BOT_COMPRA_POCAO, comidaGuardaBot, seguirNaDungeonBot, entrouTimeAliado, membroDeCla, pisoVigorOrdem, faixaCampoBot, camposDoNivelBot, moralDoDiaLigada, xpDaMoral, grindDoDia, grindQueSobra, contarGrind, ladoInimigoBot, guardaLiderSemCarrinho, guardaLiderPack, veioPerigosoBot, moralBaixa, timeJuntoDeJogador, BOT_DESTRAVA, pontoDestrava, registrarTeleporte, lembrarQuedaBot, lugarQueMataBot, regiaoDesistidaBot, regioesValidasBot, casaDaVoltaBot, totemDaVoltaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
 import { LOJA, precoLoja, PLANTIO, PLANTIO_LIVRE, RECEITA_ESTACAO, CATALISADOR, LUGARES, LEILAO_BOT, naBaseCla } from './dados.js';
 import { QUADRADOS_PLANTIO, lugarNoQuadrado, tempoArvore } from './plantio.js';
 import { diaDiarias, premioDiaria } from './diarias.js';
@@ -4001,14 +4001,19 @@ export const Amiga = {
     if (!semCarro && this.melhoraEquipAmiga(j)) { const mr = LUGARES.map((l) => p.equip[l]).filter((it) => it && ehEquip(it.k) && (it.e | 0) < Math.min(reforcoMax(it), NPC_VIDA.reforco.max)).map(materialReforco).filter(Boolean); for (const m of mr) fica[m.k] = Math.max(fica[m.k] || 0, m.n * NPC_VIDA.reforco.guardaTecido); }
     // pedidos do dono (couro, lenha...): guarda só a quantidade pedida; o que passa disso vende (André 2026-11-29: couro eterno)
     const ped = {}; if (!semCarro) for (const o of this.AMIGA.pedidos) ped[o.k] = (ped[o.k] || 0) + o.n;
-    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.AMIGA.plantas.includes(it.k) || this.guardaPedidoAmiga(ped, it) || ITENS[it.k].comida || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
-    let ouro = 0, vendeu = 0;
+    const guarda = (it) => manter?.has(it.k) || daEnc(it) || it.cad || it.k === 'pocao' || it.k.startsWith('semente_') || this.guardaPedidoAmiga(ped, it) || !!FERRAMENTAS_FAZENDA[it.k] || (!!ITENS[it.k].catalisador && this.melhoraEquipAmiga(j)) || (!tudo && !!this.guardaLeilaoAmiga?.(j, it, livresL)); // ferramenta (picareta, machado, vara...) nunca vai para a loja (André 2026-11-24: "tô achando que ele tá vendendo a picareta")
+    let ouro = 0, vendeu = 0; const cotaComida = {};
     for (let i = 0; i < p.mochila.length; i++) {
       const it = itemValido(p.mochila[i]); if (!it) continue;
       if (it.k === 'tomo') { this.item(j.id, { acao: 'usar', i }); if (!p.mochila[i]) continue; } // tomo de espada que ela pode ler
       if (it.k === 'pocao' && it.n > this.AMIGA.mochila.pocoes) { const n = it.n - this.AMIGA.mochila.pocoes; ouro += precoVenda(it) * n; p.mochila[i].n -= n; vendeu++; continue; }
       if (ped[it.k] > 0 && (it.n || 1) > ped[it.k] && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // pilha maior que o pedido: guarda o pedido, vende o resto
         const k = ped[it.k], n = (it.n || 1) - k; ped[it.k] = 0; ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; continue;
+      }
+      if ((ITENS[it.k].comida || this.AMIGA.plantas.includes(it.k)) && !manter?.has(it.k) && !daEnc(it) && !it.cad) { // comida e planta: guarda só o teto de cada (regra-bot.js comidaGuardaBot), o resto vai para a loja
+        const f = (cotaComida[it.k] ??= comidaGuardaBot(it.k)), k = Math.min(f, it.n || 1), n = (it.n || 1) - k; cotaComida[it.k] = f - k;
+        if (n > 0) { ouro += precoVenda(it) * n; if (k > 0) p.mochila[i].n = k; else p.mochila[i] = null; vendeu++; }
+        continue;
       }
       if (guarda(it) || ITENS[it.k].usar?.veiculo) continue;
       if (fica[it.k] > 0) { const k = Math.min(fica[it.k], it.n || 1); fica[it.k] -= k; const n = (it.n || 1) - k; if (n > 0) { ouro += precoVenda(it) * n; p.mochila[i].n = k; vendeu++; } continue; }

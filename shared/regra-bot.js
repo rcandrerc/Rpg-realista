@@ -232,6 +232,10 @@ export function guardaLiderSemCarrinho(ctx, j) {
 export function galoesQuerBot(E) { return Math.max(Math.ceil((CARAVANA.tecidoGalao || 0) / (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1)), E?.galQuer | 0); }
 export function tecidoGalaoBot(E) { return galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.tecido || 1); }
 export function lenhaGalaoBot(E) { return Math.max(40, galoesQuerBot(E) * (FERRAMENTAS_FAZENDA.galao.custo.carvao || 2) * 2); } // 2 lenha = 1 carvão
+// COMIDA E PLANTA NA BOLSA (André 2026-12-14: "eles ficam com muita fruta na bag desnecessariamente"; o recruta dele tinha 4.600 de
+// batata, cenoura e rabanete em 100 dos 160 lugares): comida e o que ele planta nunca iam para a loja nem tinham limite; o leilão
+// só leva uma pilha por olhada. Todo bot guarda até LEILAO_BOT.guardaConsumivel de cada (10) e o resto vai para a loja na arrumação
+export function comidaGuardaBot(k) { const G = LEILAO_BOT.guardaConsumivel || {}; return G[k] ?? G.comida ?? 10; }
 export function guardaLiderPack(ctx, j) {
   if (papelBot(ctx) !== 'lider' || !j.prog.carrinho) return null;
   const C = CLAS_NPC.find((o) => o.lider === j.id), k = ctx.packAlvoNpc?.(j), cap = capacidadeCarrinho(j.prog.carrinho), g = { tecido: tecidoGalaoBot(C && ctx.clasNpc?.[C.id]) };
