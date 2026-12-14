@@ -132,3 +132,4 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 09/12: missão de clã aliado: clã ocupado (1 missão por vez) + ao aceitar sai do time quem não é do seu clã nem do aliado (teste missao-aliado-ocupado.mjs).
 - 09/12: escolta: carrinho quebrado do lado do mercador de entrega não fecha mais a missão como 'você não estava junto'; simulador com PvP, quebras e mais casos (escolta-quebra-na-entrega.mjs).
 - 14/12: colar (Estrela) agora aparece em Evoluir/Reforçar no grupo Armas da bigorna (menu.gd: grupo por lugar, não por tipo de catalisador).
+- 14/12 (#1472): colar passou para o grupo Armaduras da bigorna (criar, evoluir e reforçar juntos; evolui com Selo) e as linhas Raro..Mítico dizem "Evoluir". Passes das 6 dungeons em qualquer bancada (`MESA_PASSES`, `fazerPasseMesa`), grupo "Passes das dungeons" primeiro; Gaspar e selo iguais. Teste `passes-bancada.mjs`.

@@ -18,13 +18,13 @@ const foraDoMundo = (x, z, y) => foraDaGrade(x, z) && !pertoDaDungeon(x, z, (y |
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
 import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16)
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
-import { AVISO_EVOLUIR } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
+import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
 import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 2026-11-25)
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
@@ -598,6 +598,7 @@ export class Simulacao {
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
+    if (testador) this.presentePasses(j); // 50 passes de cada dungeon para testar (André 2026-12-14)
     if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
@@ -1626,6 +1627,22 @@ export class Simulacao {
     if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Devolução da fornalha: ${ganhou.join(', ')}` });
     if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto da devolução entra quando você entrar de novo' });
   }
+  // passes de presente para testar as dungeons (PRESENTE_PASSES): mesma conta da devolução da fornalha, uma vez por marca
+  presentePasses(j) {
+    const D = PRESENTE_PASSES, p = j.prog;
+    if (!D?.v) return;
+    if (!p.presPasses || p.presPasses.v !== D.v) p.presPasses = { v: D.v, falta: Object.fromEntries(DUNGEONS.map((G) => [G.passe.k, D.n])) };
+    const falta = p.presPasses.falta || {}, ganhou = [];
+    for (const [k, total] of Object.entries(falta)) {
+      if (!ITENS[k] || !(total > 0)) { delete falta[k]; continue; }
+      const P = ITENS[k].pilha || 20; let foi = 0;
+      while (foi < total) { const quer = Math.min(P, total - foi), q = guardarQueCabe(p.mochila, { k, n: quer }); foi += q; if (q < quer) break; }
+      if (foi) { ganhou.push(`${foi} ${ITENS[k].nome}`); j.progSujo = true; }
+      if (foi >= total) delete falta[k]; else falta[k] = total - foi;
+    }
+    if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Presente: ${ganhou.join(', ')}` });
+    if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto dos passes entra quando você entrar de novo' });
+  }
   darItens(j, itens) {
     const p = j.prog, ganhou = [];
     for (const [k, v] of Object.entries(itens)) {
@@ -2198,7 +2215,8 @@ export class Simulacao {
     return null;
   }
   // Gaspar faz um passe com os materiais (CAVERNA_DUNGEON.passe); na porta, o passe é gasto e o selo deixa passar
-  passeCaverna(j, acao, aviso) {
+  passeCaverna(j, acao, aviso, k = null) {
+    if (acao === 'fazer_passe' && k) return this.fazerPasseMesa(j, k, aviso); // os 6 passes na bancada (MESA_PASSES)
     const D = this.dungeon?.def, p = j.prog; if (!D) return false;
     if (acao === 'fazer_passe') {
       const npc = (this.mapa.npcs || []).find((n) => n.id === D.npc);
@@ -2243,6 +2261,25 @@ export class Simulacao {
       return true;
     }
     return false;
+  }
+  // Passes na bancada (André 2026-12-14: "colocar a feita na mesa de trabalho... para as pessoas acharem fácil"): os 6
+  // passes saem em qualquer bancada de trabalho (a da Rosa na Vila da Clareira, a de um terreno ou a da Forja do Clã),
+  // com o mesmo material do selo (G.passe.usa). Mochila + Baú do Clã na mesa, como o resto da bancada. O Gaspar e o selo
+  // continuam fazendo o passe do jeito de antes (nada some).
+  fazerPasseMesa(j, k, aviso) {
+    if (!MESA_PASSES.ligada) return false;
+    const G = DUNGEONS.find((g) => g.passe?.k === k); if (!G || !ITENS[k]) return false;
+    if (!this.estacaoPerto(j, { prof: 'alf', faz: k })) { aviso(MESA_PASSES.longe); return false; }
+    const B = this.bauNaMesa(j);
+    const falta = Object.entries(G.passe.usa).filter(([m, n]) => this.matContar(j, m, B) < n).map(([m, n]) => `${n - this.matContar(j, m, B)} ${ITENS[m].nome}`);
+    if (falta.length) { aviso('Falta ' + falta.join(', ')); return false; }
+    const gasto = this.matGastar(j, G.passe.usa, B); if (!gasto) { aviso('Falta material'); return false; }
+    if (!guardar(gasto.moch, { k, n: 1 })) { aviso('Mochila cheia'); return false; }
+    this.matConfirmar(j, B, gasto);
+    aviso(`Recebeu ${ITENS[k].nome}`);
+    this.historia(j, 'criar', { k });
+    if (k === 'passe_caverna') this.historia(j, 'passe', { k: 'fazer' });
+    return true;
   }
   // Uma vez por passo: quem saiu da caverna perde a entrada; as salas nascem quando alguém com passe chega perto e somem
   // quando a caverna fica vazia (os monstros lá de dentro não pesam no servidor enquanto ninguém está lá)
@@ -2323,7 +2360,7 @@ export class Simulacao {
     const j = this.jogadores.get(id); if (!j || !m || typeof m !== 'object' || j.criando) return;
     if (m.acao === 'fazer_passe' || m.acao === 'usar_passe') { // Caverna da Montanha (Gaspar e o selo)
       if (j.morto) return;
-      if (this.passeCaverna(j, m.acao, (texto) => this.evento({ t: 'aviso', para: id, texto }))) this.avisarProg(j);
+      if (this.passeCaverna(j, m.acao, (texto) => this.evento({ t: 'aviso', para: id, texto }), typeof m.k === 'string' ? m.k : null)) this.avisarProg(j);
       return;
     }
     const p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto });
