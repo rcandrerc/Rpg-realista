@@ -1772,6 +1772,55 @@ static func fundo_que_fecha(fechar: Callable) -> ColorRect:
 			fechar.call_deferred())
 	return escuro
 
+# Confirmar a saída da dungeon (só aparece depois do chefe: main.gd dg_venceu) (André 2026-12-14: "dá até medo ficar matando o bicho ali com aquele botão de sair
+# exposto o tempo todo... quando clicar aparecer uma tela perguntando: deseja realmente sair da dungeon?"). O botão
+# sair_dg (main.gd) abre esta janela; só "Sair da dungeon" manda o pedido ao servidor (corrida.js sairDungeonPedido).
+# Usa o mesmo fundo seguro do selo: o toque que abriu não fecha nem confirma nada.
+var _sair_j: Control
+func fechar_sair_dg() -> void:
+	if _sair_j:
+		_sair_j.queue_free()
+		_sair_j = null
+		m.hud.bloqueado = raiz != null and raiz.visible
+
+func sair_dg_confirmar() -> void: # o "Sair da dungeon" da pergunta: só aqui o pedido vai ao servidor
+	fechar_sair_dg()
+	if m.on():
+		m.rede("sair_dg")
+
+func perguntar_sair_dg(bau_fechado: bool) -> void:
+	fechar_sair_dg()
+	_sair_j = Control.new()
+	_sair_j.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sair_j)
+	m.hud.bloqueado = true
+	_sair_j.add_child(fundo_que_fecha(fechar_sair_dg))
+	var tela := get_viewport().get_visible_rect().size
+	var larg := minf(470.0, tela.x - 40.0)
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", caixa(FUNDO, OURO.darkened(0.25), 2, 10, 14))
+	cx.custom_minimum_size = Vector2(larg, 0)
+	_sair_j.add_child(cx)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	cx.add_child(col)
+	col.add_child(rotulo("Sair da dungeon?", 22, OURO_CLARO))
+	var d := rotulo("Deseja realmente sair da dungeon? Você volta para fora do selo." \
+		+ ("\nO baú do chefe que você não abriu vai direto para a mochila." if bau_fechado else ""), 15, TEXTO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(larg - 30.0, 0)
+	col.add_child(d)
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_END
+	linha.add_theme_constant_override("separation", 10)
+	col.add_child(linha)
+	linha.add_child(botao("Ficar", fechar_sair_dg, 16, true))
+	linha.add_child(botao("Sair da dungeon", sair_dg_confirmar, 16))
+	cx.position = Vector2((tela.x - larg) * 0.5, 20.0)
+	(func():
+		if is_instance_valid(cx):
+			cx.position = ((tela - cx.size) * 0.5).max(Vector2(10, 10))).call_deferred()
+
 var _selo_j: Control
 func fechar_selo() -> void:
 	if _selo_j:

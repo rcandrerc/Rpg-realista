@@ -5,10 +5,10 @@ name: Scripts do Godot
 
 on:
   pull_request:
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', '.github/workflows/scripts-godot.yml']
   push:
     branches: [main]
-    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', '.github/workflows/scripts-godot.yml']
+    paths: ['godot-prototipo/**', 'ferramentas/testes/scripts_godot.gd', 'ferramentas/testes/sair_dungeon.gd', '.github/workflows/scripts-godot.yml']
   workflow_dispatch:
 
 permissions:
@@ -60,6 +60,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/selo_janela.gd > /tmp/selo.log 2>&1 && ok=1 || ok=0
           grep -E "^(ok|FALHOU|SELO_JANELA)" /tmp/selo.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/selo.log; exit 1; }
+      - name: Sair da dungeon só depois do chefe e com pergunta
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/sair_dungeon.gd > /tmp/sair.log 2>&1 && ok=1 || ok=0
+          grep -E "^(ok|FALHOU|SAIR_DUNGEON)" /tmp/sair.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/sair.log; exit 1; }
       - name: Chão de perto só perto da câmera (sem buraco andando nem no teleporte)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0

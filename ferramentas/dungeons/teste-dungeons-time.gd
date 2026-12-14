@@ -257,7 +257,9 @@ func uma(id: String) -> void:
 		await esperar(10)
 	var sai := await esperar_ate(func(): return botao("sair_dg"), 30.0)
 	if sai:
-		m._tentar("sair_dg")
+		m._tentar("sair_dg") # abre a pergunta (André 2026-12-14)
+		await esperar(5)
+		m.menu.sair_dg_confirmar()
 	ok(sai and await esperar_ate(func(): return not m.mundo_dg.ativo and not m.mov.na_dungeon(m.heroi.position.x, m.heroi.position.z, m.heroi.position.y), 20.0), "%s: saiu pelo botão Sair e o mundo de cima voltou" % id)
 	resumo.append("%s: %s (puxões %d, empacadas %d, %d s)" % [id, "OK" if falhas == f0 else "FALHOU", puxoes, empacou, (Time.get_ticks_msec() - t0) / 1000])
 	await esperar(60)

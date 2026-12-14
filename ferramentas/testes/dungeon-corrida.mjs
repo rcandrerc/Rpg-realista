@@ -91,7 +91,8 @@ ok(!g.morto && Math.abs(noDungeon(D, g.x, g.z).y - g.y) < 0.05, 'o chefe luta no
 s.eventos = [];
 s.ferir(g, g.vida * 0.6, a); s.ferir(g, g.vida + 10, b);
 ok(!s.eventos.some((e) => e.t === 'dg_bau'), 'o baú espera fechado: nada sai antes de abrir');
-for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu
+for (const p of [a, b]) { const B = s.bauDaCorrida(C); Object.assign(p, { x: B.x + 0.5, z: B.z, y: B.y }); if (p === a) s.abrirBauDungeon(p.id); } // baú de verdade na sala do chefe (André 2026-12-09): cada um abre o seu (B abre depois)
+ok(s.eventos.some((e) => e.t === 'dg_sair' && e.para === 'A' && e.s === CORRIDA.sair) && !s.eventos.some((e) => e.t === 'dg_sair' && e.para === 'B'), `abriu o baú: só ele recebe a contagem de ${CORRIDA.sair} s`);
 const ev = s.eventos;
 const rk = ev.find((e) => e.t === 'dg_ranking' && e.para === 'A'), bauA = ev.find((e) => e.t === 'dg_bau' && e.para === 'A');
 ok(rk && rk.l.length === 2 && rk.l[0].dano >= rk.l[1].dano && rk.l.every((q) => q.dps >= 0), 'janela de DPS: ranking do 1º ao último, com DPS');
@@ -100,6 +101,12 @@ ok(a.prog.rel?.[2] === 1 && a.prog.dg?.montanha?.v === 1, 'a relíquia fica pres
 ok(!a.prog.mochila.some((o) => o?.k?.startsWith('reliquia')), 'relíquia não vai para a mochila (não vende nem troca)');
 const pv = progressoValido(JSON.parse(JSON.stringify(a.prog)));
 ok(pv.rel?.[2] === 1 && pv.dg?.montanha?.v === 1, 'relíquia e vitórias ficam salvas');
+for (let t = 0; t < (CORRIDA.sair + 1) / 0.05; t++) s.passo(0.05);
+// André 2026-12-14: a contagem é de quem abriu o baú; quem não abriu o dele continua lá dentro para abrir
+ok(!a.caverna && !s.alemDoSelo(a.x, a.z, a.y) && !!b.caverna && s.corridas.has(C.id), `A abriu o baú: em ${CORRIDA.sair} s o selo levou A para fora; B (baú fechado) continua lá dentro`);
+s.eventos = [];
+{ const B = s.bauDaCorrida(C); Object.assign(b, { x: B.x + 0.5, z: B.z, y: B.y }); s.abrirBauDungeon('B'); }
+ok(s.eventos.some((e) => e.t === 'dg_bau' && e.para === 'B'), 'B abriu o baú dele depois');
 for (let t = 0; t < (CORRIDA.sair + 1) / 0.05; t++) s.passo(0.05);
 ok(!a.caverna && !b.caverna && !s.alemDoSelo(a.x, a.z, a.y) && !s.corridas.has(C.id), `depois de ${CORRIDA.sair} s o selo leva o time para fora e a corrida acaba`);
 
