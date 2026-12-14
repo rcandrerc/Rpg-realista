@@ -737,11 +737,31 @@ func _marca_casa(c: Control, q: Vector2, t: float) -> void:
 # 2026-11-25 (André: "mostra a casinha, mas deveria mostrar o centro da base... parece que minha casa é mais importante
 # que a base do clã"): a base do clã (centro dela, base_cla.gd) ganha marca própria, maior que a casinha: escudo dourado
 # com a chama do clã (Geada azul, Chama laranja), nome do clã embaixo. A casa continua aparecendo. {} sem base.
+# FPS parte 43 (14/12, Poco do André no app 4954: o desenho do minimapa era o 3º maior custo, ~0,65 ms por quadro): a
+# lista era montada de novo a cada desenho (20 por segundo, e no mapa aberto a cada quadro), um dicionário por base. Ela
+# só muda quando chega outra lista de bases do servidor (base_cla.gd do_servidor troca bases, meu e amigas inteiros; as
+# bases não são mexidas por dentro): a montada fica guardada e volta igual. Quem usa só lê.
+var _bc_de = null
+var _bc_bases = null
+var _bc_n := -1
+var _bc_meu := ""
+var _bc_amigas = null
+var _bc_na := -1
+var _bc_lista: Array = []
 func _bases_cla() -> Array:
 	var bc = m.get("base_cla")
 	var r: Array = []
 	if bc == null:
 		return r
+	if is_same(bc, _bc_de) and is_same(bc.bases, _bc_bases) and bc.bases.size() == _bc_n and str(bc.meu) == _bc_meu and is_same(bc.amigas, _bc_amigas) and bc.amigas.size() == _bc_na:
+		return _bc_lista
+	_bc_de = bc
+	_bc_bases = bc.bases
+	_bc_n = bc.bases.size()
+	_bc_meu = str(bc.meu)
+	_bc_amigas = bc.amigas
+	_bc_na = bc.amigas.size()
+	_bc_lista = r
 	# a minha primeiro; depois só as da minha facção (o servidor manda as chaves em `amigas`): a inimiga nunca ganha marca
 	for B in bc.bases:
 		var k := str(B.get("k", ""))
@@ -765,16 +785,48 @@ func _marca_base_cla(c: Control, q: Vector2, t: float, raca := "") -> void:
 	var sombra := PackedVector2Array()
 	for v in forma:
 		sombra.append(q + (v - q) * 1.22)
-	c.draw_colored_polygon(sombra, esc)
-	c.draw_colored_polygon(forma, Color("c9a35a"))
 	var miolo := PackedVector2Array()
 	for v in forma:
 		miolo.append(q + (v - q) * 0.78)
-	c.draw_colored_polygon(miolo, Color(0.13, 0.09, 0.07))
-	var f := PackedVector2Array([q + Vector2(0, -t * 0.7), q + Vector2(t * 0.38, -t * 0.12), q + Vector2(t * 0.3, t * 0.4), q + Vector2(0, t * 0.62), q + Vector2(-t * 0.3, t * 0.4), q + Vector2(-t * 0.38, -t * 0.12)])
-	c.draw_colored_polygon(f, chama)
-	c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -t * 0.15), q + Vector2(t * 0.16, t * 0.2), q + Vector2(0, t * 0.45), q + Vector2(-t * 0.16, t * 0.2)]), Color(1, 0.95, 0.75))
+	# FPS parte 43: os 5 polígonos (sombra, escudo, miolo, chama e o losango claro) num recado só (_escudo_tri)
+	var pts := sombra + forma + miolo
+	pts.append_array(PackedVector2Array([q + Vector2(0, -t * 0.7), q + Vector2(t * 0.38, -t * 0.12), q + Vector2(t * 0.3, t * 0.4), q + Vector2(0, t * 0.62), q + Vector2(-t * 0.3, t * 0.4), q + Vector2(-t * 0.38, -t * 0.12)]))
+	pts.append_array(PackedVector2Array([q + Vector2(0, -t * 0.15), q + Vector2(t * 0.16, t * 0.2), q + Vector2(0, t * 0.45), q + Vector2(-t * 0.16, t * 0.2)]))
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), _escudo_tri(), pts, _escudo_cores(esc, chama))
 	c.draw_polyline(forma + PackedVector2Array([forma[0]]), COR_OURO, 1.5, true)
+
+# FPS parte 43 (14/12, medido no jogo sem tela, PC): o escudo de cada base eram 5 draw_colored_polygon, e cada um é um
+# recado à linha do desenho (~2,6 µs no PC, mesmo um atrás do outro); o minimapa desenha um escudo por base (6 no teste)
+# 20 vezes por segundo. Agora os 5 vão num canvas_item_add_triangle_array só: os mesmos pontos, na mesma ordem (sombra,
+# escudo, miolo, chama, losango: um por cima do outro como antes) e a cor de cada um em cada ponto dele (o desenho já
+# espalha a cor única por todos os pontos, renderer_canvas_render_rd.cpp request_polygon). Os 5 são convexos para todo t
+# > 0, então os triângulos saem em leque de um canto, fixos (montados uma vez): cobrem cada pixel do polígono uma vez só,
+# como a triangulação que o desenho faria (a placa decide o pixel da divisa entre dois triângulos de um jeito só): a tela
+# é a mesma, pixel a pixel (antigo x novo no Xvfb, OpenGL e Vulkan "mobile", 60 quadros cada: 0 diferentes). No mesmo
+# quadro do jogo sem tela (PC, 6 escudos): ~16 µs a menos por desenho. Juntar polígonos quaisquer triangulando a cada
+# desenho saiu MAIS caro (medido: a conta dos triângulos vinha para o quadro do jogo); só vale para formas fixas assim
+const ESCUDO_PONTAS := [7, 7, 7, 6, 4]
+var _esc_tri := PackedInt32Array()
+var _esc_cor := {} # cor da chama -> as cores de cada ponto
+func _escudo_tri() -> PackedInt32Array:
+	if _esc_tri.is_empty():
+		var base := 0
+		for n in ESCUDO_PONTAS:
+			for i in range(1, n - 1):
+				_esc_tri.append_array(PackedInt32Array([base, base + i, base + i + 1]))
+			base += n
+	return _esc_tri
+
+func _escudo_cores(esc: Color, chama: Color) -> PackedColorArray:
+	var r = _esc_cor.get(chama)
+	if r == null:
+		r = PackedColorArray()
+		var cores := [esc, Color("c9a35a"), Color(0.13, 0.09, 0.07), chama, Color(1, 0.95, 0.75)]
+		for i in cores.size():
+			for j in ESCUDO_PONTAS[i]:
+				r.append(cores[i])
+		_esc_cor[chama] = r
+	return r
 
 # totem de teleporte: losango azul com o miolo claro; ainda não visitado, cinza
 func _marca_totem(c: Control, q: Vector2, r: float, aceso: bool) -> void:
@@ -1659,17 +1711,7 @@ func _desenhar_mini_parte() -> void:
 			if q.distance_to(meio) < RAIO - 8.0:
 				_marca_totem(c, q, 6.0, m.totem.descoberto(str(t.id)))
 	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
-	for o in _outros():
-		var dq: Vector2 = Vector2(o.x - p.x, o.z - p.z) * k
-		if o.inimigo: # outra raça (André 2026-11-22: "o pontinho azul muito amigável"): vermelho pulsando; com o Pó de rastreio, na beirada quando longe
-			if dq.length() > RAIO - 6.0:
-				if not _rastreio():
-					continue
-				dq = dq.normalized() * (RAIO - 6.0)
-			_ponto_inimigo(c, meio + dq, 4.0, pulso)
-		elif dq.length() < RAIO - 4.0:
-			c.draw_circle(meio + dq, 4.0, Color(0.05, 0.05, 0.1, 0.8))
-			c.draw_circle(meio + dq, 3.0, Color("6fb6ff"))
+	_outros_mini(c, meio, p, k, pulso) # os outros jogadores (FPS parte 43: sem montar a lista do _outros)
 	icones.desenhar_mini(c, meio, p, k, RAIO, _perto_de("npc", icones.lista(), p)) # NPCs: o símbolo da função (ferreiro, alquimista, mercador de pack...)
 	var casa := _minha_casa()
 	if not casa.is_empty(): # o meu terreno: a casinha, na beirada quando está longe (aponta o caminho de casa)
@@ -2007,6 +2049,50 @@ func _outros() -> Array:
 						continue
 					l.append({"x": float(p[1]), "z": float(p[2]), "inimigo": ini})
 	return l
+
+# FPS parte 43 (14/12): no minimapa, os pontos dos outros jogadores direto das listas do online.gd. Antes o _outros
+# montava um dicionário para cada jogador do mundo (a lista leve do mapa traz todos, ~35 no teste) e depois o desenho
+# jogava fora quem fica fora do círculo: ~130 µs por desenho no PC, 20 desenhos por segundo. Aqui é a mesma conta, na
+# mesma ordem (primeiro os da foto, depois os da lista leve), com os mesmos números: o mesmo desenho, ponto por ponto.
+# O mapa aberto continua com o _outros.
+const COR_OUTRO_BORDA := Color(0.05, 0.05, 0.1, 0.8)
+const COR_OUTRO := Color("6fb6ff")
+func _outros_mini(c: Control, meio: Vector2, p: Vector3, k: float, pulso: float) -> void:
+	var on = m.online
+	if not (on and on.get("ligado") and on.get("outros") is Dictionary):
+		return
+	var eu_raca: String = str(on.get("eu_raca"))
+	var amigas := _ids_amigas()
+	var radar := _rastreio()
+	for id in on.outros:
+		var o = on.outros[id]
+		if str(id) in amigas: # Cecília e Dario: só no time, com o símbolo de time (_time)
+			continue
+		if o is Dictionary and o.has("no") and is_instance_valid(o.no):
+			var pos: Vector3 = o.no.position
+			_ponto_outro(c, meio, Vector2(pos.x - p.x, pos.z - p.z) * k, str(o.get("raca", "")) != eu_raca, radar, pulso)
+	var meu: String = str(on.get("meu_id"))
+	var lista = on.get("no_mapa")
+	if lista is Array:
+		for q in lista:
+			if q is Array and q.size() >= 3:
+				var qid := str(q[0])
+				if qid != meu and not on.outros.has(qid) and not qid in amigas:
+					var ini: bool = (str(q[3]) if q.size() >= 4 else "") != eu_raca
+					if ini and not radar: # a outra raça longe só com o Pó de rastreio
+						continue
+					_ponto_outro(c, meio, Vector2(float(q[1]) - p.x, float(q[2]) - p.z) * k, ini, radar, pulso)
+
+func _ponto_outro(c: Control, meio: Vector2, dq: Vector2, inimigo: bool, radar: bool, pulso: float) -> void:
+	if inimigo: # outra raça (André 2026-11-22: "o pontinho azul muito amigável"): vermelho pulsando; com o Pó de rastreio, na beirada quando longe
+		if dq.length() > RAIO - 6.0:
+			if not radar:
+				return
+			dq = dq.normalized() * (RAIO - 6.0)
+		_ponto_inimigo(c, meio + dq, 4.0, pulso)
+	elif dq.length() < RAIO - 4.0:
+		c.draw_circle(meio + dq, 4.0, COR_OUTRO_BORDA)
+		c.draw_circle(meio + dq, 3.0, COR_OUTRO)
 
 # Pó de rastreio ligado (online.gd eu_rastreio, o servidor conta os 5 min)
 func _rastreio() -> bool:
