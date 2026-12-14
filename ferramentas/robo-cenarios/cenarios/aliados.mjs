@@ -64,11 +64,13 @@ async function missao(robo, P, C, onde) {
   P(`${nome}: o líder entra no time`, !!lider?.time, { culpa: 'bot', motivo: resumoLider(lider), bots: lider ? [lider] : [] });
 
   const fimMs = tipo === 'escolta' ? ESCOLTA_MAX : CACADA_MAX;
-  let ultCar = null, ultimo = null, paradoDesde = 0, avisoParado = false, consertos = 0, lutas = 0, mortes = 0;
+  let ultCar = null, ultimo = null, paradoDesde = 0, avisoParado = false, consertos = 0, lutas = 0, mortes = 0, euAntes = null, pulou = false;
   while (Date.now() - t0 < fimMs) {
     L = await lista(robo); M = L?.find((c) => c.id === C.id)?.missao;
     { const st = await robo.olhar(); const k = st?.caravanas?.find((c) => c.cid === C.id); if (k) ultCar = k; }
     if (!M?.ativa) break;
+    // 14/12: o robô terminava 3 rodadas seguidas em (-62, -70) sem cair: um pulo grande sem morte = teleporte do jogo
+    { const ag = { x: robo.eu.x, z: robo.eu.z }; if (euAntes && !robo.eu.morto && Math.hypot(ag.x - euAntes.x, ag.z - euAntes.z) > 80 && !pulou) { pulou = true; P(`${nome}: o robô não é teleportado no meio da escolta`, false, { culpa: 'jogo', motivo: `pulou de (${Math.round(euAntes.x)}, ${Math.round(euAntes.z)}) para (${Math.round(ag.x)}, ${Math.round(ag.z)}) · avisos: ${robo.avisosDesde(Date.now() - 20000).join(' | ') || 'nenhum'}` }); } euAntes = ag; }
     if (robo.eu.morto) { mortes++; rel_log(robo, `o robô caiu em (${Math.round(robo.eu.x)}, ${Math.round(robo.eu.z)}) na ${nome}`); await robo.esperar(() => !robo.eu.morto, 30000); continue; }
     // monstro em cima (emboscada, bicho do caminho): luta antes de andar
     // longe do líder (o carrinho foi embora durante a luta: "Volte para perto do líder"), corre atrás dele antes de lutar
