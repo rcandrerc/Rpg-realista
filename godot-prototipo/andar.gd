@@ -234,8 +234,11 @@ func colidir() -> void:
 	# FPS (varredura 2026-11-10): só os da casa da grade onde o herói está (antes: todos os obstáculos do mapa e todas
 	# as peças de todos os lotes, juntados numa lista nova em cada passo do movimento). Quem pode empurrar o herói
 	# (a menos de r + 0,35 m) está sempre na casa dele, porque a grade guarda cada um com 1 m de folga.
+	# dentro da dungeon (André 2026-12-14, "obstáculo invisível no chão"): lá embaixo é outro mundo; pedra, casa, árvore
+	# e a beira do mapa lá de cima não seguram o herói (a parede é a grade: passo/rocha_da_dungeon). = shared/simulacao.js colidir
+	var dg := na_dungeon(x, z, y)
 	var ci := Vector2i(floori(x / 6.0), floori(z / 6.0))
-	for k in obst.get(ci, _NADA) + perto_na_mata(x, z) + _obst_extras.get(ci, _NADA):
+	for k in (_NADA if dg else obst.get(ci, _NADA) + perto_na_mata(x, z) + _obst_extras.get(ci, _NADA)):
 		if k.has("alto") and y > float(k.alto) - 0.05:
 			continue # por cima (esteio da ferraria visto do telhado, em pé na bancada)
 		if k.has("veio") and vazios.has(k.veio):
@@ -258,6 +261,9 @@ func colidir() -> void:
 		if d < 0.7 and d > 0:
 			x = o.x + dx / d * 0.7
 			z = o.z + dz / d * 0.7
+	if dg:
+		_pos_ok = Vector2(x, z)
+		return
 	# névoa (André 2026-11-11): nada empurra o herói para dentro da zona fechada; volta para o último lugar fora dela
 	if nevoa:
 		if nevoa.fechado(x, z):
