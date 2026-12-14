@@ -88,7 +88,20 @@ async function dragao(altura) {
   return paraB64(raiz, clipes);
 }
 
+// Dragão do Tripo (André 2026-12-14: "antes era um dragão que parecia mais um pet... agora vai ser esse dragão"; mesmo
+// lugar, nível e boss, só troca o monstro): quadrúpede com asas que o André fez e rigou no Tripo, com o brilho do fogo do
+// corpo (textura de emissão). As animações eram feitas no código na pracinha (ferramentas/teste-tripo/dragao_boss.gd,
+// passos lentos de monstro) e foram assadas em clipes por ferramentas/teste-tripo/assar_dragao.gd, já com os nomes do
+// jogo. O dragão da Quaternius (dragao(), acima) continua no arquivo.
+async function dragaoTripo(altura) {
+  const g = await L.loadAsync('assets/monstros/tripo/dragao_boss.glb');
+  g.scene.updateMatrixWorld(true);
+  const caixa = new THREE.Box3().setFromObject(g.scene), h = caixa.max.y - caixa.min.y;
+  const raiz = new THREE.Group(); raiz.add(g.scene); g.scene.scale.multiplyScalar(altura / h);
+  return paraB64(raiz, g.animations);
+}
+
 // { Tita: base64, Dragao: base64 }: o gerar-modelos.mjs grava tita.glb e dragao.glb
 export async function modelosBosses() {
-  return { Tita: await tita(2.2), Dragao: await dragao(2.0) };
+  return { Tita: await tita(2.2), Dragao: await dragaoTripo(2.0) };
 }
