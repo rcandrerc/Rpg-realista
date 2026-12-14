@@ -51,3 +51,11 @@ guardar(a.prog.mochila, { k: 'couro', n: 7 }); // 7 da ordem
 ok(s.levarQtd(a) === 7, 'só 7 contam como da ordem');
 s.depositarRecruta(x);
 ok(contar(E.bau, 'couro') === 7 && contar(a.prog.mochila, 'couro') === 30, 'só os 7 da ordem vão ao baú; os 30 do Livre ficam com ele');
+
+// entrou na dungeon com o time no meio do recado (robô de cenário 14/12: Cíntia e Laura largavam a Fenda e iam ao Baú)
+a.prog.mochila.fill(null); guardar(a.prog.mochila, { k: 'lenha', n: 5 }); a.ia.levar = { r: 'lenha', item: 'lenha', nome: 'lenha' }; a.ia.levarBase = null; E.bau.fill(null);
+s.esvaziarRecruta(x);
+ok(!!a.ia.esvaziar, 'recado do Esvaziar aceito antes da dungeon');
+const Dg = (await import('../../shared/dungeon.js')).DUNGEONS_GRADE[0];
+s.levarParaDungeon({ id: 'teste', D: Dg, fog: 1 }, a);
+ok(!a.ia.esvaziar, 'ao entrar na dungeon o recruta larga o recado e fica com o time');

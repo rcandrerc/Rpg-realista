@@ -60,6 +60,19 @@ export function atalho(sim, j, a) {
     feito.push(`recrutas Nv ${a.recrutasNivel}`);
   }
   if (a.curar) { j.vida = j.vidaMax; j.mana = j.manaMax; }
+  // leva o robô e quem está no time dele para perto de (x, z) (a boca de uma dungeon do outro lado do mapa): o teste é a
+  // dungeon, não a caminhada de 1 km (a ida a pé das dungeons perto continua sendo testada)
+  if (a.levar && Number.isFinite(a.levar.x) && Number.isFinite(a.levar.z)) {
+    const quem = [j, ...(j.time?.membros || []).map((id) => sim.jogadores.get(id)).filter((o) => o && o !== j && o.bot)];
+    quem.forEach((o, i) => {
+      const x = a.levar.x + (i ? Math.cos(i * 2) * 2.5 : 0), z = a.levar.z + (i ? Math.sin(i * 2) * 2.5 : 0), y = sim.terreno.altura(x, z), x0 = o.x, z0 = o.z;
+      if (o.montado) o.montado = null;
+      Object.assign(o, { x, y, z, vy: 0, chao: true });
+      if (o.ia) { o.ia.viagem = null; o.ia.destrava = { x, z, t: sim.tempo }; }
+      sim.evento({ t: 'vila', id: o.id, fase: 'chegou', x0, z0, x, y, z });
+    });
+    feito.push(`levado com ${quem.length - 1} do time para (${Math.round(a.levar.x)}, ${Math.round(a.levar.z)})`);
+  }
   sim.aplicarStatus(j, true);
   sim.avisarProg(j);
   sim.evento({ t: 'atalho', para: j.id, feito });
