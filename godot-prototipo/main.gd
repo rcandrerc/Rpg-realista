@@ -1674,14 +1674,30 @@ func soltar_arma(arma: Node3D) -> void:
 		pai.queue_free()
 
 # do_heroi: Espada A e Cajado A (armas3d/, armas.gd); os humanos inimigos seguem com a espada antiga
+# FPS parte 32 (2026-12-14): a cena da arma ficava sem ninguém segurando depois do load() (o corpo usa a cópia da malha
+# feita no Armas.preparar), então cada arma nova (todo corpo de outro jogador e bot, NPC, monstro de espada) lia o
+# arquivo de novo e as malhas vinham com outro id: o cache do Armas.preparar nunca achava e copiava a malha de novo
+# (Mesh.duplicate lê a malha da placa de vídeo: espera o desenho e para a placa), e guardava mais uma cópia a cada
+# corpo. Com a linha do desenho ocupada (teste) as duas armas de um corpo levavam ~60 ms; no Poco é parte do o:corpo
+# de 100 a 170 ms. Agora a cena de cada arma fica guardada: as mesmas malhas, o cache acha, nada é lido da placa e a
+# arma na mão é a mesma.
+var _cenas_armas := {} # caminho do arquivo -> PackedScene
+func _cena_arma(caminho: String) -> PackedScene:
+	var p = _cenas_armas.get(caminho)
+	if p == null:
+		p = load(caminho)
+		_cenas_armas[caminho] = p
+	return p
+
 func nova_arma(nome: String, do_heroi := true) -> Node3D:
-	if do_heroi and ResourceLoader.exists("res://armas3d/%s.glb" % nome):
-		var n: Node3D = load("res://armas3d/%s.glb" % nome).instantiate()
+	var caminho := "res://armas3d/%s.glb" % nome
+	if do_heroi and (_cenas_armas.has(caminho) or ResourceLoader.exists(caminho)):
+		var n: Node3D = _cena_arma(caminho).instantiate()
 		Armas.preparar(n)
 		if nome == "cajado":
 			n.set_meta("cajado", true) # na mão vai para a palma (Armas.segurar)
 		return n
-	var a: Node3D = load("res://modelos/arma_%s.glb" % nome).instantiate()
+	var a: Node3D = _cena_arma("res://modelos/arma_%s.glb" % nome).instantiate()
 	for mi in a.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return a

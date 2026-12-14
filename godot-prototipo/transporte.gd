@@ -3455,7 +3455,7 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 		fita.name = "rastro"
 		fita.top_level = true
 		fita.mesh = ArrayMesh.new()
-		var mt: ShaderMaterial = _mt_rastro.duplicate()
+		var mt: ShaderMaterial = Malhas.copia(_mt_rastro) # FPS parte 32: sem esperar o desenho (malhas.gd copia)
 		mt.set_shader_parameter(&"largura", Vector2(1.1, 6.0) if nav else Vector2(0.32, 2.6)) # _larga_fita
 		fita.material_override = mt
 		fita.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

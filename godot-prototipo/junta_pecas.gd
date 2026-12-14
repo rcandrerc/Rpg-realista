@@ -246,6 +246,9 @@ static var _shader_aco: Shader
 static var _uniformes := [] # [[tipo, nome, cor?, padrão], ...] do armadura_real.gdshader
 static var _cache_aco := {}
 static var _mats_aco := {}
+# padrão de cada parâmetro do armadura_real.gdshader: perguntado à linha do desenho UMA vez por nome (a pergunta,
+# shader_get_parameter_default, espera o desenho; era a cada material juntado novo, FPS parte 32, malhas.gd copia)
+static var _padroes_aco := {}
 
 static func _metal() -> Shader:
 	return preload("res://armadura.gd").SHADER_METAL
@@ -552,7 +555,12 @@ static func _material_aco(mats: Array) -> ShaderMaterial:
 	for u in _uniformes:
 		var tipo: String = u[0]
 		var nome: String = u[1]
-		var padrao = RenderingServer.shader_get_parameter_default(_metal().get_rid(), nome)
+		var padrao
+		if _padroes_aco.has(nome):
+			padrao = _padroes_aco[nome]
+		else:
+			padrao = RenderingServer.shader_get_parameter_default(_metal().get_rid(), nome)
+			_padroes_aco[nome] = padrao
 		if padrao == null:
 			padrao = u[3] # sem placa de vídeo (teste sem tela) o padrão não vem: usa o valor escrito no .gdshader
 		var lista := []
