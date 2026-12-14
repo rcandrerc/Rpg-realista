@@ -55,6 +55,11 @@ jobs:
             grep -q "^SCRIPTS" /tmp/scripts.log || tail -30 /tmp/scripts.log
             exit 1
           fi
+      - name: Janela do selo da dungeon abre com o toque e não fecha sozinha
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/selo_janela.gd > /tmp/selo.log 2>&1 && ok=1 || ok=0
+          grep -E "^(ok|FALHOU|SELO_JANELA)" /tmp/selo.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/selo.log; exit 1; }
       - name: Chão de perto só perto da câmera (sem buraco andando nem no teleporte)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/chao_perto.gd > /tmp/chao.log 2>&1 && ok=1 || ok=0
