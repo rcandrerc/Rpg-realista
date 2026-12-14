@@ -181,6 +181,9 @@ var reforco # reforco.gd: janelinha do reforço de equipamento (igual ao Quimera
 var reinicio # reinicio.gd: faixa "o servidor vai reiniciar" e a contagem de 10 s no alto da tela (André 2026-11-12)
 var drops_painel # drops_painel.gd: despojos do boss em coluna na lateral (ícone, nome, quantidade)
 var dungeon_fim # dungeon_fim.gd: janela do DPS e o baú no fim da corrida da dungeon (André 2026-12-03)
+# o chefe da corrida já caiu (eventos dg_ranking/dg_bau_pronto; online.gd). Só então aparece o Sair da dungeon (André
+# 2026-12-14: "aquele botão só deve aparecer no final... somente após matar o boss")
+var dg_venceu := false
 var dg_bau := {} # baú da dungeon esperando eu abrir ({dg, x, y, z}, evento dg_bau_pronto; shared/corrida.js bauDaCorrida)
 var festa # festa.gd: comemoração de nível, missão, liberado, reforço e evoluir (faixa, faíscas, coluna de luz, som)
 var chat # chat.gd: chat geral e de amigos (só online; o geral pode ser silenciado)
@@ -3417,9 +3420,10 @@ func _tentar(qual: String) -> bool:
 		"bau_dg": # baú da sala do chefe: o servidor confere a distância e põe o drop na mochila (dg_bau mostra os ícones)
 			if on():
 				rede("bau_dg")
-		"sair_dg": # dentro da dungeon: volta para fora do selo (o servidor confere a luta e a posição)
+		"sair_dg": # dentro da dungeon: pergunta antes (André 2026-12-14, menu.perguntar_sair_dg); o "Sair" de lá volta para
+			# fora do selo (o servidor confere a luta e a posição)
 			if on():
-				rede("sair_dg")
+				menu.perguntar_sair_dg(not dg_bau.is_empty())
 			else:
 				hud.aviso("Sair da dungeon só com o jogo ligado ao servidor")
 		"selo": # na porta da Caverna da Montanha ou de uma gruta com dungeon: gasta o passe e o selo abre (caverna.gd; o servidor confere)
@@ -4441,8 +4445,13 @@ func _passo_main(dt: float) -> void:
 			hud.mostrar_botao("bau_dg", not dg_bau.is_empty() and h.morto <= 0.0 and Vector2(heroi.position.x - bp.x, heroi.position.z - bp.z).length() < 4.0)
 		else:
 			hud.mostrar_botao("bau_dg", false)
-		hud.mostrar_botao("sair_dg", h.morto <= 0.0 and mov.selo_aberto and not monstro_perto(SAIR_DG_LIVRE) \
-			and mov.na_dungeon(heroi.position.x, heroi.position.z, heroi.position.y))
+		# Só depois do chefe (André 2026-12-14: "somente após matar o boss"; antes dava medo de esbarrar nele lutando).
+		# O servidor continua aceitando o pedido (robôs e testes usam), quem esconde é o app
+		var pode_sair_dg: bool = dg_venceu and h.morto <= 0.0 and mov.selo_aberto and not monstro_perto(SAIR_DG_LIVRE) \
+			and mov.na_dungeon(heroi.position.x, heroi.position.z, heroi.position.y)
+		hud.mostrar_botao("sair_dg", pode_sair_dg)
+		if not pode_sair_dg and menu and menu._sair_j: # um monstro chegou (ou caiu/saiu) com a pergunta aberta: fecha ela
+			menu.fechar_sair_dg()
 	# lobo: o botão só aparece depois da missão que amansa o lobo (André 2026-11-11: "tira o botão de montaria enquanto
 	# não tiver liberado"). Montado continua aparecendo, para poder descer.
 	# André 2026-12-08 ("botão demais aí embaixo"): dirigindo/navegando, pular, dash, rolar, disparada e lobo não funcionam

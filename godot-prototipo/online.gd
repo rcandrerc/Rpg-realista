@@ -1703,6 +1703,7 @@ func evento(ev: Dictionary) -> void:
 		"caverna": # o selo da Caverna da Montanha abriu (usei o passe) ou fechou (saí, morri)
 			if str(ev.get("id", "")) == meu_id:
 				m.mov.selo_aberto = ev.get("aberta", false) == true
+				m.dg_venceu = false # entrou de novo ou saiu: o Sair da dungeon some até o próximo chefe cair
 				if m.mov.selo_aberto:
 					m.sons.tocar("magia", -6.0)
 			return
@@ -1736,11 +1737,13 @@ func evento(ev: Dictionary) -> void:
 			m.trabalho.veio_comum(str(ev.no), int(ev.cargas), float(ev.volta), ev.get("dir"))
 			return
 		"dg_ranking": # fim da corrida da dungeon: a janela grande do DPS (dungeon_fim.gd)
+			m.dg_venceu = true # o chefe caiu: agora aparece o Sair da dungeon (main.gd)
 			if m.dungeon_fim:
 				m.dungeon_fim.ranking(ev)
 			return
 		"dg_bau_pronto": # venceu o chefe: o baú da sala dele espera o toque em Abrir (main.gd dg_bau)
 			m.dg_bau = ev
+			m.dg_venceu = true
 			return
 		"dg_bau": # o baú do chefe da dungeon: só os ícones (já está tudo na mochila)
 			m.dg_bau = {}
