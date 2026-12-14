@@ -956,8 +956,13 @@ func outro(j: Dictionary) -> void:
 	if mexeu:
 		_amostra(o, o.alvo, o.ry, j.has("_mexeu"))
 	corpos[id] = o.no
-	if o.barra:
-		o.barra.scale.x = max(0.001, float(j.vida) / max(1.0, float(j.vidaMax)))
+	if o.barra: # FPS parte 41: como em _barra_prevista, só reescreve quando a largura muda (a mesma vida a cada foto
+		# não muda nada na tela, e cada escrita avisa o nó de novo)
+		var kb: float = max(0.001, float(j.vida) / max(1.0, float(j.vidaMax)))
+		var sb: Vector3 = o.barra.scale
+		if sb.x != Vector3(kb, 0.0, 0.0).x:
+			sb.x = kb
+			o.barra.scale = sb
 	o.vida = float(j.get("vida", o.get("vida", 0.0))) # cartão do oponente no duelo (duelo.gd)
 	o.vida_max = float(j.get("vidaMax", o.get("vida_max", 1.0)))
 	if j.has("nivel"):
@@ -2269,7 +2274,13 @@ func _passo(dt: float) -> void:
 			o.sobe = move_toward(float(o.get("sobe", 0.0)), float(o.sobe_alvo), dt_pos * 0.6)
 			if not o.has("esq_y0"):
 				o.esq_y0 = o.esq.position.y
-			o.esq.position.y = float(o.esq_y0) + o.sobe
+			# FPS parte 41 (14/12): em terra a altura fica a mesma, mas cada escrita da posição avisa todas as malhas do
+			# corpo (o Godot não confere se o valor é igual) e cada aviso vira um recado ao desenho, em todo quadro e para
+			# cada jogador/bot na tela (8 bots parados: quadro 5,65 -> 5,36 ms no PC). Agora só escreve quando a altura
+			# muda. Comparado como número de 32 bits (o Vector3 guarda assim): igual = a mesma posição de antes
+			var y_esq: float = float(o.esq_y0) + o.sobe
+			if o.esq.position.y != Vector3(0.0, y_esq, 0.0).y:
+				o.esq.position.y = y_esq
 		o.uma_vez = max(0.0, o.uma_vez - dt)
 		if o.get("coleta") != null:
 			_coleta_quadro(o, dt)
