@@ -86,7 +86,7 @@ async function missao(robo, P, C, onde) {
       await robo.ir(lider.x, lider.z, { perto: 5, ms: 15000 });
       if (/estrada/.test(M.txt || '') && ultimo && Math.hypot(lider.x - ultimo.x, lider.z - ultimo.z) < 4) {
         paradoDesde ||= Date.now();
-        if (!avisoParado && Date.now() - paradoDesde > 3 * 60e3) { avisoParado = true; P(`${nome}: o líder anda na estrada`, false, { culpa: 'bot', motivo: `parado 3 min na estrada: ${resumoLider(lider)} · ${M.txt}`, bots: [lider] }); }
+        if (!avisoParado && Date.now() - paradoDesde > 3 * 60e3) { avisoParado = true; P(`${nome}: o líder anda na estrada`, false, { culpa: 'bot', motivo: `parado 3 min na estrada: ${resumoLider(lider)} · ${M.txt}${ultCar ? ` · caravana: fase ${ultCar.fase}${ultCar.lid ? `, ${ultCar.lid.veiculo ? 'dirigindo' : 'a pé'}, combustível ${ultCar.lid.comb}, ${ultCar.lid.noCarro} packs no carrinho${ultCar.lid.quebrado ? ', quebrado' : ''}${ultCar.lid.empaca ? `, empacou ${ultCar.lid.empaca}x` : ''}${ultCar.lid.espera ? `, esperando a escolta há ${ultCar.lid.espera} s` : ''}` : ''}` : ''}`, bots: [lider] }); }
       } else paradoDesde = 0;
       ultimo = { x: lider.x, z: lider.z };
     } else await dormir(3000);
@@ -126,10 +126,11 @@ async function chamar(robo, P, C, onde) {
   robo.mandar('comando', { c: 'segue', para: '*' });
   const x0 = eu0(robo), ang = Math.random() * Math.PI * 2;
   await robo.ir(x0.x + Math.cos(ang) * 40, x0.z + Math.sin(ang) * 40, { perto: 3, ms: 60000 });
-  await dormir(15000);
-  lider = await liderDe(robo, C.lider);
-  const d = lider ? Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z) : 999;
-  P(`${nome}: o aliado segue o líder do time`, d < 15, { culpa: 'bot', motivo: `a ${Math.round(d)} m · ${resumoLider(lider)}`, bots: lider ? [lider] : [] });
+  // 30 s parado: a distância dele até o robô a cada 5 s (chegando devagar = caminho longo; se afastando = não segue)
+  const ds = [];
+  for (let i = 0; i < 6; i++) { await dormir(5000); lider = await liderDe(robo, C.lider); ds.push(lider ? Math.round(Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z)) : 999); }
+  const d = ds[ds.length - 1];
+  P(`${nome}: o aliado segue o líder do time`, d < 15, { culpa: 'bot', motivo: `a ${d} m (de 5 em 5 s: ${ds.join(', ')} m; robô em ${Math.round(robo.eu.x)}, ${Math.round(robo.eu.z)}, saiu de ${Math.round(x0.x)}, ${Math.round(x0.z)}) · ${resumoLider(lider)}`, bots: lider ? [lider] : [] });
   // os recrutas dele vêm como escolta (CLAUDE.md: "ao ser chamado, o líder decide se atende e traz os recrutas dele")
   const dele = await botsDe(robo, (b) => b.clanpc === C.id && b.aid !== C.lider && !b.morto && Math.hypot(b.x - robo.eu.x, b.z - robo.eu.z) < 60);
   rel_log(robo, `recrutas de ${C.n} perto: ${dele.length}`);
