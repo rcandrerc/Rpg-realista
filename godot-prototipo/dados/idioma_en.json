@@ -5493,5 +5493,10 @@
 "Tudo já está na sua mochila": "Everything is already in your bag",
 "Melhor drop": "Best drop",
 "Saindo da dungeon em {1} s": "Leaving the dungeon in {1} s",
-"Saindo da dungeon...": "Leaving the dungeon..."
+"Saindo da dungeon...": "Leaving the dungeon...",
+"Monstros {1} / {2}": "Monsters {1} / {2}",
+"Chefe liberado": "Boss unlocked",
+"Chefe com {1}": "Boss at {1}",
+"O chefe só aparece com {1} monstros mortos. Faltam {2}": "The boss only shows up after {1} monsters are slain. {2} to go",
+"Monstros suficientes! O chefe espera no salão dele": "Enough monsters slain! The boss awaits in its hall"
 }

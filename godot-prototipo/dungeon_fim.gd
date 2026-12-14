@@ -77,6 +77,66 @@ func saida(seg: float) -> void:
 	if _saida_ate > 0:
 		set_process(true)
 
+# CONTADOR DE MONSTROS (André 2026-12-14: "senão a gente passa direto correndo e mata o boss só... uma contagem de
+# mobs"): em cima no meio, "Monstros m / t" e uma barra com a marca de quanto precisa para o chefe nascer (o servidor
+# decide: shared/corrida.js chefeLiberado; aqui só mostra). Verde quando já pode. Some depois do chefe e fora da dungeon.
+var _conta: Control
+var _conta_l: Label
+var _conta_barra: ColorRect
+var _conta_cheia: ColorRect
+var _conta_marca: ColorRect
+const CONTA_LARG := 300.0
+func conta(ev: Dictionary) -> void:
+	var tot := int(ev.get("tot", 0))
+	var mostra := tot > 0 and int(ev.get("fim", 0)) == 0
+	if _conta == null:
+		if not mostra:
+			return
+		_conta = Control.new()
+		_conta.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_conta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_conta.offset_top = 52
+		add_child(_conta)
+		_conta_l = Label.new()
+		_conta_l.position = Vector2(-CONTA_LARG * 0.5, 0)
+		_conta_l.size = Vector2(CONTA_LARG, 30)
+		_conta_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_conta_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_conta_l.add_theme_font_override("font", fonte)
+		_conta_l.add_theme_font_size_override("font_size", 22)
+		_conta_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_conta_l.add_theme_constant_override("outline_size", 7)
+		_conta.add_child(_conta_l)
+		_conta_barra = ColorRect.new() # fundo da barra (com a borda escura por trás)
+		_conta_barra.color = Color(0.05, 0.05, 0.07, 0.8)
+		_conta_barra.position = Vector2(-CONTA_LARG * 0.5, 32)
+		_conta_barra.size = Vector2(CONTA_LARG, 9)
+		_conta_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_conta.add_child(_conta_barra)
+		_conta_cheia = ColorRect.new()
+		_conta_cheia.position = Vector2(1, 1)
+		_conta_cheia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_conta_barra.add_child(_conta_cheia)
+		_conta_marca = ColorRect.new() # onde o chefe nasce
+		_conta_marca.color = Color(1, 1, 1, 0.95)
+		_conta_marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_conta_barra.add_child(_conta_marca)
+	_conta.visible = mostra
+	if not mostra:
+		return
+	var mortos := int(ev.get("m", 0))
+	var precisa := int(ev.get("min", tot))
+	var ok := mortos >= precisa
+	var cor := Color(0.55, 0.9, 0.5) if ok else OURO
+	_conta_l.text = Idioma.frase("Monstros {1} / {2}").replace("{1}", str(mortos)).replace("{2}", str(tot)) + "   ·   " \
+		+ (Idioma.frase("Chefe liberado") if ok else Idioma.frase("Chefe com {1}").replace("{1}", str(precisa)))
+	_conta_l.add_theme_color_override("font_color", cor)
+	var dentro := CONTA_LARG - 2.0
+	_conta_cheia.size = Vector2(dentro * clampf(float(mortos) / maxf(1.0, float(tot)), 0.0, 1.0), 7)
+	_conta_cheia.color = cor
+	_conta_marca.position = Vector2(1.0 + dentro * clampf(float(precisa) / maxf(1.0, float(tot)), 0.0, 1.0) - 1.0, -3)
+	_conta_marca.size = Vector2(2, 15)
+
 func _saida_passo() -> bool:
 	if _saida_ate <= 0 or _saida_l == null:
 		return false
