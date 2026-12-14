@@ -52,4 +52,11 @@ func _initialize() -> void:
 	fim._ouro = 0
 	await esperar(6)
 	await foto("3-contagem-saida")
+	fim.saida(0.0)
+	fim.conta({"m": 18, "tot": 46, "min": 35, "fim": 0}) # contador de monstros: ainda falta para o chefe
+	await esperar(4)
+	await foto("4-contador-falta")
+	fim.conta({"m": 37, "tot": 46, "min": 35, "fim": 0}) # já pode
+	await esperar(4)
+	await foto("5-contador-liberado")
 	quit()

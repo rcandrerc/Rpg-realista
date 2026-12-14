@@ -2032,6 +2032,7 @@ export const CORRIDA = {
   sair: 20, // s depois de abrir o baú do chefe: o selo leva para fora, com contagem na tela (André 2026-12-14: "10, 15, 20 segundos... depois de abrir o baú, pra ninguém perder"; era 60 s para todos depois do chefe)
   sairBau: 600, // s: com baú ainda fechado, espera até isso (André 2026-12-09: baú de verdade na sala do chefe, abre quando quiser); abriu o último, volta a contar sair
   bauPerto: 4, // m do baú para abrir
+  chefeMin: 0.75, // parte dos monstros das ondas que o time precisa matar para o chefe nascer, com contador na tela (André 2026-12-14: "senão a gente passa direto correndo e mata o boss só... 70%, 80%")
   sairLivre: 10, // m: botão Sair da dungeon só sem monstro vivo até aqui (app: main.gd SAIR_DG_LIVRE)
   corpo: 4,
   pity: 0.01, // +1 ponto por corrida sem a relíquia mais alta da dungeon (zera quando ela sai)
