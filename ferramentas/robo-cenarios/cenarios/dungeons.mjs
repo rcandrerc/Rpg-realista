@@ -61,9 +61,20 @@ async function umaDungeon(robo, P, G, meus) {
 
   // 3. até a frente do selo: a boca do túnel pela superfície e depois o túnel a pé
   const boca = pontoDoTunel(0, 0, G.T), selo = pontoDoTunel(G.porta - 1.5, 0, G.T);
+  // boca a mais de 300 m: o atalho da cópia leva o time para 25 m da boca (o teste é a dungeon; a ida a pé fica para as perto)
+  const dB = Math.hypot(boca.x - eu.x, boca.z - eu.z);
+  if (dB > 300) {
+    const t1 = { x: boca.x - boca.dx * 25, z: boca.z - boca.dz * 25 }; // 25 m para fora da boca, na direção do túnel
+    robo.mandar('missaoTeste', { acao: { atalho: { levar: { x: t1.x, z: t1.z } } } });
+    const ev = await robo.esperarEvento((e) => e.t === 'atalho', 8000);
+    await dormir(1500);
+    const st1 = await robo.olhar(); const e1 = st1?.jogadores.find((o) => o.id === robo.sala.sessionId);
+    if (e1) Object.assign(eu, { x: e1.x, y: e1.y, z: e1.z });
+    robo.log('atalho até a boca:', ev?.feito?.join(', ') || 'sem resposta', `(boca a ${Math.round(dB)} m)`);
+  }
   let r = await robo.ir(boca.x, boca.z, { perto: 3, ms: 8 * 60e3 });
   if (!r.ok) {
-    // longe demais a pé: tenta o totem mais perto da boca (a viagem de verdade) e anda de novo
+    // travou no caminho: tenta mais uma vez (a rota muda com o desvio)
     r = await robo.ir(boca.x, boca.z, { perto: 3, ms: 8 * 60e3 });
     if (!P(`${nome}: chegar na boca do túnel (${Math.round(boca.x)}, ${Math.round(boca.z)})`, r.ok, { culpa: 'robô', motivo: r.motivo, onde: onde() })) return { ok: false, etapa: 'boca' };
   }
