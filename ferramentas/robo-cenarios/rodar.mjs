@@ -12,11 +12,12 @@ import { Relatorio } from './relatorio.mjs';
 import { exportarRobos } from './preparar.mjs';
 import { cenarioCla } from './cenarios/cla.mjs';
 import { cenarioDungeons } from './cenarios/dungeons.mjs';
+import { cenarioAliados } from './cenarios/aliados.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const DADOS = path.resolve(arg('dados', 'dados-copia'));
 const PORTA = Number(arg('porta', 2701));
-const CENARIOS = arg('cenarios', 'cla,dungeons').split(',');
+const CENARIOS = arg('cenarios', 'cla,aliados,dungeons').split(',');
 const SAIDA = arg('saida', 'relatorio-cenarios.json');
 const FIM = Date.now() + Number(arg('minutos', 300)) * 60e3;
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -48,10 +49,11 @@ try {
   await robo.entrar();
   for (const nome of CENARIOS) {
     if (Date.now() > FIM) break;
-    const c = rel.cenario(nome === 'cla' ? 'Clã do robô: fundar, recrutar, base, ordens e comandos' : nome === 'dungeons' ? 'As 6 dungeons com o time até o baú' : nome);
+    const c = rel.cenario(nome === 'cla' ? 'Clã do robô: fundar, recrutar, base, ordens e comandos' : nome === 'dungeons' ? 'As 6 dungeons com o time até o baú' : nome === 'aliados' ? 'Clãs aliados: missão do dia e chamar pela reputação' : nome);
     const passo = { passo: c.passo, log: c.log };
     try {
       if (nome === 'cla') ctx.cla = await comTempo(cenarioCla(robo, passo, { conta: S.robos.a.conta, nomeCla: 'Robos de Teste' }), 60 * 60e3, nome);
+      else if (nome === 'aliados') ctx.al = await comTempo(cenarioAliados(robo, passo, { conta: S.robos.a.conta }), 60 * 60e3, nome);
       else if (nome === 'dungeons') ctx.dg = await comTempo(cenarioDungeons(robo, passo, { conta: S.robos.a.conta, fim: FIM, so: process.env.CENARIO_DUNGEONS ? process.env.CENARIO_DUNGEONS.split(',') : null }), 200 * 60e3, nome);
     } catch (e) { c.passo(`o cenário parou: ${e.message}`, false, { culpa: 'robô', motivo: String(e.stack || '').split('\n').slice(0, 3).join(' | ') }); }
     c.fim();

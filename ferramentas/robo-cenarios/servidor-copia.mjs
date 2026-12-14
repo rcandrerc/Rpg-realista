@@ -60,6 +60,11 @@ export function atalho(sim, j, a) {
     feito.push(`recrutas Nv ${a.recrutasNivel}`);
   }
   if (a.curar) { j.vida = j.vidaMax; j.mana = j.manaMax; }
+  // reputação com um clã aliado (aba Aliados): n pontos no nível 1 do clã (o atalho multiplica pelo nível do clã, como o jogo)
+  if (a.rep && typeof a.rep.cla === 'string' && Number.isFinite(a.rep.n) && sim.claRep?.(a.rep.cla)) {
+    const R = sim.repCom(j, a.rep.cla); R.r = Math.round(a.rep.n * sim.multCla(a.rep.cla)); R.us = 0; j.progSujo = true;
+    feito.push(`reputação ${R.r} com ${a.rep.cla}`);
+  }
   // leva o robô e quem está no time dele para perto de (x, z) (a boca de uma dungeon do outro lado do mapa): o teste é a
   // dungeon, não a caminhada de 1 km (a ida a pé das dungeons perto continua sendo testada)
   if (a.levar && Number.isFinite(a.levar.x) && Number.isFinite(a.levar.z)) {
@@ -107,7 +112,7 @@ export function estado(sim, perto = null) {
     const x = ctx.get(j.id), A = x?.AMIGA;
     jog.push({ id: j.id, nome: j.nome, bot: !!j.bot, conta: j.conta, x: r1(j.x), y: r1(j.y), z: r1(j.z), morto: !!j.morto, vida: Math.round(j.vida || 0), vidaMax: Math.round(j.vidaMax || 0), nv: j.prog?.nivel | 0,
       time: j.time ? { lider: j.time.lider, n: j.time.membros.length } : null, corrida: j.corrida || null, caverna: !!j.caverna, montado: j.montado || null, veiculo: j.veiculo?.k || j.dirigindo || null,
-      ...(A ? { recruta: !!A.recruta, lider: A.lider || null, clanpc: !!A.clanpc, ia: prim(j.ia) } : {}) });
+      ...(A ? { aid: A.id, recruta: !!A.recruta, lider: A.lider || null, clanpc: A.clanpc || false, ia: prim(j.ia) } : {}) });
     if (A?.recruta && lideres.has(A.lider)) { // recruta de jogador: a ordem e o contador dela (o que o menu do clã mostra)
       const r = lideres.get(A.lider).prog.cla.m?.find((o) => o.id === A.id), o = jog[jog.length - 1];
       if (r) { o.fn = r.fn || null; o.oc = r.oc ? { k: r.oc.k, n: r.oc.n | 0, x: r.oc.x | 0, xp: r.oc.xp | 0 } : null; }
@@ -116,7 +121,9 @@ export function estado(sim, perto = null) {
   }
   const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto, x: Math.round(C.chefe.x), z: Math.round(C.chefe.z) } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
     dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
-  return { tempo: r1(sim.tempo), jogadores: jog, corridas };
+  // as caravanas dos clãs bot agora (escolta da missão de aliado: o porquê de uma caravana que acaba)
+  const caravanas = Object.entries(sim.clasNpc || {}).filter(([, E]) => E?.car).map(([cid, E]) => { const K = E.car; return { cid, fase: K.fase, ok: K.ok ?? null, missao: !!K.missao, feitos: K.feitos | 0, entregues: K.entregues | 0, empacou: !!K.empacou, A: K.A || null, B: K.B || null }; });
+  return { tempo: r1(sim.tempo), jogadores: jog, corridas, caravanas };
 }
 
 const PORTA_OLHO = Number(process.env.PORT || 2567) + 1;

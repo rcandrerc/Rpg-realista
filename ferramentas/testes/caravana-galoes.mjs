@@ -4,7 +4,7 @@
 // anota quanto pede (E.galQuer) para as ordens e o leilão buscarem esse tecido e essa lenha.
 // Uso: node ferramentas/testes/caravana-galoes.mjs
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLA, CARAVANA, VEICULOS } from '../../shared/index.js';
-import { guardar } from '../../shared/progresso.js';
+import { guardar, contar } from '../../shared/progresso.js';
 import { tecidoGalaoBot, lenhaGalaoBot, galoesQuerBot } from '../../shared/regra-bot.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
@@ -46,3 +46,4 @@ ok(!!curta, 'sem combustível nenhum ainda devolve a melhor (para anotar o que e
   if (g > 0) { ok(s.faltaPackNpc(C, E, L).lenha > 0, `lenha na reserva da base (${g}) não conta como lenha dos galões: as ordens pedem mais`);
     ok(s.guardaPackNpc(C, E, L).lenha >= g + lenhaGalaoBot(E), 'a venda guarda a lenha da base mais a dos galões'); }
   else console.log('(clã sem base no teste: reserva 0)'); }
+
