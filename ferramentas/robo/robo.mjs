@@ -78,7 +78,10 @@ const R = {
   // quando a rede volta. represadas = quantas chegaram assim no turno; rajada = a maior leva de uma vez
   // bytes/maiorB (conferência nova, ronda de 2026-12-09): o tamanho da foto do mundo, o texto que o celular lê a cada 50 ms
   // (no Poco a "rede" já leva ~1,5 a 1,9 ms de cada quadro). bytes = soma do turno; maiorB = a maior foto. Só conta
-  fotos: { recebidas: 0, atrasadas: 0, pior: 0, represadas: 0, rajada: 0, bytes: 0, maiorB: 0 },
+  // jogoB/grandes/grandeDe (conferência nova, ronda de 2026-12-14: a maior foto do turno era sempre ~585 kB, 234 vezes a
+  // média, e não dava para saber se era só a da entrada): a maior foto depois de FOTO_ENTRADA_MS da entrada (jogoB), quantas
+  // passaram de FOTO_GRANDE bytes no meio do jogo e, de cada uma, a parte da foto que mais pesou (grandeDe {parte: vezes})
+  fotos: { recebidas: 0, atrasadas: 0, pior: 0, represadas: 0, rajada: 0, bytes: 0, maiorB: 0, jogoB: 0, grandes: 0, grandeDe: {} },
   // dificuldade (André 2026-11-17): quanto leva para matar, poções e curas, a menor vida e o XP ganho por minuto
   // pocoes = de vida; pocoesMana = de mana (desde 2026-11-28)
   // dist/dano/usos (André 2026-11-30: "como eles estão matando os bichos... o mago vai ter que ficar mais de longe. Como é
@@ -205,6 +208,18 @@ const eu = { x: 0, y: 0, z: 0, ry: 0, vida: 1, vidaMax: 1, mana: 0, manaMax: 0, 
 let di = null, diariaIr = null, diariaT = 0, sementesAntes = -1; // missões diárias (André 2026-11-16): o resumo do servidor e o Ir da diária de plantar
 let prog = null, hi = null, corrSeq = 0, ultimaFoto = 0, sala = null, reinicioT = 0;
 let rajadaN = -1; // fotos represadas na leva de agora (-1 = fora de uma leva; ver R.fotos)
+// foto grande no meio do jogo (R.fotos.jogoB/grandes/grandeDe): a da entrada traz o mundo inteiro e fica de fora
+const FOTO_ENTRADA_MS = 30000, FOTO_GRANDE = 50 * 1024, FOTO_ENORME = 200 * 1024;
+let entrouT = 0; // performance.now() da última entrada na sala (ligar)
+// a parte da foto (chave do topo da mensagem ou da foto) que mais pesa no texto: só nas fotos grandes, que são raras
+function partePesada(m) {
+  let k0 = '?', n0 = -1;
+  for (const [nome, o] of [...Object.entries(m || {}).filter(([k]) => k !== 'foto'), ...Object.entries(m?.foto || {}).map(([k, v]) => ['foto.' + k, v])]) {
+    let n = 0; try { n = JSON.stringify(o)?.length || 0; } catch { /* parte que não vira texto */ }
+    if (n > n0) { n0 = n; k0 = nome; }
+  }
+  return k0;
+}
 const inimigos = new Map(); // id -> corpo (a foto com área de interesse manda só o que mudou: junta, como online.gd _juntar)
 const atacados = new Set();
 let esperaResposta = 0, pendenteColeta = null, coletando = 0;
@@ -220,7 +235,13 @@ function lerFoto(txt) {
   }
   ultimaFoto = agora; R.fotos.recebidas++;
   R.fotos.bytes += txt.length; if (txt.length > R.fotos.maiorB) R.fotos.maiorB = txt.length;
+  const noJogo = entrouT && agora - entrouT > FOTO_ENTRADA_MS; // fora da foto inteira da entrada
+  if (noJogo && txt.length > R.fotos.jogoB) R.fotos.jogoB = txt.length;
   let m; try { m = JSON.parse(txt); } catch { R.erros++; return; }
+  if (noJogo && txt.length > FOTO_GRANDE) {
+    const k = partePesada(m); R.fotos.grandes++; R.fotos.grandeDe[k] = (R.fotos.grandeDe[k] | 0) + 1;
+    if (txt.length > FOTO_ENORME) problema(`Foto do mundo de ${Math.round(txt.length / 1024)} kB no meio do jogo (o que mais pesou: ${k})`);
+  }
   const F = m.foto;
   for (const j of F.jogadores || []) if (j.id === sala?.sessionId) {
     const morreu = !eu.morto && j.morto;
@@ -1130,7 +1151,7 @@ async function juntar(volta = false) {
   ligar(sala);
 }
 function ligar(s) {
-  R.entradas++; eu.pronto = false; ultimaFoto = 0; token = s.reconnectionToken; inimigos.clear(); corrSeq = 0;
+  R.entradas++; eu.pronto = false; ultimaFoto = 0; entrouT = performance.now(); token = s.reconnectionToken; inimigos.clear(); corrSeq = 0;
   s.onMessage('mundoJ', lerFoto);
   s.onMessage('pong', (t) => { const ms = Math.round(performance.now() - t); pings.push(ms); if (pings.length > 20000) pings.shift(); if (ms > 1500) problema(`Ping de ${ms} ms às ${new Date().toISOString().slice(11, 16)} UTC`); });
   s.onMessage('*', () => {});
@@ -1206,7 +1227,8 @@ function resumoNoGithub() {
   const l = [`## Robô de testes · turno ${TURNO}`, '', `- Nível ${R.nivel.de} → ${R.nivel.ate}; missões feitas ${R.missoes.feitas}, puladas ${R.missoes.puladas}; agora: ${R.missoes.agora}`, `- Diárias feitas ${R.diarias?.feitas || 0}, recebidas ${R.diarias?.recebidas || 0}`,
     `- Ping médio ${R.ping.p50} ms, pior 5% ${R.ping.p95} ms, pior ${R.ping.max} ms`, `- Quedas ${R.quedas}, reinícios do servidor ${R.reinicios}${R.reinicioHoras?.length ? ` (${R.reinicioHoras.map((r) => `${r.h} UTC, fora ${r.s} s`).join('; ')})` : ''}, correções de posição ${R.correcoes}`,
     `- Fotos atrasadas ${R.fotos.atrasadas} (pior ${R.fotos.pior} ms), represadas depois de um soluço ${R.fotos.represadas} (maior leva ${R.fotos.rajada}); passo do servidor ${R.servidor.tickMs} ms (pico ${R.servidor.tickPicoMs} ms)`,
-    ...(R.fotos.recebidas ? [`- Foto do mundo: média ${(R.fotos.bytes / R.fotos.recebidas / 1024).toFixed(1)} kB, a maior ${(R.fotos.maiorB / 1024).toFixed(1)} kB (~${Math.round(R.fotos.bytes / 1024 / (R.fotos.recebidas / 20))} kB/s a 20 fotos por segundo)`] : []),
+    ...(R.fotos.recebidas ? [`- Foto do mundo: média ${(R.fotos.bytes / R.fotos.recebidas / 1024).toFixed(1)} kB, a maior ${(R.fotos.maiorB / 1024).toFixed(1)} kB (~${Math.round(R.fotos.bytes / 1024 / (R.fotos.recebidas / 20))} kB/s a 20 fotos por segundo)`,
+      `- Fora da entrada (${FOTO_ENTRADA_MS / 1000} s depois de entrar): a maior foto ${(R.fotos.jogoB / 1024).toFixed(1)} kB, ${R.fotos.grandes} acima de ${FOTO_GRANDE / 1024} kB${R.fotos.grandes ? ` (o que mais pesou: ${Object.entries(R.fotos.grandeDe).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}`] : []),
     ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []),
     `- Preso no caminho (${PRESO.s} s sem sair do lugar seguindo a rota do botão Ir): ${R.caminho?.presos || 0}${R.caminho?.presos ? ` · onde: ${Object.entries(R.caminho.lugares).map(([k, n]) => `(${k}) ${n}`).join(', ')}` : ''}`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
