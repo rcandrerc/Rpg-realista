@@ -125,7 +125,10 @@ async function chamar(robo, P, C, onde) {
   // Me segue: anda 40 m e volta; ele vem junto
   robo.mandar('comando', { c: 'segue', para: '*' });
   const x0 = eu0(robo), ang = Math.random() * Math.PI * 2;
-  await robo.ir(x0.x + Math.cos(ang) * 40, x0.z + Math.sin(ang) * 40, { perto: 3, ms: 60000 });
+  await robo.ir(x0.x + Math.cos(ang) * 40, x0.z + Math.sin(ang) * 40, { perto: 3, ms: 20000 });
+  // 14/12: o caminho do robô desviou (água, morro) e ele foi parar a 237 m: aí a culpa é do robô, e ele volta para perto
+  const andou = Math.round(Math.hypot(robo.eu.x - x0.x, robo.eu.z - x0.z));
+  if (andou > 60) { P(`${nome}: o robô anda só 40 m`, false, { culpa: 'robô', motivo: `andou ${andou} m (caminho desviou)` }); await robo.ir(x0.x, x0.z, { perto: 5, ms: 60000 }); }
   // 30 s parado: a distância dele até o robô a cada 5 s (chegando devagar = caminho longo; se afastando = não segue)
   const ds = [];
   for (let i = 0; i < 6; i++) { await dormir(5000); lider = await liderDe(robo, C.lider); ds.push(lider ? Math.round(Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z)) : 999); }

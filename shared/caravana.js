@@ -300,7 +300,10 @@ export const Caravana = {
       const n = q * R.n - contar(L.prog.mochila, k); if (n <= 0) continue;
       const tira = Math.min(n, contar(E.bau || [], k)); if (tira > 0 && guardar(L.prog.mochila, { k, n: tira })) tirar(E.bau, k, tira);
     }
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura,
+    // 2026-12-14 (robôs de cenário na cópia do mundo real): packs que sobraram no carrinho de uma caravana anterior contam como
+    // feitos; antes o carrinho já "cheio" com eles fazia a caravana nova acabar na hora sem pack nenhum ("A caravana se perdeu")
+    const velhos = (L.prog.carrinho?.packs || []).length;
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: velhos, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura,
       membros: grupo.map((x) => x.AMIGA.id) };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
@@ -367,7 +370,10 @@ export const Caravana = {
     }
     if (L.coleta) this.pararColeta(L, null); if (L.pesca) this.pararPesca(L, null);
     E.carNao = null; E.carChama = 0;
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
+    // 2026-12-14 (robôs de cenário na cópia do mundo real): packs que sobraram no carrinho de uma caravana anterior contam como
+    // feitos; antes o carrinho já "cheio" com eles fazia a caravana nova acabar na hora sem pack nenhum ("A caravana se perdeu")
+    const velhos = (L.prog.carrinho?.packs || []).length;
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: velhos, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
     this.contaRota(E, R.A.id + '>' + R.B.id, { ini: 1 });
