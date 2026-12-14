@@ -1622,7 +1622,15 @@ func _desenhar_zona() -> void:
 			var bico := (a + b) * 0.5 + Vector2(-lado, 0.0) * 8.0
 			c.draw_colored_polygon(PackedVector2Array([a, bico, b]), pano)
 
+# FPS parte 37: o desenho das marcas acontece fora do _process (na fila do quadro, junto com os esqueletos), então não
+# aparecia no resumo do celular; agora soma em "fila:minimapa" (µs por quadro, lentidao.gd partes)
 func _desenhar_mini() -> void:
+	var t0 := Time.get_ticks_usec()
+	_desenhar_mini_parte()
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").soma("fila:minimapa", Time.get_ticks_usec() - t0)
+
+func _desenhar_mini_parte() -> void:
 	var c := marcas
 	var tam: Vector2 = c.size
 	var meio := tam * 0.5
@@ -1855,12 +1863,14 @@ func _nevoa_mini(c: Control, meio: Vector2, p: Vector3, k: float) -> void:
 	var r_mundo := RAIO / k # o que cabe no minimapa, em metros
 	var vista := Rect2(p.x - r_mundo, p.z - r_mundo, r_mundo * 2.0, r_mundo * 2.0)
 	var tr := Transform2D(0.0, Vector2(k, k), 0.0, meio - Vector2(p.x, p.z) * k) # mundo -> tela, sem conta ponto a ponto
-	for Z in m.nevoa.H.get("zonas", []):
-		var id := str(Z.id)
-		if Z.get("selo", false) or m.nevoa.liberado(id):
-			continue
-		var pol: PackedVector2Array = m.nevoa._pol(Z)
-		if pol.size() < 3 or not m.nevoa._caixas[id].intersects(vista): # região longe: nem entra na conta (FPS)
+	# FPS parte 37: as zonas sem selo e ainda não liberadas já ficam guardadas na névoa (_zonas_fechadas: a mesma conta do
+	# liberado de cada uma, refeita só quando muda o progresso, o nível ou a conexão), na ordem de H.zonas, com o polígono
+	# (_pol) e a caixa (_caixas) de cada uma. Antes, cada desenho (20 por segundo) fazia o liberado das ~14 zonas
+	var nv = m.nevoa
+	var fech: Array = nv._zonas_fechadas()
+	for i in fech.size():
+		var pol: PackedVector2Array = nv._fech_pol[i]
+		if pol.size() < 3 or not (nv._fech_cx[i] as Rect2).intersects(vista): # região longe: nem entra na conta (FPS)
 			continue
 		for pc in Geometry2D.intersect_polygons(tr * pol, borda):
 			c.draw_colored_polygon(pc, COR_NEVOA)
