@@ -35,6 +35,11 @@ func lista() -> Array:
 	if t - _lista_t < 1.0:
 		return _lista
 	_lista_t = t
+	# FPS parte 43 (14/12, medido no jogo sem tela: refazer a lista custava ~1 ms no PC a cada segundo, quase tudo a ordem
+	# dos símbolos, num quadro só): ela só muda quando muda o que ela olha. Se nada mudou, a lista refeita sairia igual
+	# (os mesmos NPCs, a mesma conta e a mesma ordenação): fica a de antes
+	if _mesma_lista():
+		return _lista
 	_lista = []
 	var nv = m.get("nevoa")
 	for n in m.mundo.get("npcs", []):
@@ -54,6 +59,34 @@ func lista() -> Array:
 	# quem só conversa vai primeiro: os de função são desenhados por cima e têm a preferência quando encostam
 	_lista.sort_custom(func(a, b): return ORDEM.find(a.icone) > ORDEM.find(b.icone))
 	return _lista
+
+# o que a lista olha (FPS parte 43): a lista de NPCs do mundo (mundo.json, não muda depois de carregar; a mesma lista e o
+# mesmo tamanho), a névoa e o que decide o npc_apareceu e o fechado dela: a conexão, o progresso da história (hist: p, ac,
+# e), o nível (zonas que abrem no nível, nevoa.gd liberado) e a Arena PvP (lá dentro a névoa não vale, nevoa.gd
+# fechada_em). As mesmas peças da chave das zonas fechadas (nevoa.gd _zonas_fechadas)
+var _lc_npcs = null
+var _lc_nv = null
+var _lc_h = null
+var _lc_ar = null
+var _lc: Array = []
+func _mesma_lista() -> bool:
+	var npcs = m.mundo.get("npcs", [])
+	var nv = m.get("nevoa")
+	var ar = m.get("arena_pvp")
+	var h = m.P.prog.get("hist")
+	var d: bool = h is Dictionary
+	var ch: Array = [npcs.size(), m.online and m.online.ligado, d, h.get("p") if d else null, h.get("ac") if d else null,
+		h.get("e") if d else null, m.P.prog.get("nivel", 1)]
+	if ar != null:
+		ch.append_array([ar.fase, ar.arena.get("x"), ar.arena.get("z"), ar.arena.get("r")])
+	var nv_h = nv.H if nv != null else null
+	var igual: bool = is_same(npcs, _lc_npcs) and is_same(nv, _lc_nv) and is_same(nv_h, _lc_h) and is_same(ar, _lc_ar) and ch == _lc
+	_lc_npcs = npcs
+	_lc_nv = nv
+	_lc_h = nv_h
+	_lc_ar = ar
+	_lc = ch
+	return igual
 
 # FPS parte 37 (2026-12-14, medido no PC: os símbolos dos NPCs eram ~40% do desenho do minimapa, refeito 20 vezes por
 # segundo): as cores escurecidas de cada símbolo saem da mesma conta uma vez só (_cores_de), e os pontos de cada desenho
