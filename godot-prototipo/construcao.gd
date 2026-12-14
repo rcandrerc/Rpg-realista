@@ -148,6 +148,9 @@ var bt_melhorar: Button
 var txt_melhorar: Label
 var fila_melhorar: HBoxContainer # custo do próximo tamanho em ícones tenho/preciso (André: nada de lista de texto)
 var bau_px = null
+var bau_cofre := 0 # ouro do cofre do clã (só mexe aqui, no Baú do Clã; André 2026-12-14)
+var linha_cofre: HBoxContainer
+var txt_cofre: Label
 var rolar_bau: Array = [] # as duas listas (baú e mochila): rolam arrastando o dedo em cima dos itens
 var _bau_dentro: ScrollContainer = null
 var _bau_soma := 0.0
@@ -5513,6 +5516,8 @@ func do_bau(ev: Dictionary) -> void:
 	bau_prox = ev.get("prox") if ev.get("prox") is Dictionary else null
 	bau_prox_slots = int(ev.get("proxSlots", 0))
 	bau_px = ev.get("px") if ev.get("px") is Dictionary else null
+	if ev.has("cofre"):
+		bau_cofre = int(ev.get("cofre", 0))
 	if not bau_cla:
 		bau_p = str(ev.get("p", bau_p))
 		bau_nome = str(ev.get("nome", ""))
@@ -5606,6 +5611,21 @@ func _montar_tela_bau() -> void:
 	var fe := _botao("Fechar", fechar_bau, false, 18)
 	fe.custom_minimum_size = Vector2(120, 46)
 	topo.add_child(fe)
+	# André 2026-12-14: o cofre do clã (ouro) só se mexe aqui, perto do Baú do Clã; o menu do clã só mostra o saldo
+	linha_cofre = HBoxContainer.new()
+	linha_cofre.add_theme_constant_override("separation", 8)
+	linha_cofre.visible = false
+	col.add_child(linha_cofre)
+	txt_cofre = Menu.rotulo("", 16, Menu.OURO_CLARO)
+	txt_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt_cofre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha_cofre.add_child(txt_cofre)
+	var b_dep := _botao("Depositar", func(): m.menu.pedir_ouro("Depositar", int(m.P.prog.get("ouro", 0)), "Ouro na bolsa", func(n: int): _rede_bau({"acao": "depositar", "ouro": n})), true, 15)
+	b_dep.custom_minimum_size = Vector2(130, 42)
+	linha_cofre.add_child(b_dep)
+	var b_sac := _botao("Sacar", func(): m.menu.pedir_ouro("Sacar", bau_cofre, "Ouro no cofre", func(n: int): _rede_bau({"acao": "sacar", "ouro": n})), false, 15)
+	b_sac.custom_minimum_size = Vector2(110, 42)
+	linha_cofre.add_child(b_sac)
 	var lados := HBoxContainer.new()
 	lados.add_theme_constant_override("separation", 14)
 	col.add_child(lados)
@@ -5757,6 +5777,9 @@ func _montar_bau() -> void:
 				m.menu.pedir_qtd(it, m.menu.total_igual(bau_itens, i), "Tirar", func(n: int): _rede_bau({"acao": "tirar", "i": i, "n": n}))
 		grade_bau.add_child(m.menu.celula(it, false, fn if it != null else func(): pass, 56))
 	txt_bau.text = Idioma.frase("%s · %d/%d" % ["Baú do Clã" if bau_cla else (bau_nome if bau_nome != "" else Idioma.t("Baú")), cheios, bau_slots])
+	if linha_cofre != null:
+		linha_cofre.visible = bau_cla
+		txt_cofre.text = Idioma.frase("Cofre do clã: %d de ouro · na bolsa: %d") % [bau_cofre, int(m.P.prog.get("ouro", 0))]
 	var moch: Array = m.P.prog.get("mochila", [])
 	for i in moch.size():
 		var it = moch[i]
