@@ -96,7 +96,7 @@ async function missao(robo, P, C, onde) {
   const cumpriu = /^Missão cumprida/.test(fim?.texto || '');
   lider = await liderDe(robo, C.lider);
   P(`${nome}: cumprida (${dur} min${consertos ? `, ${consertos} conserto${consertos > 1 ? 's' : ''}` : ''}${lutas ? `, ${lutas} luta${lutas > 1 ? 's' : ''}` : ''})`, cumpriu,
-    { culpa: /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos} packs feitos, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
+    { culpa: /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos}${ultCar.n ? `/${ultCar.n}` : ''} packs feitos${ultCar.recusas ? ` (${ultCar.recusas} recusas)` : ''}, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
   await dormir(3000);
   lider = await liderDe(robo, C.lider);
   P(`${nome}: o líder sai do time no fim`, !lider?.time || lider.time.lider !== robo.sala.sessionId, { culpa: 'bot', motivo: resumoLider(lider), bots: lider ? [lider] : [] });
