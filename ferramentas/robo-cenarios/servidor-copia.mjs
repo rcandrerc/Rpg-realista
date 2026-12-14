@@ -145,7 +145,10 @@ export function estado(sim, perto = null) {
   const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto, x: Math.round(C.chefe.x), z: Math.round(C.chefe.z) } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
     dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
   // as caravanas dos clãs bot agora (escolta da missão de aliado: o porquê de uma caravana que acaba)
-  const caravanas = Object.entries(sim.clasNpc || {}).filter(([, E]) => E?.car).map(([cid, E]) => { const K = E.car; return { cid, fase: K.fase, ok: K.ok ?? null, missao: !!K.missao, feitos: K.feitos | 0, n: K.n | 0, recusas: K.travou | 0, entregues: K.entregues | 0, empacou: !!K.empacou, A: K.A || null, B: K.B || null }; });
+  const lidCar = new Map(); for (const j of sim.jogadores.values()) if (j.ia?.caravana?.lider) lidCar.set(j.ia.caravana.C, j);
+  const caravanas = Object.entries(sim.clasNpc || {}).filter(([, E]) => E?.car).map(([cid, E]) => { const K = E.car, L = lidCar.get(cid), c = L?.prog?.carrinho;
+    const lid = L ? { nome: L.nome, veiculo: L.veiculo || null, comb: c ? r1(c.comb || 0) : null, quebrado: !!c?.quebrado, noCarro: (c?.packs || []).length, costas: !!L.prog?.pack, empaca: K.anda?.n | 0, espera: K.espT ? r1(sim.tempo - K.espT) : 0 } : null;
+    return { cid, lid, fase: K.fase, ok: K.ok ?? null, missao: !!K.missao, feitos: K.feitos | 0, n: K.n | 0, recusas: K.travou | 0, entregues: K.entregues | 0, empacou: !!K.empacou, A: K.A || null, B: K.B || null }; });
   return { tempo: r1(sim.tempo), jogadores: jog, corridas, caravanas };
 }
 

@@ -8,7 +8,7 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES } from '../../shared/dados.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, CATALISADOR } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -139,6 +139,20 @@ const mundo = {
     estradas: V.estradas.map((e) => ({ largura: e.largura, pontos: e.pontos.map((p) => [r4(p[0]), r4(p[1])]), ...(e.bloqueio ? { bloqueio: true } : {}) })) })),
 };
 fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.url), JSON.stringify(mundo));
+// janela do selo (André 2026-12-14, SELO_JANELA): nível, texto e o que o baú pode dar, na ordem de bauCorrida
+// (shared/corrida.js): ouro, peça Rara, poções, tomo, catalisadores e relíquias. ch = chance (sem ch = sempre vem)
+function infoDoSelo(G) {
+  const c = G.corrida, nv = c.nv || [c.nivel, c.nivel], bau = [];
+  bau.push({ k: 'ouro', n: [Math.round(nv[1] * 25), Math.round(nv[1] * 40)] });
+  bau.push({ k: SELO_JANELA.peca, r: 1 });
+  bau.push({ k: 'pocao', n: CORRIDA.pocao });
+  bau.push({ k: 'tomo', ch: CORRIDA.tomo });
+  if (c.catEpico) bau.push({ k: CATALISADOR.arma[1], r: 2 });
+  if (c.mitico) bau.push({ k: CATALISADOR.arma[3], r: 4, ch: c.mitico });
+  const REL = { epica: ['reliquia_epica', 2], lendaria: ['reliquia_lendaria', 3], mitica: ['reliquia_mitica', 4] };
+  for (const [q, ch] of Object.entries(c.reliquias || {}).sort((a, b) => REL[b[0]][1] - REL[a[0]][1])) bau.push({ k: REL[q][0], r: REL[q][1], ch });
+  return { nivel: c.nivel, nv, grupo: CORRIDA.grupoMax, desc: G.desc || '', bau };
+}
 // Dungeons de grade (André 2026-12-03, shared/dungeon.js): chão e teto em centímetros (Int16), gzip + base64.
 // terreno.gd lê (no_dungeon) e dungeon.gd desenha.
 {
@@ -148,6 +162,7 @@ fs.writeFileSync(new URL('../../godot-prototipo/dados/mundo.json', import.meta.u
     // fase 2: o túnel de cada uma, o s do selo e o passe (k e o material que o selo das grutas aceita no lugar)
     const G = DUNGEONS.find((g) => g.id === D.id);
     const sel = G ? { tunel: G.tunel === CAVERNA.id ? '' : G.tunel, porta: G.porta, passe: G.passe.k, usa: G.passe.usa, gaspar: !!G.passe.gaspar, chefe: G.corrida.ondas.find((o) => o.chefe)?.no ?? D.nos.length - 1 } : {}; // chefe: a sala do baú (shared/corrida.js bauDaCorrida)
+    if (G && SELO_JANELA.ligada) sel.info = infoDoSelo(G);
     return { ...o, ...sel, chao: gz(o.chao), teto: gz(o.teto), bytes: o.chao.byteLength };
   })));
 }

@@ -21,3 +21,11 @@ for (const D of DUNGEONS_GRADE) {
     && iguais(zlib.gunzipSync(Buffer.from(A.chao, 'base64')), bytes(o.chao))
     && iguais(zlib.gunzipSync(Buffer.from(A.teto, 'base64')), bytes(o.teto)), msg);
 }
+// janela do selo (André 2026-12-14, SELO_JANELA): nível, texto e o baú vão no dungeons.json (info)
+{
+  const { DUNGEONS } = await import('../../shared/dados.js');
+  for (const G of DUNGEONS) {
+    const A = app.find((x) => x.id === G.id);
+    ok(A?.info && A.info.desc === G.desc && A.info.nivel === G.corrida.nivel && A.info.bau?.length >= 4, `${G.id}: janela do selo (info) em dia no dungeons.json`);
+  }
+}
