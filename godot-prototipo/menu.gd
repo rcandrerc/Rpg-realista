@@ -1746,6 +1746,184 @@ func perguntar_reset(custo: int) -> void:
 				m.hud.aviso(P_menu.resetar(custo))
 				atualizar(), 15, true))
 
+# Janela do selo da dungeon (André 2026-12-14: "aparece o menu com o nome da dungeon, nível recomendado e passe, e até o
+# drop do baú... a descrição da dungeon, pra pessoa saber onde é que ela tá entrando"). O botão do selo (main.gd "selo")
+# abre esta janela; "Usar passe e entrar" faz o mesmo de antes (caverna.gd usar_passe: o servidor confere o passe e leva
+# o time inteiro, corrida.js entrarNaDungeon). O que o baú pode dar vem de dungeons.json info.bau (shared/dados.js
+# SELO_JANELA): só ÍCONES (regra do André), a chance pequena no canto e o nome ao tocar.
+var _selo_j: Control
+func fechar_selo() -> void:
+	if _selo_j:
+		_selo_j.queue_free()
+		_selo_j = null
+		m.hud.bloqueado = raiz.visible
+
+func perguntar_selo(cs) -> void:
+	var D: Dictionary = cs.dg_sel if not cs.dg_sel.is_empty() else m.terreno.dungeon_do_tunel(str(cs.id) if not cs.dungeon else "")
+	var info: Dictionary = D.get("info", {}) if D.get("info") is Dictionary else {}
+	if D.is_empty() or info.is_empty(): # app sem a janela nos dados: como antes, gasta o passe direto
+		cs.usar_passe()
+		return
+	fechar_selo()
+	var P = m.P
+	_selo_j = Control.new()
+	_selo_j.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_selo_j)
+	m.hud.bloqueado = true
+	var escuro := ColorRect.new()
+	escuro.color = Color(0, 0, 0, 0.45)
+	escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	escuro.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			fechar_selo.call_deferred())
+	_selo_j.add_child(escuro)
+	var tela := get_viewport().get_visible_rect().size
+	var larg := minf(560.0, tela.x - 40.0)
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", caixa(FUNDO, OURO.darkened(0.25), 2, 10, 14))
+	cx.custom_minimum_size = Vector2(larg, 0)
+	_selo_j.add_child(cx)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	cx.add_child(col)
+	# cabeça: o ícone do passe, o nome e o nível recomendado
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 12)
+	col.add_child(topo)
+	var ic := TextureRect.new()
+	ic.texture = icone_tex(P.icone_item({"k": str(D.passe)}))
+	ic.custom_minimum_size = Vector2(54, 54)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	topo.add_child(ic)
+	var cab := VBoxContainer.new()
+	cab.add_theme_constant_override("separation", 2)
+	cab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	topo.add_child(cab)
+	var t := rotulo(str(D.nome), 23, OURO_CLARO)
+	cab.add_child(t)
+	var nv: Array = info.get("nv", [info.get("nivel", 1), info.get("nivel", 1)])
+	var meu := int(P.prog.get("nivel", 1))
+	var nv_txt := rotulo("Nível recomendado: %d a %d   ·   Time de até %d" % [int(nv[0]), int(nv[1]), int(info.get("grupo", 4))], 16, VERDE if meu >= int(nv[0]) else Color("e0806a"))
+	cab.add_child(nv_txt)
+	var d := rotulo(str(info.get("desc", "")), 15, TEXTO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(larg - 30.0, 0)
+	col.add_child(d)
+	col.add_child(_selo_sep())
+	# o baú do chefe: só ícones
+	col.add_child(rotulo("Baú do chefe", 17, OURO))
+	var grade := HFlowContainer.new()
+	grade.add_theme_constant_override("h_separation", 8)
+	grade.add_theme_constant_override("v_separation", 8)
+	col.add_child(grade)
+	for b in info.get("bau", []):
+		grade.add_child(_selo_drop(b))
+	col.add_child(_selo_sep())
+	# o passe: tenho / preciso; nas grutas o selo aceita o material dele na hora (shared/simulacao.js usar_passe)
+	col.add_child(rotulo("Passe", 17, OURO))
+	var tem: int = P.contar(str(D.passe))
+	var lp := HBoxContainer.new()
+	lp.add_theme_constant_override("separation", 10)
+	col.add_child(lp)
+	lp.add_child(icone_material(str(D.passe), tem, 1))
+	var mat_ok: bool = not D.get("gaspar", false) and not D.get("usa", {}).is_empty()
+	var usa: Dictionary = D.get("usa", {})
+	for k in usa:
+		mat_ok = mat_ok and P.contar(str(k)) >= int(usa[k])
+	var pn := rotulo("Você tem %d" % tem, 15, VERDE if tem > 0 else Color("e0806a"))
+	pn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lp.add_child(pn)
+	if not D.get("gaspar", false) and not usa.is_empty(): # sem o passe, o selo troca o material na hora
+		var ou := rotulo("ou", 15, APAGADO)
+		ou.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lp.add_child(ou)
+		for k in usa:
+			lp.add_child(icone_material(str(k), P.contar(str(k)), int(usa[k])))
+	var nota := rotulo("Só o líder do time paga o passe. Quem está no time entra junto.", 13, APAGADO)
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nota.custom_minimum_size = Vector2(larg - 30.0, 0)
+	col.add_child(nota)
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_END
+	linha.add_theme_constant_override("separation", 10)
+	col.add_child(linha)
+	linha.add_child(botao("Agora não", fechar_selo, 16))
+	var txt := "Usar passe e entrar" if tem > 0 else ("Usar material e entrar" if mat_ok else "Entrar na dungeon")
+	linha.add_child(botao(txt, func():
+		fechar_selo()
+		cs.usar_passe(), 16, true))
+	# no meio da tela (o tamanho só sai depois de montar)
+	cx.position = Vector2((tela.x - larg) * 0.5, 20.0)
+	(func():
+		if is_instance_valid(cx):
+			cx.position = ((tela - cx.size) * 0.5).max(Vector2(10, 10))).call_deferred()
+
+func _selo_sep() -> Control:
+	var s := ColorRect.new()
+	s.color = Color(OURO.r, OURO.g, OURO.b, 0.25)
+	s.custom_minimum_size = Vector2(0, 1)
+	return s
+
+# um ícone do baú: moldura na cor da raridade, quantidade ou chance no canto, o nome ao tocar
+func _selo_drop(b: Dictionary) -> Control:
+	var P = m.P
+	var k := str(b.k)
+	var r := int(b.get("r", -1))
+	var cor := Color(OURO) if k == "ouro" else (Color(P.dados.raridades[r].cor) if r >= 0 and r < P.dados.raridades.size() else Color(0.75, 0.7, 0.6))
+	var q := Button.new()
+	q.focus_mode = Control.FOCUS_NONE
+	q.custom_minimum_size = Vector2(56, 56)
+	var est := caixa(Color(0.045, 0.04, 0.036, 1), Color(0, 0, 0, 0), 0, 8)
+	for e in ["normal", "hover", "pressed"]:
+		q.add_theme_stylebox_override(e, est)
+	var ic := TextureRect.new()
+	ic.texture = icone_tex("it_ouro" if k == "ouro" else P.icone_item({"k": k, "r": maxi(r, 0)}))
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ic.offset_left = 5
+	ic.offset_top = 5
+	ic.offset_right = -5
+	ic.offset_bottom = -6
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ic.texture and ic.texture.resource_path.ends_with(".svg"):
+		ic.modulate = cor
+	q.add_child(ic)
+	var canto := ""
+	if b.has("ch"):
+		var ch := float(b.ch) * 100.0
+		canto = ("%d%%" % roundi(ch)) if ch >= 1.0 and absf(ch - roundf(ch)) < 0.05 else ("%.1f%%" % ch)
+	elif b.get("n") is Array:
+		canto = Progresso.num(float(b.n[0]), 0) + "-" + Progresso.num(float(b.n[1]), 0) if k != "ouro" else Progresso.num(float(b.n[0]), 0) + "+"
+	if canto != "":
+		var n := rotulo(canto, 12, Color("fff2c8") if b.has("ch") else TEXTO)
+		n.add_theme_constant_override("outline_size", 4)
+		n.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		n.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		n.offset_left = -54
+		n.offset_top = -19
+		n.offset_right = -3
+		n.offset_bottom = -1
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		q.add_child(n)
+	moldurar(q, cor, false, true)
+	var nome := "Ouro"
+	if r == 1 and P.dados.itens.has(k) and P.dados.itens[k].has("lugar"): # a peça Rara garantida (SELO_JANELA.peca)
+		nome = Idioma.frase("Uma peça Rara de equipamento (sempre)")
+	elif k == "tomo":
+		nome = Idioma.frase("Tomo de skill")
+	elif P.dados.itens.has(k):
+		nome = str(P.dados.itens[k].nome)
+	if k == "ouro" and b.get("n") is Array:
+		nome = Idioma.frase("Ouro") + " " + Progresso.num(float(b.n[0]), 0) + " - " + Progresso.num(float(b.n[1]), 0)
+	if b.has("ch"):
+		nome += " (" + Idioma.frase("chance") + " " + canto + ")"
+	q.pressed.connect(func():
+		balao_nome(q, nome, cor))
+	return q
+
 # Pontos ainda não confirmados, por atributo ({"for": 2}). Some ao confirmar, desfazer ou fechar o menu.
 var _pend := {}
 

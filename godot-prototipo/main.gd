@@ -2564,10 +2564,11 @@ func molas(no: Node) -> void:
 
 # o selo de dungeon na frente do herói (caverna.gd selo_perto): a montanha ou uma gruta do mundo (fase 2, 2026-12-03)
 func caverna_do_selo():
-	if caverna != null and caverna.selo_perto:
+	# só a que está aqui (2026-12-14): a gruta longe (teleporte, totem) não refaz o selo_perto e ficava com o de antes
+	if caverna != null and caverna.selo_perto and caverna._distancia(heroi.position) < 2.0:
 		return caverna
 	for c in cavernas_mundo:
-		if c.selo_perto:
+		if c.selo_perto and c._distancia(heroi.position) < 2.0:
 			return c
 	return null
 
@@ -3424,7 +3425,7 @@ func _tentar(qual: String) -> bool:
 		"selo": # na porta da Caverna da Montanha ou de uma gruta com dungeon: gasta o passe e o selo abre (caverna.gd; o servidor confere)
 			var cs = caverna_do_selo()
 			if cs != null:
-				cs.usar_passe()
+				menu.perguntar_selo(cs) # janela com nome, nível, texto, baú e passe (André 2026-12-14); o botão dela usa o passe
 		"coletar": # veio ou árvore perto: minera ou corta lenha (trabalho.gd)
 			trabalho.tocar_botao()
 		"bancada": # perto de uma estação do lote (construcao.gd): bancada = Alfaiate; bigorna ou fornalha = Ferreiro
