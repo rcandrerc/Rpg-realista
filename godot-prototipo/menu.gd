@@ -4041,9 +4041,11 @@ func montar_melhorar_aqui(ests: Array, so_tipo := "", so_reforco := false) -> bo
 	for p in pecas:
 		var it = p[0]
 		var tipo := tipo_catalisador(it.k)
-		if so_tipo != "" and tipo != so_tipo:
+		# o grupo "Armas" da bigorna tem espada, cajado e colar (mesma conta de itens_criar); o colar usa catalisador de armadura (André 2026-12-14)
+		var tipo_grupo := "arma" if str(D.itens[it.k].lugar) in ["espada", "cajado", "acessorio"] else "armadura"
+		if so_tipo != "" and tipo_grupo != so_tipo:
 			continue
-		var prof: String = str(D.receitas[it.k].prof) if D.receitas.has(it.k) else ("fer" if tipo == "arma" else "alf")
+		var prof: String = str(D.receitas[it.k].prof) if D.receitas.has(it.k) else ("fer" if tipo_grupo == "arma" else "alf")
 		if not (("bigorna" if prof == "fer" else "bancada") in ests):
 			continue
 		var pode_evoluir: bool = not so_reforco and p[1] >= 0 and int(it.r) < D.raridades.size() - 1
