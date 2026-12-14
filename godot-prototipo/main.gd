@@ -1425,36 +1425,69 @@ static func _mancha(no: Node, ligar: bool) -> void:
 		no.add_child(mi)
 	mi.visible = true
 
-static func npc_simples(no: Node, simples: bool) -> void:
+# FPS parte 42 (14/12, PC com 8 bots andando perto do herói: a sombra e o contorno de algum corpo trocavam ~4 vezes por
+# segundo e cada troca custava ~0,5 ms): cada lod_bias, cast_shadow e material trocado é um recado ao desenho (o Godot
+# manda na hora para a linha do desenho e acorda ela). Espalhados no meio das contas, cada um custava 3 a 5 µs; um atrás
+# do outro, ~0,8 µs. Agora primeiro as contas e as metas (nada vai para o desenho), depois os recados todos juntos, um
+# tipo de cada vez, e só os que mudam alguma coisa (a sombra que já está desligada não é desligada de novo). Os valores
+# finais (nó, desenho e metas) são os mesmos de antes. malhas: a lista do find_children de quem chama (a mesma que ele
+# faria aqui, depois da _mancha); bias falso: quem chama põe o lod_bias logo depois em todas elas (online.gd
+# _aplicar_detalhe), então aqui ele não vai (seria trocado no mesmo quadro, antes do desenho)
+static func npc_simples(no: Node, simples: bool, malhas: Array = [], bias := true) -> void:
 	_mancha(no, simples)
 	if _mat_nada == null:
 		var sh := Shader.new()
 		sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled;\nvoid vertex() { POSITION = vec4(2.0, 2.0, 2.0, 1.0); }\nvoid fragment() { ALBEDO = vec3(0.0); }\n"
 		_mat_nada = ShaderMaterial.new()
 		_mat_nada.shader = sh
-	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+	var lista: Array = malhas if not malhas.is_empty() else no.find_children("*", "MeshInstance3D", true, false)
+	var com_malha: Array[MeshInstance3D] = []
+	var sombra: Array = [] # [malha, sombra nova] (só as que mudam)
+	var sup: Array = [] # [malha, superfície, material]
+	for mi: MeshInstance3D in lista:
 		if mi.mesh == null:
 			continue
-		mi.lod_bias = 0.35 if simples else 0.8 # LOD mais forte nos NPCs (o herói não passa por aqui)
+		com_malha.append(mi)
 		if simples:
-			if not mi.has_meta("sombra_perto"):
-				mi.set_meta("sombra_perto", mi.cast_shadow)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if not mi.has_meta(&"sombra_perto"):
+				mi.set_meta(&"sombra_perto", mi.cast_shadow)
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				sombra.append([mi, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 			if mi.material_override != null:
 				continue
 			for i in mi.mesh.get_surface_count():
 				var mt := mi.get_active_material(i)
 				if mt is BaseMaterial3D and (mt as BaseMaterial3D).grow and (mt as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_FRONT:
-					mi.set_meta("contorno_%d" % i, [mi.get_surface_override_material(i)]) # [null] = o da malha
-					mi.set_surface_override_material(i, _mat_nada)
+					mi.set_meta(_k_sup(_k_contorno, "contorno_", i), [mi.get_surface_override_material(i)]) # [null] = o da malha
+					sup.append([mi, i, _mat_nada])
 		else:
-			if mi.has_meta("sombra_perto"):
-				mi.cast_shadow = mi.get_meta("sombra_perto")
-				mi.remove_meta("sombra_perto")
+			if mi.has_meta(&"sombra_perto"):
+				var s = mi.get_meta(&"sombra_perto")
+				mi.remove_meta(&"sombra_perto")
+				if mi.cast_shadow != s:
+					sombra.append([mi, s])
 			for i in mi.mesh.get_surface_count():
-				if mi.has_meta("contorno_%d" % i):
-					mi.set_surface_override_material(i, mi.get_meta("contorno_%d" % i)[0])
-					mi.remove_meta("contorno_%d" % i)
+				var k := _k_sup(_k_contorno, "contorno_", i)
+				if mi.has_meta(k):
+					sup.append([mi, i, mi.get_meta(k)[0]])
+					mi.remove_meta(k)
+	if bias:
+		var b := 0.35 if simples else 0.8 # LOD mais forte nos NPCs (o herói não passa por aqui)
+		for mi in com_malha:
+			mi.lod_bias = b
+	for par in sombra:
+		par[0].cast_shadow = par[1]
+	for s in sup:
+		s[0].set_surface_override_material(s[1], s[2])
+
+# os nomes das metas de cada superfície ("contorno_3", "sem_passe_0"...), montados uma vez só (FPS parte 42: antes o
+# texto era montado e procurado na lista de nomes do Godot a cada superfície de cada malha, em cada troca)
+static var _k_contorno: Array[StringName] = []
+static var _k_sem_passe: Array[StringName] = []
+static func _k_sup(l: Array[StringName], pre: String, i: int) -> StringName:
+	while l.size() <= i:
+		l.append(StringName(pre + str(l.size())))
+	return l[i]
 
 # Contorno da roupa, da arma e do cabelo (Luísa, Note 10 Lite, 2026-11-27: 14 a 16 FPS no último degrau do Auto, ~825
 # chamadas de desenho por quadro na Clareira). O "sem contorno" do personagem simples (npc_simples) só trocava o contorno
@@ -1473,10 +1506,11 @@ static func _copia_sem_passe(mt: Material) -> Material:
 		_sem_passe[mt] = c
 	return c
 
-static func sem_contornos(no: Node, tirar: bool) -> void:
+# malhas: a lista do find_children de quem chama (FPS parte 42: a mesma que ele faria aqui)
+static func sem_contornos(no: Node, tirar: bool, malhas: Array = []) -> void:
 	if no == null or not is_instance_valid(no):
 		return
-	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in (malhas if not malhas.is_empty() else no.find_children("*", "MeshInstance3D", true, false)):
 		if mi.mesh == null:
 			continue
 		if tirar:
@@ -1484,23 +1518,23 @@ static func sem_contornos(no: Node, tirar: bool) -> void:
 			if ov != null:
 				if ov.next_pass != null and ov != _mat_nada:
 					var c := _copia_sem_passe(ov)
-					mi.set_meta("sem_passe_ov", [ov, c])
+					mi.set_meta(&"sem_passe_ov", [ov, c])
 					mi.material_override = c
 				continue
 			for i in mi.mesh.get_surface_count():
 				var mt := mi.get_active_material(i)
 				if mt != null and mt.next_pass != null and mt != _mat_nada:
 					var c := _copia_sem_passe(mt)
-					mi.set_meta("sem_passe_%d" % i, [mi.get_surface_override_material(i), c]) # [null] = o da malha
+					mi.set_meta(_k_sup(_k_sem_passe, "sem_passe_", i), [mi.get_surface_override_material(i), c]) # [null] = o da malha
 					mi.set_surface_override_material(i, c)
 		else:
-			if mi.has_meta("sem_passe_ov"):
-				var par: Array = mi.get_meta("sem_passe_ov")
+			if mi.has_meta(&"sem_passe_ov"):
+				var par: Array = mi.get_meta(&"sem_passe_ov")
 				if mi.material_override == par[1]: # a roupa não foi trocada enquanto estava sem contorno
 					mi.material_override = par[0]
-				mi.remove_meta("sem_passe_ov")
+				mi.remove_meta(&"sem_passe_ov")
 			for i in mi.mesh.get_surface_count():
-				var k := "sem_passe_%d" % i
+				var k := _k_sup(_k_sem_passe, "sem_passe_", i)
 				if mi.has_meta(k):
 					var par: Array = mi.get_meta(k)
 					if mi.get_surface_override_material(i) == par[1]:
@@ -1512,8 +1546,11 @@ static func sem_contornos(no: Node, tirar: bool) -> void:
 # chamada de desenho a mais: ~40 por NPC (André 2026-11-11: liso em celular mediano). O herói não passa por aqui.
 const PECINHA_TRIS := 400
 const PECINHA_LONGE := 14.0
-static func pecinhas_de_perto(no: Node) -> void:
-	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
+# malhas: a lista do find_children de quem chama (FPS parte 42: a mesma que ele faria aqui); os recados ao desenho (cada
+# alcance é um) saem juntos no fim, como na npc_simples
+static func pecinhas_de_perto(no: Node, malhas: Array = []) -> void:
+	var pecinhas: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in (malhas if not malhas.is_empty() else no.find_children("*", "MeshInstance3D", true, false)):
 		if not (mi.mesh is ArrayMesh) or mi.visibility_range_end > 0.0:
 			continue
 		var am: ArrayMesh = mi.mesh
@@ -1522,8 +1559,10 @@ static func pecinhas_de_perto(no: Node) -> void:
 			var n := am.surface_get_array_index_len(i)
 			tris += (n if n > 0 else am.surface_get_array_len(i)) / 3
 		if tris < PECINHA_TRIS:
-			mi.visibility_range_end = PECINHA_LONGE
-			mi.visibility_range_end_margin = 1.0
+			pecinhas.append(mi)
+	for mi in pecinhas:
+		mi.visibility_range_end = PECINHA_LONGE
+		mi.visibility_range_end_margin = 1.0
 
 # FPS (André 2026-11-07, vila): cada personagem (herói, NPC, outro jogador) tem 8 pecinhas do rosto (olhos, brilho do
 # olho, boca, cílios, delineado, sobrancelha) e cada uma também era desenhada de novo na sombra. Elas ficam coladas no
@@ -5058,11 +5097,15 @@ func lod_inimigos() -> void:
 		if meio_n != n.get("simples", false) and trocas_detalhe < NPC_TROCAS_QUADRO:
 			trocas_detalhe += 1
 			n.simples = meio_n
+			# FPS parte 42: uma lista das malhas para as três contas (antes cada uma fazia a sua). A mancha vem antes da lista
+			# (a npc_simples a põe de novo: já existe, não muda nada), como a lista que a npc_simples fazia depois dela
+			_mancha(n.no, meio_n)
+			var malhas_n: Array = n.no.find_children("*", "MeshInstance3D", true, false)
 			if not meio_n:
-				sem_contornos(n.no, false)
-			npc_simples(n.no, meio_n)
+				sem_contornos(n.no, false, malhas_n)
+			npc_simples(n.no, meio_n, malhas_n)
 			if meio_n and cps >= 1:
-				sem_contornos(n.no, true)
+				sem_contornos(n.no, true, malhas_n)
 			if not n.has("anim_p"):
 				n.anim_p = n.no.find_child("AnimationPlayer", true, false)
 				n.esq_p = esqueleto(n.no)
