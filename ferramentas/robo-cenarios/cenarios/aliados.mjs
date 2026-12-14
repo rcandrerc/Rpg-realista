@@ -22,12 +22,12 @@ async function lista(robo) {
 const liderDe = async (robo, aid) => (await botsDe(robo, (b) => b.aid === aid))[0] || null;
 const resumoLider = (L) => (L ? `${L.nome} Nv ${L.nv} em (${Math.round(L.x)}, ${Math.round(L.z)})${L.morto ? ', caído' : ''}, fase ${L.ia?.fase || '?'}${L.time ? `, time de ${L.time.n}` : ', sem time'}` : 'não está no mundo');
 
-export async function cenarioAliados(robo, rel, { conta }) {
+export async function cenarioAliados(robo, rel, { conta, so = null }) {
   const P = rel.passo, eu = robo.eu;
   const onde = () => ({ x: Math.round(eu.x), z: Math.round(eu.z) });
 
   // 0. nível e equipamento de quem faz missão de aliado (Nv 50, Épico +5), e time vazio: a missão põe o líder no time
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 50, raridade: 2, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }] } } });
+  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 50, raridade: 2, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }, { k: 'lenha', n: 40 }, { k: 'barra_ferro', n: 5 }], repHoje: true } } }); // lenha e ferro: o conserto do carrinho (8 Lenha + 1 Barra de ferro)
   await robo.esperarEvento((e) => e.t === 'atalho', 8000);
   robo.mandar('time', { acao: 'desfazer' }); await dormir(1500);
 
@@ -36,15 +36,18 @@ export async function cenarioAliados(robo, rel, { conta }) {
   rel.log?.(`aliados: ${L0.map((c) => `${c.n} (${c.missao?.tipo || 'sem missão'}${c.missao?.feito ? ', ' + c.missao.feito : ''})`).join(' · ')}`);
 
   // 1-2. a missão do dia
-  const livre = L0.filter((c) => c.missao && !c.missao.feito && !c.missao.ativa);
-  const esc = livre.find((c) => c.missao.tipo === 'escolta') || livre.find((c) => c.missao.tipo === 'cacada');
-  let usado = null;
-  if (!P('achar uma missão de Escolta ou Caçada hoje', !!esc, { culpa: 'jogo', motivo: `missões de hoje: ${L0.map((c) => `${c.n} ${c.missao?.tipo || '-'}${c.missao?.feito ? ' (' + c.missao.feito + ')' : ''}`).join(', ')}` })) { /* segue para a reputação */ }
-  else { usado = esc.id; await missao(robo, P, esc, onde); }
+  // todas as Escoltas do dia (a mais quebrada até hoje) e uma Caçada; so = só esses clãs (rodada à mão: aliados:chama3+chama6)
+  const livre = L0.filter((c) => c.missao && !c.missao.feito && !c.missao.ativa && (!so || so.includes(c.id)));
+  const fila = [...livre.filter((c) => c.missao.tipo === 'escolta'), ...livre.filter((c) => c.missao.tipo === 'cacada').slice(0, 1)];
+  const usados = new Set();
+  if (P('achar uma missão de Escolta ou Caçada hoje', fila.length > 0, { culpa: 'jogo', motivo: `missões de hoje: ${L0.map((c) => `${c.n} ${c.missao?.tipo || '-'}${c.missao?.feito ? ' (' + c.missao.feito + ')' : ''}`).join(', ')}` })) {
+    for (const C of fila) { usados.add(C.id); await missao(robo, P, C, onde); robo.mandar('time', { acao: 'desfazer' }); await dormir(2000); }
+  }
+  const usado = usados.size ? [...usados][0] : null;
 
   // 3. chamar um aliado pela reputação (outro clã da Chama, não o da missão)
   L0 = await lista(robo) || L0;
-  const alvo = L0.find((c) => c.id !== usado && !c.noTime);
+  const alvo = L0.find((c) => !usados.has(c.id) && !c.noTime) || L0.find((c) => c.id !== usado && !c.noTime);
   if (!P('outro clã da Chama para chamar', !!alvo, { culpa: 'jogo' })) return null;
   await chamar(robo, P, alvo, onde);
   return true;
@@ -93,7 +96,7 @@ async function missao(robo, P, C, onde) {
   const cumpriu = /^Missão cumprida/.test(fim?.texto || '');
   lider = await liderDe(robo, C.lider);
   P(`${nome}: cumprida (${dur} min${consertos ? `, ${consertos} conserto${consertos > 1 ? 's' : ''}` : ''}${lutas ? `, ${lutas} luta${lutas > 1 ? 's' : ''}` : ''})`, cumpriu,
-    { culpa: /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos} packs feitos, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
+    { culpa: /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos}${ultCar.n ? `/${ultCar.n}` : ''} packs feitos${ultCar.recusas ? ` (${ultCar.recusas} recusas)` : ''}, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
   await dormir(3000);
   lider = await liderDe(robo, C.lider);
   P(`${nome}: o líder sai do time no fim`, !lider?.time || lider.time.lider !== robo.sala.sessionId, { culpa: 'bot', motivo: resumoLider(lider), bots: lider ? [lider] : [] });
@@ -103,6 +106,7 @@ function rel_log(robo, txt) { robo.log(txt); }
 
 async function chamar(robo, P, C, onde) {
   const nome = `Chamar ${C.n} pela reputação`, t0 = Date.now();
+  if (!robo.prog?.cla) { P(`${nome}: o robô tem clã (o líder bot só faz time com líder de clã)`, false, { culpa: 'robô', motivo: 'rode o cenário cla antes do aliados' }); return; }
   robo.mandar('missaoTeste', { acao: { atalho: { rep: { cla: C.id, n: 150 } } } }); // Conhecido (atalho só da cópia)
   await robo.esperarEvento((e) => e.t === 'atalho', 6000);
   const L = (await lista(robo))?.find((c) => c.id === C.id);

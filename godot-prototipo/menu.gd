@@ -75,7 +75,7 @@ var rar_criar := {} # receita -> raridade escolhida nas abas Armas e Armaduras (
 # Criar igual ao Quimera (André 2026-11-09, com print do Quimera: "eu quero exatamente assim"): Buscar, as estações
 # perto em cima para alternar (Ver tudo = todas), e grupos sanfona (ARMADURAS, ARMAS...) com "dá para criar/total".
 # André 2026-11-09: sem grupo Melhorar; evoluir/reforçar fica dentro de Armaduras (bancada) e de Armas (bigorna)
-const GRUPOS_CRIAR := [["armaduras", "Armaduras"], ["armas", "Armas"], ["ferramentas", "Ferramentas"],
+const GRUPOS_CRIAR := [["passes", "Passes das dungeons"], ["armaduras", "Armaduras"], ["armas", "Armas"], ["ferramentas", "Ferramentas"],
 	["materiais", "Materiais"], ["comida", "Comida"], ["estacoes", "Estações"], ["casa", "Casa"], ["moveis", "Móveis"]]
 var est_criar := "" # estação escolhida em cima ("" = Ver tudo)
 var busca_criar := ""
@@ -3909,7 +3909,8 @@ func itens_criar(cat: String) -> Array:
 		if eh_da_fornalha(R):
 			continue
 		var lugar := str(D.itens[str(R.faz)].get("lugar", ""))
-		var c := "comida" if str(R.prof) == "coz" else "materiais" if lugar == "" else "armas" if lugar in ["espada", "cajado", "acessorio"] else "armaduras"
+		# o colar (acessório) fica em Armaduras (André 2026-12-14: procurava para evoluir e não achava): evolui com Selo, como a armadura
+		var c := "comida" if str(R.prof) == "coz" else "materiais" if lugar == "" else "armas" if lugar in ["espada", "cajado"] else "armaduras"
 		if c == cat:
 			lista.append({"tipo": "receita", "k": r, "nome": str(D.itens[str(R.faz)].nome), "nivel": int(R.nivel)})
 	for k in D.get("construcoes", {}):
@@ -4040,8 +4041,9 @@ func montar_melhorar_aqui(ests: Array, so_tipo := "", so_reforco := false) -> bo
 	for p in pecas:
 		var it = p[0]
 		var tipo := tipo_catalisador(it.k)
-		# o grupo "Armas" da bigorna tem espada, cajado e colar (mesma conta de itens_criar); o colar usa catalisador de armadura (André 2026-12-14)
-		var tipo_grupo := "arma" if str(D.itens[it.k].lugar) in ["espada", "cajado", "acessorio"] else "armadura"
+		# mesma conta de itens_criar (#1471): o grupo da peça. Depois do PR dos passes (André 2026-12-14) o colar fica em
+		# "Armaduras" (evolui com Selo, como armadura), então criar, evoluir e reforçar do colar ficam todos lá
+		var tipo_grupo := "arma" if str(D.itens[it.k].lugar) in ["espada", "cajado"] else "armadura"
 		if so_tipo != "" and tipo_grupo != so_tipo:
 			continue
 		var prof: String = str(D.receitas[it.k].prof) if D.receitas.has(it.k) else ("fer" if tipo_grupo == "arma" else "alf")
@@ -4269,6 +4271,23 @@ func preencher_lista_criar() -> void:
 			else:
 				corpo.queue_free()
 			continue
+		if k == "passes": # passes das dungeons (André 2026-12-14): só na bancada, o primeiro grupo da lista
+			var passes := entradas_passes()
+			if passes.is_empty():
+				continue
+			algum = true
+			var prontas_p := 0
+			for x in passes:
+				if pode_fazer_passe(x):
+					prontas_p += 1
+			lista_criar.add_child(cabeca_grupo(k, str(g[1]), prontas_p, passes.size()))
+			if grupos_abertos.get(k, false) or buscando:
+				var corpo_p := VBoxContainer.new()
+				corpo_p.add_theme_constant_override("separation", 6)
+				for x in passes:
+					corpo_p.add_child(linha_passe(x))
+				lista_criar.add_child(corpo_p)
+			continue
 		var itens := entradas_grupo(k)
 		if itens.is_empty():
 			continue
@@ -4293,6 +4312,89 @@ func preencher_lista_criar() -> void:
 		lista_criar.add_child(rotulo("Nada encontrado." if buscando else "Nada para criar aqui.", 14, APAGADO))
 	# a faixa "O que pede bancada, bigorna, fornalha ou fogão aparece só perto dela" (com os ícones das estações) saiu:
 	# confundia, parecia dar para criar delas de longe (André 2026-12-07, remoção aprovada). aviso_recipedia() fica no código.
+
+# ---------- Passes das dungeons na bancada (André 2026-12-14: "colocar a feita na mesa de trabalho... numa área
+# específica, para as pessoas acharem fácil"). Os 6 passes (dados.mesaPasses, de shared/dados.js MESA_PASSES) no
+# primeiro grupo da bancada: ícone do passe, dungeon e nível, material em ícones tenho/preciso e o botão Fazer.
+# O servidor confere e gasta (simulacao.js fazerPasseMesa); o Gaspar e o selo continuam iguais.
+func entradas_passes() -> Array:
+	var D: Dictionary = P_menu.dados
+	if est_criar != "bancada" or not D.has("mesaPasses"):
+		return []
+	var q := busca_criar.strip_edges().to_lower()
+	var out := []
+	for x in D.mesaPasses:
+		if not D.itens.has(str(x.k)):
+			continue
+		if q != "" and not (q in str(D.itens[str(x.k)].nome).to_lower()) and not (q in str(x.dg).to_lower()) and not (q in "passe"):
+			continue
+		out.append(x)
+	return out
+
+func _na_bancada() -> bool:
+	var cons = m.construcao
+	return m.trabalho.perto_oficina("alf") or (cons != null and cons.estacao_perto(["bancada"]))
+
+func pode_fazer_passe(x: Dictionary) -> bool:
+	if not _na_bancada():
+		return false
+	for k in x.usa:
+		if P_menu.contar_mat(str(k)) < int(x.usa[k]):
+			return false
+	return true
+
+func linha_passe(x: Dictionary) -> Control:
+	var P = P_menu
+	var D: Dictionary = P.dados
+	var k := str(x.k)
+	var it := {"k": k, "n": P.contar(k)}
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", caixa(Color(0.1, 0.088, 0.072, 1), Color(0.42, 0.33, 0.2), 1, 8))
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 10)
+	cx.add_child(l)
+	var c := celula(it, false, func(): pass, 52)
+	c.pressed.connect(func():
+		if not _arrastou:
+			balao_nome(c, str(D.itens[k].nome), OURO_CLARO))
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_child(c)
+	var txt := VBoxContainer.new()
+	txt.custom_minimum_size = Vector2(190, 0)
+	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	txt.add_theme_constant_override("separation", 2)
+	txt.add_child(rotulo(str(x.dg), 15, OURO_CLARO))
+	txt.add_child(rotulo("Nv %d" % int(x.nivel), 12, APAGADO))
+	l.add_child(txt)
+	var mats := HFlowContainer.new()
+	mats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mats.add_theme_constant_override("h_separation", 8)
+	mats.add_theme_constant_override("v_separation", 4)
+	var falta := []
+	for mk in x.usa:
+		var n := int(x.usa[mk])
+		var t: int = P.contar_mat(str(mk))
+		if t < n:
+			falta.append("%d %s" % [n - t, str(D.itens[str(mk)].nome)])
+		mats.add_child(icone_material(str(mk), t, n))
+	l.add_child(mats)
+	var pode := pode_fazer_passe(x)
+	var b := botao("Fazer", func():
+		if _arrastou or not pode_fazer_passe(x):
+			return
+		m.rede("item", {"acao": "fazer_passe", "k": k})
+		if m.sons != null:
+			m.sons.tocar("forja", -6.0), 14, pode)
+	b.custom_minimum_size = Vector2(96, 40)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.disabled = not pode
+	avisar_travado(b, func():
+		if not _na_bancada():
+			return "Os passes são feitos numa bancada de trabalho: a da Rosa, na Vila da Clareira, ou uma construída num terreno"
+		return "Falta " + ", ".join(falta) if not falta.is_empty() else "")
+	l.add_child(b)
+	return cx
 
 # "O que pede bancada, bigorna, fornalha ou fogão só aparece perto dela" + botão Recipedia
 func aviso_recipedia() -> Control:
@@ -4479,7 +4581,8 @@ func linha_criavel_rar(e: Dictionary, fixa := -1) -> Control:
 		mats.add_child(vg)
 	baixo.add_child(mats)
 	var pode: bool = aqui and nv_ok and tem and P.vigor() >= custo
-	var b := botao("Criar", func(): # Raro em diante gasta a peça da raridade de baixo (André: "é uma aba só")
+	# Raro em diante é evoluir: o botão diz "Evoluir" (André 2026-12-14: "não aparece a opção para evoluir" o colar)
+	var b := botao("Evoluir" if rar > 0 else "Criar", func(): # Raro em diante gasta a peça da raridade de baixo (André: "é uma aba só")
 		if not _arrastou:
 			criar(e.k, rar), 14, pode)
 	b.custom_minimum_size = Vector2(96, 40)

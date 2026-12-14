@@ -34,7 +34,7 @@ export class Relatorio {
       }
       L.push('');
     }
-    if (this.erros.length) { L.push(`### Erros do servidor (${this.erros.length})`); for (const e of this.erros.slice(-15)) L.push(`- ${new Date(e.t).toISOString().slice(11, 19)} ${e.txt.split('\n')[0].slice(0, 200)}`); }
+    if (this.erros.length) { L.push(`### Erros do servidor (${this.erros.length})`); for (const e of this.erros.slice(-15)) L.push(`- ${new Date(e.t).toISOString().slice(11, 19)} ${e.txt.split('\n')[0].slice(0, e.txt.startsWith('[diag]') ? 500 : 200)}`); }
     return L.join('\n') + '\n';
   }
 }

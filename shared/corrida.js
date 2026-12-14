@@ -71,6 +71,26 @@ export const Corrida = {
     C.n = Math.max(1, Math.min(CORRIDA.grupoMax, fica.length));
     return fica;
   },
+  // o LÍDER voltou pelo selo para a corrida do time que ainda tem gente lá dentro (André 2026-12-14: "botei pra entrar de novo
+  // na dungeon... só entrou eu sozinho, em vez de chamar todos"): a regra do mundo separado vale de novo, quem é do time agora e
+  // está lá fora aparece na fogueira acesa (quem entrou no time depois também, se couber no grupo); quem não pode ir sai do time
+  voltarTimeNaDungeon(C, lider) {
+    const T = lider.time; if (!T || T.lider !== lider.id) return [];
+    const veio = [];
+    for (const id of [...T.membros]) {
+      const o = this.jogadores.get(id); if (!o || o === lider || o.time !== T) continue;
+      if (o.corrida === C.id && (o.morto || this.naCaverna(o))) continue; // já está lá dentro
+      const porque = !C.membros.has(id) && C.membros.size >= CORRIDA.grupoMax ? 'o grupo da dungeon está cheio' : this.motivoNaoEntra(o, C);
+      if (porque) {
+        this.sairDoTime(o, `${o.nome} não pôde entrar na dungeon (${porque}) e saiu do time`);
+        if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `O time entrou na dungeon e você ficou de fora (${porque}): saiu do time` });
+        continue;
+      }
+      C.membros.add(id);
+      this.levarParaDungeon(C, o); veio.push(o);
+    }
+    return veio;
+  },
   motivoNaoEntra(o, C) {
     if (o.morto) return 'caído';
     if (o.criando) return 'criando o herói';
@@ -338,7 +358,7 @@ export const Corrida = {
     if (C) {
       const dentro = this.dentroDaCorrida(C);
       if (!dentro.some((o) => !o.bot)) for (const b of dentro) if (b.bot && !b.morto) this.sairDaDungeon(b, def); // o time vem junto
-      this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dungeon' : 'Você saiu da dungeon. A corrida segue para quem ficou lá dentro' });
+this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dungeon' : 'Você saiu da dungeon. A corrida segue para quem ficou lá dentro' });
     }
     return true;
   },

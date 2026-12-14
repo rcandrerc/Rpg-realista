@@ -47,13 +47,15 @@ let ctx = {};
 const comTempo = (p, ms, nome) => Promise.race([p, new Promise((_, falha) => setTimeout(() => falha(new Error(`${nome}: passou de ${Math.round(ms / 60e3)} min`)), ms))]);
 try {
   await robo.entrar();
-  for (const nome of CENARIOS) {
+  for (const pedido of CENARIOS) {
+    const [nome, arg1] = pedido.split(':'); // aliados:chama3+chama6 = só esses clãs
+    const so = arg1 ? arg1.split('+') : null;
     if (Date.now() > FIM) break;
     const c = rel.cenario(nome === 'cla' ? 'Clã do robô: fundar, recrutar, base, ordens e comandos' : nome === 'dungeons' ? 'As 6 dungeons com o time até o baú' : nome === 'aliados' ? 'Clãs aliados: missão do dia e chamar pela reputação' : nome);
     const passo = { passo: c.passo, log: c.log };
     try {
       if (nome === 'cla') ctx.cla = await comTempo(cenarioCla(robo, passo, { conta: S.robos.a.conta, nomeCla: 'Robos de Teste' }), 60 * 60e3, nome);
-      else if (nome === 'aliados') ctx.al = await comTempo(cenarioAliados(robo, passo, { conta: S.robos.a.conta }), 60 * 60e3, nome);
+      else if (nome === 'aliados') ctx.al = await comTempo(cenarioAliados(robo, passo, { conta: S.robos.a.conta, so }), 60 * 60e3, nome);
       else if (nome === 'dungeons') ctx.dg = await comTempo(cenarioDungeons(robo, passo, { conta: S.robos.a.conta, fim: FIM, so: process.env.CENARIO_DUNGEONS ? process.env.CENARIO_DUNGEONS.split(',') : null }), 200 * 60e3, nome);
     } catch (e) { c.passo(`o cenário parou: ${e.message}`, false, { culpa: 'robô', motivo: String(e.stack || '').split('\n').slice(0, 3).join(' | ') }); }
     c.fim();
