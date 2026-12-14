@@ -18,7 +18,7 @@ const foraDoMundo = (x, z, y) => foraDaGrade(x, z) && !pertoDaDungeon(x, z, (y |
 import { Caravana } from './caravana.js';
 import { Revanche } from './revanche.js'; // revanche do líder de clã bot (André 2026-12-02) // caravana de pack do clã bot (André 2026-12-01)
 import { Transporte, carrinhoNovo, topoCarrinho, lugarDoVeiculo, fundoAgua, noConves } from './transporte.js'; // FASE 1: packs e transportes do Quimera (André 2026-11-09)
-import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
+import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIRTUAIS, CONTA_TESTE, DEVOLVER_FORNALHA, PRESENTE_TESTE, PRESENTE_PASSES, npcNoMundo, IA_CONVERSA, LIDERES_CLA, COMBATE_TESTE } from './dados.js';
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
@@ -598,6 +598,7 @@ export class Simulacao {
     else if (testador && j.prog.devPag !== CONTA_TESTE.devolver) { devolverPaginas(j.prog); j.prog.devPag = CONTA_TESTE.devolver; } // André 2026-11-11: compra como todo mundo
     j.testador = !!testador;
     if (testador) this.devolverFornalha(j); // bug da fornalha (André 2026-11-30): barras, lenha e carvão perdidos
+    if (testador) this.presentePasses(j); // 50 passes de cada dungeon para testar (André 2026-12-14)
     if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
@@ -1625,6 +1626,22 @@ export class Simulacao {
     }
     if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Devolução da fornalha: ${ganhou.join(', ')}` });
     if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto da devolução entra quando você entrar de novo' });
+  }
+  // passes de presente para testar as dungeons (PRESENTE_PASSES): mesma conta da devolução da fornalha, uma vez por marca
+  presentePasses(j) {
+    const D = PRESENTE_PASSES, p = j.prog;
+    if (!D?.v) return;
+    if (!p.presPasses || p.presPasses.v !== D.v) p.presPasses = { v: D.v, falta: Object.fromEntries(DUNGEONS.map((G) => [G.passe.k, D.n])) };
+    const falta = p.presPasses.falta || {}, ganhou = [];
+    for (const [k, total] of Object.entries(falta)) {
+      if (!ITENS[k] || !(total > 0)) { delete falta[k]; continue; }
+      const P = ITENS[k].pilha || 20; let foi = 0;
+      while (foi < total) { const quer = Math.min(P, total - foi), q = guardarQueCabe(p.mochila, { k, n: quer }); foi += q; if (q < quer) break; }
+      if (foi) { ganhou.push(`${foi} ${ITENS[k].nome}`); j.progSujo = true; }
+      if (foi >= total) delete falta[k]; else falta[k] = total - foi;
+    }
+    if (ganhou.length) this.evento({ t: 'aviso', para: j.id, texto: `Presente: ${ganhou.join(', ')}` });
+    if (Object.keys(falta).length) this.evento({ t: 'aviso', para: j.id, texto: 'Mochila cheia: o resto dos passes entra quando você entrar de novo' });
   }
   darItens(j, itens) {
     const p = j.prog, ganhou = [];
