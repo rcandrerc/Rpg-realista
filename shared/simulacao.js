@@ -2254,7 +2254,7 @@ export class Simulacao {
         const Cr = this.abrirCorrida(j, G);
         if (daMissao && Cr) this.abriuMissaoRep?.(j, Cr);
         if (Cr) this.entrarNaDungeon(Cr, j); // mundo separado: o time inteiro aparece no salão 1 (shared/corrida.js)
-      } else this.levarParaDungeon(doTime, j); // volta para a corrida do time: na fogueira acesa
+      } else { this.levarParaDungeon(doTime, j); this.voltarTimeNaDungeon(doTime, j); } // volta para a corrida do time: na fogueira acesa (o líder traz o time que está lá fora)
       if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
       aviso(doTime ? 'O selo reconhece seu time e se abre. Boa sorte lá dentro!' : 'O selo se abre. Boa sorte lá dentro!');
       this.historia(j, 'passe', { k: 'usar' });
