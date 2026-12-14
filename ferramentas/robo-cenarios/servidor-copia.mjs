@@ -60,6 +60,8 @@ export function atalho(sim, j, a) {
     feito.push(`recrutas Nv ${a.recrutasNivel}`);
   }
   if (a.curar) { j.vida = j.vidaMax; j.mana = j.manaMax; }
+  // as missões do dia dos aliados de novo (a cópia roda quantas vezes precisar no mesmo dia; o botão de reset do André faz igual)
+  if (a.repHoje && sim.feitasHojeRep) { const M = sim.feitasHojeRep(j); M.f = {}; M.m = {}; j.progSujo = true; feito.push('missões de aliado de hoje liberadas'); }
   // reputação com um clã aliado (aba Aliados): n pontos no nível 1 do clã (o atalho multiplica pelo nível do clã, como o jogo)
   if (a.rep && typeof a.rep.cla === 'string' && Number.isFinite(a.rep.n) && sim.claRep?.(a.rep.cla)) {
     const R = sim.repCom(j, a.rep.cla); R.r = Math.round(a.rep.n * sim.multCla(a.rep.cla)); R.us = 0; j.progSujo = true;
