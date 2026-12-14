@@ -51,8 +51,10 @@ var vazios := {} # veios esgotados ("v3": true): a pedra sumiu e não bloqueia a
 var extras: Array = []: # sólidos que mudam com o jogo: peças construídas nos lotes (construcao.gd), [{x, z, r, alto?}]
 	set(v):
 		extras = v
-		_obst_extras = _grade(extras)
+		if not _so_lista:
+			_obst_extras = _grade(extras)
 var _obst_extras := {} # extras na grade de 6 m (como obst)
+var _so_lista := false # trocar_extras: a lista nova entra sem refazer a grade inteira
 
 func _init(terreno, mundo: Dictionary) -> void:
 	T = terreno
@@ -91,7 +93,45 @@ static func _grade(lista: Array) -> Dictionary:
 # as peças construídas (extras: bancada, bigorna, fornalha, baú, cama, cerca). construcao.gd chama de novo quando muda
 func refazer_tampos() -> void:
 	var s: Dictionary = m.get("subida", {})
+	_tampos_fixos = null # (FPS parte 28: a conta inteira; os do mundo são lidos de novo na próxima troca)
 	T.por_tampos(m.get("obstaculos", []) + m.get("cenario", {}).get("solidos", []) + extras, float(s.get("tampoMin", 0.4)), float(s.get("tampoMax", 1.95)))
+
+# FPS parte 28: construcao.gd troca a lista inteira (a mesma que o set receberia) e diz só as casas de 6 m onde entrou
+# ou saiu círculo (casas) e os círculos que podem tocar nelas (perto, na ordem da lista). Só essas casas da grade
+# (_obst_extras) e dos tampos são refeitas, com a mesma conta, na mesma ordem: o mesmo resultado do set + refazer_tampos
+# (que passavam pelos ~7 mil círculos e pelos obstáculos do mundo a cada peça que um bot põe).
+var _tampos_fixos = null # os tampos dos obstáculos e do cenário do mundo (não mudam), na grade de 6 m
+func trocar_extras(l: Array, casas: Dictionary, perto: Array) -> void:
+	_so_lista = true
+	extras = l
+	_so_lista = false
+	var g := {}
+	for o in perto:
+		var r: float = float(o.r) + 1.0
+		for i in range(floori((float(o.x) - r) / 6.0), floori((float(o.x) + r) / 6.0) + 1):
+			for j in range(floori((float(o.z) - r) / 6.0), floori((float(o.z) + r) / 6.0) + 1):
+				var k := Vector2i(i, j)
+				if casas.has(k):
+					if not g.has(k):
+						g[k] = []
+					g[k].append(o)
+	for k in casas:
+		if g.has(k):
+			_obst_extras[k] = g[k]
+		else:
+			_obst_extras.erase(k)
+	var s: Dictionary = m.get("subida", {})
+	var mn := float(s.get("tampoMin", 0.4))
+	var mx := float(s.get("tampoMax", 1.95))
+	if _tampos_fixos == null:
+		_tampos_fixos = T.tampos_de(m.get("obstaculos", []) + m.get("cenario", {}).get("solidos", []), mn, mx)
+	var novos: Dictionary = T.tampos_de(perto, mn, mx, casas)
+	for k in casas: # os do mundo primeiro, depois os das peças (a ordem do refazer_tampos)
+		var lt: Array = _tampos_fixos.get(k, _NADA) + novos.get(k, _NADA)
+		if lt.is_empty():
+			T.tampos.erase(k)
+		else:
+			T.tampos[k] = lt
 
 # árvores da mata nas 9 casas da grade em volta de (px, pz)
 func perto_na_mata(px: float, pz: float) -> Array:
