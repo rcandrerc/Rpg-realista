@@ -470,10 +470,12 @@ var _ws_mexido_ms := 0 # o último quadro que mexeu no WebSocket
 var _no_fundo := false # app pausado (Android: saiu da tela)
 var guardas := 0 # vezes que a linha mexeu no WebSocket pelo quadro parado (registro da entrada: "guarda")
 var _guardas_anotadas := 0
+var _onde = null # lentidao.gd: em que etapa o quadro parado está (onde_texto, só leitura de números na linha de guarda)
 func _ligar_linha_ws(peer: WebSocketPeer) -> void:
 	_parar_linha_ws()
 	if OS.has_feature("web"):
 		return
+	_onde = Engine.get_meta("lentidao", null) # pego aqui, na linha do jogo
 	_linha_ws_parar = false
 	_linha_abrindo = true
 	_marcar_ws = true
@@ -503,7 +505,10 @@ func _conectar_na_linha(peer: WebSocketPeer) -> void:
 			return
 		if Time.get_ticks_msec() - avisou_ms > 5000:
 			avisou_ms = Time.get_ticks_msec()
-			print("rede: quadro parado há %.1f s; a linha de guarda respondeu o servidor" % ((Time.get_ticks_msec() - _ws_mexido_ms) / 1000.0))
+			var onde := ""
+			if _onde != null and is_instance_valid(_onde):
+				onde = "; " + str(_onde.onde_texto())
+			print("rede: quadro parado há %.1f s; a linha de guarda respondeu o servidor%s" % [(Time.get_ticks_msec() - _ws_mexido_ms) / 1000.0, onde])
 
 func _parar_linha_ws() -> void:
 	if _linha_ws != null:
