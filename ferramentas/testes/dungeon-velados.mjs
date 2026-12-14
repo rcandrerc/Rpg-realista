@@ -1,5 +1,5 @@
 // Dungeons de Aethra, fase 2 (André 2026-12-03): a Toca dos Velados no fundo da Gruta da Serra do Norte. O selo fica no
-// fim do túnel da gruta; o líder paga com o passe ou com o material dele na hora; o labirinto fica todo debaixo da
+// fim do túnel da gruta; o líder paga com o passe (feito na bancada; o selo não troca mais o material, André 2026-12-14); o labirinto fica todo debaixo da
 // terra (rocha por cima, nada no mar); ondas, chefe Hrodo, baú e a saída levam de volta para o túnel.
 // Uso: node ferramentas/testes/dungeon-velados.mjs
 import { Simulacao, MAPA_CLAREIRA, CORRIDA, DUNGEONS, DUNGEON_VELADOS, ITENS, BOSSES_MUNDO } from '../../shared/index.js';
@@ -57,15 +57,19 @@ const qt = (j, k) => j.prog.mochila.reduce((t, o) => t + (o?.k === k ? o.n || 1 
   ok(!s.alemDoSelo(p0.x, p0.z, p0.y) && s.alemDoSelo(p1.x, p1.z, p1.y) && s.alemDoSelo(D.nos[3].x, D.nos[3].z, D.nos[3].y), 'antes do selo é gruta aberta; depois dele e o labirinto contam como dungeon');
   ok(s.dungeonDoSelo(p0.x, p0.z) === G, 'na frente do selo da gruta, o selo certo');
 }
-// 4) sem passe e sem material: avisa o que falta
+// 4) sem passe: avisa que o passe sai na bancada. Com todo o material na mochila o selo NÃO abre (André 2026-12-14,
+// remoção aprovada: "tem que craftar na bancada"), e o material fica
 naPorta(a); naPorta(b);
 let av = avisos(() => s.item('A', { acao: 'usar_passe' }));
-ok(!a.caverna && /falta/.test(av) && /Fragmento|fragmento/.test(av), 'sem passe nem material: diz o que falta: ' + av);
-// 5) com o material, o selo faz o passe na hora e abre a corrida da Toca
+ok(!a.caverna && /bancada/.test(av), 'sem passe: diz para fazer na bancada: ' + av);
 dar(a, 'fragmento', 40); dar(a, 'selo_partido', 3); dar(a, 'barra_aco', 6);
 av = avisos(() => s.item('A', { acao: 'usar_passe' }));
+ok(!a.caverna && !s.corridaDe(a) && qt(a, 'fragmento') === 40 && qt(a, 'selo_partido') === 3 && qt(a, 'barra_aco') === 6, 'só com o material o selo não abre e não gasta nada: ' + av);
+// 5) com o passe pronto (o da bancada) abre a corrida da Toca
+dar(a, 'passe_velados', 1);
+av = avisos(() => s.item('A', { acao: 'usar_passe' }));
 const C = s.corridaDe(a);
-ok(!!a.caverna && C?.def === G && qt(a, 'fragmento') === 0 && qt(a, 'selo_partido') === 0 && qt(a, 'barra_aco') === 0, 'o selo consumiu o material e abriu a corrida da Toca: ' + av);
+ok(!!a.caverna && C?.def === G && qt(a, 'passe_velados') === 0 && qt(a, 'fragmento') === 40, 'o selo gastou o passe (não o material) e abriu a corrida da Toca: ' + av);
 ok(!!b.caverna && b.corrida === C.id && s.naDungeon(a) && s.naDungeon(b), 'o selo levou o time inteiro para dentro (o do time de graça)');
 for (let t = 0; t < 40; t++) s.passo(0.05);
 ok(!!a.caverna && !!b.caverna && a.corrida === C.id, 'lá dentro, a entrada continua valendo');
