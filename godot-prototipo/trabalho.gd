@@ -689,8 +689,17 @@ static func _textura_brilho() -> Texture2D:
 	return _brilho
 
 # todo quadro, só nos ~40 soltos: o que voltou aparece de novo e o brilho só se vê de perto
+# FPS parte 33 (2026-12-14): o solto longe (brilho escondido, a mais de SOLTO_VE m) só é medido de novo quando o herói já
+# andou (só x e z) o que faltava até a borda do brilho, menos 1 cm para os arredondamentos: até lá a conta de sempre daria
+# "escondido" de novo, e ele já está escondido. O solto não sai do lugar; o que voltou aparece no mesmo quadro de antes.
+var _soltos_andou := 0.0 # metros que o herói andou (só x e z) desde o começo
+var _soltos_h := Vector2(INF, INF)
 func _passo_soltos() -> void:
 	var h: Vector3 = m.heroi.position
+	var h2 := Vector2(h.x, h.z)
+	if _soltos_h.x != INF:
+		_soltos_andou += h2.distance_to(_soltos_h)
+	_soltos_h = h2
 	for o in soltos:
 		var raiz: Node3D = o.no
 		if not raiz.visible:
@@ -700,9 +709,13 @@ func _passo_soltos() -> void:
 			raiz.visible = true
 			raiz.scale = Vector3.ONE * 0.05
 			create_tween().tween_property(raiz, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if float(o.get("longe_ate", -1.0)) > _soltos_andou:
+			continue # longe: o brilho segue escondido
 		var d: float = Vector2(o.pos.x - h.x, o.pos.z - h.z).length()
 		var mk: Node3D = o.marca
 		mk.visible = d < SOLTO_VE
+		if not mk.visible:
+			o.longe_ate = _soltos_andou + d - SOLTO_VE - 0.01
 		if mk.visible:
 			var a: float = clamp((SOLTO_VE - d) / 3.0, 0.0, 1.0) # some aos poucos na borda
 			var t: float = m.tempo * 2.2 + float(o.fase)

@@ -1053,6 +1053,13 @@ function guardarLentidao(c, e, sala) {
       for (const [k, v] of Object.entries(e.nos_pt).slice(0, 10)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) np[k] = Math.round(v);
       if (Object.keys(np).length) r.nos_pt = np;
     }
+    // µs médios por quadro dos pedaços de dentro do "transporte" (2026-12-14, FPS parte 33, transporte.gd _pedaco):
+    // veiculos (a volta pelos veículos) e gente (convés, banco, poses e packs nas costas)
+    if (e.tr_pt && typeof e.tr_pt === 'object' && !Array.isArray(e.tr_pt)) {
+      const tp = {};
+      for (const [k, v] of Object.entries(e.tr_pt).slice(0, 4)) if (/^[\w:.]{1,19}$/.test(k) && Number.isFinite(v)) tp[k] = Math.round(v);
+      if (Object.keys(tp).length) r.tr_pt = tp;
+    }
     aparelhoLentidao(e, r);
     resumos.push(r);
     if (resumos.length > RESUMO_MAX) resumos.splice(0, resumos.length - RESUMO_MAX);

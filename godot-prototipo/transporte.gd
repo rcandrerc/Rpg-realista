@@ -1243,9 +1243,15 @@ func _sombra(g: Node3D) -> void:
 
 # packs empilhados na caçamba (2 por fileira) ou no porão (4 por fileira)
 func _por_packs(no: Node3D, lista: Array, por_fila: int, passo: Vector2, base_y: float) -> void:
-	var pk: Node3D = no.find_child("packs", true, false)
-	if pk == null:
-		return
+	# FPS parte 33: chamado a cada foto (20 por segundo) para cada veículo; procurar "packs" passava pelos ~90 nós dele toda
+	# vez. O nó nasce com o veículo (veiculo_no) e é sempre o mesmo: procurado uma vez e guardado no próprio veículo (o
+	# get_meta com padrão nulo imprime erro quando não tem: por isso o has_meta antes)
+	var pk = no.get_meta("packs_no") if no.has_meta("packs_no") else null
+	if not is_instance_valid(pk):
+		pk = no.find_child("packs", true, false)
+		if pk == null:
+			return
+		no.set_meta("packs_no", pk)
 	var lug: Array = pk.get_meta("lugares", [])
 	var txt := ",".join(PackedStringArray(lista.map(func(k): return str(k))))
 	if pk.get_meta("txt", "-") == txt:
@@ -2757,6 +2763,16 @@ func _process(dt: float) -> void:
 		if us >= 1000: # quadro lento (lentidao.gd)
 			L.ev("transporte", t0_parte)
 
+# FPS parte 33 (2026-12-14, Poco do André: o "transporte" pesa ~0,4 ms por quadro já com 0 a 1 veículo dirigido e sobe
+# ~0,07 ms a cada um): µs de cada pedaço no resumo de cada minuto (lentidao.gd tr_pt, fora das "partes"). tr:veiculos = a
+# volta pelos veículos e os recados; tr:gente = gente no convés, o herói no banco, as poses sentadas e os packs nas
+# costas; o resto do "transporte" = alvos, botões e painel
+func _pedaco(nome: String, t0: int) -> int:
+	var agora := Time.get_ticks_usec()
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").soma(nome, agora - t0)
+	return agora
+
 # quantos veículos o app mexe e quantos estão sendo dirigidos (resumo de cada minuto, lentidao.gd)
 func contagem() -> Vector2i:
 	var n := 0
@@ -2781,6 +2797,7 @@ func _process_parte(dt: float) -> void:
 	m.terreno.moveis = []
 	var meu_no: Node3D = null # o carrinho/barco que eu dirijo
 	var a_pe: bool = meu_k == "" and m.mov.chao and m.mov.esc == null and m.mov.vy <= 0.0
+	var t_pd := Time.get_ticks_usec() # FPS parte 33: os pedaços do transporte no resumo (_pedaco)
 	for chave in veic:
 		var v: Dictionary = veic[chave]
 		var no: Node3D = v.no
@@ -2818,13 +2835,23 @@ func _process_parte(dt: float) -> void:
 		var agua: bool = v.tipo != "c"
 		var longe: bool = not dirigindo_eu and d2 > VEIC_LONGE * VEIC_LONGE
 		alvo.y = float(m.terreno.agua.nivel) - (0.25 if v.tipo == "n" else 0.0) if agua else _chao_veic(v, alvo.x, alvo.z, longe)
+		# FPS parte 33 (2026-12-14, Poco do André: o "transporte" sobe ~0,07 ms por quadro a cada veículo dirigido, 14
+		# dirigidos = 1,4 ms): pôr a posição ou o giro no nó passa por TODOS os nós do veículo (~90 malhas do carrinho), mesmo
+		# escondido e mesmo com o mesmo valor. Agora só põe quando o número é outro; o carrinho longe da câmera (sem
+		# inclinação: incl_dy 0) não tira mais "0" da altura todo quadro. Os números são os mesmos de antes.
 		if v.tipo == "c": # tira a altura que o _inclinar_carrinho somou no quadro passado (a conta segue do chão do meio)
-			no.position.y -= float(v.get("incl_dy", 0.0))
+			var dy0: float = float(v.get("incl_dy", 0.0))
+			if dy0 != 0.0:
+				no.position.y -= dy0
 			v.incl_dy = 0.0
 		var antes := no.position
 		var ry_antes := no.rotation.y
-		no.position = alvo if dirigindo_eu or no.position.distance_to(alvo) > 6.0 else no.position.lerp(alvo, minf(1.0, dt * 12.0))
-		no.rotation.y = lerp_angle(no.rotation.y, ry, minf(1.0, dt * 12.0))
+		var p_nova: Vector3 = alvo if dirigindo_eu or antes.distance_to(alvo) > 6.0 else antes.lerp(alvo, minf(1.0, dt * 12.0))
+		if p_nova != antes:
+			no.position = p_nova
+		var ry_nova: float = lerp_angle(ry_antes, ry, minf(1.0, dt * 12.0))
+		if ry_nova != ry_antes:
+			no.rotation.y = ry_nova
 		var fora: bool = longe and _fora_alcance(v, no.position, 0.0 if v.get("fora", false) else VEIC_FOLGA)
 		if fora != bool(v.get("fora", false)):
 			v.fora = fora
@@ -2877,6 +2904,7 @@ func _process_parte(dt: float) -> void:
 				sentados[str(v.dono)] = v
 	m.terreno.moveis = moveis_novos
 	_mandar_recados()
+	t_pd = _pedaco("tr:veiculos", t_pd)
 	if not _veic_fora.is_empty() and not _rever_ligado:
 		_rever_ligado = true
 		RenderingServer.frame_pre_draw.connect(_rever_fitas)
@@ -2911,6 +2939,7 @@ func _process_parte(dt: float) -> void:
 		for id in m.online.outros:
 			var o: Dictionary = m.online.outros[id]
 			_costas(str(id), o.no, o.get("pack_k"), o.get("esq"))
+	_pedaco("tr:gente", t_pd)
 	# botões e painel (4 vezes por segundo, é barato)
 	_busca -= dt
 	if _busca <= 0.0:
@@ -3505,7 +3534,7 @@ func _rastro(v: Dictionary, no: Node3D, dt: float) -> void:
 	while pts.size() > 0 and agora - float(pts[0][2]) > RASTRO_VIDA:
 		pts.pop_front()
 	var cabeca: Array = [popa, frente, agora, rapido]
-	if _fora_da_camera(popa, pts, _larga_fita(nav)):
+	if _fora_da_camera(popa, pts, _larga_fita(nav), _raio_fita(v, popa, pts)):
 		fita.visible = false
 		v.fita_fora = [cabeca, pts]
 		_fitas_fora.append(v)
@@ -3631,7 +3660,7 @@ func _rever_fitas() -> void:
 			continue
 		var cabeca: Array = v.fita_fora[0]
 		var pts: Array = v.fita_fora[1]
-		if not _fora_da_camera(cabeca[0], pts, _larga_fita(v.tipo == "n")):
+		if not _fora_da_camera(cabeca[0], pts, _larga_fita(v.tipo == "n"), _raio_fita(v, cabeca[0], pts)):
 			_montar_fita(v, cabeca, pts)
 	_mandar_recados()
 	# os veículos escondidos neste quadro (_fora_alcance) que a câmera alcança agora aparecem já (a conta inteira volta
@@ -3668,17 +3697,39 @@ func _alcance_camera() -> void:
 	_cam_pos = cam.global_position
 
 # a fita inteira (todos os pontos a até r da popa, mais a meia largura) fica além do alcance da câmera?
-func _fora_da_camera(popa: Vector3, pts: Array, larga: float) -> bool:
+func _fora_da_camera(popa: Vector3, pts: Array, larga: float, raio := -1.0) -> bool:
 	_alcance_camera()
 	if _cam_lim < 0.0:
 		return false
 	var d: float = _cam_pos.distance_to(popa) - larga
 	if d <= _cam_lim:
 		return false
+	# FPS parte 33: raio (_raio_fita) é um limite de cima para a distância da popa ao ponto mais longe; se nem ele alcança
+	# a câmera, o laço abaixo daria "fora" do mesmo jeito, sem olhar os ~60 a 130 pontos (2 vezes por quadro por barco)
+	if raio >= 0.0 and d - raio > _cam_lim:
+		return true
 	var r2 := 0.0
 	for p in pts:
 		r2 = maxf(r2, popa.distance_squared_to(p[0]))
 	return d - sqrt(r2) > _cam_lim
+
+# FPS parte 33: o ponto mais longe da fita está a no máximo isto da popa: a distância da popa ao ponto mais novo mais a
+# maior distância do ponto mais novo a qualquer ponto (desigualdade do triângulo), mais 1 cm para os arredondamentos. A
+# maior distância é refeita só quando entra um ponto novo (~1 a cada 4 quadros andando); o ponto velho que sai pela frente
+# da lista só deixa o limite mais folgado (continua valendo).
+func _raio_fita(v: Dictionary, popa: Vector3, pts: Array) -> float:
+	if pts.is_empty():
+		return 0.01
+	var ult: Array = pts[pts.size() - 1]
+	var c = v.get("fita_r")
+	if c == null or not is_same(c[0], ult):
+		var pn: Vector3 = ult[0]
+		var r2 := 0.0
+		for p in pts:
+			r2 = maxf(r2, pn.distance_squared_to(p[0]))
+		c = [ult, sqrt(r2)]
+		v.fita_r = c
+	return popa.distance_to(ult[0]) + float(c[1]) + 0.01
 
 # remada do barquinho (2026-11-09, André: "a remada não tá legal"): dois remos nos toletes, remando de frente
 # (empurrando). Uma volta (fase 0..1): pega (as pás entram na água, em pé), empurrada (as pás varrem para trás e o barco
