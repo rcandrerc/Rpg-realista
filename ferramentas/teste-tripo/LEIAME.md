@@ -42,3 +42,9 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
   mais perto (até 20 m), senão no espantalho.
 - 2026-12-08: demônio reduzido para 1,75 m (tamanho de humano, pedido do André); `pedra.glb` = Monstro de Pedra (Tripo,
   cauda, 2,6 m), terceiro mob, atrás da fonte. Original nas fontes em `tripo/monstro-de-pedra/`.
+
+## Dragão boss (2026-12-14)
+`dragao_boss.gd` + `dragao_boss.glb`: dragão quadrúpede do Tripo (rig do Tripo, 65 ossos) no fundo da praça (z = -48), 7 m de
+comprimento, 9000 de vida. Animação toda no código (respirar, andar em trote diagonal, asas, cauda em onda, rugir, mordida,
+apanhar, tombar de lado ao morrer). Skill: **sopro de fogo** (0,9 s enchendo, 2,6 s de jato de 11 m varrendo, dano 38-52 a cada
+0,25 s dentro do cone de 20°), recarga 7-10 s. Brilho do fogo do corpo = textura de emissão (fontes tripo/dragao-boss).

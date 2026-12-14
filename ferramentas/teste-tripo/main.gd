@@ -64,6 +64,9 @@ const MONSTROS := [
 	{"nome": "Monstro de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(0, 0.12, -22), "vida_max": 2200.0, "dano": Vector2(90, 140),
 		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5},
 ]
+# André 2026-12-14: dragão quadrúpede do Tripo "como o dragão final lá do World Boss", com jato de fogo pela boca
+const DragaoBoss = preload("res://dragao_boss.gd")
+const DRAGAO_BOSS_POS := Vector3(0, 0.12, -48)
 const HEROI_VIDA := 1500.0
 var monstros := []
 var heroi_vida := HEROI_VIDA
@@ -868,6 +871,12 @@ func _monstros() -> void:
 		m.preparar(c, pos, self)
 		m.rotation.y = PI * 0.0 + atan2(-pos.x, -pos.z)
 		monstros.append(m)
+	if ResourceLoader.exists("res://dragao_boss.glb"):
+		var d := DragaoBoss.new()
+		add_child(d)
+		d.preparar({}, DRAGAO_BOSS_POS, self)
+		d.rotation.y = atan2(-DRAGAO_BOSS_POS.x, -DRAGAO_BOSS_POS.z)
+		monstros.append(d)
 
 # golpe e magia vão no monstro vivo mais perto (até 20 m); sem nenhum, no espantalho
 func _alvo() -> Node3D:
