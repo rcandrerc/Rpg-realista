@@ -51,7 +51,7 @@ Ah+f6wmMjCbI+L9j4iND3h0CAwEAAQ==
 const FILHO = String.raw`
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-const [banco, saida, pubArq, assinaArq] = process.argv.slice(1);
+const [banco, saida, pubArq, assinaArq, modo] = process.argv.slice(1);
 const tmp = path.join(saida, 'aberto.db');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 function tar(arquivos) {
@@ -77,6 +77,15 @@ try {
   const cols = c.prepare("SELECT name FROM pragma_table_info('contas')").all().map((x) => x.name);
   if (cols.includes('ia_chave')) c.exec('UPDATE contas SET ia_chave = NULL');
   if (c.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessoes'").get()) c.exec('DELETE FROM sessoes');
+  if (modo === 'teste') { // cópia do MUNDO para o servidor de teste dos robôs (copiaMundoTeste, abaixo): sem nada de pessoa
+    c.exec("UPDATE contas SET email = NULL, google = CASE WHEN google LIKE 'robo:%' THEN google ELSE 'copia:' || id END");
+    c.exec("DELETE FROM mundo WHERE chave = 'push'"); // avisos no celular: chave do servidor e os endereços dos aparelhos
+    // conversas dos jogadores com a Cecília e o Dário (e o que eles lembram delas): o jogo segue igual sem isso
+    // (antes/antesJogo: o save antigo inteiro, com as conversas de antes; regras/gostos/semIa: o que cada jogador disse a eles)
+    const campos = ['conversas', 'conversasSalvas', 'ia', 'memorias', 'fatos', 'registro', 'regras', 'gostos', 'semIa', 'antes', 'antesJogo'];
+    c.exec("UPDATE mundo SET valor = json_remove(valor, " + campos.map((k) => "'$." + k + "'").join(', ') + ") WHERE chave LIKE 'npc:%' AND json_valid(valor)");
+    if (c.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lotes'").get()) c.exec("UPDATE lotes SET dados = json_remove(dados, " + campos.map((k) => "'$.amiga." + k + "'").join(', ') + ") WHERE json_valid(dados) AND json_type(dados, '$.amiga') = 'object'");
+  }
   c.exec('VACUUM'); c.close();
   const aberto = fs.readFileSync(tmp); fs.rmSync(tmp, { force: true });
   const shaAberto = sha(aberto);
@@ -114,14 +123,17 @@ export function limparSobrasCopia() {
 }
 
 // Faz a cópia no processo filho. Devolve { arquivo, apagar }: mande o arquivo e chame apagar() depois.
-export function gerarCopia({ banco, pastaDados, chavePublica = CHAVE_COPIA }) {
+// teste: a cópia do mundo para o servidor de teste dos robôs (.github/workflows/robo-cenarios.yml): além do que a cópia
+// de sempre tira (chave de IA, sessões), sai o e-mail e a conta Google de cada um (vira 'copia:<id>'), os avisos no
+// celular e as conversas com a Cecília/Dário. Cifrada com a chave pública que o próprio workflow manda (só ele abre).
+export function gerarCopia({ banco, pastaDados, chavePublica = CHAVE_COPIA, teste = false }) {
   if (!chavePublica.trim()) return Promise.reject(new Error('sem chave pública da cópia'));
   const { priv } = chaveAssinaturaCopia(pastaDados);
   const saida = fs.mkdtempSync(path.join(os.tmpdir(), PREFIXO)); fs.chmodSync(saida, 0o700);
   const pubArq = path.join(saida, 'pub.pem'); fs.writeFileSync(pubArq, chavePublica);
   const apagar = () => fs.rmSync(saida, { recursive: true, force: true });
   return new Promise((ok, falha) => {
-    execFile(process.execPath, ['--no-warnings', '--input-type=module', '-e', FILHO, banco, saida, pubArq, priv], { timeout: 10 * 60e3, maxBuffer: 1 << 20 }, (e, _out, err) => {
+    execFile(process.execPath, ['--no-warnings', '--input-type=module', '-e', FILHO, banco, saida, pubArq, priv, teste ? 'teste' : 'contas'], { timeout: 10 * 60e3, maxBuffer: 1 << 20 }, (e, _out, err) => {
       if (e) { apagar(); return falha(new Error(String(err || e.message).trim().slice(0, 300))); }
       ok({ arquivo: path.join(saida, 'copia.tar'), apagar });
     });
