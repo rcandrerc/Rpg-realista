@@ -90,9 +90,9 @@ const LACOS := ["parada", "parada_solta", "parada_solta_m", "parada_maleta", "pa
 # inimigos: monstros do Bestiário (modelos/puglin.glb e imp.glb), nunca dentro da vila. Os do acampamento do leste
 # saíram (pedido do André 2026-11-02): agora ficam no campo de caça lá fora (mundo.caca, regra do Quimera, veja passo_cacas)
 const BANDO := []
-const NOME_TIPO := {"puglin": "Puglin", "imp": "Imp", "chefe": "Imp Chefe", "lobo": "Lobo", "golem": "Golem de Magma", "maw": "Maw", "warrok": "Warrok", "tita": "Titã", "dragao": "Dragão"}
+const NOME_TIPO := {"puglin": "Puglin", "imp": "Imp", "chefe": "Imp Chefe", "lobo": "Lobo", "golem": "Golem de Magma", "maw": "Maw", "warrok": "Warrok", "tita": "Titã", "dragao": "Dragão", "golem_pedra": "Golem de Pedra", "golem_lider": "Golem de Magma Líder"}
 # o lobo (modelos/lobo.glb, feito por IA) era montaria de teste e virou bicho de caça (pedido do André 2026-11-03)
-const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "golemlava", "maw": "maw", "warrok": "warrok", "tita": "tita", "dragao": "dragao"}
+const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "golemlava", "maw": "maw", "warrok": "warrok", "tita": "tita", "dragao": "dragao", "golem_pedra": "golempedra", "golem_lider": "golemlava"}
 # NPCs: lugar e função vêm do servidor (dados/mundo.json); aqui só o modelo de cada um
 const MODELO_NPC := {"lider": "fumiriya", "curandeira": "shino", "comerciante": "vivi", "andarilho": "vita", "ferreiro": "cabelo_m", "reset": "cabelo_m",
 	"m_lenha": "cabelo_m", "m_pedra": "cabelo_m", "m_metal": "cabelo_m", "m_horta": "vivi", "m_peixe": "cabelo_m", "m_couro": "cabelo_m", # mercadores de pack (FASE 1)
@@ -102,7 +102,7 @@ const MODELO_NPC := {"lider": "fumiriya", "curandeira": "shino", "comerciante": 
 # 2026-11-03): base masculina com roupa de couro marrom, mais alto, para não ficar igual ao Mestre Ivo
 # O Aldo virou o ancião da vila (pedido do André, 2026-11-05): cabelo grisalho da tinta dele
 const TINGIR_NPC := ["ferreiro", "lider", "m_lenha", "m_pedra", "m_metal", "m_horta", "m_peixe", "m_couro", "m_conserva", "m_abobora", "m_perola", "m_ervas", "m_obsid", "m_brasa", "m_sal", "alquimista"]
-const VIDA_INIMIGO := {"puglin": 80.0, "imp": 110.0, "chefe": 220.0, "lobo": 95.0, "golem": 130.0, "maw": 140.0, "warrok": 260.0, "tita": 260.0, "dragao": 260.0} # TIPOS_INIMIGO de shared/dados.js
+const VIDA_INIMIGO := {"puglin": 80.0, "imp": 110.0, "chefe": 220.0, "lobo": 95.0, "golem": 130.0, "maw": 140.0, "warrok": 260.0, "tita": 260.0, "dragao": 260.0, "golem_pedra": 140.0, "golem_lider": 260.0} # TIPOS_INIMIGO de shared/dados.js
 # monstros longe do herói (outra clareira): não desenha, não anima e (sem internet) não pensa
 const LONGE_INIMIGO := 70.0
 const NOME_LONGE := 30.0
@@ -2096,9 +2096,12 @@ const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.8
 	# Golem de Magma novo (André 2026-12-05): golem de lava do Tripo com esqueleto Mixamo (ferramentas/golem-lava); as
 	# rachaduras de lava acendem pela textura de brilho. Mais alto que o Pumpkinhulk (cabeça espetada): nome e barra sobem.
 	"golemlava": {"alto": 2.8, "contorno": 0.02, "olho": "ffd34a", "brilho": 1.6},
+	# Golem de Pedra (André 2026-12-14, Clareira dos Golens): o "monstro de pedra" do Tripo, sem rabo, pesos do rig do Tripo
+	"golempedra": {"alto": 2.6, "contorno": 0.012, "olho": "ffc040"}, # contorno fino (André: o grosso parecia "desenho chapado")
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
 	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
-const CHEFES := ["chefe", "warrok", "tita", "dragao"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)
+const ESCALA_TIPO := {"chefe": 1.15, "golem_lider": 1.3} # tamanho no campo de caça (TIPOS_INIMIGO.escala): o líder de magma é maior
+const CHEFES := ["chefe", "warrok", "tita", "dragao", "golem_lider"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)
 var _shader_monstro: Shader
 func estilo_mixamo(no: Node3D, cfg: Dictionary) -> void:
 	if _shader_monstro == null:
@@ -5400,7 +5403,7 @@ func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	var bv: Dictionary = c.get("visual", {}) if c.has("boss") and i == 0 else {} # boss de mundo (boss_mundo.gd): maior, outra cor, nome dele
 	if not bv.is_empty():
 		nome = "%s  Nv %d" % [str(bv.get("nome", nome)), nv]
-	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else (1.15 if tipo == "chefe" else 1.0))
+	var e := criar_inimigo(MODELO_TIPO.get(tipo, "puglin"), ponto_caca(c, true), nome, float(bv.get("esc", 1.0)) if not bv.is_empty() else float(ESCALA_TIPO.get(tipo, 1.0)))
 	if not bv.is_empty():
 		e.boss = str(c.boss)
 		boss_mundo.vestir(e, bv)
