@@ -429,7 +429,13 @@ static func _cintura(raiz: Node3D, ativo := true, peitoral := true) -> void:
 		if mi == null or not (mi.mesh is ArrayMesh):
 			continue
 		if not mi.has_meta("malha_larga"):
-			mi.set_meta("malha_larga", mi.mesh)
+			# FPS parte 30 (Poco, 13 e 14/12: o:vestir de ~450 ms = ar:inicio ~170 + ar:montar_corpo ~260): a forma parte
+			# sempre da malha original. O casaco tirado do cabelo_m (VisualNpc.tirar_casaco) nasce no jogo e ganha a cópia
+			# com LOD (lod_malha.gd) assim que o corpo aparece, antes da primeira roupa; a cintura apertava a cópia, e a
+			# blusa (5 malhas) e cada peça do roupão eram montadas de novo no quadro (75 + 130 ms no PC), além das do boneco
+			# e da reserva aquecidos atrás da capa. A cópia tem as normais regravadas (~0,0001 de diferença) e a roupa feita
+			# dela saía até 1,3 cm diferente em alguns pontos; agora todo corpo sai igual ao herói com a mesma roupa
+			mi.set_meta("malha_larga", preload("res://lod_malha.gd").original(mi.mesh))
 		var orig: ArrayMesh = mi.get_meta("malha_larga")
 		if not feminino:
 			formas[trecho] = orig

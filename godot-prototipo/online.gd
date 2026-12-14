@@ -2063,13 +2063,16 @@ func _montar_corpo(vis: String, pos: Vector3, ry: float, nome: String) -> Dictio
 	var no: Node3D = m.modelo(vis) # todo corpo do criador tem as animações do herói (exportar.js)
 	no.set_meta("pano_outro", true) # capa de outro: pano de verdade só nas mais perto da câmera (pano_capa.gd)
 	var esq: Skeleton3D = m.esqueleto(no)
+	var tp := Time.get_ticks_usec() # FPS parte 30: as partes do o:corpo (o modelo marca as dele, main.gd _parte_modelo)
 	var esp: Node3D = m.nova_arma("espada")
 	var caj: Node3D = m.nova_arma("cajado")
+	tp = _marca("oc:armas", tp)
 	var o := {"no": no, "visual": vis, "anim": no.find_child("AnimationPlayer", true, false), "esq": esq, "espada": esp, "cajado": caj,
 		"alvo": pos, "ry": ry, "seq": -1, "modo": "", "uma_vez": 0.0}
 	no.position = o.alvo
 	o.barra = m.barra_vida(no, nome, Color(0.35, 0.85, 0.4))
 	m.nome_legivel(no) # André 2026-11-12: nome, nível e título dos outros do tamanho dos nomes dos NPCs
+	tp = _marca("oc:barra", tp)
 	o.placa = null
 	for f in no.get_children(): # o nome em cima da cabeça (barra_vida põe o Label3D primeiro)
 		if f is Label3D:
@@ -2079,6 +2082,7 @@ func _montar_corpo(vis: String, pos: Vector3, ry: float, nome: String) -> Dictio
 	o.ap = ""
 	o.lod = -1
 	o.molas = _molas_de(esq)
+	_marca("oc:molas", tp)
 	o.fase = randi() % 6
 	return o
 
