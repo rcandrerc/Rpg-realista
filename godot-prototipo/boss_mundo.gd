@@ -1,5 +1,6 @@
 extends Node
-const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
+const Idioma = preload("res://idioma.gd")
+const SoproDragao = preload("res://sopro_dragao.gd") # inglês (idioma.gd): texto montado também sai traduzido
 # Bosses de mundo (André 2026-11-11: "uns bosses espalhados pelo mundo... com skills especiais, não só bater").
 # Quem decide tudo é o servidor (shared/simulacao.js passoBosses / lancarSkillBoss; dados em shared/dados.js
 # BOSSES_MUNDO). Aqui só o que se vê:
@@ -17,6 +18,8 @@ var estado := {} # id do boss -> {"vivo": bool, "volta": segundos que faltavam, 
 var preso_ate := 0.0
 var lento_ate := 0.0
 var lento_k := 0.0
+var bolas: Array = [] # bola de fogo voando (skill com bola: Golem de Magma líder): {no, de, para, t, dur}
+var _mat_bola: StandardMaterial3D
 var _escondidos: Array = [] # [nó, m.tempo para aparecer de novo] (skills 'voo' e 'sumir')
 var _hud: CanvasLayer
 var _painel: PanelContainer
@@ -86,7 +89,7 @@ func vestir(e: Dictionary, v: Dictionary) -> void:
 			if mat == null:
 				mat = mi.mesh.surface_get_material(i)
 			if mat is ShaderMaterial:
-				var s: ShaderMaterial = mat.duplicate() # só este boss: os monstros comuns continuam com o material de sempre
+				var s: ShaderMaterial = preload("res://malhas.gd").copia(mat) # só este boss: os monstros comuns continuam com o material de sempre (FPS parte 32: copia sem esperar o desenho)
 				s.set_shader_parameter("tinta", cor)
 				s.set_shader_parameter("tinta_forca", float(v.get("tinta", 0.55))) # o Titã e o dragão já têm a cor deles: tinta fraca
 				s.set_shader_parameter("borda_cor", cor.lightened(0.25))
@@ -121,6 +124,10 @@ func evento(ev: Dictionary, corpos: Dictionary, meu_id: String) -> void:
 				avisos.append({"no": no, "mat": no.material_override, "t": 0.0, "dur": max(0.2, float(ev.dur)), "id": str(ev.id)})
 			var k := str(ev.get("k", ""))
 			var corpo = corpos.get(str(ev.id))
+			if corpo and int(ev.get("bola", 0)) == 1 and not ev.get("formas", []).is_empty(): # bola de fogo: voa da mão até o círculo
+				var f0: Dictionary = ev.formas[0]
+				var para := Vector3(float(f0.x), _altura(float(f0.x), float(f0.z)), float(f0.z))
+				bolas.append({"no": _bola(), "de": corpo.global_position + Vector3(0, 2.6 * corpo.scale.y, 0), "para": para, "t": 0.0, "dur": max(0.3, float(ev.dur))})
 			if corpo:
 				m.fx.texto(corpo.global_position, str(ev.get("nome", "")), Color("ffcf6a"), 0.0, 1.2, 3.2, 1.25)
 				if k == "voo" or k == "sumir": # sobe no ar ou some na sombra: ninguém acerta até cair
@@ -135,6 +142,8 @@ func evento(ev: Dictionary, corpos: Dictionary, meu_id: String) -> void:
 					a.t = a.dur # acabou o aviso: some já
 			for f in ev.get("formas", []):
 				_golpe(f, cor, k)
+			if k == "cone": # dragão do Tripo (André 2026-12-14): o jato de fogo sai da boca (sopro_dragao.gd; outro modelo: nada)
+				SoproDragao.soltar(corpos.get(str(ev.id)), 1.4)
 		"furia":
 			var corpo = corpos.get(str(ev.id))
 			if corpo:
@@ -166,6 +175,27 @@ func evento(ev: Dictionary, corpos: Dictionary, meu_id: String) -> void:
 # cor do número de dano de sangramento, veneno ou queimadura (online.gd)
 func cor_dot(k: String) -> Color:
 	return COR.get(k, Color(1, 0.45, 0.4))
+
+# bola de fogo: esfera acesa (sem luz própria nem sombra: barata no celular)
+func _bola() -> MeshInstance3D:
+	if _mat_bola == null:
+		_mat_bola = StandardMaterial3D.new()
+		_mat_bola.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_bola.albedo_color = Color("ffb040")
+		_mat_bola.emission_enabled = true
+		_mat_bola.emission = Color("ff7a1a")
+		_mat_bola.emission_energy_multiplier = 2.5
+	var mi := MeshInstance3D.new()
+	var esf := SphereMesh.new()
+	esf.radius = 0.45
+	esf.height = 0.9
+	esf.radial_segments = 12
+	esf.rings = 6
+	mi.mesh = esf
+	mi.material_override = _mat_bola
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 # ---------- marcas no chão ----------
 func _altura(x: float, z: float) -> float:
@@ -309,6 +339,16 @@ func _process_parte(dt: float) -> void:
 		if m.tempo >= p.ate:
 			p.no.queue_free()
 			pocas.remove_at(i)
+	for i in range(bolas.size() - 1, -1, -1):
+		var b: Dictionary = bolas[i]
+		b.t += dt
+		var u: float = clampf(b.t / b.dur, 0.0, 1.0)
+		var p: Vector3 = (b.de as Vector3).lerp(b.para, u) + Vector3(0, 4.0 * u * (1.0 - u) * max(3.0, (b.de as Vector3).distance_to(b.para) * 0.35), 0)
+		b.no.global_position = p
+		b.no.rotation.y += dt * 9.0
+		if u >= 1.0:
+			b.no.queue_free()
+			bolas.remove_at(i)
 	for i in range(_escondidos.size() - 1, -1, -1):
 		if m.tempo >= _escondidos[i][1]:
 			var no = _escondidos[i][0]

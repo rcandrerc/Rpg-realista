@@ -247,7 +247,7 @@ export const CAMPOS_GEADA = [
   { id: 'gcaca8', tipo: 'imp', nivel: 15, x: 328, z: 144, porta: [367, 150] },
   { id: 'gcaca9', tipo: 'lobo', nivel: 20, x: 348, z: -20, porta: [456, 65] },
   { id: 'gcaca10', tipo: 'imp', nivel: 25, x: 332, z: 92, porta: [420, 86] },
-  { id: 'gcaca11', tipo: 'golem', nivel: 28, x: 332, z: -88, chefe: 'warrok', porta: [467, 64] },
+  { id: 'gcaca11', tipo: 'golem_pedra', nivel: 28, x: 332, z: -88, chefe: 'golem_lider', porta: [467, 64] }, // golens de pedra + líder de magma (André 2026-12-14)
   { id: 'gcaca12', tipo: 'maw', nivel: 30, x: 300, z: 40, chefe: 'warrok', porta: [433, 73] },
 ];
 export const VEIOS_GEADA = [

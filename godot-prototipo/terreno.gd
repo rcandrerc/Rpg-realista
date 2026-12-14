@@ -792,7 +792,13 @@ static func topo_parte(pt: Dictionary, x: float, z: float) -> float:
 # tronco caído, pedra pequena... Um círculo {x, z, r, alto} vira chão na altura alto: o herói pula e fica em cima.
 # Só conta quem tem alto entre SUBIDA.tampoMin e tampoMax (fogueira e esteio não). Mesma conta de shared/terreno.js porTampos.
 func por_tampos(l: Array, minimo: float, maximo: float) -> void:
-	tampos = {}
+	tampos = tampos_de(l, minimo, maximo)
+
+# a grade dos tampos da lista (a conta do por_tampos). so = só estas casas de 6 m ({Vector2i: true}; vazio = todas): o
+# andar.gd refaz só as casas onde uma peça entrou ou saiu (FPS parte 28)
+static func tampos_de(l: Array, minimo: float, maximo: float, so: Dictionary = {}) -> Dictionary:
+	var g := {}
+	var todas := so.is_empty()
 	for k in l:
 		if not k.has("alto") or k.has("semTopo"):
 			continue
@@ -803,9 +809,12 @@ func por_tampos(l: Array, minimo: float, maximo: float) -> void:
 		for i in range(floori((t.x - t.r) / 6.0), floori((t.x + t.r) / 6.0) + 1):
 			for j in range(floori((t.z - t.r) / 6.0), floori((t.z + t.r) / 6.0) + 1):
 				var c := Vector2i(i, j)
-				if not tampos.has(c):
-					tampos[c] = []
-				tampos[c].append(t)
+				if not todas and not so.has(c):
+					continue
+				if not g.has(c):
+					g[c] = []
+				g[c].append(t)
+	return g
 
 func tampo_em(x: float, z: float) -> float:
 	var h := -INF

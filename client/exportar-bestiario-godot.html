@@ -62,7 +62,14 @@ for (const [nome, altura] of [['Maw', 2.6], ['Pumpkinhulk', 2.4]]) MIXAMO[nome] 
 // Golem de Magma novo (pedido do André 2026-12-05): golem de lava do Tripo que ele mandou, com o esqueleto mixamorig
 // montado em ferramentas/golem-lava (eixos dos ossos iguais aos do Pumpkinhulk), então as animações Mixamo entram iguais.
 // O Pumpkinhulk continua no arquivo (nada some), só o jogo passou a usar este.
-MIXAMO.GolemLava = { altura: 2.4, anims: MIXAMO.Warrok.anims };
+MIXAMO.GolemLava = { altura: 2.4, anims: MIXAMO.Warrok.anims, chao: true }; // chao: pé no chão (2026-12-14, ficava ~20 cm acima)
+// Golem de Pedra (André 2026-12-14, Clareira dos Golens): o "monstro de pedra" do Tripo, sem rabo ("golem não tem rabo"),
+// com o mesmo esqueleto e juntas do jogo e só os pesos do rig do Tripo (ferramentas/golem-lava/pesos_tripo.py); golpes do golem.
+MIXAMO.GolemPedra = { altura: 2.3, anims: MIXAMO.Warrok.anims, chao: true };
+// Lagarto guerreiro (André 2026-12-14: troca o Maw, "feio"): o Reptilian Warrior do Tripo com o esqueleto mixamorig montado em
+// ferramentas/lagarto (juntas e pesos do rig do Tripo, eixos do Pumpkinhulk), com as mesmas animações e golpes do Maw.
+// O Maw continua no arquivo (nada some), só o jogo passou a usar este.
+MIXAMO.Lagarto = { altura: 2.6, anims: MIXAMO.Warrok.anims, chao: true };
 // Golpes de monstro (pedido do André 2026-11-04, baixados com o favorito no Mixamo): assets/monstros/mixamo/golpes.json.gz,
 // feito por converter-golpes-mixamo.html. [clipe, início, fim] em segundos: o corte deixa o impacto em 45% da animação
 // (COMBATE.acerto), com uns 0,8 s de preparo antes e 1 s de volta depois. As animações de espada continuam no arquivo.
@@ -77,7 +84,9 @@ const GOLPES = {
     golpe1: ['mx_mutant_attacking_with_left_hand', 0.5, 2.3], golpe2: ['mx_zombie_attack_with_right_hand', 0.6, 2.4] },
   Pumpkinhulk: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
   GolemLava: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
+  GolemPedra: { ...BRUTO, golpe1: ['mx_zombie_overhead_two_hand_attack', 0.8, 2.6], golpe2: ['mx_quick_left_handed_punch', 0, 0.8] },
 };
+GOLPES.Lagarto = GOLPES.Maw;
 for (const [nome, g] of Object.entries(GOLPES)) MIXAMO[nome] = { ...MIXAMO[nome], anims: { ...MIXAMO[nome].anims, ...g } };
 {
   const gz = await fetch('assets/personagens/anims.json.gz').then((r) => r.arrayBuffer());
@@ -110,6 +119,22 @@ for (const [nome, g] of Object.entries(GOLPES)) MIXAMO[nome] = { ...MIXAMO[nome]
         ? new THREE.VectorKeyframeTrack(n, t, v.map((x) => x * k)) : new THREE.QuaternionKeyframeTrack(n, t, v));
       return new THREE.AnimationClip(godot, a.d, trilhas);
     });
+    // pé no chão (chao: true; André 2026-12-14, golem de pedra "flutuando"): as animações vêm do Warrok, de perna mais
+    // comprida, e o quadril ficava alto demais nos golens (pé ~20 cm acima do chão parado). Em cada clipe, o quadril desce até
+    // o pé mais baixo do clipe ficar na altura do pé em descanso.
+    if (cfg.chao) {
+      const pes = ['mixamorigLeftToeBase', 'mixamorigRightToeBase', 'mixamorigLeftFoot', 'mixamorigRightFoot'].map((n) => g.scene.getObjectByName(n)).filter(Boolean);
+      const v = new THREE.Vector3(), baixo = () => Math.min(...pes.map((o) => o.getWorldPosition(v).y));
+      const descanso = baixo(), pai = quadril.parent, ePai = pai.getWorldScale(new THREE.Vector3()).y;
+      for (const c of clipes) {
+        const mx = new THREE.AnimationMixer(g.scene), ac = mx.clipAction(c).play(); let min = Infinity;
+        for (let i = 0; i <= 24; i++) { mx.setTime(c.duration * i / 24); g.scene.updateMatrixWorld(true); min = Math.min(min, baixo()); }
+        ac.stop(); mx.uncacheRoot(g.scene);
+        const desce = (min - descanso) / ePai, tr = c.tracks.find((t) => t.name === 'mixamorigHips.position');
+        if (tr && desce > 0) for (let i = 1; i < tr.values.length; i += 3) tr.values[i] -= desce;
+      }
+      g.scene.updateMatrixWorld(true);
+    }
     const h = cabeca.getWorldPosition(new THREE.Vector3()).y - new THREE.Box3().setFromObject(g.scene).min.y;
     const raiz = new THREE.Group(); raiz.add(g.scene); g.scene.scale.multiplyScalar(cfg.altura / (h * 1.1));
     const bin = await new GLTFExporter().parseAsync(raiz, { binary: true, animations: clipes });

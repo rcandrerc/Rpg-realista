@@ -309,7 +309,9 @@ func _cavalo(no: Node3D, vila: String, e: Dictionary) -> void:
 	m.pintar(c, false)
 	var anim: AnimationPlayer = c.find_child("AnimationPlayer", true, false)
 	if anim != null and anim.has_animation("Armature|Idle"):
-		anim.get_animation("Armature|Idle").loop_mode = Animation.LOOP_LINEAR
+		var idle := anim.get_animation("Armature|Idle")
+		if idle.loop_mode != Animation.LOOP_LINEAR: # FPS parte 31 (main.modelo): o mesmo recurso em todos os cavalos
+			idle.loop_mode = Animation.LOOP_LINEAR
 		anim.play("Armature|Idle")
 		anim.seek(randf() * anim.current_animation_length, true) # cada cavalo num passo do balanço
 		anim.pause() # anda só quando o herói chega perto (_cavalos_perto)

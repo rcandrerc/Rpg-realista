@@ -1636,7 +1636,9 @@ func _voltas_passo(dt: float) -> void:
 	var i := voltas.size() - 1
 	while i >= 0:
 		var v: Dictionary = voltas[i]
-		var corpo: Node3D = v.corpo
+		# sem tipo: o corpo pode já ter sido apagado (saiu da vista com a reserva de corpos cheia, online.gd _soltar_corpo);
+		# guardar um corpo apagado numa variável com tipo dá erro e para a função ali mesmo, e o círculo nunca acabava
+		var corpo = v.corpo
 		var ok := is_instance_valid(corpo)
 		if not ok and v.vivo:
 			v.vivo = false
@@ -1858,7 +1860,9 @@ func onda_corte(x: float, z: float, y: float) -> void:
 	var q := PlaneMesh.new()
 	q.size = Vector2(2, 2)
 	mi.mesh = q
-	var mat := material("onda_corte", SH_ONDA_CORTE).duplicate()
+	# material() já devolve um material novo (cada onda o dela); o duplicate() que havia aqui perguntava os parâmetros
+	# à linha do desenho e esperava por ela (FPS parte 32, malhas.gd copia)
+	var mat: ShaderMaterial = material("onda_corte", SH_ONDA_CORTE)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -1975,7 +1979,10 @@ func _passo(dt: float) -> void:
 	i = circulos.size() - 1
 	while i >= 0:
 		var k: Dictionary = circulos[i]
-		var corpo: Node3D = k.corpo
+		# sem tipo (14/12, achado no teste dos corpos da parte 30 de FPS): o corpo de quem conjurava pode já ter sido
+		# apagado (saiu da vista com a reserva de corpos cheia). Com tipo, a linha dava erro e parava o _passo inteiro, a
+		# cada quadro e para sempre: explosões, projéteis, meteoros, anéis e luzes que vêm depois ficavam parados na tela
+		var corpo = k.corpo
 		var ok := is_instance_valid(corpo)
 		var p: Vector3 = corpo.global_position if ok else k.g.position
 		var cb = k.cb

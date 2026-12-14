@@ -429,7 +429,13 @@ static func _cintura(raiz: Node3D, ativo := true, peitoral := true) -> void:
 		if mi == null or not (mi.mesh is ArrayMesh):
 			continue
 		if not mi.has_meta("malha_larga"):
-			mi.set_meta("malha_larga", mi.mesh)
+			# FPS parte 30 (Poco, 13 e 14/12: o:vestir de ~450 ms = ar:inicio ~170 + ar:montar_corpo ~260): a forma parte
+			# sempre da malha original. O casaco tirado do cabelo_m (VisualNpc.tirar_casaco) nasce no jogo e ganha a cópia
+			# com LOD (lod_malha.gd) assim que o corpo aparece, antes da primeira roupa; a cintura apertava a cópia, e a
+			# blusa (5 malhas) e cada peça do roupão eram montadas de novo no quadro (75 + 130 ms no PC), além das do boneco
+			# e da reserva aquecidos atrás da capa. A cópia tem as normais regravadas (~0,0001 de diferença) e a roupa feita
+			# dela saía até 1,3 cm diferente em alguns pontos; agora todo corpo sai igual ao herói com a mesma roupa
+			mi.set_meta("malha_larga", preload("res://lod_malha.gd").original(mi.mesh))
 		var orig: ArrayMesh = mi.get_meta("malha_larga")
 		if not feminino:
 			formas[trecho] = orig
@@ -844,9 +850,17 @@ static func _tronco(raiz: Node3D, esq: Skeleton3D) -> MeshInstance3D:
 	for par in [["Tronco", arq + ".res"]]:
 		if not ResourceLoader.exists(par[1]):
 			continue
-		var copia: ArrayMesh = (load(par[1]) as ArrayMesh).duplicate()
-		copia.surface_set_material(0, _materiais[chave])
-		copia.set_meta("fonte_malha", par[1]) # mesma malha em todo corpo: o top de biquíni (_roupa_base) sai do cache
+		# FPS parte 32 (2026-12-14): a cópia do tronco é uma só para todos os corpos com o mesmo material. Antes cada corpo
+		# novo copiava a malha (ArrayMesh.duplicate lê a malha de volta da placa de vídeo: a linha do jogo esperava o
+		# desenho, 1 ms no PC e 7 ms com o desenho ocupado como no celular) e ainda ganhava um LOD próprio (lod_malha.gd).
+		# Ninguém muda a malha do tronco depois (só esconde o nó; a cor da pele vai por cima, em cada corpo).
+		var chave_c := "tronco_copia:%s:%s" % [par[1], chave]
+		var copia: ArrayMesh = _malhas.get(chave_c)
+		if copia == null:
+			copia = (load(par[1]) as ArrayMesh).duplicate()
+			copia.surface_set_material(0, _materiais[chave])
+			copia.set_meta("fonte_malha", par[1]) # mesma malha em todo corpo: o top de biquíni (_roupa_base) sai do cache
+			_malhas[chave_c] = copia
 		var no := MeshInstance3D.new()
 		no.name = par[0]
 		no.mesh = copia
@@ -1656,7 +1670,7 @@ static func _montar(raiz: Node3D, esq: Skeleton3D, no: Node3D, k: String, r: int
 			var px := snappedf(_ref(esq).x_mao - 0.02, 0.005)
 			var chave_px := "%s|%d|punho%.3f" % [mat_f, r, px]
 			if not _materiais.has(chave_px):
-				var mp: Material = mi.material_override.duplicate()
+				var mp: Material = Malhas.copia(mi.material_override) # FPS parte 32: sem esperar o desenho (malhas.gd copia)
 				mp.set_shader_parameter("punho_x", px)
 				_materiais[chave_px] = mp
 			mi.material_override = _materiais[chave_px]
@@ -3338,7 +3352,7 @@ static func _montar_capa(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int) -> v
 	mi.extra_cull_margin = 0.6
 	if no is PanoCapa:
 		# cada capa tem a grade dela no material (o pano de cada jogador balança do seu jeito)
-		var mat: ShaderMaterial = (_material("capa", r) as ShaderMaterial).duplicate()
+		var mat: ShaderMaterial = Malhas.copia(_material("capa", r)) # FPS parte 32: sem esperar o desenho (malhas.gd copia)
 		var g := _grade_capa(mi.mesh)
 		mat.set_shader_parameter("grade0", g)
 		mat.set_shader_parameter("grade", g)
@@ -3634,7 +3648,7 @@ static func _tinta(mi: MeshInstance3D, lugar: String, atual: Material, cr, cc, c
 	mi.set_meta("v5_orig_" + lugar, orig)
 	var chave := "tinta|%d|%s|%s" % [orig.get_instance_id(), (cor as Color).to_html() if cor != null else "-", (borda as Color).to_html() if borda != null else "-"]
 	if not _materiais.has(chave):
-		var t: Material = orig.duplicate()
+		var t: Material = Malhas.copia(orig) # FPS parte 32: sem esperar o desenho (malhas.gd copia)
 		t.set_meta("v5_tinta", true)
 		if tipo == "capa": # capa: por fora na cor escolhida, por dentro um tom mais escuro; friso na borda da capa
 			if cor != null:

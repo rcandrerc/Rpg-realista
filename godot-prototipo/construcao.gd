@@ -1181,6 +1181,9 @@ func do_servidor_lote(ev: Dictionary) -> void:
 	if mudou_pecas:
 		_ver_pecas += 1
 		L.erase("_caixa")
+		L.erase("_tipos") # (FPS parte 28: o índice por tipo deste terreno, _pecas_do_tipo)
+		L.erase("_fund_d") # (FPS parte 29: as grades das fundações e das bordas deste terreno)
+		L.erase("_bordas_d")
 		# FPS parte 27: os terrenos com peça perto de uma fundação dele (a de antes e a de agora) também refazem os pisos,
 		# para o terreno que sai (_lote_fora) poder refazer só os vizinhos dele (os outros ficam sempre certos)
 		_sem_pisos_perto(_caixa_fundacoes(pecas_antes))
@@ -1280,24 +1283,120 @@ func colheu(ev: Dictionary) -> void:
 
 # os círculos sólidos de cada peça vão para o andar do herói (mesma conta do servidor: solidosPeca)
 # Com CONSTRUCOES.alto o círculo ganha o topo (2026-11-05): dá para pular e ficar em cima da bancada, baú, bigorna...
-func _refazer_solidos() -> void:
+# FPS parte 28 (teste com 91 terrenos e ~7 mil círculos: 50 a 80 ms no PC a cada peça que um bot põe ou tira, num
+# quadro só): cada passada refazia os círculos de TODAS as peças do mundo (o topo de cada móvel pede o piso, _piso), a
+# grade de 6 m de todos eles (andar.gd) e os tampos do mundo inteiro (terreno.gd). Agora cada terreno guarda os
+# círculos dele (_circ_l), feitos com os pisos dele de agora (_circ_de): o topo usa o mesmo chão e as mesmas fundações
+# em volta que os pisos, e os pisos do terreno são refeitos sempre que algo disso muda (_refazer_pisos_de,
+# _sem_pisos_perto, chao_mudou_areas). Só os terrenos refeitos, novos ou que saíram trocam a grade e os tampos, e só nas
+# casas de 6 m dos círculos deles (andar.gd trocar_extras). A lista, a grade e os tampos ficam iguais aos da conta do
+# zero, na mesma ordem. tudo = o chão, os sólidos e as vilas das bases mudaram (base_cla.gd): todos refazem, como antes.
+var _circ_ver := 0 # sobe a cada "tudo": os círculos guardados antes não valem mais
+var _circ_ant := {} # id do terreno -> [terreno, círculos, caixa das casas] da última passada (de onde os círculos saem)
+var _circ_lista = null # a lista que foi para o m.mov.extras na última passada
+func _refazer_solidos(tudo := false) -> void:
 	_pede.erase("solidos") # (FPS parte 27: o pedido que estava na fila sai com esta mesma conta, com tudo o que mudou até agora)
+	if tudo:
+		_circ_ver += 1
+	var mov = m.mov
+	# a conta inteira, como antes: "tudo", a primeira vez, ou alguém trocou a lista do andar.gd por outra
+	var inteira: bool = tudo or _circ_lista == null or mov == null or not is_same(mov.extras, _circ_lista)
+	var casas := {} # casas de 6 m da grade do andar.gd onde entrou ou saiu círculo
+	var caixas: Array = [] # as caixas dessas casas, uma por lista de círculos que entrou ou saiu
+	var mudou := inteira
+	var ant := _circ_ant
+	_circ_ant = {}
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		var cl = L.get("_circ_l")
+		if cl == null or int(L.get("_circ_v", -1)) != _circ_ver or not L.has("_pisos_l") or not is_same(L.get("_circ_de"), L._pisos_l):
+			var novo := _circulos_do_lote(L)
+			if cl != null and novo == cl:
+				novo = cl # deu o mesmo (pisos refeitos por uma fundação perto, o topo não mudou): nada muda na grade
+			else:
+				L._circ_cx = _caixa_casas(novo)
+			L._circ_l = novo
+			L._circ_v = _circ_ver
+			L._circ_de = L.get("_pisos_l")
+			cl = novo
+		var a = ant.get(id)
+		# terreno novo, que saiu e voltou (vai para o fim da ordem) ou com círculos novos: as casas dele de antes e de agora
+		if a == null or not is_same(a[0], L) or not is_same(a[1], cl):
+			mudou = true
+			if not inteira:
+				if a != null:
+					_marcar_casas(a[1], a[2], casas, caixas)
+				_marcar_casas(cl, L._circ_cx, casas, caixas)
+		_circ_ant[id] = [L, cl, L._circ_cx]
+	for id in ant:
+		if not lotes.has(id): # o terreno saiu: as casas dos círculos dele
+			mudou = true
+			if not inteira:
+				_marcar_casas(ant[id][1], ant[id][2], casas, caixas)
+	if not mudou:
+		return # nada entrou nem saiu: a lista, a grade e os tampos de agora são os da conta do zero
 	var l: Array = []
 	for id in lotes:
-		for p in lotes[id].pecas:
-			var a: float = p.r * PI / 2.0
-			var c := roundi(cos(a))
-			var s := roundi(sin(a))
-			var C: Dictionary = D.construcoes[p.k]
-			var tem_topo := C.has("alto")
-			var topo := _piso(p.x, p.z) + float(C.alto) if tem_topo else 0.0
-			for q in C.circulos:
-				var o := {"x": p.x + float(q[0]) * c + float(q[1]) * s, "z": p.z - float(q[0]) * s + float(q[1]) * c, "r": float(q[2])}
-				if tem_topo:
-					o.alto = topo
-				l.append(o)
-	m.mov.extras = l
-	m.mov.refazer_tampos()
+		l.append_array(lotes[id]._circ_l)
+	_circ_lista = l
+	if mov == null:
+		return
+	if inteira:
+		mov.extras = l
+		mov.refazer_tampos()
+		return
+	# os círculos que podem tocar numa casa marcada: os dos terrenos com a caixa encostando numa das caixas (na ordem da lista)
+	var perto: Array = []
+	for id in lotes:
+		var cx: Array = lotes[id]._circ_cx
+		if cx.is_empty():
+			continue
+		for b: Array in caixas:
+			if cx[0] <= b[2] and cx[2] >= b[0] and cx[1] <= b[3] and cx[3] >= b[1]:
+				perto.append_array(lotes[id]._circ_l)
+				break
+	mov.trocar_extras(l, casas, perto)
+
+# os círculos das peças de um terreno, na ordem das peças (a mesma conta de antes, terreno por terreno)
+func _circulos_do_lote(L: Dictionary) -> Array:
+	var l: Array = []
+	for p in L.pecas:
+		var a: float = p.r * PI / 2.0
+		var c := roundi(cos(a))
+		var s := roundi(sin(a))
+		var C: Dictionary = D.construcoes[p.k]
+		var tem_topo := C.has("alto")
+		var topo := _piso(p.x, p.z) + float(C.alto) if tem_topo else 0.0
+		for q in C.circulos:
+			var o := {"x": p.x + float(q[0]) * c + float(q[1]) * s, "z": p.z - float(q[0]) * s + float(q[1]) * c, "r": float(q[2])}
+			if tem_topo:
+				o.alto = topo
+			l.append(o)
+	return l
+
+# a caixa [i0, j0, i1, j1] das casas de 6 m que os círculos tocam na grade do andar.gd (_grade: r + 1 m de folga); [] = nenhum
+static func _caixa_casas(l: Array) -> Array:
+	if l.is_empty():
+		return []
+	var b := [1 << 30, 1 << 30, -(1 << 30), -(1 << 30)]
+	for o in l:
+		var r: float = float(o.r) + 1.0
+		b[0] = mini(b[0], floori((float(o.x) - r) / 6.0))
+		b[1] = mini(b[1], floori((float(o.z) - r) / 6.0))
+		b[2] = maxi(b[2], floori((float(o.x) + r) / 6.0))
+		b[3] = maxi(b[3], floori((float(o.z) + r) / 6.0))
+	return b
+
+# marca as casas de 6 m que cada círculo da lista toca (a mesma conta do andar.gd _grade) e guarda a caixa delas
+static func _marcar_casas(l: Array, caixa: Array, casas: Dictionary, caixas: Array) -> void:
+	if l.is_empty():
+		return
+	caixas.append(caixa)
+	for o in l:
+		var r: float = float(o.r) + 1.0
+		for i in range(floori((float(o.x) - r) / 6.0), floori((float(o.x) + r) / 6.0) + 1):
+			for j in range(floori((float(o.z) - r) / 6.0), floori((float(o.z) + r) / 6.0) + 1):
+				casas[Vector2i(i, j)] = true
 
 # ---------- casa: grade de 2 m (a mesma conta do servidor: shared/simulacao.js noMeioDaGrade, ladosDaBorda...) ----------
 func grade() -> float:
@@ -1383,20 +1482,50 @@ func _piso(x: float, z: float) -> float:
 const FUND_G := 2.0 # m: casa da grade das fundações
 var _fund := {} # Vector2i(floori(x / FUND_G), floori(z / FUND_G)) -> [fundações com o meio nessa casa]
 var _fund_ver := -1
+# FPS parte 29 (14/12; teste com 79 terrenos: 3,5 ms no PC a cada peça que um bot põe ou tira, no quadro do aviso): cada
+# terreno guarda a grade das fundações dele (_fund_d, apagada quando as peças dele mudam) e a do mundo junta as dos
+# terrenos na ordem dos terrenos (_juntar_grades): as mesmas listas, na mesma ordem, da passada por todas as peças.
 func _fundacoes_em() -> Dictionary:
 	if _fund_ver == _ver_pecas:
 		return _fund
 	_fund_ver = _ver_pecas
-	_fund = {}
+	var gs: Array = []
 	for id in lotes:
-		for p in lotes[id].pecas:
-			if tipo_peca(p.k) != "fundacao":
-				continue
-			var k := Vector2i(floori(float(p.x) / FUND_G), floori(float(p.z) / FUND_G))
-			if not _fund.has(k):
-				_fund[k] = []
-			_fund[k].append(p)
+		var L: Dictionary = lotes[id]
+		var d = L.get("_fund_d")
+		if d == null:
+			d = {}
+			for p in L.pecas:
+				if tipo_peca(p.k) != "fundacao":
+					continue
+				var k := Vector2i(floori(float(p.x) / FUND_G), floori(float(p.z) / FUND_G))
+				if not d.has(k):
+					d[k] = []
+				d[k].append(p)
+			L._fund_d = d
+		gs.append(d)
+	_fund = _juntar_grades(gs)
 	return _fund
+
+# junta as grades dos terrenos (casa -> lista), na ordem dos terrenos (FPS parte 29). A casa que um terreno só toca usa a
+# lista dele mesmo (as grades do mundo são só lidas); a que mais de um toca ganha uma lista nova, a do primeiro e depois a
+# dos outros, como a passada por todas as peças faria.
+static func _juntar_grades(gs: Array) -> Dictionary:
+	var g := {}
+	var novas := {} # casas com lista nova (mais de um terreno)
+	for d: Dictionary in gs:
+		for k in d:
+			var l = g.get(k)
+			if l == null:
+				g[k] = d[k]
+			elif novas.has(k):
+				l.append_array(d[k])
+			else:
+				var n: Array = l.duplicate()
+				n.append_array(d[k])
+				g[k] = n
+				novas[k] = true
+	return g
 
 # altura onde a peça fica: a fundação no chão; parede/porta/janela no piso mais alto dos dois lados; móvel no piso
 func _y_peca(p: Dictionary) -> float:
@@ -1436,8 +1565,8 @@ func _refazer_pisos_de(so_id: String) -> void:
 			novos.append_array(L._pisos_l)
 	var certa: bool = T.grade_certa_fora_obra() # antes de mexer na lista
 	var toda: bool = T.grade_toda_certa()
-	var fim_s := _tirar_pisos(T.solidos)
-	var fim_c := _tirar_pisos(T.casas)
+	var fim_s := _tirar_pisos(T.solidos, _pisos)
+	var fim_c := _tirar_pisos(T.casas, _pisos)
 	var antes: Array = _pisos # os que estão na grade
 	_pisos = []
 	for id in lotes:
@@ -1451,7 +1580,16 @@ func _refazer_pisos_de(so_id: String) -> void:
 
 # tira da lista (no lugar, sem trocar o Array que o terreno.gd guarda) tudo o que é piso de obra. true = eles estavam
 # todos no fim da lista (nenhum outro sólido depois de um piso)
-static func _tirar_pisos(l: Array) -> bool:
+# FPS parte 29: ultimos = os pisos que a última passada pôs (_pisos). Só _refazer_pisos_de põe piso nas listas, todos
+# juntos e no fim, depois de tirar todos os de antes; fora daqui as listas só ganham sólidos no fim (terreno.gd,
+# base_cla.gd) ou perdem os da base (filter, sem mudar a ordem): os pisos ficam um bloco só, na ordem. Se o primeiro
+# deles está onde o fim da lista começa e o último é o último da lista, o fim são eles e são os únicos pisos: sai só o fim
+# (a volta pela lista inteira, milhares de sólidos do mundo, duas vezes a cada peça, dava o mesmo).
+static func _tirar_pisos(l: Array, ultimos: Array = []) -> bool:
+	var n := ultimos.size()
+	if n > 0 and l.size() >= n and is_same(l[l.size() - n], ultimos[0]) and is_same(l[l.size() - 1], ultimos[n - 1]):
+		l.resize(l.size() - n)
+		return true
 	var k := 0
 	var fim := true
 	var viu := false
@@ -2034,17 +2172,25 @@ func _apagar(no: Node3D, some: bool, dt: float) -> void:
 # todas as peças de todos os terrenos (~2 mil, como_peca em cada uma). Agora só pelas peças dos tipos que são porta, do
 # índice por tipo (_pecas_do_tipo, refeito quando alguma peça muda). As mesmas folhas; a ordem da lista não importa
 # (_mexer_portas mexe em cada folha sozinha)
+# FPS parte 28 (14/12): a folha de cada porta é achada uma vez só por nó de peça (_folhas: id do nó -> folha). A busca
+# descia o modelo inteiro de todas as portas do mundo a cada terreno que mudava (4 a 7 ms no PC com 91 terrenos); o modelo
+# de uma peça não muda depois que ela nasce (_copia), então a folha guardada é a mesma que a busca acharia.
+var _folhas := {}
 func _achar_portas() -> void:
 	_portas.clear()
 	_pecas_do_tipo("") # (refaz o índice se alguma peça mudou)
+	var ant := _folhas
+	_folhas = {}
 	for k in _por_tipo:
 		if como_peca(k) != "porta":
 			continue
 		for e in _por_tipo[k]:
 			var p: Dictionary = e[1]
 			if p.get("no") and is_instance_valid(p.no):
-				var f = p.no.find_child("folha", true, false)
-				if f:
+				var nid: int = p.no.get_instance_id()
+				var f = ant[nid] if ant.has(nid) else p.no.find_child("folha", true, false)
+				_folhas[nid] = f
+				if f and is_instance_valid(f):
 					_portas.append(f)
 
 func _mexer_portas(hp: Vector3, dt: float) -> void:
@@ -2160,8 +2306,10 @@ func chao_mudou_areas(areas: Array) -> void:
 				h.no.position.y = m.terreno.altura(h.i + 0.5, h.j + 0.5)
 				_desenhar_canteiro(h, true)
 		for p in L.get("pecas", []):
-			if p is Dictionary and p.has("no") and is_instance_valid(p.no) and _em_alguma(areas, Vector2(float(p.x), float(p.z))):
-				p.no.position.y = _y_peca(p)
+			if p is Dictionary and _em_alguma(areas, Vector2(float(p.x), float(p.z))):
+				L._circ_v = -1 # FPS parte 28: o topo dos móveis daqui usa o chão novo (_refazer_solidos refaz este terreno)
+				if p.has("no") and is_instance_valid(p.no):
+					p.no.position.y = _y_peca(p)
 	# André 2026-11-26 ("as casas ainda estão sem telhado até hoje"): o telhado é uma malha só por terreno, feita na
 	# altura do chão de quando a peça chegou. Na base do clã o chão nivela depois (este aviso): paredes e fundação
 	# subiam para o chão novo, mas o telhado ficava na altura velha, enterrado dentro da casa, e o chão de andar
@@ -5531,23 +5679,34 @@ const BORDA_FOLGA := 0.05 # m a mais em volta da caixa do segmento (arredondamen
 const _NADA_B: Array = []
 var _bordas := {} # Vector2i -> [Vector3(x, z, r) dos círculos das bordas que encostam na casa]
 var _bordas_ver := -1
+# FPS parte 29 (teste com 79 terrenos: 9 ms no PC na primeira conta perto do baú, da fornalha ou da bancada depois de
+# cada peça que um bot põe ou tira em qualquer lugar do mundo): cada terreno guarda a grade das bordas dele (_bordas_d,
+# apagada quando as peças dele mudam) e a do mundo junta as dos terrenos na ordem dos terrenos (_juntar_grades): os
+# mesmos círculos, na mesma ordem, da passada por todas as peças.
 func _bordas_em() -> Dictionary:
 	if _bordas_ver == _ver_pecas:
 		return _bordas
 	_bordas_ver = _ver_pecas
-	_bordas = {}
+	var gs: Array = []
 	for id in lotes:
-		for p in lotes[id].pecas:
-			if tipo_peca(p.k) != "borda":
-				continue
-			for o: Vector3 in _circulos_peca(p):
-				var r: float = o.z * 0.9 + BORDA_FOLGA
-				for i in range(floori((o.x - r) / BORDA_G), floori((o.x + r) / BORDA_G) + 1):
-					for j in range(floori((o.y - r) / BORDA_G), floori((o.y + r) / BORDA_G) + 1):
-						var k := Vector2i(i, j)
-						if not _bordas.has(k):
-							_bordas[k] = []
-						_bordas[k].append(o)
+		var L: Dictionary = lotes[id]
+		var d = L.get("_bordas_d")
+		if d == null:
+			d = {}
+			for p in L.pecas:
+				if tipo_peca(p.k) != "borda":
+					continue
+				for o: Vector3 in _circulos_peca(p):
+					var r: float = o.z * 0.9 + BORDA_FOLGA
+					for i in range(floori((o.x - r) / BORDA_G), floori((o.x + r) / BORDA_G) + 1):
+						for j in range(floori((o.y - r) / BORDA_G), floori((o.y + r) / BORDA_G) + 1):
+							var k := Vector2i(i, j)
+							if not d.has(k):
+								d[k] = []
+							d[k].append(o)
+			L._bordas_d = d
+		gs.append(d)
+	_bordas = _juntar_grades(gs)
 	return _bordas
 
 # as peças de um tipo (k) de todos os terrenos: [[id do terreno, peça], ...] (FPS 08/12: as consultas das estações passavam
@@ -5555,16 +5714,28 @@ func _bordas_em() -> Dictionary:
 const _NADA_T: Array = []
 var _por_tipo := {}
 var _por_tipo_ver := -1
+# FPS parte 28 (14/12): cada terreno guarda o índice dele (_tipos: k -> [[id, peça], ...], na ordem das peças), refeito só
+# quando as peças dele mudam (do_servidor_lote apaga). O do mundo junta os dos terrenos na ordem dos terrenos: as mesmas
+# listas, na mesma ordem, da passada por todas as peças do mundo (3 a 4 ms no PC com 79 terrenos a cada peça que muda).
 func _pecas_do_tipo(k: String) -> Array:
 	if _por_tipo_ver != _ver_pecas:
 		_por_tipo_ver = _ver_pecas
 		_por_tipo = {}
 		for id in lotes:
-			for p in lotes[id].pecas:
-				var pk := str(p.k)
+			var L: Dictionary = lotes[id]
+			var t = L.get("_tipos")
+			if t == null:
+				t = {}
+				for p in L.pecas:
+					var pk := str(p.k)
+					if not t.has(pk):
+						t[pk] = []
+					t[pk].append([id, p])
+				L._tipos = t
+			for pk in t:
 				if not _por_tipo.has(pk):
 					_por_tipo[pk] = []
-				_por_tipo[pk].append([id, p])
+				_por_tipo[pk].append_array(t[pk])
 	return _por_tipo.get(k, _NADA_T)
 
 # distância do ponto até a borda da peça (o círculo sólido mais perto)

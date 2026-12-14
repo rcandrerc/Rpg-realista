@@ -5584,6 +5584,7 @@ export class Simulacao {
     if (alvo && this.entrando(alvo)) alvo = null; // ainda carregando o jogo (ENTRADA_SEGURA)
     if (b.bm) { if (alvo && !this.naArena(b, alvo, COMBATE_BOSS.solta)) alvo = null; if (this.passoBoss(b, alvo, dt)) return; } // boss de mundo: só briga dentro da arena
     if (b.hcSk && this.passoChefeSkills(b, alvo, dt)) return; // chefe da história com golpes e fases (CHEFES_HISTORIA.skills)
+    if (t?.skills && !b.bm && !b.hc && this.passoTipoSkills(b, t, alvo, dt)) return; // monstro com golpe de longe (Golem de Magma líder)
     b.ataqueCd -= dt;
     const CI = COMBATE_INIMIGO;
     if (b.vez && (!alvo || alvo.id !== b.vez || dist(alvo, b) > 5)) b.vez = null; // largou a vez de bater
@@ -5874,6 +5875,18 @@ export class Simulacao {
     this.lancarSkillBoss(b, sk, alvo);
     return true;
   }
+  // monstro comum com golpe especial (TIPOS_INIMIGO.skills; André 2026-12-14: o Golem de Magma líder "usasse um skill de
+  // range" no lugar do Warrok): o tempo corre sempre; solta quando o herói está na faixa de distância (longe: [mín, máx] m)
+  passoTipoSkills(b, t, alvo, dt) {
+    if (b.skillCd == null) { b.skillCd = t.skills[0].cd * 0.5; b.skillI = 0; b.skillSeq = 0; }
+    b.skillCd -= dt;
+    if (!alvo || b.skillCd > 0 || b.trava > 0) return false;
+    const sk = t.skills[b.skillI % t.skills.length], d = dist(alvo, b);
+    if (sk.longe && (d < sk.longe[0] || d > sk.longe[1])) return false;
+    b.skillI++; b.skillCd = sk.cd;
+    this.lancarSkillBoss(b, sk, alvo);
+    return true;
+  }
   // a fase nova (Vesper): 'esquecer' = a Névoa faz o time de quem luta parar (os amigos da IA e os jogadores do time
   // ficam presos e o app apaga os nomes do time) e depois volta; 'fundir' = cresce, bate mais forte e chama o covil
   faseChefe(b, F) {
@@ -5924,7 +5937,7 @@ export class Simulacao {
     }
     if (sk.k === 'voo' || sk.k === 'sumir') b.voando = true; // no ar (ou sumido): ninguém acerta
     b.trava = sk.aviso + 0.5; b.acao = null; b.anim = A.swordIdle;
-    this.evento({ t: 'bossSkill', id: b.id, k: sk.k, nome: sk.nome, dur: sk.aviso, formas, ef: this.corDoEfeito(sk.ef), fica: sk.fica || 0 });
+    this.evento({ t: 'bossSkill', id: b.id, k: sk.k, nome: sk.nome, dur: sk.aviso, formas, ef: this.corDoEfeito(sk.ef), fica: sk.fica || 0, ...(sk.bola ? { bola: 1 } : {}) });
     b.perigo = { formas, ate: this.tempo + sk.aviso }; // o cérebro dos NPCs (shared/cerebro.js) vê a área marcada no chão e sai dela
     this.evento({ t: 'preparo', id: b.id, dur: sk.aviso });
     this.depois(sk.aviso, () => {
