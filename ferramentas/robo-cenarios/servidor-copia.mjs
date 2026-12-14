@@ -60,6 +60,8 @@ export function atalho(sim, j, a) {
     feito.push(`recrutas Nv ${a.recrutasNivel}`);
   }
   if (a.curar) { j.vida = j.vidaMax; j.mana = j.manaMax; }
+  // as missões do dia dos aliados de novo (a cópia roda quantas vezes precisar no mesmo dia; o botão de reset do André faz igual)
+  if (a.repHoje && sim.feitasHojeRep) { const M = sim.feitasHojeRep(j); M.f = {}; M.m = {}; j.progSujo = true; feito.push('missões de aliado de hoje liberadas'); }
   // reputação com um clã aliado (aba Aliados): n pontos no nível 1 do clã (o atalho multiplica pelo nível do clã, como o jogo)
   if (a.rep && typeof a.rep.cla === 'string' && Number.isFinite(a.rep.n) && sim.claRep?.(a.rep.cla)) {
     const R = sim.repCom(j, a.rep.cla); R.r = Math.round(a.rep.n * sim.multCla(a.rep.cla)); R.us = 0; j.progSujo = true;
@@ -99,6 +101,19 @@ if (fazerPackOrig) Simulacao.prototype.fazerPackUm = function (j, mid) {
   if (m && j?.ia?.caravana) console.error(`[diag] caravana: ${j.nome} não fez o pack em ${mid}: ${m} (mochila livre ${(j.prog?.mochila || []).filter((o) => !o).length}, ouro ${j.prog?.ouro | 0})`);
   return m;
 };
+// a caravana do líder bot acabou sem dar certo: o retrato do porquê (carrinho, packs, costas, recusas) vai para /erros
+const liderCarOrig = Simulacao.prototype.caravanaLiderAmiga;
+if (liderCarOrig) Simulacao.prototype.caravanaLiderAmiga = function (j, C, E, dt) {
+  const K = E?.car, antes = K?.fase;
+  const r = liderCarOrig.call(this, j, C, E, dt);
+  if (K && antes !== 'fim' && K.fase === 'fim' && K.ok === false) {
+    const c = j.prog?.carrinho, livre = (j.prog?.mochila || []).filter((o) => !o).length;
+    console.error(`[diag] caravana de ${C?.n || C?.id} acabou mal na fase ${antes}: ${j.nome} feitos ${K.feitos | 0}/${K.n | 0}, recusas ${K.travou | 0}, empacou ${!!K.empacou}, ` +
+      `carrinho ${c ? `${c.chao ? 'no chão' : 'guardado'}${c.quebrado ? ' quebrado' : ''}, packs ${(c.packs || []).length}, comb ${Math.round(c.comb || 0)}` : 'nenhum'}, carrinho na mochila ${(j.prog?.mochila || []).filter((o) => o?.k === 'carrinho').length}, ` +
+      `pack nas costas ${j.prog?.pack ? j.prog.pack.k : 'não'}, packs no chão ${this.packsCaravana?.(K.id)?.length ?? '?'}, mochila livre ${livre}, missão ${!!K.missao}`);
+  }
+  return r;
+};
 const passoOrig = Simulacao.prototype.passo;
 Simulacao.prototype.passo = function (dt) { SIMS.add(this); return passoOrig.call(this, dt); };
 
@@ -130,7 +145,7 @@ export function estado(sim, perto = null) {
   const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto, x: Math.round(C.chefe.x), z: Math.round(C.chefe.z) } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
     dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
   // as caravanas dos clãs bot agora (escolta da missão de aliado: o porquê de uma caravana que acaba)
-  const caravanas = Object.entries(sim.clasNpc || {}).filter(([, E]) => E?.car).map(([cid, E]) => { const K = E.car; return { cid, fase: K.fase, ok: K.ok ?? null, missao: !!K.missao, feitos: K.feitos | 0, entregues: K.entregues | 0, empacou: !!K.empacou, A: K.A || null, B: K.B || null }; });
+  const caravanas = Object.entries(sim.clasNpc || {}).filter(([, E]) => E?.car).map(([cid, E]) => { const K = E.car; return { cid, fase: K.fase, ok: K.ok ?? null, missao: !!K.missao, feitos: K.feitos | 0, n: K.n | 0, recusas: K.travou | 0, entregues: K.entregues | 0, empacou: !!K.empacou, A: K.A || null, B: K.B || null }; });
   return { tempo: r1(sim.tempo), jogadores: jog, corridas, caravanas };
 }
 
