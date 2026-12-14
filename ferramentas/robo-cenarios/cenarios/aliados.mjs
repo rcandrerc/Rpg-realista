@@ -20,7 +20,7 @@ async function lista(robo) {
   return ev?.lista || null;
 }
 const liderDe = async (robo, aid) => (await botsDe(robo, (b) => b.aid === aid))[0] || null;
-const resumoLider = (L) => (L ? `${L.nome} Nv ${L.nv} em (${Math.round(L.x)}, ${Math.round(L.z)})${L.morto ? ', caído' : ''}, fase ${L.ia?.fase || '?'}${L.time ? `, time de ${L.time.n}` : ', sem time'}` : 'não está no mundo');
+const resumoLider = (L) => (L ? `${L.nome} Nv ${L.nv} em (${Math.round(L.x)}, ${Math.round(L.z)})${L.morto ? ', caído' : ''}, fase ${L.ia?.fase || '?'}${L.time ? `, time de ${L.time.n}` : ', sem time'}${L.via ? `, indo para (${Math.round(L.via.fx)}, ${Math.round(L.via.fz)}) ponto ${L.via.i}/${L.via.n}${L.via.falhas ? `, ${L.via.falhas} falhas` : ''}${L.via.bloqueio ? `, bloqueio ${L.via.bloqueio}` : ''}` : ''}` : 'não está no mundo');
 
 export async function cenarioAliados(robo, rel, { conta, so = null }) {
   const P = rel.passo, eu = robo.eu;
@@ -71,7 +71,9 @@ async function missao(robo, P, C, onde) {
     if (!M?.ativa) break;
     if (robo.eu.morto) { await robo.esperar(() => !robo.eu.morto, 30000); continue; }
     // monstro em cima (emboscada, bicho do caminho): luta antes de andar
-    if (robo.alvoPerto(9)) { lutas++; await robo.limpar(12, 30000); continue; }
+    // longe do líder (o carrinho foi embora durante a luta: "Volte para perto do líder"), corre atrás dele antes de lutar
+    if (tipo === 'escolta' && M.perto && lider && Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z) > 30) { const Lp = await liderDe(robo, C.lider); if (Lp) { await robo.ir(Lp.x, Lp.z, { perto: 6, ms: 10000 }); continue; } }
+    if (robo.alvoPerto(9)) { lutas++; await robo.limpar(12, 15000); continue; }
     if (M.cons) { // o carrinho quebrou: chega perto e conserta (o botão Consertar)
       await robo.ir(M.cons[0], M.cons[1], { perto: 2.5, ms: 60000 });
       const tc = Date.now(); robo.mandar('aliados', { acao: 'consertar' }); await dormir(2000);
@@ -96,7 +98,7 @@ async function missao(robo, P, C, onde) {
   const cumpriu = /^Missão cumprida/.test(fim?.texto || '');
   lider = await liderDe(robo, C.lider);
   P(`${nome}: cumprida (${dur} min${consertos ? `, ${consertos} conserto${consertos > 1 ? 's' : ''}` : ''}${lutas ? `, ${lutas} luta${lutas > 1 ? 's' : ''}` : ''})`, cumpriu,
-    { culpa: /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos}${ultCar.n ? `/${ultCar.n}` : ''} packs feitos${ultCar.recusas ? ` (${ultCar.recusas} recusas)` : ''}, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
+    { culpa: /afastou demais/i.test(fim?.texto || '') ? 'robô' : /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos}${ultCar.n ? `/${ultCar.n}` : ''} packs feitos${ultCar.recusas ? ` (${ultCar.recusas} recusas)` : ''}, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
   await dormir(3000);
   lider = await liderDe(robo, C.lider);
   P(`${nome}: o líder sai do time no fim`, !lider?.time || lider.time.lider !== robo.sala.sessionId, { culpa: 'bot', motivo: resumoLider(lider), bots: lider ? [lider] : [] });
@@ -130,10 +132,11 @@ async function chamar(robo, P, C, onde) {
   const andou = Math.round(Math.hypot(robo.eu.x - x0.x, robo.eu.z - x0.z));
   if (andou > 60) { P(`${nome}: o robô anda só 40 m`, false, { culpa: 'robô', motivo: `andou ${andou} m (caminho desviou)` }); await robo.ir(x0.x, x0.z, { perto: 5, ms: 60000 }); }
   // 30 s parado: a distância dele até o robô a cada 5 s (chegando devagar = caminho longo; se afastando = não segue)
+  // 14/12: ele ficou a 112, 211 e 492 m; agora 90 s de 10 em 10 s, a cabeça dele e se o time dele é o do robô
   const ds = [];
-  for (let i = 0; i < 6; i++) { await dormir(5000); lider = await liderDe(robo, C.lider); ds.push(lider ? Math.round(Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z)) : 999); }
+  for (let i = 0; i < 9; i++) { await dormir(10000); lider = await liderDe(robo, C.lider); ds.push(lider ? Math.round(Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z)) : 999); if (ds[ds.length - 1] < 15 && i >= 2) break; }
   const d = ds[ds.length - 1];
-  P(`${nome}: o aliado segue o líder do time`, d < 15, { culpa: 'bot', motivo: `a ${d} m (de 5 em 5 s: ${ds.join(', ')} m; robô em ${Math.round(robo.eu.x)}, ${Math.round(robo.eu.z)}, saiu de ${Math.round(x0.x)}, ${Math.round(x0.z)}) · ${resumoLider(lider)}`, bots: lider ? [lider] : [] });
+  P(`${nome}: o aliado segue o líder do time`, d < 15, { culpa: 'bot', motivo: `a ${d} m (de 10 em 10 s: ${ds.join(', ')} m; robô em ${Math.round(robo.eu.x)}, ${Math.round(robo.eu.z)}, saiu de ${Math.round(x0.x)}, ${Math.round(x0.z)}) · ${resumoLider(lider)} · time do robô ${lider?.timeLider === robo.sala.sessionId ? 'sim' : 'não'} · cabeça ${JSON.stringify(lider?.ia || {}).slice(0, 300)}`, bots: lider ? [lider] : [] });
   // os recrutas dele vêm como escolta (CLAUDE.md: "ao ser chamado, o líder decide se atende e traz os recrutas dele")
   const dele = await botsDe(robo, (b) => b.clanpc === C.id && b.aid !== C.lider && !b.morto && Math.hypot(b.x - robo.eu.x, b.z - robo.eu.z) < 60);
   rel_log(robo, `recrutas de ${C.n} perto: ${dele.length}`);

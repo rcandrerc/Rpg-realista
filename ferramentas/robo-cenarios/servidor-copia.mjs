@@ -106,6 +106,20 @@ const liderCarOrig = Simulacao.prototype.caravanaLiderAmiga;
 if (liderCarOrig) Simulacao.prototype.caravanaLiderAmiga = function (j, C, E, dt) {
   const K = E?.car, antes = K?.fase;
   const r = liderCarOrig.call(this, j, C, E, dt);
+  // parado dirigindo (fase carro/ir com o carrinho): menos de 3 m em 60 s = o retrato uma vez por caravana
+  if (K && (K.fase === 'carro' || K.fase === 'ir') && j.veiculo === 'carrinho') {
+    const P0 = (K._diagP ||= { x: j.x, z: j.z, t: this.tempo });
+    if (Math.hypot(j.x - P0.x, j.z - P0.z) > 3) { P0.x = j.x; P0.z = j.z; P0.t = this.tempo; }
+    else if (this.tempo - P0.t > 60 && !K._diagParado) {
+      K._diagParado = 1;
+      const alvo = this.mercadoresPack?.().find((n) => n.id === (K.fase === 'carro' ? K.A : K.B)), c = j.prog?.carrinho, v = j.ia?.viagem, ve = j.veiculoVel ?? j.vel;
+      console.error(`[diag] caravana de ${C?.n || C?.id} parada 60 s dirigindo na fase ${K.fase}: ${j.nome} em (${Math.round(j.x)}, ${Math.round(j.z)}), alvo ${alvo ? `${alvo.nome?.split(',')[0]} a ${Math.round(Math.hypot(alvo.x - j.x, alvo.z - j.z))} m` : '?'}, ` +
+        `entrada ${j.entrada ? `${(+j.entrada.mx || 0).toFixed(2)},${(+j.entrada.mz || 0).toFixed(2)}` : 'nenhuma'}, trava ${j.trava || 0}, comb ${Math.round(c?.comb || 0)}, vida do carrinho ${Math.round(c?.vida || 0)}, ` +
+        `espera escolta ${K.espT ? Math.round(this.tempo - K.espT) + ' s' : 'não'}, empaca ${K.anda ? `${K.anda.n | 0}x (d ${Math.round(K.anda.d)}, há ${Math.round(this.tempo - K.anda.t)} s)` : 'nenhum'}, ` +
+        `viagem ${v ? `${v.i | 0}/${v.rota?.length | 0} pontos, falhas ${v.falhas | 0}${v.bloqueio ? ', bloqueio ' + v.bloqueio : ''}` : 'nenhuma'}, av ${j.ia?.av ? (j.ia.av.fase || j.ia.av.tipo || 'sim') : 'não'}, vel ${ve != null ? ve : '?'}, ` +
+        `y ${Math.round(j.y || 0)}, chão ${Math.round(this.terreno?.altura?.(j.x, j.z) ?? 0)}`);
+    }
+  }
   if (K && antes !== 'fim' && K.fase === 'fim' && K.ok === false) {
     const c = j.prog?.carrinho, livre = (j.prog?.mochila || []).filter((o) => !o).length;
     console.error(`[diag] caravana de ${C?.n || C?.id} acabou mal na fase ${antes}: ${j.nome} feitos ${K.feitos | 0}/${K.n | 0}, recusas ${K.travou | 0}, empacou ${!!K.empacou}, ` +
@@ -135,7 +149,9 @@ export function estado(sim, perto = null) {
     const x = ctx.get(j.id), A = x?.AMIGA;
     jog.push({ id: j.id, nome: j.nome, bot: !!j.bot, conta: j.conta, x: r1(j.x), y: r1(j.y), z: r1(j.z), morto: !!j.morto, vida: Math.round(j.vida || 0), vidaMax: Math.round(j.vidaMax || 0), nv: j.prog?.nivel | 0,
       time: j.time ? { lider: j.time.lider, n: j.time.membros.length } : null, corrida: j.corrida || null, caverna: !!j.caverna, montado: j.montado || null, veiculo: j.veiculo?.k || j.dirigindo || null,
-      ...(A ? { aid: A.id, recruta: !!A.recruta, lider: A.lider || null, clanpc: A.clanpc || false, ia: prim(j.ia) } : {}) });
+      ...(A ? { aid: A.id, recruta: !!A.recruta, lider: A.lider || null, clanpc: A.clanpc || false, ia: prim(j.ia),
+        via: j.ia?.viagem ? { fx: r1(j.ia.viagem.fx), fz: r1(j.ia.viagem.fz), i: j.ia.viagem.i | 0, n: j.ia.viagem.rota?.length | 0, falhas: j.ia.viagem.falhas | 0, bloqueio: j.ia.viagem.bloqueio || null } : null,
+        anda: j.entrada && (j.entrada.mx || j.entrada.mz) ? 1 : 0, timeLider: j.time?.lider || null } : {}) });
     if (A?.recruta && lideres.has(A.lider)) { // recruta de jogador: a ordem e o contador dela (o que o menu do clã mostra)
       const r = lideres.get(A.lider).prog.cla.m?.find((o) => o.id === A.id), o = jog[jog.length - 1];
       if (r) { o.fn = r.fn || null; o.oc = r.oc ? { k: r.oc.k, n: r.oc.n | 0, x: r.oc.x | 0, xp: r.oc.xp | 0 } : null; }
