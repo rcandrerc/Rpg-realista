@@ -55,22 +55,45 @@ func lista() -> Array:
 	_lista.sort_custom(func(a, b): return ORDEM.find(a.icone) > ORDEM.find(b.icone))
 	return _lista
 
+# FPS parte 37 (2026-12-14, medido no PC: os símbolos dos NPCs eram ~40% do desenho do minimapa, refeito 20 vezes por
+# segundo): as cores escurecidas de cada símbolo saem da mesma conta uma vez só (_cores_de), e os pontos de cada desenho
+# já ficam como Vector2 (_p_*: o mesmo float que o Vector2 do texto dava a cada desenho; montar a lista do texto era o
+# que mais custava, ~2,3 µs por polígono contra ~0,5 µs agora). As contas da posição são as mesmas, na mesma
+# ordem: o desenho é o mesmo, ponto por ponto
+var _p_ferreiro := PackedVector2Array([Vector2(-0.95, -0.35), Vector2(0.7, -0.35), Vector2(0.75, -0.05), Vector2(0.25, 0.02),
+	Vector2(0.18, 0.32), Vector2(0.55, 0.62), Vector2(-0.55, 0.62), Vector2(-0.18, 0.32), Vector2(-0.25, 0.02), Vector2(-0.45, -0.05)])
+var _p_loja := PackedVector2Array([Vector2(-0.42, -0.72), Vector2(0.42, -0.72), Vector2(0.18, -0.3), Vector2(-0.18, -0.3)])
+var _p_livro_e := PackedVector2Array([Vector2(-0.85, -0.5), Vector2(-0.06, -0.38), Vector2(-0.06, 0.62), Vector2(-0.85, 0.5)])
+var _p_livro_d := PackedVector2Array([Vector2(0.85, -0.5), Vector2(0.06, -0.38), Vector2(0.06, 0.62), Vector2(0.85, 0.5)])
+var _p_coroa := PackedVector2Array([Vector2(-0.8, 0.5), Vector2(-0.8, -0.5), Vector2(-0.4, -0.05), Vector2(0, -0.65), Vector2(0.4, -0.05),
+	Vector2(0.8, -0.5), Vector2(0.8, 0.5)])
+var _p_balao := PackedVector2Array([Vector2(-0.35, 0.25), Vector2(-0.05, 0.35), Vector2(-0.55, 0.8)])
+var _cores := {} # icone -> [cor, cor.darkened(0.35), cor.darkened(0.5), cor.darkened(0.1)]
+
+func _cores_de(icone: String) -> Array:
+	var cs: Array = _cores.get(icone, [])
+	if cs.is_empty():
+		var cor: Color = COR.get(icone, COR.conversa)
+		cs = [cor, cor.darkened(0.35), cor.darkened(0.5), cor.darkened(0.1)]
+		_cores[icone] = cs
+	return cs
+
 # o símbolo: r = raio da moeda em px
 func desenhar(c: CanvasItem, q: Vector2, icone: String, r: float) -> void:
-	var cor: Color = COR.get(icone, COR.conversa)
+	var cs := _cores_de(icone)
+	var cor: Color = cs[0]
 	c.draw_circle(q, r + 1.6, ESCURO)
 	c.draw_circle(q, r, cor)
-	c.draw_circle(q, r * 0.82, cor.darkened(0.35))
+	c.draw_circle(q, r * 0.82, cs[1])
 	var s := r * 0.78 # o desenho cabe num quadrado de 2s
 	var w: float = maxf(1.2, r * 0.16)
 	match icone:
 		"ferreiro": # bigorna com o chifre à esquerda
-			c.draw_colored_polygon(_p(q, s, [[-0.95, -0.35], [0.7, -0.35], [0.75, -0.05], [0.25, 0.02], [0.18, 0.32], [0.55, 0.62],
-				[-0.55, 0.62], [-0.18, 0.32], [-0.25, 0.02], [-0.45, -0.05]]), BRANCO)
+			c.draw_colored_polygon(_pv(q, s, _p_ferreiro), BRANCO)
 		"loja": # saco de moedas amarrado
 			c.draw_circle(q + Vector2(0, 0.22) * s, 0.55 * s, BRANCO)
-			c.draw_colored_polygon(_p(q, s, [[-0.42, -0.72], [0.42, -0.72], [0.18, -0.3], [-0.18, -0.3]]), BRANCO)
-			c.draw_line(q + Vector2(-0.28, -0.3) * s, q + Vector2(0.28, -0.3) * s, cor.darkened(0.5), w)
+			c.draw_colored_polygon(_pv(q, s, _p_loja), BRANCO)
+			c.draw_line(q + Vector2(-0.28, -0.3) * s, q + Vector2(0.28, -0.3) * s, cs[2], w)
 			c.draw_circle(q + Vector2(0, 0.25) * s, 0.2 * s, cor)
 		"alquimia": # frasco redondo com gargalo e rolha
 			c.draw_rect(Rect2(q + Vector2(-0.16, -0.62) * s, Vector2(0.32, 0.5) * s), BRANCO)
@@ -83,7 +106,7 @@ func desenhar(c: CanvasItem, q: Vector2, icone: String, r: float) -> void:
 			c.draw_rect(Rect2(q + Vector2(-0.8, 0.5) * s, Vector2(0.9, 0.28) * s), BRANCO)
 		"pack": # caixote de madeira
 			c.draw_rect(Rect2(q + Vector2(-0.7, -0.62) * s, Vector2(1.4, 1.24) * s), BRANCO)
-			c.draw_rect(Rect2(q + Vector2(-0.5, -0.42) * s, Vector2(1.0, 0.84) * s), cor.darkened(0.1))
+			c.draw_rect(Rect2(q + Vector2(-0.5, -0.42) * s, Vector2(1.0, 0.84) * s), cs[3])
 			c.draw_line(q + Vector2(-0.5, -0.42) * s, q + Vector2(0.5, 0.42) * s, BRANCO, w)
 			c.draw_line(q + Vector2(-0.5, 0.42) * s, q + Vector2(0.5, -0.42) * s, BRANCO, w)
 		"cura": # cruz
@@ -95,16 +118,23 @@ func desenhar(c: CanvasItem, q: Vector2, icone: String, r: float) -> void:
 			c.draw_line(q + Vector2(0.55, 0) * s, q + Vector2(0.55, 0.32) * s, BRANCO, w * 1.3)
 			c.draw_line(q + Vector2(0.78, 0) * s, q + Vector2(0.78, 0.3) * s, BRANCO, w * 1.3)
 		"instrutor": # livro aberto
-			c.draw_colored_polygon(_p(q, s, [[-0.85, -0.5], [-0.06, -0.38], [-0.06, 0.62], [-0.85, 0.5]]), BRANCO)
-			c.draw_colored_polygon(_p(q, s, [[0.85, -0.5], [0.06, -0.38], [0.06, 0.62], [0.85, 0.5]]), BRANCO)
+			c.draw_colored_polygon(_pv(q, s, _p_livro_e), BRANCO)
+			c.draw_colored_polygon(_pv(q, s, _p_livro_d), BRANCO)
 		"chefe": # coroa
-			c.draw_colored_polygon(_p(q, s, [[-0.8, 0.5], [-0.8, -0.5], [-0.4, -0.05], [0, -0.65], [0.4, -0.05], [0.8, -0.5], [0.8, 0.5]]), BRANCO)
+			c.draw_colored_polygon(_pv(q, s, _p_coroa), BRANCO)
 			c.draw_circle(q + Vector2(0, 0.22) * s, 0.13 * s, cor)
 		_: # balão de fala (morador que conversa e dá dica)
 			c.draw_circle(q + Vector2(0, -0.1) * s, 0.6 * s, BRANCO)
-			c.draw_colored_polygon(_p(q, s, [[-0.35, 0.25], [-0.05, 0.35], [-0.55, 0.8]]), BRANCO)
+			c.draw_colored_polygon(_pv(q, s, _p_balao), BRANCO)
 			for i in 3:
-				c.draw_circle(q + Vector2(-0.28 + i * 0.28, -0.1) * s, 0.08 * s, cor.darkened(0.35))
+				c.draw_circle(q + Vector2(-0.28 + i * 0.28, -0.1) * s, 0.08 * s, cs[1])
+
+# a mesma conta do _p, com os pontos já em Vector2 (FPS parte 37)
+func _pv(q: Vector2, s: float, pts: PackedVector2Array) -> PackedVector2Array:
+	var r := PackedVector2Array()
+	for v in pts:
+		r.append(q + v * s)
+	return r
 
 func _p(q: Vector2, s: float, pts: Array) -> PackedVector2Array:
 	var r := PackedVector2Array()

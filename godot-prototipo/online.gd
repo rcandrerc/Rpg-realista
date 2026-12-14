@@ -956,8 +956,13 @@ func outro(j: Dictionary) -> void:
 	if mexeu:
 		_amostra(o, o.alvo, o.ry, j.has("_mexeu"))
 	corpos[id] = o.no
-	if o.barra:
-		o.barra.scale.x = max(0.001, float(j.vida) / max(1.0, float(j.vidaMax)))
+	if o.barra: # FPS parte 41: como em _barra_prevista, só reescreve quando a largura muda (a mesma vida a cada foto
+		# não muda nada na tela, e cada escrita avisa o nó de novo)
+		var kb: float = max(0.001, float(j.vida) / max(1.0, float(j.vidaMax)))
+		var sb: Vector3 = o.barra.scale
+		if sb.x != Vector3(kb, 0.0, 0.0).x:
+			sb.x = kb
+			o.barra.scale = sb
 	o.vida = float(j.get("vida", o.get("vida", 0.0))) # cartão do oponente no duelo (duelo.gd)
 	o.vida_max = float(j.get("vidaMax", o.get("vida_max", 1.0)))
 	if j.has("nivel"):
@@ -1703,6 +1708,11 @@ func evento(ev: Dictionary) -> void:
 		"caverna": # o selo da Caverna da Montanha abriu (usei o passe) ou fechou (saí, morri)
 			if str(ev.get("id", "")) == meu_id:
 				m.mov.selo_aberto = ev.get("aberta", false) == true
+				m.dg_venceu = false # entrou de novo ou saiu: o Sair da dungeon some até o próximo chefe cair
+				if m.dungeon_fim:
+					m.dungeon_fim.saida(0.0) # e a contagem de saída também
+					if not m.mov.selo_aberto:
+						m.dungeon_fim.conta({}) # saiu: o contador de monstros some
 				if m.mov.selo_aberto:
 					m.sons.tocar("magia", -6.0)
 			return
@@ -1736,11 +1746,21 @@ func evento(ev: Dictionary) -> void:
 			m.trabalho.veio_comum(str(ev.no), int(ev.cargas), float(ev.volta), ev.get("dir"))
 			return
 		"dg_ranking": # fim da corrida da dungeon: a janela grande do DPS (dungeon_fim.gd)
+			m.dg_venceu = true # o chefe caiu: agora aparece o Sair da dungeon (main.gd)
 			if m.dungeon_fim:
 				m.dungeon_fim.ranking(ev)
 			return
 		"dg_bau_pronto": # venceu o chefe: o baú da sala dele espera o toque em Abrir (main.gd dg_bau)
 			m.dg_bau = ev
+			m.dg_venceu = true
+			return
+		"dg_conta": # contador de monstros da corrida: o chefe só nasce com min mortos (shared/corrida.js contaCorrida)
+			if m.dungeon_fim:
+				m.dungeon_fim.conta(ev)
+			return
+		"dg_sair": # abri o baú do chefe: em s segundos o selo me leva para fora (contagem na tela; shared/corrida.js abrirBauDungeon)
+			if m.dungeon_fim:
+				m.dungeon_fim.saida(float(ev.get("s", 20)))
 			return
 		"dg_bau": # o baú do chefe da dungeon: só os ícones (já está tudo na mochila)
 			m.dg_bau = {}
@@ -2254,7 +2274,13 @@ func _passo(dt: float) -> void:
 			o.sobe = move_toward(float(o.get("sobe", 0.0)), float(o.sobe_alvo), dt_pos * 0.6)
 			if not o.has("esq_y0"):
 				o.esq_y0 = o.esq.position.y
-			o.esq.position.y = float(o.esq_y0) + o.sobe
+			# FPS parte 41 (14/12): em terra a altura fica a mesma, mas cada escrita da posição avisa todas as malhas do
+			# corpo (o Godot não confere se o valor é igual) e cada aviso vira um recado ao desenho, em todo quadro e para
+			# cada jogador/bot na tela (8 bots parados: quadro 5,65 -> 5,36 ms no PC). Agora só escreve quando a altura
+			# muda. Comparado como número de 32 bits (o Vector3 guarda assim): igual = a mesma posição de antes
+			var y_esq: float = float(o.esq_y0) + o.sobe
+			if o.esq.position.y != Vector3(0.0, y_esq, 0.0).y:
+				o.esq.position.y = y_esq
 		o.uma_vez = max(0.0, o.uma_vez - dt)
 		if o.get("coleta") != null:
 			_coleta_quadro(o, dt)

@@ -239,6 +239,11 @@ export const Caravana = {
       // fica atrás da parede, e a caravana inteira contava como perdida): com pack no carrinho parado, descarrega a pé dali
       { const B = K.empacou && K.fase === 'fim' && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
         if (B && dist(B, L) < 25 && cq?.chao && !cq.quebrado && (cq.packs || []).length) { K.fase = 'entregar'; K.empacou = false; K.ok = undefined; K.anda = null; } }
+      // 2026-12-14 (robôs de cenário na cópia do mundo real, Renata no Ônix): dirigindo a menos de 25 m do mercador de entrega,
+      // a vaga ficava atrás da parede e ele empacava 4 vezes (3 min parado) antes de descarregar a pé. Na 1ª vez que empaca ali
+      // já desce e entrega (o mesmo descarregar a pé de cima)
+      { const B = K.fase === 'ir' && L.veiculo === 'carrinho' && (K.anda?.n | 0) >= 1 && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
+        if (B && dist(B, L) < 25 && cq && !cq.quebrado && (cq.packs || []).length) { this.pararAmiga?.(L); this.veiculo(L.id, { acao: 'descer' }); if (L.veiculo !== 'carrinho') { K.fase = 'entregar'; K.anda = null; } } }
       // 2026-12-09 (simulador, carrinho quebrado no PvP do lado do mercador de entrega): o líder via o carrinho vazio (os packs
       // caíram) e fechava a caravana como "entregue" sem pack nenhum; a missão falhava com "você não estava junto", mesmo com o
       // jogador ali consertando. Escolta da missão com o jogador ainda nela: espera o conserto (reputacao.js dá o aviso e o prazo)
@@ -300,7 +305,10 @@ export const Caravana = {
       const n = q * R.n - contar(L.prog.mochila, k); if (n <= 0) continue;
       const tira = Math.min(n, contar(E.bau || [], k)); if (tira > 0 && guardar(L.prog.mochila, { k, n: tira })) tirar(E.bau, k, tira);
     }
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura,
+    // 2026-12-14 (robôs de cenário na cópia do mundo real): packs que sobraram no carrinho de uma caravana anterior contam como
+    // feitos; antes o carrinho já "cheio" com eles fazia a caravana nova acabar na hora sem pack nenhum ("A caravana se perdeu")
+    const velhos = (L.prog.carrinho?.packs || []).length;
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: velhos, entregues: 0, ouro: 0, t0: t, ate: t + CARAVANA.dura,
       membros: grupo.map((x) => x.AMIGA.id) };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
@@ -367,7 +375,10 @@ export const Caravana = {
     }
     if (L.coleta) this.pararColeta(L, null); if (L.pesca) this.pararPesca(L, null);
     E.carNao = null; E.carChama = 0;
-    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: 0, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
+    // 2026-12-14 (robôs de cenário na cópia do mundo real): packs que sobraram no carrinho de uma caravana anterior contam como
+    // feitos; antes o carrinho já "cheio" com eles fazia a caravana nova acabar na hora sem pack nenhum ("A caravana se perdeu")
+    const velhos = (L.prog.carrinho?.packs || []).length;
+    E.car = { id: 'c' + Math.round(t), fase: 'carro', A: R.A.id, B: R.B.id, k: R.k, n: R.n, feitos: velhos, entregues: 0, ouro: 0, t0: t, ate: t + REPUTACAO.escolta.chegar + REPUTACAO.escolta.estrada + 300, membros: grupo.map((x) => x.AMIGA.id), missao: 1, pvp: pvpOk && !inicial(R.A, R.B) ? 1 : 0 };
     for (const x of grupo) { const a = x.amiga; if (a.coleta) this.pararColeta(a, null); if (a.pesca) this.pararPesca(a, null); a.ia.caravana = { C: C.id, i: grupo.indexOf(x) }; a.ia.av = null; a.ia.viagem = null; }
     L.ia.caravana = { C: C.id, lider: true }; L.ia.av = null; L.ia.viagem = null; L.progSujo = true;
     this.contaRota(E, R.A.id + '>' + R.B.id, { ini: 1 });

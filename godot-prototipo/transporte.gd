@@ -2828,18 +2828,30 @@ func _process_parte(dt: float) -> void:
 		# dirigido escondido faz a conta inteira a cada PULA_N quadros (cada um no seu quadro), com o tempo somado (dtv).
 		# Nos outros quadros ele só entra na lista dos escondidos (o _rever_fitas confere com a câmera logo antes do
 		# desenho e mostra já o que ela alcança; aí a conta volta a ser todo quadro) e o motorista segue sentado. O que
-		# aparece na tela, os barcos (o rastro) e os meus seguem com a conta todo quadro, igual a antes.
+		# aparece na tela e os meus seguem com a conta todo quadro, igual a antes.
+		# FPS parte 38 (2026-12-14, PC com 18 veículos dirigidos como no Poco: os barcos e navios escondidos faziam a conta
+		# inteira todo quadro, por causa do rastro): o barco dirigido escondido também faz a conta 1 quadro em PULA_N, desde
+		# que o rastro dele também esteja escondido (fita.visible falso: nada dele na tela). O rastro ganha ponto só nesse
+		# quadro (lá longe, além de ~500 m: a 30 quadros por segundo, os pontos ficam até ~0,2 m mais espaçados no barquinho e
+		# ~0,4 m no navio, e somem com o tempo do rastro, RASTRO_VIDA). Nos outros quadros os pontos velhos saem como antes e
+		# o barco entra nas listas do _rever_fitas com o último rastro: a câmera chegou, o barco e o rastro aparecem logo
+		# antes do desenho e a conta volta a ser todo quadro.
 		var dtv := dt
 		if v.has("pula_dt"):
 			dtv += float(v.pula_dt)
 			v.erase("pula_dt")
-		if v.tipo == "c" and v.dirigindo and not v.eu and v.get("fora", false):
+		if v.dirigindo and not v.eu and v.get("fora", false) and (v.tipo == "c" or not _fita_na_tela(v)):
 			if not v.has("pula_fase"):
 				v.pula_fase = randi() % PULA_N
 			if (quadro + int(v.pula_fase)) % PULA_N != 0:
 				v.pula_dt = dtv
 				_veic_fora.append(v)
-				if m.online and m.online.outros.has(v.dono):
+				if v.has("fita_fora"):
+					var pts_f: Array = v.fita_fora[1] # (a mesma lista do v.pontos, como no _rastro)
+					while pts_f.size() > 0 and m.tempo - float(pts_f[0][2]) > RASTRO_VIDA:
+						pts_f.pop_front()
+					_fitas_fora.append(v)
+				if v.tipo != "n" and m.online and m.online.outros.has(v.dono): # (no navio o piloto fica de pé no leme)
 					sentados[str(v.dono)] = v
 				continue
 		var d2: float = Vector2(no.position.x - hp.x, no.position.z - hp.z).length_squared() # longe do herói (VEIC_LONGE)
@@ -3057,6 +3069,12 @@ func _mexeu(v: Dictionary, no: Node3D) -> void:
 const VEIC_RAIO := {"c": 10.0, "b": 5.0, "n": 25.0} # m do nó até a ponta mais longe (carreta, remo, mastro, gurupés)
 const VEIC_FOLGA := 10.0 # some só VEIC_FOLGA m além da divisa e aparece na divisa: na beirada não fica piscando
 const PULA_N := 4 # FPS parte 34: o carrinho dirigido escondido faz a conta inteira 1 quadro em cada PULA_N (_process_parte)
+
+# o rastro do barco está aparecendo? (FPS parte 38: só o barco sem nada na tela pula quadros)
+func _fita_na_tela(v: Dictionary) -> bool:
+	var fita = v.get("fita")
+	return fita != null and is_instance_valid(fita) and (fita as MeshInstance3D).visible
+
 var _veic_fora: Array = [] # os escondidos neste quadro (conferidos de novo antes do desenho)
 func _fora_alcance(v: Dictionary, p: Vector3, folga := 0.0) -> bool:
 	_alcance_camera()

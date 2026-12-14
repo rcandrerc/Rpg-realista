@@ -1507,41 +1507,57 @@ static func vento(raiz: Node3D, vel: float, dt: float) -> void:
 	var esq := _esqueleto(raiz)
 	if esq == null:
 		return
-	var no := esq.get_node_or_null("Armadura_capa")
+	var no := esq.get_node_or_null(^"Armadura_capa")
 	if no == null:
 		return
-	var mi: MeshInstance3D = no.get_meta("capa_mi") if no.has_meta("capa_mi") else null
+	var mi: MeshInstance3D = no.get_meta(&"capa_mi") if no.has_meta(&"capa_mi") else null
 	if mi == null:
 		return
 	dt = maxf(dt, 0.0001)
+	# FPS parte 41 (14/12): cada set_instance_shader_parameter é um recado ao desenho (~3 a 9 µs no PC, acorda a linha
+	# do desenho) e saía 3 vezes por chamada, do herói em todo quadro e de cada outro jogador/bot com capa a cada foto,
+	# quase sempre com o mesmo valor (parado: abre, lado e sobe ficam iguais). Agora o recado só sai quando o valor muda
+	# como número de 32 bits (é assim que ele chega na placa de vídeo: igual = a mesma capa de antes); as contas e os
+	# números guardados (meta) são os mesmos de antes. Capa ao vento: 51 -> 22 µs por quadro no PC (8 bots + herói)
 	var alvo := clampf(vel / 5.4, 0.0, 1.0)
-	var a: float = no.get_meta("abre", 0.0)
-	a = lerpf(a, alvo, 1.0 - exp(-dt * (5.0 if alvo > a else 2.5)))
-	no.set_meta("abre", a)
-	mi.set_instance_shader_parameter("abre", a)
+	var tinha := no.has_meta(&"abre")
+	var a0: float = no.get_meta(&"abre", 0.0)
+	var a := lerpf(a0, alvo, 1.0 - exp(-dt * (5.0 if alvo > a0 else 2.5)))
+	no.set_meta(&"abre", a)
+	if not tinha or Vector3(a, 0.0, 0.0).x != Vector3(a0, 0.0, 0.0).x:
+		mi.set_instance_shader_parameter(&"abre", a)
 	# giro do corpo (rad/s) e velocidade vertical (m/s), medidos pela raiz do personagem
-	var fr := raiz.global_basis.z
+	var gt := raiz.global_transform
+	var fr := gt.basis.z
 	var ry := atan2(fr.x, fr.z)
-	var ry0: float = no.get_meta("ry", ry)
+	var ry0: float = no.get_meta(&"ry", ry)
 	var giro := wrapf(ry - ry0, -PI, PI) / dt
-	no.set_meta("ry", ry)
-	var y0: float = no.get_meta("y", raiz.global_position.y)
-	var vy := (raiz.global_position.y - y0) / dt
-	no.set_meta("y", raiz.global_position.y)
+	no.set_meta(&"ry", ry)
+	var gy := gt.origin.y
+	var y0: float = no.get_meta(&"y", gy)
+	var vy := (gy - y0) / dt
+	no.set_meta(&"y", gy)
 	# molas: lado (curva) e sobe (queda); passam um pouco do ponto e voltam
-	for q in [["lado", clampf(-giro * 0.22, -1.0, 1.0), 38.0, 7.0], ["sobe", clampf(-vy * 0.18, -1.0, 1.0), 30.0, 6.0]]:
-		var x: float = no.get_meta(q[0], 0.0)
-		var v: float = no.get_meta(q[0] + "_v", 0.0)
-		var h := dt
-		while h > 0.0:
-			var p := minf(h, 1.0 / 60.0)
-			h -= p
-			v += ((float(q[1]) - x) * float(q[2]) - v * float(q[3])) * p
-			x += v * p
-		x = clampf(x, -1.0, 1.0)
-		no.set_meta(q[0], x)
-		no.set_meta(q[0] + "_v", v)
-		mi.set_instance_shader_parameter(q[0], x)
+	_mola_capa(no, mi, &"lado", &"lado_v", clampf(-giro * 0.22, -1.0, 1.0), 38.0, 7.0, dt)
+	_mola_capa(no, mi, &"sobe", &"sobe_v", clampf(-vy * 0.18, -1.0, 1.0), 30.0, 6.0, dt)
+
+# uma mola da capa (vento acima): anda em passos de 1/60 s até dt; o recado ao desenho só sai quando o valor muda
+static func _mola_capa(no: Node, mi: MeshInstance3D, k: StringName, kv: StringName, alvo: float, forca: float, amort: float, dt: float) -> void:
+	var tinha := no.has_meta(k)
+	var x0: float = no.get_meta(k, 0.0)
+	var x := x0
+	var v: float = no.get_meta(kv, 0.0)
+	var h := dt
+	while h > 0.0:
+		var p := minf(h, 1.0 / 60.0)
+		h -= p
+		v += ((alvo - x) * forca - v * amort) * p
+		x += v * p
+	x = clampf(x, -1.0, 1.0)
+	no.set_meta(k, x)
+	no.set_meta(kv, v)
+	if not tinha or Vector3(x, 0.0, 0.0).x != Vector3(x0, 0.0, 0.0).x:
+		mi.set_instance_shader_parameter(k, x)
 
 # o primeiro Skeleton3D do corpo (a ordem do find_children: cada nó antes dos filhos dele, os filhos em ordem).
 # FPS (08/12, perfil online): a capa ao vento (vento, todo quadro, do herói e dos outros jogadores) procurava em todos os

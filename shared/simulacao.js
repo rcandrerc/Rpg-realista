@@ -2244,12 +2244,11 @@ export class Simulacao {
         const pk = G.passe.k, daMissao = this.passeMissaoRep?.(j, G); // missão do dia de clã aliado: o líder aliado abre o selo (shared/reputacao.js)
         if (daMissao) aviso('O líder aliado abre o selo para a missão');
         else if (contar(p.mochila, pk) < 1) {
-          // as grutas (fase 2): sem o passe, o selo aceita o material dele na hora
-          const falta = G.passe.gaspar ? ['x'] : Object.entries(G.passe.usa).filter(([k, n]) => contar(p.mochila, k) < n).map(([k, n]) => `${n - contar(p.mochila, k)} ${ITENS[k].nome}`);
-          if (G.passe.gaspar) { aviso('Precisa de um Passe da Caverna. O Gaspar faz um com o material dos monstros. Só o líder do time paga'); return false; }
-          if (falta.length) { aviso(`Precisa do ${ITENS[pk].nome} (ou do material dele: falta ${falta.join(', ')}). Só o líder do time paga`); return false; }
-          for (const [k, n] of Object.entries(G.passe.usa)) tirar(p.mochila, k, n);
-          aviso(`O selo consumiu o material do ${ITENS[pk].nome}`);
+          // só com o passe pronto (André 2026-12-14, remoção aprovada: "tem que craftar na bancada"): o selo não faz mais
+          // o passe com o material na porta; o passe sai na bancada de trabalho (fazerPasseMesa) ou com o Gaspar.
+          aviso(G.passe.gaspar ? 'Precisa de um Passe da Caverna. Faça numa bancada de trabalho ou com o Gaspar. Só o líder do time paga'
+            : `Precisa do ${ITENS[pk].nome}. Faça numa bancada de trabalho. Só o líder do time paga`);
+          return false;
         } else tirar(p.mochila, pk, 1);
         const Cr = this.abrirCorrida(j, G);
         if (daMissao && Cr) this.abriuMissaoRep?.(j, Cr);
@@ -2264,7 +2263,7 @@ export class Simulacao {
   }
   // Passes na bancada (André 2026-12-14: "colocar a feita na mesa de trabalho... para as pessoas acharem fácil"): os 6
   // passes saem em qualquer bancada de trabalho (a da Rosa na Vila da Clareira, a de um terreno ou a da Forja do Clã),
-  // com o mesmo material do selo (G.passe.usa). Mochila + Baú do Clã na mesa, como o resto da bancada. O Gaspar e o selo
+  // com o mesmo material do selo (G.passe.usa). Mochila + Baú do Clã na mesa, como o resto da bancada. O Gaspar
   // continuam fazendo o passe do jeito de antes (nada some).
   fazerPasseMesa(j, k, aviso) {
     if (!MESA_PASSES.ligada) return false;

@@ -213,9 +213,11 @@ func _initialize() -> void:
 		return false
 	var em_luta: bool = m.monstro_perto(m.SAIR_DG_LIVRE)
 	ok(not em_luta or not botao.call(), "em luta o botão Sair não aparece")
-	ok(await esperar_ate(botao, 2400), "acabou a luta: o botão Sair da dungeon aparece")
+	# 14/12: o botão só aparece depois do chefe (main.gd dg_venceu); no meio da corrida não aparece. O servidor ainda
+	# aceita o pedido (robôs e testes usam), então a saída do meio da corrida vai direto pela rede
+	ok(not botao.call(), "antes do chefe o botão Sair da dungeon não aparece")
 	var antes: Vector3 = m.heroi.position
-	m._tentar("sair_dg")
+	m.rede("sair_dg")
 	for i in 6:
 		await esperar(30)
 		print("depois do Sair: pos ", m.heroi.position, " (antes ", antes, ") ativo ", m.mundo_dg.ativo, " na_dungeon ", m.mov.na_dungeon(m.heroi.position.x, m.heroi.position.z, m.heroi.position.y), " selo ", m.mov.selo_aberto)

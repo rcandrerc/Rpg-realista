@@ -107,6 +107,7 @@ export const Corrida = {
     j.cliente = null; j.orcT = null; j._dgOk = { x: p.x, y: p.y, z: p.z };
     j.corrida = C.id;
     if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
+    if (!j.bot) this.contaCorrida(C, j); // o contador de monstros aparece já na entrada
     // recruta com recado do clã (Esvaziar bags) largava o time no meio da dungeon e ia ao Baú (robô de cenário 14/12): entra, larga o recado
     if (j.ia) { j.ia.viagem = null; j.ia.esvaziar = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(p.x), y: r2(p.y), z: r2(p.z), poco: 1, dg: C.dg }); // poco: a altura do servidor; dg: o app mostra a tela de entrada
@@ -176,7 +177,7 @@ export const Corrida = {
       if (pj >= CORRIDA.longeMob && pm >= 2.5) break;
     }
     const e = this.criarMobCorrida(C, tipo, w.nivel, melhor || this.pontoNoSalao(C.D, n, 0.35, 0.9));
-    if (e) w.vivos.add(e);
+    if (e) { w.vivos.add(e); e.dgOnda = 1; } // conta no contador do chefe (mobCorridaMorreu); os ajudantes que o chefe chama não
     return e;
   },
   nascerChefe(C, w, n, nivel) {
@@ -225,9 +226,33 @@ export const Corrida = {
     C.t1 ??= this.tempo;
     C.dano.set(de.id, (C.dano.get(de.id) || 0) + n);
   },
+  // CONTADOR DE MONSTROS (André 2026-12-14: "senão a gente passa direto correndo e mata o boss só"): o chefe só nasce
+  // depois que o time mata CORRIDA.chefeMin dos monstros das ondas. O total é o plano da corrida (as ondas com CORRIDA.mult
+  // do tamanho do time, como nascerOnda), contado também o que ainda não nasceu; o app mostra "Monstros m / t".
+  totalMobsCorrida(C) {
+    const k = CORRIDA.mult[C.n - 1] ?? 1;
+    let t = 0;
+    for (const w of C.ondas) if (!w.chefe) for (const [, q] of w.m || []) t += Math.max(1, Math.round(q * k));
+    return t;
+  },
+  minMobsCorrida(C) { return Math.ceil(this.totalMobsCorrida(C) * (CORRIDA.chefeMin ?? 0)); },
+  chefeLiberado(C) { return (C.mortos | 0) >= this.minMobsCorrida(C); },
+  contaCorrida(C, so = null) { // o contador na tela de quem é de gente (so: só para ele, quando entra)
+    const ev = { t: 'dg_conta', m: C.mortos | 0, tot: this.totalMobsCorrida(C), min: this.minMobsCorrida(C), fim: C.tFim != null ? 1 : 0 };
+    for (const id of so ? [so.id] : C.membros) { const j = this.jogadores.get(id); if (j && !j.bot && j.corrida === C.id) this.evento({ ...ev, para: id }); }
+  },
   mobCorridaMorreu(c) {
     const C = this.corridas?.get(c.cr);
-    if (C) { C.mobs.delete(c); if (c === C.chefe) this.vitoriaCorrida(C); }
+    if (C) {
+      C.mobs.delete(c);
+      if (c === C.chefe) this.vitoriaCorrida(C);
+      else if (c.dgOnda && C.tFim == null) {
+        const antes = this.chefeLiberado(C);
+        C.mortos = (C.mortos | 0) + 1;
+        this.contaCorrida(C);
+        if (!antes && this.chefeLiberado(C)) this.avisoCorrida(C, 'Monstros suficientes! O chefe espera no salão dele');
+      }
+    }
     this.depois(CORRIDA.corpo, () => { const i = this.inimigos.indexOf(c); if (i >= 0) this.inimigos.splice(i, 1); });
   },
   // quem do time está lá dentro agora (vivo ou esperando renascer na fogueira)
@@ -295,6 +320,10 @@ export const Corrida = {
     const B = this.bauDaCorrida(C);
     if (Math.hypot(j.x - B.x, j.z - B.z) > (CORRIDA.bauPerto ?? 4) + 1.5) { this.evento({ t: 'aviso', para: id, texto: 'Chegue perto do baú para abrir' }); return false; }
     this.entregarBau(C, j);
+    // abriu o baú: em CORRIDA.sair s o selo leva ELE para fora, com contagem na tela (app: dungeon_fim.gd saida). Quem
+    // ainda não abriu o dele continua lá (o selo espera até sairBau); abriu o último, a corrida acaba no mesmo tempo
+    j.dgSairEm = this.tempo + CORRIDA.sair;
+    this.evento({ t: 'dg_sair', para: id, s: CORRIDA.sair });
     if (!C.bauFalta.size) C.sairEm = Math.min(C.sairEm ?? Infinity, this.tempo + CORRIDA.sair);
     return true;
   },
@@ -373,7 +402,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
     { const C = this.corridas?.get(j.corrida); if (C) this.entregarBau(C, j); } // saiu sem abrir o baú: ganha do mesmo jeito
-    j.corrida = null;
+    j.corrida = null; j.dgSairEm = null;
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
   fimCorrida(C, porque = '') {
@@ -403,7 +432,11 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     for (const C of [...this.corridas.values()]) {
       // recruta e amigo do time que entraram atrás do líder ganham a corrida
       for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
-      const dentro = this.dentroDaCorrida(C);
+      let dentro = this.dentroDaCorrida(C);
+      if (dentro.some((j) => j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto)) { // abriu o baú e a contagem acabou
+        for (const j of dentro) if (j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto) this.sairDaDungeon(j, C.def);
+        dentro = this.dentroDaCorrida(C);
+      }
       if (C.sairEm != null) {
         if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j, C.def); this.fimCorrida(C); }
         continue;
@@ -425,7 +458,13 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
         if (w.apos != null && !C.ondas.some((o) => o.no === w.apos && o.feita)) continue; // salão em cima de outro (o 14 do Cristal fica sobre o 1): só depois da onda de antes
         if (w.no === 1 && this.tempo < C.t0 + (CORRIDA.calma ?? 6)) continue; // o time acabou de aparecer no salão 1: uns segundos de calma (a tela de entrada)
         const n = C.D.nos[w.no];
-        if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) this.nascerOnda(C, w);
+        if (vivos.some((j) => Math.hypot(j.x - n.x, j.z - n.z) < n.r + CORRIDA.chega && Math.abs((j.y || 0) - n.y) < 6)) {
+          if (w.chefe && !this.chefeLiberado(C)) { // chegou no chefe sem matar o bastante: ele não nasce (aviso a cada 20 s)
+            if (this.tempo >= (C.avisoChefe ?? 0)) { C.avisoChefe = this.tempo + 20; const f = this.minMobsCorrida(C) - (C.mortos | 0); this.avisoCorrida(C, `O chefe só aparece com ${this.minMobsCorrida(C)} monstros mortos. Faltam ${f}`); }
+            continue;
+          }
+          this.nascerOnda(C, w);
+        }
       }
       for (const f of C.def.corrida.fogueiras || []) {
         if (C.fog === f) continue;

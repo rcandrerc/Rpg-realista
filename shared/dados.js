@@ -1505,7 +1505,9 @@ export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
 // dungeons"): só a conta dele (j.testador), uma vez por marca `v`: n de cada passe das 6 dungeons. Vai para a mochila;
 // o que não couber entra na próxima vez que ele entrar. v null desliga (os que já entraram ficam com ele).
-export const PRESENTE_PASSES = { v: '2026-12-14', n: 50 };
+// André 2026-12-14 18:50 ("era só uma vez"): o presente vinha de novo a cada entrada (a marca não era salva). Desligado (v null) e
+// a marca agora é salva (progresso.js presPasses). Os passes que ele já ganhou ficam com ele (pediu para não tirar).
+export const PRESENTE_PASSES = { v: null, n: 50 };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).
@@ -1570,11 +1572,11 @@ export const ITENS = {
   passe_caverna: { nome: 'Passe da Caverna', mat: true, pilha: 20, venda: 10, desc: 'Abre o selo da Caverna da Montanha uma vez. Use na porta (o botão aparece quando você chega perto).' },
   // Dungeons de Aethra, fase 2 (André 2026-12-03): um passe por gruta. O selo da gruta faz o passe na hora com o material
   // (quem tem o material não precisa voltar ao Gaspar); só o líder do time paga.
-  passe_velados: { nome: 'Passe da Toca dos Velados', mat: true, pilha: 20, venda: 40, desc: 'Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material.' },
-  passe_rio: { nome: 'Passe do Rio Subterrâneo', mat: true, pilha: 20, venda: 55, desc: 'Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: o selo faz o passe na hora se você tiver o material.' },
-  passe_cristal: { nome: 'Passe do Coração de Cristal', mat: true, pilha: 20, venda: 75, desc: 'Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material.' },
-  passe_forja: { nome: 'Passe da Forja Afundada', mat: true, pilha: 20, venda: 95, desc: 'Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: o selo faz o passe na hora se você tiver o material.' },
-  passe_vesper: { nome: 'Passe do Santuário de Vesper', mat: true, pilha: 20, venda: 120, desc: 'Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: o selo faz o passe na hora se você tiver o material.' },
+  passe_velados: { nome: 'Passe da Toca dos Velados', mat: true, pilha: 20, venda: 40, desc: 'Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: faça o passe numa bancada de trabalho.' },
+  passe_rio: { nome: 'Passe do Rio Subterrâneo', mat: true, pilha: 20, venda: 55, desc: 'Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: faça o passe numa bancada de trabalho.' },
+  passe_cristal: { nome: 'Passe do Coração de Cristal', mat: true, pilha: 20, venda: 75, desc: 'Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: faça o passe numa bancada de trabalho.' },
+  passe_forja: { nome: 'Passe da Forja Afundada', mat: true, pilha: 20, venda: 95, desc: 'Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: faça o passe numa bancada de trabalho.' },
+  passe_vesper: { nome: 'Passe do Santuário de Vesper', mat: true, pilha: 20, venda: 120, desc: 'Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: faça o passe numa bancada de trabalho.' },
   // pescaria (igual ao Quimera, André 2026-11-08): peixes crus (comer recupera um pouco; preço e vigor do Quimera) e o peixe assado do fogão
   lambari: { nome: 'Lambari', pilha: 99, comida: true, peixe: true, usar: { vida: 0.06 }, venda: 3, desc: 'Peixinho de rio e lago. Asse dois no fogão.' },
   tilapia: { nome: 'Tilápia', pilha: 99, comida: true, peixe: true, usar: { vida: 0.1 }, venda: 6, desc: 'Peixe de lago e rio. Vale umas moedas.' },
@@ -2027,9 +2029,10 @@ export const CORRIDA = {
   vidas: 4, // renascimentos de cada um na fogueira por corrida (André 2026-12-07)
   areaMob: 30, longeMob: 7, reforco: 2, // espaço: m² do salão para cada monstro de uma vez; m longe do time ao nascer; quantos vêm por reforço (André 2026-12-07)
   esvazia: 60, // s sem ninguém do time lá dentro: a corrida acaba
-  sair: 60, // s depois do chefe: todos voltam para a boca
+  sair: 20, // s depois de abrir o baú do chefe: o selo leva para fora, com contagem na tela (André 2026-12-14: "10, 15, 20 segundos... depois de abrir o baú, pra ninguém perder"; era 60 s para todos depois do chefe)
   sairBau: 600, // s: com baú ainda fechado, espera até isso (André 2026-12-09: baú de verdade na sala do chefe, abre quando quiser); abriu o último, volta a contar sair
   bauPerto: 4, // m do baú para abrir
+  chefeMin: 0.75, // parte dos monstros das ondas que o time precisa matar para o chefe nascer, com contador na tela (André 2026-12-14: "senão a gente passa direto correndo e mata o boss só... 70%, 80%")
   sairLivre: 10, // m: botão Sair da dungeon só sem monstro vivo até aqui (app: main.gd SAIR_DG_LIVRE)
   corpo: 4,
   pity: 0.01, // +1 ponto por corrida sem a relíquia mais alta da dungeon (zera quando ela sai)

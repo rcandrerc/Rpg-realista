@@ -1,6 +1,6 @@
 // Dungeons de Aethra, fase 2 (André 2026-12-03): TODA dungeon de gruta (DUNGEONS menos a Fenda) passa pelo mesmo
 // roteiro: debaixo da terra (rocha por cima, nada no mar), chão em todo salão e corredor, rampa da boca andável, o selo
-// pega o material, a corrida anda salão a salão pelo caminho principal até o chefe e o baú sai.
+// pega o passe (feito na bancada), a corrida anda salão a salão pelo caminho principal até o chefe e o baú sai.
 // Uso: node ferramentas/testes/dungeon-grutas.mjs
 import { Simulacao, MAPA_CLAREIRA, CORRIDA, DUNGEONS, ITENS, BOSSES_MUNDO } from '../../shared/index.js';
 import { noTunel } from '../../shared/caverna.js';
@@ -56,9 +56,13 @@ for (const G of DUNGEONS.slice(1)) {
   const p = T.amostras.reduce((m, q) => Math.abs(q.s - (G.porta - 1)) < Math.abs(m.s - (G.porta - 1)) ? q : m);
   for (const j of [a, b]) Object.assign(j, { x: p.x, z: p.z, y: p.y, chao: true });
   for (const [k, n] of Object.entries(G.passe.usa)) a.prog.mochila[a.prog.mochila.indexOf(null)] = { k, n };
+  s.item('A', { acao: 'usar_passe' });
+  ok(!s.corridaDe(a) && !a.caverna, `${nome}: só com o material o selo não abre (passe sai na bancada, André 2026-12-14)`);
+  for (const [k] of Object.entries(G.passe.usa)) { const i = a.prog.mochila.findIndex((o) => o?.k === k); if (i >= 0) a.prog.mochila[i] = null; }
+  a.prog.mochila[a.prog.mochila.indexOf(null)] = { k: G.passe.k, n: 1 };
   s.item('A', { acao: 'usar_passe' }); s.item('B', { acao: 'usar_passe' });
   const C = s.corridaDe(a);
-  ok(C?.def === G && !!b.caverna && Object.keys(G.passe.usa).every((k) => !a.prog.mochila.some((o) => o?.k === k)), `${nome}: o selo pegou o material e o time entrou`);
+  ok(C?.def === G && !!b.caverna && !a.prog.mochila.some((o) => o?.k === G.passe.k), `${nome}: o selo pegou o passe e o time entrou`);
   for (let t = 0; t < 40; t++) s.passo(0.05);
   ok(!!a.caverna, `${nome}: na frente do selo a entrada vale`);
   if (D.poco) { // D4: o poço leva o time (e volta pela corda)

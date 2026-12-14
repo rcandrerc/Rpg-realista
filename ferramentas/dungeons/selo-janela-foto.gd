@@ -80,6 +80,49 @@ func achar_rotulo(no: Node, texto: String) -> bool:
 			return true
 	return false
 
+# o botão do selo na tela tem que abrir a janela (o botão visível e o toque sem efeito é o defeito)
+func reabrir(id: String, D: Dictionary, quando: String) -> void:
+	var A := tunel_de(D)
+	por(amostra(A, float(D.porta) - 2.0), amostra(A, float(D.porta) + 1.0))
+	var viu := false
+	for i in 240:
+		await esperar(1)
+		if botao_selo():
+			viu = true
+			break
+	await esperar(30)
+	ok(viu, "%s (%s): o botão do selo aparece" % [id, quando])
+	var lista: Array = [m.caverna] + m.cavernas_mundo
+	for c in lista:
+		if c != null and c.selo_perto:
+			print("  selo perto: ", c.id, " dist ", c._distancia(m.heroi.position), " aberto ", m.mov.selo_aberto)
+	if m.menu.raiz.visible:
+		m.menu.fechar()
+	await toque_no_selo()
+	var j = m.menu._selo_j
+	ok(j != null and is_instance_valid(j) and achar_rotulo(j, str(D.nome)), "%s (%s): o toque no botão abre a janela desta dungeon" % [id, quando])
+	await foto("selo-%s-%s" % [id, quando.replace(" ", "-")])
+	m.menu.fechar_selo()
+
+# toque de verdade no botão do selo (como no celular: ScreenTouch, e o Godot ainda solta o clique de mouse emulado do mesmo
+# dedo). André 2026-12-14 19h: "quando eu chego lá para clicar o botão... o menu não aparece mais": o mesmo toque caía no
+# fundo escuro da janela recém-aberta e fechava na hora. Chamar m._tentar("selo") direto não pegava isso.
+func toque_no_selo() -> void:
+	var b: Dictionary = m.hud.botao("selo")
+	var p: Vector2 = m.hud._centro(b)
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.position = p
+	t.pressed = true
+	Input.parse_input_event(t)
+	await esperar(2)
+	var t2 := InputEventScreenTouch.new()
+	t2.index = 0
+	t2.position = p
+	t2.pressed = false
+	Input.parse_input_event(t2)
+	await esperar(10)
+
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)
 	m = load("res://main.tscn").instantiate()
@@ -120,8 +163,7 @@ func _initialize() -> void:
 		await esperar(150) # o aviso de "saiu da área inicial" do teleporte some antes da foto
 		if m.menu.raiz.visible: # janela que abriu sozinha (ex.: "Funde o seu clã") não entra na foto
 			m.menu.fechar()
-		m._tentar("selo")
-		await esperar(10)
+		await toque_no_selo()
 		var j: Control = m.menu._selo_j
 		ok(j != null and is_instance_valid(j), "%s: o botão do selo abre a janela" % id)
 		ok(achar_rotulo(j, str(D.nome)), "%s: a janela é desta dungeon (%s)" % [id, D.nome])
@@ -147,5 +189,14 @@ func _initialize() -> void:
 		ok(m.P.contar(str(D.passe)) == tem_antes - 1, "gastou um passe (%d -> %d)" % [tem_antes, m.P.contar(str(D.passe))])
 		await foto("selo-cristal-dentro")
 		m.rede("sair_dg")
-		await esperar(120)
+		await esperar(180)
+		# saiu pelo botão Sair: de volta no selo, o botão do selo abre a janela de novo (André 2026-12-14: "não aparece mais")
+		var hp2: Vector3 = m.heroi.position
+		print("  depois de sair: ", hp2, " selo_aberto ", m.mov.selo_aberto, " na_dungeon ", m.mov.na_dungeon(hp2.x, hp2.z, hp2.y))
+		await reabrir(id, D, "depois de sair da dungeon")
+	# teleporte (totem) de uma gruta para outra longe: a janela abre a do lugar novo
+	for id2 in ["montanha", "cristal"]:
+		for g in T.dungeons:
+			if str(g.id) == id2:
+				await reabrir(id2, g, "depois de teleporte")
 	quit(1 if falhas > 0 else 0)
