@@ -2732,9 +2732,13 @@ func montar_cla() -> void:
 	# cofre: depositar e sacar
 	var lc := HBoxContainer.new()
 	lc.add_theme_constant_override("separation", 6)
-	for v in C.get("dep", [100, 1000]):
-		lc.add_child(botao("+%d" % int(v), func(): rede("cla", {"acao": "depositar", "ouro": int(v)}), 14))
-	lc.add_child(botao("Sacar 100", func(): rede("cla", {"acao": "sacar", "ouro": 100}), 14))
+	# André 2026-12-14: no lugar dos botões +100/+1000/+10000 e Sacar 100, só Depositar e Sacar; cada um abre um balãozinho para digitar o valor exato
+	var b_dep := botao("Depositar", func(): pedir_ouro("Depositar", int(P_menu.prog.get("ouro", 0)), "Ouro na bolsa", func(n: int): rede("cla", {"acao": "depositar", "ouro": n})), 15, true)
+	var b_sac := botao("Sacar", func(): pedir_ouro("Sacar", int(C.get("cofre", 0)), "Ouro no cofre", func(n: int): rede("cla", {"acao": "sacar", "ouro": n})), 15)
+	for b in [b_dep, b_sac]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 44)
+		lc.add_child(b)
 	conteudo.add_child(lc)
 	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
 	if C.get("sobe") is Dictionary:
@@ -7765,6 +7769,67 @@ func pedir_qtd(it: Dictionary, maximo: int, verbo: String, feito: Callable, prec
 		mais.disabled = _qtd >= _qtd_max
 	_confirma.set_meta("mostrar", mostrar)
 	mostrar.call()
+
+# balãozinho para digitar o valor exato de ouro (cofre do clã: Depositar e Sacar). O servidor limita ao que existe.
+func pedir_ouro(verbo: String, maximo: int, legenda: String, feito: Callable) -> void:
+	if _so_olhando():
+		return
+	fechar_confirma()
+	_confirma = Control.new()
+	_confirma.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_confirma)
+	var escuro := ColorRect.new()
+	escuro.color = Color(0, 0, 0, 0.5)
+	escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	escuro.gui_input.connect(func(ev): if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed): fechar_confirma())
+	_confirma.add_child(escuro)
+	var cx := PanelContainer.new()
+	cx.add_theme_stylebox_override("panel", caixa(FUNDO, OURO.darkened(0.25), 2, 10, 16))
+	cx.set_anchors_preset(Control.PRESET_CENTER)
+	cx.custom_minimum_size = Vector2(420, 0)
+	cx.position = Vector2(-210, -110)
+	_confirma.add_child(cx)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	cx.add_child(col)
+	col.add_child(rotulo(Idioma.frase(verbo + " ouro"), 18, OURO_CLARO))
+	col.add_child(rotulo("%s: %d" % [Idioma.frase(legenda), maximo], 13, APAGADO))
+	var campo := LineEdit.new()
+	campo.placeholder_text = Idioma.frase("Quanto?")
+	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	campo.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	campo.max_length = 9
+	campo.custom_minimum_size = Vector2(0, 56)
+	campo.add_theme_font_size_override("font_size", 28)
+	campo.add_theme_color_override("font_color", OURO_CLARO)
+	campo.add_theme_stylebox_override("normal", caixa(Color(0.04, 0.035, 0.03, 1), OURO, 1, 8, 6))
+	campo.add_theme_stylebox_override("focus", caixa(Color(0.04, 0.035, 0.03, 1), OURO_CLARO, 2, 8, 6))
+	col.add_child(campo)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	col.add_child(linha)
+	var nao := botao("Cancelar", fechar_confirma, 15)
+	nao.custom_minimum_size = Vector2(110, 48)
+	linha.add_child(nao)
+	var tudo := botao("Tudo", func(): campo.text = str(maximo); campo.text_changed.emit(campo.text), 15)
+	tudo.custom_minimum_size = Vector2(90, 48)
+	linha.add_child(tudo)
+	var ok := botao(verbo, func():
+		var t := campo.text.strip_edges()
+		if not t.is_valid_int() or int(t) <= 0:
+			return
+		var n := mini(int(t), maxi(maximo, 1))
+		fechar_confirma()
+		feito.call(n), 16, true)
+	ok.custom_minimum_size = Vector2(0, 48)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha.add_child(ok)
+	campo.text_submitted.connect(func(_t): ok.pressed.emit())
+	campo.text_changed.connect(func(t: String):
+		var v := t.strip_edges()
+		ok.disabled = not (v.is_valid_int() and int(v) > 0 and maximo > 0))
+	ok.disabled = true
+	campo.call_deferred("grab_focus")
 
 # − / + que repetem enquanto o dedo segura (começa de 1 em 1, depois de 5 em 5 e de 10 em 10)
 func botao_repete(t: String, sinal: int) -> Button:
