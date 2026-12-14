@@ -40,7 +40,7 @@ dono.prog.mochila[0] = { k: 'lenha', n: 7 };
 const ouro0 = dono.prog.ouro, amz0 = a.amizade;
 s.eventos = []; s.conversaAmiga('andre', { acao: 'dar' });
 const sobrou = dono.prog.mochila.filter((o) => o?.k === 'lenha').reduce((t, o) => t + o.n, 0);
-ok(sobrou === 2 && a.pedido === null && a.amizade === amz0 + 1, 'Dar: 5 lenha saíram, pedido cumprido, amizade +1');
+ok(sobrou === 2 && a.pedido === null && a.amizade === amz0, 'Dar: 5 lenha saíram, pedido cumprido, amizade não muda');
 ok(dono.prog.ouro > ouro0 || dono.prog.mochila.some((o) => o && AMIGA.plantas.includes(o.k)), 'ela pagou de volta (ouro ou colheita)');
 // troca com ela: qualquer jogador pede (André 2026-11-14); ela responde (troca ou "tô com outra pessoa")
 s.troca('outro', { acao: 'pedir', com: AMIGA.id });
@@ -182,7 +182,7 @@ ok(falas.length === 1 && falas[0].c === AMIGA.conta && falas[0].alvo === d.conta
   const amz = c.amizade | 0; chat('é presente'); esp(2);
   ok(c.troca.of[c.id].ouro === 0 && c.troca.of[c.id].tranca, '"é presente": ela tira o ouro');
   s4.troca('andre', { acao: 'trancar', v: true }); s4.troca('andre', { acao: 'confirmar' }); esp(2);
-  ok(!c.troca && contar(cp.mochila, 'barra_ferro') === 6 && c.amizade === amz + 1, 'presente recebido: amizade +1 (as 2 barras somam às 4 da reserva)');
+  ok(!c.troca && contar(cp.mochila, 'barra_ferro') === 6 && c.amizade === amz, 'presente recebido: amizade não muda (as 2 barras somam às 4 da reserva)');
   // fora da troca, de longe: "tem cenoura?" -> ela oferece com preço; ao abrir a troca já vai pra mesa e o preço sugerido aparece
   Object.assign(d, { x: c.x + 20, z: c.z }); fala.length = 0; c.ia.trocaT = null;
   ok(s4.assuntoAmiga('tem cenoura?') === 'pedirItem', '"tem cenoura?" vira pedido de item quando ela tem');

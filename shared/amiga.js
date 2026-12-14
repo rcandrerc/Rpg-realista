@@ -395,38 +395,7 @@ export const Amiga = {
     if (a.amizades?.[j.conta] != null) return a.amizades[j.conta] | 0;
     return a.amizadeAntiga != null && j.testador ? a.amizadeAntiga | 0 : 0;
   },
-  // sobe a amizade de quem está na sala (André 2026-11-14: "subir interagindo de qq forma"). Teto AMIGA.amizade.max (quem já
-  // passou do teto não perde nada). diario = conta no limite do dia (conversa, caça, coleta, chefe); presente e pedido não.
-  // Devolve quanto subiu.
-  ganharAmizadeAmiga(j, n, diario = true) {
-    const a = this.amiga, Z = this.AMIGA.amizade; if (!a || !j || j.bot || !j.conta || n <= 0) return 0;
-    const atual = this.amizadeAmiga(j);
-    if (diario) {
-      const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10), m = (a.amizadeDia ||= {});
-      const hoje = m[j.conta]?.[0] === dia ? m[j.conta][1] | 0 : 0;
-      n = Math.min(n, Z.porDia - hoje);
-      if (n <= 0) return 0;
-      m[j.conta] = [dia, hoje + n];
-    }
-    const novo = Math.max(atual, Math.min(Z.max, atual + n)), subiu = novo - atual;
-    if (!subiu) return 0;
-    if (j.conta === a.donoConta) a.amizade = novo; else (a.amizades ||= {})[j.conta] = novo;
-    if (j.testador && j.conta !== a.donoConta) a.amizadeAntiga = null; // a antiga (do André) já foi para a conta dele
-    this.evento({ t: 'aviso', para: j.id, texto: Z.aviso.replace('{nome}', this.AMIGA.nome).replace('{n}', subiu) });
-    this.guardarAmiga();
-    return subiu;
-  },
-  // monstro morto (simulacao.js): quem do time dela estava junto conta para a amizade (AMIGA.amizade.caca e .chefe)
-  cacaJuntosAmiga(ganham, c) {
-    const a = this.amiga, Z = this.AMIGA.amizade; if (!a || !a.time || !ganham.has(a)) return;
-    const chefe = c.tipo === 'chefe' || !!TIPOS_INIMIGO[c.tipo]?.chefe || !!c.bm, cont = (a.ia.cacaJuntos ||= {});
-    for (const j of ganham) {
-      if (j === a || j.bot || !j.conta || j.time !== a.time) continue;
-      if (chefe) { this.ganharAmizadeAmiga(j, Z.chefe); continue; }
-      cont[j.conta] = (cont[j.conta] || 0) + 1;
-      if (cont[j.conta] >= Z.caca) { cont[j.conta] = 0; this.ganharAmizadeAmiga(j, 1); }
-    }
-  },
+  // (André 2026-12-14: o ganho de amizade e o aviso '+1' foram removidos; só existe reputação com líderes de clãs aliados)
   mudarDonoAmiga(id) {
     const a = this.amiga, j = this.jogadores.get(id); if (!a || !j) return;
     const amizade = this.amizadeAmiga(j);
@@ -1487,7 +1456,6 @@ export const Amiga = {
         }
         if (!paga) { const ouro = Math.max(5, (ITENS[p.k].venda || 2) * p.n * 2); j.prog.ouro += ouro; paga = `${ouro} de ouro`; }
         a.pedido = null;
-        this.ganharAmizadeAmiga(j, 1, false);
         this.guardarAmiga();
         this.avisarProg(j);
         return diga(sorteia(F.obrigada).replace('{paga}', paga));
@@ -3774,7 +3742,6 @@ export const Amiga = {
     for (const [conta, d] of Object.entries(a.ia.diario)) {
       const pronto = d.novas >= M.minimo && (conta === forcar || d.novas >= M.cheia || this.tempo - d.ultima >= M.pausa);
       if (!pronto || d.pensando) continue;
-      if ((d.falas | 0) >= this.AMIGA.amizade.conversa) this.ganharAmizadeAmiga(this.jogadores.get(d.id), 1); // uma conversa de verdade
       d.falas = 0;
       d.novas = 0; d.pensando = true;
       const dados = { amigo: this.AMIGA.id, nomeAmigo: this.AMIGA.nome, genero: this.AMIGA.genero || 'f', conta, nome: d.nome, memoria: [...(a.memorias?.[conta] || [])], fatos: [...(a.fatos?.[conta] || [])], regras: { ...(a.regras?.[conta] || {}) }, conversa: [...((a.ia.conversas || {})[conta] || [])] };
@@ -4120,9 +4087,9 @@ export const Amiga = {
     // o que ela pediu chegou pela troca (André 2026-11-13: sem botão Dar, entrega como para um jogador)
     const p = a.pedido, veio = p ? ele.itens.reduce((s, e) => { const it = itemValido(JSON.parse(e.chave)); return s + (it?.k === p.k ? e.n : 0); }, 0) : 0;
     const quem = this.jogadores.get(T.a === a.id ? T.b : T.a);
-    if (p && veio >= p.n) { a.pedido = null; this.ganharAmizadeAmiga(quem, 1, false); }
+    if (p && veio >= p.n) a.pedido = null;
     if (a.ia.encomenda?.pronta && quem && a.ia.encomenda.conta === quem.conta && eu.itens.length) a.ia.encomenda = null; // entregue
-    if (presente) { this.ganharAmizadeAmiga(quem, 1, false); this.falarAmiga(this.AMIGA.falasTroca.obrigada); } else this.falarAmiga(sorteia(this.AMIGA.falasTroca.feita));
+    if (presente) { this.falarAmiga(this.AMIGA.falasTroca.obrigada); } else this.falarAmiga(sorteia(this.AMIGA.falasTroca.feita));
     a.ia.trocaT = null; a.ia.trocaViu = null;
     const vestiu = this.vestirMelhorAmiga(a); // ganhou peça melhor: veste na hora
     if (vestiu.length) { this.aplicarStatus(a); this.falarAmiga(this.AMIGA.falasEquip.vestiu.replace('{item}', vestiu.join(' e '))); }
@@ -4203,7 +4170,6 @@ export const Amiga = {
   dividirColetaAmiga(a, fim = false) {
     const ia = a.ia, C = this.AMIGA.coleta, F = this.AMIGA.falasColeta, dono = this.jogadores.get(this.amigaDono);
     const g = this.ganhoColetaAmiga(a), pct = Math.min(C.presenteMax, C.presente + (a.amizade | 0) * C.porAmizade), dados = [];
-    if (dono && Object.values(g).reduce((t, n) => t + n, 0) >= C.dividir) this.ganharAmizadeAmiga(dono, 1); // uma rodada de coleta juntos
     for (const [k, n] of Object.entries(g)) {
       let dar = Math.round(n * pct);
       if (dono && dar > 0) {

@@ -4189,7 +4189,7 @@ export const AMIGA = {
   // amizade (André 2026-11-14: "deveria subir interagindo de qq forma"): teto 10. Presente (troca sem nada dela na mesa) e o
   // pedido entregue: +1 cada, fora do limite do dia. Conversa (pelo menos 'conversa' falas dele), 'caca' monstros mortos
   // juntos no time, uma rodada de coleta junto (coleta.dividir itens) e chefe vencido junto ('chefe'): até 'porDia' por dia.
-  amizade: { max: 10, porDia: 5, conversa: 4, caca: 20, chefe: 2, aviso: '{nome}: amizade +{n}' },
+  amizade: { max: 10, porDia: 5, conversa: 4, caca: 20, chefe: 2 },
   // Lista de amigos conquistada (André 2026-11-16): a pessoa pede (tocando no NPC ou pela busca) e ele decide. Chance de
   // aceitar = base + amizade x porAmizade (amizade 4 já aceita sempre). Ocupado (lutando, caçando, no time de outro): pede
   // para esperar 'esperaOcupada' s; sem clima: 'esperaRecusa' s. Falas neutras (valem para a Cecília e o Dario).
