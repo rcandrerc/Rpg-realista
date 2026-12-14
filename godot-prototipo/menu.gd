@@ -1884,26 +1884,22 @@ func perguntar_selo(cs) -> void:
 	for b in info.get("bau", []):
 		grade.add_child(_selo_drop(b))
 	col.add_child(_selo_sep())
-	# o passe: tenho / preciso; nas grutas o selo aceita o material dele na hora (shared/simulacao.js usar_passe)
+	# o passe: tenho / preciso. Só com o passe pronto (André 2026-12-14, remoção aprovada): o selo não troca mais o
+	# material na hora; o passe sai na bancada de trabalho (shared/simulacao.js fazerPasseMesa)
 	col.add_child(rotulo("Passe", 17, OURO))
 	var tem: int = P.contar(str(D.passe))
 	var lp := HBoxContainer.new()
 	lp.add_theme_constant_override("separation", 10)
 	col.add_child(lp)
 	lp.add_child(icone_material(str(D.passe), tem, 1))
-	var mat_ok: bool = not D.get("gaspar", false) and not D.get("usa", {}).is_empty()
-	var usa: Dictionary = D.get("usa", {})
-	for k in usa:
-		mat_ok = mat_ok and P.contar(str(k)) >= int(usa[k])
 	var pn := rotulo("Você tem %d" % tem, 15, VERDE if tem > 0 else Color("e0806a"))
 	pn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lp.add_child(pn)
-	if not D.get("gaspar", false) and not usa.is_empty(): # sem o passe, o selo troca o material na hora
-		var ou := rotulo("ou", 15, APAGADO)
-		ou.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lp.add_child(ou)
-		for k in usa:
-			lp.add_child(icone_material(str(k), P.contar(str(k)), int(usa[k])))
+	if tem < 1:
+		var onde := rotulo("Faça o passe numa bancada de trabalho.", 14, APAGADO)
+		onde.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		onde.custom_minimum_size = Vector2(larg - 30.0, 0)
+		col.add_child(onde)
 	var nota := rotulo("Só o líder do time paga o passe. Quem está no time entra junto.", 13, APAGADO)
 	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nota.custom_minimum_size = Vector2(larg - 30.0, 0)
@@ -1913,7 +1909,7 @@ func perguntar_selo(cs) -> void:
 	linha.add_theme_constant_override("separation", 10)
 	col.add_child(linha)
 	linha.add_child(botao("Agora não", fechar_selo, 16))
-	var txt := "Usar passe e entrar" if tem > 0 else ("Usar material e entrar" if mat_ok else "Entrar na dungeon")
+	var txt := "Usar passe e entrar" if tem > 0 else "Entrar na dungeon"
 	linha.add_child(botao(txt, func():
 		fechar_selo()
 		cs.usar_passe(), 16, true))
