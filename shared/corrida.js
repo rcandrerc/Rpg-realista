@@ -87,7 +87,8 @@ export const Corrida = {
     j.cliente = null; j.orcT = null; j._dgOk = { x: p.x, y: p.y, z: p.z };
     j.corrida = C.id;
     if (!j.caverna) { j.caverna = { desde: this.tempo }; this.evento({ t: 'caverna', id: j.id, aberta: true }); }
-    if (j.ia) { j.ia.viagem = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
+    // recruta com recado do clã (Esvaziar bags) largava o time no meio da dungeon e ia ao Baú (robô de cenário 14/12): entra, larga o recado
+    if (j.ia) { j.ia.viagem = null; j.ia.esvaziar = null; j.ia.destrava = { x: p.x, z: p.z, t: this.tempo }; }
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(p.x), y: r2(p.y), z: r2(p.z), poco: 1, dg: C.dg }); // poco: a altura do servidor; dg: o app mostra a tela de entrada
   },
   // pode entrar no time? (grupo de até 4, contando os recrutas)

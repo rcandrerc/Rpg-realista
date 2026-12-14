@@ -92,7 +92,7 @@ const LACOS := ["parada", "parada_solta", "parada_solta_m", "parada_maleta", "pa
 const BANDO := []
 const NOME_TIPO := {"puglin": "Puglin", "imp": "Imp", "chefe": "Imp Chefe", "lobo": "Lobo", "golem": "Golem de Magma", "maw": "Maw", "warrok": "Warrok", "tita": "Titã", "dragao": "Dragão", "golem_pedra": "Golem de Pedra", "golem_lider": "Golem de Magma Líder"}
 # o lobo (modelos/lobo.glb, feito por IA) era montaria de teste e virou bicho de caça (pedido do André 2026-11-03)
-const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "golemlava", "maw": "maw", "warrok": "warrok", "tita": "tita", "dragao": "dragao", "golem_pedra": "golempedra", "golem_lider": "golemlava"}
+const MODELO_TIPO := {"puglin": "puglin", "imp": "imp", "chefe": "imp", "lobo": "lobo", "golem": "golemlava", "maw": "lagarto", "warrok": "warrok", "tita": "tita", "dragao": "dragao", "golem_pedra": "golempedra", "golem_lider": "golemlava"}
 # NPCs: lugar e função vêm do servidor (dados/mundo.json); aqui só o modelo de cada um
 const MODELO_NPC := {"lider": "fumiriya", "curandeira": "shino", "comerciante": "vivi", "andarilho": "vita", "ferreiro": "cabelo_m", "reset": "cabelo_m",
 	"m_lenha": "cabelo_m", "m_pedra": "cabelo_m", "m_metal": "cabelo_m", "m_horta": "vivi", "m_peixe": "cabelo_m", "m_couro": "cabelo_m", # mercadores de pack (FASE 1)
@@ -2121,6 +2121,9 @@ const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.8
 	# rachaduras de lava acendem pela textura de brilho. Mais alto que o Pumpkinhulk (cabeça espetada): nome e barra sobem.
 	"golemlava": {"alto": 2.8, "contorno": 0.02, "olho": "ffd34a", "brilho": 1.6},
 	# Golem de Pedra (André 2026-12-14, Clareira dos Golens): o "monstro de pedra" do Tripo, sem rabo, pesos do rig do Tripo
+	# Lagarto guerreiro (André 2026-12-14): o Reptilian Warrior do Tripo no lugar do Maw (tipo maw, Mandíbula Velha e Mãe-Maw),
+	# esqueleto Mixamo com juntas e pesos do rig do Tripo (ferramentas/lagarto), animações do Maw; contorno fino como o golem de pedra
+	"lagarto": {"alto": 2.75, "contorno": 0.012, "olho": "ffa030"},
 	"golempedra": {"alto": 2.6, "contorno": 0.012, "olho": "ffc040"}, # contorno fino (André: o grosso parecia "desenho chapado")
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
 	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
