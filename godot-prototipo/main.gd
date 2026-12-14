@@ -2082,7 +2082,7 @@ const MIXAMO := {"warrok": {"alto": 2.55, "contorno": 0.02}, "maw": {"alto": 2.8
 	# rachaduras de lava acendem pela textura de brilho. Mais alto que o Pumpkinhulk (cabeça espetada): nome e barra sobem.
 	"golemlava": {"alto": 2.8, "contorno": 0.02, "olho": "ffd34a", "brilho": 1.6},
 	# bosses de mundo com modelo próprio (André 2026-11-11): Titã do Quimera e dragão da Quaternius (client/exportar-godot/bosses-modelos.js)
-	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.015, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho
+	"tita": {"alto": 2.4, "contorno": 0.02, "olho": "ffa31a", "brilho": 2.2}, "dragao": {"alto": 2.2, "contorno": 0.008, "olho": "ffd34a", "brilho": 1.6}} # dragão do Tripo (2026-12-14): o fogo do corpo acende pela textura de brilho; contorno fino (André: parecia "desenho chapado")
 const CHEFES := ["chefe", "warrok", "tita", "dragao"] # chefe: não voa longe, não é puxado, sofre metade do controle (TIPOS_INIMIGO.chefe)
 var _shader_monstro: Shader
 func estilo_mixamo(no: Node3D, cfg: Dictionary) -> void:
