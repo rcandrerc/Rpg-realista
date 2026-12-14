@@ -25,10 +25,11 @@ static var _prontas := {} # instance id da original -> [WeakRef original, WeakRe
 # NPCs que aparecem): toda leitura da malha na placa de vídeo (conferir se precisa, a chave, as listas para montar) faz
 # a linha do jogo esperar a linha do desenho terminar o quadro (malhas.gd). Agora o pedido só põe na fila, e conferir,
 # gerar e montar vão todos para a linha de fundo; no quadro só troca a malha pronta.
-static func pedir(raiz: Node) -> void:
+# malhas: a lista do find_children de quem chama (FPS parte 42: a mesma que ele faria aqui)
+static func pedir(raiz: Node, malhas: Array = []) -> void:
 	if not ligado or raiz == null:
 		return
-	for mi: MeshInstance3D in raiz.find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in (malhas if not malhas.is_empty() else raiz.find_children("*", "MeshInstance3D", true, false)):
 		pedir_malha(mi)
 
 # uma malha só (a armadura juntada de junta_pecas.gd nasce depois do pedir do corpo)

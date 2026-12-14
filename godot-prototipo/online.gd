@@ -2055,26 +2055,35 @@ func _aplicar_detalhe(o: Dictionary, nivel: int) -> void:
 	var antes := int(o.get("lod", -1))
 	o.lod = nivel
 	var cheio := nivel == 2
+	# FPS parte 42 (14/12, PC com 8 bots andando perto: ~4 trocas de sombra por segundo, ~0,5 ms cada): uma lista das
+	# malhas só, para tudo abaixo (antes eram até 5 find_children numa troca), feita depois da mancha (a npc_simples a
+	# põe de novo: já existe, não muda nada) e antes do resto, que não põe nem tira malha. A npc_simples não põe o
+	# lod_bias: ele vai logo abaixo, em todas (antes ia duas vezes, a primeira trocada no mesmo quadro).
+	var malhas: Array = []
 	if antes == -1 or (antes == 2) != cheio:
+		m._mancha(o.no, not cheio)
+		malhas = o.no.find_children("*", "MeshInstance3D", true, false)
 		if cheio:
-			m.sem_contornos(o.no, false)
-		m.npc_simples(o.no, not cheio)
+			m.sem_contornos(o.no, false, malhas)
+		m.npc_simples(o.no, not cheio, malhas, false)
 		if not cheio and m.grafico and m.grafico.corpos() >= 1:
-			m.sem_contornos(o.no, true)
+			m.sem_contornos(o.no, true, malhas)
 		for mo in o.get("molas", []):
 			if is_instance_valid(mo):
 				mo.active = cheio
+	else:
+		malhas = o.no.find_children("*", "MeshInstance3D", true, false) # a armadura juntada nasce depois (junta_pecas.gd)
 	o.anim_passo = [3, 2, 1][nivel]
 	# malha mais simples mais cedo (o LOD automático do Godot) para quem não está entre os mais perto
-	if antes == -1 or not o.has("malhas"):
-		o.malhas = o.no.find_children("*", "MeshInstance3D", true, false)
-		m.LodMalha.pedir(o.no) # roupa, cabelo e corpo montados no jogo ganham LOD (lod_malha.gd)
-		m.pecinhas_de_perto(o.no) # olhos, cílios, fivelas: só desenhados de perto
-	else:
-		o.malhas = o.no.find_children("*", "MeshInstance3D", true, false) # a armadura juntada nasce depois (junta_pecas.gd)
-	for mi in o.malhas:
+	var primeira: bool = antes == -1 or not o.has("malhas")
+	o.malhas = malhas
+	if primeira:
+		m.LodMalha.pedir(o.no, malhas) # roupa, cabelo e corpo montados no jogo ganham LOD (lod_malha.gd)
+		m.pecinhas_de_perto(o.no, malhas) # olhos, cílios, fivelas: só desenhados de perto
+	var b: float = [0.2, 0.4, 0.8][nivel]
+	for mi in malhas:
 		if is_instance_valid(mi):
-			mi.lod_bias = [0.2, 0.4, 0.8][nivel]
+			mi.lod_bias = b
 	m.anim_espacada(o.anim, o.esq, not cheio)
 	o.anim_acc = 0.0
 
