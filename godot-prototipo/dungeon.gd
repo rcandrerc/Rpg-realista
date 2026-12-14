@@ -158,10 +158,20 @@ func _dentro_ou_no_selo(hp: Vector3) -> bool:
 	return _selo_xz.distance_to(Vector2(hp.x, hp.z)) < SELO_PERTO + (SELO_FOLGA if ativa else 0.0)
 
 # a tela de entrada (mundo_dungeon.gd) espera isto: o labirinto perto do herói já montado
+# FPS parte 40 (14/12): e a lista de pedaços feita com o herói ali (_lista_aqui). A lista é refeita a cada 0,3 s
+# (_escolher). Logo depois do passe o herói aparece no salão 1, longe do selo, mas a lista ainda é a do selo, com a fila
+# vazia: se o quadro depois do selo demorava (o de esconder o mundo de cima), a tela clareava antes de a lista andar e o
+# salão 1 ia aparecendo pedaço por pedaço (teste da dungeon no PC: tela clara em 0,8 s com 104 pedaços na fila)
 func pronto() -> bool:
-	return ativa and _fila.is_empty() and not _pedacos.is_empty()
+	return ativa and _fila.is_empty() and not _pedacos.is_empty() and _lista_aqui()
+
+var _hp_lista := Vector3(INF, INF, INF) # onde o herói estava na última _escolher
+func _lista_aqui() -> bool:
+	var hp: Vector3 = m.heroi.position
+	return Vector2(hp.x - _hp_lista.x, hp.z - _hp_lista.z).length() < PEDACO * float(D.passo) * 0.5
 
 func _escolher(hp: Vector3) -> void:
+	_hp_lista = hp
 	var ps: float = float(D.passo) * PEDACO
 	var ni := int(ceil(float(D.nx) / PEDACO))
 	var nj := int(ceil(float(D.nz) / PEDACO))
