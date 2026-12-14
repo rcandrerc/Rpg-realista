@@ -232,6 +232,10 @@ func _process_modification() -> void:
 	_mat.set_shader_parameter("grade", g)
 	tempo_us = Time.get_ticks_usec() - t0
 	_ms_acum += tempo_us / 1000.0
+	# FPS parte 37: o pano roda na fila do quadro (atualização do esqueleto), fora do _process: soma em "fila:capa" (µs
+	# por quadro, lentidao.gd partes) para aparecer no resumo do celular
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").soma("fila:capa", tempo_us)
 
 var _M_ant := Transform3D()
 var _topo_ant := Vector3.ZERO

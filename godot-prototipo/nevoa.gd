@@ -64,11 +64,19 @@ func npc_apareceu(id: String) -> bool:
 	return true
 
 # a região (não recurso como pesca/lobo/forja) da lista de zonas: só ela abre por NEVOA_ABERTA (André 2026-12-03)
+# FPS parte 37: os ids das zonas ficam num dicionário montado uma vez (a lista não muda depois do _init); antes, cada
+# pergunta passava pelas ~14 zonas fazendo o texto do id de cada uma, e o liberado() pergunta isso (todo quadro para o
+# lobo, e o minimapa de cada zona a cada desenho). A resposta é a mesma
+var _zona_ids := {}
+var _zona_ids_de = null
 func _eh_zona(k: String) -> bool:
-	for Z in H.get("zonas", []):
-		if str(Z.get("id", "")) == k:
-			return true
-	return false
+	var zs = H.get("zonas", [])
+	if not is_same(_zona_ids_de, zs):
+		_zona_ids_de = zs
+		_zona_ids = {}
+		for Z in zs:
+			_zona_ids[str(Z.get("id", ""))] = true
+	return _zona_ids.has(k)
 
 func liberado(k: String, estrito := false) -> bool:
 	if not quem_libera.has(k):
