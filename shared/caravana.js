@@ -239,6 +239,11 @@ export const Caravana = {
       // fica atrás da parede, e a caravana inteira contava como perdida): com pack no carrinho parado, descarrega a pé dali
       { const B = K.empacou && K.fase === 'fim' && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
         if (B && dist(B, L) < 25 && cq?.chao && !cq.quebrado && (cq.packs || []).length) { K.fase = 'entregar'; K.empacou = false; K.ok = undefined; K.anda = null; } }
+      // 2026-12-14 (robôs de cenário na cópia do mundo real, Renata no Ônix): dirigindo a menos de 25 m do mercador de entrega,
+      // a vaga ficava atrás da parede e ele empacava 4 vezes (3 min parado) antes de descarregar a pé. Na 1ª vez que empaca ali
+      // já desce e entrega (o mesmo descarregar a pé de cima)
+      { const B = K.fase === 'ir' && L.veiculo === 'carrinho' && (K.anda?.n | 0) >= 1 && !L.morto && this.mercadoresPack().find((n) => n.id === K.B), cq = L.prog.carrinho;
+        if (B && dist(B, L) < 25 && cq && !cq.quebrado && (cq.packs || []).length) { this.pararAmiga?.(L); this.veiculo(L.id, { acao: 'descer' }); if (L.veiculo !== 'carrinho') { K.fase = 'entregar'; K.anda = null; } } }
       // 2026-12-09 (simulador, carrinho quebrado no PvP do lado do mercador de entrega): o líder via o carrinho vazio (os packs
       // caíram) e fechava a caravana como "entregue" sem pack nenhum; a missão falhava com "você não estava junto", mesmo com o
       // jogador ali consertando. Escolta da missão com o jogador ainda nela: espera o conserto (reputacao.js dá o aviso e o prazo)
