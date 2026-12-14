@@ -46,8 +46,11 @@ for (const barco of [true, false]) {
 // 5) dentro de uma dungeon que passa da beirada lá embaixo (André 2026-12-09, Forja Afundada sala 8: "teve gente que
 // sumiu"): o recruta fica na dungeon, não vai parar no mar 80 m acima
 {
-  const D = s.gradeDungeon('forja'), n = D.nos.find((o) => foraDaGrade(o.x, o.z));
-  ok(!!n, 'a Forja tem sala além da beirada do mundo (o caso do bug)');
+  // (André 2026-12-14: com as dungeons encurtadas nenhuma sala passa mais da beirada; sem o caso do bug, o teste usa a sala
+  // mais perto da beirada da Forja e confere a mesma regra, bot continua na dungeon. Se uma sala voltar a passar, vale o caso real.)
+  const D = s.gradeDungeon('forja'), alem = D.nos.find((o) => foraDaGrade(o.x, o.z));
+  const n = alem || D.nos.filter((o) => o.r > 0).sort((a, b) => Math.min(a.x - G.x0, x1 - a.x, a.z - G.z0, z1 - a.z) - Math.min(b.x - G.x0, x1 - b.x, b.z - G.z0, z1 - b.z))[0];
+  ok(!!n, alem ? 'a Forja tem sala além da beirada do mundo (o caso do bug)' : 'a Forja não tem mais sala além da beirada: usa a sala mais perto dela');
   if (n) {
     const c = s.pontoNoSalao(D, n, 0, 0.3);
     Object.assign(solto, { x: c.x, y: c.y, z: c.z, vy: 0, chao: true, veiculo: null, morto: false, caverna: 'forja' });
