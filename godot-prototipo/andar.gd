@@ -986,9 +986,24 @@ func _nevoa_a_frente(dir: float) -> bool:
 			return true
 	return false
 
+# há carrinho (ou outro móvel de T.moveis) bloqueando logo à frente? Só vale se o topo dele passa do degrau.
+func _carrinho_a_frente(dir: float) -> bool:
+	if T.moveis.is_empty():
+		return false
+	for d in [0.3, 0.6, 1.0]:
+		var h: float = T.movel_em(x + sin(dir) * d, z + cos(dir) * d)
+		if h > y + m.subida.degrau:
+			return true
+	return false
+
 func tentar_escalar(mx: float, mz: float, correr: bool, dt: float) -> void:
 	var dir := atan2(mx, mz)
 	if _nevoa_a_frente(dir): # borda da névoa (e pedra logo depois dela): não escala nem corre na parede
+		empurra = 0.0
+		return
+	# carrinho é sólido (André 2026-12-14: "não quero que fique escalando toda vez que encosta"): encostar nele só
+	# bloqueia, nem agarra, nem mini subida, nem corre na parede. Em cima dele se chega pulando (topo = chão).
+	if _carrinho_a_frente(dir):
 		empurra = 0.0
 		return
 	for e in m.escadas:
