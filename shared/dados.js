@@ -1505,7 +1505,9 @@ export const PRESENTE_TESTE = { rastreio: false };
 // Passes para testar as dungeons (André 2026-12-14: "me dá 50 passes de cada, porque aí eu posso testar à vontade as
 // dungeons"): só a conta dele (j.testador), uma vez por marca `v`: n de cada passe das 6 dungeons. Vai para a mochila;
 // o que não couber entra na próxima vez que ele entrar. v null desliga (os que já entraram ficam com ele).
-export const PRESENTE_PASSES = { v: '2026-12-14', n: 50 };
+// André 2026-12-14 18:50 ("era só uma vez"): o presente vinha de novo a cada entrada (a marca não era salva). Desligado (v null) e
+// a marca agora é salva (progresso.js presPasses). Os passes que ele já ganhou ficam com ele (pediu para não tirar).
+export const PRESENTE_PASSES = { v: null, n: 50 };
 // st: o que a peça soma no herói (vida, mana, defesa, critico, danoFisico, danoMagico), por raridade
 // André 2026-11-17: um atributo a mais por peça (capacete e botas: dano crítico em número; arma: chance de crítico;
 // capa: regeneração de mana; colar: dano %). Sobe com raridade e reforço (danoCritico sobe como o crítico, bonusCritico).

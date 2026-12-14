@@ -57,12 +57,20 @@ ok(contar('passe_caverna') === n0 && /Gaspar/.test(avisos()), 'sem k segue o cam
 // presente de 50 passes de cada para testar (André 2026-12-14): só a conta dele, uma vez
 {
   const { PRESENTE_PASSES } = await import('../../shared/dados.js');
+  const { progressoValido } = await import('../../shared/progresso.js');
+  ok(PRESENTE_PASSES.v === null, 'presente dos passes desligado (André 14/12: era só uma vez)');
+  PRESENTE_PASSES.v = 'teste'; // liga só aqui para conferir a regra
   const s2 = new Simulacao(MAPA_CLAREIRA);
   const a = s2.adicionarJogador('T', 'Yukmei', undefined, { testador: true });
   const c = (k) => a.prog.mochila.reduce((t, o) => t + (o?.k === k ? (o.n || 1) : 0), 0);
   ok(DUNGEONS.every((G) => c(G.passe.k) === PRESENTE_PASSES.n), `testador ganhou ${PRESENTE_PASSES.n} de cada passe`);
   s2.presentePasses(a);
   ok(DUNGEONS.every((G) => c(G.passe.k) === PRESENTE_PASSES.n), 'não ganha de novo');
+  // a marca sobrevive ao salvar e carregar (o bug: progressoValido jogava fora presPasses e o presente vinha a cada entrada)
+  const s3 = new Simulacao(MAPA_CLAREIRA);
+  const a2 = s3.adicionarJogador('T', 'Yukmei', undefined, { testador: true, progresso: JSON.parse(JSON.stringify(progressoValido(a.prog))) });
+  ok(DUNGEONS.every((G) => a2.prog.mochila.reduce((t, o) => t + (o?.k === G.passe.k ? (o.n || 1) : 0), 0) === PRESENTE_PASSES.n), 'saiu e entrou de novo: não ganha outra vez');
+  PRESENTE_PASSES.v = null;
   const b = s2.adicionarJogador('O', 'Outro');
   ok(DUNGEONS.every((G) => b.prog.mochila.every((o) => o?.k !== G.passe.k)), 'outra conta não ganha nada');
 }
