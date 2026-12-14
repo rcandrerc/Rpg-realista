@@ -9,7 +9,6 @@ import { pontoDoTunel } from '../../../shared/caverna.js';
 import { dormir, d2 } from '../cliente.mjs';
 import { botsDe, errosDesde } from '../relatorio.mjs';
 
-const raridadeDo = (nv) => (nv >= 90 ? 3 : nv >= 60 ? 2 : nv >= 30 ? 1 : 0); // a meta de progressão (Nv 100 Lendário)
 
 // caminho principal: salão 1 até o chefe, sem ramo nem laço
 function caminho(D, def, chefe) {
@@ -43,10 +42,10 @@ async function umaDungeon(robo, P, G, meus) {
   const onde = () => ({ x: Math.round(eu.x), z: Math.round(eu.z) });
   const nome = G.nome;
   // 1. nível, equipamento, passe, poções (atalho da cópia) e os recrutas no mesmo nível
-  // o robô joga pior que gente (sem esquiva nem posição): vai 8 níveis e uma raridade acima, porque o teste aqui é se a
+  // o robô joga pior que gente (sem esquiva nem posição): vai 10 níveis acima, Lendário e com os pontos de atributo gastos, porque o teste aqui é se a
   // dungeon FUNCIONA (entrar, salas, chefe, baú, sair, o time junto), não o equilíbrio
-  const nvR = nv + 8;
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: nvR, raridade: Math.min(3, raridadeDo(nv) + 1), reforco: 5, recrutasNivel: nvR, itens: [{ k: G.passe.k, n: 1 }, { k: 'pocao', n: 40 }], curar: true, historia: true, totens: true } } });
+  const nvR = nv + 10;
+  robo.mandar('missaoTeste', { acao: { atalho: { nivel: nvR, raridade: 3, reforco: 5, recrutasNivel: nvR, itens: [{ k: G.passe.k, n: 1 }, { k: 'pocao', n: 40 }], curar: true, historia: true, totens: true } } });
   if (!await robo.esperarEvento((e) => e.t === 'atalho', 8000)) return { ok: P(`${nome}: atalho de teste`, false, { culpa: 'robô' }) };
 
   // 2. o time: o líder + até grupoMax-1 recrutas (os de nível mais alto); os outros saem do time
@@ -108,6 +107,7 @@ async function umaDungeon(robo, P, G, meus) {
     for (let q = 0; q < 30; q++) { st = await robo.olhar(); C = st?.corridas.find((c) => c.id === C.id) || C; if (Number(String(C.ondas).split('/')[0]) > feitas0 && (C.vivos > 0 || C.chefe)) break; await dormir(500); }
     const fora0 = robo.foraDeAlcance?.length | 0;
     const danoAntes = { ...(C.dano || {}) };
+    const tl = Date.now();
     const lim = await robo.limpar(n.r + 10, w.chefe ? 6 * 60e3 : 3 * 60e3, (e) => !!noDungeon(D, e.x, e.z));
     // o chefe ainda de pé (saiu do raio, voltou para o meio da sala): vai até ele e luta de novo
     for (let q = 0; w.chefe && lim.ok && !caiu() && q < 4; q++) {
@@ -124,7 +124,8 @@ async function umaDungeon(robo, P, G, meus) {
     const longe = time.filter((b) => !b.morto && Math.hypot(b.x - eu.x, b.z - eu.z) > 30);
     if (caiu()) { const v = await voltarDaMorte(robo, P, nome, k, te); if (!v || ++tentativas > CORRIDA.vidas + 1) return { ok: false, etapa: `onda da sala ${k}`, min: Math.round((Date.now() - t0) / 60e3) }; ci = Math.max(-1, ci - 2); continue; }
     P(`${nome}: ${w.chefe ? 'chefe' : `onda da sala ${k}`} limpa`, lim.ok, { culpa: 'robô', motivo: lim.motivo, onde: onde() });
-    if (lim.n > 0 && (parados.length || longe.length)) P(`${nome}: ${w.chefe ? 'chefe' : `sala ${k}`}: o time luta junto`, false, { culpa: 'bot', motivo: [...parados.map((b) => `${b.nome} não bateu`), ...longe.map((b) => `${b.nome} a ${Math.round(Math.hypot(b.x - eu.x, b.z - eu.z))} m`)].join(', '), bots: [...new Set([...parados, ...longe])] });
+    // luta curta (o robô matou tudo antes do time chegar) não conta: só cobra o time numa luta de 10 s ou mais
+    if (lim.n > 0 && Date.now() - tl >= 10000 && (parados.length || longe.length)) P(`${nome}: ${w.chefe ? 'chefe' : `sala ${k}`}: o time luta junto`, false, { culpa: 'bot', motivo: [...parados.map((b) => `${b.nome} não bateu`), ...longe.map((b) => `${b.nome} a ${Math.round(Math.hypot(b.x - eu.x, b.z - eu.z))} m`)].join(', '), bots: [...new Set([...parados, ...longe])] });
     const fa = (robo.foraDeAlcance || []).slice(fora0);
     if (fa.length) P(`${nome}: sala ${k}: todo monstro dá para bater`, false, { culpa: 'jogo', motivo: fa.map((o) => `${o.nome} Nv ${o.nv} em (${o.x}, ${o.y}, ${o.z}), robô na altura ${o.euY}: "${o.aviso}"`).join('; '), onde: onde() });
     const er = await errosDesde(robo, te); if (er.length) P(`${nome}: sala ${k} sem erro no servidor`, false, { culpa: 'servidor', motivo: er.slice(-2).map((e) => e.txt.split('\n')[0]).join(' | ') });
@@ -157,10 +158,10 @@ async function umaDungeon(robo, P, G, meus) {
 
 // o robô caiu: renasce na fogueira (se o time está de pé) ou lá fora (corrida acabou)
 async function voltarDaMorte(robo, P, nome, sala, desde = 0) {
-  const ev = robo.eventos.slice().reverse().find((e) => e.t === 'vila' && e.id === robo.sala.sessionId && e.fase === 'chegou' && e._t >= desde) || await robo.esperarEvento((e) => e.t === 'vila' && e.id === robo.sala.sessionId && e.fase === 'chegou', 30000);
+  const ev = robo.eventos.slice().reverse().find((e) => e.t === 'vila' && e.id === robo.sala.sessionId && e.fase === 'chegou' && e._t >= desde) || await robo.esperarEvento((e) => e.t === 'vila' && e.id === robo.sala.sessionId && e.fase === 'chegou', 5000);
   await robo.esperar(() => !robo.eu.morto, 20000);
   const st = await robo.olhar(); const eu = st?.jogadores.find((j) => j.id === robo.sala.sessionId);
-  if (eu?.corrida) { P(`${nome}: morreu na sala ${sala} e renasceu na fogueira`, true, { nota: 'morreu' }); if (ev) Object.assign(robo.eu, { x: ev.x, y: ev.y, z: ev.z }); return true; }
+  if (eu?.corrida) { P(`${nome}: morreu na sala ${sala} e renasceu na fogueira`, true, { nota: 'morreu' }); Object.assign(robo.eu, ev ? { x: ev.x, y: ev.y, z: ev.z } : { x: eu.x, y: eu.y, z: eu.z }); return true; }
   robo.dungeon = null;
   P(`${nome}: morreu na sala ${sala} e a corrida acabou`, false, { culpa: 'robô', motivo: 'o time todo caiu (nível/equipamento do atalho fraco para esta dungeon?)' });
   return false;

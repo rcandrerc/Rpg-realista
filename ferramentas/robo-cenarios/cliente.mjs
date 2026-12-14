@@ -91,7 +91,12 @@ export class Robo {
   }
   lerEvento(e) {
     if (e.para && e.para !== this.sala?.sessionId) return;
-    if (e.t === 'prog') { this.prog = e.prog; this.hi = e.hi || null; if (e.cl !== undefined) this.cl = e.cl; }
+    if (e.t === 'prog') {
+      this.prog = e.prog; this.hi = e.hi || null; if (e.cl !== undefined) this.cl = e.cl;
+      // pontos de atributo livres (o atalho sobe o nível): metade Força, metade Vitalidade, como o robô de sempre
+      const n = this.prog?.pontos | 0;
+      if (n > 0 && Date.now() - (this.pontosT || 0) > 3000) { this.pontosT = Date.now(); const f = Math.ceil(n / 2); this.mandar('atributos', { for: f, ...(n - f ? { vit: n - f } : {}) }); }
+    }
     else if (e.t === 'corrigir') { if (process.env.CENARIO_DEPURA && (this.correcoes | 0) % 20 === 0) this.log('corrigido para', e.x, e.y, e.z, 'eu', this.eu.x.toFixed(1), this.eu.y.toFixed(1), this.eu.z.toFixed(1)); this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.corrSeq = e.c; this.correcoes = (this.correcoes | 0) + 1; }
     else if (e.t === 'vila' && e.id === this.sala?.sessionId && e.fase === 'chegou') { this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.rota = null; this.destino = null; }
     else if (e.t === 'aviso') { this.avisos.push({ t: Date.now(), texto: String(e.texto || '') }); if (this.avisos.length > 200) this.avisos.shift(); if (process.env.CENARIO_DEPURA) this.log('aviso:', e.texto); }
@@ -185,6 +190,16 @@ export class Robo {
       const e = this.alvoPerto(raio, (o) => !this.ignorar.has(o.id) && (!this.dungeon || Math.abs((o.y ?? this.eu.y) - this.eu.y) < 8) && (!filtro || filtro(o)));
       if (!e) { this.lutando = null; return { ok: true, n }; }
       if (Date.now() - t0 > ms) { this.lutando = null; return { ok: false, n, motivo: `${Math.round(ms / 1000)} s lutando e ainda tem monstro (${e.nome || e.tipo} vida ${e.vida}/${e.vidaMax})` }; }
+      // vida baixa e sem cura pronta: recua uns metros (o time segura o monstro) e toma poção, como gente faz no chefe
+      if (this.dungeon && this.eu.vida < this.eu.vidaMax * 0.45 && Date.now() - (this.recuoT || 0) > 6000) {
+        this.recuoT = Date.now(); this.lutando = null;
+        const dx = this.eu.x - e.x, dz = this.eu.z - e.z, l = Math.hypot(dx, dz) || 1;
+        const px = this.eu.x + dx / l * 9, pz = this.eu.z + dz / l * 9;
+        if (noDungeon(this.dungeon, px, pz)) this.rumo(px, pz, 1, { reto: true });
+        const i = lugarPocao(this.prog?.mochila, 'pocao');
+        if (i >= 0 && Date.now() - this.pocaoT > POCAO_RECARGA * 1000 + 500) { this.pocaoT = Date.now(); this.mandar('item', { acao: 'usar', i }); }
+        await dormir(3000); continue;
+      }
       if (d2(this.eu, e) > 1.8) { this.lutando = null; this.rumo(e.x, e.z, 1.4, { reto: !!this.dungeon }); await dormir(200); continue; }
       this.parar(); this.lutando = e; const id = e.id, ta = Date.now();
       await this.esperar(() => !this.inimigos.get(id) || this.inimigos.get(id).morto || d2(this.eu, this.inimigos.get(id)) > 2.4 || this.eu.morto, 3000);
