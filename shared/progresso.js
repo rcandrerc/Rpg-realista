@@ -748,6 +748,10 @@ export function progressoValido(p) {
     const falta = {}; for (const [k, q] of Object.entries(p.devForno.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;
     n.devForno = { v: p.devForno.v, falta };
   }
+  if (p.presPasses && typeof p.presPasses.v === 'string' && p.presPasses.v.length < 20) { // passes de presente (PRESENTE_PASSES): a marca e o que falta
+    const falta = {}; for (const [k, q] of Object.entries(p.presPasses.falta || {})) if (ITENS[k] && Number.isInteger(q) && q > 0 && q <= 9999) falta[k] = q;
+    n.presPasses = { v: p.presPasses.v, falta }; // sem isto a marca sumia ao salvar e o presente vinha de novo a cada entrada (bug 14/12)
+  }
   // Dungeons de Aethra (André 2026-12-03, shared/corrida.js): relíquias presas ao herói (raridade -> quantas) e, por
   // dungeon, vitórias e o pity da relíquia mais alta
   if (p.rel && typeof p.rel === 'object') { const r = {}; for (const k of ['2', '3', '4']) if (Number.isInteger(p.rel[k]) && p.rel[k] > 0) r[k] = Math.min(p.rel[k], 999); if (Object.keys(r).length) n.rel = r; }
