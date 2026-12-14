@@ -27,7 +27,7 @@ export async function cenarioAliados(robo, rel, { conta }) {
   const onde = () => ({ x: Math.round(eu.x), z: Math.round(eu.z) });
 
   // 0. nível e equipamento de quem faz missão de aliado (Nv 50, Épico +5), e time vazio: a missão põe o líder no time
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 50, raridade: 2, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }] } } });
+  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 50, raridade: 2, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }, { k: 'lenha', n: 40 }, { k: 'barra_ferro', n: 5 }] } } }); // lenha e ferro: o conserto do carrinho (8 Lenha + 1 Barra de ferro)
   await robo.esperarEvento((e) => e.t === 'atalho', 8000);
   robo.mandar('time', { acao: 'desfazer' }); await dormir(1500);
 
@@ -103,6 +103,7 @@ function rel_log(robo, txt) { robo.log(txt); }
 
 async function chamar(robo, P, C, onde) {
   const nome = `Chamar ${C.n} pela reputação`, t0 = Date.now();
+  if (!robo.prog?.cla) { P(`${nome}: o robô tem clã (o líder bot só faz time com líder de clã)`, false, { culpa: 'robô', motivo: 'rode o cenário cla antes do aliados' }); return; }
   robo.mandar('missaoTeste', { acao: { atalho: { rep: { cla: C.id, n: 150 } } } }); // Conhecido (atalho só da cópia)
   await robo.esperarEvento((e) => e.t === 'atalho', 6000);
   const L = (await lista(robo))?.find((c) => c.id === C.id);
