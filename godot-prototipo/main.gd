@@ -5175,9 +5175,43 @@ func lod_inimigos() -> void:
 	if Engine.get_process_frames() % 4 != 0 and hp.distance_squared_to(_perto_hp) < 100.0:
 		return
 	_perto_hp = hp
-	inimigos_perto.clear()
 	_perto_quadro = Engine.get_process_frames()
-	for e in inimigos:
+	_refazer_perto(hp)
+
+# FPS parte 45 (PC com o mapa de hoje: 641 lugares na lista dos monstros, e a volta por todos custava ~420 µs a cada 4
+# quadros, agora ~126; no Poco o m:lod_inimigos ficava em ~430 µs por quadro mesmo sem monstro perto): ~515 deles são
+# vagas vazias (campo do mundo grande ainda sem modelo, criar_vaga, e vagas da escolta e das dungeons,
+# montar_vagas_missao), paradas no mesmo lugar até ganharem corpo (materializar, vestir_missao). Agora a volta passa
+# pelos que têm corpo, pelas vagas das casas da grade perto do centro da visão (INI_G m, com 1 m de folga além de
+# LONGE_INIMIGO) e pelas vagas que estão marcadas perto, na mesma ordem da lista. Mesmo resultado: a vaga fora dessas
+# casas está a mais de LONGE_INIMIGO + 1 m e já está marcada longe (as marcadas perto estão em _ini_vagas_perto), então
+# a volta inteira não mexeria nela nem a poria na lista; as outras recebem a mesma conta, na mesma ordem.
+const INI_G := 64.0 # m: casa da grade das vagas vazias
+var _ini_n := -1 # o tamanho da lista dos monstros quando a grade foi feita
+var _ini_sujo := true # uma vaga vazia ganhou corpo: a grade é refeita na próxima volta
+var _ini_corpos := PackedInt32Array() # índices (em ordem) dos que têm corpo: entram em toda volta
+var _ini_vagas := {} # Vector2i (casa) -> PackedInt32Array: índices das vagas vazias daquela casa
+var _ini_vagas_perto := {} # índice -> true: vagas vazias marcadas perto (longe falso)
+func _refazer_perto(hp: Vector3) -> void:
+	inimigos_perto.clear()
+	if inimigos.size() != _ini_n or _ini_sujo:
+		_separar_vagas()
+	var olhar := _ini_corpos.duplicate()
+	var r := LONGE_INIMIGO + 1.0
+	for ci in range(floori((hp.x - r) / INI_G), floori((hp.x + r) / INI_G) + 1):
+		for cj in range(floori((hp.z - r) / INI_G), floori((hp.z + r) / INI_G) + 1):
+			var l = _ini_vagas.get(Vector2i(ci, cj))
+			if l != null:
+				olhar.append_array(l)
+	for i in _ini_vagas_perto:
+		olhar.append(i)
+	olhar.sort()
+	var ant := -1
+	for i in olhar:
+		if i == ant: # a mesma vaga pela casa e pela lista das perto
+			continue
+		ant = i
+		var e: Dictionary = inimigos[i]
 		var longe: bool = e.no.position.distance_squared_to(hp) > LONGE_INIMIGO * LONGE_INIMIGO
 		if longe != e.get("longe", false):
 			e.longe = longe
@@ -5188,6 +5222,33 @@ func lod_inimigos() -> void:
 			e.no.process_mode = Node.PROCESS_MODE_DISABLED if longe else Node.PROCESS_MODE_INHERIT
 		if not longe:
 			inimigos_perto.append(e)
+		if e.get("vazio", false):
+			if longe:
+				_ini_vagas_perto.erase(i)
+			else:
+				_ini_vagas_perto[i] = true
+
+func _separar_vagas() -> void:
+	_ini_n = inimigos.size()
+	_ini_sujo = false
+	_ini_corpos = PackedInt32Array()
+	_ini_vagas_perto.clear()
+	var g := {}
+	for i in inimigos.size():
+		var e: Dictionary = inimigos[i]
+		if not e.get("vazio", false):
+			_ini_corpos.append(i)
+			continue
+		var p: Vector3 = e.no.position
+		var k := Vector2i(floori(p.x / INI_G), floori(p.z / INI_G))
+		if not g.has(k):
+			g[k] = []
+		g[k].append(i)
+		if not e.get("longe", false): # (a vaga da escolta nasce sem "longe": entra na próxima volta, como antes)
+			_ini_vagas_perto[i] = true
+	for k in g:
+		g[k] = PackedInt32Array(g[k])
+	_ini_vagas = g
 
 # NPCs das vilas vivos (André 2026-11-27): o ferreiro bate na bigorna e para um pouco, os outros dão voltinhas curtas
 # em volta da casa. Só os que aparecem (até NPC_LONGE) entram, e só os perto do herói começam algo (vida_npc.gd VIVO);
@@ -5482,6 +5543,7 @@ func materializar(e: Dictionary) -> void:
 	e.no.queue_free()
 	e.clear()
 	e.merge(novo, true)
+	_ini_sujo = true # FPS parte 45: deixou de ser vaga vazia (a grade das vagas é refeita na próxima volta)
 
 var _mundo_t := 0.0
 func materializar_perto(dt: float) -> void:
@@ -5490,17 +5552,33 @@ func materializar_perto(dt: float) -> void:
 		return
 	_mundo_t = 1.0
 	var cv: Vector3 = centro_visao()
-	var hp := Vector2(cv.x, cv.z)
-	var n := 0
-	for e in inimigos:
-		if e.get("vazio", false) and e.has("_k") and hp.distance_to(Vector2(e.centro.x, e.centro.z)) < MUNDO_PERTO:
-			materializar(e)
-			n += 1
-			# um corpo por vez, a cada 0,1 s (até 10 por segundo): montar um monstro (modelo, tinta, contorno, nome) leva
-			# ~5 ms no PC e uns 20 ms no celular; antes saíam 3 no mesmo quadro (engasgo de ~60 ms chegando num campo)
-			if n >= 1:
-				_mundo_t = 0.1
-				return
+	var i := _vaga_perto(Vector2(cv.x, cv.z))
+	if i >= 0:
+		materializar(inimigos[i])
+		# um corpo por vez, a cada 0,1 s (até 10 por segundo): montar um monstro (modelo, tinta, contorno, nome) leva
+		# ~5 ms no PC e uns 20 ms no celular; antes saíam 3 no mesmo quadro (engasgo de ~60 ms chegando num campo)
+		_mundo_t = 0.1
+
+# a primeira vaga vazia do mundo grande (na ordem da lista) a menos de MUNDO_PERTO do ponto, ou -1. FPS parte 45: antes a
+# procura passava pelos 641 lugares da lista a cada segundo; agora só pelas vagas das casas da grade perto (a mesma de
+# _refazer_perto). Mesmo resultado: a vaga do mundo nasce com o centro no lugar do nó (criar_vaga) e os dois não mudam
+# até ela ganhar corpo, então a vaga fora dessas casas está a mais de MUNDO_PERTO + 1 m.
+func _vaga_perto(hp: Vector2) -> int:
+	if inimigos.size() != _ini_n or _ini_sujo:
+		_separar_vagas()
+	var olhar := PackedInt32Array()
+	var r := MUNDO_PERTO + 1.0
+	for ci in range(floori((hp.x - r) / INI_G), floori((hp.x + r) / INI_G) + 1):
+		for cj in range(floori((hp.y - r) / INI_G), floori((hp.y + r) / INI_G) + 1):
+			var l = _ini_vagas.get(Vector2i(ci, cj))
+			if l != null:
+				olhar.append_array(l)
+	olhar.sort()
+	for i in olhar:
+		var e: Dictionary = inimigos[i]
+		if e.has("_k") and hp.distance_to(Vector2(e.centro.x, e.centro.z)) < MUNDO_PERTO:
+			return i
+	return -1
 
 func _criar_vaga(k: Dictionary, ci: int, i: int) -> void:
 	var c: Dictionary = k.def
@@ -5718,6 +5796,7 @@ func vestir_missao(v: int, c: Dictionary) -> void:
 	e.no.queue_free()
 	e.clear()
 	e.merge(novo, true)
+	_ini_sujo = true # FPS parte 45: a vaga ganhou corpo (a grade das vagas é refeita na próxima volta)
 	entrou_online(e)
 
 func montar_um_treino(t: Dictionary) -> void:
