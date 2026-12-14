@@ -35,7 +35,7 @@ export const xpProximo = (nivel) => {
     * (1 + Math.max(0, nivel - XP_ESCALA.desde) / XP_ESCALA.passo) * (1 + XP_ESCALA.a * d + XP_ESCALA.b * d * d));
 };
 // XP por inimigo derrubado (vai para quem bateu nele ou estava perto)
-export const XP_INIMIGO = { puglin: 6, imp: 8, chefe: 25, sombrio: 6, lider: 20, lobo: 7, golem: 9, maw: 10, warrok: 30 };
+export const XP_INIMIGO = { puglin: 6, imp: 8, chefe: 25, sombrio: 6, lider: 20, lobo: 7, golem: 9, maw: 10, warrok: 30, golem_pedra: 9, golem_lider: 30 };
 // XP de um monstro de nível nv (campos de caça) para um herói de nível nh: sobe com o nível do bicho e cai quando o
 // herói passou muito dele (NIVEL_INIMIGO em shared/dados.js)
 export const xpDoInimigo = (tipo, nv, nh, N) => {

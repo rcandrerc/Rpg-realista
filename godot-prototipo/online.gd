@@ -2328,7 +2328,7 @@ func _passo(dt: float) -> void:
 # Humanos: medido já com o ritmo() do herói por cima. Monstro sem medida: chegar e perseguir do COMBATE_INIMIGO.
 # Só muda o speed_scale: sem custo de quadro.
 const PASSO_HUMANO := [1.9, 6.0]
-const PASSO_MONSTRO := {"lobo": [1.2, 2.8], "puglin": [0.8, 1.2], "imp": [0.8, 1.4], "golem": [1.8, 2.8], "maw": [0.8, 4.0]}
+const PASSO_MONSTRO := {"lobo": [1.2, 2.8], "puglin": [0.8, 1.2], "imp": [0.8, 1.4], "golem": [1.8, 2.8], "maw": [0.8, 4.0], "golem_pedra": [1.8, 2.8], "golem_lider": [1.8, 2.8]}
 func _passo_no_ritmo(an: AnimationPlayer, v: float, ref_andar: float, ref_corrida: float) -> void:
 	if an == null or an.speed_scale == 0.0: # congelado: parado de propósito
 		return

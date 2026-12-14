@@ -216,6 +216,14 @@ export const TIPOS_INIMIGO = {
   golem: { nome: 'Golem de Magma', horda: 'Monstros do Leste', visual: 'golem', vida: 130, dano: 13, intervalo: 2.6, escala: 1, brilho: 0xff7a1a },
   maw: { nome: 'Maw', horda: 'Monstros do Leste', visual: 'maw', vida: 140, dano: 14, intervalo: 2.4, escala: 1, brilho: 0x9cff5a },
   warrok: { nome: 'Warrok', horda: 'Monstros do Leste', visual: 'warrok', vida: 260, dano: 18, intervalo: 2.0, escala: 1, brilho: 0xffcc40, chefe: true },
+  // Clareira dos Golens (André 2026-12-14: "golem de pedra como o grupo geral, e ter um golem de magma como se fosse o
+  // líder, e ele usasse um skill de range... no lugar do Warrok"; decisão: Forja e Clareira dos Golens). O golem de pedra
+  // é o "monstro de pedra" do Tripo (rig do Tripo, ferramentas/golem-lava); no site (reserva) aparece com o corpo do golem.
+  // O líder é o Golem de Magma maior, chefe como o Warrok, e joga bola de fogo de longe: skills = golpe de boss
+  // (Simulacao.passoTipoSkills -> lancarSkillBoss 'pedra': círculo no chão no alvo, a bola voa e explode na hora do golpe).
+  golem_pedra: { nome: 'Golem de Pedra', horda: 'Monstros do Leste', visual: 'golem', vida: 140, dano: 13, intervalo: 2.6, escala: 1, brilho: 0xffc040 },
+  golem_lider: { nome: 'Golem de Magma Líder', horda: 'Monstros do Leste', visual: 'golem', vida: 260, dano: 18, intervalo: 2.0, escala: 1.3, brilho: 0xff7a1a, chefe: true,
+    skills: [{ k: 'pedra', nome: 'Bola de Fogo', cd: 9, aviso: 1.3, r: 2.6, dano: 0.9, bola: true, longe: [4, 18], ef: { dot: { k: 'queima', dps: 0.012, dur: 3, max: 1 } } }] },
   // Bosses de mundo com modelo próprio (André 2026-11-11): o Titã do Quimera (do André; malha IA no esqueleto KayKit, CC0)
   // e o dragão evoluído da Quaternius (CC0). Só aparecem como boss (BOSSES_MUNDO); a força vem do boss, isto é a base.
   tita: { nome: 'Titã', horda: 'Monstros do Leste', visual: 'tita', vida: 260, dano: 18, intervalo: 2.2, escala: 1, brilho: 0x9ad8ff, chefe: true },
@@ -238,11 +246,11 @@ export const COMBATE_INIMIGO = {
   // André 2026-11-04: "pode fazer igual Quimera tudo": preparo de 0,4 s, sem limite de quantos batem juntos
   // (aoMesmoTempo alto = todos vão para cima), perseguem correndo até encostar e, depois do golpe acertar,
   // esperam de cdMin a cdMax s (sorteado) para bater de novo, como o cd na(1.05, 1.5) do Quimera
-  preparo: { puglin: 0.4, imp: 0.4, chefe: 0.4, lobo: 0.4, golem: 0.4, maw: 0.4, warrok: 0.4 }, preparoTs: 0.3, golpeTs: 1.1, acerto: 0.45,
+  preparo: { puglin: 0.4, imp: 0.4, chefe: 0.4, lobo: 0.4, golem: 0.4, maw: 0.4, warrok: 0.4, golem_pedra: 0.4, golem_lider: 0.4 }, preparoTs: 0.3, golpeTs: 1.1, acerto: 0.45,
   aoMesmoTempo: 99, roda: 2.9, rodaVel: 1.6, perseguir: 3.6, chegar: 2.2, chegarDist: 2.6, folga: 0, cdMin: 1.05, cdMax: 1.5,
   // (2026-11-06: aqui tinha sobrado um 'aoMesmoTempo: 2' de um merge antigo que valia por cima do 99 e deixava só 2 baterem
   // juntos; André achou fácil demais tancar 7 ou 8. Saiu para voltar a regra do Quimera que ele pediu.)
-  firmeGolpes: { puglin: 6, imp: 6, chefe: 4, lobo: 6, golem: 5, maw: 5, warrok: 4 }, firmeJanela: 1.6, firmeDur: 2.0,
+  firmeGolpes: { puglin: 6, imp: 6, chefe: 4, lobo: 6, golem: 5, maw: 5, warrok: 4, golem_pedra: 5, golem_lider: 4 }, firmeJanela: 1.6, firmeDur: 2.0,
   contraDur: 1.5, contraK: 1.5, voaMorte: 1.4,
 };
 
@@ -315,7 +323,7 @@ const CLAREIRAS = [
   { id: 'caca9', tipo: 'lobo', nivel: 20, x: 152, z: 112 },
   { id: 'caca10', tipo: 'imp', nivel: 25, x: 206, z: 134 },
   // fim da estrada (2026-11-04): monstros do Mixamo para variar antes do 30; o chefe destes é o Warrok
-  { id: 'caca11', tipo: 'golem', nivel: 28, x: 162, z: 190, chefe: 'warrok' },
+  { id: 'caca11', tipo: 'golem_pedra', nivel: 28, x: 162, z: 190, chefe: 'golem_lider' }, // golens de pedra + líder de magma (André 2026-12-14); antes golem + Warrok
   { id: 'caca12', tipo: 'maw', nivel: 30, x: 208, z: 186, chefe: 'warrok' },
 ];
 const CLAREIRA_R = 12; // raio do campo (área de combate lisa); as árvores começam 1,5 m depois
@@ -411,7 +419,7 @@ const FORA = { x: 66, z: -3, rx: 30, rz: 23, lobos: [[3, 0.13, 2.1], [2, 0.07, -
 // nível ou spot): um monstro a cada 10 s (normal), 5 s com menos da metade (rapido). afasta = m mínimos entre os que
 // nascem ("eles ficam sempre muito juntos": é para puxar e juntar). Antes: 0,3 s / 1,5 s (covis 0,4 s / 2 s), sem distância
 export const CACA_RITMO = { passo: 0.35, rapido: 5, normal: 10, afasta: 5 };
-const NOME_CLAREIRA = { puglin: 'Clareira dos Puglins', imp: 'Clareira dos Imps', lobo: 'Clareira dos Lobos', golem: 'Clareira dos Golens', maw: 'Clareira dos Maws' };
+const NOME_CLAREIRA = { puglin: 'Clareira dos Puglins', imp: 'Clareira dos Imps', lobo: 'Clareira dos Lobos', golem: 'Clareira dos Golens', golem_pedra: 'Clareira dos Golens', maw: 'Clareira dos Maws' };
 export const CACA = [
   ...CLAREIRAS.map((c) => ({ id: c.id, nome: NOME_CLAREIRA[c.tipo], nivel: c.nivel, bicho: c.tipo, x: c.x, z: c.z, r: CLAREIRA_R,
     n: 11, tipos: [...Array(10).fill(c.tipo), 'chefe'].map((t) => (t === 'chefe' && c.chefe) || t), ...CACA_RITMO, longe: 6, corpo: 2.2, ate: 0.85 })),
@@ -1775,7 +1783,8 @@ export const DROPS = {
   puglin: { ...DROP_COMUM, mat: { couro: [0.45, 1], fragmento: [0.08, 1], carne: [0.3, 1] } }, lobo: { ...DROP_COMUM, ouro: [3, 8], mat: { couro: [0.6, 1], fragmento: [0.08, 1], carne: [0.5, 1] } }, imp: { ...DROP_COMUM, ouro: [4, 9], mat: { tecido: [0.45, 1], fragmento: [0.08, 1] } }, sombrio: DROP_COMUM,
   lider: { ouro: [12, 20], pocao: 0.3, mana: 0.25, equip: 0.35, tomo: 0.08, raridade: [0.9, 0.1, 0, 0, 0] },
   chefe: { ouro: [35, 55], pocao: 0.5, mana: 0.4, equip: 1, tomo: 0.3, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [1, 3], tecido: [1, 3], fragmento: [0.5, 1], selo_partido: [0.25, 1] } },
-  golem: { ...DROP_COMUM, ouro: [5, 10], mat: { fragmento: [0.1, 1] } }, maw: { ...DROP_COMUM, ouro: [5, 11], mat: { couro: [0.6, 1], fragmento: [0.1, 1], carne: [0.4, 1] } },
+  golem: { ...DROP_COMUM, ouro: [5, 10], mat: { fragmento: [0.1, 1] } }, golem_pedra: { ...DROP_COMUM, ouro: [5, 10], mat: { fragmento: [0.1, 1] } }, maw: { ...DROP_COMUM, ouro: [5, 11], mat: { couro: [0.6, 1], fragmento: [0.1, 1], carne: [0.4, 1] } },
+  golem_lider: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], fragmento: [1, 2], selo_partido: [0.25, 1] } }, // como o Warrok (2026-12-14)
   warrok: { ouro: [45, 70], pocao: 0.6, mana: 0.5, equip: 1, tomo: 0.35, raridade: [0, 1, 0, 0, 0], raridadeCampo: [0.75, 0.25, 0, 0, 0], mat: { couro: [2, 3], tecido: [1, 3], fragmento: [1, 2], selo_partido: [0.25, 1] } },
   // selo_partido (André 2026-12-03, Dungeons de Aethra): material dos passes das grutas; Warrok e Imp Chefe 25%, boss de
   // mundo 2 a 3 (Simulacao.dropBoss)
@@ -6655,8 +6664,8 @@ export const CHEFES_HISTORIA = {
     humano: { modelo: 'shibu_sombrio', roupa: 'chapeu2,peitoral1,calca1,botas1,capa1' } },
   cacador: { nome: 'Velado Caçador', tipo: 'imp', campo: 'caca10', vida: 7, dano: 1.5, escala: 1, cor: 0x8e96a8,
     humano: { modelo: 'shibu_sombrio', roupa: 'chapeu1,peitoral1,calca1,botas1,capa1' } },
-  brasa_antiga: { nome: 'Brasa-Antiga', tipo: 'golem', campo: 'caca11', vida: 8, dano: 1.6, escala: 2, cor: 0xff7a2a },
-  kael: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem', campo: 'caca11', vida: 9, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.5,
+  brasa_antiga: { nome: 'Brasa-Antiga', tipo: 'golem_pedra', campo: 'caca11', vida: 8, dano: 1.6, escala: 2, cor: 0xff7a2a },
+  kael: { nome: 'Kael, a Lâmina Cinzenta', tipo: 'golem_pedra', campo: 'caca11', vida: 9, dano: 1.7, escala: 1, cor: 0xb8c0cc, foge: 0.5,
     fala: 'Kael: "Você não lembra mesmo de mim... Ela vai gostar de saber." E some na névoa.',
     humano: { modelo: 'cabelo_m', roupa: 'peitoral2,calca2,botas2,capa2' } },
   // Atos III e IV (Entrega 4): os Velados com nome usam o corpo do herói; o Kael volta duas vezes e foge de novo.
@@ -7040,8 +7049,8 @@ export const HISTORIA = [
     lembra: 'Enquanto o Warrok estiver lá, a estrada do oeste fica presa. Monte o time.',
     etapas: [
       { ev: 'time', txt: 'Monte um time (Cecília, Dario ou um amigo)' },
-      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['golem', 'maw'], n: 6, txt: 'Derrube 6 Golens ou Maws nas clareiras do Warrok' },
-      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['warrok'], txt: 'Derrube o Warrok' },
+      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['golem', 'golem_pedra', 'maw'], n: 6, txt: 'Derrube 6 Golens ou Maws nas clareiras do Warrok' },
+      { ev: 'matar', campos: ['caca11', 'caca12'], tipos: ['warrok', 'golem_lider'], txt: 'Derrube o Warrok' },
     ],
     pronto: 'O Carcereiro caiu! A estrada do oeste está livre até a Ponte do Rio Claro. ...O Mestre Ivo pediu para você passar lá. Disse que é urgente.' },
   { id: 'b11', cap: 8, nv: 30, npc: 'reset', nome: 'Você não lembra de mim', libera: [], titulo: 'Sentinela da Ordem',
