@@ -7,7 +7,8 @@ extends Node3D
 #   abismo saem sozinhos (quadrado com alturas muito diferentes vira face de pedra);
 # - parede: a borda andável/rocha vira uma faixa do chão até o teto, torta (ruído) para parecer rocha;
 # - teto: a mesma forma do chão, na altura do teto, virada para baixo.
-# Desempenho (Poco, 30 fps): só monta quando o herói está perto da dungeon, em pedaços de PEDACO células, um pedaço
+# Desempenho (Poco, 30 fps): só monta quando o herói está perto da dungeon (dentro dela ou perto do selo: FPS parte 39,
+# _dentro_ou_no_selo), em pedaços de PEDACO células, um pedaço
 # por vez (até ~3 ms por quadro), só os pedaços perto do herói; longe, desmonta. Luz: tochas nos salões, só as mais
 # perto acesas. O escuro de dentro é da caverna.gd (dentro_caverna devolve a dungeon como "além do selo").
 # Tochas nas paredes e lava (André 2026-12-07: "tá muito escuro... alguns trechos não consigo enxergar nada"): uma tocha
@@ -101,7 +102,7 @@ func _process_parte(dt: float) -> void:
 	if _t <= 0.0:
 		_t = 0.3
 		var cx: Rect2 = D.caixa
-		var perto: bool = cx.grow(40.0).has_point(Vector2(hp.x, hp.z)) and hp.y < 30.0
+		var perto: bool = cx.grow(40.0).has_point(Vector2(hp.x, hp.z)) and hp.y < 30.0 and _dentro_ou_no_selo(hp)
 		if perto != ativa:
 			ativa = perto
 			if not ativa:
@@ -122,6 +123,39 @@ func _process_parte(dt: float) -> void:
 		var t0 := Time.get_ticks_usec()
 		while not _fila.is_empty() and Time.get_ticks_usec() - t0 < 3000:
 			_montar(_fila.pop_front())
+
+# FPS parte 39 (14/12): monta só com o herói DENTRO dela (mundo separado) ou perto do selo da gruta dela. Antes bastava
+# passar por cima da caixa: o Porto de Vael e a Vila da Maré ficam em cima do Coração de Cristal, e quem andava lá em cima
+# montava o labirinto debaixo da terra (60 a 88 mil triângulos desenhados atrás do chão, 0,5 ms por quadro no PC andando
+# montado), o baú, as fogueiras e até 6 luzes acesas que clareavam o chão lá de cima através da terra. O teto das 6
+# dungeons fica no mínimo ~6 m abaixo do chão do mundo de cima: nada disso aparecia. Perto do selo monta como antes:
+# o líder usa o passe lá e o time aparece no salão 1 (a ~45 m do selo) com o labirinto em volta já pronto.
+const SELO_PERTO := 70.0 # m do selo (com o labirinto já montado, desmonta só a SELO_PERTO + SELO_FOLGA)
+const SELO_FOLGA := 20.0
+var _selo_xz := Vector2(INF, INF)
+var _selo_achado := false
+
+func _achar_selo() -> void:
+	_selo_achado = true
+	var tid := str(D.get("tunel", ""))
+	var A: Array = T.tunel if tid == "" else []
+	for t in T.tuneis_mundo:
+		if str(t.id) == tid:
+			A = t.A
+	if A.is_empty():
+		return
+	var a: Dictionary = A[clampi(int(float(D.get("porta", 0.0))), 0, A.size() - 1)] # (amostras de 1 m: caverna.gd _ponto_s)
+	_selo_xz = Vector2(float(a.x), float(a.z))
+
+func _dentro_ou_no_selo(hp: Vector3) -> bool:
+	var md = m.mundo_dg
+	if md != null and md.ativo and str(md.dg.get("id", "")) == str(D.id):
+		return true
+	if m.mov != null and (D.caixa as Rect2).has_point(Vector2(hp.x, hp.z)) and m.mov.na_dungeon(hp.x, hp.z, hp.y):
+		return true
+	if not _selo_achado:
+		_achar_selo()
+	return _selo_xz.distance_to(Vector2(hp.x, hp.z)) < SELO_PERTO + (SELO_FOLGA if ativa else 0.0)
 
 # a tela de entrada (mundo_dungeon.gd) espera isto: o labirinto perto do herói já montado
 func pronto() -> bool:
