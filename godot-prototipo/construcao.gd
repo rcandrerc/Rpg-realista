@@ -1182,6 +1182,8 @@ func do_servidor_lote(ev: Dictionary) -> void:
 		_ver_pecas += 1
 		L.erase("_caixa")
 		L.erase("_tipos") # (FPS parte 28: o índice por tipo deste terreno, _pecas_do_tipo)
+		L.erase("_fund_d") # (FPS parte 29: as grades das fundações e das bordas deste terreno)
+		L.erase("_bordas_d")
 		# FPS parte 27: os terrenos com peça perto de uma fundação dele (a de antes e a de agora) também refazem os pisos,
 		# para o terreno que sai (_lote_fora) poder refazer só os vizinhos dele (os outros ficam sempre certos)
 		_sem_pisos_perto(_caixa_fundacoes(pecas_antes))
@@ -1480,20 +1482,50 @@ func _piso(x: float, z: float) -> float:
 const FUND_G := 2.0 # m: casa da grade das fundações
 var _fund := {} # Vector2i(floori(x / FUND_G), floori(z / FUND_G)) -> [fundações com o meio nessa casa]
 var _fund_ver := -1
+# FPS parte 29 (14/12; teste com 79 terrenos: 3,5 ms no PC a cada peça que um bot põe ou tira, no quadro do aviso): cada
+# terreno guarda a grade das fundações dele (_fund_d, apagada quando as peças dele mudam) e a do mundo junta as dos
+# terrenos na ordem dos terrenos (_juntar_grades): as mesmas listas, na mesma ordem, da passada por todas as peças.
 func _fundacoes_em() -> Dictionary:
 	if _fund_ver == _ver_pecas:
 		return _fund
 	_fund_ver = _ver_pecas
-	_fund = {}
+	var gs: Array = []
 	for id in lotes:
-		for p in lotes[id].pecas:
-			if tipo_peca(p.k) != "fundacao":
-				continue
-			var k := Vector2i(floori(float(p.x) / FUND_G), floori(float(p.z) / FUND_G))
-			if not _fund.has(k):
-				_fund[k] = []
-			_fund[k].append(p)
+		var L: Dictionary = lotes[id]
+		var d = L.get("_fund_d")
+		if d == null:
+			d = {}
+			for p in L.pecas:
+				if tipo_peca(p.k) != "fundacao":
+					continue
+				var k := Vector2i(floori(float(p.x) / FUND_G), floori(float(p.z) / FUND_G))
+				if not d.has(k):
+					d[k] = []
+				d[k].append(p)
+			L._fund_d = d
+		gs.append(d)
+	_fund = _juntar_grades(gs)
 	return _fund
+
+# junta as grades dos terrenos (casa -> lista), na ordem dos terrenos (FPS parte 29). A casa que um terreno só toca usa a
+# lista dele mesmo (as grades do mundo são só lidas); a que mais de um toca ganha uma lista nova, a do primeiro e depois a
+# dos outros, como a passada por todas as peças faria.
+static func _juntar_grades(gs: Array) -> Dictionary:
+	var g := {}
+	var novas := {} # casas com lista nova (mais de um terreno)
+	for d: Dictionary in gs:
+		for k in d:
+			var l = g.get(k)
+			if l == null:
+				g[k] = d[k]
+			elif novas.has(k):
+				l.append_array(d[k])
+			else:
+				var n: Array = l.duplicate()
+				n.append_array(d[k])
+				g[k] = n
+				novas[k] = true
+	return g
 
 # altura onde a peça fica: a fundação no chão; parede/porta/janela no piso mais alto dos dois lados; móvel no piso
 func _y_peca(p: Dictionary) -> float:
@@ -1533,8 +1565,8 @@ func _refazer_pisos_de(so_id: String) -> void:
 			novos.append_array(L._pisos_l)
 	var certa: bool = T.grade_certa_fora_obra() # antes de mexer na lista
 	var toda: bool = T.grade_toda_certa()
-	var fim_s := _tirar_pisos(T.solidos)
-	var fim_c := _tirar_pisos(T.casas)
+	var fim_s := _tirar_pisos(T.solidos, _pisos)
+	var fim_c := _tirar_pisos(T.casas, _pisos)
 	var antes: Array = _pisos # os que estão na grade
 	_pisos = []
 	for id in lotes:
@@ -1548,7 +1580,16 @@ func _refazer_pisos_de(so_id: String) -> void:
 
 # tira da lista (no lugar, sem trocar o Array que o terreno.gd guarda) tudo o que é piso de obra. true = eles estavam
 # todos no fim da lista (nenhum outro sólido depois de um piso)
-static func _tirar_pisos(l: Array) -> bool:
+# FPS parte 29: ultimos = os pisos que a última passada pôs (_pisos). Só _refazer_pisos_de põe piso nas listas, todos
+# juntos e no fim, depois de tirar todos os de antes; fora daqui as listas só ganham sólidos no fim (terreno.gd,
+# base_cla.gd) ou perdem os da base (filter, sem mudar a ordem): os pisos ficam um bloco só, na ordem. Se o primeiro
+# deles está onde o fim da lista começa e o último é o último da lista, o fim são eles e são os únicos pisos: sai só o fim
+# (a volta pela lista inteira, milhares de sólidos do mundo, duas vezes a cada peça, dava o mesmo).
+static func _tirar_pisos(l: Array, ultimos: Array = []) -> bool:
+	var n := ultimos.size()
+	if n > 0 and l.size() >= n and is_same(l[l.size() - n], ultimos[0]) and is_same(l[l.size() - 1], ultimos[n - 1]):
+		l.resize(l.size() - n)
+		return true
 	var k := 0
 	var fim := true
 	var viu := false
@@ -5638,23 +5679,34 @@ const BORDA_FOLGA := 0.05 # m a mais em volta da caixa do segmento (arredondamen
 const _NADA_B: Array = []
 var _bordas := {} # Vector2i -> [Vector3(x, z, r) dos círculos das bordas que encostam na casa]
 var _bordas_ver := -1
+# FPS parte 29 (teste com 79 terrenos: 9 ms no PC na primeira conta perto do baú, da fornalha ou da bancada depois de
+# cada peça que um bot põe ou tira em qualquer lugar do mundo): cada terreno guarda a grade das bordas dele (_bordas_d,
+# apagada quando as peças dele mudam) e a do mundo junta as dos terrenos na ordem dos terrenos (_juntar_grades): os
+# mesmos círculos, na mesma ordem, da passada por todas as peças.
 func _bordas_em() -> Dictionary:
 	if _bordas_ver == _ver_pecas:
 		return _bordas
 	_bordas_ver = _ver_pecas
-	_bordas = {}
+	var gs: Array = []
 	for id in lotes:
-		for p in lotes[id].pecas:
-			if tipo_peca(p.k) != "borda":
-				continue
-			for o: Vector3 in _circulos_peca(p):
-				var r: float = o.z * 0.9 + BORDA_FOLGA
-				for i in range(floori((o.x - r) / BORDA_G), floori((o.x + r) / BORDA_G) + 1):
-					for j in range(floori((o.y - r) / BORDA_G), floori((o.y + r) / BORDA_G) + 1):
-						var k := Vector2i(i, j)
-						if not _bordas.has(k):
-							_bordas[k] = []
-						_bordas[k].append(o)
+		var L: Dictionary = lotes[id]
+		var d = L.get("_bordas_d")
+		if d == null:
+			d = {}
+			for p in L.pecas:
+				if tipo_peca(p.k) != "borda":
+					continue
+				for o: Vector3 in _circulos_peca(p):
+					var r: float = o.z * 0.9 + BORDA_FOLGA
+					for i in range(floori((o.x - r) / BORDA_G), floori((o.x + r) / BORDA_G) + 1):
+						for j in range(floori((o.y - r) / BORDA_G), floori((o.y + r) / BORDA_G) + 1):
+							var k := Vector2i(i, j)
+							if not d.has(k):
+								d[k] = []
+							d[k].append(o)
+			L._bordas_d = d
+		gs.append(d)
+	_bordas = _juntar_grades(gs)
 	return _bordas
 
 # as peças de um tipo (k) de todos os terrenos: [[id do terreno, peça], ...] (FPS 08/12: as consultas das estações passavam
