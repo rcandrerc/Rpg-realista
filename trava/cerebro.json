@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "14/12 André: comida e planta na bolsa do bot só até o teto, o resto vai para a loja (#1453)",
+  "nota": "remoção do ganho de amizade (André 2026-12-14)",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "e3af97f2bc248270c1e4a11b636d3a1053eae0bdb2ca9b1edb2db5090b87f4da",
+    "shared/amiga.js": "a05939bb31140d075e7bbe17f27b25299e944970985653d22c8767ceab204b8a",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -16,7 +16,7 @@
     ".github/workflows/trava-cerebro.yml": "863274cf6e0b71c0db7e8aeef8d7e33a0ffc22bcc828864bf0e1bf0199d1ce48"
   },
   "dados": {
-    "AMIGA": "8288a50e025e9a74b101f77cfa6d49328735f296fdd30f6d83d25348b3463ab2",
+    "AMIGA": "8f75a55ff1355459f6e76bb5ceb1113b36fed247ccc74e0ea2e784e5064f05ce",
     "mesclarAmigo": "1fd03f8f455932318d85aac007e3e800ea0162c3df49a9b1477d0683f954dea2",
     "rivalGeada": "0fc16eb5f6724de1ff6a805e38fab888d129980f71bd5688ca511b634aad9344",
     "DARIO": "1dd7c60dfe87dd82346bef0ccdf40d42c4c0acad1fe367c1bc3d5c3586a99732",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "t3NHmoVKNsC5T2YQrNPxwYAeh1dH8DLVZ72HtO8QideY0hIz637qPjnYGUmbYq6o4b0VLnAjjJjnBJNcwb7mAA==",
-  "assinaturaFuncoes": "6nyL5v4i8c4i1uYBaPBFwnOrUeqJdzamFT5GkEsf6niIlFmMSgDIzh36f5o1c22AfvgFTH4TaFqliUKTT3O1Dw=="
+  "assinatura": "97G539RCzeoV/oaZP8zV1zPCJoPoKNsNrSG0rZpn2hlN0qvR62CVvBy+m1u7xDEtnm6ivCzD2UbfrKmlDKDsDg==",
+  "assinaturaFuncoes": "Fv2JnPZb30fyjRtqG8PQFmxTZF7xZ7s5gA5elaPHJlG+U2LB3hH++xxFAoxxo2bGv4h4elOt2dvp6z9JUl/rDA=="
 }

@@ -5049,7 +5049,6 @@ export class Simulacao {
         this.contarHistoria(j, c); // missão principal (André 2026-11-10)
       }
       for (const j of perto) if (!ganham.has(j)) { this.titulosDaVitoria(j, c); this.contarHistoria(j, c); } // perto sem bater: só história e títulos
-      for (const ctx of this.amigosIa) ctx.cacaJuntosAmiga?.(ganham, c); // caçar junto com a Cecília/Dario sobe a amizade (André 2026-11-14)
       c.atacantes = null; c.parado = 0; c.ef = null; c.lento = null; c.vuln = null;
       if (c.sp.missao) this.mobMissaoMorreu(c); // Escolta do Clã: o corpo some e não volta (shared/missao-cla.js)
       else if (c.cr) this.mobCorridaMorreu(c); // corrida da dungeon: sem respawn (shared/corrida.js)

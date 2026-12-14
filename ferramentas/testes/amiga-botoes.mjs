@@ -50,7 +50,7 @@ const i = d.prog.mochila.findIndex((o) => o?.k === 'lenha');
 s.troca('andre', { acao: 'por', i, n: 3 });
 const amz = c.amizade | 0;
 for (let k = 0; k < 20 * 6 && c.troca; k++) { s.passo(0.05); if (c.troca?.of[c.id].tranca && !c.troca.of['andre'].tranca) s.troca('andre', { acao: 'trancar', v: true }); if (c.troca?.of['andre'].tranca && !c.troca.of['andre'].ok) s.troca('andre', { acao: 'confirmar' }); }
-ok(!c.troca && c.pedido === null && (c.amizade | 0) === amz + 1, 'o que ela pediu chegou pela troca: pedido cumprido, amizade +1');
+ok(!c.troca && c.pedido === null && (c.amizade | 0) === amz, 'o que ela pediu chegou pela troca: pedido cumprido, amizade não muda');
 
 // o Dario também
 const s2 = new Simulacao(MAPA_CLAREIRA);
