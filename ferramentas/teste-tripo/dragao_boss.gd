@@ -440,12 +440,15 @@ func _no_cone(p: Vector3) -> bool:
 # ---------------- animação procedural ----------------
 func _animar(dt: float) -> void:
 	var tt := _tempo
-	var resp := sin(tt * 1.7) # respiração
+	var resp := sin(tt * 1.1) # respiração (lenta: bicho grande)
 	# andar: trote diagonal (pata dianteira direita junto da traseira esquerda)
 	var anda := clampf(_vel_atual / vel_correr, 0.0, 1.0)
-	_fase_passo += dt * (_vel_atual * 0.85 + 0.0)
-	var f := _fase_passo * TAU * 0.5
-	var amp := 0.18 + anda * 0.3
+	# passos de monstro (André 2026-12-14: "parecendo um ratinho... queria passos mais lentos, buf, buf"): a cadência
+	# vem do tamanho da passada (PASSADA m por ciclo), não da velocidade crua; mesma velocidade, passos longos e pesados
+	_fase_passo += dt * _vel_atual / PASSADA
+	var f := _fase_passo * TAU
+	_fase_asa += dt * TAU * (0.38 + 0.12 * anda) # asas batendo devagar (uma batida a cada ~2-2,5 s)
+	var amp := 0.24 + anda * 0.3
 	var pd := sin(f)
 	var pe := sin(f + PI)
 	var dobra := func(s: float) -> float: return max(0.0, s) * (0.35 + anda * 0.45)
@@ -466,8 +469,8 @@ func _animar(dt: float) -> void:
 			var k := clampf(t_estado / 0.5, 0.0, 1.0) * clampf((dur_estado - t_estado) / 0.5, 0.0, 1.0)
 			pesc = 0.55 * k
 			cab = 0.25 * k
-			asa = k * (0.25 + 0.35 * sin(t_estado * 7.0))
-			asa2 = k * 0.25 * sin(t_estado * 7.0 - 0.8)
+			asa = k * (0.25 + 0.4 * sin(t_estado * 3.2))
+			asa2 = k * 0.3 * sin(t_estado * 3.2 - 0.9)
 			peito = 0.06 * k
 		"mordida":
 			var u := t_estado / dur_estado
@@ -496,7 +499,7 @@ func _animar(dt: float) -> void:
 				cab = -0.12 + 0.04 * sin(tt * 25.0)
 				pesc_giro = _giro_sopro
 				peito = 0.04
-				asa = 0.3 + 0.05 * sin(tt * 9.0)
+				asa = 0.3 + 0.06 * sin(tt * 2.6)
 			else:
 				var w := clampf((s - 3.5) / 0.7, 0.0, 1.0)
 				pesc = lerpf(0.05, 0.0, w)
@@ -512,8 +515,9 @@ func _animar(dt: float) -> void:
 			cab = -0.3 * queda
 			asa = -0.35 * queda
 	# andando, a cabeça balança e as asas batem de leve
-	pesc += m * 0.05 * sin(f * 2.0)
-	asa += m * anda * 0.25 * sin(f * 2.0 - 0.6)
+	pesc += m * 0.06 * sin(f * 2.0)
+	asa += m * (0.08 + anda * 0.22) * sin(_fase_asa)
+	asa2 += m * (0.05 + anda * 0.15) * sin(_fase_asa - 0.9)
 
 	_por("peito1", _girar("peito1", LADO, peito))
 	_por("pescoco", _girar("pescoco", LADO, pesc + 0.03 * resp, _girar("pescoco", CIMA, pesc_giro)))
@@ -535,12 +539,14 @@ func _animar(dt: float) -> void:
 	_por("joelho_e", _girar("joelho_e", LADO, m * dobra.call(pd) - morto_k * 0.5))
 	# cauda: onda que corre da base até a ponta
 	for i in CAUDA.size():
-		var fase := tt * (2.2 + anda * 2.0) - i * 0.55
+		var fase := tt * (1.1 + anda * 0.9) - i * 0.55
 		var a := (0.05 + 0.02 * i) * sin(fase) * (1.0 - queda * 0.8)
 		var lev := 0.02 * sin(fase * 0.5 + 1.0)
 		_por(CAUDA[i], _girar(CAUDA[i], CIMA, a, _girar(CAUDA[i], LADO, lev)))
 	# corpo sobe e desce no passo; morrendo, tomba de lado
-	corpo_no.position.y = m * 0.06 * abs(sin(f)) + 0.03 * resp - queda * 0.25
+	# a cada pisada o corpo afunda de uma vez e sobe devagar (peso)
+	var pisa := pow(1.0 - abs(sin(f)), 3.0)
+	corpo_no.position.y = m * (0.09 * abs(sin(f)) - 0.05 * pisa) + 0.03 * resp - queda * 0.25
 	corpo_no.rotation.z = queda * 1.25
 	# brilho do fogo do corpo pulsa (mais forte enchendo/soltando fogo)
 	var forte := brilho_forca * (1.0 + 0.15 * sin(tt * 2.3))
@@ -557,3 +563,5 @@ func _animar(dt: float) -> void:
 	_luz.global_position = bt * Vector3(0, 0, -3.0)
 
 var _mexendo := 0.0
+var _fase_asa := 0.0
+const PASSADA := 5.0 # m andados por ciclo de passo (o dragão tem escala 7)
