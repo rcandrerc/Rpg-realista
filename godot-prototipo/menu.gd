@@ -4041,8 +4041,9 @@ func montar_melhorar_aqui(ests: Array, so_tipo := "", so_reforco := false) -> bo
 	for p in pecas:
 		var it = p[0]
 		var tipo := tipo_catalisador(it.k)
-		# o grupo "Armas" da bigorna tem espada, cajado e colar (mesma conta de itens_criar); o colar usa catalisador de armadura (André 2026-12-14)
-		var tipo_grupo := "arma" if str(D.itens[it.k].lugar) in ["espada", "cajado", "acessorio"] else "armadura"
+		# mesma conta de itens_criar (#1471): o grupo da peça. Depois do PR dos passes (André 2026-12-14) o colar fica em
+		# "Armaduras" (evolui com Selo, como armadura), então criar, evoluir e reforçar do colar ficam todos lá
+		var tipo_grupo := "arma" if str(D.itens[it.k].lugar) in ["espada", "cajado"] else "armadura"
 		if so_tipo != "" and tipo_grupo != so_tipo:
 			continue
 		var prof: String = str(D.receitas[it.k].prof) if D.receitas.has(it.k) else ("fer" if tipo_grupo == "arma" else "alf")
