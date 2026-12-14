@@ -2999,9 +2999,35 @@ func _folhas_perto(a: Vector3, b: Vector3) -> Array:
 		if is_instance_valid(f[0]):
 			vistos[f[0].get_instance_id() * 2 + int(f.size() > 3)] = true
 			r.append(f)
+	# FPS parte 44 (Poco, app 4954: f:grade de 1,7 a 6,7 ms por quadro durante uns 3 minutos, com a câmera longe do
+	# herói, olhando um recruta pelo "Ver"): a conta passava por todas as casas da caixa câmera-herói, e com a câmera a
+	# 1 km do herói são milhares de casas (no PC: 10 µs a 5 m, 112 µs a 300 m, 424 µs a 600 m). Agora, coluna por coluna
+	# da grade, só as casas perto do pedaço da linha que passa naquela coluna (com a mesma folga), dentro da caixa de
+	# antes. Mesmo resultado: a copa que a linha corta está na casa de um ponto da linha, o tronco colado na câmera
+	# (menos de TRONCO_PERTO + FOLHA_RAIO) está numa casa a menos da folga da câmera, e as casas que ficaram de fora só
+	# têm folhas que não mudam (não tapam e já estão inteiras; as que estão apagando ou voltando vêm de _folhas_vivas).
+	var dx: float = b.x - a.x
+	var dz: float = b.z - a.z
 	for i in range(floori(x0 / FOLHA_G), floori(x1 / FOLHA_G) + 1):
-		for j in range(floori(z0 / FOLHA_G), floori(z1 / FOLHA_G) + 1):
-			for f in _folhas_grade.get(i * 100003 + j, []):
+		var zi0 := z0
+		var zi1 := z1
+		if absf(dx) > 0.001: # linha quase em pé no eixo z: a coluna é a caixa inteira, como antes
+			var t0: float = (i * FOLHA_G - folga - a.x) / dx
+			var t1: float = ((i + 1) * FOLHA_G + folga - a.x) / dx
+			if t0 > t1:
+				var tt := t0
+				t0 = t1
+				t1 = tt
+			t0 = maxf(t0, 0.0)
+			t1 = minf(t1, 1.0)
+			if t0 > t1:
+				continue
+			var za: float = a.z + dz * t0
+			var zb: float = a.z + dz * t1
+			zi0 = maxf(minf(za, zb) - folga, z0)
+			zi1 = minf(maxf(za, zb) + folga, z1)
+		for j in range(floori(zi0 / FOLHA_G), floori(zi1 / FOLHA_G) + 1):
+			for f in _folhas_grade.get(i * 100003 + j, _FOLHAS_NADA):
 				if not is_instance_valid(f[0]):
 					continue
 				var id: int = f[0].get_instance_id() * 2 + int(f.size() > 3) # a mesma malha pode ser copa e tronco
@@ -3009,6 +3035,7 @@ func _folhas_perto(a: Vector3, b: Vector3) -> Array:
 					vistos[id] = true
 					r.append(f)
 	return r
+const _FOLHAS_NADA := [] # casa vazia da grade (sem montar uma lista nova a cada casa olhada)
 
 # crawl: liga por cima do nado do Mixamo quando o herói nada de verdade (boiando parado fica o Treading Water)
 func _passo_crawl(dt: float) -> void:
