@@ -13,7 +13,7 @@ on:
     inputs:
       cenarios:
         description: 'Cenários, em ordem (cla, dungeons)'
-        default: 'cla,dungeons'
+        default: 'cla,aliados,dungeons'
       minutos:
         description: 'Tempo máximo jogando (minutos)'
         default: '300'
@@ -72,7 +72,7 @@ jobs:
           node --no-warnings ferramentas/robo-cenarios/preparar.mjs "$RUNNER_TEMP/mundo" ontem/robos.json
       - name: Jogar os cenários
         env:
-          CENARIOS: ${{ github.event.inputs.cenarios || 'cla,dungeons' }}
+          CENARIOS: ${{ github.event.inputs.cenarios || 'cla,aliados,dungeons' }}
           MINUTOS: ${{ github.event.inputs.minutos || '300' }}
         run: |
           mkdir -p saida
