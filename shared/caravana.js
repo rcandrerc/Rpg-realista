@@ -412,7 +412,7 @@ export const Caravana = {
     try {
       const L = this.liderNpc?.(C), p = L?.prog; if (!p) return null;
       const b = E.bau || [], mo = p.mochila || [], R0 = this.rotaCaravana(C, E, L, p.nivel | 0, 3, false, this.alcanceCarroNpc(E, L));
-      return { galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
+      return { livres: mo.filter((o) => !o).length, galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
         pede: R0 ? Math.round((Math.hypot(L.x - R0.A.x, L.z - R0.A.z) + Math.hypot(R0.A.x - R0.B.x, R0.A.z - R0.B.z)) * 1.4) : null, rota: R0 ? R0.A.id + '>' + R0.B.id : null, terra: terraId(L.x, L.z) };
     } catch { return null; }
   },
