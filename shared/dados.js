@@ -1951,7 +1951,7 @@ export const CAVERNA_DUNGEON = {
 // D1 v2 (André 2026-12-03, depois das 6: "maior, com parkour"): mapas.py semente 11 v2 (16 salões, obstáculo a cada 2) +
 // gerar-mundo.mjs montanha (flip 1, giro -120°). A rampa da boca agora é a automática (rampaDaBoca), como nas grutas.
 export const DUNGEON_MONTANHA = {
-  id: 'montanha', nome: 'Fenda do Warrok', semente: 11, rampaAuto: true, rampaLado: true, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'montanha', nome: 'Fenda do Warrok', desc: 'Uma fenda funda embaixo da Montanha. Golens de pedra, puglins e maws guardam o trono de Gorrak, o Warrok. A primeira dungeon de Aethra: entre em time.', semente: 11, rampaAuto: true, rampaLado: true, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -28,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2010,6 +2010,11 @@ DUNGEON_MONTANHA.corrida = {
   mitico: 0.01, // catalisador Mítico no baú
   catEpico: false, // catalisador Épico garantido só da D3 para cima
 };
+// Janela do selo (André 2026-12-14: "aparece o menu com o nome da dungeon, nível recomendado e passe, e até o drop do
+// baú"): antes de entrar, o app mostra nome, nível (corrida.nv), a desc de cada dungeon, os ÍCONES do que o baú pode dar
+// (sai de bauCorrida em shared/corrida.js; peca = o ícone da peça Rara garantida) e o passe. O botão usa o passe como
+// antes (usar_passe -> entrarNaDungeon).
+export const SELO_JANELA = { ligada: true, peca: 'peitoral' };
 // Regras comuns das corridas (shared/corrida.js). André 2026-12-03: time de até 4 (recruta conta 1 vaga), só o líder paga
 // o passe, baú em toda vitória, sem trava diária (o freio é o passe).
 export const CORRIDA = {
@@ -2627,7 +2632,7 @@ function dungeonDoMundo(def, tunelId) {
 // D2 Toca dos Velados (Gruta da Serra do Norte, Nv 46): mapa semente 23 v2 (André 2026-12-03: maior, com parkour; 17
 // salões, 14 ondas), gerar-mundo.mjs flip 1, giro -150°
 export const DUNGEON_VELADOS = dungeonDoMundo({
-  id: 'velados', nome: 'Toca dos Velados', semente: 23, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'velados', nome: 'Toca dos Velados', desc: 'A gruta da Serra do Norte. Lobos e maws caçam no escuro para Hrodo, o Velado Caçador, e um Velado guarda o salão do meio.', semente: 23, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -22.5,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2685,7 +2690,7 @@ export const DUNGEON_VELADOS = dungeonDoMundo({
 // natural): ~760 m de caminho, escalada, degraus, buraco e pulo entre pedras a cada 2 salões, 15 ondas, 3 fogueiras.
 // Mapa: ferramentas/dungeons/mapas.py semente 37 + gerar-mundo.mjs (flip 1, giro 120°: 6 m de rocha por cima, nada no mar)
 export const DUNGEON_RIO = dungeonDoMundo({
-  id: 'rio', nome: 'Rio Subterrâneo', semente: 37, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'rio', nome: 'Rio Subterrâneo', desc: 'Embaixo do Rio dos Juncos corre um rio escondido. As maws fazem ninho nas margens e a Mãe-Maw, rainha do rio, espera no último salão.', semente: 37, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -34,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2758,7 +2763,7 @@ export const DUNGEON_RIO = dungeonDoMundo({
 // O poço leva para longe da boca (a boca fica na costa): todo salão e galeria ficam debaixo da terra da ilha (teste
 // coracao-cristal.mjs)
 export const DUNGEON_CRISTAL = dungeonDoMundo({
-  id: 'cristal', nome: 'Coração de Cristal', semente: 41, poco: true, mar: true,
+  id: 'cristal', nome: 'Coração de Cristal', desc: 'Cavernas de cristal vivo embaixo da Ilha do Meio. Golens e imps protegem o Titã de Cristal, o coração que faz a ilha brilhar.', semente: 41, poco: true, mar: true,
   base: -18, largCorr: 9, tetoCorr: 7,
   nos: [
     { x: 0, y: 2, r: 4, h: 0, tipo: 'boca' },
@@ -2810,7 +2815,7 @@ export const DUNGEON_CRISTAL = dungeonDoMundo({
 // 4 tipos de obstáculo) e com o Cinzaréu, um dragão que dormia no calor da forja.
 // Mapa: mapas.py semente 53 (v2) + gerar-mundo.mjs (flip -1, giro 0°, 6 m de rocha)
 export const DUNGEON_FORJA = dungeonDoMundo({
-  id: 'forja', nome: 'Forja Afundada', semente: 53, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'forja', nome: 'Forja Afundada', desc: 'Uma forja antiga engolida pela Serra de Aurora. Golens de pedra, o Golem de Magma com a bola de fogo e, no fundo, Cinzaréu, o Dragão da Forja.', semente: 53, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -8.5,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
@@ -2877,7 +2882,7 @@ export const DUNGEON_FORJA = dungeonDoMundo({
 // (19 ondas, 4 fogueiras) e com o Arauto de Vesper no altar.
 // Mapa: mapas.py semente 67 (v2) + gerar-mundo.mjs (flip 1, giro -150°, 6,5 m de rocha; o giro -105° caía por cima da Forja)
 export const DUNGEON_VESPER = dungeonDoMundo({
-  id: 'vesper', nome: 'Santuário de Vesper', semente: 67, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
+  id: 'vesper', nome: 'Santuário de Vesper', desc: 'No fundo da Névoa fica o santuário de Vesper. Imps, lobos e Warroks servem o Arauto de Vesper, a Voz da Névoa. A dungeon mais difícil de Aethra.', semente: 67, semParkour: true, // André 2026-12-09: sem parkour, como a Coração de Cristal
   base: -10,
   nos: [
     { x: 0, y: 5, r: 6, h: 0, tipo: 'boca' },
