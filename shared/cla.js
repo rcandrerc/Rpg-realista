@@ -442,14 +442,8 @@ export const Cla = {
       return this.avisarProg(j);
     }
     if (m.acao === 'depositar' || m.acao === 'sacar') {
-      const v = Math.floor(+m.ouro); if (!Number.isFinite(v) || v <= 0) return;
-      const dep = m.acao === 'depositar', q = Math.min(v, dep ? j.prog.ouro | 0 : c.cofre);
-      if (q <= 0) return aviso(dep ? 'Sem ouro na bolsa' : 'O cofre está vazio');
-      if (dep) { j.prog.ouro -= q; c.cofre += q; } else { c.cofre -= q; j.prog.ouro += q; }
-      this.logCla(c, dep ? 'Depósito no cofre' : 'Saque do cofre', dep ? q : -q);
-      this.pagarDevendo(j);
-      if (dep) this.historia?.(j, 'cofre', { v: c.cofre }); // missão "Uma base que aguenta": a taxa da semana no cofre
-      return this.avisarProg(j);
+      // André 2026-12-14 (remoção aprovada): ouro do cofre só no Baú do Clã da base (bauCla abaixo); o menu do clã só mostra o saldo
+      return aviso('Para depositar ou sacar ouro, vá ao Baú do Clã na base do clã');
     }
     if (m.acao === 'funcao') {
       const r = c.m.find((o) => o.id === m.id); if (!r) return;
@@ -986,6 +980,20 @@ export const Cla = {
   bauCla(j, L, m, aviso) {
     if (!j.prog.cla) return aviso('Funde o seu clã primeiro (aba Clã)');
     if (!L.pecas.some((o) => o.k === 'bau_cla' && Math.hypot(o.x - j.x, o.z - j.z) <= 2.6) && !this.pertoBauBase?.(j)) return aviso('Chegue perto do Baú do Clã');
+    if (m.acao === 'depositar' || m.acao === 'sacar') { // André 2026-12-14: o ouro do cofre só entra e sai aqui, perto do baú (vale mesmo com a taxa atrasada: depositar destrava)
+      const c = j.prog.cla, v = Math.floor(+m.ouro); if (!Number.isFinite(v) || v <= 0) return;
+      const dep = m.acao === 'depositar', q = Math.min(v, dep ? j.prog.ouro | 0 : c.cofre);
+      if (q <= 0) return aviso(dep ? 'Sem ouro na bolsa' : 'O cofre está vazio');
+      if (dep) { j.prog.ouro -= q; c.cofre += q; } else { c.cofre -= q; j.prog.ouro += q; }
+      this.logCla(c, dep ? 'Depósito no cofre' : 'Saque do cofre', dep ? q : -q);
+      this.pagarDevendo(j);
+      if (dep) this.historia?.(j, 'cofre', { v: c.cofre }); // missão "Uma base que aguenta": a taxa da semana no cofre
+      j.progSujo = true;
+      if (!Array.isArray(L.bauCla)) L.bauCla = Array(CLA.bauCla).fill(null);
+      this.avisarProg(j); // antes do evento do baú: o saldo da bolsa já chega novo quando a janela redesenha
+      this.evento({ t: 'bau', para: j.id, cla: 1, itens: L.bauCla, abrir: false, slots: L.bauCla.length, cofre: c.cofre | 0, ...this.proxBauCla(L.bauCla, j.prog.cla, [L.bauCla, j.prog.mochila]) });
+      return;
+    }
     const Bb = this.baseDe?.(j); if (Bb && this.baseTravada(Bb)) return aviso('Taxa do clã atrasada: deposite no cofre do clã para usar o Baú do Clã');
     if (!Array.isArray(L.bauCla)) L.bauCla = Array(CLA.bauCla).fill(null);
     const p = j.prog, i = m.i | 0;
@@ -1015,7 +1023,7 @@ export const Cla = {
       aviso(`Baú do Clã melhorado: agora tem ${L.bauCla.length} lugares`);
     } else if (m.acao !== 'abrir') return;
     this.lotesMudados.add(L.def.id);
-    this.evento({ t: 'bau', para: j.id, cla: 1, itens: L.bauCla, abrir: m.acao === 'abrir', slots: L.bauCla.length, ...this.proxBauCla(L.bauCla, j.prog.cla, [L.bauCla, p.mochila]) });
+    this.evento({ t: 'bau', para: j.id, cla: 1, itens: L.bauCla, abrir: m.acao === 'abrir', slots: L.bauCla.length, cofre: j.prog.cla.cofre | 0, ...this.proxBauCla(L.bauCla, j.prog.cla, [L.bauCla, p.mochila]) });
     if (m.acao !== 'abrir') this.avisarProg(j);
   },
   // ---------- Fazenda (função do painel): cuida dos canteiros arados da base ----------
