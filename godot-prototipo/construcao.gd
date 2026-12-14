@@ -151,6 +151,7 @@ var bau_px = null
 var bau_cofre := 0 # ouro do cofre do clã (só mexe aqui, no Baú do Clã; André 2026-12-14)
 var linha_cofre: HBoxContainer
 var txt_cofre: Label
+var txt_inv: Label
 var rolar_bau: Array = [] # as duas listas (baú e mochila): rolam arrastando o dedo em cima dos itens
 var _bau_dentro: ScrollContainer = null
 var _bau_soma := 0.0
@@ -5616,10 +5617,27 @@ func _montar_tela_bau() -> void:
 	linha_cofre.add_theme_constant_override("separation", 8)
 	linha_cofre.visible = false
 	col.add_child(linha_cofre)
-	txt_cofre = Menu.rotulo("", 16, Menu.OURO_CLARO)
-	txt_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt_cofre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	linha_cofre.add_child(txt_cofre)
+	var linhas := VBoxContainer.new() # André 2026-12-14: duas linhas curtas, "Cofre do clã" e "Inventário", cada uma com o ícone do ouro
+	linhas.add_theme_constant_override("separation", 2)
+	linhas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linha_cofre.add_child(linhas)
+	var rotulos: Array = []
+	for nome in ["Cofre do clã", "Inventário"]:
+		var lh := HBoxContainer.new()
+		lh.add_theme_constant_override("separation", 6)
+		linhas.add_child(lh)
+		var ic := TextureRect.new()
+		ic.texture = Menu.icone_tex("it_ouro")
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lh.add_child(ic)
+		var rt := Menu.rotulo("", 16, Menu.OURO_CLARO)
+		rt.set_meta("nome", nome)
+		lh.add_child(rt)
+		rotulos.append(rt)
+	txt_cofre = rotulos[0]
+	txt_inv = rotulos[1]
 	var b_dep := _botao("Depositar", func(): m.menu.pedir_ouro("Depositar", int(m.P.prog.get("ouro", 0)), "Ouro na bolsa", func(n: int): _rede_bau({"acao": "depositar", "ouro": n})), true, 15)
 	b_dep.custom_minimum_size = Vector2(130, 42)
 	linha_cofre.add_child(b_dep)
@@ -5779,7 +5797,8 @@ func _montar_bau() -> void:
 	txt_bau.text = Idioma.frase("%s · %d/%d" % ["Baú do Clã" if bau_cla else (bau_nome if bau_nome != "" else Idioma.t("Baú")), cheios, bau_slots])
 	if linha_cofre != null:
 		linha_cofre.visible = bau_cla
-		txt_cofre.text = Idioma.frase("Cofre do clã: %d de ouro · na bolsa: %d") % [bau_cofre, int(m.P.prog.get("ouro", 0))]
+		txt_cofre.text = Idioma.frase("Cofre do clã") + ": " + str(bau_cofre)
+		txt_inv.text = Idioma.frase("Inventário") + ": " + str(int(m.P.prog.get("ouro", 0)))
 	var moch: Array = m.P.prog.get("mochila", [])
 	for i in moch.size():
 		var it = moch[i]

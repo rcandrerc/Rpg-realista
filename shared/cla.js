@@ -990,8 +990,9 @@ export const Cla = {
       if (dep) this.historia?.(j, 'cofre', { v: c.cofre }); // missão "Uma base que aguenta": a taxa da semana no cofre
       j.progSujo = true;
       if (!Array.isArray(L.bauCla)) L.bauCla = Array(CLA.bauCla).fill(null);
+      this.avisarProg(j); // antes do evento do baú: o saldo da bolsa já chega novo quando a janela redesenha
       this.evento({ t: 'bau', para: j.id, cla: 1, itens: L.bauCla, abrir: false, slots: L.bauCla.length, cofre: c.cofre | 0, ...this.proxBauCla(L.bauCla, j.prog.cla, [L.bauCla, j.prog.mochila]) });
-      return this.avisarProg(j);
+      return;
     }
     const Bb = this.baseDe?.(j); if (Bb && this.baseTravada(Bb)) return aviso('Taxa do clã atrasada: deposite no cofre do clã para usar o Baú do Clã');
     if (!Array.isArray(L.bauCla)) L.bauCla = Array(CLA.bauCla).fill(null);
