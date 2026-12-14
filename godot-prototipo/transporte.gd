@@ -2774,6 +2774,13 @@ func _pedaco(nome: String, t0: int) -> int:
 		Engine.get_meta("lentidao").soma(nome, agora - t0)
 	return agora
 
+# FPS parte 36: no mesmo tr_pt, quantos veículos por quadro (a média do minuto: uma CONTAGEM, não µs) fizeram a conta
+# inteira ao alcance da câmera (tela) e quantos desses estão longe do herói (tela_longe, além de VEIC_LONGE). Para saber
+# quantos carrinhos o celular mostra de verdade com a conta de todo quadro
+func _contar(nome: String, n: int) -> void:
+	if Engine.has_meta("lentidao"):
+		Engine.get_meta("lentidao").soma(nome, n)
+
 # quantos veículos o app mexe e quantos estão sendo dirigidos (resumo de cada minuto, lentidao.gd)
 func contagem() -> Vector2i:
 	var n := 0
@@ -2800,6 +2807,8 @@ func _process_parte(dt: float) -> void:
 	var a_pe: bool = meu_k == "" and m.mov.chao and m.mov.esc == null and m.mov.vy <= 0.0
 	var t_pd := Time.get_ticks_usec() # FPS parte 33: os pedaços do transporte no resumo (_pedaco)
 	var quadro := Engine.get_process_frames() # FPS parte 34: o quadro de cada carrinho escondido (PULA_N)
+	var n_tela := 0 # FPS parte 36: quantos fazem a conta inteira ao alcance da câmera neste quadro (_contar)
+	var n_tela_longe := 0
 	for chave in veic:
 		var v: Dictionary = veic[chave]
 		var no: Node3D = v.no
@@ -2860,33 +2869,55 @@ func _process_parte(dt: float) -> void:
 		# dirigidos = 1,4 ms): pôr a posição ou o giro no nó passa por TODOS os nós do veículo (~90 malhas do carrinho), mesmo
 		# escondido e mesmo com o mesmo valor. Agora só põe quando o número é outro; o carrinho longe da câmera (sem
 		# inclinação: incl_dy 0) não tira mais "0" da altura todo quadro. Os números são os mesmos de antes.
+		# FPS parte 36 (2026-12-14, Poco do André: 15 veículos dirigidos, a volta deles 1,4 a 1,8 ms por quadro): cada vez
+		# que o nó do veículo ganha posição ou giro, o Godot passa por TODOS os nós dele (~125 no carrinho: o trator, as 6
+		# rodas com os raios, a carreta e os packs). O carrinho na tela recebia 6 por quadro (tirar a altura da inclinação,
+		# a posição, o giro e a inclinação: frente, lado e altura). Agora as contas são as mesmas, num Vector3 daqui (o
+		# mesmo arredondamento do nó), e o nó recebe só o resultado: a posição uma vez e o giro uma vez, e nada quando o
+		# número final é o mesmo de antes (o carrinho dirigido parado não mexe em nada).
+		var pos0 := no.position
+		var rot0 := no.rotation
+		var pos := pos0
+		var rot := rot0
 		if v.tipo == "c": # tira a altura que o _inclinar_carrinho somou no quadro passado (a conta segue do chão do meio)
 			var dy0: float = float(v.get("incl_dy", 0.0))
 			if dy0 != 0.0:
-				no.position.y -= dy0
+				pos.y -= dy0
 			v.incl_dy = 0.0
-		var antes := no.position
-		var ry_antes := no.rotation.y
+		var antes := pos
+		var ry_antes := rot.y
 		var p_nova: Vector3 = alvo if dirigindo_eu or antes.distance_to(alvo) > 6.0 else antes.lerp(alvo, minf(1.0, dtv * 12.0))
 		if p_nova != antes:
-			no.position = p_nova
+			pos = p_nova
 		var ry_nova: float = lerp_angle(ry_antes, ry, minf(1.0, dtv * 12.0))
 		if ry_nova != ry_antes:
-			no.rotation.y = ry_nova
-		var fora: bool = longe and _fora_alcance(v, no.position, 0.0 if v.get("fora", false) else VEIC_FOLGA)
+			rot.y = ry_nova
+		var fora: bool = longe and _fora_alcance(v, pos, 0.0 if v.get("fora", false) else VEIC_FOLGA)
 		if fora != bool(v.get("fora", false)):
 			v.fora = fora
 			_mostrar_corpo(no, not fora)
 		if fora:
 			_veic_fora.append(v)
 		elif v.tipo == "c":
-			_inclinar_carrinho(v, no, dtv, longe)
+			var incl := _inclinar_carrinho(v, pos, rot.y, dtv, longe)
+			rot.x = incl.x
+			rot.z = incl.z
+			pos.y += incl.y
+			v.incl_dy = incl.y
+		if not _igual(pos, pos0):
+			no.position = pos
+		if not _igual(rot, rot0):
+			no.rotation = rot
 		# velocidade e giro de verdade (servem para o meu e para o dos outros: rodas, volante e remada)
-		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dtv, 0.001)
+		var vel: float = Vector2(pos.x - antes.x, pos.z - antes.z).length() / maxf(dtv, 0.001)
 		if vel > 12.0:
 			vel = 0.0 # pulou para a posição nova (chegou agora): não é velocidade
 		v.vel = lerpf(float(v.get("vel", 0.0)), vel, minf(1.0, dtv * 6.0))
-		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, no.rotation.y) / maxf(dtv, 0.001), -3.0, 3.0), minf(1.0, dtv * 6.0))
+		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, rot.y) / maxf(dtv, 0.001), -3.0, 3.0), minf(1.0, dtv * 6.0))
+		if not fora:
+			n_tela += 1
+			if longe:
+				n_tela_longe += 1
 		if fora:
 			_longe_da_camera(v, no, dtv, d2)
 		elif v.tipo == "c":
@@ -2925,6 +2956,8 @@ func _process_parte(dt: float) -> void:
 				sentados[str(v.dono)] = v
 	m.terreno.moveis = moveis_novos
 	_mandar_recados()
+	_contar("tr:tela", n_tela)
+	_contar("tr:tela_longe", n_tela_longe)
 	t_pd = _pedaco("tr:veiculos", t_pd)
 	if not _veic_fora.is_empty() and not _rever_ligado:
 		_rever_ligado = true
@@ -3273,13 +3306,21 @@ func _chao_veic(v: Dictionary, x: float, z: float, longe: bool) -> float:
 	v.chao_y = h
 	return h
 
-func _chao_xz(no: Node3D, lx: float, lz: float) -> float:
-	var s := sin(no.rotation.y)
-	var c := cos(no.rotation.y)
-	return m.terreno.altura(no.position.x + lx * c + lz * s, no.position.z - lx * s + lz * c)
+func _chao_xz(pos: Vector3, ry: float, lx: float, lz: float) -> float:
+	var s := sin(ry)
+	var c := cos(ry)
+	return m.terreno.altura(pos.x + lx * c + lz * s, pos.z - lx * s + lz * c)
 
-func _inclinar_carrinho(v: Dictionary, no: Node3D, dt: float, longe := false) -> void:
-	var chave := Vector3(no.position.x, no.rotation.y, no.position.z)
+# FPS parte 36: o mesmo número até no sinal do zero. O nó novo sai do molde com -0.0 em algum giro e a conta de sempre
+# punha +0.0 por cima no primeiro quadro; o "==" acha os dois iguais e deixaria o -0.0 (o resto da conta não muda, mas
+# assim o nó fica byte a byte como antes). Só compara os bytes quando os números já são iguais (o carrinho parado)
+static func _igual(a: Vector3, b: Vector3) -> bool:
+	return a == b and var_to_bytes(a) == var_to_bytes(b)
+
+# FPS parte 36: a conta de sempre com a posição e o giro do quadro (pos, ry), sem mexer no nó; devolve a inclinação
+# (x = frente em rad, y = altura, z = lado em rad) e quem chama põe no nó junto com a posição e o giro
+func _inclinar_carrinho(v: Dictionary, pos: Vector3, ry: float, dt: float, longe := false) -> Vector3:
+	var chave := Vector3(pos.x, ry, pos.z)
 	var lim := 0.0004
 	if longe: # longe do herói (FPS 08/12): a conta de novo só depois de andar VEIC_PASSO m ou virar VEIC_GIRO rad
 		chave.y *= VEIC_PASSO / VEIC_GIRO
@@ -3288,29 +3329,26 @@ func _inclinar_carrinho(v: Dictionary, no: Node3D, dt: float, longe := false) ->
 	if not v.has("incl_chave") or v.get("incl_longe", false) != longe or (v.incl_chave as Vector3).distance_squared_to(chave) > lim:
 		v.incl_chave = chave
 		v.incl_longe = longe
-		var hf: float = (_chao_xz(no, -CARRO_BITOLA, CARRO_EIXO_F) + _chao_xz(no, CARRO_BITOLA, CARRO_EIXO_F)) * 0.5
-		var hte: float = _chao_xz(no, -CARRO_BITOLA, CARRO_EIXO_T)
-		var htd: float = _chao_xz(no, CARRO_BITOLA, CARRO_EIXO_T)
+		var hf: float = (_chao_xz(pos, ry, -CARRO_BITOLA, CARRO_EIXO_F) + _chao_xz(pos, ry, CARRO_BITOLA, CARRO_EIXO_F)) * 0.5
+		var hte: float = _chao_xz(pos, ry, -CARRO_BITOLA, CARRO_EIXO_T)
+		var htd: float = _chao_xz(pos, ry, CARRO_BITOLA, CARRO_EIXO_T)
 		var ht: float = (hte + htd) * 0.5
 		var entre: float = CARRO_EIXO_F - CARRO_EIXO_T
 		var y: float = ht + (hf - ht) * (-CARRO_EIXO_T / entre) # a linha entre os eixos, no z = 0 do trator
-		y = maxf(y, no.position.y - 0.12) # lombada: o chassi não entra no chão
-		alvo = Vector3(clampf(-atan2(hf - ht, entre), -CARRO_INCL_MAX, CARRO_INCL_MAX), y - no.position.y,
+		y = maxf(y, pos.y - 0.12) # lombada: o chassi não entra no chão
+		alvo = Vector3(clampf(-atan2(hf - ht, entre), -CARRO_INCL_MAX, CARRO_INCL_MAX), y - pos.y,
 			clampf(atan2(htd - hte, CARRO_BITOLA * 2.0), -CARRO_INCL_MAX, CARRO_INCL_MAX))
 		v.incl_alvo = alvo
 	var atual: Vector3 = v.get("incl", alvo)
-	if (v.get("incl_pos", no.position) as Vector3).distance_to(no.position) > 6.0:
+	if (v.get("incl_pos", pos) as Vector3).distance_to(pos) > 6.0:
 		atual = alvo # chegou agora ou pulou de lugar: já deitado certo
 	atual = atual.lerp(alvo, minf(1.0, dt * 10.0))
 	v.incl = atual
-	v.incl_pos = no.position
-	no.rotation.x = atual.x
-	no.rotation.z = atual.z
-	no.position.y += atual.y
-	v.incl_dy = atual.y
+	v.incl_pos = pos
+	return atual
 
 # a carreta deita sozinha pelo chão embaixo do eixo dela (presa no engate do trator, que já deitou)
-func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: float, longe := false) -> void:
+func _inclinar_carreta(v: Dictionary, no: Node3D, rel: float, dt: float, longe := false) -> Vector2:
 	var L: float = float(no.get_meta("carreta_eixo", 1.0))
 	var H: Vector3 = no.global_transform * CARRO_ENGATE
 	var eixo: Vector3 = v.get("eixo", H)
@@ -3340,8 +3378,7 @@ func _inclinar_carreta(v: Dictionary, no: Node3D, car: Node3D, rel: float, dt: f
 	var at: Vector2 = v.get("incl_car", alvo)
 	at = at.lerp(alvo, minf(1.0, dt * 10.0))
 	v.incl_car = at
-	car.rotation.x = at.x
-	car.rotation.z = at.y + (-0.1 if v.quebrado else 0.0)
+	return at # frente (x) e lado (y): quem chama põe na carreta junto com o giro dela
 
 # motor do carrinho (André 2026-11-09: "tremor quando liga e barulho de motor de tratorzinho"): ligado enquanto
 # alguém dirige. Ao ligar toca a partida (manivela, falha, pega) e o tremor vem forte; depois a marcha lenta em laço,
@@ -3460,9 +3497,13 @@ func _rodas_volante(v: Dictionary, no: Node3D, corpo: Node3D, dt: float, longe :
 		d = d.normalized()
 		v.eixo = H - d * L
 		var rel: float = clampf(angle_difference(no.rotation.y, atan2(d.x, d.z)), -1.3, 1.3)
-		car.rotation.y = rel
 		v.eixo = H - Vector3(sin(no.rotation.y + rel), 0, cos(no.rotation.y + rel)) * L
-		_inclinar_carreta(v, no, car, rel, dt, longe)
+		# FPS parte 36: o giro da carreta (rel) e a inclinação dela vão para o nó de uma vez só, e só quando mudam (cada
+		# escrita passa pelos ~45 nós da carreta: as 2 rodas com os raios, a caçamba e os packs)
+		var at := _inclinar_carreta(v, no, rel, dt, longe)
+		var cr_nova := Vector3(at.x, rel, at.y + (-0.1 if v.quebrado else 0.0))
+		if not _igual(cr_nova, car.rotation):
+			car.rotation = cr_nova
 
 # barco na água (2026-11-09, André: "parece que o barco tá voando"): sobe e desce devagar com a ondinha (duas ondas
 # misturadas, não um vaivém de relógio), a proa sobe um pouco com a velocidade e dá um tranco a cada remada, e o
