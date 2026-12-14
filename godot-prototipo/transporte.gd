@@ -2650,6 +2650,7 @@ func _tirar_veic(tipo: String, nv: int) -> Dictionary:
 			v.vel = 0.0
 			v.erase("partes") # as caixas do carrinho são refeitas no lugar novo
 			v.erase("parado_k") # e assenta de novo no lugar novo (_assentado)
+			v.erase("pula_dt") # FPS parte 34: o tempo somado do escondido era do dono de antes
 			v.erase("movel")
 			if v.has("pontos"):
 				v.pontos = [] # o rastro do barco começa de novo onde ele aparece
@@ -2798,6 +2799,7 @@ func _process_parte(dt: float) -> void:
 	var meu_no: Node3D = null # o carrinho/barco que eu dirijo
 	var a_pe: bool = meu_k == "" and m.mov.chao and m.mov.esc == null and m.mov.vy <= 0.0
 	var t_pd := Time.get_ticks_usec() # FPS parte 33: os pedaços do transporte no resumo (_pedaco)
+	var quadro := Engine.get_process_frames() # FPS parte 34: o quadro de cada carrinho escondido (PULA_N)
 	for chave in veic:
 		var v: Dictionary = veic[chave]
 		var no: Node3D = v.no
@@ -2812,6 +2814,25 @@ func _process_parte(dt: float) -> void:
 				_veic_fora.append(v)
 				continue
 			# assentou além do alcance da câmera (_fora_alcance) e a câmera chegou: a conta inteira já neste quadro
+		# FPS parte 34 (2026-12-14, Poco do André: o "transporte" sobe ~0,07 ms por quadro a cada veículo dirigido, e as
+		# caravanas dos bots andam quase sempre escondidas além de tudo o que a câmera pode mostrar, v.fora): o carrinho
+		# dirigido escondido faz a conta inteira a cada PULA_N quadros (cada um no seu quadro), com o tempo somado (dtv).
+		# Nos outros quadros ele só entra na lista dos escondidos (o _rever_fitas confere com a câmera logo antes do
+		# desenho e mostra já o que ela alcança; aí a conta volta a ser todo quadro) e o motorista segue sentado. O que
+		# aparece na tela, os barcos (o rastro) e os meus seguem com a conta todo quadro, igual a antes.
+		var dtv := dt
+		if v.has("pula_dt"):
+			dtv += float(v.pula_dt)
+			v.erase("pula_dt")
+		if v.tipo == "c" and v.dirigindo and not v.eu and v.get("fora", false):
+			if not v.has("pula_fase"):
+				v.pula_fase = randi() % PULA_N
+			if (quadro + int(v.pula_fase)) % PULA_N != 0:
+				v.pula_dt = dtv
+				_veic_fora.append(v)
+				if m.online and m.online.outros.has(v.dono):
+					sentados[str(v.dono)] = v
+				continue
 		var d2: float = Vector2(no.position.x - hp.x, no.position.z - hp.z).length_squared() # longe do herói (VEIC_LONGE)
 		# em pé em cima dele (André 2026-11-13: "se tiver duas pessoas, um ficar em cima"): o herói vai junto. Só confere
 		# até PISA_PERTO m (FPS 08/12): as caixas de qualquer veículo ficam a menos de 10 m do meio dele
@@ -2846,10 +2867,10 @@ func _process_parte(dt: float) -> void:
 			v.incl_dy = 0.0
 		var antes := no.position
 		var ry_antes := no.rotation.y
-		var p_nova: Vector3 = alvo if dirigindo_eu or antes.distance_to(alvo) > 6.0 else antes.lerp(alvo, minf(1.0, dt * 12.0))
+		var p_nova: Vector3 = alvo if dirigindo_eu or antes.distance_to(alvo) > 6.0 else antes.lerp(alvo, minf(1.0, dtv * 12.0))
 		if p_nova != antes:
 			no.position = p_nova
-		var ry_nova: float = lerp_angle(ry_antes, ry, minf(1.0, dt * 12.0))
+		var ry_nova: float = lerp_angle(ry_antes, ry, minf(1.0, dtv * 12.0))
 		if ry_nova != ry_antes:
 			no.rotation.y = ry_nova
 		var fora: bool = longe and _fora_alcance(v, no.position, 0.0 if v.get("fora", false) else VEIC_FOLGA)
@@ -2859,15 +2880,15 @@ func _process_parte(dt: float) -> void:
 		if fora:
 			_veic_fora.append(v)
 		elif v.tipo == "c":
-			_inclinar_carrinho(v, no, dt, longe)
+			_inclinar_carrinho(v, no, dtv, longe)
 		# velocidade e giro de verdade (servem para o meu e para o dos outros: rodas, volante e remada)
-		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dt, 0.001)
+		var vel: float = Vector2(no.position.x - antes.x, no.position.z - antes.z).length() / maxf(dtv, 0.001)
 		if vel > 12.0:
 			vel = 0.0 # pulou para a posição nova (chegou agora): não é velocidade
-		v.vel = lerpf(float(v.get("vel", 0.0)), vel, minf(1.0, dt * 6.0))
-		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, no.rotation.y) / maxf(dt, 0.001), -3.0, 3.0), minf(1.0, dt * 6.0))
+		v.vel = lerpf(float(v.get("vel", 0.0)), vel, minf(1.0, dtv * 6.0))
+		v.giro = lerpf(float(v.get("giro", 0.0)), clampf(angle_difference(ry_antes, no.rotation.y) / maxf(dtv, 0.001), -3.0, 3.0), minf(1.0, dtv * 6.0))
 		if fora:
-			_longe_da_camera(v, no, dt, d2)
+			_longe_da_camera(v, no, dtv, d2)
 		elif v.tipo == "c":
 			var partes_antes: Array = v.get("partes", [])
 			v.partes = _partes(v)
@@ -2886,13 +2907,13 @@ func _process_parte(dt: float) -> void:
 		var corpo: Node3D = null if fora else no.get_node_or_null("corpo")
 		if corpo:
 			if v.tipo == "c":
-				_motor(v, no, corpo, dt, d2)
-				_rodas_volante(v, no, corpo, dt, longe)
+				_motor(v, no, corpo, dtv, d2)
+				_rodas_volante(v, no, corpo, dtv, longe)
 			else: # balança na água
-				_boiar(v, corpo, dt)
+				_boiar(v, corpo, dtv)
 				if v.tipo == "b":
-					_remar(v, corpo, dt)
-				_rastro(v, no, dt)
+					_remar(v, corpo, dtv)
+				_rastro(v, no, dtv)
 		if v.tipo == "c":
 			_mexeu(v, no)
 		# quem está sentado nele (o carrinho e o barquinho; no navio o herói fica de pé no leme)
@@ -3002,6 +3023,7 @@ func _mexeu(v: Dictionary, no: Node3D) -> void:
 # veículo chega).
 const VEIC_RAIO := {"c": 10.0, "b": 5.0, "n": 25.0} # m do nó até a ponta mais longe (carreta, remo, mastro, gurupés)
 const VEIC_FOLGA := 10.0 # some só VEIC_FOLGA m além da divisa e aparece na divisa: na beirada não fica piscando
+const PULA_N := 4 # FPS parte 34: o carrinho dirigido escondido faz a conta inteira 1 quadro em cada PULA_N (_process_parte)
 var _veic_fora: Array = [] # os escondidos neste quadro (conferidos de novo antes do desenho)
 func _fora_alcance(v: Dictionary, p: Vector3, folga := 0.0) -> bool:
 	_alcance_camera()

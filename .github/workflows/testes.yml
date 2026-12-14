@@ -5,10 +5,10 @@ name: Testes
 
 on:
   pull_request:
-    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
+    paths: ['shared/**', 'server/**', 'godot-prototipo/dados/dungeons.json', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
   push:
     branches: [main]
-    paths: ['shared/**', 'server/**', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
+    paths: ['shared/**', 'server/**', 'godot-prototipo/dados/dungeons.json', 'ferramentas/testes/**', 'ferramentas/ci/**', '.github/workflows/testes.yml']
   workflow_dispatch:
 
 permissions:
