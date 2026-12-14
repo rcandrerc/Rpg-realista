@@ -131,3 +131,4 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - 09/12: Escolta: com caravana comum do clã na estrada, larga e monta a da missão; carrinho quebrado = aviso + 2 min para consertar (`REPUTACAO.escolta.conserto`), senão falha com motivo; empacou a <25 m da entrega descarrega a pé. Testes `escolta-parada.mjs`, `escolta-todas-rotas.mjs`.
 - 09/12: missão de clã aliado: clã ocupado (1 missão por vez) + ao aceitar sai do time quem não é do seu clã nem do aliado (teste missao-aliado-ocupado.mjs).
 - 09/12: escolta: carrinho quebrado do lado do mercador de entrega não fecha mais a missão como 'você não estava junto'; simulador com PvP, quebras e mais casos (escolta-quebra-na-entrega.mjs).
+- 14/12: colar (Estrela) agora aparece em Evoluir/Reforçar no grupo Armas da bigorna (menu.gd: grupo por lugar, não por tipo de catalisador).
