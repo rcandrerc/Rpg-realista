@@ -177,7 +177,9 @@ func _init(p: AnimationPlayer) -> void:
 		_no_solta = bt.get_node("parada_solta")
 		for n in VAZIAS:
 			if player.has_animation(n):
-				player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+				var va := player.get_animation(n)
+				if va.loop_mode != Animation.LOOP_LINEAR: # FPS parte 31 (main.modelo): mudar refaz todos os corpos do modelo
+					va.loop_mode = Animation.LOOP_LINEAR
 				_vazias.append(n)
 		tem_vazia = MAOS_LIVRES and not _vazias.is_empty()
 		if tem_vazia:

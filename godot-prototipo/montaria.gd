@@ -130,7 +130,9 @@ func _init(m, id: String, cavaleiro: Node3D, cav_esq: Skeleton3D) -> void:
 		cav.add_child(no)
 		var ap: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
 		for nome in ap.get_animation_list():
-			ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+			var anim_l := ap.get_animation(nome)
+			if anim_l.loop_mode != Animation.LOOP_LINEAR: # FPS parte 31 (main.modelo): mudar refaz todos os lobos iguais
+				anim_l.loop_mode = Animation.LOOP_LINEAR
 		m.contorno(no, 0.012)
 		for g in no.find_children("*", "GeometryInstance3D", true, false):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

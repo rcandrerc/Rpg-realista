@@ -1312,8 +1312,16 @@ func modelo(id: String) -> Node3D:
 	add_child(no)
 	t = _parte_modelo("md:arvore", t)
 	var anim: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
+	# FPS parte 31 (2026-12-14): as animações vêm do GLB e são as MESMAS em todos os corpos do mesmo modelo (um recurso
+	# só). Mexer no loop_mode avisa "changed" mesmo com o mesmo valor, e o AnimationPlayer de TODOS os corpos daquele
+	# modelo joga o cache fora e monta de novo no quadro seguinte. Era a cada corpo novo (outro jogador, bot, NPC,
+	# monstro que nasce); no PC, com 25 corpos iguais na cena: humanos 0,2 -> 6 a 10 ms, monstros 0,05 -> 0,4 a 1,3 ms.
+	# Agora só muda quando o valor é outro (o primeiro corpo de cada modelo); o resultado é o mesmo.
 	for nome in anim.get_animation_list():
-		anim.get_animation(nome).loop_mode = Animation.LOOP_LINEAR if nome in LACOS else Animation.LOOP_NONE
+		var modo := Animation.LOOP_LINEAR if nome in LACOS else Animation.LOOP_NONE
+		var a := anim.get_animation(nome)
+		if a.loop_mode != modo:
+			a.loop_mode = modo
 	anim.play("parada")
 	t = _parte_modelo("md:anim", t)
 	pintar(no, true, id == "ruiva")
