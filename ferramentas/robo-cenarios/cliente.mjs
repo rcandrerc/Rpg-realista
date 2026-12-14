@@ -100,8 +100,9 @@ export class Robo {
     else if (e.t === 'corrigir') { if (process.env.CENARIO_DEPURA && (this.correcoes | 0) % 20 === 0) this.log('corrigido para', e.x, e.y, e.z, 'eu', this.eu.x.toFixed(1), this.eu.y.toFixed(1), this.eu.z.toFixed(1)); this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.corrSeq = e.c; this.correcoes = (this.correcoes | 0) + 1; }
     else if (e.t === 'vila' && e.id === this.sala?.sessionId && e.fase === 'chegou') { this.eu.x = e.x; this.eu.y = e.y; this.eu.z = e.z; this.rota = null; this.destino = null; }
     else if (e.t === 'aviso') { this.avisos.push({ t: Date.now(), texto: String(e.texto || '') }); if (this.avisos.length > 200) this.avisos.shift(); if (process.env.CENARIO_DEPURA) this.log('aviso:', e.texto); }
-    if (e.t !== 'prog') { this.eventos.push({ ...e, _t: Date.now() }); if (this.eventos.length > 400) this.eventos.shift(); }
-    for (const w of [...this.esperas]) if (w.ev && w.ev(e)) { this.esperas.splice(this.esperas.indexOf(w), 1); w.ok(e); }
+    const ee = { ...e, _t: Date.now() }; // quem espera recebe com a hora de chegada (_t), como na lista de eventos
+    if (e.t !== 'prog') { this.eventos.push(ee); if (this.eventos.length > 400) this.eventos.shift(); }
+    for (const w of [...this.esperas]) if (w.ev && w.ev(ee)) { this.esperas.splice(this.esperas.indexOf(w), 1); w.ok(ee); }
   }
 
   // ---------- esperar ----------
