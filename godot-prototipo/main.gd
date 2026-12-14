@@ -1305,19 +1305,34 @@ func modelo(id: String) -> Node3D:
 		cache[id] = load("res://modelos/%s.glb" % id)
 		if lentidao:
 			lentidao.ev("glb:" + id, t0) # a primeira vez que o modelo sai do disco
+	var t := Time.get_ticks_usec()
 	var no: Node3D = cache[id].instantiate()
 	sem_ganchos_vazios(no)
+	t = _parte_modelo("md:instanciar", t)
 	add_child(no)
+	t = _parte_modelo("md:arvore", t)
 	var anim: AnimationPlayer = no.find_child("AnimationPlayer", true, false)
 	for nome in anim.get_animation_list():
 		anim.get_animation(nome).loop_mode = Animation.LOOP_LINEAR if nome in LACOS else Animation.LOOP_NONE
 	anim.play("parada")
+	t = _parte_modelo("md:anim", t)
 	pintar(no, true, id == "ruiva")
 	sem_sombra_no_rosto(no)
+	t = _parte_modelo("md:pintar", t)
 	if id in SEM_CASACO:
 		VisualNpc.tirar_casaco(no)
+	t = _parte_modelo("md:casaco", t)
 	molas(no)
+	_parte_modelo("md:molas", t)
 	return no
+
+# FPS parte 30: montar o corpo de quem chega perto (online.gd o:corpo) leva 100 a 170 ms num quadro no Poco e ~6 ms
+# no PC. Cada parte de 1 ms ou mais vai para o registro das travadas (lentidao.gd ev, "md:..."), para a ronda ver onde
+func _parte_modelo(nome: String, t0: int) -> int:
+	var agora := Time.get_ticks_usec()
+	if agora - t0 >= 1000 and lentidao:
+		lentidao.ev(nome, t0)
+	return agora
 
 # NPC de longe (André 2026-11-07, FPS na vila, escolheu sombra e contorno só de perto): a mais de 15 m o NPC não
 # desenha sombra e o contorno de desenho (a casca escura um pouco maior que o corpo) troca por um material que não
