@@ -431,6 +431,7 @@ func _seg_fis() -> void: # cada passo da física (fica a marca do primeiro do qu
 
 func _seg_nos_ini() -> void:
 	var agora := Time.get_ticks_usec()
+	onde_partes = 0
 	if _t_des > 0: # quadro sem passo da física
 		_seg_soma[4] += agora - _t_des
 		_t_des = 0
@@ -465,6 +466,27 @@ func _seg_desenho() -> void:
 var _r_partes := {}
 func soma(nome: String, us: int) -> void:
 	_r_partes[nome] = _r_partes.get(nome, 0) + us
+	onde_partes += 1
+	onde_ultima = nome.hash()
+
+# Onde o quadro parou (ronda de 14/12, Galaxy A15 do Test Lab, app novo: na entrada um quadro ficou mais de 13 min parado,
+# sem ler disco e sem a memória subir, e o registro não dizia se era um script, a fila adiada ou o desenho). A linha de
+# guarda da rede (rede.gd) chama onde_texto() quando o quadro não mexe na conexão há segundos: a etapa do quadro pelas
+# marcas acima (física, nós = o _process dos nós, fila = as chamadas adiadas, pós = posições e a espera da linha do
+# desenho, desenho = do pedido de desenho ao quadro seguinte), há quanto tempo ela começou, quantas partes já somaram
+# no _process deste quadro e o String.hash() do nome da última (a parada está no que vem depois dela). Só números
+# escritos aqui na linha do jogo; a linha de guarda só lê.
+var onde_partes := 0
+var onde_ultima := 0
+func onde_texto() -> String:
+	var etapas := ["física", "nós", "fila", "pós", "desenho"]
+	var marcas := [_t_fis, _t_nos, _t_fila, _t_pos, _t_des]
+	var k := -1
+	for i in marcas.size():
+		if int(marcas[i]) > 0 and (k < 0 or int(marcas[i]) > int(marcas[k])):
+			k = i
+	var etapa := "?" if k < 0 else "%s há %.1f s" % [etapas[k], (Time.get_ticks_usec() - int(marcas[k])) / 1000000.0]
+	return "quadro %d em %s, %d partes, a última #%d" % [Engine.get_process_frames(), etapa, onde_partes, onde_ultima]
 var _r_lentas := 0
 var _resumos := 0
 # André 2026-11-15 ("delayzinhos, tipo slow motion", não chega a travar): quantos quadros passaram de 50 e de 70 ms
