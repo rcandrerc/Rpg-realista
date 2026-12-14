@@ -987,35 +987,35 @@
    "mat": true,
    "pilha": 20,
    "venda": 40,
-   "desc": "Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+   "desc": "Abre o selo da Gruta da Serra do Norte (Toca dos Velados) uma vez. 40 fragmentos, 3 Selos partidos e 6 barras de aço: faça o passe numa bancada de trabalho."
   },
   "passe_rio": {
    "nome": "Passe do Rio Subterrâneo",
    "mat": true,
    "pilha": 20,
    "venda": 55,
-   "desc": "Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: o selo faz o passe na hora se você tiver o material."
+   "desc": "Abre o selo da Gruta dos Juncos (Rio Subterrâneo) uma vez. 55 fragmentos, 5 Selos partidos, 9 barras de aço e 12 couros: faça o passe numa bancada de trabalho."
   },
   "passe_cristal": {
    "nome": "Passe do Coração de Cristal",
    "mat": true,
    "pilha": 20,
    "venda": 75,
-   "desc": "Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: o selo faz o passe na hora se você tiver o material."
+   "desc": "Abre o selo da Gruta da Ilha (Coração de Cristal) uma vez. 75 fragmentos, 8 Selos partidos, 12 cristais e 6 barras de aço: faça o passe numa bancada de trabalho."
   },
   "passe_forja": {
    "nome": "Passe da Forja Afundada",
    "mat": true,
    "pilha": 20,
    "venda": 95,
-   "desc": "Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: o selo faz o passe na hora se você tiver o material."
+   "desc": "Abre o selo da Gruta de Aurora (Forja Afundada) uma vez. 95 fragmentos, 11 Selos partidos e 18 cristais: faça o passe numa bancada de trabalho."
   },
   "passe_vesper": {
    "nome": "Passe do Santuário de Vesper",
    "mat": true,
    "pilha": 20,
    "venda": 120,
-   "desc": "Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: o selo faz o passe na hora se você tiver o material."
+   "desc": "Abre o selo da Gruta da Névoa (Santuário de Vesper) uma vez. 120 fragmentos, 15 Selos partidos e 24 cristais: faça o passe numa bancada de trabalho."
   },
   "lambari": {
    "nome": "Lambari",

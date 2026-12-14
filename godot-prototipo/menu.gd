@@ -1751,12 +1751,33 @@ func perguntar_reset(custo: int) -> void:
 # abre esta janela; "Usar passe e entrar" faz o mesmo de antes (caverna.gd usar_passe: o servidor confere o passe e leva
 # o time inteiro, corrida.js entrarNaDungeon). O que o baú pode dar vem de dungeons.json info.bau (shared/dados.js
 # SELO_JANELA): só ÍCONES (regra do André), a chance pequena no canto e o nome ao tocar.
+# fundo escuro de janela que fecha ao tocar fora, mas só com um toque NOVO no fundo (André 2026-12-14 19h, janela do
+# selo: "o menu não aparece mais"). No celular o mesmo dedo que apertou o botão que abriu a janela chega aqui como clique
+# de mouse emulado logo depois e fechava a janela na hora. Fecha só quando o dedo aperta E solta no fundo, e não nos
+# primeiros SELO_SEGURA ms. Teste: ferramentas/testes/selo_janela.gd (CI scripts-godot)
+const SELO_SEGURA := 400
+static func fundo_que_fecha(fechar: Callable) -> ColorRect:
+	var escuro := ColorRect.new()
+	escuro.color = Color(0, 0, 0, 0.45)
+	escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var aberta_ms := Time.get_ticks_msec()
+	var apertou_fora := [false]
+	escuro.gui_input.connect(func(e: InputEvent):
+		if not (e is InputEventMouseButton or e is InputEventScreenTouch):
+			return
+		if e.pressed:
+			apertou_fora[0] = Time.get_ticks_msec() - aberta_ms >= SELO_SEGURA
+		elif apertou_fora[0]:
+			apertou_fora[0] = false
+			fechar.call_deferred())
+	return escuro
+
 var _selo_j: Control
 func fechar_selo() -> void:
 	if _selo_j:
 		_selo_j.queue_free()
 		_selo_j = null
-		m.hud.bloqueado = raiz.visible
+		m.hud.bloqueado = raiz != null and raiz.visible
 
 func perguntar_selo(cs) -> void:
 	var D: Dictionary = cs.dg_sel if not cs.dg_sel.is_empty() else m.terreno.dungeon_do_tunel(str(cs.id) if not cs.dungeon else "")
@@ -1770,13 +1791,7 @@ func perguntar_selo(cs) -> void:
 	_selo_j.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_selo_j)
 	m.hud.bloqueado = true
-	var escuro := ColorRect.new()
-	escuro.color = Color(0, 0, 0, 0.45)
-	escuro.set_anchors_preset(Control.PRESET_FULL_RECT)
-	escuro.gui_input.connect(func(e: InputEvent):
-		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
-			fechar_selo.call_deferred())
-	_selo_j.add_child(escuro)
+	_selo_j.add_child(fundo_que_fecha(fechar_selo))
 	var tela := get_viewport().get_visible_rect().size
 	var larg := minf(560.0, tela.x - 40.0)
 	var cx := PanelContainer.new()
@@ -1820,26 +1835,22 @@ func perguntar_selo(cs) -> void:
 	for b in info.get("bau", []):
 		grade.add_child(_selo_drop(b))
 	col.add_child(_selo_sep())
-	# o passe: tenho / preciso; nas grutas o selo aceita o material dele na hora (shared/simulacao.js usar_passe)
+	# o passe: tenho / preciso. Só com o passe pronto (André 2026-12-14, remoção aprovada): o selo não troca mais o
+	# material na hora; o passe sai na bancada de trabalho (shared/simulacao.js fazerPasseMesa)
 	col.add_child(rotulo("Passe", 17, OURO))
 	var tem: int = P.contar(str(D.passe))
 	var lp := HBoxContainer.new()
 	lp.add_theme_constant_override("separation", 10)
 	col.add_child(lp)
 	lp.add_child(icone_material(str(D.passe), tem, 1))
-	var mat_ok: bool = not D.get("gaspar", false) and not D.get("usa", {}).is_empty()
-	var usa: Dictionary = D.get("usa", {})
-	for k in usa:
-		mat_ok = mat_ok and P.contar(str(k)) >= int(usa[k])
 	var pn := rotulo("Você tem %d" % tem, 15, VERDE if tem > 0 else Color("e0806a"))
 	pn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lp.add_child(pn)
-	if not D.get("gaspar", false) and not usa.is_empty(): # sem o passe, o selo troca o material na hora
-		var ou := rotulo("ou", 15, APAGADO)
-		ou.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lp.add_child(ou)
-		for k in usa:
-			lp.add_child(icone_material(str(k), P.contar(str(k)), int(usa[k])))
+	if tem < 1:
+		var onde := rotulo("Faça o passe numa bancada de trabalho.", 14, APAGADO)
+		onde.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		onde.custom_minimum_size = Vector2(larg - 30.0, 0)
+		col.add_child(onde)
 	var nota := rotulo("Só o líder do time paga o passe. Quem está no time entra junto.", 13, APAGADO)
 	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nota.custom_minimum_size = Vector2(larg - 30.0, 0)
@@ -1849,7 +1860,7 @@ func perguntar_selo(cs) -> void:
 	linha.add_theme_constant_override("separation", 10)
 	col.add_child(linha)
 	linha.add_child(botao("Agora não", fechar_selo, 16))
-	var txt := "Usar passe e entrar" if tem > 0 else ("Usar material e entrar" if mat_ok else "Entrar na dungeon")
+	var txt := "Usar passe e entrar" if tem > 0 else "Entrar na dungeon"
 	linha.add_child(botao(txt, func():
 		fechar_selo()
 		cs.usar_passe(), 16, true))
