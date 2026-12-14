@@ -401,7 +401,7 @@ static func tingir(mi: MeshInstance3D, cr, cc, cb = null) -> void:
 			continue
 		var chave := "%d|%s" % [base.get_instance_id(), (c as Color).to_html()]
 		if not _tintas.has(chave):
-			var t: ShaderMaterial = base.duplicate()
+			var t: ShaderMaterial = preload("res://malhas.gd").copia(base) # FPS parte 32: sem esperar o desenho
 			# Aparencia.aplicar roda depois de vestir no jogo e tirava o override de material sem esta marca (a cor só
 			# valia na prévia da Aparência, que veste depois; André 2026-11-26: "no jogo continua verde")
 			t.set_meta("armadura", true)

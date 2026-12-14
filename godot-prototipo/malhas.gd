@@ -413,3 +413,38 @@ static func _soltar_recentes() -> void:
 # as listas guardadas só valem para a linha principal do jogo (quem monta e lê as roupas)
 static func _linha_do_jogo() -> bool:
 	return OS.get_thread_caller_id() == OS.get_main_thread_id()
+
+# ---------- cópia de material sem esperar o desenho ----------
+# FPS parte 32 (2026-12-14): ShaderMaterial.duplicate() pede à linha do desenho a lista de parâmetros do shader e o
+# valor padrão de cada parâmetro que o material nunca recebeu (RenderingServer get_shader_parameter_list e
+# shader_get_parameter_default, chamadas que esperam a linha do desenho). No PC custa 0,5 ms; com a linha do desenho
+# ocupada, como no celular desenhando, cada cópia esperou ~20 ms no teste (ferramenta: linha do desenho sempre ocupada
+# por pedaços de 4 ms). No Poco bate com a cor da roupa de quem chega perto (o:aparencia 41 a 83 ms) e a capa de pano.
+# Aqui a lista de parâmetros de cada shader é pedida UMA vez (a primeira cópia daquele shader) e a cópia sai com o
+# mesmo shader, os parâmetros que o original tem, prioridade, next_pass, nome e metas, como a cópia rasa do Godot
+# (texturas e listas são as mesmas, não copiadas). Parâmetro que o original não tem fica no padrão, como na do Godot
+# (que gravava o padrão explícito): o desenho sai igual. Material que não é de shader: duplicate() de sempre.
+static var _params_shader := {} # Shader -> nomes dos parâmetros do material (uniform)
+static func copia(m: Material) -> Material:
+	var sm := m as ShaderMaterial
+	if sm == null or sm.shader == null:
+		return m.duplicate()
+	var nomes = _params_shader.get(sm.shader)
+	if nomes == null:
+		nomes = PackedStringArray()
+		for p in sm.shader.get_shader_uniform_list():
+			nomes.append(str(p.name))
+		_params_shader[sm.shader] = nomes
+	var n := ShaderMaterial.new()
+	n.shader = sm.shader
+	for p in nomes:
+		var v = sm.get_shader_parameter(p)
+		if v != null:
+			n.set_shader_parameter(p, v)
+	n.render_priority = sm.render_priority
+	n.next_pass = sm.next_pass
+	n.resource_name = sm.resource_name
+	n.resource_local_to_scene = sm.resource_local_to_scene
+	for k in sm.get_meta_list():
+		n.set_meta(k, sm.get_meta(k))
+	return n

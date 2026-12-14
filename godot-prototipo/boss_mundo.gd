@@ -89,7 +89,7 @@ func vestir(e: Dictionary, v: Dictionary) -> void:
 			if mat == null:
 				mat = mi.mesh.surface_get_material(i)
 			if mat is ShaderMaterial:
-				var s: ShaderMaterial = mat.duplicate() # só este boss: os monstros comuns continuam com o material de sempre
+				var s: ShaderMaterial = preload("res://malhas.gd").copia(mat) # só este boss: os monstros comuns continuam com o material de sempre (FPS parte 32: copia sem esperar o desenho)
 				s.set_shader_parameter("tinta", cor)
 				s.set_shader_parameter("tinta_forca", float(v.get("tinta", 0.55))) # o Titã e o dragão já têm a cor deles: tinta fraca
 				s.set_shader_parameter("borda_cor", cor.lightened(0.25))

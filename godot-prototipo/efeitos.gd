@@ -1860,7 +1860,9 @@ func onda_corte(x: float, z: float, y: float) -> void:
 	var q := PlaneMesh.new()
 	q.size = Vector2(2, 2)
 	mi.mesh = q
-	var mat := material("onda_corte", SH_ONDA_CORTE).duplicate()
+	# material() já devolve um material novo (cada onda o dela); o duplicate() que havia aqui perguntava os parâmetros
+	# à linha do desenho e esperava por ela (FPS parte 32, malhas.gd copia)
+	var mat: ShaderMaterial = material("onda_corte", SH_ONDA_CORTE)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

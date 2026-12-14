@@ -2460,7 +2460,7 @@ func _pintar_capa(no: Node3D, capa: Dictionary) -> void:
 		var mi = dono.get_meta("capa_mi")
 		if not (mi is MeshInstance3D) or not (mi.material_override is ShaderMaterial):
 			continue
-		var mat: ShaderMaterial = mi.material_override.duplicate()
+		var mat: ShaderMaterial = preload("res://malhas.gd").copia(mi.material_override) # FPS parte 32: sem esperar o desenho
 		for k in ["fora", "dentro", "friso"]:
 			if capa.has(k):
 				mat.set_shader_parameter(k, Color(str(capa[k])))
