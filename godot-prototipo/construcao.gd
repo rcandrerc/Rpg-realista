@@ -1958,6 +1958,7 @@ func _refazer_telhado(L: Dictionary) -> void:
 		velho.queue_free()
 		L.erase("telhado")
 	L.telhado_chave = chave
+	_ver_telhados += 1 # (FPS parte 35: _moveis_dentro confere os terrenos de novo)
 	L.telhado_celulas = celulas
 	L.telhado_base = base
 	if celulas.is_empty():
@@ -1985,6 +1986,76 @@ const CORTE_VEL := 5.0 # quanto o apagar/voltar anda por segundo (1 = some em 0,
 const TERRENO_PERTO := 25.0 # m: terreno mais longe que isso do herói não tem telhado nem parede sumindo
 var dentro_de_casa := false # o herói está dentro de uma casa, no modo jogo (a câmera ignora as paredes da casa)
 
+# FPS parte 35 (14/12; teste com 91 terrenos, como no servidor de verdade, e o herói longe de todos: a construção gastava
+# ~0,85 ms por quadro no PC, ~9 µs por terreno): os telhados, as paredes, os galpões e os móveis mediam a distância até
+# TODOS os terrenos do mundo a cada quadro, as portas até todas as portas, e os botões das estações (7 vezes por segundo)
+# passavam por todas as peças de cada tipo. Agora cada conta guarda a lista do que pode estar perto (o raio dela mais
+# FOLGA_PERTO) e só ela entra no quadro, até o herói andar (o caminho, só x e z: _andou) quase a folga; aí a lista se refaz
+# olhando todos. O que ficou fora estava a mais de raio + folga e o herói andou menos que a folga: continua longe, e a
+# conta de antes também pulava (a mesma resposta). Terreno ou peça que muda (_ver_pecas), telhado refeito (_ver_telhados)
+# e portas achadas de novo (_ver_portas) refazem a lista na hora.
+const FOLGA_PERTO := 20.0 # m
+const FOLGA_ARRED := 0.05 # m: o arredondamento das contas (Vector2 é float de 32 bits)
+var _andou := 0.0 # m andados pelo herói, somados a cada posição que entra numa dessas contas
+var _andou_h := Vector2.ZERO
+var _andou_tem := false
+var _ver_telhados := 0
+var _ver_portas := 0
+
+func _andou_ate(hp: Vector3) -> float:
+	var h := Vector2(hp.x, hp.z)
+	if _andou_tem:
+		var passo := h.distance_to(_andou_h)
+		_andou += passo if is_finite(passo) else 1000.0 # posição estranha (NaN): as listas se refazem
+	_andou_tem = true
+	_andou_h = h
+	return _andou
+
+# terrenos a menos de TERRENO_PERTO + FOLGA_PERTO do herói na última conta inteira (telhados, paredes e galpões)
+var _lp: Array = []
+var _lp_ate := -1.0 # a lista vale enquanto _andou não chegar aqui
+var _lp_ver := -1
+var _lp_n := 0 # quantas vezes a lista foi refeita
+func _lotes_que_podem(hp: Vector3) -> Array:
+	var a := _andou_ate(hp)
+	if _lp_ver == _ver_pecas and a < _lp_ate:
+		return _lp
+	_lp_ver = _ver_pecas
+	_lp_ate = a + FOLGA_PERTO - FOLGA_ARRED
+	_lp_n += 1
+	_lp = []
+	for id in lotes:
+		if dist_ret(lotes[id].def, hp.x, hp.z) < TERRENO_PERTO + FOLGA_PERTO:
+			_lp.append(id)
+	return _lp
+
+# os terrenos que _telhados_visiveis olha no quadro: os que podem estar perto, os que ainda não voltaram ao normal
+# (_mexendo: telhado ou parede apagando ou voltando, ou terreno que ainda não foi olhado) e o meu, construindo. Os outros
+# estão longe e quietos: as duas passadas de antes pulavam eles.
+var _mexendo: Array = []
+var _mexendo_n := -1
+var _olhar: Array = []
+func _lotes_a_olhar(hp: Vector3) -> Array:
+	var lp := _lotes_que_podem(hp)
+	if _mexendo_n != _lp_n: # lista refeita: confere todos (terreno novo ainda não tem "quieto")
+		_mexendo_n = _lp_n
+		_mexendo = []
+		for id in lotes:
+			if not lotes[id].get("quieto", false):
+				_mexendo.append(id)
+	var ja := {}
+	var l: Array = []
+	for id in lp:
+		ja[id] = true
+		l.append(id)
+	for id in _mexendo:
+		if not ja.has(id) and lotes.has(id):
+			ja[id] = true
+			l.append(id)
+	if ativo and lotes.has(meu) and not ja.has(meu):
+		l.append(meu)
+	return l
+
 # o telhado do Galpão do Clã some quando o herói está dentro (10 vezes por segundo, só nos terrenos perto)
 var _t_galpao := 0.0
 func _galpoes_visiveis(hp: Vector3, dt: float) -> void:
@@ -1992,7 +2063,7 @@ func _galpoes_visiveis(hp: Vector3, dt: float) -> void:
 	if _t_galpao > 0.0:
 		return
 	_t_galpao = 0.1
-	for id in lotes:
+	for id in _lotes_que_podem(hp): # FPS parte 35: os de fora estão a mais de TERRENO_PERTO (pulados aqui embaixo)
 		var L: Dictionary = lotes[id]
 		if dist_ret(L.def, hp.x, hp.z) > TERRENO_PERTO:
 			continue
@@ -2035,11 +2106,13 @@ func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 	# FPS (2026-11-07): só os terrenos perto do herói (ou o meu, construindo) podem ter telhado ou parede sumindo; os de
 	# longe que já voltaram ao normal ("quieto") nem são olhados. Antes o laço passava por todas as peças de todos os
 	# terrenos a cada quadro.
+	# FPS parte 35: só os terrenos de _lotes_a_olhar (os outros estão longe e quietos: seriam pulados nas duas passadas)
+	_olhar = _lotes_a_olhar(hp)
 	var perto := {}
-	for id in lotes:
+	for id in _olhar:
 		if dist_ret(lotes[id].def, hp.x, hp.z) < TERRENO_PERTO or (ativo and id == meu):
 			perto[id] = true
-	for id in lotes:
+	for id in _olhar:
 		var L: Dictionary = lotes[id]
 		if not perto.has(id) and L.get("quieto", false):
 			continue
@@ -2081,37 +2154,74 @@ func _telhados_visiveis(hp: Vector3, dt := 0.016) -> void:
 			dir = Vector2(v.x, v.z) / comp
 			comp += 0.6
 			b2 = a2 + dir * comp
-	for id in lotes:
+	for id in _olhar:
 		var L: Dictionary = lotes[id]
 		var eh_perto := perto.has(id)
 		if not eh_perto and L.get("quieto", false):
 			continue
 		var quieto := not eh_perto
-		for p in _grupos(L).tipo.get("borda", _NADA_T):
-			if not p.get("no") or not is_instance_valid(p.no):
-				continue
-			var corta := false
-			if eh_perto and dir != Vector2.ZERO and absf(p.x - hp.x) < comp + g + 1.0 and absf(p.z - hp.z) < comp + g + 1.0:
-				corta = _parede_tapa(p, a2, b2, dir, g)
-			p.cortada = corta # a parede está cortada agora (o apagar anda devagar até lá)
-			_apagar(p.no, corta, dt)
-			if quieto and p.no.get_meta("apagado", 0.0) != 0.0:
+		var bordas: Array = _grupos(L).tipo.get("borda", _NADA_T)
+		# FPS parte 35: herói fora de casa (nenhuma parede corta: dir zero) e todas as paredes deste terreno paradas no
+		# normal na última passada, com a mesma lista (_paradas): a passada não mudaria nada (cortada continua false e o
+		# apagar fica em 0). Perto das casas eram ~16 a 40 paredes por terreno a cada quadro.
+		if dir != Vector2.ZERO or not is_same(L.get("_paradas"), bordas):
+			var paradas := true
+			for p in bordas:
+				if not p.get("no") or not is_instance_valid(p.no):
+					continue
+				var corta := false
+				if eh_perto and dir != Vector2.ZERO and absf(p.x - hp.x) < comp + g + 1.0 and absf(p.z - hp.z) < comp + g + 1.0:
+					corta = _parede_tapa(p, a2, b2, dir, g)
+				p.cortada = corta # a parede está cortada agora (o apagar anda devagar até lá)
+				if _apagar(p.no, corta, dt) != 0.0: # (a parede não está no normal: o terreno não fica quieto)
+					paradas = false
+			if paradas:
+				L._paradas = bordas
+			else:
+				L.erase("_paradas")
 				quieto = false
 		var tl = L.get("telhado")
 		if quieto and tl != null and is_instance_valid(tl) and tl.get_meta("apagado", 0.0) != 0.0:
 			quieto = false
 		L.quieto = quieto
+	_mexendo = [] # (FPS parte 35) os olhados que ainda não voltaram ao normal: continuam no próximo quadro
+	for id in _olhar:
+		if not lotes[id].get("quieto", false):
+			_mexendo.append(id)
 
 # Móveis dentro de casa (ideia do André, 2026-11-07: "o que tiver dentro das casas, só carregar quando a pessoa
 # entrar"): móvel debaixo de um telhado (mesa, baú, cama, fornalha, tocha...) só é desenhado com o herói a até 8 m do
 # terreno (ou construindo nele). De longe a casa fechada esconde ele mesmo; com 6, 7, 8 casas perto, os móveis de
 # todo mundo deixam de ser desenhados à toa. Móvel no quintal (sem telhado em cima) continua sempre.
 const MOVEIS_PERTO := 8.0
+# FPS parte 35: a passada por todos os terrenos só acontece quando a lista dos que podem estar perto (_mp, MOVEIS_PERTO +
+# FOLGA_PERTO) se refaz: o herói andou quase a folga, alguma peça ou telhado mudou, meu terreno mudou ou o modo
+# construção/compra abriu ou fechou. Nos outros quadros, os de fora da lista continuam longe (mostra = false) com as
+# mesmas peças e o mesmo telhado: a chave deles não mudou e a conta de antes pulava (só os da lista entram).
+var _mp: Array = []
+var _mp_ate := -1.0
+var _mp_ver := -1
+var _mp_vt := -1
+var _mp_meu := ""
+var _mp_livre := false
 func _moveis_dentro(hp: Vector3) -> void:
 	var G := grade()
-	for id in lotes:
+	var a := _andou_ate(hp)
+	var livre := ativo or comprando
+	var todos := a >= _mp_ate or _mp_ver != _ver_pecas or _mp_vt != _ver_telhados or _mp_meu != meu or _mp_livre != livre
+	if todos:
+		_mp_ate = a + FOLGA_PERTO - FOLGA_ARRED
+		_mp_ver = _ver_pecas
+		_mp_vt = _ver_telhados
+		_mp_meu = meu
+		_mp_livre = livre
+		_mp = []
+	for id in (lotes if todos else _mp):
 		var L: Dictionary = lotes[id]
-		var mostra: bool = dist_ret(L.def, hp.x, hp.z) < MOVEIS_PERTO or ((ativo or comprando) and id == meu)
+		var d := dist_ret(L.def, hp.x, hp.z)
+		if todos and d < MOVEIS_PERTO + FOLGA_PERTO:
+			_mp.append(id)
+		var mostra: bool = d < MOVEIS_PERTO or ((ativo or comprando) and id == meu)
 		# a mesma chave de antes (mostra, telhado, quantas peças), sem montar uma lista nova por terreno todo quadro (FPS 08/12)
 		var tc: String = L.get("telhado_chave", "")
 		var np: int = L.pecas.size()
@@ -2150,12 +2260,13 @@ func _parede_tapa(p: Dictionary, a2: Vector2, b2: Vector2, dir: Vector2, g: floa
 			return true
 	return false
 
-# apaga devagar (transparência) e, apagado de vez, fica só a sombra; volta do mesmo jeito
-func _apagar(no: Node3D, some: bool, dt: float) -> void:
+# apaga devagar (transparência) e, apagado de vez, fica só a sombra; volta do mesmo jeito. Devolve o quanto está apagado
+# depois da conta (0 = normal; FPS parte 35)
+func _apagar(no: Node3D, some: bool, dt: float) -> float:
 	var k: float = no.get_meta("apagado", 0.0)
 	var alvo := 1.0 if some else 0.0
 	if k == alvo:
-		return
+		return k
 	k = move_toward(k, alvo, dt * CORTE_VEL)
 	no.set_meta("apagado", k)
 	var malhas: Array = [no] if no is MeshInstance3D else no.find_children("*", "MeshInstance3D", true, false)
@@ -2166,6 +2277,7 @@ func _apagar(no: Node3D, some: bool, dt: float) -> void:
 		else:
 			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			q.transparency = k
+	return k
 
 # portas: a folha abre quando o herói chega perto e fecha quando ele sai
 # FPS (Poco do André, 08/12: 3 a 4,6 ms a cada terreno que muda; os clãs bot constroem o tempo todo): antes passava por
@@ -2178,6 +2290,7 @@ func _apagar(no: Node3D, some: bool, dt: float) -> void:
 var _folhas := {}
 func _achar_portas() -> void:
 	_portas.clear()
+	_ver_portas += 1 # (FPS parte 35: a lista das portas perto se refaz)
 	_pecas_do_tipo("") # (refaz o índice se alguma peça mudou)
 	var ant := _folhas
 	_folhas = {}
@@ -2193,8 +2306,24 @@ func _achar_portas() -> void:
 				if f and is_instance_valid(f):
 					_portas.append(f)
 
+# FPS parte 35: só as portas a menos de 1,6 m + FOLGA_PERTO, ou abertas/mexendo, na última conta inteira (_pp). As de
+# fora estão fechadas (giro 0) e longe: a conta de antes não mexia nelas (move_toward de 0 até 0).
+var _pp: Array = []
+var _pp_ate := -1.0
+var _pp_ver := -1
 func _mexer_portas(hp: Vector3, dt: float) -> void:
-	for f in _portas:
+	var a := _andou_ate(hp)
+	if a >= _pp_ate or _pp_ver != _ver_portas:
+		_pp_ate = a + FOLGA_PERTO - FOLGA_ARRED
+		_pp_ver = _ver_portas
+		_pp = []
+		for f in _portas:
+			if not is_instance_valid(f):
+				continue
+			var c0: Vector3 = f.get_parent().global_position
+			if Vector2(c0.x - hp.x, c0.z - hp.z).length() < 1.6 + FOLGA_PERTO or f.rotation.y != 0.0:
+				_pp.append(f)
+	for f in _pp:
 		if not is_instance_valid(f):
 			continue
 		var c: Vector3 = f.get_parent().global_position
@@ -3331,12 +3460,13 @@ func estacao_perto(tipos: Array) -> bool:
 	if not publica_perto(tipos).is_empty(): # bigorna, forninho e bancada públicos da vila (2026-11-11)
 		return true
 	# FPS 08/12: só as peças dos tipos pedidos (_pecas_do_tipo), não todas as do mundo; a resposta (sim/não) é a mesma
+	# FPS parte 35: e só as que podem estar perto (_pecas_do_tipo_perto)
 	var vistos := {}
 	for k in tipos:
 		if vistos.has(str(k)):
 			continue
 		vistos[str(k)] = true
-		for e in _pecas_do_tipo(str(k)):
+		for e in _pecas_do_tipo_perto(str(k), hp):
 			var p: Dictionary = e[1]
 			if p.k == "fogao" and e[0] != meu: # fogão (2026-11-07): só o do meu terreno, como no servidor
 				continue
@@ -3348,7 +3478,7 @@ func _fornalha_de_outro_perto() -> bool:
 	if m.heroi == null:
 		return false
 	var hp: Vector3 = m.heroi.position
-	for e in _pecas_do_tipo("fornalha"): # FPS 08/12: só as fornalhas, não todas as peças do mundo
+	for e in _pecas_do_tipo_perto("fornalha", hp): # FPS 08/12: só as fornalhas, não todas as peças do mundo (parte 35: e as perto)
 		if e[0] == meu:
 			continue
 		var p: Dictionary = e[1]
@@ -5737,6 +5867,28 @@ func _pecas_do_tipo(k: String) -> Array:
 					_por_tipo[pk] = []
 				_por_tipo[pk].append_array(t[pk])
 	return _por_tipo.get(k, _NADA_T)
+
+# FPS parte 35: as peças do tipo k (como _pecas_do_tipo, na mesma ordem) a menos de estacaoDist + 0,3 + FOLGA_PERTO do
+# herói quando a lista foi feita; vale até ele andar quase a folga ou alguma peça mudar (_ver_pecas). Para as contas de
+# estação perto (a menos de estacaoDist + 0,3): as de fora continuam mais longe que isso, a resposta é a mesma.
+var _tp := {} # k -> [_andou até quando vale, [[id do terreno, peça], ...]]
+var _tp_ver := -1
+func _pecas_do_tipo_perto(k: String, hp: Vector3) -> Array:
+	var a := _andou_ate(hp)
+	if _tp_ver != _ver_pecas:
+		_tp_ver = _ver_pecas
+		_tp = {}
+	var e = _tp.get(k)
+	if e != null and a < float(e[0]):
+		return e[1]
+	var r := float(D.lote.estacaoDist) + 0.3 + FOLGA_PERTO
+	var l: Array = []
+	for q in _pecas_do_tipo(k):
+		var p: Dictionary = q[1]
+		if Vector2(p.x - hp.x, p.z - hp.z).length() < r:
+			l.append(q)
+	_tp[k] = [a + FOLGA_PERTO - FOLGA_ARRED, l]
+	return l
 
 # distância do ponto até a borda da peça (o círculo sólido mais perto)
 func _dist_peca(p, q: Vector2) -> float:
