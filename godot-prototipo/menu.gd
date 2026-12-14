@@ -2789,17 +2789,8 @@ func montar_cla() -> void:
 		var fb := botao("Escolher o lugar da base", _escolher_base, 17, true)
 		fb.custom_minimum_size = Vector2(0, 50)
 		conteudo.add_child(fb)
-	# cofre: depositar e sacar
-	var lc := HBoxContainer.new()
-	lc.add_theme_constant_override("separation", 6)
-	# André 2026-12-14: no lugar dos botões +100/+1000/+10000 e Sacar 100, só Depositar e Sacar; cada um abre um balãozinho para digitar o valor exato
-	var b_dep := botao("Depositar", func(): pedir_ouro("Depositar", int(P_menu.prog.get("ouro", 0)), "Ouro na bolsa", func(n: int): rede("cla", {"acao": "depositar", "ouro": n})), 15, true)
-	var b_sac := botao("Sacar", func(): pedir_ouro("Sacar", int(C.get("cofre", 0)), "Ouro no cofre", func(n: int): rede("cla", {"acao": "sacar", "ouro": n})), 15)
-	for b in [b_dep, b_sac]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 44)
-		lc.add_child(b)
-	conteudo.add_child(lc)
+	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
+	conteudo.add_child(rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
 	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
 	if C.get("sobe") is Dictionary:
 		var S: Dictionary = C.sobe

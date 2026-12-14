@@ -64,12 +64,12 @@ async function missao(robo, P, C, onde) {
   P(`${nome}: o líder entra no time`, !!lider?.time, { culpa: 'bot', motivo: resumoLider(lider), bots: lider ? [lider] : [] });
 
   const fimMs = tipo === 'escolta' ? ESCOLTA_MAX : CACADA_MAX;
-  let ultCar = null, ultimo = null, paradoDesde = 0, avisoParado = false, consertos = 0, lutas = 0;
+  let ultCar = null, ultimo = null, paradoDesde = 0, avisoParado = false, consertos = 0, lutas = 0, mortes = 0;
   while (Date.now() - t0 < fimMs) {
     L = await lista(robo); M = L?.find((c) => c.id === C.id)?.missao;
     { const st = await robo.olhar(); const k = st?.caravanas?.find((c) => c.cid === C.id); if (k) ultCar = k; }
     if (!M?.ativa) break;
-    if (robo.eu.morto) { await robo.esperar(() => !robo.eu.morto, 30000); continue; }
+    if (robo.eu.morto) { mortes++; rel_log(robo, `o robô caiu em (${Math.round(robo.eu.x)}, ${Math.round(robo.eu.z)}) na ${nome}`); await robo.esperar(() => !robo.eu.morto, 30000); continue; }
     // monstro em cima (emboscada, bicho do caminho): luta antes de andar
     // longe do líder (o carrinho foi embora durante a luta: "Volte para perto do líder"), corre atrás dele antes de lutar
     if (tipo === 'escolta' && M.perto && lider && Math.hypot(lider.x - robo.eu.x, lider.z - robo.eu.z) > 30) { const Lp = await liderDe(robo, C.lider); if (Lp) { await robo.ir(Lp.x, Lp.z, { perto: 6, ms: 10000 }); continue; } }
@@ -97,7 +97,7 @@ async function missao(robo, P, C, onde) {
   const dur = Math.round((Date.now() - t0) / 60e3);
   const cumpriu = /^Missão cumprida/.test(fim?.texto || '');
   lider = await liderDe(robo, C.lider);
-  P(`${nome}: cumprida (${dur} min${consertos ? `, ${consertos} conserto${consertos > 1 ? 's' : ''}` : ''}${lutas ? `, ${lutas} luta${lutas > 1 ? 's' : ''}` : ''})`, cumpriu,
+  P(`${nome}: cumprida (${dur} min${consertos ? `, ${consertos} conserto${consertos > 1 ? 's' : ''}` : ''}${lutas ? `, ${lutas} luta${lutas > 1 ? 's' : ''}` : ''}${mortes ? `, o robô caiu ${mortes}x` : ''})`, cumpriu,
     { culpa: /afastou demais/i.test(fim?.texto || '') ? 'robô' : /carrinho|líder|montar a caravana|caravana/i.test(fim?.texto || '') ? 'bot' : fim ? 'jogo' : 'robô', motivo: (fim?.texto || `ainda ativa depois de ${dur} min: ${M?.txt || ''}`) + (ultCar ? ` · caravana vista por último: fase ${ultCar.fase}, ${ultCar.feitos}${ultCar.n ? `/${ultCar.n}` : ''} packs feitos${ultCar.recusas ? ` (${ultCar.recusas} recusas)` : ''}, ${ultCar.entregues} entregues${ultCar.empacou ? ', empacou' : ''}` : ''), bots: lider ? [lider] : [], onde: onde(), avisos: robo.avisosDesde(t0).slice(-6) });
   await dormir(3000);
   lider = await liderDe(robo, C.lider);

@@ -45,8 +45,8 @@ s.removerJogador('B'); // daqui em diante a Ana está sozinha no servidor (com g
 for (let i = 0; i < CLA.recrutas - 2; i++) { s.cla('A', { acao: 'recrutar', tier: 'recruta' }); }
 ok(p.cla.m.length === CLA.recrutas, `no máximo ${CLA.recrutas} recrutas`);
 const sem = semanaCla(p.cla);
-s.cla('A', { acao: 'depositar', ouro: sem + 10 });
-ok(p.cla.cofre === sem + 10, `depositou (semana do clã ${sem})`);
+{ const o0 = p.ouro; s.cla('A', { acao: 'depositar', ouro: 1 }); ok(p.cla.cofre === 0 && p.ouro === o0, 'depositar pelo menu do clã não vale mais (só no Baú do Clã da base)'); }
+p.cla.cofre = sem + 10; // o depósito de verdade (no Baú do Clã) está em base-cla.mjs
 p.cla.sem = Date.now() - 1; s.cobrarCla(j);
 ok(p.cla.cofre === 10 && p.cla.m.every((m) => !m.dev), 'pagou a semana de todos');
 p.cla.sem = Date.now() - 1; s.cobrarCla(j);

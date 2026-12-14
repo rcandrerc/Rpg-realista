@@ -82,7 +82,13 @@ const D = s.basesDesenho[B.k];
 a.x = D.bau.x; a.z = D.bau.z + 1;
 s.bau('A', { acao: 'abrir', cla: true });
 ok(/Taxa do clã atrasada/.test(avisos()), 'taxa atrasada: o Baú do Clã trava');
-s.cla('A', { acao: 'depositar', ouro: 10000 });
+{ const x0 = a.x, z0 = a.z; a.x = D.bau.x + 40; a.z = D.bau.z + 40; const c0 = a.prog.cla.cofre; s.bau('A', { acao: 'depositar', ouro: 10000, cla: true });
+  ok(a.prog.cla.cofre === c0 && /perto do Baú do Clã/.test(avisos()), 'longe do Baú do Clã não deposita');
+  s.cla('A', { acao: 'depositar', ouro: 10000 }); ok(a.prog.cla.cofre === c0 && /Baú do Clã na base/.test(avisos()), 'pelo menu do clã não deposita');
+  a.x = x0; a.z = z0; }
+s.bau('A', { acao: 'depositar', ouro: 10000, cla: true });
+ok(ev().some((e) => e.t === 'bau' && e.cla === 1 && e.cofre > 0), 'perto do baú deposita e o baú devolve o saldo');
+{ const c1 = a.prog.cla.cofre; s.bau('A', { acao: 'sacar', ouro: 5, cla: true }); ok(a.prog.cla.cofre === c1 - 5, 'perto do baú saca'); s.bau('A', { acao: 'depositar', ouro: 5, cla: true }); }
 s.bau('A', { acao: 'abrir', cla: true });
 ok(s.semanasBase(B) === 0 && ev().some((e) => e.t === 'bau' && e.cla === 1), 'depositou: pagou a taxa e o Baú do Clã do salão abre');
 ok(s.claInfo(a).base?.nv === 4 && s.claInfo(a).baseNiveis.length === 5, 'o painel mostra a base e a tabela dos níveis');
