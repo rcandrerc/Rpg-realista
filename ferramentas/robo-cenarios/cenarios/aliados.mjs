@@ -27,7 +27,7 @@ export async function cenarioAliados(robo, rel, { conta, so = null }) {
   const onde = () => ({ x: Math.round(eu.x), z: Math.round(eu.z) });
 
   // 0. nível e equipamento de quem faz missão de aliado (Nv 50, Épico +5), e time vazio: a missão põe o líder no time
-  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 50, raridade: 2, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }, { k: 'lenha', n: 40 }, { k: 'barra_ferro', n: 5 }], repHoje: true } } }); // lenha e ferro: o conserto do carrinho (8 Lenha + 1 Barra de ferro)
+  robo.mandar('missaoTeste', { acao: { atalho: { nivel: 90, raridade: 3, reforco: 5, curar: true, itens: [{ k: 'pocao', n: 30 }, { k: 'lenha', n: 40 }, { k: 'barra_ferro', n: 5 }], repHoje: true } } }); // lenha e ferro: o conserto do carrinho (8 Lenha + 1 Barra de ferro); Nv 90 Lendário: no Nv 50 ele caía nas lutas da estrada do Caetano (Nv 87) e perdia a escolta
   await robo.esperarEvento((e) => e.t === 'atalho', 8000);
   robo.mandar('time', { acao: 'desfazer' }); await dormir(1500);
 
