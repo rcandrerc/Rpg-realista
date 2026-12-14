@@ -1870,7 +1870,7 @@ export const BOSSES_MUNDO = {
     drop: { cat: 1, mitico: 0 } },
   // Chefe da Forja Afundada (Gruta de Aurora, D5, André 2026-12-03): o Cinzaréu, um dragão (o modelo do Dragão de Cinzas)
   // que dormia no calor da forja. Sem o voo (o teto da gruta), só sopro, cauda e brasas.
-  cinzareu: { nome: 'Cinzaréu', titulo: 'o Dragão da Forja', tipo: 'dragao', nivel: 82, regiao: 'Forja Afundada', vida: 13, dano: 1.5, esc: 1.9, cor: 0xd8642a, tinta: 0.3, volta: [0, 0], xp: 20, dg: 'forja', invoca: ['golem', 'imp'],
+  cinzareu: { nome: 'Cinzaréu', titulo: 'o Dragão da Forja', tipo: 'dragao', nivel: 82, regiao: 'Forja Afundada', vida: 13, dano: 1.5, esc: 1.9, cor: 0xd8642a, tinta: 0.3, volta: [0, 0], xp: 20, dg: 'forja', invoca: ['golem', 'golem_pedra'],
     skills: [
       { k: 'cone', nome: 'Sopro da forja', cd: 10, aviso: 1.1, alcance: 10, ang: 1.0, dano: 1.2, ef: { dot: { k: 'queima', dps: 0.05, dur: 6, max: 1 } } },
       { k: 'pocas', nome: 'Chuva de brasas', cd: 15, aviso: 1.1, n: 4, r: 3, fica: 6, dano: 0.5, ef: { dot: { k: 'queima', dps: 0.04, dur: 5, max: 1 } } },
@@ -2843,16 +2843,18 @@ export const DUNGEON_FORJA = dungeonDoMundo({
     fogueiras: [5, 10, 12],
     vida: 1.7,
     ondas: [
+      // golens de pedra e de magma misturados e o Golem de Magma líder (bola de fogo) no lugar do Warrok (André 2026-12-14:
+      // "a dungeon misturar... golems de pedra e os golems de magma também"; card: Forja e Clareira dos Golens)
       { no: 1, m: [['maw', 4], ['imp', 3]] },
-      { no: 2, m: [['imp', 5], ['golem', 2]] },
-      { no: 3, m: [['imp', 6], ['golem', 2]] },
+      { no: 2, m: [['imp', 5], ['golem_pedra', 2]] },
+      { no: 3, m: [['imp', 6], ['golem_pedra', 1], ['golem', 1]] },
       { no: 4, m: [['imp', 6], ['maw', 2]] },
-      { no: 5, m: [['golem', 4], ['imp', 3]] },
-      { no: 7, m: [['imp', 5], ['golem', 3]] },
-      { no: 10, m: [['warrok', 1], ['golem', 3]], elite: true, aviso: 'O Ferreiro Morto guarda a forja! Cuidado' },
-      { no: 11, m: [['golem', 4], ['imp', 3]] },
+      { no: 5, m: [['golem_pedra', 3], ['golem', 1], ['imp', 3]] },
+      { no: 7, m: [['imp', 5], ['golem_pedra', 2], ['golem', 1]] },
+      { no: 10, m: [['golem_lider', 1], ['golem_pedra', 3]], elite: true, aviso: 'O Golem de Magma guarda a forja! Cuidado com a bola de fogo' },
+      { no: 11, m: [['golem_pedra', 3], ['golem', 1], ['imp', 3]] },
       { no: 13, m: [['maw', 6], ['imp', 2]] },
-      { no: 14, m: [['golem', 6], ['maw', 1]] },
+      { no: 14, m: [['golem_pedra', 4], ['golem', 2], ['maw', 1]] },
       { no: 15, chefe: 'cinzareu' },
     ],
     reliquias: { epica: 0.30, lendaria: 0.12 },

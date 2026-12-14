@@ -39,6 +39,7 @@ const LUZ_R := 10.0 # alcance da luz embutida da tocha (m)
 const LAVA_R := 12.0
 const BALDE := 8.0 # m: grade das fontes de luz (busca rápida)
 const LAVA_DG := {"forja": 2, "vesper": 1} # fontes de lava por salão nessas dungeons
+const RIOS_DG := ["forja"] # rios de lava correndo no chão dos salões (André 2026-12-14; só desenho)
 # Coração de Cristal v3 (André 2026-12-08: "iluminada, a iluminação não tá suficiente em alguns lugares"): tochas mais
 # perto (passo), mais tochas em volta dos salões (sala: m de parede por tocha, sala_max), cristais azuis acesos nas
 # paredes (cristais por salão + um entre cada 2 tochas na galeria; a luz azul vai no lugar da lava, canal B, sem os fios
@@ -230,6 +231,8 @@ func _criar_luzes() -> void:
 	# (no Coração de Cristal os cristais são fontes de luz de verdade: _tochas_e_lava)
 	if not _cristal:
 		_cristais_salas()
+	if str(D.id) in RIOS_DG:
+		_rios_lava()
 	_poco()
 	# uma tocha (luz quente) no alto de cada salão
 	for n in D.nos:
@@ -305,6 +308,78 @@ func _cristais_salas() -> void:
 			lc.visible = false
 			add_child(lc)
 			_luzes.append({"no": lc, "p": lc.position})
+
+# rios de lava (André 2026-12-14: "umas lavas correndo dentro da dungeon", Forja Afundada): em cada salão uma faixa de
+# lava cruza o chão fora do meio (a luta fica no meio), seguindo a altura do chão; acaba onde o chão acaba. Só desenho:
+# não machuca (o servidor não sabe dela). Uma luz laranja fraca por rio entra na conta das luzes mais perto.
+var _mat_rio: ShaderMaterial
+func _rios_lava() -> void:
+	if _mat_rio == null:
+		_mat_rio = ShaderMaterial.new()
+		_mat_rio.shader = load("res://lava_rio.gdshader")
+		_mat_rio.render_priority = 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5309
+	for n in D.nos:
+		if str(n.get("tipo", "")) in ["boca", "rampa"] or float(n.r) < 7.0:
+			continue
+		var r := float(n.r)
+		var c := Vector2(float(n.x), float(n.z))
+		var an := rng.randf() * TAU
+		var dir := Vector2(cos(an), sin(an))
+		var lado := Vector2(-dir.y, dir.x) * r * rng.randf_range(0.38, 0.55) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ant: Array = []
+		var u := 0.0
+		var meio := Vector3.INF
+		var s := -r
+		while s <= r:
+			var curva := sin(s * 0.35 + an * 3.0) * 1.2
+			var q := c + lado + dir * s + Vector2(-dir.y, dir.x) * curva
+			var larg := 0.65 + 0.25 * sin(s * 0.8 + an)
+			var pe := q + Vector2(-dir.y, dir.x) * larg
+			var pd := q - Vector2(-dir.y, dir.x) * larg
+			var he: Dictionary = T.no_dungeon(pe.x, pe.y)
+			var hd: Dictionary = T.no_dungeon(pd.x, pd.y)
+			var ok := not he.is_empty() and not hd.is_empty() and absf(float(he.get("y", 0.0)) - float(n.y)) < 2.5 and absf(float(hd.get("y", 0.0)) - float(n.y)) < 2.5
+			if ok:
+				var ve := Vector3(pe.x, float(he.y) + 0.08, pe.y)
+				var vd := Vector3(pd.x, float(hd.y) + 0.08, pd.y)
+				if not ant.is_empty():
+					_faixa_rio(st, ant[0], ant[1], ve, vd, ant[2], u)
+				elif meio == Vector3.INF:
+					meio = (ve + vd) * 0.5
+				ant = [ve, vd, u]
+			else:
+				ant = []
+			s += 0.6
+			u += 0.6
+		var malha := st.commit()
+		if malha.get_surface_count() == 0:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha
+		mi.material_override = _mat_rio
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_extras.append(mi)
+		var lz := OmniLight3D.new()
+		lz.light_color = Color(1.0, 0.45, 0.12)
+		lz.light_energy = 1.3
+		lz.omni_range = 7.0
+		lz.shadow_enabled = false
+		lz.position = Vector3(c.x + lado.x, float(n.y) + 1.0, c.y + lado.y)
+		lz.visible = false
+		add_child(lz)
+		_luzes.append({"no": lz, "p": lz.position})
+
+func _faixa_rio(st: SurfaceTool, e0: Vector3, d0: Vector3, e1: Vector3, d1: Vector3, u0: float, u1: float) -> void:
+	var uv := [Vector2(u0, 0), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]
+	var v := [e0, d0, e1, d1]
+	for k in [0, 2, 1, 1, 2, 3]:
+		st.set_uv(uv[k])
+		st.add_vertex(v[k])
 
 # poço (D4, 2026-12-03): no fundo da boca um buraco escuro com cristais em volta (pisou, o servidor leva o time para
 # baixo) e, no salão 1, a corda que sobe (pisou embaixo dela, volta para a boca)
