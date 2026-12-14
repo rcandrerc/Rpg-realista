@@ -79,6 +79,9 @@ export function corridasDaDungeon(ID) {
         const levou = vida0 - [j, ...time()].reduce((a, b) => a + b.vida, 0), deu = time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0) - dano0;
         if (levou <= 0) st.mobsParados.push(k); if (deu <= 0) st.botsParados.push(k);
         st.salas++;
+        // a sala fica limpa de verdade: o reforço da fila (CORRIDA.reforco) também morre, senão nasce depois na sala vazia e
+        // pega quem passa de volta por ela (corrida 2 anda de volta do meio ao salão 1)
+        for (const w of C.ondas) if (w.no === k) w.fila = [];
         for (const e of [...C.mobs]) if (!e.morto && e !== C.chefe) s.ferir(e, 1e9, j);
         for (const b of [j, ...time()]) if (!b.morto) b.vida = b.vidaMax; // cura para a próxima sala
       }

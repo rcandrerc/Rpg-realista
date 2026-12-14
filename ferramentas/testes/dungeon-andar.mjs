@@ -69,6 +69,7 @@ for (const k of cam) {
     seg(s, 20);
     if ([j, ...time()].reduce((a, b) => a + b.vida, 0) >= v0) mobsParados.push(k);
     if (time().reduce((a, b) => a + (C.dano.get(b.id) || 0), 0) <= d0) parados.push(k);
+    for (const w of C.ondas) if (w.no === k) w.fila = []; // o reforço da fila também: sala limpa de verdade
     for (const e of [...C.mobs]) if (!e.morto && e !== C.chefe) s.ferir(e, 1e9, j);
     for (const b of [j, ...time()]) if (!b.morto) b.vida = b.vidaMax;
   }
