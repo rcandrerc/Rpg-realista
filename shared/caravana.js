@@ -130,7 +130,11 @@ export const Caravana = {
     if (faltaCarvao > 0) { const n = Math.min(faltaCarvao, Math.floor(Math.max(0, contar(b, 'lenha') - guardaL) / 2)); if (n > 0) { tirar(b, 'lenha', n * 2); guardar(b, { k: 'carvao', n }); } }
     // o tecido sai do Baú do Clã e, se faltar, da mochila do líder (o tecido cai de Imp e de chefe: quem caça é ele)
     const mo = L.prog.mochila, n = Math.min(quer, Math.floor(contar(b, 'carvao') / R.carvao), Math.floor((contar(b, 'tecido') + contar(mo, 'tecido')) / R.tecido));
-    if (n > 0 && guardar(mo, { k: 'galao', n })) { tirar(b, 'carvao', n * R.carvao); const tb = Math.min(n * R.tecido, contar(b, 'tecido')); if (tb) tirar(b, 'tecido', tb); if (n * R.tecido > tb) tirar(mo, 'tecido', n * R.tecido - tb); }
+    // sem lugar na mochila (servidor 2026-12-14: 9 clãs com carvão e tecido no baú, alcance maior que a rota e mesmo assim "sem
+    // combustível": o galão não cabia na bolsa cheia do líder), o galão vai direto para o tanque do carrinho, como o jogador faria
+    const gasta = () => { tirar(b, 'carvao', n * R.carvao); const tb = Math.min(n * R.tecido, contar(b, 'tecido')); if (tb) tirar(b, 'tecido', tb); if (n * R.tecido > tb) tirar(mo, 'tecido', n * R.tecido - tb); };
+    if (n > 0 && guardar(mo, { k: 'galao', n })) gasta();
+    else if (n > 0 && c && (c.comb || 0) + n * C.galao <= max) { c.comb = (c.comb || 0) + n * C.galao; gasta(); L.progSujo = true; }
     return contar(L.prog.mochila, 'galao') * C.galao + (c?.comb || 0) >= Math.min(max, metros);
   },
   // a lenha do nível do clã (clã rico, regra-bot.js CLA_RICO) e a da base não viram carvão de galão
@@ -412,7 +416,7 @@ export const Caravana = {
     try {
       const L = this.liderNpc?.(C), p = L?.prog; if (!p) return null;
       const b = E.bau || [], mo = p.mochila || [], R0 = this.rotaCaravana(C, E, L, p.nivel | 0, 3, false, this.alcanceCarroNpc(E, L));
-      return { galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
+      return { livres: mo.filter((o) => !o).length, galoes: contar(mo, 'galao'), tanque: Math.round(p.carrinho?.comb || 0), carvao: contar(b, 'carvao'), lenha: contar(b, 'lenha'), tecidoBau: contar(b, 'tecido'), tecidoLider: contar(mo, 'tecido'), quer: E.galQuer | 0, alcance: Math.round(this.alcanceCarroNpc(E, L)),
         pede: R0 ? Math.round((Math.hypot(L.x - R0.A.x, L.z - R0.A.z) + Math.hypot(R0.A.x - R0.B.x, R0.A.z - R0.B.z)) * 1.4) : null, rota: R0 ? R0.A.id + '>' + R0.B.id : null, terra: terraId(L.x, L.z) };
     } catch { return null; }
   },
