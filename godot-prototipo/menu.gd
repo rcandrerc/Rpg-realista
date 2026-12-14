@@ -2730,7 +2730,7 @@ func montar_cla() -> void:
 		fb.custom_minimum_size = Vector2(0, 50)
 		conteudo.add_child(fb)
 	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
-	conteudo.add_child(rotulo("Cofre: %d de ouro · para depositar ou sacar, vá ao Baú do Clã na base" % int(C.get("cofre", 0)), 14, OURO_CLARO))
+	conteudo.add_child(rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
 	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
 	if C.get("sobe") is Dictionary:
 		var S: Dictionary = C.sobe
