@@ -1,5 +1,6 @@
 extends Node
-const Idioma = preload("res://idioma.gd") # inglês (idioma.gd): texto montado também sai traduzido
+const Idioma = preload("res://idioma.gd")
+const SoproDragao = preload("res://sopro_dragao.gd") # inglês (idioma.gd): texto montado também sai traduzido
 # Bosses de mundo (André 2026-11-11: "uns bosses espalhados pelo mundo... com skills especiais, não só bater").
 # Quem decide tudo é o servidor (shared/simulacao.js passoBosses / lancarSkillBoss; dados em shared/dados.js
 # BOSSES_MUNDO). Aqui só o que se vê:
@@ -135,6 +136,8 @@ func evento(ev: Dictionary, corpos: Dictionary, meu_id: String) -> void:
 					a.t = a.dur # acabou o aviso: some já
 			for f in ev.get("formas", []):
 				_golpe(f, cor, k)
+			if k == "cone": # dragão do Tripo (André 2026-12-14): o jato de fogo sai da boca (sopro_dragao.gd; outro modelo: nada)
+				SoproDragao.soltar(corpos.get(str(ev.id)), 1.4)
 		"furia":
 			var corpo = corpos.get(str(ev.id))
 			if corpo:
