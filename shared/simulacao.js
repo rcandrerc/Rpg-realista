@@ -5152,6 +5152,9 @@ export class Simulacao {
   }
   colidir(c) {
     if (c.cr) { this.colidirCorpos(c); return this.prenderNaDungeon(c); } // monstro da corrida: debaixo da terra, só a grade vale
+    // herói e bot dentro da dungeon (André 2026-12-14, "obstáculo invisível no chão", recrutas presos): lá embaixo é outro
+    // mundo; pedra, casa, árvore e a beira do mapa lá de cima não valem (o app faz igual: andar.gd colidir)
+    if (c.corrida && this.naDungeon(c)) return this.colidirCorpos(c);
     const G = this.gradeColisao(), cel = Math.floor(c.x / GRADE_COL.tam) * 10007 + Math.floor(c.z / GRADE_COL.tam);
     const obst = (k) => {
       if (k.alto != null && (c.y || 0) > k.alto - 0.05) return; // por cima (esteio da ferraria visto do telhado, em pé na bancada)
