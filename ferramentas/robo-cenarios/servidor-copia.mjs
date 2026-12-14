@@ -101,7 +101,7 @@ export function estado(sim, perto = null) {
       o.mochila = (j.prog?.mochila || []).reduce((n, it) => n + (it ? it.n || 1 : 0), 0); o.vigor = Math.round(j.prog?.vigor?.v ?? -1); o.moral = j.moral ?? j.prog?.moral ?? null;
     }
   }
-  const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
+  const corridas = [...(sim.corridas?.values() || [])].map((C) => ({ id: C.id, dg: C.dg, lider: C.lider, membros: [...C.membros], acabou: !!C.acabou, ondas: C.ondas.filter((w) => w.feita).length + '/' + C.ondas.length, chefe: C.chefe ? { vida: Math.round(C.chefe.vida), morto: !!C.chefe.morto, x: Math.round(C.chefe.x), z: Math.round(C.chefe.z) } : null, vivos: [...C.mobs].filter((e) => !e.morto).length,
     dano: Object.fromEntries([...C.dano].map(([k, v]) => [k, Math.round(v)])), fog: C.fog, bauFalta: C.bauFalta ? [...C.bauFalta] : null, mortes: C.mortes ? Object.fromEntries(C.mortes) : null }));
   return { tempo: r1(sim.tempo), jogadores: jog, corridas };
 }

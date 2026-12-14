@@ -176,15 +176,16 @@ export class Robo {
   // monstro que o robô vê e o servidor diz que não dá para bater (parede, outro andar, fora da grade): fica de fora e
   // vai para o relatório com o lugar (pode ser bug do mapa: monstro preso na rocha)
   async limpar(raio = 20, ms = 120000, filtro = null) {
-    const t0 = Date.now(); let n = 0;
+    const t0 = Date.now(), m0 = this.mortes | 0; let n = 0;
     this.ignorar ||= new Set(); this.foraDeAlcance ||= [];
     const recusas = /^(Nenhum inimigo por perto|Longe demais|Sem visão do alvo)/;
     for (;;) {
-      if (this.eu.morto) { this.lutando = null; return { ok: false, n, motivo: 'morreu lutando' }; }
-      const e = this.alvoPerto(raio, (o) => !this.ignorar.has(o.id) && (!filtro || filtro(o)));
+      if (this.eu.morto || (this.mortes | 0) > m0) { this.lutando = null; return { ok: false, n, motivo: 'morreu lutando' }; }
+      // na dungeon o servidor ainda manda os monstros da superfície em cima (o app esconde): fica só com os do andar do robô
+      const e = this.alvoPerto(raio, (o) => !this.ignorar.has(o.id) && (!this.dungeon || Math.abs((o.y ?? this.eu.y) - this.eu.y) < 8) && (!filtro || filtro(o)));
       if (!e) { this.lutando = null; return { ok: true, n }; }
       if (Date.now() - t0 > ms) { this.lutando = null; return { ok: false, n, motivo: `${Math.round(ms / 1000)} s lutando e ainda tem monstro (${e.nome || e.tipo} vida ${e.vida}/${e.vidaMax})` }; }
-      if (d2(this.eu, e) > 1.8) { this.lutando = null; this.rumo(e.x, e.z, 1.4, { reto: this.naDungeon }); await dormir(200); continue; }
+      if (d2(this.eu, e) > 1.8) { this.lutando = null; this.rumo(e.x, e.z, 1.4, { reto: !!this.dungeon }); await dormir(200); continue; }
       this.parar(); this.lutando = e; const id = e.id, ta = Date.now();
       await this.esperar(() => !this.inimigos.get(id) || this.inimigos.get(id).morto || d2(this.eu, this.inimigos.get(id)) > 2.4 || this.eu.morto, 3000);
       if (!this.inimigos.get(id) || this.inimigos.get(id).morto) { n++; continue; }
