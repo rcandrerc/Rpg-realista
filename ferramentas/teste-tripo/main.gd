@@ -63,6 +63,17 @@ const MONSTROS := [
 	# André 2026-12-08 22:31: "joga mais esse na praça" (monstro de pedra com cauda, do tamanho do dragão)
 	{"nome": "Monstro de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(0, 0.12, -22), "vida_max": 2200.0, "dano": Vector2(90, 140),
 		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5},
+	# André 2026-12-14 (ideia, só na pracinha): bando de golens de pedra com um golem de magma de líder no lugar do Warrok,
+	# soltando bola de fogo de longe. O golem de magma é o mesmo GolemLava.glb do jogo, com as animações do golem do jogo.
+	{"nome": "Golem de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(-38, 0.12, -22), "vida_max": 1400.0, "dano": Vector2(70, 110),
+		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5, "altura": 2.3},
+	{"nome": "Golem de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(-43, 0.12, -24), "vida_max": 1400.0, "dano": Vector2(70, 110),
+		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5, "altura": 2.3},
+	{"nome": "Golem de Pedra", "arquivo": "res://pedra.glb", "pos": Vector3(-36, 0.12, -27), "vida_max": 1400.0, "dano": Vector2(70, 110),
+		"raio": 0.8, "alcance": 2.6, "vel_andar": 1.1, "vel_correr": 3.0, "cor_olho": Color("ffc040"), "brilho_forca": 1.5, "altura": 2.3},
+	{"nome": "Golem de Magma (líder)", "arquivo": "res://golem_magma.glb", "pos": Vector3(-41, 0.12, -29), "vida_max": 3200.0, "dano": Vector2(100, 150),
+		"raio": 1.0, "alcance": 2.8, "vel_andar": 1.0, "vel_correr": 2.8, "cor_olho": Color("ff8a20"), "brilho_forca": 2.0, "altura": 3.2,
+		"tiro": true},
 ]
 # André 2026-12-14: dragão quadrúpede do Tripo "como o dragão final lá do World Boss", com jato de fogo pela boca
 const DragaoBoss = preload("res://dragao_boss.gd")

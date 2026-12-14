@@ -19,6 +19,14 @@ var ve := 14.0 # distância em que vê o herói
 var corrente := 30.0 # longe de casa assim, desiste e volta
 var cor_olho := Color("ff3a2a")
 var brilho_forca := 1.4
+var escala := 1.0
+var altura := 0.0 # > 0: escala o modelo até essa altura (m)
+# bola de fogo de longe (líder do bando, ideia do André 2026-12-14): cai onde o herói estava, círculo de aviso no chão
+var tiro := false
+var tiro_dano := Vector2(90, 140)
+var tiro_raio := 2.4
+var tiro_cd := 6.0
+var _cd_tiro := 2.0
 
 var vida := 0.0
 var casa := Vector3.ZERO
@@ -48,6 +56,7 @@ func preparar(cfg: Dictionary, pos: Vector3, dono) -> void:
 	var cena: PackedScene = load(arquivo)
 	corpo_no = cena.instantiate()
 	add_child(corpo_no)
+	corpo_no.scale = Vector3.ONE * escala
 	ap = _achar_anim(corpo_no)
 	for n in ["parada", "alerta", "andar", "corrida"]:
 		if ap and ap.has_animation(n):
@@ -56,10 +65,15 @@ func preparar(cfg: Dictionary, pos: Vector3, dono) -> void:
 	var primeiro := true
 	for m in corpo_no.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		var b: AABB = m.get_aabb()
+		var b: AABB = (corpo_no.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
 		aabb = b if primeiro else aabb.merge(b)
 		primeiro = false
 	alto = aabb.end.y if not primeiro else 2.4
+	if altura > 0.0 and alto > 0.01:
+		corpo_no.scale = Vector3.ONE * altura / alto
+		alto = altura
+	else:
+		alto *= escala
 	_estilo()
 	_barra()
 	_tocar("rugir" if ap and ap.has_animation("rugir") else "parada", 0.0)
@@ -215,6 +229,7 @@ func _andar_para(p: Vector3, vel: float, dt: float) -> void:
 func passo(dt: float, heroi_pos: Vector3, heroi_vivo: bool) -> void:
 	t -= dt
 	cd -= dt
+	_cd_tiro -= dt
 	var dh := heroi_pos - global_position
 	dh.y = 0
 	var dist := dh.length()
@@ -227,6 +242,15 @@ func passo(dt: float, heroi_pos: Vector3, heroi_vivo: bool) -> void:
 		"apanhar":
 			if t <= 0.0:
 				estado = "perseguir"
+		"tiro":
+			_virar_para(heroi_pos, dt, 4.0)
+			var agora2 := Time.get_ticks_msec() / 1000.0
+			if not _acertou and agora2 >= _acerto_em:
+				_acertou = true
+				_lancar(heroi_pos)
+			if agora2 >= _golpe_ate:
+				estado = "perseguir"
+				cd = 0.5
 		"golpe":
 			_virar_para(heroi_pos, dt, 3.0)
 			var agora := Time.get_ticks_msec() / 1000.0
@@ -258,6 +282,9 @@ func passo(dt: float, heroi_pos: Vector3, heroi_vivo: bool) -> void:
 			if not heroi_vivo or global_position.distance_to(casa) > corrente:
 				estado = "voltar"
 				return
+			if tiro and _cd_tiro <= 0.0 and dist > alcance + 2.0 and dist < 18.0:
+				_atirar()
+				return
 			if dist <= alcance:
 				_virar_para(heroi_pos, dt, 8.0)
 				if cd <= 0.0:
@@ -280,3 +307,96 @@ func _golpear() -> void:
 	_golpe_ate = agora + dur
 	_acerto_em = agora + dur * 0.45
 	_acertou = false
+
+func _atirar() -> void:
+	var g := "rugir" if ap and ap.has_animation("rugir") else "golpe1"
+	estado = "tiro"
+	ap.play(g, 0.12)
+	ap.speed_scale = 1.6
+	var dur := ap.get_animation(g).length / 1.6
+	var agora := Time.get_ticks_msec() / 1000.0
+	_golpe_ate = agora + min(dur, 1.6)
+	_acerto_em = agora + min(dur, 1.6) * 0.5
+	_acertou = false
+	_cd_tiro = tiro_cd
+
+# bola de fogo em arco até onde o herói está agora; o círculo no chão avisa onde cai (1,1 s de voo)
+func _lancar(alvo: Vector3) -> void:
+	var cena: Node = principal
+	var ini := global_position + Vector3(0, alto * 0.9, 0)
+	var fim := Vector3(alvo.x, global_position.y + 0.05, alvo.z)
+	var aviso := MeshInstance3D.new()
+	var disco := CylinderMesh.new()
+	disco.top_radius = tiro_raio
+	disco.bottom_radius = tiro_raio
+	disco.height = 0.02
+	disco.radial_segments = 32
+	aviso.mesh = disco
+	var ma := StandardMaterial3D.new()
+	ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ma.albedo_color = Color(1, 0.35, 0.1, 0.35)
+	aviso.material_override = ma
+	aviso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cena.add_child(aviso)
+	aviso.global_position = fim
+	var bola := MeshInstance3D.new()
+	var esf := SphereMesh.new()
+	esf.radius = 0.35
+	esf.height = 0.7
+	esf.radial_segments = 12
+	esf.rings = 6
+	bola.mesh = esf
+	var mb := StandardMaterial3D.new()
+	mb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mb.albedo_color = Color(1, 0.6, 0.15)
+	mb.emission_enabled = true
+	mb.emission = Color(1, 0.45, 0.1)
+	mb.emission_energy_multiplier = 3.0
+	bola.material_override = mb
+	bola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1, 0.5, 0.2)
+	luz.light_energy = 2.0
+	luz.omni_range = 5.0
+	bola.add_child(luz)
+	cena.add_child(bola)
+	bola.global_position = ini
+	var voo := 1.1
+	var tw := bola.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(bola):
+			bola.global_position = ini.lerp(fim, k) + Vector3(0, sin(k * PI) * 4.0, 0)
+		if is_instance_valid(aviso):
+			ma.albedo_color.a = 0.25 + 0.35 * k
+		, 0.0, 1.0, voo)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(principal) and principal.heroi_vida > 0.0:
+			var hp: Vector3 = principal.corpo().global_position
+			if Vector2(hp.x - fim.x, hp.z - fim.z).length() < tiro_raio + 0.3:
+				principal.heroi_apanha(randf_range(tiro_dano.x, tiro_dano.y), self)
+		_explodir(fim)
+		bola.queue_free()
+		aviso.queue_free())
+
+func _explodir(p: Vector3) -> void:
+	var fx := MeshInstance3D.new()
+	var esf := SphereMesh.new()
+	esf.radius = 1.0
+	esf.height = 2.0
+	esf.radial_segments = 16
+	esf.rings = 8
+	fx.mesh = esf
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 0.55, 0.15, 0.85)
+	fx.material_override = m
+	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	principal.add_child(fx)
+	fx.global_position = p
+	fx.scale = Vector3.ONE * 0.3
+	var tw := fx.create_tween().set_parallel()
+	tw.tween_property(fx, "scale", Vector3(tiro_raio, tiro_raio * 0.6, tiro_raio), 0.35)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(fx.queue_free)

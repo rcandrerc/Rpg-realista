@@ -48,3 +48,8 @@ do Tripo (modelo, textura e movimento) no Poco X7 Pro.
 comprimento, 9000 de vida. Animação toda no código (respirar, andar em trote diagonal, asas, cauda em onda, rugir, mordida,
 apanhar, tombar de lado ao morrer). Skill: **sopro de fogo** (0,9 s enchendo, 2,6 s de jato de 11 m varrendo, dano 38-52 a cada
 0,25 s dentro do cone de 20°), recarga 7-10 s. Brilho do fogo do corpo = textura de emissão (fontes tripo/dragao-boss).
+
+## Bando de golens (2026-12-14, ideia do André)
+3 Golens de Pedra (`pedra.glb`, 2,3 m) + Golem de Magma líder (`golem_magma.glb` = GolemLava.glb do jogo com as animações
+do golem do jogo, 3,2 m) à esquerda da praça. O líder solta **bola de fogo** de longe (`tiro` no monstro_tripo.gd): voa em
+arco 1,1 s até onde o herói estava, círculo laranja no chão avisa, raio 2,4 m, dano 90-140, recarga 6 s.
