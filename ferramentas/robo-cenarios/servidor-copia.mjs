@@ -91,6 +91,14 @@ Simulacao.prototype.missaoTeste = function (id, acao) {
 
 // ---------- olho: guarda a sala (a Simulacao do passo) ----------
 const SIMS = new Set();
+// por que o pack da caravana do clã bot não sai (escolta da missão de aliado, 14/12: "a caravana se perdeu" com 0 packs):
+// o motivo de cada pack recusado vai para o log do servidor de teste e para /erros (só leitura; o cérebro não muda)
+const fazerPackOrig = Simulacao.prototype.fazerPackUm;
+if (fazerPackOrig) Simulacao.prototype.fazerPackUm = function (j, mid) {
+  const m = fazerPackOrig.call(this, j, mid);
+  if (m && j?.ia?.caravana) console.error(`[diag] caravana: ${j.nome} não fez o pack em ${mid}: ${m} (mochila livre ${(j.prog?.mochila || []).filter((o) => !o).length}, ouro ${j.prog?.ouro | 0})`);
+  return m;
+};
 const passoOrig = Simulacao.prototype.passo;
 Simulacao.prototype.passo = function (dt) { SIMS.add(this); return passoOrig.call(this, dt); };
 
