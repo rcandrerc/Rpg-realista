@@ -3,6 +3,7 @@
 // Uso: node ferramentas/testes/plantio.mjs
 import { Simulacao, MAPA_CLAREIRA, ARVORES_PLANTIO, PLANTIO, LOJA, ITENS, QUADRADOS_PLANTIO, lugarNoQuadrado, contar } from '../../shared/index.js';
 import { Visao } from '../../server/visao.js';
+import { gradeDoMundo } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 
@@ -26,6 +27,15 @@ ok(PLANTIO.areas.length >= 130 && QUADRADOS_PLANTIO.size > 11500, `${PLANTIO.are
   // 2026-11-17: as nativas novas que o André pediu dentro das áreas (poucas) e dos bosques soltos (mais) ocupam ~800
   // quadrados de propósito; antes eram 5%
   ok(presos < QUADRADOS_PLANTIO.size * 0.1, `poucos quadrados presos por árvore nativa ou pedra (${presos})`);
+}
+// nenhum quadrado no leito ou no barranco de um rio (G.rio > 0 em algum canto), onde a mata gerada também não põe árvore
+// (2026-12-14: 121 quadrados caíam no rio; Zilda e Estela plantaram a árvore do dia no fundo do cânion do Rio dos Juncos,
+// em (580, 46), e ficaram ~25 min presas até o "destrava: degrau")
+{
+  const G = gradeDoMundo(), Q = PLANTIO.quadrado;
+  const rioEm = (x, z) => { const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo); return i < 0 || j < 0 || i >= G.nx || j >= G.nz ? 0 : G.rio[j * G.nx + i]; };
+  const noRio = [...QUADRADOS_PLANTIO.keys()].filter((key) => { const [i, k] = key.split(',').map(Number); return [[0, 0], [1, 0], [0, 1], [1, 1]].some(([a, b]) => rioEm((i + a) * Q, (k + b) * Q) > 0); });
+  ok(G?.rio && noRio.length === 0, `nenhum quadrado de plantio no leito ou barranco de rio (${noRio.length}${noRio.length ? ': ' + noRio.slice(0, 5).join(' ') : ''})`);
 }
 // um quadrado livre de uma área
 const livre = [...QUADRADOS_PLANTIO.keys()].map((k) => k.split(',').map(Number)).find(([i, k]) => { const l = lugarNoQuadrado(i, k); return !s.pertoNaMata(l.x, l.z).some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.r + PLANTIO.folga + 3); });
