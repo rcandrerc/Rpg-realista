@@ -295,6 +295,10 @@ export const Corrida = {
     const B = this.bauDaCorrida(C);
     if (Math.hypot(j.x - B.x, j.z - B.z) > (CORRIDA.bauPerto ?? 4) + 1.5) { this.evento({ t: 'aviso', para: id, texto: 'Chegue perto do baú para abrir' }); return false; }
     this.entregarBau(C, j);
+    // abriu o baú: em CORRIDA.sair s o selo leva ELE para fora, com contagem na tela (app: dungeon_fim.gd saida). Quem
+    // ainda não abriu o dele continua lá (o selo espera até sairBau); abriu o último, a corrida acaba no mesmo tempo
+    j.dgSairEm = this.tempo + CORRIDA.sair;
+    this.evento({ t: 'dg_sair', para: id, s: CORRIDA.sair });
     if (!C.bauFalta.size) C.sairEm = Math.min(C.sairEm ?? Infinity, this.tempo + CORRIDA.sair);
     return true;
   },
@@ -373,7 +377,7 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     j.cliente = null; j.orcT = null;
     if (j.caverna) { j.caverna = null; this.evento({ t: 'caverna', id: j.id, aberta: false }); }
     { const C = this.corridas?.get(j.corrida); if (C) this.entregarBau(C, j); } // saiu sem abrir o baú: ganha do mesmo jeito
-    j.corrida = null;
+    j.corrida = null; j.dgSairEm = null;
     this.evento({ t: 'vila', id: j.id, fase: 'chegou', x0: r2(x0), z0: r2(z0), x: r2(x), y: r2(y), z: r2(z), poco: 1 }); // poco: o app usa a altura do servidor (o túnel fica debaixo do morro; sem ela o herói aparecia lá em cima, fora da dungeon, e voltava atravessando a parede; André 2026-12-07)
   },
   fimCorrida(C, porque = '') {
@@ -403,7 +407,11 @@ this.evento({ t: 'aviso', para: id, texto: C.sairEm != null ? 'Você saiu da dun
     for (const C of [...this.corridas.values()]) {
       // recruta e amigo do time que entraram atrás do líder ganham a corrida
       for (const id of C.membros) { const j = this.jogadores.get(id); if (j && !j.morto && !j.corrida && j.caverna && this.naDungeon(j)) j.corrida = C.id; }
-      const dentro = this.dentroDaCorrida(C);
+      let dentro = this.dentroDaCorrida(C);
+      if (dentro.some((j) => j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto)) { // abriu o baú e a contagem acabou
+        for (const j of dentro) if (j.dgSairEm != null && this.tempo >= j.dgSairEm && !j.morto) this.sairDaDungeon(j, C.def);
+        dentro = this.dentroDaCorrida(C);
+      }
       if (C.sairEm != null) {
         if (this.tempo >= C.sairEm) { for (const j of dentro) if (!j.morto) this.sairDaDungeon(j, C.def); this.fimCorrida(C); }
         continue;

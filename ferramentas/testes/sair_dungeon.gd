@@ -51,6 +51,9 @@ func _initialize() -> void:
 	ok(corpo_de(online_gd, "\"dg_ranking\":").contains("m.dg_venceu = true"), "a vitória (dg_ranking) liga o botão")
 	ok(corpo_de(online_gd, "\"dg_bau_pronto\":").contains("m.dg_venceu = true"), "o baú pronto (dg_bau_pronto) liga o botão")
 	ok(corpo_de(online_gd, "\"caverna\":").contains("m.dg_venceu = false"), "entrar/sair pelo selo desliga o botão")
+	# contagem depois de abrir o baú (André 2026-12-14): o evento do servidor mostra quanto falta; o selo fechando apaga
+	ok(corpo_de(online_gd, "\"dg_sair\":").contains("dungeon_fim.saida("), "abrir o baú (dg_sair) mostra a contagem de saída")
+	ok(corpo_de(online_gd, "\"caverna\":").contains("dungeon_fim.saida(0.0)"), "saindo pelo selo a contagem some")
 	# (2) o botão só pergunta
 	var acao := corpo_de(main_gd, "\"sair_dg\": #")
 	ok(acao.contains("menu.perguntar_sair_dg(") and not acao.contains("rede("), "o toque no botão abre a pergunta e não sai direto")

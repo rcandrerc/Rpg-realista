@@ -1704,6 +1704,8 @@ func evento(ev: Dictionary) -> void:
 			if str(ev.get("id", "")) == meu_id:
 				m.mov.selo_aberto = ev.get("aberta", false) == true
 				m.dg_venceu = false # entrou de novo ou saiu: o Sair da dungeon some até o próximo chefe cair
+				if m.dungeon_fim:
+					m.dungeon_fim.saida(0.0) # e a contagem de saída também
 				if m.mov.selo_aberto:
 					m.sons.tocar("magia", -6.0)
 			return
@@ -1744,6 +1746,10 @@ func evento(ev: Dictionary) -> void:
 		"dg_bau_pronto": # venceu o chefe: o baú da sala dele espera o toque em Abrir (main.gd dg_bau)
 			m.dg_bau = ev
 			m.dg_venceu = true
+			return
+		"dg_sair": # abri o baú do chefe: em s segundos o selo me leva para fora (contagem na tela; shared/corrida.js abrirBauDungeon)
+			if m.dungeon_fim:
+				m.dungeon_fim.saida(float(ev.get("s", 20)))
 			return
 		"dg_bau": # o baú do chefe da dungeon: só os ícones (já está tudo na mochila)
 			m.dg_bau = {}

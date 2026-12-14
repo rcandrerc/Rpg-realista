@@ -53,6 +53,42 @@ func bau(ev: Dictionary) -> void:
 	_tela.mouse_filter = Control.MOUSE_FILTER_STOP # fecha com um toque
 	set_process(true)
 
+# contagem de saída (André 2026-12-14: "depois de abrir o baú... 10, 15, 20 segundos parado lá na dungeon, você é expulso
+# automaticamente"): o servidor manda dg_sair ao abrir o baú; aqui só mostra quanto falta, em cima no meio da tela.
+# Quem tira da dungeon é o servidor (shared/corrida.js dgSairEm). saida(0) apaga (o selo fechou: já saiu).
+var _saida_ate := 0
+var _saida_l: Label
+func saida(seg: float) -> void:
+	_saida_ate = Time.get_ticks_msec() + int(seg * 1000.0) if seg > 0.0 else 0
+	if _saida_l == null:
+		_saida_l = Label.new()
+		_saida_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_saida_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_saida_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_saida_l.offset_top = 56
+		_saida_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_saida_l.add_theme_font_override("font", fonte)
+		_saida_l.add_theme_font_size_override("font_size", 26)
+		_saida_l.add_theme_color_override("font_color", OURO)
+		_saida_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_saida_l.add_theme_constant_override("outline_size", 8)
+		add_child(_saida_l)
+	_saida_l.visible = _saida_ate > 0
+	if _saida_ate > 0:
+		set_process(true)
+
+func _saida_passo() -> bool:
+	if _saida_ate <= 0 or _saida_l == null:
+		return false
+	var falta := ceili((_saida_ate - Time.get_ticks_msec()) / 1000.0)
+	if falta <= 0:
+		_saida_l.text = Idioma.frase("Saindo da dungeon...")
+		return true
+	_saida_l.text = Idioma.frase("Saindo da dungeon em {1} s").replace("{1}", str(falta))
+	var pulso := 1.0 if falta > 5 else 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.012)
+	_saida_l.modulate = Color(1, 1, 1, pulso)
+	return true
+
 func _toque(e: InputEvent) -> void:
 	if not ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		return
@@ -81,7 +117,8 @@ func _process(dt: float) -> void:
 		if _bau_t >= BAU_DUR:
 			_bau = []
 			_ouro = 0
-	if _rank.is_empty() and _bau.is_empty() and _ouro == 0:
+	var contando := _saida_passo()
+	if _rank.is_empty() and _bau.is_empty() and _ouro == 0 and not contando:
 		set_process(false)
 	_tela.queue_redraw()
 

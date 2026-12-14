@@ -2029,7 +2029,7 @@ export const CORRIDA = {
   vidas: 4, // renascimentos de cada um na fogueira por corrida (André 2026-12-07)
   areaMob: 30, longeMob: 7, reforco: 2, // espaço: m² do salão para cada monstro de uma vez; m longe do time ao nascer; quantos vêm por reforço (André 2026-12-07)
   esvazia: 60, // s sem ninguém do time lá dentro: a corrida acaba
-  sair: 60, // s depois do chefe: todos voltam para a boca
+  sair: 20, // s depois de abrir o baú do chefe: o selo leva para fora, com contagem na tela (André 2026-12-14: "10, 15, 20 segundos... depois de abrir o baú, pra ninguém perder"; era 60 s para todos depois do chefe)
   sairBau: 600, // s: com baú ainda fechado, espera até isso (André 2026-12-09: baú de verdade na sala do chefe, abre quando quiser); abriu o último, volta a contar sair
   bauPerto: 4, // m do baú para abrir
   sairLivre: 10, // m: botão Sair da dungeon só sem monstro vivo até aqui (app: main.gd SAIR_DG_LIVRE)

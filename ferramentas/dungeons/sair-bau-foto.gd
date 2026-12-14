@@ -47,4 +47,9 @@ func _initialize() -> void:
 		while fim._bau_t < t:
 			await process_frame
 		await foto("2-bau-%.1fs" % t)
+	fim.saida(17.0) # abriu o baú: a contagem de saída em cima
+	fim._bau = []
+	fim._ouro = 0
+	await esperar(6)
+	await foto("3-contagem-saida")
 	quit()
