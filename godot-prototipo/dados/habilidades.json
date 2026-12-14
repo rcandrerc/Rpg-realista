@@ -27224,5 +27224,69 @@
     "nv": 20
    }
   }
- }
+ },
+ "mesaPasses": [
+  {
+   "k": "passe_caverna",
+   "usa": {
+    "fragmento": 24,
+    "couro": 9,
+    "tecido": 9
+   },
+   "dg": "Fenda do Warrok",
+   "nivel": 20
+  },
+  {
+   "k": "passe_velados",
+   "usa": {
+    "fragmento": 40,
+    "selo_partido": 3,
+    "barra_aco": 6
+   },
+   "dg": "Toca dos Velados",
+   "nivel": 46
+  },
+  {
+   "k": "passe_rio",
+   "usa": {
+    "fragmento": 55,
+    "selo_partido": 5,
+    "barra_aco": 9,
+    "couro": 12
+   },
+   "dg": "Rio Subterrâneo",
+   "nivel": 50
+  },
+  {
+   "k": "passe_cristal",
+   "usa": {
+    "fragmento": 75,
+    "selo_partido": 8,
+    "cristal": 12,
+    "barra_aco": 6
+   },
+   "dg": "Coração de Cristal",
+   "nivel": 62
+  },
+  {
+   "k": "passe_forja",
+   "usa": {
+    "fragmento": 95,
+    "selo_partido": 11,
+    "cristal": 18
+   },
+   "dg": "Forja Afundada",
+   "nivel": 80
+  },
+  {
+   "k": "passe_vesper",
+   "usa": {
+    "fragmento": 120,
+    "selo_partido": 15,
+    "cristal": 24
+   },
+   "dg": "Santuário de Vesper",
+   "nivel": 100
+  }
+ ]
 }

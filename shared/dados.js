@@ -2173,6 +2173,12 @@ export const AVISO_EVOLUIR = {
   alf: 'Vá até uma bancada para evoluir: a da vila, ao lado da banca, ou uma construída num terreno',
 };
 export const OFICINA_DISTANCIA = 4.5;
+// Passes das dungeons na bancada de trabalho (André 2026-12-14: "colocar a feita na mesa de trabalho. Aí coloca numa área
+// específica, para as pessoas acharem fácil"): os 6 passes saem em qualquer bancada (a da Rosa na Vila da Clareira, a de
+// um terreno, a da Forja do Clã), no grupo "Passes das dungeons", o primeiro da lista da bancada. Mesmo material do selo
+// (passe.usa de cada dungeon), sem profissão, sem vigor. O Gaspar e o selo continuam iguais.
+export const MESA_PASSES = { ligada: true, estacao: 'bancada',
+  longe: 'Os passes são feitos numa bancada de trabalho: a da Rosa, na Vila da Clareira, ou uma construída num terreno' };
 // chance de subir cada raridade e até qual (André 2026-11-06: era até 2 = Épico; agora até 4 = Mítico, que só sai criando).
 // Cada degrau é um sorteio: no Nv 20 da profissão, Épico 9%, Lendário 2,7%, Mítico 0,8%.
 export const RARIDADE_CRIAR = { base: 0.06, max: 0.3, ate: 4 };
