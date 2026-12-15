@@ -623,6 +623,35 @@ func moldurar(q: Control, cor: Color, destaque: bool, com_item: bool, raio := 8,
 	aro.add_theme_stylebox_override("panel", st)
 	q.add_child(aro)
 
+# FPS parte 50 (registro do Poco: com a mochila aberta a placa de vídeo leva 17 a 24 ms por quadro, contra 11 a 12 ms na
+# aba do Clã): o recorte arredondado de cada célula (moldurar: clip_children) é um grupo de desenho à parte, e cada grupo
+# faz a placa parar o desenho, copiar aquele pedaço da tela, desenhar a célula noutro lugar e juntar de volta: 40 paradas
+# por quadro na mochila (até 160 com o filtro). Aqui a grade inteira vira um recorte só: ela desenha a forma de
+# cada célula (o mesmo fundo arredondado que a célula desenha, no mesmo lugar) e recorta todas de uma vez; as células não
+# recortam mais sozinhas. A tela sai a mesma: tudo o que a célula desenha fica dentro dela (o que passa da borda, como o
+# "+N" do reforço, cai no vão entre as células, fora de qualquer forma). Só para grade que tem apenas células de celula()
+# (o mesmo fundo "est" em todos os estados do botão; outra coisa dentro dela sumiria) e vão de 6 px entre elas: o
+# "QUEBRADA" (_marca_durabilidade) passa até 5 px da borda direita da célula e, com o vão de 4 px do baú, a pontinha
+# apareceria na borda da vizinha (por isso o baú e a fornalha continuam com um recorte por célula).
+static func recorte_unico(g: Container) -> void:
+	g.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	g.draw.connect(func(): _forma_das_celulas(g))
+	g.sort_children.connect(g.queue_redraw) # célula entrou, saiu ou mudou de lugar: a forma acompanha
+	g.child_entered_tree.connect(func(c: Node):
+		if c is CanvasItem:
+			c.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED)
+
+static func _forma_das_celulas(g: Control) -> void:
+	if g.clip_children != CanvasItem.CLIP_CHILDREN_ONLY: # sem o recorte a forma seria desenhada de verdade
+		return
+	for c in g.get_children():
+		var b := c as Button
+		if b == null or not b.visible or b.is_queued_for_deletion():
+			continue
+		g.draw_set_transform_matrix(b.get_transform())
+		g.draw_style_box(b.get_theme_stylebox("normal"), Rect2(Vector2.ZERO, b.size))
+	g.draw_set_transform_matrix(Transform2D())
+
 # ---------- esquerda: herói 3D e equipamentos ----------
 var esquerda: Control # some na aba Clã (André 2026-11-23: "painel de administração do clã... não faz sentido ter meus equipamentos")
 func montar_esquerda() -> Control:
@@ -5806,6 +5835,7 @@ func montar_mochila() -> void:
 		gf.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		gf.add_theme_constant_override("h_separation", 6)
 		gf.add_theme_constant_override("v_separation", 6)
+		recorte_unico(gf) # FPS parte 50: um recorte só para a grade (até 160 células com o filtro)
 		var vis: Array = ids_visiveis(P.prog.mochila, true)
 		for i in vis:
 			var cel := celula_mochila(i, compra)
@@ -5828,6 +5858,7 @@ func montar_mochila() -> void:
 			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			g.add_theme_constant_override("h_separation", 6)
 			g.add_theme_constant_override("v_separation", 6)
+			recorte_unico(g) # FPS parte 50: um recorte só para as 40 células da página
 			_chaves_mochila = []
 		var de: int = pag_mochila * por_pag
 		var ate: int = min(P.prog.mochila.size(), (pag_mochila + 1) * por_pag)
