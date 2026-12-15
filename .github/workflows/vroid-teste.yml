@@ -45,11 +45,11 @@ jobs:
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
           Start-Process $exe.FullName
           Start-Process .\cloudflared.exe -ArgumentList 'tunnel','--url','http://127.0.0.1:8765','--no-autoupdate' -RedirectStandardError tunel.txt
-          Start-Process python -ArgumentList 'ferramentas\vroid-remoto\servidor.py',$chave -RedirectStandardError servidor-erro.txt
+          Set-Content chave.txt $chave
           Start-Sleep 20
           Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "::notice::TUNEL=" + $_.Matches[0].Value }
       - name: Manter a tela aberta
         shell: pwsh
         run: |
-          while (Get-Process python -ErrorAction SilentlyContinue) { Start-Sleep 10 }
-          Get-Content servidor-erro.txt -ErrorAction SilentlyContinue
+          Get-Process cloudflared, VRoidStudio -ErrorAction SilentlyContinue | Select-Object Name, Id
+          python ferramentas\vroid-remoto\servidor.py (Get-Content chave.txt)
