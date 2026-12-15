@@ -206,15 +206,43 @@ func _cil(pai: Node3D, r: float, h: float, pos: Vector3, mt: Material, rot := Ve
 # ---------- o pack: caixote de madeira com faixa de pano na cor do pack e cordas (Quimera gL) ----------
 func modelo_pack(k: String) -> Node3D:
 	var g := Node3D.new()
-	var cor := Color(str(PK.get(k, {}).get("cor", "#a0703a")))
-	var faixa: StandardMaterial3D = _mt_pano.duplicate()
-	faixa.albedo_color = cor.lightened(0.15)
-	_caixa(g, Vector3(0.56, 0.5, 0.42), Vector3(0, 0.25, 0), _mt_madeira)
-	_caixa(g, Vector3(0.5, 0.18, 0.44), Vector3(0, 0.52, 0), Triplanar.de(faixa))
-	for x in [-0.17, 0.17]:
-		_caixa(g, Vector3(0.05, 0.52, 0.44), Vector3(x, 0.26, 0), _mt_madeira_esc)
-	_caixa(g, Vector3(0.6, 0.04, 0.46), Vector3(0, 0.4, 0), _mt_corda)
+	for p in _pecas_pack(_faixa_pack(k)):
+		_caixa(g, p[0], p[1], p[2])
 	return g
+
+# as peças do pack, na ordem: [tamanho da caixa, posição no pack, material]. O pack no chão e nas costas (modelo_pack) e
+# os packs em cima do carrinho e no convés do navio (_por_packs) saem daqui: mudou o pack, muda nos dois
+func _pecas_pack(faixa: Material) -> Array:
+	return [
+		[Vector3(0.56, 0.5, 0.42), Vector3(0, 0.25, 0), _mt_madeira], # o caixote
+		[Vector3(0.5, 0.18, 0.44), Vector3(0, 0.52, 0), faixa], # a faixa de pano na cor do pack
+		[Vector3(0.05, 0.52, 0.44), Vector3(-0.17, 0.26, 0), _mt_madeira_esc], # as duas tábuas
+		[Vector3(0.05, 0.52, 0.44), Vector3(0.17, 0.26, 0), _mt_madeira_esc],
+		[Vector3(0.6, 0.04, 0.46), Vector3(0, 0.4, 0), _mt_corda], # a corda
+	]
+
+# a faixa de pano na cor do pack (um material novo a cada chamada)
+func _faixa_pack(k: String) -> Material:
+	var faixa: StandardMaterial3D = _mt_pano.duplicate()
+	faixa.albedo_color = Color(str(PK.get(k, {}).get("cor", "#a0703a"))).lightened(0.15)
+	return Triplanar.de(faixa)
+
+# FPS parte 48: os packs dos veículos usam uma faixa só para cada cor (a mesma conta de _faixa_pack, feita uma vez) e
+# uma caixa só para cada tamanho de peça
+var _faixas_cor := {} # cor do pack -> material da faixa
+var _caixas_pack := {} # tamanho -> BoxMesh
+func _faixa_cor(k: String) -> Material:
+	var cor := str(PK.get(k, {}).get("cor", "#a0703a"))
+	if not _faixas_cor.has(cor):
+		_faixas_cor[cor] = _faixa_pack(k)
+	return _faixas_cor[cor]
+
+func _caixa_pack(tam: Vector3) -> BoxMesh:
+	if not _caixas_pack.has(tam):
+		var b := BoxMesh.new()
+		b.size = tam
+		_caixas_pack[tam] = b
+	return _caixas_pack[tam]
 
 # ---------- carrinho de carga = "trenzinho" (André 2026-11-09, modelo do Quimera e desenho de conceito aprovado):
 # trator com caldeira de barril deitada na frente (tampa de ferro, chaminé), banco do motorista com volante, rodas da
@@ -1273,13 +1301,36 @@ func _por_packs(no: Node3D, lista: Array, por_fila: int, passo: Vector2, base_y:
 	pk.set_meta("txt", txt)
 	for c in pk.get_children():
 		c.queue_free()
+	# FPS parte 48: cada pack eram as 5 caixas de _pecas_pack, cada uma uma malha à parte, num nó dele: 10 a 40 chamadas de
+	# desenho por carrinho (até 80 no navio) e, com a carreta andando e virando, 6 nós por pack refazendo a posição a cada
+	# quadro. Agora a mesma peça de todos os packs do veículo é uma instância de um MultiMesh só: a mesma caixa, o mesmo
+	# material e a mesma posição de antes (a do nó do pack vezes a da peça). A faixa vai num MultiMesh por cor, com o
+	# material que modelo_pack monta para aquela cor. A madeira e o pano triplanares contam na caixa de cada peça, como antes.
+	var grupos := {} # caixa e material -> [caixa, material, posições na ordem dos packs]
+	var alinhado: bool = pk.get_meta("alinhado", false)
 	for i in lista.size():
-		var p := modelo_pack(str(lista[i]))
 		var col := i % por_fila
 		var fila := i / por_fila
-		p.position = lug[i] if i < lug.size() else Vector3((col - (por_fila - 1) * 0.5) * passo.x, base_y, -fila * passo.y)
-		p.rotation.y = (float(i % 3) - 1.0) * 0.05 if pk.get_meta("alinhado", false) else float(i) * 0.3 - floor(float(i) * 0.3)
-		pk.add_child(p)
+		var pos: Vector3 = lug[i] if i < lug.size() else Vector3((col - (por_fila - 1) * 0.5) * passo.x, base_y, -fila * passo.y)
+		var ry: float = (float(i % 3) - 1.0) * 0.05 if alinhado else float(i) * 0.3 - floor(float(i) * 0.3)
+		var t := Transform3D(Basis.from_euler(Vector3(0, ry, 0)), pos) # o que o nó do pack tinha (position e rotation.y)
+		for p in _pecas_pack(_faixa_cor(str(lista[i]))):
+			var cx := _caixa_pack(p[0])
+			var chave := "%d %d" % [cx.get_instance_id(), (p[2] as Material).get_instance_id()]
+			if not grupos.has(chave):
+				grupos[chave] = [cx, p[2], []]
+			(grupos[chave][2] as Array).append(t * Transform3D(Basis(), p[1]))
+	for g: Array in grupos.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = g[0]
+		mm.instance_count = (g[2] as Array).size()
+		for j in mm.instance_count:
+			mm.set_instance_transform(j, g[2][j])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = g[1]
+		pk.add_child(mmi)
 
 # ---------- painel do pack e do carrinho (Quimera #packc), em cima à esquerda embaixo da vida ----------
 # o painel do pack (o que vai nas costas) também muda de lugar e tamanho no modo de editar a interface
