@@ -1501,8 +1501,11 @@ func atualizar() -> void:
 	_grade_usada = false
 	_cartao_usado = false
 	_linha_usada = false
+	var cla_fica := aba == "cla" # FPS parte 54: os blocos da aba Clã ficam (montar_cla tira os que mudaram)
 	for c in conteudo.get_children():
 		if c == guardada or c == cartao_guardado or c == linha_guardada:
+			continue
+		if cla_fica and c.has_meta("cla_chave"):
 			continue
 		conteudo.remove_child(c)
 		c.queue_free()
@@ -1536,7 +1539,9 @@ func atualizar() -> void:
 		_quebrar_linhas(conteudo)
 	elif aba == "cla":
 		montar_cla()
-		_quebrar_linhas(conteudo) # nada cortado à direita (André 2026-11-23: "está cortando ali o nível")
+		for c in conteudo.get_children(): # nada cortado à direita (André 2026-11-23: "está cortando ali o nível"); os blocos do
+			if not c.has_meta("cla_chave"): # _cla_por já entram assim (FPS parte 54)
+				_quebrar_um(c, conteudo)
 	elif aba == "titulos":
 		montar_titulos()
 	elif aba == "profissoes":
@@ -2586,26 +2591,50 @@ func _escolta_cla(vs: VBoxContainer, Mi) -> void:
 		be.custom_minimum_size = Vector2(0, 44)
 		vs.add_child(be)
 
-func _base_cla(C: Dictionary) -> void:
+# a escolta num cartão próprio, antes da base (André 2026-11-23: "não tô achando a missão do clã"). FPS parte 54: a escolta
+# e a base são blocos da aba Clã (_cla_por), cada um com a chave do que mostra
+func _cla_escolta(Mi: Dictionary) -> Control:
+	var ce := PanelContainer.new()
+	ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
+	var ve := VBoxContainer.new()
+	ve.add_theme_constant_override("separation", 3)
+	ce.add_child(ve)
+	_escolta_cla(ve, Mi)
+	return ce
+
+func _chave_escolta(Mi: Dictionary) -> Array:
+	if int(Mi.get("ativa", 0)) == 1:
+		return [1, int(Mi.rec), str(Mi.dest), int(Mi.emb), int(Mi.embs), _tempo_cla(int(Mi.falta) * 1000), float(Mi.x), float(Mi.z)]
+	if int(Mi.get("espera", 0)) > 0:
+		return [2, _tempo_cla(int(Mi.espera))]
+	return [0]
+
+# onde o herói está em relação à base (o fim da 2ª linha da base)
+func _base_onde(B: Dictionary) -> String:
+	var h: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
+	var dist := Vector2(float(B.x) - h.x, float(B.z) - h.z).length()
+	return "você está nela" if dist < float(B.raio) else "a %d m daqui" % int(dist)
+
+# a chave do bloco da base: o que ele escreve (o tempo até a taxa e até poder mudar andam a cada aviso: vão em horas/dias)
+func _chave_base(C: Dictionary) -> Array:
+	var ch := [C.get("baseNiveis", [])]
+	var B = C.get("base")
+	if B is Dictionary:
+		ch.append_array([int(B.nv), str(B.tem), int(B.centro), int(B.raio), _base_onde(B), int(B.get("trava", 0)), int(B.get("devendo", 0)), int(B.get("atraso", 0)),
+			int(B.get("taxa", 0)), _tempo_cla(int(B.get("prox", 0))), B.get("lotes", []), int(B.get("mudar", 0)), int(B.get("livres", 0)),
+			_tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""])
+	return ch
+
+func _base_cla(C: Dictionary) -> Control:
 	var cs := PanelContainer.new()
 	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
 	var vs := VBoxContainer.new()
 	vs.add_theme_constant_override("separation", 3)
 	cs.add_child(vs)
 	var B = C.get("base")
-	if B is Dictionary and B.get("missao") is Dictionary: # a escolta num cartão próprio, antes da base (André 2026-11-23: "não tô achando a missão do clã")
-		var ce := PanelContainer.new()
-		ce.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, 10))
-		var ve := VBoxContainer.new()
-		ve.add_theme_constant_override("separation", 3)
-		ce.add_child(ve)
-		_escolta_cla(ve, B.missao)
-		conteudo.add_child(ce)
 	if B is Dictionary:
 		vs.add_child(rotulo("Base do clã · Nv %d" % int(B.nv), 16, OURO_CLARO))
-		var h: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
-		var dist := Vector2(float(B.x) - h.x, float(B.z) - h.z).length()
-		vs.add_child(rotulo("%s · centro de %d m · área de %d m · %s" % [str(B.tem), int(B.centro), int(B.raio), "você está nela" if dist < float(B.raio) else "a %d m daqui" % int(dist)], 13, TEXTO))
+		vs.add_child(rotulo("%s · centro de %d m · área de %d m · %s" % [str(B.tem), int(B.centro), int(B.raio), _base_onde(B)], 13, TEXTO))
 		if int(B.get("trava", 0)) == 1:
 			vs.add_child(rotulo("Taxa atrasada: %d de ouro. Deposite no cofre: até pagar, não dá para construir nem abrir o Baú do Clã." % int(B.devendo), 13, Color(1.0, 0.6, 0.5)))
 		elif int(B.get("atraso", 0)) > 0:
@@ -2644,7 +2673,7 @@ func _base_cla(C: Dictionary) -> void:
 		tab.append("Nv %d: centro %d m, %d lote%s, %d/semana, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", int(N.taxa), str(N.tem).to_lower()])
 	if not tab.is_empty():
 		vs.add_child(rotulo("\n".join(PackedStringArray(tab)), 11, APAGADO))
-	conteudo.add_child(cs)
+	return cs
 
 # fila de símbolos que quebra a linha sozinha (materiais, estoque)
 func _fila_icones() -> HFlowContainer:
@@ -2663,9 +2692,7 @@ func _icones_estoque(d: Dictionary) -> HFlowContainer:
 
 # Despensa do clã (André 2026-11-24, DESPENSA em shared/dados.js e shared/cla.js): a comida do Baú do Clã em símbolos
 # com a quantidade, as rações (tenho/o que 2 dias pedem) e a lenha da semana da base (tenho/preciso). Nada de lista.
-func _despensa_cla(C: Dictionary) -> void:
-	if not (C.get("dsp") is Dictionary):
-		return
+func _despensa_cla(C: Dictionary) -> Control: # só com C.dsp (montar_cla confere)
 	var D: Dictionary = C.dsp
 	var cs := PanelContainer.new()
 	var fome := int(D.get("fome", 0)) == 1 or (D.get("lenha") is Dictionary and int(D.lenha.get("frio", 0)) == 1)
@@ -2676,8 +2703,7 @@ func _despensa_cla(C: Dictionary) -> void:
 	vs.add_child(rotulo("Despensa", 16, OURO_CLARO))
 	if int(D.get("bau", 0)) == 0:
 		vs.add_child(rotulo("Sem Baú do Clã não há despensa: funde a base do clã.", 12, APAGADO))
-		conteudo.add_child(cs)
-		return
+		return cs
 	var est := str(D.get("estado", ""))
 	var mult := float(D.get("mult", 0))
 	if est != "":
@@ -2701,15 +2727,13 @@ func _despensa_cla(C: Dictionary) -> void:
 		vs.add_child(rotulo("Base sem lenha: deixou de ser área segura. Ponha lenha no Baú do Clã.", 12, Color(1.0, 0.55, 0.45)))
 	elif kk.is_empty():
 		vs.add_child(rotulo("Ponha comida no Baú do Clã. Prato do fogão rende mais que peixe cru.", 12, APAGADO))
-	conteudo.add_child(cs)
+	return cs
 
 # Patente de Guerra (André 2026-11-26, shared/patente.js guerraInfo): placar do mês Chama x Geada e o escudo com anel de
 # cada um do clã (você e os recrutas), sem lista de texto. Tocar num escudo: "Sargento · 64% para Tenente".
 const PatenteG = preload("res://patente.gd")
-func _guerra_cla(C: Dictionary) -> void:
-	var G = C.get("gu")
-	if not (G is Dictionary):
-		return
+func _guerra_cla(C: Dictionary) -> Control: # só com C.gu (montar_cla confere)
+	var G: Dictionary = C.gu
 	var cx := PanelContainer.new()
 	cx.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
 	var v := VBoxContainer.new()
@@ -2756,7 +2780,7 @@ func _guerra_cla(C: Dictionary) -> void:
 		fl.add_child(_escudo_guerra(o, raca))
 	v.add_child(fl)
 	v.add_child(rotulo("Anel = quanto falta para a próxima patente. Dia 1º volta a Recruta e cada um ganha o prêmio da patente que pegou; o título da maior fica.", 11, APAGADO))
-	conteudo.add_child(cx)
+	return cx
 
 func _escudo_guerra(o: Dictionary, raca: String) -> Control:
 	var i := int(o.get("i", 0))
@@ -2782,10 +2806,8 @@ func _escudo_guerra(o: Dictionary, raca: String) -> Control:
 	b.add_child(s)
 	return b
 
-func _jantar_cla(C: Dictionary) -> void:
+func _jantar_cla(C: Dictionary) -> Control: # só com C.jantar (montar_cla confere)
 	# o jantar do clã (shared/jantar.js): chamar os recrutas para a mesa uma vez por dia; o resto é na janela do jantar
-	if not (C.get("jantar") is Dictionary):
-		return
 	var J: Dictionary = C.jantar
 	var cs := PanelContainer.new()
 	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
@@ -2811,7 +2833,7 @@ func _jantar_cla(C: Dictionary) -> void:
 		var b := botao("Jantar do clã", func(): m.jantar.abrir(), 15, true)
 		b.custom_minimum_size = Vector2(0, 44)
 		vs.add_child(b)
-	conteudo.add_child(cs)
+	return cs
 
 func _tempo_cla(ms: int) -> String:
 	var hs := int(ms / 3600000)
@@ -2820,7 +2842,19 @@ func _tempo_cla(ms: int) -> String:
 func _tempo_prazo(ms: int) -> String:
 	return "%d d %d h" % [int(ms / 86400000.0), int((ms % 86400000) / 3600000.0)]
 
+# FPS parte 54 (Poco 14/12, registro "menu": a aba Clã é a janela mais aberta, abrir 50 a 108 ms e o quadro seguinte 55 a
+# 147 ms; no PC, com líder + 4 recrutas, 64 ms para montar e +61 ms no quadro seguinte para pôr 543 nós na tela): cada
+# bloco da aba (cabeçalho, base, despensa, guerra, o cartão de cada membro, cada clã bot, cada linha do registro...)
+# entra pelo _cla_por com a chave do que ele mostra. A montagem seguinte (reabrir a aba, marcar uma ordem, o painel novo
+# a cada 30 s) deixa no lugar os blocos com a mesma chave e só faz de novo os que mudaram; os números que andam sozinhos
+# (HP, mana, vigor, "Agora:", moral, mochila, cobrança) são pintados no fim (_cla_pintar_vivo), como na volta de 3 s.
+# Quem fizer um bloco mostrar algo novo PRECISA pôr o que ele lê na chave dele.
 func montar_cla() -> void:
+	_cla_inicio()
+	_montar_cla()
+	_cla_fim()
+
+func _montar_cla() -> void:
 	var C: Dictionary = P_menu.cla
 	if not m.on() and not _aquecendo:
 		conteudo.add_child(rotulo("O clã só funciona online.", 14, APAGADO))
@@ -2847,6 +2881,98 @@ func montar_cla() -> void:
 		bf.custom_minimum_size = Vector2(0, 50)
 		conteudo.add_child(bf)
 		return
+	var ms: Array = C.get("m", [])
+	var falta := maxf(0.0, float(C.get("prox", 0)) - float(Time.get_ticks_msec() - P_menu.cla_t))
+	var cofre := int(C.get("cofre", 0))
+	var semana := int(C.get("semana", 0))
+	var ouro := int(P_menu.prog.get("ouro", 0))
+	_cla_vivos = {}
+	_cla_chave = _chave_cla()
+	_cla_chave_lenta = _chave_cla_lenta()
+	_cla_t_build = Time.get_ticks_msec()
+	var cab := _cla_por(["cab", str(C.get("n", "")), int(C.get("nv", 1)), ms.size(), int(C.get("max", 6)), cofre, semana, C.has("fundo"), int(C.get("fundo", 0))],
+		_cla_cab.bind(C, falta, cofre, semana))
+	_cla_vivos["_cobranca"] = cab.get_meta("cla_cob")
+	# sem base ainda (André 2026-11-22: "como é que eu faço para escolher o terreno?"): o botão logo no topo
+	if not (C.get("base") is Dictionary):
+		_cla_por(["sem_base"], func(): return rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
+		_cla_por(["sem_base_bt"], _cla_bt_base)
+	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
+	_cla_por(["cofre"], func(): return rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
+	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
+	if C.get("sobe") is Dictionary:
+		_cla_por(["sobe", C.sobe, int(P_menu.prog.get("nivel", 1)), int(C.get("fundoSobe", C.get("cofre", 0))), C.has("fundoSobe")], _cla_sobe.bind(C))
+	var B = C.get("base")
+	if B is Dictionary and B.get("missao") is Dictionary:
+		_cla_por(["escolta", _chave_escolta(B.missao)], _cla_escolta.bind(B.missao))
+	_cla_por(["base", _chave_base(C)], _base_cla.bind(C))
+	if C.get("dsp") is Dictionary:
+		_cla_por(["dsp", C.dsp], _despensa_cla.bind(C))
+	if C.get("jantar") is Dictionary:
+		_cla_por(["jantar", C.jantar], _jantar_cla.bind(C))
+	if C.get("gu") is Dictionary: # Patente de Guerra (André 2026-11-26)
+		_cla_por(["gu", C.gu, str(m.online.eu_raca) if m.online else ""], _guerra_cla.bind(C))
+	# membros (André 2026-11-22: "apareça eu no painel... nível Hp mana e vigor... determinar funções")
+	_cla_por(["membros"], func(): return rotulo("Membros", 17, OURO_CLARO))
+	if C.has("eu"):
+		var sub_eu := "Líder · Nv %d" % int(C.eu.get("nv", 1))
+		var ce := _cla_por(["eu", _chave_cartao_cla(C.eu, sub_eu, null, ms, C)], _cartao_cla.bind(C.eu, sub_eu, null, ms, C))
+		_cla_vivos["eu"] = ce.get_meta("cla_vivo")
+	if ms.is_empty():
+		_cla_por(["sem_recruta"], func(): return rotulo("Nenhum recruta ainda.", 13, APAGADO))
+	for r in ms:
+		var sub := "%s Nv %d · %d/semana" % [str(r.tier), int(r.nv), int(r.sem)]
+		var cr := _cla_por(["r", _chave_cartao_cla(r, sub, r, ms, C)], _cartao_cla.bind(r, sub, r, ms, C))
+		_cla_vivos["r:" + str(r.id)] = cr.get_meta("cla_vivo")
+	_cla_vivo()
+	# dispensados há pouco (André 2026-11-24): 10 minutos para chamar de volta pagando a taxa
+	for dd in C.get("disp", []):
+		_cla_por(["disp", dd, ouro < int(dd.get("taxa", 0))], _cla_disp.bind(dd))
+	if not C.get("disp", []).is_empty():
+		_cla_por(["disp_txt"], func(): return rotulo("Dispensado há pouco: até 10 minutos depois de dispensar, dá para chamar de volta.", 12, APAGADO))
+	# recursos nas bolsas dos recrutas
+	# (André 2026-11-24: nada de lista: cada item no símbolo com a quantidade)
+	var rec: Dictionary = C.get("rec", {})
+	if not rec.is_empty():
+		_cla_por(["rec_tit"], _cla_rec_tit)
+		_cla_por(["rec", rec], _icones_estoque.bind(rec))
+	# Baú do Clã (base no seu terreno, André 2026-11-22)
+	if C.get("bauCla") is Dictionary:
+		var bc: Dictionary = C.bauCla
+		_cla_por(["bau_tit", bc.is_empty()], func(): return rotulo("Baú do Clã" if not bc.is_empty() else "Baú do Clã: vazio", 13, TEXTO))
+		if not bc.is_empty():
+			_cla_por(["bau", bc], _icones_estoque.bind(bc))
+	else:
+		_cla_por(["sem_bau"], func(): return rotulo("Sem Baú do Clã: funde a base do clã (o salão tem um na porta) ou crie um na construção (aba Móveis).", 12, APAGADO))
+	# os clãs bot (André 2026-11-22): o inimigo (Lobos da Geada, do Gael) e quem mais existir
+	for K in C.get("clas", []):
+		_cla_por(["cla_bot", K], _cla_bot.bind(K))
+		var membros := ", ".join(PackedStringArray(K.get("membros", [])))
+		_cla_por(["cla_bot_m", membros], func(): return rotulo(membros, 12, APAGADO))
+	_secao_ver_clas()
+	# Recrutador
+	_cla_por(["recrutar"], func(): return rotulo("Recrutar", 17, OURO_CLARO))
+	var perto: bool = C.get("perto", false) == true
+	if not perto:
+		_cla_por(["longe"], func(): return rotulo("Fale com o Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal).", 12, APAGADO))
+	var cheio := ms.size() >= int(C.get("max", 6))
+	# André 2026-12-03: líder + 4; as vagas em ícone (ocupada, livre, trancada até o Nv)
+	_cla_por(["vagas", int(C.get("max", 0)), int(C.get("vmax", 4)), ms.size()], _vagas_cla.bind(C, ms.size()))
+	for T in C.get("tiers", []):
+		_cla_por(["tier", T, perto, cheio, ouro < int(T.preco), int(C.get("nv", 1))], _cla_tier.bind(T, C, perto, cheio))
+	_cla_por(["semana_txt"], func(): return rotulo("Cada recruta depois do 3º deixa a semana toda 10% mais cara. 7 dias sem pagamento, ele vai embora.", 12, APAGADO))
+	# gastos
+	var log: Array = C.get("log", [])
+	if not log.is_empty():
+		_cla_por(["log_tit"], func(): return rotulo("Últimos gastos", 17, OURO_CLARO))
+		for L in log:
+			var v := int(L.get("v", 0))
+			var txt := "%s%s" % [str(L.txt), "" if v == 0 else " (%+d)" % v]
+			_cla_por(["log", txt, signi(v)], func(): return rotulo(txt, 12, VERDE_DIARIA if v > 0 else (Color(1.0, 0.7, 0.6) if v < 0 else APAGADO)))
+	_cla_pintar_vivo() # os blocos guardados com os números de agora (nos feitos agora não muda nada)
+
+# os blocos da aba Clã (FPS parte 54, montar_cla)
+func _cla_cab(C: Dictionary, falta: float, cofre: int, semana: int) -> Control:
 	var cab := PanelContainer.new()
 	cab.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO, 2, RAIO_JANELA))
 	var vc := VBoxContainer.new()
@@ -2854,139 +2980,87 @@ func montar_cla() -> void:
 	cab.add_child(vc)
 	vc.add_child(rotulo("Clã %s" % str(C.get("n", "")), 20, OURO_CLARO))
 	vc.add_child(rotulo("Clã Nv %d · Líder: você · %d/%d recrutas" % [int(C.get("nv", 1)), (C.get("m", []) as Array).size(), int(C.get("max", 6))], 13, TEXTO))
-	var falta := maxf(0.0, float(C.get("prox", 0)) - float(Time.get_ticks_msec() - P_menu.cla_t))
-	var cofre := int(C.get("cofre", 0))
-	var semana := int(C.get("semana", 0))
 	vc.add_child(rotulo("Cofre: %d de ouro · Semana: %d de ouro" % [cofre, semana], 15, OURO))
 	if C.has("fundo"): # clã bot: o fundo de subir o clã fica à parte do cofre (shared/regra-bot.js repartirOuroLider)
 		vc.add_child(rotulo("Fundo para subir o clã: %d de ouro" % int(C.get("fundo", 0)), 13, OURO))
-	_cla_vivos = {}
-	_cla_chave = _chave_cla()
-	_cla_chave_lenta = _chave_cla_lenta()
-	_cla_t_build = Time.get_ticks_msec()
-	_cla_vivos["_cobranca"] = rotulo(_texto_cobranca(falta), 12, Color(1.0, 0.55, 0.45) if cofre < semana else APAGADO)
-	vc.add_child(_cla_vivos["_cobranca"])
-	conteudo.add_child(cab)
-	# sem base ainda (André 2026-11-22: "como é que eu faço para escolher o terreno?"): o botão logo no topo
-	if not (C.get("base") is Dictionary):
-		conteudo.add_child(rotulo("Seu clã ainda não tem base. Toque abaixo: o mapa mostra em verde onde dá para fundar.", 13, OURO_CLARO))
-		var fb := botao("Escolher o lugar da base", _escolher_base, 17, true)
-		fb.custom_minimum_size = Vector2(0, 50)
-		conteudo.add_child(fb)
-	# cofre: só o saldo. André 2026-12-14 (remoção aprovada): Depositar e Sacar saíram do menu, só no Baú do Clã da base
-	conteudo.add_child(rotulo("Para depositar ou sacar ouro do cofre, vá ao Baú do Clã na base.", 14, OURO_CLARO))
-	# nível do clã (André 2026-11-22: "fosse uma coisa progressiva"): o que o próximo pede e o que já tem
-	if C.get("sobe") is Dictionary:
-		var S: Dictionary = C.sobe
-		var cs := PanelContainer.new()
-		cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
-		var vs := VBoxContainer.new()
-		vs.add_theme_constant_override("separation", 3)
-		cs.add_child(vs)
-		var nv_ok := int(P_menu.prog.get("nivel", 1)) >= int(S.lider)
-		var ouro_tem := int(C.get("fundoSobe", C.get("cofre", 0))) # clã bot: o fundo + a sobra do cofre
-		var ouro_ok := ouro_tem >= int(S.ouro)
-		var tudo := nv_ok and ouro_ok
-		for it in S.get("itens", []):
-			tudo = tudo and int(it.tem) >= int(it.n)
-		# André 2026-11-24: igual ao painel.html, ícones com tenho/preciso no lugar da lista de texto
-		var tl := HBoxContainer.new()
-		var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.get("vagas", int(S.nv) - 1))], 16, OURO_CLARO) # vagas = nível - 1 (André 2026-12-03)
-		tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tl.add_child(tt)
-		if tudo:
-			tl.add_child(rotulo("Pronto!", 14, VERDE_DIARIA))
-		vs.add_child(tl)
-		var fi := HFlowContainer.new()
-		fi.add_theme_constant_override("h_separation", 8)
-		fi.add_theme_constant_override("v_separation", 6)
-		fi.add_child(_icone_req_cla(null, "Nv", "Seu nível", int(P_menu.prog.get("nivel", 1)), int(S.lider)))
-		fi.add_child(_icone_req_cla(icone_tex("it_ouro"), "", "Ouro do fundo" if C.has("fundoSobe") else "Ouro no cofre", ouro_tem, int(S.ouro)))
-		for it in S.get("itens", []):
-			if P_menu.dados.itens.has(str(it.k)):
-				fi.add_child(icone_material(str(it.k), mini(int(it.tem), int(it.n)), int(it.n)))
-			else:
-				fi.add_child(_icone_req_cla(null, str(it.nome).substr(0, 2), str(it.nome), int(it.tem), int(it.n)))
-		vs.add_child(fi)
-		vs.add_child(rotulo("Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome. Fragmento de Alma: derrube quem é da outra raça.", 11, APAGADO))
-		var bm := botao("Melhorar clã", func(): rede("cla", {"acao": "melhorar"}), 15, tudo)
-		bm.custom_minimum_size = Vector2(0, 44)
-		vs.add_child(bm)
-		conteudo.add_child(cs)
-	_base_cla(C)
-	_despensa_cla(C)
-	_jantar_cla(C)
-	_guerra_cla(C) # Patente de Guerra (André 2026-11-26)
-	# membros (André 2026-11-22: "apareça eu no painel... nível Hp mana e vigor... determinar funções")
-	conteudo.add_child(rotulo("Membros", 17, OURO_CLARO))
-	var ms: Array = C.get("m", [])
-	if C.has("eu"):
-		conteudo.add_child(_cartao_cla(C.eu, "Líder · Nv %d" % int(C.eu.get("nv", 1)), null, ms, C))
-	if ms.is_empty():
-		conteudo.add_child(rotulo("Nenhum recruta ainda.", 13, APAGADO))
-	for r in ms:
-		conteudo.add_child(_cartao_cla(r, "%s Nv %d · %d/semana" % [str(r.tier), int(r.nv), int(r.sem)], r, ms, C))
-	_cla_vivo()
-	# dispensados há pouco (André 2026-11-24): 10 minutos para chamar de volta pagando a taxa
-	for dd in C.get("disp", []):
-		var did := str(dd.id)
-		var bv := botao("Chamar %s de volta (Nv %d) · %d de ouro" % [str(dd.nome), int(dd.get("nv", 1)), int(dd.get("taxa", 0))], func(): rede("cla", {"acao": "chamarVolta", "id": did}), 14)
-		bv.disabled = int(P_menu.prog.get("ouro", 0)) < int(dd.get("taxa", 0))
-		bv.custom_minimum_size = Vector2(0, 44)
-		conteudo.add_child(bv)
-	if not C.get("disp", []).is_empty():
-		conteudo.add_child(rotulo("Dispensado há pouco: até 10 minutos depois de dispensar, dá para chamar de volta.", 12, APAGADO))
-	# recursos nas bolsas dos recrutas
-	# (André 2026-11-24: nada de lista: cada item no símbolo com a quantidade)
-	var rec: Dictionary = C.get("rec", {})
-	if not rec.is_empty():
-		var lr := HBoxContainer.new() # o que ainda vão trazer ao Baú do Clã ("Entregar tudo no Baú" saiu: remoção aprovada, André 2026-11-27)
-		lr.add_theme_constant_override("separation", 8)
-		var tr := rotulo("Recursos com os recrutas (vão para o Baú do Clã)", 13, TEXTO)
-		tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lr.add_child(tr)
-		conteudo.add_child(lr)
-		conteudo.add_child(_icones_estoque(rec))
-	# Baú do Clã (base no seu terreno, André 2026-11-22)
-	if C.get("bauCla") is Dictionary:
-		var bc: Dictionary = C.bauCla
-		conteudo.add_child(rotulo("Baú do Clã" if not bc.is_empty() else "Baú do Clã: vazio", 13, TEXTO))
-		if not bc.is_empty():
-			conteudo.add_child(_icones_estoque(bc))
-	else:
-		conteudo.add_child(rotulo("Sem Baú do Clã: funde a base do clã (o salão tem um na porta) ou crie um na construção (aba Móveis).", 12, APAGADO))
-	# os clãs bot (André 2026-11-22): o inimigo (Lobos da Geada, do Gael) e quem mais existir
-	for K in C.get("clas", []):
-		var ini := int(K.get("inimigo", 0)) == 1
-		var nv_l := int(K.get("nvLider", 0)) # André 2026-11-24: o nível do líder também, não só o dos recrutas
-		conteudo.add_child(rotulo("%s %s Nv %d (%s) · líder %s%s · %d recrutas" % ["Inimigo:" if ini else "Neutro:", str(K.n), int(K.get("nv", 1)), str(K.get("raca", "")), str(K.lider), ((" Lv %d" if Idioma.ingles() else " Nv %d") % nv_l) if nv_l > 0 else "", int(K.get("recrutas", 0))], 16, Color(1.0, 0.55, 0.45) if ini else APAGADO.lightened(0.2)))
-		conteudo.add_child(rotulo(", ".join(PackedStringArray(K.get("membros", []))), 12, APAGADO))
-	_secao_ver_clas()
-	# Recrutador
-	conteudo.add_child(rotulo("Recrutar", 17, OURO_CLARO))
-	var perto: bool = C.get("perto", false) == true
-	if not perto:
-		conteudo.add_child(rotulo("Fale com o Recrutador (Sargento Bruno na Clareira, Sargenta Hela no Juncal).", 12, APAGADO))
-	var cheio := ms.size() >= int(C.get("max", 6))
-	conteudo.add_child(_vagas_cla(C, ms.size())) # André 2026-12-03: líder + 4; as vagas em ícone (ocupada, livre, trancada até o Nv)
-	for T in C.get("tiers", []):
-		var tid := str(T.id)
-		var bt := botao("%s Nv %d · %d de ouro · %d/semana" % [str(T.nome), int(T.nv), int(T.preco), int(T.sem)], func(): rede("cla", {"acao": "candidatos", "tier": tid}), 15, perto) # 3 candidatos com ficha (troca.gd)
-		bt.custom_minimum_size = Vector2(0, 46)
-		var trava := int(T.get("claNv", 1)) > int(C.get("nv", 1))
-		if trava:
-			bt.text = Idioma.frase("%s · só no clã Nv %d" % [str(T.nome), int(T.claNv)])
-		bt.disabled = not perto or cheio or trava or int(P_menu.prog.get("ouro", 0)) < int(T.preco)
-		conteudo.add_child(bt)
-	conteudo.add_child(rotulo("Cada recruta depois do 3º deixa a semana toda 10% mais cara. 7 dias sem pagamento, ele vai embora.", 12, APAGADO))
-	# gastos
-	var log: Array = C.get("log", [])
-	if not log.is_empty():
-		conteudo.add_child(rotulo("Últimos gastos", 17, OURO_CLARO))
-		for L in log:
-			var v := int(L.get("v", 0))
-			conteudo.add_child(rotulo("%s%s" % [str(L.txt), "" if v == 0 else " (%+d)" % v], 12, VERDE_DIARIA if v > 0 else (Color(1.0, 0.7, 0.6) if v < 0 else APAGADO)))
+	var cob := rotulo(_texto_cobranca(falta), 12, Color(1.0, 0.55, 0.45) if cofre < semana else APAGADO)
+	vc.add_child(cob)
+	cab.set_meta("cla_cob", cob) # o tempo da cobrança anda: _cla_pintar_vivo
+	return cab
+
+func _cla_bt_base() -> Control:
+	var fb := botao("Escolher o lugar da base", _escolher_base, 17, true)
+	fb.custom_minimum_size = Vector2(0, 50)
+	return fb
+
+func _cla_sobe(C: Dictionary) -> Control:
+	var S: Dictionary = C.sobe
+	var cs := PanelContainer.new()
+	cs.add_theme_stylebox_override("panel", caixa(FUNDO2, OURO.darkened(0.35), 1, 10))
+	var vs := VBoxContainer.new()
+	vs.add_theme_constant_override("separation", 3)
+	cs.add_child(vs)
+	var nv_ok := int(P_menu.prog.get("nivel", 1)) >= int(S.lider)
+	var ouro_tem := int(C.get("fundoSobe", C.get("cofre", 0))) # clã bot: o fundo + a sobra do cofre
+	var ouro_ok := ouro_tem >= int(S.ouro)
+	var tudo := nv_ok and ouro_ok
+	for it in S.get("itens", []):
+		tudo = tudo and int(it.tem) >= int(it.n)
+	# André 2026-11-24: igual ao painel.html, ícones com tenho/preciso no lugar da lista de texto
+	var tl := HBoxContainer.new()
+	var tt := rotulo("Próximo nível: clã Nv %d (%d vagas)" % [int(S.nv), int(S.get("vagas", int(S.nv) - 1))], 16, OURO_CLARO) # vagas = nível - 1 (André 2026-12-03)
+	tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.add_child(tt)
+	if tudo:
+		tl.add_child(rotulo("Pronto!", 14, VERDE_DIARIA))
+	vs.add_child(tl)
+	var fi := HFlowContainer.new()
+	fi.add_theme_constant_override("h_separation", 8)
+	fi.add_theme_constant_override("v_separation", 6)
+	fi.add_child(_icone_req_cla(null, "Nv", "Seu nível", int(P_menu.prog.get("nivel", 1)), int(S.lider)))
+	fi.add_child(_icone_req_cla(icone_tex("it_ouro"), "", "Ouro do fundo" if C.has("fundoSobe") else "Ouro no cofre", ouro_tem, int(S.ouro)))
+	for it in S.get("itens", []):
+		if P_menu.dados.itens.has(str(it.k)):
+			fi.add_child(icone_material(str(it.k), mini(int(it.tem), int(it.n)), int(it.n)))
+		else:
+			fi.add_child(_icone_req_cla(null, str(it.nome).substr(0, 2), str(it.nome), int(it.tem), int(it.n)))
+	vs.add_child(fi)
+	vs.add_child(rotulo("Conta o Baú do Clã e a sua mochila. Toque num ícone para ver o nome. Fragmento de Alma: derrube quem é da outra raça.", 11, APAGADO))
+	var bm := botao("Melhorar clã", func(): rede("cla", {"acao": "melhorar"}), 15, tudo)
+	bm.custom_minimum_size = Vector2(0, 44)
+	vs.add_child(bm)
+	return cs
+
+func _cla_disp(dd: Dictionary) -> Control:
+	var did := str(dd.id)
+	var bv := botao("Chamar %s de volta (Nv %d) · %d de ouro" % [str(dd.nome), int(dd.get("nv", 1)), int(dd.get("taxa", 0))], func(): rede("cla", {"acao": "chamarVolta", "id": did}), 14)
+	bv.disabled = int(P_menu.prog.get("ouro", 0)) < int(dd.get("taxa", 0))
+	bv.custom_minimum_size = Vector2(0, 44)
+	return bv
+
+func _cla_rec_tit() -> Control:
+	var lr := HBoxContainer.new() # o que ainda vão trazer ao Baú do Clã ("Entregar tudo no Baú" saiu: remoção aprovada, André 2026-11-27)
+	lr.add_theme_constant_override("separation", 8)
+	var tr := rotulo("Recursos com os recrutas (vão para o Baú do Clã)", 13, TEXTO)
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lr.add_child(tr)
+	return lr
+
+func _cla_bot(K: Dictionary) -> Control:
+	var ini := int(K.get("inimigo", 0)) == 1
+	var nv_l := int(K.get("nvLider", 0)) # André 2026-11-24: o nível do líder também, não só o dos recrutas
+	return rotulo("%s %s Nv %d (%s) · líder %s%s · %d recrutas" % ["Inimigo:" if ini else "Neutro:", str(K.n), int(K.get("nv", 1)), str(K.get("raca", "")), str(K.lider), ((" Lv %d" if Idioma.ingles() else " Nv %d") % nv_l) if nv_l > 0 else "", int(K.get("recrutas", 0))], 16, Color(1.0, 0.55, 0.45) if ini else APAGADO.lightened(0.2))
+
+func _cla_tier(T: Dictionary, C: Dictionary, perto: bool, cheio: bool) -> Control:
+	var tid := str(T.id)
+	var bt := botao("%s Nv %d · %d de ouro · %d/semana" % [str(T.nome), int(T.nv), int(T.preco), int(T.sem)], func(): rede("cla", {"acao": "candidatos", "tier": tid}), 15, perto) # 3 candidatos com ficha (troca.gd)
+	bt.custom_minimum_size = Vector2(0, 46)
+	var trava := int(T.get("claNv", 1)) > int(C.get("nv", 1))
+	if trava:
+		bt.text = Idioma.frase("%s · só no clã Nv %d" % [str(T.nome), int(T.claNv)])
+	bt.disabled = not perto or cheio or trava or int(P_menu.prog.get("ouro", 0)) < int(T.preco)
+	return bt
 
 # selo "Mochila cheia" (vermelho) / "Mochila 150/160" (amarelo a 80%+, apagado antes), como no painel.html
 func _pintar_mochila(vivo: Dictionary, d: Dictionary) -> void:
@@ -3000,14 +3074,17 @@ func _pintar_mochila(vivo: Dictionary, d: Dictionary) -> void:
 	var quase := not cheia and t > 0 and u >= t * 0.8
 	var fundo := Color(0.72, 0.22, 0.18) if cheia else (Color(0.88, 0.63, 0.23) if quase else FUNDO2)
 	var borda := Color(0.85, 0.33, 0.29) if cheia else (Color(0.94, 0.72, 0.31) if quase else APAGADO.darkened(0.3))
-	var sb := caixa(fundo, borda, 1, 12)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
-	par[0].add_theme_stylebox_override("panel", sb)
+	# FPS parte 54: a caixa nova por cima a cada 3 s (mesmas cores) avisava o selo e refazia o tamanho da aba inteira
+	if par[0].get_meta("mo_cor", []) != [fundo, borda]:
+		par[0].set_meta("mo_cor", [fundo, borda])
+		var sb := caixa(fundo, borda, 1, 12)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		par[0].add_theme_stylebox_override("panel", sb)
 	par[1].text = Idioma.frase("Mochila cheia") if cheia else "%s %d/%d" % [Idioma.frase("Mochila"), u, t]
-	par[1].add_theme_color_override("font_color", Color.WHITE if cheia else (Color(0.1, 0.07, 0.02) if quase else APAGADO.lightened(0.2)))
+	cor_se_mudou(par[1], "font_color", Color.WHITE if cheia else (Color(0.1, 0.07, 0.02) if quase else APAGADO.lightened(0.2)))
 	par[0].visible = cheia or t > 0
 
 # cartão de um membro do clã: nome, barras de HP, mana e vigor, o que está fazendo e a função (recruta)
@@ -3020,7 +3097,7 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 	card.add_child(v)
 	var on := r == null or int(r.get("on", 0)) == 1
 	var vivo := {} # o que a volta de 3 s troca no lugar (_cla_pintar_vivo)
-	_cla_vivos["eu" if r == null else "r:" + str(r.id)] = vivo
+	card.set_meta("cla_vivo", vivo) # FPS parte 54: montar_cla põe em _cla_vivos (o do cartão guardado também)
 	var topo := HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 8)
 	var nome := rotulo(str(d.get("nome", "")) + ("" if r != null or vendo_recruta() else " (você)"), 16, OURO_CLARO)
@@ -3252,6 +3329,89 @@ func _cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Con
 # refazia o menu inteiro. Agora, se só mudou o que anda sozinho (HP, mana, vigor, "Agora:", posição e o tempo da
 # cobrança), troca só esses números e barras no lugar. Qualquer outra mudança (recruta, função, cofre, ouro...) refaz tudo.
 var _cla_vivos := {} # "eu" / "r:<id>" -> {hp: [barra, rótulo, chave do máximo], ..., fz: rótulo}; "_cobranca": rótulo
+
+# FPS parte 54: os blocos da aba Clã (montar_cla). A chave de cada um vai no meta "cla_chave"; o atualizar deixa esses no
+# conteúdo e o _cla_por põe de volta no lugar o que tem a mesma chave (o resto sai no _cla_fim)
+var _cla_velhos := {} # chave -> bloco da montagem anterior ainda não usado
+var _cla_pos := 0 # o lugar do próximo bloco no conteúdo
+
+func _cla_inicio() -> void:
+	_cla_velhos = {}
+	_cla_pos = 0
+	var bloco := false
+	for c in conteudo.get_children():
+		if not c.has_meta("cla_chave"):
+			if not bloco: # o que já estava antes dos blocos fica em cima (as ferramentas de foto põem um título)
+				_cla_pos += 1
+			continue
+		bloco = true
+		if c.is_queued_for_deletion():
+			continue
+		var ch: PackedByteArray = c.get_meta("cla_chave")
+		if _cla_velhos.has(ch): # chave repetida (duas linhas iguais no registro): a segunda é feita de novo
+			conteudo.remove_child(c)
+			c.queue_free()
+		else:
+			_cla_velhos[ch] = c
+
+func _cla_por(chave: Array, fazer: Callable) -> Control:
+	# em bytes: muda com qualquer diferença (até a ordem das chaves) e custa bem menos que o JSON (60 chaves: 0,9 ms no PC)
+	var ch := var_to_bytes([Idioma.atual, chave])
+	var no = _cla_velhos.get(ch)
+	if no != null and is_instance_valid(no):
+		_cla_velhos.erase(ch)
+	else:
+		no = fazer.call()
+		no.set_meta("cla_chave", ch)
+		conteudo.add_child(no)
+		# nada cortado à direita (antes o atualizar fazia no conteúdo inteiro). Depois de entrar, nunca antes: o rótulo que
+		# entra já quebrando mede o texto com largura 0 (uma linha por palavra) e a aba feita do zero levava +5 ms no PC
+		_quebrar_um(no, conteudo)
+	if no.get_index() != _cla_pos:
+		conteudo.move_child(no, _cla_pos)
+	_cla_pos += 1
+	return no
+
+func _cla_fim() -> void:
+	for ch in _cla_velhos:
+		var c = _cla_velhos[ch]
+		if is_instance_valid(c):
+			conteudo.remove_child(c)
+			c.queue_free()
+	_cla_velhos = {}
+
+# a chave do cartão de um membro: tudo o que o _cartao_cla lê (e o que os botões levam), menos o que o pintar troca no
+# lugar (CLA_PINTA: dele só conta se tem ou não tem, porque o bloco muda junto: barras, "Agora:", moral, selo da mochila)
+const CLA_PINTA := ["hp", "mp", "vg", "hpM", "mpM", "vgM", "fz", "fzT", "x", "z", "ml", "re", "seta", "cor", "ph", "pt", "tr", "fm", "fn2", "dia", "mo", "devFalta"]
+func _chave_cartao_cla(d: Dictionary, sub: String, r, ms: Array, C: Dictionary) -> Array:
+	var dd := d.duplicate()
+	for k in CLA_PINTA:
+		if dd.has(k):
+			dd[k] = 1
+	var ch := [sub, dd]
+	if r == null: # o líder: "(você)" e os botões do líder de clã bot ("Ver clãs")
+		ch.append_array([vendo_recruta(), cla_obs, str(ver_rec.get("id", ""))])
+		return ch
+	var rid := str(r.id)
+	var fn: Dictionary = _ordem_pend.get(rid, r.get("fn", {"k": "livre"}))
+	var k := str(fn.get("k", "livre"))
+	ch.append_array([_ordem_pend.get(rid), C.get("funcoes", [])])
+	if k == "recurso":
+		ch.append(C.get("recursos", []))
+	elif k == "proteger":
+		var alvos := []
+		for o in ms:
+			alvos.append([str(o.id), str(o.nome)])
+		ch.append_array([alvos, C.get("veic", {})])
+	elif k == "fazenda":
+		ch.append(C.get("plantas", []))
+	elif k == "arvores":
+		ch.append(C.get("arvores", []))
+	if r.has("dev"): # o prazo em dias e horas (o devFalta anda a cada aviso)
+		ch.append(_tempo_prazo(int(maxf(0.0, float(r.get("devFalta", 0)) - float(Time.get_ticks_msec() - P_menu.cla_t)))))
+	ch.append(P_menu.contar("pocao_moral") if r.has("ml") and r.has("pmo") else 0)
+	ch.append(m.chat != null)
+	return ch
 var _cla_chave := ""
 var _ordem_pend := {} # id do recruta -> ordem marcada e ainda não enviada (botão "Dar ordem")
 func _marcar_ordem(rid: String, pedido: Dictionary) -> void:
@@ -3330,6 +3490,10 @@ func _recruta_agora(rid: String, antes: Dictionary) -> Dictionary:
 		for r in P_menu.cla.get("m", []):
 			if r is Dictionary and str(r.get("id", "")) == rid:
 				return r
+		# o líder de clã bot ("Ver clãs"): a moral de agora também (FPS parte 54: o cartão pode ser de uma montagem anterior)
+		var eu = P_menu.cla.get("eu")
+		if rid != "" and eu is Dictionary and str(eu.get("id", "")) == rid:
+			return eu
 	return antes
 
 # "Ver clãs" (André 2026-12-01: "isso é só pra mim... aí eu escolho qual jogador que eu quero ver por clã"): só na conta
@@ -3350,16 +3514,9 @@ func clas_ver(ev: Dictionary) -> void:
 func _secao_ver_clas() -> void:
 	if not m.P.ver_clas or vendo_recruta():
 		return
-	var cab := HBoxContainer.new()
-	cab.add_theme_constant_override("separation", 8)
-	var t := rotulo("Ver clãs (só você)", 17, OURO_CLARO)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cab.add_child(t)
-	cab.add_child(botao("Atualizar" if not _vc.is_empty() else "Ver clãs", func(): m.rede("cla", {"acao": "clasVer"}), 14, true))
-	conteudo.add_child(cab)
-	_vc_no = cab
+	_vc_no = _cla_por(["vc", _vc.is_empty()], _vc_cab) # FPS parte 54: blocos da aba Clã (_cla_por)
 	if _vc.is_empty():
-		conteudo.add_child(rotulo("Escolha um clã bot (Chama ou Geada): abre a tela do clã, com o líder e todos os membros, só olhando.", 12, APAGADO))
+		_cla_por(["vc_vazio"], func(): return rotulo("Escolha um clã bot (Chama ou Geada): abre a tela do clã, com o líder e todos os membros, só olhando.", 12, APAGADO))
 		return
 	# André 2026-12-02 ("tirar aquela aba lá de trás... fazer tudo dentro do próprio clã"): tocar no clã já entra na tela
 	# do clã (a aba Clã do líder); a lista de membros que ficava aqui saiu (remoção aprovada): líder e membros, com Ver no
@@ -3372,28 +3529,43 @@ func _secao_ver_clas() -> void:
 				grupo.append(K)
 		if grupo.is_empty():
 			continue
-		var tit := HBoxContainer.new()
-		tit.add_theme_constant_override("separation", 8)
-		var ic := TextureRect.new()
-		ic.texture = PatenteG.textura(lado, 3)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(32, 32)
-		tit.add_child(ic)
-		tit.add_child(rotulo("Chama" if lado == "chama" else "Geada", 15, Color("ff9a3c") if lado == "chama" else Color("8fd0ff")))
-		conteudo.add_child(tit)
-		var fl := HFlowContainer.new()
-		fl.add_theme_constant_override("h_separation", 6)
-		fl.add_theme_constant_override("v_separation", 6)
-		for K in grupo:
-			var kid := str(K.get("id", ""))
-			var lk := _lider_vc(K)
-			var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
-				_vc_sel = kid
-				entrar_cla(lk), 13, kid == _vc_sel)
-			bk.disabled = lk.is_empty()
-			fl.add_child(bk)
-		conteudo.add_child(fl)
+		_cla_por(["vc_lado", lado], _vc_titulo.bind(lado))
+		_cla_por(["vc_clas", grupo, _vc_sel], _vc_botoes.bind(grupo))
+
+func _vc_cab() -> Control:
+	var cab := HBoxContainer.new()
+	cab.add_theme_constant_override("separation", 8)
+	var t := rotulo("Ver clãs (só você)", 17, OURO_CLARO)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(t)
+	cab.add_child(botao("Atualizar" if not _vc.is_empty() else "Ver clãs", func(): m.rede("cla", {"acao": "clasVer"}), 14, true))
+	return cab
+
+func _vc_titulo(lado: String) -> Control:
+	var tit := HBoxContainer.new()
+	tit.add_theme_constant_override("separation", 8)
+	var ic := TextureRect.new()
+	ic.texture = PatenteG.textura(lado, 3)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.custom_minimum_size = Vector2(32, 32)
+	tit.add_child(ic)
+	tit.add_child(rotulo("Chama" if lado == "chama" else "Geada", 15, Color("ff9a3c") if lado == "chama" else Color("8fd0ff")))
+	return tit
+
+func _vc_botoes(grupo: Array) -> Control:
+	var fl := HFlowContainer.new()
+	fl.add_theme_constant_override("h_separation", 6)
+	fl.add_theme_constant_override("v_separation", 6)
+	for K in grupo:
+		var kid := str(K.get("id", ""))
+		var lk := _lider_vc(K)
+		var bk := botao("%s Nv %d" % [str(K.get("n", "")), int(K.get("nv", 1))], func():
+			_vc_sel = kid
+			entrar_cla(lk), 13, kid == _vc_sel)
+		bk.disabled = lk.is_empty()
+		fl.add_child(bk)
+	return fl
 
 # veio do servidor (main.gd, P.mudou): na aba Clã, sem mudança de verdade, só os números; senão o atualizar de sempre
 func atualizar_do_servidor() -> void:
@@ -3440,12 +3612,12 @@ func _cla_pintar_vivo() -> void:
 				continue
 			var mx := maxf(1.0, float(d.get(par[2], 1)))
 			par[0].anchor_right = clampf(float(d.get(k, 0)) / mx, 0.0, 1.0)
-			par[1].text = "%d/%d" % [int(d.get(k, 0)), int(mx)]
+			par[1].text = Idioma.frase("%d/%d" % [int(d.get(k, 0)), int(mx)]) # Idioma.frase como o rotulo (FPS parte 54: a montagem pinta no fim)
 		if vivo.has("fz") and is_instance_valid(vivo.fz):
-			vivo.fz.text = texto_agora(d)
+			vivo.fz.text = Idioma.frase(texto_agora(d))
 		if vivo.has("ganho") and is_instance_valid(vivo.ganho):
-			vivo.ganho.text = texto_ganho(d)
-			vivo.ganho.add_theme_color_override("font_color", cor_ganho(d))
+			vivo.ganho.text = Idioma.frase(texto_ganho(d))
+			cor_se_mudou(vivo.ganho, "font_color", cor_ganho(d))
 			vivo.ganho.visible = vivo.ganho.text != ""
 		_moral_pintar(vivo, d)
 		_pintar_mochila(vivo, d)
@@ -3461,17 +3633,20 @@ var _cla_timer := false
 # textos compridos quebram linha em vez de alargar o painel (o que passava da tela sumia)
 func _quebrar_linhas(no: Node) -> void:
 	for c in no.get_children():
-		if c is Label:
-			if c.has_meta("inteiro"):
-				continue
-			if no is HBoxContainer and not (c.size_flags_horizontal & Control.SIZE_EXPAND): # rótulo curto da fileira (HP, Nv): fica inteiro
-				continue
-			c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			c.custom_minimum_size.x = maxf(c.custom_minimum_size.x, 40.0)
-		elif c is Button:
-			c.clip_text = false
-		else:
-			_quebrar_linhas(c)
+		_quebrar_um(c, no)
+
+func _quebrar_um(c: Node, no: Node) -> void: # c: filho de no (ou vai ser)
+	if c is Label:
+		if c.has_meta("inteiro"):
+			return
+		if no is HBoxContainer and not (c.size_flags_horizontal & Control.SIZE_EXPAND): # rótulo curto da fileira (HP, Nv): fica inteiro
+			return
+		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.custom_minimum_size.x = maxf(c.custom_minimum_size.x, 40.0)
+	elif c is Button:
+		c.clip_text = false
+	else:
+		_quebrar_linhas(c)
 
 func _cla_vivo() -> void:
 	if _cla_timer:
@@ -5016,7 +5191,7 @@ func _moral_texto(d: Dictionary) -> String:
 	if d.has("fm"):
 		t += Idioma.frase(" · %s: %+d%% (comida no Baú do Clã)") % [Idioma.frase(str(d.get("fn2", ""))), int(d.fm)]
 	if d.has("dia"): # moral do dia (André 2026-12-02): só o grind sozinho; zera à meia-noite; o farm é do vigor
-		t += Idioma.frase(" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%).") % int(d.get("re", 100))
+		t += Idioma.frase(" · rende %d%% no grind sozinho (XP, ouro e o que o bicho solta). Cai grindando sozinho: chega a 0 com 3 h no dia. Volta a 100 à meia-noite; nada recupera antes. No seu time: XP normal. Coleta e profissão não usam moral: quem limita é o vigor (a ordem para nos 20%%).") % int(d.get("re", 100))
 	else:
 		t += Idioma.frase(" · rende %d%% no grind (XP, ouro e o que o bicho solta). Sobe: perto de você ou no seu time, Elogiar, Jantar. Desce: grindando ou caçando sozinho, cada hora mais rápido. Coleta e profissão não mexem na moral.") % int(d.get("re", 100))
 	if d.has("dia"): # André 2026-12-02: "tô com a moral baixa, vou fazer outra coisa" (MORAL.dia.troca)
@@ -5034,7 +5209,7 @@ func _moral_pintar(vivo: Dictionary, d: Dictionary) -> void:
 	q[1].text = "%d%%" % int(d.get("re", 100))
 	q[5].visible = d.has("fm") # a comida mexe no %: o garfo aparece (laranja com fome, verde bem alimentado)
 	q[5].modulate = Color(1, 0.6, 0.35) if int(d.get("fm", 0)) < 0 else Color(0.6, 1, 0.6)
-	q[1].add_theme_color_override("font_color", cor)
+	cor_se_mudou(q[1], "font_color", cor) # a mesma cor por cima refazia o texto a cada 3 s (FPS parte 54)
 	var ph = d.get("ph")
 	var pt = d.get("pt") # quanto pegou (+ o que o rende deu a mais), igual ao painel; sem pt, o ~N/h de antes
 	q[4].visible = ph is Dictionary or pt is Dictionary
@@ -5045,6 +5220,9 @@ func _moral_pintar(vivo: Dictionary, d: Dictionary) -> void:
 	elif ph is Dictionary:
 		q[2].texture = icone_tex("it_" + str(ph.get("i", "")))
 		q[3].text = "~%d/h" % int(ph.get("n", 0))
+	else: # escondido; igual ao cartão feito agora (FPS parte 54: o cartão pode ser guardado)
+		q[2].texture = null
+		q[3].text = ""
 
 func _desenhar_seta(c: Control) -> void:
 	var s := c.size
