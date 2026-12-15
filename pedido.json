@@ -1,1 +1,1 @@
-{"id": 14, "passos": [{"t": "clique", "x": 287, "y": 308, "espera": 1}, {"t": "foto", "nome": "a"}, {"t": "clique", "x": 504, "y": 608, "espera": 15}], "q": 70}
+{"id": 15, "passos": [{"t": "clique", "x": 370, "y": 360, "espera": 0.3}, {"t": "tecla", "k": ["ctrl", "a"]}, {"t": "texto", "s": "C:\\vroid\\rosto-teste.vrm"}, {"t": "tecla", "k": ["enter"], "espera": 15}], "q": 70, "ls": ["C:\\vroid"], "arquivos": ["C:\\vroid\\rosto-teste.vrm"]}
