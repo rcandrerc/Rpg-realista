@@ -43,11 +43,14 @@ const r2 = (v) => Math.round(v * 100) / 100;
 // o modo da fila (PVP.modos: '5x5', 'x1'; André 2026-12-15): o que o modo não diz vem de PVP
 export function modoPvp(k) {
   const id = PVP.modos?.[k] ? k : PVP.modoPadrao, o = PVP.modos?.[id] || {};
-  return { id, nome: o.nome || `Arena ${PVP.time}x${PVP.time}`, time: o.time ?? PVP.time, duracao: o.duracao ?? PVP.duracao, espera: o.espera ?? PVP.espera, base: o.base ?? PVP.base };
+  return { id, nome: o.nome || `Arena ${PVP.time}x${PVP.time}`, time: o.time ?? PVP.time, duracao: o.duracao ?? PVP.duracao, espera: o.espera ?? PVP.espera, base: o.base ?? PVP.base,
+    arena: o.arena || PVP.arena, rounds: o.rounds | 0, entreRounds: o.entreRounds ?? PVP.contagem, moeda: o.moeda || null };
 }
+const MODOS = () => Object.keys(PVP.modos || { [PVP.modoPadrao]: 1 });
 const modoDe = (f) => modoPvp(f?.modo);
 const LADOS = ['sol', 'lua']; // oeste, leste (PVP.times)
 const OUTRO = { sol: 'lua', lua: 'sol' };
+const venceuRound = (M) => LADOS.some((t) => M.ganhos[t] >= Math.floor(M.rounds / 2) + 1);
 const embaralhar = (l) => { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
 
 export const Arena = {
@@ -68,6 +71,9 @@ export const Arena = {
     const P = a?.pvp, Q = b?.pvp;
     return !!P && !!Q && P.M === Q.M && P.M.fase === 'luta' && P.time !== Q.time;
   },
+  // a partida de cada modo (cada um tem a sua arena: o 5x5 e o X1 rodam juntos). partidaPvp = a do 5x5 (nome antigo)
+  partidaDoModo(k) { return (this.partidasPvp ||= {})[modoPvp(k).id] || null; },
+  guardarPartida(k, M) { const P = (this.partidasPvp ||= {}); if (M) P[k] = M; else delete P[k]; this.partidaPvp = P[PVP.modoPadrao] || null; },
   // os inimigos de c na arena (para inimigosDe)
   inimigosArena(c) {
     const P = c.pvp; if (!P || P.M.fase !== 'luta') return [];
@@ -90,7 +96,7 @@ export const Arena = {
       const mo = this.motivoSemPvp(j); if (mo) return aviso(mo);
       const md = modoPvp(m.modo);
       fila.push({ id, t: this.tempo, modo: md.id });
-      aviso(this.partidaPvp ? `Na fila (${md.nome}): a partida de agora termina e a sua começa` : `Na fila (${md.nome}): procurando jogadores`);
+      aviso(this.partidaDoModo(md.id) ? `Na fila (${md.nome}): a partida de agora termina e a sua começa` : `Na fila (${md.nome}): procurando jogadores`);
       return this.avisarFilaPvp();
     }
     if (m.acao === 'sair') {
@@ -110,16 +116,16 @@ export const Arena = {
     const loja = lojaPvpHoje(dia).map((o) => ({ id: o.id, preco: o.preco, ...(o.dia ? { dia: o.dia, hoje: compradasHoje(p, o.id, dia) } : {}), ...(o.t ? { t: o.t, nome: `Título: ${TITULOS[o.t]?.nome}`, txt: TITULOS[o.t]?.txt || '', tem: !!j.prog.tit?.tem?.includes(o.t) }
       : o.k === 'tomo' ? { k: 'tomo', h: o.h, nv: o.nv, n: 1, td: 1, nome: nomeItem({ k: 'tomo', h: o.h, nv: o.nv }), txt: `Tomo do dia: sobe ${HABS[o.h].nome} do Nv ${o.nv - 1} para o ${o.nv}.` }
       : { k: o.k, n: o.n, nome: `${o.n}x ${nomeItem({ k: o.k, n: o.n })}`, txt: ITENS[o.k]?.desc || '' }) }));
-    const minha = fila.find((f) => f.id === j.id), modos = Object.keys(PVP.modos || {}).map((k) => { const md = modoPvp(k); return { id: md.id, nome: md.nome, tam: md.time, dur: md.duracao, fila: fila.filter((f) => modoDe(f).id === md.id).length }; });
+    const minha = fila.find((f) => f.id === j.id), modos = Object.keys(PVP.modos || {}).map((k) => { const md = modoPvp(k); return { id: md.id, nome: md.nome, tam: md.time, dur: md.duracao, rounds: md.rounds, partida: !!this.partidaDoModo(md.id), fila: fila.filter((f) => modoDe(f).id === md.id).length }; });
     this.evento({ t: 'pvp', para: j.id, fase: 'info', pts: p.pts | 0, v: p.v | 0, d: p.d | 0, e: p.e | 0, k: p.k | 0, m: p.m | 0,
-      naFila: !!minha, modo: minha ? modoDe(minha).id : '', fila: minha ? fila.filter((f) => modoDe(f).id === modoDe(minha).id).length : fila.length, partida: !!this.partidaPvp,
-      partidaModo: this.partidaPvp?.modo || '', moeda: PVP.nomeMoeda, tam: PVP.time, modos, loja });
+      naFila: !!minha, modo: minha ? modoDe(minha).id : '', fila: minha ? fila.filter((f) => modoDe(f).id === modoDe(minha).id).length : fila.length, partida: !!(minha ? this.partidaDoModo(minha.modo) : this.partidaPvp),
+      partidaModo: this.partidaPvp?.modo || '', partidas: Object.keys(this.partidasPvp || {}), moeda: PVP.nomeMoeda, tam: PVP.time, modos, loja });
   },
   avisarFilaPvp() {
     const fila = this.filaPvp || [];
     for (const f of fila) {
       const md = modoDe(f), mesma = fila.filter((o) => modoDe(o).id === md.id);
-      const falta = this.partidaPvp ? -1 : Math.max(0, Math.ceil(mesma[0].t + md.espera - this.tempo));
+      const falta = this.partidaDoModo(md.id) ? -1 : Math.max(0, Math.ceil(mesma[0].t + md.espera - this.tempo));
       this.evento({ t: 'pvp', para: f.id, fase: 'fila', na: true, n: mesma.length, falta, modo: md.id, nome: md.nome });
     }
   },
@@ -148,21 +154,28 @@ export const Arena = {
     if (fila?.length) {
       // quem saiu do jogo, entrou em duelo, morreu... sai da fila
       for (let i = fila.length - 1; i >= 0; i--) { const j = this.jogadores.get(fila[i].id); if (!j || this.motivoSemPvp(j)) { fila.splice(i, 1); if (j && !j.pvp) this.evento({ t: 'pvp', para: j.id, fase: 'fila', na: false }); } }
-      // a fila de cada modo: pronta com time*2 pessoas de verdade ou quando o primeiro dela esperou o bastante; a que chegou primeiro joga
-      const pronta = !this.partidaPvp && fila.length ? Object.keys(PVP.modos || { [PVP.modoPadrao]: 1 }).map((k) => modoPvp(k))
-        .map((md) => ({ md, l: fila.filter((f) => modoDe(f).id === md.id) })).filter(({ md, l }) => l.length && (l.length >= md.time * 2 || this.tempo >= l[0].t + md.espera))
-        .sort((a, b) => a.l[0].t - b.l[0].t)[0] : null;
-      if (pronta) this.comecarPvp(pronta.md.id);
-      else if (fila.length && this.tempo >= (this.filaPvpT || 0)) { this.filaPvpT = this.tempo + 1; this.avisarFilaPvp(); }
+      // a fila de cada modo: pronta com time*2 pessoas de verdade ou quando o primeiro dela esperou o bastante. Cada modo tem
+      // a sua arena (5x5 e X1 rodam juntos): o que não tem partida rolando e está pronto começa
+      let comecou = false;
+      for (const md of MODOS().map((k) => modoPvp(k))) {
+        if (this.partidaDoModo(md.id)) continue;
+        const l = fila.filter((f) => modoDe(f).id === md.id);
+        if (l.length && (l.length >= md.time * 2 || this.tempo >= l[0].t + md.espera)) { this.comecarPvp(md.id); comecou = true; }
+      }
+      if (!comecou && fila.length && this.tempo >= (this.filaPvpT || 0)) { this.filaPvpT = this.tempo + 1; this.avisarFilaPvp(); }
     }
-    const M = this.partidaPvp; if (!M) return;
+    for (const M of Object.values(this.partidasPvp || {})) this.passoPartida(M);
+  },
+  passoPartida(M) {
     // quem saiu do jogo (ou caiu da conexão) sai da partida; o placar dele fica na janela do fim
     M.ids = M.ids.filter((id) => this.jogadores.get(id)?.pvp?.M === M);
     if (M.fase === 'fim') return;
     if (LADOS.some((t) => !M.ids.some((id) => this.jogadores.get(id).pvp.time === t))) return this.fimPvp(M);
-    if (M.fase === 'contagem' && this.tempo >= M.luta) { M.fase = 'luta'; this.eventoPartida(M, { fase: 'luta', fimEm: Math.round(M.dur ?? PVP.duracao) }); }
-    if (M.fase === 'luta' && this.tempo >= M.fim) return this.fimPvp(M);
-    const A = PVP.arena;
+    if (M.fase === 'contagem' && this.tempo >= M.luta) { M.fase = 'luta'; this.eventoPartida(M, { fase: 'luta', fimEm: Math.round(M.dur ?? PVP.duracao), ...(M.rounds ? { round: M.round } : {}) }); }
+    if (M.fase === 'luta' && this.tempo >= M.fim) return M.rounds ? this.fimRound(M, null) : this.fimPvp(M);
+    if (M.fase === 'pausa' && this.tempo >= M.prox) this.novoRound(M);
+    if (M.fase === 'pausa') return;
+    const A = M.A || PVP.arena;
     for (const id of M.ids) {
       const j = this.jogadores.get(id);
       if (j.morto && this.tempo >= (j.pvp.volta || 0)) this.renascerPvp(j);
@@ -182,12 +195,13 @@ export const Arena = {
     this.evento({ t: 'pvp', fase: 'pulo', id: j.id, x: r2(x), y: r2(y), z: r2(z) });
   },
   baseDoTime(time, i = 0, md = modoPvp(this.partidaPvp?.modo)) {
-    const A = PVP.arena, lado = time === 'sol' ? -1 : 1, dz = (i - (md.time - 1) / 2) * 2; // lado a lado, centrados (5x5 e X1 desde 2026-12-15)
+    const A = md.arena || PVP.arena, lado = time === 'sol' ? -1 : 1, dz = (i - (md.time - 1) / 2) * 2; // lado a lado, centrados (5x5 e X1 desde 2026-12-15)
     return { x: A.x + lado * md.base, z: A.z + dz, ry: lado < 0 ? Math.PI / 2 : -Math.PI / 2 }; // de frente para o meio
   },
 
   // ---------- começo ----------
   comecarPvp(modo) {
+    if (this.partidaDoModo(modo)) return;
     const md = modoPvp(modo), fila = this.filaPvp, times = { sol: [], lua: [] }, N = md.time;
     const daFila = fila.filter((f) => modoDe(f).id === md.id).slice(0, N * 2);
     for (const f of daFila) fila.splice(fila.indexOf(f), 1);
@@ -216,8 +230,10 @@ export const Arena = {
       for (const j of humanos) { fila.push({ id: j.id, t: this.tempo, modo: md.id }); this.evento({ t: 'aviso', para: j.id, texto: 'Arena: faltou gente para os dois times, tentando de novo' }); }
       return;
     }
-    const M = this.partidaPvp = { ids: [], modo: md.id, N, dur: md.duracao, fase: 'contagem', luta: this.tempo + PVP.contagem, fim: this.tempo + PVP.contagem + md.duracao, inicio: this.tempo,
+    const M = { ids: [], modo: md.id, N, dur: md.duracao, A: md.arena,
+      ...(md.rounds ? { rounds: md.rounds, round: 1, ganhos: { sol: 0, lua: 0 }, entre: md.entreRounds } : {}), fase: 'contagem', luta: this.tempo + PVP.contagem, fim: this.tempo + PVP.contagem + md.duracao, inicio: this.tempo,
       placar: { sol: 0, lua: 0 }, stats: {} };
+    this.guardarPartida(md.id, M);
     for (const t of LADOS) times[t].forEach((j, i) => {
       j.pvp = { M, time: t, de: { x: j.x, y: j.y, z: j.z, ry: j.ry, vida: j.vida, mana: j.mana }, volta: 0, desde: this.tempo };
       M.ids.push(j.id); M.stats[j.id] = { nome: j.nome, time: t, raca: this.racaDe(j), k: 0, m: 0, bot: !!j.bot };
@@ -231,9 +247,10 @@ export const Arena = {
       this.colocarPvp(j, b.x, b.z, b.ry);
       if (j.bot) this.amigoIaDe(j)?.pararAmiga(j);
     });
-    const A = PVP.arena, lista = M.ids.map((id) => ({ id, nome: M.stats[id].nome, time: M.stats[id].time, raca: M.stats[id].raca }));
+    const A = md.arena, lista = M.ids.map((id) => ({ id, nome: M.stats[id].nome, time: M.stats[id].time, raca: M.stats[id].raca }));
     for (const id of M.ids) this.evento({ t: 'pvp', para: id, fase: 'inicio', time: M.stats[id].time, arena: { x: A.x, z: A.z, r: A.r },
-      bases: { sol: this.baseDoTime('sol', (N - 1) / 2, md), lua: this.baseDoTime('lua', (N - 1) / 2, md) }, jogadores: lista, conta: PVP.contagem, dur: md.duracao, modo: md.id, nome: md.nome });
+      bases: { sol: this.baseDoTime('sol', (N - 1) / 2, md), lua: this.baseDoTime('lua', (N - 1) / 2, md) }, jogadores: lista, conta: PVP.contagem, dur: md.duracao, modo: md.id, nome: md.nome,
+      ...(M.rounds ? { rounds: M.rounds, round: 1, ganhos: { ...M.ganhos } } : {}) });
   },
 
   // ---------- luta ----------
@@ -243,11 +260,12 @@ export const Arena = {
     const M = alvo.pvp.M;
     alvo.vida = 0; alvo.morto = true; alvo.dash = null; alvo.arrancada = null; alvo.esc = null; alvo.acao = null; alvo.canal = null;
     this.tocar(alvo, A.death, 1);
-    alvo.trava = Infinity; alvo.pvp.volta = this.tempo + PVP.renascer;
+    alvo.trava = Infinity; alvo.pvp.volta = M.rounds ? Infinity : this.tempo + PVP.renascer; // X1: não levanta; o round acaba
     M.placar[de.pvp.time]++;
     if (M.stats[de.id]) M.stats[de.id].k++;
     if (M.stats[alvo.id]) M.stats[alvo.id].m++;
-    this.eventoPartida(M, { fase: 'abate', de: de.id, alvo: alvo.id, deNome: de.nome, alvoNome: alvo.nome, time: de.pvp.time, placar: { ...M.placar }, volta: PVP.renascer });
+    this.eventoPartida(M, { fase: 'abate', de: de.id, alvo: alvo.id, deNome: de.nome, alvoNome: alvo.nome, time: de.pvp.time, placar: { ...M.placar }, volta: M.rounds ? 0 : PVP.renascer });
+    if (M.rounds) this.fimRound(M, de.pvp.time);
     return true;
   },
   renascerPvp(j) {
@@ -258,33 +276,71 @@ export const Arena = {
   },
 
   // ---------- fim ----------
+  // ---------- X1: melhor de rounds (André 2026-12-15: "tipo duelo mesmo... melhor de 3... sempre com contagem de uma
+  // para outra") ----------
+  // o round acabou: venc = o lado que derrubou (null = acabou o tempo: vence quem tirou mais vida, em fração; igual = o
+  // round não conta e joga de novo). Quem fez a maioria dos rounds vence a partida; senão pausa, contagem e outro round
+  fimRound(M, venc) {
+    if (M.fase !== 'luta') return;
+    if (venc == null) {
+      const resto = (t) => { let v = 0, n = 0; for (const id of M.ids) { const o = this.jogadores.get(id); if (o?.pvp?.time === t) { v += Math.max(0, o.vida) / (o.vidaMax || 1); n++; } } return n ? v / n : 0; };
+      const a = resto('sol'), b = resto('lua');
+      venc = Math.abs(a - b) < 0.005 ? '' : a > b ? 'sol' : 'lua';
+    }
+    if (venc) M.ganhos[venc]++;
+    this.eventoPartida(M, { fase: 'roundFim', round: M.round, vencedor: venc, ganhos: { ...M.ganhos } });
+    if (venceuRound(M)) return this.fimPvp(M);
+    M.fase = 'pausa'; M.prox = this.tempo + 1.5; // 1,5 s para ver a queda
+  },
+  novoRound(M) {
+    M.round++;
+    M.fase = 'contagem'; M.luta = this.tempo + M.entre; M.fim = M.luta + M.dur;
+    const md = modoPvp(M.modo), porTime = { sol: 0, lua: 0 };
+    for (const id of M.ids) {
+      const j = this.jogadores.get(id), t = j.pvp.time;
+      Object.assign(j, { morto: false, vida: j.vidaMax, mana: j.manaMax ?? j.mana, trava: 0, acao: null, vuln: null, lentoH: null, escudo: null, canal: null });
+      j.pvp.volta = 0;
+      const b = this.baseDoTime(t, porTime[t]++, md);
+      this.colocarPvp(j, b.x, b.z, b.ry);
+      if (j.bot) this.amigoIaDe(j)?.pararAmiga(j);
+    }
+    this.eventoPartida(M, { fase: 'round', round: M.round, rounds: M.rounds, ganhos: { ...M.ganhos }, conta: M.entre, dur: M.dur });
+  },
+
   fimPvp(M) {
     if (M.fase === 'fim') return;
     M.fase = 'fim';
-    const pc = M.placar, venc = pc.sol > pc.lua ? 'sol' : pc.lua > pc.sol ? 'lua' : '';
+    const pc = M.placar;
+    let venc = pc.sol > pc.lua ? 'sol' : pc.lua > pc.sol ? 'lua' : '';
+    if (M.rounds) { // X1: vence quem fez mais rounds; se o outro lado saiu, vence quem ficou
+      const g = M.ganhos, tem = (t) => M.ids.some((id) => this.jogadores.get(id)?.pvp?.time === t);
+      venc = g.sol > g.lua ? 'sol' : g.lua > g.sol ? 'lua' : '';
+      if (tem('sol') !== tem('lua')) venc = tem('sol') ? 'sol' : 'lua';
+    }
     const stats = Object.entries(M.stats).map(([id, s]) => ({ id, nome: s.nome, time: s.time, raca: s.raca, k: s.k, m: s.m, bot: s.bot ? 1 : 0 }))
       .sort((a, b) => b.k - a.k || a.m - b.m);
-    const G = PVP.moeda;
+    const G = PVP.moeda, GX = modoPvp(M.modo).moeda;
     for (const id of M.ids) {
       const j = this.jogadores.get(id), t = j.pvp.time, s = M.stats[id];
       if (j.morto) Object.assign(j, { morto: false, trava: 0, acao: null }); // levanta para ver a janela (e voltar)
       j.trava = 0;
-      const ficou = this.tempo - j.pvp.desde >= Math.min(G.minimo, (M.dur ?? PVP.duracao) * 0.2);
+      const ficou = M.rounds ? true : this.tempo - j.pvp.desde >= Math.min(G.minimo, (M.dur ?? PVP.duracao) * 0.2); // X1 acaba rápido: quem saiu antes já não está aqui
       const P = (j.prog.pvp ||= { pts: 0, v: 0, d: 0, e: 0, k: 0, m: 0 });
       const res = !venc ? 'e' : venc === t ? 'v' : 'd';
       let ganhou = 0;
       if (ficou) {
-        ganhou = (res === 'v' ? G.vitoria : res === 'd' ? G.derrota : G.empate) + Math.min(G.abateMax, s.k * G.abate);
+        ganhou = M.rounds && GX ? (res === 'v' ? GX.vitoria : res === 'd' ? (M.ganhos[t] > 0 ? GX.derrota1 : GX.derrota) : G.empate) // X1: vitória > derrota com 1 round > 2 a 0
+          : (res === 'v' ? G.vitoria : res === 'd' ? G.derrota : G.empate) + Math.min(G.abateMax, s.k * G.abate);
         P.pts = (P.pts | 0) + ganhou; P[res] = (P[res] | 0) + 1;
       }
       P.k = (P.k | 0) + s.k; P.m = (P.m | 0) + s.m;
       j.progSujo = true; this.conferirTitulos(j);
-      this.evento({ t: 'pvp', para: id, fase: 'fim', modo: M.modo, vencedor: venc, time: t, resultado: res, placar: { ...pc }, stats, ganhou, pts: P.pts | 0, moeda: PVP.nomeMoeda, volta: 4 });
+      this.evento({ t: 'pvp', para: id, fase: 'fim', modo: M.modo, ...(M.rounds ? { ganhos: { ...M.ganhos } } : {}), vencedor: venc, time: t, resultado: res, placar: { ...pc }, stats, ganhou, pts: P.pts | 0, moeda: PVP.nomeMoeda, volta: 4 });
     }
     // 4 s na arena com a janela aberta; depois cada um volta para onde estava
     this.depois(4, () => {
       for (const id of [...M.ids]) { const j = this.jogadores.get(id); if (j?.pvp?.M === M) this.sairArena(j, 'fim'); }
-      if (this.partidaPvp === M) this.partidaPvp = null;
+      if (this.partidaDoModo(M.modo) === M) this.guardarPartida(M.modo, null);
       this.avisarFilaPvp();
     });
   },
@@ -301,7 +357,7 @@ export const Arena = {
     }
     if (j.bot) { const ctx = this.amigoIaDe(j); ctx?.pararAmiga(j); if (j.ia) j.ia.cer = null; }
     this.evento({ t: 'pvp', para: j.id, fase: 'saiu', motivo });
-    if (M.fase !== 'fim' && this.partidaPvp === M) this.eventoPartida(M, { fase: 'saiuOutro', nome: j.nome });
+    if (M.fase !== 'fim' && this.partidaDoModo(M.modo) === M) this.eventoPartida(M, { fase: 'saiuOutro', nome: j.nome });
   },
   // a posição que vai para a conta enquanto está na arena: a de antes (sair do jogo lá dentro volta para lá)
   posicaoForaDaArena(j) { return j.pvp?.de || null; },

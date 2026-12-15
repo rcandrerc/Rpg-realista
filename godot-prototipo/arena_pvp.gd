@@ -22,6 +22,10 @@ var fila_n := 0
 var fila_falta := -1
 var fila_modo := "" # a fila em que estou: "5x5" ou "x1" (PVP.modos em shared/dados.js, André 2026-12-15)
 var partida_nome := "" # o nome do modo da partida em que estou ("Arena 5x5", "X1")
+# X1 (André 2026-12-15: duelo melhor de 3): rounds > 0 = partida de rounds; ganhos = rounds de cada lado; round = o de agora
+var rounds := 0
+var round_n := 0
+var ganhos := {"sol": 0, "lua": 0}
 var fase := "" # "", "contagem", "luta", "fim"
 var meu_time := ""
 var times := {} # id -> "sol" | "lua"
@@ -79,7 +83,7 @@ func montar_janela(t) -> void:
 	t._texto("Aqui Geada e Chama se misturam: os times são sorteados entre todos. Quem já está no seu time entra junto, do seu lado: dá para levar o clã inteiro.", Menu.TEXTO, 15)
 	t._texto("5 minutos. Vence o time que derrubar mais. Quem cai levanta na base em 5 s, sem perder XP nem equipamento. Faltando gente, os NPCs completam os times.", Menu.TEXTO, 15)
 	t._texto("X1 · Um contra um", Menu.OURO_CLARO, 20)
-	t._texto("3 minutos, só você e o outro. Vence quem derrubar mais vezes. Sem ninguém na fila, um NPC aceita o desafio.", Menu.TEXTO, 15)
+	t._texto("Duelo melhor de 3 numa arena limpa, sem obstáculos. Cada round acaba na primeira derrubada; antes de cada um tem contagem e os dois voltam com vida cheia. Quem fizer 2 rounds vence. Sem ninguém na fila, um NPC aceita o desafio.", Menu.TEXTO, 15)
 	if not m.on():
 		t._texto("O PvP é online: entre com a conta para jogar.", Menu.APAGADO, 16)
 	elif ativo():
@@ -206,9 +210,21 @@ func do_servidor(ev: Dictionary) -> void:
 			var era := fase
 			_limpar()
 			partida_nome = ""
+			rounds = 0
 			if str(ev.get("motivo", "")) == "saiu" and era != "":
 				m.hud.aviso("Você saiu da Arena")
 			m.rede("pvp", {"acao": "info"})
+		"round":
+			_round(ev)
+		"roundFim":
+			var g = ev.get("ganhos")
+			if g is Dictionary:
+				ganhos = g
+			var v := str(ev.get("vencedor", ""))
+			if v == "":
+				m.hud.aviso("Round %d empatado: vale de novo" % int(ev.get("round", 0)))
+			else:
+				m.hud.aviso(("Você levou o round %d" if v == meu_time else "Round %d para o outro lado") % int(ev.get("round", 0)))
 		"saiuOutro":
 			m.hud.aviso("%s saiu da partida" % str(ev.get("nome", "")))
 
@@ -217,6 +233,9 @@ func _inicio(ev: Dictionary) -> void:
 	na_fila = false
 	meu_time = str(ev.get("time", "sol"))
 	partida_nome = str(ev.get("nome", ""))
+	rounds = int(ev.get("rounds", 0))
+	round_n = 1
+	ganhos = {"sol": 0, "lua": 0}
 	arena = ev.get("arena", {})
 	bases = ev.get("bases", {})
 	abates = {}
@@ -239,6 +258,22 @@ func _inicio(ev: Dictionary) -> void:
 		m.hud.festa.anuncio(_nome(), "Você é do time %s" % NOME.get(meu_time, ""), "boss")
 	if m.sons:
 		m.sons.tocar("pano", -6.0)
+
+# X1: round novo (todo mundo de volta no lugar do começo, vida cheia, contagem de novo)
+func _round(ev: Dictionary) -> void:
+	round_n = int(ev.get("round", round_n + 1))
+	var g = ev.get("ganhos")
+	if g is Dictionary:
+		ganhos = g
+	fase = "contagem"
+	caidos = {}
+	for id in _sumidos.keys():
+		_mostrar(id)
+	_some = {}
+	luta_em = m.tempo + float(ev.get("conta", 3))
+	fim_em = luta_em + float(ev.get("dur", 120))
+	if m.hud.festa:
+		m.hud.festa.anuncio("Round %d" % round_n, "%s %d  ×  %d %s" % [Idioma.frase("Sol"), int(ganhos.get("sol", 0)), int(ganhos.get("lua", 0)), Idioma.frase("Lua")], "boss")
 
 func _abate(ev: Dictionary) -> void:
 	var p = ev.get("placar")
@@ -268,7 +303,7 @@ func _abate(ev: Dictionary) -> void:
 		if m.sons:
 			m.sons.tocar("moedas", -10.0)
 	elif alvo == meu:
-		m.hud.aviso("%s derrubou você. Levantando na base..." % str(ev.get("deNome", "")))
+		m.hud.aviso(("%s derrubou você" if rounds > 0 else "%s derrubou você. Levantando na base...") % str(ev.get("deNome", "")))
 	else:
 		m.hud.aviso("%s derrubou %s" % [str(ev.get("deNome", "")), str(ev.get("alvoNome", ""))])
 
@@ -402,10 +437,14 @@ func _janela_fim(ev: Dictionary) -> void:
 	var venc := str(ev.get("vencedor", ""))
 	var res := str(ev.get("resultado", ""))
 	var titulo := "Empate!" if venc == "" else "Vitória do time %s!" % NOME.get(venc, venc)
+	var gx = ev.get("ganhos")
+	if gx is Dictionary: # X1: rounds no lugar dos abates
+		placar = gx
+		titulo = "Você venceu o X1!" if res == "v" else ("Você perdeu o X1" if res == "d" else "Empate!")
 	var t := Menu.rotulo(titulo, 30, COR.get(venc, Menu.OURO_CLARO))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(t)
-	var sub := Menu.rotulo("Seu time venceu" if res == "v" else ("Seu time perdeu" if res == "d" else "Ninguém levou"), 17, Menu.TEXTO)
+	var sub := Menu.rotulo(("Rounds" if gx is Dictionary else ("Seu time venceu" if res == "v" else ("Seu time perdeu" if res == "d" else "Ninguém levou"))), 17, Menu.TEXTO)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
 	var pl := Menu.rotulo("Sol %d  ×  %d Lua" % [int(placar.get("sol", 0)), int(placar.get("lua", 0))], 22, Menu.OURO_CLARO)
@@ -589,6 +628,9 @@ func _hud() -> void:
 func _atualizar_placar() -> void:
 	if _placar_txt == null:
 		return
+	if rounds > 0: # X1: o placar conta rounds
+		_placar_txt.text = "%s %d  ×  %d %s · %s" % [Idioma.frase("Sol"), int(ganhos.get("sol", 0)), int(ganhos.get("lua", 0)), Idioma.frase("Lua"), Idioma.frase("Round %d") % round_n]
+		return
 	_placar_txt.text = "%s %d  ×  %d %s" % [Idioma.frase("Sol"), int(placar.get("sol", 0)), int(placar.get("lua", 0)), Idioma.frase("Lua")]
 
 func _process(dt: float) -> void:
@@ -615,7 +657,7 @@ func _process(dt: float) -> void:
 		_tempo_txt.text = Idioma.frase("Fim de partida")
 	# caído: o texto de quanto falta para levantar
 	var meu: String = m.online.meu_id if m.online else ""
-	if caidos.get(meu, 0.0) > m.tempo and fase == "luta":
+	if caidos.get(meu, 0.0) > m.tempo and fase == "luta" and rounds == 0:
 		_grande.visible = true
 		_grande.add_theme_font_size_override("font_size", 26)
 		_grande.text = Idioma.frase("Levantando na base em %d s") % int(ceil(caidos[meu] - m.tempo))

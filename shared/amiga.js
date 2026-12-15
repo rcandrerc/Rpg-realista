@@ -1911,7 +1911,7 @@ export const Amiga = {
   // na luta vai no inimigo mais perto (o que bateu nela por último, se ainda estiver de pé), cura com pouca vida e não sai
   // da arena
   passoArenaAmiga(j) {
-    const P = j.pvp, A = PVP.arena; j.montado = null;
+    const P = j.pvp, A = P.M.A || PVP.arena; j.montado = null; // a arena da partida (X1 tem a sua, André 2026-12-15)
     if (j.morto || P.M.fase !== 'luta' || j.trava > 0) { if (!j.morto) j.ry = Math.atan2(A.x - j.x, A.z - j.z); return this.pararAmiga(j); }
     const l = this.inimigosArena(j); if (!l.length) return this.irDireto(j, A.x, A.z, true);
     let o = l.find((x) => x.id === j.ia.pvpAlvo && Math.hypot(x.x - j.x, x.z - j.z) < 12);
