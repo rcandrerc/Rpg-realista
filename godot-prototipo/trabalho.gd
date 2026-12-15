@@ -183,23 +183,96 @@ func _montar_proximo_veio() -> void:
 			dmin = d
 			melhor = i
 	var o: Dictionary = _veios_fila[melhor]
-	_veios_fila.remove_at(melhor)
 	_abrir_prontos()
-	var d = _prontos.get(o.id)
+	if not _guardando and not _prontos.is_empty() and dmin > VEIO_CRIA * VEIO_CRIA:
+		# veios prontos no aparelho (mundo por pedaços, parte 5): o resto, longe do herói, nasce quando chegar perto
+		_veios_mem = _prontos
+		_veios_fila.clear()
+		_fim_fila_veios()
+		return
+	_veios_fila.remove_at(melhor)
+	_montar_um_veio(o)
+	if _veios_fila.is_empty():
+		if not _guardando and not _prontos.is_empty():
+			_veios_mem = _prontos
+		_fim_fila_veios()
+
+func _fim_fila_veios() -> void:
+	_prontos = {}
+	if _guardando and _novos.size() == veios.size():
+		WorkerThreadPool.add_task(_salvar_prontos.bind({"chave": _chave_veios, "veios": _novos}))
+	_guardando = false
+	_novos = {}
+
+# monta um veio (pronto do aparelho ou do zero) já no estado que o servidor mandou (esgotado: só o cascalho)
+func _montar_um_veio(o: Dictionary) -> void:
+	var d = _veios_mem.get(o.id) if not _veios_mem.is_empty() else _prontos.get(o.id)
 	if d is Array and d.size() == 5:
 		_montar_veio_pronto(o, d)
 	else:
 		_montar_veio(o, float(o.ry_veio))
-	if _veios_fila.is_empty():
-		_prontos = {}
-		if _guardando and _novos.size() == veios.size():
-			WorkerThreadPool.add_task(_salvar_prontos.bind({"chave": _chave_veios, "veios": _novos}))
-		_guardando = false
-		_novos = {}
 	if esgotado(o):
 		o.corpo.visible = false
 		o.entulho.visible = true
 		m.mov.vazios[o.id] = true
+	else:
+		m.mov.vazios.erase(o.id) # (voltou enquanto estava longe e sem pedra)
+
+# ---------- Veios só perto da câmera (mundo por pedaços, parte 5, André 2026-12-15: preparar o mapa maior) ----------
+# O veio só é desenhado até 80 m (+6 m de fade, _alcance_veio). Com os veios prontos no aparelho (veios_prontos.bin),
+# a pedra só existe a menos de VEIO_CRIA m da câmera e sai passando de VEIO_SOLTA; nasce um por quadro, o mais perto
+# primeiro (~0,3 ms no PC cada), e a menos de VEIO_JA (teleporte) na hora. O veio continua existindo para o servidor,
+# a colisão, o botão Coletar e o mapa (coletaveis/por_id/grade): só a pedra desenhada vem e vai. O estado (esgotado,
+# voltando) fica no dicionário do veio e a pedra nasce com ele. Primeira abertura (montando do zero): todos na entrada,
+# como antes, para guardar o arquivo.
+const VEIO_JA := 95.0
+const VEIO_CRIA := 150.0
+const VEIO_SOLTA := 210.0
+var _veios_mem := {} # id -> veio pronto (o mesmo dado de veios_prontos.bin), enquanto os veios vêm e vão
+var _veios_fila_perto: Array = []
+var _veios_cam = null
+var n_veios_feitos := 0 # (testes)
+var n_veios_ja := 0 # quantos nasceram na hora (teleporte)
+
+func veios_por_perto() -> bool:
+	return not _veios_mem.is_empty()
+
+# confere quem nasce e quem sai em volta da câmera (a cada 0,25 s e no teleporte)
+func olhar_veios(cam: Vector3) -> void:
+	_veios_cam = cam
+	var fila: Array = []
+	for o in veios:
+		var d: float = cam.distance_to(o.pos)
+		if o.has("no"):
+			if d > VEIO_SOLTA:
+				_soltar_veio(o)
+		elif d < VEIO_JA:
+			_montar_um_veio(o)
+			n_veios_feitos += 1
+			n_veios_ja += 1
+		elif d < VEIO_CRIA:
+			fila.append([d, o])
+	fila.sort_custom(func(x, y): return x[0] < y[0])
+	_veios_fila_perto = fila.map(func(x): return x[1])
+
+const VEIO_QUADRO_US := 700 # µs por quadro para os que nascem andando (cada um ~0,3 ms no PC; sempre pelo menos 1)
+func ligar_veio_fila() -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _veios_fila_perto.is_empty() and Time.get_ticks_usec() - t0 < VEIO_QUADRO_US:
+		var o: Dictionary = _veios_fila_perto.pop_front()
+		if not o.has("no"):
+			_montar_um_veio(o)
+			n_veios_feitos += 1
+
+func _soltar_veio(o: Dictionary) -> void:
+	if o.has("anima") and o.anima != null:
+		o.anima.kill()
+	var n = o.get("no")
+	if n != null and is_instance_valid(n):
+		remove_child(n)
+		n.queue_free()
+	for k in ["no", "corpo", "minerio", "entulho", "malha_tri", "tri", "pedra_mat", "anima"]:
+		o.erase(k)
 
 # um material por veio: "cheio" a 0 deixa só este veio cinza quando esgota. A semente é o primeiro número da
 # sorte do veio (rnd com a semente do id), igual na montagem e nos veios prontos
@@ -767,8 +840,15 @@ func _process_parte(dt: float) -> void:
 	# veio que voltou: o minério aparece de novo. FPS (varredura 2026-11-10): o mapa grande tem veio espalhado por
 	# todo lado; conferir todos a cada 0,25 s basta (o minério volta no máximo 0,25 s depois)
 	_t_veios -= dt
+	var cam_v: Vector3 = m.camera.global_position if m.camera != null and m.camera.is_inside_tree() else m.heroi.position
+	if veios_por_perto():
+		ligar_veio_fila()
+		if _veios_cam == null or cam_v.distance_to(_veios_cam) > 25.0:
+			_t_veios = 0.0 # teleporte: confere já
 	if _t_veios <= 0.0:
 		_t_veios = 0.25
+		if veios_por_perto():
+			olhar_veios(cam_v)
 		for o in veios:
 			if o.has("corpo") and not o.corpo.visible and not esgotado(o):
 				_mostrar_veio(o, true)
