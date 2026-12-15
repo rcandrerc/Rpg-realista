@@ -43,6 +43,7 @@ func _rodar() -> void:
 	var pior := 0.0
 	var pior_salto := 0.0
 	var dt := 1.0 / 30.0
+	var n_longe_min := 1 << 30
 	var rotas := [
 		[6.0, [Vector3(0, 0, 0), Vector3(x1 - 50, 0, z0 + 50), Vector3(x0 + 50, 0, z0 + 400)]],
 		[40.0, [Vector3(x0 + 50, 0, z0 + 400), Vector3(x1 - 50, 0, z1 - 400), Vector3(x0 + 50, 0, z1 - 50)]],
@@ -88,6 +89,24 @@ func _rodar() -> void:
 			if n != null and (n.mesh as ArrayMesh).surface_get_array_len(0) != int(com_chao[k][0]):
 				falhas += 1
 				printerr("MALHA DIFERENTE pedaço %s" % [k])
+		# chão de longe e mar (parte 4): aparecem até LONGE m do centro da caixa
+		for nome in MT._longe:
+			var e: Array = MT._longe[nome]
+			var d: float = p.distance_to(e[5])
+			if d < MT.LONGE and e[6] == null:
+				falhas += 1
+				if falhas < 10:
+					printerr("FALTA longe %s a %.0f m da câmera em %s" % [nome, d, p])
+			if e[6] != null and d > MT.SOLTA_L + 20.0:
+				falhas += 1
+				if falhas < 10:
+					printerr("SOBROU longe %s a %.0f m" % [nome, d])
+			if e[6] != null and (e[6].mesh as ArrayMesh).surface_get_array_len(0) != (e[0] as PackedVector3Array).size():
+				falhas += 1
+				printerr("MALHA DIFERENTE longe %s" % [nome])
+		if quadros >= andando:
+			n_longe_min = mini(n_longe_min, MT.get_children().filter(func(c): return str(c.name).begins_with("ChaoLonge_") or str(c.name).begins_with("Mar_")).size())
+	print("CHAO_LONGE malhas=%d nascidas=%d menor_na_cena_nos_saltos=%d" % [MT._longe.size(), MT.n_longe_feitos, n_longe_min])
 	print("CHAO_PERTO quadros=%d falhas=%d pior_quadro_andando_ms=%.2f pior_salto_ms=%.1f pedacos_com_chao=%d montados=%d" % [quadros, falhas, pior, pior_salto, com_chao.size(), MT.n_perto_feitos])
 	base.queue_free()
 	await process_frame
