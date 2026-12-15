@@ -509,6 +509,16 @@ static func _toque_travado(b: BaseButton, e: InputEvent, fn: Callable) -> void:
 	if b.disabled and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 		fn.call()
 
+# FPS parte 52: pôr por cima o mesmo tamanho de letra ou a mesma cor que já está custa ~17 µs no PC (o Godot avisa o
+# controle e refaz o tema dele mesmo sem mudança nenhuma); estes só põem quando muda
+static func fonte_se_mudou(c: Control, tam: int, nome := "font_size") -> void:
+	if not c.has_theme_font_size_override(nome) or c.get_theme_font_size(nome) != tam:
+		c.add_theme_font_size_override(nome, tam)
+
+static func cor_se_mudou(c: Control, nome: String, cor: Color) -> void:
+	if not c.has_theme_color_override(nome) or c.get_theme_color(nome) != cor:
+		c.add_theme_color_override(nome, cor)
+
 static func estilo_botao(b: Button, ativo: bool) -> void:
 	var n := caixa(FUNDO3 if ativo else FUNDO2, OURO if ativo else BORDA, 1, 6)
 	var p := caixa(FUNDO3.lightened(0.08), OURO_CLARO, 1, 6)
@@ -935,7 +945,7 @@ func _durabilidade_slot(u: Dictionary, it) -> void:
 	var t := "%d/%d" % [du, mx] if gasta and not quebrada else ""
 	if u.dur_num.text != t:
 		u.dur_num.text = t
-	u.dur_num.add_theme_color_override("font_color", Color("ff6a50") if quebrada else cor)
+	cor_se_mudou(u.dur_num, "font_color", Color("ff6a50") if quebrada else cor) # FPS parte 52: só quando muda
 
 func tocar_slot(id: String) -> void:
 	var l := lugar_de(id)
@@ -1432,7 +1442,7 @@ func atualizar() -> void:
 	var vr := vendo_recruta()
 	titulo_nivel.text = tr("%s  ·  Nível %d") % [str(ver_rec.nome) if vr else m.hud.nome, P.prog.nivel]
 	cab_titulo.text = Idioma.frase("MENU DE %s  ·  SÓ OLHANDO" % str(ver_rec.nome).to_upper()) if vr else Idioma.frase("PERSONAGEM")
-	cab_titulo.add_theme_color_override("font_color", Color(0.55, 0.78, 1.0) if vr else OURO)
+	cor_se_mudou(cab_titulo, "font_color", Color(0.55, 0.78, 1.0) if vr else OURO)
 	bt_sair.visible = vr
 	bt_sair.text = Idioma.frase(_texto_sair())
 	if vr and not (aba in _abas_rec()):
@@ -1446,12 +1456,14 @@ func atualizar() -> void:
 			c.queue_free()
 		ouro_esq.add_child(linha_ouro(18))
 		_chave_ouro = chave_ouro
-	for c in ferramentas_bolsa.get_children():
-		ferramentas_bolsa.remove_child(c)
-		c.queue_free()
 	mostrar_painel(null)
 	if aba == "loja" and (not m.perto_da_loja() or vendo_recruta()):
 		aba = "mochila"
+	if aba != "mochila": # FPS parte 52: na Mochila quem tira e põe as ferramentas é o montar_mochila, só quando mudam
+		for c in ferramentas_bolsa.get_children():
+			ferramentas_bolsa.remove_child(c)
+			c.queue_free()
+		_chave_ferramentas = []
 	if esquerda != null:
 		esquerda.visible = not (aba in ABAS_CLA)
 	var grupo: Array = _abas_rec() if vr else (ABAS_BOLSA if aba in ABAS_BOLSA else (ABAS_MISSOES if aba in ABAS_MISSOES else (ABAS_CLA if aba in ABAS_CLA else ABAS_PERSONAGEM)))
@@ -1460,7 +1472,7 @@ func atualizar() -> void:
 		botoes_aba[k].visible = k in grupo and _aba_missao_ligada(k)
 		botoes_aba[k].custom_minimum_size.x = 0 if vr else (104 if grupo == ABAS_BOLSA else (170 if k == "cla_missoes" else 126))
 		# no menu do recruta são 7 abas + Sair: fonte menor e sem largura mínima, senão a coluna passa da tela e entorta a mochila
-		botoes_aba[k].add_theme_font_size_override("font_size", legivel(13 if vr else 16))
+		fonte_se_mudou(botoes_aba[k], legivel(13 if vr else 16)) # FPS parte 52: só quando muda (16 abas x ~17 µs no PC)
 	botoes_aba.loja.visible = aba in ABAS_BOLSA and m.perto_da_loja() and not vr
 	_bolinha_diarias()
 	linha_criar.visible = false # a fileira de submenus deu lugar às estações e aos grupos sanfona (André 2026-11-09)
@@ -1484,10 +1496,13 @@ func atualizar() -> void:
 	var guardada: GridContainer = _grade_mochila if aba == "mochila" and is_instance_valid(_grade_mochila) and _grade_mochila.get_parent() == conteudo else null
 	# FPS parte 51: o cartão da peça escolhida fica também (montar_mochila põe de volta se nada do que ele mostra mudou)
 	var cartao_guardado: Control = _cartao if aba == "mochila" and is_instance_valid(_cartao) and _cartao.get_parent() == conteudo else null
+	# FPS parte 52: e a fileira das páginas (sem vender nem consertar)
+	var linha_guardada: HBoxContainer = _linha_paginas if aba == "mochila" and is_instance_valid(_linha_paginas) and _linha_paginas.get_parent() == conteudo else null
 	_grade_usada = false
 	_cartao_usado = false
+	_linha_usada = false
 	for c in conteudo.get_children():
-		if c == guardada or c == cartao_guardado:
+		if c == guardada or c == cartao_guardado or c == linha_guardada:
 			continue
 		conteudo.remove_child(c)
 		c.queue_free()
@@ -1495,6 +1510,8 @@ func atualizar() -> void:
 		_grade_mochila = null
 	if cartao_guardado == null:
 		_cartao = null
+	if linha_guardada == null:
+		_linha_paginas = null
 	if aba == "status":
 		montar_status()
 	elif aba == "mochila":
@@ -1537,6 +1554,10 @@ func atualizar() -> void:
 		conteudo.remove_child(cartao_guardado)
 		cartao_guardado.queue_free()
 		_cartao = null
+	if linha_guardada != null and not _linha_usada: # filtro aberto: a fileira guardada sai como as outras
+		conteudo.remove_child(linha_guardada)
+		linha_guardada.queue_free()
+		_linha_paginas = null
 	montar_janela()
 	await get_tree().process_frame
 	rolagem.scroll_vertical = y
@@ -5776,40 +5797,65 @@ var _cartao: Control = null # o cartão (ficha deitada) que está embaixo da gra
 var _cartao_chave: Array = [] # a chave desse cartão
 var _cartao_usado := false # montar_mochila pôs um cartão (o guardado ou um novo) neste atualizar
 var _chave_ouro: Array = [] # ouro e língua da linha do ouro que está ao lado do personagem
+# FPS parte 52: a fileira das ferramentas (Organizar, Filtro, Vender tudo) e a das páginas também saíam e entravam a
+# cada aviso do servidor (~14 nós, ~1 ms no PC). Agora só são feitas de novo quando muda o que mostram. Quem fizer uma
+# delas mostrar mais alguma coisa põe essa coisa na chave dela também.
+var _chave_ferramentas: Array = [] # a chave da fileira que está em ferramentas_bolsa
+var _linha_paginas: HBoxContainer = null # a fileira das páginas que está no conteúdo (só a comum: sem vender nem consertar)
+var _chave_linha: Array = []
+var _linha_usada := false # montar_mochila pôs a fileira guardada de volta (ou tirou) neste atualizar
 func montar_mochila() -> void:
 	var P = P_menu
 	var cheios: int = P.prog.mochila.filter(func(x): return x != null).size()
-	# fileira das abas: Organizar, Filtro e (perto de quem compra) Vender vários
-	# André 2026-11-07: botão Organizar (junta as pilhas e põe em ordem de tipo, raridade e nome; quem decide é o servidor)
-	var org := botao("Organizar", func(): acao_item({"acao": "organizar"}), 15, true)
-	org.custom_minimum_size = Vector2(104, 40)
-	org.disabled = cheios == 0 or vendendo
-	ferramentas_bolsa.add_child(org)
-	# André 2026-11-07: filtro de coleta (fica dourado quando tem algo desmarcado)
+	# fileira das abas: Organizar, Filtro e (perto de quem compra) Vender vários. FPS parte 52: primeiro o que ela mostra
+	# (na mesma ordem de antes: o Organizar olha o vendendo de antes de ele desligar longe de quem compra), depois a fileira,
+	# só se mudou
+	var org_off: bool = cheios == 0 or vendendo
 	var f_atual := filtro_atual()
-	var fil := botao("Voltar" if filtro_aberto else "Filtro", func():
-		filtro_aberto = not filtro_aberto
-		vendendo = false
-		marcados = {}
-		atualizar(), 15, filtro_aberto or f_atual.r.size() > 0 or f_atual.k.size() > 0)
-	fil.custom_minimum_size = Vector2(84, 40)
-	if not filtro_aberto and (f_atual.r.size() > 0 or f_atual.k.size() > 0):
-		fil.add_theme_color_override("font_color", OURO_CLARO)
-	ferramentas_bolsa.add_child(fil)
+	var f_marcado: bool = f_atual.r.size() > 0 or f_atual.k.size() > 0
 	var compra: bool = m.perto_de_quem_compra()
 	if consertando and (not m.perto_de_quem_conserta() or filtro_aberto): # longe do Tomás o conserto desliga
 		consertando = false
 		marc_conserto = {}
+	var vt_tem := false
 	if not compra:
 		vendendo = false
 		marcados = {}
 	elif not filtro_aberto and not consertando:
-		# "Vender vários" saiu (André 2026-11-25, remoção aprovada). Vender agora tem só 2 jeitos ("só isso"): tocar no item
-		# (pilha pergunta quantos e pode passar da pilha: vende as iguais) ou filtrar a bag e apertar "Vender tudo" (o que aparece)
-		var vt := botao("Vender tudo", func(): perguntar_vender_tudo(), 15, filtrando())
-		vt.custom_minimum_size = Vector2(124, 40)
-		vt.disabled = ids_visiveis(P.prog.mochila).is_empty() or vendo_recruta()
-		ferramentas_bolsa.add_child(vt)
+		vt_tem = true
+	var vt_ativo := false
+	var vt_off := false
+	if vt_tem:
+		vt_ativo = filtrando()
+		vt_off = ids_visiveis(P.prog.mochila).is_empty() or vendo_recruta()
+	var chave_f := [Idioma.atual, org_off, filtro_aberto, f_marcado, vt_tem, vt_ativo, vt_off]
+	if ferramentas_bolsa.get_child_count() == 0 or chave_f != _chave_ferramentas:
+		for c in ferramentas_bolsa.get_children():
+			ferramentas_bolsa.remove_child(c)
+			c.queue_free()
+		_chave_ferramentas = chave_f
+		# André 2026-11-07: botão Organizar (junta as pilhas e põe em ordem de tipo, raridade e nome; quem decide é o servidor)
+		var org := botao("Organizar", func(): acao_item({"acao": "organizar"}), 15, true)
+		org.custom_minimum_size = Vector2(104, 40)
+		org.disabled = org_off
+		ferramentas_bolsa.add_child(org)
+		# André 2026-11-07: filtro de coleta (fica dourado quando tem algo desmarcado)
+		var fil := botao("Voltar" if filtro_aberto else "Filtro", func():
+			filtro_aberto = not filtro_aberto
+			vendendo = false
+			marcados = {}
+			atualizar(), 15, filtro_aberto or f_marcado)
+		fil.custom_minimum_size = Vector2(84, 40)
+		if not filtro_aberto and f_marcado:
+			fil.add_theme_color_override("font_color", OURO_CLARO)
+		ferramentas_bolsa.add_child(fil)
+		if vt_tem:
+			# "Vender vários" saiu (André 2026-11-25, remoção aprovada). Vender agora tem só 2 jeitos ("só isso"): tocar no item
+			# (pilha pergunta quantos e pode passar da pilha: vende as iguais) ou filtrar a bag e apertar "Vender tudo" (o que aparece)
+			var vt := botao("Vender tudo", func(): perguntar_vender_tudo(), 15, vt_ativo)
+			vt.custom_minimum_size = Vector2(124, 40)
+			vt.disabled = vt_off
+			ferramentas_bolsa.add_child(vt)
 	if filtro_aberto:
 		montar_filtro()
 		return
@@ -5818,37 +5864,56 @@ func montar_mochila() -> void:
 	var total_pag: int = int(P.dados.get("mochilaPaginas", 1))
 	var tem: int = int(P.prog.get("paginas", 1))
 	pag_mochila = clampi(pag_mochila, 0, total_pag - 1)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 6)
-	if not vendendo and not consertando: # o que aparece (André 2026-11-25): os 2 botões na linha das páginas
-		linha.add_child(botoes_ver(P.prog.mochila, atualizar, 90))
-	if not vendendo and not consertando and not filtrando():
-		var tp := rotulo("Página", 15, APAGADO)
-		tp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		linha.add_child(tp)
-	for n in (0 if filtrando() else total_pag): # filtrando: tudo que aparece numa grade só, sem página
-		var t := str(n + 1) if n < tem else "%d · %d" % [n + 1, int(P.dados.paginaPreco[n])]
-		var b := botao(t, func(): trocar_pagina(n), 16, n == pag_mochila)
-		b.set_meta("guia", "pag:%d" % n) # guia.gd: a peça pedida está noutra página
-		b.custom_minimum_size = Vector2(48, 38)
-		if n >= tem:
-			b.add_theme_color_override("font_color", APAGADO)
-			b.icon = icone_tex("it_ouro")
-			b.expand_icon = false
-			b.add_theme_constant_override("icon_max_width", 18)
-		linha.add_child(b)
-	if consertando:
-		barra_conserto(linha)
-	elif vendendo:
-		barra_venda(linha)
+	# FPS parte 52: a fileira comum (sem vender nem consertar) volta para o fim do conteúdo quando nada do que ela mostra
+	# mudou; a do vender e a do consertar (barra_venda, barra_conserto) são feitas sempre, como antes
+	var comum := not vendendo and not consertando
+	var chave_l := [Idioma.atual, filtrando(), total_pag, tem, pag_mochila, cheios, P.prog.mochila.size(), _ver_fora(P.prog.mochila)] if comum else []
+	var linha: HBoxContainer = null
+	if comum and is_instance_valid(_linha_paginas) and _linha_paginas.get_parent() == conteudo and not _linha_paginas.is_queued_for_deletion() and chave_l == _chave_linha:
+		linha = _linha_paginas
+		conteudo.move_child(linha, -1)
 	else:
-		var esp_ := Control.new()
-		esp_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		linha.add_child(esp_)
-		var cont := rotulo("%d / %d" % [cheios, P.prog.mochila.size()], 15, APAGADO)
-		cont.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		linha.add_child(cont)
-	conteudo.add_child(linha)
+		if is_instance_valid(_linha_paginas) and _linha_paginas.get_parent() == conteudo:
+			conteudo.remove_child(_linha_paginas)
+			_linha_paginas.queue_free()
+		_linha_paginas = null
+		linha = HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 6)
+		if not vendendo and not consertando: # o que aparece (André 2026-11-25): os 2 botões na linha das páginas
+			# a fileira pode ficar de um atualizar para o outro e o servidor troca a lista da mochila inteira: o menuzinho
+			# pega a mochila de agora na hora do toque
+			linha.add_child(botoes_ver(P.prog.mochila, atualizar, 90, "", func(): return P_menu.prog.mochila))
+		if not vendendo and not consertando and not filtrando():
+			var tp := rotulo("Página", 15, APAGADO)
+			tp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			linha.add_child(tp)
+		for n in (0 if filtrando() else total_pag): # filtrando: tudo que aparece numa grade só, sem página
+			var t := str(n + 1) if n < tem else "%d · %d" % [n + 1, int(P.dados.paginaPreco[n])]
+			var b := botao(t, func(): trocar_pagina(n), 16, n == pag_mochila)
+			b.set_meta("guia", "pag:%d" % n) # guia.gd: a peça pedida está noutra página
+			b.custom_minimum_size = Vector2(48, 38)
+			if n >= tem:
+				b.add_theme_color_override("font_color", APAGADO)
+				b.icon = icone_tex("it_ouro")
+				b.expand_icon = false
+				b.add_theme_constant_override("icon_max_width", 18)
+			linha.add_child(b)
+		if consertando:
+			barra_conserto(linha)
+		elif vendendo:
+			barra_venda(linha)
+		else:
+			var esp_ := Control.new()
+			esp_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			linha.add_child(esp_)
+			var cont := rotulo("%d / %d" % [cheios, P.prog.mochila.size()], 15, APAGADO)
+			cont.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			linha.add_child(cont)
+		conteudo.add_child(linha)
+		if comum:
+			_linha_paginas = linha
+			_chave_linha = chave_l
+	_linha_usada = true
 	if vendendo:
 		conteudo.add_child(botoes_ver(P.prog.mochila, atualizar))
 	if filtrando():
@@ -6747,15 +6812,13 @@ func ids_visiveis(lista: Array, com_cadeado := false) -> Array:
 # aparecer o que eu quero"; "retire esses balões"): equipamento = raridades, recurso = cada item com o símbolo.
 # Cada toque marca/desmarca e a tela atrás já muda; toque fora fecha. ao_mudar remonta a tela.
 var _menu_ver: CanvasLayer = null # menuzinho aberto (abrir_menu_ver)
-func botoes_ver(lista: Array, ao_mudar: Callable, larg := 64, _lado := "") -> HBoxContainer:
+func botoes_ver(lista: Array, ao_mudar: Callable, larg := 64, _lado := "", de_onde := Callable()) -> HBoxContainer:
 	var P = P_menu
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
+	var foras := _ver_fora(lista)
 	for eq in [true, false]:
-		var fora: bool = eq and not ver_fora.r.is_empty()
-		for it in lista:
-			if it != null and P.eh_equip(it) == eq and not aparece(it):
-				fora = true
+		var fora: bool = foras[0] if eq else foras[1]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(larg, 40)
@@ -6764,9 +6827,23 @@ func botoes_ver(lista: Array, ao_mudar: Callable, larg := 64, _lado := "") -> HB
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_constant_override("icon_max_width", 30)
-		b.pressed.connect(func(): abrir_menu_ver(b, lista, eq, ao_mudar))
+		b.pressed.connect(func(): abrir_menu_ver(b, de_onde.call() if de_onde.is_valid() else lista, eq, ao_mudar)) # de_onde: a lista de agora
 		h.add_child(b)
 	return h
+
+# borda dourada dos 2 botões do botoes_ver: [algo do equipamento escondido, algo dos recursos escondido]
+# (FPS parte 52: uma passada só pela lista, e a chave da fileira das páginas usa o mesmo)
+func _ver_fora(lista: Array) -> Array:
+	var P = P_menu
+	var fe: bool = not ver_fora.r.is_empty()
+	var fr := false
+	for it in lista:
+		if it != null and not aparece(it):
+			if P.eh_equip(it):
+				fe = true
+			else:
+				fr = true
+	return [fe, fr]
 
 # André 2026-11-25: "o botãozinho do lado direito para arrastar é bom para computador, para celular é horrível; quero
 # igual Instagram, clica, joga para cima ou para baixo". O menuzinho não é mais PopupMenu (janela à parte, só rolava
