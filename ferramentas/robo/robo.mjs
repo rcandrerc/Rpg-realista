@@ -170,7 +170,14 @@ async function lerSaude() {
     S.tickMs = s.tickMs; S.memMb = s.memMb; S.jogadores = s.jogadores; S.salas = s.salas;
     S.tickPicoMs = Math.max(S.tickPicoMs || 0, s.tickPicoMs || 0);
     S.silencioMaxMs = Math.max(S.silencioMaxMs || 0, s.silencioMaxMs || 0);
-    if (s.tickPicoMs > 200) problema(`Servidor engasgou: um passo levou ${Math.round(s.tickPicoMs)} ms (o normal é ~5)`);
+    // conferência nova (ronda de 2026-12-15): o pico de 675 ms do servidor em 14/12 (20:08 de Brasília) só apareceu na ronda
+    // pelo /saude/dia, e o mago, que jogava naquela hora, contava foto atrasada sem saber de quem era a culpa. A cada leitura,
+    // o passo mais longo do último minuto fechado (partes.partes[...].pico) a partir de ENGASGO_MS vira um engasgo com o nome
+    // da parte culpada e, se uma conta rara do mesmo minuto levou pelo menos metade disso (partes.raras[...].maior: gravar os
+    // clãs bot, refazer as bases...), o nome dela junto. Fica em R.servidor.engasgos { 'parte · conta': [vezes, maior ms] } e
+    // numa linha do resumo; o achado "Servidor engasgou" passa a dizer a culpa. Só lê: nada muda no jogo
+    const culpa = anotarEngasgo(s.partes);
+    if (s.tickPicoMs > 200) problema(`Servidor engasgou: um passo levou ${Math.round(s.tickPicoMs)} ms (o normal é ~5)${culpa ? `; culpa: ${culpa}` : ''}`);
     if (s.relogio > 0 && s.relogio < 0.9 && s.salas === R.servidor.salas) problema(`Servidor andando devagar: ${s.relogio} s de jogo por segundo`);
     // conferência nova (ronda de 2026-12-06): com 36-37 bots o dia todo, o passo médio do servidor foi a 29,6 ms (o orçamento
     // é 50 ms) e 953 de 1.400 min tiveram algum passo acima de 50 ms. O mago guarda o passo médio que lê a cada minuto e
@@ -187,6 +194,25 @@ async function lerSaude() {
   } catch (e) { R.servidor.falhasSaude = (R.servidor.falhasSaude || 0) + 1; }
 }
 let passoAvisoT = 0; // último achado de "Servidor perto do limite" (um a cada 30 min)
+// engasgo do servidor (ronda de 2026-12-15, ver lerSaude): 100 ms = duas fotos do mundo seguradas (uma a cada 50 ms)
+const ENGASGO_MS = 100;
+let engasgoAssin = ''; // a mesma janela do /saude lida duas vezes não conta de novo
+function anotarEngasgo(P) {
+  if (!P?.partes) return '';
+  let parte = '', pico = 0;
+  for (const [k, v] of Object.entries(P.partes)) if ((v?.pico || 0) > pico) { pico = v.pico; parte = k; }
+  if (pico < ENGASGO_MS) return '';
+  let rara = '', maior = 0;
+  for (const [k, v] of Object.entries(P.raras || {})) if ((v?.maior || 0) > maior) { maior = v.maior; rara = k; }
+  const comRara = rara && maior >= pico / 2; // a conta rara pode ter rodado fora do passo: o texto diz "no mesmo minuto"
+  const quem = `${parte} ${Math.round(pico)} ms${comRara ? ` (no mesmo minuto: ${rara} ${Math.round(maior)} ms)` : ''}`;
+  const assin = `${P.passos}|${P.ms}|${P.acima}|${pico}`;
+  if (assin === engasgoAssin) return quem;
+  engasgoAssin = assin;
+  const E = (R.servidor.engasgos ||= {}), e = (E[comRara ? `${parte} + ${rara}` : parte] ||= [0, 0]);
+  e[0]++; e[1] = Math.max(e[1], Math.round(pico));
+  return quem;
+}
 
 // ---------- crachá e sessão ----------
 let sessao = null;
@@ -213,10 +239,18 @@ const FOTO_ENTRADA_MS = 30000, FOTO_GRANDE = 50 * 1024, FOTO_ENORME = 200 * 1024
 let entrouT = 0; // performance.now() da última entrada na sala (ligar)
 // a parte da foto (chave do topo da mensagem ou da foto) que mais pesa no texto: só nas fotos grandes, que são raras
 function partePesada(m) {
-  let k0 = '?', n0 = -1;
+  let k0 = '?', n0 = -1, o0 = null;
   for (const [nome, o] of [...Object.entries(m || {}).filter(([k]) => k !== 'foto'), ...Object.entries(m?.foto || {}).map(([k, v]) => ['foto.' + k, v])]) {
     let n = 0; try { n = JSON.stringify(o)?.length || 0; } catch { /* parte que não vira texto */ }
-    if (n > n0) { n0 = n; k0 = nome; }
+    if (n > n0) { n0 = n; k0 = nome; o0 = o; }
+  }
+  // conferência nova (ronda de 2026-12-15): de 14 para 15/12 o mago recebeu 11 fotos de ~217 kB no meio do jogo e todas
+  // diziam só "eventos". Quando a parte mais pesada é uma lista (eventos), vai junto o tipo (t) do evento mais pesado dela
+  // ("eventos:bases"), para a ronda saber qual aviso do servidor manda tanto texto de uma vez. Só conta: nada muda no jogo
+  if (Array.isArray(o0)) {
+    let t1 = '', n1 = -1;
+    for (const e of o0) { let n = 0; try { n = JSON.stringify(e)?.length || 0; } catch { /* idem */ } if (n > n1) { n1 = n; t1 = e?.t != null ? String(e.t) : ''; } }
+    if (t1) k0 += ':' + t1;
   }
   return k0;
 }
@@ -1230,6 +1264,7 @@ function resumoNoGithub() {
     ...(R.fotos.recebidas ? [`- Foto do mundo: média ${(R.fotos.bytes / R.fotos.recebidas / 1024).toFixed(1)} kB, a maior ${(R.fotos.maiorB / 1024).toFixed(1)} kB (~${Math.round(R.fotos.bytes / 1024 / (R.fotos.recebidas / 20))} kB/s a 20 fotos por segundo)`,
       `- Fora da entrada (${FOTO_ENTRADA_MS / 1000} s depois de entrar): a maior foto ${(R.fotos.jogoB / 1024).toFixed(1)} kB, ${R.fotos.grandes} acima de ${FOTO_GRANDE / 1024} kB${R.fotos.grandes ? ` (o que mais pesou: ${Object.entries(R.fotos.grandeDe).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}`] : []),
     ...(R.servidor.passo?.leituras ? [`- Passo médio lido no turno ${R.servidor.passo.media} ms com até ${R.servidor.passo.botsMax} bots (${R.servidor.passo.msPorBot} ms por bot); acima de 25 ms em ${R.servidor.passo.acima25} de ${R.servidor.passo.leituras} leituras; o maior ${R.servidor.passo.maior} ms com ${R.servidor.passo.botsNoMaior} bots`] : []),
+    `- Engasgos do servidor (passo de ${ENGASGO_MS} ms ou mais, com a culpa): ${R.servidor.engasgos ? Object.entries(R.servidor.engasgos).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, ms]]) => `${k} ${n}× (maior ${ms} ms)`).join(', ') : 'nenhum'}`,
     `- Preso no caminho (${PRESO.s} s sem sair do lugar seguindo a rota do botão Ir): ${R.caminho?.presos || 0}${R.caminho?.presos ? ` · onde: ${Object.entries(R.caminho.lugares).map(([k, n]) => `(${k}) ${n}`).join(', ')}` : ''}`, '', '### Achados', ...(R.problemas.length ? R.problemas.map((p) => `- ${p}`) : ['- nenhum'])];
   try { fs.appendFileSync(f, l.join('\n') + '\n'); } catch { /* sem resumo */ }
 }

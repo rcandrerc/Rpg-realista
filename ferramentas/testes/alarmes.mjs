@@ -193,7 +193,20 @@ for (const x of bots) { parar(x.amiga); x.amiga.entrada = { mx: 0, mz: 0 }; x.am
   for (let k = 0; k < 12 * 15; k++) { if (k % 24 === 0) { const j = vaga(b2.prog.mochila); b2.prog.mochila[j] = { k: 'lenha', n: 1 }; } anda(5000); }
   const o1 = tipo('ordem_sem_progresso').find((o) => o.bot === B(b1).id), o2 = tipo('ordem_sem_progresso').find((o) => o.bot === B(b2).id);
   ok(o1?.ordem === 'recurso:lenha' && o1.existe?.n > 0 && !o2, `${ALARMES.ordemMin} min sem juntar lenha: ordem sem progresso; quem juntou a cada 2 min não apita (${o1?.porque})`);
-  for (const b of [b1, b2]) b.ia.levar = null;
+  b2.ia.levar = null;
+  // ronda de 2026-12-15: abaixo do piso da ordem (20% do vigor) o cérebro põe o bot no Livre até o vigor voltar ("Sem vigor:
+  // no modo livre até o vigor voltar"): descansando, não apita recurso não achado nem ordem sem progresso; com o vigor de
+  // volta, o recurso não achado apita de novo (o alarme continua vivo)
+  const nR = conta('recurso_nao_achado'), doB1 = () => hoje().ultimos.filter((o) => o.bot === B(b1).id && (o.tipo === 'recurso_nao_achado' || o.tipo === 'ordem_sem_progresso')).map((o) => o.tipo + ' ' + o.h);
+  const jaB1 = new Set(doB1());
+  b1.prog.vigor = { v: 0.1 * VIGOR.max, t: T, m: VIGOR.max }; // 10%: ~40 min até passar do piso (enche em 6 h)
+  anda(5000, 12 * 25);
+  const novosB1 = doB1().filter((k) => !jaB1.has(k));
+  ok(conta('recurso_nao_achado') === nR && !novosB1.length, `25 min com a ordem de lenha e o vigor nos 10% (descansando no Livre): nem recurso não achado nem ordem sem progresso (${novosB1.join(', ') || 'nada'})`);
+  b1.prog.vigor = { v: VIGOR.max, t: T, m: VIGOR.max };
+  anda(5000, 12 * 6);
+  ok(conta('recurso_nao_achado') === nR + 1, `vigor cheio de novo: ${ALARMES.recursoMin} min sem lugar para ir volta a ser recurso não achado`);
+  b1.ia.levar = null;
   // F) vai e volta sem resultado; quem viaja reto não
   const [b3, b4] = bots.slice(7, 9).map((x) => x.amiga);
   for (const b of [b3, b4]) { b.ia.viagem = { fx: b.x + 3000, fz: b.z }; b.time = null; b.corrida = null; }

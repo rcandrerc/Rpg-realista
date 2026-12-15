@@ -21,7 +21,8 @@
 //    existe no mundo; ouro ou material do clã que cai de uma vez sem nada que explique. Cada achado leva o diário do bot.
 // Barato: só números a cada passoS s (~70 corpos), os avisos de cada jogador (uma volta nos eventos do passo) e um anel de
 // 30 comandos por conta. Nada disso pesa no passo da sala.
-import { ITENS, CLAS_NPC, REPUTACAO, ENCOMENDA, vigorAgora } from '@rpg/shared';
+import { ITENS, CLAS_NPC, REPUTACAO, ENCOMENDA, vigorAgora, vigorMax } from '@rpg/shared';
+import { pisoVigorOrdem } from '@rpg/shared/regra-bot.js'; // o piso de vigor da ordem (20%): o mesmo que põe o bot no Livre
 
 export const ALARMES = {
   passoS: 5, // olha o mundo a cada 5 s
@@ -398,8 +399,13 @@ export class Alarmes {
     const gente = (b.time?.membros || []).some((id) => { const o = sim.jogadores.get(id); return o && !o.bot; }); // no time de gente: quem manda é o jogador
     const livre = !gente && !b.corrida && !ia.voltaBase;
     const res = B.ptos.length ? B.ptos[B.ptos.length - 1][4] : '';
+    // descansando (ronda de 2026-12-15): abaixo do piso da ordem (20% do vigor) o cérebro põe o bot no Livre até o vigor
+    // voltar (modoLivreAmiga e aplicarFuncoes, a mesma conta para todo bot) e ele não coleta nem anda para o recurso. O alarme
+    // só calava com vigor abaixo de 1: hoje, 9 de 9 "recurso não achado" eram bots com "Sem vigor: no modo livre até o vigor voltar"
+    const Rv = lev && ENCOMENDA.recursos[lev.r];
+    const descansa = !!(Rv && ['minerar', 'lenha', 'pescar'].includes(Rv.coleta) && vg < pisoVigorOrdem(b.prog?.vigor?.m || vigorMax(b.prog)) + 1);
     // 1) ordem sem progresso: nada juntado (recurso) ou nada mudou (pack) e sem chegar 100 m mais perto do alvo em ordemMin min
-    if ((lev || pk) && livre && vg >= 1) {
+    if ((lev || pk) && livre && vg >= 1 && !descansa) {
       const k = lev ? 'recurso:' + lev.r : 'pack';
       const O = B.ord?.k === k ? B.ord : (B.ord = { k, t: agora, g: B.levG | 0, res, alvo: null, d: Infinity });
       const a = ia.av?.c && Number.isFinite(ia.av.c.x) ? ia.av.c : ia.viagem && Number.isFinite(ia.viagem.fx) ? { x: ia.viagem.fx, z: ia.viagem.fz } : null;
@@ -414,7 +420,7 @@ export class Alarmes {
       }
     } else B.ord = null;
     // 2) recurso "não achado": ordem de coleta, vigor, e nenhum lugar para ir há recursoMin min. Existe no mundo?
-    if (lev && ENCOMENDA.recursos[lev.r] && livre && vg >= 1 && !ia.av && !b.coleta && !b.pesca) {
+    if (lev && ENCOMENDA.recursos[lev.r] && livre && vg >= 1 && !descansa && !ia.av && !b.coleta && !b.pesca) {
       B.semAlvoT ||= agora;
       if (agora - B.semAlvoT >= ALARMES.recursoMin * 60e3 && agora - (B.recT || 0) >= ALARMES.recursoCadaMin * 60e3) {
         B.recT = agora;
