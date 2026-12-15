@@ -156,7 +156,7 @@ func andar_ate(b: Vector3, nome: String) -> bool:
 		elif Time.get_ticks_msec() - t_parado > 3000:
 			empacou += 1
 			var c := chao(hp.x, hp.z)
-			print("  EMPACOU em ", hp, " chão app ", c.get("y", "rocha"), " indo para ", alvo, " mov ", m.mov.posicao(), " menu ", m.menu.raiz.visible, " fim ", m.dungeon_fim.visible, " vida ", m.P.vida if "vida" in m.P else "?", " na_dg ", m.mov.na_dungeon(hp.x, hp.z, hp.y))
+			print("  EMPACOU em ", hp, " chão app ", c.get("y", "rocha"), " indo para ", alvo, " mov ", m.mov.posicao(), " menu ", m.menu.aberto(), " fim ", m.dungeon_fim.visible, " vida ", m.P.vida if "vida" in m.P else "?", " na_dg ", m.mov.na_dungeon(hp.x, hp.z, hp.y))
 			if empacou > 6:
 				ok(false, "%s: preso em %s" % [D.id, hp])
 				m.hud.mover = Vector2.ZERO

@@ -27,7 +27,7 @@ func esperar(n: int) -> void:
 func foto(nome: String) -> void:
 	if saida == "":
 		return
-	if m.menu and m.menu.raiz.visible:
+	if m.menu and m.menu.aberto():
 		m.menu.fechar()
 	await esperar(3)
 	await RenderingServer.frame_post_draw
