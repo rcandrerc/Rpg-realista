@@ -10,7 +10,7 @@ func esperar(n: int) -> void:
 	for i in n:
 		await process_frame
 func foto(nome: String) -> void:
-	if m.menu and m.menu.raiz.visible:
+	if m.menu and m.menu.aberto():
 		m.menu.fechar()
 	await process_frame
 	await RenderingServer.frame_post_draw

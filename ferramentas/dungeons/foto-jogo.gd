@@ -23,7 +23,7 @@ func quadro() -> void:
 	nq += 1
 	root.get_texture().get_image().save_jpg(saida + "/video/q%05d.jpg" % nq, 0.85)
 func limpar_tela() -> void: # janela que abriu sozinha (ex.: "Funde o seu clã") não entra na foto
-	if m.menu and m.menu.raiz.visible:
+	if m.menu and m.menu.aberto():
 		m.menu.fechar()
 func foto(nome: String) -> void:
 	limpar_tela()

@@ -59,6 +59,14 @@ const NOME_ESTACAO := {"fornalha": "Fornalha", "bigorna": "Bigorna", "bancada": 
 
 var m # main.gd
 var raiz: Control
+# FPS parte 55: o menu fecha só no desenho. Esconder a raiz (visible = false) obrigava o Godot a redesenhar tudo o que
+# estava nela ao abrir de novo: cada peça e cada letra de cada rótulo (a aba Clã guardada, 542 peças e 5.834 letras:
+# ~15 ms no PC no quadro seguinte; no Poco o quadro depois de abrir passava de 55 a 147 ms). Depois da primeira vez a
+# raiz fica visível para o Godot e fechar só a tira do desenho (RenderingServer), do toque e do foco
+# (mouse/focus_behavior_recursive) e da tela (LONGE: nada acha as listas e os botões dela pelo retângulo, nem a rolagem
+# do dedo nem o guia; com o recorte da raiz, quem procura o que está sob o dedo nem desce nela). Fechado = _aberto falso.
+var _aberto := false
+const LONGE := Vector2(-100000, -100000)
 var aba := "status"
 var arvore := "espada"
 var conteudo: VBoxContainer
@@ -307,6 +315,9 @@ func _ready() -> void:
 	raiz = Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.visible = false
+	# FPS parte 55: a raiz cobre a tela inteira, então o recorte não muda nada no desenho; serve para o Godot, com o
+	# menu fechado (raiz LONGE), não descer nas peças dela a cada toque e arrasto do dedo
+	raiz.clip_contents = true
 	add_child(raiz)
 	var escuro := ColorRect.new()
 	escuro.color = Color(0, 0, 0, 0.55)
@@ -710,7 +721,7 @@ func montar_esquerda() -> Control:
 	fios.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fios.draw.connect(_desenhar_fios)
 	meio.add_child(fios)
-	get_tree().process_frame.connect(fios.queue_redraw)
+	get_tree().process_frame.connect(_fios_quadro)
 	for d in SLOTS:
 		var s := slot(d[0], d[1], d[5])
 		s.anchor_left = d[2]
@@ -773,8 +784,17 @@ func mostrar_painel(c: Control) -> void:
 	if c != null:
 		painel_corpo.add_child(c)
 		painel_rolagem.scroll_vertical = 0
+	_boneco_desenho()
+
+# o boneco 3D só é desenhado quando aparece: menu aberto, coluna da esquerda à vista (a aba Clã esconde) e sem o painel
+# do item por cima. FPS parte 55: com a coluna escondida ele era desenhado à toa (o abrir e o painel ligavam de novo) e
+# continuava animando (0,23 ms por quadro no PC com a aba Clã aberta); agora para, e volta de onde estava
+func _boneco_desenho() -> void:
 	if aberto():
-		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if c != null else SubViewport.UPDATE_ALWAYS
+		var coluna := esquerda == null or esquerda.visible
+		var ver := coluna and not (painel_item != null and painel_item.visible)
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ver else SubViewport.UPDATE_DISABLED
+		vp.process_mode = Node.PROCESS_MODE_INHERIT if coluna else Node.PROCESS_MODE_DISABLED
 
 func fechar_item() -> void:
 	sel_mochila = -1
@@ -963,6 +983,11 @@ func tocar_slot(id: String) -> void:
 	atualizar()
 
 # fio dourado de cada medalhão até a parte do corpo (segue o boneco quando ele gira)
+# os fios seguem o boneco a cada quadro, só com o menu aberto (fechado, a raiz continua visível para o Godot: parte 55)
+func _fios_quadro() -> void:
+	if _aberto:
+		fios.queue_redraw()
+
 func _desenhar_fios() -> void:
 	if boneco == null or cam_palco == null or not is_instance_valid(boneco):
 		return
@@ -1264,7 +1289,7 @@ func abrir(qual := "", sub := "") -> void:
 	consertando = false
 	marc_conserto = {}
 	filtro_aberto = false
-	raiz.visible = true
+	_mostrar_raiz()
 	m.hud.bloqueado = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.process_mode = Node.PROCESS_MODE_INHERIT
@@ -1278,7 +1303,7 @@ func abrir(qual := "", sub := "") -> void:
 
 # o servidor mandou o saldo do Baú do Clã ao alcance (evento matcla): redesenha o Criar com "tenho" somado
 func recontar_mat() -> void:
-	if raiz != null and raiz.visible and aba == "criar":
+	if aberto() and aba == "criar":
 		atualizar()
 
 # botão de ação perto da bancada, bigorna ou fornalha: a aba Criar inteira, aberta no que esta estação faz
@@ -1313,13 +1338,45 @@ func fechar() -> void:
 	limpar_ver() # o filtro do que aparece é só do momento (André 2026-11-25)
 	fechar_confirma()
 	fechar_janela(false)
-	raiz.visible = false
+	_esconder_raiz()
 	m.hud.bloqueado = false
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	vp.process_mode = Node.PROCESS_MODE_DISABLED # fechado: o boneco para de animar (custava um herói inteiro por quadro)
 
 func aberto() -> bool:
-	return raiz != null and raiz.visible
+	return raiz != null and _aberto
+
+# FPS parte 55 (ver _aberto): a primeira vez a raiz aparece para o Godot (nasce escondida); dali em diante abrir e
+# fechar só mexem no desenho, no toque, no foco e no lugar dela, e nada do que já estava montado é desenhado de novo
+func _mostrar_raiz() -> void:
+	if _aberto and raiz.visible:
+		return # já aberto (abrir em outra aba)
+	_aberto = true
+	raiz.position = Vector2.ZERO
+	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	if not raiz.visible:
+		raiz.visible = true # a primeira vez
+		return
+	RenderingServer.canvas_item_set_visible(raiz.get_canvas_item(), true)
+	fios.queue_redraw() # sem esperar o próximo quadro: o fio da última vez aberta não aparece
+
+func _esconder_raiz() -> void:
+	if not _aberto:
+		return
+	_aberto = false
+	if not raiz.visible:
+		return
+	RenderingServer.canvas_item_set_visible(raiz.get_canvas_item(), false)
+	raiz.position = LONGE
+	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED # solta o toque e o foco (o teclado do PC não aperta nada)
+	raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	# a lista do menu que ainda deslizava sozinha (rolagem_toque.gd) para, como quando a raiz escondia
+	var rt = Engine.get_meta("rolagem_toque", null)
+	if rt != null:
+		for sc in rt._deslizando.keys():
+			if is_instance_valid(sc) and raiz.is_ancestor_of(sc):
+				rt._deslizando.erase(sc)
 
 # Menu aquecido atrás da capa (frente de desempenho, ronda de 25/11: no Note 10 Lite a primeira vez que a aba Clã abriu
 # levou 6,8 s num quadro só, com 360 pipelines montadas de uma vez; no Poco até 236 ms). A placa monta os shaders de cada
@@ -1426,7 +1483,7 @@ func _process(dt: float) -> void:
 		Engine.get_meta("lentidao").ev("menu", t0_parte)
 
 func _process_parte(dt: float) -> void:
-	if not aberto():
+	if not aberto() or (esquerda != null and not esquerda.visible): # aba Clã: o boneco nem aparece (parte 55)
 		return
 	if boneco:
 		boneco.rotation.y = lerp_angle(boneco.rotation.y, giro, min(1.0, dt * 10.0))
@@ -1464,8 +1521,16 @@ func atualizar() -> void:
 			ferramentas_bolsa.remove_child(c)
 			c.queue_free()
 		_chave_ferramentas = []
-	if esquerda != null:
+	if esquerda != null and esquerda.visible != (not (aba in ABAS_CLA)):
 		esquerda.visible = not (aba in ABAS_CLA)
+		# FPS parte 55: a coluna da direita muda de largura. A arrumação vai de cima para baixo antes do conteúdo novo;
+		# sem isto o conteúdo era arrumado (e cada texto quebrado em linhas) na largura velha e de novo na nova (Clã vindo
+		# de outra aba: +14 ms no PC no quadro seguinte). Na main isso só não acontecia ao abrir: a raiz que aparecia
+		# pedia a arrumação de tudo, na ordem.
+		var fundo_rol := rolagem.get_parent()
+		for c in [esquerda.get_parent(), fundo_rol.get_parent(), fundo_rol, rolagem, conteudo]:
+			(c as Container).queue_sort()
+		_boneco_desenho()
 	var grupo: Array = _abas_rec() if vr else (ABAS_BOLSA if aba in ABAS_BOLSA else (ABAS_MISSOES if aba in ABAS_MISSOES else (ABAS_CLA if aba in ABAS_CLA else ABAS_PERSONAGEM)))
 	for k in botoes_aba:
 		_estilo_se_mudou(botoes_aba[k], k == aba)
@@ -1870,7 +1935,7 @@ func fechar_sair_dg() -> void:
 	if _sair_j:
 		_sair_j.queue_free()
 		_sair_j = null
-		m.hud.bloqueado = raiz != null and raiz.visible
+		m.hud.bloqueado = aberto()
 
 func sair_dg_confirmar() -> void: # o "Sair da dungeon" da pergunta: só aqui o pedido vai ao servidor
 	fechar_sair_dg()
@@ -1915,7 +1980,7 @@ func fechar_selo() -> void:
 	if _selo_j:
 		_selo_j.queue_free()
 		_selo_j = null
-		m.hud.bloqueado = raiz != null and raiz.visible
+		m.hud.bloqueado = aberto()
 
 func perguntar_selo(cs) -> void:
 	var D: Dictionary = cs.dg_sel if not cs.dg_sel.is_empty() else m.terreno.dungeon_do_tunel(str(cs.id) if not cs.dungeon else "")

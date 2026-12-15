@@ -28,6 +28,9 @@ func foto(nome: String) -> void:
 	root.get_texture().get_image().save_png(fotos + "/" + nome + ".png")
 
 func _visivel(c: CanvasItem) -> bool:
+	# o menu fechado continua visível para o Godot e só sai do desenho (menu.gd, FPS parte 55): fechado não entra
+	if m != null and m.menu != null and c == m.menu.raiz and not m.menu.aberto():
+		return false
 	return c.is_visible_in_tree()
 
 func _mostrado(n: Node) -> Array:

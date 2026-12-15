@@ -96,7 +96,7 @@ func reabrir(id: String, D: Dictionary, quando: String) -> void:
 	for c in lista:
 		if c != null and c.selo_perto:
 			print("  selo perto: ", c.id, " dist ", c._distancia(m.heroi.position), " aberto ", m.mov.selo_aberto)
-	if m.menu.raiz.visible:
+	if m.menu.aberto():
 		m.menu.fechar()
 	await toque_no_selo()
 	var j = m.menu._selo_j
@@ -161,7 +161,7 @@ func _initialize() -> void:
 				break
 		ok(viu, "%s: na frente do selo o botão do selo aparece" % id)
 		await esperar(150) # o aviso de "saiu da área inicial" do teleporte some antes da foto
-		if m.menu.raiz.visible: # janela que abriu sozinha (ex.: "Funde o seu clã") não entra na foto
+		if m.menu.aberto(): # janela que abriu sozinha (ex.: "Funde o seu clã") não entra na foto
 			m.menu.fechar()
 		await toque_no_selo()
 		var j: Control = m.menu._selo_j
