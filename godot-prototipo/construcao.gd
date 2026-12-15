@@ -5748,8 +5748,42 @@ func organizar_mochila_bau() -> void:
 	if m.on():
 		m.rede("item", {"acao": "organizar"})
 
+# FPS parte 53 (registro do Poco do André, apps 4966 e 4968: o Baú do Clã levava 107 a 175 ms para abrir e a fornalha 79 a
+# 168 ms; no PC, com 120 lugares no baú e 50 do Baú do Clã na fornalha, 66 e 126 ms, e a janela inteira era feita de novo
+# também a cada guardar, tirar ou pôr): as células das grades do baú, da mochila do baú e da fornalha/fogão ficam de uma
+# montagem para a outra, também com a janela fechada. Cada célula só é feita de novo quando muda a chave dela (o que ela
+# mostra, menu.gd chave_da_peca, e o que o toque dela leva); a que fica é igual, nó por nó, à que seria feita agora. Na
+# fornalha isso pesa mais: a estrelinha ★ das células do Baú do Clã não existe na fonte do jogo e o Godot procura outra
+# fonte no sistema toda vez que ela entra na tela (~2 ms por célula no PC).
+var _chaves_grade := {} # GridContainer -> as chaves das células que estão nela, na ordem
+func _celulas(g: GridContainer, lista: Array) -> void: # lista: [[chave, fazer: Callable que devolve a célula], ...] na ordem da tela
+	var antes: Array = _chaves_grade.get(g, [])
+	var velhas := {} # chave -> a célula que está na grade com ela
+	var filhos := g.get_children()
+	if filhos.size() == antes.size():
+		for j in filhos.size():
+			velhas[antes[j]] = filhos[j]
+	var ficam := {}
+	var chaves := []
+	for p in lista.size():
+		var ch: Array = lista[p][0]
+		var c = velhas.get(ch)
+		if c == null or ficam.has(c):
+			c = lista[p][1].call()
+			g.add_child(c)
+		ficam[c] = true
+		if c.get_index() != p:
+			g.move_child(c, p)
+		chaves.append(ch)
+	for c in filhos:
+		if not ficam.has(c):
+			g.remove_child(c)
+			c.queue_free()
+	_chaves_grade[g] = chaves
+
+var _bau_moch: Array = [] # a mochila da última montagem do baú (o toque numa célula da mochila conta as pilhas nela)
 func _montar_bau() -> void:
-	for g in [grade_bau, grade_mochila, tipos_bau, tipos_mochila]:
+	for g in [tipos_bau, tipos_mochila]:
 		for n in g.get_children():
 			n.queue_free()
 	# o mesmo filtro da mochila, venda e troca (menu.gd botoes_ver) + "Tirar tudo" / "Guardar tudo" do que aparece
@@ -5784,6 +5818,7 @@ func _montar_bau() -> void:
 	bt_melhorar.visible = bau_prox != null
 	bt_mudar_bau.visible = bau_cla and m.base_cla != null and m.base_cla.bau_perto()
 	bt_nome_bau.visible = not bau_cla
+	var lista := []
 	for i in bau_slots:
 		var it = bau_itens[i] if i < bau_itens.size() else null
 		if it != null:
@@ -5793,21 +5828,25 @@ func _montar_bau() -> void:
 		var fn := func():
 			if not _bau_arrastou: # pilha: Tudo ou quantos (menu.gd pedir_qtd, André 2026-11-17)
 				m.menu.pedir_qtd(it, m.menu.total_igual(bau_itens, i), "Tirar", func(n: int): _rede_bau({"acao": "tirar", "i": i, "n": n}))
-		grade_bau.add_child(m.menu.celula(it, false, fn if it != null else func(): pass, 56))
+		lista.append([["bau", i] + m.menu.chave_da_peca(it), func(): return m.menu.celula(it, false, fn if it != null else func(): pass, 56)])
+	_celulas(grade_bau, lista)
 	txt_bau.text = Idioma.frase("%s · %d/%d" % ["Baú do Clã" if bau_cla else (bau_nome if bau_nome != "" else Idioma.t("Baú")), cheios, bau_slots])
 	if linha_cofre != null:
 		linha_cofre.visible = bau_cla
 		txt_cofre.text = Idioma.frase("Cofre do clã") + ": " + str(bau_cofre)
 		txt_inv.text = Idioma.frase("Inventário") + ": " + str(int(m.P.prog.get("ouro", 0)))
-	var moch: Array = m.P.prog.get("mochila", [])
+	_bau_moch = m.P.prog.get("mochila", [])
+	var moch: Array = _bau_moch
+	lista = []
 	for i in moch.size():
 		var it = moch[i]
 		if it == null or not m.menu.aparece(it):
 			continue
 		var fn := func():
 			if not _bau_arrastou: # pilha: Tudo ou quantos (menu.gd pedir_qtd, André 2026-11-17)
-				m.menu.pedir_qtd(it, m.menu.total_igual(moch, i), "Guardar", func(n: int): _rede_bau({"acao": "guardar", "i": i, "n": n}))
-		grade_mochila.add_child(m.menu.celula(it, false, fn, 56))
+				m.menu.pedir_qtd(it, m.menu.total_igual(_bau_moch, i), "Guardar", func(n: int): _rede_bau({"acao": "guardar", "i": i, "n": n}))
+		lista.append([["moch", i] + m.menu.chave_da_peca(it), func(): return m.menu.celula(it, false, fn, 56)])
+	_celulas(grade_mochila, lista)
 
 # ---------- tocar numa estação (André 2026-11-07): o herói vai andando até o lado dela e só aí abre ----------
 # "Não abrir o baú a 5 metros de distância, fica feio." Ao lado (COLADO da borda da peça, sem parede no meio) abre na
@@ -6310,8 +6349,7 @@ func _montar_forno() -> void:
 			b.get_parent().remove_child(b)
 	for n in caixa_forno.get_children():
 		n.queue_free()
-	for n in grade_forno.get_children():
-		n.queue_free()
+	# as células da grade (mochila e Baú do Clã) ficam: _celulas no fim refaz só as que mudaram (FPS parte 53)
 	if forno_tipo == "fogao":
 		_montar_fogao()
 		return
@@ -6362,6 +6400,7 @@ func _montar_forno() -> void:
 		t = Idioma.frase("Parada.")
 	txt_forno.text = t # a frase já saiu traduzida (inglês)
 	# mochila: só o que entra na fornalha
+	var lista := []
 	var moch: Array = m.P.prog.get("mochila", [])
 	for i in moch.size():
 		var it = moch[i]
@@ -6385,9 +6424,10 @@ func _montar_forno() -> void:
 			if not _bau_arrastou:
 				forno_alvo = lugar # o lugar onde foi fica selecionado
 				_por_forno(it, lugar, i)
-		var cel: Button = m.menu.celula(it, false, fn, 56)
-		cel.set_meta("guia_i", i) # guia.gd: o lugar da mochila (lenha, minério...)
-		grade_forno.add_child(cel)
+		lista.append([["forno", i, lugar] + m.menu.chave_da_peca(it), func():
+			var cel: Button = m.menu.celula(it, false, fn, 56)
+			cel.set_meta("guia_i", i) # guia.gd: o lugar da mochila (lenha, minério...)
+			return cel])
 	_celulas_bau_cla(func(k: String) -> Array: # Baú do Clã ao alcance (André 2026-11-29)
 		var onde: Array = []
 		if comb.has(k):
@@ -6396,11 +6436,13 @@ func _montar_forno() -> void:
 			onde.append("ent")
 		if ent2k.has(k):
 			onde.append("ent2")
-		return onde)
+		return onde, lista)
+	_celulas(grade_forno, lista)
 
 # o que o Baú do Clã tem e serve na fornalha ou no fogão (o servidor manda em forno.bm = [[lugar no baú, k, n]] só quando a mesa é do clã)
-# vai na mesma grade da mochila, com uma estrelinha de ouro no canto para distinguir. onde_serve(k) -> lugares onde o item pode ir
-func _celulas_bau_cla(onde_serve: Callable) -> void:
+# vai na mesma grade da mochila, com uma estrelinha de ouro no canto para distinguir. onde_serve(k) -> lugares onde o item pode ir;
+# as células entram em lista ([chave, fazer], FPS parte 53), que o _celulas põe na grade
+func _celulas_bau_cla(onde_serve: Callable, lista: Array) -> void:
 	for b in forno.get("bm", []):
 		var ci := int(b[0])
 		var k := str(b[1])
@@ -6413,14 +6455,15 @@ func _celulas_bau_cla(onde_serve: Callable) -> void:
 			if not _bau_arrastou:
 				forno_alvo = lugar
 				_por_forno(it, lugar, -1, true, ci)
-		var cel: Button = m.menu.celula(it, false, fn, 56)
-		cel.tooltip_text = "Baú do Clã"
-		var estrela := Menu.rotulo("★", 14, Menu.OURO)
-		estrela.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		estrela.position = Vector2(3, 0)
-		estrela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cel.add_child(estrela)
-		grade_forno.add_child(cel)
+		lista.append([["cla", ci, lugar] + m.menu.chave_da_peca(it), func():
+			var cel: Button = m.menu.celula(it, false, fn, 56)
+			cel.tooltip_text = "Baú do Clã"
+			var estrela := Menu.rotulo("★", 14, Menu.OURO)
+			estrela.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			estrela.position = Vector2(3, 0)
+			estrela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cel.add_child(estrela)
+			return cel])
 
 # pôr na fornalha ou no fogão (André 2026-11-17 e 2026-12-01: "mesmo padrão dos outros: toco e escolho quanto vai, 50, 200, setinha"):
 # pilha abre a janelinha do menu.gd (pedir_qtd) com o máximo que cabe no lugar; cheio ou um só vai direto (o servidor avisa se não couber)
@@ -6559,6 +6602,7 @@ func _montar_fogao() -> void:
 	# mochila: só o que vai no fogo, e só com o combustível escolhido
 	txt_moch_forno.visible = na_lenha
 	grade_forno.get_parent().get_parent().visible = na_lenha
+	var lista := []
 	var moch: Array = m.P.prog.get("mochila", [])
 	for i in moch.size():
 		var it = moch[i]
@@ -6567,9 +6611,10 @@ func _montar_fogao() -> void:
 		var fn := func():
 			if not _bau_arrastou:
 				_por_forno(it, "comb", i)
-		grade_forno.add_child(m.menu.celula(it, false, fn, 56))
+		lista.append([["fogao", i] + m.menu.chave_da_peca(it), func(): return m.menu.celula(it, false, fn, 56)])
 	if na_lenha: # Baú do Clã ao alcance (André 2026-11-29): a lenha e o carvão dele também vão no fogo
-		_celulas_bau_cla(func(k: String) -> Array: return ["comb"] if comb.has(k) else [])
+		_celulas_bau_cla(func(k: String) -> Array: return ["comb"] if comb.has(k) else [], lista)
+	_celulas(grade_forno, lista) # FPS parte 53: só as células que mudaram
 	# os pratos na hora (aba Criar, como antes) continuam aqui
 	var na_hora := _botao("Cozinhar na hora (aba Criar)", func():
 		fechar_forno()

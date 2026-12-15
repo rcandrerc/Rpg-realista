@@ -6033,19 +6033,26 @@ func celula_mochila(i: int, compra: bool) -> Button:
 
 # FPS parte 49: tudo o que a célula i da mochila mostra (celula_mochila, celula, seta_comparar, _marca_durabilidade,
 # moldurar e barra_agua leem só isto). Chave igual à da célula que está na grade = a célula feita agora sairia igual.
-# Quem fizer a célula mostrar mais alguma coisa põe essa coisa aqui também.
+# Quem fizer a célula mostrar mais alguma coisa põe essa coisa aqui também (o que vem da peça vai em chave_da_peca).
 func _chave_celula(i: int) -> Array:
-	var P = P_menu
-	var it = P.prog.mochila[i]
+	var it = P_menu.prog.mochila[i]
 	var marcada: bool = marcados.has(i) or marc_conserto.has("i:%d" % i)
-	var k := [i, i == sel_mochila or marcada, marcada, Idioma.atual]
+	var k := [i, i == sel_mochila or marcada, marcada]
+	k.append_array(chave_da_peca(it))
+	if it != null and not marcada:
+		k.append(_seta_dados(it))
+	return k
+
+# FPS partes 49 e 53: tudo o que celula() mostra da peça it (ícone, cor, número, durabilidade e "QUEBRADA" na língua do
+# jogo, cadeado, reforço, água do regador). A mochila do menu e as grades do baú e da fornalha (construcao.gd) só fazem
+# a célula de novo quando esta chave muda: quem fizer a célula mostrar mais alguma coisa da peça põe essa coisa aqui.
+func chave_da_peca(it) -> Array:
 	if it == null:
-		return k
-	k.append_array([(it as Dictionary).duplicate(true), P.cor_item(it), P.icone_item(it), P.eh_equip(it), P.durab(it), int(P.morte_dados().durMax), P.quebrado(it)])
+		return [null, Idioma.atual]
+	var P = P_menu
+	var k := [(it as Dictionary).duplicate(true), P.cor_item(it), P.icone_item(it), P.eh_equip(it), P.durab(it), int(P.morte_dados().durMax), P.quebrado(it), Idioma.atual]
 	if it.k == "regador":
 		k.append(P.agua_frac())
-	if not marcada:
-		k.append(_seta_dados(it))
 	return k
 
 # FPS parte 51: o cartão deitado embaixo da grade (detalhe compacto) da peça it; o que estava lá volta para o fim do
