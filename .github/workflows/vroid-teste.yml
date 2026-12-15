@@ -1,0 +1,40 @@
+# Teste (André 2026-12-15): o VRoid Studio abre numa máquina Windows do GitHub, sem placa de vídeo? Só fotos da tela.
+name: VRoid teste
+on:
+  push:
+    branches: [claude/vroid-teste]
+jobs:
+  abrir:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar e instalar
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://download.vroid.com/dist/JJz6DYf3Yh/VRoidStudio-v2.17.1-win.exe -OutFile vroid.exe
+          (Get-Item vroid.exe).Length
+          $p = Start-Process .\vroid.exe -ArgumentList '/S','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+          $p | Wait-Process -Timeout 600
+          Get-ChildItem -Path "C:\Program Files","C:\Program Files (x86)","$env:LOCALAPPDATA\Programs" -Recurse -Filter "VRoid*.exe" -ErrorAction SilentlyContinue | Select-Object FullName
+      - name: Abrir e fotografar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory fotos | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Foto($n) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("fotos\$n.png")
+          }
+          $exe = Get-ChildItem -Path "C:\Program Files","C:\Program Files (x86)","$env:LOCALAPPDATA\Programs" -Recurse -Filter "VRoidStudio.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          $exe.FullName
+          $p = Start-Process $exe.FullName -PassThru
+          foreach ($t in 20, 40, 70, 120) { Start-Sleep 20; Foto "t$t"; "vivo: " + (-not $p.HasExited) }
+          Get-ChildItem "$env:USERPROFILE\AppData\LocalLow" -Recurse -Filter "Player*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName fotos\ ; Get-Content $_.FullName -Tail 40 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos
+          path: fotos
