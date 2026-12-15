@@ -1,0 +1,5 @@
+name: VRoid remoto (laço)
+description: Lê pedidos do ramo claude/vroid-cmd e devolve a tela como artefato.
+runs:
+  using: node24
+  main: index.js

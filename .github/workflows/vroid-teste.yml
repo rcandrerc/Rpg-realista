@@ -1,5 +1,5 @@
 # VRoid Studio numa máquina Windows do GitHub, com a tela controlada pelo Claude (André 2026-12-15, varredura de
-# olhos, bocas, formatos e roupas do VRoid). Ver ferramentas/vroid-remoto/servidor.py. Sem permissão de escrita.
+# olhos, bocas, formatos e roupas do VRoid). Ver ferramentas/vroid-remoto/acao/index.js. Sem permissão de escrita.
 name: VRoid remoto
 on:
   push:
@@ -21,41 +21,12 @@ jobs:
           $p | Wait-Process -Timeout 600
           New-Item -ItemType Directory -Force "$env:USERPROFILE\AppData\LocalLow\pixiv\VRoid Studio\preferences" | Out-Null
           pip install --quiet pyautogui pillow
-          Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile cloudflared.exe
-      - name: Abrir a tela remota
+      - name: Preparar o laço
         shell: pwsh
         run: |
-          $b = New-Object byte[] 24; [System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
-          $chave = [Convert]::ToHexString($b).ToLower()
-          $rsa = [System.Security.Cryptography.RSA]::Create()
-          $pub = @'
-          -----BEGIN PUBLIC KEY-----
-          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjquv4NpfpCzg1z2xYD0V
-          IVtjnYdBADP18dE/u5cttpZUOkHYoSPn7aVnwZnfeDIW2kOfbWlVkXAvn85+oGDL
-          Pd2NXUnjfl6Jwg2gSoSlit3Z9dQ4vfivb/Oa+msbrLnuE47yhpbWNHnOSgUQXIxM
-          O7eu0MIljCl2N8Xa4RDCqAanz/blK/MabW9M7YtAgeRtbDXa4dW9h+FdfeqtNED8
-          +tDmd/hcXuEdDJz66r5ZEisjCdJ7nGANe2fp8IncEj/+hq/ZLS0/sALqvg/2Cz7q
-          pSaafuv+mZO012P2gLq6hJ7G/sAOZg/OdRETesi+Yf9098y3dXIDjIsEBOfzYBDU
-          7wIDAQAB
-          -----END PUBLIC KEY-----
-          '@
-          $rsa.ImportFromPem($pub)
-          $cif = $rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($chave), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
-          "CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif) | Out-File -Encoding ascii info.txt
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
-          Start-Process $exe.FullName
-          Start-Process .\cloudflared.exe -ArgumentList 'tunnel','--url','http://127.0.0.1:8765','--no-autoupdate' -RedirectStandardError tunel.txt
-          Set-Content chave.txt $chave
-          Start-Sleep 20
-          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "TUNEL=" + $_.Matches[0].Value } | Out-File -Append -Encoding ascii info.txt
-          Get-Content info.txt | Select-String TUNEL
-      - uses: actions/upload-artifact@v4
-        with:
-          name: info
-          path: info.txt
-          retention-days: 1
-      - name: Manter a tela aberta
-        shell: pwsh
-        run: |
-          Get-Process cloudflared, VRoidStudio -ErrorAction SilentlyContinue | Select-Object Name, Id
-          python ferramentas\vroid-remoto\servidor.py (Get-Content chave.txt)
+          "VROID_EXE=" + $exe.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          cd ferramentas\vroid-remoto\acao
+          npm install --silent --no-audit --no-fund @actions/artifact@2.3.2
+      - name: Tela remota
+        uses: ./ferramentas/vroid-remoto/acao
