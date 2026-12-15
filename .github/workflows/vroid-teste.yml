@@ -29,10 +29,15 @@ jobs:
           $rsa = [System.Security.Cryptography.RSA]::Create()
           $rsa.ImportFromPem((Get-Content ferramentas\vroid-remoto\chave-publica.pem -Raw))
           $cif = $rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($chave), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
-          "CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif)
+          "::notice::CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif)
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
           Start-Process $exe.FullName
           Start-Process .\cloudflared.exe -ArgumentList 'tunnel','--url','http://127.0.0.1:8765','--no-autoupdate' -RedirectStandardError tunel.txt
-          Start-Sleep 15
-          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "TUNEL=" + $_.Matches[0].Value }
-          python ferramentas\vroid-remoto\servidor.py $chave
+          Start-Process python -ArgumentList 'ferramentas\vroid-remoto\servidor.py',$chave -RedirectStandardError servidor-erro.txt
+          Start-Sleep 20
+          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "::notice::TUNEL=" + $_.Matches[0].Value }
+      - name: Manter a tela aberta
+        shell: pwsh
+        run: |
+          while (Get-Process python -ErrorAction SilentlyContinue) { Start-Sleep 10 }
+          Get-Content servidor-erro.txt -ErrorAction SilentlyContinue
