@@ -439,8 +439,9 @@ func _ready() -> void:
 	# parada (5,4 s de 12,6 s no robô). Agora nascem na fila (criar_aos_poucos), na frente dos monstros, atrás da capa e
 	# da janela "Entrar como…"; a capa só sai quando a fila acaba (online.gd), então ninguém vê a vila sem eles.
 	var fila_npcs: Array = []
+	npcs_pack = fichas_pack(mundo.get("npcs", []))
 	for n in mundo.get("npcs", []):
-		if n.get("vila") != null: # gente das mini vilas do mundo grande: o corpo só nasce de perto (npcs_das_vilas)
+		if npc_so_de_perto(n): # gente das mini vilas e mestres longe da vila inicial: o corpo só nasce de perto (npcs_das_vilas)
 			npcs_vila.append(n)
 			continue
 		fila_npcs.append(criar_npc.bind(MODELO_NPC.get(n.id, "vivi"), Vector3(float(n.x), 0, float(n.z)), str(n.nome).get_slice(",", 0), n))
@@ -4985,7 +4986,25 @@ func separar_inimigos() -> void:
 # passando de NPC_VILA_SAI m. Antes disso não pesa nada no celular (nem memória, nem carregar na abertura).
 const NPC_VILA_NASCE := 110.0
 const NPC_VILA_SAI := 170.0
-var npcs_vila: Array = [] # as fichas (mundo.json npcs com "vila")
+var npcs_vila: Array = [] # as fichas (mundo.json npcs com "vila" e os fixos longe da vila inicial, npc_so_de_perto)
+# Mundo por pedaços, parte 6 (2026-12-15, preparando o mapa 2x): NPC fixo a mais de NPC_FIXO_LONGE m da vila inicial (os
+# mestres de pack do mundo grande, de 173 m a 1,3 km) nasce como a gente das mini vilas: o corpo só existe perto do herói.
+# Antes os 11 nasciam todos na entrada, atrás da capa. Quem precisa deles de longe (lista de mercadores no mapa, preço em
+# cada mercador, de onde veio o pack) usa npcs_pack, as fichas, e não o corpo.
+const NPC_FIXO_LONGE := 160.0
+static func npc_so_de_perto(n: Dictionary) -> bool:
+	return n.get("vila") != null or Vector2(float(n.get("x", 0.0)), float(n.get("z", 0.0))).length() > NPC_FIXO_LONGE
+
+# os mercadores de pack, com ou sem corpo na cena: [{id, nome, funcao, info, x, z}] na ordem de mundo.json (a mesma em
+# que os corpos nasciam). x e z passam por um Vector3, como a posição do corpo: as contas dão o mesmo número de antes.
+var npcs_pack: Array = []
+static func fichas_pack(lista: Array) -> Array:
+	var r := []
+	for n in lista:
+		if n is Dictionary and str(n.get("funcao", "")) == "pack":
+			var p := Vector3(float(n.x), 0, float(n.z))
+			r.append({"id": str(n.get("id", "")), "nome": str(n.get("nome", "")), "funcao": "pack", "info": n, "x": p.x, "z": p.z})
+	return r
 const NPC_VILA_GUARDA := 16 # NPCs de vila que saíram de perto e ficam guardados escondidos (id -> ficha de npcs)
 var _npcs_vila_guardados := {}
 var _npc_vila_t := 0.0

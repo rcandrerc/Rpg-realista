@@ -80,6 +80,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/veios_perto.gd > /tmp/veios.log 2>&1 && ok=1 || ok=0
           grep -E "^(VEIOS_PERTO|FALTA|SOBROU|ESTADO)" /tmp/veios.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/veios.log; exit 1; }
+      - name: Mestres longe só nascem perto (lista de mercadores e preços iguais aos de antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/npcs_longe.gd > /tmp/npcs.log 2>&1 && ok=1 || ok=0
+          grep -E "^(NPCS_LONGE|FALHOU)" /tmp/npcs.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/npcs.log; exit 1; }
       - name: Guardas de malha prontas (versão confere com o desenho; cais, armazéns e minas da guarda iguais aos montados)
         run: |
           node ferramentas/testes/guarda-chao.mjs

@@ -1422,10 +1422,8 @@ func _atualizar_painel() -> void:
 func _onde(pk: Dictionary) -> String:
 	var melhor := "perto daqui"
 	var dm := 30.0
-	for n in m.npcs:
-		if n.funcao != "pack":
-			continue
-		var d := Vector2(n.no.position.x - float(pk.ox), n.no.position.z - float(pk.oz)).length()
+	for n in m.npcs_pack: # as fichas: o mestre longe não tem corpo na cena (main.npc_so_de_perto)
+		var d := Vector2(float(n.x) - float(pk.ox), float(n.z) - float(pk.oz)).length()
 		if d < dm:
 			dm = d
 			melhor = str(n.nome).get_slice(",", 0)
@@ -1578,11 +1576,11 @@ func destinos_mercador(n: Dictionary) -> Array:
 	var nx: float = n.no.position.x
 	var nz: float = n.no.position.z
 	var lista := []
-	for o in m.npcs:
-		if o.funcao != "pack" or o == n:
+	for o in m.npcs_pack: # as fichas: o mestre longe não tem corpo na cena (main.npc_so_de_perto)
+		if str(o.id) == str(n.get("id", "")):
 			continue
 		var qd := queda(str(o.id), k)
-		lista.append({"nome": str(o.nome).get_slice(",", 0), "valor": int(round(preco({"k": k, "ox": nx, "oz": nz}, o.no.position.x, o.no.position.z) * qd)), "queda": 1.0 - qd})
+		lista.append({"nome": str(o.nome).get_slice(",", 0), "valor": int(round(preco({"k": k, "ox": nx, "oz": nz}, float(o.x), float(o.z)) * qd)), "queda": 1.0 - qd})
 	lista.sort_custom(func(a, b): return a.valor > b.valor)
 	return lista
 

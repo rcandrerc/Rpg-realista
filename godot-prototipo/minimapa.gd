@@ -1163,11 +1163,9 @@ func mercadores_pack() -> Array:
 	var hp: Vector3 = m.heroi.position
 	var terra_h: int = T.terra_id(hp.x, hp.z) if T != null and not T.mundo_g.is_empty() else 0
 	var perto: float = float(m.transporte.PR.get("perto", 0.0))
-	for o in m.npcs:
-		if o.funcao != "pack" or not is_instance_valid(o.no):
-			continue
-		var x: float = o.no.position.x
-		var z: float = o.no.position.z
+	for o in m.npcs_pack: # as fichas: o mestre longe não tem corpo na cena (main.npc_so_de_perto)
+		var x: float = o.x
+		var z: float = o.z
 		var valor := 0
 		var n := 0
 		for pk in pks:
