@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "remoção do ganho de amizade (André 2026-12-14)",
+  "nota": "X1 (#1528): bot da arena usa a arena da partida, P.M.A (André 2026-12-15)",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "a05939bb31140d075e7bbe17f27b25299e944970985653d22c8767ceab204b8a",
+    "shared/amiga.js": "6d2bbfcee13856a7e3b1d128399a847f36b6776ded8b7d0c376bfd643b179d0a",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "97G539RCzeoV/oaZP8zV1zPCJoPoKNsNrSG0rZpn2hlN0qvR62CVvBy+m1u7xDEtnm6ivCzD2UbfrKmlDKDsDg==",
-  "assinaturaFuncoes": "Fv2JnPZb30fyjRtqG8PQFmxTZF7xZ7s5gA5elaPHJlG+U2LB3hH++xxFAoxxo2bGv4h4elOt2dvp6z9JUl/rDA=="
+  "assinatura": "TmTRNQKE1RpkU/3RClxQuzu7kckD6S7ZmezMQXhblYrayL1+yE7sWLMruh/HjeoWdDZuZ/bWlrRaX0zhl1oGCA==",
+  "assinaturaFuncoes": "Yzpw3FxHZ4WjovP9JXU7gIemJ6d3Cijbu3uDEm1ppRRu2zEy0jS8ht1SiEt9XIYOvOI80Pw20vpc3YKa+uZcBQ=="
 }
