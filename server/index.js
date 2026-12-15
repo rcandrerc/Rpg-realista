@@ -313,7 +313,7 @@ class SalaClareira extends Room {
     this.ouvir('comando', (c, m) => { if (m && typeof m.c === 'string' && m.c.length < 10) this.sim.comandoTime(c.sessionId, { c: m.c, para: texto(m.para) }); }); // comando rápido do time (André 2026-11-19)
     this.ouvir('aliados', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.aliados(c.sessionId, { acao: m.acao, cla: typeof m.cla === 'string' ? m.cla.slice(0, 20) : '' }); }); // aba Aliados (shared/reputacao.js)
     this.ouvir('time', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.time(c.sessionId, { acao: m.acao, com: texto(m.com) }); });
-    this.ouvir('pvp', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.arenaPvp(c.sessionId, { acao: m.acao, id: texto(m.id) }); }); // Arena PvP 3x3 (shared/arena.js, André 2026-11-21)
+    this.ouvir('pvp', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.arenaPvp(c.sessionId, { acao: m.acao, id: texto(m.id), modo: texto(m.modo) }); }); // Arena PvP 5x5 e X1 (modo, 2026-12-15) (shared/arena.js, André 2026-11-21)
     this.ouvir('duelo', (c, m) => { if (m && typeof m.acao === 'string' && m.acao.length < 10) this.sim.duelo(c.sessionId, { acao: m.acao, com: texto(m.com) }); }); // duelo (shared/duelo.js, André 2026-11-17)
     // amizade feita ou desfeita: grava na conta (as duas pontas); desfeita, avisa também as outras salas
     const idConta = (k) => (/^c\d+$/.test(k) ? Number(k.slice(1)) : null);
