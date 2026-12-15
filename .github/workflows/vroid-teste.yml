@@ -1,40 +1,38 @@
-# Teste (André 2026-12-15): o VRoid Studio abre numa máquina Windows do GitHub, sem placa de vídeo? Só fotos da tela.
-name: VRoid teste
+# VRoid Studio numa máquina Windows do GitHub, com a tela controlada pelo Claude (André 2026-12-15, varredura de
+# olhos, bocas, formatos e roupas do VRoid). Ver ferramentas/vroid-remoto/servidor.py. Sem permissão de escrita.
+name: VRoid remoto
 on:
   push:
     branches: [claude/vroid-teste]
+permissions: {}
 jobs:
-  abrir:
+  tela:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 350
     steps:
-      - name: Baixar e instalar
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalar VRoid Studio
         shell: pwsh
         run: |
           Invoke-WebRequest https://download.vroid.com/dist/JJz6DYf3Yh/VRoidStudio-v2.17.1-win.exe -OutFile vroid.exe
-          (Get-Item vroid.exe).Length
-          $p = Start-Process .\vroid.exe -ArgumentList '/S','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
-          $p | Wait-Process -Timeout 600
-          Get-ChildItem -Path "C:\Program Files","C:\Program Files (x86)","$env:LOCALAPPDATA\Programs" -Recurse -Filter "VRoid*.exe" -ErrorAction SilentlyContinue | Select-Object FullName
-      - name: Abrir e fotografar
+          Start-Process .\vroid.exe -ArgumentList '/S' -Wait
+          New-Item -ItemType Directory -Force "$env:USERPROFILE\AppData\LocalLow\pixiv\VRoid Studio\preferences" | Out-Null
+          pip install --quiet pyautogui pillow
+          Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile cloudflared.exe
+      - name: Abrir a tela remota
         shell: pwsh
         run: |
-          New-Item -ItemType Directory fotos | Out-Null
-          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          function Foto($n) {
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            $g = [System.Drawing.Graphics]::FromImage($bmp)
-            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $bmp.Save("fotos\$n.png")
-          }
-          $exe = Get-ChildItem -Path "C:\Program Files","C:\Program Files (x86)","$env:LOCALAPPDATA\Programs" -Recurse -Filter "VRoidStudio.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          $exe.FullName
-          $p = Start-Process $exe.FullName -PassThru
-          foreach ($t in 20, 40, 70, 120) { Start-Sleep 20; Foto "t$t"; "vivo: " + (-not $p.HasExited) }
-          Get-ChildItem "$env:USERPROFILE\AppData\LocalLow" -Recurse -Filter "Player*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName fotos\ ; Get-Content $_.FullName -Tail 40 }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: fotos
-          path: fotos
+          $b = New-Object byte[] 24; [System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
+          $chave = [Convert]::ToHexString($b).ToLower()
+          $rsa = [System.Security.Cryptography.RSA]::Create()
+          $rsa.ImportFromPem((Get-Content ferramentas\vroid-remoto\chave-publica.pem -Raw))
+          $cif = $rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($chave), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+          "CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif)
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
+          Start-Process $exe.FullName
+          Start-Process .\cloudflared.exe -ArgumentList 'tunnel','--url','http://127.0.0.1:8765','--no-autoupdate' -RedirectStandardError tunel.txt
+          Start-Sleep 15
+          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "TUNEL=" + $_.Matches[0].Value }
+          python ferramentas\vroid-remoto\servidor.py $chave
