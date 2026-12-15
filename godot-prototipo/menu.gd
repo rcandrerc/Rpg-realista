@@ -1437,10 +1437,15 @@ func atualizar() -> void:
 	bt_sair.text = Idioma.frase(_texto_sair())
 	if vr and not (aba in _abas_rec()):
 		aba = "status"
-	for c in ouro_esq.get_children():
-		ouro_esq.remove_child(c)
-		c.queue_free()
-	ouro_esq.add_child(linha_ouro(18))
+	# FPS parte 51: a linha do ouro só é feita de novo quando o ouro (ou a língua) muda; antes saía e entrava a cada
+	# aviso do servidor (uns 0,5 ms no PC, quase tudo para pôr as letras na tela)
+	var chave_ouro := [int(P.prog.ouro), Idioma.atual]
+	if ouro_esq.get_child_count() != 1 or chave_ouro != _chave_ouro:
+		for c in ouro_esq.get_children():
+			ouro_esq.remove_child(c)
+			c.queue_free()
+		ouro_esq.add_child(linha_ouro(18))
+		_chave_ouro = chave_ouro
 	for c in ferramentas_bolsa.get_children():
 		ferramentas_bolsa.remove_child(c)
 		c.queue_free()
@@ -1477,14 +1482,19 @@ func atualizar() -> void:
 	# FPS parte 49: a grade da página da mochila fica no conteúdo (montar_mochila põe de volta no lugar e refaz só as
 	# células que mudaram); se a mochila não usar, sai no fim como as outras
 	var guardada: GridContainer = _grade_mochila if aba == "mochila" and is_instance_valid(_grade_mochila) and _grade_mochila.get_parent() == conteudo else null
+	# FPS parte 51: o cartão da peça escolhida fica também (montar_mochila põe de volta se nada do que ele mostra mudou)
+	var cartao_guardado: Control = _cartao if aba == "mochila" and is_instance_valid(_cartao) and _cartao.get_parent() == conteudo else null
 	_grade_usada = false
+	_cartao_usado = false
 	for c in conteudo.get_children():
-		if c == guardada:
+		if c == guardada or c == cartao_guardado:
 			continue
 		conteudo.remove_child(c)
 		c.queue_free()
 	if guardada == null:
 		_grade_mochila = null
+	if cartao_guardado == null:
+		_cartao = null
 	if aba == "status":
 		montar_status()
 	elif aba == "mochila":
@@ -1523,6 +1533,10 @@ func atualizar() -> void:
 		conteudo.remove_child(guardada)
 		guardada.queue_free()
 		_grade_mochila = null
+	if cartao_guardado != null and not _cartao_usado: # a ficha fechou (ou vendendo, filtro...): sai como as outras
+		conteudo.remove_child(cartao_guardado)
+		cartao_guardado.queue_free()
+		_cartao = null
 	montar_janela()
 	await get_tree().process_frame
 	rolagem.scroll_vertical = y
@@ -5754,6 +5768,14 @@ const PAINEL_AO_LADO := false
 var _grade_mochila: GridContainer = null # a grade da página que está na tela
 var _chaves_mochila: Array = [] # a chave de cada célula dessa grade, na ordem
 var _grade_usada := false # montar_mochila pôs a grade guardada de volta neste atualizar
+# FPS parte 51: com uma peça escolhida, cada aviso do servidor também refazia o cartão dela embaixo da grade (~2 ms no
+# PC para montar e ~8 ms para pôr os 37 nós na tela, quase tudo letra). O cartão fica no conteúdo de um atualizar para o
+# outro e só é feito de novo quando muda alguma coisa que ele mostra (_chave_cartao). Quem fizer o cartão mostrar mais
+# alguma coisa põe essa coisa na chave também.
+var _cartao: Control = null # o cartão (ficha deitada) que está embaixo da grade
+var _cartao_chave: Array = [] # a chave desse cartão
+var _cartao_usado := false # montar_mochila pôs um cartão (o guardado ou um novo) neste atualizar
+var _chave_ouro: Array = [] # ouro e língua da linha do ouro que está ao lado do personagem
 func montar_mochila() -> void:
 	var P = P_menu
 	var cheios: int = P.prog.mochila.filter(func(x): return x != null).size()
@@ -5910,13 +5932,13 @@ func montar_mochila() -> void:
 		if PAINEL_AO_LADO:
 			mostrar_painel(detalhe(P.prog.mochila[sel_mochila], sel_mochila, ""))
 		else:
-			conteudo.add_child(detalhe(P.prog.mochila[sel_mochila], sel_mochila, "", true))
+			_por_cartao(P.prog.mochila[sel_mochila], sel_mochila, "")
 			return # a ficha ocupa o lugar do Conjunto (volta ao fechar a ficha)
 	elif sel_equip != "" and janela_lugar == "" and P.prog.equip.get(sel_equip) != null: # com a janela aberta, o cartão não repete o Tirar (direção de arte)
 		if PAINEL_AO_LADO:
 			mostrar_painel(detalhe(P.prog.equip[sel_equip], -1, sel_equip))
 		else:
-			conteudo.add_child(detalhe(P.prog.equip[sel_equip], -1, sel_equip, true))
+			_por_cartao(P.prog.equip[sel_equip], -1, sel_equip)
 			return
 	elif janela_lugar == "":
 		dica = ""
@@ -5959,6 +5981,51 @@ func _chave_celula(i: int) -> Array:
 		k.append(P.agua_frac())
 	if not marcada:
 		k.append(_seta_dados(it))
+	return k
+
+# FPS parte 51: o cartão deitado embaixo da grade (detalhe compacto) da peça it; o que estava lá volta para o fim do
+# conteúdo quando a chave é a mesma, senão sai e entra um novo
+func _por_cartao(it, i: int, lugar: String) -> void:
+	var chave := _chave_cartao(it, i, lugar)
+	if is_instance_valid(_cartao) and _cartao.get_parent() == conteudo and not _cartao.is_queued_for_deletion() and chave == _cartao_chave:
+		P_menu.veiculo_no_mundo(it) # o detalhe faria essa pergunta, que guarda a resposta e muda o ícone das células na vez seguinte
+		conteudo.move_child(_cartao, -1)
+	else:
+		if is_instance_valid(_cartao) and _cartao.get_parent() == conteudo:
+			conteudo.remove_child(_cartao)
+			_cartao.queue_free()
+		_cartao = detalhe(it, i, lugar, true)
+		_cartao_chave = chave
+		conteudo.add_child(_cartao)
+	_cartao_usado = true
+
+# FPS parte 51: tudo o que o cartão da peça it mostra (detalhe compacto e o que ele chama: celula, lista_conjunto,
+# linha_reforco, diferenca, botao_acao, _limpar_botoes leem só isto). Chave igual = o cartão feito agora sairia igual.
+func _chave_cartao(it, i: int, lugar: String) -> Array:
+	var P = P_menu
+	var compra: bool = m.perto_de_quem_compra()
+	var k := [i, lugar, (it as Dictionary).duplicate(true), Idioma.atual, vendo_recruta(), compra, P.cor_item(it), P.icone_item(it),
+		P.nome_item(it), P.texto_item(it), P.eh_equip(it), P.eh_mat(it), P.durab(it), int(P.morte_dados().durMax),
+		P.custo_conserto(it), P.quebrado(it), P.reforco_ok(it), P.reforco_max(it), it in P.prog.equip.values()]
+	if P.eh_equip(it):
+		k.append(P.pecas_conjunto())
+		if lugar == "": # comparação com a peça vestida no mesmo lugar
+			var atual = P.prog.equip.get(P.dados.itens[it.k].lugar)
+			k.append((atual as Dictionary).duplicate(true) if atual is Dictionary else atual)
+			k.append(P.nome_item(atual) if atual != null else "")
+	elif it.k == "tomo":
+		k.append(str(P.habs[it.h].nome))
+	if it.k == "regador":
+		k.append(P.agua_frac())
+	if i >= 0 and compra: # Vender: pilha (quantos iguais) e preço
+		k.append_array([total_igual(P.prog.mochila, i), P.preco_venda(it)])
+	# o veículo no mundo (Guardar, travado): perguntar guarda a resposta em carrinho_fora/navio_fora, que mudam o ícone;
+	# o detalhe pergunta depois de ler o ícone, então aqui a resposta entra na chave e o que estava guardado volta
+	var cf: bool = Progresso.carrinho_fora
+	var nf: bool = Progresso.navio_fora
+	k.append(P.veiculo_no_mundo(it))
+	Progresso.carrinho_fora = cf
+	Progresso.navio_fora = nf
 	return k
 
 # André 2026-11-12: setinha no canto da peça da bag: verde ▲ = melhor que a vestida, vermelha ▼ = pior,
