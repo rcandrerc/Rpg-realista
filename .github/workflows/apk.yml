@@ -555,10 +555,29 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ALIAS" >> $GITHUB_ENV
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$SENHA" >> $GITHUB_ENV
       - *passo12
+      # 15/12: 5 APKs da main caíram em 14-15/12 com "Received status code 429 from server: Too Many Requests" do
+      # repo.maven.apache.org (o Gradle baixava tudo do zero a cada build, numa máquina do GitHub de IP compartilhado).
+      # Agora as dependências do Gradle ficam no cache entre builds e, se o Maven ainda recusar, tenta de novo 1 vez.
+      - name: Dependências do Gradle (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ env.GODOT }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
       - name: Exportar o APK
         working-directory: godot-prototipo
         run: |
-          $GODOT_BIN --headless --install-android-build-template --export-release Android $GITHUB_WORKSPACE/rpg-realista.apk
+          set -o pipefail; rm -f $GITHUB_WORKSPACE/rpg-realista.apk
+          if ! $GODOT_BIN --headless --install-android-build-template --export-release Android $GITHUB_WORKSPACE/rpg-realista.apk 2>&1 | tee /tmp/export-apk.log; then
+            if grep -q "status code 429" /tmp/export-apk.log; then
+              echo "::warning::Maven Central recusou downloads (429); tentando de novo em 90 s"; sleep 90
+              $GODOT_BIN --headless --export-release Android $GITHUB_WORKSPACE/rpg-realista.apk
+            else
+              exit 1
+            fi
+          fi
           ls -la $GITHUB_WORKSPACE/rpg-realista.apk
           # SHA-1 da assinatura (o login Google exige 08:B6:1B:...:0D:CC, a chave oficial)
           $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs $GITHUB_WORKSPACE/rpg-realista.apk | grep -i "SHA-1"
