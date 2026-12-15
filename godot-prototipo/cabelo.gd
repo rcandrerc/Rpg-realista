@@ -80,3 +80,78 @@ static func preparar(no: Node3D) -> void:
 	for mi: MeshInstance3D in novas:
 		_copias[mi.mesh.get_instance_id()] = novas[mi]
 		mi.mesh = novas[mi]
+
+# Balanço do cabelo (André 2026-12-15, "o cabelo dele balança"): sem ossos de mola (o penteado de outro modelo vem preso
+# na cabeça), as pontas ficam para trás quando a cabeça acelera e voltam numa mola amortecida. Uma conta por corpo e
+# um recado ao desenho por malha de cabelo por quadro, só nos corpos perto da câmera (o resto fica parado).
+const PERTO := 12.0 # m da câmera
+const MOLA := 60.0
+const FREIO := 7.0
+const EMPURRA := 0.035 # quanto a aceleração da cabeça empurra as pontas
+const MAXIMO := 0.09 # m
+
+static func balancar(no: Node3D) -> void:
+	if no.get_node_or_null("BalancoCabelo") == null:
+		var b := Balanco.new()
+		b.name = "BalancoCabelo"
+		no.add_child(b)
+
+class Balanco extends Node:
+	var _esq: Skeleton3D
+	var _cab := -1
+	var _pos := Vector3.ZERO
+	var _vel := Vector3.ZERO
+	var _off := Vector3.ZERO
+	var _voff := Vector3.ZERO
+	var _primeiro := true
+	var _parado := true
+	var _t := 0.0
+	var _malhas: Array = [] # malhas de cabelo do corpo (refeitas a cada meio segundo: o penteado pode trocar)
+	var _busca := 0.0
+
+	func _process(dt: float) -> void:
+		var no := get_parent() as Node3D
+		if no == null or dt <= 0.0:
+			return
+		if _esq == null or not is_instance_valid(_esq):
+			_esq = Penteado._esqueleto(no)
+			_cab = _esq.find_bone("J_Bip_C_Head") if _esq else -1
+			if _cab < 0:
+				return
+		var cam := get_viewport().get_camera_3d()
+		var p: Vector3 = (_esq.global_transform * _esq.get_bone_global_pose(_cab)).origin
+		if not no.is_visible_in_tree() or cam == null or cam.global_position.distance_to(p) > PERTO:
+			if not _parado:
+				_aplicar(no, Vector3.ZERO)
+				_parado = true
+			_primeiro = true
+			return
+		dt = minf(dt, 0.05)
+		var v := (p - _pos) / dt
+		if _primeiro:
+			v = Vector3.ZERO
+			_primeiro = false
+		var a := (v - _vel) / dt
+		_pos = p
+		_vel = v
+		_t += dt
+		# a ponta é puxada para o lado contrário da aceleração e volta na mola; um vento fraquinho parado
+		var vento := Vector3(sin(_t * 1.3), 0.0, cos(_t * 0.9)) * 0.004
+		_voff += (-_off * MOLA - _voff * FREIO - a.limit_length(40.0) * EMPURRA) * dt
+		_off += _voff * dt
+		_off.y = minf(_off.y, 0.02) # cabelo não sobe muito
+		_off = _off.limit_length(MAXIMO)
+		_aplicar(no, _off + vento)
+		_parado = false
+
+	func _aplicar(no: Node3D, o: Vector3) -> void:
+		_busca -= get_process_delta_time()
+		if _busca <= 0.0:
+			_busca = 0.5
+			_malhas.clear()
+			for mi in no.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh is ArrayMesh and mi.mesh.has_meta("pontas") and mi.visible:
+					_malhas.append(mi)
+		for mi: MeshInstance3D in _malhas:
+			if is_instance_valid(mi):
+				mi.set_instance_shader_parameter("balanco", mi.global_transform.basis.inverse() * o)

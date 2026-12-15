@@ -119,6 +119,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		preload("res://penteado.gd").aplicar_sem_esperar(no, a.get("penteado"))
 	if CABELO_NOVO:
 		preload("res://cabelo.gd").preparar(no) # o cabelo do próprio corpo ganha a cor das pontas
+		preload("res://cabelo.gd").balancar(no) # e as pontas balançam quando a cabeça mexe
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
 		if malha == null:
@@ -379,9 +380,11 @@ uniform float tinta_liga = 0.0;
 uniform vec3 ponta_cor = vec3(1.0);
 uniform float ponta_liga = 0.0;
 uniform float anel = 0.55;
+instance uniform vec3 balanco = vec3(0.0); // cabelo.gd Balanco: quanto as pontas ficam para trás (espaço da malha)
 %s
 void vertex() {
 	UV = UV * uv1_scale.xy + uv1_offset.xy;
+	VERTEX += balanco * (COLOR.r * COLOR.r); // a raiz fica, a ponta balança
 }
 void fragment() {
 	vec4 t = texture(texture_albedo, UV);

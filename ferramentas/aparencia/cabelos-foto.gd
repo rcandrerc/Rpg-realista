@@ -85,6 +85,18 @@ func _initialize() -> void:
 			fundo.global_position = c + Vector3(0, 0, -10)
 			await esperar(2)
 			await foto("%s-%s" % [nome, ang[1]])
+		if OS.get_environment("FOTO_BALANCO") != "":
+			# balanço (cabelo.gd): o corpo de costas anda rápido para o lado e para; fotos durante a freada
+			no.rotation.y = PI / 2
+			cam.global_position = cab + Vector3(0, 0.02, 2.8)
+			cam.look_at(cab + Vector3(0, -0.1, 0))
+			for i in 12:
+				no.position.x += 0.06
+				cam.global_position.x += 0.06
+				await esperar(1)
+			for i in 6:
+				await esperar(1)
+				await foto("%s-mexe%d" % [nome, i])
 		no.queue_free()
 		await esperar(3)
 	quit()
