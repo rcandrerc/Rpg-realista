@@ -213,7 +213,7 @@ func _para_processo(n: Node) -> bool:
 	if n == m.mato or n == m.vilas_mundo or n == m.cenario or n == m.relevo or n == m.construcao or n == m.base_cla:
 		return true
 	var s = n.get_script()
-	return s != null and str(s.resource_path).get_file() in ["mundo_terreno.gd", "pedras_encosta.gd"]
+	return s != null and str(s.resource_path).get_file() in ["mundo_terreno.gd", "pedras_encosta.gd", "mata_perto.gd"]
 
 func _esconder() -> void:
 	ativo = true

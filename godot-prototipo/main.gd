@@ -1217,6 +1217,8 @@ const MATA_FADE := 0.15 # s para a árvore inteira sumir (ou voltar) quando tapa
 var arvores_mata := {} # posição -> {t: Transform3D, tronco: [MultiMesh, i], copa: [MultiMesh, i, cor], s}
 var _sumindo := {} # posição -> {no: Node3D (cópia com alfa), k: 0..1 (1 = some), quer: 0 ou 1, mats: []}
 var _malhas_mata := {} # "tronco_v" / "copa_v" -> Mesh
+const MataPerto = preload("res://mata_perto.gd")
+var mata_perto # mata_perto.gd: o nó de cada pedaço só perto da câmera
 func montar_mata(vila: Node3D) -> void:
 	var modelos := {}
 	for mi in vila.find_children("mata_*", "MeshInstance3D", true, false):
@@ -1234,9 +1236,14 @@ func montar_mata(vila: Node3D) -> void:
 		pedacos[k].append(a)
 	var mats := {}
 	var rng := RandomNumberGenerator.new()
+	# Mundo por pedaços, parte 7 (2026-12-15): o nó de cada pedaço nasce só perto da câmera (mata_perto.gd); o
+	# MultiMesh (as árvores) é feito aqui como antes
+	mata_perto = MataPerto.new()
+	add_child(mata_perto)
 	for k in pedacos:
 		var lista: Array = pedacos[k]
 		var mms := {}
+		var partes: Array = [] # [MultiMesh, material_override ou null], na ordem em que os nós entravam
 		for parte in ["tronco", "copa"]:
 			var mesh: Mesh = modelos.get("mata_%s_%d" % [parte, k.z])
 			if mesh == null:
@@ -1248,11 +1255,7 @@ func montar_mata(vila: Node3D) -> void:
 			mm.mesh = mesh
 			mm.instance_count = lista.size()
 			mms[parte] = mm
-			var g := MultiMeshInstance3D.new()
-			g.multimesh = mm
-			g.visibility_range_end = 80.0
-			g.visibility_range_end_margin = 6.0
-			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			var sobre = null
 			var base = mesh.surface_get_material(0)
 			if base is BaseMaterial3D and parte == "copa": # o verde de cada árvore multiplica a cor da folha
 				if not mats.has(base):
@@ -1260,8 +1263,8 @@ func montar_mata(vila: Node3D) -> void:
 					mt.vertex_color_use_as_albedo = true
 					mt.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED # sem pontilhado: quem some é a árvore inteira
 					mats[base] = mt
-				g.material_override = mats[base]
-			add_child(g)
+				sobre = mats[base]
+			partes.append([mm, sobre]) # o nó (alcance 80 m, margem 6, some sozinho) nasce em mata_perto._ligar
 		for i in lista.size():
 			var a: Dictionary = lista[i]
 			var pos := Vector2(float(a.x), float(a.z))
@@ -1283,6 +1286,8 @@ func montar_mata(vila: Node3D) -> void:
 				mms.copa.set_instance_color(i, cor)
 				info.copa = [mms.copa, i, cor]
 			arvores_mata[pos] = info
+		if not partes.is_empty():
+			mata_perto.registrar(Vector2i(k.x, k.y), partes)
 
 # ---------- personagens ----------
 # FPS (2026-12-09, parte 24): o importador do glTF cria um BoneAttachment3D para cada nó solto preso num osso do corpo
