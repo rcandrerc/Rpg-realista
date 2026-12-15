@@ -1,7 +1,7 @@
 extends Node
 const Idioma = preload("res://idioma.gd") # inglês (idioma.gd)
 const Menu = preload("res://menu.gd")
-# Arena PvP 4x4, times livres Sol x Lua desde 2026-11-30 (Geada e Chama misturados; arena 3x maior). Antes: 3x3 Geada x Chama
+# Arena PvP 5x5 e X1 (André 2026-12-15; antes 4x4), times livres Sol x Lua desde 2026-11-30 (Geada e Chama misturados; arena 3x maior). Antes: 3x3 Geada x Chama
 # (André 2026-11-21: "opção lá na barra recolhível de entrar nas duas opções"; "o 3x3 dura
 # 5 mins, o time que matar mais nesse tempo vence, no final abre uma janela com a qtd de kills e quem venceu").
 # Quem decide tudo é o servidor (shared/arena.js). Aqui: a janela do botão PvP do menu do topo (Arena 3x3, Battle Royale
@@ -20,6 +20,8 @@ var info := {} # o último "info" do servidor (Insígnias, placar e loja)
 var na_fila := false
 var fila_n := 0
 var fila_falta := -1
+var fila_modo := "" # a fila em que estou: "5x5" ou "x1" (PVP.modos em shared/dados.js, André 2026-12-15)
+var partida_nome := "" # o nome do modo da partida em que estou ("Arena 5x5", "X1")
 var fase := "" # "", "contagem", "luta", "fim"
 var meu_time := ""
 var times := {} # id -> "sol" | "lua"
@@ -73,9 +75,11 @@ func _refazer() -> void:
 
 func montar_janela(t) -> void:
 	t._cabeca("topo_pvp", "PvP")
-	t._texto("%s · Times livres" % _nome(), Menu.OURO_CLARO, 20)
-	t._texto("Aqui Geada e Chama se misturam: os times são sorteados entre todos. Quem já está no seu time entra junto, do seu lado.", Menu.TEXTO, 15)
+	t._texto("%s · Times livres" % _nome_modo(PADRAO), Menu.OURO_CLARO, 20)
+	t._texto("Aqui Geada e Chama se misturam: os times são sorteados entre todos. Quem já está no seu time entra junto, do seu lado: dá para levar o clã inteiro.", Menu.TEXTO, 15)
 	t._texto("5 minutos. Vence o time que derrubar mais. Quem cai levanta na base em 5 s, sem perder XP nem equipamento. Faltando gente, os NPCs completam os times.", Menu.TEXTO, 15)
+	t._texto("X1 · Um contra um", Menu.OURO_CLARO, 20)
+	t._texto("3 minutos, só você e o outro. Vence quem derrubar mais vezes. Sem ninguém na fila, um NPC aceita o desafio.", Menu.TEXTO, 15)
 	if not m.on():
 		t._texto("O PvP é online: entre com a conta para jogar.", Menu.APAGADO, 16)
 	elif ativo():
@@ -84,7 +88,7 @@ func montar_janela(t) -> void:
 			m.rede("pvp", {"acao": "sair"})
 			t.fechar(), false, true))
 	elif na_fila:
-		var txt := "Na fila: %d %s" % [fila_n, "pessoa" if fila_n == 1 else "pessoas"]
+		var txt := "Na fila (%s): %d %s" % [_nome_modo(fila_modo), fila_n, "pessoa" if fila_n == 1 else "pessoas"]
 		if fila_falta > 0:
 			txt += " · começa em %d s" % fila_falta
 		elif fila_falta < 0:
@@ -94,7 +98,8 @@ func montar_janela(t) -> void:
 	else:
 		if info.get("partida", false):
 			t._texto("Tem uma partida rolando: entrando agora, você joga a próxima.", Menu.APAGADO, 15)
-		t._add(t._botao("Entrar na fila da %s" % _nome(), func(): m.rede("pvp", {"acao": "fila"})))
+		t._add(t._botao("Entrar na fila da %s" % _nome_modo(PADRAO), func(): m.rede("pvp", {"acao": "fila", "modo": PADRAO})))
+		t._add(t._botao("Entrar na fila do X1", func(): m.rede("pvp", {"acao": "fila", "modo": "x1"})))
 	var br: Button = t._botao("Battle Royale · em breve", func(): m.hud.aviso("Battle Royale: em breve"), false)
 	br.modulate = Color(1, 1, 1, 0.55)
 	t._add(br)
@@ -155,9 +160,19 @@ func montar_janela(t) -> void:
 	t.conteudo = fora
 
 # ---------- eventos do servidor ----------
-# "Arena 4x4": o tamanho do time vem do servidor (PVP.time em shared/dados.js; André 2026-11-22: 4x4 agora, 5x5 depois)
+# "Arena 5x5": o tamanho do time vem do servidor (PVP.time em shared/dados.js; André 2026-12-15: 5x5 e X1). Na partida, o
+# nome do modo dela (evento "inicio")
+const PADRAO := "5x5"
 func _nome() -> String:
-	var n := int(info.get("tam", 4))
+	return partida_nome if partida_nome != "" else _nome_modo(PADRAO)
+
+func _nome_modo(id: String) -> String:
+	for o in info.get("modos", []):
+		if str(o.get("id", "")) == id:
+			return str(o.get("nome", id))
+	if id == "x1":
+		return "X1"
+	var n := int(info.get("tam", 5))
 	return "Arena %dx%d" % [n, n]
 
 func do_servidor(ev: Dictionary) -> void:
@@ -166,11 +181,13 @@ func do_servidor(ev: Dictionary) -> void:
 			info = ev
 			na_fila = ev.get("naFila", false) == true
 			fila_n = int(ev.get("fila", 0))
+			fila_modo = str(ev.get("modo", ""))
 			_refazer()
 		"fila":
 			na_fila = ev.get("na", false) == true
 			fila_n = int(ev.get("n", 0))
 			fila_falta = int(ev.get("falta", -1))
+			fila_modo = str(ev.get("modo", fila_modo))
 			_refazer()
 		"inicio":
 			_inicio(ev)
@@ -188,6 +205,7 @@ func do_servidor(ev: Dictionary) -> void:
 		"saiu":
 			var era := fase
 			_limpar()
+			partida_nome = ""
 			if str(ev.get("motivo", "")) == "saiu" and era != "":
 				m.hud.aviso("Você saiu da Arena")
 			m.rede("pvp", {"acao": "info"})
@@ -198,6 +216,7 @@ func _inicio(ev: Dictionary) -> void:
 	_limpar()
 	na_fila = false
 	meu_time = str(ev.get("time", "sol"))
+	partida_nome = str(ev.get("nome", ""))
 	arena = ev.get("arena", {})
 	bases = ev.get("bases", {})
 	abates = {}

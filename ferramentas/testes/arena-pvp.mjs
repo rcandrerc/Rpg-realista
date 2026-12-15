@@ -1,4 +1,4 @@
-// Arena PvP 4x4 (André 2026-11-21; times livres Sol x Lua e arena 3x maior desde 2026-11-30), shared/arena.js. Uso: node ferramentas/testes/arena-pvp.mjs
+// Arena PvP 5x5 + X1 (antes 4x4; André 2026-11-21; times livres Sol x Lua e arena 3x maior desde 2026-11-30), shared/arena.js. Uso: node ferramentas/testes/arena-pvp.mjs
 import { Simulacao, MAPA_CLAREIRA, PVP, LOJA_PVP } from '../../shared/index.js';
 import { alturaMundo } from '../../shared/mundo.js';
 import { gradeDoMundo } from '../../shared/relevo.js';
@@ -30,7 +30,7 @@ const vidaAntes = a.pvp.de.vida; a.pvp.de.vida = Math.round(a.vidaMax * 0.6);
 const meuLado = a.pvp.time, outroLado = meuLado === 'sol' ? 'lua' : 'sol';
 ok(['sol', 'lua'].includes(meuLado), `os lados são Sol e Lua (${meuLado})`);
 const chama = M.ids.filter((id) => s.jogadores.get(id).pvp.time === meuLado), geada = M.ids.filter((id) => s.jogadores.get(id).pvp.time === outroLado);
-ok(chama.length === 4 && geada.length === 4, `bots completam 4x4 (${chama.length}x${geada.length})`);
+ok(chama.length === PVP.time && geada.length === PVP.time, `bots completam 5x5 (${chama.length}x${geada.length})`);
 ok([...chama, ...geada].filter((id) => s.amigoIaDe(s.jogadores.get(id))).every((id) => ['cecilia', 'dario', 'lia', 'kira', 'rufo', 'lis', 'gael', 'kael', 'varek', 'ulric', 'sigrun', 'thorvald', 'leandro', 'renata', 'romulo', 'moana', 'caetano'].includes(s.amigoIaDe(s.jogadores.get(id))?.AMIGA.id)), 'bots sorteados entre todos (Chama e Geada, com Ulric)');
 ok(Math.hypot(a.x - A.x, a.z - A.z) < A.r && a.vida === a.vidaMax, 'foi para a arena com a vida cheia');
 ok(evs((e) => e.t === 'corrigir' && e.para === 'a').length > 0, 'o celular recebe o lugar novo');
@@ -74,7 +74,7 @@ if (a.morto) correr(PVP.renascer + 0.2); a.x = A.x + A.r + 5; a.z = A.z; s.passo
 // o fim
 vistos = []; for (let t = 0; t < PVP.duracao + 5 && M.fase !== 'fim'; t += 0.05) vistos.push(...s.passo(0.05));
 const fim = evs((e) => e.t === 'pvp' && e.para === 'a' && e.fase === 'fim')[0];
-ok(fim && fim.stats.length === 8 && fim.placar[meuLado] >= 1, 'no fim a janela traz os abates de cada um e o placar');
+ok(fim && fim.stats.length === PVP.time * 2 && fim.placar[meuLado] >= 1, 'no fim a janela traz os abates de cada um e o placar');
 ok(fim && fim.ganhou > 0 && a.prog.pvp.pts === fim.ganhou, `ganhou Insígnias (${fim?.ganhou})`);
 ok(a.prog.xp === xp0, 'a arena não dá nem tira XP');
 let vidaVolta = 0; for (let i = 0; i < 84; i++) { const p = !!a.pvp; vistos.push(...s.passo(0.05)); if (p && !a.pvp) vidaVolta = a.vida; }
@@ -148,3 +148,45 @@ correr(0.2); ok(s.partidaPvp?.fase === 'fim', 'sem ninguém de um time, a partid
     for (const id of [...(s3.partidaPvp?.ids || [])]) s3.sairArena(s3.jogadores.get(id), 'saiu'); for (let t = 0; t < 5; t += 0.05) s3.passo(0.05);
   }
   ok(juntos === 4, `dois jogadores no mesmo time entram juntos (${juntos}/4)`); }
+// X1 (André 2026-12-15: "cria um X1 tb"): um contra um, fila própria; sem ninguém, um bot completa; 3 min
+{ const s4 = new Simulacao(MAPA_CLAREIRA);
+  const p = s4.adicionarJogador('p', 'Yukmei', 'ruiva', { conta: 21 });
+  for (const x of s4.amigosIa) x.amigaEntrar('p', true);
+  s4.passo(0.05);
+  const ev4 = []; const corre = (seg) => { for (let t = 0; t < seg; t += 0.05) ev4.push(...s4.passo(0.05)); };
+  p.x = 0; p.z = 4; p.y = s4.terreno.altura(0, 4); p.combateAte = 0;
+  s4.arenaPvp('p', { acao: 'fila', modo: 'x1' });
+  ok(s4.filaPvp[0]?.modo === 'x1', 'X1: entrou na fila do X1');
+  corre(PVP.espera + 0.2);
+  const M4 = s4.partidaPvp;
+  ok(!!M4 && M4.modo === 'x1' && M4.ids.length === 2, `X1: um contra um (${M4?.ids.length} na arena)`);
+  const outro = M4 && s4.jogadores.get(M4.ids.find((id) => id !== 'p'));
+  ok(!!outro?.bot && outro.pvp.time !== p.pvp.time, 'X1: um bot aceita o desafio, do outro lado');
+  ok(Math.abs(M4.fim - M4.luta - 180) < 0.01, 'X1: 3 minutos');
+  ok(Math.abs(Math.hypot(p.x - outro.x, p.z - outro.z) - 30) < 1, `X1: bases a 30 m (${Math.hypot(p.x - outro.x, p.z - outro.z).toFixed(1)} m)`);
+  const ini = [...ev4, ...s4.eventos].find((e) => e.t === 'pvp' && e.fase === 'inicio' && e.para === 'p');
+  ok(ini?.nome === 'X1' && ini.dur === 180, 'X1: o app recebe o nome e o tempo do modo');
+  // trocar de fila: estando na do 5x5 e pedindo o X1, sai da outra
+  for (const id of [...M4.ids]) s4.sairArena(s4.jogadores.get(id), 'saiu'); corre(5);
+  p.combateAte = 0; s4.arenaPvp('p', { acao: 'fila' }); s4.arenaPvp('p', { acao: 'fila', modo: 'x1' });
+  ok(s4.filaPvp.length === 1 && s4.filaPvp[0].modo === 'x1', 'trocar de modo não deixa a pessoa em duas filas');
+  s4.arenaPvp('p', { acao: 'sair' });
+  // dois jogadores no X1: começa na hora, um contra o outro
+  const q = s4.adicionarJogador('q', 'Luiza', 'ruiva', { conta: 22 }); s4.passo(0.05);
+  for (const [o, x] of [[p, 0], [q, 2]]) { o.x = x; o.z = 4; o.y = s4.terreno.altura(x, 4); o.combateAte = 0; s4.arenaPvp(o.id, { acao: 'fila', modo: 'x1' }); }
+  s4.passo(0.05);
+  ok(s4.partidaPvp?.modo === 'x1' && p.pvp && q.pvp && p.pvp.time !== q.pvp.time && s4.partidaPvp.ids.length === 2, 'X1 com 2 jogadores: começa na hora, um contra o outro');
+}
+// 5x5 com o clã inteiro (André 2026-12-15: "posso ir com o meu clã inteiro"): líder + 4 no time = um lado todo
+{ const s5 = new Simulacao(MAPA_CLAREIRA);
+  const h = s5.adicionarJogador('h', 'Yukmei', 'ruiva', { conta: 31 });
+  for (const x of s5.amigosIa) x.amigaEntrar('h', true);
+  s5.passo(0.05);
+  const livres = s5.amigosIa.map((c) => c.amiga).filter((o) => o && !o.morto && !o.duelo && !o.veiculo && !s5.naCaverna(o) && s5.racaDe(o) === s5.racaDe(h)).slice(0, 4); // da Chama, como o herói (a guerra desfaz time com a Geada fora da arena)
+  const T = { lider: 'h', membros: ['h', ...livres.map((o) => o.id)] }; h.time = T; for (const o of livres) o.time = T; (s5.times ||= new Set()).add(T);
+  h.x = 0; h.z = 4; h.y = s5.terreno.altura(0, 4); h.combateAte = 0;
+  s5.arenaPvp('h', { acao: 'fila', modo: '5x5' }); for (let t = 0; t < PVP.espera + 0.3; t += 0.05) s5.passo(0.05);
+  const M5 = s5.partidaPvp, meus = M5 ? M5.ids.filter((id) => s5.jogadores.get(id).pvp.time === h.pvp.time) : [];
+  ok(livres.length === 4 && M5?.modo === '5x5' && M5.ids.length === 10, `5x5: 10 na arena (${M5?.ids.length})`);
+  ok(livres.every((o) => meus.includes(o.id)) && meus.length === 5, `5x5: o time de 5 entra inteiro do mesmo lado (${meus.length})`);
+}

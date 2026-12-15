@@ -3121,13 +3121,13 @@ function desenharSocial() {
     if (!G) c.append(el('div', 'faz', 'Sem grupo. Chame alguém perto com 👥.'));
     else { for (const m of G.membros || []) c.append(el('div', null, `${m.nome || m.id}${m.id === G.lider ? ' (líder)' : ''}`)); const b = el('div', 'bts'); b.append(bt('Sair do grupo', () => mandar('time', { acao: 'sair' }), true)); c.append(b); }
   }
-  // arena 4x4
-  { const c = card('🏟️ Arena 4x4'), P = leve.pvp;
+  // arena 5x5 e X1 (André 2026-12-15)
+  { const c = card('🏟️ Arena 5x5 e X1'), P = leve.pvp;
     c.append(el('div', 'faz', 'Times livres: Geada e Chama misturados. Quem está no seu time entra junto.')); // André 2026-11-30 (shared/arena.js)
     if (P) c.append(el('div', 'faz', `${P.pts} ${P.moeda || 'Insígnias'} · ${P.v} vitórias · ${P.d} derrotas · ${P.k} abates`));
     const b = el('div', 'bts');
-    if (leve.pvpFila || P?.naFila) { c.append(el('div', null, `Na fila${leve.pvpFila?.n ? ` (${leve.pvpFila.n} na fila)` : ''}…`)); b.append(bt('Sair da fila', () => mandar('pvp', { acao: 'sair' }), true)); }
-    else b.append(bt('Entrar na fila', () => mandar('pvp', { acao: 'fila' })));
+    if (leve.pvpFila || P?.naFila) { const nm = leve.pvpFila?.nome || (P?.modos || []).find((o) => o.id === P?.modo)?.nome || ''; c.append(el('div', null, `Na fila${nm ? ` ${nm}` : ''}${leve.pvpFila?.n ? ` (${leve.pvpFila.n} na fila)` : ''}…`)); b.append(bt('Sair da fila', () => mandar('pvp', { acao: 'sair' }), true)); }
+    else { b.append(bt('Fila 5x5', () => mandar('pvp', { acao: 'fila', modo: '5x5' }))); b.append(bt('Fila X1', () => mandar('pvp', { acao: 'fila', modo: 'x1' }))); }
     c.append(b);
   }
   // amigos

@@ -1678,7 +1678,7 @@ export const TROCA = { perto: 6, longe: 14, maxItens: 12, pedido: 30, entrePedid
 // npc: vontade da Cecília e do Dario (base + por ponto de amizade; menos cansado, de noite). humor: s que o sim/não vale.
 export const DUELO = { perto: 6, pedido: 15, entrePedidos: 4, contagem: 3, raio: 20, fim: 0.1, travar: 0.5,
   npc: { base: 0.65, porAmizade: 0.03, cansada: 0.45, noite: 0.2, min: 0.05, max: 0.95, humor: 90 } };
-// Arena PvP (André 2026-11-21; 4x4 desde 2026-11-22: "agora o 3x3 pode virar 4x4"; times livres Sol x Lua, Geada e Chama
+// Arena PvP (André 2026-11-21; 4x4 desde 2026-11-22: "agora o 3x3 pode virar 4x4"; 5x5 + X1 desde 2026-12-15; times livres Sol x Lua, Geada e Chama
 // misturados, desde 2026-11-30), shared/arena.js. "o 3x3 dura 5 mins, o time que matar mais nesse tempo
 // vence, no final abre uma janela com a qtd de kills e quem venceu". Entra pelo menu do topo (botão PvP); o Battle Royale
 // fica "em breve". Para testar sozinho, os NPCs completam os times (Cecília, Dario e os aventureiros na Chama; Kira, Rufo e
@@ -1688,7 +1688,16 @@ export const DUELO = { perto: 6, pedido: 15, entrePedidos: 4, contagem: 3, raio:
 // moeda: Insígnias da Arena (prog.pvp.pts), ganhas no fim da partida (vitória, derrota, empate e cada abate, com teto).
 // minimo: quem ficou menos que isso da partida (s) não ganha nada (entrou e saiu). Valores para teste: o André ajusta.
 export const PVP = {
-  arena: ARENA_PVP, time: 4, espera: 15, contagem: 5, duracao: 300, renascer: 5, borda: 1.5, base: 45, // base: 15 -> 45 com a arena 3x maior (2026-11-30)
+  // time: 4 -> 5 (André 2026-12-15: "transforma em 5x5 q aí posso ir com o meu clã inteiro": líder + 4 recrutas = 5)
+  arena: ARENA_PVP, time: 5, espera: 15, contagem: 5, duracao: 300, renascer: 5, borda: 1.5, base: 45, // base: 15 -> 45 com a arena 3x maior (2026-11-30)
+  // Modos da fila (André 2026-12-15: "e cria um X1 tb"). Cada modo tem a sua fila; a arena é uma só, então uma partida por
+  // vez (a fila que ficou pronta primeiro). O que o modo não diz vem de cima. X1: um contra um, faltando gente um bot
+  // completa; bases mais perto (o duelo não vira corrida pela arena) e 3 minutos.
+  modos: {
+    '5x5': { nome: 'Arena 5x5' },
+    x1: { nome: 'X1', time: 1, duracao: 180, base: 15 },
+  },
+  modoPadrao: '5x5',
   nomeMoeda: 'Insígnias da Arena',
   moeda: { vitoria: 30, derrota: 12, empate: 20, abate: 2, abateMax: 20, minimo: 60 },
   // André 2026-11-30: "em vez de ser Geada contra Chama... posso pegar Geada no meu time só nessa situação". Na arena os
