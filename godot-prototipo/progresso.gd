@@ -446,8 +446,10 @@ func bonus_equip() -> Dictionary:
 
 # ---------- reforço de equipamento (igual a shared/progresso.js; REFORCO em shared/dados.js, como no Quimera) ----------
 func reforco_dados() -> Dictionary:
-	return dados.get("reforco", {"max": [0, 10, 20, 30, 40], "chance": [100, 80, 75, 70, 66, 62, 59, 56, 53, 50, 48, 46, 44, 42, 40, 38, 36, 34, 32, 30, 29, 28, 27, 26, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
-		"custo": {"base": 10, "porRaridade": 12, "sobe": 1.07}, "seguro": 5, "bonus": 0.4, "bonusCritico": 0.2, "atributo": {"livre": 2, "porNivel": 10}, "tempo": 1.6})
+	if dados.has("reforco"): # FPS parte 51: o get com a tabela reserva montava a tabela a cada chamada (~110 por atualizar do menu)
+		return dados["reforco"]
+	return {"max": [0, 10, 20, 30, 40], "chance": [100, 80, 75, 70, 66, 62, 59, 56, 53, 50, 48, 46, 44, 42, 40, 38, 36, 34, 32, 30, 29, 28, 27, 26, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+		"custo": {"base": 10, "porRaridade": 12, "sobe": 1.07}, "seguro": 5, "bonus": 0.4, "bonusCritico": 0.2, "atributo": {"livre": 2, "porNivel": 10}, "tempo": 1.6}
 
 # multiplicador de um número da peça pelo reforço (+0 = 1; o crítico sobe a metade)
 func reforco_k(it, c: String) -> float:
@@ -565,7 +567,9 @@ func reforcar(it) -> Dictionary:
 
 # ---------- durabilidade e penalidade de morte (igual a shared/progresso.js; MORTE em shared/dados.js) ----------
 func morte_dados() -> Dictionary:
-	return dados.get("morte", {"ouro": 0.1, "desgaste": 10, "durMax": 100, "conserto": 0.3, "xp": 0.05})
+	if dados.has("morte"): # FPS parte 51: sem montar a tabela reserva a cada chamada (~115 por atualizar do menu)
+		return dados["morte"]
+	return {"ouro": 0.1, "desgaste": 10, "durMax": 100, "conserto": 0.3, "xp": 0.05}
 
 func durab(it) -> int:
 	return int(it.d) if it is Dictionary and it.has("d") else int(morte_dados().durMax)
@@ -805,14 +809,24 @@ func estado_tomo(it) -> int:
 
 # o que se colhe na horta da Vila dos Lotes (shared/dados.js PLANTAS): ícone de colheita na cor da planta
 const COLHEITA := ["rabanete", "cenoura", "batata", "tomate", "milho", "abobora"]
+# FPS parte 51: ResourceLoader.exists custa uns 10 µs e o ícone de cada item perguntava até duas vezes a cada atualizar
+# do menu (umas 100 perguntas com a mochila aberta). O res:// só muda quando o inicio.gd carrega os pacotes, antes de o
+# jogo abrir, então a resposta de cada arquivo fica guardada.
+static var _arquivo_existe := {}
+static func _existe(caminho: String) -> bool:
+	var r = _arquivo_existe.get(caminho)
+	if r == null:
+		r = ResourceLoader.exists(caminho)
+		_arquivo_existe[caminho] = r
+	return r
 static func icone_item(it) -> String:
 	if it.k == "carrinho" and carrinho_fora:
 		return "it_carrinho_fora" # no mundo: o mesmo carrinho com a seta de voltar (toque = guarda)
 	if it.k == "navio" and navio_fora:
 		return "it_navio_fora"
 	# pintado em icones/itens/<k>.png vem primeiro (minérios, barras, colheita, sementes... ganharam pintura própria em 2026-11-06)
-	if not (it.has("r") and int(it.r) >= (2 if it.k == "calca" else 1) and ResourceLoader.exists("res://icones/itens/%s_aco.png" % it.k)) \
-			and ResourceLoader.exists("res://icones/itens/%s.png" % it.k):
+	if not (it.has("r") and int(it.r) >= (2 if it.k == "calca" else 1) and _existe("res://icones/itens/%s_aco.png" % it.k)) \
+			and _existe("res://icones/itens/%s.png" % it.k):
 		return "it_" + str(it.k)
 	if str(it.k).begins_with("barra_"):
 		return "it_barra"
@@ -835,9 +849,9 @@ static func icone_item(it) -> String:
 	if it.k == "machado":
 		return "pf_len"
 	# pintado em icones/itens/<k>.png; armadura do Raro em diante é de aço (<k>_aco.png)
-	if it.has("r") and int(it.r) >= (2 if it.k == "calca" else 1) and ResourceLoader.exists("res://icones/itens/%s_aco.png" % it.k):
+	if it.has("r") and int(it.r) >= (2 if it.k == "calca" else 1) and _existe("res://icones/itens/%s_aco.png" % it.k):
 		return "it_%s_aco" % it.k
-	if ResourceLoader.exists("res://icones/itens/%s.png" % it.k):
+	if _existe("res://icones/itens/%s.png" % it.k):
 		return "it_" + str(it.k)
 	return "it_" + ("pocao" if it.k == "pocao_mana" else str(it.k))
 
