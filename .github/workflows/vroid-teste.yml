@@ -41,13 +41,19 @@ jobs:
           '@
           $rsa.ImportFromPem($pub)
           $cif = $rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($chave), [System.Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
-          "::notice::CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif)
+          "CHAVE_CIFRADA=" + [Convert]::ToBase64String($cif) | Out-File -Encoding ascii info.txt
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
           Start-Process $exe.FullName
           Start-Process .\cloudflared.exe -ArgumentList 'tunnel','--url','http://127.0.0.1:8765','--no-autoupdate' -RedirectStandardError tunel.txt
           Set-Content chave.txt $chave
           Start-Sleep 20
-          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "::notice::TUNEL=" + $_.Matches[0].Value }
+          Select-String -Path tunel.txt -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | ForEach-Object { "TUNEL=" + $_.Matches[0].Value } | Out-File -Append -Encoding ascii info.txt
+          Get-Content info.txt | Select-String TUNEL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: info
+          path: info.txt
+          retention-days: 1
       - name: Manter a tela aberta
         shell: pwsh
         run: |
