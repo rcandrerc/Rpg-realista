@@ -319,6 +319,9 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 						v = maxf(v, emp[n[0] * GRADE_F + posmod(n[1], GRADE_F)] * 0.6)
 				e2[t * GRADE_F + f] = v
 		emp = e2
+	var prontas := []
+	var topo: float = (ma[2] as AABB).end.y - (ma[0] as Vector3).y # alto do couro cabeludo, a partir do centro
+	var maximo := 0.0 # mecha mais comprida (cabelo.gd: cor das pontas)
 	for item in malhas:
 		var mi: MeshInstance3D = item[0]
 		var sfc: int = item[1]
@@ -327,8 +330,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var V2 := PackedVector3Array()
 		var N2 := PackedVector3Array()
+		var L := PackedFloat32Array()
 		V2.resize(P.size())
 		N2.resize(P.size())
+		L.resize(P.size())
 		for i in P.size():
 			var d: Vector3 = P[i]
 			var r := d.length()
@@ -337,12 +342,23 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 				var e := _raio(emp, d)
 				var perto := 1.0 - smoothstep(0.03, 0.09, r - _raio(ma[1], d))
 				d *= (r + e * perto) / r
+			L[i] = maxf(topo - d.y, 0.0) # cabelo.gd: ponta = o que desce mais longe do alto da cabeça
+			maximo = maxf(maximo, L[i])
 			V2[i] = _F(ma[0] + d, va)
 			N2[i] = _F(_F(N[i], vd), va) if N != null and N.size() == P.size() else Vector3.UP
+		prontas.append([mi, sfc, a, V2, N2, L])
+	for item in prontas:
+		var mi: MeshInstance3D = item[0]
+		var sfc: int = item[1]
+		var a: Array = item[2]
+		var V2: PackedVector3Array = item[3]
+		var N2: PackedVector3Array = item[4]
+		var P: PackedVector3Array = V2
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = V2
 		arr[Mesh.ARRAY_NORMAL] = N2
+		arr[Mesh.ARRAY_COLOR] = load("res://cabelo.gd").cores(item[5], maximo) # o quanto é ponta (cabelo.gd)
 		arr[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
 		arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
 		var B := PackedInt32Array()
@@ -354,6 +370,7 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		var am := ArrayMesh.new()
+		am.set_meta("pontas", true)
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
 		am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))

@@ -462,7 +462,9 @@
   "lobo": 7,
   "golem": 9,
   "maw": 10,
-  "warrok": 30
+  "warrok": 30,
+  "golem_pedra": 9,
+  "golem_lider": 30
  },
  "andarAtirando": 0.6,
  "nivelSemTomo": 5,
@@ -2026,6 +2028,20 @@
    4160074,
    5978762,
    10230820
+  ],
+  "ponta": [
+   null,
+   15328472,
+   14267244,
+   14708794,
+   12593706,
+   14252442,
+   16751312,
+   8014528,
+   3829712,
+   7006463,
+   4168282,
+   1841695
   ],
   "olhos": [
    null,
@@ -5065,6 +5081,70 @@
    ]
   }
  },
+ "mesaPasses": [
+  {
+   "k": "passe_caverna",
+   "usa": {
+    "fragmento": 24,
+    "couro": 9,
+    "tecido": 9
+   },
+   "dg": "Fenda do Warrok",
+   "nivel": 20
+  },
+  {
+   "k": "passe_velados",
+   "usa": {
+    "fragmento": 40,
+    "selo_partido": 3,
+    "barra_aco": 6
+   },
+   "dg": "Toca dos Velados",
+   "nivel": 46
+  },
+  {
+   "k": "passe_rio",
+   "usa": {
+    "fragmento": 55,
+    "selo_partido": 5,
+    "barra_aco": 9,
+    "couro": 12
+   },
+   "dg": "Rio Subterrâneo",
+   "nivel": 50
+  },
+  {
+   "k": "passe_cristal",
+   "usa": {
+    "fragmento": 75,
+    "selo_partido": 8,
+    "cristal": 12,
+    "barra_aco": 6
+   },
+   "dg": "Coração de Cristal",
+   "nivel": 62
+  },
+  {
+   "k": "passe_forja",
+   "usa": {
+    "fragmento": 95,
+    "selo_partido": 11,
+    "cristal": 18
+   },
+   "dg": "Forja Afundada",
+   "nivel": 80
+  },
+  {
+   "k": "passe_vesper",
+   "usa": {
+    "fragmento": 120,
+    "selo_partido": 15,
+    "cristal": 24
+   },
+   "dg": "Santuário de Vesper",
+   "nivel": 100
+  }
+ ],
  "dropsMat": {
   "puglin": [
    "couro",
@@ -5091,10 +5171,19 @@
   "golem": [
    "fragmento"
   ],
+  "golem_pedra": [
+   "fragmento"
+  ],
   "maw": [
    "couro",
    "fragmento",
    "carne"
+  ],
+  "golem_lider": [
+   "couro",
+   "tecido",
+   "fragmento",
+   "selo_partido"
   ],
   "warrok": [
    "couro",
@@ -26336,7 +26425,7 @@
    },
    "brasa_antiga": {
     "nome": "Brasa-Antiga",
-    "tipo": "golem",
+    "tipo": "golem_pedra",
     "campo": "caca11",
     "vida": 8,
     "dano": 1.6,
@@ -26345,7 +26434,7 @@
    },
    "kael": {
     "nome": "Kael, a Lâmina Cinzenta",
-    "tipo": "golem",
+    "tipo": "golem_pedra",
     "campo": "caca11",
     "vida": 9,
     "dano": 1.7,
@@ -27224,69 +27313,5 @@
     "nv": 20
    }
   }
- },
- "mesaPasses": [
-  {
-   "k": "passe_caverna",
-   "usa": {
-    "fragmento": 24,
-    "couro": 9,
-    "tecido": 9
-   },
-   "dg": "Fenda do Warrok",
-   "nivel": 20
-  },
-  {
-   "k": "passe_velados",
-   "usa": {
-    "fragmento": 40,
-    "selo_partido": 3,
-    "barra_aco": 6
-   },
-   "dg": "Toca dos Velados",
-   "nivel": 46
-  },
-  {
-   "k": "passe_rio",
-   "usa": {
-    "fragmento": 55,
-    "selo_partido": 5,
-    "barra_aco": 9,
-    "couro": 12
-   },
-   "dg": "Rio Subterrâneo",
-   "nivel": 50
-  },
-  {
-   "k": "passe_cristal",
-   "usa": {
-    "fragmento": 75,
-    "selo_partido": 8,
-    "cristal": 12,
-    "barra_aco": 6
-   },
-   "dg": "Coração de Cristal",
-   "nivel": 62
-  },
-  {
-   "k": "passe_forja",
-   "usa": {
-    "fragmento": 95,
-    "selo_partido": 11,
-    "cristal": 18
-   },
-   "dg": "Forja Afundada",
-   "nivel": 80
-  },
-  {
-   "k": "passe_vesper",
-   "usa": {
-    "fragmento": 120,
-    "selo_partido": 15,
-    "cristal": 24
-   },
-   "dg": "Santuário de Vesper",
-   "nivel": 100
-  }
- ]
+ }
 }

@@ -1352,6 +1352,8 @@ export const PERSONAGENS = [
 // Cores do criador (null = a cor original do modelo). O servidor só aceita cores desta lista.
 export const CRIADOR = {
   cabelo: [null, 0x1c1a1f, 0x3b2619, 0x6b4429, 0xa8401c, 0xd9b36c, 0xe9e4d8, 0x9a9894, 0x2f4f9c, 0xd9799a, 0x3f7a4a, 0x5b3a8a, 0x9c1c24],
+  // pontas do cabelo (André 2026-12-15, como no Crônicas de Yukmei): segunda cor nas pontas; null = sem cor nas pontas
+  ponta: [null, 0xe9e4d8, 0xd9b36c, 0xe0703a, 0xc02a2a, 0xd9799a, 0xff9ad0, 0x7a4ac0, 0x3a6fd0, 0x6ae8ff, 0x3f9a5a, 0x1c1a1f],
   olhos: [null, 0x6b3f22, 0xb07a2a, 0x3d8a4a, 0x3a6fd0, 0x8a96a0, 0x7a4ac0, 0xc02a2a, 0xe0b030],
   pele: [null, 0xffe6d6, 0xf3cdb0, 0xe2ad88, 0xc68a62, 0x996344, 0x6e4530],
   roupa: [null, 0xf0eee8, 0x222226, 0x24345c, 0x6e1e2a, 0x4a5a32, 0x6b4a2e, 0x7a7c80, 0xa8322c, 0x7aa6d0, 0x5a3a7a],
@@ -1388,7 +1390,7 @@ export function visualValido(v) {
 export function aparenciaValida(a) {
   if (!a || typeof a !== 'object') return null;
   const r = {};
-  for (const k of ['cabelo', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  for (const k of ['cabelo', 'ponta', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   const [min, max] = CRIADOR.altura;
   r.altura = Number.isFinite(a.altura) ? Math.round(Math.min(max, Math.max(min, a.altura)) * 100) / 100 : 1;
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
