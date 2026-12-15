@@ -1457,11 +1457,22 @@ app.get('/npcs.json', async (req, res) => {
   // jogadores (André 2026-11-28): o medidor de grind, nível a nível (server/medidor.js), só com o crachá
   // clãs bot (André 2026-12-01: "mapeie os geadas"): o que cada líder e membro está fazendo agora, só com o crachá
   let clasNpc; if (cracha) try { clasNpc = [...salas].map((s2) => s2.sim).find((s2) => s2.clasNpc)?.retratoClasNpc?.() || null; } catch (e) { clasNpc = { erro: e.message }; }
+  // o desenho das bases dos clãs (ronda das 9h de 2026-12-15: os pontos que mais travam bot ficam colados na base dos
+  // Martelos do Norte há 3 dias, e um "degrau" em (537,211) há 4; sem o lugar da base, do portão e do platô, a ronda não
+  // sabia de que lado da cerca e de que rampa eles travam): meio, tamanho, nível, portão e o chão do platô. Só com o crachá
+  let bases; if (cracha) try {
+    const sim = [...salas].map((s2) => s2.sim).find((s2) => s2.basesCla);
+    bases = sim ? Object.values(sim.basesCla).map((B) => {
+      const D = sim.basesDesenho?.[B.k], c = sim.chaoBases?.[B.k];
+      return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, centro: D?.centro ?? null, muro: B.muro ? 1 : 0, cerca: D?.pecas?.some((q) => q.m === 'cerca') ? 1 : 0,
+        frente: D?.frente ? { x: D.frente.x, z: D.frente.z } : null, chao: c && c.y != null ? { y: c.y, wmax: c.wmax } : null };
+    }) : null;
+  } catch (e) { bases = { erro: e.message }; }
   // teleportes de bot (André 2026-12-02: "toda vez que um NPC ou bot for teleportado, fica registrado", no relatório das 9h):
   // hoje e ontem, por bot, por motivo e os pontos que mais travam (shared/regra-bot.js). Só com o crachá (tem posição)
   // alarmes "travou sem avisar" e os bugs reportados no jogo (André 2026-12-09, server/alarmes.js): só com o crachá
   let alarmesDia, bugs; if (cracha) { try { alarmesDia = alarmes.relatorio(); } catch (e) { alarmesDia = { erro: e.message }; } try { bugs = alarmes.bugsRelatorio(); } catch (e) { bugs = { erro: e.message }; } }
-  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, teleportes: relatorioTeleportes(), alarmes: alarmesDia, bugs } : {}) });
+  res.json({ dia, npcs: l, ...(recrutas ? { recrutas } : {}), ...(cracha ? { jogadores: medidor.relatorio(), clasNpc, bases, teleportes: relatorioTeleportes(), alarmes: alarmesDia, bugs } : {}) });
 });
 // Cópia cifrada das contas para fora da máquina (plano v3, frente 2; desenho aprovado pelo Presidente 19/11). Só o
 // workflow contas-copia.yml da main deste repositório (crachá OIDC do GitHub: repositório, ramo main e nome do workflow
