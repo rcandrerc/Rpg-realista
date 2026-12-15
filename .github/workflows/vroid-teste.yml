@@ -26,6 +26,8 @@ jobs:
         run: |
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs\VRoidStudio" -Recurse -Filter VRoidStudio.exe | Select-Object -First 1
           "VROID_EXE=" + $exe.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue
+          Get-CimInstance Win32_VideoController | Select-Object CurrentHorizontalResolution, CurrentVerticalResolution
           cd ferramentas\vroid-remoto\acao
           npm install --silent --no-audit --no-fund @actions/artifact@2.3.2
       - name: Tela remota

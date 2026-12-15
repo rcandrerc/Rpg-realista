@@ -1,7 +1,7 @@
 # Executa um pedido do Claude na tela do VRoid Studio (máquina Windows do GitHub) e guarda o resultado numa pasta,
 # que a ação acao/index.js envia como artefato. Pedido: {"passos": [...], "ls": [pastas], "arquivos": [caminhos]}.
 # Passo: {"t": "clique"|"mover"|"arrastar"|"rolar"|"tecla"|"texto"|"esperar", ...}.
-import json, os, shutil, sys, time
+import json, os, shutil, subprocess, sys, time
 import pyautogui
 from PIL import ImageGrab
 
@@ -27,6 +27,9 @@ for a in pedido.get("passos", []):
             pyautogui.hotkey(*a["k"])
         elif t == "texto":
             pyautogui.write(a["s"], interval=0.02)
+        elif t == "ps":
+            r = subprocess.run(["pwsh", "-NoProfile", "-Command", a["c"]], capture_output=True, text=True, timeout=a.get("lim", 300))
+            log.append(["ps", r.returncode, r.stdout[-4000:], r.stderr[-2000:]])
         elif t == "foto":
             ImageGrab.grab().convert("RGB").save(os.path.join(saida, a.get("nome", "f%d" % len(log)) + ".jpg"), "JPEG", quality=85)
         time.sleep(a.get("espera", 0.4))
