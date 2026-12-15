@@ -15,8 +15,10 @@ function corpo(txt, nome) {
   return l.slice(i, j).join('\n').trimEnd();
 }
 // cada guarda: o arquivo da GUARDA_VERSAO e as funções (de qualquer arquivo) que fazem a malha guardada
+// mundo_terreno 2 c21b17 (2026-12-15): _por_malha só passou a guardar o chão de longe e o mar e montar a malha perto da
+// câmera (parte 4); o que vai para a guarda é o mesmo, a versão fica 2
 const GUARDAS = {
-  'mundo_terreno.gd': { funcs: [['mundo_terreno.gd', ['_pedaco', '_pedaco_longe', '_agua_longe', '_passos', '_malha', '_por_malha', '_da_guarda']]], versao: { 1: '13cdbb', 2: 'fb11fa' } },
+  'mundo_terreno.gd': { funcs: [['mundo_terreno.gd', ['_pedaco', '_pedaco_longe', '_agua_longe', '_passos', '_malha', '_por_malha', '_da_guarda']]], versao: { 1: '13cdbb', 2: 'c21b17' } },
   // Parte 3 do mundo por pedaços (2026-12-08): cais, armazéns e minas abandonadas prontos (user://obras_mundo.bin)
   'mundo_terreno.gd#OBRAS': { constante: 'OBRAS_VERSAO', funcs: [['mundo_terreno.gd', ['_cais', '_cais_porto', '_em_terra', '_armazem', '_minas_grandes', '_chao_mina', '_mina_abandonada', '_sarilho', '_carrinho_tombado', '_lanterna', '_chao_terra', '_mat_terra', '_carga', '_tocha', '_corda', '_bx', '_cil_c', '_peca', '_fechar', '_mat_cais', '_madeira', '_obra', '_malha_obra', '_ler_obras', '_guardar_obras', '_por_obras']], ['terreno.gd', ['altura_mundo']]], versao: { 1: 'e6b4b0' } },
   // relevo 26447c: o #1399 (ee3775d) reescreveu relevo/no_lago com a MESMA resposta (6,9 mi consultas, 0 diferenças):

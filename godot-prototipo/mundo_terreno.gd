@@ -134,6 +134,7 @@ func _process_parte(dt: float) -> void:
 	if T == null or T.mundo_g.is_empty():
 		return
 	_colher(MONTA_QUADRO)
+	_ligar_fila_longe()
 	_pedir_fila()
 	_olhar_t -= dt
 	var cp = _camera_pos()
@@ -149,6 +150,7 @@ func _olhar(_tudo: bool) -> void:
 	var cp = _camera_pos()
 	if cp == null:
 		return
+	_olhar_longe(cp)
 	var g: Dictionary = T.mundo_g
 	var fila: Array = []
 	var agora: Array = []
@@ -369,20 +371,91 @@ func _exit_tree() -> void:
 func _por_malha(nome: String, vs: PackedVector3Array, ns: PackedVector3Array, idx: PackedInt32Array, cs: PackedColorArray, uvs: PackedVector2Array) -> void:
 	if _gravando:
 		_guarda.append([nome, vs, ns, idx, cs, uvs])
-	if nome.begins_with("ChaoLonge_"):
-		var longe := _malha(nome, vs, ns, idx, _mat_chao, false, cs)
-		longe.visibility_range_begin = PERTO
-		longe.visibility_range_begin_margin = 20.0
-		add_child(longe)
-	elif nome.begins_with("Chao_"):
+	if nome.begins_with("Chao_"):
 		var perto := _malha(nome, vs, ns, idx, _mat_chao, true, cs)
 		perto.visibility_range_end = PERTO
 		perto.visibility_range_end_margin = 20.0
 		add_child(perto)
 		_perto[Vector2i(int(nome.get_slice("_", 1)), int(nome.get_slice("_", 2)))] = perto
 		n_perto_feitos += 1
+	else: # chão de longe e mar: os dados ficam guardados; a malha só existe a menos de CRIA_L m da câmera
+		_soltar_longe(nome)
+		var c := _centro_malha(vs)
+		_longe[nome] = [vs, ns, idx, cs, uvs, c, null]
+		var cp = _camera_pos()
+		if cp == null or (cp as Vector3).distance_to(c) < CRIA_L:
+			_ligar_longe(nome)
+
+# ---------- Chão de longe e mar por distância (mundo por pedaços, parte 4, André 2026-12-15: "foque nas melhorias pra
+# expansão do mapa"). O pedaço de longe e o mar de cada pedaço só aparecem até LONGE m (visibility_range_end, medido do
+# centro da caixa até a câmera); além disso a névoa já apagou tudo. Então a malha só existe a menos de CRIA_L m e sai
+# passando de SOLTA_L: a mesma imagem, e com o mapa maior a placa não carrega o mundo inteiro. Os vértices continuam na
+# memória (vêm da guarda ou da conta), então nascer é só subir a malha pronta: até LONGE_QUADRO por quadro, o mais
+# perto primeiro; a menos de JA_L (teleporte, entrada) nasce na hora.
+const JA_L := LONGE + 10.0
+const CRIA_L := LONGE + 160.0
+const SOLTA_L := CRIA_L + 100.0
+const LONGE_QUADRO := 2
+var _longe := {} # nome (ChaoLonge_i_j / Mar_i_j) -> [vs, ns, idx, cs, uvs, centro da caixa, MeshInstance3D ou null]
+var _fila_longe: Array = []
+var n_longe_feitos := 0 # (testes e registro)
+
+func _centro_malha(vs: PackedVector3Array) -> Vector3:
+	if vs.is_empty():
+		return Vector3.ZERO
+	var cx := AABB(vs[0], Vector3.ZERO)
+	for v in vs:
+		cx = cx.expand(v)
+	return cx.get_center()
+
+func _ligar_longe(nome: String) -> void:
+	var e = _longe.get(nome)
+	if e == null or e[6] != null:
+		return
+	var mi: MeshInstance3D
+	if nome.begins_with("ChaoLonge_"):
+		mi = _malha(nome, e[0], e[1], e[2], _mat_chao, false, e[3])
+		mi.visibility_range_begin = PERTO
+		mi.visibility_range_begin_margin = 20.0
 	else:
-		add_child(_malha(nome, vs, ns, idx, _mat_mar, false, PackedColorArray(), uvs))
+		mi = _malha(nome, e[0], e[1], e[2], _mat_mar, false, PackedColorArray(), e[4])
+	add_child(mi)
+	e[6] = mi
+	n_longe_feitos += 1
+
+func _soltar_longe(nome: String) -> void:
+	var e = _longe.get(nome)
+	if e == null or e[6] == null:
+		return
+	var n: Node = e[6]
+	e[6] = null
+	if is_instance_valid(n):
+		remove_child(n)
+		n.queue_free()
+
+func _olhar_longe(cp: Vector3) -> void:
+	var fila: Array = []
+	for nome in _longe:
+		var e: Array = _longe[nome]
+		var d := cp.distance_to(e[5])
+		if e[6] != null:
+			if d > SOLTA_L:
+				_soltar_longe(nome)
+		elif d < JA_L:
+			_ligar_longe(nome) # já devia estar na tela
+		elif d < CRIA_L:
+			fila.append([d, nome])
+	fila.sort_custom(func(x, y): return x[0] < y[0])
+	_fila_longe = fila.map(func(x): return x[1])
+
+func _ligar_fila_longe() -> void:
+	var feitos := 0
+	while feitos < LONGE_QUADRO and not _fila_longe.is_empty():
+		var nome: String = _fila_longe.pop_front()
+		var e = _longe.get(nome)
+		if e != null and e[6] == null:
+			_ligar_longe(nome)
+			feitos += 1
 
 # FASE 3, Parte 7b: os cais de madeira dos portos (mundo.cais, o mesmo tablado onde o servidor deixa andar): tábuas de
 # madeira de verdade (construcao3d/medieval_wood), vigas dos lados e os esteios entrando no mar. 2 malhas por cais.
@@ -865,10 +938,8 @@ func refazer(mexidos: Dictionary) -> void:
 		_centros.erase(p) # a altura mudou
 		_soltar_perto(p)
 		for nome in ["ChaoLonge_%d_%d", "Mar_%d_%d"]:
-			var n := get_node_or_null(nome % [p.x, p.y])
-			if n != null:
-				remove_child(n)
-				n.queue_free()
+			_soltar_longe(nome % [p.x, p.y])
+			_longe.erase(nome % [p.x, p.y]) # (o mar pode sumir do pedaço aplainado)
 		if p.x < nx - 1 and p.y < nz - 1:
 			_pedaco(p.x, p.y, false, true)
 			if tinha_perto:
