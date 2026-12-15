@@ -17,7 +17,8 @@ jobs:
         shell: pwsh
         run: |
           Invoke-WebRequest https://download.vroid.com/dist/JJz6DYf3Yh/VRoidStudio-v2.17.1-win.exe -OutFile vroid.exe
-          Start-Process .\vroid.exe -ArgumentList '/S' -Wait
+          $p = Start-Process .\vroid.exe -ArgumentList '/S','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+          $p | Wait-Process -Timeout 600
           New-Item -ItemType Directory -Force "$env:USERPROFILE\AppData\LocalLow\pixiv\VRoid Studio\preferences" | Out-Null
           pip install --quiet pyautogui pillow
           Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile cloudflared.exe
