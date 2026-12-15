@@ -868,6 +868,14 @@ func atualizar_slots() -> void:
 			u.reforco.text = "+%d" % int(it.get("e", 0)) if it != null and int(it.get("e", 0)) > 0 else ""
 		if u.has("dur_num"):
 			_durabilidade_slot(u, it)
+		# FPS parte 49: ícone, caixa e moldura do medalhão só quando muda o que eles mostram (moldurar tirava e punha de
+		# novo os 4 enfeites e uma caixa nova em cada medalhão a cada atualizar: ~1,7 ms no PC)
+		var chave := [it.duplicate(true) if it != null else null, escolhido, janela_lugar == lugar_de(id), boneco_modo, Idioma.atual]
+		if it != null:
+			chave.append_array([P_menu.cor_item(it), P_menu.icone_item(it), P_menu.quebrado(it)])
+		if u.get("chave") == chave:
+			continue
+		u.chave = chave
 		if it != null:
 			var c: Color = P_menu.cor_item(it)
 			u.icone.texture = icone_tex(P_menu.icone_item(it))
@@ -1437,9 +1445,17 @@ func atualizar() -> void:
 	for k in botoes_prof:
 		_estilo_se_mudou(botoes_prof[k], k == sub_prof)
 	var y := rolagem.scroll_vertical
+	# FPS parte 49: a grade da página da mochila fica no conteúdo (montar_mochila põe de volta no lugar e refaz só as
+	# células que mudaram); se a mochila não usar, sai no fim como as outras
+	var guardada: GridContainer = _grade_mochila if aba == "mochila" and is_instance_valid(_grade_mochila) and _grade_mochila.get_parent() == conteudo else null
+	_grade_usada = false
 	for c in conteudo.get_children():
+		if c == guardada:
+			continue
 		conteudo.remove_child(c)
 		c.queue_free()
+	if guardada == null:
+		_grade_mochila = null
 	if aba == "status":
 		montar_status()
 	elif aba == "mochila":
@@ -1474,6 +1490,10 @@ func atualizar() -> void:
 			montar_receitas(sub_prof)
 	else:
 		montar_habilidades()
+	if guardada != null and not _grade_usada: # filtro, página trancada: a grade guardada sai como as outras
+		conteudo.remove_child(guardada)
+		guardada.queue_free()
+		_grade_mochila = null
 	montar_janela()
 	await get_tree().process_frame
 	rolagem.scroll_vertical = y
@@ -5697,6 +5717,14 @@ func celula(it, escolhido: bool, fn: Callable, tam := 56, marcado := false) -> B
 const CEL_MOCHILA := 58
 # André 2026-11-12: a ficha por cima do boneco cobria o personagem; preferiu embaixo da grade (false). true = painel da esquerda
 const PAINEL_AO_LADO := false
+# FPS parte 49 (registro do Poco de 14/12: mochila aberta em 37 FPS, quadros de 80 a 190 ms): cada toque na mochila e
+# cada aviso do servidor (XP, ouro, item que chegou) chama atualizar(), que fazia de novo as 40 células da página: ~28 ms
+# no PC com a mochila cheia (uns 100 ms no celular), 86% disso nas células (criar ~10 ms, entrar na árvore ~8,5 ms, sair
+# e liberar ~6 ms). Agora a grade da página fica no conteúdo de um atualizar para o outro e cada célula só é feita de
+# novo quando muda alguma coisa que ela mostra (_chave_celula). A célula que fica é igual, nó por nó, à que seria feita.
+var _grade_mochila: GridContainer = null # a grade da página que está na tela
+var _chaves_mochila: Array = [] # a chave de cada célula dessa grade, na ordem
+var _grade_usada := false # montar_mochila pôs a grade guardada de volta neste atualizar
 func montar_mochila() -> void:
 	var P = P_menu
 	var cheios: int = P.prog.mochila.filter(func(x): return x != null).size()
@@ -5790,16 +5818,48 @@ func montar_mochila() -> void:
 	elif pag_mochila >= tem:
 		conteudo.add_child(pagina_trancada(pag_mochila, tem))
 	else:
-		var g := GridContainer.new()
-		g.columns = 10
-		g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		g.add_theme_constant_override("h_separation", 6)
-		g.add_theme_constant_override("v_separation", 6)
-		for i in range(pag_mochila * por_pag, min(P.prog.mochila.size(), (pag_mochila + 1) * por_pag)):
+		# FPS parte 49: a grade da vez anterior (atualizar deixou no conteúdo) volta para o mesmo lugar da fila e só a
+		# célula cuja chave mudou é feita de novo, no mesmo lugar da grade
+		var g: GridContainer = _grade_mochila if is_instance_valid(_grade_mochila) and _grade_mochila.get_parent() == conteudo else null
+		var nova := g == null
+		if nova:
+			g = GridContainer.new()
+			g.columns = 10
+			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			g.add_theme_constant_override("h_separation", 6)
+			g.add_theme_constant_override("v_separation", 6)
+			_chaves_mochila = []
+		var de: int = pag_mochila * por_pag
+		var ate: int = min(P.prog.mochila.size(), (pag_mochila + 1) * por_pag)
+		for i in range(de, ate):
+			var pos: int = i - de
+			var chave := _chave_celula(i)
+			if pos < _chaves_mochila.size() and pos < g.get_child_count() and _chaves_mochila[pos] == chave:
+				continue # a célula que está lá é a mesma que seria feita agora
 			var cel := celula_mochila(i, compra)
 			cel.set_meta("guia_i", i) # guia das missões (guia.gd): qual lugar da mochila é esta célula
+			if pos < g.get_child_count():
+				var velha := g.get_child(pos)
+				g.remove_child(velha)
+				velha.queue_free()
 			g.add_child(cel)
-		conteudo.add_child(g)
+			if pos < g.get_child_count() - 1:
+				g.move_child(cel, pos)
+			if pos < _chaves_mochila.size():
+				_chaves_mochila[pos] = chave
+			else:
+				_chaves_mochila.append(chave)
+		while g.get_child_count() > ate - de: # a página ficou menor
+			var sobra := g.get_child(g.get_child_count() - 1)
+			g.remove_child(sobra)
+			sobra.queue_free()
+		_chaves_mochila.resize(maxi(0, ate - de))
+		if nova:
+			conteudo.add_child(g)
+		else:
+			conteudo.move_child(g, -1)
+		_grade_mochila = g
+		_grade_usada = true
 		# lugar a mais (só se uma mochila antiga trouxe mais itens do que cabem): aparece no fim da última página
 		if pag_mochila == tem - 1 and P.prog.mochila.size() > tem * por_pag:
 			var g2 := GridContainer.new()
@@ -5853,22 +5913,45 @@ func celula_mochila(i: int, compra: bool) -> Button:
 				segurar_item(i))
 	return b
 
+# FPS parte 49: tudo o que a célula i da mochila mostra (celula_mochila, celula, seta_comparar, _marca_durabilidade,
+# moldurar e barra_agua leem só isto). Chave igual à da célula que está na grade = a célula feita agora sairia igual.
+# Quem fizer a célula mostrar mais alguma coisa põe essa coisa aqui também.
+func _chave_celula(i: int) -> Array:
+	var P = P_menu
+	var it = P.prog.mochila[i]
+	var marcada: bool = marcados.has(i) or marc_conserto.has("i:%d" % i)
+	var k := [i, i == sel_mochila or marcada, marcada, Idioma.atual]
+	if it == null:
+		return k
+	k.append_array([(it as Dictionary).duplicate(true), P.cor_item(it), P.icone_item(it), P.eh_equip(it), P.durab(it), int(P.morte_dados().durMax), P.quebrado(it)])
+	if it.k == "regador":
+		k.append(P.agua_frac())
+	if not marcada:
+		k.append(_seta_dados(it))
+	return k
+
 # André 2026-11-12: setinha no canto da peça da bag: verde ▲ = melhor que a vestida, vermelha ▼ = pior,
 # amarela = melhor/pior só em parte, nada = igual. Lugar vazio no corpo conta como melhor.
-func seta_comparar(b: Control, it) -> void:
+# [] = sem setinha; [cor, para cima]
+func _seta_dados(it) -> Array:
 	var P = P_menu
 	if not P.eh_equip(it):
-		return
+		return []
 	var atual = P.prog.equip.get(P.dados.itens[it.k].lugar)
-	var cor := MELHOR
-	var cima := true
-	if atual != null:
-		var df := diferenca(it, atual)
-		if df.is_empty():
-			return
-		var ver: Array = veredito(df)
-		cor = ver[1]
-		cima = nota(df) >= 0
+	if atual == null:
+		return [MELHOR, true]
+	var df := diferenca(it, atual)
+	if df.is_empty():
+		return []
+	var ver: Array = veredito(df)
+	return [ver[1], nota(df) >= 0]
+
+func seta_comparar(b: Control, it) -> void:
+	var sd := _seta_dados(it)
+	if sd.is_empty():
+		return
+	var cor: Color = sd[0]
+	var cima: bool = sd[1]
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.03, 0.025, 0.02, 0.85)
 	sb.set_corner_radius_all(12)

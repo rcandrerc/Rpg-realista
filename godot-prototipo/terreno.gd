@@ -741,12 +741,21 @@ func altura(x: float, z: float, y := INF) -> float:
 # da altura passava por todos. Com mais de MOV_DIRETO deles, uma grade de MOV_G m (refeita quando o transporte.gd troca
 # a lista, uma vez por quadro) guarda cada um nas casas que o círculo dele (r2) toca; a consulta só olha os da casa do
 # ponto. Fora do círculo ele não conta mesmo e o maior topo não depende da ordem: a resposta é a mesma.
+# FPS parte 49: com a lista nova a cada quadro, a grade era montada de novo a cada quadro para umas 2 a 6 consultas, e
+# montar custa o mesmo que umas 8 consultas olhando a lista toda (PC, de 5 a 45 veículos). Agora a grade só é montada
+# na 9ª consulta da mesma lista, ou já na 1ª quando a lista anterior passou de 8 consultas (o movimento é parecido de
+# um quadro para o outro); antes disso a consulta olha a lista toda. A resposta é a mesma pelos dois caminhos.
 var moveis: Array = []
 const MOV_G := 16.0
 const MOV_DIRETO := 4
+const MOV_ANTES_DA_GRADE := 8
 var _mov_lista: Array = [] # a lista de onde a grade saiu
 var _mov_n := -1
 var _mov_grade := {}
+var _mov_vista: Array = [] # a lista das consultas contadas (FPS parte 49)
+var _mov_vista_n := -1
+var _mov_vezes := 0 # consultas nessa lista
+var _mov_vezes_antes := 0 # consultas na lista anterior
 func _grade_moveis() -> void:
 	_mov_lista = moveis
 	_mov_n = moveis.size()
@@ -763,9 +772,16 @@ func _grade_moveis() -> void:
 func movel_em(x: float, z: float) -> float:
 	var l: Array = moveis
 	if moveis.size() > MOV_DIRETO:
-		if not is_same(_mov_lista, moveis) or _mov_n != moveis.size():
-			_grade_moveis()
-		l = _mov_grade.get(Vector2i(floori(x / MOV_G), floori(z / MOV_G)), _NADA)
+		if not is_same(_mov_vista, moveis) or _mov_vista_n != moveis.size():
+			_mov_vezes_antes = _mov_vezes
+			_mov_vista = moveis
+			_mov_vista_n = moveis.size()
+			_mov_vezes = 0
+		_mov_vezes += 1
+		if _mov_vezes > MOV_ANTES_DA_GRADE or _mov_vezes_antes > MOV_ANTES_DA_GRADE:
+			if not is_same(_mov_lista, moveis) or _mov_n != moveis.size():
+				_grade_moveis()
+			l = _mov_grade.get(Vector2i(floori(x / MOV_G), floori(z / MOV_G)), _NADA)
 	var h := -INF
 	for mv in l:
 		var ddx: float = x - mv.x
