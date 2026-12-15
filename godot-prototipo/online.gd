@@ -43,6 +43,7 @@ var _pos_t := 0.0
 var _mexem: Array = []
 var _mexem_q := -1000
 const MEXEM_Q := 15
+var _vagas_ver := 0 # FPS parte 46: sobe quando o estado das vagas vazias muda (ver _lista_mexem)
 # André 2026-11-12 (rollback): número do último "corrigir" aplicado. Vai em cada posição; o servidor ignora as que saíram
 # antes da correção mais nova (sem cascata) e aqui só vale correção mais nova que esta
 var corr_seq := 0
@@ -413,6 +414,7 @@ func ao_entrar(id: String, conta: Dictionary) -> void:
 		e.seq = -1
 		e.uma_vez = 0.0
 		e.alvo = e.no.position
+	_vagas_ver += 1 # as vagas vazias também (FPS parte 46)
 	_mexem_q = -1000 # todos voltaram a valer: refaz a lista de quem mexe
 
 func ao_cair(motivo: String) -> void:
@@ -441,6 +443,7 @@ func ao_cair(motivo: String) -> void:
 	for e in m.inimigos: # inimigos voltam para a cabeça do celular
 		if e.estado != "morto":
 			e.estado = "vagar"
+	_vagas_ver += 1 # as vagas vazias também (FPS parte 46)
 	if estava and m.reinicio and m.reinicio.esperado(): # reinício avisado: a faixa já diz "Voltando…"
 		_tentar_de_novo = 1.0
 		_queda_t = QUEDA_REINICIO
@@ -471,6 +474,7 @@ func desligar() -> void:
 		for e in m.inimigos: # inimigos voltam para a cabeça do celular
 			if e.estado != "morto":
 				e.estado = "vagar"
+		_vagas_ver += 1 # as vagas vazias também (FPS parte 46)
 	atualizar_status("")
 
 # passou dos QUEDA_MAX s sem conexão: avisa e mostra a tela inicial (nada do que foi feito sem servidor fica: ao entrar de novo
@@ -719,6 +723,8 @@ func aplicar_foto(f: Dictionary) -> void:
 			e.estado = "morto"
 			e.no.visible = false
 			_barra_visivel(e, false)
+			if e.get("vazio", false): # vaga vazia mudou: _lista_mexem refaz a conta delas (FPS parte 46)
+				_vagas_ver += 1
 	_vagas_antes = com_corpo
 	tf = _marca("rx:inimigos", tf)
 	# veios das zonas de mineração (o minério é de todos): quem já foi batido e quanto falta para voltar
@@ -2383,17 +2389,48 @@ func _passo_no_ritmo(an: AnimationPlayer, v: float, ref_andar: float, ref_corrid
 		an.speed_scale = k
 
 # monstros que o quadro mexe (ver _mexem): fora da lista só fica quem está morto e escondido (vaga vazia, longe)
+# FPS parte 46 (PC com o mapa de hoje: a volta pelos 641 lugares da lista custava ~440 µs a cada MEXEM_Q quadros, agora
+# ~90; no Poco, uns 2 ms de uma vez): ~515 deles são vagas vazias (main.gd, parte 45). A conta de uma vaga vazia
+# (estado, nó visível, tem alvo) só muda aqui no online (ao_entrar, ao_cair, desligar e a volta das vagas em
+# aplicar_foto, que sobem _vagas_ver) ou quando a vaga ganha corpo (a grade de main.gd é refeita e sobe _ini_ver). Agora
+# a volta refaz a conta só dos que têm corpo; a das vagas, só quando um desses dois números mudou. Mesmo resultado: a
+# lista sai na mesma ordem (a da lista dos monstros) e cada um fica com a mesma marca _mexe.
+var _vm_ini := -1 # main._ini_ver da última conta das vagas
+var _vm_ver := -1 # _vagas_ver da última conta das vagas
+var _vm_mexem := PackedInt32Array() # índices (em ordem) das vagas vazias que mexem, nessa conta
 func _lista_mexem() -> void:
 	var q := Engine.get_process_frames()
 	if q - _mexem_q < MEXEM_Q and q >= _mexem_q:
 		return
 	_mexem_q = q
 	_mexem.clear()
-	for e in m.inimigos:
+	m.vagas_em_dia()
+	var lista: Array = m.inimigos
+	if m._ini_ver != _vm_ini or _vagas_ver != _vm_ver:
+		_vm_ini = m._ini_ver
+		_vm_ver = _vagas_ver
+		_vm_mexem = PackedInt32Array()
+		for i in m._ini_vagas_todas:
+			var e: Dictionary = lista[i]
+			var mexe: bool = not (e.estado == "morto" and not e.no.visible) and e.has("alvo")
+			e._mexe = mexe
+			if mexe:
+				_vm_mexem.append(i)
+	var vm := _vm_mexem
+	var nv := vm.size()
+	var j := 0
+	for i in m._ini_corpos:
+		while j < nv and vm[j] < i: # as vagas que mexem entram no lugar delas na lista
+			_mexem.append(lista[vm[j]])
+			j += 1
+		var e: Dictionary = lista[i]
 		var mexe: bool = not (e.estado == "morto" and not e.no.visible) and e.has("alvo")
 		e._mexe = mexe
 		if mexe:
 			_mexem.append(e)
+	while j < nv:
+		_mexem.append(lista[vm[j]])
+		j += 1
 
 # Chefe com nome da história (André 2026-11-11, CHEFES_HISTORIA): o servidor transforma um monstro do campo no chefe
 # (hc). Aqui o mesmo modelo cresce (esc), o nome vira o dele em dourado e a barra fica da cor do brilho; quando o corpo

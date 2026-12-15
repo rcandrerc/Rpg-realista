@@ -5192,10 +5192,11 @@ var _ini_sujo := true # uma vaga vazia ganhou corpo: a grade é refeita na próx
 var _ini_corpos := PackedInt32Array() # índices (em ordem) dos que têm corpo: entram em toda volta
 var _ini_vagas := {} # Vector2i (casa) -> PackedInt32Array: índices das vagas vazias daquela casa
 var _ini_vagas_perto := {} # índice -> true: vagas vazias marcadas perto (longe falso)
+var _ini_vagas_todas := PackedInt32Array() # FPS parte 46: índices (em ordem) de todas as vagas vazias (online._lista_mexem)
+var _ini_ver := 0 # FPS parte 46: sobe cada vez que a grade é refeita (online._lista_mexem refaz então a conta das vagas)
 func _refazer_perto(hp: Vector3) -> void:
 	inimigos_perto.clear()
-	if inimigos.size() != _ini_n or _ini_sujo:
-		_separar_vagas()
+	vagas_em_dia()
 	var olhar := _ini_corpos.duplicate()
 	var r := LONGE_INIMIGO + 1.0
 	for ci in range(floori((hp.x - r) / INI_G), floori((hp.x + r) / INI_G) + 1):
@@ -5228,10 +5229,17 @@ func _refazer_perto(hp: Vector3) -> void:
 			else:
 				_ini_vagas_perto[i] = true
 
+# a grade das vagas em dia com a lista dos monstros (cresceu, ou uma vaga ganhou corpo: refaz)
+func vagas_em_dia() -> void:
+	if inimigos.size() != _ini_n or _ini_sujo:
+		_separar_vagas()
+
 func _separar_vagas() -> void:
 	_ini_n = inimigos.size()
 	_ini_sujo = false
+	_ini_ver += 1
 	_ini_corpos = PackedInt32Array()
+	_ini_vagas_todas = PackedInt32Array()
 	_ini_vagas_perto.clear()
 	var g := {}
 	for i in inimigos.size():
@@ -5239,6 +5247,7 @@ func _separar_vagas() -> void:
 		if not e.get("vazio", false):
 			_ini_corpos.append(i)
 			continue
+		_ini_vagas_todas.append(i)
 		var p: Vector3 = e.no.position
 		var k := Vector2i(floori(p.x / INI_G), floori(p.z / INI_G))
 		if not g.has(k):
@@ -5564,8 +5573,7 @@ func materializar_perto(dt: float) -> void:
 # _refazer_perto). Mesmo resultado: a vaga do mundo nasce com o centro no lugar do nó (criar_vaga) e os dois não mudam
 # até ela ganhar corpo, então a vaga fora dessas casas está a mais de MUNDO_PERTO + 1 m.
 func _vaga_perto(hp: Vector2) -> int:
-	if inimigos.size() != _ini_n or _ini_sujo:
-		_separar_vagas()
+	vagas_em_dia()
 	var olhar := PackedInt32Array()
 	var r := MUNDO_PERTO + 1.0
 	for ci in range(floori((hp.x - r) / INI_G), floori((hp.x + r) / INI_G) + 1):
