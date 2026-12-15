@@ -237,6 +237,10 @@ func _init(principal) -> void:
 func _ready() -> void:
 	info = m.mundo.get("minimapa", {"x0": -50.0, "z0": -60.0, "tam": 300.0, "px": 1024})
 	fonte = load("res://fontes/AlegreyaSans-Bold.ttf")
+	# FPS parte 56: a fonte guarda pronto (letras já arrumadas) só os últimos 64 textos de uma linha, e o mapa desenha
+	# mais que isso a cada vez (nomes, lista de Lugares, botões, legenda): refazia as letras de quase todos em todo
+	# desenho (1,3 ms no PC). 256 cabem todos, com o minimapa junto (é a mesma fonte); o desenho sai igual.
+	fonte.set_cache_capacity(256, 16)
 	if ResourceLoader.exists("res://modelos/minimapa.png"):
 		textura = load("res://modelos/minimapa.png")
 	mundo_r = Rect2(float(info.x0), float(info.z0), float(info.tam), float(info.tam))
@@ -850,6 +854,66 @@ const NOME_COLETA := {"arvore": "Árvore (madeira)", "galho": "Galho no chão", 
 const SECAO_DO_TIPO := {"coleta": "recursos", "casa": "vilas", "base": "vilas", "vila": "vilas", "totem": "totens", "caverna": "dungeon", "lago": "pesca", "mina": "recursos", "drop": "recursos", "peixe": "pesca",
 	"oficina": "oficinas", "npc": "npcs", "mercador": "mercadores"}
 
+# A árvore, o galho e a pedra solta mais perto do herói (tipo -> [metros, coletável]), com as regras de sempre: nem a
+# plantada (é do dono do terreno), nem a cortada, nem o solto que foi pego e ainda não voltou. FPS parte 56: antes
+# passava pelos ~3.250 coletáveis do mundo (3 ms no PC, ao abrir o mapa e a cada 2 s com ele aberto). Agora a árvore é
+# procurada na grade de 6 m do trabalho.gd, volta a volta em torno da casa do herói, até a volta seguinte não ter como
+# trazer uma mais perto; o galho e a pedra (só existem soltos, uns 40 no mundo) vêm da lista dos soltos, na mesma ordem.
+# Sem árvore nas COLETA_VOLTAS voltas (no mar, por exemplo), passa pela lista inteira como antes.
+const COLETA_VOLTAS := 20 # ~120 m em volta do herói
+func _coleta_mais_perto(hp: Vector3) -> Dictionary:
+	var T = m.trabalho
+	var mais := {}
+	var cx := floori(hp.x / 6.0)
+	var cz := floori(hp.z / 6.0)
+	var achou := false
+	for r in COLETA_VOLTAS + 1:
+		for i in range(-r, r + 1):
+			for j in (range(-r, r + 1) if absi(i) == r else [-r, r]): # só a borda da volta r
+				var l = T.grade.get(Vector2i(cx + i, cz + j))
+				if l == null:
+					continue
+				for o in l:
+					if str(o.tipo) == "arvore":
+						_coleta_conta(T, o, "arvore", hp, mais)
+		# o que falta olhar fica em casas a mais de r * 6 m do herói: a mais perto achada já ganha de todas elas
+		if mais.has("arvore") and float(mais.arvore[0]) < r * 6.0 - 0.01:
+			achou = true
+			break
+	if not achou:
+		mais = {}
+		for o in T.coletaveis:
+			var tc := str(o.tipo)
+			if NOME_COLETA.has(tc):
+				_coleta_conta(T, o, tc, hp, mais)
+		return mais
+	for o in T.soltos:
+		var tc := str(o.tipo)
+		if tc != "arvore" and NOME_COLETA.has(tc):
+			_coleta_conta(T, o, tc, hp, mais)
+	return mais
+
+# Fica com o mais perto que vale, e o primeiro da lista quando dá empate (como antes). A distância vem antes: o que não
+# ganha do achado nem precisa ver se foi cortado, plantado ou pego (o resultado é o mesmo, com bem menos conta).
+func _coleta_conta(T, o: Dictionary, tc: String, hp: Vector3, mais: Dictionary) -> void:
+	var dc := Vector2(o.pos.x - hp.x, o.pos.z - hp.z).length()
+	if mais.has(tc) and dc >= float(mais[tc][0]):
+		return
+	if o.get("plantada", false) or T.esgotado(o):
+		return # a árvore plantada é do dono do terreno
+	if o.get("solto", false) and is_instance_valid(o.get("no")) and not (o.no as Node3D).visible:
+		return # pego e ainda não voltou
+	mais[tc] = [dc, o]
+
+# FPS parte 56: [distância, lugar] em ordem, do mais perto ao mais longe. A distância de cada um é calculada uma vez
+# (antes a ordem chamava a conta duas vezes a cada comparação); a comparação é a mesma, então a ordem sai igual.
+func _por_distancia(lista: Array, dist: Callable) -> Array:
+	var pares: Array = []
+	for it in lista:
+		pares.append([dist.call(it), it])
+	pares.sort_custom(func(a, b): return a[0] < b[0])
+	return pares
+
 func _montar_lugares() -> Array:
 	var l := _lugares_base()
 	var hp: Vector3 = m.heroi.position if m.heroi != null else Vector3.ZERO
@@ -867,10 +931,9 @@ func _montar_lugares() -> Array:
 	for e in m.mundo.get("estacoes", []): # a mesma bigorna em cada vila: o nome leva a vila e a distância (mais perto em cima)
 		var vn: String = vila_nome.get(str(e.get("vila", "")), "Vila da Clareira")
 		ofs.append({"id": "of_%s" % e.id, "tipo": "oficina", "nome": "%s · %s" % [str(e.get("nome", e.id)).split(" da ")[0], vn], "curto": str(e.get("nome", e.id)), "x": float(e.x), "z": float(e.z), "r": 2.0, "antes": 1.4})
-	ofs.sort_custom(func(a, b): return dist.call(a) < dist.call(b))
-	for it in ofs:
-		it.nome = "%s  (%d m)" % [it.nome, int(dist.call(it))]
-		l.append(it)
+	for e in _por_distancia(ofs, dist):
+		e[1].nome = "%s  (%d m)" % [e[1].nome, int(e[0])]
+		l.append(e[1])
 	var npcs: Array = []
 	var merc: Array = []
 	var k := 0
@@ -881,11 +944,10 @@ func _montar_lugares() -> Array:
 		var it := {"id": "npc_%d_%s" % [k, n.id], "tipo": "mercador" if pack else "npc", "npc": str(n.id), "funcao": str(n.get("funcao", "")),
 			"nome": nm, "curto": nm.split(",")[0], "x": float(n.x), "z": float(n.z), "r": 2.0, "antes": 1.8}
 		(merc if pack else npcs).append(it)
-	npcs.sort_custom(func(a, b): return dist.call(a) < dist.call(b)) # os mais perto em cima
 	merc.sort_custom(func(a, b): return dist.call(a) < dist.call(b))
-	for it in npcs:
-		it.nome = "%s  (%d m)" % [it.nome, int(dist.call(it))]
-		l.append(it)
+	for e in _por_distancia(npcs, dist): # os mais perto em cima
+		e[1].nome = "%s  (%d m)" % [e[1].nome, int(e[0])]
+		l.append(e[1])
 	# mercadores (André 2026-11-21): distância em km com 1 casa e quanto paga pelo pack, na mesma linha. Com um pack nas
 	# costas é o preço dele; sem pack, o de um pack feito no mercador mais perto de você (referência).
 	var pk_costas = m.P.prog.get("pack") if m.P != null and m.P.prog is Dictionary else null
@@ -982,16 +1044,7 @@ func _lugares_base() -> Array:
 	# os outros recursos (André 2026-11-21: "devia botar árvore e qualquer outro recurso"): árvore (lenha), galho e pedra
 	# soltos no chão. Mesma regra: uma linha por tipo, que leva ao mais perto que não está cortado ou pego.
 	if m.trabalho:
-		var mais := {}
-		for o in m.trabalho.coletaveis:
-			var tc := str(o.tipo)
-			if not NOME_COLETA.has(tc) or o.get("plantada", false) or m.trabalho.esgotado(o):
-				continue # a árvore plantada é do dono do terreno
-			if o.get("solto", false) and is_instance_valid(o.get("no")) and not (o.no as Node3D).visible:
-				continue # pego e ainda não voltou
-			var dc := Vector2(o.pos.x - hp.x, o.pos.z - hp.z).length()
-			if not mais.has(tc) or dc < float(mais[tc][0]):
-				mais[tc] = [dc, o]
+		var mais := _coleta_mais_perto(hp)
 		for tc in ["arvore", "galho", "pedrinha"]:
 			if mais.has(tc):
 				var o: Dictionary = mais[tc][1]
