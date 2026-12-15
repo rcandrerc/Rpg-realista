@@ -449,9 +449,13 @@ export const ARENAS_BOSS = [
 // André 2026-11-30 ("tá muito apertado... aumentar 3 vezes o mapa", "não esqueça de colocar os obstáculos sólidos"):
 // raio 20 -> 60 (3x a largura), com mais ruínas para dar estratégia (shared/dados.js, enfeite da Arena PvP).
 export const ARENA_PVP = { id: 'arena_pvp', x: 800, z: -420, r: 60 };
+// Arena do X1 (André 2026-12-15: "tipo duelo... um espaço sem obstáculos, mas um espaço razoável para poder se movimentar"):
+// disco plano e limpo no alto da serra, a leste da Arena PvP (sem vila, campo, veio nem estrada; ninguém chega andando).
+// Separada da arena 5x5: as duas partidas rolam ao mesmo tempo. Regras em shared/dados.js PVP.modos.x1.
+export const ARENA_X1 = { id: 'arena_x1', x: 920, z: -420, r: 22 };
 function aplainarArenas(G, dist) {
   const { nx, nz, h, passo } = G, RAMPA = 16;
-  for (const A of [...ARENAS_BOSS, ARENA_PVP]) {
+  for (const A of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) {
     let soma = 0, n = 0;
     for (let a = 0; a < 6.28; a += 0.5) for (const f of [0, 0.5, 1]) { soma += alturaMundo(G, A.x + Math.cos(a) * A.r * f, A.z + Math.sin(a) * A.r * f); n++; }
     A.y = +Math.max(1.6, soma / n).toFixed(2);

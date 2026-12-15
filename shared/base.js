@@ -14,7 +14,7 @@ import { guardar, contar, tirar } from './progresso.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
-import { LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, ARENAS_BOSS, ARENA_PVP, terraEm } from './mundo.js';
+import { LUGARES_MUNDO, ESTRADAS_MUNDO, RIOS_MUNDO, ARENAS_BOSS, ARENA_PVP, ARENA_X1, terraEm } from './mundo.js';
 import { alturaMontanha, alturaMontanhaOrig, gradeOrigEm, noLago, gradeDoMundo, AGUA } from './relevo.js';
 import { nivelDaBase, caminhoDaBase, chaoDasBases, TERRAPLENO } from './terrapleno.js';
 
@@ -48,7 +48,7 @@ function proibido() {
   for (const l of LUGARES_MUNDO) circ.push({ x: l.x, z: l.z, r: l.r + (l.tipo === 'vila' ? P.vila : P.lugar), nome: l.nome || (l.tipo === 'caca' ? 'um campo de caça' : 'um lugar do mapa') });
   for (const l of [...(MAPA_CLAREIRA.caca || []), ...(MAPA_CLAREIRA.mina || [])]) circ.push({ x: l.x, z: l.z, r: (l.r || 8) + P.lugar, nome: l.nome || 'um campo' });
   for (const l of MAPA_CLAREIRA.veios || []) circ.push({ x: l.x, z: l.z, r: 3, nome: 'um veio' });
-  for (const a of [...ARENAS_BOSS, ARENA_PVP]) circ.push({ x: a.x, z: a.z, r: a.r + P.lugar, nome: 'uma arena' });
+  for (const a of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) circ.push({ x: a.x, z: a.z, r: a.r + P.lugar, nome: 'uma arena' });
   for (const n of MAPA_CLAREIRA.npcs || []) circ.push({ x: n.x, z: n.z, r: P.npc, nome: n.nome || 'um NPC' });
   for (const c of MAPA_CLAREIRA.cais || []) circ.push({ x: c.x, z: c.z, r: c.d / 2 + P.lugar, nome: 'o cais' });
   const linhas = [

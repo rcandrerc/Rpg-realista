@@ -3,7 +3,7 @@
 
 import { raioNaDirecao, dentroDoMapa } from './mapa.js';
 import { alturaMontanha, pertoDaAgua, beiraDosLagos, LAGOS, AGUA, MONTANHA, INGREME, usarMundo, gradeDoMundo } from './relevo.js';
-import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
+import { montarMundo, alturaMundo, terraEm, dentroDaGrade, ARENAS_BOSS, ARENA_PVP, ARENA_X1, LUGARES_MUNDO, ESTRADAS_MUNDO, CAMPOS_GEADA, CAMPO_GEADA_R, VEIOS_GEADA, RIOS_MUNDO, PONTES_MUNDO, defsDasCavernas, CAVERNA_MUNDO_FORMA, CAVERNAS_MUNDO, MORRO_BOCA } from './mundo.js';
 import { montarDungeon, registrarDungeon } from './dungeon.js';
 import { CAVERNA, TUNEL, TUNEL_ANTIGO, noTunel, noTuneis, pontoDoTunel, montarCaverna, registrarTunel } from './caverna.js';
 import { arrumarVila, lugarNaVila, naPeca, MODELOS_VILA, arrumarCidade, distRuas, distRet, CALCADA, COMERCIO_GRANDE, CAVALO_CARROCA, CACAMBA_CARROCA, LOJA_SOLIDOS } from './vilas.js';
@@ -1695,7 +1695,12 @@ export const PVP = {
   // completa; bases mais perto (o duelo não vira corrida pela arena) e 3 minutos.
   modos: {
     '5x5': { nome: 'Arena 5x5' },
-    x1: { nome: 'X1', time: 1, duracao: 180, base: 15 },
+    // André 2026-12-15 ("tipo duelo mesmo... melhor de 3... sempre com contagem de uma para outra... um espaço sem
+    // obstáculos"): arena própria (ARENA_X1, plana e limpa), melhor de rounds; cada round acaba na 1ª derrubada, volta
+    // todo mundo para a base com vida e mana cheias e conta de novo. duracao: teto de cada round (sem derrubada, vence
+    // quem tirou mais vida, em fração; igual = round empatado e joga de novo). moeda: vitória, derrota com 1 round, 2 a 0.
+    x1: { nome: 'X1', time: 1, arena: ARENA_X1, base: 10, rounds: 3, duracao: 120, entreRounds: 3,
+      moeda: { vitoria: 30, derrota1: 12, derrota: 6 } },
   },
   modoPadrao: '5x5',
   nomeMoeda: 'Insígnias da Arena',
@@ -3192,6 +3197,14 @@ export const MINA_ABANDONADA = {
     peca('pilar', A.x + Math.cos(a) * R, A.z + Math.sin(a) * R, -a, i % 3 === 1 ? 1.05 : 1.25, i % 5 === 2 ? 0.05 : 0);
   }
   for (const lado of [-1, 1]) peca('estatua', A.x + lado * (A.r + 3), A.z, lado < 0 ? Math.PI / 2 : -Math.PI / 2, 1.6);
+  // Arena do X1 (André 2026-12-15: "um espaço sem obstáculos"): nada dentro; só o anel de pilares fora da borda (o mesmo
+  // espaço entre eles da arena grande) e uma estátua atrás de cada lado
+  const X = ARENA_X1, NX = 18, RX = X.r + 2.5;
+  for (let i = 0; i < NX; i++) {
+    const a = (i + 0.5) / NX * Math.PI * 2; if (Math.abs(Math.cos(a)) > 0.99) continue;
+    peca('pilar', X.x + Math.cos(a) * RX, X.z + Math.sin(a) * RX, -a, i % 3 === 1 ? 1.05 : 1.25, i % 5 === 2 ? 0.05 : 0);
+  }
+  for (const lado of [-1, 1]) peca('estatua', X.x + lado * (X.r + 3), X.z, lado < 0 ? Math.PI / 2 : -Math.PI / 2, 1.6);
 }
 
 // FASE 3, Parte 6 (André 2026-11-08: "reduzir a quantidade de mercadores... spots mais distantes"; 2026-11-09: "6 muito
@@ -3326,10 +3339,10 @@ for (const n of MERCADORES_MUNDO) {
   // árvore que caiu dentro de uma arena de boss vai para fora da borda (não some: só muda de lugar) e as da rampa
   // acompanham o chão novo
   const GR = gradeDoMundo();
-  for (const t of novas) for (const A of [...ARENAS_BOSS, ARENA_PVP]) { // + a Arena PvP (André 2026-11-21)
+  for (const t of novas) for (const A of [...ARENAS_BOSS, ARENA_PVP, ARENA_X1]) { // + a Arena PvP (André 2026-11-21) e a do X1 (2026-12-15)
     const d = Math.hypot(t.x - A.x, t.z - A.z);
     if (d > A.r + 20) continue;
-    if (d < A.r + 4 && A === ARENA_PVP) { t.hx = t.x; t.hz = t.z; } // Arena PvP (2026-11-21): o sorteio das nativas (NATIVAS) vale o lugar de antes: as mesmas árvores ficam
+    if (d < A.r + 4 && (A === ARENA_PVP || A === ARENA_X1)) { t.hx = t.x; t.hz = t.z; } // Arena PvP (2026-11-21): o sorteio das nativas (NATIVAS) vale o lugar de antes: as mesmas árvores ficam
     if (d < A.r + 4) { const k = (A.r + 4 + (d % 3)) / (d || 1); t.x = +(A.x + (t.x - A.x) * k + (d ? 0 : A.r + 4)).toFixed(2); t.z = +(A.z + (t.z - A.z) * k).toFixed(2); }
     t.y = +alturaMundo(GR, t.x, t.z).toFixed(2);
   }
@@ -3892,7 +3905,7 @@ const MUDA_PARA_VILA = { alquimista: { vila: 'rio_claro', onde: 'peca:comercio:6
   const totem = (id) => TOTENS.lista.find((t) => t.id === id);
   // o que nenhuma casa pode pisar: campos, minas, cavernas, cais, arenas e os mercadores que já estão no lugar
   const evitar = [...LUGARES_MUNDO.filter((l) => l.tipo !== 'vila' && l.tipo !== 'posto').map((l) => ({ x: l.x, z: l.z, r: l.r + 4 })),
-    ...[...ARENAS_BOSS, ARENA_PVP].map((a) => ({ x: a.x, z: a.z, r: a.r + 10 })), ...MERCADORES_MUNDO.map((n) => ({ x: n.x, z: n.z, r: 2.5 })),
+    ...[...ARENAS_BOSS, ARENA_PVP, ARENA_X1].map((a) => ({ x: a.x, z: a.z, r: a.r + 10 })), ...MERCADORES_MUNDO.map((n) => ({ x: n.x, z: n.z, r: 2.5 })),
     ...(MAPA_CLAREIRA.cais || []).map((c) => ({ x: c.x, z: c.z, r: c.d / 2 + 3 }))];
   // os bairros de Aurora (terrenos dos jogadores): nada de casa em cima
   const AUR = LUGARES_MUNDO.find((l) => l.id === 'vila_aurora');
@@ -7380,8 +7393,8 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
 // Arena PvP 3x maior (André 2026-11-30, raio 20 -> 60): as nativas que ficaram dentro do disco novo vão para fora da
 // borda (não somem: só mudam de lugar e guardam o número n, então o id m<n> é o mesmo)
 {
-  const G = gradeDoMundo(), A = ARENA_PVP;
-  for (const t of MAPA_CLAREIRA.mata) {
+  const G = gradeDoMundo();
+  for (const A of [ARENA_PVP, ARENA_X1]) for (const t of MAPA_CLAREIRA.mata) { // + a arena do X1 (André 2026-12-15)
     const d = Math.hypot(t.x - A.x, t.z - A.z); if (d >= A.r + 4) continue;
     const k = (A.r + 4 + (d % 3)) / (d || 1);
     t.x = +(A.x + (t.x - A.x) * k + (d ? 0 : A.r + 4)).toFixed(2); t.z = +(A.z + (t.z - A.z) * k).toFixed(2);
