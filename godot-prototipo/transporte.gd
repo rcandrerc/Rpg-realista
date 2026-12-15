@@ -294,9 +294,23 @@ func _roda(pai: Node3D, pos: Vector3, rr: float, larg: float, raios: int, aro_gr
 	r.add_child(mi2)
 	_cil(r, rr * 0.2, larg * 1.6, Vector3.ZERO, _mt_madeira_esc, Vector3(0, 0, PI / 2), 12) # cubo
 	_cil(r, rr * 0.09, larg * 1.9, Vector3.ZERO, _mt_bronze, Vector3(0, 0, PI / 2), 8)
+	# FPS parte 47: os raios são a mesma caixa repetida em volta do cubo. Cada um era uma malha à parte (56 por carrinho:
+	# 56 chamadas de desenho e, com a roda girando, 56 posições mandadas ao desenho a cada quadro). Agora os raios da roda
+	# são as instâncias de um MultiMesh só: a mesma caixa, o mesmo material e a mesma posição de cada raio (a mesma
+	# Transform3D que o nó tinha). A madeira triplanar conta na caixa de cada raio, como antes: o veio sai igual.
+	var cx := BoxMesh.new()
+	cx.size = Vector3(0.035, rr * 0.82, 0.045)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cx
+	mm.instance_count = raios
 	for i in raios:
 		var a := float(i) * TAU / float(raios)
-		_caixa(r, Vector3(0.035, rr * 0.82, 0.045), Vector3(0, cos(a), sin(a)) * rr * 0.5, _mt_madeira, Vector3(a, 0, 0))
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(a, 0, 0)), Vector3(0, cos(a), sin(a)) * rr * 0.5))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _mt_madeira
+	r.add_child(mmi)
 	lista.append(piv)
 
 # engradado de ripas em volta de um pack: 4 esteios, ripas em cima e embaixo e o X dos lados
