@@ -24,7 +24,7 @@ const APAGADO := Color(0.72, 0.68, 0.60)
 const FUNDO := Color(0.075, 0.065, 0.055, 0.94)
 const PAINEL_L := 400.0 # largura do painel da direita (o herói fica no meio do que sobra)
 const NOMES := {"cabelo": "Cabelo", "ponta": "Pontas do cabelo", "olhos": "Olhos", "pele": "Pele", "roupa": "Roupa", "calca": "Calça e saia", "borda": "Borda do set",
-	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set"}
+	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set", "lore_cor": "Cor do Lore"}
 const ROSTO_NOMES := {"olhosT": "Olhos", "narizT": "Nariz", "bocaT": "Boca"}
 # poses entre um descanso e outro (arma na mão para mostrar o conjunto), como no palco do site
 const POSES := [{"anim": "espada_parada", "modo": "Espada", "dur": 2.6}, {"anim": "cura", "modo": "Magia"}, {"anim": "bloqueio", "modo": "Espada"},
