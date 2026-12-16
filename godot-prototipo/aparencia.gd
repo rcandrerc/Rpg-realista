@@ -7,7 +7,7 @@ extends RefCounted
 
 const PARTES := [["FaceBrow", "sobrancelha"], ["HAIR", "cabelo"], ["EyeIris", "olhos"], ["SKIN", "pele"], ["Bottoms", "calca"], ["Tops", "roupa"], ["Accessory", "roupa"]]
 const ROSTO := ["olhosT", "narizT", "bocaT"]
-const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda"]
+const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda", "lore_cor"]
 
 # troca a cor guardando o claro e escuro da textura ("troca"); a pele multiplica cada canal ("razao"), como no site
 # As contas são feitas no mesmo espaço de cor em que a textura chega no shader (linear no celular; no renderizador de
@@ -81,6 +81,11 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 			for ok in criador.get(k, []):
 				if ok != null and int(ok) == int(pv): # o JSON traz número como float (3.0): 3 in [3.0] é falso
 					r[k] = int(pv)
+	# roupa de Lore (lore.gd, André 2026-12-16); só as da lista do criador
+	r.lore = null
+	for l in criador.get("lores", {}).values():
+		if d.get("lore") != null and str(d.lore) in l:
+			r.lore = str(d.lore)
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
@@ -97,11 +102,19 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	# traje (patrulheira ou roupão): a armadura lê do corpo; se trocou e ele já está vestido, veste de novo
 	var traje := str(a.get("traje")) if a.get("traje") != null else ""
 	var rv := int(a.get("raridade")) if a.get("raridade") != null else -1 # raridade do visual (Armadura.visual)
-	if str(no.get_meta("traje", "")) != traje or int(no.get_meta("raridade_visual", -1)) != rv:
+	# roupa de Lore (lore.gd, André 2026-12-16); meta "sem_lore" = o dono desmarcou "Mostrar Lore" (prog.semLore)
+	var lore := str(a.get("lore")) if a.get("lore") != null and not no.get_meta("sem_lore", false) else ""
+	if str(no.get_meta("traje", "")) != traje or int(no.get_meta("raridade_visual", -1)) != rv or str(no.get_meta("lore", "")) != lore:
 		no.set_meta("traje", traje)
 		no.set_meta("raridade_visual", rv)
+		no.set_meta("lore", lore)
 		if no.has_meta("equip_v5"):
 			load("res://armadura.gd").vestir(no, no.get_meta("equip_v5"))
+	# cor da roupa de Lore (CRIADOR.lore_cor): pinta as peças que tingem, sem vestir de novo
+	var lc := int(a.lore_cor) if a.get("lore_cor") != null else -1
+	if int(no.get_meta("lore_cor", -1)) != lc:
+		no.set_meta("lore_cor", lc)
+		load("res://lore.gd").tingir(no)
 	# cor livre no pano da armadura v5 (André 2026-11-23): Roupa e Calça da Aparência; sem escolha = cor do set
 	var cr = _cor(int(a.roupa)) if a.get("roupa") != null else null
 	var cc = _cor(int(a.calca)) if a.get("calca") != null else cr

@@ -1954,6 +1954,14 @@ func passo_ferramenta_mao(dt: float) -> void:
 # roupas que aparecem no corpo (armadura.gd): refaz só quando o equipamento muda
 var _roupa := "-"
 func vestir_heroi() -> void:
+	# "Mostrar Lore" (André 2026-12-16): desmarcado, a roupa de Lore some do herói e do boneco do menu (lore.gd)
+	var sem_lore: bool = P.prog.get("semLore", false) == true
+	if sem_lore != heroi.get_meta("sem_lore", false):
+		heroi.set_meta("sem_lore", sem_lore)
+		Aparencia.aplicar(heroi, aparencia)
+		if menu and menu.boneco:
+			menu.boneco.set_meta("sem_lore", sem_lore)
+			Aparencia.aplicar(menu.boneco, aparencia)
 	var eq: Dictionary = P.equip_visivel() # sem o capacete se o jogador escondeu (menu, tela de equipamento)
 	var k := ""
 	for l in Armadura.LUGARES:

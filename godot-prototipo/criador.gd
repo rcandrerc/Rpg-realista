@@ -24,7 +24,7 @@ const APAGADO := Color(0.72, 0.68, 0.60)
 const FUNDO := Color(0.075, 0.065, 0.055, 0.94)
 const PAINEL_L := 400.0 # largura do painel da direita (o herói fica no meio do que sobra)
 const NOMES := {"cabelo": "Cabelo", "ponta": "Pontas do cabelo", "olhos": "Olhos", "pele": "Pele", "roupa": "Roupa", "calca": "Calça e saia", "borda": "Borda do set",
-	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set"}
+	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set", "lore_cor": "Cor do Lore"}
 const ROSTO_NOMES := {"olhosT": "Olhos", "narizT": "Nariz", "bocaT": "Boca"}
 # poses entre um descanso e outro (arma na mão para mostrar o conjunto), como no palco do site
 const POSES := [{"anim": "espada_parada", "modo": "Espada", "dur": 2.6}, {"anim": "cura", "modo": "Magia"}, {"anim": "bloqueio", "modo": "Espada"},
@@ -113,6 +113,8 @@ var penteados_fl: HFlowContainer # botões de penteado do corpo escolhido (CRIAD
 var penteados_ui := [] # [botão, id do penteado ou null]
 var rostos_fl: HFlowContainer # botões de rosto do corpo escolhido (CRIADOR.rostos, rosto.gd; André 2026-12-06)
 var rostos_ui := [] # [botão, id do rosto ou null]
+var lores_fl: HFlowContainer # roupa de Lore do corpo escolhido (CRIADOR.lores, lore.gd; André 2026-12-16)
+var lores_ui := [] # [botão, id da roupa ou null]
 var pecas_ui := [] # [botão, "iris"/"nariz"/"boca", número ou null] (rosto_pecas.gd, André 2026-12-15)
 # André 2026-11-23: traje da armadura v5 na moça, dois quadradinhos "Patrulheira" e "Roupão" (aparencia.traje);
 # André 2026-11-23 (2): o rapaz também escolhe (Patrulheiro / Roupão)
@@ -450,6 +452,12 @@ func montar_painel() -> Control:
 			pecas_ui.append([b, par[1], int(v) if v != null else null])
 			fl.add_child(b)
 		lista.add_child(fl)
+	# André 2026-12-16: roupa de Lore (só visual, por cima da armadura); 1 = sem roupa de Lore
+	lista.add_child(Menu.rotulo("Roupa de Lore", 15, OURO_CLARO))
+	lores_fl = HFlowContainer.new()
+	lores_fl.add_theme_constant_override("h_separation", 6)
+	lores_fl.add_theme_constant_override("v_separation", 6)
+	lista.add_child(lores_fl)
 	lista.add_child(Menu.rotulo("Traje", 15, OURO_CLARO))
 	trajes_fl = HFlowContainer.new()
 	trajes_fl.add_theme_constant_override("h_separation", 18)
@@ -770,6 +778,41 @@ func montar_rostos() -> void:
 		rostos_fl.add_child(b)
 	rostos_fl.get_parent().get_child(rostos_fl.get_index() - 1).visible = n > 1
 	rostos_fl.visible = n > 1
+	montar_lores()
+
+# botões da roupa de Lore (lore.gd): 1 = sem roupa, depois um número para cada roupa da lista do corpo
+func montar_lores() -> void:
+	if lores_fl == null:
+		return
+	var l := [null] + Array(criador.get("lores", {}).get(corpo, []))
+	if not ap.get("lore") in l:
+		ap.lore = null # roupa de moça não vai no rapaz (e vice-versa)
+	for b in lores_fl.get_children():
+		lores_fl.remove_child(b)
+		b.queue_free()
+	lores_ui.clear()
+	var n := 0
+	for id in l:
+		if id != null and not FileAccess.file_exists("res://lore/%s/dados.json" % id):
+			continue
+		n += 1
+		var b := Button.new()
+		b.set_meta("pt", str(n))
+		b.text = Idioma.frase(str(b.get_meta("pt")))
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = Vector2(40, 32)
+		var lid = id
+		b.pressed.connect(func():
+			if _arrastou:
+				return
+			ap.lore = lid
+			rosto = false # de longe, para ver a roupa inteira
+			mudou())
+		lores_ui.append([b, id])
+		lores_fl.add_child(b)
+	lores_fl.get_parent().get_child(lores_fl.get_index() - 1).visible = n > 1
+	lores_fl.visible = n > 1
 
 # rostos dos corpos para os botões: cada um num palco pequeno, desenhado uma vez e guardado como imagem
 func fazer_rostos() -> void:
@@ -1104,6 +1147,8 @@ func marcar() -> void:
 		Menu.estilo_botao(par[0], par[1] == ap.get("penteado"))
 	for par in rostos_ui:
 		Menu.estilo_botao(par[0], par[1] == ap.get("rosto"))
+	for par in lores_ui:
+		Menu.estilo_botao(par[0], par[1] == ap.get("lore"))
 	for par in pecas_ui:
 		Menu.estilo_botao(par[0], par[2] == ap.get(par[1]))
 	var masc := boneco != null and _masculino()

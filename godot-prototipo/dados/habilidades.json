@@ -2087,6 +2087,19 @@
    4872754,
    15262420
   ],
+  "lore_cor": [
+   null,
+   3054154,
+   12591148,
+   8010432,
+   3814976,
+   2774704,
+   15262940,
+   13146682,
+   13658778,
+   8014378,
+   2787978
+  ],
   "borda": [
    null,
    14198856,
@@ -2228,6 +2241,24 @@
    4,
    5
   ],
+  "lores": {
+   "ruiva": [
+    "casaco",
+    "vestido",
+    "curto",
+    "sombrio",
+    "branco",
+    "gotico",
+    "victoria",
+    "vita",
+    "vivi",
+    "shino"
+   ],
+   "cabelo_m": [
+    "moletom",
+    "fumiriya"
+   ]
+  },
   "corposAntigos": {
    "yukmei": "ruiva",
    "shibu": "ruiva",

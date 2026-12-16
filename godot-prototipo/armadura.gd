@@ -99,6 +99,7 @@ static func _de_roupao(raiz: Node3D, esq: Skeleton3D) -> bool:
 	return _ref(esq).masc
 # "Patrulheiro 2" / "Roupão 2" (equip2.gd): as peças da thread de arte, ao lado das v5; "" quando o traje é outro
 const Equip2 := preload("res://equip2.gd")
+const Lore := preload("res://lore.gd")
 static func _traje2(raiz: Node3D) -> String:
 	var t := str(raiz.get_meta("traje", ""))
 	return t if LINHA_V5 and t in Equip2.TRAJES else ""
@@ -323,6 +324,11 @@ static func vestir(raiz: Node3D, equip) -> void:
 	_ombros_largos(esq)
 	raiz.set_meta("equip_v5", equip) # a Aparência veste de novo quando troca o traje (Aparencia.aplicar)
 	equip = visual(raiz, equip)
+	# roupa de Lore à mostra (lore.gd, André 2026-12-16): corpo, pernas e pés da armadura não aparecem, só o traje
+	if equip is Dictionary and Lore.do_corpo(raiz) != "":
+		equip = equip.duplicate()
+		for l in Lore.ESCONDE:
+			equip.erase(l)
 	# André 2026-11-07: sem peitoral a blusa vira pele (top de biquíni na menina, peito nu no menino), então ela fica
 	# sempre justa como debaixo da armadura (antes, sem peitoral, era a camiseta branca larga)
 	_cintura(raiz, true, equip is Dictionary and equip.get("corpo") is Dictionary and PECAS.has(str(equip.corpo.get("k", ""))))
@@ -377,6 +383,8 @@ static func vestir(raiz: Node3D, equip) -> void:
 		if ba is BoneAttachment3D and ba.bone_name == "J_Bip_C_UpperChest":
 			for arma in ba.get_children():
 				costas(esq, arma, capa)
+	Lore.vestir(raiz, esq) # roupa de Lore por cima (ou tira a que estava)
+	tp = _parte("ar:lore", tp)
 	preload("res://realista.gd").aplicar(raiz) # pele semi-realista (André 2026-11-07)
 	tp = _parte("ar:realista", tp)
 	tingir_v5(raiz)

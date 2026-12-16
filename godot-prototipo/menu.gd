@@ -733,8 +733,8 @@ func montar_esquerda() -> Control:
 		s.offset_top = -MEDALHAO * 0.5 - 6
 		s.offset_bottom = MEDALHAO * 0.5 - 6
 		meio.add_child(s)
-		if d[0] == "cabeca":
-			var q := linha_mostrar_capacete(12)
+		if d[0] == "cabeca" or d[0] == "corpo":
+			var q := linha_mostrar_capacete(12) if d[0] == "cabeca" else linha_mostrar_lore(12)
 			q.anchor_left = d[2]
 			q.anchor_right = d[2]
 			q.anchor_top = d[3]
@@ -908,7 +908,7 @@ var _vestido := "" # o que o boneco do menu está vestindo (atualizar_slots)
 func atualizar_slots() -> void:
 	quadradinhos = quadradinhos.filter(func(q): return is_instance_valid(q))
 	for q in quadradinhos:
-		q.marcado = not P_menu.prog.get("semCapacete", false)
+		q.marcado = not P_menu.prog.get(str(q.get_meta("chave", "semCapacete")), false)
 		q.queue_redraw()
 	if boneco:
 		# o boneco veste o mesmo que o herói (capacete escondido também). Refaz só quando muda a roupa, a aparência
@@ -7773,22 +7773,30 @@ const PESO_ST := {"vida": 1.0 / 20.0, "mana": 1.0 / 20.0, "defesa": 1.0 / 5.0, "
 
 # quadradinho "Mostrar capacete": toca em qualquer parte da linha para marcar ou desmarcar (o bônus da peça continua)
 func linha_mostrar_capacete(tam := 13) -> Control:
+	return linha_mostrar("semCapacete", "Mostrar capacete", "capacete", tam)
+
+# "Mostrar Lore" (André 2026-12-16, igual ao capacete): desmarcado, a roupa de Lore (lore.gd) some e a armadura aparece
+func linha_mostrar_lore(tam := 13) -> Control:
+	return linha_mostrar("semLore", "Mostrar Lore", "lore", tam)
+
+func linha_mostrar(chave: String, texto: String, acao: String, tam := 13) -> Control:
 	var l := HBoxContainer.new()
 	l.add_theme_constant_override("separation", 6)
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var q := Quadradinho.new()
 	q.lado = tam + 6
-	q.marcado = not P_menu.prog.get("semCapacete", false)
+	q.marcado = not P_menu.prog.get(chave, false)
+	q.set_meta("chave", chave)
 	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.add_child(q)
 	quadradinhos.append(q)
-	var t := rotulo("Mostrar capacete", tam, TEXTO)
+	var t := rotulo("Mostrar capacete", tam, TEXTO) if chave == "semCapacete" else rotulo(texto, tam, TEXTO)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_child(t)
 	l.gui_input.connect(func(ev):
 		if toque(ev):
-			acao_item({"acao": "capacete", "mostrar": P_menu.prog.get("semCapacete", false)}))
+			acao_item({"acao": acao, "mostrar": P_menu.prog.get(chave, false)}))
 	return l
 
 func janela_aberta() -> bool:
@@ -7983,6 +7991,8 @@ func montar_janela() -> void:
 	v.add_child(a)
 	if l == "cabeca":
 		v.add_child(linha_mostrar_capacete(14))
+	if l == "corpo":
+		v.add_child(linha_mostrar_lore(14))
 	# linhas 3+: as peças da mochila (até 3 à vista; mais que isso rola)
 	if not opcoes.is_empty():
 		var fio := ColorRect.new()
@@ -8538,6 +8548,8 @@ func acao_item(msg: Dictionary) -> void:
 				tt.uso = msg.id
 		"capacete":
 			P.prog.semCapacete = msg.mostrar == false
+		"lore":
+			P.prog.semLore = msg.mostrar == false
 		"equipar":
 			if i >= 0 and P.eh_equip(P.prog.mochila[i]) and not P.reforco_ok(P.prog.mochila[i]):
 				m.hud.aviso(P.texto_reforco_precisa(P.prog.mochila[i]))
