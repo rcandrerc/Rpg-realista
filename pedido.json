@@ -1,1 +1,1 @@
-{"id": 40, "passos": [{"t": "texto", "s": "Andre Coutinho", "espera": 1}, {"t": "arrastar", "x": 1239, "y": 300, "x2": 1239, "y2": 1060, "d": 4, "espera": 2}], "q": 50}
+{"id": 41, "passos": [{"t": "arrastar", "x": 1238, "y": 300, "x2": 1238, "y2": 500, "d": 0.6, "espera": 1.5}, {"t": "foto", "nome": "a"}, {"t": "arrastar", "x": 1238, "y": 500, "x2": 1238, "y2": 800, "d": 0.6, "espera": 1.5}], "q": 50}
