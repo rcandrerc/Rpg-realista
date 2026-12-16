@@ -85,6 +85,8 @@ const NOVIDADES := [
 		"Com bloco na mão, um cubo verde mostra onde o bloco novo vai ficar, e o bloco mirado fica marcado.",
 		"O Mapa da ilha mostra a cama, as cavernas, os tesouros achados e as metas do construtor. No Menu, Atividades virou Prêmio do dia.",
 		"Ferramenta certa sozinha: com ferramenta na mão, mirar árvore ou peça pega o machado e mirar pedra pega a picareta. Cortar pelo botão de ação também usa o machado.",
+		"Pedras soltas, flores e cogumelos pela ilha: a pedra quebra com a picareta (pedra e às vezes minério), a flor dá Erva da Vida e o cogumelo Erva de Mana. Voltam depois de 10 minutos.",
+		"Metas novas: fazer uma ferramenta de cobre e melhorar as 3 ferramentas.",
 		"O Guia do jogo começa pela ilha: barra, botão de ação, estações, minério, comida, tesouros e noite."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",

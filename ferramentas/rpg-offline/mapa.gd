@@ -3058,6 +3058,57 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 				toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
 			continue
 		arvore_livre(qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, i)
+	# pedras soltas (picareta) e flores e cogumelos (colher com a mão), espalhados pela grama
+	var rp := RandomNumberGenerator.new()
+	rp.seed = 7073
+	var feitas := {"rocha": 0, "flor": 0}
+	for k in 400:
+		var tipo_c := "rocha" if k % 3 == 0 else "flor"
+		if feitas[tipo_c] >= (24 if tipo_c == "rocha" else 40):
+			continue
+		var x := rp.randf_range(8.0, terreno.LX - 8.0)
+		var z := rp.randf_range(8.0, terreno.LZ - 8.0)
+		var giro := rp.randf() * TAU
+		var esc := rp.randf_range(0.55, 0.85) if tipo_c == "rocha" else rp.randf_range(0.8, 1.2)
+		var qual: String = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"][k % 3] if tipo_c == "rocha" else ["Flower_3_Group", "Mushroom_Common", "Flower_3_Group"][k % 3]
+		var h: float = terreno.altura_em(x, z)
+		if h < terreno.AGUA + 1.3 or terreno.oco_embaixo(x, z):
+			continue
+		var bm: int = terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)]
+		if bm != terreno.NATURAL and not (tipo_c == "rocha" and bm == terreno.ROCHA):
+			continue
+		if Vector2(x, z).distance_to(Vector2(42, 64)) < 6.0:
+			continue
+		var idc: int = (2000 if tipo_c == "rocha" else 3000) + feitas[tipo_c]
+		feitas[tipo_c] += 1
+		if tiradas.has(idc):
+			continue
+		coisa_livre(tipo_c, qual, Vector3(x, h - 0.1, z) + LIVRE_O, giro, esc, idc)
+
+# pedra solta ou flor/cogumelo: entra na mesma lista das árvores (botão de ação, mira e volta depois de 10 minutos)
+func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
+	var caminho := "res://modelos/natureza/%s.gltf" % qual
+	if not ResourceLoader.exists(caminho):
+		return {}
+	var no := por(caminho, pos, giro, esc)
+	var corpo := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sf := SphereShape3D.new()
+	if tipo_c == "rocha":
+		sf.radius = 0.6
+		cs.position.y = 0.35
+	else: # flor não segura ninguém, mas a mira acha
+		corpo.collision_layer = 2
+		corpo.collision_mask = 0
+		sf.radius = 0.45
+		cs.position.y = 0.3
+	cs.shape = sf
+	corpo.add_child(cs)
+	no.add_child(corpo)
+	corpo.set_meta("arvore", i)
+	var a := {"no": no, "i": i, "arbusto": tipo_c == "flor", "tipo": tipo_c, "qual": qual}
+	arvores_livres.append(a)
+	return a
 
 # uma árvore ou arbusto da ilha que dá para cortar (as da semente e as que nascem de muda plantada)
 func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
@@ -3084,7 +3135,7 @@ func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -
 	corpo.add_child(cs)
 	no.add_child(corpo)
 	corpo.set_meta("arvore", i)
-	var a := {"no": no, "i": i, "arbusto": arbusto}
+	var a := {"no": no, "i": i, "arbusto": arbusto, "tipo": "arbusto" if arbusto else "arvore"}
 	arvores_livres.append(a)
 	return a
 

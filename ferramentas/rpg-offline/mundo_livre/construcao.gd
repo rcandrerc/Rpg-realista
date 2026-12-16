@@ -42,10 +42,12 @@ const METAS := [
 	["caverna", "Ache a caverna do morro", "cavernas", 1, "O morro de pedra a nordeste tem duas bocas de caverna", 60, 5],
 	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
 	["minerio", "Ache 3 minérios", "minerios", 3, "Minério e gema saem da pedra funda", 80, 6],
+	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno: funda 2 barras de cobre. Depois a Bancada melhora a picareta", 120, 8],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro e plante a semente que sai do arbusto", 80, 6],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
 	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
+	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (e depois de ferro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
 const TESOUROS := 6
@@ -364,7 +366,9 @@ func _ferramenta_certa(it: String) -> String:
 	var quer := it
 	if int(mira.get("arvore", -1)) >= 0:
 		var a = _arvore(int(mira.arvore))
-		if a != null and not a.arbusto:
+		if a != null and a.get("tipo", "") == "rocha":
+			quer = "picareta"
+		elif a != null and not a.arbusto:
 			quer = "machado"
 	elif mira.get("peca") != null or mira.get("estacao") != null:
 		quer = "machado"
@@ -417,7 +421,17 @@ func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
 		if a == null:
 			return
 		chave = "arvore:%d" % int(mira.arvore)
-		total = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0))
+		if a.get("tipo", "") == "rocha":
+			var vr := float(vezes.get("pedra", 1.0))
+			if vr < 0.0:
+				if primeiro:
+					E.aviso("Pedra só sai com a picareta", Color(1, 0.8, 0.6))
+					jogo.som("erro")
+				progresso = -1.0
+				return
+			total = float(DL.CHAO[1][1]) * 1.5 * vr
+		else:
+			total = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0))
 	elif mira.has("bloco"):
 		var b: Vector3i = mira.bloco
 		if not terreno.solido(b) or b.y <= 1:
@@ -799,11 +813,15 @@ func _tirar_arvore(a: Dictionary) -> void:
 	for c in no.find_children("*", "StaticBody3D", true, false):
 		c.queue_free()
 	var pos: Vector3 = no.position
-	if a.arbusto:
+	if a.arbusto or a.get("tipo", "") == "rocha":
 		var tb := no.create_tween()
 		tb.tween_property(no, "scale", Vector3(no.scale.x * 1.2, 0.05, no.scale.z * 1.2), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tb.tween_callback(no.queue_free)
-		jogo._particulas(pos + Vector3(0, 0.5, 0), Color(0.4, 0.6, 0.25), 14, 2.5, 0.6, 0.12)
+		var cor_p := Color(0.62, 0.6, 0.56) if a.get("tipo", "") == "rocha" else Color(0.4, 0.6, 0.25)
+		jogo._particulas(pos + Vector3(0, 0.5, 0), cor_p, 18, 2.8, 0.6, 0.14)
+		if a.get("tipo", "") == "rocha":
+			jogo._poeira(pos, Color(0.7, 0.68, 0.62))
+			jogo.som("minerar1", 0.8)
 		return
 	tocos.append(mapa.toco_livre(pos, no.scale.x))
 	var d: Vector3 = pos - jogo.heroi.position
@@ -856,6 +874,11 @@ func interacao() -> Dictionary:
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
 	var a = _arvore_na_frente(2.6)
 	if a != null:
+		match String(a.get("tipo", "")):
+			"rocha":
+				return {"tipo": "livre", "texto": "Quebrar pedra", "verbo": "Quebrar", "icone": "pedra", "arvore": a}
+			"flor":
+				return {"tipo": "livre", "texto": "Colher cogumelo" if String(a.get("qual", "")).begins_with("Mush") else "Colher flores", "verbo": "Colher", "icone": "semente", "arvore": a}
 		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
 	var c = _canteiro_perto()
 	if c != null:
@@ -920,12 +943,19 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("arvore"):
 		var a: Dictionary = i.arvore
-		if not a.arbusto and item_do_slot(slot) in ["espada", "picareta", "pa"]:
+		var rocha: bool = a.get("tipo", "") == "rocha"
+		if rocha and item_do_slot(slot) != "picareta":
+			slot = BARRA.find("picareta") # quebrar pedra pelo botão já pega a picareta
+			_atualizar_dica()
+		elif not a.arbusto and not rocha and item_do_slot(slot) in ["espada", "picareta", "pa"]:
 			slot = BARRA.find("machado") # cortar pelo botão já pega o machado
 			_atualizar_dica()
 		var ferr := item_do_slot(slot)
 		var vezes: Dictionary = DL.FERRAMENTA_VEZES.get(ferr, DL.FERRAMENTA_VEZES.mao)
-		var total: float = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0)) * float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
+		var nv_f := float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
+		var total: float = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0)) * nv_f
+		if rocha:
+			total = float(DL.CHAO[1][1]) * 1.5 * float(vezes.get("pedra", 1.0)) * nv_f
 		_corte = {"a": a, "feito": 0.0, "total": total}
 		jogo._virar((a.no as Node3D).position)
 
@@ -934,6 +964,22 @@ func agir(i: Dictionary) -> void:
 func _colheu(a: Dictionary) -> void:
 	var p: Vector3 = (a.no as Node3D).position + Vector3(0, 1.5, 0)
 	var r := {}
+	if a.get("tipo", "") == "rocha":
+		r["pedra"] = 3
+		if randf() < 0.35:
+			_mochila("minerio_cobre" if randf() < 0.75 else "minerio_ferro", 1, p + Vector3(0, 0.6, 0))
+		_contar("pedras")
+		_dar(r, p - Vector3(0, 0.8, 0))
+		_tirar_arvore(a)
+		return
+	if a.get("tipo", "") == "flor":
+		_mochila("erva_mana" if String(a.get("qual", "")).begins_with("Mush") else "erva_vida", 1, p)
+		if randf() < 0.25:
+			r["semente"] = 1
+		if not r.is_empty():
+			_dar(r, p - Vector3(0, 0.8, 0))
+		_tirar_arvore(a)
+		return
 	for k in (DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA):
 		r[k] = (DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)[k]
 	if a.arbusto:
@@ -1539,8 +1585,7 @@ func _arvores_soltas(p: Vector3i) -> void:
 	for a in mapa.arvores_livres.duplicate():
 		var q: Vector3 = (a.no as Node3D).position
 		if absf(q.x - w.x) < 0.9 and absf(q.z - w.z) < 0.9 and absf(q.y - w.y) < 1.2:
-			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)
-			_tirar_arvore(a)
+			_colheu(a)
 
 # ---------------------------------------------------------------- mira
 
