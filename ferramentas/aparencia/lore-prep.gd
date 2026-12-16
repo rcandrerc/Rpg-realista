@@ -22,11 +22,30 @@ const TRAJES := {
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]
+# Peças soltas para combinar (André 2026-12-16: "no Crônicas também tinha as peças de baixo, short, calça, tênis, meia"):
+# cada peça de cada doador vira lore/p_<doador>_<tipo>/ (cima, baixo, pe, acessorio). Rode com --pecas.
+const DOADORES_PECAS := {
+	"d": "AvatarSample_D.vrm", "d_escuro": "AvatarSample_D_Darkness.vrm", "e": "AvatarSample_E.vrm", "f": "AvatarSample_F.vrm",
+	"g": "AvatarSample_G.vrm", "base_f": "Base_Female.vrm", "base_m": "Base_Male.vrm", "gotico": "Darkness_Shibu.vrm",
+	"branco": "HairSample_Female.vrm", "moletom": "HairSample_Male.vrm", "fumiriya": "Sakurada_Fumiriya.vrm",
+	"shibu": "Sendagaya_Shibu.vrm", "shino": "Sendagaya_Shino.vrm", "victoria": "Victoria_Rubin.vrm", "vita": "Vita.vrm", "vivi": "Vivi.vrm",
+}
+const TIPO_PECA := {"cima": ["Tops"], "baixo": ["Bottoms"], "pe": ["Shoes"], "acessorio": ["Accessory"]}
+var so_tipos := TIPOS
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var base := a[0] if a.size() > 0 else "/tmp/lore-doadores"
 	var so := a.slice(1)
+	if "--pecas" in so:
+		so.erase("--pecas")
+		for don in DOADORES_PECAS:
+			if so.is_empty() or don in so:
+				for tp in TIPO_PECA:
+					so_tipos = TIPO_PECA[tp]
+					_um("p_%s_%s" % [don, tp], base.path_join(DOADORES_PECAS[don]))
+		quit()
+		return
 	for id in TRAJES:
 		if so.is_empty() or id in so:
 			_um(id, base.path_join(TRAJES[id]))
@@ -48,7 +67,7 @@ func _esq(n: Node) -> Skeleton3D:
 func _e_roupa(nome: String) -> bool:
 	if not ("CLOTH" in nome):
 		return false
-	for t in TIPOS:
+	for t in so_tipos:
 		if "_" + t in nome:
 			return true
 	return false
@@ -108,6 +127,10 @@ func _um(id: String, caminho: String) -> void:
 				cor = m.albedo_color
 			pecas.append({"nome": nome, "textura": arq, "cor": [cor.r, cor.g, cor.b], "recorte": buraco})
 	if pele == null:
+		if so_tipos != TIPOS:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+			raiz.free()
+			return # o doador não tem essa peça
 		push_error(id + ": sem roupa")
 		raiz.free()
 		return

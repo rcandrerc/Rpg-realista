@@ -45,7 +45,7 @@ const SLOTS := [
 const MEDALHAO := 52.0
 # abas de cada menu (André 2026-11-04): barra de vida = personagem; botão da mochila no topo = bolsa
 # André 2026-11-12: aba Títulos (títulos com bônus; um em uso por vez)
-const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "aparencia"]
+const ABAS_PERSONAGEM := ["status", "habilidades", "profissoes", "titulos", "lore", "aparencia"] # Lore: álbum (André 2026-12-16)
 # André 2026-11-11: Missões saiu do menu do personagem e ganhou ícone no menu do topo (abre só ela)
 const ABAS_MISSOES := ["missoes", "diarias", "guilda", "cla_missoes", "aliadas"] # História e Diárias (André 2026-11-16); Guilda (2026-11-18)
 const ABAS_CLA := ["cla", "aliados"] # Aliados: reputação com os clãs da Chama (André 2026-12-04); clã e recrutas (André 2026-11-22), janela própria
@@ -739,8 +739,8 @@ func montar_esquerda() -> Control:
 			q.anchor_right = d[2]
 			q.anchor_top = d[3]
 			q.anchor_bottom = d[3]
-			q.offset_left = -50
-			q.offset_right = 70
+			q.offset_left = -50 if d[0] == "cabeca" else -40 # a da Camisa (mais na beirada) cortava o quadradinho
+			q.offset_right = 70 if d[0] == "cabeca" else 80
 			q.offset_top = MEDALHAO * 0.5 + 16
 			q.offset_bottom = MEDALHAO * 0.5 + 40
 			meio.add_child(q)
@@ -1136,7 +1136,7 @@ func montar_direita() -> Control:
 	col.add_theme_constant_override("separation", 8)
 	var abas := HBoxContainer.new()
 	abas.add_theme_constant_override("separation", 6)
-	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
+	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
 		var b := botao(a[1], func(): trocar_aba(a[0]), 16)
 		b.custom_minimum_size = Vector2(126, 40)
@@ -1335,6 +1335,8 @@ func fechar() -> void:
 		_limpar_recruta()
 		cla_obs = {}
 	_pend.clear() # fechou sem confirmar: nada foi gasto
+	if _lore_previa:
+		lore_previa_fim()
 	limpar_ver() # o filtro do que aparece é só do momento (André 2026-11-25)
 	fechar_confirma()
 	fechar_janela(false)
@@ -1580,6 +1582,8 @@ func atualizar() -> void:
 		_cartao = null
 	if linha_guardada == null:
 		_linha_paginas = null
+	if aba != "lore" and _lore_previa:
+		lore_previa_fim()
 	if aba == "status":
 		montar_status()
 	elif aba == "mochila":
@@ -1609,6 +1613,8 @@ func atualizar() -> void:
 				_quebrar_um(c, conteudo)
 	elif aba == "titulos":
 		montar_titulos()
+	elif aba == "lore":
+		montar_album_lore()
 	elif aba == "profissoes":
 		if sub_prof == "lista":
 			montar_profissoes()
@@ -2450,6 +2456,120 @@ func montar_titulos() -> void:
 		separador("%s  ·  %d de %d" % [g[1], ganhos, ids.size()])
 		for id in ids:
 			conteudo.add_child(card_titulo(id, todos[id], id in tem, id == uso))
+
+# ---------- álbum de Lore (André 2026-12-16: "é visual, igual o menu de aparência") ----------
+# Um álbum de figurinhas: a figura de cada peça do corpo de agora, por lugar (peito, calça, calçado, acessório). A que
+# falta fica escura com "?". Tocar na que tem veste (de novo: tira) e o boneco ao lado mostra; tocar na que falta só
+# mostra no boneco como fica. Quem decide é o servidor (item lore_usar); o herói segue prog.lore (main.vestir_heroi).
+const ALBUM_FIGURA := 96.0
+var _lore_previa := false # o boneco do menu mostra uma prévia (peça que falta ou o que acabou de tocar)
+
+func montar_album_lore() -> void:
+	var P = P_menu
+	var dl: Dictionary = P.dados.get("lore", {})
+	var visual := str(_visual_boneco())
+	var pecas: Dictionary = dl.get("pecas", {})
+	var do_corpo := pecas.keys().filter(func(id): return P.lore_serve(str(id), visual))
+	var tem := do_corpo.filter(func(id): return P.tem_lore(str(id))).size()
+	conteudo.add_child(rotulo("Álbum de Lore  ·  %d de %d" % [tem, do_corpo.size()], 18, OURO_CLARO))
+	# André 2026-12-16: a escolha fica no álbum; a caixinha só mostra ou esconde por cima do equipamento
+	conteudo.add_child(linha_mostrar_lore(14))
+	var d := rotulo("Toque para vestir. As escuras faltam: caem de monstros, do baú da dungeon e do chefe do mundo.", 12, APAGADO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo.add_child(d)
+	var escolhida: Dictionary = P.prog.get("lore", {})
+	for l in dl.get("lugares", []):
+		var ids := do_corpo.filter(func(id): return str(pecas[id][1]) == l)
+		if ids.is_empty():
+			continue
+		ids.sort_custom(func(a, b): return P.tem_lore(str(a)) and not P.tem_lore(str(b)))
+		var n := ids.filter(func(id): return P.tem_lore(str(id))).size()
+		separador("%s  ·  %d de %d" % [str(dl.nomeLugar[l]).split(" · ")[1], n, ids.size()])
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 10)
+		fl.add_theme_constant_override("v_separation", 10)
+		for id in ids:
+			fl.add_child(figura_lore(str(id), l, P.tem_lore(str(id)), escolhida.get(l) == id))
+		conteudo.add_child(fl)
+
+func figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> Control:
+	var P = P_menu
+	var cx := PanelContainer.new()
+	cx.custom_minimum_size = Vector2(ALBUM_FIGURA, ALBUM_FIGURA + 22)
+	cx.mouse_filter = Control.MOUSE_FILTER_STOP
+	cx.add_theme_stylebox_override("panel", caixa(Color(0.1, 0.088, 0.072, 1) if tem else Color(0.05, 0.045, 0.04, 1),
+		OURO if em_uso else (Color(0.36, 0.29, 0.18) if tem else Color(0.18, 0.16, 0.13)), 3 if em_uso else 1, 10))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cx.add_child(v)
+	var fig := Control.new()
+	fig.custom_minimum_size = Vector2(ALBUM_FIGURA, ALBUM_FIGURA - 4)
+	fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(fig)
+	var ic := TextureRect.new()
+	ic.texture = icone_tex("it_lore_" + id)
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ic.offset_left = 6
+	ic.offset_top = 6
+	ic.offset_right = -6
+	ic.offset_bottom = -2
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.modulate = Color.WHITE if tem else Color(0.0, 0.0, 0.0, 0.85) # a que falta: só a sombra da figura
+	fig.add_child(ic)
+	if not tem:
+		var q := rotulo("?", 34, Color(0.75, 0.62, 0.4, 0.7))
+		q.set_anchors_preset(Control.PRESET_FULL_RECT)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig.add_child(q)
+	if em_uso:
+		var u := rotulo("✓", 18, OURO_CLARO)
+		u.add_theme_constant_override("outline_size", 5)
+		u.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		u.position = Vector2(ALBUM_FIGURA - 24, 0)
+		u.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig.add_child(u)
+	var nm := rotulo(Idioma.frase(str(P.dados.lore.pecas[id][0])) if tem else "", 10, P.cor_item({"k": "lore_" + id}) if tem else APAGADO)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.custom_minimum_size = Vector2(ALBUM_FIGURA, 18)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nm)
+	cx.gui_input.connect(func(ev):
+		if toque(ev):
+			tocar_figura_lore(id, lugar, tem, em_uso))
+	return cx
+
+func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> void:
+	var P = P_menu
+	var lo: Dictionary = P.prog.get("lore", {}).duplicate()
+	if em_uso:
+		lo.erase(lugar)
+	else:
+		lo[lugar] = id
+	# o boneco ao lado já mostra (o herói veste quando o servidor confirma)
+	if boneco and is_instance_valid(boneco):
+		var ap: Dictionary = m.aparencia.duplicate()
+		ap.lore = P.lore_combo(str(_visual_boneco()), lo)
+		boneco.set_meta("sem_lore", false)
+		Aparencia.aplicar(boneco, ap)
+		_lore_previa = true
+	if not tem:
+		m.hud.aviso("%s: ainda não tem. Cai de monstros, do baú da dungeon e do chefe do mundo" % Idioma.frase(str(P.dados.lore.pecas[id][0])))
+		return
+	acao_item({"acao": "lore_usar", "lugar": lugar, "id": null if em_uso else id})
+	atualizar()
+
+# saiu do álbum: o boneco volta a vestir o que o herói veste
+func lore_previa_fim() -> void:
+	_lore_previa = false
+	if boneco and is_instance_valid(boneco) and not vendo_recruta():
+		boneco.set_meta("sem_lore", P_menu.prog.get("semLore", false) == true)
+		Aparencia.aplicar(boneco, m.aparencia)
 
 # progresso de um título de contagem (abates, vitórias na arena): "Conquistado" se já tem, senão "3.120 / 5.000"
 func progresso_titulo(T: Dictionary, ganho: bool) -> String:
@@ -6750,6 +6870,9 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 		tipo += " · No corpo" if lugar != "" else ""
 	elif it.k == "tomo":
 		tipo = "Tomo de %s" % P.habs[it.h].nome
+	elif P.eh_lore(it): # roupa de Lore (André 2026-12-16): só visual, moça ou rapaz
+		var pc: Array = P.dados.lore.pecas[str(it.k).substr(5)]
+		tipo = "%s · %s" % [Idioma.frase(str(P.dados.lore.nomeLugar[pc[1]])), Idioma.frase("moça e rapaz" if pc[2].size() > 1 else "moça" if "ruiva" in pc[2] else "rapaz")]
 	elif P.eh_mat(it):
 		tipo = "Material · %d" % int(it.n)
 	else:
@@ -6800,6 +6923,8 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 		bs.add_child(botao_acao("Tirar", {"acao": "tirar", "lugar": lugar}))
 	elif P.eh_equip(it):
 		bs.add_child(botao_acao("Equipar", {"acao": "equipar", "i": i}))
+	elif P.eh_lore(it) and not P.tem_lore(str(it.k).substr(5)): # repetida de outro: registra no álbum de quem não tem
+		bs.add_child(botao_acao("Pôr no álbum", {"acao": "lore_registrar", "i": i}))
 	elif P.dados.itens.has(it.k) and P.dados.itens[it.k].has("obra"):
 		# peça de construção ou estação (André 2026-11-07): "Colocar" abre o modo construção já com ela escolhida
 		var ob: String = str(P.dados.itens[it.k].obra)
@@ -8521,7 +8646,7 @@ func acao_item(msg: Dictionary) -> void:
 	if msg.acao == "usar" and i >= 0 and P.prog.mochila[i] != null and P.prog.mochila[i].k != "tomo":
 		if not m.usar_pocao(P.prog.mochila[i]): # vida/mana cheia: nem gasta
 			return
-	if msg.acao in ["equipar", "tirar", "vender", "apagar", "vender_varios", "organizar"]:
+	if msg.acao in ["equipar", "tirar", "vender", "apagar", "vender_varios", "organizar", "lore_registrar"]:
 		sel_mochila = -1
 		sel_equip = ""
 	if msg.acao == "vender_varios":
@@ -8556,6 +8681,14 @@ func acao_item(msg: Dictionary) -> void:
 			P.equipar(i)
 		"tirar":
 			var r: String = P.tirar(msg.lugar)
+			if r != "":
+				m.hud.aviso(r)
+		"lore_usar": # álbum de Lore (André 2026-12-16)
+			var r: String = P.lore_usar(str(msg.lugar), msg.get("id"), m.visual)
+			if r != "":
+				m.hud.aviso(r)
+		"lore_registrar":
+			var r: String = P.lore_registrar(i)
 			if r != "":
 				m.hud.aviso(r)
 		"usar":

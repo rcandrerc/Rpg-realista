@@ -325,9 +325,11 @@ static func vestir(raiz: Node3D, equip) -> void:
 	raiz.set_meta("equip_v5", equip) # a Aparência veste de novo quando troca o traje (Aparencia.aplicar)
 	equip = visual(raiz, equip)
 	# roupa de Lore à mostra (lore.gd, André 2026-12-16): corpo, pernas e pés da armadura não aparecem, só o traje
-	if equip is Dictionary and Lore.do_corpo(raiz) != "":
+	# (peça solta de Lore esconde só o lugar dela: Lore.esconde)
+	var esconde_lore: Array = Lore.esconde(raiz) if equip is Dictionary and Lore.do_corpo(raiz) != "" else []
+	if not esconde_lore.is_empty():
 		equip = equip.duplicate()
-		for l in Lore.ESCONDE:
+		for l in esconde_lore:
 			equip.erase(l)
 	# André 2026-11-07: sem peitoral a blusa vira pele (top de biquíni na menina, peito nu no menino), então ela fica
 	# sempre justa como debaixo da armadura (antes, sem peitoral, era a camiseta branca larga)

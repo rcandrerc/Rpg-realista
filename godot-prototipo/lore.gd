@@ -35,23 +35,63 @@ static func dados(id: String) -> Dictionary:
 static func existe(id: String) -> bool:
 	return id != "" and not dados(id).is_empty()
 
+# Peças para combinar (André 2026-12-16, "no Crônicas também tinha short, calça, tênis, meia"): o meta "lore" do corpo
+# pode juntar várias com "+" (traje ou parte de cima, depois baixo, sapato e acessório; Aparencia.aplicar). Uma peça
+# solta (p_<doador>_baixo/pe/acessorio) tira do traje a parte do mesmo tipo.
+const TIPO_SUPERFICIE := {"baixo": "Bottoms", "pe": "Shoes", "acessorio": "Accessory"}
+static func pecas_do(combo: String) -> Array:
+	var r := []
+	for id in combo.split("+", false):
+		if existe(id):
+			r.append(id)
+	return r
+
 # o id que o corpo veste agora ("" = nenhum ou escondido)
 static func do_corpo(raiz: Node3D) -> String:
 	return str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
 
 # lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
 const ESCONDE := ["cabeca", "corpo", "pernas", "pes", "capa"] # André 2026-12-16: com o Lore à mostra, capacete e capa também somem
+# peça solta (p_<doador>_<tipo>) esconde só a parte da armadura dela; roupa inteira esconde toda (ESCONDE)
+const ESCONDE_PECA := {"cima": ["corpo"], "baixo": ["pernas"], "pe": ["pes"], "acessorio": []}
+static func esconde(raiz: Node3D) -> Array:
+	var r := []
+	for id in pecas_do(do_corpo(raiz)):
+		var lista: Array = ESCONDE
+		for tp in ESCONDE_PECA:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				lista = ESCONDE_PECA[tp]
+		for l in lista:
+			if not l in r:
+				r.append(l)
+	return r
 
 static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
-	var id := do_corpo(raiz)
+	var combo := do_corpo(raiz)
 	var velho := esq.get_node_or_null(NOME)
-	if velho and str(velho.get_meta("lore", "")) == id:
+	if velho and str(velho.get_meta("lore_combo", velho.get_meta("lore", ""))) == combo:
 		return
 	_tirar(raiz, esq)
-	if not existe(id):
+	var ids := pecas_do(combo)
+	if ids.is_empty():
 		return
-	var d := dados(id)
 	_sapato_proprio(raiz, false)
+	var tira := [] # partes que uma peça solta troca no traje
+	for id in ids:
+		for tp in TIPO_SUPERFICIE:
+			if str(id).begins_with("p_") and str(id).ends_with("_" + tp):
+				tira.append(TIPO_SUPERFICIE[tp])
+	for k in ids.size():
+		var tira_k := tira.duplicate() # a peça solta não tira a si mesma
+		for tp in TIPO_SUPERFICIE:
+			if str(ids[k]).begins_with("p_") and str(ids[k]).ends_with("_" + tp):
+				tira_k.erase(TIPO_SUPERFICIE[tp])
+		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k)
+		if k == 0 and mi:
+			mi.set_meta("lore_combo", combo)
+
+static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array) -> MeshInstance3D:
+	var d := dados(id)
 	var giro := _giro(esq, d)
 	var g_d := {}
 	var pai_d := {}
@@ -82,7 +122,7 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 		var gd: Transform3D = g_d[nome]
 		var gy := Transform3D(giro * gd.basis * giro.inverse(), leva.call(nome) * gd.origin)
 		g_y[nome] = gy
-		var novo := "lore_" + nome # o mesmo nome em todo traje: o esqueleto não cresce a cada troca
+		var novo := ("lore_" if k == 0 else "lore%d_" % k) + nome # o mesmo nome em todo traje: o esqueleto não cresce a cada troca
 		no_esq[nome] = novo
 		var i := esq.find_bone(novo)
 		if i < 0:
@@ -105,16 +145,38 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 	var chave := "%s|%s|%s" % [arq, modelo, str(giro.x.x)]
 	if not _ajustadas.has(chave):
 		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro)
+	var malha: ArrayMesh = _ajustadas[chave]
+	var origem := [] # superfície da malha vestida -> peça de dados.pecas
+	for s in malha.get_surface_count():
+		var fica := true
+		for t in tira:
+			if "_" + str(t) in malha.surface_get_name(s):
+				fica = false
+		if fica:
+			origem.append(s)
+	if origem.size() != malha.get_surface_count():
+		var ch2 := chave + "|sem" + str(tira)
+		if not _ajustadas.has(ch2):
+			var m2 := ArrayMesh.new()
+			for s in origem:
+				m2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, malha.surface_get_arrays(s))
+				m2.surface_set_name(m2.get_surface_count() - 1, malha.surface_get_name(s))
+			_ajustadas[ch2] = m2
+		malha = _ajustadas[ch2]
+	if origem.is_empty():
+		return null
 	var mi := MeshInstance3D.new()
-	mi.name = NOME
+	mi.name = NOME if k == 0 else NOME + str(k)
 	mi.set_meta("lore", id)
-	mi.mesh = _ajustadas[chave]
+	mi.mesh = malha
 	mi.skin = pele
 	esq.add_child(mi)
 	mi.skeleton = mi.get_path_to(esq)
 	for s in mi.mesh.get_surface_count():
-		mi.set_surface_override_material(s, _material(id, s, d.pecas[s] if s < d.pecas.size() else {}))
+		var o: int = origem[s]
+		mi.set_surface_override_material(s, _material(id, o, d.pecas[o] if o < d.pecas.size() else {}))
 	_molas(esq, d, g_y, g_d, leva, no_esq, id)
+	return mi
 
 static func _tirar(raiz: Node3D, esq: Skeleton3D) -> void:
 	for n in esq.get_children():

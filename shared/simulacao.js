@@ -22,6 +22,7 @@ import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIR
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
+import { LORE, loreCombo, loreServe, corpoLore } from './dados.js'; // álbum de Lore, colecionável que cai de drop (André 2026-12-16)
 import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16)
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
 import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
@@ -589,6 +590,7 @@ export class Simulacao {
     if (aparencia) j.aparencia = aparenciaValida(aparencia);
     j.conta = conta != null ? 'c' + conta : 'n:' + j.nome; // dono do lote (sem contas: o nome)
     j.prog = progressoValido(progresso);
+    this.loreAparencia(j);
     // combate de teste (COMBATE_TESTE, André 2026-11-27): só o robô de testes. Na primeira entrada com a marca nova ele
     // zera tudo (nível, itens, ouro, skills) e começa do Nv 1, com a história dada como feita (sem névoa, só grind) e
     // todos os totens (ele não sabe barco nem navio). André: 'não tem mais trava da névoa... é só grind'
@@ -1040,13 +1042,41 @@ export class Simulacao {
   }
   // Cores e altura do criador de personagem (os outros jogadores veem igual)
   definirAparencia(id, a) {
-    const j = this.jogadores.get(id); if (j?.criando) j.aparencia = aparenciaValida(a);
+    const j = this.jogadores.get(id); if (j?.criando) { j.aparencia = aparenciaValida(a); this.loreAparencia(j); }
+  }
+  // roupa de Lore escolhida no álbum (prog.lore) -> aparencia.lore ("a+b+c", o que o lore.gd veste): quem manda é o
+  // servidor, a aparência que o app manda não escolhe Lore (André 2026-12-16: virou colecionável que cai de drop)
+  loreAparencia(j) {
+    const c = loreCombo(j.prog?.lore, j.visual);
+    if (j.aparencia) j.aparencia.lore = c;
+    else if (c) j.aparencia = { ...aparenciaValida({}), lore: c };
+  }
+  // uma peça de Lore sorteada entre as do corpo de agora (a do outro corpo não cai), ou null
+  loreSorteada(j) {
+    const ids = Object.keys(LORE.pecas).filter((id) => loreServe(id, j.visual));
+    return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
+  }
+  // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
+  loreDrop(j, por) {
+    const lo = this.loreSorteada(j); if (!lo) return;
+    const id = lo.k.slice(5);
+    if (this.loreRegistrar(j, id)) return;
+    por(lo);
+  }
+  // põe a peça no álbum (false = já tinha) e avisa o herói
+  loreRegistrar(j, id) {
+    const p = j.prog; p.loreAlbum ||= [];
+    if (!LORE.pecas[id] || p.loreAlbum.includes(id)) return false;
+    p.loreAlbum.push(id);
+    this.evento({ t: 'aviso', para: j.id, texto: `Lore nova no álbum: ${LORE.pecas[id][0]}!` });
+    return true;
   }
   // Aparência mudada depois de criado (fora do criador): cores, altura e rosto. O nome não muda.
   mudarAparencia(id, a) {
     const j = this.jogadores.get(id); if (!j || j.criando) return null;
     const ap = aparenciaValida(a); if (!ap) return null;
     j.aparencia = ap;
+    this.loreAparencia(j);
     return ap;
   }
   // Corpo trocado depois de criado (criador do app Godot, pedido do André 2026-11-03): só os corpos da lista.
@@ -1054,6 +1084,7 @@ export class Simulacao {
   mudarVisual(id, v) {
     const j = this.jogadores.get(id); if (!j || j.criando || !visualValido(v)) return null;
     j.visual = v;
+    this.loreAparencia(j); // a peça do outro corpo fica vestida, mas só aparece nesse corpo
     return v;
   }
   // "Pronto" no criador: grava nome, corpo e aparência de vez. Devolve o que valeu (para salvar na conta) ou null.
@@ -1064,6 +1095,7 @@ export class Simulacao {
     { const r = !j.bot && nomeReservado(nome); if (r) { this.evento({ t: 'nomeUsado', para: id, nome, texto: avisoNomeReservado(nome, r) }); return null; } }
     if (visualValido(p.visual)) j.visual = p.visual;
     j.aparencia = aparenciaValida(p.aparencia);
+    this.loreAparencia(j);
     j.nome = nome; j.podeCriar = false; j.criando = false;
     if (!j.prog.hist?.p && !j.prog.hist?.ac && !j.bot) this.cena(j, 'acordar'); // herói novo: a abertura, acordando do lado do poço
     return { nome, visual: j.visual, aparencia: j.aparencia };
@@ -2378,6 +2410,22 @@ export class Simulacao {
     } else if (m.acao === 'tirar' && typeof m.lugar === 'string' && LUGARES.includes(m.lugar) && p.equip[m.lugar]) { // só os lugares do corpo (auditoria 2026-11-13: '__proto__' estragava o servidor)
       const v = p.mochila.indexOf(null); if (v < 0) return aviso('Mochila cheia');
       p.mochila[v] = p.equip[m.lugar]; p.equip[m.lugar] = null;
+    } else if ((m.acao === 'usar' || m.acao === 'lore_registrar') && it && ITENS[it.k]?.lore) {
+      // peça de Lore repetida (comprada, trocada ou que caiu): registra no álbum se ainda não tem (André 2026-12-16)
+      if (it.cad) return aviso('Item trancado. Abra o cadeado para registrar');
+      if (!this.loreRegistrar(j, it.k.slice(5))) return aviso('Já está no seu álbum de Lore: pode vender ou trocar');
+      p.mochila[i] = null;
+    } else if (m.acao === 'lore_usar' && typeof m.lugar === 'string' && LORE.lugares.includes(m.lugar)) {
+      // escolher no álbum a peça de um lugar (null = nenhuma); só peça desbloqueada, do lugar e do corpo de agora
+      p.lore ||= {};
+      if (m.id == null) delete p.lore[m.lugar];
+      else {
+        const id = String(m.id);
+        if (!Object.hasOwn(LORE.pecas, id) || LORE.pecas[id][1] !== m.lugar || !p.loreAlbum?.includes(id)) return;
+        if (!loreServe(id, j.visual)) return aviso(`Essa peça é de ${corpoLore(j.visual) === 'ruiva' ? 'rapaz' : 'moça'}: só veste com esse corpo`);
+        p.lore[m.lugar] = id;
+      }
+      this.loreAparencia(j);
     } else if (m.acao === 'usar' && it && !ehEquip(it.k)) {
       if (j.morto || ITENS[it.k].mat) return;
       if (ITENS[it.k].usar?.veiculo) return this.veiculo(id, { acao: 'colocar', k: it.k, x: Number(m.x), z: Number(m.z), ry: Number(m.ry) }); // carrinho, barquinho, navio
@@ -4669,6 +4717,7 @@ export class Simulacao {
       const pecas = Object.keys(ITENS).filter(ehEquip);
       por({ k: pecas[Math.floor(Math.random() * pecas.length)], r });
     }
+    if (!j.bot && Math.random() < LORE.drop.monstro * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 1%)
     if (Math.random() < d.tomo * fv) { // Tomo de um nível que a skill ainda vai precisar (do VI ao X)
       // André 2026-11-07: antes caía só o próximo nível, então quem estava no Nv 5 só via Tomo VI.
       // Agora metade das vezes cai o próximo que a skill precisa e na outra metade um dos seguintes (até o X)
@@ -6058,6 +6107,7 @@ export class Simulacao {
     if (Math.random() < fv) por({ k: pecas[Math.floor(Math.random() * pecas.length)], r: 1 }); // monstro só solta até Rara (André 2026-11-06)
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
     if (Math.random() < fv) por({ k: cat()[D.cat], n: 1 });
+    if (!j.bot && Math.random() < LORE.drop.boss * fv) this.loreDrop(j, por); // roupa de Lore (André 2026-12-16: 30%)
     if (!B.dg) por({ k: 'selo_partido', n: 2 + Math.floor(Math.random() * 2) }); // passes das grutas (Dungeons de Aethra, André 2026-12-03)
     if (Math.random() < D.mitico * fv) {
       por({ k: cat()[3], n: 1 });

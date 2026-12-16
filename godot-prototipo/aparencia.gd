@@ -100,11 +100,17 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 			for ok in criador.get(k, []):
 				if ok != null and int(ok) == int(pv): # o JSON traz número como float (3.0): 3 in [3.0] é falso
 					r[k] = int(pv)
-	# roupa de Lore (lore.gd, André 2026-12-16); só as da lista do criador
+	# roupa de Lore (lore.gd, André 2026-12-16): "a+b+c" das peças vestidas nos lugares de Lore (o servidor manda a de
+	# cada jogador; a do herói vem de prog.lore, main.vestir_heroi). lore.gd ignora id que não existe em lore/
 	r.lore = null
-	for l in criador.get("lores", {}).values():
-		if d.get("lore") != null and str(d.lore) in l:
-			r.lore = str(d.lore)
+	var lo := str(d.get("lore", "")) if d.get("lore") != null else ""
+	if lo != "" and lo.length() < 200 and not lo.split("+", false).is_empty():
+		var ok := true
+		for id in lo.split("+", false):
+			if not id.is_valid_identifier():
+				ok = false
+		if ok:
+			r.lore = lo
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
