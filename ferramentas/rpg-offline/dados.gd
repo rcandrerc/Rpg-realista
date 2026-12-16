@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Enfeites de jardim: canteiro de flores, samambaia, toco e tronco com musgo, pedra com musgo e carroça.",
 		"Construir agora tem abas (Casa, Pontes e cercas, Estações, Enfeites), com quadros maiores para tocar.",
 		"Moinho (nível 10): as pás giram com o vento e o canteiro a até 14 m dele cresce na metade do tempo.",
 		"Torta de Frutas na fogueira (3 frutas, ovo e leite): mais vida e mais experiência por 15 minutos.",

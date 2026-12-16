@@ -1534,7 +1534,7 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		luz.position = Vector3(0, 0.6, 0.15)
 		no.add_child(luz)
 	var corpo := StaticBody3D.new()
-	if t == "muda" or t == "barco": # não segura ninguém, mas a mira acha (como o arbusto)
+	if t in ["muda", "barco", "flores", "samambaia"]: # não segura ninguém, mas a mira acha (como o arbusto)
 		corpo.collision_layer = 2
 		corpo.collision_mask = 0
 	var cs := CollisionShape3D.new()

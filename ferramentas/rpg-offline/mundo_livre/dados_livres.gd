@@ -94,7 +94,7 @@ const NIVEL_PECA := {
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
 	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3, "forno": 5,
-	"caixote": 1, "placa": 2, "barco": 6, "moinho": 10, "barril": 2, "banco": 2, "lampiao": 3, "estandarte": 4, "boneco": 5, "suporte_armas": 6, "carrinho": 7, "barraca": 9,
+	"caixote": 1, "placa": 2, "barco": 6, "moinho": 10, "flores": 1, "samambaia": 1, "toco": 2, "tronco": 2, "pedra_musgo": 3, "carroca": 7, "barril": 2, "banco": 2, "lampiao": 3, "estandarte": 4, "boneco": 5, "suporte_armas": 6, "carrinho": 7, "barraca": 9,
 }
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
@@ -120,6 +120,13 @@ const ESTACOES := {
 	"cama": ["Cama", "", 1.0, Vector3(0.55, 0.28, 1.05), "dorme a noite toda e é onde você renasce"],
 	"placa": ["Placa", "", 1.0, Vector3(0.5, 0.62, 0.08), "escreva o nome do lugar"],
 	"moinho": ["Moinho", "res://modelos/fazenda/TowerWindmill.fbx", 1.35, Vector3(1.6, 3.0, 1.6), "o vento gira as pás e os canteiros perto crescem na metade do tempo"],
+	# jardim (natureza para enfeitar; Quaternius CC0, os mesmos da ilha)
+	"flores": ["Canteiro de flores", "res://modelos/natureza/Flower_3_Group.gltf", 0.7, Vector3(0.4, 0.2, 0.4), "enfeite"],
+	"samambaia": ["Samambaia", "res://modelos/natureza/Fern_1.gltf", 1.0, Vector3(0.4, 0.3, 0.4), "enfeite"],
+	"tronco": ["Tronco caído", "res://modelos/natureza2/WoodLog_Moss.fbx", 1.3, Vector3(1.0, 0.3, 0.35), "enfeite (dá para sentar)"],
+	"toco": ["Toco com musgo", "res://modelos/natureza2/TreeStump_Moss.fbx", 1.2, Vector3(0.45, 0.35, 0.45), "enfeite"],
+	"pedra_musgo": ["Pedra com musgo", "res://modelos/natureza2/Rock_Moss_2.fbx", 0.9, Vector3(0.6, 0.45, 0.6), "enfeite"],
+	"carroca": ["Carroça", "res://modelos/aldeia/Prop_Wagon.gltf", 1.0, Vector3(0.9, 0.8, 1.4), "enfeite"],
 	"barco": ["Barco a remo", "", 1.0, Vector3(0.6, 0.3, 1.3), "rema pelo mar em volta da ilha (vai na água funda)"],
 }
 # estações que o botão de ação usa como as do jogo (abre a janela delas); muda e canteiro têm botão próprio
@@ -137,7 +144,8 @@ const CUSTO_ESTACAO := {
 	"canteiro": {"terra": 4, "madeira": 2},
 	"cama": {"madeira": 6, "palha": 4},
 	"forno": {"pedra": 10, "terra": 3},
-	"caixote": {"madeira": 2}, "placa": {"madeira": 2}, "barco": {"madeira": 10, "palha": 2}, "moinho": {"madeira": 20, "pedra": 12, "palha": 6}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
+	"caixote": {"madeira": 2}, "placa": {"madeira": 2}, "barco": {"madeira": 10, "palha": 2}, "moinho": {"madeira": 20, "pedra": 12, "palha": 6},
+	"flores": {"semente": 1}, "samambaia": {"palha": 1}, "toco": {"madeira": 2}, "tronco": {"madeira": 3}, "pedra_musgo": {"pedra": 3}, "carroca": {"madeira": 8}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
 	"estandarte": {"madeira": 2, "palha": 2}, "boneco": {"madeira": 3, "palha": 2}, "suporte_armas": {"madeira": 4},
 	"carrinho": {"madeira": 6}, "barraca": {"madeira": 8, "palha": 4},
 }
