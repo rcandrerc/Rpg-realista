@@ -14,6 +14,7 @@ const Ferramentas = preload("res://mundo_livre/ferramentas3d.gd")
 
 var jogo
 var tipo := "" # ferramenta na mão: "picareta", "machado", "pa" ou "" (nenhuma)
+var nivel := 0 # dados_livres.gd FERR_NIVEIS: 0 pedra, 1 cobre, 2 ferro, 3 prata, 4 ouro (a cor da cabeça)
 var no: Node3D # a raiz da ferramenta de agora (solta no mundo, top_level)
 var _nos := {} # tipo -> raiz (feitas uma vez)
 var duas # duas_maos.gd no esqueleto da Yukmei
@@ -31,9 +32,15 @@ func _init(j) -> void:
 	jogo = j
 
 # ---------- os modelos ----------
-func _raiz(t: String) -> Node3D:
-	if _nos.has(t):
-		return _nos[t]
+# cor da cabeça da ferramenta em cada nível (pedra, cobre, ferro, prata, ouro)
+const COR_NIVEL := [Color(0.56, 0.54, 0.5), Color(0.78, 0.42, 0.2), Color(0.6, 0.62, 0.67), Color(0.88, 0.9, 0.95), Color(1.0, 0.78, 0.22)]
+
+func _raiz(t: String, nv := -1) -> Node3D:
+	if nv < 0:
+		nv = nivel
+	var chave := "%s%d" % [t, nv]
+	if _nos.has(chave):
+		return _nos[chave]
 	var raiz: Node3D
 	match t:
 		"machado":
@@ -45,11 +52,74 @@ func _raiz(t: String) -> Node3D:
 			var f: Node3D = Ferramentas.criar(t)
 			raiz.add_child(f)
 			_medir(raiz, f)
+	_pintar(raiz, nv)
 	raiz.top_level = true
 	raiz.visible = false
 	add_child(raiz)
-	_nos[t] = raiz
+	_nos[chave] = raiz
 	return raiz
+
+# a malha do Age of Embers usa uma textura de atlas (a cor de vértice só marca as partes): os triângulos da cabeça
+# (vértices b63f03 e 542204) vão para uma superfície própria, com o material do nível
+static func _separar_cabeca(mesh: Mesh, nv: int) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	var mat_cab := StandardMaterial3D.new()
+	mat_cab.albedo_color = COR_NIVEL[clampi(nv, 0, COR_NIVEL.size() - 1)]
+	mat_cab.vertex_color_use_as_albedo = true # a parte escura da picareta fica mais escura
+	mat_cab.metallic = 0.0 if nv == 0 else 0.55
+	mat_cab.roughness = 0.9 if nv == 0 else 0.35
+	for sf in mesh.get_surface_count():
+		var a: Array = mesh.surface_get_arrays(sf)
+		var cs = a[Mesh.ARRAY_COLOR]
+		if cs == null:
+			am.add_surface_from_arrays(mesh.surface_get_primitive_type(sf), a)
+			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(sf))
+			continue
+		var idx = a[Mesh.ARRAY_INDEX]
+		var n: int = idx.size() if idx != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var cab := PackedInt32Array()
+		var resto := PackedInt32Array()
+		for t in range(0, n, 3):
+			var todos := true
+			for q in 3:
+				var vi: int = idx[t + q] if idx != null else t + q
+				var h: String = (cs[vi] as Color).to_html(false)
+				if h != "b63f03" and h != "542204":
+					todos = false
+			for q in 3:
+				(cab if todos else resto).append(idx[t + q] if idx != null else t + q)
+		var cores := PackedColorArray()
+		for c in cs:
+			cores.append(Color(0.45, 0.45, 0.45) if (c as Color).to_html(false) == "542204" else Color.WHITE)
+		for parte in [[resto, mesh.surface_get_material(sf), cs], [cab, mat_cab, cores]]:
+			if (parte[0] as PackedInt32Array).is_empty():
+				continue
+			var b2 := a.duplicate()
+			b2[Mesh.ARRAY_INDEX] = parte[0]
+			b2[Mesh.ARRAY_COLOR] = parte[2]
+			am.add_surface_from_arrays(mesh.surface_get_primitive_type(sf), b2)
+			am.surface_set_material(am.get_surface_count() - 1, parte[1])
+	return am
+
+# a cabeça na cor do nível: nos modelos do Age of Embers a cabeça é a cor de vértice bronze (b63f03, e a parte
+# escura 542204); na pá de código é o material de ferro
+static var _malhas_nivel := {}
+func _pintar(raiz: Node3D, nv: int) -> void:
+	var cor: Color = COR_NIVEL[clampi(nv, 0, COR_NIVEL.size() - 1)]
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		var mo = m3.material_override
+		if mo is StandardMaterial3D and ((mo as StandardMaterial3D).metallic > 0.5 or (mo as StandardMaterial3D).albedo_color.v < 0.4 and (mo as StandardMaterial3D).metallic > 0.3):
+			var nm := (mo as StandardMaterial3D).duplicate() as StandardMaterial3D
+			nm.albedo_color = cor if (mo as StandardMaterial3D).metallic > 0.7 else cor.darkened(0.5)
+			m3.material_override = nm
+			continue
+		if m3.mesh == null or not (m3.mesh is ArrayMesh):
+			continue
+		var k := "%d|%d" % [m3.mesh.get_instance_id(), nv]
+		if not _malhas_nivel.has(k):
+			_malhas_nivel[k] = _separar_cabeca(m3.mesh, nv)
+		m3.mesh = _malhas_nivel[k]
 
 # trabalho.gd _ferramenta: o pé do cabo na origem da raiz e a ferramenta sai para cima, como a espada
 func _ferramenta(caminho: String, escala := 0.8) -> Node3D:
@@ -81,9 +151,10 @@ func _medir(raiz: Node3D, f: Node3D) -> void:
 	raiz.set_meta("topo", cx.end.y)
 
 # ---------- o que fica na mão ----------
-func mostrar(t: String) -> void:
-	if t == tipo:
+func mostrar(t: String, nv := 0) -> void:
+	if t == tipo and nv == nivel:
 		return
+	nivel = nv
 	if no and is_instance_valid(no):
 		no.visible = false
 	tipo = t
@@ -218,6 +289,8 @@ func _pose_perna(h) -> Transform3D:
 	var pos: Vector3 = mao + y * 0.08 # do pulso até o meio da palma
 	if tipo == "pa":
 		pos -= y * PA_MAO
+	else: # a mão um palmo acima do pé do cabo: a cabeça não arrasta no chão (a Yukmei é mais baixa)
+		pos -= y * 0.1
 	var b := Basis(y.cross(z).normalized(), y, z).orthonormalized()
 	return Transform3D(b, pos)
 const PA_MAO := 0.42 # m do pé do cabo da pá até a mão, parada

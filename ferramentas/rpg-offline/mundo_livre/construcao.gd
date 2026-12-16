@@ -2651,8 +2651,9 @@ func _mostrar_ferramenta(it: String) -> void:
 		maos = MaosFerramenta.new(jogo)
 		maos.name = "MaosFerramenta"
 		add_child(maos)
-	if quer != _ferr_tipo:
-		maos.mostrar(quer)
+	var nv_q: int = int(ferr_nivel.get(quer, 0)) if quer != "" else 0
+	if quer != _ferr_tipo or nv_q != maos.nivel:
+		maos.mostrar(quer, nv_q)
 		_ferr_tipo = quer
 	var com_arma: bool = quer == "" and not (it in ["bloco_terra", "bloco_pedra", "bloco_areia", "peca"] and not h.ocupado())
 	h.mostrar_arma(com_arma or h.ocupado() and E.relogio > _acao_nossa_ate)

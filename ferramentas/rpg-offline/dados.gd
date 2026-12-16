@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"A árvore estala, inclina, desaba para longe de você, bate no chão com poeira e folhas e some devagar.",
 		"Fica o toco da própria árvore, com a mesma casca e o corte de madeira clara por cima.",
 		"Cortando ou quebrando pelo botão, ela anda sozinha até a ferramenta encostar no tronco ou na pedra.",
+		"A cabeça da ferramenta mostra o nível dela: pedra, cobre, ferro, prata ou ouro.",
 	]],
 	["Novidades de 16 de dezembro (7): o fundo da ilha", [
 		"Cavando reto para baixo até o fundo da ilha aparece prata (pintas brancas) e, no fundo de tudo, ouro (pintas douradas).",
