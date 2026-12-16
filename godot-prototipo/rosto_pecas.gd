@@ -56,6 +56,10 @@ static func _copia(base: ArrayMesh, e_iris: bool, iris, nariz, boca) -> ArrayMes
 		return nova
 	var nm: StandardMaterial3D = mat.duplicate()
 	nm.albedo_texture = tex
+	if e_iris:
+		# a íris da Ruiva vem clara e tingida pela cor do material: a íris escolhida já tem a cor dela (senão ficava tingida
+		# duas vezes, escura)
+		nm.albedo_color = Color(1, 1, 1, mat.albedo_color.a)
 	nova.surface_set_material(0, nm)
 	return nova
 

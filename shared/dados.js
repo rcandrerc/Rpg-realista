@@ -1385,7 +1385,7 @@ export const CRIADOR = {
   rostos: { ruiva: ['yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'], cabelo_m: ['vm1', 'vm2', 'vm3', 'vm4', 'vm5', 'vm6'] },
   // peças soltas do rosto (godot rosto_pecas.gd; rostos/iris_N.png, nariz_N.png, boca_N.png, pecas-rosto.py): valem
   // em qualquer rosto, de moça e de rapaz. null = a peça do próprio rosto.
-  iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], // 11 = a da Ruiva (com a cor dela), 12 = a da Yukmei (André 2026-12-16: os olhos delas em qualquer rosto)
   nariz: [1, 2, 3, 4, 5, 6],
   boca: [1, 2, 3, 4, 5, 6],
   // formato do rosto (queixo, mandíbula, bochechas; godot rosto_formas.gd, rostos/formas.json, formas-rosto.py,
