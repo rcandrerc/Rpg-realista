@@ -115,6 +115,20 @@ func definir(p: Dictionary) -> void:
 		prog.equip = {}
 	for l in dados.lugares:
 		prog.equip[l] = item_int(prog.equip.get(l))
+	# álbum de Lore (André 2026-12-16, colecionável): as peças desbloqueadas e a escolhida de cada lugar (id), só visual
+	var pecas_lore: Dictionary = dados.get("lore", {}).get("pecas", {})
+	var al = prog.get("loreAlbum")
+	prog.loreAlbum = []
+	if al is Array:
+		for id in al:
+			if str(id) in pecas_lore and not str(id) in prog.loreAlbum:
+				prog.loreAlbum.append(str(id))
+	var lo = prog.get("lore")
+	prog.lore = {}
+	for l in dados.get("lore", {}).get("lugares", []):
+		var id = lo.get(l) if lo is Dictionary else null
+		if id is String and id in prog.loreAlbum and str(pecas_lore[id][1]) == l:
+			prog.lore[l] = id
 	# vigor e profissões (Parte 3)
 	var vg = prog.get("vigor")
 	if not (vg is Dictionary) or not vg.has("v") or not vg.has("t"):
@@ -783,6 +797,8 @@ const COR_MAT := {"minerio_ferro": "b9b2a6", "minerio_cobre": "d99060", "cristal
 func cor_item(it) -> Color:
 	if eh_equip(it):
 		return Color(dados.raridades[int(it.r)].cor)
+	if eh_lore(it): # roupa de Lore: lilás (só visual, sem raridade)
+		return Color("e2a6ff")
 	if dados.itens.has(it.k) and dados.itens[it.k].has("cr"): # catalisador (Runa/Selo): cor da raridade que ele dá
 		return Color(dados.raridades[int(dados.itens[it.k].cr)].cor)
 	if COR_MAT.has(it.k):
@@ -936,6 +952,61 @@ func tirar(l: String) -> String:
 	st = calcular_status()
 	mudou = true
 	return ""
+
+# ---------- roupa de Lore (André 2026-12-16; igual a Simulacao.item lore_vestir/lore_tirar, que é quem vale online) ----------
+# corpo de base de um visual: moça "ruiva" ou rapaz "cabelo_m" (shared/dados.js corpoLore)
+func corpo_lore(visual: String) -> String:
+	var v: String = str(dados.criador.get("corposAntigos", {}).get(visual, visual))
+	return "cabelo_m" if v == "cabelo_m" else "ruiva"
+
+func lore_serve(id: String, visual: String) -> bool:
+	var pc = dados.get("lore", {}).get("pecas", {}).get(id)
+	return pc is Array and corpo_lore(visual) in pc[2]
+
+# a roupa escolhida no álbum no texto do lore.gd ("a+b+c"), só as peças do corpo de agora; null = nenhuma (loreCombo)
+func lore_combo(visual: String, lore = null):
+	var lo = lore if lore is Dictionary else prog.get("lore", {})
+	var ids := []
+	for l in dados.get("lore", {}).get("lugares", []):
+		var id = lo.get(l)
+		if id is String and lore_serve(id, visual):
+			ids.append(id)
+	return "+".join(ids) if not ids.is_empty() else null
+
+func eh_lore(it) -> bool:
+	return it is Dictionary and dados.itens.has(it.k) and dados.itens[it.k].has("lore")
+
+func tem_lore(id: String) -> bool:
+	return id in prog.get("loreAlbum", [])
+
+# sem internet (igual a Simulacao.item lore_usar / lore_registrar, que é quem vale online)
+func lore_usar(lugar: String, id, visual: String) -> String:
+	if not prog.has("lore"):
+		prog.lore = {}
+	if id == null:
+		prog.lore.erase(lugar)
+	else:
+		var pc = dados.get("lore", {}).get("pecas", {}).get(str(id))
+		if not (pc is Array) or str(pc[1]) != lugar or not tem_lore(str(id)):
+			return ""
+		if not lore_serve(str(id), visual):
+			return "Essa peça é de %s: só veste com esse corpo" % ("rapaz" if corpo_lore(visual) == "ruiva" else "moça")
+		prog.lore[lugar] = str(id)
+	mudou = true
+	return ""
+
+func lore_registrar(i: int) -> String:
+	var it = prog.mochila[i] if i >= 0 and i < prog.mochila.size() else null
+	if not eh_lore(it):
+		return ""
+	if it.get("cad", false):
+		return "Item trancado. Abra o cadeado para registrar"
+	if tem_lore(str(it.k).substr(5)):
+		return "Já está no seu álbum de Lore: pode vender ou trocar"
+	prog.loreAlbum.append(str(it.k).substr(5))
+	prog.mochila[i] = null
+	mudou = true
+	return "Lore nova no álbum: %s" % Idioma.t(str(dados.itens[it.k].nome))
 
 # Tomo (sem internet): devolve o aviso; poção quem aplica é o main.gd (vida e mana do herói)
 func usar_tomo(i: int) -> String:

@@ -8,7 +8,7 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA } from '../../shared/dados.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -199,7 +199,7 @@ const habs = {
   nivelSemTomo: NIVEL_SEM_TOMO, itens: ITENS, raridades: RARIDADES.map((r) => ({ nome: r.nome, cor: cor(r.cor) })), lugares: LUGARES, mochila: MOCHILA, mochilaPaginas: MOCHILA_PAGINAS, paginaPreco: PAGINA_PRECO,
   conjunto: CONJUNTO, conjuntoCritico: CONJUNTO_CRITICO, danoArma: DANO_ARMA, vendaEquip: VENDA_EQUIP, vendaTomo: VENDA_TOMO, romano: ROMANO, loja: LOJA, lojaDistancia: LOJA_DISTANCIA, lojaMax: LOJA_MAX, troca: TROCA, amigos: AMIGOS, time: TIME,
   // criador de personagem: cores (número 0xRRGGBB, null = original), altura e formato do rosto; nome de 3 a 16 letras
-  criador: CRIADOR, nome: NOME,
+  criador: CRIADOR, nome: NOME, lore: LORE, // roupa de Lore: peças, lugares e corpos (equipamento só de visual)
   // Chama x Geada (André 2026-11-18): a cor do nome e da capa de cada raça (online.gd)
   racas: RACAS,
   // estamina, vigor e profissões (Parte 3)

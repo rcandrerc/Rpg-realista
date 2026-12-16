@@ -100,11 +100,17 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 			for ok in criador.get(k, []):
 				if ok != null and int(ok) == int(pv): # o JSON traz número como float (3.0): 3 in [3.0] é falso
 					r[k] = int(pv)
-	# roupa de Lore (lore.gd, André 2026-12-16); só as da lista do criador
+	# roupa de Lore (lore.gd, André 2026-12-16): "a+b+c" das peças vestidas nos lugares de Lore (o servidor manda a de
+	# cada jogador; a do herói vem de prog.lore, main.vestir_heroi). lore.gd ignora id que não existe em lore/
 	r.lore = null
-	for l in criador.get("lores", {}).values():
-		if d.get("lore") != null and str(d.lore) in l:
-			r.lore = str(d.lore)
+	var lo := str(d.get("lore", "")) if d.get("lore") != null else ""
+	if lo != "" and lo.length() < 200 and not lo.split("+", false).is_empty():
+		var ok := true
+		for id in lo.split("+", false):
+			if not id.is_valid_identifier():
+				ok = false
+		if ok:
+			r.lore = lo
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
@@ -199,6 +205,16 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			if idx >= 0:
 				var v = a.get(k)
 				mi.set_blend_shape_value(idx, (float(v) if v != null else 1.0) - 1.0)
+	# touca do rapaz (penteado.gd touca: a careca entre as mechas) na cor do cabelo à mostra
+	if no.find_child("ToucaCabelo", true, false) != null:
+		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
+		if cor_t == null:
+			for mi in no.find_children("*", "MeshInstance3D", true, false):
+				if mi.visible and mi.mesh != null and mi.mesh.get_surface_count() > 0 and "HAIR" in mi.mesh.surface_get_name(0) \
+						and mi.mesh.surface_get_material(0) is StandardMaterial3D and mi.mesh.surface_get_material(0).albedo_texture != null:
+					cor_t = media(mi.mesh.surface_get_material(0).albedo_texture, false)
+					break
+		preload("res://penteado.gd").pintar_touca(no, cor_t)
 	# André 2026-11-07: sem peitoral a blusa vira pele pintada (Armadura._material_biquini); ela segue a pele escolhida
 	if a.get("pele") != null:
 		var c := _cor(int(a.pele))

@@ -1,0 +1,72 @@
+// Álbum de Lore (André 2026-12-16): a primeira peça que cai vai direto para o álbum (não ocupa a mochila), a repetida vai
+// para a mochila (vende pelo preço de peça Comum, troca, leilão) e registra no álbum de quem não tem; no álbum escolhe a
+// peça de cada lugar, só do corpo de agora, e ela vai para a aparência (os outros veem).
+import assert from 'node:assert/strict';
+import { Simulacao, MAPA_CLAREIRA, ITENS, LORE, VENDA_EQUIP, loreServe, progressoValido, aparenciaValida } from '../../shared/index.js';
+import { Leilao } from '../../shared/leilao.js';
+import './_relogio-fixo.mjs';
+
+const s = new Simulacao(MAPA_CLAREIRA);
+s.adicionarJogador('a', 'Moca', 'ruiva', { aparencia: {} });
+const j = s.jogadores.get('a');
+const vazios = () => j.prog.mochila.filter((x) => x == null).length;
+const antes = vazios();
+// drop: a primeira de cada peça vai para o álbum; a repetida para a mochila
+const ganhos = [];
+const por = (it) => ganhos.push(it);
+s.loreSorteada = () => ({ k: 'lore_shino' });
+s.loreDrop(j, por);
+assert.deepEqual(j.prog.loreAlbum, ['shino']);
+assert.equal(ganhos.length, 0, 'a primeira não vai para a mochila');
+s.loreDrop(j, por);
+assert.equal(ganhos[0]?.k, 'lore_shino', 'repetida vai para a mochila');
+assert.equal(vazios(), antes);
+delete s.loreSorteada;
+// registrar uma repetida (comprada ou trocada) de quem ainda não tem
+j.prog.mochila[0] = { k: 'lore_p_e_pe' };
+s.item('a', { acao: 'usar', i: 0 });
+assert.ok(j.prog.loreAlbum.includes('p_e_pe'));
+assert.equal(j.prog.mochila[0], null, 'a peça registrada sai da mochila');
+j.prog.mochila[0] = { k: 'lore_p_e_pe' };
+s.item('a', { acao: 'lore_registrar', i: 0 });
+assert.equal(j.prog.mochila[0]?.k, 'lore_p_e_pe', 'já tem: fica na mochila para vender');
+// escolher no álbum
+s.item('a', { acao: 'lore_usar', lugar: 'peito', id: 'shino' });
+s.item('a', { acao: 'lore_usar', lugar: 'pe', id: 'p_e_pe' });
+assert.equal(j.aparencia.lore, 'shino+p_e_pe', 'a aparência leva o que foi escolhido');
+s.item('a', { acao: 'lore_usar', lugar: 'peito', id: 'vivi' });
+assert.equal(j.prog.lore.peito, 'shino', 'peça fora do álbum não veste');
+s.item('a', { acao: 'lore_usar', lugar: 'baixo', id: 'shino' });
+assert.equal(j.prog.lore.baixo, undefined, 'peça de outro lugar não veste');
+j.prog.loreAlbum.push('moletom');
+s.item('a', { acao: 'lore_usar', lugar: 'peito', id: 'moletom' });
+assert.equal(j.prog.lore.peito, 'shino', 'peça de rapaz não veste na moça');
+// a aparência mandada pelo app não escolhe Lore
+s.mudarAparencia('a', { lore: 'vivi' });
+assert.equal(j.aparencia.lore, 'shino+p_e_pe');
+// troca de corpo: a peça da moça some do corpo do rapaz, volta na moça
+s.mudarVisual('a', 'cabelo_m');
+assert.equal(j.aparencia.lore, 'p_e_pe');
+s.mudarVisual('a', 'ruiva');
+assert.equal(j.aparencia.lore, 'shino+p_e_pe');
+s.item('a', { acao: 'lore_usar', lugar: 'peito', id: null });
+assert.equal(j.aparencia.lore, 'p_e_pe');
+// gravar e ler de novo
+const p2 = progressoValido(JSON.parse(JSON.stringify({ ...j.prog, loreAlbum: [...j.prog.loreAlbum, 'nada', 'shino'], lore: { ...j.prog.lore, peito: 'vivi' } })));
+assert.deepEqual(p2.loreAlbum, ['shino', 'p_e_pe', 'moletom']);
+assert.equal(p2.lore.pe, 'p_e_pe');
+assert.equal(p2.lore.peito, undefined, 'fora do álbum não fica escolhida');
+assert.equal(aparenciaValida({ lore: 'shino+nada' }).lore, null);
+// sorteio: só do corpo de agora
+for (let k = 0; k < 500; k++) assert.ok(loreServe(s.loreSorteada(j).k.slice(5), 'ruiva'));
+j.visual = 'cabelo_m';
+for (let k = 0; k < 500; k++) assert.ok(loreServe(s.loreSorteada(j).k.slice(5), 'cabelo_m'));
+j.visual = 'ruiva';
+// repetida: preço de NPC = peça Comum, uma por lugar da mochila, vai ao leilão pelo preço que quiser
+for (const id of Object.keys(LORE.pecas)) { assert.equal(ITENS['lore_' + id].venda, VENDA_EQUIP[0]); assert.equal(ITENS['lore_' + id].pilha, 1); }
+const L = new Leilao();
+const r = L.anunciar('c1', 'Moca', { k: 'lore_p_e_pe' }, 5000, 24);
+assert.equal(typeof r, 'object', 'repetida vai ao leilão: ' + r);
+assert.deepEqual(LORE.drop, { monstro: 0.01, dungeon: 0.2, boss: 0.3 });
+console.log('ok álbum de Lore');
+process.exit(0);

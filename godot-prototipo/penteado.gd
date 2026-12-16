@@ -82,6 +82,7 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	var esq := _esqueleto(no)
 	if esq == null:
 		return
+	touca(no, esq)
 	var doador := str(id) if id != null else ""
 	if doador == "" or not ResourceLoader.exists(_arquivo(doador)):
 		doador = ""
@@ -123,7 +124,10 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	var skin := Skin.new()
 	skin.add_named_bind("J_Bip_C_Head", esq.get_bone_global_rest(cabeca).affine_inverse())
 	var juntas: Array = (_feitos[chave][0][0] as ArrayMesh).get_meta("juntas", [])
-	var esq_p := _esqueleto_molas(esq, cabeca, juntas) if not juntas.is_empty() else null
+	# rapaz (sem osso de busto): cabelo FIXO, sem molas (André 2026-12-16: com as molas a nuca abria e aparecia a careca;
+	# "cabelo masculino é curto, deixa fixo"). O esqueleto do penteado fica, parado no descanso = o cabelo montado
+	var molas := esq.find_bone("J_Sec_L_Bust1") >= 0
+	var esq_p := _esqueleto_molas(esq, cabeca, juntas, molas) if not juntas.is_empty() else null
 	var skin_p: Skin = esq_p.get_meta("pele") if esq_p else null
 	var k := 0
 	for par in _feitos[chave]:
@@ -141,6 +145,72 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 			mi.skeleton = mi.get_path_to(esq)
 		k += 1
 
+# Touca (André 2026-12-16: "aparece a careca atrás" nos cabelos de rapaz). O corpo do rapaz (cabelo_m) não tem a
+# base de cabelo que a Ruiva tem (HairBack): entre as mechas aparecia a pele da nuca. A parte de trás e de cima da
+# cabeça (a malha de pele toda acima do osso Head) ganha uma cópia 1,5 mm por fora, na cor do cabelo
+# (Aparencia.aplicar pinta com a cor escolhida). Só no corpo sem osso de busto; feita uma vez por corpo.
+const TOUCA := "ToucaCabelo"
+const TOUCA_COR := Color(0.2, 0.13, 0.09)
+const TOUCA_FOLGA := 0.0015
+static var _toucas := {} # id da malha de pele -> ArrayMesh da touca
+static func touca(no: Node3D, esq: Skeleton3D) -> void:
+	if esq.find_bone("J_Sec_L_Bust1") >= 0 or no.find_child(TOUCA, true, false) != null:
+		return
+	var cab := esq.find_bone("J_Bip_C_Head")
+	if cab < 0:
+		return
+	var vira := _vira(esq)
+	var y_cab: float = _F(esq.get_bone_global_rest(cab).origin, vira).y
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or not "Body" in mi.mesh.surface_get_name(0) or not "SKIN" in mi.mesh.surface_get_name(0):
+			continue
+		if not _toucas.has(mi.mesh.get_instance_id()):
+			var P := _descanso(mi, esq, 0, vira)
+			var cabeca := P.size() > 0
+			for p in P:
+				if p.y < y_cab:
+					cabeca = false
+					break
+			var am: ArrayMesh = null
+			if cabeca: # o pedaço de pele só da cabeça (atrás e em cima; o rosto é outra malha)
+				var a: Array = Malhas.arrays(mi.mesh, 0)
+				var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				for i in V.size():
+					V[i] += N[i] * TOUCA_FOLGA
+				var arr := []
+				arr.resize(Mesh.ARRAY_MAX)
+				for k in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+					arr[k] = a[k]
+				arr[Mesh.ARRAY_VERTEX] = V
+				am = ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				am.surface_set_name(0, "Touca")
+			_toucas[mi.mesh.get_instance_id()] = am
+		var t: ArrayMesh = _toucas[mi.mesh.get_instance_id()]
+		if t == null:
+			continue
+		var m := MeshInstance3D.new()
+		m.name = TOUCA
+		m.mesh = t
+		m.skin = mi.skin
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mat.albedo_color = TOUCA_COR
+		m.material_override = mat
+		mi.get_parent().add_child(m)
+		m.transform = mi.transform
+		m.skeleton = m.get_path_to(mi.get_node(mi.skeleton)) if not mi.skeleton.is_empty() else NodePath()
+		return
+
+# cor da touca = a do cabelo (escurecida um pouco, é a raiz) ou a padrão
+static func pintar_touca(no: Node3D, cor) -> void:
+	var t := no.find_child(TOUCA, true, false) as MeshInstance3D
+	if t and t.material_override is StandardMaterial3D:
+		(t.material_override as StandardMaterial3D).albedo_color = (cor as Color).darkened(0.35) if cor is Color else TOUCA_COR
+
 static func _e_junta(nome: String) -> bool:
 	return nome.begins_with("HairJoint") or nome.begins_with("J_Sec_Hair")
 
@@ -155,7 +225,7 @@ const MOLA_RIGIDEZ_CURTA := 4.0
 const MOLA_FREIO_CURTA := 0.85
 const CURTA := 0.08 # m de mecha
 const LONGA := 0.3
-static func _esqueleto_molas(esq: Skeleton3D, cabeca: int, juntas: Array) -> Skeleton3D:
+static func _esqueleto_molas(esq: Skeleton3D, cabeca: int, juntas: Array, molas := true) -> Skeleton3D:
 	var preso := BoneAttachment3D.new()
 	preso.name = "PenteadoMolas"
 	esq.add_child(preso)
@@ -197,7 +267,7 @@ static func _esqueleto_molas(esq: Skeleton3D, cabeca: int, juntas: Array) -> Ske
 				comp += ep.get_bone_rest(o).origin.length()
 				o = ep.get_bone_parent(o)
 			cadeias.append([i, fim, comp])
-	if cadeias.is_empty():
+	if cadeias.is_empty() or not molas:
 		return ep
 	var sim := SpringBoneSimulator3D.new()
 	sim.name = "MolasPenteado"
