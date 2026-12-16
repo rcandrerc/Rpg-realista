@@ -104,6 +104,13 @@ const AGITO_PARADO := 0.005 # m
 const AGITO_CORRE := 0.006 # m a mais por m/s
 
 static func balancar(no: Node3D) -> void:
+	# rapaz: cabelo fixo, sem balanço (André 2026-12-16: a nuca abria e aparecia a careca)
+	var esq: Skeleton3D = Penteado._esqueleto(no)
+	if esq != null and esq.find_bone("J_Sec_L_Bust1") < 0:
+		var velho := no.get_node_or_null("BalancoCabelo")
+		if velho:
+			velho.free()
+		return
 	if no.get_node_or_null("BalancoCabelo") == null:
 		var b := Balanco.new()
 		b.name = "BalancoCabelo"

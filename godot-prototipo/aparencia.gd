@@ -205,6 +205,16 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 			if idx >= 0:
 				var v = a.get(k)
 				mi.set_blend_shape_value(idx, (float(v) if v != null else 1.0) - 1.0)
+	# touca do rapaz (penteado.gd touca: a careca entre as mechas) na cor do cabelo à mostra
+	if no.find_child("ToucaCabelo", true, false) != null:
+		var cor_t = _cor(int(a.cabelo)) if a.get("cabelo") != null else null
+		if cor_t == null:
+			for mi in no.find_children("*", "MeshInstance3D", true, false):
+				if mi.visible and mi.mesh != null and mi.mesh.get_surface_count() > 0 and "HAIR" in mi.mesh.surface_get_name(0) \
+						and mi.mesh.surface_get_material(0) is StandardMaterial3D and mi.mesh.surface_get_material(0).albedo_texture != null:
+					cor_t = media(mi.mesh.surface_get_material(0).albedo_texture, false)
+					break
+		preload("res://penteado.gd").pintar_touca(no, cor_t)
 	# André 2026-11-07: sem peitoral a blusa vira pele pintada (Armadura._material_biquini); ela segue a pele escolhida
 	if a.get("pele") != null:
 		var c := _cor(int(a.pele))
