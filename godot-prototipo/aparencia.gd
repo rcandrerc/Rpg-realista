@@ -7,7 +7,7 @@ extends RefCounted
 
 const PARTES := [["FaceBrow", "sobrancelha"], ["HAIR", "cabelo"], ["EyeIris", "olhos"], ["SKIN", "pele"], ["Bottoms", "calca"], ["Tops", "roupa"], ["Accessory", "roupa"]]
 const ROSTO := ["olhosT", "narizT", "bocaT"]
-const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda", "lore_cor"]
+const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda"]
 
 # troca a cor guardando o claro e escuro da textura ("troca"); a pele multiplica cada canal ("razao"), como no site
 # As contas são feitas no mesmo espaço de cor em que a textura chega no shader (linear no celular; no renderizador de
@@ -110,11 +110,6 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		no.set_meta("lore", lore)
 		if no.has_meta("equip_v5"):
 			load("res://armadura.gd").vestir(no, no.get_meta("equip_v5"))
-	# cor da roupa de Lore (CRIADOR.lore_cor): pinta as peças que tingem, sem vestir de novo
-	var lc := int(a.lore_cor) if a.get("lore_cor") != null else -1
-	if int(no.get_meta("lore_cor", -1)) != lc:
-		no.set_meta("lore_cor", lc)
-		load("res://lore.gd").tingir(no)
 	# cor livre no pano da armadura v5 (André 2026-11-23): Roupa e Calça da Aparência; sem escolha = cor do set
 	var cr = _cor(int(a.roupa)) if a.get("roupa") != null else null
 	var cc = _cor(int(a.calca)) if a.get("calca") != null else cr

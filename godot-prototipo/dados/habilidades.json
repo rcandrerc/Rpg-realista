@@ -2087,19 +2087,6 @@
    4872754,
    15262420
   ],
-  "lore_cor": [
-   null,
-   3054154,
-   12591148,
-   8010432,
-   3814976,
-   2774704,
-   15262940,
-   13146682,
-   13658778,
-   8014378,
-   2787978
-  ],
   "borda": [
    null,
    14198856,
@@ -2243,9 +2230,18 @@
   ],
   "lores": {
    "ruiva": [
-    "casaco",
-    "vestido",
-    "curto",
+    "casaco_verde",
+    "casaco_vermelho",
+    "casaco_roxo",
+    "casaco_preto",
+    "vestido_verde",
+    "vestido_vermelho",
+    "vestido_roxo",
+    "vestido_preto",
+    "curto_verde",
+    "curto_vermelho",
+    "curto_roxo",
+    "curto_preto",
     "sombrio",
     "branco",
     "gotico",
