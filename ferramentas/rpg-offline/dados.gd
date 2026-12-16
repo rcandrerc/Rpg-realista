@@ -77,6 +77,7 @@ const NOVIDADES := [
 		"Pinheiro dá Tora de Pinho em vez de carvalho.",
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
+		"A galinha bota ovo e a vaca dá leite: chegue perto e use o botão de ação. Na fogueira saem Omelete de Ervas e Mingau de Leite.",
 	]],
 	["Novidades de 16 de dezembro (6): sobreviver na ilha", [
 		"O morro de pedra a nordeste agora tem cavernas: duas bocas na encosta levam a túneis com minério nas paredes.",
@@ -896,6 +897,10 @@ const ITENS := {
 	"pocao_vida": {"nome": "Poção de Vida", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.95, 0.25, 0.3), "cura": 0.35},
 	"pocao_vida_g": {"nome": "Poção de Vida Grande", "tipo": "poc", "tier": 2, "preco": 40, "cor": Color(1.0, 0.15, 0.25), "cura": 0.6},
 	"pocao_mana": {"nome": "Poção de Mana", "tipo": "poc", "tier": 0, "preco": 8, "cor": Color(0.3, 0.45, 1.0), "mana": 0.5},
+	"ovo": {"nome": "Ovo", "tipo": "mat", "tier": 0, "preco": 3, "cor": Color(0.97, 0.9, 0.78)},
+	"leite": {"nome": "Balde de Leite", "tipo": "mat", "tier": 0, "preco": 4, "cor": Color(0.97, 0.97, 0.95)},
+	"prato_omelete": {"nome": "Omelete de Ervas", "tipo": "poc", "tier": 0, "preco": 15, "cor": Color(1.0, 0.82, 0.3), "comida": {"hp_p": 6.0, "regen": 2.0}},
+	"prato_mingau": {"nome": "Mingau de Leite", "tipo": "poc", "tier": 0, "preco": 18, "cor": Color(0.96, 0.92, 0.8), "comida": {"def_p": 8.0, "regen": 2.0}},
 	"prato_peixe": {"nome": "Peixe Assado", "tipo": "poc", "tier": 0, "preco": 20, "cor": Color(1.0, 0.75, 0.45), "comida": {"atk_p": 8.0}},
 	"prato_sopa": {"nome": "Sopa de Ervas", "tipo": "poc", "tier": 0, "preco": 25, "cor": Color(0.6, 0.95, 0.5), "comida": {"hp_p": 10.0, "regen": 3.0}},
 	"prato_ensopado": {"nome": "Ensopado de Robalo", "tipo": "poc", "tier": 1, "preco": 80, "cor": Color(0.95, 0.65, 0.4), "comida": {"atk_p": 10.0, "def_p": 10.0}},
@@ -943,6 +948,8 @@ static func receitas() -> Array:
 	r.append({"est": "alquimia", "faz": "pocao_vida_g", "q": 3, "pede": {"flor_deserto": 2, "erva_vida": 2}, "ouro": 15, "nv": 100})
 	# cozinha: pratos dão bônus por 15 minutos (um prato por vez)
 	r.append({"est": "alquimia", "faz": "prato_peixe", "q": 1, "pede": {"peixe_lambari": 2, "madeira_carvalho": 1}, "ouro": 5, "nv": 1})
+	r.append({"est": "alquimia", "faz": "prato_omelete", "q": 1, "pede": {"ovo": 2, "erva_vida": 1}, "ouro": 3, "nv": 1})
+	r.append({"est": "alquimia", "faz": "prato_mingau", "q": 1, "pede": {"leite": 1, "ovo": 1}, "ouro": 4, "nv": 3})
 	r.append({"est": "alquimia", "faz": "prato_sopa", "q": 1, "pede": {"peixe_tilapia": 1, "erva_vida": 2}, "ouro": 8, "nv": 5})
 	r.append({"est": "alquimia", "faz": "prato_ensopado", "q": 1, "pede": {"peixe_robalo": 2, "erva_mana": 2}, "ouro": 30, "nv": 50})
 	r.append({"est": "alquimia", "faz": "prato_moqueca", "q": 1, "pede": {"peixe_garoupa": 2, "flor_deserto": 2}, "ouro": 80, "nv": 100})

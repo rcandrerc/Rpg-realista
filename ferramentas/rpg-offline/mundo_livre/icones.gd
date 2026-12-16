@@ -55,6 +55,8 @@ func _initialize() -> void:
 		fila.append([t, "peca"])
 	for t in DL.ESTACOES:
 		fila.append([t, "estacao"])
+	for t in ["ovo", "leite", "omelete", "mingau"]: # itens da mochila do jogo (vão para res://icones)
+		fila.append([t, "comida"])
 	# -- fogueira muda: refaz só esses
 	var so := OS.get_cmdline_user_args()
 	if not so.is_empty():
@@ -188,7 +190,71 @@ func _montar(id: String, tipo: String) -> Node3D:
 					mf.material_override = mc
 					mf.rotation_degrees = Vector3(0, 0, 70)
 					n.add_child(mf)
+		"comida":
+			_comida(n, id)
 	return n
+
+func _cor(c: Color, rug := 0.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rug
+	return m
+
+func _peca(n: Node3D, malha: Mesh, mat: Material, pos := Vector3.ZERO, rot := Vector3.ZERO, esc := Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.scale = esc
+	n.add_child(mi)
+	return mi
+
+func _cil(r1: float, r2: float, h: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r1
+	c.bottom_radius = r2
+	c.height = h
+	c.radial_segments = 28
+	return c
+
+func _esf(r: float, h: float) -> SphereMesh:
+	var e := SphereMesh.new()
+	e.radius = r
+	e.height = h
+	return e
+
+func _comida(n: Node3D, id: String) -> void:
+	match id:
+		"ovo": # três ovos num ninho de palha
+			_peca(n, _cil(0.62, 0.45, 0.22), _mat("thatch_roof_angled", Color(1.15, 1.0, 0.7), 1.5), Vector3(0, -0.12, 0))
+			var casca := _cor(Color(0.97, 0.9, 0.78), 0.45)
+			_peca(n, _esf(0.2, 0.52), casca, Vector3(-0.2, 0.16, 0.05), Vector3(0, 0, 12))
+			_peca(n, _esf(0.2, 0.52), casca, Vector3(0.2, 0.16, -0.05), Vector3(0, 0, -14))
+			_peca(n, _esf(0.2, 0.52), _cor(Color(0.92, 0.78, 0.6), 0.45), Vector3(0.0, 0.18, 0.22), Vector3(18, 0, 0))
+		"leite": # balde de madeira cheio de leite
+			_peca(n, _cil(0.42, 0.34, 0.7), _mat("medieval_wood", Color(0.8, 0.6, 0.42), 0.8))
+			var ferro := _cor(Color(0.35, 0.35, 0.38), 0.4)
+			ferro.metallic = 0.7
+			_peca(n, _cil(0.425, 0.405, 0.06), ferro, Vector3(0, 0.22, 0))
+			_peca(n, _cil(0.37, 0.355, 0.06), ferro, Vector3(0, -0.24, 0))
+			_peca(n, _cil(0.385, 0.385, 0.02), _cor(Color(0.98, 0.97, 0.93), 0.3), Vector3(0, 0.36, 0))
+			var alca := TorusMesh.new()
+			alca.inner_radius = 0.4
+			alca.outer_radius = 0.44
+			_peca(n, alca, ferro, Vector3(0, 0.36, 0), Vector3(90, 0, 0), Vector3(1, 1, 0.9))
+		"omelete": # prato com omelete dobrada e ervas
+			_peca(n, _cil(0.62, 0.5, 0.08), _cor(Color(0.95, 0.94, 0.9), 0.35), Vector3(0, -0.04, 0))
+			_peca(n, _esf(0.42, 0.3), _cor(Color(1.0, 0.8, 0.28), 0.55), Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1.1, 1, 0.66))
+			var verde := _cor(Color(0.3, 0.65, 0.25))
+			for k in 7:
+				var a := k * 2.4
+				_peca(n, _esf(0.045, 0.06), verde, Vector3(cos(a) * 0.25 * fmod(k * 0.37 + 0.3, 1.0), 0.18, sin(a) * 0.15 * fmod(k * 0.53 + 0.3, 1.0)))
+		"mingau": # tigela de madeira com mingau e mel
+			_peca(n, _cil(0.5, 0.3, 0.36), _mat("medieval_wood", Color(0.75, 0.52, 0.35), 0.6))
+			_peca(n, _cil(0.45, 0.45, 0.04), _cor(Color(0.96, 0.92, 0.8), 0.5), Vector3(0, 0.16, 0))
+			for k in 5:
+				_peca(n, _esf(0.035, 0.03), _cor(Color(0.55, 0.32, 0.15)), Vector3(cos(k * 1.3) * 0.2, 0.185, sin(k * 1.3) * 0.18))
 
 func _caixa(n: Node3D) -> AABB:
 	var a := AABB()
@@ -205,7 +271,7 @@ func _process(_dt: float) -> bool:
 		if _espera == 0:
 			var atual: Array = fila.pop_front()
 			var img := vp.get_texture().get_image()
-			img.save_png("res://mundo_livre/icones/%s.png" % atual[0])
+			img.save_png(("res://icones/%s.png" if atual[1] == "comida" else "res://mundo_livre/icones/%s.png") % atual[0])
 			print("ícone ", atual[0])
 			palco.queue_free()
 			palco = null

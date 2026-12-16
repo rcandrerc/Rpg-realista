@@ -2709,7 +2709,7 @@ const GUIA_ILHA := [
 	["Construir", "O botão Construir no alto abre todas as peças e estações em ordem de nível. A peça escolhida vai para o espaço 8, 9 ou 0 da barra. Girar vira a peça. Quebrar uma peça devolve o material."],
 	["Estações", "Fogueira (1): assa peixe e cura perto. Muda (1): vira árvore. Baú (2). Cama (3): dorme a noite e é onde você renasce. Bancada (3): ferramentas de cobre e ferro. Canteiro (4): ervas. Forno (5): barras. Forja (8): armas e armaduras. Alquimia (12): poções."],
 	["Minério e cavernas", "Pintas coloridas na pedra são minério: laranja cobre, bege ferro (mais fundo), roxo ametista (bem fundo), verde fragmento. Cavando reto para baixo até o fundo da ilha aparece prata (branca) e, no fundo de tudo, ouro. Para sair do buraco, mire nos seus pés e ponha bloco: ela sobe nele. Só a picareta quebra pedra. O morro de pedra tem duas bocas de caverna com túneis."],
-	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
+	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. A galinha bota ovo e a vaca dá leite: viram omelete e mingau na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
 	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama."],
 ]
@@ -3089,7 +3089,7 @@ func _j_forno() -> void:
 # fogueira das Terras Livres: só a comida (peixe pescado na beira da ilha e ervas do canteiro)
 func _j_fogueira() -> void:
 	var v := _painel("Fogueira · cozinhar")
-	v.add_child(_rotulo("Pesque na beira da ilha e colha ervas. Perto do fogo a vida volta mais rápido.", 17, Color(1.0, 0.8, 0.55)))
+	v.add_child(_rotulo("Pesque na beira da ilha, colha ervas e pegue ovos e leite dos bichos. Perto do fogo a vida volta mais rápido.", 17, Color(1.0, 0.8, 0.55)))
 	_receitas(v, "alquimia", "prato_")
 
 func _texto_pede(pede: Dictionary, ouro: int) -> String:

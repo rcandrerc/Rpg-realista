@@ -131,6 +131,7 @@ const ICONE_ITEM := {"minerio_cobre": ["minerio_cobre", Color(1, 1, 1)], "mineri
 	"peixe_lambari": ["lambari", Color(1, 1, 1)], "peixe_tilapia": ["tilapia", Color(1, 1, 1)], "peixe_robalo": ["robalo", Color(1, 1, 1)],
 	"prato_peixe": ["peixe_assado", Color(1, 1, 1)], "prato_sopa": ["sopa_legumes", Color(1, 1, 1)], "prato_ensopado": ["ensopado", Color(1, 1, 1)],
 	"prato_moqueca": ["ensopado", Color(1.2, 0.85, 0.7)], "prato_banquete": ["torta_abobora", Color(1.25, 1.1, 0.6)],
+	"ovo": ["ovo", Color(1, 1, 1)], "leite": ["leite", Color(1, 1, 1)], "prato_omelete": ["omelete", Color(1, 1, 1)], "prato_mingau": ["mingau", Color(1, 1, 1)],
 	"peixe_garoupa": ["garoupa", Color(1, 1, 1)], "peixe_dourado": ["dourado", Color(1, 1, 1)],
 	"chave_0": ["passe_rio", Color(1, 1, 1)], "chave_1": ["passe_cristal", Color(1, 1, 1)], "chave_2": ["passe_forja", Color(1, 1, 1)],
 	"chave_3": ["passe_caverna", Color(1, 1, 1)], "chave_4": ["passe_velados", Color(1, 1, 1)], "chave_5": ["passe_vesper", Color(1, 1, 1)]}
