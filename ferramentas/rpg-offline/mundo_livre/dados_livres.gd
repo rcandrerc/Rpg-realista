@@ -9,8 +9,10 @@ const ITENS := {
 	"areia": ["Areia", "Cave a areia da beira d'água com a pá"],
 	"madeira": ["Madeira", "Corte árvores com o machado"],
 	"palha": ["Palha", "Arranque arbustos (qualquer ferramenta)"],
+	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
+	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente"]
 
 # o que sai de cada material do chão (terreno_liso.gd): item, segundos para quebrar com a mão
 const CHAO := {
@@ -90,6 +92,7 @@ const NIVEL_PECA := {
 	"porta": 4, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
+	"fogueira": 1, "muda": 1, "canteiro": 4,
 }
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
@@ -97,12 +100,24 @@ const ESTACOES := {
 	"bancada": ["Bancada", "res://modelos/props/Workbench.gltf", 1.2, Vector3(0.9, 0.55, 0.5), "melhora picareta, pá e machado"],
 	"forja": ["Forja", "res://modelos/props/Anvil.gltf", 1.3, Vector3(0.55, 0.5, 0.4), "funde minério em barra e forja armas e armaduras"],
 	"alquimia": ["Alquimia", "res://modelos/props/Cauldron.gltf", 1.4, Vector3(0.6, 0.6, 0.6), "poções e comida"],
+	# sem modelo: construcao.gd monta (pedras, lenha e fogo; caixa de terra com as plantas)
+	"fogueira": ["Fogueira", "", 1.0, Vector3(0.55, 0.3, 0.55), "assa o peixe e cura quem descansa perto"],
+	"muda": ["Muda", "res://modelos/natureza/CommonTree_1.gltf", 0.16, Vector3(0.3, 0.45, 0.3), "vira árvore em 4 minutos"],
+	"canteiro": ["Canteiro", "", 1.0, Vector3(0.95, 0.18, 0.65), "planta semente e colhe ervas"],
 }
+# estações que o botão de ação usa como as do jogo (abre a janela delas); muda e canteiro têm botão próprio
+const ESTACAO_JANELA := ["bau", "bancada", "forja", "alquimia", "fogueira"]
+const MUDA_TEMPO := 240.0 # segundos até virar árvore (passa até com o jogo fechado)
+const CANTEIRO_TEMPO := 180.0
+const CANTEIRO_DA := 3 # ervas por colheita
 const CUSTO_ESTACAO := {
 	"bau": {"madeira": 6},
 	"bancada": {"madeira": 8},
 	"forja": {"pedra": 12, "madeira": 4},
 	"alquimia": {"pedra": 6, "madeira": 4, "terra": 2},
+	"fogueira": {"madeira": 3, "pedra": 3},
+	"muda": {"muda": 1},
+	"canteiro": {"terra": 4, "madeira": 2},
 }
 # ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
 const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5]]

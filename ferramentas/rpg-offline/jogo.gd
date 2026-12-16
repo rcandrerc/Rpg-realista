@@ -1331,7 +1331,7 @@ func _process(dt: float) -> void:
 		return
 	# regeneração (mais rápida fora de luta)
 	var fora := t > em_luta_ate
-	E.s.hp = min(st.hp, E.s.hp + st.regen * dt * (4.0 if fora else 1.0) + (st.hp * 0.02 * dt if fora and lugar == "vila" else 0.0))
+	E.s.hp = min(st.hp, E.s.hp + st.regen * dt * (4.0 if fora else 1.0) + (st.hp * 0.02 * dt if fora and (lugar == "vila" or (construcao and construcao.perto_fogueira())) else 0.0))
 	E.s.mp = min(st.mp, E.s.mp + (2.0 + st.mp * 0.012) * dt * (2.5 if fora else 1.0))
 	_andar(dt, st)
 	_coleta(t)
@@ -5545,7 +5545,7 @@ func _horda_tick(t: float) -> void:
 
 # ---------- dicas do primeiro jogo ----------
 const DICAS := ["Arraste o dedo do lado esquerdo para andar. Do lado direito, gira a câmera.",
-	"Vá ao Portal (ponto azul no mapa) e entre nos Campos de Aurora.",
+	"Explore a ilha: árvore, pedra e bicho estão por toda parte.",
 	"Chegue perto de um monstro e toque em Atacar.",
 	"Use os botões de habilidade e Rolar para desviar dos golpes.",
 	"Dica: o botão AUTO caça sozinho para você treinar."]
@@ -5581,6 +5581,8 @@ func _pescar_comecar(e: Dictionary) -> void:
 		return
 	var dir2: Vector2 = mapa.pontos.get("pesca_dir", Vector2(0, 1))
 	var dir := Vector3(dir2.x, 0, dir2.y)
+	if e.get("frente", false): # na beira da ilha: para onde ela está olhando
+		dir = Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
 	heroi.position = Vector3(e.pos.x, heroi.position.y, e.pos.z)
 	heroi.rotation.y = atan2(dir.x, dir.z)
 	heroi.acao("arremesso", 0.9, 1.3)
@@ -5613,7 +5615,7 @@ func _pescar_comecar(e: Dictionary) -> void:
 	mb.emission = Color(0.6, 0.1, 0.05)
 	(_boia as MeshInstance3D).material_override = mb
 	add_child(_boia)
-	var agua := heroi.position + dir * 9.0 + Vector3(dir.z, 0, -dir.x) * 1.8
+	var agua := heroi.position + (dir * float(e.dist) if e.has("dist") else dir * 9.0 + Vector3(dir.z, 0, -dir.x) * 1.8)
 	agua.y = mapa.nivel_agua + 0.15
 	_boia.position = agua
 	_boia.visible = false
@@ -5687,6 +5689,8 @@ func _pescar_puxar() -> void:
 			_numero(heroi.position + Vector3(0, 2.2, 0), D.ITENS[id].nome, D.ITENS[id].cor, 1.2)
 			E.missao_evento("pescar", tier, 1)
 			E.s.contas["peixes"] = int(E.s.contas.get("peixes", 0)) + 1
+			if construcao:
+				construcao._contar("peixes")
 		if randf() < 0.04:
 			_saque_mat("essencia", 1)
 		pesca.fase = "lanca"
@@ -6208,6 +6212,7 @@ func _rolica(t: float) -> void:
 # a Yukmei comenta o que acontece em volta: balãozinho em cima da cabeça
 const FALAS_LUGAR := {
 	"vila": ["Que bom estar em casa.", "A vila está animada hoje."],
+	"livre": ["Minha ilha... tem tanto para construir.", "Que vento bom do mar.", "Será que tem minério nessa pedra?", "Uma fogueira ia bem agora."],
 	0: ["Que dia bonito para caçar!", "Os Campos de Aurora... ar fresquinho."],
 	1: ["Essa floresta é cheia de sons.", "Cuidado onde piso..."],
 	2: ["Que calor! A areia queima.", "Água... preciso de água."],
@@ -6264,7 +6269,7 @@ func _comentarios(t: float, st: Dictionary) -> void:
 		_fala_lugar = aqui
 		_choveu_falou = false
 		_noite_falou = false
-		var lista: Array = FALAS_LUGAR.get("vila" if lugar == "vila" else tier, [])
+		var lista: Array = FALAS_LUGAR.get(lugar if lugar in ["vila", "livre"] else tier, [])
 		if not lista.is_empty() and randf() < 0.7:
 			dizer(lista.pick_random(), true)
 		return

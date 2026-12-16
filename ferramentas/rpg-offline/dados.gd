@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (6): sobreviver na ilha", [
+		"O minério agora aparece na pedra antes de quebrar: pintas laranja são cobre, bege é ferro (mais fundo), roxo é ametista (bem fundo) e verde é fragmento.",
+		"Arbusto dá Erva da Vida ou Erva de Mana e às vezes uma semente. Árvore dá Tora de Carvalho e às vezes uma muda.",
+		"Pesca na beira da ilha: de frente para a água aparece o botão Pescar. Quando a boia afundar, toque em PUXE.",
+		"Fogueira (nível 1): assa o peixe e perto do fogo a vida volta mais rápido. Muda (nível 1): plante e em 4 minutos vira árvore. Canteiro (nível 4): plante semente, regue uma vez para crescer mais rápido e colha 3 ervas.",
+		"Metas novas no painel do construtor: acender fogueira, pescar, plantar muda e colher canteiro.",
+		"A janela Construir agora mostra as peças na ordem do nível em que abrem."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",
 		"Construções liberadas por nível: piso, parede e cerca desde o começo; porta no 4, telhado no 5, ponte no 8, parede de pedra no 12, arco de ponte no 18.",

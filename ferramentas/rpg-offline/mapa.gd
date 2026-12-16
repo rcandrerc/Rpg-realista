@@ -2950,6 +2950,7 @@ func montar_livre(salvo: Dictionary) -> void:
 	terreno.position = LIVRE_O
 	add_child(terreno)
 	terreno.preparar()
+	terreno.material.set_shader_parameter("origem", LIVRE_O)
 	terreno.carregar(salvo.get("terreno", {}))
 	for j in N + 1:
 		for i in N + 1:
@@ -3047,30 +3048,36 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 			if not qual.begins_with("Bush"):
 				toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
 			continue
-		var caminho := "res://modelos/natureza/%s.gltf" % qual
-		if not ResourceLoader.exists(caminho):
-			continue
-		var no := por(caminho, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc)
-		var arbusto := qual.begins_with("Bush")
-		var corpo := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		if arbusto: # não segura ninguém, mas a mira acha
-			corpo.collision_layer = 2
-			corpo.collision_mask = 0
-			var sf := SphereShape3D.new()
-			sf.radius = 0.7
-			cs.shape = sf
-			cs.position.y = 0.5
-		else:
-			var cil := CylinderShape3D.new()
-			cil.radius = 0.35
-			cil.height = 4.0
-			cs.shape = cil
-			cs.position.y = 2.0
-		corpo.add_child(cs)
-		no.add_child(corpo)
-		corpo.set_meta("arvore", i)
-		arvores_livres.append({"no": no, "i": i, "arbusto": arbusto})
+		arvore_livre(qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, i)
+
+# uma árvore ou arbusto da ilha que dá para cortar (as da semente e as que nascem de muda plantada)
+func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
+	var caminho := "res://modelos/natureza/%s.gltf" % qual
+	if not ResourceLoader.exists(caminho):
+		return {}
+	var no := por(caminho, pos, giro, esc)
+	var arbusto := qual.begins_with("Bush")
+	var corpo := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	if arbusto: # não segura ninguém, mas a mira acha
+		corpo.collision_layer = 2
+		corpo.collision_mask = 0
+		var sf := SphereShape3D.new()
+		sf.radius = 0.7
+		cs.shape = sf
+		cs.position.y = 0.5
+	else:
+		var cil := CylinderShape3D.new()
+		cil.radius = 0.35
+		cil.height = 4.0
+		cs.shape = cil
+		cs.position.y = 2.0
+	corpo.add_child(cs)
+	no.add_child(corpo)
+	corpo.set_meta("arvore", i)
+	var a := {"no": no, "i": i, "arbusto": arbusto}
+	arvores_livres.append(a)
+	return a
 
 # chão de verdade: o primeiro chão (terra, bloco ou peça) de um degrau acima dos pés para baixo
 func _chao_livre(pos: Vector3) -> float:

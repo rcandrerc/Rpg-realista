@@ -17,6 +17,9 @@ uniform vec3 tom_areia : source_color = vec3(1.25, 1.12, 0.86);
 // grade de 1 m em volta da mira (as bordas dos blocos ficam em x,y,z = n + 0,5)
 uniform vec3 mira = vec3(0.0, -1000.0, 0.0);
 uniform float grade_raio = 3.5;
+// onde fica o canto do terreno no mundo (mapa.LIVRE_O): as pintas de minério usam a conta do bloco (construcao.minerio_de)
+uniform vec3 origem = vec3(-64.0, -12.0, -64.0);
+uniform float minerio_vis = 1.0;
 
 varying vec3 wpos;
 varying vec3 wnor;
@@ -32,6 +35,20 @@ vec3 tri(sampler2D t, vec3 p, vec3 w) {
 	return texture(t, p.zy).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, p.xy).rgb * w.z;
 }
 
+// mesma conta de construcao.gd (minerio_de): 0 nada, 1 cobre, 2 ferro, 3 ametista, 4 fragmento
+int minerio(ivec3 b) {
+	uint h = (uint(b.x) * 73856093u) ^ (uint(b.y) * 19349663u) ^ (uint(b.z) * 83492791u);
+	h ^= h >> 13u;
+	h *= 1274126177u;
+	h ^= h >> 16u;
+	float v = float(h & 65535u) / 65536.0;
+	if (v < 0.12) return 1;
+	if (v < 0.19 && b.y <= 10) return 2;
+	if (v < 0.205 && b.y <= 7) return 3;
+	if (v < 0.22) return 4;
+	return 0;
+}
+
 void fragment() {
 	vec3 w = pow(abs(wnor), vec3(4.0));
 	w /= (w.x + w.y + w.z);
@@ -41,10 +58,31 @@ void fragment() {
 	vec4 m = clamp(mat, 0.0, 1.0);
 	float resto = clamp(1.0 - (m.r + m.g + m.b + m.a), 0.0, 1.0);
 	vec3 cor = natural * resto;
-	if (m.r > 0.01) cor += tri(t_rocha, p, w) * m.r;
+	if (m.r > 0.01) cor += tri(t_rocha, p, w) * 0.85 * m.r;
 	if (m.g > 0.01) cor += tri(t_areia, p * 1.3, w) * tom_areia * m.g;
 	if (m.b > 0.01) cor += tri(t_lavrada, wpos * escala_pedra, w) * 0.82 * m.b;
 	if (m.a > 0.01) cor += tri(t_caminho, wpos * escala_pedra, w) * m.a;
+	float brilho = 0.0;
+	if (m.r > 0.35 && minerio_vis > 0.5) {
+		vec3 lp = wpos - origem - wnor * 0.35;
+		int q = minerio(ivec3(round(lp)));
+		if (q > 0) {
+			// pintas: células de 30 cm, uma boa parte acende (redondas, com borda escura para destacar da pedra)
+			vec3 c = wpos * 3.3;
+			vec3 ci = floor(c);
+			float n = fract(sin(dot(ci, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+			float raio = 0.26 + 0.16 * fract(n * 7.13);
+			vec3 off = vec3(fract(n * 3.1), fract(n * 5.7), fract(n * 9.3)) * 0.3 - 0.15;
+			float d = length(fract(c) - 0.5 - off);
+			float aceso = step(0.38, n);
+			float pinta = aceso * (1.0 - smoothstep(raio - 0.07, raio, d));
+			float borda = aceso * smoothstep(raio - 0.07, raio, d) * (1.0 - smoothstep(raio, raio + 0.07, d));
+			vec3 cm = q == 1 ? vec3(0.98, 0.48, 0.16) : q == 2 ? vec3(0.9, 0.7, 0.55) : q == 3 ? vec3(0.7, 0.3, 1.0) : vec3(0.4, 1.0, 0.5);
+			cor = mix(cor, cor * 0.35, borda * m.r);
+			cor = mix(cor, cm * (0.8 + 0.3 * fract(n * 3.7)), pinta * m.r);
+			brilho = pinta * m.r * (q >= 3 ? 0.6 : 0.15);
+		}
+	}
 	float dm = distance(wpos, mira);
 	if (dm < grade_raio) {
 		vec3 f = abs(fract(wpos + 0.5) - 0.5);
@@ -56,5 +94,6 @@ void fragment() {
 		cor = mix(cor, vec3(1.0, 0.95, 0.75), linha * 0.55);
 	}
 	ALBEDO = cor;
+	EMISSION = cor * brilho;
 	ROUGHNESS = 0.95;
 }

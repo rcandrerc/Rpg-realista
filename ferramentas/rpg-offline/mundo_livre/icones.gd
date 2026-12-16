@@ -55,6 +55,10 @@ func _initialize() -> void:
 		fila.append([t, "peca"])
 	for t in DL.ESTACOES:
 		fila.append([t, "estacao"])
+	# -- fogueira muda: refaz só esses
+	var so := OS.get_cmdline_user_args()
+	if not so.is_empty():
+		fila = fila.filter(func(f): return f[0] in so)
 
 func _mat(tex: String, cor := Color.WHITE, esc := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -89,7 +93,36 @@ func _montar(id: String, tipo: String) -> Node3D:
 			f.rotation_degrees = Vector3(0, 0, -42)
 			n.add_child(f)
 		"estacao":
-			var m: Node3D = (load(String(DL.ESTACOES[id][1])) as PackedScene).instantiate()
+			var m: Node3D
+			if String(DL.ESTACOES[id][1]) == "": # fogueira e canteiro: montados na construcao.gd
+				var c = load("res://mundo_livre/construcao.gd").new()
+				m = c._modelo_estacao(id)
+				c.free()
+				for pt in m.find_children("*", "CPUParticles3D", true, false):
+					pt.free()
+				if id == "fogueira": # chama parada no lugar das faíscas
+					var ch := MeshInstance3D.new()
+					var cm := CylinderMesh.new()
+					cm.top_radius = 0.0
+					cm.bottom_radius = 0.16
+					cm.height = 0.5
+					ch.mesh = cm
+					var mc := StandardMaterial3D.new()
+					mc.albedo_color = Color(1.0, 0.6, 0.15)
+					mc.emission_enabled = true
+					mc.emission = Color(1.0, 0.5, 0.1)
+					mc.emission_energy_multiplier = 1.5
+					ch.material_override = mc
+					ch.position.y = 0.3
+					m.add_child(ch)
+				if id == "canteiro":
+					for k in 6:
+						var pl: Node3D = (load("res://modelos/natureza/Plant_1.gltf") as PackedScene).instantiate()
+						pl.position = Vector3(-0.55 + (k % 3) * 0.55, 0.26, -0.27 + (k / 3) * 0.54)
+						pl.scale = Vector3.ONE * 0.3
+						m.add_child(pl)
+			else:
+				m = (load(String(DL.ESTACOES[id][1])) as PackedScene).instantiate()
 			m.rotation.y = -0.5
 			n.add_child(m)
 		"peca":

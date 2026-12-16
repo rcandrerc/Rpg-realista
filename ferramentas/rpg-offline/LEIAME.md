@@ -43,6 +43,12 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   (`dados_livres.gd` NIVEL_PECA), estações (Baú, Bancada, Forja e Alquimia, modelos Quaternius da vila de antes;
   Forja e Alquimia abrem as janelas do jogo), botão de ação para árvore, arbusto e porta, queda da árvore com toco
   (tempos e sons do `queda_arvore.gd` do Age of Embers).
+- Sobrevivência (2026-12-16 à noite): o minério da pedra sai de uma conta fixa por bloco (`construcao.minerio_de`),
+  repetida no `terreno_liso.gdshader` para pintar as pintas na pedra antes de quebrar. Arbusto dá erva do jogo e às
+  vezes semente; árvore dá Tora de Carvalho e às vezes muda (`_colheu`). Estações sem modelo montadas em código
+  (`_modelo_estacao`): Fogueira (cura perto, janela `ui._j_fogueira` só com os pratos) e Canteiro (plantar, regar,
+  colher). Muda cresce em tempo real e vira árvore salva em `plantadas`. Pesca na beira: `_agua_na_frente` e a pesca do
+  jogo (`jogo._pescar_comecar` com `frente`). Metas guardadas pelo id (`meta_id`) para poder pôr metas novas no meio.
 - A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
   `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 

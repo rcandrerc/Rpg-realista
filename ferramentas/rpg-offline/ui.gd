@@ -2053,7 +2053,7 @@ func _aplicar_visual() -> void:
 	refazer()
 
 # ================= mapa =================
-const ICONE_MAPA := {"alquimia": "pocao", "bancada": "passe_caverna", "bancada_livre": "barra_ferro", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
+const ICONE_MAPA := {"fogueira": "peixe_assado", "alquimia": "pocao", "bancada": "passe_caverna", "bancada_livre": "barra_ferro", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
 	"forja": "barra_ferro", "horta": "semente", "loja": "passe_forja", "masmorra": "passe_velados", "pesca": "lambari", "portal": "passe_cristal", "roda": "hab/ciclone", "tesouro": "reliquia_epica"}
 var _mapa_tx := {}
 func _tex_mapa(id: String) -> Texture2D:
@@ -2999,6 +2999,12 @@ func _j_alquimia() -> void:
 	var v := _painel("Alquimia e cozinha")
 	_receitas(v, "alquimia")
 
+# fogueira das Terras Livres: só a comida (peixe pescado na beira da ilha e ervas do canteiro)
+func _j_fogueira() -> void:
+	var v := _painel("Fogueira · cozinhar")
+	v.add_child(_rotulo("Pesque na beira da ilha e colha ervas. Perto do fogo a vida volta mais rápido.", 17, Color(1.0, 0.8, 0.55)))
+	_receitas(v, "alquimia", "prato_")
+
 func _texto_pede(pede: Dictionary, ouro: int) -> String:
 	var p := []
 	for id in pede:
@@ -3130,13 +3136,13 @@ func _cartao() -> HBoxContainer:
 	cartao.add_child(hc)
 	return hc
 
-func _receitas(v: Control, est: String) -> void:
+func _receitas(v: Control, est: String, so := "") -> void:
 	v.add_child(_rotulo("Os materiais podem estar na mochila ou no baú.", 17, Color(0.8, 0.75, 0.65)))
 	var l := _rolagem(v)
 	# cartões em grade (figurinhas, não lista): resultado grande em cima, ingredientes embaixo
 	var gf := _grade_simples(l, 3)
 	for r in D.receitas():
-		if r.est != est:
+		if r.est != est or (so != "" and not String(r.faz).begins_with(so)):
 			continue
 		var it: Dictionary = D.ITENS[r.faz]
 		var pode = E.pode_pagar(r.pede, r.ouro) and E.s.nivel >= r.nv

@@ -30,19 +30,25 @@ const D = preload("res://dados.gd")
 const METAS := [
 	["cavar", "Cave 5 blocos", "cavados", 5, "Toque na pá (3) e segure Atacar mirando o chão", 30, 2],
 	["arvore", "Derrube uma árvore", "arvores", 1, "Machado (4): segure Atacar mirando o tronco", 30, 2],
+	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Construir: Fogueira. Perto do fogo a vida volta mais rápido", 40, 3],
 	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): cada toque em Atacar põe um", 40, 3],
 	["piso", "Construa 4 pisos", "pisos", 4, "Espaço 8: mire o chão e toque em Atacar", 50, 3],
 	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
 	["telhado", "Cubra com 2 telhados", "telhados", 2, "Espaço 0: mire o alto das paredes", 60, 4],
 	["porta", "Ponha uma porta", "portas", 1, "Toque no espaço 9 de novo e escolha Parede com porta", 60, 4],
+	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
+	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
 	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
 	["minerio", "Ache 3 minérios", "minerios", 3, "Minério e gema saem da pedra funda", 80, 6],
+	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro e plante a semente que sai do arbusto", 80, 6],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
 	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
 const TESOUROS := 6
+# ordem das metas antes da fogueira, da pesca e do canteiro (save velho guardava só o número)
+const METAS_V1 := ["cavar", "arvore", "por", "piso", "parede", "telhado", "porta", "pedra", "minerio", "monstro", "ponte", "tesouro", "tesouros"]
 
 var jogo
 var mapa
@@ -89,6 +95,9 @@ var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
 var estacoes_postas: Array = [] # [{tipo, pos, giro, no, est}]
 var _corte := {} # cortando sozinha pelo botão de ação: {i, feito, total}
 var tocos: Array = []
+var plantadas: Array = [] # árvores que nasceram de muda: [x, y, z, giro, escala, modelo]
+var _prox_planta := 1000 # número das árvores plantadas (as da ilha vão até 220)
+var _crescer_t := 0.0
 
 # ---------------------------------------------------------------- salvar
 
@@ -139,7 +148,18 @@ func preparar(j, salvo: Dictionary) -> void:
 	var ct = salvo.get("contas", {})
 	if ct is Dictionary:
 		contas = ct.duplicate()
-	meta = clampi(int(salvo.get("meta", 0)), 0, METAS.size())
+	var id_meta := str(salvo.get("meta_id", ""))
+	if id_meta == "" and salvo.has("meta"):
+		var mv := int(salvo.meta)
+		id_meta = METAS_V1[mv] if mv < METAS_V1.size() else "fim"
+	meta = 0
+	if id_meta == "fim":
+		meta = METAS.size()
+	else:
+		for k in METAS.size():
+			if METAS[k][0] == id_meta:
+				meta = k
+	# as metas novas que ficaram para trás: as já cumpridas passam sozinhas na próxima conta
 	_tesouros(salvo.get("tesouros_achados", []))
 	var fn = salvo.get("ferr_nivel", {})
 	if fn is Dictionary:
@@ -147,7 +167,12 @@ func preparar(j, salvo: Dictionary) -> void:
 			ferr_nivel[k] = clampi(int(fn.get(k, 0)), 0, DL.FERR_NIVEIS.size() - 1)
 	for e in salvo.get("estacoes", []):
 		if e is Array and e.size() >= 5 and DL.ESTACOES.has(str(e[0])):
-			_colocar_estacao(str(e[0]), Vector3(float(e[1]), float(e[2]), float(e[3])), float(e[4]))
+			var dd = e[5] if e.size() >= 6 and e[5] is Dictionary else {}
+			_colocar_estacao(str(e[0]), Vector3(float(e[1]), float(e[2]), float(e[3])), float(e[4]), dd)
+	for pl in salvo.get("plantadas", []):
+		if pl is Array and pl.size() >= 6:
+			_arvore_plantada(Vector3(float(pl[0]), float(pl[1]), float(pl[2])), float(pl[3]), float(pl[4]), str(pl[5]))
+	_crescer()
 	if not salvo.has("meta"):
 		E.aviso("Terras Livres: a barra de 10 espaços fica embaixo. Toque num espaço para pegar a ferramenta, o bloco ou a peça.", Color(0.75, 0.95, 1.0))
 	fonte = jogo.hud.fonte_negrito
@@ -175,8 +200,10 @@ func salvar() -> void:
 		"pecas_barra": pecas_barra,
 		"contas": contas,
 		"meta": meta,
+		"meta_id": METAS[meta][0] if meta < METAS.size() else "fim",
 		"ferr_nivel": ferr_nivel,
-		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro]),
+		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro, e.dado]),
+		"plantadas": plantadas.map(func(pl): return pl.duplicate()),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
@@ -409,10 +436,7 @@ func _quebrou() -> void:
 	elif chave.begins_with("arvore:"):
 		var a = _arvore(int(chave.substr(7)))
 		if a != null:
-			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA, (a.no as Node3D).position + Vector3(0, 1.5, 0))
-			if not a.arbusto:
-				_contar("arvores")
-			_tirar_arvore(a)
+			_colheu(a)
 	else:
 		var c := chave.substr(6).split(",")
 		var b := Vector3i(int(c[0]), int(c[1]), int(c[2]))
@@ -564,7 +588,7 @@ func _dar(itens: Dictionary, onde = null) -> void:
 
 func _cor_item(k: String) -> Color:
 	return {"terra": Color(0.55, 0.38, 0.22), "pedra": Color(0.6, 0.6, 0.6), "areia": Color(0.9, 0.78, 0.5),
-		"madeira": Color(0.6, 0.42, 0.25), "palha": Color(0.95, 0.82, 0.4)}.get(k, Color(0.9, 0.85, 0.7))
+		"madeira": Color(0.6, 0.42, 0.25), "palha": Color(0.95, 0.82, 0.4), "muda": Color(0.45, 0.8, 0.35), "semente": Color(0.85, 0.75, 0.4)}.get(k, Color(0.9, 0.85, 0.7))
 
 # ---------------------------------------------------------------- metas, minério e tesouro
 
@@ -587,19 +611,27 @@ func _contar(k: String, n := 1) -> void:
 func matou() -> void:
 	_contar("monstros")
 
-# minério da pedra funda: sai sempre igual do mesmo bloco (não dá para tirar de novo pondo e quebrando)
+# minério da pedra: sai sempre igual do mesmo bloco (não dá para tirar de novo pondo e quebrando). A conta é a mesma
+# do terreno_liso.gdshader, que pinta as pintas do minério na pedra antes de quebrar (achar veio à vista, como no Minecraft).
+static func minerio_de(b: Vector3i) -> String:
+	const M := 0xFFFFFFFF
+	var h: int = ((b.x * 73856093) ^ (b.y * 19349663) ^ (b.z * 83492791)) & M
+	h ^= h >> 13
+	h = (h * 1274126177) & M
+	h ^= h >> 16
+	var v := float(h & 0xFFFF) / 65536.0
+	if v < 0.12:
+		return "minerio_cobre"
+	if v < 0.19 and b.y <= 10:
+		return "minerio_ferro"
+	if v < 0.205 and b.y <= 7:
+		return "gema_ametista_1"
+	if v < 0.22:
+		return "frag_0"
+	return ""
+
 func _minerio(b: Vector3i) -> void:
-	var fundo: float = terreno.altura_em(b.x, b.z) - b.y
-	var v := float(hash(Vector3i(b.x * 7 + 3, b.y * 13 + 1, b.z * 17 + 5)) % 10000) / 10000.0
-	var id := ""
-	if v < 0.16:
-		id = "minerio_cobre"
-	elif v < 0.24 and fundo > 4.0:
-		id = "minerio_ferro"
-	elif v < 0.255 and fundo > 6.0:
-		id = "gema_ametista_1"
-	elif v < 0.27:
-		id = "frag_0"
+	var id := minerio_de(b)
 	if id == "" or not E.dar_item(id, 1):
 		return
 	var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else id
@@ -729,7 +761,10 @@ const DEITADA := 1.2
 func _tirar_arvore(a: Dictionary) -> void:
 	var no: Node3D = a.no
 	mapa.arvores_livres.erase(a)
-	arvores_tiradas[a.i] = Time.get_unix_time_from_system()
+	if a.has("plantada"): # a que nasceu de muda não volta sozinha (planta outra)
+		plantadas.erase(a.plantada)
+	else:
+		arvores_tiradas[a.i] = Time.get_unix_time_from_system()
 	for c in no.find_children("*", "StaticBody3D", true, false):
 		c.queue_free()
 	var pos: Vector3 = no.position
@@ -791,10 +826,42 @@ func interacao() -> Dictionary:
 	var a = _arvore_na_frente(2.6)
 	if a != null:
 		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
+	var c = _canteiro_perto()
+	if c != null:
+		if c.dado.erva == "":
+			return {"tipo": "livre", "texto": "Plantar semente (tem %d)" % int(inv.get("semente", 0)), "verbo": "Plantar", "icone": "semente", "canteiro": c}
+		var k := _canteiro_k(c)
+		if k >= 1.0:
+			return {"tipo": "livre", "texto": "Colher %s" % D.ITENS[c.dado.erva].nome, "verbo": "Colher", "icone": "semente", "canteiro": c}
+		var falta := int(ceil((1.0 - k) * DL.CANTEIRO_TEMPO))
+		if not c.dado.get("regado", false):
+			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
 	for p in pecas.pecas:
 		if p.tipo == "porta" and (p.no as Node3D).position.distance_to(h) < 2.6:
 			return {"tipo": "livre", "texto": "Fechar a porta" if p.aberta else "Abrir a porta", "verbo": "Porta", "icone": "", "porta": p}
+	var ag := _agua_na_frente()
+	if ag > 0.0:
+		return {"tipo": "livre", "texto": "Pescar", "verbo": "Pescar", "icone": "lambari", "pescar": ag}
 	return {}
+
+# beira d'água: a Yukmei em terra olhando para a água (a boia cai onde é fundo o bastante)
+func _agua_na_frente() -> float:
+	if jogo.heroi.montado or jogo.heroi.morto:
+		return -1.0
+	var h: Vector3 = jogo.heroi.position
+	if mapa.na_agua(h):
+		return -1.0
+	var f := Vector3(sin(jogo.heroi.rotation.y), 0, cos(jogo.heroi.rotation.y))
+	var longe := -1.0
+	var d := 2.0
+	while d <= 9.0:
+		var p := h + f * d
+		if mapa.chao(p) < mapa.nivel_agua - 0.5:
+			longe = d
+		elif longe < 0.0 and d > 4.0:
+			return -1.0
+		d += 1.0
+	return longe
 
 func agir(i: Dictionary) -> void:
 	if i.get("parar", false):
@@ -804,6 +871,14 @@ func agir(i: Dictionary) -> void:
 		pecas.alternar_porta(i.porta)
 		jogo.som("clique")
 		return
+	if i.has("canteiro"):
+		jogo._virar(i.canteiro.pos)
+		_usar_canteiro(i.canteiro)
+		return
+	if i.has("pescar"):
+		_guardar_ferramenta()
+		jogo._pescar_comecar({"pos": jogo.heroi.position, "dist": float(i.pescar), "frente": true})
+		return
 	if i.has("arvore"):
 		var a: Dictionary = i.arvore
 		var ferr := item_do_slot(slot)
@@ -811,6 +886,32 @@ func agir(i: Dictionary) -> void:
 		var total: float = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0)) * float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
 		_corte = {"a": a, "feito": 0.0, "total": total}
 		jogo._virar((a.no as Node3D).position)
+
+# árvore derrubada ou arbusto colhido: material de construir, mais o que serve no resto do jogo (a madeira e as ervas
+# das receitas da forja, da alquimia e da fogueira) e às vezes muda ou semente para plantar
+func _colheu(a: Dictionary) -> void:
+	var p: Vector3 = (a.no as Node3D).position + Vector3(0, 1.5, 0)
+	var r := {}
+	for k in (DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA):
+		r[k] = (DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)[k]
+	if a.arbusto:
+		if randf() < 0.4:
+			r["semente"] = 1
+		_mochila("erva_vida" if randf() < 0.6 else "erva_mana", 1, p + Vector3(0, 0.7, 0))
+	else:
+		if randf() < 0.45:
+			r["muda"] = 1
+		_mochila("madeira_carvalho", 1, p + Vector3(0, 1.1, 0))
+		_contar("arvores")
+	_dar(r, p)
+	_tirar_arvore(a)
+
+# item do jogo (mochila da Yukmei, não a de construir), com o número subindo de onde saiu
+func _mochila(id: String, q: int, onde: Vector3) -> void:
+	if not D.ITENS.has(id) or not E.dar_item(id, q):
+		return
+	var it: Dictionary = D.ITENS[id]
+	jogo._numero(onde, "+%d %s" % [q, it.nome], (it.cor as Color).lightened(0.3), 0.8)
 
 func _cortar_passo(dt: float) -> void:
 	if _corte.is_empty():
@@ -830,10 +931,7 @@ func _cortar_passo(dt: float) -> void:
 	if _corte.feito >= _corte.total:
 		_corte = {}
 		jogo.som("pegar")
-		_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA, (a.no as Node3D).position + Vector3(0, 1.5, 0))
-		if not a.arbusto:
-			_contar("arvores")
-		_tirar_arvore(a)
+		_colheu(a)
 
 # ---------------------------------------------------------------- estações (baú, bancada, forja, alquimia)
 
@@ -872,14 +970,32 @@ func _por_estacao(t: String) -> void:
 	_golpe_anim()
 	jogo.som("bau" if t == "bau" else "forja" if t == "forja" else "passo_madeira0")
 	jogo._particulas(lugar.pos + Vector3(0, 0.6, 0), Color(1, 0.85, 0.45), 16, 2.5, 0.6, 0.14)
-	E.aviso("%s pronta: chegue perto e use o botão de ação" % nome_peca(t), Color(0.75, 1.0, 0.6))
+	if t == "muda":
+		E.aviso("Muda plantada: em %d minutos vira árvore" % int(DL.MUDA_TEMPO / 60.0), Color(0.75, 1.0, 0.6))
+		_contar("mudas")
+	elif t == "canteiro":
+		E.aviso("Canteiro pronto: chegue perto e plante uma semente", Color(0.75, 1.0, 0.6))
+	else:
+		E.aviso("%s pronta: chegue perto e use o botão de ação" % nome_peca(t), Color(0.75, 1.0, 0.6))
+	if t == "fogueira":
+		_contar("fogueiras")
 	_contar("estacoes")
 	_sujo = true
 
-func _colocar_estacao(t: String, pos: Vector3, giro: float) -> void:
+func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 	var info: Array = DL.ESTACOES[t]
-	var no: Node3D = mapa.por(String(info[1]), pos, giro, float(info[2]))
+	var no: Node3D
+	if String(info[1]) == "":
+		no = _modelo_estacao(t)
+		no.position = pos
+		no.rotation.y = giro
+		mapa.add_child(no)
+	else:
+		no = mapa.por(String(info[1]), pos, giro, float(info[2]))
 	var corpo := StaticBody3D.new()
+	if t == "muda": # não segura ninguém, mas a mira acha (como o arbusto)
+		corpo.collision_layer = 2
+		corpo.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var bx := BoxShape3D.new()
 	var meia: Vector3 = info[3]
@@ -891,18 +1007,261 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float) -> void:
 	corpo.rotation.y = giro
 	corpo.set_meta("estacao_livre", t)
 	mapa.add_child(corpo)
-	var id := "bancada_livre" if t == "bancada" else t
-	var est := {"id": id, "nome": String(info[0]), "pos": pos}
-	mapa.estacoes.append(est)
-	estacoes_postas.append({"tipo": t, "pos": pos, "giro": giro, "no": no, "corpo": corpo, "est": est})
+	var est := {}
+	if t in DL.ESTACAO_JANELA:
+		var id := "bancada_livre" if t == "bancada" else t
+		est = {"id": id, "nome": String(info[0]), "pos": pos}
+		mapa.estacoes.append(est)
+	var d := dado.duplicate()
+	if t == "muda" and not d.has("t0"):
+		d["t0"] = Time.get_unix_time_from_system()
+	if t == "canteiro":
+		d["t0"] = float(d.get("t0", 0.0))
+		d["erva"] = String(d.get("erva", ""))
+	var e := {"tipo": t, "pos": pos, "giro": giro, "no": no, "corpo": corpo, "est": est, "dado": d, "plantas": []}
+	estacoes_postas.append(e)
+	if t == "canteiro" and d.erva != "":
+		_brotar(e)
 
 func _tirar_estacao(e: Dictionary) -> void:
 	estacoes_postas.erase(e)
-	mapa.estacoes.erase(e.est)
+	if not e.est.is_empty():
+		mapa.estacoes.erase(e.est)
 	if is_instance_valid(e.no):
 		e.no.queue_free()
 	if is_instance_valid(e.corpo):
 		e.corpo.queue_free()
+
+# ---------------------------------------------------------------- fogueira, muda e canteiro (sobrevivência)
+
+func _mat_tex(caminho: String, tom: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(caminho):
+		m.albedo_texture = load(caminho)
+	m.albedo_color = tom
+	m.roughness = 0.95
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	return m
+
+func _modelo_estacao(t: String) -> Node3D:
+	var raiz := Node3D.new()
+	if t == "fogueira":
+		# roda de pedras, três toras cruzadas, brasa, fogo e luz que tremula
+		var pedra := _mat_tex("res://mundo_livre/tex/rocky_terrain_02.jpg", Color(0.75, 0.72, 0.68))
+		for k in 9:
+			var a := TAU * k / 9.0
+			var mi := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.13
+			sm.height = 0.2
+			mi.mesh = sm
+			mi.material_override = pedra
+			mi.position = Vector3(cos(a) * 0.48, 0.07, sin(a) * 0.48)
+			mi.scale = Vector3(1.0 + 0.3 * sin(k * 2.1), 1.0, 1.0 + 0.3 * cos(k * 1.7))
+			raiz.add_child(mi)
+		var lenha := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.7, 0.55, 0.42))
+		for k in 3:
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.06
+			cm.bottom_radius = 0.07
+			cm.height = 0.75
+			mi.mesh = cm
+			mi.material_override = lenha
+			mi.position = Vector3(0, 0.12, 0)
+			mi.rotation = Vector3(deg_to_rad(70), TAU * k / 3.0, 0)
+			raiz.add_child(mi)
+		var brasa := MeshInstance3D.new()
+		var bm := SphereMesh.new()
+		bm.radius = 0.2
+		bm.height = 0.12
+		brasa.mesh = bm
+		var mb := StandardMaterial3D.new()
+		mb.albedo_color = Color(0.3, 0.08, 0.02)
+		mb.emission_enabled = true
+		mb.emission = Color(1.0, 0.35, 0.08)
+		mb.emission_energy_multiplier = 2.5
+		brasa.material_override = mb
+		brasa.position.y = 0.05
+		raiz.add_child(brasa)
+		var fogo := CPUParticles3D.new()
+		fogo.amount = 30
+		fogo.lifetime = 0.9
+		fogo.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		fogo.emission_sphere_radius = 0.16
+		fogo.direction = Vector3.UP
+		fogo.spread = 12.0
+		fogo.gravity = Vector3(0, 1.4, 0)
+		fogo.initial_velocity_min = 0.4
+		fogo.initial_velocity_max = 0.9
+		fogo.scale_amount_min = 0.6
+		fogo.scale_amount_max = 1.1
+		var curva := Curve.new()
+		curva.add_point(Vector2(0, 0.6))
+		curva.add_point(Vector2(0.3, 1.0))
+		curva.add_point(Vector2(1, 0.0))
+		fogo.scale_amount_curve = curva
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1.0, 0.9, 0.45, 1.0))
+		gr.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+		gr.add_point(0.45, Color(1.0, 0.5, 0.1, 0.9))
+		fogo.color_ramp = gr
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.42, 0.56)
+		var mf := StandardMaterial3D.new()
+		mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mf.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mf.vertex_color_use_as_albedo = true
+		var lua := GradientTexture2D.new()
+		var gl := Gradient.new()
+		gl.set_color(0, Color(1, 1, 1, 1))
+		gl.set_color(1, Color(1, 1, 1, 0))
+		lua.gradient = gl
+		lua.fill = GradientTexture2D.FILL_RADIAL
+		lua.fill_from = Vector2(0.5, 0.5)
+		lua.fill_to = Vector2(0.5, 0.0)
+		mf.albedo_texture = lua
+		qm.material = mf
+		fogo.mesh = qm
+		fogo.position.y = 0.15
+		raiz.add_child(fogo)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.62, 0.3)
+		luz.light_energy = 1.8
+		luz.omni_range = 8.0
+		luz.position.y = 0.7
+		luz.name = "Luz"
+		raiz.add_child(luz)
+	elif t == "canteiro":
+		# caixa de madeira cheia de terra fofa; as plantas nascem em cima (_brotar)
+		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.72, 0.58))
+		var terra := _mat_tex("res://mundo_livre/tex/brown_mud_leaves_01.jpg", Color(0.7, 0.55, 0.42))
+		var miolo := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.74, 0.26, 1.14)
+		miolo.mesh = bm
+		miolo.material_override = terra
+		miolo.position.y = 0.13
+		raiz.add_child(miolo)
+		for lado in [[Vector3(0, 0.15, 0.6), Vector3(1.9, 0.3, 0.1)], [Vector3(0, 0.15, -0.6), Vector3(1.9, 0.3, 0.1)],
+				[Vector3(0.92, 0.15, 0), Vector3(0.1, 0.3, 1.1)], [Vector3(-0.92, 0.15, 0), Vector3(0.1, 0.3, 1.1)]]:
+			var tab := MeshInstance3D.new()
+			var tb := BoxMesh.new()
+			tb.size = lado[1]
+			tab.mesh = tb
+			tab.material_override = lenha
+			tab.position = lado[0]
+			raiz.add_child(tab)
+	return raiz
+
+func perto_fogueira() -> bool:
+	if jogo == null or jogo.heroi == null:
+		return false
+	for e in estacoes_postas:
+		if e.tipo == "fogueira" and e.pos.distance_to(jogo.heroi.position) < 3.5:
+			return true
+	return false
+
+# plantas do canteiro (6 pés, crescem com o tempo)
+func _brotar(e: Dictionary) -> void:
+	for pl in e.plantas:
+		if is_instance_valid(pl):
+			pl.queue_free()
+	e.plantas = []
+	for k in 6:
+		var p: Vector3 = e.pos + Basis(Vector3.UP, e.giro) * Vector3(-0.55 + (k % 3) * 0.55, 0.26, -0.27 + (k / 3) * 0.54)
+		var pl: Node3D = mapa.por("res://modelos/natureza/Plant_1.gltf" if e.dado.erva == "erva_vida" else "res://modelos/natureza/Fern_1.gltf", p, randf() * TAU, 0.05)
+		e.plantas.append(pl)
+
+func _crescer() -> void:
+	var agora := Time.get_unix_time_from_system()
+	for e in estacoes_postas.duplicate():
+		if e.tipo == "muda":
+			var k := clampf((agora - float(e.dado.t0)) / DL.MUDA_TEMPO, 0.0, 1.0)
+			if k >= 1.0:
+				_tirar_estacao(e)
+				var qual: String = ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1"][randi() % 4]
+				var esc := randf_range(0.85, 1.15)
+				var a := _arvore_plantada(e.pos, e.giro, esc, qual)
+				if not a.is_empty() and jogo.heroi and e.pos.distance_to(jogo.heroi.position) < 30.0:
+					var no: Node3D = a.no
+					no.scale = Vector3.ONE * 0.2
+					no.create_tween().tween_property(no, "scale", Vector3.ONE * esc, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+					jogo._particulas(e.pos + Vector3(0, 1.5, 0), Color(0.5, 0.85, 0.4), 18, 3.0, 0.8, 0.14)
+					jogo.som("pegar", 0.8)
+				_sujo = true
+			elif is_instance_valid(e.no):
+				e.no.scale = Vector3.ONE * lerpf(0.16, 0.45, k)
+		elif e.tipo == "canteiro" and e.dado.erva != "":
+			var k := _canteiro_k(e)
+			for pl in e.plantas:
+				if is_instance_valid(pl):
+					pl.scale = Vector3.ONE * lerpf(0.05, 0.32, k)
+
+func _canteiro_k(e: Dictionary) -> float:
+	return clampf((Time.get_unix_time_from_system() - float(e.dado.t0)) / DL.CANTEIRO_TEMPO, 0.0, 1.0)
+
+func _arvore_plantada(pos: Vector3, giro: float, esc: float, qual: String) -> Dictionary:
+	var a: Dictionary = mapa.arvore_livre(qual, pos, giro, esc, _prox_planta)
+	_prox_planta += 1
+	if a.is_empty():
+		return a
+	var pl := [pos.x, pos.y, pos.z, giro, esc, qual]
+	a["plantada"] = pl
+	plantadas.append(pl)
+	return a
+
+func _canteiro_perto():
+	var h: Vector3 = jogo.heroi.position
+	for e in estacoes_postas:
+		if e.tipo == "canteiro" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.2:
+			return e
+	return null
+
+func _usar_canteiro(e: Dictionary) -> void:
+	if e.dado.erva == "":
+		if int(inv.get("semente", 0)) <= 0:
+			E.aviso("Precisa de semente: colha arbustos (às vezes sai uma)", Color(1, 0.8, 0.6))
+			jogo.som("erro")
+			return
+		inv["semente"] = int(inv.semente) - 1
+		e.dado.erva = "erva_vida" if randf() < 0.6 else "erva_mana"
+		e.dado.t0 = Time.get_unix_time_from_system()
+		e.dado["regado"] = false
+		_brotar(e)
+		_crescer()
+		_golpe_anim()
+		jogo.som("pegar", 0.9)
+		jogo._particulas(e.pos + Vector3(0, 0.4, 0), Color(0.55, 0.4, 0.25), 14, 2.0, 0.5, 0.1)
+		E.aviso("Plantou %s: fica pronta em %d minutos" % [D.ITENS[e.dado.erva].nome, int(DL.CANTEIRO_TEMPO / 60.0)], Color(0.7, 1.0, 0.6))
+	elif _canteiro_k(e) < 1.0:
+		if e.dado.get("regado", false):
+			return
+		# regar adianta um bom pedaço (uma vez por plantio)
+		e.dado.regado = true
+		e.dado.t0 = float(e.dado.t0) - DL.CANTEIRO_TEMPO * 0.35
+		jogo._particulas(e.pos + Vector3(0, 0.9, 0), Color(0.6, 0.8, 1.0), 26, 2.5, 0.7, 0.08, -6.0, 40.0)
+		jogo.som("pesca_splash", 1.4)
+		_crescer()
+		E.aviso("Regou o canteiro: cresce mais rápido", Color(0.6, 0.85, 1.0))
+	else:
+		var erva: String = e.dado.erva
+		_mochila(erva, DL.CANTEIRO_DA, e.pos + Vector3(0, 1.0, 0))
+		var volta := 1 if randf() < 0.75 else 2
+		_dar({"semente": volta}, e.pos + Vector3(0, 0.6, 0))
+		E.ganhar_xp(D.xp_monstro(int(E.s.nivel)) * 2)
+		jogo._particulas(e.pos + Vector3(0, 0.5, 0), (D.ITENS[erva].cor as Color), 22, 3.0, 0.7, 0.12)
+		jogo.som("bau", 1.1)
+		e.dado.erva = ""
+		e.dado.t0 = 0.0
+		for pl in e.plantas:
+			if is_instance_valid(pl):
+				pl.queue_free()
+		e.plantas = []
+		_contar("colheitas")
+	_sujo = true
 
 # bancada: picareta, pá e machado melhores (barras da forja + madeira)
 func abrir_bancada() -> void:
@@ -1080,6 +1439,15 @@ func _process(dt: float) -> void:
 	terreno.foco = mapa.local_livre(jogo.heroi.position)
 	_cortar_passo(dt)
 	_desenterrar()
+	_crescer_t += dt
+	if _crescer_t > 1.0:
+		_crescer_t = 0.0
+		_crescer()
+	for e in estacoes_postas:
+		if e.tipo == "fogueira" and is_instance_valid(e.no):
+			var luz = e.no.get_node_or_null("Luz")
+			if luz:
+				luz.light_energy = 1.7 + 0.35 * sin(E.relogio * 9.0 + e.pos.x) + 0.2 * sin(E.relogio * 23.0)
 	_salvar_t += dt
 	if _salvar_t > 30.0:
 		_salvar_t = 0.0
@@ -1367,12 +1735,18 @@ func abrir_construir(peca_slot := -1) -> void:
 	fechar.position = Vector2(p.size.x - 136, 12)
 	fechar.pressed.connect(fechar_janela)
 	p.add_child(fechar)
-	var col := 8
+	# em ordem de nível: o que abre primeiro vem antes (dá para ver o que vem pela frente)
+	var todos: Array = pecas.TIPOS.keys() + DL.ESTACOES.keys()
+	var ordem := {}
+	for k in todos.size():
+		ordem[todos[k]] = k
+	todos.sort_custom(func(a, b): return DL.nivel_de(a) * 100 + ordem[a] < DL.nivel_de(b) * 100 + ordem[b])
+	var col := 9
+	var linhas := int(ceil(todos.size() / float(col)))
 	var esp := 7.0
 	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col
-	var alt := (p.size.y - 92.0 - 6.0 - esp * 2) / 3.0
+	var alt := (p.size.y - 92.0 - 6.0 - esp * (linhas - 1)) / float(linhas)
 	var i := 0
-	var todos: Array = pecas.TIPOS.keys() + DL.ESTACOES.keys()
 	for t in todos:
 		var custo := _custo(t)
 		var nv_t := DL.nivel_de(t)
