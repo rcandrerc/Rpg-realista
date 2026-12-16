@@ -1,1 +1,1 @@
-{"id": 18, "passos": [{"t": "esperar", "espera": 1}]}
+{"id": 19, "passos": [{"t": "ps", "c": "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::PrimaryScreen.Bounds"}], "q": 50}
