@@ -1149,6 +1149,55 @@ func _modelo_estacao(t: String) -> Node3D:
 		luz.position.y = 0.7
 		luz.name = "Luz"
 		raiz.add_child(luz)
+	elif t == "forno":
+		# forno de pedra: base, cúpula, boca acesa e chaminé
+		var pedra := _mat_tex("res://mundo_livre/tex/stacked_stone_wall.jpg", Color(0.85, 0.8, 0.75))
+		var base := MeshInstance3D.new()
+		var cb := CylinderMesh.new()
+		cb.top_radius = 0.55
+		cb.bottom_radius = 0.62
+		cb.height = 0.75
+		base.mesh = cb
+		base.material_override = pedra
+		base.position.y = 0.375
+		raiz.add_child(base)
+		var dom := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.55
+		sm.height = 0.8
+		sm.is_hemisphere = true
+		dom.mesh = sm
+		dom.material_override = pedra
+		dom.position.y = 0.75
+		raiz.add_child(dom)
+		var cham := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.11
+		cc.bottom_radius = 0.14
+		cc.height = 0.6
+		cham.mesh = cc
+		cham.material_override = pedra
+		cham.position = Vector3(0, 1.25, -0.2)
+		raiz.add_child(cham)
+		var boca := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(0.42, 0.32, 0.12)
+		boca.mesh = bb
+		var mb := StandardMaterial3D.new()
+		mb.albedo_color = Color(0.25, 0.06, 0.02)
+		mb.emission_enabled = true
+		mb.emission = Color(1.0, 0.42, 0.1)
+		mb.emission_energy_multiplier = 2.2
+		boca.material_override = mb
+		boca.position = Vector3(0, 0.42, 0.56)
+		raiz.add_child(boca)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.55, 0.25)
+		luz.light_energy = 1.0
+		luz.omni_range = 4.0
+		luz.position = Vector3(0, 0.45, 0.9)
+		luz.name = "Luz"
+		raiz.add_child(luz)
 	elif t == "cama":
 		# estrado de tábuas, colchão de palha, coberta vermelha e travesseiro (comprida no z)
 		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.7, 0.55))

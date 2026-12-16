@@ -2053,7 +2053,7 @@ func _aplicar_visual() -> void:
 	refazer()
 
 # ================= mapa =================
-const ICONE_MAPA := {"fogueira": "peixe_assado", "alquimia": "pocao", "bancada": "passe_caverna", "bancada_livre": "barra_ferro", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
+const ICONE_MAPA := {"forno": "barra_cobre", "fogueira": "peixe_assado", "alquimia": "pocao", "bancada": "passe_caverna", "bancada_livre": "barra_ferro", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
 	"forja": "barra_ferro", "horta": "semente", "loja": "passe_forja", "masmorra": "passe_velados", "pesca": "lambari", "portal": "passe_cristal", "roda": "hab/ciclone", "tesouro": "reliquia_epica"}
 var _mapa_tx := {}
 func _tex_mapa(id: String) -> Texture2D:
@@ -2998,6 +2998,12 @@ func _j_bancada() -> void:
 func _j_alquimia() -> void:
 	var v := _painel("Alquimia e cozinha")
 	_receitas(v, "alquimia")
+
+# forno das Terras Livres (André 2026-12-16: "a tal nível eu consigo fazer um forno"): só fundir minério em barra
+func _j_forno() -> void:
+	var v := _painel("Forno · fundir minério")
+	v.add_child(_rotulo("O minério sai da pedra: procure as pintas coloridas e quebre com a picareta.", 17, Color(1.0, 0.8, 0.55)))
+	_receitas(v, "forja", "barra_")
 
 # fogueira das Terras Livres: só a comida (peixe pescado na beira da ilha e ervas do canteiro)
 func _j_fogueira() -> void:
