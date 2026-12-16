@@ -2,8 +2,9 @@
 # Roupas de Lore pintadas por nós (André 2026-12-16): cetim plissado em 4 cores nos 3 moldes do Crônicas de Yukmei
 # (casaco longo = "sombrio", vestido = "branco", vestido curto = "vivi"). A textura "Elegant Dress" do Crônicas não pode
 # ir para o jogo (licença proíbe redistribuir o arquivo, e o repositório e o site são públicos): esta é desenhada aqui,
-# do zero, no mesmo mapa de UV das blusas do VRoid. As dobras vêm da textura do vestido branco (CC0); o plissado, o
-# brilho do cetim e as faixas douradas são desenhados por conta. Cada molde guarda o próprio recorte (alfa).
+# do zero, no mesmo mapa de UV das blusas do VRoid (16/12, foto do André: dobras largas de tafetá, mangas pretas de
+# veludo, corpete e barra de renda preta, fita preta na cintura). As dobras vêm da textura do vestido branco (CC0); o
+# brilho do cetim, a renda e a fita são desenhados por conta. Cada molde guarda o próprio recorte (alfa).
 # Uso: python3 ferramentas/aparencia/lore-cetim.py  (grava godot-prototipo/lore/<molde>_<cor>/)
 import json, os, sys
 import numpy as np
@@ -12,10 +13,12 @@ from PIL import Image
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot-prototipo', 'lore')
 MOLDES = {'casaco': 'sombrio', 'vestido': 'branco', 'curto': 'vivi'}
 CORES = {'verde': (0.04, 0.23, 0.09), 'vermelho': (0.38, 0.02, 0.04), 'roxo': (0.21, 0.05, 0.33), 'preto': (0.12, 0.11, 0.14)}
-OURO = np.array([0.72, 0.55, 0.24])
+
 CINTURA = (506, 522) # faixa dourada na cintura (linha da textura, 1024)
 BARRA = (946, 968) # faixa dourada na barra da saia
 SAIA = 520 # da cintura para baixo: plissado
+PREGAS = 13 # dobras largas e fundas em volta da saia (eram 34 pregas finas)
+RENDA_BARRA = 900 # renda preta da barra começa aqui
 
 MANGA = (262, 762) # acima da cintura, fora desta faixa de x, ficam as mangas (mapa das blusas do VRoid)
 
@@ -42,17 +45,17 @@ def pintar(cor):
     c = np.array(cor)
     # saia: cetim com pregas soltas e irregulares (largura e torção variam com ruído), brilho forte no alto da prega
     n1, n2 = _ruido(h, w, 48, 1, 6), _ruido(h, w, 12, 2, 10)
-    fase = x / w * 2 * np.pi * 34 + 6.0 * n1 + 1.5 * n2 + 0.8 * np.sin(y / 160.0 + x / 70.0)
+    fase = x / w * 2 * np.pi * PREGAS + 6.0 * n1 + 1.5 * n2 + 0.8 * np.sin(y / 160.0 + x / 70.0)
     prega = 0.5 + 0.5 * np.sin(fase)
     prega2 = 0.5 + 0.5 * np.sin(fase * 2.3 + 4.0 * n1)
     t_saia = np.clip(0.45 * dobra + 0.4 * prega + 0.15 * prega2, 0, 1)
-    brilho_saia = (prega ** 6) * (0.4 + 0.6 * n2) * (0.5 + 0.5 * dobra)
+    brilho_saia = (prega ** 4) * (0.5 + 0.5 * n2) * (0.5 + 0.5 * dobra) * 1.8 # tafetá: reflexo largo e forte
     # corpete: cetim liso com brilho largo
     seda = 0.5 + 0.5 * np.sin((x + y * 0.6) / 52.0)
     t_corpo = 0.7 * dobra + 0.3 * seda
     saia = y >= SAIA
     t = np.where(saia, t_saia, t_corpo)
-    escuro, claro = c * 0.22, np.clip(c * 1.4 + 0.04, 0, 1)
+    escuro, claro = c * 0.12, np.clip(c * 2.1 + 0.06, 0, 1) # dobra funda e alto bem claro (foto do André 16/12)
     tt = t[..., None]
     rgb = np.where(tt < 0.5, escuro + (c - escuro) * (tt / 0.5), c + (claro - c) * ((tt - 0.5) / 0.5))
     brilho = np.where(saia, brilho_saia, (seda ** 10) * (0.35 + 0.65 * dobra) * 0.5)
@@ -60,20 +63,22 @@ def pintar(cor):
     # renda preta por cima do corpete (deixa ver o cetim pelos furos)
     corpo = (~saia) & (x >= MANGA[0]) & (x < MANGA[1])
     renda = _renda(x, y) * corpo
+    rgb = np.where(corpo[..., None], rgb * 0.62, rgb) # corpete mais escuro que a saia (o brilho fica na saia)
     preto = np.array([0.05, 0.04, 0.05]) + c * 0.12
     rgb = rgb * (1 - 0.88 * renda[..., None]) + preto * 0.88 * renda[..., None]
-    # mangas pretas de tule: escuras, com um reflexo da cor e a dobra do tecido
+    # mangas pretas de veludo (foto do André 16/12): quase preto, brilho cinza fraco na dobra, sem a cor do vestido
     manga = ((x < MANGA[0]) | (x >= MANGA[1])) & ~saia # embaixo dos cantos fica a saia de trás
-    tule = preto + c * (0.10 + 0.30 * dobra[..., None]) + 0.05 * (seda ** 8)[..., None]
-    tule = tule * (0.85 + 0.15 * _renda(x * 0.5, y * 0.5)[..., None])
-    rgb = np.where(manga[..., None], tule, rgb)
-    for a, b in (CINTURA, BARRA): # faixas douradas com uma linha escura em cima e embaixo
-        f = (y >= a) & (y < b)
-        meio = 1.0 - np.abs((y - (a + b) / 2) / ((b - a) / 2))
-        ouro = OURO * (0.55 + 0.45 * meio[..., None]) * (0.8 + 0.2 * dobra[..., None])
-        rgb = np.where(f[..., None], ouro, rgb)
-        for yy in (a, b - 1):
-            rgb[int(yy)] = rgb[int(yy)] * 0.35
+    veludo = np.array([0.03, 0.028, 0.032]) + 0.10 * (dobra ** 2)[..., None] + 0.05 * (seda ** 8)[..., None]
+    rgb = np.where(manga[..., None], veludo, rgb)
+    # cintura: fita preta de cetim; barra: renda preta larga em cima da cor, com a borda preta
+    f = (y >= CINTURA[0]) & (y < CINTURA[1])
+    meio = 1.0 - np.abs((y - sum(CINTURA) / 2) / ((CINTURA[1] - CINTURA[0]) / 2))
+    rgb = np.where(f[..., None], np.array([0.04, 0.035, 0.04]) + 0.16 * (meio ** 3)[..., None], rgb)
+    f = (y >= RENDA_BARRA) & (y < BARRA[1])
+    r = _renda(x * 0.8, y * 0.8) * f
+    rgb = rgb * (1 - 0.9 * r[..., None]) + np.array([0.03, 0.025, 0.03]) * 0.9 * r[..., None]
+    f = (y >= BARRA[1] - 8) & (y < BARRA[1])
+    rgb = np.where(f[..., None], np.array([0.03, 0.025, 0.03]), rgb)
     return np.clip(rgb, 0, 1)
 
 def sapato(arq, cor):
