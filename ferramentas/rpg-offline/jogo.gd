@@ -7854,6 +7854,9 @@ func tocar_tela(p: Vector2) -> void:
 		if d < minf(md, r_tela):
 			md = d
 			melhor = m
+	if melhor == null and construcao and lugar == "livre":
+		construcao.tocou(p) # na ilha, tocar no chão mira e faz ali (bloco, peça ou ferramenta)
+		return
 	if melhor == null or melhor == alvo:
 		return
 	if alvo and is_instance_valid(alvo) and alvo.has_meta("tocado"):

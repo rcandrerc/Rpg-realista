@@ -2689,7 +2689,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2704,6 +2704,7 @@ const ICONE_GUIA := {"A ilha": "semente", "Barra de 10": "pedra", "Botão de aç
 const GUIA_ILHA := [
 	["A ilha", "O jogo é uma ilha só. Corte árvores, cave, construa, pesque e lute. O painel do construtor, no canto de cima, mostra a próxima meta e como fazer. Cada meta dá ouro e experiência."],
 	["Barra de 10", "Embaixo fica a barra: 1 espada, 2 picareta, 3 pá, 4 machado, 5 a 7 blocos de terra, pedra e areia, 8 a 0 as peças. Com ferramenta, segure Atacar mirando o chão ou a árvore. Com bloco ou peça, cada toque põe um. A pá tem modos (toque nela de novo): Cavar, Aplainar, Suavizar e Caminho."],
+	["Tocar no chão", "Com bloco ou peça na mão, um toque rápido no chão põe ali, sem precisar mirar com a câmera. Com ferramenta, o toque dá uma pancada e segurar Atacar continua no mesmo ponto. Andar ou esperar 3 segundos volta a mira para o meio da tela."],
 	["Botão de ação", "Perto de árvore, arbusto, porta, canteiro, cama, estação ou da beira d'água aparece o botão do meio: Cortar, Colher, Porta, Plantar, Regar, Dormir, Pescar ou Usar."],
 	["Construir", "O botão Construir no alto abre todas as peças e estações em ordem de nível. A peça escolhida vai para o espaço 8, 9 ou 0 da barra. Girar vira a peça. Quebrar uma peça devolve o material."],
 	["Estações", "Fogueira (1): assa peixe e cura perto. Muda (1): vira árvore. Baú (2). Cama (3): dorme a noite e é onde você renasce. Bancada (3): ferramentas de cobre e ferro. Canteiro (4): ervas. Forno (5): barras. Forja (8): armas e armaduras. Alquimia (12): poções."],

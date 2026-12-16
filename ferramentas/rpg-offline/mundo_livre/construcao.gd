@@ -336,6 +336,8 @@ func usar_mao() -> bool:
 		return false
 	it = _ferramenta_certa(it)
 	var agora: float = E.relogio
+	if not _toque.is_empty():
+		_toque.ate = agora + 3.0
 	var seguido := agora - _usou_em < 0.25
 	var dt := clampf(agora - _usou_em, 0.0, 0.1) if seguido else 0.0
 	_usou_em = agora
@@ -1684,8 +1686,26 @@ func _arvores_soltas(p: Vector3i) -> void:
 # ---------------------------------------------------------------- mira
 
 func ponto_mira() -> Vector2:
+	if not _toque.is_empty() and E.relogio < float(_toque.ate) and jogo.mover.length() < 0.2:
+		return _toque.p
+	_toque = {}
 	var v: Vector2 = tela.get_viewport_rect().size
 	return Vector2(v.x * 0.5, v.y * 0.42)
+
+# toque rápido no chão (como no Minecraft do celular): mira ali e faz uma vez (põe o bloco ou a peça, ou dá uma
+# pancada); segurar Atacar logo depois continua no mesmo lugar. Andar ou esperar 3 s volta a mira para o meio.
+var _toque := {}
+func tocou(p: Vector2) -> void:
+	var it := item_do_slot(slot)
+	if it == "espada" or janela != null or jogo.ui.aberto() or jogo.heroi.morto:
+		return
+	var m := ler_mira(p)
+	if m.is_empty():
+		return
+	_toque = {"p": p, "ate": E.relogio + 3.0}
+	mira = m
+	_usou_em = -9.0
+	usar_mao()
 
 func ler_mira(p: Vector2) -> Dictionary:
 	var cam: Camera3D = jogo.cam
