@@ -2689,7 +2689,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2700,7 +2700,34 @@ const ICONE_GUIA := {"Lutar": "atacar", "Armas": "espada", "Aprimorar habilidade
 	"Viagem rápida": "passe_rio", "Cavalo": "cavalo", "Subir de nível": "pocao_xp", "Equipamento": "peitoral_aco", "Forja": "barra_ferro", "Gemas": "cristal",
 	"Tempo dos mundos": "chuva", "Coleta e pesca": "lambari", "Cozinha": "ensopado", "Masmorras": "passe_caverna", "Eventos": "nova", "Acampamento": "lenha",
 	"Bandidos": "chute", "Fim de jogo": "reliquia_epica", "Todo dia": "pocao"}
+# a ilha (André 2026-12-16: "só quero a ilha"): o guia começa pelo que se faz nela e esconde o que era da vila e dos mundos
+const GUIA_ILHA := [
+	["A ilha", "O jogo é uma ilha só. Corte árvores, cave, construa, pesque e lute. O painel do construtor, no canto de cima, mostra a próxima meta e como fazer. Cada meta dá ouro e experiência."],
+	["Barra de 10", "Embaixo fica a barra: 1 espada, 2 picareta, 3 pá, 4 machado, 5 a 7 blocos de terra, pedra e areia, 8 a 0 as peças. Com ferramenta, segure Atacar mirando o chão ou a árvore. Com bloco ou peça, cada toque põe um. A pá tem modos (toque nela de novo): Cavar, Aplainar, Suavizar e Caminho."],
+	["Botão de ação", "Perto de árvore, arbusto, porta, canteiro, cama, estação ou da beira d'água aparece o botão do meio: Cortar, Colher, Porta, Plantar, Regar, Dormir, Pescar ou Usar."],
+	["Construir", "O botão Construir no alto abre todas as peças e estações em ordem de nível. A peça escolhida vai para o espaço 8, 9 ou 0 da barra. Girar vira a peça. Quebrar uma peça devolve o material."],
+	["Estações", "Fogueira (1): assa peixe e cura perto. Muda (1): vira árvore. Baú (2). Cama (3): dorme a noite e é onde você renasce. Bancada (3): ferramentas de cobre e ferro. Canteiro (4): ervas. Forno (5): barras. Forja (8): armas e armaduras. Alquimia (12): poções."],
+	["Minério e cavernas", "Pintas coloridas na pedra são minério: laranja cobre, bege ferro (mais fundo), roxo ametista (bem fundo), verde fragmento. Só a picareta quebra pedra. O morro de pedra tem duas bocas de caverna com túneis."],
+	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
+	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
+	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Hordas e o monstro dourado aparecem na ilha. Se a noite apertar, durma na cama."],
+]
+const GUIA_FORA_DA_ILHA := ["Companheiros", "Mercenários", "Golpe do companheiro", "Diário do Explorador", "Aurora boreal", "Roda da Fortuna",
+	"Atividades", "Rival", "Memórias de Aldren", "Exploração", "Corrida das Argolas", "Amizade", "Recursos ricos", "Procurados",
+	"Cerco da Vila", "Desafio dos Chefes", "Expedições", "Horta", "Arena dos Campeões", "Andares amaldiçoados", "Viagem rápida",
+	"Tempo dos mundos", "Masmorras", "Bandidos", "Fim de jogo", "Coleta e pesca", "Cozinha", "Forja", "Eventos"]
+
+func _guia_lista() -> Array:
+	if jogo == null or jogo.lugar != "livre":
+		return GUIA
+	var l: Array = GUIA_ILHA.duplicate()
+	for g in GUIA:
+		if not (String(g[0]) in GUIA_FORA_DA_ILHA):
+			l.append(g)
+	return l
+
 func _j_guia() -> void:
+	var lista: Array = _guia_lista()
 	var v := _painel("Guia do jogo", 1220, 650)
 	var h := HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2710,9 +2737,9 @@ func _j_guia() -> void:
 	esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(esq)
 	var g := _grade(esq, 6)
-	var sel: int = clampi(int(dados.get("g", 0)), 0, GUIA.size() - 1)
-	for i in GUIA.size():
-		var t: String = GUIA[i][0]
+	var sel: int = clampi(int(dados.get("g", 0)), 0, lista.size() - 1)
+	for i in lista.size():
+		var t: String = lista[i][0]
 		if t == "epico":
 			continue
 		var idx := i
@@ -2726,14 +2753,14 @@ func _j_guia() -> void:
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 12)
 	dir.add_child(dv)
-	var tl: String = GUIA[sel][0]
+	var tl: String = lista[sel][0]
 	var ic := _tile(String(ICONE_GUIA.get(tl, "tomo")), "", "", null, OURO, Vector2(110, 96))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	dv.add_child(ic)
 	var tt := _rotulo(tl, 28, OURO)
 	tt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dv.add_child(tt)
-	var r := _rotulo(String(GUIA[sel][1]), 19, Color(0.92, 0.88, 0.8))
+	var r := _rotulo(String(lista[sel][1]), 19, Color(0.92, 0.88, 0.8))
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.custom_minimum_size = Vector2(370, 0)
 	var sc := ScrollContainer.new()

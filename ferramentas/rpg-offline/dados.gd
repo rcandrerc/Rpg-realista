@@ -83,7 +83,8 @@ const NOVIDADES := [
 		"Metas novas no painel do construtor: acender fogueira, dormir na cama, pescar, plantar muda e colher canteiro.",
 		"A janela Construir agora mostra as peças na ordem do nível em que abrem, e ao subir de nível aparece o que abriu para construir.",
 		"Com bloco na mão, um cubo verde mostra onde o bloco novo vai ficar, e o bloco mirado fica marcado.",
-		"O Mapa da ilha mostra a cama, as cavernas, os tesouros achados e as metas do construtor. No Menu, Atividades virou Prêmio do dia."]],
+		"O Mapa da ilha mostra a cama, as cavernas, os tesouros achados e as metas do construtor. No Menu, Atividades virou Prêmio do dia.",
+		"O Guia do jogo começa pela ilha: barra, botão de ação, estações, minério, comida, tesouros e noite."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",
 		"Construções liberadas por nível: piso, parede e cerca desde o começo; porta no 4, telhado no 5, ponte no 8, parede de pedra no 12, arco de ponte no 18.",
