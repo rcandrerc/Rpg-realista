@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"A bancada agora faz picareta, pá e machado de prata e de ouro, ainda mais rápidos que os de ferro.",
 		"Pinheiro dá Tora de Pinho em vez de carvalho.",
 		"Duas metas novas: achar prata e achar ouro.",
+		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 	]],
 	["Novidades de 16 de dezembro (6): sobreviver na ilha", [
 		"O morro de pedra a nordeste agora tem cavernas: duas bocas na encosta levam a túneis com minério nas paredes.",

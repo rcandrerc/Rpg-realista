@@ -47,7 +47,7 @@ const METAS := [
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
 	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas (nível 8) ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
-	["prata", "Ache prata no fundo da ilha", "pratas", 1, "Cave reto para baixo com a picareta: a prata brilha bem no fundo", 150, 10],
+	["prata", "Ache prata no fundo da ilha", "pratas", 1, "Cave para baixo com a picareta. Para sair, ponha bloco nos pés", 150, 10],
 	["ouro", "Ache ouro", "ouros", 1, "O ouro só aparece no fundo de tudo, embaixo da prata", 200, 12],
 	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (depois ferro, prata e ouro)", 200, 12],
@@ -517,7 +517,12 @@ func _por_bloco(item: String) -> void:
 	var c: Vector3 = Vector3(l) + mapa.LIVRE_O
 	var h: Vector3 = jogo.heroi.position
 	if absf(c.x - h.x) < 0.8 and absf(c.z - h.z) < 0.8 and c.y + 0.5 > h.y + 0.05 and c.y - 0.5 < h.y + 1.6:
-		if c.y + 0.5 <= h.y + 0.6:
+		# bloco no lugar dos pés (mesma casa dela): ela sobe nele, como escada de bloco; é assim que se sai de um buraco fundo
+		var nos_pes: bool = absf(c.x - h.x) <= 0.5 and absf(c.z - h.z) <= 0.5 and c.y - 0.5 <= h.y + 0.3
+		if c.y + 0.5 <= h.y + 0.6 or nos_pes:
+			if terreno.solido(l + Vector3i(0, 1, 0)) or terreno.solido(l + Vector3i(0, 2, 0)):
+				E.aviso("Sem espaço para subir: cave em cima primeiro", Color(1, 0.8, 0.6))
+				return
 			jogo.heroi.position.y = c.y + 0.55 # bloco embaixo dos pés: ela sobe nele
 		else:
 			E.aviso("Saia de onde o bloco vai ficar", Color(1, 0.8, 0.6))
