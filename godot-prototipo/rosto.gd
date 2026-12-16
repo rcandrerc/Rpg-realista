@@ -115,6 +115,20 @@ static func _pos(V: PackedVector3Array, B: PackedInt32Array, W: PackedFloat32Arr
 		out[i] = p / maxf(s, 1e-6) if s > 0.0 else V[i]
 	return out
 
+# a pele do rosto é uma máscara aberta atrás: a média dos vértices fica mais perto da frente que o meio da caixa
+static func _olha_menos_z(P: PackedVector3Array) -> bool:
+	var soma := 0.0
+	for v in P:
+		soma += v.z
+	return soma / maxf(P.size(), 1) < _caixa(P).get_center().z
+
+static func _meia_volta(P: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(P.size())
+	for i in P.size():
+		out[i] = Vector3(-P[i].x, P[i].y, -P[i].z)
+	return out
+
 static func _caixa(P: PackedVector3Array) -> AABB:
 	var c := AABB(P[0], Vector3.ZERO) if P.size() > 0 else AABB()
 	for p in P:
@@ -129,14 +143,22 @@ static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -
 	var nos_d := _nos_rosto(no_d)
 	var pele_d := _pele(nos_d)
 	var saida := {}
-	# rosto de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino)
-	if esq_d == null or pele_d == null or (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0):
+	# rosto de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino). Os rostos feitos no VRoid
+	# Studio (pasta rostos/) ficam de fora: lá o rapaz também tem osso de busto, e a lista do criador já separa por corpo
+	var so_rosto := _arquivo(doador).begins_with("res://rostos/")
+	if esq_d == null or pele_d == null or (not so_rosto and (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0)):
 		no_d.free()
 		return saida
 	var la: Array = Malhas.arrays(pele_a.mesh, 0)
 	var ld: Array = Malhas.arrays(pele_d.mesh, 0)
-	var ca := _caixa(_pos(la[Mesh.ARRAY_VERTEX], la[Mesh.ARRAY_BONES], la[Mesh.ARRAY_WEIGHTS], _mats(pele_a, esq_a)))
-	var cd := _caixa(_pos(ld[Mesh.ARRAY_VERTEX], ld[Mesh.ARRAY_BONES], ld[Mesh.ARRAY_WEIGHTS], _mats(pele_d, esq_d)))
+	var pa := _pos(la[Mesh.ARRAY_VERTEX], la[Mesh.ARRAY_BONES], la[Mesh.ARRAY_WEIGHTS], _mats(pele_a, esq_a))
+	var pd := _pos(ld[Mesh.ARRAY_VERTEX], ld[Mesh.ARRAY_BONES], ld[Mesh.ARRAY_WEIGHTS], _mats(pele_d, esq_d))
+	# o corpo masculino antigo olha para -Z e os rostos do VRoid Studio para +Z: aí o rosto doador dá meia-volta
+	var virar := _olha_menos_z(pa) != _olha_menos_z(pd)
+	if virar:
+		pd = _meia_volta(pd)
+	var ca := _caixa(pa)
+	var cd := _caixa(pd)
 	var esc := clampf(ca.size.y / maxf(cd.size.y, 0.01), 0.85, 1.15)
 	# o centro na frente e dos lados; na altura, a base do rosto (a emenda com o pescoço) fica onde estava
 	# a base do rosto é o pescoço; o pedaço de pescoço vai até um pouco abaixo da boca (dentes e lábios ficam como são)
@@ -162,6 +184,8 @@ static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -
 			var pele_sup := "Face_00_SKIN" in _nome(malha)
 			var conv := func(V: PackedVector3Array) -> PackedVector3Array:
 				var P := _pos(V, B, W, mats)
+				if virar:
+					P = _meia_volta(P)
 				for i in P.size():
 					P[i] = P[i] * esc + desl
 					if pele_sup:
@@ -179,6 +203,8 @@ static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -
 				for i in N.size():
 					var j: int = B[i * k] if k > 0 else 0
 					out[i] = ((mats[j] as Transform3D).basis * N[i]).normalized()
+					if virar:
+						out[i] = Vector3(-out[i].x, out[i].y, -out[i].z)
 				return out
 			a[Mesh.ARRAY_VERTEX] = conv.call(a[Mesh.ARRAY_VERTEX])
 			if a[Mesh.ARRAY_NORMAL] != null:
