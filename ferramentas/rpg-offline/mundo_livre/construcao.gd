@@ -228,6 +228,8 @@ func sair() -> void:
 	_guardar_ferramenta()
 	if jogo.heroi:
 		jogo.heroi.mostrar_arma(true)
+	if _lanterna and is_instance_valid(_lanterna):
+		_lanterna.queue_free()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -1385,6 +1387,35 @@ func _acordar(e: Dictionary) -> void:
 	_contar("noites")
 	salvar()
 
+# dentro da caverna: o dia some aos poucos e acende a lanterna dela (luz quente em volta, alcança uns 7 m)
+var _lanterna: OmniLight3D
+var _escuro_t := 0.0
+var _escuro_alvo := 0.0
+func _escuro_caverna(dt: float) -> void:
+	_escuro_t -= dt
+	if _escuro_t <= 0.0:
+		_escuro_t = 0.25
+		var l: Vector3 = mapa.local_livre(jogo.heroi.position) + Vector3(0, 1.4, 0)
+		var dentro := false
+		var cv = terreno.caverna.get(terreno._idx(clampi(int(round(l.x)), 0, terreno.LX), clampi(int(round(l.y)), 0, terreno.LY), clampi(int(round(l.z)), 0, terreno.LZ)))
+		if cv != null and float(cv) < 0.2:
+			# fundo de verdade: bem abaixo do chão de cima (na boca ainda entra a luz do dia)
+			dentro = terreno.altura_em(l.x, l.z) - l.y > 2.5
+		_escuro_alvo = 1.0 if dentro else 0.0
+	mapa.caverna_escuro = move_toward(mapa.caverna_escuro, _escuro_alvo, dt * 0.8)
+	if mapa.caverna_escuro > 0.05:
+		if _lanterna == null or not is_instance_valid(_lanterna):
+			_lanterna = OmniLight3D.new()
+			_lanterna.light_color = Color(1.0, 0.78, 0.5)
+			_lanterna.omni_range = 7.5
+			_lanterna.shadow_enabled = false
+			jogo.heroi.add_child(_lanterna)
+			_lanterna.position = Vector3(0.3, 1.9, 0.2)
+		_lanterna.visible = true
+		_lanterna.light_energy = 1.1 * mapa.caverna_escuro
+	elif _lanterna and is_instance_valid(_lanterna):
+		_lanterna.visible = false
+
 # subiu de nível (monstro, meta, colheita...): avisa o que abriu para construir
 var _nivel_visto := -1
 func _ver_nivel() -> void:
@@ -1707,6 +1738,7 @@ func _process(dt: float) -> void:
 		_crescer()
 		_ver_caverna()
 		_ver_nivel()
+	_escuro_caverna(dt)
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
 			var luz = e.no.get_node_or_null("Luz")
