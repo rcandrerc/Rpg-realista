@@ -87,6 +87,8 @@ const NOVIDADES := [
 		"Ferramenta certa sozinha: com ferramenta na mão, mirar árvore ou peça pega o machado e mirar pedra pega a picareta. Cortar pelo botão de ação também usa o machado.",
 		"Pedras soltas, flores e cogumelos pela ilha: a pedra quebra com a picareta (pedra e às vezes minério), a flor dá Erva da Vida e o cogumelo Erva de Mana. Voltam depois de 10 minutos.",
 		"Metas novas: fazer uma ferramenta de cobre e melhorar as 3 ferramentas.",
+		"As duas cavernas do morro levam a um salão no fundo, onde mora a Guardiã da Caverna, uma aranha gigante. Derrotar dá ouro, ametista e ferro, e ela volta mais forte.",
+		"A câmera agora para antes da parede: dentro da caverna, de buraco e de casa ela não entra mais na pedra.",
 		"O Guia do jogo começa pela ilha: barra, botão de ação, estações, minério, comida, tesouros e noite."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",

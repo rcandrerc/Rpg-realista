@@ -2997,6 +2997,9 @@ func montar_livre(salvo: Dictionary) -> void:
 			continue
 		ninhos.append({"pos": Vector3(q.x, h, q.y), "nv": nivel_em(q), "qtd": 2 + rng.randi() % 2, "raio": 6.0, "modelo": lista[rng.randi() % 5]})
 		feitos += 1
+	# guardião da caverna: no salão do fundo do morro (um chefe da ilha, mais forte que ela)
+	var ps: Vector3 = Vector3(terreno.salao) + LIVRE_O
+	ninhos.append({"pos": ps, "nv": mini(nivel_em(Vector2(ps.x, ps.z)) + 3, D.NIVEL_MAX), "qtd": 1, "raio": 2.0, "modelo": "aranha", "chefe": true, "caverna": true})
 	# malha já pronta perto de onde ela chega; o resto monta em segundo plano
 	# quem tem cama nasce do lado dela (renascer e Continuar); os ninhos continuam onde eram
 	for ce in salvo.get("estacoes", []):
@@ -3008,8 +3011,12 @@ func montar_livre(salvo: Dictionary) -> void:
 	var el: Vector3 = e - LIVRE_O
 	terreno.foco = el
 	var perto := []
+	var sl: Vector3 = terreno.salao
 	for k in terreno.todos():
-		if (Vector3(k) * terreno.N + Vector3.ONE * terreno.N * 0.5).distance_to(el) < 30.0:
+		var meio: Vector3 = Vector3(k) * terreno.N + Vector3.ONE * terreno.N * 0.5
+		# o salão do guardião sai já pronto: ele nasce e anda no chão da caverna, não em cima do morro
+		var no_salao: bool = absf(meio.x - sl.x) < terreno.N * 0.5 + 6.0 and absf(meio.y - sl.y) < terreno.N * 0.5 + 6.0 and absf(meio.z - sl.z) < terreno.N * 0.5 + 6.0
+		if meio.distance_to(el) < 30.0 or no_salao:
 			perto.append(k)
 		else:
 			terreno.pedir_malha(k)

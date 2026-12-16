@@ -1540,9 +1540,13 @@ func _mover_camera(k: float) -> void:
 			if corte >= L - 0.01 and cam_corte > 0.98:
 				cam_corte = 1.0
 			p = alvo_c + (p - alvo_c) * cam_corte
-		var hc := mapa.altura(p.x, p.z) + 0.6
-		if p.y < hc:
-			p.y = hc
+		if lugar == "livre":
+			# ilha de terreno mexível (buraco, caverna, casa): a câmera para antes do chão ou da parede que está no caminho
+			p = _cam_livre(alvo_c, p)
+		else:
+			var hc := mapa.altura(p.x, p.z) + 0.6
+			if p.y < hc:
+				p.y = hc
 	else:
 		p.y = min(p.y, 7.5)
 		# câmera não atravessa a parede da masmorra: chega perto até ficar dentro das salas
@@ -1564,6 +1568,8 @@ func _mover_camera(k: float) -> void:
 				# por cima do ombro também não pode atravessar a parede
 				pc = _cam_nas_salas(heroi.position + Vector3(0, 1.35, 0), pc)
 				_esconder_oclusores(heroi.position + Vector3(0, 1.35, 0), pc)
+			elif lugar == "livre":
+				pc = _cam_livre(heroi.position + Vector3(0, 1.35, 0), pc)
 			else:
 				pc.y = maxf(pc.y, mapa.altura(pc.x, pc.z) + 0.8)
 			cam.position = cam.position.lerp(pc, 0.12)
@@ -1571,6 +1577,22 @@ func _mover_camera(k: float) -> void:
 			return
 	cam.position = cam.position.lerp(p, k)
 	cam.look_at(alvo_c, Vector3.UP)
+
+func _cam_livre(alvo_c: Vector3, p: Vector3) -> Vector3:
+	var w := mapa.get_world_3d()
+	if w == null:
+		return p
+	var q := PhysicsRayQueryParameters3D.create(alvo_c, p, 1)
+	var r := w.direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return p
+	var dirc := (p - alvo_c)
+	var L := dirc.length()
+	if L < 0.01:
+		return p
+	var hit: Vector3 = r.position
+	# fica um pouco antes da parede (e nunca colada na cabeça dela)
+	return alvo_c + dirc / L * maxf(0.6, alvo_c.distance_to(hit) - 0.35)
 
 # pilar, barril ou caixote entre a câmera e ela some (volta quando sai da frente)
 func _esconder_oclusores(alvo_c: Vector3, p: Vector3) -> void:
@@ -3072,7 +3094,7 @@ func _voz(m: Monstro, tipo: String, chance := 1.0) -> void:
 
 func _matou(m: Monstro) -> void:
 	if construcao:
-		construcao.matou()
+		construcao.matou(m)
 	var pdv := E.poderes()
 	if pdv.has("vida"):
 		var cura: float = E.stats().hp * 0.03 * int(pdv.vida)
@@ -3459,12 +3481,17 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	var a := randf() * TAU
 	var p: Vector3 = n.pos + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, n.raio * 0.7)
 	p = mapa.limitar(p, 0.8)
+	if n.get("caverna", false): # guardião: no chão do salão (o chão de cima é o topo do morro)
+		p = n.pos
+		p.y = mapa.chao(n.pos)
 	var eh_chefe: bool = n.get("chefe", false)
 	var mods: String = n.modelo
 	var elite := not eh_chefe and randf() < (0.45 if n.get("guarda", false) else (0.12 if E.bencao_hoje("elites") else 0.06))
 	var nv: int = n.nv + randi_range(-1, 1)
 	var m := _criar_monstro(mods, clampi(nv, 1, D.NIVEL_MAX), p, eh_chefe, elite)
 	m.ninho = n
+	if n.get("caverna", false):
+		m.nome = "Guardiã da Caverna"
 	if lua_sangue and not eh_chefe:
 		_marcar_sangue(m)
 	elif lugar in ["mundo", "livre"] and e_noite() and not eh_chefe and not elite and randf() < 0.12:

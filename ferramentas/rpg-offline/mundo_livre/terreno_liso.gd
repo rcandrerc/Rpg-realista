@@ -112,11 +112,18 @@ var bocas: Array[Vector3] = [] # onde cada caverna da encosta começa (para acha
 func _idx(x: int, y: int, z: int) -> int:
 	return x + (LX + 1) * (z + (LZ + 1) * y)
 
+var salao := Vector3.ZERO # salão do guardião, no fundo do morro (as bocas levam até ele)
+
 func _gerar_cavernas() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = SEMENTE + 11
 	var morro := Vector2(LX * 0.72, LZ * 0.28)
-	# bocas na encosta do morro (acima do mar), de frente para o meio da ilha, descendo para dentro
+	salao = Vector3(morro.x, AGUA + 6.0, morro.y)
+	# salão largo: três bolhas juntas
+	_cavar_esfera(salao, 5.0)
+	_cavar_esfera(salao + Vector3(3.2, -0.8, 1.2), 4.0)
+	_cavar_esfera(salao + Vector3(-2.8, -0.6, -1.8), 3.8)
+	# bocas na encosta do morro (acima do mar), descendo para dentro até o salão
 	for k in 2:
 		var ang := deg_to_rad(165.0 + 75.0 * k) + r.randf_range(-0.15, 0.15)
 		var dist := 15.0
@@ -129,17 +136,25 @@ func _gerar_cavernas() -> void:
 		var ini := Vector3(p2.x, h - 0.6, p2.y)
 		bocas.append(ini)
 		var dir := Vector3(morro.x - p2.x, 0, morro.y - p2.y).normalized()
-		_minhoca(r, ini, atan2(dir.x, dir.z), -0.2, 44, false)
-	# galeria funda dentro do morro, ligando as duas
-	_minhoca(r, Vector3(morro.x, AGUA + 3.0, morro.y), r.randf() * TAU, 0.0, 40, true)
+		_minhoca(r, ini, atan2(dir.x, dir.z), -0.2, 60, false, salao)
+	# galeria funda que sai do salão e se perde pelo morro
+	_minhoca(r, salao, r.randf() * TAU, 0.0, 36, true)
 
-func _minhoca(r: RandomNumberGenerator, p: Vector3, giro: float, incl: float, passos: int, funda: bool) -> void:
+func _minhoca(r: RandomNumberGenerator, p: Vector3, giro: float, incl: float, passos: int, funda: bool, alvo = null) -> void:
 	var fase := r.randf() * TAU
 	for i in passos:
 		var raio := 1.75 + 0.5 * sin(i * 0.23 + fase)
 		_cavar_esfera(p, raio)
-		giro += r.randf_range(-0.28, 0.28)
-		incl = clampf(incl + r.randf_range(-0.12, 0.12), -0.35, 0.3)
+		if alvo != null:
+			var falta: Vector3 = alvo - p
+			if falta.length() < 3.0:
+				return
+			# vai virando para o salão, com um pouco de curva solta
+			giro = lerp_angle(giro, atan2(falta.x, falta.z), 0.18) + r.randf_range(-0.15, 0.15)
+			incl = clampf(lerpf(incl, atan2(falta.y, Vector2(falta.x, falta.z).length()), 0.2), -0.4, 0.3)
+		else:
+			giro += r.randf_range(-0.28, 0.28)
+			incl = clampf(incl + r.randf_range(-0.12, 0.12), -0.35, 0.3)
 		if i < 7 and not funda:
 			incl = minf(incl, -0.12) # a boca desce para dentro do morro
 		p += Vector3(sin(giro) * cos(incl), sin(incl), cos(giro) * cos(incl)) * 1.1
@@ -151,7 +166,7 @@ func _minhoca(r: RandomNumberGenerator, p: Vector3, giro: float, incl: float, pa
 		if (funda or i > 9) and p.y > h - 4.0: # não fura o chão de cima (árvores e casas ficam firmes)
 			p.y = h - 4.0
 			incl = -absf(incl)
-		if h < AGUA + 6.5 and i > 9: # saiu de baixo do morro: termina
+		if alvo == null and h < AGUA + 6.5 and i > 9: # saiu de baixo do morro: termina
 			return
 		if p.x < 6 or p.z < 6 or p.x > LX - 6 or p.z > LZ - 6:
 			return

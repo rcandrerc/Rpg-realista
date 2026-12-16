@@ -45,6 +45,7 @@ const METAS := [
 	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno: funda 2 barras de cobre. Depois a Bancada melhora a picareta", 120, 8],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro e plante a semente que sai do arbusto", 80, 6],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
+	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (e depois de ferro)", 200, 12],
@@ -676,8 +677,19 @@ func _contar(k: String, n := 1) -> void:
 		meta += 1
 		_meta_brilho = 2.5
 
-func matou() -> void:
+func matou(m = null) -> void:
 	_contar("monstros")
+	# guardião da caverna: baú de prêmio no salão e meta
+	if m != null and m.ninho is Dictionary and m.ninho.get("caverna", false):
+		jogo.hud.faixa("GUARDIÃO DA CAVERNA DERROTADO!", "Ele volta depois de um tempo, mais forte", Color(1, 0.75, 0.35))
+		var nv := int(E.s.nivel)
+		var ouro := int(D.ouro_monstro(nv) * 30.0)
+		E.s.ouro = int(E.s.ouro) + ouro
+		_mochila("gema_ametista_1", 1, m.position + Vector3(0, 1.4, 0))
+		_mochila("minerio_ferro", 4, m.position + Vector3(0, 1.0, 0))
+		E.aviso("+%d ouro do guardião" % ouro, Color(1, 0.85, 0.35))
+		_contar("guardiao")
+		m.ninho.nv = mini(int(m.ninho.nv) + 2, D.NIVEL_MAX)
 
 # minério da pedra: sai sempre igual do mesmo bloco (não dá para tirar de novo pondo e quebrando). A conta é a mesma
 # do terreno_liso.gdshader, que pinta as pintas do minério na pedra antes de quebrar (achar veio à vista, como no Minecraft).
