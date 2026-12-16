@@ -185,6 +185,7 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 					mi.set_surface_override_material(i, null)
 			else:
 				mi.set_surface_override_material(i, _tingido(base, int(cor), parte))
+			_ordem_olho(base, mi.get_surface_override_material(i))
 		for k in ROSTO:
 			var idx: int = mi.find_blend_shape_by_name(k)
 			if idx >= 0:
@@ -213,6 +214,22 @@ static func preparar_medias(no: Node) -> void:
 			var parte := _parte(base, malha, i)
 			if parte != "":
 				media(base.albedo_texture, parte == "pele")
+
+# Ordem de desenho das camadas do olho (André 2026-12-16: os olhos do VRoid "chapados, como desenho", e "hora dá um
+# brilho e some"): no VRoid cada camada tem a sua fila (branco 2450, íris 3000, traço 3000, brilho 3500, cílios 4500);
+# no Godot todas vinham com a mesma prioridade e as transparentes se ordenavam pela distância, que muda com o ângulo.
+# Então o traço escuro do olho ia para trás da íris (olho sem contorno, chapado) e o brilho trocava de lugar com a
+# íris quando a cabeça mexia (pisca). Com a fila do VRoid o traço e os cílios ficam sempre por cima.
+const ORDEM_OLHO := {"EyeIris": 1, "FaceEyeline": 2, "EyeHighlight": 3, "FaceEyelash": 4}
+static func _ordem_olho(base, atual) -> void:
+	if not (base is BaseMaterial3D):
+		return
+	for k in ORDEM_OLHO:
+		if k in base.resource_name:
+			for mt in [base, atual]:
+				if mt is BaseMaterial3D and mt.render_priority != ORDEM_OLHO[k]:
+					mt.render_priority = ORDEM_OLHO[k]
+			return
 
 static func _parte(base, malha: Mesh, i: int) -> String:
 	if not (base is StandardMaterial3D) or base.albedo_texture == null:
