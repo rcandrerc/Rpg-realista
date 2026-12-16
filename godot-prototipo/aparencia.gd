@@ -73,6 +73,17 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 	for l in criador.get("rostos", {}).values():
 		if d.get("rosto") != null and str(d.rosto) in l:
 			r.rosto = str(d.rosto)
+	# formato do olho separado do rosto (rosto.gd aplicar_olho, André 2026-12-16); só os da lista do criador. Conta de
+	# antes, com um rosto do VRoid (vf*) escolhido como "Formato do olho": vira o rosto próprio com aqueles olhos
+	r.olho = null
+	var olhos_ok: Array = []
+	for l in criador.get("olho", {}).values():
+		olhos_ok.append_array(l)
+	if d.get("olho") != null and str(d.olho) in olhos_ok:
+		r.olho = str(d.olho)
+	elif r.rosto != null and str(r.rosto) in olhos_ok and str(r.rosto).begins_with("vf"):
+		r.olho = r.rosto
+		r.rosto = null
 	# íris, nariz e boca soltos (rosto_pecas.gd, André 2026-12-15): o número da peça na lista do criador; null = a do rosto
 	for k in PECAS:
 		r[k] = null
@@ -129,6 +140,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	# formato do olho (os olhos de outro rosto no rosto da cabeça; André 2026-12-16)
+	preload("res://rosto.gd").aplicar_olho(no, a.get("olho"))
 	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
 	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça

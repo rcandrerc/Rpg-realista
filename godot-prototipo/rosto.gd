@@ -39,6 +39,9 @@ static func aplicar(no: Node3D, id) -> void:
 			mi.mesh = orig[0]
 			mi.skin = orig[1]
 	no.set_meta("rosto", doador)
+	no.remove_meta("olho") # os olhos postos (aplicar_olho) eram do rosto de antes
+	for mi in nos:
+		mi.remove_meta("antes_olho")
 	if doador == "":
 		return
 	var pele := _pele(nos)
@@ -269,3 +272,210 @@ static func _material(m: Material, sup: String) -> Material:
 		n.set_meta("pintado", true)
 		_materiais[m] = n
 	return _materiais[m]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Formato do olho separado do rosto (André 2026-12-16: "o formato do rosto... e olhos vai ter todos os olhos, tudo
+# separado"; trocar o olho não pode mudar a boca, o formato do rosto nem a orelha). Os olhos do rosto "olho" (um rosto
+# do VRoid em rostos/ ou o rosto de um corpo do jogo: ruiva, yukmei) vão para o rosto que está na cabeça: a pele fica a
+# do rosto da cabeça (textura, boca, queixo, orelha), menos em volta dos olhos, onde os vértices vão para a forma do
+# rosto do olho (rostos/olho_regiao.json, ferramentas/aparencia/olho-regiao.gd: peso 1 onde algum olho do VRoid mexe,
+# caindo até 0 em 12 mm). O vértice do outro rosto é achado pela UV (a mesma em todo rosto do VRoid Studio 2).
+# Branco do olho, íris, brilho, delineado e cílios vêm inteiros do rosto do olho. Sobrancelha e boca ficam.
+# Rosto com outra malha (o rosto próprio antigo do rapaz): não dá, fica o rosto como está.
+# Quem chama: Aparencia.aplicar ("olho"), logo depois do rosto e antes do formato do rosto e das peças.
+const PARTES_OLHO := ["EyeWhite", "EyeIris", "EyeHighlight", "FaceEyeline", "FaceEyelash", "EyeExtra"]
+const REGIAO := "res://rostos/olho_regiao.json"
+static var _regiao = null # {Vector2i(uv): peso}
+static var _olhos := {} # "olho|malha da pele da cabeça" -> {parte: [ArrayMesh, Skin]} ({} = não dá)
+
+static func _chave_uv(uv: Vector2) -> Vector2i:
+	return Vector2i(roundi(uv.x * 4096.0), roundi(uv.y * 4096.0))
+
+static func _ler_regiao() -> Dictionary:
+	if _regiao == null:
+		_regiao = {}
+		var j = JSON.parse_string(FileAccess.get_file_as_string(REGIAO)) if FileAccess.file_exists(REGIAO) else null
+		if j is Array:
+			for i in range(0, j.size() - 2, 3):
+				_regiao[_chave_uv(Vector2(j[i], j[i + 1]))] = float(j[i + 2])
+	return _regiao
+
+static func _e_olho(parte: String) -> bool:
+	for k in PARTES_OLHO:
+		if k in parte:
+			return true
+	return false
+
+static func aplicar_olho(no: Node3D, id) -> void:
+	var esq := _esqueleto(no)
+	if esq == null:
+		return
+	var olho := str(id) if id != null else ""
+	if olho != "" and not ResourceLoader.exists(_arquivo(olho)):
+		olho = ""
+	if no.has_meta("olho") and str(no.get_meta("olho")) == olho:
+		return
+	var nos := _nos_rosto(no)
+	for mi in nos: # tira os olhos postos antes
+		if mi.has_meta("antes_olho"):
+			var a: Array = mi.get_meta("antes_olho")
+			mi.mesh = a[0]
+			mi.skin = a[1]
+			mi.remove_meta("antes_olho")
+	no.set_meta("olho", olho)
+	# o rosto da cabeça já tem estes olhos (o próprio corpo ou o rosto trocado)
+	var na_cabeca := str(no.get_meta("rosto", ""))
+	if na_cabeca == "":
+		na_cabeca = str(no.scene_file_path).get_file().get_basename()
+	if olho == "" or olho == na_cabeca:
+		return
+	var pele := _pele(nos)
+	if pele == null or _ler_regiao().is_empty():
+		return
+	var chave := "%s|%d" % [olho, pele.mesh.get_instance_id()]
+	if not _olhos.has(chave):
+		_olhos[chave] = _montar_olho(olho, esq, pele)
+	var feito: Dictionary = _olhos[chave]
+	if feito.is_empty():
+		return
+	for mi: MeshInstance3D in nos:
+		var parte := _parte(mi.mesh)
+		var e_pele := "Face_00_SKIN" in parte
+		if not e_pele and not _e_olho(parte):
+			continue
+		if not mi.has_meta("rosto_proprio"):
+			mi.set_meta("rosto_proprio", [mi.mesh, mi.skin])
+		mi.set_meta("antes_olho", [mi.mesh, mi.skin])
+		if feito.has(parte):
+			mi.mesh = feito[parte][0]
+			mi.skin = feito[parte][1]
+		else:
+			mi.mesh = _vazia # o rosto do olho não tem essa peça (cílio separado)
+
+static func _skin_descanso(skin: Skin, esq: Skeleton3D) -> Skin:
+	var s := Skin.new()
+	for j in skin.get_bind_count():
+		var n: String = skin.get_bind_name(j)
+		if n == "":
+			n = esq.get_bone_name(skin.get_bind_bone(j))
+		var b := esq.find_bone(n)
+		if b < 0:
+			n = "J_Bip_C_Head"
+			b = esq.find_bone(n)
+		s.add_named_bind(n, esq.get_bone_global_rest(b).affine_inverse() if b >= 0 else Transform3D.IDENTITY)
+	return s
+
+static func _montar_olho(olho: String, esq: Skeleton3D, pele: MeshInstance3D) -> Dictionary:
+	var doado := _montar(olho, esq, pele) # o rosto do olho já do tamanho e no lugar do rosto da cabeça
+	if not doado.has(_parte(pele.mesh)):
+		return {}
+	var regiao := _ler_regiao()
+	var base: ArrayMesh = pele.mesh
+	var mats := _mats(pele, esq)
+	var dm: ArrayMesh = doado[_parte(pele.mesh)][0]
+	var saida := {}
+	var am := ArrayMesh.new()
+	am.blend_shape_mode = base.blend_shape_mode
+	for b in base.get_blend_shape_count():
+		am.add_blend_shape(base.get_blend_shape_name(b))
+	var desl := Vector3.ZERO
+	for sfc in base.get_surface_count():
+		var a: Array = Malhas.arrays(base, sfc)
+		var d: Array = Malhas.arrays(dm, mini(sfc, dm.get_surface_count() - 1))
+		var B: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var U: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var DU: PackedVector2Array = d[Mesh.ARRAY_TEX_UV]
+		var ind := {}
+		for j in DU.size():
+			ind[_chave_uv(DU[j])] = j
+		var par := PackedInt32Array() # vértice da cabeça -> vértice do rosto do olho (-1 = nenhum)
+		var peso := PackedFloat32Array()
+		par.resize(U.size())
+		peso.resize(U.size())
+		var achados := 0
+		for i in U.size():
+			var k := _chave_uv(U[i])
+			par[i] = int(ind.get(k, -1))
+			peso[i] = float(regiao.get(k, 0.0)) if par[i] >= 0 else 0.0
+			if par[i] >= 0:
+				achados += 1
+		if achados < U.size() * 0.9: # outra malha de rosto: não dá para casar os vértices
+			return {}
+		var P := _pos(a[Mesh.ARRAY_VERTEX], B, W, mats)
+		var DP: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		if sfc == 0: # os olhos do outro rosto encaixam no meio dos olhos deste
+			var soma := Vector3.ZERO
+			var n := 0
+			for i in P.size():
+				if peso[i] > 0.99:
+					soma += P[i] - DP[par[i]]
+					n += 1
+			desl = soma / maxf(n, 1)
+		var mistura := func(Pb: PackedVector3Array, Pd: PackedVector3Array) -> PackedVector3Array:
+			var out := PackedVector3Array()
+			out.resize(Pb.size())
+			for i in Pb.size():
+				out[i] = Pb[i].lerp(Pd[par[i]] + desl, peso[i]) if peso[i] > 0.0 else Pb[i]
+			return out
+		var nrm := func(Nb: PackedVector3Array, Nd) -> PackedVector3Array:
+			var k := B.size() / maxi(Nb.size(), 1)
+			var out := PackedVector3Array()
+			out.resize(Nb.size())
+			for i in Nb.size():
+				var j: int = B[i * k] if k > 0 else 0
+				var n0 := ((mats[j] as Transform3D).basis * Nb[i]).normalized()
+				out[i] = n0.slerp((Nd as PackedVector3Array)[par[i]], peso[i]).normalized() if peso[i] > 0.0 and Nd != null else n0
+			return out
+		a[Mesh.ARRAY_VERTEX] = mistura.call(P, DP)
+		if a[Mesh.ARRAY_NORMAL] != null:
+			a[Mesh.ARRAY_NORMAL] = nrm.call(a[Mesh.ARRAY_NORMAL], d[Mesh.ARRAY_NORMAL])
+		a[Mesh.ARRAY_TANGENT] = null
+		var formas_d := {}
+		var fd: Array = dm.surface_get_blend_shape_arrays(mini(sfc, dm.get_surface_count() - 1))
+		for b in fd.size():
+			formas_d[dm.get_blend_shape_name(b)] = fd[b]
+		var formas := []
+		var fb: Array = base.surface_get_blend_shape_arrays(sfc)
+		for b in fb.size():
+			var fa: Array = fb[b].duplicate()
+			var pb := _pos(fa[Mesh.ARRAY_VERTEX], B, W, mats)
+			var outra = formas_d.get(base.get_blend_shape_name(b))
+			fa[Mesh.ARRAY_VERTEX] = mistura.call(pb, outra[Mesh.ARRAY_VERTEX] if outra != null else DP)
+			if fa[Mesh.ARRAY_NORMAL] != null:
+				fa[Mesh.ARRAY_NORMAL] = nrm.call(fa[Mesh.ARRAY_NORMAL], outra[Mesh.ARRAY_NORMAL] if outra != null else d[Mesh.ARRAY_NORMAL])
+			fa[Mesh.ARRAY_TANGENT] = null
+			formas.append(fa)
+		var flags: int = base.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		am.add_surface_from_arrays(base.surface_get_primitive_type(sfc), a, formas, {}, flags)
+		am.surface_set_name(sfc, base.surface_get_name(sfc))
+		am.surface_set_material(sfc, base.surface_get_material(sfc))
+	saida[_parte(pele.mesh)] = [am, _skin_descanso(pele.skin, esq)]
+	# as peças do olho do outro rosto, inteiras, no lugar dos olhos deste
+	for parte in doado:
+		if not _e_olho(parte):
+			continue
+		var m: ArrayMesh = doado[parte][0]
+		var nova := ArrayMesh.new()
+		nova.blend_shape_mode = m.blend_shape_mode
+		for b in m.get_blend_shape_count():
+			nova.add_blend_shape(m.get_blend_shape_name(b))
+		for sfc in m.get_surface_count():
+			var a: Array = Malhas.arrays(m, sfc)
+			var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for i in V.size():
+				V[i] += desl
+			a[Mesh.ARRAY_VERTEX] = V
+			var formas := []
+			for f in m.surface_get_blend_shape_arrays(sfc):
+				var fa: Array = f.duplicate()
+				var FV: PackedVector3Array = fa[Mesh.ARRAY_VERTEX]
+				for i in FV.size():
+					FV[i] += desl
+				fa[Mesh.ARRAY_VERTEX] = FV
+				formas.append(fa)
+			nova.add_surface_from_arrays(m.surface_get_primitive_type(sfc), a, formas, {}, m.surface_get_format(sfc) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			nova.surface_set_name(sfc, m.surface_get_name(sfc))
+			nova.surface_set_material(sfc, m.surface_get_material(sfc))
+		saida[parte] = [nova, doado[parte][1]]
+	return saida

@@ -1383,6 +1383,11 @@ export const CRIADOR = {
   // Studio (godot-prototipo/rostos/vf*.glb moça, vm*.glb rapaz; ferramentas/aparencia/rosto-vroid.py): o formato dos
   // olhos muda a malha do rosto, então é um rosto inteiro.
   rostos: { ruiva: ['yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'], cabelo_m: ['vm1', 'vm2', 'vm3', 'vm4', 'vm5', 'vm6'] },
+  // formato do olho separado do rosto (André 2026-12-16: "formato do rosto... e olhos vai ter todos os olhos, tudo
+  // separado"): os olhos de outro rosto no rosto da cabeça; a boca, o queixo e a orelha ficam (godot rosto.gd
+  // aplicar_olho). Só a moça: o rosto próprio do rapaz é de outra malha (o rapaz segue trocando o rosto inteiro).
+  // Na moça a linha "Formato do rosto" passa a ter a Ruiva, a Yukmei e os 5 formatos; vf* em "rosto" vira olho.
+  olho: { ruiva: ['ruiva', 'yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'] },
   // peças soltas do rosto (godot rosto_pecas.gd; rostos/iris_N.png, nariz_N.png, boca_N.png, pecas-rosto.py): valem
   // em qualquer rosto, de moça e de rapaz. null = a peça do próprio rosto.
   iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], // 11 = a da Ruiva (com a cor dela), 12 = a da Yukmei (André 2026-12-16: os olhos delas em qualquer rosto)
@@ -1415,6 +1420,7 @@ export function aparenciaValida(a) {
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
+  r.olho = Object.values(CRIADOR.olho).some((l) => l.includes(a.olho)) ? a.olho : null; // formato do olho (rosto.gd)
   for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   r.lore = Object.values(CRIADOR.lores).some((l) => l.includes(a.lore)) ? a.lore : null; // roupa de Lore (lore.gd)
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
