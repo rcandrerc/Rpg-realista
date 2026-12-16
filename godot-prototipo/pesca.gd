@@ -81,7 +81,13 @@ func _kk_pegada() -> Transform3D:
 	var esq: Skeleton3D = m.heroi_esq
 	var dedo := esq.find_bone(String(m.lugar_armas().espadaMao.osso).replace("Hand", "Middle1"))
 	var palma := esq.get_bone_rest(dedo).origin * 0.6 if dedo >= 0 else Vector3.ZERO
-	return Transform3D(Basis(KK_PEGADA), palma)
+	return Transform3D(Basis(_kk_giro_corpo() * KK_PEGADA), palma)
+# KK_PEGADA foi acertada na mão da Ruiva; o osso da mão do menino (cabelo_m) aponta para outro lado e a vara caía
+# para baixo, colada no corpo (André 2026-12-16). O giro entre as mãos é o mesmo da espada de cada corpo (armas.json).
+func _kk_giro_corpo() -> Quaternion:
+	var q: Array = m.lugar_armas().espadaMao.quat
+	var r: Array = m.lugar_armas("ruiva").espadaMao.quat
+	return (Quaternion(q[0], q[1], q[2], q[3]) * Quaternion(r[0], r[1], r[2], r[3]).inverse()).normalized()
 func _kk_pode() -> bool:
 	return PESCA_KK and m.heroi_anim != null and m.heroi_anim.has_animation("kk_pesca_espera") and m.heroi_esq != null
 func _kk_ponte() -> Node3D:

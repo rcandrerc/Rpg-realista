@@ -40,6 +40,9 @@ func _initialize() -> void:
 	if OS.get_environment("ROUPA") != "": # ex.: peitoral1,calca1,botas1 (sem conta logada o corpo vem sem roupa)
 		Armadura.vestir(m.heroi, Armadura.de_texto(OS.get_environment("ROUPA")))
 		await esperar(5)
+	if OS.get_environment("CORPO") != "": # ex.: cabelo_m (o corpo do menino)
+		m.trocar_corpo(OS.get_environment("CORPO"), false)
+		await esperar(10)
 	if OS.get_environment("ANTES") == "1": # o jeito de antes (golpe por código e pesca de pose parada)
 		m.pesca.PESCA_KK = false
 	var seg := float(OS.get_environment("SEG")) if OS.get_environment("SEG") != "" else 9.0
