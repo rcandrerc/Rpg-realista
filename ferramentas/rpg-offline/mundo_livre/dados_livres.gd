@@ -81,3 +81,31 @@ static func texto_custo(custo: Dictionary) -> String:
 		if custo.has(k):
 			l.append("%d %s" % [int(custo[k]), nome_item(k)])
 	return ", ".join(l)
+
+# ---------------------------------------------------------------- progressão por nível (André 2026-12-16: "a tal nível
+# eu consigo fazer ponte, a tal nível um forno, a tal nível a bancada de crafting"; mistura de Minecraft, Survivalcraft
+# e RPG). Nível da Yukmei que libera cada peça e cada estação.
+const NIVEL_PECA := {
+	"piso": 1, "parede_madeira": 1, "pilar": 1, "viga": 1, "cerca": 1, "tocha": 2, "escada": 3, "rampa": 4,
+	"porta": 4, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
+	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
+	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
+}
+# estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
+const ESTACOES := {
+	"bau": ["Baú", "res://modelos/props/Chest_Wood.gltf", 1.5, Vector3(0.6, 0.5, 0.45), "guarda o que não cabe na mochila"],
+	"bancada": ["Bancada", "res://modelos/props/Workbench.gltf", 1.2, Vector3(0.9, 0.55, 0.5), "melhora picareta, pá e machado"],
+	"forja": ["Forja", "res://modelos/props/Anvil.gltf", 1.3, Vector3(0.55, 0.5, 0.4), "funde minério em barra e forja armas e armaduras"],
+	"alquimia": ["Alquimia", "res://modelos/props/Cauldron.gltf", 1.4, Vector3(0.6, 0.6, 0.6), "poções e comida"],
+}
+const CUSTO_ESTACAO := {
+	"bau": {"madeira": 6},
+	"bancada": {"madeira": 8},
+	"forja": {"pedra": 12, "madeira": 4},
+	"alquimia": {"pedra": 6, "madeira": 4, "terra": 2},
+}
+# ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
+const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5]]
+
+static func nivel_de(tipo: String) -> int:
+	return int(NIVEL_PECA.get(tipo, 1))

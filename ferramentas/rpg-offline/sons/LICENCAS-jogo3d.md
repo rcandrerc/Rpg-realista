@@ -98,3 +98,7 @@ Os sons antigos (golpe_*, corte_*, acerto_*) continuam na pasta e voltam se `SOM
 
 Páginas: opengameart.org/content/20-sword-sound-effects-attacks-and-clashes, /cave-in, /swishes-sound-pack, /rpg-sound-pack,
 /80-cc0-rpg-sfx, /75-cc0-breaking-falling-hit-sfx, /earthquake-and-open-sesame. Kenney: kenney.nl (Impact Sounds, RPG Audio).
+
+## Queda da árvore nas Terras Livres (vindos do Age of Embers, godot-prototipo/sons, 2026-12-16)
+- `arvore_range.ogg`: Pixabay, "Falling Tree" de mollyroselee (som 431321, Pixabay Content License: uso comercial, sem crédito obrigatório), cortado de 0,4 s a 5,2 s, mono.
+- `arvore_queda.ogg`: kenney_impact-sounds impactWood_heavy_000, 002, 003 (CC0).

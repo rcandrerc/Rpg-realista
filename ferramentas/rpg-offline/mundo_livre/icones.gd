@@ -4,6 +4,7 @@ extends SceneTree
 
 const Ferramentas = preload("res://mundo_livre/ferramentas3d.gd")
 const Pecas = preload("res://mundo_livre/pecas.gd")
+const DL = preload("res://mundo_livre/dados_livres.gd")
 const LADO := 160
 
 var vp: SubViewport
@@ -52,6 +53,8 @@ func _initialize() -> void:
 		fila.append([t, "item"])
 	for t in pecas.TIPOS:
 		fila.append([t, "peca"])
+	for t in DL.ESTACOES:
+		fila.append([t, "estacao"])
 
 func _mat(tex: String, cor := Color.WHITE, esc := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -85,6 +88,10 @@ func _montar(id: String, tipo: String) -> Node3D:
 			var f: Node3D = Ferramentas.criar(id)
 			f.rotation_degrees = Vector3(0, 0, -42)
 			n.add_child(f)
+		"estacao":
+			var m: Node3D = (load(String(DL.ESTACOES[id][1])) as PackedScene).instantiate()
+			m.rotation.y = -0.5
+			n.add_child(m)
 		"peca":
 			var mi := MeshInstance3D.new()
 			mi.mesh = pecas.malha(id)
@@ -179,6 +186,8 @@ func _process(_dt: float) -> bool:
 	var c := a.get_center()
 	var r := a.size.length() * 0.5
 	var dir := Vector3(1.0, 0.75, 1.25).normalized()
+	if item[1] == "ferramenta":
+		r *= 0.75 # cabo comprido: chega mais perto para a cabeça aparecer
 	if item[1] == "ferramenta":
 		dir = Vector3(0, 0.15, 1).normalized()
 	var dist := r / tan(deg_to_rad(cam.fov * 0.5)) * 1.02

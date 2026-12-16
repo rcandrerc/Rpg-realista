@@ -122,7 +122,7 @@ func _ready() -> void:
 			"q_meteoro_impacto_1", "q_gelo_1", "q_raio_1", "q_raio_2", "q_cura", "q_carga_fogo", "q_carga_gelo", "q_carga_arcano",
 			"faisca_lanca", "faisca_acerto", "acerto_1", "acerto_2", "acerto_forte_1", "pouso_forte", "q_salto_1", "q_golpe_1", "pesca_boia", "pesca_lanca", "pesca_molinete", "pesca_splash",
 			"arma_sacar", "pano", "cinto", "livro", "livro_fecha",
-			"passo_grama0", "passo_grama1", "passo_grama2", "passo_madeira0", "passo_madeira1", "passo_madeira2",
+			"arvore_range", "arvore_queda", "passo_grama0", "passo_grama1", "passo_grama2", "passo_madeira0", "passo_madeira1", "passo_madeira2",
 			"passo_neve0", "passo_neve1", "passo_neve2", "passo_pedra0", "passo_pedra1", "passo_pedra2",
 			"mon_morre1", "mon_morre2", "mon_morre3", "mon_morre4", "mon_dor1", "mon_dor2", "mon_dor3", "mon_dor4",
 			"mon_rugido1", "mon_rugido2", "mon_rugido3", "mon_inseto1", "mon_inseto2", "mon_inseto3"]:
@@ -148,13 +148,13 @@ func _ready() -> void:
 	camada2.add_child(ui)
 	heroi = Heroi.new()
 	add_child(heroi)
-	# título: a vila ao fundo, câmera girando devagar
+	# título: a ilha ao fundo (André 2026-12-16: "só quero a ilha"), câmera girando devagar
 	E.novo()
-	ir_para("vila", 0, 1, false)
-	# título: ela em frente à fonte, câmera balançando devagar na frente dela
+	ir_para("livre", 0, 1, false)
 	heroi.visible = true
 	heroi.vestir(E.s.equip)
-	heroi.position = Vector3(0, mapa.chao(Vector3(0, 0, 8.5)), 8.5)
+	var p_tit: Vector3 = mapa.pontos.entrada
+	heroi.position = Vector3(p_tit.x, mapa.chao(p_tit), p_tit.z)
 	heroi.rotation.y = 0.0
 	heroi.tocar("idle")
 	cam_dist = 4.2
@@ -224,13 +224,9 @@ func comecar(carregar: bool) -> void:
 	heroi.vestir(E.s.equip)
 	heroi.por_titulo(E.titulo_nome())
 	heroi.por_aura(E.aura_cor())
-	var l: String = E.s.get("lugar", "vila")
-	if l == "mundo":
-		ir_para("mundo", int(E.s.mundo), 1)
-	elif l == "livre":
-		ir_para("livre", 0, 1)
-	else:
-		ir_para("vila", 0, 1)
+	# André 2026-12-16: "quero apagar o jogo todo e deixar a gente começando só nessa ilha, tipo Minecraft, sobrevivência";
+	# a vila, os mundos, a loja e as masmorras saíram do jogo (o código fica, mas nada leva até eles)
+	ir_para("livre", 0, 1)
 	ultimo_save = agora()
 	if not descanso.is_empty():
 		ui.abrir("descanso", descanso)
@@ -2558,6 +2554,9 @@ func interagir() -> void:
 	if i.tipo == "pesca":
 		_pescar_puxar()
 		return
+	if i.tipo == "livre":
+		construcao.agir(i)
+		return
 	if i.tipo == "recurso":
 		_comecar_coleta(i.r)
 	elif i.tipo == "estacao":
@@ -2583,6 +2582,9 @@ func interagir() -> void:
 				corrida_comecar()
 			"bau_masmorra":
 				_abrir_bau_masmorra(i.e)
+			"bancada_livre":
+				if construcao:
+					construcao.abrir_bancada()
 			_:
 				ui.abrir(i.e.id)
 
@@ -2599,6 +2601,9 @@ func _interacao() -> void:
 		if d < lim and d < melhor + 1.0:
 			melhor = d
 			interacao = {"tipo": "estacao", "e": e, "texto": e.nome}
+	# Terras Livres: árvore, arbusto e porta perto ganham o botão de ação (Cortar, Colher, Abrir)
+	if construcao and interacao.is_empty():
+		interacao = construcao.interacao()
 	# morador por perto: botão Falar próprio (alguns ficam atrás da loja/forja)
 	morador_perto = null
 	if lugar == "vila":
@@ -3013,10 +3018,7 @@ func _renascer() -> void:
 	heroi.reviver()
 	if lugar == "masmorra" and arena_on:
 		_arena_fim()
-	if lugar == "masmorra":
-		ir_para("vila", 0)
-	else:
-		ir_para(lugar, tier)
+	ir_para("livre", 0)
 
 # poderes dos elites quando acertam ela
 func _afixo_acertou(m: Monstro, dano: float) -> void:

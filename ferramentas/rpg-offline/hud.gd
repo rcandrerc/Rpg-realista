@@ -151,7 +151,7 @@ func _montar_botoes() -> void:
 	if jogo.lugar != "vila":
 		botoes.append({"id": "auto", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
 		# sem cavalo ainda: o botão aparece apagado e leva ao Estábulo da Loja
-		if jogo.lugar != "masmorra" and (E.s.get("cavalo", "") != "" or int(E.s.nivel) >= 3):
+		if jogo.lugar != "masmorra" and (E.s.get("cavalo", "") != "" or (int(E.s.nivel) >= 3 and jogo.lugar != "livre")):
 			botoes.append({"id": "cavalo", "c": Vector2(s.x - 128, s.y - 410), "r": 32.0})
 	elif E.s.get("cavalo", "") != "" or int(E.s.nivel) >= 3:
 		# na vila também: com cavalo monta; sem cavalo leva direto ao Estábulo
@@ -389,9 +389,11 @@ func _draw() -> void:
 		_txt(curto, Vector2(xe + 30, ye + 6), 14, e[1], true)
 		xe += larg
 	# --- seta no chão apontando o objetivo da missão ---
-	_seta_missao()
+	if jogo.construcao == null: # Terras Livres: as metas do construtor ficam no lugar da missão dos mundos
+		_seta_missao()
 	# --- missão atual ---
-	_missao()
+	if jogo.construcao == null:
+		_missao()
 	# --- minimapa ---
 	_minimapa()
 	# --- alvo ---
@@ -435,7 +437,7 @@ func _draw() -> void:
 		var cor_c := Color(1, 0.85, 0.4) if resta_c > 5.0 else Color(1, 0.35, 0.3)
 		_txt("Argola %d/%d  ·  %.1f s" % [int(jogo.corrida.i) + 1, jogo.corrida.argolas.size(), maxf(0.0, resta_c)], Vector2(0, 124), 26, cor_c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# --- avisos ---
-	var y := 272.0 if jogo.construcao == null else 330.0 # Terras Livres: o quadro do construtor fica embaixo da missão
+	var y := 272.0
 	for av in avisos:
 		var al := clampf(av[2], 0.0, 1.0)
 		var c: Color = av[1]
@@ -594,12 +596,13 @@ func _draw() -> void:
 					"pesca": tx_a = _tex_ef("lambari")
 					"recurso": tx_a = _tex_ef({"mineracao": "minerio_ferro", "corte": "lenha", "colheita": "semente"}.get(String(it_a.r.tipo), "semente"))
 					"estacao": tx_a = jogo.ui._tex_mapa(String(it_a.e.id)) if jogo.ui else null
+					"livre": tx_a = _tex_ef(String(it_a.get("icone", ""))) if String(it_a.get("icone", "")) != "" else null
 				if tx_a != null:
 					var svg_a: bool = tx_a.resource_path.ends_with(".svg")
 					draw_texture_rect(tx_a, Rect2(c + Vector2(-rr * 0.42, -rr * 0.62), Vector2(rr * 0.84, rr * 0.84)), false, OURO if svg_a else Color.WHITE)
-					_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, rr * 0.62), 16, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+					_txt(({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar") if jogo.interacao.tipo != "livre" else String(jogo.interacao.get("verbo", "Usar"))), c + Vector2(-rr, rr * 0.62), 16, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 				else:
-					_txt({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar"), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+					_txt(({"estacao": "Usar", "pesca": "Puxar"}.get(jogo.interacao.tipo, "Pegar") if jogo.interacao.tipo != "livre" else String(jogo.interacao.get("verbo", "Usar"))), c + Vector2(-rr, 8), 20, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
 			_:
 				if b.has("hab"):
 					var h: Dictionary = b.hab

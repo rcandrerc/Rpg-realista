@@ -71,6 +71,14 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
+		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",
+		"Construções liberadas por nível: piso, parede e cerca desde o começo; porta no 4, telhado no 5, ponte no 8, parede de pedra no 12, arco de ponte no 18.",
+		"Estações para construir: Baú (nível 2), Bancada (3, deixa picareta, pá e machado de cobre e de ferro, mais rápidos), Forja (8, funde minério em barra e forja armas e armaduras) e Alquimia (12, poções e comida). Chegue perto e use o botão de ação.",
+		"Perto de árvore, arbusto ou porta aparece o botão de ação (Cortar, Colher, Porta). De frente para a árvore, o Atacar com ferramenta corta a árvore em vez do chão.",
+		"A árvore cortada estala, inclina, cai para longe da Yukmei com poeira e baque e deixa o toco no lugar.",
+		"Pôr bloco em cima de bloco: o novo vai colado na face que a mira toca, nunca na diagonal.",
+	]],
 	["Novidades de 16 de dezembro (4): Terras Livres com metas e tesouros", [
 		"Metas do construtor: 13 desafios em sequência (cavar, derrubar árvore, construir piso, paredes, telhado, porta, ponte...), cada um com o jeito de fazer embaixo e prêmio de ouro e experiência.",
 		"Pedra funda guarda minério de cobre e de ferro, ametista e fragmentos de Aurora, que vão para a Mochila do jogo.",

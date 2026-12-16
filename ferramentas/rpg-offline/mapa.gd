@@ -2983,10 +2983,6 @@ func montar_livre(salvo: Dictionary) -> void:
 	_plantar_livre(tiradas)
 	var e := _nascer_livre()
 	pontos["entrada"] = e
-	var ps := e + Vector3(-3.5, 0, -2.5)
-	ps.y = altura(ps.x, ps.z)
-	estacao("portal", "Voltar para a vila", ps)
-	portal(ps, Color(0.45, 0.75, 1.0), PI * 0.25).scale = Vector3.ONE * 0.7
 	# ninhos dos bichos do primeiro mundo, longe de onde ela chega
 	rng.seed = 5150
 	var lista: Array = dados_mundo.monstros
@@ -3048,6 +3044,8 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 		if n > 90:
 			break
 		if tiradas.has(i):
+			if not qual.begins_with("Bush"):
+				toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
 			continue
 		var caminho := "res://modelos/natureza/%s.gltf" % qual
 		if not ResourceLoader.exists(caminho):
@@ -3127,6 +3125,46 @@ func _limitar_livre(p: Vector3, raio: float) -> Vector3:
 		var dn := d.normalized() * falta
 		p += Vector3(dn.x, 0, dn.y)
 	return p
+
+# toco da árvore cortada (fica até ela nascer de novo)
+var _mat_toco: StandardMaterial3D
+var _mat_corte: StandardMaterial3D
+func toco_livre(pos: Vector3, esc: float) -> Node3D:
+	if _mat_toco == null:
+		_mat_toco = StandardMaterial3D.new()
+		_mat_toco.albedo_texture = load("res://mundo_livre/tex/medieval_wood.jpg")
+		_mat_toco.albedo_color = Color(0.55, 0.4, 0.3)
+		_mat_toco.uv1_scale = Vector3(1.5, 0.6, 1)
+		_mat_toco.roughness = 0.9
+		_mat_corte = StandardMaterial3D.new()
+		_mat_corte.albedo_color = Color(0.86, 0.7, 0.48)
+		_mat_corte.roughness = 0.85
+	var raiz := Node3D.new()
+	add_child(raiz)
+	raiz.position = pos
+	var r := 0.3 * esc
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r * 1.3
+	c.height = 0.55 * esc
+	c.radial_segments = 10
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = _mat_toco
+	mi.position.y = c.height * 0.5
+	raiz.add_child(mi)
+	var tampa := CylinderMesh.new()
+	tampa.top_radius = r * 0.92
+	tampa.bottom_radius = r * 0.92
+	tampa.height = 0.03
+	tampa.radial_segments = 10
+	var mt := MeshInstance3D.new()
+	mt.mesh = tampa
+	mt.material_override = _mat_corte
+	mt.position.y = c.height + 0.005
+	mt.rotation.z = 0.08
+	raiz.add_child(mt)
+	return raiz
 
 func local_livre(p: Vector3) -> Vector3:
 	return p - LIVRE_O

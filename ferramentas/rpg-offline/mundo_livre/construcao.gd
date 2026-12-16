@@ -85,6 +85,10 @@ var contas := {}
 var meta := 0
 var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
 var _meta_brilho := 0.0
+var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
+var estacoes_postas: Array = [] # [{tipo, pos, giro, no, est}]
+var _corte := {} # cortando sozinha pelo botão de ação: {i, feito, total}
+var tocos: Array = []
 
 # ---------------------------------------------------------------- salvar
 
@@ -128,7 +132,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	var pb = salvo.get("pecas_barra", [])
 	if pb is Array and pb.size() == 3:
 		for i in 3:
-			if pecas.TIPOS.has(str(pb[i])):
+			if pecas.TIPOS.has(str(pb[i])) or DL.ESTACOES.has(str(pb[i])):
 				pecas_barra[i] = str(pb[i])
 	slot = clampi(int(salvo.get("slot_barra", 0)), 0, BARRA.size() - 1)
 	arvores_tiradas = salvo.get("arvores_tiradas_d", {})
@@ -137,6 +141,13 @@ func preparar(j, salvo: Dictionary) -> void:
 		contas = ct.duplicate()
 	meta = clampi(int(salvo.get("meta", 0)), 0, METAS.size())
 	_tesouros(salvo.get("tesouros_achados", []))
+	var fn = salvo.get("ferr_nivel", {})
+	if fn is Dictionary:
+		for k in ferr_nivel:
+			ferr_nivel[k] = clampi(int(fn.get(k, 0)), 0, DL.FERR_NIVEIS.size() - 1)
+	for e in salvo.get("estacoes", []):
+		if e is Array and e.size() >= 5 and DL.ESTACOES.has(str(e[0])):
+			_colocar_estacao(str(e[0]), Vector3(float(e[1]), float(e[2]), float(e[3])), float(e[4]))
 	if not salvo.has("meta"):
 		E.aviso("Terras Livres: a barra de 10 espaços fica embaixo. Toque num espaço para pegar a ferramenta, o bloco ou a peça.", Color(0.75, 0.95, 1.0))
 	fonte = jogo.hud.fonte_negrito
@@ -164,6 +175,8 @@ func salvar() -> void:
 		"pecas_barra": pecas_barra,
 		"contas": contas,
 		"meta": meta,
+		"ferr_nivel": ferr_nivel,
+		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro]),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
@@ -258,7 +271,7 @@ func _atualizar_dica() -> void:
 			dica = "Machado: corta árvores e desmonta peças"
 		"peca":
 			var t := peca_do_slot(slot)
-			dica = "%s (%s)  ·  toque de novo para trocar" % [pecas.nome(t), DL.texto_custo(DL.CUSTO.get(t, {}))]
+			dica = "%s (%s)  ·  toque de novo para trocar" % [nome_peca(t), DL.texto_custo(_custo(t))]
 		_:
 			dica = "Bloco de %s: cada toque em Atacar põe um" % DL.nome_item(it.substr(6)).to_lower()
 
@@ -271,6 +284,18 @@ func usar_mao() -> bool:
 		return false
 	if _monstro_na_frente():
 		return false
+	# de frente para uma árvore (perto): corta a árvore, não o chão (André 2026-12-16)
+	if it in ["picareta", "pa", "machado"]:
+		var arv = null
+		# a mesma árvore que já estava cortando continua (ela não troca de alvo no meio)
+		if String(_quebra.get("chave", "")).begins_with("arvore:"):
+			arv = _arvore(int(String(_quebra.chave).substr(7)))
+			if arv != null and (arv.no as Node3D).position.distance_to(jogo.heroi.position) > 3.2:
+				arv = null
+		if arv == null:
+			arv = _arvore_na_frente(2.4, false)
+		if arv != null:
+			mira = {"pos": (arv.no as Node3D).position + Vector3(0, 1.0, 0), "normal": Vector3.UP, "peca": null, "arvore": arv.i}
 	if mira.is_empty():
 		return false
 	var agora: float = E.relogio
@@ -320,7 +345,11 @@ func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
 	var chave := ""
 	var total := 0.0
 	var vezes: Dictionary = DL.FERRAMENTA_VEZES.get(ferr, DL.FERRAMENTA_VEZES.mao)
-	if mira.get("peca") != null:
+	var melhor: float = float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
+	if mira.get("estacao") != null:
+		chave = "estacao:%d" % mira.estacao.no.get_instance_id()
+		total = DL.PECA_TEMPO * 1.5 * float(vezes.get("peca", 1.0))
+	elif mira.get("peca") != null:
 		chave = "peca:%d" % mira.peca.no.get_instance_id()
 		total = DL.PECA_TEMPO * float(vezes.get("peca", 1.0))
 	elif int(mira.get("arvore", -1)) >= 0:
@@ -345,8 +374,9 @@ func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
 		total = float(info[1]) * vz
 	else:
 		return
+	total *= melhor
 	if _quebra.get("chave", "") != chave:
-		_quebra = {"chave": chave, "feito": 0.0, "total": maxf(total, 0.05), "peca": mira.get("peca")}
+		_quebra = {"chave": chave, "feito": 0.0, "total": maxf(total, 0.05), "peca": mira.get("peca"), "estacao": mira.get("estacao")}
 	_quebra.feito += dt if not primeiro else 0.12 # toque solto: uma pancada
 	progresso = _quebra.feito / _quebra.total
 	if E.relogio >= _anim_t:
@@ -361,10 +391,16 @@ func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
 func _quebrou() -> void:
 	var chave: String = _quebra.chave
 	var peca = _quebra.get("peca")
+	_quebra_est = _quebra.get("estacao")
 	_quebra = {}
 	progresso = -1.0
 	jogo.som("pegar")
-	if chave.begins_with("peca:"):
+	if chave.begins_with("estacao:"):
+		var est = _quebra_est
+		if est != null and est in estacoes_postas:
+			_dar(DL.CUSTO_ESTACAO.get(est.tipo, {}), est.pos + Vector3(0, 1, 0))
+			_tirar_estacao(est)
+	elif chave.begins_with("peca:"):
 		if peca != null and peca in pecas.pecas:
 			_dar(DL.CUSTO.get(peca.tipo, {}), (peca.no as Node3D).position + Vector3(0, 1, 0))
 			pecas.tirar(peca)
@@ -389,6 +425,8 @@ func _quebrou() -> void:
 			_arvores_soltas(b + Vector3i(0, 1, 0))
 			_ver_tesouro(b)
 	_sujo = true
+
+var _quebra_est = null
 
 func _por_bloco(item: String) -> void:
 	if int(inv.get(item, 0)) <= 0:
@@ -416,6 +454,13 @@ func _por_bloco(item: String) -> void:
 
 func _por_peca() -> void:
 	var t := peca_do_slot(slot)
+	if int(E.s.nivel) < DL.nivel_de(t):
+		E.aviso("%s abre no nível %d" % [nome_peca(t), DL.nivel_de(t)], Color(1, 0.8, 0.6))
+		jogo.som("erro")
+		return
+	if DL.ESTACOES.has(t):
+		_por_estacao(t)
+		return
 	var custo: Dictionary = DL.CUSTO.get(t, {})
 	if not _tem(custo):
 		E.aviso("Falta " + _falta(custo), Color(1, 0.8, 0.6))
@@ -453,6 +498,8 @@ func _lugar_peca(p: Vector3) -> Dictionary:
 	var yaw: float = jogo.cam_yaw + PI
 	var g := wrapf(round(yaw / (PI * 0.5)) * PI * 0.5 + giro_peca, 0.0, TAU)
 	var t := peca_do_slot(slot)
+	if DL.ESTACOES.has(t):
+		return {"pos": Vector3(round(p.x), p.y, round(p.z)), "giro": g, "encaixou": false}
 	var l: Dictionary = pecas.encaixar(t, p, g, true)
 	if not l.encaixou:
 		var q: Vector3 = l.pos
@@ -543,13 +590,13 @@ func _minerio(b: Vector3i) -> void:
 	var fundo: float = terreno.altura_em(b.x, b.z) - b.y
 	var v := float(hash(Vector3i(b.x * 7 + 3, b.y * 13 + 1, b.z * 17 + 5)) % 10000) / 10000.0
 	var id := ""
-	if v < 0.11:
+	if v < 0.16:
 		id = "minerio_cobre"
-	elif v < 0.16 and fundo > 4.0:
+	elif v < 0.24 and fundo > 4.0:
 		id = "minerio_ferro"
-	elif v < 0.175 and fundo > 6.0:
+	elif v < 0.255 and fundo > 6.0:
 		id = "gema_ametista_1"
-	elif v < 0.19:
+	elif v < 0.27:
 		id = "frag_0"
 	if id == "" or not E.dar_item(id, 1):
 		return
@@ -671,16 +718,278 @@ func _arvore(i: int):
 			return a
 	return null
 
+# a árvore estala, inclina devagar, desaba acelerando para longe dela, bate no chão (poeira e baque), fica deitada e
+# afunda; o toco fica no lugar (André 2026-12-16: "as animações das árvores caindo estão horríveis; o Age of Embers já
+# tem uma bem legal, a árvore cai, fica o toquinho lá embaixo"; tempos e som de queda_arvore.gd de lá)
+const CEDE := 0.7
+const TOMBA := 1.6
+const DEITADA := 1.2
 func _tirar_arvore(a: Dictionary) -> void:
 	var no: Node3D = a.no
 	mapa.arvores_livres.erase(a)
 	arvores_tiradas[a.i] = Time.get_unix_time_from_system()
 	for c in no.find_children("*", "StaticBody3D", true, false):
 		c.queue_free()
-	var tw := no.create_tween()
-	tw.tween_property(no, "rotation:z", PI * 0.45, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(no, "scale", Vector3.ONE * 0.01, 0.3)
-	tw.tween_callback(no.queue_free)
+	var pos: Vector3 = no.position
+	if a.arbusto:
+		var tb := no.create_tween()
+		tb.tween_property(no, "scale", Vector3(no.scale.x * 1.2, 0.05, no.scale.z * 1.2), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tb.tween_callback(no.queue_free)
+		jogo._particulas(pos + Vector3(0, 0.5, 0), Color(0.4, 0.6, 0.25), 14, 2.5, 0.6, 0.12)
+		return
+	tocos.append(mapa.toco_livre(pos, no.scale.x))
+	var d: Vector3 = pos - jogo.heroi.position
+	d.y = 0.0
+	d = d.normalized() if d.length() > 0.05 else Vector3(1, 0, 0)
+	var eixo := Vector3.UP.cross(d).normalized()
+	var corte := 0.45 * no.scale.y
+	var piv := Node3D.new()
+	mapa.add_child(piv)
+	piv.position = pos + Vector3(0, corte, 0)
+	no.reparent(piv, true)
+	jogo.som("arvore_range", 1.0)
+	var tw := piv.create_tween()
+	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(5.0 * (1.0 - cos(k * PI)) * 0.5 + sin(k * 40.0) * 0.35 * (1.0 - k))), 0.0, 1.0, CEDE)
+	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(5.0 + 83.0 * k * k * k)), 0.0, 1.0, TOMBA)
+	tw.tween_callback(func():
+		var fim: Vector3 = pos + d * 4.0 * no.scale.y
+		jogo.som("arvore_queda", 1.0)
+		jogo._particulas(fim + Vector3(0, 0.3, 0), Color(0.55, 0.45, 0.32), 24, 3.0, 0.9, 0.25, -2.0, 120.0)
+		jogo._particulas(fim + Vector3(0, 1.0, 0), Color(0.35, 0.6, 0.25), 18, 4.0, 1.2, 0.12)
+		jogo._poeira(pos + d * 2.0, Color(0.6, 0.52, 0.4)))
+	tw.tween_method(func(a2: float): piv.basis = Basis(eixo, a2), deg_to_rad(88.0), deg_to_rad(83.0), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(a2: float): piv.basis = Basis(eixo, a2), deg_to_rad(83.0), deg_to_rad(89.0), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_interval(DEITADA)
+	tw.tween_property(piv, "position:y", piv.position.y - 1.6, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(piv.queue_free)
+
+func _arvore_na_frente(alcance: float, com_arbusto := true):
+	var h: Vector3 = jogo.heroi.position
+	var f := Vector3(sin(jogo.heroi.rotation.y), 0, cos(jogo.heroi.rotation.y))
+	var melhor = null
+	var md := alcance
+	for a in mapa.arvores_livres:
+		if a.arbusto and not com_arbusto:
+			continue
+		var q: Vector3 = (a.no as Node3D).position - h
+		q.y = 0.0
+		var dd := q.length()
+		if dd < md and (dd < 1.2 or f.dot(q / maxf(dd, 0.01)) > 0.2):
+			md = dd
+			melhor = a
+	return melhor
+
+# ---------------------------------------------------------------- botão de ação (o do jogo, no meio embaixo)
+# perto de árvore, arbusto ou porta aparece o botão dizendo o que faz (André 2026-12-16)
+
+func interacao() -> Dictionary:
+	var h: Vector3 = jogo.heroi.position
+	if not _corte.is_empty():
+		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
+	var a = _arvore_na_frente(2.6)
+	if a != null:
+		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
+	for p in pecas.pecas:
+		if p.tipo == "porta" and (p.no as Node3D).position.distance_to(h) < 2.6:
+			return {"tipo": "livre", "texto": "Fechar a porta" if p.aberta else "Abrir a porta", "verbo": "Porta", "icone": "", "porta": p}
+	return {}
+
+func agir(i: Dictionary) -> void:
+	if i.get("parar", false):
+		_corte = {}
+		return
+	if i.has("porta"):
+		pecas.alternar_porta(i.porta)
+		jogo.som("clique")
+		return
+	if i.has("arvore"):
+		var a: Dictionary = i.arvore
+		var ferr := item_do_slot(slot)
+		var vezes: Dictionary = DL.FERRAMENTA_VEZES.get(ferr, DL.FERRAMENTA_VEZES.mao)
+		var total: float = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0)) * float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
+		_corte = {"a": a, "feito": 0.0, "total": total}
+		jogo._virar((a.no as Node3D).position)
+
+func _cortar_passo(dt: float) -> void:
+	if _corte.is_empty():
+		return
+	var a: Dictionary = _corte.a
+	if not (a in mapa.arvores_livres) or jogo.mover.length() > 0.2 or (a.no as Node3D).position.distance_to(jogo.heroi.position) > 3.4:
+		_corte = {}
+		return
+	_corte.feito += dt
+	if E.relogio >= _anim_t:
+		_anim_t = E.relogio + 0.6
+		_acao_nossa_ate = E.relogio + 0.6
+		jogo._virar((a.no as Node3D).position)
+		jogo.heroi.acao("minerar", 0.55, 1.5, 0.08, 0.2)
+		jogo.som("cortar")
+		jogo._particulas((a.no as Node3D).position + Vector3(0, 1.0, 0), Color(0.6, 0.42, 0.25), 6, 2.0, 0.4, 0.08)
+	if _corte.feito >= _corte.total:
+		_corte = {}
+		jogo.som("pegar")
+		_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA, (a.no as Node3D).position + Vector3(0, 1.5, 0))
+		if not a.arbusto:
+			_contar("arvores")
+		_tirar_arvore(a)
+
+# ---------------------------------------------------------------- estações (baú, bancada, forja, alquimia)
+
+func nome_peca(t: String) -> String:
+	return String(DL.ESTACOES[t][0]) if DL.ESTACOES.has(t) else pecas.nome(t)
+
+func _custo(t: String) -> Dictionary:
+	return DL.CUSTO_ESTACAO.get(t, {}) if DL.ESTACOES.has(t) else DL.CUSTO.get(t, {})
+
+var _fantasmas := {}
+func _malha_fantasma(t: String) -> Mesh:
+	if not DL.ESTACOES.has(t):
+		return pecas.malha(t)
+	if not _fantasmas.has(t):
+		var b := BoxMesh.new()
+		var meia: Vector3 = DL.ESTACOES[t][3]
+		b.size = meia * 2.0
+		var st := SurfaceTool.new()
+		st.append_from(b, 0, Transform3D(Basis(), Vector3(0, meia.y, 0)))
+		_fantasmas[t] = st.commit()
+	return _fantasmas[t]
+
+func _por_estacao(t: String) -> void:
+	var custo := _custo(t)
+	if not _tem(custo):
+		E.aviso("Falta " + _falta(custo), Color(1, 0.8, 0.6))
+		jogo.som("erro")
+		return
+	var lugar := _lugar_peca(mira.pos)
+	for e in estacoes_postas:
+		if e.pos.distance_to(lugar.pos) < 1.2:
+			E.aviso("Já tem uma estação aí", Color(1, 0.8, 0.6))
+			return
+	_colocar_estacao(t, lugar.pos, lugar.giro)
+	_gastar(custo)
+	_golpe_anim()
+	jogo.som("bau" if t == "bau" else "forja" if t == "forja" else "passo_madeira0")
+	jogo._particulas(lugar.pos + Vector3(0, 0.6, 0), Color(1, 0.85, 0.45), 16, 2.5, 0.6, 0.14)
+	E.aviso("%s pronta: chegue perto e use o botão de ação" % nome_peca(t), Color(0.75, 1.0, 0.6))
+	_contar("estacoes")
+	_sujo = true
+
+func _colocar_estacao(t: String, pos: Vector3, giro: float) -> void:
+	var info: Array = DL.ESTACOES[t]
+	var no: Node3D = mapa.por(String(info[1]), pos, giro, float(info[2]))
+	var corpo := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	var meia: Vector3 = info[3]
+	bx.size = meia * 2.0
+	cs.shape = bx
+	cs.position = Vector3(0, meia.y, 0)
+	corpo.add_child(cs)
+	corpo.position = pos
+	corpo.rotation.y = giro
+	corpo.set_meta("estacao_livre", t)
+	mapa.add_child(corpo)
+	var id := "bancada_livre" if t == "bancada" else t
+	var est := {"id": id, "nome": String(info[0]), "pos": pos}
+	mapa.estacoes.append(est)
+	estacoes_postas.append({"tipo": t, "pos": pos, "giro": giro, "no": no, "corpo": corpo, "est": est})
+
+func _tirar_estacao(e: Dictionary) -> void:
+	estacoes_postas.erase(e)
+	mapa.estacoes.erase(e.est)
+	if is_instance_valid(e.no):
+		e.no.queue_free()
+	if is_instance_valid(e.corpo):
+		e.corpo.queue_free()
+
+# bancada: picareta, pá e machado melhores (barras da forja + madeira)
+func abrir_bancada() -> void:
+	fechar_janela()
+	jogo.mover = Vector2.ZERO
+	var v: Vector2 = tela.get_viewport_rect().size
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.45)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	camada.add_child(fundo)
+	janela = fundo
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", _caixa(Color(0.16, 0.115, 0.075, 0.97), TOM, 3))
+	p.size = Vector2(minf(980, v.x - 40), minf(520, v.y - 30))
+	p.position = (v - p.size) * 0.5
+	fundo.add_child(p)
+	var tema := Theme.new()
+	tema.default_font = fonte
+	p.theme = tema
+	var tt := _rotulo("Bancada: ferramentas melhores cavam e cortam mais rápido", 24, TOM)
+	tt.position = Vector2(20, 12)
+	p.add_child(tt)
+	var sub := _rotulo("Barras saem da Forja (Fundir: 3 minérios viram 1 barra). Você tem: %d barras de cobre, %d de ferro, %d madeira." % [E.qtd("barra_cobre"), E.qtd("barra_ferro"), int(inv.madeira)], 16, Color(0.85, 0.95, 0.75))
+	sub.position = Vector2(22, 48)
+	p.add_child(sub)
+	var fechar := _botao("Fechar", Vector2(118, 46))
+	fechar.position = Vector2(p.size.x - 136, 12)
+	fechar.pressed.connect(fechar_janela)
+	p.add_child(fechar)
+	var x := 20.0
+	var larg := (p.size.x - 40.0 - 2 * 12.0) / 3.0
+	for f in ["picareta", "pa", "machado"]:
+		var nv := int(ferr_nivel[f])
+		var card := Panel.new()
+		card.add_theme_stylebox_override("panel", _caixa(Color(0.13, 0.095, 0.065, 0.9), TOM))
+		card.position = Vector2(x, 86)
+		card.size = Vector2(larg, p.size.y - 106)
+		p.add_child(card)
+		var ic := TextureRect.new()
+		ic.texture = tex(f)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.position = Vector2((larg - 120) * 0.5, 10)
+		ic.size = Vector2(120, 120)
+		card.add_child(ic)
+		var nome: String = {"picareta": "Picareta", "pa": "Pá", "machado": "Machado"}[f] + " " + String(DL.FERR_NIVEIS[nv][0])
+		var nl := _rotulo(nome, 21, Color(1, 0.94, 0.82))
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.position = Vector2(0, 140)
+		nl.size = Vector2(larg, 30)
+		card.add_child(nl)
+		if nv + 1 < DL.FERR_NIVEIS.size():
+			var prox: Array = DL.FERR_NIVEIS[nv + 1]
+			var pede_b := 2
+			var tem_b: bool = E.qtd(String(prox[1])) >= pede_b and int(inv.madeira) >= int(prox[2])
+			var cl := _rotulo("Fazer %s:\n%d %s e %d madeira\n%d%% mais rápida" % [String(prox[0]), pede_b, String(D.ITENS[prox[1]].nome), int(prox[2]), int(round((1.0 - float(prox[3]) / float(DL.FERR_NIVEIS[nv][3])) * 100))], 16, Color(0.75, 1.0, 0.6) if tem_b else Color(1, 0.6, 0.5))
+			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cl.position = Vector2(0, 176)
+			cl.size = Vector2(larg, 80)
+			card.add_child(cl)
+			var b := _botao("Fazer", Vector2(larg - 40, 50))
+			b.position = Vector2(20, card.size.y - 66)
+			b.disabled = not tem_b
+			b.pressed.connect(_melhorar.bind(f))
+			card.add_child(b)
+		else:
+			var cl2 := _rotulo("A melhor que existe", 17, Color(1, 0.85, 0.45))
+			cl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cl2.position = Vector2(0, 180)
+			cl2.size = Vector2(larg, 30)
+			card.add_child(cl2)
+		x += larg + 12.0
+
+func _melhorar(f: String) -> void:
+	var nv := int(ferr_nivel[f])
+	if nv + 1 >= DL.FERR_NIVEIS.size():
+		return
+	var prox: Array = DL.FERR_NIVEIS[nv + 1]
+	if not E.gastar({String(prox[1]): 2}):
+		return
+	inv.madeira = int(inv.madeira) - int(prox[2])
+	ferr_nivel[f] = nv + 1
+	_sujo = true
+	jogo.som("forja")
+	jogo.som("nivel", 1.3)
+	E.aviso("Agora a %s é %s" % [{"picareta": "picareta", "pa": "pá", "machado": "machado"}[f], String(prox[0])], Color(1, 0.85, 0.45))
+	_contar("ferramentas")
+	abrir_bancada()
 
 func _arvores_soltas(p: Vector3i) -> void:
 	var w: Vector3 = Vector3(p) + mapa.LIVRE_O
@@ -710,9 +1019,13 @@ func ler_mira(p: Vector2) -> Dictionary:
 	if pos.distance_to(jogo.heroi.position + Vector3(0, 0.9, 0)) > ALCANCE:
 		return {}
 	var n: Vector3 = r.normal
-	var m := {"pos": pos, "normal": n, "peca": pecas.peca_de(r.collider), "arvore": -1}
+	var m := {"pos": pos, "normal": n, "peca": pecas.peca_de(r.collider), "arvore": -1, "estacao": null}
 	if r.collider and r.collider.has_meta("arvore"):
 		m.arvore = int(r.collider.get_meta("arvore"))
+	if r.collider and r.collider.has_meta("estacao_livre"):
+		for e in estacoes_postas:
+			if e.corpo == r.collider:
+				m.estacao = e
 	var lp: Vector3 = mapa.local_livre(pos)
 	if r.collider and r.collider.has_meta("terreno"):
 		var b := Vector3i((lp - n * 0.35).round())
@@ -727,6 +1040,18 @@ func ler_mira(p: Vector2) -> Dictionary:
 			b = melhor
 		m["bloco"] = b
 	var l := Vector3i((lp + n * 0.55).round())
+	if m.has("bloco"):
+		# o bloco novo vai colado na face que a mira tocou (em cima, do lado), nunca na diagonal
+		var ax := n.abs()
+		var oe := Vector3i.ZERO
+		if ax.y >= ax.x and ax.y >= ax.z:
+			oe.y = 1 if n.y > 0.0 else -1
+		elif ax.x >= ax.z:
+			oe.x = 1 if n.x > 0.0 else -1
+		else:
+			oe.z = 1 if n.z > 0.0 else -1
+		if not terreno.solido(m.bloco + oe):
+			l = m.bloco + oe
 	if terreno.solido(l):
 		for o3 in terreno.VIZ6:
 			var q3: Vector3i = l + o3
@@ -751,6 +1076,7 @@ func _process(dt: float) -> void:
 	_mostrar_mira(it)
 	_mostrar_ferramenta(it)
 	terreno.foco = mapa.local_livre(jogo.heroi.position)
+	_cortar_passo(dt)
 	_desenterrar()
 	_salvar_t += dt
 	if _salvar_t > 30.0:
@@ -865,7 +1191,7 @@ func _mostrar_mira(it: String) -> void:
 				if fantasma:
 					fantasma.queue_free()
 				fantasma = MeshInstance3D.new()
-				fantasma.mesh = pecas.malha(t)
+				fantasma.mesh = _malha_fantasma(t)
 				fantasma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mapa.add_child(fantasma)
 				_fantasma_tipo = t
@@ -873,7 +1199,7 @@ func _mostrar_mira(it: String) -> void:
 			fantasma.visible = true
 			fantasma.global_position = lugar.pos
 			fantasma.rotation = Vector3(0, lugar.giro, 0)
-			var ok: bool = _tem(DL.CUSTO.get(t, {})) and not pecas.repetida(t, lugar.pos, lugar.giro)
+			var ok: bool = _tem(_custo(t)) and int(E.s.nivel) >= DL.nivel_de(t) and (DL.ESTACOES.has(t) or not pecas.repetida(t, lugar.pos, lugar.giro))
 			fantasma.material_override = mat_ok if ok else mat_nao
 		"bloco_terra", "bloco_pedra", "bloco_areia":
 			if mira.has("lugar"):
@@ -972,7 +1298,7 @@ func _desenhar() -> void:
 				n = str(inv.areia)
 				vazio = int(inv.areia) <= 0
 			"peca":
-				vazio = not _tem(DL.CUSTO.get(peca_do_slot(i), {}))
+				vazio = not _tem(_custo(peca_do_slot(i))) or int(E.s.nivel) < DL.nivel_de(peca_do_slot(i))
 		if tx:
 			var m := 6.0
 			tela.draw_texture_rect(tx, Rect2(r.position + Vector2(m, m), r.size - Vector2(m, m) * 2), false, Color(1, 1, 1, 0.45) if vazio and not ativo else Color.WHITE)
@@ -1039,17 +1365,22 @@ func abrir_construir(peca_slot := -1) -> void:
 	fechar.position = Vector2(p.size.x - 136, 12)
 	fechar.pressed.connect(fechar_janela)
 	p.add_child(fechar)
-	var col := 7
-	var esp := 8.0
+	var col := 8
+	var esp := 7.0
 	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col
 	var alt := (p.size.y - 92.0 - 6.0 - esp * 2) / 3.0
 	var i := 0
-	for t in pecas.TIPOS:
-		var custo: Dictionary = DL.CUSTO.get(t, {})
+	var todos: Array = pecas.TIPOS.keys() + DL.ESTACOES.keys()
+	for t in todos:
+		var custo := _custo(t)
+		var nv_t := DL.nivel_de(t)
+		var travada: bool = int(E.s.nivel) < nv_t
 		var b := _botao("", Vector2(larg, alt))
 		b.position = Vector2(20 + (i % col) * (larg + esp), 84 + (i / col) * (alt + esp))
 		if t == pecas_barra[_escolhendo_peca]:
 			b.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
+		elif DL.ESTACOES.has(t):
+			b.add_theme_stylebox_override("normal", _caixa(Color(0.1, 0.12, 0.16, 0.92), Color(0.55, 0.75, 1.0)))
 		p.add_child(b)
 		var ic := TextureRect.new()
 		ic.texture = tex(t)
@@ -1059,23 +1390,33 @@ func abrir_construir(peca_slot := -1) -> void:
 		var lado := minf(larg - 16, alt - 50)
 		ic.position = Vector2((larg - lado) * 0.5, 6)
 		ic.size = Vector2(lado, lado)
+		if travada:
+			ic.modulate = Color(0.35, 0.33, 0.3)
 		b.add_child(ic)
-		var nm := _rotulo(pecas.nome(t), 15, Color(1, 0.94, 0.82))
+		var nm := _rotulo(nome_peca(t), 15, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		nm.position = Vector2(2, alt - 44)
 		nm.size = Vector2(larg - 4, 22)
 		b.add_child(nm)
-		var c := _rotulo(DL.texto_custo(custo), 13, Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45))
+		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 13, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.clip_text = true
 		c.position = Vector2(2, alt - 23)
 		c.size = Vector2(larg - 4, 20)
 		b.add_child(c)
+		if travada:
+			var cad := _rotulo("Nv %d" % nv_t, 18, Color(1, 0.8, 0.45))
+			cad.position = Vector2(8, 4)
+			b.add_child(cad)
 		b.pressed.connect(_escolheu_peca.bind(t))
 		i += 1
 
 func _escolheu_peca(t: String) -> void:
+	if int(E.s.nivel) < DL.nivel_de(t):
+		E.aviso("%s abre no nível %d" % [nome_peca(t), DL.nivel_de(t)], Color(1, 0.8, 0.6))
+		jogo.som("erro")
+		return
 	pecas_barra[_escolhendo_peca] = t
 	slot = BARRA.find("peca%d" % _escolhendo_peca)
 	_fantasma_tipo = ""
@@ -1113,7 +1454,7 @@ func _botao(t: String, tam: Vector2) -> Button:
 
 # quadro das metas do construtor (embaixo da missão do jogo)
 func _painel_meta() -> void:
-	var r := Rect2(10, 226, 330, 66)
+	var r := Rect2(10, 146, 330, 66)
 	_meta_brilho = maxf(0.0, _meta_brilho - get_process_delta_time())
 	tela.draw_style_box(_caixa(Color(0.13, 0.095, 0.065, 0.82), TOM.lerp(Color(1, 0.95, 0.6), clampf(_meta_brilho, 0.0, 1.0))), r)
 	if _meta_brilho > 0.0:

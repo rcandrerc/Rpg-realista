@@ -2050,7 +2050,7 @@ func _aplicar_visual() -> void:
 	refazer()
 
 # ================= mapa =================
-const ICONE_MAPA := {"alquimia": "pocao", "bancada": "passe_caverna", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
+const ICONE_MAPA := {"alquimia": "pocao", "bancada": "passe_caverna", "bancada_livre": "barra_ferro", "bau": "couro", "cacadas": "tomo", "corrida": "hab/cavalo", "desafio": "hab/golpe_fatal",
 	"forja": "barra_ferro", "horta": "semente", "loja": "passe_forja", "masmorra": "passe_velados", "pesca": "lambari", "portal": "passe_cristal", "roda": "hab/ciclone", "tesouro": "reliquia_epica"}
 var _mapa_tx := {}
 func _tex_mapa(id: String) -> Texture2D:
@@ -2397,13 +2397,6 @@ func _j_menu() -> void:
 		jogo.aplicar_graficos()
 		E.aviso("Gráficos mudados. Vale por completo ao trocar de lugar.")
 		refazer()))
-	if jogo.lugar != "vila":
-		g.add_child(_tile("passe_rio", "Voltar para a Vila", "", func():
-			fechar()
-			jogo.ir_com_cortina("vila", 0)))
-	g.add_child(_tile("lenha", "Terras Livres", "cavar e construir", func():
-		fechar()
-		jogo.ir_terras_livres()))
 	g.add_child(_tile("cristal", "Modo foto", "esconde a tela", func():
 		fechar()
 		jogo.modo_foto(true)))
@@ -2417,7 +2410,7 @@ func _j_menu() -> void:
 		E.salvar()
 		fechar()
 		jogo.titulo = true
-		jogo.ir_para("vila", 0, 1)
+		jogo.ir_para("livre", 0, 1)
 		jogo.heroi.visible = false
 		jogo.cam_dist = 16.0
 		abrir_titulo(), Color(0.85, 0.5, 0.4)))

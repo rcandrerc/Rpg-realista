@@ -36,6 +36,13 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   normal. Save `user://terras_livres.save` versão 3 (lê as anteriores; as peças antigas andam para o novo centro).
 - Metas do construtor (`construcao.gd` METAS, contas no save), minério da pedra funda (sorteio fixo por bloco, só rocha
   natural: pôr e quebrar não rende) e 6 tesouros enterrados com brilho (`_tesouros`), prêmios na mochila e no ouro do jogo.
+- Desde 2026-12-16 à tarde o jogo é só a ilha (André: "quero apagar o jogo todo e deixar a gente começando só nessa
+  ilha, tipo Minecraft, sobrevivência"; remoção pedida por ele): título, Continuar e renascer vão para `ir_para("livre")`,
+  o Menu não leva mais à vila nem a outros mundos e a ilha não tem portal. O código da vila, mundos, loja, masmorras e
+  arena continua nos arquivos (e no histórico do git), só que nada leva até lá. Progressão por nível
+  (`dados_livres.gd` NIVEL_PECA), estações (Baú, Bancada, Forja e Alquimia, modelos Quaternius da vila de antes;
+  Forja e Alquimia abrem as janelas do jogo), botão de ação para árvore, arbusto e porta, queda da árvore com toco
+  (tempos e sons do `queda_arvore.gd` do Age of Embers).
 - A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
   `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 
