@@ -426,7 +426,7 @@ void light() {
 	float l = smoothstep(-0.08, 0.14, nl) * mix(1.0, ATTENUATION, 0.75) * mix(0.72, 1.0, smoothstep(0.1, 0.9, nl));
 	vec3 tom = mix(vec3(0.6, 0.56, 0.72), vec3(1.0), l);
 	DIFFUSE_LIGHT += LIGHT_COLOR * tom / PI;
-	// anel de luz: os fios descem (o "para cima" do mundo visto da câmera, deitado na superfície)
+	// anel de luz: os fios descem (o eixo de cima do mundo visto da câmera, deitado na superfície)
 	vec3 cima = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 fio = normalize(cima - NORMAL * dot(NORMAL, cima) + vec3(1e-4));
 	vec3 meio = normalize(LIGHT + VIEW);
