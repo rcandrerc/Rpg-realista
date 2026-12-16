@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Caixote da praia: de tempos em tempos o mar traz um caixote com ouro e itens. Siga a luz dourada (e o quadradinho no mapa).",
 		"Placa (nível 2): ponha onde quiser e escreva o nome do lugar.",
 		"Porteira de madeira (nível 3): abre e fecha pelo botão de ação, boa para o curral.",
 		"Tarefas do dia (Menu): três pedidos que trocam todo dia, com ouro, experiência e poção; os três juntos dão uma ametista.",

@@ -807,6 +807,17 @@ func _minimapa() -> void:
 			if r.has_point(q):
 				draw_circle(q, 3.6, Color(0.05, 0.04, 0.02, 0.7))
 				draw_circle(q, 2.5, Color(0.95, 0.85, 0.3) if rr.tipo == "mineracao" else (Color(0.6, 1.0, 0.5) if rr.tipo == "colheita" else Color(0.6, 0.4, 0.25)))
+	# caixote da praia (Terras Livres): quadradinho dourado, na borda se estiver longe
+	if jogo.construcao != null and not jogo.construcao.caixote_praia.is_empty():
+		var qx: Vector2 = para_tela.call(jogo.construcao.caixote_praia.pos)
+		var cx := r.get_center()
+		if not r.grow(-8).has_point(qx):
+			var dx := (qx - cx)
+			var kx: float = min((r.size.x * 0.5 - 8) / max(abs(dx.x), 0.01), (r.size.y * 0.5 - 8) / max(abs(dx.y), 0.01))
+			qx = cx + dx * kx
+		var px := 5.0 + 1.5 * sin(E.relogio * 5.0)
+		draw_rect(Rect2(qx - Vector2(px, px), Vector2(px, px) * 2.0), Color(0.12, 0.08, 0.03, 0.95))
+		draw_rect(Rect2(qx - Vector2(px - 1.5, px - 1.5), Vector2(px - 1.5, px - 1.5) * 2.0), Color(1.0, 0.8, 0.3))
 	# horda: ponto vermelho pulsando (na borda se estiver longe)
 	if not jogo.horda.is_empty():
 		var qh: Vector2 = para_tela.call(jogo.horda.pos)

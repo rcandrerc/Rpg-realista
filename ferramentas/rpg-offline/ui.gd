@@ -2205,6 +2205,12 @@ func _j_mapa() -> void:
 				marca.draw_arc(qb, 9, 0, TAU, 20, Color(0.75, 0.85, 1.0), 2.0)
 				marca.draw_string_outline(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
 				marca.draw_string(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.9, 1.0))
+			if not jogo.construcao.caixote_praia.is_empty():
+				var qx: Vector2 = o + uvz.call(jogo.construcao.caixote_praia.pos) * lado
+				marca.draw_rect(Rect2(qx - Vector2(8, 8), Vector2(16, 16)), Color(0.12, 0.08, 0.03, 0.95))
+				marca.draw_rect(Rect2(qx - Vector2(6, 6), Vector2(12, 12)), Color(1.0, 0.8, 0.3))
+				marca.draw_string_outline(fn_l, qx + Vector2(-24, -14), "Caixote", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
+				marca.draw_string(fn_l, qx + Vector2(-24, -14), "Caixote", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.45))
 			for ce in jogo.construcao.estacoes_postas:
 				if ce.tipo == "cama":
 					var qc: Vector2 = o + uvz.call(ce.pos) * lado
@@ -2745,7 +2751,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Bichos": "ovo", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Bichos": "ovo", "Caixote da praia": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2768,6 +2774,7 @@ const GUIA_ILHA := [
 	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. A galinha bota ovo e a vaca dá leite: viram omelete e mingau na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
 	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
 	["Bichos", "Ovelha dá palha, galinha bota ovo e vaca dá leite (botão de ação perto deles). Três carinhos e o bicho vira amigo: use Chamar e ele segue você. Perto do lugar que quiser, use Deixar aqui e ele passa a morar ali, bom para montar um curral com corrimão e uma porteira (nível 3) que abre e fecha."],
+	["Caixote da praia", "De tempos em tempos o mar traz um caixote para a praia, com uma luz dourada que se vê de longe. No mapa aparece como um quadradinho dourado. Abra pelo botão de ação: tem ouro, material e um item."],
 	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama."],
 ]

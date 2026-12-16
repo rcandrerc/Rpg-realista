@@ -69,6 +69,7 @@ const TAREFAS := [
 	["ovos", "Pegue %d ovos ou baldes de leite", 2, 3, 1, "ovo"],
 	["colheitas", "Colha %d canteiros", 1, 2, 4, "semente"],
 	["noites", "Durma %d noite na sua cama", 1, 1, 3, "tomo"],
+	["caixotes", "Abra %d caixote da praia", 1, 1, 1, "lenha"],
 ]
 # ordem das metas antes da fogueira, da pesca e do canteiro (save velho guardava só o número)
 const METAS_V1 := ["cavar", "arvore", "por", "piso", "parede", "telhado", "porta", "pedra", "minerio", "monstro", "ponte", "tesouro", "tesouros"]
@@ -113,6 +114,9 @@ var _escolhendo_peca := -1
 var contas := {}
 var meta := 0
 var tarefas := {"dia": "", "lista": []}
+# caixote que o mar traz para a praia de tempos em tempos (luz dourada até ela abrir)
+var caixote_praia := {}
+var _prox_caixote := 0.0
 var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
 var _meta_brilho := 0.0
 var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
@@ -731,6 +735,77 @@ func _contar(k: String, n := 1) -> void:
 		meta += 1
 		_meta_brilho = 2.5
 
+func _caixote_tick() -> void:
+	var agora := Time.get_unix_time_from_system()
+	if _prox_caixote == 0.0:
+		_prox_caixote = agora + 60.0 # o primeiro chega um minuto depois de entrar
+	if not caixote_praia.is_empty() or agora < _prox_caixote:
+		return
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	for k in 300:
+		var x := r.randf_range(4.0, terreno.LX - 4.0)
+		var z := r.randf_range(4.0, terreno.LZ - 4.0)
+		var hh: float = terreno.altura_em(x, z)
+		if hh < terreno.AGUA + 0.25 or hh > terreno.AGUA + 1.3 or terreno.oco_embaixo(x, z):
+			continue
+		var pos: Vector3 = Vector3(x, 0, z) + mapa.LIVRE_O
+		pos.y = mapa.chao(pos + Vector3(0, 3, 0))
+		if pos.distance_to(jogo.heroi.position) < 12.0:
+			continue
+		_por_caixote(pos)
+		E.aviso("O mar trouxe um caixote para a praia. Siga a luz dourada!", Color(1, 0.85, 0.45))
+		jogo.som("moedas", 0.8)
+		return
+	_prox_caixote = agora + 60.0
+
+func _por_caixote(pos: Vector3) -> void:
+	var no: Node3D = mapa.por("res://modelos/props/Crate_Wooden.gltf", pos + Vector3(0, -0.12, 0), randf() * TAU, 0.85)
+	no.rotation.z = 0.18
+	var raio := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.05
+	cm.bottom_radius = 0.22
+	cm.height = 16.0
+	cm.radial_segments = 10
+	raio.mesh = cm
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.albedo_color = Color(1.0, 0.62, 0.12, 0.5)
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	raio.material_override = mt
+	raio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raio.position = pos + Vector3(0, 8.0, 0)
+	mapa.add_child(raio)
+	caixote_praia = {"pos": pos, "no": no, "raio": raio}
+
+func _abrir_caixote() -> void:
+	if caixote_praia.is_empty():
+		return
+	var pos: Vector3 = caixote_praia.pos
+	jogo._virar(pos)
+	_golpe_anim()
+	var nv := int(E.s.nivel)
+	var ouro := int(25.0 * (1.0 + nv * 0.05))
+	E.s.ouro = int(E.s.ouro) + ouro
+	var opcoes := [{"madeira": 6}, {"palha": 4}, {"semente": 2}, {"muda": 1}, {"pedra": 6}]
+	opcoes.shuffle()
+	_dar(opcoes[0], pos + Vector3(0, 0.8, 0))
+	var jogo_itens := [["pocao_vida", 2], ["peixe_lambari", 2], ["minerio_ferro", 2], ["minerio_cobre", 3], ["ovo", 2], ["frag_0", 2]]
+	var it: Array = jogo_itens.pick_random()
+	_mochila(String(it[0]), int(it[1]), pos + Vector3(0, 1.2, 0))
+	jogo._numero(pos + Vector3(0, 1.6, 0), "+%d ouro" % ouro, Color(1, 0.85, 0.35), 1.1)
+	jogo._particulas(pos + Vector3(0, 0.6, 0), Color(1, 0.85, 0.4), 22, 3.0, 0.8, 0.12)
+	jogo.som("moedas")
+	for k in ["no", "raio"]:
+		if is_instance_valid(caixote_praia[k]):
+			caixote_praia[k].queue_free()
+	caixote_praia = {}
+	_prox_caixote = Time.get_unix_time_from_system() + 480.0 # outro em 8 minutos
+	_contar("caixotes")
+
 func tarefas_do_dia() -> Array:
 	var hoje := Time.get_date_string_from_system()
 	if String(tarefas.get("dia", "")) != hoje:
@@ -1020,6 +1095,8 @@ func interacao() -> Dictionary:
 	var h: Vector3 = jogo.heroi.position
 	if not _corte.is_empty():
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
+	if not caixote_praia.is_empty() and Vector2(caixote_praia.pos.x - h.x, caixote_praia.pos.z - h.z).length() < 2.2:
+		return {"tipo": "livre", "texto": "Abrir o caixote da praia", "verbo": "Abrir", "icone": "lenha", "caixote": true}
 	var a = _arvore_na_frente(2.6)
 	# bicho do lado ganha da pedra ou da árvore mais longe (senão o bicho perto de pedra nunca recebe carinho)
 	var bicho_perto = null
@@ -1107,6 +1184,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("cama"):
 		_deitar(i.cama)
+		return
+	if i.has("caixote"):
+		_abrir_caixote()
 		return
 	if i.has("placa"):
 		jogo.ui.abrir("placa", {"e": i.placa})
@@ -2077,6 +2157,7 @@ func _process(dt: float) -> void:
 		_ver_nivel()
 		_renascer_arvores()
 		_noite_tick()
+		_caixote_tick()
 	_escuro_caverna(dt)
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
