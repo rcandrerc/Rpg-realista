@@ -1210,6 +1210,60 @@ func _dar_presente(quem: String, id: String) -> void:
 	E.salvar()
 	abrir("morador", {"quem": quem, "fala": fala})
 
+func _j_tarefas() -> void:
+	var v := _painel("Tarefas do dia", 940.0, 520.0)
+	var c = jogo.construcao
+	v.add_child(_rotulo("Três pedidos que trocam todo dia. Cada um dá ouro, experiência e uma poção; os três juntos dão uma ametista.", 18, Color(0.85, 0.95, 0.75)))
+	var l: Array = c.tarefas_do_dia()
+	for i in l.size():
+		var t: Dictionary = l[i]
+		var feito: int = c.tarefa_feito(t)
+		var pronto: bool = feito >= int(t.n)
+		var cx := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.16, 0.22, 0.12, 0.95) if pronto and not bool(t.pego) else Color(0.12, 0.11, 0.1, 0.9)
+		sb.border_color = Color(0.55, 1.0, 0.55) if pronto and not bool(t.pego) else Color(0.4, 0.35, 0.25)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 6
+		sb.content_margin_bottom = 6
+		cx.add_theme_stylebox_override("panel", sb)
+		v.add_child(cx)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 16)
+		cx.add_child(h)
+		var ic := TextureRect.new()
+		var arq := "res://icones/%s.png" % String(t.get("ic", "tomo"))
+		ic.texture = load(arq) if ResourceLoader.exists(arq) else null
+		ic.custom_minimum_size = Vector2(72, 72)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h.add_child(ic)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_child(col)
+		col.add_child(_rotulo(String(t.txt), 22, Color(0.6, 0.6, 0.6) if bool(t.pego) else TEXTO))
+		var barra := ProgressBar.new()
+		barra.max_value = int(t.n)
+		barra.value = feito
+		barra.show_percentage = false
+		barra.custom_minimum_size = Vector2(0, 14)
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.45, 0.85, 0.4)
+		fb.set_corner_radius_all(6)
+		barra.add_theme_stylebox_override("fill", fb)
+		col.add_child(barra)
+		col.add_child(_rotulo("%d de %d" % [feito, int(t.n)], 16, Color(0.8, 0.75, 0.65)))
+		var b := _botao("Pego" if bool(t.pego) else ("Pegar prêmio" if pronto else "Fazendo"), func():
+			if c.pegar_tarefa(i):
+				refazer(), pronto and not bool(t.pego))
+		b.custom_minimum_size = Vector2(200, 60)
+		h.add_child(b)
+	v.add_child(_rotulo("Novas tarefas amanhã.", 16, Color(0.6, 0.85, 0.6)))
+
 func _j_diario() -> void:
 	var v := _painel("Prêmio do dia", 1000.0, 430.0)
 	var pego: Array = dados.get("pego", [])
@@ -2428,6 +2482,8 @@ func _j_menu() -> void:
 	var g := _grade_simples(v, 5)
 	if jogo and jogo.lugar == "livre": # na ilha só sobrou o prêmio diário (André 2026-12-16)
 		g.add_child(_tile("tomo", "Prêmio do dia", "", func(): abrir("diario")))
+		var prontas: int = jogo.construcao.tarefas_prontas()
+		g.add_child(_tile("lenha", "Tarefas do dia", ("%d pronta%s" % [prontas, "s" if prontas > 1 else ""]) if prontas > 0 else "", func(): abrir("tarefas"), Color(0.55, 1.0, 0.55) if prontas > 0 else Color(1, 0.82, 0.35)))
 	else:
 		g.add_child(_tile("tomo", "Atividades do dia", "", func(): abrir("atividades")))
 	g.add_child(_tile("passe_forja", "Salvar agora", "", func():
@@ -2689,7 +2745,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2711,6 +2767,7 @@ const GUIA_ILHA := [
 	["Minério e cavernas", "Pintas coloridas na pedra são minério: laranja cobre, bege ferro (mais fundo), roxo ametista (bem fundo), verde fragmento. Cavando reto para baixo até o fundo da ilha aparece prata (branca) e, no fundo de tudo, ouro. Para sair do buraco, mire nos seus pés e ponha bloco: ela sobe nele. Só a picareta quebra pedra. O morro de pedra tem duas bocas de caverna com túneis."],
 	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. A galinha bota ovo e a vaca dá leite: viram omelete e mingau na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
 	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
+	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama."],
 ]
 const GUIA_FORA_DA_ILHA := ["Companheiros", "Mercenários", "Golpe do companheiro", "Diário do Explorador", "Aurora boreal", "Roda da Fortuna",

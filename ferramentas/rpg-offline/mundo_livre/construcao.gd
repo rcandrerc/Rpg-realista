@@ -55,6 +55,19 @@ const METAS := [
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
 const TESOUROS := 6
+# tarefas do dia: 3 pedidos pequenos que trocam todo dia [conta, texto, mínimo, máximo, nível, figura de res://icones]
+const TAREFAS := [
+	["arvores", "Corte %d árvores", 3, 6, 1, "lenha"],
+	["peixes", "Pesque %d peixes", 2, 4, 1, "lambari"],
+	["monstros", "Derrote %d monstros", 4, 8, 1, "espada"],
+	["minerios", "Ache %d minérios", 2, 4, 1, "minerio_cobre"],
+	["pedras", "Quebre %d pedras", 6, 10, 1, "pedra"],
+	["postos", "Ponha %d blocos", 10, 20, 1, "pedra"],
+	["cavados", "Cave %d blocos", 10, 20, 1, "pedra"],
+	["ovos", "Pegue %d ovos ou baldes de leite", 2, 3, 1, "ovo"],
+	["colheitas", "Colha %d canteiros", 1, 2, 4, "semente"],
+	["noites", "Durma %d noite na sua cama", 1, 1, 3, "tomo"],
+]
 # ordem das metas antes da fogueira, da pesca e do canteiro (save velho guardava só o número)
 const METAS_V1 := ["cavar", "arvore", "por", "piso", "parede", "telhado", "porta", "pedra", "minerio", "monstro", "ponte", "tesouro", "tesouros"]
 
@@ -97,6 +110,7 @@ var dica := ""
 var _escolhendo_peca := -1
 var contas := {}
 var meta := 0
+var tarefas := {"dia": "", "lista": []}
 var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
 var _meta_brilho := 0.0
 var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
@@ -169,6 +183,9 @@ func preparar(j, salvo: Dictionary) -> void:
 				meta = k
 	# as metas novas que ficaram para trás: as já cumpridas passam sozinhas na próxima conta
 	_tesouros(salvo.get("tesouros_achados", []))
+	var tf = salvo.get("tarefas", {})
+	if tf is Dictionary and tf.get("lista", null) is Array:
+		tarefas = tf
 	var fn = salvo.get("ferr_nivel", {})
 	if fn is Dictionary:
 		for k in ferr_nivel:
@@ -212,6 +229,7 @@ func salvar() -> void:
 		"ferr_nivel": ferr_nivel,
 		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro, e.dado]),
 		"plantadas": plantadas.map(func(pl): return pl.duplicate()),
+		"tarefas": tarefas,
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
@@ -676,6 +694,11 @@ func _cor_item(k: String) -> Color:
 func _contar(k: String, n := 1) -> void:
 	contas[k] = int(contas.get(k, 0)) + n
 	_sujo = true
+	for t in tarefas_do_dia():
+		if String(t.k) == k and not bool(t.get("avisou", false)) and tarefa_feito(t) >= int(t.n):
+			t.avisou = true
+			E.aviso("Tarefa do dia pronta: %s. Pegue o prêmio em Menu > Tarefas do dia" % String(t.txt), Color(0.6, 1.0, 0.6))
+			jogo.som("moedas", 1.3)
 	while meta < METAS.size() and int(contas.get(METAS[meta][2], 0)) >= int(METAS[meta][3]):
 		var m: Array = METAS[meta]
 		var nv := int(E.s.nivel)
@@ -688,6 +711,53 @@ func _contar(k: String, n := 1) -> void:
 		jogo._onda(jogo.heroi.position, 3.0, Color(1, 0.85, 0.3))
 		meta += 1
 		_meta_brilho = 2.5
+
+func tarefas_do_dia() -> Array:
+	var hoje := Time.get_date_string_from_system()
+	if String(tarefas.get("dia", "")) != hoje:
+		var nv := int(E.s.nivel)
+		var pool := TAREFAS.filter(func(t): return nv >= int(t[4]))
+		pool.shuffle()
+		var l := []
+		var usadas := {}
+		for t in pool:
+			if l.size() >= 3:
+				break
+			if String(t[5]) == "pedra" and usadas.has("pedra"): # só uma das de bloco por dia
+				continue
+			usadas[String(t[5])] = true
+			var n := randi_range(int(t[2]), int(t[3]))
+			l.append({"k": t[0], "txt": String(t[1]) % n, "n": n, "base": int(contas.get(t[0], 0)), "pego": false, "avisou": false, "ic": t[5]})
+		tarefas = {"dia": hoje, "lista": l}
+		_sujo = true
+	return tarefas.lista
+
+func tarefa_feito(t: Dictionary) -> int:
+	return clampi(int(contas.get(String(t.k), 0)) - int(t.base), 0, int(t.n))
+
+func tarefas_prontas() -> int:
+	return tarefas_do_dia().filter(func(t): return not bool(t.pego) and tarefa_feito(t) >= int(t.n)).size()
+
+func pegar_tarefa(i: int) -> bool:
+	var l := tarefas_do_dia()
+	if i < 0 or i >= l.size() or bool(l[i].pego) or tarefa_feito(l[i]) < int(l[i].n):
+		return false
+	l[i].pego = true
+	_sujo = true
+	var nv := int(E.s.nivel)
+	var ouro := int(30.0 * (1.0 + nv * 0.05))
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.ganhar_xp(D.xp_monstro(nv) * 3.0)
+	E.dar_item("pocao_vida", 1)
+	jogo.som("moedas")
+	if l.all(func(t): return bool(t.pego)):
+		E.s.ouro = int(E.s.ouro) + ouro * 2
+		E.dar_item("gema_ametista_1", 1)
+		jogo.hud.faixa("TAREFAS DO DIA COMPLETAS!", "+%d ouro e uma ametista. Amanhã tem outras" % (ouro * 2), Color(0.6, 1.0, 0.6))
+		jogo.som("nivel", 1.2)
+	else:
+		E.aviso("+%d ouro, experiência e uma poção de vida" % ouro, Color(1, 0.85, 0.45))
+	return true
 
 func matou(m = null) -> void:
 	_contar("monstros")

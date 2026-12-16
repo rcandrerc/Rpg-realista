@@ -523,7 +523,7 @@ func _draw() -> void:
 			continue
 		if b.has("ret"):
 			var r: Rect2 = b.ret
-			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)) or (b.id == "mochila" and _tem_novo())), r)
+			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)) or (b.id == "mochila" and _tem_novo()) or (b.id == "menu" and jogo.construcao != null and jogo.construcao.tarefas_prontas() > 0)), r)
 			var tx_bar: Texture2D = _ic_barra(String(b.id))
 			if tx_bar != null:
 				draw_texture_rect(tx_bar, Rect2(r.position + Vector2(5, 5), Vector2(r.size.y - 10, r.size.y - 10)), false)
