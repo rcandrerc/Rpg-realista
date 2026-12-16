@@ -1268,6 +1268,264 @@ var _aviso_agua_t := 0.0
 # Velocidade do leme até vel (shared/dados.js ATRACA.vel, abaixo da que o servidor confere).
 func _atracar_auto(dt: float) -> void:
 	var a: Dictionary = veiculo.auto
+	if not a.has("rota"): # na primeira vez: a manobra de navio (proa, curva aberta, ré na vaga); sem caminho livre, o deslize antigo
+		a.rota = _plano_atracar(Vector2(x, z), ry, a.pts[0], a.pts[1], float(a.ry))
+		a.s = 0.0
+		a.k = 0
+	if (a.rota as Array).is_empty():
+		_atracar_deslize(dt)
+		return
+	_atracar_manobra(dt, a)
+
+# Atracar natural (André 2026-12-16: "espero que fique natural", "não fique bagaceira"): o navio só anda para onde a proa
+# aponta (ou de ré), virando no máximo pelo raio de giro _ATR_RAIO, como no leme. Vaga de braço do píer em pente (proa para
+# fora): navega de proa até o lado da vaga, para, dá ré fazendo a curva e entra de ré reto na vaga. Vaga da ponta (de lado
+# no cais): navega de proa até parar 1,8 m ao lado da vaga, no rumo dela, e encosta devagar. Cada pedaço com o casco
+# conferido (terra, cais, outro navio: _navio_em_terra); nenhum caminho livre = o deslize de antes.
+const _ATR_RAIO := 8.0
+const _ATR_PASSO := 0.25
+const _ATR_RE := 1.6 # m/s de ré e encostando
+func _plano_atracar(p0l: Vector2, ry0: float, A0l: Vector2, Bl: Vector2, ryB: float) -> Array:
+	# a conta é no meio do navio (o leme fica na popa: planejando pelo leme, a proa varria 11 m à frente da curva)
+	var lem: float = float(jogo.P.dados.veiculos.navio.get("leme", 0.0))
+	var fB := Vector2(sin(ryB), cos(ryB))
+	var p0: Vector2 = p0l - Vector2(sin(ry0), cos(ry0)) * lem
+	var A0: Vector2 = A0l - fB * lem
+	var B: Vector2 = Bl - fB * lem
+	var fora := A0 - B
+	if fora.length() < 0.5:
+		return []
+	fora = fora.normalized()
+	var n0 := _casco_meio(p0, ry0)
+	var melhor: Array = []
+	var melhor_s := INF
+	if fora.dot(fB) > 0.9: # proa para fora da vaga: entra de ré
+		var u := Vector2(fB.y, -fB.x)
+		# o lado da curva de ré, o raio dela e quanto mais para fora começa a reta de ré: o mais curto que passa livre
+		for s in [1.0, -1.0]:
+			for Rr in [_ATR_RAIO, 6.5]:
+				for mais in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
+					var Q: Vector2 = A0 + fB * mais
+					var Sp: Vector2 = Q + (u * s + fB) * Rr
+					var hs: Vector2 = u * s
+					if _casco_meio(Sp, atan2(hs.x, hs.y)) > 0:
+						continue
+					var re: Array = []
+					var C: Vector2 = Q + u * s * Rr
+					var nt := int(ceil(Rr * PI * 0.5 / _ATR_PASSO))
+					var ok := true
+					for i in range(1, nt + 1):
+						var t := PI * 0.5 * float(i) / float(nt)
+						var q: Vector2 = C + (fB * cos(t) - u * s * sin(t)) * Rr
+						var h: Vector2 = fB * sin(t) + u * s * cos(t)
+						var r := atan2(h.x, h.y)
+						if i % 4 == 0 and _casco_meio(q, r) > 0:
+							ok = false
+							break
+						re.append([q, r, -1])
+					if not ok:
+						continue
+					var dq := B.distance_to(Q)
+					var nr := int(ceil(dq / _ATR_PASSO))
+					for i in range(1, nr + 1):
+						re.append([Q.lerp(B, float(i) / float(nr)), ryB, -1])
+					var ida := _dubins(p0, ry0, Sp, atan2(hs.x, hs.y), n0)
+					if ida.is_empty():
+						continue
+					var rota: Array = ida + re
+					var comp := _rota_medir(rota, Vector2.ZERO) + dq # a ré conta em dobro (é devagar)
+					if comp < melhor_s:
+						melhor_s = comp
+						melhor = rota
+		# ou: chega de proa já apontando para o mar bem na frente da vaga, para e entra de ré reto
+		for mais in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
+			var Q: Vector2 = A0 + fB * mais
+			var ida := _dubins(p0, ry0, Q, ryB, n0)
+			if ida.is_empty():
+				continue
+			var re: Array = []
+			var dq := B.distance_to(Q)
+			var nr := int(ceil(dq / _ATR_PASSO))
+			for i in range(1, nr + 1):
+				re.append([Q.lerp(B, float(i) / float(nr)), ryB, -1])
+			var rota: Array = ida + re
+			var comp := _rota_medir(rota, Vector2.ZERO) + dq
+			if comp < melhor_s:
+				melhor_s = comp
+				melhor = rota
+	else: # vaga de lado (a da ponta): para ao lado dela e encosta
+		var P2: Vector2 = B + fora * 1.8
+		var ida := _dubins(p0, ry0, P2, ryB, n0)
+		if not ida.is_empty():
+			var nr := int(ceil(1.8 / _ATR_PASSO))
+			for i in range(1, nr + 1):
+				ida.append([P2.lerp(B, float(i) / float(nr)), ryB, 2])
+			melhor = ida
+	if melhor.is_empty():
+		return []
+	for e in melhor: # de volta para o leme (o que o jogo move)
+		e[0] = (e[0] as Vector2) + Vector2(sin(float(e[1])), cos(float(e[1]))) * lem
+	_rota_medir(melhor, p0l)
+	return melhor
+
+# pontos do casco fora da água funda / no cais / em outro navio, com o navio dado pelo meio (pc) e o rumo r
+func _casco_meio(pc: Vector2, r: float) -> int:
+	var lem: float = float(jogo.P.dados.veiculos.navio.get("leme", 0.0))
+	return _navio_em_terra(pc.x + sin(r) * lem, pc.y + cos(r) * lem, r)
+
+# soma o caminho em cada ponto ([pos, ry, sentido, s]); devolve o comprimento
+func _rota_medir(rota: Array, p0: Vector2) -> float:
+	var s := 0.0
+	var ant: Vector2 = p0 if p0 != Vector2.ZERO else (rota[0][0] as Vector2)
+	for e in rota:
+		s += (e[0] as Vector2).distance_to(ant)
+		ant = e[0]
+		if e.size() < 4:
+			e.append(s)
+		else:
+			e[3] = s
+	return s
+
+# caminho de proa mais curto (curva, reta, curva; raio _ATR_RAIO) de (p0, ry0) até (p1, ry1), em pontos de _ATR_PASSO m,
+# com o casco livre; [] se nenhum dos quatro passa. Termina com 5 m de reta no rumo final (entra alinhado).
+func _dubins(p0: Vector2, ry0: float, p1: Vector2, ry1: float, n0: int) -> Array:
+	var R := _ATR_RAIO
+	var f0 := Vector2(sin(ry0), cos(ry0))
+	var f1 := Vector2(sin(ry1), cos(ry1))
+	var reta_fim := 5.0
+	var q1: Vector2 = p1 - f1 * reta_fim
+	var melhor: Array = []
+	var melhor_s := INF
+	for d1 in [1.0, -1.0]:
+		for d2 in [1.0, -1.0]:
+			var c1: Vector2 = p0 + Vector2(-f0.y, f0.x) * R * d1
+			var c2: Vector2 = q1 + Vector2(-f1.y, f1.x) * R * d2
+			var V: Vector2 = c2 - c1
+			var D := V.length()
+			var t: Vector2
+			if d1 == d2:
+				if D < 0.01:
+					continue
+				t = V / D
+			else:
+				if D < 2.0 * R:
+					continue
+				var be := atan2(V.y, V.x) + asin(2.0 * d1 * R / D)
+				t = Vector2(cos(be), sin(be))
+			var T1: Vector2 = c1 - Vector2(-t.y, t.x) * d1 * R
+			var T2: Vector2 = c2 - Vector2(-t.y, t.x) * d2 * R
+			if (T2 - T1).dot(t) < -0.01:
+				continue
+			var a1 := fposmod(d1 * ((T1 - c1).angle() - (p0 - c1).angle()), TAU)
+			var a2 := fposmod(d2 * ((q1 - c2).angle() - (T2 - c2).angle()), TAU)
+			if a1 > TAU - 0.002:
+				a1 = 0.0
+			if a2 > TAU - 0.002:
+				a2 = 0.0
+			var comp := R * (a1 + a2) + T1.distance_to(T2) + reta_fim
+			if comp >= melhor_s:
+				continue
+			var pts: Array = []
+			_arco(pts, c1, p0, a1, d1)
+			_reta(pts, T1, T2)
+			_arco(pts, c2, T2, a2, d2)
+			_reta(pts, q1, p1)
+			var ok := true
+			var i := 0
+			for e in pts:
+				i += 1
+				if i % 4 != 0:
+					continue
+				if _casco_meio(e[0], float(e[1])) > (n0 if float(e[3]) < 6.0 else 0):
+					ok = false
+					break
+			if ok:
+				melhor_s = comp
+				melhor = pts
+	return melhor
+
+func _arco(pts: Array, c: Vector2, de: Vector2, ang: float, d: float) -> void:
+	var R := _ATR_RAIO
+	var n := int(ceil(ang * R / _ATR_PASSO))
+	var a0 := (de - c).angle()
+	var s0: float = float(pts[-1][3]) if not pts.is_empty() else 0.0
+	for i in range(1, n + 1):
+		var a := a0 + d * ang * float(i) / float(n)
+		var q: Vector2 = c + Vector2(cos(a), sin(a)) * R
+		var dir := Vector2(-sin(a), cos(a)) * d
+		pts.append([q, atan2(dir.x, dir.y), 1, s0 + ang * R * float(i) / float(n)])
+
+func _reta(pts: Array, de: Vector2, ate: Vector2) -> void:
+	var L := de.distance_to(ate)
+	if L < 0.001:
+		return
+	var dir := (ate - de) / L
+	var r := atan2(dir.x, dir.y)
+	var n := int(ceil(L / _ATR_PASSO))
+	var s0: float = float(pts[-1][3]) if not pts.is_empty() else 0.0
+	for i in range(1, n + 1):
+		pts.append([de.lerp(ate, float(i) / float(n)), r, 1, s0 + L * float(i) / float(n)])
+
+# segue o caminho: acelera 0,8 m/s², freia até parar onde troca de proa para ré e no fim; de ré e encostando, devagar
+func _atracar_manobra(dt: float, a: Dictionary) -> void:
+	var rota: Array = a.rota
+	a.t = float(a.get("t", 0.0)) + dt
+	var k: int = int(a.k)
+	var s: float = float(a.s)
+	var total: float = float(rota[-1][3])
+	var sentido: int = int(rota[k][2])
+	var para := total # onde precisa estar parado: a próxima troca de sentido ou o fim
+	for j in range(k, rota.size()):
+		if int(rota[j][2]) != sentido:
+			para = float(rota[j - 1][3]) if j > 0 else s
+			break
+	var vmax: float = float(a.get("vel", 2.6)) if sentido == 1 else _ATR_RE
+	var quer: float = minf(vmax, maxf(0.3, sqrt(2.0 * 0.6 * maxf(0.0, para - s))))
+	var v: float = absf(float(a.get("v", 0.0)))
+	v += clampf(quer - v, -1.2 * dt, 0.8 * dt)
+	s = minf(para, s + v * dt)
+	if para - s < 0.005:
+		s = para
+		v = 0.0
+	while k < rota.size() - 1 and float(rota[k][3]) <= s: # parado na troca: passa para o primeiro ponto de ré
+		k += 1
+	a.k = k
+	a.s = s
+	a.v = v
+	var e: Array = rota[k]
+	var p: Vector2 = e[0]
+	var r: float = float(e[1])
+	if k > 0 and float(e[3]) > s:
+		var e0: Array = rota[k - 1]
+		var w: float = clampf((s - float(e0[3])) / maxf(0.0001, float(e[3]) - float(e0[3])), 0.0, 1.0)
+		p = (e0[0] as Vector2).lerp(p, w)
+		r = lerp_angle(float(e0[1]), r, w)
+	vx = (p.x - x) / maxf(dt, 0.001)
+	vz = (p.y - z) / maxf(dt, 0.001)
+	x = p.x
+	z = p.y
+	ry = r
+	y = float(T.agua.nivel)
+	vy = 0.0
+	chao = true
+	veiculo.v = v * (-1.0 if sentido == -1 else 1.0)
+	giro = 0.0
+	anim = ""
+	if s >= total - 0.005 or float(a.t) > 90.0:
+		var fim: Vector2 = a.pts[1]
+		x = fim.x
+		z = fim.y
+		ry = float(a.ry)
+		vx = 0.0
+		vz = 0.0
+		veiculo.v = 0.0
+		veiculo.erase("auto")
+		if jogo.transporte:
+			jogo.transporte.atracou()
+
+# o deslize de antes (sem caminho de navio livre até a vaga)
+func _atracar_deslize(dt: float) -> void:
+	var a: Dictionary = veiculo.auto
 	var pts: Array = a.pts
 	var i: int = int(a.i)
 	a.t = float(a.get("t", 0.0)) + dt
