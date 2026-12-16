@@ -66,6 +66,8 @@ func _initialize() -> void:
 			var i: int = ["rosto", "iris", "nariz", "boca", "penteado", "forma", "olho"].find(k) + 1
 			if pp.size() > i and pp[i] != "":
 				ap[k] = int(pp[i]) if pp[i].is_valid_int() else pp[i]
+		if OS.get_environment("FOTO_OLHOS") != "": # cor dos olhos (hex, da lista CRIADOR.olhos)
+			ap["olhos"] = OS.get_environment("FOTO_OLHOS").hex_to_int()
 		m.Aparencia.aplicar(no, m.Aparencia.valida(ap, m.P.dados.criador))
 		if ap.has("rosto") and no.get_meta("rosto", "") != ap.rosto:
 			preload("res://rosto.gd").aplicar(no, ap.rosto) # rosto fora da lista do criador (teste)
