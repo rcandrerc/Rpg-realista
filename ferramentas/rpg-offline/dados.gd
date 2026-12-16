@@ -72,6 +72,7 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
 	["Novidades de 16 de dezembro (6): sobreviver na ilha", [
+		"O morro de pedra a nordeste agora tem cavernas: duas bocas na encosta levam a túneis com minério nas paredes.",
 		"O minério agora aparece na pedra antes de quebrar: pintas laranja são cobre, bege é ferro (mais fundo), roxo é ametista (bem fundo) e verde é fragmento.",
 		"Arbusto dá Erva da Vida ou Erva de Mana e às vezes uma semente. Árvore dá Tora de Carvalho e às vezes uma muda.",
 		"Pesca na beira da ilha: de frente para a água aparece o botão Pescar. Quando a boia afundar, toque em PUXE.",

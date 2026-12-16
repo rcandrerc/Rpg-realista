@@ -3048,6 +3048,8 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 			continue
 		if Vector2(x, z).distance_to(Vector2(42, 64)) < 8.0:
 			continue
+		if terreno.oco_embaixo(x, z): # boca de caverna: árvore não fica no ar
+			continue
 		n += 1
 		if n > 90:
 			break

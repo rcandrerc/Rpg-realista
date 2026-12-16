@@ -39,6 +39,7 @@ const METAS := [
 	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama. De noite chegue perto e use Dormir", 60, 5],
 	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
 	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
+	["caverna", "Ache a caverna do morro", "cavernas", 1, "O morro de pedra a nordeste tem duas bocas de caverna", 60, 5],
 	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
 	["minerio", "Ache 3 minérios", "minerios", 3, "Minério e gema saem da pedra funda", 80, 6],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro e plante a semente que sai do arbusto", 80, 6],
@@ -1271,6 +1272,18 @@ func _acordar(e: Dictionary) -> void:
 	_contar("noites")
 	salvar()
 
+# primeira vez dentro de uma caverna: festa e dica do minério
+func _ver_caverna() -> void:
+	if int(contas.get("cavernas", 0)) > 0 or jogo.heroi == null:
+		return
+	var l: Vector3 = mapa.local_livre(jogo.heroi.position) + Vector3(0, 1.0, 0)
+	var cv = terreno.caverna.get(terreno._idx(int(round(l.x)), int(round(l.y)), int(round(l.z))))
+	if cv == null or float(cv) > -0.5:
+		return
+	jogo.hud.faixa("CAVERNA!", "As pintas coloridas na pedra são minério: quebre com a picareta", Color(0.75, 0.85, 1.0))
+	jogo.som("bau", 0.8)
+	_contar("cavernas")
+
 func perto_fogueira() -> bool:
 	if jogo == null or jogo.heroi == null:
 		return false
@@ -1558,6 +1571,7 @@ func _process(dt: float) -> void:
 	if _crescer_t > 1.0:
 		_crescer_t = 0.0
 		_crescer()
+		_ver_caverna()
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
 			var luz = e.no.get_node_or_null("Luz")

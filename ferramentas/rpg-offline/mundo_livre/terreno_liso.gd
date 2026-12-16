@@ -53,6 +53,7 @@ func _init() -> void:
 
 func preparar() -> void:
 	_gerar_relevo()
+	_gerar_cavernas()
 	material = ShaderMaterial.new()
 	material.shader = load("res://mundo_livre/terreno_liso.gdshader")
 	for p in [["t_grama", "forrest_ground_01"], ["t_terra", "brown_mud_leaves_01"], ["t_rocha", "rocky_terrain_02"],
@@ -102,6 +103,84 @@ func _gerar_relevo() -> void:
 				mt = ROCHA
 			base_mat[i] = mt
 
+# ---------------------------------------------------------------- cavernas (André 2026-12-16: "a gente vai explorando")
+# túneis tortos cavados por "minhocas": duas bocas na encosta do morro de pedra e outras galerias bem embaixo da ilha.
+# Ficam guardados como distância até a parede só nos pontos perto dos túneis (pouca memória, leitura rápida nas malhas).
+var caverna := {} # índice do ponto -> distância com sinal até a parede (negativo = dentro do túnel)
+var bocas: Array[Vector3] = [] # onde cada caverna da encosta começa (para achar e para teste)
+
+func _idx(x: int, y: int, z: int) -> int:
+	return x + (LX + 1) * (z + (LZ + 1) * y)
+
+func _gerar_cavernas() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = SEMENTE + 11
+	var morro := Vector2(LX * 0.72, LZ * 0.28)
+	# bocas na encosta do morro (acima do mar), de frente para o meio da ilha, descendo para dentro
+	for k in 2:
+		var ang := deg_to_rad(165.0 + 75.0 * k) + r.randf_range(-0.15, 0.15)
+		var dist := 15.0
+		var p2 := morro + Vector2(cos(ang), sin(ang)) * dist
+		# chega para dentro até a encosta ter altura para a boca ficar bem acima da água
+		while altura_em(p2.x, p2.y) < AGUA + 7.0 and dist > 7.0:
+			dist -= 1.0
+			p2 = morro + Vector2(cos(ang), sin(ang)) * dist
+		var h := altura_em(p2.x, p2.y)
+		var ini := Vector3(p2.x, h - 0.6, p2.y)
+		bocas.append(ini)
+		var dir := Vector3(morro.x - p2.x, 0, morro.y - p2.y).normalized()
+		_minhoca(r, ini, atan2(dir.x, dir.z), -0.2, 44, false)
+	# galeria funda dentro do morro, ligando as duas
+	_minhoca(r, Vector3(morro.x, AGUA + 3.0, morro.y), r.randf() * TAU, 0.0, 40, true)
+
+func _minhoca(r: RandomNumberGenerator, p: Vector3, giro: float, incl: float, passos: int, funda: bool) -> void:
+	var fase := r.randf() * TAU
+	for i in passos:
+		var raio := 1.75 + 0.5 * sin(i * 0.23 + fase)
+		_cavar_esfera(p, raio)
+		giro += r.randf_range(-0.28, 0.28)
+		incl = clampf(incl + r.randf_range(-0.12, 0.12), -0.35, 0.3)
+		if i < 7 and not funda:
+			incl = minf(incl, -0.12) # a boca desce para dentro do morro
+		p += Vector3(sin(giro) * cos(incl), sin(incl), cos(giro) * cos(incl)) * 1.1
+		var h := altura_em(p.x, p.z)
+		# sempre acima do mar (a água é um plano: túnel abaixo dela ficaria alagado)
+		if p.y < AGUA + 2.2:
+			p.y = AGUA + 2.2
+			incl = absf(incl) * 0.5
+		if (funda or i > 9) and p.y > h - 4.0: # não fura o chão de cima (árvores e casas ficam firmes)
+			p.y = h - 4.0
+			incl = -absf(incl)
+		if h < AGUA + 6.5 and i > 9: # saiu de baixo do morro: termina
+			return
+		if p.x < 6 or p.z < 6 or p.x > LX - 6 or p.z > LZ - 6:
+			return
+
+# tem túnel logo abaixo deste ponto do chão (árvore não nasce em cima de buraco)
+func oco_embaixo(x: float, z: float) -> bool:
+	var xi := clampi(int(round(x)), 0, LX)
+	var zi := clampi(int(round(z)), 0, LZ)
+	var h := altura_em(xi, zi)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for y in range(int(h) - 3, int(h) + 2):
+				var cv = caverna.get(_idx(clampi(xi + dx, 0, LX), clampi(y, 0, LY), clampi(zi + dz, 0, LZ)))
+				if cv != null and float(cv) < 0.3:
+					return true
+	return false
+
+func _cavar_esfera(c: Vector3, raio: float) -> void:
+	var a := (c - Vector3.ONE * (raio + 1.5)).floor()
+	var b := (c + Vector3.ONE * (raio + 1.5)).ceil()
+	for y in range(maxi(1, int(a.y)), mini(LY - 1, int(b.y)) + 1):
+		for z in range(maxi(0, int(a.z)), mini(LZ, int(b.z)) + 1):
+			for x in range(maxi(0, int(a.x)), mini(LX, int(b.x)) + 1):
+				var sd := Vector3(x, y, z).distance_to(c) - raio
+				if sd > 1.5:
+					continue
+				var i := _idx(x, y, z)
+				caverna[i] = minf(float(caverna.get(i, 9.0)), sd)
+
 func altura_em(x: float, z: float) -> float:
 	var xi := clampi(int(round(x)), 0, LX)
 	var zi := clampi(int(round(z)), 0, LZ)
@@ -114,7 +193,12 @@ func _d0(x: int, y: int, z: int) -> float:
 	if y >= LY:
 		return -LIM
 	var h := altura[clampi(x, 0, LX) + clampi(z, 0, LZ) * (LX + 1)]
-	return clampf(h - y, -LIM, LIM)
+	var d := clampf(h - y, -LIM, LIM)
+	if x >= 0 and z >= 0 and x <= LX and z <= LZ:
+		var cv = caverna.get(_idx(x, y, z))
+		if cv != null:
+			d = minf(d, clampf(cv, -LIM, LIM))
+	return d
 
 func _m0(x: int, y: int, z: int) -> int:
 	var i := clampi(x, 0, LX) + clampi(z, 0, LZ) * (LX + 1)

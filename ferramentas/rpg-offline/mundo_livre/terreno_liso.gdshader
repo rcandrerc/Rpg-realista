@@ -71,16 +71,16 @@ void fragment() {
 			vec3 c = wpos * 3.3;
 			vec3 ci = floor(c);
 			float n = fract(sin(dot(ci, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-			float raio = 0.26 + 0.16 * fract(n * 7.13);
+			float raio = 0.2 + 0.14 * fract(n * 7.13);
 			vec3 off = vec3(fract(n * 3.1), fract(n * 5.7), fract(n * 9.3)) * 0.3 - 0.15;
 			float d = length(fract(c) - 0.5 - off);
-			float aceso = step(0.38, n);
+			float aceso = step(0.6, n);
 			float pinta = aceso * (1.0 - smoothstep(raio - 0.07, raio, d));
 			float borda = aceso * smoothstep(raio - 0.07, raio, d) * (1.0 - smoothstep(raio, raio + 0.07, d));
-			vec3 cm = q == 1 ? vec3(0.98, 0.48, 0.16) : q == 2 ? vec3(0.9, 0.7, 0.55) : q == 3 ? vec3(0.7, 0.3, 1.0) : vec3(0.4, 1.0, 0.5);
+			vec3 cm = q == 1 ? vec3(0.98, 0.48, 0.16) : q == 2 ? vec3(0.9, 0.7, 0.55) : q == 3 ? vec3(0.7, 0.3, 1.0) : vec3(0.45, 0.85, 0.7);
 			cor = mix(cor, cor * 0.35, borda * m.r);
 			cor = mix(cor, cm * (0.8 + 0.3 * fract(n * 3.7)), pinta * m.r);
-			brilho = pinta * m.r * (q >= 3 ? 0.6 : 0.15);
+			brilho = pinta * m.r * (q == 3 ? 0.6 : q == 4 ? 0.25 : 0.1);
 		}
 	}
 	float dm = distance(wpos, mira);

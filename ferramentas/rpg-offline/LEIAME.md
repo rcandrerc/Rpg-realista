@@ -51,6 +51,9 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   jogo (`jogo._pescar_comecar` com `frente`). Metas guardadas pelo id (`meta_id`) para poder pôr metas novas no meio.
   Cama (`_deitar`/`_acordar`): pula a noite e `mapa.montar_livre` põe a entrada do lado dela. Chuva, noite, Lua de
   Sangue, espectros, hordas e monstro dourado valem também para `lugar == "livre"`.
+  Cavernas (`terreno_liso._gerar_cavernas`): túneis por "minhoca" guardados como distância até a parede só perto deles
+  (`caverna`, lido no `_d0`), sempre acima do mar e dentro do morro; árvore não nasce em cima (`oco_embaixo`). Forno
+  (nível 5) abre a forja só com as barras (`ui._j_forno`).
 - A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
   `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 
