@@ -14,6 +14,9 @@ uniform float escala = 0.22;
 uniform float escala_pedra = 0.4;
 uniform vec3 tom_grama : source_color = vec3(0.92, 1.0, 0.86);
 uniform vec3 tom_areia : source_color = vec3(1.25, 1.12, 0.86);
+// grade de 1 m em volta da mira (as bordas dos blocos ficam em x,y,z = n + 0,5)
+uniform vec3 mira = vec3(0.0, -1000.0, 0.0);
+uniform float grade_raio = 3.5;
 
 varying vec3 wpos;
 varying vec3 wnor;
@@ -42,6 +45,16 @@ void fragment() {
 	if (m.g > 0.01) cor += tri(t_areia, p * 1.3, w) * tom_areia * m.g;
 	if (m.b > 0.01) cor += tri(t_lavrada, wpos * escala_pedra, w) * 0.82 * m.b;
 	if (m.a > 0.01) cor += tri(t_caminho, wpos * escala_pedra, w) * m.a;
+	float dm = distance(wpos, mira);
+	if (dm < grade_raio) {
+		vec3 f = abs(fract(wpos + 0.5) - 0.5);
+		// linha só nos eixos que correm pela face (a face de cima mostra x e z, a do lado y e o outro)
+		float lx = (1.0 - smoothstep(0.012, 0.035, f.x)) * (1.0 - w.x);
+		float ly = (1.0 - smoothstep(0.012, 0.035, f.y)) * (1.0 - w.y);
+		float lz = (1.0 - smoothstep(0.012, 0.035, f.z)) * (1.0 - w.z);
+		float linha = clamp(max(lx, max(ly, lz)), 0.0, 1.0) * (1.0 - smoothstep(grade_raio * 0.5, grade_raio, dm));
+		cor = mix(cor, vec3(1.0, 0.95, 0.75), linha * 0.55);
+	}
 	ALBEDO = cor;
 	ROUGHNESS = 0.95;
 }

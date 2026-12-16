@@ -3,65 +3,86 @@ extends Node3D
 # editar o terreno, construir etc., sem ser em blocos" e "construir casa, pontes, tudo que for possível, tipo blocos
 # mas que conectados não deem aspecto de jogo cuboide". Uma ilha só da Yukmei, salva no aparelho
 # (user://terras_livres.save, à parte do save.json), com a Yukmei vestida como no jogo.
-# - Terreno (terreno_liso.gd): Cavar, Erguer, Aplainar, Suavizar, Pintar e Blocos lisos de terra e de pedra (caixas
-#   de quina redonda que se emendam sozinhas: um do lado do outro vira um muro liso, não uma pilha de cubos).
-# - Casa e Ponte (pecas.gd): peças com encaixe (piso, fundação, paredes, porta que abre, janela, telhado de palha,
-#   empena, escada, pilar, viga, ponte de tábuas, arco de ponte de pedra, arco, mureta, corrimão, rampa, tocha).
-# - Mão: abre e fecha portas.
-# Entra pelo Portal dos Mundos (e pelo Menu) e volta pelo botão Voltar: o jogo abre direto no Continuar.
+# Segunda rodada (16/12, 01:45): "um grid pra ficar mais fácil de cavar, construir e destruir, os blocos respeitando
+# esse grid, um tamanho só; erguer e cavar ficaram imprevisíveis; o menu tá com cara de protótipo; quero o modo
+# survival do Minecraft: pá ou picareta na mão, cavo, pego pedras, construo ou jogo a terra em outro lugar, em combate".
+# - Grade de 1 m (terreno_liso.gd tirar_bloco/por_bloco): segurar Usar quebra o bloco da mira (anel na mira mostra
+#   quanto falta); com um bloco na mão, cada toque põe um bloco. O contorno mostra o bloco certo antes de agir.
+# - Ferramentas na mão: picareta (pedra), pá (terra e areia; tocar de novo troca para Aplainar, Suavizar e Caminho),
+#   machado (árvores e desmontar peças) e a espada do jogo (monstros). O que sai vai para a mochila das Terras.
+# - Construir: peças com encaixe (pecas.gd) que gastam madeira, pedra, terra e palha (dados_livres.gd CUSTO);
+#   desmontar devolve tudo.
+# - Monstros do primeiro mundo no nível dela (monstros_livres.gd); dá XP no jogo. Caiu, levanta no começo da ilha.
+# Entra pelo botão Construir do jogo, pelo Portal dos Mundos ou pelo Menu; Sair volta ao jogo no Continuar.
 
 const Terreno = preload("res://mundo_livre/terreno_liso.gd")
 const Pecas = preload("res://mundo_livre/pecas.gd")
 const Jogador = preload("res://mundo_livre/jogador.gd")
 const Tela = preload("res://mundo_livre/tela.gd")
+const Monstros = preload("res://mundo_livre/monstros_livres.gd")
+const DL = preload("res://mundo_livre/dados_livres.gd")
 const E = preload("res://estado.gd")
+const D = preload("res://dados.gd")
 
 const ARQUIVO := "user://terras_livres.save"
-const VERSAO := 1
+const VERSAO := 2
 const CENA_JOGO := "res://jogo.tscn"
-const ALCANCE := 28.0 # m da câmera até onde a mira alcança
-const TAMANHOS := [["P", 1.5], ["M", 2.5], ["G", 4.0]]
-const BLOCOS := [0.75, 1.0, 1.5] # meio lado do bloco liso em cada tamanho
-const PINTURAS := [["Grama", 0], ["Caminho", 4], ["Areia", 2], ["Rocha", 1], ["Pedra lavrada", 3]]
-const FERR_TERRENO := [["cavar", "Cavar"], ["erguer", "Erguer"], ["aplainar", "Aplainar"], ["suavizar", "Suavizar"],
-	["bloco_terra", "Bloco de terra"], ["bloco_pedra", "Bloco de pedra"], ["pintar", "Pintar"]]
-const ABAS := [["terreno", "Terreno"], ["casa", "Casa"], ["ponte", "Ponte e mais"], ["mao", "Mão"]]
+const ALCANCE := 9.0 # m do herói até onde a mão alcança (cavar, pôr, construir)
+const ALCANCE_RAIO := 26.0 # m da câmera (o raio sai da câmera)
 const ARVORES := ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1", "Bush_Common", "Bush_Common_Flowers"]
+const ARVORE_VOLTA := 600.0 # s: árvore cortada nasce de novo (na próxima visita depois disso)
 
 var terreno
 var pecas
 var jogador
 var tela
+var monstros
 var cam: Camera3D
 var braco: SpringArm3D
 var pivo: Node3D
 var guinada := 0.0
 var arfagem := -0.35
-var distancia := 6.0
-var aba := "terreno"
-var ferramenta := "cavar"
-var tamanho := 1
-var pintura := 0
+var distancia := 5.5
+var slot := 0 # índice em DL.BARRA
+var modo_pa := 0
+var peca_escolhida := "piso"
 var giro_peca := 0.0
 var encaixe := true
+var inv := {}
+var vida := 100.0
+var vida_max := 100.0
+var _ultimo_dano := -99.0
 var usando := false
 var _usar_t := 0.0
 var _plano_y = null # aplainar: altura travada no primeiro toque
-var bolha: MeshInstance3D # mostra onde a ferramenta do terreno vai mexer
+var _quebra := {} # {chave, feito, total}
+var _golpe_t := 0.0
+var _combo := 0
+var _anim_t := 0.0
+var mira := {} # o que a mira aponta agora (ver _ler_mira)
+var contorno: MeshInstance3D # bloco da mira (quebrar)
+var contorno_por: MeshInstance3D # onde o bloco novo vai
 var disco: MeshInstance3D # aplainar: o plano
-var fantasma: Node3D
+var fantasma: MeshInstance3D
 var _fantasma_tipo := ""
 var mat_ok: StandardMaterial3D
 var mat_nao: StandardMaterial3D
-var arvores: Array = [] # [{no, i}] (i = número da árvore no sorteio)
-var arvores_tiradas := {}
+var arvores: Array = [] # [{no, i, arbusto}]
+var arvores_tiradas := {} # i -> hora (unix) em que foi tirada
+var nascer := Vector3.ZERO
 var _salvar_t := 0.0
 var _pronto := false
-var _novo_confirma := 0.0
-var _bt := {} # botões da tela
-var _bt_ferr: Array = []
-var _bt_abas: Array = []
 var _sujo := false
+var _caida_t := 0.0
+var _novo_confirma := false
+var _bt := {}
+var _bt_barra: Array = []
+var _vida_barra: ColorRect
+var _vida_txt: Label
+var _resto_terra := 0.0
+var sons := {}
+const SONS := ["minerar1", "minerar2", "cortar", "pegar", "clique", "erro", "esp_corte_1", "esp_corte_2", "esp_corte_3",
+	"acerto_1", "acerto_2", "acerto_forte_1", "mon_morre1", "mon_morre2", "mon_morre3", "passo_madeira0", "passo_pedra0", "nivel"]
 
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false) # o Voltar do celular leva de volta ao jogo (não fecha o app)
@@ -88,36 +109,62 @@ func _ready() -> void:
 	if E.s.is_empty() and not E.carregar(): # aberta direto (teste): usa o save do jogo, ou um novo
 		E.novo()
 	jogador.montar_corpo()
+	vida_max = round(float(E.stats().hp))
+	vida = vida_max
+	monstros = Monstros.new()
+	monstros.terreno = terreno
+	monstros.jogador = jogador
+	monstros.ferir = _ferir
+	add_child(monstros)
 	_camera()
 	_marcadores()
+	_carregar_sons()
 	tela = Tela.new()
 	add_child(tela)
 	tela.cortinar("Indo para as Terras Livres...")
 	tela.apertou.connect(_apertou)
 	tela.soltou.connect(_soltou)
 	tela.tocou.connect(_tocou)
+	for k in DL.ORDEM_ITENS:
+		inv[k] = 0
 	_montar_botoes()
 	tela.ao_arrumar = _arrumar
 	tela.arrumar()
 	var salvo := _ler_save()
 	if not salvo.is_empty():
 		terreno.carregar(salvo.get("terreno", {}))
-	var nascer := _lugar_de_nascer()
+		var iv = salvo.get("inv", {})
+		if iv is Dictionary:
+			for k in iv:
+				if inv.has(k):
+					inv[k] = maxi(0, int(iv[k]))
+		var pe := str(salvo.get("peca", "piso"))
+		peca_escolhida = pe if pecas.TIPOS.has(pe) else "piso"
+	nascer = _lugar_de_nascer()
+	var pos := nascer
 	if salvo.has("jogador"):
 		var j: Array = salvo.jogador
-		nascer = Vector3(j[0], j[1], j[2])
+		pos = Vector3(j[0], j[1], j[2])
 		guinada = float(j[3]) if j.size() > 3 else 0.0
-	jogador.global_position = nascer + Vector3(0, 0.5, 0)
+	jogador.global_position = pos + Vector3(0, 0.5, 0)
 	jogador.set_physics_process(false)
 	pivo.global_position = jogador.global_position + Vector3(0, 1.6, 0)
-	terreno.foco = nascer
+	terreno.foco = pos
 	for k in terreno.todos():
 		terreno.pedir_malha(k)
 	pecas.carregar(salvo.get("pecas", []))
-	for i in salvo.get("arvores_tiradas", []):
-		arvores_tiradas[int(i)] = true
+	var agora_u := Time.get_unix_time_from_system()
+	var tiradas = salvo.get("arvores_tiradas", {})
+	if tiradas is Array: # save da primeira versão (lista)
+		for i in tiradas:
+			arvores_tiradas[int(i)] = agora_u
+	elif tiradas is Dictionary:
+		for i in tiradas:
+			if agora_u - float(tiradas[i]) < ARVORE_VOLTA:
+				arvores_tiradas[int(i)] = float(tiradas[i])
 	_plantar_arvores()
-	_escolher_aba("terreno")
+	slot = -1
+	_escolher_slot(int(salvo.get("slot", 2)) if salvo.has("slot") else 2)
 
 func _exit_tree() -> void:
 	get_tree().set_quit_on_go_back(true)
@@ -127,7 +174,10 @@ func _notification(what: int) -> void:
 		if _pronto:
 			salvar()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		voltar()
+		if tela and tela.janela_aberta():
+			tela.fechar_janela()
+		else:
+			voltar()
 
 # ---------------------------------------------------------------- mundo
 
@@ -149,7 +199,7 @@ func _ambiente() -> void:
 	env.tonemap_exposure = 1.05
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.7, 0.78, 0.86)
-	env.fog_density = 0.004
+	env.fog_density = 0.0035
 	env.fog_sky_affect = 0.3
 	env.glow_enabled = true
 	env.glow_intensity = 0.4
@@ -161,7 +211,7 @@ func _ambiente() -> void:
 	sol.light_energy = 1.15
 	sol.light_color = Color(1.0, 0.96, 0.88)
 	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 70.0
+	sol.directional_shadow_max_distance = 60.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sol)
 
@@ -182,57 +232,91 @@ func _camera() -> void:
 	braco.add_child(cam)
 	cam.current = true
 
+# contorno de bloco: as 12 arestas de um cubo de 1 m, em varetinhas (aparece bem no celular)
+static func _malha_contorno(esp: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := 0.51
+	for eixo in 3:
+		for a in [-1.0, 1.0]:
+			for b in [-1.0, 1.0]:
+				var c := Vector3.ZERO
+				var tam := Vector3.ONE * esp
+				tam[eixo] = h * 2.0 + esp
+				var j := (eixo + 1) % 3
+				var k := (eixo + 2) % 3
+				c[j] = a * h
+				c[k] = b * h
+				var bx := BoxMesh.new()
+				bx.size = tam
+				var arr := bx.get_mesh_arrays()
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+				for i in idx:
+					st.add_vertex(vs[i] + c)
+	return st.commit()
+
 func _marcadores() -> void:
 	mat_ok = StandardMaterial3D.new()
 	mat_ok.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat_ok.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat_ok.albedo_color = Color(0.45, 1.0, 0.55, 0.38)
-	mat_ok.no_depth_test = false
 	mat_nao = mat_ok.duplicate()
 	mat_nao.albedo_color = Color(1.0, 0.35, 0.3, 0.38)
-	bolha = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 24
-	sm.rings = 12
-	bolha.mesh = sm
-	var mb := mat_ok.duplicate()
-	mb.albedo_color = Color(1.0, 0.9, 0.5, 0.25)
-	mb.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bolha.material_override = mb
-	bolha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bolha.visible = false
-	add_child(bolha)
+	var linha := StandardMaterial3D.new()
+	linha.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	linha.albedo_color = Color(1.0, 0.95, 0.75)
+	contorno = MeshInstance3D.new()
+	contorno.mesh = _malha_contorno(0.035)
+	contorno.material_override = linha
+	contorno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contorno.visible = false
+	add_child(contorno)
+	var linha_v := linha.duplicate()
+	linha_v.albedo_color = Color(0.5, 1.0, 0.55)
+	contorno_por = MeshInstance3D.new()
+	contorno_por.mesh = contorno.mesh
+	contorno_por.material_override = linha_v
+	contorno_por.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contorno_por.visible = false
+	add_child(contorno_por)
 	disco = MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 1.0
 	cm.bottom_radius = 1.0
 	cm.height = 0.06
 	disco.mesh = cm
-	disco.material_override = mb
+	var md := mat_ok.duplicate()
+	md.albedo_color = Color(1.0, 0.9, 0.5, 0.3)
+	disco.material_override = md
 	disco.visible = false
 	disco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disco)
 
 func _lugar_de_nascer() -> Vector3:
-	# perto do meio, do lado oeste do rio, num lugar seco
-	var melhor := Vector3(40, 20, 64)
 	for r in range(0, 40, 2):
 		for a in 12:
 			var x: float = 42.0 + cos(a * TAU / 12.0) * r
 			var z: float = 64.0 + sin(a * TAU / 12.0) * r
 			var h: float = terreno.altura_em(x, z)
-			if h > terreno.AGUA + 2.0:
+			if h < terreno.AGUA + 2.0:
+				continue
+			# chão plano de grama (na beira do rio ela escorregava na areia)
+			var plano := true
+			for o in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+				if absf(terreno.altura_em(x + o.x, z + o.y) - h) > 0.8:
+					plano = false
+			var col: int = clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)
+			if plano and terreno.base_mat[col] == terreno.NATURAL:
 				return Vector3(x, h, z)
-	return melhor
+	return Vector3(40, 20, 64)
 
 func _plantar_arvores() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7071
 	var cenas := {}
 	var n := 0
-	for i in 180:
+	for i in 220:
 		var x := rng.randf_range(10.0, terreno.LX - 10.0)
 		var z := rng.randf_range(10.0, terreno.LZ - 10.0)
 		var qual: String = ARVORES[rng.randi() % ARVORES.size()]
@@ -241,10 +325,10 @@ func _plantar_arvores() -> void:
 		var h: float = terreno.altura_em(x, z)
 		if h < terreno.AGUA + 1.5 or terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)] != terreno.NATURAL:
 			continue
-		if Vector2(x, z).distance_to(Vector2(42, 64)) < 9.0: # deixa a clareira de nascer livre
+		if Vector2(x, z).distance_to(Vector2(42, 64)) < 8.0: # deixa a clareira de nascer livre
 			continue
 		n += 1
-		if n > 70:
+		if n > 90:
 			break
 		if arvores_tiradas.has(i):
 			continue
@@ -260,165 +344,320 @@ func _plantar_arvores() -> void:
 		add_child(no)
 		for mi in no.find_children("*", "MeshInstance3D", true, false):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if not qual.begins_with("Bush"):
-			var corpo := StaticBody3D.new()
-			var cs := CollisionShape3D.new()
+		var arbusto := qual.begins_with("Bush")
+		var corpo := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		if arbusto: # não bloqueia, mas a mira acha
+			corpo.collision_layer = 2
+			corpo.collision_mask = 0
+			var sf := SphereShape3D.new()
+			sf.radius = 0.7
+			cs.shape = sf
+			cs.position.y = 0.5
+		else:
 			var cil := CylinderShape3D.new()
 			cil.radius = 0.35
 			cil.height = 4.0
 			cs.shape = cil
 			cs.position.y = 2.0
-			corpo.add_child(cs)
-			no.add_child(corpo)
-			corpo.set_meta("arvore", i)
-		else:
-			var corpo2 := StaticBody3D.new() # arbusto: não bloqueia, mas a mira acha (para tirar)
-			corpo2.collision_layer = 2
-			corpo2.collision_mask = 0
-			var cs2 := CollisionShape3D.new()
-			var bx := SphereShape3D.new()
-			bx.radius = 0.7
-			cs2.shape = bx
-			cs2.position.y = 0.5
-			corpo2.add_child(cs2)
-			no.add_child(corpo2)
-			corpo2.set_meta("arvore", i)
-		arvores.append({"no": no, "i": i})
+		corpo.add_child(cs)
+		no.add_child(corpo)
+		corpo.set_meta("arvore", i)
+		arvores.append({"no": no, "i": i, "arbusto": arbusto})
 
-func _tirar_arvore(i: int) -> void:
+func _arvore(i: int):
 	for a in arvores:
 		if a.i == i:
-			(a.no as Node3D).queue_free()
-			arvores.erase(a)
-			arvores_tiradas[i] = true
-			_sujo = true
-			return
+			return a
+	return null
 
-func _arvores_perto(p: Vector3, r: float) -> void:
+func _tirar_arvore(i: int) -> void:
+	var a = _arvore(i)
+	if a == null:
+		return
+	var no: Node3D = a.no
+	arvores.erase(a)
+	arvores_tiradas[i] = Time.get_unix_time_from_system()
+	_sujo = true
+	for c in no.find_children("*", "StaticBody3D", true, false):
+		c.queue_free()
+	# cai de lado e some
+	var tw := no.create_tween()
+	tw.tween_property(no, "rotation:z", PI * 0.45, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(no, "scale", Vector3.ONE * 0.01, 0.3)
+	tw.tween_callback(no.queue_free)
+
+# cavou a terra embaixo de uma árvore: ela cai e dá a madeira
+func _arvores_soltas(p: Vector3i) -> void:
 	for a in arvores.duplicate():
 		var q: Vector3 = (a.no as Node3D).position
-		if Vector2(q.x - p.x, q.z - p.z).length() < r + 0.4 and absf(q.y - p.y) < r + 1.0:
+		if absf(q.x - p.x) < 0.9 and absf(q.z - p.z) < 0.9 and absf(q.y - p.y) < 1.2:
+			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)
 			_tirar_arvore(a.i)
 
-# ---------------------------------------------------------------- botões
+# ---------------------------------------------------------------- sons (os mesmos do jogo, pasta sons/)
+
+func _carregar_sons() -> void:
+	for n in SONS:
+		var arq := "res://sons/%s.ogg" % n
+		if not ResourceLoader.exists(arq):
+			continue
+		var p := AudioStreamPlayer.new()
+		p.stream = load(arq)
+		p.volume_db = -6.0
+		p.max_polyphony = 3
+		add_child(p)
+		sons[n] = p
+	if ResourceLoader.exists("res://sons/amb_passaros.ogg") and E.s.get("sons_on", true):
+		var amb := AudioStreamPlayer.new()
+		var st: AudioStream = load("res://sons/amb_passaros.ogg")
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		amb.stream = st
+		amb.volume_db = -20.0
+		add_child(amb)
+		amb.play()
+
+func _som(n: String, tom := 1.0) -> void:
+	if sons.has(n) and E.s.get("sons_on", true):
+		var p: AudioStreamPlayer = sons[n]
+		p.pitch_scale = tom * randf_range(0.94, 1.06)
+		p.play()
+
+# ---------------------------------------------------------------- mochila
+
+func _dar(itens: Dictionary) -> void:
+	for k in itens:
+		inv[k] = int(inv.get(k, 0)) + int(itens[k])
+		tela.ganhou(k, int(itens[k]), DL.nome_item(k))
+	_sujo = true
+	_atualizar_barra()
+
+func _tem(custo: Dictionary) -> bool:
+	for k in custo:
+		if int(inv.get(k, 0)) < int(custo[k]):
+			return false
+	return true
+
+func _gastar(custo: Dictionary) -> void:
+	for k in custo:
+		inv[k] = int(inv.get(k, 0)) - int(custo[k])
+	_sujo = true
+	_atualizar_barra()
+
+func _falta(custo: Dictionary) -> String:
+	var l := []
+	for k in DL.ORDEM_ITENS:
+		if custo.has(k) and int(inv.get(k, 0)) < int(custo[k]):
+			l.append("%d %s" % [int(custo[k]) - int(inv.get(k, 0)), DL.nome_item(k)])
+	return ", ".join(l)
+
+# ---------------------------------------------------------------- tela
 
 func _montar_botoes() -> void:
-	_bt.voltar = tela.botao("voltar", "◀ Voltar ao jogo", false, tela.COR_FUNDO, 16)
-	_bt.novo = tela.botao("novo", "Novo mundo", false, tela.COR_FUNDO, 15)
-	_bt.usar = tela.botao("usar", "Usar", true, tela.COR_USAR, 22)
-	_bt.pular = tela.botao("pular", "Pular", true, tela.COR_FUNDO, 17)
-	_bt.voar = tela.botao("voar", "Voar", false, tela.COR_FUNDO, 17)
-	_bt.descer = tela.botao("descer", "Descer", true, tela.COR_FUNDO, 16)
-	_bt.girar = tela.botao("girar", "Girar", false, tela.COR_FUNDO, 17)
-	_bt.encaixe = tela.botao("encaixe", "Encaixe: sim", false, tela.COR_FUNDO, 15)
-	_bt.tamanho = tela.botao("tamanho", "Tamanho M", false, tela.COR_FUNDO, 16)
-	for a in ABAS:
-		var b: Dictionary = tela.botao("aba_" + a[0], a[1], false, tela.COR_FUNDO, 16)
-		_bt_abas.append(b)
+	_bt.mochila = tela.botao("mochila", "Mochila", "semente", 16)
+	_bt.construir = tela.botao("construir", "Construir", "telhado", 16)
+	_bt.sair = tela.botao("sair", "Sair", "passe_rio", 16)
+	_bt.usar = tela.botao("usar", "", "pa", 18)
+	_bt.pular = tela.botao("pular", "Pular", "", 18)
+	_bt.girar = tela.botao("girar", "Girar", "", 17)
+	_bt.encaixe = tela.botao("encaixe", "Encaixe: sim", "", 15)
+	for i in DL.BARRA.size():
+		var id: String = DL.BARRA[i]
+		var b: Dictionary = tela.botao("slot_%d" % i, "", _icone_slot(id), 16)
+		_bt_barra.append(b)
+	# vida
+	var painel := Panel.new()
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	painel.add_theme_stylebox_override("panel", Tela.caixa(Tela.FUNDO, Tela.OURO))
+	painel.position = Vector2(14, 14)
+	painel.size = Vector2(300, 62)
+	tela.raiz.add_child(painel)
+	var ic := TextureRect.new()
+	ic.texture = tela.tex("pocao")
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.position = Vector2(8, 8)
+	ic.size = Vector2(46, 46)
+	painel.add_child(ic)
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.08, 0.04, 0.03, 0.9)
+	fundo.position = Vector2(60, 16)
+	fundo.size = Vector2(226, 30)
+	painel.add_child(fundo)
+	_vida_barra = ColorRect.new()
+	_vida_barra.color = Color(0.78, 0.18, 0.15)
+	_vida_barra.position = Vector2(60, 16)
+	_vida_barra.size = Vector2(226, 30)
+	painel.add_child(_vida_barra)
+	_vida_txt = tela._rotulo("", 18)
+	_vida_txt.position = Vector2(60, 16)
+	_vida_txt.size = Vector2(226, 30)
+	_vida_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vida_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	painel.add_child(_vida_txt)
+
+func _icone_slot(id: String) -> String:
+	match id:
+		"bloco_terra":
+			return "terra"
+		"bloco_pedra":
+			return "bloco_pedra"
+		"bloco_areia":
+			return "areia"
+		"peca":
+			return peca_escolhida
+	return id
 
 func _arrumar(v: Vector2) -> void:
 	var m := 14.0
-	tela.por(_bt.voltar, Rect2(m, m, 190, 46))
-	tela.por(_bt.novo, Rect2(m + 200, m, 130, 46))
-	# coluna da direita
 	var d := v.x - m
-	tela.por(_bt.usar, Rect2(d - 128, v.y - 236, 128, 128))
-	tela.por(_bt.pular, Rect2(d - 128, v.y - 100, 128, 64))
-	tela.por(_bt.voar, Rect2(d - 238, v.y - 100, 100, 64))
-	tela.por(_bt.descer, Rect2(d - 238, v.y - 172, 100, 64))
-	tela.por(_bt.girar, Rect2(d - 128, v.y - 306, 128, 60))
-	tela.por(_bt.encaixe, Rect2(d - 128, v.y - 374, 128, 60))
-	tela.por(_bt.tamanho, Rect2(d - 128, v.y - 306, 128, 60))
-	# abas e ferramentas embaixo, no meio
-	var larg_aba := 128.0
-	var x0 := v.x * 0.5 - (larg_aba * ABAS.size() + 6 * (ABAS.size() - 1)) * 0.5
-	for i in _bt_abas.size():
-		tela.por(_bt_abas[i], Rect2(x0 + i * (larg_aba + 6), v.y - 106, larg_aba, 40))
-	_arrumar_ferramentas(v)
+	tela.por(_bt.sair, Rect2(d - 104, m, 104, 78))
+	tela.por(_bt.construir, Rect2(d - 220, m, 108, 78))
+	tela.por(_bt.mochila, Rect2(d - 336, m, 108, 78))
+	tela.por(_bt.usar, Rect2(d - 132, v.y - 262, 132, 132), true)
+	tela.por(_bt.pular, Rect2(d - 132, v.y - 118, 132, 64))
+	tela.por(_bt.girar, Rect2(d - 262, v.y - 262, 116, 58))
+	tela.por(_bt.encaixe, Rect2(d - 262, v.y - 196, 116, 58))
+	# barra de itens no meio, embaixo
+	var lado := clampf((v.x - 2 * 300.0) / 8.0, 62.0, 80.0)
+	var esp := 6.0
+	var total := lado * 8 + esp * 7
+	var x0 := v.x * 0.5 - total * 0.5
+	for i in _bt_barra.size():
+		tela.por(_bt_barra[i], Rect2(x0 + i * (lado + esp), v.y - lado - 12, lado, lado), true)
+	tela.dica.position = Vector2(0, v.y - lado - 48)
+	tela.dica.size = Vector2(v.x, 30)
 
-func _arrumar_ferramentas(v: Vector2) -> void:
-	var n := _bt_ferr.size()
-	if n == 0:
+func _atualizar_barra() -> void:
+	for i in _bt_barra.size():
+		var id: String = DL.BARRA[i]
+		var b: Dictionary = _bt_barra[i]
+		tela.ativar(b, i == slot, true)
+		var n := ""
+		var vazio := false
+		match id:
+			"bloco_terra":
+				n = str(inv.terra)
+				vazio = inv.terra <= 0
+			"bloco_pedra":
+				n = str(inv.pedra)
+				vazio = inv.pedra <= 0
+			"bloco_areia":
+				n = str(inv.areia)
+				vazio = inv.areia <= 0
+			"peca":
+				tela.icone(b, peca_escolhida)
+				vazio = not _tem(DL.CUSTO.get(peca_escolhida, {}))
+		tela.numero(b, n)
+		b.no.modulate = Color(1, 1, 1, 0.55) if vazio and i != slot else Color.WHITE
+	if slot < 0:
 		return
-	var esp := 5.0
-	var livre := v.x - 2 * 260.0 # entre o joystick e a coluna da direita
-	var larg := clampf((livre - esp * (n - 1)) / n, 74.0, 118.0)
-	var por_linha := maxi(1, int((livre + esp) / (larg + esp)))
-	var linhas := ceili(float(n) / por_linha)
-	for i in n:
-		var lin := i / por_linha
-		var col := i % por_linha
-		var na_linha := mini(por_linha, n - lin * por_linha)
-		var x0 := v.x * 0.5 - (na_linha * larg + (na_linha - 1) * esp) * 0.5
-		var y := v.y - 60 - (linhas - 1 - lin) * 0.0 - lin * 0.0
-		y = v.y - 58.0 + (lin - (linhas - 1)) * 54.0
-		tela.por(_bt_ferr[i], Rect2(x0 + col * (larg + esp), y, larg, 50))
-	# as abas sobem se as ferramentas tiverem duas linhas
-	for i in _bt_abas.size():
-		var r: Rect2 = _bt_abas[i].rect
-		r.position.y = v.y - 106 - (linhas - 1) * 54.0
-		tela.por(_bt_abas[i], r)
-
-func _escolher_aba(a: String) -> void:
-	aba = a
-	for i in ABAS.size():
-		tela.ativar(_bt_abas[i], ABAS[i][0] == a)
-	for b in _bt_ferr:
-		tela.remover(b)
-	_bt_ferr.clear()
-	var lista := []
-	match a:
-		"terreno":
-			lista = FERR_TERRENO.duplicate()
-		"casa", "ponte":
-			for t in pecas.tipos_da_aba(a):
-				lista.append([t, pecas.nome(t)])
-			lista.append(["desmontar", "Desmontar"])
-		"mao":
-			lista = [["mao", "Abrir portas"]]
-	for f in lista:
-		var b: Dictionary = tela.botao("ferr_" + f[0], f[1], false, tela.COR_FUNDO, 14)
-		_bt_ferr.append(b)
-	_arrumar_ferramentas(tela.raiz.get_viewport_rect().size)
-	_escolher_ferramenta(lista[0][0] if not lista.is_empty() else "mao")
-
-func _escolher_ferramenta(f: String) -> void:
-	if f == "pintar" and ferramenta == "pintar":
-		pintura = (pintura + 1) % PINTURAS.size() # tocar de novo troca a cor
-	ferramenta = f
-	for b in _bt_ferr:
-		tela.ativar(b, b.acao == "ferr_" + f)
-		if b.acao == "ferr_pintar":
-			tela.texto(b, "Pintar: " + PINTURAS[pintura][0])
-	var e_peca: bool = pecas.TIPOS.has(f)
+	var id_s: String = DL.BARRA[slot]
+	tela.icone(_bt.usar, _icone_slot(id_s))
+	tela.por(_bt.usar, _bt.usar.rect, true)
+	var e_peca := id_s == "peca"
 	tela.mostrar(_bt.girar, e_peca)
 	tela.mostrar(_bt.encaixe, e_peca)
-	tela.mostrar(_bt.tamanho, aba == "terreno")
-	tela.texto(_bt.usar, "Colocar" if e_peca else ("Tirar" if f == "desmontar" else ("Abrir" if f == "mao" else "Usar")))
-	var dicas := {
-		"cavar": "Segure Usar (ou toque no chão) para cavar",
-		"erguer": "Segure Usar para erguer terra",
-		"aplainar": "Segure Usar: deixa o chão plano na altura do primeiro toque",
-		"suavizar": "Segure Usar para alisar morros e buracos",
-		"bloco_terra": "Cada toque põe um bloco liso de terra",
-		"bloco_pedra": "Cada toque põe um bloco liso de pedra",
-		"pintar": "Toque em Pintar de novo para trocar o material",
-		"desmontar": "Mire numa peça ou árvore e toque Tirar",
-		"mao": "Mire numa porta e toque Abrir",
-	}
-	tela.dica.text = dicas.get(f, "Girar vira a peça; com encaixe ela gruda nas vizinhas")
-	_fantasma_tipo = ""
-	if fantasma:
-		fantasma.queue_free()
-		fantasma = null
+	var txt := String(DL.NOME_BARRA[id_s])
+	match id_s:
+		"pa":
+			txt = "Pá: " + DL.MODOS_PA[modo_pa][1] + "   (toque na pá de novo para trocar)"
+		"peca":
+			txt = pecas.nome(peca_escolhida) + ": " + DL.texto_custo(DL.CUSTO.get(peca_escolhida, {})) + "   (toque de novo para escolher outra)"
+		"picareta":
+			txt = "Picareta: quebra pedra e rocha"
+		"machado":
+			txt = "Machado: corta árvores e desmonta peças"
+		"espada":
+			txt = "Espada: para os monstros"
+		"bloco_terra", "bloco_pedra", "bloco_areia":
+			txt = "Bloco de %s: cada toque em Usar põe um" % txt.to_lower()
+	tela.dica.text = txt
+	if vida_max > 0.0 and _vida_barra:
+		_vida_barra.size.x = 226.0 * clampf(vida / vida_max, 0.0, 1.0)
+		_vida_txt.text = "%d / %d" % [int(ceil(minf(vida, vida_max))), int(vida_max)]
+
+func _escolher_slot(i: int) -> void:
+	i = clampi(i, 0, DL.BARRA.size() - 1)
+	if i == slot and DL.BARRA[i] == "pa":
+		modo_pa = (modo_pa + 1) % DL.MODOS_PA.size()
+		tela.avisar("Pá: " + DL.MODOS_PA[modo_pa][1], 1.4)
+	if i == slot and DL.BARRA[i] == "peca":
+		_abrir_construir()
+	slot = i
+	var id: String = DL.BARRA[i]
+	jogador.segurar(id if id in ["espada", "pa", "picareta", "machado"] else "")
+	_quebra = {}
+	tela.progresso = -1.0
+	_atualizar_barra()
+
+func _abrir_mochila() -> void:
+	var p: Control = tela.abrir_janela("Mochila das Terras Livres", 900, 600)
+	var o: Vector2 = p.position
+	var y := 76.0
+	for k in DL.ORDEM_ITENS:
+		var ic := TextureRect.new()
+		ic.texture = tela.tex(k)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.position = Vector2(26, y)
+		ic.size = Vector2(56, 56)
+		p.add_child(ic)
+		var nm: Label = tela._rotulo("%s   x%d" % [DL.nome_item(k), int(inv.get(k, 0))], 24, Tela.OURO)
+		nm.position = Vector2(96, y + 2)
+		p.add_child(nm)
+		var dc: Label = tela._rotulo(DL.ITENS[k][1], 17)
+		dc.position = Vector2(96, y + 32)
+		p.add_child(dc)
+		y += 72.0
+	var dica: Label = tela._rotulo("Segure Usar para quebrar o bloco da mira (o anel mostra quanto falta).\nCom um bloco na barra, cada toque em Usar põe um, no contorno verde.\nOs monstros dão experiência para a Yukmei no jogo.", 16, Color(0.85, 0.8, 0.7))
+	dica.position = Vector2(26, y + 4)
+	p.add_child(dica)
+	var novo: Dictionary = tela.botao("novo_mundo", "Apagar tudo? Toque de novo" if _novo_confirma else "Começar ilha nova", "", 16, p)
+	tela.por(novo, Rect2(o + Vector2(p.size.x - 262, p.size.y - 64), Vector2(244, 50)))
+
+func _abrir_construir() -> void:
+	var p: Control = tela.abrir_janela("Construir", 1220, 650)
+	var o: Vector2 = p.position
+	var col := 7
+	var esp := 8.0
+	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col
+	var alt := (p.size.y - 92.0 - esp * 2) / 3.0
+	var i := 0
+	for t in pecas.TIPOS:
+		var custo: Dictionary = DL.CUSTO.get(t, {})
+		var b: Dictionary = tela.botao("peca_" + t, pecas.nome(t), t, 15, p)
+		var r := Rect2(o + Vector2(20 + (i % col) * (larg + esp), 72 + (i / col) * (alt + esp)), Vector2(larg, alt))
+		tela.por(b, r)
+		# custo embaixo do nome
+		var c: Label = tela._rotulo(DL.texto_custo(custo), 13, Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45))
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.clip_text = true
+		c.position = Vector2(2, r.size.y - 22)
+		c.size = Vector2(r.size.x - 4, 20)
+		(b.no as Control).add_child(c)
+		(b.rotulo as Label).position.y -= 18
+		var ic: TextureRect = b.icone
+		ic.size -= Vector2(18, 18)
+		ic.position.x += 9
+		if t == peca_escolhida:
+			tela.ativar(b, true)
+		i += 1
 
 # ---------------------------------------------------------------- entrada
 
 func _apertou(acao: String) -> void:
-	if acao.begins_with("aba_"):
-		_escolher_aba(acao.substr(4))
-	elif acao.begins_with("ferr_"):
-		_escolher_ferramenta(acao.substr(5))
+	if acao != "usar" and acao != "pular":
+		_som("clique")
+	if acao.begins_with("slot_"):
+		_escolher_slot(int(acao.substr(5)))
+	elif acao.begins_with("peca_"):
+		peca_escolhida = acao.substr(5)
+		tela.fechar_janela()
+		_fantasma_tipo = ""
+		slot = -1
+		_escolher_slot(DL.BARRA.find("peca"))
 	elif acao.begins_with("tecla_"):
 		_tecla(int(acao.substr(6)))
 	else:
@@ -427,214 +666,438 @@ func _apertou(acao: String) -> void:
 				usando = true
 				_usar_t = 0.0
 				_plano_y = null
-				_usar_na_mira(true)
+				_usar(true)
 			"pular":
 				jogador.pular()
-				if jogador.voando:
-					jogador.subir = 1.0
-			"descer":
-				jogador.subir = -1.0
-			"voar":
-				jogador.voando = not jogador.voando
-				jogador.subir = 0.0
-				tela.ativar(_bt.voar, jogador.voando)
-				tela.avisar("Voando" if jogador.voando else "Andando")
 			"girar":
-				giro_peca = wrapf(giro_peca + PI * 0.25 if encaixe else giro_peca + deg_to_rad(15.0), 0.0, TAU)
+				giro_peca = wrapf(giro_peca + (PI * 0.5 if encaixe else deg_to_rad(15.0)), 0.0, TAU)
 			"encaixe":
 				encaixe = not encaixe
 				tela.texto(_bt.encaixe, "Encaixe: sim" if encaixe else "Encaixe: não")
-			"tamanho":
-				tamanho = (tamanho + 1) % TAMANHOS.size()
-				tela.texto(_bt.tamanho, "Tamanho " + TAMANHOS[tamanho][0])
-			"voltar":
-				voltar()
-			"novo":
-				if _novo_confirma > 0.0:
+				tela.por(_bt.encaixe, _bt.encaixe.rect)
+			"mochila":
+				_abrir_mochila()
+			"construir":
+				_abrir_construir()
+			"fechar_janela":
+				tela.fechar_janela()
+				_novo_confirma = false
+			"novo_mundo":
+				if _novo_confirma:
 					_novo_mundo()
 				else:
-					_novo_confirma = 3.0
-					tela.texto(_bt.novo, "Apagar tudo?")
-					tela.avisar("Toque de novo para começar uma ilha nova (o que você fez some)", 3.0)
+					_novo_confirma = true
+					_abrir_mochila()
+			"sair":
+				voltar()
 
 func _soltou(acao: String) -> void:
-	match acao:
-		"usar":
-			usando = false
-			_plano_y = null
-		"pular", "descer":
-			jogador.subir = 0.0
+	if acao == "usar":
+		usando = false
+		_plano_y = null
+		_quebra = {}
+		tela.progresso = -1.0
 
 func _tecla(k: int) -> void:
-	if k >= KEY_1 and k <= KEY_9:
-		var i := k - KEY_1
-		if i < _bt_ferr.size():
-			_escolher_ferramenta(str(_bt_ferr[i].acao).substr(5))
-	elif k == KEY_TAB:
-		var i := 0
-		for j in ABAS.size():
-			if ABAS[j][0] == aba:
-				i = j
-		_escolher_aba(ABAS[(i + 1) % ABAS.size()][0])
+	if k >= KEY_1 and k <= KEY_8:
+		_escolher_slot(k - KEY_1)
 	elif k == KEY_R:
 		_apertou("girar")
-	elif k == KEY_F:
-		_apertou("voar")
 	elif k == KEY_SPACE:
 		_apertou("pular")
-	elif k == KEY_T:
-		_apertou("tamanho")
+	elif k == KEY_B:
+		_abrir_construir()
+	elif k == KEY_I:
+		_abrir_mochila()
+	elif k == KEY_ESCAPE:
+		tela.fechar_janela()
 
+# toque rápido na tela: porta abre e fecha; senão é como apertar Usar mirando onde tocou
 func _tocou(pos: Vector2) -> void:
-	# toque rápido na tela: usa a ferramenta onde tocou
-	var hit := _mirar(pos)
-	if hit.is_empty():
+	var m := _ler_mira(pos)
+	if m.is_empty():
 		return
-	_usar(hit, true)
-
-func _usar_na_mira(primeiro: bool) -> void:
-	var hit := _mirar(tela.ponto_mira())
-	if hit.is_empty():
+	if m.get("peca") != null and m.peca.tipo == "porta":
+		pecas.alternar_porta(m.peca)
 		return
-	_usar(hit, primeiro)
+	var antes := mira
+	mira = m
+	_usar(true, true)
+	mira = antes
 
-func _mirar(tela_p: Vector2) -> Dictionary:
+# ---------------------------------------------------------------- mira
+
+func _raio(tela_p: Vector2) -> Dictionary:
 	var o := cam.project_ray_origin(tela_p)
 	var d := cam.project_ray_normal(tela_p)
-	var q := PhysicsRayQueryParameters3D.create(o, o + d * ALCANCE, 0xFFFFFFFF, [jogador.get_rid()])
-	q.collide_with_areas = false
+	var q := PhysicsRayQueryParameters3D.create(o, o + d * ALCANCE_RAIO, 0xFFFFFFFF, [jogador.get_rid()])
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	if r.is_empty():
 		return {}
-	# não mexe muito perto (dentro do próprio herói) nem longe demais do herói
-	if (r.position as Vector3).distance_to(jogador.global_position) > ALCANCE:
+	if (r.position as Vector3).distance_to(jogador.global_position + Vector3(0, 0.9, 0)) > ALCANCE:
 		return {}
 	return r
 
-func _usar(hit: Dictionary, primeiro: bool) -> void:
-	var p: Vector3 = hit.position
-	var n: Vector3 = hit.normal
-	var col: Object = hit.collider
-	var peca = pecas.peca_de(col)
-	# Mão (ou qualquer coisa mirando numa porta, menos Desmontar): abre e fecha
-	if peca != null and peca.tipo == "porta" and ferramenta != "desmontar" and primeiro and (ferramenta == "mao" or not pecas.TIPOS.has(ferramenta)):
-		pecas.alternar_porta(peca)
+# o que tem na mira: {pos, normal, peca, arvore, bloco (Vector3i a quebrar), lugar (Vector3i para pôr)}
+func _ler_mira(tela_p: Vector2) -> Dictionary:
+	var r := _raio(tela_p)
+	if r.is_empty():
+		return {}
+	var p: Vector3 = r.position
+	var n: Vector3 = r.normal
+	var m := {"pos": p, "normal": n, "peca": pecas.peca_de(r.collider), "arvore": -1}
+	if r.collider and r.collider.has_meta("arvore"):
+		m.arvore = int(r.collider.get_meta("arvore"))
+	if r.collider and r.collider.has_meta("terreno"):
+		var b := Vector3i((p - n * 0.35).round())
+		if not terreno.solido(b):
+			# a borda lisa pode cair do lado de fora do ponto: pega o vizinho sólido mais perto do toque
+			var melhor := b
+			var md := 9.0
+			for o in terreno.VIZ6:
+				var q: Vector3i = b + o
+				if terreno.solido(q) and Vector3(q).distance_to(p) < md:
+					md = Vector3(q).distance_to(p)
+					melhor = q
+			b = melhor
+		m["bloco"] = b
+	var l := Vector3i((p + n * 0.55).round())
+	if terreno.solido(l):
+		for o in terreno.VIZ6:
+			var q2: Vector3i = l + o
+			if not terreno.solido(q2) and Vector3(q2).distance_to(p) < 1.2:
+				l = q2
+				break
+	m["lugar"] = l
+	return m
+
+# ---------------------------------------------------------------- usar
+
+func _usar(primeiro: bool, toque := false) -> void:
+	if jogador.morta or not _pronto:
 		return
-	if ferramenta == "mao":
+	var id: String = DL.BARRA[slot]
+	# monstro na frente: qualquer coisa na mão vira golpe (a espada bate mais forte)
+	var frente := -cam.global_basis.z
+	frente.y = 0.0
+	frente = frente.normalized()
+	var alvo = monstros.alvo_na_frente(jogador.global_position, frente, 2.4 if id == "espada" else 1.9)
+	if alvo != null or id == "espada":
+		if primeiro or E.relogio >= _golpe_t:
+			_atacar(alvo, id)
 		return
-	if ferramenta == "desmontar":
-		if not primeiro:
+	if mira.is_empty():
+		return
+	match id:
+		"bloco_terra", "bloco_pedra", "bloco_areia":
+			if primeiro or E.relogio >= _golpe_t:
+				_golpe_t = E.relogio + 0.25
+				_por_bloco(id.substr(6))
+		"peca":
+			if primeiro:
+				_por_peca()
+		"pa":
+			var modo: String = DL.MODOS_PA[modo_pa][0]
+			if modo == "cavar":
+				_quebrar(id, toque)
+			elif primeiro or E.relogio >= _golpe_t:
+				_golpe_t = E.relogio + 0.15
+				_moldar(modo, primeiro)
+		_:
+			_quebrar(id, toque)
+
+func _atacar(alvo, id: String) -> void:
+	var intervalo := 0.5 if id == "espada" else 0.75
+	_golpe_t = E.relogio + intervalo
+	if alvo:
+		jogador.olhar(alvo.position - jogador.global_position)
+	else:
+		jogador.olhar(-cam.global_basis.z)
+	var anims := ["atk1", "atk2", "atk3"] if id == "espada" else ["minerar"]
+	_combo = (_combo + 1) % anims.size()
+	jogador.golpe(anims[_combo], 1.3)
+	_som("esp_corte_%d" % (1 + _combo % 3) if id == "espada" else "minerar1")
+	if alvo == null:
+		return
+	_som("acerto_%d" % (1 + randi() % 2))
+	var st := E.stats()
+	var d := D.dano(float(st.atk), float(alvo.def), int(E.s.nivel)) * randf_range(0.9, 1.1) * (1.0 if id == "espada" else 0.55)
+	var crit := randf() * 100.0 < float(st.crit)
+	if crit:
+		d *= 1.0 + float(st.critdano) / 100.0
+	d = maxf(1.0, d)
+	_numero(alvo.position + Vector3(0, alvo.altura_cabeca(), 0), str(int(d)) + ("!" if crit else ""), Color(1, 0.85, 0.2) if crit else Color.WHITE)
+	if alvo.apanhar(d, E.relogio):
+		_som("mon_morre%d" % (1 + randi() % 3))
+		var nivel_antes := int(E.s.nivel)
+		var xp := D.xp_monstro(int(alvo.nv)) * 0.5
+		E.ganhar_xp(xp)
+		_numero(alvo.position + Vector3(0, alvo.altura_cabeca() + 0.5, 0), "+%d XP" % int(xp), Color(0.6, 0.9, 1.0))
+		if int(E.s.nivel) > nivel_antes:
+			_som("nivel")
+			tela.avisar("A Yukmei subiu para o nível %d!" % int(E.s.nivel), 3.0)
+			vida_max = round(float(E.stats().hp))
+			vida = vida_max
+		_sujo = true
+	else:
+		alvo.estado = "perseguir"
+
+func _ferir(dano: float, de: Vector3) -> void:
+	if jogador.morta:
+		return
+	vida -= dano
+	_ultimo_dano = E.relogio
+	_som("acerto_forte_1", 0.9)
+	_numero(jogador.global_position + Vector3(0, 2.0, 0), str(int(dano)), Color(1, 0.3, 0.25))
+	jogador.velocity += (jogador.global_position - de).normalized() * 3.0 + Vector3(0, 2.0, 0)
+	if vida <= 0.0:
+		vida = 0.0
+		jogador.cair()
+		_caida_t = 3.0
+		usando = false
+		tela.avisar("A Yukmei caiu! Levanta no começo da ilha.", 3.0)
+	_atualizar_barra()
+
+func _numero(p: Vector3, t: String, cor: Color) -> void:
+	var l := Label3D.new()
+	l.text = t
+	l.font = tela.fonte
+	l.font_size = 64
+	l.pixel_size = 0.006
+	l.outline_size = 12
+	l.modulate = cor
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = p
+	add_child(l)
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", p.y + 1.0, 0.9)
+	tw.tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.3)
+	tw.chain().tween_callback(l.queue_free)
+
+# segurar Usar quebra o que está na mira: bloco, árvore, arbusto ou peça. O anel da mira mostra quanto falta.
+func _quebrar(ferr: String, toque: bool) -> void:
+	var chave := ""
+	var total := 0.0
+	var vezes: Dictionary = DL.FERRAMENTA_VEZES.get(ferr, DL.FERRAMENTA_VEZES.mao)
+	if mira.get("peca") != null:
+		chave = "peca:%d" % mira.peca.no.get_instance_id()
+		total = DL.PECA_TEMPO * float(vezes.get("peca", 1.0))
+	elif int(mira.arvore) >= 0:
+		var a = _arvore(int(mira.arvore))
+		if a == null:
 			return
-		if peca != null:
+		chave = "arvore:%d" % int(mira.arvore)
+		total = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0))
+	elif mira.has("bloco"):
+		var b: Vector3i = mira.bloco
+		if not terreno.solido(b) or b.y <= 1:
+			return
+		var info: Array = DL.CHAO.get(terreno.material_em(b.x, b.y, b.z), DL.CHAO[0])
+		var vz := float(vezes.get(info[0], 1.0))
+		if vz < 0.0:
+			if _quebra.get("aviso", "") != "pedra":
+				tela.avisar("Pedra só sai com a picareta", 1.8)
+			_quebra = {"aviso": "pedra"}
+			tela.progresso = -1.0
+			return
+		chave = "bloco:%d,%d,%d" % [b.x, b.y, b.z]
+		total = float(info[1]) * vz
+	else:
+		return
+	if _quebra.get("chave", "") != chave:
+		_quebra = {"chave": chave, "feito": 0.0, "total": maxf(total, 0.05), "peca": mira.get("peca")}
+	if toque:
+		_quebra.feito += 0.35 # toque rápido: uma pancada
+		tela.progresso = _quebra.feito / _quebra.total
+	if E.relogio >= _anim_t:
+		_anim_t = E.relogio + 0.55
+		jogador.olhar(Vector3(mira.pos) - jogador.global_position)
+		jogador.golpe("minerar", 1.7)
+		if chave.begins_with("arvore") or chave.begins_with("peca"):
+			_som("cortar")
+		else:
+			_som("minerar%d" % (1 + randi() % 2), 1.25 if chave.begins_with("bloco") and total < 0.6 else 1.0)
+	if _quebra.feito >= _quebra.total:
+		_quebrou()
+
+func _quebrar_passo(dt: float) -> void:
+	if not usando or _quebra.is_empty() or not _quebra.has("chave"):
+		return
+	_quebra.feito += dt
+	tela.progresso = _quebra.feito / _quebra.total
+	if _quebra.feito >= _quebra.total:
+		_quebrou()
+
+func _quebrou() -> void:
+	var chave: String = _quebra.chave
+	var peca = _quebra.get("peca")
+	_quebra = {}
+	tela.progresso = -1.0
+	_som("pegar")
+	if chave.begins_with("peca:"):
+		if peca != null and peca in pecas.pecas:
+			_dar(DL.CUSTO.get(peca.tipo, {}))
 			pecas.tirar(peca)
-			_sujo = true
-		elif col and col.has_meta("arvore"):
-			_tirar_arvore(int(col.get_meta("arvore")))
+	elif chave.begins_with("arvore:"):
+		var a = _arvore(int(chave.substr(7)))
+		if a != null:
+			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)
+			_tirar_arvore(a.i)
+	else:
+		var c := chave.substr(6).split(",")
+		var b := Vector3i(int(c[0]), int(c[1]), int(c[2]))
+		var mt: int = terreno.tirar_bloco(b)
+		if mt >= 0:
+			var item: String = DL.CHAO.get(mt, DL.CHAO[0])[0]
+			_dar({item: 1})
+			_arvores_soltas(b + Vector3i(0, 1, 0))
+	_sujo = true
+
+func _por_bloco(item: String) -> void:
+	if int(inv.get(item, 0)) <= 0:
+		tela.avisar("Sem %s na mochila: cave para juntar" % DL.nome_item(item).to_lower(), 2.0)
+		_som("erro")
 		return
-	if pecas.TIPOS.has(ferramenta):
-		if not primeiro:
-			return
-		var lugar := _lugar_peca(p, n)
-		if pecas.repetida(ferramenta, lugar.pos, lugar.giro):
-			tela.avisar("Já tem essa peça aí")
-			return
-		# peça em cima da Yukmei: se for baixa (piso, fundação), ela sobe para cima dela; se não, não põe
-		var caixa: AABB = Transform3D(Basis(Vector3.UP, lugar.giro), lugar.pos) * pecas.malha(ferramenta).get_aabb()
+	if not mira.has("lugar"):
+		return
+	var l: Vector3i = mira.lugar
+	if _bloqueia_heroi(Vector3(l)):
+		# bloco embaixo dos pés: ela sobe nele (como pular e pôr embaixo no Minecraft)
 		var j: Vector3 = jogador.global_position
-		var corpo_j := AABB(j + Vector3(-0.3, 0.05, -0.3), Vector3(0.6, 1.55, 0.6))
-		if caixa.intersects(corpo_j):
-			var topo := caixa.end.y
-			if topo > j.y + 0.5:
-				tela.avisar("Saia de onde a peça vai ficar")
-				return
-			jogador.global_position.y = topo + 0.05
-		pecas.colocar(ferramenta, lugar.pos, lugar.giro)
+		if float(l.y) + 0.5 <= j.y + 0.6:
+			jogador.global_position.y = float(l.y) + 0.55
+		else:
+			tela.avisar("Saia de onde o bloco vai ficar", 1.5)
+			return
+	if terreno.por_bloco(l, DL.BLOCO_MATERIAL[item]):
+		inv[item] = int(inv[item]) - 1
+		jogador.golpe("minerar", 2.4)
+		_som("passo_pedra0", 0.8)
 		_sujo = true
-		return
-	# terreno
-	var raio: float = TAMANHOS[tamanho][1]
-	var forca := 1.0 if primeiro else 0.45
-	var mexeu := false
-	match ferramenta:
-		"cavar":
-			var c := p - n * raio * 0.35
-			mexeu = terreno.mexer("cavar", c, raio, forca)
-			if mexeu:
-				_arvores_perto(c, raio)
-		"erguer":
-			mexeu = terreno.mexer("erguer", p + n * raio * 0.2, raio, forca, Terreno.NATURAL)
-		"aplainar":
-			if _plano_y == null:
-				_plano_y = p.y
-			mexeu = terreno.mexer("aplainar", Vector3(p.x, _plano_y, p.z), raio + 0.5, forca, -1, _plano_y)
-		"suavizar":
-			mexeu = terreno.mexer("suavizar", p, raio, forca)
-		"pintar":
-			mexeu = terreno.mexer("pintar", p, raio, 1.0, PINTURAS[pintura][1])
-		"bloco_terra", "bloco_pedra":
-			if not primeiro:
-				return
-			var c2 := _centro_bloco(p, n)
-			if _bloqueia_heroi(c2, BLOCOS[tamanho] + 0.2):
-				tela.avisar("Saia de baixo do bloco")
-				return
-			mexeu = terreno.mexer("bloco", c2, BLOCOS[tamanho], 1.0, Terreno.LAVRADA if ferramenta == "bloco_pedra" else Terreno.NATURAL, 0.0, 0.0)
-	if mexeu:
-		_sujo = true
+		_atualizar_barra()
 
-# o bloco anda numa grade do tamanho dele, com as faces caindo entre os pontos da grade do chão (meio metro fora):
-# assim a caixa sai inteira e lisa (face em cima do ponto vira um bico, porque o ponto fica "nem dentro nem fora")
-func _centro_bloco(p: Vector3, n: Vector3) -> Vector3:
-	var meio: float = BLOCOS[tamanho]
-	var passo := meio * 2.0
-	var off := fposmod(0.5 - meio, 1.0)
-	var c := p + n * meio * 0.9 - Vector3.ONE * off
-	return Vector3(round(c.x / passo) * passo, round(c.y / passo) * passo, round(c.z / passo) * passo) + Vector3.ONE * off
-
-func _bloqueia_heroi(c: Vector3, r: float) -> bool:
+func _bloqueia_heroi(c: Vector3) -> bool:
 	var j: Vector3 = jogador.global_position
-	return absf(c.x - j.x) < r + 0.3 and absf(c.z - j.z) < r + 0.3 and c.y + r > j.y and c.y - r < j.y + 1.7
+	return absf(c.x - j.x) < 0.5 + 0.3 and absf(c.z - j.z) < 0.5 + 0.3 and c.y + 0.5 > j.y + 0.05 and c.y - 0.5 < j.y + 1.6
 
-func _lugar_peca(p: Vector3, _n: Vector3) -> Dictionary:
+# Aplainar, Suavizar e Caminho (a pá): mexem no chão em volta; a terra que sobra vai para a mochila, a que falta sai dela
+func _moldar(modo: String, primeiro: bool) -> void:
+	var p: Vector3 = mira.pos
+	var raio := 2.0
+	if modo == "caminho":
+		terreno.mexer("pintar", p, 1.4, 1.0, terreno.CAMINHO)
+		_sujo = true
+		if E.relogio >= _anim_t:
+			_anim_t = E.relogio + 0.6
+			jogador.golpe("minerar", 1.7)
+		return
+	if modo == "aplainar" and _plano_y == null:
+		_plano_y = round(p.y - 0.5) + 0.5 # na altura de uma borda da grade
+	var c := Vector3(p.x, _plano_y if modo == "aplainar" else p.y, p.z)
+	var r := ceili(raio) + 2
+	var a := Vector3i(int(floor(c.x)) - r, int(floor(c.y)) - r - 1, int(floor(c.z)) - r)
+	var b := Vector3i(int(ceil(c.x)) + r, int(ceil(c.y)) + r + 2, int(ceil(c.z)) + r)
+	var antes: float = terreno.volume(a, b)
+	var forca := 1.0 if primeiro else 0.5
+	if modo == "aplainar":
+		terreno.mexer("aplainar", c, raio + 0.5, forca, -1, _plano_y)
+	else:
+		terreno.mexer("suavizar", c, raio, forca)
+	var depois: float = terreno.volume(a, b)
+	var dif := antes - depois # positivo: saiu terra
+	_resto_terra += dif
+	var inteiro := int(_resto_terra) if _resto_terra > 0.0 else -int(ceil(-_resto_terra))
+	if inteiro != 0:
+		_resto_terra -= inteiro
+		if inteiro > 0:
+			_dar({"terra": inteiro})
+		else:
+			inv.terra = maxi(0, int(inv.terra) + inteiro)
+			_atualizar_barra()
+	if E.relogio >= _anim_t:
+		_anim_t = E.relogio + 0.6
+		jogador.golpe("minerar", 1.7)
+	_sujo = true
+
+func _lugar_peca(p: Vector3) -> Dictionary:
 	# o giro solto acompanha a câmera (a peça fica de frente para quem constrói) mais o Girar
-	var g := wrapf(round((guinada) / (PI * 0.5)) * PI * 0.5 + giro_peca, 0.0, TAU)
-	if not encaixe:
-		g = wrapf(guinada + giro_peca, 0.0, TAU)
-	return pecas.encaixar(ferramenta, p, g, encaixe)
+	var g := wrapf(round(guinada / (PI * 0.5)) * PI * 0.5 + giro_peca, 0.0, TAU)
+	var l: Dictionary = pecas.encaixar(peca_escolhida, p, g, encaixe)
+	if not l.encaixou and encaixe:
+		# solta: anda na grade de 1 m (as bordas dos blocos ficam em n + 0,5); piso e fundação cobrem 2 x 2 blocos
+		var q: Vector3 = l.pos
+		if peca_escolhida in ["piso", "fundacao"]:
+			q.x = round(q.x - 0.5) + 0.5
+			q.z = round(q.z - 0.5) + 0.5
+		else:
+			q.x = round(q.x)
+			q.z = round(q.z)
+		l.pos = q
+	return l
+
+func _por_peca() -> void:
+	var custo: Dictionary = DL.CUSTO.get(peca_escolhida, {})
+	if not _tem(custo):
+		tela.avisar("Falta " + _falta(custo), 2.2)
+		_som("erro")
+		return
+	var lugar := _lugar_peca(mira.pos)
+	if pecas.repetida(peca_escolhida, lugar.pos, lugar.giro):
+		tela.avisar("Já tem essa peça aí")
+		return
+	var caixa: AABB = Transform3D(Basis(Vector3.UP, lugar.giro), lugar.pos) * pecas.malha(peca_escolhida).get_aabb()
+	var j: Vector3 = jogador.global_position
+	var corpo_j := AABB(j + Vector3(-0.3, 0.05, -0.3), Vector3(0.6, 1.55, 0.6))
+	if caixa.intersects(corpo_j):
+		if caixa.end.y > j.y + 0.5:
+			tela.avisar("Saia de onde a peça vai ficar")
+			return
+		jogador.global_position.y = caixa.end.y + 0.05
+	pecas.colocar(peca_escolhida, lugar.pos, lugar.giro)
+	_gastar(custo)
+	_som("passo_madeira0", 0.85)
+	jogador.golpe("minerar", 2.2)
 
 # ---------------------------------------------------------------- quadro a quadro
 
 func _process(dt: float) -> void:
 	E.relogio += dt # o relógio do jogo anda (as animações da Yukmei usam)
-	if _novo_confirma > 0.0:
-		_novo_confirma -= dt
-		if _novo_confirma <= 0.0:
-			tela.texto(_bt.novo, "Novo mundo")
-	# câmera
 	var g: Vector2 = tela.tirar_giro()
 	guinada -= g.x * 0.006
 	arfagem = clampf(arfagem - g.y * 0.005, -1.35, 0.6)
-	distancia = clampf(distancia * tela.tirar_zoom(), 2.5, 16.0)
+	distancia = clampf(distancia * tela.tirar_zoom(), 2.5, 14.0)
 	braco.spring_length = lerpf(braco.spring_length, distancia, minf(1.0, 10.0 * dt))
 	pivo.rotation = Vector3(arfagem, guinada, 0)
 	var alvo: Vector3 = jogador.global_position + Vector3(0, 1.55, 0) + pivo.global_basis.x * 0.55
 	pivo.global_position = pivo.global_position.lerp(alvo, minf(1.0, 14.0 * dt))
-	# joystick girado pela câmera
-	var mv: Vector2 = tela.mover
+	var mv: Vector2 = tela.mover if not tela.janela_aberta() else Vector2.ZERO
 	var frente := Vector2(-sin(guinada), -cos(guinada))
 	var direita := Vector2(cos(guinada), -sin(guinada))
-	var w := direita * mv.x - frente * mv.y
-	jogador.intencao = w
+	jogador.intencao = direita * mv.x - frente * mv.y
 	if not _pronto:
 		_carregando()
 		return
+	# caiu: levanta no começo da ilha
+	if jogador.morta:
+		_caida_t -= dt
+		if _caida_t <= 0.0:
+			vida = vida_max
+			jogador.global_position = nascer + Vector3(0, 1.0, 0)
+			jogador.velocity = Vector3.ZERO
+			jogador.levantar()
+			_atualizar_barra()
+	elif vida < vida_max and E.relogio - _ultimo_dano > 5.0:
+		vida = minf(vida_max, vida + vida_max * 0.03 * dt)
+		_atualizar_barra()
+	mira = _ler_mira(tela.ponto_mira()) if not tela.janela_aberta() else {}
 	if usando:
+		_quebrar_passo(dt)
 		_usar_t -= dt
 		if _usar_t <= 0.0:
-			_usar_t = 0.12
-			var continuo: bool = ferramenta in ["cavar", "erguer", "aplainar", "suavizar", "pintar"]
-			if continuo:
-				_usar_na_mira(false)
+			_usar_t = 0.1
+			_usar(false)
 	_mostrar_mira()
 	terreno.foco = jogador.global_position
 	_desenterrar(dt)
@@ -644,7 +1107,55 @@ func _process(dt: float) -> void:
 		if _sujo or terreno.mudou:
 			salvar()
 
-# erguer, aplainar ou um bloco em cima da Yukmei: ela sobe para a superfície (não fica presa dentro da terra)
+func _mostrar_mira() -> void:
+	contorno.visible = false
+	contorno_por.visible = false
+	disco.visible = false
+	if fantasma:
+		fantasma.visible = false
+	var mat: ShaderMaterial = terreno.material
+	if mira.is_empty():
+		mat.set_shader_parameter("mira", Vector3(0, -1000, 0))
+		return
+	mat.set_shader_parameter("mira", mira.pos)
+	var id: String = DL.BARRA[slot]
+	match id:
+		"peca":
+			if _fantasma_tipo != peca_escolhida:
+				if fantasma:
+					fantasma.queue_free()
+				fantasma = MeshInstance3D.new()
+				fantasma.mesh = pecas.malha(peca_escolhida)
+				fantasma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(fantasma)
+				_fantasma_tipo = peca_escolhida
+			var lugar := _lugar_peca(mira.pos)
+			fantasma.visible = true
+			fantasma.global_position = lugar.pos
+			fantasma.rotation = Vector3(0, lugar.giro, 0)
+			var ok: bool = _tem(DL.CUSTO.get(peca_escolhida, {})) and not pecas.repetida(peca_escolhida, lugar.pos, lugar.giro)
+			fantasma.material_override = mat_ok if ok else mat_nao
+		"bloco_terra", "bloco_pedra", "bloco_areia":
+			if mira.has("lugar"):
+				contorno_por.visible = true
+				contorno_por.global_position = Vector3(mira.lugar)
+		"espada":
+			pass
+		"pa":
+			if DL.MODOS_PA[modo_pa][0] == "aplainar":
+				disco.visible = true
+				var py: float = _plano_y if _plano_y != null else round(float(mira.pos.y) - 0.5) + 0.5
+				disco.global_position = Vector3(mira.pos.x, py, mira.pos.z)
+				disco.scale = Vector3(2.5, 1.0, 2.5)
+			elif DL.MODOS_PA[modo_pa][0] == "cavar" and mira.has("bloco") and mira.get("peca") == null and int(mira.arvore) < 0:
+				contorno.visible = true
+				contorno.global_position = Vector3(mira.bloco)
+		_:
+			if mira.has("bloco") and mira.get("peca") == null and int(mira.arvore) < 0:
+				contorno.visible = true
+				contorno.global_position = Vector3(mira.bloco)
+
+# um bloco em cima da Yukmei ou o Aplainar: ela sobe para a superfície (não fica presa dentro da terra)
 var _desenterrar_t := 0.0
 func _desenterrar(dt: float) -> void:
 	_desenterrar_t -= dt
@@ -659,14 +1170,13 @@ func _desenterrar(dt: float) -> void:
 		return
 	for k in range(1, 12):
 		if terreno.densidade(x, y + k, z) <= 0.0 and terreno.densidade(x, y + k + 1, z) <= 0.0:
-			jogador.global_position.y = y + k - 0.2
+			jogador.global_position.y = y + k - 0.4
 			jogador.velocity.y = 0.0
 			return
 
 func _carregando() -> void:
 	var falta: int = terreno.pendentes()
 	tela.cortina_txt.text = "Indo para as Terras Livres...\n%d%%" % int(100.0 * (1.0 - float(falta) / 192.0))
-	# entra quando o chão em volta do herói estiver pronto
 	var j: Vector3 = jogador.global_position
 	var perto := true
 	for k in terreno.fila:
@@ -681,7 +1191,6 @@ func _carregando() -> void:
 				break
 	if perto:
 		_pronto = true
-		# põe o herói em cima do chão (o save pode ter um buraco embaixo)
 		var o := j + Vector3(0, 30, 0)
 		var q := PhysicsRayQueryParameters3D.create(o, j + Vector3(0, -30, 0), 0xFFFFFFFF, [jogador.get_rid()])
 		var r := get_world_3d().direct_space_state.intersect_ray(q)
@@ -689,59 +1198,23 @@ func _carregando() -> void:
 			jogador.global_position = r.position + Vector3(0, 0.1, 0)
 		jogador.set_physics_process(true)
 		tela.cortinar("", false)
-		tela.avisar("Terras Livres: cave, molde e construa à vontade", 4.0)
-
-func _mostrar_mira() -> void:
-	var hit := _mirar(tela.ponto_mira())
-	var e_peca: bool = pecas.TIPOS.has(ferramenta)
-	bolha.visible = false
-	disco.visible = false
-	if fantasma:
-		fantasma.visible = false
-	if hit.is_empty() or ferramenta in ["mao", "desmontar"]:
-		return
-	var p: Vector3 = hit.position
-	var n: Vector3 = hit.normal
-	if e_peca:
-		if _fantasma_tipo != ferramenta:
-			if fantasma:
-				fantasma.queue_free()
-			fantasma = MeshInstance3D.new()
-			(fantasma as MeshInstance3D).mesh = pecas.malha(ferramenta)
-			(fantasma as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(fantasma)
-			_fantasma_tipo = ferramenta
-		var lugar := _lugar_peca(p, n)
-		fantasma.visible = true
-		fantasma.global_position = lugar.pos
-		fantasma.rotation = Vector3(0, lugar.giro, 0)
-		(fantasma as MeshInstance3D).material_override = mat_nao if pecas.repetida(ferramenta, lugar.pos, lugar.giro) else mat_ok
-		return
-	var raio: float = TAMANHOS[tamanho][1]
-	match ferramenta:
-		"aplainar":
-			disco.visible = true
-			disco.global_position = Vector3(p.x, _plano_y if _plano_y != null else p.y, p.z)
-			disco.scale = Vector3(raio + 0.5, 1.0, raio + 0.5)
-		"bloco_terra", "bloco_pedra":
-			bolha.visible = true
-			bolha.global_position = _centro_bloco(p, n)
-			bolha.scale = Vector3.ONE * BLOCOS[tamanho]
-		_:
-			bolha.visible = true
-			bolha.global_position = p
-			bolha.scale = Vector3.ONE * raio
+		tela.avisar("Segure Usar para cavar. O que sai vai para a Mochila.", 5.0)
 
 # ---------------------------------------------------------------- salvar, voltar
 
 func salvar() -> void:
 	var j: Vector3 = jogador.global_position
+	if jogador.morta:
+		j = nascer
 	var dados := {
 		"versao": VERSAO,
 		"terreno": terreno.salvar(),
 		"pecas": pecas.salvar(),
-		"arvores_tiradas": arvores_tiradas.keys(),
+		"arvores_tiradas": arvores_tiradas,
 		"jogador": [j.x, j.y, j.z, guinada],
+		"inv": inv,
+		"slot": slot,
+		"peca": peca_escolhida,
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
 	if f == null:
@@ -760,7 +1233,7 @@ func _ler_save() -> Dictionary:
 		return {}
 	var d = f.get_var()
 	f.close()
-	if d is Dictionary and int(d.get("versao", 0)) == VERSAO:
+	if d is Dictionary and int(d.get("versao", 0)) in [1, VERSAO]: # a ilha da primeira versão continua
 		return d
 	return {}
 
@@ -772,6 +1245,7 @@ func _novo_mundo() -> void:
 func voltar() -> void:
 	if _pronto:
 		salvar()
+	E.salvar() # a XP dos monstros vai junto
 	terreno.esperar_tudo()
 	Engine.set_meta("voltar_das_terras_livres", true) # jogo.gd abre direto no Continuar, sem o título
 	get_tree().change_scene_to_file(CENA_JOGO)

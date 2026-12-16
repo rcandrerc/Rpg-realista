@@ -46,6 +46,7 @@ var tarefas := {} # id da tarefa -> {k, res}
 var material: ShaderMaterial
 var foco := Vector3.ZERO # onde o herói está (a fila monta primeiro o que está perto)
 var mudou := false # tem coisa para salvar
+var ultima_caixa: Array = [] # [a, b] da última mexida (para medir o volume antes e depois)
 
 func _init() -> void:
 	name = "TerrenoLiso"
@@ -210,6 +211,7 @@ func mexer(modo: String, centro: Vector3, raio: float, forca := 1.0, mt := -1, a
 	if modo == "aplainar":
 		a.y = clampi(int(floor(alvo_y)) - r - 1, 1, LY - 2)
 		b.y = clampi(int(ceil(alvo_y)) + r + 2, 1, LY - 2)
+	ultima_caixa = [a, b]
 	var novos: Array = [] # [x, y, z, valor, material]
 	var cs := cos(giro)
 	var sn := sin(giro)
@@ -280,6 +282,58 @@ func mexer(modo: String, centro: Vector3, raio: float, forca := 1.0, mt := -1, a
 		mx = Vector3i(maxi(mx.x, n[0]), maxi(mx.y, n[1]), maxi(mx.z, n[2]))
 	_sujar(mn, mx)
 	return true
+
+# ---------------------------------------------------------------- blocos da grade (modo sobrevivência)
+# André 2026-12-16: "um grid pra ficar mais fácil de cavar, construir e destruir, e os blocos respeitando esse grid,
+# um tamanho só". Cada ponto da grade de 1 m é um bloco (de p - 0,5 a p + 0,5). Tirar = o ponto vira ar; pôr = vira
+# terra. Os vizinhos ficam no máximo a 1 de distância do zero, para a borda cair no meio do caminho entre os pontos:
+# o buraco e o bloco saem com 1 m certinho (sem isso, um bloco ao lado do céu aberto ficava pequeno e torto).
+
+func solido(p: Vector3i) -> bool:
+	return densidade(p.x, p.y, p.z) > 0.0
+
+func dentro(p: Vector3i) -> bool:
+	return p.x >= 0 and p.z >= 0 and p.x <= LX and p.z <= LZ and p.y >= 1 and p.y <= LY - 2
+
+const VIZ6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+# tira o bloco do ponto p; devolve o material que saiu (-1 se não tinha bloco)
+func tirar_bloco(p: Vector3i) -> int:
+	if not dentro(p) or not solido(p):
+		return -1
+	var mt := material_em(p.x, p.y, p.z)
+	_por(p.x, p.y, p.z, -1.0, -1)
+	for o in VIZ6:
+		var q: Vector3i = p + o
+		if dentro(q):
+			var d := densidade(q.x, q.y, q.z)
+			if d > 1.0:
+				_por(q.x, q.y, q.z, 1.0, -1)
+	_sujar(p - Vector3i.ONE, p + Vector3i.ONE)
+	return mt
+
+# põe um bloco do material mt no ponto p (tem que estar vazio)
+func por_bloco(p: Vector3i, mt: int) -> bool:
+	if not dentro(p) or solido(p):
+		return false
+	_por(p.x, p.y, p.z, 1.0, mt)
+	for o in VIZ6:
+		var q: Vector3i = p + o
+		if dentro(q):
+			var d := densidade(q.x, q.y, q.z)
+			if d < -1.0:
+				_por(q.x, q.y, q.z, -1.0, -1)
+	_sujar(p - Vector3i.ONE, p + Vector3i.ONE)
+	return true
+
+# quanto de terra (m³, mais ou menos) tem a caixa: para Aplainar e Suavizar cobrarem ou darem terra
+func volume(a: Vector3i, b: Vector3i) -> float:
+	var v := 0.0
+	for z in range(a.z, b.z + 1):
+		for y in range(a.y, b.y + 1):
+			for x in range(a.x, b.x + 1):
+				v += clampf(densidade(x, y, z) + 0.5, 0.0, 1.0)
+	return v
 
 # ---------------------------------------------------------------- malha
 

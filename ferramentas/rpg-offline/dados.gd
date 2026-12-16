@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (2): Terras Livres no modo sobrevivência", [
+		"Grade de 1 metro: segure Usar e o bloco da mira sai inteiro (o anel na mira mostra quanto falta); com um bloco na barra, cada toque põe um no contorno verde. Acabou o cavar e erguer sem controle.",
+		"Ferramentas na mão da Yukmei: picareta quebra pedra, pá cava terra e areia (toque na pá de novo para Aplainar, Suavizar ou fazer Caminho), machado corta árvores e desmonta peças.",
+		"Tudo que sai vai para a Mochila das Terras (terra, pedra, areia, madeira e palha) e serve para pôr blocos ou construir: cada peça mostra o que custa, e desmontar devolve tudo.",
+		"Monstros do primeiro mundo andam pela ilha no nível dela: espada na mão para lutar (com a ferramenta também dá, mais fraco). A experiência vai para o jogo; se ela cair, levanta no começo da ilha.",
+		"Tela nova: barra de itens embaixo, botão Usar grande com o que está na mão, janelas de Mochila e Construir com fotos das peças, e os sons do jogo.",
+	]],
 	["Novidades de 16 de dezembro: Terras Livres", [
 		"Botão Construir no alto da tela, ao lado do Menu: leva direto às Terras Livres.",
 		"Terras Livres (botão Construir, Portal dos Mundos ou Menu): uma ilha só sua para cavar, erguer, aplainar e alisar o chão, e pintar de grama, caminho, areia ou pedra. O chão é liso, sem cubos.",

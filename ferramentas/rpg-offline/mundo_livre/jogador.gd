@@ -1,10 +1,12 @@
 extends CharacterBody3D
 # A Yukmei nas Terras Livres: o mesmo corpo do jogo (heroi.gd: VRoid, roupa, arma, aura e título), andando pela física
 # do Godot. O chão daqui muda o tempo todo (cavar, erguer, peças), então não dá para usar a grade de alturas do mapa.gd.
-# Anda, corre (joystick até o fim), pula, nada e voa (modo criativo: botão Voar).
+# Anda, corre (joystick até o fim), pula e nada. No modo sobrevivência segura a ferramenta na mão (pá, picareta,
+# machado: ferramentas3d.gd) ou a espada do jogo, apanha dos monstros e cai quando a vida acaba.
 
 const Heroi = preload("res://heroi.gd")
 const E = preload("res://estado.gd")
+const Ferramentas = preload("res://mundo_livre/ferramentas3d.gd")
 
 const ANDA := 3.0
 const CORRE := 5.6
@@ -21,6 +23,9 @@ var agua := 12.0
 var _pulo := false
 var _ry := 0.0
 var _ar := 0.0
+var morta := false
+var na_mao := ""
+var _ferramenta: Node3D
 
 func _init() -> void:
 	name = "Jogador"
@@ -49,6 +54,8 @@ func na_agua() -> bool:
 	return global_position.y + 0.9 < agua
 
 func _physics_process(dt: float) -> void:
+	if morta:
+		intencao = Vector2.ZERO
 	var alvo := Vector3(intencao.x, 0, intencao.y)
 	var forte := clampf(intencao.length(), 0.0, 1.0)
 	var veloc := ANDA if forte < 0.85 else CORRE
@@ -87,7 +94,47 @@ func _physics_process(dt: float) -> void:
 		velocity = Vector3.ZERO
 	if vh.length() > 0.4:
 		_ry = lerp_angle(_ry, atan2(vh.x, vh.z), minf(1.0, 12.0 * dt))
-	if heroi:
+	if heroi and not morta:
 		heroi.rotation.y = _ry
 		var v := vh.length()
 		heroi.mover(clampf(v / CORRE, 0.0, 1.0), false, v if (is_on_floor() or nadando or voando) else 0.0)
+
+# o que vai na mão: "espada" (a arma do jogo), "pa", "picareta", "machado" ou "" (mão vazia: bloco ou peça)
+func segurar(o_que: String) -> void:
+	if o_que == na_mao or heroi == null:
+		return
+	na_mao = o_que
+	if _ferramenta:
+		_ferramenta.queue_free()
+		_ferramenta = null
+	heroi.mostrar_arma(o_que == "espada")
+	if o_que in ["pa", "picareta", "machado"] and heroi.mao:
+		_ferramenta = Ferramentas.criar(o_que)
+		heroi.mao.add_child(_ferramenta)
+		# como a espada do jogo (heroi.gd vestir): cabo na palma, cabeça para a frente do punho
+		_ferramenta.position = Vector3(-0.02, 0.07, 0.02)
+		_ferramenta.rotation_degrees = Vector3(0, 180, -90)
+
+func golpe(nome: String, vel := 1.0) -> float:
+	if heroi == null or morta:
+		return 0.0
+	return heroi.acao(nome, -1.0, vel)
+
+func cair() -> void:
+	morta = true
+	intencao = Vector2.ZERO
+	if heroi:
+		heroi.morrer()
+
+func levantar() -> void:
+	morta = false
+	if heroi:
+		heroi.reviver()
+
+# vira para onde vai bater ou cavar (a mira da câmera)
+func olhar(dir: Vector3) -> void:
+	dir.y = 0.0
+	if dir.length() > 0.01:
+		_ry = atan2(dir.x, dir.z)
+		if heroi:
+			heroi.rotation.y = _ry

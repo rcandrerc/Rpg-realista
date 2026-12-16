@@ -17,11 +17,16 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Ilha à parte (botão Construir no alto da tela, Portal dos Mundos > Terras Livres, ou Menu > Terras Livres) onde a Yukmei cava, ergue, aplaina, alisa e pinta
   o chão, põe blocos lisos de terra e de pedra (se emendam sozinhos) e constrói com peças que se encaixam: piso, fundação,
   paredes (madeira, enxaimel, pedra), porta que abre, janela, telhado de palha, empena, escada, pilar, viga, ponte de
-  tábuas, arco de ponte de pedra, arco, mureta, corrimão, rampa e tocha. Voa para construir alto. Sem monstros.
+  tábuas, arco de ponte de pedra, arco, mureta, corrimão, rampa e tocha.
+- Modo sobrevivência (André 2026-12-16: "estilo o modo survival do Minecraft"): grade de 1 m (`terreno_liso.gd`
+  `tirar_bloco`/`por_bloco`), barra de itens com espada, picareta, pá (Cavar, Aplainar, Suavizar, Caminho), machado,
+  blocos de terra, pedra e areia e a peça escolhida; o que sai vai para a mochila das Terras e as peças custam material
+  (`dados_livres.gd`). Monstros do primeiro mundo (`monstros_livres.gd`) no nível dela; XP vai para o save do jogo.
+  Ferramentas feitas em código (`ferramentas3d.gd`); ícones tirados por `icones.gd` (rodar com tela) em `mundo_livre/icones/`.
 - `mundo_livre/terreno_liso.gd`: campo de densidade de 1 m em pedaços de 16 m, malha lisa por "surface nets" montada em
   segundo plano; só os pedaços mexidos guardam números. `pecas.gd`: peças feitas em código e os pontos de encaixe.
   `terras_livres.gd`: câmera, ferramentas, salvar (`user://terras_livres.save`, à parte do save.json). `jogador.gd`: a
-  Yukmei (heroi.gd) andando pela física do Godot. `tela.gd`: joystick, botões e mira (vários dedos).
+  Yukmei (heroi.gd) andando pela física do Godot. `tela.gd`: joystick, barra, janelas, mira e anel de quebrar (vários dedos).
 - Entra por `jogo.ir_terras_livres()` (salva o jogo e troca de cena); a volta abre o jogo direto no Continuar.
 
 ## Arquivos
