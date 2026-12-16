@@ -18,6 +18,8 @@ static var _dados = null # {"pontos": PackedVector3Array, "formas": [PackedVecto
 static var _copias := {} # "id da malha base|formato" -> ArrayMesh
 static var _caixa := {} # id da malha da pele -> [centro, tamanho por eixo, olha para -Z]
 const VIZINHOS := 4
+# os formatos do VRoid Studio mudam pouco o rosto (o rosto inteiro anda 1-5 %): no jogo vão com o dobro
+const FORCA := 2.0
 
 static func quantos() -> int:
 	var d = _ler()
@@ -148,7 +150,7 @@ static func _desloca(p: Vector3, cx: Array, d: Dictionary, k: int) -> Vector3:
 	var r := soma / peso
 	if vira:
 		r = Vector3(-r.x, r.y, -r.z)
-	return r * (cx[1] as Vector3)
+	return r * (cx[1] as Vector3) * FORCA
 
 static func _deformar(base: ArrayMesh, cx: Array, d: Dictionary, k: int) -> ArrayMesh:
 	var nova := ArrayMesh.new()
