@@ -30,7 +30,7 @@ const D = preload("res://dados.gd")
 const METAS := [
 	["cavar", "Cave 5 blocos", "cavados", 5, "Toque na pá (3) e segure Atacar mirando o chão", 30, 2],
 	["arvore", "Derrube uma árvore", "arvores", 1, "Machado (4): segure Atacar mirando o tronco", 30, 2],
-	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Construir: Fogueira. Perto do fogo a vida volta mais rápido", 40, 3],
+	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Construir: Fogueira (3 madeira e 3 pedra; a pedra sai das pedras soltas)", 40, 3],
 	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): cada toque em Atacar põe um", 40, 3],
 	["piso", "Construa 4 pisos", "pisos", 4, "Espaço 8: mire o chão e toque em Atacar", 50, 3],
 	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
@@ -2077,7 +2077,9 @@ func _botao(t: String, tam: Vector2) -> Button:
 
 # quadro das metas do construtor (embaixo da missão do jogo)
 func _painel_meta() -> void:
-	var r := Rect2(10, 146, 330, 66)
+	var dica_m: String = String(METAS[meta][4]) if meta < METAS.size() else ""
+	var duas := fonte.get_string_size(dica_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 312.0
+	var r := Rect2(10, 146, 330, 82 if duas else 66)
 	_meta_brilho = maxf(0.0, _meta_brilho - get_process_delta_time())
 	tela.draw_style_box(_caixa(Color(0.13, 0.095, 0.065, 0.82), TOM.lerp(Color(1, 0.95, 0.6), clampf(_meta_brilho, 0.0, 1.0))), r)
 	if _meta_brilho > 0.0:
@@ -2091,7 +2093,9 @@ func _painel_meta() -> void:
 	var feito := mini(int(contas.get(m[2], 0)), int(m[3]))
 	_texto("Construtor %d/%d" % [meta + 1, METAS.size()], p + Vector2(10, 21), 16, TOM)
 	_texto("%s  %d/%d" % [m[1], feito, int(m[3])], p + Vector2(10, 41), 16, Color(1, 0.94, 0.82))
-	_texto(String(m[4]), p + Vector2(10, 59), 13, Color(0.8, 0.9, 0.75))
+	# a dica quebra em duas linhas quando não cabe (antes cortava no meio)
+	tela.draw_multiline_string_outline(fonte, p + Vector2(10, 59), String(m[4]), HORIZONTAL_ALIGNMENT_LEFT, 312, 13, 2, 5, Color(0, 0, 0, 0.85))
+	tela.draw_multiline_string(fonte, p + Vector2(10, 59), String(m[4]), HORIZONTAL_ALIGNMENT_LEFT, 312, 13, 2, Color(0.8, 0.9, 0.75))
 	var bar := Rect2(p.x + 200, p.y + 11, 118, 9)
 	tela.draw_rect(bar, Color(0, 0, 0, 0.5))
 	tela.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(feito) / float(m[3]), bar.size.y)), Color(1, 0.8, 0.3))
