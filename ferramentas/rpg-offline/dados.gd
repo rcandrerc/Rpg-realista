@@ -72,7 +72,8 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
 	["Novidades de 16 de dezembro: Terras Livres", [
-		"Terras Livres (Portal dos Mundos ou Menu): uma ilha só sua para cavar, erguer, aplainar e alisar o chão, e pintar de grama, caminho, areia ou pedra. O chão é liso, sem cubos.",
+		"Botão Construir no alto da tela, ao lado do Menu: leva direto às Terras Livres.",
+		"Terras Livres (botão Construir, Portal dos Mundos ou Menu): uma ilha só sua para cavar, erguer, aplainar e alisar o chão, e pintar de grama, caminho, areia ou pedra. O chão é liso, sem cubos.",
 		"Blocos lisos de terra e de pedra: um do lado do outro vira um muro ou um morro inteiro, sem cara de bloco.",
 		"Construção com encaixe: piso, fundação, paredes de madeira, enxaimel e pedra, porta que abre, janela, telhado de palha, empena, escada, pilar, viga, ponte de tábuas, arco de ponte de pedra, mureta, corrimão, rampa e tocha.",
 		"Voar para construir alto, e tudo fica salvo no aparelho. O botão Voltar leva de volta para o jogo.",

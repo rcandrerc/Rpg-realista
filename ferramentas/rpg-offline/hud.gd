@@ -160,10 +160,11 @@ func _montar_botoes() -> void:
 	if jogo.morador_perto != null:
 		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - 110), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
 	# barra do alto (menus)
-	var x := s.x * 0.5 - 254
-	for b in [["mochila", "Mochila"], ["heroi", "Herói"], ["mapa", "Mapa"], ["menu", "Menu"]]:
-		botoes.append({"id": b[0], "ret": Rect2(x, 8, 120, 48), "texto": b[1]})
-		x += 128
+	# André 2026-12-16 ("tem algum lugar de acesso ao menu de construção, escavar?"): botão Construir leva às Terras Livres
+	var x := maxf(s.x * 0.5 - 302, 348.0) # não encosta no quadro da Yukmei
+	for b in [["mochila", "Mochila"], ["heroi", "Herói"], ["mapa", "Mapa"], ["construir", "Construir"], ["menu", "Menu"]]:
+		botoes.append({"id": b[0], "ret": Rect2(x, 8, 116, 48), "texto": b[1]})
+		x += 122
 
 var _ret_vp: SubViewport
 var _ret_cam: Camera3D
@@ -220,7 +221,7 @@ var _ic_barra_cache := {}
 func _ic_barra(id: String) -> Texture2D:
 	if _ic_barra_cache.has(id):
 		return _ic_barra_cache[id]
-	var arq: String = {"mochila": "res://icones/semente.png", "heroi": "res://icones/chapeu_aco.png", "mapa": "res://icones/passe_vesper.png", "menu": "res://icones/tomo.png", "pocao": "res://icones/pocao.png"}.get(id, "")
+	var arq: String = {"mochila": "res://icones/semente.png", "heroi": "res://icones/chapeu_aco.png", "mapa": "res://icones/passe_vesper.png", "menu": "res://icones/tomo.png", "construir": "res://icones/lenha.png", "pocao": "res://icones/pocao.png"}.get(id, "")
 	var t: Texture2D = load(arq) if arq != "" and ResourceLoader.exists(arq) else null
 	_ic_barra_cache[id] = t
 	return t
@@ -995,7 +996,8 @@ func _apertar(id: String) -> void:
 		"heroi": jogo.ui.abrir("heroi")
 		"mapa": jogo.ui.abrir("mapa")
 		"menu": jogo.ui.abrir("menu")
-	if id in ["mochila", "heroi", "mapa", "menu"]:
+		"construir": jogo.ir_terras_livres()
+	if id in ["mochila", "heroi", "mapa", "menu", "construir"]:
 		jogo.som("clique")
 
 var _segura := {} # dedo -> hora (atacar segurado repete)

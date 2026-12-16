@@ -14,7 +14,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Coleta: mineração, corte e colheita, cada uma com nível próprio. Salva sozinho (user://save.json).
 
 ## Terras Livres (André 2026-12-16: "tipo Minecraft, sem ser em blocos")
-- Ilha à parte (Portal dos Mundos > Terras Livres, ou Menu > Terras Livres) onde a Yukmei cava, ergue, aplaina, alisa e pinta
+- Ilha à parte (botão Construir no alto da tela, Portal dos Mundos > Terras Livres, ou Menu > Terras Livres) onde a Yukmei cava, ergue, aplaina, alisa e pinta
   o chão, põe blocos lisos de terra e de pedra (se emendam sozinhos) e constrói com peças que se encaixam: piso, fundação,
   paredes (madeira, enxaimel, pedra), porta que abre, janela, telhado de palha, empena, escada, pilar, viga, ponte de
   tábuas, arco de ponte de pedra, arco, mureta, corrimão, rampa e tocha. Voa para construir alto. Sem monstros.
