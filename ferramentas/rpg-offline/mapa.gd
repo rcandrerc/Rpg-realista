@@ -1553,7 +1553,7 @@ class Animal extends Node3D:
 		var nova: Vector3 = mapa.limitar(position + passo, 0.4)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position
-		position = Vector3(nova.x, mapa.altura(nova.x, nova.z), nova.z)
+		position = Vector3(nova.x, mapa.chao(nova) if mapa.tipo == "livre" else mapa.altura(nova.x, nova.z), nova.z)
 		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * 4.0))
 		if anda and anim and anim.current_animation != "Armature|WalkSlow" and anim.has_animation("Armature|WalkSlow"):
 			anim.play("Armature|WalkSlow", 0.3)
@@ -1594,7 +1594,7 @@ class Bicho extends Node3D:
 		var nova: Vector3 = mapa.limitar(position + passo, 0.3)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position # bateu em algo: para
-		position = Vector3(nova.x, mapa.altura(nova.x, nova.z), nova.z)
+		position = Vector3(nova.x, mapa.chao(nova) if mapa.tipo == "livre" else mapa.altura(nova.x, nova.z), nova.z)
 		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * 6.0))
 		if anim and anim.current_animation != "Walk" and anim.has_animation("Walk"):
 			anim.play("Walk", 0.2)
@@ -2985,6 +2985,7 @@ func montar_livre(salvo: Dictionary) -> void:
 	pecas.carregar(lp)
 	var tiradas: Dictionary = salvo.get("arvores_tiradas_d", {})
 	_plantar_livre(tiradas)
+	_bichos_livres()
 	var e := _nascer_livre()
 	pontos["entrada"] = e
 	# ninhos dos bichos do primeiro mundo, longe de onde ela chega
@@ -3094,6 +3095,37 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 		if tiradas.has(idc):
 			continue
 		coisa_livre(tipo_c, qual, Vector3(x, h - 0.1, z) + LIVRE_O, giro, esc, idc)
+
+# bichos mansos da ilha (os do pasto da vila de antes, Quaternius CC0): ovelhas, vaca, porco, lhama e galinhas
+var animais_livres: Array = [] # [{no, tipo, tosquia}]
+func _bichos_livres() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7074
+	var lista := [["Sheep", 0.22], ["Sheep", 0.22], ["Sheep", 0.22], ["Cow", 0.27], ["Pig", 0.22], ["Llama", 0.26], ["galinha", 0], ["galinha", 0], ["galinha", 0], ["galinha", 0]]
+	var feitos := 0
+	for k in 300:
+		if feitos >= lista.size():
+			break
+		var x := r.randf_range(20.0, terreno.LX - 20.0)
+		var z := r.randf_range(20.0, terreno.LZ - 20.0)
+		var h: float = terreno.altura_em(x, z)
+		if h < terreno.AGUA + 1.5 or terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)] != terreno.NATURAL:
+			continue
+		var bi: Array = lista[feitos]
+		var p := Vector3(x, h, z) + LIVRE_O
+		var no: Node3D
+		if bi[0] == "galinha":
+			var b := Bicho.new()
+			add_child(b)
+			b.montar(cena("res://modelos/monstros/blob_chicken.gltf"), p, self)
+			no = b
+		else:
+			var an := Animal.new()
+			add_child(an)
+			an.montar(cena("res://modelos/animais/%s.fbx" % bi[0]), float(bi[1]), p, self, bi[0] == "Cow")
+			no = an
+		animais_livres.append({"no": no, "tipo": String(bi[0]), "tosquia": 0.0})
+		feitos += 1
 
 # pedra solta ou flor/cogumelo: entra na mesma lista das árvores (botão de ação, mira e volta depois de 10 minutos)
 func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:

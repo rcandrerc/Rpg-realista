@@ -917,6 +917,12 @@ func interacao() -> Dictionary:
 			"flor":
 				return {"tipo": "livre", "texto": "Colher cogumelo" if String(a.get("qual", "")).begins_with("Mush") else "Colher flores", "verbo": "Colher", "icone": "semente", "arvore": a}
 		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
+	for an in mapa.animais_livres:
+		if is_instance_valid(an.no) and (an.no as Node3D).position.distance_to(h) < 1.9:
+			if an.tipo == "Sheep" and Time.get_unix_time_from_system() >= float(an.tosquia):
+				return {"tipo": "livre", "texto": "Tosquiar a ovelha", "verbo": "Tosquiar", "icone": "semente", "bicho": an}
+			var nome_b: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha"}.get(an.tipo, "o bicho")
+			return {"tipo": "livre", "texto": "Fazer carinho n" + nome_b.substr(0, 1) + " " + nome_b.substr(2), "verbo": "Carinho", "icone": "cura", "bicho": an}
 	var c = _canteiro_perto()
 	if c != null:
 		if c.dado.erva == "":
@@ -969,6 +975,21 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("cama"):
 		_deitar(i.cama)
+		return
+	if i.has("bicho"):
+		var an: Dictionary = i.bicho
+		var pb: Vector3 = (an.no as Node3D).position
+		jogo._virar(pb)
+		_golpe_anim()
+		if an.tipo == "Sheep" and Time.get_unix_time_from_system() >= float(an.tosquia):
+			an.tosquia = Time.get_unix_time_from_system() + 300.0 # a lã cresce de novo em 5 minutos
+			_dar({"palha": 3}, pb + Vector3(0, 1.0, 0))
+			jogo._particulas(pb + Vector3(0, 0.7, 0), Color(0.95, 0.93, 0.85), 18, 2.5, 0.6, 0.12)
+			jogo.som("pano")
+		else:
+			jogo._particulas(pb + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.6), 10, 1.5, 0.8, 0.12, -1.0, 40.0)
+			jogo._numero(pb + Vector3(0, 1.3, 0), "Carinho!", Color(1.0, 0.55, 0.7), 1.0)
+			jogo.som("clique", 1.4)
 		return
 	if i.has("canteiro"):
 		jogo._virar(i.canteiro.pos)
