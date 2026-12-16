@@ -40,7 +40,7 @@ vec3 tingir_cor(vec3 s) {
 # André 2026-12-15 (cabelo como no Crônicas de Yukmei): brilho dos fios, sombra colorida e pontas de outra cor.
 # false volta ao cabelo de antes (toon fosco, tingido de uma cor só).
 const CABELO_NOVO := true
-const PECAS := ["iris", "nariz", "boca"] # peças soltas do rosto (rosto_pecas.gd); listas em CRIADOR (shared/dados.js)
+const PECAS := ["iris", "nariz", "boca", "forma"] # peças soltas do rosto (rosto_pecas.gd); listas em CRIADOR (shared/dados.js)
 
 static var _tingidos := {} # "id do material|cor" -> material tingido
 static var _medias := {} # "id da textura|claro" -> cor média (sRGB)
@@ -121,6 +121,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
+	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
 	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_pecas.gd").aplicar(no, a)
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida

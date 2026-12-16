@@ -21,8 +21,11 @@ static var _materiais := {} # material do doador -> material pintado como o rest
 # trava se a linha principal espera um carregamento de fundo, #423) e o aquecer.gd monta os penteados atrás da capa.
 static var _pedidos := {} # doador -> carregamento de fundo pedido
 
+# cabelos/ = cabelo + rosto tirados de um VRM do VRoid Studio (ferramentas/aparencia/rosto-vroid.py --cabelo,
+# André 2026-12-15: mais cabelos de rapaz); senão o modelo inteiro de modelos/
 static func _arquivo(doador: String) -> String:
-	return "res://modelos/%s.glb" % doador
+	var so := "res://cabelos/%s.glb" % doador
+	return so if ResourceLoader.exists(so) else "res://modelos/%s.glb" % doador
 
 # pede o modelo doador numa linha de fundo (não espera)
 static func pedir(doador: String) -> void:
@@ -80,7 +83,7 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	if esq == null:
 		return
 	var doador := str(id) if id != null else ""
-	if doador == "" or not ResourceLoader.exists("res://modelos/%s.glb" % doador):
+	if doador == "" or not ResourceLoader.exists(_arquivo(doador)):
 		doador = ""
 	if str(esq.get_meta("penteado", "")) == doador:
 		return
@@ -278,8 +281,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 	var esq_d := _esqueleto(no_d)
 	var rosto_d := _rosto(no_d)
 	var saida := []
-	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino)
-	if esq_d == null or rosto_d == null or (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0):
+	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino); os de cabelos/ vêm do VRoid
+	# Studio novo, que põe osso de busto também no rapaz: lá quem decide é a lista do criador (CRIADOR.penteados)
+	var so_cabelo := _arquivo(doador).begins_with("res://cabelos/")
+	if esq_d == null or rosto_d == null or (not so_cabelo and (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0)):
 		no_d.free()
 		return saida
 	var vd := _vira(esq_d)

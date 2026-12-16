@@ -1376,7 +1376,7 @@ export const CRIADOR = {
   // servidor, e o app mostra o herói com o corpo do criador do mesmo sexo (main.gd, corpo_valido)
   // penteados (André 2026-11-07): o cabelo de outro modelo VRoid do jogo na cabeça do herói (godot penteado.gd).
   // Por corpo do criador; null = o cabelo do próprio corpo. Só cabelo de moça na moça e de rapaz no rapaz.
-  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio', 'yukmei'], cabelo_m: ['fumiriya'] },
+  penteados: { ruiva: ['vivi', 'vita', 'victoria', 'shino', 'shibu', 'shibu_sombrio', 'yukmei'], cabelo_m: ['fumiriya', 'vc1', 'vc2', 'vc3', 'vc4', 'vc5', 'vc6', 'vc7'] },
   // rostos (André 2026-12-06): o rosto de outro modelo VRoid na cabeça do corpo (godot rosto.gd). A Yukmei (VRoid
   // Studio dele) no corpo da Ruiva; o cabelo dela também virou penteado da Ruiva.
   // André 2026-12-15 ("6 tipos de olho, 5 de boca... masculino e feminino; o corpo se mantém o mesmo"): rostos do VRoid
@@ -1388,6 +1388,9 @@ export const CRIADOR = {
   iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   nariz: [1, 2, 3, 4, 5, 6],
   boca: [1, 2, 3, 4, 5, 6],
+  // formato do rosto (queixo, mandíbula, bochechas; godot rosto_formas.gd, rostos/formas.json, formas-rosto.py,
+  // André 2026-12-15): vale em qualquer rosto, de moça e de rapaz; o corpo não muda. null = o do próprio rosto.
+  forma: [], // vazio até os 5 formatos ficarem prontos (a linha some do criador)
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot
@@ -1404,7 +1407,7 @@ export function aparenciaValida(a) {
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
-  for (const k of ['iris', 'nariz', 'boca']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
   r.traje = ['roupao', 'patrulha', 'patrulheiro2', 'roupao2'].includes(a.traje) ? a.traje : null;
   // 'patrulheiro2' / 'roupao2' = peças da thread de arte (equip2.gd), para o André comparar com a v5

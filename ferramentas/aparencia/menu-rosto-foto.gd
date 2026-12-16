@@ -50,4 +50,11 @@ func _initialize() -> void:
 		c.rolagem.scroll_vertical = int(fl_iris.position.y) - 30
 		await esperar(10)
 		await foto("%s-rosto%d-%s-%s-%s-b" % caso)
+		if caso[0] == "cabelo_m" and caso[1] > 0 and c.penteados_ui.size() > 4:
+			c.penteados_ui[4][0].emit_signal("pressed") # um cabelo novo do VRoid
+			await esperar(90)
+			var pt: Control = c.penteados_fl.get_parent().get_child(c.penteados_fl.get_index() - 1)
+			c.rolagem.scroll_vertical = int(pt.position.y) - 10
+			await esperar(10)
+			await foto("%s-rosto%d-%s-%s-%s-c" % caso)
 	quit()

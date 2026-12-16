@@ -415,25 +415,28 @@ func montar_painel() -> Control:
 	penteados_fl.add_theme_constant_override("h_separation", 6)
 	penteados_fl.add_theme_constant_override("v_separation", 6)
 	lista.add_child(penteados_fl)
-	lista.add_child(Menu.rotulo("Rosto", 15, OURO_CLARO))
+	lista.add_child(Menu.rotulo("Formato do olho", 15, OURO_CLARO))
 	rostos_fl = HFlowContainer.new()
 	rostos_fl.add_theme_constant_override("h_separation", 6)
 	rostos_fl.add_theme_constant_override("v_separation", 6)
 	lista.add_child(rostos_fl)
 	# André 2026-12-15: íris, nariz e boca do VRoid para montar o rosto (o corpo fica o mesmo)
-	for par in [["Íris", "iris"], ["Nariz", "nariz"], ["Boca", "boca"]]:
+	for par in [["Formato do rosto", "forma"], ["Íris", "iris"], ["Nariz", "nariz"], ["Boca", "boca"]]:
+		if Array(criador.get(par[1], [])).is_empty():
+			continue # lista vazia em CRIADOR: a linha não aparece
 		lista.add_child(Menu.rotulo(par[0], 15, OURO_CLARO))
 		var fl := HFlowContainer.new()
 		fl.add_theme_constant_override("h_separation", 6)
 		fl.add_theme_constant_override("v_separation", 6)
 		var lp := [null] + Array(criador.get(par[1], []))
-		for v in lp:
+		for ip in lp.size():
+			var v = lp[ip]
 			var b := Button.new()
-			b.set_meta("pt", "Original" if v == null else str(int(v)))
-			b.text = Idioma.frase(str(b.get_meta("pt")))
+			b.set_meta("pt", str(ip + 1)) # 1 = a peça do próprio rosto
+			b.text = str(ip + 1)
 			b.focus_mode = Control.FOCUS_NONE
 			b.add_theme_font_size_override("font_size", 13)
-			b.custom_minimum_size = Vector2(96 if v == null else 40, 32)
+			b.custom_minimum_size = Vector2(40, 32)
 			var k: String = par[1]
 			var pv = int(v) if v != null else null
 			b.pressed.connect(func():
@@ -709,15 +712,16 @@ func montar_penteados() -> void:
 	penteados_ui.clear()
 	var n := 0
 	for id in _lista_penteados():
-		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id):
+		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id) and not ResourceLoader.exists("res://cabelos/%s.glb" % id):
 			continue
 		n += 1
 		var b := Button.new()
-		b.set_meta("pt", "Original" if id == null else "Cabelo %d" % n) # o guia das missões acha o botão pelo texto em português
+		# André 2026-12-15: "não precisa nem pôr original, põe só números de 1 até quanto tiver" (1 = o do próprio corpo)
+		b.set_meta("pt", str(n))
 		b.text = Idioma.frase(str(b.get_meta("pt")))
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 13)
-		b.custom_minimum_size = Vector2(96, 32)
+		b.custom_minimum_size = Vector2(40, 32)
 		var pid = id
 		b.pressed.connect(func():
 			if _arrastou:
@@ -748,11 +752,11 @@ func montar_rostos() -> void:
 			continue
 		n += 1
 		var b := Button.new()
-		b.set_meta("pt", "Original" if id == null else "Rosto %d" % n)
+		b.set_meta("pt", str(n)) # 1 = o rosto do próprio corpo
 		b.text = Idioma.frase(str(b.get_meta("pt")))
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 13)
-		b.custom_minimum_size = Vector2(96, 32)
+		b.custom_minimum_size = Vector2(40, 32)
 		var rid = id
 		b.pressed.connect(func():
 			if _arrastou:

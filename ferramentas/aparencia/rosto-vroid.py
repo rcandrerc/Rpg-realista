@@ -6,7 +6,10 @@
 # O VRM 0.x olha para -Z e os GLB do jogo (exportar.js, three-vrm) para +Z: o rosto gira meia volta (eixo Y) aqui,
 # nos vértices, no nó raiz (Root, primeiro osso) e nas matrizes de ligação.
 #
-# uso: python3 ferramentas/aparencia/rosto-vroid.py entrada.vrm saida.glb
+# Com --cabelo (André 2026-12-15, "não existe mais cabelos masculinos?"): leva também o cabelo (malhas Hair*), para
+# virar penteado (penteado.gd usa o cabelo e o rosto do doador, o rosto para medir o crânio).
+#
+# uso: python3 ferramentas/aparencia/rosto-vroid.py entrada.vrm saida.glb [--cabelo]
 import array
 import json
 import struct
@@ -23,10 +26,15 @@ def ler(caminho):
     return j, b[28 + n:28 + n + m]
 
 
-def rosto(entrada, saida):
+def rosto(entrada, saida, cabelo=False):
     j, binario = ler(entrada)
     face = next(i for i, m in enumerate(j["meshes"]) if m["name"].startswith("Face"))
     no_face = next(i for i, n in enumerate(j["nodes"]) if n.get("mesh") == face)
+    levar = [(face, no_face)]
+    if cabelo:
+        levar += [(n["mesh"], i) for i, n in enumerate(j["nodes"]) if "mesh" in n and j["meshes"][n["mesh"]]["name"].startswith("Hair")]
+        if len(levar) == 1:
+            raise SystemExit("sem malha de cabelo")
     malha = j["meshes"][face]
     nomes = malha.get("extras", {}).get("targetNames") or malha["primitives"][0].get("extras", {}).get("targetNames")
     manter = [nomes.index(f) for f in FORMAS if f in nomes]
@@ -83,13 +91,18 @@ def rosto(entrada, saida):
             mapa_mat[im] = len(materiais) - 1
         return mapa_mat[im]
 
-    for p in malha["primitives"]:
-        q = {"attributes": {k: acessor(v) for k, v in p["attributes"].items()}, "indices": acessor(p["indices"]),
-             "material": material(p["material"]), "mode": p.get("mode", 4)}
-        if manter:
-            q["targets"] = [{k: acessor(v) for k, v in p["targets"][t].items()} for t in manter]
-        malhas.append({"name": j["materials"][p["material"]]["name"], "primitives": [q],
-                       "extras": {"targetNames": [nomes[t] for t in manter]}})
+    dono = [] # malha nova -> nó de origem (a pele dele)
+    for im, ino in levar:
+        e_face = im == face
+        for p in j["meshes"][im]["primitives"]:
+            q = {"attributes": {k: acessor(v) for k, v in p["attributes"].items()}, "indices": acessor(p["indices"]),
+                 "material": material(p["material"]), "mode": p.get("mode", 4)}
+            mm = {"name": j["materials"][p["material"]]["name"], "primitives": [q]}
+            if e_face and manter:
+                q["targets"] = [{k: acessor(v) for k, v in p["targets"][t].items()} for t in manter]
+                mm["extras"] = {"targetNames": [nomes[t] for t in manter]}
+            malhas.append(mm)
+            dono.append(ino)
 
     # meia volta no Y: vértices, normais e deformações com x e z trocados de sinal
     def girar(ia, vec4=False):
@@ -127,34 +140,44 @@ def rosto(entrada, saida):
     if "translation" in nos[raiz]:
         t = nos[raiz]["translation"]
         nos[raiz]["translation"] = [-t[0], t[1], -t[2]]
-    pele = j["nodes"][no_face]["skin"]
-    sk = j["skins"][pele]
-    skin = {"joints": sk["joints"], "inverseBindMatrices": acessor(sk["inverseBindMatrices"])}
-    # matrizes de ligação (colunas, 4x4): M * R, com R = meia volta no Y (colunas 0 e 2 trocam de sinal)
-    a = acessores[skin["inverseBindMatrices"]]
-    ini = vistas[a["bufferView"]]["byteOffset"] + a.get("byteOffset", 0)
-    f = array.array("f")
-    f.frombytes(bytes(novo_bin[ini:ini + a["count"] * 64]))
-    for i in range(a["count"]):
-        for c in (0, 2):
-            for r in range(4):
-                f[i * 16 + c * 4 + r] = -f[i * 16 + c * 4 + r]
-    novo_bin[ini:ini + a["count"] * 64] = f.tobytes()
-    if "skeleton" in sk:
-        skin["skeleton"] = sk["skeleton"]
+    skins, mapa_skin = [], {}
+    for ino in dict.fromkeys(dono):
+        pele = j["nodes"][ino]["skin"]
+        if pele in mapa_skin:
+            continue
+        sk = j["skins"][pele]
+        skin = {"joints": sk["joints"], "inverseBindMatrices": acessor(sk["inverseBindMatrices"])}
+        # matrizes de ligação (colunas, 4x4): M * R, com R = meia volta no Y (colunas 0 e 2 trocam de sinal)
+        a = acessores[skin["inverseBindMatrices"]]
+        ini = vistas[a["bufferView"]]["byteOffset"] + a.get("byteOffset", 0)
+        f = array.array("f")
+        f.frombytes(bytes(novo_bin[ini:ini + a["count"] * 64]))
+        for i in range(a["count"]):
+            for c in (0, 2):
+                for r in range(4):
+                    f[i * 16 + c * 4 + r] = -f[i * 16 + c * 4 + r]
+        novo_bin[ini:ini + a["count"] * 64] = f.tobytes()
+        if "skeleton" in sk:
+            skin["skeleton"] = sk["skeleton"]
+        skins.append(skin)
+        mapa_skin[pele] = len(skins) - 1
     raizes = list(j["scenes"][j.get("scene", 0)]["nodes"])
+    usados = set()
     for k in range(len(malhas)):
-        if k == 0:
-            nos[no_face]["mesh"] = 0
-            nos[no_face]["skin"] = 0
+        ino = dono[k]
+        sk = mapa_skin[j["nodes"][ino]["skin"]]
+        if ino not in usados:
+            usados.add(ino)
+            nos[ino]["mesh"] = k
+            nos[ino]["skin"] = sk
         else:
-            nos.append({"name": "%s_%d" % (j["nodes"][no_face]["name"], k), "mesh": k, "skin": 0})
+            nos.append({"name": "%s_%d" % (j["nodes"][ino]["name"], k), "mesh": k, "skin": sk})
             raizes.append(len(nos) - 1)
     # tira os nós de malha que ficaram vazios da cena? Não: são só nós soltos (o corpo e o cabelo sem malha)
     while len(novo_bin) % 4:
         novo_bin.append(0)
     g = {"asset": {"version": "2.0", "generator": "rosto-vroid.py (rpg-realista)"}, "scene": 0,
-         "scenes": [{"nodes": raizes}], "nodes": nos, "meshes": malhas, "skins": [skin], "materials": materiais,
+         "scenes": [{"nodes": raizes}], "nodes": nos, "meshes": malhas, "skins": skins, "materials": materiais,
          "textures": texturas, "images": imagens, "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
          "accessors": acessores, "bufferViews": vistas, "buffers": [{"byteLength": len(novo_bin)}]}
     js = json.dumps(g, separators=(",", ":")).encode()
@@ -168,4 +191,4 @@ def rosto(entrada, saida):
 
 
 if __name__ == "__main__":
-    print(rosto(sys.argv[1], sys.argv[2]))
+    print(rosto(sys.argv[1], sys.argv[2], "--cabelo" in sys.argv))
