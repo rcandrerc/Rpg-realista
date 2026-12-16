@@ -1,1 +1,1 @@
-{"id": 90, "passos": [{"t": "esperar", "espera": 2}, {"t": "foto", "nome": "s"}]}
+{"id": 91, "passos": [{"t": "ps", "c": "Get-ChildItem $env:USERPROFILE\\Documents\\cab* | Select Name,Length,LastWriteTime | Out-String"}]}
