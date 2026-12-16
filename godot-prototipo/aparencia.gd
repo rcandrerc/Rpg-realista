@@ -18,6 +18,7 @@ uniform vec3 tinta_media = vec3(0.5);
 uniform float tinta_razao = 0.0;
 uniform float tinta_teto = 1.0;
 uniform vec3 tinta_piso = vec3(0.0);
+uniform float tinta_olho = 0.0;
 vec3 tingir_cor(vec3 s) {
 	vec3 r;
 	float lm = max(0.003, dot(tinta_media, vec3(0.3, 0.59, 0.11)));
@@ -28,6 +29,13 @@ vec3 tingir_cor(vec3 s) {
 		r = max(r, tinta_piso); // a pele mais escura nunca abaixo de #4a3024 (senão a sombra vira preto)
 		// só a pele: as linhas do desenho (boca, nariz, olhos), bem mais escuras que a pele, ficam como estão
 		r = mix(s, r, smoothstep(0.35, 0.7, l));
+	} else if (tinta_olho > 0.5) {
+		// íris (André 2026-12-16: "pinto de azul e alguns olhos ficam destruídos"): a pupila e o anel escuros ficam
+		// escuros (sem o piso de 0,32) e os reflexos brancos pintados na íris do VRoid continuam brancos
+		r = min(vec3(1.0), tinta_cor * min(l, 1.6) * 0.9);
+		float la = dot(s, vec3(0.3, 0.59, 0.11));
+		float sat = max(s.r, max(s.g, s.b)) - min(s.r, min(s.g, s.b));
+		r = mix(r, s, smoothstep(0.62, 0.9, la) * (1.0 - smoothstep(0.12, 0.3, sat)));
 	} else {
 		r = tinta_cor * (0.32 + 0.62 * min(l, 1.3));
 		r *= min(1.0, tinta_teto / max(0.001, max(r.r, max(r.g, r.b)))); // limita o claro sem mudar o tom
@@ -357,6 +365,7 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 	sm.set_shader_parameter("tinta_media", _esp(media(base.albedo_texture, parte == "pele")))
 	sm.set_shader_parameter("tinta_piso", _esp(Color8(0x4a, 0x30, 0x24)))
 	sm.set_shader_parameter("tinta_razao", 1.0 if parte == "pele" else 0.0)
+	sm.set_shader_parameter("tinta_olho", 1.0 if parte == "olhos" else 0.0)
 	# cabelo claro não estoura em branco chapado (a luz do Godot clareia bastante): no máximo uns #b8b5ae no material, para o degrau de sombra aparecer
 	sm.set_shader_parameter("tinta_teto", _esp(Color.WHITE * (0.62 if parte == "cabelo" else 0.95)).x)
 	sm.render_priority = base.render_priority
