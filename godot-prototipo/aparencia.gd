@@ -7,7 +7,7 @@ extends RefCounted
 
 const PARTES := [["FaceBrow", "sobrancelha"], ["HAIR", "cabelo"], ["EyeIris", "olhos"], ["SKIN", "pele"], ["Bottoms", "calca"], ["Tops", "roupa"], ["Accessory", "roupa"]]
 const ROSTO := ["olhosT", "narizT", "bocaT"]
-const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda", "lore_cor"]
+const CORES := ["cabelo", "ponta", "olhos", "pele", "roupa", "calca", "borda", "capa", "capa_borda"]
 
 # troca a cor guardando o claro e escuro da textura ("troca"); a pele multiplica cada canal ("razao"), como no site
 # As contas são feitas no mesmo espaço de cor em que a textura chega no shader (linear no celular; no renderizador de
@@ -73,6 +73,17 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 	for l in criador.get("rostos", {}).values():
 		if d.get("rosto") != null and str(d.rosto) in l:
 			r.rosto = str(d.rosto)
+	# formato do olho separado do rosto (rosto.gd aplicar_olho, André 2026-12-16); só os da lista do criador. Conta de
+	# antes, com um rosto do VRoid (vf*) escolhido como "Formato do olho": vira o rosto próprio com aqueles olhos
+	r.olho = null
+	var olhos_ok: Array = []
+	for l in criador.get("olho", {}).values():
+		olhos_ok.append_array(l)
+	if d.get("olho") != null and str(d.olho) in olhos_ok:
+		r.olho = str(d.olho)
+	elif r.rosto != null and str(r.rosto) in olhos_ok and str(r.rosto).begins_with("vf"):
+		r.olho = r.rosto
+		r.rosto = null
 	# íris, nariz e boca soltos (rosto_pecas.gd, André 2026-12-15): o número da peça na lista do criador; null = a do rosto
 	for k in PECAS:
 		r[k] = null
@@ -110,11 +121,6 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		no.set_meta("lore", lore)
 		if no.has_meta("equip_v5"):
 			load("res://armadura.gd").vestir(no, no.get_meta("equip_v5"))
-	# cor da roupa de Lore (CRIADOR.lore_cor): pinta as peças que tingem, sem vestir de novo
-	var lc := int(a.lore_cor) if a.get("lore_cor") != null else -1
-	if int(no.get_meta("lore_cor", -1)) != lc:
-		no.set_meta("lore_cor", lc)
-		load("res://lore.gd").tingir(no)
 	# cor livre no pano da armadura v5 (André 2026-11-23): Roupa e Calça da Aparência; sem escolha = cor do set
 	var cr = _cor(int(a.roupa)) if a.get("roupa") != null else null
 	var cc = _cor(int(a.calca)) if a.get("calca") != null else cr
@@ -134,6 +140,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	# formato do olho (os olhos de outro rosto no rosto da cabeça; André 2026-12-16)
+	preload("res://rosto.gd").aplicar_olho(no, a.get("olho"))
 	# formato do rosto (queixo, mandíbula, bochechas; rosto_formas.gd, André 2026-12-15), no rosto que estiver na cabeça
 	preload("res://rosto_formas.gd").aplicar(no, a.get("forma"))
 	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça

@@ -28,8 +28,6 @@ static func dados(id: String) -> Dictionary:
 			var base: Dictionary = dados(str(d.molde)).duplicate()
 			base.pecas = d.pecas
 			base.malha = str(d.molde)
-			if d.has("cor_padrao"):
-				base.cor_padrao = d.cor_padrao
 			d = base
 		_dados[id] = d
 	return _dados[id]
@@ -114,29 +112,9 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 	mi.skin = pele
 	esq.add_child(mi)
 	mi.skeleton = mi.get_path_to(esq)
-	_pintar(mi, d, _cor_de(raiz, d))
-	_molas(esq, d, g_y, g_d, leva, no_esq, id)
-
-# cor da Aparência (meta "lore_cor", CRIADOR.lore_cor) nas peças que tingem; sem escolha = "cor_padrao" do modelo
-static func _cor_de(raiz: Node3D, d: Dictionary) -> Color:
-	var lc := int(raiz.get_meta("lore_cor", -1))
-	if lc < 0:
-		lc = int(d.get("cor_padrao", -1))
-	return Color.hex((lc << 8) | 0xff) if lc >= 0 else Color.WHITE
-
-static func _pintar(mi: MeshInstance3D, d: Dictionary, cor: Color) -> void:
-	var id := str(mi.get_meta("lore", ""))
 	for s in mi.mesh.get_surface_count():
-		mi.set_surface_override_material(s, _material(id, s, d.pecas[s] if s < d.pecas.size() else {}, cor))
-
-# trocou só a cor (Aparencia.aplicar): pinta de novo o que o corpo já veste
-static func tingir(raiz: Node3D) -> void:
-	var mi := raiz.find_child(NOME, true, false) as MeshInstance3D
-	if mi == null or not mi.has_meta("lore"):
-		return
-	var d := dados(str(mi.get_meta("lore")))
-	if not d.is_empty():
-		_pintar(mi, d, _cor_de(raiz, d))
+		mi.set_surface_override_material(s, _material(id, s, d.pecas[s] if s < d.pecas.size() else {}))
+	_molas(esq, d, g_y, g_d, leva, no_esq, id)
 
 static func _tirar(raiz: Node3D, esq: Skeleton3D) -> void:
 	for n in esq.get_children():
@@ -254,22 +232,14 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 	return nova
 
 # o acabamento dos personagens (toon, contorno escuro), com a textura da peça; buraco na textura (renda) vira recorte
-# "tingir": a textura é cinza e a cor da Aparência multiplica; "detalhe" + "mascara": camada que não tinge por cima
-# (renda, mangas pretas, faixas douradas; ferramentas/aparencia/lore-cetim.py)
-static func _material(id: String, s: int, p: Dictionary, cor := Color.WHITE) -> Material:
-	var tinge: bool = p.get("tingir", false)
-	var chave := "%s|%d|%s" % [id, s, cor.to_html() if tinge else ""]
+static func _material(id: String, s: int, p: Dictionary) -> Material:
+	var chave := "%s|%d" % [id, s]
 	if not _materiais.has(chave):
 		var n := StandardMaterial3D.new()
 		var tx := str(p.get("textura", "t0.png"))
 		n.albedo_texture = load("res://lore/" + tx if "/" in tx else "res://lore/%s/%s" % [id, tx])
 		var c: Array = p.get("cor", [1, 1, 1])
-		n.albedo_color = Color(float(c[0]), float(c[1]), float(c[2])) * (cor if tinge else Color.WHITE)
-		if p.has("detalhe") and p.has("mascara"):
-			n.detail_enabled = true
-			n.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-			n.detail_albedo = load("res://lore/%s/%s" % [id, p.detalhe])
-			n.detail_mask = load("res://lore/%s/%s" % [id, p.mascara])
+		n.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
 		n.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		n.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		n.roughness = 1.0

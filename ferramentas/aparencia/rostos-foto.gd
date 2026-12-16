@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos dos rostos do VRoid no herói (André 2026-12-15, Aparência nova): rosto de perto, de frente e de 3/4.
-# FOTO_LISTA="corpo:rosto:iris:nariz:boca:penteado:forma,..." (vazio = o do corpo; o rosto vale mesmo fora do criador).
+# FOTO_LISTA="corpo:rosto:iris:nariz:boca:penteado:forma:olho,..." (vazio = o do corpo; o rosto vale mesmo fora do criador).
 # Saída em FOTO_SAIDA (padrão /tmp/fotos-rosto).
 # VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --rendering-driver vulkan \
 #   --rendering-method mobile --path godot-prototipo -s ../ferramentas/aparencia/cabelos-foto.gd
@@ -62,8 +62,8 @@ func _initialize() -> void:
 		no.position = base
 		Armadura.vestir(no, Armadura.de_texto(""))
 		var ap := {}
-		for k in ["rosto", "iris", "nariz", "boca", "penteado", "forma"]:
-			var i: int = ["rosto", "iris", "nariz", "boca", "penteado", "forma"].find(k) + 1
+		for k in ["rosto", "iris", "nariz", "boca", "penteado", "forma", "olho"]:
+			var i: int = ["rosto", "iris", "nariz", "boca", "penteado", "forma", "olho"].find(k) + 1
 			if pp.size() > i and pp[i] != "":
 				ap[k] = int(pp[i]) if pp[i].is_valid_int() else pp[i]
 		m.Aparencia.aplicar(no, m.Aparencia.valida(ap, m.P.dados.criador))

@@ -24,7 +24,7 @@ const APAGADO := Color(0.72, 0.68, 0.60)
 const FUNDO := Color(0.075, 0.065, 0.055, 0.94)
 const PAINEL_L := 400.0 # largura do painel da direita (o herói fica no meio do que sobra)
 const NOMES := {"cabelo": "Cabelo", "ponta": "Pontas do cabelo", "olhos": "Olhos", "pele": "Pele", "roupa": "Roupa", "calca": "Calça e saia", "borda": "Borda do set",
-	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set", "lore_cor": "Cor do Lore"}
+	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set"}
 const ROSTO_NOMES := {"olhosT": "Olhos", "narizT": "Nariz", "bocaT": "Boca"}
 # poses entre um descanso e outro (arma na mão para mostrar o conjunto), como no palco do site
 const POSES := [{"anim": "espada_parada", "modo": "Espada", "dur": 2.6}, {"anim": "cura", "modo": "Magia"}, {"anim": "bloqueio", "modo": "Espada"},
@@ -112,7 +112,12 @@ var corpos_ui := {} # corpo -> botão com o rosto
 var penteados_fl: HFlowContainer # botões de penteado do corpo escolhido (CRIADOR.penteados, penteado.gd)
 var penteados_ui := [] # [botão, id do penteado ou null]
 var rostos_fl: HFlowContainer # botões de rosto do corpo escolhido (CRIADOR.rostos, rosto.gd; André 2026-12-06)
-var rostos_ui := [] # [botão, id do rosto ou null]
+var rostos_ui := [] # [botão, id do rosto ou null] (na moça: id do rosto dos olhos, CRIADOR.olho)
+# André 2026-12-16: "formato do rosto... e olhos vai ter todos os olhos, tudo separado". Na moça (CRIADOR.olho do
+# corpo) a linha Formato do olho escolhe só os olhos (ap.olho, rosto.gd aplicar_olho) e a linha Formato do rosto ganha
+# o rosto da Yukmei (ap.rosto) entre a Ruiva e os 5 formatos
+var formas_fl: HFlowContainer
+var yukmei_bt: Button
 var lores_fl: HFlowContainer # roupa de Lore do corpo escolhido (CRIADOR.lores, lore.gd; André 2026-12-16)
 var lores_ui := [] # [botão, id da roupa ou null]
 var pecas_ui := [] # [botão, "iris"/"nariz"/"boca", número ou null] (rosto_pecas.gd, André 2026-12-15)
@@ -432,6 +437,8 @@ func montar_painel() -> Control:
 		var fl := HFlowContainer.new()
 		fl.add_theme_constant_override("h_separation", 6)
 		fl.add_theme_constant_override("v_separation", 6)
+		if par[1] == "forma":
+			formas_fl = fl
 		var lp := [null] + Array(criador.get(par[1], []))
 		for ip in lp.size():
 			var v = lp[ip]
@@ -447,6 +454,8 @@ func montar_painel() -> Control:
 				if _arrastou:
 					return
 				ap[k] = pv
+				if k == "forma" and _olho_separado():
+					ap.rosto = null # Formato do rosto da moça: a Ruiva ou um dos 5 formatos nela
 				rosto = true # chega perto da cabeça para ver
 				mudou())
 			pecas_ui.append([b, par[1], int(v) if v != null else null])
@@ -746,12 +755,52 @@ func montar_penteados() -> void:
 	montar_rostos()
 
 # botões do rosto: "Original" e o rosto de outro modelo (rosto.gd); some quando o corpo não tem lista
+func _olho_separado() -> bool:
+	return not Array(criador.get("olho", {}).get(corpo, [])).is_empty()
+
+# Formato do rosto da moça: 1 Ruiva, 2 Yukmei, 3-7 os 5 formatos (o botão da Yukmei entra no meio e renumera)
+func _montar_yukmei() -> void:
+	if formas_fl == null:
+		return
+	if yukmei_bt:
+		formas_fl.remove_child(yukmei_bt)
+		yukmei_bt.queue_free()
+		yukmei_bt = null
+	if _olho_separado() and "yukmei" in Array(criador.get("rostos", {}).get(corpo, [])):
+		yukmei_bt = Button.new()
+		yukmei_bt.focus_mode = Control.FOCUS_NONE
+		yukmei_bt.add_theme_font_size_override("font_size", 13)
+		yukmei_bt.custom_minimum_size = Vector2(40, 32)
+		yukmei_bt.pressed.connect(func():
+			if _arrastou:
+				return
+			ap.rosto = "yukmei"
+			ap.forma = null
+			rosto = true
+			mudou())
+		formas_fl.add_child(yukmei_bt)
+		formas_fl.move_child(yukmei_bt, 1)
+	var n := 0
+	for b in formas_fl.get_children():
+		n += 1
+		b.set_meta("pt", str(n))
+		b.text = str(n)
+
 func montar_rostos() -> void:
 	if rostos_fl == null:
 		return
+	_montar_yukmei()
+	var separado := _olho_separado()
 	var l := [null] + Array(criador.get("rostos", {}).get(corpo, []))
-	if not ap.get("rosto") in l:
-		ap.rosto = null
+	if separado:
+		l = Array(criador.olho[corpo])
+		if ap.get("rosto") != null and str(ap.rosto) != "yukmei": # conta de antes: o rosto do VRoid era o olho
+			ap.olho = ap.rosto
+			ap.rosto = null
+	else:
+		ap.olho = null # o rapaz troca o rosto inteiro (o rosto próprio dele é de outra malha)
+		if not ap.get("rosto") in l:
+			ap.rosto = null
 	for b in rostos_fl.get_children():
 		rostos_fl.remove_child(b)
 		b.queue_free()
@@ -771,7 +820,10 @@ func montar_rostos() -> void:
 		b.pressed.connect(func():
 			if _arrastou:
 				return
-			ap.rosto = rid
+			if separado:
+				ap.olho = rid
+			else:
+				ap.rosto = rid
 			rosto = true # chega perto da cabeça para ver o rosto
 			mudou())
 		rostos_ui.append([b, id])
@@ -1145,12 +1197,17 @@ func marcar() -> void:
 		faixas[k].value = float(ap.get(k, 1.0))
 	for par in penteados_ui:
 		Menu.estilo_botao(par[0], par[1] == ap.get("penteado"))
+	var separado := _olho_separado()
+	# olho de quem não escolheu: o do rosto que está na cabeça (a Ruiva ou a Yukmei)
+	var olho_atual = ap.get("olho") if ap.get("olho") != null else (ap.get("rosto") if ap.get("rosto") != null else corpo)
 	for par in rostos_ui:
-		Menu.estilo_botao(par[0], par[1] == ap.get("rosto"))
+		Menu.estilo_botao(par[0], par[1] == (olho_atual if separado else ap.get("rosto")))
+	if yukmei_bt:
+		Menu.estilo_botao(yukmei_bt, ap.get("rosto") == "yukmei")
 	for par in lores_ui:
 		Menu.estilo_botao(par[0], par[1] == ap.get("lore"))
 	for par in pecas_ui:
-		Menu.estilo_botao(par[0], par[2] == ap.get(par[1]))
+		Menu.estilo_botao(par[0], par[2] == ap.get(par[1]) and not (par[1] == "forma" and separado and ap.get("rosto") != null))
 	var masc := boneco != null and _masculino()
 	# sem escolha: moça patrulheira, rapaz de roupão (Armadura._de_roupao)
 	var atual: String = str(ap.get("traje")) if ap.get("traje") != null else ("roupao" if masc else "patrulha")

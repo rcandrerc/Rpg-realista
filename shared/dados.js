@@ -1361,8 +1361,6 @@ export const CRIADOR = {
   // André 2026-11-25: cada set tem só duas cores que aparecem, a do pano e a da borda; a capa idem. Aba "Set" (roupa =
   // cor do set inteiro, borda = barra/friso) e aba "Capa" (capa, capa_borda). null = a cor original do set; capa null
   // segue a cor do set (como antes). calca continua aceita: contas com calça escolhida antes seguem iguais.
-  // cor da roupa de Lore que tinge (lore.gd; dados.json "tingir"); null = a cor padrão do modelo
-  lore_cor: [null, 0x2e9a4a, 0xc0202c, 0x7a3ac0, 0x3a3640, 0x2a56b0, 0xe8e4dc, 0xc89a3a, 0xd06a9a, 0x7a4a2a, 0x2a8a8a],
   borda: [null, 0xd8a848, 0xc8d0dc, 0xb0703a, 0x1c1816, 0xeeeef2, 0xa8322c, 0x3a6fd0, 0x3f7a4a, 0x7a4ac0, 0x4a3020, 0x6ae8ff],
   capa: [null, 0xf0eee8, 0x222226, 0x24345c, 0x6e1e2a, 0x4a5a32, 0x6b4a2e, 0x7a7c80, 0xa8322c, 0x7aa6d0, 0x5a3a7a],
   capa_borda: [null, 0xd8a848, 0xc8d0dc, 0xb0703a, 0x1c1816, 0xeeeef2, 0xa8322c, 0x3a6fd0, 0x3f7a4a, 0x7a4ac0, 0x4a3020, 0x6ae8ff],
@@ -1385,6 +1383,11 @@ export const CRIADOR = {
   // Studio (godot-prototipo/rostos/vf*.glb moça, vm*.glb rapaz; ferramentas/aparencia/rosto-vroid.py): o formato dos
   // olhos muda a malha do rosto, então é um rosto inteiro.
   rostos: { ruiva: ['yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'], cabelo_m: ['vm1', 'vm2', 'vm3', 'vm4', 'vm5', 'vm6'] },
+  // formato do olho separado do rosto (André 2026-12-16: "formato do rosto... e olhos vai ter todos os olhos, tudo
+  // separado"): os olhos de outro rosto no rosto da cabeça; a boca, o queixo e a orelha ficam (godot rosto.gd
+  // aplicar_olho). Só a moça: o rosto próprio do rapaz é de outra malha (o rapaz segue trocando o rosto inteiro).
+  // Na moça a linha "Formato do rosto" passa a ter a Ruiva, a Yukmei e os 5 formatos; vf* em "rosto" vira olho.
+  olho: { ruiva: ['ruiva', 'yukmei', 'vf0', 'vf1', 'vf2', 'vf3', 'vf4', 'vf5', 'vf6'] },
   // peças soltas do rosto (godot rosto_pecas.gd; rostos/iris_N.png, nariz_N.png, boca_N.png, pecas-rosto.py): valem
   // em qualquer rosto, de moça e de rapaz. null = a peça do próprio rosto.
   iris: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], // 11 = a da Ruiva (com a cor dela), 12 = a da Yukmei (André 2026-12-16: os olhos delas em qualquer rosto)
@@ -1395,10 +1398,10 @@ export const CRIADOR = {
   forma: [1, 2, 3, 4, 5], // 5 formatos (forma-f1..f5 do VRoid Studio, com o dobro da força)
   // roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd; André 2026-12-16): só visual, por cima
   // da armadura (corpo, pernas e pés dela somem). Depois vira item de drop; por enquanto escolhe na Aparência para testar.
-  // casaco/vestido/curto: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (lore-cetim.py), em cinza: a cor
-  // vem de lore_cor (André 2026-12-16: "coloca uma cor e a gente pinta na escolha")
+  // casaco_/vestido_/curto_<cor>: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (lore-cetim.py)
   lores: {
-    ruiva: ['casaco', 'vestido', 'curto', 'sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'],
+    ruiva: ['casaco_verde', 'casaco_vermelho', 'casaco_roxo', 'casaco_preto', 'vestido_verde', 'vestido_vermelho', 'vestido_roxo', 'vestido_preto',
+      'curto_verde', 'curto_vermelho', 'curto_roxo', 'curto_preto', 'sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'],
     cabelo_m: ['moletom', 'fumiriya'],
   },
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
@@ -1411,12 +1414,13 @@ export function visualValido(v) {
 export function aparenciaValida(a) {
   if (!a || typeof a !== 'object') return null;
   const r = {};
-  for (const k of ['cabelo', 'ponta', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda', 'lore_cor']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  for (const k of ['cabelo', 'ponta', 'olhos', 'pele', 'roupa', 'calca', 'borda', 'capa', 'capa_borda']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   const [min, max] = CRIADOR.altura;
   r.altura = Number.isFinite(a.altura) ? Math.round(Math.min(max, Math.max(min, a.altura)) * 100) / 100 : 1;
   for (const [k, [lo, hi]] of Object.entries(CRIADOR.rosto)) r[k] = Number.isFinite(a[k]) ? Math.round(Math.min(hi, Math.max(lo, a[k])) * 100) / 100 : 1;
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
+  r.olho = Object.values(CRIADOR.olho).some((l) => l.includes(a.olho)) ? a.olho : null; // formato do olho (rosto.gd)
   for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
   r.lore = Object.values(CRIADOR.lores).some((l) => l.includes(a.lore)) ? a.lore : null; // roupa de Lore (lore.gd)
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
