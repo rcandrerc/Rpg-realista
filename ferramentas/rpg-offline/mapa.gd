@@ -3028,6 +3028,7 @@ func montar_livre(salvo: Dictionary) -> void:
 	pecas.carregar(lp)
 	var tiradas: Dictionary = salvo.get("arvores_tiradas_d", {})
 	_plantar_livre(tiradas)
+	_cristais_livres(tiradas)
 	_bichos_livres()
 	var e := _nascer_livre()
 	pontos["entrada"] = e
@@ -3270,10 +3271,17 @@ func _bichos_livres() -> void:
 
 # pedra solta ou flor/cogumelo: entra na mesma lista das árvores (botão de ação, mira e volta depois de 10 minutos)
 func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
-	var caminho := "res://modelos/natureza/%s.gltf" % qual
-	if not ResourceLoader.exists(caminho):
-		return {}
-	var no := por(caminho, pos, giro, esc)
+	var no: Node3D
+	if qual == "cristal":
+		no = _cristal(esc)
+		no.position = pos
+		no.rotation.y = giro
+		add_child(no)
+	else:
+		var caminho := "res://modelos/natureza/%s.gltf" % qual
+		if not ResourceLoader.exists(caminho):
+			return {}
+		no = por(caminho, pos, giro, esc)
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var sf := SphereShape3D.new()
@@ -3292,6 +3300,77 @@ func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: f
 	var a := {"no": no, "i": i, "arbusto": tipo_c == "flor", "tipo": tipo_c, "qual": qual}
 	arvores_livres.append(a)
 	return a
+
+# cristal roxo das cavernas (montado aqui): pontas de seis lados que brilham no escuro
+static var _mat_cristal: StandardMaterial3D
+func _cristal(esc: float) -> Node3D:
+	if _mat_cristal == null:
+		_mat_cristal = StandardMaterial3D.new()
+		_mat_cristal.albedo_color = Color(0.62, 0.35, 0.95)
+		_mat_cristal.metallic = 0.2
+		_mat_cristal.roughness = 0.15
+		_mat_cristal.emission_enabled = true
+		_mat_cristal.emission = Color(0.55, 0.25, 1.0)
+		_mat_cristal.emission_energy_multiplier = 1.6
+	var raiz := Node3D.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = int(esc * 1000.0)
+	for k in 6:
+		var c := CylinderMesh.new()
+		var alto := r.randf_range(0.35, 0.95) * esc
+		c.top_radius = 0.0
+		c.bottom_radius = r.randf_range(0.07, 0.13) * esc
+		c.height = alto
+		c.radial_segments = 6
+		c.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = c
+		mi.material_override = _mat_cristal
+		var a := k * TAU / 6.0 + r.randf() * 0.5
+		var off := 0.0 if k == 0 else r.randf_range(0.12, 0.3) * esc
+		mi.position = Vector3(cos(a) * off, alto * 0.42, sin(a) * off)
+		mi.rotation = Vector3(r.randf_range(-0.45, 0.45), 0, r.randf_range(-0.45, 0.45)) if k > 0 else Vector3.ZERO
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(mi)
+	return raiz
+
+# cristais no chão das cavernas (ids 6000+): quebram com a picareta e dão ametista
+func _cristais_livres(tiradas: Dictionary) -> void:
+	var t = terreno
+	var nxz: int = (t.LX + 1) * (t.LZ + 1)
+	var chaves: Array = t.caverna.keys()
+	chaves.sort()
+	var r := RandomNumberGenerator.new()
+	r.seed = 7078
+	var postos: Array = []
+	for tentativa in 3000:
+		if postos.size() >= 10 or chaves.is_empty():
+			break
+		var idc: int = chaves[r.randi() % chaves.size()]
+		var y: int = idc / nxz
+		var resto: int = idc % nxz
+		var z: int = resto / (t.LX + 1)
+		var x: int = resto % (t.LX + 1)
+		if y < 2 or float(t.caverna[idc]) > -0.4:
+			continue
+		if t.solido(Vector3i(x, y, z)) or not t.solido(Vector3i(x, y - 1, z)) or t.solido(Vector3i(x, y + 1, z)):
+			continue
+		if t.altura_em(x, z) - y < 3.5: # bem dentro, longe da boca
+			continue
+		var pw := Vector3(x, y - 0.5, z) + LIVRE_O
+		var longe := true
+		for q in postos:
+			if (q as Vector3).distance_to(pw) < 4.0:
+				longe = false
+				break
+		if not longe:
+			continue
+		var i := 6000 + postos.size()
+		postos.append(pw)
+		var esc := r.randf_range(0.9, 1.3)
+		arvore_params[i] = ["cristal", pw, r.randf() * TAU, esc, "rocha"]
+		if not tiradas.has(i):
+			coisa_livre("rocha", "cristal", pw, float(arvore_params[i][2]), esc, i)
 
 var arvore_params := {} # i -> [modelo, posição, giro, escala, tipo] (para nascer de novo no meio do jogo)
 var tocos_livres := {} # i -> toco da árvore cortada (some quando ela nasce de novo)

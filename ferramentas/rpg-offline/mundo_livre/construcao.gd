@@ -1188,6 +1188,8 @@ func interacao() -> Dictionary:
 	if a != null:
 		match String(a.get("tipo", "")):
 			"rocha":
+				if String(a.get("qual", "")) == "cristal":
+					return {"tipo": "livre", "texto": "Quebrar cristal", "verbo": "Quebrar", "icone": "cristal", "arvore": a}
 				return {"tipo": "livre", "texto": "Quebrar pedra", "verbo": "Quebrar", "icone": "pedra", "arvore": a}
 			"flor":
 				return {"tipo": "livre", "texto": "Colher cogumelo" if String(a.get("qual", "")).begins_with("Mush") else "Colher flores", "verbo": "Colher", "icone": "semente", "arvore": a}
@@ -1380,6 +1382,14 @@ func agir(i: Dictionary) -> void:
 func _colheu(a: Dictionary) -> void:
 	var p: Vector3 = (a.no as Node3D).position + Vector3(0, 1.5, 0)
 	var r := {}
+	if a.get("tipo", "") == "rocha" and String(a.get("qual", "")) == "cristal":
+		_mochila("gema_ametista_1", 1 + int(randf() < 0.3), p + Vector3(0, 0.4, 0))
+		r["pedra"] = 1
+		_contar("cristais")
+		_dar(r, p - Vector3(0, 0.8, 0))
+		jogo._particulas(p - Vector3(0, 1.0, 0), Color(0.7, 0.4, 1.0), 20, 2.5, 0.7, 0.1)
+		_tirar_arvore(a)
+		return
 	if a.get("tipo", "") == "rocha":
 		r["pedra"] = 3
 		if randf() < 0.35:

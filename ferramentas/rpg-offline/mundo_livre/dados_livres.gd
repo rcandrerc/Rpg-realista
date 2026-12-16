@@ -123,7 +123,7 @@ const ESTACOES := {
 	# jardim (natureza para enfeitar; Quaternius CC0, os mesmos da ilha)
 	"flores": ["Canteiro de flores", "res://modelos/natureza/Flower_3_Group.gltf", 0.7, Vector3(0.4, 0.2, 0.4), "enfeite"],
 	"samambaia": ["Samambaia", "res://modelos/natureza/Fern_1.gltf", 1.0, Vector3(0.4, 0.3, 0.4), "enfeite"],
-	"tronco": ["Tronco caído", "res://modelos/natureza2/WoodLog_Moss.fbx", 1.3, Vector3(1.0, 0.3, 0.35), "enfeite (dá para sentar)"],
+	"tronco": ["Tronco caído", "res://modelos/natureza2/WoodLog_Moss.fbx", 1.3, Vector3(1.0, 0.3, 0.35), "enfeite"],
 	"toco": ["Toco com musgo", "res://modelos/natureza2/TreeStump_Moss.fbx", 1.2, Vector3(0.45, 0.35, 0.45), "enfeite"],
 	"pedra_musgo": ["Pedra com musgo", "res://modelos/natureza2/Rock_Moss_2.fbx", 0.9, Vector3(0.6, 0.45, 0.6), "enfeite"],
 	"carroca": ["Carroça", "res://modelos/aldeia/Prop_Wagon.gltf", 1.0, Vector3(0.9, 0.8, 1.4), "enfeite"],
