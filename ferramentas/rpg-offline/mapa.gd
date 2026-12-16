@@ -3064,9 +3064,10 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 		n += 1
 		if n > 90:
 			break
+		arvore_params[i] = [qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, ""]
 		if tiradas.has(i):
 			if not qual.begins_with("Bush"):
-				toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
+				tocos_livres[i] = toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
 			continue
 		arvore_livre(qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, i)
 	# pedras soltas (picareta) e flores e cogumelos (colher com a mão), espalhados pela grama
@@ -3092,6 +3093,7 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 			continue
 		var idc: int = (2000 if tipo_c == "rocha" else 3000) + feitas[tipo_c]
 		feitas[tipo_c] += 1
+		arvore_params[idc] = [qual, Vector3(x, h - 0.1, z) + LIVRE_O, giro, esc, tipo_c]
 		if tiradas.has(idc):
 			continue
 		coisa_livre(tipo_c, qual, Vector3(x, h - 0.1, z) + LIVRE_O, giro, esc, idc)
@@ -3150,6 +3152,26 @@ func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: f
 	corpo.set_meta("arvore", i)
 	var a := {"no": no, "i": i, "arbusto": tipo_c == "flor", "tipo": tipo_c, "qual": qual}
 	arvores_livres.append(a)
+	return a
+
+var arvore_params := {} # i -> [modelo, posição, giro, escala, tipo] (para nascer de novo no meio do jogo)
+var tocos_livres := {} # i -> toco da árvore cortada (some quando ela nasce de novo)
+
+# a árvore (ou pedra, ou flor) i nasce de novo no lugar de antes, com um crescimento rápido
+func renascer_livre(i: int) -> Dictionary:
+	if not arvore_params.has(i):
+		return {}
+	var pa: Array = arvore_params[i]
+	if tocos_livres.has(i):
+		if is_instance_valid(tocos_livres[i]):
+			tocos_livres[i].queue_free()
+		tocos_livres.erase(i)
+	var a: Dictionary = arvore_livre(pa[0], pa[1], pa[2], pa[3], i) if String(pa[4]) == "" else coisa_livre(pa[4], pa[0], pa[1], pa[2], pa[3], i)
+	if not a.is_empty():
+		var no: Node3D = a.no
+		var esc_f: Vector3 = no.scale
+		no.scale = esc_f * 0.1
+		no.create_tween().tween_property(no, "scale", esc_f, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return a
 
 # uma árvore ou arbusto da ilha que dá para cortar (as da semente e as que nascem de muda plantada)

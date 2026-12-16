@@ -862,7 +862,10 @@ func _tirar_arvore(a: Dictionary) -> void:
 			jogo._poeira(pos, Color(0.7, 0.68, 0.62))
 			jogo.som("minerar1", 0.8)
 		return
-	tocos.append(mapa.toco_livre(pos, no.scale.x))
+	var tc: Node3D = mapa.toco_livre(pos, no.scale.x)
+	tocos.append(tc)
+	if not a.has("plantada"):
+		mapa.tocos_livres[a.i] = tc
 	var d: Vector3 = pos - jogo.heroi.position
 	d.y = 0.0
 	d = d.normalized() if d.length() > 0.05 else Vector3(1, 0, 0)
@@ -1446,6 +1449,27 @@ func _escuro_caverna(dt: float) -> void:
 	elif _lanterna and is_instance_valid(_lanterna):
 		_lanterna.visible = false
 
+# árvore, pedra solta e flor voltam no meio do jogo depois de 10 minutos (antes só ao abrir o jogo de novo);
+# não nasce em cima de quem está perto nem onde já tem bloco ou peça
+func _renascer_arvores() -> void:
+	var agora := Time.get_unix_time_from_system()
+	for i in arvores_tiradas.keys():
+		if agora - float(arvores_tiradas[i]) < ARVORE_VOLTA:
+			continue
+		var pa = mapa.arvore_params.get(int(i))
+		if pa == null:
+			arvores_tiradas.erase(i)
+			continue
+		var p: Vector3 = pa[1]
+		if Vector2(p.x - jogo.heroi.position.x, p.z - jogo.heroi.position.z).length() < 4.0:
+			continue
+		var l: Vector3 = mapa.local_livre(p)
+		if terreno.solido(Vector3i(int(round(l.x)), int(round(l.y + 0.6)), int(round(l.z)))) or not terreno.solido(Vector3i(int(round(l.x)), int(round(l.y - 0.4)), int(round(l.z)))):
+			continue # tapado por bloco ou cavaram embaixo: espera
+		arvores_tiradas.erase(i)
+		mapa.renascer_livre(int(i))
+		_sujo = true
+
 # subiu de nível (monstro, meta, colheita...): avisa o que abriu para construir
 var _nivel_visto := -1
 func _ver_nivel() -> void:
@@ -1786,6 +1810,7 @@ func _process(dt: float) -> void:
 		_crescer()
 		_ver_caverna()
 		_ver_nivel()
+		_renascer_arvores()
 	_escuro_caverna(dt)
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
