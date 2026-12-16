@@ -8,7 +8,7 @@ extends RefCounted
 # molas do doador; o que ficou por dentro da pele é empurrado para fora.
 # Quem chama: Armadura.vestir (no fim). O id vem do meta "lore" do corpo (Aparencia.aplicar).
 
-const FOLGA := 0.007 # roupa pelo menos 7 mm por fora da pele
+const FOLGA := 0.014 # roupa pelo menos 14 mm por fora da pele (com 7 mm o top da Ruiva furava o peito do vestido curto)
 const PERTO := 0.06 # só ajusta o que está a menos de 6 cm do corpo
 const CELULA := 0.03
 const NOME := "Lore"
