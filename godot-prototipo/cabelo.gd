@@ -84,18 +84,24 @@ static func preparar(no: Node3D) -> void:
 # Balanço do cabelo (André 2026-12-15, "o cabelo dele balança"): sem ossos de mola (o penteado de outro modelo vem preso
 # na cabeça), as pontas ficam para trás quando a cabeça acelera e voltam numa mola amortecida. Uma conta por corpo e
 # um recado ao desenho por malha de cabelo por quadro, só nos corpos perto da câmera (o resto fica parado).
-const PERTO := 12.0 # m da câmera
-const MOLA := 60.0
-const FREIO := 7.0
-const EMPURRA := 0.035 # quanto a aceleração da cabeça empurra as pontas
-const MAXIMO := 0.09 # m
+const PERTO := 16.0 # m da câmera (a câmera de cima fica a 13 m)
+const MOLA := 40.0 # mola mais mole (era 60): a ponta vai e volta em vez de travar
+const FREIO := 6.5
+const EMPURRA := 0.05 # quanto a aceleração da cabeça empurra as pontas
+const MAXIMO := 0.10 # m
 # André 2026-12-16 ("cabelo 4, 5 e 8 super rígidos"): o penteado de outro modelo não tem mola; com o mesmo empurrão de
 # 9 cm a ponta de um cabelo comprido (Victoria, Shino, Yukmei descem 40-60 cm) mal saía do lugar e ele andava inteiro
 # junto com a cabeça. Agora o balanço cresce com o comprimento (COMP_BASE = curto, até COMP_MAX vezes) e, correndo,
 # as pontas ficam para trás pelo vento (ARRASTO por m/s), além do tranco da aceleração.
 const COMP_BASE := 0.16 # m
-const COMP_MAX := 3.5
-const ARRASTO := 0.011 # m de ponta para trás por m/s
+const COMP_MAX := 2.5
+const ARRASTO := 0.012 # m de ponta para trás por m/s
+# André 2026-12-16 de novo ("os cabelos continuam duros"): o cabelo inteiro andava como um bloco só (o mesmo deslocamento
+# em todas as mechas) e virar o corpo não mexia nada. Agora: virar joga as pontas para o lado contrário (GIRO por rad/s),
+# e cada mecha ondula com fase própria no desenho (aparencia.gd "agito"): pouco parada (AGITO_PARADO), mais correndo.
+const GIRO := 0.035 # m de ponta para o lado por rad/s de giro do corpo
+const AGITO_PARADO := 0.005 # m
+const AGITO_CORRE := 0.006 # m a mais por m/s
 
 static func balancar(no: Node3D) -> void:
 	if no.get_node_or_null("BalancoCabelo") == null:
@@ -113,6 +119,10 @@ class Balanco extends Node:
 	var _primeiro := true
 	var _parado := true
 	var _t := 0.0
+	var _cab_pos := Vector3.ZERO
+	var _giro_ant := 0.0
+	var _omega := 0.0
+	var _agito := 0.0
 	var _malhas: Array = [] # malhas de cabelo do corpo (refeitas a cada meio segundo: o penteado pode trocar)
 	var _busca := 0.0
 
@@ -127,17 +137,22 @@ class Balanco extends Node:
 				return
 		var cam := get_viewport().get_camera_3d()
 		var p: Vector3 = (_esq.global_transform * _esq.get_bone_global_pose(_cab)).origin
-		if not no.is_visible_in_tree() or cam == null or cam.global_position.distance_to(p) > PERTO:
+		var longe := not no.is_visible_in_tree() or cam == null or cam.global_position.distance_to(p) > PERTO
+		_molas_ligadas(no, not longe)
+		if longe:
 			if not _parado:
 				_aplicar(no, Vector3.ZERO)
 				_parado = true
 			_primeiro = true
 			return
 		dt = minf(dt, 0.05)
+		_cab_pos = p
 		var v := (p - _pos) / dt
 		if _primeiro:
 			v = Vector3.ZERO
 			_primeiro = false
+			_giro_ant = atan2(no.global_transform.basis.z.x, no.global_transform.basis.z.z)
+			_omega = 0.0
 		var a := (v - _vel) / dt
 		_pos = p
 		_vel = v
@@ -145,6 +160,11 @@ class Balanco extends Node:
 		# a ponta é puxada para o lado contrário da aceleração e volta na mola; um vento fraquinho parado
 		var vento := Vector3(sin(_t * 1.3), 0.0, cos(_t * 0.9)) * 0.004
 		var arrasto := Vector3(-v.x, 0.0, -v.z).limit_length(8.0) * ARRASTO # correndo, a ponta vai para trás
+		var giro := atan2(no.global_transform.basis.z.x, no.global_transform.basis.z.z)
+		_omega = lerpf(_omega, clampf(wrapf(giro - _giro_ant, -PI, PI) / dt, -8.0, 8.0), minf(1.0, dt * 10.0))
+		_giro_ant = giro
+		arrasto += no.global_transform.basis.x.normalized() * (_omega * GIRO) # virando, as pontas ficam para o lado de fora
+		_agito = AGITO_PARADO + minf(Vector2(v.x, v.z).length(), 8.0) * AGITO_CORRE
 		_voff += (-(_off - arrasto) * MOLA - _voff * FREIO - a.limit_length(40.0) * EMPURRA) * dt
 		_off += _voff * dt
 		_off.y = minf(_off.y, 0.02) # cabelo não sobe muito
@@ -152,15 +172,35 @@ class Balanco extends Node:
 		_aplicar(no, _off + vento)
 		_parado = false
 
+	# molas do penteado (penteado.gd _esqueleto_molas): só nos corpos perto da câmera, como o balanço
+	var _molas: Array = []
+	var _molas_busca := 0.0
+	var _molas_on := true
+	func _molas_ligadas(no: Node3D, sim: bool) -> void:
+		_molas_busca -= get_process_delta_time()
+		if _molas_busca <= 0.0:
+			_molas_busca = 0.5
+			_molas = no.find_children("MolasPenteado", "SpringBoneSimulator3D", true, false)
+			_molas_on = not sim # força escrever de novo nas novas
+		if sim == _molas_on:
+			return
+		_molas_on = sim
+		for m in _molas:
+			if is_instance_valid(m):
+				m.active = sim
+
 	func _aplicar(no: Node3D, o: Vector3) -> void:
 		_busca -= get_process_delta_time()
 		if _busca <= 0.0:
 			_busca = 0.5
 			_malhas.clear()
 			for mi in no.find_children("*", "MeshInstance3D", true, false):
-				if mi.mesh is ArrayMesh and mi.mesh.has_meta("pontas") and mi.visible:
+				if mi.mesh is ArrayMesh and mi.mesh.has_meta("pontas") and not mi.mesh.has_meta("juntas") and mi.visible: # com molas (penteado.gd), as molas mexem
 					_malhas.append(mi)
 		for mi: MeshInstance3D in _malhas:
 			if is_instance_valid(mi):
 				var k: float = clampf(float(mi.mesh.get_meta("pontas_comp", COMP_BASE)) / COMP_BASE, 1.0, COMP_MAX)
 				mi.set_instance_shader_parameter("balanco", mi.global_transform.basis.inverse() * (o * k))
+				mi.set_instance_shader_parameter("agito", 0.0 if o == Vector3.ZERO else _agito * k)
+				var pv: Vector3 = mi.global_transform.affine_inverse() * _cab_pos
+				mi.set_instance_shader_parameter("pivo", Vector4(pv.x, pv.y, pv.z, 0.0 if o == Vector3.ZERO else 1.0))

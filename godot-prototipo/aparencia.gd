@@ -441,10 +441,21 @@ uniform vec3 ponta_cor = vec3(1.0);
 uniform float ponta_liga = 0.0;
 uniform float anel = 0.55;
 instance uniform vec3 balanco = vec3(0.0); // cabelo.gd Balanco: quanto as pontas ficam para trás (espaço da malha)
+instance uniform float agito = 0.0; // cabelo.gd Balanco: ondulação de cada mecha (m), maior correndo
+instance uniform vec4 pivo = vec4(0.0); // cabelo.gd Balanco: centro da cabeça (espaço da malha); w = 1 liga o giro
 %s
 void vertex() {
 	UV = UV * uv1_scale.xy + uv1_offset.xy;
-	VERTEX += balanco * (COLOR.r * COLOR.r); // a raiz fica, a ponta balança
+	// a raiz fica, a ponta balança; a fase vem da posição, então mechas vizinhas ondulam juntas e as outras não
+	vec3 onda = vec3(sin(TIME * 4.1 + VERTEX.x * 23.0 + VERTEX.y * 7.0), 0.0, sin(TIME * 3.3 + VERTEX.z * 19.0 + VERTEX.y * 9.0 + 1.7));
+	vec3 desl = (balanco + onda * agito) * (COLOR.r * COLOR.r);
+	if (pivo.w > 0.5) {
+		// a mecha gira em volta da cabeça em vez de esticar: a ponta anda num arco e o cabelo não fica comprido
+		vec3 d = VERTEX - pivo.xyz;
+		VERTEX = pivo.xyz + normalize(d + desl) * length(d);
+	} else {
+		VERTEX += desl;
+	}
 }
 void fragment() {
 	vec4 t = texture(texture_albedo, UV);
