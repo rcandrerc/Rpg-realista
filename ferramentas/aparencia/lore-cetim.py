@@ -11,28 +11,62 @@ from PIL import Image
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot-prototipo', 'lore')
 MOLDES = {'casaco': 'sombrio', 'vestido': 'branco', 'curto': 'vivi'}
-CORES = {'verde': (0.08, 0.27, 0.15), 'vermelho': (0.40, 0.06, 0.09), 'roxo': (0.24, 0.10, 0.37), 'preto': (0.10, 0.09, 0.12)}
+CORES = {'verde': (0.04, 0.23, 0.09), 'vermelho': (0.38, 0.02, 0.04), 'roxo': (0.21, 0.05, 0.33), 'preto': (0.12, 0.11, 0.14)}
 OURO = np.array([0.72, 0.55, 0.24])
 CINTURA = (506, 522) # faixa dourada na cintura (linha da textura, 1024)
 BARRA = (946, 968) # faixa dourada na barra da saia
 SAIA = 520 # da cintura para baixo: plissado
+
+MANGA = (262, 762) # acima da cintura, fora desta faixa de x, ficam as mangas (mapa das blusas do VRoid)
+
+def _ruido(h, w, escala, semente, alto=1):
+    # alto > 1 estica o ruído na vertical (prega corre de cima para baixo)
+    g = np.random.default_rng(semente).random((h // (escala * alto) + 2, w // escala + 2)).astype(np.float32)
+    return np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), dtype=np.float32) / 255.0
+
+def _renda(x, y):
+    # renda preta desenhada: flores de 4 pétalas numa malha de losangos, com furinhos (0 = furo, 1 = linha)
+    u, v = (x % 28.0) - 14.0, (y % 28.0) - 14.0
+    r = np.sqrt(u * u + v * v)
+    ang = np.arctan2(v, u)
+    petala = np.abs(r - (6.0 + 2.5 * np.cos(4 * ang))) < 1.3
+    miolo = r < 1.8
+    malha = (np.abs(((x + y) % 14.0) - 7.0) < 0.7) | (np.abs(((x - y) % 14.0) - 7.0) < 0.7)
+    return (petala | miolo | (malha & (r > 9.5))).astype(np.float32)
 
 def pintar(cor):
     L = np.asarray(Image.open(os.path.join(RAIZ, 'branco', 't0.png')).convert('L'), dtype=np.float32)
     dobra = np.clip((L - 150.0) / 75.0, 0.0, 1.0) # 0 = fundo da dobra, 1 = alto
     h, w = L.shape
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    fase = x / w * 2 * np.pi * 46 + 2.6 * np.sin(y / 85.0) + 1.2 * np.sin(x / 37.0)
-    prega = 0.5 + 0.5 * np.sin(fase)
-    prega_suave = 0.5 + 0.35 * (prega - 0.5) # plissado discreto (o forte parecia listra de pijama)
-    seda = 0.5 + 0.5 * np.sin((x + y * 0.6) / 52.0) # brilho largo na parte de cima
-    saia = y >= SAIA
-    t = np.where(saia, 0.6 * dobra + 0.4 * prega_suave, 0.7 * dobra + 0.3 * seda)
-    brilho = np.where(saia, prega ** 12, seda ** 10) * (0.35 + 0.65 * dobra)
     c = np.array(cor)
-    escuro, claro = c * 0.35, np.clip(c * 1.45 + 0.05, 0, 1)
-    rgb = np.where(t[..., None] < 0.5, escuro + (c - escuro) * (t[..., None] / 0.5), c + (claro - c) * ((t[..., None] - 0.5) / 0.5))
-    rgb = rgb + brilho[..., None] * 0.16 * (0.5 + 0.5 * claro)
+    # saia: cetim com pregas soltas e irregulares (largura e torção variam com ruído), brilho forte no alto da prega
+    n1, n2 = _ruido(h, w, 48, 1, 6), _ruido(h, w, 12, 2, 10)
+    fase = x / w * 2 * np.pi * 34 + 6.0 * n1 + 1.5 * n2 + 0.8 * np.sin(y / 160.0 + x / 70.0)
+    prega = 0.5 + 0.5 * np.sin(fase)
+    prega2 = 0.5 + 0.5 * np.sin(fase * 2.3 + 4.0 * n1)
+    t_saia = np.clip(0.45 * dobra + 0.4 * prega + 0.15 * prega2, 0, 1)
+    brilho_saia = (prega ** 6) * (0.4 + 0.6 * n2) * (0.5 + 0.5 * dobra)
+    # corpete: cetim liso com brilho largo
+    seda = 0.5 + 0.5 * np.sin((x + y * 0.6) / 52.0)
+    t_corpo = 0.7 * dobra + 0.3 * seda
+    saia = y >= SAIA
+    t = np.where(saia, t_saia, t_corpo)
+    escuro, claro = c * 0.22, np.clip(c * 1.4 + 0.04, 0, 1)
+    tt = t[..., None]
+    rgb = np.where(tt < 0.5, escuro + (c - escuro) * (tt / 0.5), c + (claro - c) * ((tt - 0.5) / 0.5))
+    brilho = np.where(saia, brilho_saia, (seda ** 10) * (0.35 + 0.65 * dobra) * 0.5)
+    rgb = rgb + brilho[..., None] * 0.24 * (0.4 + 0.6 * claro)
+    # renda preta por cima do corpete (deixa ver o cetim pelos furos)
+    corpo = (~saia) & (x >= MANGA[0]) & (x < MANGA[1])
+    renda = _renda(x, y) * corpo
+    preto = np.array([0.05, 0.04, 0.05]) + c * 0.12
+    rgb = rgb * (1 - 0.88 * renda[..., None]) + preto * 0.88 * renda[..., None]
+    # mangas pretas de tule: escuras, com um reflexo da cor e a dobra do tecido
+    manga = ((x < MANGA[0]) | (x >= MANGA[1])) & ~saia # embaixo dos cantos fica a saia de trás
+    tule = preto + c * (0.10 + 0.30 * dobra[..., None]) + 0.05 * (seda ** 8)[..., None]
+    tule = tule * (0.85 + 0.15 * _renda(x * 0.5, y * 0.5)[..., None])
+    rgb = np.where(manga[..., None], tule, rgb)
     for a, b in (CINTURA, BARRA): # faixas douradas com uma linha escura em cima e embaixo
         f = (y >= a) & (y < b)
         meio = 1.0 - np.abs((y - (a + b) / 2) / ((b - a) / 2))
