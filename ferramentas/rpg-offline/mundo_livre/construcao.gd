@@ -107,6 +107,7 @@ var contorno: MeshInstance3D
 var contorno_por: MeshInstance3D
 var disco: MeshInstance3D
 var fantasma: MeshInstance3D
+var cubo_sai: MeshInstance3D # o bloco que vai sair, pintado por dentro (André 2026-12-16: "difícil prever o que vai acontecer")
 var _fantasma_tipo := ""
 var mat_ok: StandardMaterial3D
 var mat_nao: StandardMaterial3D
@@ -2538,6 +2539,58 @@ func tocou(p: Vector2) -> void:
 	_usou_em = -9.0
 	usar_mao()
 
+# Mira firme: o chão liso tem a normal mudando a cada passo e a mira pulava de um bloco para o vizinho (de cima, do
+# lado). Enquanto o ponto mirado ainda está perto do bloco de antes (15 cm além da borda dele), fica o mesmo bloco e o
+# mesmo lugar do bloco novo: só troca quando a mira sai de verdade.
+var _mira_ant := {}
+func _mira_firme(m: Dictionary) -> Dictionary:
+	if m.has("bloco") and _mira_ant.has("bloco") and m.get("peca") == null and int(m.get("arvore", -1)) < 0:
+		var lp: Vector3 = mapa.local_livre(m.pos)
+		var b0: Vector3i = _mira_ant.bloco
+		var d: Vector3 = (lp - Vector3(b0)).abs()
+		if maxf(d.x, maxf(d.y, d.z)) < 0.65 and terreno.solido(b0):
+			m.bloco = b0
+			if _mira_ant.has("lugar") and not terreno.solido(_mira_ant.lugar):
+				m.lugar = _mira_ant.lugar
+	_mira_ant = m
+	return m
+
+# o que vai acontecer se tocar em Atacar agora, escrito embaixo da mira
+func acao_mira() -> String:
+	if mira.is_empty():
+		return ""
+	var it := item_do_slot(slot)
+	if mira.get("estacao") != null:
+		return "Desmontar " + nome_peca(mira.estacao.tipo).to_lower() if it in ["picareta", "machado", "pa"] else ""
+	if mira.get("peca") != null and it in ["picareta", "machado", "pa"]:
+		return "Desmontar " + nome_peca(mira.peca.tipo).to_lower()
+	if int(mira.get("arvore", -1)) >= 0:
+		var a = _arvore(int(mira.arvore))
+		if a == null:
+			return ""
+		if a.get("tipo", "") == "rocha":
+			return "Quebrar a pedra" if it == "picareta" else "Pedra: use a picareta"
+		return "Colher o arbusto" if a.arbusto else "Cortar a árvore"
+	match it:
+		"bloco_terra", "bloco_pedra", "bloco_areia":
+			if not mira.has("lugar"):
+				return ""
+			return ("Pôr %s no quadrado verde" % DL.nome_item(it.substr(6)).to_lower()) if int(inv.get(it.substr(6), 0)) > 0 else "Sem %s" % DL.nome_item(it.substr(6)).to_lower()
+		"pa", "picareta", "machado":
+			if it == "pa" and DL.MODOS_PA[modo_pa][0] != "cavar":
+				return DL.MODOS_PA[modo_pa][1]
+			if not mira.has("bloco"):
+				return ""
+			var b: Vector3i = mira.bloco
+			var info: Array = DL.CHAO.get(terreno.material_em(b.x, b.y, b.z), DL.CHAO[0])
+			var vz := float(DL.FERRAMENTA_VEZES.get(it, DL.FERRAMENTA_VEZES.mao).get(info[0], 1.0))
+			if vz < 0.0:
+				return "Pedra: use a picareta"
+			if b.y <= 1:
+				return "Fundo da ilha: não cava"
+			return "Tirar o bloco marcado (%s)" % DL.nome_item(info[0]).to_lower()
+	return ""
+
 func ler_mira(p: Vector2) -> Dictionary:
 	var cam: Camera3D = jogo.cam
 	if cam == null:
@@ -2600,7 +2653,7 @@ func _process(dt: float) -> void:
 	if terreno == null or jogo.titulo:
 		return
 	var it := item_do_slot(slot)
-	mira = ler_mira(ponto_mira()) if (it != "espada" and janela == null and not jogo.ui.aberto()) else {}
+	mira = _mira_firme(ler_mira(ponto_mira())) if (it != "espada" and janela == null and not jogo.ui.aberto()) else {}
 	if E.relogio - _usou_em > 0.3:
 		if not _quebra.is_empty():
 			_quebra = {}
@@ -2721,7 +2774,30 @@ static func _malha_contorno(esp: float) -> ArrayMesh:
 					st.add_vertex(vs[i] + c)
 	return st.commit()
 
+# o bloco que vai sair: um cubo laranja clarinho que aparece mesmo dentro do chão (o chão é liso, o bloco não)
+func _mostrar_cubo_sai(p: Vector3) -> void:
+	if cubo_sai == null:
+		cubo_sai = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * 1.02
+		cubo_sai.mesh = bm
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.no_depth_test = true
+		mt.albedo_color = Color(1.0, 0.45, 0.08, 0.38)
+		mt.render_priority = 1
+		cubo_sai.material_override = mt
+		cubo_sai.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mapa.add_child(cubo_sai)
+	cubo_sai.visible = true
+	cubo_sai.global_position = p
+	var k := clampf(progresso, 0.0, 1.0)
+	(cubo_sai.material_override as StandardMaterial3D).albedo_color.a = 0.38 + 0.25 * k
+
 func _mostrar_mira(it: String) -> void:
+	if cubo_sai:
+		cubo_sai.visible = false
 	contorno.visible = false
 	contorno_por.visible = false
 	disco.visible = false
@@ -2781,10 +2857,13 @@ func _mostrar_mira(it: String) -> void:
 			elif modo == "cavar" and mira.has("bloco") and mira.get("peca") == null and int(mira.arvore) < 0:
 				contorno.visible = true
 				contorno.global_position = Vector3(mira.bloco) + O
+				_mostrar_cubo_sai(Vector3(mira.bloco) + O)
 		_:
 			if mira.has("bloco") and mira.get("peca") == null and int(mira.arvore) < 0:
 				contorno.visible = true
 				contorno.global_position = Vector3(mira.bloco) + O
+				if it in ["picareta", "machado"]:
+					_mostrar_cubo_sai(Vector3(mira.bloco) + O)
 	# o contorno esquenta e treme enquanto o bloco vai quebrando
 	var k := clampf(progresso, 0.0, 1.0)
 	(contorno.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.45, 0.15), k)
@@ -2891,6 +2970,10 @@ func _desenhar() -> void:
 		tela.draw_arc(c + Vector2(1, 1), 10.0, 0.0, TAU, 28, Color(0, 0, 0, 0.5), 3.0, true)
 		tela.draw_arc(c, 10.0, 0.0, TAU, 28, Color(1, 1, 1, 0.9), 1.8, true)
 		tela.draw_circle(c, 2.0, Color(1, 1, 1, 0.9))
+		var txt_m := acao_mira()
+		if txt_m != "":
+			tela.draw_string_outline(fonte, c + Vector2(-200, 42), txt_m, HORIZONTAL_ALIGNMENT_CENTER, 400, 17, 5, Color(0, 0, 0, 0.85))
+			tela.draw_string(fonte, c + Vector2(-200, 42), txt_m, HORIZONTAL_ALIGNMENT_CENTER, 400, 17, Color(1, 0.93, 0.78))
 		if progresso >= 0.0:
 			tela.draw_arc(c, 22.0, 0.0, TAU, 40, Color(0, 0, 0, 0.45), 7.0, true)
 			tela.draw_arc(c, 22.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progresso, 0.0, 1.0), 40, Color(1, 0.85, 0.35), 5.0, true)

@@ -75,6 +75,8 @@ const NOVIDADES := [
 		"Botão Pular (Espaço no PC): com ele ela sai de buraco fundo e sobe em muro de 2 blocos. Degrau baixo ela sobe andando.",
 		"Na água funda ela nada: crawl andando e boiando parada.",
 		"Nadando, o botão vira Mergulhar: ela vai para o fundo com o nado submerso. O anel azul é o fôlego; Subir volta à superfície.",
+		"Cavando, o bloco que vai sair fica marcado por dentro, e embaixo da mira aparece o que o toque vai fazer.",
+		"A mira não pula mais de um bloco para o vizinho a cada passo: só troca quando você mira em outro.",
 	]],
 	["Novidades de 16 de dezembro (8): ferramentas e árvores como no Age of Embers", [
 		"A Yukmei segura a picareta, o machado e a pá pelo cabo, caídos ao lado da perna, com a mão fechada.",
