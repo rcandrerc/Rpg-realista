@@ -1063,6 +1063,8 @@ func interacao() -> Dictionary:
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
 	for e in estacoes_postas:
+		if e.tipo == "placa" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 1.8:
+			return {"tipo": "livre", "texto": "Escrever na placa", "verbo": "Escrever", "icone": "tomo", "placa": e}
 		if e.tipo == "cama" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.0:
 			if jogo.e_noite():
 				return {"tipo": "livre", "texto": "Dormir até de manhã", "verbo": "Dormir", "icone": "cura", "cama": e}
@@ -1105,6 +1107,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("cama"):
 		_deitar(i.cama)
+		return
+	if i.has("placa"):
+		jogo.ui.abrir("placa", {"e": i.placa})
 		return
 	if i.has("bicho"):
 		var an: Dictionary = i.bicho
@@ -1341,6 +1346,14 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 	var d := dado.duplicate()
 	if t == "muda" and not d.has("t0"):
 		d["t0"] = Time.get_unix_time_from_system()
+	if t == "placa":
+		d["texto"] = String(d.get("texto", "Minha ilha"))
+		for nome in ["Texto", "Texto2"]:
+			var lb = no.get_node_or_null(nome)
+			if lb:
+				lb.text = d.texto
+				if jogo and jogo.hud and jogo.hud.fonte_negrito:
+					lb.font = jogo.hud.fonte_negrito
 	if t == "canteiro":
 		d["t0"] = float(d.get("t0", 0.0))
 		d["erva"] = String(d.get("erva", ""))
@@ -1557,7 +1570,52 @@ func _modelo_estacao(t: String) -> Node3D:
 			tab.material_override = lenha
 			tab.position = lado[0]
 			raiz.add_child(tab)
+	elif t == "placa":
+		# poste fincado e tábua com o nome escrito dos dois lados
+		var mad := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.78, 0.6, 0.42))
+		var poste := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.1, 1.25, 0.1)
+		poste.mesh = pm
+		poste.material_override = mad
+		poste.position.y = 0.62
+		raiz.add_child(poste)
+		var tabua := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(1.0, 0.46, 0.07)
+		tabua.mesh = tm
+		tabua.material_override = mad
+		tabua.position.y = 1.02
+		raiz.add_child(tabua)
+		for lado2 in [1.0, -1.0]:
+			var lb := Label3D.new()
+			lb.name = "Texto" if lado2 > 0 else "Texto2"
+			lb.text = "Minha ilha"
+			lb.font_size = 72
+			lb.pixel_size = 0.0026
+			lb.modulate = Color(0.2, 0.11, 0.05)
+			lb.outline_size = 0
+			lb.width = 350.0
+			lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lb.position = Vector3(0, 1.02, 0.06 * lado2)
+			lb.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+			lb.double_sided = false
+			lb.rotation.y = 0.0 if lado2 > 0 else PI
+			raiz.add_child(lb)
 	return raiz
+
+func escrever_placa(e: Dictionary, txt: String) -> void:
+	var t := txt.strip_edges().substr(0, 28)
+	if t == "":
+		t = "Minha ilha"
+	e.dado.texto = t
+	_sujo = true
+	if is_instance_valid(e.no):
+		for nome in ["Texto", "Texto2"]:
+			var lb = e.no.get_node_or_null(nome)
+			if lb:
+				lb.text = t
 
 # cama: de noite dorme até de manhã (vida cheia); de dia só lembra que é ali que ela renasce
 func _deitar(e: Dictionary) -> void:

@@ -3138,6 +3138,28 @@ func _j_alquimia() -> void:
 	var v := _painel("Alquimia e cozinha")
 	_receitas(v, "alquimia")
 
+# placa das Terras Livres: o nome que ela quiser (casa, curral, mina...)
+func _j_placa() -> void:
+	var v := _painel("Placa", 760.0, 330.0)
+	var e: Dictionary = dados.get("e", {})
+	v.add_child(_rotulo("Escreva o que vai na placa (até 28 letras):", 20, TEXTO))
+	var ed := LineEdit.new()
+	ed.text = String(e.get("dado", {}).get("texto", ""))
+	ed.max_length = 28
+	ed.custom_minimum_size = Vector2(0, 64)
+	ed.add_theme_font_size_override("font_size", 28)
+	ed.select_all_on_focus = true
+	v.add_child(ed)
+	var salvar := func():
+		if jogo and jogo.construcao and not e.is_empty():
+			jogo.construcao.escrever_placa(e, ed.text)
+		fechar()
+	ed.text_submitted.connect(func(_t): salvar.call())
+	var b := _botao("Pôr na placa", salvar)
+	b.custom_minimum_size = Vector2(0, 60)
+	v.add_child(b)
+	ed.grab_focus.call_deferred()
+
 # forno das Terras Livres (André 2026-12-16: "a tal nível eu consigo fazer um forno"): só fundir minério em barra
 func _j_forno() -> void:
 	var v := _painel("Forno · fundir minério")
