@@ -2401,6 +2401,9 @@ func _j_menu() -> void:
 		g.add_child(_tile("passe_rio", "Voltar para a Vila", "", func():
 			fechar()
 			jogo.ir_com_cortina("vila", 0)))
+	g.add_child(_tile("lenha", "Terras Livres", "cavar e construir", func():
+		fechar()
+		jogo.ir_terras_livres()))
 	g.add_child(_tile("cristal", "Modo foto", "esconde a tela", func():
 		fechar()
 		jogo.modo_foto(true)))
@@ -3829,6 +3832,20 @@ func _j_portal() -> void:
 		jogo.com_cortina("Arena dos Campeões", jogo.entrar_arena), abre)
 	ba.custom_minimum_size = Vector2(140, 56)
 	la.add_child(ba)
+	# Terras Livres (André 2026-12-16): ilha para cavar, moldar o chão e construir, sem monstros
+	var lt := _cartao()
+	l.add_child(lt.get_parent())
+	lt.add_child(_foto_lugar("terras_livres", Vector2(180, 100)))
+	var it := VBoxContainer.new()
+	it.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lt.add_child(it)
+	it.add_child(_rotulo("Terras Livres", 24, OURO))
+	it.add_child(_rotulo("Uma ilha só sua: cave, erga e alise o chão, e construa casas, pontes e muros. Fica salva no aparelho.", 17, Color(0.8, 0.75, 0.65)))
+	var bt := _botao("Ir", func():
+		fechar()
+		jogo.ir_terras_livres())
+	bt.custom_minimum_size = Vector2(140, 56)
+	lt.add_child(bt)
 	var lc := _cartao()
 	l.add_child(lc.get_parent())
 	var fch := _retrato_fig(_tex_monstro(String(D.MUNDOS[mini(int(E.s.mundos_abertos), 6) - 1].chefe)), int(E.s.nivel) >= 30)

@@ -158,6 +158,11 @@ func _ready() -> void:
 	cam_dist = 4.2
 	cam_pitch = -0.08
 	ui.abrir_titulo()
+	# voltou das Terras Livres (mundo_livre/terras_livres.gd): entra direto no Continuar, sem a tela de título
+	if Engine.has_meta("voltar_das_terras_livres"):
+		Engine.remove_meta("voltar_das_terras_livres")
+		ui.fechar()
+		comecar(true)
 
 var _chegou_em := 0.0
 # ao cair, o mundo perde a cor e escurece um pouco; volta ao renascer
@@ -3912,6 +3917,22 @@ func com_cortina(texto: String, fn: Callable) -> void:
 	var tw := create_tween()
 	tw.tween_property(_cortina_fundo, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func(): _cortina.visible = false)
+
+# Terras Livres (André 2026-12-16, "tipo Minecraft, sem ser em blocos"): ilha à parte onde a Yukmei cava, molda o
+# chão e constrói casas e pontes (mundo_livre/). Salva o jogo antes e troca de cena; a volta abre direto no Continuar.
+func ir_terras_livres() -> void:
+	if _cortina == null:
+		_montar_cortina()
+	_cortina.visible = true
+	_cortina_fundo.modulate.a = 1.0
+	_cortina_txt.text = "Terras Livres"
+	_cortina_dica.text = "Cave, molde o chão e construa casas e pontes"
+	if heroi.montado:
+		heroi.desmontar()
+	E.salvar()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().change_scene_to_file("res://mundo_livre/terras_livres.tscn")
 
 func ir_com_cortina(l: String, t: int, n := 1) -> void:
 	var nome: String = "Vila de Aurora" if l == "vila" else (D.MUNDOS[t].nome if l == "mundo" else D.MASMORRAS[t])

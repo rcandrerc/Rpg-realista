@@ -13,6 +13,17 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Mochila, baú, forja (fundir, forjar, aprimorar, reforjar), bancada (chaves), alquimia (poções), loja.
 - Coleta: mineração, corte e colheita, cada uma com nível próprio. Salva sozinho (user://save.json).
 
+## Terras Livres (André 2026-12-16: "tipo Minecraft, sem ser em blocos")
+- Ilha à parte (Portal dos Mundos > Terras Livres, ou Menu > Terras Livres) onde a Yukmei cava, ergue, aplaina, alisa e pinta
+  o chão, põe blocos lisos de terra e de pedra (se emendam sozinhos) e constrói com peças que se encaixam: piso, fundação,
+  paredes (madeira, enxaimel, pedra), porta que abre, janela, telhado de palha, empena, escada, pilar, viga, ponte de
+  tábuas, arco de ponte de pedra, arco, mureta, corrimão, rampa e tocha. Voa para construir alto. Sem monstros.
+- `mundo_livre/terreno_liso.gd`: campo de densidade de 1 m em pedaços de 16 m, malha lisa por "surface nets" montada em
+  segundo plano; só os pedaços mexidos guardam números. `pecas.gd`: peças feitas em código e os pontos de encaixe.
+  `terras_livres.gd`: câmera, ferramentas, salvar (`user://terras_livres.save`, à parte do save.json). `jogador.gd`: a
+  Yukmei (heroi.gd) andando pela física do Godot. `tela.gd`: joystick, botões e mira (vários dedos).
+- Entra por `jogo.ir_terras_livres()` (salva o jogo e troca de cena); a volta abre o jogo direto no Continuar.
+
 ## Arquivos
 - `dados.gd` todos os números (mundos, monstros, itens, receitas, curvas); `estado.gd` o save e as contas;
   `mapa.gd` monta vila, mundos e masmorras (sem física: grade de alturas + círculos sólidos); `jogo.gd` o laço,
@@ -39,7 +50,7 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
 - Adagas (`modelos/armas/Dagger.fbx`): Lowpoly Medieval Weapons (Quaternius, CC0).
 - Cavalos (`modelos/montaria/Horse.fbx`): LowPoly Animated Animals (Quaternius, CC0); pose de montaria em `pose_montada.gd`.
 - Pasto da vila (`modelos/animais/`: vaca, ovelha, porco, lhama): LowPoly Animated Animals (Quaternius, CC0).
-- Texturas do chão: Poly Haven (CC0). Sons: Kenney (CC0). Som ambiente (`sons/amb_*`): OpenGameArt CC0, "Birds and Wind - Ambient" (Spring Spring) e o vento de "Icy Heights" (Écrivain); voz dos monstros (`sons/mon_*`): "80 CC0 creature SFX #2" (rubberduck, CC0); chuva (`sons/amb_chuva`): "Rain (loopable)" (Ylmir, CC0); trovão (`sons/amb_trovao`): "Rain (long) + thunder" (wuxiascrub, CC0); grilos (`sons/amb_grilos`): "Crickets Ambient Noise" (Wolfgang_, CC0); ver `sons/LICENCA-opengameart.txt`. Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
+- Texturas do chão: Poly Haven (CC0). Terras Livres (`mundo_livre/tex`): as versões pintadas da Poly Haven do jogo 3D (`client/public/assets/cenario/pintado`, CC0). Sons: Kenney (CC0). Som ambiente (`sons/amb_*`): OpenGameArt CC0, "Birds and Wind - Ambient" (Spring Spring) e o vento de "Icy Heights" (Écrivain); voz dos monstros (`sons/mon_*`): "80 CC0 creature SFX #2" (rubberduck, CC0); chuva (`sons/amb_chuva`): "Rain (loopable)" (Ylmir, CC0); trovão (`sons/amb_trovao`): "Rain (long) + thunder" (wuxiascrub, CC0); grilos (`sons/amb_grilos`): "Crickets Ambient Noise" (Wolfgang_, CC0); ver `sons/LICENCA-opengameart.txt`. Músicas: Pixabay (licença Pixabay; chefe: "Eye of the Storm", Forgotten Hero Records) e kiluaboy (CC0).
 - Texturas dos efeitos das magias (texturas/fx): Kenney Particle Pack (CC0), do repositório New-Game-Anime-fontes (pacotes_cc0/kenney_particle-pack).
 - Sons das habilidades (`sons/esp_*`, `q_*`, `faisca_*`, `acerto_*`, `explosao`, `pouso_forte`): os mesmos do jogo 3D
   (`godot-prototipo/sons`, CC0/Pixabay), créditos em `sons/LICENCAS-jogo3d.md`.
