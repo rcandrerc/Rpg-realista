@@ -793,7 +793,7 @@ func montar_lores() -> void:
 	lores_ui.clear()
 	var n := 0
 	for id in l:
-		if id != null and not ResourceLoader.exists("res://lore/%s/malha.res" % id):
+		if id != null and not FileAccess.file_exists("res://lore/%s/dados.json" % id):
 			continue
 		n += 1
 		var b := Button.new()

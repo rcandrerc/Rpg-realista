@@ -1393,7 +1393,12 @@ export const CRIADOR = {
   forma: [1, 2, 3, 4, 5], // 5 formatos (forma-f1..f5 do VRoid Studio, com o dobro da força)
   // roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd; André 2026-12-16): só visual, por cima
   // da armadura (corpo, pernas e pés dela somem). Depois vira item de drop; por enquanto escolhe na Aparência para testar.
-  lores: { ruiva: ['sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'], cabelo_m: ['moletom', 'fumiriya'] },
+  // casaco_/vestido_/curto_<cor>: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (lore-cetim.py)
+  lores: {
+    ruiva: ['casaco_verde', 'casaco_vermelho', 'casaco_roxo', 'casaco_preto', 'vestido_verde', 'vestido_vermelho', 'vestido_roxo', 'vestido_preto',
+      'curto_verde', 'curto_vermelho', 'curto_roxo', 'curto_preto', 'sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'],
+    cabelo_m: ['moletom', 'fumiriya'],
+  },
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot

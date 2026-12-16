@@ -1,8 +1,8 @@
 extends RefCounted
 # Roupa de Lore (André 2026-12-16): traje só de visual, por cima da armadura. A armadura continua valendo (números,
-# bônus, o que o servidor guarda); com o Lore à mostra o corpo, as pernas e os pés dela não aparecem, e a roupa inteira
-# de um modelo VRoid livre aparece no lugar (lore/<id>/, feito por ferramentas/aparencia/lore-prep.gd). Capacete, capa
-# e armas continuam como estão. A caixinha "Mostrar Lore" (prog.semLore) esconde o traje sem tirar a escolha.
+# bônus, o que o servidor guarda); com o Lore à mostra nenhuma peça dela aparece (nem capacete e capa), e a roupa
+# inteira de um modelo VRoid livre aparece no lugar (lore/<id>/, feito por ferramentas/aparencia/lore-prep.gd). As
+# armas continuam como estão. A caixinha "Mostrar Lore" (prog.semLore) esconde o traje sem tirar a escolha.
 # Método do Crônicas de Yukmei (roupa_troca.gd do irmão do André): cada parte da roupa fica no mesmo lugar em relação ao
 # osso dela que estava no doador; ossos que o herói não tem (manga, saia, barra do casaco) entram no esqueleto com as
 # molas do doador; o que ficou por dentro da pele é empurrado para fora.
@@ -19,10 +19,17 @@ static var _dados := {} # id -> dados.json
 static var _ajustadas := {} # "id|modelo|giro" -> ArrayMesh empurrada para fora da pele daquele corpo
 static var _materiais := {} # "id|peça" -> material
 
+# "molde": roupa pintada por nós (ferramentas/aparencia/lore-cetim.py) com a malha, os ossos e as molas de outra
 static func dados(id: String) -> Dictionary:
 	if not _dados.has(id):
 		var f := FileAccess.open("res://lore/%s/dados.json" % id, FileAccess.READ)
-		_dados[id] = JSON.parse_string(f.get_as_text()) if f else {}
+		var d: Dictionary = JSON.parse_string(f.get_as_text()) if f else {}
+		if d.has("molde"):
+			var base: Dictionary = dados(str(d.molde)).duplicate()
+			base.pecas = d.pecas
+			base.malha = str(d.molde)
+			d = base
+		_dados[id] = d
 	return _dados[id]
 
 static func existe(id: String) -> bool:
@@ -32,8 +39,8 @@ static func existe(id: String) -> bool:
 static func do_corpo(raiz: Node3D) -> String:
 	return str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
 
-# lugares da armadura que somem com o Lore à mostra (Armadura.vestir)
-const ESCONDE := ["corpo", "pernas", "pes"]
+# lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
+const ESCONDE := ["cabeca", "corpo", "pernas", "pes", "capa"] # André 2026-12-16: com o Lore à mostra, capacete e capa também somem
 
 static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 	var id := do_corpo(raiz)
@@ -94,9 +101,10 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 			nome = "J_Bip_C_Hips"
 		pele.add_named_bind(no_esq.get(nome, nome), g_y[nome].affine_inverse() * x0)
 	var modelo := str(raiz.scene_file_path) + "|" + str(_masc(esq))
-	var chave := "%s|%s|%s" % [id, modelo, str(giro.x.x)]
+	var arq := str(d.get("malha", id)) # as cores do mesmo molde dividem a malha ajustada
+	var chave := "%s|%s|%s" % [arq, modelo, str(giro.x.x)]
 	if not _ajustadas.has(chave):
-		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % id), T, giro)
+		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro)
 	var mi := MeshInstance3D.new()
 	mi.name = NOME
 	mi.set_meta("lore", id)
@@ -154,20 +162,31 @@ static func _sapato_proprio(raiz: Node3D, ver: bool) -> void:
 static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis) -> ArrayMesh:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
-	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or mi.has_meta("lore") or not (mi.get_parent() is Skeleton3D) or not (mi.mesh is ArrayMesh):
+	# a pele e tudo que veste o corpo por baixo (blusa, tronco com o biquíni pintado, short da Roupa_base): o top da
+	# Ruiva furava o peito do vestido curto
+	for mi in esq.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.has_meta("lore") or not mi.visible or not (mi.mesh is ArrayMesh) or str(mi.get_parent().name).begins_with("Armadura") \
+				or str(mi.name).begins_with("Armadura"):
 			continue
+		var rel := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != esq:
+			if p is Node3D:
+				rel = (p as Node3D).transform * rel
+			p = p.get_parent()
 		for s in mi.mesh.get_surface_count():
 			var m = mi.mesh.surface_get_material(s)
-			var n: String = m.resource_name if m else ""
-			if not ("Body" in n and "SKIN" in n) and not ("_Tops_" in n or "_Bottoms_" in n):
+			var n: String = (m.resource_name if m else "") + "|" + str(mi.mesh.surface_get_name(s))
+			if "HAIR" in n or "FACE" in n or "EYE" in n or "Face" in n or "Hair" in n or "Shoes" in n:
 				continue
 			var a: Array = mi.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			if nn.size() != v.size():
+				continue
 			for i in v.size():
-				pos.append(mi.transform * v[i])
-				nor.append((mi.transform.basis * nn[i]).normalized())
+				pos.append(rel * v[i])
+				nor.append((rel.basis * nn[i]).normalized())
 	var grade := {}
 	for i in pos.size():
 		var k := Vector3i((pos[i] / CELULA).floor())
@@ -217,7 +236,8 @@ static func _material(id: String, s: int, p: Dictionary) -> Material:
 	var chave := "%s|%d" % [id, s]
 	if not _materiais.has(chave):
 		var n := StandardMaterial3D.new()
-		n.albedo_texture = load("res://lore/%s/%s" % [id, str(p.get("textura", "t0.png"))])
+		var tx := str(p.get("textura", "t0.png"))
+		n.albedo_texture = load("res://lore/" + tx if "/" in tx else "res://lore/%s/%s" % [id, tx])
 		var c: Array = p.get("cor", [1, 1, 1])
 		n.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
 		n.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON

@@ -2230,6 +2230,18 @@
   ],
   "lores": {
    "ruiva": [
+    "casaco_verde",
+    "casaco_vermelho",
+    "casaco_roxo",
+    "casaco_preto",
+    "vestido_verde",
+    "vestido_vermelho",
+    "vestido_roxo",
+    "vestido_preto",
+    "curto_verde",
+    "curto_vermelho",
+    "curto_roxo",
+    "curto_preto",
     "sombrio",
     "branco",
     "gotico",
