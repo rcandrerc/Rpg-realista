@@ -65,7 +65,7 @@ static func _origem(m: Mesh) -> Mesh:
 	return m
 
 static func _e_rosto(m: Mesh) -> bool:
-	if m == null or m.get_surface_count() == 0:
+	if not (m is ArrayMesh) or m.get_surface_count() == 0: # malha pronta (cilindro, esfera) não tem nome de superfície
 		return false
 	var n := str(m.surface_get_name(0))
 	return n.contains("_FACE") or n.contains("_EYE") or n.contains("_Face_00_SKIN")

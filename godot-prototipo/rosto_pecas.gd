@@ -23,7 +23,7 @@ static func aplicar(no: Node3D, a: Dictionary) -> void:
 	var boca = a.get("boca")
 	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = mi.mesh
-		if m == null or m.get_surface_count() == 0:
+		if not (m is ArrayMesh) or m.get_surface_count() == 0: # malha pronta (cilindro, esfera): não é do rosto
 			continue
 		var base: Mesh = m.get_meta("pecas_base") if m.has_meta("pecas_base") else m
 		var nome := str(base.surface_get_name(0))
