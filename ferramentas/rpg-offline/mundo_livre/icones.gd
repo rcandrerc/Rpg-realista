@@ -55,7 +55,7 @@ func _initialize() -> void:
 		fila.append([t, "peca"])
 	for t in DL.ESTACOES:
 		fila.append([t, "estacao"])
-	for t in ["ovo", "leite", "omelete", "mingau"]: # itens da mochila do jogo (vão para res://icones)
+	for t in ["ovo", "leite", "omelete", "mingau", "frutas"]: # itens da mochila do jogo (vão para res://icones)
 		fila.append([t, "comida"])
 	# -- fogueira muda: refaz só esses
 	var so := OS.get_cmdline_user_args()
@@ -255,6 +255,15 @@ func _comida(n: Node3D, id: String) -> void:
 			for k in 7:
 				var a := k * 2.4
 				_peca(n, _esf(0.045, 0.06), verde, Vector3(cos(a) * 0.25 * fmod(k * 0.37 + 0.3, 1.0), 0.18, sin(a) * 0.15 * fmod(k * 0.53 + 0.3, 1.0)))
+		"frutas": # punhado de frutinhas vermelhas e roxas com duas folhas
+			var cores_f := [Color(0.85, 0.12, 0.2), Color(0.55, 0.15, 0.45), Color(0.9, 0.2, 0.25)]
+			for k in 9:
+				var a2 := k * 2.4
+				var rr := 0.08 + 0.2 * fmod(k * 0.37, 1.0)
+				_peca(n, _esf(0.13, 0.26), _cor(cores_f[k % 3], 0.3), Vector3(cos(a2) * rr, 0.13 * float(k % 3 == 0), sin(a2) * rr))
+			var folha := _cor(Color(0.3, 0.6, 0.2))
+			_peca(n, _esf(0.2, 0.06), folha, Vector3(0.22, 0.2, -0.1), Vector3(0, 0, 30), Vector3(1.6, 1, 0.8))
+			_peca(n, _esf(0.2, 0.06), folha, Vector3(-0.2, 0.18, -0.15), Vector3(0, 40, -25), Vector3(1.6, 1, 0.8))
 		"mingau": # tigela de madeira com mingau e mel
 			_peca(n, _cil(0.5, 0.3, 0.36), _mat("medieval_wood", Color(0.75, 0.52, 0.35), 0.6))
 			_peca(n, _cil(0.45, 0.45, 0.04), _cor(Color(0.96, 0.92, 0.8), 0.5), Vector3(0, 0.16, 0))

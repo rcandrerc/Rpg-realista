@@ -1400,7 +1400,10 @@ func _colheu(a: Dictionary) -> void:
 	if a.arbusto:
 		if randf() < 0.4:
 			r["semente"] = 1
-		_mochila("erva_vida" if randf() < 0.6 else "erva_mana", 1, p + Vector3(0, 0.7, 0))
+		if "Berries" in String(a.get("qual", "")):
+			_mochila("frutas", 2, p + Vector3(0, 0.7, 0))
+		else:
+			_mochila("erva_vida" if randf() < 0.6 else "erva_mana", 1, p + Vector3(0, 0.7, 0))
 	else:
 		if randf() < 0.45:
 			r["muda"] = 1

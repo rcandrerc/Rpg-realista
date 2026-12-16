@@ -3193,6 +3193,46 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 			arvore_livre(qual, pw, giro, esc, id_f)
 		id_f += 1
 
+	# arbustos de frutinhas (dão Frutas Silvestres, que curam) e vitórias-régias na água rasa: outro sorteio, ids 5000+
+	var rb := RandomNumberGenerator.new()
+	rb.seed = 7077
+	var n_fr := 0
+	var n_vr := 0
+	for k in 1500:
+		if n_fr >= 9 and n_vr >= 16:
+			break
+		var x := rb.randf_range(5.0, terreno.LX - 5.0)
+		var z := rb.randf_range(5.0, terreno.LZ - 5.0)
+		var giro := rb.randf() * TAU
+		var esc := rb.randf_range(0.85, 1.2)
+		var h: float = terreno.altura_em(x, z)
+		if k % 2 == 0:
+			if n_fr >= 9 or h < terreno.AGUA + 2.0 or terreno.oco_embaixo(x, z):
+				continue
+			var bm: int = terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)]
+			if bm != terreno.NATURAL or Vector2(x, z).distance_to(Vector2(42, 64)) < 7.0:
+				continue
+			var pw := Vector3(x, h - 0.1, z) + LIVRE_O
+			var perto := false
+			for ap in arvore_params.values():
+				if (ap[1] as Vector3).distance_to(pw) < 2.2:
+					perto = true
+					break
+			if perto:
+				continue
+			var idb := 5000 + n_fr
+			n_fr += 1
+			arvore_params[idb] = ["n2/BushBerries_1", pw, giro, esc, ""]
+			if not tiradas.has(idb):
+				arvore_livre("n2/BushBerries_1", pw, giro, esc, idb)
+		else:
+			if n_vr >= 16 or h > terreno.AGUA - 0.3 or h < terreno.AGUA - 1.4:
+				continue
+			var vr := por(nat("n2/Lilypad"), Vector3(x, terreno.AGUA + 0.03, z) + LIVRE_O, giro, esc * float(ESCALA_MODELO.Lilypad))
+			for mi in vr.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n_vr += 1
+
 # bichos mansos da ilha (os do pasto da vila de antes, Quaternius CC0): ovelhas, vaca, porco, lhama e galinhas
 var animais_livres: Array = [] # [{no, tipo, tosquia}]
 func _bichos_livres() -> void:
@@ -3282,7 +3322,7 @@ func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -
 	if i >= 4000: # flora nova da ilha: some de muito longe (o celular agradece)
 		for mi in no.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = 85.0
-	var arbusto := qual.begins_with("Bush")
+	var arbusto := qual.begins_with("Bush") or qual.begins_with("n2/Bush")
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	if arbusto: # não segura ninguém, mas a mira acha
