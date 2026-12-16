@@ -43,6 +43,7 @@ const METAS := [
 	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): pedras soltas ou o fundo do chão", 70, 5],
 	["minerio", "Ache 3 minérios", "minerios", 3, "Pintas coloridas na pedra são minério", 80, 6],
 	["ovos", "Pegue 3 ovos ou leite", "ovos", 3, "Chegue perto da galinha ou da vaca e use o botão de ação", 60, 4],
+	["amigo", "Faça amizade com um bicho", "amigos", 1, "Três carinhos e depois Chamar: ele segue você até onde quiser", 60, 4],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro (nível 4) e plante a semente do arbusto", 80, 6],
 	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno (nível 5): 2 barras de cobre. Depois a Bancada", 120, 8],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
@@ -55,6 +56,7 @@ const METAS := [
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
 const TESOUROS := 6
+const AMIZADE := 3 # carinhos até o bicho virar amigo e poder segui-la
 # tarefas do dia: 3 pedidos pequenos que trocam todo dia [conta, texto, mínimo, máximo, nível, figura de res://icones]
 const TAREFAS := [
 	["arvores", "Corte %d árvores", 3, 6, 1, "lenha"],
@@ -183,6 +185,22 @@ func preparar(j, salvo: Dictionary) -> void:
 				meta = k
 	# as metas novas que ficaram para trás: as já cumpridas passam sozinhas na próxima conta
 	_tesouros(salvo.get("tesouros_achados", []))
+	var bs = salvo.get("bichos", [])
+	if bs is Array:
+		for k in mini(bs.size(), mapa.animais_livres.size()):
+			var b = bs[k]
+			var an: Dictionary = mapa.animais_livres[k]
+			if not (b is Array) or b.size() < 6 or not is_instance_valid(an.no):
+				continue
+			var pbi := Vector3(float(b[0]), float(b[1]), float(b[2]))
+			an.no.position = pbi
+			an.no.casa = pbi
+			an.no.alvo = pbi
+			an.amizade = int(b[3])
+			an.tosquia = float(b[5])
+			if bool(b[4]):
+				an.segue = true
+				an.no.seguir = jogo.heroi
 	var tf = salvo.get("tarefas", {})
 	if tf is Dictionary and tf.get("lista", null) is Array:
 		tarefas = tf
@@ -230,6 +248,7 @@ func salvar() -> void:
 		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro, e.dado]),
 		"plantadas": plantadas.map(func(pl): return pl.duplicate()),
 		"tarefas": tarefas,
+		"bichos": mapa.animais_livres.map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
@@ -1002,6 +1021,17 @@ func interacao() -> Dictionary:
 	if not _corte.is_empty():
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
 	var a = _arvore_na_frente(2.6)
+	# bicho do lado ganha da pedra ou da árvore mais longe (senão o bicho perto de pedra nunca recebe carinho)
+	var bicho_perto = null
+	var d_bicho := 1.9
+	for an0 in mapa.animais_livres:
+		if is_instance_valid(an0.no):
+			var dd: float = (an0.no as Node3D).position.distance_to(h)
+			if dd < d_bicho:
+				d_bicho = dd
+				bicho_perto = an0
+	if a != null and bicho_perto != null and d_bicho < (a.no as Node3D).position.distance_to(h):
+		a = null
 	if a != null:
 		match String(a.get("tipo", "")):
 			"rocha":
@@ -1009,15 +1039,19 @@ func interacao() -> Dictionary:
 			"flor":
 				return {"tipo": "livre", "texto": "Colher cogumelo" if String(a.get("qual", "")).begins_with("Mush") else "Colher flores", "verbo": "Colher", "icone": "semente", "arvore": a}
 		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
-	for an in mapa.animais_livres:
-		if is_instance_valid(an.no) and (an.no as Node3D).position.distance_to(h) < 1.9:
+	for an in ([bicho_perto] if bicho_perto != null else []):
+		if true:
+			var nome_a: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha"}.get(an.tipo, "o bicho")
+			if bool(an.get("segue", false)):
+				return {"tipo": "livre", "texto": "Deixar %s morar aqui" % nome_a, "verbo": "Deixar aqui", "icone": "semente", "bicho": an, "deixar": true}
 			if Time.get_unix_time_from_system() >= float(an.tosquia):
 				match String(an.tipo):
 					"Sheep": return {"tipo": "livre", "texto": "Tosquiar a ovelha", "verbo": "Tosquiar", "icone": "semente", "bicho": an}
 					"galinha": return {"tipo": "livre", "texto": "Pegar o ovo da galinha", "verbo": "Pegar ovo", "icone": "ovo", "bicho": an}
 					"Cow": return {"tipo": "livre", "texto": "Tirar leite da vaca", "verbo": "Ordenhar", "icone": "leite", "bicho": an}
-			var nome_b: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha"}.get(an.tipo, "o bicho")
-			return {"tipo": "livre", "texto": "Fazer carinho n" + nome_b.substr(0, 1) + " " + nome_b.substr(2), "verbo": "Carinho", "icone": "cura", "bicho": an}
+			if int(an.get("amizade", 0)) >= AMIZADE:
+				return {"tipo": "livre", "texto": "Chamar %s para seguir você" % nome_a, "verbo": "Chamar", "icone": "cura", "bicho": an, "chamar": true}
+			return {"tipo": "livre", "texto": "Fazer carinho n" + nome_a.substr(0, 1) + " " + nome_a.substr(2) + " (%d/%d)" % [int(an.get("amizade", 0)), AMIZADE], "verbo": "Carinho", "icone": "cura", "bicho": an}
 	var c = _canteiro_perto()
 	if c != null:
 		if c.dado.erva == "":
@@ -1077,6 +1111,29 @@ func agir(i: Dictionary) -> void:
 		jogo._virar(pb)
 		_golpe_anim()
 		var pronto: bool = Time.get_unix_time_from_system() >= float(an.tosquia)
+		var nome_a: String = {"Sheep": "A ovelha", "Cow": "A vaca", "Pig": "O porco", "Llama": "A lhama", "galinha": "A galinha"}.get(an.tipo, "O bicho")
+		if i.get("deixar", false):
+			an.segue = false
+			an.no.seguir = null
+			an.no.casa = (an.no as Node3D).position
+			an.no.alvo = (an.no as Node3D).position
+			_sujo = true
+			E.aviso("%s mora aqui agora" % nome_a, Color(0.75, 1.0, 0.7))
+			jogo.som("clique", 1.2)
+			return
+		if i.get("chamar", false):
+			for o in mapa.animais_livres: # um amigo por vez atrás dela
+				if bool(o.get("segue", false)) and is_instance_valid(o.no):
+					o.segue = false
+					o.no.seguir = null
+			an.segue = true
+			an.no.seguir = jogo.heroi
+			_sujo = true
+			_contar("amigos")
+			E.aviso("%s segue você. Chegue perto e use Deixar aqui para ela morar onde quiser" % nome_a, Color(0.75, 1.0, 0.7))
+			jogo._particulas(pb + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.6), 14, 1.8, 0.8, 0.12, -1.0, 40.0)
+			jogo.som("nivel", 1.6)
+			return
 		if an.tipo == "Sheep" and pronto:
 			an.tosquia = Time.get_unix_time_from_system() + 300.0 # a lã cresce de novo em 5 minutos
 			_dar({"palha": 3}, pb + Vector3(0, 1.0, 0))
@@ -1094,7 +1151,9 @@ func agir(i: Dictionary) -> void:
 			jogo.som("pano", 1.3)
 		else:
 			jogo._particulas(pb + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.6), 10, 1.5, 0.8, 0.12, -1.0, 40.0)
-			jogo._numero(pb + Vector3(0, 1.3, 0), "Carinho!", Color(1.0, 0.55, 0.7), 1.0)
+			an.amizade = mini(int(an.get("amizade", 0)) + 1, AMIZADE)
+			_sujo = true
+			jogo._numero(pb + Vector3(0, 1.3, 0), "Carinho!" if int(an.amizade) < AMIZADE else "Amigo!", Color(1.0, 0.55, 0.7), 1.0)
 			jogo.som("clique", 1.4)
 		return
 	if i.has("canteiro"):

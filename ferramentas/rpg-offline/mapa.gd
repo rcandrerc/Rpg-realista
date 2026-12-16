@@ -1511,6 +1511,8 @@ class Animal extends Node3D:
 	var anim: AnimationPlayer
 	var espera := 0.0
 	var anda := false
+	var seguir: Node3D = null # bicho amigo: vai atrás da Yukmei (Terras Livres)
+	var corre := false
 	func montar(c: PackedScene, esc: float, pos: Vector3, m, pode_andar: bool) -> void:
 		mapa = m
 		casa = pos
@@ -1530,9 +1532,27 @@ class Animal extends Node3D:
 			anim.play("Armature|Idle")
 			anim.seek(randf() * 2.0)
 		espera = randf_range(2.0, 6.0)
+	func _seguir() -> void:
+		if seguir == null or not is_instance_valid(seguir):
+			corre = false
+			return
+		var dd := Vector3(seguir.position.x - position.x, 0, seguir.position.z - position.z)
+		if dd.length() > 24.0: # ficou para trás (pulo, ponte, buraco): aparece perto dela
+			position = seguir.position - dd.normalized() * 2.0
+			position.y = mapa.chao(position)
+			dd = Vector3(seguir.position.x - position.x, 0, seguir.position.z - position.z)
+		if dd.length() > 2.8:
+			alvo = seguir.position - dd.normalized() * 1.8
+			casa = alvo
+			corre = true
+		elif corre:
+			alvo = position
+			casa = position
+			corre = false
 	func _process(dt: float) -> void:
 		if anim:
 			anim.active = visible
+		_seguir()
 		var d := Vector3(alvo.x - position.x, 0, alvo.z - position.z)
 		if d.length() < 0.25:
 			espera -= dt
@@ -1548,13 +1568,18 @@ class Animal extends Node3D:
 					if anim and anim.has_animation("Armature|Jump"):
 						anim.play("Armature|Jump", 0.15)
 			return
-		var vel := 0.7 if anda else 1.6
+		var vel := 4.2 if corre else (0.7 if anda else 1.6)
 		var passo: Vector3 = d.normalized() * vel * dt
 		var nova: Vector3 = mapa.limitar(position + passo, 0.4)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position
 		position = Vector3(nova.x, mapa.chao(nova) if mapa.tipo == "livre" else mapa.altura(nova.x, nova.z), nova.z)
-		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * 4.0))
+		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), min(1.0, dt * (8.0 if corre else 4.0)))
+		if corre and anim: # seguindo: a vaca corre, os outros vão aos pulinhos
+			var a_c := "Armature|Run" if anim.has_animation("Armature|Run") else "Armature|Jump"
+			if anim.current_animation != a_c or not anim.is_playing():
+				anim.play(a_c, 0.15)
+			return
 		if anda and anim and anim.current_animation != "Armature|WalkSlow" and anim.has_animation("Armature|WalkSlow"):
 			anim.play("Armature|WalkSlow", 0.3)
 
@@ -1564,6 +1589,8 @@ class Bicho extends Node3D:
 	var alvo: Vector3
 	var anim: AnimationPlayer
 	var espera := 0.0
+	var seguir: Node3D = null
+	var corre := false
 	func montar(c: PackedScene, pos: Vector3, m) -> void:
 		mapa = m
 		casa = pos
@@ -1581,6 +1608,22 @@ class Bicho extends Node3D:
 			anim.play("Idle")
 		espera = randf_range(0.5, 3.0)
 	func _process(dt: float) -> void:
+		if seguir != null and is_instance_valid(seguir):
+			var dd := Vector3(seguir.position.x - position.x, 0, seguir.position.z - position.z)
+			if dd.length() > 24.0:
+				position = seguir.position - dd.normalized() * 2.0
+				position.y = mapa.chao(position)
+				dd = Vector3(seguir.position.x - position.x, 0, seguir.position.z - position.z)
+			if dd.length() > 2.4:
+				alvo = seguir.position - dd.normalized() * 1.5
+				casa = alvo
+				corre = true
+			elif corre:
+				alvo = position
+				casa = position
+				corre = false
+		else:
+			corre = false
 		var d := Vector3(alvo.x - position.x, 0, alvo.z - position.z)
 		if d.length() < 0.3:
 			espera -= dt
@@ -1588,9 +1631,9 @@ class Bicho extends Node3D:
 				anim.play("Idle", 0.2)
 			if espera <= 0.0:
 				espera = randf_range(1.5, 5.0)
-				alvo = casa + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
+				alvo = casa + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)) * (0.4 if seguir != null else 1.0)
 			return
-		var passo: Vector3 = d.normalized() * 1.1 * dt
+		var passo: Vector3 = d.normalized() * (4.0 if corre else 1.1) * dt
 		var nova: Vector3 = mapa.limitar(position + passo, 0.3)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position # bateu em algo: para
@@ -3126,7 +3169,7 @@ func _bichos_livres() -> void:
 			add_child(an)
 			an.montar(cena("res://modelos/animais/%s.fbx" % bi[0]), float(bi[1]), p, self, bi[0] == "Cow")
 			no = an
-		animais_livres.append({"no": no, "tipo": String(bi[0]), "tosquia": 0.0})
+		animais_livres.append({"no": no, "tipo": String(bi[0]), "tosquia": 0.0, "amizade": 0, "segue": false})
 		feitos += 1
 
 # pedra solta ou flor/cogumelo: entra na mesma lista das árvores (botão de ação, mira e volta depois de 10 minutos)
