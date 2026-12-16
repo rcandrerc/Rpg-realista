@@ -329,6 +329,7 @@ func usar_mao() -> bool:
 			mira = {"pos": (arv.no as Node3D).position + Vector3(0, 1.0, 0), "normal": Vector3.UP, "peca": null, "arvore": arv.i}
 	if mira.is_empty():
 		return false
+	it = _ferramenta_certa(it)
 	var agora: float = E.relogio
 	var seguido := agora - _usou_em < 0.25
 	var dt := clampf(agora - _usou_em, 0.0, 0.1) if seguido else 0.0
@@ -351,6 +352,34 @@ func usar_mao() -> bool:
 		_:
 			_quebrar(it, dt, not seguido)
 	return true
+
+# ferramenta na mão e o alvo pede outra: troca sozinha (árvore e peça = machado, pedra = picareta). No celular é bem
+# mais fácil que ficar trocando na barra; a pá fica quando está aplainando, suavizando ou fazendo caminho.
+var _avisou_troca := false
+func _ferramenta_certa(it: String) -> String:
+	if not (it in ["picareta", "pa", "machado"]):
+		return it
+	if it == "pa" and DL.MODOS_PA[modo_pa][0] != "cavar":
+		return it
+	var quer := it
+	if int(mira.get("arvore", -1)) >= 0:
+		var a = _arvore(int(mira.arvore))
+		if a != null and not a.arbusto:
+			quer = "machado"
+	elif mira.get("peca") != null or mira.get("estacao") != null:
+		quer = "machado"
+	elif mira.has("bloco"):
+		var b: Vector3i = mira.bloco
+		if terreno.solido(b) and String(DL.CHAO.get(terreno.material_em(b.x, b.y, b.z), DL.CHAO[0])[0]) == "pedra":
+			quer = "picareta"
+	if quer == it:
+		return it
+	slot = BARRA.find(quer)
+	_atualizar_dica()
+	if not _avisou_troca:
+		_avisou_troca = true
+		E.aviso("Pegou %s sozinha: cada alvo usa a ferramenta certa" % {"picareta": "a picareta", "machado": "o machado", "pa": "a pá"}[quer], Color(0.75, 0.95, 1.0))
+	return quer
 
 func _monstro_na_frente() -> bool:
 	var h: Vector3 = jogo.heroi.position
@@ -891,6 +920,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("arvore"):
 		var a: Dictionary = i.arvore
+		if not a.arbusto and item_do_slot(slot) in ["espada", "picareta", "pa"]:
+			slot = BARRA.find("machado") # cortar pelo botão já pega o machado
+			_atualizar_dica()
 		var ferr := item_do_slot(slot)
 		var vezes: Dictionary = DL.FERRAMENTA_VEZES.get(ferr, DL.FERRAMENTA_VEZES.mao)
 		var total: float = DL.ARBUSTO_TEMPO if a.arbusto else DL.ARVORE_TEMPO * float(vezes.get("arvore", 1.0)) * float(DL.FERR_NIVEIS[int(ferr_nivel.get(ferr, 0))][3])
