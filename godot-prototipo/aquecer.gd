@@ -272,6 +272,17 @@ func _preparar_corpos() -> void:
 	if pouca:
 		corpos = [m.visual] if str(m.visual) in corpos else []
 		print("[entrada] celular com pouca memória (%d MB): prepara só o corpo do herói" % (int(OS.get_memory_info().get("physical", 0)) / 1048576))
+	# Os cabelos feitos no VRoid Studio (pasta cabelos/, André 2026-12-15) só os jogadores escolhem (os bots sorteiam de
+	# CLA.penteados): preparar todos gastava ~150 MB de memória de vídeo e tempo de entrada à toa. Só o do próprio herói
+	# é preparado; o de outro jogador monta quando ele aparece.
+	pent = pent.duplicate(true) # a lista do criador continua inteira
+	var meu := str(m.aparencia.get("penteado", "")) if m.aparencia is Dictionary else ""
+	for c in corpos:
+		var l: Array = []
+		for d in pent.get(c, []):
+			if str(d) == meu or not Penteado._arquivo(str(d)).begins_with("res://cabelos/"):
+				l.append(str(d))
+		pent[c] = l
 	for c in corpos:
 		for d in pent.get(c, []):
 			Penteado.pedir(str(d)) # carrega no fundo enquanto as armaduras montam
