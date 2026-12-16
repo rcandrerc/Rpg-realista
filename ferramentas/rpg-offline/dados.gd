@@ -76,7 +76,9 @@ const NOVIDADES := [
 		"Arbusto dá Erva da Vida ou Erva de Mana e às vezes uma semente. Árvore dá Tora de Carvalho e às vezes uma muda.",
 		"Pesca na beira da ilha: de frente para a água aparece o botão Pescar. Quando a boia afundar, toque em PUXE.",
 		"Fogueira (nível 1): assa o peixe e perto do fogo a vida volta mais rápido. Muda (nível 1): plante e em 4 minutos vira árvore. Canteiro (nível 4): plante semente, regue uma vez para crescer mais rápido e colha 3 ervas.",
-		"Metas novas no painel do construtor: acender fogueira, pescar, plantar muda e colher canteiro.",
+		"Cama (nível 3): de noite dá para dormir até de manhã com a vida cheia, e é do lado dela que você renasce.",
+		"A ilha agora tem chuva, noite que rende mais experiência, Lua de Sangue, hordas de monstros e o monstro dourado, como nos mundos de antes.",
+		"Metas novas no painel do construtor: acender fogueira, dormir na cama, pescar, plantar muda e colher canteiro.",
 		"A janela Construir agora mostra as peças na ordem do nível em que abrem."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",

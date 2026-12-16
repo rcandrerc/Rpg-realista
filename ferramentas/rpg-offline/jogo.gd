@@ -1222,7 +1222,7 @@ const LUA_SANGUE_CHANCE := 0.3
 func _lua_sangue_tick(dt: float) -> void:
 	if mapa == null:
 		return
-	var noite_ag := lugar == "mundo" and e_noite()
+	var noite_ag := lugar in ["mundo", "livre"] and e_noite()
 	if noite_ag and not _noite_antes and int(E.s.nivel) >= 10 and not titulo:
 		lua_sangue = randf() < LUA_SANGUE_CHANCE
 		if lua_sangue:
@@ -1359,6 +1359,9 @@ func _process(dt: float) -> void:
 		_dourado_tick(t)
 		_rival_tick(t)
 		_lendario_tick(t)
+	elif lugar == "livre": # a ilha: hordas e o monstro dourado como nos mundos de antes
+		_horda_tick(t)
+		_dourado_tick(t)
 	elif lugar == "vila" and not cerco.is_empty():
 		_cerco_tick(t)
 	_chuva_tick(t, dt)
@@ -2442,7 +2445,7 @@ func usar_item(id: String) -> void:
 const ACAMP_DUR := 120.0
 var acamp := {}
 func _acampar() -> bool:
-	if lugar != "mundo":
+	if not (lugar in ["mundo", "livre"]):
 		E.aviso("Só dá para acampar nos mundos, longe da vila e das masmorras", Color(1, 0.6, 0.5))
 		return false
 	if not acamp.is_empty():
@@ -3116,7 +3119,7 @@ func _matou(m: Monstro) -> void:
 	if lugar == "masmorra":
 		xp *= 1.5
 	xp *= 1.0 + nb * D.BESTIARIO_BONUS
-	if lugar == "mundo" and e_noite():
+	if lugar in ["mundo", "livre"] and e_noite():
 		xp *= 1.2
 	if m.has_meta("sangue"):
 		xp *= 2.0
@@ -3464,7 +3467,7 @@ func _nascer_no_ninho(n: Dictionary) -> void:
 	m.ninho = n
 	if lua_sangue and not eh_chefe:
 		_marcar_sangue(m)
-	elif lugar == "mundo" and e_noite() and not eh_chefe and not elite and randf() < 0.12:
+	elif lugar in ["mundo", "livre"] and e_noite() and not eh_chefe and not elite and randf() < 0.12:
 		_marcar_espectro(m)
 	n.vivos.append(m)
 
@@ -5509,7 +5512,7 @@ func _horda_tick(t: float) -> void:
 			var m := _criar_monstro(lista.pick_random(), nv, p, false, k < 2)
 			bichos.append(m)
 		horda = {"pos": n0.pos, "bichos": bichos, "fim": t + 240.0, "nv": nv}
-		hud.faixa("HORDA!", "Um bando apareceu perto de %s: veja o ponto vermelho no mapa" % mapa.zona_em(Vector2(n0.pos.x, n0.pos.z)), Color(1, 0.4, 0.3))
+		hud.faixa("HORDA!", ("Um bando apareceu na ilha: veja o ponto vermelho no mapa" if lugar == "livre" else "Um bando apareceu perto de %s: veja o ponto vermelho no mapa" % mapa.zona_em(Vector2(n0.pos.x, n0.pos.z))), Color(1, 0.4, 0.3))
 		E.aviso("Horda de monstros! Derrote todos para ganhar um baú de prêmio.", Color(1, 0.5, 0.35))
 		som("esp_pisao", 0.7)
 		return
@@ -6282,7 +6285,7 @@ func _comentarios(t: float, st: Dictionary) -> void:
 		var mi := E.missao_atual()
 		if not mi.is_empty():
 			dizer("Próximo passo: " + String(mi.t).left(1).to_lower() + String(mi.t).substr(1), true)
-	if lugar != "mundo":
+	if not (lugar in ["mundo", "livre"]):
 		return
 	if chovendo() and not _choveu_falou:
 		_choveu_falou = true
@@ -6712,7 +6715,7 @@ func _trovejar() -> void:
 	_trovao_p.volume_db = randf_range(-6.0, -1.0)
 	_trovao_p.play(randf_range(0.0, 1.2))
 func chovendo() -> bool:
-	return lugar == "mundo" and agora() < _chuva_ate
+	return lugar in ["mundo", "livre"] and agora() < _chuva_ate
 
 # arco-íris: quando a chuva de verdade (água) passa de dia, aparece no céu por um minuto
 var arco: MeshInstance3D
@@ -6720,7 +6723,7 @@ var _arco_ate := 0.0
 var _chovia := false
 func _arco_tick(t: float) -> void:
 	var ch := chovendo()
-	if _chovia and not ch and lugar == "mundo" and mapa.molha and mapa.noite < 0.2:
+	if _chovia and not ch and lugar in ["mundo", "livre"] and mapa.molha and mapa.noite < 0.2:
 		_mostrar_arco(t)
 	_chovia = ch
 	if arco and is_instance_valid(arco):
@@ -6943,7 +6946,7 @@ func _chuva_tick(t: float, dt: float) -> void:
 	if mapa == null:
 		return
 	var alvo_c := 1.0 if chovendo() else 0.0
-	if lugar == "mundo" and t >= _chuva_prox and not chovendo() and not titulo:
+	if lugar in ["mundo", "livre"] and t >= _chuva_prox and not chovendo() and not titulo:
 		if _chuva_prox > 0.0:
 			_chuva_ate = t + randf_range(150.0, 240.0)
 			E.aviso(String(TEMPOS[tier][1]), Color(0.6, 0.8, 1.0))
@@ -7506,7 +7509,7 @@ func _lendario_tick(t: float) -> void:
 	hud.faixa("UM MONSTRO LENDÁRIO APARECEU!", "Marcado de roxo no mapa · some em 5 minutos · prêmio Lendário garantido", Color(0.85, 0.5, 1.0))
 	som("esp_pisao", 0.6)
 func _dourado_tick(t: float) -> void:
-	if titulo or lugar != "mundo" or t < _dourado_prox:
+	if titulo or not (lugar in ["mundo", "livre"]) or t < _dourado_prox:
 		return
 	_dourado_prox = t + randf_range(300.0, 480.0)
 	var hp := heroi.position

@@ -36,6 +36,7 @@ const METAS := [
 	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
 	["telhado", "Cubra com 2 telhados", "telhados", 2, "Espaço 0: mire o alto das paredes", 60, 4],
 	["porta", "Ponha uma porta", "portas", 1, "Toque no espaço 9 de novo e escolha Parede com porta", 60, 4],
+	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama. De noite chegue perto e use Dormir", 60, 5],
 	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
 	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
 	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
@@ -836,6 +837,11 @@ func interacao() -> Dictionary:
 		var falta := int(ceil((1.0 - k) * DL.CANTEIRO_TEMPO))
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
+	for e in estacoes_postas:
+		if e.tipo == "cama" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.0:
+			if jogo.e_noite():
+				return {"tipo": "livre", "texto": "Dormir até de manhã", "verbo": "Dormir", "icone": "cura", "cama": e}
+			return {"tipo": "livre", "texto": "Sua cama: você renasce aqui", "verbo": "Deitar", "icone": "cura", "cama": e}
 	for p in pecas.pecas:
 		if p.tipo == "porta" and (p.no as Node3D).position.distance_to(h) < 2.6:
 			return {"tipo": "livre", "texto": "Fechar a porta" if p.aberta else "Abrir a porta", "verbo": "Porta", "icone": "", "porta": p}
@@ -870,6 +876,9 @@ func agir(i: Dictionary) -> void:
 	if i.has("porta"):
 		pecas.alternar_porta(i.porta)
 		jogo.som("clique")
+		return
+	if i.has("cama"):
+		_deitar(i.cama)
 		return
 	if i.has("canteiro"):
 		jogo._virar(i.canteiro.pos)
@@ -975,6 +984,12 @@ func _por_estacao(t: String) -> void:
 		_contar("mudas")
 	elif t == "canteiro":
 		E.aviso("Canteiro pronto: chegue perto e plante uma semente", Color(0.75, 1.0, 0.6))
+	elif t == "cama":
+		E.aviso("Cama pronta: de noite dá para dormir, e é aqui que você renasce", Color(0.75, 1.0, 0.6))
+		for o in estacoes_postas.duplicate(): # uma cama só: a nova vale
+			if o.tipo == "cama" and o != estacoes_postas.back():
+				_dar(DL.CUSTO_ESTACAO.cama, o.pos + Vector3(0, 1, 0))
+				_tirar_estacao(o)
 	else:
 		E.aviso("%s pronta: chegue perto e use o botão de ação" % nome_peca(t), Color(0.75, 1.0, 0.6))
 	if t == "fogueira":
@@ -1134,6 +1149,34 @@ func _modelo_estacao(t: String) -> Node3D:
 		luz.position.y = 0.7
 		luz.name = "Luz"
 		raiz.add_child(luz)
+	elif t == "cama":
+		# estrado de tábuas, colchão de palha, coberta vermelha e travesseiro (comprida no z)
+		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.7, 0.55))
+		var palha := _mat_tex("res://mundo_livre/tex/thatch_roof_angled.jpg", Color(1.0, 0.95, 0.8))
+		var pano := StandardMaterial3D.new()
+		pano.albedo_color = Color(0.62, 0.16, 0.14)
+		pano.roughness = 1.0
+		var branco := StandardMaterial3D.new()
+		branco.albedo_color = Color(0.93, 0.9, 0.82)
+		branco.roughness = 1.0
+		for pd in [[Vector3(0, 0.17, 0), Vector3(1.08, 0.16, 2.08), lenha], [Vector3(0, 0.33, 0.0), Vector3(0.98, 0.16, 1.96), palha],
+				[Vector3(0, 0.43, -0.22), Vector3(1.02, 0.06, 1.5), pano], [Vector3(0, 0.46, 0.74), Vector3(0.7, 0.12, 0.34), branco],
+				[Vector3(0, 0.45, 1.02), Vector3(1.08, 0.6, 0.08), lenha]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = pd[1]
+			mi.mesh = bm
+			mi.material_override = pd[2]
+			mi.position = pd[0]
+			raiz.add_child(mi)
+		for pe in [Vector3(-0.48, 0.05, -0.95), Vector3(0.48, 0.05, -0.95), Vector3(-0.48, 0.05, 0.95), Vector3(0.48, 0.05, 0.95)]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.12, 0.12, 0.12)
+			mi.mesh = bm
+			mi.material_override = lenha
+			mi.position = pe
+			raiz.add_child(mi)
 	elif t == "canteiro":
 		# caixa de madeira cheia de terra fofa; as plantas nascem em cima (_brotar)
 		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.72, 0.58))
@@ -1155,6 +1198,29 @@ func _modelo_estacao(t: String) -> Node3D:
 			tab.position = lado[0]
 			raiz.add_child(tab)
 	return raiz
+
+# cama: de noite dorme até de manhã (vida cheia); de dia só lembra que é ali que ela renasce
+func _deitar(e: Dictionary) -> void:
+	if not jogo.e_noite():
+		E.aviso("Só dá sono de noite. Se cair em batalha, você acorda aqui.", Color(0.8, 0.85, 1.0))
+		jogo.som("clique")
+		return
+	for m in jogo.monstros:
+		if is_instance_valid(m) and m.vivo() and m.position.distance_to(jogo.heroi.position) < 12.0:
+			E.aviso("Não dá para dormir com monstro por perto", Color(1, 0.6, 0.5))
+			jogo.som("erro")
+			return
+	jogo.com_cortina("Bom dia!", _acordar.bind(e))
+
+func _acordar(e: Dictionary) -> void:
+	var k := fmod(float(E.s.tempo) / jogo.CICLO_DIA + 0.15, 1.0)
+	E.s.tempo = float(E.s.tempo) + fposmod(0.03 - k, 1.0) * jogo.CICLO_DIA
+	E.s.hp = E.stats().hp
+	jogo.mapa.hora(fmod(float(E.s.tempo) / jogo.CICLO_DIA + 0.15, 1.0))
+	jogo.heroi.position = e.pos + Basis(Vector3.UP, e.giro) * Vector3(0, 0, 1.3)
+	jogo.heroi.position.y = jogo.mapa.chao(jogo.heroi.position)
+	_contar("noites")
+	salvar()
 
 func perto_fogueira() -> bool:
 	if jogo == null or jogo.heroi == null:

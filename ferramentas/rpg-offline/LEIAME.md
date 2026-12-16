@@ -49,6 +49,8 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   (`_modelo_estacao`): Fogueira (cura perto, janela `ui._j_fogueira` só com os pratos) e Canteiro (plantar, regar,
   colher). Muda cresce em tempo real e vira árvore salva em `plantadas`. Pesca na beira: `_agua_na_frente` e a pesca do
   jogo (`jogo._pescar_comecar` com `frente`). Metas guardadas pelo id (`meta_id`) para poder pôr metas novas no meio.
+  Cama (`_deitar`/`_acordar`): pula a noite e `mapa.montar_livre` põe a entrada do lado dela. Chuva, noite, Lua de
+  Sangue, espectros, hordas e monstro dourado valem também para `lugar == "livre"`.
 - A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
   `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 

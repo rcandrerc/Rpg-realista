@@ -92,7 +92,7 @@ const NIVEL_PECA := {
 	"porta": 4, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
-	"fogueira": 1, "muda": 1, "canteiro": 4,
+	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3,
 }
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
@@ -104,6 +104,7 @@ const ESTACOES := {
 	"fogueira": ["Fogueira", "", 1.0, Vector3(0.55, 0.3, 0.55), "assa o peixe e cura quem descansa perto"],
 	"muda": ["Muda", "res://modelos/natureza/CommonTree_1.gltf", 0.16, Vector3(0.3, 0.45, 0.3), "vira árvore em 4 minutos"],
 	"canteiro": ["Canteiro", "", 1.0, Vector3(0.95, 0.18, 0.65), "planta semente e colhe ervas"],
+	"cama": ["Cama", "", 1.0, Vector3(0.55, 0.28, 1.05), "dorme a noite toda e é onde você renasce"],
 }
 # estações que o botão de ação usa como as do jogo (abre a janela delas); muda e canteiro têm botão próprio
 const ESTACAO_JANELA := ["bau", "bancada", "forja", "alquimia", "fogueira"]
@@ -118,6 +119,7 @@ const CUSTO_ESTACAO := {
 	"fogueira": {"madeira": 3, "pedra": 3},
 	"muda": {"muda": 1},
 	"canteiro": {"terra": 4, "madeira": 2},
+	"cama": {"madeira": 6, "palha": 4},
 }
 # ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
 const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5]]

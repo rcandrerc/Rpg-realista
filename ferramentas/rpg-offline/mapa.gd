@@ -2998,6 +2998,13 @@ func montar_livre(salvo: Dictionary) -> void:
 		ninhos.append({"pos": Vector3(q.x, h, q.y), "nv": nivel_em(q), "qtd": 2 + rng.randi() % 2, "raio": 6.0, "modelo": lista[rng.randi() % 5]})
 		feitos += 1
 	# malha já pronta perto de onde ela chega; o resto monta em segundo plano
+	# quem tem cama nasce do lado dela (renascer e Continuar); os ninhos continuam onde eram
+	for ce in salvo.get("estacoes", []):
+		if ce is Array and ce.size() >= 5 and str(ce[0]) == "cama":
+			var pc := Vector3(float(ce[1]), float(ce[2]), float(ce[3]))
+			e = pc + Basis(Vector3.UP, float(ce[4])) * Vector3(0, 0, 1.3)
+			e.y = pc.y + 0.1
+			pontos["entrada"] = e
 	var el: Vector3 = e - LIVRE_O
 	terreno.foco = el
 	var perto := []
