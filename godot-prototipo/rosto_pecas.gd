@@ -23,7 +23,7 @@ static func aplicar(no: Node3D, a: Dictionary) -> void:
 	var boca = a.get("boca")
 	for mi: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = mi.mesh
-		if m == null or m.get_surface_count() == 0:
+		if not (m is ArrayMesh) or m.get_surface_count() == 0: # malha pronta (cilindro, esfera): não é do rosto
 			continue
 		var base: Mesh = m.get_meta("pecas_base") if m.has_meta("pecas_base") else m
 		var nome := str(base.surface_get_name(0))
@@ -56,6 +56,10 @@ static func _copia(base: ArrayMesh, e_iris: bool, iris, nariz, boca) -> ArrayMes
 		return nova
 	var nm: StandardMaterial3D = mat.duplicate()
 	nm.albedo_texture = tex
+	if e_iris:
+		# a íris da Ruiva vem clara e tingida pela cor do material: a íris escolhida já tem a cor dela (senão ficava tingida
+		# duas vezes, escura)
+		nm.albedo_color = Color(1, 1, 1, mat.albedo_color.a)
 	nova.surface_set_material(0, nm)
 	return nova
 

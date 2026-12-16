@@ -1975,6 +1975,7 @@ func vestir_heroi() -> void:
 		return
 	_roupa = k
 	Armadura.vestir(heroi, eq)
+	Progresso.heroi_tiara = Armadura.usa_tiara(heroi)
 	Armadura.Equip2.armas(espada, cajado, traje, r_arma.call("espada"), r_arma.call("cajado"))
 	Armas.brilho_reforco(espada, e_arma.call("espada"), "espada")
 	Armas.brilho_reforco(cajado, e_arma.call("cajado"), "cajado")

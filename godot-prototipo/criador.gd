@@ -88,6 +88,8 @@ var _criacao := false
 var _marcando := false
 var giro := 0.0
 var rosto := false # câmera perto do rosto
+# cores que se vê melhor de perto (André 2026-12-16: a câmera ia para longe e ele voltava ao rosto para aproximar)
+const COR_DO_ROSTO := ["olhos", "cabelo", "ponta"]
 var _rosto_t := 0.0
 var t := 0.0
 var proxima := 2.5
@@ -541,7 +543,7 @@ func montar_painel() -> Control:
 				ap.capa = null
 			elif k == "borda":
 				ap.capa_borda = null
-			rosto = false
+			rosto = k in COR_DO_ROSTO
 			mudou())
 		cab.add_child(orig)
 		lista.add_child(cab)
@@ -566,7 +568,7 @@ func montar_painel() -> Control:
 					ap.capa = null # e a capa (null = segue o set)
 				elif k == "borda":
 					ap.capa_borda = null # a borda da capa segue a do set
-				rosto = false
+				rosto = k in COR_DO_ROSTO # cor do olho, do cabelo e da ponta: chega perto da cabeça para ver
 				mudou())
 			cores_ui[k].append([b, cor])
 			fl.add_child(b)

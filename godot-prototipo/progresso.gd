@@ -819,7 +819,11 @@ static func _existe(caminho: String) -> bool:
 		r = ResourceLoader.exists(caminho)
 		_arquivo_existe[caminho] = r
 	return r
+# a heroína usa o elmo como tiara (armadura.gd usa_tiara, André 2026-12-16): o ícone do elmo vira a tiara também
+static var heroi_tiara := false
 static func icone_item(it) -> String:
+	if heroi_tiara and it.k == "chapeu":
+		return "it_tiara_ouro" if int(it.get("r", 0)) >= 2 else "it_tiara"
 	if it.k == "carrinho" and carrinho_fora:
 		return "it_carrinho_fora" # no mundo: o mesmo carrinho com a seta de voltar (toque = guarda)
 	if it.k == "navio" and navio_fora:

@@ -135,7 +135,9 @@ static func _pecas_v5(k: String, r: int) -> Array:
 		"capa":
 			return [["capa", "capa"]]
 		"chapeu":
-			return [["capuz", "v5_capuz"], ["laco_gola", "v5_corda"]] # o cordão vem com o capuz: aperta a gola por cima dele
+			# André 2026-12-16 (como no Crônicas de Yukmei): na moça o elmo vira uma tiara de metal na testa, que não esconde
+			# o rosto nem o cabelo; no rapaz continua o capuz. O cordão vem com o capuz: aperta a gola por cima dele
+			return [["tiara@f", "v5_tiara"], ["capuz@m", "v5_capuz"], ["laco_gola@m", "v5_corda"]]
 	return []
 # cores de cada raridade (Comum, Raro, Épico, Lendário, Mítico)
 # roupão do masculino: pano do roupão e do manto por cima (o manto contrasta, como o preto sobre o azul da referência)
@@ -366,7 +368,8 @@ static func vestir(raiz: Node3D, equip) -> void:
 	_uniforme2(raiz, esq, equip if equip is Dictionary else {})
 	tp = _parte("ar:uniforme", tp)
 	# v5: o capuz é folgado; o cabelo aperta só até a parede de dentro dele (no tamanho do capacete ficava careca)
-	_cabelo(raiz, esq.get_node_or_null("Armadura_cabeca") != null, LINHA_V5)
+	var na_cabeca := esq.get_node_or_null("Armadura_cabeca")
+	_cabelo(raiz, na_cabeca != null and not na_cabeca.get_meta("sem_aperto", false), LINHA_V5)
 	tp = _parte("ar:cabelo", tp)
 	# armas nas costas passam por fora da capa
 	var capa := esq.get_node_or_null("Armadura_capa") != null
@@ -1611,9 +1614,6 @@ static func _montar(raiz: Node3D, esq: Skeleton3D, no: Node3D, k: String, r: int
 		if parte == "elmo":
 			_montar_elmo(raiz, esq, no, mat, r)
 			continue
-		if parte == "capuz":
-			_montar_capuz(raiz, esq, no, r)
-			continue
 		# "@f" = patrulha, "@m" = roupão, "@fm" = patrulha só no corpo masculino (túnica e manto do patrulheiro)
 		if parte.ends_with("@fm"):
 			if _de_roupao(raiz, esq) or not _ref(esq).masc:
@@ -1623,6 +1623,13 @@ static func _montar(raiz: Node3D, esq: Skeleton3D, no: Node3D, k: String, r: int
 			if parte.ends_with("@m") != _de_roupao(raiz, esq):
 				continue
 			parte = parte.left(-2)
+		if parte == "capuz":
+			_montar_capuz(raiz, esq, no, r)
+			continue
+		if parte == "tiara":
+			_montar_tiara(raiz, esq, no, r)
+			no.set_meta("sem_aperto", true) # o cabelo fica como é (a tiara vai por cima dele)
+			continue
 		if parte == "roupao_saia":
 			_montar_roupao_saia(raiz, esq, no, mat, r)
 			continue
@@ -3987,6 +3994,126 @@ static func _malha_elmo(h: Cabeca) -> ArrayMesh:
 # ---------- capuz (v5) ----------
 # Capuz de pano do roupão de mago: folgado em volta da cabeça, abre o rosto (da testa ao queixo), desce pela nuca e
 # pelos lados até o pescoço, e tem a ponta caída para trás no alto. Barra na cor de acento do set.
+# ---------- tiara (André 2026-12-16, a do Crônicas de Yukmei): o elmo da moça ----------
+# Aro fino de metal na testa, por cima do cabelo, com ponta em V e a joia na cor da raridade. Prata no Comum e no Raro,
+# ouro do Épico para cima. O aro segue o contorno do cabelo na altura da testa (mede a malha do cabelo do herói).
+const TIARA_JOIA := [Color(0.82, 0.86, 0.95), Color(0.3, 0.9, 0.45), Color(0.35, 0.55, 1.0), Color(1.0, 0.62, 0.15), Color(1.0, 0.22, 0.2)]
+# o elmo deste corpo sai como tiara? (o ícone do elmo na bolsa segue: progresso.gd heroi_tiara)
+static func usa_tiara(raiz: Node3D) -> bool:
+	var esq := _esqueleto(raiz)
+	return esq != null and LINHA_V5 and _traje2(raiz) != "roupao2" and not _de_roupao(raiz, esq)
+
+static func _montar_tiara(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int) -> void:
+	var osso := esq.find_bone("J_Bip_C_Head")
+	if osso < 0:
+		return
+	var h := _cabeca(raiz)
+	var y := h.c.y + 0.012 # na testa, em cima da franja (h.testa é a borda do capacete, alta demais)
+	# raio do aro: o cabelo na altura do aro (sem a franja que cai na frente nem as mechas soltas dos lados)
+	var rx := h.raio.x + 0.006
+	var rz := h.raio.z + 0.006
+	var cab := _malha_cabelo(raiz)
+	if cab:
+		var xs := PackedFloat32Array()
+		var zs := PackedFloat32Array()
+		for sfc in cab.get_surface_count():
+			for q in _FA(Malhas.vertices(cab, sfc)):
+				if absf(q.y - y) < 0.012:
+					var d := Vector2(q.x - h.c.x, q.z - h.c.z)
+					if absf(d.y) < absf(d.x) * 0.5:
+						xs.append(absf(d.x))
+					elif d.y > 0 and absf(d.x) < d.y * 0.5:
+						zs.append(d.y)
+		xs.sort()
+		zs.sort()
+		if xs.size() > 8:
+			rx = clampf(xs[int(xs.size() * 0.8)] + 0.002, h.raio.x, h.raio.x + 0.05)
+		if zs.size() > 8:
+			rz = clampf(zs[int(zs.size() * 0.8)] + 0.002, h.raio.z, h.raio.z + 0.05)
+	var chave := "tiara:%s:%.3f:%.3f:%d" % [str(h.c), rx, rz, r]
+	if not _malhas.has(chave):
+		_malhas[chave] = _malha_tiara(r)
+	var ba := BoneAttachment3D.new()
+	no.add_child(ba)
+	ba.use_external_skeleton = true
+	ba.external_skeleton = ba.get_path_to(esq)
+	ba.bone_name = "J_Bip_C_Head"
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malhas[chave]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# no espaço do personagem em T: centro do aro na cabeça, inclinado para trás (a nuca fica mais alta que a testa)
+	var t := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-12), 0, 0)) * Basis.from_scale(Vector3(rx, 1, rz)), Vector3(h.c.x, y, h.c.z + 0.008))
+	mi.transform = esq.get_bone_global_rest(osso).affine_inverse() * _G() * t
+	ba.add_child(mi)
+
+# malha num aro de raio 1 (escalado em x e z para a cabeça) com a ponta e a joia na frente (+z); duas superfícies:
+# metal e joia (a joia brilha um pouco)
+static func _malha_tiara(r: int) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.86, 0.74, 0.42) if r >= 2 else Color(0.8, 0.82, 0.88)
+	metal.metallic = 0.55
+	metal.roughness = 0.3
+	metal.rim_enabled = true
+	metal.rim = 0.4
+	metal.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# aro: fita fina (altura ~5 mm, espessura ~3 mm), 48 gomos; x e z em raios (a escala da cabeça), y em metros
+	var N := 48
+	var alt := 0.0028
+	var esp := 0.025 # espessura relativa ao raio (~3 mm)
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var p := []
+		for a in [a0, a1]:
+			var d := Vector3(sin(a), 0, cos(a))
+			p.append([d, d * (1.0 + esp)])
+		# frente (fora), costas (dentro), cima e baixo
+		_quad(st, p[0][1] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, alt, 0), p[0][1] + Vector3(0, alt, 0))
+		_quad(st, p[1][0] + Vector3(0, -alt, 0), p[0][0] + Vector3(0, -alt, 0), p[0][0] + Vector3(0, alt, 0), p[1][0] + Vector3(0, alt, 0))
+		_quad(st, p[0][1] + Vector3(0, alt, 0), p[1][1] + Vector3(0, alt, 0), p[1][0] + Vector3(0, alt, 0), p[0][0] + Vector3(0, alt, 0))
+		_quad(st, p[0][0] + Vector3(0, -alt, 0), p[1][0] + Vector3(0, -alt, 0), p[1][1] + Vector3(0, -alt, 0), p[0][1] + Vector3(0, -alt, 0))
+	# ponta em V na frente (largura ~0,15 do raio, altura 3 cm), colada no aro por fora
+	var f := 1.0 + esp
+	var l := 0.16
+	_quad(st, Vector3(-l, alt, cos(l) * f), Vector3(l, alt, cos(l) * f), Vector3(0, 0.03, f + 0.004), Vector3(0, 0.03, f + 0.004))
+	_quad(st, Vector3(l, alt, cos(l) * f - 0.012), Vector3(-l, alt, cos(l) * f - 0.012), Vector3(0, 0.03, f - 0.008), Vector3(0, 0.03, f - 0.008))
+	st.generate_normals()
+	st.set_material(metal)
+	st.commit(am)
+	# joia: esfera achatada na ponta
+	var c: Color = TIARA_JOIA[clampi(r, 0, TIARA_JOIA.size() - 1)]
+	var mj := StandardMaterial3D.new()
+	mj.albedo_color = c
+	mj.roughness = 0.15
+	mj.emission_enabled = true
+	mj.emission = c
+	mj.emission_energy_multiplier = 0.5 + 0.2 * r
+	var js := SphereMesh.new()
+	js.radius = 0.07
+	js.height = 0.14
+	js.radial_segments = 12
+	js.rings = 6
+	var ja := js.get_mesh_arrays()
+	var V: PackedVector3Array = ja[Mesh.ARRAY_VERTEX]
+	for i in V.size():
+		V[i] = Vector3(V[i].x, V[i].y * 0.12, V[i].z * 0.45) + Vector3(0, 0.013, f + 0.012)
+	ja[Mesh.ARRAY_VERTEX] = V
+	ja[Mesh.ARRAY_NORMAL] = null
+	ja[Mesh.ARRAY_TANGENT] = null
+	var st2 := SurfaceTool.new()
+	st2.create_from_arrays(ja)
+	st2.generate_normals()
+	st2.set_material(mj)
+	st2.commit(am)
+	return am
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.add_vertex(v)
+
 static func _montar_capuz(raiz: Node3D, esq: Skeleton3D, no: Node3D, r: int) -> void:
 	var osso := esq.find_bone("J_Bip_C_Head")
 	if osso < 0:
