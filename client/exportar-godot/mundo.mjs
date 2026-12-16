@@ -8,7 +8,7 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
-import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA } from '../../shared/dados.js';
+import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, ATRACA, CAIS_PENTE } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
 import { gerarLonge, copasDeFora, LONGE } from './longe.mjs';
@@ -133,6 +133,9 @@ const mundo = {
   claBase: { pegada: CLA.base.pegada, bauPerto: CLA.base.bauPerto, lote: CLA.base.lote, lugares: CLA.base.lugares, centroMax: CLA.base.niveis[CLA.base.niveis.length - 1].centro, distMin: CLA.base.distMin, ...lugaresDeBase() }, // base do clã (shared/base.js): o app só precisa disto
   vilasMundo: VILAS_MUNDO.map((V) => ({ id: V.id, nome: V.nome, nivel: V.nivel, x: V.x, z: V.z, raio: V.raio, casas: V.casas, banca: V.banca, enfeites: V.enfeites,
     ...(V.cidade ? { cidade: { acende: V.cidade.acende, chao: V.cidade.chao || 'aurora_chao', praca: V.praca, ruas: V.ruas, largura: V.cidade.largura || CALCADA.largura, sobe: CALCADA.sobe, sobePraca: CALCADA.sobePraca } } : {}) })),
+  // píer em pente (André 2026-12-16, shared/dados.js CAIS_PENTE): onde a praça começa no cais de antes (lá ele não tem pilar nem
+  // corda) e a fileira dos frades (m da raiz)
+  pente: ATRACA.pente ? { praca0: CAIS_PENTE.praca.u - CAIS_PENTE.praca.lado, frades: CAIS_PENTE.frades } : {},
   cais: MAPA_CLAREIRA.cais || [], // FASE 3, Parte 7b: cais de madeira dos portos (andar.gd anda por cima; mundo_terreno.gd desenha)
   // FASE 3, Parte 7b: todas as vilas de terreno (a primeira é a de cima), com as estradas que o terreno não pode pegar
   vilasTerreno: VILAS_TERRENO.map((V) => ({ id: V.id, nome: V.nome, x: V.area.x, z: V.area.z, area: V.area, max: V.max, mundo: !!V.mundo, bairro: !!V.bairro,

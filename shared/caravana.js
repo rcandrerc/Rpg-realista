@@ -490,7 +490,7 @@ export const Caravana = {
     // a vaga do carrinho perto do mercador (atrás dele, longe da água): o carrinho para a até 6 m
     // o do cais (n.cais) tem o armazém atrás e dos lados (ARMAZEM_CAIS): a vaga é na frente, de viés, fora do caminho do cais
     // (2026-12-05: atrás dele o carrinho parava colado na parede do fundo e os recrutas batiam nela, 195 teleportes em Aurora)
-    const vaga = (n) => { for (const a of n.cais ? [Math.PI / 3, -Math.PI / 3, 0, Math.PI / 2, -Math.PI / 2] : [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05) return { x, z }; } return n; };
+    const vaga = (n) => { for (const a of n.cais ? [Math.PI / 3, -Math.PI / 3, 0, Math.PI / 2, -Math.PI / 2] : [Math.PI, 0, Math.PI / 2, -Math.PI / 2]) { const x = n.x + Math.sin((n.ry || 0) + a) * 5, z = n.z + Math.cos((n.ry || 0) + a) * 5; if (fundoAgua(x, z) <= 0.05 && !this.caisEm?.(x, z, 2.4)) return { x, z }; } return n; }; // fora do cais (André 2026-12-16: carrinho não entra no píer)
     // missão de escolta (André 2026-12-05: "não faz sentido ele gastar gasolina para ir até onde vai fazer os packs"): vai a pé,
     // com o carrinho na mochila, e põe o carrinho no chão do lado do mercador
     if (K.fase === 'carro' && K.missao && j.veiculo !== 'carrinho') {

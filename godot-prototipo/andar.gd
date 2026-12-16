@@ -155,6 +155,14 @@ const _NADA := []
 const CANTOS_CARRINHO := [Vector2(-0.8, 1.3), Vector2(0.8, 1.3), Vector2(-0.8, -2.6), Vector2(0.8, -2.6)]
 
 func _cantos_fora(T, x: float, z: float, ry: float) -> float: # quanto (m) os cantos passam da beirada por cima da água
+	# píer em pente (André 2026-12-16: "não poder entrar de carrinho no píer... vai engarrafar tudo"): nenhum canto entra no
+	# tablado (nem na raiz, onde ficam os frades); devolve quantos cantos estão no cais (= shared/transporte.js cantosForaDoCais)
+	if not (T.m.get("pente", {}) as Dictionary).is_empty():
+		var nc := 0
+		for c in CANTOS_CARRINHO:
+			if T.na_cais(x + c.x * cos(ry) + c.y * sin(ry), z - c.x * sin(ry) + c.y * cos(ry), 0.0):
+				nc += 1
+		return float(nc)
 	var cais = T.cais_em(x, z)
 	if cais == null:
 		return 0.0
@@ -1170,12 +1178,13 @@ func passo_veiculo(dt: float, mx: float, mz: float) -> void:
 			var L: Dictionary = T.no_lago(nx, nz)
 			# André 2026-11-30: o carrinho sobe no cais de madeira (antes o tablado por cima do mar contava como água)
 			var deck := _carrinho_no_deck(T, x, z, nx, nz, ry)
-			if (not L.is_empty() and float(L.fundo) > 0.3 and not T.na_cais(nx, nz)) or not deck:
+			var pente := not (T.m.get("pente", {}) as Dictionary).is_empty()
+			if (not L.is_empty() and float(L.fundo) > 0.3 and (pente or not T.na_cais(nx, nz))) or not deck:
 				v = 0.0
 				_aviso_agua_t -= dt
 				if _aviso_agua_t <= 0.0:
 					_aviso_agua_t = 4.0
-					jogo.hud.aviso("O carrinho não entra na água." if deck else "Beirada do cais: o carrinho não passa daqui.")
+					jogo.hud.aviso("O carrinho não entra na água." if deck else ("Carrinho não entra no cais: deixe ele em terra e vá a pé." if pente else "Beirada do cais: o carrinho não passa daqui."))
 			else:
 				var x0 := x
 				var z0 := z
@@ -1328,6 +1337,51 @@ func _navio_em_terra(px: float, pz: float, r: float) -> int:
 		var qz: float = cz + fz * float(p[1]) - fx * float(p[0])
 		if T.na_cais(qx, qz):
 			n += 1
+	return n + _navio_em_navio(cx, cz, r)
+
+# navio bate em navio (André 2026-12-16: "os navios deveriam se colidir"): pontos do meu casco dentro do casco de outro
+# navio (e os dele dentro do meu). = shared/transporte.js cascoEmNavios (o modo leve usa a mesma conta no servidor)
+const _NAV_BOCA := [[-6.3, 0.95], [-5.0, 1.22], [-4.0, 1.4], [-2.0, 1.58], [0.0, 1.62], [2.0, 1.54], [4.0, 1.2], [5.0, 0.9], [5.8, 0.5]]
+static func _boca_navio(lz: float) -> float:
+	if lz < -6.3 or lz > 5.8:
+		return -1.0
+	for i in range(1, _NAV_BOCA.size()):
+		if lz <= float(_NAV_BOCA[i][0]):
+			var a: Array = _NAV_BOCA[i - 1]
+			var b: Array = _NAV_BOCA[i]
+			return lerpf(float(a[1]), float(b[1]), (lz - float(a[0])) / (float(b[0]) - float(a[0])))
+	return -1.0
+static func _dentro_navio(ox: float, oz: float, ory: float, x: float, z: float) -> bool:
+	var dx := x - ox
+	var dz := z - oz
+	if dx * dx + dz * dz > 49.0:
+		return false
+	var s := sin(ory)
+	var c := cos(ory)
+	var w := _boca_navio(dx * s + dz * c)
+	return w >= 0.0 and absf(dx * c - dz * s) <= w + 0.15
+func _navio_em_navio(cx: float, cz: float, r: float) -> int:
+	if jogo == null or jogo.transporte == null:
+		return 0
+	var n := 0
+	var fx := sin(r)
+	var fz := cos(r)
+	for k in jogo.transporte.veic:
+		var o: Dictionary = jogo.transporte.veic[k]
+		if str(o.get("tipo", "")) != "n" or o.get("eu", false) or not o.has("x"):
+			continue
+		var ox: float = o.x
+		var oz: float = o.z
+		if absf(ox - cx) > 14.0 or absf(oz - cz) > 14.0:
+			continue
+		var ory: float = o.ry
+		var sx := sin(ory)
+		var sz := cos(ory)
+		for p in _NAV_CASCO:
+			if _dentro_navio(ox, oz, ory, cx + fx * float(p[1]) + fz * float(p[0]), cz + fz * float(p[1]) - fx * float(p[0])):
+				n += 1
+			if _dentro_navio(cx, cz, r, ox + sx * float(p[1]) + sz * float(p[0]), oz + sz * float(p[1]) - sx * float(p[0])):
+				n += 1
 	return n
 const _NAV_CASCO := [[0.0, 6.3], [0.0, 4.8], [0.0, 3.3], [0.0, 1.8], [0.0, 0.3], [0.0, -1.2], [0.0, -2.7], [0.0, -4.2], [0.0, -5.7],
 	[0.9, 5.0], [-0.9, 5.0], [1.4, 3.0], [-1.4, 3.0], [1.6, 1.0], [-1.6, 1.0], [1.6, -1.0], [-1.6, -1.0], [1.5, -3.0], [-1.5, -3.0], [1.2, -5.0], [-1.2, -5.0], [0.9, -6.2], [-0.9, -6.2]]

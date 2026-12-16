@@ -10,58 +10,64 @@ s.passo(0.05);
 const ev = [], orig = s.evento.bind(s); s.evento = (e) => { ev.push(e); orig(e); };
 const C = MAPA_CLAREIRA.cais.find((c) => c.id === 'cais_porto_vael'), dx = Math.sin(C.ry), dz = Math.cos(C.ry);
 const P = (u, v) => ({ x: C.x + dx * u + dz * v, z: C.z + dz * u - dx * v });
-const L = VEICULOS.navio.leme, A = atracadouro(C);
+const L = VEICULOS.navio.leme;
 const pilotar = (u, v, ry) => { const q = P(u, v); Object.assign(j, { veiculo: 'navio', x: q.x + Math.sin(ry) * L, z: q.z + Math.cos(ry) * L, ry, y: 0, criando: false, morto: false }); };
 j.prog.navio = { porao: [], chao: null, vida: VEICULOS.navio.vida, quebrado: false };
 const foto = () => s.fotoCarga().veic.find((e) => e[0] === 'n' && e[1] === 'andre');
 
-// 1. longe: sem botão; perto e do lado do guindaste: botão (foto[10] = 1)
-pilotar(-6, 30, C.ry); ok(!s.atracaBotao(j) && foto()[10] === 0, 'longe do cais: sem botão');
-const U = C.d / 2; // a ponta do píer
-pilotar(U + 9, 6, C.ry + Math.PI - 0.4); ok(!!s.atracaBotao(j) && foto()[10] === 1, 'perto, além da ponta: botão Atracar');
-pilotar(U - 4, -8, C.ry); ok(!s.atracaBotao(j), 'do lado do píer, antes da ponta: sem botão (passa da ponta antes)');
-
-// 2. tocou: o servidor manda o lugar (leme no lugar e no ponto de aproximação, para fora do cais); nada pula
-pilotar(U + 9, 6, C.ry + Math.PI - 0.4); ev.length = 0;
+// 07/12 (ATRACA.ponta) um lugar só, de lado na ponta do píer. 16/12 (ATRACA.pente, André: "com 50 pessoas no servidor
+// o cais vai dar problema"; esboço aprovado): 5 vagas por cais, 4 nos braços (navio de bico para o mar aberto, entra de
+// ré) e a da ponta, como antes.
+const V2 = s.atracas().find((a) => a.cais === C.id && a.n === 2), V5 = s.atracas().find((a) => a.cais === C.id && a.n === 5);
+ok(s.atracas().filter((a) => a.cais === C.id).length === 5 && V2 && V5, '5 vagas por cais');
+const emFrente = (B, m, giro = Math.PI) => { const x = B.x + B.fora.x * m, z = B.z + B.fora.z * m; Object.assign(j, { veiculo: 'navio', x: x + Math.sin(B.ry + giro) * L, z: z + Math.cos(B.ry + giro) * L, ry: B.ry + giro, y: 0, criando: false, morto: false }); };
+// 1. longe: sem botão; na frente da vaga (além das proas e dos braços): botão; dentro da fileira: sem botão
+pilotar(-6, 55, C.ry); ok(!s.atracaBotao(j) && foto()[10] === 0, 'longe do cais: sem botão');
+emFrente(V2, 12); ok(s.atracaBotao(j) === V2 && foto()[10] === 1, 'na frente da vaga 2, de bico pro píer: botão Atracar nela');
+emFrente(V2, 2, 0); ok(s.atracaBotao(j) !== V2, 'no meio da fileira (do lado do braço): não puxa para a vaga do lado (sai antes)');
+// 2. tocou: o servidor manda o lugar (leme na vaga, ponto de aproximação ATRACA.aproximaPente m na frente dela); nada pula
+emFrente(V2, 12); ev.length = 0;
 const antes = { x: j.x, z: j.z };
 s.veiculo('andre', { acao: 'atracar' });
-const at = ev.find((e) => e.acao === 'atracar');
-ok(at && Math.abs(at.x - (A.x + Math.sin(A.ry) * L)) < 0.02 && Math.abs(at.z - (A.z + Math.cos(A.ry) * L)) < 0.02 && at.ry === A.ry, 'manda o leme no lugar do cais com o rumo dele');
-const vOut = (x, z) => (x - C.x) * A.fora.x + (z - C.z) * A.fora.z; // para fora do píer (na ponta, para o mar)
-ok(at && vOut(at.ax, at.az) > vOut(at.x, at.z) + 1, 'ponto de aproximação fica para fora do lugar (encosta de lado)');
+const at = ev.find((e) => e.acao === 'atracar'), A = V2;
+ok(at && Math.abs(at.x - (A.x + Math.sin(A.ry) * L)) < 0.02 && Math.abs(at.z - (A.z + Math.cos(A.ry) * L)) < 0.02 && at.ry === A.ry, 'manda o leme na vaga com o rumo dela (bico pro mar aberto)');
+const vOut = (x, z) => (x - A.x) * A.fora.x + (z - A.z) * A.fora.z;
+ok(at && Math.abs(vOut(at.ax, at.az) - vOut(at.x, at.z) - ATRACA.aproximaPente) < 0.05, 'ponto de aproximação na frente da vaga: entra de ré, reto');
 ok(j.veiculo === 'navio' && j.x === antes.x && j.z === antes.z && !j.prog.navio.chao, 'o herói segue no leme e o navio não pulou');
 ok(at.vel < VEICULOS.navio.vel, 'deslize mais lento que o navio (o servidor aceita a posição)');
-
-// 3. largar o leme perto do lugar: desliza (não pula); no lugar (ja = 1): amarra ali
-pilotar(U + 6, 3, C.ry + 1.2); ev.length = 0; s.veiculo('andre', { acao: 'largar_leme', suave: 1 });
+// 3. largar o leme perto da vaga: desliza (não pula); na vaga (ja = 1): amarra ali
+emFrente(V2, 7); ev.length = 0; s.veiculo('andre', { acao: 'largar_leme', suave: 1 });
 ok(j.veiculo === 'navio' && ev.some((e) => e.acao === 'atracar'), 'largar o leme perto: manda deslizar em vez de pular');
 Object.assign(j, { x: at.x, z: at.z, ry: at.ry }); // o app levou o navio até lá
 s.veiculo('andre', { acao: 'largar_leme', ja: 1 });
-ok(!j.veiculo && j.prog.navio.chao && Math.abs(j.prog.navio.chao.x - A.x) < 0.02 && s.atracado(j.prog.navio.chao)?.lado === A.lado, 'no lugar: larga o leme e fica atracado (prancha do lado do cais)');
+ok(!j.veiculo && j.prog.navio.chao && Math.abs(j.prog.navio.chao.x - A.x) < 0.02 && s.atracado(j.prog.navio.chao)?.lado === A.lado, 'na vaga: larga o leme e fica atracado (prancha do lado do braço)');
 const c = centroNavio({ x: at.x, z: at.z, ry: at.ry });
 ok(Math.hypot(c.x - A.x, c.z - A.z) < 0.05, 'o meio do navio bate com o lugar (sem salto no fim)');
-// longe de cais: largar o leme continua como antes (ancora ali)
-j.prog.navio.chao = null; pilotar(U + 30, 10, C.ry); s.veiculo('andre', { acao: 'largar_leme' });
-ok(!j.veiculo && j.prog.navio.chao && !s.atracado(j.prog.navio.chao), 'longe do cais: largar o leme ancora ali, como antes');
-
-// 4. invocar em cima do cais: já atracado, proa para o mar
+j.prog.navio.chao = null; emFrente(V2, 30); s.veiculo('andre', { acao: 'largar_leme' });
+ok(!j.veiculo && j.prog.navio.chao && !s.atracado(j.prog.navio.chao), 'longe da vaga: largar o leme ancora ali, como antes');
+// 4. cada vaga: em água funda, o casco fora do tablado, de bico perpendicular ao píer, prancha no tablado, longe das outras
+for (const B of s.atracas()) {
+  const fr = { x: Math.sin(B.ry), z: Math.cos(B.ry) }, Cb = MAPA_CLAREIRA.cais.find((k) => k.id === B.cais);
+  const perp = Math.abs(fr.x * Math.sin(Cb.ry) + fr.z * Math.cos(Cb.ry)) < 0.01;
+  const outras = s.atracas().filter((o) => o !== B && o.cais === B.cais).every((o) => Math.hypot(o.x - B.x, o.z - B.z) > 2 * ATRACA.meiaBoca + 1.5);
+  ok(perp && !s.cascoNoCais(B.x, B.z, B.ry) && s.caisEm(B.pe.x, B.pe.z) && outras, `${B.cais} vaga ${B.n}: perpendicular, casco fora do tablado, prancha no cais, sem encostar nas outras`);
+}
+// invocar em cima do cais: a vaga livre mais perto do herói
 j.prog.navio.chao = null; j.veiculo = null;
-const pc = P(3, 0); Object.assign(j, { x: pc.x, z: pc.z, ry: C.ry + 2.5, y: C.y1 });
+Object.assign(j, { x: V2.pe.x, z: V2.pe.z, ry: C.ry + 2.5, y: C.y1 });
 j.prog.mochila[0] = { k: 'navio', n: 1 };
 s.veiculo('andre', { acao: 'colocar', k: 'navio' });
-ok(j.prog.navio.chao && j.prog.navio.chao.x === A.x && j.prog.navio.chao.z === A.z && j.prog.navio.chao.ry === A.ry, 'invocado no cais: no mesmo lugar do Atracar');
-// em T: o navio atravessado na ponta (rumo perpendicular ao píer), todo além dela, com o vão da escada no meio do píer
-const fr = { x: Math.sin(A.ry), z: Math.cos(A.ry) };
-ok(Math.abs(fr.x * dx + fr.z * dz) < 0.01, 'navio perpendicular ao píer (em T)');
-ok(vOut(A.x, A.z) - ATRACA.meiaBoca - ATRACA.folga >= C.d / 2 - 0.01 && !s.cascoNoCais(A.x, A.z, A.ry), 'o casco fica além da ponta, sem cruzar o tablado');
-const esc = VEICULOS.navio.solido.escada, vao = { x: A.x + fr.x * esc, z: A.z + fr.z * esc };
-ok(Math.abs((vao.x - C.x) * dz - (vao.z - C.z) * dx) < 0.05 && s.caisEm(A.pe.x, A.pe.z), 'o vão da prancha fica no meio da ponta do píer');
-ok(s.atracas().filter((a) => a.cais === C.id).length === 1, 'um lugar só por cais');
-// outro navio já amarrado no cais: não invade (como antes)
+ok(j.prog.navio.chao && j.prog.navio.chao.x === V2.x && j.prog.navio.chao.z === V2.z && j.prog.navio.chao.ry === V2.ry, 'invocado no braço: na vaga do lado do herói');
+// outro navio na vaga 2: a vaga 2 não serve, mas as outras sim; com as 5 cheias, nada
 const o = s.adicionarJogador('outro', 'Outro', 'ruiva', { conta: 8 }); s.passo(0.05);
-o.prog.navio = { porao: [], chao: { x: A.x, z: A.z, ry: A.ry }, vida: VEICULOS.navio.vida, quebrado: false };
+o.prog.navio = { porao: [], chao: { x: V2.x, z: V2.z, ry: V2.ry }, vida: VEICULOS.navio.vida, quebrado: false };
 j.prog.navio.chao = null;
-ok(!s.atracaInvocar(j), 'lugar ocupado por outro navio: não invoca em cima dele');
+const lv = s.atracaInvocar(j); ok(lv && lv !== V2 && lv.cais === C.id, `vaga 2 ocupada: invoca na vaga ${lv?.n}`);
+emFrente(V2, 12); ok(s.atracaBotao(j) !== V2, 'vaga 2 ocupada: o botão não leva pra ela');
+j.veiculo = null; Object.assign(j, { x: V2.pe.x, z: V2.pe.z });
+const donos = [];
+for (const B of s.atracas().filter((a) => a.cais === C.id && a !== V2)) { const k = s.adicionarJogador('o' + B.n, 'O' + B.n, 'ruiva', { conta: 20 + B.n }); k.prog.navio = { porao: [], chao: { x: B.x, z: B.z, ry: B.ry }, vida: VEICULOS.navio.vida, quebrado: false }; donos.push(k); }
+ok(!s.atracaInvocar(j), 'as 5 vagas cheias: não invoca em cima de ninguém');
 
 // 5. o app tem o botão e o deslize
 const gd = (f) => fs.readFileSync(new URL('../../godot-prototipo/' + f, import.meta.url), 'utf8');
