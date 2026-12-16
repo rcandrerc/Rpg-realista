@@ -78,6 +78,8 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Torta de Frutas na fogueira (3 frutas, ovo e leite): mais vida e mais experiência por 15 minutos.",
+		"Durma em casa: com 3 paredes em volta da cama e telhado por cima, ela acorda com +50% de experiência por 10 minutos.",
 		"Arbusto de frutinhas: dá Frutas Silvestres, que curam um pouco quando comidas (Mochila). E tem vitória-régia na água rasa.",
 		"Ilha mais viva: coqueiros na praia, salgueiros na beira, bétulas na grama e árvores secas no morro. Coqueiro dá mais palha e a árvore seca dá Madeira Seca.",
 		"Barco a remo (nível 6): ponha no mar, use Embarcar e ande para remar em volta da ilha. Dá para pescar do barco.",
@@ -909,6 +911,7 @@ const ITENS := {
 	"frutas": {"nome": "Frutas Silvestres", "tipo": "poc", "tier": 0, "preco": 3, "cor": Color(0.85, 0.2, 0.35), "cura": 0.12},
 	"ovo": {"nome": "Ovo", "tipo": "mat", "tier": 0, "preco": 3, "cor": Color(0.97, 0.9, 0.78)},
 	"leite": {"nome": "Balde de Leite", "tipo": "mat", "tier": 0, "preco": 4, "cor": Color(0.97, 0.97, 0.95)},
+	"prato_torta": {"nome": "Torta de Frutas", "tipo": "poc", "tier": 0, "preco": 30, "cor": Color(0.9, 0.35, 0.4), "comida": {"hp_p": 8.0, "xp": 12.0}},
 	"prato_omelete": {"nome": "Omelete de Ervas", "tipo": "poc", "tier": 0, "preco": 15, "cor": Color(1.0, 0.82, 0.3), "comida": {"hp_p": 6.0, "regen": 2.0}},
 	"prato_mingau": {"nome": "Mingau de Leite", "tipo": "poc", "tier": 0, "preco": 18, "cor": Color(0.96, 0.92, 0.8), "comida": {"def_p": 8.0, "regen": 2.0}},
 	"prato_peixe": {"nome": "Peixe Assado", "tipo": "poc", "tier": 0, "preco": 20, "cor": Color(1.0, 0.75, 0.45), "comida": {"atk_p": 8.0}},
@@ -959,6 +962,7 @@ static func receitas() -> Array:
 	# cozinha: pratos dão bônus por 15 minutos (um prato por vez)
 	r.append({"est": "alquimia", "faz": "prato_peixe", "q": 1, "pede": {"peixe_lambari": 2, "madeira_carvalho": 1}, "ouro": 5, "nv": 1})
 	r.append({"est": "alquimia", "faz": "prato_omelete", "q": 1, "pede": {"ovo": 2, "erva_vida": 1}, "ouro": 3, "nv": 1})
+	r.append({"est": "alquimia", "faz": "prato_torta", "q": 1, "pede": {"frutas": 3, "ovo": 1, "leite": 1}, "ouro": 6, "nv": 4})
 	r.append({"est": "alquimia", "faz": "prato_mingau", "q": 1, "pede": {"leite": 1, "ovo": 1}, "ouro": 4, "nv": 3})
 	r.append({"est": "alquimia", "faz": "prato_sopa", "q": 1, "pede": {"peixe_tilapia": 1, "erva_vida": 2}, "ouro": 8, "nv": 5})
 	r.append({"est": "alquimia", "faz": "prato_ensopado", "q": 1, "pede": {"peixe_robalo": 2, "erva_mana": 2}, "ouro": 30, "nv": 50})

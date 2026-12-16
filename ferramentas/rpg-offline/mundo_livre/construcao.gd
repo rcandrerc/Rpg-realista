@@ -37,6 +37,7 @@ const METAS := [
 	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
 	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
 	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama (nível 3). De noite chegue perto e use Dormir", 60, 5],
+	["casa", "Durma em casa", "casas", 1, "Cama com 3 paredes em volta e telhado por cima: acorda com bônus", 120, 6],
 	["porta", "Ponha uma porta", "portas", 1, "Construir: Parede com porta (nível 4)", 60, 4],
 	["telhado", "Cubra com 2 telhados", "telhados", 2, "Construir: Telhado de palha (nível 5), mire o alto das paredes", 60, 4],
 	["caverna", "Ache a caverna do morro", "cavernas", 1, "O morro de pedra a nordeste tem duas bocas de caverna", 60, 5],
@@ -1896,7 +1897,27 @@ func _acordar(e: Dictionary) -> void:
 	jogo.heroi.position = e.pos + Basis(Vector3.UP, e.giro) * Vector3(0, 0, 1.3)
 	jogo.heroi.position.y = jogo.mapa.chao(jogo.heroi.position)
 	_contar("noites")
+	if em_casa(e.pos):
+		# dormiu em casa de verdade (paredes e telhado): acorda descansada
+		E.s.buff_xp = float(E.s.get("buff_xp", 0.0)) + 600.0
+		_contar("casas")
+		E.aviso("Dormiu em casa: +50% de experiência por 10 minutos", Color(1, 0.9, 0.5))
+	else:
+		E.aviso("Dica: com paredes e telhado em volta da cama, ela acorda descansada (+50% de experiência)", Color(0.8, 0.9, 1.0))
 	salvar()
+
+# casa de verdade em volta de um ponto: 3 paredes (porta e janela contam) e algo cobrindo por cima
+func em_casa(p: Vector3) -> bool:
+	var paredes := 0
+	var teto := false
+	for pc in pecas.pecas:
+		var q: Vector3 = (pc.no as Node3D).position
+		var dh := Vector2(q.x - p.x, q.z - p.z).length()
+		if String(pc.tipo) in ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela"] and dh < 4.5 and absf(q.y - p.y) < 2.0:
+			paredes += 1
+		elif String(pc.tipo) in ["telhado", "piso", "fundacao", "viga"] and dh < 3.6 and q.y > p.y + 1.6 and q.y < p.y + 6.0:
+			teto = true
+	return paredes >= 3 and teto
 
 # dentro da caverna: o dia some aos poucos e acende a lanterna dela (luz quente em volta, alcança uns 7 m)
 var _lanterna: OmniLight3D
