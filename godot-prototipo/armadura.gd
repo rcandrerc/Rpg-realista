@@ -1601,7 +1601,7 @@ static func _ainda_primeiro(raiz: Node, e: Node) -> bool:
 
 static func _fonte(raiz: Node3D, trecho: String) -> MeshInstance3D:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and trecho in mi.mesh.surface_get_name(0): # as peças feitas em código (cilindro) não têm nome
+		if mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and trecho in mi.mesh.surface_get_name(0) and not mi.has_meta("lore"): # as peças feitas em código (cilindro) não têm nome; a roupa de Lore também tem "Tops"
 			return mi
 	return null
 

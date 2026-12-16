@@ -164,8 +164,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 		preload("res://cabelo.gd").balancar(no) # e as pontas balançam quando a cabeça mexe
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
-		if malha == null:
-			continue
+		if malha == null or mi.has_meta("lore"):
+			continue # roupa de Lore (lore.gd) tem as cores pintadas dela: a peça "Tops" não vira a cor da camisa
 		for i in malha.get_surface_count():
 			var base = malha.surface_get_material(i)
 			var parte := _parte(base, malha, i)
@@ -215,8 +215,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 static func preparar_medias(no: Node) -> void:
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var malha: Mesh = mi.mesh
-		if malha == null:
-			continue
+		if malha == null or mi.has_meta("lore"):
+			continue # roupa de Lore (lore.gd) tem as cores pintadas dela: a peça "Tops" não vira a cor da camisa
 		for i in malha.get_surface_count():
 			var base = malha.surface_get_material(i)
 			var parte := _parte(base, malha, i)
