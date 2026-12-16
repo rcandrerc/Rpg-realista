@@ -2653,9 +2653,20 @@ func _desenhar() -> void:
 func janela_aberta() -> bool:
 	return janela != null
 
-func abrir_construir(peca_slot := -1) -> void:
+# abas do Construir (são muitas peças: uma aba por tipo, com quadros maiores no celular)
+const ABAS_CONSTRUIR := [["casa", "Casa"], ["ponte", "Pontes e cercas"], ["estacao", "Estações"], ["enfeite", "Enfeites"]]
+const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "muda", "barco", "moinho"]
+var _aba_construir := ""
+
+func aba_de(t: String) -> String:
+	if pecas.TIPOS.has(t):
+		return String(pecas.TIPOS[t][1])
+	return "estacao" if t in ESTACOES_UTEIS else "enfeite"
+
+func abrir_construir(peca_slot := -1, aba := "") -> void:
 	fechar_janela()
 	_escolhendo_peca = peca_slot if peca_slot >= 0 else (int(BARRA[slot].substr(4)) if item_do_slot(slot) == "peca" else 0)
+	_aba_construir = aba if aba != "" else aba_de(String(pecas_barra[_escolhendo_peca]))
 	jogo.mover = Vector2.ZERO
 	var v: Vector2 = tela.get_viewport_rect().size
 	var fundo := ColorRect.new()
@@ -2685,24 +2696,35 @@ func abrir_construir(peca_slot := -1) -> void:
 	fechar.position = Vector2(p.size.x - 136, 12)
 	fechar.pressed.connect(fechar_janela)
 	p.add_child(fechar)
+	var xa := 20.0
+	for ab in ABAS_CONSTRUIR:
+		var ba := _botao(String(ab[1]), Vector2(220, 46))
+		ba.position = Vector2(xa, 80)
+		if ab[0] == _aba_construir:
+			ba.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
+		ba.pressed.connect(func():
+			jogo.som("clique")
+			abrir_construir(_escolhendo_peca, String(ab[0])))
+		p.add_child(ba)
+		xa += 228.0
 	# em ordem de nível: o que abre primeiro vem antes (dá para ver o que vem pela frente)
-	var todos: Array = pecas.TIPOS.keys() + DL.ESTACOES.keys()
+	var todos: Array = (pecas.TIPOS.keys() + DL.ESTACOES.keys()).filter(func(t): return aba_de(t) == _aba_construir)
 	var ordem := {}
 	for k in todos.size():
 		ordem[todos[k]] = k
 	todos.sort_custom(func(a, b): return DL.nivel_de(a) * 100 + ordem[a] < DL.nivel_de(b) * 100 + ordem[b])
-	var col := 9 if todos.size() <= 36 else 10
-	var linhas := int(ceil(todos.size() / float(col)))
-	var esp := 7.0
+	var col := 6 if todos.size() <= 12 else (7 if todos.size() <= 21 else 8)
+	var linhas := maxi(2, int(ceil(todos.size() / float(col))))
+	var esp := 8.0
 	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col
-	var alt := (p.size.y - 92.0 - 6.0 - esp * (linhas - 1)) / float(linhas)
+	var alt := minf((p.size.y - 140.0 - 8.0 - esp * (linhas - 1)) / float(linhas), larg * 1.05)
 	var i := 0
 	for t in todos:
 		var custo := _custo(t)
 		var nv_t := DL.nivel_de(t)
 		var travada: bool = int(E.s.nivel) < nv_t
 		var b := _botao("", Vector2(larg, alt))
-		b.position = Vector2(20 + (i % col) * (larg + esp), 84 + (i / col) * (alt + esp))
+		b.position = Vector2(20 + (i % col) * (larg + esp), 136 + (i / col) * (alt + esp))
 		if t == pecas_barra[_escolhendo_peca]:
 			b.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
 		elif DL.ESTACOES.has(t):
@@ -2719,13 +2741,13 @@ func abrir_construir(peca_slot := -1) -> void:
 		if travada:
 			ic.modulate = Color(0.35, 0.33, 0.3)
 		b.add_child(ic)
-		var nm := _rotulo(nome_peca(t), 15 if col < 10 else 13, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
+		var nm := _rotulo(nome_peca(t), 16, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		nm.position = Vector2(2, alt - 44)
 		nm.size = Vector2(larg - 4, 22)
 		b.add_child(nm)
-		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 13 if col < 10 else 11, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
+		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 14, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.clip_text = true
 		c.position = Vector2(2, alt - 23)
