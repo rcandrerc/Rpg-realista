@@ -7,6 +7,7 @@ const Heroi = preload("res://heroi.gd")
 const Monstro = preload("res://monstro.gd")
 const Hud = preload("res://hud.gd")
 const Ui = preload("res://ui.gd")
+const Construcao = preload("res://mundo_livre/construcao.gd")
 
 const VEL_ANDAR := 1.6
 const VEL_TROTE := 3.2
@@ -16,6 +17,7 @@ const ATIVA_NINHO := 75.0
 const DESATIVA_NINHO := 95.0
 
 var mapa: Mapa
+var construcao = null # Terras Livres: barra de 10 espaços (ferramentas, blocos, peças) por cima do jogo normal
 var heroi: Heroi
 var cam: Camera3D
 var hud: Hud
@@ -225,6 +227,8 @@ func comecar(carregar: bool) -> void:
 	var l: String = E.s.get("lugar", "vila")
 	if l == "mundo":
 		ir_para("mundo", int(E.s.mundo), 1)
+	elif l == "livre":
+		ir_para("livre", 0, 1)
 	else:
 		ir_para("vila", 0, 1)
 	ultimo_save = agora()
@@ -274,6 +278,10 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	golpes_pend.clear()
 	alvo = null
 	coletando = {}
+	if construcao:
+		construcao.sair()
+		construcao.queue_free()
+		construcao = null
 	if mapa:
 		mapa.queue_free()
 	lugar = l
@@ -290,6 +298,13 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 		E.missao_evento("entrar", t, 1)
 		musica_lugar = "res://sons/musica_mundo.ogg"
 		if com_musica: tocar_musica(musica_lugar)
+	elif l == "livre":
+		mapa.montar_livre(Construcao.ler_save())
+		musica_lugar = "res://sons/musica_mundo.ogg"
+		if com_musica: tocar_musica(musica_lugar)
+		construcao = Construcao.new()
+		add_child(construcao)
+		construcao.preparar(self, Construcao.ler_save())
 	elif arena_on:
 		mapa.montar_arena(t)
 		arena = {"onda": 0, "prox": agora() + 4.0, "bichos": [], "medalhas": 0, "ouro": 0, "modo": _arena_modo}
@@ -313,7 +328,7 @@ func ir_para(l: String, t: int, n_andar := 1, com_musica := true) -> void:
 	heroi.rotation.y = PI
 	cam_yaw = 0.0
 	if not titulo:
-		E.s.lugar = "mundo" if l == "mundo" else "vila"
+		E.s.lugar = l if l in ["mundo", "livre"] else "vila"
 		E.s.mundo = t
 		E.salvar()
 	hud.trocou_lugar()
@@ -1397,7 +1412,7 @@ func _andar(dt: float, st: Dictionary) -> void:
 		_auto_pausa = agora() + 2.0
 	elif auto_luta and agora() > _auto_pausa and not ui.aberto():
 		v = _auto_mover()
-	if ui.aberto():
+	if ui.aberto() or (construcao and construcao.janela_aberta()):
 		v = Vector2.ZERO
 	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)
 	# a cavalo tem embalo: acelera e freia mais devagar
@@ -1601,6 +1616,9 @@ func _sacar_arma() -> void:
 	heroi.guardar_arma(false)
 
 func atacar() -> void:
+	# Terras Livres: com ferramenta, bloco ou peça na mão (e sem monstro na frente) o Atacar cava e constrói
+	if construcao and not ui.aberto() and not construcao.janela_aberta() and construcao.usar_mao():
+		return
 	_sacar_arma()
 	heroi.expressao("raiva", 1.4)
 	if heroi.morto or heroi.ocupado() or ui.aberto():
@@ -3918,24 +3936,20 @@ func com_cortina(texto: String, fn: Callable) -> void:
 	tw.tween_property(_cortina_fundo, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func(): _cortina.visible = false)
 
-# Terras Livres (André 2026-12-16, "tipo Minecraft, sem ser em blocos"): ilha à parte onde a Yukmei cava, molda o
-# chão e constrói casas e pontes (mundo_livre/). Salva o jogo antes e troca de cena; a volta abre direto no Continuar.
+# Terras Livres (André 2026-12-16): ilha onde a Yukmei cava e constrói. Desde a segunda conversa do dia ("queria que
+# tudo continuasse igual como era o jogo e só adicionasse recursos") é um lugar do jogo, como a vila e os mundos:
+# mesmos controles, skills, Rolar, luta e monstros, e a barra de 10 espaços por cima (mundo_livre/construcao.gd).
+# Lá dentro, o botão Construir abre a escolha das peças.
 func ir_terras_livres() -> void:
-	if _cortina == null:
-		_montar_cortina()
-	_cortina.visible = true
-	_cortina_fundo.modulate.a = 1.0
-	_cortina_txt.text = "Terras Livres"
-	_cortina_dica.text = "Cave, molde o chão e construa casas e pontes"
+	if lugar == "livre" and construcao:
+		construcao.abrir_construir()
+		return
 	if heroi.montado:
 		heroi.desmontar()
-	E.salvar()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	get_tree().change_scene_to_file("res://mundo_livre/terras_livres.tscn")
+	ir_com_cortina("livre", 0)
 
 func ir_com_cortina(l: String, t: int, n := 1) -> void:
-	var nome: String = "Vila de Aurora" if l == "vila" else (D.MUNDOS[t].nome if l == "mundo" else D.MASMORRAS[t])
+	var nome: String = "Vila de Aurora" if l == "vila" else (D.MUNDOS[t].nome if l == "mundo" else ("Terras Livres" if l == "livre" else D.MASMORRAS[t]))
 	com_cortina(nome, ir_para.bind(l, t, n))
 
 # ---------- Arena dos Campeões: ondas sem fim no nível dela; a cada 5 ondas um campeão ----------

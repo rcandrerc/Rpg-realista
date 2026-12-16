@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (3): Terras Livres com o jogo de sempre", [
+		"As Terras Livres agora são um lugar do jogo, como a vila e os mundos: mesmo joystick, Atacar, skills, Rolar, poção, cavalo, luta automática, mochila, missões e os monstros do jogo, com experiência e saque de verdade.",
+		"Por cima de tudo, a barra de 10 espaços: espada, picareta, pá, machado, blocos de terra, pedra e areia e três peças de construção. Toque no número para trocar.",
+		"Com ferramenta, bloco ou peça na mão, o botão Atacar cava, põe o bloco ou constrói; com monstro perto, o mesmo botão volta a bater. Dá para lutar e mexer no terreno sem trocar de modo.",
+		"Degrau de um bloco ela sobe sozinha; parede, bloco empilhado e tronco seguram. Lá dentro, o botão Construir abre a escolha das peças e o portal leva de volta para a vila.",
+	]],
 	["Novidades de 16 de dezembro (2): Terras Livres no modo sobrevivência", [
 		"Grade de 1 metro: segure Usar e o bloco da mira sai inteiro (o anel na mira mostra quanto falta); com um bloco na barra, cada toque põe um no contorno verde. Acabou o cavar e erguer sem controle.",
 		"Ferramentas na mão da Yukmei: picareta quebra pedra, pá cava terra e areia (toque na pá de novo para Aplainar, Suavizar ou fazer Caminho), machado corta árvores e desmonta peças.",

@@ -107,10 +107,14 @@ func mascara(arr: PackedFloat32Array, x: float, z: float) -> float:
 	return arr[idx(i, j)]
 
 func na_agua(pos: Vector3) -> bool:
+	if tipo == "livre":
+		return chao(pos) < nivel_agua - 0.15
 	return tem_agua and altura(pos.x, pos.z) < nivel_agua - 0.15
 
 # água funda (rio, lago, lava): só passa pela ponte
 func funda(pos: Vector3) -> bool:
+	if tipo == "livre":
+		return chao(pos) < nivel_agua - 0.9
 	if not tem_agua or tipo != "mundo":
 		return false
 	if altura_ponte(Vector2(pos.x, pos.z)) > -100.0:
@@ -120,6 +124,8 @@ func funda(pos: Vector3) -> bool:
 func chao(pos: Vector3) -> float:
 	if tipo == "masmorra":
 		return 0.0
+	if tipo == "livre":
+		return _chao_livre(pos)
 	var hp := altura_ponte(Vector2(pos.x, pos.z))
 	if hp > -100.0:
 		return max(altura(pos.x, pos.z), hp)
@@ -140,6 +146,8 @@ func altura_ponte(q: Vector2) -> float:
 
 # empurra para fora do que é sólido e mantém dentro do mapa
 func limitar(p: Vector3, raio := 0.35) -> Vector3:
+	if tipo == "livre":
+		return _limitar_livre(p, raio)
 	var q := Vector2(p.x, p.z)
 	if tipo == "masmorra":
 		var dentro := false
@@ -2236,10 +2244,14 @@ func progresso(q: Vector2) -> float:
 	return clampf(t, 0.0, 1.0)
 
 func nivel_em(q: Vector2) -> int:
+	if tipo == "livre":
+		return maxi(1, int(Est.s.get("nivel", 1)))
 	var nv: Array = dados_mundo.nv
 	return int(round(lerp(float(nv[0]), float(nv[1]) - 2.0, progresso(q))))
 
 func zona_em(q: Vector2) -> String:
+	if tipo == "livre":
+		return "Terras Livres"
 	if tipo == "vila":
 		return "Vila de Aurora"
 	if tipo == "masmorra":
@@ -2847,7 +2859,7 @@ func _gerar_minimapa() -> void:
 
 # foto de cima do lugar de verdade (câmera ortogonal), para o Mapa e o minimapa
 func tirar_foto_cima(px: int) -> void:
-	if foto_cima != null or _tirando_foto or tipo == "masmorra":
+	if foto_cima != null or _tirando_foto or tipo in ["masmorra", "livre"]: # Terras Livres: o minimapa desenhado basta (a água de cima saía listrada)
 		return
 	var regiao := Rect2(0, 0, 1, 1)
 	_tirando_foto = true
@@ -2907,3 +2919,214 @@ func tirar_foto_cima(px: int) -> void:
 
 func mapa_para_uv(p: Vector3) -> Vector2:
 	return Vector2((p.x + tam * 0.5) / tam, (p.z + tam * 0.5) / tam)
+
+
+# ================= TERRAS LIVRES (André 2026-12-16) =================
+# "Eu queria que tudo continuasse igual como era o jogo e só adicionasse recursos": as Terras Livres são um lugar do
+# jogo como a vila e os mundos (mesmo herói, pulo de rolamento, skills, mochila, luta e monstros do jogo). O chão é o
+# campo de densidade de mundo_livre/terreno_liso.gd (cavar e pôr blocos na grade de 1 m) e as peças de construção de
+# mundo_livre/pecas.gd; aqui o chão e as paredes saem da física (raio para baixo e esfera na altura do peito).
+const TerrenoLivre = preload("res://mundo_livre/terreno_liso.gd")
+const PecasLivres = preload("res://mundo_livre/pecas.gd")
+const LIVRE_O := Vector3(-64, -12, -64) # o terreno vai de 0 a 128 m e a água em 12: aqui fica centrado e a água em 0
+const LIVRE_ARVORES := ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1", "Bush_Common", "Bush_Common_Flowers"]
+var terreno = null
+var pecas = null
+var arvores_livres: Array = [] # [{no, i, arbusto}]
+var _esferas := {}
+
+func montar_livre(salvo: Dictionary) -> void:
+	tipo = "livre"
+	tier = 0
+	dados_mundo = D.MUNDOS[0]
+	tem_agua = true
+	lava = false
+	nivel_agua = 0.0
+	tam = 128.0
+	N = 128
+	_grades()
+	ambiente(dados_mundo.duplicate())
+	terreno = TerrenoLivre.new()
+	terreno.position = LIVRE_O
+	add_child(terreno)
+	terreno.preparar()
+	terreno.carregar(salvo.get("terreno", {}))
+	for j in N + 1:
+		for i in N + 1:
+			alt[idx(i, j)] = terreno.altura_em(i, j) + LIVRE_O.y
+	var agua := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(700, 700)
+	agua.mesh = pm
+	var am := ShaderMaterial.new()
+	am.shader = load("res://mundo_livre/agua_livre.gdshader")
+	agua.material_override = am
+	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	agua.set_meta("foto_fora", true)
+	add_child(agua)
+	pecas = PecasLivres.new()
+	add_child(pecas)
+	pecas.preparar()
+	var lp: Array = salvo.get("pecas", [])
+	if int(salvo.get("versao", 3)) < 3: # saves da ilha separada: o terreno ia de 0 a 128 e a água em 12
+		var conv := []
+		for e in lp:
+			if e is Array and e.size() >= 5:
+				var c: Array = e.duplicate()
+				c[1] = float(c[1]) + LIVRE_O.x
+				c[2] = float(c[2]) + LIVRE_O.y
+				c[3] = float(c[3]) + LIVRE_O.z
+				conv.append(c)
+		lp = conv
+	pecas.carregar(lp)
+	var tiradas: Dictionary = salvo.get("arvores_tiradas_d", {})
+	_plantar_livre(tiradas)
+	var e := _nascer_livre()
+	pontos["entrada"] = e
+	var ps := e + Vector3(-3.5, 0, -2.5)
+	ps.y = altura(ps.x, ps.z)
+	estacao("portal", "Voltar para a vila", ps)
+	portal(ps, Color(0.45, 0.75, 1.0), PI * 0.25).scale = Vector3.ONE * 0.7
+	# ninhos dos bichos do primeiro mundo, longe de onde ela chega
+	rng.seed = 5150
+	var lista: Array = dados_mundo.monstros
+	var feitos := 0
+	for k in 60:
+		if feitos >= 7:
+			break
+		var q := Vector2(rng.randf_range(-52, 52), rng.randf_range(-52, 52))
+		var h := altura(q.x, q.y)
+		if h < nivel_agua + 0.8 or q.distance_to(Vector2(e.x, e.z)) < 28.0:
+			continue
+		ninhos.append({"pos": Vector3(q.x, h, q.y), "nv": nivel_em(q), "qtd": 2 + rng.randi() % 2, "raio": 6.0, "modelo": lista[rng.randi() % 5]})
+		feitos += 1
+	# malha já pronta perto de onde ela chega; o resto monta em segundo plano
+	var el: Vector3 = e - LIVRE_O
+	terreno.foco = el
+	var perto := []
+	for k in terreno.todos():
+		if (Vector3(k) * terreno.N + Vector3.ONE * terreno.N * 0.5).distance_to(el) < 30.0:
+			perto.append(k)
+		else:
+			terreno.pedir_malha(k)
+	terreno.montar_ja(perto)
+	_gerar_minimapa()
+
+func _nascer_livre() -> Vector3:
+	for r in range(0, 40, 2):
+		for a in 12:
+			var x: float = -22.0 + cos(a * TAU / 12.0) * r
+			var z: float = sin(a * TAU / 12.0) * r
+			var h := altura(x, z)
+			if h < nivel_agua + 2.0:
+				continue
+			var plano := true
+			for o in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
+				if absf(altura(x + o.x, z + o.y) - h) > 0.8:
+					plano = false
+			if plano:
+				return Vector3(x, h, z)
+	return Vector3(-24, 8, 0)
+
+func _plantar_livre(tiradas: Dictionary) -> void:
+	# as mesmas árvores da ilha de antes (mesma semente e mesmos números, para o save das cortadas valer)
+	var r := RandomNumberGenerator.new()
+	r.seed = 7071
+	var n := 0
+	for i in 220:
+		var x := r.randf_range(10.0, terreno.LX - 10.0)
+		var z := r.randf_range(10.0, terreno.LZ - 10.0)
+		var qual: String = LIVRE_ARVORES[r.randi() % LIVRE_ARVORES.size()]
+		var giro := r.randf() * TAU
+		var esc := r.randf_range(0.8, 1.25)
+		var h: float = terreno.altura_em(x, z)
+		if h < terreno.AGUA + 1.5 or terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)] != terreno.NATURAL:
+			continue
+		if Vector2(x, z).distance_to(Vector2(42, 64)) < 8.0:
+			continue
+		n += 1
+		if n > 90:
+			break
+		if tiradas.has(i):
+			continue
+		var caminho := "res://modelos/natureza/%s.gltf" % qual
+		if not ResourceLoader.exists(caminho):
+			continue
+		var no := por(caminho, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc)
+		var arbusto := qual.begins_with("Bush")
+		var corpo := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		if arbusto: # não segura ninguém, mas a mira acha
+			corpo.collision_layer = 2
+			corpo.collision_mask = 0
+			var sf := SphereShape3D.new()
+			sf.radius = 0.7
+			cs.shape = sf
+			cs.position.y = 0.5
+		else:
+			var cil := CylinderShape3D.new()
+			cil.radius = 0.35
+			cil.height = 4.0
+			cs.shape = cil
+			cs.position.y = 2.0
+		corpo.add_child(cs)
+		no.add_child(corpo)
+		corpo.set_meta("arvore", i)
+		arvores_livres.append({"no": no, "i": i, "arbusto": arbusto})
+
+# chão de verdade: o primeiro chão (terra, bloco ou peça) de um degrau acima dos pés para baixo
+func _chao_livre(pos: Vector3) -> float:
+	var w := get_world_3d()
+	if w == null:
+		return altura(pos.x, pos.z)
+	var st := w.direct_space_state
+	var de := pos + Vector3(0, 1.15, 0)
+	var r := st.intersect_ray(PhysicsRayQueryParameters3D.create(de, Vector3(pos.x, -40.0, pos.z), 1))
+	if not r.is_empty():
+		return (r.position as Vector3).y
+	# começou dentro do chão (ponto sem altura) ou a malha ainda não saiu: de cima
+	r = st.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(pos.x, 60.0, pos.z), Vector3(pos.x, -40.0, pos.z), 1))
+	if not r.is_empty():
+		return (r.position as Vector3).y
+	return altura(pos.x, pos.z)
+
+# não atravessa parede, bloco nem tronco: uma esfera na altura do peito (degrau de até 1 bloco ela sobe sozinha)
+func _limitar_livre(p: Vector3, raio: float) -> Vector3:
+	var lim := tam * 0.5 - 3.0
+	p.x = clampf(p.x, -lim, lim)
+	p.z = clampf(p.z, -lim, lim)
+	var w := get_world_3d()
+	if w == null:
+		return p
+	var sf: SphereShape3D = _esferas.get(raio)
+	if sf == null:
+		sf = SphereShape3D.new()
+		sf.radius = raio
+		_esferas[raio] = sf
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sf
+	q.collision_mask = 1
+	var st := w.direct_space_state
+	for k in 4:
+		var c := p + Vector3(0, 1.12 + raio, 0)
+		q.transform = Transform3D(Basis(), c)
+		var info := st.get_rest_info(q)
+		if info.is_empty():
+			break
+		var pt: Vector3 = info.point
+		var d := Vector2(c.x - pt.x, c.z - pt.z)
+		if d.length() < 0.001:
+			var nn: Vector3 = info.normal
+			d = Vector2(nn.x, nn.z)
+			if d.length() < 0.001:
+				break
+			d = d.normalized() * 0.001
+		var falta := raio - d.length() + 0.01
+		if falta <= 0.0:
+			break
+		var dn := d.normalized() * falta
+		p += Vector3(dn.x, 0, dn.y)
+	return p
+
+func local_livre(p: Vector3) -> Vector3:
+	return p - LIVRE_O

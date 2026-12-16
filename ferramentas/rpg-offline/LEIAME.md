@@ -27,7 +27,15 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   segundo plano; só os pedaços mexidos guardam números. `pecas.gd`: peças feitas em código e os pontos de encaixe.
   `terras_livres.gd`: câmera, ferramentas, salvar (`user://terras_livres.save`, à parte do save.json). `jogador.gd`: a
   Yukmei (heroi.gd) andando pela física do Godot. `tela.gd`: joystick, barra, janelas, mira e anel de quebrar (vários dedos).
-- Entra por `jogo.ir_terras_livres()` (salva o jogo e troca de cena); a volta abre o jogo direto no Continuar.
+- Desde a terceira rodada (André 2026-12-16: "queria que tudo continuasse igual como era o jogo e só adicionasse
+  recursos"; "matar monstros e ao mesmo tempo mexer no terreno"; "a barrinha de 10 opções ficou perfeita") é um lugar
+  do jogo: `jogo.ir_para("livre")` monta `mapa.montar_livre()` (terreno e peças no mapa, chão por raio para baixo e
+  paredes por esfera na altura do peito em `_chao_livre`/`_limitar_livre`, ninhos dos monstros do primeiro mundo) e
+  `mundo_livre/construcao.gd` soma a barra de 10 espaços (os toques passam pelo `hud.gd`, ids `cons_*`). Com ferramenta,
+  bloco ou peça na mão o `jogo.atacar()` pergunta primeiro a `construcao.usar_mao()`; monstro perto na frente = golpe
+  normal. Save `user://terras_livres.save` versão 3 (lê as anteriores; as peças antigas andam para o novo centro).
+- A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
+  `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 
 ## Arquivos
 - `dados.gd` todos os números (mundos, monstros, itens, receitas, curvas); `estado.gd` o save e as contas;

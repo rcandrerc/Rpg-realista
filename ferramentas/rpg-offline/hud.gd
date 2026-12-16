@@ -93,6 +93,8 @@ func trocou_lugar() -> void:
 		lugar_nome = "Vila de Aurora"
 	elif jogo.lugar == "mundo":
 		lugar_nome = D.MUNDOS[jogo.tier].nome
+	elif jogo.lugar == "livre":
+		lugar_nome = "Terras Livres"
 	elif jogo.arena_on:
 		lugar_nome = "Desafio dos Chefes" if String(jogo.arena.get("modo", "")) == "chefes" else "Arena dos Campeões"
 	else:
@@ -135,6 +137,9 @@ func _process(dt: float) -> void:
 func _montar_botoes() -> void:
 	var s := size
 	botoes = []
+	# Terras Livres: a barra de 10 espaços (desenhada por mundo_livre/construcao.gd; o toque passa por aqui)
+	if jogo.construcao:
+		botoes.append_array(jogo.construcao.botoes_hud(s))
 	var base := Vector2(s.x - 125, s.y - 120)
 	botoes.append({"id": "atacar", "c": base, "r": 68.0})
 	var habs := habilidades()
@@ -154,11 +159,11 @@ func _montar_botoes() -> void:
 	if jogo.lugar != "vila" and E.s.nivel >= 5:
 		botoes.append({"id": "supremo", "c": Vector2(s.x - 400, s.y - 300), "r": 40.0})
 	if not jogo.interacao.is_empty():
-		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - 110), "r": 54.0, "texto": jogo.interacao.texto})
+		botoes.append({"id": "acao", "c": Vector2(s.x * 0.5 + 40, s.y - (110 if jogo.construcao == null else 190)), "r": 54.0, "texto": jogo.interacao.texto})
 	if not jogo.estrela.is_empty():
 		botoes.append({"id": "pedido", "ret": Rect2(s.x * 0.5 - 130, s.y * 0.3, 260, 60), "texto": "Fazer um pedido!"})
 	if jogo.morador_perto != null:
-		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - 110), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
+		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - (110 if jogo.construcao == null else 190)), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
 	# barra do alto (menus)
 	# André 2026-12-16 ("tem algum lugar de acesso ao menu de construção, escavar?"): botão Construir leva às Terras Livres
 	var x := maxf(s.x * 0.5 - 302, 348.0) # não encosta no quadro da Yukmei
@@ -507,6 +512,8 @@ func _draw() -> void:
 	# --- botões ---
 	var agora: float = E.relogio
 	for b in botoes:
+		if b.get("cons", false):
+			continue
 		if b.has("ret"):
 			var r: Rect2 = b.ret
 			draw_style_box(_caixa(b.id == "pedido" or (b.id == "heroi" and (E.s.pontos > 0 or jogo.conq_prontas > 0)) or (b.id == "mochila" and _tem_novo())), r)
@@ -968,6 +975,9 @@ func _botao_em(p: Vector2) -> String:
 	return ""
 
 func _apertar(id: String) -> void:
+	if id.begins_with("cons_") and jogo.construcao:
+		jogo.construcao.apertou(id)
+		return
 	match id:
 		"foto_sair": jogo.modo_foto(false)
 		"atacar": jogo.atacar()
@@ -1003,7 +1013,7 @@ func _apertar(id: String) -> void:
 var _segura := {} # dedo -> hora (atacar segurado repete)
 
 func _input(ev: InputEvent) -> void:
-	if jogo == null or jogo.titulo or jogo.ui.aberto():
+	if jogo == null or jogo.titulo or jogo.ui.aberto() or (jogo.construcao and jogo.construcao.janela_aberta()):
 		toques.clear()
 		cam_dedos.clear()
 		joy_ativo = false
