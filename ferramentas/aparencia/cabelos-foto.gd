@@ -85,7 +85,28 @@ func _initialize() -> void:
 			fundo.global_position = c + Vector3(0, 0, -10)
 			await esperar(2)
 			await foto("%s-%s" % [nome, ang[1]])
-		if OS.get_environment("FOTO_BALANCO") != "":
+		if OS.get_environment("FOTO_BALANCO") == "corre":
+			# correndo (6 m/s com --fixed-fps 30) de lado para a câmera: as pontas ficam para trás; depois para
+			no.rotation.y = PI / 2
+			cam.global_position = cab + Vector3(0, 0.0, 3.4)
+			cam.look_at(cab + Vector3(0, -0.25, 0))
+			var cam_jogo := Camera3D.new() # o Balanco (cabelo.gd) só mexe perto da câmera do jogo
+			m.add_child(cam_jogo)
+			cam_jogo.make_current()
+			for i in 30:
+				no.position.x += 0.2
+				cam.global_position.x += 0.2
+				if cam_jogo:
+					cam_jogo.global_position = cam.global_position
+				await esperar(1)
+			await foto("%s-corre" % nome)
+			for i in 3:
+				if cam_jogo:
+					cam_jogo.global_position = cam.global_position
+				await esperar(1)
+			await foto("%s-freia" % nome)
+			cam_jogo.queue_free()
+		elif OS.get_environment("FOTO_BALANCO") != "":
 			# balanço (cabelo.gd): o corpo de costas anda rápido para o lado e para; fotos durante a freada
 			no.rotation.y = PI / 2
 			cam.global_position = cab + Vector3(0, 0.02, 2.8)

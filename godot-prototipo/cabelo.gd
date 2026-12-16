@@ -89,6 +89,13 @@ const MOLA := 60.0
 const FREIO := 7.0
 const EMPURRA := 0.035 # quanto a aceleração da cabeça empurra as pontas
 const MAXIMO := 0.09 # m
+# André 2026-12-16 ("cabelo 4, 5 e 8 super rígidos"): o penteado de outro modelo não tem mola; com o mesmo empurrão de
+# 9 cm a ponta de um cabelo comprido (Victoria, Shino, Yukmei descem 40-60 cm) mal saía do lugar e ele andava inteiro
+# junto com a cabeça. Agora o balanço cresce com o comprimento (COMP_BASE = curto, até COMP_MAX vezes) e, correndo,
+# as pontas ficam para trás pelo vento (ARRASTO por m/s), além do tranco da aceleração.
+const COMP_BASE := 0.16 # m
+const COMP_MAX := 3.5
+const ARRASTO := 0.011 # m de ponta para trás por m/s
 
 static func balancar(no: Node3D) -> void:
 	if no.get_node_or_null("BalancoCabelo") == null:
@@ -137,7 +144,8 @@ class Balanco extends Node:
 		_t += dt
 		# a ponta é puxada para o lado contrário da aceleração e volta na mola; um vento fraquinho parado
 		var vento := Vector3(sin(_t * 1.3), 0.0, cos(_t * 0.9)) * 0.004
-		_voff += (-_off * MOLA - _voff * FREIO - a.limit_length(40.0) * EMPURRA) * dt
+		var arrasto := Vector3(-v.x, 0.0, -v.z).limit_length(8.0) * ARRASTO # correndo, a ponta vai para trás
+		_voff += (-(_off - arrasto) * MOLA - _voff * FREIO - a.limit_length(40.0) * EMPURRA) * dt
 		_off += _voff * dt
 		_off.y = minf(_off.y, 0.02) # cabelo não sobe muito
 		_off = _off.limit_length(MAXIMO)
@@ -154,4 +162,5 @@ class Balanco extends Node:
 					_malhas.append(mi)
 		for mi: MeshInstance3D in _malhas:
 			if is_instance_valid(mi):
-				mi.set_instance_shader_parameter("balanco", mi.global_transform.basis.inverse() * o)
+				var k: float = clampf(float(mi.mesh.get_meta("pontas_comp", COMP_BASE)) / COMP_BASE, 1.0, COMP_MAX)
+				mi.set_instance_shader_parameter("balanco", mi.global_transform.basis.inverse() * (o * k))

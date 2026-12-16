@@ -376,6 +376,7 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		var am := ArrayMesh.new()
 		am.set_meta("pontas", true)
+		am.set_meta("pontas_comp", maximo) # m do alto da cabeça até a ponta mais baixa: cabelo longo balança mais
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
 		am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))
