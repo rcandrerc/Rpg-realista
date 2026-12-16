@@ -3141,6 +3141,58 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 			continue
 		coisa_livre(tipo_c, qual, Vector3(x, h - 0.1, z) + LIVRE_O, giro, esc, idc)
 
+	# flora nova (André 2026-12-16: mistura de Minecraft e Survivalcraft): coqueiros na praia, salgueiros na beira,
+	# bétulas na grama e árvores secas no morro de pedra (a seca dá Madeira Seca). Sorteio próprio: as de antes não mudam.
+	var rf := RandomNumberGenerator.new()
+	rf.seed = 7076
+	var cotas := {"praia": 14, "beira": 6, "betula": 10, "seca": 6}
+	var feitos_f := {"praia": 0, "beira": 0, "betula": 0, "seca": 0}
+	var tipos_f := ["praia", "beira", "betula", "seca"]
+	var id_f := 4000
+	for k in 2000:
+		var tf: String = tipos_f[k % 4]
+		if feitos_f[tf] >= cotas[tf]:
+			continue
+		var x := rf.randf_range(5.0, terreno.LX - 5.0)
+		var z := rf.randf_range(5.0, terreno.LZ - 5.0)
+		var giro := rf.randf() * TAU
+		var esc := rf.randf_range(0.85, 1.15)
+		var nq := rf.randi() % 3
+		var h: float = terreno.altura_em(x, z)
+		var bm: int = terreno.base_mat[clampi(int(round(x)), 0, terreno.LX) + clampi(int(round(z)), 0, terreno.LZ) * (terreno.LX + 1)]
+		var serve := false
+		var qual := ""
+		match tf:
+			"praia":
+				serve = h >= terreno.AGUA + 0.35 and h <= terreno.AGUA + 1.6 and bm in [terreno.NATURAL, terreno.AREIA]
+				qual = ["n2/PalmTree_1", "n2/PalmTree_2", "n2/PalmTree_3"][nq]
+			"beira":
+				serve = h >= terreno.AGUA + 1.4 and h <= terreno.AGUA + 2.6 and bm == terreno.NATURAL
+				qual = ["n2/Willow_1", "n2/Willow_2", "n2/Willow_1"][nq]
+			"betula":
+				serve = h >= terreno.AGUA + 3.0 and bm == terreno.NATURAL
+				qual = ["n2/BirchTree_1", "n2/BirchTree_2", "n2/BirchTree_Autumn_1"][nq]
+			"seca":
+				serve = h >= terreno.AGUA + 2.0 and bm == terreno.ROCHA
+				qual = ["DeadTree_1", "DeadTree_3", "n2/CommonTree_Dead_1"][nq]
+		if not serve or terreno.oco_embaixo(x, z) or Vector2(x, z).distance_to(Vector2(42, 64)) < 7.0:
+			continue
+		var pw := Vector3(x, h - 0.15, z) + LIVRE_O
+		var perto := false
+		for ap in arvore_params.values():
+			if (ap[1] as Vector3).distance_to(pw) < 2.6:
+				perto = true
+				break
+		if perto:
+			continue
+		feitos_f[tf] += 1
+		arvore_params[id_f] = [qual, pw, giro, esc, ""]
+		if tiradas.has(id_f):
+			tocos_livres[id_f] = toco_livre(pw, esc)
+		else:
+			arvore_livre(qual, pw, giro, esc, id_f)
+		id_f += 1
+
 # bichos mansos da ilha (os do pasto da vila de antes, Quaternius CC0): ovelhas, vaca, porco, lhama e galinhas
 var animais_livres: Array = [] # [{no, tipo, tosquia}]
 func _bichos_livres() -> void:
@@ -3223,10 +3275,13 @@ func renascer_livre(i: int) -> Dictionary:
 
 # uma árvore ou arbusto da ilha que dá para cortar (as da semente e as que nascem de muda plantada)
 func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
-	var caminho := "res://modelos/natureza/%s.gltf" % qual
+	var caminho := nat(qual) if qual.begins_with("n2/") else "res://modelos/natureza/%s.gltf" % qual
 	if not ResourceLoader.exists(caminho):
 		return {}
-	var no := por(caminho, pos, giro, esc)
+	var no := por(caminho, pos, giro, esc * (float(ESCALA_MODELO.get(qual.substr(3), 1.0)) if qual.begins_with("n2/") else 1.0))
+	if i >= 4000: # flora nova da ilha: some de muito longe (o celular agradece)
+		for mi in no.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).visibility_range_end = 85.0
 	var arbusto := qual.begins_with("Bush")
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

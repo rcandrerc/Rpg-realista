@@ -1182,7 +1182,7 @@ func interacao() -> Dictionary:
 			if dd < d_bicho:
 				d_bicho = dd
 				bicho_perto = an0
-	if a != null and bicho_perto != null and d_bicho < (a.no as Node3D).position.distance_to(h):
+	if a != null and bicho_perto != null and d_bicho < (a.no as Node3D).position.distance_to(h) + 0.6:
 		a = null
 	if a != null:
 		match String(a.get("tipo", "")):
@@ -1404,8 +1404,11 @@ func _colheu(a: Dictionary) -> void:
 	else:
 		if randf() < 0.45:
 			r["muda"] = 1
-		# pinheiro dá tora de pinho; as outras, de carvalho
-		_mochila("madeira_pinho" if String(a.get("qual", "")).begins_with("Pine") else "madeira_carvalho", 1, p + Vector3(0, 1.1, 0))
+		# pinheiro dá tora de pinho, árvore seca dá madeira seca; as outras, de carvalho. Coqueiro dá mais palha
+		var qa := String(a.get("qual", ""))
+		_mochila("madeira_pinho" if "Pine" in qa else ("madeira_seca" if "Dead" in qa else "madeira_carvalho"), 1, p + Vector3(0, 1.1, 0))
+		if "Palm" in qa:
+			r["palha"] = int(r.get("palha", 0)) + 2
 		_contar("arvores")
 	_dar(r, p)
 	_tirar_arvore(a)

@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Ilha mais viva: coqueiros na praia, salgueiros na beira, bétulas na grama e árvores secas no morro. Coqueiro dá mais palha e a árvore seca dá Madeira Seca.",
 		"Barco a remo (nível 6): ponha no mar, use Embarcar e ande para remar em volta da ilha. Dá para pescar do barco.",
 		"Cavalo selvagem: ele pasta na ilha. Três carinhos e, a partir do nível 5, Domar. Depois é só usar o botão do cavalo para montar.",
 		"Caixote da praia: de tempos em tempos o mar traz um caixote com ouro e itens. Siga a luz dourada (e o quadradinho no mapa).",
