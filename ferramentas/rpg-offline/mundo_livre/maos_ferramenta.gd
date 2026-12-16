@@ -266,6 +266,15 @@ func _mao_cima(frac: float) -> float:
 	var cabo_m: float = float(no.get_meta("topo", 0.8)) - float(no.get_meta("base", 0.0)) - PEGADA_CABECA
 	return max(PEGADA_JUNTA, DUAS_MAO_BAIXO + (cabo_m - DUAS_MAO_BAIXO) * frac)
 
+# trabalho.gd _cabeca_golpe: na pose da batida, quanto a cabeça da ferramenta vai à frente dela (x) e em que altura (y)
+func cabeca(estilo: String, t: String) -> Vector2:
+	var r: Node3D = _raiz(t)
+	var comp: float = float(r.get_meta("topo", 0.8)) - float(r.get_meta("base", 0.0)) - 0.07
+	var P: Dictionary = _poses(estilo)[2]
+	var a: float = deg_to_rad(float(P.ang))
+	var g: float = deg_to_rad(float(P.get("giro", 0.0)))
+	return Vector2(P.pe.z * ESCALA_CORPO + cos(a) * cos(g) * comp, P.pe.y * ESCALA_CORPO + sin(a) * comp)
+
 func _poses(estilo: String) -> Array:
 	match estilo:
 		"lado":

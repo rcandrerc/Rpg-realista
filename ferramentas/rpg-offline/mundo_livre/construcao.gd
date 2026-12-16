@@ -1596,6 +1596,13 @@ func _cortar_passo(dt: float) -> void:
 	if not (a in mapa.arvores_livres) or jogo.mover.length() > 0.2 or (a.no as Node3D).position.distance_to(jogo.heroi.position) > 3.4:
 		_corte = {}
 		return
+	# como no Age of Embers (trabalho.gd _falta): primeiro ela chega na distância em que a cabeça da ferramenta
+	# encosta na casca (ou na pedra), andando sozinha; só então bate
+	var falta: float = _falta_corte(a)
+	if absf(falta) > 0.08 and not maos.em_golpe() and E.relogio - float(_corte.get("t0", E.relogio)) < 2.5:
+		if not _corte.has("t0"):
+			_corte.t0 = E.relogio
+		return
 	_corte.feito += dt
 	if _corte.feito >= _corte.total and (maos == null or not maos.em_golpe()):
 		_corte = {}
@@ -1618,6 +1625,57 @@ func _cortar_passo(dt: float) -> void:
 				jogo._particulas(p, Color(0.85, 0.7, 0.45), 8, 2.2, 0.45, 0.07)
 			jogo._tremer(0.06)
 			_balancar_arvore(a), pa)
+
+# m que ainda faltam até o lugar de bater (negativo: perto demais, dá uns passos para trás)
+func _falta_corte(a: Dictionary) -> float:
+	if maos == null or maos.tipo == "":
+		return 0.0
+	var no: Node3D = a.no
+	var rocha: bool = a.get("tipo", "") == "rocha"
+	var r: float = _raio_alvo(a)
+	var c: Vector2 = maos.cabeca("pedra" if rocha else ("lado" if maos.tipo == "machado" else "pedra"), maos.tipo)
+	var encosto: float = c.x + (r if rocha else r * 0.55) # o tronco afina do corte até a altura do peito
+	encosto = maxf(encosto, r + 0.72) # mais perto que isso o corpo bate
+	var h: Vector3 = jogo.heroi.position
+	return Vector2(no.position.x - h.x, no.position.z - h.z).length() - encosto
+
+func _raio_alvo(a: Dictionary) -> float:
+	if a.has("raio"):
+		return float(a.raio)
+	var no: Node3D = a.no
+	var r := 0.35
+	var qual: String = String(a.get("qual", ""))
+	if a.get("tipo", "") == "rocha" or qual == "":
+		var ab := AABB()
+		var prim := true
+		for mi in no.find_children("*", "MeshInstance3D", true, false):
+			var bx: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			ab = bx if prim else ab.merge(bx)
+			prim = false
+		if not prim:
+			r = clampf(maxf(ab.size.x, ab.size.z) * 0.5 * 0.8, 0.2, 1.4)
+	else:
+		var caminho: String = mapa.nat(qual)
+		if ResourceLoader.exists(caminho):
+			var rr: float = FatiaArvore.raio(caminho, mapa.cena(caminho), mapa.corte_arvore(qual)) * no.scale.x
+			if rr > 0.05:
+				r = rr
+	a["raio"] = r
+	return r
+
+# para onde ela anda sozinha até o lugar de bater (jogo.gd _andar), no mundo; zero = parada
+func direcao_auto() -> Vector3:
+	if _corte.is_empty() or maos == null or maos.em_golpe() or jogo.heroi.ocupado():
+		return Vector3.ZERO
+	var a: Dictionary = _corte.a
+	if not (a in mapa.arvores_livres):
+		return Vector3.ZERO
+	var falta: float = _falta_corte(a)
+	if absf(falta) <= 0.06 or E.relogio - float(_corte.get("t0", E.relogio)) >= 2.5:
+		return Vector3.ZERO
+	var d: Vector3 = (a.no as Node3D).position - jogo.heroi.position
+	d.y = 0.0
+	return d.normalized() * (0.5 if falta > 0.0 else -0.35)
 
 # a machadada sacode a árvore um pouquinho (a copa balança e volta)
 func _balancar_arvore(a: Dictionary) -> void:

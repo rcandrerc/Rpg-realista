@@ -1411,6 +1411,12 @@ func _andar(dt: float, st: Dictionary) -> void:
 		_auto_pausa = agora() + 2.0
 	elif auto_luta and agora() > _auto_pausa and not ui.aberto():
 		v = _auto_mover()
+	if v.length() < 0.12 and construcao:
+		# cortando ou quebrando pelo botão: ela anda sozinha até a ferramenta encostar no alvo (como no Age of Embers)
+		var va: Vector3 = construcao.direcao_auto()
+		if va != Vector3.ZERO:
+			var dj := va.rotated(Vector3.UP, -cam_yaw)
+			v = Vector2(dj.x, dj.z)
 	if ui.aberto() or (construcao and construcao.janela_aberta()):
 		v = Vector2.ZERO
 	var alvo_m: float = 0.0 if (heroi.ocupado() or v.length() < 0.12) else clampf(v.length(), 0.25, 1.0)

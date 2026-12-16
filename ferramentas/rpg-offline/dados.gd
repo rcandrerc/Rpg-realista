@@ -76,6 +76,7 @@ const NOVIDADES := [
 		"Batendo, as duas mãos vão no cabo e o corpo todo trabalha: o machado vem de lado até o tronco, a picareta desce de cima.",
 		"A árvore estala, inclina, desaba para longe de você, bate no chão com poeira e folhas e some devagar.",
 		"Fica o toco da própria árvore, com a mesma casca e o corte de madeira clara por cima.",
+		"Cortando ou quebrando pelo botão, ela anda sozinha até a ferramenta encostar no tronco ou na pedra.",
 	]],
 	["Novidades de 16 de dezembro (7): o fundo da ilha", [
 		"Cavando reto para baixo até o fundo da ilha aparece prata (pintas brancas) e, no fundo de tudo, ouro (pintas douradas).",

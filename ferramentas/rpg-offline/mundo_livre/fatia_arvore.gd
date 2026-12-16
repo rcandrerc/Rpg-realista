@@ -80,6 +80,19 @@ static func montar(caminho: String, cena: PackedScene, corte: float, cima: bool,
 		raiz.add_child(mi)
 	return raiz
 
+# raio do tronco na altura do corte (espaço do modelo); 0 se não deu para cortar
+static func raio(caminho: String, cena: PackedScene, corte: float) -> float:
+	var P := partes(caminho, cena)
+	var r := 0.0
+	var i := 0
+	for p in P.l:
+		var k := "%s|%d|%s|%.3f" % [caminho, i, false, corte]
+		i += 1
+		if not _metades.has(k):
+			_metades[k] = _cortar(p.mesh, p.t, corte, false)
+		r = maxf(r, float(_metades[k].get("raio", 0.0)))
+	return r
+
 # queda_arvore.gd _cortar, com o plano do corte no espaço do modelo (d = altura do vértice no modelo - corte). mapa[j]
 # = a superfície da malha original da superfície j (-1 = o corte, madeira clara)
 static func _cortar(mesh: Mesh, t: Transform3D, corte: float, cima: bool) -> Dictionary:
@@ -210,6 +223,16 @@ static func _cortar(mesh: Mesh, t: Transform3D, corte: float, cima: bool) -> Dic
 		ta[Mesh.ARRAY_NORMAL] = tn
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ta)
 		mapa.append(-1)
+	# raio do tronco no corte (espaço do modelo, no chão): para a heroína parar com o machado encostando na casca
+	var raio := 0.0
+	if bordas.size() >= 6:
+		var cm := Vector3.ZERO
+		for b in bordas:
+			cm += t * b
+		cm /= float(bordas.size())
+		for b in bordas:
+			var q: Vector3 = t * b - cm
+			raio = maxf(raio, Vector2(q.x, q.z).length())
 	if am.get_surface_count() == 0:
-		return {"mesh": null, "mapa": []}
-	return {"mesh": am, "mapa": mapa}
+		return {"mesh": null, "mapa": [], "raio": raio}
+	return {"mesh": am, "mapa": mapa, "raio": raio}
