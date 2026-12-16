@@ -2205,6 +2205,12 @@ func _j_mapa() -> void:
 				marca.draw_arc(qb, 9, 0, TAU, 20, Color(0.75, 0.85, 1.0), 2.0)
 				marca.draw_string_outline(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
 				marca.draw_string(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.9, 1.0))
+			if not jogo.construcao.naufragio.is_empty():
+				var qn: Vector2 = o + uvz.call(jogo.construcao.naufragio.pos) * lado
+				marca.draw_circle(qn, 10, Color(0.12, 0.08, 0.03, 0.95))
+				marca.draw_arc(qn, 10, 0, TAU, 20, Color(1, 0.8, 0.3) if jogo.construcao.naufragio_cheio() else Color(0.6, 0.6, 0.6), 2.5)
+				marca.draw_string_outline(fn_l, qn + Vector2(-34, -16), "Naufrágio", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
+				marca.draw_string(fn_l, qn + Vector2(-34, -16), "Naufrágio", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.45))
 			if not jogo.construcao.caixote_praia.is_empty():
 				var qx: Vector2 = o + uvz.call(jogo.construcao.caixote_praia.pos) * lado
 				marca.draw_rect(Rect2(qx - Vector2(8, 8), Vector2(16, 16)), Color(0.12, 0.08, 0.03, 0.95))
@@ -2774,7 +2780,7 @@ const GUIA_ILHA := [
 	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda (pinheiro dá pinho, árvore seca dá madeira seca, coqueiro dá mais palha). O arbusto de frutinhas dá Frutas Silvestres, que curam ao comer. Pesque na beira d'água e asse na fogueira. A galinha bota ovo e a vaca dá leite: viram omelete e mingau na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas. Um moinho (nível 10) perto faz o canteiro crescer na metade do tempo."],
 	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
 	["Bichos", "Ovelha dá palha, galinha bota ovo e vaca dá leite (botão de ação perto deles). Três carinhos e o bicho vira amigo: use Chamar e ele segue você. Perto do lugar que quiser, use Deixar aqui e ele passa a morar ali, bom para montar um curral com corrimão e uma porteira (nível 3) que abre e fecha. Na ilha pasta um cavalo selvagem: três carinhos e, a partir do nível 5, Domar. Aí ele vira sua montaria (botão do cavalo, à direita)."],
-	["Barco", "Barco a remo (nível 6): no Construir, mire no mar fundo para pôr. Chegue perto e use Embarcar; ande para remar. Do barco dá para pescar, e perto da terra use Desembarcar."],
+	["Barco", "Barco a remo (nível 6): no Construir, mire no mar fundo para pôr. Chegue perto e use Embarcar; ande para remar. Do barco dá para pescar (peixe grande e raro sai três vezes mais), e perto da terra use Desembarcar. No canto do mar há um naufrágio com um baú que enche de novo todo dia."],
 	["Caixote da praia", "De tempos em tempos o mar traz um caixote para a praia, com uma luz dourada que se vê de longe. No mapa aparece como um quadradinho dourado. Abra pelo botão de ação: tem ouro, material e um item."],
 	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama. Com 3 paredes em volta da cama e telhado por cima, ela acorda descansada: +50% de experiência por 10 minutos."],

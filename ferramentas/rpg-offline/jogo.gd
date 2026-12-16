@@ -5718,13 +5718,15 @@ func _pescar_puxar() -> void:
 	var t := agora()
 	if pesca.fase == "fisgou":
 		var sorte: float = E.stats().sorte
+		# do barco, em mar aberto, os peixes grandes e raros aparecem três vezes mais
+		var mar: float = 3.0 if _no_barco() else 1.0
 		var total := 0.0
 		for p in D.PEIXES:
-			total += float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0))
+			total += float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0)) * (mar if int(p[1]) < 20 else 1.0)
 		var r := randf() * total
 		var id: String = D.PEIXES[0][0]
 		for p in D.PEIXES:
-			r -= float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0))
+			r -= float(p[1]) * (1.0 + (sorte / 100.0 if int(p[1]) < 20 else 0.0)) * (mar if int(p[1]) < 20 else 1.0)
 			if r <= 0.0:
 				id = p[0]
 				break

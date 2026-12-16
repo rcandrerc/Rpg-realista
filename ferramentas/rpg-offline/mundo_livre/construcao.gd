@@ -54,6 +54,7 @@ const METAS := [
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
 	["prata", "Ache prata no fundo da ilha", "pratas", 1, "Cave para baixo com a picareta. Para sair, ponha bloco nos pés", 150, 10],
 	["ouro", "Ache ouro", "ouros", 1, "O ouro só aparece no fundo de tudo, embaixo da prata", 200, 12],
+	["naufragio", "Ache o baú do naufrágio", "naufragios", 1, "De barco, reme até o canto do mar que o Mapa mostra", 150, 10],
 	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (depois ferro, prata e ouro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
@@ -122,6 +123,9 @@ var tarefas := {"dia": "", "lista": []}
 var caixote_praia := {}
 var _prox_caixote := 0.0
 var embarcado := {} # o barco em que ela está remando (estação "barco")
+# naufrágio no mar aberto (só se chega de barco): baú que enche de novo todo dia
+var naufragio := {}
+var naufragio_dia := ""
 var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
 var _meta_brilho := 0.0
 var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
@@ -210,6 +214,7 @@ func preparar(j, salvo: Dictionary) -> void:
 			if bool(b[4]):
 				an.segue = true
 				an.no.seguir = jogo.heroi
+	naufragio_dia = String(salvo.get("naufragio_dia", ""))
 	var tf = salvo.get("tarefas", {})
 	if tf is Dictionary and tf.get("lista", null) is Array:
 		tarefas = tf
@@ -229,6 +234,7 @@ func preparar(j, salvo: Dictionary) -> void:
 		E.aviso("Terras Livres: a barra de 10 espaços fica embaixo. Toque num espaço para pegar a ferramenta, o bloco ou a peça.", Color(0.75, 0.95, 1.0))
 	fonte = jogo.hud.fonte_negrito
 	_marcadores()
+	_montar_naufragio()
 	camada = CanvasLayer.new()
 	camada.layer = 6
 	add_child(camada)
@@ -257,6 +263,7 @@ func salvar() -> void:
 		"estacoes": estacoes_postas.map(func(e): return [e.tipo, e.pos.x, e.pos.y, e.pos.z, e.giro, e.dado]),
 		"plantadas": plantadas.map(func(pl): return pl.duplicate()),
 		"tarefas": tarefas,
+		"naufragio_dia": naufragio_dia,
 		"bichos": mapa.animais_livres.map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
@@ -804,6 +811,84 @@ func _barco_passo() -> void:
 	e.pos = Vector3(h.x, mapa.nivel_agua, h.z)
 	e.giro = jogo.heroi.rotation.y
 
+func _montar_naufragio() -> void:
+	# no canto de mar mais longe da terra (uns 30 m da praia)
+	var pos: Vector3 = Vector3(11.0, 0, 11.0) + mapa.LIVRE_O
+	pos.y = mapa.nivel_agua
+	var raiz := Node3D.new()
+	raiz.position = pos
+	raiz.rotation.y = 0.7
+	mapa.add_child(raiz)
+	var mad := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.42, 0.32, 0.24))
+	var musgo := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.32, 0.4, 0.28))
+	# casco quebrado meio afundado, inclinado de lado
+	var partes := [
+		[Vector3(0, -0.2, 0), Vector3(2.6, 0.25, 6.0), mad, Vector3(0, 0, 0.32)],
+		[Vector3(1.25, 0.35, 0), Vector3(0.22, 1.3, 6.2), mad, Vector3(0, 0, 0.32)],
+		[Vector3(-1.3, -0.4, 0.4), Vector3(0.22, 1.0, 5.0), musgo, Vector3(0, 0, 0.32)],
+		[Vector3(0, 0.25, -2.9), Vector3(2.6, 1.2, 0.22), mad, Vector3(0, 0, 0.32)],
+		[Vector3(0.2, 0.7, -1.0), Vector3(2.4, 0.12, 1.6), musgo, Vector3(0.1, 0, 0.3)],
+	]
+	for pt in partes:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = pt[1]
+		mi.mesh = bm
+		mi.material_override = pt[2]
+		mi.position = pt[0]
+		mi.rotation = pt[3]
+		raiz.add_child(mi)
+	var mastro := MeshInstance3D.new() # mastro quebrado
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.12
+	cm.bottom_radius = 0.16
+	cm.height = 3.2
+	mastro.mesh = cm
+	mastro.material_override = mad
+	mastro.position = Vector3(0.3, 1.6, 0.8)
+	mastro.rotation = Vector3(0.25, 0, 0.55)
+	raiz.add_child(mastro)
+	var bau: Node3D = mapa.por("res://modelos/props/Chest_Wood.gltf", Vector3(0.1, 0.78, -1.0), 0.0, 1.3, raiz)
+	bau.rotation = Vector3(0.1, 0.4, 0.3)
+	var brilho := OmniLight3D.new()
+	brilho.light_color = Color(1.0, 0.8, 0.35)
+	brilho.light_energy = 1.2
+	brilho.omni_range = 5.0
+	brilho.position = Vector3(0, 1.6, -1.0)
+	raiz.add_child(brilho)
+	naufragio = {"pos": pos, "no": raiz, "luz": brilho}
+	_naufragio_luz()
+
+func _naufragio_luz() -> void:
+	if naufragio.is_empty():
+		return
+	(naufragio.luz as OmniLight3D).visible = naufragio_dia != Time.get_date_string_from_system()
+
+func naufragio_cheio() -> bool:
+	return naufragio_dia != Time.get_date_string_from_system()
+
+func _abrir_naufragio() -> void:
+	if not naufragio_cheio():
+		E.aviso("O baú do naufrágio está vazio. Amanhã o mar traz mais.", Color(0.8, 0.85, 1.0))
+		return
+	naufragio_dia = Time.get_date_string_from_system()
+	_naufragio_luz()
+	var p: Vector3 = naufragio.pos + Vector3(0, 1.4, 0)
+	var nv := int(E.s.nivel)
+	var ouro := int(120.0 * (1.0 + nv * 0.05))
+	E.s.ouro = int(E.s.ouro) + ouro
+	_mochila("gema_ametista_1", 2, p)
+	_mochila("pocao_vida", 3, p + Vector3(0, 0.4, 0))
+	var extra: Array = [["minerio_prata", 2], ["frag_0", 5], ["mapa_tesouro", 1], ["minerio_ouro", 1]].pick_random()
+	_mochila(String(extra[0]), int(extra[1]), p + Vector3(0, 0.8, 0))
+	jogo._numero(p + Vector3(0, 1.0, 0), "+%d ouro" % ouro, Color(1, 0.85, 0.35), 1.2)
+	jogo._particulas(p, Color(1, 0.85, 0.4), 30, 3.5, 0.9, 0.12)
+	jogo.som("bau")
+	jogo.som("moedas")
+	jogo.hud.faixa("BAÚ DO NAUFRÁGIO!", "+%d ouro, ametistas e poções. Amanhã tem mais" % ouro, Color(1, 0.85, 0.45))
+	_contar("naufragios")
+	_sujo = true
+
 func _caixote_tick() -> void:
 	var agora := Time.get_unix_time_from_system()
 	if _prox_caixote == 0.0:
@@ -1165,6 +1250,8 @@ func interacao() -> Dictionary:
 	if not _corte.is_empty():
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
 	if no_barco():
+		if not naufragio.is_empty() and Vector2(naufragio.pos.x - h.x, naufragio.pos.z - h.z).length() < 4.5:
+			return {"tipo": "livre", "texto": "Abrir o baú do naufrágio" if naufragio_cheio() else "Baú vazio: volte amanhã", "verbo": "Abrir", "icone": "dourado", "naufragio": true}
 		if _terra_perto() != null:
 			return {"tipo": "livre", "texto": "Sair do barco", "verbo": "Desembarcar", "icone": "lenha", "desembarcar": true}
 		var ag0 := _agua_na_frente()
@@ -1273,6 +1360,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("caixote"):
 		_abrir_caixote()
+		return
+	if i.has("naufragio"):
+		_abrir_naufragio()
 		return
 	if i.has("desembarcar"):
 		_desembarcar()
