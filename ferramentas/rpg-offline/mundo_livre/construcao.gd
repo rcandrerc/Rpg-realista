@@ -45,6 +45,7 @@ const METAS := [
 	["ovos", "Pegue 3 ovos ou leite", "ovos", 3, "Chegue perto da galinha ou da vaca e use o botão de ação", 60, 4],
 	["amigo", "Faça amizade com um bicho", "amigos", 1, "Três carinhos e depois Chamar: ele segue você até onde quiser", 60, 4],
 	["cavalo", "Dome o cavalo selvagem", "cavalos", 1, "Ele pasta na ilha: três carinhos e Domar (nível 5)", 120, 6],
+	["barco", "Reme de barco", "barcos", 1, "Construir: Barco a remo (nível 6), mire no mar e use Embarcar", 100, 7],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro (nível 4) e plante a semente do arbusto", 80, 6],
 	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno (nível 5): 2 barras de cobre. Depois a Bancada", 120, 8],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
@@ -119,6 +120,7 @@ var tarefas := {"dia": "", "lista": []}
 # caixote que o mar traz para a praia de tempos em tempos (luz dourada até ela abrir)
 var caixote_praia := {}
 var _prox_caixote := 0.0
+var embarcado := {} # o barco em que ela está remando (estação "barco")
 var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
 var _meta_brilho := 0.0
 var ferr_nivel := {"picareta": 0, "pa": 0, "machado": 0}
@@ -737,6 +739,70 @@ func _contar(k: String, n := 1) -> void:
 		meta += 1
 		_meta_brilho = 2.5
 
+# ---------------------------------------------------------------- barco a remo
+func no_barco() -> bool:
+	return not embarcado.is_empty()
+
+func agua_barco(p: Vector3) -> bool:
+	return mapa.chao(p) < mapa.nivel_agua - 0.45
+
+func altura_barco() -> float:
+	return mapa.nivel_agua + 0.1
+
+func _terra_perto():
+	var h: Vector3 = jogo.heroi.position
+	for dist in [1.4, 2.2, 3.0]:
+		for k in 12:
+			var a: float = k * TAU / 12.0 + jogo.heroi.rotation.y
+			var q: Vector3 = h + Vector3(sin(a), 0, cos(a)) * dist
+			var c: float = mapa.chao(q)
+			if c >= mapa.nivel_agua - 0.25 and c < mapa.nivel_agua + 1.4:
+				var q2: Vector3 = mapa.limitar(Vector3(q.x, c, q.z), 0.35)
+				if Vector2(q2.x - q.x, q2.z - q.z).length() < 0.2:
+					return Vector3(q.x, c, q.z)
+	return null
+
+func _embarcar(e: Dictionary) -> void:
+	if jogo.heroi.montado:
+		jogo._apear()
+	embarcado = e
+	jogo.heroi.position = Vector3(e.pos.x, altura_barco(), e.pos.z)
+	jogo.heroi.rotation.y = float(e.giro)
+	_guardar_ferramenta()
+	jogo.som("passo_madeira0", 0.8)
+	_contar("barcos")
+	E.aviso("No barco: ande para remar. Perto da terra, use Desembarcar", Color(0.75, 0.95, 1.0))
+
+func _desembarcar() -> void:
+	var t = _terra_perto()
+	if t == null:
+		E.aviso("Chegue mais perto da terra para descer", Color(1, 0.8, 0.6))
+		return
+	embarcado = {}
+	jogo.heroi.position = t
+	jogo.som("passo_madeira0", 1.0)
+	_sujo = true
+
+func _barco_passo() -> void:
+	var e: Dictionary = embarcado
+	if not is_instance_valid(e.get("no")):
+		embarcado = {}
+		return
+	var h: Vector3 = jogo.heroi.position
+	var no: Node3D = e.no
+	# ela foi parar longe do barco (morreu, renasceu, salto de habilidade): desce
+	if Vector2(no.position.x - h.x, no.position.z - h.z).length() > 4.0 or absf(h.y - altura_barco()) > 1.5:
+		embarcado = {}
+		return
+	var t := E.relogio
+	no.position = Vector3(h.x, mapa.nivel_agua - 0.03 + 0.04 * sin(t * 1.7), h.z)
+	no.rotation = Vector3(0.03 * sin(t * 1.3), jogo.heroi.rotation.y, 0.04 * sin(t * 1.1))
+	if is_instance_valid(e.get("corpo")):
+		e.corpo.position = no.position
+		e.corpo.rotation.y = no.rotation.y
+	e.pos = Vector3(h.x, mapa.nivel_agua, h.z)
+	e.giro = jogo.heroi.rotation.y
+
 func _caixote_tick() -> void:
 	var agora := Time.get_unix_time_from_system()
 	if _prox_caixote == 0.0:
@@ -1097,6 +1163,13 @@ func interacao() -> Dictionary:
 	var h: Vector3 = jogo.heroi.position
 	if not _corte.is_empty():
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
+	if no_barco():
+		if _terra_perto() != null:
+			return {"tipo": "livre", "texto": "Sair do barco", "verbo": "Desembarcar", "icone": "lenha", "desembarcar": true}
+		var ag0 := _agua_na_frente()
+		if ag0 > 0.0:
+			return {"tipo": "livre", "texto": "Pescar do barco", "verbo": "Pescar", "icone": "lambari", "pescar": true, "dist": ag0}
+		return {}
 	if not caixote_praia.is_empty() and Vector2(caixote_praia.pos.x - h.x, caixote_praia.pos.z - h.z).length() < 2.2:
 		return {"tipo": "livre", "texto": "Abrir o caixote da praia", "verbo": "Abrir", "icone": "lenha", "caixote": true}
 	var a = _arvore_na_frente(2.6)
@@ -1148,6 +1221,8 @@ func interacao() -> Dictionary:
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
 	for e in estacoes_postas:
+		if e.tipo == "barco" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.8:
+			return {"tipo": "livre", "texto": "Entrar no barco", "verbo": "Embarcar", "icone": "lenha", "barco": e}
 		if e.tipo == "placa" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 1.8:
 			return {"tipo": "livre", "texto": "Escrever na placa", "verbo": "Escrever", "icone": "tomo", "placa": e}
 		if e.tipo == "cama" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.0:
@@ -1168,7 +1243,7 @@ func _agua_na_frente() -> float:
 	if jogo.heroi.montado or jogo.heroi.morto:
 		return -1.0
 	var h: Vector3 = jogo.heroi.position
-	if mapa.na_agua(h):
+	if mapa.na_agua(h) and not no_barco():
 		return -1.0
 	var f := Vector3(sin(jogo.heroi.rotation.y), 0, cos(jogo.heroi.rotation.y))
 	var longe := -1.0
@@ -1195,6 +1270,12 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("caixote"):
 		_abrir_caixote()
+		return
+	if i.has("desembarcar"):
+		_desembarcar()
+		return
+	if i.has("barco"):
+		_embarcar(i.barco)
 		return
 	if i.has("placa"):
 		jogo.ui.abrir("placa", {"e": i.placa})
@@ -1384,6 +1465,13 @@ func _por_estacao(t: String) -> void:
 		jogo.som("erro")
 		return
 	var lugar := _lugar_peca(mira.pos)
+	if t == "barco": # boia: vai na água funda, na altura do mar
+		var lp: Vector3 = lugar.pos
+		if not agua_barco(lp):
+			E.aviso("O barco vai na água funda: mire no mar", Color(1, 0.8, 0.6))
+			jogo.som("erro")
+			return
+		lugar.pos = Vector3(lp.x, mapa.nivel_agua, lp.z)
 	for e in estacoes_postas:
 		if e.pos.distance_to(lugar.pos) < 1.2:
 			E.aviso("Já tem uma estação aí", Color(1, 0.8, 0.6))
@@ -1398,6 +1486,12 @@ func _por_estacao(t: String) -> void:
 		_contar("mudas")
 	elif t == "canteiro":
 		E.aviso("Canteiro pronto: chegue perto e plante uma semente", Color(0.75, 1.0, 0.6))
+	elif t == "barco":
+		E.aviso("Barco na água: chegue perto e use Embarcar", Color(0.75, 0.95, 1.0))
+		for o in estacoes_postas.duplicate(): # um barco só: o novo vale
+			if o.tipo == "barco" and o != estacoes_postas.back():
+				_dar(DL.CUSTO_ESTACAO.barco, jogo.heroi.position + Vector3(0, 1, 0))
+				_tirar_estacao(o)
 	elif t == "cama":
 		E.aviso("Cama pronta: de noite dá para dormir, e é aqui que você renasce", Color(0.75, 1.0, 0.6))
 		for o in estacoes_postas.duplicate(): # uma cama só: a nova vale
@@ -1429,7 +1523,7 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		luz.position = Vector3(0, 0.6, 0.15)
 		no.add_child(luz)
 	var corpo := StaticBody3D.new()
-	if t == "muda": # não segura ninguém, mas a mira acha (como o arbusto)
+	if t == "muda" or t == "barco": # não segura ninguém, mas a mira acha (como o arbusto)
 		corpo.collision_layer = 2
 		corpo.collision_mask = 0
 	var cs := CollisionShape3D.new()
@@ -1675,6 +1769,59 @@ func _modelo_estacao(t: String) -> Node3D:
 			tab.material_override = lenha
 			tab.position = lado[0]
 			raiz.add_child(tab)
+	elif t == "barco":
+		# barco a remo: fundo, costados que fecham em ponta na proa, popa reta, banco, borda escura e dois remos
+		var mad := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.72, 0.52, 0.34))
+		var escura := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.45, 0.32, 0.22))
+		var caixas_b := [
+			[Vector3(0, 0.05, -0.15), Vector3(0.9, 0.1, 2.1), mad, Vector3.ZERO],
+			[Vector3(0.48, 0.25, -0.15), Vector3(0.08, 0.42, 2.1), mad, Vector3(0, 0, 0.1)],
+			[Vector3(-0.48, 0.25, -0.15), Vector3(0.08, 0.42, 2.1), mad, Vector3(0, 0, -0.1)],
+			[Vector3(0, 0.25, -1.2), Vector3(1.02, 0.42, 0.08), mad, Vector3.ZERO],
+			[Vector3(0.25, 0.25, 1.25), Vector3(0.08, 0.42, 0.88), mad, Vector3(0, -0.62, 0)],
+			[Vector3(-0.25, 0.25, 1.25), Vector3(0.08, 0.42, 0.88), mad, Vector3(0, 0.62, 0)],
+			[Vector3(0, 0.44, -0.25), Vector3(0.92, 0.06, 0.32), escura, Vector3.ZERO],
+			[Vector3(0.5, 0.48, -0.15), Vector3(0.11, 0.05, 2.12), escura, Vector3(0, 0, 0.1)],
+			[Vector3(-0.5, 0.48, -0.15), Vector3(0.11, 0.05, 2.12), escura, Vector3(0, 0, -0.1)],
+			[Vector3(0, 0.62, 1.62), Vector3(0.1, 0.3, 0.1), escura, Vector3(0.3, 0, 0)],
+		]
+		for cb in caixas_b:
+			var mi_b := MeshInstance3D.new()
+			var bx_b := BoxMesh.new()
+			bx_b.size = cb[1]
+			mi_b.mesh = bx_b
+			mi_b.material_override = cb[2]
+			mi_b.position = cb[0]
+			mi_b.rotation = cb[3]
+			raiz.add_child(mi_b)
+		var fundo_p := MeshInstance3D.new() # fundo da proa (triângulo deitado)
+		var pr := PrismMesh.new()
+		pr.size = Vector3(0.9, 0.72, 0.1)
+		fundo_p.mesh = pr
+		fundo_p.material_override = mad
+		fundo_p.position = Vector3(0, 0.05, 1.25)
+		fundo_p.rotation = Vector3(PI * 0.5, 0, 0)
+		raiz.add_child(fundo_p)
+		for lado_r in [1.0, -1.0]:
+			var remo := MeshInstance3D.new()
+			var rm := CylinderMesh.new()
+			rm.top_radius = 0.025
+			rm.bottom_radius = 0.025
+			rm.height = 1.5
+			rm.radial_segments = 6
+			remo.mesh = rm
+			remo.material_override = escura
+			remo.position = Vector3(0.78 * lado_r, 0.32, -0.25)
+			remo.rotation = Vector3(0.35, 0, 1.15 * lado_r)
+			raiz.add_child(remo)
+			var pa_r := MeshInstance3D.new()
+			var pm_r := BoxMesh.new()
+			pm_r.size = Vector3(0.04, 0.38, 0.16)
+			pa_r.mesh = pm_r
+			pa_r.material_override = escura
+			pa_r.position = Vector3(1.38 * lado_r, 0.02, -0.12)
+			pa_r.rotation = Vector3(0.35, 0, 1.15 * lado_r)
+			raiz.add_child(pa_r)
 	elif t == "placa":
 		# poste fincado e tábua com o nome escrito dos dois lados
 		var mad := _mat_tex("res://mundo_livre/tex/medieval_wood.jpg", Color(0.78, 0.6, 0.42))
@@ -2184,6 +2331,8 @@ func _process(dt: float) -> void:
 		_noite_tick()
 		_caixote_tick()
 	_escuro_caverna(dt)
+	if no_barco():
+		_barco_passo()
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
 			var luz = e.no.get_node_or_null("Luz")

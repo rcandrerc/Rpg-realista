@@ -1433,8 +1433,12 @@ func _andar(dt: float, st: Dictionary) -> void:
 	if mapa.na_agua(heroi.position):
 		vel *= 0.55
 		vel_pe *= 0.55
+	var barco := _no_barco()
+	if barco: # remando: velocidade do barco, ela fica parada dentro dele
+		vel = 6.5
+		vel_pe = 6.5
 	var embalo: bool = heroi.montado and v.length() < 0.12 and vel > 0.4 and not heroi.ocupado()
-	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if ((v.length() >= 0.12 or embalo) and not heroi.ocupado()) else 0.0)
+	heroi.mover(mistura, agora() < em_luta_ate, (vel if heroi.montado else vel_pe) if ((v.length() >= 0.12 or embalo) and not heroi.ocupado() and not barco) else 0.0)
 	if heroi.montado:
 		var fw_r := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
 		heroi.rampa_cavalo(atan2(mapa.chao(heroi.position + fw_r * 0.9) - mapa.chao(heroi.position - fw_r * 0.9), 1.8))
@@ -1458,7 +1462,16 @@ func _andar(dt: float, st: Dictionary) -> void:
 			heroi.inclinar_cavalo(giro / maxf(dt, 0.001), vel)
 			var frente := Vector3(sin(heroi.rotation.y), 0, cos(heroi.rotation.y))
 			passo_h = frente * vel * clampf(cos(dif), 0.25, 1.0) * dt
-		if mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
+		if barco:
+			# o barco não sobe na terra: desliza pela beira
+			if not construcao.agua_barco(heroi.position + passo_h):
+				if construcao.agua_barco(heroi.position + Vector3(passo_h.x, 0, 0)):
+					passo_h = Vector3(passo_h.x, 0, 0)
+				elif construcao.agua_barco(heroi.position + Vector3(0, 0, passo_h.z)):
+					passo_h = Vector3(0, 0, passo_h.z)
+				else:
+					passo_h = Vector3.ZERO
+		elif mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
 			# beira do rio: escorrega ao longo da margem
 			if not mapa.funda(heroi.position + Vector3(passo_h.x, 0, 0)):
 				passo_h = Vector3(passo_h.x, 0, 0)
@@ -1490,7 +1503,7 @@ func _andar(dt: float, st: Dictionary) -> void:
 			var pc: Vector3 = heroi.position + fw_c * off
 			var pc2: Vector3 = mapa.limitar(pc, 0.4)
 			heroi.position += Vector3(pc2.x - pc.x, 0, pc2.z - pc.z)
-	var h := mapa.chao(heroi.position)
+	var h: float = construcao.altura_barco() if _no_barco() else mapa.chao(heroi.position)
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
 	# lava machuca
 	if mapa.lava and mapa.na_agua(heroi.position):
@@ -2354,8 +2367,11 @@ func _fala_historia() -> void:
 	som("pegar", 0.8)
 
 # cavalo: sobe e desce pelo botão; desce sozinha ao lutar
+func _no_barco() -> bool:
+	return construcao != null and construcao.no_barco()
+
 func alternar_cavalo() -> void:
-	if heroi.morto or ui.aberto():
+	if heroi.morto or ui.aberto() or _no_barco():
 		return
 	if heroi.montado:
 		_apear()
@@ -2381,7 +2397,7 @@ func _apear() -> void:
 		_poeira(heroi.position, Color(0.7, 0.6, 0.45))
 
 func rolar() -> void:
-	if heroi.morto or ui.aberto():
+	if heroi.morto or ui.aberto() or _no_barco():
 		return
 	_apear()
 	var t := agora()
