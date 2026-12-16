@@ -1441,6 +1441,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
         roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
         ...(j.roupaFixa ? { roupa: roupa(j.roupaFixa) } : {}), // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         semCapacete: !!j.prog.semCapacete,
+        semLore: !!j.prog.semLore, // roupa de Lore escondida (godot lore.gd)
         ...(j.espia && S.jogadores.get(j.espia) ? { espia: j.espia } : {}), // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         tit: j.prog.tit?.uso || null, // título em uso (aparece em cima da cabeça para todos)
         cn: S.nomeClaFoto(j), // nome do clã em cima da cabeça (André 2026-11-26)
@@ -1531,7 +1532,7 @@ ok(montados < corpos * 0.5, `envio: só o texto dos corpos perto de algum celula
   };
   const VP = { // no prog
     guilda: () => um([APAGA, { r: 7 }, { r: 6 }, { r: 9 }]), tit: () => um([APAGA, { uso: 'heroi' }, { uso: '' }]), gu: () => um([APAGA, { m: s.guerraMes?.m, a: 120, p: 5 }, { m: 'outro', a: 3 }]),
-    pack: () => um([APAGA, { k: 'pk1' }]), semCapacete: () => um([APAGA, true]), buff: () => um([APAGA, { k: 'carne_assada', ate: agora() + 5000 }, { k: 'carne_assada', ate: agora() - 5 }]),
+    pack: () => um([APAGA, { k: 'pk1' }]), semCapacete: () => um([APAGA, true]), semLore: () => um([APAGA, true]), buff: () => um([APAGA, { k: 'carne_assada', ate: agora() + 5000 }, { k: 'carne_assada', ate: agora() - 5 }]),
     banq: () => um([APAGA, { ate: agora() + 9000 }]), xp2: () => um([APAGA, { ate: agora() + 9000 }]),
   };
   const estranho = [-0, NaN, 1e21, -0.004, 12.345678, Infinity];
