@@ -3111,7 +3111,7 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 		arvore_params[i] = [qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, ""]
 		if tiradas.has(i):
 			if not qual.begins_with("Bush"):
-				tocos_livres[i] = toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc)
+				tocos_livres[i] = toco_livre(Vector3(x, h - 0.15, z) + LIVRE_O, esc, qual, giro)
 			continue
 		arvore_livre(qual, Vector3(x, h - 0.15, z) + LIVRE_O, giro, esc, i)
 	# pedras soltas (picareta) e flores e cogumelos (colher com a mão), espalhados pela grama
@@ -3189,7 +3189,7 @@ func _plantar_livre(tiradas: Dictionary) -> void:
 		feitos_f[tf] += 1
 		arvore_params[id_f] = [qual, pw, giro, esc, ""]
 		if tiradas.has(id_f):
-			tocos_livres[id_f] = toco_livre(pw, esc)
+			tocos_livres[id_f] = toco_livre(pw, esc, qual, giro)
 		else:
 			arvore_livre(qual, pw, giro, esc, id_f)
 		id_f += 1
@@ -3481,7 +3481,38 @@ func _limitar_livre(p: Vector3, raio: float) -> Vector3:
 # toco da árvore cortada (fica até ela nascer de novo)
 var _mat_toco: StandardMaterial3D
 var _mat_corte: StandardMaterial3D
-func toco_livre(pos: Vector3, esc: float) -> Node3D:
+const FatiaArvore = preload("res://mundo_livre/fatia_arvore.gd")
+# escala que o modelo leva além da escala da árvore (os do pacote n2/ vêm pequenos)
+func escala_modelo(qual: String) -> float:
+	return float(ESCALA_MODELO.get(qual.substr(3), 1.0)) if qual.begins_with("n2/") else 1.0
+
+# altura do corte no espaço do modelo (fatia_arvore.gd): o toco sai uns 0,35 m do chão
+func corte_arvore(qual: String) -> float:
+	return FatiaArvore.CORTE_M / escala_modelo(qual)
+
+# toco feito do pé da própria árvore (mesma casca, corte claro por cima), como no Age of Embers. esc_total = a escala
+# do nó da árvore. null se o modelo não tem o que cortar.
+func toco_arvore(qual: String, pos: Vector3, giro: float, esc_total: float) -> Node3D:
+	if qual == "" or qual.begins_with("Bush") or qual.begins_with("n2/Bush"):
+		return null
+	var caminho := nat(qual)
+	if not ResourceLoader.exists(caminho):
+		return null
+	var t: Node3D = FatiaArvore.montar(caminho, cena(caminho), corte_arvore(qual), false)
+	if t == null:
+		return null
+	add_child(t)
+	t.position = pos
+	t.rotation.y = giro
+	t.scale = Vector3.ONE * esc_total
+	for mi in t.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).visibility_range_end = 70.0
+	return t
+
+func toco_livre(pos: Vector3, esc: float, qual := "", giro := 0.0) -> Node3D:
+	var feito := toco_arvore(qual, pos, giro, esc * escala_modelo(qual))
+	if feito != null:
+		return feito
 	if _mat_toco == null:
 		_mat_toco = StandardMaterial3D.new()
 		_mat_toco.albedo_texture = load("res://mundo_livre/tex/medieval_wood.jpg")

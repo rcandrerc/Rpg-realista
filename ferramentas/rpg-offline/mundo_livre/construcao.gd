@@ -99,8 +99,9 @@ var _plano_y = null
 var _resto_terra := 0.0
 var _sujo := false
 var _salvar_t := 0.0
-var _ferramenta: Node3D
 var _ferr_tipo := ""
+const MaosFerramenta = preload("res://mundo_livre/maos_ferramenta.gd")
+var maos # maos_ferramenta.gd: a ferramenta na mão e o golpe de duas mãos, como no Age of Embers
 var _texturas := {}
 var contorno: MeshInstance3D
 var contorno_por: MeshInstance3D
@@ -455,15 +456,29 @@ func _monstro_na_frente() -> bool:
 			return true
 	return false
 
-func _golpe_anim() -> void:
+# golpe de ferramenta (picareta, pá, machado): as duas mãos no cabo, como no Age of Embers (maos_ferramenta.gd). O som
+# e as lascas saem quando a ferramenta encosta (ao_bater). Sem ferramenta na mão (bloco, peça): o gesto de antes.
+const GOLPE_DUR := {"lado": 1.0, "pedra": 0.72, "pa": 0.62} # s de um golpe (o machado do Age of Embers: 2 por batida de 2 s)
+func _golpe_anim(ao_bater := Callable(), alvo = null) -> void:
 	var agora: float = E.relogio
 	if agora < _anim_t:
 		return
+	var p = alvo if alvo != null else (mira.pos if mira.has("pos") else null)
+	if p != null:
+		jogo._virar(p)
+	if maos != null and maos.tipo != "" and not maos.em_golpe():
+		var estilo: String = "lado" if maos.tipo == "machado" else ("pa" if maos.tipo == "pa" else "pedra")
+		var dur: float = float(GOLPE_DUR[estilo])
+		if maos.golpear(estilo, dur, ao_bater):
+			_anim_t = agora + dur
+			_acao_nossa_ate = agora + dur + 0.05
+			jogo.heroi.acao("idle", dur, 1.0, 0.15)
+			return
 	_anim_t = agora + 0.5
 	_acao_nossa_ate = agora + 0.55
-	if mira.has("pos"):
-		jogo._virar(mira.pos)
 	jogo.heroi.acao("minerar", 0.5, 1.5, 0.08, 0.2)
+	if ao_bater.is_valid():
+		ao_bater.call()
 
 # segurar Atacar: quebra bloco, árvore, arbusto ou peça (o anel na mira mostra quanto falta)
 func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
@@ -515,11 +530,17 @@ func _quebrar(ferr: String, dt: float, primeiro: bool) -> void:
 	_quebra.feito += dt if not primeiro else 0.12 # toque solto: uma pancada
 	progresso = _quebra.feito / _quebra.total
 	if E.relogio >= _anim_t:
-		_golpe_anim()
-		if chave.begins_with("arvore") or chave.begins_with("peca"):
-			jogo.som("cortar")
-		else:
-			jogo.som("minerar%d" % (1 + randi() % 2), 1.25 if total < 0.6 else 1.0)
+		var madeira: bool = chave.begins_with("arvore") or chave.begins_with("peca")
+		var tom: float = 1.25 if total < 0.6 else 1.0
+		var onde: Vector3 = mira.pos if mira.has("pos") else jogo.heroi.position
+		_golpe_anim(func():
+			if madeira:
+				jogo.som("cortar")
+				jogo._particulas(onde + Vector3(0, 0.3, 0), Color(0.6, 0.42, 0.25), 6, 2.0, 0.4, 0.08)
+			else:
+				jogo.som("minerar%d" % (1 + randi() % 2), tom)
+				jogo._particulas(onde + Vector3(0, 0.2, 0), Color(0.62, 0.58, 0.5), 6, 2.2, 0.4, 0.08)
+				jogo._tremer(0.04))
 	if _quebra.feito >= _quebra.total:
 		_quebrou()
 
@@ -1174,9 +1195,12 @@ func _arvore(i: int):
 # a árvore estala, inclina devagar, desaba acelerando para longe dela, bate no chão (poeira e baque), fica deitada e
 # afunda; o toco fica no lugar (André 2026-12-16: "as animações das árvores caindo estão horríveis; o Age of Embers já
 # tem uma bem legal, a árvore cai, fica o toquinho lá embaixo"; tempos e som de queda_arvore.gd de lá)
-const CEDE := 0.7
-const TOMBA := 1.6
-const DEITADA := 1.2
+const FatiaArvore = preload("res://mundo_livre/fatia_arvore.gd")
+const CEDE := 0.7 # s rangendo e começando a inclinar, antes de desabar
+const CEDE_ANG := 5.0 # graus inclinados antes de desabar
+const TOMBA := 2.0 # s desabando: começa devagar e vai acelerando até bater no chão
+const DEITADA := 1.4 # s no chão antes de sumir
+const SOME := 0.7 # s apagando
 func _tirar_arvore(a: Dictionary) -> void:
 	var no: Node3D = a.no
 	mapa.arvores_livres.erase(a)
@@ -1197,34 +1221,75 @@ func _tirar_arvore(a: Dictionary) -> void:
 			jogo._poeira(pos, Color(0.7, 0.68, 0.62))
 			jogo.som("minerar1", 0.8)
 		return
-	var tc: Node3D = mapa.toco_livre(pos, no.scale.x)
+	var giro0: Vector3 = no.get_meta("giro0", no.rotation)
+	var qual: String = String(a.get("qual", ""))
+	var tc: Node3D = mapa.toco_arvore(qual, pos, giro0.y, no.scale.x)
+	if tc == null:
+		tc = mapa.toco_livre(pos, no.scale.x)
 	tocos.append(tc)
 	if not a.has("plantada"):
 		mapa.tocos_livres[a.i] = tc
 	var d: Vector3 = pos - jogo.heroi.position
 	d.y = 0.0
 	d = d.normalized() if d.length() > 0.05 else Vector3(1, 0, 0)
-	var eixo := Vector3.UP.cross(d).normalized()
-	var corte := 0.45 * no.scale.y
+	var eixo := Vector3.UP.cross(d).normalized() # girar em volta dele leva o topo da árvore para d
+	# cai só o que está acima do corte, girando em cima do toco (queda_arvore.gd: "cai a árvore inteira, a raiz
+	# inteira, e fica o toco por cima")
+	var esc: float = no.scale.x
+	var corte_m: float = mapa.corte_arvore(qual)
+	var corte: float = corte_m * esc
 	var piv := Node3D.new()
 	mapa.add_child(piv)
 	piv.position = pos + Vector3(0, corte, 0)
-	no.reparent(piv, true)
+	piv.set_meta("y0", piv.position.y)
+	var mats: Array = []
+	var caminho: String = mapa.nat(qual) if qual != "" else ""
+	var copa: Node3D = FatiaArvore.montar(caminho, mapa.cena(caminho), corte_m, true, mats) if caminho != "" and ResourceLoader.exists(caminho) else null
+	var alto: float = 7.0 * esc / float(mapa.escala_modelo(qual))
+	if copa != null:
+		piv.add_child(copa)
+		copa.transform = Transform3D(Basis.from_euler(Vector3(0, giro0.y, 0)).scaled(Vector3.ONE * esc), Vector3(0, -corte, 0))
+		alto = maxf(2.0, float(FatiaArvore.partes(caminho, mapa.cena(caminho)).alto) * esc - corte)
+		no.queue_free()
+	else: # modelo sem malha para cortar: cai inteira, como antes
+		no.rotation = giro0
+		no.reparent(piv, true)
 	jogo.som("arvore_range", 1.0)
 	var tw := piv.create_tween()
-	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(5.0 * (1.0 - cos(k * PI)) * 0.5 + sin(k * 40.0) * 0.35 * (1.0 - k))), 0.0, 1.0, CEDE)
-	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(5.0 + 83.0 * k * k * k)), 0.0, 1.0, TOMBA)
-	tw.tween_callback(func():
-		var fim: Vector3 = pos + d * 4.0 * no.scale.y
-		jogo.som("arvore_queda", 1.0)
-		jogo._particulas(fim + Vector3(0, 0.3, 0), Color(0.55, 0.45, 0.32), 24, 3.0, 0.9, 0.25, -2.0, 120.0)
-		jogo._particulas(fim + Vector3(0, 1.0, 0), Color(0.35, 0.6, 0.25), 18, 4.0, 1.2, 0.12)
-		jogo._poeira(pos + d * 2.0, Color(0.6, 0.52, 0.4)))
+	# cede: inclina devagar uns 5 graus, tremendo um pouco (o tronco ainda segura)
+	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(CEDE_ANG * (1.0 - cos(k * PI)) * 0.5 + sin(k * 40.0) * 0.35 * (1.0 - k))), 0.0, 1.0, CEDE)
+	# desaba: o ângulo cresce com o cubo do tempo (quase parada no começo, rápida no fim)
+	tw.tween_method(func(k: float): piv.basis = Basis(eixo, deg_to_rad(CEDE_ANG + (88.0 - CEDE_ANG) * k * k * k)), 0.0, 1.0, TOMBA)
+	tw.tween_callback(_arvore_bateu.bind(pos, d, alto))
+	# quica com o peso e assenta
 	tw.tween_method(func(a2: float): piv.basis = Basis(eixo, a2), deg_to_rad(88.0), deg_to_rad(83.0), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_method(func(a2: float): piv.basis = Basis(eixo, a2), deg_to_rad(83.0), deg_to_rad(89.0), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(DEITADA)
-	tw.tween_property(piv, "position:y", piv.position.y - 1.6, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not mats.is_empty(): # apaga, afundando um pouco (o lugar dela no relevo)
+		tw.tween_callback(func():
+			for mt in mats:
+				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS)
+		tw.tween_method(func(k: float):
+			for mt in mats:
+				mt.albedo_color.a = (1.0 - k) * float(mt.get_meta("alfa", 1.0))
+			piv.position.y = float(piv.get_meta("y0", 0.0)) - k * 0.3, 0.0, 1.0, SOME)
+	else:
+		tw.tween_property(piv, "position:y", piv.position.y - 1.6, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(piv.queue_free)
+
+# a copa bateu no chão: poeira ao longo do tronco, folhas voando, baque e tranco (mais forte perto)
+func _arvore_bateu(pos: Vector3, d: Vector3, alto: float) -> void:
+	var fim: Vector3 = pos + d * alto * 0.75
+	jogo.som("arvore_queda", 1.0)
+	jogo.som("pouso_forte", 0.9)
+	for i in 4:
+		var p: Vector3 = pos + d * alto * (0.2 + 0.22 * i)
+		jogo._poeira(Vector3(p.x, pos.y + 0.15, p.z), Color(0.6, 0.52, 0.4))
+	jogo._particulas(fim + Vector3(0, 0.8, 0), Color(0.45, 0.65, 0.28), 22, 4.0, 1.2, 0.1) # folhas
+	jogo._particulas(fim + Vector3(0, 0.3, 0), Color(0.55, 0.45, 0.32), 16, 3.0, 0.9, 0.2, -2.0, 120.0)
+	var dist: float = jogo.heroi.position.distance_to(fim)
+	if dist < 14.0:
+		jogo._tremer(0.22 * (1.0 - dist / 14.0))
 
 func _arvore_na_frente(alcance: float, com_arbusto := true):
 	var h: Vector3 = jogo.heroi.position
@@ -1532,17 +1597,42 @@ func _cortar_passo(dt: float) -> void:
 		_corte = {}
 		return
 	_corte.feito += dt
-	if E.relogio >= _anim_t:
-		_anim_t = E.relogio + 0.6
-		_acao_nossa_ate = E.relogio + 0.6
-		jogo._virar((a.no as Node3D).position)
-		jogo.heroi.acao("minerar", 0.55, 1.5, 0.08, 0.2)
-		jogo.som("cortar")
-		jogo._particulas((a.no as Node3D).position + Vector3(0, 1.0, 0), Color(0.6, 0.42, 0.25), 6, 2.0, 0.4, 0.08)
-	if _corte.feito >= _corte.total:
+	if _corte.feito >= _corte.total and (maos == null or not maos.em_golpe()):
 		_corte = {}
 		jogo.som("pegar")
 		_colheu(a)
+		return
+	if E.relogio >= _anim_t:
+		var pa: Vector3 = (a.no as Node3D).position
+		var rocha: bool = a.get("tipo", "") == "rocha"
+		_golpe_anim(func():
+			# a lâmina encostou: lascas de casca na altura em que o machado bate (ou de pedra na picareta)
+			var d: Vector3 = pa - jogo.heroi.position
+			d.y = 0.0
+			var p: Vector3 = jogo.heroi.position + d.normalized() * maxf(0.3, d.length() - 0.3) + Vector3(0, 0.4 if rocha else 0.9, 0)
+			if rocha:
+				jogo.som("minerar%d" % (1 + randi() % 2))
+				jogo._particulas(p, Color(0.62, 0.58, 0.5), 8, 2.4, 0.45, 0.08)
+			else:
+				jogo.som("cortar")
+				jogo._particulas(p, Color(0.85, 0.7, 0.45), 8, 2.2, 0.45, 0.07)
+			jogo._tremer(0.06)
+			_balancar_arvore(a), pa)
+
+# a machadada sacode a árvore um pouquinho (a copa balança e volta)
+func _balancar_arvore(a: Dictionary) -> void:
+	if a.get("tipo", "") == "rocha" or not (a in mapa.arvores_livres):
+		return
+	var no: Node3D = a.no
+	if not no.has_meta("giro0"):
+		no.set_meta("giro0", no.rotation)
+	var r0: Vector3 = no.get_meta("giro0")
+	var d: Vector3 = no.position - jogo.heroi.position
+	var lado := Vector3(d.z, 0, -d.x).normalized() * deg_to_rad(1.6)
+	var tw := no.create_tween()
+	tw.tween_property(no, "rotation", r0 + Vector3(lado.x, 0, lado.z), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(no, "rotation", r0 - Vector3(lado.x, 0, lado.z) * 0.4, 0.12)
+	tw.tween_property(no, "rotation", r0, 0.14)
 
 # ---------------------------------------------------------------- estações (baú, bancada, forja, alquimia)
 
@@ -2499,21 +2589,19 @@ func _mostrar_ferramenta(it: String) -> void:
 		quer = ""
 	if h.montado:
 		quer = ""
+	if maos == null:
+		maos = MaosFerramenta.new(jogo)
+		maos.name = "MaosFerramenta"
+		add_child(maos)
 	if quer != _ferr_tipo:
-		_guardar_ferramenta()
-		if quer != "":
-			_ferramenta = Ferramentas.criar(quer)
-			h.mao.add_child(_ferramenta)
-			_ferramenta.position = Vector3(-0.02, 0.07, 0.02) # como a espada do jogo (heroi.gd vestir)
-			_ferramenta.rotation_degrees = Vector3(0, 180, -90)
+		maos.mostrar(quer)
 		_ferr_tipo = quer
 	var com_arma: bool = quer == "" and not (it in ["bloco_terra", "bloco_pedra", "bloco_areia", "peca"] and not h.ocupado())
 	h.mostrar_arma(com_arma or h.ocupado() and E.relogio > _acao_nossa_ate)
 
 func _guardar_ferramenta() -> void:
-	if _ferramenta and is_instance_valid(_ferramenta):
-		_ferramenta.queue_free()
-	_ferramenta = null
+	if maos != null:
+		maos.mostrar("")
 	_ferr_tipo = ""
 
 func _marcadores() -> void:

@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (8): ferramentas e árvores como no Age of Embers", [
+		"A Yukmei segura a picareta, o machado e a pá pelo cabo, caídos ao lado da perna, com a mão fechada.",
+		"Batendo, as duas mãos vão no cabo e o corpo todo trabalha: o machado vem de lado até o tronco, a picareta desce de cima.",
+		"A árvore estala, inclina, desaba para longe de você, bate no chão com poeira e folhas e some devagar.",
+		"Fica o toco da própria árvore, com a mesma casca e o corte de madeira clara por cima.",
+	]],
 	["Novidades de 16 de dezembro (7): o fundo da ilha", [
 		"Cavando reto para baixo até o fundo da ilha aparece prata (pintas brancas) e, no fundo de tudo, ouro (pintas douradas).",
 		"A bancada agora faz picareta, pá e machado de prata e de ouro, ainda mais rápidos que os de ferro.",

@@ -1035,11 +1035,12 @@ func _empunhar(a: Node3D, base: String) -> void:
 
 
 # fecha a mão que segura arma (a esquerda só com as adagas)
+var punho_forcado := false # a mão direita fechada no cabo da ferramenta (mundo_livre/maos_ferramenta.gd)
 func _process_punho() -> void:
 	if _punho == null:
 		return
 	var na_mao := arma_no != null and arma_no.visible and not arma_guardada
-	_punho.direita = na_mao
+	_punho.direita = na_mao or punho_forcado
 	_punho.esquerda = na_mao and arma_e != null
 
 
