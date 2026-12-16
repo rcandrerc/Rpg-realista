@@ -2142,9 +2142,25 @@ func _j_mapa() -> void:
 				var pt_e := q + Vector2(-lw * 0.5, 30.0 if e.id in ["roda", "bau", "loja"] else -16.0)
 				marca.draw_string_outline(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.85))
 				marca.draw_string(fn_m, pt_e, nm_e, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.8))
+		if jogo.lugar == "livre" and jogo.construcao:
+			# bocas de caverna e a cama (onde ela renasce)
+			var fn_l := get_theme_default_font()
+			for bc in m.terreno.bocas:
+				var qb: Vector2 = o + uvz.call(Vector3(bc) + m.LIVRE_O) * lado
+				marca.draw_circle(qb, 9, Color(0.08, 0.07, 0.07, 0.95))
+				marca.draw_arc(qb, 9, 0, TAU, 20, Color(0.75, 0.85, 1.0), 2.0)
+				marca.draw_string_outline(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
+				marca.draw_string(fn_l, qb + Vector2(-26, -14), "Caverna", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.9, 1.0))
+			for ce in jogo.construcao.estacoes_postas:
+				if ce.tipo == "cama":
+					var qc: Vector2 = o + uvz.call(ce.pos) * lado
+					marca.draw_circle(qc, 9, Color(0.62, 0.16, 0.14))
+					marca.draw_arc(qc, 9, 0, TAU, 20, Color(1, 0.9, 0.8), 2.0)
+					marca.draw_string_outline(fn_l, qc + Vector2(-16, -14), "Cama", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
+					marca.draw_string(fn_l, qc + Vector2(-16, -14), "Cama", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.8))
 		if m.pontos.has("chefe"):
 			marca.draw_circle(o + uvz.call(m.pontos.chefe) * lado, 8, Color(0.9, 0.1, 0.1))
-		var am = jogo.alvo_missao()
+		var am = jogo.alvo_missao() if jogo.lugar != "livre" else null
 		if am != null:
 			var qa: Vector2 = o + uvz.call(am) * lado
 			var los := PackedVector2Array([qa + Vector2(0, -10), qa + Vector2(10, 0), qa + Vector2(0, 10), qa + Vector2(-10, 0)])
@@ -2189,6 +2205,9 @@ func _j_mapa() -> void:
 		_guia_vila(info)
 	info.add_child(_rotulo("Legenda", 22, OURO))
 	_legenda(info, "voce", "Você", Color.WHITE)
+	if jogo.lugar == "livre" and jogo.construcao:
+		_mapa_ilha(info)
+		return
 	_legenda(info, "portal", "Portal", Color(0.4, 0.75, 1.0))
 	if jogo.lugar == "vila":
 		_legenda(info, "masmorra", "Portal das masmorras", Color(1, 0.45, 0.25))
@@ -2246,6 +2265,37 @@ func _j_mapa() -> void:
 		for z in jogo.mapa.zonas:
 			info.add_child(_rotulo("%s  (Nv %d-%d)" % [z[2], int(lerp(float(nv[0]), float(nv[1]), z[0])), int(lerp(float(nv[0]), float(nv[1]), z[1]))], 18))
 		info.add_child(_rotulo("O nível dos monstros sobe do acampamento (sul) até a arena do chefe (norte).", 17, Color(0.8, 0.75, 0.65)))
+
+# a ilha: o que há no mapa e as metas do construtor no lugar das missões da vila
+func _mapa_ilha(info: Control) -> void:
+	var c = jogo.construcao
+	info.add_child(_rotulo("●  Estações que você construiu", 17, OURO))
+	info.add_child(_rotulo("●  Cama: é ali que você renasce", 17, Color(1, 0.75, 0.7)))
+	info.add_child(_rotulo("●  Caverna: túneis com minério no morro de pedra", 17, Color(0.8, 0.9, 1.0)))
+	if not jogo.horda.is_empty():
+		info.add_child(_rotulo("Vermelho com aro: horda atacando", 17, Color(1, 0.4, 0.3)))
+	var achados: int = c.tesouros.filter(func(t): return t.achado).size()
+	info.add_child(_rotulo("Tesouros enterrados: %d de %d" % [achados, c.TESOUROS], 18, Color(1, 0.85, 0.45)))
+	info.add_child(_rotulo("", 8))
+	var metas: Array = c.METAS
+	info.add_child(_rotulo("Metas do construtor: %d de %d" % [mini(int(c.meta), metas.size()), metas.size()], 22, OURO))
+	for k in 4:
+		var i := int(c.meta) + k
+		if i >= metas.size():
+			if k == 0:
+				info.add_child(_rotulo("Todas cumpridas!", 17, Color(0.6, 1.0, 0.6)))
+			break
+		var mt: Array = metas[i]
+		var txt: String = ("▶ " if k == 0 else "   ") + String(mt[1])
+		if k == 0:
+			txt += "  (%d/%d)" % [mini(int(c.contas.get(mt[2], 0)), int(mt[3])), int(mt[3])]
+		var r := _rotulo(txt, 17 if k == 0 else 15, TEXTO if k == 0 else Color(0.75, 0.7, 0.62))
+		info.add_child(r)
+		if k == 0:
+			var d := _rotulo("   " + String(mt[4]), 15, Color(0.75, 0.9, 0.7))
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.custom_minimum_size = Vector2(400, 0)
+			info.add_child(d)
 
 # ================= estatísticas =================
 func _j_estatisticas() -> void:
@@ -2376,7 +2426,10 @@ func _cacada_resta() -> int:
 func _j_menu() -> void:
 	var v := _painel("Menu", 960, 640)
 	var g := _grade_simples(v, 5)
-	g.add_child(_tile("tomo", "Atividades do dia", "", func(): abrir("atividades")))
+	if jogo and jogo.lugar == "livre": # na ilha só sobrou o prêmio diário (André 2026-12-16)
+		g.add_child(_tile("tomo", "Prêmio do dia", "", func(): abrir("diario")))
+	else:
+		g.add_child(_tile("tomo", "Atividades do dia", "", func(): abrir("atividades")))
 	g.add_child(_tile("passe_forja", "Salvar agora", "", func():
 		E.salvar()
 		E.aviso("Jogo salvo.")
