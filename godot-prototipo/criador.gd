@@ -23,7 +23,7 @@ const TEXTO := Color(0.93, 0.89, 0.80)
 const APAGADO := Color(0.72, 0.68, 0.60)
 const FUNDO := Color(0.075, 0.065, 0.055, 0.94)
 const PAINEL_L := 400.0 # largura do painel da direita (o herói fica no meio do que sobra)
-const NOMES := {"cabelo": "Cabelo", "olhos": "Olhos", "pele": "Pele", "roupa": "Roupa", "calca": "Calça e saia", "borda": "Borda do set",
+const NOMES := {"cabelo": "Cabelo", "ponta": "Pontas do cabelo", "olhos": "Olhos", "pele": "Pele", "roupa": "Roupa", "calca": "Calça e saia", "borda": "Borda do set",
 	"capa": "Capa", "capa_borda": "Borda da capa", "set": "Set"}
 const ROSTO_NOMES := {"olhosT": "Olhos", "narizT": "Nariz", "bocaT": "Boca"}
 # poses entre um descanso e outro (arma na mão para mostrar o conjunto), como no palco do site
@@ -111,6 +111,7 @@ var penteados_fl: HFlowContainer # botões de penteado do corpo escolhido (CRIAD
 var penteados_ui := [] # [botão, id do penteado ou null]
 var rostos_fl: HFlowContainer # botões de rosto do corpo escolhido (CRIADOR.rostos, rosto.gd; André 2026-12-06)
 var rostos_ui := [] # [botão, id do rosto ou null]
+var pecas_ui := [] # [botão, "iris"/"nariz"/"boca", número ou null] (rosto_pecas.gd, André 2026-12-15)
 # André 2026-11-23: traje da armadura v5 na moça, dois quadradinhos "Patrulheira" e "Roupão" (aparencia.traje);
 # André 2026-11-23 (2): o rapaz também escolhe (Patrulheiro / Roupão)
 var trajes_fl: HFlowContainer
@@ -414,11 +415,39 @@ func montar_painel() -> Control:
 	penteados_fl.add_theme_constant_override("h_separation", 6)
 	penteados_fl.add_theme_constant_override("v_separation", 6)
 	lista.add_child(penteados_fl)
-	lista.add_child(Menu.rotulo("Rosto", 15, OURO_CLARO))
+	lista.add_child(Menu.rotulo("Formato do olho", 15, OURO_CLARO))
 	rostos_fl = HFlowContainer.new()
 	rostos_fl.add_theme_constant_override("h_separation", 6)
 	rostos_fl.add_theme_constant_override("v_separation", 6)
 	lista.add_child(rostos_fl)
+	# André 2026-12-15: íris, nariz e boca do VRoid para montar o rosto (o corpo fica o mesmo)
+	for par in [["Formato do rosto", "forma"], ["Íris", "iris"], ["Nariz", "nariz"], ["Boca", "boca"]]:
+		if Array(criador.get(par[1], [])).is_empty():
+			continue # lista vazia em CRIADOR: a linha não aparece
+		lista.add_child(Menu.rotulo(par[0], 15, OURO_CLARO))
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		var lp := [null] + Array(criador.get(par[1], []))
+		for ip in lp.size():
+			var v = lp[ip]
+			var b := Button.new()
+			b.set_meta("pt", str(ip + 1)) # 1 = a peça do próprio rosto
+			b.text = str(ip + 1)
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", 13)
+			b.custom_minimum_size = Vector2(40, 32)
+			var k: String = par[1]
+			var pv = int(v) if v != null else null
+			b.pressed.connect(func():
+				if _arrastou:
+					return
+				ap[k] = pv
+				rosto = true # chega perto da cabeça para ver
+				mudou())
+			pecas_ui.append([b, par[1], int(v) if v != null else null])
+			fl.add_child(b)
+		lista.add_child(fl)
 	lista.add_child(Menu.rotulo("Traje", 15, OURO_CLARO))
 	trajes_fl = HFlowContainer.new()
 	trajes_fl.add_theme_constant_override("h_separation", 18)
@@ -683,15 +712,16 @@ func montar_penteados() -> void:
 	penteados_ui.clear()
 	var n := 0
 	for id in _lista_penteados():
-		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id):
+		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id) and not ResourceLoader.exists("res://cabelos/%s.glb" % id):
 			continue
 		n += 1
 		var b := Button.new()
-		b.set_meta("pt", "Original" if id == null else "Cabelo %d" % n) # o guia das missões acha o botão pelo texto em português
+		# André 2026-12-15: "não precisa nem pôr original, põe só números de 1 até quanto tiver" (1 = o do próprio corpo)
+		b.set_meta("pt", str(n))
 		b.text = Idioma.frase(str(b.get_meta("pt")))
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 13)
-		b.custom_minimum_size = Vector2(96, 32)
+		b.custom_minimum_size = Vector2(40, 32)
 		var pid = id
 		b.pressed.connect(func():
 			if _arrastou:
@@ -718,15 +748,15 @@ func montar_rostos() -> void:
 	rostos_ui.clear()
 	var n := 0
 	for id in l:
-		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id):
+		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id) and not ResourceLoader.exists("res://rostos/%s.glb" % id):
 			continue
 		n += 1
 		var b := Button.new()
-		b.set_meta("pt", "Original" if id == null else "Rosto %d" % n)
+		b.set_meta("pt", str(n)) # 1 = o rosto do próprio corpo
 		b.text = Idioma.frase(str(b.get_meta("pt")))
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 13)
-		b.custom_minimum_size = Vector2(96, 32)
+		b.custom_minimum_size = Vector2(40, 32)
 		var rid = id
 		b.pressed.connect(func():
 			if _arrastou:
@@ -1072,6 +1102,8 @@ func marcar() -> void:
 		Menu.estilo_botao(par[0], par[1] == ap.get("penteado"))
 	for par in rostos_ui:
 		Menu.estilo_botao(par[0], par[1] == ap.get("rosto"))
+	for par in pecas_ui:
+		Menu.estilo_botao(par[0], par[2] == ap.get(par[1]))
 	var masc := boneco != null and _masculino()
 	# sem escolha: moça patrulheira, rapaz de roupão (Armadura._de_roupao)
 	var atual: String = str(ap.get("traje")) if ap.get("traje") != null else ("roupao" if masc else "patrulha")

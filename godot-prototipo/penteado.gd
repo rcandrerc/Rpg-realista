@@ -21,8 +21,11 @@ static var _materiais := {} # material do doador -> material pintado como o rest
 # trava se a linha principal espera um carregamento de fundo, #423) e o aquecer.gd monta os penteados atrás da capa.
 static var _pedidos := {} # doador -> carregamento de fundo pedido
 
+# cabelos/ = cabelo + rosto tirados de um VRM do VRoid Studio (ferramentas/aparencia/rosto-vroid.py --cabelo,
+# André 2026-12-15: mais cabelos de rapaz); senão o modelo inteiro de modelos/
 static func _arquivo(doador: String) -> String:
-	return "res://modelos/%s.glb" % doador
+	var so := "res://cabelos/%s.glb" % doador
+	return so if ResourceLoader.exists(so) else "res://modelos/%s.glb" % doador
 
 # pede o modelo doador numa linha de fundo (não espera)
 static func pedir(doador: String) -> void:
@@ -80,7 +83,7 @@ static func _aplicar(no: Node3D, id, esperar: bool) -> void:
 	if esq == null:
 		return
 	var doador := str(id) if id != null else ""
-	if doador == "" or not ResourceLoader.exists("res://modelos/%s.glb" % doador):
+	if doador == "" or not ResourceLoader.exists(_arquivo(doador)):
 		doador = ""
 	if str(esq.get_meta("penteado", "")) == doador:
 		return
@@ -278,8 +281,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 	var esq_d := _esqueleto(no_d)
 	var rosto_d := _rosto(no_d)
 	var saida := []
-	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino)
-	if esq_d == null or rosto_d == null or (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0):
+	# cabelo de moça só na moça e de rapaz só no rapaz (osso de busto = corpo feminino); os de cabelos/ vêm do VRoid
+	# Studio novo, que põe osso de busto também no rapaz: lá quem decide é a lista do criador (CRIADOR.penteados)
+	var so_cabelo := _arquivo(doador).begins_with("res://cabelos/")
+	if esq_d == null or rosto_d == null or (not so_cabelo and (esq_d.find_bone("J_Sec_L_Bust1") >= 0) != (esq_a.find_bone("J_Sec_L_Bust1") >= 0)):
 		no_d.free()
 		return saida
 	var vd := _vira(esq_d)
@@ -319,6 +324,9 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 						v = maxf(v, emp[n[0] * GRADE_F + posmod(n[1], GRADE_F)] * 0.6)
 				e2[t * GRADE_F + f] = v
 		emp = e2
+	var prontas := []
+	var topo: float = (ma[2] as AABB).end.y - (ma[0] as Vector3).y # alto do couro cabeludo, a partir do centro
+	var maximo := 0.0 # mecha mais comprida (cabelo.gd: cor das pontas)
 	for item in malhas:
 		var mi: MeshInstance3D = item[0]
 		var sfc: int = item[1]
@@ -327,8 +335,10 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var V2 := PackedVector3Array()
 		var N2 := PackedVector3Array()
+		var L := PackedFloat32Array()
 		V2.resize(P.size())
 		N2.resize(P.size())
+		L.resize(P.size())
 		for i in P.size():
 			var d: Vector3 = P[i]
 			var r := d.length()
@@ -337,12 +347,23 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 				var e := _raio(emp, d)
 				var perto := 1.0 - smoothstep(0.03, 0.09, r - _raio(ma[1], d))
 				d *= (r + e * perto) / r
+			L[i] = maxf(topo - d.y, 0.0) # cabelo.gd: ponta = o que desce mais longe do alto da cabeça
+			maximo = maxf(maximo, L[i])
 			V2[i] = _F(ma[0] + d, va)
 			N2[i] = _F(_F(N[i], vd), va) if N != null and N.size() == P.size() else Vector3.UP
+		prontas.append([mi, sfc, a, V2, N2, L])
+	for item in prontas:
+		var mi: MeshInstance3D = item[0]
+		var sfc: int = item[1]
+		var a: Array = item[2]
+		var V2: PackedVector3Array = item[3]
+		var N2: PackedVector3Array = item[4]
+		var P: PackedVector3Array = V2
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = V2
 		arr[Mesh.ARRAY_NORMAL] = N2
+		arr[Mesh.ARRAY_COLOR] = load("res://cabelo.gd").cores(item[5], maximo) # o quanto é ponta (cabelo.gd)
 		arr[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
 		arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
 		var B := PackedInt32Array()
@@ -354,6 +375,7 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		var am := ArrayMesh.new()
+		am.set_meta("pontas", true)
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_name(0, mi.mesh.surface_get_name(sfc))
 		am.surface_set_material(0, _material(mi.mesh.surface_get_material(sfc)))
