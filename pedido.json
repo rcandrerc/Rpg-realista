@@ -1,1 +1,1 @@
-{"id": 66, "passos": [{"t": "esperar", "espera": 1}], "q": 50}
+{"id": 67, "passos": [{"t": "clique", "x": 1008, "y": 526, "espera": 20}], "q": 40, "arquivos": ["%USERPROFILE%\\Documents\\masc4.vrm"]}
