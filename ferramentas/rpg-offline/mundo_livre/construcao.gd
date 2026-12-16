@@ -517,11 +517,34 @@ func _por_bloco(item: String) -> void:
 			return
 	if terreno.por_bloco(l, DL.BLOCO_MATERIAL[item]):
 		inv[item] = int(inv[item]) - 1
+		_pop_bloco(c, item)
 		_contar("postos")
 		jogo._particulas(c, _cor_item(item), 6, 1.5, 0.4, 0.12)
 		_golpe_anim()
 		jogo.som("passo_pedra0", 0.8)
 		_sujo = true
+
+# a malha do chão sai em segundo plano (uns quadros depois): um cubo com a textura do material aparece na hora,
+# cresce num pulinho e some quando o chão de verdade já está lá. Pôr bloco fica instantâneo no celular.
+var _mats_pop := {}
+func _pop_bloco(c: Vector3, item: String) -> void:
+	if not _mats_pop.has(item):
+		var tx: String = {"terra": "brown_mud_leaves_01", "pedra": "stacked_stone_wall", "areia": "stony_dirt_path"}.get(item, "brown_mud_leaves_01")
+		_mats_pop[item] = _mat_tex("res://mundo_livre/tex/%s.jpg" % tx, Color(0.95, 0.9, 0.85))
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.96
+	mi.mesh = bm
+	mi.material_override = _mats_pop[item]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = c
+	mi.scale = Vector3.ONE * 0.55
+	mapa.add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE * 1.04, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.9, 0.1)
+	tw.tween_interval(0.25)
+	tw.tween_callback(mi.queue_free)
 
 func _por_peca() -> void:
 	var t := peca_do_slot(slot)
