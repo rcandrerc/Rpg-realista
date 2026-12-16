@@ -240,7 +240,6 @@ static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -
 
 # o mesmo acabamento que main.pintar dá ao rosto dos personagens (toon, sem brilho próprio, contorno de desenho)
 static var _materiais := {}
-const BRILHO_OLHO := "res://modelos/ruiva_3.png"
 static func _material(m: Material, sup: String) -> Material:
 	if not (m is StandardMaterial3D) or m.has_meta("pintado"):
 		return m
@@ -264,10 +263,6 @@ static func _material(m: Material, sup: String) -> Material:
 			if "SKIN" in nome:
 				n.albedo_color = Color(1.0, 0.9, 0.84)
 				load("res://main.gd").pele_viva(n, true)
-			if "EyeHighlight" in nome and ResourceLoader.exists(BRILHO_OLHO):
-				# André 2026-12-16: os olhos do VRoid Studio têm só pontinhos de brilho ("parecem desenhados"); todos usam o
-				# brilho grande da Ruiva (o mesmo desenho do VRoid, mesma posição na textura), que dá a vida do olho 1
-				n.albedo_texture = load(BRILHO_OLHO)
 			n.rim_enabled = true
 			n.rim = 0.25
 			n.rim_tint = 0.6
