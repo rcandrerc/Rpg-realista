@@ -29,25 +29,25 @@ const D = preload("res://dados.gd")
 # [id, texto, conta, quanto, dica, ouro, xp (em monstros do nível dela)]
 const METAS := [
 	["cavar", "Cave 5 blocos", "cavados", 5, "Toque na pá (3) e segure Atacar mirando o chão", 30, 2],
-	["arvore", "Derrube uma árvore", "arvores", 1, "Machado (4): segure Atacar mirando o tronco", 30, 2],
-	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Construir: Fogueira (3 madeira e 3 pedra; a pedra sai das pedras soltas)", 40, 3],
-	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): cada toque em Atacar põe um", 40, 3],
-	["piso", "Construa 4 pisos", "pisos", 4, "Espaço 8: mire o chão e toque em Atacar", 50, 3],
+	["arvore", "Derrube uma árvore", "arvores", 1, "Chegue perto da árvore e toque em Cortar", 30, 2],
+	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Espaço 0 ou Construir: Fogueira (pedra sai das pedras soltas)", 40, 3],
+	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): toque no chão onde quer pôr", 40, 3],
+	["piso", "Construa 4 pisos", "pisos", 4, "Espaço 8: toque no chão para pôr o piso", 50, 3],
 	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
-	["telhado", "Cubra com 2 telhados", "telhados", 2, "Espaço 0: mire o alto das paredes", 60, 4],
-	["porta", "Ponha uma porta", "portas", 1, "Toque no espaço 9 de novo e escolha Parede com porta", 60, 4],
-	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama. De noite chegue perto e use Dormir", 60, 5],
 	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
 	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
+	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama (nível 3). De noite chegue perto e use Dormir", 60, 5],
+	["porta", "Ponha uma porta", "portas", 1, "Construir: Parede com porta (nível 4)", 60, 4],
+	["telhado", "Cubra com 2 telhados", "telhados", 2, "Construir: Telhado de palha (nível 5), mire o alto das paredes", 60, 4],
 	["caverna", "Ache a caverna do morro", "cavernas", 1, "O morro de pedra a nordeste tem duas bocas de caverna", 60, 5],
-	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
-	["minerio", "Ache 3 minérios", "minerios", 3, "Minério e gema saem da pedra funda", 80, 6],
-	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno: funda 2 barras de cobre. Depois a Bancada melhora a picareta", 120, 8],
-	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro e plante a semente que sai do arbusto", 80, 6],
+	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): pedras soltas ou o fundo do chão", 70, 5],
+	["minerio", "Ache 3 minérios", "minerios", 3, "Pintas coloridas na pedra são minério", 80, 6],
+	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro (nível 4) e plante a semente do arbusto", 80, 6],
+	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno (nível 5): 2 barras de cobre. Depois a Bancada", 120, 8],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
-	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
-	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas ou Arco de ponte", 100, 8],
+	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas (nível 8) ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
+	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (e depois de ferro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
@@ -62,7 +62,7 @@ var pecas
 var inv := {}
 var slot := 0
 var modo_pa := 0
-var pecas_barra := ["piso", "parede_enxaimel", "telhado"]
+var pecas_barra := ["piso", "parede_madeira", "fogueira"] # o que abre no nível 1 (enxaimel e telhado abrem depois)
 var giro_peca := 0.0
 var arvores_tiradas := {} # i -> hora (unix)
 var mira := {}

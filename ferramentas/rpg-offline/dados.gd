@@ -89,6 +89,7 @@ const NOVIDADES := [
 		"Metas novas: fazer uma ferramenta de cobre e melhorar as 3 ferramentas.",
 		"As duas cavernas do morro levam a um salão no fundo, onde mora a Guardiã da Caverna, uma aranha gigante. Derrotar dá ouro, ametista e ferro, e ela volta mais forte.",
 		"No fundo da caverna fica escuro e a Yukmei acende uma lanterna. As pintas roxas e verdes do minério brilham no escuro.",
+		"As metas do construtor seguem a ordem em que as coisas abrem por nível, e a barra começa com piso, parede de madeira e fogueira (que já abrem no nível 1).",
 		"Noite de verdade: longe de luz aparecem bichos da noite em volta da Yukmei. Fogueira, tocha, lampião, forno ou a cama deixam a área segura, e de manhã os que sobraram vão embora.",
 		"Árvores, pedras soltas e flores voltam sozinhas 10 minutos depois, no meio do jogo (o toco some quando a árvore cresce de novo).",
 		"Tocar no chão, como no Minecraft do celular: com bloco ou peça na mão, um toque rápido no chão põe ali. Com ferramenta, dá uma pancada, e segurar Atacar continua no mesmo lugar. Andar volta a mira para o meio.",
