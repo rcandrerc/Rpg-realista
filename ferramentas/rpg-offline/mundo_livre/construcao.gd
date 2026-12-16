@@ -1470,6 +1470,51 @@ func _renascer_arvores() -> void:
 		mapa.renascer_livre(int(i))
 		_sujo = true
 
+# noite da ilha (como no Minecraft): longe de luz aparecem bichos da noite em volta dela; fogueira, tocha, lampião,
+# forno ou a cama por perto deixam a área segura. De manhã os que sobraram vão embora.
+var _noite_prox := 0.0
+var noturnos: Array = []
+func perto_de_luz(p: Vector3, raio := 11.0) -> bool:
+	for e in estacoes_postas:
+		if e.tipo in ["fogueira", "lampiao", "forno", "cama"] and e.pos.distance_to(p) < raio:
+			return true
+	for pc in pecas.pecas:
+		if pc.tipo == "tocha" and (pc.no as Node3D).position.distance_to(p) < raio:
+			return true
+	return false
+
+func _noite_tick() -> void:
+	noturnos = noturnos.filter(func(m): return is_instance_valid(m) and m.vivo())
+	if mapa.noite < 0.25:
+		for m in noturnos:
+			if m.position.distance_to(jogo.heroi.position) > 12.0:
+				jogo.monstros.erase(m)
+				m.queue_free()
+		noturnos = noturnos.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion())
+		return
+	if mapa.noite < 0.7 or E.relogio < _noite_prox or jogo.heroi.morto or mapa.caverna_escuro > 0.5:
+		return
+	_noite_prox = E.relogio + randf_range(18.0, 30.0)
+	var h: Vector3 = jogo.heroi.position
+	if noturnos.size() >= 4 or perto_de_luz(h):
+		return
+	for k in 1 + randi() % 2:
+		var a := randf() * TAU
+		var p := h + Vector3(cos(a), 0, sin(a)) * randf_range(14.0, 20.0)
+		p.y = mapa.chao(p)
+		if mapa.na_agua(p) or perto_de_luz(p):
+			continue
+		var mod: String = DL.MONSTROS[randi() % DL.MONSTROS.size()]
+		var m = jogo._criar_monstro(mod, int(E.s.nivel), p, false, false)
+		m.set_meta("noturno", true)
+		m.casa = h # vêm vindo para onde ela está
+		jogo._marcar_espectro(m)
+		jogo._surgir(m)
+		noturnos.append(m)
+	if not noturnos.is_empty() and int(contas.get("noites_avisou", 0)) == 0:
+		contas["noites_avisou"] = 1
+		E.aviso("De noite, longe de luz, aparecem bichos. Fogueira, tocha ou lampião deixam a área segura.", Color(0.7, 0.8, 1.0))
+
 # subiu de nível (monstro, meta, colheita...): avisa o que abriu para construir
 var _nivel_visto := -1
 func _ver_nivel() -> void:
@@ -1811,6 +1856,7 @@ func _process(dt: float) -> void:
 		_ver_caverna()
 		_ver_nivel()
 		_renascer_arvores()
+		_noite_tick()
 	_escuro_caverna(dt)
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):

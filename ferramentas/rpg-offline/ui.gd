@@ -2711,7 +2711,7 @@ const GUIA_ILHA := [
 	["Minério e cavernas", "Pintas coloridas na pedra são minério: laranja cobre, bege ferro (mais fundo), roxo ametista (bem fundo), verde fragmento. Só a picareta quebra pedra. O morro de pedra tem duas bocas de caverna com túneis."],
 	["Comida e ervas", "Arbusto dá erva e às vezes semente. Árvore dá tora e às vezes muda. Pesque na beira d'água e asse na fogueira. No canteiro, plante a semente, regue uma vez e colha 3 ervas."],
 	["Tesouros", "A ilha tem 6 tesouros enterrados. De perto aparece um brilho dourado no chão: cave embaixo dele. O Mapa conta quantos você já achou."],
-	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Hordas e o monstro dourado aparecem na ilha. Se a noite apertar, durma na cama."],
+	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama."],
 ]
 const GUIA_FORA_DA_ILHA := ["Companheiros", "Mercenários", "Golpe do companheiro", "Diário do Explorador", "Aurora boreal", "Roda da Fortuna",
 	"Atividades", "Rival", "Memórias de Aldren", "Exploração", "Corrida das Argolas", "Amizade", "Recursos ricos", "Procurados",
