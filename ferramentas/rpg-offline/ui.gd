@@ -688,7 +688,7 @@ func _j_titulo() -> void:
 	t.add_theme_constant_override("outline_size", 12)
 	t.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.03))
 	v.add_child(t)
-	var st := _rotulo("Seis mundos · Quatro armas · Nível 300", 24, TEXTO)
+	var st := _rotulo("Uma ilha para sobreviver, cavar e construir · Nível 300", 24, TEXTO)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.add_theme_constant_override("outline_size", 8)
 	st.add_theme_color_override("font_outline_color", Color(0, 0, 0))
@@ -706,6 +706,9 @@ func _j_titulo() -> void:
 			refazer()
 			return
 		fechar()
+		DirAccess.remove_absolute("user://terras_livres.save") # jogo novo: a ilha volta a ser a de antes de mexer
+		if jogo.construcao:
+			jogo.construcao.descartar = true
 		jogo.comecar(false))
 	n.custom_minimum_size = Vector2(0, 64)
 	n.add_theme_font_size_override("font_size", 28)

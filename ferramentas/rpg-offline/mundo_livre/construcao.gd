@@ -188,8 +188,10 @@ func salvar() -> void:
 	_sujo = false
 	terreno.mudou = false
 
+var descartar := false # jogo novo: não salva a ilha velha por cima
 func sair() -> void:
-	salvar()
+	if not descartar:
+		salvar()
 	terreno.esperar_tudo()
 	_guardar_ferramenta()
 	if jogo.heroi:
