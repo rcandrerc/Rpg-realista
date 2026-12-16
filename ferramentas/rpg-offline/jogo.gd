@@ -1477,8 +1477,8 @@ func _andar(dt: float, st: Dictionary) -> void:
 					passo_h = Vector3(0, 0, passo_h.z)
 				else:
 					passo_h = Vector3.ZERO
-		elif mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
-			# beira do rio: escorrega ao longo da margem
+		elif (lugar != "livre" or heroi.montado) and mapa.funda(heroi.position + passo_h) and not mapa.funda(heroi.position):
+			# beira do rio: escorrega ao longo da margem (na ilha ela entra e nada)
 			if not mapa.funda(heroi.position + Vector3(passo_h.x, 0, 0)):
 				passo_h = Vector3(passo_h.x, 0, 0)
 			elif not mapa.funda(heroi.position + Vector3(0, 0, passo_h.z)):
@@ -1510,7 +1510,10 @@ func _andar(dt: float, st: Dictionary) -> void:
 			var pc2: Vector3 = mapa.limitar(pc, 0.4)
 			heroi.position += Vector3(pc2.x - pc.x, 0, pc2.z - pc.z)
 	var h: float = construcao.altura_barco() if _no_barco() else mapa.chao(heroi.position)
-	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
+	if lugar == "livre" and not _no_barco() and not heroi.montado:
+		_vertical(dt, h, v)
+	else:
+		heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
 	# lava machuca
 	if mapa.lava and mapa.na_agua(heroi.position):
 		tempo_lava += dt
@@ -2402,8 +2405,108 @@ func _apear() -> void:
 		heroi.desmontar()
 		_poeira(heroi.position, Color(0.7, 0.6, 0.45))
 
+# ================= pulo e natação (Terras Livres, André 2026-12-16: "o pulo é super importante por causa dos degraus";
+# "quero ser capaz de nadar também", com o crawl e a submersa do ActorCore) =================
+const PULO_VEL := 6.4 # m/s: sobe ~1 m, o bastante para subir 2 blocos (1 bloco ela sobe andando)
+const GRAVIDADE := 19.0
+const NADO_SUPERFICIE := 0.95 # m da água até os pés dela nadando (o corpo deitado na linha da água)
+const NADO_PARADA := 1.3 # boiando em pé: a cabeça fora da água
+const FOLEGO := 20.0 # s embaixo da água
+var vel_y := 0.0
+var no_ar := false
+var nadando := false
+var mergulhada := false # embaixo da água (botão Mergulhar / Subir)
+var folego := FOLEGO
+var _pulo_pedido := 0.0 # (toque um pouco antes de chegar no chão ainda pula)
+var _no_chao_em := 0.0
+
+func pular() -> void:
+	if heroi.morto or ui.aberto() or _no_barco() or lugar != "livre":
+		return
+	if heroi.montado:
+		return
+	if nadando:
+		_mergulhar(not mergulhada)
+		return
+	_pulo_pedido = agora() + 0.15
+
+func _mergulhar(v: bool) -> void:
+	if v == mergulhada:
+		return
+	if v and folego < 2.0:
+		E.aviso("Sem fôlego: espere um pouco na superfície", Color(0.7, 0.9, 1.0))
+		return
+	mergulhada = v
+	heroi.acao("mergulho_ini" if v else "nado_ini", 0.55, 1.4, 0.2, 0.3 if v else 0.0)
+	som("pesca_splash", 0.8 if v else 1.1)
+	_particulas(Vector3(heroi.position.x, mapa.nivel_agua, heroi.position.z), Color(0.8, 0.92, 1.0), 14, 2.5, 0.6, 0.1)
+
+func _vertical(dt: float, h: float, v: Vector2) -> void:
+	var agua: float = mapa.nivel_agua
+	var fundo: float = agua - h
+	# entra nadando onde não dá pé (com folga para não ficar entrando e saindo)
+	var nada_agora: bool = fundo > (1.25 if nadando else 1.45) and not no_ar or (no_ar and vel_y < 0.0 and heroi.position.y < agua - NADO_SUPERFICIE and fundo > 1.25)
+	if nada_agora != nadando:
+		nadando = nada_agora
+		if nadando:
+			no_ar = false
+			vel_y = 0.0
+			som("pesca_splash", 1.0)
+			_particulas(Vector3(heroi.position.x, agua, heroi.position.z), Color(0.8, 0.92, 1.0), 18, 3.0, 0.7, 0.12)
+		else:
+			mergulhada = false
+	heroi.nado = ""
+	heroi.aereo = 0
+	if nadando:
+		var mexe: bool = v.length() >= 0.12
+		var alvo: float
+		if mergulhada:
+			# embaixo da água: desce até uns 3 m (ou até perto do fundo) e nada ali; o fôlego acaba e ela sobe
+			alvo = maxf(h + 0.4, agua - 3.4)
+			folego -= dt
+			if folego <= 0.0:
+				folego = 0.0
+				_mergulhar(false)
+				E.aviso("Acabou o fôlego!", Color(0.7, 0.9, 1.0))
+			heroi.nado = "mergulho"
+		else:
+			alvo = agua - (NADO_SUPERFICIE if mexe else NADO_PARADA)
+			folego = minf(FOLEGO, folego + dt * 4.0)
+			heroi.nado = "nado" if mexe else "boiar"
+		heroi.position.y = move_toward(heroi.position.y, alvo, dt * (1.8 if mergulhada else 2.5))
+		return
+	folego = minf(FOLEGO, folego + dt * 4.0)
+	var no_chao: bool = not no_ar
+	if no_chao:
+		_no_chao_em = agora()
+	# pulo: no chão (ou um instante depois de sair da beira)
+	if _pulo_pedido > agora() and (no_chao or agora() - _no_chao_em < 0.12) and vel_y <= 0.0 and not heroi.ocupado():
+		_pulo_pedido = 0.0
+		vel_y = PULO_VEL
+		no_ar = true
+		heroi.position.y = maxf(heroi.position.y, h)
+		som("pouso_forte", 1.6)
+	if no_ar:
+		vel_y -= GRAVIDADE * dt
+		heroi.position.y += vel_y * dt
+		heroi.aereo = 1 if vel_y > 0.0 else 2
+		if heroi.position.y <= h and vel_y <= 0.0:
+			heroi.position.y = h
+			no_ar = false
+			if vel_y < -5.0:
+				som("pouso_forte", 1.0)
+				_poeira(heroi.position, Color(0.6, 0.55, 0.45))
+			vel_y = 0.0
+		return
+	if h < heroi.position.y - 0.45:
+		# saiu da beira de um degrau alto ou de um buraco: cai de verdade
+		no_ar = true
+		vel_y = 0.0
+		return
+	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
+
 func rolar() -> void:
-	if heroi.morto or ui.aberto() or _no_barco():
+	if heroi.morto or ui.aberto() or _no_barco() or nadando:
 		return
 	_apear()
 	var t := agora()

@@ -223,13 +223,36 @@ func acao(nome: String, dur := -1.0, vel := 1.0, mistura := 0.1, inicio := 0.0) 
 const PASSO_ANDAR := 1.02
 const PASSO_TROTE := 1.47
 const PASSO_CORRER := 3.89
+var nado := "" # "nado" (crawl), "boiar" ou "mergulho" (embaixo da água): jogo.gd _vertical
+var aereo := 0 # 1 subindo no pulo, 2 caindo
+var _giro_nado := 0.0
 func mover(m: float, em_luta: bool, vel := -1.0) -> void:
 	_process_punho()
 	_rosto(get_process_delta_time())
+	_corpo_nado(get_process_delta_time(), vel)
 	if montado:
 		_cavalgar(m, vel)
 		return
 	if morto or ocupado():
+		return
+	if nado != "":
+		# na água: crawl nadando, boiando em pé parada; embaixo da água o nado submerso (ActorCore)
+		if nado == "mergulho":
+			tocar("mergulho", 0.35, clampf(0.6 + maxf(vel, 0.0) * 0.25, 0.6, 1.3))
+		elif nado == "nado":
+			tocar("nado", 0.35, clampf(maxf(vel, 0.5) / 2.0, 0.7, 1.3))
+		else:
+			tocar("boiar", 0.4)
+		return
+	if aereo == 1:
+		if atual != "pulo":
+			atual = "pulo"
+			anim.play("y/pulo", 0.08, 1.0)
+			anim.seek(0.52, true) # do impulso em diante (o agachar fica de fora: o pulo sai na hora)
+			anim.speed_scale = 1.0
+		return
+	if aereo == 2:
+		tocar("queda", 0.3)
 		return
 	if vel < 0.0:
 		vel = m * 5.2
@@ -1035,6 +1058,20 @@ func _empunhar(a: Node3D, base: String) -> void:
 
 
 # fecha a mão que segura arma (a esquerda só com as adagas)
+# embaixo da água o nado submerso do ActorCore vai de cabeça para baixo (é o mergulho): nadando para a frente, o
+# corpo deita (gira para a frente) e a cabeça vai na frente
+func _corpo_nado(dt: float, vel: float) -> void:
+	if corpo == null or montado:
+		return
+	if nado == "" and absf(_giro_nado) < 0.001:
+		return
+	var quer := 0.0
+	if nado == "mergulho" and not ocupado():
+		quer = deg_to_rad(-90.0) if vel > 0.2 else deg_to_rad(-35.0)
+	_giro_nado = lerp_angle(_giro_nado, quer, minf(1.0, dt * 4.0))
+	corpo.rotation.x = _giro_nado
+	corpo.position = Vector3(0, 0.9 * (1.0 - cos(_giro_nado)), -0.9 * sin(_giro_nado)) # gira em volta do quadril, não do pé
+
 var punho_forcado := false # a mão direita fechada no cabo da ferramenta (mundo_livre/maos_ferramenta.gd)
 func _process_punho() -> void:
 	if _punho == null:

@@ -147,6 +147,8 @@ func _montar_botoes() -> void:
 	for i in SLOTS:
 		botoes.append({"id": "hab%d" % i, "c": pos_h[i], "r": 44.0, "hab": habs[i]})
 	botoes.append({"id": "rolar", "c": Vector2(s.x - 410, s.y - 70), "r": 38.0})
+	if jogo.lugar == "livre":
+		botoes.append({"id": "pular", "c": Vector2(s.x - 505, s.y - 150), "r": 42.0})
 	botoes.append({"id": "pocao", "c": Vector2(s.x - 50, s.y - 330), "r": 34.0})
 	if jogo.lugar != "vila":
 		botoes.append({"id": "auto", "c": Vector2(s.x - 50, s.y - 410), "r": 32.0})
@@ -540,6 +542,12 @@ func _draw() -> void:
 			"atacar":
 				_icone("atacar" if E.arma_tipo() != "cajado" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() != "cajado" else Color(0.65, 0.9, 1.0))
 				_txt("Atacar" if E.arma_tipo() != "cajado" else "Magia", c + Vector2(-rr, rr * 0.62), 17, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+			"pular":
+				var ic_p: String = ("subir" if jogo.mergulhada else "mergulhar") if jogo.nadando else "pular"
+				_icone(ic_p, c + Vector2(0, -6), rr * 0.95)
+				_txt({"pular": "Pular", "mergulhar": "Mergulhar", "subir": "Subir"}[ic_p], c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
+				if jogo.nadando and jogo.folego < jogo.FOLEGO - 0.05: # o fôlego: o anel azul acaba
+					draw_arc(c, rr + 5, -PI * 0.5, -PI * 0.5 + TAU * jogo.folego / jogo.FOLEGO, 40, Color(0.55, 0.85, 1.0), 4.0)
 			"rolar":
 				_icone("rolar", c + Vector2(0, -6), rr * 0.95)
 				_txt("Rolar", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
@@ -1005,6 +1013,7 @@ func _apertar(id: String) -> void:
 		"hab2": jogo.habilidade(2)
 		"hab3": jogo.habilidade(3)
 		"rolar": jogo.rolar()
+		"pular": jogo.pular()
 		"pocao": jogo.usar_pocao()
 		"auto":
 			jogo.auto_luta = not jogo.auto_luta
@@ -1101,7 +1110,8 @@ func _input(ev: InputEvent) -> void:
 			KEY_2: jogo.habilidade(1)
 			KEY_3: jogo.habilidade(2)
 			KEY_4: jogo.habilidade(3)
-			KEY_SPACE: jogo.rolar()
+			KEY_SPACE: jogo.pular() if jogo.lugar == "livre" else jogo.rolar()
+			KEY_SHIFT: jogo.rolar()
 			KEY_Q: jogo.usar_pocao()
 			KEY_R: jogo.golpe_supremo()
 			KEY_E: jogo.interagir()

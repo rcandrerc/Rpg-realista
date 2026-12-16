@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (9): pular e nadar", [
+		"Botão Pular (Espaço no PC): com ele ela sai de buraco fundo e sobe em muro de 2 blocos. Degrau baixo ela sobe andando.",
+		"Na água funda ela nada: crawl andando e boiando parada.",
+		"Nadando, o botão vira Mergulhar: ela vai para o fundo com o nado submerso. O anel azul é o fôlego; Subir volta à superfície.",
+	]],
 	["Novidades de 16 de dezembro (8): ferramentas e árvores como no Age of Embers", [
 		"A Yukmei segura a picareta, o machado e a pá pelo cabo, caídos ao lado da perna, com a mão fechada.",
 		"Batendo, as duas mãos vão no cabo e o corpo todo trabalha: o machado vem de lado até o tronco, a picareta desce de cima.",

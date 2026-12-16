@@ -2645,7 +2645,7 @@ func _mostrar_ferramenta(it: String) -> void:
 	# lutando (golpe, skill, rolar): a arma volta para a mão
 	if h.ocupado() and E.relogio > _acao_nossa_ate:
 		quer = ""
-	if h.montado:
+	if h.montado or jogo.nadando: # nadando as duas mãos vão na água
 		quer = ""
 	if maos == null:
 		maos = MaosFerramenta.new(jogo)
@@ -2656,7 +2656,7 @@ func _mostrar_ferramenta(it: String) -> void:
 		maos.mostrar(quer, nv_q)
 		_ferr_tipo = quer
 	var com_arma: bool = quer == "" and not (it in ["bloco_terra", "bloco_pedra", "bloco_areia", "peca"] and not h.ocupado())
-	h.mostrar_arma(com_arma or h.ocupado() and E.relogio > _acao_nossa_ate)
+	h.mostrar_arma((com_arma or h.ocupado() and E.relogio > _acao_nossa_ate) and not jogo.nadando)
 
 func _guardar_ferramenta() -> void:
 	if maos != null:
