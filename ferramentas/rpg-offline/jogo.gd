@@ -352,7 +352,7 @@ func _musica_luta(t: float) -> void:
 			# apresentação do chefe na primeira vez que ele parte para cima
 			if not m.has_meta("apresentado"):
 				m.set_meta("apresentado", true)
-				var sub := "Chefe da masmorra" if lugar == "masmorra" else ("Eco do chefe" if m.has_meta("eco") else "Chefe deste mundo")
+				var sub := "Chefe da masmorra" if lugar == "masmorra" else ("Eco do chefe" if m.has_meta("eco") else ("Chefe da ilha" if lugar == "livre" else "Chefe deste mundo"))
 				hud.faixa(m.nome.to_upper(), "%s · Nível %d" % [sub, m.nv], Color(1.0, 0.45, 0.3))
 				_tremer(0.25)
 				# a câmera mostra o chefe por um instante (ela fica protegida enquanto isso)

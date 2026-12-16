@@ -201,7 +201,12 @@ func _retrato_tex() -> Texture2D:
 		var fr := pose.basis.z
 		fr.y = 0.0
 		fr = fr.normalized() if fr.length() > 0.2 else Vector3(sin(h.rotation.y), 0, cos(h.rotation.y))
-		_ret_cam.look_at_from_position(cab + fr * 0.56 + fr.cross(Vector3.UP) * 0.12 + Vector3(0, 0.03, 0), cab)
+		var pos_c: Vector3 = cab + fr * 0.56 + fr.cross(Vector3.UP) * 0.12 + Vector3(0, 0.03, 0)
+		# de frente para um barranco a câmera do retrato cairia dentro da terra (sai preto): guarda a foto de antes
+		var w3: World3D = h.get_world_3d()
+		if w3 and not w3.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cab, pos_c + fr * 0.1, 1)).is_empty():
+			return _ret_vp.get_texture()
+		_ret_cam.look_at_from_position(pos_c, cab)
 		_ret_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return _ret_vp.get_texture()
 
