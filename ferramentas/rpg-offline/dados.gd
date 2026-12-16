@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Moinho (nível 10): as pás giram com o vento e o canteiro a até 14 m dele cresce na metade do tempo.",
 		"Torta de Frutas na fogueira (3 frutas, ovo e leite): mais vida e mais experiência por 15 minutos.",
 		"Durma em casa: com 3 paredes em volta da cama e telhado por cima, ela acorda com +50% de experiência por 10 minutos.",
 		"Arbusto de frutinhas: dá Frutas Silvestres, que curam um pouco quando comidas (Mochila). E tem vitória-régia na água rasa.",

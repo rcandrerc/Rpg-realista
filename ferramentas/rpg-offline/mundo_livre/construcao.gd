@@ -1522,6 +1522,10 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		mapa.add_child(no)
 	else:
 		no = mapa.por(String(info[1]), pos, giro, float(info[2]))
+	if t == "moinho": # as pás giram com o vento (mais rápido na chuva)
+		for mi in no.find_children("*", "MeshInstance3D", true, false):
+			if String(mi.name).ends_with("Blades"):
+				mapa.pas_moinho.append([mi, randf_range(0.6, 0.9)])
 	if t == "lampiao": # luz quente (de dia quase não aparece)
 		var luz := OmniLight3D.new()
 		luz.light_color = Color(1.0, 0.72, 0.4)
@@ -1906,6 +1910,12 @@ func _acordar(e: Dictionary) -> void:
 		E.aviso("Dica: com paredes e telhado em volta da cama, ela acorda descansada (+50% de experiência)", Color(0.8, 0.9, 1.0))
 	salvar()
 
+func moinho_perto(p: Vector3) -> bool:
+	for o in estacoes_postas:
+		if o.tipo == "moinho" and Vector2(o.pos.x - p.x, o.pos.z - p.z).length() < 14.0:
+			return true
+	return false
+
 # casa de verdade em volta de um ponto: 3 paredes (porta e janela contam) e algo cobrindo por cima
 func em_casa(p: Vector3) -> bool:
 	var paredes := 0
@@ -2127,7 +2137,12 @@ func _usar_canteiro(e: Dictionary) -> void:
 		_golpe_anim()
 		jogo.som("pegar", 0.9)
 		jogo._particulas(e.pos + Vector3(0, 0.4, 0), Color(0.55, 0.4, 0.25), 14, 2.0, 0.5, 0.1)
-		E.aviso("Plantou %s: fica pronta em %d minutos" % [D.ITENS[e.dado.erva].nome, int(DL.CANTEIRO_TEMPO / 60.0)], Color(0.7, 1.0, 0.6))
+		if moinho_perto(e.pos):
+			e.dado.t0 = float(e.dado.t0) - DL.CANTEIRO_TEMPO * 0.5
+			_crescer()
+			E.aviso("Plantou %s: com o moinho perto, fica pronta em %d minutos" % [D.ITENS[e.dado.erva].nome, int(ceil(DL.CANTEIRO_TEMPO * 0.5 / 60.0))], Color(0.7, 1.0, 0.6))
+		else:
+			E.aviso("Plantou %s: fica pronta em %d minutos" % [D.ITENS[e.dado.erva].nome, int(DL.CANTEIRO_TEMPO / 60.0)], Color(0.7, 1.0, 0.6))
 	elif _canteiro_k(e) < 1.0:
 		if e.dado.get("regado", false):
 			return
