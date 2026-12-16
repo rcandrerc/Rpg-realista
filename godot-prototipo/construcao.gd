@@ -248,8 +248,23 @@ func _carregar_modelos() -> void:
 	for k in _modelos:
 		juntar_malhas(_modelos[k]) # FPS (2026-11-07): a peça vira 1 ou 2 malhas, com o mesmo visual
 		_alcance_peca(_modelos[k], k)
+		if achatar:
+			_achatar(_modelos[k])
 		_modelos[k].visible = false
 		add_child(_modelos[k])
+
+# Mundo por pedaços, parte 8: o modelo de cada peça vem de cenas glTF (a parede, a folha da porta, o caixilho...), e
+# duplicate() com DUPLICATE_USE_INSTANTIATION (o padrão) monta cada pedaço instanciado de novo a partir da cena: 0,3 a
+# 1,7 ms por peça no PC. Achatado (cada nó do modelo passa a ser dele mesmo, sem cena por trás), a cópia sem instanciar
+# sai com os mesmos nós, nomes, posições, malhas, materiais, alcances e metas (ferramentas/testes/lotes_perto.gd confere
+# nó por nó), 3 a 6 vezes mais rápida.
+static func _achatar(raiz: Node) -> void:
+	for d in raiz.find_children("*", "", true, false):
+		d.scene_file_path = ""
+		d.owner = raiz
+	raiz.scene_file_path = ""
+var achatar := true # (teste: false = o modelo como vem da cena, para comparar as cópias)
+const COPIA_FLAGS := Node.DUPLICATE_SIGNALS | Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS
 
 # FPS na construção (André 2026-11-07: "perdas muito grandes de FPS na vila e na hora da construção"): cada peça era um
 # monte de malhas soltas (a fornalha tinha 17 caixas, a tocha 11, cada parede do kit várias), e cada malha é uma chamada
@@ -927,8 +942,136 @@ func _mat_fantasma(cor: Color) -> StandardMaterial3D:
 	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mt
 
+# a peça na tela (o nó dela dentro do terreno); sem modelo ou telhado (um só por terreno, _refazer_telhado): nada
+func _por_no(p: Dictionary, L: Dictionary) -> void:
+	if not _modelos.has(p.k) or p.k == "telhado" or (p.get("no") != null and is_instance_valid(p.no)):
+		return
+	p.no = _copia(p.k)
+	p.no.position = Vector3(p.x, _y_peca(p), p.z)
+	p.no.rotation.y = p.r * PI / 2.0
+	var pil = p.no.get_node_or_null("pilares")
+	if pil: # dois pilares no mesmo canto: cada giro um tiquinho maior, para um cobrir o outro sem piscar
+		pil.scale = Vector3(1.0 + 0.012 * p.r, 1.0 + 0.003 * p.r, 1.0 + 0.012 * p.r)
+	L.raiz.add_child(p.no)
+
+# ---------- mundo por pedaços, parte 8 (2026-12-16, preparando o mapa 2x) ----------
+# As peças dos terrenos e das bases dos clãs (paredes, portas, baús, fornalhas...: milhares no mundo todo, todas com nó
+# desde a entrada) só têm nó com a câmera perto. Os dados (L.pecas: id, k, x, z, r) continuam todos aqui como antes:
+# batida (sólidos), pisos, telhado, horta, paletes, botões e o que o servidor manda não mudam. A peça mais longe que
+# aparece é a parede (alcance 100 m + margem 8, _alcance_peca, medido do centro dela); a caixa das peças do terreno
+# (_cx_pecas, com 4 m de folga) dá a distância:
+# - a menos de LOTE_JA m: o terreno acorda na hora (entrada, teleporte);
+# - a menos de LOTE_CRIA m: entra na fila, LOTE_QUADRO_US por quadro (no mínimo uma peça);
+# - passando de LOTE_SOLTA m: as peças saem da tela (os dados ficam). Peça nova num terreno dormindo só ganha nó
+#   quando ele acorda.
+const LOTE_JA := 125.0
+const LOTE_CRIA := 200.0
+const LOTE_SOLTA := 260.0
+const LOTE_QUADRO_US := 1000
+const LOTE_OLHAR_S := 0.25
+var pedacos_lotes := true # (teste: false = todas as peças com nó, como antes)
+var _lotes_fila: Array = [] # ids de terreno acordando, do mais perto ao mais longe
+var _lotes_t := 0.0
+var _lotes_ultima := Vector3(INF, INF, INF)
+var n_lotes_ja := 0 # terrenos que acordaram na hora (testes)
+
+static func _caixa_pecas(pecas: Array) -> Rect2:
+	var r := Rect2()
+	var primeira := true
+	for p in pecas:
+		var q := Rect2(float(p.x) - 4.0, float(p.z) - 4.0, 8.0, 8.0)
+		r = q if primeira else r.merge(q)
+		primeira = false
+	return r
+
+func _dist_lote(L: Dictionary, p: Vector3) -> float:
+	var r: Rect2 = L.get("_cx_pecas", Rect2())
+	if r.size == Vector2.ZERO:
+		return INF # sem peça: nada para pôr na tela
+	var c := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.z, r.position.y, r.end.y))
+	return c.distance_to(Vector2(p.x, p.z))
+
+# de onde o mundo é visto: a câmera (ou o herói, antes dela)
+func _pos_olhar() -> Vector3:
+	if m.get("camera") != null and is_instance_valid(m.camera) and m.camera.is_inside_tree():
+		return m.camera.global_position
+	if m.get("heroi") != null and is_instance_valid(m.heroi):
+		return m.heroi.position
+	return Vector3.ZERO
+
+# um quadro com a câmera em p (também usado pelo teste ferramentas/testes/lotes_perto.gd)
+func passo_lotes(p: Vector3, dt: float) -> void:
+	if not pedacos_lotes:
+		return
+	_lotes_t -= dt
+	if _lotes_t <= 0.0 or Vector2(p.x - _lotes_ultima.x, p.z - _lotes_ultima.z).length() > 25.0:
+		_lotes_t = LOTE_OLHAR_S
+		olhar_lotes(p)
+	_acordar_fila(p)
+
+func olhar_lotes(p: Vector3) -> void:
+	_lotes_ultima = p
+	var novos: Array = []
+	for id in lotes:
+		var L: Dictionary = lotes[id]
+		var d := _dist_lote(L, p)
+		if L.get("vivo", true):
+			if d > LOTE_SOLTA:
+				_dormir_lote(L)
+		elif d < LOTE_JA:
+			_acordar_lote(L)
+			n_lotes_ja += 1
+		elif d < LOTE_CRIA and not L.get("_na_fila", false):
+			novos.append([d, id])
+	if not novos.is_empty():
+		novos.sort_custom(func(a, b): return a[0] < b[0])
+		for x in novos:
+			lotes[x[1]]._na_fila = true
+			_lotes_fila.append(x[1])
+
+func _acordar_fila(p: Vector3) -> void:
+	if _lotes_fila.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var feitas := 0
+	while not _lotes_fila.is_empty():
+		var L = lotes.get(_lotes_fila[0])
+		if L == null or L.get("vivo", true) or _dist_lote(L, p) > LOTE_CRIA:
+			if L != null:
+				L._na_fila = false
+			_lotes_fila.pop_front() # saiu, já acordou, ou a câmera foi embora
+			continue
+		for q in L.pecas: # peça por peça, com o tempo do quadro
+			if feitas > 0 and Time.get_ticks_usec() - t0 >= LOTE_QUADRO_US:
+				return
+			if _modelos.has(q.k) and q.k != "telhado" and q.get("no") == null:
+				_por_no(q, L)
+				feitas += 1
+		_lotes_fila.pop_front()
+		L._na_fila = false
+		_acordar_lote(L) # o que faltou (nada) e o resto: nomes dos baús, portas, fogo
+		if feitas > 0 and Time.get_ticks_usec() - t0 >= LOTE_QUADRO_US:
+			return
+
+func _acordar_lote(L: Dictionary) -> void:
+	L.vivo = true
+	for q in L.pecas:
+		_por_no(q, L)
+	_rotulos_bau(L)
+	_pede.portas = true # as folhas das portas novas (_achar_portas: no fim da lista ou aos poucos)
+	_fogo_no_fim_do_quadro()
+
+func _dormir_lote(L: Dictionary) -> void:
+	L.vivo = false
+	for q in L.pecas:
+		var no = q.get("no")
+		if no != null and is_instance_valid(no):
+			no.queue_free()
+		q.erase("no")
+	_pede.portas = true
+
 func _copia(k: String) -> Node3D:
-	var n: Node3D = _modelos[k].duplicate()
+	var n: Node3D = _modelos[k].duplicate(COPIA_FLAGS if achatar else Node.DUPLICATE_DEFAULT) # (achatado: _achatar)
 	n.visible = true
 	return n
 
@@ -1193,16 +1336,13 @@ func do_servidor_lote(ev: Dictionary) -> void:
 		_sem_pisos_perto(_caixa_fundacoes(pecas_antes))
 		_sem_pisos_perto(_caixa_fundacoes(ficam))
 		_refazer_pisos_de(id) # antes de pôr as peças: o que fica em cima da fundação usa a altura do piso (só este terreno)
-	for k in novas:
-		var p: Dictionary = novas[k]
-		if _modelos.has(p.k) and p.k != "telhado": # o telhado é um só por terreno (_refazer_telhado)
-			p.no = _copia(p.k)
-			p.no.position = Vector3(p.x, _y_peca(p), p.z)
-			p.no.rotation.y = p.r * PI / 2.0
-			var pil = p.no.get_node_or_null("pilares")
-			if pil: # dois pilares no mesmo canto: cada giro um tiquinho maior, para um cobrir o outro sem piscar
-				pil.scale = Vector3(1.0 + 0.012 * p.r, 1.0 + 0.003 * p.r, 1.0 + 0.012 * p.r)
-			L.raiz.add_child(p.no)
+	if mudou_pecas:
+		L._cx_pecas = _caixa_pecas(L.pecas) # (mundo por pedaços, parte 8: de onde o terreno é visto)
+	if not L.has("vivo"): # terreno novo: perto da câmera nasce com as peças, longe só os dados (acordam em olhar_lotes)
+		L.vivo = not pedacos_lotes or _dist_lote(L, _pos_olhar()) < LOTE_CRIA
+	if L.vivo:
+		for k in novas:
+			_por_no(novas[k], L)
 	L.bn = ev.get("bn") if ev.get("bn") is Dictionary else {} # nomes dos baús (André 2026-11-27)
 	_rotulos_bau(L)
 	var fogos = ev.get("fogo", {}) # fornalhas que trabalham: id -> ms (relógio do servidor) até quando
@@ -3679,6 +3819,7 @@ func _process_parte(dt: float) -> void:
 	if m.heroi == null or m.hud == null:
 		return
 	_pede_aos_poucos(dt)
+	passo_lotes(_pos_olhar(), dt)
 	_fogo_t -= dt
 	if _fogo_t <= 0.0:
 		_fogo_t = 0.5

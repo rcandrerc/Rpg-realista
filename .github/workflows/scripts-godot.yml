@@ -90,6 +90,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/mata_perto.gd > /tmp/mata.log 2>&1 && ok=1 || ok=0
           grep -E "^(MATA_PERTO|FALHOU|  FALTA)" /tmp/mata.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/mata.log; exit 1; }
+      - name: Peças dos terrenos e bases só perto da câmera (nenhuma faltando; acordada igual à de antes; cópia = modelo)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lotes_perto.gd > /tmp/lotes.log 2>&1 && ok=1 || ok=0
+          grep -E "^(LOTES_PERTO|FALHOU|  )" /tmp/lotes.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/lotes.log; exit 1; }
       - name: Guardas de malha prontas (versão confere com o desenho; cais, armazéns e minas da guarda iguais aos montados)
         run: |
           node ferramentas/testes/guarda-chao.mjs
