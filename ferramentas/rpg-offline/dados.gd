@@ -78,6 +78,7 @@ const NOVIDADES := [
 		"Duas metas novas: achar prata e achar ouro.",
 		"Para sair de um buraco fundo, mire nos seus pés e ponha bloco: a Yukmei sobe nele.",
 		"Bicho amigo: três carinhos e use Chamar, ele segue você. Use Deixar aqui para ele morar onde quiser, como num curral.",
+		"Porteira de madeira (nível 3): abre e fecha pelo botão de ação, boa para o curral.",
 		"Tarefas do dia (Menu): três pedidos que trocam todo dia, com ouro, experiência e poção; os três juntos dão uma ametista.",
 		"A galinha bota ovo e a vaca dá leite: chegue perto e use o botão de ação. Na fogueira saem Omelete de Ervas e Mingau de Leite.",
 	]],

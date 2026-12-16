@@ -1068,8 +1068,9 @@ func interacao() -> Dictionary:
 				return {"tipo": "livre", "texto": "Dormir até de manhã", "verbo": "Dormir", "icone": "cura", "cama": e}
 			return {"tipo": "livre", "texto": "Sua cama: você renasce aqui", "verbo": "Deitar", "icone": "cura", "cama": e}
 	for p in pecas.pecas:
-		if p.tipo == "porta" and (p.no as Node3D).position.distance_to(h) < 2.6:
-			return {"tipo": "livre", "texto": "Fechar a porta" if p.aberta else "Abrir a porta", "verbo": "Porta", "icone": "", "porta": p}
+		if (p.tipo == "porta" or p.tipo == "porteira") and (p.no as Node3D).position.distance_to(h) < 2.6:
+			var qual_p := "porteira" if p.tipo == "porteira" else "porta"
+			return {"tipo": "livre", "texto": ("Fechar a " if p.aberta else "Abrir a ") + qual_p, "verbo": "Fechar" if p.aberta else "Abrir", "icone": "", "porta": p}
 	var ag := _agua_na_frente()
 	if ag > 0.0:
 		return {"tipo": "livre", "texto": "Pescar", "verbo": "Pescar", "icone": "lambari", "pescar": ag}

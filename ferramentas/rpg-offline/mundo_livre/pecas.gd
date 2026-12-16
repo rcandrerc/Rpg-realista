@@ -30,6 +30,7 @@ const TIPOS := {
 	"arco": ["Arco de pedra", "ponte"],
 	"mureta": ["Mureta de pedra", "ponte"],
 	"cerca": ["Corrimão de madeira", "ponte"],
+	"porteira": ["Porteira de madeira", "ponte"],
 	"rampa": ["Rampa de tábuas", "ponte"],
 	"tocha": ["Tocha", "ponte"],
 }
@@ -348,6 +349,10 @@ func malha(tipo: String) -> ArrayMesh:
 				_caixa(sts, "madeira", Vector3(x, 0.55, 0), Vector3(0.12, 1.1, 0.12), 0.03)
 			_caixa(sts, "madeira", Vector3(0, 1.02, 0), Vector3(G + 0.04, 0.1, 0.1), 0.03)
 			_caixa(sts, "madeira", Vector3(0, 0.55, 0), Vector3(G - 0.1, 0.08, 0.07), 0.02)
+		"porteira": # só os dois mourões; a folha que abre é montada em colocar()
+			for x in [-0.95, 0.95]:
+				_caixa(sts, "madeira", Vector3(x, 0.6, 0), Vector3(0.16, 1.2, 0.16), 0.03)
+				_caixa(sts, "escura", Vector3(x, 1.22, 0), Vector3(0.2, 0.06, 0.2), 0.02)
 		"rampa":
 			var ang3 := atan2(1.3, 2.6)
 			var lado3 := sqrt(1.3 * 1.3 + 2.6 * 2.6)
@@ -438,6 +443,22 @@ func malha_folha() -> ArrayMesh:
 	malhas["_folha"] = m
 	return m
 
+# folha da porteira (dobradiça em x = 0): duas tábuas, montantes e a diagonal
+func malha_folha_porteira() -> ArrayMesh:
+	if malhas.has("_folha_porteira"):
+		return malhas["_folha_porteira"]
+	var sts := {}
+	var w := 1.74
+	for y in [0.32, 0.92]:
+		_caixa(sts, "madeira", Vector3(w * 0.5, y, 0), Vector3(w, 0.12, 0.07), 0.02)
+	for x in [0.05, w - 0.05]:
+		_caixa(sts, "madeira", Vector3(x, 0.62, 0), Vector3(0.1, 0.84, 0.07), 0.02)
+	var ang := atan2(0.6, w - 0.1)
+	_caixa(sts, "madeira", Vector3(w * 0.5, 0.62, 0.0), Vector3(sqrt(0.36 + (w - 0.1) * (w - 0.1)), 0.09, 0.06), 0.02, Basis(Vector3.BACK, ang))
+	var m := _fechar(sts)
+	malhas["_folha_porteira"] = m
+	return m
+
 func forma(tipo: String) -> Shape3D:
 	if not formas.has(tipo):
 		formas[tipo] = malha(tipo).create_trimesh_shape()
@@ -463,10 +484,10 @@ func encaixes(tipo: String) -> Array:
 			for sx in [-1.0, 1.0]:
 				for sz in [-1.0, 1.0]:
 					l.append([Vector3(sx * g, 0.0, sz * g), "canto", Vector3.ZERO])
-		"parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela", "mureta", "cerca", "arco":
+		"parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela", "mureta", "cerca", "porteira", "arco":
 			var w := g * (2.0 if tipo == "arco" else 1.0)
 			var alto := H
-			if tipo == "mureta" or tipo == "cerca":
+			if tipo == "mureta" or tipo == "cerca" or tipo == "porteira":
 				alto = 1.0
 			elif tipo == "arco":
 				alto = H + 0.6
@@ -526,20 +547,21 @@ func colocar(tipo: String, pos: Vector3, giro: float, aberta := false) -> Dictio
 	add_child(no)
 	var p := {"tipo": tipo, "no": no, "corpo": corpo, "giro": giro, "aberta": aberta}
 	corpo.set_meta("peca", p)
-	if tipo == "porta":
+	if tipo == "porta" or tipo == "porteira":
+		var pt := tipo == "porteira"
 		var dob := Node3D.new()
 		dob.name = "Dobradica"
-		dob.position = Vector3(-0.5, 0.02, 0)
+		dob.position = Vector3(-0.87, 0.0, 0) if pt else Vector3(-0.5, 0.02, 0)
 		no.add_child(dob)
 		var fm := MeshInstance3D.new()
-		fm.mesh = malha_folha()
+		fm.mesh = malha_folha_porteira() if pt else malha_folha()
 		dob.add_child(fm)
 		var fc := StaticBody3D.new()
 		var fs := CollisionShape3D.new()
 		var bx := BoxShape3D.new()
-		bx.size = Vector3(0.98, 2.06, 0.08)
+		bx.size = Vector3(1.74, 0.9, 0.1) if pt else Vector3(0.98, 2.06, 0.08)
 		fs.shape = bx
-		fs.position = Vector3(0.5, 1.03, 0)
+		fs.position = Vector3(0.87, 0.6, 0) if pt else Vector3(0.5, 1.03, 0)
 		fc.add_child(fs)
 		fc.set_meta("peca", p)
 		dob.add_child(fc)
@@ -566,7 +588,7 @@ func _porta(p: Dictionary, aberta: bool, animar := true) -> void:
 		p.dob.rotation.y = alvo
 
 func alternar_porta(p: Dictionary) -> void:
-	if p.tipo == "porta":
+	if p.tipo == "porta" or p.tipo == "porteira":
 		_porta(p, not p.aberta)
 
 func tirar(p: Dictionary) -> void:

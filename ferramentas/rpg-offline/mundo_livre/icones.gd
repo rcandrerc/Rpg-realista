@@ -133,6 +133,11 @@ func _montar(id: String, tipo: String) -> Node3D:
 			n.add_child(mi)
 			if id == "porta" or id == "janela":
 				mi.rotation_degrees.y = 0
+			if id == "porteira":
+				var fl := MeshInstance3D.new()
+				fl.mesh = pecas.malha_folha_porteira()
+				fl.position = Vector3(-0.87, 0, 0)
+				n.add_child(fl)
 		"item":
 			match id:
 				"terra":

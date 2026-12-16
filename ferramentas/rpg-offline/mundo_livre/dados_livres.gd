@@ -58,6 +58,7 @@ const CUSTO := {
 	"arco": {"pedra": 8},
 	"mureta": {"pedra": 2},
 	"cerca": {"madeira": 1},
+	"porteira": {"madeira": 3},
 	"rampa": {"madeira": 2},
 	"tocha": {"madeira": 1, "palha": 1},
 }
@@ -89,7 +90,7 @@ static func texto_custo(custo: Dictionary) -> String:
 # e RPG). Nível da Yukmei que libera cada peça e cada estação.
 const NIVEL_PECA := {
 	"piso": 1, "parede_madeira": 1, "pilar": 1, "viga": 1, "cerca": 1, "tocha": 2, "escada": 3, "rampa": 4,
-	"porta": 4, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
+	"porta": 4, "porteira": 3, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
 	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3, "forno": 5,
