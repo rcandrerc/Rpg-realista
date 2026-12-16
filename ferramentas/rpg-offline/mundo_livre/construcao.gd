@@ -1272,6 +1272,28 @@ func _acordar(e: Dictionary) -> void:
 	_contar("noites")
 	salvar()
 
+# subiu de nível (monstro, meta, colheita...): avisa o que abriu para construir
+var _nivel_visto := -1
+func _ver_nivel() -> void:
+	var nv := int(E.s.nivel)
+	if _nivel_visto < 0:
+		_nivel_visto = nv
+		return
+	if nv <= _nivel_visto:
+		_nivel_visto = nv
+		return
+	var novos := []
+	for t in pecas.TIPOS.keys() + DL.ESTACOES.keys():
+		var n := DL.nivel_de(t)
+		if n > _nivel_visto and n <= nv:
+			novos.append(nome_peca(t))
+	_nivel_visto = nv
+	if novos.is_empty():
+		return
+	E.aviso("Abriu para construir: " + ", ".join(novos), Color(1.0, 0.85, 0.4))
+	jogo.hud.faixa("NOVO PARA CONSTRUIR", ", ".join(novos), Color(1.0, 0.85, 0.4))
+	jogo.som("moedas", 1.3)
+
 # primeira vez dentro de uma caverna: festa e dica do minério
 func _ver_caverna() -> void:
 	if int(contas.get("cavernas", 0)) > 0 or jogo.heroi == null:
@@ -1572,6 +1594,7 @@ func _process(dt: float) -> void:
 		_crescer_t = 0.0
 		_crescer()
 		_ver_caverna()
+		_ver_nivel()
 	for e in estacoes_postas:
 		if e.tipo == "fogueira" and is_instance_valid(e.no):
 			var luz = e.no.get_node_or_null("Luz")
@@ -1704,6 +1727,24 @@ func _mostrar_mira(it: String) -> void:
 			if mira.has("lugar"):
 				contorno_por.visible = true
 				contorno_por.global_position = Vector3(mira.lugar) + O
+				# cubo transparente onde o bloco novo vai ficar, e o bloco mirado de leve: dá para ver em qual face encosta
+				if _fantasma_tipo != "_bloco":
+					if fantasma:
+						fantasma.queue_free()
+					fantasma = MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = Vector3.ONE * 0.98
+					fantasma.mesh = bm
+					fantasma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mapa.add_child(fantasma)
+					_fantasma_tipo = "_bloco"
+				fantasma.visible = true
+				fantasma.global_position = Vector3(mira.lugar) + O
+				fantasma.rotation = Vector3.ZERO
+				fantasma.material_override = mat_ok if int(inv.get(it.substr(6), 0)) > 0 else mat_nao
+				if mira.has("bloco"):
+					contorno.visible = true
+					contorno.global_position = Vector3(mira.bloco) + O
 		"pa":
 			var modo: String = DL.MODOS_PA[modo_pa][0]
 			if modo == "aplainar":

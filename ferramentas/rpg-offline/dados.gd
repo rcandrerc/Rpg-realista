@@ -81,7 +81,8 @@ const NOVIDADES := [
 		"Cama (nível 3): de noite dá para dormir até de manhã com a vida cheia, e é do lado dela que você renasce.",
 		"A ilha agora tem chuva, noite que rende mais experiência, Lua de Sangue, hordas de monstros e o monstro dourado, como nos mundos de antes.",
 		"Metas novas no painel do construtor: acender fogueira, dormir na cama, pescar, plantar muda e colher canteiro.",
-		"A janela Construir agora mostra as peças na ordem do nível em que abrem."]],
+		"A janela Construir agora mostra as peças na ordem do nível em que abrem, e ao subir de nível aparece o que abriu para construir.",
+		"Com bloco na mão, um cubo verde mostra onde o bloco novo vai ficar, e o bloco mirado fica marcado."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [
 		"O Crônicas virou um jogo de sobrevivência numa ilha só: começa e continua nas Terras Livres. A vila, os outros mundos, a loja e as masmorras saíram. Nível, experiência, skills, equipamentos e as recompensas diárias continuam.",
 		"Construções liberadas por nível: piso, parede e cerca desde o começo; porta no 4, telhado no 5, ponte no 8, parede de pedra no 12, arco de ponte no 18.",
