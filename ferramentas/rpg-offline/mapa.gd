@@ -3199,7 +3199,7 @@ func arvore_livre(qual: String, pos: Vector3, giro: float, esc: float, i: int) -
 	corpo.add_child(cs)
 	no.add_child(corpo)
 	corpo.set_meta("arvore", i)
-	var a := {"no": no, "i": i, "arbusto": arbusto, "tipo": "arbusto" if arbusto else "arvore"}
+	var a := {"no": no, "i": i, "arbusto": arbusto, "tipo": "arbusto" if arbusto else "arvore", "qual": qual}
 	arvores_livres.append(a)
 	return a
 

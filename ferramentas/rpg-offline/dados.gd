@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (7): o fundo da ilha", [
+		"Cavando reto para baixo até o fundo da ilha aparece prata (pintas brancas) e, no fundo de tudo, ouro (pintas douradas).",
+		"A bancada agora faz picareta, pá e machado de prata e de ouro, ainda mais rápidos que os de ferro.",
+		"Pinheiro dá Tora de Pinho em vez de carvalho.",
+		"Duas metas novas: achar prata e achar ouro.",
+	]],
 	["Novidades de 16 de dezembro (6): sobreviver na ilha", [
 		"O morro de pedra a nordeste agora tem cavernas: duas bocas na encosta levam a túneis com minério nas paredes.",
 		"O minério agora aparece na pedra antes de quebrar: pintas laranja são cobre, bege é ferro (mais fundo), roxo é ametista (bem fundo) e verde é fragmento.",

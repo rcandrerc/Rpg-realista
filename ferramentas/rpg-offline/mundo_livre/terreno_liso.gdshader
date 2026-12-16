@@ -35,7 +35,7 @@ vec3 tri(sampler2D t, vec3 p, vec3 w) {
 	return texture(t, p.zy).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, p.xy).rgb * w.z;
 }
 
-// mesma conta de construcao.gd (minerio_de): 0 nada, 1 cobre, 2 ferro, 3 ametista, 4 fragmento
+// mesma conta de construcao.gd (minerio_de): 0 nada, 1 cobre, 2 ferro, 3 ametista, 4 fragmento, 5 prata, 6 ouro
 int minerio(ivec3 b) {
 	uint h = (uint(b.x) * 73856093u) ^ (uint(b.y) * 19349663u) ^ (uint(b.z) * 83492791u);
 	h ^= h >> 13u;
@@ -46,6 +46,8 @@ int minerio(ivec3 b) {
 	if (v < 0.19 && b.y <= 10) return 2;
 	if (v < 0.205 && b.y <= 7) return 3;
 	if (v < 0.22) return 4;
+	if (v < 0.235 && b.y <= 6) return 5;
+	if (v < 0.245 && b.y <= 3) return 6;
 	return 0;
 }
 
@@ -77,10 +79,10 @@ void fragment() {
 			float aceso = step(0.6, n);
 			float pinta = aceso * (1.0 - smoothstep(raio - 0.07, raio, d));
 			float borda = aceso * smoothstep(raio - 0.07, raio, d) * (1.0 - smoothstep(raio, raio + 0.07, d));
-			vec3 cm = q == 1 ? vec3(0.98, 0.48, 0.16) : q == 2 ? vec3(0.9, 0.7, 0.55) : q == 3 ? vec3(0.7, 0.3, 1.0) : vec3(0.45, 0.85, 0.7);
+			vec3 cm = q == 1 ? vec3(0.98, 0.48, 0.16) : q == 2 ? vec3(0.9, 0.7, 0.55) : q == 3 ? vec3(0.7, 0.3, 1.0) : q == 5 ? vec3(0.92, 0.95, 1.0) : q == 6 ? vec3(1.0, 0.78, 0.2) : vec3(0.45, 0.85, 0.7);
 			cor = mix(cor, cor * 0.35, borda * m.r);
 			cor = mix(cor, cm * (0.8 + 0.3 * fract(n * 3.7)), pinta * m.r);
-			brilho = pinta * m.r * (q == 3 ? 0.6 : q == 4 ? 0.25 : 0.1);
+			brilho = pinta * m.r * (q == 3 ? 0.6 : q == 6 ? 0.7 : q == 5 ? 0.45 : q == 4 ? 0.25 : 0.1);
 		}
 	}
 	float dm = distance(wpos, mira);

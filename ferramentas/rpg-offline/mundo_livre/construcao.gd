@@ -47,8 +47,10 @@ const METAS := [
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
 	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas (nível 8) ou Arco de ponte", 100, 8],
 	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
+	["prata", "Ache prata no fundo da ilha", "pratas", 1, "Cave reto para baixo com a picareta: a prata brilha bem no fundo", 150, 10],
+	["ouro", "Ache ouro", "ouros", 1, "O ouro só aparece no fundo de tudo, embaixo da prata", 200, 12],
 	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
-	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (e depois de ferro)", 200, 12],
+	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (depois ferro, prata e ouro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
 ]
 const TESOUROS := 6
@@ -712,6 +714,11 @@ static func minerio_de(b: Vector3i) -> String:
 		return "gema_ametista_1"
 	if v < 0.22:
 		return "frag_0"
+	# fundo da ilha (cave com a picareta bem para baixo): prata e, mais rara, ouro
+	if v < 0.235 and b.y <= 6:
+		return "minerio_prata"
+	if v < 0.245 and b.y <= 3:
+		return "minerio_ouro"
 	return ""
 
 func _minerio(b: Vector3i) -> void:
@@ -724,6 +731,10 @@ func _minerio(b: Vector3i) -> void:
 	jogo._particulas(Vector3(b) + mapa.LIVRE_O, Color(1, 0.85, 0.35), 16, 3.5, 0.7, 0.12)
 	jogo.som("moedas", 1.2)
 	_contar("minerios")
+	if id == "minerio_prata" or id == "minerio_ouro":
+		_contar("pratas")
+	if id == "minerio_ouro":
+		_contar("ouros")
 
 func _tesouros(achados: Array) -> void:
 	var r := RandomNumberGenerator.new()
@@ -1052,7 +1063,8 @@ func _colheu(a: Dictionary) -> void:
 	else:
 		if randf() < 0.45:
 			r["muda"] = 1
-		_mochila("madeira_carvalho", 1, p + Vector3(0, 1.1, 0))
+		# pinheiro dá tora de pinho; as outras, de carvalho
+		_mochila("madeira_pinho" if String(a.get("qual", "")).begins_with("Pine") else "madeira_carvalho", 1, p + Vector3(0, 1.1, 0))
 		_contar("arvores")
 	_dar(r, p)
 	_tirar_arvore(a)

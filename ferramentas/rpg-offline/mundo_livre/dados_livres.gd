@@ -138,7 +138,7 @@ const CUSTO_ESTACAO := {
 	"carrinho": {"madeira": 6}, "barraca": {"madeira": 8, "palha": 4},
 }
 # ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
-const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5]]
+const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5], ["de prata", "barra_prata", 4, 0.38], ["de ouro", "barra_ouro", 5, 0.28]]
 
 static func nivel_de(tipo: String) -> int:
 	return int(NIVEL_PECA.get(tipo, 1))
