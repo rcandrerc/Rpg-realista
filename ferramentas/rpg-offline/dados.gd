@@ -89,6 +89,7 @@ const NOVIDADES := [
 		"Metas novas: fazer uma ferramenta de cobre e melhorar as 3 ferramentas.",
 		"As duas cavernas do morro levam a um salão no fundo, onde mora a Guardiã da Caverna, uma aranha gigante. Derrotar dá ouro, ametista e ferro, e ela volta mais forte.",
 		"No fundo da caverna fica escuro e a Yukmei acende uma lanterna. As pintas roxas e verdes do minério brilham no escuro.",
+		"Enfeites para decorar a ilha no Construir: caixote, barril, banco, lampião de parede (acende), estandarte, boneco de treino, suporte de armas, carrinho e barraca de feira.",
 		"A câmera agora para antes da parede: dentro da caverna, de buraco e de casa ela não entra mais na pedra.",
 		"O Guia do jogo começa pela ilha: barra, botão de ação, estações, minério, comida, tesouros e noite."]],
 	["Novidades de 16 de dezembro (5): o jogo agora é a ilha", [

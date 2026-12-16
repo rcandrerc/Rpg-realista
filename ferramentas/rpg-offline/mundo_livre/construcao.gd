@@ -1123,6 +1123,13 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		mapa.add_child(no)
 	else:
 		no = mapa.por(String(info[1]), pos, giro, float(info[2]))
+	if t == "lampiao": # luz quente (de dia quase não aparece)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.72, 0.4)
+		luz.light_energy = 1.4
+		luz.omni_range = 7.0
+		luz.position = Vector3(0, 0.6, 0.15)
+		no.add_child(luz)
 	var corpo := StaticBody3D.new()
 	if t == "muda": # não segura ninguém, mas a mira acha (como o arbusto)
 		corpo.collision_layer = 2
@@ -2055,7 +2062,7 @@ func abrir_construir(peca_slot := -1) -> void:
 	for k in todos.size():
 		ordem[todos[k]] = k
 	todos.sort_custom(func(a, b): return DL.nivel_de(a) * 100 + ordem[a] < DL.nivel_de(b) * 100 + ordem[b])
-	var col := 9
+	var col := 9 if todos.size() <= 36 else 10
 	var linhas := int(ceil(todos.size() / float(col)))
 	var esp := 7.0
 	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col

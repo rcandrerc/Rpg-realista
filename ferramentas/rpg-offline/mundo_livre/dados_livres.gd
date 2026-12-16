@@ -93,6 +93,7 @@ const NIVEL_PECA := {
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
 	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3, "forno": 5,
+	"caixote": 1, "barril": 2, "banco": 2, "lampiao": 3, "estandarte": 4, "boneco": 5, "suporte_armas": 6, "carrinho": 7, "barraca": 9,
 }
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
@@ -105,6 +106,16 @@ const ESTACOES := {
 	"muda": ["Muda", "res://modelos/natureza/CommonTree_1.gltf", 0.16, Vector3(0.3, 0.45, 0.3), "vira árvore em 4 minutos"],
 	"canteiro": ["Canteiro", "", 1.0, Vector3(0.95, 0.18, 0.65), "planta semente e colhe ervas"],
 	"forno": ["Forno", "", 1.0, Vector3(0.6, 0.7, 0.6), "funde minério em barra (cobre, ferro) antes da forja"],
+	# enfeites para decorar a ilha (André 2026-12-16: "a gente vai explorando e decorando o mapa"); modelos Quaternius CC0
+	"caixote": ["Caixote", "res://modelos/props/Crate_Wooden.gltf", 1.0, Vector3(0.45, 0.45, 0.45), "enfeite"],
+	"barril": ["Barril", "res://modelos/props/Barrel.gltf", 1.0, Vector3(0.4, 0.55, 0.4), "enfeite"],
+	"banco": ["Banco", "res://modelos/props/Bench.gltf", 1.0, Vector3(0.8, 0.3, 0.3), "enfeite"],
+	"lampiao": ["Lampião de parede", "res://modelos/props/Lantern_Wall.gltf", 1.2, Vector3(0.25, 0.4, 0.25), "luz quente à noite"],
+	"estandarte": ["Estandarte", "res://modelos/props/Banner_1.gltf", 1.0, Vector3(0.4, 1.2, 0.2), "enfeite"],
+	"boneco": ["Boneco de treino", "res://modelos/props/Dummy.gltf", 1.0, Vector3(0.35, 0.9, 0.35), "enfeite"],
+	"suporte_armas": ["Suporte de armas", "res://modelos/props/WeaponStand.gltf", 1.0, Vector3(0.7, 0.8, 0.3), "enfeite"],
+	"carrinho": ["Carrinho", "res://modelos/props/Stall_Cart_Empty.gltf", 1.0, Vector3(1.0, 0.7, 0.7), "enfeite"],
+	"barraca": ["Barraca de feira", "res://modelos/props/Stall_Empty.gltf", 1.0, Vector3(1.3, 1.2, 0.9), "enfeite"],
 	"cama": ["Cama", "", 1.0, Vector3(0.55, 0.28, 1.05), "dorme a noite toda e é onde você renasce"],
 }
 # estações que o botão de ação usa como as do jogo (abre a janela delas); muda e canteiro têm botão próprio
@@ -122,6 +133,9 @@ const CUSTO_ESTACAO := {
 	"canteiro": {"terra": 4, "madeira": 2},
 	"cama": {"madeira": 6, "palha": 4},
 	"forno": {"pedra": 10, "terra": 3},
+	"caixote": {"madeira": 2}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
+	"estandarte": {"madeira": 2, "palha": 2}, "boneco": {"madeira": 3, "palha": 2}, "suporte_armas": {"madeira": 4},
+	"carrinho": {"madeira": 6}, "barraca": {"madeira": 8, "palha": 4},
 }
 # ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
 const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5]]
