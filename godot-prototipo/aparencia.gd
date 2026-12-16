@@ -30,7 +30,7 @@ vec3 tingir_cor(vec3 s) {
 		// só a pele: as linhas do desenho (boca, nariz, olhos), bem mais escuras que a pele, ficam como estão
 		r = mix(s, r, smoothstep(0.35, 0.7, l));
 	} else if (tinta_olho > 0.5) {
-		// íris (André 2026-12-16: "pinto de azul e alguns olhos ficam destruídos"): a pupila e o anel escuros ficam
+		// íris (André 2026-12-16: pintado de azul, alguns olhos ficavam destruídos): a pupila e o anel escuros ficam
 		// escuros (sem o piso de 0,32) e os reflexos brancos pintados na íris do VRoid continuam brancos
 		r = min(vec3(1.0), tinta_cor * min(l, 1.6) * 0.9);
 		float la = dot(s, vec3(0.3, 0.59, 0.11));
