@@ -2228,6 +2228,21 @@
    4,
    5
   ],
+  "lores": {
+   "ruiva": [
+    "sombrio",
+    "branco",
+    "gotico",
+    "victoria",
+    "vita",
+    "vivi",
+    "shino"
+   ],
+   "cabelo_m": [
+    "moletom",
+    "fumiriya"
+   ]
+  },
   "corposAntigos": {
    "yukmei": "ruiva",
    "shibu": "ruiva",

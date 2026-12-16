@@ -1391,6 +1391,9 @@ export const CRIADOR = {
   // formato do rosto (queixo, mandíbula, bochechas; godot rosto_formas.gd, rostos/formas.json, formas-rosto.py,
   // André 2026-12-15): vale em qualquer rosto, de moça e de rapaz; o corpo não muda. null = o do próprio rosto.
   forma: [1, 2, 3, 4, 5], // 5 formatos (forma-f1..f5 do VRoid Studio, com o dobro da força)
+  // roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd; André 2026-12-16): só visual, por cima
+  // da armadura (corpo, pernas e pés dela somem). Depois vira item de drop; por enquanto escolhe na Aparência para testar.
+  lores: { ruiva: ['sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'], cabelo_m: ['moletom', 'fumiriya'] },
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot
@@ -1408,6 +1411,7 @@ export function aparenciaValida(a) {
   r.penteado = Object.values(CRIADOR.penteados).some((l) => l.includes(a.penteado)) ? a.penteado : null;
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
   for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
+  r.lore = Object.values(CRIADOR.lores).some((l) => l.includes(a.lore)) ? a.lore : null; // roupa de Lore (lore.gd)
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
   r.traje = ['roupao', 'patrulha', 'patrulheiro2', 'roupao2'].includes(a.traje) ? a.traje : null;
   // 'patrulheiro2' / 'roupao2' = peças da thread de arte (equip2.gd), para o André comparar com a v5

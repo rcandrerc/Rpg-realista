@@ -2566,6 +2566,9 @@ export class Simulacao {
       // mostrar ou esconder o capacete no corpo (fica gravado na conta; o bônus da peça continua).
       // 2026-11-07: o merge do reforço tinha engolido este ramo (o capacete escondido voltava a aparecer)
       p.semCapacete = m.mostrar === false;
+    } else if (m.acao === 'lore') {
+      // mostrar ou esconder a roupa de Lore (André 2026-12-16, como o capacete): a escolha fica, só some do corpo
+      p.semLore = m.mostrar === false;
     } else if (m.acao === 'titulo') {
       // títulos (André 2026-11-12): usar um título ganho (id) ou tirar ('' ou null); o bônus vale só enquanto está em uso
       const id = typeof m.id === 'string' ? m.id : '';
@@ -6116,7 +6119,8 @@ export class Simulacao {
         const o = { id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(((j.ry % TAU) + TAU) % TAU), vida: Math.round(j.vida), vidaMax: j.vidaMax,
           morto: j.morto, anim: j.anim, acao: j.acao, acaoSeq: j.acaoSeq, nome: j.nome, criando: !!j.criando, mana: Math.round(j.mana), manaMax: j.manaMax, nivel: j.prog.nivel, sta: Math.round(j.sta), staMax: j.staMax, coleta: j.coleta?.no || null,
           roupa: roupa(j.prog.equip), // o que aparece no corpo para os outros: "peitoral3,capa1"
-          semCapacete: !!j.prog.semCapacete }; // capacete escondido pelo dono: os outros também não veem
+          semCapacete: !!j.prog.semCapacete, // capacete escondido pelo dono: os outros também não veem
+          semLore: !!j.prog.semLore }; // roupa de Lore escondida pelo dono (godot lore.gd)
         if (j.roupaFixa) o.roupa = roupa(j.roupaFixa); // a Cecília: aparência fixa do look B (as peças de verdade são outras)
         if (j.espia && this.jogadores.get(j.espia)) o.espia = j.espia; // "Ver" o recruta (shared/cla.js): a visão do servidor fica em volta dele
         o.tit = j.prog.tit?.uso || null; // título em uso (aparece em cima da cabeça para todos)

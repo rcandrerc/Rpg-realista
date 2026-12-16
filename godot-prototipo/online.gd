@@ -883,12 +883,15 @@ func outro(j: Dictionary) -> void:
 		ap_txt = JSON.stringify(ap_d)
 		o.ap_txt_de = ap_d
 		o.ap_txt = ap_txt
+	if j.get("semLore", false) == true: # roupa de Lore escondida pelo dono (lore.gd): veste de novo quando muda
+		ap_txt += "|semLore"
 	if ap_txt != o.ap and not recem and _pesados_foto < PESADOS_POR_FOTO: # cores, altura e rosto que o jogador escolheu no criador
 		_pesados_foto += 1
 		o.ap = ap_txt
 		# sem esperar o penteado de outro modelo carregar (era a travada de ~1 s da Cecília, 2026-11-13): _detalhe_outros põe
 		# quando chegar
 		var ta := Time.get_ticks_usec()
+		o.no.set_meta("sem_lore", j.get("semLore", false) == true) # o dono escondeu a roupa de Lore (lore.gd)
 		Aparencia.aplicar(o.no, Aparencia.valida(j.get("aparencia"), m.P.dados.criador), false)
 		_marca("o:aparencia", ta)
 	if str(j.get("nome", "")) != "":
@@ -2019,7 +2022,7 @@ func _detalhe_outros(dt: float) -> void:
 	for id in outros: # penteado que estava carregando no fundo (Penteado.aplicar sem esperar): põe agora, um por vez
 		var oe: Dictionary = outros[id]
 		if is_instance_valid(oe.no) and oe.no.has_meta("penteado_espera") and Penteado.pronto(str(oe.no.get_meta("penteado_espera"))):
-			Aparencia.aplicar(oe.no, Aparencia.valida(JSON.parse_string(str(oe.ap)), m.P.dados.criador), false)
+			Aparencia.aplicar(oe.no, Aparencia.valida(JSON.parse_string(str(oe.ap).trim_suffix("|semLore")), m.P.dados.criador), false)
 			break
 	td = _marca("on:penteado", td)
 	var lista := []

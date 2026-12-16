@@ -110,6 +110,7 @@ func definir(p: Dictionary) -> void:
 		prog.mochila[i] = item_int(prog.mochila[i])
 	prog.ouro = int(prog.get("ouro", 0))
 	prog.semCapacete = prog.get("semCapacete", false) == true
+	prog.semLore = prog.get("semLore", false) == true
 	if not (prog.get("equip") is Dictionary):
 		prog.equip = {}
 	for l in dados.lugares:
