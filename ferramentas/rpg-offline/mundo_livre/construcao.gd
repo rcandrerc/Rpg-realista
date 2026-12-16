@@ -2090,13 +2090,13 @@ func abrir_construir(peca_slot := -1) -> void:
 		if travada:
 			ic.modulate = Color(0.35, 0.33, 0.3)
 		b.add_child(ic)
-		var nm := _rotulo(nome_peca(t), 15, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
+		var nm := _rotulo(nome_peca(t), 15 if col < 10 else 13, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		nm.position = Vector2(2, alt - 44)
 		nm.size = Vector2(larg - 4, 22)
 		b.add_child(nm)
-		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 13, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
+		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 13 if col < 10 else 11, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.clip_text = true
 		c.position = Vector2(2, alt - 23)
