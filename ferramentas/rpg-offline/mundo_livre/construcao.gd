@@ -44,6 +44,7 @@ const METAS := [
 	["minerio", "Ache 3 minérios", "minerios", 3, "Pintas coloridas na pedra são minério", 80, 6],
 	["ovos", "Pegue 3 ovos ou leite", "ovos", 3, "Chegue perto da galinha ou da vaca e use o botão de ação", 60, 4],
 	["amigo", "Faça amizade com um bicho", "amigos", 1, "Três carinhos e depois Chamar: ele segue você até onde quiser", 60, 4],
+	["cavalo", "Dome o cavalo selvagem", "cavalos", 1, "Ele pasta na ilha: três carinhos e Domar (nível 5)", 120, 6],
 	["canteiro", "Colha um canteiro de ervas", "colheitas", 1, "Construir: Canteiro (nível 4) e plante a semente do arbusto", 80, 6],
 	["ferramenta", "Faça uma ferramenta de cobre", "ferramentas", 1, "Forno (nível 5): 2 barras de cobre. Depois a Bancada", 120, 8],
 	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
@@ -57,6 +58,7 @@ const METAS := [
 ]
 const TESOUROS := 6
 const AMIZADE := 3 # carinhos até o bicho virar amigo e poder segui-la
+const NIVEL_DOMAR := 5 # cavalo selvagem: domar a partir deste nível
 # tarefas do dia: 3 pedidos pequenos que trocam todo dia [conta, texto, mínimo, máximo, nível, figura de res://icones]
 const TAREFAS := [
 	["arvores", "Corte %d árvores", 3, 6, 1, "lenha"],
@@ -1118,7 +1120,13 @@ func interacao() -> Dictionary:
 		return {"tipo": "livre", "texto": "Colher arbusto" if a.arbusto else "Cortar árvore", "verbo": "Colher" if a.arbusto else "Cortar", "icone": "semente" if a.arbusto else "lenha", "arvore": a}
 	for an in ([bicho_perto] if bicho_perto != null else []):
 		if true:
-			var nome_a: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha"}.get(an.tipo, "o bicho")
+			var nome_a: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha", "Horse": "o cavalo"}.get(an.tipo, "o bicho")
+			if an.tipo == "Horse" and String(E.s.get("cavalo", "")) == "":
+				if int(an.get("amizade", 0)) >= AMIZADE:
+					if int(E.s.nivel) >= NIVEL_DOMAR:
+						return {"tipo": "livre", "texto": "Domar o cavalo selvagem", "verbo": "Domar", "icone": "cura", "bicho": an, "domar": true}
+					return {"tipo": "livre", "texto": "O cavalo confia em você. Domar abre no nível %d" % NIVEL_DOMAR, "verbo": "Carinho", "icone": "cura", "bicho": an}
+				return {"tipo": "livre", "texto": "Fazer carinho no cavalo selvagem (%d/%d)" % [int(an.get("amizade", 0)), AMIZADE], "verbo": "Carinho", "icone": "cura", "bicho": an}
 			if bool(an.get("segue", false)):
 				return {"tipo": "livre", "texto": "Deixar %s morar aqui" % nome_a, "verbo": "Deixar aqui", "icone": "semente", "bicho": an, "deixar": true}
 			if Time.get_unix_time_from_system() >= float(an.tosquia):
@@ -1197,7 +1205,24 @@ func agir(i: Dictionary) -> void:
 		jogo._virar(pb)
 		_golpe_anim()
 		var pronto: bool = Time.get_unix_time_from_system() >= float(an.tosquia)
-		var nome_a: String = {"Sheep": "A ovelha", "Cow": "A vaca", "Pig": "O porco", "Llama": "A lhama", "galinha": "A galinha"}.get(an.tipo, "O bicho")
+		var nome_a: String = {"Sheep": "A ovelha", "Cow": "A vaca", "Pig": "O porco", "Llama": "A lhama", "galinha": "A galinha", "Horse": "O cavalo"}.get(an.tipo, "O bicho")
+		if i.get("domar", false):
+			# vira a montaria dela: some do pasto e o botão do cavalo aparece
+			if not E.s.has("cavalos"):
+				E.s["cavalos"] = []
+			if not "castanho" in E.s.cavalos:
+				E.s.cavalos.append("castanho")
+			E.s["cavalo"] = "castanho"
+			mapa.animais_livres.erase(an)
+			if is_instance_valid(an.no):
+				an.no.queue_free()
+			_sujo = true
+			_contar("cavalos")
+			jogo.hud.faixa("CAVALO DOMADO!", "Toque no botão do cavalo (à direita) para montar", Color(1, 0.85, 0.45))
+			jogo._particulas(pb + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 24, 2.5, 0.9, 0.12)
+			jogo.som("nivel", 1.0)
+			E.salvar()
+			return
 		if i.get("deixar", false):
 			an.segue = false
 			an.no.seguir = null

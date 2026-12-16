@@ -3147,6 +3147,9 @@ func _bichos_livres() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7074
 	var lista := [["Sheep", 0.22], ["Sheep", 0.22], ["Sheep", 0.22], ["Cow", 0.27], ["Pig", 0.22], ["Llama", 0.26], ["galinha", 0], ["galinha", 0], ["galinha", 0], ["galinha", 0]]
+	# cavalo selvagem (o último da lista: o save dos bichos guarda pela ordem); depois de domado vira a montaria dela
+	if String(Est.s.get("cavalo", "")) == "":
+		lista.append(["Horse", 0.27])
 	var feitos := 0
 	for k in 300:
 		if feitos >= lista.size():
@@ -3167,7 +3170,8 @@ func _bichos_livres() -> void:
 		else:
 			var an := Animal.new()
 			add_child(an)
-			an.montar(cena("res://modelos/animais/%s.fbx" % bi[0]), float(bi[1]), p, self, bi[0] == "Cow")
+			var arq_a := "res://modelos/montaria/Horse.fbx" if bi[0] == "Horse" else "res://modelos/animais/%s.fbx" % bi[0]
+			an.montar(cena(arq_a), float(bi[1]), p, self, bi[0] == "Cow" or bi[0] == "Horse")
 			no = an
 		animais_livres.append({"no": no, "tipo": String(bi[0]), "tosquia": 0.0, "amizade": 0, "segue": false})
 		feitos += 1
