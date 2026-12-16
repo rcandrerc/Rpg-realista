@@ -34,6 +34,8 @@ Vive no ramo `claude/project-thread-a1ry13` (fora da main, como a pracinha).
   `mundo_livre/construcao.gd` soma a barra de 10 espaços (os toques passam pelo `hud.gd`, ids `cons_*`). Com ferramenta,
   bloco ou peça na mão o `jogo.atacar()` pergunta primeiro a `construcao.usar_mao()`; monstro perto na frente = golpe
   normal. Save `user://terras_livres.save` versão 3 (lê as anteriores; as peças antigas andam para o novo centro).
+- Metas do construtor (`construcao.gd` METAS, contas no save), minério da pedra funda (sorteio fixo por bloco, só rocha
+  natural: pôr e quebrar não rende) e 6 tesouros enterrados com brilho (`_tesouros`), prêmios na mochila e no ouro do jogo.
 - A ilha separada da primeira e da segunda rodada (`terras_livres.tscn`, `terras_livres.gd`, `tela.gd`, `jogador.gd`,
   `monstros_livres.gd`) ficou no repositório, mas o jogo não leva mais para ela.
 

@@ -3066,6 +3066,8 @@ func _voz(m: Monstro, tipo: String, chance := 1.0) -> void:
 		som("mon_dor%d" % (1 + randi() % 4), tom)
 
 func _matou(m: Monstro) -> void:
+	if construcao:
+		construcao.matou()
 	var pdv := E.poderes()
 	if pdv.has("vida"):
 		var cura: float = E.stats().hp * 0.03 * int(pdv.vida)

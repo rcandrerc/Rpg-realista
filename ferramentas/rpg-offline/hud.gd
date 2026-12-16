@@ -435,7 +435,7 @@ func _draw() -> void:
 		var cor_c := Color(1, 0.85, 0.4) if resta_c > 5.0 else Color(1, 0.35, 0.3)
 		_txt("Argola %d/%d  ·  %.1f s" % [int(jogo.corrida.i) + 1, jogo.corrida.argolas.size(), maxf(0.0, resta_c)], Vector2(0, 124), 26, cor_c, true, HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	# --- avisos ---
-	var y := 272.0
+	var y := 272.0 if jogo.construcao == null else 330.0 # Terras Livres: o quadro do construtor fica embaixo da missão
 	for av in avisos:
 		var al := clampf(av[2], 0.0, 1.0)
 		var c: Color = av[1]

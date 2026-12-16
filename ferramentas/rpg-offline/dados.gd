@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 16 de dezembro (4): Terras Livres com metas e tesouros", [
+		"Metas do construtor: 13 desafios em sequência (cavar, derrubar árvore, construir piso, paredes, telhado, porta, ponte...), cada um com o jeito de fazer embaixo e prêmio de ouro e experiência.",
+		"Pedra funda guarda minério de cobre e de ferro, ametista e fragmentos de Aurora, que vão para a Mochila do jogo.",
+		"Seis tesouros enterrados pela ilha: um brilho dourado no chão mostra onde cavar. Dentro tem ouro, experiência e um item.",
+		"Quebrar e pôr agora soltam poeira e mostram o que você pegou subindo do lugar; o contorno do bloco esquenta e treme enquanto quebra.",
+	]],
 	["Novidades de 16 de dezembro (3): Terras Livres com o jogo de sempre", [
 		"As Terras Livres agora são um lugar do jogo, como a vila e os mundos: mesmo joystick, Atacar, skills, Rolar, poção, cavalo, luta automática, mochila, missões e os monstros do jogo, com experiência e saque de verdade.",
 		"Por cima de tudo, a barra de 10 espaços: espada, picareta, pá, machado, blocos de terra, pedra e areia e três peças de construção. Toque no número para trocar.",

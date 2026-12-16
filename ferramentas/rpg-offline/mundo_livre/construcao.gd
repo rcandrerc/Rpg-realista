@@ -23,6 +23,26 @@ const ALCANCE_RAIO := 30.0
 # a barra de 10 espaços
 const BARRA := ["espada", "picareta", "pa", "machado", "bloco_terra", "bloco_pedra", "bloco_areia", "peca0", "peca1", "peca2"]
 const TOM := Color(0.86, 0.72, 0.42)
+const D = preload("res://dados.gd")
+# Metas do construtor (André 2026-12-16: "mais intuitivo, mais interativo, mais gamificado"): uma de cada vez, com o
+# jeito de fazer embaixo (servem de passo a passo para quem chega) e prêmio de ouro e experiência do jogo.
+# [id, texto, conta, quanto, dica, ouro, xp (em monstros do nível dela)]
+const METAS := [
+	["cavar", "Cave 5 blocos", "cavados", 5, "Toque na pá (3) e segure Atacar mirando o chão", 30, 2],
+	["arvore", "Derrube uma árvore", "arvores", 1, "Machado (4): segure Atacar mirando o tronco", 30, 2],
+	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): cada toque em Atacar põe um", 40, 3],
+	["piso", "Construa 4 pisos", "pisos", 4, "Espaço 8: mire o chão e toque em Atacar", 50, 3],
+	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
+	["telhado", "Cubra com 2 telhados", "telhados", 2, "Espaço 0: mire o alto das paredes", 60, 4],
+	["porta", "Ponha uma porta", "portas", 1, "Toque no espaço 9 de novo e escolha Parede com porta", 60, 4],
+	["pedra", "Quebre 10 pedras", "pedras", 10, "Picareta (2): cave fundo, lá embaixo é pedra", 70, 5],
+	["minerio", "Ache 3 minérios", "minerios", 3, "Minério e gema saem da pedra funda", 80, 6],
+	["monstro", "Derrote 5 monstros nas Terras", "monstros", 5, "Espada (1) ou qualquer coisa na mão perto deles", 80, 6],
+	["ponte", "Atravesse o rio com uma ponte", "pontes", 1, "Construir: Ponte de tábuas ou Arco de ponte", 100, 8],
+	["tesouro", "Ache um tesouro enterrado", "tesouros", 1, "Brilho dourado no chão: cave embaixo dele", 100, 8],
+	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
+]
+const TESOUROS := 6
 
 var jogo
 var mapa
@@ -61,6 +81,10 @@ var fonte: Font
 var progresso := -1.0
 var dica := ""
 var _escolhendo_peca := -1
+var contas := {}
+var meta := 0
+var tesouros: Array = [] # [{c: Vector3i (local), achado, brilho}]
+var _meta_brilho := 0.0
 
 # ---------------------------------------------------------------- salvar
 
@@ -108,6 +132,13 @@ func preparar(j, salvo: Dictionary) -> void:
 				pecas_barra[i] = str(pb[i])
 	slot = clampi(int(salvo.get("slot_barra", 0)), 0, BARRA.size() - 1)
 	arvores_tiradas = salvo.get("arvores_tiradas_d", {})
+	var ct = salvo.get("contas", {})
+	if ct is Dictionary:
+		contas = ct.duplicate()
+	meta = clampi(int(salvo.get("meta", 0)), 0, METAS.size())
+	_tesouros(salvo.get("tesouros_achados", []))
+	if not salvo.has("meta"):
+		E.aviso("Terras Livres: a barra de 10 espaços fica embaixo. Toque num espaço para pegar a ferramenta, o bloco ou a peça.", Color(0.75, 0.95, 1.0))
 	fonte = jogo.hud.fonte_negrito
 	_marcadores()
 	camada = CanvasLayer.new()
@@ -131,6 +162,9 @@ func salvar() -> void:
 		"inv": inv,
 		"slot_barra": slot,
 		"pecas_barra": pecas_barra,
+		"contas": contas,
+		"meta": meta,
+		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
 	if f == null:
@@ -332,20 +366,28 @@ func _quebrou() -> void:
 	jogo.som("pegar")
 	if chave.begins_with("peca:"):
 		if peca != null and peca in pecas.pecas:
-			_dar(DL.CUSTO.get(peca.tipo, {}))
+			_dar(DL.CUSTO.get(peca.tipo, {}), (peca.no as Node3D).position + Vector3(0, 1, 0))
 			pecas.tirar(peca)
 	elif chave.begins_with("arvore:"):
 		var a = _arvore(int(chave.substr(7)))
 		if a != null:
-			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA)
+			_dar(DL.ARBUSTO_DA if a.arbusto else DL.ARVORE_DA, (a.no as Node3D).position + Vector3(0, 1.5, 0))
+			if not a.arbusto:
+				_contar("arvores")
 			_tirar_arvore(a)
 	else:
 		var c := chave.substr(6).split(",")
 		var b := Vector3i(int(c[0]), int(c[1]), int(c[2]))
 		var mt: int = terreno.tirar_bloco(b)
 		if mt >= 0:
-			_dar({DL.CHAO.get(mt, DL.CHAO[0])[0]: 1})
+			var item: String = DL.CHAO.get(mt, DL.CHAO[0])[0]
+			_dar({item: 1}, Vector3(b) + mapa.LIVRE_O)
+			_contar("cavados")
+			if mt == terreno.ROCHA:
+				_contar("pedras")
+				_minerio(b)
 			_arvores_soltas(b + Vector3i(0, 1, 0))
+			_ver_tesouro(b)
 	_sujo = true
 
 func _por_bloco(item: String) -> void:
@@ -366,6 +408,8 @@ func _por_bloco(item: String) -> void:
 			return
 	if terreno.por_bloco(l, DL.BLOCO_MATERIAL[item]):
 		inv[item] = int(inv[item]) - 1
+		_contar("postos")
+		jogo._particulas(c, _cor_item(item), 6, 1.5, 0.4, 0.12)
 		_golpe_anim()
 		jogo.som("passo_pedra0", 0.8)
 		_sujo = true
@@ -390,6 +434,17 @@ func _por_peca() -> void:
 		jogo.heroi.position.y = caixa.end.y + 0.05
 	pecas.colocar(t, lugar.pos, lugar.giro)
 	_gastar(custo)
+	if t in ["piso", "fundacao"]:
+		_contar("pisos")
+	elif t in ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela"]:
+		_contar("paredes")
+		if t == "porta":
+			_contar("portas")
+	elif t == "telhado":
+		_contar("telhados")
+	elif t in ["ponte", "arco_ponte"]:
+		_contar("pontes")
+	jogo._particulas(lugar.pos + Vector3(0, 0.5, 0), Color(0.85, 0.7, 0.45), 10, 2.0, 0.5, 0.14)
 	_golpe_anim()
 	jogo.som("passo_madeira0", 0.85)
 	_sujo = true
@@ -446,11 +501,150 @@ func _precisa_terra(c: Vector3) -> bool:
 
 # ---------------------------------------------------------------- materiais
 
-func _dar(itens: Dictionary) -> void:
+func _dar(itens: Dictionary, onde = null) -> void:
+	var y := 0.0
 	for k in itens:
 		inv[k] = int(inv.get(k, 0)) + int(itens[k])
-		E.aviso("+%d %s" % [int(itens[k]), DL.nome_item(k)], Color(0.75, 1.0, 0.6))
+		# número subindo de onde saiu (sem encher a lista de avisos)
+		var p: Vector3 = onde if onde != null else jogo.heroi.position + Vector3(0, 2.0, 0)
+		jogo._numero(p + Vector3(0, y, 0), "+%d %s" % [int(itens[k]), DL.nome_item(k)], _cor_item(k).lightened(0.35), 0.8)
+		y += 0.35
+		if onde != null and y < 0.4:
+			jogo._particulas(p, _cor_item(k), 12, 3.0, 0.6, 0.13)
 	_sujo = true
+
+func _cor_item(k: String) -> Color:
+	return {"terra": Color(0.55, 0.38, 0.22), "pedra": Color(0.6, 0.6, 0.6), "areia": Color(0.9, 0.78, 0.5),
+		"madeira": Color(0.6, 0.42, 0.25), "palha": Color(0.95, 0.82, 0.4)}.get(k, Color(0.9, 0.85, 0.7))
+
+# ---------------------------------------------------------------- metas, minério e tesouro
+
+func _contar(k: String, n := 1) -> void:
+	contas[k] = int(contas.get(k, 0)) + n
+	_sujo = true
+	while meta < METAS.size() and int(contas.get(METAS[meta][2], 0)) >= int(METAS[meta][3]):
+		var m: Array = METAS[meta]
+		var nv := int(E.s.nivel)
+		var ouro := int(float(m[5]) * (1.0 + nv * 0.05))
+		var xp: float = D.xp_monstro(nv) * float(m[6])
+		E.s.ouro = int(E.s.ouro) + ouro
+		E.ganhar_xp(xp)
+		jogo.hud.faixa("META DE CONSTRUTOR!", "%s  ·  +%d ouro e experiência" % [m[1], ouro], Color(1, 0.85, 0.35))
+		jogo.som("nivel", 1.1)
+		jogo._onda(jogo.heroi.position, 3.0, Color(1, 0.85, 0.3))
+		meta += 1
+		_meta_brilho = 2.5
+
+func matou() -> void:
+	_contar("monstros")
+
+# minério da pedra funda: sai sempre igual do mesmo bloco (não dá para tirar de novo pondo e quebrando)
+func _minerio(b: Vector3i) -> void:
+	var fundo: float = terreno.altura_em(b.x, b.z) - b.y
+	var v := float(hash(Vector3i(b.x * 7 + 3, b.y * 13 + 1, b.z * 17 + 5)) % 10000) / 10000.0
+	var id := ""
+	if v < 0.11:
+		id = "minerio_cobre"
+	elif v < 0.16 and fundo > 4.0:
+		id = "minerio_ferro"
+	elif v < 0.175 and fundo > 6.0:
+		id = "gema_ametista_1"
+	elif v < 0.19:
+		id = "frag_0"
+	if id == "" or not E.dar_item(id, 1):
+		return
+	var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else id
+	E.aviso("Achou %s! (vai para a Mochila)" % nome, Color(1, 0.85, 0.45), {"id": id, "q": 1})
+	jogo._numero(Vector3(b) + mapa.LIVRE_O + Vector3(0, 0.6, 0), nome + "!", Color(1, 0.85, 0.35), 1.0)
+	jogo._particulas(Vector3(b) + mapa.LIVRE_O, Color(1, 0.85, 0.35), 16, 3.5, 0.7, 0.12)
+	jogo.som("moedas", 1.2)
+	_contar("minerios")
+
+func _tesouros(achados: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 6060
+	var tent := 0
+	while tesouros.size() < TESOUROS and tent < 400:
+		tent += 1
+		var x := r.randi_range(14, terreno.LX - 14)
+		var z := r.randi_range(14, terreno.LZ - 14)
+		var h: float = terreno.altura_em(x, z)
+		if h < terreno.AGUA + 1.5:
+			continue
+		var perto := false
+		for t in tesouros:
+			if Vector2(t.c.x, t.c.z).distance_to(Vector2(x, z)) < 18.0:
+				perto = true
+		if perto:
+			continue
+		var c := Vector3i(x, int(floor(h)) - 2 - r.randi_range(0, 2), z)
+		var t := {"c": c, "achado": tesouros.size() in achados, "brilho": null}
+		tesouros.append(t)
+		if not t.achado:
+			t.brilho = _brilho(Vector3(x, h + 0.25, z) + mapa.LIVRE_O)
+
+func _brilho(p: Vector3) -> Node3D:
+	var pt := CPUParticles3D.new()
+	pt.amount = 7
+	pt.lifetime = 1.6
+	pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	pt.emission_sphere_radius = 0.55
+	pt.direction = Vector3(0, 1, 0)
+	pt.spread = 20.0
+	pt.initial_velocity_min = 0.3
+	pt.initial_velocity_max = 0.7
+	pt.gravity = Vector3.ZERO
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0))
+	curva.add_point(Vector2(0.3, 1))
+	curva.add_point(Vector2(1, 0))
+	pt.scale_amount_curve = curva
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var m: StandardMaterial3D = jogo._mat_brilho(Color(1, 0.85, 0.35))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = mapa._bolinha()
+	q.material = m
+	pt.mesh = q
+	pt.visibility_range_end = 30.0
+	mapa.add_child(pt)
+	pt.position = p
+	return pt
+
+func _ver_tesouro(b: Vector3i) -> void:
+	for t in tesouros:
+		if t.achado:
+			continue
+		var c: Vector3i = t.c
+		if absi(c.x - b.x) <= 1 and absi(c.y - b.y) <= 1 and absi(c.z - b.z) <= 1:
+			_abrir_tesouro(t)
+
+func _abrir_tesouro(t: Dictionary) -> void:
+	t.achado = true
+	if t.brilho and is_instance_valid(t.brilho):
+		t.brilho.queue_free()
+	t.brilho = null
+	var p: Vector3 = Vector3(t.c) + mapa.LIVRE_O
+	var nv := int(E.s.nivel)
+	var ouro := 60 + nv * 8
+	E.s.ouro = int(E.s.ouro) + ouro
+	E.ganhar_xp(D.xp_monstro(nv) * 4.0)
+	var premio: Array = [["pocao_vida", 2], ["gema_ametista_1", 1], ["frag_0", 3], ["minerio_ferro", 3], ["essencia", 1]].pick_random()
+	if E.dar_item(premio[0], premio[1]):
+		var nome: String = D.ITENS[premio[0]].nome if D.ITENS.has(premio[0]) else premio[0]
+		E.aviso("Tesouro enterrado! +%d ouro e %d %s" % [ouro, premio[1], nome], Color(1, 0.85, 0.35), {"id": premio[0], "q": premio[1]})
+	var bau: Node3D = mapa.por("res://modelos/masmorra/chest_gold.gltf", p + Vector3(0, -0.4, 0), jogo.cam_yaw, 0.8)
+	var tw := bau.create_tween()
+	tw.tween_property(bau, "position:y", p.y + 0.3, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.0)
+	tw.tween_property(bau, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.tween_callback(bau.queue_free)
+	jogo._particulas(p + Vector3(0, 0.5, 0), Color(1, 0.85, 0.35), 30, 4.5, 0.9, 0.14)
+	jogo._numero(p + Vector3(0, 1.4, 0), "+%d ouro" % ouro, Color(1, 0.85, 0.35), 1.2)
+	jogo.som("bau")
+	jogo.som("moedas")
+	jogo.hud.faixa("TESOURO!", "%d de %d tesouros da ilha" % [tesouros.filter(func(x): return x.achado).size(), TESOUROS], Color(1, 0.85, 0.35))
+	_contar("tesouros")
 
 func _tem(custo: Dictionary) -> bool:
 	for k in custo:
@@ -698,6 +892,10 @@ func _mostrar_mira(it: String) -> void:
 			if mira.has("bloco") and mira.get("peca") == null and int(mira.arvore) < 0:
 				contorno.visible = true
 				contorno.global_position = Vector3(mira.bloco) + O
+	# o contorno esquenta e treme enquanto o bloco vai quebrando
+	var k := clampf(progresso, 0.0, 1.0)
+	(contorno.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.45, 0.15), k)
+	contorno.scale = Vector3.ONE * (1.0 + 0.04 * k * sin(E.relogio * 40.0))
 
 # um bloco em cima da Yukmei: ela sobe para a superfície (não fica presa dentro da terra)
 var _desenterrar_t := 0.0
@@ -793,6 +991,7 @@ func _desenhar() -> void:
 		var x0: float = rs[0].position.x + (112.0 if item_do_slot(slot) == "peca" else 0.0)
 		tela.draw_string_outline(fonte, Vector2(x0, y0), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.85))
 		tela.draw_string(fonte, Vector2(x0, y0), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.93, 0.78))
+	_painel_meta()
 	# mira (só com ferramenta, bloco ou peça na mão)
 	if item_do_slot(slot) != "espada" and janela == null:
 		var c := ponto_mira()
@@ -911,3 +1110,28 @@ func _botao(t: String, tam: Vector2) -> Button:
 	b.add_theme_font_size_override("font_size", 19)
 	b.add_theme_color_override("font_color", Color(1, 0.94, 0.82))
 	return b
+
+# quadro das metas do construtor (embaixo da missão do jogo)
+func _painel_meta() -> void:
+	var r := Rect2(10, 226, 330, 66)
+	_meta_brilho = maxf(0.0, _meta_brilho - get_process_delta_time())
+	tela.draw_style_box(_caixa(Color(0.13, 0.095, 0.065, 0.82), TOM.lerp(Color(1, 0.95, 0.6), clampf(_meta_brilho, 0.0, 1.0))), r)
+	if _meta_brilho > 0.0:
+		tela.draw_rect(r.grow(-3), Color(1, 0.85, 0.3, clampf(_meta_brilho, 0.0, 1.0) * 0.25))
+	var p := r.position
+	if meta >= METAS.size():
+		_texto("Construtor", p + Vector2(10, 22), 17, TOM)
+		_texto("Todas as metas cumpridas: mestre construtor!", p + Vector2(10, 47), 15, Color(1, 0.94, 0.82))
+		return
+	var m: Array = METAS[meta]
+	var feito := mini(int(contas.get(m[2], 0)), int(m[3]))
+	_texto("Construtor %d/%d" % [meta + 1, METAS.size()], p + Vector2(10, 21), 16, TOM)
+	_texto("%s  %d/%d" % [m[1], feito, int(m[3])], p + Vector2(10, 41), 16, Color(1, 0.94, 0.82))
+	_texto(String(m[4]), p + Vector2(10, 59), 13, Color(0.8, 0.9, 0.75))
+	var bar := Rect2(p.x + 200, p.y + 11, 118, 9)
+	tela.draw_rect(bar, Color(0, 0, 0, 0.5))
+	tela.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(feito) / float(m[3]), bar.size.y)), Color(1, 0.8, 0.3))
+
+func _texto(t: String, p: Vector2, tam: int, cor: Color) -> void:
+	tela.draw_string_outline(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, 316, tam, 5, Color(0, 0, 0, 0.85))
+	tela.draw_string(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, 316, tam, cor)
