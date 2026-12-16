@@ -11,10 +11,15 @@ const Malhas = preload("res://malhas.gd")
 const QUEIXO := 0.22 # altura do queixo na pele do rosto (fração, de baixo)
 const ENTRA := 0.12 # o pescoço do rosto encolhe 12% para dentro do pescoço do corpo
 static var _cenas := {} # id do doador -> PackedScene
-static var _feitos := {} # "doador|malha da pele do rosto do herói" -> {nome da superfície: [ArrayMesh, Skin]}
+static var _feitos := {} # "doador|malha da pele do rosto do herói" -> {parte do rosto: [ArrayMesh, Skin]}
+static var _PREFIXO := RegEx.create_from_string("^[NM]00_000_00_")
+static var _vazia := ArrayMesh.new()
 
+# rostos do VRoid Studio só com o rosto (godot-prototipo/rostos, ferramentas/aparencia/rosto-vroid.py) ou o rosto de
+# um corpo inteiro do jogo (modelos, exportar.js: a Yukmei)
 static func _arquivo(doador: String) -> String:
-	return "res://modelos/%s.glb" % doador
+	var so_rosto := "res://rostos/%s.glb" % doador
+	return so_rosto if ResourceLoader.exists(so_rosto) else "res://modelos/%s.glb" % doador
 
 # id = modelo doador ("" ou null = o rosto do próprio corpo)
 static func aplicar(no: Node3D, id) -> void:
@@ -45,23 +50,33 @@ static func aplicar(no: Node3D, id) -> void:
 	var feito: Dictionary = _feitos[chave]
 	if feito.is_empty():
 		return
+	var usados := {}
 	for mi: MeshInstance3D in nos:
-		var nome := _nome(mi.mesh)
-		if not feito.has(nome):
-			continue
+		var nome := _parte(mi.mesh)
 		if not mi.has_meta("rosto_proprio"):
 			mi.set_meta("rosto_proprio", [mi.mesh, mi.skin])
-		mi.mesh = feito[nome][0]
-		mi.skin = feito[nome][1]
+		if feito.has(nome) and not usados.has(nome):
+			usados[nome] = true
+			mi.mesh = feito[nome][0]
+			mi.skin = feito[nome][1]
+		else:
+			# pedaço do rosto do herói que o rosto novo não tem (o EyeExtra e a segunda pele do corpo masculino antigo):
+			# some enquanto o rosto novo estiver (volta com o rosto próprio)
+			mi.mesh = _vazia
 
 # nós das malhas do rosto (cada uma com uma superfície e o contorno): os que têm os blend shapes do VRoid
 static func _nos_rosto(no: Node) -> Array:
 	var r := []
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = mi.get_meta("rosto_proprio")[0] if mi.has_meta("rosto_proprio") else mi.mesh
-		if m is ArrayMesh and m.get_surface_count() > 0 and m.get_blend_shape_count() > 0 and _nome(m).begins_with("N00_000_00_"):
+		if m is ArrayMesh and m.get_surface_count() > 0 and m.get_blend_shape_count() > 0 and _PREFIXO.search(_nome(m)) != null:
 			r.append(mi)
 	return r
+
+# parte do rosto sem o prefixo do VRoid: o corpo masculino antigo (cabelo_m) tem M00_000_00_..., os rostos novos do
+# VRoid Studio 2 (feminino e masculino) N00_000_00_...
+static func _parte(m: Mesh) -> String:
+	return _PREFIXO.sub(_nome(m), "")
 
 static func _nome(m: Mesh) -> String:
 	return str(m.surface_get_name(0)).replace(" (Instance)", "") if m and m.get_surface_count() > 0 else ""
@@ -188,8 +203,12 @@ static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -
 			if n == "":
 				n = esq_d.get_bone_name(mi.skin.get_bind_bone(j))
 			var b := esq_a.find_bone(n)
+			if b < 0:
+				# osso que o herói não tem (os de roupa do VRoid, J_Sec_*Tops*): o rosto não pesa nele; vai na cabeça
+				n = "J_Bip_C_Head"
+				b = esq_a.find_bone(n)
 			skin.add_named_bind(n, esq_a.get_bone_global_rest(b).affine_inverse() if b >= 0 else Transform3D.IDENTITY)
-		saida[_nome(malha)] = [am, skin]
+		saida[_parte(malha)] = [am, skin]
 	no_d.free()
 	return saida
 

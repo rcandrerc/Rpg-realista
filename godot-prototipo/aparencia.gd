@@ -40,6 +40,7 @@ vec3 tingir_cor(vec3 s) {
 # André 2026-12-15 (cabelo como no Crônicas de Yukmei): brilho dos fios, sombra colorida e pontas de outra cor.
 # false volta ao cabelo de antes (toon fosco, tingido de uma cor só).
 const CABELO_NOVO := true
+const PECAS := ["iris", "nariz", "boca"] # peças soltas do rosto (rosto_pecas.gd); listas em CRIADOR (shared/dados.js)
 
 static var _tingidos := {} # "id do material|cor" -> material tingido
 static var _medias := {} # "id da textura|claro" -> cor média (sRGB)
@@ -72,6 +73,14 @@ static func valida(a, criador: Dictionary) -> Dictionary:
 	for l in criador.get("rostos", {}).values():
 		if d.get("rosto") != null and str(d.rosto) in l:
 			r.rosto = str(d.rosto)
+	# íris, nariz e boca soltos (rosto_pecas.gd, André 2026-12-15): o número da peça na lista do criador; null = a do rosto
+	for k in PECAS:
+		r[k] = null
+		var pv = d.get(k)
+		if pv != null and str(pv).is_valid_int():
+			for ok in criador.get(k, []):
+				if ok != null and int(ok) == int(pv): # o JSON traz número como float (3.0): 3 in [3.0] é falso
+					r[k] = int(pv)
 	# traje da armadura v5 (André 2026-11-23): "patrulha" ou "roupao"; null = moça patrulheira, rapaz de roupão
 	var tj := str(d.get("traje", ""))
 	r.traje = tj if tj in ["roupao", "patrulha", "patrulheiro2", "roupao2"] else null
@@ -112,6 +121,8 @@ static func aplicar(no: Node3D, ap, esperar := true) -> void:
 	no.scale = Vector3.ONE * (float(alt) if alt != null else 1.0)
 	# antes das cores e do penteado: o rosto de outro modelo (rosto.gd) pega as cores e o cabelo se encaixa nele
 	preload("res://rosto.gd").aplicar(no, a.get("rosto"))
+	# íris, nariz e boca soltos do VRoid (rosto_pecas.gd, André 2026-12-15), no rosto que estiver na cabeça
+	preload("res://rosto_pecas.gd").aplicar(no, a)
 	# antes das cores: o cabelo trocado também pega a cor de cabelo escolhida
 	if esperar:
 		preload("res://penteado.gd").aplicar(no, a.get("penteado"))

@@ -2166,9 +2166,52 @@
   },
   "rostos": {
    "ruiva": [
-    "yukmei"
+    "yukmei",
+    "vf0",
+    "vf1",
+    "vf2",
+    "vf3",
+    "vf4",
+    "vf5",
+    "vf6"
+   ],
+   "cabelo_m": [
+    "vm1",
+    "vm2",
+    "vm3",
+    "vm4",
+    "vm5",
+    "vm6"
    ]
   },
+  "iris": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "nariz": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "boca": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
   "corposAntigos": {
    "yukmei": "ruiva",
    "shibu": "ruiva",

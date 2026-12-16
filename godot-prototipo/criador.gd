@@ -111,6 +111,7 @@ var penteados_fl: HFlowContainer # botões de penteado do corpo escolhido (CRIAD
 var penteados_ui := [] # [botão, id do penteado ou null]
 var rostos_fl: HFlowContainer # botões de rosto do corpo escolhido (CRIADOR.rostos, rosto.gd; André 2026-12-06)
 var rostos_ui := [] # [botão, id do rosto ou null]
+var pecas_ui := [] # [botão, "iris"/"nariz"/"boca", número ou null] (rosto_pecas.gd, André 2026-12-15)
 # André 2026-11-23: traje da armadura v5 na moça, dois quadradinhos "Patrulheira" e "Roupão" (aparencia.traje);
 # André 2026-11-23 (2): o rapaz também escolhe (Patrulheiro / Roupão)
 var trajes_fl: HFlowContainer
@@ -419,6 +420,31 @@ func montar_painel() -> Control:
 	rostos_fl.add_theme_constant_override("h_separation", 6)
 	rostos_fl.add_theme_constant_override("v_separation", 6)
 	lista.add_child(rostos_fl)
+	# André 2026-12-15: íris, nariz e boca do VRoid para montar o rosto (o corpo fica o mesmo)
+	for par in [["Íris", "iris"], ["Nariz", "nariz"], ["Boca", "boca"]]:
+		lista.add_child(Menu.rotulo(par[0], 15, OURO_CLARO))
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		var lp := [null] + Array(criador.get(par[1], []))
+		for v in lp:
+			var b := Button.new()
+			b.set_meta("pt", "Original" if v == null else str(int(v)))
+			b.text = Idioma.frase(str(b.get_meta("pt")))
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", 13)
+			b.custom_minimum_size = Vector2(96 if v == null else 40, 32)
+			var k: String = par[1]
+			var pv = int(v) if v != null else null
+			b.pressed.connect(func():
+				if _arrastou:
+					return
+				ap[k] = pv
+				rosto = true # chega perto da cabeça para ver
+				mudou())
+			pecas_ui.append([b, par[1], int(v) if v != null else null])
+			fl.add_child(b)
+		lista.add_child(fl)
 	lista.add_child(Menu.rotulo("Traje", 15, OURO_CLARO))
 	trajes_fl = HFlowContainer.new()
 	trajes_fl.add_theme_constant_override("h_separation", 18)
@@ -718,7 +744,7 @@ func montar_rostos() -> void:
 	rostos_ui.clear()
 	var n := 0
 	for id in l:
-		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id):
+		if id != null and not ResourceLoader.exists("res://modelos/%s.glb" % id) and not ResourceLoader.exists("res://rostos/%s.glb" % id):
 			continue
 		n += 1
 		var b := Button.new()
@@ -1072,6 +1098,8 @@ func marcar() -> void:
 		Menu.estilo_botao(par[0], par[1] == ap.get("penteado"))
 	for par in rostos_ui:
 		Menu.estilo_botao(par[0], par[1] == ap.get("rosto"))
+	for par in pecas_ui:
+		Menu.estilo_botao(par[0], par[2] == ap.get(par[1]))
 	var masc := boneco != null and _masculino()
 	# sem escolha: moça patrulheira, rapaz de roupão (Armadura._de_roupao)
 	var atual: String = str(ap.get("traje")) if ap.get("traje") != null else ("roupao" if masc else "patrulha")
