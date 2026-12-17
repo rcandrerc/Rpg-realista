@@ -5288,17 +5288,17 @@ export class Simulacao {
     else j.y = Math.max(this.terreno.altura(x, z, 10), AGUA.nivel - AGUA.peito);
     j.progSujo = true;
   }
-  // barco batendo no cais (16/12, cais em T: a barra de 109 m paralela à praia fecha o mar entre ela e a areia): em vez de
-  // ficar raspando de frente no tablado, desliza ao longo da peça do cais, para o lado que o rumo já pedia (de frente: para a
-  // ponta mais perto) até sair dela. Vale para quem o servidor anda (bots); o app do jogador tem a colisão dele.
+  // barco batendo na barra do cais em T (16/12: a barra de 109 m paralela à praia fecha o mar entre ela e a areia): em vez de
+  // ficar raspando de frente no tablado, desliza ao longo dela até a ponta mais perto e contorna. Só na barra e sempre para a
+  // mesma ponta (pela posição, não pelo rumo): entre dois dentes ele não fica indo e voltando. Vale para quem o servidor anda
+  // (bots); o app do jogador tem a colisão dele.
   contornarCais(j, dx, dz, vai) {
-    if (j.veiculo !== 'barquinho' && j.veiculo !== 'navio') return false;
+    if ((j.veiculo !== 'barquinho' && j.veiculo !== 'navio') || j.caverna || j.corrida || !(fundoAgua(j.x, j.z) > 0)) return false; // só no mar de verdade
     const m = Math.hypot(dx, dz); if (!m) return false;
-    const c = this.caisEm?.(j.x + dx / m * 2, j.z + dz / m * 2, 0.5); if (!c) return false;
-    const lu = c.d >= c.w, ax = lu ? Math.sin(c.ry) : Math.cos(c.ry), az = lu ? Math.cos(c.ry) : -Math.sin(c.ry);
-    const pr = (dx * ax + dz * az) / m, ao = (j.x - c.x) * ax + (j.z - c.z) * az;
-    const sinal = Math.abs(pr) > 0.05 ? Math.sign(pr) : (ao >= 0 ? 1 : -1);
-    return vai(j.x + ax * sinal * m, j.z + az * sinal * m);
+    const c = this.caisEm?.(j.x + dx / m * 2, j.z + dz / m * 2, 0.5); if (c?.parte !== 'barra') return false;
+    const ax = Math.cos(c.ry), az = -Math.sin(c.ry), lu = c.d >= c.w, ux = lu ? Math.sin(c.ry) : ax, uz = lu ? Math.cos(c.ry) : az; // o eixo comprido da barra
+    const sinal = (j.x - c.x) * ux + (j.z - c.z) * uz >= 0 ? 1 : -1;
+    return vai(j.x + ux * sinal * m, j.z + uz * sinal * m);
   }
   // O herói anda por cima das pedras: degrau baixo sobe andando, pedra alta bloqueia (e aí dá para escalar)
   moverJogador(j, dx, dz) {
