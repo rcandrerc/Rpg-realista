@@ -262,7 +262,9 @@ export const COMBATE_INIMIGO = {
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
 // Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
 // toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
-export const NEVOA_ABERTA = { ate: 30 };
+// André 2026-12-17: "essa área central... do 1 ao 50... não vai ter névoa nenhuma ali": até o Nv 48 (Vael inteiro: Oeste,
+// Norte, Leste e Sul/Porto). A Ilha (Nv 50) e Aurora continuam com névoa.
+export const NEVOA_ABERTA = { ate: 48 };
 // André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
 export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
 
