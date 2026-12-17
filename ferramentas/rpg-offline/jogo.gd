@@ -9,9 +9,13 @@ const Hud = preload("res://hud.gd")
 const Ui = preload("res://ui.gd")
 const Construcao = preload("res://mundo_livre/construcao.gd")
 
-const VEL_ANDAR := 1.6
-const VEL_TROTE := 3.2
-const VEL_CORRER := 5.2
+# velocidades iguais às do Age of Embers (André 2026-12-17: "a velocidade da corrida e do roll parecem
+# desproporcionais"): o joystick inteiro trota; a corrida de verdade é com o botão Correr ligado
+const VEL_ANDAR := 1.8
+const VEL_TROTE := 3.78
+const VEL_CORRER := 5.4
+var correndo := false # botão Correr (como a disparada do Age of Embers)
+var _vel_pe_suave := 0.0
 const AGGRO := 9.0
 const ATIVA_NINHO := 75.0
 const DESATIVA_NINHO := 95.0
@@ -1428,10 +1432,16 @@ func _andar(dt: float, st: Dictionary) -> void:
 	var vel: float
 	if mistura <= 0.45:
 		vel = lerp(0.0, VEL_ANDAR, mistura / 0.45)
-	elif mistura <= 0.75:
-		vel = lerp(VEL_ANDAR, VEL_TROTE, (mistura - 0.45) / 0.3)
 	else:
-		vel = lerp(VEL_TROTE, VEL_CORRER, (mistura - 0.75) / 0.25)
+		vel = lerp(VEL_ANDAR, VEL_TROTE, smoothstep(0.45, 0.9, mistura))
+	if correndo or heroi.montado: # Correr ligado (ou a cavalo): o joystick a partir de um terço já pede a corrida
+		vel = lerp(vel, VEL_CORRER, smoothstep(0.3, 0.75, mistura))
+	# ligar ou desligar o Correr no meio do caminho: acelera e freia como no Age of Embers (15 e 16 m/s²), sem tranco
+	if vel > _vel_pe_suave:
+		_vel_pe_suave = move_toward(_vel_pe_suave, vel, dt * 15.0)
+	else:
+		_vel_pe_suave = move_toward(_vel_pe_suave, vel, dt * 16.0)
+	vel = _vel_pe_suave
 	vel *= 1.0 + st.vel
 	if agora() < buffs.get("lenta", 0.0):
 		vel *= 0.55
@@ -2555,6 +2565,10 @@ func _camera_agua(dt: float) -> void:
 	env.fog_density = lerpf(env.fog_density, 0.2, _agua_cam)
 	env.fog_height_density = env.fog_height_density * (1.0 - _agua_cam)
 
+func alternar_correr() -> void:
+	correndo = not correndo
+	som("clique", 1.3 if correndo else 1.0)
+
 func rolar() -> void:
 	if heroi.morto or ui.aberto() or _no_barco() or nadando:
 		return
@@ -2562,7 +2576,7 @@ func rolar() -> void:
 	var t := agora()
 	if t < cooldowns.get("rolar", 0.0):
 		return
-	cooldowns["rolar"] = t + 1.1
+	cooldowns["rolar"] = t + 1.2
 	coletando = {}
 	var dir := _frente()
 	var v := mover
@@ -2570,7 +2584,7 @@ func rolar() -> void:
 		dir = Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw).normalized()
 		heroi.rotation.y = atan2(dir.x, dir.z)
 	heroi.acao("roll", heroi.ROLA_DUR, heroi.ROLA_VEL)
-	invencivel_ate = t + 0.5
+	invencivel_ate = t + 0.6
 	# esquiva perfeita: rolar no instante em que um golpe ia acertar
 	for m in monstros:
 		if m.vivo() and m.golpe_em > t and m.golpe_em - t < 0.4 and m.position.distance_to(heroi.position) < m.alcance + 2.2:
@@ -2579,10 +2593,10 @@ func rolar() -> void:
 	var tw := create_tween()
 	var ini := heroi.position
 	# rola até a primeira pedra/árvore/água funda (antes passava por dentro de pedra fina)
-	var fim_r := _trajeto_livre(ini, dir, 4.4)
+	var fim_r := _trajeto_livre(ini, dir, heroi.ROLA_DIST)
 	var livre := Vector2(ini.x, ini.z).distance_to(Vector2(fim_r.x, fim_r.z))
 	tw.tween_method(func(k: float):
-		var p := mapa.limitar(ini + dir * minf(4.4 * heroi.rola_frac(k), livre), 0.35)
+		var p := mapa.limitar(ini + dir * minf(heroi.ROLA_DIST * heroi.rola_frac(k), livre), 0.35)
 		heroi.position = Vector3(p.x, heroi.position.y, p.z), 0.0, 1.0, heroi.ROLA_DUR)
 
 func _esquiva_perfeita() -> void:

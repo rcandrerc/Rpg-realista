@@ -155,8 +155,10 @@ func tocar(nome: String, mistura := 0.2, vel := 1.0) -> void:
 
 # a rolada do Mixamo anda 5 m sozinha (o quadril vai para a frente); o jogo também move a heroína,
 # aí ela ia longe e voltava num estalo. Tira o avanço da animação e guarda a curva para o jogo seguir.
-const ROLA_VEL := 2.0
-const ROLA_DUR := 0.66
+# André 2026-12-17: igual ao Age of Embers (rolamento de ~1 s que anda ~4,2 m, rápido no começo); antes era 0,66 s
+const ROLA_VEL := 1.32
+const ROLA_DUR := 1.0
+const ROLA_DIST := 4.2
 var rola_curva := PackedFloat32Array()
 var rola_tempos := PackedFloat32Array()
 func _rolamento_no_lugar() -> void:

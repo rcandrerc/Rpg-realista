@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (4): corrida e rolar", [
+		"Velocidades iguais às do Age of Embers: o joystick inteiro faz ela trotar (3,8 m/s) e o rolamento dura 1 segundo e anda uns 4 metros.",
+		"Botão Correr (acima do Pular, ou C no PC): ligado, ela corre de verdade (5,4 m/s). Toque de novo para voltar a trotar.",
+	]],
 	["Novidades de 17 de dezembro (3): Natal na ilha", [
 		"Até 6 de janeiro tem uma árvore de Natal enfeitada perto da entrada, com luzinhas piscando e um presente grande embaixo.",
 		"Todo dia aparecem mais 5 presentes espalhados pela ilha. No Mapa eles são os quadradinhos vermelhos com fita.",
