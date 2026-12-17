@@ -2482,7 +2482,12 @@ func montar_album_lore() -> void:
 		var ids := do_corpo.filter(func(id): return str(pecas[id][1]) == l)
 		if ids.is_empty():
 			continue
-		ids.sort_custom(func(a, b): return P.tem_lore(str(a)) and not P.tem_lore(str(b)))
+		# as que tem primeiro; dentro, pelo número do conjunto (André 2026-12-17: achar as peças que combinam)
+		var num: Dictionary = dl.get("numero", {})
+		ids.sort_custom(func(a, b):
+			if P.tem_lore(str(a)) != P.tem_lore(str(b)):
+				return P.tem_lore(str(a))
+			return int(num.get(a, 0)) < int(num.get(b, 0)))
 		var n := ids.filter(func(id): return P.tem_lore(str(id))).size()
 		separador("%s  ·  %d de %d" % [str(dl.nomeLugar[l]).split(" · ")[1], n, ids.size()])
 		var fl := HFlowContainer.new()
@@ -2526,6 +2531,14 @@ func figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> Control:
 		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		fig.add_child(q)
+	var nr := int(P.dados.lore.get("numero", {}).get(id, 0)) # número do conjunto: peças com o mesmo número combinam
+	if nr > 0:
+		var nq := rotulo(str(nr), 13, OURO_CLARO if tem else APAGADO)
+		nq.add_theme_constant_override("outline_size", 5)
+		nq.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		nq.position = Vector2(6, 2)
+		nq.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig.add_child(nq)
 	if em_uso:
 		var u := rotulo("✓", 18, OURO_CLARO)
 		u.add_theme_constant_override("outline_size", 5)
@@ -6873,6 +6886,9 @@ func detalhe(it, i: int, lugar: String, compacto := false) -> Control:
 	elif P.eh_lore(it): # roupa de Lore (André 2026-12-16): só visual, moça ou rapaz
 		var pc: Array = P.dados.lore.pecas[str(it.k).substr(5)]
 		tipo = "%s · %s" % [Idioma.frase(str(P.dados.lore.nomeLugar[pc[1]])), Idioma.frase("moça e rapaz" if pc[2].size() > 1 else "moça" if "ruiva" in pc[2] else "rapaz")]
+		var nr := int(P.dados.lore.get("numero", {}).get(str(it.k).substr(5), 0))
+		if nr > 0:
+			tipo += " · " + Idioma.frase("conjunto %d") % nr
 	elif P.eh_mat(it):
 		tipo = "Material · %d" % int(it.n)
 	else:

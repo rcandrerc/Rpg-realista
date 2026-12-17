@@ -14,12 +14,12 @@ extends SceneTree
 const LADO := 1024
 const CORPO := "res://modelos/cabelo_m.glb" # o rapaz do jogo
 # id -> [arquivo, {malha do doador: [tipo da peça no lore.gd, camada]}]; tipo: Tops (cima), Bottoms (calça),
-# Shoes (bota), Accessory (capuz, ombreira). Camada 0 = colada na pele, 1 = por cima da 0, 2 = por cima da 1.
+# Shoes (bota), Accessory (capuz, ombreira; o do patrulheiro saiu). Camada 0 = colada na pele, 1 = por cima da 0, 2 = por cima da 1.
 const TRAJES := {
 	"patrulheiro": ["Male_Ranger.gltf", {
 		"Male_Ranger_Body": ["Tops", 1], "Male_Ranger_Arms": ["Tops", 0], "Male_Ranger_Legs": ["Bottoms", 0],
 		"Male_Ranger_Feet_Boots": ["Shoes", 1], "Male_Ranger_Body_Belt_1": ["Tops", 2], "Male_Ranger_Body_Belt_2": ["Tops", 2],
-		"Male_Ranger_Arms_Bracer": ["Tops", 2], "Male_Ranger_Head_Hood": ["Accessory", 1]}],
+		"Male_Ranger_Arms_Bracer": ["Tops", 2]}], # capuz fora (André 2026-12-17: "o capuz achei horrível")
 	"campones": ["Male_Peasant.gltf", {
 		"Male_Peasant_Body": ["Tops", 1], "Male_Peasant_Arms": ["Tops", 0], "Male_Peasant_Legs": ["Bottoms", 0],
 		"Male_Peasant_Feet": ["Shoes", 1]}],
@@ -27,7 +27,6 @@ const TRAJES := {
 # peças soltas para combinar: id -> [traje, tipos que entram]
 const PECAS := {
 	"p_patrulheiro_baixo": ["patrulheiro", ["Bottoms"]], "p_patrulheiro_pe": ["patrulheiro", ["Shoes"]],
-	"p_patrulheiro_acessorio": ["patrulheiro", ["Accessory"]],
 	"p_campones_baixo": ["campones", ["Bottoms"]], "p_campones_pe": ["campones", ["Shoes"]],
 }
 const FOLGA := 0.012 # distância mínima da pele (o lore.gd ainda garante 14 mm no jogo)

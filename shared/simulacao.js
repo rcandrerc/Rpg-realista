@@ -22,7 +22,7 @@ import { ENTRADA_SEGURA, MISSOES_LIGA, PACK_REGRAS, PACK_TIME, AMIGA, AMIGOS_VIR
 import { HISTORIA, HISTORIA_PREMIO, LIBERA_NIVEL, CHEFES_HISTORIA, CAPITULOS, CENAS, VEICULOS } from './dados.js';
 import { zonaFechadaEm, textoNevoa, nomeLibera, liberado, motivoLibera, missaoAtual, liberaNoNivel, histNova, etapasDe, etapaAtual, casaEtapa, totalEtapa, capituloDe, primeiraDoCap, ultimaDoCap, capFeito, npcApareceu } from './historia.js'; // progressão (André 2026-11-10)
 import { BOSSES_MUNDO, COMBATE_BOSS, DROP_BOSS, VISAO } from './dados.js'; // bosses de mundo (André 2026-11-11)
-import { LORE, loreCombo, loreServe, corpoLore } from './dados.js'; // álbum de Lore, colecionável que cai de drop (André 2026-12-16)
+import { LORE, loreCombo, loreServe, corpoLore, lorePartes } from './dados.js'; // álbum de Lore, colecionável que cai de drop (André 2026-12-16)
 import { ECONOMIA, precoLoja } from './dados.js'; // economia (André 2026-11-16)
 import { CEREBRO, fichaInfo, estiloDe, fichaJogadorValida, fichaJogadorInfo } from './dados.js'; // perfil na janela de equipamento (André 2026-11-23)
 import { AVISO_EVOLUIR, MESA_PASSES } from './dados.js'; // aviso de ir à bigorna/bancada ao evoluir (André 2026-11-21)
@@ -1054,7 +1054,7 @@ export class Simulacao {
   }
   // uma peça de Lore sorteada entre as do corpo de agora (a do outro corpo não cai), ou null
   loreSorteada(j) {
-    const ids = Object.keys(LORE.pecas).filter((id) => loreServe(id, j.visual));
+    const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
     return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
   }
   // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
@@ -1064,11 +1064,11 @@ export class Simulacao {
     if (this.loreRegistrar(j, id)) return;
     por(lo);
   }
-  // põe a peça no álbum (false = já tinha) e avisa o herói
+  // põe a peça no álbum (false = já tinha) e avisa o herói; a roupa inteira traz as partes dela (LORE.partes)
   loreRegistrar(j, id) {
     const p = j.prog; p.loreAlbum ||= [];
     if (!LORE.pecas[id] || p.loreAlbum.includes(id)) return false;
-    p.loreAlbum.push(id);
+    for (const pt of lorePartes(id)) if (LORE.pecas[pt] && !p.loreAlbum.includes(pt)) p.loreAlbum.push(pt);
     this.evento({ t: 'aviso', para: j.id, texto: `Lore nova no álbum: ${LORE.pecas[id][0]}!` });
     return true;
   }

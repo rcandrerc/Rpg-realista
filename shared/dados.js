@@ -1434,9 +1434,46 @@ export const LORE = {
     patrulheiro: ['Traje de patrulheiro', 'peito', LM], campones: ['Traje de camponês', 'peito', LM],
     p_patrulheiro_baixo: ['Calça de patrulheiro', 'baixo', LM], p_campones_baixo: ['Calça de camponês', 'baixo', LM],
     p_patrulheiro_pe: ['Bota de patrulheiro', 'pe', LM], p_campones_pe: ['Bota de camponês', 'pe', LM],
-    p_patrulheiro_acessorio: ['Capuz de patrulheiro', 'acessorio', LM],
+  },
+  // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
+  // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
+  // calça/saia e o calçado viram peças próprias (<roupa>__baixo, <roupa>__pe, lore.gd), ou a peça solta que já existia.
+  // Quem registra a roupa ganha as partes dela no álbum (Simulacao.loreRegistrar).
+  partes: {
+    patrulheiro: { baixo: 'p_patrulheiro_baixo', pe: 'p_patrulheiro_pe' }, campones: { baixo: 'p_campones_baixo', pe: 'p_campones_pe' },
+    moletom: { baixo: 'p_moletom_baixo', pe: 1 }, fumiriya: { baixo: 1, pe: 1 }, shino: { baixo: 'p_shino_baixo', pe: 1 },
+    gotico: { baixo: 1, pe: 'p_gotico_pe' }, branco: { baixo: 1, pe: 'p_branco_pe' }, sombrio: { baixo: 1, pe: 'p_d_escuro_pe' },
+    victoria: { baixo: 1, pe: 1 }, vita: { baixo: 1, pe: 1 }, vivi: { baixo: 1, pe: 1 },
   },
 };
+for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
+// 1 = parte nova tirada da roupa (<roupa>__<lugar>), com o nome dela: "Saia · Vestido branco", "Calça · Moletom branco"
+for (const [id, pt] of Object.entries(LORE.partes)) {
+  const [nome, , corpos] = LORE.pecas[id];
+  for (const l of ['baixo', 'pe']) {
+    if (pt[l] !== 1) continue;
+    pt[l] = `${id}__${l}`;
+    LORE.pecas[pt[l]] = [`${l === 'pe' ? 'Calçado' : corpos.includes('cabelo_m') ? 'Calça' : 'Saia'} · ${nome}`, l, corpos];
+  }
+}
+// número do conjunto (André 2026-12-17: "cada lore tivesse um número e os que fossem conjuntos tivessem o mesmo número,
+// para encaixar sem sair testando"): a roupa e as partes dela levam o mesmo; peça solta vai com a roupa do mesmo modelo
+// (p_<modelo>_<lugar>) ou ganha um número do modelo dela. Só cresce: roupa nova entra no fim da lista, com número novo.
+LORE.numero = {};
+{
+  const modelo = (id) => (id.startsWith('p_base_') ? id.slice(2, 8) : id.slice(2).split('_')[0]);
+  const doModelo = {};
+  let n = 0;
+  for (const id of Object.keys(LORE.pecas)) {
+    if (id.startsWith('p_') || id.includes('__')) continue;
+    LORE.numero[id] = ++n;
+    doModelo[id] = n;
+    for (const pt of Object.values(LORE.partes[id] || {})) { LORE.numero[pt] = n; if (pt.startsWith('p_')) doModelo[modelo(pt)] ??= n; }
+  }
+  for (const id of Object.keys(LORE.pecas)) if (!LORE.numero[id]) LORE.numero[id] = doModelo[modelo(id)] ??= ++n;
+}
+// a peça e as partes dela (as que já são de outra roupa também contam)
+export const lorePartes = (id) => [id, ...Object.values(LORE.partes[id] || {})];
 // corpo de base (moça 'ruiva' ou rapaz 'cabelo_m') de um visual, para as peças de Lore
 export const corpoLore = (v) => (CRIADOR.corposAntigos[v] || v) === 'cabelo_m' ? 'cabelo_m' : 'ruiva';
 export const loreServe = (id, visual) => !!LORE.pecas[id]?.[2].includes(corpoLore(visual));

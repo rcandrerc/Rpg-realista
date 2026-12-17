@@ -1423,12 +1423,264 @@
    "venda": 6,
    "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
-  "lore_p_patrulheiro_acessorio": {
-   "nome": "Capuz de patrulheiro",
-   "lore": "acessorio",
+  "lore_moletom__pe": {
+   "nome": "Calçado · Moletom branco",
+   "lore": "pe",
    "pilha": 1,
    "venda": 6,
-   "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_fumiriya__baixo": {
+   "nome": "Calça · Uniforme de colete",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_fumiriya__pe": {
+   "nome": "Calçado · Uniforme de colete",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_shino__pe": {
+   "nome": "Calçado · Uniforme escolar",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_gotico__baixo": {
+   "nome": "Saia · Vestido gótico estampado",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_branco__baixo": {
+   "nome": "Saia · Vestido branco",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sombrio__baixo": {
+   "nome": "Saia · Sobretudo sombrio",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_victoria__baixo": {
+   "nome": "Saia · Vestido de renda branco",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_victoria__pe": {
+   "nome": "Calçado · Vestido de renda branco",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vita__baixo": {
+   "nome": "Saia · Vestido preto e azul",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vita__pe": {
+   "nome": "Calçado · Vestido preto e azul",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vivi__baixo": {
+   "nome": "Saia · Vestido creme",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vivi__pe": {
+   "nome": "Calçado · Vestido creme",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_verde__baixo": {
+   "nome": "Saia · Casaco de cetim verde",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_verde__pe": {
+   "nome": "Calçado · Casaco de cetim verde",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_verde__baixo": {
+   "nome": "Saia · Vestido de cetim verde",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_verde__pe": {
+   "nome": "Calçado · Vestido de cetim verde",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_verde__baixo": {
+   "nome": "Saia · Vestido curto verde",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_verde__pe": {
+   "nome": "Calçado · Vestido curto verde",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_vermelho__baixo": {
+   "nome": "Saia · Casaco de cetim vermelho",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_vermelho__pe": {
+   "nome": "Calçado · Casaco de cetim vermelho",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_vermelho__baixo": {
+   "nome": "Saia · Vestido de cetim vermelho",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_vermelho__pe": {
+   "nome": "Calçado · Vestido de cetim vermelho",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_vermelho__baixo": {
+   "nome": "Saia · Vestido curto vermelho",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_vermelho__pe": {
+   "nome": "Calçado · Vestido curto vermelho",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_roxo__baixo": {
+   "nome": "Saia · Casaco de cetim roxo",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_roxo__pe": {
+   "nome": "Calçado · Casaco de cetim roxo",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_roxo__baixo": {
+   "nome": "Saia · Vestido de cetim roxo",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_roxo__pe": {
+   "nome": "Calçado · Vestido de cetim roxo",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_roxo__baixo": {
+   "nome": "Saia · Vestido curto roxo",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_roxo__pe": {
+   "nome": "Calçado · Vestido curto roxo",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_preto__baixo": {
+   "nome": "Saia · Casaco de cetim preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_preto__pe": {
+   "nome": "Calçado · Casaco de cetim preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_preto__baixo": {
+   "nome": "Saia · Vestido de cetim preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_preto__pe": {
+   "nome": "Calçado · Vestido de cetim preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_preto__baixo": {
+   "nome": "Saia · Vestido curto preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_preto__pe": {
+   "nome": "Calçado · Vestido curto preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
   "selo_raro": {
    "nome": "Selo Raro",
@@ -2861,13 +3113,439 @@
      "cabelo_m"
     ]
    ],
-   "p_patrulheiro_acessorio": [
-    "Capuz de patrulheiro",
-    "acessorio",
+   "moletom__pe": [
+    "Calçado · Moletom branco",
+    "pe",
     [
      "cabelo_m"
     ]
+   ],
+   "fumiriya__baixo": [
+    "Calça · Uniforme de colete",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "fumiriya__pe": [
+    "Calçado · Uniforme de colete",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "shino__pe": [
+    "Calçado · Uniforme escolar",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "gotico__baixo": [
+    "Saia · Vestido gótico estampado",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "branco__baixo": [
+    "Saia · Vestido branco",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "sombrio__baixo": [
+    "Saia · Sobretudo sombrio",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "victoria__baixo": [
+    "Saia · Vestido de renda branco",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "victoria__pe": [
+    "Calçado · Vestido de renda branco",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vita__baixo": [
+    "Saia · Vestido preto e azul",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vita__pe": [
+    "Calçado · Vestido preto e azul",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vivi__baixo": [
+    "Saia · Vestido creme",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vivi__pe": [
+    "Calçado · Vestido creme",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_verde__baixo": [
+    "Saia · Casaco de cetim verde",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_verde__pe": [
+    "Calçado · Casaco de cetim verde",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_verde__baixo": [
+    "Saia · Vestido de cetim verde",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_verde__pe": [
+    "Calçado · Vestido de cetim verde",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_verde__baixo": [
+    "Saia · Vestido curto verde",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_verde__pe": [
+    "Calçado · Vestido curto verde",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_vermelho__baixo": [
+    "Saia · Casaco de cetim vermelho",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_vermelho__pe": [
+    "Calçado · Casaco de cetim vermelho",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_vermelho__baixo": [
+    "Saia · Vestido de cetim vermelho",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_vermelho__pe": [
+    "Calçado · Vestido de cetim vermelho",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_vermelho__baixo": [
+    "Saia · Vestido curto vermelho",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_vermelho__pe": [
+    "Calçado · Vestido curto vermelho",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_roxo__baixo": [
+    "Saia · Casaco de cetim roxo",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_roxo__pe": [
+    "Calçado · Casaco de cetim roxo",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_roxo__baixo": [
+    "Saia · Vestido de cetim roxo",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_roxo__pe": [
+    "Calçado · Vestido de cetim roxo",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_roxo__baixo": [
+    "Saia · Vestido curto roxo",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_roxo__pe": [
+    "Calçado · Vestido curto roxo",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_preto__baixo": [
+    "Saia · Casaco de cetim preto",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_preto__pe": [
+    "Calçado · Casaco de cetim preto",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_preto__baixo": [
+    "Saia · Vestido de cetim preto",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_preto__pe": [
+    "Calçado · Vestido de cetim preto",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_preto__baixo": [
+    "Saia · Vestido curto preto",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_preto__pe": [
+    "Calçado · Vestido curto preto",
+    "pe",
+    [
+     "ruiva"
+    ]
    ]
+  },
+  "partes": {
+   "patrulheiro": {
+    "baixo": "p_patrulheiro_baixo",
+    "pe": "p_patrulheiro_pe"
+   },
+   "campones": {
+    "baixo": "p_campones_baixo",
+    "pe": "p_campones_pe"
+   },
+   "moletom": {
+    "baixo": "p_moletom_baixo",
+    "pe": "moletom__pe"
+   },
+   "fumiriya": {
+    "baixo": "fumiriya__baixo",
+    "pe": "fumiriya__pe"
+   },
+   "shino": {
+    "baixo": "p_shino_baixo",
+    "pe": "shino__pe"
+   },
+   "gotico": {
+    "baixo": "gotico__baixo",
+    "pe": "p_gotico_pe"
+   },
+   "branco": {
+    "baixo": "branco__baixo",
+    "pe": "p_branco_pe"
+   },
+   "sombrio": {
+    "baixo": "sombrio__baixo",
+    "pe": "p_d_escuro_pe"
+   },
+   "victoria": {
+    "baixo": "victoria__baixo",
+    "pe": "victoria__pe"
+   },
+   "vita": {
+    "baixo": "vita__baixo",
+    "pe": "vita__pe"
+   },
+   "vivi": {
+    "baixo": "vivi__baixo",
+    "pe": "vivi__pe"
+   },
+   "casaco_verde": {
+    "baixo": "casaco_verde__baixo",
+    "pe": "casaco_verde__pe"
+   },
+   "vestido_verde": {
+    "baixo": "vestido_verde__baixo",
+    "pe": "vestido_verde__pe"
+   },
+   "curto_verde": {
+    "baixo": "curto_verde__baixo",
+    "pe": "curto_verde__pe"
+   },
+   "casaco_vermelho": {
+    "baixo": "casaco_vermelho__baixo",
+    "pe": "casaco_vermelho__pe"
+   },
+   "vestido_vermelho": {
+    "baixo": "vestido_vermelho__baixo",
+    "pe": "vestido_vermelho__pe"
+   },
+   "curto_vermelho": {
+    "baixo": "curto_vermelho__baixo",
+    "pe": "curto_vermelho__pe"
+   },
+   "casaco_roxo": {
+    "baixo": "casaco_roxo__baixo",
+    "pe": "casaco_roxo__pe"
+   },
+   "vestido_roxo": {
+    "baixo": "vestido_roxo__baixo",
+    "pe": "vestido_roxo__pe"
+   },
+   "curto_roxo": {
+    "baixo": "curto_roxo__baixo",
+    "pe": "curto_roxo__pe"
+   },
+   "casaco_preto": {
+    "baixo": "casaco_preto__baixo",
+    "pe": "casaco_preto__pe"
+   },
+   "vestido_preto": {
+    "baixo": "vestido_preto__baixo",
+    "pe": "vestido_preto__pe"
+   },
+   "curto_preto": {
+    "baixo": "curto_preto__baixo",
+    "pe": "curto_preto__pe"
+   }
+  },
+  "numero": {
+   "casaco_verde": 1,
+   "casaco_verde__baixo": 1,
+   "casaco_verde__pe": 1,
+   "casaco_vermelho": 2,
+   "casaco_vermelho__baixo": 2,
+   "casaco_vermelho__pe": 2,
+   "casaco_roxo": 3,
+   "casaco_roxo__baixo": 3,
+   "casaco_roxo__pe": 3,
+   "casaco_preto": 4,
+   "casaco_preto__baixo": 4,
+   "casaco_preto__pe": 4,
+   "vestido_verde": 5,
+   "vestido_verde__baixo": 5,
+   "vestido_verde__pe": 5,
+   "vestido_vermelho": 6,
+   "vestido_vermelho__baixo": 6,
+   "vestido_vermelho__pe": 6,
+   "vestido_roxo": 7,
+   "vestido_roxo__baixo": 7,
+   "vestido_roxo__pe": 7,
+   "vestido_preto": 8,
+   "vestido_preto__baixo": 8,
+   "vestido_preto__pe": 8,
+   "curto_verde": 9,
+   "curto_verde__baixo": 9,
+   "curto_verde__pe": 9,
+   "curto_vermelho": 10,
+   "curto_vermelho__baixo": 10,
+   "curto_vermelho__pe": 10,
+   "curto_roxo": 11,
+   "curto_roxo__baixo": 11,
+   "curto_roxo__pe": 11,
+   "curto_preto": 12,
+   "curto_preto__baixo": 12,
+   "curto_preto__pe": 12,
+   "sombrio": 13,
+   "sombrio__baixo": 13,
+   "p_d_escuro_pe": 13,
+   "branco": 14,
+   "branco__baixo": 14,
+   "p_branco_pe": 14,
+   "gotico": 15,
+   "gotico__baixo": 15,
+   "p_gotico_pe": 15,
+   "victoria": 16,
+   "victoria__baixo": 16,
+   "victoria__pe": 16,
+   "vita": 17,
+   "vita__baixo": 17,
+   "vita__pe": 17,
+   "vivi": 18,
+   "vivi__baixo": 18,
+   "vivi__pe": 18,
+   "shino": 19,
+   "p_shino_baixo": 19,
+   "shino__pe": 19,
+   "moletom": 20,
+   "p_moletom_baixo": 20,
+   "moletom__pe": 20,
+   "fumiriya": 21,
+   "fumiriya__baixo": 21,
+   "fumiriya__pe": 21,
+   "patrulheiro": 22,
+   "p_patrulheiro_baixo": 22,
+   "p_patrulheiro_pe": 22,
+   "campones": 23,
+   "p_campones_baixo": 23,
+   "p_campones_pe": 23,
+   "p_base_f_cima": 24,
+   "p_base_m_cima": 25,
+   "p_base_f_pe": 24,
+   "p_base_m_pe": 25,
+   "p_e_pe": 26,
+   "p_f_pe": 27,
+   "p_d_acessorio": 13,
+   "p_shino_acessorio": 19,
+   "p_base_m_acessorio": 25
   }
  },
  "racas": {
