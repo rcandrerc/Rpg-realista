@@ -1276,9 +1276,17 @@ export const Transporte = {
     return null;
   },
   desembarcarBot(j, raio = 8) {
-    const cais = (x, z) => !!this.caisEm(x, z);
+    // André 2026-12-17 ("o primeiro eles caíram na água"): descia na beirada do dente do cais em T, o time se empurrava e
+    // ele caía do lado, ia nadando por baixo do tablado e não chegava no mercador. Primeiro procura 0,7 m pra dentro da
+    // beirada; sem lugar assim, a conta de antes
     const navios = this.naviosNoMundo();
-    const ok = (x, z) => !noConves(navios, x, z) && !navios.some((n) => distCasco(n, x, z) < 0.6) && (cais(x, z) || fundoAgua(x, z) <= 0.05);
+    for (const folga of [-0.7, 0]) {
+      const ok = (x, z) => !noConves(navios, x, z) && !navios.some((n) => distCasco(n, x, z) < 0.6) && (!!this.caisEm(x, z, folga) || fundoAgua(x, z) <= 0.05);
+      if (this.desembarcarBotEm(j, raio, ok)) return true;
+    }
+    return false;
+  },
+  desembarcarBotEm(j, raio, ok) {
     for (let r = 0.5; r <= raio + 0.01; r += 0.5) for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2, x = j.x + Math.sin(a) * r, z = j.z + Math.cos(a) * r;
       if (!ok(x, z)) continue;

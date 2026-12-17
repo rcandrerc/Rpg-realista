@@ -6162,7 +6162,7 @@ export const PACK_TIME = {
   perto: { carrinho: 2.2, mercante: 6, palete: 1.6, chao: 1.8, mercador: 3.5 },
   paleteRaio: 80, // m do dono: paletes do clã que contam
   chaoRaio: 15, // m do dono: packs soltos no chão que contam
-  mercadorRaio: 60, // m do dono (ou do recruta): o mercador da entrega (16/12, cais em T: da ponta do 1º e do 5º dente até o mercador na raiz são ~55 m)
+  mercadorRaio: 80, // m do dono (ou do recruta): o mercador da entrega (16/12, cais em T: da ponta do 1º e do 5º dente até o mercador na raiz são ~55 m; 17/12: medido 57-68 m da vaga e mais o convés/leme, 60 deixava recruta parada com pack)
   trecho: 90, // s pra chegar num trecho; não chegou, para (preso)
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)

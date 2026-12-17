@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "PR 1545 cais em T: PACK_TIME (mercadorRaio 60, textos do atracar) e caravanaLiderAmiga (vaga do carrinho fora do cais); André 16/12 23:47",
+  "nota": "André 2026-12-17: recruta entrega do mercante no cais em T (raio do mercador 80 m, confere mercador antes de pegar do porão, segue pelo tablado, desce do navio 0,7 m pra dentro da beirada do cais)",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "6d2bbfcee13856a7e3b1d128399a847f36b6776ded8b7d0c376bfd643b179d0a",
+    "shared/amiga.js": "b465b384cd9f5fc6b8c269aec7f8a5b0f4f19cc2b596bbe4c75a969213c899c4",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -66,7 +66,7 @@
     "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
   "funcoes": {
-    "shared/dados.js > PACK_TIME": "616a5ccf344d76ec1fbf813a0c9bdff2dbe47dda0657e8561fb718fcc62054aa",
+    "shared/dados.js > PACK_TIME": "5bdf3837bb668735283210043ababecfbea40136c15d98a56297d1e5b345ef9f",
     "shared/dados.js > JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1",
     "shared/cla.js > fzRecruta": "b3dd163fc4e1ff78d3d9d281dfd23024f3fde7716bd0b416828271ad0b32e1a5",
     "shared/cla.js > fazendoRecruta": "4f3e4fe9bb775a9cfa7cacaef5408a2fca5050fb4fb0e321386bbec23b68e67c",
@@ -122,11 +122,11 @@
     "shared/reputacao.js > voltaLiderMissaoRep": "dea8056f86c3fc7c2ae1489e419bfef0fbab12e61fc6432ac608c32b23b543a7",
     "shared/missao-cla.js > meioRecrutas": "e2b598896dfe04c67686f504707faad5387673b35c8b6ee19d7ffcb835e587a1",
     "shared/corrida.js > passoBotsNaDungeon": "60aa55142ba1dfefd6e1fd4611241942636367aa7e325fcfae4c3ed328aafd5e",
-    "shared/transporte.js > desembarcarBot": "02a3ab45d44df050d7b46e2aacdb9ff6e1d7fa81e1184d7ecb45f384493c76a1",
+    "shared/transporte.js > desembarcarBot": "a3c5f654a478c5190f1f7626a7d96b2e8051e23820db70a7dbddd2311c6dd78b",
     "shared/transporte.js > bordoBot": "a359278230810fbc185e0cdb2892d4f551776c8b3099cc1460d9dda2638a6d05",
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "rGyz6iiUyCCC6T/gYclM45lzM/qxW27nriWBaD4/l9655Tb+sOMeLhP5V29MtQtM7A7N8IPJEA/B6N9HLfBYDA==",
-  "assinaturaFuncoes": "4+PaHw+3+uCY8i5a+FmOSO8GqZ13V53SGxsUI2gnY+LskkUYsGkrmQ3o6L/crEhbWGXKlOlUuD6dFmoS2R7EBw=="
+  "assinatura": "uePm92EJxzKag/YqHTrPlDV3fAViYwor1zrB9BTJX30DAIbuR3NaCLFYz6tvQNKrbe1W9ruOwsXkaxhQugULAw==",
+  "assinaturaFuncoes": "bx3oJapr1f5GzpGkxosusri7+PHh7PiRvuo30RJXK9KBbOebr+n4tl7flWGfM0f9/n5VGz5y4I87gIsIBdwGCg=="
 }
