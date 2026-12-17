@@ -262,7 +262,9 @@ export const COMBATE_INIMIGO = {
 // (missaoAtual = null) e o tempo livre volta para o grind. Para religar: troque para true.
 // Névoa aberta (André 2026-12-03: "a área até o nível 30 já devia começar toda desbloqueada"): com as missões desligadas,
 // toda região que abria até o Nv `ate` já começa aberta para todos (jogador e bot, Chama e Geada). 0 volta como era.
-export const NEVOA_ABERTA = { ate: 30 };
+// André 2026-12-17: "essa área central... do 1 ao 50... não vai ter névoa nenhuma ali": até o Nv 48 (Vael inteiro: Oeste,
+// Norte, Leste e Sul/Porto). A Ilha (Nv 50) e Aurora continuam com névoa.
+export const NEVOA_ABERTA = { ate: 48 };
 // André 2026-12-07 ("se não tiver história, vou reativá-las"): Diárias e Guilda voltam; não dependem da história (só do nível)
 export const MISSOES_LIGA = { historia: false, diarias: true, guilda: true, escolta: false, aldo: false };
 
@@ -1446,7 +1448,15 @@ export const LORE = {
     alice: ['Vestido azul de avental', 'peito', LF], vermelho: ['Vestido vermelho de festa', 'peito', LF],
     chinesa: ['Vestido chinês vermelho', 'peito', LF], kimono: ['Quimono de flores', 'peito', LF],
     longo_azul: ['Vestido longo azul', 'peito', LF], preto_longo: ['Vestido longo preto', 'peito', LF],
+    // modernas e de aventureiro (André 2026-12-17: "quero modelos modernos e modelos tipo de aventureiro"; aprovadas nas
+    // fotos dos protótipos): peças do VRoid Studio com cor e estampa nossas (ferramentas/aparencia/lore-pinta.py)
+    moletom_azul: ['Moletom azul de faixa', 'peito', LM], camiseta_sol: ['Camiseta do pôr do sol', 'peito', LM],
+    patrulheiro_verde: ['Casaco de patrulheiro verde', 'peito', LM], cacador: ['Sobretudo de caçador', 'peito', LM],
+    moletom_rosa: ['Moletom rosa', 'peito', LF], sobretudo_caramelo: ['Sobretudo caramelo', 'peito', LF],
+    corsaria: ['Corpete de corsária', 'peito', LF], camisa_azul: ['Camisa azul', 'peito', LF],
   },
+  // nome da parte de baixo quando não é saia (moça) nem calça (rapaz)
+  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short' },
   // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
   // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
   // calça/saia e o calçado viram peças próprias (<roupa>__baixo, <roupa>__pe, lore.gd), ou a peça solta que já existia.
@@ -1461,6 +1471,8 @@ export const LORE = {
     casaco_longo: { baixo: 1, pe: 1 }, colete: { baixo: 1, pe: 1 },
     lolita_rosa: { baixo: 1, pe: 1 }, gotica: { baixo: 1, pe: 1 }, alice: { baixo: 1, pe: 1 }, vermelho: { baixo: 1, pe: 1 },
     chinesa: { baixo: 1, pe: 1 }, kimono: { baixo: 1, pe: 1 }, longo_azul: { baixo: 1, pe: 1 }, preto_longo: { baixo: 1, pe: 1 },
+    moletom_azul: { baixo: 1, pe: 1 }, camiseta_sol: { baixo: 1, pe: 1 }, patrulheiro_verde: { baixo: 1, pe: 1 }, cacador: { baixo: 1, pe: 1 },
+    moletom_rosa: { baixo: 1, pe: 1 }, sobretudo_caramelo: { baixo: 1, pe: 1 }, corsaria: { baixo: 1, pe: 1 }, camisa_azul: { baixo: 1, pe: 1 },
   },
 };
 for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
@@ -1470,7 +1482,7 @@ for (const [id, pt] of Object.entries(LORE.partes)) {
   for (const l of ['baixo', 'pe']) {
     if (pt[l] !== 1) continue;
     pt[l] = `${id}__${l}`;
-    LORE.pecas[pt[l]] = [`${l === 'pe' ? 'Calçado' : corpos.includes('cabelo_m') ? 'Calça' : 'Saia'} · ${nome}`, l, corpos];
+    LORE.pecas[pt[l]] = [`${l === 'pe' ? 'Calçado' : LORE.tipoBaixo[id] || (corpos.includes('cabelo_m') ? 'Calça' : 'Saia')} · ${nome}`, l, corpos];
   }
 }
 // número do conjunto (André 2026-12-17: "cada lore tivesse um número e os que fossem conjuntos tivessem o mesmo número,
