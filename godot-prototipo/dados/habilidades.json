@@ -1549,6 +1549,62 @@
    "venda": 6,
    "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_moletom_azul": {
+   "nome": "Moletom azul de faixa",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camiseta_sol": {
+   "nome": "Camiseta do pôr do sol",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_patrulheiro_verde": {
+   "nome": "Casaco de patrulheiro verde",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_cacador": {
+   "nome": "Sobretudo de caçador",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_rosa": {
+   "nome": "Moletom rosa",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo_caramelo": {
+   "nome": "Sobretudo caramelo",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_corsaria": {
+   "nome": "Corpete de corsária",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camisa_azul": {
+   "nome": "Camisa azul",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_moletom__pe": {
    "nome": "Calçado · Moletom branco",
    "lore": "pe",
@@ -1887,6 +1943,118 @@
   },
   "lore_preto_longo__pe": {
    "nome": "Calçado · Vestido longo preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_azul__baixo": {
+   "nome": "Calça · Moletom azul de faixa",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_azul__pe": {
+   "nome": "Calçado · Moletom azul de faixa",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camiseta_sol__baixo": {
+   "nome": "Calça · Camiseta do pôr do sol",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camiseta_sol__pe": {
+   "nome": "Calçado · Camiseta do pôr do sol",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_patrulheiro_verde__baixo": {
+   "nome": "Calça · Casaco de patrulheiro verde",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_patrulheiro_verde__pe": {
+   "nome": "Calçado · Casaco de patrulheiro verde",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_cacador__baixo": {
+   "nome": "Calça · Sobretudo de caçador",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_cacador__pe": {
+   "nome": "Calçado · Sobretudo de caçador",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_rosa__baixo": {
+   "nome": "Short · Moletom rosa",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_rosa__pe": {
+   "nome": "Calçado · Moletom rosa",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo_caramelo__baixo": {
+   "nome": "Calça · Sobretudo caramelo",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo_caramelo__pe": {
+   "nome": "Calçado · Sobretudo caramelo",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_corsaria__baixo": {
+   "nome": "Short · Corpete de corsária",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_corsaria__pe": {
+   "nome": "Calçado · Corpete de corsária",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camisa_azul__baixo": {
+   "nome": "Short · Camisa azul",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_camisa_azul__pe": {
+   "nome": "Calçado · Camisa azul",
    "lore": "pe",
    "pilha": 1,
    "venda": 6,
@@ -3617,6 +3785,62 @@
      "ruiva"
     ]
    ],
+   "moletom_azul": [
+    "Moletom azul de faixa",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "camiseta_sol": [
+    "Camiseta do pôr do sol",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "patrulheiro_verde": [
+    "Casaco de patrulheiro verde",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "cacador": [
+    "Sobretudo de caçador",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_rosa": [
+    "Moletom rosa",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "sobretudo_caramelo": [
+    "Sobretudo caramelo",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "corsaria": [
+    "Corpete de corsária",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "camisa_azul": [
+    "Camisa azul",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
    "moletom__pe": [
     "Calçado · Moletom branco",
     "pe",
@@ -3960,6 +4184,118 @@
      "ruiva"
     ]
    ],
+   "moletom_azul__baixo": [
+    "Calça · Moletom azul de faixa",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_azul__pe": [
+    "Calçado · Moletom azul de faixa",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "camiseta_sol__baixo": [
+    "Calça · Camiseta do pôr do sol",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "camiseta_sol__pe": [
+    "Calçado · Camiseta do pôr do sol",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "patrulheiro_verde__baixo": [
+    "Calça · Casaco de patrulheiro verde",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "patrulheiro_verde__pe": [
+    "Calçado · Casaco de patrulheiro verde",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "cacador__baixo": [
+    "Calça · Sobretudo de caçador",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "cacador__pe": [
+    "Calçado · Sobretudo de caçador",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_rosa__baixo": [
+    "Short · Moletom rosa",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "moletom_rosa__pe": [
+    "Calçado · Moletom rosa",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "sobretudo_caramelo__baixo": [
+    "Calça · Sobretudo caramelo",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "sobretudo_caramelo__pe": [
+    "Calçado · Sobretudo caramelo",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "corsaria__baixo": [
+    "Short · Corpete de corsária",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "corsaria__pe": [
+    "Calçado · Corpete de corsária",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "camisa_azul__baixo": [
+    "Short · Camisa azul",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "camisa_azul__pe": [
+    "Calçado · Camisa azul",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
    "casaco_verde__baixo": [
     "Saia · Casaco de cetim verde",
     "baixo",
@@ -4129,6 +4465,12 @@
     ]
    ]
   },
+  "tipoBaixo": {
+   "moletom_rosa": "Short",
+   "sobretudo_caramelo": "Calça",
+   "corsaria": "Short",
+   "camisa_azul": "Short"
+  },
   "partes": {
    "patrulheiro": {
     "baixo": "p_patrulheiro_baixo",
@@ -4246,6 +4588,38 @@
     "baixo": "preto_longo__baixo",
     "pe": "preto_longo__pe"
    },
+   "moletom_azul": {
+    "baixo": "moletom_azul__baixo",
+    "pe": "moletom_azul__pe"
+   },
+   "camiseta_sol": {
+    "baixo": "camiseta_sol__baixo",
+    "pe": "camiseta_sol__pe"
+   },
+   "patrulheiro_verde": {
+    "baixo": "patrulheiro_verde__baixo",
+    "pe": "patrulheiro_verde__pe"
+   },
+   "cacador": {
+    "baixo": "cacador__baixo",
+    "pe": "cacador__pe"
+   },
+   "moletom_rosa": {
+    "baixo": "moletom_rosa__baixo",
+    "pe": "moletom_rosa__pe"
+   },
+   "sobretudo_caramelo": {
+    "baixo": "sobretudo_caramelo__baixo",
+    "pe": "sobretudo_caramelo__pe"
+   },
+   "corsaria": {
+    "baixo": "corsaria__baixo",
+    "pe": "corsaria__pe"
+   },
+   "camisa_azul": {
+    "baixo": "camisa_azul__baixo",
+    "pe": "camisa_azul__pe"
+   },
    "casaco_verde": {
     "baixo": "casaco_verde__baixo",
     "pe": "casaco_verde__pe"
@@ -4355,6 +4729,14 @@
    "kimono": 43,
    "longo_azul": 44,
    "preto_longo": 45,
+   "moletom_azul": 46,
+   "camiseta_sol": 47,
+   "patrulheiro_verde": 48,
+   "cacador": 49,
+   "moletom_rosa": 50,
+   "sobretudo_caramelo": 51,
+   "corsaria": 52,
+   "camisa_azul": 53,
    "moletom__pe": 21,
    "fumiriya__baixo": 22,
    "fumiriya__pe": 22,
@@ -4404,6 +4786,22 @@
    "longo_azul__pe": 44,
    "preto_longo__baixo": 45,
    "preto_longo__pe": 45,
+   "moletom_azul__baixo": 46,
+   "moletom_azul__pe": 46,
+   "camiseta_sol__baixo": 47,
+   "camiseta_sol__pe": 47,
+   "patrulheiro_verde__baixo": 48,
+   "patrulheiro_verde__pe": 48,
+   "cacador__baixo": 49,
+   "cacador__pe": 49,
+   "moletom_rosa__baixo": 50,
+   "moletom_rosa__pe": 50,
+   "sobretudo_caramelo__baixo": 51,
+   "sobretudo_caramelo__pe": 51,
+   "corsaria__baixo": 52,
+   "corsaria__pe": 52,
+   "camisa_azul__baixo": 53,
+   "camisa_azul__pe": 53,
    "casaco_verde__baixo": 1,
    "casaco_verde__pe": 1,
    "vestido_verde__baixo": 5,
