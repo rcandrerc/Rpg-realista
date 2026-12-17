@@ -2435,6 +2435,8 @@ func pular() -> void:
 		return
 	_pulo_pedido = agora() + 0.15
 
+var _bolhas_t := 0.0
+
 func _mergulhar(v: bool) -> void:
 	if v == mergulhada:
 		return
@@ -2479,6 +2481,21 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 			folego = minf(folego_max(), folego + dt * 4.0)
 			heroi.nado = "nado" if mexe else "boiar"
 		heroi.position.y = move_toward(heroi.position.y, alvo, dt * (2.2 if mergulhada else 2.5))
+		_bolhas_t -= dt
+		if _bolhas_t <= 0.0:
+			var frente := -heroi.global_basis.z
+			frente.y = 0.0
+			if mergulhada:
+				# bolhinhas saindo da boca e subindo
+				_bolhas_t = randf_range(1.1, 2.0)
+				var bp: Vector3 = heroi.position + Vector3(0, 0.55 if mexe else 1.5, 0) + frente.normalized() * (0.75 if mexe else 0.1)
+				_particulas(bp, Color(0.88, 0.96, 1.0), randi_range(3, 6), 0.5, 1.4, 0.05, 1.8, 25.0)
+			elif mexe:
+				# espuma atrás dela nadando na superfície
+				_bolhas_t = 0.35
+				_particulas(Vector3(heroi.position.x, agua + 0.03, heroi.position.z) - frente.normalized() * 0.5, Color(0.92, 0.97, 1.0), 4, 1.0, 0.45, 0.07, -3.0, 60.0)
+			else:
+				_bolhas_t = 0.5
 		return
 	folego = minf(folego_max(), folego + dt * 4.0)
 	var no_chao: bool = not no_ar

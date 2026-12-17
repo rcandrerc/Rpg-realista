@@ -1269,7 +1269,7 @@ func _j_tarefas() -> void:
 func _j_colecao() -> void:
 	var v := _painel("Coleção da ilha", 1180.0, 660.0)
 	var cc: Array = jogo.construcao.colecao_conta()
-	v.add_child(_rotulo("Tudo que cai na mochila pela primeira vez acende aqui. Página completa dá ouro, experiência e uma ametista.  Achados: %d de %d" % [cc[0], cc[1]], 18, Color(0.85, 0.95, 0.75)))
+	v.add_child(_rotulo("Tudo que cai na mochila pela primeira vez, e cada bicho que vira amigo, acende aqui. Página completa dá ouro, experiência e uma ametista.  Achados: %d de %d" % [cc[0], cc[1]], 18, Color(0.85, 0.95, 0.75)))
 	var c := _rolagem(v)
 	var premios: Dictionary = E.s.get("colecao_premios", {})
 	for pg in DLV.COLECAO:
@@ -1291,7 +1291,7 @@ func _j_colecao() -> void:
 			var cv := VBoxContainer.new()
 			cv.add_theme_constant_override("separation", 2)
 			cartao.add_child(cv)
-			var ic: Array = E.icone_item(id)
+			var ic: Array = E.icone_item(id) if D.ITENS.has(id) else [load("res://icones/%s.png" % id) if ResourceLoader.exists("res://icones/%s.png" % id) else null, Color.WHITE]
 			var fig := TextureRect.new()
 			fig.texture = ic[0]
 			fig.custom_minimum_size = Vector2(180, 84)
@@ -1299,7 +1299,7 @@ func _j_colecao() -> void:
 			fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			fig.modulate = ic[1] if tem else Color(0, 0, 0, 0.7)
 			cv.add_child(fig)
-			var nome: String = (D.ITENS[id].nome if D.ITENS.has(id) else id) if tem else "???"
+			var nome: String = (D.ITENS[id].nome if D.ITENS.has(id) else String(DLV.COLECAO_NOMES.get(id, id))) if tem else "???"
 			var rn := _rotulo(nome, 17, TEXTO if tem else Color(0.55, 0.55, 0.55))
 			rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			rn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2834,7 +2834,7 @@ const GUIA_ILHA := [
 	["Mergulho", "Na água funda ela nada. O botão Pular vira Mergulhar: ela desce e nada embaixo da água enquanto o anel azul de fôlego durar (Subir volta). No fundo do mar tem conchas, estrelas-do-mar e ostras: perto delas o botão do meio pega. A ostra às vezes tem pérola. Perto de um cardume de peixes, mergulhada, o botão do meio tenta agarrar um peixe (metade das vezes ele escapa). Na Alquimia, concha e estrela fazem Poção do Fôlego, e a pérola faz Elixir do Saber."],
 	["Caixote da praia", "De tempos em tempos o mar traz um caixote para a praia, com uma luz dourada que se vê de longe. No mapa aparece como um quadradinho dourado. Abra pelo botão de ação: tem ouro, material e um item."],
 	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
-	["Coleção", "Menu > Coleção da ilha: um álbum do que dá para achar na ilha. Cada coisa nova que cai na mochila acende nele; o que falta aparece escuro, com a dica de onde procurar. Completar uma página dá ouro, experiência e uma ametista."],
+	["Coleção", "Menu > Coleção da ilha: um álbum do que dá para achar na ilha. Cada coisa nova que cai na mochila, e cada bicho que vira amigo, acende nele; o que falta aparece escuro, com a dica de onde procurar. Completar uma página dá ouro, experiência e uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama. Com 3 paredes em volta da cama e telhado por cima, ela acorda descansada: +50% de experiência por 10 minutos."],
 ]
 const GUIA_FORA_DA_ILHA := ["Companheiros", "Mercenários", "Golpe do companheiro", "Diário do Explorador", "Aurora boreal", "Roda da Fortuna",

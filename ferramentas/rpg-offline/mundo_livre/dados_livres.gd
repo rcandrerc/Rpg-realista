@@ -162,7 +162,13 @@ const COLECAO := [
 	["Fundo do mar", "concha", ["concha", "estrela_mar", "perola"]],
 	["Pedras e metais", "minerio_cobre", ["minerio_cobre", "minerio_ferro", "gema_ametista_1", "minerio_prata", "minerio_ouro"]],
 	["Da natureza", "frutas", ["frutas", "erva_vida", "erva_mana", "ovo", "leite"]],
+	["Bichos amigos", "bicho_ovelha", ["bicho_ovelha", "bicho_vaca", "bicho_porco", "bicho_lhama", "bicho_galinha", "bicho_cavalo"]],
 ]
+# o que não é item da mochila: nome e figura (res://icones)
+const COLECAO_NOMES := {"bicho_ovelha": "Ovelha", "bicho_vaca": "Vaca", "bicho_porco": "Porco", "bicho_lhama": "Lhama",
+	"bicho_galinha": "Galinha", "bicho_cavalo": "Cavalo"}
+const COLECAO_BICHO := {"Sheep": "bicho_ovelha", "Cow": "bicho_vaca", "Pig": "bicho_porco", "Llama": "bicho_lhama",
+	"galinha": "bicho_galinha", "Horse": "bicho_cavalo"}
 # onde procurar o que ainda falta (aparece no lugar do nome)
 const COLECAO_DICA := {
 	"peixe_lambari": "Pesque na beira d'água", "peixe_tilapia": "Pesque ou agarre no cardume", "peixe_robalo": "Mais comum pescando do barco",
@@ -172,4 +178,6 @@ const COLECAO_DICA := {
 	"minerio_prata": "Cavando para baixo, no fundo da ilha", "minerio_ouro": "Embaixo da prata, no fundo de tudo",
 	"frutas": "Nos arbustos", "erva_vida": "Nos arbustos ou no canteiro", "erva_mana": "Nos arbustos ou no canteiro",
 	"ovo": "Galinha amiga dá ovo", "leite": "Vaca amiga dá leite",
+	"bicho_ovelha": "Três carinhos numa ovelha", "bicho_vaca": "Três carinhos na vaca", "bicho_porco": "Três carinhos no porco",
+	"bicho_lhama": "Três carinhos na lhama", "bicho_galinha": "Três carinhos numa galinha", "bicho_cavalo": "Dome o cavalo selvagem (nível 5)",
 }

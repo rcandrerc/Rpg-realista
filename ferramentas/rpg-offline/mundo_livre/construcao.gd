@@ -1072,6 +1072,11 @@ func _colecao_inicio() -> void:
 	for it in E.s.mochila:
 		if it is Dictionary and not it.get("eq", false) and it.has("id"):
 			E.s.vistos[String(it.id)] = true
+	for an in mapa.animais_livres:
+		if int(an.get("amizade", 0)) >= AMIZADE and DL.COLECAO_BICHO.has(String(an.tipo)) and String(an.tipo) != "Horse":
+			E.s.vistos[String(DL.COLECAO_BICHO[String(an.tipo)])] = true
+	if String(E.s.get("cavalo", "")) != "":
+		E.s.vistos["bicho_cavalo"] = true
 	E.s["vistos_novos"] = []
 	if not E.s.has("colecao_premios") or not (E.s.colecao_premios is Dictionary):
 		E.s["colecao_premios"] = {}
@@ -1091,7 +1096,7 @@ func _colecao_tick() -> void:
 			if not lista.has(id):
 				continue
 			var achados := lista.filter(func(i): return colecao_tem(i)).size()
-			var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else String(id)
+			var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else String(DL.COLECAO_NOMES.get(id, id))
 			if achados >= lista.size() and not E.s.colecao_premios.has(String(pg[0])):
 				E.s.colecao_premios[String(pg[0])] = true
 				var nv := int(E.s.nivel)
@@ -1700,6 +1705,7 @@ func agir(i: Dictionary) -> void:
 				an.no.queue_free()
 			_sujo = true
 			_contar("cavalos")
+			E.visto("bicho_cavalo")
 			jogo.hud.faixa("CAVALO DOMADO!", "Toque no botão do cavalo (à direita) para montar", Color(1, 0.85, 0.45))
 			jogo._particulas(pb + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 24, 2.5, 0.9, 0.12)
 			jogo.som("nivel", 1.0)
@@ -1745,6 +1751,8 @@ func agir(i: Dictionary) -> void:
 		else:
 			jogo._particulas(pb + Vector3(0, 1.0, 0), Color(1.0, 0.45, 0.6), 10, 1.5, 0.8, 0.12, -1.0, 40.0)
 			an.amizade = mini(int(an.get("amizade", 0)) + 1, AMIZADE)
+			if int(an.amizade) >= AMIZADE and DL.COLECAO_BICHO.has(String(an.tipo)) and String(an.tipo) != "Horse":
+				E.visto(String(DL.COLECAO_BICHO[String(an.tipo)]))
 			_sujo = true
 			jogo._numero(pb + Vector3(0, 1.3, 0), "Carinho!" if int(an.amizade) < AMIZADE else "Amigo!", Color(1.0, 0.55, 0.7), 1.0)
 			jogo.som("clique", 1.4)

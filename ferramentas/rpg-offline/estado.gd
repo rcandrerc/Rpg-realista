@@ -411,6 +411,9 @@ static func dar_item(id: String, q: int) -> bool:
 	return true
 
 # coleção da ilha: guarda o que já passou pela mochila; o que é novo fica em vistos_novos para a ilha anunciar
+static func visto(id: String) -> void:
+	_visto(id)
+
 static func _visto(id: String) -> void:
 	if not s.has("vistos") or not (s.vistos is Dictionary):
 		s["vistos"] = {}

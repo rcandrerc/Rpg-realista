@@ -57,6 +57,8 @@ func _initialize() -> void:
 		fila.append([t, "estacao"])
 	for t in ["ovo", "leite", "omelete", "mingau", "frutas", "concha", "estrela_mar", "perola"]: # itens da mochila do jogo (vão para res://icones)
 		fila.append([t, "comida"])
+	for t in ["bicho_ovelha", "bicho_vaca", "bicho_porco", "bicho_lhama", "bicho_galinha", "bicho_cavalo"]: # coleção da ilha (res://icones)
+		fila.append([t, "bicho"])
 	# -- fogueira muda: refaz só esses
 	var so := OS.get_cmdline_user_args()
 	if not so.is_empty():
@@ -197,6 +199,13 @@ func _montar(id: String, tipo: String) -> Node3D:
 					n.add_child(mf)
 		"comida":
 			_comida(n, id)
+		"bicho":
+			var arq: String = {"bicho_ovelha": "res://modelos/animais/Sheep.fbx", "bicho_vaca": "res://modelos/animais/Cow.fbx",
+				"bicho_porco": "res://modelos/animais/Pig.fbx", "bicho_lhama": "res://modelos/animais/Llama.fbx",
+				"bicho_galinha": "res://modelos/monstros/blob_chicken.gltf", "bicho_cavalo": "res://modelos/montaria/Horse.fbx"}[id]
+			var b: Node3D = (load(arq) as PackedScene).instantiate()
+			b.rotation_degrees = Vector3(0, -40, 0)
+			n.add_child(b)
 	return n
 
 func _cor(c: Color, rug := 0.6) -> StandardMaterial3D:
@@ -311,7 +320,7 @@ func _process(_dt: float) -> bool:
 		if _espera == 0:
 			var atual: Array = fila.pop_front()
 			var img := vp.get_texture().get_image()
-			img.save_png(("res://icones/%s.png" if atual[1] == "comida" else "res://mundo_livre/icones/%s.png") % atual[0])
+			img.save_png(("res://icones/%s.png" if atual[1] in ["comida", "bicho"] else "res://mundo_livre/icones/%s.png") % atual[0])
 			print("ícone ", atual[0])
 			palco.queue_free()
 			palco = null
