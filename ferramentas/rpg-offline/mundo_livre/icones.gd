@@ -55,7 +55,7 @@ func _initialize() -> void:
 		fila.append([t, "peca"])
 	for t in DL.ESTACOES:
 		fila.append([t, "estacao"])
-	for t in ["ovo", "leite", "omelete", "mingau", "frutas"]: # itens da mochila do jogo (vão para res://icones)
+	for t in ["ovo", "leite", "omelete", "mingau", "frutas", "concha", "estrela_mar", "perola"]: # itens da mochila do jogo (vão para res://icones)
 		fila.append([t, "comida"])
 	# -- fogueira muda: refaz só esses
 	var so := OS.get_cmdline_user_args()
@@ -230,7 +230,33 @@ func _esf(r: float, h: float) -> SphereMesh:
 	return e
 
 func _comida(n: Node3D, id: String) -> void:
+	var FM = load("res://mundo_livre/fundo_mar.gd")
 	match id:
+		"concha":
+			var c: Node3D = FM.modelo("concha")
+			c.scale = Vector3.ONE * 5.6
+			c.rotation_degrees = Vector3(-65, 180, 0)
+			n.add_child(c)
+		"estrela_mar":
+			var e: Node3D = FM.modelo("estrela")
+			e.scale = Vector3.ONE * 5.2
+			e.rotation_degrees = Vector3(-75, 18, 0)
+			n.add_child(e)
+		"perola": # três pérolas numa concha aberta
+			var o: Node3D = FM.modelo("ostra", false)
+			o.scale = Vector3.ONE * 3.6
+			o.rotation_degrees = Vector3(-25, 0, 0)
+			n.add_child(o)
+			var pm := StandardMaterial3D.new()
+			pm.albedo_color = Color(0.97, 0.96, 1.0)
+			pm.roughness = 0.12
+			pm.metallic = 0.15
+			for k in 3:
+				var pe := MeshInstance3D.new()
+				pe.mesh = _esf(0.14, 0.28)
+				pe.material_override = pm
+				pe.position = Vector3(-0.17 + k * 0.17, 0.16, 0.05 + 0.04 * (k % 2))
+				n.add_child(pe)
 		"ovo": # três ovos num ninho de palha
 			_peca(n, _cil(0.62, 0.45, 0.22), _mat("thatch_roof_angled", Color(1.15, 1.0, 0.7), 1.5), Vector3(0, -0.12, 0))
 			var casca := _cor(Color(0.97, 0.9, 0.78), 0.45)

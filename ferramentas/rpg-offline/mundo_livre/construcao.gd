@@ -55,6 +55,7 @@ const METAS := [
 	["prata", "Ache prata no fundo da ilha", "pratas", 1, "Cave para baixo com a picareta. Para sair, ponha bloco nos pés", 150, 10],
 	["ouro", "Ache ouro", "ouros", 1, "O ouro só aparece no fundo de tudo, embaixo da prata", 200, 12],
 	["naufragio", "Ache o baú do naufrágio", "naufragios", 1, "De barco, reme até o canto do mar que o Mapa mostra", 150, 10],
+	["concha", "Pegue 5 coisas no fundo do mar", "conchas", 5, "Nade no mar fundo, use Mergulhar e, perto da concha, Pegar", 120, 8],
 	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (depois ferro, prata e ouro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
@@ -217,6 +218,9 @@ func preparar(j, salvo: Dictionary) -> void:
 				an.segue = true
 				an.no.seguir = jogo.heroi
 	naufragio_dia = String(salvo.get("naufragio_dia", ""))
+	var cts = salvo.get("conchas_tiradas", {})
+	if cts is Dictionary:
+		conchas_tiradas = cts
 	var tf = salvo.get("tarefas", {})
 	if tf is Dictionary and tf.get("lista", null) is Array:
 		tarefas = tf
@@ -237,6 +241,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	fonte = jogo.hud.fonte_negrito
 	_marcadores()
 	_montar_naufragio()
+	_montar_conchas()
 	camada = CanvasLayer.new()
 	camada.layer = 6
 	add_child(camada)
@@ -266,6 +271,7 @@ func salvar() -> void:
 		"plantadas": plantadas.map(func(pl): return pl.duplicate()),
 		"tarefas": tarefas,
 		"naufragio_dia": naufragio_dia,
+		"conchas_tiradas": conchas_tiradas,
 		"bichos": mapa.animais_livres.map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
@@ -911,6 +917,102 @@ func _abrir_naufragio() -> void:
 	_contar("naufragios")
 	_sujo = true
 
+# ---------------------------------------------------------------- fundo do mar (fundo_mar.gd)
+const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
+const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
+var conchas: Array = [] # {i, tipo, perola, pos, no}
+var conchas_tiradas := {} # "i" -> hora em que foi pega (unix)
+
+func _montar_conchas() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7090
+	var T = terreno
+	var O: Vector3 = mapa.LIVRE_O
+	for k in 900:
+		if conchas.size() >= 40:
+			break
+		var x := r.randf_range(4.0, T.LX - 4.0)
+		var z := r.randf_range(4.0, T.LZ - 4.0)
+		var w := Vector3(x, 0, z) + O
+		var ch: float = mapa.chao(w)
+		var tp := r.randf()
+		var gi := r.randf() * TAU
+		var pe := r.randf()
+		if ch > mapa.nivel_agua - 1.7 or ch < mapa.nivel_agua - 9.0:
+			continue
+		var perto := false
+		for c0 in conchas:
+			if (c0.pos as Vector3).distance_to(Vector3(w.x, ch, w.z)) < 3.0:
+				perto = true
+				break
+		if perto:
+			continue
+		var tipo := "concha" if tp < 0.5 else ("estrela" if tp < 0.78 else "ostra")
+		var c := {"i": conchas.size(), "tipo": tipo, "perola": tipo == "ostra" and pe < 0.45, "pos": Vector3(w.x, ch, w.z), "giro": gi}
+		var no: Node3D = FundoMar.modelo(tipo, c.perola)
+		mapa.add_child(no)
+		no.position = c.pos + Vector3(0, 0.02, 0)
+		no.rotation.y = gi
+		no.scale = Vector3.ONE * 1.6
+		c["no"] = no
+		conchas.append(c)
+	_conchas_tick()
+
+# as pegas voltam depois de CONCHA_VOLTA (a ostra volta com ou sem pérola, sorteado de novo)
+func _conchas_tick() -> void:
+	var agora := Time.get_unix_time_from_system()
+	for c in conchas:
+		var t := float(conchas_tiradas.get(str(c.i), 0.0))
+		var some: bool = t > 0.0 and agora - t < CONCHA_VOLTA
+		if not some and conchas_tiradas.has(str(c.i)):
+			conchas_tiradas.erase(str(c.i))
+			if c.tipo == "ostra":
+				c.perola = randf() < 0.45
+				var velho: Node3D = c.no
+				c.no = FundoMar.modelo("ostra", c.perola)
+				mapa.add_child(c.no)
+				c.no.position = velho.position
+				c.no.rotation = velho.rotation
+				c.no.scale = velho.scale
+				velho.queue_free()
+		(c.no as Node3D).visible = not some
+
+func _concha_perto():
+	var h: Vector3 = jogo.heroi.position
+	var melhor = null
+	var md := 1.9
+	for c in conchas:
+		if not (c.no as Node3D).visible:
+			continue
+		var p: Vector3 = c.pos
+		var d := Vector2(p.x - h.x, p.z - h.z).length()
+		if d < md and h.y - p.y < 2.4:
+			md = d
+			melhor = c
+	return melhor
+
+func _pegar_concha(c: Dictionary) -> void:
+	var p: Vector3 = (c.no as Node3D).position + Vector3(0, 0.4, 0)
+	conchas_tiradas[str(c.i)] = Time.get_unix_time_from_system()
+	(c.no as Node3D).visible = false
+	match c.tipo:
+		"concha":
+			_mochila("concha", 1 + int(randf() < 0.35), p)
+		"estrela":
+			_mochila("estrela_mar", 1, p)
+		"ostra":
+			if c.perola:
+				_mochila("perola", 1, p)
+				jogo.hud.faixa("PÉROLA!", "Uma pérola na ostra. Na Alquimia vira Elixir do Saber", Color(0.95, 0.95, 1.0))
+				_contar("perolas")
+			else:
+				_mochila("concha", 2, p)
+				E.aviso("Ostra vazia. Dentro tinha só concha", Color(0.8, 0.9, 1.0))
+	jogo._particulas(p, Color(0.85, 0.95, 1.0), 12, 1.6, 0.9, 0.06, 2.0, 40.0) # bolhas subindo
+	jogo.som("pegar", 1.2)
+	_contar("conchas")
+	_sujo = true
+
 func _caixote_tick() -> void:
 	var agora := Time.get_unix_time_from_system()
 	if _prox_caixote == 0.0:
@@ -1315,6 +1417,12 @@ func interacao() -> Dictionary:
 	var h: Vector3 = jogo.heroi.position
 	if not _corte.is_empty():
 		return {"tipo": "livre", "texto": "Cortando...", "verbo": "Parar", "icone": "lenha", "parar": true}
+	if jogo.nadando:
+		var c = _concha_perto()
+		if c != null:
+			var tx: String = {"concha": "Pegar a concha", "estrela": "Pegar a estrela-do-mar", "ostra": "Abrir a ostra"}[c.tipo]
+			return {"tipo": "livre", "texto": tx, "verbo": "Pegar", "icone": "dourado", "concha": c}
+		return {}
 	if no_barco():
 		if not naufragio.is_empty() and Vector2(naufragio.pos.x - h.x, naufragio.pos.z - h.z).length() < 4.5:
 			return {"tipo": "livre", "texto": "Abrir o baú do naufrágio" if naufragio_cheio() else "Baú vazio: volte amanhã", "verbo": "Abrir", "icone": "dourado", "naufragio": true}
@@ -1416,6 +1524,9 @@ func _agua_na_frente() -> float:
 func agir(i: Dictionary) -> void:
 	if i.get("parar", false):
 		_corte = {}
+		return
+	if i.has("concha"):
+		_pegar_concha(i.concha)
 		return
 	if i.has("porta"):
 		pecas.alternar_porta(i.porta)
@@ -2673,6 +2784,7 @@ func _process(dt: float) -> void:
 		_renascer_arvores()
 		_noite_tick()
 		_caixote_tick()
+		_conchas_tick()
 	_escuro_caverna(dt)
 	if no_barco():
 		_barco_passo()

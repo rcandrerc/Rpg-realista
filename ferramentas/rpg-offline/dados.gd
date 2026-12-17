@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro: o fundo do mar", [
+		"Embaixo da água a tela fica azulada e não dá para ver longe.",
+		"Mergulhando ela vai até o fundo do mar. Lá tem conchas, estrelas-do-mar e ostras: perto delas o botão do meio pega.",
+		"A ostra às vezes tem pérola. Tudo volta a aparecer 15 minutos depois.",
+		"Alquimia: 2 conchas e 1 estrela fazem Poção do Fôlego (o ar dura o triplo por 10 min). Pérola e 2 ervas fazem Elixir do Saber.",
+		"Meta nova: pegue 5 coisas no fundo do mar.",
+	]],
 	["Novidades de 16 de dezembro (9): pular e nadar", [
 		"Botão Pular (Espaço no PC): com ele ela sai de buraco fundo e sobe em muro de 2 blocos. Degrau baixo ela sobe andando.",
 		"Na água funda ela nada: crawl andando e boiando parada.",
@@ -946,6 +953,10 @@ const ITENS := {
 	"oleo_trovao": {"nome": "Óleo do Trovão", "tipo": "poc", "tier": 2, "preco": 250, "cor": Color(1.0, 0.95, 0.4), "oleo": "trovao"},
 	"oleo_geada": {"nome": "Óleo Gélido", "tipo": "poc", "tier": 3, "preco": 400, "cor": Color(0.5, 0.85, 1.0), "oleo": "geada"},
 	"elixir_xp": {"nome": "Elixir do Saber", "tipo": "poc", "tier": 1, "preco": 120, "cor": Color(1.0, 0.9, 0.4), "buff": "xp"},
+	"concha": {"nome": "Concha", "tipo": "mat", "tier": 0, "preco": 5, "cor": Color(0.98, 0.8, 0.72)},
+	"estrela_mar": {"nome": "Estrela-do-mar", "tipo": "mat", "tier": 0, "preco": 9, "cor": Color(1.0, 0.55, 0.3)},
+	"perola": {"nome": "Pérola", "tipo": "mat", "tier": 2, "preco": 120, "cor": Color(0.96, 0.96, 1.0)},
+	"pocao_folego": {"nome": "Poção do Fôlego", "tipo": "poc", "tier": 0, "preco": 25, "cor": Color(0.45, 0.85, 1.0), "folego": true},
 	"peixe_lambari": {"nome": "Lambari", "tipo": "mat", "tier": 0, "preco": 6, "cor": Color(0.75, 0.8, 0.85)},
 	"peixe_tilapia": {"nome": "Tilápia", "tipo": "mat", "tier": 0, "preco": 14, "cor": Color(0.7, 0.8, 0.7)},
 	"peixe_robalo": {"nome": "Robalo", "tipo": "mat", "tier": 1, "preco": 32, "cor": Color(0.75, 0.82, 0.9)},
@@ -983,6 +994,8 @@ static func receitas() -> Array:
 	r.append({"est": "alquimia", "faz": "prato_peixe", "q": 1, "pede": {"peixe_lambari": 2, "madeira_carvalho": 1}, "ouro": 5, "nv": 1})
 	r.append({"est": "alquimia", "faz": "prato_omelete", "q": 1, "pede": {"ovo": 2, "erva_vida": 1}, "ouro": 3, "nv": 1})
 	r.append({"est": "alquimia", "faz": "prato_torta", "q": 1, "pede": {"frutas": 3, "ovo": 1, "leite": 1}, "ouro": 6, "nv": 4})
+	r.append({"est": "alquimia", "faz": "pocao_folego", "q": 2, "pede": {"concha": 2, "estrela_mar": 1}, "ouro": 4, "nv": 3})
+	r.append({"est": "alquimia", "faz": "elixir_xp", "q": 1, "pede": {"perola": 1, "erva_vida": 2}, "ouro": 10, "nv": 3})
 	r.append({"est": "alquimia", "faz": "prato_mingau", "q": 1, "pede": {"leite": 1, "ovo": 1}, "ouro": 4, "nv": 3})
 	r.append({"est": "alquimia", "faz": "prato_sopa", "q": 1, "pede": {"peixe_tilapia": 1, "erva_vida": 2}, "ouro": 8, "nv": 5})
 	r.append({"est": "alquimia", "faz": "prato_ensopado", "q": 1, "pede": {"peixe_robalo": 2, "erva_mana": 2}, "ouro": 30, "nv": 50})

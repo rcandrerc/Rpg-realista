@@ -1285,6 +1285,8 @@ func _process(dt: float) -> void:
 		_onda(heroi.position, 3.0, Color(1, 0.85, 0.3))
 	if E.s.buff_xp > 0.0:
 		E.s.buff_xp = max(0.0, float(E.s.buff_xp) - dt)
+	if float(E.s.get("folego_extra", 0.0)) > 0.0:
+		E.s.folego_extra = maxf(0.0, float(E.s.folego_extra) - dt)
 	var ol: Dictionary = E.s.get("oleo", {})
 	if float(ol.get("resta", 0.0)) > 0.0:
 		ol.resta = float(ol.resta) - dt
@@ -1391,6 +1393,7 @@ func _process(dt: float) -> void:
 	_peixes(t)
 	_marcas_prontas(t)
 	_mover_camera(min(1.0, dt * 8.0))
+	_camera_agua(dt)
 	if t - ultimo_save > 30.0:
 		ultimo_save = t
 		E.salvar()
@@ -2417,6 +2420,8 @@ var no_ar := false
 var nadando := false
 var mergulhada := false # embaixo da água (botão Mergulhar / Subir)
 var folego := FOLEGO
+func folego_max() -> float:
+	return FOLEGO * (3.0 if float(E.s.get("folego_extra", 0.0)) > 0.0 else 1.0)
 var _pulo_pedido := 0.0 # (toque um pouco antes de chegar no chão ainda pula)
 var _no_chao_em := 0.0
 
@@ -2461,8 +2466,8 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 		var mexe: bool = v.length() >= 0.12
 		var alvo: float
 		if mergulhada:
-			# embaixo da água: desce até uns 3 m (ou até perto do fundo) e nada ali; o fôlego acaba e ela sobe
-			alvo = maxf(h + 0.4, agua - 3.4)
+			# embaixo da água: desce até perto do fundo (no máximo uns 9 m) e nada ali; o fôlego acaba e ela sobe
+			alvo = maxf(h + 0.5, agua - 9.5)
 			folego -= dt
 			if folego <= 0.0:
 				folego = 0.0
@@ -2471,11 +2476,11 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 			heroi.nado = "mergulho"
 		else:
 			alvo = agua - (NADO_SUPERFICIE if mexe else NADO_PARADA)
-			folego = minf(FOLEGO, folego + dt * 4.0)
+			folego = minf(folego_max(), folego + dt * 4.0)
 			heroi.nado = "nado" if mexe else "boiar"
-		heroi.position.y = move_toward(heroi.position.y, alvo, dt * (1.8 if mergulhada else 2.5))
+		heroi.position.y = move_toward(heroi.position.y, alvo, dt * (2.2 if mergulhada else 2.5))
 		return
-	folego = minf(FOLEGO, folego + dt * 4.0)
+	folego = minf(folego_max(), folego + dt * 4.0)
 	var no_chao: bool = not no_ar
 	if no_chao:
 		_no_chao_em = agora()
@@ -2504,6 +2509,34 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 		vel_y = 0.0
 		return
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
+
+# câmera embaixo da água: tudo azulado, a neblina fecha perto (não dá para ver longe) e a luz balança
+var _agua_cam := 0.0
+var _tinta_agua: ColorRect
+func _camera_agua(dt: float) -> void:
+	if mapa == null or cam == null or lugar != "livre" or mapa._env == null:
+		return
+	var sub: bool = cam.global_position.y < mapa.nivel_agua - 0.05
+	_agua_cam = move_toward(_agua_cam, 1.0 if sub else 0.0, dt * 6.0)
+	if _tinta_agua == null:
+		var cl := CanvasLayer.new()
+		cl.layer = 0
+		add_child(cl)
+		_tinta_agua = ColorRect.new()
+		_tinta_agua.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_tinta_agua.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cl.add_child(_tinta_agua)
+	_tinta_agua.visible = _agua_cam > 0.001
+	if not _tinta_agua.visible:
+		return
+	_tinta_agua.position = Vector2.ZERO
+	_tinta_agua.size = get_viewport().get_visible_rect().size
+	var onda: float = 0.04 * sin(agora() * 1.7)
+	_tinta_agua.color = Color(0.04, 0.3, 0.45, (0.32 + onda) * _agua_cam)
+	var env: Environment = mapa._env
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.05, 0.26, 0.36), _agua_cam)
+	env.fog_density = lerpf(env.fog_density, 0.2, _agua_cam)
+	env.fog_height_density = env.fog_height_density * (1.0 - _agua_cam)
 
 func rolar() -> void:
 	if heroi.morto or ui.aberto() or _no_barco() or nadando:
@@ -2583,6 +2616,11 @@ func usar_item(id: String) -> void:
 		E.s["oleo"] = {"p": String(it.oleo), "resta": 600.0}
 		E.aviso("%s: a arma ganha o poder %s por 10 min" % [it.nome, D.PODERES[it.oleo][0]], it.cor)
 		_particulas(heroi.position + Vector3(0, 1.0, 0), it.cor, 16, 2.0, 0.6, 0.1, -1.0, 90.0)
+	if it.has("folego"):
+		E.s["folego_extra"] = float(E.s.get("folego_extra", 0.0)) + 600.0
+		folego = folego_max()
+		E.aviso("Poção do Fôlego: o ar embaixo da água dura o triplo por 10 min", it.cor)
+		_brilho_pocao(Color(0.45, 0.85, 1.0))
 	if it.get("buff", "") == "xp":
 		E.s.buff_xp = float(E.s.buff_xp) + 1800.0
 		E.aviso("Elixir: +50% de experiência por 30 min", Color(1, 0.9, 0.4))

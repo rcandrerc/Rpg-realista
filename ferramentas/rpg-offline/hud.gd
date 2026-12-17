@@ -546,8 +546,8 @@ func _draw() -> void:
 				var ic_p: String = ("subir" if jogo.mergulhada else "mergulhar") if jogo.nadando else "pular"
 				_icone(ic_p, c + Vector2(0, -6), rr * 0.95)
 				_txt({"pular": "Pular", "mergulhar": "Mergulhar", "subir": "Subir"}[ic_p], c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
-				if jogo.nadando and jogo.folego < jogo.FOLEGO - 0.05: # o fôlego: o anel azul acaba
-					draw_arc(c, rr + 5, -PI * 0.5, -PI * 0.5 + TAU * jogo.folego / jogo.FOLEGO, 40, Color(0.55, 0.85, 1.0), 4.0)
+				if jogo.nadando and jogo.folego < jogo.folego_max() - 0.05: # o fôlego: o anel azul acaba
+					draw_arc(c, rr + 5, -PI * 0.5, -PI * 0.5 + TAU * jogo.folego / jogo.folego_max(), 40, Color(0.55, 0.85, 1.0), 4.0)
 			"rolar":
 				_icone("rolar", c + Vector2(0, -6), rr * 0.95)
 				_txt("Rolar", c + Vector2(-rr, rr * 0.7), 13, TEXTO, true, HORIZONTAL_ALIGNMENT_CENTER, rr * 2)
