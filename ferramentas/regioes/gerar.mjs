@@ -28,6 +28,10 @@ export function classe(x,z){
     if (a<62) return '1d';
     return '1c';
   }
+  // arredores do Juncal (André 2026-12-17: "tanto o Juncal quanto a Clareira têm que começar nível 1, são cidades para
+  // iniciantes"): o Juncal (a vila de partida da Geada, 2026-11-27) nasceu depois deste desenho e ficava dentro do Leste
+  // de Vael (Nv 42). Até JR m da vila, do lado de cá do Rio dos Juncos, não tem névoa, igual ao miolo da Clareira.
+  if (naJuncal(x, z)) return null;
   // anel de Vael
   if (a>=-50&&a<30) return 'B3';
   if (a>=30&&a<105) return 'B4';
@@ -35,6 +39,10 @@ export function classe(x,z){
   const lim = 228 - Math.max(0, r-250)*0.08;
   return a360 < lim ? 'B1' : 'B2';
 }
+const JUNCAL=[546,43], JR=265, RIO_JUNCOS=[[560,-470],[540,-380],[520,-250],[560,-120],[600,20],[610,160],[640,290],[650,420]];
+// x do Rio dos Juncos na altura z (os pontos do rio em shared/mundo.js RIOS_MUNDO, reta entre eles)
+function xRio(z){ const R=RIO_JUNCOS; if(z<=R[0][1]) return R[0][0]; for(let i=1;i<R.length;i++) if(z<=R[i][1]){ const [x0,z0]=R[i-1],[x1,z1]=R[i]; return x0+(x1-x0)*(z-z0)/(z1-z0); } return R[R.length-1][0]; }
+export const naJuncal=(x,z)=>Math.hypot(x-JUNCAL[0],z-JUNCAL[1])<JR && x<xRio(z)-6;
 // grade + desfoque + contorno (argmax suave)
 export function poligonos(g=6, sig=18){
   const X0=-640,Z0=-620,X1=1040,Z1=1660, nx=Math.round((X1-X0)/g)+1, nz=Math.round((Z1-Z0)/g)+1;

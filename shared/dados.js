@@ -3547,7 +3547,7 @@ export const TOTENS = { toque: 8, usar: 4, canal: 5, taxaNivel: 10, taxaMin: 50,
   // dela, com o mesmo id, e quem já tinha descoberto continua com ele). Antes: Ponte do Rio Claro (-261, 11), Ponte dos
   // Juncos (564, 45), Ilha do Meio (173, 663) e Posto do Leste (640, 1075). Esboço aprovado: historia/mini-vilas-v2.jpg
   { id: 'rio_claro', nome: 'Vila do Rio Claro', nivel: 35, faixa: 'Nv 32-44', x: -234, z: 85 },
-  { id: 'juncos', nome: 'Juncal', nivel: 45, faixa: 'Nv 42-48', x: 546, z: 43, partida: true },
+  { id: 'juncos', nome: 'Juncal', nivel: 1, faixa: 'Nv 1-30', x: 546, z: 43, partida: true }, // partida da Geada: Nv 1 como a Clareira (André 2026-12-17)
   { id: 'porto_vael', nome: 'Porto de Vael', nivel: 50, faixa: 'Nv 50', x: 104, z: 310 },
   { id: 'ilha', nome: 'Vila da Maré', nivel: 60, faixa: 'Nv 50-65', x: 241, z: 624 },
   { id: 'aurora', nome: 'Aurora', nivel: 100, faixa: 'Nv 60-100', x: 186, z: 1068 },
@@ -3731,7 +3731,7 @@ export const VILAS_MUNDO = [
         'Pele, lenha e poção. Na serra não precisa de mais nada.',
         'O frio aqui pega de noite. Leve comida quente.']),
     ] },
-  { id: 'juncal', nome: 'Juncal', nivel: 42, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
+  { id: 'juncal', nome: 'Juncal', nivel: 1, totem: 'juncos', jeito: 'A vila-forte da Geada na beira do Rio dos Juncos: praça e ruas de pedra, o Salão da Geada e as torres de vigia',
     itens: ['forja', 'casa_4x6', 'casa_4x4', 'casa_6x6'], banca: true,
     enfeites: [['barris', 'casa'], ['caixotes', 'casa'], ['estandarte', 'praca'], ['mesa', 'praca'], ['banco', 'praca']],
     // André 2026-12-01 ("a base principal do Juncal... onde vai nascer, muito parecida com a base do lado Chama... aumentar
