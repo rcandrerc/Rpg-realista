@@ -71,13 +71,17 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (14): carvão e lã", [
+		"Pintas pretas na pedra são Carvão, o minério mais comum, como no Minecraft. Quebre com a picareta: vai direto para a mochila e serve de combustível e para tochas.",
+		"A ovelha amiga agora dá Lã ao tosquiar (de 1 a 3), e a Cama da Bancada é como lá: 3 lãs em cima de 3 tábuas.",
+	]],
 	["Novidades de 17 de dezembro (13): craft do Minecraft", [
 		"A Bancada virou a mesa de craft do Minecraft: grade 3x3, livro de receitas do lado (verde = dá para fazer) e o resultado na seta.",
 		"Toque numa receita e ela aparece desenhada na grade com os itens; depois é só tocar em Fazer.",
 		"Novos itens: Tábuas (1 madeira vira 4) e Gravetos (2 tábuas viram 4).",
 		"As ferramentas saem com o desenho de lá: picareta com 3 barras em cima e 2 gravetos no cabo, machado com 3 barras, pá com 1. Cobre, ferro, prata e ouro.",
 		"No Construir tem o botão Craft 2x2, a grade da mochila para as receitas pequenas.",
-		"Como no Minecraft, Bancada (4 tábuas, no Craft 2x2), Fornalha (8 pedras em volta), Baú (8 tábuas em volta), Cama (3 palhas em cima de 3 tábuas) e Tochas (carvão ou palha em cima de um graveto) saem do craft. O Construir só põe o que você fez, e desmontar devolve.",
+		"Como no Minecraft, Bancada (4 tábuas, no Craft 2x2), Fornalha (8 pedras em volta), Baú (8 tábuas em volta), Cama (3 lãs em cima de 3 tábuas; tosquie a ovelha amiga) e Tochas (carvão ou palha em cima de um graveto) saem do craft. O Construir só põe o que você fez, e desmontar devolve.",
 	]],
 	["Novidades de 17 de dezembro (12): fornalha do Minecraft", [
 		"O forno virou uma Fornalha igual à do Minecraft, com um cubo de pedra que acende a boca quando está queimando.",

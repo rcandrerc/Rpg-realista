@@ -25,7 +25,7 @@ static func receitas() -> Array:
 		{"id": "tocha", "chave": "tocha_palha", "nome": "Tochas de palha", "q": 2, "forma": ["P", "G"], "chaves": {"P": "palha", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
 		{"id": "bau", "nome": "Baú", "q": 1, "forma": ["TTT", "T.T", "TTT"], "chaves": {"T": "tabua"}, "nv": DL.nivel_de("bau")},
 		{"id": "forno", "nome": "Fornalha", "q": 1, "forma": ["PPP", "P.P", "PPP"], "chaves": {"P": "pedra"}, "nv": DL.nivel_de("forno")},
-		{"id": "cama", "nome": "Cama", "q": 1, "forma": ["LLL", "TTT"], "chaves": {"L": "palha", "T": "tabua"}, "nv": DL.nivel_de("cama")},
+		{"id": "cama", "nome": "Cama", "q": 1, "forma": ["LLL", "TTT"], "chaves": {"L": "la", "T": "tabua"}, "nv": DL.nivel_de("cama")},
 	]
 	for nv in range(1, DL.FERR_NIVEIS.size()):
 		var barra: String = DL.FERR_NIVEIS[nv][1]

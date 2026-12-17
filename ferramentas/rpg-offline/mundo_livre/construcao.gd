@@ -1543,10 +1543,17 @@ static func minerio_de(b: Vector3i) -> String:
 		return "minerio_prata"
 	if v < 0.245 and b.y <= 3:
 		return "minerio_ouro"
+	if v < 0.335: # carvão (pintas pretas): o mais comum, como no Minecraft; vai para a mochila da ilha
+		return "carvao"
 	return ""
 
 func _minerio(b: Vector3i) -> void:
 	var id := minerio_de(b)
+	if id == "carvao":
+		_dar({"carvao": 1}, Vector3(b) + mapa.LIVRE_O + Vector3(0, 0.6, 0))
+		jogo._particulas(Vector3(b) + mapa.LIVRE_O, Color(0.15, 0.15, 0.16), 12, 2.5, 0.6, 0.1)
+		_contar("carvoes")
+		return
 	if id == "" or not E.dar_item(id, 1):
 		return
 	var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else id
@@ -1855,7 +1862,7 @@ func interacao() -> Dictionary:
 				return {"tipo": "livre", "texto": "Deixar %s morar aqui" % nome_a, "verbo": "Deixar aqui", "icone": "semente", "bicho": an, "deixar": true}
 			if Time.get_unix_time_from_system() >= float(an.tosquia):
 				match String(an.tipo):
-					"Sheep": return {"tipo": "livre", "texto": "Tosquiar a ovelha", "verbo": "Tosquiar", "icone": "semente", "bicho": an}
+					"Sheep": return {"tipo": "livre", "texto": "Tosquiar a ovelha (lã)", "verbo": "Tosquiar", "icone": "semente", "bicho": an}
 					"galinha": return {"tipo": "livre", "texto": "Pegar o ovo da galinha", "verbo": "Pegar ovo", "icone": "ovo", "bicho": an}
 					"Cow": return {"tipo": "livre", "texto": "Tirar leite da vaca", "verbo": "Ordenhar", "icone": "leite", "bicho": an}
 			if int(an.get("amizade", 0)) >= AMIZADE:
@@ -2036,7 +2043,7 @@ func agir(i: Dictionary) -> void:
 			return
 		if an.tipo == "Sheep" and pronto:
 			an.tosquia = Time.get_unix_time_from_system() + 300.0 # a lã cresce de novo em 5 minutos
-			_dar({"palha": 3}, pb + Vector3(0, 1.0, 0))
+			_dar({"la": randi_range(1, 3)}, pb + Vector3(0, 1.0, 0)) # lã, como no Minecraft (era palha)
 			jogo._particulas(pb + Vector3(0, 0.7, 0), Color(0.95, 0.93, 0.85), 18, 2.5, 0.6, 0.12)
 			jogo.som("pano")
 		elif an.tipo == "galinha" and pronto:
