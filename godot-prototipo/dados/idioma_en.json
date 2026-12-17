@@ -5585,5 +5585,21 @@
 "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.": "Lore outfit (chest), duplicate: sell it, trade it or use it to register in the Lore album if you don't have it yet.",
 "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.": "Lore outfit (pants or skirt), duplicate: sell it, trade it or use it to register in the Lore album if you don't have it yet.",
 "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.": "Lore outfit (shoes), duplicate: sell it, trade it or use it to register in the Lore album if you don't have it yet.",
-"Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.": "Lore outfit (accessory), duplicate: sell it, trade it or use it to register in the Lore album if you don't have it yet."
+"Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.": "Lore outfit (accessory), duplicate: sell it, trade it or use it to register in the Lore album if you don't have it yet.",
+"Chegue perto do seu carrinho ou do seu navio pra destravar": "Get close to your cart or your ship to unstick it",
+"Destravar o navio de novo em {1}:{2}": "Unstick the ship again in {1}:{2}",
+"Destravar o carrinho de novo em {1}:{2}": "Unstick the cart again in {1}:{2}",
+"Navio destravado, com a carga dentro! Próximo em {1} min.": "Ship unstuck, cargo still aboard! Next one in {1} min.",
+"Carrinho destravado, com a carga dentro! Próximo em {1} min.": "Cart unstuck, cargo still inside! Next one in {1} min.",
+"Nenhum lugar livre a até {1} m. A recarga não foi gasta.": "No free spot within {1} m. The cooldown was not used.",
+"Nenhum lugar livre a até {1} m": "No free spot within {1} m",
+"A recarga não foi gasta.": "The cooldown was not used.",
+"Morto não destrava": "Can't unstick while dead",
+"Em emboscada! Não dá pra destravar: defenda a carga ou fuja.": "Ambushed! Can't unstick: defend the cargo or flee.",
+"Em combate não dá pra destravar. Saia da luta primeiro.": "Can't unstick during combat. Leave the fight first.",
+"Inimigo por perto: não dá pra destravar agora.": "Enemy nearby: can't unstick now.",
+"Destravar cancelado": "Unstick cancelled",
+"Atacado! Destravar cancelado": "Attacked! Unstick cancelled",
+"Destravando o navio": "Unsticking the ship",
+"Destravando o carrinho": "Unsticking the cart"
 }

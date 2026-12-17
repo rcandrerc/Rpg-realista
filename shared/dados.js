@@ -2626,6 +2626,12 @@ export const VEICULOS = {
       boca: [[-6.3, 0.95], [-5, 1.22], [-4, 1.4], [-2, 1.58], [0, 1.62], [2, 1.54], [4, 1.2], [5, 0.9], [5.8, 0.5]],
       bordo: [[-0.9, -3.4], [0.9, -3.6], [-1.0, -0.2], [1.0, 0.2], [-0.8, 2.2], [0.8, 2.0], [-0.5, 3.9], [0.5, 4.3], [0, -2.0], [-1.1, -4.6]], perto: 30, pertoTime: 60 } },
 };
+// Destravar (André 2026-12-17: "um botão pra meio que resumonar o navio ou carrinho quando estiver travado... reaparece o
+// mais próximo possível destravado, no máximo 10 metros... sem ter que remover os packs... um cooldown razoável"): o navio
+// mercante ou o carrinho reaparece no lugar livre mais perto (min a raio m, de passo em passo; navio na água funda, carrinho
+// em terra), com a carga dentro. recarga s por veículo; barra s parada; não vale em combate (dano há combate s) nem com
+// inimigo a até inimigo m; dano durante a barra cancela. perto: m do veículo parado para usar a pé (navio: do meio dele).
+export const DESTRAVAR = { raio: 10, min: 1, passo: 0.5, recarga: 300, barra: 5, inimigo: 15, perto: { carrinho: 6, navio: 18 } };
 // itens: galão de combustível (pilha) e os veículos (um de cada, na mochila)
 ITENS.galao = { nome: 'Combustível', mat: true, pilha: 20, venda: 4, desc: 'Galão pro carrinho de carga. Cada um roda uns 160 m. Toque no carrinho pra abastecer.' };
 ITENS.carrinho = { nome: 'Carrinho de carga', pilha: 1, venda: 60, ferramenta: 'carrinho', usar: { veiculo: 'carrinho' },
