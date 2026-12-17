@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (9): fome e queda", [
+		"Fome: a barra embaixo do quadro da Yukmei cai com o tempo (mais rápido correndo, nadando ou lutando). Toque nela para comer.",
+		"De 50% a 100% a vida volta sozinha, e quanto mais cheia a barra, mais rápido. Abaixo de 50% a vida não volta, mas também não cai.",
+		"Com a fome em 0% a vida vai caindo até ficar em 1: fome não mata, mas deixa ela fraca para lutar. Comer resolve.",
+		"Comida enche a fome: Frutas Silvestres (15%) e os pratos da fogueira (de 40% a 100%).",
+		"Queda alta machuca: até uns 4,5 m nada acontece; acima disso, quanto mais alto, mais dano. Cair na água não machuca.",
+	]],
 	["Novidades de 17 de dezembro (8): construir por área", [
 		"Na Construção, arraste o dedo no chão para pôr vários de uma vez: um retângulo de blocos (terra, pedra, areia) ou de pisos e fundações.",
 		"Com parede, mureta, corrimão, porteira ou ponte na barra, o arrasto vira uma fileira no sentido em que o dedo andou (até 12 peças).",

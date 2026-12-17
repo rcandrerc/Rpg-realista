@@ -1335,9 +1335,13 @@ func _process(dt: float) -> void:
 			_renascer()
 		_mover_camera(min(1.0, dt * 6.0))
 		return
-	# regeneração (mais rápida fora de luta)
+	# regeneração (mais rápida fora de luta); na ilha depende da fome
 	var fora := t > em_luta_ate
-	E.s.hp = min(st.hp, E.s.hp + st.regen * dt * (4.0 if fora else 1.0) + (st.hp * 0.02 * dt if fora and (lugar == "vila" or (construcao and construcao.perto_fogueira())) else 0.0))
+	var k_fome := fome_regen() if lugar == "livre" else 1.0
+	if k_fome > 0.0:
+		E.s.hp = min(st.hp, E.s.hp + (st.regen * dt * (4.0 if fora else 1.0) + (st.hp * 0.02 * dt if fora and (lugar == "vila" or (construcao and construcao.perto_fogueira())) else 0.0)) * k_fome)
+	if lugar == "livre":
+		_fome_tick(dt, st)
 	E.s.mp = min(st.mp, E.s.mp + (2.0 + st.mp * 0.012) * dt * (2.5 if fora else 1.0))
 	_andar(dt, st)
 	_coleta(t)
@@ -2447,6 +2451,8 @@ const NADO_PARADA := 1.3 # boiando em pé: a cabeça fora da água
 const FOLEGO := 20.0 # s embaixo da água
 var vel_y := 0.0
 var no_ar := false
+var _caindo := false # no ar: guarda o ponto mais alto para o dano de queda
+var _queda_y0 := 0.0
 var nadando := false
 var mergulhada := false # embaixo da água (botão Mergulhar / Subir)
 var folego := FOLEGO
@@ -2487,6 +2493,7 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 		nadando = nada_agora
 		if nadando:
 			no_ar = false
+			_caindo = false # cair na água não machuca
 			vel_y = 0.0
 			som("pesca_splash", 1.0)
 			_particulas(Vector3(heroi.position.x, agua, heroi.position.z), Color(0.8, 0.92, 1.0), 18, 3.0, 0.7, 0.12)
@@ -2539,8 +2546,12 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 		heroi.position.y = maxf(heroi.position.y, h)
 		som("pouso_forte", 1.6)
 	if no_ar:
+		if not _caindo:
+			_caindo = true
+			_queda_y0 = heroi.position.y
 		vel_y -= GRAVIDADE * dt
 		heroi.position.y += vel_y * dt
+		_queda_y0 = maxf(_queda_y0, heroi.position.y)
 		heroi.aereo = 1 if vel_y > 0.0 else 2
 		if heroi.position.y <= h and vel_y <= 0.0:
 			heroi.position.y = h
@@ -2549,6 +2560,9 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 				som("pouso_forte", 1.0)
 				_poeira(heroi.position, Color(0.6, 0.55, 0.45))
 			vel_y = 0.0
+			if _caindo:
+				_caindo = false
+				_dano_queda(_queda_y0 - h)
 		return
 	if h < heroi.position.y - 0.45:
 		# saiu da beira de um degrau alto ou de um buraco: cai de verdade
@@ -2658,6 +2672,8 @@ func usar_item(id: String) -> void:
 	if it.has("mana"):
 		E.s.mp = min(st.mp, E.s.mp + st.mp * it.mana)
 		_brilho_pocao(Color(0.35, 0.6, 1.0))
+	if lugar == "livre":
+		comer_fome(id)
 	if it.has("comida"):
 		E.s["comida"] = {"id": id, "resta": 900.0}
 		E.s.contas["pratos"] = int(E.s.contas.get("pratos", 0)) + 1
@@ -3206,7 +3222,7 @@ func _projeteis(dt: float, _t: float) -> void:
 
 var _esquiva_perfeita_ate := 0.0
 var _critico_garantido := false
-func _ferir_heroi(d: float, direto := false) -> void:
+func _ferir_heroi(d: float, direto := false, queda := false) -> void:
 	if heroi.morto:
 		return
 	var t := agora()
@@ -3227,11 +3243,12 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		d *= 0.5
 	d *= 1.0 - float(E.stats().get("reduz", 0.0)) / 100.0
 	E.s.hp -= d
-	if modo_obra(): # atacada no modo de obra: sai dele sozinha para lutar (André 2026-12-17)
+	if modo_obra() and not queda: # atacada no modo de obra: sai dele sozinha para lutar (André 2026-12-17)
 		construcao.terra.mudar_modo("")
 		E.aviso("Atacada! Saiu do modo de obra para lutar", Color(1, 0.55, 0.45))
-	supremo = minf(100.0, supremo + 3.0)
-	em_luta_ate = t + 6.0
+	if not queda:
+		supremo = minf(100.0, supremo + 3.0)
+		em_luta_ate = t + 6.0
 	if heroi.montado:
 		_apear()
 		E.aviso("Derrubada do cavalo!", Color(1, 0.6, 0.4))
@@ -3251,8 +3268,89 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		morto_ate = t + 3.5
 		E.aviso("Você caiu! Voltando...", Color(1, 0.35, 0.3))
 
+# ================= fome e queda (Terras Livres; André 2026-12-17) =================
+# Fome: a barra (0 a 100) cai com o tempo, mais rápido correndo, nadando ou lutando. De 50 a 100% a vida volta sozinha,
+# mais rápido quanto mais cheia; abaixo de 50% não volta nem cai; em 0% vai caindo até 1 (fome nunca mata) até ela comer.
+const FOME_DUR := 2400.0 # s da barra cheia até vazia, andando à toa
+const FOME_COMIDA := {"frutas": 15, "prato_peixe": 45, "prato_omelete": 40, "prato_mingau": 40, "prato_torta": 60, "prato_sopa": 55, "prato_ensopado": 70, "prato_moqueca": 80, "prato_banquete": 100}
+const QUEDA_SEGURA := 4.5 # m: cair de até aqui não machuca
+
+func fome() -> float:
+	return float(E.s.get("fome", 100.0))
+
+# quanto a vida volta (vezes a regeneração normal): 0 abaixo de 50%, de 0,4 em 50% a 2,0 com a barra cheia
+func fome_regen() -> float:
+	var f := fome()
+	if f < 50.0:
+		return 0.0
+	return lerpf(0.4, 2.0, (f - 50.0) / 50.0)
+
+func _fome_tick(dt: float, st: Dictionary) -> void:
+	if heroi.morto:
+		return
+	var f0 := fome()
+	var gasto := 1.0
+	if nadando:
+		gasto = 1.4
+	elif correndo and mover.length() > 0.2:
+		gasto = 1.6
+	if agora() < em_luta_ate:
+		gasto = maxf(gasto, 1.3)
+	var f := maxf(0.0, f0 - dt * 100.0 / FOME_DUR * gasto)
+	E.s["fome"] = f
+	if f0 >= 50.0 and f < 50.0:
+		E.aviso("Fome pela metade: a vida não volta mais sozinha. Coma alguma coisa (toque na barra de fome)", Color(1, 0.8, 0.45))
+	elif f0 >= 20.0 and f < 20.0:
+		E.aviso("Ela está com muita fome", Color(1, 0.6, 0.35))
+	elif f0 > 0.0 and f <= 0.0:
+		E.aviso("Faminta! A vida vai caindo até ela comer", Color(1, 0.4, 0.3))
+	if f <= 0.0 and E.s.hp > 1.0:
+		E.s.hp = maxf(1.0, E.s.hp - st.hp * 0.01 * dt) # 1% da vida por segundo, nunca abaixo de 1
+
+func comer_fome(id: String) -> void:
+	if not FOME_COMIDA.has(id):
+		return
+	var f0 := fome()
+	E.s["fome"] = minf(100.0, f0 + float(FOME_COMIDA[id]))
+	_numero(heroi.position + Vector3(0, 2.3, 0), "+%d fome" % int(fome() - f0), Color(1, 0.75, 0.35), 0.9)
+
+# toque na barra de fome: come o que tem, o menor que enche a barra (ou o maior, se nenhum enche)
+func comer_rapido() -> void:
+	if heroi.morto:
+		return
+	if fome() >= 97.0:
+		E.aviso("Ela está satisfeita", Color(0.8, 0.95, 0.8))
+		return
+	var falta := 100.0 - fome()
+	var melhor := ""
+	var maior := ""
+	for id in FOME_COMIDA:
+		if E.qtd(id) <= 0:
+			continue
+		var v := float(FOME_COMIDA[id])
+		if v >= falta and (melhor == "" or v < float(FOME_COMIDA[melhor])):
+			melhor = id
+		if maior == "" or v > float(FOME_COMIDA[maior]):
+			maior = id
+	var id_c := melhor if melhor != "" else maior
+	if id_c == "":
+		E.aviso("Sem comida: colha Frutas Silvestres no arbusto ou asse peixe na fogueira", Color(1, 0.8, 0.6))
+		som("erro")
+		return
+	usar_item(id_c)
+
+func _dano_queda(altura: float) -> void:
+	if lugar != "livre" or heroi.morto or altura <= QUEDA_SEGURA or heroi.montado:
+		return
+	var st := E.stats()
+	var d: float = st.hp * 0.08 * (altura - QUEDA_SEGURA + 0.5)
+	E.aviso("Queda de %d m!" % int(round(altura)), Color(1, 0.6, 0.4))
+	_tremer(0.15)
+	_ferir_heroi(d, true, true)
+
 func _renascer() -> void:
 	var st := E.stats()
+	E.s["fome"] = maxf(fome(), 60.0)
 	E.s.hp = st.hp
 	E.s.mp = st.mp
 	# perde um pouco da experiência do nível

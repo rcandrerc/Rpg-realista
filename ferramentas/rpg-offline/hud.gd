@@ -383,6 +383,26 @@ func _draw() -> void:
 		ef.append(["golpe_fatal", Color(0.8, 0.7, 1.0), "x%d" % int(jogo.buffs.evasao_crit)])
 	var xe := 14.0
 	var ye := 130.0
+	# fome (só na ilha): pílula com a barra; tocar nela come
+	_fome_ret = Rect2()
+	if jogo.lugar == "livre":
+		var f: float = jogo.fome() / 100.0
+		var cor_f: Color = Color(0.55, 0.9, 0.4) if f >= 0.5 else (Color(1.0, 0.75, 0.3) if f >= 0.2 else Color(1.0, 0.35, 0.3))
+		if f < 0.2 and fmod(E.relogio, 1.0) < 0.5:
+			cor_f = cor_f.lightened(0.35)
+		_fome_ret = Rect2(xe - 4, ye - 17, 124, 34)
+		var sb_f := StyleBoxFlat.new()
+		sb_f.bg_color = Color(0.08, 0.07, 0.06, 0.85)
+		sb_f.border_color = cor_f
+		sb_f.set_border_width_all(2)
+		sb_f.set_corner_radius_all(14)
+		draw_style_box(sb_f, Rect2(xe, ye - 14, 116, 28))
+		var tx_f: Texture2D = _tex_ef("peixe_assado")
+		if tx_f != null:
+			draw_texture_rect(tx_f, Rect2(Vector2(xe + 4, ye - 11), Vector2(22, 22)), false)
+		_barra(Rect2(xe + 30, ye - 5, 50, 10), f, cor_f)
+		_txt("%d%%" % int(round(f * 100.0)), Vector2(xe + 84, ye + 6), 14, cor_f, true)
+		xe += 124.0
 	for e in ef:
 		var curto: String = e[2]
 		var larg: float = 30.0 + fonte_negrito.get_string_size(curto, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10.0
@@ -997,9 +1017,13 @@ func _dist_pinca() -> float:
 	var v := cam_dedos.values()
 	return (v[0] as Vector2).distance_to(v[1])
 
+var _fome_ret := Rect2()
+
 func _botao_em(p: Vector2) -> String:
 	if modo_foto:
 		return "foto_sair" if _ret_foto_sair().has_point(p) else ""
+	if _fome_ret.has_area() and _fome_ret.has_point(p):
+		return "comer"
 	for b in botoes:
 		if b.has("ret"):
 			if (b.ret as Rect2).has_point(p):
@@ -1009,6 +1033,9 @@ func _botao_em(p: Vector2) -> String:
 	return ""
 
 func _apertar(id: String) -> void:
+	if id == "comer":
+		jogo.comer_rapido()
+		return
 	if id.begins_with("cons_") and jogo.construcao:
 		jogo.construcao.apertou(id)
 		return
