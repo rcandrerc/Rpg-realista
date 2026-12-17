@@ -1891,11 +1891,12 @@ func interacao() -> Dictionary:
 	if c != null:
 		if c.dado.erva == "":
 			if c.tipo == "trigal":
-				return {"tipo": "livre", "texto": "Plantar sementes de trigo (tem %d)" % int(inv.get("semente_trigo", 0)), "verbo": "Plantar", "icone": "semente", "canteiro": c}
+				var cu: String = _cultura_para(c)
+				return {"tipo": "livre", "texto": "Plantar %s (tem %d)" % [String(CULTURAS[cu].nome_semente), _tem_semente(cu)], "verbo": "Plantar", "icone": "semente", "canteiro": c}
 			return {"tipo": "livre", "texto": "Plantar semente (tem %d)" % int(inv.get("semente", 0)), "verbo": "Plantar", "icone": "semente", "canteiro": c}
 		var k := _canteiro_k(c)
 		if k >= 1.0:
-			return {"tipo": "livre", "texto": "Colher %s" % ("trigo" if c.tipo == "trigal" else D.ITENS[c.dado.erva].nome), "verbo": "Colher", "icone": "semente", "canteiro": c}
+			return {"tipo": "livre", "texto": "Colher %s" % (String(CULTURAS.get(c.dado.erva, CULTURAS.trigo).nome) if c.tipo == "trigal" else D.ITENS[c.dado.erva].nome), "verbo": "Colher", "icone": "semente", "canteiro": c}
 		var falta := int(ceil((1.0 - k) * DL.CANTEIRO_TEMPO))
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
@@ -2148,6 +2149,10 @@ func _colheu(a: Dictionary) -> void:
 			r["semente"] = 1
 		if randf() < 0.3:
 			r["semente_trigo"] = randi_range(1, 2) # trigo, como a grama do Minecraft
+		if randf() < 0.1:
+			r["semente_abobora"] = 1
+		if randf() < 0.08:
+			_mochila("cenoura", 1, p + Vector3(0, 0.9, 0))
 		if "Berries" in String(a.get("qual", "")):
 			_mochila("frutas", 2, p + Vector3(0, 0.7, 0))
 		else:
@@ -2985,12 +2990,17 @@ func _brotar(e: Dictionary) -> void:
 			pl.queue_free()
 	e.plantas = []
 	if e.tipo == "trigal":
-		var mod: String = "res://modelos/natureza/crops_wheatStage%s.glb" % ("B" if _canteiro_k(e) >= 1.0 else "A")
 		var madura: bool = _canteiro_k(e) >= 1.0
-		for k in 6:
-			var p2: Vector3 = e.pos + Basis(Vector3.UP, e.giro) * Vector3(-0.6 + (k % 3) * 0.6, 0.2, -0.25 + (k / 3) * 0.5)
+		var cul: Dictionary = CULTURAS.get(e.dado.erva, CULTURAS.trigo)
+		var mod: String = "res://modelos/natureza/%s.glb" % String(cul.mod_b if madura else cul.mod_a)
+		var nq: int = int(cul.get("pes", 6))
+		for k in nq:
+			var p2: Vector3 = e.pos + Basis(Vector3.UP, e.giro) * (Vector3(-0.6 + (k % 3) * 0.6, 0.2, -0.25 + (k / 3) * 0.5) if nq == 6 else Vector3(-0.45 + k * 0.9, 0.2, 0))
 			var no: Node3D = mapa.por(mod, p2, e.giro + k * 0.4, 0.4)
-			_pintar_trigo(no, madura)
+			if e.dado.erva == "trigo" or e.dado.erva == "":
+				_pintar_trigo(no, madura)
+			else:
+				_pintar_cultura(no, madura, cul)
 			e.plantas.append(no)
 		return
 	for k in 6:
@@ -3031,7 +3041,7 @@ func _crescer() -> void:
 				_brotar(e)
 			for pl in e.plantas:
 				if is_instance_valid(pl):
-					pl.scale = Vector3.ONE * (0.85 if maduro else lerpf(0.3, 0.75, k2))
+					pl.scale = Vector3.ONE * (0.85 if maduro else lerpf(0.3, 0.75, k2)) * float(CULTURAS.get(e.dado.erva, CULTURAS.trigo).get("esc", 1.0))
 
 func _canteiro_k(e: Dictionary) -> float:
 	return clampf((Time.get_unix_time_from_system() - float(e.dado.t0)) / DL.CANTEIRO_TEMPO, 0.0, 1.0)
@@ -4308,12 +4318,14 @@ func _cor_tier(nv: int) -> Color:
 # plantação de trigo (Minecraft): planta 1 semente de trigo, rega uma vez, colhe 3 trigos e 1 ou 2 sementes de volta
 func _usar_trigal(e: Dictionary) -> void:
 	if e.dado.erva == "":
-		if int(inv.get("semente_trigo", 0)) <= 0:
-			E.aviso("Precisa de sementes de trigo: saem às vezes do arbusto", Color(1, 0.8, 0.6))
+		var cu: String = _cultura_para(e)
+		if _tem_semente(cu) <= 0:
+			E.aviso("Precisa de sementes: trigo e abóbora saem às vezes do arbusto, e a cenoura se planta inteira", Color(1, 0.8, 0.6))
 			jogo.som("erro")
 			return
-		inv["semente_trigo"] = int(inv.semente_trigo) - 1
-		e.dado.erva = "trigo"
+		_gastar_semente(cu)
+		e.dado.erva = cu
+		e.dado["ultima"] = cu
 		e.dado.t0 = Time.get_unix_time_from_system()
 		e.dado["regado"] = false
 		if moinho_perto(e.pos):
@@ -4324,7 +4336,7 @@ func _usar_trigal(e: Dictionary) -> void:
 		_golpe_anim()
 		jogo.som("pegar", 0.9)
 		jogo._particulas(e.pos + Vector3(0, 0.4, 0), Color(0.55, 0.4, 0.25), 14, 2.0, 0.5, 0.1)
-		E.aviso("Plantou trigo: fica dourado em %d minutos" % int(ceil(DL.CANTEIRO_TEMPO * (0.5 if moinho_perto(e.pos) else 1.0) / 60.0)), Color(0.7, 1.0, 0.6))
+		E.aviso("Plantou " + String(CULTURAS[cu].nome) + ": fica pronto em %d minutos" % int(ceil(DL.CANTEIRO_TEMPO * (0.5 if moinho_perto(e.pos) else 1.0) / 60.0)), Color(0.7, 1.0, 0.6))
 	elif _canteiro_k(e) < 1.0:
 		if e.dado.get("regado", false):
 			return
@@ -4335,7 +4347,14 @@ func _usar_trigal(e: Dictionary) -> void:
 		_crescer()
 		E.aviso("Regou a plantação: cresce mais rápido", Color(0.6, 0.85, 1.0))
 	else:
-		_dar({"trigo": 3, "semente_trigo": randi_range(1, 2)}, e.pos + Vector3(0, 0.8, 0))
+		match String(e.dado.erva):
+			"cenoura":
+				_mochila("cenoura", randi_range(2, 4), e.pos + Vector3(0, 0.8, 0))
+			"abobora":
+				_mochila("abobora", 1, e.pos + Vector3(0, 0.8, 0))
+				_dar({"semente_abobora": randi_range(1, 2)}, e.pos + Vector3(0, 1.1, 0))
+			_:
+				_dar({"trigo": 3, "semente_trigo": randi_range(1, 2)}, e.pos + Vector3(0, 0.8, 0))
 		E.ganhar_xp(D.xp_monstro(int(E.s.nivel)) * 2)
 		jogo._particulas(e.pos + Vector3(0, 0.5, 0), Color(0.95, 0.8, 0.35), 22, 3.0, 0.7, 0.12)
 		jogo.som("bau", 1.1)
@@ -4367,3 +4386,53 @@ func _pintar_trigo(no: Node, madura: bool) -> void:
 		for i in mi.get_surface_override_material_count():
 			var nome: String = String(mi.mesh.surface_get_material(i).resource_name) if mi.mesh.surface_get_material(i) else ""
 			mi.set_surface_override_material(i, _mat_trigo[(2 if nome == "woodInner" else 1) if madura else 0])
+
+
+# plantação (Minecraft): trigo pela semente, cenoura plantando a própria cenoura, abóbora pela semente
+const CULTURAS := {
+	"trigo": {"nome": "trigo", "nome_semente": "sementes de trigo", "semente": "semente_trigo", "mod_a": "crops_wheatStageA", "mod_b": "crops_wheatStageB", "pes": 6},
+	"cenoura": {"nome": "cenoura", "nome_semente": "cenoura", "semente": "cenoura", "mod_a": "crop_carrot", "mod_b": "crop_carrot", "pes": 6, "esc": 1.4, "cores": {"leafsFall": Color(0.95, 0.5, 0.14), "grass": Color(0.32, 0.62, 0.22)}},
+	"abobora": {"nome": "abóbora", "nome_semente": "sementes de abóbora", "semente": "semente_abobora", "mod_a": "crop_pumpkin", "mod_b": "crop_pumpkin", "pes": 2, "esc": 2.0, "cores": {"leafsFall": Color(0.88, 0.38, 0.05), "grass": Color(0.3, 0.55, 0.2)}},
+}
+const ORDEM_CULTURAS := ["trigo", "cenoura", "abobora"]
+
+func _tem_semente(cu: String) -> int:
+	var s: String = CULTURAS[cu].semente
+	return int(inv.get(s, 0)) if DL.ITENS.has(s) else E.qtd(s)
+
+func _gastar_semente(cu: String) -> void:
+	var s: String = CULTURAS[cu].semente
+	if DL.ITENS.has(s):
+		inv[s] = int(inv.get(s, 0)) - 1
+	else:
+		E.gastar({s: 1})
+
+# a mesma da última vez nesse canteiro, se ainda tiver; senão a primeira que tiver
+func _cultura_para(e: Dictionary) -> String:
+	var ult: String = String(e.dado.get("ultima", ""))
+	if CULTURAS.has(ult) and _tem_semente(ult) > 0:
+		return ult
+	for cu in ORDEM_CULTURAS:
+		if _tem_semente(cu) > 0:
+			return cu
+	return ult if CULTURAS.has(ult) else "trigo"
+
+var _mat_cultura := {}
+# crescendo tudo verde; pronta com as cores da cultura (os modelos do Kenney vêm metálicos)
+func _pintar_cultura(no: Node, madura: bool, cul: Dictionary) -> void:
+	if no == null:
+		return
+	var cores: Dictionary = cul.get("cores", {})
+	for f in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := f as MeshInstance3D
+		for i in mi.get_surface_override_material_count():
+			var nome: String = String(mi.mesh.surface_get_material(i).resource_name) if mi.mesh.surface_get_material(i) else ""
+			var cor: Color = cores.get(nome, Color(0.4, 0.65, 0.25)) if madura else Color(0.42, 0.72, 0.26)
+			var k: String = cor.to_html()
+			if not _mat_cultura.has(k):
+				var m := StandardMaterial3D.new()
+				m.albedo_color = cor
+				m.metallic = 0.0
+				m.roughness = 0.8
+				_mat_cultura[k] = m
+			mi.set_surface_override_material(i, _mat_cultura[k])

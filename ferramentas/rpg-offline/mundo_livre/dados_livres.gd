@@ -14,6 +14,7 @@ const ITENS := {
 	"trigo": ["Trigo", "Colha a Plantação de trigo: 3 viram 1 pão na Bancada"],
 	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
 	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
+	"semente_abobora": ["Sementes de abóbora", "Saem às vezes do arbusto: plante na Plantação"],
 	"vidro": ["Vidro", "Areia derretida na Fornalha, como no Minecraft: faz a Parede de vidro"],
 	"carvao": ["Carvão", "Pintas pretas na pedra (picareta) ou madeira queimada na fornalha: o melhor combustível"],
 	"tabua": ["Tábuas", "Craft: 1 madeira vira 4 tábuas"],
@@ -25,7 +26,7 @@ const ITENS := {
 	"bau": ["Baú", "Bancada: 8 tábuas em volta"],
 	"cama": ["Cama", "Bancada: 3 lãs em cima de 3 tábuas"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "semente_trigo", "trigo", "carvao", "vidro", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "semente_trigo", "trigo", "semente_abobora", "carvao", "vidro", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
 # estações e peças que saem do craft (o Construir só põe; desmontar devolve o item)
 const DO_CRAFT := ["bancada", "forno", "bau", "cama", "tocha"]
 

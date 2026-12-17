@@ -21,6 +21,7 @@ static func receitas() -> Array:
 		{"id": "tabua", "nome": "Tábuas", "q": 4, "forma": ["M"], "chaves": {"M": "madeira"}},
 		{"id": "graveto", "nome": "Gravetos", "q": 4, "forma": ["T", "T"], "chaves": {"T": "tabua"}},
 		{"id": "pao", "nome": "Pão", "q": 1, "forma": ["TTT"], "chaves": {"T": "trigo"}},
+		{"id": "torta_abobora", "nome": "Torta de abóbora", "q": 1, "forma": ["AO", "T."], "chaves": {"A": "abobora", "O": "ovo", "T": "trigo"}},
 		{"id": "bancada", "nome": "Bancada", "q": 1, "forma": ["TT", "TT"], "chaves": {"T": "tabua"}, "nv": DL.nivel_de("bancada")},
 		{"id": "tocha", "chave": "tocha_carvao", "nome": "Tochas", "q": 4, "forma": ["C", "G"], "chaves": {"C": "carvao", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
 		{"id": "tocha", "chave": "tocha_palha", "nome": "Tochas de palha", "q": 2, "forma": ["P", "G"], "chaves": {"P": "palha", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
