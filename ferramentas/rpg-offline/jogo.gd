@@ -2840,6 +2840,11 @@ func interagir() -> void:
 			"bancada_livre":
 				if construcao:
 					construcao.abrir_bancada()
+			"forno":
+				if construcao:
+					construcao.abrir_fornalha_em(i.e.pos)
+				else:
+					ui.abrir("forno")
 			_:
 				ui.abrir(i.e.id)
 

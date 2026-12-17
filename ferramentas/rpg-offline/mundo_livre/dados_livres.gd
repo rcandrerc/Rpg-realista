@@ -11,8 +11,9 @@ const ITENS := {
 	"palha": ["Palha", "Arranque arbustos (qualquer ferramenta)"],
 	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
 	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
+	"carvao": ["Carvão", "Queime madeira na fornalha: é o melhor combustível"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente", "carvao"]
 
 # o que sai de cada material do chão (terreno_liso.gd): item, segundos para quebrar com a mão
 const CHAO := {
@@ -108,7 +109,7 @@ const ESTACOES := {
 	"fogueira": ["Fogueira", "", 1.0, Vector3(0.55, 0.3, 0.55), "assa o peixe e cura quem descansa perto"],
 	"muda": ["Muda", "res://modelos/natureza/CommonTree_1.gltf", 0.16, Vector3(0.3, 0.45, 0.3), "vira árvore em 4 minutos"],
 	"canteiro": ["Canteiro", "", 1.0, Vector3(0.95, 0.18, 0.65), "planta semente e colhe ervas"],
-	"forno": ["Forno", "", 1.0, Vector3(0.6, 0.7, 0.6), "funde minério em barra (cobre, ferro) antes da forja"],
+	"forno": ["Fornalha", "", 1.0, Vector3(0.5, 0.5, 0.5), "como no Minecraft: minério vira barra, madeira vira carvão, peixe vira assado"],
 	# enfeites para decorar a ilha (André 2026-12-16: "a gente vai explorando e decorando o mapa"); modelos Quaternius CC0
 	"caixote": ["Caixote", "res://modelos/props/Crate_Wooden.gltf", 1.0, Vector3(0.45, 0.45, 0.45), "enfeite"],
 	"barril": ["Barril", "res://modelos/props/Barrel.gltf", 1.0, Vector3(0.4, 0.55, 0.4), "enfeite"],
@@ -159,7 +160,7 @@ const CUSTO_ESTACAO := {
 	"muda": {"muda": 1},
 	"canteiro": {"terra": 4, "madeira": 2},
 	"cama": {"madeira": 6, "palha": 4},
-	"forno": {"pedra": 10, "terra": 3},
+	"forno": {"pedra": 8},
 	"caixote": {"madeira": 2}, "placa": {"madeira": 2}, "barco": {"madeira": 10, "palha": 2}, "moinho": {"madeira": 20, "pedra": 12, "palha": 6},
 	"flores": {"semente": 1}, "samambaia": {"palha": 1}, "toco": {"madeira": 2}, "tronco": {"madeira": 3}, "pedra_musgo": {"pedra": 3}, "carroca": {"madeira": 8}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
 	"estandarte": {"madeira": 2, "palha": 2}, "boneco": {"madeira": 3, "palha": 2}, "suporte_armas": {"madeira": 4},

@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (12): fornalha do Minecraft", [
+		"O forno virou uma Fornalha igual à do Minecraft, com um cubo de pedra que acende a boca quando está queimando.",
+		"Em cima vai o que você quer fundir, embaixo o combustível e do lado sai o resultado. Cada item leva 10 s e a seta mostra quanto falta.",
+		"Minério vira barra (1 para 1), madeira vira Carvão e peixe vira Peixe Assado.",
+		"O combustível vale como lá: Carvão queima 8 itens, madeira 1,5 e palha meio. Sem nada para fundir, o fogo apaga e o progresso volta do zero.",
+		"Ela trabalha sozinha: com a janela fechada, longe ou até com o jogo fechado. Toque no resultado para pegar (dá um pouco de experiência). A fornalha agora custa 8 pedras.",
+	]],
 	["Novidades de 17 de dezembro (11): construção igual à escavação", [
 		"Na Construção, tocar ou arrastar no chão agora só marca: os blocos e as peças (pisos, paredes, muretas, corrimões, pontes) aparecem em verde onde vão ficar.",
 		"Toque num marcado para desmarcar. Dá para marcar blocos e peças diferentes antes de salvar.",

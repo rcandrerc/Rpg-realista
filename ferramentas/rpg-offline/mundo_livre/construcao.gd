@@ -262,6 +262,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	mapa.add_child(cardume)
 	cardume.montar(terreno, mapa.LIVRE_O, mapa.nivel_agua)
 	terra = Terraplanagem.new(self)
+	fornalha = Fornalha.new(self)
 	natal = Natal.new(jogo, self)
 	natal.name = "Natal"
 	mapa.add_child(natal)
@@ -1047,8 +1048,10 @@ func _abrir_naufragio() -> void:
 const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
 const Cardume = preload("res://mundo_livre/cardume.gd")
 const Natal = preload("res://mundo_livre/natal.gd")
+const Fornalha = preload("res://mundo_livre/fornalha.gd")
 const Terraplanagem = preload("res://mundo_livre/terraplanagem.gd")
 var terra # terraplanagem.gd: modos Explorar/Construção/Escavação e o trabalho por área
+var fornalha # fornalha.gd: os fornos como no Minecraft (entra, combustível, sai)
 var cardume # cardume.gd: peixes nadando embaixo da água
 var natal # natal.gd: árvore e presentes de dezembro
 const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
@@ -2377,6 +2380,8 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		_brotar(e)
 
 func _tirar_estacao(e: Dictionary) -> void:
+	if e.tipo == "forno" and fornalha:
+		fornalha.esvaziar(e)
 	estacoes_postas.erase(e)
 	if not e.est.is_empty():
 		mapa.estacoes.erase(e.est)
@@ -2562,54 +2567,44 @@ func _modelo_estacao(t: String) -> Node3D:
 		luz.name = "Luz"
 		raiz.add_child(luz)
 	elif t == "forno":
-		# forno de pedra: base, cúpula, boca acesa e chaminé
-		var pedra := _mat_tex("res://mundo_livre/tex/stacked_stone_wall.jpg", Color(0.85, 0.8, 0.75))
-		var base := MeshInstance3D.new()
-		var cb := CylinderMesh.new()
-		cb.top_radius = 0.55
-		cb.bottom_radius = 0.62
-		cb.height = 0.75
-		base.mesh = cb
-		base.material_override = pedra
-		base.position.y = 0.375
-		raiz.add_child(base)
-		var dom := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.55
-		sm.height = 0.8
-		sm.is_hemisphere = true
-		dom.mesh = sm
-		dom.material_override = pedra
-		dom.position.y = 0.75
-		raiz.add_child(dom)
-		var cham := MeshInstance3D.new()
-		var cc := CylinderMesh.new()
-		cc.top_radius = 0.11
-		cc.bottom_radius = 0.14
-		cc.height = 0.6
-		cham.mesh = cc
-		cham.material_override = pedra
-		cham.position = Vector3(0, 1.25, -0.2)
-		raiz.add_child(cham)
+		# fornalha do Minecraft (2026-12-17): cubo de pedra com a boca escura na frente, que acende com o fogo
+		var pedra := _mat_tex("res://mundo_livre/tex/stacked_stone_wall.jpg", Color(0.78, 0.76, 0.74))
+		var cubo := MeshInstance3D.new()
+		var bm0 := BoxMesh.new()
+		bm0.size = Vector3(1.0, 1.0, 1.0)
+		cubo.mesh = bm0
+		cubo.material_override = pedra
+		cubo.position.y = 0.5
+		raiz.add_child(cubo)
+		var tampa := MeshInstance3D.new()
+		var bt := BoxMesh.new()
+		bt.size = Vector3(1.06, 0.1, 1.06)
+		tampa.mesh = bt
+		tampa.material_override = _mat_tex("res://mundo_livre/tex/stacked_stone_wall.jpg", Color(0.6, 0.58, 0.56))
+		tampa.position.y = 1.02
+		raiz.add_child(tampa)
 		var boca := MeshInstance3D.new()
+		boca.name = "Boca"
 		var bb := BoxMesh.new()
-		bb.size = Vector3(0.42, 0.32, 0.12)
+		bb.size = Vector3(0.56, 0.3, 0.06)
 		boca.mesh = bb
 		var mb := StandardMaterial3D.new()
-		mb.albedo_color = Color(0.25, 0.06, 0.02)
+		mb.albedo_color = Color(0.08, 0.06, 0.05)
 		mb.emission_enabled = true
-		mb.emission = Color(1.0, 0.42, 0.1)
-		mb.emission_energy_multiplier = 2.2
+		mb.emission = Color(1.0, 0.45, 0.12)
+		mb.emission_energy_multiplier = 0.0
 		boca.material_override = mb
-		boca.position = Vector3(0, 0.42, 0.56)
+		boca.position = Vector3(0, 0.3, 0.505)
 		raiz.add_child(boca)
-		var luz := OmniLight3D.new()
-		luz.light_color = Color(1.0, 0.55, 0.25)
-		luz.light_energy = 1.0
-		luz.omni_range = 4.0
-		luz.position = Vector3(0, 0.45, 0.9)
-		luz.name = "Luz"
-		raiz.add_child(luz)
+		var grade := MeshInstance3D.new()
+		var bg := BoxMesh.new()
+		bg.size = Vector3(0.56, 0.06, 0.05)
+		grade.mesh = bg
+		var mg := StandardMaterial3D.new()
+		mg.albedo_color = Color(0.12, 0.11, 0.1)
+		grade.material_override = mg
+		grade.position = Vector3(0, 0.62, 0.51)
+		raiz.add_child(grade)
 	elif t == "cama":
 		# estrado de tábuas, colchão de palha, coberta vermelha e travesseiro (comprida no z)
 		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.7, 0.55))
@@ -3304,6 +3299,9 @@ func _process(dt: float) -> void:
 	_mostrar_mira(it)
 	if terra:
 		terra.mostrar_plano()
+		if fornalha:
+			fornalha.tick(dt)
+			_atualizar_fornalha()
 		terra.mostrar_obra()
 		terra.passo(dt)
 		var qv = terra.quadrado_da_vez()
@@ -3835,3 +3833,195 @@ func _painel_meta() -> void:
 func _texto(t: String, p: Vector2, tam: int, cor: Color) -> void:
 	tela.draw_string_outline(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, 316, tam, 5, Color(0, 0, 0, 0.85))
 	tela.draw_string(fonte, p, t, HORIZONTAL_ALIGNMENT_LEFT, 316, tam, cor)
+
+# ---------------------------------------------------------------- janela da fornalha (igual à do Minecraft)
+# Em cima o que entra, embaixo o combustível, a seta enchendo e o resultado do lado. Do lado direito o que você tem para
+# fundir e para queimar: tocar põe tudo (até 64). Tocar num espaço da fornalha tira de volta (o resultado vai para a
+# mochila e dá um pouco de experiência).
+var _forno_ui := {}
+func abrir_fornalha(e: Dictionary) -> void:
+	fechar_janela()
+	jogo.mover = Vector2.ZERO
+	var F = fornalha
+	var d: Dictionary = F.dado(e)
+	var v: Vector2 = tela.get_viewport_rect().size
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.45)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	camada.add_child(fundo)
+	janela = fundo
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", _caixa(Color(0.16, 0.115, 0.075, 0.97), TOM, 3))
+	p.size = Vector2(minf(1000, v.x - 40), minf(540, v.y - 30))
+	p.position = (v - p.size) * 0.5
+	fundo.add_child(p)
+	var tema := Theme.new()
+	tema.default_font = fonte
+	p.theme = tema
+	var tt := _rotulo("Fornalha", 26, TOM)
+	tt.position = Vector2(20, 12)
+	p.add_child(tt)
+	var sub := _rotulo("Um item a cada 10 s. Funciona sozinha, até com o jogo fechado.", 16, Color(0.85, 0.95, 0.75))
+	sub.position = Vector2(22, 50)
+	p.add_child(sub)
+	var fechar := _botao("Fechar", Vector2(118, 46))
+	fechar.position = Vector2(p.size.x - 136, 12)
+	fechar.pressed.connect(fechar_janela)
+	p.add_child(fechar)
+	# fornalha: entrada, fogo, combustível, seta, resultado
+	var caixa_f := Panel.new()
+	caixa_f.add_theme_stylebox_override("panel", _caixa(Color(0.12, 0.09, 0.06, 0.95), Color(0.55, 0.45, 0.32)))
+	caixa_f.position = Vector2(20, 90)
+	caixa_f.size = Vector2(470, p.size.y - 110)
+	p.add_child(caixa_f)
+	var ent := _espaco_forno(String(d.ent), int(d.nent), 96, "Para fundir")
+	ent.position = Vector2(60, 34)
+	ent.pressed.connect(func():
+		F.devolver(e, "ent")
+		abrir_fornalha(e))
+	caixa_f.add_child(ent)
+	var fogo := ProgressBar.new()
+	fogo.fill_mode = ProgressBar.FILL_BOTTOM_TO_TOP
+	fogo.show_percentage = false
+	fogo.min_value = 0.0
+	fogo.max_value = 1.0
+	fogo.position = Vector2(88, 152)
+	fogo.size = Vector2(40, 54)
+	var sb_f := StyleBoxFlat.new()
+	sb_f.bg_color = Color(1.0, 0.5, 0.12)
+	sb_f.set_corner_radius_all(6)
+	fogo.add_theme_stylebox_override("fill", sb_f)
+	fogo.add_theme_stylebox_override("background", _caixa(Color(0.08, 0.06, 0.05), Color(0.35, 0.28, 0.2)))
+	caixa_f.add_child(fogo)
+	var comb := _espaco_forno(String(d.comb), int(d.ncomb), 96, "Combustível")
+	comb.position = Vector2(60, 230)
+	comb.pressed.connect(func():
+		F.devolver(e, "comb")
+		abrir_fornalha(e))
+	caixa_f.add_child(comb)
+	var seta := ProgressBar.new()
+	seta.show_percentage = false
+	seta.min_value = 0.0
+	seta.max_value = 1.0
+	seta.position = Vector2(184, 150)
+	seta.size = Vector2(110, 30)
+	var sb_s := StyleBoxFlat.new()
+	sb_s.bg_color = Color(0.95, 0.92, 0.85)
+	sb_s.set_corner_radius_all(6)
+	seta.add_theme_stylebox_override("fill", sb_s)
+	seta.add_theme_stylebox_override("background", _caixa(Color(0.08, 0.06, 0.05), Color(0.35, 0.28, 0.2)))
+	caixa_f.add_child(seta)
+	var ponta := _rotulo("➜", 34, Color(0.95, 0.92, 0.85))
+	ponta.position = Vector2(296, 140)
+	caixa_f.add_child(ponta)
+	var sai := _espaco_forno(String(d.sai), int(d.nsai), 116, "Pronto: toque para pegar")
+	sai.position = Vector2(336, 112)
+	sai.pressed.connect(func():
+		F.devolver(e, "sai")
+		abrir_fornalha(e))
+	caixa_f.add_child(sai)
+	# o que você tem: para fundir e para queimar
+	var x0 := 510.0
+	var lt := _rotulo("Para fundir (toque para pôr tudo)", 18, Color(1, 0.94, 0.82))
+	lt.position = Vector2(x0, 92)
+	p.add_child(lt)
+	var y := 124.0
+	var k := 0
+	for id in F.RECEITAS:
+		var n: int = F.qtd(id)
+		if n <= 0:
+			continue
+		var b := _espaco_forno(id, n, 76, "")
+		b.position = Vector2(x0 + (k % 5) * 92, y + int(k / 5) * 84)
+		b.tooltip_text = "%s vira %s" % [F.nome(id), F.nome(F.RECEITAS[id])]
+		b.pressed.connect(func():
+			F.por_para_fundir(e, id)
+			abrir_fornalha(e))
+		p.add_child(b)
+		k += 1
+	if k == 0:
+		var nada := _rotulo("Nada para fundir: minério (picareta na pedra), madeira ou peixe", 15, Color(0.8, 0.7, 0.6))
+		nada.position = Vector2(x0, y + 10)
+		p.add_child(nada)
+		k = 1
+	y += (int((k - 1) / 5) + 1) * 84 + 20
+	var lc := _rotulo("Combustível (toque para pôr tudo)", 18, Color(1, 0.94, 0.82))
+	lc.position = Vector2(x0, y)
+	p.add_child(lc)
+	y += 32
+	var k2 := 0
+	for id in F.COMBUSTIVEL:
+		var n: int = F.qtd(id)
+		if n <= 0:
+			continue
+		var b := _espaco_forno(id, n, 76, "")
+		b.position = Vector2(x0 + k2 * 92, y)
+		b.tooltip_text = "%s: fogo para %.1f itens" % [F.nome(id), float(F.COMBUSTIVEL[id]) / F.TEMPO]
+		b.pressed.connect(func():
+			F.por_no_fogo(e, id)
+			abrir_fornalha(e))
+		p.add_child(b)
+		k2 += 1
+	if k2 == 0:
+		var nada2 := _rotulo("Sem combustível: carvão, madeira ou palha", 15, Color(0.8, 0.7, 0.6))
+		nada2.position = Vector2(x0, y + 10)
+		p.add_child(nada2)
+	_forno_ui = {"e": e, "fogo": fogo, "seta": seta, "ent": ent, "comb": comb, "sai": sai, "n": [int(d.nent), int(d.ncomb), int(d.nsai)]}
+	_atualizar_fornalha()
+
+func abrir_fornalha_em(pos: Vector3) -> void:
+	for e in estacoes_postas:
+		if e.tipo == "forno" and e.pos.distance_to(pos) < 0.5:
+			abrir_fornalha(e)
+			return
+
+# espaço com o ícone e a quantidade (vazio = só a moldura e o nome embaixo)
+func _espaco_forno(id: String, n: int, lado: float, nome_embaixo: String) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size = Vector2(lado, lado)
+	b.add_theme_stylebox_override("normal", _caixa(Color(0.2, 0.16, 0.12, 0.95), Color(0.6, 0.5, 0.36)))
+	b.add_theme_stylebox_override("hover", _caixa(Color(0.26, 0.2, 0.14, 0.95), TOM))
+	b.add_theme_stylebox_override("pressed", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
+	if id != "" and n > 0:
+		var t: Texture2D = tex(id)
+		if t == null:
+			var ic: Array = E.icone_item({"id": id, "q": 1})
+			t = ic[0]
+		if t != null:
+			var tr := TextureRect.new()
+			tr.texture = t
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.position = Vector2(lado * 0.12, lado * 0.08)
+			tr.size = Vector2(lado * 0.76, lado * 0.76)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(tr)
+		var q := _rotulo(str(n), int(lado * 0.24), Color(1, 1, 1))
+		q.name = "Qtd"
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		q.position = Vector2(0, lado - lado * 0.36)
+		q.size = Vector2(lado - 6, lado * 0.3)
+		b.add_child(q)
+	if nome_embaixo != "":
+		var nl := _rotulo(nome_embaixo, 14, Color(0.85, 0.78, 0.65))
+		nl.position = Vector2(-20, lado + 2)
+		nl.size = Vector2(lado + 40, 20)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(nl)
+	return b
+
+# a cada quadro com a janela aberta: o fogo e a seta andando; se um número mudou, monta de novo
+func _atualizar_fornalha() -> void:
+	if _forno_ui.is_empty():
+		return
+	if janela == null or not is_instance_valid(_forno_ui.fogo):
+		_forno_ui = {}
+		return
+	var e: Dictionary = _forno_ui.e
+	var d: Dictionary = fornalha.dado(e)
+	(_forno_ui.fogo as ProgressBar).value = float(d.queima) / maxf(1.0, float(d.queima_total)) if float(d.queima) > 0.0 else 0.0
+	(_forno_ui.seta as ProgressBar).value = float(d.prog) / fornalha.TEMPO
+	if [int(d.nent), int(d.ncomb), int(d.nsai)] != _forno_ui.n:
+		abrir_fornalha(e)
