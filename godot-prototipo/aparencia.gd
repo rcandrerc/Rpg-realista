@@ -390,6 +390,57 @@ static func _tingido(base: StandardMaterial3D, cor: int, parte: String) -> Mater
 	_tingidos[chave] = sm
 	return sm
 
+# Entrada (2026-12-17): a cor média de cada textura de corpo custava, a cada entrada, ~1,8 s no PC (lê a imagem inteira
+# do arquivo e descomprime: 0,33 s no passo "aparencia", antes do jogo aparecer, e o resto atrás da capa no aquecer.gd,
+# um outro modelo por vez). O resultado só depende do arquivo da textura (e, na pele cheia da armadura, da cor de
+# fundo), então fica guardado no celular (MEDIAS_ARQ) junto com o número da versão do jogo: na próxima entrada da mesma
+# versão a cor sai do arquivo, a mesma conta, a mesma cor. Versão nova (o jogo atualizou, as texturas podem ter mudado)
+# = começa do zero e calcula como antes. Sem número de versão (editor, build à mão) não guarda nada.
+const MEDIAS_ARQ := "user://medias_cor.bin"
+static var medias_versao = null # null = a do jogo (versao.gd); o teste troca
+static var _medias_disco = null # {chave: Color} da versão atual, lido do arquivo na primeira vez
+static var _disco_pendente := false
+
+static func _versao_medias() -> String:
+	return str(medias_versao) if medias_versao != null else str(preload("res://versao.gd").NUMERO)
+
+# chave que vale entre entradas: o arquivo da textura; "" = não guarda (textura feita no jogo sem arquivo)
+static func _chave_disco(tex: Texture2D, claro: bool) -> String:
+	if tex == null or _versao_medias() == "" or tex.has_meta("imagem_cpu"):
+		return ""
+	if tex.has_meta("imagem_cpu_fundo"): # pele cheia (armadura.gd _pele_cheia): a textura de arquivo + a cor de fundo
+		var de: Array = tex.get_meta("imagem_cpu_fundo")
+		var k0 := _chave_disco(de[0], claro)
+		var c: Color = de[1]
+		return "" if k0 == "" else "fundo|%s|%s|%s|%s|%s" % [k0, var_to_str(c.r), var_to_str(c.g), var_to_str(c.b), var_to_str(c.a)]
+	var cam := tex.resource_path
+	if cam == "" or cam.contains("::"):
+		return ""
+	return "%s|%s" % [cam, claro]
+
+static func _disco() -> Dictionary:
+	if _medias_disco == null:
+		_medias_disco = {}
+		var f := FileAccess.open(MEDIAS_ARQ, FileAccess.READ)
+		if f != null:
+			var v = f.get_var()
+			if v is Dictionary and str(v.get("versao", "")) == _versao_medias() and v.get("cores") is Dictionary:
+				_medias_disco = v.cores
+	return _medias_disco
+
+# grava no fim do quadro (várias cores novas de um corpo = uma gravação só)
+static func _guardar_disco() -> void:
+	if _disco_pendente:
+		return
+	_disco_pendente = true
+	_gravar_disco.call_deferred()
+
+static func _gravar_disco() -> void:
+	_disco_pendente = false
+	var f := FileAccess.open(MEDIAS_ARQ, FileAccess.WRITE)
+	if f != null:
+		f.store_var({"versao": _versao_medias(), "cores": _disco()})
+
 # cor média da textura (sRGB), só onde não é transparente: base do "troca". Na pele (claro = true) vale a média só da
 # parte clara (a pele de verdade, sem os traços e as sombras desenhadas), senão o corpo, que tem mais traço que o rosto,
 # ficava mais claro que o rosto depois de tingido.
@@ -399,6 +450,12 @@ static func media(tex: Texture2D, claro := false) -> Color:
 	var id := "%s|%s" % [tex.resource_path if tex.resource_path != "" else str(tex.get_instance_id()), claro]
 	if _medias.has(id):
 		return _medias[id]
+	var dk := _chave_disco(tex, claro)
+	if dk != "":
+		var d := _disco()
+		if d.has(dk) and d[dk] is Color:
+			_medias[id] = d[dk]
+			return d[dk]
 	var r := Color(0.5, 0.5, 0.5)
 	# pelo arquivo, sem ler da placa (imagem_cpu.gd: no Mali-G72 a leitura da placa voltava com a cor errada e a pele
 	# tingida ficava rosa-choque). A imagem inteira: num mipmap pequeno a borda transparente mistura e a média muda.
@@ -429,6 +486,9 @@ static func media(tex: Texture2D, claro := false) -> Color:
 						soma = s2 / n
 				r = Color(maxf(soma.x, 0.03), maxf(soma.y, 0.03), maxf(soma.z, 0.03))
 	_medias[id] = r
+	if dk != "":
+		_disco()[dk] = r
+		_guardar_disco()
 	return r
 
 # Cabelo do VRoid como no Crônicas de Yukmei (André 2026-12-15): a textura original (com as pontas e degradês que o
