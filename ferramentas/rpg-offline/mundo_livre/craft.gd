@@ -20,6 +20,12 @@ static func receitas() -> Array:
 	var l := [
 		{"id": "tabua", "nome": "Tábuas", "q": 4, "forma": ["M"], "chaves": {"M": "madeira"}},
 		{"id": "graveto", "nome": "Gravetos", "q": 4, "forma": ["T", "T"], "chaves": {"T": "tabua"}},
+		{"id": "bancada", "nome": "Bancada", "q": 1, "forma": ["TT", "TT"], "chaves": {"T": "tabua"}, "nv": DL.nivel_de("bancada")},
+		{"id": "tocha", "chave": "tocha_carvao", "nome": "Tochas", "q": 4, "forma": ["C", "G"], "chaves": {"C": "carvao", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
+		{"id": "tocha", "chave": "tocha_palha", "nome": "Tochas de palha", "q": 2, "forma": ["P", "G"], "chaves": {"P": "palha", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
+		{"id": "bau", "nome": "Baú", "q": 1, "forma": ["TTT", "T.T", "TTT"], "chaves": {"T": "tabua"}, "nv": DL.nivel_de("bau")},
+		{"id": "forno", "nome": "Fornalha", "q": 1, "forma": ["PPP", "P.P", "PPP"], "chaves": {"P": "pedra"}, "nv": DL.nivel_de("forno")},
+		{"id": "cama", "nome": "Cama", "q": 1, "forma": ["LLL", "TTT"], "chaves": {"L": "palha", "T": "tabua"}, "nv": DL.nivel_de("cama")},
 	]
 	for nv in range(1, DL.FERR_NIVEIS.size()):
 		var barra: String = DL.FERR_NIVEIS[nv][1]
@@ -61,6 +67,8 @@ func nome(id: String) -> String:
 
 # por que não dá (vazio = dá)
 func motivo(r: Dictionary) -> String:
+	if int(r.get("nv", 1)) > int(E.s.nivel):
+		return "Abre no nível %d" % int(r.nv)
 	if r.has("ferr"):
 		var tem := int(c.ferr_nivel.get(r.ferr, 0))
 		if tem >= int(r.nivel):

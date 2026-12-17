@@ -14,8 +14,16 @@ const ITENS := {
 	"carvao": ["Carvão", "Queime madeira na fornalha: é o melhor combustível"],
 	"tabua": ["Tábuas", "Craft: 1 madeira vira 4 tábuas"],
 	"graveto": ["Gravetos", "Craft: 2 tábuas viram 4 gravetos (cabo das ferramentas)"],
+	# feitos no craft e depois postos pelo Construir, como no Minecraft (André 2026-12-17)
+	"tocha": ["Tochas", "Craft: carvão (ou palha) em cima de um graveto"],
+	"bancada": ["Bancada", "Craft 2x2: 4 tábuas"],
+	"forno": ["Fornalha", "Bancada: 8 pedras em volta"],
+	"bau": ["Baú", "Bancada: 8 tábuas em volta"],
+	"cama": ["Cama", "Bancada: 3 palhas em cima de 3 tábuas"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente", "carvao", "tabua", "graveto"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente", "carvao", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
+# estações e peças que saem do craft (o Construir só põe; desmontar devolve o item)
+const DO_CRAFT := ["bancada", "forno", "bau", "cama", "tocha"]
 
 # o que sai de cada material do chão (terreno_liso.gd): item, segundos para quebrar com a mão
 const CHAO := {
@@ -63,7 +71,7 @@ const CUSTO := {
 	"cerca": {"madeira": 1},
 	"porteira": {"madeira": 3},
 	"rampa": {"madeira": 2},
-	"tocha": {"madeira": 1, "palha": 1},
+	"tocha": {"tocha": 1},
 }
 
 # barra de baixo (como no Minecraft): ferramentas, blocos e a peça escolhida no Construir
@@ -154,15 +162,15 @@ const MUDA_TEMPO := 240.0 # segundos até virar árvore (passa até com o jogo f
 const CANTEIRO_TEMPO := 180.0
 const CANTEIRO_DA := 3 # ervas por colheita
 const CUSTO_ESTACAO := {
-	"bau": {"madeira": 6},
-	"bancada": {"madeira": 8},
+	"bau": {"bau": 1},
+	"bancada": {"bancada": 1},
 	"forja": {"pedra": 12, "madeira": 4},
 	"alquimia": {"pedra": 6, "madeira": 4, "terra": 2},
 	"fogueira": {"madeira": 3, "pedra": 3},
 	"muda": {"muda": 1},
 	"canteiro": {"terra": 4, "madeira": 2},
-	"cama": {"madeira": 6, "palha": 4},
-	"forno": {"pedra": 8},
+	"cama": {"cama": 1},
+	"forno": {"forno": 1},
 	"caixote": {"madeira": 2}, "placa": {"madeira": 2}, "barco": {"madeira": 10, "palha": 2}, "moinho": {"madeira": 20, "pedra": 12, "palha": 6},
 	"flores": {"semente": 1}, "samambaia": {"palha": 1}, "toco": {"madeira": 2}, "tronco": {"madeira": 3}, "pedra_musgo": {"pedra": 3}, "carroca": {"madeira": 8}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
 	"estandarte": {"madeira": 2, "palha": 2}, "boneco": {"madeira": 3, "palha": 2}, "suporte_armas": {"madeira": 4},

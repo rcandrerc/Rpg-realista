@@ -1635,6 +1635,11 @@ func _mover_camera(k: float) -> void:
 			cam.look_at(cab, Vector3.UP)
 			return
 	cam.position = cam.position.lerp(p, k)
+	if lugar == "livre" and not modo_obra():
+		# no meio do caminho do lerp a câmera não passa por dentro do chão (antes afundava uns quadros na ladeira)
+		var ch_c: float = mapa.chao(cam.position) + 0.3
+		if cam.position.y < ch_c and alvo_c.y > ch_c:
+			cam.position.y = ch_c
 	cam.look_at(alvo_c, Vector3.UP)
 
 func _cam_livre(alvo_c: Vector3, p: Vector3) -> Vector3:

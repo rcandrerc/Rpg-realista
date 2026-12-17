@@ -37,7 +37,7 @@ const METAS := [
 	["parede", "Levante 4 paredes", "paredes", 4, "Espaço 9: a parede encaixa na beira do piso; Girar vira", 60, 4],
 	["pescar", "Pesque 3 peixes", "peixes", 3, "Na beira d'água, de frente para o mar: Pescar e depois PUXE", 70, 5],
 	["muda", "Plante uma muda", "mudas", 1, "A muda sai às vezes da árvore. Construir: Muda", 50, 4],
-	["cama", "Durma uma noite na sua cama", "noites", 1, "Construir: Cama (nível 3). De noite chegue perto e use Dormir", 60, 5],
+	["cama", "Durma uma noite na sua cama", "noites", 1, "Faça a Cama na Bancada e ponha pelo Construir. De noite chegue perto e use Dormir", 60, 5],
 	["casa", "Durma em casa", "casas", 1, "Cama com 3 paredes em volta e telhado por cima: acorda com bônus", 120, 6],
 	["porta", "Ponha uma porta", "portas", 1, "Construir: Parede com porta (nível 4)", 60, 4],
 	["telhado", "Cubra com 2 telhados", "telhados", 2, "Construir: Telhado de palha (nível 5), mire o alto das paredes", 60, 4],
@@ -759,7 +759,7 @@ func _por_peca() -> void:
 		return
 	var custo: Dictionary = DL.CUSTO.get(t, {})
 	if not _tem(custo):
-		E.aviso("Falta " + _falta(custo), Color(1, 0.8, 0.6))
+		E.aviso(("Faça tochas no craft (carvão ou palha em cima de um graveto)" if t in DL.DO_CRAFT else "Falta " + _falta(custo)), Color(1, 0.8, 0.6))
 		jogo.som("erro")
 		return
 	var lugar := _lugar_peca(mira.pos)
@@ -2270,6 +2270,10 @@ func _malha_fantasma(t: String) -> Mesh:
 func _por_estacao(t: String) -> void:
 	var custo := _custo(t)
 	if not _tem(custo):
+		if t in DL.DO_CRAFT:
+			E.aviso("Faça a %s no craft primeiro (%s), depois ponha aqui" % [nome_peca(t), "Craft 2x2 no Construir" if t == "bancada" else "na Bancada"], Color(1, 0.8, 0.6))
+			jogo.som("erro")
+			return
 		E.aviso("Falta " + _falta(custo), Color(1, 0.8, 0.6))
 		jogo.som("erro")
 		return
@@ -3765,7 +3769,11 @@ func abrir_construir(peca_slot := -1, aba := "") -> void:
 		nm.position = Vector2(2, alt - 44)
 		nm.size = Vector2(larg - 4, 22)
 		b.add_child(nm)
-		var c := _rotulo("Abre no nível %d" % nv_t if travada else DL.texto_custo(custo), 14, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
+		var txt_custo: String = DL.texto_custo(custo)
+		if t in DL.DO_CRAFT:
+			var tem_k: int = int(inv.get(t, 0))
+			txt_custo = ("Feitas: %d" % tem_k) if tem_k > 0 else ("Faça no Craft 2x2" if t == "bancada" else "Faça na Bancada")
+		var c := _rotulo("Abre no nível %d" % nv_t if travada else txt_custo, 14, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.clip_text = true
 		c.position = Vector2(2, alt - 23)
@@ -4221,7 +4229,7 @@ func abrir_craft(lado := 3) -> void:
 	p.add_child(lm)
 
 func _chave_receita(r: Dictionary) -> String:
-	return "%s:%d" % [String(r.id), int(r.get("nivel", 0))]
+	return String(r.chave) if r.has("chave") else "%s:%d" % [String(r.id), int(r.get("nivel", 0))]
 
 func _cor_tier(nv: int) -> Color:
 	return [Color(1, 1, 1), Color(1.0, 0.72, 0.5), Color(0.85, 0.88, 0.92), Color(0.92, 0.95, 1.0), Color(1.0, 0.86, 0.35)][clampi(nv, 0, 4)]
