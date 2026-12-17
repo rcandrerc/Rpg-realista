@@ -2259,6 +2259,16 @@ func _j_mapa() -> void:
 				marca.draw_arc(qn, 10, 0, TAU, 20, Color(1, 0.8, 0.3) if jogo.construcao.naufragio_cheio() else Color(0.6, 0.6, 0.6), 2.5)
 				marca.draw_string_outline(fn_l, qn + Vector2(-34, -16), "Naufrágio", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
 				marca.draw_string(fn_l, qn + Vector2(-34, -16), "Naufrágio", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.45))
+			if jogo.construcao.natal:
+				for pn in jogo.construcao.natal.presentes:
+					if pn.has("no") and (pn.no as Node3D).visible:
+						var qp: Vector2 = o + uvz.call(pn.pos) * lado
+						marca.draw_rect(Rect2(qp - Vector2(7, 7), Vector2(14, 14)), Color(0.8, 0.1, 0.12))
+						marca.draw_rect(Rect2(qp - Vector2(1.5, 7), Vector2(3, 14)), Color(1.0, 0.85, 0.3))
+						marca.draw_rect(Rect2(qp - Vector2(7, 1.5), Vector2(14, 3)), Color(1.0, 0.85, 0.3))
+						if pn.grande:
+							marca.draw_string_outline(fn_l, qp + Vector2(-38, -14), "Árvore de Natal", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
+							marca.draw_string(fn_l, qp + Vector2(-38, -14), "Árvore de Natal", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.55))
 			if not jogo.construcao.caixote_praia.is_empty():
 				var qx: Vector2 = o + uvz.call(jogo.construcao.caixote_praia.pos) * lado
 				marca.draw_rect(Rect2(qx - Vector2(8, 8), Vector2(16, 16)), Color(0.12, 0.08, 0.03, 0.95))
@@ -2807,7 +2817,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Coleção": "concha", "Bichos": "ovo", "Caixote da praia": "lenha", "Mergulho": "concha", "Barco": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Coleção": "concha", "Natal": "dourado", "Bichos": "ovo", "Caixote da praia": "lenha", "Mergulho": "concha", "Barco": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2834,6 +2844,7 @@ const GUIA_ILHA := [
 	["Mergulho", "Na água funda ela nada. O botão Pular vira Mergulhar: ela desce e nada embaixo da água enquanto o anel azul de fôlego durar (Subir volta). No fundo do mar tem conchas, estrelas-do-mar e ostras: perto delas o botão do meio pega. A ostra às vezes tem pérola. Perto de um cardume de peixes, mergulhada, o botão do meio tenta agarrar um peixe (metade das vezes ele escapa). Na Alquimia, concha e estrela fazem Poção do Fôlego, e a pérola faz Elixir do Saber."],
 	["Caixote da praia", "De tempos em tempos o mar traz um caixote para a praia, com uma luz dourada que se vê de longe. No mapa aparece como um quadradinho dourado. Abra pelo botão de ação: tem ouro, material e um item."],
 	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
+	["Natal", "De 1º de dezembro a 6 de janeiro: árvore de Natal perto da entrada com um presente grande embaixo, e 5 presentes por dia espalhados pela ilha (quadradinhos vermelhos no Mapa). Chegue perto e use Abrir. No dia seguinte aparecem outros."],
 	["Coleção", "Menu > Coleção da ilha: um álbum do que dá para achar na ilha. Cada coisa nova que cai na mochila, e cada bicho que vira amigo, acende nele; o que falta aparece escuro, com a dica de onde procurar. Completar uma página dá ouro, experiência e uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama. Com 3 paredes em volta da cama e telhado por cima, ela acorda descansada: +50% de experiência por 10 minutos."],
 ]

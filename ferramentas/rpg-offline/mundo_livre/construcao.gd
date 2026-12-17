@@ -247,6 +247,14 @@ func preparar(j, salvo: Dictionary) -> void:
 	cardume.name = "Cardumes"
 	mapa.add_child(cardume)
 	cardume.montar(terreno, mapa.LIVRE_O, mapa.nivel_agua)
+	natal = Natal.new(jogo, self)
+	natal.name = "Natal"
+	mapa.add_child(natal)
+	natal.carregar(salvo.get("natal", {}))
+	# meio segundo depois: as peças e árvores já entraram na física e o lugar livre fica certo
+	get_tree().create_timer(0.5).timeout.connect(func():
+		if is_instance_valid(natal):
+			natal.montar())
 	camada = CanvasLayer.new()
 	camada.layer = 6
 	add_child(camada)
@@ -277,6 +285,7 @@ func salvar() -> void:
 		"tarefas": tarefas,
 		"naufragio_dia": naufragio_dia,
 		"conchas_tiradas": conchas_tiradas,
+		"natal": natal.salvar() if natal else {},
 		"bichos": mapa.animais_livres.map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
@@ -925,7 +934,9 @@ func _abrir_naufragio() -> void:
 # ---------------------------------------------------------------- fundo do mar (fundo_mar.gd)
 const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
 const Cardume = preload("res://mundo_livre/cardume.gd")
+const Natal = preload("res://mundo_livre/natal.gd")
 var cardume # cardume.gd: peixes nadando embaixo da água
+var natal # natal.gd: árvore e presentes de dezembro
 const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
 var conchas: Array = [] # {i, tipo, perola, pos, no}
 var conchas_tiradas := {} # "i" -> hora em que foi pega (unix)
@@ -1565,6 +1576,10 @@ func interacao() -> Dictionary:
 		if ag0 > 0.0:
 			return {"tipo": "livre", "texto": "Pescar do barco", "verbo": "Pescar", "icone": "lambari", "pescar": true, "dist": ag0}
 		return {}
+	if natal:
+		var pr = natal.perto(h)
+		if pr != null:
+			return {"tipo": "livre", "texto": "Abrir o presente de Natal" + (" da árvore" if pr.grande else ""), "verbo": "Abrir", "icone": "dourado", "presente": pr}
 	if not caixote_praia.is_empty() and Vector2(caixote_praia.pos.x - h.x, caixote_praia.pos.z - h.z).length() < 2.2:
 		return {"tipo": "livre", "texto": "Abrir o caixote da praia", "verbo": "Abrir", "icone": "lenha", "caixote": true}
 	var a = _arvore_na_frente(2.6)
@@ -1663,6 +1678,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("peixe"):
 		_agarrar_peixe(i.peixe)
+		return
+	if i.has("presente"):
+		natal.abrir(i.presente)
 		return
 	if i.has("porta"):
 		pecas.alternar_porta(i.porta)
@@ -2925,6 +2943,8 @@ func _process(dt: float) -> void:
 		_caixote_tick()
 		_conchas_tick()
 		_colecao_tick()
+		if natal:
+			natal.conferir_dia()
 	_escuro_caverna(dt)
 	if no_barco():
 		_barco_passo()

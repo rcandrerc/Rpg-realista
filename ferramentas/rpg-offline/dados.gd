@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (3): Natal na ilha", [
+		"Até 6 de janeiro tem uma árvore de Natal enfeitada perto da entrada, com luzinhas piscando e um presente grande embaixo.",
+		"Todo dia aparecem mais 5 presentes espalhados pela ilha. No Mapa eles são os quadradinhos vermelhos com fita.",
+		"Abrir dá ouro e às vezes poção, ametista, pérola e, bem raro, um Dourado Lendário. No dia seguinte tem outros.",
+	]],
 	["Novidades de 17 de dezembro (2): coleção da ilha", [
 		"Menu > Coleção da ilha: um álbum com 24 coisas para achar (peixes, fundo do mar, pedras e metais, natureza e bichos amigos).",
 		"Cada coisa nova que cai na mochila acende no álbum com aviso na tela. O que falta mostra a dica de onde procurar.",
