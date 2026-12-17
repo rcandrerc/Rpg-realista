@@ -107,7 +107,7 @@ export const Reputacao = {
     return CLAS_NPC.filter((C) => C.raca === REPUTACAO.raca).map((C) => {
       const m = this.multCla(C.id), R = this.repCom(j, C.id, agora), nv = nivelRep(R.r, m), prox = REPUTACAO.niveis[nv + 1];
       return { id: C.id, n: C.n, lider: C.lider, nvCla: this.clasNpc?.[C.id]?.nv || 1, r: R.r | 0, nivel: REPUTACAO.niveis[nv].n, i: nv, prox: prox ? Math.round(prox.min * m) : null,
-        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora),
+        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora), troca: this.esperaTrocaRep(j, agora),
         deg: REPUTACAO.niveis.map((N, k) => [N.n, Math.round(N.min * m), REPUTACAO.semana[k] | 0]) }; // a escada da aba Clãs (André 2026-12-07): nome, pontos e o tempo de time por semana de cada nível
     });
   },
@@ -125,6 +125,7 @@ export const Reputacao = {
       this.feitasHojeRep(j).f = {}; j.progSujo = true;
       if (!A) this.evento({ t: 'aviso', para: id, texto: 'Teste: missões de hoje liberadas de novo' });
     }
+    if (m.acao === 'trocar') { const e = this.trocarMissaoRep(j, String(m.cla || '')); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
     if (m.acao === 'consertar') { const e = this.consertarCarrinhoRep(j); if (e) this.evento({ t: 'aviso', para: id, texto: e }); }
     if (m.acao === 'desistir' && j.prog.repA) { j.prog.repA.desistiu = 1; this.fimMissaoRep(j, false, 'Você desistiu da missão'); }
     this.evento({ t: 'aliados', para: id, teste: this.testeAliados(j), lista: this.aliadosInfo(j) });
@@ -140,7 +141,7 @@ export const Reputacao = {
   },
   // a missão de hoje de j com o clã cid: { tipo, ... o lugar e a meta }
   missaoRep(j, cid, agora = Date.now()) {
-    let tipo = this.tipoMissaoRep(cid, agora); const nv = j.prog?.nivel | 0, r = this.racaDe(j);
+    let tipo = this.feitasHojeRep(j, agora).s?.[cid] || this.tipoMissaoRep(cid, agora); const nv = j.prog?.nivel | 0, r = this.racaDe(j);
     if (tipo === 'dungeon') { // a dungeon do nível (a mais forte até 2 acima); sem nenhuma ainda, vira Caçada
       // 2026-12-05: nunca na terra da outra raça (o Rio Subterrâneo, Nv 50, fica na Geada: o líder da Chama não vai lá)
       const L = DUNGEONS.filter((D) => D.corrida && D.passe?.k && D.T?.amostras?.length && (D.corrida.nivel || 1) <= nv + 2 && [r, 'livre', null].includes(territorioDe(D.T.amostras[0].x, D.T.amostras[0].z)));
@@ -186,7 +187,28 @@ export const Reputacao = {
   },
   abriuMissaoRep(j, C) { const A = j.prog.repA; if (A?.tipo === 'dungeon' && A.dg === C.dg) { A.cr = C.id; j.progSujo = true; } },
   // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
-  feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; M.m = {}; } return M; },
+  feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; M.m = {}; M.s = {}; } return M; },
+  // André 2026-12-17: "não fiz a missão de escolta... tenho a opção de fazer no dia seguinte ou apertar um botão Trocar e sortear
+  // outra, mas só a cada 24 h". Uma troca por jogador a cada 24 h (vale para qualquer clã); não vale com missão em andamento nem
+  // depois de cumprida. Sorteia entre os outros tipos (o servidor decide); se a missão tinha falhado, a nova fica livre.
+  esperaTrocaRep(j, agora = Date.now()) { return Math.max(0, Math.ceil(((Number(j.prog?.repTroca) || 0) + 86400e3 - agora) / 1000)); },
+  trocarMissaoRep(j, cid, agora = Date.now(), sorteio = Math.random) {
+    const C = this.claRep(cid); if (!C || !j?.prog) return 'Esse clã não tem missão';
+    if (C.raca !== REPUTACAO.raca || this.racaDe(j) !== C.raca) return 'Esse clã não tem missão para você';
+    if (j.prog.repA) return 'Termine ou desista da missão em andamento antes de trocar';
+    const Fh = this.feitasHojeRep(j, agora);
+    if (Fh.f[cid] === 'ok') return `A missão de hoje de ${C.n} já foi cumprida`;
+    const falta = this.esperaTrocaRep(j, agora);
+    if (falta > 0) return `Você já trocou uma missão. Troca de novo em ${falta >= 3600 ? Math.ceil(falta / 3600) + ' h' : Math.ceil(falta / 60) + ' min'}`;
+    const atual = this.missaoRep(j, cid, agora)?.tipo, S = (Fh.s ||= {}), antes = S[cid];
+    const outros = REPUTACAO.tipos.filter((t) => { S[cid] = t; return this.missaoRep(j, cid, agora)?.tipo !== atual; });
+    if (!outros.length) { if (antes) S[cid] = antes; else delete S[cid]; return 'Não há outra missão para sortear agora'; }
+    S[cid] = outros[Math.min(outros.length - 1, Math.floor(sorteio() * outros.length))];
+    delete Fh.f[cid]; if (Fh.m) delete Fh.m[cid];
+    j.prog.repTroca = agora; j.progSujo = true;
+    this.evento({ t: 'aviso', para: j.id, texto: `Missão trocada: ${this.textoMissaoRep(this.missaoRep(j, cid, agora))}` });
+    return '';
+  },
   textoMissaoRep(M) {
     if (M?.tipo === 'escolta') return `${REPUTACAO.escolta.nome}: acompanhar a caravana de pack do líder até o mercador e defender o carrinho`;
     if (M?.tipo === 'dungeon') return `${REPUTACAO.dungeon.nome}: vencer a ${M.lugar} junto com o líder. Entre na gruta: o líder leva o time direto ao selo e abre a dungeon, que tem começo, ondas e chefe no fim`;
