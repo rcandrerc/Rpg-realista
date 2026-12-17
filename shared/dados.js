@@ -1429,6 +1429,12 @@ export const LORE = {
     p_gotico_pe: ['Plataforma gótica', 'pe', LF], p_branco_pe: ['Plataforma branca', 'pe', LF], p_e_pe: ['Bota de couro', 'pe', LFM],
     p_f_pe: ['Bota azul', 'pe', LFM],
     p_d_acessorio: ['Laço laranja', 'acessorio', LF], p_shino_acessorio: ['Laço azul', 'acessorio', LF], p_base_m_acessorio: ['Gravata laranja', 'acessorio', LFM],
+    // rapaz (André 2026-12-17: "quero novas, não repintar"): roupas de verdade das Outfits Fantasy da Quaternius (CC0),
+    // encaixadas no corpo do rapaz por ferramentas/aparencia/lore-outfit.gd
+    patrulheiro: ['Traje de patrulheiro', 'peito', LM], campones: ['Traje de camponês', 'peito', LM],
+    p_patrulheiro_baixo: ['Calça de patrulheiro', 'baixo', LM], p_campones_baixo: ['Calça de camponês', 'baixo', LM],
+    p_patrulheiro_pe: ['Bota de patrulheiro', 'pe', LM], p_campones_pe: ['Bota de camponês', 'pe', LM],
+    p_patrulheiro_acessorio: ['Capuz de patrulheiro', 'acessorio', LM],
   },
 };
 // corpo de base (moça 'ruiva' ou rapaz 'cabelo_m') de um visual, para as peças de Lore

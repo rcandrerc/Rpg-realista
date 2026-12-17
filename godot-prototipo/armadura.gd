@@ -385,6 +385,13 @@ static func vestir(raiz: Node3D, equip) -> void:
 		if ba is BoneAttachment3D and ba.bone_name == "J_Bip_C_UpperChest":
 			for arma in ba.get_children():
 				costas(esq, arma, capa)
+	# calça de Lore no rapaz: a samba-canção branca de baixo (Roupa_base/Baixo) furava o meio das pernas da calça
+	# (pernas abertas, pose de espada); na moça a calcinha fica (debaixo da saia ela aparece)
+	var rb := esq.get_node_or_null("Roupa_base")
+	if rb and "pernas" in esconde_lore and Lore._masc(esq):
+		for mi in rb.find_children("*", "MeshInstance3D", true, false):
+			if mi.name == "Baixo":
+				mi.visible = false
 	Lore.vestir(raiz, esq) # roupa de Lore por cima (ou tira a que estava)
 	tp = _parte("ar:lore", tp)
 	preload("res://realista.gd").aplicar(raiz) # pele semi-realista (André 2026-11-07)
@@ -563,7 +570,8 @@ const ROUPA_BASE := Color("eeece6")
 
 static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or str(mi.name).begins_with("Armadura"):
+		# a roupa de Lore também tem "Bottoms"/"Accessory" no nome (calça, laço, gravata soltos): sumia no 2º vestir
+		if not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or str(mi.name).begins_with("Armadura") or mi.has_meta("lore"):
 			continue
 		var nome: String = mi.mesh.surface_get_name(0)
 		if "Bottoms" in nome or "Accessory" in nome:
