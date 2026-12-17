@@ -3281,42 +3281,44 @@ export function atracadouro(c, terra = false) {
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
   return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), fora: { x: dz, z: -dx }, carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
 }
-// CAIS EM PENTE (André 2026-12-16: "com 50 pessoas no servidor... o cais vai dar problema"; esboço visto de cima aprovado:
-// "adorei"): o píer vai PENTE.ponta m mais para o mar e ganha uma praça de madeira com um braço para cada lado. Cada braço
-// tem um navio de cada lado e a ponta continua com o dela: 5 vagas por cais, o navio sempre na mesma posição, de bico para
-// o mar aberto (sai reto, sem passar por outro navio), com a prancha no braço. Atracar: o navio para na frente da vaga e
-// entra de ré sozinho (ATRACA.aproximaPente m para fora dela). Números no espaço do cais (u ao longo dele, a partir do meio
-// do cais de antes; v para o lado, +v = lado do guindaste): praca.u = meio da praça e dos braços; braco.larg x braco.comp
-// m; popa: m entre a praça e a popa do navio. Carrinho NÃO entra no píer (André: "vai engarrafar tudo... os carrinhos só
-// podem ficar um pouco antes do píer"): fica em terra, com frades de pedra na entrada do cais (frades: u da fileira, m
-// da raiz). As partes novas vão em MAPA_CLAREIRA.cais como cais a mais (de = o cais do porto; parte = ponta, praca, braco):
-// onde se anda (andar.gd, simulacao.js naCais, terreno.js) e o casco que bate no tablado valem igual para elas.
-export const CAIS_PENTE = { ponta: 8, praca: { u: 9, lado: 5 }, braco: { larg: 2, comp: 11 }, popa: 0.6, frades: 0.45 };
-// as partes do píer em pente do cais c (no mesmo formato de um cais: x, z, ry, w, d, y1)
+// CAIS EM T COM DENTES (André 2026-12-16: "com 50 pessoas no servidor... o cais vai dar problema"; o pente com o navio
+// entrando de ré ficou para trás: "engraçado barco a vela dar ré"; o esboço dele em T aprovado: "os barcos atracarem nas
+// pontinhas para ter mais espaço... sem entrar de lado, e sim andando de frente"). O cais de antes vira o caminho (tronco)
+// e termina numa barra paralela à praia (barra: u do começo, larg m, meia = metade do comprimento) com n dentes de comp x
+// larg m indo para o mar a cada passo m. O navio para de lado na ponta de cada dente, paralelo à barra, chegando de proa
+// (de qualquer um dos dois lados) e saindo de proa: 5 vagas por cais, dentes a cada 26 m: mesmo com dois navios de proa
+// um para o outro ficam ~10 m de mar entre os cascos (com 22 m os gurupés quase se cruzavam na foto). Números no
+// espaço do cais (u ao longo dele, a partir do meio do cais de antes; v para o lado, +v = lado do guindaste). Carrinho
+// NÃO entra no cais (André: "vai engarrafar tudo"): fica em terra, com frades de pedra na entrada (frades: m da raiz). As
+// partes novas vão em MAPA_CLAREIRA.cais como cais a mais (de = o cais do porto; parte = barra ou dente): onde se anda
+// (andar.gd, simulacao.js naCais, terreno.js) e o casco que bate no tablado valem igual para elas.
+export const CAIS_PENTE = { barra: { u: 9, larg: 5, meia: 54.5 }, dente: { comp: 7, larg: 5, passo: 26, n: 5 }, frades: 0.45 };
+// o v do meio de cada dente
+export function dentesDoCais() { const D = CAIS_PENTE.dente; return Array.from({ length: D.n }, (_, i) => (i - (D.n - 1) / 2) * D.passo); }
+// as partes do cais em T do cais c (no mesmo formato de um cais: x, z, ry, w, d, y1)
 export function partesDoPente(c) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
-  const K = CAIS_PENTE, fim = c.d / 2 + K.ponta, Q = K.praca, B = K.braco, y1 = c.y1;
-  const parte = (nome, u, v, w, d, giro = 0) => ({ id: `${c.id}:${nome}`, nome: c.nome, de: c.id, parte: nome.replace(/[+-]$/, ''), ...P(u, v), ry: +(c.ry + giro).toFixed(4), w, d, y1 });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, y1 = c.y1;
+  const parte = (nome, tipo, u, v, w, d, giro = 0) => ({ id: `${c.id}:${nome}`, nome: c.nome, de: c.id, parte: tipo, ...P(u, v), ry: +(c.ry + giro).toFixed(4), w, d, y1 });
   return [
-    parte('ponta', (Q.u + Q.lado + fim) / 2, 0, c.w, fim - Q.u - Q.lado), // da praça até a ponta nova (o fim do cais de antes fica embaixo da praça)
-    parte('praca', Q.u, 0, Q.lado * 2, Q.lado * 2),
-    parte('braco+', Q.u, Q.lado + B.comp / 2, B.larg, B.comp, Math.PI / 2),
-    parte('braco-', Q.u, -(Q.lado + B.comp / 2), B.larg, B.comp, -Math.PI / 2),
+    parte('barra', 'barra', B.u + B.larg / 2, 0, B.larg, B.meia * 2, Math.PI / 2), // de lado: o comprimento (d) vai ao longo de v
+    ...dentesDoCais().map((v, i) => parte(`dente${i + 1}`, 'dente', B.u + B.larg + D.comp / 2, v, D.larg, D.comp)),
   ];
 }
-// as 5 vagas do cais c em pente (no formato de atracadouro): 4 nos braços (s = lado do braço, k = do lado da terra (-1) ou
-// do mar (+1) do braço) e a da ponta. lado: o lado do navio (x local) virado para o braço; pe: o pé da prancha, no braço;
-// fora: para onde o navio sai (a proa); n: o número da vaga (1 a 5, o mesmo do esboço)
+// as vagas do cais c em T (no formato de atracadouro): na ponta de cada dente, de lado, com o vão da escada na frente do
+// meio do dente. Cada dente tem duas: proa para +v (lado 1: o +x do navio virado para o dente) ou para -v (lado -1); as
+// duas são a mesma vaga n (1 a 5, da esquerda para a direita do esboço): o navio fica do jeito que chegou. pe: o pé da
+// prancha, na ponta do dente; fora: para o mar
 export function vagasDoPente(c) {
   const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
-  const K = CAIS_PENTE, esc = VEICULOS.navio.solido.escada, ab = ATRACA.folga + ATRACA.meiaBoca, popa = -VEICULOS.navio.solido.boca[0][0];
-  const off = K.braco.larg / 2 + ab, vc = K.praca.lado + K.popa + popa, l = [];
-  for (const [n, s, k] of [[1, 1, -1], [2, 1, 1], [3, -1, -1], [4, -1, 1]]) {
-    const u = K.praca.u + k * off, m = P(u, s * vc), pe = P(K.praca.u + k * (K.braco.larg / 2 - 0.45), s * (vc + esc));
-    l.push({ cais: c.id, terra: false, pente: true, n, x: m.x, z: m.z, ry: +(c.ry + s * Math.PI / 2).toFixed(4), lado: s * k, pe, fora: { x: +(dz * s).toFixed(4), z: +(-dx * s).toFixed(4) } });
-  }
-  const fim = c.d / 2 + K.ponta, t = P(fim + ab, -esc);
-  l.push({ cais: c.id, terra: false, ponta: true, pente: true, n: 5, x: t.x, z: t.z, ry: +(c.ry + Math.PI / 2).toFixed(4), lado: 1, pe: P(fim - 0.7, 0), fora: { x: dx, z: dz } });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, esc = VEICULOS.navio.solido.escada, ab = ATRACA.folga + ATRACA.meiaBoca;
+  const ponta = B.u + B.larg + D.comp, l = [];
+  dentesDoCais().forEach((v, i) => {
+    for (const s of [1, -1]) {
+      const m = P(ponta + ab, v - s * esc);
+      l.push({ cais: c.id, terra: false, ponta: true, pente: true, n: i + 1, x: m.x, z: m.z, ry: +(c.ry + s * Math.PI / 2).toFixed(4), lado: s, pe: P(ponta - 0.7, v), fora: { x: +dx.toFixed(4), z: +dz.toFixed(4) } });
+    }
+  });
   return l;
 }
 export const ARMAZEM_CAIS = {
@@ -4178,7 +4180,7 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 {
   const G = gradeDoMundo();
   MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
-  // o píer em pente (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
+  // o cais em T (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
   if (ATRACA.pente) MAPA_CLAREIRA.cais.push(...MAPA_CLAREIRA.cais.flatMap((c) => partesDoPente(c)));
   // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
   for (const c of MAPA_CLAREIRA.cais) {
@@ -6061,7 +6063,7 @@ export const PACK_TIME = {
   perto: { carrinho: 2.2, mercante: 6, palete: 1.6, chao: 1.8, mercador: 3.5 },
   paleteRaio: 80, // m do dono: paletes do clã que contam
   chaoRaio: 15, // m do dono: packs soltos no chão que contam
-  mercadorRaio: 40, // m do dono: o mercador da entrega
+  mercadorRaio: 60, // m do dono (ou do recruta): o mercador da entrega (16/12, cais em T: da ponta do 1º e do 5º dente até o mercador na raiz são ~55 m)
   trecho: 90, // s pra chegar num trecho; não chegou, para (preso)
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)

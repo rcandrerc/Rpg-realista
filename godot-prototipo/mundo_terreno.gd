@@ -1105,14 +1105,12 @@ func _cais_porto(c: Dictionary, ic := -1) -> void:
 	var n := int(d / 3.0) + 1
 	var topo := y1 + 0.55
 	var pil: Array = []
-	# no pente a praça cobre o fim do cais de antes: ali não tem pilar nem corda (a praça tem os dela)
-	var praca_u: float = float(T.m.get("pente", {}).get("praca0", 1e9)) if pente else 1e9
 	for i in n:
 		var z: float = -d / 2.0 + 0.4 + i * (d - 0.8) / maxf(1.0, n - 1)
 		for lado in [-1.0, 1.0]:
 			var p := Vector3(lado * bx, 0.0, z)
 			pil.append(Vector3(p.x, y1 + 0.32, z))
-			if _em_terra(no, p) or z > praca_u - 0.2:
+			if _em_terra(no, p):
 				continue # na areia da raiz não tem pilar
 			_cil_c("pedra", 0.3, topo - fundo, Vector3(p.x, (topo + fundo) / 2.0, z), Basis(), 10)
 			_cil_c("pedra", 0.34, 0.12, Vector3(p.x, topo - 0.02, z), Basis(), 10) # capa
@@ -1122,8 +1120,6 @@ func _cais_porto(c: Dictionary, ic := -1) -> void:
 			anel.rings = 10
 			anel.ring_segments = 5
 			_peca("corda", anel, Transform3D(Basis(), Vector3(p.x, y1 + 0.3, z)))
-		if z > praca_u - 0.2:
-			continue
 		_bx("escura", Vector3(w + 0.5, 0.3, 0.32), Vector3(0.0, y1 - 0.66, z))
 		if i > 0 and i < n - 1:
 			_cil_c("pedra", 0.3, y1 - 0.5 - fundo, Vector3(0.0, (y1 - 0.5 + fundo) / 2.0, z), Basis(), 8)
@@ -1132,9 +1128,9 @@ func _cais_porto(c: Dictionary, ic := -1) -> void:
 		for lado in [0, 1]:
 			var a: Vector3 = pil[i * 2 + lado]
 			var b2: Vector3 = pil[(i + 1) * 2 + lado]
-			if not _em_terra(no, a) and not _em_terra(no, b2) and a.z < praca_u - 0.2 and b2.z < praca_u - 0.2:
+			if not _em_terra(no, a) and not _em_terra(no, b2):
 				_corda(a, b2, 0.28)
-	# tochas nas duas beiras (no meio e na ponta; no pente a ponta é a da parte nova)
+	# tochas nas duas beiras (no meio e na ponta; no T a ponta encosta na barra, que tem as dela)
 	for z in ([-d / 2.0 + 4.0] if pente else [-d / 2.0 + 4.0, d / 2.0 - 0.9]):
 		for lado in [-1.0, 1.0]:
 			_tocha(Vector3(lado * (w / 2.0 - 0.18), y1, z + 0.75))
@@ -1195,13 +1191,13 @@ func _frades(z: float, w: float, y1: float) -> void:
 		bola.rings = 4
 		_peca("ferro", bola, Transform3D(Basis(), Vector3(x, y1 + 0.9, z)))
 
-# as partes do píer em pente (shared/dados.js partesDoPente): o mesmo tablado do cais (tábuas, vigas, pilares de pedra
-# com argola), sem guindaste, armazém nem barquinhos. praça: 1,5 cm acima do cais (cobre o fim dele sem piscar), pilares
-# nos cantos e nas beiras de fora dos braços; braço: pilares dos dois lados (onde os navios amarram), sem corda (a
-# prancha passa por cima); ponta: corda dos lados, tochas e carga no fim, como a ponta de antes
+# as partes do cais em T (shared/dados.js partesDoPente): o mesmo tablado do cais (tábuas, vigas, pilares de pedra com
+# argola e corda caída entre eles), sem guindaste, armazém nem barquinhos. barra: paralela à praia, sem pilar onde o tronco
+# e os dentes encostam, tochas nas pontas e entre os dentes; dente: pilares dos lados e, na ponta (onde o navio encosta de
+# lado), duas tochas e dois cabeços de ferro
 func _cais_parte(c: Dictionary, ic := -1) -> void:
 	var no := Node3D.new()
-	no.name = str(c.id).replace(":", "_").replace("+", "p").replace("-", "m")
+	no.name = str(c.id).replace(":", "_")
 	no.position = Vector3(float(c.x), 0.0, float(c.z))
 	no.rotation.y = float(c.ry)
 	add_child(no)
@@ -1209,37 +1205,39 @@ func _cais_parte(c: Dictionary, ic := -1) -> void:
 	var w: float = c.w
 	var d: float = c.d
 	var parte := str(c.parte)
-	var y1: float = float(c.y1) + (0.015 if parte == "praca" else 0.0)
+	var y1: float = float(c.y1) + (0.015 if parte == "barra" else 0.0) # a barra cobre a ponta do tronco sem piscar
 	var fundo := y1 - 5.0
 	var n_tab := int(d / 0.34)
 	for i in n_tab:
 		var z := -d / 2.0 + 0.17 + i * (d - 0.34) / maxf(1.0, n_tab - 1)
 		_bx("velha" if (i + int(d)) % 5 != 2 else "escura", Vector3(w - 0.02 + 0.08 * sin(i * 1.9), 0.1, 0.31), Vector3(0.04 * sin(i * 2.7), y1 - 0.05 + 0.012 * sin(i * 2.1), z), Basis(Vector3.UP, 0.006 * sin(i * 4.7)))
-	var vigas: Array = [-w / 2.0 + 0.2, w / 2.0 - 0.2] if w < 3.0 else ([-w / 2.0 + 0.2, 0.0, w / 2.0 - 0.2] if w < 6.0 else [-w / 2.0 + 0.2, -w / 4.0, 0.0, w / 4.0, w / 2.0 - 0.2])
-	for x in vigas:
-		_bx("escura", Vector3(0.3 if w < 3.0 else 0.34, 0.42, d), Vector3(x, y1 - 0.31, 0.0))
+	for x in [-w / 2.0 + 0.2, 0.0, w / 2.0 - 0.2]:
+		_bx("escura", Vector3(0.34, 0.42, d), Vector3(x, y1 - 0.31, 0.0))
 	var topo := y1 + 0.55
 	var bx := w / 2.0 + 0.05
-	var pts: Array = [] # [x, z] dos pilares
-	if parte == "praca":
-		for z in [-d / 2.0 + 0.4, d / 2.0 - 0.4]:
-			for x in [-bx, -w / 4.0, w / 4.0, bx]:
-				if absf(x) < w / 4.0 + 0.1 and z < 0.0:
-					continue # a entrada do cais (lado da terra): livre
-				if absf(x) < w / 4.0 + 0.1:
-					continue # a saída para a ponta: livre
-				pts.append([x, z])
-		for x in [-bx, bx]:
-			for z in [-d / 2.0 + 2.6, d / 2.0 - 2.6]:
-				pts.append([x, z]) # nas beiras dos braços, longe da entrada deles
-	else:
-		var n := int(d / 3.0) + 1
+	var P: Dictionary = T.m.get("pente", {})
+	var dentes: Array = P.get("dentes", [])
+	var meio_dente: float = float(P.get("dente_larg", 5.0)) / 2.0 + 0.35
+	# os pilares: [x, z, corda até o próximo do mesmo lado]
+	var pts: Array = []
+	var n := int(d / 3.0) + 1
+	for lado in [-1.0, 1.0]:
+		var ant := false
 		for i in n:
 			var z: float = -d / 2.0 + 0.4 + i * (d - 0.8) / maxf(1.0, n - 1)
-			if parte == "braco" and i == 0:
-				continue # a raiz do braço encosta na praça
-			for lado in [-1.0, 1.0]:
-				pts.append([lado * bx, z])
+			var livre := true
+			if parte == "barra":
+				if lado > 0.0: # o lado da terra: onde o tronco encosta fica livre
+					livre = absf(z) > 2.5 + 0.35
+				else: # o lado do mar: onde cada dente encosta fica livre
+					for v in dentes:
+						if absf(z - float(v)) < meio_dente:
+							livre = false
+			elif i == 0: # o dente encosta na barra pela raiz
+				livre = false
+			if livre:
+				pts.append([lado * bx, z, ant])
+			ant = livre
 	for q in pts:
 		var x: float = q[0]
 		var z: float = q[1]
@@ -1251,30 +1249,34 @@ func _cais_parte(c: Dictionary, ic := -1) -> void:
 		anel.rings = 10
 		anel.ring_segments = 5
 		_peca("corda", anel, Transform3D(Basis(), Vector3(x, y1 + 0.3, z)))
-	# travessas e esteios do meio embaixo, a cada ~3 m
+	# corda caída entre pilares vizinhos do mesmo lado
+	for k in range(1, pts.size()):
+		var a: Array = pts[k - 1]
+		var b: Array = pts[k]
+		if bool(b[2]) and float(a[0]) == float(b[0]):
+			_corda(Vector3(float(a[0]), y1 + 0.32, float(a[1])), Vector3(float(b[0]), y1 + 0.32, float(b[1])), 0.28)
 	var nt := int(d / 3.0) + 1
 	for i in nt:
 		var z: float = -d / 2.0 + 0.4 + i * (d - 0.8) / maxf(1.0, nt - 1)
 		_bx("escura", Vector3(w + 0.5, 0.3, 0.32), Vector3(0.0, y1 - 0.66, z))
-		if w >= 3.0:
-			_cil_c("pedra", 0.3, y1 - 0.5 - fundo, Vector3(0.0, (y1 - 0.5 + fundo) / 2.0, z), Basis(), 8)
-	if parte == "ponta":
-		var n2 := int(d / 3.0) + 1
+		_cil_c("pedra", 0.3, y1 - 0.5 - fundo, Vector3(0.0, (y1 - 0.5 + fundo) / 2.0, z), Basis(), 8)
+	if parte == "dente": # na ponta: duas tochas e dois cabeços de amarrar (o navio encosta aqui)
 		for lado in [-1.0, 1.0]:
-			for i in n2 - 1:
-				var za: float = -d / 2.0 + 0.4 + i * (d - 0.8) / maxf(1.0, n2 - 1)
-				var zb: float = -d / 2.0 + 0.4 + (i + 1) * (d - 0.8) / maxf(1.0, n2 - 1)
-				_corda(Vector3(lado * bx, y1 + 0.32, za), Vector3(lado * bx, y1 + 0.32, zb), 0.28)
-			_tocha(Vector3(lado * (w / 2.0 - 0.18), y1, d / 2.0 - 0.9 + 0.75))
-		_carga(Vector3(-w / 2.0 + 0.45, y1, d / 2.0 - 2.4), 0.3, 2)
-		_carga(Vector3(w / 2.0 - 0.55, y1, -d / 2.0 + 0.9), 2.9, 0)
-	elif parte == "praca": # tochas nos cantos do lado do mar e um pouco de carga nos cantos de terra (fora dos caminhos)
-		for x in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
-			_tocha(Vector3(x, y1, d / 2.0 - 0.3))
-		_carga(Vector3(-w / 2.0 + 0.6, y1, -d / 2.0 + 0.7), 0.2, 1)
-		_carga(Vector3(w / 2.0 - 1.1, y1, -d / 2.0 + 0.7), -0.3, 0)
-	elif parte == "braco": # uma tocha na ponta do braço (de noite, o navio acha a vaga)
-		_tocha(Vector3(0.0, y1, d / 2.0 - 0.35))
+			_tocha(Vector3(lado * (w / 2.0 - 0.18), y1, d / 2.0 - 0.35))
+			_cil_c("ferro", 0.13, 0.42, Vector3(lado * 1.1, y1 + 0.21, d / 2.0 - 0.3), Basis(), 8)
+			_cil_c("ferro", 0.18, 0.06, Vector3(lado * 1.1, y1 + 0.44, d / 2.0 - 0.3), Basis(), 8)
+		if int(absf(float(c.x)) + absf(float(c.z))) % 2 == 0:
+			_carga(Vector3(w / 2.0 - 0.6, y1, -d / 2.0 + 1.2), 0.2, 1)
+		else:
+			_carga(Vector3(-w / 2.0 + 0.6, y1, -d / 2.0 + 1.4), -0.3, 0)
+	elif parte == "barra": # tochas nas pontas e entre os dentes; carga do lado da terra, perto do tronco
+		for z in [-d / 2.0 + 0.4, d / 2.0 - 0.4]:
+			for x in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
+				_tocha(Vector3(x, y1, z))
+		for k in range(1, dentes.size()):
+			_tocha(Vector3(-w / 2.0 + 0.3, y1, (float(dentes[k - 1]) + float(dentes[k])) / 2.0))
+		_carga(Vector3(w / 2.0 - 0.7, y1, -5.5), 0.2, 1)
+		_carga(Vector3(w / 2.0 - 0.7, y1, 5.8), -0.3, 0)
 	_fechar(no, 220.0)
 
 # o ponto (no espaço do cais) cai em terra firme?
@@ -1290,8 +1292,20 @@ func _barquinhos(no: Node3D, c: Dictionary) -> void:
 	var d: float = c.d
 	var nivel: float = T.agua.nivel
 	var bqs: Array = [[d / 2.0 - 5.6, 0.06], [d / 2.0 - 2.3, -0.08]]
-	if _tem_pente(c): # no pente a praça começa ali: os barquinhos vão mais para a raiz
-		bqs = [[-1.4, 0.06], [1.9, -0.08]]
+	if _tem_pente(c): # cais em T: os barquinhos ficam nos vãos entre os dentes, amarrados na barra
+		var P: Dictionary = T.m.get("pente", {})
+		var dn: Array = P.get("dentes", [])
+		if dn.size() >= 3:
+			var z0: float = d / 2.0 + 5.0 + 2.2 # a barra começa no fim do tronco (CAIS_PENTE.barra.larg = 5)
+			for k in [0, dn.size() - 2]:
+				var x: float = (float(dn[k]) + float(dn[k + 1])) / 2.0 + (1.2 if k == 0 else -1.2)
+				var bq: Node3D = j.transporte.veiculo_no("b", 1)
+				bq.position = Vector3(x, nivel, z0)
+				bq.rotation.y = 0.05 if k == 0 else -0.07
+				no.add_child(bq)
+				_corda(Vector3(x, float(c.y1) + 0.32, d / 2.0 + 5.05), Vector3(x, nivel + 0.45, z0 - 1.3), 0.15, 3)
+		_fechar(no, 120.0)
+		return
 	for b in bqs:
 		var bq: Node3D = j.transporte.veiculo_no("b", 1) # cópia do molde (transporte.gd veiculo_no): não monta peça por peça
 		bq.position = Vector3(-float(c.w) / 2.0 - 0.95, nivel, float(b[0]))

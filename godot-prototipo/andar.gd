@@ -1277,90 +1277,27 @@ func _atracar_auto(dt: float) -> void:
 		return
 	_atracar_manobra(dt, a)
 
-# Atracar natural (André 2026-12-16: "espero que fique natural", "não fique bagaceira"): o navio só anda para onde a proa
-# aponta (ou de ré), virando no máximo pelo raio de giro _ATR_RAIO, como no leme. Vaga de braço do píer em pente (proa para
-# fora): navega de proa até o lado da vaga, para, dá ré fazendo a curva e entra de ré reto na vaga. Vaga da ponta (de lado
-# no cais): navega de proa até parar 1,8 m ao lado da vaga, no rumo dela, e encosta devagar. Cada pedaço com o casco
-# conferido (terra, cais, outro navio: _navio_em_terra); nenhum caminho livre = o deslize de antes.
+# Atracar natural (André 2026-12-16: "espero que fique natural", "não fique bagaceira"; cais em T: "atracar sem entrar de
+# lado, e sim andando de frente"): o navio só anda para onde a proa aponta, virando no máximo pelo raio de giro _ATR_RAIO,
+# como no leme. Chega em curva aberta (na diagonal) e termina com _ATR_RETA m de reta no rumo da vaga, parando de lado na
+# ponta do dente. Cada pedaço com o casco conferido (terra, cais, outro navio: _navio_em_terra); nenhum caminho livre = o
+# deslize de antes.
 const _ATR_RAIO := 8.0
 const _ATR_PASSO := 0.25
-const _ATR_RE := 1.6 # m/s de ré e encostando
+const _ATR_RETA := 7.0
+const _ATR_RE := 1.3 # m/s de ré (o caminho de hoje não tem ré; o seguidor aceita)
 func _plano_atracar(p0l: Vector2, ry0: float, A0l: Vector2, Bl: Vector2, ryB: float) -> Array:
 	# a conta é no meio do navio (o leme fica na popa: planejando pelo leme, a proa varria 11 m à frente da curva)
 	var lem: float = float(jogo.P.dados.veiculos.navio.get("leme", 0.0))
 	var fB := Vector2(sin(ryB), cos(ryB))
 	var p0: Vector2 = p0l - Vector2(sin(ry0), cos(ry0)) * lem
-	var A0: Vector2 = A0l - fB * lem
 	var B: Vector2 = Bl - fB * lem
-	var fora := A0 - B
-	if fora.length() < 0.5:
-		return []
-	fora = fora.normalized()
 	var n0 := _casco_meio(p0, ry0)
 	var melhor: Array = []
-	var melhor_s := INF
-	if fora.dot(fB) > 0.9: # proa para fora da vaga: entra de ré
-		var u := Vector2(fB.y, -fB.x)
-		# o lado da curva de ré, o raio dela e quanto mais para fora começa a reta de ré: o mais curto que passa livre
-		for s in [1.0, -1.0]:
-			for Rr in [_ATR_RAIO, 6.5]:
-				for mais in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
-					var Q: Vector2 = A0 + fB * mais
-					var Sp: Vector2 = Q + (u * s + fB) * Rr
-					var hs: Vector2 = u * s
-					if _casco_meio(Sp, atan2(hs.x, hs.y)) > 0:
-						continue
-					var re: Array = []
-					var C: Vector2 = Q + u * s * Rr
-					var nt := int(ceil(Rr * PI * 0.5 / _ATR_PASSO))
-					var ok := true
-					for i in range(1, nt + 1):
-						var t := PI * 0.5 * float(i) / float(nt)
-						var q: Vector2 = C + (fB * cos(t) - u * s * sin(t)) * Rr
-						var h: Vector2 = fB * sin(t) + u * s * cos(t)
-						var r := atan2(h.x, h.y)
-						if i % 4 == 0 and _casco_meio(q, r) > 0:
-							ok = false
-							break
-						re.append([q, r, -1])
-					if not ok:
-						continue
-					var dq := B.distance_to(Q)
-					var nr := int(ceil(dq / _ATR_PASSO))
-					for i in range(1, nr + 1):
-						re.append([Q.lerp(B, float(i) / float(nr)), ryB, -1])
-					var ida := _dubins(p0, ry0, Sp, atan2(hs.x, hs.y), n0)
-					if ida.is_empty():
-						continue
-					var rota: Array = ida + re
-					var comp := _rota_medir(rota, Vector2.ZERO) + dq # a ré conta em dobro (é devagar)
-					if comp < melhor_s:
-						melhor_s = comp
-						melhor = rota
-		# ou: chega de proa já apontando para o mar bem na frente da vaga, para e entra de ré reto
-		for mais in [0.0, 4.0, 8.0, 12.0, 16.0, 20.0]:
-			var Q: Vector2 = A0 + fB * mais
-			var ida := _dubins(p0, ry0, Q, ryB, n0)
-			if ida.is_empty():
-				continue
-			var re: Array = []
-			var dq := B.distance_to(Q)
-			var nr := int(ceil(dq / _ATR_PASSO))
-			for i in range(1, nr + 1):
-				re.append([Q.lerp(B, float(i) / float(nr)), ryB, -1])
-			var rota: Array = ida + re
-			var comp := _rota_medir(rota, Vector2.ZERO) + dq
-			if comp < melhor_s:
-				melhor_s = comp
-				melhor = rota
-	else: # vaga de lado (a da ponta): para ao lado dela e encosta
-		var P2: Vector2 = B + fora * 1.8
-		var ida := _dubins(p0, ry0, P2, ryB, n0)
-		if not ida.is_empty():
-			var nr := int(ceil(1.8 / _ATR_PASSO))
-			for i in range(1, nr + 1):
-				ida.append([P2.lerp(B, float(i) / float(nr)), ryB, 2])
-			melhor = ida
+	for reta in [_ATR_RETA, 12.0, 4.0]: # a reta final mais longa fica mais bonita; sem espaço, mais curta
+		melhor = _dubins(p0, ry0, B, ryB, n0, reta)
+		if not melhor.is_empty():
+			break
 	if melhor.is_empty():
 		return []
 	for e in melhor: # de volta para o leme (o que o jogo move)
@@ -1387,12 +1324,11 @@ func _rota_medir(rota: Array, p0: Vector2) -> float:
 	return s
 
 # caminho de proa mais curto (curva, reta, curva; raio _ATR_RAIO) de (p0, ry0) até (p1, ry1), em pontos de _ATR_PASSO m,
-# com o casco livre; [] se nenhum dos quatro passa. Termina com 5 m de reta no rumo final (entra alinhado).
-func _dubins(p0: Vector2, ry0: float, p1: Vector2, ry1: float, n0: int) -> Array:
+# com o casco livre; [] se nenhum dos quatro passa. Termina com reta_fim m de reta no rumo final (entra alinhado).
+func _dubins(p0: Vector2, ry0: float, p1: Vector2, ry1: float, n0: int, reta_fim := 5.0) -> Array:
 	var R := _ATR_RAIO
 	var f0 := Vector2(sin(ry0), cos(ry0))
 	var f1 := Vector2(sin(ry1), cos(ry1))
-	var reta_fim := 5.0
 	var q1: Vector2 = p1 - f1 * reta_fim
 	var melhor: Array = []
 	var melhor_s := INF

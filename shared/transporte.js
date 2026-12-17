@@ -10,7 +10,7 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, CAIS_PENTE, naZonaInicial, ESTAMINA } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA } from './relevo.js';
 import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
@@ -613,7 +613,7 @@ export const Transporte = {
     // botão Atracar (André 2026-12-07): o servidor escolhe o lugar livre e o app leva o navio deslizando até ele
     if (m.acao === 'atracar') {
       if (j.veiculo !== 'navio') return;
-      const A = this.atracaBotao(j); if (!A) return aviso(ATRACA.pente ? 'Pare na frente de uma vaga livre do cais (fora dos braços) pra atracar' : ATRACA.ponta ? 'Chegue perto da ponta do cais pra atracar' : 'Chegue perto do cais, do lado do guindaste, pra atracar');
+      const A = this.atracaBotao(j); if (!A) return aviso(ATRACA.pente ? 'Chegue perto da ponta de um dente livre do cais, pelo mar, pra atracar' : ATRACA.ponta ? 'Chegue perto da ponta do cais pra atracar' : 'Chegue perto do cais, do lado do guindaste, pra atracar');
       return this.mandarAtracar(j, A);
     }
     if (m.acao === 'descer') {
@@ -916,7 +916,7 @@ export const Transporte = {
   },
   // ---------- atracar no cais (André 2026-11-30) ----------
   // os lugares de atracar de todos os cais (shared/dados.js atracadouro)
-  // píer em pente (CAIS_PENTE): 5 vagas por cais; as partes do píer (c.de) não têm vaga própria
+  // cais em T (CAIS_PENTE): 5 vagas por cais (cada uma com a proa para um lado); as partes do cais (c.de) não têm vaga própria
   atracas() { return (this._atracas ||= (this.mapa.cais || []).filter((c) => !c.de).flatMap((c) => (ATRACA.pente ? vagasDoPente(c) : ATRACA.ponta ? [atracadouro(c)] : [atracadouro(c), atracadouro(c, true)]))); },
   // o navio parado em chao está amarrado em algum lugar de atracar? (devolve o lugar ou null)
   atracado(chao) { return chao ? this.atracas().find((A) => Math.abs(A.x - chao.x) < 0.1 && Math.abs(A.z - chao.z) < 0.1) || null : null; },
@@ -956,20 +956,18 @@ export const Transporte = {
     if (Math.hypot(A.x - q.x, A.z - q.z) < 0.3 && Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry))) < 0.05) return null;
     return A;
   },
-  // botão Atracar no píer em pente (André 2026-12-16): a vaga livre mais perto (o meio do navio até ATRACA.botaoPente m
-  // dela) com o navio na água de fora dela: numa vaga de braço, além das proas e da ponta dos braços (ATRACA.aproximaPente
-  // m na frente dela, menos 3,5 m de folga: de lá até a frente da vaga ele vai reto sem cruzar o píer nem outro navio); na
-  // ponta, como antes (fora do tablado). Já amarrado nela: null.
+  // botão Atracar no cais em T (André 2026-12-16): a vaga livre mais perto (o meio do navio até ATRACA.botaoPente m dela),
+  // com o navio na água de fora da ponta dos dentes. Das duas proas da vaga, a que deixa o navio chegar de proa: a vaga
+  // à frente dele (o navio atrás dela no rumo dela) e o rumo mais parecido. Já amarrado nela: null.
   atracaBotaoPente(j) {
     const q = centroNavio(j); let best = null, bd = Infinity;
     for (const A of this.atracas()) {
-      if (Math.hypot(A.x - q.x, A.z - q.z) > ATRACA.botaoPente || !this.atracaLivre(A, j.id)) continue;
-      if (Math.hypot(A.x - q.x, A.z - q.z) < 0.3 && Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry))) < 0.05) return null;
-      const F = A.fora, fora = (q.x - A.x) * F.x + (q.z - A.z) * F.z;
-      if (fora < (A.ponta ? -ATRACA.folga - ATRACA.meiaBoca + 1 : ATRACA.aproximaPente - 3.5)) continue;
-      const sai = A.ponta ? Math.max(1.2, Math.min(ATRACA.aproxima, fora)) : ATRACA.aproximaPente;
-      const d = Math.hypot(A.x + F.x * sai - q.x, A.z + F.z * sai - q.z);
-      if (d < bd) { bd = d; best = A; }
+      const d = Math.hypot(A.x - q.x, A.z - q.z); if (d > ATRACA.botaoPente || !this.atracaLivre(A, j.id)) continue;
+      if (d < 0.3 && Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry))) < 0.05) return null;
+      const F = A.fora; if ((q.x - A.pe.x) * F.x + (q.z - A.pe.z) * F.z < ATRACA.folga + ATRACA.meiaBoca - 1) continue; // em cima do tablado
+      const atras = (q.x - A.x) * Math.sin(A.ry) + (q.z - A.z) * Math.cos(A.ry); // > 0: já passou da vaga nesse rumo
+      const nota = d + (atras > 2 ? 30 : 0) + 3 * Math.abs(Math.atan2(Math.sin(A.ry - q.ry), Math.cos(A.ry - q.ry)));
+      if (nota < bd) { bd = nota; best = A; }
     }
     return best;
   },
@@ -979,10 +977,11 @@ export const Transporte = {
     const c = (this.mapa.cais || []).find((k) => k.id === A.cais), q = centroNavio(j);
     const nx = A.fora.x, nz = A.fora.z; // para fora do cais (do lado do guindaste; na ponta, para o mar)
     const vA = (A.x - c.x) * nx + (A.z - c.z) * nz, vq = (q.x - c.x) * nx + (q.z - c.z) * nz;
-    // no pente (vaga de braço): para ATRACA.aproximaPente m na frente da vaga, já no rumo dela, e entra de ré
-    const sai = A.pente && !A.ponta ? ATRACA.aproximaPente : Math.max(1.2, Math.min(ATRACA.aproxima, vq - vA)); // o quanto para fora o navio chega antes de encostar
+    // cais em T: o app leva o navio de proa até a vaga (proa: 1, andar.gd _plano_atracar); ax/az ficam 2 m para fora, para o
+    // deslize de antes quando não há caminho de proa livre
+    const sai = A.pente ? 2 : Math.max(1.2, Math.min(ATRACA.aproxima, vq - vA)); // o quanto para fora o navio chega antes de encostar
     const L = V.navio.leme || 0, fx = Math.sin(A.ry) * L, fz = Math.cos(A.ry) * L;
-    this.evento({ t: 'veiculo', para: j.id, acao: 'atracar', x: r2(A.x + fx), z: r2(A.z + fz), ry: A.ry, ax: r2(A.x + nx * sai + fx), az: r2(A.z + nz * sai + fz), vel: ATRACA.vel });
+    this.evento({ t: 'veiculo', para: j.id, acao: 'atracar', x: r2(A.x + fx), z: r2(A.z + fz), ry: A.ry, ax: r2(A.x + nx * sai + fx), az: r2(A.z + nz * sai + fz), vel: ATRACA.vel, ...(A.pente ? { proa: 1 } : {}) });
   },
   // invocar o navio em cima do cais (ou a até ATRACA.invocar m dele): o lugar livre desse cais (com ATRACA.ponta, o da
   // ponta; sem, o do lado com a proa para o mar)
@@ -998,7 +997,10 @@ export const Transporte = {
   },
   // ninguém mais tem navio amarrado neste cais
   atracaLivre(A, dono) {
-    if (ATRACA.pente) return ![...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && Math.hypot(o.prog.navio.chao.x - A.x, o.prog.navio.chao.z - A.z) < 3); // cada vaga é uma
+    if (ATRACA.pente) return ![...this.jogadores.values()].some((o) => { // cada vaga é uma (as duas proas dela contam juntas)
+      const n = o.id !== dono && o.prog?.navio?.chao; if (!n) return false;
+      const B = this.atracado(n); return B ? B.cais === A.cais && B.n === A.n : Math.hypot(n.x - A.x, n.z - A.z) < 6;
+    });
     return ![...this.jogadores.values()].some((o) => o.id !== dono && o.prog?.navio?.chao && this.atracas().some((B) => B.cais === A.cais && Math.hypot(o.prog.navio.chao.x - B.x, o.prog.navio.chao.z - B.z) < 3));
   },
   // píer em pente (André 2026-12-16), ao entrar no jogo (e o servidor reinicia em todo merge): o carrinho que ficou no cais
@@ -1092,36 +1094,41 @@ export const Transporte = {
     const t = ponto(c, Math.max(-c.d / 2 + 0.6, Math.min(c.d / 2 - 0.6, ax(c, x, z))));
     return Math.hypot(t.x - j.x, t.z - j.z) > 0.8 ? t : null;
   },
-  // píer em pente (CAIS_PENTE, André 2026-12-16): o caminho pelo tablado tem o eixo do cais (da raiz até a ponta) e os dois
-  // braços, que saem do meio da praça. Do braço para o resto passa pela praça (J); do eixo para um braço entra na praça pelo
-  // eixo (antes ia reto e cortava pela água do lado do cais). Devolve o próximo ponto, null (vai reto) ou undefined (não é
-  // caso de pente: a conta de sempre)
+  // cais em T (CAIS_PENTE, André 2026-12-16): o caminho pelo tablado vai pelo eixo do tronco (da raiz até a barra), pelo
+  // meio da barra e pelo meio de cada dente (sem cortar pela água entre um dente e outro). Devolve o próximo ponto, null
+  // (vai reto) ou undefined (não é caso do T: a conta de sempre)
   rumoPente(j, x, z) {
-    const K = CAIS_PENTE, Q = K.praca, B = K.braco, cj = this.caisEm(j.x, j.z, 0.2), naAgua = fundoAgua(x, z) > 0.3 && !this.caisEm(x, z, 0.2);
-    let c = cj ? (this.mapa.cais || []).find((k) => k.id === (cj.de || cj.id)) : null;
-    if (!c) { let cd = 25; for (const k of this.mapa.cais || []) if (!k.de) { const dd = Math.hypot(k.x - x, k.z - z); if (dd < cd) { cd = dd; c = k; } } }
+    const K = CAIS_PENTE, B = K.barra, D = K.dente, cj = this.caisEm(j.x, j.z, 0.2), naAgua = fundoAgua(x, z) > 0.3 && !this.caisEm(x, z, 0.2);
+    // o porto: o do tablado onde o bot está, senão o do alvo (no tablado ou na água até 6 m dele: o navio na vaga; o dente
+    // da ponta fica a ~50 m do meio do cais de antes)
+    const doAlvo = cj || this.caisEm(x, z, 0.4) || this.caisEm(x, z, 6);
+    const c = doAlvo ? (this.mapa.cais || []).find((k) => k.id === (doAlvo.de || doAlvo.id)) : null;
     if (!c) return undefined;
     const sn = Math.sin(c.ry), cs = Math.cos(c.ry), loc = (px, pz) => ({ u: (px - c.x) * sn + (pz - c.z) * cs, v: (px - c.x) * cs - (pz - c.z) * sn });
     const mundo = (u, v) => ({ x: c.x + sn * u + cs * v, z: c.z + cs * u - sn * v });
     const pj = loc(j.x, j.z), pt = loc(x, z), alvoCais = this.caisEm(x, z, 0.4), doPorto = (k) => k && (k.de || k.id) === c.id;
     if (!cj && (!naAgua && !doPorto(alvoCais))) return undefined; // em terra indo para terra: a conta de sempre (não é com o cais)
     if (!cj && fundoAgua(j.x, j.z) > 0.3) return null; // já nadando: vai reto
-    const braco = (p) => (Math.abs(p.u - Q.u) <= Q.lado && Math.abs(p.v) > Q.lado - 0.2 ? Math.sign(p.v) : 0); // 1 / -1: no braço desse lado
-    const fim = c.d / 2 + K.ponta, entra = Q.u - Q.lado + 0.5, Lb = Q.lado + B.comp - 0.6;
-    const bj = cj ? braco(pj) : 0, emTerra = !naAgua && !doPorto(alvoCais), bt = emTerra ? 0 : braco(pt);
+    const ub = B.u + B.larg / 2, d0 = B.u + B.larg, dentes = dentesDoCais();
+    const dente = (v) => dentes.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+    const regiao = (p) => (p.u < B.u ? 't' : p.u < d0 ? 'b' : 'd');
+    const emTerra = !naAgua && !doPorto(alvoCais);
+    const rj = cj ? regiao(pj) : 't', rt = emTerra ? 't' : regiao(pt);
     const pts = [];
     if (!cj) pts.push({ u: -c.d / 2 + 0.6, v: 0 }); // de terra: entra pela raiz
-    let cu = cj ? pj.u : -c.d / 2 + 0.6;
-    if (bj && bj !== bt) { pts.push({ u: Q.u, v: bj * (Q.lado - 0.8) }); cu = Q.u; }
-    if (bt && bt !== bj) {
-      if (cu < entra) pts.push({ u: entra, v: 0 });
-      pts.push({ u: Q.u, v: bt * (Q.lado - 0.8) }, { u: Q.u, v: bt * Math.min(Lb, Math.abs(pt.v)) });
-    } else if (!bt) {
-      const tu = emTerra ? -c.d / 2 - 1.2 : Math.max(-c.d / 2 + 0.6, Math.min(fim - 0.6, pt.u)); // a raiz (terra) ou o eixo na altura do alvo
-      if ((cu > entra - 0.2) !== (tu > entra - 0.2) || (cj && !bj && Math.abs(pj.v) > K.praca.lado * 0.4 && cu > entra)) pts.push({ u: Math.max(entra, Math.min(cu, Q.u + Q.lado - 0.5)), v: 0 });
-      pts.push({ u: tu, v: 0 });
+    const mesmoDente = rj === 'd' && rt === 'd' && dente(pj.v) === dente(pt.v);
+    if (rj === 'd' && !mesmoDente) pts.push({ u: ub, v: dente(pj.v) }); // sai do dente pela raiz dele
+    if (rj === 't' && rt !== 't') pts.push({ u: ub, v: 0 }); // do tronco para a barra
+    if (rt === 'd') { // na barra já na frente do dente (o corredor dele): segue reto (senão o time se embola no ponto da barra)
+      if (!mesmoDente && !(rj === 'b' && Math.abs(pj.v - dente(pt.v)) < D.larg / 2 - 0.5)) pts.push({ u: ub, v: dente(pt.v) });
+      pts.push({ u: Math.max(d0 + 0.5, Math.min(d0 + D.comp - 0.6, pt.u)), v: dente(pt.v) });
+    } else if (rt === 'b') pts.push({ u: ub, v: Math.max(-B.meia + 0.6, Math.min(B.meia - 0.6, pt.v)) });
+    else {
+      if (rj === 'd' || (rj === 'b' && Math.abs(pj.v) > 2.5 - 0.5)) pts.push({ u: ub, v: 0 }); // na barra já na frente do tronco: segue reto
+      pts.push({ u: emTerra ? -c.d / 2 - 1.2 : Math.max(-c.d / 2 + 0.6, Math.min(B.u - 0.4, pt.u)), v: 0 });
     }
-    for (const p of pts) { const w = mundo(p.u, p.v); if (Math.hypot(w.x - j.x, w.z - j.z) > 0.7) return { x: +w.x.toFixed(2), z: +w.z.toFixed(2) }; }
+    // os pontos do meio valem a 1,2 m (o time inteiro passa junto e se empurra); o último, a 0,7
+    for (let i = 0; i < pts.length; i++) { const w = mundo(pts[i].u, pts[i].v); if (Math.hypot(w.x - j.x, w.z - j.z) > (i < pts.length - 1 ? 1.2 : 0.7)) return { x: +w.x.toFixed(2), z: +w.z.toFixed(2) }; }
     return null;
   },
   desembarcarBot(j, raio = 8) {
