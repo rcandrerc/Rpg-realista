@@ -59,6 +59,7 @@ const METAS := [
 	["guardiao", "Derrote o guardião da caverna", "guardiao", 1, "No salão do fundo do morro. Leve poções e suba uns níveis", 250, 15],
 	["ferramentas", "Melhore as 3 ferramentas", "ferramentas", 3, "Bancada: picareta, pá e machado de cobre (depois ferro, prata e ouro)", 200, 12],
 	["tesouros", "Ache os 6 tesouros da ilha", "tesouros", 6, "Os brilhos aparecem de perto; o mapa da ilha ajuda", 300, 20],
+	["filhote", "Faça nascer um filhote", "filhotes", 1, "Construir: Cocho (nível 4). Encha de palha perto de dois bichos amigos iguais", 150, 8],
 ]
 const TESOUROS := 6
 const AMIZADE := 3 # carinhos até o bicho virar amigo e poder segui-la
@@ -217,6 +218,18 @@ func preparar(j, salvo: Dictionary) -> void:
 			if bool(b[4]):
 				an.segue = true
 				an.no.seguir = jogo.heroi
+	for f in salvo.get("filhotes", []):
+		if f is Array and f.size() >= 9 and mapa.ESC_BICHO.has(str(f[0])):
+			var nf: Dictionary = mapa.criar_bicho(str(f[0]), Vector3(float(f[1]), float(f[2]), float(f[3])))
+			nf.amizade = int(f[4])
+			nf.tosquia = float(f[6])
+			nf.nasceu = float(f[7])
+			nf.cria = float(f[8])
+			mapa.animais_livres.append(nf)
+			_tamanho_filhote(nf)
+			if bool(f[5]):
+				nf.segue = true
+				nf.no.seguir = jogo.heroi
 	naufragio_dia = String(salvo.get("naufragio_dia", ""))
 	var cts = salvo.get("conchas_tiradas", {})
 	if cts is Dictionary:
@@ -286,7 +299,8 @@ func salvar() -> void:
 		"naufragio_dia": naufragio_dia,
 		"conchas_tiradas": conchas_tiradas,
 		"natal": natal.salvar() if natal else {},
-		"bichos": mapa.animais_livres.map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
+		"filhotes": mapa.animais_livres.slice(mapa.n_bichos_base).filter(func(a): return is_instance_valid(a.no)).map(func(a): return [a.tipo, (a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0)), float(a.get("nasceu", 0.0)), float(a.get("cria", 0.0))]),
+		"bichos": mapa.animais_livres.slice(0, mapa.n_bichos_base).map(func(a): return [(a.no as Node3D).position.x, (a.no as Node3D).position.y, (a.no as Node3D).position.z, int(a.get("amizade", 0)), bool(a.get("segue", false)), float(a.get("tosquia", 0.0))] if is_instance_valid(a.no) else []),
 		"tesouros_achados": tesouros.filter(func(t): return t.achado).map(func(t): return tesouros.find(t)),
 	}
 	var f := FileAccess.open(ARQUIVO + ".novo", FileAccess.WRITE)
@@ -1122,6 +1136,122 @@ func _colecao_tick() -> void:
 				jogo.som("moedas", 1.4)
 	E.mexeu()
 
+# ---------------------------------------------------------------- criação de bichos e gerador de pedra (André 2026-12-17)
+# Cocho com palha (ou semente) perto de dois bichos amigos e adultos da mesma espécie, morando ali (não seguindo):
+# de tempos em tempos nasce um filhote entre eles, que já nasce amigo e cresce em 10 minutos. A cerca segura os
+# bichos (parede invisível baixa, camada 4). O gerador de pedra junta 1 pedra a cada GERADOR_TEMPO s, até 12.
+const COCHO_MAX := 10
+const COCHO_RAIO := 9.0
+const CRESCE := 600.0 # s até o filhote virar adulto
+const CRIA_ESPERA := 300.0 # s que o casal descansa depois de um filhote
+const CRIACAO_MAX_ESPECIE := 10
+const CRIACAO_MAX := 36
+const GERADOR_TEMPO := 20.0
+const GERADOR_MAX := 12
+var _criacao_t := 0.0
+
+func bicho_adulto(an: Dictionary) -> bool:
+	return not an.has("nasceu") or Time.get_unix_time_from_system() - float(an.nasceu) >= CRESCE
+
+func _tamanho_filhote(an: Dictionary) -> void:
+	if not an.has("nasceu") or not is_instance_valid(an.no):
+		return
+	var k := clampf((Time.get_unix_time_from_system() - float(an.nasceu)) / CRESCE, 0.0, 1.0)
+	(an.no as Node3D).scale = Vector3.ONE * lerpf(0.5, 1.0, k)
+
+func gerador_pedras(e: Dictionary) -> int:
+	var t0 := float(e.dado.get("t", 0.0))
+	if t0 <= 0.0:
+		e.dado["t"] = Time.get_unix_time_from_system()
+		return int(e.dado.get("pedras", 0))
+	var n := int(e.dado.get("pedras", 0)) + int(floor((Time.get_unix_time_from_system() - t0) / GERADOR_TEMPO))
+	return mini(n, GERADOR_MAX)
+
+func _gerador_visual(e: Dictionary) -> void:
+	var b = (e.no as Node3D).get_node_or_null("Bloco")
+	if b:
+		var n := gerador_pedras(e)
+		b.visible = n > 0
+		b.scale = Vector3.ONE * (0.6 + 0.6 * float(n) / GERADOR_MAX)
+
+func _cocho_visual(e: Dictionary) -> void:
+	var f = (e.no as Node3D).get_node_or_null("Feno")
+	if f:
+		var n := int(e.dado.get("comida", 0))
+		f.visible = n > 0
+		f.scale.y = 0.3 + 0.7 * float(n) / COCHO_MAX
+
+func _bichos_no_cocho(e: Dictionary) -> int:
+	var cont := {}
+	for an in mapa.animais_livres:
+		if is_instance_valid(an.no) and String(an.tipo) != "Horse" and int(an.get("amizade", 0)) >= AMIZADE and bicho_adulto(an) and (an.no as Node3D).position.distance_to(e.pos) < COCHO_RAIO:
+			cont[an.tipo] = int(cont.get(an.tipo, 0)) + 1
+	var m := 0
+	for k in cont:
+		m = maxi(m, int(cont[k]))
+	return m
+
+func _criacao_tick() -> void:
+	for an in mapa.animais_livres:
+		if an.has("nasceu"):
+			_tamanho_filhote(an)
+	for e in estacoes_postas:
+		if e.tipo == "gerador_pedra":
+			_gerador_visual(e)
+		elif e.tipo == "cocho":
+			_cocho_visual(e)
+	_criacao_t -= 1.0
+	if _criacao_t > 0.0:
+		return
+	_criacao_t = 5.0
+	var agora_u := Time.get_unix_time_from_system()
+	for e in estacoes_postas:
+		if e.tipo != "cocho" or int(e.dado.get("comida", 0)) < 2:
+			continue
+		var grupos := {}
+		for an in mapa.animais_livres:
+			if not is_instance_valid(an.no) or String(an.tipo) == "Horse" or bool(an.get("segue", false)):
+				continue
+			if int(an.get("amizade", 0)) < AMIZADE or not bicho_adulto(an) or float(an.get("cria", 0.0)) > agora_u:
+				continue
+			if (an.no as Node3D).position.distance_to(e.pos) > COCHO_RAIO:
+				continue
+			if not grupos.has(an.tipo):
+				grupos[an.tipo] = []
+			grupos[an.tipo].append(an)
+		for tp in grupos:
+			var par: Array = grupos[tp]
+			if par.size() < 2:
+				continue
+			var da_especie: int = mapa.animais_livres.filter(func(x): return x.tipo == tp).size()
+			if da_especie >= CRIACAO_MAX_ESPECIE or mapa.animais_livres.size() >= CRIACAO_MAX:
+				continue
+			_nascer(e, par[0], par[1])
+			return
+
+func _nascer(e: Dictionary, a: Dictionary, b: Dictionary) -> void:
+	var agora_u := Time.get_unix_time_from_system()
+	a.cria = agora_u + CRIA_ESPERA
+	b.cria = agora_u + CRIA_ESPERA
+	e.dado["comida"] = int(e.dado.get("comida", 0)) - 2
+	_cocho_visual(e)
+	var meio: Vector3 = ((a.no as Node3D).position + (b.no as Node3D).position) * 0.5
+	meio.y = mapa.chao(meio)
+	var f: Dictionary = mapa.criar_bicho(String(a.tipo), meio)
+	f.amizade = AMIZADE
+	f.nasceu = agora_u
+	f.cria = 0.0
+	f.tosquia = agora_u + CRESCE
+	mapa.animais_livres.append(f)
+	_tamanho_filhote(f)
+	(f.no as Node3D).casa = meio
+	jogo._particulas(meio + Vector3(0, 0.8, 0), Color(1.0, 0.45, 0.6), 22, 2.2, 1.0, 0.16, -1.0, 60.0)
+	var nome: String = {"Sheep": "uma ovelhinha", "Cow": "um bezerro", "Pig": "um leitão", "Llama": "uma lhaminha", "galinha": "um pintinho"}.get(String(a.tipo), "um filhote")
+	jogo.hud.faixa("NASCEU %s!" % nome.to_upper(), "Já nasce amigo e vira adulto em 10 minutos", Color(1.0, 0.7, 0.8))
+	jogo.som("nivel", 1.4)
+	_contar("filhotes")
+	_sujo = true
+
 var _agarrar_ate := 0.0
 
 func _agarrar_peixe(alvo: Dictionary) -> void:
@@ -1606,6 +1736,9 @@ func interacao() -> Dictionary:
 	for an in ([bicho_perto] if bicho_perto != null else []):
 		if true:
 			var nome_a: String = {"Sheep": "a ovelha", "Cow": "a vaca", "Pig": "o porco", "Llama": "a lhama", "galinha": "a galinha", "Horse": "o cavalo"}.get(an.tipo, "o bicho")
+			if not bicho_adulto(an):
+				var falta_c := int(ceil((CRESCE - (Time.get_unix_time_from_system() - float(an.nasceu))) / 60.0))
+				return {"tipo": "livre", "texto": "Filhote: vira adulto em %d min" % maxi(1, falta_c), "verbo": "Carinho", "icone": "cura", "bicho": an, "so_carinho": true}
 			if an.tipo == "Horse" and String(E.s.get("cavalo", "")) == "":
 				if int(an.get("amizade", 0)) >= AMIZADE:
 					if int(E.s.nivel) >= NIVEL_DOMAR:
@@ -1633,6 +1766,17 @@ func interacao() -> Dictionary:
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
 	for e in estacoes_postas:
+		if e.tipo == "gerador_pedra" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 1.9:
+			var np := gerador_pedras(e)
+			if np > 0:
+				return {"tipo": "livre", "texto": "Pegar %d pedra%s do gerador" % [np, "s" if np > 1 else ""], "verbo": "Pegar", "icone": "pedra", "gerador": e}
+			return {"tipo": "livre", "texto": "A pedra está se formando (1 a cada %d s)" % int(GERADOR_TEMPO), "verbo": "Esperar", "icone": "pedra", "gerador": e}
+		if e.tipo == "cocho" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 1.9:
+			var cm0 := int(e.dado.get("comida", 0))
+			var tem := int(inv.get("palha", 0)) + int(inv.get("semente", 0))
+			if cm0 < COCHO_MAX and tem > 0:
+				return {"tipo": "livre", "texto": "Encher o cocho com palha (%d de %d)" % [cm0, COCHO_MAX], "verbo": "Encher", "icone": "semente", "cocho": e}
+			return {"tipo": "livre", "texto": ("Cocho com %d de comida" % cm0) if cm0 > 0 else "Cocho vazio: arranque arbustos para ter palha", "verbo": "Ver", "icone": "semente", "cocho": e}
 		if e.tipo == "barco" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.8:
 			return {"tipo": "livre", "texto": "Entrar no barco", "verbo": "Embarcar", "icone": "lenha", "barco": e}
 		if e.tipo == "placa" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 1.8:
@@ -1682,6 +1826,32 @@ func agir(i: Dictionary) -> void:
 	if i.has("presente"):
 		natal.abrir(i.presente)
 		return
+	if i.has("gerador"):
+		var np := gerador_pedras(i.gerador)
+		if np > 0:
+			i.gerador.dado["pedras"] = 0
+			i.gerador.dado["t"] = Time.get_unix_time_from_system()
+			_gerador_visual(i.gerador)
+			_dar({"pedra": np}, (i.gerador.pos as Vector3) + Vector3(0, 0.8, 0))
+			jogo.som("pegar", 0.9)
+		return
+	if i.has("cocho"):
+		var e: Dictionary = i.cocho
+		var cm0 := int(e.dado.get("comida", 0))
+		var poe := 0
+		for k in ["palha", "semente"]:
+			while cm0 + poe < COCHO_MAX and int(inv.get(k, 0)) > 0:
+				inv[k] = int(inv[k]) - 1
+				poe += 1
+		if poe > 0:
+			e.dado["comida"] = cm0 + poe
+			_cocho_visual(e)
+			jogo._numero((e.pos as Vector3) + Vector3(0, 0.9, 0), "+%d comida" % poe, Color(0.95, 0.85, 0.45), 0.9)
+			jogo.som("pano", 1.2)
+			_sujo = true
+			if _bichos_no_cocho(e) < 2:
+				E.aviso("Traga dois bichos amigos iguais para perto do cocho (Chamar e Deixar aqui). Com cerca em volta eles não fogem", Color(0.85, 1.0, 0.75))
+		return
 	if i.has("porta"):
 		pecas.alternar_porta(i.porta)
 		jogo.som("clique")
@@ -1709,6 +1879,11 @@ func agir(i: Dictionary) -> void:
 		var pb: Vector3 = (an.no as Node3D).position
 		jogo._virar(pb)
 		_golpe_anim()
+		if i.get("so_carinho", false):
+			jogo._particulas(pb + Vector3(0, 0.6, 0), Color(1.0, 0.45, 0.6), 8, 1.4, 0.7, 0.1, -1.0, 40.0)
+			jogo._numero(pb + Vector3(0, 0.9, 0), "Carinho!", Color(1.0, 0.55, 0.7), 0.9)
+			jogo.som("clique", 1.6)
+			return
 		var pronto: bool = Time.get_unix_time_from_system() >= float(an.tosquia)
 		var nome_a: String = {"Sheep": "A ovelha", "Cow": "A vaca", "Pig": "O porco", "Llama": "A lhama", "galinha": "A galinha", "Horse": "O cavalo"}.get(an.tipo, "O bicho")
 		if i.get("domar", false):
@@ -1718,6 +1893,8 @@ func agir(i: Dictionary) -> void:
 			if not "castanho" in E.s.cavalos:
 				E.s.cavalos.append("castanho")
 			E.s["cavalo"] = "castanho"
+			if mapa.animais_livres.find(an) < mapa.n_bichos_base:
+				mapa.n_bichos_base -= 1
 			mapa.animais_livres.erase(an)
 			if is_instance_valid(an.no):
 				an.no.queue_free()
@@ -2120,6 +2297,80 @@ func _mat_tex(caminho: String, tom: Color) -> StandardMaterial3D:
 
 func _modelo_estacao(t: String) -> Node3D:
 	var raiz := Node3D.new()
+	if t == "cocho":
+		# cocho de tábuas com feno dentro (o feno some quando acaba)
+		var mad := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.8, 0.62, 0.45))
+		for pt in [[Vector3(0, 0.05, 0), Vector3(1.25, 0.1, 0.55)], [Vector3(0, 0.22, 0.25), Vector3(1.25, 0.34, 0.06)], [Vector3(0, 0.22, -0.25), Vector3(1.25, 0.34, 0.06)],
+				[Vector3(0.6, 0.22, 0), Vector3(0.06, 0.34, 0.55)], [Vector3(-0.6, 0.22, 0), Vector3(0.06, 0.34, 0.55)]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = pt[1]
+			mi.mesh = bm
+			mi.material_override = mad
+			mi.position = pt[0]
+			raiz.add_child(mi)
+		var feno := MeshInstance3D.new()
+		feno.name = "Feno"
+		var fb := BoxMesh.new()
+		fb.size = Vector3(1.12, 0.24, 0.42)
+		feno.mesh = fb
+		feno.material_override = _mat_tex("res://mundo_livre/tex/thatch_roof_angled.jpg", Color(1.15, 1.0, 0.65))
+		feno.position = Vector3(0, 0.2, 0)
+		raiz.add_child(feno)
+		return raiz
+	if t == "gerador_pedra":
+		# bacia de pedra: metade lava (brilha), metade água, e no meio a pedra que vai se formando
+		var pedra := _mat_tex("res://mundo_livre/tex/stacked_stone_wall.jpg", Color(0.8, 0.78, 0.75))
+		var aro := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.72
+		cm.bottom_radius = 0.78
+		cm.height = 0.42
+		aro.mesh = cm
+		aro.material_override = pedra
+		aro.position.y = 0.21
+		raiz.add_child(aro)
+		var lava := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.6
+		lm.bottom_radius = 0.6
+		lm.height = 0.04
+		lava.mesh = lm
+		var ml := StandardMaterial3D.new()
+		ml.albedo_color = Color(1.0, 0.35, 0.05)
+		ml.emission_enabled = true
+		ml.emission = Color(1.0, 0.42, 0.08)
+		ml.emission_energy_multiplier = 2.6
+		lava.material_override = ml
+		lava.position = Vector3(-0.3, 0.43, 0)
+		lava.scale = Vector3(0.5, 1, 1)
+		raiz.add_child(lava)
+		var agua := MeshInstance3D.new()
+		agua.mesh = lm
+		var ma := StandardMaterial3D.new()
+		ma.albedo_color = Color(0.2, 0.5, 0.85, 0.85)
+		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ma.roughness = 0.05
+		ma.metallic = 0.2
+		agua.material_override = ma
+		agua.position = Vector3(0.3, 0.43, 0)
+		agua.scale = Vector3(0.5, 1, 1)
+		raiz.add_child(agua)
+		var bloco := MeshInstance3D.new()
+		bloco.name = "Bloco"
+		var bb := BoxMesh.new()
+		bb.size = Vector3(0.34, 0.34, 0.34)
+		bloco.mesh = bb
+		bloco.material_override = _mat_tex("res://mundo_livre/tex/rocky_terrain_02.jpg", Color(0.62, 0.6, 0.58))
+		bloco.position = Vector3(0, 0.5, 0)
+		raiz.add_child(bloco)
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.5, 0.2)
+		luz.light_energy = 0.9
+		luz.omni_range = 3.5
+		luz.position = Vector3(-0.3, 0.8, 0)
+		raiz.add_child(luz)
+		return raiz
 	if t == "fogueira":
 		# roda de pedras, três toras cruzadas, brasa, fogo e luz que tremula
 		var pedra := _mat_tex("res://mundo_livre/tex/rocky_terrain_02.jpg", Color(0.75, 0.72, 0.68))
@@ -2951,6 +3202,7 @@ func _process(dt: float) -> void:
 		_caixote_tick()
 		_conchas_tick()
 		_colecao_tick()
+		_criacao_tick()
 		if natal:
 			natal.conferir_dia()
 	_escuro_caverna(dt)
@@ -3265,7 +3517,7 @@ func janela_aberta() -> bool:
 
 # abas do Construir (são muitas peças: uma aba por tipo, com quadros maiores no celular)
 const ABAS_CONSTRUIR := [["casa", "Casa"], ["moveis", "Móveis"], ["ponte", "Pontes e cercas"], ["estacao", "Estações"], ["enfeite", "Enfeites"]]
-const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "muda", "barco", "moinho"]
+const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "muda", "barco", "moinho", "cocho", "gerador_pedra"]
 var _aba_construir := ""
 
 func aba_de(t: String) -> String:

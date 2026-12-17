@@ -145,9 +145,9 @@ func altura_ponte(q: Vector2) -> float:
 	return -999.0
 
 # empurra para fora do que é sólido e mantém dentro do mapa
-func limitar(p: Vector3, raio := 0.35) -> Vector3:
+func limitar(p: Vector3, raio := 0.35, alt := 1.12, mascara := 1) -> Vector3:
 	if tipo == "livre":
-		return _limitar_livre(p, raio)
+		return _limitar_livre(p, raio, alt, mascara)
 	var q := Vector2(p.x, p.z)
 	if tipo == "masmorra":
 		var dentro := false
@@ -1570,7 +1570,8 @@ class Animal extends Node3D:
 			return
 		var vel := 4.2 if corre else (0.7 if anda else 1.6)
 		var passo: Vector3 = d.normalized() * vel * dt
-		var nova: Vector3 = mapa.limitar(position + passo, 0.4)
+		# baixo (na altura do corpo) e com a cerca dos bichos (camada 4): cercado segura (2026-12-17)
+		var nova: Vector3 = mapa.limitar(position + passo, 0.4, 0.3, 5) if mapa.tipo == "livre" else mapa.limitar(position + passo, 0.4)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position
 		position = Vector3(nova.x, mapa.chao(nova) if mapa.tipo == "livre" else mapa.altura(nova.x, nova.z), nova.z)
@@ -1634,7 +1635,7 @@ class Bicho extends Node3D:
 				alvo = casa + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)) * (0.4 if seguir != null else 1.0)
 			return
 		var passo: Vector3 = d.normalized() * (4.0 if corre else 1.1) * dt
-		var nova: Vector3 = mapa.limitar(position + passo, 0.3)
+		var nova: Vector3 = mapa.limitar(position + passo, 0.3, 0.25, 5) if mapa.tipo == "livre" else mapa.limitar(position + passo, 0.3)
 		if nova.distance_to(position + passo) > 0.05:
 			alvo = position # bateu em algo: para
 		position = Vector3(nova.x, mapa.chao(nova) if mapa.tipo == "livre" else mapa.altura(nova.x, nova.z), nova.z)
@@ -3254,20 +3255,27 @@ func _bichos_livres() -> void:
 			continue
 		var bi: Array = lista[feitos]
 		var p := Vector3(x, h, z) + LIVRE_O
-		var no: Node3D
-		if bi[0] == "galinha":
-			var b := Bicho.new()
-			add_child(b)
-			b.montar(cena("res://modelos/monstros/blob_chicken.gltf"), p, self)
-			no = b
-		else:
-			var an := Animal.new()
-			add_child(an)
-			var arq_a := "res://modelos/montaria/Horse.fbx" if bi[0] == "Horse" else "res://modelos/animais/%s.fbx" % bi[0]
-			an.montar(cena(arq_a), float(bi[1]), p, self, bi[0] == "Cow" or bi[0] == "Horse")
-			no = an
-		animais_livres.append({"no": no, "tipo": String(bi[0]), "tosquia": 0.0, "amizade": 0, "segue": false})
+		animais_livres.append(criar_bicho(String(bi[0]), p))
 		feitos += 1
+	n_bichos_base = animais_livres.size()
+
+# um bicho manso das Terras Livres (os do começo e os filhotes da criação)
+const ESC_BICHO := {"Sheep": 0.22, "Cow": 0.27, "Pig": 0.22, "Llama": 0.26, "Horse": 0.27, "galinha": 0.0}
+var n_bichos_base := 0 # os primeiros da lista são os do começo (o save guarda pela ordem); depois vêm os filhotes
+func criar_bicho(tp: String, p: Vector3) -> Dictionary:
+	var no: Node3D
+	if tp == "galinha":
+		var b := Bicho.new()
+		add_child(b)
+		b.montar(cena("res://modelos/monstros/blob_chicken.gltf"), p, self)
+		no = b
+	else:
+		var an := Animal.new()
+		add_child(an)
+		var arq_a := "res://modelos/montaria/Horse.fbx" if tp == "Horse" else "res://modelos/animais/%s.fbx" % tp
+		an.montar(cena(arq_a), float(ESC_BICHO.get(tp, 0.22)), p, self, tp == "Cow" or tp == "Horse")
+		no = an
+	return {"no": no, "tipo": tp, "tosquia": 0.0, "amizade": 0, "segue": false}
 
 # pedra solta ou flor/cogumelo: entra na mesma lista das árvores (botão de ação, mira e volta depois de 10 minutos)
 func coisa_livre(tipo_c: String, qual: String, pos: Vector3, giro: float, esc: float, i: int) -> Dictionary:
@@ -3441,7 +3449,7 @@ func _chao_livre(pos: Vector3) -> float:
 	return altura(pos.x, pos.z)
 
 # não atravessa parede, bloco nem tronco: uma esfera na altura do peito (degrau de até 1 bloco ela sobe sozinha)
-func _limitar_livre(p: Vector3, raio: float) -> Vector3:
+func _limitar_livre(p: Vector3, raio: float, alt := 1.12, mascara := 1) -> Vector3:
 	var lim := tam * 0.5 - 3.0
 	p.x = clampf(p.x, -lim, lim)
 	p.z = clampf(p.z, -lim, lim)
@@ -3455,10 +3463,10 @@ func _limitar_livre(p: Vector3, raio: float) -> Vector3:
 		_esferas[raio] = sf
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = sf
-	q.collision_mask = 1
+	q.collision_mask = mascara
 	var st := w.direct_space_state
 	for k in 4:
-		var c := p + Vector3(0, 1.12 + raio, 0)
+		var c := p + Vector3(0, alt + raio, 0)
 		q.transform = Transform3D(Basis(), c)
 		var info := st.get_rest_info(q)
 		if info.is_empty():

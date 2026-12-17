@@ -567,6 +567,18 @@ func colocar(tipo: String, pos: Vector3, giro: float, aberta := false) -> Dictio
 		dob.add_child(fc)
 		p["dob"] = dob
 		_porta(p, aberta, false)
+	elif tipo == "cerca":
+		# parede invisível só para os bichos (camada 4): o corrimão tem vão, e o cercado tem que segurar a criação
+		var cb := StaticBody3D.new()
+		cb.collision_layer = 4
+		cb.collision_mask = 0
+		var cs4 := CollisionShape3D.new()
+		var b4 := BoxShape3D.new()
+		b4.size = Vector3(G + 0.1, 1.1, 0.3)
+		cs4.shape = b4
+		cs4.position = Vector3(0, 0.55, 0)
+		cb.add_child(cs4)
+		no.add_child(cb)
 	elif tipo == "tocha":
 		var luz := OmniLight3D.new()
 		luz.position = Vector3(0, 1.75, 0)
