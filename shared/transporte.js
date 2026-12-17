@@ -10,10 +10,11 @@
 // - j.veiculo: 'carrinho' | 'barquinho' | 'navio' | null (dirigindo agora; não vai para a conta).
 // - this.packsChao: packs largados no chão (qualquer um pega; somem depois de PACK_CHAO_DURA s). Os de cima de um palete
 //   na base do clã (fica = 1, pal = id da peça, sl = lugar) não somem e passam pelo reinício: packsBaseParaSalvar.
-import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA } from './dados.js';
+import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCriar, GUERRA, CLA, PALETE, CLAS_NPC, ATRACA, atracadouro, vagasDoPente, dentesDoCais, CAIS_PENTE, naZonaInicial, ESTAMINA, DESTRAVAR } from './dados.js';
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
-import { noLago, AGUA } from './relevo.js';
-import { motivoLibera, missaoAtual, etapasDe } from './historia.js'; // progressão (André 2026-11-10)
+import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
+import { dentroDoMapa } from './mapa.js';
+import { motivoLibera, missaoAtual, etapasDe, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const PIER_SEM_CARRINHO = 'Carrinho não entra no cais: deixe ele em terra, antes dos frades, e vá a pé até o navio.';
@@ -168,6 +169,10 @@ export function bocaNavio(lz) {
 // pontos do casco do navio [lx, lz] (do meio), de 1,5 em 1,5 m com os lados: os mesmos do app (andar.gd _NAV_CASCO)
 const CASCO_PONTOS = [[0, 6.3], [0, 4.8], [0, 3.3], [0, 1.8], [0, 0.3], [0, -1.2], [0, -2.7], [0, -4.2], [0, -5.7],
   [0.9, 5], [-0.9, 5], [1.4, 3], [-1.4, 3], [1.6, 1], [-1.6, 1], [1.6, -1], [-1.6, -1], [1.5, -3], [-1.5, -3], [1.2, -5], [-1.2, -5], [0.9, -6.2], [-0.9, -6.2]];
+// destravar (2026-12-17): os pontos do app (andar.gd _NAV_PONTOS [lx, lz, fundo]) com 0,3 m de sobra e um anel em volta
+// do casco, para o navio não nascer encostado na margem de novo
+const NAV_DESTRAVA = [[0, 6, 0.65], [0, 3.5, 0.65], [1.4, 0, 0.6], [-1.4, 0, 0.6], [1.2, -3.5, 0.6], [-1.2, -3.5, 0.6], [0, -6, 0.6],
+  [0, 7.3, 0.3], [0, -7.3, 0.3], [2.4, 0, 0.3], [-2.4, 0, 0.3], [2.1, 3, 0.3], [-2.1, 3, 0.3], [2.1, -3.5, 0.3], [-2.1, -3.5, 0.3]];
 // navio bate em navio (André 2026-12-16: "os navios deveriam se colidir"): quantos pontos do casco do navio com o meio em
 // (cx, cz), rumo r, caem dentro do casco de outro navio (lista {x, z, ry} = o meio), e os do outro dentro deste. Mesma conta
 // do app (andar.gd _navio_em_navio). folga: m de casco a mais (a amurada)
@@ -533,6 +538,7 @@ export const Transporte = {
     const p = j.prog, aviso = (texto) => this.evento({ t: 'aviso', para: id, texto }), C = V.carrinho;
     const pronto = () => { j.progSujo = true; this.avisarProg(j); };
     const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (m.acao === 'destravar') return this.destravarVeiculo(j, m.k); // André 2026-12-17: botão Destravar (navio mercante e carrinho)
     if (m.acao === 'colocar') {
       const k = m.k; if (!V[k] || contar(p.mochila, k) < 1) return;
       if (k === 'carrinho' && this.carrinhoFora(j)) return this.veiculo(id, { acao: 'recolher' }); // o travado na mochila: volta
@@ -850,6 +856,7 @@ export const Transporte = {
     this._veicT = (this.tempo || 0) + 1;
     for (const j of this.jogadores.values()) {
       if (j.criando || !j.prog) continue;
+      if (j.destrava) { const mot = this.destravaCancelada(j); if (mot) this.cancelarDestrava(j, mot); }
       const k = j.veiculo;
       if ((k === 'barquinho' || k === 'navio') && !j.morto && !lugarDoVeiculo(k, j.x, j.z)) {
         const q = aguaMaisPerto(k, j.x, j.z);
@@ -862,6 +869,137 @@ export const Transporte = {
         if (q) { n.chao = { x: q.x, z: q.z, ry: n.chao.ry }; j.progSujo = true; } else this._semAgua.add(n.chao); // sem mar por perto: não procura de novo
       }
     }
+  },
+  // ---------- Destravar (André 2026-12-17: "um botão pra meio que resumonar o navio ou carrinho quando estiver travado... sem
+  // ter que remover todos os packs... um cooldown razoável pra ninguém se aproveitar"; "reaparece o mais próximo possível
+  // destravado, no máximo 10 metros") ----------
+  // Qual veículo: o que ele dirige; a pé, o pedido (k) ou o mais perto dos dois, parado a até DESTRAVAR.perto m
+  destravarQual(j, k) {
+    if (j.veiculo === 'carrinho' || j.veiculo === 'navio') return { k: j.veiculo, dirigindo: true };
+    const P = DESTRAVAR.perto, d = (kk) => { const v = j.prog[kk]?.chao; return v ? Math.hypot(v.x - j.x, v.z - j.z) : Infinity; };
+    const l = ['carrinho', 'navio'].filter((kk) => (!k || kk === k) && d(kk) <= P[kk] + 0.5).sort((a, b) => d(a) - d(b));
+    return l.length ? { k: l[0], dirigindo: false } : null;
+  },
+  // por que não dá agora ('' = dá): sem fuga de ataque (André aprovou: sem combate, sem inimigo perto, sem emboscada)
+  motivoDestravar(j, k) {
+    if (j.morto) return 'Morto não destrava';
+    if (j.embAte > this.tempo && this.emboscadaAtiva?.(j)) return 'Em emboscada! Não dá pra destravar: defenda a carga ou fuja.';
+    if ((j.combateAte || 0) > this.tempo || this.emCombateGuerra?.(j, j.prog[k])) return 'Em combate não dá pra destravar. Saia da luta primeiro.';
+    if (this.inimigoPerto?.(j, j, DESTRAVAR.inimigo)) return 'Inimigo por perto: não dá pra destravar agora.';
+    return '';
+  },
+  // tocou no botão: confere tudo e começa a barra de DESTRAVAR.barra s (tocar de novo desiste)
+  destravarVeiculo(j, kPedido) {
+    const aviso = (texto) => this.evento({ t: 'aviso', para: j.id, texto });
+    if (j.destrava) return this.cancelarDestrava(j, 'Destravar cancelado');
+    const q = this.destravarQual(j, kPedido === 'carrinho' || kPedido === 'navio' ? kPedido : null);
+    if (!q) return aviso('Chegue perto do seu carrinho ou do seu navio pra destravar');
+    const nome = q.k === 'navio' ? 'o navio' : 'o carrinho';
+    const falta = (j.prog.destravaAte?.[q.k] || 0) - Date.now();
+    if (falta > 0) { const s = Math.ceil(falta / 1000); return aviso(`Destravar ${nome} de novo em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); }
+    const mot = this.motivoDestravar(j, q.k); if (mot) return aviso(mot);
+    const d = j.destrava = { k: q.k, dirigindo: q.dirigindo, t0: this.tempo, vida: j.vida, ca: j.combateAte || 0 };
+    this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'comeca', k: q.k, dur: DESTRAVAR.barra });
+    this.depois(DESTRAVAR.barra, () => { if (j.destrava === d && this.jogadores.get(j.id) === j) { const m = this.destravaCancelada(j); if (m) this.cancelarDestrava(j, m); else this.concluirDestrava(j); } });
+  },
+  // durante a barra: dano (no herói ou no veículo), luta, morte, desceu/subiu ou se afastou cancela
+  destravaCancelada(j) {
+    const d = j.destrava, v = j.prog[d.k];
+    if (j.morto || !v) return 'Destravar cancelado';
+    if (j.vida < d.vida - 0.5 || (j.combateAte || 0) > d.ca || (v.danoT != null && v.danoT >= d.t0)) return 'Atacado! Destravar cancelado';
+    if (d.dirigindo ? j.veiculo !== d.k : (j.veiculo || !v.chao || Math.hypot(v.chao.x - j.x, v.chao.z - j.z) > DESTRAVAR.perto[d.k] + 2)) return 'Destravar cancelado';
+    return '';
+  },
+  cancelarDestrava(j, motivo) {
+    if (!j.destrava) return;
+    j.destrava = null;
+    this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'cancela' });
+    if (motivo) this.evento({ t: 'aviso', para: j.id, texto: motivo });
+  },
+  // fim da barra: o veículo aparece no lugar livre mais perto (packs e porão juntos, nada cai no chão)
+  concluirDestrava(j) {
+    const d = j.destrava; j.destrava = null;
+    const p = j.prog, k = d.k, v = p[k], nome = k === 'navio' ? 'Navio' : 'Carrinho';
+    const agora = d.dirigindo ? (k === 'navio' ? centroNavio(j) : { x: j.x, z: j.z, ry: j.ry || 0 }) : v.chao;
+    const q = k === 'navio' ? this.livreNavio(j, agora) : this.livreCarrinho(j, agora);
+    if (!q) {
+      this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'cancela' });
+      return this.evento({ t: 'aviso', para: j.id, texto: `Nenhum lugar livre a até ${DESTRAVAR.raio} m. A recarga não foi gasta.` });
+    }
+    (p.destravaAte ||= {})[k] = Date.now() + DESTRAVAR.recarga * 1000;
+    if (d.dirigindo) {
+      j.ry = q.ry; j.cliente = null;
+      if (k === 'navio') { const L = V.navio.leme || 0; j.x = r2(q.x + Math.sin(q.ry) * L); j.z = r2(q.z + Math.cos(q.ry) * L); j.y = AGUA.nivel; }
+      else { j.x = q.x; j.z = q.z; j.y = this.terreno.altura(q.x, q.z, chaoDoRelevo(q.x, q.z) + 0.5); }
+      this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'feito', k, x: r2(j.x), y: r2(j.y), z: r2(j.z), ry: r2(j.ry) });
+    } else {
+      const ant = v.chao; v.chao = { x: q.x, z: q.z, ry: q.ry };
+      if (k === 'navio') this.levarQuemEstaNoConves(ant, v.chao, j.id);
+      this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'feito', k });
+    }
+    this.evento({ t: 'aviso', para: j.id, texto: `${nome} destravado, com a carga dentro! Próximo em ${Math.round(DESTRAVAR.recarga / 60)} min.` });
+    this.historia?.(j, 'veiculo', { k: 'destravar' });
+    j.progSujo = true; this.avisarProg(j);
+  },
+  // quem está de pé no convés do navio parado vai junto (não fica boiando onde ele estava)
+  levarQuemEstaNoConves(ant, novo, dono) {
+    const navio = [{ ...ant, dono }], fx = Math.sin(novo.ry), fz = Math.cos(novo.ry), conves = AGUA.nivel + V.navio.solido.conves;
+    for (const o of this.jogadores.values()) {
+      if (o.morto || o.veiculo || Math.abs((o.y ?? conves) - conves) > 2.6) continue;
+      const c = noConves(navio, o.x, o.z); if (!c) continue;
+      o.x = r2(novo.x + fx * c.lz + fz * c.lx); o.z = r2(novo.z + fz * c.lz - fx * c.lx); o.ry = (o.ry || 0) + (novo.ry - (ant.ry || 0));
+      if (o.tipo === 'jogador' && !o.bot) { o.cliente = null; this.corrigir(o); }
+    }
+  },
+  // lugares em volta de c: do mais perto (DESTRAVAR.min) ao mais longe (DESTRAVAR.raio), de meio em meio metro em volta;
+  // em cada lugar o rumo de agora primeiro, depois girando aos poucos. O primeiro livre ganha.
+  lugarDestrava(c, ok) {
+    const D = DESTRAVAR, giros = [0];
+    for (let g = 1; g <= 6; g++) giros.push(g * Math.PI / 6, -g * Math.PI / 6);
+    for (let r = D.min; r <= D.raio + 1e-6; r += D.passo) {
+      const n = Math.max(12, Math.ceil(2 * Math.PI * r / 0.5));
+      for (let i = 0; i < n; i++) {
+        const a = (c.ry || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (2 * Math.PI / n), x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r;
+        for (const g of giros) { const ry = (c.ry || 0) + g; if (ok(x, z, ry)) return { x: r2(x), z: r2(z), ry: r2(Math.atan2(Math.sin(ry), Math.cos(ry))) }; }
+      }
+    }
+    return null;
+  },
+  // navio: o casco todo na água funda (os pontos do app andar.gd _navio_em_terra, com sobra), fora do cais e de outro navio
+  livreNavio(j, c) {
+    const outros = this.naviosNoMundo().filter((o) => o.dono !== j.id);
+    const ok = (x, z, ry) => {
+      if (!dentroDoMapa(this.mapa, x, z, 2.2) || fundoAgua(x, z) < V.navio.fundo * 0.5) return false;
+      const fx = Math.sin(ry), fz = Math.cos(ry);
+      for (const [a, b, f] of NAV_DESTRAVA) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < f) return false;
+      for (const [a, b] of CASCO_PONTOS) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < 0.35) return false;
+      return !this.cascoNoCais(x, z, ry) && !cascoEmNavios(x, z, ry, outros, 0.6);
+    };
+    return this.lugarDestrava(c, ok);
+  },
+  // carrinho: os cantos e o meio em terra firme, sem pedra, casa, árvore ou outro carrinho, sem ladeira forte, fora do cais
+  livreCarrinho(j, c) {
+    const T = this.terreno, R = DESTRAVAR.raio + 4;
+    const obs = [...this.obstaculosNaCaixa(c.x - R, c.z - R, c.x + R, c.z + R)];
+    for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) obs.push(...this.pertoNaMata(c.x + gx * 6, c.z + gz * 6));
+    const carros = this.carrinhosNoMundo(j);
+    const pts = [[0, 0], ...V.carrinho.cantos, [-0.8, -0.65], [0.8, -0.65], [0, -2.6], [0, 1.3]];
+    const ok = (x, z, ry) => {
+      if (!dentroDoMapa(this.mapa, x, z, 2.2) || zonaFechadaEm(j.prog, x, z)) return false;
+      if (carros.some((o) => Math.hypot(o.x - x, o.z - z) < 4)) return false;
+      const co = Math.cos(ry), si = Math.sin(ry);
+      let hmin = Infinity, hmax = -Infinity;
+      for (const [lx, lz] of pts) {
+        const px = x + lx * co + lz * si, pz = z - lx * si + lz * co;
+        if (fundoAgua(px, pz) > 0.05 || this.caisEm(px, pz, 0.2)) return false;
+        const g = chaoDoRelevo(px, pz);
+        if (T.altura(px, pz, g) > g + 0.3 || T.teto(px, pz, g) < g + 2.5) return false; // pedra, casa, peça ou telhado em cima
+        if (g < hmin) hmin = g; if (g > hmax) hmax = g;
+        for (const o of obs) if (Math.abs(o.x - px) < o.r + 0.5 && Math.abs(o.z - pz) < o.r + 0.5 && Math.hypot(o.x - px, o.z - pz) < o.r + 0.45 && !(o.veio && this.veioVazio?.(o.veio, j))) return false;
+      }
+      return hmax - hmin <= 1.0;
+    };
+    return this.lugarDestrava(c, ok);
   },
   passoPacks() {
     if (!this.packsChao?.length) return;

@@ -8,13 +8,13 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Cérebro único dos bots e diplomacia entre clãs: regras no `CLAUDE.md`; cérebro travado pela frase-código do André (`ferramentas/trava/trava.mjs`, `trava/cerebro.json`).
 - Missões (`MISSOES_LIGA`): diárias (Nv 11) e Guilda (Nv 30) ligadas; história, escolta e Aldo desligadas. Mudou dado que o app lê? Rode `node client/exportar-godot/mundo.mjs`.
 - Mundo: névoa aberta até o Nv 30 (`NEVOA_ABERTA`), regiões acima abrem por nível. Área inicial é zona segura (`ZONA_INICIAL`); ferro e cristal só nas minas PvP (`MINAS_PVP`).
+- Botão Destravar (17/12, `DESTRAVAR`): navio mercante/carrinho reaparece no lugar livre mais perto (até 10 m) com a carga; recarga 5 min, barra 5 s, sem combate.
 - Arena PvP 5x5 (clã inteiro) e X1 duelo melhor de 3 na `ARENA_X1` (`PVP.modos`, 15/12).
 - Dungeons: 6, todas planas (sem parkour), cada uma é um mundo à parte (a superfície some); líder entra e o time vai junto; máx. 10 ondas.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
 - Câmera lenta/congelada do golpe foi removida pelo irmão: nunca religar.
 ## Foco agora (André 15/12)
-- Mundo por pedaços (carregar só perto do herói) antes de aumentar o mapa. Dungeons/monstros vêm depois.
-- Ronda das 9h e robôs de teste PARADOS desde 15/12 até o André pedir de novo.
+- Mundo por pedaços (carregar só perto do herói) antes de aumentar o mapa. Dungeons/monstros vêm depois. Ronda das 9h e robôs de teste PARADOS desde 15/12.
 ## Abortado (não retomar sem pedido)
 - Cecília/Dário, segurança, história, economia/lojas, campar boss, jogador offline vira bot.
 ## Regras do André

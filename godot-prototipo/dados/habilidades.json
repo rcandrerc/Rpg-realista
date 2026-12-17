@@ -6511,6 +6511,18 @@
    }
   }
  },
+ "destravar": {
+  "raio": 10,
+  "min": 1,
+  "passo": 0.5,
+  "recarga": 300,
+  "barra": 5,
+  "inimigo": 15,
+  "perto": {
+   "carrinho": 6,
+   "navio": 18
+  }
+ },
  "palete": {
   "lugar": [
    [

@@ -3368,6 +3368,9 @@ func usar(qual: String) -> void:
 	if qual == "pegar_pack":
 		transporte.pegar_pack()
 		return
+	if qual == "destravar": # navio mercante ou carrinho travado: reaparece no lugar livre mais perto (André 2026-12-17)
+		transporte.usar_destravar()
+		return
 	if qual == "atracar": # no leme perto do cais: o navio vai sozinho e encosta (André 2026-12-07)
 		transporte.usar_atracar()
 		return
@@ -4537,10 +4540,13 @@ func _passo_main(dt: float) -> void:
 		var k = barra[i]
 		hud.recarga("hab%d" % i, recargas.get(k, 0.0) if k != null else 0.0, P.hab_nivel(k).cd * (1 - P.st.recarga) if k != null else 1.0)
 		hud.sem_mana("hab%d" % i, k != null and P.habs.has(k) and h.mana < float(P.habs[k].get("mana", 0)))
-	hud.canal = acao.t / (acao.dur * acao.hits[0]) if acao.get("canal", false) else volta.progresso()
-	hud.canal_vila = volta.ativo()
+	var destravando: bool = transporte != null and not volta.ativo() and transporte.destrava_ativo() # botão Destravar (André 2026-12-17)
+	hud.canal = acao.t / (acao.dur * acao.hits[0]) if acao.get("canal", false) else (transporte.destrava_prog() if destravando else volta.progresso())
+	hud.canal_vila = volta.ativo() or destravando
 	if volta.ativo():
 		hud.canal_vila_txt = volta.texto()
+	elif destravando:
+		hud.canal_vila_txt = transporte.destrava_txt()
 	if q_hud % 6 == 0:
 		hud.mostrar_botao("falar", conversa != null and conversa.npc_perto() != null and h.morto <= 0.0)
 		# Sair da dungeon (André 2026-12-08: "tô aqui na sala preso, sem botão de sair da dungeon"): dentro de uma dungeon
