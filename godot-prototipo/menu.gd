@@ -3964,6 +3964,12 @@ func _aliados_missoes() -> void:
 		var cid := str(c.get("id", ""))
 		if not ativa and fe == "" and not alguma_ativa:
 			h.add_child(botao("Aceitar missão", func(): rede("aliados", {"acao": "aceitar", "cla": cid}), 14, true))
+		if not ativa and fe != "ok" and not alguma_ativa:
+			var espera := int(float(c.get("troca", 0)) - gasto)
+			if espera <= 0:
+				h.add_child(botao("Trocar", func(): rede("aliados", {"acao": "trocar", "cla": cid}), 14)) # sorteia outra missão (1 a cada 24 h)
+			else:
+				h.add_child(rotulo("Trocar de novo em %s" % _fmt_tempo(float(espera)), 12, APAGADO))
 		if ativa:
 			var mx := float(M.get("x", 0))
 			var mz := float(M.get("z", 0))
