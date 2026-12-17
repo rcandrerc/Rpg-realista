@@ -1522,6 +1522,11 @@ func _andar(dt: float, st: Dictionary) -> void:
 				passo_h = Vector3(0, 0, passo_h.z)
 			else:
 				passo_h = Vector3.ZERO
+		if lugar == "livre" and not barco and not nadando and not no_ar and passo_h.length() > 0.0001:
+			# ladeira íngreme pesa (André 2026-12-17: "firmeza"): subindo morro ela vai mais devagar, sem subir paredão correndo
+			var sobe: float = (mapa.chao(heroi.position + passo_h) - heroi.position.y) / passo_h.length()
+			if sobe > 0.6:
+				passo_h *= clampf(1.0 - (sobe - 0.6) * 0.45, 0.35, 1.0)
 		heroi.position += passo_h
 		if not heroi.montado:
 			heroi.rotation.y = lerp_angle(heroi.rotation.y, atan2(dir.x, dir.z), min(1.0, dt * 12.0))
@@ -1640,6 +1645,8 @@ func _mover_camera(k: float) -> void:
 		var ch_c: float = mapa.chao(cam.position) + 0.3
 		if cam.position.y < ch_c and alvo_c.y > ch_c:
 			cam.position.y = ch_c
+		# o lerp ainda pode cortar o morro (ladeira íngreme, curva): da cabeça dela até a câmera não pode ter terra
+		cam.position = _cam_livre(alvo_c, cam.position)
 	cam.look_at(alvo_c, Vector3.UP)
 
 func _cam_livre(alvo_c: Vector3, p: Vector3) -> Vector3:
@@ -2575,6 +2582,8 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 		vel_y = 0.0
 		return
 	heroi.position.y = lerp(heroi.position.y, h, min(1.0, dt * 14.0))
+	# subindo: os pés não ficam enterrados na ladeira (o lerp atrasava e ela "afundava" no morro)
+	heroi.position.y = maxf(heroi.position.y, h - 0.12)
 
 # câmera embaixo da água: tudo azulado, a neblina fecha perto (não dá para ver longe) e a luz balança
 var _agua_cam := 0.0

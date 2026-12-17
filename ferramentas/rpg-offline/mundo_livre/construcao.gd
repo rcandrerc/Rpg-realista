@@ -3596,6 +3596,9 @@ func _desenterrar() -> void:
 	var y := int(round(j.y + 0.8))
 	if terreno.densidade(x, y, z) <= 0.0:
 		return
+	# na beira de um morro o bloco vizinho arredondado engana: só desenterra se ela está de fato abaixo do chão ali
+	if jogo.heroi.position.y >= mapa.chao(jogo.heroi.position) - 0.3 or jogo.no_ar:
+		return
 	for k in range(1, 12):
 		if terreno.densidade(x, y + k, z) <= 0.0 and terreno.densidade(x, y + k + 1, z) <= 0.0:
 			jogo.heroi.position.y = y + k - 0.4 + mapa.LIVRE_O.y
