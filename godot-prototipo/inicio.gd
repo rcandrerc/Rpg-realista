@@ -258,6 +258,7 @@ func _entrar(pacote: String) -> void:
 	if pacote != "" and not ProjectSettings.load_resource_pack(pacote, true):
 		push_warning("Pacote de atualização não carregou: abrindo a versão do APK")
 		DirAccess.remove_absolute(pacote)
+	_texto_carregando()
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(CENA_JOGO)
 
@@ -618,6 +619,7 @@ func _casca_entrar() -> void:
 		saindo = false
 		tentar.visible = true
 		return
+	_texto_carregando()
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(CENA_JOGO)
 
@@ -716,6 +718,12 @@ func _rotulo(tam: int, cor: Color) -> Label:
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	return l
 
+# André 2026-12-17 ("15 segundos procurando atualização e 15 segundos carregando o jogo"): a procura leva 1 a 2 s,
+# mas a tela ficava com "Procurando atualização…" enquanto o jogo monta o mundo (o main.gd monta tudo antes do
+# primeiro quadro, ~12 s no Poco, sem desenhar nada no meio). Antes de trocar de cena, o texto diz o que vem agora.
+func _texto_carregando() -> void:
+	_texto("Carregando o mundo…", detalhe.text if detalhe else "")
+
 func _texto(a: String, b: String) -> void:
 	print("[atualização] ", a, " ", b) # aparece no logcat
 	aviso.text = _en(a)
@@ -729,7 +737,7 @@ const EN := {"Procurando atualização…": "Checking for updates…", "Tem um A
 	"Baixando atualização…": "Downloading update…", "Conferindo…": "Checking…", "Atualizado!": "Updated!",
 	"Não deu para baixar agora": "Couldn't download right now", "Abrindo a versão que já está no celular.": "Opening the version already on your phone.",
 	"Abrindo a versão que já está no computador.": "Opening the version already on your computer.",
-	"Baixando o jogo (primeira vez)…": "Downloading the game (first time)…", "Baixando o jogo completo…": "Downloading the full game…", "Abrindo…": "Opening…",
+	"Baixando o jogo (primeira vez)…": "Downloading the game (first time)…", "Baixando o jogo completo…": "Downloading the full game…", "Abrindo…": "Opening…", "Carregando o mundo…": "Loading the world…",
 	"Não deu para baixar o jogo": "Couldn't download the game", "Confira a internet e toque em Tentar de novo.": "Check your internet and tap Try again.",
 	"Sem internet": "No internet", "Na primeira vez o jogo precisa ser baixado. Conecte e toque em Tentar de novo.": "The first time, the game needs to download. Connect and tap Try again.",
 	"O jogo baixado veio com defeito": "The download was corrupted", "Toque em Tentar de novo para baixar outra vez.": "Tap Try again to download it again.",
