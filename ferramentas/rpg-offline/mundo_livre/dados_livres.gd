@@ -12,8 +12,10 @@ const ITENS := {
 	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
 	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
 	"carvao": ["Carvão", "Queime madeira na fornalha: é o melhor combustível"],
+	"tabua": ["Tábuas", "Craft: 1 madeira vira 4 tábuas"],
+	"graveto": ["Gravetos", "Craft: 2 tábuas viram 4 gravetos (cabo das ferramentas)"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente", "carvao"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "muda", "semente", "carvao", "tabua", "graveto"]
 
 # o que sai de cada material do chão (terreno_liso.gd): item, segundos para quebrar com a mão
 const CHAO := {
@@ -102,7 +104,7 @@ const NIVEL_PECA := {
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
 	"bau": ["Baú", "res://modelos/props/Chest_Wood.gltf", 1.5, Vector3(0.6, 0.5, 0.45), "guarda o que não cabe na mochila"],
-	"bancada": ["Bancada", "res://modelos/props/Workbench.gltf", 1.2, Vector3(0.9, 0.55, 0.5), "melhora picareta, pá e machado"],
+	"bancada": ["Bancada", "res://modelos/props/Workbench.gltf", 1.2, Vector3(0.9, 0.55, 0.5), "craft como no Minecraft: grade 3x3, tábuas, gravetos e ferramentas"],
 	"forja": ["Forja", "res://modelos/props/Anvil.gltf", 1.3, Vector3(0.55, 0.5, 0.4), "funde minério em barra e forja armas e armaduras"],
 	"alquimia": ["Alquimia", "res://modelos/props/Cauldron.gltf", 1.4, Vector3(0.6, 0.6, 0.6), "poções e comida"],
 	# sem modelo: construcao.gd monta (pedras, lenha e fogo; caixa de terra com as plantas)

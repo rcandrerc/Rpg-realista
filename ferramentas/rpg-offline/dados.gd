@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (13): craft do Minecraft", [
+		"A Bancada virou a mesa de craft do Minecraft: grade 3x3, livro de receitas do lado (verde = dá para fazer) e o resultado na seta.",
+		"Toque numa receita e ela aparece desenhada na grade com os itens; depois é só tocar em Fazer.",
+		"Novos itens: Tábuas (1 madeira vira 4) e Gravetos (2 tábuas viram 4).",
+		"As ferramentas saem com o desenho de lá: picareta com 3 barras em cima e 2 gravetos no cabo, machado com 3 barras, pá com 1. Cobre, ferro, prata e ouro.",
+		"No Construir tem o botão Craft 2x2, a grade da mochila para as receitas pequenas.",
+	]],
 	["Novidades de 17 de dezembro (12): fornalha do Minecraft", [
 		"O forno virou uma Fornalha igual à do Minecraft, com um cubo de pedra que acende a boca quando está queimando.",
 		"Em cima vai o que você quer fundir, embaixo o combustível e do lado sai o resultado. Cada item leva 10 s e a seta mostra quanto falta.",

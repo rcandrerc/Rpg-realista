@@ -263,6 +263,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	cardume.montar(terreno, mapa.LIVRE_O, mapa.nivel_agua)
 	terra = Terraplanagem.new(self)
 	fornalha = Fornalha.new(self)
+	craft = Craft.new(self)
 	natal = Natal.new(jogo, self)
 	natal.name = "Natal"
 	mapa.add_child(natal)
@@ -1049,9 +1050,11 @@ const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
 const Cardume = preload("res://mundo_livre/cardume.gd")
 const Natal = preload("res://mundo_livre/natal.gd")
 const Fornalha = preload("res://mundo_livre/fornalha.gd")
+const Craft = preload("res://mundo_livre/craft.gd")
 const Terraplanagem = preload("res://mundo_livre/terraplanagem.gd")
 var terra # terraplanagem.gd: modos Explorar/Construção/Escavação e o trabalho por área
 var fornalha # fornalha.gd: os fornos como no Minecraft (entra, combustível, sai)
+var craft # craft.gd: receitas com forma na grade, como no Minecraft
 var cardume # cardume.gd: peixes nadando embaixo da água
 var natal # natal.gd: árvore e presentes de dezembro
 const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
@@ -3045,6 +3048,9 @@ func _usar_canteiro(e: Dictionary) -> void:
 
 # bancada: picareta, pá e machado melhores (barras da forja + madeira)
 func abrir_bancada() -> void:
+	abrir_craft(3)
+
+func _abrir_bancada_antiga() -> void:
 	fechar_janela()
 	jogo.mover = Vector2.ZERO
 	var v: Vector2 = tela.get_viewport_rect().size
@@ -3693,7 +3699,8 @@ func abrir_construir(peca_slot := -1, aba := "") -> void:
 	p.add_child(titulo)
 	var mats := []
 	for k in DL.ORDEM_ITENS:
-		mats.append("%s %d" % [DL.nome_item(k), int(inv.get(k, 0))])
+		if int(inv.get(k, 0)) > 0 or k in ["terra", "pedra", "areia", "madeira"]:
+			mats.append("%s %d" % [DL.nome_item(k), int(inv.get(k, 0))])
 	var linha_m := _rotulo("Você tem: " + "  ·  ".join(mats), 17, Color(0.85, 0.95, 0.75))
 	linha_m.position = Vector2(22, 46)
 	p.add_child(linha_m)
@@ -3701,6 +3708,12 @@ func abrir_construir(peca_slot := -1, aba := "") -> void:
 	fechar.position = Vector2(p.size.x - 136, 12)
 	fechar.pressed.connect(fechar_janela)
 	p.add_child(fechar)
+	var bc := _botao("Craft 2x2", Vector2(150, 46))
+	bc.position = Vector2(p.size.x - 296, 12)
+	bc.pressed.connect(func():
+		jogo.som("clique")
+		abrir_craft(2))
+	p.add_child(bc)
 	var xa := 20.0
 	for ab in ABAS_CONSTRUIR:
 		var ba := _botao(String(ab[1]), Vector2(190, 46))
@@ -4025,3 +4038,190 @@ func _atualizar_fornalha() -> void:
 	(_forno_ui.seta as ProgressBar).value = float(d.prog) / fornalha.TEMPO
 	if [int(d.nent), int(d.ncomb), int(d.nsai)] != _forno_ui.n:
 		abrir_fornalha(e)
+
+# ---------------------------------------------------------------- craft (grade do Minecraft)
+# Bancada = grade 3x3; Craft 2x2 (botão no Construir) = a grade da mochila. À esquerda o livro de receitas (verde = dá
+# para fazer); tocar numa receita põe o desenho na grade com os itens; Fazer tira os itens e dá o resultado.
+var _craft_sel := ""
+func abrir_craft(lado := 3) -> void:
+	fechar_janela()
+	jogo.mover = Vector2.ZERO
+	var lista: Array = Craft.receitas().filter(func(r): return Craft.cabe(r, lado))
+	if _craft_sel == "" or not lista.any(func(r): return _chave_receita(r) == _craft_sel):
+		_craft_sel = _chave_receita(lista[0])
+		for r in lista: # a primeira que dá para fazer vem escolhida
+			if craft.pode(r):
+				_craft_sel = _chave_receita(r)
+				break
+	var sel: Dictionary = lista.filter(func(r): return _chave_receita(r) == _craft_sel)[0]
+	var v: Vector2 = tela.get_viewport_rect().size
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.45)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	camada.add_child(fundo)
+	janela = fundo
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", _caixa(Color(0.16, 0.115, 0.075, 0.97), TOM, 3))
+	p.size = Vector2(minf(1040, v.x - 40), minf(580, v.y - 30))
+	p.position = (v - p.size) * 0.5
+	fundo.add_child(p)
+	var tema := Theme.new()
+	tema.default_font = fonte
+	p.theme = tema
+	var tt := _rotulo("Bancada de trabalho" if lado == 3 else "Craft da mochila (2x2)", 26, TOM)
+	tt.position = Vector2(20, 12)
+	p.add_child(tt)
+	var sub := _rotulo("Toque numa receita do livro: ela vai para a grade. Depois toque em Fazer." if lado == 3 else "Receitas pequenas. As ferramentas pedem a Bancada (grade 3x3).", 16, Color(0.85, 0.95, 0.75))
+	sub.position = Vector2(22, 50)
+	p.add_child(sub)
+	var fechar := _botao("Fechar", Vector2(118, 46))
+	fechar.position = Vector2(p.size.x - 136, 12)
+	fechar.pressed.connect(fechar_janela)
+	p.add_child(fechar)
+	# livro de receitas
+	var rol := ScrollContainer.new()
+	rol.position = Vector2(20, 88)
+	rol.size = Vector2(360, p.size.y - 108)
+	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(rol)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.custom_minimum_size = Vector2(340, 0)
+	rol.add_child(col)
+	for r in lista:
+		var ok: bool = craft.pode(r)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(336, 58)
+		var escolhida: bool = _chave_receita(r) == _craft_sel
+		var borda := Color(1, 0.86, 0.5) if escolhida else (Color(0.45, 0.85, 0.45) if ok else Color(0.4, 0.33, 0.25))
+		var fundo_b := Color(0.3, 0.22, 0.1, 0.97) if escolhida else Color(0.14, 0.1, 0.07, 0.92)
+		b.add_theme_stylebox_override("normal", _caixa(fundo_b, borda, 3 if escolhida else 2))
+		b.add_theme_stylebox_override("hover", _caixa(fundo_b.lightened(0.08), borda, 3 if escolhida else 2))
+		b.add_theme_stylebox_override("pressed", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
+		var ic := TextureRect.new()
+		ic.texture = tex(String(r.id))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.position = Vector2(6, 5)
+		ic.size = Vector2(48, 48)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if r.has("ferr"):
+			ic.modulate = _cor_tier(int(r.nivel))
+		b.add_child(ic)
+		var nl := _rotulo("%s%s" % [r.nome, (" x%d" % int(r.q)) if int(r.q) > 1 else ""], 17, Color(1, 0.94, 0.82) if ok else Color(0.7, 0.64, 0.56))
+		nl.position = Vector2(62, 16)
+		b.add_child(nl)
+		var chave := _chave_receita(r)
+		b.pressed.connect(func():
+			_craft_sel = chave
+			jogo.som("clique", 1.2)
+			abrir_craft(lado))
+		col.add_child(b)
+	# a grade com o desenho da receita escolhida
+	var cel := 86.0
+	var gx := 410.0
+	var gy := 104.0
+	var caixa_g := Panel.new()
+	caixa_g.add_theme_stylebox_override("panel", _caixa(Color(0.12, 0.09, 0.06, 0.95), Color(0.55, 0.45, 0.32)))
+	caixa_g.position = Vector2(gx - 14, gy - 14)
+	caixa_g.size = Vector2(lado * (cel + 6) + 22, lado * (cel + 6) + 22)
+	p.add_child(caixa_g)
+	var p_tem := {}
+	for linha_i in lado:
+		for col_i in lado:
+			var id := ""
+			if linha_i < sel.forma.size() and col_i < String(sel.forma[linha_i]).length():
+				var ch: String = String(sel.forma[linha_i])[col_i]
+				if ch != ".":
+					id = String(sel.chaves[ch])
+			var cb := Panel.new()
+			var tem_id: bool = id != "" and int(craft.qtd(id)) - int(p_tem.get(id, 0)) > 0
+			if id != "":
+				p_tem[id] = int(p_tem.get(id, 0)) + 1
+			cb.add_theme_stylebox_override("panel", _caixa(Color(0.22, 0.18, 0.13, 0.95), (Color(0.45, 0.85, 0.45) if tem_id else Color(0.85, 0.35, 0.3)) if id != "" else Color(0.4, 0.33, 0.25)))
+			cb.position = Vector2(gx + col_i * (cel + 6), gy + linha_i * (cel + 6))
+			cb.size = Vector2(cel, cel)
+			p.add_child(cb)
+			if id != "":
+				var ti := TextureRect.new()
+				ti.texture = tex(id)
+				if ti.texture == null:
+					ti.texture = E.icone_item({"id": id, "q": 1})[0]
+				ti.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ti.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ti.position = Vector2(8, 8)
+				ti.size = Vector2(cel - 16, cel - 16)
+				if not tem_id:
+					ti.modulate = Color(1, 1, 1, 0.45)
+				cb.add_child(ti)
+	var gx_fim := gx + lado * (cel + 6)
+	var seta := _rotulo("➜", 46, Color(0.95, 0.92, 0.85))
+	seta.position = Vector2(gx_fim + 18, gy + lado * (cel + 6) * 0.5 - 34)
+	p.add_child(seta)
+	var rx := gx_fim + 82
+	var ry := gy + lado * (cel + 6) * 0.5 - 62
+	var res := Panel.new()
+	res.add_theme_stylebox_override("panel", _caixa(Color(0.22, 0.18, 0.13, 0.95), Color(1, 0.86, 0.5) if craft.pode(sel) else Color(0.5, 0.42, 0.3), 3))
+	res.position = Vector2(rx, ry)
+	res.size = Vector2(124, 124)
+	p.add_child(res)
+	var tr := TextureRect.new()
+	tr.texture = tex(String(sel.id))
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.position = Vector2(12, 10)
+	tr.size = Vector2(100, 100)
+	if sel.has("ferr"):
+		tr.modulate = _cor_tier(int(sel.nivel))
+	res.add_child(tr)
+	if int(sel.q) > 1:
+		var qn := _rotulo(str(int(sel.q)), 26, Color(1, 1, 1))
+		qn.position = Vector2(84, 86)
+		res.add_child(qn)
+	var nome_r := _rotulo(String(sel.nome), 19, Color(1, 0.94, 0.82))
+	nome_r.position = Vector2(rx - 40, ry + 130)
+	nome_r.size = Vector2(204, 26)
+	nome_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(nome_r)
+	var mot: String = craft.motivo(sel)
+	var y_b := gy + lado * (cel + 6) + 24
+	var info := _rotulo(mot if mot != "" else ("Pronto para fazer" + (": a ferramenta antiga é trocada pela nova" if sel.has("ferr") else "")), 17, Color(1, 0.6, 0.5) if mot != "" else Color(0.6, 1.0, 0.6))
+	info.position = Vector2(gx - 10, y_b)
+	p.add_child(info)
+	var bf := _botao("Fazer", Vector2(170, 56))
+	bf.position = Vector2(gx - 10, y_b + 34)
+	bf.disabled = mot != ""
+	bf.pressed.connect(func():
+		if craft.fazer(sel, 1) > 0:
+			jogo._particulas(jogo.heroi.position + Vector3(0, 1.2, 0), Color(1, 0.85, 0.45), 10, 1.8, 0.4, 0.1)
+		abrir_craft(lado))
+	p.add_child(bf)
+	if not sel.has("ferr"):
+		var bt := _botao("Fazer tudo", Vector2(170, 56))
+		bt.position = Vector2(gx + 172, y_b + 34)
+		bt.disabled = mot != ""
+		bt.pressed.connect(func():
+			var n: int = craft.fazer(sel, 999)
+			if n > 0:
+				E.aviso("Fez %d %s" % [n * int(sel.q), String(sel.nome).to_lower()], Color(0.7, 1.0, 0.6))
+			abrir_craft(lado))
+		p.add_child(bt)
+	# o que você tem que entra nas receitas
+	var mats := []
+	for k in ["madeira", "tabua", "graveto"]:
+		mats.append("%s %d" % [DL.nome_item(k), craft.qtd(k)])
+	for nv in range(1, DL.FERR_NIVEIS.size()):
+		var b_id: String = DL.FERR_NIVEIS[nv][1]
+		if craft.qtd(b_id) > 0:
+			mats.append("%s %d" % [craft.nome(b_id), craft.qtd(b_id)])
+	var lm := _rotulo("Você tem: " + "  ·  ".join(mats), 16, Color(0.85, 0.95, 0.75))
+	lm.position = Vector2(gx - 10, p.size.y - 40)
+	p.add_child(lm)
+
+func _chave_receita(r: Dictionary) -> String:
+	return "%s:%d" % [String(r.id), int(r.get("nivel", 0))]
+
+func _cor_tier(nv: int) -> Color:
+	return [Color(1, 1, 1), Color(1.0, 0.72, 0.5), Color(0.85, 0.88, 0.92), Color(0.92, 0.95, 1.0), Color(1.0, 0.86, 0.35)][clampi(nv, 0, 4)]

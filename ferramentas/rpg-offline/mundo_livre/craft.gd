@@ -1,0 +1,106 @@
+extends RefCounted
+# Craft igual ao do Minecraft (André 2026-12-17: "o sistema de craft... igualzinho mesmo"): receitas com forma numa
+# grade (3x3 na Bancada, 2x2 da mochila), madeira vira tábuas, tábuas viram gravetos, e as ferramentas saem com o
+# desenho de lá (picareta: três em cima e dois gravetos no meio). O livro de receitas mostra tudo e põe na grade sozinho,
+# como o livro do Minecraft (no celular arrastar item por item seria um suplício).
+
+const E = preload("res://estado.gd")
+const DL = preload("res://mundo_livre/dados_livres.gd")
+
+const TIER_NOME := ["de pedra", "de cobre", "de ferro", "de prata", "de ouro"]
+const FERR_NOME := {"picareta": "Picareta", "machado": "Machado", "pa": "Pá"}
+const FORMA_FERR := {
+	"picareta": ["XXX", ".G.", ".G."],
+	"machado": ["XX", "XG", ".G"],
+	"pa": ["X", "G", "G"],
+}
+
+# [id, quantidade que sai, forma (linhas), chaves (letra -> item)]
+static func receitas() -> Array:
+	var l := [
+		{"id": "tabua", "nome": "Tábuas", "q": 4, "forma": ["M"], "chaves": {"M": "madeira"}},
+		{"id": "graveto", "nome": "Gravetos", "q": 4, "forma": ["T", "T"], "chaves": {"T": "tabua"}},
+	]
+	for nv in range(1, DL.FERR_NIVEIS.size()):
+		var barra: String = DL.FERR_NIVEIS[nv][1]
+		for f in ["picareta", "machado", "pa"]:
+			l.append({"id": f, "nome": "%s %s" % [FERR_NOME[f], TIER_NOME[nv]], "q": 1, "forma": FORMA_FERR[f], "chaves": {"X": barra, "G": "graveto"}, "ferr": f, "nivel": nv})
+	return l
+
+# quanto de cada item a receita pede
+static func pede(r: Dictionary) -> Dictionary:
+	var t := {}
+	for linha in r.forma:
+		for ch in String(linha):
+			if ch != ".":
+				var id: String = r.chaves[ch]
+				t[id] = int(t.get(id, 0)) + 1
+	return t
+
+static func cabe(r: Dictionary, lado: int) -> bool:
+	if r.forma.size() > lado:
+		return false
+	for linha in r.forma:
+		if String(linha).length() > lado:
+			return false
+	return true
+
+var c # construcao.gd
+
+func _init(cons) -> void:
+	c = cons
+
+func qtd(id: String) -> int:
+	return int(c.inv.get(id, 0)) if DL.ITENS.has(id) else E.qtd(id)
+
+func nome(id: String) -> String:
+	if DL.ITENS.has(id):
+		return DL.nome_item(id)
+	var D = load("res://dados.gd")
+	return String(D.ITENS[id].nome) if D.ITENS.has(id) else id
+
+# por que não dá (vazio = dá)
+func motivo(r: Dictionary) -> String:
+	if r.has("ferr"):
+		var tem := int(c.ferr_nivel.get(r.ferr, 0))
+		if tem >= int(r.nivel):
+			return "Você já tem esta ou melhor"
+	var falta := []
+	var p := pede(r)
+	for id in p:
+		if qtd(id) < int(p[id]):
+			falta.append("%d %s" % [int(p[id]) - qtd(id), nome(id).to_lower()])
+	if not falta.is_empty():
+		return "Falta " + ", ".join(falta)
+	return ""
+
+func pode(r: Dictionary) -> bool:
+	return motivo(r) == ""
+
+# faz uma vez (ou n vezes, para tábuas e gravetos); devolve quantas fez
+func fazer(r: Dictionary, n := 1) -> int:
+	var feitas := 0
+	for _i in n:
+		if not pode(r):
+			break
+		var p := pede(r)
+		for id in p:
+			if DL.ITENS.has(id):
+				c.inv[id] = int(c.inv.get(id, 0)) - int(p[id])
+			else:
+				E.gastar({id: int(p[id])})
+		if r.has("ferr"):
+			c.ferr_nivel[r.ferr] = int(r.nivel)
+			c._contar("ferramentas")
+			E.aviso("Fez %s" % r.nome, Color(1, 0.85, 0.45))
+			c.jogo.som("nivel", 1.3)
+		else:
+			c.inv[r.id] = int(c.inv.get(r.id, 0)) + int(r.q)
+		feitas += 1
+		if r.has("ferr"):
+			break
+	if feitas > 0:
+		c._sujo = true
+		c._contar("crafts", feitas)
+		c.jogo.som("forja" if r.has("ferr") else "passo_madeira0", 1.2)
+	return feitas
