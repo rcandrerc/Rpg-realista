@@ -112,6 +112,12 @@ jobs:
           grep -E "^(MEDIAS_DISCO|FALHOU|SCRIPT ERROR)" /tmp/medias.log | head -20
           ! grep -q "SCRIPT ERROR" /tmp/medias.log || ok=0
           [ $ok = 1 ] || { tail -30 /tmp/medias.log; exit 1; }
+      - name: Cabelo trocado monta com a mesma conta (raio e pesos iguais bit a bit aos de antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/penteado_conta.gd > /tmp/ptconta.log 2>&1 && ok=1 || ok=0
+          grep -E "^(PENTEADO_CONTA|FALHOU|SCRIPT ERROR)" /tmp/ptconta.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/ptconta.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/ptconta.log; exit 1; }
       - name: Calçamento das cidades nasce aos poucos (igual ao de uma vez; para sem erro se a vila sai)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/vilas_aos_poucos.gd > /tmp/vilas.log 2>&1 && ok=1 || ok=0
