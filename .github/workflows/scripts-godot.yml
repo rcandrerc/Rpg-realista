@@ -112,6 +112,12 @@ jobs:
           grep -E "^(MEDIAS_DISCO|FALHOU|SCRIPT ERROR)" /tmp/medias.log | head -20
           ! grep -q "SCRIPT ERROR" /tmp/medias.log || ok=0
           [ $ok = 1 ] || { tail -30 /tmp/medias.log; exit 1; }
+      - name: Capa de carregamento fica por cima do menu e do mapa (camada única refaz a ordem na hora)
+        run: |
+          timeout 120 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/tela_unica_troca.gd > /tmp/tela_troca.log 2>&1 && ok=1 || ok=0
+          grep -E "^(TELA_UNICA_TROCA|FALHOU|SCRIPT ERROR)" /tmp/tela_troca.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/tela_troca.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/tela_troca.log; exit 1; }
       - name: Cabelo trocado monta com a mesma conta (raio e pesos iguais bit a bit aos de antes)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/penteado_conta.gd > /tmp/ptconta.log 2>&1 && ok=1 || ok=0

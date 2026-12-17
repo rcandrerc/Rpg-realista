@@ -1398,6 +1398,8 @@ func aquecer_passo(i: int) -> void:
 			_aq_camada = layer
 			_aq_cla = m.P.cla
 			layer = 4
+			if m.tela_unica: # a camada única refaz as faixas já (senão este quadro sai por cima da capa)
+				m.tela_unica.mudou_camada()
 			abrir("status")
 		1:
 			if not _aquecendo:
@@ -1436,6 +1438,8 @@ func aquecer_fim() -> void:
 	fechar()
 	aba = "status"
 	layer = _aq_camada
+	if m.tela_unica:
+		m.tela_unica.mudou_camada()
 	_aquecendo = false
 	_cla_vivos = {}
 	_cla_chave = ""
