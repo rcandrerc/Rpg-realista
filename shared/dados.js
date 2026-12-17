@@ -1396,16 +1396,52 @@ export const CRIADOR = {
   // formato do rosto (queixo, mandíbula, bochechas; godot rosto_formas.gd, rostos/formas.json, formas-rosto.py,
   // André 2026-12-15): vale em qualquer rosto, de moça e de rapaz; o corpo não muda. null = o do próprio rosto.
   forma: [1, 2, 3, 4, 5], // 5 formatos (forma-f1..f5 do VRoid Studio, com o dobro da força)
-  // roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd; André 2026-12-16): só visual, por cima
-  // da armadura (corpo, pernas e pés dela somem). Depois vira item de drop; por enquanto escolhe na Aparência para testar.
-  // casaco_/vestido_/curto_<cor>: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (lore-cetim.py)
-  lores: {
-    ruiva: ['casaco_verde', 'casaco_vermelho', 'casaco_roxo', 'casaco_preto', 'vestido_verde', 'vestido_vermelho', 'vestido_roxo', 'vestido_preto',
-      'curto_verde', 'curto_vermelho', 'curto_roxo', 'curto_preto', 'sombrio', 'branco', 'gotico', 'victoria', 'vita', 'vivi', 'shino'],
-    cabelo_m: ['moletom', 'fumiriya'],
-  },
   corposAntigos: { yukmei: 'ruiva', shibu: 'ruiva', shibu_sombrio: 'ruiva', fumiriya: 'cabelo_m', shino: 'ruiva', vivi: 'ruiva', vita: 'ruiva', victoria: 'ruiva' },
 };
+// Roupa de Lore (godot lore.gd, lore/<id>/, ferramentas/aparencia/lore-prep.gd). André 2026-12-16: saiu da Aparência e
+// virou COLECIONÁVEL, um álbum de figurinhas (aba Lore do menu do personagem) com um lugar para cada peça. Cai de
+// monstro (1%), do baú do chefe de dungeon (20%) e do chefe do mundo (30%), só peça do corpo que o herói usa na hora
+// (moça ou rapaz). A primeira de cada peça vai direto para o álbum (não ocupa a mochila); as repetidas vão para a
+// mochila: trocam com amigos, vendem no NPC pelo preço de peça Comum (VENDA_EQUIP[0]) e vão para o leilão pelo preço que
+// o jogador quiser; quem não tem no álbum usa a repetida para registrar. No álbum o herói escolhe a peça de cada lugar
+// (só visual, a armadura continua valendo) e troca quando quiser. Lugar novo (arma, depois) = mais um em lugares.
+// Peças: os 3 moldes do Crônicas de Yukmei com cetim pintado por nós (casaco_/vestido_/curto_<cor>, lore-cetim.py), as
+// roupas inteiras dos modelos VRoid livres e peças soltas deles (p_<doador>_<cima|baixo|pe|acessorio>, lore-prep --pecas).
+// A peça solta de baixo, de pé ou de acessório troca a parte igual da roupa inteira (lore.gd). corpo: os corpos que vestem.
+const LF = ['ruiva'], LM = ['cabelo_m'], LFM = ['ruiva', 'cabelo_m'];
+export const LORE = {
+  lugares: ['peito', 'baixo', 'pe', 'acessorio'],
+  nomeLugar: { peito: 'Lore · peito', baixo: 'Lore · calça ou saia', pe: 'Lore · calçado', acessorio: 'Lore · acessório' },
+  drop: { monstro: 0.01, dungeon: 0.2, boss: 0.3 },
+  pecas: {
+    casaco_verde: ['Casaco de cetim verde', 'peito', LF], casaco_vermelho: ['Casaco de cetim vermelho', 'peito', LF],
+    casaco_roxo: ['Casaco de cetim roxo', 'peito', LF], casaco_preto: ['Casaco de cetim preto', 'peito', LF],
+    vestido_verde: ['Vestido de cetim verde', 'peito', LF], vestido_vermelho: ['Vestido de cetim vermelho', 'peito', LF],
+    vestido_roxo: ['Vestido de cetim roxo', 'peito', LF], vestido_preto: ['Vestido de cetim preto', 'peito', LF],
+    curto_verde: ['Vestido curto verde', 'peito', LF], curto_vermelho: ['Vestido curto vermelho', 'peito', LF],
+    curto_roxo: ['Vestido curto roxo', 'peito', LF], curto_preto: ['Vestido curto preto', 'peito', LF],
+    sombrio: ['Sobretudo sombrio', 'peito', LF], branco: ['Vestido branco', 'peito', LF], gotico: ['Vestido gótico estampado', 'peito', LF],
+    victoria: ['Vestido de renda branco', 'peito', LF], vita: ['Vestido preto e azul', 'peito', LF], vivi: ['Vestido creme', 'peito', LF],
+    shino: ['Uniforme escolar', 'peito', LF], p_base_f_cima: ['Colete escolar', 'peito', LF],
+    moletom: ['Moletom branco', 'peito', LM], fumiriya: ['Uniforme de colete', 'peito', LM], p_base_m_cima: ['Colete escolar', 'peito', LM],
+    p_shino_baixo: ['Saia pregueada', 'baixo', LF], p_moletom_baixo: ['Calça escura', 'baixo', LFM],
+    p_base_f_pe: ['Mocassim', 'pe', LF], p_base_m_pe: ['Mocassim', 'pe', LM], p_d_escuro_pe: ['Sandália de plataforma', 'pe', LF],
+    p_gotico_pe: ['Plataforma gótica', 'pe', LF], p_branco_pe: ['Plataforma branca', 'pe', LF], p_e_pe: ['Bota de couro', 'pe', LFM],
+    p_f_pe: ['Bota azul', 'pe', LFM],
+    p_d_acessorio: ['Laço laranja', 'acessorio', LF], p_shino_acessorio: ['Laço azul', 'acessorio', LF], p_base_m_acessorio: ['Gravata laranja', 'acessorio', LFM],
+  },
+};
+// corpo de base (moça 'ruiva' ou rapaz 'cabelo_m') de um visual, para as peças de Lore
+export const corpoLore = (v) => (CRIADOR.corposAntigos[v] || v) === 'cabelo_m' ? 'cabelo_m' : 'ruiva';
+export const loreServe = (id, visual) => !!LORE.pecas[id]?.[2].includes(corpoLore(visual));
+// a roupa de Lore escolhida no álbum (prog.lore { peito, baixo, pe, acessorio }: id da peça) no texto do lore.gd:
+// "a+b+c"; só as peças do corpo de agora
+export function loreCombo(lore, visual) {
+  if (!lore || typeof lore !== 'object') return null;
+  const ids = LORE.lugares.map((l) => lore[l]).filter((id) => typeof id === 'string' && loreServe(id, visual));
+  return ids.length ? ids.join('+') : null;
+}
+
 // Corpo do personagem (visual) que o servidor aceita: os do jogo HTML (PERSONAGENS) e os do criador do app Godot
 export function visualValido(v) {
   return typeof v === 'string' && (PERSONAGENS.some((p) => p.id === v) || CRIADOR.corpos.includes(v) || Object.hasOwn(CRIADOR.corposAntigos, v));
@@ -1422,7 +1458,8 @@ export function aparenciaValida(a) {
   r.rosto = Object.values(CRIADOR.rostos).some((l) => l.includes(a.rosto)) ? a.rosto : null;
   r.olho = Object.values(CRIADOR.olho).some((l) => l.includes(a.olho)) ? a.olho : null; // formato do olho (rosto.gd)
   for (const k of ['iris', 'nariz', 'boca', 'forma']) r[k] = CRIADOR[k].includes(a[k]) ? a[k] : null;
-  r.lore = Object.values(CRIADOR.lores).some((l) => l.includes(a.lore)) ? a.lore : null; // roupa de Lore (lore.gd)
+  // roupa de Lore (lore.gd): "a+b+c" de peças da lista; o servidor troca pela que o herói veste (Simulacao.loreAparencia)
+  r.lore = typeof a.lore === 'string' && a.lore.length < 200 && a.lore.split('+').every((id) => LORE.pecas[id]) ? a.lore : null;
   // traje da armadura (André 2026-11-23): 'patrulha' ou 'roupao'; null = moça patrulheira, rapaz de roupão
   r.traje = ['roupao', 'patrulha', 'patrulheiro2', 'roupao2'].includes(a.traje) ? a.traje : null;
   // 'patrulheiro2' / 'roupao2' = peças da thread de arte (equip2.gd), para o André comparar com a v5
@@ -1622,6 +1659,10 @@ export const POCAO_RECARGA = 10;
 // André 2026-11-16 (estudo da economia): a Rosa pagava 20 e 80 por Comum e Rara (vindas dos monstros); agora 6 e 25.
 // Épico para cima só sai criando e fica igual. O conserto não usa mais esta tabela (MORTE.consertoTabela).
 export const VENDA_EQUIP = [6, 25, 250, 700, 2000]; // quanto a loja paga por raridade
+// itens das peças de Lore (LORE.pecas): lore_<id>, um por lugar da mochila, sem atributo; vende pelo preço de peça Comum
+for (const [id, [nome, lugar]] of Object.entries(LORE.pecas)) {
+  ITENS['lore_' + id] = { nome, lore: lugar, pilha: 1, venda: VENDA_EQUIP[0], desc: `Roupa de Lore (${LORE.nomeLugar[lugar].split(' · ')[1]}), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver.` };
+}
 // Penalidade de morte (André 2026-11-05): quem cai perde `ouro` do ouro que carrega e cada peça equipada perde `desgaste`
 // de durabilidade (de durMax). Peça com 0 fica Quebrada: continua no corpo, mas não dá bônus (nem conta para o conjunto)
 // até o Tomás consertar. Conserto: o que falta da durabilidade x VENDA_EQUIP da raridade x `conserto` (em ouro).

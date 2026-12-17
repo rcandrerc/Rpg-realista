@@ -10,7 +10,7 @@
 // - o chefe caiu: janela de DPS (1º ao 4º) e o baú de cada um (só ícones no app): sempre 1 peça Rara, poções, chance de Tomo,
 //   catalisadores e a relíquia em camadas (no máximo 1 por vitória, a mais alta que sair; pity só na mais alta). A 1ª vitória
 //   em cada dungeon garante a relíquia de baixo. Depois de CORRIDA.sair s todos voltam para fora do selo.
-import { CORRIDA, DUNGEONS, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
+import { LORE, CORRIDA, DUNGEONS, BOSSES_MUNDO, ITENS, CATALISADOR, TIPOS_INIMIGO, statusInimigo, NIVEL_INIMIGO } from './dados.js';
 import { DUNGEONS_GRADE, noDungeon, dentroDeDungeon, pertoDaDungeon } from './dungeon.js';
 import { TUNEL, CAVERNA } from './caverna.js';
 import { guardarQueCabe, nomeItem, ehEquip, filtrado } from './progresso.js';
@@ -345,6 +345,7 @@ export const Corrida = {
     por({ k: 'pocao', n: CORRIDA.pocao[0] + Math.floor(Math.random() * (CORRIDA.pocao[1] - CORRIDA.pocao[0] + 1)) });
     const cat = () => (Math.random() < 0.5 ? CATALISADOR.arma : CATALISADOR.armadura);
     if (cfg.catEpico) por({ k: cat()[1], n: 1 });
+    if (!j.bot && Math.random() < LORE.drop.dungeon) this.loreDrop?.(j, por); // roupa de Lore (André 2026-12-16: 20%)
     if (Math.random() < (cfg.mitico || 0)) { por({ k: cat()[3], n: 1 }); this.anunciarTela('CATALISADOR MÍTICO', `${j.nome} ganhou um no baú de ${C.def.nome}!`, 'mitico'); }
     if (Math.random() < CORRIDA.tomo) {
       const sk = Object.keys(HABS).filter((k) => HABS[k].tomo && HABS[k].libera <= p.nivel && (p.habs[k]?.nv || 1) < SKILL_MAX);

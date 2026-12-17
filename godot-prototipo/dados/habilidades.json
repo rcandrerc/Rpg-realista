@@ -1136,6 +1136,251 @@
    },
    "desc": "Recupera 30% da vida. Buff: +2% de crítico por 10 min."
   },
+  "lore_casaco_verde": {
+   "nome": "Casaco de cetim verde",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_vermelho": {
+   "nome": "Casaco de cetim vermelho",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_roxo": {
+   "nome": "Casaco de cetim roxo",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_preto": {
+   "nome": "Casaco de cetim preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_verde": {
+   "nome": "Vestido de cetim verde",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_vermelho": {
+   "nome": "Vestido de cetim vermelho",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_roxo": {
+   "nome": "Vestido de cetim roxo",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vestido_preto": {
+   "nome": "Vestido de cetim preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_verde": {
+   "nome": "Vestido curto verde",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_vermelho": {
+   "nome": "Vestido curto vermelho",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_roxo": {
+   "nome": "Vestido curto roxo",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_curto_preto": {
+   "nome": "Vestido curto preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sombrio": {
+   "nome": "Sobretudo sombrio",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_branco": {
+   "nome": "Vestido branco",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_gotico": {
+   "nome": "Vestido gótico estampado",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_victoria": {
+   "nome": "Vestido de renda branco",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vita": {
+   "nome": "Vestido preto e azul",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vivi": {
+   "nome": "Vestido creme",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_shino": {
+   "nome": "Uniforme escolar",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_base_f_cima": {
+   "nome": "Colete escolar",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom": {
+   "nome": "Moletom branco",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_fumiriya": {
+   "nome": "Uniforme de colete",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_base_m_cima": {
+   "nome": "Colete escolar",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_shino_baixo": {
+   "nome": "Saia pregueada",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_moletom_baixo": {
+   "nome": "Calça escura",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_base_f_pe": {
+   "nome": "Mocassim",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_base_m_pe": {
+   "nome": "Mocassim",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_d_escuro_pe": {
+   "nome": "Sandália de plataforma",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_gotico_pe": {
+   "nome": "Plataforma gótica",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_branco_pe": {
+   "nome": "Plataforma branca",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_e_pe": {
+   "nome": "Bota de couro",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_f_pe": {
+   "nome": "Bota azul",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_d_acessorio": {
+   "nome": "Laço laranja",
+   "lore": "acessorio",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_shino_acessorio": {
+   "nome": "Laço azul",
+   "lore": "acessorio",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_base_m_acessorio": {
+   "nome": "Gravata laranja",
+   "lore": "acessorio",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "selo_raro": {
    "nome": "Selo Raro",
    "mat": true,
@@ -2241,33 +2486,6 @@
    4,
    5
   ],
-  "lores": {
-   "ruiva": [
-    "casaco_verde",
-    "casaco_vermelho",
-    "casaco_roxo",
-    "casaco_preto",
-    "vestido_verde",
-    "vestido_vermelho",
-    "vestido_roxo",
-    "vestido_preto",
-    "curto_verde",
-    "curto_vermelho",
-    "curto_roxo",
-    "curto_preto",
-    "sombrio",
-    "branco",
-    "gotico",
-    "victoria",
-    "vita",
-    "vivi",
-    "shino"
-   ],
-   "cabelo_m": [
-    "moletom",
-    "fumiriya"
-   ]
-  },
   "corposAntigos": {
    "yukmei": "ruiva",
    "shibu": "ruiva",
@@ -2283,6 +2501,276 @@
   "min": 3,
   "max": 16,
   "troca": 10000
+ },
+ "lore": {
+  "lugares": [
+   "peito",
+   "baixo",
+   "pe",
+   "acessorio"
+  ],
+  "nomeLugar": {
+   "peito": "Lore · peito",
+   "baixo": "Lore · calça ou saia",
+   "pe": "Lore · calçado",
+   "acessorio": "Lore · acessório"
+  },
+  "drop": {
+   "monstro": 0.01,
+   "dungeon": 0.2,
+   "boss": 0.3
+  },
+  "pecas": {
+   "casaco_verde": [
+    "Casaco de cetim verde",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_vermelho": [
+    "Casaco de cetim vermelho",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_roxo": [
+    "Casaco de cetim roxo",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "casaco_preto": [
+    "Casaco de cetim preto",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_verde": [
+    "Vestido de cetim verde",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_vermelho": [
+    "Vestido de cetim vermelho",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_roxo": [
+    "Vestido de cetim roxo",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vestido_preto": [
+    "Vestido de cetim preto",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_verde": [
+    "Vestido curto verde",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_vermelho": [
+    "Vestido curto vermelho",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_roxo": [
+    "Vestido curto roxo",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "curto_preto": [
+    "Vestido curto preto",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "sombrio": [
+    "Sobretudo sombrio",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "branco": [
+    "Vestido branco",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "gotico": [
+    "Vestido gótico estampado",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "victoria": [
+    "Vestido de renda branco",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vita": [
+    "Vestido preto e azul",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vivi": [
+    "Vestido creme",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "shino": [
+    "Uniforme escolar",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_base_f_cima": [
+    "Colete escolar",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "moletom": [
+    "Moletom branco",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "fumiriya": [
+    "Uniforme de colete",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_base_m_cima": [
+    "Colete escolar",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_shino_baixo": [
+    "Saia pregueada",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_moletom_baixo": [
+    "Calça escura",
+    "baixo",
+    [
+     "ruiva",
+     "cabelo_m"
+    ]
+   ],
+   "p_base_f_pe": [
+    "Mocassim",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_base_m_pe": [
+    "Mocassim",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_d_escuro_pe": [
+    "Sandália de plataforma",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_gotico_pe": [
+    "Plataforma gótica",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_branco_pe": [
+    "Plataforma branca",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_e_pe": [
+    "Bota de couro",
+    "pe",
+    [
+     "ruiva",
+     "cabelo_m"
+    ]
+   ],
+   "p_f_pe": [
+    "Bota azul",
+    "pe",
+    [
+     "ruiva",
+     "cabelo_m"
+    ]
+   ],
+   "p_d_acessorio": [
+    "Laço laranja",
+    "acessorio",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_shino_acessorio": [
+    "Laço azul",
+    "acessorio",
+    [
+     "ruiva"
+    ]
+   ],
+   "p_base_m_acessorio": [
+    "Gravata laranja",
+    "acessorio",
+    [
+     "ruiva",
+     "cabelo_m"
+    ]
+   ]
+  }
  },
  "racas": {
   "chama": {

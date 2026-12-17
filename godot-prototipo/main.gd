@@ -1956,6 +1956,11 @@ var _roupa := "-"
 func vestir_heroi() -> void:
 	# "Mostrar Lore" (André 2026-12-16): desmarcado, a roupa de Lore some do herói e do boneco do menu (lore.gd)
 	var sem_lore: bool = P.prog.get("semLore", false) == true
+	# a roupa vem dos 4 lugares de Lore da tela de equipamento (prog.lore, André 2026-12-16: virou equipamento de drop)
+	var combo = P.lore_combo(visual)
+	if aparencia is Dictionary and aparencia.get("lore") != combo:
+		aparencia.lore = combo
+		heroi.set_meta("sem_lore", not sem_lore) # força o aplicar abaixo
 	if sem_lore != heroi.get_meta("sem_lore", false):
 		heroi.set_meta("sem_lore", sem_lore)
 		Aparencia.aplicar(heroi, aparencia)
