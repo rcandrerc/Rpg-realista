@@ -91,3 +91,13 @@ ok(B.cidade.mor === 40 && !s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H), `5 dias
   ok(C2 && C2.mor === C1.mor && C2.ale === C1.ale && C2.arm.peixe === C1.arm.peixe && C2.esp.comida === 1 && C2.t === C1.t, 'a cidade volta igual do banco');
   ok(s2.baseInfoDe(s2.basesCla[K], 'Ana').cidade?.nome === 'Aldeia', 'a aba Clã recebe a cidade');
 }
+// clã que já passou da Aldeia na zona segura: mantém o nível, a Era e as vagas; só não sobe mais até mudar (nada some)
+{
+  const s3 = new Simulacao(MAPA_CLAREIRA);
+  s3.basesCla.jvelho = { k: 'jvelho', x: 0, z: 10, raca: 'chama', n: 'Velho', dono: 'cX', nomeDono: 'X', nv: 4, taxa: Date.now(), c: Date.now(), donos: {} };
+  const Bv = s3.basesCla.jvelho, t = Date.now();
+  ok(s3.cidadeDe(Bv).mor === CIDADE.eras[3].teto, `Nv 4 na zona segura vira Era Cidade com ${Bv.cidade.mor} moradores`);
+  Bv.cidade.t = t; Bv.cidade.on = t; s3.passoCidades(t + 72 * H);
+  ok(Bv.nv === 4 && s3.cidadeInfo(Bv).era === 4 && s3.cidadeInfo(Bv).teto === CIDADE.eras[4].teto, 'não cai de Era');
+  ok(/zona segura/.test(s3.faltaEraCidade(Bv)), 'só não sobe mais');
+}
