@@ -83,6 +83,7 @@ def corsaria():
 
 def andarilha():
     cor('andarilha', 't2.png', LINHO, 1.2)  # blusa de linho combinando com a saia preta e dourada
+    for t in ['t0.png', 't1.png', 't3.png', 't4.png', 't5.png']: cor('andarilha', t, LINHO, 1.1, h=(.45, .7), s=(.04, 1), v=(.6, 1))  # forro azul-claro da saia
     for t in ['t6.png', 't7.png']: cor('andarilha', t, (95, 62, 38), 1.3, h=(.9, .1), s=(.1, 1), v=(0, .85))
 
 def camisa_azul():

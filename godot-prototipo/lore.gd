@@ -416,7 +416,9 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 		nova.surface_set_name(s, malha.surface_get_name(s))
 	return nova
 
-# o acabamento dos personagens (toon, contorno escuro), com a textura da peça; buraco na textura (renda) vira recorte
+# pano com luz suave e trama em relevo, com a textura da peça; buraco na textura (renda) vira recorte
+const TRAMA := preload("res://lore/trama_normal.png")
+
 static func _material(id: String, s: int, p: Dictionary) -> Material:
 	var chave := "%s|%d" % [id, s]
 	if not _materiais.has(chave):
@@ -425,9 +427,14 @@ static func _material(id: String, s: int, p: Dictionary) -> Material:
 		n.albedo_texture = load("res://lore/" + tx if "/" in tx else "res://lore/%s/%s" % [str(dados(id).get("pasta", id)), tx])
 		var c: Array = p.get("cor", [1, 1, 1])
 		n.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
-		n.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		n.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		n.roughness = 1.0
+		# tecido de verdade (André 2026-12-17: "tô achando a roupa muito desenhada"; aprovou o teste "pode aplicar isso a
+		# todas"): luz suave em vez de toon, sem o contorno de desenho e trama de pano em relevo (lore/trama_normal.png)
+		n.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+		n.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		n.roughness = 0.85
+		n.normal_enabled = true
+		n.normal_texture = TRAMA
+		n.normal_scale = 0.6
 		n.cull_mode = BaseMaterial3D.CULL_DISABLED # por dentro da manga e da saia
 		n.rim_enabled = true
 		n.rim = 0.25
@@ -435,13 +442,6 @@ static func _material(id: String, s: int, p: Dictionary) -> Material:
 		if p.get("recorte", false):
 			n.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			n.alpha_scissor_threshold = 0.5
-		var o := StandardMaterial3D.new() # contorno escuro de desenho, como o resto do personagem
-		o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		o.cull_mode = BaseMaterial3D.CULL_FRONT
-		o.grow = true
-		o.grow_amount = 0.004
-		o.albedo_color = Color(0.12, 0.08, 0.08)
-		n.next_pass = o
 		_materiais[chave] = n
 	return _materiais[chave]
 
