@@ -7,7 +7,7 @@ const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 
 const N = VEICULOS.navio;
 
 // 1. um mercador em cada cais, em terra, perto da raiz
-for (const c of MAPA_CLAREIRA.cais) {
+for (const c of MAPA_CLAREIRA.cais.filter((k) => !k.de)) { // as partes do píer em pente (16/12) não têm mercador
   const rx = c.x - Math.sin(c.ry) * c.d / 2, rz = c.z - Math.cos(c.ry) * c.d / 2;
   const m = MAPA_CLAREIRA.npcs.filter((n) => n.funcao === 'pack' && Math.hypot(n.x - rx, n.z - rz) < 9);
   ok(m.length === 1 && fundoAgua(m[0].x, m[0].z) === 0, `${c.nome}: ${m.map((n) => n.nome).join(', ') || 'nenhum'} em terra na beira`);

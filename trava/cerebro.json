@@ -2,7 +2,7 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "X1 (#1528): bot da arena usa a arena da partida, P.M.A (André 2026-12-15)",
+  "nota": "PR 1545 cais em T: PACK_TIME (mercadorRaio 60, textos do atracar) e caravanaLiderAmiga (vaga do carrinho fora do cais); André 16/12 23:47",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
     "shared/amiga.js": "6d2bbfcee13856a7e3b1d128399a847f36b6776ded8b7d0c376bfd643b179d0a",
@@ -66,7 +66,7 @@
     "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
   "funcoes": {
-    "shared/dados.js > PACK_TIME": "d080d672ce1920d999c0a5d1593a1776e354b0167aa0b71a64b4d3b8fee0228c",
+    "shared/dados.js > PACK_TIME": "616a5ccf344d76ec1fbf813a0c9bdff2dbe47dda0657e8561fb718fcc62054aa",
     "shared/dados.js > JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1",
     "shared/cla.js > fzRecruta": "b3dd163fc4e1ff78d3d9d281dfd23024f3fde7716bd0b416828271ad0b32e1a5",
     "shared/cla.js > fazendoRecruta": "4f3e4fe9bb775a9cfa7cacaef5408a2fca5050fb4fb0e321386bbec23b68e67c",
@@ -113,7 +113,7 @@
     "shared/guerra.js > levarRoubadoAmiga": "a6ea79644a9351d2c986f5bc3bfba41145b36f3c4c852b95b6db447ddbdb49a1",
     "shared/caravana.js > carrinhoLiderNpc": "cc4850e908c5505b1b104d76480e1566cb88bf252dc93c016771a97c0f0d0e14",
     "shared/caravana.js > caravanaAmiga": "44952c724c8f44be38ca25e8f766862bdb67cf5ab47b8e60e8bf1e8cabb1319c",
-    "shared/caravana.js > caravanaLiderAmiga": "a95c5ad20ae2a7d27ddf96f064c70d5acf16a698fb3cd2ed6c90ba6b2b29c052",
+    "shared/caravana.js > caravanaLiderAmiga": "2013bdda79b59753a03618095a64a21d3ed17db765b095f158eae8badd170836",
     "shared/caravana.js > rouboAmiga": "80a08886af335f86bdfc0efc9df066447a2411838ae9c48e7d1a79e26be5bd25",
     "shared/caravana.js > caravanaRecrutaAmiga": "f5ca606c0f6963cf751fdff1000c49468b1b9b1864b9e5c4ec67b073d65fd46f",
     "shared/caravana.js > escoltaAmiga": "b6fa9c917fb1609c048217f80421f63008e1fbd4b6c2805e66b0c7c311752293",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "TmTRNQKE1RpkU/3RClxQuzu7kckD6S7ZmezMQXhblYrayL1+yE7sWLMruh/HjeoWdDZuZ/bWlrRaX0zhl1oGCA==",
-  "assinaturaFuncoes": "Yzpw3FxHZ4WjovP9JXU7gIemJ6d3Cijbu3uDEm1ppRRu2zEy0jS8ht1SiEt9XIYOvOI80Pw20vpc3YKa+uZcBQ=="
+  "assinatura": "rGyz6iiUyCCC6T/gYclM45lzM/qxW27nriWBaD4/l9655Tb+sOMeLhP5V29MtQtM7A7N8IPJEA/B6N9HLfBYDA==",
+  "assinaturaFuncoes": "4+PaHw+3+uCY8i5a+FmOSO8GqZ13V53SGxsUI2gnY+LskkUYsGkrmQ3o6L/crEhbWGXKlOlUuD6dFmoS2R7EBw=="
 }

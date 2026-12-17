@@ -3305,7 +3305,7 @@ export const CAIS_MERCADOR = { atras: 2, lado: -4.25, largura: 5 };
 // encostado na PONTA do píer, em T (o píer chega no vão da escada do lado, no meio do costado), proa para o lado do
 // guindaste. O botão Atracar, largar o leme perto e invocar em cima do cais vão todos para ele. ponta = false volta aos
 // dois lugares do lado do cais (proa pro mar ou pra terra) de antes.
-export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 5, vel: 2.6, invocar: 6, ponta: true, carrinhoPonta: [0.8, -0.6, Math.PI] };
+export const ATRACA = { prancha: 1.43, pranchaTerra: 4.3, folga: 0.45, meiaBoca: 1.9, raio: 9, carrinho: [3.6, -0.8, Math.PI], vaga: 2.5, botao: 16, aproxima: 5, vel: 2.6, invocar: 6, ponta: true, carrinhoPonta: [0.8, -0.6, Math.PI], pente: true, aproximaPente: 9.5, raioPente: 3, botaoPente: 26, solta: { longe: 40, min: 5 } };
 // carrinhoPonta: com o navio na ponta, a vaga do carrinho vem 2,8 m para a raiz (a caçamba chegava a 1,3 m da ponta e
 // tapava a prancha); o app desenha a corda no mesmo lugar (mundo_terreno.gd)
 // terra: a proa virada para a terra (o navio fica do mesmo lado do cais, com a prancha do outro bordo); com ATRACA.ponta,
@@ -3321,6 +3321,46 @@ export function atracadouro(c, terra = false) {
   const k = P(ATRACA.carrinho[0], ATRACA.carrinho[1]);
   // lado: o lado do navio (x local) virado para o cais; pe: o pé da prancha, no cais
   return { cais: c.id, terra, x: n.x, z: n.z, ry: +(terra ? c.ry + Math.PI : c.ry).toFixed(4), lado: terra ? 1 : -1, pe: P(up, c.w / 2 - 0.7), fora: { x: dz, z: -dx }, carrinho: { x: k.x, z: k.z, ry: +(c.ry + ATRACA.carrinho[2]).toFixed(4) } };
+}
+// CAIS EM T COM DENTES (André 2026-12-16: "com 50 pessoas no servidor... o cais vai dar problema"; o pente com o navio
+// entrando de ré ficou para trás: "engraçado barco a vela dar ré"; o esboço dele em T aprovado: "os barcos atracarem nas
+// pontinhas para ter mais espaço... sem entrar de lado, e sim andando de frente"). O cais de antes vira o caminho (tronco)
+// e termina numa barra paralela à praia (barra: u do começo, larg m, meia = metade do comprimento) com n dentes de comp x
+// larg m indo para o mar a cada passo m. O navio para de lado na ponta de cada dente, paralelo à barra, chegando de proa
+// (de qualquer um dos dois lados) e saindo de proa: 5 vagas por cais, dentes a cada 26 m: mesmo com dois navios de proa
+// um para o outro ficam ~10 m de mar entre os cascos (com 22 m os gurupés quase se cruzavam na foto). Números no
+// espaço do cais (u ao longo dele, a partir do meio do cais de antes; v para o lado, +v = lado do guindaste). Carrinho
+// NÃO entra no cais (André: "vai engarrafar tudo"): fica em terra, com frades de pedra na entrada (frades: m da raiz). As
+// partes novas vão em MAPA_CLAREIRA.cais como cais a mais (de = o cais do porto; parte = barra ou dente): onde se anda
+// (andar.gd, simulacao.js naCais, terreno.js) e o casco que bate no tablado valem igual para elas.
+export const CAIS_PENTE = { barra: { u: 9, larg: 5, meia: 54.5 }, dente: { comp: 7, larg: 5, passo: 26, n: 5 }, frades: 0.45 };
+// o v do meio de cada dente
+export function dentesDoCais() { const D = CAIS_PENTE.dente; return Array.from({ length: D.n }, (_, i) => (i - (D.n - 1) / 2) * D.passo); }
+// as partes do cais em T do cais c (no mesmo formato de um cais: x, z, ry, w, d, y1)
+export function partesDoPente(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, y1 = c.y1;
+  const parte = (nome, tipo, u, v, w, d, giro = 0) => ({ id: `${c.id}:${nome}`, nome: c.nome, de: c.id, parte: tipo, ...P(u, v), ry: +(c.ry + giro).toFixed(4), w, d, y1 });
+  return [
+    parte('barra', 'barra', B.u + B.larg / 2, 0, B.larg, B.meia * 2, Math.PI / 2), // de lado: o comprimento (d) vai ao longo de v
+    ...dentesDoCais().map((v, i) => parte(`dente${i + 1}`, 'dente', B.u + B.larg + D.comp / 2, v, D.larg, D.comp)),
+  ];
+}
+// as vagas do cais c em T (no formato de atracadouro): na ponta de cada dente, de lado, com o vão da escada na frente do
+// meio do dente. Cada dente tem duas: proa para +v (lado 1: o +x do navio virado para o dente) ou para -v (lado -1); as
+// duas são a mesma vaga n (1 a 5, da esquerda para a direita do esboço): o navio fica do jeito que chegou. pe: o pé da
+// prancha, na ponta do dente; fora: para o mar
+export function vagasDoPente(c) {
+  const dx = Math.sin(c.ry), dz = Math.cos(c.ry), P = (u, v) => ({ x: +(c.x + dx * u + dz * v).toFixed(2), z: +(c.z + dz * u - dx * v).toFixed(2) });
+  const B = CAIS_PENTE.barra, D = CAIS_PENTE.dente, esc = VEICULOS.navio.solido.escada, ab = ATRACA.folga + ATRACA.meiaBoca;
+  const ponta = B.u + B.larg + D.comp, l = [];
+  dentesDoCais().forEach((v, i) => {
+    for (const s of [1, -1]) {
+      const m = P(ponta + ab, v - s * esc);
+      l.push({ cais: c.id, terra: false, ponta: true, pente: true, n: i + 1, x: m.x, z: m.z, ry: +(c.ry + s * Math.PI / 2).toFixed(4), lado: s, pe: P(ponta - 0.7, v), fora: { x: +dx.toFixed(4), z: +dz.toFixed(4) } });
+    }
+  });
+  return l;
 }
 export const ARMAZEM_CAIS = {
   paredes: [[-2.9, -2.95, 2.9, -2.95], [-2.9, -2.95, -2.9, 1.3], [2.9, -2.95, 2.9, 1.3]], // fundo e os dois lados
@@ -4181,8 +4221,11 @@ export const chaoDaVila = (x, z) => (vilaEm(x, z)?.mundo || naBaseCla(x, z) ? Ma
 {
   const G = gradeDoMundo();
   MAPA_CLAREIRA.cais = LUGARES_MUNDO.filter((l) => l.tipo === 'porto').map((L) => { const c = caisDoPorto(L, G); return { ...c, loja: beiraDoCais(c) }; }); // loja: o mercador (o armazém fica atrás dele)
+  // o cais em T (CAIS_PENTE): as partes novas entram como cais a mais, depois dos cais dos portos (com de = o cais)
+  if (ATRACA.pente) MAPA_CLAREIRA.cais.push(...MAPA_CLAREIRA.cais.flatMap((c) => partesDoPente(c)));
   // o armazém do mercador de cada cais: paredes de fundo e dos lados e o balcão viram círculos sólidos
   for (const c of MAPA_CLAREIRA.cais) {
+    if (!c.loja) continue; // as partes do píer em pente não têm armazém
     const L = c.loja, sn = Math.sin(L.ry), cs = Math.cos(L.ry), y0 = alturaMundo(G, L.x, L.z);
     const linha = ([ax, az, bx, bz], r, alto) => {
       const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.65));
@@ -6061,13 +6104,13 @@ export const PACK_TIME = {
   perto: { carrinho: 2.2, mercante: 6, palete: 1.6, chao: 1.8, mercador: 3.5 },
   paleteRaio: 80, // m do dono: paletes do clã que contam
   chaoRaio: 15, // m do dono: packs soltos no chão que contam
-  mercadorRaio: 40, // m do dono: o mercador da entrega
+  mercadorRaio: 60, // m do dono (ou do recruta): o mercador da entrega (16/12, cais em T: da ponta do 1º e do 5º dente até o mercador na raiz são ~55 m)
   trecho: 90, // s pra chegar num trecho; não chegou, para (preso)
   dura: 1800, // s que a ordem vale no máximo
   reserva: 30, // s que um pack fica separado pra um bot (dois bots não vão no mesmo)
   // mercante solto (fora do lugar de atracar do cais): sem prancha os recrutas não sobem com o pack (André 2026-12-07)
-  atracar: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
-  atracarBot: 'Atraque o mercante no cais (botão Atracar perto da ponta do cais, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
+  atracar: 'Atraque o mercante numa vaga do cais (botão Atracar na frente da vaga, ou use o navio da mochila em cima do cais) pra eles carregarem pela prancha',
+  atracarBot: 'Atraque o mercante numa vaga do cais (botão Atracar na frente da vaga, ou use o navio da mochila em cima do cais) pra eu carregar pela prancha',
 };
 export const NPC_VIDA = {
   moradia: [

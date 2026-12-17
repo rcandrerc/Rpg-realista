@@ -25,7 +25,9 @@ const longe = (j) => por(j, RACAS.geada.casa.x, RACAS.geada.casa.z); // no Junca
 const merc = s.mapa.npcs.find((n) => n.funcao === 'pack' && n.id === 'm_couro');
 ok(s.zonaSeguraGuerra(merc.x + 7, merc.z) && !s.zonaSeguraGuerra(merc.x + 10, merc.z), 'mercador de pack: seguro a 7 m (cabe o carrinho), guerra a 10 m');
 const cais = s.mapa.cais[0];
-ok(s.zonaSeguraGuerra(cais.x + 20, cais.z) && !s.zonaSeguraGuerra(cais.x + 45, cais.z), 'cais de embarque: seguro a 20 m, guerra a 45 m');
+// (16/12, cais em T: a barra e os dentes também são cais e seguros; mede para o lado da terra, longe deles)
+const tx = -Math.sin(cais.ry), tz = -Math.cos(cais.ry);
+ok(s.zonaSeguraGuerra(cais.x + tx * 20, cais.z + tz * 20) && !s.zonaSeguraGuerra(cais.x + tx * 45, cais.z + tz * 45), 'cais de embarque: seguro a 20 m, guerra a 45 m');
 ok(s.zonaSeguraGuerra(-6, -2) && !s.zonaSeguraGuerra(-6, -10) && s.zonaSeguraGuerra(TOTENS.lista[2].x + 4, TOTENS.lista[2].z) && !s.zonaSeguraGuerra(TOTENS.lista[2].x + 8, TOTENS.lista[2].z), 'perto do totem da Clareira e de outro totem é seguro');
 // André 2026-11-22: vila não é mais zona segura; só o totem (25 m) e o terreno do próprio jogador
 { const T = TOTENS.lista.find((t) => t.id === 'rio_claro');

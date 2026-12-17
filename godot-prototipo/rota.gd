@@ -575,6 +575,9 @@ func _livre(p: Vector2, r: float) -> bool:
 	var L: Dictionary = m.terreno.no_lago(p.x, p.y)
 	if not L.is_empty() and float(L.fundo) > (0.25 if _carrinho else 0.5) and not m.terreno.na_ponte(p.x, p.y) and not m.terreno.na_cais(p.x, p.y):
 		return false
+	# píer em pente (André 2026-12-16): o carrinho não entra no cais; a rota dele dá a volta por terra
+	if _carrinho and m.terreno.na_cais(p.x, p.y, 0.9) and not (m.terreno.m.get("pente", {}) as Dictionary).is_empty():
+		return false
 	var perto_alvo := p.distance_squared_to(_alvo_livre) < 2.56
 	for k in mv.perto_obstaculos(p.x, p.y):
 		if perto_alvo and float(k.r) <= 0.31: # o próprio NPC (e quem está do lado dele)

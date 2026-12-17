@@ -604,6 +604,7 @@ export class Simulacao {
     if (testador) this.restaurarBase?.(j); // castelo e forja de volta no lugar (RESTAURAR_BASE, André 2026-12-01)
     if (testador && PRESENTE_TESTE.rastreio && j.prog.rgDado !== 1 && guardar(j.prog.mochila, { k: 'rastreio', n: GUERRA.radar.presente })) { j.prog.rgDado = 1; j.progSujo = true; } // Pó de rastreio de presente para testar (André 2026-11-22)
     if (robo) j.robo = true; // robô de testes (ferramentas/robo): não negocia, não compra terreno, não puxa o nível dos NPCs
+    this.arrumarNoCais?.(j); // cais em pente (André 2026-12-16): carrinho fora do píer, navio numa vaga livre
     this.nascerOndeSaiu(j);
     if (!robo) this.fecharMesPatente(j); // Patente de Guerra: prêmio do mês que fechou enquanto estava fora
     this.conferirTitulos(j, true); // conta de antes dos títulos: já ganha os que o progresso merece (sem faixa)
@@ -5287,6 +5288,18 @@ export class Simulacao {
     else j.y = Math.max(this.terreno.altura(x, z, 10), AGUA.nivel - AGUA.peito);
     j.progSujo = true;
   }
+  // barco batendo na barra do cais em T (16/12: a barra de 109 m paralela à praia fecha o mar entre ela e a areia): em vez de
+  // ficar raspando de frente no tablado, desliza ao longo dela até a ponta mais perto e contorna. Só na barra e sempre para a
+  // mesma ponta (pela posição, não pelo rumo): entre dois dentes ele não fica indo e voltando. Vale para quem o servidor anda
+  // (bots); o app do jogador tem a colisão dele.
+  contornarCais(j, dx, dz, vai) {
+    if ((j.veiculo !== 'barquinho' && j.veiculo !== 'navio') || j.caverna || j.corrida || !(fundoAgua(j.x, j.z) > 0)) return false; // só no mar de verdade
+    const m = Math.hypot(dx, dz); if (!m) return false;
+    const c = this.caisEm?.(j.x + dx / m * 2, j.z + dz / m * 2, 0.5); if (c?.parte !== 'barra') return false;
+    const ax = Math.cos(c.ry), az = -Math.sin(c.ry), lu = c.d >= c.w, ux = lu ? Math.sin(c.ry) : ax, uz = lu ? Math.cos(c.ry) : az; // o eixo comprido da barra
+    const sinal = (j.x - c.x) * ux + (j.z - c.z) * uz >= 0 ? 1 : -1;
+    return vai(j.x + ux * sinal * m, j.z + uz * sinal * m);
+  }
   // O herói anda por cima das pedras: degrau baixo sobe andando, pedra alta bloqueia (e aí dá para escalar)
   moverJogador(j, dx, dz) {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
@@ -5310,7 +5323,7 @@ export class Simulacao {
       return true;
     };
     const x0 = j.x, y0 = j.y, z0 = j.z, chao0 = j.chao;
-    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
+    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!this.contornarCais(j, dx, dz, vai) && !vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
     this.colidir(j);
     if (j.bot && foraDoMundo(j.x, j.z, j.y) && !foraDoMundo(x0, z0, y0)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão também não tira o bot da grade
     if (!dentro && j.prog && zonaFechadaEm(j.prog, j.x, j.z)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão para dentro da névoa

@@ -1090,6 +1090,8 @@ func _lugares_base() -> Array:
 			margens.append({"nome": str(lg.nome), "x": float(mg[0]), "z": float(mg[1])})
 	var cais: Array = []
 	for cs_ in m.mundo.get("cais", []):
+		if cs_.has("de"):
+			continue # as partes do píer em pente (praça, braços, ponta): o cais é um só
 		cais.append({"nome": str(cs_.get("nome", "Cais")), "x": float(cs_.x), "z": float(cs_.z)})
 	for pk in ["lambari", "tilapia", "traira", "sardinha", "robalo", "garoupa", "atum", "dourado"]:
 		if not onde.has(pk):
