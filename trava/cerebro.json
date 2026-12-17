@@ -2,10 +2,10 @@
   "versao": 1,
   "chavePublica": "MCowBQYDK2VwAyEAwiBG1Rb6Fya1nSP11hCgtX+eeKnj3XUuiZpuTcyf35A=",
   "sal": "a22e6c3bc61d4a09923ec30731025912",
-  "nota": "PR 1545 cais em T: PACK_TIME (mercadorRaio 60, textos do atracar) e caravanaLiderAmiga (vaga do carrinho fora do cais); André 16/12 23:47",
+  "nota": "André 2026-12-17: recruta entrega do mercante no cais em T (raio do mercador 80 m, confere mercador antes de pegar do porão, segue pelo tablado)",
   "arquivos": {
     "shared/regra-bot.js": "bfc4ac325d48241c551bea635c7809a5c59e33b1eb2fa5b50d5b11574e5fb489",
-    "shared/amiga.js": "6d2bbfcee13856a7e3b1d128399a847f36b6776ded8b7d0c376bfd643b179d0a",
+    "shared/amiga.js": "b465b384cd9f5fc6b8c269aec7f8a5b0f4f19cc2b596bbe4c75a969213c899c4",
     "shared/cerebro.js": "a7e0a9945bcaaf7f2026e945f1d93d34b254a931221aba36a2d50122527ee0b0",
     "shared/leilao-bots.js": "db0a6b2ebcaa6e0cf0bdbac44d626a91dc11271d2e486362eda9f91ce51def06",
     "shared/revanche.js": "07c28188f84d8f137300acf2cc1e6d6cafc995690bf4b16c40049cf2f3746686",
@@ -66,7 +66,7 @@
     "LIA": "cafa0a0cbe6f8e20e7ebd3057246e173982647ddeeae973e7bc6f5836aeeefd1"
   },
   "funcoes": {
-    "shared/dados.js > PACK_TIME": "616a5ccf344d76ec1fbf813a0c9bdff2dbe47dda0657e8561fb718fcc62054aa",
+    "shared/dados.js > PACK_TIME": "5bdf3837bb668735283210043ababecfbea40136c15d98a56297d1e5b345ef9f",
     "shared/dados.js > JANTAR": "2c37e650f93b6b8e70105905d74d0552ecd89bb08714c463340d3d9c4aa52be1",
     "shared/cla.js > fzRecruta": "b3dd163fc4e1ff78d3d9d281dfd23024f3fde7716bd0b416828271ad0b32e1a5",
     "shared/cla.js > fazendoRecruta": "4f3e4fe9bb775a9cfa7cacaef5408a2fca5050fb4fb0e321386bbec23b68e67c",
@@ -127,6 +127,6 @@
     "shared/base.js > soltarLoteBot": "408a81f110cef45e91db2933de52e47b8370e458967ae4ff15e62847cfdb2cf1",
     "server/index.js > entrarAmiga": "1edbae1fb5cb63845d14fcbece8fdd2dbe9f906e7ea0e2a93ee0cceaa039c7be"
   },
-  "assinatura": "rGyz6iiUyCCC6T/gYclM45lzM/qxW27nriWBaD4/l9655Tb+sOMeLhP5V29MtQtM7A7N8IPJEA/B6N9HLfBYDA==",
-  "assinaturaFuncoes": "4+PaHw+3+uCY8i5a+FmOSO8GqZ13V53SGxsUI2gnY+LskkUYsGkrmQ3o6L/crEhbWGXKlOlUuD6dFmoS2R7EBw=="
+  "assinatura": "u3FhWIyC6XwcqnAS/PWE0mx1srIV+khJAPoov0l2nDtnqUVVKi3Wk22JlxiWm8+h62jXJCJm5HKy4IqxLnmIAg==",
+  "assinaturaFuncoes": "tJcxcwqOQMiFtXdg+uarX+555obIYIaopUm3aVEA1jweV8fC0ooQ+2uSePczvqyJ2IcZcK8S3Yp0h4kz77JXAg=="
 }

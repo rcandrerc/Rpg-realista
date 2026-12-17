@@ -2216,7 +2216,19 @@ export const Amiga = {
     if (carro) return this.acompanharAmiga(j, dono, px, pz, dt);
     const dp = Math.hypot(px - j.x, pz - j.z);
     if (dp < 0.6 || (d < seguir + 0.8 && !dono.montado)) return this.pararAmiga(j);
-    this.irDireto(j, px, pz, dp > R.correr || !!dono.montado);
+    const pc = this.tabladoAmiga(j, px, pz); // no cais: pelo tablado (André 2026-12-17)
+    this.irDireto(j, pc ? pc.x : px, pc ? pc.z : pz, dp > R.correr || !!dono.montado);
+  },
+  // André 2026-12-17 ("o primeiro eles caíram na água"): seguindo o dono, em cima do cais (o dente do T) ia reto até ele e
+  // caía na água. Anda pelo tablado (rumoCais) quando o alvo é nesse cais ou na terra da raiz dele; dono no mar ou em
+  // outra terra: vai reto, como antes (nada até ele). O próximo ponto, ou null
+  tabladoAmiga(j, x, z) {
+    const cj = this.caisEm?.(j.x, j.z, 0.2); if (!cj) return null;
+    const porto = (k) => k.de || k.id, ca = this.caisEm(x, z, 0.4);
+    if (ca) return porto(ca) === porto(cj) ? this.rumoCais(j, x, z) : null;
+    const c = (this.mapa.cais || []).find((k) => k.id === porto(cj)); if (!c || fundoAgua(x, z) > 0.3) return null;
+    const rx = c.x - Math.sin(c.ry) * (c.d / 2 + 3), rz = c.z - Math.cos(c.ry) * (c.d / 2 + 3); // a terra da raiz
+    return terraId(rx, rz) === terraId(x, z) ? this.rumoCais(j, x, z) : null;
   },
   // ---------- cérebro por regras (André 2026-11-11: "eles agem muito robozão"; estilo bots do WoW) ----------
   // ---------- aprender com a morte (entrega 4, André 2026-11-11; sem IA) ----------
@@ -2710,7 +2722,10 @@ export const Amiga = {
     if (j.pesca) this.pararPesca(j, null);
     if (fundoAgua(j.x, j.z) > 0.3) j.montado = null;
     if (d < (this.regraAmiga('seguir') ?? this.AMIGA.time.seguir) + 0.8 && !nav) return this.pararAmiga(j), true;
-    return this.irDireto(j, dono.x, dono.z, true), true;
+    // André 2026-12-17 ("o primeiro eles caíram na água"): em cima do cais (o dente do T), ia reto até o dono na raiz e
+    // caía na água; anda pelo tablado (rumoCais) até sair dele. Dono no mar (nadando, de barco): vai reto, como antes
+    const pc = this.tabladoAmiga(j, dono.x, dono.z);
+    return this.irDireto(j, pc ? pc.x : dono.x, pc ? pc.z : dono.z, true), true;
   },
   // pediu o barquinho pelo chat: faz de verdade (com o material da mochila) ou diz o que falta; a fala é sempre o que
   // aconteceu no jogo (a IA dizia "já fiz" e "tô de barco" sem ter feito)
@@ -4492,6 +4507,9 @@ export const Amiga = {
     };
     const feito = () => { O.trecho = this.tempo + T.trecho; j.progSujo = true; dono.progSujo = true; this.avisarProg?.(dono); };
     if (!p.pack) { // ---- vai pegar na origem
+      // André 2026-12-17 ("quando eu mandei ele tirar o pack do mercante e entregar, eles ficaram bugados lá"): sem mercador
+      // ao alcance, pegava do porão e parava com o pack nas costas ("Sem mercador de pack perto de você"). Confere antes
+      if (O.pra === 'mercador' && !this.mercadorDaOrdem(dono, j)) return fim(O.n ? `Pronto: levou ${O.n} pack(s)` : 'Sem mercador de pack perto de você');
       // reserva de vaga (André 2026-12-02: "o time todo enche o carrinho... um pega, o outro coloca e sobra pack nas costas"):
       // só começa a pegar com vaga livre no destino = lugares ocupados + packs a caminho (ou reservados) dos outros recrutas
       if (O.pra === 'carrinho' || O.pra === 'mercante') {
