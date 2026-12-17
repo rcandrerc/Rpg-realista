@@ -1381,6 +1381,55 @@
    "venda": 6,
    "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_patrulheiro": {
+   "nome": "Traje de patrulheiro",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_campones": {
+   "nome": "Traje de camponês",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_patrulheiro_baixo": {
+   "nome": "Calça de patrulheiro",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_campones_baixo": {
+   "nome": "Calça de camponês",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_patrulheiro_pe": {
+   "nome": "Bota de patrulheiro",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_campones_pe": {
+   "nome": "Bota de camponês",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_p_patrulheiro_acessorio": {
+   "nome": "Capuz de patrulheiro",
+   "lore": "acessorio",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (acessório), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "selo_raro": {
    "nome": "Selo Raro",
    "mat": true,
@@ -2767,6 +2816,55 @@
     "acessorio",
     [
      "ruiva",
+     "cabelo_m"
+    ]
+   ],
+   "patrulheiro": [
+    "Traje de patrulheiro",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "campones": [
+    "Traje de camponês",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_patrulheiro_baixo": [
+    "Calça de patrulheiro",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_campones_baixo": [
+    "Calça de camponês",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_patrulheiro_pe": [
+    "Bota de patrulheiro",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_campones_pe": [
+    "Bota de camponês",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "p_patrulheiro_acessorio": [
+    "Capuz de patrulheiro",
+    "acessorio",
+    [
      "cabelo_m"
     ]
    ]

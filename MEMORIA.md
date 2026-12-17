@@ -9,6 +9,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Missões (`MISSOES_LIGA`): diárias (Nv 11) e Guilda (Nv 30) ligadas; história, escolta e Aldo desligadas. Mudou dado que o app lê? Rode `node client/exportar-godot/mundo.mjs`.
 - Mundo: névoa aberta até o Nv 30 (`NEVOA_ABERTA`), regiões acima abrem por nível. Área inicial é zona segura (`ZONA_INICIAL`); ferro e cristal só nas minas PvP (`MINAS_PVP`).
 - Botão Destravar (17/12, `DESTRAVAR`): navio mercante/carrinho reaparece no lugar livre mais perto (até 10 m) com a carga; recarga 5 min, barra 5 s, sem combate.
+- Lore (roupa só de visual por cima da armadura, álbum que cai de drop): `LORE` em dados.js, `lore.gd`, peças em `godot-prototipo/lore/`. Rapaz: patrulheiro e camponês da Quaternius (`ferramentas/aparencia/lore-outfit.gd`); fotos com `lore-foto.gd`.
 - Arena PvP 5x5 (clã inteiro) e X1 duelo melhor de 3 na `ARENA_X1` (`PVP.modos`, 15/12).
 - Dungeons: 6, todas planas (sem parkour), cada uma é um mundo à parte (a superfície some); líder entra e o time vai junto; máx. 10 ondas.
 - Monstros: dano +32%/nível (base 1,8x, golpe máx. 30% da vida), vida +16%/nível. Não mexer nas skills.
@@ -22,8 +23,7 @@ Repo público: nunca pôr senha, chave ou endereço de servidor aqui.
 - Visual novo: foto no jogo e OK antes; animação: vídeo antes. Mapa: carta branca (08/12).
 - Nada some: remoção só com pedido dele e etiqueta "remoção aprovada" (ver `CLAUDE.md`).
 - O irmão do André também mexe no repo: mudança dele é intencional, não "consertar" sem OK.
-- Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar".
-- Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
+- Avisar atualização pela versão do app ("app 5001"), não só pelo PR. Sempre "merge", nunca "mesclar". Asset só livre para uso comercial, do repo de fontes; nunca VRoid AvatarSample A/B/C.
 ## Fluxo
 - Agentes por cargo: `agentes/` + regra no topo do `CLAUDE.md`.
 - Todo merge: parte da main mais recente, PR, verificações verdes (inclui "Trava do cérebro"), `nada-some.mjs` e `conferir.mjs` à mão. Merge publica cliente e servidor juntos.
