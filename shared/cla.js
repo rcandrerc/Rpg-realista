@@ -464,7 +464,7 @@ export const Cla = {
       return this.avisarProg(j);
     }
     if (m.acao === 'melhorar') {
-      const r = this.subirCla({ nv: c.nv || 1, nvLider: j.prog.nivel | 0, raca: this.racaDe(j), ouro: c.cofre, fontes: [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean) });
+      const r = this.subirCla({ nv: c.nv || 1, nvLider: j.prog.nivel | 0, raca: this.racaDe(j), ouro: c.cofre, fontes: [this.bauDoCla({ conta: j.conta })?.itens, j.prog.mochila].filter(Boolean), base: this.baseDe?.(j) });
       if (r.falta) return aviso(r.falta);
       c.cofre -= r.N.ouro; r.tirar();
       const B = this.bauDoCla({ conta: j.conta }); if (B) this.mexeuBau(B);
@@ -472,9 +472,11 @@ export const Cla = {
       this.logCla(c, `Clã subiu para o Nv ${c.nv}`, -r.N.ouro);
       { const v = vagasCla(c.nv); aviso(v === 1 ? `Clã ${c.n} agora é Nv ${c.nv}: ${v} vaga!` : `Clã ${c.n} agora é Nv ${c.nv}: ${v} vagas!`); } // vagas = nível - 1 (André 2026-12-03)
       this.baseDoClaMudou(j); // a base cresce junto (shared/base.js)
+      this.eraSubiu?.(this.baseDe?.(j)); // a cidade passa para a Era nova (shared/cidade.js)
       this.historia?.(j, 'cla_nivel', { v: c.nv }); // Ato do Clã: "Um clã que cresce"
       return this.avisarProg(j);
     }
+    if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
     if (m.acao === 'base') return this.fundarBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // funda a base do clã onde o líder está (shared/base.js)
     if (m.acao === 'mudarBase') return this.moverBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // realocar (shared/base.js)
     if (m.acao === 'baseVer') return this.verLugarBase(j, m.x != null ? { x: m.x, z: m.z, mudar: !!m.mudar } : null); // a prévia da base (André 2026-11-22: "pode escolher exatamente onde")
@@ -500,8 +502,10 @@ export const Cla = {
   },
   bonusCla(j) { return CLA.bonusPorNivel[Math.max(0, Math.min(CLA.bonusPorNivel.length - 1, this.nivelClaDe(j) | 0))] || 0; },
   // confere o próximo nível: { N, falta: texto | null, tirar(): tira os materiais e as almas das fontes }
-  subirCla({ nv, nvLider, raca, ouro, fontes }) {
+  // base: a cidade do clã (shared/cidade.js), que precisa estar cheia e estável para a próxima Era (André 2026-12-17)
+  subirCla({ nv, nvLider, raca, ouro, fontes, base }) {
     const N = CLA.niveis[nv + 1]; if (!N) return { falta: 'O clã já está no nível máximo' };
+    { const f = base && this.faltaEraCidade?.(base); if (f) return { N, falta: f }; }
     const alma = almaDe(raca), precisa = { ...N.mat, ...(N.alma ? { [alma]: N.alma } : {}) }, tem = (k) => fontes.reduce((s, f) => s + contar(f, k), 0);
     const falta = [];
     if (nvLider < N.lider) falta.push(`líder Nv ${N.lider}`);
@@ -2258,8 +2262,8 @@ export const Cla = {
         this.fundirBauNpc(E, C);
         // o ouro da subida: o fundo do clã (metade do ouro novo do líder, repartirOuroLider) e o que o cofre tem acima da reserva
         const sobraCofre = Math.max(0, (E.cofre | 0) - this.alvoCofreNpc(C, E));
-        const r = this.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + sobraCofre, fontes: [E.bau || [], L.prog.mochila] }); // e a mochila do líder, como no clã do jogador (André 2026-11-23)
-        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true;
+        const r = this.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + sobraCofre, fontes: [E.bau || [], L.prog.mochila], base: this.baseDoClaNpc?.(C) }); // e a mochila do líder, como no clã do jogador (André 2026-11-23)
+        if (!r.falta) { const doFundo = Math.min(E.fundo | 0, r.N.ouro); E.fundo = (E.fundo | 0) - doFundo; E.cofre = (E.cofre | 0) - (r.N.ouro - doFundo); r.tirar(); E.nv = r.N.nv; mudou = true; this.eraSubiu?.(this.baseDoClaNpc?.(C));
           for (const o of this.jogadores.values()) if (!o.bot) this.evento({ t: 'aviso', para: o.id, texto: `${C.n} subiu para o Nv ${E.nv}` }); }
       }
       // Baú do Clã quase cheio: melhora com o mesmo custo do jogador (BAU_CLA, André 2026-11-27)

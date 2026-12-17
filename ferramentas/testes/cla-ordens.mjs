@@ -124,7 +124,18 @@ ok(true, 'simulação roda com o líder comandando');
   const pilhas = (k, n) => { for (let r = n; r > 0; r -= IT[k].pilha) guardarQueCabe(L4.prog.mochila, { k, n: Math.min(r, IT[k].pilha) }); }; // pilhas de verdade: o pedido novo passa da pilha
   for (const [k, n] of Object.entries(N.mat)) pilhas(k, n);
   pilhas(almaDe('geada'), N.alma);
-  const nvC = E4.nv; E4.prox = Date.now() + 9e9; s4.passoClasNpc();
+  const nvC = E4.nv; E4.prox = Date.now() + 9e9;
+  // a cidade do clã (André 2026-12-17, shared/cidade.js): sem a cidade cheia e firme a Era não sobe, nem com o material
+  const B4 = s4.baseDoClaNpc(G);
+  if (B4) {
+    const { CIDADE } = await import('../../shared/dados.js');
+    const Cd = s4.cidadeDe(B4); Cd.mor = 1; s4.passoClasNpc();
+    ok(E4.nv === nvC, `cidade vazia: o clã bot não sobe (${s4.faltaEraCidade(B4)})`);
+    const S = CIDADE.eras[Math.min(5, E4.nv)].subir; Cd.mor = S.moradores; Cd.ale = 100; Cd.firme = Date.now() - 30 * 86400e3;
+    for (const k of CIDADE.comidas) Cd.arm[k] = 50;
+    if (/zona segura/.test(s4.faltaEraCidade(B4) || '')) { B4.x = 760; B4.z = 100; }
+  }
+  s4.passoClasNpc();
   ok(E4.nv === nvC + 1, `com o material na mochila do líder o clã sobe (Nv ${nvC} -> ${E4.nv})`);
   E4.prox = Date.now() - 1; s4.passoClasNpc();
   { const { vagasClaNpc } = await import('../../shared/dados.js'), v = vagasClaNpc(G, E4.nv, E4); // André 2026-12-03: vagas = Nv - 1, os fixos contam

@@ -1,0 +1,172 @@
+// Cidade do clã (André 2026-12-17): a base do clã vira uma cidade com moradores que comem, se aquecem, trabalham e enchem
+// o armazém. Parte 1: só o servidor (números em CIDADE, shared/dados.js). A Era é o nível do clã (B.nv); aqui ficam as
+// necessidades, o crescimento, a produção, a especialização e o que falta para a próxima Era. Vale igual para a cidade
+// do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
+// Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
+// mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
+import { CIDADE, naZonaInicial } from './dados.js';
+import { terraEm } from './mundo.js';
+import { gradeDoMundo } from './relevo.js';
+
+const HORA = 3600e3, DIA = 24 * HORA;
+const num = (v, min, max, d = 0) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, +v)) : d);
+const r2 = (v) => Math.round(v * 1000) / 1000;
+
+// a Era (1 a 5) da cidade da base B
+export const eraCidade = (B) => Math.max(1, Math.min(CIDADE.eras.length - 1, B?.nv | 0 || 1));
+export const tetoCidade = (B) => CIDADE.eras[eraCidade(B)].teto;
+// pontos de especialização que a Era dá (somados desde a 1)
+export const pontosEra = (era) => CIDADE.especializacao.pontos.slice(0, era + 1).reduce((s, n) => s + n, 0);
+
+// a zona da cidade: 'segura' (zona do começo), 'ilha' (Ilha do Meio e Aurora) ou 'pvp' (Vael fora da zona segura)
+export function zonaCidade(x, z) {
+  if (naZonaInicial(x, z)) return 'segura';
+  const G = gradeDoMundo(), t = G ? terraEm(G, x, z) : null;
+  return t && t.id !== 'vael' ? 'ilha' : 'pvp';
+}
+
+// o que fica salvo de uma cidade (carregarBases em shared/base.js chama isto; o resto se refaz)
+export function lerCidade(c) {
+  if (!c || typeof c !== 'object') return null;
+  const arm = {};
+  for (const k of [...CIDADE.comidas, ...CIDADE.recursos.filter((r) => r !== 'comida'), 'lenha']) { const v = num(c.arm?.[k], 0, 1e6); if (v) arm[k] = r2(v); }
+  const esp = {};
+  for (const k of CIDADE.recursos) { const v = num(c.esp?.[k], 0, CIDADE.especializacao.max) | 0; if (v) esp[k] = v; }
+  return { mor: num(c.mor, 0, 1000, CIDADE.inicio) | 0, ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
+    cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
+}
+
+// uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
+export function horaCidade(C, era, zona) {
+  const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, cap = CIDADE.armazem * era, mor = C.mor;
+  const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
+  // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
+  const precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
+  let fator = 1 + (CIDADE.zonas[zona] || 0);
+  if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
+  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp[r] || 0))) / 24; // por hora
+  let livres = mor * CIDADE.trabalha;
+  const nComida = Math.min(livres, comidaTotal() < precisaComida * CIDADE.folgaDias ? (precisaComida * 1.5) / (porTrab('comida') * 24) : precisaComida / (porTrab('comida') * 24));
+  livres -= nComida;
+  const nLenha = Math.min(livres, (C.arm.lenha || 0) < precisaLenha * CIDADE.folgaDias ? (precisaLenha * 1.5) / (porTrab('madeira') * 24) : precisaLenha / (porTrab('madeira') * 24));
+  livres -= nLenha;
+  const guardar = (k, v) => { C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + v)); };
+  // a comida sai repartida nos tipos (variedade): vai para o tipo que tem menos
+  { const passo = (nComida * porTrab('comida')) / 3; for (let i = 0; i < 3; i++) guardar([...CIDADE.comidas].sort((a, b) => (C.arm[a] || 0) - (C.arm[b] || 0))[0], passo); }
+  guardar('lenha', nLenha * porTrab('madeira'));
+  // o resto: pelos pontos (+1 de peso por recurso, para quem não pôs ponto nenhum dividir igual); comida extra também
+  const outros = CIDADE.recursos.filter((r) => r !== 'comida'), peso = (r) => 1 + (C.esp[r] || 0) * 2, soma = outros.reduce((s, r) => s + peso(r), 0);
+  for (const r of outros) guardar(r, (livres * peso(r)) / soma * porTrab(r));
+  // --- consumo
+  let falta = precisaComida / 24;
+  const comer = (k, q) => { q = Math.min(q, C.arm[k] || 0); C.arm[k] = (C.arm[k] || 0) - q; falta -= q; };
+  const parte = falta / CIDADE.comidas.length;
+  for (const k of CIDADE.comidas) comer(k, parte); // um pouco de cada tipo
+  for (const k of CIDADE.comidas) if (falta > 1e-9) comer(k, falta); // o que faltou, de onde tiver
+  for (const k of CIDADE.comidas) C.arm[k] = r2(C.arm[k] || 0);
+  const comeu = falta <= 1e-6;
+  const lenhaH = precisaLenha / 24, frio = (C.arm.lenha || 0) < lenhaH;
+  C.arm.lenha = r2(Math.max(0, (C.arm.lenha || 0) - lenhaH));
+  for (const k of Object.keys(C.arm)) if (!C.arm[k]) delete C.arm[k];
+  // --- alegria: vai até o alvo aos poucos
+  const tipos = CIDADE.comidas.filter((k) => (C.arm[k] || 0) >= 1).length;
+  let alvo = A.base;
+  if (comidaTotal() >= precisaComida * 2) alvo += A.guardada;
+  if (tipos >= 3) alvo += A.variedade; else if (tipos <= 1) alvo += A.umTipo;
+  if (frio) alvo += A.frio;
+  if (!comeu) alvo += A.fome;
+  alvo = Math.max(0, Math.min(100, alvo));
+  C.ale = r2(C.ale < alvo ? Math.min(alvo, C.ale + A.passoH) : Math.max(alvo, C.ale - A.passoH));
+  // --- moradores: fome, gente indo embora, crescimento
+  let antes = C.mor;
+  C.fome = comeu ? 0 : C.fome + 1;
+  if (C.fome > CIDADE.fomeH) C.mor = Math.max(0, C.mor - 1);
+  if (C.ale < A.foge) { C.foge += 1; if (C.foge >= A.fogeH) { C.foge = 0; C.mor = Math.max(0, C.mor - 1); } } else C.foge = 0;
+  if (comeu && !frio && C.ale >= A.ruim && C.mor < teto) {
+    C.cresce += C.ale >= A.boa ? 2 / CIDADE.crescerH : 1 / CIDADE.crescerH;
+    if (C.cresce >= 1) { C.cresce = 0; C.mor++; }
+  } else C.cresce = 0;
+  if (C.mor > teto) C.mor = teto; // a Era caiu (não acontece hoje) ou o teto mudou
+  return C.mor !== antes;
+}
+
+export const Cidade = {
+  // a cidade da base B (cria na hora para a base antiga: Clã Nv X vira Era X, começa com o teto da Era anterior)
+  cidadeDe(B) {
+    if (!B) return null;
+    if (!B.cidade) {
+      const era = eraCidade(B);
+      B.cidade = lerCidade({ mor: era > 1 ? CIDADE.eras[era - 1].teto : CIDADE.inicio, arm: { peixe: 5, grao: 5, carne: 5, lenha: 5 } });
+    }
+    return B.cidade;
+  },
+  // o líder entrou agora? (a base do clã bot nunca dorme: o líder bot está sempre no mundo)
+  donoCidadeOn(B) {
+    if (B.k[0] === 'n') return true;
+    for (const j of this.jogadores.values()) if (!j.bot && j.conta === B.dono) return true;
+    return false;
+  },
+  // de minuto em minuto (o passo do clã em simulacao.js): as horas que passaram, até CIDADE.offlineH depois do líder sair
+  passoCidades(agora = Date.now()) {
+    let salvar = false;
+    for (const B of Object.values(this.basesCla || {})) {
+      const C = this.cidadeDe(B);
+      if (this.donoCidadeOn(B)) C.on = agora;
+      const ate = Math.min(agora, C.on + CIDADE.offlineH * HORA);
+      if (ate - C.t < HORA) { if (ate < C.t) C.t = ate; continue; } // de hora em hora; dormindo: o relógio para
+      const era = eraCidade(B), zona = zonaCidade(B.x, B.z);
+      let n = Math.floor((ate - C.t) / HORA);
+      if (n > CIDADE.offlineH) { C.t = ate - CIDADE.offlineH * HORA; n = CIDADE.offlineH; } // servidor parado muito tempo: só as últimas 48 h
+      for (let i = 0; i < n; i++) {
+        horaCidade(C, era, zona); C.t += HORA;
+        this.firmezaCidade(B, C.t);
+      }
+      salvar = true;
+    }
+    if (salvar) this.salvarBases?.();
+  },
+  // desde quando a cidade está cheia e feliz o bastante para a próxima Era (C.firme = 0: ainda não)
+  firmezaCidade(B, quando) {
+    const C = B.cidade, S = CIDADE.eras[eraCidade(B)].subir; if (!S) { C.firme = 0; return; }
+    const ok = C.mor >= S.moradores && C.ale >= S.alegria;
+    if (!ok) C.firme = 0; else if (!C.firme) C.firme = quando;
+  },
+  // o que falta na cidade para a Era seguinte (null: nada; o resto do custo é o de hoje, em subirCla)
+  faltaEraCidade(B, agora = Date.now()) {
+    if (!B) return null;
+    const C = this.cidadeDe(B), era = eraCidade(B), S = CIDADE.eras[era].subir; if (!S) return null;
+    if (era >= CIDADE.seguraAteEra && zonaCidade(B.x, B.z) === 'segura') return `Na zona segura a cidade só chega até ${CIDADE.eras[CIDADE.seguraAteEra].nome}: mude a cidade para uma zona de risco para crescer`;
+    const falta = [];
+    if (C.mor < S.moradores) falta.push(`${S.moradores - C.mor} moradores`);
+    if (C.ale < S.alegria) falta.push(`alegria ${S.alegria}`);
+    if (S.comidas && CIDADE.comidas.filter((k) => (C.arm[k] || 0) >= 1).length < S.comidas) falta.push(`${S.comidas} tipos de comida no celeiro`);
+    if (!falta.length) { const d = C.firme ? (agora - C.firme) / DIA : 0; if (d < S.dias) falta.push(`a cidade cheia e feliz por mais ${Math.ceil((S.dias - d) * 24)} h`); }
+    return falta.length ? `Para a Era ${CIDADE.eras[era + 1].nome} falta: ${falta.join(', ')}` : null;
+  },
+  // subiu de Era: a firmeza recomeça para a próxima
+  eraSubiu(B) { if (B?.cidade) B.cidade.firme = 0; },
+  // especialização: +1 ponto num recurso (acao 'cidadeEsp', { r }) ou trocar tudo ({ zerar: true }, ouro do cofre)
+  especializarCidade(B, m, cofre, aviso) {
+    const C = this.cidadeDe(B), E = CIDADE.especializacao; if (!C) return aviso('O clã ainda não tem cidade');
+    if (m.zerar) {
+      if (C.troca && Date.now() - C.troca < E.trocaDias * DIA) return aviso(`Só dá para trocar a especialização de novo em ${Math.ceil((C.troca + E.trocaDias * DIA - Date.now()) / HORA)} h`);
+      if (!Object.keys(C.esp).length) return aviso('Nenhum ponto para trocar');
+      if (!cofre.pagar(E.trocaOuro)) return aviso(`Trocar a especialização custa ${E.trocaOuro} de ouro do cofre`);
+      C.esp = {}; C.troca = Date.now(); this.salvarBases?.();
+      return aviso('Pontos devolvidos: escolha de novo');
+    }
+    const r = m.r; if (!CIDADE.recursos.includes(r)) return;
+    const usados = Object.values(C.esp).reduce((s, n) => s + n, 0), tem = pontosEra(eraCidade(B));
+    if (usados >= tem) return aviso('Sem pontos: a próxima Era dá mais');
+    if ((C.esp[r] || 0) >= E.max) return aviso('Esse recurso já está no máximo');
+    C.esp[r] = (C.esp[r] || 0) + 1; this.salvarBases?.();
+    aviso(`${r[0].toUpperCase() + r.slice(1)} +${Math.round(C.esp[r] * E.porPonto * 100)}%`);
+  },
+  // o que o app recebe da cidade (na baseInfoDe)
+  cidadeInfo(B) {
+    if (!B) return null;
+    const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z);
+    return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
+      pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, falta: this.faltaEraCidade(B) || '' };
+  },
+};
