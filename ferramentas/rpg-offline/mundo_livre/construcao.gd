@@ -4158,7 +4158,7 @@ func abrir_craft(lado := 3) -> void:
 		b.add_theme_stylebox_override("hover", _caixa(fundo_b.lightened(0.08), borda, 3 if escolhida else 2))
 		b.add_theme_stylebox_override("pressed", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
 		var ic := TextureRect.new()
-		ic.texture = tex(String(r.id))
+		ic.texture = craft.textura(r)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.position = Vector2(6, 5)
@@ -4225,7 +4225,7 @@ func abrir_craft(lado := 3) -> void:
 	res.size = Vector2(124, 124)
 	p.add_child(res)
 	var tr := TextureRect.new()
-	tr.texture = tex(String(sel.id))
+	tr.texture = craft.textura(sel)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.position = Vector2(12, 10)
@@ -4255,7 +4255,7 @@ func abrir_craft(lado := 3) -> void:
 			jogo._particulas(jogo.heroi.position + Vector3(0, 1.2, 0), Color(1, 0.85, 0.45), 10, 1.8, 0.4, 0.1)
 		abrir_craft(lado))
 	p.add_child(bf)
-	if not sel.has("ferr"):
+	if not sel.has("ferr") and not sel.has("armadura"):
 		var bt := _botao("Fazer tudo", Vector2(170, 56))
 		bt.position = Vector2(gx + 172, y_b + 34)
 		bt.disabled = mot != ""

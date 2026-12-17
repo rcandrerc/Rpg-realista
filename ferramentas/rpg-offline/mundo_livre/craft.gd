@@ -32,7 +32,21 @@ static func receitas() -> Array:
 		var barra: String = DL.FERR_NIVEIS[nv][1]
 		for f in ["picareta", "machado", "pa"]:
 			l.append({"id": f, "nome": "%s %s" % [FERR_NOME[f], TIER_NOME[nv]], "q": 1, "forma": FORMA_FERR[f], "chaves": {"X": barra, "G": "graveto"}, "ferr": f, "nivel": nv})
+	# armaduras com o desenho do Minecraft; o metal dá a raridade (cobre incomum ... ouro lendário)
+	for nv in range(1, DL.FERR_NIVEIS.size()):
+		var barra2: String = DL.FERR_NIVEIS[nv][1]
+		for b in ["elmo", "peito", "calca", "botas"]:
+			l.append({"id": b, "chave": "%s_%d" % [b, nv], "nome": "%s %s" % [ARM_NOME[b], TIER_NOME[nv]], "q": 1, "forma": FORMA_ARM[b], "chaves": {"X": barra2}, "armadura": b, "rar": nv, "nivel": nv, "nv": int(ARM_NV[nv])})
 	return l
+
+const ARM_NOME := {"elmo": "Elmo", "peito": "Peitoral", "calca": "Calça", "botas": "Botas"}
+const FORMA_ARM := {
+	"elmo": ["XXX", "X.X"],
+	"peito": ["X.X", "XXX", "XXX"],
+	"calca": ["XXX", "X.X", "X.X"],
+	"botas": ["X.X", "X.X"],
+}
+const ARM_NV := [0, 4, 8, 14, 20] # nível do herói para fazer armadura de cobre, ferro, prata, ouro
 
 # quanto de cada item a receita pede
 static func pede(r: Dictionary) -> Dictionary:
@@ -70,6 +84,8 @@ func nome(id: String) -> String:
 func motivo(r: Dictionary) -> String:
 	if int(r.get("nv", 1)) > int(E.s.nivel):
 		return "Abre no nível %d" % int(r.nv)
+	if r.has("armadura") and E.s.mochila.size() >= E.MOCHILA_MAX:
+		return "Mochila cheia"
 	if r.has("ferr"):
 		var tem := int(c.ferr_nivel.get(r.ferr, 0))
 		if tem >= int(r.nivel):
@@ -78,7 +94,8 @@ func motivo(r: Dictionary) -> String:
 	var p := pede(r)
 	for id in p:
 		if qtd(id) < int(p[id]):
-			falta.append("%d %s" % [int(p[id]) - qtd(id), nome(id).to_lower()])
+			var n_f: int = int(p[id]) - qtd(id)
+			falta.append("%d %s" % [n_f, _plural(nome(id).to_lower()) if n_f > 1 else nome(id).to_lower()])
 	if not falta.is_empty():
 		return "Falta " + ", ".join(falta)
 	return ""
@@ -98,7 +115,14 @@ func fazer(r: Dictionary, n := 1) -> int:
 				c.inv[id] = int(c.inv.get(id, 0)) - int(p[id])
 			else:
 				E.gastar({id: int(p[id])})
-		if r.has("ferr"):
+		if r.has("armadura"):
+			var it: Dictionary = E.gerar_equip(String(r.armadura), mini(int(E.s.nivel), int(load("res://dados.gd").NIVEL_MAX)), int(r.rar))
+			it.nome = String(r.nome)
+			if not E.dar_equip(it):
+				break
+			E.aviso("Fez %s (vai para a Mochila: vista no Herói)" % r.nome, Color(1, 0.85, 0.45))
+			c._contar("armaduras")
+		elif r.has("ferr"):
 			c.ferr_nivel[r.ferr] = int(r.nivel)
 			c._contar("ferramentas")
 			E.aviso("Fez %s" % r.nome, Color(1, 0.85, 0.45))
@@ -108,10 +132,30 @@ func fazer(r: Dictionary, n := 1) -> int:
 		else:
 			E.dar_item(r.id, int(r.q)) # pão e o que mais for item do jogo (vai para a Mochila)
 		feitas += 1
-		if r.has("ferr"):
+		if r.has("ferr") or r.has("armadura"):
 			break
 	if feitas > 0:
 		c._sujo = true
 		c._contar("crafts", feitas)
-		c.jogo.som("forja" if r.has("ferr") else "passo_madeira0", 1.2)
+		c.jogo.som("forja" if r.has("ferr") or r.has("armadura") else "passo_madeira0", 1.2)
 	return feitas
+
+
+# figurinha da receita (armadura usa a mesma do Herói naquela raridade)
+func textura(r: Dictionary) -> Texture2D:
+	if r.has("armadura"):
+		var ic: Array = E.icone_item({"eq": true, "base": r.armadura, "rar": int(r.rar)})
+		if not ic.is_empty() and ic[0] is Texture2D:
+			return ic[0]
+	return c.tex(String(r.id))
+
+
+# "barra de ferro" -> "barras de ferro", "carvão" -> "carvões"
+static func _plural(t: String) -> String:
+	var p := t.split(" ", true, 1)
+	var w: String = p[0]
+	if w.ends_with("ão"):
+		w = w.left(w.length() - 2) + "ões"
+	elif not w.ends_with("s"):
+		w += "s"
+	return w + (" " + p[1] if p.size() > 1 else "")

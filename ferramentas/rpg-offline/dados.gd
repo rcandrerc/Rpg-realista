@@ -71,10 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
-	["Novidades de 17 de dezembro (15): trigo, pão e picaretas", [
+	["Novidades de 17 de dezembro (15): trigo, pão, picaretas e armaduras", [
 		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",
 		"Colher dá 3 trigos e devolve sementes. Na Bancada, 3 trigos em fila viram Pão, que mata bem a fome.",
 		"Como no Minecraft, minério melhor pede picareta melhor: ferro com a de cobre; prata, ouro e ametista com a de ferro. Com picareta fraca o minério se perde.",
+		"Armaduras na Bancada com o desenho do Minecraft: elmo, peitoral, calça e botas só de barras. Cobre sai incomum, ferro raro, prata épico e ouro lendário, no seu nível.",
 	]],
 	["Novidades de 17 de dezembro (14): carvão e lã", [
 		"Pintas pretas na pedra são Carvão, o minério mais comum, como no Minecraft. Quebre com a picareta: vai direto para a mochila e serve de combustível e para tochas.",
