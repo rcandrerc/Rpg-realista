@@ -1438,6 +1438,8 @@ func abrir() -> void:
 		toques = {}
 		ignorar = {}
 		layer = 14
+		if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+			m.tela_unica.mudou_camada()
 		m.hud.bloqueado = true
 		m.hud.soltar_tudo()
 		dungeon_mapa.abrir()
@@ -1471,6 +1473,8 @@ func _abrir() -> void:
 	ignorar = {}
 	pinca = {}
 	layer = 14 # o mapa aberto cobre a HUD e o menu do topo (abaixo da conversa com NPC e do menu do personagem)
+	if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+		m.tela_unica.mudou_camada()
 	grande.visible = true
 	m.hud.bloqueado = true
 	m.hud.soltar_tudo()
@@ -1564,6 +1568,8 @@ func fechar() -> void:
 	pack_de = {}
 	escuro.color.a = 0.82
 	layer = 3
+	if m.tela_unica: # camada única: a ordem nova já neste quadro (tela_unica.gd mudou_camada)
+		m.tela_unica.mudou_camada()
 	grande.visible = false
 	m.hud.bloqueado = false
 	toques = {}
