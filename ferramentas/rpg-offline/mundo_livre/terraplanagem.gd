@@ -32,7 +32,16 @@ var _parou_avisado := false
 # marca ou desmarca um quadrado); os marcados ficam no chão até Salvar. Salvar volta ao Explorar e ela faz tudo, andando
 # e com o tempo de cada golpe. Limpar desmarca. Cada quadrado guarda a ação escolhida quando foi marcado.
 const PLANO_MAX := 400
-var marcados := {} # Vector2i -> "cavar"/"aplanar"/"aterrar"
+var marcados := {} # Vector2i -> altura final (int, absoluta): repetir a mesma marca dá o mesmo chão
+# Altura certa (André 2026-12-17: "editar o terreno com precisão... qualquer criança"): em vez de "mais um" ou
+# "menos um" a cada vez, o jogador escolhe a ALTURA FINAL com ▲▼ (0 = onde ela pisa) e vê antes o que muda:
+# vermelho cava até ali, verde enche até ali, azul já está certo. Corrigir uma ponta = marcar de novo na mesma altura.
+var altura := -1 # começa como o atalho Cavar
+var nivel_ref := -999
+var pegar := false # próximo toque copia a altura do quadrado tocado
+var desfazer: Array = [] # mudanças do último trabalho: [b, material antes (-1 = vazio), material depois, item]
+var _registro: Array = []
+var fim_t := -99.0
 var _ladrilhos: MultiMeshInstance3D
 var _plano_sujo := false
 var bloco := "terra" # o bloco que vai em cima ("aterrar" da Escavação é terra; na Construção é o bloco da barra)
@@ -78,11 +87,15 @@ func mudar_modo(m: String) -> void:
 		_obra_suja = true
 	_previa = []
 	_esconder_vultos()
+	pegar = false
+	if m == "" and c.jogo.cam_de_cima:
+		c.jogo.camera_de_cima(false)
 	match m:
 		"construcao":
 			E.aviso("Construção: o direcional move a câmera; toque ou arraste no chão para marcar blocos, pisos ou paredes e depois toque em Salvar", Color(0.8, 0.95, 1.0))
 		"escavacao":
-			E.aviso("Escavação: o direcional move a câmera; escolha Cavar, Aplanar ou Aterrar e arraste o dedo no chão para marcar a área", Color(0.8, 0.95, 1.0))
+			_nivel_dela()
+			E.aviso("Escavação: escolha a altura com ▲▼ (0 = onde ela pisa) e arraste o dedo no chão. Vermelho cava, verde enche", Color(0.8, 0.95, 1.0))
 		_:
 			E.aviso("Explorar: tocar no chão não cava nem põe nada", Color(0.8, 0.95, 1.0))
 
@@ -134,6 +147,8 @@ func arrasto(pos: Vector2, fase: int) -> void:
 			marcar(r)
 		return
 	_mostrar_caixa(_ret())
+	if modo == "escavacao":
+		_plano_sujo = true
 
 # um toque só, na Escavação: não cava (cavava "aleatório" quando o dedo só encostava); a área é sempre arrastada
 var _dica_toque := -9.0
@@ -143,10 +158,18 @@ func tocou(pos: Vector2) -> void:
 	if m.is_empty():
 		return
 	var col := coluna_em(m.pos)
-	if marcados.has(col):
+	if pegar:
+		pegar = false
+		_nivel_dela()
+		altura = topo(col.x, col.y) - nivel_ref
+		E.aviso("Altura copiada: %s. Agora marque onde quer igualar" % texto_altura(), Color(0.6, 0.9, 1.0))
+		c.jogo.som("clique", 1.5)
+		return
+	_nivel_dela()
+	if marcados.has(col) and int(marcados[col]) == alvo():
 		marcados.erase(col)
-	elif marcados.size() < PLANO_MAX:
-		marcados[col] = acao
+	elif marcados.size() < PLANO_MAX or marcados.has(col):
+		marcados[col] = alvo()
 	_plano_sujo = true
 	c.jogo.som("clique", 1.3)
 
@@ -156,6 +179,7 @@ func marcar(r: Rect2i) -> void:
 		E.aviso("Área grande demais: no máximo 12 x 12 quadrados de uma vez", Color(1, 0.75, 0.55))
 		c.jogo.som("erro")
 		return
+	_nivel_dela()
 	var novos := 0
 	for z in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
@@ -164,17 +188,18 @@ func marcar(r: Rect2i) -> void:
 				continue
 			if marcados.size() >= PLANO_MAX and not marcados.has(col):
 				break
-			if marcados.get(col, "") != acao:
+			if int(marcados.get(col, -999)) != alvo():
 				novos += 1
-			marcados[col] = acao
+			marcados[col] = alvo()
 	_plano_sujo = true
 	c.jogo.som("passo_grama0", 1.2)
 	if novos > 0 and E.relogio - _dica_toque > 6.0:
 		_dica_toque = E.relogio
-		E.aviso("%d marcado%s para %s. Marque mais ou toque em Salvar" % [novos, "" if novos == 1 else "s", _nome_acao().to_lower()], Color(0.6, 1.0, 0.6))
+		E.aviso("%d marcado%s na altura %s. Marque mais ou toque em Salvar" % [novos, "" if novos == 1 else "s", texto_altura()], Color(0.6, 1.0, 0.6))
 
 func limpar_plano() -> void:
 	marcados.clear()
+	nivel_ref = -999
 	_plano_sujo = true
 	plano_obra.clear()
 	_obra_suja = true
@@ -339,32 +364,27 @@ func mostrar_obra() -> void:
 func salvar_plano() -> void:
 	if marcados.is_empty():
 		return
-	var pe := coluna_em(c.jogo.heroi.position)
-	var base := maxi(topo(pe.x, pe.y), 1)
 	var nova: Array = []
 	var falta_terra := 0
 	for col in marcados:
 		var t := topo(col.x, col.y)
-		var alvo := t
-		match String(marcados[col]):
-			"cavar":
-				alvo = maxi(t - 1, 1)
-			"aterrar":
-				alvo = t + 1
-			"aplanar":
-				alvo = base
+		var alvo := clampi(int(marcados[col]), 1, c.terreno.LY - 3)
 		if alvo > t:
 			falta_terra += alvo - t
 		if alvo != t:
 			nova.append({"x": col.x, "z": col.y, "alvo": alvo})
 	marcados.clear()
+	nivel_ref = -999
 	_plano_sujo = true
 	if nova.is_empty():
-		E.aviso("Nada para fazer nos quadrados marcados", Color(1, 0.85, 0.6))
+		E.aviso("Nada para fazer: os quadrados marcados já estão nessa altura", Color(1, 0.85, 0.6))
 		return
 	if ativo():
 		parar("")
+	_fechar_registro()
 	modo = "" # volta ao Explorar: a câmera volta para ela e dá para vê-la trabalhar (mexer o direcional interrompe)
+	if c.jogo.cam_de_cima:
+		c.jogo.camera_de_cima(false)
 	menu_aberto = false
 	obra = false
 	bloco = "terra"
@@ -388,7 +408,7 @@ func mostrar_plano() -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		var pm := BoxMesh.new()
-		pm.size = Vector3(0.92, 0.08, 0.92)
+		pm.size = Vector3(0.92, 1.0, 0.92)
 		var mt := StandardMaterial3D.new()
 		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -401,15 +421,40 @@ func mostrar_plano() -> void:
 		_ladrilhos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		c.mapa.add_child(_ladrilhos)
 	var mm2: MultiMesh = _ladrilhos.multimesh
-	mm2.instance_count = marcados.size()
-	var i := 0
+	# o que já está marcado e, enquanto arrasta, o retângulo do dedo (mais forte)
+	var lista := {}
 	for col in marcados:
-		var cor: Color = {"cavar": Color(0.35, 1.0, 0.45, 0.5), "aplanar": Color(0.45, 0.95, 0.85, 0.5), "aterrar": Color(0.75, 1.0, 0.35, 0.5)}.get(String(marcados[col]), Color(0.35, 1.0, 0.45, 0.5))
-		var y := topo(col.x, col.y) + 0.56
-		mm2.set_instance_transform(i, Transform3D(Basis(), Vector3(col.x, y, col.y) + c.mapa.LIVRE_O))
-		mm2.set_instance_color(i, cor)
+		lista[col] = [int(marcados[col]), 0.42]
+	if modo == "escavacao" and _a != null and _b != null:
+		var r := _ret()
+		if r.size.x * r.size.y <= AREA_MAX:
+			for z in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					lista[Vector2i(x, z)] = [alvo(), 0.6]
+	mm2.instance_count = lista.size() * 2
+	var i := 0
+	for col in lista:
+		var t := topo(col.x, col.y)
+		var al: int = lista[col][0]
+		var forca: float = lista[col][1]
+		var cor := Color(0.4, 0.75, 1.0, forca) # já está nessa altura
+		var y0 := float(t) + 0.5
+		var y1 := float(al) + 0.5
+		if al < t:
+			cor = Color(1.0, 0.32, 0.25, forca) # cava até aqui
+		elif al > t:
+			cor = Color(0.35, 1.0, 0.4, forca) # enche até aqui
+		var alto := maxf(absf(y1 - y0), 0.08)
+		var meio := (y0 + y1) * 0.5 + (0.04 if al == t else 0.0)
+		# o volume que sai ou entra, fraquinho...
+		mm2.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(1, alto, 1)), Vector3(col.x, meio, col.y) + c.mapa.LIVRE_O))
+		mm2.set_instance_color(i, Color(cor.r, cor.g, cor.b, cor.a * 0.45))
 		i += 1
-	_ladrilhos.visible = not marcados.is_empty()
+		# ...e a tampa bem visível onde o chão vai ficar
+		mm2.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(0.96, 0.06, 0.96)), Vector3(col.x, y1 + 0.04, col.y) + c.mapa.LIVRE_O))
+		mm2.set_instance_color(i, Color(cor.r, cor.g, cor.b, minf(cor.a + 0.25, 0.9)))
+		i += 1
+	_ladrilhos.visible = not lista.is_empty()
 
 func texto_plano() -> String:
 	if modo == "construcao":
@@ -443,7 +488,7 @@ func _mostrar_caixa(r: Rect2i) -> void:
 	var meio := Vector3(r.position.x + r.size.x * 0.5 - 0.5, topo_max + 0.6, r.position.y + r.size.y * 0.5 - 0.5)
 	caixa.global_position = meio + c.mapa.LIVRE_O
 	var cor := Color(0.3, 1.0, 0.4, 0.45) # verde enquanto arrasta (André 2026-12-17)
-	var o_que := "marcar para " + _nome_acao().to_lower()
+	var o_que := "marcar na altura " + texto_altura()
 	if modo == "construcao":
 		cor = Color(0.45, 1.0, 0.5, 0.4)
 		var it: String = c.item_do_slot(c.slot).substr(6)
@@ -451,7 +496,7 @@ func _mostrar_caixa(r: Rect2i) -> void:
 		if n > int(c.inv.get(it, 0)):
 			cor = Color(1.0, 0.85, 0.3, 0.4)
 	(caixa.material_override as StandardMaterial3D).albedo_color = cor if n <= AREA_MAX else Color(1, 0.3, 0.3, 0.4)
-	caixa.visible = true
+	caixa.visible = modo != "escavacao" or n > AREA_MAX
 	texto_area = ("%d x %d · solte para %s" % [r.size.x, r.size.y, o_que]) if n <= AREA_MAX else "Área grande demais (até 12 x 12)"
 
 func _esconder_caixa() -> void:
@@ -807,6 +852,7 @@ func passo(_dt: float) -> void:
 				c.jogo.som("moedas", 1.3)
 			fila.clear()
 			total = 0
+			_fechar_registro()
 			return
 	var mat_v := String(_atual.get("mat", bloco))
 	if String(_atual.op) == "por" and int(c.inv.get(mat_v, 0)) <= 0:
@@ -859,6 +905,8 @@ func _bateu(at: Dictionary) -> void:
 		var mt_p := String(at.get("mat", bloco))
 		if c.terreno.por_bloco(l, int(DL.BLOCO_MATERIAL[mt_p])):
 			c.inv[mt_p] = int(c.inv.get(mt_p, 0)) - 1
+			if not obra:
+				_registro.append([l, -1, int(DL.BLOCO_MATERIAL[mt_p]), mt_p])
 			c._pop_bloco(alvo, mt_p)
 			c._contar("postos")
 			c.jogo.som("passo_pedra0", 0.8)
@@ -877,6 +925,7 @@ func _bateu(at: Dictionary) -> void:
 		if mt >= 0:
 			var item: String = DL.CHAO.get(mt, DL.CHAO[0])[0]
 			c._dar({item: 1}, alvo)
+			_registro.append([b, mt, -1, item])
 			c._contar("cavados")
 			if mt == c.terreno.ROCHA:
 				c._contar("pedras")
@@ -903,3 +952,71 @@ func texto_trabalho() -> String:
 	if not ativo():
 		return ""
 	return "%s: %d de %d" % [_nome_acao(), feitos, total]
+
+
+# ---------------------------------------------------------------- altura certa, copiar altura e desfazer
+
+func _nivel_dela() -> void:
+	if nivel_ref == -999 or marcados.is_empty():
+		var pe := coluna_em(c.jogo.heroi.position)
+		nivel_ref = maxi(topo(pe.x, pe.y), 1)
+
+func alvo() -> int:
+	_nivel_dela()
+	return clampi(nivel_ref + altura, 1, c.terreno.LY - 3)
+
+func texto_altura() -> String:
+	if altura == 0:
+		return "0 (onde ela pisa)"
+	return ("+%d" % altura) if altura > 0 else str(altura)
+
+func mudar_altura(d: int) -> void:
+	altura = clampi(altura + d, -12, 12)
+	pegar = false
+	_plano_sujo = true
+	E.aviso("Altura %s: %s" % [texto_altura(), "cava até aqui" if altura < 0 else ("enche até aqui" if altura > 0 else "iguala com o chão dela")], Color(0.8, 0.95, 1.0))
+
+# Cavar, Aplanar e Aterrar continuam (atalhos): -1, 0 e +1
+func escolher_acao(a: String) -> void:
+	acao = a
+	pegar = false
+	altura = {"cavar": -1, "aplanar": 0, "aterrar": 1}.get(a, altura)
+	_plano_sujo = true
+
+func _fechar_registro() -> void:
+	if not _registro.is_empty():
+		desfazer = _registro.duplicate()
+		_registro.clear()
+		fim_t = E.relogio
+
+func pode_desfazer() -> bool:
+	return not ativo() and (not desfazer.is_empty() or not _registro.is_empty())
+
+# volta o chão como estava antes do último trabalho (na hora, devolvendo e tirando o material)
+func desfazer_ultimo() -> void:
+	if ativo():
+		parar("")
+	_fechar_registro()
+	if desfazer.is_empty():
+		return
+	var n := 0
+	for k in range(desfazer.size() - 1, -1, -1):
+		var d: Array = desfazer[k]
+		var b: Vector3i = d[0]
+		if int(d[1]) >= 0:
+			# tinha bloco e ela tirou: põe de volta (e tira da mochila o que ganhou, se ainda tiver)
+			if c.terreno.por_bloco(b, int(d[1])):
+				var it: String = d[3]
+				c.inv[it] = maxi(int(c.inv.get(it, 0)) - 1, 0)
+				n += 1
+		else:
+			# estava vazio e ela pôs: tira de novo e devolve o material
+			if c.terreno.tirar_bloco(b) >= 0:
+				var it2: String = d[3]
+				c.inv[it2] = int(c.inv.get(it2, 0)) + 1
+				n += 1
+	desfazer.clear()
+	c._sujo = true
+	_plano_sujo = true
+	c.jogo.som("bau", 1.2)
+	E.aviso("Desfeito: o chão voltou como estava (%d bloco%s)" % [n, "" if n == 1 else "s"], Color(0.6, 1.0, 0.6))

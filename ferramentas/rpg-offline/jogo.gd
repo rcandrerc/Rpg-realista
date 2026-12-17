@@ -1418,6 +1418,28 @@ func _process(dt: float) -> void:
 const DRONE_VEL := 9.0 # m/s da câmera livre no modo de obra
 const DRONE_LONGE := 40.0 # m: até onde a câmera vai longe dela
 var drone := Vector3.INF # ponto que a câmera olha no modo de obra (INF = olha para ela)
+var cam_de_cima := false
+var _cam_antes := Vector2(-0.35, 6.0)
+var _giro_cam: Tween
+func girar_camera(lado: int) -> void:
+	if _giro_cam and _giro_cam.is_valid():
+		_giro_cam.kill()
+	var alvo_y: float = snappedf(cam_yaw, PI / 4.0) - lado * PI / 4.0
+	_giro_cam = create_tween()
+	_giro_cam.tween_property(self, "cam_yaw", alvo_y, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	cam_mexida_em = agora()
+
+# vista de cima (para marcar área com precisão): a câmera sobe e olha para baixo; de novo, volta como estava
+func camera_de_cima(sim: bool) -> void:
+	if sim == cam_de_cima:
+		return
+	cam_de_cima = sim
+	if sim:
+		_cam_antes = Vector2(cam_pitch, cam_dist)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(self, "cam_pitch", -1.2 if sim else _cam_antes.x, 0.35).set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "cam_dist", maxf(cam_dist, 11.0) if sim else _cam_antes.y, 0.35).set_trans(Tween.TRANS_SINE)
+
 func modo_obra() -> bool:
 	return lugar == "livre" and construcao != null and construcao.terra != null and construcao.terra.modo != ""
 

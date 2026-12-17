@@ -390,10 +390,25 @@ func botoes_modo(s: Vector2) -> Array:
 		var k2 := 0
 		var xa := x0 + 136 * 2 + 14
 		for a in terra.ACOES:
-			l.append({"id": "cons_acao_" + String(a[0]), "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": String(a[1]), "cons": true, "ligado": a[0] == terra.acao})
+			var preset: int = {"cavar": -1, "aplanar": 0, "aterrar": 1}[String(a[0])]
+			l.append({"id": "cons_acao_" + String(a[0]), "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": String(a[1]), "cons": true, "ligado": terra.altura == preset and not terra.pegar})
 			k2 += 1
 		if terra.ativo():
 			l.append({"id": "cons_parar", "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": "Parar", "cons": true})
+		# régua da altura do lado direito (no lugar dos botões de luta, que somem nos modos)
+		var xr := s.x - 232.0
+		l.append({"id": "cons_alt_mais", "ret": Rect2(xr, 236, 212, 58), "texto": "▲  Mais alto", "cons": true})
+		l.append({"id": "cons_alt_zero", "ret": Rect2(xr, 300, 212, 58), "texto": "Altura " + terra.texto_altura(), "cons": true, "ligado": true})
+		l.append({"id": "cons_alt_menos", "ret": Rect2(xr, 364, 212, 58), "texto": "▼  Mais fundo", "cons": true})
+		l.append({"id": "cons_alt_pegar", "ret": Rect2(xr, 436, 212, 52), "texto": "Toque o chão..." if terra.pegar else "Copiar altura", "cons": true, "ligado": terra.pegar})
+	if terra.modo != "" and not terra.menu_aberto:
+		# câmera (André 2026-12-17: "quando tô em modo construção ter opção de girar câmera")
+		var xc := x0 + 330.0
+		l.append({"id": "cons_cam_esq", "ret": Rect2(xc, 114, 104, 52), "texto": "◀ Girar", "cons": true})
+		l.append({"id": "cons_cam_dir", "ret": Rect2(xc + 110, 114, 104, 52), "texto": "Girar ▶", "cons": true})
+		l.append({"id": "cons_cam_cima", "ret": Rect2(xc + 220, 114, 112, 52), "texto": "De cima", "cons": true, "ligado": jogo.cam_de_cima})
+	if terra.pode_desfazer() and not terra.menu_aberto and (terra.modo != "" or E.relogio - terra.fim_t < 90.0):
+		l.append({"id": "cons_desfazer", "ret": Rect2(s.x - 232.0, 500 if terra.modo == "escavacao" else 236, 212, 52), "texto": "↶ Desfazer", "cons": true})
 	if terra.modo != "" and not terra.menu_aberto and terra.quantos_marcados() > 0:
 		l.append({"id": "cons_salvar", "ret": Rect2(x0, 114, 190, 52), "texto": "Salvar (%d)" % terra.quantos_marcados(), "cons": true, "ligado": true})
 		l.append({"id": "cons_limpar", "ret": Rect2(x0 + 198, 114, 120, 52), "texto": "Limpar", "cons": true})
@@ -413,8 +428,27 @@ func apertou(id: String) -> void:
 		terra.mudar_modo("" if m == "explorar" else m)
 		_atualizar_dica()
 	elif id.begins_with("cons_acao_"):
-		terra.acao = id.substr(10)
-		E.aviso("%s: toque numa ponta e arraste o dedo no chão para marcar a área" % terra._nome_acao(), Color(0.8, 0.95, 1.0))
+		terra.escolher_acao(id.substr(10))
+		E.aviso("%s: altura %s. Arraste o dedo no chão para marcar" % [terra._nome_acao(), terra.texto_altura()], Color(0.8, 0.95, 1.0))
+	elif id == "cons_alt_mais":
+		terra.mudar_altura(1)
+	elif id == "cons_alt_menos":
+		terra.mudar_altura(-1)
+	elif id == "cons_alt_zero":
+		terra.altura = 0
+		terra.mudar_altura(0)
+	elif id == "cons_alt_pegar":
+		terra.pegar = not terra.pegar
+		if terra.pegar:
+			E.aviso("Toque num quadrado que está na altura certa: ela vira a altura escolhida", Color(0.6, 0.9, 1.0))
+	elif id == "cons_desfazer":
+		terra.desfazer_ultimo()
+	elif id == "cons_cam_esq":
+		jogo.girar_camera(-1)
+	elif id == "cons_cam_dir":
+		jogo.girar_camera(1)
+	elif id == "cons_cam_cima":
+		jogo.camera_de_cima(not jogo.cam_de_cima)
 	elif id == "cons_parar":
 		terra.parar("Parou o trabalho")
 	elif id == "cons_salvar":

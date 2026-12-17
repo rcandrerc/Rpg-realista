@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (16): mexer no terreno com precisão", [
+		"Escavação com altura certa: escolha a altura final com ▲▼ (0 = onde ela pisa). Marcar de novo na mesma altura não sobe nem desce mais: corrigir uma ponta ficou fácil.",
+		"Antes de salvar você vê tudo: vermelho cava até ali, verde enche até ali, azul já está certo.",
+		"Copiar altura: toque num quadrado bom e depois no que ficou errado. Desfazer volta o chão como estava.",
+		"Nos modos de obra: ◀ Girar, Girar ▶ e De cima para a câmera. Os botões de luta somem para não atrapalhar.",
+	]],
 	["Novidades de 17 de dezembro (15): trigo, pão, carne, picaretas e armaduras", [
 		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",
 		"Colher dá 3 trigos e devolve sementes. Na Bancada, 3 trigos em fila viram Pão, que mata bem a fome.",

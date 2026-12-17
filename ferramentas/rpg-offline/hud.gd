@@ -142,6 +142,9 @@ func _montar_botoes() -> void:
 		botoes.append_array(jogo.construcao.botoes_hud(s))
 	var base := Vector2(s.x - 125, s.y - 120)
 	botoes.append({"id": "atacar", "c": base, "r": 68.0})
+	if jogo.modo_obra():
+		_botoes_topo(s)
+		return
 	var habs := habilidades()
 	var pos_h := [Vector2(s.x - 285, s.y - 82), Vector2(s.x - 262, s.y - 222), Vector2(s.x - 135, s.y - 282), Vector2(s.x - 392, s.y - 180)]
 	for i in SLOTS:
@@ -167,6 +170,9 @@ func _montar_botoes() -> void:
 		botoes.append({"id": "pedido", "ret": Rect2(s.x * 0.5 - 130, s.y * 0.3, 260, 60), "texto": "Fazer um pedido!"})
 	if jogo.morador_perto != null:
 		botoes.append({"id": "falar", "c": Vector2(s.x * 0.5 + (-110 if not jogo.interacao.is_empty() else 40), s.y - (110 if jogo.construcao == null else 190)), "r": 46.0, "texto": String(jogo.morador_perto.nome).get_slice(",", 0)})
+	_botoes_topo(s)
+
+func _botoes_topo(s: Vector2) -> void:
 	# barra do alto (menus)
 	# André 2026-12-16 ("tem algum lugar de acesso ao menu de construção, escavar?"): botão Construir leva às Terras Livres
 	var x := maxf(s.x * 0.5 - 302, 348.0) # não encosta no quadro da Yukmei
