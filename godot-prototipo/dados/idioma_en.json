@@ -1,4 +1,11 @@
 {
+"O clã ainda não tem cidade": "The clan has no city yet",
+"Só dá para trocar a especialização de novo em {1} h": "You can change the specialization again in {1} h",
+"Nenhum ponto para trocar": "No points to change",
+"Trocar a especialização custa {1} de ouro do cofre": "Changing the specialization costs {1} gold from the vault",
+"Pontos devolvidos: escolha de novo": "Points returned: choose again",
+"Sem pontos: a próxima Era dá mais": "No points: the next Era gives more",
+"Esse recurso já está no máximo": "That resource is already at the maximum",
 "Faça o passe numa bancada de trabalho.": "Craft the pass at a workbench.",
 "Precisa de um Passe da Caverna. Faça numa bancada de trabalho ou com o Gaspar. Só o líder do time paga": "You need a Cave Pass. Craft it at a workbench or with Gaspar. Only the team leader pays",
 "Precisa do {1}. Faça numa bancada de trabalho. Só o líder do time paga": "You need the {1}. Craft it at a workbench. Only the team leader pays",
