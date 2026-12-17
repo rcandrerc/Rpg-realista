@@ -894,9 +894,8 @@ export const Transporte = {
     if (j.destrava) return this.cancelarDestrava(j, 'Destravar cancelado');
     const q = this.destravarQual(j, kPedido === 'carrinho' || kPedido === 'navio' ? kPedido : null);
     if (!q) return aviso('Chegue perto do seu carrinho ou do seu navio pra destravar');
-    const nome = q.k === 'navio' ? 'o navio' : 'o carrinho';
     const falta = (j.prog.destravaAte?.[q.k] || 0) - Date.now();
-    if (falta > 0) { const s = Math.ceil(falta / 1000); return aviso(`Destravar ${nome} de novo em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); }
+    if (falta > 0) { const s = Math.ceil(falta / 1000), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0'); return aviso(q.k === 'navio' ? `Destravar o navio de novo em ${mm}:${ss}` : `Destravar o carrinho de novo em ${mm}:${ss}`); }
     const mot = this.motivoDestravar(j, q.k); if (mot) return aviso(mot);
     const d = j.destrava = { k: q.k, dirigindo: q.dirigindo, t0: this.tempo, vida: j.vida, ca: j.combateAte || 0 };
     this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'comeca', k: q.k, dur: DESTRAVAR.barra });
@@ -919,7 +918,7 @@ export const Transporte = {
   // fim da barra: o veículo aparece no lugar livre mais perto (packs e porão juntos, nada cai no chão)
   concluirDestrava(j) {
     const d = j.destrava; j.destrava = null;
-    const p = j.prog, k = d.k, v = p[k], nome = k === 'navio' ? 'Navio' : 'Carrinho';
+    const p = j.prog, k = d.k, v = p[k];
     const agora = d.dirigindo ? (k === 'navio' ? centroNavio(j) : { x: j.x, z: j.z, ry: j.ry || 0 }) : v.chao;
     const q = k === 'navio' ? this.livreNavio(j, agora) : this.livreCarrinho(j, agora);
     if (!q) {
@@ -937,7 +936,8 @@ export const Transporte = {
       if (k === 'navio') this.levarQuemEstaNoConves(ant, v.chao, j.id);
       this.evento({ t: 'veiculo', para: j.id, acao: 'destrava', fase: 'feito', k });
     }
-    this.evento({ t: 'aviso', para: j.id, texto: `${nome} destravado, com a carga dentro! Próximo em ${Math.round(DESTRAVAR.recarga / 60)} min.` });
+    const min = Math.round(DESTRAVAR.recarga / 60);
+    this.evento({ t: 'aviso', para: j.id, texto: k === 'navio' ? `Navio destravado, com a carga dentro! Próximo em ${min} min.` : `Carrinho destravado, com a carga dentro! Próximo em ${min} min.` });
     this.historia?.(j, 'veiculo', { k: 'destravar' });
     j.progSujo = true; this.avisarProg(j);
   },
