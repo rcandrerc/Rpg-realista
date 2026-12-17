@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (5): móveis", [
+		"Construir tem a aba Móveis: banquinho, cadeira, vaso, caixa e barril de maçãs, mesa, armário, castiçal e estante de livros.",
+		"Cada um abre num nível (do 1 ao 6) e sai de madeira, terra, areia ou pedra. O castiçal acende velas à noite e afasta os bichos da noite como o lampião.",
+	]],
 	["Novidades de 17 de dezembro (4): corrida e rolar", [
 		"Velocidades iguais às do Age of Embers: o joystick inteiro faz ela trotar (3,8 m/s) e o rolamento dura 1 segundo e anda uns 4 metros.",
 		"Botão Correr (acima do Pular, ou C no PC): ligado, ela corre de verdade (5,4 m/s). Toque de novo para voltar a trotar.",

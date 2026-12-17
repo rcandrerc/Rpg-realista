@@ -95,6 +95,7 @@ const NIVEL_PECA := {
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
 	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3, "forno": 5,
 	"caixote": 1, "placa": 2, "barco": 6, "moinho": 10, "flores": 1, "samambaia": 1, "toco": 2, "tronco": 2, "pedra_musgo": 3, "carroca": 7, "barril": 2, "banco": 2, "lampiao": 3, "estandarte": 4, "boneco": 5, "suporte_armas": 6, "carrinho": 7, "barraca": 9,
+	"banquinho": 1, "cadeira": 2, "vaso": 2, "caixa_macas": 2, "mesa": 3, "barril_macas": 3, "armario": 4, "castical": 5, "estante": 6,
 }
 # estações: nome, modelo (Quaternius CC0, os mesmos da vila de antes), escala, meia largura da caixa, o que faz
 const ESTACOES := {
@@ -128,7 +129,18 @@ const ESTACOES := {
 	"pedra_musgo": ["Pedra com musgo", "res://modelos/natureza2/Rock_Moss_2.fbx", 0.9, Vector3(0.6, 0.45, 0.6), "enfeite"],
 	"carroca": ["Carroça", "res://modelos/aldeia/Prop_Wagon.gltf", 1.0, Vector3(0.9, 0.8, 1.4), "enfeite"],
 	"barco": ["Barco a remo", "", 1.0, Vector3(0.6, 0.3, 1.3), "rema pelo mar em volta da ilha (vai na água funda)"],
+	# móveis para dentro de casa (2026-12-17; Quaternius Fantasy Props MegaKit, CC0, os mesmos do baú e da bancada)
+	"mesa": ["Mesa", "res://modelos/props/Table_Large.gltf", 0.8, Vector3(1.1, 0.33, 0.42), "móvel"],
+	"cadeira": ["Cadeira", "res://modelos/props/Chair_1.gltf", 1.0, Vector3(0.26, 0.5, 0.25), "móvel"],
+	"banquinho": ["Banquinho", "res://modelos/props/Stool.gltf", 1.0, Vector3(0.21, 0.29, 0.21), "móvel"],
+	"estante": ["Estante de livros", "res://modelos/props/Bookcase_2.gltf", 0.85, Vector3(0.6, 1.07, 0.17), "móvel"],
+	"armario": ["Armário", "res://modelos/props/Cabinet.gltf", 1.0, Vector3(0.65, 0.5, 0.16), "móvel"],
+	"castical": ["Castiçal", "res://modelos/props/CandleStick_Stand.gltf", 1.0, Vector3(0.2, 0.65, 0.2), "luz de velas à noite"],
+	"vaso": ["Vaso", "res://modelos/props/Vase_2.gltf", 1.0, Vector3(0.3, 0.25, 0.3), "móvel"],
+	"barril_macas": ["Barril de maçãs", "res://modelos/props/Barrel_Apples.gltf", 1.0, Vector3(0.33, 0.45, 0.33), "móvel"],
+	"caixa_macas": ["Caixa de maçãs", "res://modelos/props/FarmCrate_Apple.gltf", 1.0, Vector3(0.34, 0.12, 0.2), "móvel"],
 }
+const MOVEIS := ["mesa", "cadeira", "banquinho", "estante", "armario", "castical", "vaso", "barril_macas", "caixa_macas"]
 # estações que o botão de ação usa como as do jogo (abre a janela delas); muda e canteiro têm botão próprio
 const ESTACAO_JANELA := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno"]
 const MUDA_TEMPO := 240.0 # segundos até virar árvore (passa até com o jogo fechado)
@@ -148,6 +160,9 @@ const CUSTO_ESTACAO := {
 	"flores": {"semente": 1}, "samambaia": {"palha": 1}, "toco": {"madeira": 2}, "tronco": {"madeira": 3}, "pedra_musgo": {"pedra": 3}, "carroca": {"madeira": 8}, "barril": {"madeira": 3}, "banco": {"madeira": 3}, "lampiao": {"madeira": 1, "pedra": 1, "palha": 1},
 	"estandarte": {"madeira": 2, "palha": 2}, "boneco": {"madeira": 3, "palha": 2}, "suporte_armas": {"madeira": 4},
 	"carrinho": {"madeira": 6}, "barraca": {"madeira": 8, "palha": 4},
+	"banquinho": {"madeira": 2}, "cadeira": {"madeira": 3}, "vaso": {"terra": 3, "areia": 1}, "caixa_macas": {"madeira": 2},
+	"mesa": {"madeira": 6}, "barril_macas": {"madeira": 4}, "armario": {"madeira": 6}, "castical": {"pedra": 2, "madeira": 1, "palha": 1},
+	"estante": {"madeira": 8, "palha": 2},
 }
 # ferramentas melhores na bancada: [nome, barras do jogo, madeira, quanto do tempo sobra]
 const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0.7], ["de ferro", "barra_ferro", 3, 0.5], ["de prata", "barra_prata", 4, 0.38], ["de ouro", "barra_ouro", 5, 0.28]]

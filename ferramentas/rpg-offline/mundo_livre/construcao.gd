@@ -2043,6 +2043,14 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 		for mi in no.find_children("*", "MeshInstance3D", true, false):
 			if String(mi.name).ends_with("Blades"):
 				mapa.pas_moinho.append([mi, randf_range(0.6, 0.9)])
+	if t == "castical": # velas: luz amarela e fraca, com um tremido
+		var lv := OmniLight3D.new()
+		lv.name = "Luz"
+		lv.light_color = Color(1.0, 0.75, 0.42)
+		lv.light_energy = 1.1
+		lv.omni_range = 5.5
+		lv.position = Vector3(0, 1.35, 0)
+		no.add_child(lv)
 	if t == "lampiao": # luz quente (de dia quase não aparece)
 		var luz := OmniLight3D.new()
 		luz.light_color = Color(1.0, 0.72, 0.4)
@@ -2502,7 +2510,7 @@ var _noite_prox := 0.0
 var noturnos: Array = []
 func perto_de_luz(p: Vector3, raio := 11.0) -> bool:
 	for e in estacoes_postas:
-		if e.tipo in ["fogueira", "lampiao", "forno", "cama"] and e.pos.distance_to(p) < raio:
+		if e.tipo in ["fogueira", "lampiao", "castical", "forno", "cama"] and e.pos.distance_to(p) < raio:
 			return true
 	for pc in pecas.pecas:
 		if pc.tipo == "tocha" and (pc.no as Node3D).position.distance_to(p) < raio:
@@ -3256,13 +3264,15 @@ func janela_aberta() -> bool:
 	return janela != null
 
 # abas do Construir (são muitas peças: uma aba por tipo, com quadros maiores no celular)
-const ABAS_CONSTRUIR := [["casa", "Casa"], ["ponte", "Pontes e cercas"], ["estacao", "Estações"], ["enfeite", "Enfeites"]]
+const ABAS_CONSTRUIR := [["casa", "Casa"], ["moveis", "Móveis"], ["ponte", "Pontes e cercas"], ["estacao", "Estações"], ["enfeite", "Enfeites"]]
 const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "muda", "barco", "moinho"]
 var _aba_construir := ""
 
 func aba_de(t: String) -> String:
 	if pecas.TIPOS.has(t):
 		return String(pecas.TIPOS[t][1])
+	if t in DL.MOVEIS:
+		return "moveis"
 	return "estacao" if t in ESTACOES_UTEIS else "enfeite"
 
 func abrir_construir(peca_slot := -1, aba := "") -> void:
@@ -3300,7 +3310,7 @@ func abrir_construir(peca_slot := -1, aba := "") -> void:
 	p.add_child(fechar)
 	var xa := 20.0
 	for ab in ABAS_CONSTRUIR:
-		var ba := _botao(String(ab[1]), Vector2(220, 46))
+		var ba := _botao(String(ab[1]), Vector2(190, 46))
 		ba.position = Vector2(xa, 80)
 		if ab[0] == _aba_construir:
 			ba.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
@@ -3308,7 +3318,7 @@ func abrir_construir(peca_slot := -1, aba := "") -> void:
 			jogo.som("clique")
 			abrir_construir(_escolhendo_peca, String(ab[0])))
 		p.add_child(ba)
-		xa += 228.0
+		xa += 197.0
 	# em ordem de nível: o que abre primeiro vem antes (dá para ver o que vem pela frente)
 	var todos: Array = (pecas.TIPOS.keys() + DL.ESTACOES.keys()).filter(func(t): return aba_de(t) == _aba_construir)
 	var ordem := {}
