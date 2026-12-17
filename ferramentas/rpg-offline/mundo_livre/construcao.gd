@@ -784,7 +784,7 @@ func _por_peca() -> void:
 func contar_peca(t: String) -> void:
 	if t in ["piso", "fundacao"]:
 		_contar("pisos")
-	elif t in ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela"]:
+	elif t in ["parede_madeira", "parede_enxaimel", "parede_pedra", "parede_vidro", "porta", "janela"]:
 		_contar("paredes")
 		if t == "porta":
 			_contar("portas")
@@ -797,7 +797,7 @@ func contar_peca(t: String) -> void:
 #   "bloco": um retângulo de blocos, uma camada por cima do chão; "grade": pisos e fundações lado a lado;
 #   "linha": paredes, muretas, corrimões e pontes numa fileira (no sentido em que o dedo andou)
 const AREA_GRADE := ["piso", "fundacao"]
-const AREA_LINHA := ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela", "mureta", "cerca", "porteira", "ponte"]
+const AREA_LINHA := ["parede_madeira", "parede_enxaimel", "parede_pedra", "parede_vidro", "porta", "janela", "mureta", "cerca", "porteira", "ponte"]
 func tipo_area() -> String:
 	var it := item_do_slot(slot)
 	if it.begins_with("bloco_"):
@@ -2835,7 +2835,7 @@ func em_casa(p: Vector3) -> bool:
 	for pc in pecas.pecas:
 		var q: Vector3 = (pc.no as Node3D).position
 		var dh := Vector2(q.x - p.x, q.z - p.z).length()
-		if String(pc.tipo) in ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela"] and dh < 4.5 and absf(q.y - p.y) < 2.0:
+		if String(pc.tipo) in ["parede_madeira", "parede_enxaimel", "parede_pedra", "parede_vidro", "porta", "janela"] and dh < 4.5 and absf(q.y - p.y) < 2.0:
 			paredes += 1
 		elif String(pc.tipo) in ["telhado", "piso", "fundacao", "viga"] and dh < 3.6 and q.y > p.y + 1.6 and q.y < p.y + 6.0:
 			teto = true

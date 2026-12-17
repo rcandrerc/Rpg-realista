@@ -14,6 +14,7 @@ const ITENS := {
 	"trigo": ["Trigo", "Colha a Plantação de trigo: 3 viram 1 pão na Bancada"],
 	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
 	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
+	"vidro": ["Vidro", "Areia derretida na Fornalha, como no Minecraft: faz a Parede de vidro"],
 	"carvao": ["Carvão", "Pintas pretas na pedra (picareta) ou madeira queimada na fornalha: o melhor combustível"],
 	"tabua": ["Tábuas", "Craft: 1 madeira vira 4 tábuas"],
 	"graveto": ["Gravetos", "Craft: 2 tábuas viram 4 gravetos (cabo das ferramentas)"],
@@ -24,7 +25,7 @@ const ITENS := {
 	"bau": ["Baú", "Bancada: 8 tábuas em volta"],
 	"cama": ["Cama", "Bancada: 3 lãs em cima de 3 tábuas"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "semente_trigo", "trigo", "carvao", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "semente_trigo", "trigo", "carvao", "vidro", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
 # estações e peças que saem do craft (o Construir só põe; desmontar devolve o item)
 const DO_CRAFT := ["bancada", "forno", "bau", "cama", "tocha"]
 
@@ -62,6 +63,7 @@ const CUSTO := {
 	"parede_pedra": {"pedra": 4},
 	"porta": {"madeira": 3, "terra": 1},
 	"janela": {"madeira": 3, "terra": 1},
+	"parede_vidro": {"vidro": 2, "madeira": 1},
 	"telhado": {"madeira": 1, "palha": 3},
 	"empena": {"madeira": 2, "terra": 2},
 	"escada": {"madeira": 3},
@@ -104,7 +106,7 @@ static func texto_custo(custo: Dictionary) -> String:
 # e RPG). Nível da Yukmei que libera cada peça e cada estação.
 const NIVEL_PECA := {
 	"piso": 1, "parede_madeira": 1, "pilar": 1, "viga": 1, "cerca": 1, "tocha": 2, "escada": 3, "rampa": 4,
-	"porta": 4, "porteira": 3, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
+	"porta": 4, "porteira": 3, "janela": 5, "parede_vidro": 7, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
 	"fogueira": 1, "muda": 1, "canteiro": 4, "trigal": 3, "cama": 3, "forno": 5,

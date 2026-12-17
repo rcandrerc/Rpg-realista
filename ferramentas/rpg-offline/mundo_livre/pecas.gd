@@ -20,6 +20,7 @@ const TIPOS := {
 	"parede_pedra": ["Parede de pedra", "casa"],
 	"porta": ["Parede com porta", "casa"],
 	"janela": ["Parede com janela", "casa"],
+	"parede_vidro": ["Parede de vidro", "casa"],
 	"telhado": ["Telhado de palha", "casa"],
 	"empena": ["Empena (triângulo)", "casa"],
 	"escada": ["Escada", "casa"],
@@ -66,6 +67,14 @@ func preparar() -> void:
 	fogo.emission_enabled = true
 	fogo.emission = Color(1.0, 0.5, 0.15)
 	mats.fogo = fogo
+	# vidro da fornalha (areia derretida, como no Minecraft): transparente, um pouco azulado e com brilho
+	var vd := StandardMaterial3D.new()
+	vd.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vd.albedo_color = Color(0.78, 0.9, 1.0, 0.26)
+	vd.roughness = 0.05
+	vd.metallic = 0.15
+	vd.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mats.vidro = vd
 
 func _mat(tex: String, rug: float, cor := Color.WHITE) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -296,6 +305,11 @@ func malha(tipo: String) -> ArrayMesh:
 			_enxaimel(sts, true, false)
 		"janela":
 			_enxaimel(sts, false, true)
+		"parede_vidro":
+			_postes(sts)
+			_caixa(sts, "vidro", Vector3(0, H * 0.5, 0), Vector3(G - 0.2, H - 0.3, 0.04), 0.005)
+			_caixa(sts, "escura", Vector3(0, H * 0.5, 0), Vector3(0.08, H - 0.3, 0.1), 0.02)
+			_caixa(sts, "escura", Vector3(0, H * 0.5, 0), Vector3(G - 0.2, 0.08, 0.1), 0.02)
 		"telhado":
 			# cai 45° para +z: alto (cume) em z = -1 com y = 1,6; baixo em z = +1 com y = 0,2 (por cima da parede)
 			var ang := atan2(1.4, G)
@@ -484,7 +498,7 @@ func encaixes(tipo: String) -> Array:
 			for sx in [-1.0, 1.0]:
 				for sz in [-1.0, 1.0]:
 					l.append([Vector3(sx * g, 0.0, sz * g), "canto", Vector3.ZERO])
-		"parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela", "mureta", "cerca", "porteira", "arco":
+		"parede_madeira", "parede_enxaimel", "parede_pedra", "parede_vidro", "porta", "janela", "mureta", "cerca", "porteira", "arco":
 			var w := g * (2.0 if tipo == "arco" else 1.0)
 			var alto := H
 			if tipo == "mureta" or tipo == "cerca" or tipo == "porteira":
@@ -677,7 +691,7 @@ func _repetida(tipo: String, pos: Vector3, giro: float) -> bool:
 	for p in pecas:
 		if p.tipo == tipo and (p.no as Node3D).position.distance_to(pos) < 0.15:
 			var d := _dif_giro(p.giro, giro)
-			if d < 0.1 or (absf(d - PI) < 0.1 and tipo in ["piso", "fundacao", "pilar", "tocha", "parede_madeira", "parede_enxaimel", "parede_pedra", "mureta", "cerca", "viga"]):
+			if d < 0.1 or (absf(d - PI) < 0.1 and tipo in ["piso", "fundacao", "pilar", "tocha", "parede_madeira", "parede_enxaimel", "parede_pedra", "parede_vidro", "mureta", "cerca", "viga"]):
 				return true
 	return false
 
