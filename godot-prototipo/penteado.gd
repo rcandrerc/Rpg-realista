@@ -432,9 +432,60 @@ static func _raio(R: PackedFloat32Array, d: Vector3) -> float:
 	var f0 := floori(ff)
 	var at := tt - t0
 	var af := ff - f0
-	var v := func(t: int, f: int) -> float:
-		return R[clampi(t, 0, GRADE_T - 1) * GRADE_F + posmod(f, GRADE_F)]
-	return lerpf(lerpf(v.call(t0, f0), v.call(t0, f0 + 1), af), lerpf(v.call(t0 + 1, f0), v.call(t0 + 1, f0 + 1), af), at)
+	# (entrada 2026-12-17: as 4 células sem função anônima, que custava uma chamada por célula; a mesma conta)
+	var a0 := clampi(t0, 0, GRADE_T - 1) * GRADE_F
+	var a1 := clampi(t0 + 1, 0, GRADE_T - 1) * GRADE_F
+	var g0 := posmod(f0, GRADE_F)
+	var g1 := posmod(f0 + 1, GRADE_F)
+	return lerpf(lerpf(R[a0 + g0], R[a0 + g1], af), lerpf(R[a1 + g0], R[a1 + g1], af), at)
+
+# pesos de cada vértice nos ossos do penteado (0 = cabeça): soma os pesos que caem no mesmo osso, fica com os 4
+# maiores (o mais pesado primeiro; empate fica na ordem em que o osso apareceu, como a ordenação de lista pequena do
+# Godot faz) e normaliza. Entrada (2026-12-17): era um dicionário e uma ordenação com função anônima por vértice
+# (~1/4 do tempo de montar o cabelo trocado); agora listas pequenas reaproveitadas, a mesma conta na mesma ordem.
+# B e W já vêm com o tamanho n * 4 (zerados).
+static func _pesos(Bd, Wd, kd: int, bind_junta: Array, n: int, B: PackedInt32Array, W: PackedFloat32Array) -> void:
+	var ks := PackedInt32Array() # ossos na ordem em que apareceram
+	ks.resize(maxi(kd, 1))
+	var vd: Array[float] = []
+	vd.resize(maxi(kd, 1))
+	for i in n:
+		var m := 0
+		for j in kd:
+			var w: float = Wd[i * kd + j]
+			if w > 0.0:
+				var o: int = bind_junta[Bd[i * kd + j]]
+				var achou := false
+				for q in m:
+					if ks[q] == o:
+						vd[q] = vd[q] + w
+						achou = true
+						break
+				if not achou:
+					ks[m] = o
+					vd[m] = 0.0 + w
+					m += 1
+		if m == 0:
+			ks[0] = 0
+			vd[0] = 1.0
+			m = 1
+		# ordenação por inserção (estável), maior primeiro: igual ao sort_custom em lista pequena
+		for a in range(1, m):
+			var kk := ks[a]
+			var vv: float = vd[a]
+			var b := a
+			while b > 0 and vv > vd[b - 1]:
+				ks[b] = ks[b - 1]
+				vd[b] = vd[b - 1]
+				b -= 1
+			ks[b] = kk
+			vd[b] = vv
+		var tot := 0.0
+		for j in mini(m, 4):
+			tot += vd[j]
+		for j in mini(m, 4):
+			B[i * 4 + j] = ks[j]
+			W[i * 4 + j] = vd[j] / tot
 
 static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, esperar := true):
 	var cena := _cena(doador, esperar)
@@ -559,23 +610,7 @@ static func _montar(doador: String, esq_a: Skeleton3D, rosto_a: MeshInstance3D, 
 				if n == "":
 					n = esq_d.get_bone_name(mi.skin.get_bind_bone(j))
 				bind_junta.append(junta_de.get(n, 0))
-		for i in P.size():
-			var soma := {}
-			for j in kd:
-				var w: float = Wd[i * kd + j]
-				if w > 0.0:
-					var o: int = bind_junta[Bd[i * kd + j]]
-					soma[o] = soma.get(o, 0.0) + w
-			if soma.is_empty():
-				soma[0] = 1.0
-			var ks := soma.keys()
-			ks.sort_custom(func(x, y): return soma[x] > soma[y])
-			var tot := 0.0
-			for j in mini(ks.size(), 4):
-				tot += soma[ks[j]]
-			for j in mini(ks.size(), 4):
-				B[i * 4 + j] = ks[j]
-				W[i * 4 + j] = soma[ks[j]] / tot
+		_pesos(Bd, Wd, kd, bind_junta, P.size(), B, W)
 		arr[Mesh.ARRAY_BONES] = B
 		arr[Mesh.ARRAY_WEIGHTS] = W
 		var am := ArrayMesh.new()
