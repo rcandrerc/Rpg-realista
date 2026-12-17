@@ -100,6 +100,12 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/arvore_perto.gd > /tmp/arvore.log 2>&1 && ok=1 || ok=0
           grep -E "^(ARVORE_PERTO|FALHOU|  diferente)" /tmp/arvore.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/arvore.log; exit 1; }
+      - name: Cabelo, rosto e olho salvos chegam pelo fundo na entrada (mesma cena do load de antes)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/aparencia_fundo.gd > /tmp/apfundo.log 2>&1 && ok=1 || ok=0
+          grep -E "^(APARENCIA_FUNDO|FALHOU|SCRIPT ERROR)" /tmp/apfundo.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/apfundo.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/apfundo.log; exit 1; }
       - name: Calçamento das cidades nasce aos poucos (igual ao de uma vez; para sem erro se a vila sai)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/vilas_aos_poucos.gd > /tmp/vilas.log 2>&1 && ok=1 || ok=0
