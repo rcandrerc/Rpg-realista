@@ -393,7 +393,65 @@ func _arvore(p: Vector3) -> void:
 	raiz.add_child(luz)
 	raiz.set_meta("estrela", estrela)
 
+# Ano Novo: no dia 31 de dezembro e no 1º de janeiro, de noite no jogo, fogos de artifício estouram sobre o mar
+static var forcar_ano_novo := false # só para teste
+static func ano_novo() -> bool:
+	if forcar_ano_novo:
+		return true
+	var d := Time.get_date_dict_from_system()
+	return (int(d.month) == 12 and int(d.day) == 31) or (int(d.month) == 1 and int(d.day) == 1)
+
+var _fogos_t := 0.0
+var _foguetes: Array = [] # {no, vel, ate, cor}
+
+func _fogos(dt: float) -> void:
+	if jogo.heroi == null or not ano_novo() or not jogo.e_noite():
+		return
+	_fogos_t -= dt
+	if _fogos_t > 0.0:
+		return
+	_fogos_t = randf_range(1.2, 3.2)
+	# sobe do mar, na frente de onde a câmera olha, uns 30 a 45 m longe
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var frente := -cam.global_basis.z
+	frente.y = 0.0
+	frente = frente.normalized() if frente.length() > 0.01 else Vector3.FORWARD
+	var lado := frente.cross(Vector3.UP)
+	var base: Vector3 = jogo.heroi.position + frente * randf_range(30.0, 45.0) + lado * randf_range(-18.0, 18.0)
+	base.y = mapa.nivel_agua
+	var cor: Color = [Color(1.0, 0.3, 0.3), Color(1.0, 0.85, 0.3), Color(0.4, 0.8, 1.0), Color(0.5, 1.0, 0.5), Color(1.0, 0.45, 0.9), Color(1, 1, 1)].pick_random()
+	var no := MeshInstance3D.new()
+	var esf := SphereMesh.new()
+	esf.radius = 0.15
+	esf.height = 0.3
+	no.mesh = esf
+	no.material_override = jogo._mat_brilho(cor.lightened(0.4))
+	add_child(no)
+	no.position = base
+	_foguetes.append({"no": no, "vel": randf_range(16.0, 21.0), "ate": randf_range(18.0, 28.0) + mapa.nivel_agua, "cor": cor, "rastro": 0.0})
+
+func _foguetes_passo(dt: float) -> void:
+	for f in _foguetes.duplicate():
+		var no: Node3D = f.no
+		no.position.y += float(f.vel) * dt
+		f.rastro = float(f.rastro) - dt
+		if float(f.rastro) <= 0.0:
+			f.rastro = 0.05
+			jogo._particulas(no.position, Color(1.0, 0.8, 0.5), 2, 0.4, 0.5, 0.3, -2.0, 30.0)
+		if no.position.y >= float(f.ate):
+			var c0: Color = f.cor
+			jogo._particulas(no.position, c0, 70, 11.0, 1.8, 0.9, -2.5, 180.0)
+			jogo._particulas(no.position, c0.lightened(0.5), 30, 6.0, 1.3, 0.6, -2.0, 180.0)
+			if no.position.distance_to(jogo.heroi.position) < 60.0:
+				jogo.som("explosao", randf_range(0.7, 1.1))
+			no.queue_free()
+			_foguetes.erase(f)
+
 func _process(dt: float) -> void:
 	for n in get_children():
 		if n.has_meta("estrela"):
 			(n.get_meta("estrela") as Node3D).rotation.y += dt * 0.8
+	_fogos(dt)
+	_foguetes_passo(dt)

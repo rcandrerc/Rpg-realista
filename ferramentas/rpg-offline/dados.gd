@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Até 6 de janeiro tem uma árvore de Natal enfeitada perto da entrada, com luzinhas piscando e um presente grande embaixo.",
 		"Todo dia aparecem mais 5 presentes espalhados pela ilha. No Mapa eles são os quadradinhos vermelhos com fita.",
 		"Abrir dá ouro e às vezes poção, ametista, pérola e, bem raro, um Dourado Lendário. No dia seguinte tem outros.",
+		"No dia 31 de dezembro e no 1º de janeiro, de noite, tem fogos de artifício sobre o mar.",
 	]],
 	["Novidades de 17 de dezembro (2): coleção da ilha", [
 		"Menu > Coleção da ilha: um álbum com 24 coisas para achar (peixes, fundo do mar, pedras e metais, natureza e bichos amigos).",
