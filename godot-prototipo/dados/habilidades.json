@@ -6163,8 +6163,8 @@
    {
     "id": "juncos",
     "nome": "Juncal",
-    "nivel": 45,
-    "faixa": "Nv 42-48",
+    "nivel": 1,
+    "faixa": "Nv 1-30",
     "x": 546,
     "z": 43,
     "partida": true
