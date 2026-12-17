@@ -28,7 +28,7 @@ const D = preload("res://dados.gd")
 # jeito de fazer embaixo (servem de passo a passo para quem chega) e prêmio de ouro e experiência do jogo.
 # [id, texto, conta, quanto, dica, ouro, xp (em monstros do nível dela)]
 const METAS := [
-	["cavar", "Cave 5 blocos", "cavados", 5, "Toque na pá (3) e segure Atacar mirando o chão", 30, 2],
+	["cavar", "Cave 5 blocos", "cavados", 5, "Modo (em cima) > Escavação, e arraste o dedo no chão", 30, 2],
 	["arvore", "Derrube uma árvore", "arvores", 1, "Chegue perto da árvore e toque em Cortar", 30, 2],
 	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Espaço 0 ou Construir: Fogueira (pedra sai das pedras soltas)", 40, 3],
 	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): toque no chão onde quer pôr", 40, 3],
@@ -260,6 +260,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	cardume.name = "Cardumes"
 	mapa.add_child(cardume)
 	cardume.montar(terreno, mapa.LIVRE_O, mapa.nivel_agua)
+	terra = Terraplanagem.new(self)
 	natal = Natal.new(jogo, self)
 	natal.name = "Natal"
 	mapa.add_child(natal)
@@ -362,6 +363,29 @@ func botoes_hud(s: Vector2) -> Array:
 		l.append({"id": "cons_slot%d" % i, "ret": rs[i], "texto": "", "cons": true})
 	if item_do_slot(slot) == "peca":
 		l.append({"id": "cons_girar", "ret": rect_girar(s), "texto": "Girar", "cons": true})
+	if terra:
+		for b in botoes_modo(s):
+			l.append(b)
+	return l
+
+# menu recolhível do alto: Modo (Explorar, Construção, Escavação) e, na Escavação, Cavar / Aplanar / Aterrar / Parar
+func botoes_modo(s: Vector2) -> Array:
+	var l := []
+	var x0 := maxf(s.x * 0.5 - 302, 348.0)
+	var rm := Rect2(x0 + 122 * 5, 8, 116, 48)
+	l.append({"id": "cons_modo", "ret": rm, "texto": terra.nome_modo(), "cons": true})
+	if terra.menu_aberto:
+		var k := 0
+		for m in terra.MODOS:
+			l.append({"id": "cons_m_" + (String(m[0]) if m[0] != "" else "explorar"), "ret": Rect2(rm.end.x - 170, 62 + k * 52, 170, 48), "texto": String(m[1]), "cons": true, "ligado": m[0] == terra.modo})
+			k += 1
+	if terra.modo == "escavacao":
+		var k2 := 0
+		for a in terra.ACOES:
+			l.append({"id": "cons_acao_" + String(a[0]), "ret": Rect2(x0 + k2 * 118, 62, 112, 46), "texto": String(a[1]), "cons": true, "ligado": a[0] == terra.acao})
+			k2 += 1
+		if terra.ativo():
+			l.append({"id": "cons_parar", "ret": Rect2(x0 + k2 * 118, 62, 112, 46), "texto": "Parar", "cons": true})
 	return l
 
 func apertou(id: String) -> void:
@@ -369,6 +393,17 @@ func apertou(id: String) -> void:
 		escolher(int(id.substr(9)))
 	elif id == "cons_girar":
 		giro_peca = wrapf(giro_peca + PI * 0.5, 0.0, TAU)
+	elif id == "cons_modo":
+		terra.menu_aberto = not terra.menu_aberto
+	elif id.begins_with("cons_m_"):
+		var m := id.substr(7)
+		terra.mudar_modo("" if m == "explorar" else m)
+		_atualizar_dica()
+	elif id.begins_with("cons_acao_"):
+		terra.acao = id.substr(10)
+		E.aviso("%s: arraste o dedo no chão para marcar a área (ou toque num quadrado)" % terra._nome_acao(), Color(0.8, 0.95, 1.0))
+	elif id == "cons_parar":
+		terra.parar("Parou o trabalho")
 	jogo.som("clique")
 
 func escolher(i: int) -> void:
@@ -379,6 +414,8 @@ func escolher(i: int) -> void:
 	progresso = -1.0
 	_plano_y = null
 	var it := item_do_slot(i)
+	if terra and (it.begins_with("bloco_") or it == "peca") and terra.modo != "construcao":
+		terra.mudar_modo("construcao") # bloco ou peça na mão: já é para construir
 	if mesmo and it == "pa":
 		modo_pa = (modo_pa + 1) % DL.MODOS_PA.size()
 		E.aviso("Pá: " + DL.MODOS_PA[modo_pa][1], Color(1, 0.9, 0.6))
@@ -393,6 +430,8 @@ func _atualizar_dica() -> void:
 			dica = ""
 		"pa":
 			dica = "Pá: %s  ·  toque na pá de novo para trocar" % DL.MODOS_PA[modo_pa][1]
+			if terra and terra.modo == "":
+				dica = "Pá: para cavar, aplanar ou aterrar abra Modo (em cima) > Escavação"
 		"picareta":
 			dica = "Picareta: segure Atacar para quebrar pedra"
 		"machado":
@@ -410,6 +449,9 @@ func usar_mao() -> bool:
 	var it := item_do_slot(slot)
 	if it == "espada" or jogo.heroi.morto or jogo.heroi.montado:
 		return false
+	if terra and terra.ativo(): # Atacar no meio do trabalho por área: para e luta
+		terra.parar("Parou o trabalho")
+		return false
 	if _monstro_na_frente():
 		return false
 	# de frente para uma árvore (perto): corta a árvore, não o chão (André 2026-12-16)
@@ -424,6 +466,12 @@ func usar_mao() -> bool:
 			arv = _arvore_na_frente(2.4, false)
 		if arv != null:
 			mira = {"pos": (arv.no as Node3D).position + Vector3(0, 1.0, 0), "normal": Vector3.UP, "peca": null, "arvore": arv.i}
+		elif terra and terra.modo == "":
+			# Explorar: a ferramenta só corta árvore e quebra pedra solta; o chão fica (André 2026-12-17)
+			if it == "pa" or (it == "picareta" and not _avisou_modo):
+				_avisou_modo = true
+				E.aviso("Para cavar: Modo (em cima) > Escavação", Color(1, 0.9, 0.6))
+			return false
 	if mira.is_empty():
 		return false
 	it = _ferramenta_certa(it)
@@ -455,6 +503,7 @@ func usar_mao() -> bool:
 # ferramenta na mão e o alvo pede outra: troca sozinha (árvore e peça = machado, pedra = picareta). No celular é bem
 # mais fácil que ficar trocando na barra; a pá fica quando está aplainando, suavizando ou fazendo caminho.
 var _avisou_troca := false
+var _avisou_modo := false
 func _ferramenta_certa(it: String) -> String:
 	if not (it in ["picareta", "pa", "machado"]):
 		return it
@@ -949,6 +998,8 @@ func _abrir_naufragio() -> void:
 const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
 const Cardume = preload("res://mundo_livre/cardume.gd")
 const Natal = preload("res://mundo_livre/natal.gd")
+const Terraplanagem = preload("res://mundo_livre/terraplanagem.gd")
+var terra # terraplanagem.gd: modos Explorar/Construção/Escavação e o trabalho por área
 var cardume # cardume.gd: peixes nadando embaixo da água
 var natal # natal.gd: árvore e presentes de dezembro
 const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
@@ -2111,6 +2162,8 @@ func _raio_alvo(a: Dictionary) -> float:
 
 # para onde ela anda sozinha até o lugar de bater (jogo.gd _andar), no mundo; zero = parada
 func direcao_auto() -> Vector3:
+	if terra and terra.ativo():
+		return terra.direcao()
 	if _corte.is_empty() or maos == null or maos.em_golpe() or jogo.heroi.ocupado():
 		return Vector3.ZERO
 	var a: Dictionary = _corte.a
@@ -3055,6 +3108,11 @@ func ponto_mira() -> Vector2:
 # pancada); segurar Atacar logo depois continua no mesmo lugar. Andar ou esperar 3 s volta a mira para o meio.
 var _toque := {}
 func tocou(p: Vector2) -> void:
+	if terra and (terra.modo == "" or janela != null or jogo.ui.aberto()):
+		return # Explorar: tocar no chão não mexe em nada
+	if terra and terra.modo == "escavacao":
+		terra.tocou(p)
+		return
 	var it := item_do_slot(slot)
 	if it == "espada" or janela != null or jogo.ui.aberto() or jogo.heroi.morto:
 		return
@@ -3180,13 +3238,21 @@ func _process(dt: float) -> void:
 	if terreno == null or jogo.titulo:
 		return
 	var it := item_do_slot(slot)
-	mira = _mira_firme(ler_mira(ponto_mira())) if (it != "espada" and janela == null and not jogo.ui.aberto()) else {}
+	if terra and terra.ativo():
+		it = terra.ferramenta() # trabalho por área: a ferramenta certa na mão, sem mira
+	var com_mira: bool = it != "espada" and janela == null and not jogo.ui.aberto() and terra != null and terra.modo != "" and not terra.ativo()
+	mira = _mira_firme(ler_mira(ponto_mira())) if com_mira else {}
 	if E.relogio - _usou_em > 0.3:
 		if not _quebra.is_empty():
 			_quebra = {}
 		progresso = -1.0
 		_plano_y = null
 	_mostrar_mira(it)
+	if terra:
+		terra.passo(dt)
+		var qv = terra.quadrado_da_vez()
+		if qv != null:
+			_mostrar_cubo_sai(qv)
 	_mostrar_ferramenta(it)
 	terreno.foco = mapa.local_livre(jogo.heroi.position)
 	_cortar_passo(dt)
@@ -3496,8 +3562,23 @@ func _desenhar() -> void:
 		tela.draw_string_outline(fonte, Vector2(x0, y0), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.85))
 		tela.draw_string(fonte, Vector2(x0, y0), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.93, 0.78))
 	_painel_meta()
-	# mira (só com ferramenta, bloco ou peça na mão)
-	if item_do_slot(slot) != "espada" and janela == null:
+	if terra:
+		for b in botoes_modo(s):
+			var rb: Rect2 = b.ret
+			var lig: bool = b.get("ligado", false) or (b.id == "cons_modo" and terra.modo != "")
+			tela.draw_style_box(_caixa(Color(0.36, 0.25, 0.1, 0.95) if lig else Color(0.13, 0.095, 0.065, 0.88), Color(1, 0.86, 0.5) if lig else TOM, 3 if lig else 2), rb)
+			var tx_b: String = String(b.texto) + ("  ▾" if b.id == "cons_modo" and not terra.menu_aberto else ("  ▴" if b.id == "cons_modo" else ""))
+			tela.draw_string_outline(fonte, rb.position + Vector2(0, rb.size.y * 0.5 + 7), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, 18, 5, Color(0, 0, 0, 0.85))
+			tela.draw_string(fonte, rb.position + Vector2(0, rb.size.y * 0.5 + 7), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, 18, Color(1, 0.94, 0.82))
+		var tt: String = terra.texto_area if terra.texto_area != "" else terra.texto_trabalho()
+		if terra.modo == "escavacao" and tt == "":
+			tt = "Arraste o dedo no chão para marcar a área"
+		if tt != "": # na linha da dica, em cima da barra (no alto as faixas de aviso cobriam)
+			var y_t: float = rs[0].position.y - (68.0 if item_do_slot(slot) == "peca" else 12.0) - (24.0 if dica != "" else 0.0)
+			tela.draw_string_outline(fonte, Vector2(rs[0].position.x, y_t), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
+			tela.draw_string(fonte, Vector2(rs[0].position.x, y_t), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 0.88, 0.5))
+	# mira (só com ferramenta, bloco ou peça na mão, e só nos modos de construir ou escavar)
+	if item_do_slot(slot) != "espada" and janela == null and terra != null and terra.modo != "" and not terra.ativo():
 		var c := ponto_mira()
 		tela.draw_arc(c + Vector2(1, 1), 10.0, 0.0, TAU, 28, Color(0, 0, 0, 0.5), 3.0, true)
 		tela.draw_arc(c, 10.0, 0.0, TAU, 28, Color(1, 1, 1, 0.9), 1.8, true)

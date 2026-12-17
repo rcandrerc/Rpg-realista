@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (7): modos e trabalho por área", [
+		"Botão Modo no alto (ao lado do Menu): Explorar, Construção ou Escavação. Em Explorar tocar no chão e Atacar não cavam mais sem querer.",
+		"Construção: blocos e peças como antes. Pegar um bloco ou uma peça na barra já liga a Construção.",
+		"Escavação: escolha Cavar, Aplanar (na altura onde ela está) ou Aterrar e arraste o dedo no chão para marcar a área (até 12 x 12). Ela faz sozinha, golpe por golpe.",
+		"Para parar: mexa o joystick, toque em Atacar ou em Parar. No PC: B liga a Construção e X a Escavação. Na Escavação a câmera gira com dois dedos.",
+	]],
 	["Novidades de 17 de dezembro (6): criação e pedra sem fim", [
 		"Criação de bichos: construa o Cocho (nível 4) e encha de palha. Dois bichos amigos iguais morando perto dele têm filhote de tempos em tempos.",
 		"O filhote já nasce amigo e vira adulto em 10 minutos. O Corrimão de madeira agora segura os bichos: dá para fazer cercado.",

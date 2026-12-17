@@ -1063,6 +1063,12 @@ func _input(ev: InputEvent) -> void:
 				_apertar(b)
 				get_viewport().set_input_as_handled()
 				return
+			# Escavação (André 2026-12-17): o dedo no chão marca a área (como a fazenda do Age of Embers); câmera com dois dedos
+			if jogo.construcao and jogo.construcao.terra and jogo.construcao.terra.modo == "escavacao" and ev.position.x >= size.x * 0.42 and cam_dedos.is_empty() and not toques.values().has("area"):
+				toques[ev.index] = "area"
+				_toque_ini[ev.index] = [ev.position, jogo.agora()]
+				jogo.construcao.terra.arrasto(ev.position, 0)
+				return
 			if ev.position.x < size.x * 0.42 and not joy_ativo:
 				toques[ev.index] = "joy"
 				joy_centro = ev.position
@@ -1076,6 +1082,15 @@ func _input(ev: InputEvent) -> void:
 		else:
 			var o = toques.get(ev.index)
 			toques.erase(ev.index)
+			if o == "area":
+				var ta: Array = _toque_ini.get(ev.index, [ev.position, 0.0])
+				_toque_ini.erase(ev.index)
+				if (ev.position - ta[0]).length() < 16.0:
+					jogo.construcao.terra.arrasto(ev.position, 3)
+					jogo.tocar_tela(ev.position)
+				else:
+					jogo.construcao.terra.arrasto(ev.position, 2)
+				return
 			# toque rápido (sem arrastar) em cima de um monstro: vira o alvo
 			if o == "cam" and _toque_ini.has(ev.index) and cam_dedos.size() == 1:
 				var ti: Array = _toque_ini[ev.index]
@@ -1089,6 +1104,9 @@ func _input(ev: InputEvent) -> void:
 				jogo.mover = Vector2.ZERO
 	elif ev is InputEventScreenDrag:
 		var o = toques.get(ev.index)
+		if o == "area":
+			jogo.construcao.terra.arrasto(ev.position, 1)
+			return
 		if o == "joy":
 			joy_dedo = ev.position
 			var d: Vector2 = (joy_dedo - joy_centro) / JOY_RAIO
@@ -1120,6 +1138,12 @@ func _input(ev: InputEvent) -> void:
 			KEY_4: jogo.habilidade(3)
 			KEY_SPACE: jogo.pular() if jogo.lugar == "livre" else jogo.rolar()
 			KEY_C: jogo.alternar_correr()
+			KEY_B:
+				if jogo.construcao and jogo.construcao.terra:
+					jogo.construcao.terra.mudar_modo("" if jogo.construcao.terra.modo == "construcao" else "construcao")
+			KEY_X:
+				if jogo.construcao and jogo.construcao.terra:
+					jogo.construcao.terra.mudar_modo("" if jogo.construcao.terra.modo == "escavacao" else "escavacao")
 			KEY_SHIFT: jogo.rolar()
 			KEY_Q: jogo.usar_pocao()
 			KEY_R: jogo.golpe_supremo()
