@@ -18,8 +18,8 @@ import { motivoBase, territorioDe } from '../../shared/base.js';
 // bases que já existem (o app tira na hora) e a névoa (o app tira). ok = [x, z, t, ...], t: 0 Chama, 1 Geada, 2 livre.
 // Mudou uma regra em CLA.base: rode este arquivo de novo (o servidor confere de verdade ao fundar).
 function lugaresDeBase() {
-  const passo = 8, ok = [], T = { chama: 0, geada: 1, livre: 2 };
-  for (let x = -560; x <= 960; x += passo) for (let z = -520; z <= 1520; z += passo) {
+  const passo = 8, ok = [], T = { chama: 0, geada: 1, livre: 2 }, G = gradeDoMundo(); // a grade toda (com a expansão de Vael)
+  for (let x = Math.ceil(G.x0 / passo) * passo; x <= G.x0 + (G.nx - 1) * G.passo; x += passo) for (let z = -520; z <= 1520; z += passo) {
     const t = territorioDe(x, z); if (!t) continue;
     if (!motivoBase(x, z, null, [])) ok.push(x, z, T[t]);
   }

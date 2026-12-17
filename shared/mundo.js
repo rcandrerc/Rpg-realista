@@ -169,7 +169,7 @@ export function montarMundo(mapaHoje) {
   // antes fica guardado (G.hSemGeada): as árvores sorteiam nele, então nenhuma árvore muda de índice nem de id
   G.hSemGeada = Float32Array.from(h);
   abrirEstradas(G, dist, true);
-  return G;
+  return EXPANSAO_VAEL.ligada ? expandirVael(G, dist) : G;
 }
 
 // ---------- Parte 4: lugares planos e estradas de subida suave ----------
@@ -530,9 +530,14 @@ function curva(P) {
 
 const fimDe = (E) => { const f = E.pontos[E.pontos.length - 1]; return LUGARES_MUNDO.find((l) => Math.hypot(f[0] - l.x, f[1] - l.z) <= l.r); };
 function abrirEstradas(G, dist, soGeada = false) {
-  const { nx, nz, h, passo } = G;
   for (const E of ESTRADAS_MUNDO) {
-    if (!!E.geada !== soGeada) continue; // as trilhas dos campos da Geada abrem por último (montarMundo)
+    if (!!E.geada !== soGeada || E.vale) continue; // as trilhas dos campos da Geada abrem por último (montarMundo); as do vale novo, na expansão (expandirVael)
+    abrirUma(G, dist, E);
+  }
+}
+function abrirUma(G, dist, E) {
+  const { nx, nz, h, passo } = G;
+  {
     const C = curva(E.pontos);
     // trilha (2026-11-09): o campo ou o veio no fim dela desce ou sobe para perto da altura de onde ela sai (a estrada
     // ou trilha já aberta), para a subida caber; o chão plano dele é refeito na altura nova
@@ -883,4 +888,96 @@ export function terraEm(G, x, z) {
   const i = Math.round((x - G.x0) / G.passo), j = Math.round((z - G.z0) / G.passo);
   if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) return null;
   const t = G.terra[j * G.nx + i]; return t ? TERRAS[t - 1] : null;
+}
+
+// ---------- Expansão de Vael (André 2026-12-17: "a expansão do mapa, caso necessário, a gente fazer") ----------
+// Terra nova para as cidades dos clãs: lado m a oeste (Chama) e a leste (Geada) do continente de Vael. A grade cresce
+// para os dois lados, mas o mapa de antes fica IGUAL, quadrado por quadrado (a grade velha é copiada; nada muda de
+// altura, de terra, de estrada nem de rio), e as árvores de antes sorteiam na grade velha (G.velha, shared/dados.js),
+// então nenhuma muda de índice. Fora da grade velha: a serra da borda de antes continua do outro lado, espelhada (o
+// cume fica na linha da borda velha, descendo para o vale novo em serraVelha da largura), o vale novo no meio e a
+// serra da borda nova (serraNova da largura). Ilha e Aurora não crescem (a faixa nova ao sul de zMax é mar).
+// passagens: estradas novas (E.vale) que saem do fim de uma estrada de antes e cruzam a serra da borda velha num
+// desfiladeiro: até baixa m da estrada a serra abaixa (no mapa de antes também, só ali).
+export const EXPANSAO_VAEL = { ligada: !globalThis.process?.env?.SEM_EXPANSAO_VAEL, // SEM_EXPANSAO_VAEL=1: o mundo de antes (só para o teste que compara)
+   lado: 400, zMax: 520, serraVelha: 0.45, serraNova: 0.6, baixa: 70,
+  estradas: [
+    { id: 'e_vale_oeste', nome: 'Estrada do Vale do Oeste', vale: 'oeste', pontos: [[-405, 62], [-470, 52], [-540, 40], [-610, 30], [-690, 24], [-760, 20]] },
+    { id: 'e_vale_oeste_n', nome: 'Estrada Norte do Vale do Oeste', vale: 'oeste', pontos: [[-760, 20], [-750, -90], [-770, -200], [-755, -310]] },
+    { id: 'e_vale_oeste_s', nome: 'Estrada Sul do Vale do Oeste', vale: 'oeste', pontos: [[-760, 20], [-770, 120], [-755, 220]] },
+    { id: 'e_vale_leste', nome: 'Estrada do Vale do Leste', vale: 'leste', pontos: [[700, 70], [770, 76], [850, 70], [930, 60], [1010, 50], [1090, 44], [1160, 40]] },
+    { id: 'e_vale_leste_n', nome: 'Estrada Norte do Vale do Leste', vale: 'leste', pontos: [[1160, 40], [1170, -70], [1150, -180], [1165, -300]] },
+    { id: 'e_vale_leste_s', nome: 'Estrada Sul do Vale do Leste', vale: 'leste', pontos: [[1160, 40], [1150, 140], [1165, 240]] },
+  ] };
+// limites da grade de antes (o mapa até 17/12) e da nova
+export const GRADE_VELHA = { x0: MUNDO.x0, x1: MUNDO.x0 + MUNDO.w };
+const serraDe = (x, z, d, lg, ruidoA, ruidoB) => {
+  if (d >= lg) return 0;
+  const { alt } = MUNDO.cordilheira, t = 1 - Math.max(0, d) / lg, f = Math.pow(t, 1.4) * (3 - 2 * t) * 0.5 + t * t * 0.5;
+  const crista = 1 - Math.abs(ruidoB(x / 27 + 2, z / 27 + 9, 4) * 2 - 1);
+  return alt * f * (0.55 + 0.6 * ruidoA(x / 70 + 5, z / 70 + 1, 3)) * (0.75 + 0.4 * crista);
+};
+// fora da grade velha: m até a linha da borda velha (0 dentro dela)
+const foraDaVelha = (x) => (x < GRADE_VELHA.x0 ? GRADE_VELHA.x0 - x : x > GRADE_VELHA.x1 ? x - GRADE_VELHA.x1 : 0);
+function expandirVael(V, dist) {
+  const E = EXPANSAO_VAEL, M = MUNDO, p = V.passo, desloc = Math.round(E.lado / p);
+  const x0 = V.x0 - desloc * p, nx = V.nx + 2 * desloc, nz = V.nz, n = nx * nz;
+  const fbm = ruido(424242), fbm2 = ruido(171717), costa = ruido(9091), vael = TERRAS.find((T) => T.id === 'vael');
+  const G = { x0, z0: V.z0, passo: p, nx, nz, h: new Float32Array(n), terra: new Uint8Array(n), estrada: new Uint8Array(n), rio: new Uint8Array(n),
+    hAntesArenas: new Float32Array(n), hSemGeada: new Float32Array(n) };
+  const distN = new Float32Array(n).fill(1e9);
+  Object.defineProperty(G, 'velha', { enumerable: false, value: V });
+  Object.defineProperty(G, 'desloc', { enumerable: false, value: desloc });
+  const x1N = x0 + (nx - 1) * p, zN = V.z0 + (nz - 1) * p;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i, iv = i - desloc;
+    if (iv >= 0 && iv < V.nx) { // a grade de antes, igualzinha
+      const kv = j * V.nx + iv;
+      G.h[k] = V.h[kv]; G.terra[k] = V.terra[kv]; G.estrada[k] = V.estrada[kv]; G.rio[k] = V.rio ? V.rio[kv] : 0;
+      G.hAntesArenas[k] = V.hAntesArenas[kv]; G.hSemGeada[k] = V.hSemGeada[kv]; distN[k] = dist[kv];
+      continue;
+    }
+    const x = x0 + i * p, z = V.z0 + j * p, fora = foraDaVelha(x);
+    const zBorda = Math.min(z - V.z0, zN - z), xNova = Math.min(x - x0, x1N - x);
+    // a terra de Vael continua (só ao norte de zMax); a borda conta do mesmo jeito de antes, espelhada na linha velha
+    let s = z < E.zMax ? Math.min(costaEm(vael, x) - z, Math.min(fora, xNova, zBorda) + 60) + (costa(x / 38, z / 38, 3) - 0.5) * 18 : -Infinity;
+    let v;
+    if (s <= 0) v = Math.max(M.fundoMar, M.mar - 1 + (s === -Infinity ? -30 : s) * 0.2);
+    else {
+      G.terra[k] = 1;
+      const praia = Math.min(1, s / M.praia), serra = Math.max(0, fbm2(x / 260, z / 260, 2) - 0.48) * 3.2;
+      const alto = Math.max(0.6, 1.5 + (fbm(x / 110, z / 110, 5) - 0.35) * M.morros * (1 + serra * 4));
+      v = M.mar + 0.25 + praia * praia * (3 - 2 * praia) * alto + Math.min(s, 350) * 0.028 * Math.min(1, s / 60);
+      const lg = M.cordilheira.largura * (0.4 + 0.85 * fbm2(x / 190 + 3, z / 190 + 8, 2));
+      const sr = Math.max(serraDe(x, z, fora, lg * E.serraVelha, fbm, fbm2), serraDe(x, z, xNova, lg * E.serraNova, fbm, fbm2), serraDe(x, z, zBorda, lg, fbm, fbm2));
+      v += sr * Math.min(1, s / 12);
+    }
+    G.h[k] = v; G.hAntesArenas[k] = v; G.hSemGeada[k] = v;
+  }
+  // desfiladeiros: a serra da borda velha abaixa perto das estradas novas (dos dois lados da linha velha)
+  const novas = E.estradas.map((e) => ({ ...e, pontos: e.pontos.map((q) => [q[0], q[1]]) }));
+  const pts = novas.flatMap((e) => curva(e.pontos));
+  const mudou = new Map();
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * p, z = V.z0 + j * p;
+    if (Math.min(Math.abs(x - GRADE_VELHA.x0), Math.abs(x - GRADE_VELHA.x1)) > 260) continue;
+    let d = Infinity; for (const [px, pz] of pts) { const dd = Math.abs(px - x) + Math.abs(pz - z); if (dd < d + 1.5 * E.baixa) d = Math.min(d, Math.hypot(px - x, pz - z)); }
+    if (d >= E.baixa) continue;
+    const k = j * nx + i; if (!G.terra[k] || distN[k] === 0) continue;
+    // a parte da serra da borda velha neste ponto (a mesma conta de cordilheiraEm, dos dois lados)
+    const lg = M.cordilheira.largura * (0.4 + 0.85 * fbm2(x / 190 + 3, z / 190 + 8, 2)), fora = foraDaVelha(x);
+    const dVelha = fora > 0 ? fora : Math.min(x - GRADE_VELHA.x0, GRADE_VELHA.x1 - x);
+    const sr = serraDe(x, z, dVelha, fora > 0 ? lg * E.serraVelha : lg, fbm, fbm2);
+    if (sr < 0.5) continue;
+    const t = d / E.baixa, baixa = t * t * (3 - 2 * t), corte = sr * (1 - baixa) * 0.92;
+    for (const A of [G.h, G.hAntesArenas, G.hSemGeada]) A[k] -= corte;
+    mudou.set(k, corte);
+  }
+  Object.defineProperty(G, 'desfiladeiro', { enumerable: false, value: mudou });
+  // as estradas novas entram na lista (no fim: as de antes não mudam de índice) e abrem o chão como as outras
+  // (o chão que a estrada nova corta ou aterra vale também nas cópias de antes: arenas e trilhas da Geada ficam longe)
+  const h0 = Float32Array.from(G.h);
+  for (const e of novas) { if (!ESTRADAS_MUNDO.some((o) => o.id === e.id)) ESTRADAS_MUNDO.push(e); abrirUma(G, distN, e); }
+  for (let k = 0; k < n; k++) if (G.h[k] !== h0[k]) { const dlt = G.h[k] - h0[k]; G.hAntesArenas[k] += dlt; G.hSemGeada[k] += dlt; mudou.set(k, (mudou.get(k) || 0) - dlt); }
+  return G;
 }

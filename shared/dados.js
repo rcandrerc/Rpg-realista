@@ -3460,7 +3460,9 @@ for (const n of MERCADORES_MUNDO) {
 // todas dão lenha, como as outras. y = altura do chão do mundo grande.
 {
   // arenas dos bosses (BOSSES_MUNDO): o sorteio usa o chão de antes delas (assim nenhuma árvore muda de índice nem de tamanho)
-  const G = gradeDoMundo().hAntesArenas ? { ...gradeDoMundo(), h: gradeDoMundo().hAntesArenas } : gradeDoMundo();
+  // expansão de Vael (2026-12-17): o sorteio de antes corre na grade de antes (G.velha), então nenhuma árvore muda
+  const GV = gradeDoMundo().velha || gradeDoMundo();
+  const G = GV.hAntesArenas ? { ...GV, h: GV.hAntesArenas } : GV;
   let sem = 20261109; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
   const P = new Float32Array(64 * 64); for (let i = 0; i < P.length; i++) P[i] = rnd();
   const val = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, g = (a, b) => P[((iz + b) & 63) * 64 + ((ix + a) & 63)];
@@ -3470,7 +3472,7 @@ for (const n of MERCADORES_MUNDO) {
   // Malaquias e Bráulio foram para o lado Juncal (André 2026-12-02): ficam fora do sorteio (um continue aqui mudaria a
   // sequência e todas as árvores depois); a árvore que caiu em cima deles só sai para o lado, logo abaixo
   const MUDARAM_JUNCAL = ['m_metal', 'm_couro']; // 2026-12-03: Pedrão, Malaquias e Sálvia mudaram de novo; o sorteio usa n.antes (abaixo)
-  const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada).map((E) => E.curva);
+  const rotas = ESTRADAS_MUNDO.filter((E) => !E.geada && !E.vale).map((E) => E.curva); // as do vale novo (expansão) não entram: o sorteio de antes fica igual
   const pertoDaEstrada = (x, z) => rotas.some((C) => C.some(([px, pz]) => Math.abs(px - x) < 7 && Math.abs(pz - z) < 7 && Math.hypot(px - x, pz - z) < 6.5));
   const novas = [], PASSO = 6.5;
   for (let z = G.z0 + 4; z < G.z0 + (G.nz - 1) * G.passo - 4; z += PASSO) for (let x = G.x0 + 4; x < G.x0 + (G.nx - 1) * G.passo - 4; x += PASSO) {
@@ -3529,6 +3531,51 @@ for (const n of MERCADORES_MUNDO) {
     t.y = +alturaMundo(GR, t.x, t.z).toFixed(2);
   }
   MAPA_CLAREIRA.mata.push(...novas);
+}
+// Expansão de Vael (shared/mundo.js EXPANSAO_VAEL, André 2026-12-17): a mata da terra nova (vale do oeste e do leste),
+// com as mesmas regras da de cima e um sorteio só dela, depois de TODAS as outras (n continua depois das cidades: os ids
+// m<n> de antes não mudam). As árvores de
+// antes no desfiladeiro e na estrada nova acompanham o chão novo; a que ficou em cima da estrada sai para o lado (não some).
+function arvoresDaExpansao() {
+  const G = gradeDoMundo(), GV = G.velha; if (!GV) return;
+  const mexeu = G.desfiladeiro || new Map(), vale = ESTRADAS_MUNDO.filter((E) => E.vale).map((E) => E.curva);
+  const naVale = (x, z) => vale.some((C) => C.some((q) => Math.abs(q[0] - x) < 7 && Math.abs(q[1] - z) < 7 && Math.hypot(q[0] - x, q[1] - z) < 6.5));
+  const kDe = (x, z) => Math.round((z - G.z0) / G.passo) * G.nx + Math.round((x - G.x0) / G.passo);
+  for (const t of MAPA_CLAREIRA.mata) {
+    if (!t.mundo) continue;
+    const perto = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, b]) => mexeu.has(kDe(t.x + a, t.z + b)));
+    if (!perto && !naVale(t.x, t.z)) continue;
+    if (naVale(t.x, t.z)) { // sai da estrada nova para o lado (8 m do ponto mais perto dela)
+      let m = null; for (const C of vale) for (const q of C) { const d = Math.hypot(q[0] - t.x, q[1] - t.z); if (!m || d < m.d) m = { d, q }; }
+      const ux = m.d ? (t.x - m.q[0]) / m.d : 1, uz = m.d ? (t.z - m.q[1]) / m.d : 0;
+      t.hx ??= t.x; t.hz ??= t.z; t.x = +(m.q[0] + ux * 8).toFixed(2); t.z = +(m.q[1] + uz * 8).toFixed(2);
+    }
+    t.y = +alturaMundo(G, t.x, t.z).toFixed(2);
+  }
+  let sem = 20261217; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+  const P = new Float32Array(64 * 64); for (let i = 0; i < P.length; i++) P[i] = rnd();
+  const val = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, g = (a, b) => P[((iz + b) & 63) * 64 + ((ix + a) & 63)];
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); return (g(0, 0) * (1 - ux) + g(1, 0) * ux) * (1 - uz) + (g(0, 1) * (1 - ux) + g(1, 1) * ux) * uz; };
+  const PASSO = 6.5, xv0 = GV.x0, xv1 = GV.x0 + (GV.nx - 1) * GV.passo, novas = [];
+  for (let z = G.z0 + 4; z < G.z0 + (G.nz - 1) * G.passo - 4; z += PASSO) for (let x = G.x0 + 4; x < G.x0 + (G.nx - 1) * G.passo - 4; x += PASSO) {
+    if (x >= xv0 - 2 && x <= xv1 + 2) continue; // a grade de antes já tem a sua mata
+    const bosque = val(x / 48, z / 48) * 0.7 + val(x / 13, z / 13) * 0.3;
+    if (rnd() > (bosque > 0.52 ? 0.85 : 0.07)) continue;
+    const ax = x + (rnd() - 0.5) * PASSO * 0.8, az = z + (rnd() - 0.5) * PASSO * 0.8, y = alturaMundo(G, ax, az);
+    if (ax >= xv0 && ax <= xv1) continue;
+    if (!terraEm(G, ax, az)) continue;
+    if (y < 1.4 && [[10, 0], [-10, 0], [0, 10], [0, -10], [7, 7], [-7, -7], [7, -7], [-7, 7]].some(([dx, dz]) => alturaMundo(G, ax + dx, az + dz) < -0.05)) continue;
+    let inc = 0; for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) inc = Math.max(inc, Math.abs(alturaMundo(G, ax + dx, az + dz) - y) / 1.5);
+    if (inc > 0.55 || y > 42 || naVale(ax, az)) continue;
+    // mesma mata rala do resto do mundo (NATIVAS: 1 em umEmLonge fica; não há vila na terra nova)
+    const hx = Math.round(ax), hz = Math.round(az);
+    if (((Math.imul(hx, 73856093) ^ Math.imul(hz, 19349663)) >>> 0 >>> 7) % NATIVAS.umEmLonge !== 0) continue;
+    novas.push({ x: +ax.toFixed(2), z: +az.toFixed(2), s: +(0.75 + rnd() * 0.6).toFixed(2), ry: +(rnd() * 6.28).toFixed(2), v: Math.floor(rnd() * 3), y: +y.toFixed(2), mundo: true, vale: true });
+  }
+  const n0 = NATIVAS.antes + NATIVAS.novas + NATIVAS.cidades;
+  novas.forEach((t, j) => { t.n = n0 + j; });
+  MAPA_CLAREIRA.mata.push(...novas);
+  NATIVAS.vale = novas.length;
 }
 
 // Totens de teleporte (André 2026-11-10, escolheu "Só os 7 principais"): poucos, um por faixa de nível, na beira da
@@ -7626,6 +7673,8 @@ export const NATIVAS_CIDADES = '-196,126.45,0.84,1.45,2;-225.64,31.16,1.3,4.38,0
     }
   }
 }
+
+arvoresDaExpansao(); // a terra nova de Vael, por último (ver a função lá em cima)
 
 // Árvores plantadas (André 2026-11-16, entrega 3; regras em shared/plantio.js). Semente só na loja da Rosa; sem regar,
 // só o tempo (h = horas até ficar adulta). lenha = quanto dá a árvore inteira (as 3 machadadas dão 1 cada e a última
