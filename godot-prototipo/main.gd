@@ -1052,6 +1052,36 @@ func alcance_da_vila(vila: Node3D) -> void:
 # - pedras (encostar.gd lê a forma de cada pedra de escalar) e tudo perto de um sólido que não é casa
 # - o chão e o que é grande (sempre desenhado) e material com shader próprio
 var fetos_terras: Array = [] # samambaias do vila.glb nas Terras {mm, i, t, r}: a construção esconde as que caem num terreno
+# Mundo por pedaços, parte 9 (2026-12-17): cada peça da vila olhava as 2.841 árvores do mapa inteiro (611 peças x 2.841
+# = 1,7 milhão de contas, ~0,17 s no PC e ~0,9 s no Poco em toda entrada, e dobrando com o mapa 2x). Agora as árvores
+# ficam numa grade de ARV_GRADE m e cada peça olha só as das casas em volta do pé (o) e do meio (c). A conta de cada
+# árvore é a mesma de antes (mesmos < 0,2 e < 2,5): a mais de 2,5 m não conta, e 2,5 < ARV_GRADE, então toda árvore que
+# conta está na casa do ponto ou numa vizinha. O resultado é o mesmo, peça por peça (ferramentas/testes/arvore_perto.gd).
+const ARV_GRADE := 4.0
+const _SEM_ARV: Array = []
+static func grade_arvores(coletaveis: Array) -> Dictionary:
+	var g := {}
+	for a in coletaveis:
+		if str(a.tipo) == "arvore":
+			var p := Vector2(float(a.x), float(a.z))
+			var k := Vector2i(floori(p.x / ARV_GRADE), floori(p.y / ARV_GRADE))
+			if not g.has(k):
+				g[k] = []
+			g[k].append(p)
+	return g
+
+# a peça fica solta (fora dos blocos) por causa de uma árvore: o pé dela em cima de uma árvore (< 0,2 m) ou, fora a
+# rasteira, o pé ou o meio a menos de 2,5 m de uma
+static func arvore_perto(g: Dictionary, o: Vector2, c: Vector2, rasteira: bool) -> bool:
+	for p: Vector2 in ([o] if rasteira else [o, c]):
+		var k0 := Vector2i(floori(p.x / ARV_GRADE), floori(p.y / ARV_GRADE))
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for a: Vector2 in g.get(k0 + Vector2i(dx, dz), _SEM_ARV):
+					if o.distance_to(a) < 0.2 or (not rasteira and (c.distance_to(a) < 2.5 or o.distance_to(a) < 2.5)):
+						return true
+	return false
+
 const VILA_BLOCO := {45.0: 12.0, 70.0: 20.0, 100.0: 28.0} # distância de sumir -> lado do pedaço de chão (m)
 func juntar_vila(vila: Node3D) -> void:
 	# samambaias (400 e poucas, todas com o mesmo material): entram nos blocos. Saem do apagar da câmera e somem em
@@ -1078,10 +1108,7 @@ func juntar_vila(vila: Node3D) -> void:
 			rasteira[mi] = mat_unico[m0.albedo_texture]
 		else:
 			manter[mi] = true
-	var arv: Array = []
-	for a in mundo.get("coletaveis", []):
-		if str(a.tipo) == "arvore":
-			arv.append(Vector2(float(a.x), float(a.z)))
+	var arv := grade_arvores(mundo.get("coletaveis", []))
 	var pedras: Array = []
 	for r in terreno.solidos:
 		if not r.get("casa", false):
@@ -1106,11 +1133,7 @@ func juntar_vila(vila: Node3D) -> void:
 		var bb: AABB = mi.global_transform * mi.get_aabb()
 		var c := Vector2(bb.get_center().x, bb.get_center().z)
 		var o := Vector2(mi.global_position.x, mi.global_position.z)
-		var solta := false
-		for a in arv:
-			if o.distance_to(a) < 0.2 or (not rasteira.has(mi) and (c.distance_to(a) < 2.5 or o.distance_to(a) < 2.5)):
-				solta = true
-				break
+		var solta := arvore_perto(arv, o, c, rasteira.has(mi))
 		if not solta and not rasteira.has(mi):
 			for r in pedras:
 				if c.distance_to(Vector2(r.x, r.z)) < float(r.R) * 1.6 + 0.8:

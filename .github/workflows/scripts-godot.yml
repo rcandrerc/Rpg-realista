@@ -95,6 +95,11 @@ jobs:
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/lotes_perto.gd > /tmp/lotes.log 2>&1 && ok=1 || ok=0
           grep -E "^(LOTES_PERTO|FALHOU|  )" /tmp/lotes.log | head -20
           [ $ok = 1 ] || { tail -30 /tmp/lotes.log; exit 1; }
+      - name: Vila em blocos acha as árvores pela grade (a mesma resposta da conta antiga)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/arvore_perto.gd > /tmp/arvore.log 2>&1 && ok=1 || ok=0
+          grep -E "^(ARVORE_PERTO|FALHOU|  diferente)" /tmp/arvore.log | head -20
+          [ $ok = 1 ] || { tail -30 /tmp/arvore.log; exit 1; }
       - name: Guardas de malha prontas (versão confere com o desenho; cais, armazéns e minas da guarda iguais aos montados)
         run: |
           node ferramentas/testes/guarda-chao.mjs
