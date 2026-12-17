@@ -4816,6 +4816,43 @@ export const AVENTUREIROS = AV.filter(([id]) => !AV_PROMOVIDOS.includes(id)).map
 // os amigos virtuais do jogo, na ordem (a Cecília é a própria Simulacao; os outros vêm em shared/amiga.js contextoDeAmigo)
 export const AMIGOS_VIRTUAIS = [AMIGA, DARIO, ...AVENTUREIROS];
 
+// ---------- Cidade do clã (André 2026-12-17, /mnt/project-files/endgame-vila/proposta-final-cidade.md) ----------
+// A base do clã vira uma cidade (estilo Banished): moradores que comem, se aquecem, trabalham e enchem o armazém.
+// Uma progressão só: a Era da cidade é o nível do clã (CLA.niveis); para subir, além do custo de hoje, a cidade precisa
+// ficar cheia e estável por dias (eras[n].subir). Na zona segura ela para na Aldeia (seguraAteEra): para crescer, muda para
+// uma zona de risco, que rende mais (zonas). Regras em shared/cidade.js; vale igual para clã de jogador e de bot.
+// Depois (partes seguintes): construção livre, durabilidade, conselheiros, prédios públicos (ferreiro, loja, mercado que
+// qualquer um usa, até o inimigo, com lucro para o dono), trocas entre cidades.
+export const CIDADE = {
+  eras: [
+    null,
+    { nome: 'Acampamento', teto: 20, subir: { moradores: 20, dias: 3, alegria: 50 } },
+    { nome: 'Aldeia', teto: 40, subir: { moradores: 40, dias: 5, alegria: 50, comidas: 3 } },
+    { nome: 'Vila', teto: 70, subir: { moradores: 70, dias: 7, alegria: 60, comidas: 3 } },
+    { nome: 'Cidade', teto: 110, subir: { moradores: 110, dias: 10, alegria: 70, comidas: 3 } },
+    { nome: 'Capital', teto: 160 },
+  ],
+  inicio: 5, // moradores de uma cidade nova (a migrada começa com o teto da Era anterior: ninguém perde o nível)
+  seguraAteEra: 2, // na zona segura do começo a cidade só chega até a Aldeia (André 2026-12-17 19:49)
+  comida: 0.5, // ração por morador por dia
+  lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
+  fomeH: 24, // horas sem comida até começar a perder moradores (−1 por hora)
+  trabalho: 1.5, // unidades por trabalhador por dia (antes dos bônus)
+  trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
+  folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
+  crescerH: 2, // +1 morador a cada 2 h (1 h com alegria 70+)
+  offlineH: 48, // sem o líder entrar, a cidade roda 48 h e depois "dorme"
+  armazem: 150, // lugar no armazém por recurso, vezes a Era
+  // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
+  comidas: ['peixe', 'grao', 'carne'],
+  recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
+  alegria: { base: 50, guardada: 10, variedade: 10, umTipo: -10, frio: -20, fome: -30, passoH: 2, ruim: 40, foge: 20, boa: 70, prodRuim: -0.25, prodBoa: 0.1, fogeH: 6 },
+  // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
+  // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
+  especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
+  zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
+};
+
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------
 // Todo jogador funda um clã e é o líder. O Recrutador (Clareira e Juncal) vende recrutas em 3 níveis; cada um custa
 // uma semana que sai do cofre do clã e sobe com o nível do recruta e com a quantidade. Regras em shared/cla.js.
