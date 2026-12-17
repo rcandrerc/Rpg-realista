@@ -75,7 +75,7 @@ const NOVIDADES := [
 		"Escavação com altura certa: escolha a altura final com ▲▼ (0 = onde ela pisa). Marcar de novo na mesma altura não sobe nem desce mais: corrigir uma ponta ficou fácil.",
 		"Antes de salvar você vê tudo: vermelho cava até ali, verde enche até ali, azul já está certo.",
 		"Copiar altura: toque num quadrado bom e depois no que ficou errado. Desfazer volta o chão como estava.",
-		"Nos modos de obra: ◀ Girar, Girar ▶ e De cima para a câmera. Os botões de luta somem para não atrapalhar.",
+		"Um painel só, à direita, com tudo da obra: abas Construir e Escavar, a altura grande com as setas, Copiar altura, Desfazer e a câmera (girar e Ver de cima). Salvar fica verde embaixo e Sair volta a explorar.",
 	]],
 	["Novidades de 17 de dezembro (15): trigo, pão, carne, picaretas e armaduras", [
 		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",

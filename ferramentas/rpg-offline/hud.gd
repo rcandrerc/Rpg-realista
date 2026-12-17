@@ -140,11 +140,10 @@ func _montar_botoes() -> void:
 	# Terras Livres: a barra de 10 espaços (desenhada por mundo_livre/construcao.gd; o toque passa por aqui)
 	if jogo.construcao:
 		botoes.append_array(jogo.construcao.botoes_hud(s))
+	if jogo.modo_obra():
+		return
 	var base := Vector2(s.x - 125, s.y - 120)
 	botoes.append({"id": "atacar", "c": base, "r": 68.0})
-	if jogo.modo_obra():
-		_botoes_topo(s)
-		return
 	var habs := habilidades()
 	var pos_h := [Vector2(s.x - 285, s.y - 82), Vector2(s.x - 262, s.y - 222), Vector2(s.x - 135, s.y - 282), Vector2(s.x - 392, s.y - 180)]
 	for i in SLOTS:

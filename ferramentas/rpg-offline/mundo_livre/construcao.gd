@@ -375,48 +375,86 @@ func botoes_hud(s: Vector2) -> Array:
 func botoes_modo(s: Vector2) -> Array:
 	var l := []
 	var x0 := maxf(s.x * 0.5 - 302, 348.0)
-	var rm := Rect2(x0 + 122 * 5, 8, 116, 48)
-	l.append({"id": "cons_modo", "ret": rm, "texto": terra.nome_modo(), "cons": true})
-	if terra.menu_aberto:
-		var k := 0
-		for m in terra.MODOS:
-			l.append({"id": "cons_m_" + (String(m[0]) if m[0] != "" else "explorar"), "ret": Rect2(rm.end.x - 170, 62 + k * 52, 170, 48), "texto": String(m[1]), "cons": true, "ligado": m[0] == terra.modo})
-			k += 1
-	if terra.modo != "" and not terra.menu_aberto:
-		# as duas abas sempre à vista dentro dos modos (André 2026-12-17: "a parte de escavar não tá lá no menu")
-		l.append({"id": "cons_m_construcao", "ret": Rect2(x0, 62, 130, 46), "texto": "Construção", "cons": true, "ligado": terra.modo == "construcao"})
-		l.append({"id": "cons_m_escavacao", "ret": Rect2(x0 + 136, 62, 130, 46), "texto": "Escavação", "cons": true, "ligado": terra.modo == "escavacao"})
-	if terra.modo == "escavacao" and not terra.menu_aberto:
+	painel_obra = Rect2()
+	if terra.modo == "":
+		# Explorar: só o botão do Modo no alto (abre Construção ou Escavação)
+		var rm := Rect2(x0 + 122 * 5, 8, 116, 48)
+		l.append({"id": "cons_modo", "ret": rm, "texto": terra.nome_modo(), "cons": true})
+		if terra.menu_aberto:
+			var k := 0
+			for m in terra.MODOS:
+				l.append({"id": "cons_m_" + (String(m[0]) if m[0] != "" else "explorar"), "ret": Rect2(rm.end.x - 170, 62 + k * 52, 170, 48), "texto": String(m[1]), "cons": true, "ligado": m[0] == terra.modo})
+				k += 1
+		elif terra.ativo():
+			l.append({"id": "cons_parar", "ret": Rect2(s.x * 0.5 - 70, s.y - 170, 140, 56), "texto": "■  Parar", "cons": true, "estilo": "perigo"})
+		elif terra.pode_desfazer() and E.relogio - terra.fim_t < 90.0:
+			l.append({"id": "cons_desfazer", "ret": Rect2(s.x * 0.5 - 85, s.y - 170, 170, 56), "texto": "↶  Desfazer", "cons": true})
+		return l
+	# ---- modo de obra: um painel só do lado direito (André 2026-12-17: "muito feio o menu e tem meio que unificar tudo")
+	l.append({"id": "cons_m_explorar", "ret": Rect2(x0, 8, 150, 48), "texto": "✕  Sair", "cons": true})
+	var pw := 290.0
+	var px := s.x - pw - 12.0
+	var py := 222.0
+	var cx := px + 12.0
+	var w := pw - 24.0
+	l.append({"id": "cons_m_construcao", "ret": Rect2(cx, py + 12, w * 0.5 - 3, 54), "texto": "Construir", "cons": true, "estilo": "aba", "icone": "bloco_pedra", "ligado": terra.modo == "construcao"})
+	l.append({"id": "cons_m_escavacao", "ret": Rect2(cx + w * 0.5 + 3, py + 12, w * 0.5 - 3, 54), "texto": "Escavar", "cons": true, "estilo": "aba", "icone": "pa", "ligado": terra.modo == "escavacao"})
+	var y := py + 80.0
+	if terra.modo == "escavacao":
+		titulos_obra = [["Altura do chão", Vector2(cx, y + 14)]]
+		y += 24.0
+		l.append({"id": "cons_alt_menos", "ret": Rect2(cx, y, 66, 66), "texto": "▼", "cons": true, "estilo": "seta"})
+		l.append({"id": "cons_alt_zero", "ret": Rect2(cx + 72, y, w - 144, 66), "texto": ("%+d" % terra.altura) if terra.altura != 0 else "0", "sub": "onde ela pisa" if terra.altura == 0 else ("mais alto" if terra.altura > 0 else "mais fundo"), "cons": true, "estilo": "numero"})
+		l.append({"id": "cons_alt_mais", "ret": Rect2(cx + w - 66, y, 66, 66), "texto": "▲", "cons": true, "estilo": "seta"})
+		y += 74.0
 		var k2 := 0
-		var xa := x0 + 136 * 2 + 14
 		for a in terra.ACOES:
 			var preset: int = {"cavar": -1, "aplanar": 0, "aterrar": 1}[String(a[0])]
-			l.append({"id": "cons_acao_" + String(a[0]), "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": String(a[1]), "cons": true, "ligado": terra.altura == preset and not terra.pegar})
+			l.append({"id": "cons_acao_" + String(a[0]), "ret": Rect2(cx + k2 * (w / 3.0), y, w / 3.0 - 6, 42), "texto": String(a[1]), "cons": true, "estilo": "chip", "ligado": terra.altura == preset and not terra.pegar})
 			k2 += 1
-		if terra.ativo():
-			l.append({"id": "cons_parar", "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": "Parar", "cons": true})
-		# régua da altura do lado direito (no lugar dos botões de luta, que somem nos modos)
-		var xr := s.x - 232.0
-		l.append({"id": "cons_alt_mais", "ret": Rect2(xr, 236, 212, 58), "texto": "▲  Mais alto", "cons": true})
-		l.append({"id": "cons_alt_zero", "ret": Rect2(xr, 300, 212, 58), "texto": "Altura " + terra.texto_altura(), "cons": true, "ligado": true})
-		l.append({"id": "cons_alt_menos", "ret": Rect2(xr, 364, 212, 58), "texto": "▼  Mais fundo", "cons": true})
-		l.append({"id": "cons_alt_pegar", "ret": Rect2(xr, 436, 212, 52), "texto": "Toque o chão..." if terra.pegar else "Copiar altura", "cons": true, "ligado": terra.pegar})
-	if terra.modo != "" and not terra.menu_aberto:
-		# câmera (André 2026-12-17: "quando tô em modo construção ter opção de girar câmera")
-		var xc := x0 + 330.0
-		l.append({"id": "cons_cam_esq", "ret": Rect2(xc, 114, 104, 52), "texto": "◀ Girar", "cons": true})
-		l.append({"id": "cons_cam_dir", "ret": Rect2(xc + 110, 114, 104, 52), "texto": "Girar ▶", "cons": true})
-		l.append({"id": "cons_cam_cima", "ret": Rect2(xc + 220, 114, 112, 52), "texto": "De cima", "cons": true, "ligado": jogo.cam_de_cima})
-	if terra.pode_desfazer() and not terra.menu_aberto and (terra.modo != "" or E.relogio - terra.fim_t < 90.0):
-		l.append({"id": "cons_desfazer", "ret": Rect2(s.x - 232.0, 500 if terra.modo == "escavacao" else 236, 212, 52), "texto": "↶ Desfazer", "cons": true})
-	if terra.modo != "" and not terra.menu_aberto and terra.quantos_marcados() > 0:
-		l.append({"id": "cons_salvar", "ret": Rect2(x0, 114, 190, 52), "texto": "Salvar (%d)" % terra.quantos_marcados(), "cons": true, "ligado": true})
-		l.append({"id": "cons_limpar", "ret": Rect2(x0 + 198, 114, 120, 52), "texto": "Limpar", "cons": true})
-	elif terra.modo == "construcao" and terra.ativo() and not terra.menu_aberto:
-		l.append({"id": "cons_parar", "ret": Rect2(x0 + 136 * 2 + 14, 62, 106, 46), "texto": "Parar", "cons": true})
+		y += 50.0
+		l.append({"id": "cons_alt_pegar", "ret": Rect2(cx, y, w * 0.5 - 3, 46), "texto": "Toque o chão" if terra.pegar else "Copiar altura", "cons": true, "estilo": "chip", "ligado": terra.pegar})
+		l.append({"id": "cons_desfazer", "ret": Rect2(cx + w * 0.5 + 3, y, w * 0.5 - 3, 46), "texto": "↶ Desfazer", "cons": true, "estilo": "chip", "apagado": not terra.pode_desfazer()})
+		y += 58.0
+	else:
+		l.append({"id": "cons_catalogo", "ret": Rect2(cx, y, w, 54), "texto": "Escolher bloco ou peça", "cons": true, "estilo": "chip", "icone": "parede_pedra"})
+		y += 62.0
+		titulos_obra = [["Depois toque ou arraste no chão", Vector2(cx, y + 14)]]
+		y += 30.0
+		if terra.pode_desfazer():
+			l.append({"id": "cons_desfazer", "ret": Rect2(cx, y, w, 46), "texto": "↶ Desfazer a escavação", "cons": true, "estilo": "chip"})
+			y += 54.0
+	titulos_obra.append(["Câmera", Vector2(cx, y + 14)])
+	y += 24.0
+	# câmera (André 2026-12-17: "quando tô em modo construção ter opção de girar câmera")
+	l.append({"id": "cons_cam_esq", "ret": Rect2(cx, y, 62, 50), "texto": "↺", "cons": true, "estilo": "seta"})
+	l.append({"id": "cons_cam_cima", "ret": Rect2(cx + 68, y, w - 136, 50), "texto": "Ver de cima", "cons": true, "estilo": "chip", "ligado": jogo.cam_de_cima})
+	l.append({"id": "cons_cam_dir", "ret": Rect2(cx + w - 62, y, 62, 50), "texto": "↻", "cons": true, "estilo": "seta"})
+	y += 62.0
+	painel_obra = Rect2(px, py, pw, y - py)
+	# embaixo, no meio: o que fazer com o que foi marcado
+	if terra.quantos_marcados() > 0:
+		l.append({"id": "cons_salvar", "ret": Rect2(s.x * 0.5 - 175, s.y - 170, 230, 58), "texto": "✔  Salvar (%d)" % terra.quantos_marcados(), "cons": true, "estilo": "verde"})
+		l.append({"id": "cons_limpar", "ret": Rect2(s.x * 0.5 + 63, s.y - 170, 120, 58), "texto": "Limpar", "cons": true})
+	elif terra.ativo():
+		l.append({"id": "cons_parar", "ret": Rect2(s.x * 0.5 - 70, s.y - 170, 140, 56), "texto": "■  Parar", "cons": true, "estilo": "perigo"})
+	# o resto do painel segura o dedo (não marca chão por baixo dele)
+	l.append({"id": "cons_painel", "ret": painel_obra, "texto": "", "cons": true, "estilo": "nada"})
 	return l
 
+var painel_obra := Rect2()
+var titulos_obra: Array = []
+
 func apertou(id: String) -> void:
+	if id == "cons_painel":
+		return
+	if id == "cons_catalogo":
+		abrir_construir()
+		jogo.som("clique")
+		return
+	if id == "cons_desfazer" and not terra.pode_desfazer():
+		E.aviso("Nada para desfazer ainda: o Desfazer volta o último trabalho da Escavação", Color(1, 0.85, 0.6))
+		return
 	if id.begins_with("cons_slot"):
 		escolher(int(id.substr(9)))
 	elif id == "cons_girar":
@@ -3741,13 +3779,18 @@ func _desenhar() -> void:
 		tela.draw_string(fonte, Vector2(x0, y0), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.93, 0.78))
 	_painel_meta()
 	if terra:
-		for b in botoes_modo(s):
-			var rb: Rect2 = b.ret
-			var lig: bool = b.get("ligado", false) or (b.id == "cons_modo" and terra.modo != "")
-			tela.draw_style_box(_caixa(Color(0.36, 0.25, 0.1, 0.95) if lig else Color(0.13, 0.095, 0.065, 0.88), Color(1, 0.86, 0.5) if lig else TOM, 3 if lig else 2), rb)
-			var tx_b: String = String(b.texto) + ("  ▾" if b.id == "cons_modo" and not terra.menu_aberto else ("  ▴" if b.id == "cons_modo" else ""))
-			tela.draw_string_outline(fonte, rb.position + Vector2(0, rb.size.y * 0.5 + 7), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, 18, 5, Color(0, 0, 0, 0.85))
-			tela.draw_string(fonte, rb.position + Vector2(0, rb.size.y * 0.5 + 7), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, 18, Color(1, 0.94, 0.82))
+		var bm: Array = botoes_modo(s)
+		if painel_obra.has_area():
+			# painel de obra: madeira escura, borda dourada e os títulos de cada parte
+			var sp := _caixa(Color(0.09, 0.065, 0.045, 0.9), TOM, 3)
+			sp.set_corner_radius_all(16)
+			sp.shadow_color = Color(0, 0, 0, 0.35)
+			sp.shadow_size = 8
+			tela.draw_style_box(sp, painel_obra)
+			for t in titulos_obra:
+				tela.draw_string(fonte, t[1], String(t[0]), HORIZONTAL_ALIGNMENT_LEFT, painel_obra.size.x - 24, 15, Color(0.95, 0.82, 0.55, 0.85))
+		for b in bm:
+			_desenhar_botao_obra(b)
 		var tt: String = terra.texto_area if terra.texto_area != "" else terra.texto_trabalho()
 		if terra.modo == "escavacao" and tt == "":
 			tt = terra.texto_plano()
@@ -4470,3 +4513,79 @@ func _pintar_cultura(no: Node, madura: bool, cul: Dictionary) -> void:
 				m.roughness = 0.8
 				_mat_cultura[k] = m
 			mi.set_surface_override_material(i, _mat_cultura[k])
+
+
+# um botão do menu de obra, no estilo dele (aba, seta, número grande, chip, verde, perigo)
+func _desenhar_botao_obra(b: Dictionary) -> void:
+	var est: String = b.get("estilo", "")
+	if est == "nada":
+		return
+	var rb: Rect2 = b.ret
+	var lig: bool = b.get("ligado", false)
+	var apag: bool = b.get("apagado", false)
+	var fundo := Color(0.16, 0.115, 0.075, 0.92)
+	var borda := TOM
+	var tam := 18
+	match est:
+		"aba":
+			fundo = Color(0.42, 0.29, 0.11, 0.97) if lig else Color(0.13, 0.095, 0.065, 0.7)
+			borda = Color(1, 0.86, 0.5) if lig else Color(TOM.r, TOM.g, TOM.b, 0.5)
+			tam = 20
+		"seta":
+			fundo = Color(0.24, 0.17, 0.09, 0.95)
+			tam = 30
+		"numero":
+			fundo = Color(0.05, 0.04, 0.03, 0.95)
+			borda = Color(0.4, 0.75, 1.0) if not lig else Color(1, 0.86, 0.5)
+		"chip":
+			fundo = Color(0.42, 0.29, 0.11, 0.97) if lig else Color(0.2, 0.145, 0.085, 0.92)
+			borda = Color(1, 0.86, 0.5) if lig else Color(TOM.r, TOM.g, TOM.b, 0.7)
+			tam = 17
+		"verde":
+			fundo = Color(0.18, 0.52, 0.22, 0.97)
+			borda = Color(0.65, 1.0, 0.6)
+			tam = 22
+		"perigo":
+			fundo = Color(0.55, 0.16, 0.12, 0.95)
+			borda = Color(1.0, 0.6, 0.5)
+			tam = 20
+		_:
+			if lig:
+				fundo = Color(0.36, 0.25, 0.1, 0.95)
+				borda = Color(1, 0.86, 0.5)
+	if apag:
+		fundo.a *= 0.5
+		borda.a *= 0.4
+	var sb := _caixa(fundo, borda, 3 if lig or est in ["verde", "numero"] else 2)
+	sb.set_corner_radius_all(12 if est != "seta" else 14)
+	tela.draw_style_box(sb, rb)
+	var cor_t := Color(1, 0.94, 0.82, 0.45 if apag else 1.0)
+	var tx_b: String = String(b.texto) + ("  ▾" if b.id == "cons_modo" and not terra.menu_aberto else ("  ▴" if b.id == "cons_modo" else ""))
+	var x_t := rb.position.x
+	var w_t := rb.size.x
+	if b.has("icone"):
+		var ic: Texture2D = tex(String(b.icone))
+		if ic:
+			var lado := rb.size.y - 14.0
+			tela.draw_texture_rect(ic, Rect2(rb.position + Vector2(10, 7), Vector2(lado, lado)), false, Color(1, 1, 1, 1.0 if lig else 0.6))
+			x_t += lado + 6.0
+			w_t -= lado + 10.0
+	if est == "numero":
+		var big := 34
+		tela.draw_string_outline(fonte, rb.position + Vector2(0, 38), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, big, 6, Color(0, 0, 0, 0.9))
+		tela.draw_string(fonte, rb.position + Vector2(0, 38), tx_b, HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, big, Color(1, 0.94, 0.75))
+		tela.draw_string(fonte, rb.position + Vector2(0, 58), String(b.get("sub", "")), HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, 13, Color(0.8, 0.88, 1.0, 0.9))
+		return
+	if tx_b == "▲" or tx_b == "▼":
+		# seta desenhada (a letra da fonte sai pequenininha)
+		var cc := rb.get_center()
+		var h := 15.0
+		var dy := -1.0 if tx_b == "▲" else 1.0
+		var pts := PackedVector2Array([cc + Vector2(0, dy * h), cc + Vector2(-h * 1.15, -dy * h * 0.7), cc + Vector2(h * 1.15, -dy * h * 0.7)])
+		tela.draw_colored_polygon(pts, Color(0, 0, 0, 0.6))
+		var pts2 := PackedVector2Array([pts[0] + Vector2(0, -dy * 2.5), pts[1] + Vector2(2.5, dy * 1.5), pts[2] + Vector2(-2.5, dy * 1.5)])
+		tela.draw_colored_polygon(pts2, Color(1, 0.9, 0.6))
+		return
+	var yb := rb.position.y + rb.size.y * 0.5 + tam * 0.36
+	tela.draw_string_outline(fonte, Vector2(x_t, yb), tx_b, HORIZONTAL_ALIGNMENT_CENTER, w_t, tam, 5, Color(0, 0, 0, 0.85))
+	tela.draw_string(fonte, Vector2(x_t, yb), tx_b, HORIZONTAL_ALIGNMENT_CENTER, w_t, tam, cor_t)
