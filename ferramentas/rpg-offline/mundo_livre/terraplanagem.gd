@@ -73,11 +73,14 @@ func mudar_modo(m: String) -> void:
 	if m != "escavacao" and not marcados.is_empty():
 		marcados.clear()
 		_plano_sujo = true
+	if m != "construcao" and not plano_obra.is_empty():
+		plano_obra.clear()
+		_obra_suja = true
 	_previa = []
 	_esconder_vultos()
 	match m:
 		"construcao":
-			E.aviso("Construção: o direcional move a câmera; toque no chão para pôr, ou arraste para pôr vários blocos, pisos ou paredes", Color(0.8, 0.95, 1.0))
+			E.aviso("Construção: o direcional move a câmera; toque ou arraste no chão para marcar blocos, pisos ou paredes e depois toque em Salvar", Color(0.8, 0.95, 1.0))
 		"escavacao":
 			E.aviso("Escavação: o direcional move a câmera; escolha Cavar, Aplanar ou Aterrar e arraste o dedo no chão para marcar a área", Color(0.8, 0.95, 1.0))
 		_:
@@ -126,7 +129,7 @@ func arrasto(pos: Vector2, fase: int) -> void:
 		_b = null
 		_esconder_caixa()
 		if modo == "construcao":
-			comecar_blocos(r, c.item_do_slot(c.slot).substr(6))
+			marcar_blocos(r, c.item_do_slot(c.slot).substr(6))
 		else:
 			marcar(r)
 		return
@@ -173,6 +176,164 @@ func marcar(r: Rect2i) -> void:
 func limpar_plano() -> void:
 	marcados.clear()
 	_plano_sujo = true
+	plano_obra.clear()
+	_obra_suja = true
+
+func quantos_marcados() -> int:
+	return plano_obra.size() if modo == "construcao" else marcados.size()
+
+func salvar() -> void:
+	if modo == "construcao":
+		salvar_obra()
+	else:
+		salvar_plano()
+
+# ---------------------------------------------------------------- plano da Construção (igual ao da Escavação)
+# Arrastar ou tocar marca: blocos (um cubo verde em cima de cada quadrado) e peças (o vulto verde de cada uma).
+# Salvar volta ao Explorar e ela anda e constrói tudo; Limpar desmarca.
+var plano_obra: Array = [] # [{"peca", "pos", "giro"}] ou [{"x", "z", "mat"}]
+var _obra_suja := false
+var _vultos_plano: Array = []
+var _cubos: MultiMeshInstance3D
+
+func _no_plano_bloco(x: int, z: int) -> int:
+	for i in plano_obra.size():
+		var q: Dictionary = plano_obra[i]
+		if q.has("mat") and int(q.x) == x and int(q.z) == z:
+			return i
+	return -1
+
+func _no_plano_peca(t: String, pos: Vector3) -> int:
+	for i in plano_obra.size():
+		var q: Dictionary = plano_obra[i]
+		if q.has("peca") and q.peca == t and (q.pos as Vector3).distance_to(pos) < 0.15:
+			return i
+	return -1
+
+func marcar_blocos(r: Rect2i, item: String) -> void:
+	if r.size.x * r.size.y > AREA_MAX:
+		E.aviso("Área grande demais: no máximo 12 x 12 quadrados de uma vez", Color(1, 0.75, 0.55))
+		c.jogo.som("erro")
+		return
+	if not DL.BLOCO_MATERIAL.has(item):
+		return
+	var um := r.size.x * r.size.y == 1
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if not c.terreno.dentro(Vector3i(x, 2, z)):
+				continue
+			var i := _no_plano_bloco(x, z)
+			if i >= 0:
+				if um: # toque num quadrado marcado: desmarca
+					plano_obra.remove_at(i)
+				else:
+					plano_obra[i].mat = item
+			elif plano_obra.size() < PLANO_MAX:
+				plano_obra.append({"x": x, "z": z, "mat": item})
+	_obra_suja = true
+	c.jogo.som("passo_grama0", 1.2)
+
+func marcar_pecas(l: Array) -> void:
+	if l.is_empty():
+		return
+	var t: String = l[0].t
+	if int(E.s.nivel) < DL.nivel_de(t):
+		E.aviso("%s abre no nível %d" % [c.nome_peca(t), DL.nivel_de(t)], Color(1, 0.8, 0.6))
+		c.jogo.som("erro")
+		return
+	var um := l.size() == 1
+	for p in l:
+		var i := _no_plano_peca(p.t, p.pos)
+		if i >= 0:
+			if um:
+				plano_obra.remove_at(i)
+			continue
+		if c.pecas.repetida(p.t, p.pos, p.giro):
+			continue
+		if plano_obra.size() < PLANO_MAX:
+			plano_obra.append({"peca": p.t, "pos": p.pos, "giro": p.giro})
+	_obra_suja = true
+	c.jogo.som("passo_madeira0", 1.2)
+
+func custo_plano() -> Dictionary:
+	var tot := _custo_total(plano_obra.filter(func(q): return q.has("peca")))
+	for q in plano_obra:
+		if q.has("mat"):
+			tot[q.mat] = int(tot.get(q.mat, 0)) + 1
+	return tot
+
+func salvar_obra() -> void:
+	if plano_obra.is_empty():
+		return
+	var nova: Array = []
+	for q in plano_obra:
+		if q.has("peca"):
+			if not c.pecas.repetida(q.peca, q.pos, q.giro):
+				nova.append({"peca": q.peca, "pos": q.pos, "giro": q.giro})
+		else:
+			var t := topo(int(q.x), int(q.z))
+			if t + 1 < c.terreno.LY - 2:
+				nova.append({"x": int(q.x), "z": int(q.z), "alvo": t + 1, "mat": String(q.mat)})
+	var faltou: bool = not c._tem(custo_plano())
+	plano_obra.clear()
+	_obra_suja = true
+	if nova.is_empty():
+		E.aviso("Nada para construir nos lugares marcados", Color(1, 0.85, 0.6))
+		return
+	if ativo():
+		parar("")
+	modo = "" # volta ao Explorar: a câmera volta para ela e dá para vê-la construir
+	menu_aberto = false
+	_previa = []
+	_esconder_vultos()
+	obra = true
+	fila = nova
+	total = nova.size()
+	feitos = 0
+	if faltou:
+		E.aviso("O material não dá para tudo: ela constrói o que der e para quando acabar", Color(1, 0.85, 0.6))
+	else:
+		E.aviso("Obra salva: %d. Mexer o direcional ou Atacar interrompe" % total, Color(0.8, 0.95, 1.0))
+	c.jogo.som("moedas", 1.1)
+
+func mostrar_obra() -> void:
+	if not _obra_suja:
+		return
+	_obra_suja = false
+	var pecas_l: Array = plano_obra.filter(func(q): return q.has("peca"))
+	var blocos_l: Array = plano_obra.filter(func(q): return q.has("mat"))
+	while _vultos_plano.size() < pecas_l.size():
+		var mi := MeshInstance3D.new()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.mapa.add_child(mi)
+		_vultos_plano.append(mi)
+	for i in _vultos_plano.size():
+		var mi: MeshInstance3D = _vultos_plano[i]
+		if i >= pecas_l.size():
+			mi.visible = false
+			continue
+		var q: Dictionary = pecas_l[i]
+		mi.mesh = c.pecas.malha(q.peca)
+		mi.global_position = q.pos
+		mi.rotation = Vector3(0, float(q.giro), 0)
+		mi.material_override = c.mat_ok
+		mi.visible = true
+	if _cubos == null:
+		_cubos = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * 0.94
+		bm.material = c.mat_ok
+		mm.mesh = bm
+		_cubos.multimesh = mm
+		_cubos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.mapa.add_child(_cubos)
+	_cubos.multimesh.instance_count = blocos_l.size()
+	for i in blocos_l.size():
+		var q: Dictionary = blocos_l[i]
+		_cubos.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(int(q.x), topo(int(q.x), int(q.z)) + 1, int(q.z)) + c.mapa.LIVRE_O))
+	_cubos.visible = not blocos_l.is_empty()
 
 # Salvar: sai do modo (a câmera volta para ela) e ela faz cada quadrado marcado
 func salvar_plano() -> void:
@@ -251,6 +412,13 @@ func mostrar_plano() -> void:
 	_ladrilhos.visible = not marcados.is_empty()
 
 func texto_plano() -> String:
+	if modo == "construcao":
+		if plano_obra.is_empty():
+			return ""
+		var t := "%d marcado%s · toque em Salvar para ela construir" % [plano_obra.size(), "" if plano_obra.size() == 1 else "s"]
+		if not c._tem(custo_plano()):
+			t += " (falta " + c._falta(custo_plano()) + ")"
+		return t
 	if marcados.is_empty():
 		return ""
 	return "%d quadrado%s marcado%s · toque em Salvar para ela fazer" % [marcados.size(), "" if marcados.size() == 1 else "s", "" if marcados.size() == 1 else "s"]
@@ -390,7 +558,7 @@ func _arrasto_obra(pos: Vector2, fase: int) -> void:
 	var m: Dictionary = c.ler_mira(pos, true)
 	if m.is_empty():
 		if fase == 2 and not _previa.is_empty():
-			comecar_pecas(_previa)
+			marcar_pecas(_previa)
 		_pa = null
 		_previa = []
 		_esconder_vultos()
@@ -405,7 +573,7 @@ func _arrasto_obra(pos: Vector2, fase: int) -> void:
 		_previa = []
 		_esconder_vultos()
 		texto_area = ""
-		comecar_pecas(l)
+		marcar_pecas(l)
 		return
 	_mostrar_vultos(_previa)
 
@@ -488,7 +656,7 @@ func _mostrar_vultos(l: Array) -> void:
 		mi.transparency = 0.45 if faltou else 0.0
 		mi.visible = true
 	var nome: String = c.nome_peca(l[0].t).to_lower() if not l.is_empty() else ""
-	texto_area = "%d x %s · solte para construir" % [l.size(), nome]
+	texto_area = "%d x %s · solte para marcar" % [l.size(), nome]
 	if faltou:
 		texto_area += " (o material não dá para todas)"
 
@@ -537,7 +705,7 @@ func parar(motivo := "Parou o trabalho") -> void:
 
 func ferramenta() -> String:
 	if obra:
-		return "peca" if _atual.has("peca") or (not fila.is_empty() and fila[0].has("peca")) else "bloco_" + bloco
+		return "peca" if _atual.has("peca") or (_atual.is_empty() and not fila.is_empty() and fila[0].has("peca")) else "bloco_" + String(_atual.get("mat", bloco))
 	return String(_atual.get("ferr", "pa"))
 
 # até onde ela trabalha sem andar: cavar é com a ferramenta encostada; pôr bloco ou peça vai de mais longe
@@ -617,7 +785,7 @@ func _proximo() -> Dictionary:
 		var vz := float(DL.FERRAMENTA_VEZES[ferr].get(info[0], 1.0))
 		var melhor_n: float = float(DL.FERR_NIVEIS[int(c.ferr_nivel.get(ferr, 0))][3])
 		return {"x": x, "z": z, "op": "tirar", "b": b, "feito": 0.0, "total": maxf(0.3, float(info[1]) * vz * melhor_n), "ferr": ferr}
-	return {"x": x, "z": z, "op": "por", "b": Vector3i(x, t2 + 1, z), "feito": 0.0, "total": 0.3, "ferr": "pa"}
+	return {"x": x, "z": z, "op": "por", "b": Vector3i(x, t2 + 1, z), "feito": 0.0, "total": 0.3, "ferr": "pa", "mat": String(cl.get("mat", bloco))}
 
 func passo(_dt: float) -> void:
 	if not ativo():
@@ -633,15 +801,16 @@ func passo(_dt: float) -> void:
 		if _atual.is_empty():
 			if total > 1:
 				if obra:
-					E.aviso("Pronto: construiu %d %s" % [total, "peças" if c.tipo_area() != "bloco" else "blocos"], Color(0.6, 1.0, 0.6))
+					E.aviso("Pronto: terminou de construir (%d)" % total, Color(0.6, 1.0, 0.6))
 				else:
 					E.aviso("Pronto: %s %d quadrado%s" % [_nome_acao().to_lower(), total, "" if total == 1 else "s"], Color(0.6, 1.0, 0.6))
 				c.jogo.som("moedas", 1.3)
 			fila.clear()
 			total = 0
 			return
-	if String(_atual.op) == "por" and int(c.inv.get(bloco, 0)) <= 0:
-		parar("Acabou %s: cave em outro lugar para juntar" % ("a terra" if bloco == "terra" else DL.nome_item(bloco).to_lower()))
+	var mat_v := String(_atual.get("mat", bloco))
+	if String(_atual.op) == "por" and int(c.inv.get(mat_v, 0)) <= 0:
+		parar("Acabou %s: cave em outro lugar para juntar" % ("a terra" if mat_v == "terra" else DL.nome_item(mat_v).to_lower()))
 		return
 	if _atual.has("peca") and not c._tem(DL.CUSTO.get(_atual.peca, {})):
 		parar("Acabou o material: falta " + c._falta(DL.CUSTO.get(_atual.peca, {})))
@@ -687,9 +856,10 @@ func _bateu(at: Dictionary) -> void:
 		return
 	if String(at.op) == "por":
 		var l: Vector3i = at.b
-		if c.terreno.por_bloco(l, int(DL.BLOCO_MATERIAL[bloco])):
-			c.inv[bloco] = int(c.inv.get(bloco, 0)) - 1
-			c._pop_bloco(alvo, bloco)
+		var mt_p := String(at.get("mat", bloco))
+		if c.terreno.por_bloco(l, int(DL.BLOCO_MATERIAL[mt_p])):
+			c.inv[mt_p] = int(c.inv.get(mt_p, 0)) - 1
+			c._pop_bloco(alvo, mt_p)
 			c._contar("postos")
 			c.jogo.som("passo_pedra0", 0.8)
 			c._sujo = true

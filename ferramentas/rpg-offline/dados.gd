@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (11): construção igual à escavação", [
+		"Na Construção, tocar ou arrastar no chão agora só marca: os blocos e as peças (pisos, paredes, muretas, corrimões, pontes) aparecem em verde onde vão ficar.",
+		"Toque num marcado para desmarcar. Dá para marcar blocos e peças diferentes antes de salvar.",
+		"Toque em Salvar e ela volta a ser controlada por você e constrói tudo sozinha, andando até cada lugar. Limpar desmarca. Mexer o direcional ou Atacar interrompe.",
+		"Móveis e estações (fogueira, cama, bancada) continuam indo direto, com um toque.",
+	]],
 	["Novidades de 17 de dezembro (10): escavação igual ao plantio", [
 		"Dentro do modo, as abas Construção e Escavação ficam sempre à vista no alto.",
 		"Na Escavação, escolha Cavar, Aplanar ou Aterrar, toque numa ponta e arraste o dedo no chão: a área fica verde enquanto você estica o retângulo do tamanho que quiser.",

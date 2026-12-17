@@ -392,9 +392,9 @@ func botoes_modo(s: Vector2) -> Array:
 			k2 += 1
 		if terra.ativo():
 			l.append({"id": "cons_parar", "ret": Rect2(xa + k2 * 106, 62, 100, 46), "texto": "Parar", "cons": true})
-		if not terra.marcados.is_empty():
-			l.append({"id": "cons_salvar", "ret": Rect2(x0, 114, 190, 52), "texto": "Salvar (%d)" % terra.marcados.size(), "cons": true, "ligado": true})
-			l.append({"id": "cons_limpar", "ret": Rect2(x0 + 198, 114, 120, 52), "texto": "Limpar", "cons": true})
+	if terra.modo != "" and not terra.menu_aberto and terra.quantos_marcados() > 0:
+		l.append({"id": "cons_salvar", "ret": Rect2(x0, 114, 190, 52), "texto": "Salvar (%d)" % terra.quantos_marcados(), "cons": true, "ligado": true})
+		l.append({"id": "cons_limpar", "ret": Rect2(x0 + 198, 114, 120, 52), "texto": "Limpar", "cons": true})
 	elif terra.modo == "construcao" and terra.ativo() and not terra.menu_aberto:
 		l.append({"id": "cons_parar", "ret": Rect2(x0 + 136 * 2 + 14, 62, 106, 46), "texto": "Parar", "cons": true})
 	return l
@@ -416,7 +416,7 @@ func apertou(id: String) -> void:
 	elif id == "cons_parar":
 		terra.parar("Parou o trabalho")
 	elif id == "cons_salvar":
-		terra.salvar_plano()
+		terra.salvar()
 	elif id == "cons_limpar":
 		terra.limpar_plano()
 	jogo.som("clique")
@@ -495,6 +495,13 @@ func usar_mao() -> bool:
 			return false
 	if mira.is_empty():
 		return false
+	if terra and terra.modo == "construcao" and tipo_area() != "":
+		# Atacar com bloco ou peça na Construção marca o lugar da mira (constrói no Salvar), como o toque
+		if E.relogio - _usou_em > 0.25:
+			terra.arrasto(ponto_mira(), 0)
+			terra.arrasto(ponto_mira(), 2)
+		_usou_em = E.relogio
+		return true
 	it = _ferramenta_certa(it)
 	var agora: float = E.relogio
 	if not _toque.is_empty():
@@ -3158,12 +3165,13 @@ func tocou(p: Vector2) -> void:
 	var it := item_do_slot(slot)
 	if it == "espada" or janela != null or jogo.ui.aberto() or jogo.heroi.morto:
 		return
+	if terra and terra.modo == "construcao" and tipo_area() != "":
+		# Construção (André 2026-12-17, igual à Escavação): o toque marca o lugar; ela constrói depois do Salvar
+		terra.arrasto(p, 0)
+		terra.arrasto(p, 2)
+		return
 	var m := ler_mira(p)
 	if m.is_empty():
-		# Construção com a câmera voando longe: ela anda até lá e põe (bloco, piso, parede, ponte)
-		if terra and terra.modo == "construcao" and tipo_area() != "":
-			terra.arrasto(p, 0)
-			terra.arrasto(p, 2)
 		return
 	_toque = {"p": p, "ate": E.relogio + 3.0}
 	mira = m
@@ -3296,6 +3304,7 @@ func _process(dt: float) -> void:
 	_mostrar_mira(it)
 	if terra:
 		terra.mostrar_plano()
+		terra.mostrar_obra()
 		terra.passo(dt)
 		var qv = terra.quadrado_da_vez()
 		if qv != null:
@@ -3622,8 +3631,10 @@ func _desenhar() -> void:
 			tt = terra.texto_plano()
 		if terra.modo == "escavacao" and tt == "":
 			tt = "Toque numa ponta e arraste o dedo no chão para marcar a área (fica verde)"
-		elif terra.modo == "construcao" and tt == "" and tipo_area() != "":
-			tt = "Toque para pôr um, ou arraste para pôr vários" + (" em fileira" if tipo_area() == "linha" else "")
+		elif terra.modo == "construcao" and tt == "":
+			tt = terra.texto_plano()
+		if terra.modo == "construcao" and tt == "" and tipo_area() != "":
+			tt = "Toque ou arraste no chão para marcar" + (" uma fileira" if tipo_area() == "linha" else " a área") + ", depois Salvar"
 		if tt != "": # na linha da dica, em cima da barra (no alto as faixas de aviso cobriam)
 			var y_t: float = rs[0].position.y - (68.0 if item_do_slot(slot) == "peca" else 12.0) - (24.0 if dica != "" else 0.0)
 			tela.draw_string_outline(fonte, Vector2(rs[0].position.x, y_t), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))
