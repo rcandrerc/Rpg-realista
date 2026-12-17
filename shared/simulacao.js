@@ -5288,6 +5288,18 @@ export class Simulacao {
     else j.y = Math.max(this.terreno.altura(x, z, 10), AGUA.nivel - AGUA.peito);
     j.progSujo = true;
   }
+  // barco batendo no cais (16/12, cais em T: a barra de 109 m paralela à praia fecha o mar entre ela e a areia): em vez de
+  // ficar raspando de frente no tablado, desliza ao longo da peça do cais, para o lado que o rumo já pedia (de frente: para a
+  // ponta mais perto) até sair dela. Vale para quem o servidor anda (bots); o app do jogador tem a colisão dele.
+  contornarCais(j, dx, dz, vai) {
+    if (j.veiculo !== 'barquinho' && j.veiculo !== 'navio') return false;
+    const m = Math.hypot(dx, dz); if (!m) return false;
+    const c = this.caisEm?.(j.x + dx / m * 2, j.z + dz / m * 2, 0.5); if (!c) return false;
+    const lu = c.d >= c.w, ax = lu ? Math.sin(c.ry) : Math.cos(c.ry), az = lu ? Math.cos(c.ry) : -Math.sin(c.ry);
+    const pr = (dx * ax + dz * az) / m, ao = (j.x - c.x) * ax + (j.z - c.z) * az;
+    const sinal = Math.abs(pr) > 0.05 ? Math.sign(pr) : (ao >= 0 ? 1 : -1);
+    return vai(j.x + ax * sinal * m, j.z + az * sinal * m);
+  }
   // O herói anda por cima das pedras: degrau baixo sobe andando, pedra alta bloqueia (e aí dá para escalar)
   moverJogador(j, dx, dz) {
     const T = this.terreno, lim = j.y + SUBIDA.degrau;
@@ -5311,7 +5323,7 @@ export class Simulacao {
       return true;
     };
     const x0 = j.x, y0 = j.y, z0 = j.z, chao0 = j.chao;
-    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
+    if (!vai(j.x + dx, j.z + dz)) { j.bloqueado = true; if (!this.contornarCais(j, dx, dz, vai) && !vai(j.x + dx, j.z)) vai(j.x, j.z + dz); }
     this.colidir(j);
     if (j.bot && foraDoMundo(j.x, j.z, j.y) && !foraDoMundo(x0, z0, y0)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão também não tira o bot da grade
     if (!dentro && j.prog && zonaFechadaEm(j.prog, j.x, j.z)) { j.x = x0; j.y = y0; j.z = z0; j.chao = chao0; j.bloqueado = true; } // empurrão para dentro da névoa
