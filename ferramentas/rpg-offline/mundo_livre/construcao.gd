@@ -1871,10 +1871,12 @@ func interacao() -> Dictionary:
 	var c = _canteiro_perto()
 	if c != null:
 		if c.dado.erva == "":
+			if c.tipo == "trigal":
+				return {"tipo": "livre", "texto": "Plantar sementes de trigo (tem %d)" % int(inv.get("semente_trigo", 0)), "verbo": "Plantar", "icone": "semente", "canteiro": c}
 			return {"tipo": "livre", "texto": "Plantar semente (tem %d)" % int(inv.get("semente", 0)), "verbo": "Plantar", "icone": "semente", "canteiro": c}
 		var k := _canteiro_k(c)
 		if k >= 1.0:
-			return {"tipo": "livre", "texto": "Colher %s" % D.ITENS[c.dado.erva].nome, "verbo": "Colher", "icone": "semente", "canteiro": c}
+			return {"tipo": "livre", "texto": "Colher %s" % ("trigo" if c.tipo == "trigal" else D.ITENS[c.dado.erva].nome), "verbo": "Colher", "icone": "semente", "canteiro": c}
 		var falta := int(ceil((1.0 - k) * DL.CANTEIRO_TEMPO))
 		if not c.dado.get("regado", false):
 			return {"tipo": "livre", "texto": "Regar (pronto em %d:%02d)" % [falta / 60, falta % 60], "verbo": "Regar", "icone": "semente", "canteiro": c}
@@ -2125,6 +2127,8 @@ func _colheu(a: Dictionary) -> void:
 	if a.arbusto:
 		if randf() < 0.4:
 			r["semente"] = 1
+		if randf() < 0.3:
+			r["semente_trigo"] = randi_range(1, 2) # trigo, como a grama do Minecraft
 		if "Berries" in String(a.get("qual", "")):
 			_mochila("frutas", 2, p + Vector3(0, 0.7, 0))
 		else:
@@ -2306,6 +2310,8 @@ func _por_estacao(t: String) -> void:
 		_contar("mudas")
 	elif t == "canteiro":
 		E.aviso("Canteiro pronto: chegue perto e plante uma semente", Color(0.75, 1.0, 0.6))
+	elif t == "trigal":
+		E.aviso("Plantação pronta: chegue perto e plante sementes de trigo", Color(0.75, 1.0, 0.6))
 	elif t == "barco":
 		E.aviso("Barco na água: chegue perto e use Embarcar", Color(0.75, 0.95, 1.0))
 		for o in estacoes_postas.duplicate(): # um barco só: o novo vale
@@ -2385,12 +2391,12 @@ func _colocar_estacao(t: String, pos: Vector3, giro: float, dado := {}) -> void:
 				lb.text = d.texto
 				if jogo and jogo.hud and jogo.hud.fonte_negrito:
 					lb.font = jogo.hud.fonte_negrito
-	if t == "canteiro":
+	if t in ["canteiro", "trigal"]:
 		d["t0"] = float(d.get("t0", 0.0))
 		d["erva"] = String(d.get("erva", ""))
 	var e := {"tipo": t, "pos": pos, "giro": giro, "no": no, "corpo": corpo, "est": est, "dado": d, "plantas": []}
 	estacoes_postas.append(e)
-	if t == "canteiro" and d.erva != "":
+	if t in ["canteiro", "trigal"] and d.erva != "":
 		_brotar(e)
 
 func _tirar_estacao(e: Dictionary) -> void:
@@ -2647,7 +2653,7 @@ func _modelo_estacao(t: String) -> Node3D:
 			mi.material_override = lenha
 			mi.position = pe
 			raiz.add_child(mi)
-	elif t == "canteiro":
+	elif t in ["canteiro", "trigal"]:
 		# caixa de madeira cheia de terra fofa; as plantas nascem em cima (_brotar)
 		var lenha := _mat_tex("res://mundo_livre/tex/weathered_brown_planks.jpg", Color(0.85, 0.72, 0.58))
 		var terra := _mat_tex("res://mundo_livre/tex/brown_mud_leaves_01.jpg", Color(0.7, 0.55, 0.42))
@@ -2959,6 +2965,15 @@ func _brotar(e: Dictionary) -> void:
 		if is_instance_valid(pl):
 			pl.queue_free()
 	e.plantas = []
+	if e.tipo == "trigal":
+		var mod: String = "res://modelos/natureza/crops_wheatStage%s.glb" % ("B" if _canteiro_k(e) >= 1.0 else "A")
+		var madura: bool = _canteiro_k(e) >= 1.0
+		for k in 6:
+			var p2: Vector3 = e.pos + Basis(Vector3.UP, e.giro) * Vector3(-0.6 + (k % 3) * 0.6, 0.2, -0.25 + (k / 3) * 0.5)
+			var no: Node3D = mapa.por(mod, p2, e.giro + k * 0.4, 0.4)
+			_pintar_trigo(no, madura)
+			e.plantas.append(no)
+		return
 	for k in 6:
 		var p: Vector3 = e.pos + Basis(Vector3.UP, e.giro) * Vector3(-0.55 + (k % 3) * 0.55, 0.26, -0.27 + (k / 3) * 0.54)
 		var pl: Node3D = mapa.por("res://modelos/natureza/Plant_1.gltf" if e.dado.erva == "erva_vida" else "res://modelos/natureza/Fern_1.gltf", p, randf() * TAU, 0.05)
@@ -2988,6 +3003,16 @@ func _crescer() -> void:
 			for pl in e.plantas:
 				if is_instance_valid(pl):
 					pl.scale = Vector3.ONE * lerpf(0.05, 0.32, k)
+		elif e.tipo == "trigal" and e.dado.erva != "":
+			# trigo: verde crescendo, depois dourado (Kenney Nature Kit, CC0)
+			var k2 := _canteiro_k(e)
+			var maduro: bool = k2 >= 1.0
+			if bool(e.get("maduro", false)) != maduro or e.plantas.is_empty():
+				e["maduro"] = maduro
+				_brotar(e)
+			for pl in e.plantas:
+				if is_instance_valid(pl):
+					pl.scale = Vector3.ONE * (0.85 if maduro else lerpf(0.3, 0.75, k2))
 
 func _canteiro_k(e: Dictionary) -> float:
 	return clampf((Time.get_unix_time_from_system() - float(e.dado.t0)) / DL.CANTEIRO_TEMPO, 0.0, 1.0)
@@ -3005,11 +3030,14 @@ func _arvore_plantada(pos: Vector3, giro: float, esc: float, qual: String) -> Di
 func _canteiro_perto():
 	var h: Vector3 = jogo.heroi.position
 	for e in estacoes_postas:
-		if e.tipo == "canteiro" and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.2:
+		if e.tipo in ["canteiro", "trigal"] and Vector2(e.pos.x - h.x, e.pos.z - h.z).length() < 2.2:
 			return e
 	return null
 
 func _usar_canteiro(e: Dictionary) -> void:
+	if e.tipo == "trigal":
+		_usar_trigal(e)
+		return
 	if e.dado.erva == "":
 		if int(inv.get("semente", 0)) <= 0:
 			E.aviso("Precisa de semente: colha arbustos (às vezes sai uma)", Color(1, 0.8, 0.6))
@@ -3675,7 +3703,7 @@ func janela_aberta() -> bool:
 
 # abas do Construir (são muitas peças: uma aba por tipo, com quadros maiores no celular)
 const ABAS_CONSTRUIR := [["casa", "Casa"], ["moveis", "Móveis"], ["ponte", "Pontes e cercas"], ["estacao", "Estações"], ["enfeite", "Enfeites"]]
-const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "muda", "barco", "moinho", "cocho", "gerador_pedra"]
+const ESTACOES_UTEIS := ["bau", "bancada", "forja", "alquimia", "fogueira", "forno", "cama", "canteiro", "trigal", "muda", "barco", "moinho", "cocho", "gerador_pedra"]
 var _aba_construir := ""
 
 func aba_de(t: String) -> String:
@@ -4240,3 +4268,67 @@ func _chave_receita(r: Dictionary) -> String:
 
 func _cor_tier(nv: int) -> Color:
 	return [Color(1, 1, 1), Color(1.0, 0.72, 0.5), Color(0.85, 0.88, 0.92), Color(0.92, 0.95, 1.0), Color(1.0, 0.86, 0.35)][clampi(nv, 0, 4)]
+
+
+# plantação de trigo (Minecraft): planta 1 semente de trigo, rega uma vez, colhe 3 trigos e 1 ou 2 sementes de volta
+func _usar_trigal(e: Dictionary) -> void:
+	if e.dado.erva == "":
+		if int(inv.get("semente_trigo", 0)) <= 0:
+			E.aviso("Precisa de sementes de trigo: saem às vezes do arbusto", Color(1, 0.8, 0.6))
+			jogo.som("erro")
+			return
+		inv["semente_trigo"] = int(inv.semente_trigo) - 1
+		e.dado.erva = "trigo"
+		e.dado.t0 = Time.get_unix_time_from_system()
+		e.dado["regado"] = false
+		if moinho_perto(e.pos):
+			e.dado.t0 = float(e.dado.t0) - DL.CANTEIRO_TEMPO * 0.5
+		e["maduro"] = false
+		_brotar(e)
+		_crescer()
+		_golpe_anim()
+		jogo.som("pegar", 0.9)
+		jogo._particulas(e.pos + Vector3(0, 0.4, 0), Color(0.55, 0.4, 0.25), 14, 2.0, 0.5, 0.1)
+		E.aviso("Plantou trigo: fica dourado em %d minutos" % int(ceil(DL.CANTEIRO_TEMPO * (0.5 if moinho_perto(e.pos) else 1.0) / 60.0)), Color(0.7, 1.0, 0.6))
+	elif _canteiro_k(e) < 1.0:
+		if e.dado.get("regado", false):
+			return
+		e.dado.regado = true
+		e.dado.t0 = float(e.dado.t0) - DL.CANTEIRO_TEMPO * 0.35
+		jogo._particulas(e.pos + Vector3(0, 0.9, 0), Color(0.6, 0.8, 1.0), 26, 2.5, 0.7, 0.08, -6.0, 40.0)
+		jogo.som("pesca_splash", 1.4)
+		_crescer()
+		E.aviso("Regou a plantação: cresce mais rápido", Color(0.6, 0.85, 1.0))
+	else:
+		_dar({"trigo": 3, "semente_trigo": randi_range(1, 2)}, e.pos + Vector3(0, 0.8, 0))
+		E.ganhar_xp(D.xp_monstro(int(E.s.nivel)) * 2)
+		jogo._particulas(e.pos + Vector3(0, 0.5, 0), Color(0.95, 0.8, 0.35), 22, 3.0, 0.7, 0.12)
+		jogo.som("bau", 1.1)
+		e.dado.erva = ""
+		e.dado.t0 = 0.0
+		for pl in e.plantas:
+			if is_instance_valid(pl):
+				pl.queue_free()
+		e.plantas = []
+		_contar("colheitas")
+	_sujo = true
+
+
+var _mat_trigo: Array = []
+# os modelos do Kenney vêm metálicos (ficam cinza); trigo verde crescendo e dourado quando maduro
+func _pintar_trigo(no: Node, madura: bool) -> void:
+	if no == null:
+		return
+	if _mat_trigo.is_empty():
+		for cor in [Color(0.42, 0.72, 0.26), Color(0.93, 0.76, 0.3), Color(0.62, 0.48, 0.22)]:
+			var m := StandardMaterial3D.new()
+			m.albedo_color = cor
+			m.metallic = 0.0
+			m.roughness = 0.85
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mat_trigo.append(m)
+	for f in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := f as MeshInstance3D
+		for i in mi.get_surface_override_material_count():
+			var nome: String = String(mi.mesh.surface_get_material(i).resource_name) if mi.mesh.surface_get_material(i) else ""
+			mi.set_surface_override_material(i, _mat_trigo[(2 if nome == "woodInner" else 1) if madura else 0])

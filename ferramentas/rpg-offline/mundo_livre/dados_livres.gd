@@ -10,6 +10,8 @@ const ITENS := {
 	"madeira": ["Madeira", "Corte árvores com o machado"],
 	"palha": ["Palha", "Arranque arbustos (qualquer ferramenta)"],
 	"la": ["Lã", "Tosquie a ovelha amiga (volta a crescer em 5 minutos)"],
+	"semente_trigo": ["Sementes de trigo", "Às vezes saem do arbusto: plante na Plantação de trigo"],
+	"trigo": ["Trigo", "Colha a Plantação de trigo: 3 viram 1 pão na Bancada"],
 	"muda": ["Muda", "Às vezes sai quando a árvore cai: plante e ela vira árvore"],
 	"semente": ["Semente", "Às vezes sai do arbusto: plante no canteiro e colha ervas"],
 	"carvao": ["Carvão", "Pintas pretas na pedra (picareta) ou madeira queimada na fornalha: o melhor combustível"],
@@ -22,7 +24,7 @@ const ITENS := {
 	"bau": ["Baú", "Bancada: 8 tábuas em volta"],
 	"cama": ["Cama", "Bancada: 3 lãs em cima de 3 tábuas"],
 }
-const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "carvao", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
+const ORDEM_ITENS := ["terra", "pedra", "areia", "madeira", "palha", "la", "muda", "semente", "semente_trigo", "trigo", "carvao", "tabua", "graveto", "tocha", "bancada", "forno", "bau", "cama"]
 # estações e peças que saem do craft (o Construir só põe; desmontar devolve o item)
 const DO_CRAFT := ["bancada", "forno", "bau", "cama", "tocha"]
 
@@ -105,7 +107,7 @@ const NIVEL_PECA := {
 	"porta": 4, "porteira": 3, "janela": 5, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
-	"fogueira": 1, "muda": 1, "canteiro": 4, "cama": 3, "forno": 5,
+	"fogueira": 1, "muda": 1, "canteiro": 4, "trigal": 3, "cama": 3, "forno": 5,
 	"caixote": 1, "placa": 2, "barco": 6, "moinho": 10, "flores": 1, "samambaia": 1, "toco": 2, "tronco": 2, "pedra_musgo": 3, "carroca": 7, "barril": 2, "banco": 2, "lampiao": 3, "estandarte": 4, "boneco": 5, "suporte_armas": 6, "carrinho": 7, "barraca": 9,
 	"cocho": 4, "gerador_pedra": 6,
 	"banquinho": 1, "cadeira": 2, "vaso": 2, "caixa_macas": 2, "mesa": 3, "barril_macas": 3, "armario": 4, "castical": 5, "estante": 6,
@@ -120,6 +122,7 @@ const ESTACOES := {
 	"fogueira": ["Fogueira", "", 1.0, Vector3(0.55, 0.3, 0.55), "assa o peixe e cura quem descansa perto"],
 	"muda": ["Muda", "res://modelos/natureza/CommonTree_1.gltf", 0.16, Vector3(0.3, 0.45, 0.3), "vira árvore em 4 minutos"],
 	"canteiro": ["Canteiro", "", 1.0, Vector3(0.95, 0.18, 0.65), "planta semente e colhe ervas"],
+	"trigal": ["Plantação de trigo", "", 1.0, Vector3(0.95, 0.18, 0.65), "como no Minecraft: planta semente de trigo, colhe trigo; 3 trigos viram pão"],
 	"forno": ["Fornalha", "", 1.0, Vector3(0.5, 0.5, 0.5), "como no Minecraft: minério vira barra, madeira vira carvão, peixe vira assado"],
 	# enfeites para decorar a ilha (André 2026-12-16: "a gente vai explorando e decorando o mapa"); modelos Quaternius CC0
 	"caixote": ["Caixote", "res://modelos/props/Crate_Wooden.gltf", 1.0, Vector3(0.45, 0.45, 0.45), "enfeite"],
@@ -170,6 +173,7 @@ const CUSTO_ESTACAO := {
 	"fogueira": {"madeira": 3, "pedra": 3},
 	"muda": {"muda": 1},
 	"canteiro": {"terra": 4, "madeira": 2},
+	"trigal": {"terra": 4, "madeira": 2},
 	"cama": {"cama": 1},
 	"forno": {"forno": 1},
 	"caixote": {"madeira": 2}, "placa": {"madeira": 2}, "barco": {"madeira": 10, "palha": 2}, "moinho": {"madeira": 20, "pedra": 12, "palha": 6},

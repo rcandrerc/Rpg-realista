@@ -20,6 +20,7 @@ static func receitas() -> Array:
 	var l := [
 		{"id": "tabua", "nome": "Tábuas", "q": 4, "forma": ["M"], "chaves": {"M": "madeira"}},
 		{"id": "graveto", "nome": "Gravetos", "q": 4, "forma": ["T", "T"], "chaves": {"T": "tabua"}},
+		{"id": "pao", "nome": "Pão", "q": 1, "forma": ["TTT"], "chaves": {"T": "trigo"}},
 		{"id": "bancada", "nome": "Bancada", "q": 1, "forma": ["TT", "TT"], "chaves": {"T": "tabua"}, "nv": DL.nivel_de("bancada")},
 		{"id": "tocha", "chave": "tocha_carvao", "nome": "Tochas", "q": 4, "forma": ["C", "G"], "chaves": {"C": "carvao", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
 		{"id": "tocha", "chave": "tocha_palha", "nome": "Tochas de palha", "q": 2, "forma": ["P", "G"], "chaves": {"P": "palha", "G": "graveto"}, "nv": DL.nivel_de("tocha")},
@@ -102,8 +103,10 @@ func fazer(r: Dictionary, n := 1) -> int:
 			c._contar("ferramentas")
 			E.aviso("Fez %s" % r.nome, Color(1, 0.85, 0.45))
 			c.jogo.som("nivel", 1.3)
-		else:
+		elif DL.ITENS.has(r.id):
 			c.inv[r.id] = int(c.inv.get(r.id, 0)) + int(r.q)
+		else:
+			E.dar_item(r.id, int(r.q)) # pão e o que mais for item do jogo (vai para a Mochila)
 		feitas += 1
 		if r.has("ferr"):
 			break

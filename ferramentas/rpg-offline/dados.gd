@@ -71,6 +71,10 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (15): trigo e pão", [
+		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",
+		"Colher dá 3 trigos e devolve sementes. Na Bancada, 3 trigos em fila viram Pão, que mata bem a fome.",
+	]],
 	["Novidades de 17 de dezembro (14): carvão e lã", [
 		"Pintas pretas na pedra são Carvão, o minério mais comum, como no Minecraft. Quebre com a picareta: vai direto para a mochila e serve de combustível e para tochas.",
 		"A ovelha amiga agora dá Lã ao tosquiar (de 1 a 3), e a Cama da Bancada é como lá: 3 lãs em cima de 3 tábuas.",
@@ -1018,6 +1022,7 @@ const ITENS := {
 	"frutas": {"nome": "Frutas Silvestres", "tipo": "poc", "tier": 0, "preco": 3, "cor": Color(0.85, 0.2, 0.35), "cura": 0.12},
 	"ovo": {"nome": "Ovo", "tipo": "mat", "tier": 0, "preco": 3, "cor": Color(0.97, 0.9, 0.78)},
 	"leite": {"nome": "Balde de Leite", "tipo": "mat", "tier": 0, "preco": 4, "cor": Color(0.97, 0.97, 0.95)},
+	"pao": {"nome": "Pão", "tipo": "poc", "tier": 0, "preco": 6, "cor": Color(0.9, 0.62, 0.3), "cura": 0.1},
 	"prato_torta": {"nome": "Torta de Frutas", "tipo": "poc", "tier": 0, "preco": 30, "cor": Color(0.9, 0.35, 0.4), "comida": {"hp_p": 8.0, "xp": 12.0}},
 	"prato_omelete": {"nome": "Omelete de Ervas", "tipo": "poc", "tier": 0, "preco": 15, "cor": Color(1.0, 0.82, 0.3), "comida": {"hp_p": 6.0, "regen": 2.0}},
 	"prato_mingau": {"nome": "Mingau de Leite", "tipo": "poc", "tier": 0, "preco": 18, "cor": Color(0.96, 0.92, 0.8), "comida": {"def_p": 8.0, "regen": 2.0}},
