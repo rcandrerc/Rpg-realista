@@ -14,6 +14,7 @@ import { PACKS, PACK_REGRAS as PR, VEICULOS as V, ITENS, CACA, PROF_MAX, tempoCr
 import { contar, tirar, guardar, gastarVigor, vigorAgora, profNivel, bonusTitulo, profBonus, bonusTituloProf } from './progresso.js';
 import { noLago, AGUA, chaoDoRelevo } from './relevo.js';
 import { dentroDoMapa } from './mapa.js';
+import { foraDaGrade } from './simulacao.js'; // o navio destravado não sai da grade do mundo (o mar fica fora do mapa andável)
 import { motivoLibera, missaoAtual, etapasDe, zonaFechadaEm } from './historia.js'; // progressão (André 2026-11-10)
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -171,6 +172,7 @@ const CASCO_PONTOS = [[0, 6.3], [0, 4.8], [0, 3.3], [0, 1.8], [0, 0.3], [0, -1.2
   [0.9, 5], [-0.9, 5], [1.4, 3], [-1.4, 3], [1.6, 1], [-1.6, 1], [1.6, -1], [-1.6, -1], [1.5, -3], [-1.5, -3], [1.2, -5], [-1.2, -5], [0.9, -6.2], [-0.9, -6.2]];
 // destravar (2026-12-17): os pontos do app (andar.gd _NAV_PONTOS [lx, lz, fundo]) com 0,3 m de sobra e um anel em volta
 // do casco, para o navio não nascer encostado na margem de novo
+const NAV_APP = [[0, 6, 0.35], [0, 3.5, 0.35], [1.4, 0, 0.3], [-1.4, 0, 0.3], [1.2, -3.5, 0.3], [-1.2, -3.5, 0.3], [0, -6, 0.3]]; // andar.gd _NAV_PONTOS
 const NAV_DESTRAVA = [[0, 6, 0.65], [0, 3.5, 0.65], [1.4, 0, 0.6], [-1.4, 0, 0.6], [1.2, -3.5, 0.6], [-1.2, -3.5, 0.6], [0, -6, 0.6],
   [0, 7.3, 0.3], [0, -7.3, 0.3], [2.4, 0, 0.3], [-2.4, 0, 0.3], [2.1, 3, 0.3], [-2.1, 3, 0.3], [2.1, -3.5, 0.3], [-2.1, -3.5, 0.3]];
 // navio bate em navio (André 2026-12-16: "os navios deveriam se colidir"): quantos pontos do casco do navio com o meio em
@@ -966,16 +968,20 @@ export const Transporte = {
     return null;
   },
   // navio: o casco todo na água funda (os pontos do app andar.gd _navio_em_terra, com sobra), fora do cais e de outro navio
+  // O mar fica FORA do mapa andável (dentroDoMapa é a terra): o navio só não sai da grade do mundo (foraDaGrade), como
+  // quando navega (André 2026-12-17: "só fica dizendo que não há lugar pra destravar" com o mercante na costa, perto do cais).
+  // Primeiro com sobra (o navio não nasce encostado de novo); sem lugar assim, com a mesma conta do app (andar.gd
+  // _navio_em_terra: os 7 pontos, cais e outros navios), que já basta para o leme andar.
   livreNavio(j, c) {
     const outros = this.naviosNoMundo().filter((o) => o.dono !== j.id);
-    const ok = (x, z, ry) => {
-      if (!dentroDoMapa(this.mapa, x, z, 2.2) || fundoAgua(x, z) < V.navio.fundo * 0.5) return false;
+    const ok = (sobra) => (x, z, ry) => {
+      if (fundoAgua(x, z) < (sobra ? V.navio.fundo * 0.5 : 0.3) || foraDaGrade(x, z)) return false;
       const fx = Math.sin(ry), fz = Math.cos(ry);
-      for (const [a, b, f] of NAV_DESTRAVA) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < f) return false;
-      for (const [a, b] of CASCO_PONTOS) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < 0.35) return false;
-      return !this.cascoNoCais(x, z, ry) && !cascoEmNavios(x, z, ry, outros, 0.6);
+      for (const [a, b, f] of sobra ? NAV_DESTRAVA : NAV_APP) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < f) return false;
+      if (sobra) for (const [a, b] of CASCO_PONTOS) if (fundoAgua(x + fx * b + fz * a, z + fz * b - fx * a) < 0.35) return false;
+      return !this.cascoNoCais(x, z, ry) && !cascoEmNavios(x, z, ry, outros, sobra ? 0.6 : 0.15);
     };
-    return this.lugarDestrava(c, ok);
+    return this.lugarDestrava(c, ok(true)) || this.lugarDestrava(c, ok(false));
   },
   // carrinho: os cantos e o meio em terra firme, sem pedra, casa, árvore ou outro carrinho, sem ladeira forte, fora do cais
   livreCarrinho(j, c) {
