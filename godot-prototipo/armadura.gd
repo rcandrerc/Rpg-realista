@@ -335,6 +335,8 @@ static func vestir(raiz: Node3D, equip) -> void:
 	# sempre justa como debaixo da armadura (antes, sem peitoral, era a camiseta branca larga)
 	_cintura(raiz, true, equip is Dictionary and equip.get("corpo") is Dictionary and PECAS.has(str(equip.corpo.get("k", ""))))
 	tp = _parte("ar:inicio", tp)
+	_adiantar_cascas(raiz, esq, equip)
+	tp = _parte("ar:cascas", tp)
 	var tem_capa := false
 	if equip is Dictionary and equip.get("capa") is Dictionary:
 		tem_capa = PECAS.get(str(equip.capa.get("k", ""))) == "capa"
@@ -397,6 +399,7 @@ static func vestir(raiz: Node3D, equip) -> void:
 	preload("res://realista.gd").aplicar(raiz) # pele semi-realista (André 2026-11-07)
 	tp = _parte("ar:realista", tp)
 	tingir_v5(raiz)
+	_adiantadas.clear() # as que a peça não pediu (não deve sobrar nenhuma)
 	_parte("ar:tingir", tp)
 
 # André 2026-11-14: o corpo masculino "parece um magrelinho feio que não trabalha": ombros um pouco mais largos.
@@ -597,6 +600,12 @@ static func _roupa_base(raiz: Node3D, esq: Skeleton3D) -> void:
 		# casca saem. O short colado fica só debaixo da calça.
 		partes = ["base_short"]
 		no.set_meta("baixo_pintado", true)
+	var lista: Array = [] # as que faltam, calculadas juntas (_adiantar_lista)
+	for parte in partes:
+		var src := tronco if (parte == "base_top" and tronco) else corpo
+		if src.mesh is ArrayMesh and not _malhas.has("%s:%s" % [str(src.mesh.get_meta("fonte_malha", src.mesh.get_instance_id())), parte]):
+			lista.append([src, parte])
+	_adiantar_lista(esq, lista)
 	for parte in partes:
 		var src := tronco if (parte == "base_top" and tronco) else corpo
 		# o tronco é uma cópia por corpo (_tronco): a chave é o arquivo dele, senão o top era refeito em cada moça nova
@@ -2111,8 +2120,21 @@ static func _aresta(a: int, b: int) -> int:
 # medido uma vez para a distância até a borda, ordem dos pesos por inserção (a mesma do sort_custom do Godot para
 # listas pequenas) e o centro da parede, que não muda, calculado uma vez.
 static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> ArrayMesh:
-	var S := _soldar(src)
-	var R := _ref(esq)
+	var k := "%d:%s" % [src.mesh.get_instance_id(), parte]
+	var arr = null
+	if _adiantadas.has(k): # já feita numa linha de fundo (_adiantar_cascas), com a mesma conta
+		arr = _adiantadas[k]
+		_adiantadas.erase(k)
+	else:
+		arr = _casca_listas(_soldar(src), parte, _ref(esq))
+	if arr == null:
+		return null
+	var am := ArrayMesh.new()
+	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+# as listas da casca (só conta: lê S e R, não mexe em nada guardado; roda em qualquer linha)
+static func _casca_listas(S: Solda, parte: String, R: Ref) -> Variant:
 	# 1) triângulos da região
 	var ns := S.pos.size()
 	var tem := PackedByteArray()
@@ -2400,9 +2422,75 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	arr[Mesh.ARRAY_BONES] = Bo
 	arr[Mesh.ARRAY_WEIGHTS] = We
 	arr[Mesh.ARRAY_INDEX] = I
-	var am := ArrayMesh.new()
-	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
-	return am
+	return arr
+
+# Entrada (André 2026-12-17, "carregar o mais rápido possível"): as cascas de um vestir são independentes umas das
+# outras. Antes de montar as peças, as que ainda não existem são calculadas juntas em linhas de fundo
+# (WorkerThreadPool, a linha principal espera a conta acabar: não é carregamento de arquivo, #423); cada peça depois
+# pega a sua pronta em _casca. Mesma função, mesma conta: sai igual. Se a lista daqui não bater com o que a peça pede,
+# a peça faz a conta na hora, como antes; o que sobrar é jogado fora no fim do vestir.
+static var _adiantadas := {} # "id da malha:parte" -> listas da casca (ou null)
+class _Tarefa:
+	var S: Solda
+	var parte: String
+	var chave: String
+	var arr = null
+
+static func _adiantar_cascas(raiz: Node3D, esq: Skeleton3D, equip) -> void:
+	if not (equip is Dictionary) or OS.get_processor_count() < 2:
+		return
+	var t2 := _traje2(raiz)
+	var roupao := _de_roupao(raiz, esq)
+	var masc := _ref(esq).masc
+	var lista: Array = []
+	var vistas := {}
+	for l in LUGARES:
+		var it = equip.get(l)
+		if not (it is Dictionary) or not PECAS.has(str(it.get("k", ""))):
+			continue
+		var k := str(it.k)
+		if t2 != "" and k in ["peitoral", "calca", "short", "botas"] or (t2 == "roupao2" and k == "chapeu"):
+			continue # peças do Equip2 (não são casca)
+		for pm in pecas(k, int(it.get("r", 0))):
+			var parte: String = pm[0]
+			if parte.ends_with("@fm"):
+				if roupao or not masc:
+					continue
+				parte = parte.left(-3)
+			elif parte.ends_with("@f") or parte.ends_with("@m"):
+				if parte.ends_with("@m") != roupao:
+					continue
+				parte = parte.left(-2)
+			if not REGIOES.has(parte):
+				continue # peça montada de outro jeito (capa, elmo, capuz, cinto, ombreira...)
+			var src := _fonte(raiz, REGIOES[parte].fonte)
+			if src == null or not (src.mesh is ArrayMesh):
+				continue
+			var chave := "%d:%s" % [src.mesh.get_instance_id(), parte]
+			if _malhas.has(chave) or vistas.has(chave):
+				continue
+			vistas[chave] = true
+			lista.append([src, parte])
+	_adiantar_lista(esq, lista)
+
+# as cascas [[src, parte], ...] ao mesmo tempo, guardadas em _adiantadas
+static func _adiantar_lista(esq: Skeleton3D, lista: Array) -> void:
+	if lista.size() < 2 or OS.get_processor_count() < 2:
+		return
+	var tarefas: Array[_Tarefa] = []
+	for sp in lista:
+		var src: MeshInstance3D = sp[0]
+		var t := _Tarefa.new()
+		t.S = _soldar(src)
+		t.parte = sp[1]
+		t.chave = "%d:%s" % [src.mesh.get_instance_id(), sp[1]]
+		tarefas.append(t)
+	var R := _ref(esq)
+	var g := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		tarefas[i].arr = _casca_listas(tarefas[i].S, tarefas[i].parte, R), tarefas.size(), -1, true, "cascas")
+	WorkerThreadPool.wait_for_group_task_completion(g)
+	for t in tarefas:
+		_adiantadas[t.chave] = t.arr
 
 static func _centro(pos: PackedVector3Array, tris: PackedInt32Array, a: int) -> Vector3:
 	# centro aproximado da peça perto do vértice a (para saber o lado de fora da parede)
