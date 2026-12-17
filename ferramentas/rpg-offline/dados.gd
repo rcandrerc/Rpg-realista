@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (10): escavação igual ao plantio", [
+		"Dentro do modo, as abas Construção e Escavação ficam sempre à vista no alto.",
+		"Na Escavação, escolha Cavar, Aplanar ou Aterrar, toque numa ponta e arraste o dedo no chão: a área fica verde enquanto você estica o retângulo do tamanho que quiser.",
+		"Ao soltar, os quadrados ficam marcados no chão (toque num quadrado para marcar ou desmarcar). Dá para marcar várias áreas, até com ações diferentes.",
+		"Toque em Salvar e ela volta a ser controlada por você e faz tudo sozinha, andando até cada quadrado e golpe por golpe. Limpar desmarca. Mexer o direcional ou Atacar interrompe.",
+		"Tocar no chão ou Atacar dentro dos modos não cavam mais nada sem querer.",
+	]],
 	["Novidades de 17 de dezembro (9): fome e queda", [
 		"Fome: a barra embaixo do quadro da Yukmei cai com o tempo (mais rápido correndo, nadando ou lutando). Toque nela para comer.",
 		"De 50% a 100% a vida volta sozinha, e quanto mais cheia a barra, mais rápido. Abaixo de 50% a vida não volta, mas também não cai.",
