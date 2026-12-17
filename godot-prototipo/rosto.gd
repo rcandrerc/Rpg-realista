@@ -138,9 +138,31 @@ static func _caixa(P: PackedVector3Array) -> AABB:
 		c = c.expand(p)
 	return c
 
+# Entrada (2026-12-17): o rosto e o formato do olho escolhidos (main.pedir_aparencia_salva) são pedidos numa linha de
+# fundo logo no começo da entrada; no passo "aparencia" o modelo doador já chegou. Igual ao penteado.gd: só olha o
+# andamento, nunca espera a linha de fundo (#423); se ainda não chegou, carrega na hora como antes. O mesmo arquivo.
+static var _pedidos := {} # doador -> carregamento de fundo pedido
+static func pedir(doador: String) -> void:
+	if doador == "" or _cenas.has(doador) or _pedidos.has(doador) or not ResourceLoader.exists(_arquivo(doador)):
+		return
+	if ResourceLoader.load_threaded_request(_arquivo(doador)) == OK:
+		_pedidos[doador] = true
+
+static func _cena(doador: String) -> PackedScene:
+	if _pedidos.has(doador):
+		var st := ResourceLoader.load_threaded_get_status(_arquivo(doador))
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: # ainda vindo: uma cópia separada, sem esperar a linha de fundo
+			return ResourceLoader.load(_arquivo(doador), "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+		_pedidos.erase(doador)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			var c = ResourceLoader.load_threaded_get(_arquivo(doador))
+			if c is PackedScene:
+				return c
+	return load(_arquivo(doador))
+
 static func _montar(doador: String, esq_a: Skeleton3D, pele_a: MeshInstance3D) -> Dictionary:
 	if not _cenas.has(doador):
-		_cenas[doador] = load(_arquivo(doador))
+		_cenas[doador] = _cena(doador)
 	var no_d: Node3D = (_cenas[doador] as PackedScene).instantiate()
 	var esq_d := _esqueleto(no_d)
 	var nos_d := _nos_rosto(no_d)
