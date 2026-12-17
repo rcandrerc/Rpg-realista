@@ -1512,6 +1512,8 @@ func matou(m = null) -> void:
 	# como no Minecraft: bicho deixa carne crua (assa na Fornalha)
 	if m != null and is_instance_valid(m) and randf() < (1.0 if m.chefe else 0.45):
 		_mochila("carne_crua", 3 if m.chefe else 1, m.position + Vector3(0, 1.0, 0))
+	if m != null and is_instance_valid(m) and randf() < (1.0 if m.chefe else 0.35):
+		_mochila("couro", 3 if m.chefe else 1, m.position + Vector3(0, 1.3, 0))
 	# guardião da caverna: baú de prêmio no salão e meta
 	if m != null and m.ninho is Dictionary and m.ninho.get("caverna", false):
 		jogo.hud.faixa("GUARDIÃO DA CAVERNA DERROTADO!", "Ele volta depois de um tempo, mais forte", Color(1, 0.75, 0.35))

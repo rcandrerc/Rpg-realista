@@ -32,11 +32,11 @@ static func receitas() -> Array:
 		var barra: String = DL.FERR_NIVEIS[nv][1]
 		for f in ["picareta", "machado", "pa"]:
 			l.append({"id": f, "nome": "%s %s" % [FERR_NOME[f], TIER_NOME[nv]], "q": 1, "forma": FORMA_FERR[f], "chaves": {"X": barra, "G": "graveto"}, "ferr": f, "nivel": nv})
-	# armaduras com o desenho do Minecraft; o metal dá a raridade (cobre incomum ... ouro lendário)
-	for nv in range(1, DL.FERR_NIVEIS.size()):
-		var barra2: String = DL.FERR_NIVEIS[nv][1]
+	# armaduras com o desenho do Minecraft; o material dá a raridade (couro comum, cobre incomum ... ouro lendário)
+	for nv in range(0, DL.FERR_NIVEIS.size()):
+		var barra2: String = "couro" if nv == 0 else String(DL.FERR_NIVEIS[nv][1])
 		for b in ["elmo", "peito", "calca", "botas"]:
-			l.append({"id": b, "chave": "%s_%d" % [b, nv], "nome": "%s %s" % [ARM_NOME[b], TIER_NOME[nv]], "q": 1, "forma": FORMA_ARM[b], "chaves": {"X": barra2}, "armadura": b, "rar": nv, "nivel": nv, "nv": int(ARM_NV[nv])})
+			l.append({"id": b, "chave": "%s_%d" % [b, nv], "nome": "%s %s" % [ARM_NOME[b], "de couro" if nv == 0 else TIER_NOME[nv]], "q": 1, "forma": FORMA_ARM[b], "chaves": {"X": barra2}, "armadura": b, "rar": nv, "nivel": nv, "nv": int(ARM_NV[nv])})
 	return l
 
 const ARM_NOME := {"elmo": "Elmo", "peito": "Peitoral", "calca": "Calça", "botas": "Botas"}
@@ -46,7 +46,7 @@ const FORMA_ARM := {
 	"calca": ["XXX", "X.X", "X.X"],
 	"botas": ["X.X", "X.X"],
 }
-const ARM_NV := [0, 4, 8, 14, 20] # nível do herói para fazer armadura de cobre, ferro, prata, ouro
+const ARM_NV := [1, 4, 8, 14, 20] # nível do herói para fazer armadura de couro, cobre, ferro, prata, ouro
 
 # quanto de cada item a receita pede
 static func pede(r: Dictionary) -> Dictionary:
