@@ -1,1 +1,1 @@
-{"passos": [{"t": "foto", "nome": "a"}], "q": 30, "arquivos": ["%USERPROFILE%\\Documents\\jaqueta.vrm", "%USERPROFILE%\\Documents\\sobretudo.vrm", "%USERPROFILE%\\Documents\\havaiana.vrm", "%USERPROFILE%\\Documents\\moletom2.vrm", "%USERPROFILE%\\Documents\\casaco_longo.vrm", "%USERPROFILE%\\Documents\\colete.vrm"], "id": 168}
+{"passos": [{"t": "clique", "x": 27, "y": 147, "espera": 3}, {"t": "foto", "nome": "a"}], "q": 40, "id": 169}
