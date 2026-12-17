@@ -2104,15 +2104,25 @@ static func _aresta(a: int, b: int) -> int:
 	return mini(a, b) * 1000003 + maxi(a, b)
 
 # ---------- a casca ----------
+# Entrada (André 2026-12-17, "reduzir esse loading"): a casca é a maior parte do vestir (no PC ~1,7 s dos 4,6 s dos
+# 58 tipos de NPC que o aquecer.gd veste atrás da capa). Mesma conta de antes, número por número (teste
+# ferramentas/testes/casca_conta.gd compara com a conta velha, bit a bit), só que sem dicionário nem função anônima
+# nos laços: vizinhos em listas corridas (na mesma ordem em que o dicionário os guardava), comprimento das arestas
+# medido uma vez para a distância até a borda, ordem dos pesos por inserção (a mesma do sort_custom do Godot para
+# listas pequenas) e o centro da parede, que não muda, calculado uma vez.
 static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> ArrayMesh:
 	var S := _soldar(src)
 	var R := _ref(esq)
 	# 1) triângulos da região
-	var dentro := {}
-	var reg := {}
-	for i in S.pos.size():
+	var ns := S.pos.size()
+	var tem := PackedByteArray()
+	tem.resize(ns)
+	var reg := PackedVector2Array()
+	reg.resize(ns)
+	for i in ns:
 		var g := _regiao(parte, S.pos[i], R)
 		if g.x > 0.0:
+			tem[i] = 1
 			reg[i] = g
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
@@ -2120,49 +2130,57 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	var off := PackedFloat32Array()
 	var seg := PackedFloat32Array()
 	var tris := PackedInt32Array()
-	var novo := {}
-	var pega := func(i: int) -> int:
-		if not novo.has(i):
-			novo[i] = pos.size()
-			pos.append(S.pos[i])
-			nor.append(S.nor[i])
-			pesos.append(S.pesos[i])
-			off.append(reg[i].x)
-			seg.append(reg[i].y)
-		return novo[i]
-	for t in range(0, S.tris.size(), 3):
-		var a := S.tris[t]
-		var b := S.tris[t + 1]
-		var c := S.tris[t + 2]
-		if reg.has(a) and reg.has(b) and reg.has(c):
-			tris.append(pega.call(a))
-			tris.append(pega.call(b))
-			tris.append(pega.call(c))
+	var novo := PackedInt32Array()
+	novo.resize(ns)
+	novo.fill(-1)
+	var st := S.tris
+	for t in range(0, st.size(), 3):
+		var a := st[t]
+		var b := st[t + 1]
+		var c := st[t + 2]
+		if tem[a] and tem[b] and tem[c]:
+			for i in [a, b, c]:
+				if novo[i] < 0:
+					novo[i] = pos.size()
+					pos.append(S.pos[i])
+					nor.append(S.nor[i])
+					pesos.append(S.pesos[i])
+					off.append(reg[i].x)
+					seg.append(reg[i].y)
+				tris.append(novo[i])
 	if tris.size() < 9:
 		return null
 	# 2) subdivide uma vez (borda mais lisa, friso mais fino)
 	var meio := {}
 	var t2 := PackedInt32Array()
-	var mid := func(a: int, b: int) -> int:
-		var k := _aresta(a, b)
-		if not meio.has(k):
-			meio[k] = pos.size()
-			var p := (pos[a] + pos[b]) * 0.5
-			pos.append(p)
-			nor.append((nor[a] + nor[b]).normalized())
-			pesos.append(_misturar(pesos[a], pesos[b]))
-			var g := _regiao(parte, p, R)
-			off.append(g.x if g.x > 0.0 else (off[a] + off[b]) * 0.5)
-			seg.append(g.y if g.x > 0.0 else (seg[a] + seg[b]) * 0.5)
-		return meio[k]
+	t2.resize(tris.size() * 4)
+	var ab3 := PackedInt32Array([0, 0, 0])
 	for t in range(0, tris.size(), 3):
+		for e in 3:
+			var a := tris[t + e]
+			var b := tris[t + (e + 1) % 3]
+			var k := mini(a, b) * 1000003 + maxi(a, b) # _aresta
+			if not meio.has(k):
+				meio[k] = pos.size()
+				var p := (pos[a] + pos[b]) * 0.5
+				pos.append(p)
+				nor.append((nor[a] + nor[b]).normalized())
+				pesos.append(_misturar(pesos[a], pesos[b]))
+				var g := _regiao(parte, p, R)
+				off.append(g.x if g.x > 0.0 else (off[a] + off[b]) * 0.5)
+				seg.append(g.y if g.x > 0.0 else (seg[a] + seg[b]) * 0.5)
+			ab3[e] = meio[k]
 		var a := tris[t]
 		var b := tris[t + 1]
 		var c := tris[t + 2]
-		var ab: int = mid.call(a, b)
-		var bc: int = mid.call(b, c)
-		var ca: int = mid.call(c, a)
-		t2.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
+		var ab := ab3[0]
+		var bc := ab3[1]
+		var ca := ab3[2]
+		var q := t * 4
+		t2[q] = a; t2[q + 1] = ab; t2[q + 2] = ca
+		t2[q + 3] = ab; t2[q + 4] = b; t2[q + 5] = bc
+		t2[q + 6] = ca; t2[q + 7] = bc; t2[q + 8] = c
+		t2[q + 9] = ab; t2[q + 10] = bc; t2[q + 11] = ca
 	tris = t2
 	var n := pos.size()
 	# 3) vizinhos e bordas
@@ -2177,8 +2195,15 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 			var b := tris[t + (e + 1) % 3]
 			viz[a][b] = true
 			viz[b][a] = true
-			var k := _aresta(a, b)
+			var k := mini(a, b) * 1000003 + maxi(a, b)
 			uso[k] = uso.get(k, 0) + 1
+	# os vizinhos em lista corrida, na ordem do dicionário: vz[ini[i]] até vz[ini[i + 1] - 1]
+	var ini := PackedInt32Array()
+	ini.resize(n + 1)
+	var vz := PackedInt32Array()
+	for i in n:
+		vz.append_array(PackedInt32Array(viz[i].keys()))
+		ini[i + 1] = vz.size()
 	var borda := PackedByteArray()
 	borda.resize(n)
 	var viz_borda := []
@@ -2188,7 +2213,7 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		for e in 3:
 			var a := tris[t + e]
 			var b := tris[t + (e + 1) % 3]
-			if uso[_aresta(a, b)] == 1:
+			if uso[mini(a, b) * 1000003 + maxi(a, b)] == 1:
 				borda[a] = 1
 				borda[b] = 1
 				arestas_borda.append(Vector2i(a, b))
@@ -2218,9 +2243,9 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 			if borda[i]:
 				continue
 			var m := Vector3.ZERO
-			for j in viz[i]:
-				m += pos[j]
-			m /= viz[i].size()
+			for s in range(ini[i], ini[i + 1]):
+				m += pos[vz[s]]
+			m /= ini[i + 1] - ini[i]
 			np[i] = pos[i].lerp(m, 0.6)
 		for i in n:
 			var d := (np[i] - base[i]).dot(nor[i])
@@ -2236,13 +2261,19 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 	dist.resize(n)
 	for i in n:
 		dist[i] = 0.0 if borda[i] else 1.0
+	var comp := PackedFloat64Array() # comprimento de cada aresta (pos não muda aqui)
+	comp.resize(vz.size())
+	for i in n:
+		if not borda[i]:
+			for s in range(ini[i], ini[i + 1]):
+				comp[s] = pos[i].distance_to(pos[vz[s]])
 	for it in 14:
 		var mudou := false
 		for i in n:
 			if borda[i]:
 				continue
-			for j in viz[i]:
-				var d: float = dist[j] + pos[i].distance_to(pos[j])
+			for s in range(ini[i], ini[i + 1]):
+				var d: float = dist[vz[s]] + comp[s]
 				if d < dist[i] - 0.0001:
 					dist[i] = d
 					mudou = true
@@ -2315,13 +2346,14 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		U1.append(Vector2(base[i].x, base[i].y))
 	var P := pesos.duplicate()
 	var I := PackedInt32Array(tris)
+	var centro := _centro(pos, tris, 0) if not arestas_borda.is_empty() else Vector3.ZERO # não depende do vértice
 	for e in arestas_borda:
 		var a: int = e.x
 		var b: int = e.y
 		var k := V.size()
 		var fora := ((pos[a] + pos[b]) * 0.5 - (base[a] + base[b]) * 0.5).normalized()
 		var lateral := (pos[b] - pos[a]).cross(nor[a]).normalized()
-		if lateral.dot(pos[a] - _centro(pos, tris, a)) < 0.0:
+		if lateral.dot(pos[a] - centro) < 0.0:
 			lateral = -lateral
 		var nl := (lateral * 0.8 + fora * 0.2).normalized()
 		V.append_array([pos[a], pos[b], base[a] + nor[a] * 0.002, base[b] + nor[b] * 0.002])
@@ -2332,20 +2364,33 @@ static func _casca(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Array
 		I.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
 	# pesos em 4 ossos
 	var Bo := PackedInt32Array()
+	Bo.resize(P.size() * 4)
 	var We := PackedFloat32Array()
-	for d in P:
+	We.resize(P.size() * 4)
+	var q0 := 0
+	for d: Dictionary in P:
+		# do maior peso para o menor; empate fica na ordem do dicionário (inserção, como o sort_custom do Godot faz
+		# em lista de até 16)
 		var ks: Array = d.keys()
-		ks.sort_custom(func(x, y): return d[x] > d[y])
+		var vs: Array = d.values()
+		for i in range(1, ks.size()):
+			var kk = ks[i]
+			var vv: float = vs[i]
+			var j := i - 1
+			while j >= 0 and vv > vs[j]:
+				ks[j + 1] = ks[j]
+				vs[j + 1] = vs[j]
+				j -= 1
+			ks[j + 1] = kk
+			vs[j + 1] = vv
+		var nk := mini(4, ks.size())
 		var soma := 0.0
-		for q in mini(4, ks.size()):
-			soma += d[ks[q]]
-		for q in 4:
-			if q < ks.size():
-				Bo.append(ks[q])
-				We.append(d[ks[q]] / maxf(soma, 0.0001))
-			else:
-				Bo.append(0)
-				We.append(0.0)
+		for q in nk:
+			soma += vs[q]
+		for q in nk:
+			Bo[q0 + q] = ks[q]
+			We[q0 + q] = vs[q] / maxf(soma, 0.0001)
+		q0 += 4
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _FA(V) # de volta ao espaço do modelo
