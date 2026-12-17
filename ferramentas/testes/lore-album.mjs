@@ -16,7 +16,7 @@ const ganhos = [];
 const por = (it) => ganhos.push(it);
 s.loreSorteada = () => ({ k: 'lore_shino' });
 s.loreDrop(j, por);
-assert.deepEqual(j.prog.loreAlbum, ['shino']);
+assert.deepEqual(j.prog.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe'], 'a roupa inteira traz a parte de baixo e o calçado dela');
 assert.equal(ganhos.length, 0, 'a primeira não vai para a mochila');
 s.loreDrop(j, por);
 assert.equal(ganhos[0]?.k, 'lore_shino', 'repetida vai para a mochila');
@@ -53,10 +53,19 @@ s.item('a', { acao: 'lore_usar', lugar: 'peito', id: null });
 assert.equal(j.aparencia.lore, 'p_e_pe');
 // gravar e ler de novo
 const p2 = progressoValido(JSON.parse(JSON.stringify({ ...j.prog, loreAlbum: [...j.prog.loreAlbum, 'nada', 'shino'], lore: { ...j.prog.lore, peito: 'vivi' } })));
-assert.deepEqual(p2.loreAlbum, ['shino', 'p_e_pe', 'moletom']);
+assert.deepEqual(p2.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe', 'p_e_pe', 'moletom', 'p_moletom_baixo', 'moletom__pe']);
 assert.equal(p2.lore.pe, 'p_e_pe');
 assert.equal(p2.lore.peito, undefined, 'fora do álbum não fica escolhida');
 assert.equal(aparenciaValida({ lore: 'shino+nada' }).lore, null);
+// roupa em partes (André 2026-12-17): combina a parte de cima de uma com a de baixo de outra
+assert.equal(aparenciaValida({ lore: 'vivi+gotico__baixo+vivi__pe' }).lore, 'vivi+gotico__baixo+vivi__pe');
+s.item('a', { acao: 'lore_usar', lugar: 'baixo', id: 'p_shino_baixo' });
+assert.equal(j.prog.lore.baixo, 'p_shino_baixo');
+// quem já vestia a roupa inteira continua com ela toda (uma vez só) e quem já tinha a roupa ganha as partes
+const p3 = progressoValido({ loreAlbum: ['vivi'], lore: { peito: 'vivi' } });
+assert.deepEqual(p3.lore, { peito: 'vivi', baixo: 'vivi__baixo', pe: 'vivi__pe' });
+assert.equal(progressoValido({ ...p3, lore: { peito: 'vivi' } }).lore.baixo, undefined, 'depois escolhe à vontade');
+for (let k = 0; k < 300; k++) assert.ok(!s.loreSorteada(j).k.includes('__'), 'a parte não cai sozinha');
 // sorteio: só do corpo de agora
 for (let k = 0; k < 500; k++) assert.ok(loreServe(s.loreSorteada(j).k.slice(5), 'ruiva'));
 j.visual = 'cabelo_m';

@@ -1,7 +1,7 @@
 // Progressão do herói (ideia do Quimera): nível e XP, atributos, habilidades que sobem de nível com o uso e 6 botões
 // escolhidos no menu do personagem. Quem guarda e decide é o servidor (Simulacao + conta); o app só mostra.
 import { fichaJogadorValida, JANTAR, LOJA_PVP_REGRAS } from './dados.js';
-import { LORE, A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
+import { LORE, lorePartes, A, HORTA, ITENS, RARIDADES, LUGARES, MOCHILA, MOCHILA_PAGINAS, CONJUNTO, CONJUNTO_CRITICO, VENDA_EQUIP, VENDA_TOMO, ROMANO, ESTAMINA, VIGOR, PROFISSOES, PROF_MAX, MERCADOR, RARIDADE_CRIAR, VOLTA_VILA, REGEN, MORTE, DIA, CAMA, REFORCO, DANO_ARMA, ORGANIZAR, TOTENS, ESTACOES_PUBLICAS, TITULOS, HISTORIA, PATENTE, COMBATE_TESTE } from './dados.js';
 import { packValido, carrinhoValido, navioValido } from './transporte.js';
 import { histNova, histValida } from './historia.js';
 import { diariasValidas } from './diarias.js'; // missões diárias (André 2026-11-16)
@@ -691,8 +691,13 @@ export function progressoValido(p) {
   n.semLore = p.semLore === true; // roupa de Lore escondida (André 2026-12-16, caixinha como a do capacete)
   // álbum de Lore (André 2026-12-16, colecionável, dados.js LORE): as peças desbloqueadas; e a escolhida de cada lugar
   n.loreAlbum = Array.isArray(p.loreAlbum) ? [...new Set(p.loreAlbum.filter((id) => typeof id === 'string' && Object.hasOwn(LORE.pecas, id)))] : [];
+  // roupa inteira em partes (André 2026-12-17): quem já tem a roupa ganha a calça/saia e o calçado dela
+  for (const id of [...n.loreAlbum]) for (const pt of lorePartes(id)) if (!n.loreAlbum.includes(pt)) n.loreAlbum.push(pt);
   n.lore = {};
   for (const l of LORE.lugares) { const id = p.lore?.[l]; if (typeof id === 'string' && n.loreAlbum.includes(id) && LORE.pecas[id][1] === l) n.lore[l] = id; }
+  // uma vez só: quem vestia a roupa inteira no peito continua com ela toda (a parte de baixo e o calçado nos lugares vazios)
+  if (!p.lorePartes && n.lore.peito) for (const [l, pt] of Object.entries(LORE.partes[n.lore.peito] || {})) n.lore[l] ||= pt;
+  n.lorePartes = true;
   // arma na mão ao sair (André 2026-11-24): quem saiu de mago entra de mago; sem o campo = espada
   if (p.modo === 'Magia' || p.modo === 'Espada') n.modo = p.modo;
   // onde o herói estava ao sair (André 2026-11-03: entra de volta no mesmo lugar; só a morte leva para a vila).
