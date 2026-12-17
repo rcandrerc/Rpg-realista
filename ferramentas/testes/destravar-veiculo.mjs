@@ -102,3 +102,18 @@ correr(DESTRAVAR.barra + 1);
   ok(fundo(c.x, c.z) === 0, 'carrinho em terra');
   ok(j.prog.carrinho.packs.length === 2, 'os 2 packs continuam no carrinho'); }
 ok(j.prog.destravaAte.carrinho > Date.now() && j.prog.destravaAte.navio === 0, 'recarga é por veículo');
+
+// ---- navio no MAR, na costa perto do cais (André 2026-12-17, app 5065: "só fica dizendo que não há lugar pra destravar").
+// O mar fica fora do mapa andável (dentroDoMapa = terra): a busca recusava todo lugar no mar ----
+{
+  const cais = s.mapa.cais.filter((c) => !c.de);
+  let n = 0, achou = 0;
+  for (const c of cais) for (let k = 0; k < 80; k++) {
+    const a = k * 0.47, r = 15 + (k % 10) * 5, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, f0 = fundo(x, z);
+    if (f0 < 0.8 || f0 > 2.2) continue;
+    let terra = false; for (let b = 0; b < 8; b++) if (fundo(x + Math.sin(b * 0.785) * 9, z + Math.cos(b * 0.785) * 9) === 0) terra = true;
+    if (!terra) continue;
+    n++; const q = s.livreNavio(j, { x, z, ry: a }); if (q && Math.hypot(q.x - x, q.z - z) <= DESTRAVAR.raio + 0.01) achou++;
+  }
+  ok(n >= 10 && achou === n, `navio no mar perto dos cais: ${achou} de ${n} lugares de costa acham onde destravar`);
+}
