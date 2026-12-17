@@ -763,6 +763,13 @@ func _j_mochila() -> void:
 		_ordenar(E.s.mochila)
 		sel = -1
 		refazer()))
+	if jogo.lugar == "livre" and jogo.construcao:
+		# como no Minecraft: o craft 2x2 fica na própria mochila
+		var bcr := _botao("Craft 2x2", func():
+			fechar()
+			jogo.construcao.abrir_craft(2))
+		bcr.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
+		topo.add_child(bcr)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",
 		"Colher dá 3 trigos e devolve sementes. Na Bancada, 3 trigos em fila viram Pão, que mata bem a fome.",
 		"Como no Minecraft, minério melhor pede picareta melhor: ferro com a de cobre; prata, ouro e ametista com a de ferro. Com picareta fraca o minério se perde.",
+		"O Craft 2x2 agora também fica na Mochila, como no Minecraft.",
 		"Monstros também deixam Couro: na Bancada vira armadura de couro, a primeira do Minecraft.",
 		"Monstros da ilha às vezes deixam Carne crua. Na Fornalha ela vira Carne assada, que mata muito mais a fome.",
 		"Armaduras na Bancada com o desenho do Minecraft: elmo, peitoral, calça e botas só de barras. Cobre sai incomum, ferro raro, prata épico e ouro lendário, no seu nível.",
