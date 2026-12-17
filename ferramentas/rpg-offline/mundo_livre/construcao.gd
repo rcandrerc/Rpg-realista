@@ -964,6 +964,37 @@ func _montar_conchas() -> void:
 		c["no"] = no
 		conchas.append(c)
 	_conchas_tick()
+	_montar_algas()
+
+# tufos de alga em grupos no fundo do mar (só enfeite, balançam com a correnteza)
+var algas: Node3D
+func _montar_algas() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7092
+	var T = terreno
+	var O: Vector3 = mapa.LIVRE_O
+	var pontos := []
+	var cores := [Color(0.18, 0.55, 0.22), Color(0.32, 0.5, 0.16), Color(0.45, 0.38, 0.14), Color(0.12, 0.42, 0.3)]
+	for k in 1400:
+		if pontos.size() >= 520:
+			break
+		var x := r.randf_range(3.0, T.LX - 3.0)
+		var z := r.randf_range(3.0, T.LZ - 3.0)
+		var n := r.randi_range(4, 9)
+		var cor: Color = cores[r.randi() % cores.size()]
+		var w := Vector3(x, 0, z) + O
+		var ch: float = mapa.chao(w)
+		if ch > mapa.nivel_agua - 1.4 or ch < mapa.nivel_agua - 10.0:
+			continue
+		for i in n:
+			var q := w + Vector3(r.randf_range(-1.6, 1.6), 0, r.randf_range(-1.6, 1.6))
+			var cq: float = mapa.chao(q)
+			var fundo: float = mapa.nivel_agua - cq
+			if fundo < 1.2:
+				continue
+			pontos.append({"pos": Vector3(q.x, cq, q.z), "alt": minf(r.randf_range(0.8, 2.3), fundo - 0.4), "cor": cor.lightened(r.randf_range(-0.1, 0.15)), "fase": r.randf()})
+	algas = FundoMar.algas(pontos)
+	mapa.add_child(algas)
 
 # as pegas voltam depois de CONCHA_VOLTA (a ostra volta com ou sem pérola, sorteado de novo)
 func _conchas_tick() -> void:

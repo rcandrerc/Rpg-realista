@@ -75,6 +75,7 @@ const NOVIDADES := [
 		"Menu > Coleção da ilha: um álbum com 18 coisas para achar (peixes, fundo do mar, pedras e metais, natureza).",
 		"Cada coisa nova que cai na mochila acende no álbum com aviso na tela. O que falta mostra a dica de onde procurar.",
 		"Página completa dá ouro, experiência e uma ametista.",
+		"O fundo do mar ganhou tufos de alga balançando com a correnteza.",
 	]],
 	["Novidades de 17 de dezembro: o fundo do mar", [
 		"Embaixo da água a tela fica azulada e não dá para ver longe.",
