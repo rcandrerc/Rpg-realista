@@ -1493,6 +1493,62 @@
    "venda": 6,
    "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_lolita_rosa": {
+   "nome": "Vestido lolita rosa",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_gotica": {
+   "nome": "Vestido gótico de estrelas",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_alice": {
+   "nome": "Vestido azul de avental",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vermelho": {
+   "nome": "Vestido vermelho de festa",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chinesa": {
+   "nome": "Vestido chinês vermelho",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_kimono": {
+   "nome": "Quimono de flores",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_longo_azul": {
+   "nome": "Vestido longo azul",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_preto_longo": {
+   "nome": "Vestido longo preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_moletom__pe": {
    "nome": "Calçado · Moletom branco",
    "lore": "pe",
@@ -1719,6 +1775,118 @@
   },
   "lore_colete__pe": {
    "nome": "Calçado · Colete de gala",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lolita_rosa__baixo": {
+   "nome": "Saia · Vestido lolita rosa",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_lolita_rosa__pe": {
+   "nome": "Calçado · Vestido lolita rosa",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_gotica__baixo": {
+   "nome": "Saia · Vestido gótico de estrelas",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_gotica__pe": {
+   "nome": "Calçado · Vestido gótico de estrelas",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_alice__baixo": {
+   "nome": "Saia · Vestido azul de avental",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_alice__pe": {
+   "nome": "Calçado · Vestido azul de avental",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vermelho__baixo": {
+   "nome": "Saia · Vestido vermelho de festa",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vermelho__pe": {
+   "nome": "Calçado · Vestido vermelho de festa",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chinesa__baixo": {
+   "nome": "Saia · Vestido chinês vermelho",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chinesa__pe": {
+   "nome": "Calçado · Vestido chinês vermelho",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_kimono__baixo": {
+   "nome": "Saia · Quimono de flores",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_kimono__pe": {
+   "nome": "Calçado · Quimono de flores",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_longo_azul__baixo": {
+   "nome": "Saia · Vestido longo azul",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_longo_azul__pe": {
+   "nome": "Calçado · Vestido longo azul",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_preto_longo__baixo": {
+   "nome": "Saia · Vestido longo preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_preto_longo__pe": {
+   "nome": "Calçado · Vestido longo preto",
    "lore": "pe",
    "pilha": 1,
    "venda": 6,
@@ -3393,6 +3561,62 @@
      "cabelo_m"
     ]
    ],
+   "lolita_rosa": [
+    "Vestido lolita rosa",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "gotica": [
+    "Vestido gótico de estrelas",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "alice": [
+    "Vestido azul de avental",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "vermelho": [
+    "Vestido vermelho de festa",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "chinesa": [
+    "Vestido chinês vermelho",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "kimono": [
+    "Quimono de flores",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "longo_azul": [
+    "Vestido longo azul",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
+   "preto_longo": [
+    "Vestido longo preto",
+    "peito",
+    [
+     "ruiva"
+    ]
+   ],
    "moletom__pe": [
     "Calçado · Moletom branco",
     "pe",
@@ -3622,6 +3846,118 @@
     "pe",
     [
      "cabelo_m"
+    ]
+   ],
+   "lolita_rosa__baixo": [
+    "Saia · Vestido lolita rosa",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "lolita_rosa__pe": [
+    "Calçado · Vestido lolita rosa",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "gotica__baixo": [
+    "Saia · Vestido gótico de estrelas",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "gotica__pe": [
+    "Calçado · Vestido gótico de estrelas",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "alice__baixo": [
+    "Saia · Vestido azul de avental",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "alice__pe": [
+    "Calçado · Vestido azul de avental",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "vermelho__baixo": [
+    "Saia · Vestido vermelho de festa",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "vermelho__pe": [
+    "Calçado · Vestido vermelho de festa",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "chinesa__baixo": [
+    "Saia · Vestido chinês vermelho",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "chinesa__pe": [
+    "Calçado · Vestido chinês vermelho",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "kimono__baixo": [
+    "Saia · Quimono de flores",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "kimono__pe": [
+    "Calçado · Quimono de flores",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "longo_azul__baixo": [
+    "Saia · Vestido longo azul",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "longo_azul__pe": [
+    "Calçado · Vestido longo azul",
+    "pe",
+    [
+     "ruiva"
+    ]
+   ],
+   "preto_longo__baixo": [
+    "Saia · Vestido longo preto",
+    "baixo",
+    [
+     "ruiva"
+    ]
+   ],
+   "preto_longo__pe": [
+    "Calçado · Vestido longo preto",
+    "pe",
+    [
+     "ruiva"
     ]
    ],
    "casaco_verde__baixo": [
@@ -3878,6 +4214,38 @@
     "baixo": "colete__baixo",
     "pe": "colete__pe"
    },
+   "lolita_rosa": {
+    "baixo": "lolita_rosa__baixo",
+    "pe": "lolita_rosa__pe"
+   },
+   "gotica": {
+    "baixo": "gotica__baixo",
+    "pe": "gotica__pe"
+   },
+   "alice": {
+    "baixo": "alice__baixo",
+    "pe": "alice__pe"
+   },
+   "vermelho": {
+    "baixo": "vermelho__baixo",
+    "pe": "vermelho__pe"
+   },
+   "chinesa": {
+    "baixo": "chinesa__baixo",
+    "pe": "chinesa__pe"
+   },
+   "kimono": {
+    "baixo": "kimono__baixo",
+    "pe": "kimono__pe"
+   },
+   "longo_azul": {
+    "baixo": "longo_azul__baixo",
+    "pe": "longo_azul__pe"
+   },
+   "preto_longo": {
+    "baixo": "preto_longo__baixo",
+    "pe": "preto_longo__pe"
+   },
    "casaco_verde": {
     "baixo": "casaco_verde__baixo",
     "pe": "casaco_verde__pe"
@@ -3979,6 +4347,14 @@
    "moletom2": 35,
    "casaco_longo": 36,
    "colete": 37,
+   "lolita_rosa": 38,
+   "gotica": 39,
+   "alice": 40,
+   "vermelho": 41,
+   "chinesa": 42,
+   "kimono": 43,
+   "longo_azul": 44,
+   "preto_longo": 45,
    "moletom__pe": 21,
    "fumiriya__baixo": 22,
    "fumiriya__pe": 22,
@@ -4012,6 +4388,22 @@
    "casaco_longo__pe": 36,
    "colete__baixo": 37,
    "colete__pe": 37,
+   "lolita_rosa__baixo": 38,
+   "lolita_rosa__pe": 38,
+   "gotica__baixo": 39,
+   "gotica__pe": 39,
+   "alice__baixo": 40,
+   "alice__pe": 40,
+   "vermelho__baixo": 41,
+   "vermelho__pe": 41,
+   "chinesa__baixo": 42,
+   "chinesa__pe": 42,
+   "kimono__baixo": 43,
+   "kimono__pe": 43,
+   "longo_azul__baixo": 44,
+   "longo_azul__pe": 44,
+   "preto_longo__baixo": 45,
+   "preto_longo__pe": 45,
    "casaco_verde__baixo": 1,
    "casaco_verde__pe": 1,
    "vestido_verde__baixo": 5,

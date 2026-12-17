@@ -31,9 +31,21 @@ const TRAJES := {
 	"moletom2": "moletom2.vrm",
 	"casaco_longo": "casaco_longo.vrm",
 	"colete": "colete.vrm",
+	# moça (André 2026-12-17: "milhões de roupas, feminino e masculino")
+	"lolita_rosa": "lolita_rosa.vrm",
+	"gotica": "gotica.vrm",
+	"alice": "alice.vrm",
+	"vermelho": "vermelho.vrm",
+	"chinesa": "chinesa.vrm",
+	"kimono": "kimono.vrm",
+	"longo_azul": "longo_azul.vrm",
+	"preto_longo": "preto_longo.vrm",
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
-const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete"]
+const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete",
+	"lolita_rosa", "gotica", "alice", "vermelho", "chinesa", "kimono", "longo_azul", "preto_longo"]
+const LIMIAR_MEIA := 0.1 # diferença de cor para a pele: meia branca fica a ~0,15 da pele clara
+const SATURA := 1.2 # peças do VRoid Studio: a cor pastel some na luz do jogo (_um)
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]
 # Peças soltas para combinar (André 2026-12-16: "no Crônicas também tinha as peças de baixo, short, calça, tênis, meia"):
 # cada peça de cada doador vira lore/p_<doador>_<tipo>/ (cima, baixo, pe, acessorio). Rode com --pecas.
@@ -124,6 +136,13 @@ func _um(id: String, caminho: String) -> void:
 			img.convert(Image.FORMAT_RGBA8)
 			if img.get_width() > LADO:
 				img.resize(LADO, LADO * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+			if id in ESTUDIO: # cor pastel (rosa, creme) virava branco com a luz do jogo: um pouco mais de saturação
+				for y in img.get_height():
+					for x in img.get_width():
+						var px := img.get_pixel(x, y)
+						if px.a > 0.0:
+							px.s = minf(1.0, px.s * SATURA)
+							img.set_pixel(x, y, px)
 			var arq := "t%d.png" % pecas.size()
 			img.save_png(ProjectSettings.globalize_path(dir.path_join(arq)))
 			# recorte: a peça tem buracos de verdade na textura (renda, franja)?
@@ -138,9 +157,13 @@ func _um(id: String, caminho: String) -> void:
 			var cor := Color.WHITE
 			if m is BaseMaterial3D:
 				cor = m.albedo_color
+			if id in ESTUDIO and "_Shoes" in nome:
+				buraco = false # o furo do sapato do VRoid mostra a meia pintada na pele dele; no herói virava buraco
 			if id in ESTUDIO:
 				cor *= 0.82 # no VRoid Studio a sombra do MToon escurece a peça; com a luz do jogo ela ficava desbotada
 			pecas.append({"nome": nome, "textura": arq, "cor": [cor.r, cor.g, cor.b], "recorte": buraco})
+	if pele != null and id in ESTUDIO:
+		_meias(id, raiz, pele, malha, pecas, dir)
 	if pele == null:
 		if so_tipos != TIPOS:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
@@ -205,3 +228,81 @@ func _um(id: String, caminho: String) -> void:
 	f.close()
 	print(id, ": ", malha.get_surface_count(), " peças, ", cadeias.size(), " molas")
 	raiz.free()
+
+# meias (André 2026-12-17: "com a saia, meias longas"): no VRoid Studio a meia é pintada na pele, não é malha. Os
+# triângulos das pernas cuja pintura não é cor de pele viram uma peça "_Socks" (vai junto com o calçado, lore.gd _tipo)
+func _meias(id: String, raiz: Node3D, pele: Skin, malha: ArrayMesh, pecas: Array, dir: String) -> void:
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin != pele:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m = mi.mesh.surface_get_material(s)
+			if not (m is BaseMaterial3D) or not ("Body" in m.resource_name and "SKIN" in m.resource_name) or m.albedo_texture == null:
+				continue
+			var img: Image = m.albedo_texture.get_image().duplicate()
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			# cor da pele: a mais comum na pintura do corpo
+			var conta := {}
+			for y in range(0, img.get_height(), 16):
+				for x in range(0, img.get_width(), 16):
+					var c := img.get_pixel(x, y)
+					var k := Vector3i(int(c.r * 16), int(c.g * 16), int(c.b * 16))
+					conta[k] = int(conta.get(k, 0)) + 1
+			var melhor := Vector3i.ZERO
+			for k in conta:
+				if int(conta[k]) > int(conta.get(melhor, 0)):
+					melhor = k
+			var cor_pele := Color((melhor.x + 0.5) / 16.0, (melhor.y + 0.5) / 16.0, (melhor.z + 0.5) / 16.0)
+			var perna := PackedFloat32Array() # por bind: 1 = osso da perna
+			for b in pele.get_bind_count():
+				var bn := String(pele.get_bind_name(b))
+				if bn == "":
+					bn = _esq(raiz).get_bone_name(pele.get_bind_bone(b))
+				perna.append(1.0 if ("UpperLeg" in bn or "LowerLeg" in bn or "Foot" in bn or "Toe" in bn) else 0.0)
+			var arr: Array = mi.mesh.surface_get_arrays(s)
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var nv: int = uv.size()
+			var por := w.size() / maxi(1, nv)
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var nova := PackedInt32Array()
+			var tam := Vector2(img.get_width() - 1, img.get_height() - 1)
+			for t in range(0, idx.size() - 2, 3):
+				var ok := true
+				var cores := 0
+				for j in 3:
+					var v := idx[t + j]
+					var lp := 0.0
+					for q in por:
+						if bo[v * por + q] < perna.size():
+							lp += w[v * por + q] * perna[bo[v * por + q]]
+					if lp < 0.9:
+						ok = false
+					var px := img.get_pixelv(Vector2i((uv[v].posmod(1.0) * tam).round()))
+					if px.a > 0.5 and Vector3(px.r - cor_pele.r, px.g - cor_pele.g, px.b - cor_pele.b).length() > LIMIAR_MEIA:
+						cores += 1
+				var c3 := (uv[idx[t]] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0
+				var pc := img.get_pixelv(Vector2i((c3.posmod(1.0) * tam).round()))
+				var meio := Vector3(pc.r - cor_pele.r, pc.g - cor_pele.g, pc.b - cor_pele.b).length() > LIMIAR_MEIA
+				if ok and (cores >= 1 or meio):
+					nova.append(idx[t])
+					nova.append(idx[t + 1])
+					nova.append(idx[t + 2])
+			if nova.size() < 150:
+				return
+			arr[Mesh.ARRAY_INDEX] = nova
+			arr[Mesh.ARRAY_TANGENT] = null
+			malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var nome := "N00_000_00_Socks_00_CLOTH"
+			malha.surface_set_name(malha.get_surface_count() - 1, nome)
+			if img.get_width() > LADO:
+				img.resize(LADO, LADO * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+			var arq := "t%d.png" % pecas.size()
+			img.save_png(ProjectSettings.globalize_path(dir.path_join(arq)))
+			var cor: Color = m.albedo_color * 0.82
+			pecas.append({"nome": nome, "textura": arq, "cor": [cor.r, cor.g, cor.b], "recorte": false})
+			print(id, ": meia com ", nova.size() / 3, " triângulos")
+			return
