@@ -154,3 +154,22 @@ const FERR_NIVEIS := [["de pedra", "", 0, 1.0], ["de cobre", "barra_cobre", 2, 0
 
 static func nivel_de(tipo: String) -> int:
 	return int(NIVEL_PECA.get(tipo, 1))
+
+# Coleção da ilha (2026-12-17, depois dos cardumes): um álbum do que dá para achar na ilha. Cada coisa nova que cai na
+# mochila pela primeira vez acende no álbum; completar uma página dá prêmio. [página, ícone, itens]
+const COLECAO := [
+	["Peixes", "peixe_lambari", ["peixe_lambari", "peixe_tilapia", "peixe_robalo", "peixe_garoupa", "peixe_dourado"]],
+	["Fundo do mar", "concha", ["concha", "estrela_mar", "perola"]],
+	["Pedras e metais", "minerio_cobre", ["minerio_cobre", "minerio_ferro", "gema_ametista_1", "minerio_prata", "minerio_ouro"]],
+	["Da natureza", "frutas", ["frutas", "erva_vida", "erva_mana", "ovo", "leite"]],
+]
+# onde procurar o que ainda falta (aparece no lugar do nome)
+const COLECAO_DICA := {
+	"peixe_lambari": "Pesque na beira d'água", "peixe_tilapia": "Pesque ou agarre no cardume", "peixe_robalo": "Mais comum pescando do barco",
+	"peixe_garoupa": "Peixe grande: do barco, em mar aberto", "peixe_dourado": "O mais raro de todos: muita pesca",
+	"concha": "No fundo do mar, mergulhando", "estrela_mar": "No fundo do mar, mergulhando", "perola": "Dentro de algumas ostras do fundo do mar",
+	"minerio_cobre": "Pintas na pedra, com a picareta", "minerio_ferro": "Pedra mais funda, com a picareta", "gema_ametista_1": "Brilho roxo bem fundo na pedra",
+	"minerio_prata": "Cavando para baixo, no fundo da ilha", "minerio_ouro": "Embaixo da prata, no fundo de tudo",
+	"frutas": "Nos arbustos", "erva_vida": "Nos arbustos ou no canteiro", "erva_mana": "Nos arbustos ou no canteiro",
+	"ovo": "Galinha amiga dá ovo", "leite": "Vaca amiga dá leite",
+}

@@ -401,12 +401,25 @@ static func dar_item(id: String, q: int) -> bool:
 	for it in s.mochila:
 		if it.get("id", "") == id:
 			it.q = int(it.q) + q
+			_visto(id)
 			return true
 	if s.mochila.size() >= MOCHILA_MAX:
 		aviso("Mochila cheia!", Color(1, 0.4, 0.3))
 		return false
 	s.mochila.append({"id": id, "q": q})
+	_visto(id)
 	return true
+
+# coleção da ilha: guarda o que já passou pela mochila; o que é novo fica em vistos_novos para a ilha anunciar
+static func _visto(id: String) -> void:
+	if not s.has("vistos") or not (s.vistos is Dictionary):
+		s["vistos"] = {}
+	if s.vistos.has(id):
+		return
+	s.vistos[id] = true
+	if not s.has("vistos_novos") or not (s.vistos_novos is Array):
+		s["vistos_novos"] = []
+	s.vistos_novos.append(id)
 
 # ---------------- saque automático: o que fazer com peça fraca que cai dos monstros ----------------
 const FILTRO_SAQUE := [["Guardar tudo", "", -1], ["Vender Comuns", "vender", 0], ["Vender Comuns e Incomuns", "vender", 1],

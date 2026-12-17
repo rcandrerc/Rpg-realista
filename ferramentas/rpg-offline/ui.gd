@@ -6,6 +6,7 @@ const CabeloTroca = preload("res://cabelo_troca.gd")
 const RoupaTroca = preload("res://roupa_troca.gd")
 const E = preload("res://estado.gd")
 const Npc = preload("res://npc.gd")
+const DLV = preload("res://mundo_livre/dados_livres.gd")
 
 const OURO := Color(0.86, 0.72, 0.42)
 const TEXTO := Color(1, 0.94, 0.8)
@@ -92,7 +93,7 @@ func aberto() -> bool:
 
 var filtro_slot := ""  # mochila mostrando só as peças de um encaixe (toque na boneca)
 # telas que abrem como um livro/caderno (som de folhear, Kenney RPG Audio CC0)
-const LIVRO := ["mochila", "heroi", "mapa", "menu", "diario", "cacadas", "bestiario", "conquistas", "talentos", "habilidades", "guia", "atividades", "estatisticas"]
+const LIVRO := ["mochila", "heroi", "mapa", "menu", "diario", "cacadas", "bestiario", "colecao", "conquistas", "talentos", "habilidades", "guia", "atividades", "estatisticas"]
 
 func fechar() -> void:
 	if janela in LIVRO and jogo:
@@ -1263,6 +1264,53 @@ func _j_tarefas() -> void:
 		b.custom_minimum_size = Vector2(200, 60)
 		h.add_child(b)
 	v.add_child(_rotulo("Novas tarefas amanhã.", 16, Color(0.6, 0.85, 0.6)))
+
+# ================= coleção da ilha: álbum do que já achou (2026-12-17) =================
+func _j_colecao() -> void:
+	var v := _painel("Coleção da ilha", 1180.0, 660.0)
+	var cc: Array = jogo.construcao.colecao_conta()
+	v.add_child(_rotulo("Tudo que cai na mochila pela primeira vez acende aqui. Página completa dá ouro, experiência e uma ametista.  Achados: %d de %d" % [cc[0], cc[1]], 18, Color(0.85, 0.95, 0.75)))
+	var c := _rolagem(v)
+	var premios: Dictionary = E.s.get("colecao_premios", {})
+	for pg in DLV.COLECAO:
+		var lista: Array = pg[2]
+		var achados := lista.filter(func(i): return jogo.construcao.colecao_tem(i)).size()
+		var completa: bool = premios.has(String(pg[0]))
+		c.add_child(_rotulo("%s  ·  %d de %d%s" % [pg[0], achados, lista.size(), "  ·  completa!" if completa else ""], 24, Color(1.0, 0.85, 0.4) if completa else OURO))
+		var grade := GridContainer.new()
+		grade.columns = 5
+		grade.add_theme_constant_override("h_separation", 10)
+		grade.add_theme_constant_override("v_separation", 10)
+		c.add_child(grade)
+		for id in lista:
+			var tem: bool = jogo.construcao.colecao_tem(id)
+			var cartao := PanelContainer.new()
+			cartao.custom_minimum_size = Vector2(205, 0)
+			cartao.add_theme_stylebox_override("panel", _moldura(Color(0.75, 0.6, 0.3) if tem else Color(0.28, 0.25, 0.22), Color(0.1, 0.09, 0.08, 0.95), 2))
+			grade.add_child(cartao)
+			var cv := VBoxContainer.new()
+			cv.add_theme_constant_override("separation", 2)
+			cartao.add_child(cv)
+			var ic: Array = E.icone_item(id)
+			var fig := TextureRect.new()
+			fig.texture = ic[0]
+			fig.custom_minimum_size = Vector2(180, 84)
+			fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			fig.modulate = ic[1] if tem else Color(0, 0, 0, 0.7)
+			cv.add_child(fig)
+			var nome: String = (D.ITENS[id].nome if D.ITENS.has(id) else id) if tem else "???"
+			var rn := _rotulo(nome, 17, TEXTO if tem else Color(0.55, 0.55, 0.55))
+			rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			rn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			rn.custom_minimum_size = Vector2(185, 0)
+			cv.add_child(rn)
+			if not tem:
+				var rd := _rotulo(String(DLV.COLECAO_DICA.get(id, "")), 13, Color(0.75, 0.7, 0.6))
+				rd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				rd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				rd.custom_minimum_size = Vector2(185, 0)
+				cv.add_child(rd)
 
 func _j_diario() -> void:
 	var v := _painel("Prêmio do dia", 1000.0, 430.0)
@@ -2496,6 +2544,8 @@ func _j_menu() -> void:
 		g.add_child(_tile("tomo", "Prêmio do dia", "", func(): abrir("diario")))
 		var prontas: int = jogo.construcao.tarefas_prontas()
 		g.add_child(_tile("lenha", "Tarefas do dia", ("%d pronta%s" % [prontas, "s" if prontas > 1 else ""]) if prontas > 0 else "", func(): abrir("tarefas"), Color(0.55, 1.0, 0.55) if prontas > 0 else Color(1, 0.82, 0.35)))
+		var cc: Array = jogo.construcao.colecao_conta()
+		g.add_child(_tile("concha", "Coleção da ilha", "%d de %d" % [cc[0], cc[1]], func(): abrir("colecao")))
 	else:
 		g.add_child(_tile("tomo", "Atividades do dia", "", func(): abrir("atividades")))
 	g.add_child(_tile("passe_forja", "Salvar agora", "", func():
@@ -2757,7 +2807,7 @@ const GUIA := [
 	["Fim de jogo", "Depois do nível 300, a experiência vira Maestria: cada ponto dá +0,5% de ataque, vida e defesa, sem limite."],
 	["Todo dia", "Entre todo dia para o prêmio diário (7 dias seguidos). Fora do jogo, a Yukmei treina sozinha por até 8 horas."],
 ]
-const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Bichos": "ovo", "Caixote da praia": "lenha", "Mergulho": "concha", "Barco": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
+const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 10": "pedra", "Botão de ação": "lenha", "Construir": "passe_forja", "Estações": "barra_ferro", "Minério e cavernas": "minerio_cobre", "Comida e ervas": "peixe_assado", "Tesouros": "dourado", "Tarefas do dia": "lenha", "Coleção": "concha", "Bichos": "ovo", "Caixote da praia": "lenha", "Mergulho": "concha", "Barco": "lenha", "Noite": "tomo", "Lutar": "atacar", "Armas": "espada", "Aprimorar habilidades": "poderoso", "Companheiros": "semente", "Lendários": "runa_lendaria",
 	"Elites": "furia", "Monstro lendário": "reliquia_epica", "Saque automático": "passe_forja", "Sequência de abates": "laminas", "Mercenários": "cruzado",
 	"Golpe do companheiro": "investida", "Diário do Explorador": "tomo", "Aurora boreal": "chuva", "Fogueira de acampamento": "lenha", "Roda da Fortuna": "passe_forja",
 	"Espectros": "alma_geada", "Lua de Sangue": "meteoro", "Modo foto": "cristal", "Atividades": "tomo", "Golpe Supremo": "golpe_fatal", "Estrela cadente": "nova",
@@ -2784,6 +2834,7 @@ const GUIA_ILHA := [
 	["Mergulho", "Na água funda ela nada. O botão Pular vira Mergulhar: ela desce e nada embaixo da água enquanto o anel azul de fôlego durar (Subir volta). No fundo do mar tem conchas, estrelas-do-mar e ostras: perto delas o botão do meio pega. A ostra às vezes tem pérola. Perto de um cardume de peixes, mergulhada, o botão do meio tenta agarrar um peixe (metade das vezes ele escapa). Na Alquimia, concha e estrela fazem Poção do Fôlego, e a pérola faz Elixir do Saber."],
 	["Caixote da praia", "De tempos em tempos o mar traz um caixote para a praia, com uma luz dourada que se vê de longe. No mapa aparece como um quadradinho dourado. Abra pelo botão de ação: tem ouro, material e um item."],
 	["Tarefas do dia", "Menu > Tarefas do dia: três pedidos pequenos que trocam todo dia, como cortar árvores, pescar ou derrotar monstros. Cada um dá ouro, experiência e uma poção. Fazendo os três, ganha também uma ametista."],
+	["Coleção", "Menu > Coleção da ilha: um álbum do que dá para achar na ilha. Cada coisa nova que cai na mochila acende nele; o que falta aparece escuro, com a dica de onde procurar. Completar uma página dá ouro, experiência e uma ametista."],
 	["Noite", "De noite a experiência rende mais e pode vir Lua de Sangue. Longe de luz aparecem bichos da noite: fogueira, tocha, lampião, forno ou cama por perto deixam a área segura. Se a noite apertar, durma na cama. Com 3 paredes em volta da cama e telhado por cima, ela acorda descansada: +50% de experiência por 10 minutos."],
 ]
 const GUIA_FORA_DA_ILHA := ["Companheiros", "Mercenários", "Golpe do companheiro", "Diário do Explorador", "Aurora boreal", "Roda da Fortuna",

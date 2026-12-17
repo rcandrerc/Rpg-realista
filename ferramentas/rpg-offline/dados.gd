@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (2): coleção da ilha", [
+		"Menu > Coleção da ilha: um álbum com 18 coisas para achar (peixes, fundo do mar, pedras e metais, natureza).",
+		"Cada coisa nova que cai na mochila acende no álbum com aviso na tela. O que falta mostra a dica de onde procurar.",
+		"Página completa dá ouro, experiência e uma ametista.",
+	]],
 	["Novidades de 17 de dezembro: o fundo do mar", [
 		"Embaixo da água a tela fica azulada e não dá para ver longe.",
 		"Mergulhando ela vai até o fundo do mar. Lá tem conchas, estrelas-do-mar e ostras: perto delas o botão do meio pega.",

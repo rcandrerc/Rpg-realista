@@ -242,6 +242,7 @@ func preparar(j, salvo: Dictionary) -> void:
 	_marcadores()
 	_montar_naufragio()
 	_montar_conchas()
+	_colecao_inicio()
 	cardume = Cardume.new(jogo)
 	cardume.name = "Cardumes"
 	mapa.add_child(cardume)
@@ -1018,6 +1019,61 @@ func _pegar_concha(c: Dictionary) -> void:
 	jogo.som("pegar", 1.2)
 	_contar("conchas")
 	_sujo = true
+
+# ---------------------------------------------------------------- coleção da ilha (álbum)
+func colecao_tem(id: String) -> bool:
+	return E.s.get("vistos", {}).has(id)
+
+func colecao_conta() -> Array: # [achados, total]
+	var a := 0
+	var t := 0
+	for pg in DL.COLECAO:
+		for id in pg[2]:
+			t += 1
+			if colecao_tem(id):
+				a += 1
+	return [a, t]
+
+func _colecao_inicio() -> void:
+	# save antigo: o que já está na mochila conta como achado, sem festa
+	if not E.s.has("vistos") or not (E.s.vistos is Dictionary):
+		E.s["vistos"] = {}
+	for it in E.s.mochila:
+		if it is Dictionary and not it.get("eq", false) and it.has("id"):
+			E.s.vistos[String(it.id)] = true
+	E.s["vistos_novos"] = []
+	if not E.s.has("colecao_premios") or not (E.s.colecao_premios is Dictionary):
+		E.s["colecao_premios"] = {}
+	# página que já estava completa (save antigo) ganha o prêmio na hora certa: no próximo tick
+	for pg in DL.COLECAO:
+		if (pg[2] as Array).all(func(i): return colecao_tem(i)) and not E.s.colecao_premios.has(String(pg[0])):
+			E.s.vistos_novos.append(String((pg[2] as Array)[-1]))
+
+func _colecao_tick() -> void:
+	var novos = E.s.get("vistos_novos", [])
+	if not (novos is Array) or novos.is_empty():
+		return
+	E.s["vistos_novos"] = []
+	for id in novos:
+		for pg in DL.COLECAO:
+			var lista: Array = pg[2]
+			if not lista.has(id):
+				continue
+			var achados := lista.filter(func(i): return colecao_tem(i)).size()
+			var nome: String = D.ITENS[id].nome if D.ITENS.has(id) else String(id)
+			if achados >= lista.size() and not E.s.colecao_premios.has(String(pg[0])):
+				E.s.colecao_premios[String(pg[0])] = true
+				var nv := int(E.s.nivel)
+				var ouro := int(150.0 * (1.0 + nv * 0.05)) * (DL.COLECAO.find(pg) + 1)
+				E.s.ouro = int(E.s.ouro) + ouro
+				E.ganhar_xp(D.xp_monstro(nv) * 8.0)
+				E.dar_item("gema_ametista_1", 1)
+				jogo.hud.faixa("PÁGINA COMPLETA: %s!" % String(pg[0]).to_upper(), "+%d ouro, experiência e uma ametista. Veja em Menu > Coleção" % ouro, Color(1.0, 0.85, 0.4))
+				jogo.som("nivel", 1.15)
+			elif achados < lista.size() or E.s.colecao_premios.has(String(pg[0])):
+				jogo.hud.faixa("NOVO NA COLEÇÃO: %s" % nome, "%s: %d de %d" % [String(pg[0]), achados, lista.size()], Color(0.75, 0.95, 1.0))
+				jogo.som("moedas", 1.4)
+	E.mexeu()
 
 var _agarrar_ate := 0.0
 
@@ -2829,6 +2885,7 @@ func _process(dt: float) -> void:
 		_noite_tick()
 		_caixote_tick()
 		_conchas_tick()
+		_colecao_tick()
 	_escuro_caverna(dt)
 	if no_barco():
 		_barco_passo()
