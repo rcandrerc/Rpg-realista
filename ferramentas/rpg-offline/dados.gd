@@ -75,7 +75,8 @@ const NOVIDADES := [
 		"Botão Modo no alto (ao lado do Menu): Explorar, Construção ou Escavação. Em Explorar tocar no chão e Atacar não cavam mais sem querer.",
 		"Construção: blocos e peças como antes. Pegar um bloco ou uma peça na barra já liga a Construção.",
 		"Escavação: escolha Cavar, Aplanar (na altura onde ela está) ou Aterrar e arraste o dedo no chão para marcar a área (até 12 x 12). Ela faz sozinha, golpe por golpe.",
-		"Para parar: mexa o joystick, toque em Atacar ou em Parar. No PC: B liga a Construção e X a Escavação. Na Escavação a câmera gira com dois dedos.",
+		"Dentro dos modos o direcional move a câmera livre, como um drone, e ela fica parada. O botão Construir do alto já abre a Construção.",
+		"Se ela for atacada num desses modos, sai sozinha para lutar. Para parar o trabalho: Atacar ou Parar. No PC: B liga a Construção e X a Escavação. Na Escavação a câmera gira com dois dedos.",
 	]],
 	["Novidades de 17 de dezembro (6): criação e pedra sem fim", [
 		"Criação de bichos: construa o Cocho (nível 4) e encha de palha. Dois bichos amigos iguais morando perto dele têm filhote de tempos em tempos.",

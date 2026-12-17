@@ -54,9 +54,9 @@ func mudar_modo(m: String) -> void:
 		parar("")
 	match m:
 		"construcao":
-			E.aviso("Construção: toque no chão para pôr o bloco ou a peça da barra", Color(0.8, 0.95, 1.0))
+			E.aviso("Construção: o direcional move a câmera; toque no chão para pôr o bloco ou a peça da barra", Color(0.8, 0.95, 1.0))
 		"escavacao":
-			E.aviso("Escavação: escolha Cavar, Aplanar ou Aterrar e arraste o dedo no chão para marcar a área", Color(0.8, 0.95, 1.0))
+			E.aviso("Escavação: o direcional move a câmera; escolha Cavar, Aplanar ou Aterrar e arraste o dedo no chão para marcar a área", Color(0.8, 0.95, 1.0))
 		_:
 			E.aviso("Explorar: tocar no chão não cava nem põe nada", Color(0.8, 0.95, 1.0))
 
@@ -184,7 +184,7 @@ func comecar(r: Rect2i) -> void:
 	if falta_terra > int(c.inv.get("terra", 0)):
 		E.aviso("Vai precisar de %d de terra e você tem %d: ela para quando acabar" % [falta_terra, int(c.inv.get("terra", 0))], Color(1, 0.85, 0.6))
 	else:
-		E.aviso("%s: %d quadrado%s. Ela faz sozinha; mexa o joystick ou toque em Parar" % [_nome_acao(), total, "" if total == 1 else "s"], Color(0.8, 0.95, 1.0))
+		E.aviso("%s: %d quadrado%s. Ela faz sozinha; toque em Parar para interromper" % [_nome_acao(), total, "" if total == 1 else "s"], Color(0.8, 0.95, 1.0))
 	c.jogo.som("clique", 1.2)
 
 func parar(motivo := "Parou o trabalho") -> void:
@@ -249,7 +249,7 @@ func _proximo() -> Dictionary:
 func passo(_dt: float) -> void:
 	if not ativo():
 		return
-	if c.jogo.mover.length() > 0.35 or c.jogo.heroi.morto or c.jogo.nadando:
+	if (modo == "" and c.jogo.mover.length() > 0.35) or c.jogo.heroi.morto or c.jogo.nadando:
 		parar("Parou o trabalho")
 		return
 	if _atual.is_empty():

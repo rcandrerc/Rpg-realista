@@ -1411,9 +1411,29 @@ func _process(dt: float) -> void:
 				hud.faixa("CONQUISTA!", "Pronta para receber em Herói > Conquistas", Color(1, 0.85, 0.35))
 		conq_prontas = np
 
+const DRONE_VEL := 9.0 # m/s da câmera livre no modo de obra
+const DRONE_LONGE := 40.0 # m: até onde a câmera vai longe dela
+var drone := Vector3.INF # ponto que a câmera olha no modo de obra (INF = olha para ela)
+func modo_obra() -> bool:
+	return lugar == "livre" and construcao != null and construcao.terra != null and construcao.terra.modo != ""
+
 func _andar(dt: float, st: Dictionary) -> void:
 	var teclado := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var v := mover if mover.length() > teclado.length() else teclado
+	if modo_obra():
+		# modo Construção ou Escavação (André 2026-12-17): o direcional move a câmera livre, como um drone; ela fica
+		if drone == Vector3.INF:
+			drone = heroi.position
+		if v.length() >= 0.12 and not ui.aberto() and not construcao.janela_aberta():
+			drone += Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw) * DRONE_VEL * minf(v.length(), 1.0) * dt
+			var dh := Vector3(drone.x - heroi.position.x, 0, drone.z - heroi.position.z)
+			if dh.length() > DRONE_LONGE:
+				drone = Vector3(heroi.position.x, drone.y, heroi.position.z) + dh.normalized() * DRONE_LONGE
+			drone = mapa.limitar(drone, 0.1, 99.0)
+		drone.y = lerpf(drone.y, mapa.chao(drone), minf(1.0, dt * 6.0))
+		v = Vector2.ZERO
+	else:
+		drone = Vector3.INF
 	if v.length() >= 0.12:
 		_auto_pausa = agora() + 2.0
 	elif auto_luta and agora() > _auto_pausa and not ui.aberto():
@@ -1540,7 +1560,7 @@ var _cam_mont := 0.0
 func _mover_camera(k: float) -> void:
 	# a cavalo a câmera sobe e se afasta um pouco: enxerga o caminho por cima dela e do pescoço do cavalo
 	_cam_mont = lerpf(_cam_mont, 1.0 if heroi.montado else 0.0, minf(1.0, get_process_delta_time() * 3.0))
-	var alvo_c := heroi.position + Vector3(0, 1.35 + 0.9 * _cam_mont, 0)
+	var alvo_c := (heroi.position if drone == Vector3.INF else drone) + Vector3(0, 1.35 + 0.9 * _cam_mont, 0)
 	var off := Vector3(0, 0, cam_dist + 1.3 * _cam_mont).rotated(Vector3.RIGHT, cam_pitch).rotated(Vector3.UP, cam_yaw)
 	var p := alvo_c + off
 	if lugar != "masmorra":
@@ -3207,6 +3227,9 @@ func _ferir_heroi(d: float, direto := false) -> void:
 		d *= 0.5
 	d *= 1.0 - float(E.stats().get("reduz", 0.0)) / 100.0
 	E.s.hp -= d
+	if modo_obra(): # atacada no modo de obra: sai dele sozinha para lutar (André 2026-12-17)
+		construcao.terra.mudar_modo("")
+		E.aviso("Atacada! Saiu do modo de obra para lutar", Color(1, 0.55, 0.45))
 	supremo = minf(100.0, supremo + 3.0)
 	em_luta_ate = t + 6.0
 	if heroi.montado:
@@ -4170,6 +4193,8 @@ func com_cortina(texto: String, fn: Callable) -> void:
 # Lá dentro, o botão Construir abre a escolha das peças.
 func ir_terras_livres() -> void:
 	if lugar == "livre" and construcao:
+		if construcao.terra and construcao.terra.modo != "construcao":
+			construcao.terra.mudar_modo("construcao")
 		construcao.abrir_construir()
 		return
 	if heroi.montado:
