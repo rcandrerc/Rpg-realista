@@ -12,7 +12,7 @@ const PILHA := 64
 # o que entra -> o que sai
 const RECEITAS := {
 	"minerio_cobre": "barra_cobre", "minerio_ferro": "barra_ferro", "minerio_prata": "barra_prata", "minerio_ouro": "barra_ouro",
-	"madeira": "carvao", "peixe_lambari": "prato_peixe", "peixe_tilapia": "prato_peixe", "peixe_robalo": "prato_peixe",
+	"madeira": "carvao", "carne_crua": "carne_assada", "peixe_lambari": "prato_peixe", "peixe_tilapia": "prato_peixe", "peixe_robalo": "prato_peixe",
 }
 # combustível: segundos de fogo (madeira = 1,5 item, carvão = 8 itens, como no Minecraft)
 const COMBUSTIVEL := {"carvao": 80.0, "madeira": 15.0, "palha": 5.0, "muda": 5.0}

@@ -71,10 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
-	["Novidades de 17 de dezembro (15): trigo, pão, picaretas e armaduras", [
+	["Novidades de 17 de dezembro (15): trigo, pão, carne, picaretas e armaduras", [
 		"Plantação de trigo no Construir (nível 3), como a do Minecraft: o arbusto às vezes solta Sementes de trigo; plante, regue e espere ficar dourado.",
 		"Colher dá 3 trigos e devolve sementes. Na Bancada, 3 trigos em fila viram Pão, que mata bem a fome.",
 		"Como no Minecraft, minério melhor pede picareta melhor: ferro com a de cobre; prata, ouro e ametista com a de ferro. Com picareta fraca o minério se perde.",
+		"Monstros da ilha às vezes deixam Carne crua. Na Fornalha ela vira Carne assada, que mata muito mais a fome.",
 		"Armaduras na Bancada com o desenho do Minecraft: elmo, peitoral, calça e botas só de barras. Cobre sai incomum, ferro raro, prata épico e ouro lendário, no seu nível.",
 	]],
 	["Novidades de 17 de dezembro (14): carvão e lã", [
@@ -1025,6 +1026,8 @@ const ITENS := {
 	"ovo": {"nome": "Ovo", "tipo": "mat", "tier": 0, "preco": 3, "cor": Color(0.97, 0.9, 0.78)},
 	"leite": {"nome": "Balde de Leite", "tipo": "mat", "tier": 0, "preco": 4, "cor": Color(0.97, 0.97, 0.95)},
 	"pao": {"nome": "Pão", "tipo": "poc", "tier": 0, "preco": 6, "cor": Color(0.9, 0.62, 0.3), "cura": 0.1},
+	"carne_crua": {"nome": "Carne crua", "tipo": "poc", "tier": 0, "preco": 4, "cor": Color(0.9, 0.4, 0.42), "cura": 0.03},
+	"carne_assada": {"nome": "Carne assada", "tipo": "poc", "tier": 0, "preco": 14, "cor": Color(0.75, 0.45, 0.2), "cura": 0.15},
 	"prato_torta": {"nome": "Torta de Frutas", "tipo": "poc", "tier": 0, "preco": 30, "cor": Color(0.9, 0.35, 0.4), "comida": {"hp_p": 8.0, "xp": 12.0}},
 	"prato_omelete": {"nome": "Omelete de Ervas", "tipo": "poc", "tier": 0, "preco": 15, "cor": Color(1.0, 0.82, 0.3), "comida": {"hp_p": 6.0, "regen": 2.0}},
 	"prato_mingau": {"nome": "Mingau de Leite", "tipo": "poc", "tier": 0, "preco": 18, "cor": Color(0.96, 0.92, 0.8), "comida": {"def_p": 8.0, "regen": 2.0}},

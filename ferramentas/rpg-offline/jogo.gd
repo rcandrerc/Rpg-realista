@@ -3282,7 +3282,7 @@ func _ferir_heroi(d: float, direto := false, queda := false) -> void:
 # Fome: a barra (0 a 100) cai com o tempo, mais rápido correndo, nadando ou lutando. De 50 a 100% a vida volta sozinha,
 # mais rápido quanto mais cheia; abaixo de 50% não volta nem cai; em 0% vai caindo até 1 (fome nunca mata) até ela comer.
 const FOME_DUR := 2400.0 # s da barra cheia até vazia, andando à toa
-const FOME_COMIDA := {"pao": 35, "frutas": 15, "prato_peixe": 45, "prato_omelete": 40, "prato_mingau": 40, "prato_torta": 60, "prato_sopa": 55, "prato_ensopado": 70, "prato_moqueca": 80, "prato_banquete": 100}
+const FOME_COMIDA := {"carne_crua": 12, "carne_assada": 50, "pao": 35, "frutas": 15, "prato_peixe": 45, "prato_omelete": 40, "prato_mingau": 40, "prato_torta": 60, "prato_sopa": 55, "prato_ensopado": 70, "prato_moqueca": 80, "prato_banquete": 100}
 const QUEDA_SEGURA := 4.5 # m: cair de até aqui não machuca
 
 func fome() -> float:
