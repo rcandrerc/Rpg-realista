@@ -81,7 +81,7 @@ func _process_parte(dt: float) -> void:
 	_espera -= dt
 	if not saloes.is_empty() and m.heroi != null:
 		_telhado_salao()
-	if _espera > 0.0 or vilas.is_empty() or m.heroi == null:
+	if _espera > 0.0 or vilas.is_empty() or m.heroi == null or _obra:
 		return
 	# atrás da capa da entrada (online.gd), confere a cada 0,1 s: a vila perto já nasce antes de o jogo aparecer
 	_espera = 0.1 if m.online and m.online._cobrindo else 1.0
@@ -197,7 +197,34 @@ func _carregado() -> bool:
 		r2.queue_free()
 	return true
 
+# Mundo por pedaços, parte 10 (2026-12-17): chegar numa cidade travava um quadro inteiro montando o calçamento, as
+# trilhas e o meio-fio (PC: Aurora 52 ms, Juncal 39, Rio Claro ~30; no Poco ~5x, 0,2-0,3 s). As casas continuam nascendo
+# de uma vez; o chão da praça e das ruas é montado aos poucos, VILA_QUADRO_US por quadro, e entra na cena pronto, como
+# antes. A vila começa a 260 m e o calçamento só aparece a 170 m (VE_CASA): dá tempo de sobra. Atrás da capa da entrada
+# continua tudo de uma vez. Uma vila por vez; se a vila sair (herói longe) no meio, a obra para.
+const VILA_QUADRO_US := 3000
+var _fatiar := false # montando em pedaços (fora da capa da entrada)
+var _q0 := 0 # começo do quadro da obra
+var _obra := false # uma vila está montando
+func _pausa() -> bool:
+	return _fatiar and Time.get_ticks_usec() - _q0 > VILA_QUADRO_US
+func _proximo_quadro() -> void:
+	await get_tree().process_frame
+	_q0 = Time.get_ticks_usec()
+static func _sumiu(no) -> bool:
+	return not is_instance_valid(no) or no.is_queued_for_deletion()
+
 func _montar(V: Dictionary) -> void:
+	_obra = true
+	_fatiar = not (m.online != null and m.online._cobrindo) and not Engine.has_meta("vilas_tudo_junto")
+	_q0 = Time.get_ticks_usec()
+	await _montar_obra(V)
+	_obra = false
+	_fatiar = false
+	_sm_liga = false
+	_sem_mato_caixa = Rect2()
+
+func _montar_obra(V: Dictionary) -> void:
 	var no := Node3D.new()
 	no.name = "Vila_" + str(V.id)
 	add_child(no)
@@ -264,7 +291,6 @@ func _montar(V: Dictionary) -> void:
 	for t in salao_ts:
 		saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
-	_sm_feitas[str(V.id)] = true
 	_sem_mato_caixa = Rect2()
 	# (revisão do mapa 2026-12-08) o capim alto engolia os pés do banco, da mesa e da fogueira: de longe o banco
 	# parecia uma tábua solta no mato. Um pouco de chão limpo em volta dos móveis da praça.
@@ -273,9 +299,13 @@ func _montar(V: Dictionary) -> void:
 		if rm > 0.0:
 			_sem_mato(Vector2(float(e.x), float(e.z)), rm)
 	if V.get("cidade") is Dictionary:
-		_calcada(no, V.cidade, V)
+		await _calcada(no, V.cidade, V)
 	elif not V.get("casas", []).is_empty():
-		_praca_terra(no, V)
+		await _praca_terra(no, V)
+	if _sumiu(no):
+		return # a vila saiu no meio da obra: o que já marcou de chão sem mato fica (repetido não muda nada)
+	if _sm_liga:
+		_sm_feitas[str(V.id)] = true
 	_sm_liga = false
 	if m.get("mato") != null and _sem_mato_caixa.has_area(): # o capim que já tinha nascido ali sai
 		m.mato.refazer_area(_sem_mato_caixa.position.x, _sem_mato_caixa.position.y, _sem_mato_caixa.end.x, _sem_mato_caixa.end.y)
@@ -578,7 +608,7 @@ func _praca_terra(no: Node3D, V: Dictionary) -> void:
 	for L in C.ruas:
 		for q in L:
 			_sem_mato(Vector2(float(q[0]), float(q[1])), 1.6)
-	_calcada(no, C, V, true)
+	await _calcada(no, C, V, true)
 
 const SM_CEL := 8.0
 const SEM_MATO_MOVEL := {"banco": 1.3, "mesa": 1.9, "fogueira": 1.4, "bigorna_enfeite": 1.0}
@@ -641,6 +671,10 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 	# cada ponto da grade da praça uma vez só (eram 4 a 6 contas iguais por ponto): g[j][i] = [ponto, beirada]
 	var g: Array = [null]
 	for j in range(1, aneis + 1):
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var fila: Array = []
 		for i in n + 1:
 			fila.append([anel.call(j, i), bj.call(j, i)])
@@ -661,6 +695,10 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 		faixas += 1 # um ponto no meio da rua (a beirada vai de 0 a meia e volta)
 	var pc := Vector2(float(P.x), float(P.z))
 	for ri in C.ruas.size():
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var L: Array = C.ruas[ri]
 		var k: int = L.size()
 		var lin: Array = [] # lin[i][f]: [ponto, distância até a beirada], da esquerda para a direita
@@ -711,9 +749,11 @@ func _calcada(no: Node3D, C: Dictionary, V: Dictionary, terra := false) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = VE_CASA
 	no.add_child(mi)
-	var bocas := _trilhas(no, C, V)
+	var bocas: Array = await _trilhas(no, C, V)
+	if _sumiu(no):
+		return
 	if not terra: # praça de terra (mini vila) não tem meio-fio de pedra
-		_meio_fio(no, C, bocas)
+		await _meio_fio(no, C, bocas)
 
 # distância (m) de p até a beirada do calçamento (positiva dentro), olhando a praça e as ruas menos a de índice `sem`
 # (-1 = a praça). Junta as peças: onde uma rua entra na praça ou noutra rua, a beirada de uma não vira terra no meio da outra.
@@ -817,6 +857,10 @@ func _meio_fio(no: Node3D, C: Dictionary, bocas: Array) -> void:
 	# ruas
 	var meia := float(C.largura) / 2.0
 	for ri in C.ruas.size():
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return
 		var L: Array = C.ruas[ri]
 		for i in L.size() - 1:
 			var a := Vector2(float(L[i][0]), float(L[i][1]))
@@ -947,6 +991,10 @@ func _trilhas(no: Node3D, C: Dictionary, V: Dictionary) -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tem := false
 	for c in V.get("casas", []):
+		if _pausa():
+			await _proximo_quadro()
+			if _sumiu(no):
+				return []
 		var pp = PORTAS.get(str(c.m))
 		if pp == null:
 			continue
