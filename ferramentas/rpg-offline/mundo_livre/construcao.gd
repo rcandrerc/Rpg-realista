@@ -242,6 +242,10 @@ func preparar(j, salvo: Dictionary) -> void:
 	_marcadores()
 	_montar_naufragio()
 	_montar_conchas()
+	cardume = Cardume.new(jogo)
+	cardume.name = "Cardumes"
+	mapa.add_child(cardume)
+	cardume.montar(terreno, mapa.LIVRE_O, mapa.nivel_agua)
 	camada = CanvasLayer.new()
 	camada.layer = 6
 	add_child(camada)
@@ -919,6 +923,8 @@ func _abrir_naufragio() -> void:
 
 # ---------------------------------------------------------------- fundo do mar (fundo_mar.gd)
 const FundoMar = preload("res://mundo_livre/fundo_mar.gd")
+const Cardume = preload("res://mundo_livre/cardume.gd")
+var cardume # cardume.gd: peixes nadando embaixo da água
 const CONCHA_VOLTA := 900.0 # s até nascer outra no mesmo lugar
 var conchas: Array = [] # {i, tipo, perola, pos, no}
 var conchas_tiradas := {} # "i" -> hora em que foi pega (unix)
