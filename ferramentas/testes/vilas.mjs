@@ -51,7 +51,7 @@ ok(chaoDaVila(-13.5, 88) === 0, 'no mapa de hoje o chão das casas continua 0');
 // cais de madeira em cada porto: o tablado sai da praia e chega na água funda, e o herói anda por cima dele
 import { noLago } from '../../shared/relevo.js';
 import './_tudo-aberto.mjs'; // progressão (2026-11-10): este teste não é sobre a névoa nem a trava de nível
-for (const C of MAPA_CLAREIRA.cais) {
+for (const C of MAPA_CLAREIRA.cais.filter((c) => !c.de)) { // as partes do cais em T (barra, dentes) ficam no mar: o cais do porto é que sai da praia
   const dx = Math.sin(C.ry), dz = Math.cos(C.ry), ponta = (t) => [C.x + dx * t * C.d / 2, C.z + dz * t * C.d / 2];
   const [xi, zi] = ponta(-0.95), [xf, zf] = ponta(0.95);
   ok(relevo(xi, zi) > -0.3 && relevo(xf, zf) < -1.5, `${C.nome}: sai da praia (${relevo(xi, zi).toFixed(2)} m) e chega no fundo (${relevo(xf, zf).toFixed(2)} m)`);
