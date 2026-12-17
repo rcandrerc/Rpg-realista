@@ -36,6 +36,8 @@ func montar(terreno, O: Vector3, agua: float) -> void:
 			continue
 		var c := {"centro": Vector3(w.x, 0, w.z), "raio": raio, "fundo": ch, "agua": agua, "vel": r.randf_range(0.35, 0.55) * sent,
 			"ang": r.randf() * TAU, "alt": lerpf(ch + 1.0, agua - 1.2, 0.5), "peixes": [], "susto": 0.0, "ativo": false, "qual": qual, "n": n, "r": r.randi()}
+		c.n0 = n
+		c.pego_em = 0.0
 		cardumes.append(c)
 
 func _peixe(qual: int) -> Dictionary:
@@ -81,10 +83,44 @@ func _peixe(qual: int) -> Dictionary:
 		ap.play(nome, -1, randf_range(1.6, 2.2))
 	return {"no": no, "ap": ap}
 
+# pegar peixe com a mão (André 2026-12-17): mergulhando perto do cardume, o botão do meio tenta agarrar o peixe
+# mais perto. Nem sempre dá: peixe é liso e o cardume se assusta. Cada cardume perde o peixe pego e volta a ter
+# todos 10 minutos depois do último pego.
+const VOLTA := 600.0
+
+func peixe_perto(hp: Vector3, alcance := 2.3):
+	var melhor = null
+	var md := alcance
+	for c in cardumes:
+		if not c.ativo:
+			continue
+		for p in c.peixes:
+			var d: float = (p.no as Node3D).position.distance_to(hp + Vector3(0, 0.9, 0))
+			if d < md:
+				md = d
+				melhor = {"c": c, "p": p}
+	return melhor
+
+func tirar(alvo: Dictionary) -> Vector3:
+	var c: Dictionary = alvo.c
+	var p: Dictionary = alvo.p
+	var pos: Vector3 = (p.no as Node3D).position
+	(p.no as Node3D).queue_free()
+	c.peixes.erase(p)
+	c.n = maxi(0, int(c.n) - 1)
+	c.pego_em = Time.get_unix_time_from_system()
+	c.susto = 1.0
+	return pos
+
+func assustar(alvo: Dictionary) -> void:
+	(alvo.c as Dictionary).susto = 1.0
+
 func _ligar(c: Dictionary, sim: bool) -> void:
 	if sim == c.ativo:
 		return
 	c.ativo = sim
+	if sim and int(c.n) < int(c.n0) and Time.get_unix_time_from_system() - float(c.pego_em) > VOLTA:
+		c.n = c.n0
 	if sim:
 		var r := RandomNumberGenerator.new()
 		r.seed = int(c.r)

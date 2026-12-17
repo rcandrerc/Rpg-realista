@@ -77,7 +77,7 @@ const NOVIDADES := [
 		"A ostra às vezes tem pérola. Tudo volta a aparecer 15 minutos depois.",
 		"Alquimia: 2 conchas e 1 estrela fazem Poção do Fôlego (o ar dura o triplo por 10 min). Pérola e 2 ervas fazem Elixir do Saber.",
 		"Meta nova: pegue 5 coisas no fundo do mar.",
-		"Cardumes de peixes nadam embaixo da água e fogem quando ela chega perto.",
+		"Cardumes de peixes nadam embaixo da água e fogem quando ela chega perto. Mergulhada perto deles, o botão do meio tenta agarrar um peixe.",
 	]],
 	["Novidades de 16 de dezembro (9): pular e nadar", [
 		"Botão Pular (Espaço no PC): com ele ela sai de buraco fundo e sobe em muro de 2 blocos. Degrau baixo ela sobe andando.",

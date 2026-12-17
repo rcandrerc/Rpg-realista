@@ -1019,6 +1019,37 @@ func _pegar_concha(c: Dictionary) -> void:
 	_contar("conchas")
 	_sujo = true
 
+var _agarrar_ate := 0.0
+
+func _agarrar_peixe(alvo: Dictionary) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if t < _agarrar_ate:
+		return
+	_agarrar_ate = t + 0.7
+	# peixe é liso: metade das vezes escapa; com sorte alta escapa menos
+	var chance: float = 0.45 + minf(0.25, float(E.stats().sorte) / 400.0)
+	if randf() > chance:
+		cardume.assustar(alvo)
+		E.aviso("Escapou! Chegue mais perto e tente de novo", Color(0.75, 0.9, 1.0))
+		jogo._particulas(jogo.heroi.position + Vector3(0, 1.2, 0), Color(0.85, 0.95, 1.0), 8, 1.2, 0.7, 0.05, 1.6, 40.0)
+		jogo.som("pesca_splash", 1.4)
+		return
+	var pos: Vector3 = cardume.tirar(alvo)
+	# no mar fundo da ilha vem lambari e tilápia quase sempre; de vez em quando um robalo ou garoupa
+	var id := "peixe_lambari"
+	var r := randf()
+	if r < 0.04:
+		id = "peixe_garoupa"
+	elif r < 0.18:
+		id = "peixe_robalo"
+	elif r < 0.55:
+		id = "peixe_tilapia"
+	_mochila(id, 1, pos)
+	jogo._particulas(pos, Color(0.85, 0.95, 1.0), 12, 1.6, 0.9, 0.06, 2.0, 40.0)
+	jogo.som("pegar", 1.1)
+	E.s.contas["peixes"] = int(E.s.contas.get("peixes", 0)) + 1
+	_contar("peixes")
+
 func _caixote_tick() -> void:
 	var agora := Time.get_unix_time_from_system()
 	if _prox_caixote == 0.0:
@@ -1428,6 +1459,10 @@ func interacao() -> Dictionary:
 		if c != null:
 			var tx: String = {"concha": "Pegar a concha", "estrela": "Pegar a estrela-do-mar", "ostra": "Abrir a ostra"}[c.tipo]
 			return {"tipo": "livre", "texto": tx, "verbo": "Pegar", "icone": "dourado", "concha": c}
+		if cardume and jogo.mergulhada:
+			var pz = cardume.peixe_perto(h)
+			if pz != null:
+				return {"tipo": "livre", "texto": "Agarrar o peixe", "verbo": "Agarrar", "icone": "dourado", "peixe": pz}
 		return {}
 	if no_barco():
 		if not naufragio.is_empty() and Vector2(naufragio.pos.x - h.x, naufragio.pos.z - h.z).length() < 4.5:
@@ -1533,6 +1568,9 @@ func agir(i: Dictionary) -> void:
 		return
 	if i.has("concha"):
 		_pegar_concha(i.concha)
+		return
+	if i.has("peixe"):
+		_agarrar_peixe(i.peixe)
 		return
 	if i.has("porta"):
 		pecas.alternar_porta(i.porta)
