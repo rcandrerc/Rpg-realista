@@ -1988,7 +1988,7 @@ func vestir_heroi() -> void:
 	if sem_lore != heroi.get_meta("sem_lore", false):
 		heroi.set_meta("sem_lore", sem_lore)
 		Aparencia.aplicar(heroi, aparencia)
-		if menu and menu.boneco:
+		if menu and menu.boneco and not menu._lore_previa: # na prévia do álbum o boneco fica com o conjunto montado
 			menu.boneco.set_meta("sem_lore", sem_lore)
 			Aparencia.aplicar(menu.boneco, aparencia)
 	var eq: Dictionary = P.equip_visivel() # sem o capacete se o jogador escondeu (menu, tela de equipamento)

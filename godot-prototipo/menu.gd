@@ -2463,6 +2463,9 @@ func montar_titulos() -> void:
 # mostra no boneco como fica. Quem decide é o servidor (item lore_usar); o herói segue prog.lore (main.vestir_heroi).
 const ALBUM_FIGURA := 96.0
 var _lore_previa := false # o boneco do menu mostra uma prévia (peça que falta ou o que acabou de tocar)
+# a roupa da prévia, um lugar por peça (André 2026-12-17: "clico na camisa 1 e na calça 1, a camisa some"): soma as
+# peças tocadas, mesmo as que ainda não tem, para ver o conjunto montado antes de ter
+var _previa_lo := {}
 
 func montar_album_lore() -> void:
 	var P = P_menu
@@ -2559,8 +2562,10 @@ func figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> Control:
 
 func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> void:
 	var P = P_menu
-	var lo: Dictionary = P.prog.get("lore", {}).duplicate()
-	if em_uso:
+	if not _lore_previa:
+		_previa_lo = P.prog.get("lore", {}).duplicate()
+	var lo: Dictionary = _previa_lo
+	if lo.get(lugar) == id:
 		lo.erase(lugar)
 	else:
 		lo[lugar] = id
@@ -2570,16 +2575,17 @@ func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> vo
 		ap.lore = P.lore_combo(str(_visual_boneco()), lo)
 		boneco.set_meta("sem_lore", false)
 		Aparencia.aplicar(boneco, ap)
-		_lore_previa = true
+	_lore_previa = true
 	if not tem:
 		m.hud.aviso("%s: ainda não tem. Cai de monstros, do baú da dungeon e do chefe do mundo" % Idioma.frase(str(P.dados.lore.pecas[id][0])))
 		return
-	acao_item({"acao": "lore_usar", "lugar": lugar, "id": null if em_uso else id})
+	acao_item({"acao": "lore_usar", "lugar": lugar, "id": id if lo.get(lugar) == id else null})
 	atualizar()
 
 # saiu do álbum: o boneco volta a vestir o que o herói veste
 func lore_previa_fim() -> void:
 	_lore_previa = false
+	_previa_lo = {}
 	if boneco and is_instance_valid(boneco) and not vendo_recruta():
 		boneco.set_meta("sem_lore", P_menu.prog.get("semLore", false) == true)
 		Aparencia.aplicar(boneco, m.aparencia)
