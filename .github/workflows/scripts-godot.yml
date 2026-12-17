@@ -124,6 +124,12 @@ jobs:
           grep -E "^(CASCA_CONTA|FALHOU|SCRIPT ERROR)" /tmp/casca.log | head -20
           ! grep -q "SCRIPT ERROR" /tmp/casca.log || ok=0
           [ $ok = 1 ] || { tail -30 /tmp/casca.log; exit 1; }
+      - name: Roupa de ofício reaproveitada sai igual à feita do zero (bit a bit)
+        run: |
+          timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/oficio_igual.gd > /tmp/oficio.log 2>&1 && ok=1 || ok=0
+          grep -E "^(OFICIO_IGUAL|FALHOU|SCRIPT ERROR)" /tmp/oficio.log | head -20
+          ! grep -q "SCRIPT ERROR" /tmp/oficio.log || ok=0
+          [ $ok = 1 ] || { tail -30 /tmp/oficio.log; exit 1; }
       - name: Cabelo trocado monta com a mesma conta (raio e pesos iguais bit a bit aos de antes)
         run: |
           timeout 300 $GODOT_BIN --headless --path godot-prototipo -s $GITHUB_WORKSPACE/ferramentas/testes/penteado_conta.gd > /tmp/ptconta.log 2>&1 && ok=1 || ok=0
