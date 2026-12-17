@@ -28,12 +28,23 @@ var total := 0
 var feitos := 0
 var _atual := {} # {x, z, op ("tirar"/"por"), b: Vector3i, feito, total, ferr}
 var _parou_avisado := false
+var bloco := "terra" # o bloco que vai em cima ("aterrar" da Escavação é terra; na Construção é o bloco da barra)
+var obra := false # a fila é de Construção (blocos ou peças), não de Escavação
+var _pa = null # Vector3: onde o dedo começou (peças)
+var _previa: Array = [] # [{t, pos, giro}]: as peças que o arrasto vai pôr
+var _vultos: Array = [] # MeshInstance3D das peças da prévia
+const LINHA_MAX := 12
+const GRADE_MAX := 6
 
 func _init(cons) -> void:
 	c = cons
 
 func ativo() -> bool:
 	return not fila.is_empty() or not _atual.is_empty()
+
+# o dedo no lado direito marca área? (Escavação sempre; Construção com bloco, piso, parede ou ponte na barra)
+func arrasta() -> bool:
+	return modo == "escavacao" or (modo == "construcao" and c.tipo_area() != "")
 
 func nome_modo() -> String:
 	for m in MODOS:
@@ -50,11 +61,13 @@ func mudar_modo(m: String) -> void:
 	_a = null
 	_b = null
 	_esconder_caixa()
-	if m != "escavacao" and ativo():
+	if ativo() and (m == "" or (m == "escavacao") == obra):
 		parar("")
+	_previa = []
+	_esconder_vultos()
 	match m:
 		"construcao":
-			E.aviso("Construção: o direcional move a câmera; toque no chão para pôr o bloco ou a peça da barra", Color(0.8, 0.95, 1.0))
+			E.aviso("Construção: o direcional move a câmera; toque no chão para pôr, ou arraste para pôr vários blocos, pisos ou paredes", Color(0.8, 0.95, 1.0))
 		"escavacao":
 			E.aviso("Escavação: o direcional move a câmera; escolha Cavar, Aplanar ou Aterrar e arraste o dedo no chão para marcar a área", Color(0.8, 0.95, 1.0))
 		_:
@@ -79,12 +92,15 @@ func _ret() -> Rect2i:
 
 # fase 0 = encostou o dedo, 1 = arrastando, 2 = soltou, 3 = cancela (foi só um toque)
 func arrasto(pos: Vector2, fase: int) -> void:
+	if modo == "construcao" and c.tipo_area() != "bloco":
+		_arrasto_obra(pos, fase)
+		return
 	if fase == 3:
 		_a = null
 		_b = null
 		_esconder_caixa()
 		return
-	var m: Dictionary = c.ler_mira(pos)
+	var m: Dictionary = c.ler_mira(pos, true)
 	if m.is_empty():
 		if fase == 2:
 			_a = null
@@ -99,13 +115,16 @@ func arrasto(pos: Vector2, fase: int) -> void:
 		_a = null
 		_b = null
 		_esconder_caixa()
-		comecar(r)
+		if modo == "construcao":
+			comecar_blocos(r, c.item_do_slot(c.slot).substr(6))
+		else:
+			comecar(r)
 		return
 	_mostrar_caixa(_ret())
 
 # um toque só, na Escavação: o quadrado tocado
 func tocou(pos: Vector2) -> void:
-	var m: Dictionary = c.ler_mira(pos)
+	var m: Dictionary = c.ler_mira(pos, true)
 	if m.is_empty():
 		return
 	var col := coluna_em(m.pos)
@@ -131,9 +150,16 @@ func _mostrar_caixa(r: Rect2i) -> void:
 	var meio := Vector3(r.position.x + r.size.x * 0.5 - 0.5, topo_max + 0.6, r.position.y + r.size.y * 0.5 - 0.5)
 	caixa.global_position = meio + c.mapa.LIVRE_O
 	var cor: Color = {"cavar": Color(1.0, 0.55, 0.15, 0.4), "aplanar": Color(0.45, 0.75, 1.0, 0.4), "aterrar": Color(0.45, 1.0, 0.5, 0.4)}.get(acao, Color(1, 1, 1, 0.4))
+	var o_que := _nome_acao().to_lower()
+	if modo == "construcao":
+		cor = Color(0.45, 1.0, 0.5, 0.4)
+		var it: String = c.item_do_slot(c.slot).substr(6)
+		o_que = "pôr %d bloco%s de %s" % [n, "" if n == 1 else "s", DL.nome_item(it).to_lower()]
+		if n > int(c.inv.get(it, 0)):
+			cor = Color(1.0, 0.85, 0.3, 0.4)
 	(caixa.material_override as StandardMaterial3D).albedo_color = cor if n <= AREA_MAX else Color(1, 0.3, 0.3, 0.4)
 	caixa.visible = true
-	texto_area = ("%d x %d · solte para %s" % [r.size.x, r.size.y, _nome_acao().to_lower()]) if n <= AREA_MAX else "Área grande demais (até 12 x 12)"
+	texto_area = ("%d x %d · solte para %s" % [r.size.x, r.size.y, o_que]) if n <= AREA_MAX else "Área grande demais (até 12 x 12)"
 
 func _esconder_caixa() -> void:
 	texto_area = ""
@@ -141,6 +167,8 @@ func _esconder_caixa() -> void:
 		caixa.visible = false
 
 func _nome_acao() -> String:
+	if obra:
+		return "Construir"
 	for a in ACOES:
 		if a[0] == acao:
 			return String(a[1])
@@ -177,6 +205,8 @@ func comecar(r: Rect2i) -> void:
 		return
 	if ativo():
 		parar("")
+	obra = false
+	bloco = "terra"
 	fila = nova
 	total = nova.size()
 	feitos = 0
@@ -185,6 +215,190 @@ func comecar(r: Rect2i) -> void:
 		E.aviso("Vai precisar de %d de terra e você tem %d: ela para quando acabar" % [falta_terra, int(c.inv.get("terra", 0))], Color(1, 0.85, 0.6))
 	else:
 		E.aviso("%s: %d quadrado%s. Ela faz sozinha; toque em Parar para interromper" % [_nome_acao(), total, "" if total == 1 else "s"], Color(0.8, 0.95, 1.0))
+	c.jogo.som("clique", 1.2)
+
+# Construção com bloco na barra: uma camada do bloco por cima do chão, em cada quadrado da área
+func comecar_blocos(r: Rect2i, item: String) -> void:
+	if r.size.x * r.size.y > AREA_MAX:
+		E.aviso("Área grande demais: no máximo 12 x 12 quadrados", Color(1, 0.75, 0.55))
+		c.jogo.som("erro")
+		return
+	if not DL.BLOCO_MATERIAL.has(item):
+		return
+	if int(c.inv.get(item, 0)) <= 0:
+		E.aviso("Sem %s: cave com a pá ou a picareta para juntar" % DL.nome_item(item).to_lower(), Color(1, 0.8, 0.6))
+		c.jogo.som("erro")
+		return
+	var nova: Array = []
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if c.terreno.dentro(Vector3i(x, 2, z)) and topo(x, z) + 1 < c.terreno.LY - 2:
+				nova.append({"x": x, "z": z, "alvo": topo(x, z) + 1})
+	if nova.is_empty():
+		return
+	if ativo():
+		parar("")
+	obra = true
+	bloco = item
+	fila = nova
+	total = nova.size()
+	feitos = 0
+	var tem := int(c.inv.get(item, 0))
+	if total > tem:
+		E.aviso("Vai precisar de %d de %s e você tem %d: ela para quando acabar" % [total, DL.nome_item(item).to_lower(), tem], Color(1, 0.85, 0.6))
+	elif total > 1:
+		E.aviso("Construir: %d blocos. Ela faz sozinha; toque em Parar para interromper" % total, Color(0.8, 0.95, 1.0))
+	c.jogo.som("clique", 1.2)
+
+# ---------------------------------------------------------------- peças por área (Construção)
+
+func _arrasto_obra(pos: Vector2, fase: int) -> void:
+	if fase == 3:
+		_pa = null
+		_previa = []
+		_esconder_vultos()
+		texto_area = ""
+		return
+	var tipo: String = c.tipo_area()
+	if tipo == "":
+		return
+	var m: Dictionary = c.ler_mira(pos, true)
+	if m.is_empty():
+		if fase == 2 and not _previa.is_empty():
+			comecar_pecas(_previa)
+		_pa = null
+		_previa = []
+		_esconder_vultos()
+		texto_area = ""
+		return
+	if fase == 0 or _pa == null:
+		_pa = m.pos
+	_previa = previa_pecas(c.peca_do_slot(c.slot), _pa, m.pos)
+	if fase == 2:
+		var l := _previa
+		_pa = null
+		_previa = []
+		_esconder_vultos()
+		texto_area = ""
+		comecar_pecas(l)
+		return
+	_mostrar_vultos(_previa)
+
+# as peças entre onde o dedo começou (a) e onde está (b): grade de pisos ou fileira de paredes/pontes
+func previa_pecas(t: String, a: Vector3, b: Vector3) -> Array:
+	var d: Vector3 = b - a
+	d.y = 0.0
+	var l: Array = []
+	if t in c.AREA_GRADE:
+		var g0: Dictionary = c._lugar_peca(a)
+		var p0: Vector3 = g0.pos
+		var nx := mini(int(absf(d.x) / c.pecas.G + 0.5) + 1, GRADE_MAX)
+		var nz := mini(int(absf(d.z) / c.pecas.G + 0.5) + 1, GRADE_MAX)
+		var sx := 1.0 if d.x >= 0.0 else -1.0
+		var sz := 1.0 if d.z >= 0.0 else -1.0
+		for j in nz:
+			for i in nx:
+				l.append({"t": t, "pos": p0 + Vector3(sx * i * c.pecas.G, 0, sz * j * c.pecas.G), "giro": float(g0.giro)})
+		return l
+	# fileira: no eixo em que o dedo andou mais
+	var em_x := absf(d.x) >= absf(d.z)
+	var passo_m: float = 4.0 if t == "ponte" else float(c.pecas.G)
+	var giro := 0.0
+	if t == "ponte":
+		giro = PI * 0.5 if em_x else 0.0
+	else:
+		giro = 0.0 if em_x else PI * 0.5
+	var dir := Vector3(signf(d.x) if d.x != 0.0 else 1.0, 0, 0) if em_x else Vector3(0, 0, signf(d.z) if d.z != 0.0 else 1.0)
+	var comp := absf(d.x) if em_x else absf(d.z)
+	var n := mini(int(comp / passo_m + 0.5) + 1, LINHA_MAX)
+	var e: Dictionary = c.pecas.encaixar(t, a, giro, true)
+	var p0: Vector3 = a
+	var nivel := false
+	if e.encaixou and absf(wrapf(float(e.giro) - giro, -PI * 0.5, PI * 0.5)) < 0.1:
+		p0 = e.pos
+		nivel = true # encaixou numa peça (piso, parede): a fileira fica no mesmo nível
+	else:
+		p0.x = round(p0.x)
+		p0.z = round(p0.z)
+	for i in n:
+		var q: Vector3 = p0 + dir * passo_m * i
+		if not nivel and t != "ponte":
+			q.y = _chao_em(q, p0.y)
+		l.append({"t": t, "pos": q, "giro": giro})
+	return l
+
+# altura do chão (ou de um piso) em x, z: raio de cima para baixo
+func _chao_em(q: Vector3, ref_y: float) -> float:
+	var w: World3D = c.jogo.heroi.get_world_3d()
+	var rq := PhysicsRayQueryParameters3D.create(Vector3(q.x, ref_y + 4.0, q.z), Vector3(q.x, ref_y - 8.0, q.z), 3)
+	var r := w.direct_space_state.intersect_ray(rq)
+	return float(r.position.y) if not r.is_empty() else ref_y
+
+func _custo_total(l: Array) -> Dictionary:
+	var tot := {}
+	for p in l:
+		var cu: Dictionary = DL.CUSTO.get(p.get("t", p.get("peca", "")), {})
+		for k in cu:
+			tot[k] = int(tot.get(k, 0)) + int(cu[k])
+	return tot
+
+func _mostrar_vultos(l: Array) -> void:
+	while _vultos.size() < l.size():
+		var mi := MeshInstance3D.new()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.mapa.add_child(mi)
+		_vultos.append(mi)
+	var faltou: bool = not c._tem(_custo_total(l))
+	for i in _vultos.size():
+		var mi: MeshInstance3D = _vultos[i]
+		if i >= l.size():
+			mi.visible = false
+			continue
+		var p: Dictionary = l[i]
+		mi.mesh = c.pecas.malha(p.t)
+		mi.global_position = p.pos
+		mi.rotation = Vector3(0, float(p.giro), 0)
+		var repetida: bool = c.pecas.repetida(p.t, p.pos, p.giro)
+		mi.material_override = c.mat_nao if repetida else c.mat_ok
+		mi.transparency = 0.45 if faltou else 0.0
+		mi.visible = true
+	var nome: String = c.nome_peca(l[0].t).to_lower() if not l.is_empty() else ""
+	texto_area = "%d x %s · solte para construir" % [l.size(), nome]
+	if faltou:
+		texto_area += " (o material não dá para todas)"
+
+func _esconder_vultos() -> void:
+	for mi in _vultos:
+		(mi as MeshInstance3D).visible = false
+
+func comecar_pecas(l: Array) -> void:
+	var nova: Array = []
+	for p in l:
+		if not c.pecas.repetida(p.t, p.pos, p.giro):
+			nova.append({"peca": p.t, "pos": p.pos, "giro": p.giro})
+	if nova.is_empty():
+		E.aviso("Já tem essa peça aí", Color(1, 0.85, 0.6))
+		return
+	var t: String = nova[0].peca
+	if int(E.s.nivel) < DL.nivel_de(t):
+		E.aviso("%s abre no nível %d" % [c.nome_peca(t), DL.nivel_de(t)], Color(1, 0.8, 0.6))
+		c.jogo.som("erro")
+		return
+	var cu: Dictionary = DL.CUSTO.get(t, {})
+	if not c._tem(cu):
+		E.aviso("Falta " + c._falta(cu), Color(1, 0.8, 0.6))
+		c.jogo.som("erro")
+		return
+	if ativo():
+		parar("")
+	obra = true
+	fila = nova
+	total = nova.size()
+	feitos = 0
+	if not c._tem(_custo_total(nova)):
+		E.aviso("O material não dá para as %d peças: ela para quando acabar" % total, Color(1, 0.85, 0.6))
+	elif total > 1:
+		E.aviso("Construir: %d peças. Ela faz sozinha; toque em Parar para interromper" % total, Color(0.8, 0.95, 1.0))
 	c.jogo.som("clique", 1.2)
 
 func parar(motivo := "Parou o trabalho") -> void:
@@ -197,18 +411,38 @@ func parar(motivo := "Parou o trabalho") -> void:
 # ---------------------------------------------------------------- trabalho
 
 func ferramenta() -> String:
+	if obra:
+		return "peca" if _atual.has("peca") or (not fila.is_empty() and fila[0].has("peca")) else "bloco_" + bloco
 	return String(_atual.get("ferr", "pa"))
+
+# até onde ela trabalha sem andar: cavar é com a ferramenta encostada; pôr bloco ou peça vai de mais longe
+# (como no toque da Construção), e assim ela não entra no mar atrás de uma ponte
+func _alcance(at: Dictionary) -> float:
+	if at.has("peca"):
+		return 5.0
+	if String(at.get("op", "")) == "por":
+		return 3.5
+	return ALCANCE
+
+func _alvo(at: Dictionary) -> Vector3:
+	if at.has("peca"):
+		return at.pos
+	return Vector3(at.b) + c.mapa.LIVRE_O
 
 # para onde ela anda sozinha até o quadrado (jogo.gd usa como joystick)
 func direcao() -> Vector3:
 	if _atual.is_empty() or (c.maos and c.maos.em_golpe()) or c.jogo.heroi.ocupado():
 		return Vector3.ZERO
-	var alvo: Vector3 = Vector3(_atual.b) + c.mapa.LIVRE_O
+	var alvo: Vector3 = _alvo(_atual)
 	var d: Vector3 = alvo - c.jogo.heroi.position
 	d.y = 0.0
 	var dist := d.length()
-	if dist > ALCANCE:
+	if dist > _alcance(_atual):
 		return d.normalized() * (1.0 if dist > 4.0 else 0.55)
+	if _atual.has("peca"):
+		if _no_caminho(_atual):
+			return (-d.normalized() if dist > 0.05 else Vector3.RIGHT) * 0.5
+		return Vector3.ZERO
 	if dist < (0.9 if String(_atual.op) == "por" else 0.55):
 		# em cima do quadrado (ou dentro de onde o bloco vai): dá um passo para o lado
 		return (-d.normalized() if dist > 0.05 else Vector3.RIGHT) * 0.5
@@ -221,6 +455,18 @@ func _proximo() -> Dictionary:
 	var i := 0
 	while i < fila.size():
 		var col: Dictionary = fila[i]
+		if col.has("peca"):
+			if c.pecas.repetida(col.peca, col.pos, col.giro):
+				fila.remove_at(i)
+				feitos += 1
+				continue
+			var dp := c.mapa.local_livre(col.pos) as Vector3
+			var dd := Vector2(dp.x - h.x, dp.z - h.z).length()
+			if dd < md:
+				md = dd
+				melhor = i
+			i += 1
+			continue
 		var t := topo(int(col.x), int(col.z))
 		if t == int(col.alvo) or (t > int(col.alvo) and t <= 1):
 			fila.remove_at(i)
@@ -234,6 +480,8 @@ func _proximo() -> Dictionary:
 	if melhor < 0:
 		return {}
 	var cl: Dictionary = fila[melhor]
+	if cl.has("peca"):
+		return {"peca": cl.peca, "pos": cl.pos, "giro": cl.giro, "op": "peca"}
 	var x := int(cl.x)
 	var z := int(cl.z)
 	var t2 := topo(x, z)
@@ -249,40 +497,74 @@ func _proximo() -> Dictionary:
 func passo(_dt: float) -> void:
 	if not ativo():
 		return
-	if (modo == "" and c.jogo.mover.length() > 0.35) or c.jogo.heroi.morto or c.jogo.nadando:
+	if (modo == "" and c.jogo.mover.length() > 0.35) or c.jogo.heroi.morto:
 		parar("Parou o trabalho")
+		return
+	if c.jogo.nadando:
+		parar("Parou: dentro d'água ela não alcança. Construa a partir da beira")
 		return
 	if _atual.is_empty():
 		_atual = _proximo()
 		if _atual.is_empty():
-			if total > 0:
-				E.aviso("Pronto: %s %d quadrado%s" % [_nome_acao().to_lower(), total, "" if total == 1 else "s"], Color(0.6, 1.0, 0.6))
+			if total > 1:
+				if obra:
+					E.aviso("Pronto: construiu %d %s" % [total, "peças" if c.tipo_area() != "bloco" else "blocos"], Color(0.6, 1.0, 0.6))
+				else:
+					E.aviso("Pronto: %s %d quadrado%s" % [_nome_acao().to_lower(), total, "" if total == 1 else "s"], Color(0.6, 1.0, 0.6))
 				c.jogo.som("moedas", 1.3)
 			fila.clear()
 			total = 0
 			return
-	if String(_atual.op) == "por" and int(c.inv.get("terra", 0)) <= 0:
-		parar("Acabou a terra: cave em outro lugar para juntar")
+	if String(_atual.op) == "por" and int(c.inv.get(bloco, 0)) <= 0:
+		parar("Acabou %s: cave em outro lugar para juntar" % ("a terra" if bloco == "terra" else DL.nome_item(bloco).to_lower()))
 		return
-	var alvo: Vector3 = Vector3(_atual.b) + c.mapa.LIVRE_O
+	if _atual.has("peca") and not c._tem(DL.CUSTO.get(_atual.peca, {})):
+		parar("Acabou o material: falta " + c._falta(DL.CUSTO.get(_atual.peca, {})))
+		return
+	var alvo: Vector3 = _alvo(_atual)
 	var h: Vector3 = c.jogo.heroi.position
 	var dist := Vector2(alvo.x - h.x, alvo.z - h.z).length()
-	if direcao() != Vector3.ZERO or dist > ALCANCE + 0.2:
+	if direcao() != Vector3.ZERO or dist > _alcance(_atual) + 0.2:
 		return
 	if E.relogio < c._anim_t or (c.maos and c.maos.em_golpe()):
 		return
 	var at: Dictionary = _atual
 	c._golpe_anim(func(): _bateu(at), alvo)
 
+# a peça vai ficar onde ela está em pé?
+func _no_caminho(at: Dictionary) -> bool:
+	var caixa: AABB = Transform3D(Basis(Vector3.UP, float(at.giro)), at.pos) * c.pecas.malha(at.peca).get_aabb()
+	var h: Vector3 = c.jogo.heroi.position
+	return caixa.intersects(AABB(h + Vector3(-0.3, 0.05, -0.3), Vector3(0.6, 1.55, 0.6))) and caixa.end.y > h.y + 0.6
+
 func _bateu(at: Dictionary) -> void:
 	if at != _atual or at.is_empty():
 		return
-	var alvo: Vector3 = Vector3(at.b) + c.mapa.LIVRE_O
+	var alvo: Vector3 = _alvo(at)
+	if at.has("peca"):
+		var t: String = at.peca
+		var cu: Dictionary = DL.CUSTO.get(t, {})
+		if not c.pecas.repetida(t, at.pos, at.giro) and c._tem(cu) and not _no_caminho(at):
+			var caixa: AABB = Transform3D(Basis(Vector3.UP, float(at.giro)), at.pos) * c.pecas.malha(t).get_aabb()
+			var h: Vector3 = c.jogo.heroi.position
+			if caixa.intersects(AABB(h + Vector3(-0.3, 0.05, -0.3), Vector3(0.6, 1.55, 0.6))):
+				c.jogo.heroi.position.y = caixa.end.y + 0.05 # piso embaixo dela: sobe nele
+			c.pecas.colocar(t, at.pos, at.giro)
+			c._gastar(cu)
+			c.contar_peca(t)
+			c.jogo._particulas(at.pos + Vector3(0, 0.5, 0), Color(0.85, 0.7, 0.45), 10, 2.0, 0.5, 0.14)
+			c.jogo.som("passo_madeira0", 0.85)
+			c._sujo = true
+		feitos += 1
+		fila.erase(_achar(at))
+		_atual = {}
+		c.progresso = -1.0
+		return
 	if String(at.op) == "por":
 		var l: Vector3i = at.b
-		if c.terreno.por_bloco(l, int(DL.BLOCO_MATERIAL["terra"])):
-			c.inv["terra"] = int(c.inv.get("terra", 0)) - 1
-			c._pop_bloco(alvo, "terra")
+		if c.terreno.por_bloco(l, int(DL.BLOCO_MATERIAL[bloco])):
+			c.inv[bloco] = int(c.inv.get(bloco, 0)) - 1
+			c._pop_bloco(alvo, bloco)
 			c._contar("postos")
 			c.jogo.som("passo_pedra0", 0.8)
 			c._sujo = true
@@ -310,9 +592,15 @@ func _bateu(at: Dictionary) -> void:
 		_atual = {}
 		c.progresso = -1.0
 
+func _achar(at: Dictionary):
+	for q in fila:
+		if q.has("peca") and q.peca == at.peca and (q.pos as Vector3).distance_to(at.pos) < 0.05:
+			return q
+	return null
+
 # o quadrado da vez (cubo laranja) e o que falta, para a tela
 func quadrado_da_vez():
-	if _atual.is_empty():
+	if _atual.is_empty() or _atual.has("peca"):
 		return null
 	return Vector3(_atual.b) + c.mapa.LIVRE_O
 

@@ -1064,7 +1064,7 @@ func _input(ev: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			# Escavação (André 2026-12-17): o dedo no chão marca a área (como a fazenda do Age of Embers); câmera com dois dedos
-			if jogo.construcao and jogo.construcao.terra and jogo.construcao.terra.modo == "escavacao" and ev.position.x >= size.x * 0.42 and cam_dedos.is_empty() and not toques.values().has("area"):
+			if jogo.construcao and jogo.construcao.terra and jogo.construcao.terra.arrasta() and ev.position.x >= size.x * 0.42 and cam_dedos.is_empty() and not toques.values().has("area"):
 				toques[ev.index] = "area"
 				_toque_ini[ev.index] = [ev.position, jogo.agora()]
 				jogo.construcao.terra.arrasto(ev.position, 0)

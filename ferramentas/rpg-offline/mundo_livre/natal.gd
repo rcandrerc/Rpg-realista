@@ -343,7 +343,7 @@ func _arvore(p: Vector3) -> void:
 	if _mat_luz == null:
 		_mat_luz = ShaderMaterial.new()
 		var sh := Shader.new()
-		sh.code = "shader_type spatial;\nrender_mode unshaded;\nvoid fragment() {\n\tfloat f = INSTANCE_CUSTOM.x;\n\tfloat on = step(0.0, sin(TIME * 2.2 + f * 6.28));\n\tALBEDO = COLOR.rgb * (0.35 + 1.4 * on);\n}\n"
+		sh.code = "shader_type spatial;\nrender_mode unshaded;\nvarying float f;\nvoid vertex() {\n\tf = INSTANCE_CUSTOM.x;\n}\nvoid fragment() {\n\tfloat on = step(0.0, sin(TIME * 2.2 + f * 6.28));\n\tALBEDO = COLOR.rgb * (0.35 + 1.4 * on);\n}\n"
 		_mat_luz.shader = sh
 	var luz_m := SphereMesh.new()
 	luz_m.radius = 0.05

@@ -19,7 +19,8 @@ const ARQUIVO := "user://terras_livres.save"
 const VERSAO := 3
 const ARVORE_VOLTA := 600.0
 const ALCANCE := 9.0 # m da Yukmei até onde ela mexe
-const ALCANCE_RAIO := 30.0
+const ALCANCE_RAIO := 60.0
+const ALCANCE_OBRA := 45.0 # m: nos modos de obra (câmera drone) a área pode ser longe; ela anda até lá
 # a barra de 10 espaços
 const BARRA := ["espada", "picareta", "pa", "machado", "bloco_terra", "bloco_pedra", "bloco_areia", "peca0", "peca1", "peca2"]
 const TOM := Color(0.86, 0.72, 0.42)
@@ -744,6 +745,13 @@ func _por_peca() -> void:
 		jogo.heroi.position.y = caixa.end.y + 0.05
 	pecas.colocar(t, lugar.pos, lugar.giro)
 	_gastar(custo)
+	contar_peca(t)
+	jogo._particulas(lugar.pos + Vector3(0, 0.5, 0), Color(0.85, 0.7, 0.45), 10, 2.0, 0.5, 0.14)
+	_golpe_anim()
+	jogo.som("passo_madeira0", 0.85)
+	_sujo = true
+
+func contar_peca(t: String) -> void:
 	if t in ["piso", "fundacao"]:
 		_contar("pisos")
 	elif t in ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela"]:
@@ -754,10 +762,23 @@ func _por_peca() -> void:
 		_contar("telhados")
 	elif t in ["ponte", "arco_ponte"]:
 		_contar("pontes")
-	jogo._particulas(lugar.pos + Vector3(0, 0.5, 0), Color(0.85, 0.7, 0.45), 10, 2.0, 0.5, 0.14)
-	_golpe_anim()
-	jogo.som("passo_madeira0", 0.85)
-	_sujo = true
+
+# Construção por área (André 2026-12-17: "direita eu seleciono a área"): o que dá para arrastar com o item da barra.
+#   "bloco": um retângulo de blocos, uma camada por cima do chão; "grade": pisos e fundações lado a lado;
+#   "linha": paredes, muretas, corrimões e pontes numa fileira (no sentido em que o dedo andou)
+const AREA_GRADE := ["piso", "fundacao"]
+const AREA_LINHA := ["parede_madeira", "parede_enxaimel", "parede_pedra", "porta", "janela", "mureta", "cerca", "porteira", "ponte"]
+func tipo_area() -> String:
+	var it := item_do_slot(slot)
+	if it.begins_with("bloco_"):
+		return "bloco"
+	if it == "peca":
+		var t := peca_do_slot(slot)
+		if t in AREA_GRADE:
+			return "grade"
+		if t in AREA_LINHA:
+			return "linha"
+	return ""
 
 func _lugar_peca(p: Vector3) -> Dictionary:
 	var yaw: float = jogo.cam_yaw + PI
@@ -3118,6 +3139,10 @@ func tocou(p: Vector2) -> void:
 		return
 	var m := ler_mira(p)
 	if m.is_empty():
+		# Construção com a câmera voando longe: ela anda até lá e põe (bloco, piso, parede, ponte)
+		if terra and terra.modo == "construcao" and tipo_area() != "":
+			terra.arrasto(p, 0)
+			terra.arrasto(p, 2)
 		return
 	_toque = {"p": p, "ate": E.relogio + 3.0}
 	mira = m
@@ -3176,7 +3201,7 @@ func acao_mira() -> String:
 			return "Tirar o bloco marcado (%s)" % DL.nome_item(info[0]).to_lower()
 	return ""
 
-func ler_mira(p: Vector2) -> Dictionary:
+func ler_mira(p: Vector2, longe := false) -> Dictionary:
 	var cam: Camera3D = jogo.cam
 	if cam == null:
 		return {}
@@ -3187,8 +3212,8 @@ func ler_mira(p: Vector2) -> Dictionary:
 	if r.is_empty():
 		return {}
 	var pos: Vector3 = r.position
-	if pos.distance_to(jogo.heroi.position + Vector3(0, 0.9, 0)) > ALCANCE:
-		return {}
+	if pos.distance_to(jogo.heroi.position + Vector3(0, 0.9, 0)) > (ALCANCE_OBRA if longe else ALCANCE):
+		return {} # longe: nos modos de obra a câmera voa (drone) e ela anda até o lugar
 	var n: Vector3 = r.normal
 	var m := {"pos": pos, "normal": n, "peca": pecas.peca_de(r.collider), "arvore": -1, "estacao": null}
 	if r.collider and r.collider.has_meta("arvore"):
@@ -3573,6 +3598,8 @@ func _desenhar() -> void:
 		var tt: String = terra.texto_area if terra.texto_area != "" else terra.texto_trabalho()
 		if terra.modo == "escavacao" and tt == "":
 			tt = "Arraste o dedo no chão para marcar a área"
+		elif terra.modo == "construcao" and tt == "" and tipo_area() != "":
+			tt = "Toque para pôr um, ou arraste para pôr vários" + (" em fileira" if tipo_area() == "linha" else "")
 		if tt != "": # na linha da dica, em cima da barra (no alto as faixas de aviso cobriam)
 			var y_t: float = rs[0].position.y - (68.0 if item_do_slot(slot) == "peca" else 12.0) - (24.0 if dica != "" else 0.0)
 			tela.draw_string_outline(fonte, Vector2(rs[0].position.x, y_t), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0, 0, 0, 0.85))

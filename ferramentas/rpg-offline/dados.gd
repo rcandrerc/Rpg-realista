@@ -71,6 +71,13 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 17 de dezembro (8): construir por área", [
+		"Na Construção, arraste o dedo no chão para pôr vários de uma vez: um retângulo de blocos (terra, pedra, areia) ou de pisos e fundações.",
+		"Com parede, mureta, corrimão, porteira ou ponte na barra, o arrasto vira uma fileira no sentido em que o dedo andou (até 12 peças).",
+		"Ela anda até cada lugar e põe uma por uma. Se o material acabar no meio, ela para e avisa.",
+		"Com a câmera voando longe, tocar no chão manda ela ir até lá e construir.",
+		"As luzinhas da árvore de Natal voltaram a piscar.",
+	]],
 	["Novidades de 17 de dezembro (7): modos e trabalho por área", [
 		"Botão Modo no alto (ao lado do Menu): Explorar, Construção ou Escavação. Em Explorar tocar no chão e Atacar não cavam mais sem querer.",
 		"Construção: blocos e peças como antes. Pegar um bloco ou uma peça na barra já liga a Construção.",
