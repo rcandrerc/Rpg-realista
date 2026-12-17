@@ -40,10 +40,21 @@ const TRAJES := {
 	"kimono": "kimono.vrm",
 	"longo_azul": "longo_azul.vrm",
 	"preto_longo": "preto_longo.vrm",
+	# André 2026-12-17: protótipos aprovados (modernos e de aventureiro); cor e estampa por cima em lore-pinta.py
+	"moletom_azul": "moletom_azul.vrm",
+	"camiseta_sol": "camiseta_sol.vrm",
+	"patrulheiro_verde": "patrulheiro_verde.vrm",
+	"cacador": "cacador.vrm",
+	"moletom_rosa": "moletom_rosa.vrm",
+	"sobretudo_caramelo": "sobretudo_caramelo.vrm",
+	"corsaria": "corsaria.vrm",
+	"andarilha": "andarilha.vrm",
+	"camisa_azul": "camisa_azul.vrm",
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
 const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete",
-	"lolita_rosa", "gotica", "alice", "vermelho", "chinesa", "kimono", "longo_azul", "preto_longo"]
+	"lolita_rosa", "gotica", "alice", "vermelho", "chinesa", "kimono", "longo_azul", "preto_longo",
+	"moletom_azul", "camiseta_sol", "patrulheiro_verde", "cacador", "moletom_rosa", "sobretudo_caramelo", "corsaria", "andarilha", "camisa_azul"]
 const LIMIAR_MEIA := 0.1 # diferença de cor para a pele: meia branca fica a ~0,15 da pele clara
 const SATURA := 1.2 # peças do VRoid Studio: a cor pastel some na luz do jogo (_um)
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]
