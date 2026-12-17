@@ -232,7 +232,7 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 static func _tipo(nome: String) -> String:
 	if "_Bottoms" in nome:
 		return "baixo"
-	if "_Shoes" in nome:
+	if "_Shoes" in nome or "_Socks" in nome: # meia (lore-prep.gd _meias) vai com o calçado
 		return "pe"
 	if "_Accessory" in nome:
 		return "acessorio"
@@ -369,6 +369,8 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 		var a := malha.surface_get_arrays(s)
 		# camadas (roupas em partes, André 2026-12-17): bota por fora da barra da calça, blusa e casaco por fora do cós
 		var folga: float = FOLGA + float(CAMADA.get(_tipo(malha.surface_get_name(s)), 0.0))
+		if "_Socks" in malha.surface_get_name(s):
+			folga = FOLGA * 0.5 # a meia fica por baixo da calça, do sapato e da bota
 		var justa := not canela.is_empty() and _tipo(malha.surface_get_name(s)) == "baixo"
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]

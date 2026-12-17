@@ -1440,6 +1440,12 @@ export const LORE = {
     chines: ['Jaqueta chinesa', 'peito', LM], sobretudo: ['Sobretudo bege', 'peito', LM], jaqueta: ['Jaqueta preta', 'peito', LM],
     havaiana: ['Camisa havaiana', 'peito', LM], moletom2: ['Moletom verde', 'peito', LM], casaco_longo: ['Casaco longo preto', 'peito', LM],
     colete: ['Colete de gala', 'peito', LM],
+    // moça, também feitas no VRoid Studio (André 2026-12-17: "milhões de roupas, feminino e masculino"); a meia longa
+    // pintada na pele do VRoid vem junto com o calçado (lore-prep.gd _meias)
+    lolita_rosa: ['Vestido lolita rosa', 'peito', LF], gotica: ['Vestido gótico de estrelas', 'peito', LF],
+    alice: ['Vestido azul de avental', 'peito', LF], vermelho: ['Vestido vermelho de festa', 'peito', LF],
+    chinesa: ['Vestido chinês vermelho', 'peito', LF], kimono: ['Quimono de flores', 'peito', LF],
+    longo_azul: ['Vestido longo azul', 'peito', LF], preto_longo: ['Vestido longo preto', 'peito', LF],
   },
   // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
   // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
@@ -1453,6 +1459,8 @@ export const LORE = {
     fidalgo: { baixo: 1, pe: 1 }, terno: { baixo: 1, pe: 1 }, vampiro: { baixo: 1, pe: 1 }, chines: { baixo: 1, pe: 1 },
     sobretudo: { baixo: 1, pe: 1 }, jaqueta: { baixo: 1, pe: 1 }, havaiana: { baixo: 1, pe: 1 }, moletom2: { baixo: 1, pe: 1 },
     casaco_longo: { baixo: 1, pe: 1 }, colete: { baixo: 1, pe: 1 },
+    lolita_rosa: { baixo: 1, pe: 1 }, gotica: { baixo: 1, pe: 1 }, alice: { baixo: 1, pe: 1 }, vermelho: { baixo: 1, pe: 1 },
+    chinesa: { baixo: 1, pe: 1 }, kimono: { baixo: 1, pe: 1 }, longo_azul: { baixo: 1, pe: 1 }, preto_longo: { baixo: 1, pe: 1 },
   },
 };
 for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
