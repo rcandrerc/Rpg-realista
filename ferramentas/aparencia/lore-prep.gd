@@ -19,8 +19,21 @@ const TRAJES := {
 	"vivi": "Vivi.vrm",
 	"moletom": "HairSample_Male.vrm",
 	"fumiriya": "Sakurada_Fumiriya.vrm",
+	# feitas por nós no VRoid Studio 2.17.1 só com as peças que vêm nele (uso comercial liberado; André 2026-12-17:
+	# "faz as roupas usando o template deles"). Originais em New-Game-Anime-fontes vroid/estudio/roupas.
+	"fidalgo": "fidalgo.vrm",
+	"terno": "terno.vrm",
+	"vampiro": "vampiro.vrm",
+	"chines": "chines.vrm",
+	"sobretudo": "sobretudo.vrm",
+	"jaqueta": "jaqueta.vrm",
+	"havaiana": "havaiana.vrm",
+	"moletom2": "moletom2.vrm",
+	"casaco_longo": "casaco_longo.vrm",
+	"colete": "colete.vrm",
 }
 # (AvatarSample E, F e G e as Base do opengameart têm a mesma roupa de Vivi, Vita, Victoria, Shibu e Fumiriya)
+const ESTUDIO := ["fidalgo", "terno", "vampiro", "chines", "sobretudo", "jaqueta", "havaiana", "moletom2", "casaco_longo", "colete"]
 const TIPOS := ["Tops", "Onepice", "Onepiece", "Bottoms", "Shoes", "Accessory"]
 # Peças soltas para combinar (André 2026-12-16: "no Crônicas também tinha as peças de baixo, short, calça, tênis, meia"):
 # cada peça de cada doador vira lore/p_<doador>_<tipo>/ (cima, baixo, pe, acessorio). Rode com --pecas.
@@ -125,6 +138,8 @@ func _um(id: String, caminho: String) -> void:
 			var cor := Color.WHITE
 			if m is BaseMaterial3D:
 				cor = m.albedo_color
+			if id in ESTUDIO:
+				cor *= 0.82 # no VRoid Studio a sombra do MToon escurece a peça; com a luz do jogo ela ficava desbotada
 			pecas.append({"nome": nome, "textura": arq, "cor": [cor.r, cor.g, cor.b], "recorte": buraco})
 	if pele == null:
 		if so_tipos != TIPOS:

@@ -9,7 +9,9 @@ extends RefCounted
 # Quem chama: Armadura.vestir (no fim). O id vem do meta "lore" do corpo (Aparencia.aplicar).
 
 const FOLGA := 0.014 # roupa pelo menos 14 mm por fora da pele (com 7 mm o top da Ruiva furava o peito do vestido curto)
+const CAMADA := {"pe": 0.008, "cima": 0.004} # a mais que a calça (FOLGA): bota e blusa por fora dela
 const PERTO := 0.06 # só ajusta o que está a menos de 6 cm do corpo
+const ESTICA := 0.035 # camadas até 3,5 cm da pele são afastadas sem trocar de ordem (_por_fora)
 const CELULA := 0.03
 const NOME := "Lore"
 const RIGIDEZ_X := 1.0
@@ -90,11 +92,13 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 	var ids := pecas_do(combo)
 	if ids.is_empty():
 		return
+	var calcado := false
 	for id in ids:
 		var pt := str(dados(id).get("parte", ""))
 		if pt == "pe" or (pt == "" and (str(id).ends_with("_pe") or not str(id).begins_with("p_"))):
-			_sapato_proprio(raiz, false) # só com calçado de Lore (a parte de cima sozinha fica com o sapato de sempre)
-			break
+			calcado = true
+	if calcado:
+		_sapato_proprio(raiz, false) # só com calçado de Lore (a parte de cima sozinha fica com o sapato de sempre)
 	var tira := [] # partes que uma peça solta troca no traje
 	for id in ids:
 		for tp in TIPO_SUPERFICIE:
@@ -105,11 +109,11 @@ static func vestir(raiz: Node3D, esq: Skeleton3D) -> void:
 		for tp in TIPO_SUPERFICIE:
 			if str(ids[k]).begins_with("p_") and str(ids[k]).ends_with("_" + tp):
 				tira_k.erase(TIPO_SUPERFICIE[tp])
-		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k)
+		var mi := _vestir_um(raiz, esq, ids[k], k, tira_k, calcado)
 		if k == 0 and mi:
 			mi.set_meta("lore_combo", combo)
 
-static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array) -> MeshInstance3D:
+static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: Array, aperta := false) -> MeshInstance3D:
 	var d := dados(id)
 	var giro := _giro(esq, d)
 	var g_d := {}
@@ -161,9 +165,14 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 		pele.add_named_bind(no_esq.get(nome, nome), g_y[nome].affine_inverse() * x0)
 	var modelo := str(raiz.scene_file_path) + "|" + str(_masc(esq))
 	var arq := str(d.get("malha", id)) # as cores do mesmo molde dividem a malha ajustada
-	var chave := "%s|%s|%s" % [arq, modelo, str(giro.x.x)]
+	# com calçado de Lore, a barra larga da calça entra na bota (furava o cano): da canela para baixo ela fica justa
+	var canela := PackedFloat32Array()
+	if aperta:
+		for b in d.binds:
+			canela.append(1.0 if ("LowerLeg" in str(b.nome) or "Foot" in str(b.nome) or "Toe" in str(b.nome)) else 0.0)
+	var chave := "%s|%s|%s|%s" % [arq, modelo, str(giro.x.x), str(aperta)]
 	if not _ajustadas.has(chave):
-		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro)
+		_ajustadas[chave] = _por_fora(raiz, esq, load("res://lore/%s/malha.res" % arq), T, giro, canela)
 	var malha: ArrayMesh = _ajustadas[chave]
 	var parte := str(d.get("parte", ""))
 	var origem := [] # superfície da malha vestida -> peça de dados.pecas
@@ -320,7 +329,7 @@ static func _sapato_proprio(raiz: Node3D, ver: bool) -> void:
 
 # Cada ponto da roupa que ficou por dentro (ou colado) da pele do herói é empurrado para fora pela normal da pele mais
 # perto: o corpo do doador é outro (busto, cintura, ombro).
-static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis) -> ArrayMesh:
+static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array, giro: Basis, canela := PackedFloat32Array()) -> ArrayMesh:
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	# a pele e tudo que veste o corpo por baixo (blusa, tronco com o biquíni pintado, short da Roupa_base): o top da
@@ -358,16 +367,22 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 	var volta := giro.inverse()
 	for s in malha.get_surface_count():
 		var a := malha.surface_get_arrays(s)
+		# camadas (roupas em partes, André 2026-12-17): bota por fora da barra da calça, blusa e casaco por fora do cós
+		var folga: float = FOLGA + float(CAMADA.get(_tipo(malha.surface_get_name(s)), 0.0))
+		var justa := not canela.is_empty() and _tipo(malha.surface_get_name(s)) == "baixo"
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var ossos: PackedInt32Array = a[Mesh.ARRAY_BONES]
 		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 		var por := pesos.size() / maxi(1, v.size())
 		for i in v.size():
 			var q := Vector3.ZERO
+			var na_canela := 0.0
 			for j in por:
 				var w := pesos[i * por + j]
 				if w > 0.0:
 					q += (T[ossos[i * por + j]] * v[i]) * w
+					if justa and ossos[i * por + j] < canela.size():
+						na_canela += w * canela[ossos[i * por + j]]
 			var c := Vector3i((q / CELULA).floor())
 			var melhor := -1
 			var dm := PERTO * PERTO
@@ -385,8 +400,15 @@ static func _por_fora(raiz: Node3D, esq: Skeleton3D, malha: ArrayMesh, T: Array,
 			if melhor < 0:
 				continue
 			var fora := (q - pos[melhor]).dot(nor[melhor])
-			if fora < FOLGA:
-				v[i] += volta * (nor[melhor] * (FOLGA - fora))
+			# camadas da mesma roupa (André 2026-12-17, "a textura de uma parte tá se sobrepondo"): a camisa de dentro a
+			# 5 mm e o casaco a 10 mm iam os dois para a FOLGA e um furava o outro. Agora a distância é esticada sem
+			# trocar a ordem: a pele vai para a folga, quem estava a ESTICA fica onde estava e o meio acompanha (mais longe,
+			# barra de casaco e forro, nada muda: o forro furava a casaca)
+			var alvo := folga + maxf(fora, 0.0) * (1.0 - folga / ESTICA)
+			if na_canela > 0.5:
+				alvo = folga
+			if (fora < ESTICA or na_canela > 0.5) and absf(alvo - fora) > 0.0001:
+				v[i] += volta * (nor[melhor] * (alvo - fora))
 		a[Mesh.ARRAY_VERTEX] = v
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		nova.surface_set_name(s, malha.surface_get_name(s))

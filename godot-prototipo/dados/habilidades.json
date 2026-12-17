@@ -1423,6 +1423,76 @@
    "venda": 6,
    "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_fidalgo": {
+   "nome": "Casaco de fidalgo",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_terno": {
+   "nome": "Terno preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vampiro": {
+   "nome": "Casaca de vampiro",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chines": {
+   "nome": "Jaqueta chinesa",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo": {
+   "nome": "Sobretudo bege",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta": {
+   "nome": "Jaqueta preta",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_havaiana": {
+   "nome": "Camisa havaiana",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom2": {
+   "nome": "Moletom verde",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_longo": {
+   "nome": "Casaco longo preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_colete": {
+   "nome": "Colete de gala",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_moletom__pe": {
    "nome": "Calçado · Moletom branco",
    "lore": "pe",
@@ -1509,6 +1579,146 @@
   },
   "lore_vivi__pe": {
    "nome": "Calçado · Vestido creme",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_fidalgo__baixo": {
+   "nome": "Calça · Casaco de fidalgo",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_fidalgo__pe": {
+   "nome": "Calçado · Casaco de fidalgo",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_terno__baixo": {
+   "nome": "Calça · Terno preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_terno__pe": {
+   "nome": "Calçado · Terno preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vampiro__baixo": {
+   "nome": "Calça · Casaca de vampiro",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_vampiro__pe": {
+   "nome": "Calçado · Casaca de vampiro",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chines__baixo": {
+   "nome": "Calça · Jaqueta chinesa",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_chines__pe": {
+   "nome": "Calçado · Jaqueta chinesa",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo__baixo": {
+   "nome": "Calça · Sobretudo bege",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_sobretudo__pe": {
+   "nome": "Calçado · Sobretudo bege",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta__baixo": {
+   "nome": "Calça · Jaqueta preta",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta__pe": {
+   "nome": "Calçado · Jaqueta preta",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_havaiana__baixo": {
+   "nome": "Calça · Camisa havaiana",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_havaiana__pe": {
+   "nome": "Calçado · Camisa havaiana",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom2__baixo": {
+   "nome": "Calça · Moletom verde",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom2__pe": {
+   "nome": "Calçado · Moletom verde",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_longo__baixo": {
+   "nome": "Calça · Casaco longo preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_casaco_longo__pe": {
+   "nome": "Calçado · Casaco longo preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_colete__baixo": {
+   "nome": "Calça · Colete de gala",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_colete__pe": {
+   "nome": "Calçado · Colete de gala",
    "lore": "pe",
    "pilha": 1,
    "venda": 6,
@@ -3113,6 +3323,76 @@
      "cabelo_m"
     ]
    ],
+   "fidalgo": [
+    "Casaco de fidalgo",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "terno": [
+    "Terno preto",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "vampiro": [
+    "Casaca de vampiro",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "chines": [
+    "Jaqueta chinesa",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "sobretudo": [
+    "Sobretudo bege",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta": [
+    "Jaqueta preta",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "havaiana": [
+    "Camisa havaiana",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom2": [
+    "Moletom verde",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "casaco_longo": [
+    "Casaco longo preto",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "colete": [
+    "Colete de gala",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
    "moletom__pe": [
     "Calçado · Moletom branco",
     "pe",
@@ -3202,6 +3482,146 @@
     "pe",
     [
      "ruiva"
+    ]
+   ],
+   "fidalgo__baixo": [
+    "Calça · Casaco de fidalgo",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "fidalgo__pe": [
+    "Calçado · Casaco de fidalgo",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "terno__baixo": [
+    "Calça · Terno preto",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "terno__pe": [
+    "Calçado · Terno preto",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "vampiro__baixo": [
+    "Calça · Casaca de vampiro",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "vampiro__pe": [
+    "Calçado · Casaca de vampiro",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "chines__baixo": [
+    "Calça · Jaqueta chinesa",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "chines__pe": [
+    "Calçado · Jaqueta chinesa",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "sobretudo__baixo": [
+    "Calça · Sobretudo bege",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "sobretudo__pe": [
+    "Calçado · Sobretudo bege",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta__baixo": [
+    "Calça · Jaqueta preta",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta__pe": [
+    "Calçado · Jaqueta preta",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "havaiana__baixo": [
+    "Calça · Camisa havaiana",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "havaiana__pe": [
+    "Calçado · Camisa havaiana",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom2__baixo": [
+    "Calça · Moletom verde",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom2__pe": [
+    "Calçado · Moletom verde",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "casaco_longo__baixo": [
+    "Calça · Casaco longo preto",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "casaco_longo__pe": [
+    "Calçado · Casaco longo preto",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "colete__baixo": [
+    "Calça · Colete de gala",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "colete__pe": [
+    "Calçado · Colete de gala",
+    "pe",
+    [
+     "cabelo_m"
     ]
    ],
    "casaco_verde__baixo": [
@@ -3418,6 +3838,46 @@
     "baixo": "vivi__baixo",
     "pe": "vivi__pe"
    },
+   "fidalgo": {
+    "baixo": "fidalgo__baixo",
+    "pe": "fidalgo__pe"
+   },
+   "terno": {
+    "baixo": "terno__baixo",
+    "pe": "terno__pe"
+   },
+   "vampiro": {
+    "baixo": "vampiro__baixo",
+    "pe": "vampiro__pe"
+   },
+   "chines": {
+    "baixo": "chines__baixo",
+    "pe": "chines__pe"
+   },
+   "sobretudo": {
+    "baixo": "sobretudo__baixo",
+    "pe": "sobretudo__pe"
+   },
+   "jaqueta": {
+    "baixo": "jaqueta__baixo",
+    "pe": "jaqueta__pe"
+   },
+   "havaiana": {
+    "baixo": "havaiana__baixo",
+    "pe": "havaiana__pe"
+   },
+   "moletom2": {
+    "baixo": "moletom2__baixo",
+    "pe": "moletom2__pe"
+   },
+   "casaco_longo": {
+    "baixo": "casaco_longo__baixo",
+    "pe": "casaco_longo__pe"
+   },
+   "colete": {
+    "baixo": "colete__baixo",
+    "pe": "colete__pe"
+   },
    "casaco_verde": {
     "baixo": "casaco_verde__baixo",
     "pe": "casaco_verde__pe"
@@ -3469,83 +3929,113 @@
   },
   "numero": {
    "casaco_verde": 1,
-   "casaco_verde__baixo": 1,
-   "casaco_verde__pe": 1,
    "casaco_vermelho": 2,
-   "casaco_vermelho__baixo": 2,
-   "casaco_vermelho__pe": 2,
    "casaco_roxo": 3,
-   "casaco_roxo__baixo": 3,
-   "casaco_roxo__pe": 3,
    "casaco_preto": 4,
-   "casaco_preto__baixo": 4,
-   "casaco_preto__pe": 4,
    "vestido_verde": 5,
-   "vestido_verde__baixo": 5,
-   "vestido_verde__pe": 5,
    "vestido_vermelho": 6,
-   "vestido_vermelho__baixo": 6,
-   "vestido_vermelho__pe": 6,
    "vestido_roxo": 7,
-   "vestido_roxo__baixo": 7,
-   "vestido_roxo__pe": 7,
    "vestido_preto": 8,
-   "vestido_preto__baixo": 8,
-   "vestido_preto__pe": 8,
    "curto_verde": 9,
-   "curto_verde__baixo": 9,
-   "curto_verde__pe": 9,
    "curto_vermelho": 10,
-   "curto_vermelho__baixo": 10,
-   "curto_vermelho__pe": 10,
    "curto_roxo": 11,
-   "curto_roxo__baixo": 11,
-   "curto_roxo__pe": 11,
    "curto_preto": 12,
-   "curto_preto__baixo": 12,
-   "curto_preto__pe": 12,
    "sombrio": 13,
-   "sombrio__baixo": 13,
-   "p_d_escuro_pe": 13,
    "branco": 14,
-   "branco__baixo": 14,
-   "p_branco_pe": 14,
    "gotico": 15,
-   "gotico__baixo": 15,
-   "p_gotico_pe": 15,
    "victoria": 16,
-   "victoria__baixo": 16,
-   "victoria__pe": 16,
    "vita": 17,
-   "vita__baixo": 17,
-   "vita__pe": 17,
    "vivi": 18,
-   "vivi__baixo": 18,
-   "vivi__pe": 18,
    "shino": 19,
+   "p_base_f_cima": 20,
+   "moletom": 21,
+   "fumiriya": 22,
+   "p_base_m_cima": 23,
    "p_shino_baixo": 19,
-   "shino__pe": 19,
-   "moletom": 20,
-   "p_moletom_baixo": 20,
-   "moletom__pe": 20,
-   "fumiriya": 21,
-   "fumiriya__baixo": 21,
-   "fumiriya__pe": 21,
-   "patrulheiro": 22,
-   "p_patrulheiro_baixo": 22,
-   "p_patrulheiro_pe": 22,
-   "campones": 23,
-   "p_campones_baixo": 23,
-   "p_campones_pe": 23,
-   "p_base_f_cima": 24,
-   "p_base_m_cima": 25,
-   "p_base_f_pe": 24,
-   "p_base_m_pe": 25,
-   "p_e_pe": 26,
-   "p_f_pe": 27,
+   "p_moletom_baixo": 21,
+   "p_base_f_pe": 20,
+   "p_base_m_pe": 23,
+   "p_d_escuro_pe": 13,
+   "p_gotico_pe": 15,
+   "p_branco_pe": 14,
+   "p_e_pe": 24,
+   "p_f_pe": 25,
    "p_d_acessorio": 13,
    "p_shino_acessorio": 19,
-   "p_base_m_acessorio": 25
+   "p_base_m_acessorio": 23,
+   "patrulheiro": 26,
+   "campones": 27,
+   "p_patrulheiro_baixo": 26,
+   "p_campones_baixo": 27,
+   "p_patrulheiro_pe": 26,
+   "p_campones_pe": 27,
+   "fidalgo": 28,
+   "terno": 29,
+   "vampiro": 30,
+   "chines": 31,
+   "sobretudo": 32,
+   "jaqueta": 33,
+   "havaiana": 34,
+   "moletom2": 35,
+   "casaco_longo": 36,
+   "colete": 37,
+   "moletom__pe": 21,
+   "fumiriya__baixo": 22,
+   "fumiriya__pe": 22,
+   "shino__pe": 19,
+   "gotico__baixo": 15,
+   "branco__baixo": 14,
+   "sombrio__baixo": 13,
+   "victoria__baixo": 16,
+   "victoria__pe": 16,
+   "vita__baixo": 17,
+   "vita__pe": 17,
+   "vivi__baixo": 18,
+   "vivi__pe": 18,
+   "fidalgo__baixo": 28,
+   "fidalgo__pe": 28,
+   "terno__baixo": 29,
+   "terno__pe": 29,
+   "vampiro__baixo": 30,
+   "vampiro__pe": 30,
+   "chines__baixo": 31,
+   "chines__pe": 31,
+   "sobretudo__baixo": 32,
+   "sobretudo__pe": 32,
+   "jaqueta__baixo": 33,
+   "jaqueta__pe": 33,
+   "havaiana__baixo": 34,
+   "havaiana__pe": 34,
+   "moletom2__baixo": 35,
+   "moletom2__pe": 35,
+   "casaco_longo__baixo": 36,
+   "casaco_longo__pe": 36,
+   "colete__baixo": 37,
+   "colete__pe": 37,
+   "casaco_verde__baixo": 1,
+   "casaco_verde__pe": 1,
+   "vestido_verde__baixo": 5,
+   "vestido_verde__pe": 5,
+   "curto_verde__baixo": 9,
+   "curto_verde__pe": 9,
+   "casaco_vermelho__baixo": 2,
+   "casaco_vermelho__pe": 2,
+   "vestido_vermelho__baixo": 6,
+   "vestido_vermelho__pe": 6,
+   "curto_vermelho__baixo": 10,
+   "curto_vermelho__pe": 10,
+   "casaco_roxo__baixo": 3,
+   "casaco_roxo__pe": 3,
+   "vestido_roxo__baixo": 7,
+   "vestido_roxo__pe": 7,
+   "curto_roxo__baixo": 11,
+   "curto_roxo__pe": 11,
+   "casaco_preto__baixo": 4,
+   "casaco_preto__pe": 4,
+   "vestido_preto__baixo": 8,
+   "vestido_preto__pe": 8,
+   "curto_preto__baixo": 12,
+   "curto_preto__pe": 12
   }
  },
  "racas": {

@@ -1434,6 +1434,12 @@ export const LORE = {
     patrulheiro: ['Traje de patrulheiro', 'peito', LM], campones: ['Traje de camponês', 'peito', LM],
     p_patrulheiro_baixo: ['Calça de patrulheiro', 'baixo', LM], p_campones_baixo: ['Calça de camponês', 'baixo', LM],
     p_patrulheiro_pe: ['Bota de patrulheiro', 'pe', LM], p_campones_pe: ['Bota de camponês', 'pe', LM],
+    // rapaz, feitas por nós no VRoid Studio só com as peças que vêm nele (uso comercial liberado; André 2026-12-17: "faz as
+    // roupas usando o template deles"), ferramentas/aparencia/lore-prep.gd; originais no fontes vroid/estudio/roupas
+    fidalgo: ['Casaco de fidalgo', 'peito', LM], terno: ['Terno preto', 'peito', LM], vampiro: ['Casaca de vampiro', 'peito', LM],
+    chines: ['Jaqueta chinesa', 'peito', LM], sobretudo: ['Sobretudo bege', 'peito', LM], jaqueta: ['Jaqueta preta', 'peito', LM],
+    havaiana: ['Camisa havaiana', 'peito', LM], moletom2: ['Moletom verde', 'peito', LM], casaco_longo: ['Casaco longo preto', 'peito', LM],
+    colete: ['Colete de gala', 'peito', LM],
   },
   // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
   // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
@@ -1444,6 +1450,9 @@ export const LORE = {
     moletom: { baixo: 'p_moletom_baixo', pe: 1 }, fumiriya: { baixo: 1, pe: 1 }, shino: { baixo: 'p_shino_baixo', pe: 1 },
     gotico: { baixo: 1, pe: 'p_gotico_pe' }, branco: { baixo: 1, pe: 'p_branco_pe' }, sombrio: { baixo: 1, pe: 'p_d_escuro_pe' },
     victoria: { baixo: 1, pe: 1 }, vita: { baixo: 1, pe: 1 }, vivi: { baixo: 1, pe: 1 },
+    fidalgo: { baixo: 1, pe: 1 }, terno: { baixo: 1, pe: 1 }, vampiro: { baixo: 1, pe: 1 }, chines: { baixo: 1, pe: 1 },
+    sobretudo: { baixo: 1, pe: 1 }, jaqueta: { baixo: 1, pe: 1 }, havaiana: { baixo: 1, pe: 1 }, moletom2: { baixo: 1, pe: 1 },
+    casaco_longo: { baixo: 1, pe: 1 }, colete: { baixo: 1, pe: 1 },
   },
 };
 for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
@@ -1462,15 +1471,15 @@ for (const [id, pt] of Object.entries(LORE.partes)) {
 LORE.numero = {};
 {
   const modelo = (id) => (id.startsWith('p_base_') ? id.slice(2, 8) : id.slice(2).split('_')[0]);
-  const doModelo = {};
+  const dono = {}; // peça -> roupa dona do conjunto
+  for (const [id, pt] of Object.entries(LORE.partes)) for (const x of Object.values(pt)) { dono[x] = id; if (x.startsWith('p_')) dono[modelo(x)] ??= id; }
+  const grupo = {};
   let n = 0;
+  // pela ordem da lista (a primeira peça do conjunto dá o número): peça nova vai no fim e não muda o número das outras
   for (const id of Object.keys(LORE.pecas)) {
-    if (id.startsWith('p_') || id.includes('__')) continue;
-    LORE.numero[id] = ++n;
-    doModelo[id] = n;
-    for (const pt of Object.values(LORE.partes[id] || {})) { LORE.numero[pt] = n; if (pt.startsWith('p_')) doModelo[modelo(pt)] ??= n; }
+    const g = dono[id] || (id.startsWith('p_') ? dono[modelo(id)] || 'p:' + modelo(id) : id);
+    LORE.numero[id] = grupo[g] ??= ++n;
   }
-  for (const id of Object.keys(LORE.pecas)) if (!LORE.numero[id]) LORE.numero[id] = doModelo[modelo(id)] ??= ++n;
 }
 // a peça e as partes dela (as que já são de outra roupa também contam)
 export const lorePartes = (id) => [id, ...Object.values(LORE.partes[id] || {})];

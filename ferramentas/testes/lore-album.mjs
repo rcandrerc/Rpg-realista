@@ -66,6 +66,8 @@ const p3 = progressoValido({ loreAlbum: ['vivi'], lore: { peito: 'vivi' } });
 assert.deepEqual(p3.lore, { peito: 'vivi', baixo: 'vivi__baixo', pe: 'vivi__pe' });
 assert.equal(progressoValido({ ...p3, lore: { peito: 'vivi' } }).lore.baixo, undefined, 'depois escolhe à vontade');
 for (let k = 0; k < 300; k++) assert.ok(!s.loreSorteada(j).k.includes('__'), 'a parte não cai sozinha');
+// número do conjunto (André 2026-12-17): fixo; peça nova entra no fim da lista com número novo
+assert.deepEqual([LORE.numero.sombrio, LORE.numero.p_d_escuro_pe, LORE.numero.p_base_f_cima, LORE.numero.campones, LORE.numero.p_campones_pe, LORE.numero.colete__pe], [13, 13, 20, 27, 27, 37]);
 // sorteio: só do corpo de agora
 for (let k = 0; k < 500; k++) assert.ok(loreServe(s.loreSorteada(j).k.slice(5), 'ruiva'));
 j.visual = 'cabelo_m';
