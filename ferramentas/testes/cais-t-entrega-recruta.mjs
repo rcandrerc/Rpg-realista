@@ -35,15 +35,16 @@ if (!process.env.CASO) { // cada caso num processo (mundo novo)
   for (let i = 0; i < 20 * 8; i++) s.passo(0.05);
   ok(bots.every((b) => b.amiga.bordo), 'o time subiu no mercante');
   if (process.env.CASO === 'raiz') { const q = P(-2, 0); Object.assign(j, { x: q.x, z: q.z, y: 0.6 }); } // André desce e vai pra raiz
-  const nado = new Map();
+  const nado = new Map(); // passos na água: fora do cais, ou caído do lado dele (por baixo do tablado)
   s.tempo += 3; s.ordemPackTime('andre', { de: 'mercante', pra: 'mercador', para: '*' });
   let t = 0;
   for (; t < 20 * 300; t++) {
     s.passo(0.05);
-    for (const b of bots) { const d = b.amiga; if (!d.bordo && !s.aBordo(d.x, d.z, d.y) && !s.caisEm(d.x, d.z, 0.3) && fundoAgua(d.x, d.z) > 0.3) nado.set(b.AMIGA.nome, (nado.get(b.AMIGA.nome) || 0) + 1); }
+    for (const b of bots) { const d = b.amiga; if (!d.bordo && !s.aBordo(d.x, d.z, d.y) && fundoAgua(d.x, d.z) > 0.3 && (!s.caisEm(d.x, d.z, 0.3) || d.y < s.terreno.altura(d.x, d.z) - 0.5)) nado.set(b.AMIGA.nome, (nado.get(b.AMIGA.nome) || 0) + 1); }
+    if (process.env.DBG && t % 40 === 0) console.log((t / 20).toFixed(0), bots.map((b) => { const d = b.amiga, o = d.x - C.x, q = d.z - C.z; return `${b.AMIGA.nome} u${(o * dx + q * dz).toFixed(1)} v${(o * dz - q * dx).toFixed(1)} ${d.bordo ? 'B' + (d.bordo.pk ? 'k' : '') : '-'}${d.prog.pack ? 'P' : ''} ${d.ia.funcaoSt?.txt || ''}`; }).join(' | '));
     if (!j.prog.navio.porao.length && bots.every((b) => !b.amiga.prog.pack && !b.amiga.ia.packOrdem)) break;
   }
-  for (let i = 0; i < 20 * 25; i++) { s.passo(0.05); for (const b of bots) { const d = b.amiga; if (!s.aBordo(d.x, d.z, d.y) && !s.caisEm(d.x, d.z, 0.3) && fundoAgua(d.x, d.z) > 0.3) nado.set(b.AMIGA.nome, (nado.get(b.AMIGA.nome) || 0) + 1); } } // voltam a seguir o André
+  for (let i = 0; i < 20 * 25; i++) { s.passo(0.05); for (const b of bots) { const d = b.amiga; if (!s.aBordo(d.x, d.z, d.y) && fundoAgua(d.x, d.z) > 0.3 && (!s.caisEm(d.x, d.z, 0.3) || d.y < s.terreno.altura(d.x, d.z) - 0.5)) nado.set(b.AMIGA.nome, (nado.get(b.AMIGA.nome) || 0) + 1); } } // voltam a seguir o André
   const st = bots.map((b) => `${b.AMIGA.nome}: ${b.amiga.ia.funcaoSt?.txt || ''}`).join('; ');
   ok(!j.prog.navio.porao.length, `${process.env.CASO}: porão vazio em ${(t / 20).toFixed(0)} s (${j.prog.navio.porao.length}) (${st})`);
   ok(bots.every((b) => !b.amiga.prog.pack), `${process.env.CASO}: ninguém parou com pack nas costas (${st})`);
