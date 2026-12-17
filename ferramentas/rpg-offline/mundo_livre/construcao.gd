@@ -1547,12 +1547,26 @@ static func minerio_de(b: Vector3i) -> String:
 		return "carvao"
 	return ""
 
+const PICARETA_PEDE := {"minerio_ferro": 1, "minerio_prata": 2, "minerio_ouro": 2, "gema_ametista_1": 2}
+var _aviso_picareta := -10000
+
 func _minerio(b: Vector3i) -> void:
 	var id := minerio_de(b)
 	if id == "carvao":
 		_dar({"carvao": 1}, Vector3(b) + mapa.LIVRE_O + Vector3(0, 0.6, 0))
 		jogo._particulas(Vector3(b) + mapa.LIVRE_O, Color(0.15, 0.15, 0.16), 12, 2.5, 0.6, 0.1)
 		_contar("carvoes")
+		return
+	# como no Minecraft: minério melhor pede picareta melhor (ferro: de cobre; prata, ouro e ametista: de ferro)
+	var pede: int = int(PICARETA_PEDE.get(id, 0))
+	if pede > int(ferr_nivel.get("picareta", 0)):
+		var p_nome: String = String(DL.FERR_NIVEIS[pede][0])
+		var nm: String = D.ITENS[id].nome if D.ITENS.has(id) else id
+		jogo._numero(Vector3(b) + mapa.LIVRE_O + Vector3(0, 0.6, 0), "Picareta fraca", Color(1, 0.6, 0.5), 1.0)
+		if Time.get_ticks_msec() - _aviso_picareta > 4000:
+			_aviso_picareta = Time.get_ticks_msec()
+			E.aviso("%s se perdeu: precisa de picareta %s (Bancada)" % [nm, p_nome], Color(1, 0.7, 0.55))
+		jogo.som("erro")
 		return
 	if id == "" or not E.dar_item(id, 1):
 		return

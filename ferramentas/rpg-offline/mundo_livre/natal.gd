@@ -392,6 +392,9 @@ func _arvore(p: Vector3) -> void:
 	luz.shadow_enabled = false
 	raiz.add_child(luz)
 	raiz.set_meta("estrela", estrela)
+	# copa, neve e bolas numa malha só por material (menos chamadas de desenho no celular)
+	preload("res://mundo_livre/fundir.gd").fundir(raiz)
+	preload("res://mundo_livre/fundir.gd").fundir(estrela)
 
 # Ano Novo: no dia 31 de dezembro e no 1º de janeiro, de noite no jogo, fogos de artifício estouram sobre o mar
 static var forcar_ano_novo := false # só para teste

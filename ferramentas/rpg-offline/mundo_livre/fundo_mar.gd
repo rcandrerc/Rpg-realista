@@ -63,6 +63,8 @@ static func modelo(tipo: String, com_perola := false) -> Node3D:
 				_peca(n, _esf(0.035, 0.07), _mat(Color(0.97, 0.96, 1.0), 0.15, 0.9), Vector3(0, 0.04, 0.01))
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).visibility_range_end = 45.0
+	# uma malha só por material (menos chamadas de desenho no celular), sem sombra: é pequenininho
+	preload("res://mundo_livre/fundir.gd").fundir(n, 0)
 	return n
 
 # ---------------------------------------------------------------- algas (2026-12-17, junto com os cardumes)
