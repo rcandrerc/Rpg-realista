@@ -25,6 +25,7 @@ const TIPOS := {
 	"empena": ["Empena (triângulo)", "casa"],
 	"escada": ["Escada", "casa"],
 	"pilar": ["Pilar", "casa"],
+	"escada_mao": ["Escada de mão", "casa"],
 	"viga": ["Viga", "casa"],
 	"ponte": ["Ponte de tábuas", "ponte"],
 	"arco_ponte": ["Arco de ponte (pedra)", "ponte"],
@@ -333,6 +334,12 @@ func malha(tipo: String) -> ArrayMesh:
 			var lado := sqrt(H * H + 2.6 * 2.6)
 			for x in [-0.88, 0.88]:
 				_caixa(sts, "escura", Vector3(x, H * 0.5 - 0.1, 0), Vector3(0.12, 0.3, lado), 0.03, Basis(Vector3.RIGHT, ang2))
+		"escada_mao":
+			# escada de mão do Minecraft: dois paus e degraus; encoste num paredão ou numa parede e suba
+			for x in [-0.32, 0.32]:
+				_caixa(sts, "escura", Vector3(x, H * 0.5, 0), Vector3(0.08, H, 0.08), 0.02)
+			for i in 8:
+				_caixa(sts, "tabua", Vector3(0, 0.2 + i * 0.32, 0), Vector3(0.62, 0.06, 0.07), 0.01)
 		"pilar":
 			_caixa(sts, "escura", Vector3(0, H * 0.5, 0), Vector3(0.26, H, 0.26), 0.05)
 			_caixa(sts, "pedra", Vector3(0, 0.12, 0), Vector3(0.42, 0.24, 0.42), 0.05, Basis.IDENTITY, 1.0)
@@ -526,7 +533,7 @@ func encaixes(tipo: String) -> Array:
 		"rampa":
 			l.append([Vector3(0, 0, 1.3), "base", Vector3(1, 0, 0)])
 			l.append([Vector3(0, 1.3, -1.3), "borda", Vector3(1, 0, 0)])
-		"pilar":
+		"pilar", "escada_mao":
 			l.append([Vector3(0, 0, 0), "canto", Vector3.ZERO])
 			l.append([Vector3(0, H, 0), "canto", Vector3.ZERO])
 		"viga":

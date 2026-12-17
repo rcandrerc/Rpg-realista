@@ -3587,6 +3587,19 @@ func _mostrar_mira(it: String) -> void:
 
 # um bloco em cima da Yukmei: ela sobe para a superfície (não fica presa dentro da terra)
 var _desenterrar_t := 0.0
+# escada de mão perto dela: {topo, pos} (topo da pilha de escadas) ou vazio
+func escada_mao_em(p: Vector3) -> Dictionary:
+	var r := {}
+	for pc in pecas.pecas:
+		if pc.tipo != "escada_mao":
+			continue
+		var q: Vector3 = (pc.no as Node3D).position
+		if Vector2(q.x - p.x, q.z - p.z).length() > 0.9 or p.y < q.y - 0.6 or p.y > q.y + pecas.H + 0.1:
+			continue
+		if r.is_empty() or q.y + pecas.H > float(r.topo):
+			r = {"topo": q.y + pecas.H, "pos": q}
+	return r
+
 func _desenterrar() -> void:
 	_desenterrar_t -= get_process_delta_time()
 	if _desenterrar_t > 0.0:

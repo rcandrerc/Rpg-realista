@@ -2496,6 +2496,7 @@ func _mergulhar(v: bool) -> void:
 	som("pesca_splash", 0.8 if v else 1.1)
 	_particulas(Vector3(heroi.position.x, mapa.nivel_agua, heroi.position.z), Color(0.8, 0.92, 1.0), 14, 2.5, 0.6, 0.1)
 
+var _na_escada := false
 func _vertical(dt: float, h: float, v: Vector2) -> void:
 	var agua: float = mapa.nivel_agua
 	var fundo: float = agua - h
@@ -2513,6 +2514,29 @@ func _vertical(dt: float, h: float, v: Vector2) -> void:
 			mergulhada = false
 	heroi.nado = ""
 	heroi.aereo = 0
+	# escada de mão (como no Minecraft): empurrando o direcional na direção dela, sobe; parada nela, não cai
+	if not nadando and construcao:
+		var es: Dictionary = construcao.escada_mao_em(heroi.position)
+		if not es.is_empty():
+			var dir_e := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw)
+			var ate_e: Vector3 = es.pos - heroi.position
+			ate_e.y = 0.0
+			var rumo: bool = v.length() >= 0.12 and (ate_e.length() < 0.5 or dir_e.normalized().dot(ate_e.normalized()) > 0.2)
+			if ate_e.length() < 0.45 and ate_e.length() > 0.001 and (rumo or _na_escada) and heroi.position.y < float(es.topo) - 0.3:
+				# a escada é fininha: ela fica encostada na frente, sem atravessar
+				var fora: Vector3 = -ate_e.normalized() * (0.45 - ate_e.length())
+				heroi.position += fora
+			if rumo and heroi.position.y < float(es.topo):
+				heroi.position.y = minf(heroi.position.y + 2.4 * get_process_delta_time(), float(es.topo) + 0.05)
+				_na_escada = true
+			if _na_escada and (rumo or heroi.position.y > h + 0.3):
+				no_ar = false
+				vel_y = 0.0
+				_caindo = false
+				if heroi.position.y < h:
+					heroi.position.y = h
+				return
+		_na_escada = false
 	if nadando:
 		var mexe: bool = v.length() >= 0.12
 		var alvo: float

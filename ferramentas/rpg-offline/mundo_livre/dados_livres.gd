@@ -68,6 +68,7 @@ const CUSTO := {
 	"empena": {"madeira": 2, "terra": 2},
 	"escada": {"madeira": 3},
 	"pilar": {"madeira": 1},
+	"escada_mao": {"graveto": 3},
 	"viga": {"madeira": 1},
 	"ponte": {"madeira": 4},
 	"arco_ponte": {"pedra": 12},
@@ -105,7 +106,7 @@ static func texto_custo(custo: Dictionary) -> String:
 # eu consigo fazer ponte, a tal nível um forno, a tal nível a bancada de crafting"; mistura de Minecraft, Survivalcraft
 # e RPG). Nível da Yukmei que libera cada peça e cada estação.
 const NIVEL_PECA := {
-	"piso": 1, "parede_madeira": 1, "pilar": 1, "viga": 1, "cerca": 1, "tocha": 2, "escada": 3, "rampa": 4,
+	"piso": 1, "parede_madeira": 1, "pilar": 1, "viga": 1, "cerca": 1, "tocha": 2, "escada": 3, "escada_mao": 3, "rampa": 4,
 	"porta": 4, "porteira": 3, "janela": 5, "parede_vidro": 7, "telhado": 5, "empena": 5, "parede_enxaimel": 6, "ponte": 8, "mureta": 10,
 	"fundacao": 10, "parede_pedra": 12, "arco": 15, "arco_ponte": 18,
 	"bau": 2, "bancada": 3, "forja": 8, "alquimia": 12,
