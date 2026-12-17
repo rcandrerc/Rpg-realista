@@ -377,6 +377,7 @@ func _ready() -> void:
 	armas_lugar = JSON.parse_string(FileAccess.get_file_as_string("res://modelos/armas.json"))
 	mundo = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mundo.json"))
 	pre_carregar()
+	pedir_aparencia_salva()
 	_passo("dados")
 	terreno = Terreno.new(mundo)
 	mov = Andar.new(terreno, mundo)
@@ -5732,6 +5733,28 @@ func montando() -> bool:
 # carregamentos em segundo plano disputam as linhas de fundo com o preparo dos shaders e o jogo para antes do primeiro
 # quadro, com ou sem sub-linhas. Testado com o APK 2006 e cache vazio: sem o pré-carregamento abre em ~1 min (no PC de
 # teste, sem placa de vídeo); com ele, nem em 7 min. No 4.7 cada load() carrega na hora, como era antes.
+# Entrada (2026-12-17): o penteado, o rosto e o formato do olho escolhidos (cabelo e rosto de outro modelo, penteado.gd
+# e rosto.gd) abriam o modelo doador no passo "aparencia", parados na linha principal (PC: penteado 0,39 s, rosto e
+# olho ~0,05 s cada; no Poco ~1,5 s dos 2,3-3 s do passo). Agora eles são pedidos numa linha de fundo logo no começo da
+# entrada, lidos da aparência salva no celular; até o passo "aparencia" (vila, chão, herói, menus: alguns segundos) já
+# chegaram e só montam. O mesmo arquivo e a mesma conta: sai igual. Se ainda não chegou, carrega na hora como antes
+# (nunca espera a linha de fundo, #423).
+func pedir_aparencia_salva() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(ARQUIVO_APARENCIA) != OK:
+		return
+	var a = JSON.parse_string(str(cfg.get_value("heroi", "aparencia", "{}")))
+	if not a is Dictionary:
+		return
+	# os corpos do criador (ruiva, cabelo_m) não: o herói abre o mesmo arquivo agora, e a linha principal esperando um
+	# carregamento de fundo pode travar no 4.7 (#423)
+	var corpos: Array = P.dados.criador.get("corpos", ["ruiva"])
+	if a.get("penteado") != null and str(a.penteado) != "" and not str(a.penteado) in corpos:
+		preload("res://penteado.gd").pedir(str(a.penteado))
+	for k in ["rosto", "olho"]:
+		if a.get(k) != null and str(a[k]) != "" and not str(a[k]) in corpos:
+			preload("res://rosto.gd").pedir(str(a[k]))
+
 func pre_carregar() -> void:
 	if Engine.get_version_info().hex >= 0x040700:
 		return
