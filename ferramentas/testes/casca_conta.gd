@@ -5,7 +5,9 @@ extends SceneTree
 # de REGIOES:
 # 1) num corpo de teste (cápsulas de tronco, quadril, pernas e braços em T, pesos em 2 e 4 ossos com empates) preso
 #    no esqueleto de um VRoid do repositório (cabelos/vc1.glb), feminino e masculino (sem osso do busto);
-# 2) se a pasta modelos/ existe (no PC; o CI não tem os corpos), em todos os corpos de verdade (Body_00, Tops,
+# 2) as cascas adiantadas em linhas de fundo (_adiantar_cascas, várias ao mesmo tempo) saem iguais às da conta velha,
+#    para os sets de cada raridade, no feminino e no masculino;
+# 3) se a pasta modelos/ existe (no PC; o CI não tem os corpos), em todos os corpos de verdade (Body_00, Tops,
 #    Bottoms, Shoes de cada .glb).
 # Uso: godot --headless --path godot-prototipo -s ferramentas/testes/casca_conta.gd
 
@@ -46,7 +48,7 @@ func _comparar(nome: String, src: MeshInstance3D, esq: Skeleton3D) -> void:
 				_falha("%s %s: lista %d diferente" % [nome, parte, k])
 
 # corpo de teste em pose de descanso (espaço do corpo: +x esquerda, +z frente), levado para o espaço do modelo
-func _corpo_teste(esq: Skeleton3D) -> MeshInstance3D:
+func _corpo_teste(esq: Skeleton3D, nome_sup := "") -> MeshInstance3D:
 	var ossos: Array = []
 	for b in esq.get_bone_count():
 		ossos.append([b, A._F(esq.get_bone_global_rest(b).origin)])
@@ -92,6 +94,8 @@ func _corpo_teste(esq: Skeleton3D) -> MeshInstance3D:
 	arr[Mesh.ARRAY_INDEX] = I
 	var am := ArrayMesh.new()
 	Malhas.montar_superficie(am, Mesh.PRIMITIVE_TRIANGLES, arr)
+	if nome_sup != "":
+		am.surface_set_name(0, nome_sup)
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	return mi
@@ -110,6 +114,8 @@ func _initialize() -> void:
 	_comparar("teste_masc", src, esq)
 	src.free()
 	raiz.free()
+	for masc in [false, true]:
+		_adiantadas(masc)
 	var dir := DirAccess.open("res://modelos")
 	if dir != null:
 		for f in dir.get_files():
@@ -129,6 +135,48 @@ func _initialize() -> void:
 			r.free()
 	print("CASCA_CONTA %d casos, %s | velha %d ms, nova %d ms" % [casos, "ok" if falhas == 0 else "%d falhas" % falhas, t_velha / 1000, t_nova / 1000])
 	quit(0 if falhas == 0 and casos > 0 else 1)
+
+# corpo com Body_00, Tops, Bottoms e Shoes (o mesmo corpo de teste em cada um) e os sets de cada raridade
+func _adiantadas(masc: bool) -> void:
+	var cena: PackedScene = load("res://cabelos/vc1.glb")
+	var raiz: Node3D = cena.instantiate()
+	var esq: Skeleton3D = A._esqueleto(raiz)
+	A._orientar(esq)
+	if masc:
+		for b in esq.get_bone_count():
+			if "Bust" in esq.get_bone_name(b):
+				esq.set_bone_name(b, "Sem_" + str(b))
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	for trecho in ["Body_00_SKIN", "Tops_01_CLOTH", "Bottoms_01_CLOTH", "Shoes_01_CLOTH"]:
+		var mi := _corpo_teste(esq, "N00_" + trecho)
+		raiz.add_child(mi)
+		A._soldar(mi)
+	for r in [0, 4]:
+		var equip := {"cabeca": {"k": "chapeu", "r": r}, "corpo": {"k": "peitoral", "r": r}, "pernas": {"k": "calca", "r": r}, "pes": {"k": "botas", "r": r}, "capa": {"k": "capa", "r": r}}
+		for traje in [""]: # masculino = roupão, feminino = patrulheira (_de_roupao)
+			raiz.set_meta("traje", traje)
+			A._adiantadas.clear()
+			A._malhas.clear()
+			A._adiantar_cascas(raiz, esq, equip)
+			if A._adiantadas.size() < 2:
+				_falha("adiantadas r%d %s: só %d" % [r, traje, A._adiantadas.size()])
+			for chave in A._adiantadas:
+				var parte: String = chave.get_slice(":", 1)
+				var src: MeshInstance3D = A._fonte(raiz, A.REGIOES[parte].fonte)
+				var velha = _casca_velha(src, parte, esq)
+				var nova = A._adiantadas[chave]
+				casos += 1
+				if (velha == null) != (nova == null):
+					_falha("adiantada %s r%d %s: velha %s, nova %s" % [parte, r, traje, velha == null, nova == null])
+				elif velha != null:
+					for k in Mesh.ARRAY_MAX:
+						if var_to_bytes(velha[k]) != var_to_bytes(nova[k]):
+							_falha("adiantada %s r%d %s masc %s: lista %d diferente" % [parte, r, traje, masc, k])
+	A._adiantadas.clear()
+	A._malhas.clear()
+	raiz.free()
 
 # ---------- a conta de antes (armadura.gd até 2026-12-17), para comparar ----------
 static func _casca_velha(src: MeshInstance3D, parte: String, esq: Skeleton3D) -> Variant:
