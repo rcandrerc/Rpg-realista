@@ -115,6 +115,7 @@ var painel_item: PanelContainer
 var painel_rolagem: ScrollContainer
 var painel_corpo: VBoxContainer
 var ouro_esq: HBoxContainer
+var rolar_abas: ScrollContainer # fileira de abas que rola para o lado
 var ferramentas_bolsa: HBoxContainer # Organizar, Filtro e Vender vários na fileira das abas (só na Mochila)
 var _segurou_ms := -1 # segurar um item (perto de quem compra) liga o Vender vários com ele marcado
 # André 2026-11-04: perto de quem compra (Rosa, Tomás) dá para marcar vários itens, ou Selecionar tudo, e vender de uma vez
@@ -1134,7 +1135,7 @@ func montar_direita() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.clip_contents = true # nada passa da borda: a mochila nunca fica cortada
 	col.add_theme_constant_override("separation", 8)
-	var abas := HBoxContainer.new()
+	var abas := HBoxContainer.new() # as abas rolam para o lado (André 2026-12-18: eram 17 e a fileira empurrava a lista para fora da tela)
 	abas.add_theme_constant_override("separation", 6)
 	for a in [["status", "Status"], ["habilidades", "Habilidades"], ["profissoes", "Profissões"], ["titulos", "Títulos"], ["lore", "Lore"], ["missoes", "História"], ["diarias", "Diárias"], ["guilda", "Guilda"], ["cla_missoes", "Missão do Clã"], ["aliadas", "Aliados"], ["cla", "Clã"], ["aliados", "Aliados"], ["aparencia", "Aparência"],
 			["mochila", "Mochila"], ["criar", "Criar"], ["recipedia", "Recipedia"], ["loja", "Loja"]]:
@@ -1142,15 +1143,22 @@ func montar_direita() -> Control:
 		b.custom_minimum_size = Vector2(126, 40)
 		botoes_aba[a[0]] = b
 		abas.add_child(b)
+	rolar_abas = ScrollContainer.new()
+	rolar_abas.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolar_abas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolar_abas.custom_minimum_size = Vector2(0, 50)
+	rolar_abas.add_child(abas)
+	var fileira := HBoxContainer.new()
+	fileira.add_theme_constant_override("separation", 6)
+	fileira.add_child(rolar_abas)
 	ferramentas_bolsa = HBoxContainer.new()
-	ferramentas_bolsa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ferramentas_bolsa.alignment = BoxContainer.ALIGNMENT_END
 	ferramentas_bolsa.add_theme_constant_override("separation", 6)
-	abas.add_child(ferramentas_bolsa)
+	fileira.add_child(ferramentas_bolsa)
 	var lugar_x := Control.new() # o X de fechar fica por cima deste canto
 	lugar_x.custom_minimum_size = Vector2(48, 0)
-	abas.add_child(lugar_x)
-	col.add_child(abas)
+	fileira.add_child(lugar_x)
+	col.add_child(fileira)
 	linha_arvores = HBoxContainer.new()
 	linha_arvores.add_theme_constant_override("separation", 6)
 	for k in ARVORES:
@@ -1213,6 +1221,9 @@ func trocar_aba(a: String) -> void:
 		m.abrir_aparencia()
 		return
 	aba = a
+	if rolar_abas and botoes_aba.has(a): # deixa a aba escolhida à vista
+		var bt: Control = botoes_aba[a]
+		(func(): if is_instance_valid(rolar_abas) and is_instance_valid(bt): rolar_abas.ensure_control_visible(bt)).call_deferred()
 	_pedir_aba(a) # 2026-12-05 (André: "abro o menu de aliados, mais de 10 segundos para aparecer as missões"): trocar de aba
 	# não pedia nada ao servidor; a lista só vinha no relógio de 10 s da aba. Agora pede na hora, como o abrir
 	atualizar()
