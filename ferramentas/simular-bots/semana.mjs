@@ -130,9 +130,10 @@ function olhar(t) {
 function retrato(t) {
   const r = s.retratoClasNpc();
   const extra = (id) => { const C = CLAS_NPC.find((K) => K.id === id), E = s.clasNpc[id], L = s.liderNpc(C); if (!L) return {};
-    const sub = s.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + Math.max(0, (E.cofre | 0) - (s.alvoCofreNpc?.(C, E) | 0)), fontes: [E.bau || [], L.prog.mochila] });
+    const sub = s.subirCla({ nv: E.nv || 1, nvLider: L.prog.nivel | 0, raca: C.raca, ouro: (E.fundo | 0) + Math.max(0, (E.cofre | 0) - (s.alvoCofreNpc?.(C, E) | 0)), fontes: [E.bau || [], L.prog.mochila], base: s.baseDoClaNpc?.(C) });
     const bau = {}; for (const o of E.bau || []) if (o?.k) bau[o.k] = (bau[o.k] | 0) + (o.n || 1);
-    return { subir: sub.falta || 'pode subir', bau, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
+    const B = s.baseDoClaNpc?.(C), cidade = B ? { x: B.x, z: B.z, ...s.cidadeInfo(B) } : null; // a cidade do clã (shared/cidade.js)
+    return { subir: sub.falta || 'pode subir', bau, cidade, carrinho: L.prog.carrinho?.lv || (L.prog.mochila.some((o) => o?.k === 'carrinho') ? 1 : 0) }; };
   return r.map((K) => ({ ...K, ...extra(K.id), membros: K.membros.filter((m) => m.noMundo !== false).map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, nv: m.nv, ouro: m.ouro, vigor: m.vigor, fn: m.fn?.k || null, r: m.fn?.r || null, status: m.status, fase: m.fase, av: m.av, vigorAgora: m.vigor, levar: m.levar, coleta: m.coleta })) }));
 }
 
