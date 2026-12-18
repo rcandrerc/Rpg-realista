@@ -653,7 +653,45 @@ func _enfeites_da_base(B: Dictionary, C) -> Dictionary:
 		var cx := (x0 + x1) / 2.0
 		var cz := (z0 + z1) / 2.0
 		raiz.add_child(_nome("Lote %d · %s" % [int(l[0]), dono] if dono != "" else "Lote %d · livre" % int(l[0]), Vector3(cx, _chao(cx, cz) + 2.2, cz), Color("f3e3c2"), 40))
+	if B.get("cid") is Dictionary and B.cid.get("gov") is Dictionary:
+		raiz.add_child(_placa_obra(B))
 	return {"B": B, "raiz": raiz, "saloes": saloes, "sem_mato": sem}
+
+# a placa em cima da obra da Casa do Governador (André 2026-12-18, "padrão Age of Empires"): o ícone de cada material com
+# entregue/pedido (lenha 25/60) e, com tudo entregue, a hora em que fica pronta. Ícone e texto lado a lado pelo offset em
+# pixels (billboard: a placa olha sempre para a câmera)
+func _placa_obra(B: Dictionary) -> Node3D:
+	var g: Dictionary = B.cid.gov
+	var raiz := Node3D.new()
+	raiz.name = "PlacaObra"
+	raiz.position = Vector3(float(B.x), _chao(float(B.x), float(B.z)) + 6.0, float(B.z))
+	var ps := 0.02 # grande: lê de longe, como no Age of Empires
+	var linha := 0
+	var titulo := _nome("Casa do Governador", Vector3.ZERO, Color("ffe7a8"), 52)
+	titulo.offset = Vector2(0, 70)
+	raiz.add_child(titulo)
+	if float(g.get("fim", 0)) > 0.0:
+		var t := Time.get_datetime_dict_from_unix_time(int(float(g.fim) / 1000.0) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+		var l := _nome(Idioma.t("Fica pronta às %s") % ("%02d:%02d" % [int(t.hour), int(t.minute)]), Vector3.ZERO, Color("b8f0a8"), 48)
+		raiz.add_child(l)
+		return _placa_grande(raiz, ps)
+	for r in g.get("c", {}):
+		var y := -linha * 64.0
+		var ic := Sprite3D.new()
+		ic.texture = preload("res://menu.gd").icone_tex("it_" + str(r))
+		ic.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		if ic.texture != null:
+			ic.pixel_size = ps * 56.0 / float(maxi(1, ic.texture.get_height()))
+			ic.offset = Vector2(-60, y) / (ic.pixel_size / ps)
+		ic.no_depth_test = false
+		ic.visibility_range_end = 160.0
+		raiz.add_child(ic)
+		var txt := _nome("%d/%d" % [int(g.get("m", {}).get(r, 0)), int(g.c[r])], Vector3.ZERO, Color.WHITE if int(g.get("m", {}).get(r, 0)) < int(g.c[r]) else Color("b8f0a8"), 52)
+		txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		txt.offset = Vector2(-20, y)
+		raiz.add_child(txt)
+		linha += 1
+	return _placa_grande(raiz, ps)
 
 func _chao(x: float, z: float) -> float:
 	return maxf(0.0, m.terreno.relevo(x, z)) if m.terreno != null else 0.0
@@ -721,6 +759,13 @@ func _nome(txt: String, p: Vector3, cor: Color, tam: int) -> Label3D:
 	l.no_depth_test = false
 	l.visibility_range_end = VE_NOME if tam < 60 else 160.0
 	return l
+
+func _placa_grande(raiz: Node3D, ps: float) -> Node3D:
+	for l in raiz.get_children():
+		if l is Label3D:
+			l.pixel_size = ps
+			l.visibility_range_end = 160.0
+	return raiz
 
 # ---------- escolher o lugar da base (André 2026-11-22: "a gente sai do menu e pode escolher exatamente onde a gente
 # quer posicionar") ----------

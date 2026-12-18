@@ -4907,6 +4907,11 @@ export const CIDADE = {
   // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
   // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
   semBase: true,
+  // a Casa do Governador nasce em OBRA (André 2026-12-18 12:23: "aparecia lá casa do governador, quais os materiais que
+  // precisa. A gente tinha que colher"): o líder entrega o material (mochila, depois Baú do Clã); com tudo entregue, horas h
+  // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
+  // (ouro por unidade, do cofre). Placa em cima da obra no estilo Age of Empires: ícone, 20/60
+  obraGov: { custo: { lenha: 60, pedra: 40 }, horas: 6, perto: 15, botCompraH: 24, ouro: 4 },
   governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12] }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
   // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
   // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto

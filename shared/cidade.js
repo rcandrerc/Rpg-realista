@@ -4,9 +4,10 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, naZonaInicial } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA } from './vilas.js';
+import { contar, tirar } from './progresso.js';
 import { alturaMontanha } from './relevo.js';
 import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
@@ -53,6 +54,7 @@ export function lerCidade(c) {
   // abrigo0: quanta gente a cidade abriga sem casa nenhuma (a nova: CIDADE.inicio; a que já existia: o povo que tinha)
   return { mor, abrigo0: num(c.abrigo0, 0, 1000, mor) | 0, pr, ...(chao.length ? { chao } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     ...(pedidoValido(c.ped) ? { ped: { k: c.ped.k, t: c.ped.t, n: num(c.ped.n, 0, 1e5) | 0, ate: num(c.ped.ate, 0, 9e15) } } : {}), agrado: num(c.agrado, 0, 9e15), pedProx: num(c.pedProx, 0, 9e15),
+    ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
     cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
 }
 
@@ -256,6 +258,7 @@ const chaoEm = (x, z) => Math.max(0, alturaMontanha(x, z));
 export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
   const T = CIDADE.predios[t]; if (!T) return 'Prédio desconhecido';
   const C = B.cidade, era = eraCidade(B);
+  if (C?.gov) return 'Termine a Casa do Governador primeiro';
   if ((T.era || 1) > era) return `${T.nome}: só a partir da Era ${CIDADE.eras[T.era].nome}`;
   if ((C?.pr?.length || 0) >= CIDADE.predioMax && sem < 0) return 'A cidade já tem prédios demais';
   const R = retPredio(B.x, B.z, { t, lx, lz, r }), raio = raioCidade(B);
@@ -303,6 +306,11 @@ export const Cidade = {
       const C = this.cidadeDe(B);
       if (this.donoCidadeOn(B)) C.on = agora;
       const ate = Math.min(agora, C.on + CIDADE.offlineH * HORA);
+      if (C.gov) { // a Casa do Governador em obra: a cidade ainda não tem gente (a obra termina mesmo com o líder fora)
+        C.t = Math.max(C.t, ate);
+        if (C.gov.fim && C.gov.fim <= agora) { this.govPronta(B); salvar = true; }
+        continue;
+      }
       if (ate - C.t < HORA) { if (ate < C.t) C.t = ate; continue; } // de hora em hora; dormindo: o relógio para
       const era = eraCidade(B), zona = zonaCidade(B.x, B.z);
       let n = Math.floor((ate - C.t) / HORA);
@@ -340,6 +348,7 @@ export const Cidade = {
     for (const C of CLAS_NPC) {
       const E = this.clasNpc?.[C.id], B = this.baseDoClaNpc?.(C); if (!E || !B?.cidade) continue;
       const Cd = B.cidade, era = eraCidade(B), Es = CIDADE.especializacao;
+      if (Cd.gov) { if (this.govBotEntrega(B, E, C, agora)) mudou = true; continue; } // primeiro a Casa do Governador
       // especialização: o recurso com mais coisa em volta (que ainda não está no máximo)
       let livres = pontosEra(era) - Object.values(Cd.esp).reduce((s, n) => s + n, 0);
       if (livres > 0) {
@@ -492,10 +501,56 @@ export const Cidade = {
     }
     return false;
   },
+  // ---------- a obra da Casa do Governador (CIDADE.obraGov) ----------
+  // cidade nova: em obra, sem morador
+  novaCidadeObra(B, agora = Date.now()) {
+    B.cidade = lerCidade({ mor: 0, abrigo0: 0, arm: { ...CIDADE.comeco }, gov: { m: {}, fim: 0, c: agora }, t: agora, on: agora });
+    return B.cidade;
+  },
+  govFalta(C) { return Object.entries(CIDADE.obraGov.custo).map(([k, n]) => [k, Math.max(0, n - (C.gov.m[k] | 0))]).filter(([, f]) => f > 0); },
+  // entrega de uma lista de lugares (a mochila e o Baú do Clã do jogador, o baú do clã bot): devolve quanto entrou
+  govEntregar(B, fontes, agora = Date.now()) {
+    const C = B.cidade; if (!C?.gov || C.gov.fim) return 0;
+    let n = 0;
+    for (const [k, f] of this.govFalta(C)) {
+      let falta = f;
+      for (const it of fontes) { if (!falta) break; if (!Array.isArray(it)) continue; const t = Math.min(falta, contar(it, k)); if (t > 0) { tirar(it, k, t); falta -= t; n += t; C.gov.m[k] = (C.gov.m[k] | 0) + t; } }
+    }
+    if (!this.govFalta(C).length) C.gov.fim = agora + CIDADE.obraGov.horas * HORA;
+    if (n) this.avisarBases?.();
+    return n;
+  },
+  govPronta(B) {
+    const C = B.cidade; delete C.gov;
+    C.mor = Math.max(C.mor, CIDADE.inicio); C.abrigo0 = Math.max(C.abrigo0, CIDADE.inicio);
+    for (const j of this.jogadores?.values?.() || []) if (!j.bot && j.conta === B.dono) { this.evento?.({ t: 'aviso', para: j.id, texto: `Casa do Governador pronta! Chegaram ${CIDADE.inicio} moradores: construa a cidade (martelo, aba Cidade)` }); if (Array.isArray(j.prog?.cla?.log)) this.logCla(j.prog.cla, 'Casa do Governador pronta'); }
+    this.avisarBases?.();
+  },
+  // acao 'cidadeGov' do líder perto da obra: entrega da mochila, depois do Baú do Clã
+  entregarGov(j, B, aviso) {
+    const C = B.cidade; if (!C?.gov) return aviso('A Casa do Governador já está pronta');
+    if (C.gov.fim) return aviso('Material todo entregue: a obra termina sozinha');
+    if (Math.hypot(j.x - B.x, j.z - B.z) > CIDADE.obraGov.perto + 8) return aviso('Chegue perto da obra da Casa do Governador');
+    const bau = this.bauDoCla?.({ conta: j.conta }), n = this.govEntregar(B, [j.prog.mochila, bau?.itens]);
+    if (!n) return aviso('Falta ' + this.govFalta(C).map(([k, f]) => `${f} ${ITENS[k]?.nome?.toLowerCase() || k}`).join(' e ') + ': traga na mochila ou ponha no Baú do Clã');
+    if (bau?.L) this.lotesMudados?.add(bau.L.def.id);
+    j.progSujo = true; this.avisarProg?.(j);
+    aviso(C.gov.fim ? `Tudo entregue! A Casa do Governador fica pronta em ${CIDADE.obraGov.horas} h` : 'Entregue. Falta ' + this.govFalta(C).map(([k, f]) => `${f} ${ITENS[k]?.nome?.toLowerCase() || k}`).join(' e '));
+  },
+  // o líder bot entrega do baú do clã; o que faltar depois de botCompraH h ele compra com o cofre
+  govBotEntrega(B, E, CN, agora) {
+    const C = B.cidade, O = CIDADE.obraGov; if (C.gov.fim) return false;
+    let mudou = this.govEntregar(B, [E.bau], agora) > 0;
+    if (!C.gov.fim && agora - C.gov.c >= O.botCompraH * HORA) {
+      const falta = this.govFalta(C), preco = falta.reduce((s, [, f]) => s + f * O.ouro, 0), L = this.liderNpc?.(CN);
+      if (this.pagarCofreNpc?.(E, L, preco)) { for (const [k, f] of falta) C.gov.m[k] = (C.gov.m[k] | 0) + f; C.gov.fim = agora + O.horas * HORA; if (E.log) this.logCla(E, `Material da Casa do Governador comprado`, -preco); this.avisarBases?.(); mudou = true; }
+    }
+    return mudou;
+  },
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {

@@ -184,7 +184,7 @@ export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 4,
 // a forja (Nv 4+) e os prédios da cidade; nenhum lote com área (o do líder só guarda o Baú do Clã)
 function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
   const G = CIDADE.governador, x0 = B.x, z0 = B.z;
-  casa(G.m, 0, 0, 0);
+  casa(B.cidade?.gov ? G.m + '_obra' : G.m, 0, 0, 0); // em obra: a meia parede (CIDADE.obraGov)
   // o Baú do Clã e a Mesa do Clã ficam no lugar (recolher foi desligado); B.bauSolto/B.mesaSolta de antes ainda valem
   const frente = { x: r2(x0 + G.bau[0]), z: r2(z0 + G.bau[1]), y: r2(chao(x0 + G.bau[0], z0 + G.bau[1])) }, bau = B.bauSolto ? null : frente;
   if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
@@ -522,11 +522,12 @@ export const Base = {
     const motivo = this.motivoLugarBase(j, x, z, raca, Object.values(this.basesCla)); if (motivo) return aviso(motivo);
     const B = { k, x, z, raca, n: c.n, dono: j.conta, nomeDono: j.nome, nv: c.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
     this.basesCla[k] = B;
+    if (CIDADE.semBase) this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (shared/cidade.js)
     this.distribuirLotes(B, c.m.map((m) => ({ id: m.id, nome: m.nome })));
     this.logCla(c, `Base fundada em ${x}, ${z}`);
     this.refazerBases();
     const lote = this.loteDaBase(B, 1, j.conta, j.nome);
-    aviso(`Base do clã ${c.n} fundada! ${nivelBase(B.nv).tem}. ` + (lote ? 'O lote 1 é seu: toque no martelo para construir.' : 'O lote 1 fica seu quando a casa antiga for devolvida.'));
+    aviso(CIDADE.semBase ? `Cidade do clã ${c.n} fundada! Entregue o material na obra da Casa do Governador (toque nela)` : `Base do clã ${c.n} fundada! ${nivelBase(B.nv).tem}. ` + (lote ? 'O lote 1 é seu: toque no martelo para construir.' : 'O lote 1 fica seu quando a casa antiga for devolvida.'));
     if (lote) { this.evento({ t: 'meuLote', para: j.id, lote: lote.def.id }); this.avisarLote(lote); }
     this.avisarBases();
     this.historia?.(j, 'base'); // missão "A base do clã" (André 2026-11-23)
@@ -1058,6 +1059,7 @@ export const Base = {
         const p = acharLugarBase(casa.x, casa.z, C.raca, Object.values(this.basesCla)); if (!p) continue;
         const nomeL = this.amigosIa?.find((x) => x.AMIGA.id === C.lider)?.AMIGA.nome || C.lider;
         B = this.basesCla[k] = { k, x: p.x, z: p.z, raca: C.raca, n: C.n, dono: 'npc:' + C.lider, nomeDono: nomeL, nv: E.nv || 1, taxa: Date.now(), c: Date.now(), donos: {} };
+        if (CIDADE.semBase) this.novaCidadeObra?.(B); // a Casa do Governador nasce em obra (o líder bot entrega do baú)
         mudou = true;
       }
       if (B.nv !== (E.nv || 1)) { B.nv = E.nv || 1; mudou = true; }

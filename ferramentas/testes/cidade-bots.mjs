@@ -11,7 +11,7 @@ const bases = CLAS_NPC.map((C) => ({ C, B: s.baseDoClaNpc(C), E: s.clasNpc[C.id]
 ok(bases.length >= 2, `clãs bot com base (${bases.length})`);
 const seg = bases.find((o) => zonaCidade(o.B.x, o.B.z) === 'segura'), risco = bases.find((o) => zonaCidade(o.B.x, o.B.z) !== 'segura');
 ok(seg && risco, `um na zona segura (${seg?.C.id} ${seg?.B.x},${seg?.B.z}) e um fora (${risco?.C.id})`);
-for (const o of [seg, risco]) { o.E.nv = 2; o.B.nv = 2; const Cd = s.cidadeDe(o.B); Cd.mor = 40; Cd.ale = 70; for (const k of CIDADE.comidas) Cd.arm[k] = 50; }
+for (const o of [seg, risco]) { o.E.nv = 2; o.B.nv = 2; const Cd = s.cidadeDe(o.B); delete Cd.gov; Cd.mor = 40; Cd.ale = 70; for (const k of CIDADE.comidas) Cd.arm[k] = 50; }
 const antes = { x: seg.B.x, z: seg.B.z }, lotesAntes = [...s.lotes.values()].filter((L) => L.def.baseK === seg.B.k).map((L) => [L.def.x0 - seg.B.x, L.def.z0 - seg.B.z]);
 const xr = risco.B.x, zr = risco.B.z;
 s.passoCidadesNpc();
