@@ -282,7 +282,7 @@ export function montarBase(B) {
     // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
     // duas cores: peça "_velho"). O sólido é o mesmo do prédio
     if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
-    if (velho(p) && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
+    if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
     if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);

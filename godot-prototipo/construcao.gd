@@ -7103,6 +7103,7 @@ func _montar_itens() -> void:
 		n.queue_free()
 	var L = lotes.get(meu)
 	var pc: Label = linha_abas.get_node("pecas")
+	pc.max_lines_visible = 2
 	pc.text = Idioma.frase(("Peças %d/%d" % [L.pecas.size(), max_pecas(L, D.lote)] if L else "") if aba != "fazenda" else "Arar → Plantar → Regar → Colher · Vigor %d · Água %d/%d" % [int(m.P.vigor()), agua_regador(), int(D.horta.get("agua", 20))])
 	var nome := ""
 	if na_area: # Fazenda na área de plantio: só as mudas de árvore
@@ -7129,6 +7130,12 @@ func _montar_itens() -> void:
 			pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
 		else:
 			pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
+			# pedido do povo (shared/cidade.js): o que o povo quer hoje, ou contente com o último atendido
+			if str(Ci.get("ped", "")) != "":
+				pc.text += "\n" + Idioma.frase("O povo pede: %s" % str(Ci.ped))
+			elif int(Ci.get("agrado", 0)) == 1:
+				pc.text += "\n" + Idioma.frase("O povo está contente")
+		pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
 		for k in (D.cidade.predios if aba == "cidade" else {}):
 			var T: Dictionary = D.cidade.predios[k]
 			var paga := true

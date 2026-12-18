@@ -4879,12 +4879,22 @@ export const CIDADE = {
     pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2, dias: 45 },
     celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90 },
     poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
+    // alegria (parte 5, proposta aprovada 17/12: "poço, praça, taverna, capela"); cada tipo conta uma vez só. Modelos de
+    // Aurora por enquanto (o irmão do André faz os da cidade em cidade_cla; trocar o m quando chegarem)
+    praca: { nome: 'Praça', m: 'aurora_fonte', alegria: 5, custo: { pedra: 30 }, obraH: 4, dias: 150 },
+    taverna: { nome: 'Taverna', m: 'aurora_pousada', alegria: 8, custo: { madeira: 40, pedra: 20 }, obraH: 8, era: 2, dias: 90 },
+    capela: { nome: 'Capela', m: 'aurora_templo', alegria: 10, custo: { madeira: 20, pedra: 60 }, obraH: 12, era: 3, dias: 150 },
   },
   // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
   // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
   // conserta %, os moradores consertam sozinhos porHora % por hora, pagando do armazém; consertar 100% custa custo x o
   // preço da obra. Ruína não abriga nem produz. O martelo (aba Cidade, Consertar) conserta na hora, pelo mesmo preço
   desgaste: { velho: 50, conserta: 60, porHora: 5, custo: 0.3 },
+  // pedidos do povo (proposta aprovada 17/12: "1 por dia... dão alegria"): o povo pede um prédio, comida guardada ou o
+  // conserto dos prédios velhos; atendido, +agrado de alegria por agradoH horas. Um pedido dura um dia; o próximo vem no
+  // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
+  pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
+  alegriaMax: 30,
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)

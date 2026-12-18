@@ -7376,6 +7376,46 @@
     "dias": 150,
     "w": 3.5,
     "d": 3
+   },
+   "praca": {
+    "nome": "Praça",
+    "m": "aurora_fonte",
+    "alegria": 5,
+    "custo": {
+     "pedra": 30
+    },
+    "obraH": 4,
+    "dias": 150,
+    "w": 5.2,
+    "d": 5.2
+   },
+   "taverna": {
+    "nome": "Taverna",
+    "m": "aurora_pousada",
+    "alegria": 8,
+    "custo": {
+     "madeira": 40,
+     "pedra": 20
+    },
+    "obraH": 8,
+    "era": 2,
+    "dias": 90,
+    "w": 8,
+    "d": 12
+   },
+   "capela": {
+    "nome": "Capela",
+    "m": "aurora_templo",
+    "alegria": 10,
+    "custo": {
+     "madeira": 20,
+     "pedra": 60
+    },
+    "obraH": 12,
+    "era": 3,
+    "dias": 150,
+    "w": 8,
+    "d": 12
    }
   },
   "raio": [
