@@ -4211,6 +4211,11 @@ func _rets_sem_cidade(B: Dictionary) -> Array:
 		out.append(Rect2(fc.x - 3.5, fc.y - 3.5, 7.0, 7.0))
 	return out
 
+# hora local (HH:MM) de um instante do servidor em ms (a obra da Casa do Governador: "fica pronta às 17:40")
+func _hora_local(ms: float) -> String:
+	var t := Time.get_datetime_dict_from_unix_time(int(ms / 1000.0) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+	return "%02d:%02d" % [int(t.hour), int(t.minute)]
+
 # material do que se pinta no chão (terreno marcado, borda): cor por vértice, sem luz, por cima da grama
 func _mat_chao(cor: Color) -> StandardMaterial3D:
 	var mt := StandardMaterial3D.new()
@@ -4814,6 +4819,12 @@ func _txt_conselheiro(k: String, Ci: Dictionary) -> String:
 func _mira_cidade(p: Vector3) -> void:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
+	if sel == "gov": # a obra da Casa do Governador: tocar entrega (o servidor tira da mochila e do Baú do Clã)
+		_mostrar_fantasma("")
+		var g = Ci.get("gov")
+		var fim := float(g.get("fim", 0)) if g is Dictionary else 1.0
+		alvo = {"ok": fim == 0.0, "motivo": "Entregar o material na obra da Casa do Governador" if fim == 0.0 else "Material todo entregue: a obra termina sozinha", "tipo": "cla", "dados": {"acao": "cidadeGov"}}
+		return
 	if sel == "consertar":
 		_mostrar_fantasma("")
 		var ac := _predio_na_mira(Ci, p)
@@ -7200,58 +7211,72 @@ func _montar_itens() -> void:
 		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var Ci: Dictionary = Bc.get("cid", {}) if Bc.get("cid") is Dictionary else {}
 		var arm: Dictionary = Ci.get("arm", {})
-		if Ci.is_empty():
-			pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
+		var gov = Ci.get("gov")
+		if gov is Dictionary and aba == "cidade": # a Casa do Governador em obra (André 2026-12-18): só entregar o material
+			if sel != "gov":
+				sel = "gov"
+			var partes := []
+			for r in gov.c:
+				partes.append("%s %d/%d" % [Idioma.frase(str(D.itens.get(r, {}).get("nome", r))).to_lower(), int(gov.m.get(r, 0)), int(gov.c[r])])
+			pc.text = Idioma.frase("Casa do Governador em obra") + " · " + " · ".join(PackedStringArray(partes))
+			if float(gov.get("fim", 0)) > 0.0:
+				pc.text += "\n" + Idioma.t("Fica pronta às %s") % _hora_local(float(gov.fim))
+			pc.max_lines_visible = 2
+			linha_itens.add_child(_slot("gov", "it_lenha", "", true, float(gov.get("fim", 0)) == 0.0, Color.WHITE, "Entregar"))
+			nome = "Entregar lenha e pedra na obra (da mochila e do Baú do Clã)" if float(gov.get("fim", 0)) == 0.0 else "Material todo entregue: a obra termina sozinha"
 		else:
-			pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
-			# pedido do povo (shared/cidade.js): o que o povo quer hoje, ou contente com o último atendido
-			if str(Ci.get("al", "")) != "": # o aviso dos conselheiros vem antes do pedido (comida acabando, prédio caindo); sem o nome, cabe na linha
-				var al_t := Idioma.frase(str(Ci.al))
-				al_t = al_t.substr(al_t.find(": ") + 2) if al_t.find(": ") >= 0 else al_t
-				pc.text += "\n" + al_t.left(1).to_upper() + al_t.substr(1)
-			elif str(Ci.get("ped", "")) != "":
-				pc.text += "\n" + Idioma.frase("O povo pede: %s" % str(Ci.ped))
-			elif int(Ci.get("agrado", 0)) == 1:
-				pc.text += "\n" + Idioma.frase("O povo está contente")
-		pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
-		# os conselheiros (parte 6) na frente: os que a Era já trouxe acesos, os outros apagados; tocar mostra o que ele faz
-		for kc2 in (D.cidade.get("conselheiros", {}) if aba == "cidade" else {}):
-			var Co: Dictionary = D.cidade.conselheiros[kc2]
-			linha_itens.add_child(_slot("cons:" + kc2, str(Co.icone), "", sel == "cons:" + kc2, not Ci.is_empty() and int(Co.era) <= int(Ci.get("era", 1)), Color.WHITE, str(Co.nome)))
-		if sel.begins_with("cons:"):
-			nome = _txt_conselheiro(sel.substr(5), Ci)
-		for k in (D.cidade.predios if aba == "cidade" else {}):
-			var T: Dictionary = D.cidade.predios[k]
-			var paga := true
-			for r in T.custo:
-				if float(arm.get(r, 0)) < float(T.custo[r]):
-					paga = false
-			var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1))
-			linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, paga and abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
-			if sel == "cid:" + k:
-				var faz := ""
-				if T.has("abriga"):
-					faz = "abriga %d" % int(T.abriga)
-				elif T.has("prod"):
-					faz = "+%d%% %s" % [int(float(T.prod.values()[0]) * 100), str(T.prod.keys()[0])]
-				elif T.has("armazem"):
-					faz = "armazém maior"
-				elif T.has("alegria"):
-					faz = "+%d alegria" % int(T.alegria)
-				nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
-		# aba Ruas: pintar o chão com terra, pedrinha e a borracha (arrastar o dedo no chão da cidade)
-		for t in ([1, 2, 0] if aba == "ruas" else []):
-			var kc := "chao:%d" % t
-			linha_itens.add_child(_slot(kc, ["cid_chao_apagar", "cid_chao_terra", "cid_chao_pedra"][t], "", sel == kc, not Ci.is_empty(), Color.WHITE, ["Apagar", "Terra", "Pedrinha"][t]))
-			if sel == kc:
-				nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
-		if aba == "cidade":
-			linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
-			linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
-		if sel == "consertar":
-			nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
-		if sel == "desmontar":
-			nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
+			if Ci.is_empty():
+				pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
+			else:
+				pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
+				# pedido do povo (shared/cidade.js): o que o povo quer hoje, ou contente com o último atendido
+				if str(Ci.get("al", "")) != "": # o aviso dos conselheiros vem antes do pedido (comida acabando, prédio caindo); sem o nome, cabe na linha
+					var al_t := Idioma.frase(str(Ci.al))
+					al_t = al_t.substr(al_t.find(": ") + 2) if al_t.find(": ") >= 0 else al_t
+					pc.text += "\n" + al_t.left(1).to_upper() + al_t.substr(1)
+				elif str(Ci.get("ped", "")) != "":
+					pc.text += "\n" + Idioma.frase("O povo pede: %s" % str(Ci.ped))
+				elif int(Ci.get("agrado", 0)) == 1:
+					pc.text += "\n" + Idioma.frase("O povo está contente")
+			pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
+			# os conselheiros (parte 6) na frente: os que a Era já trouxe acesos, os outros apagados; tocar mostra o que ele faz
+			for kc2 in (D.cidade.get("conselheiros", {}) if aba == "cidade" else {}):
+				var Co: Dictionary = D.cidade.conselheiros[kc2]
+				linha_itens.add_child(_slot("cons:" + kc2, str(Co.icone), "", sel == "cons:" + kc2, not Ci.is_empty() and int(Co.era) <= int(Ci.get("era", 1)), Color.WHITE, str(Co.nome)))
+			if sel.begins_with("cons:"):
+				nome = _txt_conselheiro(sel.substr(5), Ci)
+			for k in (D.cidade.predios if aba == "cidade" else {}):
+				var T: Dictionary = D.cidade.predios[k]
+				var paga := true
+				for r in T.custo:
+					if float(arm.get(r, 0)) < float(T.custo[r]):
+						paga = false
+				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1))
+				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, paga and abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+				if sel == "cid:" + k:
+					var faz := ""
+					if T.has("abriga"):
+						faz = "abriga %d" % int(T.abriga)
+					elif T.has("prod"):
+						faz = "+%d%% %s" % [int(float(T.prod.values()[0]) * 100), str(T.prod.keys()[0])]
+					elif T.has("armazem"):
+						faz = "armazém maior"
+					elif T.has("alegria"):
+						faz = "+%d alegria" % int(T.alegria)
+					nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
+			# aba Ruas: pintar o chão com terra, pedrinha e a borracha (arrastar o dedo no chão da cidade)
+			for t in ([1, 2, 0] if aba == "ruas" else []):
+				var kc := "chao:%d" % t
+				linha_itens.add_child(_slot(kc, ["cid_chao_apagar", "cid_chao_terra", "cid_chao_pedra"][t], "", sel == kc, not Ci.is_empty(), Color.WHITE, ["Apagar", "Terra", "Pedrinha"][t]))
+				if sel == kc:
+					nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
+			if aba == "cidade":
+				linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
+				linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+			if sel == "consertar":
+				nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
+			if sel == "desmontar":
+				nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
 	elif aba != "fazenda":
 		# o número é quantas dessa peça já estão criadas na mochila (prontas para colocar)
 		for k in D.construcoes:
