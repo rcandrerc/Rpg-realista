@@ -2,7 +2,7 @@
 // da outra raça, perto de outra base), o lote 1 do líder, os lotes dos recrutas, a taxa do cofre, a trava, o Baú do
 // Clã do salão, a forja (Nv 4) e as bases dos clãs bot.
 // Uso: node ferramentas/testes/base-cla.mjs
-import { Simulacao, MAPA_CLAREIRA, CLA, TOTENS, contar } from '../../shared/index.js';
+import { Simulacao, MAPA_CLAREIRA, CLA, CIDADE, TOTENS, contar } from '../../shared/index.js';
 import { motivoPeca, motivoHorta } from '../../shared/simulacao.js';
 const foraDoRet = (i, k, d) => i + 1 < d.x0 || i > d.x1 || k + 1 < d.z0 || k > d.z1;
 import { motivoBase, acharLugarBase, montarBase, territorioDe } from '../../shared/base.js';
@@ -69,7 +69,12 @@ ok(B.nv === 4 && B.donos[4]?.id === novo.id, 'recruta novo pega o lote 4 (o pró
 s.cla('A', { acao: 'dispensar', id: novo.id });
 ok(!B.donos[4], 'dispensado: o lote dele fica livre');
 
-// taxa: sai do cofre; sem ouro, trava o lote e o Baú do Clã
+// a taxa semanal acabou (plano da cidade, André 17/12): nada sai do cofre e nada trava
+c.cofre = 10000; B.taxa = Date.now() - 2.5 * CLA.semana;
+s.cobrarCla(a);
+ok(c.cofre === 10000 && !s.baseTravada(B) && s.claInfo(a).base.taxa === 0, 'sem taxa: o cofre fica como está e nada trava');
+// a regra antiga segue no código (CIDADE.semTaxa = false): sai do cofre; sem ouro, trava o lote e o Baú do Clã
+CIDADE.semTaxa = false;
 c.cofre = 10000; B.taxa = Date.now() - 2.5 * CLA.semana;
 s.cobrarCla(a);
 ok(s.semanasBase(B) === 0 && c.cofre === 10000 - 2 * CLA.base.niveis[4].taxa, 'a taxa de 2 semanas saiu do cofre');
@@ -91,6 +96,7 @@ ok(ev().some((e) => e.t === 'bau' && e.cla === 1 && e.cofre > 0), 'perto do baú
 { const c1 = a.prog.cla.cofre; s.bau('A', { acao: 'sacar', ouro: 5, cla: true }); ok(a.prog.cla.cofre === c1 - 5, 'perto do baú saca'); s.bau('A', { acao: 'depositar', ouro: 5, cla: true }); }
 s.bau('A', { acao: 'abrir', cla: true });
 ok(s.semanasBase(B) === 0 && ev().some((e) => e.t === 'bau' && e.cla === 1), 'depositou: pagou a taxa e o Baú do Clã do salão abre');
+CIDADE.semTaxa = true;
 ok(s.claInfo(a).base?.nv === 4 && s.claInfo(a).baseNiveis.length === 5, 'o painel mostra a base e a tabela dos níveis');
 
 // forja (Nv 4): serve de bigorna para o clã

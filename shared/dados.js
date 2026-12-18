@@ -4895,6 +4895,7 @@ export const CIDADE = {
   // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
   pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
   alegriaMax: 30,
+  semTaxa: true, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
   // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
   // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
   // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
@@ -4923,6 +4924,9 @@ export const CIDADE = {
 // claNv 1 em todos (André 2026-12-03: "desde o começo eu posso contratar qualquer um... só o que vai mudar é o preço"): os
 // três tiers abrem no clã Nv 1, para jogador e líder bot (regraRecrutar); era veterano no clã Nv 3 e elite no Nv 5.
 export const CLA = {
+  // salário dos soldados (plano da cidade aprovado pelo André em 17/12: "salário = fórmula de hoje x3, crescendo com o nível,
+  // vai para o bolso do soldado"): a semana do recruta (semanaDe em shared/cla.js) vezes isto, paga na bolsa dele
+  salarioX: 3,
   // vigor no modo livre (André 2026-11-26: "sempre reservam 80% do vigor deles para o clã. 20% eles gastam quando estão no
   // modo livre"): membro de clã (recruta de jogador ou de clã bot, membro fixo) sem ordem só gasta vigor acima disto (fração
   // do máximo). Ordem do líder (Farmar recurso, encomenda) usa tudo. retoma: sem o líder no jogo, quem caiu no Livre por
