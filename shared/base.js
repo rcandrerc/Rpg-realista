@@ -9,9 +9,9 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE } from './dados.js';
+import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
-import { lerCidade } from './cidade.js';
+import { lerCidade, retPredio } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -137,10 +137,11 @@ export function acharLugarBase(x0, z0, raca, outras, ate = 700, ok = null) {
 // o desenho da base no nível nv: as peças (modelos da vila, vilas.glb), os sólidos (como as casas das vilas), o Baú do
 // Clã (ponto), a forja (ponto) e os lotes abertos. Mesma conta no servidor e no app (vai pronta no evento 'bases').
 // as árvores nativas (mata) dentro da base (o centro no Nv 6 e os 6 lotes, com 1,5 m de folga): [id, x, z]
-export function arvoresDaBase(x, z) {
-  const P = B_(), rets = retangulosBase(x, z), l = [];
+// pr: os prédios da cidade (shared/cidade.js): a árvore embaixo de um prédio também sai
+export function arvoresDaBase(x, z, pr = []) {
+  const P = B_(), rets = [...retangulosBase(x, z), ...pr.map((p) => retPredio(x, z, p)).filter(Boolean)], l = [], longe = Math.max(P.pegada, ...CIDADE.raio) + 3;
   (MAPA_CLAREIRA.mata || []).forEach((t, i) => {
-    if (Math.abs(t.x - x) > P.pegada + 3 || Math.abs(t.z - z) > P.pegada + 3) return;
+    if (Math.abs(t.x - x) > longe || Math.abs(t.z - z) > longe) return;
     if (rets.some((R) => t.x > R.x0 - 1.5 && t.x < R.x1 + 1.5 && t.z > R.z0 - 1.5 && t.z < R.z1 + 1.5)) l.push(['m' + (t.n ?? i), t.x, t.z]);
   });
   return l;
@@ -274,6 +275,13 @@ export function montarBase(B) {
   }
   // os lotes abertos (1 a N.lotes): retângulo inteiro (o lote do jogo usa o mesmo); os fechados não aparecem
   const lotes = P.lugares.slice(0, N.lotes).map(([dx, dz], i) => ({ i: i + 1, x0: x0 + dx - P.lote / 2, z0: z0 + dz - P.lote / 2, x1: x0 + dx + P.lote / 2, z1: z0 + dz + P.lote / 2 }));
+  // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = caixotes e carga no lugar
+  for (const p of B.cidade?.pr || []) {
+    const T = CIDADE.predios[p.t]; if (!T) continue;
+    if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
+    const M = MODELOS_VILA[T.m]; if (!M) continue;
+    if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
+  }
   const torresFora = lugaresTorres(B.nv).filter(([lx, lz]) => semTorre(lx, lz)).map(([lx, lz]) => ({ ch: `t${lx},${lz}`, x: r2(x0 + lx), z: r2(z0 + lz) })); // lugares vazios: ali a torre desmontada pode voltar
   return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora, salao: { m: S.m, w: S.w, d: S.d, vao: S.vao, alto: S.alto, x: r2(x0 + sx), z: r2(z0 + sz), fora: B.salaoFora ? 1 : 0 } };
 }
@@ -312,7 +320,7 @@ export const Base = {
     const fora = this.arvoresFora ||= new Map();
     for (const [id, o] of fora) { if (o.no) this.coletaveis?.set(id, o.no); if (o.mata && this.mata) { if (!this.mata.has(o.k)) this.mata.set(o.k, []); this.mata.get(o.k).push(o.mata); } }
     fora.clear();
-    for (const B of Object.values(this.basesCla)) for (const [id, x, z] of (this.basesDesenho[B.k].arvores = arvoresDaBase(B.x, B.z))) {
+    for (const B of Object.values(this.basesCla)) for (const [id, x, z] of (this.basesDesenho[B.k].arvores = arvoresDaBase(B.x, B.z, B.cidade?.pr))) {
       const o = { no: this.coletaveis?.get(id) || null, k: Math.floor(x / 6) * 10007 + Math.floor(z / 6), mata: null };
       if (o.no) this.coletaveis.delete(id);
       const g = this.mata?.get(o.k), i = g ? g.findIndex((a) => a.x === x && a.z === z) : -1;
