@@ -4751,6 +4751,15 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 	for v in m.mundo.get("veios", []):
 		if R.grow(1.5).has_point(Vector2(float(v.x), float(v.z))):
 			return "Em cima de um veio de minério"
+	# água e chão torto (o mesmo de shared/cidade.js motivoPredio): antes o app mostrava verde e o servidor recusava
+	# (André 2026-12-18 19:52: "tô tentando pôr as casas no chão mas não consegue")
+	var alts: Array = []
+	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end, R.get_center()]:
+		if m.terreno.na_agua(q.x, q.y):
+			return "Aqui é água"
+		alts.append(m.terreno.altura_montanha(q.x, q.y))
+	if float(alts.max()) - float(alts.min()) > float(D.cidade.get("inclina", 1.5)):
+		return "O chão é torto demais aqui"
 	var arm: Dictionary = Ci.get("arm", {})
 	for r2 in T.custo:
 		if float(arm.get(r2, 0)) < float(T.custo[r2]):

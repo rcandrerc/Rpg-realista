@@ -7843,6 +7843,7 @@
    },
    "perto": 10
   },
+  "inclina": 1.5,
   "governador": {
    "velhas": [
     "torre_cla",
