@@ -4898,10 +4898,10 @@ export const CIDADE = {
   semTaxa: true,
   // a base antiga saiu (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
   // dentro"): no centro só a Casa do Governador, com o Baú do Clã na frente, a Mesa do Clã do lado e a forja (Nv 4+) à
-  // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. O líder (jogador) fica com um quintal atrás da casa
-  // (quintal: o lote 1, onde ficam os baús dele; lx0, lz0, lx1, lz1 a partir do centro). centro: o que a cidade não pode ocupar
+  // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
+  // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
   semBase: true,
-  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], quintal: [-5, -17.5, 5, -7.5], centro: [-14, -18, 14, 12.5] }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
+  governador: { velhas: ['torre_cla', 'cerca_cla', 'arco_cla', 'salao_cla'], m: 'cid_governador', bau: [0, 8.2], mesa: [-5.2, 10.6], forja: [-11.8, -1], centro: [-8, -7.5, 8, 12] }, // a taxa semanal da base acabou (plano da cidade, André 17/12): a cidade se paga com os moradores
   // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
   // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
   // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)

@@ -3997,7 +3997,7 @@ export class Simulacao {
       L.fornos = {};
       for (const [pid, f] of Object.entries(d.fornos && typeof d.fornos === 'object' ? d.fornos : {})) L.fornos[String(pid)] = fornoValido(f);
       if (d.amiga && typeof d.amiga === 'object') L.amiga = d.amiga; // Cecília: o progresso dela vai junto com o terreno
-      if (L.def.baseK) this.ajustarLoteBase?.(L); // a base antiga saiu (shared/base.js): lote de recruta some, o do líder vira quintal
+      if (L.def.baseK) this.ajustarLoteBase?.(L); // a base antiga saiu (shared/base.js): lote de recruta some, o do líder fica sem área (só o Baú do Clã)
     }
     this.refazerSolidosLotes();
   }

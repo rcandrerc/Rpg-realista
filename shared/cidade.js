@@ -5,7 +5,7 @@
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, naZonaInicial } from './dados.js';
-import { acharLugarBase, retangulosBase, retGovernador, territorioDe, nivelBase } from './base.js';
+import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA } from './vilas.js';
 import { alturaMontanha } from './relevo.js';
 import { terraEm } from './mundo.js';
@@ -261,7 +261,7 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
   const R = retPredio(B.x, B.z, { t, lx, lz, r }), raio = raioCidade(B);
   for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
   const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
-  if (CIDADE.semBase) { if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador'; }
+  if (CIDADE.semBase) { if (cruza(R, retGovernador(B.x, B.z))) return 'Em cima da Casa do Governador'; const F = retForjaCidade(B); if (F && cruza(R, F)) return 'Em cima da forja do clã'; }
   else {
     const hc = nivelBase(B.nv).centro / 2 + 1;
     if (cruza(R, { x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc })) return 'Em cima do centro do clã';

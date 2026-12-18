@@ -1,5 +1,6 @@
 // Limite de peças do lote e da área da base (André 2026-11-30, fase 4).
 // Uso: node ferramentas/testes/base-area-limite.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

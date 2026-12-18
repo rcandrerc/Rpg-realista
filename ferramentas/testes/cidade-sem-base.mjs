@@ -1,7 +1,8 @@
 // A base antiga sai (André 2026-12-18 09:34: "pode apagar tudo... só queria que mantivesse o baú do clã com as coisas
 // dentro"; 09:39: "faz desse jeito, pra ninguém perder nada"): no centro só a Casa do Governador, com o Baú do Clã na frente;
 // castelo, torre, cerca, muro e lotes dos recrutas somem; o que tinha nos baús e fornalhas dos lotes vai para o Baú do Clã;
-// o lote 1 do líder vira o quintal atrás da casa (os baús dele ficam, com o que tem dentro). Sem rede.
+// o lote 1 do líder fica sem área (André 2026-12-18 11:51: "não vai existir mais lote de ninguém"): só guarda o Baú do Clã;
+// os baús, as peças e o que tinha dentro vão para ele. Sem rede.
 // Uso: node ferramentas/testes/cidade-sem-base.mjs
 import { Simulacao, MAPA_CLAREIRA, CLA, CIDADE, contar } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
@@ -52,22 +53,20 @@ ok(!B.muro && !B.bauSolto && !Object.keys(B.donos).length, 'muro, baú solto e d
 ok(!s.lotes.has(L2.def.id), 'o lote do recruta saiu');
 ok(L1.bauCla[0]?.k === 'lenha' && L1.bauCla[0].n === 33, 'o Baú do Clã ficou com tudo dentro');
 ok(contar(L1.bauCla, 'couro') === 4 && contar(L1.bauCla, 'carvao') === 2, 'o baú e a fornalha do recruta foram para o Baú do Clã');
-ok(L1.def.x1 - L1.def.x0 === 10 && L1.def.z1 < B.z, 'o lote 1 do líder virou o quintal atrás da casa');
-ok(L1.pecas.length === 1 && L1.pecas[0].k === 'bau' && L1.baus.p91.it[0].n === 7, 'no quintal: só o baú pessoal, com o que tinha dentro');
-ok(L1.pecas[0].x >= L1.def.x0 && L1.pecas[0].x <= L1.def.x1 && L1.pecas[0].z >= L1.def.z0 && L1.pecas[0].z <= L1.def.z1, 'o baú ficou dentro do quintal');
+ok(L1.def.x1 === L1.def.x0 && L1.def.z1 === L1.def.z0 && !L1.pecas.length, 'o lote 1 do líder ficou sem área e sem peça');
+ok(contar(L1.bauCla, 'pedra') === 7 && contar(L1.bauCla, 'obra_bau') === 1 && contar(L1.bauCla, 'obra_parede') === 1, 'o baú pessoal (com o que tinha dentro) e a parede foram para o Baú do Clã');
+ok(!s.dadosBase(B).lotes.length && s.bauDoCla({ conta: a.conta })?.itens === L1.bauCla, 'o app não vê lote nenhum e o Baú do Clã continua');
+ok(!s.areaBase(L1), 'o líder não constrói peça dele no centro');
 if (Ln) ok(!s.lotes.has(Ln.def.id) && contar(En.bau || [], 'ferro') === bauNpc0 + 3, 'clã bot: o lote do líder saiu e o baú dele foi para o Baú do Clã');
 ok(!s.basesDesenho[Bn.k].lotes.length, 'clã bot: sem lote nenhum');
-ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)) && /Governador/.test(motivoPredio(B, 'casa', 0, -12)), 'a cidade não ocupa a casa nem o quintal');
+ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)) && /forja/.test(motivoPredio(B, 'casa', -12, -1)) && !/Governador|forja|lote/.test(motivoPredio(B, 'casa', 0, -14)), 'a cidade não ocupa a casa nem a forja; atrás da casa pode');
 // uma vez só: rodar de novo não mexe
 const n1 = L1.pecas.length; s.refazerBases();
-ok(L1.pecas.length === n1 && L1.def.x1 - L1.def.x0 === 10, 'rodar de novo não muda nada');
+ok(L1.pecas.length === n1 && contar(L1.bauCla, 'pedra') === 7, 'rodar de novo não muda nada');
 // recruta novo não ganha lote
 a.x = rec.x + 1; a.z = rec.z; s.cla('A', { acao: 'recrutar', tier: 'recruta' }); s.baseDoClaMudou(a);
 ok(!Object.keys(B.donos).length, 'recruta novo não ganha lote');
 // o save guarda que já limpou
 ok(s.basesCla[B.k].cidBase === 1, 'a base guarda que já foi limpa');
-// o Baú do Clã e a Mesa do Clã ainda saem do lugar (recolher e pôr no quintal), como antes
-B.mesaSolta = 1; B.bauSolto = 1; s.refazerBases();
-ok(!s.basesDesenho[B.k].mesa && !s.basesDesenho[B.k].bau && s.basesDesenho[B.k].frente, 'mesa e baú recolhidos saem do centro');
-delete B.mesaSolta; delete B.bauSolto; s.refazerBases();
-ok(s.basesDesenho[B.k].mesa && s.basesDesenho[B.k].bau, 'e voltam');
+// o Baú do Clã e a Mesa do Clã ficam no lugar (não dá mais para recolher)
+{ let av = ''; s.recolherBauBase(a, (t) => { av = t; }); ok(/Governador/.test(av) && s.basesDesenho[B.k].bau, 'o Baú do Clã não sai da frente da casa'); }
