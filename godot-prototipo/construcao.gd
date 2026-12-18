@@ -4154,6 +4154,15 @@ func _mostrar_borda(v: bool) -> void:
 		_borda_lote.material_override = _mat_chao(Color(1.0, 0.9, 0.55, 0.9))
 		_borda_lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_borda_lote)
+	# abas Cidade e Ruas (André 2026-12-18: "a área da cidade não tá sendo marcada"): o círculo verde da terra da cidade e,
+	# em vermelho, o que não pode (a Casa do Governador e a forja); nada do terreno
+	var Bc: Dictionary = m.base_cla.minha() if m.base_cla and (aba == "cidade" or aba == "ruas") else {}
+	if v and Bc.get("cid") is Dictionary and not Bc.cid.is_empty():
+		_borda_lote.visible = true
+		var imc: ImmediateMesh = _borda_lote.mesh
+		imc.clear_surfaces()
+		_pintar_terra_cidade(imc, Bc)
+		return
 	_borda_lote.visible = v and lotes.has(meu)
 	if _borda_lote.visible:
 		var im: ImmediateMesh = _borda_lote.mesh
@@ -4162,6 +4171,45 @@ func _mostrar_borda(v: bool) -> void:
 		var ra := _ret_area(lotes[meu].get("area"))
 		if not ra.is_empty():
 			_pintar_ret(im, ra, Color(1.0, 0.9, 0.55, 0.0), Color(1.0, 0.9, 0.55, 0.95))
+
+# a terra da cidade: anel verde no raio de agora (o servidor confere igual: shared/cidade.js motivoPredio) e os retângulos
+# vermelhos do que não pode (a Casa do Governador e a forja)
+func _pintar_terra_cidade(im: ImmediateMesh, B: Dictionary) -> void:
+	var c := Vector2(float(B.x), float(B.z))
+	var raio := float(B.cid.get("raio", 30))
+	var verde := Color(0.45, 1.0, 0.5, 0.95)
+	var y := func(x: float, z: float) -> float: return _alt_em(x, z)
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := maxi(48, int(raio * 2.0))
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var p := c + Vector2(cos(a0), sin(a0)) * raio
+		var q := c + Vector2(cos(a1), sin(a1)) * raio
+		var p2 := c + Vector2(cos(a0), sin(a0)) * (raio - 0.35)
+		var q2 := c + Vector2(cos(a1), sin(a1)) * (raio - 0.35)
+		var v := [Vector3(p.x, y.call(p.x, p.y) + 0.02, p.y), Vector3(q.x, y.call(q.x, q.y) + 0.02, q.y), Vector3(q2.x, y.call(q2.x, q2.y) + 0.02, q2.y), Vector3(p2.x, y.call(p2.x, p2.y) + 0.02, p2.y)]
+		for w in [v[0], v[1], v[2], v[0], v[2], v[3]]:
+			im.surface_set_color(verde)
+			im.surface_add_vertex(w)
+	im.surface_end()
+	for R in _rets_sem_cidade(B):
+		_pintar_ret(im, {"x0": R.position.x, "z0": R.position.y, "x1": R.end.x, "z1": R.end.y}, Color(1.0, 0.35, 0.3, 0.0), Color(1.0, 0.35, 0.3, 0.95))
+
+# onde a cidade não constrói no centro (o mesmo de shared/cidade.js motivoPredio): a Casa do Governador e a forja
+func _rets_sem_cidade(B: Dictionary) -> Array:
+	var out := []
+	var Gv: Dictionary = D.cidade.get("governador", {})
+	if not Gv.has("centro"):
+		return out
+	var c := Vector2(float(B.x), float(B.z))
+	var gc: Array = Gv.centro
+	out.append(Rect2(c.x + float(gc[0]), c.y + float(gc[1]), float(gc[2]) - float(gc[0]), float(gc[3]) - float(gc[1])))
+	var F = B.get("forja")
+	if F is Dictionary and F.has("fx"):
+		var fc := Vector2(float(F.fx), float(F.fz) + 1.4)
+		out.append(Rect2(fc.x - 3.5, fc.y - 3.5, 7.0, 7.0))
+	return out
 
 # material do que se pinta no chão (terreno marcado, borda): cor por vértice, sem luz, por cima da grama
 func _mat_chao(cor: Color) -> StandardMaterial3D:
@@ -4632,10 +4680,11 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 		if q.distance_to(c) > float(Ci.raio):
 			return "Fora da terra da cidade (%d m do centro)" % int(Ci.raio)
 	var Gv: Dictionary = D.cidade.get("governador", {})
-	if Gv.has("centro"): # a base antiga saiu (André 2026-12-18): no centro só a Casa do Governador e o quintal
-		var gc: Array = Gv.centro
-		if R.intersects(Rect2(c.x + float(gc[0]), c.y + float(gc[1]), float(gc[2]) - float(gc[0]), float(gc[3]) - float(gc[1]))):
-			return "Em cima da Casa do Governador"
+	if Gv.has("centro"): # a base antiga saiu (André 2026-12-18): no centro só a Casa do Governador e a forja
+		var rs := _rets_sem_cidade(B)
+		for i in rs.size():
+			if R.intersects(rs[i]):
+				return "Em cima da Casa do Governador" if i == 0 else "Em cima da forja do clã"
 	else:
 		var hc := float(B.get("centro", 14)) / 2.0 + 1.0
 		if R.intersects(Rect2(c.x - hc, c.y - hc, hc * 2.0, hc * 2.0)):
@@ -7029,6 +7078,8 @@ func _montar_fogao() -> void:
 # modo Desmontar e pôr de volta). Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
 func trocar_aba(k: String) -> void:
 	aba = k
+	if ativo:
+		_mostrar_borda(true) # Cidade/Ruas: a terra da cidade; as outras: o terreno
 	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao", "cidade": "cid:casa", "ruas": "chao:1"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
