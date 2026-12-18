@@ -222,7 +222,7 @@ export function horaCidade(C, era, zona) {
   if (tipos >= 3) alvo += A.variedade; else if (tipos <= 1) alvo += A.umTipo;
   if (frio) alvo += A.frio;
   if (!comeu) alvo += A.fome;
-  if (C.mor > Ef.abrigo) alvo += A.semTeto; // gente dormindo na rua
+  if (C.mor > Ef.abrigo) alvo += A.desabrigados; // gente dormindo na rua
   alvo += Ef.alegria;
   if (C.agrado > C.t) alvo += CIDADE.pedidos.agrado; // pedido do povo atendido
   alvo = Math.max(0, Math.min(100, alvo));
