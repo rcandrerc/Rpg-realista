@@ -4745,8 +4745,8 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 		for p in Lm.pecas:
 			if D.construcoes.has(p.k) and _cruza(R, ret_peca(p.k, p.x, p.z, p.r)):
 				return "Em cima da sua casa ou dos seus móveis"
-		for c in Lm.horta:
-			if _cruza(R, Rect2(Lm.horta[c].i, Lm.horta[c].j, 1, 1)):
+		for hc in Lm.horta:
+			if _cruza(R, Rect2(Lm.horta[hc].i, Lm.horta[hc].j, 1, 1)):
 				return "Em cima da sua horta"
 	for v in m.mundo.get("veios", []):
 		if R.grow(1.5).has_point(Vector2(float(v.x), float(v.z))):
