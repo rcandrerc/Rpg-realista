@@ -12,7 +12,7 @@
 //   log: [{ t, txt, v }] }. Membro: { id, nome, g, ap, jeito, gosto, tier, nv0, nv, desde, dev: ms (devendo desde) }.
 // O save de cada recruta (nível, bolsa, peças) fica na tabela mundo como o dos aventureiros ('npc:' + id).
 import { vaiJuntoNaGuerra, repartirOuroLider, pisoVigorOrdem, moralDoDiaLigada, diaBrasilia, moralDoDia, moralDoGrind, grindDoDia, grindQueSobra, timeComJogadorReal, moralBaixa, claRicoBot, tecidoGalaoBot, lenhaGalaoBot, regiaoDesistidaBot } from './regra-bot.js'; // REGRA ÚNICA dos bots (André 2026-12-02)
-import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla } from './dados.js';
+import { GUERRA, VEICULOS, CONTA_TESTE, TIME, FORNALHA, ARVORES_PLANTIO, PLANTIO, naBaseCla, VOLTA_VILA, LIDERES_CLA, CLA, ENCOMENDA, FERRAMENTAS_FAZENDA, PROFISSOES, VIGOR, COLETA, PLANTAS, HORTA, ITENS, LOJA, fasePlanta, defRecruta, nomeValido, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, LEILAO_BOT, vagasClaNpc, fixosNpc, almaDe, defRecrutaNpc, FICHA_RECRUTA, VILAS_MUNDO, LIA, sortearLuta, fichaLuta, fichaInfo, AMIGOS_VIRTUAIS, RIVAIS, RACAS, DROPS, NPC_VIDA, NIVEL_INIMIGO, AMIGOS, DESPENSA, BASES_FRIAS, MORAL, PESCA, CASA_OBRA, BAU_CLA, nivelBauCla, tamanhoBauCla, CARAVANA, TOTENS, precoLoja, vagasCla, CIDADE } from './dados.js';
 import { contextoDeAmigo, pecaDaCasa, mesmaPeca } from './amiga.js';
 import { profNivel, guardar, guardarQueCabe, moverQtd, profBonus, bonusTituloProf, xpProximo, xpDoInimigo, contar, tirar, organizar, progressoValido, liberarPaginas, calcularStatus, passivasDe } from './progresso.js';
 import { fundoAgua } from './transporte.js';
@@ -208,7 +208,7 @@ export function nivelTier(T, nv) { return T.nivel === 'igual' ? Math.max(1, nv |
 export const precoTier = (T, nvR) => T.preco + T.porNivel * nvR;
 // Salário semanal pelo NÍVEL do recruta, igual para recruta, veterano e elite (André 2026-12-01: "veterano é só um recruta que
 // já vem upado"): 22 + 3 por nível + 0,06 por nível ao quadrado (Nv 10 = 58, Nv 50 = 322, Nv 100 = 922). O tipo só muda o preço de contratar.
-export const semanaDe = (T, nvR) => Math.round(22 + 3 * nvR + 0.06 * nvR * nvR);
+export const semanaDe = (T, nvR) => Math.round((22 + 3 * nvR + 0.06 * nvR * nvR) * (CLA.salarioX || 1));
 const tierDe = (id) => CLA.tiers.find((T) => T.id === id) || CLA.tiers[0];
 // a semana do clã inteiro: a soma de cada um, +10% por recruta depois do 3º
 export function semanaCla(c) {
@@ -336,7 +336,7 @@ export const Cla = {
       dsp: this.despensaInfo(c.dsp, this.bauDoCla({ conta: j.conta })?.itens || null, 1 + c.m.length, Bs), // Despensa e lenha (DESPENSA)
       gu: this.guerraInfo?.(j, c.m.map((m) => vivos.get(m.id) || { nome: m.nome, prog: this.npcSalvos?.get(m.id)?.prog || null })) || null, // Patente de Guerra: aba Guerra (shared/patente.js)
       rec, log: c.log.slice(-10).reverse(), dep: CLA.deposito, clas: this.clasNpcInfo(j), base: this.baseInfo?.(j) || null, jantar: this.jantarResumo?.(j) || null,
-      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })) };
+      baseNiveis: CLA.base.mapa.map((bl, i) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })) };
   },
   // pedido do app: { acao: 'fundar' | 'recrutar' | 'dispensar' | 'depositar' | 'sacar' | 'ver' | 'funcao', nome, tier, id, ouro, fn }
   cla(id, m) {
@@ -1201,7 +1201,7 @@ export const Cla = {
       const fator = 1 + Math.max(0, c.m.length - CLA.extra.de) * CLA.extra.por;
       for (const m of c.m) {
         const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
-        if (c.cofre >= v) { c.cofre -= v; this.logCla(c, `Semana de ${m.nome}`, -v); if (m.dev) delete m.dev; }
+        if (c.cofre >= v) { c.cofre -= v; this.pagarSoldado(m.id, v); this.logCla(c, `Semana de ${m.nome}`, -v); if (m.dev) delete m.dev; }
         else if (!m.dev) { m.dev = agora; this.logCla(c, `${m.nome} sem pagamento`); }
       }
     }
@@ -1251,7 +1251,7 @@ export const Cla = {
     for (const m of c.m) {
       if (!m.dev) continue;
       const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator); if (c.cofre < v) continue;
-      c.cofre -= v; delete m.dev; this.logCla(c, `Semana atrasada de ${m.nome}`, -v);
+      c.cofre -= v; this.pagarSoldado(m.id, v); delete m.dev; this.logCla(c, `Semana atrasada de ${m.nome}`, -v);
     }
     // e a taxa da base atrasada (shared/base.js)
     const B = this.baseDe?.(j);
@@ -2116,6 +2116,13 @@ export const Cla = {
     if (entrar) { const o = [...this.jogadores.values()].find((x) => !x.bot), k = o?.id ?? this.paineis?.keys().next().value; if (k != null) ctx.amigaEntrar(k, false); } // sem jogador: o painel aberto ou o mundo sempre ligado (MUNDO_SEMPRE)
     return ctx;
   },
+  // o salário vai para a bolsa do soldado (plano da cidade, André 17/12): ele usa no conserto, na poção e para melhorar o
+  // equipamento, como o ouro que ele já ganha caçando. Fora do mundo (não acontece hoje: o recruta fica sempre no mundo), fica no cofre
+  pagarSoldado(id, v) {
+    const x = this.amigosIa?.find((o) => o.AMIGA.id === id && o.amiga); if (!x || !(v > 0)) return false;
+    x.amiga.prog.ouro = (x.amiga.prog.ouro | 0) + v; x.amiga.progSujo = true;
+    return true;
+  },
   liderNpc(C) { return this.amigosIa.find((x) => x.AMIGA.id === C.lider)?.amiga || null; },
   // ---------- cofre do clã bot (André 2026-12-01: "ele tem que sempre deixar o dinheiro para pagar as contas e mais 20%
   // dentro do baú do clã, sempre. Nunca pode baixar disso. Se baixar, eles não gastam nada até repor"; "separado, garantido
@@ -2240,12 +2247,12 @@ export const Cla = {
         const fator = 1 + Math.max(0, E.m.length - CLA.extra.de) * CLA.extra.por;
         for (const m of [...E.m].sort((a, b) => semanaDe(tierDe(a.tier), a.nv) - semanaDe(tierDe(b.tier), b.nv))) {
           const v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
-          if (this.pagarCofreNpc(E, L, v)) delete m.dev; else if (!m.dev) m.dev = E.sem - CLA.semana;
+          if (this.pagarCofreNpc(E, L, v)) { this.pagarSoldado(m.id, v); delete m.dev; } else if (!m.dev) m.dev = E.sem - CLA.semana;
         }
       }
       for (const m of [...E.m]) if (m.dev) { // devendo: paga assim que der; 7 dias sem pagamento, vai embora
         const fator = 1 + Math.max(0, E.m.length - CLA.extra.de) * CLA.extra.por, v = Math.round(semanaDe(tierDe(m.tier), m.nv) * fator);
-        if (this.pagarCofreNpc(E, L, v)) { delete m.dev; mudou = true; }
+        if (this.pagarCofreNpc(E, L, v)) { this.pagarSoldado(m.id, v); delete m.dev; mudou = true; }
         else if (agora - m.dev >= CLA.calote) { E.m.splice(E.m.indexOf(m), 1); this.tirarRecruta(m.id, null); mudou = true; }
       }
       if (this.encherCofreNpc(C, E, L)) mudou = true;
@@ -2665,7 +2672,7 @@ export const Cla = {
     return { n: C.n, cofre: E.cofre | 0, fundo: E.fundo | 0, fundoSobe, semana, prox: Math.max(0, (E.sem || 0) - agora), max: E.nv || 1, nv: E.nv || 1, sobe, perto: false,
       eu: { id: C.lider, nome: nomeL, nv: lp?.nivel | 0, ...(L ? st(L, L.prog) : {}), ...(L ? { x: Math.round(L.x), z: Math.round(L.z) } : {}), ...(() => { try { return L?.ia ? this.fzRecruta(L, {}) : {}; } catch { return {}; } })(), /* o que o líder está fazendo agora, a mesma linha dos recrutas (André 2026-12-02) */ /* onde o líder está: Ver no mapa e Ver na tela do clã (André 2026-12-02) */ ...(() => { try { return L && moralDoDiaLigada() ? this.moralInfo({ id: C.lider, fn: { k: 'livre' }, mo: moralDoDia(L, agora), md: diaBrasilia(agora) }, null, eM, L, L) : {}; } catch { return {}; } })() }, m: todos.map(linha), /* o líder também tem a moral do dia (André 2026-12-02) */ bauCla: bau, plantas: [], arvores: [], veic: { carrinho: 0, mercante: 0 },
       funcoes: CLA.funcoes, recursos: Object.entries(RECURSOS_CLA).map(([k, R]) => ({ k, nome: R.nome })), tiers: [], rec: {}, log: [], dep: CLA.deposito, clas: [], base: (() => { try { return this.baseInfoDe?.(this.baseDoClaNpc?.(C), nomeL) || null; } catch { return null; } })(), jantar: null,
-      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: N.taxa, tem: N.tem })), bot: 1 };
+      baseNiveis: CLA.base.mapa.map((bl) => CLA.base.niveis[bl]).map((N, i) => ({ nv: i + 1, centro: N.centro, lotes: N.lotes, raio: N.raio, taxa: CIDADE.semTaxa ? 0 : N.taxa, tem: N.tem })), bot: 1 };
   },
   // os clãs bot que o app mostra no painel (o inimigo e o aliado)
   clasNpcInfo(j) {

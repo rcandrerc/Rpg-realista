@@ -2877,7 +2877,7 @@ func _base_cla(C: Dictionary) -> Control:
 			vs.add_child(rotulo("Taxa atrasada: %d de ouro. Deposite no cofre: até pagar, não dá para construir nem abrir o Baú do Clã." % int(B.devendo), 13, Color(1.0, 0.6, 0.5)))
 		elif int(B.get("atraso", 0)) > 0:
 			vs.add_child(rotulo("Taxa da semana: %d de ouro (atrasada: deposite no cofre)" % int(B.taxa), 13, Color(1.0, 0.8, 0.5)))
-		else:
+		elif int(B.get("taxa", 0)) > 0: # taxa 0: acabou (a cidade do clã, André 2026-12-17)
 			vs.add_child(rotulo("Taxa: %d de ouro por semana, sai do cofre. Próxima em %s." % [int(B.taxa), _tempo_cla(int(B.get("prox", 0)))], 13, TEXTO))
 		var ls := []
 		for l in B.get("lotes", []):
@@ -2901,14 +2901,17 @@ func _base_cla(C: Dictionary) -> Control:
 		vs.add_child(rotulo("Torre, forja, salão, cerca e muro: menu Construir > aba Clã. Desmonte (vai para a mochila) e ponha de volta onde quiser, como uma bancada.", 12, APAGADO))
 	else:
 		vs.add_child(rotulo("Base do clã", 16, OURO_CLARO))
-		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta. Sem aluguel: a taxa sai do cofre toda semana.", 12, APAGADO))
+		vs.add_child(rotulo("Vá até o lugar e funde a base onde você está. No meio fica o salão com o Baú do Clã; em volta, o seu lote e um lote para cada recruta.", 12, APAGADO))
 		vs.add_child(rotulo("Não pode: a menos de 20 m de totem e de NPC de missão, 10 m de vila, masmorra, arena e cais, 6 m de rio, 3 m de estrada e 100 m de outra base; na água; em morro de mais de 20 m de desnível. O chão da base é nivelado e ganha uma estrada até a estrada mais perto. Nas terras do começo, só no território da sua raça (Ilha do Meio e Aurora são livres).", 11, APAGADO))
 		var bf := botao("Escolher o lugar da base", _escolher_base, 15, true)
 		bf.custom_minimum_size = Vector2(0, 44)
 		vs.add_child(bf)
 	var tab := []
 	for N in C.get("baseNiveis", []):
-		tab.append("Nv %d: centro %d m, %d lote%s, %d/semana, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", int(N.taxa), str(N.tem).to_lower()])
+		if int(N.taxa) > 0:
+			tab.append("Nv %d: centro %d m, %d lote%s, %d/semana, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", int(N.taxa), str(N.tem).to_lower()])
+		else:
+			tab.append("Nv %d: centro %d m, %d lote%s, %s" % [int(N.nv), int(N.centro), int(N.lotes), "s" if int(N.lotes) > 1 else "", str(N.tem).to_lower()])
 	if not tab.is_empty():
 		vs.add_child(rotulo("\n".join(PackedStringArray(tab)), 11, APAGADO))
 	return cs
