@@ -16,7 +16,7 @@ const ganhos = [];
 const por = (it) => ganhos.push(it);
 s.loreSorteada = () => ({ k: 'lore_shino' });
 s.loreDrop(j, por);
-assert.deepEqual(j.prog.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe'], 'a roupa inteira traz a parte de baixo e o calçado dela');
+assert.deepEqual(j.prog.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe', 'p_base_f_cima', 'p_shino_acessorio'], 'a roupa inteira traz a parte de baixo e o calçado dela (e o uniforme as peças separadas, LORE.trocaAlbum)');
 assert.equal(ganhos.length, 0, 'a primeira não vai para a mochila');
 s.loreDrop(j, por);
 assert.equal(ganhos[0]?.k, 'lore_shino', 'repetida vai para a mochila');
@@ -53,7 +53,7 @@ s.item('a', { acao: 'lore_usar', lugar: 'peito', id: null });
 assert.equal(j.aparencia.lore, 'p_e_pe');
 // gravar e ler de novo
 const p2 = progressoValido(JSON.parse(JSON.stringify({ ...j.prog, loreAlbum: [...j.prog.loreAlbum, 'nada', 'shino'], lore: { ...j.prog.lore, peito: 'vivi' } })));
-assert.deepEqual(p2.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe', 'p_e_pe', 'moletom', 'p_moletom_baixo', 'moletom__pe']);
+assert.deepEqual(p2.loreAlbum, ['shino', 'p_shino_baixo', 'shino__pe', 'p_base_f_cima', 'p_shino_acessorio', 'p_e_pe', 'moletom', 'p_moletom_baixo', 'moletom__pe']);
 assert.equal(p2.lore.pe, 'p_e_pe');
 assert.equal(p2.lore.peito, undefined, 'fora do álbum não fica escolhida');
 assert.equal(aparenciaValida({ lore: 'shino+nada' }).lore, null);
@@ -80,5 +80,18 @@ const L = new Leilao();
 const r = L.anunciar('c1', 'Moca', { k: 'lore_p_e_pe' }, 5000, 24);
 assert.equal(typeof r, 'object', 'repetida vai ao leilão: ' + r);
 assert.deepEqual(LORE.drop, { monstro: 0.01, dungeon: 0.2, boss: 0.3 });
+// André 2026-12-18: o Uniforme escolar inteiro saiu do álbum e do drop; quem tinha fica com as peças separadas e veste elas
+{
+  assert.ok(LORE.foraDoAlbum.includes('shino'));
+  const t = new Simulacao(MAPA_CLAREIRA);
+  t.adicionarJogador('b', 'Moca', 'ruiva', { aparencia: {} });
+  const jb = t.jogadores.get('b');
+  for (let k = 0; k < 500; k++) assert.notEqual(t.loreSorteada(jb).k, 'lore_shino', 'não cai mais');
+  const pv = progressoValido({ ...jb.prog, loreAlbum: ['shino'], lore: { peito: 'shino', baixo: 'p_shino_baixo' }, lorePartes: true });
+  for (const id of ['shino', 'p_base_f_cima', 'p_shino_baixo', 'p_shino_acessorio', 'shino__pe']) assert.ok(pv.loreAlbum.includes(id), id);
+  assert.deepEqual(pv.lore, { baixo: 'p_shino_baixo', peito: 'p_base_f_cima', acessorio: 'p_shino_acessorio' });
+  console.log('ok o uniforme escolar inteiro vira as peças separadas');
+}
+
 console.log('ok álbum de Lore');
 process.exit(0);
