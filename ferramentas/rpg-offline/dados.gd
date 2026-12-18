@@ -71,6 +71,11 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 18 de dezembro (17): modo obra com cara do Age of Embers", [
+		"Barra escura embaixo com abas (Escavar, Blocos, Casa, Móveis, Pontes, Estações, Enfeites) e cartões com a figura de cada item: toque no cartão e depois no chão.",
+		"Na linha de cima dos cartões aparece o item escolhido e o custo; à direita, o que você tem e o que fazer agora.",
+		"À direita, uma coluna pequena: Salvar, a altura com − e +, Girar peça, a câmera (↺ ↻ e De cima), Limpar e Sair.",
+	]],
 	["Novidades de 17 de dezembro (16): mexer no terreno com precisão", [
 		"Escavação com altura certa: escolha a altura final com ▲▼ (0 = onde ela pisa). Marcar de novo na mesma altura não sobe nem desce mais: corrigir uma ponta ficou fácil.",
 		"Antes de salvar você vê tudo: vermelho cava até ali, verde enche até ali, azul já está certo.",
