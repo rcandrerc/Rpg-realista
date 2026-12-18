@@ -4866,7 +4866,7 @@ export const CIDADE = {
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
-  raio: [0, 30, 36, 42, 46, 50],
+  raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   predios: {
     casa: { nome: 'Casa', m: 'casa_4x4', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
     casa_grande: { nome: 'Casa grande', m: 'casa_6x6', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
