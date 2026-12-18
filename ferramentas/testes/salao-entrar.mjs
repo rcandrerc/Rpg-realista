@@ -1,4 +1,5 @@
 // O salão da base é de entrar (André 2026-12-01): vão da frente sem porta, dentro livre. Uso: node ferramentas/testes/salao-entrar.mjs
+import './_base-antiga.mjs';
 import '../../shared/simulacao.js';
 import { montarBase, salaoDe, nvBase } from '../../shared/base.js';
 let falhou = 0;

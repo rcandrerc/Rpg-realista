@@ -2,6 +2,7 @@
 // sorteava um ponto da praça da Clareira para passear, atravessava o mapa e ficava lá brigando com o Dario). Quem mora
 // longe da praça passeia em volta da própria casa.
 // Uso: node ferramentas/testes/passeio-casa-longe.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC } from '../../shared/index.js';
 import './_tudo-aberto.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };

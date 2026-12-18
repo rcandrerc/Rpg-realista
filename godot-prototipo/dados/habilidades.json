@@ -7468,6 +7468,39 @@
     "faz": "Cuida da defesa da cidade"
    }
   },
+  "governador": {
+   "velhas": [
+    "torre_cla",
+    "cerca_cla",
+    "arco_cla",
+    "salao_cla"
+   ],
+   "m": "cid_governador",
+   "bau": [
+    0,
+    8.2
+   ],
+   "mesa": [
+    -5.2,
+    10.6
+   ],
+   "forja": [
+    -11.8,
+    -1
+   ],
+   "quintal": [
+    -5,
+    -17.5,
+    5,
+    -7.5
+   ],
+   "centro": [
+    -14,
+    -18,
+    14,
+    12.5
+   ]
+  },
   "eras": [
    "",
    "Acampamento",

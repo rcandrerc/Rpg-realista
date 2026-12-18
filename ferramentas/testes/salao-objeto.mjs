@@ -1,5 +1,6 @@
 // O salão (castelo no Nv 5 do clã) é um objeto como a bancada (André 2026-12-01): desmonta, vai para a mochila e põe onde quiser no centro.
 // Uso: node ferramentas/testes/salao-objeto.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

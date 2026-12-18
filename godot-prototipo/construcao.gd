@@ -4631,9 +4631,15 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end]:
 		if q.distance_to(c) > float(Ci.raio):
 			return "Fora da terra da cidade (%d m do centro)" % int(Ci.raio)
-	var hc := float(B.get("centro", 14)) / 2.0 + 1.0
-	if R.intersects(Rect2(c.x - hc, c.y - hc, hc * 2.0, hc * 2.0)):
-		return "Em cima do centro do clã"
+	var Gv: Dictionary = D.cidade.get("governador", {})
+	if Gv.has("centro"): # a base antiga saiu (André 2026-12-18): no centro só a Casa do Governador e o quintal
+		var gc: Array = Gv.centro
+		if R.intersects(Rect2(c.x + float(gc[0]), c.y + float(gc[1]), float(gc[2]) - float(gc[0]), float(gc[3]) - float(gc[1]))):
+			return "Em cima da Casa do Governador"
+	else:
+		var hc := float(B.get("centro", 14)) / 2.0 + 1.0
+		if R.intersects(Rect2(c.x - hc, c.y - hc, hc * 2.0, hc * 2.0)):
+			return "Em cima do centro do clã"
 	for L in B.get("lotes", []):
 		if R.intersects(Rect2(float(L[1]) - 0.5, float(L[2]) - 0.5, float(L[3]) - float(L[1]) + 1.0, float(L[4]) - float(L[2]) + 1.0)):
 			return "Em cima de um lote do clã"
@@ -7200,6 +7206,8 @@ func _montar_itens() -> void:
 		for k in D.construcoes:
 			var C: Dictionary = D.construcoes[k]
 			if str(C.get("aba", "moveis")) != aba or not no_andar(k):
+				continue
+			if k in D.cidade.get("governador", {}).get("velhas", []) and m.P.contar("obra_" + k) == 0: # a base virou cidade (André 2026-12-18): sem castelo, torre, cerca e muro
 				continue
 			var q: int = m.P.contar("obra_" + k)
 			linha_itens.add_child(_slot(k, "cs_" + k, str(q), sel == k, q > 0 or motivo_criar(k) == ""))

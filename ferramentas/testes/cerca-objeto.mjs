@@ -1,6 +1,7 @@
 // A cerca e o muro da base do clã são objetos como a bancada (André 2026-12-01): desmontar um pedaço vira item e deixa um vão;
 // o item fecha o vão.
 // Uso: node ferramentas/testes/cerca-objeto.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

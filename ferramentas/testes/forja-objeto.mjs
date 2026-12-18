@@ -1,5 +1,6 @@
 // A forja da base do clã é um objeto (André 2026-12-01): fornalha, bigorna e bancada num só; desmonta e põe onde quiser no centro.
 // Uso: node ferramentas/testes/forja-objeto.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

@@ -2,6 +2,7 @@
 // tempo todo, batendo na parede lá da casa deles... ou ficam parados, ou andando de verdade"). Roda um dia inteiro de
 // jogo e mede o tempo em que eles têm vontade de andar (entrada) mas não saem do lugar.
 // Uso: node ferramentas/testes/parede-amigos.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { pecaDaCasa, mesmaPeca } from '../../shared/amiga.js';
 import { guardar, contar } from '../../shared/progresso.js';

@@ -15,8 +15,8 @@ const Cd = s.cidadeDe(B); Cd.esp = { madeira: 1 }; // sem ponto livre: o bot nã
 for (const k of ['madeira', 'pedra']) Cd.arm[k] = 100;
 s.obraBotCidade = () => false; // primeiro o jogador; o bot no fim
 ok(/Fora da terra/.test(motivoPredio(B, 'casa', raioCidade(B) + 5, 0)), 'fora do raio: não');
-ok(/centro/.test(motivoPredio(B, 'casa', 0, 0)), 'em cima do centro: não');
-ok(/lote/.test(motivoPredio(B, 'casa', 26, 0)), 'em cima de lote: não');
+ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)), 'em cima da Casa do Governador: não');
+ok(!/lote/.test(motivoPredio(B, 'casa', 26, 0)), 'onde era o lote de recruta: pode (a base antiga saiu)');
 ok(/Era/.test(motivoPredio(B, 'casa_grande', 20, 0)), 'casa grande só na Aldeia');
 // acha um lugar livre
 let lugar = null;
@@ -36,7 +36,9 @@ ok(!Cd.pr[0].obra && efeitosPredios(Cd).abrigo === abrigo0 + 4, 'pronta: abriga 
 ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'pronta: a casa aparece no desenho da base');
 // sem material
 Cd.arm.madeira = 1; msg = '';
-ok(!s.porPredio(B, { t: 'casa', x: B.x - lugar[0], z: B.z - lugar[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
+let lugar2 = null;
+for (let d = 10; d <= raioCidade(B) && !lugar2; d++) for (let a = 0; a < 32 && !lugar2; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz)) lugar2 = [lx, lz]; }
+ok(!s.porPredio(B, { t: 'casa', x: B.x + lugar2[0], z: B.z + lugar2[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
 // derrubar devolve metade
 Cd.arm.madeira = 0; Cd.arm.pedra = 0;
 ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === 7.5 && Cd.arm.pedra === 2.5 && !Cd.pr.length, 'derrubar devolve metade');

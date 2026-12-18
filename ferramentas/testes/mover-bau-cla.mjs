@@ -3,6 +3,7 @@
 // arco: o resto sumia calado. Regra: o líder move o Baú do Clã CHEIO; o que tem dentro fica no baú (não vai para a mochila)
 // e ele põe de novo em qualquer lugar da base, quantas vezes quiser.
 // Uso: node ferramentas/testes/mover-bau-cla.mjs
+import './_base-antiga.mjs';
 import fs from 'node:fs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';

@@ -2,6 +2,7 @@
 // base mesmo, sem raio de segurança"): dentro do centro (nível de agora) e dos lotes abertos vale a regra do totem
 // (monstro não persegue nem bate, vida volta mais rápido); 1 m para fora do retângulo, não.
 // Uso: node ferramentas/testes/base-segura.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLA, TOTENS } from '../../shared/index.js';
 import { naAreaSegura, naBaseSegura, AREAS_SEGURAS_BASE } from '../../shared/dados.js';
 import { acharLugarBase } from '../../shared/base.js';

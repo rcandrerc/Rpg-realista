@@ -1,5 +1,6 @@
 // Vãos na cerca da base do clã (André 2026-11-30, fase 1 da base editável): o líder abre e fecha pedaços da paliçada.
 // Uso: node ferramentas/testes/cerca-vaos.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase, CERCA_VAOS_MAX } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

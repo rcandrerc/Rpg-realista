@@ -69,7 +69,7 @@ const distSeg = (x, z, [ax, az], [bx, bz]) => {
 };
 
 // os retângulos da base inteira (o centro no Nv 6 e os 6 lotes), a partir do centro
-export function retangulosBase(x, z) {
+export function retangulosBase(x, z) { // (a área de fundar e de chão nivelado fica a mesma com a cidade: CIDADE.semBase)
   const P = B_(), hc = P.niveis[P.niveis.length - 1].centro / 2, h = P.lote / 2;
   return [{ x0: x - hc, z0: z - hc, x1: x + hc, z1: z + hc, centro: true }, ...P.lugares.map(([dx, dz]) => ({ x0: x + dx - h, z0: z + dz - h, x1: x + dx + h, z1: z + dz + h }))];
 }
@@ -180,6 +180,44 @@ export function lugaresTorres(nvClan) {
 // o lugar do salão no centro (lx, lz a partir do centro da base): onde o líder pôs, o jeito antigo (salaoX) ou o fundo, no meio
 export const salaoPos = (B, h, S) => (Array.isArray(B.salaoP) ? B.salaoP : [lugaresSalao(B.nv).includes(B.salaoX | 0) ? (B.salaoX | 0) : 0, -h + 1 + S.d / 2]);
 export const forjaPos = (B, h) => (Array.isArray(B.forjaP) ? B.forjaP : [-h + 4, -h + 4]);
+// o centro da cidade (CIDADE.semBase, André 2026-12-18): a Casa do Governador, o Baú do Clã na frente, a Mesa do Clã do lado,
+// a forja (Nv 4+) e os prédios da cidade; o lote 1 do líder (jogador) é o quintal atrás da casa; clã bot não tem lote
+function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
+  const G = CIDADE.governador, x0 = B.x, z0 = B.z;
+  casa(G.m, 0, 0, 0);
+  // o Baú do Clã e a Mesa do Clã continuam podendo ser recolhidos e postos no quintal (B.bauSolto, B.mesaSolta), como antes
+  const frente = { x: r2(x0 + G.bau[0]), z: r2(z0 + G.bau[1]), y: r2(chao(x0 + G.bau[0], z0 + G.bau[1])) }, bau = B.bauSolto ? null : frente;
+  if (bau) caixa(bau.x, bau.z, 0, 0.65, 0.4, bau.y + 0.69);
+  const mesa = B.mesaSolta ? null : { x: r2(x0 + G.mesa[0]), z: r2(z0 + G.mesa[1]), ry: 0, y: baixo(G.mesa[0], G.mesa[1], 2.4) };
+  if (mesa) caixa(mesa.x, mesa.z, 0, 1.8, 0.55, mesa.y + 0.78);
+  let forja = null;
+  if (nv >= 4 && !B.forjaFora) {
+    const [fl, fz] = Array.isArray(B.forjaP) ? B.forjaP : G.forja, c = casa('forja', fl, fz, 0, 1.4);
+    forja = { x: r2(c.x - 1.6), z: r2(c.z + 0.3), fx: c.x, fz: r2(c.z - 1.4), bx: r2(c.x + 1.2), bz: r2(c.z + 0.5) };
+    caixa(forja.x, forja.z, 0, 0.45, 0.3, chao(forja.x, forja.z) + 0.8);
+    caixa(forja.fx, forja.fz, 0, 0.7, 0.6, chao(forja.fx, forja.fz) + 1.6);
+    caixa(forja.bx, forja.bz, 0, 1.0, 0.5, chao(forja.bx, forja.bz) + 0.89);
+  }
+  predios(B, casa, (m, lx, lz, ry) => { const M = MODELOS_VILA[m], r = M?.r || 0.5, y = baixo(lx, lz, r), c = { m, x: r2(x0 + lx), z: r2(z0 + lz), ry: r2(ry), y }; pecas.push(c); caixa(c.x, c.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), y + (M?.alto || 2.2)); return c; });
+  const q = G.quintal, lotes = B.k[0] === 'n' ? [] : [{ i: 1, x0: x0 + q[0], z0: z0 + q[1], x1: x0 + q[2], z1: z0 + q[3] }];
+  return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora: [], salao: { m: 'cid_governador', w: 0, d: 0, vao: 0, alto: 0, x: x0, z: z0, fora: 1 }, quintal: 1 };
+}
+// os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = a meia parede (ou caixotes)
+function predios(B, casa, enfeite) {
+  for (const p of B.cidade?.pr || []) {
+    const T = CIDADE.predios[p.t]; if (!T) continue;
+    if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
+    // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
+    // duas cores: peça "_velho"). O sólido é o mesmo do prédio
+    if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
+    if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
+    if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
+    const M = MODELOS_VILA[T.m]; if (!M) continue;
+    if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
+  }
+}
+// o retângulo da Casa do Governador (CIDADE.semBase): onde a cidade não constrói
+export const retGovernador = (x, z) => { const [a, b, c, d] = CIDADE.governador.centro; return { x0: x + a, z0: z + b, x1: x + c, z1: z + d, centro: true }; };
 export function montarBase(B) {
   const P = B_(), nv = nvBase(B.nv), N = P.niveis[nv], h = N.centro / 2, x0 = B.x, z0 = B.z;
   const pecas = [], sol = [];
@@ -204,6 +242,7 @@ export function montarBase(B) {
     if (solido) caixa(c.x, c.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), y + (M.alto || 2.2));
     return c;
   };
+  if (CIDADE.semBase) return montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h });
   // o salão de pedra de entrar (SALAO_BASE): paredes sólidas (fundo, lados e dois pedaços da frente) e o vão da frente livre
   // André 2026-12-01: o salão (o castelo no Nv 6) é um objeto como a bancada: desmonta (B.salaoFora, item obra_salao_cla) e põe onde quiser
   // dentro do centro (B.salaoP = [lx, lz]). salaoX é o jeito antigo (saltos de 2 m), só para quem já tinha salvo assim
@@ -275,18 +314,8 @@ export function montarBase(B) {
   }
   // os lotes abertos (1 a N.lotes): retângulo inteiro (o lote do jogo usa o mesmo); os fechados não aparecem
   const lotes = P.lugares.slice(0, N.lotes).map(([dx, dz], i) => ({ i: i + 1, x0: x0 + dx - P.lote / 2, z0: z0 + dz - P.lote / 2, x1: x0 + dx + P.lote / 2, z1: z0 + dz + P.lote / 2 }));
-  // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = caixotes e carga no lugar
-  for (const p of B.cidade?.pr || []) {
-    const T = CIDADE.predios[p.t]; if (!T) continue;
-    if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
-    // desgaste (shared/cidade.js): ruína = a meia parede da obra, escurecida; velho = o modelo escurecido (o app tem as
-    // duas cores: peça "_velho"). O sólido é o mesmo do prédio
-    if (ruina(p) && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_obra_velho'; continue; }
-    if (velho(p) && T.m.startsWith('cid_') && MODELOS_VILA[T.m]?.w) { casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2).m = T.m + '_velho'; continue; }
-    if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
-    const M = MODELOS_VILA[T.m]; if (!M) continue;
-    if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);
-  }
+  // os prédios da cidade (construção livre, shared/cidade.js)
+  predios(B, casa, enfeite);
   const torresFora = lugaresTorres(B.nv).filter(([lx, lz]) => semTorre(lx, lz)).map(([lx, lz]) => ({ ch: `t${lx},${lz}`, x: r2(x0 + lx), z: r2(z0 + lz) })); // lugares vazios: ali a torre desmontada pode voltar
   return { nv, centro: N.centro, raio: N.raio, pecas, sol, bau, frente, forja, lotes, mesa, torresFora, salao: { m: S.m, w: S.w, d: S.d, vao: S.vao, alto: S.alto, x: r2(x0 + sx), z: r2(z0 + sz), fora: B.salaoFora ? 1 : 0 } };
 }
@@ -298,13 +327,54 @@ export const Base = {
     for (const [k, b] of Object.entries(est && typeof est === 'object' ? est : {})) {
       if (!b || !/^[jn][\w:.-]{1,40}$/.test(k) || !Number.isFinite(+b.x) || !Number.isFinite(+b.z)) continue;
       this.basesCla[k] = { k, x: Math.round(+b.x), z: Math.round(+b.z), raca: RACAS[b.raca] ? b.raca : 'chama', n: String(b.n || '').slice(0, 24), dono: String(b.dono || ''), nomeDono: String(b.nomeDono || '').slice(0, 24),
-        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.arcos) && b.arcos.length ? { arcos: b.arcos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, ARCO_MURO.max).map(String) } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(b.salaoFora ? { salaoFora: 1 } : {}), ...(b.salaoMov && Number.isFinite(+b.salaoMov.x) && Number.isFinite(+b.salaoMov.z) && Array.isArray(b.salaoMov.ids) ? { salaoMov: { x: +b.salaoMov.x, z: +b.salaoMov.z, ids: b.salaoMov.ids.slice(0, 200).map(String) } } : {}), ...(Array.isArray(b.salaoP) && b.salaoP.length === 2 && b.salaoP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { salaoP: b.salaoP.map(Number) } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}), ...(b.cidade ? { cidade: lerCidade(b.cidade) } : {}) };
+        nv: Math.max(1, Math.min(CLA.max, b.nv | 0)), taxa: Number.isFinite(+b.taxa) ? +b.taxa : Date.now(), c: +b.c || Date.now(), donos: {}, ...(b.sorteou ? { sorteou: 1 } : {}), ...(b.bauSolto ? { bauSolto: 1 } : {}), ...(b.mesaSolta ? { mesaSolta: 1 } : {}), ...(b.muro ? { muro: 1 } : {}), ...(Array.isArray(b.arcos) && b.arcos.length ? { arcos: b.arcos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, ARCO_MURO.max).map(String) } : {}), ...(Number.isFinite(+b.salaoX) && (+b.salaoX | 0) !== 0 ? { salaoX: +b.salaoX | 0 } : {}), ...(Array.isArray(b.fora) && b.fora.length ? { fora: b.fora.filter((v) => /^t-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, 4).map(String) } : {}), ...(b.forjaFora ? { forjaFora: 1 } : {}), ...(b.salaoFora ? { salaoFora: 1 } : {}), ...(b.salaoMov && Number.isFinite(+b.salaoMov.x) && Number.isFinite(+b.salaoMov.z) && Array.isArray(b.salaoMov.ids) ? { salaoMov: { x: +b.salaoMov.x, z: +b.salaoMov.z, ids: b.salaoMov.ids.slice(0, 200).map(String) } } : {}), ...(Array.isArray(b.salaoP) && b.salaoP.length === 2 && b.salaoP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { salaoP: b.salaoP.map(Number) } : {}), ...(Array.isArray(b.forjaP) && b.forjaP.length === 2 && b.forjaP.every((v) => Number.isFinite(+v) && Math.abs(+v) < 60) ? { forjaP: b.forjaP.map(Number) } : {}), ...(Array.isArray(b.vaos) && b.vaos.length ? { vaos: b.vaos.filter((v) => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(String(v))).slice(0, CERCA_VAOS_MAX).map(String) } : {}), ...(b.mudou > 0 ? { mudou: b.mudou | 0, mudouEm: +b.mudouEm || 0 } : {}), ...(b.livres > 0 ? { livres: Math.min(20, b.livres | 0) } : {}), ...(b.missaoEm > 0 ? { missaoEm: +b.missaoEm } : {}), ...(b.missaoOk > 0 ? { missaoOk: +b.missaoOk } : {}), ...(b.cidade ? { cidade: lerCidade(b.cidade) } : {}), ...(b.cidBase ? { cidBase: 1 } : {}) };
       for (const [i, o] of Object.entries(b.donos && typeof b.donos === 'object' ? b.donos : {})) if (/^[2-9]$/.test(i) && o && typeof o.id === 'string') this.basesCla[k].donos[i] = { id: o.id.slice(0, 24), nome: String(o.nome || '').slice(0, 24) };
     }
     this.refazerBases();
     if (this.terreno) this.refazerSolidosLotes();
   },
   salvarBases() { if (this.aoBases) this.aoBases(this.basesCla); },
+  // a base antiga saiu (CIDADE.semBase, André 2026-12-18 09:34: "pode apagar tudo"): o castelo, a torre, a cerca, o muro e
+  // os lugares que o líder escolheu para eles somem; o Baú do Clã e a mesa voltam para a frente da Casa do Governador. Uma vez
+  limparBaseAntiga(B) {
+    if (B.cidBase) return false;
+    for (const k of ['salaoFora', 'salaoP', 'salaoX', 'salaoMov', 'fora', 'vaos', 'muro', 'arcos', 'bauSolto', 'mesaSolta', 'forjaP', 'forjaFora', 'sorteou']) delete B[k];
+    B.donos = {}; B.cidBase = 1;
+    return true;
+  },
+  // o lote da base depois da base antiga: o lote 1 do líder (jogador) vira o quintal atrás da Casa do Governador (só os baús
+  // ficam, com o que tem dentro, em fila no fundo; o resto sai); lote de recruta e de clã bot sai (a casa dele some). true = mudou
+  ajustarLoteBase(L) {
+    if (!CIDADE.semBase || !L?.def?.baseK) return false;
+    const B = this.basesCla?.[L.def.baseK]; if (!B) return false;
+    const l1 = this.basesDesenho?.[B.k]?.lotes?.find((o) => o.i === 1), i = +String(L.def.id).split('_').pop();
+    // André 2026-12-18 09:39: "pra ninguém perder nada": o que tem nos baús e nas fornalhas do lote que sai vai para o Baú do Clã
+    const levar = (destino, sem = null) => {
+      if (!destino) return;
+      const itens = [...(L.bau || []), ...Object.entries(L.baus || {}).filter(([pid]) => pid !== sem?.(pid)).flatMap(([, b]) => b?.it || []), ...Object.values(L.fornos || {}).flatMap((F) => [F?.comb, F?.ent, F?.sai])];
+      for (const o of itens) if (o?.k && o.n > 0 && !guardar(destino, { ...o })) destino.push({ ...o });
+    };
+    if (i !== 1 || !l1) {
+      const E = B.k[0] === 'n' ? this.clasNpc?.[B.k.slice(1)] : null, L1 = E ? null : this.lotes?.get('q' + B.k.slice(0, 20) + '_1');
+      if (E && !Array.isArray(E.bau)) E.bau = Array(CLA.bauCla).fill(null);
+      if (L1 && !Array.isArray(L1.bauCla)) L1.bauCla = Array(CLA.bauCla).fill(null);
+      const dest = E ? E.bau : L1?.bauCla;
+      if (dest) { levar(dest); if (L.bauCla?.some(Boolean)) for (const o of L.bauCla) if (o?.k && !guardar(dest, { ...o })) dest.push({ ...o }); }
+      if (L1) this.lotesMudados.add(L1.def.id); else if (E) this.salvarClasNpc?.();
+      this.soltarLoteBot(L); return true;
+    }
+    if (L.def.x0 === l1.x0 && L.def.z0 === l1.z0 && L.def.x1 === l1.x1 && L.def.z1 === l1.z1) return false;
+    const baus = L.pecas.filter((p) => p.k === 'bau');
+    if (!Array.isArray(L.bauCla)) L.bauCla = Array(CLA.bauCla).fill(null);
+    for (const o of Object.values(L.fornos || {}).flatMap((F) => [F?.comb, F?.ent, F?.sai])) if (o?.k && o.n > 0 && !guardar(L.bauCla, { ...o })) L.bauCla.push({ ...o }); // a fornalha sai: o que tinha dentro vai para o Baú do Clã
+    L.pecas = baus.map((p, n) => ({ ...p, x: r2(l1.x0 + 1 + (n % 6) * 1.6), z: r2(l1.z0 + 1 + Math.floor(n / 6) * 1.4), r: 0 }));
+    L.horta = {}; L.fornos = {};
+    Object.assign(L.def, { x0: l1.x0, z0: l1.z0, x1: l1.x1, z1: l1.z1 });
+    this.lotesMudados.add(L.def.id);
+    this.evento?.({ t: 'lote', lote: L.def.id, dono: null }); // o app tira do lugar velho e monta no novo
+    this.avisarLote?.(L);
+    return true;
+  },
   // as áreas (chão de verdade nos lotes), os sólidos e o desenho de cada base
   refazerBases() {
     this.basesCla ||= {};
@@ -312,6 +382,7 @@ export const Base = {
     AREAS_SEGURAS_BASE.length = 0;
     this.basesDesenho = {};
     this.refazerChaoBases();
+    if (CIDADE.semBase) for (const B of Object.values(this.basesCla)) this.limparBaseAntiga(B);
     for (const B of Object.values(this.basesCla)) {
       const D = montarBase(B);
       this.basesDesenho[B.k] = D;
@@ -321,6 +392,7 @@ export const Base = {
       AREAS_SEGURAS_BASE.push({ k: B.k, x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc }, ...D.lotes.map((L) => ({ k: B.k, x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 })));
     }
     this.solidosBase = Object.values(this.basesDesenho).flatMap((D) => D.sol);
+    if (CIDADE.semBase) { let m = false; for (const L of [...(this.lotes?.values() || [])]) if (L.def.baseK && this.ajustarLoteBase(L)) m = true; if (m && this.terreno) this.refazerSolidosLotes?.(); }
     // as árvores de dentro saem (coleta e batida); volta tudo antes, para refazer do zero
     const fora = this.arvoresFora ||= new Map();
     for (const [id, o] of fora) { if (o.no) this.coletaveis?.set(id, o.no); if (o.mata && this.mata) { if (!this.mata.has(o.k)) this.mata.set(o.k, []); this.mata.get(o.k).push(o.mata); } }
@@ -531,7 +603,7 @@ export const Base = {
   // primeira vez os que já estavam no clã são sorteados; depois, quem entra pega o próximo lote livre, na ordem.
   // membros: [{ id, nome }] na ordem em que entraram. Devolve true se mudou.
   distribuirLotes(B, membros) {
-    const N = nivelBase(B.nv), donos = B.donos ||= {}, ids = new Set(membros.map((o) => o.id));
+    const N = CIDADE.semBase ? { lotes: 1 } : nivelBase(B.nv), donos = B.donos ||= {}, ids = new Set(membros.map((o) => o.id));
     let mudou = false;
     for (const [i, o] of Object.entries(donos)) if (!ids.has(o.id) || +i > N.lotes) { delete donos[i]; this.soltarLoteBase?.(B, i); mudou = true; }
     const tem = new Set(Object.values(donos).map((o) => o.id));
@@ -643,6 +715,7 @@ export const Base = {
     this.avisarProg(j);
   },
   porTorre(j, x, z, aviso) {
+    if (CIDADE.semBase) return aviso('A base virou cidade: construa pela aba Cidade');
     if (contar(j.prog.mochila, 'obra_torre_cla') < 1) return aviso('Você não tem a torre na mochila: desmonte uma da base primeiro');
     const ok = this.mudarTorre(j, aviso, 'por', (l) => { let m = null, dm = 9; for (const o of l) { const d = Math.hypot(o.x - x, o.z - z); if (d < dm) { dm = d; m = o; } } return m; });
     if (!ok) return;
@@ -714,6 +787,7 @@ export const Base = {
     aviso('Salão do clã: voltou para a mochila (ponha de volta pelo menu Construir, aba Clã)');
   },
   porSalao(j, x, z, aviso) {
+    if (CIDADE.semBase) return aviso('A base virou cidade: construa pela aba Cidade');
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('Só o líder mexe no salão da base do clã');
     if (!B.salaoFora) return aviso('O salão já está na base: desmonte-o antes para mudar de lugar');
     if (contar(j.prog.mochila, 'obra_salao_cla') < 1) return aviso('Você não tem o salão na mochila');
@@ -801,6 +875,7 @@ export const Base = {
     this.avisarProg(j);
   },
   porCerca(j, x, z, aviso) {
+    if (CIDADE.semBase) return aviso('A base virou cidade: construa pela aba Cidade');
     if (contar(j.prog.mochila, 'obra_cerca_cla') < 1) return aviso('Você não tem pedaço de cerca na mochila: desmonte um da paliçada');
     if (!this.cercaBase(j, 'fechar', aviso, { x: Number(x), z: Number(z) })) return;
     tirar(j.prog.mochila, 'obra_cerca_cla', 1);
@@ -808,6 +883,7 @@ export const Base = {
   },
   // o Arco do Muro (ARCO_MURO): põe no pedaço de muro mais perto de (x, z); desmontar o arco devolve o item e o muro volta inteiro
   porArco(j, x, z, aviso) {
+    if (CIDADE.semBase) return aviso('A base virou cidade: construa pela aba Cidade');
     const B = this.baseDe(j), D = B && this.basesDesenho?.[B.k]; if (!B || !D) return aviso('O Arco do Muro vai no muro da base do seu clã');
     if (this.baseTravada?.(B)) return aviso('A taxa da base está atrasada: pague para mexer no muro');
     if (!B.muro) return aviso('O arco vai no muro de pedra: melhore a cerca para muro primeiro');

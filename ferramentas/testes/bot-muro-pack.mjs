@@ -2,6 +2,7 @@
 // conseguem para pegar os packs que eu pedi... esse muro"): com o carrinho fora, a mais de 30 m, o recruta ia pela rota das
 // estradas (uma volta enorme em torno da base, montado) e, com o pack nas costas, empacava no canto de dentro do muro.
 // Agora entra e sai pelo portão. Uso: node ferramentas/testes/bot-muro-pack.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_relogio-fixo.mjs';

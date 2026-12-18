@@ -2,6 +2,7 @@
 // devolve o item e fecha o muro. (2) "Móveis vão junto com o castelo": desmontar o salão e pôr em outro lugar leva os móveis
 // de dentro na mesma posição; pôr de volta no mesmo lugar também funciona.
 // Uso: node ferramentas/testes/arco-muro-salao-moveis.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase, MURO, ARCO_MURO } from '../../shared/base.js';
 import { RESTAURAR_BASE } from '../../shared/dados.js'; RESTAURAR_BASE.v = '2026-12-01'; // desligada no jogo (André 2026-12-03); o código continua testado

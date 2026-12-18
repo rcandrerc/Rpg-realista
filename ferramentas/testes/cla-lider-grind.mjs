@@ -3,6 +3,7 @@
 // sem ter com quê: descansavam o dia todo. Agora o líder guarda o ouro de CLAS_NPC_REGRAS.pocoesLider poções e tem
 // CLAS_NPC_ORDENS.horasDia de grind por dia (o aventureiro sem clã continua com os 30 min).
 // Uso: node ferramentas/testes/cla-lider-grind.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CLAS_NPC_REGRAS, CLAS_NPC_ORDENS, NPC_VIDA, LOJA, precoLoja } from '../../shared/index.js';
 import { naHoraDe } from '../../shared/amiga.js';
 import { MORAL } from '../../shared/dados.js';

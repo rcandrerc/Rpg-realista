@@ -2,6 +2,7 @@
 // frente do salão e no Nv 5 a pousada de 12 m engoliu eles): os móveis do líder na área da base que ficariam dentro das
 // paredes novas saem para a frente do salão novo (ou o lugar livre mais perto), com o que tem dentro. Nada some.
 // Uso: node ferramentas/testes/base-subir-nivel.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { naAreaBase, retPeca } from '../../shared/simulacao.js';
 import { acharLugarBase } from '../../shared/base.js';

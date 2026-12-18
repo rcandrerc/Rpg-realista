@@ -3,6 +3,7 @@
 // (centro do nível + lotes abertos) o Baú do Clã vale como mochila em qualquer lugar e o Criar vale longe da bigorna/bancada.
 // Fora da área, tudo como antes. Mesma regra para jogador e bot.
 // Uso: node ferramentas/testes/bau-cla-dentro-base.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { RECEITAS, CONSTRUCOES, ITENS } from '../../shared/dados.js';
 import { acharLugarBase } from '../../shared/base.js';
