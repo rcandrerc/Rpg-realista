@@ -4869,17 +4869,22 @@ export const CIDADE = {
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
-    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
-    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2, dias: 60 },
+    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2, dias: 75 },
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
-    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3 },
-    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
-    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
-    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
-    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2 },
-    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6 },
-    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2 },
+    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2, dias: 150 },
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 60 },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3, dias: 90 },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2, dias: 45 },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6, dias: 90 },
+    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2, dias: 150 },
   },
+  // desgaste (proposta aprovada 17/12: "cada prédio dura de 45 a 150 dias sem reparo, fica com cara de velho abaixo de
+  // 50% e vira ruína em 0%"): dias = quanto o prédio pronto dura sem conserto (madeira menos, pedra mais). Abaixo de
+  // conserta %, os moradores consertam sozinhos porHora % por hora, pagando do armazém; consertar 100% custa custo x o
+  // preço da obra. Ruína não abriga nem produz. O martelo (aba Cidade, Consertar) conserta na hora, pelo mesmo preço
+  desgaste: { velho: 50, conserta: 60, porHora: 5, custo: 0.3 },
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
