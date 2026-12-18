@@ -3845,7 +3845,7 @@ func _process_parte(dt: float) -> void:
 			terras = vh
 	# nas terras e sem terreno: botão Comprar terreno
 	m.hud.mostrar_botao("lote", meu == "" and dentro_das_terras(hp.x, hp.z, -2.0) and vivo and not livre)
-	var no_meu := meu != "" and lotes.has(meu) and dist_meu(hp.x, hp.z) <= float(D.lote.alcance)
+	var no_meu := meu != "" and lotes.has(meu) and (dist_meu(hp.x, hp.z) <= float(D.lote.alcance) or na_minha_cidade(hp.x, hp.z))
 	m.hud.mostrar_botao("construir", false) # André 2026-11-06: o martelo foi para o menu do topo (menu_topo.gd), aceso aqui
 	_pode_aqui = (no_meu or (m.plantio != null and m.plantio.area_perto(Vector2(hp.x, hp.z)))) and vivo and not comprando
 	# estação do terreno perto: um botão só (o André tirou o botão da forja da HUD; a forja do Tomás fica no Falar)
@@ -4060,7 +4060,7 @@ func abrir() -> void:
 		m.hud.aviso("Construir só funciona online (o terreno fica guardado no servidor)")
 		return
 	var hp0: Vector3 = m.heroi.position
-	var perto_lote: bool = meu != "" and lotes.has(meu) and dist_meu(hp0.x, hp0.z) <= float(D.lote.alcance)
+	var perto_lote: bool = meu != "" and lotes.has(meu) and (dist_meu(hp0.x, hp0.z) <= float(D.lote.alcance) or na_minha_cidade(hp0.x, hp0.z))
 	if not perto_lote and m.plantio and m.plantio.area_perto(Vector2(hp0.x, hp0.z)):
 		abrir_area(arvore)
 		return
@@ -4074,6 +4074,9 @@ func abrir() -> void:
 	ativo = true
 	giro = 0
 	andar = "terreo"
+	if dist_meu(hp0.x, hp0.z) > float(D.lote.alcance) and not (aba in ["cidade", "ruas"]):
+		aba = "cidade" # longe do Baú do Clã, na terra da cidade: abre direto nos prédios da cidade
+		sel = "cid:casa"
 	var hp: Vector3 = m.heroi.position
 	var ry: float = m.mov.ry
 	mira = hp + Vector3(sin(ry), 0, cos(ry)) * 2.0
@@ -4660,6 +4663,14 @@ func _atualizar_mira() -> void:
 func _cidade_minha() -> Dictionary:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	return B.cid if B.get("cid") is Dictionary else {}
+
+# o herói está dentro da terra da minha cidade? (André 2026-12-18: "é pra eu abrir em qualquer lugar dentro da minha
+# cidade"; o lote do líder virou um ponto no Baú do Clã e o martelo só acendia ali)
+func na_minha_cidade(x: float, z: float) -> bool:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	if not B.get("cid") is Dictionary or not B.cid.has("raio"):
+		return false
+	return Vector2(x - float(B.x), z - float(B.z)).length() <= float(B.cid.raio) + 2.0
 
 func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
 	var T: Dictionary = D.cidade.predios[k]
