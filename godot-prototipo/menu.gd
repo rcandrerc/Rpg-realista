@@ -2889,6 +2889,9 @@ func _chave_base(C: Dictionary) -> Array:
 		ch.append_array([int(B.nv), str(B.tem), int(B.centro), int(B.raio), _base_onde(B), int(B.get("trava", 0)), int(B.get("devendo", 0)), int(B.get("atraso", 0)),
 			int(B.get("taxa", 0)), _tempo_cla(int(B.get("prox", 0))), B.get("lotes", []), int(B.get("mudar", 0)), int(B.get("livres", 0)),
 			_tempo_cla(int(B.get("mudarEm", 0))) if int(B.get("mudarEm", 0)) > 0 else ""])
+		var ci = B.get("cidade")
+		if ci is Dictionary:
+			ch.append_array([ci.get("esp", {}), int(ci.get("pontos", 0)), float(ci.get("bonus", 0)), int(ci.get("era", 1))])
 	return ch
 
 func _base_cla(C: Dictionary) -> Control:
@@ -2933,6 +2936,8 @@ func _base_cla(C: Dictionary) -> Control:
 			bm.custom_minimum_size = Vector2(0, 42)
 			vs.add_child(bm)
 		# a base é editada pelo menu Construir, aba Clã (André 2026-12-01: "tudo como a bancada, sem botão"): torre, forja, salão, cerca e muro
+		if cidade and B.get("cidade") is Dictionary:
+			vs.add_child(_especializacao(B.cidade))
 		if cidade:
 			vs.add_child(rotulo("No centro fica a Casa do Governador. Construa a cidade em Construir > aba Cidade.", 12, APAGADO))
 		else:
@@ -2960,6 +2965,52 @@ func _base_cla(C: Dictionary) -> Control:
 	if not tab.is_empty():
 		vs.add_child(rotulo("\n".join(PackedStringArray(tab)), 11, APAGADO))
 	return cs
+
+# especialização da cidade (André 2026-12-17, aprovada 19:55): 5 ícones grandes com "+"; cada ponto +15% daquele
+# recurso (máximo 5). Os pontos vêm da Era; o servidor decide (shared/cidade.js especializarCidade, acao 'cidadeEsp').
+const ESP_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
+func _especializacao(ci: Dictionary) -> Control:
+	var Es: Dictionary = P_menu.dados.get("cidade", {}).get("especializacao", {})
+	var por := float(Es.get("porPonto", 0.15))
+	var mx := int(Es.get("max", 5))
+	var livres := int(ci.get("pontos", 0))
+	var esp: Dictionary = ci.get("esp", {})
+	var vs := VBoxContainer.new()
+	vs.add_theme_constant_override("separation", 2)
+	var tit := Idioma.frase("Especialização")
+	if livres > 0:
+		tit += " · " + Idioma.t("%d pontos para usar" if livres > 1 else "%d ponto para usar") % livres
+	if float(ci.get("bonus", 0)) > 0.0:
+		tit += " · " + Idioma.t("zona +%d%%") % int(round(float(ci.bonus) * 100.0))
+	vs.add_child(rotulo(tit, 14, OURO_CLARO if livres > 0 else TEXTO))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 6)
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	vs.add_child(fila)
+	for r in P_menu.dados.get("cidade", {}).get("recursos", ESP_ICONE.keys()):
+		var n := int(esp.get(r, 0))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 1)
+		var ic := TextureRect.new()
+		ic.texture = icone_tex(str(ESP_ICONE.get(r, "")))
+		ic.custom_minimum_size = Vector2(52, 52)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.modulate = tinta(ic.texture, Color.WHITE if n > 0 or livres > 0 else Color(0.55, 0.55, 0.55))
+		col.add_child(ic)
+		var t := rotulo(("+%d%%" % int(round(n * por * 100.0))) if n > 0 else Idioma.frase(str(r).capitalize()), 12, OURO_CLARO if n >= mx else (TEXTO if n > 0 else APAGADO))
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(t)
+		var mais := botao("+", func(): rede("cla", {"acao": "cidadeEsp", "r": r}), 16, livres > 0 and n < mx)
+		mais.disabled = livres <= 0 or n >= mx
+		mais.custom_minimum_size = Vector2(52, 34)
+		col.add_child(mais)
+		fila.add_child(col)
+	if not esp.is_empty(): # trocar todos os pontos: ouro do cofre e espera (o servidor confere os dias)
+		var bt := botao("Trocar os pontos (%d de ouro do cofre)" % int(Es.get("trocaOuro", 5000)), func(): rede("cla", {"acao": "cidadeEsp", "zerar": true}), 12)
+		bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vs.add_child(bt)
+	return vs
 
 # fila de símbolos que quebra a linha sozinha (materiais, estoque)
 func _fila_icones() -> HFlowContainer:
