@@ -107,7 +107,7 @@ export const Reputacao = {
     return CLAS_NPC.filter((C) => C.raca === REPUTACAO.raca).map((C) => {
       const m = this.multCla(C.id), R = this.repCom(j, C.id, agora), nv = nivelRep(R.r, m), prox = REPUTACAO.niveis[nv + 1];
       return { id: C.id, n: C.n, lider: C.lider, nvCla: this.clasNpc?.[C.id]?.nv || 1, r: R.r | 0, nivel: REPUTACAO.niveis[nv].n, i: nv, prox: prox ? Math.round(prox.min * m) : null,
-        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora), troca: this.esperaTrocaRep(j, agora),
+        semana: REPUTACAO.semana[nv] | 0, sobra: Math.floor(saldoSemana(R, m)), noTime: noTime.has(C.id), missao: this.missaoInfoRep(j, C.id, agora), troca: this.esperaTrocaRep(j, C.id, agora),
         deg: REPUTACAO.niveis.map((N, k) => [N.n, Math.round(N.min * m), REPUTACAO.semana[k] | 0]) }; // a escada da aba Clãs (André 2026-12-07): nome, pontos e o tempo de time por semana de cada nível
     });
   },
@@ -189,23 +189,23 @@ export const Reputacao = {
   // o que já fez hoje com cada clã: prog.repM = { dia, f: { cid: 'ok' | 'falhou' } }
   feitasHojeRep(j, agora = Date.now()) { const dia = diaBrasilia(agora), M = (j.prog.repM ||= { dia, f: {} }); if (M.dia !== dia) { M.dia = dia; M.f = {}; M.m = {}; M.s = {}; } return M; },
   // André 2026-12-17: "não fiz a missão de escolta... tenho a opção de fazer no dia seguinte ou apertar um botão Trocar e sortear
-  // outra, mas só a cada 24 h". Uma troca por jogador a cada 24 h (vale para qualquer clã); não vale com missão em andamento nem
+  // outra, mas só a cada 24 h". Uma troca por missão (clã) a cada 24 h; não vale com missão em andamento nem
   // depois de cumprida. Sorteia entre os outros tipos (o servidor decide); se a missão tinha falhado, a nova fica livre.
-  esperaTrocaRep(j, agora = Date.now()) { return Math.max(0, Math.ceil(((Number(j.prog?.repTroca) || 0) + 86400e3 - agora) / 1000)); },
+  esperaTrocaRep(j, cid, agora = Date.now()) { return Math.max(0, Math.ceil(((Number(j.prog?.repTroca?.[cid]) || 0) + 86400e3 - agora) / 1000)); }, // cada missão (clã) tem a sua espera de 24 h (André 2026-12-18)
   trocarMissaoRep(j, cid, agora = Date.now(), sorteio = Math.random) {
     const C = this.claRep(cid); if (!C || !j?.prog) return 'Esse clã não tem missão';
     if (C.raca !== REPUTACAO.raca || this.racaDe(j) !== C.raca) return 'Esse clã não tem missão para você';
     if (j.prog.repA) return 'Termine ou desista da missão em andamento antes de trocar';
     const Fh = this.feitasHojeRep(j, agora);
     if (Fh.f[cid] === 'ok') return `A missão de hoje de ${C.n} já foi cumprida`;
-    const falta = this.esperaTrocaRep(j, agora);
-    if (falta > 0) return `Você já trocou uma missão. Troca de novo em ${falta >= 3600 ? Math.ceil(falta / 3600) + ' h' : Math.ceil(falta / 60) + ' min'}`;
+    const falta = this.esperaTrocaRep(j, cid, agora);
+    if (falta > 0) return `Você já trocou a missão deste clã. Troca de novo em ${falta >= 3600 ? Math.ceil(falta / 3600) + ' h' : Math.ceil(falta / 60) + ' min'}`;
     const atual = this.missaoRep(j, cid, agora)?.tipo, S = (Fh.s ||= {}), antes = S[cid];
     const outros = REPUTACAO.tipos.filter((t) => { S[cid] = t; return this.missaoRep(j, cid, agora)?.tipo !== atual; });
     if (!outros.length) { if (antes) S[cid] = antes; else delete S[cid]; return 'Não há outra missão para sortear agora'; }
     S[cid] = outros[Math.min(outros.length - 1, Math.floor(sorteio() * outros.length))];
     delete Fh.f[cid]; if (Fh.m) delete Fh.m[cid];
-    j.prog.repTroca = agora; j.progSujo = true;
+    (j.prog.repTroca = typeof j.prog.repTroca === 'object' && j.prog.repTroca ? j.prog.repTroca : {})[cid] = agora; j.progSujo = true;
     this.evento({ t: 'aviso', para: j.id, texto: `Missão trocada: ${this.textoMissaoRep(this.missaoRep(j, cid, agora))}` });
     return '';
   },
