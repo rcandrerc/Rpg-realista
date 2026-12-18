@@ -68,8 +68,8 @@ export function custoConserto(p) {
 }
 // uma hora de desgaste e de conserto (os moradores consertam o mais gasto abaixo de CIDADE.desgaste.conserta, se o armazém
 // paga); devolve true se algum prédio mudou de cara (ficou velho, virou ruína ou voltou)
-export function desgasteHora(C) {
-  const G = CIDADE.desgaste, cara = (p) => (ruina(p) ? 2 : velho(p) ? 1 : 0);
+export function desgasteHora(C, era = 1) {
+  const G = CIDADE.desgaste, porHora = G.porHora * (temConselheiro(era, 'mestre') ? CIDADE.mestre.conserto : 1), cara = (p) => (ruina(p) ? 2 : velho(p) ? 1 : 0);
   let mudou = false;
   for (const p of C.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T || p.obra > 0 || !T.dias) continue;
@@ -81,7 +81,7 @@ export function desgasteHora(C) {
     const alvo = (C.pr || []).filter((p) => !(p.obra > 0) && vidaPredio(p) < G.conserta).sort((a, b) => vidaPredio(a) - vidaPredio(b))[0];
     const T = alvo && CIDADE.predios[alvo.t];
     if (T) {
-      const sobe = Math.min(G.porHora, 100 - vidaPredio(alvo)), gasto = Object.entries(T.custo).map(([k, n]) => [k, n * G.custo * sobe / 100]);
+      const sobe = Math.min(porHora, 100 - vidaPredio(alvo)), gasto = Object.entries(T.custo).map(([k, n]) => [k, n * G.custo * sobe / 100]);
       if (gasto.every(([k, q]) => (C.arm[k] || 0) >= q)) {
         const c0 = cara(alvo);
         for (const [k, q] of gasto) C.arm[k] = r2(C.arm[k] - q);
@@ -92,6 +92,27 @@ export function desgasteHora(C) {
   }
   for (const p of C.pr || []) if (p.v >= 100) delete p.v;
   return mudou;
+}
+// os conselheiros da Era era (CIDADE.conselheiros: cada Era traz um) e se a cidade já tem o conselheiro k
+export const conselheirosCidade = (era) => Object.keys(CIDADE.conselheiros).filter((k) => CIDADE.conselheiros[k].era <= era);
+export const temConselheiro = (era, k) => (CIDADE.conselheiros[k]?.era || 99) <= era;
+// o aviso mais urgente dos conselheiros ('' = tudo em ordem): o Intendente avisa a fome, a comida ou a lenha acabando
+// (antes de CIDADE.intendente.avisoDias); o Mestre de obras (da Aldeia em diante) avisa a ruína e o prédio caindo
+export function alertaCidade(C, era) {
+  const mor = C.mor | 0, nome = (p) => CIDADE.predios[p.t]?.nome || p.t;
+  if (mor > 0) {
+    if (C.fome > 0) return 'Intendente: o povo está com fome!';
+    const comida = CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0), dias = CIDADE.intendente.avisoDias;
+    const hc = (comida / (mor * CIDADE.comida)) * 24, hl = ((C.arm.lenha || 0) / (mor * CIDADE.lenha)) * 24;
+    if (hc < dias * 24) return `Intendente: a comida acaba em ${Math.max(1, Math.floor(hc))} h`;
+    if (hl < dias * 24) return `Intendente: a lenha acaba em ${Math.max(1, Math.floor(hl))} h`;
+  }
+  if (temConselheiro(era, 'mestre')) {
+    const ru = (C.pr || []).find(ruina); if (ru) return `Mestre de obras: ${nome(ru)} virou ruína`;
+    const cai = (C.pr || []).filter((p) => !(p.obra > 0) && vidaPredio(p) < CIDADE.mestre.caindo).sort((a, b) => vidaPredio(a) - vidaPredio(b))[0];
+    if (cai) return `Mestre de obras: ${nome(cai)} está caindo (${Math.round(vidaPredio(cai))}%)`;
+  }
+  return '';
 }
 // pedidos do povo: { k: 'predio' (t = tipo, n = quantos prontos), 'comida' (t = peixe/grao/carne, n guardados) ou
 // 'conserto' (nenhum prédio velho), ate = hora em que o povo desiste }
@@ -159,7 +180,7 @@ export function horaCidade(C, era, zona) {
   const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
   // a obra da vez anda uma hora (os moradores constroem; precisa de gente)
   if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; C.pronto = 1; } } }
-  if (desgasteHora(C)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
+  if (desgasteHora(C, era)) C.pronto = 1; // o prédio ficou velho, virou ruína ou foi consertado: o desenho da base muda
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
   const precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
@@ -288,11 +309,25 @@ export const Cidade = {
         if (pedidoHora(C, era, C.t)) C.pronto = 1; // o pedido mudou: o app mostra o novo
         this.firmezaCidade(B, C.t);
       }
+      this.alertarCidade(B, era);
       if (C.pronto) { delete C.pronto; this.avisarBases?.(); } // obra pronta: o desenho da base muda
       salvar = true;
     }
     if (this.passoCidadesNpc(agora)) salvar = true;
     if (salvar) this.salvarBases?.();
+  },
+  // o aviso novo dos conselheiros vai para o líder (se está no jogo) e para o registro do clã; o mesmo aviso não repete
+  alertarCidade(B, era) {
+    const txt = alertaCidade(B.cidade, era), chave = txt.replace(/\d+/g, '#'), A = (this._alertaCidade ||= new Map());
+    if (A.get(B.k) === chave) return; // as horas que faltam mudam, o aviso é o mesmo
+    const antes = A.get(B.k); A.set(B.k, chave);
+    if (antes !== undefined) B.cidade.pronto = 1; // o aviso mudou: o app mostra o novo
+    if (!txt) return;
+    for (const j of this.jogadores?.values?.() || []) {
+      if (j.bot || j.conta !== B.dono) continue;
+      this.evento?.({ t: 'aviso', para: j.id, texto: txt });
+      if (Array.isArray(j.prog?.cla?.log)) this.logCla(j.prog.cla, txt);
+    }
   },
   // o líder bot cuidando da cidade (parte do "cuidar do clã"; nenhuma regra nova para os outros bots): põe os pontos de
   // especialização no que tem em volta e, quando a cidade parou na Aldeia por estar na zona segura, muda para a zona de
@@ -457,7 +492,7 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
@@ -465,6 +500,6 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, falta: this.faltaEraCidade(B) || '' };
+      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '' };
   },
 };

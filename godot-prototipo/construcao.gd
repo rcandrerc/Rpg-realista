@@ -4744,6 +4744,18 @@ func _custo_conserto(k: String, vida: int) -> Dictionary:
 			c[r] = q
 	return c
 
+# o que o conselheiro k faz (D.cidade.conselheiros) e o aviso dele agora; o que ainda não chegou diz a Era em que chega
+func _txt_conselheiro(k: String, Ci: Dictionary) -> String:
+	var Co: Dictionary = D.cidade.get("conselheiros", {}).get(k, {})
+	if Co.is_empty():
+		return ""
+	if Ci.is_empty() or int(Co.get("era", 1)) > int(Ci.get("era", 1)):
+		return "%s: chega na Era %s" % [Co.nome, D.cidade.eras[int(Co.get("era", 1))]]
+	var al := str(Ci.get("al", ""))
+	if al.begins_with(str(Co.nome) + ":"):
+		return al
+	return "%s: %s" % [Co.nome, Co.faz]
+
 func _mira_cidade(p: Vector3) -> void:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
@@ -4799,6 +4811,11 @@ func _mira_cidade(p: Vector3) -> void:
 		var dentro: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
 		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
 		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(G, 0.3, G), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
+		return
+	if sel.begins_with("cons:"): # conselheiro escolhido: só mostra o que ele faz, não põe nada no chão
+		_mostrar_fantasma("")
+		_destaque_em(null)
+		alvo = {"ok": false, "motivo": _txt_conselheiro(sel.substr(5), Ci)}
 		return
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
@@ -7131,11 +7148,21 @@ func _montar_itens() -> void:
 		else:
 			pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
 			# pedido do povo (shared/cidade.js): o que o povo quer hoje, ou contente com o último atendido
-			if str(Ci.get("ped", "")) != "":
+			if str(Ci.get("al", "")) != "": # o aviso dos conselheiros vem antes do pedido (comida acabando, prédio caindo); sem o nome, cabe na linha
+				var al_t := Idioma.frase(str(Ci.al))
+				al_t = al_t.substr(al_t.find(": ") + 2) if al_t.find(": ") >= 0 else al_t
+				pc.text += "\n" + al_t.left(1).to_upper() + al_t.substr(1)
+			elif str(Ci.get("ped", "")) != "":
 				pc.text += "\n" + Idioma.frase("O povo pede: %s" % str(Ci.ped))
 			elif int(Ci.get("agrado", 0)) == 1:
 				pc.text += "\n" + Idioma.frase("O povo está contente")
 		pc.max_lines_visible = 3 # a 3ª linha: o pedido do povo
+		# os conselheiros (parte 6) na frente: os que a Era já trouxe acesos, os outros apagados; tocar mostra o que ele faz
+		for kc2 in (D.cidade.get("conselheiros", {}) if aba == "cidade" else {}):
+			var Co: Dictionary = D.cidade.conselheiros[kc2]
+			linha_itens.add_child(_slot("cons:" + kc2, str(Co.icone), "", sel == "cons:" + kc2, not Ci.is_empty() and int(Co.era) <= int(Ci.get("era", 1)), Color.WHITE, str(Co.nome)))
+		if sel.begins_with("cons:"):
+			nome = _txt_conselheiro(sel.substr(5), Ci)
 		for k in (D.cidade.predios if aba == "cidade" else {}):
 			var T: Dictionary = D.cidade.predios[k]
 			var paga := true
@@ -7215,7 +7242,7 @@ func _montar_itens() -> void:
 	b_criar.visible = cq != ""
 	b_criar.disabled = cq != "" and motivo_criar(cq) != ""
 	Menu.estilo_botao(b_criar, cq != "" and m.P.contar(item_criado(cq)) < 1)
-	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
+	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and not sel.begins_with("cons:") and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
 	for a in _botoes_andar:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
@@ -7226,7 +7253,7 @@ func _montar_itens() -> void:
 	var n_plano: int = plano.quantos() if plano else 0
 	if aba == "fazenda" and plano and plano.planeja(sel):
 		b_ok.text = "Marcar"
-	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) # só Salvar e Limpar
+	b_ok.visible = not (aba == "fazenda" and plano != null and plano.planeja(sel)) and not sel.begins_with("cons:") # conselheiro: só mostra o que faz # só Salvar e Limpar
 	if linha_girar:
 		linha_girar.visible = aba == "fazenda"
 		if not linha_girar.visible:

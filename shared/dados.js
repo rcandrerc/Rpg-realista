@@ -4895,6 +4895,18 @@ export const CIDADE = {
   // dia seguinte. alegriaMax: a soma dos prédios de alegria (cada tipo uma vez)
   pedidos: { agrado: 10, agradoH: 48, horas: 24, comidaDias: 3 },
   alegriaMax: 30,
+  // os conselheiros (parte 6, plano 17/12): moram no Paço, não lutam; cada Era traz um. O Intendente cuida da comida e da
+  // lenha (reparte os trabalhadores e avisa avisoDias antes de faltar); o Mestre de obras cuida dos prédios (conserto
+  // conserto x mais rápido e avisa o prédio caindo abaixo de caindo %); o Tesoureiro (comércio) e o Capitão (defesa)
+  // chegam agora e ganham as tarefas nas partes de comércio e de guardas
+  conselheiros: {
+    intendente: { nome: 'Intendente', era: 1, icone: 'pf_faz', faz: 'Cuida da comida e da lenha' },
+    mestre: { nome: 'Mestre de obras', era: 2, icone: 'pf_fer', faz: 'Cuida das obras e conserta mais rápido' },
+    tesoureiro: { nome: 'Tesoureiro', era: 3, icone: 'pf_mer', faz: 'Cuida do dinheiro e do comércio' },
+    capitao: { nome: 'Capitão', era: 4, icone: 'it_espada', faz: 'Cuida da defesa da cidade' },
+  },
+  intendente: { avisoDias: 1.5 },
+  mestre: { conserto: 1.25, caindo: 30 },
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
   // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
