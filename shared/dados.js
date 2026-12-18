@@ -4872,7 +4872,7 @@ export const CIDADE = {
   // tipos de comida no celeiro (variedade); o Intendente reparte a comida entre eles
   comidas: ['peixe', 'grao', 'carne'],
   recursos: ['comida', 'madeira', 'pedra', 'metal', 'tecido'],
-  alegria: { base: 50, guardada: 10, variedade: 10, umTipo: -10, frio: -20, fome: -30, passoH: 2, ruim: 40, foge: 20, boa: 70, prodRuim: -0.25, prodBoa: 0.1, fogeH: 6 },
+  alegria: { base: 50, guardada: 10, variedade: 10, umTipo: -10, frio: -20, fome: -30, semTeto: -15, passoH: 2, ruim: 40, foge: 20, boa: 70, prodRuim: -0.25, prodBoa: 0.1, fogeH: 6 },
   // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
   // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
   especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
@@ -4888,7 +4888,7 @@ export const CIDADE = {
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
-    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2, dias: 60 },
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 20 }, obraH: 2, dias: 60 },
     casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2, dias: 75 },
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
     casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3, dias: 120 },

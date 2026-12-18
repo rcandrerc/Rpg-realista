@@ -35,7 +35,7 @@ ok(CIDADE.predios.casa_pedra.dias > CIDADE.predios.casa.dias, 'a casa de pedra d
   desgasteHora(C);
   ok(vidaPredio(C.pr[0]) > 40 + G.porHora - 1, `os moradores consertam o mais gasto (${vidaPredio(C.pr[0])}%)`);
   ok(vidaPredio(C.pr[1]) < 55, 'o outro segue gastando');
-  ok(C.arm.madeira < m0 && C.arm.pedra < p0, `pagaram do armazém (madeira ${m0} -> ${C.arm.madeira}, pedra ${p0} -> ${C.arm.pedra})`);
+  ok(C.arm.madeira < m0 && C.arm.pedra <= p0, `pagaram do armazém (a casa de madeira só gasta madeira) (madeira ${m0} -> ${C.arm.madeira}, pedra ${p0} -> ${C.arm.pedra})`);
   // sem material não conserta
   const C2 = lerCidade({ mor: 10, arm: {}, pr: [{ t: 'casa', lx: 10, lz: 0, v: 40 }] });
   desgasteHora(C2);
@@ -48,7 +48,7 @@ ok(CIDADE.predios.casa_pedra.dias > CIDADE.predios.casa.dias, 'a casa de pedra d
 // custo do conserto
 {
   const c = custoConserto({ t: 'casa', v: 0 });
-  ok(c.madeira === Math.ceil(CIDADE.predios.casa.custo.madeira * G.custo) && c.pedra === Math.ceil(CIDADE.predios.casa.custo.pedra * G.custo), `consertar uma ruína custa ${JSON.stringify(c)}`);
+  ok(c.madeira === Math.ceil(CIDADE.predios.casa.custo.madeira * G.custo) && (c.pedra || 0) === Math.ceil((CIDADE.predios.casa.custo.pedra || 0) * G.custo), `consertar uma ruína custa ${JSON.stringify(c)}`);
   ok(!Object.keys(custoConserto({ t: 'casa' })).length, 'prédio novo: conserto de graça (nada a fazer)');
 }
 

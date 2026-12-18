@@ -58,6 +58,7 @@ ok(c.nv === 2 && /zona segura/.test(eventos()), 'o clã não sobe com a cidade n
 // muda para o PvP: aí falta gente e tempo
 B.x = 760; B.z = 100;
 ok(/moradores/.test(s.faltaEraCidade(B)), `no PvP falta gente: ${s.faltaEraCidade(B)}`);
+B.cidade.pr = Array.from({ length: 5 }, (_, i) => ({ t: 'casa_grande', lx: 14, lz: -20 + i * 9, r: 0, v: 100 })); // casas para os 40 (o povo vem das casas, André 2026-12-18)
 B.cidade.mor = 40; B.cidade.ale = 70; for (const k of CIDADE.comidas) B.cidade.arm[k] = 100; B.cidade.arm.lenha = 100;
 const t0 = Date.now(); B.cidade.t = t0; B.cidade.on = t0;
 s.passoCidades(t0 + 2 * H);
@@ -103,4 +104,17 @@ ok(B.cidade.mor === 40 && !s.faltaEraCidade(B, t0 + 5 * 24 * H + 2 * H), `5 dias
   Bv.cidade.t = t; Bv.cidade.on = t; s3.passoCidades(t + 72 * H);
   ok(Bv.nv === 4 && s3.cidadeInfo(Bv).era === 4 && s3.cidadeInfo(Bv).teto === CIDADE.eras[4].teto, 'não cai de Era');
   ok(/zona segura/.test(s3.faltaEraCidade(Bv)), 'só não sobe mais');
+}
+// cidade orgânica (André 2026-12-18: "tô com 120/120 habitantes sem casa nenhuma... se eu não cuidar bem dela, ela se
+// esbagaça"): sem casa, a Casa do Governador abriga só CIDADE.inicio; quem não tem teto vai embora (1 por hora) e a
+// alegria cai
+{
+  const Cm = B.cidade; Cm.pr = []; Cm.abrigo0 = 999; Cm.mor = 40; Cm.ale = 70; Cm.fome = 0;
+  for (const k of CIDADE.comidas) Cm.arm[k] = 100; Cm.arm.lenha = 100;
+  const Cl = (await import('../../shared/cidade.js')).lerCidade(Cm);
+  ok(Cl.abrigo0 === CIDADE.inicio, `sem casa: só ${CIDADE.inicio} cabem na Casa do Governador`);
+  B.cidade = Cl; const t1 = Date.now(); Cl.t = t1; Cl.on = t1;
+  s.passoCidades(t1 + 10 * H);
+  ok(Cl.mor === 30, `10 h sem teto: 10 foram embora (${Cl.mor})`);
+  ok(Cl.ale < 70, `gente na rua: a alegria cai (${Cl.ale})`);
 }

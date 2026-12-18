@@ -52,8 +52,10 @@ export function lerCidade(c) {
     visto.add(i + ',' + j); chao.push([i, j, t]);
   }
   const mor = num(c.mor, 0, 1000, CIDADE.inicio) | 0;
-  // abrigo0: quanta gente a cidade abriga sem casa nenhuma (a nova: CIDADE.inicio; a que já existia: o povo que tinha)
-  return { mor, abrigo0: num(c.abrigo0, 0, 1000, mor) | 0, pr, ...(chao.length ? { chao } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
+  // abrigo0: quanta gente a Casa do Governador abriga sem casa nenhuma (no máximo CIDADE.inicio). André 2026-12-18 ("tô com
+  // 120/120 habitantes sem casa nenhuma... é para ser uma cidade orgânica"): a cidade migrada abrigava todo o povo que
+  // tinha; agora o povo vem das casas, e quem não tem teto vai embora aos poucos (horaCidade)
+  return { mor, abrigo0: Math.min(CIDADE.inicio, num(c.abrigo0, 0, 1000, mor) | 0), pr, ...(chao.length ? { chao } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     ...(pedidoValido(c.ped) ? { ped: { k: c.ped.k, t: c.ped.t, n: num(c.ped.n, 0, 1e5) | 0, ate: num(c.ped.ate, 0, 9e15) } } : {}), agrado: num(c.agrado, 0, 9e15), pedProx: num(c.pedProx, 0, 9e15),
     ...(c.gov && typeof c.gov === 'object' ? { gov: { m: Object.fromEntries(Object.keys(CIDADE.obraGov.custo).map((k) => [k, num(c.gov.m?.[k], 0, CIDADE.obraGov.custo[k]) | 0])), fim: num(c.gov.fim, 0, 9e15), c: num(c.gov.c, 0, 9e15, Date.now()) } } : {}),
     cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
@@ -220,6 +222,7 @@ export function horaCidade(C, era, zona) {
   if (tipos >= 3) alvo += A.variedade; else if (tipos <= 1) alvo += A.umTipo;
   if (frio) alvo += A.frio;
   if (!comeu) alvo += A.fome;
+  if (C.mor > Ef.abrigo) alvo += A.semTeto; // gente dormindo na rua
   alvo += Ef.alegria;
   if (C.agrado > C.t) alvo += CIDADE.pedidos.agrado; // pedido do povo atendido
   alvo = Math.max(0, Math.min(100, alvo));
@@ -233,7 +236,7 @@ export function horaCidade(C, era, zona) {
     C.cresce += C.ale >= A.boa ? 2 / CIDADE.crescerH : 1 / CIDADE.crescerH;
     if (C.cresce >= 1) { C.cresce = 0; C.mor++; }
   } else C.cresce = 0;
-  if (Ef.ruinas && C.mor > Ef.abrigo && C.mor > 0) C.mor--; // casa em ruína: quem morava nela vai embora (um por hora)
+  if (C.mor > Ef.abrigo && C.mor > 0) C.mor--; // sem teto (casa em ruína, casa derrubada, povo migrado sem casa): um vai embora por hora
   if (C.mor > teto) C.mor = teto; // a Era caiu (não acontece hoje) ou o teto mudou
   return C.mor !== antes;
 }

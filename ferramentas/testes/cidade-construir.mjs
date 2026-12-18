@@ -24,7 +24,7 @@ for (let d = 10; d <= raioCidade(B) && !lugar; d++) for (let a = 0; a < 32 && !l
 ok(lugar, `achou lugar para uma casa (${lugar})`);
 let msg = ''; const av = (t) => { msg = t; };
 ok(s.porPredio(B, { t: 'casa', x: B.x + lugar[0], z: B.z + lugar[1], r: 0 }, av), `pôs a casa: ${msg}`);
-ok(Cd.arm.madeira === 85 && Cd.arm.pedra === 95, 'pagou do armazém');
+ok(Cd.arm.madeira === 100 - CIDADE.predios.casa.custo.madeira && Cd.arm.pedra === 100 - (CIDADE.predios.casa.custo.pedra || 0), 'pagou do armazém');
 ok(/outro prédio/.test(motivoPredio(B, 'casa', lugar[0] + 1, lugar[1])), 'em cima de outro prédio: não');
 ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m + '_obra' && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'em obra: o modelo da obra (andaime) no lugar');
 const abrigo0 = efeitosPredios(Cd).abrigo;
@@ -41,7 +41,7 @@ for (let d = 10; d <= raioCidade(B) && !lugar2; d++) for (let a = 0; a < 32 && !
 ok(!s.porPredio(B, { t: 'casa', x: B.x + lugar2[0], z: B.z + lugar2[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
 // derrubar devolve metade
 Cd.arm.madeira = 0; Cd.arm.pedra = 0;
-ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === 7.5 && Cd.arm.pedra === 2.5 && !Cd.pr.length, 'derrubar devolve metade');
+ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === CIDADE.predios.casa.custo.madeira / 2 && (Cd.arm.pedra || 0) === (CIDADE.predios.casa.custo.pedra || 0) / 2 && !Cd.pr.length, 'derrubar devolve metade');
 // casa de pedra (André 2026-12-18): o mesmo abrigo, mais pedra; desenha a casa de pedra
 Cd.arm.madeira = 50; Cd.arm.pedra = 50; msg = '';
 let lp = null;
