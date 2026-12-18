@@ -27,13 +27,16 @@ ok(k.amiga.prog.ouro !== ouro0, `Kira: pagou as sementes e recebeu os prêmios (
 
 // já caçou os 30 min do dia: mesmo assim sai para as diárias e a missão
 for (const x of bots) { const j = x.amiga; j.prog.nivel = Math.max(20, j.prog.nivel); j.prog.ouro = 2000; j.grind = { dia: '2026-11-21', seg: 1e9 }; }
-passo(5400); // a missão do dia (até 1 h) e as diárias
+// a missão do dia (até 1 h) e as diárias; conta os minutos de cada um no Livre (sem ordem do líder)
+const livreMin = new Map();
+for (let m = 0; m < 90; m++) { passo(60); for (const x of bots) if (x.modoLivreAmiga()) livreMin.set(x, (livreMin.get(x) || 0) + 1); }
 const c = por('cecilia'), d = por('dario');
 ok([c, d].some((x) => (x.amiga.prog.diarias?.n?.arvores || 0) >= 4), 'Cecília e Dario: plantam as árvores da diária mesmo com a caça do dia feita');
 // regra única (André 2026-12-02): missão e diária são do Livre; com ordem do líder (a Cecília é membro do clã do Dario) não
 for (const x of [c, d]) {
   const j = x.amiga;
-  if (!x.modoLivreAmiga()) { console.log(`   ${x.AMIGA.nome}: com ordem do líder, segue a ordem (missão só no Livre)`); continue; }
+  // a missão só anda no Livre: quem passou quase todo o tempo com ordem do líder (e ficou livre só no fim) não tem como ter feito
+  if ((livreMin.get(x) || 0) < 20) { console.log(`   ${x.AMIGA.nome}: com ordem do líder quase o tempo todo (${livreMin.get(x) || 0} min no Livre), segue a ordem (missão só no Livre)`); continue; }
   ok((j.missaoDia?.seg || 0) > 0 || j.prog.hist.ac, `${x.AMIGA.nome}: fez missão da história mesmo com a caça do dia feita`);
 }
 

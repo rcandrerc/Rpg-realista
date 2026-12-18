@@ -222,7 +222,7 @@ const habs = {
   // Vila dos Lotes: preço e regras do lote, peças que se constroem, plantas da horta (construcao.gd)
   lote: LOTE, construcoes: CONSTRUCOES, plantas: PLANTAS, horta: HORTA,
   // cidade do clã (André 2026-12-17): os prédios da construção livre, a terra da cidade por Era (construcao.gd aba Cidade)
-  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, chao: CIDADE.chao, eras: CIDADE.eras.map((E) => E?.nome || '') },
+  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.lw || MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.ld || MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, chao: CIDADE.chao, eras: CIDADE.eras.map((E) => E?.nome || '') },
   // casa do Quimera (2026-11-04): grade da casa, ferramentas da fazenda (enxada, regador) e o baú
   ferramentas: FERRAMENTAS_FAZENDA, casa: CASA, bau: BAU, organizar: ORGANIZAR, fornalha: FORNALHA, fogao: FOGAO, criarObra: CRIAR_OBRA,
   // penalidade de morte e durabilidade do equipamento (André 2026-11-05)

@@ -14,6 +14,7 @@ const LONGE := 330.0 # tira a vila
 const VE_CASA := 170.0
 const VE_ENFEITE := 60.0
 const ARQUIVO := "res://vilas3d/vilas.glb"
+const ARQUIVO_CIDADE := "res://vilas3d/predios_cidade.glb" # os prédios da cidade do clã (fontes cidade_cla; nós cid_*)
 # Aurora viva (André 2026-11-12, esboço aprovado): a cidade de pedra branca. As torres e os prédios grandes aparecem de
 # mais longe; o vidro das janelas e lanternas, os cristais e a água da fonte acendem depois da Vesper (mundo.json
 # vilasMundo[].cidade.acende, a mesma conta do servidor para a gente nova: nevoa.npc_apareceu). Praça e ruas de calçada
@@ -109,6 +110,8 @@ func _process_parte(dt: float) -> void:
 	if precisa and not _pedido:
 		_pedido = true
 		ResourceLoader.load_threaded_request(ARQUIVO)
+		if ResourceLoader.exists(ARQUIVO_CIDADE):
+			ResourceLoader.load_threaded_request(ARQUIVO_CIDADE)
 
 # bases dos clãs (base_cla.gd, André 2026-11-22): cada uma entra como mais uma vila (o id muda com o nível, então a
 # base que cresceu é montada de novo). As que sumiram ou mudaram saem da cena.
@@ -154,6 +157,8 @@ func _carregado() -> bool:
 	var st := ResourceLoader.load_threaded_get_status(ARQUIVO)
 	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return false
+	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
 	if st != ResourceLoader.THREAD_LOAD_LOADED:
 		push_warning("vilas: não carregou " + ARQUIVO)
 		vilas = []
@@ -180,6 +185,21 @@ func _carregado() -> bool:
 						mats_aurora[mt.resource_name].append(mt)
 	raiz.queue_free()
 	malhas["portao_madeira"] = [[_portao_madeira(), Transform3D.IDENTITY]]
+	# os prédios da cidade do clã (André 2026-12-18): cada nó do predios_cidade.glb vira a peça "cid_" + nome
+	if ResourceLoader.exists(ARQUIVO_CIDADE) and ResourceLoader.load_threaded_get_status(ARQUIVO_CIDADE) == ResourceLoader.THREAD_LOAD_LOADED:
+		var cc: PackedScene = ResourceLoader.load_threaded_get(ARQUIVO_CIDADE)
+		var rc: Node3D = cc.instantiate()
+		add_child(rc)
+		m.pintar(rc, false)
+		for modelo in rc.get_children():
+			var lc: Array = []
+			for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh != null:
+					lc.append([mi.mesh, modelo.global_transform.affine_inverse() * mi.global_transform])
+			if modelo is MeshInstance3D and modelo.mesh != null:
+				lc.append([modelo.mesh, Transform3D.IDENTITY])
+			malhas["cid_" + str(modelo.name)] = lc
+		rc.queue_free()
 	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
 	var fog = load("res://cenario3d/fogueira.glb")
 	if fog is PackedScene:

@@ -67,10 +67,12 @@ export function efeitosPredios(C) {
   E.alegria = Math.min(15, E.alegria);
   return E;
 }
+// o giro (0 a 3) que vira a porta (+z do modelo) para o centro da cidade (André 2026-12-18: "as portas estão contra")
+export const portaParaCentro = (lx, lz) => ((Math.round(Math.atan2(-lx, -lz) / (Math.PI / 2)) % 4) + 4) % 4;
 // o retângulo (x0, z0, x1, z1) do prédio p da cidade de centro (x, z); null se o tipo não existe
 export function retPredio(x, z, p) {
   const T = CIDADE.predios[p?.t], M = T && MODELOS_VILA[T.m]; if (!M) return null;
-  const w = M.w || 2 * (M.r || 1), d = M.d || 2 * (M.r || 1), vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
+  const w = M.lw || M.w || 2 * (M.r || 1), d = M.ld || M.d || 2 * (M.r || 1), vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
   return { x0: x + p.lx - hw, z0: z + p.lz - hd, x1: x + p.lx + hw, z1: z + p.lz + hd };
 }
 // uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
@@ -349,7 +351,7 @@ export const Cidade = {
     for (let d = 8; d <= raio; d += 2) {
       const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = Math.abs(lx) > Math.abs(lz) ? 1 : 0;
+        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = portaParaCentro(lx, lz);
         if (!motivoPredio(B, t, lx, lz, r)) return this.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r });
       }
     }

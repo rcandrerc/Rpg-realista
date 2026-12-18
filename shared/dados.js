@@ -4867,17 +4867,18 @@ export const CIDADE = {
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
   raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
+  // m: o modelo (André 2026-12-18: os prédios do fontes, cidade_cla/predios_cidade.glb; em obra = m + '_obra')
   predios: {
-    casa: { nome: 'Casa', m: 'casa_4x4', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
-    casa_grande: { nome: 'Casa grande', m: 'casa_6x6', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
+    casa: { nome: 'Casa de madeira', m: 'cid_casa_madeira', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
+    casa_grande: { nome: 'Casa grande de madeira', m: 'cid_casa_grande_madeira', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
     // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
-    casa_pedra: { nome: 'Casa de pedra', m: 'pedra_4x6', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3 },
-    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'pedra_6x6', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
-    lenhador: { nome: 'Lenhador', m: 'casa_4x6', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
-    pedreira: { nome: 'Pedreira', m: 'pedra_4x6', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
-    pescador: { nome: 'Pescador', m: 'banca_peixe', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2 },
-    celeiro: { nome: 'Celeiro', m: 'pedra_6x6', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6 },
-    poco: { nome: 'Poço', m: 'aurora_fonte', alegria: 5, custo: { pedra: 20 }, obraH: 2 },
+    casa_pedra: { nome: 'Casa de pedra', m: 'cid_casa_pedra', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'cid_casa_grande_pedra', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
+    lenhador: { nome: 'Lenhador', m: 'cid_lenhador', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
+    pedreira: { nome: 'Pedreira', m: 'cid_pedreira', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
+    pescador: { nome: 'Pescador', m: 'cid_pescador', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2 },
+    celeiro: { nome: 'Celeiro', m: 'cid_celeiro', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6 },
+    poco: { nome: 'Poço', m: 'cid_poco', alegria: 5, custo: { pedra: 20 }, obraH: 2 },
   },
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
   // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,

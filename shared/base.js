@@ -278,6 +278,7 @@ export function montarBase(B) {
   // os prédios da cidade (construção livre, shared/cidade.js): pronto = o modelo; em obra = caixotes e carga no lugar
   for (const p of B.cidade?.pr || []) {
     const T = CIDADE.predios[p.t]; if (!T) continue;
+    if (p.obra > 0 && MODELOS_VILA[T.m + '_obra']) { casa(T.m + '_obra', p.lx, p.lz, (p.r | 0) * Math.PI / 2); continue; } // em obra: meia parede e andaime (o modelo da obra)
     if (p.obra > 0) { enfeite('caixotes', p.lx - 0.8, p.lz, 0); enfeite('carga', p.lx + 1, p.lz + 0.4, 0.4); continue; }
     const M = MODELOS_VILA[T.m]; if (!M) continue;
     if (M.w) casa(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2); else enfeite(T.m, p.lx, p.lz, (p.r | 0) * Math.PI / 2);

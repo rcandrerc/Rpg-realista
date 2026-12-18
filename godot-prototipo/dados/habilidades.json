@@ -7255,20 +7255,20 @@
  "cidade": {
   "predios": {
    "casa": {
-    "nome": "Casa",
-    "m": "casa_4x4",
+    "nome": "Casa de madeira",
+    "m": "cid_casa_madeira",
     "abriga": 4,
     "custo": {
      "madeira": 15,
      "pedra": 5
     },
     "obraH": 2,
-    "w": 4,
-    "d": 4
+    "w": 5.5,
+    "d": 6.5
    },
    "casa_grande": {
-    "nome": "Casa grande",
-    "m": "casa_6x6",
+    "nome": "Casa grande de madeira",
+    "m": "cid_casa_grande_madeira",
     "abriga": 8,
     "custo": {
      "madeira": 30,
@@ -7276,24 +7276,24 @@
     },
     "obraH": 4,
     "era": 2,
-    "w": 6,
-    "d": 6
+    "w": 8,
+    "d": 7.5
    },
    "casa_pedra": {
     "nome": "Casa de pedra",
-    "m": "pedra_4x6",
+    "m": "cid_casa_pedra",
     "abriga": 4,
     "custo": {
      "madeira": 5,
      "pedra": 20
     },
     "obraH": 3,
-    "w": 4,
-    "d": 6
+    "w": 5.5,
+    "d": 8
    },
    "casa_grande_pedra": {
     "nome": "Casa grande de pedra",
-    "m": "pedra_6x6",
+    "m": "cid_casa_grande_pedra",
     "abriga": 8,
     "custo": {
      "madeira": 10,
@@ -7301,12 +7301,12 @@
     },
     "obraH": 5,
     "era": 2,
-    "w": 6,
-    "d": 6
+    "w": 7.5,
+    "d": 10.5
    },
    "lenhador": {
     "nome": "Lenhador",
-    "m": "casa_4x6",
+    "m": "cid_lenhador",
     "prod": {
      "madeira": 0.25
     },
@@ -7315,12 +7315,12 @@
      "pedra": 10
     },
     "obraH": 3,
-    "w": 4,
-    "d": 6
+    "w": 8,
+    "d": 8
    },
    "pedreira": {
     "nome": "Pedreira",
-    "m": "pedra_4x6",
+    "m": "cid_pedreira",
     "prod": {
      "pedra": 0.25
     },
@@ -7329,12 +7329,12 @@
      "pedra": 10
     },
     "obraH": 3,
-    "w": 4,
-    "d": 6
+    "w": 8.5,
+    "d": 6.5
    },
    "pescador": {
     "nome": "Pescador",
-    "m": "banca_peixe",
+    "m": "cid_pescador",
     "prod": {
      "comida": 0.25
     },
@@ -7342,31 +7342,31 @@
      "madeira": 15
     },
     "obraH": 2,
-    "w": 2.2,
-    "d": 2.2
+    "w": 9,
+    "d": 6.5
    },
    "celeiro": {
     "nome": "Celeiro",
-    "m": "pedra_6x6",
+    "m": "cid_celeiro",
     "armazem": 1,
     "custo": {
      "madeira": 30,
      "pedra": 30
     },
     "obraH": 6,
-    "w": 6,
-    "d": 6
+    "w": 9.5,
+    "d": 15
    },
    "poco": {
     "nome": "Poço",
-    "m": "aurora_fonte",
+    "m": "cid_poco",
     "alegria": 5,
     "custo": {
      "pedra": 20
     },
     "obraH": 2,
-    "w": 5.2,
-    "d": 5.2
+    "w": 3.5,
+    "d": 3
    }
   },
   "raio": [
