@@ -40,9 +40,18 @@ export function lerCidade(c) {
     if (!o || !CIDADE.predios[o.t] || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
     pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}) });
   }
+  // o chão pintado: [i, j, t] (quadrado de CIDADE.chao.grade m em volta do centro, t 1 terra / 2 pedrinha), sem repetir
+  const chao = [], visto = new Set();
+  for (const o of Array.isArray(c.chao) ? c.chao : []) {
+    if (chao.length >= CIDADE.chao.max) break;
+    if (!Array.isArray(o)) continue;
+    const i = Math.round(+o[0]), j = Math.round(+o[1]), t = o[2] | 0;
+    if (!Number.isFinite(i) || !Number.isFinite(j) || Math.abs(i) > 40 || Math.abs(j) > 40 || !(t >= 1 && t < CIDADE.chao.tipos.length) || visto.has(i + ',' + j)) continue;
+    visto.add(i + ',' + j); chao.push([i, j, t]);
+  }
   const mor = num(c.mor, 0, 1000, CIDADE.inicio) | 0;
   // abrigo0: quanta gente a cidade abriga sem casa nenhuma (a nova: CIDADE.inicio; a que já existia: o povo que tinha)
-  return { mor, abrigo0: num(c.abrigo0, 0, 1000, mor) | 0, pr, ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
+  return { mor, abrigo0: num(c.abrigo0, 0, 1000, mor) | 0, pr, ...(chao.length ? { chao } : {}), ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
 }
 
@@ -299,6 +308,29 @@ export const Cidade = {
     aviso(`${T.nome} derrubado: metade do material voltou ao armazém`);
     return true;
   },
+  // pintar o chão (acao 'cidadeChao' { t, c: [[i, j], ...] }): t 1 terra, 2 pedrinha, 0 apaga. De graça, só dentro da terra da cidade
+  pintarChaoCidade(B, m, aviso = () => {}) {
+    const C = this.cidadeDe(B), G = CIDADE.chao; if (!C || !Array.isArray(m?.c)) return false;
+    const t = m.t | 0; if (t < 0 || t >= G.tipos.length) return false;
+    const raio = raioCidade(B), mapa = new Map((C.chao || []).map((o) => [o[0] + ',' + o[1], o]));
+    let fora = 0, mudou = 0;
+    for (const q of m.c.slice(0, G.porVez)) {
+      if (!Array.isArray(q)) continue;
+      const i = Math.round(+q[0]), j = Math.round(+q[1]); if (!Number.isFinite(i) || !Number.isFinite(j)) continue;
+      if (Math.hypot(i * G.grade, j * G.grade) > raio) { fora++; continue; }
+      const k = i + ',' + j;
+      if (!t) { if (mapa.delete(k)) mudou++; continue; }
+      if (mapa.get(k)?.[2] === t) continue;
+      if (!mapa.has(k) && mapa.size >= G.max) { aviso('A cidade já tem chão pintado demais: apague um pouco antes'); break; }
+      mapa.set(k, [i, j, t]); mudou++;
+    }
+    if (fora && !mudou) aviso('Fora da terra da cidade');
+    if (!mudou) return false;
+    C.chao = [...mapa.values()];
+    if (!C.chao.length) delete C.chao;
+    this.avisarBases?.();
+    return true;
+  },
   // o líder bot constrói: uma obra por vez, a que a cidade mais precisa e que o armazém paga, no primeiro lugar livre
   obraBotCidade(B) {
     const C = B.cidade, Ef = efeitosPredios(C), era = eraCidade(B), teto = CIDADE.eras[era].teto;
@@ -326,7 +358,7 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0]) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0]), ...(C.chao ? { chao: C.chao.flat() } : {}) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {

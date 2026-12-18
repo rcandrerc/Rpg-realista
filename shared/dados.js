@@ -4866,10 +4866,13 @@ export const CIDADE = {
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
-  raio: [0, 30, 36, 42, 46, 50],
+  raio: [0, 30, 38, 46, 53, 60], // terra da cidade por Era (André 2026-12-18: a Capital com 60 m, o tamanho de Aurora)
   predios: {
     casa: { nome: 'Casa', m: 'casa_4x4', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
     casa_grande: { nome: 'Casa grande', m: 'casa_6x6', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
+    // casas de pedra (André 2026-12-18: "só quero poder escolher casas de pedra"): o mesmo abrigo, mais pedra e menos madeira
+    casa_pedra: { nome: 'Casa de pedra', m: 'pedra_4x6', abriga: 4, custo: { madeira: 5, pedra: 20 }, obraH: 3 },
+    casa_grande_pedra: { nome: 'Casa grande de pedra', m: 'pedra_6x6', abriga: 8, custo: { madeira: 10, pedra: 40 }, obraH: 5, era: 2 },
     lenhador: { nome: 'Lenhador', m: 'casa_4x6', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
     pedreira: { nome: 'Pedreira', m: 'pedra_4x6', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
     pescador: { nome: 'Pescador', m: 'banca_peixe', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2 },
@@ -4877,6 +4880,9 @@ export const CIDADE = {
     poco: { nome: 'Poço', m: 'aurora_fonte', alegria: 5, custo: { pedra: 20 }, obraH: 2 },
   },
   predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
+  // pintar o chão da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura): quadrados de 2 m,
+  // de graça, dentro da terra da cidade. t: 1 = terra, 2 = pedrinha (0 apaga)
+  chao: { grade: 2, max: 1500, porVez: 400, tipos: ['', 'terra', 'pedra'] },
   devolve: 0.5, // derrubar devolve metade do custo ao armazém
   inclina: 1.5, // m de desnível máximo embaixo de um prédio
 };
