@@ -11,7 +11,7 @@
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
 import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE, ITENS } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
-import { lerCidade, retPredio, ruina, velho } from './cidade.js';
+import { lerCidade, retPredio, ruina, velho, raioCidade } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
 import { areaPlantio } from './plantio.js';
 import { MODELOS_VILA, naPeca } from './vilas.js';
@@ -391,7 +391,8 @@ export const Base = {
     for (const B of Object.values(this.basesCla)) {
       const D = montarBase(B);
       this.basesDesenho[B.k] = D;
-      AREAS_BASE.push({ x: B.x, z: B.z, r: B_().pegada + 2 });
+      // a terra da cidade inteira tem o chão de verdade (as peças do dono vão em qualquer lugar dela: André 2026-12-18)
+      AREAS_BASE.push({ x: B.x, z: B.z, r: Math.max(B_().pegada, CIDADE.semBase ? raioCidade(B) : 0) + 2 });
       // área segura (igual ao totem): só o centro do nível de agora e os lotes abertos, sem raio a mais
       const hc = D.centro / 2;
       AREAS_SEGURAS_BASE.push({ k: B.k, x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc }, ...D.lotes.map((L) => ({ k: B.k, x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 })));
@@ -474,9 +475,17 @@ export const Base = {
   // a área da base onde o lote 1 (do líder) também constrói (shared/simulacao.js naAreaBase): dentro da paliçada (1 m de
   // folga), sem o salão, as torres e os enfeites (sol) e sem o corredor do portão (só a faixa de lado por onde o "Ir" passa, x+0,9 a x+2,5: André 2026-11-24 não conseguia pôr o baú na frente da casa, no meio)
   areaBase(L) {
-    if (CIDADE.semBase) return null; // a base virou cidade: o líder não constrói peça dele no centro (só a cidade)
     const B = L?.def?.baseK && /_1$/.test(L.def.id) && this.basesCla?.[L.def.baseK]; if (!B) return null;
     const D = this.basesDesenho?.[B.k]; if (!D) return null;
+    // a base virou cidade (André 2026-12-18: "a cidade é meu lote... posso fazer o que eu quiser na cidade"): o dono
+    // constrói casa, móveis, horta, cerca e torre em qualquer ponto da terra da cidade (o círculo do raio da Era), menos em
+    // cima da Casa do Governador, da forja, do Baú e da Mesa do Clã e dos prédios da cidade (prontos ou em obra)
+    if (CIDADE.semBase) {
+      const raio = raioCidade(B), caixaRet = (R, f = 0.3) => ({ x: (R.x0 + R.x1) / 2, z: (R.z0 + R.z1) / 2, cos: 1, sen: 0, hw: (R.x1 - R.x0) / 2 + f, hd: (R.z1 - R.z0) / 2 + f });
+      const F = retForjaCidade(B), pr = (B.cidade?.pr || []).map((p) => retPredio(B.x, B.z, p)).filter(Boolean);
+      const sol = [...(D.sol || []), caixaRet(retGovernador(B.x, B.z), 0), ...(F ? [caixaRet(F, 0)] : []), ...pr.map((R) => caixaRet(R))];
+      return { x0: B.x - raio, z0: B.z - raio, x1: B.x + raio, z1: B.z + raio, livre: null, sol, cx: B.x, cz: B.z, raio, cidade: 1 };
+    }
     const hc = nivelBase(B.nv).centro / 2 - 1, bz = D.frente ? D.frente.z : B.z;
     return { x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc, livre: [B.x + 0.9, bz - 1, B.x + 2.5, B.z + hc + 1], sol: D.sol || [] };
   },
@@ -484,7 +493,7 @@ export const Base = {
   areaBaseApp(L) {
     const A = this.areaBase(L); if (!A) return null;
     const r = (v) => Math.round(v * 100) / 100;
-    return { ret: [A.x0, A.z0, A.x1, A.z1], livre: A.livre, sol: A.sol.map((o) => [o.x, o.z, r(o.cos), r(o.sen), o.hw, o.hd]) };
+    return { ret: [A.x0, A.z0, A.x1, A.z1], livre: A.livre, sol: A.sol.map((o) => [o.x, o.z, r(o.cos), r(o.sen), r(o.hw), r(o.hd)]), ...(A.raio ? { c: [A.cx, A.cz], raio: A.raio } : {}) };
   },
   avisarBases() {
     this.refazerBases();

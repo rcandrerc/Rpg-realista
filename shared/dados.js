@@ -4907,6 +4907,9 @@ export const CIDADE = {
   // esquerda; sem castelo, torre, cerca, muro e sem lotes dos recrutas. Ninguém tem lote (André 2026-12-18 11:51:
   // "só existe o lote da cidade"). centro: o que a cidade não pode ocupar (lx0, lz0, lx1, lz1 a partir do centro)
   semBase: true,
+  // peças (casa, móveis, cerca, torre) que o dono põe na terra da cidade (André 2026-12-18: "a cidade é meu lote"); a área
+  // da base antiga tinha PECAS_AREA_BASE
+  pecasDono: 300,
   // a Casa do Governador nasce em OBRA (André 2026-12-18 12:23: "aparecia lá casa do governador, quais os materiais que
   // precisa. A gente tinha que colher"): o líder entrega o material (mochila, depois Baú do Clã); com tudo entregue, horas h
   // de obra e chegam os primeiros moradores. Clã bot entrega do baú dele; o que faltar depois de botCompraH h ele compra
