@@ -297,6 +297,87 @@ func base_em(x: float, z: float) -> Dictionary:
 func D_base() -> Dictionary:
 	return m.mundo.get("claBase", {"pegada": 44, "bauPerto": 2.6})
 
+# comércio entre cidades (André 2026-12-17, shared/cidade.js): a porta de cada Casa do Governador pronta vira um "NPC"
+# na conversa (como os totens): perto dela, o Falar abre a janela da cidade (fazer carga na minha, vender carga nas outras)
+var _npcs_cid := {} # chave da base -> o "NPC" da porta
+func como_npcs() -> Array:
+	var l: Array = []
+	var vivos := {}
+	for B in bases:
+		var ci = B.get("cid")
+		if not (ci is Dictionary) or ci.get("gov") is Dictionary or not (B.get("bau") is Dictionary):
+			continue
+		var k := str(B.k)
+		vivos[k] = true
+		if not _npcs_cid.has(k) or not is_instance_valid(_npcs_cid[k].no):
+			var no := Node3D.new()
+			no.name = "PortaCidade_" + k.validate_node_name()
+			add_child(no)
+			_npcs_cid[k] = {"id": "cid_" + k, "funcao": "cidade", "acoes": [], "falas": [], "no": no, "folga": 0.0}
+		var n: Dictionary = _npcs_cid[k]
+		n.k = k
+		n.nome = "%s, %s" % [Idioma.frase("Casa do Governador"), str(B.get("n", ""))]
+		n.no.position = Vector3(float(B.x), float(B.bau.get("y", 0.0)), float(B.z) + 6.2)
+		l.append(n)
+	for k in _npcs_cid.keys():
+		if not vivos.has(k):
+			if is_instance_valid(_npcs_cid[k].no):
+				_npcs_cid[k].no.queue_free()
+			_npcs_cid.erase(k)
+	return l
+
+const CID_ICONE := {"comida": "it_pao_milho", "madeira": "it_lenha", "pedra": "it_pedra", "metal": "it_barra_ferro", "tecido": "it_tecido"}
+# a janela da cidade: [fala, [[texto, ícone, Callable, aceso]]]
+func opcoes_cidade(n: Dictionary) -> Array:
+	var B: Dictionary = {}
+	for b in bases:
+		if str(b.k) == str(n.get("k", "")):
+			B = b
+	if B.is_empty() or not (B.get("cid") is Dictionary):
+		return ["...", []]
+	var ci: Dictionary = B.cid
+	var M: Dictionary = m.P.dados.get("cidade", {}).get("comercio", {"carga": 40})
+	var carga := int(M.get("carga", 40))
+	var pk = m.P.prog.get("pack")
+	var ops := []
+	var rs: Array = m.P.dados.get("cidade", {}).get("recursos", CID_ICONE.keys())
+	if str(B.k) == meu: # a minha cidade: fazer carga do armazém; o Tesoureiro diz onde cada recurso vale mais
+		var melhor := []
+		for r in rs:
+			var top := 0
+			var onde := ""
+			for o in bases:
+				if str(o.k) != meu and o.get("cid") is Dictionary and not (o.cid.get("gov") is Dictionary) and str(o.get("raca", "chama")) == str(B.get("raca", "chama")):
+					var v := int(o.cid.get("pc", {}).get(r, 0))
+					if v > top:
+						top = v
+						onde = str(o.get("n", ""))
+			if top > 0:
+				melhor.append("%s %d (%s)" % [Idioma.frase(str(r)), top, onde])
+		var fala := "Leve uma carga de %d para outra cidade da sua raça: quem tem pouco paga mais." % carga
+		if not melhor.is_empty():
+			fala += "\n" + Idioma.frase("Paga mais agora:") + " " + ", ".join(PackedStringArray(melhor))
+		for r in rs:
+			var tem := int(ci.get("es", {}).get(r, 0))
+			var rr: String = r
+			ops.append(["%s · %d/%d" % [Idioma.t("Fazer carga de %s") % Idioma.frase(str(r)), mini(tem, carga), carga], str(CID_ICONE.get(r, "it_pack")),
+				func(): m.rede("pack", {"acao": "cidadeCarga", "r": rr}), tem >= carga and not (pk is Dictionary)])
+		return [fala, ops]
+	# outra cidade: o preço dela e vender a carga das costas
+	var precos := []
+	for r in rs:
+		precos.append("%s %d" % [Idioma.frase(str(r)), int(ci.get("pc", {}).get(r, 0))])
+	var fala2 := Idioma.frase("Esta cidade paga por carga:") + " " + ", ".join(PackedStringArray(precos))
+	if str(B.get("raca", "chama")) != str(m.P.prog.get("raca", "chama")):
+		return [fala2 + "\n" + Idioma.frase("Geada e Chama não comerciam"), []]
+	if pk is Dictionary and str(pk.get("k", "")).begins_with("cid_"):
+		var r2 := str(pk.k).substr(4)
+		var v2 := int(ci.get("pc", {}).get(r2, 0))
+		ops.append([Idioma.t("Vender carga de %s · +%d ouro") % [Idioma.frase(r2), v2], str(CID_ICONE.get(r2, "it_ouro")), func(): m.rede("pack", {"acao": "cidadeVender"}); m.sons.tocar("moedas", -4.0), str(pk.get("cb", "")) != str(B.k)])
+	else:
+		ops.append(["Vender carga", "it_ouro", func(): m.hud.aviso("Traga uma Carga da cidade nas costas (feita na Casa do Governador da sua cidade)"), false])
+	return [fala2, ops]
+
 func minha() -> Dictionary:
 	for B in bases:
 		if str(B.k) == meu:

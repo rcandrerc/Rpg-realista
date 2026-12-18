@@ -2614,6 +2614,13 @@ export const PACKS = {
   // vigor como a lenha do Joca, sem o cristal que só sai no PvP. Remoção aprovada: o Abel deixa de fazer o Doce de Abóbora
   // e o Pedrão a Pedra Lapidada; as duas receitas ficam aqui para os packs que já existem continuarem valendo na entrega.
   carne: { nome: 'Pack de Carne Defumada', custo: { carne: 6, couro: 3 }, base: 130, cor: '#9a3a2a' },
+  // Carga da cidade (André 2026-12-17, comércio entre cidades): feita na Casa do Governador com CIDADE.comercio.carga do
+  // armazém (sem custo na mochila); só vende na Casa do Governador de outra cidade (shared/cidade.js), nunca em mercador
+  cid_comida: { nome: 'Carga de Comida', custo: {}, base: 0, cor: '#d9a441', cidade: 'comida' },
+  cid_madeira: { nome: 'Carga de Madeira', custo: {}, base: 0, cor: '#8a5a2b', cidade: 'madeira' },
+  cid_pedra: { nome: 'Carga de Pedra', custo: {}, base: 0, cor: '#9c968c', cidade: 'pedra' },
+  cid_metal: { nome: 'Carga de Metal', custo: {}, base: 0, cor: '#7d8790', cidade: 'metal' },
+  cid_tecido: { nome: 'Carga de Tecido', custo: {}, base: 0, cor: '#8b5fb8', cidade: 'tecido' },
   cobre: { nome: 'Pack de Cobre Bruto', custo: { minerio_cobre: 12 }, base: 60, cor: '#b87333' },
 };
 // Conta do preço (Quimera UK/VK): preco = base x dist x 1,4 x Mercador x área x 1,2 x mercado cheio.
@@ -4869,6 +4876,12 @@ export const CIDADE = {
   // especialização (André 2026-12-17 19:55): pontos por Era (1/1/2/2/2 = 8), +15% por ponto, máximo 5 num recurso
   // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
   especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
+  // comércio entre cidades (parte 9, plano 17/12 seção 8): cada cidade tem preço próprio por recurso, caro quando falta
+  // (caro x) e barato quando sobra (barato x); cheio = o estoque (dias de comida para a comida, unidades para o resto) a
+  // partir do qual o preço é o mais baixo. A Carga da cidade (um pack: costas, carrinho, navio; cai se morrer) leva
+  // carga unidades do armazém; entregue na Casa do Governador de OUTRA cidade (até perto m), o cofre dela paga o preço
+  // dela ao cofre da cidade de origem e o recurso entra no armazém dela. Geada e Chama não comerciam.
+  comercio: { carga: 40, preco: { comida: 3, madeira: 2, pedra: 3, metal: 12, tecido: 6 }, caro: 2, barato: 0.5, cheio: { comida: 10, outros: 200 }, perto: 10 },
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
   // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
   // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)

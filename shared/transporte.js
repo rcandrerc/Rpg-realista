@@ -119,6 +119,7 @@ export function packValido(o) {
   if (num(o.nav) && o.nav > 0) r.nav = Math.round(o.nav);
   if (o.ra === 'chama' || o.ra === 'geada') r.ra = o.ra;
   if (o.rb === 1) r.rb = 1; // roubado da outra raça (GUERRA.roubado: paga mais)
+  if (typeof o.cb === 'string' && o.cb.length < 48) r.cb = o.cb; // Carga da cidade: a cidade de onde saiu
   return r;
 }
 const lugarValido = (q) => (q && [q.x, q.z, q.ry].every((v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e4) ? { x: r2(q.x), z: r2(q.z), ry: r2(q.ry) } : null);
@@ -351,6 +352,9 @@ export const Transporte = {
       if (ida && j.leve) this.packIdaLeve?.(j, ida);
       return;
     }
+    // Carga da cidade (comércio entre cidades, shared/cidade.js): fazer na Casa do Governador e vender em outra cidade
+    if (m.acao === 'cidadeCarga') return this.fazerCargaCidade?.(j, String(m.r || ''), aviso);
+    if (m.acao === 'cidadeVender') return this.venderCargaCidade?.(j, aviso);
     if (m.acao === 'entregar') {
       const n = this.mercadorPack(j, m.npc); if (!n) return aviso('Chegue perto do mercador');
       // André 2026-11-28: a entrega é em terra, do lado do mercador (do convés ou do leme não vale)
@@ -361,6 +365,7 @@ export const Transporte = {
       else if (m.de === 'porao') { const nv = this.navioAoAlcance(j, V.navio.entregarCasco); if (!nv) return aviso('O navio precisa estar encostado perto do mercador. Ou traga o pack nas costas'); lista = nv.porao; }
       else return;
       const pk = lista ? lista[i] : p.pack; if (!pk) return;
+      if (PACKS[pk.k]?.cidade) return aviso('Carga da cidade: venda na Casa do Governador de outra cidade, não no mercador');
       if (Math.hypot(n.x - pk.ox, n.z - pk.oz) < PR.perto) return aviso('Esse pack foi feito aqui. Leve pra outro mercador: quanto mais longe, mais paga!');
       { const dono = this.packDaMissao(j, pk.k, n.id); if (dono) return aviso(`Esse pack é da missão: leve até ${this.nomeNpc ? this.nomeNpc(dono) : dono}`); }
       const k = mercadoKPack(p, n, pk, agora), preco = Math.max(1, Math.round(precoPack(pk, n, p.prof.mer, bonusTitulo(p).venda || 0) * k * (1 + (this.vantagensDe?.(j).pack || 0)) * (pk.rb ? 1 + GUERRA.roubado : 1))); // vantagem S da Guilda: +5%; roubado: +25%
