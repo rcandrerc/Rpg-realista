@@ -7268,8 +7268,7 @@
     "m": "cid_casa_madeira",
     "abriga": 4,
     "custo": {
-     "madeira": 15,
-     "pedra": 5
+     "madeira": 20
     },
     "obraH": 2,
     "dias": 60,
