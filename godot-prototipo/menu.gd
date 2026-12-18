@@ -2426,7 +2426,7 @@ func montar_profissoes() -> void:
 # Todos os títulos, os ganhos primeiro em cada grupo. Cada um: nome na cor do brilho, como ganhou e o bônus
 # ("Venceu o Uivo-Rei · +5% crítico"). Tocar em Usar põe o título em cima da cabeça e liga o bônus (o servidor confere);
 # Tirar deixa sem título. Os que faltam ficam apagados, com o feito que falta.
-const GRUPOS_TITULO := [["caca", "Caça"], ["guerra", "Guerra"], ["boss", "Bosses de mundo"], ["historia", "História"], ["prof", "Profissões"]] # Guerra: Patente de Guerra (André 2026-11-26)
+const GRUPOS_TITULO := [["caca", "Caça"], ["guerra", "Guerra"], ["boss", "Bosses de mundo"], ["historia", "Guilda e Arena"], ["prof", "Profissões"]] # a chave "historia" é o resto (Guilda e Arena): a missão de história acabou (André 2026-12-18). Guerra: Patente de Guerra (André 2026-11-26)
 func grupo_titulo(T: Dictionary) -> String:
 	var c: Dictionary = T.get("cond", {})
 	if c.has("boss"):
