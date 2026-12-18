@@ -28,6 +28,18 @@ export const MODELOS_VILA = {
   banca: { r: 1.0, alto: 2.6 }, banca_carroca: { r: 1.3, alto: 2.6 }, barris: { r: 0.85, alto: 0.9 }, barril: { r: 0.4, alto: 0.9 },
   caixotes: { r: 1.0, alto: 1.8 }, banco: { r: 0.6, alto: 0.53 }, mesa: { r: 1.45, alto: 0.81 }, estandarte: { r: 0.18 },
   carroca: { r: 1.0 }, bigorna_enfeite: { r: 0.6, alto: 0.6 }, armas: { r: 0.7, alto: 1.1 }, fogueira: { r: 0.8, alto: 0.4 },
+  // prédios da cidade do clã (New-Game-Anime-fontes cidade_cla/predios_cidade.glb, André 2026-12-18): porta para +z (frente: 1),
+  // w x d = as paredes (o sólido); lw x ld = tudo o que o prédio pronto ocupa no chão (beiral, alpendre: o lugar na construção livre)
+  cid_casa_madeira: { w: 4, d: 4, lw: 5.5, ld: 6.5, alto: 3, sobe: 2.3, frente: 1 }, cid_casa_madeira_obra: { w: 4, d: 4, lw: 5.5, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_grande_madeira: { w: 6, d: 6, lw: 8, ld: 7.5, alto: 5.6, sobe: 2.8, frente: 1 }, cid_casa_grande_madeira_obra: { w: 6, d: 6, lw: 8, ld: 7.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_pedra: { w: 4, d: 6, lw: 5.5, ld: 8, alto: 3, sobe: 2.4, frente: 1 }, cid_casa_pedra_obra: { w: 4, d: 6, lw: 5.5, ld: 8, alto: 2.5, sobe: 0, frente: 1 },
+  cid_casa_grande_pedra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 5.6, sobe: 2.8, frente: 1 }, cid_casa_grande_pedra_obra: { w: 6, d: 8, lw: 7.5, ld: 10.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_governador: { w: 13.2, d: 10.5, lw: 14.5, ld: 13, alto: 7, sobe: 11.2, frente: 1 }, cid_governador_obra: { w: 13.2, d: 10.5, lw: 14.5, ld: 13, alto: 2.5, sobe: 0, frente: 1 },
+  cid_lenhador: { w: 8, d: 6.2, lw: 8, ld: 8, alto: 3, sobe: 2.3, frente: 1 }, cid_lenhador_obra: { w: 8, d: 6.2, lw: 8, ld: 8, alto: 2.5, sobe: 0, frente: 1 },
+  cid_pedreira: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 3, sobe: 1.8, frente: 1 }, cid_pedreira_obra: { w: 8.4, d: 6.4, lw: 8.5, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_pescador: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 3, sobe: 2.1, frente: 1 }, cid_pescador_obra: { w: 8, d: 6, lw: 9, ld: 6.5, alto: 2.5, sobe: 0, frente: 1 },
+  cid_celeiro: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 4.5, sobe: 3.3, frente: 1 }, cid_celeiro_obra: { w: 7, d: 10, lw: 9.5, ld: 15, alto: 2.5, sobe: 0, frente: 1 },
+  cid_poco: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 1.4, frente: 1 }, cid_poco_obra: { w: 2.7, d: 2.7, lw: 3.5, ld: 3, alto: 1.2, sobe: 0, frente: 1 },
 };
 // Casa do Comércio grande (no espaço da casa, porta para +z; o desenho é ferramentas/vilas/pecas.mjs casaDoComercio):
 // paredes que se escalam (centro x, z, meia largura, meio fundo, altura), as duas torres, o balcão do Otávio e os

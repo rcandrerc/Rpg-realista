@@ -26,17 +26,17 @@ let msg = ''; const av = (t) => { msg = t; };
 ok(s.porPredio(B, { t: 'casa', x: B.x + lugar[0], z: B.z + lugar[1], r: 0 }, av), `pôs a casa: ${msg}`);
 ok(Cd.arm.madeira === 85 && Cd.arm.pedra === 95, 'pagou do armazém');
 ok(/outro prédio/.test(motivoPredio(B, 'casa', lugar[0] + 1, lugar[1])), 'em cima de outro prédio: não');
-ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'caixotes' && Math.abs(p.x - B.x - lugar[0] + 0.8) < 0.01), 'em obra: caixotes no lugar');
+ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m + '_obra' && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'em obra: o modelo da obra (andaime) no lugar');
 const abrigo0 = efeitosPredios(Cd).abrigo;
 const t0 = Date.now(); Cd.t = t0; Cd.on = t0;
 s.passoCidades(t0 + 1 * H);
 ok(Cd.pr[0].obra === 1, 'a obra anda 1 h por hora');
 s.passoCidades(t0 + 2 * H);
 ok(!Cd.pr[0].obra && efeitosPredios(Cd).abrigo === abrigo0 + 4, 'pronta: abriga mais 4');
-ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'casa_4x4' && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'pronta: a casa aparece no desenho da base');
+ok(s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa.m && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'pronta: a casa aparece no desenho da base');
 // sem material
 Cd.arm.madeira = 1; msg = '';
-ok(!s.porPredio(B, { t: 'lenhador', x: B.x - lugar[0], z: B.z - lugar[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
+ok(!s.porPredio(B, { t: 'casa', x: B.x - lugar[0], z: B.z - lugar[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
 // derrubar devolve metade
 Cd.arm.madeira = 0; Cd.arm.pedra = 0;
 ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === 7.5 && Cd.arm.pedra === 2.5 && !Cd.pr.length, 'derrubar devolve metade');
@@ -46,7 +46,7 @@ let lp = null;
 for (let d = 10; d <= raioCidade(B) && !lp; d++) for (let a = 0; a < 32 && !lp; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa_pedra', lx, lz, 1)) lp = [lx, lz]; }
 ok(s.porPredio(B, { t: 'casa_pedra', x: B.x + lp[0], z: B.z + lp[1], r: 1 }, av) && Cd.arm.pedra === 30 && Cd.arm.madeira === 45, `casa de pedra: ${msg}`);
 Cd.pr[0].obra = 0; s.refazerBases?.();
-ok(efeitosPredios(Cd).abrigo === abrigo0 + 4 && s.basesDesenho[B.k].pecas.some((p) => p.m === 'pedra_4x6'), 'casa de pedra abriga 4 e aparece de pedra');
+ok(efeitosPredios(Cd).abrigo === abrigo0 + 4 && s.basesDesenho[B.k].pecas.some((p) => p.m === CIDADE.predios.casa_pedra.m), 'casa de pedra abriga 4 e aparece de pedra');
 s.tirarPredio(B, 0, av);
 // pintar o chão (estradinha de terra ou de pedrinha, de graça, só dentro da terra da cidade)
 const G = CIDADE.chao.grade, dentro = Math.floor(raioCidade(B) / G);
@@ -62,6 +62,9 @@ ok(!Cd.chao, 'apagou tudo: some do banco');
 // banco: vai e volta
 Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
 { const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); const p = s2.basesCla[B.k].cidade.pr[0]; ok(p && p.t === 'poco' && p.r === 2 && p.obra === 1.5, 'os prédios voltam do banco'); }
+// a porta (+z do modelo) virada para o centro (André 2026-12-18: "as portas estão contra")
+{ const { portaParaCentro } = await import('../../shared/cidade.js');
+  ok([[10, 0, 3], [-10, 0, 1], [0, 10, 2], [0, -10, 0]].every(([x, z, r]) => portaParaCentro(x, z) === r), 'porta para o centro nos 4 lados'); }
 // o líder bot constrói sozinho
 {
   const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarClasNpc(null); s3.passoBasesNpc();
@@ -71,4 +74,6 @@ Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
   const casas = C3.pr.filter((p) => p.t === 'casa' && !p.obra).length;
   ok(casas >= 3 && C3.mor > CIDADE.inicio, `em 6 dias o bot fez ${casas} casas e a cidade cresceu para ${C3.mor} (${C3.pr.map((p) => p.t).join(', ')})`);
   ok(C3.pr.every((p, i) => !motivoPredio(B3, p.t, p.lx, p.lz, p.r, i)), 'todos os prédios do bot em lugar válido');
+  const { portaParaCentro } = await import('../../shared/cidade.js');
+  ok(C3.pr.every((p) => p.r === portaParaCentro(p.lx, p.lz)), 'o bot põe a porta virada para o centro');
 }
