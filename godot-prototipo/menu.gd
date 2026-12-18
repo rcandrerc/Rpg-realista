@@ -2589,10 +2589,37 @@ func figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> Control:
 	nm.custom_minimum_size = Vector2(ALBUM_FIGURA, 18)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(nm)
+	# André 2026-12-18: rolando o álbum ele esbarrava numa figura e a prévia trocava. Agora só escolhe no soltar, se o
+	# dedo quase não andou (toque firme); arrastar rola a lista e não troca nada
 	cx.gui_input.connect(func(ev):
-		if toque(ev):
+		if toque_sem_arrasto(cx, ev):
 			tocar_figura_lore(id, lugar, tem, em_uso))
 	return cx
+
+# toque de "escolher" numa lista que rola: conta só quando solta perto de onde apertou e sem ter rolado a tela
+const TOQUE_ARRASTO := 14.0
+func toque_sem_arrasto(c: Control, ev: InputEvent) -> bool:
+	var aperta: bool = (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT) or ev is InputEventScreenTouch
+	if aperta and ev.pressed:
+		c.set_meta("toque_ini", ev.global_position if ev is InputEventMouseButton else ev.position)
+		c.set_meta("toque_tela", c.get_global_rect().position)
+		return false
+	if not c.has_meta("toque_ini"):
+		return false
+	var pos: Vector2 = ev.global_position if ev is InputEventMouseButton or ev is InputEventMouseMotion else ev.position if ev is InputEventScreenTouch or ev is InputEventScreenDrag else Vector2.ZERO
+	var andou: float = pos.distance_to(c.get_meta("toque_ini")) if (ev is InputEventMouseMotion or ev is InputEventScreenDrag or aperta) else 0.0
+	var rolou: float = c.get_global_rect().position.distance_to(c.get_meta("toque_tela"))
+	if andou > TOQUE_ARRASTO or rolou > TOQUE_ARRASTO:
+		c.remove_meta("toque_ini") # virou rolagem: esse toque não escolhe mais nada
+		return false
+	if aperta and not ev.pressed:
+		c.remove_meta("toque_ini")
+		var agora := Time.get_ticks_msec()
+		if agora - _toque_ms < 250:
+			return false
+		_toque_ms = agora
+		return true
+	return false
 
 func tocar_figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> void:
 	var P = P_menu
