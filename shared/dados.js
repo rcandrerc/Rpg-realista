@@ -1501,8 +1501,14 @@ LORE.numero = {};
     LORE.numero[id] = grupo[g] ??= ++n;
   }
 }
+// fora do álbum e do drop (quem já tem continua com ela; o número dos conjuntos não muda): André 2026-12-18, o
+// Uniforme escolar inteiro (19) repetia o Colete escolar (20) com a saia; ficam as peças separadas
+LORE.foraDoAlbum = ['shino'];
+// quem tinha a que saiu ganha as peças separadas dela (e veste no lugar dela): André 2026-12-18 "continua com ele com as duas peças"
+LORE.trocaAlbum = { shino: { peito: 'p_base_f_cima', acessorio: 'p_shino_acessorio' } };
 // a peça e as partes dela (as que já são de outra roupa também contam)
-export const lorePartes = (id) => [id, ...Object.values(LORE.partes[id] || {})];
+// (a que saiu do álbum também traz as peças separadas dela, LORE.trocaAlbum)
+export const lorePartes = (id) => [id, ...Object.values(LORE.partes[id] || {}), ...Object.values(LORE.trocaAlbum[id] || {})];
 // corpo de base (moça 'ruiva' ou rapaz 'cabelo_m') de um visual, para as peças de Lore
 export const corpoLore = (v) => (CRIADOR.corposAntigos[v] || v) === 'cabelo_m' ? 'cabelo_m' : 'ruiva';
 export const loreServe = (id, visual) => !!LORE.pecas[id]?.[2].includes(corpoLore(visual));

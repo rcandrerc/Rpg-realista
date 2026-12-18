@@ -1055,7 +1055,7 @@ export class Simulacao {
   }
   // uma peça de Lore sorteada entre as do corpo de agora (a do outro corpo não cai), ou null
   loreSorteada(j) {
-    const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
+    const ids = Object.keys(LORE.pecas).filter((id) => !id.includes('__') && !LORE.foraDoAlbum.includes(id) && loreServe(id, j.visual)); // a parte tirada de uma roupa vem com ela
     return ids.length ? { k: 'lore_' + ids[Math.floor(Math.random() * ids.length)] } : null;
   }
   // caiu uma peça de Lore: a primeira de cada vai direto para o álbum (não ocupa a mochila); repetida vai por `por`
