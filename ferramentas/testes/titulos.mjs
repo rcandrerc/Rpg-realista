@@ -29,16 +29,12 @@ ok(a.prog.tit.uso === '' && Math.abs(a.st.critico - critAntes) < 1e-9 && s.foto(
 // profissão Nv 10
 s.pontosProf(a, 'min', profPontos(10));
 ok(a.prog.tit.tem.includes('min10'), 'Minerador Nv 10 dá o título');
-// história: ato entregue (aviso só o que já existia)
-const i = HISTORIA.findIndex((M) => M.id === 'b11');
-a.prog.hist.p = i + 1; s.conferirTitulos(a, false, true);
-ok(a.prog.tit.tem.includes('sentinela_ordem'), 'Ato II entregue: Sentinela da Ordem');
 // conta salva e volta igual; lixo do cliente não passa
 const p2 = progressoValido(JSON.parse(JSON.stringify({ ...a.prog, tit: { tem: [...a.prog.tit.tem, 'falso'], uso: 'falso' } })));
 ok(p2.tit.tem.length === a.prog.tit.tem.length && p2.tit.uso === '' && p2.abates === 101, 'conta: guarda os ganhos e recusa título falso');
 // vida e dano
-p2.tit.uso = 'estrela_aethra'; p2.tit.tem.push('estrela_aethra');
+p2.tit.uso = 'mata_dragao'; p2.tit.tem.push('mata_dragao');
 const sem = calcularStatus({ ...p2, tit: { tem: [], uso: '' } }), com = calcularStatus(p2);
-ok(com.vidaMax > sem.vidaMax && com.danoFisico > sem.danoFisico, 'Estrela de Aethra: + vida e + dano');
+ok(com.danoFisico > sem.danoFisico, 'Mata-Dragões: + dano');
 ok(Object.values(TITULOS).every((t) => t.nome && t.como && t.txt && t.r >= 0 && t.r <= 4), 'todo título tem nome, feito, bônus e brilho');
 console.log(avisos().join('\n'));

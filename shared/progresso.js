@@ -647,7 +647,7 @@ export function progressoNovo() {
   // começa com umas poções e um pouco de ouro (conta antiga ganha o mesmo na primeira vez)
   const mochila = mochilaNova(); mochila[0] = { k: 'pocao', n: 3 }; mochila[1] = { k: 'pocao_mana', n: 2 };
   return { nivel: 1, xp: 0, pontos: 0, atr: { for: 3, des: 3, int: 3, vit: 3 }, habs: {}, barras: barrasPadrao(), ouro: 20, mochila, paginas: 1, equip: equipInicial(),
-    vigor: { v: VIGOR.max, t: Date.now() }, prof: profNovo(), semCapacete: false, semLore: false, lore: {}, loreAlbum: [], hist: histNova(), tit: { tem: [], uso: '' }, abates: 0 };
+    vigor: { v: VIGOR.max, t: Date.now() }, prof: profNovo(), semCapacete: false, semCapa: false, semLore: false, lore: {}, loreAlbum: [], hist: histNova(), tit: { tem: [], uso: '' }, abates: 0 };
 }
 export const profNovo = () => Object.fromEntries(Object.keys(PROFISSOES).map((k) => [k, 0]));
 // Confere o que veio da conta (ou de um cliente) e devolve um progresso válido
@@ -688,6 +688,7 @@ export function progressoValido(p) {
   for (const k of Object.keys(n.prof)) n.prof[k] = num(p.prof?.[k]) ? Math.min(1e7, Math.max(0, p.prof[k])) : 0;
   // capacete escondido (André 2026-11-03: opção na tela de equipamento); continua equipado e dando o bônus
   n.semCapacete = p.semCapacete === true;
+  n.semCapa = p.semCapa === true; // capa escondida (André 2026-12-18, igual ao capacete)
   n.semLore = p.semLore === true; // roupa de Lore escondida (André 2026-12-16, caixinha como a do capacete)
   // álbum de Lore (André 2026-12-16, colecionável, dados.js LORE): as peças desbloqueadas; e a escolhida de cada lugar
   n.loreAlbum = Array.isArray(p.loreAlbum) ? [...new Set(p.loreAlbum.filter((id) => typeof id === 'string' && Object.hasOwn(LORE.pecas, id)))] : [];

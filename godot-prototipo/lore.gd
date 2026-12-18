@@ -18,6 +18,7 @@ const RIGIDEZ_X := 1.0
 const FREIO_MAX := 0.9
 
 static var _dados := {} # id -> dados.json
+static var _origens := {} # malha recortada -> superfícies da malha ajustada que ficaram nela (na ordem)
 static var _ajustadas := {} # "id|modelo|giro" -> ArrayMesh empurrada para fora da pele daquele corpo
 static var _materiais := {} # "id|peça" -> material
 
@@ -66,10 +67,12 @@ static func do_corpo(raiz: Node3D) -> String:
 	return str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
 
 # lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
-const ESCONDE := ["cabeca", "corpo", "pernas", "pes", "capa"] # André 2026-12-16: com o Lore à mostra, capacete e capa também somem
+# André 2026-12-16: com o Lore à mostra, o capacete também some; a capa fica com todas (André 2026-12-18: "alterar pra
+# todos tanto masculino quanto feminino"), e o dono a esconde em "Mostrar capa" (semCapa)
+const ESCONDE := ["cabeca", "corpo", "pernas", "pes"]
 # peça solta (p_<doador>_<tipo>) esconde só a parte da armadura dela; roupa inteira esconde toda (ESCONDE)
-# parte de uma roupa inteira (dados.parte): a de cima esconde o peitoral, o capacete e a capa; a de baixo a calça
-const ESCONDE_PARTE := {"cima": ["corpo", "cabeca", "capa"], "baixo": ["pernas"], "pe": ["pes"]}
+# parte de uma roupa inteira (dados.parte): a de cima esconde o peitoral e o capacete; a de baixo a calça
+const ESCONDE_PARTE := {"cima": ["corpo", "cabeca"], "baixo": ["pernas"], "pe": ["pes"]}
 const ESCONDE_PECA := {"cima": ["corpo"], "baixo": ["pernas"], "pe": ["pes"], "acessorio": []}
 static func esconde(raiz: Node3D) -> Array:
 	var r := []
@@ -205,14 +208,22 @@ static func _vestir_um(raiz: Node3D, esq: Skeleton3D, id: String, k: int, tira: 
 		var ch2 := chave + "|sem" + str(tira) + "|" + parte
 		if not _ajustadas.has(ch2):
 			var m2 := ArrayMesh.new()
+			var ficou := []
 			for s in origem:
 				var arr := malha.surface_get_arrays(s)
 				if cortar.has(s):
 					arr = _metade(arr, d, cortar[s])
+				# metade vazia (a peça toda ficou do outro lado da cintura) não vira superfície: antes ela sumia calada
+				# e as texturas de depois escorregavam uma casa (saia do vestido azul de avental com buracos, André 2026-12-18)
+				if cortar.has(s) and (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() < 3:
+					continue
 				m2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				m2.surface_set_name(m2.get_surface_count() - 1, malha.surface_get_name(s))
+				ficou.append(s)
 			_ajustadas[ch2] = m2
+			_origens[ch2] = ficou
 		malha = _ajustadas[ch2]
+		origem = _origens[ch2]
 	if origem.is_empty():
 		return null
 	var mi := MeshInstance3D.new()

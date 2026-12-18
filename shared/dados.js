@@ -7533,9 +7533,6 @@ export const TITULOS = {
   cacador_novato: { nome: 'Caçador Novato', r: 0, como: 'Derrubou 100 monstros', cond: { abates: 100 }, b: { dano: 0.02 } },
   cacador: { nome: 'Caçador', r: 1, como: 'Derrubou 1.000 monstros', cond: { abates: 1000 }, b: { dano: 0.04 } },
   flagelo: { nome: 'Flagelo das Feras', r: 3, como: 'Derrubou 5.000 monstros', cond: { abates: 5000 }, b: { dano: 0.06, critico: 0.03 } },
-  // chefes da história
-  rei_puglin: { nome: 'Destronador de Puglins', r: 0, como: 'Venceu o Gorduncho', cond: { hc: 'gorduncho' }, b: { xp: 0.03 } },
-  alfa_prata: { nome: 'Caçador do Alfa', r: 1, como: 'Venceu a Presa-de-Prata', cond: { hc: 'presa' }, b: { critico: 0.02 } },
   // bosses de mundo (o da Garra do Abismo só aparece na aba quando o boss entrar no jogo)
   quebra_golem: { nome: 'Quebra-Golem', r: 2, como: 'Venceu o Brasaferro', cond: { boss: 'brasaferro' }, b: { defesa: 0.06 } },
   rei_matilha: { nome: 'Rei da Matilha', r: 2, como: 'Venceu o Uivo-Rei', cond: { boss: 'uivo_rei' }, b: { critico: 0.05 } },
@@ -7544,12 +7541,6 @@ export const TITULOS = {
   abismo: { nome: 'Caçador do Abismo', r: 3, como: 'Venceu a Garra do Abismo', cond: { boss: 'garra_abismo' }, b: { critico: 0.04, dano: 0.04 } },
   mata_tita: { nome: 'Matador de Titãs', r: 3, como: 'Venceu o Colosso Gélido', cond: { boss: 'colosso_gelido' }, b: { vida: 0.08, defesa: 0.04 } },
   mata_dragao: { nome: 'Mata-Dragões', r: 4, como: 'Venceu o Dragão de Cinzas', cond: { boss: 'dragao_cinzas' }, b: { critico: 0.08, dano: 0.05 } },
-  // atos da história (os mesmos nomes de HISTORIA[].titulo)
-  sentinela_ordem: { nome: 'Sentinela da Ordem', r: 1, como: 'Fechou o Ato II', cond: { hist: 'b11' }, b: { defesa: 0.04 } },
-  voz_estradas: { nome: 'Voz das Estradas', r: 2, como: 'Fechou o Ato III', cond: { hist: 'c11' }, b: { venda: 0.08 } }, // André 2026-11-17: era +8% ouro dos monstros (que não soltam mais ouro)
-  vento_mar: { nome: 'Vento do Mar', r: 2, como: 'Fechou o Ato IV', cond: { hist: 'h13' }, b: { xp: 0.05 } },
-  luz_aurora: { nome: 'Luz de Aurora', r: 3, como: 'Fechou o Ato V', cond: { hist: 'h15' }, b: { vida: 0.06, critico: 0.03 } },
-  estrela_aethra: { nome: 'Estrela de Aethra', r: 4, como: 'Venceu a Vesper', cond: { hist: 'f3' }, b: { dano: 0.06, critico: 0.05, vida: 0.05 } },
   // Guilda dos Aventureiros (André 2026-11-18): subir de rank dá o título do rank (shared/guilda.js)
   guilda_E: { nome: 'Aventureiro Rank E', r: 0, como: 'Chegou ao rank E da Guilda', cond: { guilda: 'E' }, b: { xp: 0.02 } },
   guilda_D: { nome: 'Aventureiro Rank D', r: 0, como: 'Chegou ao rank D da Guilda', cond: { guilda: 'D' }, b: { ouro: 0.03 } },
