@@ -2033,7 +2033,9 @@ export const Cla = {
   carregarClasNpc(est) {
     this.clasNpc = {};
     for (const C of CLAS_NPC) {
-      const e = est?.[C.id], v = claValido({ n: C.n, m: Array.isArray(e?.m) ? e.m : [], sem: e?.sem, cofre: 0 });
+      // o nome do clã bot é o de CLAS_NPC (C.n), não passa pela regra do nome do jogador (3 a 20 letras): "Guardiões do
+      // Braseiro" (Moana) tem 21 e o claValido devolvia null, apagando os recrutas dela a cada reinício do servidor (18/12)
+      const e = est?.[C.id], v = claValido({ n: 'Clã bot', m: Array.isArray(e?.m) ? e.m : [], sem: e?.sem, cofre: 0 });
       const bau = Array.isArray(e?.bau) ? Array.from({ length: tamanhoBauCla(e.bau.length) }, (_, i) => (e.bau[i] && typeof e.bau[i].k === 'string' && ITENS[e.bau[i].k] ? { k: e.bau[i].k, n: Math.max(1, e.bau[i].n | 0) } : null)) : null;
       // o nível salvo vale (André 2026-11-24: depois do "Resetar partida" o clã ficava no Nv dos fixos ao religar o servidor);
       // save sem nível (antigo): conta os fixos e os recrutas, como antes
