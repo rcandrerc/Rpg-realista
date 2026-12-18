@@ -2601,13 +2601,14 @@ func figura_lore(id: String, lugar: String, tem: bool, em_uso: bool) -> Control:
 const TOQUE_ARRASTO := 14.0
 func toque_sem_arrasto(c: Control, ev: InputEvent) -> bool:
 	var aperta: bool = (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT) or ev is InputEventScreenTouch
+	# posição local (a do toque e a do mouse emulado vêm na mesma conta; misturar local com a da tela travava a escolha)
 	if aperta and ev.pressed:
-		c.set_meta("toque_ini", ev.global_position if ev is InputEventMouseButton else ev.position)
+		c.set_meta("toque_ini", ev.position)
 		c.set_meta("toque_tela", c.get_global_rect().position)
 		return false
 	if not c.has_meta("toque_ini"):
 		return false
-	var pos: Vector2 = ev.global_position if ev is InputEventMouseButton or ev is InputEventMouseMotion else ev.position if ev is InputEventScreenTouch or ev is InputEventScreenDrag else Vector2.ZERO
+	var pos: Vector2 = ev.position if (ev is InputEventMouseButton or ev is InputEventMouseMotion or ev is InputEventScreenTouch or ev is InputEventScreenDrag) else Vector2.ZERO
 	var andou: float = pos.distance_to(c.get_meta("toque_ini")) if (ev is InputEventMouseMotion or ev is InputEventScreenDrag or aperta) else 0.0
 	var rolou: float = c.get_global_rect().position.distance_to(c.get_meta("toque_tela"))
 	if andou > TOQUE_ARRASTO or rolou > TOQUE_ARRASTO:
