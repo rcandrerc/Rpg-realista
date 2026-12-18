@@ -110,6 +110,7 @@ func definir(p: Dictionary) -> void:
 		prog.mochila[i] = item_int(prog.mochila[i])
 	prog.ouro = int(prog.get("ouro", 0))
 	prog.semCapacete = prog.get("semCapacete", false) == true
+	prog.semCapa = prog.get("semCapa", false) == true
 	prog.semLore = prog.get("semLore", false) == true
 	if not (prog.get("equip") is Dictionary):
 		prog.equip = {}
@@ -929,6 +930,8 @@ func equip_visivel() -> Dictionary:
 	var eq: Dictionary = prog.get("equip", {}).duplicate()
 	if prog.get("semCapacete", false):
 		eq.erase("cabeca")
+	if prog.get("semCapa", false): # capa escondida (André 2026-12-18)
+		eq.erase("capa")
 	return eq
 
 func equipar(i: int) -> void:

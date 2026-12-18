@@ -734,14 +734,14 @@ func montar_esquerda() -> Control:
 		s.offset_top = -MEDALHAO * 0.5 - 6
 		s.offset_bottom = MEDALHAO * 0.5 - 6
 		meio.add_child(s)
-		if d[0] == "cabeca" or d[0] == "corpo":
-			var q := linha_mostrar_capacete(12) if d[0] == "cabeca" else linha_mostrar_lore(12)
+		if d[0] == "cabeca" or d[0] == "corpo" or d[0] == "capa":
+			var q := linha_mostrar_capacete(12) if d[0] == "cabeca" else linha_mostrar_lore(12) if d[0] == "corpo" else linha_mostrar_capa(12)
 			q.anchor_left = d[2]
 			q.anchor_right = d[2]
 			q.anchor_top = d[3]
 			q.anchor_bottom = d[3]
-			q.offset_left = -50 if d[0] == "cabeca" else -40 # a da Camisa (mais na beirada) cortava o quadradinho
-			q.offset_right = 70 if d[0] == "cabeca" else 80
+			q.offset_left = -50 if d[0] == "cabeca" else -40 if d[0] == "corpo" else -70 # a da Camisa (mais na beirada) cortava o quadradinho
+			q.offset_right = 70 if d[0] == "cabeca" else 80 if d[0] == "corpo" else 50 # a da Capa fica na beirada direita
 			q.offset_top = MEDALHAO * 0.5 + 16
 			q.offset_bottom = MEDALHAO * 0.5 + 40
 			meio.add_child(q)
@@ -2492,6 +2492,7 @@ func montar_album_lore() -> void:
 	conteudo.add_child(rotulo("Álbum de Lore  ·  %d de %d" % [tem, do_corpo.size()], 18, OURO_CLARO))
 	# André 2026-12-16: a escolha fica no álbum; a caixinha só mostra ou esconde por cima do equipamento
 	conteudo.add_child(linha_mostrar_lore(14))
+	conteudo.add_child(linha_mostrar_capa(14)) # a capa aparece com toda roupa de Lore (André 2026-12-18)
 	var d := rotulo("Toque para vestir. As escuras faltam: caem de monstros, do baú da dungeon e do chefe do mundo.", 12, APAGADO)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	conteudo.add_child(d)
@@ -7943,6 +7944,10 @@ const PESO_ST := {"vida": 1.0 / 20.0, "mana": 1.0 / 20.0, "defesa": 1.0 / 5.0, "
 func linha_mostrar_capacete(tam := 13) -> Control:
 	return linha_mostrar("semCapacete", "Mostrar capacete", "capacete", tam)
 
+# "Mostrar capa" (André 2026-12-18, igual ao capacete): a capa aparece com toda roupa de Lore; desmarcado, some do corpo
+func linha_mostrar_capa(tam := 13) -> Control:
+	return linha_mostrar("semCapa", "Mostrar capa", "capa", tam)
+
 # "Mostrar Lore" (André 2026-12-16, igual ao capacete): desmarcado, a roupa de Lore (lore.gd) some e a armadura aparece
 func linha_mostrar_lore(tam := 13) -> Control:
 	return linha_mostrar("semLore", "Mostrar Lore", "lore", tam)
@@ -8161,6 +8166,8 @@ func montar_janela() -> void:
 		v.add_child(linha_mostrar_capacete(14))
 	if l == "corpo":
 		v.add_child(linha_mostrar_lore(14))
+	if l == "capa":
+		v.add_child(linha_mostrar_capa(14))
 	# linhas 3+: as peças da mochila (até 3 à vista; mais que isso rola)
 	if not opcoes.is_empty():
 		var fio := ColorRect.new()
@@ -8718,6 +8725,8 @@ func acao_item(msg: Dictionary) -> void:
 			P.prog.semCapacete = msg.mostrar == false
 		"lore":
 			P.prog.semLore = msg.mostrar == false
+		"capa":
+			P.prog.semCapa = msg.mostrar == false
 		"equipar":
 			if i >= 0 and P.eh_equip(P.prog.mochila[i]) and not P.reforco_ok(P.prog.mochila[i]):
 				m.hud.aviso(P.texto_reforco_precisa(P.prog.mochila[i]))
