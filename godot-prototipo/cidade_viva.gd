@@ -1,0 +1,369 @@
+extends Node
+# Cidade viva, parte 1 (André 2026-12-18: "eu tô perto lá do plantio, aparece um maluquinho trabalhando... madeireiro
+# carregando madeira... não quero uma cidade de mentira... ver uma cidade fantasma, aí eu desisto do projeto").
+# Moradores animados na rua da cidade mais perto do herói, qualquer cidade (a dele, a de outro jogador, a de um bot):
+# - só com o herói a menos de PERTO m do centro (somem depois de SAI m) e fora de dungeon;
+# - no máximo MAX corpos; quantos aparecem segue os moradores da cidade (um a cada POR_CORPO);
+# - quem trabalha numa oficina pronta (Lenhador, Pedreira, Pescador) leva a Carga dela nas costas da porta da oficina
+#   até a porta da Casa do Governador (o armazém) e volta de mãos vazias; o resto vai de uma casa até o poço, a praça,
+#   a taverna ou a Casa do Governador, fica um pouco e volta.
+# Só enfeite do app (o servidor não sabe deles; não falam nem bloqueiam ninguém). Os corpos são os dos NPCs das vilas
+# (mesmo modelo e a mesma roupa de ofício: o app já aquece esses na entrada, então montar um custa pouco) e ficam
+# guardados escondidos para a próxima cidade, nunca apagados e refeitos. Um corpo novo por vez (CRIA_S), para não
+# dar tranco. Andam pela grade da cidade (_rota), desviando dos prédios.
+const PERTO := 75.0
+const SAI := 95.0
+const MAX := 6
+const POR_CORPO := 4 # moradores por corpo na rua
+const CRIA_S := 0.6 # s entre um corpo novo e outro
+const OLHA_S := 1.0 # s entre uma olhada nas cidades e outra
+const VEL := 1.25 # m/s
+const PASSO_ANDAR := 1.9 # m/s que a animação "andar" anda (online.gd PASSO_HUMANO)
+const PORTA_GOV := 8.0 # m na frente (+z) do centro: o pé da escada da Casa do Governador
+const OFICINA := {"lenhador": "cid_madeira", "pedreira": "cid_pedra", "pescador": "cid_comida"}
+const LAZER := ["poco", "praca", "taverna", "capela"]
+# as roupas dos NPCs das vilas (shared/dados.js m_lenha, m_peixe, m_horta, comerciante): mesmo corte, outras cores
+const ROUPAS := [
+	["cabelo_m", {"veste": {"tunica": 0x6b4a2e, "faixa": 0x3a2616}, "tinta": {"cabelo": 0x5a3a22, "roupa": 0x6b4a2e, "calca": 0x3a3028}}],
+	["vivi", {"veste": {"tunica": 0x5f8f3a, "saia": 0x5f8f3a, "ate": "canela", "faixa": 0xe8742a}, "tinta": {"cabelo": 0x6a4a2a, "roupa": 0x6f9a44, "calca": 0x4a3c2c}}],
+	["cabelo_m", {"veste": {"tunica": 0x3a5a7a, "faixa": 0xd9d2c6}, "tinta": {"cabelo": 0x2a2018, "roupa": 0x3a5a7a, "calca": 0x2f4a6a}}],
+	["vivi", {"roupa": "peitoral0,botas0", "veste": {"tunica": 0xc47a3a, "corpete": 0xa9622c, "saia": 0x6b4a2e, "ate": "joelho", "avental": 0xe8dfc8}, "tinta": {"cabelo": 0x5a1e24, "roupa": 0xa0563c, "calca": 0x3c3a52}}],
+	["cabelo_m", {"veste": {"tunica": 0x8a6a3a, "faixa": 0x4a3020}, "tinta": {"cabelo": 0x8a6a4a, "roupa": 0x8a6a3a, "calca": 0x3a3028}}],
+	["vivi", {"veste": {"tunica": 0x7a4a6a, "saia": 0x5a3a4a, "ate": "canela", "faixa": 0xd9c9a0}, "tinta": {"cabelo": 0x2a1a12, "roupa": 0x7a4a6a, "calca": 0x3a2a30}}],
+]
+
+const Aparencia = preload("res://aparencia.gd")
+const VisualNpc = preload("res://visual_npc.gd")
+
+var m # main.gd
+var _k := "" # a cidade viva agora (chave da base), "" nenhuma
+var _B: Dictionary = {}
+var _gente: Array = [] # {no, an, esq, id, rota: Array[Vector3], i, espera, carga, volta, papel}
+var _guardados: Array = [] # corpos escondidos para a próxima vez: [no, i da roupa]
+var _olha := 0.0
+var _cria := 0.0
+var _papeis: Array = [] # o que cada corpo faz nesta cidade: [tipo ("oficina"/"lazer"), de, para, carga]
+
+func _init(principal) -> void:
+	m = principal
+
+func _process(dt: float) -> void:
+	if m.heroi == null:
+		return
+	_olha -= dt
+	if _olha <= 0.0:
+		_olha = OLHA_S
+		_escolher_cidade()
+	if _k == "":
+		return
+	_cria -= dt
+	if _gente.size() < _papeis.size() and _cria <= 0.0:
+		_cria = CRIA_S
+		_novo(_gente.size())
+	for g in _gente:
+		_passo(g, dt)
+
+# a cidade mais perto do herói (centro a menos de PERTO m; a de agora segue até SAI m)
+func _escolher_cidade() -> void:
+	var h: Vector3 = m.heroi.position
+	var dentro_dg: bool = m.mundo_dg != null and m.mundo_dg.ativo
+	var melhor: Dictionary = {}
+	var md := INF
+	if not dentro_dg and m.base_cla != null:
+		for B in m.base_cla.bases:
+			if not (B is Dictionary) or not (B.get("cid") is Dictionary):
+				continue
+			var d := Vector2(float(B.x) - h.x, float(B.z) - h.z).length()
+			var lim: float = SAI if str(B.get("k", "")) == _k else PERTO
+			if d < lim and d < md:
+				md = d
+				melhor = B
+	var k := str(melhor.get("k", "")) if not melhor.is_empty() else ""
+	var papeis := _papeis_de(melhor) if k != "" else []
+	if k == _k and papeis == _papeis:
+		_B = melhor
+		return
+	# outra cidade (ou a mesma com outro povo/prédios): guarda quem sobrou e recomeça os papéis
+	if k != _k:
+		while not _gente.is_empty():
+			_guardar(_gente.pop_back())
+	_k = k
+	_B = melhor
+	_papeis = papeis
+	_grade = null
+	if k != "":
+		_fazer_grade(melhor)
+	while _gente.size() > _papeis.size():
+		_guardar(_gente.pop_back())
+	for i in _gente.size(): # quem já está na rua segue com o papel novo dele na próxima volta
+		_gente[i].papel = i
+
+# os papéis desta cidade: um por corpo, oficinas prontas primeiro (cada oficina pronta pode ter um), o resto de lazer
+func _papeis_de(B: Dictionary) -> Array:
+	var ci: Dictionary = B.cid
+	var mor := int(ci.get("mor", 0))
+	var n := clampi(int(ceil(float(mor) / POR_CORPO)), 0, MAX)
+	if n == 0 or B.get("cid", {}).get("gov") is Dictionary: # Casa do Governador em obra: ainda não tem armazém
+		return []
+	var gov := Vector3(float(B.x), 0.0, float(B.z) + PORTA_GOV)
+	var of := []
+	var casas := []
+	var lazer := []
+	for p in ci.get("pr", []):
+		if not (p is Array) or p.size() < 6 or float(p[4]) > 0.0 or int(p[5]) <= 0: # em obra ou ruína: ninguém lá
+			continue
+		var t := str(p[0])
+		var porta := _porta(p)
+		if OFICINA.has(t):
+			of.append(["oficina", porta, gov, OFICINA[t]])
+		elif t.begins_with("casa"):
+			casas.append(porta)
+		elif t in LAZER:
+			lazer.append(porta)
+	if lazer.is_empty():
+		lazer.append(gov)
+	var r := []
+	for o in of:
+		if r.size() < n:
+			r.append(o)
+	var i := 0
+	while r.size() < n:
+		var de: Vector3 = casas[i % casas.size()] if not casas.is_empty() else gov
+		r.append(["lazer", de, lazer[i % lazer.size()], ""])
+		i += 1
+	return r
+
+# a porta do prédio p ([t, x, z, r, obra, vida]): na frente (+z do modelo, girado r x 90°), um passo para fora
+func _porta(p: Array) -> Vector3:
+	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {}).get(str(p[0]), {})
+	var fundo := float(Pd.get("d", 4.0)) / 2.0 + 1.8
+	var ry := float(int(p[3]) & 3) * PI / 2.0
+	return Vector3(float(p[1]) + sin(ry) * fundo, 0.0, float(p[2]) + cos(ry) * fundo)
+
+# a grade de andar da cidade (AStarGrid2D, do Godot: o caminho sai em C++, sem tranco): quadrados de GRADE m; os
+# prédios prontos e em obra, a Casa do Governador e a forja (com FOLGA m em volta) são parede. Feita quando a cidade
+# ou os prédios mudam
+const GRADE := 1.0
+const FOLGA := 0.3
+var _grade: AStarGrid2D = null
+var _g0 := Vector2.ZERO
+var sem_caminho := 0 # para os testes: rotas que não acharam caminho
+
+func _fazer_grade(B: Dictionary) -> void:
+	var ci: Dictionary = B.cid
+	var raio := float(ci.get("raio", 30)) + 8.0
+	var n := int(ceil(raio * 2.0 / GRADE))
+	_g0 = Vector2(float(B.x) - raio, float(B.z) - raio)
+	_grade = AStarGrid2D.new()
+	_grade.region = Rect2i(0, 0, n, n)
+	_grade.cell_size = Vector2(GRADE, GRADE)
+	_grade.offset = _g0 + Vector2(GRADE, GRADE) * 0.5
+	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grade.update()
+	var G: Dictionary = m.P.dados.get("cidade", {}).get("governador", {})
+	# a casa (14,5 x 13 m no centro; shared/vilas.js cid_governador lw/ld) até antes da escada da frente; o resto do
+	# "centro" (G.centro, onde não se constrói) é quintal e varanda, onde dá para andar
+	_parede(float(B.x) - 7.25, float(B.z) - 6.5, float(B.x) + 7.25, float(B.z) + 5.0)
+	var f: Array = G.get("forja", [-11.8, -1])
+	_parede(float(B.x) + float(f[0]) - 1.5, float(B.z) + float(f[1]) - 1.5, float(B.x) + float(f[0]) + 1.5, float(B.z) + float(f[1]) + 1.5)
+	var Pd: Dictionary = m.P.dados.get("cidade", {}).get("predios", {})
+	for p in ci.get("pr", []):
+		if not (p is Array) or p.size() < 4:
+			continue
+		var T: Dictionary = Pd.get(str(p[0]), {})
+		var w := float(T.get("w", 4.0)) / 2.0
+		var d := float(T.get("d", 4.0)) / 2.0
+		if int(p[3]) & 1:
+			var t := w
+			w = d
+			d = t
+		_parede(float(p[1]) - w, float(p[2]) - d, float(p[1]) + w, float(p[2]) + d)
+
+func _parede(x0: float, z0: float, x1: float, z1: float) -> void:
+	var a := _cel(Vector2(x0 - FOLGA, z0 - FOLGA))
+	var b := _cel(Vector2(x1 + FOLGA, z1 + FOLGA))
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			if _grade.is_in_boundsv(Vector2i(i, j)):
+				_grade.set_point_solid(Vector2i(i, j), true)
+
+func _cel(p: Vector2) -> Vector2i:
+	return Vector2i(int(floor((p.x - _g0.x) / GRADE)), int(floor((p.y - _g0.y) / GRADE)))
+
+# a célula livre mais perto (a porta fica a 1 m da parede: com a folga, pode cair numa célula de parede)
+func _livre(c: Vector2i) -> Vector2i:
+	if not _grade.is_in_boundsv(c) or not _grade.is_point_solid(c):
+		return c
+	for r in range(1, 7):
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				var q := c + Vector2i(i, j)
+				if _grade.is_in_boundsv(q) and not _grade.is_point_solid(q):
+					return q
+	return c
+
+func _fora_da_parede(p: Vector3) -> Vector3:
+	var c := _cel(Vector2(p.x, p.z))
+	if not _grade.is_in_boundsv(c) or not _grade.is_point_solid(c):
+		return p
+	var q: Vector2 = _g0 + (Vector2(_livre(c)) + Vector2(0.5, 0.5)) * GRADE
+	return Vector3(q.x, 0.0, q.y)
+
+# caminho de a até b pela grade, desviando dos prédios; sem caminho, reto
+func _rota(a: Vector3, b: Vector3) -> Array:
+	if _grade != null: # porta colada em outro prédio (a folga cobre ela): começa e termina na célula livre mais perto
+		a = _fora_da_parede(a)
+		b = _fora_da_parede(b)
+	var r: Array = [a]
+	if _grade != null:
+		var ca := _livre(_cel(Vector2(a.x, a.z)))
+		var cb := _livre(_cel(Vector2(b.x, b.z)))
+		if _grade.is_in_boundsv(ca) and _grade.is_in_boundsv(cb):
+			var pts: PackedVector2Array = _grade.get_point_path(ca, cb, true)
+			# só os cantos (onde o rumo muda): menos pontos, o mesmo caminho
+			for i in pts.size():
+				if i > 0 and i < pts.size() - 1 and (pts[i] - pts[i - 1]).normalized().is_equal_approx((pts[i + 1] - pts[i]).normalized()):
+					continue
+				r.append(Vector3(pts[i].x, 0.0, pts[i].y))
+			# sem caminho até o fim (porta fechada por outros prédios: a grade devolve até o ponto mais perto): para ali,
+			# nunca atravessa parede
+			if pts.is_empty() or pts[pts.size() - 1].distance_to(Vector2(b.x, b.z)) > GRADE * 2.5:
+				sem_caminho += 1
+				return r
+	r.append(b)
+	return r
+
+func _novo(i: int) -> void:
+	var qual := i % ROUPAS.size()
+	var no: Node3D = null
+	for j in _guardados.size():
+		if int(_guardados[j][1]) == qual and is_instance_valid(_guardados[j][0]):
+			no = _guardados[j][0]
+			_guardados.remove_at(j)
+			break
+	if no == null:
+		var R: Array = ROUPAS[qual]
+		no = m.modelo(str(R[0]))
+		var info: Dictionary = R[1]
+		var t: Dictionary = info.tinta
+		Aparencia.aplicar(no, {"cabelo": t.cabelo, "roupa": t.roupa, "calca": t.calca, "altura": 1.0})
+		VisualNpc.vestir(no, "", info)
+		no.set_meta("roupa_viva", qual)
+	no.visible = true
+	no.process_mode = Node.PROCESS_MODE_INHERIT
+	var g := {"no": no, "an": no.find_child("AnimationPlayer", true, false), "esq": m.esqueleto(no), "id": "viva_%d" % i,
+		"papel": i, "i": 0, "espera": randf_range(0.0, 3.0), "volta": false, "rota": []}
+	_comecar_volta(g)
+	# nasce já no meio do caminho (ninguém sai do nada na frente do herói: o caminho começa numa porta)
+	var de: Vector3 = g.rota[0]
+	no.position = Vector3(de.x, _chao(de.x, de.z, _piso(de)), de.z) # o chão nivelado da cidade (nunca o telhado)
+	_gente.append(g)
+
+# uma ida (da porta de partida até o destino) ou uma volta
+func _comecar_volta(g: Dictionary) -> void:
+	if int(g.papel) >= _papeis.size():
+		return
+	var P: Array = _papeis[int(g.papel)]
+	var a: Vector3 = P[1]
+	var b: Vector3 = P[2]
+	# cada um para num lugar um pouco diferente na porta (ninguém em cima do outro)
+	var j := Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4))
+	# começa de onde ele está (parou antes da porta quando não havia caminho até ela: nunca atravessa parede)
+	var ini: Vector3 = g.no.position if g.get("andou", false) else (b if g.volta else a)
+	g.andou = true
+	g.rota = _rota(ini, a) if g.volta else _rota(ini, b + j)
+	g.i = 1
+	g.carga = str(P[3]) if (str(P[0]) == "oficina" and not g.volta) else ""
+
+func _guardar(g: Dictionary) -> void:
+	var no: Node3D = g.no
+	g.carga = ""
+	_carga(g)
+	if not is_instance_valid(no):
+		return
+	no.visible = false
+	no.process_mode = Node.PROCESS_MODE_DISABLED
+	_guardados.append([no, int(no.get_meta("roupa_viva", 0))])
+	while _guardados.size() > MAX:
+		var v = _guardados.pop_front()
+		if is_instance_valid(v[0]):
+			v[0].queue_free()
+
+# a altura de onde procurar o chão: o chão nivelado da cidade (o Baú do Clã), nunca a de agora: a altura de agora
+# subia degrau por degrau pela parede da Casa do Governador (ela "sobe" 11 m) e o morador ia parar no telhado
+func _piso(p: Vector3) -> float:
+	if _B.get("bau") is Dictionary:
+		return float(_B.bau.get("y", 0.0)) + 0.5
+	return (m.terreno.altura_mundo(p.x, p.z) if m.terreno else 0.0) + 0.5
+
+# o chão embaixo (com a altura de agora: nunca o telhado de um prédio)
+# a Carga nas costas: o caixote do pack (transporte.gd modelo_pack, o mesmo do herói) preso no corpo, atrás do peito
+# (o corpo olha para +z). Um por corpo, trocado só quando muda
+const COSTAS := Vector3(0.0, 0.92, -0.3)
+func _carga(g: Dictionary) -> void:
+	var no: Node3D = g.no
+	if not is_instance_valid(no):
+		return
+	var k := str(g.get("carga", ""))
+	var cx: Node3D = no.get_node_or_null("CargaViva")
+	if cx != null and str(cx.get_meta("k", "")) != k:
+		cx.queue_free()
+		cx.name = "CargaVelha"
+		cx = null
+	if k == "" or cx != null or m.transporte == null or not m.transporte.PK.has(k):
+		return
+	cx = m.transporte.modelo_pack(k)
+	cx.name = "CargaViva"
+	cx.set_meta("k", k)
+	cx.scale = Vector3.ONE * 0.9
+	cx.position = COSTAS
+	no.add_child(cx)
+
+func _chao(x: float, z: float, y := INF) -> float:
+	return m.terreno.altura(x, z, y + 0.6 if y != INF else INF) if m.terreno else 0.0
+
+func _passo(g: Dictionary, dt: float) -> void:
+	var no: Node3D = g.no
+	if not is_instance_valid(no):
+		return
+	_carga(g)
+	if float(g.espera) > 0.0: # parado na porta (deixando a carga, tirando água do poço, conversando na praça)
+		g.espera = float(g.espera) - dt
+		_anim(g, "parada")
+		if float(g.espera) <= 0.0:
+			g.volta = not bool(g.volta)
+			_comecar_volta(g)
+		return
+	var rota: Array = g.rota
+	if int(g.i) >= rota.size():
+		g.espera = randf_range(3.0, 7.0)
+		return
+	var alvo: Vector3 = rota[int(g.i)]
+	var d := Vector2(alvo.x - no.position.x, alvo.z - no.position.z)
+	var l := d.length()
+	var passo := VEL * dt
+	if l <= passo:
+		no.position = Vector3(alvo.x, _chao(alvo.x, alvo.z, _piso(alvo)), alvo.z)
+		g.i = int(g.i) + 1
+		return
+	var u := d / l
+	var nx := no.position.x + u.x * passo
+	var nz := no.position.z + u.y * passo
+	no.position = Vector3(nx, _chao(nx, nz, _piso(Vector3(nx, 0, nz))), nz)
+	no.rotation.y = lerp_angle(no.rotation.y, atan2(u.x, u.y), minf(1.0, dt * 6.0))
+	_anim(g, "andar", VEL / PASSO_ANDAR)
+
+func _anim(g: Dictionary, nome: String, vel := 1.0) -> void:
+	var an: AnimationPlayer = g.an
+	if an == null or not is_instance_valid(an) or not an.has_animation(nome):
+		return
+	if an.current_animation != nome:
+		an.play(nome, 0.25)
+	an.speed_scale = vel
+
+# para os testes e as fotos: quantos estão na rua e onde
+func na_rua() -> Array:
+	var r := []
+	for g in _gente:
+		r.append({"pos": g.no.position, "carga": str(g.get("carga", "")), "papel": int(g.papel)})
+	return r
