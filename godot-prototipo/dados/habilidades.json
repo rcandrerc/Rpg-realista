@@ -1605,6 +1605,55 @@
    "venda": 6,
    "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_monge": {
+   "nome": "Hábito de monge",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_nobre": {
+   "nome": "Túnica de nobre",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_la_creme": {
+   "nome": "Blusa de lã",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_tatico": {
+   "nome": "Traje tático preto",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_blazer_marinho": {
+   "nome": "Blazer marinho",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta_vermelha": {
+   "nome": "Jaqueta vermelha",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_cinza": {
+   "nome": "Moletom cinza",
+   "lore": "peito",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (peito), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_moletom__pe": {
    "nome": "Calçado · Moletom branco",
    "lore": "pe",
@@ -2055,6 +2104,90 @@
   },
   "lore_camisa_azul__pe": {
    "nome": "Calçado · Camisa azul",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_monge__baixo": {
+   "nome": "Barra do hábito · Hábito de monge",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_nobre__baixo": {
+   "nome": "Calça · Túnica de nobre",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_nobre__pe": {
+   "nome": "Calçado · Túnica de nobre",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_la_creme__baixo": {
+   "nome": "Calça · Blusa de lã",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_tatico__baixo": {
+   "nome": "Calça · Traje tático preto",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_tatico__pe": {
+   "nome": "Calçado · Traje tático preto",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_blazer_marinho__baixo": {
+   "nome": "Calça · Blazer marinho",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_blazer_marinho__pe": {
+   "nome": "Calçado · Blazer marinho",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta_vermelha__baixo": {
+   "nome": "Calça · Jaqueta vermelha",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_jaqueta_vermelha__pe": {
+   "nome": "Calçado · Jaqueta vermelha",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_cinza__baixo": {
+   "nome": "Calça · Moletom cinza",
+   "lore": "baixo",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
+  "lore_moletom_cinza__pe": {
+   "nome": "Calçado · Moletom cinza",
    "lore": "pe",
    "pilha": 1,
    "venda": 6,
@@ -3841,6 +3974,55 @@
      "ruiva"
     ]
    ],
+   "monge": [
+    "Hábito de monge",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "nobre": [
+    "Túnica de nobre",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "la_creme": [
+    "Blusa de lã",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "tatico": [
+    "Traje tático preto",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "blazer_marinho": [
+    "Blazer marinho",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta_vermelha": [
+    "Jaqueta vermelha",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_cinza": [
+    "Moletom cinza",
+    "peito",
+    [
+     "cabelo_m"
+    ]
+   ],
    "moletom__pe": [
     "Calçado · Moletom branco",
     "pe",
@@ -4296,6 +4478,90 @@
      "ruiva"
     ]
    ],
+   "monge__baixo": [
+    "Barra do hábito · Hábito de monge",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "nobre__baixo": [
+    "Calça · Túnica de nobre",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "nobre__pe": [
+    "Calçado · Túnica de nobre",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "la_creme__baixo": [
+    "Calça · Blusa de lã",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "tatico__baixo": [
+    "Calça · Traje tático preto",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "tatico__pe": [
+    "Calçado · Traje tático preto",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "blazer_marinho__baixo": [
+    "Calça · Blazer marinho",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "blazer_marinho__pe": [
+    "Calçado · Blazer marinho",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta_vermelha__baixo": [
+    "Calça · Jaqueta vermelha",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "jaqueta_vermelha__pe": [
+    "Calçado · Jaqueta vermelha",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_cinza__baixo": [
+    "Calça · Moletom cinza",
+    "baixo",
+    [
+     "cabelo_m"
+    ]
+   ],
+   "moletom_cinza__pe": [
+    "Calçado · Moletom cinza",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
    "casaco_verde__baixo": [
     "Saia · Casaco de cetim verde",
     "baixo",
@@ -4469,7 +4735,8 @@
    "moletom_rosa": "Short",
    "sobretudo_caramelo": "Calça",
    "corsaria": "Short",
-   "camisa_azul": "Short"
+   "camisa_azul": "Short",
+   "monge": "Barra do hábito"
   },
   "partes": {
    "patrulheiro": {
@@ -4620,6 +4887,34 @@
     "baixo": "camisa_azul__baixo",
     "pe": "camisa_azul__pe"
    },
+   "monge": {
+    "baixo": "monge__baixo",
+    "pe": "nobre__pe"
+   },
+   "nobre": {
+    "baixo": "nobre__baixo",
+    "pe": "nobre__pe"
+   },
+   "la_creme": {
+    "baixo": "la_creme__baixo",
+    "pe": "nobre__pe"
+   },
+   "tatico": {
+    "baixo": "tatico__baixo",
+    "pe": "tatico__pe"
+   },
+   "blazer_marinho": {
+    "baixo": "blazer_marinho__baixo",
+    "pe": "blazer_marinho__pe"
+   },
+   "jaqueta_vermelha": {
+    "baixo": "jaqueta_vermelha__baixo",
+    "pe": "jaqueta_vermelha__pe"
+   },
+   "moletom_cinza": {
+    "baixo": "moletom_cinza__baixo",
+    "pe": "moletom_cinza__pe"
+   },
    "casaco_verde": {
     "baixo": "casaco_verde__baixo",
     "pe": "casaco_verde__pe"
@@ -4737,6 +5032,13 @@
    "sobretudo_caramelo": 51,
    "corsaria": 52,
    "camisa_azul": 53,
+   "monge": 54,
+   "nobre": 55,
+   "la_creme": 56,
+   "tatico": 57,
+   "blazer_marinho": 58,
+   "jaqueta_vermelha": 59,
+   "moletom_cinza": 60,
    "moletom__pe": 21,
    "fumiriya__baixo": 22,
    "fumiriya__pe": 22,
@@ -4802,6 +5104,18 @@
    "corsaria__pe": 52,
    "camisa_azul__baixo": 53,
    "camisa_azul__pe": 53,
+   "monge__baixo": 54,
+   "nobre__baixo": 55,
+   "nobre__pe": 56,
+   "la_creme__baixo": 56,
+   "tatico__baixo": 57,
+   "tatico__pe": 57,
+   "blazer_marinho__baixo": 58,
+   "blazer_marinho__pe": 58,
+   "jaqueta_vermelha__baixo": 59,
+   "jaqueta_vermelha__pe": 59,
+   "moletom_cinza__baixo": 60,
+   "moletom_cinza__pe": 60,
    "casaco_verde__baixo": 1,
    "casaco_verde__pe": 1,
    "vestido_verde__baixo": 5,

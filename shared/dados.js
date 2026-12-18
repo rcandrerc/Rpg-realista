@@ -1454,9 +1454,14 @@ export const LORE = {
     patrulheiro_verde: ['Casaco de patrulheiro verde', 'peito', LM], cacador: ['Sobretudo de caçador', 'peito', LM],
     moletom_rosa: ['Moletom rosa', 'peito', LF], sobretudo_caramelo: ['Sobretudo caramelo', 'peito', LF],
     corsaria: ['Corpete de corsária', 'peito', LF], camisa_azul: ['Camisa azul', 'peito', LF],
+    // André 2026-12-18: "cria mais roupas masculinas, algumas modernas fora do contexto medieval e outras dentro, pelo
+    // VRoid Studio": medievais e modernas montadas só com peças do VRoid Studio
+    monge: ['Hábito de monge', 'peito', LM], nobre: ['Túnica de nobre', 'peito', LM], la_creme: ['Blusa de lã', 'peito', LM],
+    tatico: ['Traje tático preto', 'peito', LM], blazer_marinho: ['Blazer marinho', 'peito', LM],
+    jaqueta_vermelha: ['Jaqueta vermelha', 'peito', LM], moletom_cinza: ['Moletom cinza', 'peito', LM],
   },
   // nome da parte de baixo quando não é saia (moça) nem calça (rapaz)
-  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short' },
+  tipoBaixo: { moletom_rosa: 'Short', sobretudo_caramelo: 'Calça', corsaria: 'Short', camisa_azul: 'Short', monge: 'Barra do hábito' },
   // roupa inteira em partes (André 2026-12-17: "colocar tudo o que for da parte superior na parte superior, o que for da
   // parte inferior na parte inferior, e eu poder fazer as combinações"): no peito a roupa veste só a parte de cima; a
   // calça/saia e o calçado viram peças próprias (<roupa>__baixo, <roupa>__pe, lore.gd), ou a peça solta que já existia.
@@ -1473,6 +1478,8 @@ export const LORE = {
     chinesa: { baixo: 1, pe: 1 }, kimono: { baixo: 1, pe: 1 }, longo_azul: { baixo: 1, pe: 1 }, preto_longo: { baixo: 1, pe: 1 },
     moletom_azul: { baixo: 1, pe: 1 }, camiseta_sol: { baixo: 1, pe: 1 }, patrulheiro_verde: { baixo: 1, pe: 1 }, cacador: { baixo: 1, pe: 1 },
     moletom_rosa: { baixo: 1, pe: 1 }, sobretudo_caramelo: { baixo: 1, pe: 1 }, corsaria: { baixo: 1, pe: 1 }, camisa_azul: { baixo: 1, pe: 1 },
+    monge: { baixo: 1, pe: 'nobre__pe' }, nobre: { baixo: 1, pe: 1 }, la_creme: { baixo: 1, pe: 'nobre__pe' }, tatico: { baixo: 1, pe: 1 },
+    blazer_marinho: { baixo: 1, pe: 1 }, jaqueta_vermelha: { baixo: 1, pe: 1 }, moletom_cinza: { baixo: 1, pe: 1 },
   },
 };
 for (const c of ['verde', 'vermelho', 'roxo', 'preto']) for (const m of ['casaco', 'vestido', 'curto']) LORE.partes[`${m}_${c}`] = { baixo: 1, pe: 1 };
