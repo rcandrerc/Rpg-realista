@@ -122,12 +122,13 @@ export function motivoBase(x, z, raca, outras = []) {
 }
 
 // procura um lugar perto de (x0, z0) (clã bot: em volta da vila da raça). Anéis de 10 m até `ate` m
-export function acharLugarBase(x0, z0, raca, outras, ate = 700) {
+// ok(x, z): filtro a mais (a cidade do clã bot indo para a zona de risco, shared/cidade.js)
+export function acharLugarBase(x0, z0, raca, outras, ate = 700, ok = null) {
   for (let r = 60; r <= ate; r += 10) {
     const n = Math.max(8, Math.round(2 * Math.PI * r / 14));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2 * Math.PI, x = Math.round(x0 + Math.cos(a) * r), z = Math.round(z0 + Math.sin(a) * r);
-      if (!motivoBase(x, z, raca, outras)) return { x, z };
+      if (!motivoBase(x, z, raca, outras) && (!ok || ok(x, z))) return { x, z };
     }
   }
   return null;
@@ -464,6 +465,18 @@ export const Base = {
     const custo = n > 0 && !livre && !hoje ? M.ouro : 0;
     if (custo && (c.cofre | 0) < custo) return aviso(`Mudar a base custa ${custo} de ouro do cofre do clã (tem ${c.cofre | 0})`);
     c.cofre = (c.cofre | 0) - custo;
+    this.deslocarBase(B, x, z);
+    if (hoje) { /* hoje: não gasta grátis nem põe espera */ } else if (n > 0 && livre) B.livres = (B.livres | 0) - 1; else { B.mudou = n + 1; B.mudouEm = Date.now(); }
+    if (!B.livres) delete B.livres;
+    this.logCla(c, `Base mudou para ${x}, ${z}` + (custo ? ` (${custo} de ouro)` : ' (grátis)'), custo ? -custo : 0);
+    this.refazerSolidosLotes?.();
+    this.avisarBases();
+    aviso(`Base do clã mudou para ${x}, ${z}` + (custo ? `: ${custo} de ouro do cofre` : ': esta foi grátis') + (B.livres > 0 ? `. Ainda tem ${B.livres} grátis` : `. A próxima custa ${M.ouro} de ouro e só depois de ${M.dias} dias`));
+    j.progSujo = true; this.avisarProg(j);
+  },
+  // leva a base inteira para (x, z): os lotes com as peças e a horta (só desloca; nada sai). Jogador (moverBase) e clã bot
+  // (a cidade indo para a zona de risco, shared/cidade.js) usam a mesma conta
+  deslocarBase(B, x, z) {
     const dx = x - B.x, dz = z - B.z;
     for (const L of [...this.lotes.values()]) {
       if (L.def.baseK !== B.k) continue;
@@ -475,13 +488,6 @@ export const Base = {
       this.avisarLote(L);
     }
     B.x = x; B.z = z;
-    if (hoje) { /* hoje: não gasta grátis nem põe espera */ } else if (n > 0 && livre) B.livres = (B.livres | 0) - 1; else { B.mudou = n + 1; B.mudouEm = Date.now(); }
-    if (!B.livres) delete B.livres;
-    this.logCla(c, `Base mudou para ${x}, ${z}` + (custo ? ` (${custo} de ouro)` : ' (grátis)'), custo ? -custo : 0);
-    this.refazerSolidosLotes?.();
-    this.avisarBases();
-    aviso(`Base do clã mudou para ${x}, ${z}` + (custo ? `: ${custo} de ouro do cofre` : ': esta foi grátis') + (B.livres > 0 ? `. Ainda tem ${B.livres} grátis` : `. A próxima custa ${M.ouro} de ouro e só depois de ${M.dias} dias`));
-    j.progSujo = true; this.avisarProg(j);
   },
   lugarPedidoBase(j, onde) {
     const ok = onde && Number.isFinite(+onde.x) && Number.isFinite(+onde.z) && Math.abs(+onde.x) < 5000 && Math.abs(+onde.z) < 5000;

@@ -4,7 +4,8 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, naZonaInicial } from './dados.js';
+import { acharLugarBase } from './base.js';
 import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
 
@@ -90,6 +91,20 @@ export function horaCidade(C, era, zona) {
   return C.mor !== antes;
 }
 
+// o que tem em volta da cidade (até VIZINHO m): o peso de cada recurso para o líder bot escolher a especialização
+const VIZINHO = 150;
+export function vizinhancaCidade(x, z) {
+  const perto = (o, r = VIZINHO) => Math.abs(o.x - x) < r && Math.abs(o.z - z) < r && Math.hypot(o.x - x, o.z - z) < r;
+  const P = { comida: 1, madeira: 0, pedra: 0, metal: 0, tecido: 0.5 };
+  for (const t of MAPA_CLAREIRA.mata || []) if (perto(t)) P.madeira += 1 / 40;
+  for (const v of MAPA_CLAREIRA.veios || []) if (perto(v)) { if (v.tipo === 'pedra') P.pedra += 1; else P.metal += 1.5; }
+  for (const c of MAPA_CLAREIRA.caca || []) if (perto(c)) P.comida += 3;
+  for (const L of MAPA_CLAREIRA.lagos || []) if (perto(L, VIZINHO + (L.r || 0))) P.comida += 3;
+  return P;
+}
+// a cidade não fica em cima de veio (André 2026-12-17: "nunca em cima de ferro, cobre ou pedra"; árvore pode)
+const semVeio = (x, z, r = CLA.base.pegada) => !(MAPA_CLAREIRA.veios || []).some((v) => Math.abs(v.x - x) < r && Math.abs(v.z - z) < r);
+
 export const Cidade = {
   // a cidade da base B (cria na hora para a base antiga: Clã Nv X vira Era X, começa com o teto da Era anterior)
   cidadeDe(B) {
@@ -123,7 +138,44 @@ export const Cidade = {
       }
       salvar = true;
     }
+    if (this.passoCidadesNpc(agora)) salvar = true;
     if (salvar) this.salvarBases?.();
+  },
+  // o líder bot cuidando da cidade (parte do "cuidar do clã"; nenhuma regra nova para os outros bots): põe os pontos de
+  // especialização no que tem em volta e, quando a cidade parou na Aldeia por estar na zona segura, muda para a zona de
+  // risco mais perto (a mesma mudança do jogador: a 1ª grátis, depois CLA.base.mudar.ouro do cofre e só a cada N dias)
+  passoCidadesNpc(agora = Date.now()) {
+    let mudou = false;
+    for (const C of CLAS_NPC) {
+      const E = this.clasNpc?.[C.id], B = this.baseDoClaNpc?.(C); if (!E || !B?.cidade) continue;
+      const Cd = B.cidade, era = eraCidade(B), Es = CIDADE.especializacao;
+      // especialização: o recurso com mais coisa em volta (que ainda não está no máximo)
+      let livres = pontosEra(era) - Object.values(Cd.esp).reduce((s, n) => s + n, 0);
+      if (livres > 0) {
+        const V = (this.vizCidade ||= {})[B.k]?.x === B.x && this.vizCidade[B.k]?.z === B.z ? this.vizCidade[B.k].P : (this.vizCidade[B.k] = { x: B.x, z: B.z, P: vizinhancaCidade(B.x, B.z) }).P;
+        while (livres > 0) {
+          const r = CIDADE.recursos.filter((k) => (Cd.esp[k] || 0) < Es.max).sort((a, b) => V[b] / (1 + (Cd.esp[b] || 0)) - V[a] / (1 + (Cd.esp[a] || 0)))[0];
+          if (!r) break;
+          Cd.esp[r] = (Cd.esp[r] || 0) + 1; livres--; mudou = true;
+        }
+      }
+      // mudar para a zona de risco: só quando a cidade já estaria pronta para subir e só a zona segura segura ela
+      const S = CIDADE.eras[era].subir, M = CLA.base.mudar;
+      if (!S || era < CIDADE.seguraAteEra || zonaCidade(B.x, B.z) !== 'segura' || Cd.mor < S.moradores || Cd.ale < S.alegria) continue;
+      if ((B.mudou | 0) && B.mudouEm && agora - B.mudouEm < M.dias * DIA) continue;
+      if ((B.tentouRisco | 0) > agora) continue; // não achou lugar: tenta de novo mais tarde
+      const p = acharLugarBase(B.x, B.z, B.raca, Object.values(this.basesCla).filter((o) => o.k !== B.k), 900, (x, z) => zonaCidade(x, z) !== 'segura' && semVeio(x, z));
+      if (!p) { B.tentouRisco = agora + 6 * HORA; continue; }
+      const custo = (B.mudou | 0) ? M.ouro : 0, L = this.liderNpc?.(C);
+      if (custo && !this.pagarCofreNpc?.(E, L, custo)) continue;
+      delete B.tentouRisco;
+      this.deslocarBase(B, p.x, p.z);
+      B.mudou = (B.mudou | 0) + 1; B.mudouEm = agora;
+      if (E.log) this.logCla(E, `A cidade mudou para a zona de risco (${p.x}, ${p.z})` + (custo ? ` (${custo} de ouro)` : ''), -custo);
+      this.refazerSolidosLotes?.(); this.avisarBases?.();
+      mudou = true;
+    }
+    return mudou;
   },
   // desde quando a cidade está cheia e feliz o bastante para a próxima Era (C.firme = 0: ainda não)
   firmezaCidade(B, quando) {
