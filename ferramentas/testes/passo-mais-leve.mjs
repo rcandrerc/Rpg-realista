@@ -107,6 +107,7 @@
 //     a altura, sem número, a guerra (a outra raça, protegido, voltando da queda, o mesmo corpo nas duas listas),
 //     atravessa, duelo, arena, tiro de monstro e o carrinho mirado.
 // Uso: node ferramentas/testes/passo-mais-leve.mjs
+import './_base-antiga.mjs';
 import { relogio } from './_relogio-fixo.mjs';
 import { Simulacao, MAPA_CLAREIRA, MUNDO_SEMPRE } from '../../shared/index.js';
 import { NPC_VIDA, NPC_CASA_BASE, TIPOS_INIMIGO, COMBATE_BOSS, PLANTIO, naBaseCla, CONSTRUCOES, CASA, chaoDaVila, CLAS_NPC, VILAS_TERRENO, vilaEm, AREAS_BASE, RACA_PADRAO, patenteDe, pontosGuerra, ITENS, CEREBRO, RACAS, HABILIDADES, VISAO as VISAO_MAGIA } from '../../shared/dados.js';

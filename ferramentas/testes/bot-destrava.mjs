@@ -5,6 +5,7 @@
 // 2) a regra geral (shared/regra-bot.js BOT_DESTRAVA): 15 s sem sair do lugar querendo andar = aparece 3 a 5 m adiante, num
 //    ponto livre, para o lado do destino; e o teleporte fica no registro do dia (relatório das 9h)
 // Uso: node ferramentas/testes/bot-destrava.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { BOT_DESTRAVA, pontoDestrava, relatorioTeleportes, zerarTeleportes, registrarTeleporte, teleportesParaSalvar, carregarTeleportes } from '../../shared/regra-bot.js';

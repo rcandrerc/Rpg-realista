@@ -1,4 +1,5 @@
 // Casa dos bots fica pronta mesmo com o bot ocupado (André 2026-11-26: "todas as casas de bot estão sem telhado")
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLA, CLAS_NPC, NPC_VIDA, HISTORIA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { sortearRecruta } from '../../shared/cla.js';

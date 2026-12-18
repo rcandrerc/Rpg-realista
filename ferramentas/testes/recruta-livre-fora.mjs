@@ -1,4 +1,5 @@
 // Teste: recruta Livre constrói fora do jogo
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';

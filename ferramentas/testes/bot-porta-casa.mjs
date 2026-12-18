@@ -2,6 +2,7 @@
 // teleportes era o Ulric dentro da casa da base dele; ia direto para fora, empurrava a parede do fundo e o destrava de 15 s
 // o passava por ela). Vale para todo bot (regra única): indo para fora por irDireto (mira) ou viagem longa (irLongeAmiga),
 // sai pela porta e, com o destino atrás da casa, dá a volta pelos cantos. Uso: node ferramentas/testes/bot-porta-casa.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { pecaDaCasa, casaX0, casaZ0 } from '../../shared/amiga.js';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };

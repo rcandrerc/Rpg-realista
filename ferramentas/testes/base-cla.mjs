@@ -7,6 +7,7 @@ import { motivoPeca, motivoHorta } from '../../shared/simulacao.js';
 const foraDoRet = (i, k, d) => i + 1 < d.x0 || i > d.x1 || k + 1 < d.z0 || k > d.z1;
 import { motivoBase, acharLugarBase, montarBase, territorioDe } from '../../shared/base.js';
 import './_tudo-aberto.mjs';
+import './_base-antiga.mjs';
 const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
 const s = new Simulacao(MAPA_CLAREIRA);
 const ev = () => { const e = s.eventos; s.eventos = []; return e; };

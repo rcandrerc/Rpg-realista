@@ -1,4 +1,5 @@
 // Clã bot: a casa do lote anda também no tempo fora do jogo (André 2026-11-25)
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, CLA, CLAS_NPC, NPC_VIDA, HISTORIA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { sortearRecruta } from '../../shared/cla.js';

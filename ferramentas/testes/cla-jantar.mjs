@@ -3,6 +3,7 @@
 // (mais de 5.000 falas), moral +35 com o líder perto, buff Banquete do clã para o líder que sentou, uma vez por dia, e o
 // jantar do clã bot.
 // Uso: node ferramentas/testes/cla-jantar.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, JANTAR, contar, totalFalasJantar, calcularStatus } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import { lugaresMesa, diaJantar } from '../../shared/jantar.js';

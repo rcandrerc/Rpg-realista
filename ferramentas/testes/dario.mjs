@@ -1,6 +1,7 @@
 // Dario, o segundo amigo virtual (André 2026-11-11): idêntico à Cecília e separado dela (terreno, mochila, ouro, amizade,
 // gostos), os dois entram juntos e podem estar no time do André ao mesmo tempo. E "não vamos caçar" não chama ninguém.
 // Uso: node ferramentas/testes/dario.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA, AMIGA, DARIO, TIME } from '../../shared/index.js';
 import { loteNaBase } from './_lote-base.mjs';
 import './_amizade-antiga.mjs'; // o time com a Cecília e o Dario é do jeito antigo (antes do soldado de 2026-11-22)

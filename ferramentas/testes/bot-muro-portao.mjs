@@ -1,6 +1,7 @@
 // Bot preso no muro da base do clã (André 2026-12-01: "o Dário tá preso na minha muralha... pela cerca eles passavam, pela
 // muralha não"). Dentro da base com muro, indo para um ponto atrás do muro de trás, ele tem que sair pelo portão principal
 // (saidaDaBase) e chegar lá; e de fora para dentro também. Uso: node ferramentas/testes/bot-muro-portao.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_relogio-fixo.mjs';

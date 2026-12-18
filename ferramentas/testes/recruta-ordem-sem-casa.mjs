@@ -2,6 +2,7 @@
 // foi construir a casa dele... eu pensei que ele só faria essas coisas se eu deixasse ele no modo livre"): sem machado, a
 // ordem "Farmar recurso: Lenha" não sai, e antes ele caía na rotina da casa. Agora espera; no modo Livre constrói.
 // Uso: node ferramentas/testes/recruta-ordem-sem-casa.mjs
+import './_base-antiga.mjs';
 import { Simulacao, MAPA_CLAREIRA } from '../../shared/index.js';
 import { acharLugarBase } from '../../shared/base.js';
 import './_tudo-aberto.mjs';
