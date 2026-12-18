@@ -4,7 +4,7 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, naZonaInicial } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA } from './vilas.js';
 import { contar, tirar } from './progresso.js';
@@ -13,6 +13,7 @@ import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
 
 const HORA = 3600e3, DIA = 24 * HORA;
+const PACKS_CIDADE = Object.fromEntries(Object.entries(PACKS).filter(([, P]) => P.cidade)); // as Cargas da cidade
 const num = (v, min, max, d = 0) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, +v)) : d);
 const r2 = (v) => Math.round(v * 1000) / 1000;
 
@@ -283,7 +284,92 @@ export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
 }
 const custoTxt = (c) => Object.entries(c).map(([k, n]) => `${n} ${k}`).join(', ');
 
+// ---------- comércio entre cidades (parte 9) ----------
+// o que a cidade tem de um recurso do comércio: comida = os tipos do celeiro somados (em dias de comida do povo)
+export function estoqueCidade(C, r) {
+  if (r === 'comida') return CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
+  return C.arm[r] || 0;
+}
+// o fator do preço dessa cidade para o recurso r: caro (falta) até barato (sobra, no cheio ou mais)
+export function fatorPrecoCidade(C, r) {
+  const M = CIDADE.comercio, e = estoqueCidade(C, r);
+  const cheio = r === 'comida' ? Math.max(1, M.cheio.comida * Math.max(1, C.mor) * CIDADE.comida) : M.cheio.outros;
+  return Math.round((M.caro - (M.caro - M.barato) * Math.min(1, e / cheio)) * 100) / 100;
+}
+// quanto a cidade paga por uma Carga do recurso r
+export const precoCargaCidade = (C, r) => Math.round(CIDADE.comercio.preco[r] * CIDADE.comercio.carga * fatorPrecoCidade(C, r));
+// a carga sai do armazém (comida: do tipo que mais tem primeiro); false se não tem
+function tirarDoArmazem(C, r, n) {
+  if (estoqueCidade(C, r) < n) return false;
+  if (r !== 'comida') { C.arm[r] -= n; return true; }
+  while (n > 0) { const k = CIDADE.comidas.slice().sort((a, b) => (C.arm[b] || 0) - (C.arm[a] || 0))[0], q = Math.min(n, Math.ceil(n / CIDADE.comidas.length), C.arm[k] || 0); if (q <= 0) return false; C.arm[k] -= q; n -= q; }
+  return true;
+}
+// lugar no armazém para receber n de r (comida: repartida entre os tipos)
+function porNoArmazem(C, r, n, cap) {
+  if (r !== 'comida') { if ((C.arm[r] || 0) + n > cap) return false; C.arm[r] = (C.arm[r] || 0) + n; return true; }
+  const ks = CIDADE.comidas, livre = ks.reduce((s, k) => s + Math.max(0, cap - (C.arm[k] || 0)), 0); if (livre < n) return false;
+  while (n > 0) { const k = ks.slice().sort((a, b) => (C.arm[a] || 0) - (C.arm[b] || 0))[0], q = Math.min(n, Math.max(1, Math.ceil(n / ks.length)), cap - (C.arm[k] || 0)); C.arm[k] = (C.arm[k] || 0) + q; n -= q; }
+  return true;
+}
+
 export const Cidade = {
+  // o cofre de um clã pela chave da base: { tem, pagar(n), receber(n), log(txt, v) } ou null (líder de jogador fora do jogo)
+  cofreDaCidade(B) {
+    if (!B) return null;
+    if (String(B.k).startsWith('n')) {
+      const E = this.clasNpc?.[String(B.k).slice(1)]; if (!E) return null;
+      return { tem: E.cofre | 0, pagar: (n) => ((E.cofre | 0) >= n ? ((E.cofre -= n), true) : false), receber: (n) => { E.cofre = (E.cofre | 0) + n; }, log: (t, v) => E.log && this.logCla?.(E, t, v) };
+    }
+    const j = [...(this.jogadores?.values?.() || [])].find((o) => !o.bot && o.conta === B.dono && o.prog?.cla), c = j?.prog?.cla; if (!c) return null;
+    return { tem: c.cofre | 0, pagar: (n) => ((c.cofre | 0) >= n ? ((c.cofre -= n), (j.progSujo = true), true) : false), receber: (n) => { c.cofre = (c.cofre | 0) + n; j.progSujo = true; }, log: (t, v) => Array.isArray(c.log) && this.logCla?.(c, t, v) };
+  },
+  // a base cuja Casa do Governador está a até perto m de (x, z)
+  cidadePerto(x, z) {
+    const P = CIDADE.comercio.perto;
+    return Object.values(this.basesCla || {}).find((B) => B.cidade && Math.hypot(B.x - x, B.z - z) <= P) || null;
+  },
+  // Fazer uma Carga da cidade (pack acao 'cidadeCarga', { r }): o líder, na Casa do Governador da cidade dele, com as costas livres
+  fazerCargaCidade(j, r, aviso) {
+    const p = j.prog, B = this.baseDe?.(j), C = B && this.cidadeDe(B), M = CIDADE.comercio;
+    if (!C) return aviso('Só o líder faz carga, na Casa do Governador da cidade dele');
+    if (!CIDADE.recursos.includes(r)) return;
+    if (Math.hypot(B.x - j.x, B.z - j.z) > M.perto) return aviso('Chegue perto da Casa do Governador');
+    if (C.gov) return aviso('Termine a Casa do Governador primeiro');
+    if (p.pack) return aviso('Suas costas já têm um pack');
+    if (j.veiculo) return aviso('Desça do veículo primeiro');
+    if (!tirarDoArmazem(C, r, M.carga)) return aviso(`O armazém não tem ${M.carga} de ${r}`);
+    p.pack = { k: 'cid_' + r, ox: Math.round(B.x), oz: Math.round(B.z), ra: this.racaDe?.(j) || 'chama', cb: B.k };
+    j.montado = null; j.progSujo = true; this.salvarBases?.(); this.avisarBases?.();
+    aviso(`Carga de ${r} nas costas (${M.carga}). Venda na Casa do Governador de outra cidade da sua raça`);
+    this.evento?.({ t: 'pack', para: j.id, acao: 'fez', k: 'cid_' + r });
+    return this.avisarProg?.(j);
+  },
+  // Vender a Carga das costas na Casa do Governador de outra cidade (pack acao 'cidadeVender'): o cofre dela paga o preço
+  // dela; o ouro vai para o cofre da cidade de origem (se quem leva é o líder dela) ou para a bolsa de quem leva
+  venderCargaCidade(j, aviso) {
+    const p = j.prog, pk = p.pack, PK = pk && PACKS_CIDADE[pk.k];
+    if (!PK) return aviso('Traga uma Carga da cidade nas costas');
+    const T = this.cidadePerto(j.x, j.z); if (!T) return aviso('Chegue perto da Casa do Governador de outra cidade');
+    if (T.k === pk.cb) return aviso('Essa carga saiu daqui: venda em outra cidade');
+    if ((T.raca || 'chama') !== (pk.ra || 'chama')) return aviso('Geada e Chama não comerciam');
+    const CT = this.cidadeDe(T); if (!CT || CT.gov) return aviso('Essa cidade ainda está construindo a Casa do Governador');
+    const pagador = this.cofreDaCidade(T); if (!pagador) return aviso('O líder dessa cidade não está no jogo: ela não pode comprar agora');
+    const r = PK.cidade, preco = precoCargaCidade(CT, r), M = CIDADE.comercio;
+    if (pagador.tem < preco) return aviso(`O cofre dessa cidade não tem ${preco} de ouro`);
+    const cap = CIDADE.armazem * eraCidade(T) * (1 + efeitosPredios(CT).armazem);
+    if (!porNoArmazem(CT, r, M.carga, cap)) return aviso('O armazém dessa cidade está cheio');
+    pagador.pagar(preco);
+    const origem = this.basesCla?.[pk.cb], minha = this.baseDe?.(j), cofreO = origem && minha === origem ? this.cofreDaCidade(origem) : null;
+    if (cofreO) cofreO.receber(preco); else p.ouro = (p.ouro || 0) + preco;
+    p.pack = null; j.progSujo = true;
+    pagador.log(`Comprou ${M.carga} de ${r} (${j.nome || 'carga'})`, -preco);
+    cofreO?.log(`Vendeu ${M.carga} de ${r} para ${T.n || 'outra cidade'}`, preco);
+    this.salvarBases?.(); this.avisarBases?.();
+    this.evento?.({ t: 'pack', para: j.id, acao: 'entregou', k: pk.k, ouro: preco });
+    aviso(cofreO ? `Carga vendida para ${T.n || 'a cidade'}: +${preco} de ouro no cofre do clã` : `Carga vendida para ${T.n || 'a cidade'}: +${preco} de ouro`);
+    return this.avisarProg?.(j);
+  },
   // a cidade da base B (cria na hora para a base antiga: Clã Nv X vira Era X, começa com o teto da Era anterior)
   cidadeDe(B) {
     if (!B) return null;
@@ -564,7 +650,7 @@ export const Cidade = {
   // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
   cidadeDesenho(B) {
     const C = this.cidadeDe(B); if (!C) return null;
-    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}) };
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0, Math.round(vidaPredio(p))]), ...(C.chao ? { chao: C.chao.flat() } : {}), ...(C.ped ? { ped: pedidoTxt(C.ped) } : {}), ...(C.agrado > C.t ? { agrado: 1 } : {}), ...(this._alertaCidade?.get(B.k) ? { al: alertaCidade(C, eraCidade(B)) } : {}), ...(C.gov ? { gov: { c: CIDADE.obraGov.custo, m: C.gov.m, fim: C.gov.fim } } : {}), pc: Object.fromEntries(CIDADE.recursos.map((r) => [r, precoCargaCidade(C, r)])), es: Object.fromEntries(CIDADE.recursos.map((r) => [r, Math.floor(estoqueCidade(C, r))])) };
   },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {

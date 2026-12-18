@@ -230,6 +230,8 @@ func _com_amiga(falar := true) -> Array:
 	var l: Array = m.npcs
 	if m.totem: # totens de teleporte (totem.gd): a pedra abre a janela como um NPC
 		l = l + m.totem.como_npcs()
+	if m.get("base_cla") and m.on(): # a porta da Casa do Governador de cada cidade (comércio entre cidades)
+		l = l + m.base_cla.como_npcs()
 	if not m.on():
 		return l
 	if not AMIGA_JANELA and not (AMIGA_OPCOES and falar): # o toque no corpo fica com o cartão (troca.gd) # André 2026-11-13: Cecília e Dario são como jogadores (cartão do troca.gd + chat), sem botões que falam
@@ -347,6 +349,9 @@ func _abrir(n: Dictionary, toque: bool) -> void:
 	if n.funcao == "totem" and m.minimapa: # totem de teleporte (André 2026-11-11): abre o mapa mundi com os totens acesos
 		m.minimapa.abrir_totem(n.totem)
 		m.sons.tocar("q_anel_1", -14.0)
+		return
+	if n.funcao == "cidade" and m.get("base_cla"): # Casa do Governador (comércio entre cidades, base_cla.gd opcoes_cidade)
+		_janela_cidade(n)
 		return
 	if n.funcao == "mural": # mural da Guilda (André 2026-11-18): abre direto a aba Guilda da janela de Missões
 		if not _liga("ligaGuilda"):
@@ -697,6 +702,35 @@ func _missao_iniciada() -> void:
 
 # Totem de teleporte (André 2026-11-10, totem.gd): os outros totens, cada um com a taxa; o que ainda não foi visitado
 # a pé aparece trancado. Tocar num destino fecha a janela e começa a viagem (volta_vila.gd pedir_totem).
+# a janela da Casa do Governador: a fala do Tesoureiro e os botões de fazer/vender carga (a janela fecha ao escolher)
+func _janela_cidade(n: Dictionary) -> void:
+	npc = n
+	var r: Array = m.base_cla.opcoes_cidade(n)
+	nome_ui.text = str(n.get("nome", "")).get_slice(",", 0)
+	papel_ui.text = str(n.get("nome", "")).get_slice(",", 1).strip_edges()
+	fala_ui.text = Idioma.frase(str(r[0]))
+	_itens_passe(false)
+	for c in opcoes.get_children():
+		opcoes.remove_child(c)
+		c.queue_free()
+	for o in r[1]:
+		var fn: Callable = o[2]
+		var aceso: bool = o[3]
+		var b := _opcao(str(o[0]), str(o[1]), func(): fn.call(); if aceso: fechar())
+		b.disabled = not aceso
+		if not aceso:
+			b.modulate = Color(1, 1, 1, 0.7)
+		opcoes.add_child(b)
+	opcoes.add_child(_opcao("Até logo", "sair", fechar))
+	retrato_ui.texture = Menu.icone_tex("pf_mer")
+	retrato_ui.modulate = Color.WHITE
+	_aberto_ms = -ESPERA_TOQUE
+	raiz.visible = true
+	m.hud.bloqueado = true
+	m.hud.esconder_combate = true
+	m.cam.olhar_conversa(m.heroi.position, n.no.position)
+	m.sons.tocar("pano", -10.0)
+
 func _destinos_totem(n: Dictionary) -> void:
 	var de: Dictionary = n.totem
 	var ouro := int(m.P.prog.get("ouro", 0))

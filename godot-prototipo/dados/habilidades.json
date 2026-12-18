@@ -7498,6 +7498,23 @@
    "trocaOuro": 5000,
    "trocaDias": 7
   },
+  "comercio": {
+   "carga": 40,
+   "preco": {
+    "comida": 3,
+    "madeira": 2,
+    "pedra": 3,
+    "metal": 12,
+    "tecido": 6
+   },
+   "caro": 2,
+   "barato": 0.5,
+   "cheio": {
+    "comida": 10,
+    "outros": 200
+   },
+   "perto": 10
+  },
   "governador": {
    "velhas": [
     "torre_cla",
@@ -8496,6 +8513,41 @@
    },
    "base": 130,
    "cor": "#9a3a2a"
+  },
+  "cid_comida": {
+   "nome": "Carga de Comida",
+   "custo": {},
+   "base": 0,
+   "cor": "#d9a441",
+   "cidade": "comida"
+  },
+  "cid_madeira": {
+   "nome": "Carga de Madeira",
+   "custo": {},
+   "base": 0,
+   "cor": "#8a5a2b",
+   "cidade": "madeira"
+  },
+  "cid_pedra": {
+   "nome": "Carga de Pedra",
+   "custo": {},
+   "base": 0,
+   "cor": "#9c968c",
+   "cidade": "pedra"
+  },
+  "cid_metal": {
+   "nome": "Carga de Metal",
+   "custo": {},
+   "base": 0,
+   "cor": "#7d8790",
+   "cidade": "metal"
+  },
+  "cid_tecido": {
+   "nome": "Carga de Tecido",
+   "custo": {},
+   "base": 0,
+   "cor": "#8b5fb8",
+   "cidade": "tecido"
   },
   "cobre": {
    "nome": "Pack de Cobre Bruto",
