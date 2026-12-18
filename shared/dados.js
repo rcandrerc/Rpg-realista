@@ -4849,7 +4849,8 @@ export const CIDADE = {
   comida: 0.5, // ração por morador por dia
   lenha: 0.05, // lenha por morador por dia (0,2 por casa de 4)
   fomeH: 24, // horas sem comida até começar a perder moradores (−1 por hora)
-  trabalho: 1.5, // unidades por trabalhador por dia (antes dos bônus)
+  trabalho: 3, // unidades por trabalhador por dia (antes dos bônus)
+  comeco: { peixe: 10, grao: 10, carne: 10, lenha: 10, madeira: 60, pedra: 25 }, // o armazém de uma cidade nova (as primeiras casas)
   trabalha: 0.8, // parte dos moradores que trabalha (o resto: crianças e velhos)
   folgaDias: 3, // o Intendente põe gente na comida e na lenha até ter esses dias guardados
   crescerH: 2, // +1 morador a cada 2 h (1 h com alegria 70+)
@@ -4863,6 +4864,21 @@ export const CIDADE = {
   // ("Mestre"); trocar tudo custa ouro do cofre e só a cada 7 dias
   especializacao: { pontos: [0, 1, 1, 2, 2, 2], porPonto: 0.15, max: 5, trocaOuro: 5000, trocaDias: 7 },
   zonas: { segura: 0, pvp: 0.25, ilha: 0.4 }, // bônus de produção pela zona (Vael fora da zona segura / Ilha e Aurora)
+  // construção livre (parte 2): a terra da cidade cresce com a Era (raio em m do centro); prédio pronto, posto onde o líder
+  // quiser (grade de 1 m, girando de 90 em 90 graus), pago do armazém; os moradores constroem (obraH horas, uma obra por vez)
+  raio: [0, 30, 36, 42, 46, 50],
+  predios: {
+    casa: { nome: 'Casa', m: 'casa_4x4', abriga: 4, custo: { madeira: 15, pedra: 5 }, obraH: 2 },
+    casa_grande: { nome: 'Casa grande', m: 'casa_6x6', abriga: 8, custo: { madeira: 30, pedra: 15 }, obraH: 4, era: 2 },
+    lenhador: { nome: 'Lenhador', m: 'casa_4x6', prod: { madeira: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
+    pedreira: { nome: 'Pedreira', m: 'pedra_4x6', prod: { pedra: 0.25 }, custo: { madeira: 20, pedra: 10 }, obraH: 3 },
+    pescador: { nome: 'Pescador', m: 'banca_peixe', prod: { comida: 0.25 }, custo: { madeira: 15 }, obraH: 2 },
+    celeiro: { nome: 'Celeiro', m: 'pedra_6x6', armazem: 1, custo: { madeira: 30, pedra: 30 }, obraH: 6 },
+    poco: { nome: 'Poço', m: 'aurora_fonte', alegria: 5, custo: { pedra: 20 }, obraH: 2 },
+  },
+  predioMax: 60, // prédios por cidade (o desenho da base vai inteiro para o app)
+  devolve: 0.5, // derrubar devolve metade do custo ao armazém
+  inclina: 1.5, // m de desnível máximo embaixo de um prédio
 };
 
 // ---------- Clã e recrutas (André 2026-11-22: "o jogo vai mudar") ----------

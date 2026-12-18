@@ -16,6 +16,9 @@ ok(zonaCidade(200, 662) === 'ilha', `Ilha do Meio: ilha (${zonaCidade(200, 662)}
 // uma cidade nova se sustenta e cresce até o teto da Era
 {
   const C = lerCidade({ mor: CIDADE.inicio, arm: { peixe: 5, grao: 5, carne: 5, lenha: 5 } });
+  for (let h = 0; h < 24; h++) horaCidade(C, 1, 'pvp');
+  ok(C.mor === CIDADE.inicio, `sem casa não cresce (${C.mor})`);
+  C.pr = [0, 1, 2, 3].map((i) => ({ t: 'casa', lx: 20 + i * 6, lz: 0, r: 0 })); // 4 casas prontas: +16
   for (let h = 0; h < 24 * 5; h++) horaCidade(C, 1, 'pvp');
   ok(C.mor === CIDADE.eras[1].teto, `cresceu até o teto do Acampamento (${C.mor})`);
   ok(C.fome === 0 && C.ale >= 50, `comendo e feliz (alegria ${C.ale})`);

@@ -1,0 +1,55 @@
+// Construção livre da cidade (André 2026-12-17/18): prédio pronto posto onde o líder quiser dentro da terra da cidade
+// (nada em cima do centro, dos lotes, de outro prédio ou de veio), pago do armazém, os moradores constroem; casa abriga
+// gente; derrubar devolve metade; o líder bot constrói sozinho.
+// Uso: node ferramentas/testes/cidade-construir.mjs
+import { Simulacao, MAPA_CLAREIRA, CLAS_NPC, CIDADE } from '../../shared/index.js';
+import { motivoPredio, efeitosPredios, raioCidade } from '../../shared/cidade.js';
+import './_tudo-aberto.mjs';
+const ok = (c, m) => { if (!c) { console.error('FALHOU', m); process.exitCode = 1; } else console.log('ok', m); };
+const H = 3600e3;
+const s = new Simulacao(MAPA_CLAREIRA);
+s.carregarClasNpc(null); s.passoBasesNpc();
+const C0 = CLAS_NPC.find((C) => C.id === 'geada'), B = s.baseDoClaNpc(C0);
+B.nv = 1; s.clasNpc.geada.nv = 1; delete B.cidade; // cidade nova, no Acampamento
+const Cd = s.cidadeDe(B); Cd.esp = { madeira: 1 }; // sem ponto livre: o bot não mexe na especialização no meio do teste
+for (const k of ['madeira', 'pedra']) Cd.arm[k] = 100;
+s.obraBotCidade = () => false; // primeiro o jogador; o bot no fim
+ok(/Fora da terra/.test(motivoPredio(B, 'casa', raioCidade(B) + 5, 0)), 'fora do raio: não');
+ok(/centro/.test(motivoPredio(B, 'casa', 0, 0)), 'em cima do centro: não');
+ok(/lote/.test(motivoPredio(B, 'casa', 26, 0)), 'em cima de lote: não');
+ok(/Era/.test(motivoPredio(B, 'casa_grande', 20, 0)), 'casa grande só na Aldeia');
+// acha um lugar livre
+let lugar = null;
+for (let d = 10; d <= raioCidade(B) && !lugar; d++) for (let a = 0; a < 32 && !lugar; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa', lx, lz)) lugar = [lx, lz]; }
+ok(lugar, `achou lugar para uma casa (${lugar})`);
+let msg = ''; const av = (t) => { msg = t; };
+ok(s.porPredio(B, { t: 'casa', x: B.x + lugar[0], z: B.z + lugar[1], r: 0 }, av), `pôs a casa: ${msg}`);
+ok(Cd.arm.madeira === 85 && Cd.arm.pedra === 95, 'pagou do armazém');
+ok(/outro prédio/.test(motivoPredio(B, 'casa', lugar[0] + 1, lugar[1])), 'em cima de outro prédio: não');
+ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'caixotes' && Math.abs(p.x - B.x - lugar[0] + 0.8) < 0.01), 'em obra: caixotes no lugar');
+const abrigo0 = efeitosPredios(Cd).abrigo;
+const t0 = Date.now(); Cd.t = t0; Cd.on = t0;
+s.passoCidades(t0 + 1 * H);
+ok(Cd.pr[0].obra === 1, 'a obra anda 1 h por hora');
+s.passoCidades(t0 + 2 * H);
+ok(!Cd.pr[0].obra && efeitosPredios(Cd).abrigo === abrigo0 + 4, 'pronta: abriga mais 4');
+ok(s.basesDesenho[B.k].pecas.some((p) => p.m === 'casa_4x4' && Math.abs(p.x - B.x - lugar[0]) < 0.01), 'pronta: a casa aparece no desenho da base');
+// sem material
+Cd.arm.madeira = 1; msg = '';
+ok(!s.porPredio(B, { t: 'lenhador', x: B.x - lugar[0], z: B.z - lugar[1], r: 0 }, av) && /falta/.test(msg), `sem material: ${msg}`);
+// derrubar devolve metade
+Cd.arm.madeira = 0; Cd.arm.pedra = 0;
+ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === 7.5 && Cd.arm.pedra === 2.5 && !Cd.pr.length, 'derrubar devolve metade');
+// banco: vai e volta
+Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
+{ const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); const p = s2.basesCla[B.k].cidade.pr[0]; ok(p && p.t === 'poco' && p.r === 2 && p.obra === 1.5, 'os prédios voltam do banco'); }
+// o líder bot constrói sozinho
+{
+  const s3 = new Simulacao(MAPA_CLAREIRA); s3.carregarClasNpc(null); s3.passoBasesNpc();
+  const B3 = s3.baseDoClaNpc(C0); B3.nv = 1; s3.clasNpc.geada.nv = 1; delete B3.cidade;
+  const C3 = s3.cidadeDe(B3), t = Date.now(); C3.t = t; C3.on = t;
+  for (let h = 1; h <= 24 * 6; h++) s3.passoCidades(t + h * H);
+  const casas = C3.pr.filter((p) => p.t === 'casa' && !p.obra).length;
+  ok(casas >= 3 && C3.mor > CIDADE.inicio, `em 6 dias o bot fez ${casas} casas e a cidade cresceu para ${C3.mor} (${C3.pr.map((p) => p.t).join(', ')})`);
+  ok(C3.pr.every((p, i) => !motivoPredio(B3, p.t, p.lx, p.lz, p.r, i)), 'todos os prédios do bot em lugar válido');
+}

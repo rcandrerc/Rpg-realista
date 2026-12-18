@@ -8,6 +8,8 @@ import { historiaParaApp } from '../../shared/historia.js';
 import { LAGOS, AGUA, BEIRA, GRADE_MONTANHA, INGREME, beiraDosLagos, gradeDoMundo } from '../../shared/relevo.js';
 import { CAVERNA, TUNEL } from '../../shared/caverna.js';
 import { DUNGEONS_GRADE, dungeonParaApp } from '../../shared/dungeon.js';
+import { CIDADE } from '../../shared/dados.js';
+import { MODELOS_VILA as MODELOS_VILA_CID } from '../../shared/vilas.js';
 import { CORRIDA, DROPS, DUNGEONS, TUNEIS_MUNDO, VILAS_MUNDO, cargoNpc, iconeNpc, TITULOS, tituloAtivo, RACAS, MESA_PASSES, SELO_JANELA, LORE, ATRACA, CAIS_PENTE, dentesDoCais } from '../../shared/dados.js';
 import { CALCADA } from '../../shared/vilas.js';
 import zlib from 'node:zlib';
@@ -219,6 +221,8 @@ const habs = {
   totens: TOTENS,
   // Vila dos Lotes: preço e regras do lote, peças que se constroem, plantas da horta (construcao.gd)
   lote: LOTE, construcoes: CONSTRUCOES, plantas: PLANTAS, horta: HORTA,
+  // cidade do clã (André 2026-12-17): os prédios da construção livre, a terra da cidade por Era (construcao.gd aba Cidade)
+  cidade: { predios: Object.fromEntries(Object.entries(CIDADE.predios).map(([k, T]) => [k, { ...T, w: MODELOS_VILA_CID[T.m]?.w || 2 * (MODELOS_VILA_CID[T.m]?.r || 1), d: MODELOS_VILA_CID[T.m]?.d || 2 * (MODELOS_VILA_CID[T.m]?.r || 1) }])), raio: CIDADE.raio, eras: CIDADE.eras.map((E) => E?.nome || '') },
   // casa do Quimera (2026-11-04): grade da casa, ferramentas da fazenda (enxada, regador) e o baú
   ferramentas: FERRAMENTAS_FAZENDA, casa: CASA, bau: BAU, organizar: ORGANIZAR, fornalha: FORNALHA, fogao: FOGAO, criarObra: CRIAR_OBRA,
   // penalidade de morte e durabilidade do equipamento (André 2026-11-05)

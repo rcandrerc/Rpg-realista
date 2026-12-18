@@ -5,7 +5,9 @@
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
 import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, naZonaInicial } from './dados.js';
-import { acharLugarBase } from './base.js';
+import { acharLugarBase, retangulosBase, territorioDe, nivelBase } from './base.js';
+import { MODELOS_VILA } from './vilas.js';
+import { alturaMontanha } from './relevo.js';
 import { terraEm } from './mundo.js';
 import { gradeDoMundo } from './relevo.js';
 
@@ -33,19 +35,46 @@ export function lerCidade(c) {
   for (const k of [...CIDADE.comidas, ...CIDADE.recursos.filter((r) => r !== 'comida'), 'lenha']) { const v = num(c.arm?.[k], 0, 1e6); if (v) arm[k] = r2(v); }
   const esp = {};
   for (const k of CIDADE.recursos) { const v = num(c.esp?.[k], 0, CIDADE.especializacao.max) | 0; if (v) esp[k] = v; }
-  return { mor: num(c.mor, 0, 1000, CIDADE.inicio) | 0, ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
+  const pr = [];
+  for (const o of Array.isArray(c.pr) ? c.pr.slice(0, CIDADE.predioMax) : []) {
+    if (!o || !CIDADE.predios[o.t] || !Number.isFinite(+o.lx) || !Number.isFinite(+o.lz)) continue;
+    pr.push({ t: o.t, lx: Math.round(num(o.lx, -80, 80)), lz: Math.round(num(o.lz, -80, 80)), r: (o.r | 0) & 3, ...(o.obra > 0 ? { obra: r2(num(o.obra, 0, 999)) } : {}) });
+  }
+  const mor = num(c.mor, 0, 1000, CIDADE.inicio) | 0;
+  // abrigo0: quanta gente a cidade abriga sem casa nenhuma (a nova: CIDADE.inicio; a que já existia: o povo que tinha)
+  return { mor, abrigo0: num(c.abrigo0, 0, 1000, mor) | 0, pr, ale: r2(num(c.ale, 0, 100, CIDADE.alegria.base)), arm, esp, t: num(c.t, 0, 9e15, Date.now()), on: num(c.on, 0, 9e15, Date.now()),
     cresce: r2(num(c.cresce, 0, 10)), fome: r2(num(c.fome, 0, 1e4)), foge: r2(num(c.foge, 0, 1e4)), firme: num(c.firme, 0, 9e15), troca: num(c.troca, 0, 9e15) };
 }
 
+// o que os prédios prontos dão: abrigo (casas), produção (+x por recurso), armazém (celeiros), alegria
+export function efeitosPredios(C) {
+  const E = { abrigo: C.abrigo0 | 0, prod: {}, armazem: 0, alegria: 0, obras: 0 };
+  for (const p of C.pr || []) {
+    const T = CIDADE.predios[p.t]; if (!T) continue;
+    if (p.obra > 0) { E.obras++; continue; }
+    E.abrigo += T.abriga || 0; E.armazem += T.armazem || 0; E.alegria += T.alegria || 0;
+    for (const [k, v] of Object.entries(T.prod || {})) E.prod[k] = (E.prod[k] || 0) + v;
+  }
+  E.alegria = Math.min(15, E.alegria);
+  return E;
+}
+// o retângulo (x0, z0, x1, z1) do prédio p da cidade de centro (x, z); null se o tipo não existe
+export function retPredio(x, z, p) {
+  const T = CIDADE.predios[p?.t], M = T && MODELOS_VILA[T.m]; if (!M) return null;
+  const w = M.w || 2 * (M.r || 1), d = M.d || 2 * (M.r || 1), vira = (p.r | 0) & 1, hw = (vira ? d : w) / 2, hd = (vira ? w : d) / 2;
+  return { x0: x + p.lx - hw, z0: z + p.lz - hd, x1: x + p.lx + hw, z1: z + p.lz + hd };
+}
 // uma hora da cidade C (Era era, zona zona); devolve true se mudou o número de moradores
 export function horaCidade(C, era, zona) {
-  const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, cap = CIDADE.armazem * era, mor = C.mor;
+  const A = CIDADE.alegria, teto = CIDADE.eras[era].teto, Ef = efeitosPredios(C), cap = CIDADE.armazem * era * (1 + Ef.armazem), mor = C.mor;
+  // a obra da vez anda uma hora (os moradores constroem; precisa de gente)
+  if (mor >= 3) { const o = (C.pr || []).find((p) => p.obra > 0); if (o) { o.obra = r2(o.obra - 1); if (o.obra <= 0) { delete o.obra; C.pronto = 1; } } }
   const comidaTotal = () => CIDADE.comidas.reduce((s, k) => s + (C.arm[k] || 0), 0);
   // --- trabalho: o Intendente põe gente na comida e na lenha até ter folgaDias guardados; o resto segue a especialização
   const precisaComida = mor * CIDADE.comida, precisaLenha = mor * CIDADE.lenha;
   let fator = 1 + (CIDADE.zonas[zona] || 0);
   if (C.ale < A.ruim) fator *= 1 + A.prodRuim; else if (C.ale > A.boa) fator *= 1 + A.prodBoa;
-  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp[r] || 0))) / 24; // por hora
+  const porTrab = (r) => (CIDADE.trabalho * fator * (1 + CIDADE.especializacao.porPonto * (C.esp[r] || 0) + (Ef.prod[r] || 0))) / 24; // por hora
   let livres = mor * CIDADE.trabalha;
   const nComida = Math.min(livres, comidaTotal() < precisaComida * CIDADE.folgaDias ? (precisaComida * 1.5) / (porTrab('comida') * 24) : precisaComida / (porTrab('comida') * 24));
   livres -= nComida;
@@ -76,6 +105,7 @@ export function horaCidade(C, era, zona) {
   if (tipos >= 3) alvo += A.variedade; else if (tipos <= 1) alvo += A.umTipo;
   if (frio) alvo += A.frio;
   if (!comeu) alvo += A.fome;
+  alvo += Ef.alegria;
   alvo = Math.max(0, Math.min(100, alvo));
   C.ale = r2(C.ale < alvo ? Math.min(alvo, C.ale + A.passoH) : Math.max(alvo, C.ale - A.passoH));
   // --- moradores: fome, gente indo embora, crescimento
@@ -83,7 +113,7 @@ export function horaCidade(C, era, zona) {
   C.fome = comeu ? 0 : C.fome + 1;
   if (C.fome > CIDADE.fomeH) C.mor = Math.max(0, C.mor - 1);
   if (C.ale < A.foge) { C.foge += 1; if (C.foge >= A.fogeH) { C.foge = 0; C.mor = Math.max(0, C.mor - 1); } } else C.foge = 0;
-  if (comeu && !frio && C.ale >= A.ruim && C.mor < teto) {
+  if (comeu && !frio && C.ale >= A.ruim && C.mor < Math.min(teto, Ef.abrigo)) {
     C.cresce += C.ale >= A.boa ? 2 / CIDADE.crescerH : 1 / CIDADE.crescerH;
     if (C.cresce >= 1) { C.cresce = 0; C.mor++; }
   } else C.cresce = 0;
@@ -105,13 +135,41 @@ export function vizinhancaCidade(x, z) {
 // a cidade não fica em cima de veio (André 2026-12-17: "nunca em cima de ferro, cobre ou pedra"; árvore pode)
 const semVeio = (x, z, r = CLA.base.pegada) => !(MAPA_CLAREIRA.veios || []).some((v) => Math.abs(v.x - x) < r && Math.abs(v.z - z) < r);
 
+export const raioCidade = (B) => CIDADE.raio[eraCidade(B)];
+const chaoEm = (x, z) => Math.max(0, alturaMontanha(x, z));
+// por que o prédio t não pode ficar em (lx, lz) girado r (lx, lz a partir do centro da cidade B) ('' = pode). Mesma conta
+// para o jogador (o app mostra a sombra verde ou vermelha com ela) e para o líder bot
+export function motivoPredio(B, t, lx, lz, r = 0, sem = -1) {
+  const T = CIDADE.predios[t]; if (!T) return 'Prédio desconhecido';
+  const C = B.cidade, era = eraCidade(B);
+  if ((T.era || 1) > era) return `${T.nome}: só a partir da Era ${CIDADE.eras[T.era].nome}`;
+  if ((C?.pr?.length || 0) >= CIDADE.predioMax && sem < 0) return 'A cidade já tem prédios demais';
+  const R = retPredio(B.x, B.z, { t, lx, lz, r }), raio = raioCidade(B);
+  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1]]) if (Math.hypot(px - B.x, pz - B.z) > raio) return `Fora da terra da cidade (${raio} m do centro)`;
+  const cruza = (A, o, f = 0) => A.x0 < o.x1 + f && A.x1 > o.x0 - f && A.z0 < o.z1 + f && A.z1 > o.z0 - f;
+  const hc = nivelBase(B.nv).centro / 2 + 1;
+  if (cruza(R, { x0: B.x - hc, z0: B.z - hc, x1: B.x + hc, z1: B.z + hc })) return 'Em cima do centro do clã';
+  for (const L of retangulosBase(B.x, B.z).slice(1)) if (cruza(R, L, 0.5)) return 'Em cima de um lote do clã';
+  for (const [i, o] of (C?.pr || []).entries()) if (i !== sem && cruza(R, retPredio(B.x, B.z, o), 1)) return 'Em cima de outro prédio';
+  for (const v of MAPA_CLAREIRA.veios || []) if (v.x > R.x0 - 1.5 && v.x < R.x1 + 1.5 && v.z > R.z0 - 1.5 && v.z < R.z1 + 1.5) return 'Em cima de um veio de minério';
+  for (const o of MAPA_CLAREIRA.rochas || []) if (o.x > R.x0 - 2 && o.x < R.x1 + 2 && o.z > R.z0 - 2 && o.z < R.z1 + 2) return 'Tem pedra grande no meio';
+  const alt = [];
+  for (const [px, pz] of [[R.x0, R.z0], [R.x1, R.z0], [R.x0, R.z1], [R.x1, R.z1], [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]]) {
+    if (!territorioDe(px, pz)) return 'Aqui é água';
+    alt.push(chaoEm(px, pz));
+  }
+  if (Math.max(...alt) - Math.min(...alt) > CIDADE.inclina) return 'O chão é torto demais aqui';
+  return '';
+}
+const custoTxt = (c) => Object.entries(c).map(([k, n]) => `${n} ${k}`).join(', ');
+
 export const Cidade = {
   // a cidade da base B (cria na hora para a base antiga: Clã Nv X vira Era X, começa com o teto da Era anterior)
   cidadeDe(B) {
     if (!B) return null;
     if (!B.cidade) {
       const era = eraCidade(B);
-      B.cidade = lerCidade({ mor: era > 1 ? CIDADE.eras[era - 1].teto : CIDADE.inicio, arm: { peixe: 5, grao: 5, carne: 5, lenha: 5 } });
+      B.cidade = lerCidade({ mor: era > 1 ? CIDADE.eras[era - 1].teto : CIDADE.inicio, arm: { ...CIDADE.comeco } });
     }
     return B.cidade;
   },
@@ -136,6 +194,7 @@ export const Cidade = {
         horaCidade(C, era, zona); C.t += HORA;
         this.firmezaCidade(B, C.t);
       }
+      if (C.pronto) { delete C.pronto; this.avisarBases?.(); } // obra pronta: o desenho da base muda
       salvar = true;
     }
     if (this.passoCidadesNpc(agora)) salvar = true;
@@ -159,6 +218,7 @@ export const Cidade = {
           Cd.esp[r] = (Cd.esp[r] || 0) + 1; livres--; mudou = true;
         }
       }
+      if (this.obraBotCidade(B)) mudou = true;
       // mudar para a zona de risco: só quando a cidade já estaria pronta para subir e só a zona segura segura ela
       const S = CIDADE.eras[era].subir, M = CLA.base.mudar;
       if (!S || era < CIDADE.seguraAteEra || zonaCidade(B.x, B.z) !== 'segura' || Cd.mor < S.moradores || Cd.ale < S.alegria) continue;
@@ -214,11 +274,66 @@ export const Cidade = {
     C.esp[r] = (C.esp[r] || 0) + 1; this.salvarBases?.();
     aviso(`${r[0].toUpperCase() + r.slice(1)} +${Math.round(C.esp[r] * E.porPonto * 100)}%`);
   },
+  // pôr um prédio (acao 'cidadePor' { t, x, z, r }: x, z no mundo): paga do armazém e entra na fila de obras
+  porPredio(B, m, aviso = () => {}) {
+    const C = this.cidadeDe(B), T = CIDADE.predios[m?.t]; if (!C || !T) return false;
+    const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
+    if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
+    const motivo = motivoPredio(B, m.t, lx, lz, r); if (motivo) { aviso(motivo); return false; }
+    const falta = Object.entries(T.custo).filter(([k, n]) => (C.arm[k] || 0) < n);
+    if (falta.length) { aviso(`${T.nome} custa ${custoTxt(T.custo)} do armazém (falta ${falta.map(([k, n]) => `${Math.ceil(n - (C.arm[k] || 0))} ${k}`).join(', ')})`); return false; }
+    for (const [k, n] of Object.entries(T.custo)) C.arm[k] = r2(C.arm[k] - n);
+    C.pr.push({ t: m.t, lx, lz, r, obra: T.obraH });
+    this.avisarBases?.();
+    aviso(`${T.nome}: os moradores começam a obra (${T.obraH} h)`);
+    return true;
+  },
+  // derrubar o prédio i (acao 'cidadeTirar' { i }): devolve metade do custo ao armazém
+  tirarPredio(B, i, aviso = () => {}) {
+    const C = this.cidadeDe(B), p = C?.pr?.[i | 0], T = p && CIDADE.predios[p.t]; if (!T) return false;
+    C.pr.splice(i | 0, 1);
+    const cap = CIDADE.armazem * eraCidade(B) * (1 + efeitosPredios(C).armazem);
+    for (const [k, n] of Object.entries(T.custo)) C.arm[k] = r2(Math.min(cap, (C.arm[k] || 0) + n * CIDADE.devolve));
+    if (!p.obra && T.abriga && C.mor > efeitosPredios(C).abrigo) C.mor = Math.max(efeitosPredios(C).abrigo, 0); // quem morava ali vai embora
+    this.avisarBases?.();
+    aviso(`${T.nome} derrubado: metade do material voltou ao armazém`);
+    return true;
+  },
+  // o líder bot constrói: uma obra por vez, a que a cidade mais precisa e que o armazém paga, no primeiro lugar livre
+  obraBotCidade(B) {
+    const C = B.cidade, Ef = efeitosPredios(C), era = eraCidade(B), teto = CIDADE.eras[era].teto;
+    if (Ef.obras) return false;
+    const conta = (t) => C.pr.filter((p) => p.t === t).length, cap = CIDADE.armazem * era * (1 + Ef.armazem);
+    let t = null;
+    if (Ef.abrigo < teto && C.mor >= Ef.abrigo - 1) t = era >= 2 ? 'casa_grande' : 'casa';
+    else if (!conta('poco')) t = 'poco';
+    else if (Object.values(C.arm).some((v) => v >= cap * 0.9) && conta('celeiro') < era) t = 'celeiro';
+    else {
+      const melhor = Object.entries(C.esp).sort((a, b) => b[1] - a[1])[0]?.[0] || 'madeira', P = { madeira: 'lenhador', pedra: 'pedreira', comida: 'pescador' };
+      const q = P[melhor] || 'lenhador'; if (conta(q) < era) t = q;
+    }
+    if (!t || Object.entries(CIDADE.predios[t].custo).some(([k, n]) => (C.arm[k] || 0) < n)) return false;
+    const raio = raioCidade(B);
+    for (let d = 8; d <= raio; d += 2) {
+      const n = Math.max(8, Math.round(2 * Math.PI * d / 4));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI, lx = Math.round(Math.cos(a) * d), lz = Math.round(Math.sin(a) * d), r = Math.abs(lx) > Math.abs(lz) ? 1 : 0;
+        if (!motivoPredio(B, t, lx, lz, r)) return this.porPredio(B, { t, x: B.x + lx, z: B.z + lz, r });
+      }
+    }
+    return false;
+  },
+  // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
+  cidadeDesenho(B) {
+    const C = this.cidadeDe(B); if (!C) return null;
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0]) };
+  },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
     if (!B) return null;
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
-      pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, falta: this.faltaEraCidade(B) || '' };
+      pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
+      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0 })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, falta: this.faltaEraCidade(B) || '' };
   },
 };
