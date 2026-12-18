@@ -1,4 +1,9 @@
 {
+"Especialização": "Specialization",
+"Trocar os pontos (%d de ouro do cofre)": "Reset the points (%d gold from the vault)",
+"%d ponto para usar": "%d point to spend",
+"%d pontos para usar": "%d points to spend",
+"zona +%d%%": "zone +%d%%",
 "Funde a base do clã para construir a cidade": "Found the clan base to build the city",
 "%s: só a partir da Era %s": "%s: only from the %s Era",
 "{1}: só a partir da Era {2}": "{1}: only from the {2} Era",

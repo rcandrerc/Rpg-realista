@@ -7477,6 +7477,27 @@
     "faz": "Cuida da defesa da cidade"
    }
   },
+  "recursos": [
+   "comida",
+   "madeira",
+   "pedra",
+   "metal",
+   "tecido"
+  ],
+  "especializacao": {
+   "pontos": [
+    0,
+    1,
+    1,
+    2,
+    2,
+    2
+   ],
+   "porPonto": 0.15,
+   "max": 5,
+   "trocaOuro": 5000,
+   "trocaDias": 7
+  },
   "governador": {
    "velhas": [
     "torre_cla",
