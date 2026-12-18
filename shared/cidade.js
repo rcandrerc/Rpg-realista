@@ -661,6 +661,8 @@ export const Cidade = {
     const C = this.cidadeDe(B), era = eraCidade(B), zona = zonaCidade(B.x, B.z);
     return { era, nome: CIDADE.eras[era].nome, mor: C.mor, teto: CIDADE.eras[era].teto, ale: Math.round(C.ale), arm: { ...C.arm }, esp: { ...C.esp },
       pontos: pontosEra(era) - Object.values(C.esp).reduce((s, n) => s + n, 0), zona, raio: raioCidade(B), abrigo: efeitosPredios(C).abrigo,
-      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '' };
+      pr: C.pr.map((p) => ({ t: p.t, x: B.x + p.lx, z: B.z + p.lz, r: p.r, obra: p.obra || 0, v: Math.round(vidaPredio(p)) })), bonus: CIDADE.zonas[zona] || 0, fome: C.fome > 0 ? 1 : 0, ped: pedidoTxt(C.ped), agrado: C.agrado > C.t ? 1 : 0, al: alertaCidade(C, eraCidade(B)), cons: conselheirosCidade(eraCidade(B)), falta: this.faltaEraCidade(B) || '',
+      // o painel da cidade (André 2026-12-18 "aparecesse o consumo de comida, a população, tudo"): quanto o povo gasta por dia e quanto cabe no armazém
+      comeDia: r2(C.mor * CIDADE.comida), lenhaDia: r2(C.mor * CIDADE.lenha), cap: Math.round(CIDADE.armazem * era * (1 + efeitosPredios(C).armazem)) };
   },
 };
