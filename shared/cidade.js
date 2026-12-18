@@ -4,7 +4,7 @@
 // do clã do jogador ('j' + conta) e do clã bot ('n' + id): nenhuma regra olha o tipo de dono.
 // Pensado para as partes seguintes: o armazém (B.cidade.arm) é o estoque que os prédios públicos (ferreiro, loja,
 // mercado) vão vender a quem passar, até ao inimigo, com o lucro para o dono.
-import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, PACKS, naZonaInicial } from './dados.js';
+import { CIDADE, CLA, CLAS_NPC, MAPA_CLAREIRA, ITENS, CONSTRUCOES, PACKS, naZonaInicial } from './dados.js';
 import { acharLugarBase, retangulosBase, retGovernador, retForjaCidade, territorioDe, nivelBase } from './base.js';
 import { MODELOS_VILA } from './vilas.js';
 import { contar, tirar } from './progresso.js';
@@ -501,12 +501,26 @@ export const Cidade = {
     C.esp[r] = (C.esp[r] || 0) + 1; this.salvarBases?.();
     aviso(`${r[0].toUpperCase() + r.slice(1)} +${Math.round(C.esp[r] * E.porPonto * 100)}%`);
   },
+  // o prédio R cruza a casa, os móveis ou a horta que o dono pôs na terra da cidade (shared/base.js areaBase)? ('' = não).
+  // godot-prototipo/construcao.gd motivo_cidade repete a conta
+  predioNasPecas(B, R) {
+    if (!R) return '';
+    const L = [...(this.lotes?.values() || [])].find((o) => o.def?.baseK === B.k && /_1$/.test(o.def.id)); if (!L) return '';
+    const cruza = (a0, b0, a1, b1) => R.x0 < a1 - 0.01 && a0 < R.x1 - 0.01 && R.z0 < b1 - 0.01 && b0 < R.z1 - 0.01;
+    for (const p of L.pecas || []) {
+      const C = CONSTRUCOES[p.k]; if (!C) continue;
+      const g = p.r & 1, hw = (g ? C.d : C.w) / 2, hd = (g ? C.w : C.d) / 2;
+      if (cruza(p.x - hw, p.z - hd, p.x + hw, p.z + hd)) return 'Em cima da sua casa ou dos seus móveis';
+    }
+    for (const c of Object.keys(L.horta || {})) { const [i, k] = c.split(',').map(Number); if (cruza(i, k, i + 1, k + 1)) return 'Em cima da sua horta'; }
+    return '';
+  },
   // pôr um prédio (acao 'cidadePor' { t, x, z, r }: x, z no mundo): paga do armazém e entra na fila de obras
   porPredio(B, m, aviso = () => {}) {
     const C = this.cidadeDe(B), T = CIDADE.predios[m?.t]; if (!C || !T) return false;
     const lx = Math.round(+m.x - B.x), lz = Math.round(+m.z - B.z), r = (m.r | 0) & 3;
     if (!Number.isFinite(lx) || !Number.isFinite(lz)) return false;
-    const motivo = motivoPredio(B, m.t, lx, lz, r); if (motivo) { aviso(motivo); return false; }
+    const motivo = motivoPredio(B, m.t, lx, lz, r) || this.predioNasPecas(B, retPredio(B.x, B.z, { t: m.t, lx, lz, r })); if (motivo) { aviso(motivo); return false; }
     const falta = Object.entries(T.custo).filter(([k, n]) => (C.arm[k] || 0) < n);
     if (falta.length) { aviso(`${T.nome} custa ${custoTxt(T.custo)} do armazém (falta ${falta.map(([k, n]) => `${Math.ceil(n - (C.arm[k] || 0))} ${k}`).join(', ')})`); return false; }
     for (const [k, n] of Object.entries(T.custo)) C.arm[k] = r2(C.arm[k] - n);

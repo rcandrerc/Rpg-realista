@@ -30,6 +30,7 @@ import { JANTAR } from './dados.js'; // jantar do clã: o buff Banquete (André 
 import { MINAS_PVP, naZonaInicial } from './dados.js'; // ferro e cristal só na zona PvP (André 2026-12-03)
 import { DROP_NIVEL } from './dados.js'; // drop menor em bicho muito abaixo do herói (André 2026-11-24)
 import { AREAS_BASE } from './dados.js'; // o chão das bases dos clãs (refazerSolidosLotes guarda o chão por ponto)
+import { CIDADE } from './dados.js'; // a terra da cidade: limite de peças do dono (construir)
 import { Economia } from './economia.js';
 import { LUGARES_MUNDO } from './mundo.js'; // os cais: a pesca no mar nasce em volta deles (André 2026-11-13)
 import { Amiga, contextoDeAmigo } from './amiga.js'; // Cecília, a amiga que vive no servidor (André 2026-11-09)
@@ -292,7 +293,10 @@ const telhadoEm = (L, x, z) => L.pecas.some((o) => tipoPeca(o.k) === 'telhado' &
 export function naAreaBase(R, A) {
   if (!A || foraDoLote(R, A)) return false;
   if (A.livre && cruza(R, A.livre)) return false;
+  // terra da cidade (shared/base.js areaBase): os 4 cantos dentro do círculo
+  if (A.raio && [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio)) return false;
   for (const o of A.sol || []) {
+    if (Math.abs(o.x - (R[0] + R[2]) / 2) > o.hw + (R[2] - R[0]) / 2 + Math.abs(o.hd) + 1 || Math.abs(o.z - (R[1] + R[3]) / 2) > o.hd + (R[3] - R[1]) / 2 + Math.abs(o.hw) + 1) continue; // longe: nem amostra
     // caixa girada (cos, sen, hw, hd) contra o retângulo: amostra o retângulo a cada 0,5 m
     for (let x = R[0]; x <= R[2] + 0.001; x += Math.max(0.01, Math.min(0.5, (R[2] - R[0]) / 2))) for (let z = R[1]; z <= R[3] + 0.001; z += Math.max(0.01, Math.min(0.5, (R[3] - R[1]) / 2))) {
       const dx = x - o.x, dz = z - o.z, lx = dx * o.cos + dz * o.sen, lz = -dx * o.sen + dz * o.cos;
@@ -301,9 +305,14 @@ export function naAreaBase(R, A) {
   }
   return true;
 }
+// por que R ficou fora do terreno e da área da base/cidade (o aviso). godot-prototipo/construcao.gd _motivo_fora_area repete
+function motivoForaArea(R, A, faz) {
+  if (A?.raio) return [[R[0], R[1]], [R[2], R[1]], [R[0], R[3]], [R[2], R[3]]].some(([x, z]) => Math.hypot(x - A.cx, z - A.cz) > A.raio) ? `Fora da terra da cidade (${A.raio} m do centro)` : 'Aí fica um prédio da cidade';
+  return A && !foraDoLote(R, A) ? 'Aí fica o salão, o portão ou o Baú do Clã' : faz === 'plantar' ? 'Só dá para plantar dentro do seu terreno' : 'Só dá para construir dentro do seu terreno';
+}
 export function motivoPeca(L, p, j, area = null) {
   const R = retPeca(p), T = tipoPeca(p.k);
-  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return area && !foraDoLote(R, area) ? 'Aí fica o salão, o portão ou o Baú do Clã' : 'Só dá para construir dentro do seu terreno';
+  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'construir');
   const naHorta = () => Object.keys(L.horta).some((c) => { const [i, k] = c.split(',').map(Number); return cruza(R, [i, k, i + 1, k + 1]); });
   const emCima = () => j && j.x > R[0] - 0.35 && j.x < R[2] + 0.35 && j.z > R[1] - 0.35 && j.z < R[3] + 0.35;
   if (T === 'fundacao') {
@@ -389,7 +398,7 @@ export function motivoDesmontar(L, p) {
 export function motivoHorta(L, i, k, area = null) {
   const R = [i, k, i + 1, k + 1];
   // área comum da base do clã também (André 2026-11-23: "por móveis, fundação e arar terreno na área comum do Clan")
-  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return area && !foraDoLote(R, area) ? 'Aí fica o salão, o portão ou o Baú do Clã' : 'Só dá para plantar dentro do seu terreno';
+  if (foraDoLote(R, L.def) && !naAreaBase(R, area)) return motivoForaArea(R, area, 'plantar');
   for (const o of L.pecas) if (cruza(R, retPeca(o))) return 'Lugar ocupado';
   // folga de 1 m da casa (André 2026-11-22: a textura da terra arada sobe pela parede): perto de parede, fundação ou telhado não ara.
   // Horta que já existia fica. godot-prototipo/construcao.gd motivo_horta repete a conta.
@@ -4129,6 +4138,7 @@ export class Simulacao {
     // a peça fora do quadrado do lote (na área da base do líder) gasta o orçamento da área, à parte do lote
     const noLote = (o) => o.x >= L.def.x0 && o.x <= L.def.x1 && o.z >= L.def.z0 && o.z <= L.def.z1;
     if (noLote({ x, z }) || !L.def.baseK) { if (L.pecas.filter(noLote).length >= maxP) return aviso(`Limite de ${maxP} peças no terreno: desmonte uma para pôr outra`); }
+    else if (this.areaBase?.(L)?.cidade) { if (L.pecas.filter((o) => !noLote(o)).length >= CIDADE.pecasDono) return aviso(`Limite de ${CIDADE.pecasDono} peças na terra da cidade: desmonte uma para pôr outra`); }
     else if (L.pecas.filter((o) => !noLote(o)).length >= PECAS_AREA_BASE) return aviso(`Limite de ${PECAS_AREA_BASE} peças na área da base: desmonte uma para pôr outra`);
     const p = { id: 'p' + L.prox, k: m.k, x, z, r, lote: L.def.id };
     if (m.k === 'mesa_cla') { // a Mesa do Clã (André 2026-11-25: "só do clã, não posso fazer várias, mas quero mudar de lugar")

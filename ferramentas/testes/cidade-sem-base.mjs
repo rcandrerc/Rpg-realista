@@ -56,7 +56,7 @@ ok(contar(L1.bauCla, 'couro') === 4 && contar(L1.bauCla, 'carvao') === 2, 'o ba�
 ok(L1.def.x1 === L1.def.x0 && L1.def.z1 === L1.def.z0 && !L1.pecas.length, 'o lote 1 do líder ficou sem área e sem peça');
 ok(contar(L1.bauCla, 'pedra') === 7 && contar(L1.bauCla, 'obra_bau') === 1 && contar(L1.bauCla, 'obra_parede') === 1, 'o baú pessoal (com o que tinha dentro) e a parede foram para o Baú do Clã');
 ok(!s.dadosBase(B).lotes.length && s.bauDoCla({ conta: a.conta })?.itens === L1.bauCla, 'o app não vê lote nenhum e o Baú do Clã continua');
-ok(!s.areaBase(L1), 'o líder não constrói peça dele no centro');
+ok(s.areaBase(L1)?.cidade === 1, 'o líder constrói na terra da cidade inteira (cidade-construir-livre.mjs)');
 if (Ln) ok(!s.lotes.has(Ln.def.id) && contar(En.bau || [], 'ferro') === bauNpc0 + 3, 'clã bot: o lote do líder saiu e o baú dele foi para o Baú do Clã');
 ok(!s.basesDesenho[Bn.k].lotes.length, 'clã bot: sem lote nenhum');
 ok(/Governador/.test(motivoPredio(B, 'casa', 0, 0)) && /forja/.test(motivoPredio(B, 'casa', -12, -1)) && !/Governador|forja|lote/.test(motivoPredio(B, 'casa', 0, -14)), 'a cidade não ocupa a casa nem a forja; atrás da casa pode');

@@ -290,7 +290,12 @@ func base_em(x: float, z: float) -> Dictionary:
 		return {}
 	var r := float(D_base().pegada) + 2.0
 	for i in n:
-		if absf(_bases_xz[i * 2] - x) < r and absf(_bases_xz[i * 2 + 1] - z) < r:
+		# a terra da cidade inteira (shared/base.js refazerBases: AREAS_BASE com o raio da Era): o chão de verdade nela toda
+		var ri := r
+		var ci = bases[i].get("cid")
+		if ci is Dictionary and ci.has("raio"):
+			ri = maxf(r, float(ci.raio) + 2.0)
+		if absf(_bases_xz[i * 2] - x) < ri and absf(_bases_xz[i * 2 + 1] - z) < ri:
 			return bases[i]
 	return {}
 

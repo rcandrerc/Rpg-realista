@@ -3219,11 +3219,16 @@ func _na_area_base(R: Rect2, A) -> bool:
 	var lv = A.get("livre")
 	if lv is Array and lv.size() >= 4 and _cruza(R, Rect2(float(lv[0]), float(lv[1]), float(lv[2]) - float(lv[0]), float(lv[3]) - float(lv[1]))):
 		return false
+	if _fora_do_circulo(R, A):
+		return false
 	var px := maxf(0.01, minf(0.5, R.size.x / 2.0))
 	var pz := maxf(0.01, minf(0.5, R.size.y / 2.0))
+	var meio := R.get_center()
 	for o in A.get("sol", []):
 		var ox := float(o[0])
 		var oz := float(o[1])
+		if absf(ox - meio.x) > float(o[4]) + float(o[5]) + R.size.x / 2.0 + 1.0 or absf(oz - meio.y) > float(o[4]) + float(o[5]) + R.size.y / 2.0 + 1.0:
+			continue # longe: nem amostra
 		var c := float(o[2])
 		var sn := float(o[3])
 		var x := R.position.x
@@ -3238,6 +3243,25 @@ func _na_area_base(R: Rect2, A) -> bool:
 			x += px
 	return true
 
+# terra da cidade (shared/base.js areaBase, André 2026-12-18: "a cidade é meu lote"): algum canto de R fora do círculo?
+static func _fora_do_circulo(R: Rect2, A) -> bool:
+	if not (A is Dictionary) or not A.has("raio") or not (A.get("c") is Array):
+		return false
+	var c := Vector2(float(A.c[0]), float(A.c[1]))
+	var raio := float(A.raio)
+	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end]:
+		if q.distance_to(c) > raio:
+			return true
+	return false
+
+# o aviso de quando R ficou fora do terreno e da área da base/cidade (shared/simulacao.js motivoForaArea)
+static func _motivo_fora_area(R: Rect2, A, faz: String) -> String:
+	if A is Dictionary and A.has("raio"):
+		return ("Fora da terra da cidade (%d m do centro)" % int(A.raio)) if _fora_do_circulo(R, A) else "Aí fica um prédio da cidade"
+	if A != null and not _fora_do_lote(R, _ret_area(A)):
+		return "Aí fica o salão, o portão ou o Baú do Clã"
+	return "Só dá para plantar dentro do seu terreno" if faz == "plantar" else "Só dá para construir dentro do seu terreno"
+
 # distância do (x, z) ao meu terreno (e à área da base, se o lote é o do líder)
 func dist_meu(x: float, z: float) -> float:
 	if not lotes.has(meu):
@@ -3246,14 +3270,14 @@ func dist_meu(x: float, z: float) -> float:
 	var ra := _ret_area(lotes[meu].get("area"))
 	return minf(d, dist_ret(ra, x, z)) if not ra.is_empty() else d
 
-func _fora_do_lote(R: Rect2, l: Dictionary) -> bool:
+static func _fora_do_lote(R: Rect2, l: Dictionary) -> bool:
 	return R.position.x < float(l.x0) - 0.01 or R.end.x > float(l.x1) + 0.01 or R.position.y < float(l.z0) - 0.01 or R.end.y > float(l.z1) + 0.01
 
 func motivo_peca(L: Dictionary, k: String, x: float, z: float, r: int) -> String:
 	var R := ret_peca(k, x, z, r)
 	var T := tipo_peca(k)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
-		return "Aí fica o salão, o portão ou o Baú do Clã" if L.get("area") != null and not _fora_do_lote(R, _ret_area(L.area)) else "Só dá para construir dentro do seu terreno"
+		return _motivo_fora_area(R, L.get("area"), "construir")
 	var na_horta := func() -> bool:
 		for c in L.horta:
 			if _cruza(R, Rect2(L.horta[c].i, L.horta[c].j, 1, 1)):
@@ -3564,7 +3588,7 @@ func motivo_horta(L: Dictionary, i: int, j: int) -> String:
 	var R := Rect2(i, j, 1, 1)
 	# área comum da base do clã também (André 2026-11-23); o servidor confere igual (motivoHorta)
 	if _fora_do_lote(R, L.def) and not _na_area_base(R, L.get("area")):
-		return "Aí fica o salão, o portão ou o Baú do Clã" if L.get("area") != null and not _fora_do_lote(R, _ret_area(L.area)) else "Só dá para plantar dentro do seu terreno"
+		return _motivo_fora_area(R, L.get("area"), "plantar")
 	for o in L.pecas:
 		if _cruza(R, ret_peca(o.k, o.x, o.z, o.r)):
 			return "Lugar ocupado"
@@ -4159,7 +4183,8 @@ func _mostrar_borda(v: bool) -> void:
 		add_child(_borda_lote)
 	# abas Cidade e Ruas (André 2026-12-18: "a área da cidade não tá sendo marcada"): o círculo verde da terra da cidade e,
 	# em vermelho, o que não pode (a Casa do Governador e a forja); nada do terreno
-	var Bc: Dictionary = m.base_cla.minha() if m.base_cla and (aba == "cidade" or aba == "ruas") else {}
+	# todas as abas (André 2026-12-18: "a cidade é meu lote"): a casa, os móveis e a horta também vão na terra da cidade toda
+	var Bc: Dictionary = m.base_cla.minha() if m.base_cla and (aba == "cidade" or aba == "ruas" or _area_cidade()) else {}
 	if v and Bc.get("cid") is Dictionary and not Bc.cid.is_empty():
 		_borda_lote.visible = true
 		var imc: ImmediateMesh = _borda_lote.mesh
@@ -4174,6 +4199,10 @@ func _mostrar_borda(v: bool) -> void:
 		var ra := _ret_area(lotes[meu].get("area"))
 		if not ra.is_empty():
 			_pintar_ret(im, ra, Color(1.0, 0.9, 0.55, 0.0), Color(1.0, 0.9, 0.55, 0.95))
+
+# o meu lote é a terra da cidade (a área que o servidor manda tem raio)?
+func _area_cidade() -> bool:
+	return lotes.has(meu) and lotes[meu].get("area") is Dictionary and lotes[meu].area.has("raio")
 
 # a terra da cidade: anel verde no raio de agora (o servidor confere igual: shared/cidade.js motivoPredio) e os retângulos
 # vermelhos do que não pode (a Casa do Governador e a forja)
@@ -4711,6 +4740,14 @@ func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> Stri
 	for o in Ci.get("pr", []):
 		if R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
 			return "Em cima de outro prédio"
+	if _area_cidade(): # a casa, os móveis e a horta do dono na terra da cidade (shared/cidade.js predioNasPecas)
+		var Lm: Dictionary = lotes[meu]
+		for p in Lm.pecas:
+			if D.construcoes.has(p.k) and _cruza(R, ret_peca(p.k, p.x, p.z, p.r)):
+				return "Em cima da sua casa ou dos seus móveis"
+		for hc in Lm.horta:
+			if _cruza(R, Rect2(Lm.horta[hc].i, Lm.horta[hc].j, 1, 1)):
+				return "Em cima da sua horta"
 	for v in m.mundo.get("veios", []):
 		if R.grow(1.5).has_point(Vector2(float(v.x), float(v.z))):
 			return "Em cima de um veio de minério"
