@@ -41,6 +41,9 @@ for (const conserta of [false, true]) {
   s.aliados(id, { acao: 'aceitar', cla: 'chama' }); const K = E.car;
   let quebrou = 0, t0 = 0, tFim = 0, card = '';
   seguir(j, () => {
+    // este teste é do conserto, não da luta: o líder não cai no caminho (sem a taxa da base, 18/12, o cofre muda o que o
+    // líder compra e a estrada sorteada passou por um bicho que o derrubava aos 170 s; com taxa ele nem lutava)
+    if (L.vida < L.vidaMax) L.vida = L.vidaMax;
     const c = L.prog.carrinho;
     if (!quebrou && K.fase === 'ir' && c && !c.quebrado) { quebrou = 1; t0 = s.tempo; s.danoVeiculo(L, 'carrinho', 1e9, null); }
     if (quebrou === 1 && s.tempo - t0 > 5) { quebrou = 2; card = s.missaoInfoRep(j, 'chama')?.txt || ''; if (conserta) { Object.assign(j, { x: c.chao.x + 2, z: c.chao.z, y: s.terreno.altura(c.chao.x + 2, c.chao.z) }); const r = s.aliados(id, { acao: 'consertar' }); if (r) console.log('conserto:', r); } }
