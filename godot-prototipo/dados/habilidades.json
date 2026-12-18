@@ -2116,6 +2116,13 @@
    "venda": 6,
    "desc": "Roupa de Lore (calça ou saia), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
   },
+  "lore_monge__pe": {
+   "nome": "Calçado · Hábito de monge",
+   "lore": "pe",
+   "pilha": 1,
+   "venda": 6,
+   "desc": "Roupa de Lore (calçado), repetida: venda, troque ou use para registrar no álbum de Lore se ainda não tiver."
+  },
   "lore_nobre__baixo": {
    "nome": "Calça · Túnica de nobre",
    "lore": "baixo",
@@ -4485,6 +4492,13 @@
      "cabelo_m"
     ]
    ],
+   "monge__pe": [
+    "Calçado · Hábito de monge",
+    "pe",
+    [
+     "cabelo_m"
+    ]
+   ],
    "nobre__baixo": [
     "Calça · Túnica de nobre",
     "baixo",
@@ -4889,7 +4903,7 @@
    },
    "monge": {
     "baixo": "monge__baixo",
-    "pe": "nobre__pe"
+    "pe": "monge__pe"
    },
    "nobre": {
     "baixo": "nobre__baixo",
@@ -5105,8 +5119,9 @@
    "camisa_azul__baixo": 53,
    "camisa_azul__pe": 53,
    "monge__baixo": 54,
+   "monge__pe": 54,
    "nobre__baixo": 55,
-   "nobre__pe": 56,
+   "nobre__pe": 55,
    "la_creme__baixo": 56,
    "tatico__baixo": 57,
    "tatico__pe": 57,

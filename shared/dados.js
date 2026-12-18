@@ -1478,7 +1478,7 @@ export const LORE = {
     chinesa: { baixo: 1, pe: 1 }, kimono: { baixo: 1, pe: 1 }, longo_azul: { baixo: 1, pe: 1 }, preto_longo: { baixo: 1, pe: 1 },
     moletom_azul: { baixo: 1, pe: 1 }, camiseta_sol: { baixo: 1, pe: 1 }, patrulheiro_verde: { baixo: 1, pe: 1 }, cacador: { baixo: 1, pe: 1 },
     moletom_rosa: { baixo: 1, pe: 1 }, sobretudo_caramelo: { baixo: 1, pe: 1 }, corsaria: { baixo: 1, pe: 1 }, camisa_azul: { baixo: 1, pe: 1 },
-    monge: { baixo: 1, pe: 'nobre__pe' }, nobre: { baixo: 1, pe: 1 }, la_creme: { baixo: 1, pe: 'nobre__pe' }, tatico: { baixo: 1, pe: 1 },
+    monge: { baixo: 1, pe: 1 }, nobre: { baixo: 1, pe: 1 }, la_creme: { baixo: 1, pe: 'nobre__pe' }, tatico: { baixo: 1, pe: 1 },
     blazer_marinho: { baixo: 1, pe: 1 }, jaqueta_vermelha: { baixo: 1, pe: 1 }, moletom_cinza: { baixo: 1, pe: 1 },
   },
 };
@@ -1499,7 +1499,10 @@ LORE.numero = {};
 {
   const modelo = (id) => (id.startsWith('p_base_') ? id.slice(2, 8) : id.slice(2).split('_')[0]);
   const dono = {}; // peça -> roupa dona do conjunto
-  for (const [id, pt] of Object.entries(LORE.partes)) for (const x of Object.values(pt)) { dono[x] = id; if (x.startsWith('p_')) dono[modelo(x)] ??= id; }
+  for (const [id, pt] of Object.entries(LORE.partes)) for (const x of Object.values(pt)) {
+    if (typeof x === 'string' && x.includes('__') && x.split('__')[0] !== id) continue; // parte emprestada de outra roupa fica no número dela
+    dono[x] = id; if (x.startsWith('p_')) dono[modelo(x)] ??= id;
+  }
   const grupo = {};
   let n = 0;
   // pela ordem da lista (a primeira peça do conjunto dá o número): peça nova vai no fim e não muda o número das outras
