@@ -3784,8 +3784,7 @@ func _desenhar() -> void:
 			# painel de obra: madeira escura, borda dourada e os títulos de cada parte
 			tela.draw_style_box(_ui_caixa("painel"), painel_obra.grow(6))
 			for t in titulos_obra:
-				tela.draw_string_outline(fonte, t[1], String(t[0]), HORIZONTAL_ALIGNMENT_LEFT, painel_obra.size.x - 24, 16, 5, Color(0.08, 0.04, 0.01, 0.9))
-				tela.draw_string(fonte, t[1], String(t[0]), HORIZONTAL_ALIGNMENT_LEFT, painel_obra.size.x - 24, 16, Color(1, 0.85, 0.5))
+				tela.draw_string(fonte, t[1], String(t[0]), HORIZONTAL_ALIGNMENT_LEFT, painel_obra.size.x - 24, 16, Color(0.1, 0.2, 0.4))
 		for b in bm:
 			_desenhar_botao_obra(b)
 		var tt: String = terra.texto_area if terra.texto_area != "" else terra.texto_trabalho()
@@ -4512,9 +4511,9 @@ func _pintar_cultura(no: Node, madura: bool, cul: Dictionary) -> void:
 			mi.set_surface_override_material(i, _mat_cultura[k])
 
 
-# um botão do menu de obra com cara de jogo (André 2026-12-17: "parecendo um app de consultório"): madeira com veio,
-# ouro no escolhido, verde no Salvar, vermelho no Parar, base 3D que afunda ao apertar (texturas de ui_jogo/, feitas
-# por ferramentas/ui_jogo.py no repositório de scripts, desenho próprio)
+# um botão do menu de obra com cara de jogo (André 2026-12-17: "parecendo um app de consultório"; 2026-12-18: "mais
+# clara e mais moderninha"): azul vivo, amarelo no escolhido, verde no Salvar, vermelho no Parar, painel claro, base 3D
+# que afunda ao apertar (texturas de ui_jogo/, desenho próprio feito por ui_jogo/gerar.py)
 var _ui_tex := {}
 func _ui_caixa(nome: String) -> StyleBoxTexture:
 	if _ui_tex.has(nome):
@@ -4570,8 +4569,8 @@ func _desenhar_botao_obra(b: Dictionary) -> void:
 		tela.draw_style_box(sbv, rb.grow(-4))
 	var area := Rect2(rb.position + Vector2(0, desce - 3.0), rb.size)
 	var dourado := tex_n.begins_with("ouro")
-	var cor_t := Color(0.24, 0.12, 0.03) if dourado else Color(1, 0.97, 0.9)
-	var cor_o := Color(1, 0.93, 0.7, 0.55) if dourado else Color(0.1, 0.05, 0.02, 0.95)
+	var cor_t := Color(0.35, 0.16, 0.02) if dourado else Color(1, 1, 1)
+	var cor_o := Color(1, 0.97, 0.8, 0.6) if dourado else Color(0.05, 0.14, 0.32, 0.95)
 	cor_t.a *= cor_mod.a
 	var tx_b: String = String(b.texto) + ("  ▾" if b.id == "cons_modo" and not terra.menu_aberto else ("  ▴" if b.id == "cons_modo" else ""))
 	var x_t := area.position.x
@@ -4585,7 +4584,7 @@ func _desenhar_botao_obra(b: Dictionary) -> void:
 			w_t -= lado + 14.0
 	if est == "numero":
 		tela.draw_string_outline(fonte, area.position + Vector2(0, 42), tx_b, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 38, 8, Color(0, 0, 0, 0.9))
-		tela.draw_string(fonte, area.position + Vector2(0, 42), tx_b, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 38, Color(1, 0.9, 0.5))
+		tela.draw_string(fonte, area.position + Vector2(0, 42), tx_b, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 38, Color(1, 0.93, 0.45))
 		tela.draw_string(fonte, area.position + Vector2(0, 60), String(b.get("sub", "")), HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 13, Color(0.75, 0.88, 1.0, 0.9))
 		return
 	if tx_b == "▲" or tx_b == "▼":
@@ -4597,8 +4596,8 @@ func _desenhar_botao_obra(b: Dictionary) -> void:
 		var fora := PackedVector2Array()
 		for p in pts:
 			fora.append(cc + (p - cc) * 1.3)
-		tela.draw_colored_polygon(fora, Color(0.1, 0.05, 0.02, 0.95))
-		tela.draw_colored_polygon(pts, Color(1, 0.94, 0.7))
+		tela.draw_colored_polygon(fora, Color(0.05, 0.14, 0.32, 0.95))
+		tela.draw_colored_polygon(pts, Color(1, 1, 1))
 		return
 	var yb := area.position.y + area.size.y * 0.5 + tam * 0.36
 	tela.draw_string_outline(fonte, Vector2(x_t, yb), tx_b, HORIZONTAL_ALIGNMENT_CENTER, w_t, tam, 7, cor_o)

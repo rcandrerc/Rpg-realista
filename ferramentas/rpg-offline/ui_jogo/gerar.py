@@ -49,31 +49,29 @@ def botao(nome, top, bot, lip, borda, W=96, H=64, r=16, labio=7, pressed=False, 
     ImageDraw.Draw(im).rounded_rectangle([o+3*K,corpo_y0+3*K,o+cw-4*K,corpo_y0+ch-4*K],rr-3*K,outline=(255,255,255,45),width=K)
     im=im.resize((W,H),Image.LANCZOS)
     im.save(OUT+nome+'.png')
-MAD=((176,112,56),(112,66,28),(70,40,16),(36,20,8))
-OUR=((255,220,110),(222,150,32),(140,88,14),(60,36,6))
-VER=((126,222,92),(52,150,40),(28,88,20),(14,44,10))
-VERM=((240,112,84),(178,48,30),(104,24,14),(50,10,6))
-ESC=((44,58,78),(22,30,42),(12,16,24),(6,8,12))
-for nome,c,grao in (('madeira',MAD,0.9),('ouro',OUR,0.2),('verde',VER,0.0),('vermelho',VERM,0.0)):
-    botao(nome,c[0],c[1],c[2],c[3],grao=grao,seed=3)
-    botao(nome+'_apertado',c[0],c[1],c[2],c[3],grao=grao,seed=3,pressed=True)
-botao('visor',ESC[0],ESC[1],ESC[2],ESC[3],labio=3,brilho=25)
-# painel: madeira escura com borda dourada e cravos nos cantos
+# paleta clara e moderna (André 2026-12-18: "parecendo jogo antigo, uma cor mais clara e mais moderninha")
+AZU=((110,200,255),(38,132,230),(22,78,160),(14,42,92))
+AMA=((255,232,110),(255,176,32),(196,110,10),(110,58,6))
+VER=((134,236,96),(48,184,72),(26,118,44),(12,62,24))
+VERM=((255,126,104),(232,64,52),(150,30,24),(80,14,10))
+ESC=((40,62,104),(22,36,68),(14,22,44),(10,16,34))
+for nome,c in (('madeira',AZU),('ouro',AMA),('verde',VER),('vermelho',VERM)):
+    botao(nome,c[0],c[1],c[2],c[3],brilho=95)
+    botao(nome+'_apertado',c[0],c[1],c[2],c[3],pressed=True,brilho=95)
+botao('visor',ESC[0],ESC[1],ESC[2],ESC[3],labio=3,brilho=30)
+# painel: cartão claro, quase branco com um toque azul, borda branca e contorno azul-marinho fino
 def painel(W=160,H=160):
-    w,h=W*K,H*K; im=Image.new('RGBA',(w,h),(0,0,0,0)); o=4*K; rr=22*K
-    sh=Image.new('RGBA',(w,h),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle([o,o+3*K,w-o,h-o],rr,fill=(0,0,0,140))
-    im=Image.alpha_composite(im,sh.filter(ImageFilter.GaussianBlur(4*K)))
-    cw,ch=w-2*o,h-2*o-3*K
-    g=veios(grad(cw,ch,(74,48,26),(44,28,14)),1.2,7)
+    w,h=W*K,H*K; im=Image.new('RGBA',(w,h),(0,0,0,0)); o=4*K; rr=26*K
+    sh=Image.new('RGBA',(w,h),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle([o,o+4*K,w-o,h-o],rr,fill=(10,30,70,110))
+    im=Image.alpha_composite(im,sh.filter(ImageFilter.GaussianBlur(5*K)))
+    cw,ch=w-2*o,h-2*o-4*K
+    g=grad(cw,ch,(248,252,255),(214,230,248))
+    g.putalpha(236)
     m=Image.new('L',(cw,ch),0); ImageDraw.Draw(m).rounded_rectangle([0,0,cw-1,ch-1],rr,fill=255)
-    im.paste(g,(o,o),m)
+    tmp=Image.new('RGBA',im.size,(0,0,0,0)); tmp.paste(g,(o,o),m); im=Image.alpha_composite(im,tmp)
     d=ImageDraw.Draw(im)
-    d.rounded_rectangle([o,o,o+cw-1,o+ch-1],rr,outline=(30,16,6,255),width=4*K)
-    d.rounded_rectangle([o+5*K,o+5*K,o+cw-6*K,o+ch-6*K],rr-6*K,outline=(214,170,90,255),width=3*K)
-    d.rounded_rectangle([o+10*K,o+10*K,o+cw-11*K,o+ch-11*K],rr-10*K,outline=(0,0,0,70),width=2*K)
-    for cx,cy in ((o+16*K,o+16*K),(o+cw-17*K,o+16*K),(o+16*K,o+ch-17*K),(o+cw-17*K,o+ch-17*K)):
-        d.ellipse([cx-5*K,cy-5*K,cx+5*K,cy+5*K],fill=(232,196,110,255),outline=(90,60,20,255),width=K)
-        d.ellipse([cx-2*K,cy-3*K,cx+1*K,cy],fill=(255,245,210,255))
+    d.rounded_rectangle([o,o,o+cw-1,o+ch-1],rr,outline=(24,52,104,255),width=3*K)
+    d.rounded_rectangle([o+4*K,o+4*K,o+cw-5*K,o+ch-5*K],rr-4*K,outline=(255,255,255,255),width=3*K)
     im.resize((W,H),Image.LANCZOS).save(OUT+'painel.png')
 painel()
 print('ok')
