@@ -103,7 +103,11 @@ def cacador():
     cor('cacador', 't7.png', (82, 24, 30), 1.3, s=(0, .2), v=(.45, 1))
     for t in ['t1.png', 't3.png']: cor('cacador', t, (40, 36, 34), 1.4, h=(0, .11), s=(.2, 1), v=(0, .85))
 
-RECEITAS = {f.__name__: f for f in [patrulheiro_verde, cacador, moletom_azul, camiseta_sol, moletom_rosa, sobretudo_caramelo, corsaria, andarilha, camisa_azul]}
+def moletom_cinza():
+    # cinza claro virava branco na luz do jogo: cinza mescla mais escuro
+    cor('moletom_cinza', 't0.png', (120, 122, 128), 1.3)
+
+RECEITAS = {f.__name__: f for f in [patrulheiro_verde, cacador, moletom_azul, camiseta_sol, moletom_rosa, sobretudo_caramelo, corsaria, andarilha, camisa_azul, moletom_cinza]}
 
 if __name__ == '__main__':
     for id in (sys.argv[1:] or RECEITAS):
