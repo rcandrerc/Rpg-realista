@@ -477,10 +477,10 @@ export const Cla = {
       return this.avisarProg(j);
     }
     if (m.acao === 'cidadeEsp') { const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade'); this.especializarCidade(B, m, { pagar: (n) => (c.cofre | 0) >= n && ((c.cofre -= n), (j.progSujo = true)) }, aviso); return this.avisarProg(j); } // pontos de especialização da cidade (shared/cidade.js)
-    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar') { // construção livre da cidade (shared/cidade.js)
+    if (m.acao === 'cidadePor' || m.acao === 'cidadeTirar' || m.acao === 'cidadeChao') { // construção livre da cidade (shared/cidade.js)
       const B = this.baseDe?.(j); if (!B) return aviso('O clã ainda não tem cidade');
       if (Math.hypot(j.x - B.x, j.z - B.z) > 120) return aviso('Vá até a cidade para construir');
-      if (m.acao === 'cidadePor') this.porPredio(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
+      if (m.acao === 'cidadePor') this.porPredio(B, m, aviso); else if (m.acao === 'cidadeChao') return this.pintarChaoCidade(B, m, aviso); else this.tirarPredio(B, m.i, aviso);
       return this.avisarProg(j);
     }
     if (m.acao === 'base') return this.fundarBase(j, aviso, m.x != null ? { x: m.x, z: m.z } : null); // funda a base do clã onde o líder está (shared/base.js)

@@ -40,6 +40,25 @@ ok(!s.porPredio(B, { t: 'lenhador', x: B.x - lugar[0], z: B.z - lugar[1], r: 0 }
 // derrubar devolve metade
 Cd.arm.madeira = 0; Cd.arm.pedra = 0;
 ok(s.tirarPredio(B, 0, av) && Cd.arm.madeira === 7.5 && Cd.arm.pedra === 2.5 && !Cd.pr.length, 'derrubar devolve metade');
+// casa de pedra (André 2026-12-18): o mesmo abrigo, mais pedra; desenha a casa de pedra
+Cd.arm.madeira = 50; Cd.arm.pedra = 50; msg = '';
+let lp = null;
+for (let d = 10; d <= raioCidade(B) && !lp; d++) for (let a = 0; a < 32 && !lp; a++) { const lx = Math.round(Math.cos(a / 32 * 6.283) * d), lz = Math.round(Math.sin(a / 32 * 6.283) * d); if (!motivoPredio(B, 'casa_pedra', lx, lz, 1)) lp = [lx, lz]; }
+ok(s.porPredio(B, { t: 'casa_pedra', x: B.x + lp[0], z: B.z + lp[1], r: 1 }, av) && Cd.arm.pedra === 30 && Cd.arm.madeira === 45, `casa de pedra: ${msg}`);
+Cd.pr[0].obra = 0; s.refazerBases?.();
+ok(efeitosPredios(Cd).abrigo === abrigo0 + 4 && s.basesDesenho[B.k].pecas.some((p) => p.m === 'pedra_4x6'), 'casa de pedra abriga 4 e aparece de pedra');
+s.tirarPredio(B, 0, av);
+// pintar o chão (estradinha de terra ou de pedrinha, de graça, só dentro da terra da cidade)
+const G = CIDADE.chao.grade, dentro = Math.floor(raioCidade(B) / G);
+ok(s.pintarChaoCidade(B, { t: 1, c: [[3, 0], [4, 0], [5, 0], [dentro + 3, 0]] }, av) && Cd.chao.length === 3, 'pinta terra (o de fora não)');
+ok(s.pintarChaoCidade(B, { t: 2, c: [[4, 0]] }, av) && Cd.chao.find((o) => o[0] === 4)[2] === 2, 'troca para pedrinha');
+ok(!s.pintarChaoCidade(B, { t: 2, c: [[4, 0]] }, av), 'pintar igual não muda nada');
+ok(s.pintarChaoCidade(B, { t: 0, c: [[5, 0]] }, av) && Cd.chao.length === 2, 'borracha apaga');
+ok(s.cidadeDesenho(B).chao.join() === Cd.chao.flat().join(), 'o chão vai no desenho da cidade');
+{ const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); ok(s2.basesCla[B.k].cidade.chao?.length === 2, 'o chão volta do banco'); }
+ok(!s.pintarChaoCidade(B, { t: 9, c: [[1, 1]] }, av) && !s.pintarChaoCidade(B, { t: 1, c: 'x' }, av), 'pedido torto não pinta');
+s.pintarChaoCidade(B, { t: 0, c: [[3, 0], [4, 0]] }, av);
+ok(!Cd.chao, 'apagou tudo: some do banco');
 // banco: vai e volta
 Cd.pr.push({ t: 'poco', lx: lugar[0], lz: lugar[1], r: 2, obra: 1.5 });
 { const s2 = new Simulacao(MAPA_CLAREIRA); s2.carregarBases(JSON.parse(JSON.stringify(s.basesCla))); const p = s2.basesCla[B.k].cidade.pr[0]; ok(p && p.t === 'poco' && p.r === 2 && p.obra === 1.5, 'os prédios voltam do banco'); }

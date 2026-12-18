@@ -7279,6 +7279,31 @@
     "w": 6,
     "d": 6
    },
+   "casa_pedra": {
+    "nome": "Casa de pedra",
+    "m": "pedra_4x6",
+    "abriga": 4,
+    "custo": {
+     "madeira": 5,
+     "pedra": 20
+    },
+    "obraH": 3,
+    "w": 4,
+    "d": 6
+   },
+   "casa_grande_pedra": {
+    "nome": "Casa grande de pedra",
+    "m": "pedra_6x6",
+    "abriga": 8,
+    "custo": {
+     "madeira": 10,
+     "pedra": 40
+    },
+    "obraH": 5,
+    "era": 2,
+    "w": 6,
+    "d": 6
+   },
    "lenhador": {
     "nome": "Lenhador",
     "m": "casa_4x6",
@@ -7352,6 +7377,16 @@
    46,
    50
   ],
+  "chao": {
+   "grade": 2,
+   "max": 1500,
+   "porVez": 400,
+   "tipos": [
+    "",
+    "terra",
+    "pedra"
+   ]
+  },
   "eras": [
    "",
    "Acampamento",

@@ -36,8 +36,9 @@ func do_servidor(ev: Dictionary) -> void:
 		antes[str(B.k)] = B
 	bases = lista
 	meu = meu_novo
+	chao_local.clear() # o servidor respondeu: o chão pintado pelo dedo já vem no cid.chao
 	amigas = amigas_novas
-	if m.construcao and m.construcao.ativo and m.construcao.aba == "cidade": # a barra da Cidade mostra o armazém e os prédios novos
+	if m.construcao and m.construcao.ativo and m.construcao.aba in ["cidade", "ruas"]: # a barra da Cidade mostra o armazém e os prédios novos
 		m.construcao.call_deferred("_montar_itens")
 		m.construcao.call_deferred("_atualizar_mira")
 	var iguais := {} # chave -> true: a base veio igual à de antes
@@ -50,11 +51,128 @@ func do_servidor(ev: Dictionary) -> void:
 	_por_vilas(iguais)
 	_por_enfeites(chao) # só as bases que mudaram e as que ficam onde a altura do chão mudou (as estacas e os nomes ficam no chão)
 	_por_forja()
+	_por_chaos()
 	_tirar_arvores()
 	# a batida dos móveis dos lotes da base usa o chão da base (construcao.gd _chao: base_em); se os lotes chegaram antes
 	# das bases, ela ficou no chão 0 e o herói passava por cima (André 2026-11-23: "os móveis ficaram não sólidos")
 	if m.construcao != null and m.construcao.has_method("_refazer_solidos"):
 		m.construcao._refazer_solidos(true) # (true, FPS parte 28: o chão, os sólidos e as vilas das bases mudaram; todos os terrenos refazem)
+
+# ---------- o chão pintado da cidade (André 2026-12-18: "estradinha de terra... ou de pedrinha", só a textura) ----------
+# O servidor manda cid.chao = [i, j, t, ...]: quadrados de D.cidade.chao.grade m em volta do centro da base, t 1 terra,
+# 2 pedrinha. Cada base ganha uma malha por tipo, com o shader das calçadas das cidades (vilas_mundo.gd _mat_calcada):
+# UV2.x = metros até a beirada do pintado (a terra some macia na grama; a pedrinha tem meio-fio de terra).
+var _chaos := {} # chave da base -> {"a": assinatura, "no": Node3D}
+var chao_local := {} # chave da base -> {"i,j": t} pintado agora pelo dedo (construcao.gd), antes do servidor responder
+
+func _por_chaos() -> void:
+	var vivas := {}
+	for B in bases:
+		var k := str(B.k)
+		var Ci = B.get("cid")
+		var lista: Array = Ci.get("chao", []) if Ci is Dictionary and Ci.get("chao") is Array else []
+		if lista.is_empty() and not chao_local.has(k):
+			continue
+		vivas[k] = true
+		var a := "%s|%s|%s|%s" % [B.x, B.z, str(lista), str(chao_local.get(k, {}))]
+		if _chaos.has(k) and _chaos[k].a == a:
+			continue
+		if _chaos.has(k):
+			_chaos[k].no.queue_free()
+		_chaos[k] = {"a": a, "no": _malha_chao(B, lista, chao_local.get(k, {}))}
+	for k in _chaos.keys():
+		if not vivas.has(k):
+			_chaos[k].no.queue_free()
+			_chaos.erase(k)
+
+# refaz só o chão de uma base (o dedo pintando: construcao.gd)
+func refazer_chao(k: String) -> void:
+	for B in bases:
+		if str(B.k) == k:
+			var Ci = B.get("cid")
+			var lista: Array = Ci.get("chao", []) if Ci is Dictionary and Ci.get("chao") is Array else []
+			if _chaos.has(k):
+				_chaos[k].no.queue_free()
+			_chaos[k] = {"a": "", "no": _malha_chao(B, lista, chao_local.get(k, {}))}
+			return
+
+func _malha_chao(B: Dictionary, lista: Array, local: Dictionary) -> Node3D:
+	var Dd: Dictionary = m.P.dados
+	var G := float(Dd.cidade.chao.grade) if Dd.get("cidade") is Dictionary and Dd.cidade.has("chao") else 2.0
+	var cel := {} # Vector2i -> t
+	var i := 0
+	while i + 2 < lista.size():
+		cel[Vector2i(int(lista[i]), int(lista[i + 1]))] = int(lista[i + 2])
+		i += 3
+	for key in local:
+		var p: PackedStringArray = str(key).split(",")
+		var c := Vector2i(int(p[0]), int(p[1]))
+		if int(local[key]) == 0:
+			cel.erase(c)
+		else:
+			cel[c] = int(local[key])
+	var no := Node3D.new()
+	no.name = "ChaoCidade_" + str(B.k)
+	add_child(no)
+	var bx := float(B.x)
+	var bz := float(B.z)
+	for t in [1, 2]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var tem := false
+		var alt := {} # Vector2i (meio metro) -> Vector3: cada ponto uma vez só
+		var ponto := func(x: float, z: float) -> Vector3:
+			var q := Vector2i(roundi(x * 2.0), roundi(z * 2.0))
+			if not alt.has(q):
+				var h: float = m.terreno.chao_relevo(x, z)
+				for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+					h = maxf(h, m.terreno.chao_relevo(x + d.x, z + d.y))
+				alt[q] = Vector3(x, h + 0.06, z)
+			return alt[q]
+		# metros do ponto até o quadrado mais perto que não é deste tipo (até 3 m)
+		var beira := func(x: float, z: float) -> float:
+			var ci := floori((x - bx) / G + 0.5)
+			var cj := floori((z - bz) / G + 0.5)
+			var melhor := 3.0
+			for di in range(-2, 3):
+				for dj in range(-2, 3):
+					var c := Vector2i(ci + di, cj + dj)
+					if int(cel.get(c, 0)) == t:
+						continue
+					var x0: float = bx + (c.x - 0.5) * G
+					var z0: float = bz + (c.y - 0.5) * G
+					var dx := maxf(maxf(x0 - x, 0.0), x - (x0 + G))
+					var dz := maxf(maxf(z0 - z, 0.0), z - (z0 + G))
+					melhor = minf(melhor, sqrt(dx * dx + dz * dz))
+			return melhor
+		var vert := func(x: float, z: float) -> void:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(x * 0.5, z * 0.5))
+			st.set_uv2(Vector2(beira.call(x, z) + 0.5, 0.0)) # +0,5: a beirada do quadrado já é chão firme (a estradinha de 2 m não fica fina)
+			st.add_vertex(ponto.call(x, z))
+		for c in cel:
+			if int(cel[c]) != t:
+				continue
+			tem = true
+			var x0: float = bx + (c.x - 0.5) * G
+			var z0: float = bz + (c.y - 0.5) * G
+			var n := 2 # cada quadrado em 2 x 2 pedaços de 1 m (o relevo acompanha)
+			var pd := G / n
+			for a in n:
+				for b in n:
+					var xa: float = x0 + a * pd
+					var za: float = z0 + b * pd
+					vert.call(xa, za); vert.call(xa + pd, za); vert.call(xa + pd, za + pd)
+					vert.call(xa, za); vert.call(xa + pd, za + pd); vert.call(xa, za + pd)
+		if not tem:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = m.vilas_mundo._mat_calcada(t == 1) if m.vilas_mundo else null
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 260.0
+		no.add_child(mi)
+	return no
 
 # as árvores da mata que ficam dentro de uma base saem (o servidor também tira: shared/base.js arvoresDaBase): some o
 # desenho, a batida (andar.gd) e o "Cortar" (trabalho.gd). Base que muda de lugar ou some (reset) devolve as árvores do

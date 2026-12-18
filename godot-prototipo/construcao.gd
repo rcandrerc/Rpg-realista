@@ -3837,7 +3837,7 @@ func _process_parte(dt: float) -> void:
 	var vivo: bool = m.h.morto <= 0.0
 	var livre := ativo or comprando
 	m.hud.modo_construcao = livre
-	m.hud.arrastar_terreno = comprando or _area_ok()
+	m.hud.arrastar_terreno = comprando or _area_ok() or _pinta_ok()
 	# FASE 3: as terras de agora são a vila onde o herói está (fora da compra; comprando, ficam as mesmas)
 	if not livre and not vilas.is_empty():
 		var vh := vila_em(hp.x, hp.z)
@@ -4020,7 +4020,7 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		var dv := Vector2(p.x - hpm.x, p.z - hpm.z).limit_length(m.plantio.RAIO_MODO + folga)
 		p.x = hpm.x + dv.x
 		p.z = hpm.z + dv.y
-	elif ativo and aba == "cidade" and _cidade_minha().has("raio"): # aba Cidade: a mira anda pela terra toda da cidade
+	elif ativo and aba in ["cidade", "ruas"] and _cidade_minha().has("raio"): # aba Cidade: a mira anda pela terra toda da cidade
 		var B: Dictionary = m.base_cla.minha()
 		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(float(B.cid.raio) + 2.0 + folga)
 		p.x = float(B.x) + dc.x
@@ -4043,7 +4043,7 @@ func _altura_mira(p: Vector3) -> float:
 	if na_area: # área de plantio (André 2026-11-17: em Rio Claro a câmera ia para debaixo da cidade): o chão de verdade,
 		# com relevo e calçada; o _piso só conhece o chão do terreno (0 fora das vilas do mundo grande)
 		y = m.terreno.altura(p.x, p.z)
-	elif aba == "cidade": # a terra da cidade: o relevo de verdade (o _piso subia no telhado do prédio vizinho)
+	elif aba in ["cidade", "ruas"]: # a terra da cidade: o relevo de verdade (o _piso subia no telhado do prédio vizinho)
 		y = _chao_cidade(p.x, p.z)
 	else:
 		y = _piso(p.x, p.z) # dentro da casa a mira fica no piso, não em cima do telhado
@@ -4463,7 +4463,7 @@ func _atualizar_mira() -> void:
 		fantasma.rotation.y = 0.0
 		_pintar_fantasma(alvo.ok)
 		_destaque_em(null)
-	elif aba == "cidade":
+	elif aba in ["cidade", "ruas"]:
 		_mira_cidade(p)
 	elif aba != "fazenda" and sel != "desmontar":
 		var T := tipo_peca(sel)
@@ -4668,6 +4668,58 @@ func _modelo_cidade(k: String) -> bool:
 	_modelos[chave] = no
 	return true
 
+# ---------- pintar o chão da cidade (André 2026-12-18): o dedo arrasta e pinta quadrados de 2 m; ao soltar vai ao servidor ----------
+var _pinta_ult = null # Vector2i do último quadrado pintado neste arrasto
+
+func _grade_chao() -> float:
+	return float(D.cidade.chao.grade) if D.cidade.has("chao") else 2.0
+
+func _celula_chao(p: Vector3) -> Vector2i:
+	var B: Dictionary = m.base_cla.minha()
+	var G := _grade_chao()
+	return Vector2i(roundi((p.x - float(B.x)) / G), roundi((p.z - float(B.z)) / G))
+
+func _pinta_ok() -> bool:
+	return ativo and aba == "ruas" and sel.begins_with("chao:") and _cidade_minha().has("raio")
+
+func _arrasto_chao(pos: Vector2, fase_: int) -> void:
+	if fase_ == 0 and cobre(pos):
+		return
+	var B: Dictionary = m.base_cla.minha()
+	var k := str(B.k)
+	var t := int(sel.substr(5))
+	var G := _grade_chao()
+	var raio := float(_cidade_minha().raio)
+	var loc: Dictionary = m.base_cla.chao_local.get(k, {})
+	var p = _chao_na_tela(pos)
+	if p != null:
+		var c := _celula_chao(p)
+		var de: Vector2i = c if fase_ == 0 or _pinta_ult == null else _pinta_ult
+		var passos := maxi(absi(c.x - de.x), absi(c.y - de.y)) # sem buraco quando o dedo corre
+		for n in passos + 1:
+			var q := Vector2i(roundi(lerpf(de.x, c.x, float(n) / maxf(1.0, passos))), roundi(lerpf(de.y, c.y, float(n) / maxf(1.0, passos))))
+			if Vector2(q.x * G, q.y * G).length() <= raio:
+				loc["%d,%d" % [q.x, q.y]] = t
+		_pinta_ult = c
+		mira = Vector3(p.x, mira.y, p.z)
+		m.base_cla.chao_local[k] = loc
+		m.base_cla.refazer_chao(k)
+		var cx := float(B.x) + c.x * G
+		var cz := float(B.z) + c.y * G
+		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(G, 0.3, G), Color(0.43, 1.0, 0.54, 0.45))
+	if fase_ == 2:
+		_pinta_ult = null
+		var lista: Array = []
+		for key in loc:
+			var pp: PackedStringArray = str(key).split(",")
+			lista.append([int(pp[0]), int(pp[1])])
+		var porvez := int(D.cidade.chao.get("porVez", 400)) if D.cidade.has("chao") else 400
+		while not lista.is_empty():
+			m.rede("cla", {"acao": "cidadeChao", "t": t, "c": lista.slice(0, porvez)})
+			lista = lista.slice(porvez)
+		# o desenho local fica até o servidor mandar as bases de novo (base_cla.gd limpa ao chegar)
+		m.sons.tocar("passo", -10.0)
+
 # o chão de verdade (relevo) da terra da cidade: o _chao só conhece a área da base e sobe no telhado do vizinho
 func _chao_cidade(x: float, z: float) -> float:
 	return m.terreno.chao_relevo(x, z)
@@ -4691,6 +4743,16 @@ func _mira_cidade(p: Vector3) -> void:
 		alvo = {"ok": true, "motivo": "Vai derrubar: %s (metade do material volta)" % T2.nome, "tipo": "cla", "dados": {"acao": "cidadeTirar", "i": achou}}
 		var R2 := _ret_cidade(str(o2[0]), float(o2[1]), float(o2[2]), int(o2[3]))
 		_destaque_em(Vector3(R2.get_center().x, _chao_cidade(R2.get_center().x, R2.get_center().y), R2.get_center().y), Vector3(R2.size.x + 0.2, 3.5, R2.size.y + 0.2), Color(1, 0.35, 0.29, 0.35))
+		return
+	if sel.begins_with("chao:"):
+		_mostrar_fantasma("")
+		var c := _celula_chao(p)
+		var G := _grade_chao()
+		var cx := float(B.x) + c.x * G
+		var cz := float(B.z) + c.y * G
+		var dentro: bool = Vector2(c.x * G, c.y * G).length() <= float(Ci.get("raio", 0))
+		alvo = {"ok": dentro, "motivo": "Arraste o dedo no chão para pintar" if dentro else "Fora da terra da cidade (%d m do centro)" % int(Ci.get("raio", 0)), "tipo": "cla", "dados": {"acao": "cidadeChao", "t": int(sel.substr(5)), "c": [[c.x, c.y]]}}
+		_destaque_em(Vector3(cx, _chao_cidade(cx, cz), cz), Vector3(G, 0.3, G), Color(0.43, 1.0, 0.54, 0.45) if dentro else Color(1, 0.35, 0.29, 0.45))
 		return
 	var k := sel.substr(4)
 	if not D.cidade.predios.has(k):
@@ -4978,6 +5040,9 @@ func sair_compra() -> void:
 
 # fase 0 = encostou o dedo (primeiro canto), 1 = arrastando, 2 = soltou
 func arrasto(pos: Vector2, fase_: int) -> void:
+	if _pinta_ok():
+		_arrasto_chao(pos, fase_)
+		return
 	if _area_ok():
 		_arrasto_area(pos, fase_)
 		return
@@ -5403,6 +5468,8 @@ func _alca_na_tela(pos: Vector2, tipos: Array):
 func pega_arrasto(pos: Vector2) -> bool:
 	if _area_ok(): # modo Área da fazenda: o dedo arrasta o retângulo (a câmera só gira com o modo desligado)
 		return true
+	if _pinta_ok(): # pintando o chão da cidade: o dedo pinta (a câmera gira com outro item escolhido)
+		return not cobre(pos)
 	if not comprando:
 		return false
 	if _ret.is_empty():
@@ -5476,9 +5543,9 @@ func _montar_tela() -> void:
 	linha_abas = HBoxContainer.new()
 	linha_abas.add_theme_constant_override("separation", 6)
 	col.add_child(linha_abas)
-	for k in ["casa", "moveis", "cla", "cidade", "fazenda"]:
-		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "cidade": "Cidade", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
-		b.custom_minimum_size = Vector2(118, 42)
+	for k in ["casa", "moveis", "cla", "cidade", "ruas", "fazenda"]:
+		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "cidade": "Cidade", "ruas": "Ruas", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
+		b.custom_minimum_size = Vector2(100, 42)
 		_botoes_abas[k] = b
 		linha_abas.add_child(b)
 	# barra mais enxuta (André 2026-11-18: "a barra é gigantesca, o campo de plantação fica curto"; os botões ficam do
@@ -6893,7 +6960,7 @@ func _montar_fogao() -> void:
 # modo Desmontar e pôr de volta). Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
 func trocar_aba(k: String) -> void:
 	aba = k
-	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao", "cidade": "cid:casa"}.get(k, "arar")
+	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao", "cidade": "cid:casa", "ruas": "chao:1"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
 	elif andar == "telhado":
@@ -7008,7 +7075,7 @@ func _montar_itens() -> void:
 			nome = "Plantar %s (%d sementes · a Rosa vende)" % [str(TA.get(arvore, {}).get("nome", "")).to_lower(), m.P.contar("semente_" + arvore)]
 		else:
 			nome = "Sem semente de árvore (a Rosa vende)"
-	elif aba == "cidade": # construção livre da cidade do clã (André 2026-12-17): ícones grandes dos prédios, pagos do armazém
+	elif aba == "cidade" or aba == "ruas": # construção livre da cidade do clã (André 2026-12-17): ícones grandes dos prédios, pagos do armazém
 		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
 		var Ci: Dictionary = Bc.get("cid", {}) if Bc.get("cid") is Dictionary else {}
 		var arm: Dictionary = Ci.get("arm", {})
@@ -7016,7 +7083,7 @@ func _montar_itens() -> void:
 			pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
 		else:
 			pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
-		for k in D.cidade.predios:
+		for k in (D.cidade.predios if aba == "cidade" else {}):
 			var T: Dictionary = D.cidade.predios[k]
 			var paga := true
 			for r in T.custo:
@@ -7035,7 +7102,14 @@ func _montar_itens() -> void:
 				elif T.has("alegria"):
 					faz = "+%d alegria" % int(T.alegria)
 				nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
-		linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+		# aba Ruas: pintar o chão com terra, pedrinha e a borracha (arrastar o dedo no chão da cidade)
+		for t in ([1, 2, 0] if aba == "ruas" else []):
+			var kc := "chao:%d" % t
+			linha_itens.add_child(_slot(kc, ["cid_chao_apagar", "cid_chao_terra", "cid_chao_pedra"][t], "", sel == kc, not Ci.is_empty(), Color.WHITE, ["Apagar", "Terra", "Pedrinha"][t]))
+			if sel == kc:
+				nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
+		if aba == "cidade":
+			linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
 		if sel == "desmontar":
 			nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
 	elif aba != "fazenda":

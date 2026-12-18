@@ -5771,5 +5771,16 @@
 "pedra": "stone",
 "comida": "food",
 "tecido": "cloth",
-"metal": "metal"
+"metal": "metal",
+"Casa de pedra": "Stone house",
+"Casa grande de pedra": "Big stone house",
+"Terra": "Dirt",
+"Pedrinha": "Cobblestone",
+"Apagar o chão pintado: arraste o dedo por cima": "Erase the painted ground: drag your finger over it",
+"Estradinha de terra: arraste o dedo no chão da cidade": "Dirt path: drag your finger on the city ground",
+"Estradinha de pedrinha: arraste o dedo no chão da cidade": "Cobblestone path: drag your finger on the city ground",
+"Arraste o dedo no chão para pintar": "Drag your finger on the ground to paint",
+"A cidade já tem chão pintado demais: apague um pouco antes": "The city already has too much painted ground: erase some first",
+"Fora da terra da cidade": "Outside the city land",
+"Ruas": "Roads"
 }
