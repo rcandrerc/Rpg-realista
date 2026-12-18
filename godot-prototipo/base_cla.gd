@@ -37,6 +37,9 @@ func do_servidor(ev: Dictionary) -> void:
 	bases = lista
 	meu = meu_novo
 	amigas = amigas_novas
+	if m.construcao and m.construcao.ativo and m.construcao.aba == "cidade": # a barra da Cidade mostra o armazém e os prédios novos
+		m.construcao.call_deferred("_montar_itens")
+		m.construcao.call_deferred("_atualizar_mira")
 	var iguais := {} # chave -> true: a base veio igual à de antes
 	for B in bases:
 		var k := str(B.k)

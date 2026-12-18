@@ -360,7 +360,7 @@ export const Base = {
     const D = this.basesDesenho?.[B.k] || montarBase(B), N = nivelBase(B.nv);
     return { k: B.k, n: B.n, raca: B.raca, x: B.x, z: B.z, nv: B.nv, lider: B.nomeDono, centro: D.centro, raio: D.raio, pecas: D.pecas, sol: D.sol, bau: D.bau, frente: D.frente, forja: D.forja, mesa: this.mesaBase(B), torresFora: D.torresFora || [], salao: D.salao, muro: B.muro ? 1 : 0, vaosFora: (B.vaos || []).map((k) => { const [lx, lz] = k.split(',').map(Number); return { ch: k, x: B.x + lx, z: B.z + lz }; }),
       lotes: D.lotes.map((l) => [l.i, l.x0, l.z0, l.x1, l.z1, l.i === 1 ? B.nomeDono : B.donos?.[l.i]?.nome || '']), arvores: D.arvores || [], taxa: N.taxa, atraso: this.semanasBase(B),
-      chao: this.chaoBase(B) };
+      chao: this.chaoBase(B), cid: this.cidadeDesenho?.(B) || null };
   },
   // o chão da base para o app (a mesma conta: base_cla.gd _chao_das_bases): y do platô, wmax e a estrada [x, z, y, ...]
   chaoBase(B) {

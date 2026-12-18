@@ -3590,6 +3590,13 @@ func custo_txt(custo: Dictionary) -> String:
 		l.append("%d %s" % [int(custo[k]), str(D.itens[k].nome).to_lower()])
 	return " · ".join(l)
 
+# custo de prédio da cidade: madeira e pedra do armazém da cidade (não são itens da mochila)
+func custo_cidade_txt(custo: Dictionary) -> String:
+	var l: Array = []
+	for k in custo:
+		l.append("%d %s" % [int(custo[k]), Idioma.frase(str(k))])
+	return " · ".join(l)
+
 func tem_custo(custo: Dictionary) -> bool:
 	for k in custo:
 		if m.P.contar_mat(k) < int(custo[k]):
@@ -4013,6 +4020,11 @@ func _prender(p: Vector3, folga: float) -> Vector3:
 		var dv := Vector2(p.x - hpm.x, p.z - hpm.z).limit_length(m.plantio.RAIO_MODO + folga)
 		p.x = hpm.x + dv.x
 		p.z = hpm.z + dv.y
+	elif ativo and aba == "cidade" and _cidade_minha().has("raio"): # aba Cidade: a mira anda pela terra toda da cidade
+		var B: Dictionary = m.base_cla.minha()
+		var dc := Vector2(p.x - float(B.x), p.z - float(B.z)).limit_length(float(B.cid.raio) + 2.0 + folga)
+		p.x = float(B.x) + dc.x
+		p.z = float(B.z) + dc.y
 	elif ativo and lotes.has(meu):
 		var l: Dictionary = lotes[meu].def.duplicate()
 		var ra := _ret_area(lotes[meu].get("area"))
@@ -4031,6 +4043,8 @@ func _altura_mira(p: Vector3) -> float:
 	if na_area: # área de plantio (André 2026-11-17: em Rio Claro a câmera ia para debaixo da cidade): o chão de verdade,
 		# com relevo e calçada; o _piso só conhece o chão do terreno (0 fora das vilas do mundo grande)
 		y = m.terreno.altura(p.x, p.z)
+	elif aba == "cidade": # a terra da cidade: o relevo de verdade (o _piso subia no telhado do prédio vizinho)
+		y = _chao_cidade(p.x, p.z)
 	else:
 		y = _piso(p.x, p.z) # dentro da casa a mira fica no piso, não em cima do telhado
 	if andar == "telhado" and lotes.has(meu): # mexendo no telhado (André 2026-11-05): a câmera sobe até o alto das paredes
@@ -4449,6 +4463,8 @@ func _atualizar_mira() -> void:
 		fantasma.rotation.y = 0.0
 		_pintar_fantasma(alvo.ok)
 		_destaque_em(null)
+	elif aba == "cidade":
+		_mira_cidade(p)
 	elif aba != "fazenda" and sel != "desmontar":
 		var T := tipo_peca(sel)
 		var G := grade()
@@ -4586,6 +4602,115 @@ func _atualizar_mira() -> void:
 	b_ok.disabled = not alvo.ok
 
 # o item de uma lista de {x, z} mais perto da mira (até `lim` m); {} = nenhum
+# ---------- cidade do clã: construção livre (André 2026-12-17; o servidor decide: shared/cidade.js motivoPredio) ----------
+# a sombra é o próprio modelo da vila (vilas.glb), verde onde pode e vermelha onde não pode; grade de 1 m, Girar de 90 em 90
+func _cidade_minha() -> Dictionary:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	return B.cid if B.get("cid") is Dictionary else {}
+
+func _ret_cidade(k: String, x: float, z: float, r: int) -> Rect2:
+	var T: Dictionary = D.cidade.predios[k]
+	var w := float(T.w)
+	var d := float(T.d)
+	if r % 2 == 1:
+		var t := w
+		w = d
+		d = t
+	return Rect2(x - w / 2.0, z - d / 2.0, w, d)
+
+# a mesma conta do servidor (motivoPredio), menos o chão torto e a água (o servidor avisa)
+func motivo_cidade(B: Dictionary, k: String, x: float, z: float, r: int) -> String:
+	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
+	if Ci.is_empty():
+		return "Funde a base do clã para construir a cidade"
+	var T: Dictionary = D.cidade.predios[k]
+	if int(T.get("era", 1)) > int(Ci.era):
+		return "%s: só a partir da Era %s" % [T.nome, D.cidade.eras[int(T.era)]]
+	var R := _ret_cidade(k, x, z, r)
+	var c := Vector2(float(B.x), float(B.z))
+	for q in [R.position, R.position + Vector2(R.size.x, 0), R.position + Vector2(0, R.size.y), R.end]:
+		if q.distance_to(c) > float(Ci.raio):
+			return "Fora da terra da cidade (%d m do centro)" % int(Ci.raio)
+	var hc := float(B.get("centro", 14)) / 2.0 + 1.0
+	if R.intersects(Rect2(c.x - hc, c.y - hc, hc * 2.0, hc * 2.0)):
+		return "Em cima do centro do clã"
+	for L in B.get("lotes", []):
+		if R.intersects(Rect2(float(L[1]) - 0.5, float(L[2]) - 0.5, float(L[3]) - float(L[1]) + 1.0, float(L[4]) - float(L[2]) + 1.0)):
+			return "Em cima de um lote do clã"
+	for o in Ci.get("pr", []):
+		if R.intersects(_ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(1.0)):
+			return "Em cima de outro prédio"
+	for v in m.mundo.get("veios", []):
+		if R.grow(1.5).has_point(Vector2(float(v.x), float(v.z))):
+			return "Em cima de um veio de minério"
+	var arm: Dictionary = Ci.get("arm", {})
+	for r2 in T.custo:
+		if float(arm.get(r2, 0)) < float(T.custo[r2]):
+			return "%s custa %s do armazém da cidade" % [T.nome, custo_cidade_txt(T.custo)]
+	return ""
+
+func _modelo_cidade(k: String) -> bool:
+	var chave := "cid:" + k
+	if _modelos.has(chave):
+		return true
+	var V = m.get("vilas_mundo")
+	var nome := str(D.cidade.predios[k].m)
+	if V == null or not V.malhas.has(nome):
+		return false
+	var no := Node3D.new()
+	for par in V.malhas[nome]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = par[0]
+		mi.transform = par[1]
+		no.add_child(mi)
+	no.visible = false
+	add_child(no)
+	_modelos[chave] = no
+	return true
+
+# o chão de verdade (relevo) da terra da cidade: o _chao só conhece a área da base e sobe no telhado do vizinho
+func _chao_cidade(x: float, z: float) -> float:
+	return m.terreno.chao_relevo(x, z)
+
+func _mira_cidade(p: Vector3) -> void:
+	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
+	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
+	if sel == "desmontar":
+		_mostrar_fantasma("")
+		var achou := -1
+		for i in Ci.get("pr", []).size():
+			var o: Array = Ci.pr[i]
+			if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(0.3).has_point(Vector2(p.x, p.z)):
+				achou = i
+		if achou < 0:
+			alvo = {"ok": false, "motivo": "Mire num prédio da cidade para derrubar"}
+			_destaque_em(null)
+			return
+		var o2: Array = Ci.pr[achou]
+		var T2: Dictionary = D.cidade.predios[str(o2[0])]
+		alvo = {"ok": true, "motivo": "Vai derrubar: %s (metade do material volta)" % T2.nome, "tipo": "cla", "dados": {"acao": "cidadeTirar", "i": achou}}
+		var R2 := _ret_cidade(str(o2[0]), float(o2[1]), float(o2[2]), int(o2[3]))
+		_destaque_em(Vector3(R2.get_center().x, _chao_cidade(R2.get_center().x, R2.get_center().y), R2.get_center().y), Vector3(R2.size.x + 0.2, 3.5, R2.size.y + 0.2), Color(1, 0.35, 0.29, 0.35))
+		return
+	var k := sel.substr(4)
+	if not D.cidade.predios.has(k):
+		return
+	var r := giro
+	var x := roundf(p.x)
+	var z := roundf(p.z)
+	var mot := motivo_cidade(B, k, x, z, r)
+	alvo = {"ok": mot == "", "motivo": mot, "tipo": "cla", "dados": {"acao": "cidadePor", "t": k, "x": x, "z": z, "r": r}}
+	_destaque_em(null)
+	if _modelo_cidade(k):
+		_mostrar_fantasma("cid:" + k)
+		fantasma.position = Vector3(x, _chao_cidade(x, z), z)
+		fantasma.rotation.y = r * PI / 2.0
+		_pintar_fantasma(alvo.ok)
+	else:
+		_mostrar_fantasma("")
+		var R := _ret_cidade(k, x, z, r)
+		_destaque_em(Vector3(x, _chao_cidade(x, z), z), Vector3(R.size.x, 3.0, R.size.y), Color(0.43, 1.0, 0.54, 0.35) if alvo.ok else Color(1, 0.35, 0.29, 0.35))
+
 func _mais_perto(lista: Array, p: Vector3, lim: float) -> Dictionary:
 	var melhor := {}
 	var dm := lim
@@ -5351,8 +5476,8 @@ func _montar_tela() -> void:
 	linha_abas = HBoxContainer.new()
 	linha_abas.add_theme_constant_override("separation", 6)
 	col.add_child(linha_abas)
-	for k in ["casa", "moveis", "cla", "fazenda"]:
-		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
+	for k in ["casa", "moveis", "cla", "cidade", "fazenda"]:
+		var b := _botao({"casa": "Casa", "moveis": "Móveis", "cla": "Clã", "cidade": "Cidade", "fazenda": "Fazenda"}[k], func(): trocar_aba(k), k == aba, 19)
 		b.custom_minimum_size = Vector2(118, 42)
 		_botoes_abas[k] = b
 		linha_abas.add_child(b)
@@ -6768,7 +6893,7 @@ func _montar_fogao() -> void:
 # modo Desmontar e pôr de volta). Quem decide é o servidor (shared/base.js); ele responde com o aviso de sempre (nível, taxa, longe).
 func trocar_aba(k: String) -> void:
 	aba = k
-	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao"}.get(k, "arar")
+	sel = {"casa": "fundacao", "moveis": "bancada", "cla": "galpao", "cidade": "cid:casa"}.get(k, "arar")
 	if k != "casa":
 		andar = "terreo" # móveis e fazenda são do chão
 	elif andar == "telhado":
@@ -6883,6 +7008,36 @@ func _montar_itens() -> void:
 			nome = "Plantar %s (%d sementes · a Rosa vende)" % [str(TA.get(arvore, {}).get("nome", "")).to_lower(), m.P.contar("semente_" + arvore)]
 		else:
 			nome = "Sem semente de árvore (a Rosa vende)"
+	elif aba == "cidade": # construção livre da cidade do clã (André 2026-12-17): ícones grandes dos prédios, pagos do armazém
+		var Bc: Dictionary = m.base_cla.minha() if m.base_cla else {}
+		var Ci: Dictionary = Bc.get("cid", {}) if Bc.get("cid") is Dictionary else {}
+		var arm: Dictionary = Ci.get("arm", {})
+		if Ci.is_empty():
+			pc.text = Idioma.frase("Funde a base do clã para construir a cidade")
+		else:
+			pc.text = Idioma.t("%s · %d/%d moradores · madeira %d · pedra %d") % [Idioma.frase(str(D.cidade.eras[int(Ci.era)])), int(Ci.mor), int(Ci.abrigo), int(arm.get("madeira", 0)), int(arm.get("pedra", 0))]
+		for k in D.cidade.predios:
+			var T: Dictionary = D.cidade.predios[k]
+			var paga := true
+			for r in T.custo:
+				if float(arm.get(r, 0)) < float(T.custo[r]):
+					paga = false
+			var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1))
+			linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, paga and abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+			if sel == "cid:" + k:
+				var faz := ""
+				if T.has("abriga"):
+					faz = "abriga %d" % int(T.abriga)
+				elif T.has("prod"):
+					faz = "+%d%% %s" % [int(float(T.prod.values()[0]) * 100), str(T.prod.keys()[0])]
+				elif T.has("armazem"):
+					faz = "armazém maior"
+				elif T.has("alegria"):
+					faz = "+%d alegria" % int(T.alegria)
+				nome = "%s · %s · %s · obra %d h" % [T.nome, faz, custo_cidade_txt(T.custo), int(T.obraH)]
+		linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+		if sel == "desmontar":
+			nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
 	elif aba != "fazenda":
 		# o número é quantas dessa peça já estão criadas na mochila (prontas para colocar)
 		for k in D.construcoes:

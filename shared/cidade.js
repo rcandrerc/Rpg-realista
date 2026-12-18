@@ -323,6 +323,11 @@ export const Cidade = {
     }
     return false;
   },
+  // a cidade no evento 'bases' (o app desenha e confere a sombra verde/vermelha da construção livre com isto)
+  cidadeDesenho(B) {
+    const C = this.cidadeDe(B); if (!C) return null;
+    return { era: eraCidade(B), raio: raioCidade(B), mor: C.mor, abrigo: efeitosPredios(C).abrigo, arm: Object.fromEntries(['madeira', 'pedra'].map((k) => [k, Math.floor(C.arm[k] || 0)])), pr: C.pr.map((p) => [p.t, B.x + p.lx, B.z + p.lz, p.r | 0, p.obra || 0]) };
+  },
   // o que o app recebe da cidade (na baseInfoDe)
   cidadeInfo(B) {
     if (!B) return null;
