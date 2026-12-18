@@ -1017,6 +1017,23 @@ func _desenhar_fios() -> void:
 		fios.draw_polyline(PackedVector2Array([ini, cot, alvo]), cor, 1.2, true)
 		fios.draw_circle(alvo, 2.6, cor)
 
+# André 2026-12-18: na aba Lore o boneco vem mais perto (para ver as roupas) e os medalhões de armadura somem da janela
+var _lore_perto := false
+const CAM_LONGE := Vector3(0, 1.05, 4.6)
+const CAM_PERTO := Vector3(0, 1.1, 3.0)
+func _modo_lore(ligado: bool) -> void:
+	if ligado == _lore_perto or cam_palco == null:
+		return
+	_lore_perto = ligado
+	for id in slots_ui:
+		slots_ui[id].no.visible = not ligado
+	fios.visible = not ligado
+	var de: Vector3 = cam_palco.position
+	var para: Vector3 = CAM_PERTO if ligado else CAM_LONGE
+	var olha := Vector3(0, 0.95 if ligado else 0.88, 0)
+	var tw := create_tween()
+	tw.tween_method(func(t: float): cam_palco.look_at_from_position(de.lerp(para, t), olha), 0.0, 1.0, 0.25)
+
 func montar_palco() -> void:
 	var cam := Camera3D.new()
 	cam_palco = cam
@@ -1599,6 +1616,7 @@ func atualizar() -> void:
 		_linha_paginas = null
 	if aba != "lore" and _lore_previa:
 		lore_previa_fim()
+	_modo_lore(aba == "lore")
 	if aba == "status":
 		montar_status()
 	elif aba == "mochila":
