@@ -2505,7 +2505,8 @@ func montar_album_lore() -> void:
 	var dl: Dictionary = P.dados.get("lore", {})
 	var visual := str(_visual_boneco())
 	var pecas: Dictionary = dl.get("pecas", {})
-	var do_corpo := pecas.keys().filter(func(id): return P.lore_serve(str(id), visual))
+	var fora: Array = dl.get("foraDoAlbum", []) # repetidas que saíram da lista (André 2026-12-18)
+	var do_corpo := pecas.keys().filter(func(id): return P.lore_serve(str(id), visual) and not (id in fora))
 	var tem := do_corpo.filter(func(id): return P.tem_lore(str(id))).size()
 	conteudo.add_child(rotulo("Álbum de Lore  ·  %d de %d" % [tem, do_corpo.size()], 18, OURO_CLARO))
 	# André 2026-12-16: a escolha fica no álbum; a caixinha só mostra ou esconde por cima do equipamento

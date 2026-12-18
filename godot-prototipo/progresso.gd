@@ -124,12 +124,24 @@ func definir(p: Dictionary) -> void:
 		for id in al:
 			if str(id) in pecas_lore and not str(id) in prog.loreAlbum:
 				prog.loreAlbum.append(str(id))
+	# a que saiu do álbum (LORE.foraDoAlbum) vira as peças separadas dela (igual a shared/progresso.js)
+	var troca: Dictionary = dados.get("lore", {}).get("trocaAlbum", {})
+	for id in prog.loreAlbum.duplicate():
+		for pt in troca.get(id, {}).values():
+			if str(pt) in pecas_lore and not str(pt) in prog.loreAlbum:
+				prog.loreAlbum.append(str(pt))
 	var lo = prog.get("lore")
 	prog.lore = {}
 	for l in dados.get("lore", {}).get("lugares", []):
 		var id = lo.get(l) if lo is Dictionary else null
 		if id is String and id in prog.loreAlbum and str(pecas_lore[id][1]) == l:
 			prog.lore[l] = id
+	var vestia = troca.get(prog.lore.get("peito", ""))
+	if vestia is Dictionary:
+		prog.lore.erase("peito")
+		for l in vestia:
+			if not prog.lore.has(l):
+				prog.lore[l] = str(vestia[l])
 	# vigor e profissões (Parte 3)
 	var vg = prog.get("vigor")
 	if not (vg is Dictionary) or not vg.has("v") or not vg.has("t"):

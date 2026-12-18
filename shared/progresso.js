@@ -696,6 +696,8 @@ export function progressoValido(p) {
   for (const id of [...n.loreAlbum]) for (const pt of lorePartes(id)) if (!n.loreAlbum.includes(pt)) n.loreAlbum.push(pt);
   n.lore = {};
   for (const l of LORE.lugares) { const id = p.lore?.[l]; if (typeof id === 'string' && n.loreAlbum.includes(id) && LORE.pecas[id][1] === l) n.lore[l] = id; }
+  const vestia = LORE.trocaAlbum[n.lore.peito]; // vestia a que saiu do álbum: veste as peças separadas no lugar
+  if (vestia) { delete n.lore.peito; for (const [l, pt] of Object.entries(vestia)) n.lore[l] ||= pt; }
   // uma vez só: quem vestia a roupa inteira no peito continua com ela toda (a parte de baixo e o calçado nos lugares vazios)
   if (!p.lorePartes && n.lore.peito) for (const [l, pt] of Object.entries(LORE.partes[n.lore.peito] || {})) n.lore[l] ||= pt;
   n.lorePartes = true;
