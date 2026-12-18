@@ -7442,6 +7442,32 @@
    "porHora": 5,
    "custo": 0.3
   },
+  "conselheiros": {
+   "intendente": {
+    "nome": "Intendente",
+    "era": 1,
+    "icone": "pf_faz",
+    "faz": "Cuida da comida e da lenha"
+   },
+   "mestre": {
+    "nome": "Mestre de obras",
+    "era": 2,
+    "icone": "pf_fer",
+    "faz": "Cuida das obras e conserta mais rápido"
+   },
+   "tesoureiro": {
+    "nome": "Tesoureiro",
+    "era": 3,
+    "icone": "pf_mer",
+    "faz": "Cuida do dinheiro e do comércio"
+   },
+   "capitao": {
+    "nome": "Capitão",
+    "era": 4,
+    "icone": "it_espada",
+    "faz": "Cuida da defesa da cidade"
+   }
+  },
   "eras": [
    "",
    "Acampamento",
