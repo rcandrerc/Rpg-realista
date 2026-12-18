@@ -37,7 +37,7 @@ const MUDA_J = ['x', 'y', 'z', 'ry', 'vida', 'morto', 'anim', 'acao', 'acaoSeq',
 const MUDA_I = ['x', 'y', 'z', 'ry', 'vida', 'morto', 'anim', 'acao', 'acaoSeq', 'ef'];
 // o que quase não muda. Dos OUTROS jogadores o celular só usa isto (online.gd: outro e animar);
 // recargas, missões, mana, estamina e build são só do dono e vão só para ele (inteiro, como antes).
-const FIXO_J = ['vidaMax', 'nome', 'nivel', 'tit', 'pt', 'cn', 'roupa', 'semCapacete', 'semLore', 'visual', 'aparencia', 'modo', 'bot', 'raca', 'bf']; // bf: buffs e debuffs da barra de vida (simulacao.js bfJogador): só muda quando um efeito entra ou sai // bot: a Cecília (shared/amiga.js)
+const FIXO_J = ['vidaMax', 'nome', 'nivel', 'tit', 'pt', 'cn', 'roupa', 'semCapacete', 'semCapa', 'semLore', 'visual', 'aparencia', 'modo', 'bot', 'raca', 'bf']; // bf: buffs e debuffs da barra de vida (simulacao.js bfJogador): só muda quando um efeito entra ou sai // bot: a Cecília (shared/amiga.js)
 const FIXO_I = ['vidaMax', 'nome', 'tipo', 'v', 'nivel', 'hc', 'esc', 'cor', 'bf', 'cr', 'bm']; // hc/esc/cor: chefe com nome da história (CHEFES_HISTORIA); cr/bm: monstro e chefe da corrida da dungeon (shared/corrida.js)
 // pedaço de JSON sem as chaves de fora: "x":1,"z":2 (null entra; undefined fica de fora, igual ao JSON.stringify).
 // ks: [chave, '"chave":'] (o texto da chave sai pronto uma vez só: chaves())

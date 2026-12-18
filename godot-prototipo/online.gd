@@ -946,6 +946,8 @@ func outro(j: Dictionary) -> void:
 	var roupa := str(j.get("roupa", ""))
 	if j.get("semCapacete", false) == true: # o dono escondeu o capacete
 		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("chapeu"))))
+	if j.get("semCapa", false) == true: # o dono escondeu a capa (André 2026-12-18)
+		roupa = ",".join(PackedStringArray(Array(roupa.split(",", false)).filter(func(p): return not str(p).begins_with("capa"))))
 	if roupa != o.get("roupa", "-") and not recem and _pesados_foto < PESADOS_POR_FOTO:
 		_pesados_foto += 1
 		o.roupa = roupa

@@ -66,10 +66,12 @@ static func do_corpo(raiz: Node3D) -> String:
 	return str(raiz.get_meta("lore", "")) if raiz.has_meta("lore") else ""
 
 # lugares da armadura que somem com o Lore à mostra (Armadura.vestir): toda a armadura; as armas ficam
-const ESCONDE := ["cabeca", "corpo", "pernas", "pes", "capa"] # André 2026-12-16: com o Lore à mostra, capacete e capa também somem
+# André 2026-12-16: com o Lore à mostra, o capacete também some; a capa fica com todas (André 2026-12-18: "alterar pra
+# todos tanto masculino quanto feminino"), e o dono a esconde em "Mostrar capa" (semCapa)
+const ESCONDE := ["cabeca", "corpo", "pernas", "pes"]
 # peça solta (p_<doador>_<tipo>) esconde só a parte da armadura dela; roupa inteira esconde toda (ESCONDE)
-# parte de uma roupa inteira (dados.parte): a de cima esconde o peitoral, o capacete e a capa; a de baixo a calça
-const ESCONDE_PARTE := {"cima": ["corpo", "cabeca", "capa"], "baixo": ["pernas"], "pe": ["pes"]}
+# parte de uma roupa inteira (dados.parte): a de cima esconde o peitoral e o capacete; a de baixo a calça
+const ESCONDE_PARTE := {"cima": ["corpo", "cabeca"], "baixo": ["pernas"], "pe": ["pes"]}
 const ESCONDE_PECA := {"cima": ["corpo"], "baixo": ["pernas"], "pe": ["pes"], "acessorio": []}
 static func esconde(raiz: Node3D) -> Array:
 	var r := []
