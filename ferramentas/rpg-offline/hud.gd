@@ -7,7 +7,8 @@ const E = preload("res://estado.gd")
 
 const JOY_RAIO := 90.0
 const OURO := Color(0.86, 0.72, 0.42)
-const FUNDO := Color(0.08, 0.07, 0.06, 0.82)
+const FUNDO := Color(0.05, 0.043, 0.036, 0.8)
+const BORDA := Color(0.55, 0.42, 0.25, 0.9)
 const TEXTO := Color(1, 0.94, 0.8)
 
 var jogo
@@ -562,8 +563,8 @@ func _draw() -> void:
 		var c: Vector2 = b.c
 		var rr: float = b.r
 		var ap: bool = b.id in toques.values()
-		draw_circle(c, rr, Color(0.12, 0.09, 0.07, 0.78) if not ap else Color(0.35, 0.25, 0.15, 0.9))
-		draw_arc(c, rr, 0, TAU, 48, OURO, 2.5)
+		draw_circle(c, rr, Color(0.06, 0.05, 0.04, 0.78) if not ap else Color(0.3, 0.25, 0.17, 0.92))
+		draw_arc(c, rr, 0, TAU, 48, BORDA if not ap else Color(1.0, 0.94, 0.78), 2.0, true)
 		match b.id:
 			"atacar":
 				_icone("atacar" if E.arma_tipo() != "cajado" else "magia", c + Vector2(0, -8), rr * 0.95, Color(1, 0.9, 0.65) if E.arma_tipo() != "cajado" else Color(0.65, 0.9, 1.0))
@@ -787,9 +788,10 @@ func _cooldown(c: Vector2, rr: float, id: String, total: float, agora: float) ->
 func _caixa(destaque := false) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = FUNDO
-	sb.border_color = Color(0.5, 1.0, 0.5) if destaque else Color(OURO.r, OURO.g, OURO.b, 0.85)
+	sb.border_color = Color(0.5, 1.0, 0.5) if destaque else BORDA
+	sb.anti_aliasing = true
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(12)
 	return sb
 
 func _minimapa() -> void:

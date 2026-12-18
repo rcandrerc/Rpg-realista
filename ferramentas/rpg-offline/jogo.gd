@@ -4356,8 +4356,6 @@ func com_cortina(texto: String, fn: Callable) -> void:
 # Lá dentro, o botão Construir abre a escolha das peças.
 func ir_terras_livres() -> void:
 	if lugar == "livre" and construcao:
-		if construcao.terra and construcao.terra.modo != "construcao":
-			construcao.terra.mudar_modo("construcao")
 		construcao.abrir_construir()
 		return
 	if heroi.montado:

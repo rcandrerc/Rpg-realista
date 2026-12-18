@@ -91,10 +91,26 @@ func _rotulo(t: String, tam: int, cor := TEXTO) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
+
+# André 2026-12-18 ("parece que 5 pessoas diferentes desenvolveram"): toda caixa do jogo segue o painel de obra
+# (Age of Embers): fundo quase preto, borda marrom fina, escolhido com borda creme
+static func cor_fundo(f: Color) -> Color:
+	if f.r > f.b and f.r >= 0.06 and f.r <= 0.5 and f.g < f.r + 0.02:
+		return Color(0.24, 0.19, 0.12, f.a) if f.r >= 0.2 else Color(0.1, 0.085, 0.07, f.a)
+	return f
+
+static func cor_borda(c: Color, b: int) -> Color:
+	if b >= 3 and c.r > 0.8 and c.g > 0.6 and c.b < 0.75:
+		return Color(1.0, 0.94, 0.78, c.a)
+	if absf(c.r - 0.86) < 0.05 and absf(c.g - 0.72) < 0.05 and absf(c.b - 0.42) < 0.05:
+		return Color(0.52, 0.4, 0.24, c.a)
+	return c
+
 static func caixa(fundo: Color, borda: Color, b := 2, raio := 10) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = fundo
-	sb.border_color = borda
+	sb.anti_aliasing = true
+	sb.bg_color = cor_fundo(fundo)
+	sb.border_color = cor_borda(borda, b)
 	sb.set_border_width_all(b)
 	sb.set_corner_radius_all(raio)
 	sb.shadow_color = Color(0, 0, 0, 0.35)

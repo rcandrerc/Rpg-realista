@@ -11,6 +11,8 @@ const DLV = preload("res://mundo_livre/dados_livres.gd")
 const OURO := Color(0.86, 0.72, 0.42)
 const TEXTO := Color(1, 0.94, 0.8)
 const FUNDO := Color(0.1, 0.085, 0.07, 0.96)
+const BORDA := Color(0.52, 0.4, 0.24)
+const CREME := Color(1.0, 0.94, 0.78)
 
 var jogo
 var janela := ""
@@ -29,19 +31,22 @@ func _ready() -> void:
 	f.load_dynamic_font("res://fonte/AlegreyaSans-Medium.ttf")
 	tema.default_font = f
 	tema.default_font_size = 22
+	# André 2026-12-18: mesmo jeito do painel de obra (fundo quase preto, borda marrom fina, escolhido em creme)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.22, 0.16, 0.11, 0.95)
-	sb.border_color = OURO
+	sb.anti_aliasing = true
+	sb.bg_color = Color(0.1, 0.085, 0.07, 0.94)
+	sb.border_color = BORDA
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
+	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
 	var sb_h := sb.duplicate()
-	sb_h.bg_color = Color(0.32, 0.23, 0.15, 0.98)
+	sb_h.bg_color = Color(0.18, 0.15, 0.11, 0.97)
 	var sb_p := sb.duplicate()
-	sb_p.bg_color = Color(0.45, 0.32, 0.18, 1.0)
+	sb_p.bg_color = Color(0.3, 0.25, 0.17, 0.98)
+	sb_p.border_color = CREME
 	var sb_d := sb.duplicate()
 	sb_d.bg_color = Color(0.15, 0.13, 0.12, 0.8)
 	sb_d.border_color = Color(0.4, 0.36, 0.3)
@@ -66,9 +71,10 @@ func _ready() -> void:
 	tema.set_color("font_color", "Label", TEXTO)
 	tema.set_constant("outline_size", "Label", 0)
 	var painel := StyleBoxFlat.new()
-	painel.bg_color = FUNDO
-	painel.border_color = OURO
-	painel.set_border_width_all(3)
+	painel.bg_color = Color(0.05, 0.043, 0.036, 0.94)
+	painel.border_color = Color(0.55, 0.42, 0.25, 0.9)
+	painel.anti_aliasing = true
+	painel.set_border_width_all(2)
 	painel.set_corner_radius_all(14)
 	painel.content_margin_left = 18
 	painel.content_margin_right = 18
@@ -1339,8 +1345,8 @@ func _j_diario() -> void:
 		var cx := PanelContainer.new()
 		cx.custom_minimum_size = Vector2(128, 190)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.25, 0.2, 0.12, 0.95) if i + 1 == proximo else Color(0.12, 0.11, 0.1, 0.9)
-		sb.border_color = OURO if i + 1 == proximo else Color(0.4, 0.35, 0.25)
+		sb.bg_color = Color(0.24, 0.19, 0.12, 0.96) if i + 1 == proximo else Color(0.1, 0.085, 0.07, 0.92)
+		sb.border_color = CREME if i + 1 == proximo else BORDA
 		sb.set_border_width_all(3 if i + 1 == proximo else 1)
 		sb.set_corner_radius_all(10)
 		cx.add_theme_stylebox_override("panel", sb)
@@ -2838,7 +2844,7 @@ const ICONE_GUIA := {"Tocar no chão": "atacar", "A ilha": "semente", "Barra de 
 # a ilha (André 2026-12-16: "só quero a ilha"): o guia começa pelo que se faz nela e esconde o que era da vila e dos mundos
 const GUIA_ILHA := [
 	["A ilha", "O jogo é uma ilha só. Corte árvores, cave, construa, pesque e lute. O painel do construtor, no canto de cima, mostra a próxima meta e como fazer. Cada meta dá ouro e experiência."],
-	["Barra de 10", "Embaixo fica a barra: 1 espada, 2 picareta, 3 pá, 4 machado, 5 a 7 blocos de terra, pedra e areia, 8 a 0 as peças. Com ferramenta, segure Atacar mirando o chão ou a árvore. Com bloco ou peça, cada toque põe um. A pá tem modos (toque nela de novo): Cavar, Aplainar, Suavizar e Caminho."],
+	["Barra de 10", "Embaixo fica a barra: 1 espada, 2 picareta, 3 pá, 4 machado, 5 a 7 blocos de terra, pedra e areia, 8 a 0 as peças. Com ferramenta, segure Atacar mirando o chão ou a árvore. Com bloco ou peça, cada toque põe um. Para cavar ou encher o chão use Construir (no alto) > Escavar. Tocar de novo numa peça (8 a 0) abre a barra de obra para trocar."],
 	["Tocar no chão", "No modo Construção, com bloco ou peça na mão, um toque rápido no chão põe ali, sem precisar mirar com a câmera. No modo Escavação, tocar num quadrado faz a ação escolhida nele, e arrastar marca uma área. Em Explorar o toque no chão não mexe em nada."],
 	["Botão de ação", "Perto de árvore, arbusto, porta, canteiro, cama, estação ou da beira d'água aparece o botão do meio: Cortar, Colher, Porta, Plantar, Regar, Dormir, Pescar ou Usar."],
 	["Construir", "O botão Construir no alto abre as peças em abas (Casa, Pontes e cercas, Estações, Enfeites), em ordem de nível. A peça escolhida vai para o espaço 8, 9 ou 0 da barra. Girar vira a peça. Quebrar uma peça devolve o material."],
@@ -2856,7 +2862,7 @@ const GUIA_ILHA := [
 	["Trigo e pão", "Faça a Plantação de trigo no Construir (nível 3). Ela também planta cenoura (a própria cenoura, que sai às vezes do arbusto) e abóbora (sementes do arbusto); planta a mesma da última vez, se você tiver. Abóbora, ovo e trigo na Bancada viram Torta de abóbora. Sementes de trigo saem às vezes ao quebrar arbustos. Plante, regue uma vez para crescer mais rápido e colha quando ficar dourado: 3 trigos e sementes de volta. Na Bancada, 3 trigos em fila viram Pão, que enche a fome."],
 	["Fornalha", "Como no Minecraft: em cima o que vai fundir (minério, madeira ou peixe), embaixo o combustível (carvão, madeira ou palha) e do lado o resultado. Um item a cada 10 s, e ela funciona sozinha, até com o jogo fechado. Minério vira barra, madeira vira carvão (o melhor combustível), areia vira vidro (para a Parede de vidro), peixe vira assado e a carne crua que os monstros deixam vira carne assada. Toque no resultado para pegar."],
 	["Fome e queda", "A barra de fome fica embaixo do quadro da Yukmei: toque nela para comer a comida que você tem. De 50% a 100% a vida volta sozinha, mais rápido quanto mais cheia. Abaixo de 50% a vida não volta, e em 0% vai caindo até 1 (fome não mata). Frutas Silvestres enchem 15% e os pratos da fogueira de 40% a 100%. Queda de mais de uns 4,5 m tira vida; cair na água não machuca."],
-	["Modos", "Botão Modo no alto: Explorar (o chão fica como está), Construção (tocar ou arrastar no chão marca em verde onde vão os blocos ou as peças da barra: um retângulo de blocos ou de pisos, uma fileira de paredes, muretas, corrimões ou pontes; Salvar e ela constrói tudo; móveis e estações vão direto) e Escavação. Na Escavação você escolhe a ALTURA FINAL do chão com ▲ Mais alto e ▼ Mais fundo (0 = onde ela pisa; Cavar, Aplanar e Aterrar são atalhos para -1, 0 e +1). Arraste o dedo no chão e veja antes: vermelho cava até ali, verde enche até ali, azul já está certo; a tampa mostra onde o chão vai ficar. Toque num quadrado marca ou desmarca. Para corrigir uma ponta, use Copiar altura, toque num quadrado que ficou bom e depois na ponta: ela fica igual. Salvar e ela faz tudo; Desfazer volta o chão como estava antes do último trabalho. No modo de obra a barra escura de baixo tem as abas (Escavar, Blocos, Casa, Móveis, Pontes, Estações, Enfeites) e os cartões: toque num cartão e depois no chão. Na Escavação os cartões são Cavar, Aplanar, Aterrar, Copiar altura e Desfazer, e a altura fica na coluna da direita com − e +. A coluna da direita tem ainda Salvar, Girar peça, a Câmera (↺ ↻ giram e De cima mostra o chão de cima, para marcar com precisão), Limpar (desmarca) e Sair (volta a explorar). Nos modos o direcional move a câmera como um drone. Atacar ou Parar interrompem, e se ela for atacada sai do modo sozinha. No PC: B e X."],
+	["Modos", "O botão Construir, no alto, abre o modo de obra; Sair (na coluna da direita) volta a explorar. Embaixo fica a barra de obra com as abas: Escavar, Blocos, Casa, Móveis, Pontes, Estações e Enfeites. Escolha um cartão e toque ou arraste no chão: blocos e pisos marcam um retângulo, paredes, muretas, corrimões e pontes uma fileira; móveis e estações vão direto. Na aba Escavar você escolhe a ALTURA FINAL do chão com − e + na coluna da direita (0 = onde ela pisa, menos cava, mais enche; tocar no número volta para 0). Arraste o dedo no chão e veja antes: vermelho cava até ali, verde enche até ali, azul já está certo. Toque num quadrado marca ou desmarca. Para corrigir uma ponta use o cartão Copiar altura: toque num quadrado que ficou bom e depois na ponta. Salvar e ela faz tudo; Desfazer (cartão da aba Escavar) volta o chão como estava antes do último trabalho. Limpar desmarca. A câmera fica na coluna: ↺ ↻ giram e De cima mostra o chão de cima. Nos modos o direcional move a câmera como um drone. Parar interrompe o trabalho, e se ela for atacada sai do modo sozinha. No PC: B e X."],
 	["Criação", "Construir: Cocho (nível 4). Encha de palha (sai dos arbustos) e deixe dois bichos amigos da mesma espécie morando perto (Chamar e Deixar aqui). De tempos em tempos nasce um filhote, que vira adulto em 10 minutos. O Corrimão de madeira segura os bichos dentro do cercado. Gerador de pedra (nível 6): faz 1 pedra a cada 20 segundos, até 12."],
 	["Natal", "De 1º de dezembro a 6 de janeiro: árvore de Natal perto da entrada com um presente grande embaixo, e 5 presentes por dia espalhados pela ilha (quadradinhos vermelhos no Mapa). Chegue perto e use Abrir. No dia seguinte aparecem outros."],
 	["Coleção", "Menu > Coleção da ilha: um álbum do que dá para achar na ilha. Cada coisa nova que cai na mochila, e cada bicho que vira amigo, acende nele; o que falta aparece escuro, com a dica de onde procurar. Completar uma página dá ouro, experiência e uma ametista."],

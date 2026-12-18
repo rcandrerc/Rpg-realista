@@ -24,12 +24,13 @@ const ALCANCE_OBRA := 45.0 # m: nos modos de obra (câmera drone) a área pode s
 # a barra de 10 espaços
 const BARRA := ["espada", "picareta", "pa", "machado", "bloco_terra", "bloco_pedra", "bloco_areia", "peca0", "peca1", "peca2"]
 const TOM := Color(0.86, 0.72, 0.42)
+const TELA := preload("res://mundo_livre/tela.gd")
 const D = preload("res://dados.gd")
 # Metas do construtor (André 2026-12-16: "mais intuitivo, mais interativo, mais gamificado"): uma de cada vez, com o
 # jeito de fazer embaixo (servem de passo a passo para quem chega) e prêmio de ouro e experiência do jogo.
 # [id, texto, conta, quanto, dica, ouro, xp (em monstros do nível dela)]
 const METAS := [
-	["cavar", "Cave 5 blocos", "cavados", 5, "Escavação (em cima): arraste o dedo no chão e toque em Salvar", 30, 2],
+	["cavar", "Cave 5 blocos", "cavados", 5, "Construir (no alto) > Escavar: arraste o dedo no chão e toque em Salvar", 30, 2],
 	["arvore", "Derrube uma árvore", "arvores", 1, "Chegue perto da árvore e toque em Cortar", 30, 2],
 	["fogueira", "Acenda uma fogueira", "fogueiras", 1, "Espaço 0 ou Construir: Fogueira (pedra sai das pedras soltas)", 40, 3],
 	["por", "Ponha 10 blocos", "postos", 10, "Bloco de terra (5): toque no chão onde quer pôr", 40, 3],
@@ -373,24 +374,16 @@ func botoes_hud(s: Vector2) -> Array:
 			l.append(b)
 	return l
 
-# menu recolhível do alto: Modo (Explorar, Construção, Escavação) e, na Escavação, Cavar / Aplanar / Aterrar / Parar
+# botões do modo de obra (barra de baixo e coluna da direita) e o Parar do Explorar
 func botoes_modo(s: Vector2) -> Array:
 	var l := []
 	var x0 := maxf(s.x * 0.5 - 302, 348.0)
 	painel_obra = Rect2()
 	if terra.modo == "":
-		# Explorar: só o botão do Modo no alto (abre Construção ou Escavação)
-		var rm := Rect2(x0 + 122 * 5, 8, 116, 48)
-		l.append({"id": "cons_modo", "ret": rm, "texto": terra.nome_modo(), "cons": true})
-		if terra.menu_aberto:
-			var k := 0
-			for m in terra.MODOS:
-				l.append({"id": "cons_m_" + (String(m[0]) if m[0] != "" else "explorar"), "ret": Rect2(rm.end.x - 170, 62 + k * 52, 170, 48), "texto": String(m[1]), "cons": true, "ligado": m[0] == terra.modo})
-				k += 1
-		elif terra.ativo():
-			l.append({"id": "cons_parar", "ret": Rect2(s.x * 0.5 - 70, s.y - 170, 140, 56), "texto": "■  Parar", "cons": true, "estilo": "perigo"})
-		elif terra.pode_desfazer() and E.relogio - terra.fim_t < 90.0:
-			l.append({"id": "cons_desfazer", "ret": Rect2(s.x * 0.5 - 85, s.y - 170, 170, 56), "texto": "↶  Desfazer", "cons": true})
+		# Explorar (André 2026-12-18: "tá cheio de menu fazendo a mesma coisa"): entrar na obra é só pelo Construir do
+		# alto; aqui embaixo só aparece o Parar enquanto ela trabalha
+		if terra.ativo():
+			l.append({"id": "cons_parar", "ret": Rect2(s.x * 0.5 - 80, s.y - 170, 160, 56), "texto": "Parar", "cons": true, "estilo": "o_perigo"})
 		return l
 	# ---- modo de obra no jeito do Age of Embers (André 2026-12-18, com a foto): barra escura embaixo com abas,
 	# linha do item escolhido e cartões; coluna pequena à direita com Salvar, altura, câmera e Sair
@@ -483,9 +476,7 @@ func aba_obra() -> String:
 func _cartas_obra(aba: String) -> Array:
 	var l := []
 	if aba == "escavar":
-		for a in terra.ACOES:
-			var preset: int = {"cavar": -1, "aplanar": 0, "aterrar": 1}[String(a[0])]
-			l.append({"id": "cons_acao_" + String(a[0]), "texto": String(a[1]), "desenho": String(a[0]), "ligado": terra.altura == preset and not terra.pegar})
+		# André 2026-12-18: menos cava e mais enche já faz tudo; Cavar, Aplanar e Aterrar repetiam a altura e saíram
 		l.append({"id": "cons_alt_pegar", "texto": "Copiar altura", "desenho": "copiar", "ligado": terra.pegar})
 		l.append({"id": "cons_desfazer", "texto": "Desfazer", "desenho": "desfazer", "apagado": not terra.pode_desfazer()})
 		return l
@@ -520,7 +511,7 @@ func linha_obra() -> String:
 	if aba == "escavar":
 		if terra.pegar:
 			return "Copiar altura: toque num quadrado que já está na altura certa"
-		return "Altura %s  ·  vermelho cava, verde enche, azul já está certo" % terra.texto_altura()
+		return "Altura %s  ·  menos cava, mais enche  ·  vermelho cava, verde enche, azul já está certo" % terra.texto_altura()
 	var it := item_do_slot(slot)
 	if it.begins_with("bloco_") and aba == "blocos":
 		return "%s  ·  você tem %d" % [DL.nome_item(it.substr(6)), int(inv.get(it.substr(6), 0))]
@@ -570,10 +561,6 @@ func apertou(id: String) -> void:
 		_escolhendo_peca = int(BARRA[slot].substr(4)) if item_do_slot(slot) == "peca" else 0
 		_escolheu_peca(id.substr(10))
 		return
-	if id == "cons_catalogo":
-		abrir_construir()
-		jogo.som("clique")
-		return
 	if id == "cons_desfazer" and not terra.pode_desfazer():
 		E.aviso("Nada para desfazer ainda: o Desfazer volta o último trabalho da Escavação", Color(1, 0.85, 0.6))
 		return
@@ -581,8 +568,6 @@ func apertou(id: String) -> void:
 		escolher(int(id.substr(9)))
 	elif id == "cons_girar":
 		giro_peca = wrapf(giro_peca + PI * 0.5, 0.0, TAU)
-	elif id == "cons_modo":
-		terra.menu_aberto = not terra.menu_aberto
 	elif id.begins_with("cons_m_"):
 		var m := id.substr(7)
 		terra.mudar_modo("" if m == "explorar" else m)
@@ -627,10 +612,9 @@ func escolher(i: int) -> void:
 	var it := item_do_slot(i)
 	if terra and (it.begins_with("bloco_") or it == "peca") and terra.modo != "construcao":
 		terra.mudar_modo("construcao") # bloco ou peça na mão: já é para construir
-	if mesmo and it == "pa":
-		modo_pa = (modo_pa + 1) % DL.MODOS_PA.size()
-		E.aviso("Pá: " + DL.MODOS_PA[modo_pa][1], Color(1, 0.9, 0.6))
-	elif mesmo and it == "peca":
+	if it == "pa":
+		modo_pa = 0
+	if mesmo and it == "peca":
 		abrir_construir(int(BARRA[i].substr(4)))
 	_atualizar_dica()
 
@@ -640,16 +624,14 @@ func _atualizar_dica() -> void:
 		"espada":
 			dica = ""
 		"pa":
-			dica = "Pá: %s  ·  toque na pá de novo para trocar" % DL.MODOS_PA[modo_pa][1]
-			if terra and terra.modo == "":
-				dica = "Pá: para cavar, aplanar ou aterrar abra Modo (em cima) > Escavação"
+			dica = "Pá: para cavar ou encher o chão toque em Construir (no alto) > Escavar"
 		"picareta":
 			dica = "Picareta: segure Atacar para quebrar pedra"
 		"machado":
 			dica = "Machado: corta árvores e desmonta peças"
 		"peca":
 			var t := peca_do_slot(slot)
-			dica = "%s (%s)  ·  toque de novo para trocar" % [nome_peca(t), DL.texto_custo(_custo(t))]
+			dica = "%s (%s)  ·  toque de novo para escolher outra" % [nome_peca(t), DL.texto_custo(_custo(t))]
 		_:
 			dica = "Bloco de %s: cada toque em Atacar põe um" % DL.nome_item(it.substr(6)).to_lower()
 
@@ -681,13 +663,13 @@ func usar_mao() -> bool:
 			# Explorar: a ferramenta só corta árvore e quebra pedra solta; o chão fica (André 2026-12-17)
 			if it == "pa" or (it == "picareta" and not _avisou_modo):
 				_avisou_modo = true
-				E.aviso("Para cavar: Modo (em cima) > Escavação", Color(1, 0.9, 0.6))
+				E.aviso("Para cavar: Construir (no alto) > Escavar", Color(1, 0.9, 0.6))
 			return false
 		elif terra and terra.modo != "" and mira.get("peca") == null and mira.get("estacao") == null:
 			# nos modos de obra o chão só muda pela área marcada (André 2026-12-17: "tá escavando aleatoriamente")
 			if E.relogio - _avisou_area > 4.0:
 				_avisou_area = E.relogio
-				E.aviso("Para cavar: Escavação (em cima) e arraste o dedo no chão para marcar a área", Color(1, 0.9, 0.6))
+				E.aviso("Para cavar: aba Escavar e arraste o dedo no chão para marcar a área", Color(1, 0.9, 0.6))
 			return false
 	if mira.is_empty():
 		return false
@@ -3851,10 +3833,11 @@ func _icone_slot(i: int) -> String:
 
 func _caixa(fundo: Color, borda: Color, b := 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = fundo
-	sb.border_color = borda
+	sb.anti_aliasing = true
+	sb.bg_color = TELA.cor_fundo(fundo)
+	sb.border_color = TELA.cor_borda(borda, b)
 	sb.set_border_width_all(b)
-	sb.set_corner_radius_all(9)
+	sb.set_corner_radius_all(10)
 	return sb
 
 func _desenhar() -> void:
@@ -3955,112 +3938,17 @@ func aba_de(t: String) -> String:
 	return "estacao" if t in ESTACOES_UTEIS else "enfeite"
 
 func abrir_construir(peca_slot := -1, aba := "") -> void:
+	# André 2026-12-18: a janela de peças repetia os cartões da barra de obra; agora tudo é escolhido na barra
 	fechar_janela()
 	_escolhendo_peca = peca_slot if peca_slot >= 0 else (int(BARRA[slot].substr(4)) if item_do_slot(slot) == "peca" else 0)
-	_aba_construir = aba if aba != "" else aba_de(String(pecas_barra[_escolhendo_peca]))
+	if peca_slot >= 0:
+		slot = BARRA.find("peca%d" % peca_slot)
+	if terra and terra.modo != "construcao":
+		terra.mudar_modo("construcao")
+	_aba_obra = aba if aba != "" else aba_de(String(pecas_barra[_escolhendo_peca]))
+	_pag_obra = 0
 	jogo.mover = Vector2.ZERO
-	var v: Vector2 = tela.get_viewport_rect().size
-	var fundo := ColorRect.new()
-	fundo.color = Color(0, 0, 0, 0.45)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
-	camada.add_child(fundo)
-	janela = fundo
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", _caixa(Color(0.16, 0.115, 0.075, 0.97), TOM, 3))
-	p.size = Vector2(minf(1220, v.x - 40), minf(660, v.y - 30))
-	p.position = (v - p.size) * 0.5
-	fundo.add_child(p)
-	var tema := Theme.new()
-	tema.default_font = fonte
-	p.theme = tema
-	var titulo := _rotulo("Construir: escolha a peça do espaço %d da barra" % (8 + _escolhendo_peca), 26, TOM)
-	titulo.position = Vector2(20, 10)
-	p.add_child(titulo)
-	var mats := []
-	for k in DL.ORDEM_ITENS:
-		if int(inv.get(k, 0)) > 0 or k in ["terra", "pedra", "areia", "madeira"]:
-			mats.append("%s %d" % [DL.nome_item(k), int(inv.get(k, 0))])
-	var linha_m := _rotulo("Você tem: " + "  ·  ".join(mats), 17, Color(0.85, 0.95, 0.75))
-	linha_m.position = Vector2(22, 46)
-	p.add_child(linha_m)
-	var fechar := _botao("Fechar", Vector2(118, 46))
-	fechar.position = Vector2(p.size.x - 136, 12)
-	fechar.pressed.connect(fechar_janela)
-	p.add_child(fechar)
-	var bc := _botao("Craft 2x2", Vector2(150, 46))
-	bc.position = Vector2(p.size.x - 296, 12)
-	bc.pressed.connect(func():
-		jogo.som("clique")
-		abrir_craft(2))
-	p.add_child(bc)
-	var xa := 20.0
-	for ab in ABAS_CONSTRUIR:
-		var ba := _botao(String(ab[1]), Vector2(190, 46))
-		ba.position = Vector2(xa, 80)
-		if ab[0] == _aba_construir:
-			ba.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
-		ba.pressed.connect(func():
-			jogo.som("clique")
-			abrir_construir(_escolhendo_peca, String(ab[0])))
-		p.add_child(ba)
-		xa += 197.0
-	# em ordem de nível: o que abre primeiro vem antes (dá para ver o que vem pela frente)
-	var todos: Array = (pecas.TIPOS.keys() + DL.ESTACOES.keys()).filter(func(t): return aba_de(t) == _aba_construir)
-	var ordem := {}
-	for k in todos.size():
-		ordem[todos[k]] = k
-	todos.sort_custom(func(a, b): return DL.nivel_de(a) * 100 + ordem[a] < DL.nivel_de(b) * 100 + ordem[b])
-	var col := 6 if todos.size() <= 12 else (7 if todos.size() <= 21 else 8)
-	var linhas := maxi(2, int(ceil(todos.size() / float(col))))
-	var esp := 8.0
-	var larg := (p.size.x - 40.0 - esp * (col - 1)) / col
-	var alt := minf((p.size.y - 140.0 - 8.0 - esp * (linhas - 1)) / float(linhas), larg * 1.05)
-	var i := 0
-	for t in todos:
-		var custo := _custo(t)
-		var nv_t := DL.nivel_de(t)
-		var travada: bool = int(E.s.nivel) < nv_t
-		var b := _botao("", Vector2(larg, alt))
-		b.position = Vector2(20 + (i % col) * (larg + esp), 136 + (i / col) * (alt + esp))
-		if t == pecas_barra[_escolhendo_peca]:
-			b.add_theme_stylebox_override("normal", _caixa(Color(0.36, 0.25, 0.1, 0.95), Color(1, 0.86, 0.5), 3))
-		elif DL.ESTACOES.has(t):
-			b.add_theme_stylebox_override("normal", _caixa(Color(0.1, 0.12, 0.16, 0.92), Color(0.55, 0.75, 1.0)))
-		p.add_child(b)
-		var ic := TextureRect.new()
-		ic.texture = tex(t)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var lado := minf(larg - 16, alt - 50)
-		ic.position = Vector2((larg - lado) * 0.5, 6)
-		ic.size = Vector2(lado, lado)
-		if travada:
-			ic.modulate = Color(0.35, 0.33, 0.3)
-		b.add_child(ic)
-		var nm := _rotulo(nome_peca(t), 16, Color(1, 0.94, 0.82) if not travada else Color(0.6, 0.57, 0.52))
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.clip_text = true
-		nm.position = Vector2(2, alt - 44)
-		nm.size = Vector2(larg - 4, 22)
-		b.add_child(nm)
-		var txt_custo: String = DL.texto_custo(custo)
-		if t in DL.DO_CRAFT:
-			var tem_k: int = int(inv.get(t, 0))
-			txt_custo = ("Feitas: %d" % tem_k) if tem_k > 0 else ("Faça no Craft 2x2" if t == "bancada" else "Faça na Bancada")
-		var c := _rotulo("Abre no nível %d" % nv_t if travada else txt_custo, 14, Color(1, 0.75, 0.4) if travada else (Color(0.75, 1.0, 0.6) if _tem(custo) else Color(1, 0.55, 0.45)))
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		c.clip_text = true
-		c.position = Vector2(2, alt - 23)
-		c.size = Vector2(larg - 4, 20)
-		b.add_child(c)
-		if travada:
-			var cad := _rotulo("Nv %d" % nv_t, 18, Color(1, 0.8, 0.45))
-			cad.position = Vector2(8, 4)
-			b.add_child(cad)
-		b.pressed.connect(_escolheu_peca.bind(t))
-		i += 1
+	_atualizar_dica()
 
 func _escolheu_peca(t: String) -> void:
 	if int(E.s.nivel) < DL.nivel_de(t):

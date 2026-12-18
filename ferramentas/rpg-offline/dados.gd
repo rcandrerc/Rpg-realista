@@ -71,6 +71,12 @@ const BENCAOS := [["fartura", "Domingo de Fartura", "+50% de ouro dos monstros"]
 
 # novidades mostradas uma vez ao abrir o jogo depois de atualizar (a mais nova primeiro)
 const NOVIDADES := [
+	["Novidades de 18 de dezembro (18): um jeito só para cada coisa e o mesmo visual no jogo todo", [
+		"Cavar fundo perto do mar: o buraco enche de água e ela continua cavando até a altura certa (antes parava no primeiro bloco).",
+		"Escavar ficou só com a altura: menos cava, mais enche. Os cartões Cavar, Aplanar e Aterrar saíram porque faziam a mesma coisa.",
+		"Um jeito só para cada coisa: o Construir do alto abre a barra de obra (saíram o botão Modo e a janela de peças) e a pá não troca mais de modo.",
+		"Janelas, botões e quadros do jogo agora têm o mesmo visual da barra de obra.",
+	]],
 	["Novidades de 18 de dezembro (17): modo obra com cara do Age of Embers", [
 		"Barra escura embaixo com abas (Escavar, Blocos, Casa, Móveis, Pontes, Estações, Enfeites) e cartões com a figura de cada item: toque no cartão e depois no chão.",
 		"Na linha de cima dos cartões aparece o item escolhido e o custo; à direita, o que você tem e o que fazer agora.",

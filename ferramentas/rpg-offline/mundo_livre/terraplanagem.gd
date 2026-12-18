@@ -95,7 +95,7 @@ func mudar_modo(m: String) -> void:
 			E.aviso("Construção: o direcional move a câmera; toque ou arraste no chão para marcar blocos, pisos ou paredes e depois toque em Salvar", Color(0.8, 0.95, 1.0))
 		"escavacao":
 			_nivel_dela()
-			E.aviso("Escavação: escolha a altura com ▲▼ (0 = onde ela pisa) e arraste o dedo no chão. Vermelho cava, verde enche", Color(0.8, 0.95, 1.0))
+			E.aviso("Escavação: escolha a altura com − e + (menos cava, mais enche; 0 = onde ela pisa) e arraste o dedo no chão", Color(0.8, 0.95, 1.0))
 		_:
 			E.aviso("Explorar: tocar no chão não cava nem põe nada", Color(0.8, 0.95, 1.0))
 
@@ -507,10 +507,7 @@ func _esconder_caixa() -> void:
 func _nome_acao() -> String:
 	if obra:
 		return "Construir"
-	for a in ACOES:
-		if a[0] == acao:
-			return String(a[1])
-	return "Cavar"
+	return "Escavação"
 
 func comecar(r: Rect2i) -> void:
 	if r.size.x * r.size.y > AREA_MAX:
@@ -838,7 +835,9 @@ func passo(_dt: float) -> void:
 	if (modo == "" and c.jogo.mover.length() > 0.35) or c.jogo.heroi.morto:
 		parar("Parou o trabalho")
 		return
-	if c.jogo.nadando:
+	# cavar abaixo do nível do mar enche o buraco de água: na Escavação ela continua de dentro d'água
+	# (André 2026-12-18: "quando eu boto mais de um bloco para baixo, ele só tá fazendo...")
+	if c.jogo.nadando and obra:
 		parar("Parou: dentro d'água ela não alcança. Construa a partir da beira")
 		return
 	if _atual.is_empty():
@@ -848,7 +847,7 @@ func passo(_dt: float) -> void:
 				if obra:
 					E.aviso("Pronto: terminou de construir (%d)" % total, Color(0.6, 1.0, 0.6))
 				else:
-					E.aviso("Pronto: %s %d quadrado%s" % [_nome_acao().to_lower(), total, "" if total == 1 else "s"], Color(0.6, 1.0, 0.6))
+					E.aviso("Pronto: terminou a escavação (%d quadrado%s)" % [total, "" if total == 1 else "s"], Color(0.6, 1.0, 0.6))
 				c.jogo.som("moedas", 1.3)
 			fila.clear()
 			total = 0
