@@ -199,6 +199,7 @@ func _carregado() -> bool:
 			if modelo is MeshInstance3D and modelo.mesh != null:
 				lc.append([modelo.mesh, Transform3D.IDENTITY])
 			malhas["cid_" + str(modelo.name)] = lc
+			malhas["cid_" + str(modelo.name) + "_velho"] = _escurecer(lc)
 		rc.queue_free()
 	aceso = -1 # pinta os materiais da cidade no estado certo já na primeira vez
 	var fog = load("res://cenario3d/fogueira.glb")
@@ -1123,6 +1124,28 @@ func _acender() -> void:
 func _loja(nome: String) -> String:
 	var novo: String = TROCA_LOJA.get(nome, "")
 	return novo if novo != "" and malhas.has(novo) else nome
+
+# o prédio velho da cidade (desgaste abaixo de 50%, shared/cidade.js): as mesmas malhas com a cor gasta (mais escura e
+# menos viva). Cada material escurece uma vez só (as malhas dividem os materiais)
+var _gastos: Dictionary = {}
+func _escurecer(lista: Array) -> Array:
+	var r: Array = []
+	for par in lista:
+		var mesh: Mesh = par[0]
+		var nova: Mesh = mesh.duplicate()
+		for i in nova.get_surface_count():
+			var mt = mesh.surface_get_material(i)
+			if not (mt is StandardMaterial3D):
+				continue
+			if not _gastos.has(mt):
+				var g: StandardMaterial3D = mt.duplicate()
+				var c: Color = g.albedo_color
+				var cinza := (c.r + c.g + c.b) / 3.0
+				g.albedo_color = Color(lerpf(c.r, cinza, 0.45) * 0.62, lerpf(c.g, cinza, 0.45) * 0.6, lerpf(c.b, cinza, 0.45) * 0.55, c.a)
+				_gastos[mt] = g
+			nova.surface_set_material(i, _gastos[mt])
+		r.append([nova, par[1]])
+	return r
 
 func _por(grupos: Dictionary, nome: String, p: Dictionary) -> void:
 	if not grupos.has(nome):

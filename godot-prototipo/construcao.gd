@@ -4724,9 +4724,55 @@ func _arrasto_chao(pos: Vector2, fase_: int) -> void:
 func _chao_cidade(x: float, z: float) -> float:
 	return m.terreno.chao_relevo(x, z)
 
+# o prédio da cidade debaixo da mira (o índice em Ci.pr); -1 = nenhum
+func _predio_na_mira(Ci: Dictionary, p: Vector3) -> int:
+	var achou := -1
+	for i in Ci.get("pr", []).size():
+		var o: Array = Ci.pr[i]
+		if _ret_cidade(str(o[0]), float(o[1]), float(o[2]), int(o[3])).grow(0.3).has_point(Vector2(p.x, p.z)):
+			achou = i
+	return achou
+
+# o material para levar o prédio k de vida% a 100% (shared/cidade.js custoConserto)
+func _custo_conserto(k: String, vida: int) -> Dictionary:
+	var T: Dictionary = D.cidade.predios[k]
+	var f: float = (100.0 - vida) / 100.0 * float(D.cidade.get("desgaste", {}).get("custo", 0.3))
+	var c := {}
+	for r in T.custo:
+		var q := int(ceil(float(T.custo[r]) * f - 0.0001))
+		if q > 0:
+			c[r] = q
+	return c
+
 func _mira_cidade(p: Vector3) -> void:
 	var B: Dictionary = m.base_cla.minha() if m.base_cla else {}
 	var Ci: Dictionary = B.get("cid", {}) if B.get("cid") is Dictionary else {}
+	if sel == "consertar":
+		_mostrar_fantasma("")
+		var ac := _predio_na_mira(Ci, p)
+		if ac < 0:
+			alvo = {"ok": false, "motivo": "Mire num prédio da cidade para consertar"}
+			_destaque_em(null)
+			return
+		var oc: Array = Ci.pr[ac]
+		var Tc: Dictionary = D.cidade.predios[str(oc[0])]
+		var vida := int(oc[5]) if oc.size() > 5 else 100
+		var custo := _custo_conserto(str(oc[0]), vida)
+		var falta := ""
+		for r3 in custo:
+			if float(Ci.get("arm", {}).get(r3, 0)) < float(custo[r3]):
+				falta = r3
+		var mot_c := ""
+		if float(oc[4]) > 0.0:
+			mot_c = "%s ainda está em obra" % Tc.nome
+		elif vida >= 100:
+			mot_c = "%s está novo (100%%)" % Tc.nome
+		elif falta != "":
+			mot_c = "Consertar %s (%d%%) custa %s do armazém" % [Tc.nome, vida, custo_cidade_txt(custo)]
+		alvo = {"ok": mot_c == "", "motivo": mot_c if mot_c != "" else "Consertar %s (%d%%): %s" % [Tc.nome, vida, custo_cidade_txt(custo)], "tipo": "cla", "dados": {"acao": "cidadeConsertar", "i": ac}}
+		var Rc := _ret_cidade(str(oc[0]), float(oc[1]), float(oc[2]), int(oc[3]))
+		_destaque_em(Vector3(Rc.get_center().x, _chao_cidade(Rc.get_center().x, Rc.get_center().y), Rc.get_center().y), Vector3(Rc.size.x + 0.2, 3.5, Rc.size.y + 0.2), Color(0.43, 1.0, 0.54, 0.35) if mot_c == "" else Color(1, 0.35, 0.29, 0.35))
+		return
 	if sel == "desmontar":
 		_mostrar_fantasma("")
 		var achou := -1
@@ -7109,7 +7155,10 @@ func _montar_itens() -> void:
 			if sel == kc:
 				nome = ["Apagar o chão pintado: arraste o dedo por cima", "Estradinha de terra: arraste o dedo no chão da cidade", "Estradinha de pedrinha: arraste o dedo no chão da cidade"][t]
 		if aba == "cidade":
+			linha_itens.add_child(_slot("consertar", "cs_bigorna", "", sel == "consertar", not Ci.is_empty(), Color.WHITE, "Consertar"))
 			linha_itens.add_child(_slot("desmontar", "cs_desmontar", "", sel == "desmontar", true, Color("ffb3a3")))
+		if sel == "consertar":
+			nome = "Consertar um prédio gasto com o material do armazém (os moradores também consertam sozinhos)"
 		if sel == "desmontar":
 			nome = "Derrubar um prédio da cidade (metade do material volta ao armazém)"
 	elif aba != "fazenda":
@@ -7159,12 +7208,12 @@ func _montar_itens() -> void:
 	b_criar.visible = cq != ""
 	b_criar.disabled = cq != "" and motivo_criar(cq) != ""
 	Menu.estilo_botao(b_criar, cq != "" and m.P.contar(item_criado(cq)) < 1)
-	b_girar.visible = aba != "fazenda" and sel != "desmontar" and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
+	b_girar.visible = aba != "fazenda" and sel != "desmontar" and sel != "consertar" and tipo_peca(sel) != "fundacao" # telhado gira: vira a rampa (2026-11-05)
 	for a in _botoes_andar:
 		Menu.estilo_botao(_botoes_andar[a], a == andar)
 	if linha_andares:
 		linha_andares.visible = aba == "casa" or aba == "moveis"
-	b_ok.set_meta("pt", {"desmontar": "Desmontar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o guia das missões acha o botão pelo texto em português
+	b_ok.set_meta("pt", {"desmontar": "Desmontar", "consertar": "Consertar", "arar": "Arar", "plantar": "Plantar", "arvore": "Plantar", "regar": "Regar", "colher": "Colher", "tirar": "Desfazer"}.get(sel, "Colocar")) # o guia das missões acha o botão pelo texto em português
 	b_ok.text = Idioma.frase(str(b_ok.get_meta("pt")))
 	Menu.estilo_botao(b_ok, true)
 	var n_plano: int = plano.quantos() if plano else 0

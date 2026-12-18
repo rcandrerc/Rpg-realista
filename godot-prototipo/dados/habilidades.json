@@ -7263,6 +7263,7 @@
      "pedra": 5
     },
     "obraH": 2,
+    "dias": 60,
     "w": 5.5,
     "d": 6.5
    },
@@ -7276,6 +7277,7 @@
     },
     "obraH": 4,
     "era": 2,
+    "dias": 75,
     "w": 8,
     "d": 7.5
    },
@@ -7288,6 +7290,7 @@
      "pedra": 20
     },
     "obraH": 3,
+    "dias": 120,
     "w": 5.5,
     "d": 8
    },
@@ -7301,6 +7304,7 @@
     },
     "obraH": 5,
     "era": 2,
+    "dias": 150,
     "w": 7.5,
     "d": 10.5
    },
@@ -7315,6 +7319,7 @@
      "pedra": 10
     },
     "obraH": 3,
+    "dias": 60,
     "w": 8,
     "d": 8
    },
@@ -7329,6 +7334,7 @@
      "pedra": 10
     },
     "obraH": 3,
+    "dias": 90,
     "w": 8.5,
     "d": 6.5
    },
@@ -7342,6 +7348,7 @@
      "madeira": 15
     },
     "obraH": 2,
+    "dias": 45,
     "w": 9,
     "d": 6.5
    },
@@ -7354,6 +7361,7 @@
      "pedra": 30
     },
     "obraH": 6,
+    "dias": 90,
     "w": 9.5,
     "d": 15
    },
@@ -7365,6 +7373,7 @@
      "pedra": 20
     },
     "obraH": 2,
+    "dias": 150,
     "w": 3.5,
     "d": 3
    }
@@ -7386,6 +7395,12 @@
     "terra",
     "pedra"
    ]
+  },
+  "desgaste": {
+   "velho": 50,
+   "conserta": 60,
+   "porHora": 5,
+   "custo": 0.3
   },
   "eras": [
    "",
@@ -29524,30 +29539,6 @@
     "abates": 5000
    }
   },
-  "rei_puglin": {
-   "nome": "Destronador de Puglins",
-   "r": 0,
-   "como": "Venceu o Gorduncho",
-   "txt": "+3% XP dos monstros",
-   "b": {
-    "xp": 0.03
-   },
-   "cond": {
-    "hc": "gorduncho"
-   }
-  },
-  "alfa_prata": {
-   "nome": "Caçador do Alfa",
-   "r": 1,
-   "como": "Venceu a Presa-de-Prata",
-   "txt": "+2% crítico",
-   "b": {
-    "critico": 0.02
-   },
-   "cond": {
-    "hc": "presa"
-   }
-  },
   "quebra_golem": {
    "nome": "Quebra-Golem",
    "r": 2,
@@ -29633,69 +29624,6 @@
    },
    "cond": {
     "boss": "dragao_cinzas"
-   }
-  },
-  "sentinela_ordem": {
-   "nome": "Sentinela da Ordem",
-   "r": 1,
-   "como": "Fechou o Ato II",
-   "txt": "+4% defesa",
-   "b": {
-    "defesa": 0.04
-   },
-   "cond": {
-    "hist": "b11"
-   }
-  },
-  "voz_estradas": {
-   "nome": "Voz das Estradas",
-   "r": 2,
-   "como": "Fechou o Ato III",
-   "txt": "+8% na venda",
-   "b": {
-    "venda": 0.08
-   },
-   "cond": {
-    "hist": "c11"
-   }
-  },
-  "vento_mar": {
-   "nome": "Vento do Mar",
-   "r": 2,
-   "como": "Fechou o Ato IV",
-   "txt": "+5% XP dos monstros",
-   "b": {
-    "xp": 0.05
-   },
-   "cond": {
-    "hist": "h13"
-   }
-  },
-  "luz_aurora": {
-   "nome": "Luz de Aurora",
-   "r": 3,
-   "como": "Fechou o Ato V",
-   "txt": "+6% vida, +3% crítico",
-   "b": {
-    "vida": 0.06,
-    "critico": 0.03
-   },
-   "cond": {
-    "hist": "h15"
-   }
-  },
-  "estrela_aethra": {
-   "nome": "Estrela de Aethra",
-   "r": 4,
-   "como": "Venceu a Vesper",
-   "txt": "+6% dano, +5% crítico, +5% vida",
-   "b": {
-    "dano": 0.06,
-    "critico": 0.05,
-    "vida": 0.05
-   },
-   "cond": {
-    "hist": "f3"
    }
   },
   "guilda_E": {
