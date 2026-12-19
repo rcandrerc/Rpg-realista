@@ -1,6 +1,6 @@
 # Regra de agentes por cargo (obrigatória)
 
-Sempre que o André iniciar uma conversa citando um cargo (líder, código, game design, arte, cidade), leia apenas o `MEMORIA.md` e o arquivo correspondente em `agentes/` (lider.md, setor_codigo.md, setor_gamedesign.md, setor_arte.md, setor_cidade.md). Seja direto e econômico nas palavras, execute a tarefa pedida e atualize o `MEMORIA.md` com um resumo curto do que foi feito, mantendo o arquivo enxuto (máx. 30 linhas). Para entregar: parta da main mais recente (`git fetch origin main`), abra PR, passe a verificação do GitHub e só então dê merge. Nunca push direto na main (o irmão do André também mexe). Nunca ponha senha, chave ou endereço de servidor no `MEMORIA.md`: o repositório é público.
+Em TODA tarefa (André 2026-12-19: "era para ser obrigatório usar"), antes de começar, leia o `MEMORIA.md`, o `agentes/lider.md` e o agente de cada setor que a tarefa toca em `agentes/` (setor_codigo.md, setor_gamedesign.md, setor_arte.md, setor_cidade.md), e siga o que eles mandam. Se o André citar um cargo, leia esse. Seja direto e econômico nas palavras, execute a tarefa pedida e atualize o `MEMORIA.md` com um resumo curto do que foi feito, mantendo o arquivo enxuto (máx. 30 linhas). Para entregar: parta da main mais recente (`git fetch origin main`), abra PR, passe a verificação do GitHub e só então dê merge. Nunca push direto na main (o irmão do André também mexe). Nunca ponha senha, chave ou endereço de servidor no `MEMORIA.md`: o repositório é público.
 
 # Regras do rpg-realista
 
