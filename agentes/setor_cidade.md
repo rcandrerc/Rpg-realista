@@ -5,6 +5,8 @@
 - População orgânica: só cresce com casa e comida; sem cuidar, perde gente. Prédios gastam (`desgaste`) e viram ruína.
 - Construção livre com fantasma verde/vermelho; obra sem material espera o líder entregar (mochila ou Baú do Clã).
 - Prédios de entrar (`CIDADE.dentro` + `ferramentas/vilas/predios_partes.py`, rodar a partir do glb original). Trabalhador dentro das oficinas, taverneiro, Intendente, bancos para sentar.
+- Casas por dentro (19/12): `INTERIORES` (shared/dados.js, de `interiorCasa`/`interiorTaverna` em shared/vilas.js) = enfeite `dentro_<prédio>` no vilas.glb (`FONTES=... node ferramentas/vilas/montar.mjs`) + caixas sólidas; sala/quarto com parede, forro, morador sentado (`senta`), taverna com balcão. Porta fecha e abre para fora perto (vilas_mundo `_portas`); dentro nada some e a câmera vai para o canto do cômodo (camera_heroi `_camera_canto`); móveis só a 14 m (`VE_DENTRO`).
+- Obra: todo recurso de `predios[].custo` precisa estar em `CIDADE.itemDe` (metal = barra_ferro, tecido = tecido).
 - Comércio: Carga da cidade vendida na Casa do Governador de OUTRA cidade da mesma raça. Especialização por Era.
 - Totem da cidade (19/12): só na Capital, um por cidade, muito caro; teleporte para a mesma raça, taxa vai para o cofre do dono. Bots ainda não usam (cérebro travado).
 - Adiado: ataques às cidades (estilo Clash of Clans, só com o André), mercado entre cidades, bots trocando cargas (precisa da frase da trava).

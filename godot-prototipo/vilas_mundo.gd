@@ -48,6 +48,7 @@ const SALAO_ALTO := 5.6 # câmera acima disto (do piso do salão) esconde o telh
 # telhados) e as folhas da porta são nós à parte do predios_cidade.glb (ferramentas/vilas/predios_partes.py). As folhas ficam
 # abertas para dentro (no modelo a porta é fechada); com o herói lá dentro o de cima DAQUELE prédio some (a instância dele no
 # MultiMesh vira escala 0: os outros prédios iguais da cidade ficam com telhado). Medidas: shared/dados.js CIDADE.dentro
+const VE_DENTRO := 14.0 # m: os móveis de dentro das casas da cidade só aparecem de perto (shared/vilas.js interiorCasa)
 const ABRE_PORTA := 1.75 # quanto as folhas abrem (rad, para dentro)
 var saloes: Array = [] # [{no, t: Transform3D, cima: [GeometryInstance3D]}]
 # carroças paradas com o cavalo (Quaternius Lowpoly Animated Animals, CC0): mexe só de perto
@@ -310,6 +311,8 @@ func _montar_obra(V: Dictionary) -> void:
 			# só as casas fazem sombra (cada sombra é mais um desenho no celular)
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if grande else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.visibility_range_end = VE_LONGE if nome in MODELOS_LONGE else (VE_CASA if grande else VE_ENFEITE)
+			if nome.begins_with("dentro_"): # os móveis de dentro das casas da cidade (até 30 mil triângulos): só de perto (celular)
+				g.visibility_range_end = VE_DENTRO
 			g.visibility_range_end_margin = 8.0
 			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			no.add_child(g)
@@ -322,7 +325,10 @@ func _montar_obra(V: Dictionary) -> void:
 		_luz_lampioes(no, lampioes)
 	for t in salao_ts:
 		if t is Dictionary: # um prédio de entrar da cidade: o de cima dele é a instância j do grupo t.nome
-			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "sempre": true, "esc": false})
+			for pt in t.portas:
+				pt["mm"] = mms.get(pt.nome, [])
+			saloes.append({"no": no, "t": t.t, "cima": [], "mm": mms.get(t.nome, []), "j": t.j, "w": t.w, "d": t.d, "alto": t.alto, "c": t.c, "sempre": t.gov, "casa": not t.gov, "esc": false,
+				"piso": t.piso, "portas": t.portas, "porta_l": Vector3(float(t.px), 0.0, float(t.pz)), "xp": t.xp})
 		else:
 			saloes.append({"no": no, "t": t, "cima": cima})
 	_sm_liga = not _sm_feitas.has(str(V.id))
@@ -365,24 +371,35 @@ func _de_entrar(grupos: Dictionary, casa: Dictionary, c: Dictionary, salao_ts: A
 		casa[base + "_terreo" + vv] = true
 		casa[base + "_cima" + vv] = true
 	var tg := Transform3D(Basis(Vector3.UP, float(c.ry)), Vector3(float(c.x), float(c.y), float(c.z)))
+	# as folhas da porta (André 2026-12-19: "as casas residenciais estão todas sem porta"): fechadas; abrem quando o herói
+	# chega perto e fecham quando ele vai embora (_portas)
+	var portas: Array = []
 	var fs: Array = D.get("folhas", [])
+	var pv: Array = D.get("porta", [-0.5, 0.5])
 	for i in fs.size():
 		var fo := base + "_porta%d" % i + vv
 		if not malhas.has(fo):
 			continue
 		if not grupos.has(fo):
 			grupos[fo] = []
-		grupos[fo].append(tg * Transform3D(Basis(Vector3.UP, signf(float(fs[i][1])) * ABRE_PORTA), Vector3(float(fs[i][0]), 0.0, float(D.z))))
+		var dob := tg * Transform3D(Basis(), Vector3(float(fs[i][0]), 0.0, float(D.z)))
+		grupos[fo].append(dob)
+		portas.append({"nome": fo, "j": grupos[fo].size() - 1, "dob": dob, "lado": signf(float(fs[i][1])), "a": 0.0})
 	var nome := base + "_cima" + vv
 	var me: Array = D.get("meio", [2.0, 2.0])
 	var cx: Array = D.get("caixa", [0.0, 0.0]) # as oficinas: a casa não fica no meio do modelo (shared/dados.js CIDADE.dentro caixa)
-	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1]))})
+	salao_ts.append({"t": tg, "nome": nome, "j": grupos[nome].size() - 1, "w": float(me[0]), "d": float(me[1]), "alto": float(D.get("corte", 3.0)), "c": Vector3(float(cx[0]), 0.0, float(cx[1])),
+		"gov": base == "cid_governador", "piso": float(D.get("piso", 0.2)), "portas": portas, "pz": float(D.z), "px": (float(pv[0]) + float(pv[1])) * 0.5, "xp": D.get("parede")})
 	return true
 
 # herói dentro do salão e câmera no alto: esconde o andar de cima e o telhado (volta ao sair ou com a câmera baixa)
+var caixa_dentro: Dictionary = {} # a casa da cidade em que o herói está: {t, c, w, d, y0, y1} (a câmera não sai dela)
+const PORTA_PERTO := 2.6 # m da porta em que ela abre
+const PORTA_VEL := 3.5 # rad/s
 func _telhado_salao() -> void:
 	var cam: Camera3D = m.get_viewport().get_camera_3d()
 	var h: Vector3 = m.heroi.position
+	var achou_casa := false
 	for S in saloes:
 		if not is_instance_valid(S.no):
 			continue
@@ -392,6 +409,15 @@ func _telhado_salao() -> void:
 		var dentro: bool = absf(l.x) < float(S.get("w", SALAO_W)) and absf(l.z) < float(S.get("d", SALAO_D)) and l.y > -1.0 and l.y < alto
 		# a Casa do Governador: o de cima some sempre com o herói lá dentro (não tem piso nem forro: de baixo se via o céu)
 		var esconde: bool = dentro and (S.get("sempre", false) or (cam != null and cam.global_position.y > t.origin.y + alto))
+		if S.get("casa", false):
+			# as casas da cidade (André 2026-12-19: "fica mais bonito se manter a estrutura toda"): nada some lá dentro; a câmera
+			# fica dentro da casa, embaixo do forro (camera_heroi.gd caixa_dentro)
+			esconde = false
+			if dentro:
+				achou_casa = true
+				caixa_dentro = {"t": t, "c": S.c, "w": float(S.w), "d": float(S.d), "y0": float(S.piso), "y1": alto - 0.25, "xp": S.get("xp")}
+		if S.has("portas"):
+			_portas(S, h, dentro)
 		if S.has("mm"): # prédio da cidade: só a instância dele some
 			if S.esc != esconde:
 				S.esc = esconde
@@ -401,6 +427,27 @@ func _telhado_salao() -> void:
 		for g in S.cima:
 			if g.visible == esconde:
 				g.visible = not esconde
+	if not achou_casa and not caixa_dentro.is_empty():
+		caixa_dentro = {}
+
+# as folhas da porta de um prédio da cidade: abrem para fora com o herói perto da porta (ou lá dentro), fecham quando ele sai
+func _portas(S: Dictionary, h: Vector3, dentro: bool) -> void:
+	var pts: Array = S.portas
+	if pts.is_empty():
+		return
+	var t: Transform3D = S.t
+	var perto: bool = dentro or (t * S.porta_l).distance_to(h) < PORTA_PERTO
+	var quer: float = ABRE_PORTA if perto else 0.0
+	var dt: float = get_process_delta_time()
+	for pt in pts:
+		var a: float = pt.a
+		if is_equal_approx(a, quer):
+			continue
+		a = move_toward(a, quer, PORTA_VEL * dt)
+		pt.a = a
+		var tp: Transform3D = pt.dob * Transform3D(Basis(Vector3.UP, -float(pt.lado) * a), Vector3.ZERO) # para fora: lá dentro a folha tapava a câmera do canto
+		for par in pt.mm:
+			par[0].set_instance_transform(int(pt.j), tp * par[1])
 
 # o cavalo parado na frente da carroça de carga, com a animação de ficar parado (pausa de longe)
 func _cavalo(no: Node3D, vila: String, e: Dictionary) -> void:

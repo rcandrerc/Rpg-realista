@@ -283,3 +283,69 @@ export function distRuas(ruas, x, z) {
   return md;
 }
 export { distRet };
+
+// As casas de morar por dentro (André 2026-12-19: "dentro da casa tá um chão liso e uma pessoa em pé me esperando...
+// embaixo teria uma mesinha e alguma coisa decorada, e em cima um quarto com a cama, ou... 2 cômodos"): dois cômodos no
+// térreo, separados por uma parede de tábuas com passagem na frente. A sala fica do lado da porta (mesa, cadeira do
+// morador, banquinho, estante com garrafas, tapete; nas casas grandes também a estante de livros e os barris), o quarto
+// do outro lado (cama, baú no pé da cama, criado-mudo). Forro de tábuas com duas vigas. Peças do Fantasy Props MegaKit
+// (CC0, New-Game-Anime-fontes) e as caixas de madeira geradas (@viga, @tapete_*), num enfeite só por tipo de casa
+// (ferramentas/vilas/pecas.mjs põe no vilas.glb). w x d: as paredes do modelo; h: do piso ao forro; porta: o vão [x0, x1].
+// Devolve { pecas: [peça, [x, y, z], giro, escala], sol: [x, z, meia largura, meio fundo, altura] (o que segura o
+// herói, no espaço da casa, a partir do piso), senta: [x, z, giro] (a cadeira do morador) }
+export function interiorCasa(w, d, h, porta) {
+  const hx = w / 2 - 0.4, hz = d / 2 - 0.4, grande = hx >= 2.4;
+  const s = (porta[0] + porta[1]) / 2 <= 0 ? 1 : -1; // o quarto fica do lado contrário da porta
+  const qw = grande ? 2.0 : 1.6, xp = +(s * (hx - qw)).toFixed(2); // a parede de tábuas
+  const zf = hz - 1.0, z0 = -hz - 0.15, L = zf - z0; // a parede vai do fundo até 1 m antes da frente (a passagem)
+  const P = [], sol = [];
+  const r2 = (v) => +v.toFixed(2);
+  // a parede de reboco do kit (módulo de 2 x 3,12 m), girada ao longo do fundo da casa, esticada até caber; a verga em cima da passagem
+  const reboco = (za, zb, y0, alto) => { const n = Math.ceil((zb - za) / 2 - 0.01), m = (zb - za) / n; for (let i = 0; i < n; i++) P.push(['Wall_Plaster_Straight', [xp, y0, r2(za + m * (i + 0.5))], PI_ / 2, [r2(m / 2), r2(alto / 3.12), 0.4]]); };
+  reboco(z0, zf, 0, h); reboco(zf, hz + 0.15, 2.05, h - 2.05);
+  sol.push([xp, r2((z0 + zf) / 2), 0.08, r2(L / 2), h]);
+  // o forro de tábuas (o assoalho escuro do kit, ladrilhos de até 2 m) e as vigas
+  const FW = 2 * hx + 0.6, FD = 2 * hz + 0.6, nx = Math.ceil(FW / 2), nz = Math.ceil(FD / 2);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(['Floor_WoodDark', [r2(-FW / 2 + FW / nx * (i + 0.5)), h, r2(-FD / 2 + FD / nz * (j + 0.5))], 0, [r2(FW / nx / 2), 1, r2(FD / nz / 2)]]);
+  for (const z of [-hz / 2, hz / 2]) P.push(['@viga', [0, r2(h - 0.14), r2(z)], 0, [r2(2 * hx + 0.5), 0.14, 0.14]]);
+  // o quarto: a cama com a cabeceira no fundo, o baú no pé, o criado-mudo
+  const fora = s * hx, qx = r2((xp + fora) / 2), bx = grande ? r2(fora - s * 0.76) : qx, bz = r2(-hz + 0.93), pe = -hz + 1.86;
+  P.push(['Bed_Twin1', [bx, 0, bz], 0, 0.75], ['Chest_Wood', [bx, 0, r2(pe + 0.35)], PI_, 0.75]);
+  sol.push([bx, bz, 0.7, 0.9, 0.6], [bx, r2(pe + 0.35), 0.48, 0.29, 0.52]);
+  const cm = grande ? [r2(bx - s * 1.0), r2(-hz + 0.2), 0] : [r2(fora - s * 0.2), r2(hz - 0.25), -s * PI_ / 2];
+  P.push(['Nightstand_Shelf', [cm[0], 0, cm[1]], cm[2], 0.75], ['CandleStick', [cm[0], 0.68, cm[1]], cm[2], 1]);
+  sol.push([cm[0], cm[1], 0.26, 0.26, 0.9]);
+  if (grande) P.push(['@tapete_vinho', [qx, 0.02, r2(pe + 0.9)], 0, [1.6, 1, 0.9]]);
+  // a sala: a mesa no fundo com a cadeira do morador atrás (de frente para a porta), o banquinho, o prato, a caneca e a
+  // vela; a estante com garrafas na parede de fora; nas grandes, a estante de livros e os barris
+  const sx = r2((xp - fora) / 2), sw = 2 * hx - qw, tl = Math.min(grande ? 1.8 : 1.5, sw - 0.6), tz = r2(-hz + 0.86);
+  P.push(['Table_Large', [sx, 0, tz], 0, [r2(tl / 2.84), 1, 0.7]], ['Chair_1', [sx, 0, r2(-hz + 0.28)], 0, 1], ['Stool', [r2(sx + tl / 4), 0, r2(tz + 0.62)], 0, 1],
+    ['Table_Plate', [sx, 0.81, r2(tz + 0.12)], 0, 1], ['Mug', [r2(sx + 0.32), 0.81, r2(tz + 0.05)], 0.4, 1], ['CandleStick', [r2(sx - tl / 2 + 0.2), 0.81, r2(tz - 0.15)], 0, 1],
+    ['Shelf_Small_Bottles', [r2(-s * (hx + 0.08)), 1.35, r2(tz + 0.75)], s * PI_ / 2, 1], ['@tapete_vermelho', [sx, 0.02, r2(tz + 1.25)], 0, [r2(sw - 0.7), 1, grande ? 1.6 : 0.9]]);
+  sol.push([sx, tz, r2(tl / 2), 0.38, 0.81]);
+  if (grande) {
+    P.push(['Bookcase_2', [r2(-s * (hx - 0.22)), 0, r2(hz - 1.6)], s * PI_ / 2, 0.9], ['Barrel', [r2(-s * (hx - 0.4)), 0, r2(hz - 0.45)], 0, 0.9], ['Pot_1', [r2(sx + tl / 2 - 0.25), 0.81, tz], 0, 0.8]);
+    sol.push([r2(-s * (hx - 0.22)), r2(hz - 1.6), 0.2, 0.66, 2.3], [r2(-s * (hx - 0.4)), r2(hz - 0.45), 0.32, 0.32, 0.8]);
+  }
+  return { pecas: P, sol, senta: [sx, r2(-hz + 0.33), 0], parede: xp };
+}
+const PI_ = Math.PI;
+
+// a taverna por dentro (André 2026-12-19: "a taverna ridícula... não tem balcão... era pra ser um cara como se fosse um
+// balcão atrás com algumas bebidas"): o balcão atravessa o fundo (passagem do lado esquerdo para o taverneiro), atrás dele
+// as prateleiras de garrafas e o suporte de barris; canecas e garrafas no tampo; dois lustres em cima das mesas (as
+// mesas de sentar continuam peças 'mesa' da taverna, CIDADE.predios.taverna.dentro.moveis). w x d: as paredes; h: o forro
+export function interiorTaverna(w, d, h) {
+  const hx = w / 2 - 0.4, hz = d / 2 - 0.4, bz = -hz + 1.3, x0 = -hx + 0.8, x1 = hx, bw = x1 - x0, bm = (x0 + x1) / 2;
+  const r2 = (v) => +v.toFixed(2);
+  const P = [['@balcao', [r2(bm), 0, r2(bz)], 0, [r2(bw), 1.1, 0.6]],
+    ...[0, 1, 2].flatMap((i) => [0, 1, 2, 3].map((j) => ['Floor_WoodDark', [r2(-hx - 0.3 + (2 * hx + 0.6) / 3 * (i + 0.5)), h, r2(-hz - 0.3 + (2 * hz + 0.6) / 4 * (j + 0.5))], 0, [r2((2 * hx + 0.6) / 6), 1, r2((2 * hz + 0.6) / 8)]])),
+    ...[-hz / 2, hz / 2].map((z) => ['@viga', [0, r2(h - 0.14), r2(z)], 0, [r2(2 * hx + 0.5), 0.14, 0.14]]),
+    ...[-1.2, 0, 1.2].flatMap((x) => [['Shelf_Small_Bottles', [x, 1.25, r2(-hz - 0.05)], 0, 1], ['Shelf_Small_Bottles', [x, 1.9, r2(-hz - 0.05)], 0, 1]]),
+    ['Barrel_Holder', [r2(hx - 0.7), 0, r2(-hz + 0.42)], 0, 1],
+    ['Mug', [r2(bm - 0.9), 1.1, r2(bz + 0.05)], 0.3, 1], ['Mug', [r2(bm - 0.6), 1.1, r2(bz - 0.08)], 2.1, 1], ['Mug', [r2(bm + 0.7), 1.1, r2(bz)], 1.2, 1],
+    ['Bottle_1', [r2(bm + 0.2), 1.1, r2(bz - 0.1)], 0, 1], ['Bottle_1', [r2(bm + 0.35), 1.1, r2(bz + 0.06)], 0, 1], ['CandleStick_Triple', [r2(x1 - 0.35), 1.1, r2(bz)], 0, 1],
+    ['Chandelier', [-1.6, h, 0.7], 0, 0.8], ['Chandelier', [1.6, h, 0.7], 0, 0.8]];
+  const sol = [[r2(bm), r2(bz), r2(bw / 2), 0.3, 1.1], [r2(hx - 0.7), r2(-hz + 0.42), 0.68, 0.38, 1.25]];
+  return { pecas: P, sol, taverneiro: [0, r2(-hz + 0.55)] };
+}
