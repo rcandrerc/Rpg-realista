@@ -303,6 +303,10 @@ func atualizar(dt: float, giro: Vector2) -> void:
 	var s_iso: float = smoothstep(0.0, 1.0, _iso_k)
 	var pitch_v: float = lerpf(pitch, ISO_PITCH, s_iso)
 	var dist_v: float = lerpf(dist, dist_iso, s_iso)
+	# dentro de uma casa da cidade a câmera desce para a altura dos olhos (de cima ela só via o forro)
+	var na_casa = m.vilas_mundo.caixa_dentro if m.get("vilas_mundo") != null else {}
+	if na_casa is Dictionary and not na_casa.is_empty():
+		pitch_v = minf(pitch_v, PITCH_CASA)
 	var dir_cam := Vector3(sin(yaw) * cos(pitch_v), sin(pitch_v), cos(yaw) * cos(pitch_v))
 	var foco_base := alvo + Vector3(0, _afunda, 0)
 	# FPS (auditoria 2026-11-11): a conta de parede (passos ao longo da linha da câmera) só é refeita quando o foco,
@@ -316,6 +320,10 @@ func atualizar(dt: float, giro: Vector2) -> void:
 		_livre_ate = ate_l
 		_livre_t = 0.25
 	var livre: float = max(DIST_MIN, _livre_v)
+	# dentro de uma casa da cidade (André 2026-12-19: a casa toda continua de pé lá dentro): a câmera não passa das paredes nem do forro
+	var cx = m.vilas_mundo.caixa_dentro if m.get("vilas_mundo") != null else {}
+	if cx is Dictionary and not cx.is_empty():
+		livre = minf(livre, maxf(DIST_MIN, _ate_caixa(cx, foco_base, dir_cam)))
 	if s_iso > 0.0: # do alto a linha até a câmera passa por copas e telhados: não puxa (como no Albion)
 		livre = lerpf(livre, ate_l, s_iso)
 	# bateu em parede, telhado, pedra ou tronco: chega perto na hora; volta devagar quando abre
@@ -349,6 +357,10 @@ func atualizar(dt: float, giro: Vector2) -> void:
 	elif m.terreno.agua_no_corpo(cam.position.x, cam.position.z, cam.position.y - 0.35) > 0.0:
 		cam.position.y = nivel + 0.35
 	cam.look_at(foco - Vector3(0, 0.25 * ombro, 0) + Vector3(-dir_cam.x, 0, -dir_cam.z) * 2.0 * ombro)
+	if na_casa is Dictionary and not na_casa.is_empty():
+		_camera_canto(na_casa, foco_base, dt)
+	elif not _canto.is_empty():
+		_canto = {}
 	# tremida: trauma² (golpe fraco quase não treme, forte treme bem), cai rápido
 	if trauma > 0.0:
 		var s: float = trauma * trauma
@@ -398,3 +410,46 @@ func _sombra_alto(s_iso: float) -> void:
 	if absf(m.sol.directional_shadow_max_distance - quer) > 0.05:
 		m.sol.directional_shadow_max_distance = quer
 	_sombra_iso = quer if mexe else -1.0
+
+# quanto a câmera anda de foco na direção dir antes de sair da caixa da casa (no espaço da casa; folga das paredes)
+const CAIXA_FOLGA := 0.35
+const CANTO_FRENTE := 0.85 # m da parede da frente (a folha da porta abre para dentro)
+const PITCH_CASA := 0.2 # rad: a câmera quase na altura da cabeça, olhando a sala
+func _ate_caixa(cx: Dictionary, foco: Vector3, dir: Vector3) -> float:
+	var t: Transform3D = cx.t
+	var inv := t.affine_inverse()
+	var o: Vector3 = inv * foco - cx.c
+	var d: Vector3 = inv.basis * dir
+	var lo := Vector3(-float(cx.w) + CAIXA_FOLGA, float(cx.y0) + 0.3, -float(cx.d) + CAIXA_FOLGA)
+	var hi := Vector3(float(cx.w) - CAIXA_FOLGA, float(cx.y1), float(cx.d) - CAIXA_FOLGA)
+	var sai := INF
+	for i in 3:
+		if absf(d[i]) < 0.0001:
+			continue
+		var lim: float = hi[i] if d[i] > 0.0 else lo[i]
+		sai = minf(sai, maxf(0.0, (lim - o[i]) / d[i]))
+	return sai
+
+# dentro de uma casa da cidade (André 2026-12-19: a casa toda continua de pé lá dentro) a câmera vai para o alto do canto
+# do cômodo, na parede de fora do lado do herói e na ponta contrária a ele: dali se vê o cômodo inteiro com o herói no
+# meio (como câmera de quarto). O giro (yaw) acompanha, para o joystick andar para onde a tela mostra
+var _canto: Dictionary = {} # {sx, sz, p: Vector3}
+func _camera_canto(cx: Dictionary, foco: Vector3, dt: float) -> void:
+	var t: Transform3D = cx.t
+	var o: Vector3 = t.affine_inverse() * foco - cx.c
+	# casa de morar: o lado de fora do cômodo do herói (a parede entre a sala e o quarto fica em x = xp); a ponta da frente
+	# (a câmera olha para dentro: a mesa e o morador sentado de frente para ela), um pouco para trás da folha da porta aberta
+	var xp = cx.get("xp")
+	var sx: float = _canto.get("sx", signf(o.x) if absf(o.x) > 0.01 else 1.0)
+	if xp != null:
+		sx = -1.0 if o.x < float(xp) else 1.0
+	elif absf(o.x) > 0.35:
+		sx = signf(o.x)
+	var sz := 1.0
+	var l: Vector3 = Vector3(sx * (float(cx.w) - CAIXA_FOLGA), float(cx.y1) - 0.1, sz * (float(cx.d) - CANTO_FRENTE)) + cx.c
+	var alvo_p: Vector3 = t * l
+	var p: Vector3 = alvo_p if not _canto.has("p") else (_canto.p as Vector3).lerp(alvo_p, minf(1.0, dt * 4.0))
+	_canto = {"sx": sx, "p": p}
+	cam.position = p
+	cam.look_at(foco - Vector3(0, 0.35, 0))
+	yaw = atan2(p.x - foco.x, p.z - foco.z)

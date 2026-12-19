@@ -9,7 +9,7 @@
 // Estado (tabela mundo 'bases_cla'): { [k]: { k, x, z, raca, n (nome do clã), dono (conta do líder ou 'npc:' + id),
 // nomeDono, nv, taxa (ms: semanas pagas até aqui), c (ms) } }. k = 'j' + conta (jogador) ou 'n' + id (clã bot).
 import { claDoBot, baseDoClaBot } from './regra-bot.js';
-import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE, ITENS } from './dados.js';
+import { BASE_NEVOA, CIDADE, CLA, TOTENS, VILAS_MUNDO, VILAS_TERRENO, VILA_LOTES, MAPA_CLAREIRA, AREAS_BASE, AREAS_SEGURAS_BASE, CLAS_NPC, fixosNpc, RACAS, AMIGOS_VIRTUAIS, RIVAIS, precoTerreno, BAU, bauLugares, PLANTIO, NPC_CASA_BASE, JANTAR, CONSTRUCOES, RESTAURAR_BASE, MUDAR_BASE_LIVRE, ITENS, INTERIORES } from './dados.js';
 import { guardar, contar, tirar } from './progresso.js';
 import { lerCidade, retPredio, ruina, velho, raioCidade } from './cidade.js';
 import { zonaFechadaEm } from './historia.js';
@@ -216,7 +216,9 @@ function montarCentroCidade(B, { pecas, sol, casa, caixa, baixo, nv, N, h }) {
     const e0 = ox - hw, e1 = ox + hw; // a parede da frente, dos dois lados do vão da porta (p0..p1)
     parte((e0 + p0) / 2, oz + hd - t / 2, (p0 - e0) / 2, t / 2, a); parte((p1 + e1) / 2, oz + hd - t / 2, (e1 - p1) / 2, t / 2, a);
     for (const [qx, qz, w2, d2, al] of D.sol || []) parte(qx, qz, w2, d2, c.y + al);
-    const movel = (mm, qx, qz, qry, y) => { const M2 = MODELOS_VILA[mm], r = M2.r || 0.5, [x, z] = naPeca(c, qx, qz), e = { m: mm, x: r2(x), z: r2(z), ry: r2(ry + qry), y: r2(y ?? chao(x, z)) }; pecas.push(e);
+    const movel = (mm, qx, qz, qry, y) => { const M2 = MODELOS_VILA[mm] || {}, r = M2.r || 0.5, [x, z] = naPeca(c, qx, qz), e = { m: mm, x: r2(x), z: r2(z), ry: r2(ry + qry), y: r2(y ?? chao(x, z)) }; pecas.push(e);
+      // a casa por dentro (INTERIORES: parede de tábuas, cama, mesa, balcão...): as caixas dela, no espaço da casa (o enfeite fica no meio)
+      if (INTERIORES[mm]) { for (const [ix, iz, w2, d2, al] of INTERIORES[mm].sol) { const [x2, z2] = naPeca(c, qx + ix, qz + iz); caixa(x2, z2, ry, w2, d2, e.y + al); } return; }
       // banco sem sólido e mesa só o tampo (os bancos dela também): senta-se neles (cidadeSentar)
       if (mm === 'mesa') caixa(e.x, e.z, e.ry, 1.42, 0.55, e.y + M2.alto); else if (mm !== 'banco') caixa(e.x, e.z, 0, Math.max(0.15, r * 0.75), Math.max(0.15, r * 0.75), e.y + (M2.alto || 2.2));
     };
