@@ -909,8 +909,11 @@ export const Cidade = {
     const conta = (t) => C.pr.filter((p) => p.t === t).length, cap = CIDADE.armazem * era * (1 + Ef.armazem);
     let t = null;
     const paga = (q) => Object.entries(CIDADE.predios[q].custo).every(([k, n]) => (C.arm[k] || 0) >= n);
-    if (C.ped?.k === 'predio' && (CIDADE.predios[C.ped.t].era || 1) <= era && paga(C.ped.t)) t = C.ped.t; // o pedido do povo primeiro (se o armazém paga; senão segue a fila)
-    else if (empregosCidade(C).sem >= 2 && ['lenhador', 'pescador', 'pedreira'].some((q) => !conta(q))) t = ['lenhador', 'pescador', 'pedreira'].find((q) => !conta(q)); // gente sem vaga e sem oficina: a oficina primeiro (empregos)
+    // gente sem vaga e falta uma oficina (lenhador, pescador, pedreira): ela vem antes de tudo, até do pedido do povo
+    // (empregos, André 2026-12-19: sem ela a cidade não tem madeira, comida ou pedra para crescer)
+    const oficina = empregosCidade(C).sem >= 2 && ['lenhador', 'pescador', 'pedreira'].find((q) => !conta(q));
+    if (oficina) t = oficina;
+    else if (C.ped?.k === 'predio' && (CIDADE.predios[C.ped.t].era || 1) <= era && paga(C.ped.t)) t = C.ped.t; // o pedido do povo (se o armazém paga; senão segue a fila)
     else if (Ef.abrigo < teto && C.mor >= Ef.abrigo - 1) t = era >= 2 ? 'casa_grande' : 'casa';
     else if (!conta('poco')) t = 'poco';
     else if (Object.values(C.arm).some((v) => v >= cap * 0.9) && conta('celeiro') < era) t = 'celeiro';
