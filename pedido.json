@@ -1,1 +1,1 @@
-{"passos": [{"t": "clique", "x": 24, "y": 345, "espera": 2.5}, {"t": "arrastar", "x": 289, "y": 840, "x2": 289, "y2": 150, "d": 0.6, "espera": 1}, {"t": "clique", "x": 289, "y": 270, "espera": 1.2}, {"t": "foto", "nome": "l"}], "q": 60, "id": 268}
+{"passos": [{"t": "clique", "x": 24, "y": 345, "espera": 2.5}, {"t": "arrastar", "x": 289, "y": 840, "x2": 289, "y2": 150, "d": 0.6, "espera": 1}, {"t": "clique", "x": 289, "y": 368, "espera": 1.2}, {"t": "foto", "nome": "l"}], "q": 60, "id": 269}
