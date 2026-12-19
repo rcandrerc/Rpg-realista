@@ -7467,12 +7467,16 @@ func _montar_itens() -> void:
 			# para pôr no chão e o toque não fazia nada (André 2026-12-18 "menu confuso")
 			if sel.begins_with("cons:"):
 				sel = "cid:casa"
+			# quantos de cada a cidade já tem, prontos ou em obra (André 2026-12-19: "casas 6, capela 1... se não tiver, 0")
+			var conta := {}
+			for o in Ci.get("pr", []):
+				conta[str(o[0])] = int(conta.get(str(o[0]), 0)) + 1
 			for k in (D.cidade.predios if aba == "cidade" else {}):
 				var T: Dictionary = D.cidade.predios[k]
 				if T.get("fixo", false): # o Armazém já vem com a cidade (só Mover)
 					continue
 				var abre := int(T.get("era", 1)) <= int(Ci.get("era", 1)) # sem material também acende: a obra espera o material
-				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "", sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
+				linha_itens.add_child(_slot("cid:" + k, "cid_" + k, "" if Ci.is_empty() else str(int(conta.get(k, 0))), sel == "cid:" + k, abre and not Ci.is_empty(), Color.WHITE, str(T.nome)))
 				if sel == "cid:" + k:
 					var faz := ""
 					if T.has("abriga"):
